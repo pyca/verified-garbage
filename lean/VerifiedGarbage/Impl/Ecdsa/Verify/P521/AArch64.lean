@@ -19,8 +19,8 @@ open VG.AArch64
 /-- `vg_ecdsa_p521_verify`. -/
 def verifyP521 : Prog isa := P521Limbs.verify
 
-/-- `vg_ecdsa_p521_verify_neon`: its doublings two products at a time in AdvSIMD. -/
-def verifyP521Neon : Prog isa := P521Limbs.verify Fe58.AArch64.Neon.dblN
+/-- `vg_ecdsa_p521_verify_neon`: its doublings and mixed additions two products at a time in AdvSIMD. -/
+def verifyP521Neon : Prog isa := P521Limbs.verify Fe58.AArch64.Neon.dblN Fe58.AArch64.Neon.maddN
 
 namespace Fn
 

@@ -660,22 +660,31 @@ theorem pick9_D (H : Crv C) {P : Point C} {k : Nat} {z : BitVec 8} {ent : List I
 
 /-! ### The addition -/
 
-theorem madd_D (H : Crv C) {e : Fe C × Fe C × Fe C} {E : Fe C × Fe C} :
-    D (stepsFn "vg_p521_madd58" (maddS 13 14)) (LS b τ S G Q u v (Xe E (some e)) (j + 1) (some e)) (LS b τ S G Q u v X0 (j + 1) (aAdd E (some e))) := by
-  refine D.t (rs := [.x0]) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)) (fun _ => b) (fun m h0 _ r hr => ?_) fun m₀ m l ⟨be, ee, ef⟩ => ?_
+theorem madd_D {A : Prog isa} (hA : MaddOk C b A) (hac : CT [.x0] A) {e : Fe C × Fe C × Fe C} {E : Fe C × Fe C} :
+    D A (LS b τ S G Q u v (Xe E (some e)) (j + 1) (some e)) (LS b τ S G Q u v X0 (j + 1) (aAdd E (some e))) := by
+  refine D.t (rs := [.x0]) hac (fun _ => b) (fun m h0 _ r hr => ?_) fun m₀ m l ⟨be, ee, ef⟩ => ?_
   · exact List.mem_singleton.mp hr ▸ h0
-  refine T.mono (stepsFn_ok H (maddS 13 14) (V := [4, 5, 6, 13, 14]) l.t.cx ?_ (by decide)) fun m' ⟨b', e', k⟩ => ⟨l.up (a' := aAdd E (some e)) ?_ ?_ ?_ ?_, trivial⟩
+  refine T.mono (hA m l.t.cx ?_) fun m' ⟨_, b', e', k⟩ =>
+    ⟨l.upW (a' := aAdd E (some e)) k (by decide) (by decide) (fun i h => by simp only [mdW] at h; omega) b' ?_ ?_, trivial⟩
   · intro n hn
     rcases List.mem_append.mp (show n ∈ accV ++ [13, 14] from hn) with h | h
     · exact l.bd n h
     · exact be n h
-  · exact (Kv.refl stepR [.v31] (fun i => i < 136) m).trans k (fun _ h => h) (fun _ h => h) fun i h => Nat.lt_trans h (by decide)
-  · exact fun n hn => b' n ((by decide : ∀ n ∈ accV, n ∈ outV [4, 5, 6, 13, 14] (maddS 13 14)) n hn)
   · exact (k.w 135 (by decide)).trans l.fl
-  · rw [e' 4 (by decide), e' 5 (by decide), e' 6 (by decide), maddS_ev]
+  · rw [e']
     have h := l.ac
     simp only [xyz, aAdd] at h ⊢
     rw [← h, ← ee]
+
+/-- The scalar mixed addition's constant time. -/
+theorem maddF_ct : CT [.x0] maddF :=
+  VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
+
+theorem maddF_mok (H : Crv C) {b : Area} : MaddOk C b maddF := fun m c hB =>
+  T.mono (stepsFn_ok H (maddS 13 14) c hB (by decide)) fun m' ⟨b', e', k⟩ =>
+    ⟨c.kv k (by decide) (by decide), fun n hn => b' n ((by decide : ∀ n ∈ accV, n ∈ outV [4, 5, 6, 13, 14] (maddS 13 14)) n hn),
+      by rw [e' 4 (by decide), e' 5 (by decide), e' 6 (by decide)]; exact maddS_ev _,
+      (Kv.refl stepR dblV mdW m).trans k (fun _ h => h) (by decide) fun j hj => .inl (by simp only [stW] at hj; omega)⟩
 
 theorem first_D (H : Crv C) {E : Fe C × Fe C} :
     D (.seq (.block (cp 13 4 ++ one 6 ++ ([.movz .x T0 1 0, .str .x T0 .x0 FL] : List Instr))) (steps [⟨5, .sc 1 14, some (.sc 1 6), .no⟩]))
@@ -716,7 +725,7 @@ theorem first_D (H : Crv C) {E : Fe C × Fe C} :
     simp only [evs, upd, Step.ev, Fo.ev, Ad.ev, Nat.reduceEqDiff, ite_true, ite_false, o1, xyz, aAdd, ← ee, a4.ev, a14.ev, e6, Prod.mk.injEq, true_and, and_true]
     grind
 
-theorem add_D (H : Crv C) {E : Fe C × Fe C} : D addE (LS b τ S G Q u v (Xe E a) (j + 1) a) (LS b τ S G Q u v X0 (j + 1) (aAdd E a)) := by
+theorem add_D (H : Crv C) {A : Prog isa} (hA : MaddOk C b A) (hac : CT [.x0] A) {E : Fe C × Fe C} : D (addE A) (LS b τ S G Q u v (Xe E a) (j + 1) a) (LS b τ S G Q u v X0 (j + 1) (aAdd E a)) := by
   unfold addE
   refine D.ite (b := a.isSome) (fun s₀ s hs => (eval_nz _ _).trans (congrArg some ?_)) ?_
   · have : s.gpr (B 1) = flag a := hs.x.2.2
@@ -724,15 +733,15 @@ theorem add_D (H : Crv C) {E : Fe C × Fe C} : D addE (LS b τ S G Q u v (Xe E a
     cases a <;> rfl
   · cases a with
     | none => exact first_D H
-    | some e => exact madd_D H
+    | some e => exact madd_D hA hac
 
 /-! ## A digit of each scalar -/
 
-theorem digit_D (H : Crv C) {P : Point C} {w k : Nat} {byt mg ent : List Instr} {Xb' : M → Prop}
+theorem digit_D (H : Crv C) {A : Prog isa} (hA : MaddOk C b A) (hac : CT [.x0] A) {P : Point C} {w k : Nat} {byt mg ent : List Instr} {Xb' : M → Prop}
     (hb : D (.block byt) (LS b τ S G Q u v (Xc (j + 1)) (j + 1) a) (LS b τ S G Q u v Xb' (j + 1) a))
     (hx : ∀ m, Xb' m → m.g (B 0) = BitVec.ofNat 64 (FastNaf.byte w k j).toNat)
     (he : FastNaf.magnitude w k j ≠ 0 → D (.block (mg ++ ent ++ neg)) (LS b τ S G Q u v Xb' (j + 1) a) (LS b τ S G Q u v (Xe (aEnt P w k j) a) (j + 1) a)) :
-    D (digitE byt mg ent) (LS b τ S G Q u v X0 (j + 1) a) (LS b τ S G Q u v X0 (j + 1) (aDig P w k j a)) := by
+    D (digitE byt mg ent A) (LS b τ S G Q u v X0 (j + 1) a) (LS b τ S G Q u v X0 (j + 1) (aDig P w k j a)) := by
   refine count_D.seq (hb.seq (D.ite (b := decide (FastNaf.magnitude w k j ≠ 0)) (fun s₀ s hs => (eval_nz _ _).trans (congrArg some ?_)) ?_))
   · have e : s.gpr (B 0) = BitVec.ofNat 64 (FastNaf.byte w k j).toNat := hx _ hs.x
     have hy := (FastNaf.byte w k j).isLt
@@ -744,7 +753,7 @@ theorem digit_D (H : Crv C) {P : Point C} {w k : Nat} {byt mg ent : List Instr} 
   · simp only [hm, ne_eq, not_true_eq_false, decide_false, Bool.false_eq_true, ite_false, aDig, ite_true]
     exact D.nil fun _ _ h => ⟨h.o, h.fr, h.sy, h.l, trivial⟩
   · simp only [hm, ne_eq, not_false_eq_true, decide_true, ite_true, aDig, ite_false]
-    exact (he hm).seq (add_D H)
+    exact (he hm).seq (add_D H hA hac)
 
 /-- A doubling (`DblOk`), in constant time where `x0` is public. -/
 theorem dbl_D {Dl : Prog isa} (hD : DblOk C b Dl) (hc : CT [.x0] Dl) :
@@ -775,9 +784,10 @@ theorem next_D (hj : j < 522) : D (.block next) (LS b τ S G Q u v X0 (j + 1) a)
   rw [(sm 4).ev, (sm 5).ev, (sm 6).ev]
   exact hs.l.ac
 
-theorem body_D (H : Crv C) {Dl : Prog isa} (hD : DblOk C b Dl) (hc : CT [.x0] Dl) (hj : j < 522) : D (jbody Dl) (LS b τ S G Q u v X0 (j + 1) a) fun s₀ t => LS b τ S G Q u v X0 j (aStep G Q u v j a) s₀ t ∧ (t.gpr T0 = 0 ↔ j = 0) := by
-  refine (dbl_D hD hc).seq ((digit_D H (byte_D (by decide) hj (fun _ h => h.q) ?_) (fun _ h => h.1) fun hm => pick_D H (.inl rfl) (fun _ s hs ha i hi h => ?_) hm ?_).seq
-    ((digit_D H (byteG_D hj (fun _ h => h.g) ?_) (fun _ h => h.1) fun hm => pick9_D H (fun _ s hs ha i hi h => ?_) hm (wbyte_hi u j) ?_).seq (next_D hj)))
+theorem body_D (H : Crv C) {Dl : Prog isa} (hD : DblOk C b Dl) (hc : CT [.x0] Dl) {A : Prog isa} (hA : MaddOk C b A) (hac : CT [.x0] A)
+    (hj : j < 522) : D (jbody Dl A) (LS b τ S G Q u v X0 (j + 1) a) fun s₀ t => LS b τ S G Q u v X0 j (aStep G Q u v j a) s₀ t ∧ (t.gpr T0 = 0 ↔ j = 0) := by
+  refine (dbl_D hD hc).seq ((digit_D H hA hac (byte_D (by decide) hj (fun _ h => h.q) ?_) (fun _ h => h.1) fun hm => pick_D H (.inl rfl) (fun _ s hs ha i hi h => ?_) hm ?_).seq
+    ((digit_D H hA hac (byteG_D hj (fun _ h => h.g) ?_) (fun _ h => h.1) fun hm => pick9_D H (fun _ s hs ha i hi h => ?_) hm (wbyte_hi u j) ?_).seq (next_D hj)))
   · exact VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0, T0]) (fun _ _ _ _ h => h) (by taint_decide)
   · refine WP.mono (entQ_ok hs.l.t.cx.x0 hi h s ha rfl) fun t ⟨⟨s1, s2, k⟩, f⟩ => ⟨⟨s1.lt (hs.l.t.tb _ ?_ ?_ ?_), s2.lt (hs.l.t.tb _ ?_ ?_ ?_), ?_, k⟩, f⟩
     iterate 6 omega
@@ -793,10 +803,11 @@ theorem body_D (H : Crv C) {Dl : Prog isa} (hD : DblOk C b Dl) (hc : CT [.x0] Dl
 /-- The states while the loop runs. -/
 def LI (b τ S : Addr) (G Q : Point C) (u v j : Nat) (s₀ s : State) : Prop := j ≤ 522 ∧ LS b τ S G Q u v X0 j (aK G Q u v j) s₀ s
 
-theorem loop_D (H : Crv C) {Dl : Prog isa} (hD : DblOk C b Dl) (hc : CT [.x0] Dl) : D (.loop (jbody Dl) (.nonzero .x T0)) (LI b τ S G Q u v 522) (LI b τ S G Q u v 0) := by
+theorem loop_D (H : Crv C) {Dl : Prog isa} (hD : DblOk C b Dl) (hc : CT [.x0] Dl) {A : Prog isa} (hA : MaddOk C b A) (hac : CT [.x0] A) :
+    D (.loop (jbody Dl A) (.nonzero .x T0)) (LI b τ S G Q u v 522) (LI b τ S G Q u v 0) := by
   refine D.loop (I := LI b τ S G Q u v) (fun j => ?_) 521
   by_cases hj : j < 522
-  · refine (body_D H hD hc hj).mono (fun _ _ h => h.2) fun s₀ t h => ⟨⟨Nat.le_of_lt hj, ?_⟩, h.2⟩
+  · refine (body_D H hD hc hA hac hj).mono (fun _ _ h => h.2) fun s₀ t h => ⟨⟨Nat.le_of_lt hj, ?_⟩, h.2⟩
     rw [aK, ite_eq_left hj]
     exact h.1
   · exact ⟨fun _ _ h => absurd h.1 (by omega), RelCT.of_false fun _ _ ⟨⟨_, h⟩, _⟩ => absurd h.1 (by omega)⟩
@@ -877,7 +888,8 @@ theorem out_ok (H : Crv C) {m₀ m : M} (l : LM b Q 0 a m₀ m) : T b (.seq (ste
   · have f := (l.fr.trans (k1.kv []) (by decide) (by simp) fun j hj => by simp only [stW] at hj; omega).trans (k2.kv []) (by decide) (by simp) fun j hj => by omega
     exact (f.trans (k3.kv []) (by decide) (by simp) fun j hj => by omega).trans (k4.kv []) (by decide) (by simp) fun j hj => by omega
 
-theorem jmult_D (H : Crv C) {Dl : Prog isa} (hD : DblOk C b Dl) (hc : CT [.x0] Dl) : D (jmult Dl) (J0 b τ S G Q u v) fun s₀ t => JR b (aK G Q u v 0) (look b s₀) (look b t) ∧ Fr b s₀ t := by
+theorem jmult_D (H : Crv C) {Dl : Prog isa} (hD : DblOk C b Dl) (hc : CT [.x0] Dl) {A : Prog isa} (hA : MaddOk C b A) (hac : CT [.x0] A) :
+    D (jmult Dl A) (J0 b τ S G Q u v) fun s₀ t => JR b (aK G Q u v 0) (look b s₀) (look b t) ∧ Fr b s₀ t := by
   have i : D (.block jinit) (J0 b τ S G Q u v) (LI b τ S G Q u v 522) := by
     refine D.of (rs := [.x0]) (S := S) (τ := τ) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)) (fun _ => b) (fun s₀ s h => ?_) fun s₀ s h => ?_
     · rw [h.e]
@@ -886,7 +898,7 @@ theorem jmult_D (H : Crv C) {Dl : Prog isa} (hD : DblOk C b Dl) (hc : CT [.x0] D
       refine WP.mono_syms (jinit_ok h.t s₀ h.o.ar rfl) fun t ⟨l, f⟩ e => ⟨Nat.le_refl _, h.o, f, e, ?_, trivial⟩
       rw [aK, ite_eq_right (by decide)]
       exact l
-  refine i.seq ((loop_D H hD hc).seq (D.of (rs := [.x0]) (S := S) (τ := τ) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)) (fun _ => b) (fun s₀ s h => ?_) fun s₀ s h => ?_))
+  refine i.seq ((loop_D H hD hc hA hac).seq (D.of (rs := [.x0]) (S := S) (τ := τ) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)) (fun _ => b) (fun s₀ s h => ?_) fun s₀ s h => ?_))
   · exact ⟨h.2.pub.1, h.2.pub.2, fun r hr => List.mem_singleton.mp hr ▸ h.2.l.t.cx.x0⟩
   · exact WP.mono (out_ok H h.2.l s (h.2.o.ar.of h.2.fr) rfl) fun t ⟨q, f⟩ => ⟨q, h.2.fr.trans f⟩
 

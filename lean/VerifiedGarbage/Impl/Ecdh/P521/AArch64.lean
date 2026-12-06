@@ -16,9 +16,9 @@ open VG.AArch64
 /-- `vg_ecdh_p521`. -/
 def exchangeP521 : Prog isa := P521Window.code
 
-/-- `vg_ecdh_p521_neon`: its doublings two products at a time in AdvSIMD. -/
+/-- `vg_ecdh_p521_neon`: its doublings and mixed additions two products at a time in AdvSIMD. -/
 def exchangeP521Neon : Prog isa :=
-  Cfg.exchangeWith Ecdsa.AArch64.p521 (P521Window.multiply Ecdsa.AArch64.p521 Fe58.AArch64.Neon.dblN)
+  Cfg.exchangeWith Ecdsa.AArch64.p521 (P521Window.multiply Ecdsa.AArch64.p521 Fe58.AArch64.Neon.dblN Fe58.AArch64.Neon.maddN)
 
 end VG.Impl.Ecdh.AArch64
 

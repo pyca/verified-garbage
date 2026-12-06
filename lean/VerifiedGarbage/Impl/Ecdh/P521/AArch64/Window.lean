@@ -26,11 +26,11 @@ def table (c : Cfg) (L : Nat := 8) (w : Nat := 495) : Prog isa :=
   .seq (.block (Mont.AArch64.P521.add (c.sl RZ) (at_ 16) (at_ 17))) <|
   .seq c.pPow (.block (copy 9 (at_ 16) (c.sl ACC)))
 
-/-- `[k]P` up to its sign, by the doubling `D`: its affine `x` is `RX / RZ`. -/
-def multiply (c : Cfg) (D : Prog isa := Fe58.AArch64.dbl1) : Prog isa :=
+/-- `[k]P` up to its sign, by the doubling `D` and the mixed addition `A`: its affine `x` is `RX / RZ`. -/
+def multiply (c : Cfg) (D : Prog isa := Fe58.AArch64.dbl1) (A : Prog isa := Fe58.AArch64.madd1) : Prog isa :=
   .seq (table c 16 666) <|
   .seq (.block (copy 9 (at_ 18) (c.sl K) ++ copy 9 (at_ 19) (c.sl MN))) <|
-  .seq (near (.seq (Fe58.AArch64.tback 16) (Fe58.AArch64.mult D)) 666) <|
+  .seq (near (.seq (Fe58.AArch64.tback 16) (Fe58.AArch64.mult D A)) 666) <|
   .block (Mont.AArch64.P521.add (c.sl RX) (at_ 16) (at_ 17) ++ Mont.AArch64.P521.add (c.sl RZ) (at_ 18) (at_ 19))
 
 def code : Prog isa := Cfg.exchangeWith p521 (multiply p521)

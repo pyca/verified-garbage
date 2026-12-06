@@ -56,17 +56,21 @@ def entQ : List Instr :=
 def entG : List Instr :=
   [.movz .x T0 144 0, .mul .x T1 T1 T0, .adrSym T0 "VG_P521_GTAB", .add .x T1 T1 T0] ++ ld9 A T1 0 ++ limbsA ++ sto 13 ++ ld9 A T1 72 ++ limbsA ++ sto 14
 
-/-- The point in slots 13 and 14 added to the accumulator, or the accumulator set to it if it is the first. -/
-def addE : Prog isa :=
-  .ite (.nonzero .x (B 1)) (stepsFn "vg_p521_madd58" (maddS 13 14)) <|
+/-- The mixed addition, as a function. -/
+def maddF : Prog isa := stepsFn "vg_p521_madd58" (maddS 13 14)
+
+/-- The point in slots 13 and 14 added to the accumulator by `A`, or the accumulator set to it if it is the first. -/
+def addE (A : Prog isa := maddF) : Prog isa :=
+  .ite (.nonzero .x (B 1)) A <|
     .seq (.block (cp 13 4 ++ one 6 ++ [.movz .x T0 1 0, .str .x T0 .x0 FL])) (steps [⟨5, .sc 1 14, some (.sc 1 6), .no⟩])
 
 /-- A digit: its point added, if it is not zero. -/
-def digitE (byt mg ent : List Instr) : Prog isa :=
-  .seq (.block count) <| .seq (.block byt) <| .ite (.nonzero .x (B 0)) (.seq (.block (mg ++ ent ++ neg)) addE) (.block [])
+def digitE (byt mg ent : List Instr) (A : Prog isa := maddF) : Prog isa :=
+  .seq (.block count) <| .seq (.block byt) <| .ite (.nonzero .x (B 0)) (.seq (.block (mg ++ ent ++ neg)) (addE A)) (.block [])
 
-/-- A digit of each scalar, after the doubling `D`. -/
-def jbody (D : Prog isa := dbl1) : Prog isa := .seq D <| .seq (digitE (byte QD) mag entQ) <| .seq (digitE byteG mag9 entG) (.block next)
+/-- A digit of each scalar, after the doubling `D`, by the mixed addition `A`. -/
+def jbody (D : Prog isa := dbl1) (A : Prog isa := maddF) : Prog isa :=
+  .seq D <| .seq (digitE (byte QD) mag entQ A) <| .seq (digitE byteG mag9 entG A) (.block next)
 
 /-- Slots 4 to 6 zero, as the word that says whether the accumulator is set. -/
 def jinit : List Instr :=
@@ -76,7 +80,7 @@ def jinit : List Instr :=
 def proj : List Step := [⟨7, .sc 1 6, none, .no⟩, ⟨4, .sc 1 4, some (.sc 1 6), .no⟩, ⟨6, .sc 1 6, some (.sc 1 7), .no⟩]
 
 /-- `[u]G + [v]Q`, or `Z = 0`: `X`, `Y` and `Z` as the sums of slots 16 and 17, 18 and 19, and 20 and 21. -/
-def jmult (D : Prog isa := dbl1) : Prog isa :=
-  .seq (.block jinit) <| .seq (.loop (jbody D) (.nonzero .x T0)) <| .seq (steps proj) (.block (words 4 16 ++ words 5 18 ++ words 6 20))
+def jmult (D : Prog isa := dbl1) (A : Prog isa := maddF) : Prog isa :=
+  .seq (.block jinit) <| .seq (.loop (jbody D A) (.nonzero .x T0)) <| .seq (steps proj) (.block (words 4 16 ++ words 5 18 ++ words 6 20))
 
 end VG.Impl.Fe58.AArch64

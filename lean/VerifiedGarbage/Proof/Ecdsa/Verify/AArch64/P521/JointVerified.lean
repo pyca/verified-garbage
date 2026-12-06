@@ -44,26 +44,30 @@ theorem verify_ct_with (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.
     (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa}
     (hD : VG.Proof.Fe58.AArch64.Crv Spec.P521.curve → ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk Spec.P521.curve b dbl)
-    (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) :
+    (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa}
+    (hA : VG.Proof.Fe58.AArch64.Crv Spec.P521.curve → ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk Spec.P521.curve b madd)
+    (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd) :
     ConstantTime isa
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)).pre
-      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)).pub (P521Limbs.verify dbl) := by
+      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)).pub (P521Limbs.verify dbl madd) := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' pre₁ pre₂ pub e₁ e₂
   have H := VG.Proof.Ecdh.AArch64.P521.crv hL hO (p521_ok hI).am3
-  exact Limbs.verify_ct (p521_ok hI) H hT (hD H) hdc _ _ _ _ _ _
+  exact Limbs.verify_ct (p521_ok hI) H hT (hD H) hdc (hA H) hac _ _ _ _ _ _
     (pre_of (implies.pre _ pre₁)) (pre_of (implies.pre _ pre₂)) (jacPublic_of_spec pub) e₁ e₂
 
 theorem verify_verified_with (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa}
     (hD : VG.Proof.Fe58.AArch64.Crv Spec.P521.curve → ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk Spec.P521.curve b dbl)
-    (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl)
-    (hv : ∀ {s s' : State} {t : List Leak}, Exec isa (P521Limbs.verify dbl) s t s' →
+    (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa}
+    (hA : VG.Proof.Fe58.AArch64.Crv Spec.P521.curve → ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk Spec.P521.curve b madd)
+    (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd)
+    (hv : ∀ {s s' : State} {t : List Leak}, Exec isa (P521Limbs.verify dbl madd) s t s' →
       ∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) :
-    Verified AArch64.target (P521Limbs.verify dbl)
+    Verified AArch64.target (P521Limbs.verify dbl madd)
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)) := by
-  refine ⟨fun s hs => ?_, verify_ct_with hL hO hI hT hD hdc, implies.sat⟩
-  obtain ⟨t, s', he, ha, hp⟩ := verify_a64_with hL hO hI hT hD hdc hv s (implies.pre _ hs)
+  refine ⟨fun s hs => ?_, verify_ct_with hL hO hI hT hD hdc hA hac, implies.sat⟩
+  obtain ⟨t, s', he, ha, hp⟩ := verify_a64_with hL hO hI hT hD hdc hA hac hv s (implies.pre _ hs)
   exact ⟨t, s', he, ha, implies.post s s' hs hp⟩
 
 
@@ -74,13 +78,15 @@ theorem verifyHash_verified_with (hL : Weierstrass.Law Spec.P521.curve) (hO : We
     (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa}
     (hD : VG.Proof.Fe58.AArch64.Crv Spec.P521.curve → ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk Spec.P521.curve b dbl)
-    (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl)
-    (hv : ∀ {s s' : State} {t : List Leak}, Exec isa (P521Limbs.verify dbl) s t s' →
+    (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa}
+    (hA : VG.Proof.Fe58.AArch64.Crv Spec.P521.curve → ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk Spec.P521.curve b madd)
+    (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd)
+    (hv : ∀ {s s' : State} {t : List Leak}, Exec isa (P521Limbs.verify dbl madd) s t s' →
       ∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) :
     Verified AArch64.target
-      (Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true (P521Limbs.verify dbl))
+      (Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true (P521Limbs.verify dbl madd))
       (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts P521Joint.consts) 80) :=
-  Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (verify_verified_with hL hO hI hT hD hdc hv)
+  Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (verify_verified_with hL hO hI hT hD hdc hA hac hv)
     (by taint_decide) (Hash.hashSat_cons (by decide) sat_spec (by decide) fun r hr => by
       simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
@@ -91,14 +97,16 @@ theorem verifyHash_verified_wide_with (hL : Weierstrass.Law Spec.P521.curve) (hO
     (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa}
     (hD : VG.Proof.Fe58.AArch64.Crv Spec.P521.curve → ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk Spec.P521.curve b dbl)
-    (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl)
-    (hv : ∀ {s s' : State} {t : List Leak}, Exec isa (P521Limbs.verify dbl) s t s' →
+    (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa}
+    (hA : VG.Proof.Fe58.AArch64.Crv Spec.P521.curve → ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk Spec.P521.curve b madd)
+    (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd)
+    (hv : ∀ {s s' : State} {t : List Leak}, Exec isa (P521Limbs.verify dbl madd) s t s' →
       ∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) :
     Verified AArch64.target
-      (Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true (P521Limbs.verify dbl))
+      (Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true (P521Limbs.verify dbl madd))
       (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts P521Joint.consts) 80
         Spec.Ecdsa.P521.scratchWords) :=
-  Verified.widen (verifyHash_verified_with hL hO hI hT hD hdc hv) (fun s => Proof.Ecdsa.Verify.narrowWr Spec.Ecdsa.scratchWords s.wr)
+  Verified.widen (verifyHash_verified_with hL hO hI hT hD hdc hA hac hv) (fun s => Proof.Ecdsa.Verify.narrowWr Spec.Ecdsa.scratchWords s.wr)
     (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.AArch64.narrows.withConsts _) (by decide) hs).2)
     (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.AArch64.narrows.withConsts _) (by decide) hs).1)
     (fun _ _ _ h => Proof.Ecdsa.Verify.post_narrow (Proof.Ecdh.AArch64.narrows.withConsts _) h)
@@ -147,6 +155,7 @@ theorem verify_ct (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Prime
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)).pre
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)).pub verifyP521 :=
   verify_ct_with hL hO hI hT (fun H _ => VG.Proof.Fe58.AArch64.dbl1_dok H) VG.Proof.Fe58.AArch64.Joint.dbl1_ct
+    (fun H _ => VG.Proof.Fe58.AArch64.Joint.maddF_mok H) VG.Proof.Fe58.AArch64.Joint.maddF_ct
 
 /-- `vg_ecdsa_p521_verify`, taking the hash function's output, with `vg_ecdsa_p521_verify`'s 16 KiB of working
 space, of which it writes the first 8 KiB. -/
@@ -158,6 +167,7 @@ theorem verifyHash_verified_wide (hL : Weierstrass.Law Spec.P521.curve) (hO : We
       (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts P521Joint.consts) 80
         Spec.Ecdsa.P521.scratchWords) :=
   verifyHash_verified_wide_with hL hO hI hT (fun H _ => VG.Proof.Fe58.AArch64.dbl1_dok H) VG.Proof.Fe58.AArch64.Joint.dbl1_ct
+    (fun H _ => VG.Proof.Fe58.AArch64.Joint.maddF_mok H) VG.Proof.Fe58.AArch64.Joint.maddF_ct
     dbl1_keepsV
 
 end VG.Proof.Ecdsa.Verify.AArch64.P521

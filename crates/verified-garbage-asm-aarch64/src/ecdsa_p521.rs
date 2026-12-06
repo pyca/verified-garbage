@@ -376,7 +376,9 @@ cbnz x11, 218f
 bl {vg_p521_mul58}
 b 219f
 218:
-bl {vg_p521_madd58}
+bl {vg_p521_madd58_neon_head}
+bl {vg_p521_madd58_neon}
+bl {vg_p521_madd58_neon_tail}
 219:
 217:
 .inst 0x4e083fd0,0xd2817a51,0xcb110011,0x8b100231,0x8b100231,0x3940022a,0x39400630,0xf9421c0b
@@ -409,7 +411,9 @@ cbnz x11, 222f
 bl {vg_p521_mul58}
 b 223f
 222:
-bl {vg_p521_madd58}
+bl {vg_p521_madd58_neon_head}
+bl {vg_p521_madd58_neon}
+bl {vg_p521_madd58_neon_tail}
 223:
 221:
 .inst 0x4e083fd0,0xd1000610,0x4e081e1e
@@ -716,7 +720,9 @@ bl {vg_p521_prod_mod_p}
         vg_p521_mul58_add = sym super::ec_p521::vg_p521_mul58_add::vg_p521_mul58_add,
         vg_p521_dbl58_neon = sym super::ecdh_p521::vg_p521_dbl58_neon::vg_p521_dbl58_neon,
         vg_p521_dbl58_neon_tail = sym super::ecdh_p521::vg_p521_dbl58_neon_tail::vg_p521_dbl58_neon_tail,
-        vg_p521_madd58 = sym super::ecdsa_p521::vg_p521_madd58::vg_p521_madd58,
+        vg_p521_madd58_neon_head = sym super::ecdh_p521::vg_p521_madd58_neon_head::vg_p521_madd58_neon_head,
+        vg_p521_madd58_neon = sym super::ecdh_p521::vg_p521_madd58_neon::vg_p521_madd58_neon,
+        vg_p521_madd58_neon_tail = sym super::ecdh_p521::vg_p521_madd58_neon_tail::vg_p521_madd58_neon_tail,
         vg_p521_sqr_mod_p = sym super::ec_p521_compressed::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
         vg_p521_prod_mod_p = sym super::ec_p521_compressed::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
         vg_p521_add_mod_p = sym super::ecdsa_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
