@@ -20,7 +20,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 Spec.Weierstrass
 open VG.Proof.Weierstrass.AArch64.PubNaf
 
 def fixedCfg : Impl.Weierstrass.AArch64.Joint.Cfg :=
- ⟨P521Joint.K,P521Joint.KG.bits,p521.sl ONEP,"VG_P521_COMB",7⟩
+ ⟨P521Joint.K,P521Joint.KG.bits,p521.sl ONEP,"VG_P521_GTAB",7⟩
 
 theorem fixedLoad_eq : P521Joint.fixedLoad = Naf.digitIndex ++ fixedLoadBody := by
  simp only [P521Joint.fixedLoad,fixedLoadBody,fixedAddress,Impl.Weierstrass.AArch64.Joint.loadWords,List.append_assoc]

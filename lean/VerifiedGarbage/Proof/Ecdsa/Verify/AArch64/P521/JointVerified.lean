@@ -12,6 +12,8 @@ public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvSpec
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowBase
 public import VerifiedGarbage.Proof.Weierstrass.CombW
 public import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
+public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Joint
+public import VerifiedGarbage.Impl.P521.GTable9
 import VerifiedGarbage.Proof.Ecdsa.AArch64.P521.Verified
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointContract
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Limbs
@@ -33,19 +35,19 @@ open VG.Proof.Ecdsa.AArch64 VG.Proof.Ecdsa.AArch64.P521
 
 theorem verify_ct (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) :
+    (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) :
     ConstantTime isa
-      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts p521.combConsts)).pre
-      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts p521.combConsts)).pub verifyP521 := by
+      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)).pre
+      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)).pub verifyP521 := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' pre₁ pre₂ pub e₁ e₂
   exact Limbs.verify_ct (p521_ok hI) (VG.Proof.Ecdh.AArch64.P521.crv hL hO (p521_ok hI).am3) hT _ _ _ _ _ _
     (pre_of (implies.pre _ pre₁)) (pre_of (implies.pre _ pre₂)) (jacPublic_of_spec pub) e₁ e₂
 
 theorem verify_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) :
+    (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) :
     Verified AArch64.target verifyP521
-      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts p521.combConsts)) := by
+      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)) := by
   refine ⟨fun s hs => ?_, verify_ct hL hO hI hT, implies.sat⟩
   obtain ⟨t, s', he, ha, hp⟩ := verify_a64 hL hO hI hT s (implies.pre _ hs)
   exact ⟨t, s', he, ha, implies.post s s' hs hp⟩
@@ -56,10 +58,10 @@ verification above, run on the `len` bytes of the hash
 (`Hash.verifyHash_verified_cons`). -/
 theorem verifyHash_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) :
+    (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) :
     Verified AArch64.target
       (Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521)
-      (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts p521.combConsts) 80) :=
+      (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts P521Joint.consts) 80) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (verify_verified hL hO hI hT)
     (by taint_decide) (Hash.hashSat_cons (by decide) sat_spec (by decide) fun r hr => by
       simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr

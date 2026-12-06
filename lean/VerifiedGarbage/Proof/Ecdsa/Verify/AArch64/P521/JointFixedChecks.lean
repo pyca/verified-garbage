@@ -19,8 +19,8 @@ open VG VG.AArch64 VG.Impl.Weierstrass.AArch64 VG.Impl.Ecdsa.Verify.AArch64
 open VG.Proof.Weierstrass.AArch64
 
 theorem fixedLookup_ct : ConstantTime isa (fun _ => True)
- (Taint.AgreeS ["VG_P521_COMB"] (Taint.ofRegs [.x0,.x2])) (.block P521Joint.fixedLoad) :=
- VG.Taint.constantTime (A:=taintS ["VG_P521_COMB"]) (Taint.ofRegs [.x0,.x2])
+ (Taint.AgreeS ["VG_P521_GTAB"] (Taint.ofRegs [.x0,.x2])) (.block P521Joint.fixedLoad) :=
+ VG.Taint.constantTime (A:=taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0,.x2])
  (fun _ _ _ _ h=>h) (by taint_decide)
 
 theorem fixedRead_ct : ConstantTime isa (fun _ => True)

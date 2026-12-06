@@ -54,7 +54,7 @@ theorem fixedLookup_relCT {C : Curve} {base T : Addr} {G : Point C} {u j : Nat}
  obtain ⟨_,_,xt,kt,it,jt,zt,t19,tbytes⟩ := fixedLookup_ok hL hp.right hV hone pt.source hj pt.x19 pt.bytes pt.x2 hm0
  obtain ⟨_,rfl⟩ := Exec.det es xs
  obtain ⟨_,rfl⟩ := Exec.det et xt
- have pub : Taint.AgreeS ["VG_P521_COMB"] (Taint.ofRegs [.x0,.x2]) s t := by
+ have pub : Taint.AgreeS ["VG_P521_GTAB"] (Taint.ofRegs [.x0,.x2]) s t := by
    refine ⟨⟨hp.sp,fun r hr=>?_⟩,?_⟩
    · simp only [Taint.mem_ofRegs,List.mem_cons,List.not_mem_nil,or_false] at hr
      rcases hr with rfl | rfl

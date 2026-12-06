@@ -20,11 +20,14 @@ open VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 open VG.Impl.Ecdh.AArch64.P521Window (table)
 open VG.Impl.Fe58.AArch64.Area (at_ near)
 
-/-- Where the recoding of `v` puts its digits: over `RX` and the slots after it. -/
-def K : WinCfg := {P521Joint.K with bits := 1072}
+/-- Where the recoding of `v` puts its digits: in the table of bits. -/
+def K : WinCfg := {P521Joint.K with bits := 3304}
+
+/-- Where that of `u` puts its own, as words: over `RX` and the slots after it. -/
+def KG : WinCfg := {P521Joint.K with bits := 1072}
 
 /-- The digits of both scalars. -/
-def prep : Prog isa := .seq P521Joint.prep7 (PubNaf.prep K (p521.sl V))
+def prep : Prog isa := .seq (PubNafWide.prep9 KG (p521.sl U)) (PubNaf.prep K (p521.sl V))
 
 /-- The sum, and whether its `Z` is zero. -/
 def sum : List Instr :=

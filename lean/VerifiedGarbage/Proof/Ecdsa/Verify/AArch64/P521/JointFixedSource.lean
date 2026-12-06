@@ -16,17 +16,17 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 Spec.Weierstrass
 /-- Only odd entries of the existing first generator row are read by width-seven NAF. -/
 structure FixedGenerator (C : Curve) (base : Addr) (size : Nat)
     (G : Point C) (T : Addr) (s : State) : Prop where
-  symbol : s.syms "VG_P521_COMB"=T
+  symbol : s.syms "VG_P521_GTAB"=T
   read : ∀ a,1≤a → a≤32 → ∀ i<18,InRegions (s.rd++s.wr)
-    (T+BitVec.ofNat 64 (288*(a-1))+BitVec.ofNat 64 (8*i)) 8
+    (T+BitVec.ofNat 64 (144*(a-1))+BitVec.ofNat 64 (8*i)) 8
   outside : ∀ a,1≤a → a≤32 → ∀ i<18,∀ b<8,size≤ofs base
-    (T+BitVec.ofNat 64 (288*(a-1))+BitVec.ofNat 64 (8*i)+BitVec.ofNat 64 b)
+    (T+BitVec.ofNat 64 (144*(a-1))+BitVec.ofNat 64 (8*i)+BitVec.ofNat 64 b)
   bounds : ∀ a,1≤a → a≤32 →
-    wordsVal s.mem (T+BitVec.ofNat 64 (288*(a-1))) 0 9<C.p ∧
-    wordsVal s.mem (T+BitVec.ofNat 64 (288*(a-1))) 72 9<C.p
+    wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 0 9<C.p ∧
+    wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 72 9<C.p
   point : ∀ a,1≤a → a≤32 →InvJ C
-    (toM C.p (@HPow.hPow Nat Nat Nat (@instHPow Nat Nat (@instPowNat Nat instNatPowNat)) 2 (64*9)) (wordsVal s.mem (T+BitVec.ofNat 64 (288*(a-1))) 0 9))
-    (toM C.p (@HPow.hPow Nat Nat Nat (@instHPow Nat Nat (@instPowNat Nat instNatPowNat)) 2 (64*9)) (wordsVal s.mem (T+BitVec.ofNat 64 (288*(a-1))) 72 9)) 1 (mul (2*a-1) G)
+    (toM C.p (@HPow.hPow Nat Nat Nat (@instHPow Nat Nat (@instPowNat Nat instNatPowNat)) 2 (64*9)) (wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 0 9))
+    (toM C.p (@HPow.hPow Nat Nat Nat (@instHPow Nat Nat (@instPowNat Nat instNatPowNat)) 2 (64*9)) (wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 72 9)) 1 (mul (2*a-1) G)
 
 theorem FixedGenerator.keep {C : Curve} {base T : Addr} {size : Nat}
     {G : Point C} {s t : State} {W : List Nat} (h : FixedGenerator C base size G T s)
@@ -34,8 +34,8 @@ theorem FixedGenerator.keep {C : Curve} {base T : Addr} {size : Nat}
     (hw : ∀ w∈W,w+8*P521Joint.K.M.n≤size) (htmp : P521Joint.K.M.tmp+8*P521Joint.K.M.n≤size) :
     FixedGenerator C base size G T t := by
   have wordeq (a i : Nat) (ha : 1≤a) (ha32 : a≤32) (hi : i<18) :
-      word t.mem (T+BitVec.ofNat 64 (288*(a-1))) (8*i)=
-      word s.mem (T+BitVec.ofNat 64 (288*(a-1))) (8*i) := by
+      word t.mem (T+BitVec.ofNat 64 (144*(a-1))) (8*i)=
+      word s.mem (T+BitVec.ofNat 64 (144*(a-1))) (8*i) := by
     apply Mem.readW_congr
     intro b hb
     have ho := h.outside a ha ha32 i hi b (by omega_using [hb])
@@ -43,8 +43,8 @@ theorem FixedGenerator.keep {C : Curve} {base T : Addr} {size : Nat}
     · intro w hm; have := hw w hm; dsimp only [off]; exact Or.inr (by omega_using [ho, this])
     · dsimp only [off]; exact Or.inr (by omega_using [htmp, ho])
   have val (a o : Nat) (ha : 1≤a) (ha32 : a≤32) (ho : o=0 ∨ o=72) :
-      wordsVal t.mem (T+BitVec.ofNat 64 (288*(a-1))) o 9=
-      wordsVal s.mem (T+BitVec.ofNat 64 (288*(a-1))) o 9 := by
+      wordsVal t.mem (T+BitVec.ofNat 64 (144*(a-1))) o 9=
+      wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) o 9 := by
     apply wordsVal_of_words₂
     intro i hi
     rcases ho with rfl | rfl
@@ -66,8 +66,8 @@ theorem FixedGenerator.unch {C : Curve} {base T : Addr} {size : Nat}
  (hr : t.rd=s.rd) (hwr : t.wr=s.wr) (hsy : t.syms=s.syms) :
  FixedGenerator C base size G T t := by
  have wordeq (a i : Nat) (ha : 1≤a) (ha32 : a≤32) (hi : i<18) :
-   word t.mem (T+BitVec.ofNat 64 (288*(a-1))) (8*i)=
-   word s.mem (T+BitVec.ofNat 64 (288*(a-1))) (8*i) := by
+   word t.mem (T+BitVec.ofNat 64 (144*(a-1))) (8*i)=
+   word s.mem (T+BitVec.ofNat 64 (144*(a-1))) (8*i) := by
    apply Mem.readW_congr
    intro b hb
    apply hu
@@ -76,8 +76,8 @@ theorem FixedGenerator.unch {C : Curve} {base T : Addr} {size : Nat}
    have := hw w hm
    exact Or.inr (by dsimp only [off]; omega_using [ho, this])
  have val (a o : Nat) (ha : 1≤a) (ha32 : a≤32) (ho : o=0 ∨ o=72) :
-   wordsVal t.mem (T+BitVec.ofNat 64 (288*(a-1))) o 9=
-   wordsVal s.mem (T+BitVec.ofNat 64 (288*(a-1))) o 9 := by
+   wordsVal t.mem (T+BitVec.ofNat 64 (144*(a-1))) o 9=
+   wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) o 9 := by
    apply wordsVal_of_words₂
    intro i hi
    rcases ho with rfl | rfl
