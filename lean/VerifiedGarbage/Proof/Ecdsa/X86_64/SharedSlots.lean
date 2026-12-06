@@ -118,13 +118,25 @@ theorem slMulC_ok {fn : Option String} (h7 : c.n < 10) {base : Addr} {s : State}
       (slMul_ok (M := coldMod f c.MP') (MP'_n c) (MP'_tmp c) (MP'_mo c) h7 hs hM' ho ha hb hS hB))
       fun t ⟨k, l, e⟩ => ⟨⟨k.gpr, k.rd, k.wr, k.mem⟩, l, e⟩
 
-/-- A product modulo `p` of the finish (`Cfg.mulPF`), `opProg`'s, inlined. -/
+/-- A product modulo `p` of the finish (`Cfg.mulPF`): inline for P-521, else
+`opProg`'s, inlined. -/
 theorem slMulPF_ok (h7 : c.n < 10) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hS : SlotsOk o a b MP) (hB : sv c base s b < c.C.p) :
     WP isa (c.mulPF (c.sl o) (c.sl a) (c.sl b)).inline s fun s' => OpKeep c.MP' base (c.sl o) s s' ∧
       sv c base s' o < c.C.p ∧ sv c base s' o * 2 ^ (64 * c.n) % c.C.p = sv c base s a * sv c base s b % c.C.p := by
-  exact slMulP_ok h7 hs hM ho ha hb hS hB
+  unfold Cfg.mulPF
+  split
+  · exact slMul_ok (MP'_n c) (MP'_tmp c) (MP'_mo c) h7 hs hM ho ha hb hS hB
+  · exact slMulP_ok h7 hs hM ho ha hb hS hB
+
+/-- A product modulo `p` of the public key's finish (`Cfg.mulPK`), `opProg`'s, inlined. -/
+theorem slMulPK_ok (h7 : c.n < 10) {base : Addr} {s : State}
+    (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
+    (ha : a < 45) (hb : b < 45) (hS : SlotsOk o a b MP) (hB : sv c base s b < c.C.p) :
+    WP isa (c.mulPK (c.sl o) (c.sl a) (c.sl b)).inline s fun s' => OpKeep c.MP' base (c.sl o) s s' ∧
+      sv c base s' o < c.C.p ∧ sv c base s' o * 2 ^ (64 * c.n) % c.C.p = sv c base s a * sv c base s b % c.C.p :=
+  slMulP_ok h7 hs hM ho ha hb hS hB
 
 /-- `[o] = ([a] + [b]) mod m`, on slots. -/
 theorem slAdd_ok {M : Mod} {m : Nat} (hMn : M.n = c.n) (hMt : M.tmp = c.sl TMP) {jm : Nat}

@@ -206,14 +206,20 @@ open VG.Impl.EcKey.X86_64 (YM Y)
 variable {c : Cfg}
 
 theorem middle_eq (hc : BaseCfgOk c) {s : State} {Q : State → Prop} : WP isa (Impl.EcKey.X86_64.Cfg.middle c).inline s Q ↔
-    WP isa (.seq ((c.mulPF (c.sl XM) (c.sl RX) (c.sl ACC)).inline)
-    (.seq ((c.mulPF (c.sl X) (c.sl XM) (c.sl ONE)).inline)
-    (.seq ((c.mulPF (c.sl YM) (c.sl RY) (c.sl ACC)).inline)
-    (.seq ((c.mulPF (c.sl Y) (c.sl YM) (c.sl ONE)).inline)
+    WP isa (.seq ((c.mulPK (c.sl XM) (c.sl RX) (c.sl ACC)).inline)
+    (.seq ((c.mulPK (c.sl X) (c.sl XM) (c.sl ONE)).inline)
+    (.seq ((c.mulPK (c.sl YM) (c.sl RY) (c.sl ACC)).inline)
+    (.seq ((c.mulPK (c.sl Y) (c.sl YM) (c.sl ONE)).inline)
     (.block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ Impl.EcKey.X86_64.Cfg.finish c)))))) s Q := by
   unfold Impl.EcKey.X86_64.Cfg.middle
   split
-  · next h => exact affineX_wp hc h
+  · next h =>
+    have h9 : c.n ≠ 9 := by
+      simp only [Cfg.affineOn, Bool.and_eq_true, bne_iff_ne, ne_eq] at h; exact h.1.2
+    have e : ∀ o a b, c.mulPK o a b = c.mulPF o a b := fun o a b => by
+      simp only [Cfg.mulPK, Cfg.mulPF, h9, ite_false]
+    simp only [e]
+    exact affineX_wp hc h
   · exact Iff.rfl
 
 /-- What `middle`'s field operations leave. -/
@@ -233,23 +239,23 @@ structure OpsPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
 theorem pkOps_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
     (hMP : ModOkW c.MP' size c.C.p s.mem base) (hacc : sv c base s ACC < c.C.p) (hone : sv c base s ONE = 1)
     {rest : Prog isa} {Q : State → Prop} (h : ∀ s', OpsPost c base s s' → WP isa rest s' Q) :
-    WP isa (.seq ((c.mulPF (c.sl XM) (c.sl RX) (c.sl ACC)).inline)
-      (.seq ((c.mulPF (c.sl X) (c.sl XM) (c.sl ONE)).inline)
-      (.seq ((c.mulPF (c.sl YM) (c.sl RY) (c.sl ACC)).inline)
-      (.seq ((c.mulPF (c.sl Y) (c.sl YM) (c.sl ONE)).inline) rest)))) s Q := by
+    WP isa (.seq ((c.mulPK (c.sl XM) (c.sl RX) (c.sl ACC)).inline)
+      (.seq ((c.mulPK (c.sl X) (c.sl XM) (c.sl ONE)).inline)
+      (.seq ((c.mulPK (c.sl YM) (c.sl RY) (c.sl ACC)).inline)
+      (.seq ((c.mulPK (c.sl Y) (c.sl YM) (c.sl ONE)).inline) rest)))) s Q := by
   have h7 := hc.n10
   have hn := hs.nowrap
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   -- `XM = X · ACC`.
-  refine WP.seq (WP.mono (slMulPF_ok h7 hs hMP (o := XM) (a := RX) (b := ACC) (by decide)
+  refine WP.seq (WP.mono (slMulPK_ok h7 hs hMP (o := XM) (a := RX) (b := ACC) (by decide)
     (by decide) (by decide) (by decide) hacc) fun s₁ ⟨k₁, _, e₁⟩ => ?_)
   obtain hs₁ := k₁.scr hs
   obtain kP₁ := hMP.keep (j := MP) (by decide) rfl rfl rfl rfl h7 hn k₁ (by decide) (by decide)
   obtain v₁ : ∀ {i}, i < 45 → i ≠ XM → i ≠ TMP → sv c base s₁ i = sv c base s i := fun hi h₁ h₂ =>
     sv_keep (MP'_n c) rfl h7 hn k₁ hi h₁ h₂
   -- `X = XM · 1`.
-  refine WP.seq (WP.mono (slMulPF_ok h7 hs₁ kP₁ (o := X) (a := XM) (b := ONE) (by decide)
+  refine WP.seq (WP.mono (slMulPK_ok h7 hs₁ kP₁ (o := X) (a := XM) (b := ONE) (by decide)
     (by decide) (by decide) (by decide) (by rw [v₁ (by decide) (by decide) (by decide), hone]; omega_arith))
     fun s₂ ⟨k₂, lt₂, e₂⟩ => ?_)
   obtain hs₂ := k₂.scr hs₁
@@ -261,7 +267,7 @@ theorem pkOps_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base s
     rw [toM_one_mul hpR (by rw [e₂, v₁ (i := ONE) (by decide) (by decide) (by decide), hone]),
       toM_mul hpR e₁]
   -- `YM = Y · ACC`.
-  refine WP.seq (WP.mono (slMulPF_ok h7 hs₂ kP₂ (o := YM) (a := RY) (b := ACC) (by decide)
+  refine WP.seq (WP.mono (slMulPK_ok h7 hs₂ kP₂ (o := YM) (a := RY) (b := ACC) (by decide)
     (by decide) (by decide) (by decide) (by rw [v₂ (by decide) (by decide) (by decide) (by decide)]; exact hacc))
     fun s₃ ⟨k₃, _, e₃⟩ => ?_)
   obtain hs₃ := k₃.scr hs₂
@@ -269,7 +275,7 @@ theorem pkOps_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base s
   obtain v₃ : ∀ {i}, i < 45 → i ≠ XM → i ≠ X → i ≠ YM → i ≠ TMP → sv c base s₃ i = sv c base s i :=
     fun hi h₁ h₂ h₃ h₄ => (sv_keep (MP'_n c) rfl h7 hn k₃ hi h₃ h₄).trans (v₂ hi h₁ h₂ h₄)
   -- `Y = YM · 1`.
-  refine WP.seq (WP.mono (slMulPF_ok h7 hs₃ kP₃ (o := Y) (a := YM) (b := ONE) (by decide)
+  refine WP.seq (WP.mono (slMulPK_ok h7 hs₃ kP₃ (o := Y) (a := YM) (b := ONE) (by decide)
     (by decide) (by decide) (by decide) (by rw [v₃ (by decide) (by decide) (by decide) (by decide) (by decide), hone]; omega_arith))
     fun s₄ ⟨k₄, lt₄, e₄⟩ => h s₄ ?_)
   obtain X₄ : sv c base s₄ X = sv c base s₂ X := by
