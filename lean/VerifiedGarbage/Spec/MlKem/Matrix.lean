@@ -39,9 +39,10 @@ its value (less than `q`): `512 k²` bytes (`matrixBytes`), then the 8 bytes
 of the flag.
 
 `Â` is public, as `ρ` is: a function of it alone (Algorithm 7). The
-functions may leak `ρ`, as `keygen` and `decaps` do, and `decaps_matrix`
-also the bytes of the matrix and flag it is given (`Â`, and which of the two
-it was given), and nothing else.
+functions may leak `ρ`, as `keygen` and `decaps` do, and the bytes after
+the key in `dk` on entry: `keygen_matrix`'s, which hold no secret (`Â`, or
+what the caller left there), and `decaps_matrix`'s (`Â`, and which of the two
+it was given); and nothing else.
 -/
 
 @[expose] public section
@@ -110,7 +111,8 @@ def keyGenMatrixSig : Sig := keyGenMatrixSigOf mlKem768 4096
 
 /-- `keyGenContract`, with the 4616 bytes after the key in `dk`, whose flag
 (their last 8 bytes) must be zero on entry: on success, also leaves them as
-they were or writes `Â` and the flag 1 there (`MatrixLeft`). -/
+they were or writes `Â` and the flag 1 there (`MatrixLeft`). May also leak
+those bytes as they were on entry. -/
 def keyGenMatrixContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   keyGenMatrixSig.contract A
     (pre := fun _seed _ek dk _scratch m => MatrixFlagZero mlKem768 (bytesAt m (dk + 2400) 4616))
@@ -123,8 +125,8 @@ def keyGenMatrixContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :
         (bytesAt m (dk + 2400) 4616) (bytesAt m' (dk + 2400) 4616)))
     (writeArgs := true)
     (stack := stack)
-    (leak := some fun seed _ek _dk _scratch m =>
-      leakRho (keyGenRho mlKem768 (bytesAt m seed 32)))
+    (leak := some fun seed _ek dk _scratch m =>
+      leakRho (keyGenRho mlKem768 (bytesAt m seed 32)) ++ leakRho (bytesAt m (dk + 2400) 4616))
 
 /-- Two runs of `vg_mlkem768_keygen_matrix` that agree on what is public and
 on the bytes of `scratch` and those after the key in `dk` on entry leave the
@@ -242,7 +244,8 @@ def keyGenMatrixSig : Sig := keyGenMatrixSigOf mlKem1024 6144
 
 /-- `keyGenContract`, with the 8200 bytes after the key in `dk`, whose flag
 (their last 8 bytes) must be zero on entry: on success, also leaves them as
-they were or writes `Â` and the flag 1 there (`MatrixLeft`). -/
+they were or writes `Â` and the flag 1 there (`MatrixLeft`). May also leak
+those bytes as they were on entry. -/
 def keyGenMatrixContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   keyGenMatrixSig.contract A
     (pre := fun _seed _ek dk _scratch m => MatrixFlagZero mlKem1024 (bytesAt m (dk + 3168) 8200))
@@ -255,8 +258,8 @@ def keyGenMatrixContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :
         (bytesAt m (dk + 3168) 8200) (bytesAt m' (dk + 3168) 8200)))
     (writeArgs := true)
     (stack := stack)
-    (leak := some fun seed _ek _dk _scratch m =>
-      leakRho (keyGenRho mlKem1024 (bytesAt m seed 32)))
+    (leak := some fun seed _ek dk _scratch m =>
+      leakRho (keyGenRho mlKem1024 (bytesAt m seed 32)) ++ leakRho (bytesAt m (dk + 3168) 8200))
 
 /-- Two runs of `vg_mlkem1024_keygen_matrix` that agree on what is public and
 on the bytes of `scratch` and those after the key in `dk` on entry leave the
