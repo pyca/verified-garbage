@@ -15,12 +15,9 @@ import VerifiedGarbage.Proof.Framework.Offset
 
 The values the pieces of `Impl/MlDsa/PPC64LE/Arith.lean` compute:
 
-* `loadImm r v` leaves `v < 2³¹` in `r` (`loadImm_val`), and `consts` leaves
-  `⌊2⁶⁴ / q⌋` in `r8` and `q` in `r9` (`consts_r8`);
+* `loadImm r v` leaves `v < 2³¹` in `r` (`loadImm_val`);
 * `fixup` leaves `fixd u`: `u + q` if `u` is negative, `u` otherwise, which
   reduces a sum or a difference of reduced values (`fixd_add`, `fixd_sub`);
-* `reduce` leaves `red x = x mod q` for every 64-bit `x` (`red_toNat`),
-  through the Barrett reduction `VG.Proof.MlDsa.Arith.barrett`;
 * `table T b` stores the 256 entries of `T`, each less than `2²³`
   (`table_ok`).
 -/
@@ -34,9 +31,6 @@ open VG.Spec.MlDsa
 open VG.Proof.MlDsa.Arith
 
 /-! ## Constants -/
-
-/-- `⌊2⁶⁴ / q⌋`. -/
-def M : BitVec 64 := 2201172575745
 
 /-- `lis` and `ori` of `v < 2³¹`: its high half, shifted up, and its low half. -/
 theorem loadImm_val {v : Nat} (hv : v < 2 ^ 31) :
@@ -59,14 +53,6 @@ theorem loadImm_val {v : Nat} (hv : v < 2 ^ 31) :
     have h15 : (BitVec.ofNat 16 (v / 65536))[15] = false := by
       rw [← BitVec.getLsbD_eq_getElem, BitVec.getLsbD_ofNat, hd]; simp [h31]
     simp [h16, h32, hi, this, BitVec.msb_eq_getLsbD_last, h15]
-
-/-- The four instructions of `consts` that build `⌊2⁶⁴ / q⌋`. -/
-theorem consts_r8 :
-    (((0x200 : BitVec 16) ++ (0 : BitVec 16)).signExtend 64 ||| (0x801C : BitVec 16).setWidth 64) <<< 16 |||
-      (0x0601 : BitVec 16).setWidth 64 = M := by
-  decide
-
-theorem M_toNat : M.toNat = barrettM := rfl
 
 /-! ## Reduction modulo `q` -/
 
@@ -92,59 +78,6 @@ theorem fixd_sub {a b : BitVec 64} (ha : a.toNat < q) (hb : b.toNat < q) :
   rw [q_eq] at *
   rw [fixd_toNat (by bv_omega)]
   split <;> bv_omega
-
-/-- `fixd (x - q)` of `x < 2q`: `x` reduced. -/
-theorem fixd_subq {x : BitVec 64} (hx : x.toNat < 2 * q) : (fixd (x - 8380417)).toNat = x.toNat % q := by
-  rw [q_eq] at *
-  rw [fixd_toNat (by bv_omega)]
-  split <;> bv_omega
-
-/-- What the Barrett step of `reduce` leaves. -/
-def bar (x : BitVec 64) : BitVec 64 := x - BitVec.ofNat 64 (x.toNat * M.toNat / 2 ^ 64) * 8380417
-
-/-- What `reduce` leaves. -/
-def red (x : BitVec 64) : BitVec 64 := fixd (bar x - 8380417)
-
-theorem bar_toNat (x : BitVec 64) : (bar x).toNat = barrett x.toNat := by
-  obtain ⟨b1, b2⟩ := barrett_bounds x.isLt
-  have hT : (BitVec.ofNat 64 (x.toNat * M.toNat / 2 ^ 64)).toNat = barrettQuot x.toNat := by
-    rw [BitVec.toNat_ofNat, M_toNat, Nat.mod_eq_of_lt (by
-      unfold barrettM; have := x.isLt; omega_using [])]
-    rfl
-  unfold bar barrett
-  generalize BitVec.ofNat 64 (x.toNat * M.toNat / 2 ^ 64) = T at hT
-  rw [q_eq] at b1 b2 ⊢
-  bv_omega
-
-theorem red_toNat (x : BitVec 64) : (red x).toNat = x.toNat % q := by
-  have h1 := barrett_lt x.isLt
-  unfold red
-  rw [fixd_subq (by rw [bar_toNat]; exact h1), bar_toNat, ← reduce_barrett x.isLt, condSub_eq h1]
-
-theorem toNat_val64 (x : Zq) : (BitVec.ofNat 64 x.val).toNat = x.val := by
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := val_lt x; omega_using [this])]
-
-/-- A product of reduced values, reduced. -/
-theorem red_mul (a b : Zq) : (red (BitVec.ofNat 64 a.val * BitVec.ofNat 64 b.val)).toNat = (a * b).val := by
-  have ha := val_lt a
-  have hb := val_lt b
-  have hp : (BitVec.ofNat 64 a.val * BitVec.ofNat 64 b.val).toNat = a.val * b.val := by
-    rw [BitVec.toNat_mul, toNat_val64, toNat_val64]
-    exact Nat.mod_eq_of_lt (by have := mul_lt_q2 ha hb; omega_using [this])
-  rw [red_toNat, hp, val_mul]
-
-/-- A product of reduced values plus a reduced value, reduced. -/
-theorem red_mulAdd (a b c : Zq) :
-    (red (BitVec.ofNat 64 a.val * BitVec.ofNat 64 b.val + BitVec.ofNat 64 c.val)).toNat = (c + a * b).val := by
-  have ha := val_lt a
-  have hb := val_lt b
-  have hc := val_lt c
-  have hp : (BitVec.ofNat 64 a.val * BitVec.ofNat 64 b.val + BitVec.ofNat 64 c.val).toNat =
-      a.val * b.val + c.val := by
-    rw [BitVec.toNat_add, BitVec.toNat_mul, toNat_val64, toNat_val64, toNat_val64]
-    have := mul_lt_q2 ha hb
-    rw [Nat.mod_eq_of_lt (by omega_using [hc, this]), Nat.mod_eq_of_lt (by omega_using [this])]
-  rw [red_toNat, hp, val_add', val_mul, Nat.add_comm (a.val * b.val), Nat.add_mod_mod]
 
 /-! ## Words -/
 

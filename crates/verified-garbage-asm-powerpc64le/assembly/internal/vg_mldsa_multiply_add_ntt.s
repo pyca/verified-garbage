@@ -5,31 +5,66 @@
 // gives.
 
 vg_mldsa_multiply_add_ntt:
-	lis %r8, 512
-	ori %r8, %r8, 32796
-	rldicr %r8, %r8, 16, 47
-	ori %r8, %r8, 1537
-	lis %r9, 127
-	ori %r9, %r9, 57345
-	li %r6, 256
+	lis %r12, 127
+	ori %r12, %r12, 57345
+	mtvsrd 36, %r12
+	vspltw %v4, %v4, 1
+	lis %r12, 896
+	ori %r12, %r12, 8193
+	mtvsrd 33, %r12
+	vspltw %v1, %v1, 1
+	lis %r12, 63
+	ori %r12, %r12, 65024
+	mtvsrd 34, %r12
+	vspltw %v2, %v2, 1
+	lis %r12, -32740
+	ori %r12, %r12, 1537
+	mtvsrd 35, %r12
+	vspltw %v3, %v3, 1
+	lis %r12, 1
+	ori %r12, %r12, 515
+	rldicr %r12, %r12, 32, 31
+	oris %r12, %r12, 4113
+	ori %r12, %r12, 4627
+	lis %r11, 2057
+	ori %r11, %r11, 2571
+	rldicr %r11, %r11, 32, 31
+	oris %r11, %r11, 6169
+	ori %r11, %r11, 6683
+	mtvsrd 38, %r12
+	mtvsrd 39, %r11
+	vsldoi %v5, %v6, %v6, 8
+	vsldoi %v5, %v5, %v7, 8
+	li %r6, 0
+	li %r7, 64
 20:
-	lwz %r7, 0(%r4)
-	lwz %r10, 0(%r5)
-	mulld %r7, %r7, %r10
-	lwz %r10, 0(%r3)
-	add %r7, %r7, %r10
-	mulhdu %r10, %r7, %r8
-	mulld %r10, %r10, %r9
-	subf %r7, %r10, %r7
-	subf %r7, %r9, %r7
-	rldicl %r10, %r7, 1, 63
-	mulld %r10, %r10, %r9
-	add %r7, %r7, %r10
-	stw %r7, 0(%r3)
-	addi %r3, %r3, 4
-	addi %r4, %r4, 4
-	addi %r5, %r5, 4
-	addi %r6, %r6, -1
-	cmpldi %cr0, %r6, 0
+	lxvd2x 40, %r4, %r6
+	lxvd2x 41, %r5, %r6
+	vmuleuw %v6, %v8, %v9
+	vmulouw %v7, %v8, %v9
+	vperm %v6, %v6, %v7, %v5
+	vmuluwm %v7, %v8, %v9
+	vmuluwm %v7, %v7, %v1
+	vmuleuw %v8, %v7, %v4
+	vmulouw %v9, %v7, %v4
+	vperm %v8, %v8, %v9, %v5
+	vsubuwm %v8, %v6, %v8
+	vadduwm %v8, %v8, %v4
+	vmuleuw %v6, %v8, %v3
+	vmulouw %v7, %v8, %v3
+	vperm %v6, %v6, %v7, %v5
+	vmuluwm %v7, %v8, %v2
+	vmuluwm %v6, %v6, %v4
+	vsubuwm %v7, %v7, %v6
+	vsubuwm %v6, %v7, %v4
+	vminuw %v8, %v7, %v6
+	lxvd2x 41, %r3, %r6
+	vadduwm %v8, %v8, %v9
+	vsubuwm %v9, %v8, %v4
+	vminuw %v8, %v8, %v9
+	stxvd2x 40, %r3, %r6
+	addi %r6, %r6, 16
+	addi %r7, %r7, -1
+	cmpldi %cr0, %r7, 0
 	bne %cr0, 20b
 	blr

@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa_multiply_add_ntt() {
     core::arch::naked_asm!(
-        r#".base64 "AAIAPRyACGHkgwh5AQYIYX8AID0B4ClhAAHAOA=="
+        r#".base64 "fwCAPQHgjGFnAYx8jCKBEIADgD0BIIxhZwEsfIwKIRA/AIA9AP6MYWcBTHyMEkEQHICAPQEGjGFnAWx8jBphEAEAgD0DAoxhxgeMeREQjGUTEoxhCQhgPQsKa2HGB2t5GRhrZRsaa2FnAcx8ZwHrfCwyphAsOqUQAADAOEAA4Dg="
 20:
-.base64 "AADkgAAARYHSUed8AABDgRRS53wSQEd90klKfVA46nxQOOl84A/qeNJJSn0UUud8AADjkAQAYzgEAIQ4BAClOP//xjgAACYo"
+.base64 "mTYEfZk2JX2ISsgQiEjoEGs5xhCJSOgQiQjnEIgiBxGIICcRa0kIEYBEBhGAIAgRiBrIEIgY6BBrOcYQiRDoEIkgxhCANOcQgCTHEIIyBxGZNiN9gEgIEYAkKBGCSggRmTcDfRAAxjj//+c4AAAnKA=="
 bne %cr0, 20b
 .base64 "IACATg==""#,
     )

@@ -673,11 +673,12 @@ end
 /-!
 # ML-DSA on PPC64LE: `vg_mldsa_multiply_ntt` and `vg_mldsa_multiply_add_ntt`
 
-As `add` and `sub` (`AddSub.lean`), with three pointers: one symbolic
-execution of each loop body, for any pointers (`mulBody_ok`,
-`mulAddBody_ok`), which stores `red` of the product (plus `h[i]`); the loop
-invariant says which coefficients of `h` are done (`Inv`); the arithmetic is
-`red_mul` and `red_mulAdd`.
+Four coefficients at a time: one lane's arithmetic, Montgomery's reduction
+of the product and then Shoup's product by `2³² mod q` (`vmul_lane`); the
+vectors `mont` and `smul` compute (`montV`, `smulV`, `vmul_lanes`); one
+symbolic execution of each loop body, for any pointers (`mulBody_ok`,
+`mulAddBody_ok`); and the loop invariant, which says which rows of `h` are
+done (`Inv`), as `vg_mlkem_add`'s (`Proof/MlKem/PPC64LE/Add.lean`).
 -/
 
 @[expose] public section
@@ -685,40 +686,298 @@ invariant says which coefficients of `h` are done (`Inv`); the arithmetic is
 namespace VG.Proof.MlDsa.PPC64LE.Arith.Mul
 
 open VG VG.PPC64LE VG.Impl.MlDsa.PPC64LE.Arith
-open VG.Impl.MlKem.PPC64LE (fixup)
 open VG.Spec.MlDsa
 open VG.Proof.MlDsa.Arith
 open VG.Proof.MlDsa.PPC64LE.Arith
-open VG.Proof.MlKem.PPC64LE (wp_loop_nz count_sub count_nz ptr_succ)
+open VG.Proof.MlDsa.PPC64LE.VNtt (shoup_lane smulV smul_exec minu_add_lane Fr splat_imm vconst_run vword_loadC
+  coeffAt_store vector_contains)
+open VG.Proof.MlKem.PPC64LE (wp_loop_nz count_sub count_nz)
+
+theorem mq_lo (p : Nat) : (p % 2 ^ 32 * 58728449 % 2 ^ 32) * 8380417 % 2 ^ 32 = p % 2 ^ 32 := by
+  rw [Nat.mod_mul_mod, Nat.mul_assoc, ← Nat.mul_mod_mod, show 58728449 * 8380417 % 2 ^ 32 = 1 by decide,
+    Nat.mul_one, Nat.mod_mod]
+
+theorem mont_aux {P M p mq r : Nat} (d1 : 4294967296 * P + r = p) (d2 : 4294967296 * M + r = mq)
+    (hM : M < 8380417) : (P + 8380417 - M) * 4294967296 + mq = p + 4294967296 * 8380417 := by
+  omega
+
+/-- One lane: Montgomery's reduction of `a·b`, `X = P − M + q`, then Shoup's product
+by `2³² mod q`, reduced. -/
+theorem vmul_lane (a b qv qiv cv cpv P M H : BitVec 32) (x y : Zq) (hqv : qv.toNat = q)
+    (hqi : qiv.toNat = 58728449) (hc : cv.toNat = 4193792) (hcp : cpv.toNat = 4193792 * 2 ^ 32 / q)
+    (ha : a.toNat = x.val) (hb : b.toNat = y.val) (hP : P.toNat = a.toNat * b.toNat / 2 ^ 32)
+    (hM : M.toNat = (a * b * qiv).toNat * qv.toNat / 2 ^ 32)
+    (hH : H.toNat = (P - M + qv).toNat * cpv.toNat / 2 ^ 32) :
+    (minu32 ((P - M + qv) * cv - H * qv) ((P - M + qv) * cv - H * qv - qv)).toNat = (x * y).val := by
+  have hq : 0 < qv.toNat := by rw [hqv]; decide
+  have hq2 : 2 * qv.toNat ≤ 2 ^ 32 := by rw [hqv]; decide
+  rw [shoup_lane _ H qv cv cpv hq hq2 (by rw [hcp, hc, hqv]) hH, val_mul, hc, hqv]
+  have hm : (a * b * qiv).toNat = a.toNat * b.toNat % 2 ^ 32 * 58728449 % 2 ^ 32 := by
+    rw [BitVec.toNat_mul, BitVec.toNat_mul, hqi]
+  have hlo := mq_lo (a.toNat * b.toNat)
+  rw [← hm] at hlo
+  have hpq : a.toNat * b.toNat < 8380417 * 8380417 := by
+    rw [ha, hb]; exact Nat.mul_lt_mul'' x.isLt y.isLt
+  rw [hm] at hM
+  have hml : a.toNat * b.toNat % 2 ^ 32 * 58728449 % 2 ^ 32 < 2 ^ 32 := Nat.mod_lt _ (by decide)
+  rw [← hm] at hM hml
+  rw [hqv, show q = 8380417 from rfl] at hM
+  rw [← ha, ← hb, show q = 8380417 from rfl]
+  have hX : (P - M + qv).toNat = P.toNat + 8380417 - M.toNat := by
+    rw [BitVec.toNat_add, BitVec.toNat_sub, hqv, show q = 8380417 from rfl]
+    omega
+  rw [hX]
+  generalize a.toNat * b.toNat = p at *
+  generalize (a * b * qiv).toNat = m at *
+  obtain hPl : P.toNat < 8380417 := by
+    rw [hP, Nat.div_lt_iff_lt_mul (by decide)]; omega
+  obtain hMl : M.toNat < 8380417 := by
+    rw [hM, Nat.div_lt_iff_lt_mul (by decide)]; omega
+  have d1 := Nat.div_add_mod p (2 ^ 32)
+  have d2 := Nat.div_add_mod (m * 8380417) (2 ^ 32)
+  rw [← hP] at d1
+  rw [← hM, hlo] at d2
+  obtain e : (P.toNat + 8380417 - M.toNat) * 2 ^ 32 = p + (2 ^ 32 - m) * 8380417 := by
+    have := mont_aux d1 d2 hMl
+    rw [Nat.sub_mul]
+    have hmq : m * 8380417 ≤ 2 ^ 32 * 8380417 := Nat.mul_le_mul_right _ (Nat.le_of_lt hml)
+    omega
+  obtain e2 : (P.toNat + 8380417 - M.toNat) * 2 ^ 32 =
+      (P.toNat + 8380417 - M.toNat) * 4193792 + (P.toNat + 8380417 - M.toNat) * 512 * 8380417 := by
+    rw [Nat.mul_assoc, ← Nat.mul_add]
+  rw [← Nat.add_mul_mod_self_right _ ((P.toNat + 8380417 - M.toNat) * 512), ← e2, e,
+    Nat.add_mul_mod_self_right]
+
+/-! ## The vectors -/
+
+/-- `X`, as `mont` leaves it in `v8`, from `a` (`v8`), `b` (`v9`), `q⁻¹`
+(`v1`), `q` (`v4`) and the control `c` (`v5`). -/
+def montV (a b qi qv c : BitVec 128) : BitVec 128 :=
+  addV (subV (permV (mulEV a b) (mulOV a b) c)
+    (permV (mulEV (loV (loV a b) qi) qv) (mulOV (loV (loV a b) qi) qv) c)) qv
+
+set_option linter.unusedSimpArgs false in
+theorem mont_exec (s : State) :
+    WP isa (.block mont) s fun t =>
+      t.vpr .v8 = montV (s.vpr .v8) (s.vpr .v9) (s.vpr .v1) (s.vpr .v4) (s.vpr .v5) ∧
+      VOnly [.v6, .v7, .v8, .v9] s t ∧ t.syms = s.syms := by
+  unfold mont
+  refine wp_vop (eval_mulE _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_mulO _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_perm _ _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_lo _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_lo _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_mulE _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_mulO _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_perm _ _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_sub _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_add _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine WP.block_nil ?_
+  refine ⟨rfl, ⟨fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  rotate_left
+  all_goals try simp only [gpr_writeV, mem_writeV, rd_writeV, wr_writeV, sp_writeV, lr_writeV, syms_writeV]
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  obtain ⟨r1, r2, r3, r4⟩ := hr
+  simp only [vpr_writeV, r1, r2, r3, r4, ite_false]
+
+/-- Lane `i` of the product, from its operands' lanes. -/
+theorem vmul_lanes {A B QI Q C CP : BitVec 128} {x y : Zq} {i : Nat} (hi : i < 4)
+    (hA : (vword A i).toNat = x.val) (hB : (vword B i).toNat = y.val) (hQI : (vword QI i).toNat = qInv)
+    (hQ : (vword Q i).toNat = q) (hC : (vword C i).toNat = cR) (hCP : (vword CP i).toNat = cRp) :
+    (vword (smulV (montV A B QI Q hiC) C CP Q hiC) i).toNat = (x * y).val := by
+  have hX : vword (montV A B QI Q hiC) i = vword (permV (mulEV A B) (mulOV A B) hiC) i -
+      vword (permV (mulEV (loV (loV A B) QI) Q) (mulOV (loV (loV A B) QI) Q) hiC) i + vword Q i := by
+    simp only [montV, vword_addV _ _ hi, vword_subV _ _ hi]
+  simp only [smulV, vword_minV _ _ hi, vword_subV _ _ hi, vword_loV _ _ hi]
+  rw [hX]
+  refine vmul_lane (vword A i) (vword B i) (vword Q i) (vword QI i) (vword C i) (vword CP i) _ _ _ x y hQ
+    hQI hC hCP hA hB (vword_hi A B hi) ?_ ?_
+  · rw [vword_hi _ _ hi, vword_loV _ _ hi, vword_loV _ _ hi]
+  · rw [vword_hi _ _ hi, hX]
+
+/-! ## The constants -/
+
+/-- The constants in `v1` … `v5`. -/
+structure Ks (s : State) : Prop where
+  v1 : ∀ i < 4, (vword (s.vpr .v1) i).toNat = qInv
+  v2 : ∀ i < 4, (vword (s.vpr .v2) i).toNat = cR
+  v3 : ∀ i < 4, (vword (s.vpr .v3) i).toNat = cRp
+  v4 : ∀ i < 4, (vword (s.vpr .v4) i).toNat = q
+  v5 : s.vpr .v5 = hiC
+
+theorem Ks.keep {s t : State} (h : Ks s)
+    (hv : ∀ v, v ≠ .v6 → v ≠ .v7 → v ≠ .v8 → v ≠ .v9 → t.vpr v = s.vpr v) : Ks t :=
+  ⟨by rw [hv _ (by decide) (by decide) (by decide) (by decide)]; exact h.v1,
+   by rw [hv _ (by decide) (by decide) (by decide) (by decide)]; exact h.v2,
+   by rw [hv _ (by decide) (by decide) (by decide) (by decide)]; exact h.v3,
+   by rw [hv _ (by decide) (by decide) (by decide) (by decide)]; exact h.v4,
+   by rw [hv _ (by decide) (by decide) (by decide) (by decide)]; exact h.v5⟩
+
+theorem vconsts_ok (s : State) :
+    WP isa (.block vconsts) s fun t => Ks t ∧ t.gpr .r6 = 0#64 ∧ t.gpr .r7 = BitVec.ofNat 64 64 ∧
+      (∀ r, r ≠ .r6 → r ≠ .r7 → r ≠ .r11 → r ≠ .r12 → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧
+      t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧ t.lr = s.lr := by
+  unfold vconsts splatC
+  rw [WP.block_append_iff]
+  refine WP.mono (splat_imm s (d := .v4) (by decide)) fun u₄ ⟨l₄, f₄⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (splat_imm u₄ (d := .v1) (by decide)) fun u₁ ⟨l₁, f₁⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (splat_imm u₁ (d := .v2) (by decide)) fun u₂ ⟨l₂, f₂⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (splat_imm u₂ (d := .v3) (by decide)) fun u₃ ⟨l₃, f₃⟩ => ?_
+  rw [WP.block_append_iff]
+  unfold Impl.MlDsa.PPC64LE.VNtt.ctl
+  refine WP.mono (vconst_run u₃ (d := .v5) (by decide) (by decide) _ _)
+    fun t ⟨d₅, v₅, g₅, m₅, rd₅, wr₅, sp₅, lr₅, _⟩ => ?_
+  refine WP.cons (exec_li (by decide)) (WP.cons (exec_li (by decide)) (wp_nil ?_))
+  have gg : ∀ r, r ≠ .r11 → r ≠ .r12 → t.gpr r = s.gpr r := fun r h1 h2 => by
+    rw [g₅ r h1 h2, f₃.g r (by simp [h2]), f₂.g r (by simp [h2]), f₁.g r (by simp [h2]), f₄.g r (by simp [h2])]
+  refine ⟨⟨fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, ?_⟩, ?_, ?_, fun r h6 h7 h11 h12 => ?_,
+    ?_, ?_, ?_, ?_, ?_⟩
+  · simp only [State.write]
+    rw [v₅ _ (by decide) (by decide) (by decide), f₃.v _ (by decide), f₂.v _ (by decide), l₁ i hi]
+  · simp only [State.write]
+    rw [v₅ _ (by decide) (by decide) (by decide), f₃.v _ (by decide), l₂ i hi]
+  · simp only [State.write]
+    rw [v₅ _ (by decide) (by decide) (by decide), l₃ i hi]
+  · simp only [State.write]
+    rw [v₅ _ (by decide) (by decide) (by decide), f₃.v _ (by decide), f₂.v _ (by decide), f₁.v _ (by decide),
+      l₄ i hi]; rfl
+  · simp only [State.write]; rw [d₅]; decide
+  · simp [State.write]
+  · simp [State.write]
+  · simp only [State.write, h6, h7, ite_false]; exact gg r h11 h12
+  · simp only [State.write]; rw [m₅, f₃.mem, f₂.mem, f₁.mem, f₄.mem]
+  · simp only [State.write]; rw [rd₅, f₃.rd, f₂.rd, f₁.rd, f₄.rd]
+  · simp only [State.write]; rw [wr₅, f₃.wr, f₂.wr, f₁.wr, f₄.wr]
+  · simp only [State.write]; rw [sp₅, f₃.sp, f₂.sp, f₁.sp, f₄.sp]
+  · simp only [State.write]; rw [lr₅, f₃.lr, f₂.lr, f₁.lr, f₄.lr]
 
 /-! ## The loop bodies -/
 
-/-- What an iteration of either loop does, but for the value stored. -/
-def Step (s : State) (x y z c : BitVec 64) (v : BitVec 32) (s' : State) : Prop :=
-  s'.gpr .r3 = x + 4 ∧ s'.gpr .r4 = y + 4 ∧ s'.gpr .r5 = z + 4 ∧ s'.gpr .r6 = c - 1 ∧
-    s'.gpr .r8 = s.gpr .r8 ∧ s'.gpr .r9 = s.gpr .r9 ∧
-    s'.mem = s.mem.writeW x v ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.lr = s.lr ∧
-    ∀ r ∈ preserved, s'.gpr r = s.gpr r
+/-- What an iteration of either loop does: it stores the row it leaves in
+`v8`, and keeps the constants. -/
+structure Step (s s' : State) : Prop where
+  mem : s'.mem = s.mem.write (s.gpr .r3 + s.gpr .r6) 16 (swapDwords (s'.vpr .v8))
+  r6 : s'.gpr .r6 = s.gpr .r6 + 16
+  r7 : s'.gpr .r7 = s.gpr .r7 - 1
+  g : ∀ r, r ≠ .r6 → r ≠ .r7 → s'.gpr r = s.gpr r
+  v : ∀ v, v ≠ .v6 → v ≠ .v7 → v ≠ .v8 → v ≠ .v9 → s'.vpr v = s.vpr v
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+  sp : s'.sp = s.sp
+  lr : s'.lr = s.lr
+
+/-- The rows of `h`, `f` and `g` an iteration reads. -/
+abbrev rowH (s : State) : BitVec 128 := swapDwords (s.mem.read (s.gpr .r3 + s.gpr .r6) 16)
+abbrev rowF (s : State) : BitVec 128 := swapDwords (s.mem.read (s.gpr .r4 + s.gpr .r6) 16)
+abbrev rowG (s : State) : BitVec 128 := swapDwords (s.mem.read (s.gpr .r5 + s.gpr .r6) 16)
+
+/-- The product of the rows, as the loops compute it. -/
+abbrev prodV (s : State) : BitVec 128 :=
+  smulV (montV (rowF s) (rowG s) (s.vpr .v1) (s.vpr .v4) (s.vpr .v5)) (s.vpr .v2) (s.vpr .v3) (s.vpr .v4)
+    (s.vpr .v5)
 
 section
-variable {s : State} {x y z c : BitVec 64} (h3 : s.gpr .r3 = x) (h4 : s.gpr .r4 = y) (h5 : s.gpr .r5 = z)
-  (h6 : s.gpr .r6 = c) (h8 : s.gpr .r8 = M) (h9 : s.gpr .r9 = 8380417)
-  (ia : InRegions (s.rd ++ s.wr) y 4) (ib : InRegions (s.rd ++ s.wr) z 4) (oa : InRegions s.wr x 4)
-include h3 h4 h5 h6 h8 h9 ia ib oa
+variable {s : State} (ia : InRegions (s.rd ++ s.wr) (s.gpr .r4 + s.gpr .r6) 16)
+  (ib : InRegions (s.rd ++ s.wr) (s.gpr .r5 + s.gpr .r6) 16) (oa : InRegions s.wr (s.gpr .r3 + s.gpr .r6) 16)
+include ia ib oa
 
-theorem mulBody_ok :
-    WP isa (.block mulBody) s (Step s x y z c ((red ((s.mem.readW y 32).setWidth 64 *
-      (s.mem.readW z 32).setWidth 64)).setWidth 32)) := by
-  crun [mulBody, mulHead, mulTail, reduce, fixup, Step, red, bar, fixd, h3, h4, h5, h6, h8, h9, ia, ib, oa,
-    preserved, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, List.cons_append, List.nil_append]
-  simp [Mem.writeW, Mem.readW, Mem.read]
+omit oa in
+/-- The loads, `mont` and `smul`: the product in `v8`. -/
+theorem prod_run {l : List Instr} {Q : State → Prop}
+    (k : ∀ t, t.vpr .v8 = prodV s → VOnly [.v6, .v7, .v8, .v9] s t → WP isa (.block l) t Q) :
+    WP isa (.block (vrows ++ mont ++ Impl.MlDsa.PPC64LE.VNtt.smul .v8 ++ l)) s Q := by
+  simp only [vrows, List.append_assoc, List.cons_append, List.nil_append]
+  refine WP.cons (exec_lxvd2x .v8 .r4 .r6 s (by decide) ia) (WP.cons (exec_lxvd2x .v9 .r5 .r6 _ (by decide)
+    (by simpa only [rd_writeV, wr_writeV, gpr_writeV] using ib)) ?_)
+  rw [WP.block_append_iff]
+  refine WP.mono (mont_exec _) fun t₁ ⟨e₁, o₁, _⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (smul_exec t₁ (.inl rfl)) fun t₂ ⟨e₂, o₂, _⟩ => ?_
+  have o₀ : VOnly [.v8, .v9] s ((s.writeV .v8 (rowF s)).writeV .v9 (swapDwords
+      ((s.writeV .v8 (rowF s)).mem.read ((s.writeV .v8 (rowF s)).gpr .r5 + (s.writeV .v8 (rowF s)).gpr .r6) 16))) :=
+    ⟨fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      simp only [vpr_writeV, hr.1, hr.2, ite_false], rfl, rfl, rfl, rfl, rfl, rfl⟩
+  have o := o₀.trans (o₁.trans o₂)
+  refine k t₂ ?_ (o.weaken (by decide))
+  rw [e₂, e₁]
+  simp only [vpr_writeV, mem_writeV, gpr_writeV, ite_true, ite_false, reduceCtorEq]
+  rw [o₁.v _ (by decide), o₁.v _ (by decide), o₁.v _ (by decide), o₁.v _ (by decide)]
+  simp only [vpr_writeV, ite_false, reduceCtorEq]
 
-theorem mulAddBody_ok (ic : InRegions (s.rd ++ s.wr) x 4) :
-    WP isa (.block mulAddBody) s (Step s x y z c ((red ((s.mem.readW y 32).setWidth 64 *
-      (s.mem.readW z 32).setWidth 64 + (s.mem.readW x 32).setWidth 64)).setWidth 32)) := by
-  crun [mulAddBody, mulHead, mulTail, reduce, fixup, Step, red, bar, fixd, h3, h4, h5, h6, h8, h9, ia, ib, oa,
-    ic, preserved, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, List.cons_append, List.nil_append]
-  simp [Mem.writeW, Mem.readW, Mem.read]
+end
+
+/-- The store of `v8`, and on to the next row. -/
+theorem tail_run {t : State} (oa : InRegions t.wr (t.gpr .r3 + t.gpr .r6) 16) :
+    WP isa (.block vtail) t fun s' =>
+      s'.mem = t.mem.write (t.gpr .r3 + t.gpr .r6) 16 (swapDwords (t.vpr .v8)) ∧
+      s'.gpr .r6 = t.gpr .r6 + 16 ∧ s'.gpr .r7 = t.gpr .r7 - 1 ∧
+      (∀ r, r ≠ .r6 → r ≠ .r7 → s'.gpr r = t.gpr r) ∧ s'.vpr = t.vpr ∧
+      s'.rd = t.rd ∧ s'.wr = t.wr ∧ s'.sp = t.sp ∧ s'.lr = t.lr := by
+  refine WP.cons (exec_stxvd2x .v8 .r3 .r6 t (by decide) oa) (WP.cons (exec_addi (by decide) (by decide))
+    (WP.cons (exec_subi (by decide) (by decide)) (wp_nil ?_)))
+  refine ⟨rfl, ?_, ?_, fun r h6 h7 => ?_, rfl, rfl, rfl, rfl, rfl⟩
+  · simp only [State.write, ite_true, reduceCtorEq, ite_false]; rfl
+  · simp only [State.write, ite_true]; rfl
+  · simp only [State.write, h6, h7, ite_false]
+
+theorem step_of {s t s' : State} (o : VOnly [.v6, .v7, .v8, .v9] s t)
+    (h : s'.mem = t.mem.write (t.gpr .r3 + t.gpr .r6) 16 (swapDwords (t.vpr .v8)) ∧
+      s'.gpr .r6 = t.gpr .r6 + 16 ∧ s'.gpr .r7 = t.gpr .r7 - 1 ∧
+      (∀ r, r ≠ .r6 → r ≠ .r7 → s'.gpr r = t.gpr r) ∧ s'.vpr = t.vpr ∧
+      s'.rd = t.rd ∧ s'.wr = t.wr ∧ s'.sp = t.sp ∧ s'.lr = t.lr) : Step s s' := by
+  obtain ⟨m, r6, r7, g, v, rd, wr, sp, lr⟩ := h
+  refine ⟨by rw [m, v, o.mem, o.gpr], by rw [r6, o.gpr], by rw [r7, o.gpr], fun r h6 h7 => by rw [g r h6 h7, o.gpr],
+    fun w h6 h7 h8 h9 => by rw [v, o.v w (by simp [h6, h7, h8, h9])], by rw [rd, o.rd], by rw [wr, o.wr],
+    by rw [sp, o.sp], by rw [lr, o.lr]⟩
+
+section
+variable {s : State} (ia : InRegions (s.rd ++ s.wr) (s.gpr .r4 + s.gpr .r6) 16)
+  (ib : InRegions (s.rd ++ s.wr) (s.gpr .r5 + s.gpr .r6) 16) (oa : InRegions s.wr (s.gpr .r3 + s.gpr .r6) 16)
+include ia ib oa
+
+theorem mulBody_ok : WP isa (.block mulBody) s fun s' => Step s s' ∧ s'.vpr .v8 = prodV s := by
+  unfold mulBody
+  refine prod_run ia ib fun t e o => ?_
+  refine WP.mono (tail_run (by rw [o.wr, o.gpr]; exact oa)) fun s' h => ⟨step_of o h, by rw [h.2.2.2.2.1, e]⟩
+
+/-- `h[i] + p`, reduced. -/
+abbrev addHV (s : State) : BitVec 128 :=
+  minV (addV (prodV s) (rowH s)) (subV (addV (prodV s) (rowH s)) (s.vpr .v4))
+
+omit ia ib oa in
+set_option linter.unusedSimpArgs false in
+theorem addH_run {t : State} (ic : InRegions (t.rd ++ t.wr) (t.gpr .r3 + t.gpr .r6) 16) :
+    WP isa (.block addH) t fun u =>
+      u.vpr .v8 = minV (addV (t.vpr .v8) (rowH t)) (subV (addV (t.vpr .v8) (rowH t)) (t.vpr .v4)) ∧
+      VOnly [.v8, .v9] t u := by
+  unfold addH
+  refine WP.cons (exec_lxvd2x .v9 .r3 .r6 t (by decide) ic) ?_
+  refine wp_vop (eval_add _ _ _ _) ?_
+  refine wp_vop (eval_sub _ _ _ _) ?_
+  refine wp_vop (eval_min _ _ _ _) ?_
+  refine WP.block_nil ?_
+  refine ⟨?_, ⟨fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+  · simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [vpr_writeV, hr.1, hr.2, ite_false]
+  all_goals simp only [gpr_writeV, mem_writeV, rd_writeV, wr_writeV, sp_writeV, lr_writeV]
+
+theorem mulAddBody_ok : WP isa (.block mulAddBody) s fun s' => Step s s' ∧ s'.vpr .v8 = addHV s := by
+  unfold mulAddBody
+  rw [List.append_assoc _ addH vtail]
+  refine prod_run ia ib fun t e o => ?_
+  obtain ⟨R, hR, hc⟩ := oa
+  rw [WP.block_append_iff]
+  refine WP.mono (addH_run (by rw [o.rd, o.wr, o.gpr]; exact ⟨R, List.mem_append_right _ hR, hc⟩)) fun u ⟨e', o'⟩ => ?_
+  refine WP.mono (tail_run (by rw [o'.wr, o'.gpr, o.wr, o.gpr]; exact ⟨R, hR, hc⟩))
+    fun s' h => ⟨step_of ((o.trans o').weaken (by decide)) h, ?_⟩
+  rw [h.2.2.2.2.1, e', e]
+  simp only [rowH, o.mem, o.gpr]
+  rw [o.v .v4 (by decide)]
 
 end
 
@@ -745,85 +1004,99 @@ structure Pre (s₀ : State) : Prop where
   redF : Reduced s₀.mem (F s₀)
   redG : Reduced s₀.mem (G s₀)
 
-/-- After `i` iterations, writing `out j` to coefficient `j` of `h`. -/
+/-- After `i` rows, writing `out j` to coefficient `j` of `h`. -/
 structure Inv (out : Nat → BitVec 32) (s₀ : State) (i : Nat) (s : State) : Prop where
-  r3 : s.gpr .r3 = H s₀ + BitVec.ofNat 64 (4 * i)
-  r4 : s.gpr .r4 = F s₀ + BitVec.ofNat 64 (4 * i)
-  r5 : s.gpr .r5 = G s₀ + BitVec.ofNat 64 (4 * i)
-  r6 : s.gpr .r6 = BitVec.ofNat 64 (256 - i)
-  r8 : s.gpr .r8 = M
-  r9 : s.gpr .r9 = 8380417
+  r3 : s.gpr .r3 = H s₀
+  r4 : s.gpr .r4 = F s₀
+  r5 : s.gpr .r5 = G s₀
+  r6 : s.gpr .r6 = BitVec.ofNat 64 (16 * i)
+  r7 : s.gpr .r7 = BitVec.ofNat 64 (64 - i)
+  ks : Ks s
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
   lr : s.lr = s₀.lr
   pres : ∀ r ∈ preserved, s.gpr r = s₀.gpr r
   frame : Frame [polyRegion (H s₀)] s₀.mem s.mem
-  coeff : ∀ j < 256, coeffAt s.mem (H s₀) j = if j < i then out j else coeffAt s₀.mem (H s₀) j
+  coeff : ∀ j < 256, coeffAt s.mem (H s₀) j = if j < 4 * i then out j else coeffAt s₀.mem (H s₀) j
 
-/-- One iteration, from the value the body stores. -/
-theorem inv_step {out : Nat → BitVec 32} {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < 256)
+theorem row_addr (p : Addr) (i : Nat) : p + BitVec.ofNat 64 (16 * i) = coeffAddr p (4 * i) := by
+  rw [coeffAddr, ← Nat.mul_assoc]
+
+section
+variable {out : Nat → BitVec 32} {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < 64) {s : State}
+  (h : Inv out s₀ i s) {e : Nat} (he : e < 4)
+include hi h he
+
+theorem rowF_word (hp : Pre s₀) : vword (rowF s) e = coeffAt s₀.mem (F s₀) (4 * i + (e ^^^ 1)) := by
+  rw [rowF, h.r4, h.r6, row_addr, h.frame.read (r := polyRegion (F s₀)) (vector_contains _ (by omega))
+      (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hp.hf.symm) (by decide),
+    vword_loadC _ _ _ he]
+
+theorem rowG_word (hp : Pre s₀) : vword (rowG s) e = coeffAt s₀.mem (G s₀) (4 * i + (e ^^^ 1)) := by
+  rw [rowG, h.r5, h.r6, row_addr, h.frame.read (r := polyRegion (G s₀)) (vector_contains _ (by omega))
+      (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hp.hg.symm) (by decide),
+    vword_loadC _ _ _ he]
+
+theorem rowH_word : vword (rowH s) e = coeffAt s₀.mem (H s₀) (4 * i + (e ^^^ 1)) := by
+  have := xor1_lt he
+  rw [rowH, h.r3, h.r6, row_addr, vword_loadC _ _ _ he, h.coeff _ (by omega), ite_eq_right (by omega)]
+
+end
+
+/-- One iteration, from the row the body stores. -/
+theorem inv_step {out : Nat → BitVec 32} {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < 64)
     {s : State} (h : Inv out s₀ i s) {body : List Instr}
-    (hb : ∀ {x y z c : BitVec 64}, s.gpr .r3 = x → s.gpr .r4 = y → s.gpr .r5 = z → s.gpr .r6 = c →
-      InRegions (s.rd ++ s.wr) x 4 → InRegions (s.rd ++ s.wr) y 4 → InRegions (s.rd ++ s.wr) z 4 →
-      InRegions s.wr x 4 → WP isa (.block body) s (Step s x y z c (out i))) :
-    WP isa (.block body) s fun s' => Inv out s₀ (i + 1) s' ∧ (s'.gpr .r6 != 0) = decide (i + 1 ≠ 256) := by
-  have cH := coeff_contains (H s₀) (i := i) hi
-  have cF := coeff_contains (F s₀) (i := i) hi
-  have cG := coeff_contains (G s₀) (i := i) hi
-  refine WP.mono (hb h.r3 h.r4 h.r5 h.r6 ?_ ?_ ?_ ?_)
-    fun s' ⟨r3, r4, r5, r6, r8, r9, m, rd, wr, sp, lr, pres⟩ => ⟨⟨?_, ?_, ?_, ?_,
-    r8.trans h.r8, r9.trans h.r9, rd.trans h.rd, wr.trans h.wr, sp.trans h.sp, lr.trans h.lr,
-    fun r hr => (pres r hr).trans (h.pres r hr), ?_, ?_⟩, ?_⟩
-  · rw [h.rd, h.wr, hp.rd, hp.wr]; exact ⟨_, by simp, cH⟩
-  · rw [h.rd, h.wr, hp.rd, hp.wr]; exact ⟨_, by simp, cF⟩
-  · rw [h.rd, h.wr, hp.rd, hp.wr]; exact ⟨_, by simp, cG⟩
-  · rw [h.wr, hp.wr]; exact ⟨_, by simp, cH⟩
-  · rw [r3]; exact ptr_succ _ 4 i
-  · rw [r4]; exact ptr_succ _ 4 i
-  · rw [r5]; exact ptr_succ _ 4 i
-  · rw [r6]; exact count_sub hi
-  · rw [m]
-    exact h.frame.writeW (List.mem_singleton_self _) _ cH
-  · intro j hj
-    rw [m, show H s₀ + BitVec.ofNat 64 (4 * i) = coeffAddr (H s₀) i from rfl, coeffAt_writeW _ _ hj hi,
-      h.coeff j hj]
-    by_cases hij : i = j
-    · subst hij; simp
-    · rw [ite_eq_right hij]
-      by_cases hj' : j < i
-      · rw [ite_eq_left hj', ite_eq_left (by omega_using [hj'])]
-      · rw [ite_eq_right hj', ite_eq_right (by omega_using [hij, hj'])]
-  · rw [r6, show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, count_sub hi]; exact count_nz hi (by decide)
-
-/-- `consts` and the count. -/
-theorem head_ok {s₀ : State} {Q : State → Prop}
-    (h : ∀ s, s.gpr .r3 = s₀.gpr .r3 → s.gpr .r4 = s₀.gpr .r4 → s.gpr .r5 = s₀.gpr .r5 →
-      s.gpr .r6 = BitVec.ofNat 64 256 → s.gpr .r8 = M → s.gpr .r9 = 8380417 → s.mem = s₀.mem →
-      s.rd = s₀.rd → s.wr = s₀.wr → s.sp = s₀.sp → s.lr = s₀.lr →
-      (∀ r ∈ preserved, s.gpr r = s₀.gpr r) → Q s) :
-    WP isa (.block (consts ++ ([.li .r6 256] : List Instr))) s₀ Q := by
-  refine WP.cons exec_lis (WP.cons exec_ori (WP.cons (exec_lsl (by decide)) (WP.cons exec_ori
-    (WP.cons exec_lis (WP.cons exec_ori (WP.cons (exec_li (by decide)) (wp_nil ?_)))))))
-  refine h _ (by simp [State.write]) (by simp [State.write]) (by simp [State.write]) (by simp [State.write])
-    ?_ ?_ rfl rfl rfl rfl rfl fun r hr => ?_
-  · simp only [State.write, reduceCtorEq, ite_false, ite_true]; exact consts_r8
-  · simp only [State.write, reduceCtorEq, ite_false, ite_true]; exact loadImm_val (by decide)
-  · have : r ≠ .r6 ∧ r ≠ .r8 ∧ r ≠ .r9 := by revert r hr; decide
-    simp [State.write, this.1, this.2.1, this.2.2]
+    (hb : InRegions (s.rd ++ s.wr) (s.gpr .r4 + s.gpr .r6) 16 → InRegions (s.rd ++ s.wr) (s.gpr .r5 + s.gpr .r6) 16 →
+      InRegions s.wr (s.gpr .r3 + s.gpr .r6) 16 →
+      WP isa (.block body) s fun s' => Step s s' ∧ ∀ e < 4, vword (s'.vpr .v8) e = out (4 * i + (e ^^^ 1))) :
+    WP isa (.block body) s fun s' => Inv out s₀ (i + 1) s' ∧ (s'.gpr .r7 != 0) = decide (i + 1 ≠ 64) := by
+  have cH := vector_contains (H s₀) (j := 4 * i) (by omega)
+  have cF := vector_contains (F s₀) (j := 4 * i) (by omega)
+  have cG := vector_contains (G s₀) (j := 4 * i) (by omega)
+  have eH : s.gpr .r3 + s.gpr .r6 = coeffAddr (H s₀) (4 * i) := by rw [h.r3, h.r6, row_addr]
+  have eF : s.gpr .r4 + s.gpr .r6 = coeffAddr (F s₀) (4 * i) := by rw [h.r4, h.r6, row_addr]
+  have eG : s.gpr .r5 + s.gpr .r6 = coeffAddr (G s₀) (4 * i) := by rw [h.r5, h.r6, row_addr]
+  refine WP.mono (hb ?_ ?_ ?_) fun s' ⟨st, hw⟩ => ⟨⟨?_, ?_, ?_, ?_, ?_, h.ks.keep st.v, st.rd.trans h.rd,
+    st.wr.trans h.wr, st.sp.trans h.sp, st.lr.trans h.lr, fun r hr => ?_, ?_, fun j hj => ?_⟩, ?_⟩
+  · rw [h.rd, h.wr, hp.rd, hp.wr, eF]; exact ⟨_, by simp, cF⟩
+  · rw [h.rd, h.wr, hp.rd, hp.wr, eG]; exact ⟨_, by simp, cG⟩
+  · rw [h.wr, hp.wr, eH]; exact ⟨_, by simp, cH⟩
+  · rw [st.g _ (by decide) (by decide), h.r3]
+  · rw [st.g _ (by decide) (by decide), h.r4]
+  · rw [st.g _ (by decide) (by decide), h.r5]
+  · rw [st.r6, h.r6, show (16 : BitVec 64) = BitVec.ofNat 64 16 from rfl, ← BitVec.ofNat_add, Nat.mul_succ]
+  · rw [st.r7, h.r7, show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, count_sub hi]
+  · have : r ≠ .r6 ∧ r ≠ .r7 := by revert r hr; decide
+    rw [st.g r this.1 this.2, h.pres r hr]
+  · rw [st.mem, eH]
+    exact h.frame.write (List.mem_singleton_self _) _ cH
+  · rw [st.mem, eH, coeffAt_store _ _ (by omega) _ hj, h.coeff j hj]
+    by_cases hr : 4 * i ≤ j ∧ j < 4 * i + 4
+    · have l := xor1_lt (e := j - 4 * i) (by omega)
+      rw [ite_eq_left hr, ite_eq_left (by omega), hw _ l, xor1_xor1, Nat.add_sub_cancel' hr.1]
+    · rw [ite_eq_right hr]
+      by_cases hj' : j < 4 * i
+      · rw [ite_eq_left hj', ite_eq_left (by omega)]
+      · rw [ite_eq_right hj', ite_eq_right (by omega)]
+  · rw [st.r7, h.r7, show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, count_sub hi]
+    exact count_nz hi (by decide)
 
 /-- The whole loop. -/
 theorem loop_ok {out : Nat → BitVec 32} {s₀ : State} (hp : Pre s₀) {body : List Instr}
-    (hb : ∀ i < 256, ∀ s, Inv out s₀ i s → ∀ {x y z c : BitVec 64}, s.gpr .r3 = x → s.gpr .r4 = y →
-      s.gpr .r5 = z → s.gpr .r6 = c → InRegions (s.rd ++ s.wr) x 4 → InRegions (s.rd ++ s.wr) y 4 →
-      InRegions (s.rd ++ s.wr) z 4 → InRegions s.wr x 4 → WP isa (.block body) s (Step s x y z c (out i))) :
-    WP isa (.seq (.block (consts ++ ([.li .r6 256] : List Instr))) (.loop (.block body) (.nonzero .d .r6))) s₀
-      (Inv out s₀ 256) := by
-  refine WP.seq (head_ok fun s r3 r4 r5 r6 r8 r9 m rd wr sp lr pres => ?_)
-  refine wp_loop_nz (Inv out s₀) (N := 256) (by decide)
+    (hb : ∀ i < 64, ∀ s, Inv out s₀ i s → InRegions (s.rd ++ s.wr) (s.gpr .r4 + s.gpr .r6) 16 →
+      InRegions (s.rd ++ s.wr) (s.gpr .r5 + s.gpr .r6) 16 → InRegions s.wr (s.gpr .r3 + s.gpr .r6) 16 →
+      WP isa (.block body) s fun s' => Step s s' ∧ ∀ e < 4, vword (s'.vpr .v8) e = out (4 * i + (e ^^^ 1))) :
+    WP isa (.seq (.block vconsts) (.loop (.block body) (.nonzero .d .r7))) s₀ (Inv out s₀ 64) := by
+  refine WP.seq (WP.mono (vconsts_ok s₀) fun s ⟨ks, r6, r7, g, m, rd, wr, sp, lr⟩ => ?_)
+  refine wp_loop_nz (Inv out s₀) (N := 64) (by decide)
     (fun i hi s h => inv_step hp hi h (hb i hi s h)) (fun _ h => h) ?_
-  exact ⟨by rw [r3]; simp, by rw [r4]; simp, by rw [r5]; simp, r6, r8, r9, rd, wr, sp, lr, pres,
-    m ▸ Frame.refl _ _, fun j _ => by rw [m]; rfl⟩
+  have n : ∀ r ∈ preserved, r ≠ .r6 ∧ r ≠ .r7 ∧ r ≠ .r11 ∧ r ≠ .r12 := by decide
+  exact ⟨by rw [g _ (by decide) (by decide) (by decide) (by decide)],
+    by rw [g _ (by decide) (by decide) (by decide) (by decide)],
+    by rw [g _ (by decide) (by decide) (by decide) (by decide)], r6, r7, ks, rd, wr, sp, lr,
+    fun r hr => g r (n r hr).1 (n r hr).2.1 (n r hr).2.2.1 (n r hr).2.2.2, m ▸ Frame.refl _ _,
+    fun j _ => by rw [m]; rfl⟩
 
 /-! ## Correctness -/
 
@@ -835,61 +1108,47 @@ def mulOut (s₀ : State) (j : Nat) : BitVec 32 :=
 def mulAddOut (s₀ : State) (j : Nat) : BitVec 32 :=
   BitVec.ofNat 32 ((add (polyAt s₀.mem (H s₀)) (multiplyNTT (polyAt s₀.mem (F s₀)) (polyAt s₀.mem (G s₀))))[j]!).val
 
-/-- What an iteration reads: coefficient `i` of each polynomial, as on entry. -/
-theorem reads {out : Nat → BitVec 32} {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < 256) {s : State}
-    (h : Inv out s₀ i s) {x y z : BitVec 64} (h3 : s.gpr .r3 = x) (h4 : s.gpr .r4 = y) (h5 : s.gpr .r5 = z) :
-    s.mem.readW x 32 = coeffAt s₀.mem (H s₀) i ∧ s.mem.readW y 32 = coeffAt s₀.mem (F s₀) i ∧
-      s.mem.readW z 32 = coeffAt s₀.mem (G s₀) i := by
-  rw [← h3, ← h4, ← h5, h.r3, h.r4, h.r5]
-  refine ⟨?_, ?_, ?_⟩
-  · show coeffAt s.mem (H s₀) i = _
-    rw [h.coeff i hi, ite_eq_right (Nat.lt_irrefl i)]
-  · show coeffAt s.mem (F s₀) i = _
-    exact coeffAt_congr (bytes_frame h.frame (fun r hr => by
-      rw [List.mem_singleton] at hr; subst hr; exact hp.hf.symm) (by decide)) hi
-  · show coeffAt s.mem (G s₀) i = _
-    exact coeffAt_congr (bytes_frame h.frame (fun r hr => by
-      rw [List.mem_singleton] at hr; subst hr; exact hp.hg.symm) (by decide)) hi
-
-/-- A reduced coefficient, as loaded. -/
-theorem load_val {m : Mem} {p : Addr} (hr : Reduced m p) {i : Nat} (hi : i < n) :
-    (coeffAt m p i).setWidth 64 = BitVec.ofNat 64 ((polyAt m p)[i]!).val := by
+theorem ofNat_val {w : BitVec 32} {x : Zq} (h : w.toNat = x.val) : w = BitVec.ofNat 32 x.val := by
   apply BitVec.eq_of_toNat_eq
-  rw [toNat_setWidth64, polyAt_val hr hi, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := hr i hi; omega_using [])]
+  rw [h, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Nat.lt_trans x.isLt (by decide))]
 
-theorem mul_hb {s₀ : State} (hp : Pre s₀) : ∀ i < 256, ∀ s, Inv (mulOut s₀) s₀ i s →
-    ∀ {x y z c : BitVec 64}, s.gpr .r3 = x → s.gpr .r4 = y → s.gpr .r5 = z → s.gpr .r6 = c →
-      InRegions (s.rd ++ s.wr) x 4 → InRegions (s.rd ++ s.wr) y 4 → InRegions (s.rd ++ s.wr) z 4 →
-      InRegions s.wr x 4 → WP isa (.block mulBody) s (Step s x y z c (mulOut s₀ i)) := by
-  intro i hi s h x y z c h3 h4 h5 h6 _ ia ib oa
-  obtain ⟨-, ea, eb⟩ := reads hp hi h h3 h4 h5
-  refine WP.mono (mulBody_ok h3 h4 h5 h6 h.r8 h.r9 ia ib oa) fun s' hs => ?_
-  rw [ea, eb, load_val hp.redF hi, load_val hp.redG hi] at hs
-  refine (?_ : _ = mulOut s₀ i) ▸ hs
-  refine setWidth32_ofNat ?_ (by have := val_lt ((multiplyNTT (polyAt s₀.mem (F s₀)) (polyAt s₀.mem (G s₀)))[i]!); omega)
-  rw [red_mul, mul_get _ _ hi]
+section
+variable {out : Nat → BitVec 32} {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < 64) {s : State}
+  (h : Inv out s₀ i s) {e : Nat} (he : e < 4)
+include hp hi h he
 
-theorem mulAdd_hb {s₀ : State} (hp : Pre s₀) (hrH : Reduced s₀.mem (H s₀)) :
-    ∀ i < 256, ∀ s, Inv (mulAddOut s₀) s₀ i s →
-    ∀ {x y z c : BitVec 64}, s.gpr .r3 = x → s.gpr .r4 = y → s.gpr .r5 = z → s.gpr .r6 = c →
-      InRegions (s.rd ++ s.wr) x 4 → InRegions (s.rd ++ s.wr) y 4 → InRegions (s.rd ++ s.wr) z 4 →
-      InRegions s.wr x 4 → WP isa (.block mulAddBody) s (Step s x y z c (mulAddOut s₀ i)) := by
-  intro i hi s h x y z c h3 h4 h5 h6 ic ia ib oa
-  obtain ⟨ec, ea, eb⟩ := reads hp hi h h3 h4 h5
-  refine WP.mono (mulAddBody_ok h3 h4 h5 h6 h.r8 h.r9 ia ib oa ic) fun s' hs => ?_
-  rw [ea, eb, ec, load_val hp.redF hi, load_val hp.redG hi, load_val hrH hi] at hs
-  refine (?_ : _ = mulAddOut s₀ i) ▸ hs
-  refine setWidth32_ofNat ?_ (by
-    have := val_lt ((add (polyAt s₀.mem (H s₀)) (multiplyNTT (polyAt s₀.mem (F s₀)) (polyAt s₀.mem (G s₀))))[i]!)
-    omega)
-  rw [red_mulAdd, add_get _ _ hi, mul_get _ _ hi]
+/-- Lane `e` of the product of the rows. -/
+theorem prod_lane :
+    (vword (prodV s) e).toNat = ((multiplyNTT (polyAt s₀.mem (F s₀)) (polyAt s₀.mem (G s₀)))[4 * i + (e ^^^ 1)]!).val := by
+  have hk : 4 * i + (e ^^^ 1) < 256 := by have := xor1_lt he; omega
+  rw [prodV, h.ks.v5, mul_get _ _ hk]
+  exact vmul_lanes he (by rw [rowF_word hi h he hp, polyAt_val hp.redF hk])
+    (by rw [rowG_word hi h he hp, polyAt_val hp.redG hk]) (h.ks.v1 e he) (h.ks.v4 e he) (h.ks.v2 e he)
+    (h.ks.v3 e he)
+
+theorem mul_lane : vword (prodV s) e = mulOut s₀ (4 * i + (e ^^^ 1)) := ofNat_val (prod_lane hp hi h he)
+
+theorem mulAdd_lane (hrH : Reduced s₀.mem (H s₀)) : vword (addHV s) e = mulAddOut s₀ (4 * i + (e ^^^ 1)) := by
+  have hk : 4 * i + (e ^^^ 1) < 256 := by have := xor1_lt he; omega
+  refine ofNat_val ?_
+  have hq : 0 < (vword (s.vpr .v4) e).toNat := by rw [h.ks.v4 e he]; decide
+  have hq2 : 2 * (vword (s.vpr .v4) e).toNat ≤ 2 ^ 32 := by rw [h.ks.v4 e he]; decide
+  have hP : (vword (prodV s) e).toNat < (vword (s.vpr .v4) e).toNat := by
+    rw [prod_lane hp hi h he, h.ks.v4 e he]; exact Fin.isLt _
+  have hH : (vword (rowH s) e).toNat < (vword (s.vpr .v4) e).toNat := by
+    rw [rowH_word hi h he, h.ks.v4 e he]; exact hrH _ hk
+  simp only [addHV, vword_minV _ _ he, vword_subV _ _ he, vword_addV _ _ he]
+  rw [minu_add_lane hq hq2 hP hH, prod_lane hp hi h he, rowH_word hi h he, h.ks.v4 e he, add_get _ _ hk,
+    val_add', polyAt_val hrH hk, Nat.add_comm]
+
+end
 
 /-- The loop's result: `h` is `out` of each coefficient. -/
 theorem polyIs_of_inv {out : Nat → BitVec 32} {s₀ s : State} {g : Poly}
-    (h : Inv out s₀ 256 s) (hg : ∀ j < 256, out j = BitVec.ofNat 32 (g[j]!).val) :
+    (h : Inv out s₀ 64 s) (hg : ∀ j < 256, out j = BitVec.ofNat 32 (g[j]!).val) :
     PolyIs s.mem (H s₀) g :=
   polyIs_of_toNat fun j hj => by
-    rw [h.coeff j hj, ite_eq_left hj, hg j hj, BitVec.toNat_ofNat,
+    rw [h.coeff j hj, ite_eq_left (by omega), hg j hj, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt (by have := val_lt g[j]!; omega_using [this])]
 
 /-! ## Verified -/
@@ -916,22 +1175,21 @@ def satState : State where
   wr := [⟨0x1000, 1024⟩]
 
 theorem mul_verified : Verified PPC64LE.target mul (Proof.MlDsa.mulContract PPC64LE.abi) := by
-  refine ⟨fun s hs => ?_, VG.Proof.MlKem.PPC64LE.Add.ctRegs [.r3, .r4, .r5] (fun s₁ s₂ h => ?_)
-    (fun s₁ s₂ h => ?_) (by taint_decide), ?_⟩
+  refine ⟨fun s hs => ?_, VG.Taint.constantTime (A := vectorTaint) (Taint.ofRegs [.r3, .r4, .r5])
+    (fun s₁ s₂ _ _ h => ?_) (by taint_decide), ?_⟩
   · have hp := pre_of hs
-    obtain ⟨t, s', he, h⟩ := loop_ok hp (mul_hb hp)
+    obtain ⟨t, s', he, h⟩ := loop_ok (out := mulOut s) hp fun i hi s h ia ib oa =>
+      WP.mono (mulBody_ok ia ib oa) fun s' ⟨st, e⟩ => ⟨st, fun e' he' => by rw [e]; exact mul_lane hp hi h he'⟩
     refine ⟨t, s', he, ⟨h.pres, h.sp, h.lr⟩, ?_⟩
     sig_post [Proof.MlDsa.mulContract, Proof.MlDsa.mulSig, PPC64LE.abi, PPC64LE.argRegs]
     exact polyIs_of_inv h fun j _ => rfl
   · sig_pub [Proof.MlDsa.mulContract, Proof.MlDsa.mulSig, PPC64LE.abi, PPC64LE.argRegs] at h
-    intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    refine ⟨h.1, fun r hr => ?_⟩
+    simp only [VG.PPC64LE.Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact h.2.1
     · exact h.2.2.1
     · exact h.2.2.2
-  · sig_pub [Proof.MlDsa.mulContract, Proof.MlDsa.mulSig, PPC64LE.abi, PPC64LE.argRegs] at h
-    exact h.1
   · refine ⟨satState, ?_⟩
     sig_apply_check
     · decide +kernel
@@ -943,22 +1201,22 @@ theorem mul_verified : Verified PPC64LE.target mul (Proof.MlDsa.mulContract PPC6
         | decide +kernel
 
 theorem mulAdd_verified : Verified PPC64LE.target mulAdd (Proof.MlDsa.mulAddContract PPC64LE.abi) := by
-  refine ⟨fun s hs => ?_, VG.Proof.MlKem.PPC64LE.Add.ctRegs [.r3, .r4, .r5] (fun s₁ s₂ h => ?_)
-    (fun s₁ s₂ h => ?_) (by taint_decide), ?_⟩
+  refine ⟨fun s hs => ?_, VG.Taint.constantTime (A := vectorTaint) (Taint.ofRegs [.r3, .r4, .r5])
+    (fun s₁ s₂ _ _ h => ?_) (by taint_decide), ?_⟩
   · obtain ⟨hp, hrH⟩ := pre_of_add hs
-    obtain ⟨t, s', he, h⟩ := loop_ok hp (mulAdd_hb hp hrH)
+    obtain ⟨t, s', he, h⟩ := loop_ok (out := mulAddOut s) hp fun i hi s h ia ib oa =>
+      WP.mono (mulAddBody_ok ia ib oa) fun s' ⟨st, e⟩ =>
+        ⟨st, fun e' he' => by rw [e]; exact mulAdd_lane hp hi h he' hrH⟩
     refine ⟨t, s', he, ⟨h.pres, h.sp, h.lr⟩, ?_⟩
     sig_post [Proof.MlDsa.mulAddContract, Proof.MlDsa.mulSig, PPC64LE.abi, PPC64LE.argRegs]
     exact polyIs_of_inv h fun j _ => rfl
   · sig_pub [Proof.MlDsa.mulAddContract, Proof.MlDsa.mulSig, PPC64LE.abi, PPC64LE.argRegs] at h
-    intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    refine ⟨h.1, fun r hr => ?_⟩
+    simp only [VG.PPC64LE.Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact h.2.1
     · exact h.2.2.1
     · exact h.2.2.2
-  · sig_pub [Proof.MlDsa.mulAddContract, Proof.MlDsa.mulSig, PPC64LE.abi, PPC64LE.argRegs] at h
-    exact h.1
   · refine ⟨satState, ?_⟩
     sig_apply_check
     · decide +kernel
