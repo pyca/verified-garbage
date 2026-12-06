@@ -13,7 +13,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 `kemDecapsMat K c` (`Kem16.lean`) is the decapsulation with 16-bit
 polynomials for a `dk` followed by `Â` and its flag 1 (`MatrixOf`, the
 precondition of `decapsKM`, beside `decapsK`'s for `K.L.dkX` bytes after the
-key): `m'` (`Dc16Dec.lean`), `G(m' ‖ h)` and `J(z ‖ c)` (`hashes_ok`), and
+key): `m'` (`Dc16Dec.lean`), `G(m' ‖ h)` and `J(z ‖ c)` with its permutation (`hashesWith_ok`), and
 the re-encryption with the `Â` it reads, its entries `a i j` sampled within
 the bound that `MatrixOf` gives for every entry (`ea0_of`), which then
 re-encrypts as `ML-KEM.Decaps_internal(dk, c)` does within that bound
@@ -41,7 +41,7 @@ def decapsKM (L : Kem) : Contract isa :=
 namespace DcMat
 
 open Decaps Decaps16
-open VG.Impl.MlKem.X86_64.Decaps (pro hashes selectAt)
+open VG.Impl.MlKem.X86_64.Decaps (pro hashesWith selectAt)
 
 variable (K : Kem16)
 
@@ -177,7 +177,7 @@ theorem kemDecapsMat_correct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F 
   obtain ⟨hp, hm⟩ := hp
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok F.toDcWfB hp) fun s₁ ⟨h₁, h15⟩ =>
     WP.seq (WP.mono (dec_ok hK F.toDc16Wf hp h₁ h15) fun s₂ h₂ =>
-      WP.seq (WP.mono (hashes_ok F.toDcWfB hp h₂) fun s₃ h₃ =>
+      WP.seq (WP.mono (hashesWith_ok v.keccak v.hkeccak F.toDcWfB hp h₂) fun s₃ h₃ =>
         WP.seq (WP.mono (rest_okM hK v F hm h₃) fun s₄ ⟨iters, a, hs, h₄⟩ =>
           WP.seq (WP.mono (select_okC F.toDcWfB h₄) fun s₅ h₅ =>
             WP.mono (topEpi_ok h₅.dc.top (h₅.hin F.toDcWfB hp)) fun s₆ ⟨hr, hg, hm'⟩ =>
@@ -194,8 +194,8 @@ theorem kemDecapsMat_ct {K : Kem16} (hK : KpkeOk K.L) (v : Sample4Impl) (F : DmW
     (fun σ s hp hs => by subst hs; exact pro_ok F.toDcWfB hp) pro_tr) ?_
   refine RelCT.seq (relInvC (I' := DM K.L) (fun σ s hp hs => dec_ok hK F.toDc16Wf hp hs.1 hs.2)
     (dec_tr hK F.toDc16Wf)) ?_
-  refine RelCT.seq (relInvC (I' := EncI F.toDcWfB) (fun σ s hp hs => hashes_ok F.toDcWfB hp hs)
-    (hashes_tr F.toDcWfB)) ?_
+  refine RelCT.seq (relInvC (I' := EncI F.toDcWfB) (fun σ s hp hs => hashesWith_ok v.keccak v.hkeccak F.toDcWfB hp hs)
+    (hashesWith_tr v.keccak v.hkeccak F.toDcWfB)) ?_
   refine RelCT.seq (rest_trM hK v F) ?_
   refine RelCT.seq (relInvC (I' := DEndM K.L)
     (fun σ s _ ⟨iters, a, hs, h⟩ => WP.mono (select_okC F.toDcWfB h) fun _ h' => ⟨iters, a, hs, h'⟩)
