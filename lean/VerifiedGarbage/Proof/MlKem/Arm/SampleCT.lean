@@ -1329,52 +1329,52 @@ theorem accept_ct {d : Reg} (hd : d = .r10 ∨ d = .r11) {P : State → State �
     · exact taint_block [.r1] (fun a b hab r hr => by
         rw [List.mem_singleton] at hr; subst hr; exact h1 a b hab.1) (by taint_decide)
 
-theorem body_ct {t : Nat} (ht : t < 280) :
-    RelCT isa (fun a b => Inv s₁ t a ∧ Inv s₂ t b) rejBody fun a b =>
-      (Inv s₁ (t + 1) a ∧ a.z = decide (t + 1 = 280)) ∧ (Inv s₂ (t + 1) b ∧ b.z = decide (t + 1 = 280)) := by
+theorem body_ct {N t : Nat} (ht : t < N) :
+    RelCT isa (fun a b => Inv N s₁ t a ∧ Inv N s₂ t b) rejBody fun a b =>
+      (Inv N s₁ (t + 1) a ∧ a.z = decide (t + 1 = N)) ∧ (Inv N s₂ (t + 1) b ∧ b.z = decide (t + 1 = N)) := by
   have hp₁ := h.hp₁
   have hp₂ := h.hp₂
   refine relct_wp ?_ fun a b hab => ⟨body_ok hp₁ ht hab.1, body_ok hp₂ ht hab.2⟩
-  refine RelCT.seq (R := fun a b => P1 s₁ t a ∧ P1 s₂ t b) (relct_wp ?_ fun a b hab =>
+  refine RelCT.seq (R := fun a b => P1 N s₁ t a ∧ P1 N s₂ t b) (relct_wp ?_ fun a b hab =>
     ⟨piece1 hp₁ ht hab.1, piece1 hp₂ ht hab.2⟩) ?_
   · exact taint_block [.r0] (fun a b hab r hr => by
       rw [List.mem_singleton] at hr; subst hr; rw [hab.1.r0, hab.2.r0, h.scr]) (by taint_decide)
-  refine RelCT.seq (R := fun a b => P2 s₁ t a ∧ P2 s₂ t b) (relct_wp ?_ fun a b hab =>
+  refine RelCT.seq (R := fun a b => P2 N s₁ t a ∧ P2 N s₂ t b) (relct_wp ?_ fun a b hab =>
     ⟨piece2 hp₁ hab.1, piece2 hp₂ hab.2⟩) ?_
   · refine accept_ct (.inl rfl) (fun a b hab => by rw [hab.1.z, hab.2.z, D1_eq h, Ls_eq h]) fun a b hab => ?_
     rw [hab.1.ls.r1, hab.2.ls.r1, h.a, Ls_eq h]
-  refine RelCT.seq (R := fun a b => P3 s₁ t a ∧ P3 s₂ t b) (relct_wp ?_ fun a b hab =>
+  refine RelCT.seq (R := fun a b => P3 N s₁ t a ∧ P3 N s₂ t b) (relct_wp ?_ fun a b hab =>
     ⟨piece3 hab.1, piece3 hab.2⟩) ?_
   · exact taint_block [] (fun _ _ _ _ hr => absurd hr List.not_mem_nil) (by taint_decide)
-  refine RelCT.seq (R := fun a b => P4 s₁ t a ∧ P4 s₂ t b) (relct_wp ?_ fun a b hab =>
+  refine RelCT.seq (R := fun a b => P4 N s₁ t a ∧ P4 N s₂ t b) (relct_wp ?_ fun a b hab =>
     ⟨piece4 hp₁ hab.1, piece4 hp₂ hab.2⟩) ?_
   · refine accept_ct (.inr rfl) (fun a b hab => by rw [hab.1.z, hab.2.z, D1_eq h, D2_eq h, Ls_eq h])
       fun a b hab => ?_
     rw [hab.1.p2.ls.r1, hab.2.p2.ls.r1, h.a, Ls_eq h, D1_eq h]
   · exact taint_block [] (fun _ _ _ _ hr => absurd hr List.not_mem_nil) (by taint_decide)
 
-theorem loop_ct :
-    RelCT isa (fun a b => Inv s₁ 0 a ∧ Inv s₂ 0 b) (.loop rejBody .ne) fun a b =>
-      Inv s₁ 280 a ∧ Inv s₂ 280 b := by
+theorem loop_ct {N : Nat} (h0 : 0 < N) :
+    RelCT isa (fun a b => Inv N s₁ 0 a ∧ Inv N s₂ 0 b) (.loop rejBody .ne) fun a b =>
+      Inv N s₁ N a ∧ Inv N s₂ N b := by
   refine RelCT.mono (RelCT.loop (M := isa) (body := rejBody) (c := .ne)
-    (Q := fun a b => Inv s₁ 280 a ∧ Inv s₂ 280 b)
-    (fun n a b => ∃ t, t < 280 ∧ n = 280 - t ∧ Inv s₁ t a ∧ Inv s₂ t b) (fun n => ?_) 280)
-    (fun a b hab => ⟨0, by decide, rfl, hab⟩) (fun _ _ h => h)
-  refine RelCT.mono (P := fun a b => ∃ t, t < 280 ∧ n = 280 - t ∧ Inv s₁ t a ∧ Inv s₂ t b)
+    (Q := fun a b => Inv N s₁ N a ∧ Inv N s₂ N b)
+    (fun n a b => ∃ t, t < N ∧ n = N - t ∧ Inv N s₁ t a ∧ Inv N s₂ t b) (fun n => ?_) N)
+    (fun a b hab => ⟨0, h0, rfl, hab⟩) (fun _ _ h => h)
+  refine RelCT.mono (P := fun a b => ∃ t, t < N ∧ n = N - t ∧ Inv N s₁ t a ∧ Inv N s₂ t b)
     (RelCT.exists_ fun t => ?_) (fun _ _ hab => hab) (fun _ _ h => h)
-  by_cases ht : t < 280
-  · by_cases hn : n = 280 - t
-    · refine RelCT.mono (P := fun a b => Inv s₁ t a ∧ Inv s₂ t b) (body_ct h ht) (fun _ _ hab => hab.2.2)
+  by_cases ht : t < N
+  · by_cases hn : n = N - t
+    · refine RelCT.mono (P := fun a b => Inv N s₁ t a ∧ Inv N s₂ t b) (body_ct h ht) (fun _ _ hab => hab.2.2)
         fun a b ⟨⟨i₁, z₁⟩, ⟨i₂, z₂⟩⟩ => ⟨?_, fun e => ?_, fun e => ?_⟩
       · show some (!a.z) = some (!b.z); rw [z₁, z₂]
-      · have : t + 1 = 280 := by
+      · have : t + 1 = N := by
           have e' : (!a.z) = false := Option.some.inj e
           rw [z₁] at e'; simpa using e'
         rw [this] at i₁ i₂; exact ⟨i₁, i₂⟩
-      · have : t + 1 ≠ 280 := by
+      · have : t + 1 ≠ N := by
           have e' : (!a.z) = true := Option.some.inj e
           rw [z₁] at e'; simpa using e'
-        exact ⟨280 - (t + 1), by omega_using [ht, hn], t + 1, by omega_using [ht, this], rfl, i₁, i₂⟩
+        exact ⟨N - (t + 1), by omega_using [ht, hn], t + 1, by omega_using [ht, this], rfl, i₁, i₂⟩
     · exact RelCT.of_false fun _ _ hab => hn hab.2.1
   · exact RelCT.of_false fun _ _ hab => ht hab.1
 
@@ -1423,25 +1423,29 @@ theorem padPhase_ct :
   exact taint_block [.r6] (fun a b hab r hr => by
     rw [List.mem_singleton] at hr; subst hr; rw [hab.1.1.r6, hab.2.1.r6, h.scr]) (by taint_decide)
 
-theorem squeezePhase_ct :
+theorem squeezePhase_ct {len : Nat} (hl' : len = 504 ∨ len = 840) :
     RelCT isa (fun a b => (SEnv s₁ a ∧ stateAt a.mem (S s₁) = VG.Proof.MlKem.padded 168 Spec.Sha3.shakeSuffix (B s₁)) ∧
       (SEnv s₂ b ∧ stateAt b.mem (S s₂) = VG.Proof.MlKem.padded 168 Spec.Sha3.shakeSuffix (B s₂)))
-      (.seq (.block squeezeArgs) squeezeCall) fun _ _ => True := by
+      (.seq (.block (squeezeArgs len)) squeezeCall) fun _ _ => True := by
   have hp₁ := h.hp₁
   have hp₂ := h.hp₂
+  have hl : 0 < len ∧ len ≤ 840 := by omega_using [hl']
+  have he : encodable (BitVec.ofNat 32 len) = true := by rcases hl' with rfl | rfl <;> decide
   let F : State → State → Prop := fun s₀ s' => SEnv s₀ s' ∧ s'.gpr .r0 = pscr s₀ ∧
     s'.gpr .r1 = BitVec.ofNat 32 168 ∧ s'.gpr .r2 = BitVec.ofNat 32 0 ∧
-    s'.gpr .r3 = pscr s₀ + BitVec.ofNat 32 840 ∧ s'.gpr .r12 = BitVec.ofNat 32 840 ∧
+    s'.gpr .r3 = pscr s₀ + BitVec.ofNat 32 840 ∧ s'.gpr .r12 = BitVec.ofNat 32 len ∧
     s'.gpr .lr = pscr s₀ + BitVec.ofNat 32 200
-  have hw : ∀ (s₀ s : State), SEnv s₀ s → WP isa (.block squeezeArgs) s (F s₀) := fun s₀ s hs =>
-    WP.mono (squeezeArgs_ok hs.r6) fun _ ⟨hr, g0, g1, g2, g3, g12, glr⟩ => ⟨hr.env hs, g0, g1, g2, g3, g12, glr⟩
+  have hw : ∀ (s₀ s : State), SEnv s₀ s → WP isa (.block (squeezeArgs len)) s (F s₀) := fun s₀ s hs =>
+    WP.mono (squeezeArgs_ok he hs.r6) fun _ ⟨hr, g0, g1, g2, g3, g12, glr⟩ =>
+      ⟨hr.env hs, g0, g1, g2, g3, g12, glr⟩
   refine RelCT.seq (R := fun a b => F s₁ a ∧ F s₂ b) (relct_wp ?_ fun a b hab =>
     ⟨hw _ _ hab.1.1, hw _ _ hab.2.1⟩) (squeeze_ct fun a b ⟨⟨e₁, a0, a1, a2, a3, a12, alr⟩, ⟨e₂, b0, b1, b2, b3, b12, blr⟩⟩ =>
-    ⟨by rw [e₁.sp, e₂.sp, h.sp], _, _, _, _, _, _, squeeze_args hp₁ e₁ a0 a1 a2 a3 a12 alr, by
-      have := squeeze_args hp₂ e₂ b0 b1 b2 b3 b12 blr
+    ⟨by rw [e₁.sp, e₂.sp, h.sp], _, _, _, _, _, _, squeeze_args hp₁ hl e₁ a0 a1 a2 a3 a12 alr, by
+      have := squeeze_args hp₂ hl e₂ b0 b1 b2 b3 b12 blr
       rwa [← h.scr] at this⟩)
-  exact taint_block [.r6] (fun a b hab r hr => by
-    rw [List.mem_singleton] at hr; subst hr; rw [hab.1.1.r6, hab.2.1.r6, h.scr]) (by taint_decide)
+  rcases hl' with rfl | rfl <;>
+    exact taint_block [.r6] (fun a b hab r hr => by
+      rw [List.mem_singleton] at hr; subst hr; rw [hab.1.1.r6, hab.2.1.r6, h.scr]) (by taint_decide)
 
 /-! ## The whole function -/
 
@@ -1450,14 +1454,42 @@ abbrev E1 (s₀ s : State) : Prop := SEnv s₀ s ∧ stateAt s.mem (S s₀) = Sp
 abbrev E2 (s₀ s : State) : Prop := SEnv s₀ s ∧ Spec.Sha3.Repr s.mem (S s₀) 168 (B s₀) ∧ (s.gpr .r0).toNat = 34
 abbrev E3 (s₀ s : State) : Prop :=
   SEnv s₀ s ∧ stateAt s.mem (S s₀) = VG.Proof.MlKem.padded 168 Spec.Sha3.shakeSuffix (B s₀)
-abbrev E4 (s₀ s : State) : Prop :=
-  SEnv s₀ s ∧ Spec.Sha3.bytesAt s.mem (S s₀ + BitVec.ofNat 64 840) 840 = xof (B s₀) 840
+abbrev E4 (len : Nat) (s₀ s : State) : Prop :=
+  SEnv s₀ s ∧ Spec.Sha3.bytesAt s.mem (S s₀ + BitVec.ofNat 64 840) len = xof (B s₀) len
+
+theorem try_ct {N : Nat} (hN' : N = 168 ∨ N = 280) :
+    RelCT isa (fun a b => SEnv s₁ a ∧ SEnv s₂ b) (sampleTry N) fun a b => Inv N s₁ N a ∧ Inv N s₂ N b := by
+  have hp₁ := h.hp₁
+  have hp₂ := h.hp₂
+  have hN : N ≤ 280 := by omega_using [hN']
+  have he : encodable (BitVec.ofNat 32 N) = true := by rcases hN' with rfl | rfl <;> decide
+  have hl : 0 < 3 * N ∧ 3 * N ≤ 840 := by omega_using [hN']
+  have he3 : encodable (BitVec.ofNat 32 (3 * N)) = true := by rcases hN' with rfl | rfl <;> decide
+  refine RelCT.seq (R := fun a b => E1 s₁ a ∧ E1 s₂ b) (relct_wp ?_ fun a b hab =>
+    ⟨zero_ok hp₁ hab.1, zero_ok hp₂ hab.2⟩) ?_
+  · exact taint_block [.r6] (fun a b hab r hr => by
+      rw [List.mem_singleton] at hr; subst hr; rw [hab.1.r6, hab.2.r6, h.scr]) (by taint_decide)
+  refine RelCT.seq (R := fun a b => E2 s₁ a ∧ E2 s₂ b) (relct_wp (absorbPhase_ct h) fun a b hab =>
+    ⟨absorb_phase hp₁ hab.1.1 hab.1.2, absorb_phase hp₂ hab.2.1 hab.2.2⟩) ?_
+  refine RelCT.seq (R := fun a b => E3 s₁ a ∧ E3 s₂ b) (relct_wp (padPhase_ct h) fun a b hab =>
+    ⟨pad_phase hp₁ hab.1.1 hab.1.2.1 hab.1.2.2, pad_phase hp₂ hab.2.1 hab.2.2.1 hab.2.2.2⟩) ?_
+  refine RelCT.seq (R := fun a b => E4 (3 * N) s₁ a ∧ E4 (3 * N) s₂ b)
+    (relct_wp (squeezePhase_ct h (by omega_using [hN'])) fun a b hab =>
+      ⟨squeeze_phase hp₁ hl he3 hab.1.1 hab.1.2, squeeze_phase hp₂ hl he3 hab.2.1 hab.2.2⟩) ?_
+  refine RelCT.seq (R := fun a b => Inv N s₁ 0 a ∧ Inv N s₂ 0 b) (relct_wp ?_ fun a b hab =>
+    ⟨init_ok hN he hab.1.1 hab.1.2, init_ok hN he hab.2.1 hab.2.2⟩) (loop_ct h (by omega_using [hN']))
+  rcases hN' with rfl | rfl <;>
+    exact taint_block [.r5, .r6] (fun a b hab r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · rw [hab.1.1.r5, hab.2.1.r5, h.a]
+      · rw [hab.1.1.r6, hab.2.1.r6, h.scr]) (by taint_decide)
 
 theorem all_ct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) sampleNTT fun _ _ => True := by
   have hp₁ := h.hp₁
   have hp₂ := h.hp₂
-  refine RelCT.seq (R := fun a b => E1 s₁ a ∧ E1 s₂ b) (relct_wp ?_ fun a b hab =>
-    ⟨by rw [hab.1]; exact setup_ok hp₁, by rw [hab.2]; exact setup_ok hp₂⟩) ?_
+  refine RelCT.seq (R := fun a b => SEnv s₁ a ∧ SEnv s₂ b) (relct_wp ?_ fun a b hab =>
+    ⟨by rw [hab.1]; exact save_ok hp₁, by rw [hab.2]; exact save_ok hp₂⟩) ?_
   · exact taint_block [.r0, .r1, .r2] (fun a b hab r hr => by
       rw [hab.1, hab.2]
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1465,22 +1497,22 @@ theorem all_ct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) sampleNTT fun _ _ 
       · exact h.seed
       · exact h.a
       · exact h.scr) (by taint_decide)
-  refine RelCT.seq (R := fun a b => E2 s₁ a ∧ E2 s₂ b) (relct_wp (absorbPhase_ct h) fun a b hab =>
-    ⟨absorb_phase hp₁ hab.1.1 hab.1.2, absorb_phase hp₂ hab.2.1 hab.2.2⟩) ?_
-  refine RelCT.seq (R := fun a b => E3 s₁ a ∧ E3 s₂ b) (relct_wp (padPhase_ct h) fun a b hab =>
-    ⟨pad_phase hp₁ hab.1.1 hab.1.2.1 hab.1.2.2, pad_phase hp₂ hab.2.1 hab.2.2.1 hab.2.2.2⟩) ?_
-  refine RelCT.seq (R := fun a b => E4 s₁ a ∧ E4 s₂ b) (relct_wp (squeezePhase_ct h) fun a b hab =>
-    ⟨squeeze_phase hp₁ hab.1.1 hab.1.2, squeeze_phase hp₂ hab.2.1 hab.2.2⟩) ?_
-  refine RelCT.seq (R := fun a b => Inv s₁ 0 a ∧ Inv s₂ 0 b) (relct_wp ?_ fun a b hab =>
-    ⟨init_ok hab.1.1 hab.1.2, init_ok hab.2.1 hab.2.2⟩) ?_
-  · exact taint_block [.r5, .r6] (fun a b hab r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · rw [hab.1.1.r5, hab.2.1.r5, h.a]
-      · rw [hab.1.1.r6, hab.2.1.r6, h.scr]) (by taint_decide)
-  refine RelCT.seq (R := fun a b => Inv s₁ 280 a ∧ Inv s₂ 280 b) (loop_ct h) ?_
+  refine RelCT.seq (R := fun a b => Inv 168 s₁ 168 a ∧ Inv 168 s₂ 168 b) (try_ct h (.inl rfl)) ?_
+  -- The test, alike in both runs: their samples agree.
+  refine RelCT.seq (R := fun (a b : State) =>
+      (Inv 168 s₁ 168 a ∧ a.z = decide ((Ls s₁ 168).length = 256)) ∧
+      (Inv 168 s₂ 168 b ∧ b.z = decide ((Ls s₂ 168).length = 256)))
+    (relct_wp ?_ fun a b hab => ⟨test_ok hab.1, test_ok hab.2⟩) ?_
+  · exact taint_block [] (fun _ _ _ _ hr => absurd hr List.not_mem_nil) (by taint_decide)
+  refine RelCT.seq (R := fun a b => SEnv s₁ a ∧ SEnv s₂ b) ?_ ?_
+  · refine RelCT.ite (fun a b hab => by show some (!a.z) = some (!b.z); rw [hab.1.2, hab.2.2, Ls_eq h]) ?_ ?_
+    · exact RelCT.mono (P := fun a b => SEnv s₁ a ∧ SEnv s₂ b)
+        (Q := fun a b => Inv 280 s₁ 280 a ∧ Inv 280 s₂ 280 b) (try_ct h (.inr rfl))
+        (fun a b hab => ⟨hab.1.1.1.ls.env, hab.1.2.1.ls.env⟩) fun a b hab => ⟨hab.1.ls.env, hab.2.ls.env⟩
+    · exact relct_wp (taint_block [] (fun _ _ _ _ hr => absurd hr List.not_mem_nil) (by taint_decide))
+        fun a b hab => ⟨WP.block_nil hab.1.1.1.ls.env, WP.block_nil hab.1.2.1.ls.env⟩
   exact taint_block [.r6] (fun a b hab r hr => by
-    rw [List.mem_singleton] at hr; subst hr; rw [hab.1.ls.env.r6, hab.2.ls.env.r6, h.scr]) (by taint_decide)
+    rw [List.mem_singleton] at hr; subst hr; rw [hab.1.r6, hab.2.r6, h.scr]) (by taint_decide)
 
 end
 

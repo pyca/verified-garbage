@@ -20,12 +20,15 @@ the sponge functions (`[200, 840)`), the 840 bytes of XOF output
 `r4`, `r5` and `r6` keep `seed`, `a` and `scratch` across the calls (the
 callees preserve them). The state is zeroed (the empty message), the 34
 bytes of the seed absorbed with rate 168, the SHAKE padding (`0x1f`)
-absorbed, and 840 bytes squeezed: 280 chunks of three bytes, which the
-loop of Algorithm 7 then goes through (`rejBody`), with `r0` the next
-chunk, `r1` the next coefficient of `a`, `r2` the number `j` of
+absorbed, and 504 bytes (three blocks) squeezed: 168 chunks of three bytes,
+which the loop of Algorithm 7 then goes through (`rejBody`), with `r0` the
+next chunk, `r1` the next coefficient of `a`, `r2` the number `j` of
 coefficients accepted and `r3` the chunks left. A candidate `d` is accepted
 if `d < q` and `j < 256`: the AND of the sign bits of `d - q` and
-`j - 256`, compared with zero. It returns `j >> 8`: 1 if `j = 256`.
+`j - 256`, compared with zero. Fewer than 256 coefficients after 168 chunks
+is rare (a few in a thousand seeds): then it starts again from the zeroed
+state, squeezing 840 bytes and going through their 280 chunks
+(`sampleTry`). It returns `j >> 8`: 1 if `j = 256`.
 
 The loop's branches depend on the XOF output, a function of the seed, which
 the contract lets the function leak; every address depends only on the
@@ -60,12 +63,10 @@ def zeroState (b : Reg) : List Instr :=
 
 /-! ## `SampleNTT` -/
 
-/-- Our caller's registers saved, the arguments moved to `r4`–`r6`, the
-state zeroed. -/
-def sampleSetup : List Instr :=
+/-- Our caller's registers saved, the arguments moved to `r4`–`r6`. -/
+def sampleSave : List Instr :=
   saveRegs .r2 1680 ++
-    ([.str .lr .r2 1712, .mov .r4 (.reg .r0), .mov .r5 (.reg .r1), .mov .r6 (.reg .r2)] : List Instr) ++
-    zeroState .r6
+    ([.str .lr .r2 1712, .mov .r4 (.reg .r0), .mov .r5 (.reg .r1), .mov .r6 (.reg .r2)] : List Instr)
 
 /-- `absorb(state, 168, 0, seed, 34, scratch + 200)`. -/
 def absorbSeedArgs : List Instr :=
@@ -77,10 +78,10 @@ def padArgs : List Instr :=
   [.mov .r2 (.reg .r0), .mov .r0 (.reg .r6), .mov .r1 (.imm 168), .mov .r3 (.imm 0x1f),
    .dp .add .lr .r6 (.imm 200)]
 
-/-- `squeeze(state, 168, 0, scratch + 840, 840, scratch + 200)`. -/
-def squeezeArgs : List Instr :=
+/-- `squeeze(state, 168, 0, scratch + 840, len, scratch + 200)`. -/
+def squeezeArgs (len : Nat) : List Instr :=
   [.mov .r0 (.reg .r6), .mov .r1 (.imm 168), .mov .r2 (.imm 0), .dp .add .r3 .r6 (.imm 840),
-   .mov .r12 (.imm 840), .dp .add .lr .r6 (.imm 200)]
+   .mov .r12 (.imm (BitVec.ofNat 32 len)), .dp .add .lr .r6 (.imm 200)]
 
 /-- `Z` set unless the candidate `d` is accepted: `d < q` and `j = r2 < 256`. -/
 def acceptTest (d : Reg) : List Instr :=
@@ -110,12 +111,22 @@ def rejBody : Prog isa :=
 def sampleEnd : List Instr :=
   [.mov .r0 (.shifted .r2 .lsr 8), .mov .r3 (.reg .r6)] ++ restoreRegs .r3 1680 ++ ([.ldr .lr .r3 1712] : List Instr)
 
-def sampleNTT : Prog isa :=
-  .seq (.block sampleSetup)
+/-- The loop's registers: the first chunk, `a`, no coefficients, `N` chunks. -/
+def loopInit (N : Nat) : List Instr :=
+  [.dp .add .r0 .r6 (.imm 840), .mov .r1 (.reg .r5), .mov .r2 (.imm 0), .mov .r3 (.imm (BitVec.ofNat 32 N))]
+
+/-- From the zeroed state, the `N` chunks of the first `3 · N` bytes of the XOF output. -/
+def sampleTry (N : Nat) : Prog isa :=
+  .seq (.block (zeroState .r6))
   (.seq (.seq (.block absorbSeedArgs) absorbCall)
   (.seq (.seq (.block padArgs) padCall)
-  (.seq (.seq (.block squeezeArgs) squeezeCall)
-  (.seq (.block [.dp .add .r0 .r6 (.imm 840), .mov .r1 (.reg .r5), .mov .r2 (.imm 0), .mov .r3 (.imm 280)])
-  (.seq (.loop rejBody .ne) (.block sampleEnd))))))
+  (.seq (.seq (.block (squeezeArgs (3 * N))) squeezeCall)
+  (.seq (.block (loopInit N)) (.loop rejBody .ne)))))
+
+def sampleNTT : Prog isa :=
+  .seq (.block sampleSave)
+  (.seq (sampleTry 168)
+  (.seq (.block [.cmp .r2 (.imm 256)])
+  (.seq (.ite .ne (sampleTry 280) (.block [])) (.block sampleEnd))))
 
 end VG.Impl.MlKem.Arm
