@@ -17,8 +17,8 @@ saves our caller's `r24`–`r31` and our return address in `scratch`
 
 The layout of `scratch` (in bytes): the Keccak state at 0 and the sponge
 functions' working space at 200, the saved registers at 840 (as ML-KEM's);
-`k` and `ℓ` at 920 (`oKL`); `(ρ, ρ′, K)` at 1024 (`oHX`, 128 bytes); the
-seed of `RejNTTPoly` at 1152 (`oSA`, 34 bytes) and of `RejBoundedPoly` at
+`k` and `ℓ` at 920 (`oKL`); `(ρ, ρ′, K)` at 1024 (`oHX`, 128 bytes); `ρ`
+at 1152 (`oSA`, 32 bytes); the seed of `RejBoundedPoly` at
 1216 (`oSB`, 66 bytes); the working space of the primitives at 2048
 (2048 bytes); and polynomials of 1024 bytes from 4096 (`oP j`): `Â[r, s]`
 is polynomial `rℓ + s`, `s₁[j]` (then `ŝ₁[j]`) polynomial `kℓ + j`,
@@ -26,7 +26,8 @@ is polynomial `rℓ + s`, `s₁[j]` (then `ŝ₁[j]`) polynomial `kℓ + j`,
 them.
 
 1. `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, and `ρ` and `ρ′` to the seeds.
-2. `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` and `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)`
+2. `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`, two entries at a time
+   (`vg_mldsa_rej_ntt_x2`), and `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)`
    (`ExpandA`, `ExpandS`). After each, `r24 ← r24 ∧ result`, and the
    polynomial is ANDed with `-result` (`mask`): it is zero if the sampler
    failed, so that every polynomial is reduced, and small, whatever the
@@ -60,8 +61,6 @@ structure Prims where
   mulAdd : Prog isa
   /-- `vg_mldsa_add` -/
   add : Prog isa
-  /-- `vg_mldsa_rej_ntt_poly` -/
-  rejNtt : Prog isa
   /-- `vg_mldsa_rej_bounded_poly` -/
   rejBounded : Prog isa
   /-- `vg_mldsa_power2round` -/
@@ -114,9 +113,6 @@ def mulAddAt (h f g : Ptr) : Prog isa :=
 
 def addAt (f g : Ptr) : Prog isa := callAt "vg_mldsa_add" P.add [(.r3, .ptr f), (.r4, .ptr g)]
 
-def rejNttAt (seed a : Ptr) : Prog isa :=
-  callAt "vg_mldsa_rej_ntt_poly" P.rejNtt [(.r3, .ptr seed), (.r4, .ptr a), (.r5, .ptr (sc oSS))]
-
 def rejBoundedAt (seed : Ptr) (eta : Nat) (a : Ptr) : Prog isa :=
   callAt "vg_mldsa_rej_bounded_poly" P.rejBounded
     [(.r3, .ptr seed), (.r4, .imm eta), (.r5, .ptr a), (.r6, .ptr (sc oSS))]
@@ -142,10 +138,13 @@ def seeds (p : Params) : Prog isa :=
     (.seq (hash 136 0x1f [⟨.r30, 0, 32⟩, ⟨.r31, oKL, 2⟩] [⟨.r31, oHX, 128⟩])
       (.seq (copy .r31 oHX .r31 oSA 32) (.seq (copy .r31 (oHX + 32) .r31 oSB 64) (.block (setB (sc (oSB + 65)) 0)))))
 
-/-- `Â[e / ℓ, e % ℓ] = RejNTTPoly(ρ ‖ e % ℓ ‖ e / ℓ)`. -/
-def expA (P : Prims) (p : Params) (e : Nat) : Prog isa :=
-  .seq (.block (setB (sc (oSA + 32)) (e % p.ℓ) ++ setB (sc (oSA + 33)) (e / p.ℓ)))
-    (sampled (rejNttAt P (sc oSA) (aP e)) (aP e))
+/-- Entries `2i` and `2i + 1` of `Â`: `Â[e / ℓ, e % ℓ] = RejNTTPoly(ρ ‖ e % ℓ ‖ e / ℓ)`,
+both from one call of `vg_mldsa_rej_ntt_x2`, whose working space is that of
+`s₁ ‖ s₂`, not yet sampled. -/
+def expP (p : Params) (i : Nat) : Prog isa :=
+  .seq (pairAt (sc oSA) (aP (2 * i)) (aP (2 * i + 1)) (sP p 0) (2 * i % p.ℓ) (2 * i / p.ℓ)
+      ((2 * i + 1) % p.ℓ) ((2 * i + 1) / p.ℓ))
+    (sampled2 (aP (2 * i)) (aP (2 * i + 1)))
 
 /-- Entry `r` of `s₁ ‖ s₂`: `RejBoundedPoly(ρ′ ‖ r ‖ 0)`. -/
 def expS (P : Prims) (p : Params) (r : Nat) : Prog isa :=
@@ -181,7 +180,7 @@ def rest (P : Prims) (p : Params) : Prog isa :=
 
 /-- `vg_mldsa*_keygen` for the parameter set `p`, calling the primitives `P`. -/
 def keyGen (P : Prims) (p : Params) : Prog isa :=
-  .seq (.block pro) (.seq (seeds p) (.seq (seqR (expA P p) 0 (p.k * p.ℓ))
+  .seq (.block pro) (.seq (seeds p) (.seq (seqR (expP p) 0 (p.k * p.ℓ / 2))
     (.seq (seqR (expS P p) 0 (p.ℓ + p.k)) (.seq (rest P p) (.block topEnd)))))
 
 end VG.Impl.MlDsa.PPC64LE.KeyGen
