@@ -20,7 +20,8 @@ meta import VerifiedGarbage.Proof.Framework.RISCV64.TaintMono
 import VerifiedGarbage.Proof.Ecdsa.RISCV64.P521.MulVerified
 meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.P521.MulVerified
 import VerifiedGarbage.Proof.Weierstrass.RISCV64.P521Field.Verified
-import VerifiedGarbage.Spec.Ecdh.P521
+public import VerifiedGarbage.Spec.Ecdh.P521
+public import VerifiedGarbage.Proof.Ecdh.Widen
 meta import VerifiedGarbage.Proof.Weierstrass.RISCV64.P521Field.Verified
 meta import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 meta import VerifiedGarbage.Proof.EcKey.RISCV64.Scrub
@@ -65,7 +66,7 @@ def ecdhSat : State where
   rd := [⟨0x2000, 66⟩, ⟨0x3000, 133⟩]
   wr := [⟨0x1000, 66⟩, ⟨0x8000, 8192⟩]
 
-theorem ecdh_verified (hL : VG.Proof.Weierstrass.Law W) :
+theorem ecdh_verified8 (hL : VG.Proof.Weierstrass.Law W) :
     Verified RISCV64.target ecdhP521 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst RISCV64.abi) :=
   Verified.of_correct (ecdh_rv hL) ecdh_ct
     { pre := by
@@ -96,13 +97,68 @@ theorem ecdh_verified (hL : VG.Proof.Weierstrass.Law W) :
           Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.EcKey.scratchWords, ecdhRV, ex, RISCV64.abi,
           RISCV64.argRegs] [ecdhSat] using ecdhSat }
 
+/-! ## With `vg_ecdh_p521`'s working space -/
+
+/-- The calling convention keeps all but the writable regions of a state
+that permits writing other regions. -/
+theorem narrows : Proof.Ecdh.Narrows RISCV64.abi (fun s r w => s.withRegions r w) (·.rd) where
+  rd _ _ := rfl
+  wr _ _ _ := rfl
+  mem _ _ _ := rfl
+  ret _ _ _ := rfl
+  args ws f h s r w := by
+    simp only [RISCV64.abi] at h
+    split at h
+    · cases h; rfl
+    split at h
+    · cases h; rfl
+    · cases h
+  len ws f h s := by
+    simp only [RISCV64.abi] at h
+    split at h
+    · cases h
+      simp only [List.length_map, List.length_take, RISCV64.argRegs, List.length_cons, List.length_nil] at *
+      omega
+    split at h
+    · cases h
+      simp only [List.length_map, List.length_append, List.length_range, RISCV64.argRegs, List.length_cons,
+        List.length_nil] at *
+      omega
+    · cases h
+  argArea _ _ _ _ := rfl
+  reserved _ _ _ _ := rfl
+  wf _ _ _ _ _ h := h
+  pub _ _ _ _ _ _ h := h
+  sym f h s r w := by
+    simp only [RISCV64.abi, Option.some.injEq] at h
+    subst h
+    rfl
+
+/-- A state satisfying the precondition with `vg_ecdh_p521`'s working space. -/
+def ecdhSatW : State := { ecdhSat with wr := [⟨0x1000, 66⟩, ⟨0x8000, 16384⟩] }
+
+theorem satW : ∃ s, (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst RISCV64.abi 0
+    Spec.Ecdh.P521.scratchWords).pre s := by
+  sig_implies_sat [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
+    Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, RISCV64.abi,
+    RISCV64.argRegs, ecdhSatW, ecdhSat] [ecdhSatW, ecdhSat] using ecdhSatW
+
+theorem ecdh_verified (hL : VG.Proof.Weierstrass.Law W) :
+    Verified RISCV64.target ecdhP521 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst RISCV64.abi 0
+      Spec.Ecdh.P521.scratchWords) :=
+  Verified.widen (ecdh_verified8 hL) (fun s => Proof.Ecdh.narrowWr Spec.EcKey.scratchWords s.wr)
+    (fun _ hs => (Proof.Ecdh.pre_narrow narrows (by decide) hs).2)
+    (fun _ hs => (Proof.Ecdh.pre_narrow narrows (by decide) hs).1)
+    (fun _ _ _ h => Proof.Ecdh.post_narrow narrows h)
+    (fun _ _ _ _ h => Proof.Ecdh.pub_narrow narrows h) satW
+
 /-- `vg_ecdh_p521` as emitted, cleanup included (`Impl.Ecdh.RISCV64.Fn.exchangeP521`),
 meets its contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed (hL : VG.Proof.Weierstrass.Law W) :
     VerifiedScrubbed RISCV64.target Impl.Ecdh.RISCV64.Fn.exchangeP521
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst RISCV64.abi) 32 :=
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst RISCV64.abi 0 Spec.Ecdh.P521.scratchWords) 32 :=
   RISCV64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi) (W := 0)
     { code := ecdhP521, verified := ecdh_verified hL }
-    (EcKey.RISCV64.Scrub.exchangeOut _ _ []) (by dsimp only; lit_decide)
+    (EcKey.RISCV64.Scrub.exchangeOut _ _ [] Spec.Ecdh.P521.scratchWords) (by dsimp only; lit_decide)
 
 end VG.Proof.Ecdh.RISCV64.P521

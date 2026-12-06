@@ -321,8 +321,9 @@ theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weier
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi)
     { code := exchangeP521Ifma
       stack := 16
-      verified := ecdh_verified_vec vecCode_ifma hL hI hO hK
-      spSafe := exchangeIfma_codeSp } .evex (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
+      verified := verified_wide (ecdh_verified_vec vecCode_ifma hL hI hO hK) satW16
+      spSafe := exchangeIfma_codeSp } .evex
+      (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.scratchWords)
 
 theorem exchangeIfma_spSafe :
     Impl.Ecdh.X86_64.Fn.exchangeP521Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
@@ -339,8 +340,9 @@ theorem exchangeAvx2_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weier
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi)
     { code := exchangeP521Avx2
       stack := 16
-      verified := ecdh_verified_vec vecCode_avx2 hL hI hO hK
-      spSafe := exchangeAvx2_codeSp } .avx (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
+      verified := verified_wide (ecdh_verified_vec vecCode_avx2 hL hI hO hK) satW16
+      spSafe := exchangeAvx2_codeSp } .avx
+      (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.scratchWords)
 
 theorem exchangeAvx2_spSafe :
     Impl.Ecdh.X86_64.Fn.exchangeP521Avx2.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
