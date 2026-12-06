@@ -79,6 +79,10 @@ mod vg_mlkem_cbd2_ppc64le_table;
 pub use vg_mlkem_cbd2_ppc64le_table::VG_MLKEM_CBD2_PPC64LE_TABLE;
 
 #[rustfmt::skip]
+mod vg_mlkem_decode12_ppc64le_table;
+pub use vg_mlkem_decode12_ppc64le_table::VG_MLKEM_DECODE12_PPC64LE_TABLE;
+
+#[rustfmt::skip]
 mod vg_p192_frame_consts;
 pub use vg_p192_frame_consts::VG_P192_FRAME_CONSTS;
 

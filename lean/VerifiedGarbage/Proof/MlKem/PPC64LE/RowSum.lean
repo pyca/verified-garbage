@@ -119,7 +119,8 @@ theorem encode12T : ConstantTime isa (fun _ => True) (regsEq [.r3, .r4]) Impl.Ml
   Add.ctRegs (k := kT [.r3, .r4]) [.r3, .r4] (fun _ _ h => h.2) (fun _ _ h => h.1) (by taint_decide)
 
 theorem decode12T : ConstantTime isa (fun _ => True) (regsEq [.r3, .r4]) Impl.MlKem.PPC64LE.decode12 :=
-  Add.ctRegs (k := kT [.r3, .r4]) [.r3, .r4] (fun _ _ h => h.2) (fun _ _ h => h.1) (by taint_decide)
+  VG.Taint.constantTime (A := vectorTaint) (Taint.ofRegs [.r3, .r4])
+    (fun _ _ _ _ hp => ⟨hp.1, fun r hr => hp.2 r (Taint.mem_ofRegs.mp hr)⟩) (by taint_decide)
 
 theorem compressT :
     ConstantTime isa (fun _ => True) (regsEq [.r3, .r4, .r5, .r6]) Impl.MlKem.PPC64LE.compressEncode := by

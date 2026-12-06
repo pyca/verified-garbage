@@ -5,18 +5,17 @@ public import VerifiedGarbage.Impl.MlKem.PPC64LE.Poly
 /-!
 # ML-KEM on PPC64LE: `ByteEncode₁₂`, `ByteDecode₁₂`, `SamplePolyCBD₂` and the encapsulation key check
 
-As on 32-bit ARM (`Impl/MlKem/Arm/Poly.lean`), with 64-bit registers: each
-function is a loop with a straight-line body over its input, counted down
-to zero, using only volatile registers and no stack. The model has no
-masking instructions: fields of bytes are extracted with pairs of shifts.
-Values are reduced modulo `q` with `fixup` (`Impl/MlKem/PPC64LE/Poly.lean`),
-with `q` in `r8`.
+Each function is a loop with a straight-line body over its input, counted
+down to zero, using only volatile registers and no stack. In the scalar
+ones, as on 32-bit ARM (`Impl/MlKem/Arm/Poly.lean`), fields of bytes are
+extracted with pairs of shifts, as the model has no masking instructions.
 
 * `vg_mlkem_encode12(f = r3, out = r4)`: a loop over the 128 pairs of
   coefficients, storing three bytes each; `r5` counting.
-* `vg_mlkem_decode12(b = r3, f = r4)`: a loop over the 128 groups of three
-  bytes, each two 12-bit fields, each reduced with one subtraction of `q`
-  and a `fixup`.
+* `vg_mlkem_decode12(b = r3, f = r4)`: on vectors, forty-eight bytes at a
+  time (below, "`ByteDecode₁₂`, forty-eight bytes at a time"), with
+  constants from `VG_MLKEM_DECODE12_PPC64LE_TABLE`; it restores the link
+  register `adrSym` writes.
 * `vg_mlkem_cbd2(b = r3, f = r4)`: on vectors, sixteen bytes at a time
   (below, "`SamplePolyCBD₂`, sixteen bytes at a time"), with tables from
   the constants `VG_MLKEM_CBD2_PPC64LE_TABLE`; it restores the link
@@ -35,7 +34,7 @@ namespace VG.Impl.MlKem.PPC64LE
 
 open VG.PPC64LE
 
-/-! ## `ByteEncode₁₂` and `ByteDecode₁₂` -/
+/-! ## `ByteEncode₁₂` -/
 
 def encode12Body : List Instr :=
   [.load .w .r6 .r3 0, .load .w .r7 .r3 4, .stb .r6 .r4 0, .lsr .d .r6 .r6 8, .lsl .r8 .r7 4,
@@ -43,22 +42,6 @@ def encode12Body : List Instr :=
    .subi .r5 .r5 1]
 
 def encode12 : Prog isa := .seq (.block [.li .r5 128]) (.loop (.block encode12Body) (.nonzero .d .r5))
-
-/-- The first field of a group, `b₀ + 256 (b₁ mod 16)`, reduced, stored. -/
-def decode12Lo : List Instr :=
-  [.lbz .r6 .r3 0, .lbz .r7 .r3 1, .lsl .r7 .r7 60, .lsr .d .r7 .r7 52, .add .r6 .r6 .r7,
-   .sub .r6 .r6 .r8] ++ fixup .r6 .r7 .r8 ++ [.store .w .r6 .r4 0]
-
-/-- The second field of a group, `⌊b₁ / 16⌋ + 16 b₂`, reduced, stored. -/
-def decode12Hi : List Instr :=
-  [.lbz .r6 .r3 1, .lsr .d .r6 .r6 4, .lbz .r7 .r3 2, .lsl .r7 .r7 4, .add .r6 .r6 .r7,
-   .sub .r6 .r6 .r8] ++ fixup .r6 .r7 .r8 ++ [.store .w .r6 .r4 4]
-
-def decode12Body : List Instr :=
-  decode12Lo ++ decode12Hi ++ [.addi .r3 .r3 3, .addi .r4 .r4 8, .subi .r5 .r5 1]
-
-def decode12 : Prog isa :=
-  .seq (.block [.li .r5 128, .li .r8 3329]) (.loop (.block decode12Body) (.nonzero .d .r5))
 
 /-! ## `SamplePolyCBD₂`, sixteen bytes at a time
 
@@ -136,6 +119,76 @@ def cbd2Body : List Instr :=
   cbdGroup .v4 .r5 .r6 ++ cbdGroup .v5 .r7 .r8 ++ [.addi .r4 .r4 64, .addi .r3 .r3 16, .subi .r9 .r9 1]
 
 def cbd2 : Prog isa := .seq (.block cbd2Head) (.loop (.block cbd2Body) (.nonzero .d .r9))
+
+/-! ## `ByteDecode₁₂`, forty-eight bytes at a time
+
+Thirty-two coefficients from forty-eight bytes, loaded in `v11`–`v13`
+(`lxvd2x`: byte `j` of the input is the register's byte `lxPos j`). Each of
+eight groups stores a row of four coefficients: `vperm` gathers, into each
+word, the two bytes of its coefficient, the low one in the word's lowest
+byte and the high one in the three others (`d12Ctl`); the word rotated by 0
+for an even coefficient, by 28 (right by 4) for an odd one, then masked to
+its low 12 bits, is the field (`d12Rot`, `d12Mask`), and `min(x, x - q)`
+reduces it. The words are in the order `stxvd2x` stores (1, 0, 3, 2). The
+first three groups gather from `v11` and `v12`, the others from `v12` and
+`v13` (`d12Off`).
+
+Every address is a pointer plus a constant and the only branch depends on
+the count, so only the pointers can affect timing. -/
+
+/-- The first of the two registers group `k` gathers from, as a byte offset
+into the forty-eight. -/
+def d12Off (k : Nat) : Nat := if k < 3 then 0 else 16
+
+/-- The byte of the pair of registers (`vperm`'s numbering) holding byte `t`
+of their thirty-two. -/
+def d12Idx (t : Nat) : Nat := if t < 16 then lxPos t else 16 + lxPos (t - 16)
+
+/-- Byte `b` of group `k`'s gather: for the coefficient `u` of word `b / 4`,
+in the order `stxvd2x` stores, its low byte, `3 (u / 2) + u % 2`, in the
+word's lowest byte, and the next one in the others. -/
+def d12Ctl (k b : Nat) : Nat :=
+  let u := 4 * k + ((b / 4) ^^^ 1)
+  let lo := 3 * (u / 2) + u % 2 - d12Off k
+  d12Idx (if b % 4 = 3 then lo else lo + 1)
+
+/-- The rotation of each word: 28 for the odd coefficients, in the even
+words of the register. -/
+def d12Rot (b : Nat) : Nat := if b % 4 = 3 ∧ b / 4 % 2 = 0 then 28 else 0
+
+def d12Vecs : List (Nat → Nat) :=
+  [d12Ctl 0, d12Ctl 1, d12Ctl 2, d12Ctl 3, d12Ctl 4, d12Ctl 5, d12Ctl 6, d12Ctl 7, d12Rot,
+   fun b => [0, 0, 0x0f, 0xff].getD (b % 4) 0, fun b => [0, 0, 0x0d, 0x01].getD (b % 4) 0]
+
+def d12Tbl : List (BitVec 64) := d12Vecs.flatMap fun f => [vdw f 0, vdw f 1]
+
+def d12Sym : String := "VG_MLKEM_DECODE12_PPC64LE_TABLE"
+
+/-- Vector `i` of the table into `d`, through `r` (left at `16i`). -/
+def d12Ld (d : VReg) (r : Reg) (i : Nat) : List Instr := [.li r (16 * i), .lxvd2xTbl d .r12 r d12Sym d12Tbl]
+
+/-- The gathers in `v0`–`v7`, the rotations in `v8`, `0xfff` in each word of
+`v9` and `q` in each word of `v10`; the offsets `0`, `16`, `32` and `48` in
+`r5`–`r8` and the count in `r9`. -/
+def decode12Head : List Instr :=
+  [.mflr .r0, .adrSym .r12 d12Sym, .mtlr .r0] ++ d12Ld .v0 .r5 0 ++ d12Ld .v1 .r6 1 ++ d12Ld .v2 .r7 2 ++
+    d12Ld .v3 .r8 3 ++ d12Ld .v4 .r9 4 ++ d12Ld .v5 .r9 5 ++ d12Ld .v6 .r9 6 ++ d12Ld .v7 .r9 7 ++
+    d12Ld .v8 .r9 8 ++ d12Ld .v9 .r9 9 ++ d12Ld .v10 .r9 10 ++ [.li .r9 8]
+
+/-- A group: the gather `c` of `n` and `m`, the fields, reduced, stored at
+`r4 + r`. -/
+def d12Group (n m c : VReg) (r : Reg) : List Instr :=
+  [.vop (.perm .v14 n m c), .vop (.rlw .v14 .v14 .v8), .vop (.logic .and .v14 .v14 .v9),
+   .vop (.sub true .v15 .v14 .v10), .vop (.minu true .v14 .v14 .v15), .stxvd2x .v14 .r4 r]
+
+def decode12Body : List Instr :=
+  [.lxvd2x .v11 .r3 .r5, .lxvd2x .v12 .r3 .r6, .lxvd2x .v13 .r3 .r7] ++
+  d12Group .v11 .v12 .v0 .r5 ++ d12Group .v11 .v12 .v1 .r6 ++ d12Group .v11 .v12 .v2 .r7 ++
+  d12Group .v12 .v13 .v3 .r8 ++ [.addi .r4 .r4 64] ++
+  d12Group .v12 .v13 .v4 .r5 ++ d12Group .v12 .v13 .v5 .r6 ++ d12Group .v12 .v13 .v6 .r7 ++
+  d12Group .v12 .v13 .v7 .r8 ++ [.addi .r4 .r4 64, .addi .r3 .r3 48, .subi .r9 .r9 1]
+
+def decode12 : Prog isa := .seq (.block decode12Head) (.loop (.block decode12Body) (.nonzero .d .r9))
 
 /-! ## The encapsulation key check -/
 
