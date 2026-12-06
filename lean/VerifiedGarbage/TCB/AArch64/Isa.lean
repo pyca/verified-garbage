@@ -278,7 +278,7 @@ inductive VLogicOp | and | orr | eor | bic | orn
   deriving DecidableEq, Repr
 
 /-- Shifts of each lane by an immediate. -/
-inductive VShiftOp | shl | ushr | sri | sli | sshr
+inductive VShiftOp | shl | ushr | sri | sli | sshr | usra
   deriving DecidableEq, Repr
 
 /-- Permutations of the lanes of two vectors. -/
@@ -353,7 +353,7 @@ inductive VOp
   unsigned sum of the lanes, a scalar of twice the lane size (`.2d` faults: no
   such form) -/
   | uaddlv (a : VArr) (d n : VReg)
-  /-- `shl`/`ushr`/`sri`/`sli vd.<a>, vn.<a>, #sh` -/
+  /-- `shl`/`ushr`/`sri`/`sli`/`sshr`/`usra vd.<a>, vn.<a>, #sh` -/
   | shift (op : VShiftOp) (a : VArr) (d n : VReg) (sh : Nat)
   /-- `ext vd.16b, vn.16b, vm.16b, #imm` -/
   | ext (d n m : VReg) (imm : Nat)
@@ -866,11 +866,12 @@ def VRevOp.eval (op : VRevOp) (x : BitVec 128) : BitVec 128 :=
     | .rev64s => 8 * (i / 8) + (i % 8 + 4) % 8
 
 /-- Whether the shift `sh` is encodable for `op` on lanes of `esize` bits:
-`0 ≤ sh < esize` for SHL and SLI, `1 ≤ sh ≤ esize` for USHR, SSHR and SRI. -/
+`0 ≤ sh < esize` for SHL and SLI, `1 ≤ sh ≤ esize` for USHR, SSHR, SRI and
+USRA. -/
 def VShiftOp.ok (op : VShiftOp) (esize sh : Nat) : Bool :=
   match op with
   | .shl | .sli => sh < esize
-  | .ushr | .sri | .sshr => 1 ≤ sh && sh ≤ esize
+  | .ushr | .sri | .sshr | .usra => 1 ≤ sh && sh ≤ esize
 
 /-- DDI 0487 C7.2, the shifts by an immediate of one lane `a` of the
 destination and `b` of the source (`operand = V[n]`, `operand2 = V[d]`):
@@ -883,7 +884,13 @@ destination and `b` of the source (`operand = V[n]`, `operand2 = V[d]`):
 * SRI: `mask = LSR(Ones(esize), shift); shifted = LSR(Elem[operand, e],
   shift); Elem[result, e] = (Elem[operand2, e] AND NOT(mask)) OR shifted`;
 * SLI: `mask = LSL(Ones(esize), shift); shifted = LSL(Elem[operand, e],
-  shift); Elem[result, e] = (Elem[operand2, e] AND NOT(mask)) OR shifted`. -/
+  shift); Elem[result, e] = (Elem[operand2, e] AND NOT(mask)) OR shifted`;
+* USRA ("USRA: Unsigned Shift Right and Accumulate (immediate)",
+  `unsigned = TRUE`, `round = FALSE`, `accumulate = TRUE`): `element =
+  (Int(Elem[operand, e], unsigned) + round_const) >> shift;
+  Elem[result, e] = Elem[operand2, e] + element<esize-1:0>`, where
+  `round_const = 0`: the logical shift right of the source lane, added to
+  the destination's lane modulo `2^esize`. -/
 def VShiftOp.eval (op : VShiftOp) (sh w : Nat) (a b : BitVec w) : BitVec w :=
   match op with
   | .shl => b <<< sh
@@ -891,6 +898,7 @@ def VShiftOp.eval (op : VShiftOp) (sh w : Nat) (a b : BitVec w) : BitVec w :=
   | .sshr => b.sshiftRight sh
   | .sri => (a &&& ~~~(BitVec.allOnes w >>> sh)) ||| (b >>> sh)
   | .sli => (a &&& ~~~(BitVec.allOnes w <<< sh)) ||| (b <<< sh)
+  | .usra => a + (b >>> sh)
 
 /-- DDI 0487 C7.2, "BSL", "BIT" and "BIF": `V[d] = operand1 EOR ((operand1
 EOR operand4) AND operand3)`, with `operand4 = V[n]` and

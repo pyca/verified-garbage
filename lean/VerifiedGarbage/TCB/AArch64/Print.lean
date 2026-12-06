@@ -73,6 +73,7 @@ def VLogicOp.name : VLogicOp → String
 
 def VShiftOp.name : VShiftOp → String
   | .shl => "shl" | .ushr => "ushr" | .sri => "sri" | .sli => "sli" | .sshr => "sshr"
+  | .usra => "usra"
 
 def VSelOp.name : VSelOp → String
   | .bsl => "bsl" | .bit => "bit" | .bif => "bif"

@@ -150,7 +150,7 @@ def VOp.encode : VOp → Option Nat
   | .addv a d n => if a == .d2 then none else some (v2 (0x4E31B800 ||| vsize a * 2 ^ 22) d n)
   | .uaddlv a d n => if a == .d2 then none else some (v2 (0x6E303800 ||| vsize a * 2 ^ 22) d n)
   -- "SHL", "SLI": `immh:immb = esize + shift`, `shift < esize`; "USHR",
-  -- "SRI", "SSHR": `immh:immb = 2 * esize - shift`, `1 ≤ shift ≤ esize`.
+  -- "SRI", "SSHR", "USRA": `immh:immb = 2 * esize - shift`, `1 ≤ shift ≤ esize`.
   | .shift op a d n sh =>
     let e := a.esize
     let left := fun (base : Nat) => if sh < e then some (v2 (base ||| (e + sh) * 2 ^ 16) d n) else none
@@ -162,6 +162,7 @@ def VOp.encode : VOp → Option Nat
     | .ushr => right 0x6F000400
     | .sri => right 0x6F004400
     | .sshr => right 0x4F000400
+    | .usra => right 0x6F001400
   -- "EXT": `0 Q 101110 00 0 Rm 0 imm4 0 Rn Rd`, `imm < 16`.
   | .ext d n m imm => if imm < 16 then some (v3 (0x6E000000 ||| imm * 2 ^ 11) d n m) else none
   -- "REV32", "REV64".

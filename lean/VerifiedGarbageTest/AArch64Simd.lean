@@ -1069,4 +1069,51 @@ vector forms. -/
 #guard (VOp.eval { s 0 with v := fun _ => 0x8000#128 } (.mulHE .sqdmulh .v0 .v1 .v2 0)).isNone
 #guard (VOp.eval { s 0 with v := fun _ => 0x8000#128 } (.mulHE .sqrdmulh .v0 .v1 .v2 0)).isNone
 
+/-! ## USRA
+
+Computed as the other values of this file were (`qemu-aarch64`), and by a
+model of the pseudocode written apart from this one: the destination's
+lanes plus the source's shifted right, modulo the lane size. A shift by the
+lane size adds nothing. -/
+
+#guard vrun 0 (.shift .usra .d2 .v0 .v1 1) == some 0xb2981df547506c6df18e6b68882194bb#128
+#guard vrun 0 (.shift .usra .d2 .v0 .v1 29) == some 0x47be554a9420d1218caafc5ffe300750#128
+#guard vrun 0 (.shift .usra .d2 .v0 .v1 58) == some 0x47be5543e68446408caafc59aff91695#128
+#guard vrun 0 (.shift .usra .d2 .v0 .v1 64) == some 0x47be5543e684460b8caafc59aff91663#128
+#guard vrun 0 (.shift .usra .s4 .v0 .v1 1) == some 0xb2981df447506c6df18e6b67082194bb#128
+#guard vrun 0 (.shift .usra .s4 .v0 .v1 29) == some 0x47be5549e68446118caafc5faff91668#128
+#guard vrun 0 (.shift .usra .s4 .v0 .v1 32) == some 0x47be5543e684460b8caafc59aff91663#128
+#guard vrun 0 (.shift .usra .h8 .v0 .v1 1) == some 0xb2979df447506c6df18d6b67082194bb#128
+#guard vrun 0 (.shift .usra .h8 .v0 .v1 16) == some 0x47be5543e684460b8caafc59aff91663#128
+#guard vrun 0 (.shift .usra .b16 .v0 .v1 3) == some 0x61d4674ffe974f23a5c2175cc5033579#128
+#guard vrun 0 (.shift .usra .b16 .v0 .v1 8) == some 0x47be5543e684460b8caafc59aff91663#128
+#guard vrun 1 (.shift .usra .d2 .v0 .v1 1) == some 0xc37e42251173bccb99a21bc486907051#128
+#guard vrun 1 (.shift .usra .d2 .v0 .v1 29) == some 0x55eadb1fd00848d749d2bf43ed6386c8#128
+#guard vrun 1 (.shift .usra .d2 .v0 .v1 58) == some 0x55eadb18f6d1d84c49d2bf3ef06dbe96#128
+#guard vrun 1 (.shift .usra .d2 .v0 .v1 64) == some 0x55eadb18f6d1d81649d2bf3ef06dbe6f#128
+#guard vrun 1 (.shift .usra .s4 .v0 .v1 1) == some 0xc37e42241173bccb99a21bc306907051#128
+#guard vrun 1 (.shift .usra .s4 .v0 .v1 29) == some 0x55eadb1ef6d1d81749d2bf42f06dbe70#128
+#guard vrun 1 (.shift .usra .s4 .v0 .v1 32) == some 0x55eadb18f6d1d81649d2bf3ef06dbe6f#128
+#guard vrun 1 (.shift .usra .h8 .v0 .v1 1) == some 0xc37d422411723ccb99a11bc3068ff051#128
+#guard vrun 1 (.shift .usra .h8 .v0 .v1 16) == some 0x55eadb18f6d1d81649d2bf3ef06dbe6f#128
+#guard vrun 1 (.shift .usra .b16 .v0 .v1 3) == some 0x70eef41bfcd9f1235ce5d63ff575ca87#128
+#guard vrun 1 (.shift .usra .b16 .v0 .v1 8) == some 0x55eadb18f6d1d81649d2bf3ef06dbe6f#128
+#guard vrun 0 (.shift .usra .d2 .v0 .v1 0) == none
+#guard vrun 0 (.shift .usra .s4 .v0 .v1 33) == none
+
+#guard Instr.asm (.vop (.shift .usra .d2 .v0 .v1 29)) == ["usra v0.2d, v1.2d, #29"]
+#guard Instr.asm (.vop (.shift .usra .s4 .v31 .v9 29)) == ["usra v31.4s, v9.4s, #29"]
+
+/-! The words `aarch64-linux-gnu-as` (GNU Binutils 2.42) assembles the
+printed text to. -/
+
+#guard Instr.encode (.vop (.shift .usra .d2 .v0 .v1 1)) == some [0x6F7F1420]
+#guard Instr.encode (.vop (.shift .usra .d2 .v0 .v1 29)) == some [0x6F631420]
+#guard Instr.encode (.vop (.shift .usra .d2 .v0 .v1 64)) == some [0x6F401420]
+#guard Instr.encode (.vop (.shift .usra .s4 .v31 .v9 29)) == some [0x6F23153F]
+#guard Instr.encode (.vop (.shift .usra .s4 .v0 .v1 32)) == some [0x6F201420]
+#guard Instr.encode (.vop (.shift .usra .h8 .v5 .v6 16)) == some [0x6F1014C5]
+#guard Instr.encode (.vop (.shift .usra .b16 .v7 .v8 3)) == some [0x6F0D1507]
+#guard Instr.encode (.vop (.shift .usra .d2 .v0 .v1 0)) == none
+
 end VG.Test.AArch64Simd
