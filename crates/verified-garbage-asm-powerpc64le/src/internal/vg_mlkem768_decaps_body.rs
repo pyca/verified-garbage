@@ -35,10 +35,8 @@ bne %cr0, 22b
 bne %cr0, 23b
 .base64 "AAAgOw=="
 24:
-.base64 "ADh/OGRVJHsUIp98AAiEOGRVJXsUKr98ABSlOABI3zg="
-bl {vg_mlkem_multiply_ntts}
-.base64 "ADR/OAA4nzg="
-bl {vg_mlkem_add}
+.base64 "ADR/OGRVJHsUIp98AAiEOGRVJXsUKr98ABSlOABI3zg="
+bl {vg_mlkem_multiply_add_ntts}
 .base64 "AQA5O/3/GTgAACAo"
 bne %cr0, 24b
 .base64 "ADR/OABInzg="
@@ -120,10 +118,8 @@ b 213f
 212:
 .base64 "ZFUkexQin3wAFIQ4"
 213:
-.base64 "ADh/OGRVJXsUKr98ABSlOABI3zg="
-bl {vg_mlkem_multiply_ntts}
-.base64 "ADR/OAA4nzg="
-bl {vg_mlkem_add}
+.base64 "ADR/OGRVJXsUKr98ABSlOABI3zg="
+bl {vg_mlkem_multiply_add_ntts}
 .base64 "AQA5O/3/GTgAACAo"
 bne %cr0, 211b
 .base64 "ADR/OABInzg="
@@ -140,10 +136,8 @@ bne %cr0, 29b
 bne %cr0, 214b
 .base64 "AAAgOw=="
 215:
-.base64 "ADh/OGRVJHsUIp98AAiEOGRVJXsUKr98ABSlOABI3zg="
-bl {vg_mlkem_multiply_ntts}
-.base64 "ADR/OAA4nzg="
-bl {vg_mlkem_add}
+.base64 "ADR/OGRVJHsUIp98AAiEOGRVJXsUKr98ABSlOABI3zg="
+bl {vg_mlkem_multiply_add_ntts}
 .base64 "AQA5O/3/GTgAACAo"
 bne %cr0, 215b
 .base64 "ADR/OABInzg="
@@ -166,8 +160,7 @@ bne %cr0, 217b
         vg_mlkem_decode_decompress = sym crate::mlkem1024::vg_mlkem_decode_decompress::vg_mlkem_decode_decompress,
         vg_mlkem_ntt = sym crate::mlkem1024::vg_mlkem_ntt::vg_mlkem_ntt,
         vg_mlkem_decode12 = sym crate::mlkem1024::vg_mlkem_decode12::vg_mlkem_decode12,
-        vg_mlkem_multiply_ntts = sym crate::mlkem1024::vg_mlkem_multiply_ntts::vg_mlkem_multiply_ntts,
-        vg_mlkem_add = sym crate::mlkem1024::vg_mlkem_add::vg_mlkem_add,
+        vg_mlkem_multiply_add_ntts = sym crate::mlkem1024::vg_mlkem_multiply_add_ntts::vg_mlkem_multiply_add_ntts,
         vg_mlkem_inv_ntt = sym crate::mlkem1024::vg_mlkem_inv_ntt::vg_mlkem_inv_ntt,
         vg_mlkem_sub = sym crate::mlkem1024::vg_mlkem_sub::vg_mlkem_sub,
         vg_mlkem_compress_encode = sym crate::mlkem1024::vg_mlkem_compress_encode::vg_mlkem_compress_encode,
@@ -176,5 +169,6 @@ bne %cr0, 217b
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mlkem_cbd2 = sym crate::mlkem1024::vg_mlkem_cbd2::vg_mlkem_cbd2,
         vg_mlkem_sample_ntt = sym crate::mlkem1024::vg_mlkem_sample_ntt::vg_mlkem_sample_ntt,
+        vg_mlkem_add = sym crate::mlkem1024::vg_mlkem_add::vg_mlkem_add,
     )
 }

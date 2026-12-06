@@ -200,19 +200,13 @@ theorem rowBody_ct {transpose : Bool} (hp₁ : RowPre K L ρ v₁ i fl₁ s₀�
   -- the product
   refine RelCT.seq (R := fun a b => RE K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ RE K L transpose ρ v₂ i fl₂ s₀₂ j b)
     (relct_wp (relct_noMem (by rfl)) fun a b hab => ⟨rowE_ok hp₁ hj hab.1, rowE_ok hp₂ hj hab.2⟩) ?_
-  refine RelCT.seq (R := fun a b => RF K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ RF K L transpose ρ v₂ i fl₂ s₀₂ j b)
+  refine RelCT.seq (R := fun a b => RH K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ RH K L transpose ρ v₂ i fl₂ s₀₂ j b)
     (relct_wp (RelCT.callT mulT (regs4 fun a b hab =>
       ⟨(hab.1.rd.rs.ctx hp₁).sp_eq (hab.2.rd.rs.ctx hp₂), by rw [hab.1.r3, hab.2.r3],
         by rw [hab.1.rd.r4, hab.2.rd.r4], by rw [hab.1.r5, hab.2.r5], by rw [hab.1.r6, hab.2.r6]⟩))
       fun a b hab => ⟨rowF_ok hp₁ hj hab.1, rowF_ok hp₂ hj hab.2⟩) ?_
-  -- the sum, and the counter
-  refine RelCT.seq (R := fun a b => RG K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ RG K L transpose ρ v₂ i fl₂ s₀₂ j b)
-    (relct_wp (relct_noMem (by rfl)) fun a b hab => ⟨rowG_ok hp₁ hab.1, rowG_ok hp₂ hab.2⟩) ?_
-  exact RelCT.seq (R := fun _ _ => True)
-    (RelCT.callT addT (regs2 fun a b hab =>
-      ⟨(hab.1.rf.rs.ctx hp₁).sp_eq (hab.2.rf.rs.ctx hp₂), by rw [hab.1.r3, hab.2.r3],
-        by rw [hab.1.r4, hab.2.r4]⟩))
-    (relct_noMem (by rfl))
+  -- the counter
+  exact relct_noMem (by rfl)
 where
   sepF (hp : RowPre K L ρ v₁ i fl₁ s₀₁) :
       sepB L.sizes (0, oSeed, 34) (0, K.oAhat, 1024) = true ∧
@@ -241,7 +235,7 @@ theorem rowSum_ct {transpose : Bool} (hp₁ : RowPre K L ρ v₁ i fl₁ s₀₁
   have init : ∀ {v : Nat → Poly} {fl : Bool} {s₀ : State}, RowPre K L ρ v i fl s₀ → ∀ s₁, Z s₀ s₁ →
       WP isa (.block [.li .r25 0]) s₁ (RowInv K L transpose ρ v i fl s₀ 0) :=
     fun {v fl s₀} hp s₁ ⟨k₁, z₁⟩ => WP.mono (li_ok .r25 (N := 0) (by decide)) fun s₂ ⟨k₂, g₂, m₂⟩ =>
-      ⟨((k₁.x _).subL hp.ctx lf.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2).trans
+      ⟨((k₁.x _).subL hp.ctx lf.2.2.2.2.2.2.2.2.2.2.2.2).trans
           ((k₂.weaken (by simp)).mono (fun _ h => absurd h List.not_mem_nil)),
         g₂, by rw [k₂.cs .r24 (by decide) (by decide), k₁.cs .r24 (by decide), hp.r24]
                simp [okRow], by rw [m₂]; exact z₁⟩
@@ -272,13 +266,13 @@ theorem dotBody_ct {j : Nat} (hj : j < K.k) :
   refine relct_wp (RelCT.pointwise fun u w ⟨hu, hw⟩ => ?_) fun a b hab =>
     ⟨dotBody_ok hK hc₁ ha₁ hv₁ hj hab.1, dotBody_ok hK hc₂ ha₂ hv₂ hj hab.2⟩
   refine RelCT.seq (R := fun (a b : State) =>
-      (Only u a ∧ a.gpr .r3 = L.A 0 K.oTmp ∧ a.gpr .r4 = L.A 0 (oPoly j) ∧
+      (Only u a ∧ a.gpr .r3 = L.A 0 K.oAcc ∧ a.gpr .r4 = L.A 0 (oPoly j) ∧
         a.gpr .r5 = L.A 0 (oPoly (K.k + j)) ∧ a.gpr .r6 = L.A 0 K.oNtt) ∧
-      (Only w b ∧ b.gpr .r3 = L.A 0 K.oTmp ∧ b.gpr .r4 = L.A 0 (oPoly j) ∧
+      (Only w b ∧ b.gpr .r3 = L.A 0 K.oAcc ∧ b.gpr .r4 = L.A 0 (oPoly j) ∧
         b.gpr .r5 = L.A 0 (oPoly (K.k + j)) ∧ b.gpr .r6 = L.A 0 K.oNtt))
     (relct_wp (relct_noMem (by rfl)) fun a b hab => ⟨by rw [hab.1]; exact dot1_ok hK hc₁ hj hu,
       by rw [hab.2]; exact dot1_ok hK hc₂ hj hw⟩) ?_
-  refine RelCT.seq (R := fun (a b : State) => DB K L a₁ v₁ x j a ∧ DB K L a₂ v₂ y j b)
+  refine RelCT.seq (R := fun (a b : State) => DC K L a₁ v₁ x j a ∧ DC K L a₂ v₂ y j b)
     (relct_wp (RelCT.callT mulT (regs4 fun a b hab =>
       ⟨by rw [hab.1.1.sp, hab.2.1.sp]
           exact (hu.kx.ctx (by decide) hc₁).sp_eq (hw.kx.ctx (by decide) hc₂), by rw [hab.1.2.1, hab.2.2.1],
@@ -286,16 +280,7 @@ theorem dotBody_ct {j : Nat} (hj : j < K.k) :
         by rw [hab.1.2.2.2.2, hab.2.2.2.2.2]⟩))
       fun a b ⟨⟨o₁, m3, m4, m5, m6⟩, ⟨o₂, n3, n4, n5, n6⟩⟩ =>
         ⟨dot2_ok hK hc₁ ha₁ hv₁ hj hu o₁ m3 m4 m5 m6, dot2_ok hK hc₂ ha₂ hv₂ hj hw o₂ n3 n4 n5 n6⟩) ?_
-  refine RelCT.seq (R := fun (a b : State) =>
-      (DB K L a₁ v₁ x j a ∧ a.gpr .r3 = L.A 0 K.oAcc ∧ a.gpr .r4 = L.A 0 K.oTmp) ∧
-      (DB K L a₂ v₂ y j b ∧ b.gpr .r3 = L.A 0 K.oAcc ∧ b.gpr .r4 = L.A 0 K.oTmp))
-    (relct_wp (relct_noMem (by rfl)) fun a b hab =>
-      ⟨dot3_ok hK hc₁ hab.1, dot3_ok hK hc₂ hab.2⟩) ?_
-  exact RelCT.seq (R := fun _ _ => True)
-    (RelCT.callT addT (regs2 fun a b hab =>
-      ⟨(hab.1.1.kx.ctx (by decide) hc₁).sp_eq (hab.2.1.kx.ctx (by decide) hc₂),
-        by rw [hab.1.2.1, hab.2.2.1], by rw [hab.1.2.2, hab.2.2.2]⟩))
-    (relct_noMem (by rfl))
+  exact relct_noMem (by rfl)
 
 theorem dot_ct (hT : K.CallsOk) : RelCT isa (fun a b => a = x ∧ b = y) K.dot fun _ _ => True := by
   have lf := row_lf hK

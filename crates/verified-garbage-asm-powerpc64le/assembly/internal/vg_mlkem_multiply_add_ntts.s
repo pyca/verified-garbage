@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_mlkem_multiply_ntts.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
+// The functions of `src/internal/vg_mlkem_multiply_add_ntts.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_mlkem_multiply_ntts:
+vg_mlkem_multiply_add_ntts:
 	li %r12, 17
 	stw %r12, 0(%r6)
 	li %r12, 3312
@@ -374,34 +374,40 @@ vg_mlkem_multiply_ntts:
 	vperm %v13, %v7, %v8, %v4
 	vperm %v7, %v9, %v10, %v3
 	vperm %v8, %v9, %v10, %v4
-	vmuluwm %v9, %v13, %v8
-	vmuleuw %v10, %v9, %v2
-	vmulouw %v14, %v9, %v2
-	vperm %v10, %v10, %v14, %v1
-	vmuluwm %v10, %v10, %v0
-	vsubuwm %v9, %v9, %v10
-	vmuluwm %v9, %v9, %v11
-	vmuluwm %v10, %v12, %v7
+	lxvd2x 41, %r3, %r7
+	lxvd2x 42, %r3, %r8
+	vperm %v14, %v9, %v10, %v3
+	vperm %v15, %v9, %v10, %v4
+	vmuluwm %v9, %v12, %v8
+	vmuluwm %v10, %v13, %v7
 	vadduwm %v9, %v9, %v10
+	vadduwm %v9, %v9, %v15
 	vmuleuw %v10, %v9, %v2
-	vmulouw %v14, %v9, %v2
-	vperm %v10, %v10, %v14, %v1
+	vmulouw %v15, %v9, %v2
+	vperm %v10, %v10, %v15, %v1
 	vmuluwm %v10, %v10, %v0
 	vsubuwm %v9, %v9, %v10
 	vsubuwm %v10, %v9, %v0
 	vminuw %v9, %v9, %v10
-	vmuluwm %v10, %v12, %v8
-	vmuluwm %v14, %v13, %v7
+	vmuluwm %v10, %v13, %v8
+	vmuleuw %v15, %v10, %v2
+	vmulouw %v13, %v10, %v2
+	vperm %v15, %v15, %v13, %v1
+	vmuluwm %v15, %v15, %v0
+	vsubuwm %v10, %v10, %v15
+	vmuluwm %v10, %v10, %v11
+	vmuluwm %v15, %v12, %v7
+	vadduwm %v10, %v10, %v15
 	vadduwm %v10, %v10, %v14
-	vmuleuw %v14, %v10, %v2
-	vmulouw %v15, %v10, %v2
-	vperm %v14, %v14, %v15, %v1
-	vmuluwm %v14, %v14, %v0
-	vsubuwm %v10, %v10, %v14
-	vsubuwm %v14, %v10, %v0
-	vminuw %v10, %v10, %v14
-	vperm %v11, %v9, %v10, %v5
-	vperm %v12, %v9, %v10, %v6
+	vmuleuw %v15, %v10, %v2
+	vmulouw %v14, %v10, %v2
+	vperm %v15, %v15, %v14, %v1
+	vmuluwm %v15, %v15, %v0
+	vsubuwm %v10, %v10, %v15
+	vsubuwm %v15, %v10, %v0
+	vminuw %v10, %v10, %v15
+	vperm %v11, %v10, %v9, %v5
+	vperm %v12, %v10, %v9, %v6
 	stxvd2x 43, %r3, %r7
 	stxvd2x 44, %r3, %r8
 	addi %r7, %r7, 32

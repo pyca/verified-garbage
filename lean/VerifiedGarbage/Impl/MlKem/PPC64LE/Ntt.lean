@@ -19,9 +19,9 @@ no stack.
   with their own table in `scratch` (below, "`ntt`, four butterflies at a
   time" and "`nttInv`, four inverse butterflies at a time"); they write no
   nonvolatile register.
-* `vg_mlkem_multiply_ntts(h = r3, f = r4, g = r5, scratch = r6)`: on
-  vectors, four pairs at a time (below, "`multiplyNTTs`, four pairs at a
-  time"); it writes no nonvolatile register.
+* `vg_mlkem_multiply_add_ntts(h = r3, f = r4, g = r5, scratch = r6)`:
+  `h ← h + f ∘ g`, on vectors, four pairs at a time (below, "`multiplyNTTs`,
+  four pairs at a time, added to `h`"); it writes no nonvolatile register.
 
 Every address and branch depends only on the pointers.
 -/
@@ -226,18 +226,19 @@ def nttInv : Prog isa :=
         ([.li .r5 0, .li .r10 64] : List Instr)))
       (.loop (.block vscaleBody) (.nonzero .d .r10))))))
 
-/-! ## `multiplyNTTs`, four pairs at a time
+/-! ## `multiplyNTTs`, four pairs at a time, added to `h`
 
 Two rows of `f` (coefficients `8i … 8i + 7`, offsets `r7` and `r8 = r7 + 16`)
 are split by `vperm` into their even and odd coefficients (`ctlE`, `ctlO`),
 lane `l` holding pair `4i + (l XOR 1)`, the order in which `lxvd2x` loads
-`γ₄ᵢ … γ₄ᵢ₊₃` (offset `r9`); so are two rows of `g`. Every product of two
-coefficients is less than `q² < 2²⁴`. A word `c` is reduced by Barrett's
-`c - ⌊c · m / 2³²⌋ · q` with `m = ⌊2³² / q⌋` (`vbarrett`, the high words of
-the products gathered as in `mulZ`), less than `2q` for any 32-bit `c`, and
-`min(x, x - q)` (`vfix`). The odd products are reduced before they are
-multiplied by `γ`, so that the sum stays below `3q² < 2³²`. The results are
-merged back into rows by `vperm` (`ctlI0`, `ctlI1`).
+`γ₄ᵢ … γ₄ᵢ₊₃` (offset `r9`); so are two rows of `g`, and two rows of `h`.
+Every product of two coefficients is less than `q² < 2²⁴`. A word `c` is
+reduced by Barrett's `c - ⌊c · m / 2³²⌋ · q` with `m = ⌊2³² / q⌋`
+(`vbarrett`, the high words of the products gathered as in `mulZ`), less
+than `2q` for any 32-bit `c`, and `min(x, x - q)` (`vfix`). The odd
+products are reduced before they are multiplied by `γ`, so that the sum,
+with `h`'s coefficient, stays below `3q² + q < 2³²`. The results are merged
+back into rows by `vperm` (`ctlI0`, `ctlI1`).
 
 `v0 = q`, `v1` gathers high words, `v2 = m`, `v3`–`v6` are the four
 controls. -/
@@ -265,30 +266,36 @@ def mLoad : List Instr :=
    .lxvd2x .v11 .r6 .r9, .vop (.perm .v12 .v7 .v8 .v3), .vop (.perm .v13 .v7 .v8 .v4),
    .vop (.perm .v7 .v9 .v10 .v3), .vop (.perm .v8 .v9 .v10 .v4)]
 
-/-- The even results in `v9`: `f₀g₀ + (f₁g₁ mod q)·γ`, reduced. -/
-def mEven : List Instr :=
-  [.vop (.muluwm .v9 .v13 .v8)] ++ vbarrett .v9 .v10 .v14 ++
-  [.vop (.muluwm .v9 .v9 .v11), .vop (.muluwm .v10 .v12 .v7), .vop (.add false .v9 .v9 .v10)] ++
-  vbarrett .v9 .v10 .v14 ++ vfix .v9 .v10
+/-- The rows of `h`: its even coefficients in `v14`, its odd ones in `v15`. -/
+def mAcc : List Instr :=
+  [.lxvd2x .v9 .r3 .r7, .lxvd2x .v10 .r3 .r8, .vop (.perm .v14 .v9 .v10 .v3), .vop (.perm .v15 .v9 .v10 .v4)]
 
-/-- The odd results in `v10`: `f₀g₁ + f₁g₀`, reduced. -/
+/-- The odd results in `v9`: `f₀g₁ + f₁g₀ + h₁`, reduced. -/
 def mOdd : List Instr :=
-  [.vop (.muluwm .v10 .v12 .v8), .vop (.muluwm .v14 .v13 .v7), .vop (.add false .v10 .v10 .v14)] ++
-  vbarrett .v10 .v14 .v15 ++ vfix .v10 .v14
+  [.vop (.muluwm .v9 .v12 .v8), .vop (.muluwm .v10 .v13 .v7), .vop (.add false .v9 .v9 .v10),
+   .vop (.add false .v9 .v9 .v15)] ++
+  vbarrett .v9 .v10 .v15 ++ vfix .v9 .v10
+
+/-- The even results in `v10`: `(f₁g₁ mod q)·γ + f₀g₀ + h₀`, reduced. -/
+def mEven : List Instr :=
+  [.vop (.muluwm .v10 .v13 .v8)] ++ vbarrett .v10 .v15 .v13 ++
+  [.vop (.muluwm .v10 .v10 .v11), .vop (.muluwm .v15 .v12 .v7), .vop (.add false .v10 .v10 .v15),
+   .vop (.add false .v10 .v10 .v14)] ++
+  vbarrett .v10 .v15 .v14 ++ vfix .v10 .v15
 
 /-- The rows of `h` stored, and the offsets and the count stepped. -/
 def mStore : List Instr :=
-  [.vop (.perm .v11 .v9 .v10 .v5), .vop (.perm .v12 .v9 .v10 .v6), .stxvd2x .v11 .r3 .r7,
+  [.vop (.perm .v11 .v10 .v9 .v5), .vop (.perm .v12 .v10 .v9 .v6), .stxvd2x .v11 .r3 .r7,
    .stxvd2x .v12 .r3 .r8, .addi .r7 .r7 32, .addi .r8 .r8 32, .addi .r9 .r9 16, .subi .r10 .r10 1]
 
-def mulBody : List Instr := mLoad ++ mEven ++ mOdd ++ mStore
+def mulBody : List Instr := mLoad ++ mAcc ++ mOdd ++ mEven ++ mStore
 
 /-- The constants. -/
 def mconsts : List Instr :=
   [.vop (.splatImm true .v14 0)] ++ vconst .v0 qVec ++ vconst .v1 ctlHi ++ vconst .v2 mVec ++
     vconst .v3 ctlE ++ vconst .v4 ctlO ++ vconst .v5 ctlI0 ++ vconst .v6 ctlI1
 
-def multiplyNTTs : Prog isa :=
+def multiplyAddNTTs : Prog isa :=
   .seq (.block (table gammaTable .r6 ++ mconsts ++ ([.li .r7 0, .li .r8 16, .li .r9 0, .li .r10 32] : List Instr)))
     (.loop (.block mulBody) (.nonzero .d .r10))
 
