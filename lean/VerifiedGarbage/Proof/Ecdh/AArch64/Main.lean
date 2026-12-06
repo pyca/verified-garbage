@@ -220,6 +220,23 @@ structure EPre (c : Cfg) (s : State) : Prop where
   out_fit : (s.gpr .x0).toNat + c.C.len ≤ 2 ^ 64
   sc_fit : (s.gpr .x3).toNat + size ≤ 2 ^ 64
 
+/-- `EPre`, where the code may also write the working space at lengths `Z`
+(a multiplication that uses more of it than `size`). -/
+structure EPreX (c : Cfg) (Z : List Nat) (s : State) : Prop where
+  rd : s.rd = [⟨s.gpr .x1, c.C.len⟩, ⟨s.gpr .x2, 1 + 2 * c.C.len⟩]
+  wr : s.wr = [⟨s.gpr .x0, c.C.len⟩, ⟨s.gpr .x3, size⟩] ++ Z.map fun z => ⟨s.gpr .x3, z⟩
+  out_sc : Region.Disjoint ⟨s.gpr .x0, c.C.len⟩ ⟨s.gpr .x3, size⟩
+  d_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x3, size⟩
+  peer_sc : Region.Disjoint ⟨s.gpr .x2, 1 + 2 * c.C.len⟩ ⟨s.gpr .x3, size⟩
+  out_fit : (s.gpr .x0).toNat + c.C.len ≤ 2 ^ 64
+  sc_fit : (s.gpr .x3).toNat + size ≤ 2 ^ 64
+  z_fit : ∀ z ∈ Z, (s.gpr .x3).toNat + z ≤ 2 ^ 64
+  z_enc : ∀ z ∈ Z, z ≤ 32768
+
+theorem EPre.toX {s : State} (h : EPre c s) : EPreX c [] s :=
+  ⟨h.rd, by rw [h.wr, List.map_nil, List.append_nil], h.out_sc, h.d_sc, h.peer_sc, h.out_fit, h.sc_fit,
+    fun _ hz => absurd hz List.not_mem_nil, fun _ hz => absurd hz List.not_mem_nil⟩
+
 /-- The private key. -/
 abbrev dk (c : Cfg) (s₀ : State) : Nat := ofBytes (Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .x1) c.C.len)
 

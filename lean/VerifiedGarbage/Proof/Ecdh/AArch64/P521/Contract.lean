@@ -129,6 +129,41 @@ theorem satW : ∃ s, (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst 
     Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, AArch64.abi,
     AArch64.argRegs, satStateW, satState] [satStateW, satState] using satStateW
 
+/-- `ecdhAArch64` with `vg_ecdh_p521`'s working space, 16 KiB. -/
+def ecdhAArch64W : Contract AArch64.isa where
+  pre s :=
+    let out : Region := ⟨s.gpr .x0, 66⟩
+    let d : Region := ⟨s.gpr .x1, 66⟩
+    let peer : Region := ⟨s.gpr .x2, 133⟩
+    let scratch : Region := ⟨s.gpr .x3, 16384⟩
+    s.rd = [d, peer] ∧ s.wr = [out, scratch] ∧ out.Disjoint scratch ∧ out.Disjoint d ∧
+      out.Disjoint peer ∧ d.Disjoint scratch ∧ peer.Disjoint scratch ∧
+      (s.gpr .x0).toNat + 66 ≤ 2 ^ 64 ∧ (s.gpr .x3).toNat + 16384 ≤ 2 ^ 64
+  post := ecdhAArch64.post
+  pub := ecdhAArch64.pub
+
+theorem impliesW : ecdhAArch64W.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi 0
+    Spec.Ecdh.P521.scratchWords) := by
+  exact
+    { pre := by
+        sig_implies_pre [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, AArch64.abi,
+          AArch64.argRegs, ecdhAArch64W, ecdhAArch64, ex]
+      post := by
+        intro s s' _ h
+        sig_post [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, AArch64.abi,
+          AArch64.argRegs, ecdhAArch64W, ecdhAArch64, ex]
+        simp only [ecdhAArch64W, ecdhAArch64, ex, Spec.P521.curve] at h
+        revert h
+        generalize Spec.Ecdh.exchange _ _ _ = q
+        rcases q with _ | z <;> exact id
+      pub := by
+        sig_implies_pub [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, AArch64.abi,
+          AArch64.argRegs, ecdhAArch64W, ecdhAArch64, ex]
+      sat := satW }
+
 /-- Code proven with 8 KiB of working space, with `vg_ecdh_p521`'s. -/
 theorem verified_wide {c : Prog isa}
     (h : Verified AArch64.target c (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi)) :

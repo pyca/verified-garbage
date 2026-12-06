@@ -608,9 +608,9 @@ vg_ecdh_p521:
 	str x1, [x0, #5384]
 	add x0, x0, #2048
 	add x0, x0, #2048
-	str x26, [x0, #3960]
-	str x27, [x0, #3968]
-	str x28, [x0, #3976]
+	str x26, [x0, #5328]
+	str x27, [x0, #5336]
+	str x28, [x0, #5344]
 	mov v30.d[1], x20
 	movn x28, #0, lsl #0
 	lsr x28, x28, #6
@@ -791,7 +791,7 @@ vg_ecdh_p521:
 	ldr x9, [x27, #64]
 	add x27, x0, #432
 	bl {vg_p521_mul58}
-	movz x16, #7, lsl #0
+	movz x16, #15, lsl #0
 	mov v30.d[0], x16
 21:
 	add x27, x0, #288
@@ -1138,10 +1138,12 @@ vg_ecdh_p521:
 	add x27, x0, #432
 	bl {vg_p521_mul58}
 	umov x16, v30.d[0]
+	movz x17, #16, lsl #0
+	sub x16, x17, x16
 	movz x17, #216, lsl #0
 	mul x16, x16, x17
-	add x17, x0, #3600
-	sub x17, x17, x16
+	add x17, x0, #1872
+	add x17, x17, x16
 	add x27, x0, #576
 	ldp x1, x2, [x27, #0]
 	ldp x3, x4, [x27, #16]
@@ -1236,9 +1238,9 @@ vg_ecdh_p521:
 	lsr x16, x8, #51
 	str x16, [x27, #136]
 	umov x20, v30.d[1]
-	ldr x26, [x0, #3960]
-	ldr x27, [x0, #3968]
-	ldr x28, [x0, #3976]
+	ldr x26, [x0, #5328]
+	ldr x27, [x0, #5336]
+	ldr x28, [x0, #5344]
 	sub x0, x0, #2048
 	sub x0, x0, #2048
 	ldr x8, [x0, #5248]
@@ -1410,9 +1412,9 @@ vg_ecdh_p521:
 	str x1, [x0, #5528]
 	add x0, x0, #2048
 	add x0, x0, #2048
-	str x26, [x0, #3960]
-	str x27, [x0, #3968]
-	str x28, [x0, #3976]
+	str x26, [x0, #5328]
+	str x27, [x0, #5336]
+	str x28, [x0, #5344]
 	mov v30.d[1], x20
 	movn x28, #0, lsl #0
 	lsr x28, x28, #6
@@ -1448,7 +1450,7 @@ vg_ecdh_p521:
 	stp x5, x6, [x27, #32]
 	stp x7, x8, [x27, #48]
 	str x9, [x27, #64]
-	movz x16, #7, lsl #0
+	movz x16, #15, lsl #0
 	mov v30.d[0], x16
 22:
 	umov x16, v30.d[0]
@@ -1698,7 +1700,7 @@ vg_ecdh_p521:
 	str x16, [x0, #480]
 	str x16, [x0, #488]
 	str x16, [x0, #496]
-	movz x16, #130, lsl #0
+	movz x16, #104, lsl #0
 	mov v30.d[0], x16
 23:
 	umov x14, v30.d[0]
@@ -1709,28 +1711,29 @@ vg_ecdh_p521:
 	ldp x5, x6, [x27, #32]
 	ldp x7, x8, [x27, #48]
 	ldr x9, [x27, #64]
-	lsr x10, x9, #60
-	extr x9, x9, x8, #60
-	extr x8, x8, x7, #60
-	extr x7, x7, x6, #60
-	extr x6, x6, x5, #60
-	extr x5, x5, x4, #60
-	extr x4, x4, x3, #60
-	extr x3, x3, x2, #60
-	extr x2, x2, x1, #60
-	lsl x1, x1, #4
+	lsr x10, x9, #59
+	extr x9, x9, x8, #59
+	extr x8, x8, x7, #59
+	extr x7, x7, x6, #59
+	extr x6, x6, x5, #59
+	extr x5, x5, x4, #59
+	extr x4, x4, x3, #59
+	extr x3, x3, x2, #59
+	extr x2, x2, x1, #59
+	lsl x1, x1, #5
 	add x27, x0, #1080
 	stp x1, x2, [x27, #0]
 	stp x3, x4, [x27, #16]
 	stp x5, x6, [x27, #32]
 	stp x7, x8, [x27, #48]
 	str x9, [x27, #64]
-	lsr x17, x10, #3
+	lsr x17, x10, #4
 	sub x17, x17, #1
 	eor x17, x10, x17
-	movz x16, #7, lsl #0
+	movz x16, #15, lsl #0
 	and x17, x17, x16
 	dup v24.2d, x17
+	lsr x10, x10, #1
 	add x16, x0, #1872
 	movz x17, #1, lsl #0
 	dup v20.2d, x17
@@ -1744,6 +1747,174 @@ vg_ecdh_p521:
 	movi v6.2d, #0
 	movi v7.2d, #0
 	movi v16.2d, #0
+	cmeq v18.2d, v19.2d, v24.2d
+	add v19.2d, v19.2d, v20.2d
+	ldr q17, [x16, #0]
+	bit v0.16b, v17.16b, v18.16b
+	ldr q17, [x16, #16]
+	bit v1.16b, v17.16b, v18.16b
+	ldr q17, [x16, #32]
+	bit v2.16b, v17.16b, v18.16b
+	ldr q17, [x16, #48]
+	bit v3.16b, v17.16b, v18.16b
+	ldr q17, [x16, #64]
+	bit v4.16b, v17.16b, v18.16b
+	ldr q17, [x16, #80]
+	bit v5.16b, v17.16b, v18.16b
+	ldr q17, [x16, #96]
+	bit v6.16b, v17.16b, v18.16b
+	ldr q17, [x16, #112]
+	bit v7.16b, v17.16b, v18.16b
+	ldr q17, [x16, #128]
+	bit v16.16b, v17.16b, v18.16b
+	add x16, x16, #216
+	cmeq v18.2d, v19.2d, v24.2d
+	add v19.2d, v19.2d, v20.2d
+	ldr q17, [x16, #0]
+	bit v0.16b, v17.16b, v18.16b
+	ldr q17, [x16, #16]
+	bit v1.16b, v17.16b, v18.16b
+	ldr q17, [x16, #32]
+	bit v2.16b, v17.16b, v18.16b
+	ldr q17, [x16, #48]
+	bit v3.16b, v17.16b, v18.16b
+	ldr q17, [x16, #64]
+	bit v4.16b, v17.16b, v18.16b
+	ldr q17, [x16, #80]
+	bit v5.16b, v17.16b, v18.16b
+	ldr q17, [x16, #96]
+	bit v6.16b, v17.16b, v18.16b
+	ldr q17, [x16, #112]
+	bit v7.16b, v17.16b, v18.16b
+	ldr q17, [x16, #128]
+	bit v16.16b, v17.16b, v18.16b
+	add x16, x16, #216
+	cmeq v18.2d, v19.2d, v24.2d
+	add v19.2d, v19.2d, v20.2d
+	ldr q17, [x16, #0]
+	bit v0.16b, v17.16b, v18.16b
+	ldr q17, [x16, #16]
+	bit v1.16b, v17.16b, v18.16b
+	ldr q17, [x16, #32]
+	bit v2.16b, v17.16b, v18.16b
+	ldr q17, [x16, #48]
+	bit v3.16b, v17.16b, v18.16b
+	ldr q17, [x16, #64]
+	bit v4.16b, v17.16b, v18.16b
+	ldr q17, [x16, #80]
+	bit v5.16b, v17.16b, v18.16b
+	ldr q17, [x16, #96]
+	bit v6.16b, v17.16b, v18.16b
+	ldr q17, [x16, #112]
+	bit v7.16b, v17.16b, v18.16b
+	ldr q17, [x16, #128]
+	bit v16.16b, v17.16b, v18.16b
+	add x16, x16, #216
+	cmeq v18.2d, v19.2d, v24.2d
+	add v19.2d, v19.2d, v20.2d
+	ldr q17, [x16, #0]
+	bit v0.16b, v17.16b, v18.16b
+	ldr q17, [x16, #16]
+	bit v1.16b, v17.16b, v18.16b
+	ldr q17, [x16, #32]
+	bit v2.16b, v17.16b, v18.16b
+	ldr q17, [x16, #48]
+	bit v3.16b, v17.16b, v18.16b
+	ldr q17, [x16, #64]
+	bit v4.16b, v17.16b, v18.16b
+	ldr q17, [x16, #80]
+	bit v5.16b, v17.16b, v18.16b
+	ldr q17, [x16, #96]
+	bit v6.16b, v17.16b, v18.16b
+	ldr q17, [x16, #112]
+	bit v7.16b, v17.16b, v18.16b
+	ldr q17, [x16, #128]
+	bit v16.16b, v17.16b, v18.16b
+	add x16, x16, #216
+	cmeq v18.2d, v19.2d, v24.2d
+	add v19.2d, v19.2d, v20.2d
+	ldr q17, [x16, #0]
+	bit v0.16b, v17.16b, v18.16b
+	ldr q17, [x16, #16]
+	bit v1.16b, v17.16b, v18.16b
+	ldr q17, [x16, #32]
+	bit v2.16b, v17.16b, v18.16b
+	ldr q17, [x16, #48]
+	bit v3.16b, v17.16b, v18.16b
+	ldr q17, [x16, #64]
+	bit v4.16b, v17.16b, v18.16b
+	ldr q17, [x16, #80]
+	bit v5.16b, v17.16b, v18.16b
+	ldr q17, [x16, #96]
+	bit v6.16b, v17.16b, v18.16b
+	ldr q17, [x16, #112]
+	bit v7.16b, v17.16b, v18.16b
+	ldr q17, [x16, #128]
+	bit v16.16b, v17.16b, v18.16b
+	add x16, x16, #216
+	cmeq v18.2d, v19.2d, v24.2d
+	add v19.2d, v19.2d, v20.2d
+	ldr q17, [x16, #0]
+	bit v0.16b, v17.16b, v18.16b
+	ldr q17, [x16, #16]
+	bit v1.16b, v17.16b, v18.16b
+	ldr q17, [x16, #32]
+	bit v2.16b, v17.16b, v18.16b
+	ldr q17, [x16, #48]
+	bit v3.16b, v17.16b, v18.16b
+	ldr q17, [x16, #64]
+	bit v4.16b, v17.16b, v18.16b
+	ldr q17, [x16, #80]
+	bit v5.16b, v17.16b, v18.16b
+	ldr q17, [x16, #96]
+	bit v6.16b, v17.16b, v18.16b
+	ldr q17, [x16, #112]
+	bit v7.16b, v17.16b, v18.16b
+	ldr q17, [x16, #128]
+	bit v16.16b, v17.16b, v18.16b
+	add x16, x16, #216
+	cmeq v18.2d, v19.2d, v24.2d
+	add v19.2d, v19.2d, v20.2d
+	ldr q17, [x16, #0]
+	bit v0.16b, v17.16b, v18.16b
+	ldr q17, [x16, #16]
+	bit v1.16b, v17.16b, v18.16b
+	ldr q17, [x16, #32]
+	bit v2.16b, v17.16b, v18.16b
+	ldr q17, [x16, #48]
+	bit v3.16b, v17.16b, v18.16b
+	ldr q17, [x16, #64]
+	bit v4.16b, v17.16b, v18.16b
+	ldr q17, [x16, #80]
+	bit v5.16b, v17.16b, v18.16b
+	ldr q17, [x16, #96]
+	bit v6.16b, v17.16b, v18.16b
+	ldr q17, [x16, #112]
+	bit v7.16b, v17.16b, v18.16b
+	ldr q17, [x16, #128]
+	bit v16.16b, v17.16b, v18.16b
+	add x16, x16, #216
+	cmeq v18.2d, v19.2d, v24.2d
+	add v19.2d, v19.2d, v20.2d
+	ldr q17, [x16, #0]
+	bit v0.16b, v17.16b, v18.16b
+	ldr q17, [x16, #16]
+	bit v1.16b, v17.16b, v18.16b
+	ldr q17, [x16, #32]
+	bit v2.16b, v17.16b, v18.16b
+	ldr q17, [x16, #48]
+	bit v3.16b, v17.16b, v18.16b
+	ldr q17, [x16, #64]
+	bit v4.16b, v17.16b, v18.16b
+	ldr q17, [x16, #80]
+	bit v5.16b, v17.16b, v18.16b
+	ldr q17, [x16, #96]
+	bit v6.16b, v17.16b, v18.16b
+	ldr q17, [x16, #112]
+	bit v7.16b, v17.16b, v18.16b
+	ldr q17, [x16, #128]
+	bit v16.16b, v17.16b, v18.16b
+	add x16, x16, #216
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
 	ldr q17, [x16, #0]
@@ -1960,6 +2131,7 @@ vg_ecdh_p521:
 	str x9, [x27, #64]
 	mov v30.d[0], x14
 	mov v30.d[1], x15
+	bl {vg_p521_dbl58}
 	bl {vg_p521_dbl58}
 	bl {vg_p521_dbl58}
 	bl {vg_p521_dbl58}
@@ -2467,9 +2639,9 @@ vg_ecdh_p521:
 	lsr x16, x8, #51
 	str x16, [x27, #136]
 	umov x20, v30.d[1]
-	ldr x26, [x0, #3960]
-	ldr x27, [x0, #3968]
-	ldr x28, [x0, #3976]
+	ldr x26, [x0, #5328]
+	ldr x27, [x0, #5336]
+	ldr x28, [x0, #5344]
 	sub x0, x0, #2048
 	sub x0, x0, #2048
 	ldr x8, [x0, #5248]

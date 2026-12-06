@@ -164,7 +164,7 @@ abbrev dW : Nat → Prop := fun i => 117 ≤ i ∧ i < 135
 
 /-- The area where `j` digits are left, with the accumulator `a`. -/
 structure LM (b : Addr) (Q : Point C) (j : Nat) (a : Ac C) (m₀ m : M) : Prop where
-  t : Tbl b Q m
+  t : Tbl b 8 Q m
   l0 : m.ln 0 = BitVec.ofNat 64 j
   l1 : m.ln 1 = m₀.ln 1
   bd : Bd accV m
@@ -172,7 +172,7 @@ structure LM (b : Addr) (Q : Point C) (j : Nat) (a : Ac C) (m₀ m : M) : Prop w
   ac : (ev C.p m 4, ev C.p m 5, ev C.p m 6) = xyz a
   fr : Kv tR lpV (fun j => j < 450) m₀ m
 
-theorem Tbl.kv {b : Addr} {P : Point C} {m m' : M} (h : Tbl b P m) {vs : List VReg} {W : Nat → Prop} (k : Kv stepR vs W m m') (hW : ∀ i, 234 ≤ i → ¬ W i) : Tbl b P m' := by
+theorem Tbl.kv {b : Addr} {P : Point C} {m m' : M} (h : Tbl b 8 P m) {vs : List VReg} {W : Nat → Prop} (k : Kv stepR vs W m m') (hW : ∀ i, 234 ≤ i → ¬ W i) : Tbl b 8 P m' := by
   have s (n : Nat) (hn : 26 ≤ n) : Sm m' n m n := k.sm fun i _ => hW _ (by omega)
   refine ⟨h.cx.kv k (by decide) (by decide), fun n h1 h2 h3 => (s n h1).lt (h.tb n h1 h2 h3), fun i hi => ?_⟩
   unfold Ent
@@ -336,9 +336,9 @@ theorem entQ_ok {m : M} (h0 : m.g .x0 = b) {i : Nat} (hi : i < 8) (h : m.g T1 = 
   · rw [← hT i hi b, ← h, ← h0]; rfl
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [M.set, hr, ite_false]
-  refine T.app (T.mono (ldT_ok (n := 13) (c := 0) ((k1.g _ (by decide)).trans h0) t1 (by decide) (by omega)) fun m2 ⟨s2, k2⟩ => ?_)
+  refine T.app (T.mono (ldT_ok (n := 13) (c := 0) ((k1.g _ (by decide)).trans h0) t1 (by decide) (by show _ ≤ 512 ∧ _; omega)) fun m2 ⟨s2, k2⟩ => ?_)
   have k12 : Kp eR dW m m2 := (k1.mono (by decide) fun _ h => absurd h id).trans k2 (by decide) fun i h => by simp only [slW] at h; simp only [dW]; omega
-  refine T.mono (ldT_ok (n := 14) (c := 1) ((k12.g _ (by decide)).trans h0) ((k2.g _ (by decide)).trans t1) (by decide) (by omega)) fun m3 ⟨s3, k3⟩ => ?_
+  refine T.mono (ldT_ok (n := 14) (c := 1) ((k12.g _ (by decide)).trans h0) ((k2.g _ (by decide)).trans t1) (by decide) (by show _ ≤ 512 ∧ _; omega)) fun m3 ⟨s3, k3⟩ => ?_
   refine ⟨(k3.sm fun i h => by simp only [slW]; omega).trans (s2.trans (k1.sm fun _ _ => id)), ?_, ?_⟩
   · have e : 26 + 3 * i + 1 = 27 + 3 * i := by omega
     rw [e] at s3
@@ -644,13 +644,13 @@ theorem loop_D (H : Crv C) : D (.loop jbody (.nonzero .x T0)) (LI b τ S G Q u v
 structure J0 (b τ S : Addr) (G Q : Point C) (u v : Nat) (s₀ s : State) : Prop where
   e : s = s₀
   o : Jo b τ S G u v s₀
-  t : Tbl b Q (look b s₀)
+  t : Tbl b 8 Q (look b s₀)
 
 theorem str_ok {m : M} (h0 : m.g .x0 = b) {i o : Nat} {t : Reg} (ho : o = 8 * i) (hi : i < 512) : ex b (.str .x t .x0 o) m = some (m.put i (m.g t)) := by
   have h1 : m.g .x0 = b + BitVec.ofNat 64 (8 * 0) := by rw [h0]; exact (BitVec.add_zero b).symm
   simp only [ex, ix_at h1 i ho (by omega), Option.map_some, Nat.zero_add]
 
-theorem jinit_ok {m : M} (t : Tbl b Q m) : T b (.block jinit) m fun m' => LM b Q 522 (none : Ac C) m m' := by
+theorem jinit_ok {m : M} (t : Tbl b 8 Q m) : T b (.block jinit) m fun m' => LM b Q 522 (none : Ac C) m m' := by
   unfold jinit
   rw [List.map_eq_flatMap, List.append_assoc]
   refine T.app (T.cons rfl (T.cons (str_ok (i := 135) (by exact t.cx.x0) (by decide) (by decide)) (T.nil ?_)))
