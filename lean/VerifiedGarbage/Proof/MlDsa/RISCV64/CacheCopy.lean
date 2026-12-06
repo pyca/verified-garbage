@@ -3,7 +3,10 @@ module
 public import VerifiedGarbage.Impl.MlDsa.RISCV64.CacheCopy
 public import VerifiedGarbage.Proof.MlDsa.RISCV64.KeyGen.Base
 public import VerifiedGarbage.Proof.MlDsa.RISCV64.KeyGen.Piece
+public import VerifiedGarbage.Proof.MlDsa.Pack.Written
 import VerifiedGarbage.Proof.MlKem.RISCV64.Loops
+import VerifiedGarbage.Proof.MlKem.RISCV64.Common
+import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RISCV64.RegUpd
 import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
@@ -207,5 +210,106 @@ theorem pieceIte {Pre : State → Prop} {Pub : State → State → Prop} {I J : 
     rw [Steps.eval_nonzero] at hb
     have hx : x.gpr .s3 = 0 := by simpa using hb
     exact ⟨σ₁, σ₂, p₁, p₂, pub, ⟨i₁, hx⟩, i₂, by rw [← ex]; exact hx⟩
+
+/-! ## Doubleword copies -/
+
+section
+variable {s : State} {x y c : BitVec 64}
+
+theorem copyDBody_ok (h3 : s.gpr .a0 = x) (h4 : s.gpr .a1 = y) (h5 : s.gpr .a2 = c)
+    (ax : x.toNat % 8 = 0) (ay : y.toNat % 8 = 0)
+    (ir : InRegions (s.rd ++ s.wr) x 8) (ow : InRegions s.wr y 8) :
+    WP isa (.block copyDBody) s fun s' =>
+      s'.gpr .a0 = x + BitVec.ofNat 64 8 ∧ s'.gpr .a1 = y + BitVec.ofNat 64 8 ∧
+      s'.gpr .a2 = c - BitVec.ofNat 64 1 ∧ s'.mem = s.mem.writeW y (s.mem.readW x 64) ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ ∀ r ∈ preserved, s'.gpr r = s.gpr r := by
+  refine Steps.wp_ld (a := x) (by decide) (by rw [h3]; simp) ax ir fun s₁ h₁ =>
+    Steps.wp_sd (a := y) (by decide) (by rw [h₁.other _ (by decide), h4]; simp) ay (by rw [h₁.wr]; exact ow)
+      fun s₂ h₂ => Steps.wp_addi (by decide) fun s₃ h₃ => Steps.wp_addi (by decide) fun s₄ h₄ =>
+      Steps.wp_subi (by decide) fun s₅ h₅ => WP.block_nil ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_⟩
+  · rw [h₅.other _ (by decide), h₄.other _ (by decide), h₃.gpr, h₂.gpr, h₁.other _ (by decide), h3]
+  · rw [h₅.other _ (by decide), h₄.gpr, h₃.other _ (by decide), h₂.gpr, h₁.other _ (by decide), h4]
+  · rw [h₅.gpr, h₄.other _ (by decide), h₃.other _ (by decide), h₂.gpr, h₁.other _ (by decide), h5]
+  · rw [h₅.mem, h₄.mem, h₃.mem, h₂.mem, h₁.gpr, h₁.mem]
+  · rw [h₅.rd, h₄.rd, h₃.rd, h₂.rd, h₁.rd]
+  · rw [h₅.wr, h₄.wr, h₃.wr, h₂.wr, h₁.wr]
+  · rw [h₅.sp, h₄.sp, h₃.sp, h₂.sp, h₁.sp]
+  · obtain ⟨n0, n1, n2, n3, n4, n5⟩ := Proof.MlKem.RISCV64.pres_ne hr
+    rw [h₅.other _ n3, h₄.other _ n2, h₃.other _ n1, h₂.gpr, h₁.other _ n4]
+
+end
+
+/-- A doubleword written is its eight bytes written. -/
+theorem written_dword (m : Mem) (out : Addr) (v : BitVec 64) :
+    Pack.Written m (m.writeW out v) out 8 (fun j => v.extractLsb' (8 * j) 8) := by
+  intro x
+  simp only [Mem.writeW, show 64 / 8 = 8 by rfl, Mem.write]
+  rfl
+
+theorem align8_add {p : BitVec 64} (hp : p.toNat % 8 = 0) (k : Nat) :
+    (p + BitVec.ofNat 64 (8 * k)).toNat % 8 = 0 := by
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [hp]
+
+/-- After copying `k` of `n` doublewords from `S` to `D`. -/
+structure CopyDInv (S D : Addr) (n : Nat) (s₀ : State) (k : Nat) (s : State) : Prop where
+  a0 : s.gpr .a0 = S + BitVec.ofNat 64 (8 * k)
+  a1 : s.gpr .a1 = D + BitVec.ofNat 64 (8 * k)
+  a2 : s.gpr .a2 = BitVec.ofNat 64 (n - k)
+  cs : ∀ r ∈ preserved, s.gpr r = s₀.gpr r
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  sp : s.sp = s₀.sp
+  frame : Frame [⟨D, 8 * n⟩] s₀.mem s.mem
+  bytes : ∀ t < 8 * k, s.mem (D + BitVec.ofNat 64 t) = s₀.mem (S + BitVec.ofNat 64 t)
+
+theorem copyD_step {S D : Addr} {n : Nat} {s₀ : State} (hn : 8 * n < 2 ^ 64)
+    (aS : S.toNat % 8 = 0) (aD : D.toNat % 8 = 0)
+    (hd : (⟨S, 8 * n⟩ : Region).Disjoint ⟨D, 8 * n⟩)
+    (cr : Covers [⟨S, 8 * n⟩] (s₀.rd ++ s₀.wr)) (cw : Covers [⟨D, 8 * n⟩] s₀.wr)
+    {k : Nat} (hk : k < n) {s : State} (h : CopyDInv S D n s₀ k s) :
+    WP isa (.block copyDBody) s fun s' =>
+      CopyDInv S D n s₀ (k + 1) s' ∧ (s'.gpr .a2 != 0) = decide (k + 1 ≠ n) := by
+  have cS : (⟨S, 8 * n⟩ : Region).Contains (S + BitVec.ofNat 64 (8 * k)) 8 :=
+    Offset.contains_base _ (by omega_using [hk]) (by omega_using [hn, hk])
+  have cD : (⟨D, 8 * n⟩ : Region).Contains (D + BitVec.ofNat 64 (8 * k)) 8 :=
+    Offset.contains_base _ (by omega_using [hk]) (by omega_using [hn, hk])
+  refine WP.mono (copyDBody_ok h.a0 h.a1 h.a2 (align8_add aS k) (align8_add aD k)
+    (by rw [h.rd, h.wr]; exact cr _ _ ⟨_, List.mem_singleton_self _, cS⟩)
+    (by rw [h.wr]; exact cw _ _ ⟨_, List.mem_singleton_self _, cD⟩))
+    fun s' ⟨r3, r4, r5, m, rd, wr, sp, cs⟩ => ?_
+  have hw : Pack.Written s.mem s'.mem (D + BitVec.ofNat 64 (8 * k)) 8
+      (fun j => s₀.mem (S + BitVec.ofNat 64 (8 * k + j))) := by
+    rw [m]
+    refine (written_dword s.mem _ (s.mem.readW (S + BitVec.ofNat 64 (8 * k)) 64)).congr fun j hj => ?_
+    simp only [Mem.readW, BitVec.setWidth_eq]
+    rw [Mem.extractLsb'_read _ _ hj, Proof.MlKem.RISCV64.ptr_add]
+    exact h.frame _ fun r hr => by
+      rw [List.mem_singleton] at hr; subst hr
+      exact hd _ (Offset.contains_base S (show 8 * k + j + 1 ≤ 8 * n by omega_using [hk, hj])
+        (by omega_using [hn, hk, hj]))
+  obtain ⟨hf', hb'⟩ := Pack.Written.step h.frame h.bytes hw (by omega_using [hk]) hn
+  refine ⟨⟨?_, ?_, ?_, fun r hr => (cs r hr).trans (h.cs r hr), rd.trans h.rd, wr.trans h.wr,
+    sp.trans h.sp, hf', fun t ht => hb' t (by omega_using [ht])⟩, ?_⟩
+  · rw [r3]; exact Proof.MlKem.RISCV64.ptr_succ S 8 k
+  · rw [r4]; exact Proof.MlKem.RISCV64.ptr_succ D 8 k
+  · rw [r5]; exact Proof.MlKem.RISCV64.count_sub hk
+  · rw [r5, Proof.MlKem.RISCV64.count_sub hk]; exact Proof.MlKem.RISCV64.count_nz hk (by omega_using [hn])
+
+/-- `n` doublewords copied from `S` to `D`, with the pointers and the count
+set up in `a0`–`a2`. -/
+theorem copyD_loop {S D : Addr} {n : Nat} {s₀ : State} (hn : 8 * n < 2 ^ 64) (hn0 : 0 < n)
+    (aS : S.toNat % 8 = 0) (aD : D.toNat % 8 = 0)
+    (hd : (⟨S, 8 * n⟩ : Region).Disjoint ⟨D, 8 * n⟩)
+    (cr : Covers [⟨S, 8 * n⟩] (s₀.rd ++ s₀.wr)) (cw : Covers [⟨D, 8 * n⟩] s₀.wr)
+    (h3 : s₀.gpr .a0 = S) (h4 : s₀.gpr .a1 = D) (h5 : s₀.gpr .a2 = BitVec.ofNat 64 n) :
+    WP isa (.loop (.block copyDBody) (.nonzero .a2)) s₀ fun s =>
+      (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.rd = s₀.rd ∧ s.wr = s₀.wr ∧ s.sp = s₀.sp ∧
+      Frame [⟨D, 8 * n⟩] s₀.mem s.mem ∧ bytesAt s.mem D (8 * n) = bytesAt s₀.mem S (8 * n) :=
+  Proof.MlKem.RISCV64.wp_loop_nz (CopyDInv S D n s₀) hn0 (fun k hk s h => copyD_step hn aS aD hd cr cw hk h)
+    (fun s h => ⟨h.cs, h.rd, h.wr, h.sp, h.frame, by
+      simp only [bytesAt]
+      exact List.map_congr_left fun i hi => h.bytes i (List.mem_range.mp hi)⟩)
+    ⟨by rw [h3]; simp, by rw [h4]; simp, by rw [h5]; simp, fun _ _ => rfl, rfl, rfl, rfl, Frame.refl _ _,
+      fun t ht => absurd ht (by omega_using [ht])⟩
 
 end VG.Proof.MlDsa.RISCV64.CacheCopy

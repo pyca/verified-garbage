@@ -1572,12 +1572,12 @@ vg_mldsa87_sign_with_cache:
 	lui a1, 6
 	addi a1, a1, 1024
 	add a1, s11, a1
-	addi a2, zero, 1024
+	addi a2, zero, 128
 29:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
+	ld a3, 0(a0)
+	sd a3, 0(a1)
+	addi a0, a0, 8
+	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 29b
 	lui a0, 6
@@ -1609,12 +1609,12 @@ vg_mldsa87_sign_with_cache:
 	lui a1, 7
 	addi a1, a1, -2048
 	add a1, s11, a1
-	addi a2, zero, 1024
+	addi a2, zero, 128
 210:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
+	ld a3, 0(a0)
+	sd a3, 0(a1)
+	addi a0, a0, 8
+	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 210b
 	lui a0, 7
@@ -1646,12 +1646,12 @@ vg_mldsa87_sign_with_cache:
 	lui a1, 7
 	addi a1, a1, -1024
 	add a1, s11, a1
-	addi a2, zero, 1024
+	addi a2, zero, 128
 211:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
+	ld a3, 0(a0)
+	sd a3, 0(a1)
+	addi a0, a0, 8
+	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 211b
 	lui a0, 7
@@ -1683,12 +1683,12 @@ vg_mldsa87_sign_with_cache:
 	lui a1, 7
 	addi a1, a1, 0
 	add a1, s11, a1
-	addi a2, zero, 1024
+	addi a2, zero, 128
 212:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
+	ld a3, 0(a0)
+	sd a3, 0(a1)
+	addi a0, a0, 8
+	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 212b
 	lui a0, 7
@@ -1720,12 +1720,12 @@ vg_mldsa87_sign_with_cache:
 	lui a1, 7
 	addi a1, a1, 1024
 	add a1, s11, a1
-	addi a2, zero, 1024
+	addi a2, zero, 128
 213:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
+	ld a3, 0(a0)
+	sd a3, 0(a1)
+	addi a0, a0, 8
+	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 213b
 	lui a0, 7
@@ -1757,12 +1757,12 @@ vg_mldsa87_sign_with_cache:
 	lui a1, 8
 	addi a1, a1, -2048
 	add a1, s11, a1
-	addi a2, zero, 1024
+	addi a2, zero, 128
 214:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
+	ld a3, 0(a0)
+	sd a3, 0(a1)
+	addi a0, a0, 8
+	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 214b
 	lui a0, 8
@@ -1794,12 +1794,12 @@ vg_mldsa87_sign_with_cache:
 	lui a1, 8
 	addi a1, a1, -1024
 	add a1, s11, a1
-	addi a2, zero, 1024
+	addi a2, zero, 128
 215:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
+	ld a3, 0(a0)
+	sd a3, 0(a1)
+	addi a0, a0, 8
+	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 215b
 	lui a0, 8
@@ -3327,12 +3327,12 @@ vg_mldsa87_sign_with_cache:
 	lui a1, 2
 	addi a1, a1, 1024
 	add a1, s11, a1
-	addi a2, zero, 1024
+	addi a2, zero, 128
 250:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
+	ld a3, 0(a0)
+	sd a3, 0(a1)
+	addi a0, a0, 8
+	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 250b
 	lui a0, 2
@@ -3403,12 +3403,12 @@ vg_mldsa87_sign_with_cache:
 	lui a1, 2
 	addi a1, a1, 1024
 	add a1, s11, a1
-	addi a2, zero, 1024
+	addi a2, zero, 128
 251:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
+	ld a3, 0(a0)
+	sd a3, 0(a1)
+	addi a0, a0, 8
+	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 251b
 	lui a0, 2
@@ -3479,12 +3479,12 @@ vg_mldsa87_sign_with_cache:
 	lui a1, 2
 	addi a1, a1, 1024
 	add a1, s11, a1
-	addi a2, zero, 1024
+	addi a2, zero, 128
 252:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
+	ld a3, 0(a0)
+	sd a3, 0(a1)
+	addi a0, a0, 8
+	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 252b
 	lui a0, 2
@@ -3555,12 +3555,12 @@ vg_mldsa87_sign_with_cache:
 	lui a1, 2
 	addi a1, a1, 1024
 	add a1, s11, a1
-	addi a2, zero, 1024
+	addi a2, zero, 128
 253:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
+	ld a3, 0(a0)
+	sd a3, 0(a1)
+	addi a0, a0, 8
+	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 253b
 	lui a0, 2
@@ -3631,12 +3631,12 @@ vg_mldsa87_sign_with_cache:
 	lui a1, 2
 	addi a1, a1, 1024
 	add a1, s11, a1
-	addi a2, zero, 1024
+	addi a2, zero, 128
 254:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
+	ld a3, 0(a0)
+	sd a3, 0(a1)
+	addi a0, a0, 8
+	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 254b
 	lui a0, 2
@@ -3707,12 +3707,12 @@ vg_mldsa87_sign_with_cache:
 	lui a1, 2
 	addi a1, a1, 1024
 	add a1, s11, a1
-	addi a2, zero, 1024
+	addi a2, zero, 128
 255:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
+	ld a3, 0(a0)
+	sd a3, 0(a1)
+	addi a0, a0, 8
+	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 255b
 	lui a0, 2
@@ -3783,12 +3783,12 @@ vg_mldsa87_sign_with_cache:
 	lui a1, 2
 	addi a1, a1, 1024
 	add a1, s11, a1
-	addi a2, zero, 1024
+	addi a2, zero, 128
 256:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
+	ld a3, 0(a0)
+	sd a3, 0(a1)
+	addi a0, a0, 8
+	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 256b
 	lui a0, 2
@@ -3859,12 +3859,12 @@ vg_mldsa87_sign_with_cache:
 	lui a1, 2
 	addi a1, a1, 1024
 	add a1, s11, a1
-	addi a2, zero, 1024
+	addi a2, zero, 128
 257:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
+	ld a3, 0(a0)
+	sd a3, 0(a1)
+	addi a0, a0, 8
+	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 257b
 	lui a0, 2

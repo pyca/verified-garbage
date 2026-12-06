@@ -20,6 +20,7 @@ import VerifiedGarbage.Proof.MlKem.RISCV64.Prf
 import VerifiedGarbage.Proof.Framework.WriteBytes
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
+import VerifiedGarbage.Proof.MlDsa.RISCV64.CacheCopy
 meta import VerifiedGarbage.Proof.MlDsa.RISCV64.Sign.Decode
 meta import VerifiedGarbage.Proof.MlDsa.Sign.Iter
 meta import VerifiedGarbage.Proof.MlDsa.Sign.Mem
@@ -65,10 +66,10 @@ namespace VG.Proof.MlDsa.RISCV64.Sign
 
 open VG VG.RISCV64 VG.Proof.MlKem.RISCV64
 open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of taint31 polyIs_keepW
-  bytes_keepW copyS hashLay hashLay_ptr hashS hashS_tr pieceS ix_ne1 shake31)
+  bytes_keepW hashLay hashLay_ptr hashS hashS_tr pieceS ix_ne1 shake31)
 open VG.Impl.MlDsa.RISCV64.Sign
 open VG.Impl.MlDsa.RISCV64.KeyGen (seqR callAt)
-open VG.Impl.MlKem.RISCV64 (copy hash)
+open VG.Impl.MlKem.RISCV64 (hash)
 open VG.Spec.MlDsa
 open VG.Proof.MlDsa.Sign (aF s1F s2F t0F yF yhF wF w1F ctF amat Rej)
 open VG.Spec.Sha3 (bytesAt)
@@ -276,15 +277,34 @@ end
 
 /-! ## Taint checks for any offsets -/
 
-/-- The taint check of a copy within `scratch`, between offsets past the
-12-bit immediates (so moved by `lui` and `addi`, `addrOf`), does not depend on
-its offsets. -/
-theorem copy_taint (so dO len : Nat) (hso : 2048 ≤ so) (hdo : 2048 ≤ dO) :
-    (VG.RISCV64.taint.check (Taint.ofRegs [.s11]) (copy .s11 so .s11 dO len)
-      (VG.Taint.hintOf VG.RISCV64.taint (Taint.ofRegs [.s11]) (copy .s11 4096 .s11 4096 1))).isSome = true := by
-  simp only [copy, VG.Impl.MlKem.RISCV64.addrOf, ite_eq_right (show ¬ so < 2048 by omega_using [hso]),
-    ite_eq_right (show ¬ dO < 2048 by omega_using [hdo])]
+/-- The taint check of a doubleword copy within `scratch`, between offsets past
+the 12-bit immediates (so moved by `lui` and `addi`, `addrOf`), does not
+depend on its offsets. -/
+theorem copyD_taint (so dO n : Nat) (hso : 2048 ≤ so) (hdo : 2048 ≤ dO) :
+    (VG.RISCV64.taint.check (Taint.ofRegs [.s11]) (Impl.MlDsa.RISCV64.CacheCopy.copyD .s11 so .s11 dO n)
+      (VG.Taint.hintOf VG.RISCV64.taint (Taint.ofRegs [.s11])
+        (Impl.MlDsa.RISCV64.CacheCopy.copyD .s11 4096 .s11 4096 1))).isSome = true := by
+  simp only [Impl.MlDsa.RISCV64.CacheCopy.copyD, VG.Impl.MlKem.RISCV64.addrOf,
+    ite_eq_right (show ¬ so < 2048 by omega_using [hso]), ite_eq_right (show ¬ dO < 2048 by omega_using [hdo])]
   rfl
+
+/-- `copyD`: `n` doublewords between 8-byte aligned offsets of `scratch`. -/
+theorem copyDS {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site L Wb STK s)
+    {so dO n len : Nat} (hl : 8 * n = len) (ps : PtrIn L (.s11, so) len) (pd : PtrIn L (.s11, dO) len)
+    (wd : ix Reg.s11 ∈ Wb) (hse : so < 32768) (hde : dO < 32768) (hn : n < 2048) (hn0 : 0 < n)
+    (as : so % 8 = 0) (ad : dO % 8 = 0)
+    (hd : sepB L.sizes (tri (.s11, so) len) (tri (.s11, dO) len) = true) :
+    WP isa (Impl.MlDsa.RISCV64.CacheCopy.copyD .s11 so .s11 dO n) s fun s' =>
+      Kept (L.RL [tri (.s11, dO) len]) s s' ∧
+      bytesAt s'.mem (lpa L (.s11, dO)) len = bytesAt s.mem (lpa L (.s11, so)) len := by
+  subst hl
+  refine WP.seq (WP.mono (copy_setup (sb := .s11) (db := .s11) (by decide) (by decide) hse hde hn)
+    fun s₁ ⟨o₁, g3, g4, g5⟩ => ?_)
+  rw [hs.base (r := .s11) rfl] at g3 g4
+  refine WP.mono (CacheCopy.copyD_loop (by omega_using [hn]) hn0 (hs.alS ⟨rfl, as⟩) (hs.alS ⟨rfl, ad⟩)
+    (hs.dE hd (.inr wd)) (by rw [o₁.rd, o₁.wr]; exact hs.crE ps) (by rw [o₁.wr]; exact hs.cwE pd wd) g3 g4 g5)
+    fun s' ⟨cs, rd, wr, sp, fr, hb⟩ => ⟨(o₁.kept _).trans ⟨cs, sp, rd, wr, fr⟩, ?_⟩
+  rw [o₁.mem] at hb; exact hb
 
 theorem setKappa_taint (r : Nat) : (VG.RISCV64.taint.check (Taint.ofRegs [.s11]) (.block (setKappa r))
     (VG.Taint.hintOf VG.RISCV64.taint (Taint.ofRegs [.s11]) (.block (setKappa 0)))).isSome = true := rfl
@@ -347,12 +367,13 @@ theorem mask_piece {t r : Nat} (hr : r < p.ℓ) :
 omit hP hS in
 theorem copyY_piece {t r : Nat} (hr : r < p.ℓ) :
     SPiece p STK (fun σ s => IC p STK σ t (r + 1) r 0 0 s) (M3 p STK t r)
-      (copy .s11 (oP (5 + p.k + r)) .s11 (oP (5 + p.k + p.ℓ + r)) 1024) := by
+      (Impl.MlDsa.RISCV64.CacheCopy.copyD .s11 (oP (5 + p.k + r)) .s11 (oP (5 + p.k + p.ℓ + r)) 128) := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
-  refine ⟨fun σ s _ h => ?_, srel2 (fun σ s h => h.l.k.sc) (copy_taint _ _ _ (by unfold oP; omega_using []) (by unfold oP; omega_using []))⟩
-  refine WP.mono (copyS h.l.k.sc.site (sb := .s11) (so := oP (5 + p.k + r)) (db := .s11)
-    (dO := oP (5 + p.k + p.ℓ + r)) (len := 1024) ⟨sptr_ok rfl (by slt hF), by ssep hF⟩
-    ⟨sptr_ok rfl (by slt hF), by ssep hF⟩ (by decide) (by slt hF) (by slt hF) (by decide) (by decide) (by ssep hF))
+  refine ⟨fun σ s _ h => ?_, srel2 (fun σ s h => h.l.k.sc) (copyD_taint _ _ _ (by unfold oP; omega_using []) (by unfold oP; omega_using []))⟩
+  refine WP.mono (copyDS h.l.k.sc.site (so := oP (5 + p.k + r))
+    (dO := oP (5 + p.k + p.ℓ + r)) (n := 128) (len := 1024) rfl ⟨sptr_ok rfl (by slt hF), by ssep hF⟩
+    ⟨sptr_ok rfl (by slt hF), by ssep hF⟩ (by decide) (by slt hF) (by slt hF) (by decide) (by decide)
+    (by unfold oP; omega_using []) (by unfold oP; omega_using []) (by ssep hF))
     fun s' ⟨k', b'⟩ => ⟨h.keep k' (by ssep hF [icChk, ikChk, sc2Chk, yBase, yhBase, wBase, s1Base, nSec])
       (k'.cs .s5 (by decide)) (k'.cs .s7 (by decide)), ?_⟩
   exact Proof.MlDsa.Sign.polyIs_of_bytes b' (h.y r (by omega_using []))
@@ -720,10 +741,9 @@ namespace VG.Proof.MlDsa.RISCV64.Sign
 
 open VG VG.RISCV64 VG.Proof.MlKem.RISCV64
 open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of polyIs_keepW Regs2
-  copyS zx and24_ok Callee)
+  zx and24_ok Callee)
 open VG.Impl.MlDsa.RISCV64.Sign
 open VG.Impl.MlDsa.RISCV64.KeyGen (callAt and24)
-open VG.Impl.MlKem.RISCV64 (copy)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
@@ -903,10 +923,9 @@ namespace VG.Proof.MlDsa.RISCV64.Sign
 
 open VG VG.RISCV64 VG.Proof.MlKem.RISCV64
 open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of polyIs_keepW bytes_keepW
-  Regs2 zx copyS)
+  Regs2 zx)
 open VG.Impl.MlDsa.RISCV64.Sign
 open VG.Impl.MlDsa.RISCV64.KeyGen (callAt and24 seqR)
-open VG.Impl.MlKem.RISCV64 (copy)
 open VG.Spec.MlDsa
 open VG.Proof.MlDsa.Sign (chF zF w'F r0F ct0F w''F passF)
 open VG.Spec.Sha3 (bytesAt)
@@ -1388,11 +1407,11 @@ theorem hR_piece {t i : Nat} (hi : i < p.k) :
       by rw [r2.mem]; exact hw⟩, by rw [r2.mem]; exact h3c⟩
   -- `T4 ← ct₀[i]`, then `T4 ← (T4 - ct₀[i]) - ct₀[i]`
   obtain p5 : SPiece p STK (HB p STK t i) (fun σ s => HB p STK t i σ s ∧
-      PolyIs s.mem (SL p STK σ 4) (CT0v p σ (p.ℓ * t) i)) (copy .s11 (oP 3) .s11 (oP 4) 1024) := by
-    refine ⟨fun σ s _ h => ?_, srel2 (fun σ s h => h.1.1.b.l.k.sc) (copy_taint _ _ _ (by unfold oP; omega_using []) (by unfold oP; omega_using []))⟩
-    refine WP.mono (copyS h.1.1.b.l.k.sc.site (sb := .s11) (so := oP 3) (db := .s11)
-      (dO := oP 4) (len := 1024) ⟨sptr_ok rfl (by decide), by csep hF⟩ ⟨sptr_ok rfl (by decide), by csep hF⟩
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by csep hF)) fun s' ⟨k', b'⟩ => ?_
+      PolyIs s.mem (SL p STK σ 4) (CT0v p σ (p.ℓ * t) i)) (Impl.MlDsa.RISCV64.CacheCopy.copyD .s11 (oP 3) .s11 (oP 4) 128) := by
+    refine ⟨fun σ s _ h => ?_, srel2 (fun σ s h => h.1.1.b.l.k.sc) (copyD_taint _ _ _ (by unfold oP; omega_using []) (by unfold oP; omega_using []))⟩
+    refine WP.mono (copyDS h.1.1.b.l.k.sc.site (so := oP 3)
+      (dO := oP 4) (n := 128) (len := 1024) rfl ⟨sptr_ok rfl (by decide), by csep hF⟩ ⟨sptr_ok rfl (by decide), by csep hF⟩
+      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by csep hF)) fun s' ⟨k', b'⟩ => ?_
     have hL := h.1.1.b.l.k.sc.site.ok
     exact ⟨⟨⟨h.1.1.keep hF k' (by csep hF), polyIs_keepW hL k'.frame (by csep hF) (by decide) rfl h.1.2⟩,
       polyIs_keepW hL k'.frame (by csep hF) (by decide) rfl h.2⟩, Proof.MlDsa.Sign.polyIs_of_bytes b' h.2⟩
