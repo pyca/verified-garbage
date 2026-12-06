@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
+public import VerifiedGarbage.Proof.Ecdh.X86_64.Check
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -184,10 +185,10 @@ theorem ecdh_x86_of_ctl {c : Cfg} {mq code : Prog isa} {W : List (Nat × Nat)} (
     (hcode : Impl.Ecdh.X86_64.Cfg.exchangeWith c mq = code)
     (hsp : code.allInstrs (fun i => !Taint.clobbers i .rsp) = true)
     (hnc : code.InlineOk = true) (hctl : ctlOk code = true) (s : State)
-    (hs : ecdhX86_64.pre s) :
+    (hs : ecdhX86_64.pre s) (hci : CheckInl c false := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
     ∃ t s', Exec isa code.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
   subst hcode
-  obtain ⟨t, s', he, hsv, hpost'⟩ := exchangeWith_ok hc hL hmq hW (hpre s hs)
+  obtain ⟨t, s', he, hsv, hpost'⟩ := exchangeWith_ok hc hL hmq hW (hpre s hs) false hci
   have hsp : ∀ i ∈ instrs (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq).inline, Taint.clobbers i .rsp = false := by
     rw [← Code.allInstrs_inline, Code.allInstrs_eq, List.all_eq_true] at hsp
     intro i hi
@@ -219,9 +220,9 @@ theorem ecdh_x86_of {c : Cfg} {mq code : Prog isa} {W : List (Nat × Nat)} (hc :
     (hcode : Impl.Ecdh.X86_64.Cfg.exchangeWith c mq = code)
     (hsp : code.allInstrs (fun i => !Taint.clobbers i .rsp) = true)
     (hnc : code.InlineOk = true) (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true) (s : State)
-    (hs : ecdhX86_64.pre s) :
+    (hs : ecdhX86_64.pre s) (hci : CheckInl c false := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
     ∃ t s', Exec isa code.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
-  ecdh_x86_of_ctl hc hL hmq hW hpre hpost hcode hsp hnc (ctlOk_of_noLoad hmx) s hs
+  ecdh_x86_of_ctl hc hL hmq hW hpre hpost hcode hsp hnc (ctlOk_of_noLoad hmx) s hs hci
 
 /-- The Jacobian window method with the doubling by halving computes `[d]P`
 on P-256, which has prime order. -/

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Ecdh.X86_64.Check
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.Main
 public import VerifiedGarbage.Impl.Ecdsa.Verify.X86_64.Joint
 public import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
@@ -406,11 +407,11 @@ open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdh.X86_64 Spec.Weierstrass
 open VG.Impl.Ecdh.X86_64 (PX PY)
 
 /-- Joint verification inlined: only the points and the tail call functions. -/
-theorem jointVerifyU_inline (c : Cfg) (pts : Prog isa) :
-    (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU c pts).inline =
+theorem jointVerifyU_inline (c : Cfg) (pts : Prog isa) (flat : Bool) :
+    (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU c pts flat).inline =
     .seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.args c)) (.seq (Impl.Ecdh.X86_64.Cfg.prefix' c (some D) true)
       (.seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.loadS c)) (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c))
-      (.seq (Impl.Ecdh.X86_64.Cfg.check c).inline (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.scalars c).inline
+      (.seq (Impl.Ecdh.X86_64.Cfg.check c flat).inline (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.scalars c).inline
       (.seq c.nPow.inline (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.uv c).inline
       (.seq pts.inline (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail c).inline)))))))) := rfl
 
@@ -423,11 +424,12 @@ theorem jointVerifyWith_ok {c : Cfg} {pts : Prog isa}
       {Q : Point c.C}, onCurve c.C Q=true →
       Rep c.C (tmv c.C c.n (s₀.gpr .rcx) s (c.sl PX))
         (tmv c.C c.n (s₀.gpr .rcx) s (c.sl PY)) (tmv c.C c.n (s₀.gpr .rcx) s (c.sl ONEP)) Q →
-      WP isa pts.inline s (JointPointsPost c s₀ s g Q)) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU c pts).inline s₀ fun t =>
+      WP isa pts.inline s (JointPointsPost c s₀ s g Q))
+    (flat : Bool := false) (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
+    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU c pts flat).inline s₀ fun t =>
       (∀ r∈Cfg.saved.map Prod.fst,t.gpr r=s₀.gpr r) ∧ VPost c s₀ t := by
   rw [jointVerifyU_inline]
-  refine front_ok hc hp fun g s₁ hg hF => mid_ok hc hF fun s₂ hM => ?_
+  refine front_ok hc hp (fun g s₁ hg hF => mid_ok hc hF fun s₂ hM => ?_) hci
   have one := (consts_tmv hc hM.fixed).2.2
   let Q := peerPt c (s₀.mem (s₀.gpr .rdi)=4) (keyX c s₀) (keyY c s₀)
   have hQ : onCurve c.C Q=true := peerPt_onCurve hc _ _ _
@@ -448,10 +450,11 @@ theorem jointVerify_ok {c : Cfg} {j : Joint.Cfg} {double : Prog isa}
       {Q : Point c.C}, onCurve c.C Q=true →
       Rep c.C (tmv c.C c.n (s₀.gpr .rcx) s (c.sl PX))
         (tmv c.C c.n (s₀.gpr .rcx) s (c.sl PY)) (tmv c.C c.n (s₀.gpr .rcx) s (c.sl ONEP)) Q →
-      WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints c j double).inline s (JointPointsPost c s₀ s g Q)) :
+      WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints c j double).inline s (JointPointsPost c s₀ s g Q))
+    (flat : Bool := false) (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
     WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU c
-      (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints c j double)).inline s₀ fun t =>
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints c j double) flat).inline s₀ fun t =>
       (∀ r∈Cfg.saved.map Prod.fst,t.gpr r=s₀.gpr r) ∧ VPost c s₀ t :=
-  jointVerifyWith_ok hc hC hpub hnp hpn hp hpoints
+  jointVerifyWith_ok hc hC hpub hnp hpn hp hpoints flat hci
 
 end VG.Proof.Ecdsa.Verify.X86_64

@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Proof.Ecdh.X86_64.Check
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.Front
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombDigit
 public import VerifiedGarbage.Spec.Ecdsa.Verify
@@ -72,12 +73,13 @@ verification holds, and restores the callee-saved registers. -/
 theorem verify_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {s₀ : State}
     (hp : VPre c s₀)
     (hm : c.mul.isSome = true → (c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.n = 5) ∧
-      (c.mulAdd = false → c.mulFn.noCalls = true) ∧ (c.mulAdd = true → Mont.callOf c.MP' = none) := by exact fun h => absurd h (by decide)) :
+      (c.mulAdd = false → c.mulFn.noCalls = true) ∧ (c.mulAdd = true → Mont.callOf c.MP' = none) := by exact fun h => absurd h (by decide))
+    (hci : CheckInl c false := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
     WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.verify c).inline s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ VPost c s₀ s' := by
   have hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   rw [verify_inline]
-  refine front_ok hc hp fun g s₁ hg hF => mid_ok hc hF fun s₂ hM => ?_
+  refine front_ok hc hp (fun g s₁ hg hF => mid_ok hc hF fun s₂ hM => ?_) hci
   have F₂ := hM.fixed
   obtain ⟨-, -, h1⟩ := consts_tmv hc F₂
   -- The point the second ladder multiplies.

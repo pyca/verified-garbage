@@ -342,7 +342,8 @@ include hL hT hI
 
 theorem jointVerify_p521_public_ct :
     ConstantTime isa verifyX86_64.pre (JointPublic p521v p521GTab)
-      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify p521v publicJoint (Joint.jacDouble publicJoint.K)).inline := by
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify p521v publicJoint (Joint.jacDouble publicJoint.K)
+        (flat := true)).inline := by
   have hc := p521v_ok hI
   refine jointVerify_ct_of_pointsP pre_of hc.toBaseCfgOk joint_before_ct ?_ joint_after_ct
   intro s₀ t₀ ps pt pub

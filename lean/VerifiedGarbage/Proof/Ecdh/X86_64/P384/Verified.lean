@@ -34,6 +34,8 @@ meta import VerifiedGarbage.Proof.Ecdh.X86_64.P384.LitErase
 meta import VerifiedGarbage.Impl.Ecdh.P384.X86_64
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJLoop
 
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 
@@ -88,12 +90,16 @@ theorem mulQJP384_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hcC : c.C = Spec.P
   mulQJA_ok hc (Or.inr h6) hL hO (Weierstrass.X86_64.doubleIn_dblOk_inl
     (Weierstrass.unitMod_pow_two hc.p_odd _) hL hc.am3 c.hot) (hcC ▸ n_mod32) (hcC ▸ n_ge64)
 
-/-- The shared leaf's inlining is the original in-place doubling. -/
-theorem exchangeP384_inline : exchangeP384.inline =
-    (Impl.Ecdh.X86_64.Cfg.exchangeJA p384
-      (Impl.Weierstrass.X86_64.doubleIn p384.MH p384.rcbSlots)).inline := by kernel_rfl
+/-- The code with every call inlined, the products' within
+`vg_p384_check_point` too, is the code its proofs run: P-384 with the products of
+the check written out (`flat`), the products' calls inlined, and the shared
+leaf's inlining the original in-place doubling. -/
+theorem exchangeP384_inlineAll : exchangeP384.inlineAll =
+    (Impl.Ecdh.X86_64.Cfg.exchangeWith p384 (Impl.Ecdh.X86_64.Cfg.mulQJA p384
+      (Impl.Weierstrass.X86_64.doubleIn p384.MH p384.rcbSlots)) true).inline := by kernel_rfl
 
-theorem ecdh_inlineOk : exchangeP384.InlineOk = true := by lit_decide
+/-- Calls two deep: the check of the point, and its products. -/
+theorem ecdh_inlineOk : exchangeP384.InlineOkN 2 = true := by lit_decide
 
 /-- The exchange `code` of the curve `c`, P-384 with any multiplication, meets the contract if it meets
 the proof's postcondition, restoring the callee-saved registers. -/
@@ -133,11 +139,13 @@ theorem ecdh_x86_of {c : Cfg} {code : Prog isa} {s : State}
 
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (s : State) (hs : ecdhX86_64.pre s) :
-    ∃ t s', Exec isa exchangeP384.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
-  ecdh_x86_of (by
-    rw [exchangeP384_inline]
-    exact exchangeWith_ok (p384_ok hI) hL (mulQJP384_ok (p384_ok hI) rfl rfl hL hO) (mulQJA_w (p384_ok hI)) (pre_of hs))
-    (fun _ _ => post_of) ecdh_inlineOk (by lit_decide) hs
+    ∃ t s', Exec isa exchangeP384.inlineAll s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
+  obtain hc : CfgOk p384 := p384_ok hI
+  refine ecdh_abi_of (c := p384) ?_ (fun _ _ => post_of)
+    (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk) (Code.noCalls_inlineAll ecdh_inlineOk)
+    (Code.allInstrs_inlineAll (by lit_decide)) hs
+  rw [exchangeP384_inlineAll]
+  exact exchangeWith_ok hc hL (mulQJP384_ok hc rfl rfl hL hO) (mulQJA_w hc) (pre_of hs) true
 
 /-- Constant time by the analysis of the code without its displacements
 (`exchangeErased`, `LitErase.lean`), from a taint that knows no region bases. -/
@@ -154,28 +162,28 @@ theorem ecdh_ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP384 :=
   · exact h4
   · exact h0
 
-/-- The contract with 8 bytes of stack, for the calls' return address. -/
-theorem implies8 :
-    ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 8) :=
-  implies.stack8_abi (by
+/-- The contract with 16 bytes of stack, for the calls' return addresses. -/
+theorem impliesBase16 :
+    ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16) :=
+  implies.stack16_abi (by
     sig_implies_sat [Spec.EcKey.P384.inst, Spec.Ecdh.Instance.exchangeContract,
       Spec.Ecdh.Instance.exchangeSig, Spec.P384.curve, Spec.EcKey.scratchWords, X86_64.abi,
       X86_64.argRegs, satState] [satState] using satState)
 
-/-- The output is apart from the calls' return address. -/
+/-- The output is apart from the calls' return addresses. -/
 theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 8).pre s)
-    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies8.pre s hs
-  have hb := Clear.wr_bytes (Sig.clear_of_pre hs) (p := s.gpr .rdi) (n := 48)
+    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16).pre s)
+    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+  obtain ⟨-, hwr, -⟩ := impliesBase16.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := 48)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) :
-    Verified X86_64.target exchangeP384 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 8) :=
-  Verified.of_inline_ct ecdh_inlineOk (ecdh_x86 hL hI hO) ecdh_ct implies8
-    (fun _ h => Sig.clear_of_pre h) ecdh_patch
+    Verified X86_64.target exchangeP384 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16) :=
+  Verified.of_inlineAll_ct ecdh_inlineOk (by decide) (ecdh_x86 hL hI hO) ecdh_ct impliesBase16
+    (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch
 
 /-! ## Without secret residue -/
 
@@ -186,10 +194,10 @@ theorem exchange_codeSp : exchangeP384.all (fun i => !VG.X86_64.isa.writesSp i) 
 meets its contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384 (Spec.Ecdh.P384.exchangeApi.contract X86_64.abi 8) 32 :=
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384 (Spec.Ecdh.P384.exchangeApi.contract X86_64.abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi)
     { code := exchangeP384
-      stack := 8
+      stack := 16
       verified := ecdh_verified hL hI hO
       spSafe := exchange_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
 

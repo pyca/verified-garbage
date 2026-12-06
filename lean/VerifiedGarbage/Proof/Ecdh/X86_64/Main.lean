@@ -1,6 +1,6 @@
 module
 
-import VerifiedGarbage.Proof.Ecdh.X86_64.Check
+public import VerifiedGarbage.Proof.Ecdh.X86_64.Check
 public import VerifiedGarbage.Proof.Ecdh.X86_64.MulOk
 public import VerifiedGarbage.Proof.Ecdh.Exchange
 public import VerifiedGarbage.Proof.Ecdh.X86_64.Validate
@@ -315,12 +315,12 @@ theorem exchange_eq_of_range {C : Curve} (hC : Law C) {d : Nat} {bs : List Byte}
     simp only [hd, false_and, ite_false]
 
 /-- The exchange inlined: only `mq` and the inversion call functions. -/
-theorem exchangeWith_inline (c : Cfg) (mq : Prog isa) : (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq).inline =
+theorem exchangeWith_inline (c : Cfg) (mq : Prog isa) (flat : Bool) : (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq flat).inline =
     .seq (.block Impl.Ecdh.X86_64.Cfg.args) (.seq (.seq (.block (c.setupWith none))
       (.seq (c.kBitsIf false) (.block [])))
-    (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c)) (.seq (Impl.Ecdh.X86_64.Cfg.check c).inline
+    (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c)) (.seq (Impl.Ecdh.X86_64.Cfg.check c flat).inline
     (.seq mq.inline (.seq c.pPow.inline (Impl.Ecdh.X86_64.Cfg.middle c).inline))))) := by
-  show Code.seq _ (Code.seq _ (Code.seq _ (Code.seq (Impl.Ecdh.X86_64.Cfg.check c).inline
+  show Code.seq _ (Code.seq _ (Code.seq _ (Code.seq (Impl.Ecdh.X86_64.Cfg.check c flat).inline
     (Code.seq _ (Code.seq c.pPow.inline (Impl.Ecdh.X86_64.Cfg.middle c).inline))))) = _
   rfl
 
@@ -328,8 +328,8 @@ theorem exchangeWith_inline (c : Cfg) (mq : Prog isa) : (Impl.Ecdh.X86_64.Cfg.ex
 (`MulOkX`) and writing only `W` (`MulW`), computes the specification's shared
 secret and restores the callee-saved registers. -/
 theorem exchangeWithX_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : List (Nat × Nat)} {Z : List Nat}
-    (hmq : MulOkX c mq W Z) (hW : MulW c W) {s₀ : State} (hp : EPreX c Z s₀) :
-    WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq).inline s₀ fun s' =>
+    (hmq : MulOkX c mq W Z) (hW : MulW c W) {s₀ : State} (hp : EPreX c Z s₀) (flat : Bool := false) (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
+    WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq flat).inline s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost c s₀ s' := by
   have h0 := hc.n0
   have h7 := hc.n10
@@ -379,7 +379,7 @@ theorem exchangeWithX_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : 
   -- What the code checks of the peer's key so far.
   obtain hf₃ : word s₃.mem (s₀.gpr .rcx) (c.sl FLAG) = mask (s₀.mem (s₀.gpr .rdx) = 4) := by
     rw [f₃, S₂.flag, BitVec.allOnes_and, hq0]
-  refine WP.seq (WP.mono (check_ok hc hs₃ F₃.mp F₃.ap r2₃ bp₃ hf₃) fun s₄ C₄ => ?_)
+  refine WP.seq (WP.mono (check_ok hc hs₃ F₃.mp F₃.ap r2₃ bp₃ hf₃ hci) fun s₄ C₄ => ?_)
   obtain ⟨px_lt, py_lt, px, py⟩ := C₄.point hc F₃
   have hs₄ := C₄.scr
   have g₄ := C₄.gpr
@@ -486,18 +486,19 @@ theorem exchangeWithX_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : 
 
 /-- `exchangeWithX_ok`, for a multiplication that writes only within `size`. -/
 theorem exchangeWith_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : List (Nat × Nat)}
-    (hmq : MulOk c mq W) (hW : MulW c W) {s₀ : State} (hp : EPre c s₀) :
-    WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq).inline s₀ fun s' =>
+    (hmq : MulOk c mq W) (hW : MulW c W) {s₀ : State} (hp : EPre c s₀) (flat : Bool := false) (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
+    WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq flat).inline s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost c s₀ s' :=
-  exchangeWithX_ok hc hC (hmq.x []) hW hp.toX
+  exchangeWithX_ok hc hC (hmq.x []) hW hp.toX flat hci
 
 /-- `vg_ecdh_<curve>`, by the window method or the ladder (`mulQ_ok`), given
 that a curve calling `vg_<curve>_mul` has four words and that function no calls. -/
 theorem exchange_ok (hc : BaseCfgOk c) (hC : Law c.C) {s₀ : State} (hp : EPre c s₀)
     (hm : c.mul.isSome = true → (c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.n = 5) ∧
-      (c.mulAdd = false → c.mulFn.noCalls = true) ∧ (c.mulAdd = true → Mont.callOf c.MP' = none) := by exact fun h => absurd h (by decide)) :
+      (c.mulAdd = false → c.mulFn.noCalls = true) ∧ (c.mulAdd = true → Mont.callOf c.MP' = none) := by exact fun h => absurd h (by decide))
+    (hci : CheckInl c false := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
     WP isa (Impl.Ecdh.X86_64.Cfg.exchange c).inline s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost c s₀ s' :=
-  exchangeWith_ok hc hC (mulQ_ok hc hC hm) (mulQ_w hc) hp
+  exchangeWith_ok hc hC (mulQ_ok hc hC hm) (mulQ_w hc) hp false hci
 
 end VG.Proof.Ecdh.X86_64

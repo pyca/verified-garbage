@@ -84,7 +84,7 @@ budget. -/
 theorem ecdh_inlineOk : exchangeP521.InlineOkN 2 = true := by lit_decide
 
 /-- The code with every call inlined is the code its proofs run, with only the
-products' calls inlined. -/
+products' calls inlined, those of the check of the point too. -/
 theorem ecdh_inlineAll : exchangeP521.inlineAll = exchangeP521F.inline := by kernel_rfl
 
 /-- The exchange `code` of the curve `c`, P-521 with any multiplication, meets the contract if it meets
@@ -130,7 +130,7 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64
     (by
       rw [ecdh_inlineAll]
       exact exchangeWith_ok (c := p521) (p521_ok hI).toBaseCfgOk hL
-        (mulQJ4_ok (p521_ok hI) (by decide) hL hO (by decide +kernel)) (mulQJ4_w (p521_ok hI)) (pre_of hs))
+        (mulQJ4_ok (p521_ok hI) (by decide) hL hO (by decide +kernel)) (mulQJ4_w (p521_ok hI)) (pre_of hs) true)
     (fun _ _ => post_of) (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk) (Code.noCalls_inlineAll ecdh_inlineOk)
     (Code.allInstrs_inlineAll (by lit_decide)) hs
 

@@ -106,10 +106,11 @@ variable (hL : Law Spec.P521.curve)
 include hL hT hI
 
 theorem jointVerify_p521_ok {s : State} (hs : verifyX86_64.pre s) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify p521v publicJoint (Joint.jacDouble publicJoint.K)).inline s
+    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify p521v publicJoint (Joint.jacDouble publicJoint.K)
+      (flat := true)).inline s
       fun t => (∀ r∈Cfg.saved.map Prod.fst,t.gpr r=s.gpr r) ∧ VPost p521v s t := by
   have hc := p521v_ok hI
-  refine jointVerify_ok hc.toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) (pre_of hs) ?_
+  refine jointVerify_ok hc.toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) (pre_of hs) ?_ true
   intro a g hM Q hQ hRep
   exact jointPointsS_ok hc.toBaseCfgOk hL (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl) rfl (hc.jdbl hL)
     (by decide +kernel) (by decide) joint_add_layout joint_init_layout joint_prep_layout joint_frame_layout

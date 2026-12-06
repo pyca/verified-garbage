@@ -289,16 +289,16 @@ theorem points521_relCT {s₀ t₀ : State} (ps : verifyX86_64.pre s₀) (pt : v
 /-- The joint verifier with `jwindow` is constant time between runs from the same public inputs. -/
 theorem jointVerify_p521_vec_public_ct :
     ConstantTime isa verifyX86_64.pre (JointPublic p521vx p521GTab)
-      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p521vx (points521VecI A)).inline := by
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p521vx (points521VecI A) true).inline := by
   refine jointVerifyWith_ct_of_pointsP pre_of_x (p521vx_ok hI).toBaseCfgOk joint_adx_before_ct ?_ joint_adx_after_ct
   intro s₀ t₀ ps pt pub
   exact points521_relCT hL hT hI hO ps pt pub
 
 /-- The joint verifier with `jwindow` meets the verifier's functional specification. -/
 theorem jointVerify_p521_vec_ok {s : State} (hs : verifyX86_64.pre s) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p521vx (points521VecI A)).inline s fun t =>
+    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p521vx (points521VecI A) true).inline s fun t =>
       (∀ r ∈ Cfg.saved.map Prod.fst, t.gpr r = s.gpr r) ∧ VPost p521vx s t := by
-  refine jointVerifyWith_ok (p521vx_ok hI).toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) (pre_of_x hs) ?_
+  refine jointVerifyWith_ok (p521vx_ok hI).toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) (pre_of_x hs) ?_ true
   intro a g hM Q hQ hRep
   exact points521_ok hL hT hI hO hs hM hQ hRep
 
@@ -319,7 +319,7 @@ def jointVerifyP521Avx2Erased : Prog isa := Code.erase jointVerifyP521Avx2
 materialize_shared jointVerifyP521Avx2Erased
 
 /-- The code the proofs run, with every call inlined. -/
-abbrev jointVerifyP521VecF (A : Impl.Fe48.X86_64.Vec) : Prog isa := Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p521vx (points521VecI A)
+abbrev jointVerifyP521VecF (A : Impl.Fe48.X86_64.Vec) : Prog isa := Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p521vx (points521VecI A) true
 
 /-- What the proof of `Verified` needs of a verifier's code. -/
 structure VecCode (A : Impl.Fe48.X86_64.Vec) (core : Prog isa) : Prop where

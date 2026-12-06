@@ -336,12 +336,12 @@ theorem joint_adx_doubler (hc : CfgOk p384vx) (hC : Weierstrass.Law p384vx.C) :
 /-- `jointPrefix p384v` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses
 (`Proof/Framework/X86_64/TaintErase.lean`). -/
-def jointPrefixErased : Prog isa := Code.erase (jointPrefix p384v)
+def jointPrefixErased : Prog isa := Code.erase (jointPrefix p384v true)
 
 materialize_shared jointPrefixErased
 
 theorem joint_before_ct : ConstantTime isa (fun _ => True)
-    (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix p384v) :=
+    (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix p384v true) :=
   VG.Taint.constantTime_mapBlocks (c' := jointPrefixErased) taint_eraseInv (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])
     rfl (fun _ _ _ _ h => h) rfl (by taint_decide)
 
@@ -359,12 +359,12 @@ theorem joint_after_ct : ScratchCT (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail p384v
 /-- `jointPrefix p384vx` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses
 (`Proof/Framework/X86_64/TaintErase.lean`). -/
-def jointPrefixAdxErased : Prog isa := Code.erase (jointPrefix p384vx)
+def jointPrefixAdxErased : Prog isa := Code.erase (jointPrefix p384vx true)
 
 materialize_shared jointPrefixAdxErased
 
 theorem joint_adx_before_ct : ConstantTime isa (fun _ => True)
-    (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix p384vx) :=
+    (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix p384vx true) :=
   VG.Taint.constantTime_mapBlocks (c' := jointPrefixAdxErased) taint_eraseInv (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])
     rfl (fun _ _ _ _ h => h) rfl (by taint_decide)
 

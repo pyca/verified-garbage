@@ -49,7 +49,7 @@ theorem jointVerifyP384_inlineOk : jointVerifyP384.InlineOkN 3 = true :=
 (`publicJointF`), which is `jointVerifyP384` inlined at every depth. -/
 abbrev jointVerifyP384F : Prog isa :=
   Cfg.jointVerify Impl.P384.X86_64.p384v Impl.P384.X86_64.publicJointF
-    (Impl.P384.X86_64.jointDouble Impl.P384.X86_64.publicJointF.K)
+    (Impl.P384.X86_64.jointDouble Impl.P384.X86_64.publicJointF.K) (flat := true)
 
 theorem jointVerifyP384_inlineAll : jointVerifyP384.inlineAll = jointVerifyP384F.inline := by kernel_rfl
 

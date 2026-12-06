@@ -32,8 +32,10 @@ def jointVerifyP521 : Prog isa :=
     (.call "vg_p521_jac_add_tail" (PointOps.tailBody publicJoint.K publicJoint.dbl dblCoreP521)) dblCoreP521
 
 /-- `jointVerifyP521` with its calls inlined at every depth (`Code.inlineAll`):
-the code its proofs run. -/
-def jointVerifyP521F : Prog isa := Cfg.jointVerify p521v publicJoint (Joint.jacDouble publicJoint.K)
+the code its proofs run, with the products of the check of the point written
+out (`flat`). -/
+def jointVerifyP521F : Prog isa :=
+  Cfg.jointVerify p521v publicJoint (Joint.jacDouble publicJoint.K) (flat := true)
 
 /-- The doubler with BMI2 and ADX. -/
 def jointDoubleP521Adx : Prog isa :=
