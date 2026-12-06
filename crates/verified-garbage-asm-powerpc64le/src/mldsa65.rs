@@ -953,3 +953,15 @@ pub(crate) mod vg_mldsa65_verify_prepared_core;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa65_verify_with_cache.rs"]
 pub(crate) mod vg_mldsa65_verify_with_cache;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_expand_mask_from_19.rs"]
+pub(crate) mod vg_mldsa_expand_mask_from_19;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_expand_mask_poly.rs"]
+pub(crate) mod vg_mldsa_expand_mask_poly;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_expand_mask_x2_19.rs"]
+pub(crate) mod vg_mldsa_expand_mask_x2_19;

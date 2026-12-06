@@ -710,22 +710,21 @@ vg_mldsa44_sign_with_cache:
 	li %r27, 0
 	li %r25, 814
 219:
-	addi %r3, %r27, 0
-	stb %r3, 1024(%r31)
-	rldicl %r3, %r3, 56, 8
-	stb %r3, 1025(%r31)
+	addi %r7, %r27, 0
+	addi %r8, %r27, 1
 	lis %r3, 0
 	ori %r3, %r3, 960
 	add %r3, %r31, %r3
-	lis %r4, 2
-	ori %r4, %r4, 0
+	lis %r4, 0
+	ori %r4, %r4, 14336
+	add %r4, %r31, %r4
 	lis %r5, 0
-	ori %r5, %r5, 14336
+	ori %r5, %r5, 15360
 	add %r5, %r31, %r5
 	lis %r6, 0
-	ori %r6, %r6, 3072
+	ori %r6, %r6, 5120
 	add %r6, %r31, %r6
-	bl {vg_mldsa_expand_mask_poly}
+	bl {vg_mldsa_expand_mask_x2_17}
 	lis %r3, 0
 	ori %r3, %r3, 14336
 	add %r3, %r31, %r3
@@ -749,22 +748,6 @@ vg_mldsa44_sign_with_cache:
 	ori %r4, %r4, 3072
 	add %r4, %r31, %r4
 	bl {vg_mldsa_ntt}
-	addi %r3, %r27, 1
-	stb %r3, 1024(%r31)
-	rldicl %r3, %r3, 56, 8
-	stb %r3, 1025(%r31)
-	lis %r3, 0
-	ori %r3, %r3, 960
-	add %r3, %r31, %r3
-	lis %r4, 2
-	ori %r4, %r4, 0
-	lis %r5, 0
-	ori %r5, %r5, 15360
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 3072
-	add %r6, %r31, %r6
-	bl {vg_mldsa_expand_mask_poly}
 	lis %r3, 0
 	ori %r3, %r3, 15360
 	add %r3, %r31, %r3
@@ -788,22 +771,21 @@ vg_mldsa44_sign_with_cache:
 	ori %r4, %r4, 3072
 	add %r4, %r31, %r4
 	bl {vg_mldsa_ntt}
-	addi %r3, %r27, 2
-	stb %r3, 1024(%r31)
-	rldicl %r3, %r3, 56, 8
-	stb %r3, 1025(%r31)
+	addi %r7, %r27, 2
+	addi %r8, %r27, 3
 	lis %r3, 0
 	ori %r3, %r3, 960
 	add %r3, %r31, %r3
-	lis %r4, 2
-	ori %r4, %r4, 0
+	lis %r4, 0
+	ori %r4, %r4, 16384
+	add %r4, %r31, %r4
 	lis %r5, 0
-	ori %r5, %r5, 16384
+	ori %r5, %r5, 17408
 	add %r5, %r31, %r5
 	lis %r6, 0
-	ori %r6, %r6, 3072
+	ori %r6, %r6, 5120
 	add %r6, %r31, %r6
-	bl {vg_mldsa_expand_mask_poly}
+	bl {vg_mldsa_expand_mask_x2_17}
 	lis %r3, 0
 	ori %r3, %r3, 16384
 	add %r3, %r31, %r3
@@ -827,22 +809,6 @@ vg_mldsa44_sign_with_cache:
 	ori %r4, %r4, 3072
 	add %r4, %r31, %r4
 	bl {vg_mldsa_ntt}
-	addi %r3, %r27, 3
-	stb %r3, 1024(%r31)
-	rldicl %r3, %r3, 56, 8
-	stb %r3, 1025(%r31)
-	lis %r3, 0
-	ori %r3, %r3, 960
-	add %r3, %r31, %r3
-	lis %r4, 2
-	ori %r4, %r4, 0
-	lis %r5, 0
-	ori %r5, %r5, 17408
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 3072
-	add %r6, %r31, %r6
-	bl {vg_mldsa_expand_mask_poly}
 	lis %r3, 0
 	ori %r3, %r3, 17408
 	add %r3, %r31, %r3
