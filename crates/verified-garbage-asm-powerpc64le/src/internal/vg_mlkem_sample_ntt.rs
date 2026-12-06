@@ -18,9 +18,47 @@ bl {vg_keccak_pad_scratch}
 .base64 "AAB/OKgAgDgAAKA4SAPfOPgB4DjIAB85"
 bl {vg_keccak_squeeze_scratch}
 .base64 "SAN/OAAAnjgAAKA4qADAOA=="
+addi 0, 30, 1012
+li 8, 4095
 20:
-.base64 "AADjgMai6nggZUp5xkXreCBla3n/8oo54A+MeQAARJFkF4l5FEqEfBRipXz/8os54A+MeQAAZJFkF4l5FEqEfBRipXwDAGM4///GOAH/5Tj+/wY5eEDsfOAPjHkAACwo"
-bne %cr0, 20b
+ld 7, 0(3)
+and 10, 7, 8
+srdi 11, 7, 12
+and 11, 11, 8
+addi 12, 10, -3329
+srdi 12, 12, 63
+stw 10, 0(4)
+sldi 12, 12, 2
+add 4, 4, 12
+addi 12, 11, -3329
+srdi 12, 12, 63
+stw 11, 0(4)
+sldi 12, 12, 2
+add 4, 4, 12
+srdi 10, 7, 24
+and 10, 10, 8
+srdi 11, 7, 36
+and 11, 11, 8
+addi 12, 10, -3329
+srdi 12, 12, 63
+stw 10, 0(4)
+sldi 12, 12, 2
+add 4, 4, 12
+addi 12, 11, -3329
+srdi 12, 12, 63
+stw 11, 0(4)
+sldi 12, 12, 2
+add 4, 4, 12
+addi 3, 3, 6
+addi 6, 6, -2
+sub 12, 4, 0
+addi 7, 6, -3
+andc 12, 12, 7
+srdi 12, 12, 63
+cmpldi 0, 12, 0
+bne 0, 20b
+sub 5, 4, 30
+srdi 5, 5, 2
 21:
 .base64 "AADjiAEAA4kCACOJxuAKeSBlSnkUUkd9AuELeeQmLHkUYmt9//KKOeAPjHkA/+U44A/neDg4jH0AACwo"
 beq %cr0, 22f
@@ -43,9 +81,47 @@ bl {vg_keccak_pad_scratch}
 .base64 "AAB/OKgAgDgAAKA4SAPfOEgD4DjIAB85"
 bl {vg_keccak_squeeze_scratch}
 .base64 "SAN/OAAAnjgAAKA4GAHAOA=="
+addi 0, 30, 1012
+li 8, 4095
 26:
-.base64 "AADjgMai6nggZUp5xkXreCBla3n/8oo54A+MeQAARJFkF4l5FEqEfBRipXz/8os54A+MeQAAZJFkF4l5FEqEfBRipXwDAGM4///GOAH/5Tj+/wY5eEDsfOAPjHkAACwo"
-bne %cr0, 26b
+ld 7, 0(3)
+and 10, 7, 8
+srdi 11, 7, 12
+and 11, 11, 8
+addi 12, 10, -3329
+srdi 12, 12, 63
+stw 10, 0(4)
+sldi 12, 12, 2
+add 4, 4, 12
+addi 12, 11, -3329
+srdi 12, 12, 63
+stw 11, 0(4)
+sldi 12, 12, 2
+add 4, 4, 12
+srdi 10, 7, 24
+and 10, 10, 8
+srdi 11, 7, 36
+and 11, 11, 8
+addi 12, 10, -3329
+srdi 12, 12, 63
+stw 10, 0(4)
+sldi 12, 12, 2
+add 4, 4, 12
+addi 12, 11, -3329
+srdi 12, 12, 63
+stw 11, 0(4)
+sldi 12, 12, 2
+add 4, 4, 12
+addi 3, 3, 6
+addi 6, 6, -2
+sub 12, 4, 0
+addi 7, 6, -3
+andc 12, 12, 7
+srdi 12, 12, 63
+cmpldi 0, 12, 0
+bne 0, 26b
+sub 5, 4, 30
+srdi 5, 5, 2
 27:
 .base64 "AADjiAEAA4kCACOJxuAKeSBlSnkUUkd9AuELeeQmLHkUYmt9//KKOeAPjHkA/+U44A/neDg4jH0AACwo"
 beq %cr0, 28f
