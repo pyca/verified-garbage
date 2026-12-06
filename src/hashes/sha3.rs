@@ -535,6 +535,14 @@ pub mod proto {
     pub fn x2_34(s: &mut X2) {
         unsafe { crate::arch::proto::x2_34(s.0.as_mut_ptr()) }
     }
+    /// x2 with VSX logical forms.
+    pub fn x2xx(s: &mut X2) {
+        unsafe { crate::arch::proto::x2xx(s.0.as_mut_ptr()) }
+    }
+    /// x2_34 with lanes in v20..v31.
+    pub fn x2_34v(s: &mut X2) {
+        unsafe { crate::arch::proto::x2_34v(s.0.as_mut_ptr()) }
+    }
     /// Applies the permutation to one state, with the verified scalar code.
     pub fn scalar(s: &mut [u64; 25]) {
         let mut scratch = [0u64; 32];
