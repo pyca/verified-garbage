@@ -29,10 +29,10 @@ namespace VG.Proof.MlDsa.PPC64LE.Sign
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
 open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of polyIs_keepW bytes_keepW
-  Regs2 zx copyS)
+  Regs2 zx)
 open VG.Impl.MlDsa.PPC64LE.Sign
+open VG.Impl.MlDsa.PPC64LE (copyW)
 open VG.Impl.MlDsa.PPC64LE.KeyGen (callAt and24 seqR)
-open VG.Impl.MlKem.PPC64LE (copy)
 open VG.Spec.MlDsa
 open VG.Proof.MlDsa.Sign (chF zF w'F r0F ct0F w''F passF)
 open VG.Spec.Sha3 (bytesAt)
@@ -513,11 +513,11 @@ theorem hR_piece {t i : Nat} (hi : i < p.k) :
       by rw [r2.mem]; exact hw⟩, by rw [r2.mem]; exact h3c⟩
   -- `T4 ← ct₀[i]`, then `T4 ← (T4 - ct₀[i]) - ct₀[i]`
   obtain p5 : SPiece p STK (HB p STK t i) (fun σ s => HB p STK t i σ s ∧
-      PolyIs s.mem (SL p STK σ 4) (CT0v p σ (p.ℓ * t) i)) (copy .r31 (oP 3) .r31 (oP 4) 1024) := by
-    refine ⟨fun σ s _ h => ?_, srel2 (fun σ s h => h.1.1.b.l.k.sc) (copy_taint _ _ _)⟩
-    refine WP.mono (copyS h.1.1.b.l.k.sc.site (sb := .r31) (so := oP 3) (db := .r31)
-      (dO := oP 4) (len := 1024) ⟨sptr_ok rfl (by decide), by csep hF⟩ ⟨sptr_ok rfl (by decide), by csep hF⟩
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by csep hF)) fun s' ⟨k', b'⟩ => ?_
+      PolyIs s.mem (SL p STK σ 4) (CT0v p σ (p.ℓ * t) i)) (copyW (.r31, oP 3) (.r31, oP 4) 128) := by
+    refine ⟨fun σ s _ h => ?_, copyP_rel (fun σ s h => h.1.1.b.l.k.sc) (by decide) (by decide)⟩
+    refine WP.mono (copyPS h.1.1.b.l.k.sc.site (sb := .r31) (so := oP 3) (db := .r31)
+      (dO := oP 4) ⟨sptr_ok rfl (by decide), by csep hF⟩ ⟨sptr_ok rfl (by decide), by csep hF⟩
+      (by decide) (by decide) (by decide) (by csep hF)) fun s' ⟨k', b'⟩ => ?_
     have hL := h.1.1.b.l.k.sc.site.ok
     exact ⟨⟨⟨h.1.1.keep hF k' (by csep hF), polyIs_keepW hL k'.frame (by csep hF) (by decide) rfl h.1.2⟩,
       polyIs_keepW hL k'.frame (by csep hF) (by decide) rfl h.2⟩, Proof.MlDsa.Sign.polyIs_of_bytes b' h.2⟩
