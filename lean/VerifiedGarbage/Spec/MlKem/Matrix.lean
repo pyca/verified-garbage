@@ -37,7 +37,8 @@ entries are aligned as the working space's are.
 
 `Â` is public, as `ρ` is: a function of it alone (Algorithm 7). The
 functions may leak `ρ`, as `keygen` and `decaps` do, and `decaps_matrix`
-also the flag (which of the two it was given), and nothing else.
+also the bytes of `matrix` it is given (`Â`, and the flag: which of the two
+it was given), and nothing else.
 -/
 
 @[expose] public section
@@ -134,7 +135,7 @@ def decapsMatrixSig : Sig := decapsMatrixSigOf mlKem768 4096
 
 /-- `decapsContract`, with the 4616 bytes at `matrix` given, which must hold
 the flag zero, or `Â` of the key in `dk` and the flag 1 (`MatrixGiven`).
-May also leak the flag. -/
+May also leak the bytes of `matrix` (`Â` and the flag, public). -/
 def decapsMatrixContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   decapsMatrixSig.contract A
     (pre := fun dk _ct _key _scratch matrix m =>
@@ -146,7 +147,7 @@ def decapsMatrixContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :
     (writeArgs := true)
     (stack := stack)
     (leak := some fun dk _ct _key _scratch matrix m =>
-      leakRho (dkRho mlKem768 (bytesAt m dk 2400)) ++ leakRho (bytesAt m (matrix + 4608) 8))
+      leakRho (dkRho mlKem768 (bytesAt m dk 2400)) ++ leakRho (bytesAt m matrix 4616))
 
 /-- Two runs of `vg_mlkem768_decaps_matrix` that agree on what is public and
 on the bytes of `scratch` on entry leave the same bytes in it. -/
@@ -202,9 +203,9 @@ def Params.decapsMatrixApi (p : Params) (ns : String) (sig : Sig) (contracts : C
     kept it, in `*matrix`: with the decapsulation key `*dk` and the ciphertext `*ct`, writes the \
     shared secret key to `*key`, which is the implicit rejection key `J(z ‖ c)` if the \
     ciphertext does not re-encrypt to itself. " ++ matrixDoc p ++ " " ++ outcomeDoc ++ s!"\n\n\
-    Contract: `{ns}.decapsMatrixContract`. Constant time but for `ρ` and the flag: timing may \
-    depend on the pointers, on `ρ` (bytes {768 * p.k}–{768 * p.k + 31} of `*dk`) and on the \
-    flag of `*matrix`, but not on anything else of the key, on the ciphertext, or on whether it \
+    Contract: `{ns}.decapsMatrixContract`. Constant time but for `ρ` and `*matrix`: timing may \
+    depend on the pointers, on `ρ` (bytes {768 * p.k}–{768 * p.k + 31} of `*dk`) and on \
+    `*matrix` (a function of `ρ`, and the flag), but not on anything else of the key, on the ciphertext, or on whether it \
     was rejected."
   safety := [
     s!"`dk` must have been written by `{p.fn "keygen_matrix"}` (so that it passes the checks of \
@@ -263,7 +264,7 @@ def decapsMatrixSig : Sig := decapsMatrixSigOf mlKem1024 6144
 
 /-- `VG.Spec.MlKem.decapsMatrixContract` for ML-KEM-1024: `decapsContract`,
 with the 8200 bytes at `matrix` given, which must hold the flag zero, or `Â`
-of the key in `dk` and the flag 1. May also leak the flag. -/
+of the key in `dk` and the flag 1. May also leak the bytes of `matrix`. -/
 def decapsMatrixContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   decapsMatrixSig.contract A
     (pre := fun dk _ct _key _scratch matrix m =>
@@ -275,7 +276,7 @@ def decapsMatrixContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :
     (writeArgs := true)
     (stack := stack)
     (leak := some fun dk _ct _key _scratch matrix m =>
-      leakRho (dkRho mlKem1024 (bytesAt m dk 3168)) ++ leakRho (bytesAt m (matrix + 8192) 8))
+      leakRho (dkRho mlKem1024 (bytesAt m dk 3168)) ++ leakRho (bytesAt m matrix 8200))
 
 /-- Two runs of `vg_mlkem1024_decaps_matrix` that agree on what is public and
 on the bytes of `scratch` on entry leave the same bytes in it. -/
