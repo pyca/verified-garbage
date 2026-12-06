@@ -1359,7 +1359,6 @@ theorem prims_ok : PrimsOk prims 96 where
   mul := ⟨⟨0, by decide, Arith.Mul.mul_verified⟩, by decide +kernel⟩
   mulAdd := ⟨⟨0, by decide, Arith.Mul.mulAdd_verified⟩, by decide +kernel⟩
   add := ⟨⟨0, by decide, Arith.AddSub.add_verified⟩, by decide +kernel⟩
-  rejNtt := ⟨⟨48, by decide, Sample.rejNTT_verified⟩, by decide +kernel⟩
   rejBounded := ⟨⟨48, by decide, Sample.rejBounded_verified⟩, by decide +kernel⟩
   power2Round := ⟨⟨0, by decide, Round.Power2Round.verified⟩, by decide +kernel⟩
   simpleBitPack := ⟨⟨0, by decide, Pack.simpleBitPack_verified⟩, by decide +kernel⟩

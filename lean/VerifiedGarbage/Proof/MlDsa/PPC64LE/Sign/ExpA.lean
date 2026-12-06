@@ -1410,7 +1410,7 @@ theorem andP_ok {i : Nat} (hi : 2 * i + 1 < p.k * p.ℓ) {σ s : State} (h : JP 
   have hL := h.sc.site.ok
   have sc₁ := h.sc.keep k (by ssep hF [sc1Chk])
   have h24 : s.gpr .r24 = s₀.gpr .r24 := k.cs .r24 (by decide)
-  refine WP.mono (KeyGen.and2_ok s) fun s₂ ⟨e24, r₂⟩ => ?_
+  refine WP.mono (KeyGen.and2_ok s) fun s₂ ⟨e24, _, r₂⟩ => ?_
   obtain ⟨a01, aeq⟩ := and3_01 (a := s.gpr .r24) (by rw [h24]; exact h.r01) st₀.r01 st₁.r01
   rw [← e24] at a01 aeq
   refine ⟨sc₁.regs2 r₂, ?_, a01, fun h1 => ?_, fun h0 => ?_⟩

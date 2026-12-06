@@ -83,7 +83,7 @@ variable {s : State} {x c M : BitVec 64}
 theorem maskBody_ok (h4 : s.gpr .r4 = x) (h5 : s.gpr .r5 = c) (h12 : s.gpr .r12 = M)
     (ir : InRegions (s.rd ++ s.wr) x 4) (ow : InRegions s.wr x 4) :
     WP isa (.block maskBody) s fun s' =>
-      s'.gpr .r4 = x + 4 ∧ s'.gpr .r5 = c - 1 ∧ s'.gpr .r12 = M ∧
+      s'.gpr .r4 = x + 4 ∧ s'.gpr .r5 = c - 1 ∧ s'.gpr .r12 = M ∧ s'.gpr .r3 = s.gpr .r3 ∧
       s'.mem = s.mem.writeW x (((s.mem.readW x 32).setWidth 64 &&& M).setWidth 32) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ ∀ r ∈ preserved, s'.gpr r = s.gpr r := by
   crun [maskBody, h4, h5, h12, ir, ow, preserved, List.forall_mem_cons, List.not_mem_nil, false_imp_iff]
@@ -96,6 +96,7 @@ structure MaskInv (P M : Addr) (s₀ : State) (k : Nat) (s : State) : Prop where
   r4 : s.gpr .r4 = P + BitVec.ofNat 64 (4 * k)
   r5 : s.gpr .r5 = BitVec.ofNat 64 (256 - k)
   r12 : s.gpr .r12 = M
+  r3 : s.gpr .r3 = s₀.gpr .r3
   cs : ∀ r ∈ preserved, s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -113,7 +114,7 @@ theorem mask_step {P M : Addr} {s₀ : State} (cw : Covers [reg P 1024] s₀.wr)
   have ir : InRegions (s.rd ++ s.wr) (P + BitVec.ofNat 64 (4 * k)) 4 :=
     let ⟨r, hr, hc⟩ := ow; ⟨r, List.mem_append_right _ hr, hc⟩
   refine WP.mono (maskBody_ok h.r4 h.r5 h.r12 ir ow)
-    fun s' ⟨r4, r5, r12, m, rd, wr, sp, cs⟩ => ⟨⟨?_, ?_, r12, fun r hr => (cs r hr).trans (h.cs r hr),
+    fun s' ⟨r4, r5, r12, r3, m, rd, wr, sp, cs⟩ => ⟨⟨?_, ?_, r12, r3.trans h.r3, fun r hr => (cs r hr).trans (h.cs r hr),
       rd.trans h.rd, wr.trans h.wr, sp.trans h.sp, ?_, fun t ht => ?_⟩, ?_⟩
   · rw [r4]; exact ptr_succ _ 4 k
   · rw [r5]; exact count_sub hk
@@ -133,21 +134,22 @@ theorem mask_step {P M : Addr} {s₀ : State} (cw : Covers [reg P 1024] s₀.wr)
 theorem mask_loop {P M : Addr} {s₀ : State} (cw : Covers [reg P 1024] s₀.wr)
     (h4 : s₀.gpr .r4 = P) (h5 : s₀.gpr .r5 = BitVec.ofNat 64 256) (h12 : s₀.gpr .r12 = M) :
     WP isa (.loop (.block maskBody) (.nonzero .d .r5)) s₀ fun s =>
-      Kept [reg P 1024] s₀ s ∧ ∀ t < 256, coeffAt s.mem P t = ((coeffAt s₀.mem P t).setWidth 64 &&& M).setWidth 32 :=
+      Kept [reg P 1024] s₀ s ∧ s.gpr .r3 = s₀.gpr .r3 ∧
+        ∀ t < 256, coeffAt s.mem P t = ((coeffAt s₀.mem P t).setWidth 64 &&& M).setWidth 32 :=
   wp_loop_nz (MaskInv P M s₀) (N := 256) (by decide) (fun k hk s h => mask_step cw hk h)
-    (fun s h => ⟨⟨h.cs, h.sp, h.rd, h.wr, h.frame⟩, fun t ht => by rw [h.co t ht, ifp ht]⟩)
-    ⟨by rw [h4]; simp, by rw [h5], h12, fun _ _ => rfl, rfl, rfl, rfl, Frame.refl _ _,
+    (fun s h => ⟨⟨h.cs, h.sp, h.rd, h.wr, h.frame⟩, h.r3, fun t ht => by rw [h.co t ht, ifp ht]⟩)
+    ⟨by rw [h4]; simp, by rw [h5], h12, rfl, fun _ _ => rfl, rfl, rfl, rfl, Frame.refl _ _,
       fun t _ => by rw [ifn (Nat.not_lt_zero t)]⟩
 
 /-! ## The polynomial -/
 
-abbrev maskPre (a : Ptr) : List Instr :=
-  ([.li .r12 0, .sub .r12 .r12 .r3] : List Instr) ++ Arg.instrs .r4 (.ptr a) ++ ([.li .r5 256] : List Instr)
+abbrev maskPre (res : Reg) (a : Ptr) : List Instr :=
+  ([.li .r12 0, .sub .r12 .r12 res] : List Instr) ++ Arg.instrs .r4 (.ptr a) ++ ([.li .r5 256] : List Instr)
 
-theorem maskPre_ok {a : Ptr} (ha : argOk (.ptr a) = true) (s : State) :
-    WP isa (.block (maskPre a)) s fun s' =>
-      Only s s' ∧ s'.gpr .r12 = 0 - s.gpr .r3 ∧ s'.gpr .r4 = s.gpr a.1 + BitVec.ofNat 64 a.2 ∧
-        s'.gpr .r5 = BitVec.ofNat 64 256 := by
+theorem maskPre_ok {res : Reg} (hres : res ≠ .r12) {a : Ptr} (ha : argOk (.ptr a) = true) (s : State) :
+    WP isa (.block (maskPre res a)) s fun s' =>
+      Only s s' ∧ s'.gpr .r12 = 0 - s.gpr res ∧ s'.gpr .r4 = s.gpr a.1 + BitVec.ofNat 64 a.2 ∧
+        s'.gpr .r5 = BitVec.ofNat 64 256 ∧ s'.gpr .r3 = s.gpr .r3 := by
   have hb := baseReg_of ha
   have ha2 : a.2 < 2 ^ 31 := by simp only [argOk, Bool.and_eq_true, decide_eq_true_eq] at ha; exact ha.2
   have hn : a.1 ≠ .r4 ∧ a.1 ≠ .r5 ∧ a.1 ≠ .r12 := by
@@ -157,26 +159,34 @@ theorem maskPre_ok {a : Ptr} (ha : argOk (.ptr a) = true) (s : State) :
   refine WP.cons (exec_li (by decide)) (WP.cons exec_sub (wp_nil ?_))
   refine WP.mono (arg_ok .r4 ha (argOk_ne (by decide) ha) _) fun s1 e1 => ?_
   subst e1
-  refine WP.cons (exec_li (by decide)) (wp_nil ⟨⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩, ?_, ?_, ?_⟩)
+  refine WP.cons (exec_li (by decide)) (wp_nil ⟨⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩, ?_, ?_, ?_, ?_⟩)
   · have : r ≠ .r12 ∧ r ≠ .r4 ∧ r ≠ .r5 := by revert r; decide
     simp only [RegUpd.gpr_write, this.1, this.2.1, this.2.2, ite_false]
-  · simp only [RegUpd.gpr_write, reduceCtorEq, ite_false, ite_true, BitVec.ofNat_eq_ofNat]
+  · simp only [RegUpd.gpr_write, reduceCtorEq, ite_false, ite_true, BitVec.ofNat_eq_ofNat, hres]
   · simp only [RegUpd.gpr_write, reduceCtorEq, ite_false, ite_true, argVal, hn.2.2]
   · simp only [RegUpd.gpr_write, ite_true]
+  · simp only [RegUpd.gpr_write, reduceCtorEq, ite_false]
+
+/-- The polynomial at `a` masked by `res`, 0 or 1; `r3` is kept. -/
+theorem maskR_ok {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site L Wb STK s) {res : Reg}
+    (hres : res ≠ .r12) {a : Ptr} (pa : PtrIn L a 1024) (hw : ix a.1 ∈ Wb) (hr : s.gpr res = 0 ∨ s.gpr res = 1) :
+    WP isa (maskR res a) s fun s' => Kept (L.RL [tri a 1024]) s s' ∧ s'.gpr .r3 = s.gpr .r3 ∧
+      ∀ t < 256, coeffAt s'.mem (lpa L a) t = if s.gpr res = 1 then coeffAt s.mem (lpa L a) t else 0 := by
+  have gb := hs.val pa.1
+  simp only [argVal] at gb
+  have cw := hs.cwE pa hw
+  unfold maskR
+  refine WP.seq (WP.mono (maskPre_ok hres pa.1 s) fun s₁ ⟨o₁, g12, g4, g5, g3⟩ => ?_)
+  rw [gb] at g4
+  refine WP.mono (mask_loop (by rw [o₁.wr]; exact cw) g4 g5 g12) fun s' ⟨k, r3, co⟩ => ⟨?_, r3.trans g3, fun t ht => ?_⟩
+  · exact (o₁.kept _).trans k
+  · rw [co t ht, o₁.mem, and_mask hr]
 
 theorem mask_ok {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site L Wb STK s) {a : Ptr}
     (pa : PtrIn L a 1024) (hw : ix a.1 ∈ Wb) (hr : s.gpr .r3 = 0 ∨ s.gpr .r3 = 1) :
     WP isa (mask a) s fun s' => Kept (L.RL [tri a 1024]) s s' ∧
-      ∀ t < 256, coeffAt s'.mem (lpa L a) t = if s.gpr .r3 = 1 then coeffAt s.mem (lpa L a) t else 0 := by
-  have gb := hs.val pa.1
-  simp only [argVal] at gb
-  have cw := hs.cwE pa hw
-  unfold mask
-  refine WP.seq (WP.mono (maskPre_ok pa.1 s) fun s₁ ⟨o₁, g12, g4, g5⟩ => ?_)
-  rw [gb] at g4
-  refine WP.mono (mask_loop (by rw [o₁.wr]; exact cw) g4 g5 g12) fun s' ⟨k, co⟩ => ⟨?_, fun t ht => ?_⟩
-  · exact (o₁.kept _).trans k
-  · rw [co t ht, o₁.mem, and_mask hr]
+      ∀ t < 256, coeffAt s'.mem (lpa L a) t = if s.gpr .r3 = 1 then coeffAt s.mem (lpa L a) t else 0 :=
+  WP.mono (maskR_ok hs (by decide) pa hw hr) fun _ h => ⟨h.1, h.2.2⟩
 
 end VG.Proof.MlDsa.PPC64LE.KeyGen
 
@@ -275,7 +285,8 @@ end
 
 As on 32-bit ARM (`Proof/MlDsa/Arm/KeyGen/Samp.lean`): the primitives key
 generation calls, verified with at most `S` bytes of stack (`PrimsOk`); and
-the entries of `Â` (`expA_piece`) and of `s₁ ‖ s₂` (`expS_piece`): after the
+the entries of `s₁ ‖ s₂` (`expS_piece`; those of `Â`, sampled two at a time,
+are `CallPair.lean`'s): after the
 first `e` entries of `Â` and `r` of `s₁ ‖ s₂` (`KSamp`), each polynomial is
 reduced (and those of `s₁ ‖ s₂` small), and `r24` is 0 or 1, with its low
 word what `Good` says. A sampler's result is the low word of `r3`, which
@@ -303,7 +314,6 @@ structure PrimsOk (P : Prims) (S : Nat) : Prop where
   mul : Callee P.mul (fun stk => Proof.MlDsa.mulContract PPC64LE.abi stk) S
   mulAdd : Callee P.mulAdd (fun stk => Proof.MlDsa.mulAddContract PPC64LE.abi stk) S
   add : Callee P.add (fun stk => Proof.MlDsa.addContract PPC64LE.abi stk) S
-  rejNtt : Callee P.rejNtt (fun stk => Proof.MlDsa.rejNTTContract PPC64LE.abi stk) S
   rejBounded : Callee P.rejBounded (fun stk => Proof.MlDsa.rejBoundedContract PPC64LE.abi stk) S
   power2Round : Callee P.power2Round (fun stk => Proof.MlDsa.power2RoundContract PPC64LE.abi stk) S
   simpleBitPack : Callee P.simpleBitPack (fun stk => Proof.MlDsa.simpleBitPackContract PPC64LE.abi stk) S
@@ -419,75 +429,9 @@ theorem masked_poly {m m' : Mem} {q : Addr} {r : BitVec 32} (hred : r = 1 → Re
   · have := Proof.MlDsa.KeyGen.masked_zero h1 h
     exact ⟨⟨this.1, rfl⟩, fun h => absurd h h1, fun _ => this⟩
 
-/-! ## An entry of `Â` -/
-
 section
 variable {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p) {STK : Nat} (hS : S ≤ STK)
 include hP hF hS
-
-/-- The call of `RejNTTPoly`. -/
-theorem rnA_ok {e : Nat} (he : e < p.k * p.ℓ) {σ s : State} (hs : Site (lay p STK σ) kWb STK s) {Q : State → Prop}
-    (hQ : ∀ s', Kept ((lay p STK σ).RL [tri (aP e) 1024, tri (sc oSS) 2048, (1, 0, STK)]) s s' →
-      ((s'.gpr .r3).setWidth 32 = 1 → Reduced s'.mem ((lay p STK σ).A 0 (oP e))) →
-      Outcome (fun b => rejNTTPoly b.rejNTT (bytesAt s.mem ((lay p STK σ).A 0 oSA) 34)) ((s'.gpr .r3).setWidth 32)
-        (polyAt s'.mem ((lay p STK σ).A 0 (oP e))) → Q s') :
-    WP isa (rejNttAt P (sc oSA) (aP e)) s Q := by
-  have := hF.kl; have := hF.l; have := hF.k
-  exact rn_ok hP.rejNtt hs hS (sd := sc oSA) (a := aP e) (w := sc oSS)
-    ⟨⟨sc_ok (by decide), by lsep hF⟩, ⟨sc_ok (oP_lt (by omega_arith)), by lsep hF⟩, ⟨sc_ok (by decide), by lsep hF⟩,
-      show ix Reg.r31 ∈ kWb by decide, show ix Reg.r31 ∈ kWb by decide, by lsep hF, by lsep hF, by lsep hF⟩ hQ
-
-theorem expA_ok {e : Nat} (he : e < p.k * p.ℓ) {σ s : State} (h : KSamp p STK σ e 0 s) :
-    WP isa (expA P p e) s (KSamp p STK σ (e + 1) 0) := by
-  obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k
-  obtain hq : e / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)
-  obtain hr : e % p.ℓ < p.ℓ := Nat.mod_lt _ (by omega_arith)
-  have hs := h.k1.kc.site
-  unfold expA sampled
-  -- `s` and `r` to the seed
-  refine WP.seq (WP.block_append (WP.mono (setB_ok hs (q := sc (oSA + 32)) ⟨sc_ok (by decide), by lsep hF⟩
-    (by decide) (by decide) (v := e % p.ℓ) (by omega_arith)) fun s₁ ⟨k₁, b₁⟩ => WP.mono (setB_ok (hs.kept k₁)
-      (q := sc (oSA + 33)) ⟨sc_ok (by decide), by lsep hF⟩ (by decide) (by decide) (v := e / p.ℓ) (by omega_arith))
-      fun s₂ ⟨k₂, b₂⟩ => ?_))
-  obtain h₁ := h.keep k₁ (by lsep hF [k1Chk, kcChk]) (fun e' he' => by lsep hF)
-    (fun _ h => absurd h (Nat.not_lt_zero _))
-  obtain h₂ := h₁.keep k₂ (by lsep hF [k1Chk, kcChk]) (fun e' he' => by lsep hF)
-    (fun _ h => absurd h (Nat.not_lt_zero _))
-  have hs₂ := h₂.k1.kc.site
-  obtain hseed : bytesAt s₂.mem ((lay p STK σ).A 0 oSA) 34 = seedA (rhoOf p σ) (e / p.ℓ) (e % p.ℓ) := by
-    obtain b₁' := bytes_keepW hs.ok k₂.frame (i := 0) (o := oSA + 32) (l := 1) (by lsep hF) (by decide) (by decide)
-    rw [show (34 : Nat) = 32 + 1 + 1 from rfl, Proof.MlKem.bytesAt_add, Proof.MlKem.bytesAt_add, h₂.k1.sa,
-      seedA_eq, List.append_assoc]
-    refine congrArg _ ?_
-    obtain e1 : bytesAt s₂.mem ((lay p STK σ).A 0 (oSA + 32)) 1 = [BitVec.ofNat 8 (e % p.ℓ)] := b₁'.trans b₁
-    have e2 : bytesAt s₂.mem ((lay p STK σ).A 0 (oSA + 33)) 1 = [BitVec.ofNat 8 (e / p.ℓ)] := b₂
-    simp only [Lay.A, BitVec.add_assoc, ← BitVec.ofNat_add] at e1 e2 ⊢
-    rw [e1, e2]; rfl
-  -- the call
-  refine WP.seq (rnA_ok hP hF hS he hs₂ fun s₃ k₃ hred hout => ?_)
-  rw [hseed] at hout
-  obtain hr01 := Proof.MlDsa.KeyGen.outcome_01 hout
-  obtain hs₃ := hs₂.kept k₃
-  -- the result and the mask
-  refine WP.mono (andMask_ok hs₃ (a := aP e) ⟨sc_ok (oP_lt (by omega_arith)), by lsep hF⟩ (show ix Reg.r31 ∈ kWb by decide) hr01)
-    fun s₄ ⟨s₅, r₅, k₄, r₄, co⟩ => ?_
-  obtain h₃ := h₂.keep k₃ (by lsep hF [k1Chk, kcChk]) (fun e' he' => by lsep hF)
-    (fun _ h => absurd h (Nat.not_lt_zero _))
-  obtain ⟨A, S', hA, _, hG⟩ := h₃.ex
-  obtain ⟨pi, p1, _⟩ := masked_poly hred co
-  obtain ⟨a01, aeq⟩ := and_zx h₃.r24 hr01
-  have hL := hs.ok
-  refine ⟨(h₃.k1.regs2 r₅).keep k₄ (by lsep hF [k1Chk, kcChk]), by rw [r₄]; exact a01,
-    fun e' => if e' = e then polyAt s₄.mem ((lay p STK σ).A 0 (oP e)) else A e', S', fun e' he' => ?_,
-    fun _ h => absurd h (Nat.not_lt_zero _), ?_⟩
-  · dsimp only
-    rcases (by omega_arith : e' < e ∨ e' = e) with he' | rfl
-    · rw [ifn (by omega_arith)]
-      have := polyIs_keepW hL k₄.frame (i := 0) (o := oP e') (by lsep hF) (by decide) rfl
-        (show PolyIs s₅.mem _ _ by rw [r₅.mem]; exact hA e' he')
-      exact this
-    · rw [ifp rfl]; exact pi
-  · rw [r₄, aeq]; exact Proof.MlDsa.KeyGen.good_A he hG hout p1
 
 /-! ## An entry of `s₁ ‖ s₂` -/
 
@@ -567,10 +511,6 @@ theorem rej_pub {σ₁ σ₂ : State} (pub : kgPub p σ₁ σ₂) {r : Nat} (hr 
   (Proof.MlDsa.KeyGen.keyGenLeak_split pub.2.2.2.2.2).2 r hr
 
 omit hP hF hS in
-theorem setIJ_taint : ∀ v < 8, ∀ w < 8, (VG.PPC64LE.taint.check (Taint.ofRegs [.r31])
-    (.block (setB (sc (oSA + 32)) v ++ setB (sc (oSA + 33)) w)) (.block [])).isSome = true := by decide +kernel
-
-omit hP hF hS in
 theorem setS_taint : ∀ v < 16, (VG.PPC64LE.taint.check (Taint.ofRegs [.r31]) (.block (setB (sc (oSB + 64)) v))
     (.block [])).isSome = true := by decide +kernel
 
@@ -580,59 +520,6 @@ theorem andMask_taint : ∀ j < 128, (VG.PPC64LE.taint.check (Taint.ofRegs [.r31
     (.seq (.block and24) (mask (sc (oP j))))
     (VG.Taint.hintOf VG.PPC64LE.taint (Taint.ofRegs [.r31]) (.seq (.block and24) (mask (sc 0))))).isSome = true := by
   decide +kernel
-
-theorem expA_two {e : Nat} (he : e < p.k * p.ℓ) (σ : State) :
-    RelCT isa (fun x y => Two (lay p STK σ) kWb STK x y ∧
-      bytesAt x.mem ((lay p STK σ).A 0 oSA) 32 = bytesAt y.mem ((lay p STK σ).A 0 oSA) 32) (expA P p e)
-      fun _ _ => True := by
-  obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k
-  obtain hq : e / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)
-  obtain hr : e % p.ℓ < p.ℓ := Nat.mod_lt _ (by omega_arith)
-  unfold expA sampled
-  let F := fun (x x' : State) => (∃ rs, Kept rs x x') ∧
-    bytesAt x'.mem ((lay p STK σ).A 0 oSA) 34 = bytesAt x.mem ((lay p STK σ).A 0 oSA) 32 ++
-      [BitVec.ofNat 8 (e % p.ℓ), BitVec.ofNat 8 (e / p.ℓ)]
-  obtain hF1 : ∀ x, Site (lay p STK σ) kWb STK x →
-      WP isa (.block (setB (sc (oSA + 32)) (e % p.ℓ) ++ setB (sc (oSA + 33)) (e / p.ℓ))) x (F x) := fun x hs =>
-    WP.block_append (WP.mono (setB_ok hs (q := sc (oSA + 32)) ⟨sc_ok (by decide), by lsep hF⟩ (by decide) (by decide)
-      (v := e % p.ℓ) (by omega_arith)) fun s₁ ⟨k₁, b₁⟩ => WP.mono (setB_ok (hs.kept k₁) (q := sc (oSA + 33))
-        ⟨sc_ok (by decide), by lsep hF⟩ (by decide) (by decide) (v := e / p.ℓ) (by omega_arith)) fun s₂ ⟨k₂, b₂⟩ =>
-        ⟨⟨_, (k₁.monoL (W' := [tri (sc (oSA + 32)) 1, tri (sc (oSA + 33)) 1]) (by simp)).trans (k₂.monoL (by simp))⟩,
-        by
-        have hL := hs.ok
-        obtain b₁' := bytes_keepW hL k₂.frame (i := 0) (o := oSA + 32) (l := 1) (by lsep hF) (by decide) (by decide)
-        obtain b₀ := (bytes_keepW hL k₂.frame (i := 0) (o := oSA) (l := 32) (by lsep hF) (by decide) (by decide)).trans
-          (bytes_keepW hL k₁.frame (i := 0) (o := oSA) (l := 32) (by lsep hF) (by decide) (by decide))
-        rw [show (34 : Nat) = 32 + 1 + 1 from rfl, Proof.MlKem.bytesAt_add, Proof.MlKem.bytesAt_add, b₀,
-          List.append_assoc]
-        refine congrArg _ ?_
-        obtain e1 : bytesAt s₂.mem ((lay p STK σ).A 0 (oSA + 32)) 1 = [BitVec.ofNat 8 (e % p.ℓ)] := b₁'.trans b₁
-        have e2 : bytesAt s₂.mem ((lay p STK σ).A 0 (oSA + 33)) 1 = [BitVec.ofNat 8 (e / p.ℓ)] := b₂
-        simp only [Lay.A, BitVec.add_assoc, ← BitVec.ofNat_add] at e1 e2 ⊢
-        rw [e1, e2]; rfl⟩)
-  refine RelCT.seq ((RelCT.wpDep (M := isa) (P := fun x y => Two (lay p STK σ) kWb STK x y ∧
-      bytesAt x.mem ((lay p STK σ).A 0 oSA) 32 = bytesAt y.mem ((lay p STK σ).A 0 oSA) 32)
-    (taint31 (fun _ _ h => h.1) (setIJ_taint _ (by omega_arith) _ (by omega_arith))) (F := F)
-    fun x y h => ⟨hF1 x h.1.1, hF1 y h.1.2.1⟩).mono (fun _ _ h => h)
-      (Q' := fun (x y : State) => Two (lay p STK σ) kWb STK x y ∧
-        bytesAt x.mem ((lay p STK σ).A 0 oSA) 34 = bytesAt y.mem ((lay p STK σ).A 0 oSA) 34)
-      fun x' y' ⟨_, x, y, ⟨T, e32⟩, ⟨⟨_, kx⟩, bx⟩, ⟨⟨_, ky⟩, by'⟩⟩ =>
-        ⟨⟨T.1.kept kx, T.2.1.kept ky, by rw [kx.sp, ky.sp]; exact T.2.2⟩, by rw [bx, by', e32]⟩) ?_
-  obtain ok := fun x (hs : Site (lay p STK σ) kWb STK x) =>
-    rnA_ok hP hF hS he hs (Q := fun x' => ∃ rs, Kept rs x x') fun _ k _ _ => ⟨_, k⟩
-  refine RelCT.seq (RelCT.two (fun _ _ h => h.1) (rn_tr hP.rejNtt hS (sd := sc oSA) (a := aP e) (w := sc oSS)
-      ⟨⟨sc_ok (by decide), by lsep hF⟩, ⟨sc_ok (oP_lt (by omega_arith)), by lsep hF⟩, ⟨sc_ok (by decide), by lsep hF⟩,
-        show ix Reg.r31 ∈ kWb by decide, show ix Reg.r31 ∈ kWb by decide, by lsep hF, by lsep hF, by lsep hF⟩
-      fun x y h => ⟨h.1.1, h.1.2.1, h.1.2.2, h.2⟩) fun x hs => ok x hs) ?_
-  exact taint31 (fun _ _ h => h) (andMask_taint _ (by omega_arith))
-
-theorem expA_tr {e : Nat} (he : e < p.k * p.ℓ) :
-    RelCT isa (Rel2 (Pre p STK) (kgPub p) fun σ s => KSamp p STK σ e 0 s) (expA P p e) fun _ _ => True :=
-  rel_of (Q := fun x y => ∃ σ, Two (lay p STK σ) kWb STK x y ∧
-      bytesAt x.mem ((lay p STK σ).A 0 oSA) 32 = bytesAt y.mem ((lay p STK σ).A 0 oSA) 32)
-    (RelCT.exists_ fun σ => expA_two hP hF hS he σ) fun σ₁ _ _ _ _ _ pub h₁ h₂ =>
-      ⟨σ₁, kc_twoL pub h₁.k1.kc h₂.k1.kc, by
-        rw [h₁.k1.sa, lay_pub pub, h₂.k1.sa, rho_pub pub]⟩
 
 theorem expS_two {r : Nat} (hr : r < p.ℓ + p.k) (σ : State) :
     RelCT isa (fun x y => Two (lay p STK σ) kWb STK x y ∧ bytesAt x.mem ((lay p STK σ).A 0 (oSB + 65)) 1 = [0] ∧
@@ -687,22 +574,10 @@ theorem expS_tr {r : Nat} (hr : r < p.ℓ + p.k) :
 
 /-! ## The pieces -/
 
-theorem expA_piece {e : Nat} (he : e < p.k * p.ℓ) :
-    KPiece p STK (fun σ s => KSamp p STK σ e 0 s) (fun σ s => KSamp p STK σ (e + 1) 0 s) (expA P p e) :=
-  ⟨fun _ _ _ h => expA_ok hP hF hS he h, expA_tr hP hF hS he⟩
-
 theorem expS_piece {r : Nat} (hr : r < p.ℓ + p.k) :
     KPiece p STK (fun σ s => KSamp p STK σ (p.k * p.ℓ) r s) (fun σ s => KSamp p STK σ (p.k * p.ℓ) (r + 1) s)
       (expS P p r) :=
   ⟨fun _ _ _ h => expS_ok hP hF hS hr h, expS_tr hP hF hS hr⟩
-
-/-- The entries of `Â`. -/
-theorem sampA_piece :
-    KPiece p STK (fun σ s => K1 p STK σ s ∧ s.gpr .r24 = 1) (fun σ s => KSamp p STK σ (p.k * p.ℓ) 0 s)
-      (seqR (expA P p) 0 (p.k * p.ℓ)) := by
-  refine Piece.mono (Piece.seqR (I := fun e σ s => KSamp p STK σ e 0 s) (p.k * p.ℓ) 0
-    fun e _ he => expA_piece hP hF hS (by omega_arith)) (fun σ s _ h => KSamp.zero h.1 h.2) fun σ s _ h => ?_
-  simpa using h
 
 /-- The entries of `s₁ ‖ s₂`. -/
 theorem sampS_piece :

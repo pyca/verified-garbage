@@ -29,7 +29,7 @@ open VG.Impl.Scrub.PPC64LE (scrubAll)
 
 /-- `Spec.MlDsa.keyGen44Api`'s function, as emitted. -/
 def keyGen44 : Prog isa :=
-  scrubAll 32 48 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+  scrubAll 32 48 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (Impl.MlDsa.PPC64LE.KeyGen.keyGen44)
 
 /-- `Spec.MlDsa.pkTr44Api`'s function, as emitted. -/
@@ -79,7 +79,7 @@ def verifyMessageCached44 : Prog isa :=
 
 /-- `Spec.MlDsa.keyGen65Api`'s function, as emitted. -/
 def keyGen65 : Prog isa :=
-  scrubAll 32 48 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+  scrubAll 32 48 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (Impl.MlDsa.PPC64LE.KeyGen.keyGen65)
 
 /-- `Spec.MlDsa.pkTr65Api`'s function, as emitted. -/
@@ -129,7 +129,7 @@ def verifyMessageCached65 : Prog isa :=
 
 /-- `Spec.MlDsa.keyGen87Api`'s function, as emitted. -/
 def keyGen87 : Prog isa :=
-  scrubAll 32 48 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+  scrubAll 32 48 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (Impl.MlDsa.PPC64LE.KeyGen.keyGen87)
 
 /-- `Spec.MlDsa.pkTr87Api`'s function, as emitted. -/

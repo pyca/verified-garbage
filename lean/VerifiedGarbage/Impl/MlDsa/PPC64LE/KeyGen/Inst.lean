@@ -28,7 +28,6 @@ def prims : Prims where
   mul := Arith.mul
   mulAdd := Arith.mulAdd
   add := Arith.add
-  rejNtt := Sample.rejNTT
   rejBounded := Sample.rejBounded
   power2Round := Round.power2Round
   simpleBitPack := Pack.simpleBitPack
