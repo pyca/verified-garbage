@@ -11,10 +11,59 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa_multiply_ntt() {
     core::arch::naked_asm!(
-        r#".base64 "fwCAPQHgjGFnAYx8jCKBEIADgD0BIIxhZwEsfIwKIRA/AIA9AP6MYWcBTHyMEkEQHICAPQEGjGFnAWx8jBphEAEAgD0DAoxhxgeMeREQjGUTEoxhCQhgPQsKa2HGB2t5GRhrZRsaa2FnAcx8ZwHrfCwyphAsOqUQAADAOEAA4Dg="
+        r#"lis %r12, 127
+ori %r12, %r12, 57345
+mtvsrd 36, %r12
+vspltw %v4, %v4, 1
+lis %r12, 896
+ori %r12, %r12, 8193
+mtvsrd 33, %r12
+vspltw %v1, %v1, 1
+lis %r12, 63
+ori %r12, %r12, 65024
+mtvsrd 34, %r12
+vspltw %v2, %v2, 1
+lis %r12, -32740
+ori %r12, %r12, 1537
+mtvsrd 35, %r12
+vspltw %v3, %v3, 1
+lis %r12, 1
+ori %r12, %r12, 515
+rldicr %r12, %r12, 32, 31
+oris %r12, %r12, 4113
+ori %r12, %r12, 4627
+lis %r11, 2057
+ori %r11, %r11, 2571
+rldicr %r11, %r11, 32, 31
+oris %r11, %r11, 6169
+ori %r11, %r11, 6683
+mtvsrd 38, %r12
+mtvsrd 39, %r11
+vsldoi %v5, %v6, %v6, 8
+vsldoi %v5, %v5, %v7, 8
+li %r6, 0
+li %r7, 64
 20:
-.base64 "mTYEfZk2JX2ISsgQiEjoEGs5xhCJSOgQiQjnEIgiBxGIICcRa0kIEYBEBhGAIAgRiBrIEIgY6BBrOcYQiRDoEIkgxhCANOcQgCTHEIIyBxGZNwN9EADGOP//5zgAACco"
+lxvd2x 40, %r4, %r6
+lxvd2x 41, %r5, %r6
+.long 0x10c84a89
+vmuluwm %v7, %v8, %v9
+vmuluwm %v7, %v7, %v1
+.long 0x11072289
+vsubuwm %v8, %v6, %v8
+vadduwm %v8, %v8, %v4
+.long 0x10c81a89
+vmuluwm %v7, %v8, %v2
+vmuluwm %v6, %v6, %v4
+vsubuwm %v7, %v7, %v6
+vsubuwm %v6, %v7, %v4
+vminuw %v8, %v7, %v6
+stxvd2x 40, %r3, %r6
+addi %r6, %r6, 16
+addi %r7, %r7, -1
+cmpldi %cr0, %r7, 0
 bne %cr0, 20b
-.base64 "IACATg==""#,
+blr
+"#,
     )
 }
