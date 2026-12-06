@@ -1600,7 +1600,9 @@ pp_vg_p384_plain_double:
 	.p2align 6
 	.p2align 6
 	.globl pp_mul_lat
+	.globl _pp_mul_lat
 pp_mul_lat:
+_pp_mul_lat:
 	stp x29, x30, [sp, #-128]!
 	stp x19, x20, [sp, #16]
 	stp x21, x22, [sp, #32]
@@ -1627,7 +1629,9 @@ pp_mul_lat:
 	ret
 	.p2align 6
 	.globl pp_mul_tp
+	.globl _pp_mul_tp
 pp_mul_tp:
+_pp_mul_tp:
 	stp x29, x30, [sp, #-128]!
 	stp x19, x20, [sp, #16]
 	stp x21, x22, [sp, #32]
@@ -1654,7 +1658,9 @@ pp_mul_tp:
 	ret
 	.p2align 6
 	.globl pp_sqr_lat
+	.globl _pp_sqr_lat
 pp_sqr_lat:
+_pp_sqr_lat:
 	stp x29, x30, [sp, #-128]!
 	stp x19, x20, [sp, #16]
 	stp x21, x22, [sp, #32]
@@ -1681,7 +1687,9 @@ pp_sqr_lat:
 	ret
 	.p2align 6
 	.globl pp_sqr_tp
+	.globl _pp_sqr_tp
 pp_sqr_tp:
+_pp_sqr_tp:
 	stp x29, x30, [sp, #-128]!
 	stp x19, x20, [sp, #16]
 	stp x21, x22, [sp, #32]
@@ -1708,7 +1716,9 @@ pp_sqr_tp:
 	ret
 	.p2align 6
 	.globl pp_dbl
+	.globl _pp_dbl
 pp_dbl:
+_pp_dbl:
 	stp x29, x30, [sp, #-128]!
 	stp x19, x20, [sp, #16]
 	stp x21, x22, [sp, #32]
@@ -1732,7 +1742,9 @@ pp_dbl:
 	ret
 	.p2align 6
 	.globl pp_clk
+	.globl _pp_clk
 pp_clk:
+_pp_clk:
 	mov x2, #0
 	mov x3, #1
 1:
@@ -2097,7 +2109,9 @@ pp_kmul:
 
 	.p2align 6
 	.globl pp_kmul_lat
+	.globl _pp_kmul_lat
 pp_kmul_lat:
+_pp_kmul_lat:
 	stp x29, x30, [sp, #-128]!
 	stp x19, x20, [sp, #16]
 	stp x21, x22, [sp, #32]
@@ -2124,7 +2138,9 @@ pp_kmul_lat:
 	ret
 	.p2align 6
 	.globl pp_kmul_tp
+	.globl _pp_kmul_tp
 pp_kmul_tp:
+_pp_kmul_tp:
 	stp x29, x30, [sp, #-128]!
 	stp x19, x20, [sp, #16]
 	stp x21, x22, [sp, #32]
@@ -2138,6 +2154,281 @@ pp_kmul_tp:
 	add x27, x0, #48
 	add x28, x0, #96
 	bl pp_kmul
+	ldr x1, [sp, #104]
+	subs x1, x1, #1
+	str x1, [sp, #104]
+	b.ne 1b
+	ldp x19, x20, [sp, #16]
+	ldp x21, x22, [sp, #32]
+	ldp x23, x24, [sp, #48]
+	ldp x25, x26, [sp, #64]
+	ldp x27, x28, [sp, #80]
+	ldp x29, x30, [sp], #128
+	ret
+	.p2align 6
+pp_nfmul:
+	movz x7, #0, lsl #0
+	ldp x8, x9, [x27, #0]
+	ldp x10, x16, [x27, #16]
+	ldp x24, x25, [x27, #32]
+	ldr x1, [x26, #0]
+	mul x17, x1, x8
+	mul x22, x1, x9
+	mul x23, x1, x10
+	mul x11, x1, x16
+	mul x12, x1, x24
+	mul x13, x1, x25
+	umulh x2, x1, x8
+	adds x22, x22, x2
+	umulh x2, x1, x9
+	adcs x23, x23, x2
+	umulh x2, x1, x10
+	adcs x11, x11, x2
+	umulh x2, x1, x16
+	adcs x12, x12, x2
+	umulh x2, x1, x24
+	adcs x13, x13, x2
+	umulh x2, x1, x25
+	adc x14, x2, x7
+	ldr x1, [x26, #8]
+	mul x2, x1, x8
+	adds x22, x22, x2
+	mul x2, x1, x9
+	adcs x23, x23, x2
+	mul x2, x1, x10
+	adcs x11, x11, x2
+	mul x2, x1, x16
+	adcs x12, x12, x2
+	mul x2, x1, x24
+	adcs x13, x13, x2
+	mul x2, x1, x25
+	adcs x14, x14, x2
+	adc x15, x7, x7
+	umulh x2, x1, x8
+	adds x23, x23, x2
+	umulh x2, x1, x9
+	adcs x11, x11, x2
+	umulh x2, x1, x10
+	adcs x12, x12, x2
+	umulh x2, x1, x16
+	adcs x13, x13, x2
+	umulh x2, x1, x24
+	adcs x14, x14, x2
+	umulh x2, x1, x25
+	adc x15, x15, x2
+	ldr x1, [x26, #16]
+	mul x2, x1, x8
+	adds x23, x23, x2
+	mul x2, x1, x9
+	adcs x11, x11, x2
+	mul x2, x1, x10
+	adcs x12, x12, x2
+	mul x2, x1, x16
+	adcs x13, x13, x2
+	mul x2, x1, x24
+	adcs x14, x14, x2
+	mul x2, x1, x25
+	adcs x15, x15, x2
+	adc x21, x7, x7
+	umulh x2, x1, x8
+	adds x11, x11, x2
+	umulh x2, x1, x9
+	adcs x12, x12, x2
+	umulh x2, x1, x10
+	adcs x13, x13, x2
+	umulh x2, x1, x16
+	adcs x14, x14, x2
+	umulh x2, x1, x24
+	adcs x15, x15, x2
+	umulh x2, x1, x25
+	adc x21, x21, x2
+	ldr x1, [x26, #24]
+	mul x2, x1, x8
+	adds x11, x11, x2
+	mul x2, x1, x9
+	adcs x12, x12, x2
+	mul x2, x1, x10
+	adcs x13, x13, x2
+	mul x2, x1, x16
+	adcs x14, x14, x2
+	mul x2, x1, x24
+	adcs x15, x15, x2
+	mul x2, x1, x25
+	adcs x21, x21, x2
+	adc x4, x7, x7
+	umulh x2, x1, x8
+	adds x12, x12, x2
+	umulh x2, x1, x9
+	adcs x13, x13, x2
+	umulh x2, x1, x10
+	adcs x14, x14, x2
+	umulh x2, x1, x16
+	adcs x15, x15, x2
+	umulh x2, x1, x24
+	adcs x21, x21, x2
+	umulh x2, x1, x25
+	adc x4, x4, x2
+	ldr x1, [x26, #32]
+	mul x2, x1, x8
+	adds x12, x12, x2
+	mul x2, x1, x9
+	adcs x13, x13, x2
+	mul x2, x1, x10
+	adcs x14, x14, x2
+	mul x2, x1, x16
+	adcs x15, x15, x2
+	mul x2, x1, x24
+	adcs x21, x21, x2
+	mul x2, x1, x25
+	adcs x4, x4, x2
+	adc x5, x7, x7
+	umulh x2, x1, x8
+	adds x13, x13, x2
+	umulh x2, x1, x9
+	adcs x14, x14, x2
+	umulh x2, x1, x10
+	adcs x15, x15, x2
+	umulh x2, x1, x16
+	adcs x21, x21, x2
+	umulh x2, x1, x24
+	adcs x4, x4, x2
+	umulh x2, x1, x25
+	adc x5, x5, x2
+	ldr x1, [x26, #40]
+	mul x2, x1, x8
+	adds x13, x13, x2
+	mul x2, x1, x9
+	adcs x14, x14, x2
+	mul x2, x1, x10
+	adcs x15, x15, x2
+	mul x2, x1, x16
+	adcs x21, x21, x2
+	mul x2, x1, x24
+	adcs x4, x4, x2
+	mul x2, x1, x25
+	adcs x5, x5, x2
+	adc x6, x7, x7
+	umulh x2, x1, x8
+	adds x14, x14, x2
+	umulh x2, x1, x9
+	adcs x15, x15, x2
+	umulh x2, x1, x10
+	adcs x21, x21, x2
+	umulh x2, x1, x16
+	adcs x4, x4, x2
+	umulh x2, x1, x24
+	adcs x5, x5, x2
+	umulh x2, x1, x25
+	adc x6, x6, x2
+	extr x24, x7, x6, #32
+	extr x16, x6, x5, #32
+	extr x10, x5, x4, #32
+	extr x9, x4, x21, #32
+	extr x8, x21, x15, #32
+	extr x2, x15, x14, #32
+	lsl x1, x14, #32
+	adds x17, x17, x14
+	adcs x22, x22, x15
+	adcs x23, x23, x21
+	adcs x11, x11, x4
+	adcs x12, x12, x5
+	adcs x13, x13, x6
+	adc x25, x7, x7
+	adds x14, x2, x14
+	adcs x15, x8, x15
+	adcs x21, x9, x21
+	adcs x4, x10, x4
+	adcs x5, x16, x5
+	adcs x6, x24, x6
+	adc x3, x7, x7
+	adds x22, x22, x1
+	adcs x23, x23, x14
+	adcs x11, x11, x15
+	adcs x12, x12, x21
+	adcs x13, x13, x4
+	adcs x25, x25, x5
+	adcs x6, x6, x7
+	adcs x3, x3, x7
+	subs x17, x17, x1
+	sbcs x22, x22, x2
+	sbcs x23, x23, x8
+	sbcs x11, x11, x9
+	sbcs x12, x12, x10
+	sbcs x13, x13, x16
+	sbcs x25, x25, x24
+	sbcs x6, x6, x7
+	sbcs x3, x3, x7
+	extr x8, x3, x6, #32
+	extr x2, x6, x25, #32
+	lsl x1, x25, #32
+	adds x9, x6, x1
+	adcs x10, x25, x2
+	adcs x16, x6, x8
+	adcs x24, x3, x7
+	sub x8, x8, x3
+	subs x25, x25, x1
+	sbcs x9, x9, x2
+	sbcs x10, x10, x8
+	sbcs x16, x16, x7
+	sbcs x24, x24, x7
+	adds x17, x17, x25
+	adcs x22, x22, x9
+	adcs x23, x23, x10
+	adcs x11, x11, x16
+	adcs x12, x12, x24
+	adcs x13, x13, x7
+	adc x6, x7, x7
+	stp x17, x22, [x28, #0]
+	stp x23, x11, [x28, #16]
+	stp x12, x13, [x28, #32]
+	ret
+	.p2align 6
+	.globl pp_nfmul_lat
+	.globl _pp_nfmul_lat
+pp_nfmul_lat:
+_pp_nfmul_lat:
+	stp x29, x30, [sp, #-128]!
+	stp x19, x20, [sp, #16]
+	stp x21, x22, [sp, #32]
+	stp x23, x24, [sp, #48]
+	stp x25, x26, [sp, #64]
+	stp x27, x28, [sp, #80]
+	stp x0, x1, [sp, #96]
+1:
+	ldr x0, [sp, #96]
+	add x26, x0, #0
+	add x27, x0, #0
+	add x28, x0, #0
+	bl pp_nfmul
+	ldr x1, [sp, #104]
+	subs x1, x1, #1
+	str x1, [sp, #104]
+	b.ne 1b
+	ldp x19, x20, [sp, #16]
+	ldp x21, x22, [sp, #32]
+	ldp x23, x24, [sp, #48]
+	ldp x25, x26, [sp, #64]
+	ldp x27, x28, [sp, #80]
+	ldp x29, x30, [sp], #128
+	ret
+	.p2align 6
+	.globl pp_nfmul_tp
+	.globl _pp_nfmul_tp
+pp_nfmul_tp:
+_pp_nfmul_tp:
+	stp x29, x30, [sp, #-128]!
+	stp x19, x20, [sp, #16]
+	stp x21, x22, [sp, #32]
+	stp x23, x24, [sp, #48]
+	stp x25, x26, [sp, #64]
+	stp x27, x28, [sp, #80]
+	stp x0, x1, [sp, #96]
+1:
+	ldr x0, [sp, #96]
+	add x26, x0, #0
+	add x27, x0, #48
+	add x28, x0, #96
+	bl pp_nfmul
 	ldr x1, [sp, #104]
 	subs x1, x1, #1
 	str x1, [sp, #104]
