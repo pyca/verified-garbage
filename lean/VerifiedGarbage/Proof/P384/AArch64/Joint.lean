@@ -142,9 +142,9 @@ theorem fl_ne : A ≠ .infinity → fl A = 1 := by
 
 theorem dbl_D (H : Crv C) (hA : onCurve C A = true) : D dbl1 (LS b τ S G Q u v (Acc A) j) (LS b τ S G Q u v (Acc (add A A)) j) := by
   refine D.t (rs := [.x0]) (ct [.x0]) (fun _ => b) (fun m h0 _ => gx h0) fun m h0 _ a => ?_
-  refine T.mono (stepsFn_ok H dblS h0 a.bd (by decide)) fun m' ⟨b1, e1, k1⟩ => ?_
+  refine T.mono (dbl1_ok H.p (half_ok H) h0 a.bd (by decide)) fun m' ⟨b1, e1, k1⟩ => ?_
   have k : Kv stepR [.v31] (blw 60) m m' := (Kv.refl stepR [.v31] (blw 60) m).trans k1 (fun _ h => h) (fun _ h => h) (wrSs_blw (n := 10) (by decide))
-  refine ⟨⟨fun n hn => b1 n ((by decide : ∀ n ∈ [0, 1, 2], n ∈ outV [0, 1, 2] dblS) n hn), (k.w 72 (by simp [blw])).trans (a.fl.trans ?_), fun h => ?_⟩,
+  refine ⟨⟨fun n hn => b1 n ((by decide : ∀ n ∈ [0, 1, 2], n ∈ dblV [0, 1, 2]) n hn), (k.w 72 (by simp [blw])).trans (a.fl.trans ?_), fun h => ?_⟩,
     (Kv.refl stepR [.v31] (blw 78) m).trans k (fun _ h => h) (fun _ h => h) fun i h => Nat.lt_trans h (by decide)⟩
   · by_cases h : A = .infinity
     · subst h; rfl
