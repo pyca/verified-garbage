@@ -330,6 +330,14 @@ def tback (L : Nat := 8) : Prog isa :=
   .loop (.seq (.block (tptr L false ++ ofT 0 10 ++ ofT 1 11 ++ ofT 2 4)) <| .seq (steps affS)
     (.block (tptr L false ++ toT 10 0 ++ toT 11 1 ++ next))) (.nonzero .x T0)
 
+/-- `tfwd L` as a function, which both variants of a function call: `x30` in lane 0 of `v24`, which it does not write. -/
+def tfwdF (L : Nat := 8) (name : String := "vg_p521_tfwd58_8") : Prog isa :=
+  .call name <| .seq (.block [.vop (.ins .d2 .v24 0 .x30)]) <| .seq (tfwd L) (.block [.umov .x .x30 .v24 0])
+
+/-- `tback L` as a function, which both variants of a function call: `x30` in lane 0 of `v24`, which it does not write. -/
+def tbackF (L : Nat := 8) (name : String := "vg_p521_tback58_8") : Prog isa :=
+  .call name <| .seq (.block [.vop (.ins .d2 .v24 0 .x30)]) <| .seq (tback L) (.block [.umov .x .x30 .v24 0])
+
 /-! ## The loop -/
 
 /-- The registers `A` as a number, times `2^t`. -/
@@ -363,9 +371,14 @@ def neg : List Instr := lod A 14 ++ bias 4 12 ++ [.movz .x T1 8 0, .subs .x T0 (
 /-- The affine point in slots 13 and 14 added to the accumulator, in line. -/
 def madd1 : Prog isa := steps (maddS 13 14)
 
+/-- The next digit's entry, in slots 13 and 14: a function, which both variants of ECDH call. -/
+def pick : Prog isa :=
+  .call "vg_p521_ecdh_digit58"
+    (.block ([.umov .x .x14 .v30 0, .umov .x .x15 .v30 1] ++ digit ++ select ++ neg ++ ([.vop (.ins .d2 .v30 0 .x14), .vop (.ins .d2 .v30 1 .x15)] : List Instr)))
+
 /-- 32 times the accumulator, by the doubling `D`, and the next digit's multiple of `P`, by the mixed addition `A`. -/
 def body (D : Prog isa := dbl1) (A : Prog isa := madd1) : Prog isa :=
-  .seq (.block ([.umov .x .x14 .v30 0, .umov .x .x15 .v30 1] ++ digit ++ select ++ neg ++ ([.vop (.ins .d2 .v30 0 .x14), .vop (.ins .d2 .v30 1 .x15)] : List Instr))) <|
+  .seq pick <|
   .seq D <| .seq D <| .seq D <| .seq D <| .seq D <| .seq A (.block next)
 
 /-- `k P` for the scalar in slot 18 and the order in slot 19, or its negative: its `X` as the sum of slots 16 and 17, and of slots 18 and 19 its `Z²`. -/

@@ -643,14 +643,14 @@ theorem fstep_ok {m₀ m : M} {k : Nat} (I : FInv b L P m₀ (k + 1) m) :
     exact f6.trans k7 (by decide) (by simp) fun _ h => absurd h id
 
 /-- The table, with all but its first entry not affine. -/
-structure Fwd (b : Area) (L : Nat) (P : Point C) (m m' : M) : Prop where
+structure Fwd (vs : List VReg) (b : Area) (L : Nat) (P : Point C) (m m' : M) : Prop where
   ln1 : m'.ln 1 = m.ln 1
   f : ∃ f, f ≠ 0 ∧ Two C m' 16 f ∧ Chain P (ev C.p m') (L - 1) f
   tb : Tb m' (L - 1)
   e0 : InvJ C (ev C.p m' 26) (ev C.p m' 27) 1 P
-  fr : Kv tR tV (tW L) m m'
+  fr : Kv tR vs (tW L) m m'
 
-theorem tfwd_ok {m : M} (h0 : m.g .x0 = b.base) {x y : Fe C} (hx : wv C m 16 = x * R55 C) (hy : wv C m 17 = y * R55 C) (hj : InvJ C x y 1 P) : T b (tfwd L) m (Fwd b L P m) := by
+theorem tfwd_ok {m : M} (h0 : m.g .x0 = b.base) {x y : Fe C} (hx : wv C m 16 = x * R55 C) (hy : wv C m 17 = y * R55 C) (hj : InvJ C x y 1 P) : T b (tfwd L) m (Fwd tV b L P m) := by
   refine T.seq ?_
   simp only [List.append_assoc]
   refine T.app (T.mono (mask_ok m) fun m1 ⟨q1, k1⟩ => ?_)
@@ -869,6 +869,56 @@ theorem tback_ok {m : M} (h0 : m.g .x0 = b.base) {w f : Fe C} (hw : wv C m 16 = 
   · by_cases h : i = 0
     · exact h ▸ I.e0
     · exact I.e i (by omega) hi
+
+
+/-- `tfwd L` as a function. -/
+theorem tfwdF_ok {name : String} {m : M} (h0 : m.g .x0 = b.base) {x y : Fe C} (hx : wv C m 16 = x * R55 C) (hy : wv C m 17 = y * R55 C) (hj : InvJ C x y 1 P) :
+    T b (tfwdF L name) m (Fwd (.v24 :: tV) b L P m) := by
+  refine T.call fun n gn vn wn => ?_
+  refine T.seq (T.cons (ins_ex (by decide)) (T.nil ?_))
+  have k1 := kv_setV n .v24 (setLane (n.v .v24) 64 0 (n.g .x30))
+  generalize hm1 : n.setV .v24 (setLane (n.v .v24) 64 0 (n.g .x30)) = m1 at k1
+  have w1 : m1.w = m.w := by rw [← hm1, ← wn]; rfl
+  have sl : m1.sl = m.sl := funext fun j => funext fun i => by unfold M.sl M.l; rw [w1]
+  have x0 : m1.g .x0 = b.base := (k1.g _ (by simp)).trans ((gn _ (by decide) (by decide) (by decide)).trans h0)
+  refine T.seq (T.mono (tfwd_ok H hP hP0 hL hLn x0 (by unfold wv; rw [sl]; exact hx) (by unfold wv; rw [sl]; exact hy) hj) fun m2 f2 => ?_)
+  have v24 : (m2.v .v24).extractLsb' 0 64 = n.g .x30 := by
+    show (m2.v .v24).extractLsb' (64 * 0) 64 = n.g .x30
+    rw [f2.fr.v _ (by decide), ← hm1]
+    simp only [M.setV, ite_true]
+    exact (extract_setLane64 _ _ (i := 0) (j := 0) (by decide) (by decide)).trans (ite_eq_left rfl)
+  refine T.run (m' := m2.set .x30 ((m2.v .v24).extractLsb' 0 64)) rfl ⟨by simp only [M.set, ite_true]; exact v24, ?_, f2.f.imp fun _ ⟨a, t, c⟩ => ⟨a, ⟨t.l, t.r, t.e⟩, c⟩, f2.tb, f2.e0, ?_⟩
+  · show m2.ln 1 = m.ln 1
+    rw [f2.ln1, ← hm1]; unfold M.ln; simp only [M.setV, show (VReg.v30 = .v24) = False by decide, ite_false]; rw [vn]
+  · have k0 : Kv tR (.v24 :: tV) (tW L) m m1 := ⟨fun r hr => (k1.g r (by simp)).trans (gn r (fun e => hr (by rw [e]; decide)) (fun e => hr (by rw [e]; decide)) fun e => hr (by rw [e]; decide)),
+      fun r hr => (k1.v r fun e => hr (by rw [List.mem_singleton.mp e]; exact List.mem_cons_self ..)).trans (by rw [vn]), fun i _ => by rw [w1]⟩
+    exact (k0.trans f2.fr (fun _ h => h) (fun _ h => List.mem_cons_of_mem _ h) fun _ h => h).trans ((kp_set _ _ _).kv []) (by decide) (by simp) fun _ h => absurd h id
+
+omit hP hP0 in
+/-- `tback L` as a function. -/
+theorem tbackF_ok {name : String} {m : M} (h0 : m.g .x0 = b.base) {w f : Fe C} (hw : wv C m 16 = w * R55 C) (hf : w * f = 1) (hc : Chain P (ev C.p m) (L - 1) f) (ht : Tb m (L - 1))
+    (he : InvJ C (ev C.p m 26) (ev C.p m 27) 1 P) : T b (tbackF L name) m fun m' => Tbl b L P m' ∧ m'.ln 1 = m.ln 1 ∧ Kv tR (.v24 :: tV) (tW L) m m' := by
+  refine T.call fun n gn vn wn => ?_
+  refine T.seq (T.cons (ins_ex (by decide)) (T.nil ?_))
+  have k1 := kv_setV n .v24 (setLane (n.v .v24) 64 0 (n.g .x30))
+  generalize hm1 : n.setV .v24 (setLane (n.v .v24) 64 0 (n.g .x30)) = m1 at k1
+  have w1 : m1.w = m.w := by rw [← hm1, ← wn]; rfl
+  have sl : m1.sl = m.sl := funext fun j => funext fun i => by unfold M.sl M.l; rw [w1]
+  have e1 : ev C.p m1 = ev C.p m := funext fun j => by unfold ev; rw [sl]
+  have x0 : m1.g .x0 = b.base := (k1.g _ (by simp)).trans ((gn _ (by decide) (by decide) (by decide)).trans h0)
+  refine T.seq (T.mono (tback_ok H hL hLn (P := P) x0 (by unfold wv; rw [sl]; exact hw) hf (by rw [e1]; exact hc) (by unfold Tb; rw [sl]; exact ht) (by rw [e1]; exact he))
+    fun m2 ⟨t2, l2, k2⟩ => ?_)
+  have v24 : (m2.v .v24).extractLsb' 0 64 = n.g .x30 := by
+    show (m2.v .v24).extractLsb' (64 * 0) 64 = n.g .x30
+    rw [k2.v _ (by decide), ← hm1]
+    simp only [M.setV, ite_true]
+    exact (extract_setLane64 _ _ (i := 0) (j := 0) (by decide) (by decide)).trans (ite_eq_left rfl)
+  refine T.run (m' := m2.set .x30 ((m2.v .v24).extractLsb' 0 64)) rfl ⟨by simp only [M.set, ite_true]; exact v24, ⟨t2.cx.kv ((kp_set _ _ _).kv []) (by decide) (by decide), t2.tb, t2.e⟩, ?_, ?_⟩
+  · show m2.ln 1 = m.ln 1
+    rw [l2, ← hm1]; unfold M.ln; simp only [M.setV, show (VReg.v30 = .v24) = False by decide, ite_false]; rw [vn]
+  · have k0 : Kv tR (.v24 :: tV) (tW L) m m1 := ⟨fun r hr => (k1.g r (by simp)).trans (gn r (fun e => hr (by rw [e]; decide)) (fun e => hr (by rw [e]; decide)) fun e => hr (by rw [e]; decide)),
+      fun r hr => (k1.v r fun e => hr (by rw [List.mem_singleton.mp e]; exact List.mem_cons_self ..)).trans (by rw [vn]), fun i _ => by rw [w1]⟩
+    exact (k0.trans k2 (fun _ h => h) (fun _ h => List.mem_cons_of_mem _ h) fun _ h => h).trans ((kp_set _ _ _).kv []) (by decide) (by simp) fun _ h => absurd h id
 
 end
 
@@ -1358,7 +1408,7 @@ abbrev pkW : Nat → Prop := fun j => 117 ≤ j ∧ j < 144
 abbrev lpV : List VReg := selV ++ [.v24, .v30, .v31]
 
 /-- The next digit's entry in slots 13 and 14. -/
-structure Pick (b : Area) (C : Curve) (m m' : M) : Prop where
+structure Pick (rs : List Reg) (b : Area) (C : Curve) (m m' : M) : Prop where
   cx : Cx b m'
   ln0 : m'.ln 0 = m.ln 0
   ln1 : m'.ln 1 = m.ln 1
@@ -1367,10 +1417,10 @@ structure Pick (b : Area) (C : Curve) (m m' : M) : Prop where
   x : ev C.p m' 13 = ev C.p m (26 + 3 * OddWin.ix (m.sl 15 8 / 2 ^ 59))
   y : ev C.p m' 14 = if 16 ≤ m.sl 15 8 / 2 ^ 59 then ev C.p m (27 + 3 * OddWin.ix (m.sl 15 8 / 2 ^ 59)) else - ev C.p m (27 + 3 * OddWin.ix (m.sl 15 8 / 2 ^ 59))
   k : wnum (m'.sl 15) + m.sl 15 8 / 2 ^ 59 * (2 ^ 64) ^ 9 = wnum (m.sl 15) * 32
-  fr : Kv pkR lpV pkW m m'
+  fr : Kv rs lpV pkW m m'
 
 theorem pick_ok (H : Crv C) {m : M} (c : Cx b m) (hb : 666 ≤ b.n) (ht : Tb m 15) :
-    T b (.block (([.umov .x .x14 .v30 0, .umov .x .x15 .v30 1] : List Instr) ++ digit ++ select ++ neg ++ ([.vop (.ins .d2 .v30 0 .x14), .vop (.ins .d2 .v30 1 .x15)] : List Instr))) m (Pick b C m) := by
+    T b (.block (([.umov .x .x14 .v30 0, .umov .x .x15 .v30 1] : List Instr) ++ digit ++ select ++ neg ++ ([.vop (.ins .d2 .v30 0 .x14), .vop (.ins .d2 .v30 1 .x15)] : List Instr))) m (Pick pkR b C m) := by
   have he : m.sl 15 8 / 2 ^ 59 < 32 := by
     have : m.sl 15 8 < 2 ^ 64 := (m.w (9 * 15 + 8)).isLt
     omega
@@ -1416,6 +1466,28 @@ theorem pick_ok (H : Crv C) {m : M} (c : Cx b m) (hb : 666 ≤ b.n) (ht : Tb m 1
   · rw [hE, ← q2]
     have t : Sm m6 15 m2 15 := ((s6 _).trans (k4.sm fun i hi => by simp only [slW]; omega)).trans (k3.sm fun i hi => by simp only [entW]; omega)
     exact congrArg (· + _) (wnum_congr fun i hi => congrArg BitVec.toNat (t i hi))
+
+/-- The call of the entry's selection, which changes `x30` too. -/
+theorem pickF_ok (H : Crv C) {m : M} (c : Cx b m) (hb : 666 ≤ b.n) (ht : Tb m 15) : T b pick m (Pick (.x30 :: pkR) b C m) := by
+  refine T.call fun n gn vn wn => ?_
+  have cn : Cx b n := ⟨(gn _ (by decide) (by decide) (by decide)).trans c.x0, (congrArg _ (gn _ (by decide) (by decide) (by decide))).trans c.msk⟩
+  have sl : n.sl = m.sl := funext fun j => funext fun i => by unfold M.sl M.l; rw [wn]
+  have hev : ev C.p n = ev C.p m := funext fun j => by unfold ev; rw [sl]
+  have ln (i : Nat) : n.ln i = m.ln i := by unfold M.ln; rw [vn]
+  have tn : Tb n 15 := by unfold Tb; rw [sl]; exact ht
+  refine T.mono (pick_ok H cn hb tn) fun m' p => ⟨p.fr.g .x30 (by decide), ?_⟩
+  have l0 := p.ln0
+  have l1 := p.ln1
+  have x := p.x
+  have y := p.y
+  have k := p.k
+  rw [ln] at l0 l1
+  rw [sl, hev] at x y
+  rw [sl] at k
+  refine ⟨p.cx, l0, l1, p.bx, p.by', x, y, k, ⟨fun r hr => ?_, fun r hr => (p.fr.v r hr).trans (by rw [vn]), fun i hi => (p.fr.w i hi).trans (by rw [wn])⟩⟩
+  have h30 : r ≠ .x30 := fun e => hr (by rw [e]; exact List.mem_cons_self ..)
+  have hk : r ∉ pkR := fun e => hr (List.mem_cons_of_mem _ e)
+  refine (p.fr.g r hk).trans (gn r h30 (fun e => hk (by rw [e]; decide)) fun e => hk (by rw [e]; decide))
 
 /-- A digit's window, on top of the scalar's bits that are left. -/
 theorem win_bits {k j : Nat} (hj : 1 ≤ j) (hj' : j ≤ 104) {R : Nat} (hR : R = (2 ^ 64) ^ 9) :
@@ -1486,7 +1558,7 @@ theorem dblP (H : Crv C) {D : Prog isa} (hD : DblOk C b D) {P : Point C} (hP : o
 theorem body_ok (H : Crv C) {D : Prog isa} (hD : DblOk C b D) {A : Prog isa} (hA : MaddOk C b A) {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠ .infinity) (hb : 666 ≤ b.n) {k : Nat} {V : Prop} (hk : V → k % 2 = 1 ∧ k < C.n) {m₀ m : M} {j : Nat}
     (I : LInv b P k V m₀ (j + 1) m) : T b (body D A) m fun m' => LInv b P k V m₀ j m' ∧ (m'.g T0 = 0 ↔ j = 0) := by
   have hj := I.le
-  refine T.seq (T.mono (pick_ok H I.t.cx hb I.t.tb) fun m1 p => ?_)
+  refine T.seq (T.mono (pickF_ok H I.t.cx hb I.t.tb) fun m1 p => ?_)
   have s1 (n : Nat) (h : n < 13 ∨ 16 ≤ n) : Sm m1 n m n := p.fr.sm fun i hi => by simp only [pkW]; omega
   have b1 : Bd accV m1 := fun n hn => (s1 n (.inl ((by decide : ∀ n ∈ accV, n < 13) n hn))).lt (I.bd n hn)
   have a1 : V → InvJ C (ev C.p m1 4) (ev C.p m1 5) (ev C.p m1 6) (mul (OddWin.oS 105 k (j + 1)) P) := fun hv => by

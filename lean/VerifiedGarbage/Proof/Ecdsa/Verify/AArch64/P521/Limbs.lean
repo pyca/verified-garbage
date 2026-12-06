@@ -49,7 +49,7 @@ Each part is proven correct and constant time for what is public in one go
 namespace VG.Proof.Ecdsa.Verify.AArch64.P521.Limbs
 
 open VG VG.AArch64
-open VG.Impl.Fe58.AArch64 (tfwd tback jmult QD GD)
+open VG.Impl.Fe58.AArch64 (tfwd tbackF jmult QD GD)
 open VG.Proof.Fe58.AArch64 (Crv M look Ar Fr T Kv Two Tbl tR lpV wnum R55 wv ev)
 open VG.Proof.Fe58.AArch64.Joint (D fcD relD J0 Jo JR Gen Dig DigW gA aK xyz AcPt)
 open VG.Impl.Mont VG.Impl.Weierstrass.AArch64
@@ -288,11 +288,11 @@ theorem Two.of {m m' : M} {n : Nat} {x : Fe C} (h : Two C m n x) (hw : m'.w = m.
   h.sm (fun _ _ => congrFun hw _) fun _ _ => congrFun hw _
 
 theorem enter_ct : FieldCT (.block enter) := LaneTaint.constantTime (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
-theorem tback_ct : FieldCT tback := LaneTaint.constantTime (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
+theorem tback_ct : FieldCT tbackF := LaneTaint.constantTime (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
 theorem leave_ct : FieldCT (.block leave) := LaneTaint.constantTime (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem near_D (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa} (hD : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk C b dbl) (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa} (hA : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk C b madd) (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd) (p : In) :
-    D (near (.seq tback (jmult dbl madd))) (fun x t => (At p x t ∧ Hf p t) ∧ Dg p t) fun x t => At p x t ∧ Out p t := by
+    D (near (.seq tbackF (jmult dbl madd))) (fun x t => (At p x t ∧ Hf p t) ∧ Dg p t) fun x t => At p x t ∧ Out p t := by
   refine D.seq (J := fun x t => ∃ y, Nr p x y t ∧ Hf p t) (fcD (a := p.base) (S := p.sp) enter_ct (fun x s h => ?_) fun x s h => ?_) (D.seq (D.seq (J := fun x t => ∃ y, Nr p x y t ∧ Tbl p.b 8 p.P (look p.b t))
     (fcD (a := p.b) (S := p.sp) tback_ct (fun x s ⟨y, h, _⟩ => ⟨?_, h.v.x0⟩) fun x s ⟨y, n, h⟩ => ?_) ((VG.Proof.Fe58.AArch64.Joint.jmult_D (b := p.b) (τ := p.τ) (S := p.sp) (G := G C) (Q := p.P) (u := p.u) (v := p.v) H (hD _) hdc (hA _) hac).ix fun x s ⟨y, n, h⟩ => ?_))
     (fcD (a := p.b) (S := p.sp) leave_ct (fun x t ⟨s, ⟨y, n, h⟩, ⟨j, f⟩, e⟩ => ⟨?_, ?_⟩) fun x t ⟨s, ⟨y, n, h⟩, ⟨j, f⟩, e⟩ => ?_))
@@ -303,7 +303,7 @@ theorem near_D (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G
   · exact h.f.sp.trans (h.k.now hc).sp
   · have a := n.k.now hc
     obtain ⟨w, f, hi, hw, hf⟩ := h
-    refine WP.mono_syms (VG.Proof.Fe58.AArch64.tback_ok H (show 2 ≤ 8 ∧ 8 ≤ 16 by decide) (show 9 * (26 + 3 * 8) ≤ 512 by decide) n.v.x0 (w := w) hw hi hf.c hf.tb hf.e s ((ar_at a.w.scr).of n.f) rfl) fun t ⟨⟨q, l, k⟩, g⟩ e => ⟨y, ⟨n.k, n.d, n.f.trans g, e.trans n.e, n.v.kv (V := lpV) l ?_⟩, q⟩
+    refine WP.mono_syms (VG.Proof.Fe58.AArch64.tbackF_ok H (show 2 ≤ 8 ∧ 8 ≤ 16 by decide) (show 9 * (26 + 3 * 8) ≤ 512 by decide) n.v.x0 (w := w) hw hi hf.c hf.tb hf.e s ((ar_at a.w.scr).of n.f) rfl) fun t ⟨⟨q, l, k⟩, g⟩ e => ⟨y, ⟨n.k, n.d, n.f.trans g, e.trans n.e, n.v.kv (V := lpV) l ?_⟩, q⟩
     exact (Kv.refl tR lpV (fun j => j < 450) _).trans k (by decide) (by decide) fun i h => by simp only [VG.Proof.Fe58.AArch64.tW] at h; omega
   · have a := n.k.now hc
     have u := fr_mem n.f
