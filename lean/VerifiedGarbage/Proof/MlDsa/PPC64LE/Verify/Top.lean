@@ -159,7 +159,7 @@ theorem rho_piece :
 
 theorem samples_piece :
     VPiece p STK (fun σ s => V2 p STK p.ℓ σ s ∧ flag (zOk p σ p.ℓ) ≠ 0) (VS4 p STK) (samples P p) :=
-  (rho_piece hF).seq ((rows_piece hP hF hS).seq (ball_piece hP hF hS))
+  (rho_piece hF).seq ((rows_piece hF).seq (ball_piece hP hF hS))
 
 end
 

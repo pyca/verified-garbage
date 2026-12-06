@@ -167,11 +167,11 @@ theorem maskPre_ok {res : Reg} (hres : res ≠ .r12) {a : Ptr} (ha : argOk (.ptr
   · simp only [RegUpd.gpr_write, ite_true]
   · simp only [RegUpd.gpr_write, reduceCtorEq, ite_false]
 
-/-- The polynomial at `a` masked by `res`, 0 or 1; `r3` is kept. -/
-theorem maskR_ok {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site L Wb STK s) {res : Reg}
-    (hres : res ≠ .r12) {a : Ptr} (pa : PtrIn L a 1024) (hw : ix a.1 ∈ Wb) (hr : s.gpr res = 0 ∨ s.gpr res = 1) :
+/-- The polynomial at `a` masked by `-res`; `r3` is kept. -/
+theorem maskR_gen {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site L Wb STK s) {res : Reg}
+    (hres : res ≠ .r12) {a : Ptr} (pa : PtrIn L a 1024) (hw : ix a.1 ∈ Wb) :
     WP isa (maskR res a) s fun s' => Kept (L.RL [tri a 1024]) s s' ∧ s'.gpr .r3 = s.gpr .r3 ∧
-      ∀ t < 256, coeffAt s'.mem (lpa L a) t = if s.gpr res = 1 then coeffAt s.mem (lpa L a) t else 0 := by
+      ∀ t < 256, coeffAt s'.mem (lpa L a) t = ((coeffAt s.mem (lpa L a) t).setWidth 64 &&& (0 - s.gpr res)).setWidth 32 := by
   have gb := hs.val pa.1
   simp only [argVal] at gb
   have cw := hs.cwE pa hw
@@ -180,7 +180,14 @@ theorem maskR_ok {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site L 
   rw [gb] at g4
   refine WP.mono (mask_loop (by rw [o₁.wr]; exact cw) g4 g5 g12) fun s' ⟨k, r3, co⟩ => ⟨?_, r3.trans g3, fun t ht => ?_⟩
   · exact (o₁.kept _).trans k
-  · rw [co t ht, o₁.mem, and_mask hr]
+  · rw [co t ht, o₁.mem]
+
+/-- The polynomial at `a` masked by `res`, 0 or 1; `r3` is kept. -/
+theorem maskR_ok {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site L Wb STK s) {res : Reg}
+    (hres : res ≠ .r12) {a : Ptr} (pa : PtrIn L a 1024) (hw : ix a.1 ∈ Wb) (hr : s.gpr res = 0 ∨ s.gpr res = 1) :
+    WP isa (maskR res a) s fun s' => Kept (L.RL [tri a 1024]) s s' ∧ s'.gpr .r3 = s.gpr .r3 ∧
+      ∀ t < 256, coeffAt s'.mem (lpa L a) t = if s.gpr res = 1 then coeffAt s.mem (lpa L a) t else 0 :=
+  WP.mono (maskR_gen hs hres pa hw) fun _ ⟨k, r3, co⟩ => ⟨k, r3, fun t ht => by rw [co t ht, and_mask hr]⟩
 
 theorem mask_ok {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site L Wb STK s) {a : Ptr}
     (pa : PtrIn L a 1024) (hw : ix a.1 ∈ Wb) (hr : s.gpr .r3 = 0 ∨ s.gpr .r3 = 1) :
