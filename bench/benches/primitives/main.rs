@@ -77,7 +77,7 @@ mod ecdh_p224;
 mod ecdh_p256;
 mod ecdh_p384;
 mod ecdh_p521;
-mod protonx;
+mod protoz;
 mod protony;
 mod ecdh_secp256k1;
 mod ecdsa_brainpoolp224r1;
@@ -762,7 +762,7 @@ benches! {
     (ecdh_p256::USES, ecdh_p256::bench),
     (ecdh_p384::USES, ecdh_p384::bench),
     (ecdh_p521::USES, ecdh_p521::bench),
-    (protonx::USES, protonx::bench),
+    (protoz::USES, protoz::bench),
     (protony::USES, protony::bench),
 }
 
