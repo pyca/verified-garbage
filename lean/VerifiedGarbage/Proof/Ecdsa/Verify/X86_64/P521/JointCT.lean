@@ -177,8 +177,8 @@ def satState : State where
   wr := [⟨0x8000, 16384⟩]
   syms _ := 0x100000
 
-theorem sat_spec24 :
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521v.combConsts) 24
+theorem sat_spec32 :
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521v.combConsts) 32
       Spec.Ecdsa.P521.scratchWords).pre satState := by
   have held : ∀ i < p521GW.length, satState.mem.readW (satState.syms "VG_P521_GTAB" +
       BitVec.ofNat 64 (8 * i)) 64 = p521GW.getD i 0 := satMemG_held

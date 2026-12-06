@@ -33,19 +33,6 @@ theorem joint_add_layout : JointAddLayout publicJoint 16384 := by
   refine ⟨joint_lookup_layout,?_,by decide,by decide,by decide,by decide,⟨fun _ h => (by cases h), fun _ h => (by cases h)⟩⟩
   constructor <;> decide +kernel
 
-theorem joint_adx_layout : JointLayout publicJointAdx 16384 :=
-  ⟨⟨joint_lay.le,joint_lay.apart,joint_lay.mo,joint_lay.tmp⟩,Or.inr (Or.inr rfl),
-    joint_layout.stableBounds,joint_layout.stableSep,joint_layout.gw⟩
-
-theorem joint_adx_lookup_layout : JointLookupLayout publicJointAdx 16384 :=
-  ⟨joint_adx_layout,rfl,rfl,by decide,by decide,by decide,by decide,by decide,by decide,
-    by decide,by decide,by decide,by decide⟩
-
-theorem joint_adx_add_layout : JointAddLayout publicJointAdx 16384 :=
-  ⟨joint_adx_lookup_layout,joint_add_layout.addApart,joint_add_layout.cache2Apart,
-    joint_add_layout.cache3Apart,joint_add_layout.accumNodup,joint_add_layout.copyApart,
-    ⟨fun _ h => (by cases h), fun _ h => (by cases h)⟩⟩
-
 private theorem naf_lay : Lay publicJoint.K.M 16384 (·∈nafSlots publicJoint.K) := by
   have hs : ∀ x∈nafSlots publicJoint.K,x∈jointSlots publicJoint := fun _ hx =>
     List.mem_append_left _ (List.mem_append_left _ hx)
@@ -66,19 +53,9 @@ theorem joint_adx_naf_layout : NafLay publicJointAdx.K 16384 :=
     joint_naf_layout.ro,joint_naf_layout.nodup,joint_naf_layout.tbl,joint_naf_layout.bits,
     joint_naf_layout.bits_w,joint_naf_layout.bits_tmp,rfl,rfl,rfl,rfl⟩
 
-theorem joint_adx_init_layout : JointInitLayout publicJointAdx 16384 :=
-  ⟨joint_adx_layout,joint_adx_naf_layout,by decide,by decide,by decide,by decide,by decide,
-    joint_init_layout.bitsSep,joint_init_layout.cacheSmall,joint_init_layout.cacheFar,
-    fun _ _ h => by cases h⟩
-
 theorem joint_prep_layout : JointPrepLayout publicJoint 16384
     (p521v.sl Impl.Ecdsa.Verify.X86_64.U)
     (p521v.sl Impl.Ecdsa.Verify.X86_64.V) := by
-  constructor <;> decide
-
-theorem joint_adx_prep_layout : JointPrepLayout publicJointAdx 16384
-    (p521vx.sl Impl.Ecdsa.Verify.X86_64.U)
-    (p521vx.sl Impl.Ecdsa.Verify.X86_64.V) := by
   constructor <;> decide
 
 end VG.Proof.P521.X86_64

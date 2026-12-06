@@ -41,8 +41,8 @@ materialize_shared jointVerifyP521Erased
 
 /-- `InlineOkN`, calls nested three deep (the end of the additions calls the doubling, which
 calls the products). -/
-theorem jointVerifyP521_inlineOk : jointVerifyP521.InlineOkN 3 = true :=
-  Code.inlineOkN_of_erase (show jointVerifyP521Erased.InlineOkN 3 = true by lit_decide)
+theorem jointVerifyP521_inlineOk : jointVerifyP521.InlineOkN 4 = true :=
+  Code.inlineOkN_of_erase (show jointVerifyP521Erased.InlineOkN 4 = true by lit_decide)
 
 theorem jointVerifyP521_inlineAll : jointVerifyP521.inlineAll = jointVerifyP521F.inline := by kernel_rfl
 
