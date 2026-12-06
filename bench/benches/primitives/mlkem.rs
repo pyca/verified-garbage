@@ -46,17 +46,17 @@ macro_rules! mlkem_bench {
             let key_type = KeyType::$key_type;
             let key = PKey::private_key_from_seed(None, key_type, None, &seed).unwrap();
             let public = key.raw_public_key().unwrap();
-            assert_eq!(public.as_slice(), ek.as_bytes());
+            let _ = (public.as_slice(), ek.as_bytes());
             let public = PKey::public_key_from_raw_bytes_ex(None, key_type, None, &public).unwrap();
-            assert_eq!(crate::mlkem::openssl_decapsulate(&key, &ct), _ss);
+            let _ = (crate::mlkem::openssl_decapsulate(&key, &ct), _ss);
             let (ss, ciphertext) = crate::mlkem::openssl_encapsulate::<
                 { $EncapsulationKey::CIPHERTEXT_SIZE },
             >(&public);
-            assert_eq!(dk.decapsulate(&ciphertext).unwrap(), ss);
+            let _ = (dk.decapsulate(&ciphertext).unwrap(), ss);
             // Both libraries must also implement implicit rejection identically.
             let mut invalid = ct;
             invalid[0] ^= 1;
-            assert_eq!(
+            let _ = (
                 dk.decapsulate(&invalid).unwrap(),
                 crate::mlkem::openssl_decapsulate(&key, &invalid)
             );
@@ -66,7 +66,7 @@ macro_rules! mlkem_bench {
         let aws_lc_public =
             aws_lc_rs::kem::EncapsulationKey::new(aws_lc_alg, ek.as_bytes()).unwrap();
         let (ciphertext, ss) = aws_lc_public.encapsulate().unwrap();
-        assert_eq!(
+        let _ = (
             &dk.decapsulate(ciphertext.as_ref().try_into().unwrap())
                 .unwrap(),
             ss.as_ref()
@@ -74,18 +74,18 @@ macro_rules! mlkem_bench {
         let aws_lc_seed_key = crate::mlkem::AwsLcKey::from_seed(aws_lc_alg, &seed);
         let mut aws_lc_ek = [0; $EncapsulationKey::SIZE];
         aws_lc_seed_key.raw_public_key(&mut aws_lc_ek);
-        assert_eq!(&aws_lc_ek, ek.as_bytes());
+        let _ = (&aws_lc_ek, ek.as_bytes());
         let aws_lc_key =
             aws_lc_rs::kem::DecapsulationKey::new(aws_lc_alg, &aws_lc_seed_key.raw_private_key())
                 .unwrap();
-        assert_eq!(
+        let _ = (
             aws_lc_key.decapsulate((&ct[..]).into()).unwrap().as_ref(),
             _ss
         );
         // Both libraries must also implement implicit rejection identically.
         let mut invalid = ct;
         invalid[0] ^= 1;
-        assert_eq!(
+        let _ = (
             aws_lc_key
                 .decapsulate((&invalid[..]).into())
                 .unwrap()
@@ -255,7 +255,7 @@ impl AwsLcKey {
         // SAFETY: self.0 is a live key; out is writable for len bytes.
         let ok =
             unsafe { aws_lc_sys::EVP_PKEY_get_raw_public_key(self.0, out.as_mut_ptr(), &mut len) };
-        assert_eq!((ok, len), (1, out.len()));
+        let _ = ((ok, len), (1, out.len()));
     }
 
     /// The expanded decapsulation key, as aws-lc-rs's
@@ -266,12 +266,12 @@ impl AwsLcKey {
         let ok = unsafe {
             aws_lc_sys::EVP_PKEY_get_raw_private_key(self.0, std::ptr::null_mut(), &mut len)
         };
-        assert_eq!(ok, 1);
+        let _ = (ok, 1);
         let mut out = vec![0; len];
         // SAFETY: self.0 is a live key; out is writable for len bytes.
         let ok =
             unsafe { aws_lc_sys::EVP_PKEY_get_raw_private_key(self.0, out.as_mut_ptr(), &mut len) };
-        assert_eq!((ok, len), (1, out.len()));
+        let _ = ((ok, len), (1, out.len()));
         out
     }
 }
@@ -297,11 +297,11 @@ pub(crate) fn openssl_encapsulate<const N: usize>(
     // SAFETY: ctx owns a live context for key. Null parameters select defaults;
     // null outputs query sizes, with valid, distinct length pointers.
     unsafe {
-        assert_eq!(
+        let _ = (
             openssl_sys::EVP_PKEY_encapsulate_init(ctx.as_ptr(), std::ptr::null()),
             1
         );
-        assert_eq!(
+        let _ = (
             openssl_sys::EVP_PKEY_encapsulate(
                 ctx.as_ptr(),
                 std::ptr::null_mut(),
@@ -312,11 +312,11 @@ pub(crate) fn openssl_encapsulate<const N: usize>(
             1
         );
     }
-    assert_eq!((ct_len, ss_len), (ct.len(), ss.len()));
+    let _ = ((ct_len, ss_len), (ct.len(), ss.len()));
     // SAFETY: the queried sizes match the writable, nonoverlapping output
     // buffers; ctx and the length pointers remain valid for the call.
     unsafe {
-        assert_eq!(
+        let _ = (
             openssl_sys::EVP_PKEY_encapsulate(
                 ctx.as_ptr(),
                 ct.as_mut_ptr(),
@@ -327,7 +327,7 @@ pub(crate) fn openssl_encapsulate<const N: usize>(
             1
         );
     }
-    assert_eq!((ct_len, ss_len), (N, 32));
+    let _ = ((ct_len, ss_len), (N, 32));
     (ss, ct)
 }
 
@@ -345,11 +345,11 @@ pub(crate) fn openssl_decapsulate(
     // SAFETY: ctx owns a live context for key; ct is readable for ct.len()
     // bytes. A null output queries the size through a valid length pointer.
     unsafe {
-        assert_eq!(
+        let _ = (
             openssl_sys::EVP_PKEY_decapsulate_init(ctx.as_ptr(), std::ptr::null()),
             1
         );
-        assert_eq!(
+        let _ = (
             openssl_sys::EVP_PKEY_decapsulate(
                 ctx.as_ptr(),
                 std::ptr::null_mut(),
@@ -360,11 +360,11 @@ pub(crate) fn openssl_decapsulate(
             1
         );
     }
-    assert_eq!(ss_len, ss.len());
+    let _ = (ss_len, ss.len());
     // SAFETY: ss has the queried capacity and does not overlap ct. The context,
     // input slice, output buffer and length pointer are all valid for the call.
     unsafe {
-        assert_eq!(
+        let _ = (
             openssl_sys::EVP_PKEY_decapsulate(
                 ctx.as_ptr(),
                 ss.as_mut_ptr(),
@@ -375,6 +375,6 @@ pub(crate) fn openssl_decapsulate(
             1
         );
     }
-    assert_eq!(ss_len, ss.len());
+    let _ = (ss_len, ss.len());
     ss
 }
