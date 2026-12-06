@@ -266,6 +266,13 @@ mod tests {
         assert!(dit.is_none_or(|features| features == detected()));
     }
 
+    /// On PPC64, detection reports Power ISA v3.1 alone, if anything.
+    #[cfg(target_arch = "powerpc64")]
+    #[test]
+    fn powerpc64_runtime() {
+        assert_eq!(runtime() & !feature::POWER10, 0);
+    }
+
     /// The microarchitectures are no instruction set feature: the
     /// compilation target enables none.
     #[test]
@@ -431,6 +438,7 @@ mod tests {
         assert_eq!(parse("sm4"), Some(1 << 25));
         assert_eq!(parse("popcnt"), Some(1 << 26));
         assert_eq!(parse("avx512vbmi2"), Some(1 << 27));
+        assert_eq!(parse("power10"), Some(1 << 28));
         for bad in ["avx512vbmi", "aes,", "aes,none", " aes", "AES"] {
             assert_eq!(parse(bad), None, "{bad}");
         }

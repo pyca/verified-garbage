@@ -57,6 +57,9 @@ pub mod feature {
     pub const SM4: u32 = 1 << 25;
     pub const POPCNT: u32 = 1 << 26;
     pub const AVX512VBMI2: u32 = 1 << 27;
+    /// Power ISA v3.1, POWER10's (whose vector instructions Rust's
+    /// unstable `power10-vector` target feature names).
+    pub const POWER10: u32 = 1 << 28;
 }
 
 /// The bits of [`feature`] that are microarchitectures, not instruction

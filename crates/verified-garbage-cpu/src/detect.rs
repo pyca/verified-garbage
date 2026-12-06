@@ -9,7 +9,8 @@
 // x86 and x86-64; on AArch64, from the operating system with the `std`
 // feature, and otherwise from the target features compiled for; on ARMv7, from
 // the operating system compiled for (`umaal`, on those that run on A-profile
-// cores alone). Each object chooses its implementation when it is created. A
+// cores alone); on PPC64, from Linux's auxiliary vector with the `std`
+// feature. Each object chooses its implementation when it is created. A
 // feature without a bit in `feature` cannot be named in a constant, so cannot
 // be checked for by mistake.
 //
@@ -56,7 +57,7 @@ use crate::feature;
 
 /// Each feature's name and bit, for reading `VG_CPU_FEATURES` and for the
 /// tests: bit `i` is `NAMES[i]`'s.
-pub const NAMES: [(&str, u32); 28] = [
+pub const NAMES: [(&str, u32); 29] = [
     ("ssse3", feature::SSSE3),
     ("sha", feature::SHA),
     ("aes", feature::AES),
@@ -85,6 +86,7 @@ pub const NAMES: [(&str, u32); 28] = [
     ("sm4", feature::SM4),
     ("popcnt", feature::POPCNT),
     ("avx512vbmi2", feature::AVX512VBMI2),
+    ("power10", feature::POWER10),
 ];
 
 /// Each feature that `decode` reports only with others, and those others:
@@ -203,7 +205,9 @@ pub const COMPILED: Features = Features(
 /// None on the other targets: on ARMv7, `umaal` is no target feature, but
 /// what `runtime` assumes of the operating systems compiled for, and its
 /// bit only lets `VG_CPU_FEATURES` turn off the code that needs it (see the
-/// comment at the top of this file); the others detect none.
+/// comment at the top of this file); on PPC64, Rust's `power10-vector` is an
+/// unstable target feature, which `cfg!` does not report on stable Rust; the
+/// others detect none.
 #[cfg(not(any(target_arch = "x86", target_arch = "x86_64", target_arch = "aarch64")))]
 pub const COMPILED: Features = Features(0);
 
@@ -629,13 +633,34 @@ pub fn runtime() -> u32 {
     feature::UMAAL
 }
 
+/// PPC64's `power10`, Power ISA v3.1 (POWER10's), asked of Linux through
+/// `std`: the `PPC_FEATURE2_ARCH_3_1`
+/// bit (`0x0004_0000`) of the auxiliary vector's `AT_HWCAP2` (26), as
+/// Linux's `arch/powerpc/include/uapi/asm/cputable.h` and
+/// `include/uapi/linux/auxvec.h` define them, read from `/proc/self/auxv`
+/// (Rust's `is_powerpc64_feature_detected!` is unstable). On an operating
+/// system without that file, none.
+#[cfg(all(target_arch = "powerpc64", feature = "std"))]
+pub fn runtime() -> u32 {
+    const AT_HWCAP2: u64 = 26;
+    const PPC_FEATURE2_ARCH_3_1: u64 = 0x0004_0000;
+    let word = |b: &[u8]| u64::from_ne_bytes(b.try_into().unwrap_or_default());
+    let auxv = std::fs::read("/proc/self/auxv").unwrap_or_default();
+    let arch_3_1 = (auxv.chunks_exact(16))
+        .any(|e| word(&e[..8]) == AT_HWCAP2 && word(&e[8..]) & PPC_FEATURE2_ARCH_3_1 != 0);
+    u32::from(arch_3_1) * feature::POWER10
+}
+
 /// No features are detected on the other targets: on ARMv7 without an
 /// operating system that runs on A-profile cores alone, `umaal` is not
-/// assumed.
+/// assumed, and on PPC64 without `std`, this `no_std` crate cannot ask the
+/// operating system (and Rust's `power10-vector` target feature, which
+/// would say the compilation target has it, is unstable).
 #[cfg(not(any(
     target_arch = "x86",
     target_arch = "x86_64",
     target_arch = "aarch64",
+    all(target_arch = "powerpc64", feature = "std"),
     all(
         target_arch = "arm",
         any(
