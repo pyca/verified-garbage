@@ -13,11 +13,30 @@ pub(crate) unsafe extern "C" fn vg_mlkem_add() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwYAEIVnk4cX0A=="
+lui a5, 1
+addi a5, a5, -767
+lui a6, 15
+addi a6, a6, 767
+slli t0, a6, 32
+or a6, a6, t0
+addi a7, zero, 1
+slli t0, a7, 32
+or a7, a7, t0
+addi a2, a0, 1024
 20:
-.base64 "g2YFAAPnBQC6lp2OE9f2Q32PupYUwREFkQV9Fg=="
-bnez a2, 20b
-.base64 "goA="
+ld a3, 0(a0)
+ld a4, 0(a1)
+add a3, a3, a4
+add a4, a3, a6
+srli a4, a4, 16
+and a4, a4, a7
+mul a4, a4, a5
+sub a3, a3, a4
+sd a3, 0(a0)
+addi a0, a0, 8
+addi a1, a1, 8
+bne a0, a2, 20b
+ret
 .option pop"#,
     )
 }
