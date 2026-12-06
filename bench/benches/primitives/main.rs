@@ -77,6 +77,7 @@ mod ecdh_p224;
 mod ecdh_p256;
 mod ecdh_p384;
 mod ecdh_p521;
+mod protom;
 mod ecdh_secp256k1;
 mod ecdsa_brainpoolp224r1;
 mod ecdsa_brainpoolp256r1;
@@ -760,6 +761,7 @@ benches! {
     (ecdh_p256::USES, ecdh_p256::bench),
     (ecdh_p384::USES, ecdh_p384::bench),
     (ecdh_p521::USES, ecdh_p521::bench),
+    (protom::USES, protom::bench),
 }
 
 /// Runs the benchmarks that use any of the modules in `$VG_BENCH_MODULES`
