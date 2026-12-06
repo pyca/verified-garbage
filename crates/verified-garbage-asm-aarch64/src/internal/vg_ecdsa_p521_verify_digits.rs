@@ -181,9 +181,9 @@ cbnz x2, 212f
 b 213f
 212:
 .inst 0xd347fc43,0xd378dc64,0xcb040042,0xd2800004,0xcb030083,0xca030042,0xcb030042,0x91000442
-.inst 0xd341fc42,0xd37ff842,0xd1000842,0xd2801203,0x9b037c42",
-        concat!("adrp x16, ", vg_sym_page!("{VG_P521_COMB}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{VG_P521_COMB}")),
+.inst 0xd341fc42,0xd1000442,0xd2801203,0x9b037c42",
+        concat!("adrp x16, ", vg_sym_page!("{VG_P521_GTAB}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{VG_P521_GTAB}")),
         r".inst 0x8b020210,0xf9400204,0xf902f004,0xf9400604,0xf902f404,0xf9400a04,0xf902f804,0xf9400e04
 .inst 0xf902fc04,0xf9401204,0xf9030004,0xf9401604,0xf9030404,0xf9401a04,0xf9030804,0xf9401e04
 .inst 0xf9030c04,0xf9402204,0xf9031004,0xf9402604,0xf9031404,0xf9402a04,0xf9031804,0xf9402e04
@@ -328,6 +328,6 @@ b 217f
         vg_p521_sqr_mod_p = sym crate::ec_p521_compressed::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
         vg_p521_prod_mod_p = sym crate::ec_p521_compressed::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
         vg_p521_window_double = sym crate::ecdsa_p521::vg_p521_window_double::vg_p521_window_double,
-        VG_P521_COMB = sym crate::consts::VG_P521_COMB,
+        VG_P521_GTAB = sym crate::consts::VG_P521_GTAB,
     )
 }

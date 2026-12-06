@@ -1743,12 +1743,12 @@ vg_ecdsa_p521_verify:
 	ldr x12, [x0, #2568]
 	ldr x13, [x0, #2576]
 	movz x14, #0, lsl #0
-	movz x15, #127, lsl #0
-	movz x21, #64, lsl #0
+	movz x15, #511, lsl #0
+	movz x21, #256, lsl #0
 	movz x22, #0, lsl #0
 	movz x23, #1, lsl #0
 	movz x19, #577, lsl #0
-	add x20, x0, #3304
+	add x20, x0, #1072
 28:
 	and x1, x5, x23
 	cbnz x1, 29f
@@ -1761,7 +1761,9 @@ vg_ecdsa_p521_verify:
 	sub x2, x2, x3
 210:
 	strb w2, [x20, #0]
-	add x20, x20, #1
+	lsr x3, x2, #8
+	strb w3, [x20, #1]
+	add x20, x20, #2
 	lsr x3, x2, #63
 	sub x3, x22, x3
 	subs x5, x5, x2
@@ -1801,7 +1803,7 @@ vg_ecdsa_p521_verify:
 	movz x22, #0, lsl #0
 	movz x23, #1, lsl #0
 	movz x19, #577, lsl #0
-	add x20, x0, #1072
+	add x20, x0, #3304
 211:
 	and x1, x5, x23
 	cbnz x1, 212f
@@ -2080,7 +2082,7 @@ vg_ecdsa_p521_verify:
 215:
 	bl {vg_p521_dbl58}
 	umov x16, v30.d[0]
-	movz x17, #3025, lsl #0
+	movz x17, #793, lsl #0
 	sub x17, x0, x17
 	add x17, x17, x16
 	ldrb w10, [x17, #0]
@@ -2206,28 +2208,30 @@ vg_ecdsa_p521_verify:
 219:
 217:
 	umov x16, v30.d[0]
-	movz x17, #793, lsl #0
+	movz x17, #3026, lsl #0
 	sub x17, x0, x17
 	add x17, x17, x16
+	add x17, x17, x16
 	ldrb w10, [x17, #0]
+	ldrb w16, [x17, #1]
 	ldr x11, [x0, #1080]
 	cbnz x10, 220f
 	b 221f
 220:
-	lsr x16, x10, #7
+	lsr x16, x16, #7
 	lsr x17, x10, #1
 	movz x22, #0, lsl #0
 	sub x22, x22, x16
 	eor x17, x17, x22
-	movz x22, #63, lsl #0
+	movz x22, #127, lsl #0
 	and x17, x17, x22
 	movz x22, #1, lsl #0
 	sub x16, x22, x16
 	lsl x10, x16, #3
-	movz x16, #288, lsl #0
+	movz x16, #144, lsl #0
 	mul x17, x17, x16
-	adrp x16, {VG_P521_COMB}
-	add x16, x16, {VG_P521_COMB}
+	adrp x16, {VG_P521_GTAB}
+	add x16, x16, {VG_P521_GTAB}
 	add x17, x17, x16
 	ldp x1, x2, [x17, #0]
 	ldp x3, x4, [x17, #16]

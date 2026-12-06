@@ -31,26 +31,24 @@ open VG VG.AArch64 VG.Impl.Mont VG.Impl.Mont.AArch64 VG.Impl.Weierstrass VG.Impl
 open VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdsa.Verify.AArch64 VG.Proof.Mont VG.Proof.Mont.AArch64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 open VG.Proof.Ed25519.AArch64 (Keeps read_x)
-def fixedAddress : List Instr := [.lsl .x .x2 .x2 1,.subImm .x .x2 .x2 2,.movz .x .x3 144 0,
- .mul .x .x2 .x2 .x3,.adrSym .x16 "VG_P521_COMB",.add .x .x16 .x16 .x2]
+def fixedAddress : List Instr := [.subImm .x .x2 .x2 1,.movz .x .x3 144 0,
+ .mul .x .x2 .x2 .x3,.adrSym .x16 "VG_P521_GTAB",.add .x .x16 .x16 .x2]
 def fixedLoadBody : List Instr := fixedAddress ++ Joint.loadWords P521Joint.K.E.x 18 ++
  copy 9 P521Joint.K.E.z (p521.sl ONEP)
 private theorem syms_write (s : State) (sz : Size) (r : Reg) (x : BitVec sz.bits) :
  (s.write sz r x).syms=s.syms := rfl
 theorem fixedAddress_ok {s : State} {a : Nat} {T : Addr}
- (ha : 1≤a) (h2 : s.gpr .x2=BitVec.ofNat 64 a) (ht : s.syms "VG_P521_COMB"=T) :
+ (ha : 1≤a) (h2 : s.gpr .x2=BitVec.ofNat 64 a) (ht : s.syms "VG_P521_GTAB"=T) :
  WP isa (.block fixedAddress) s fun t =>
- t.gpr .x16=T+BitVec.ofNat 64 (288*(a-1)) ∧ Keeps [.x2,.x3,.x16] s t := by
+ t.gpr .x16=T+BitVec.ofNat 64 (144*(a-1)) ∧ Keeps [.x2,.x3,.x16] s t := by
  apply WP.of_runBlock
  simp only [fixedAddress,runBlock_cons,runStep_some,runBlock_nil,exec,read_x,
  RegUpd.gpr_write,syms_write,BitVec.setWidth_eq,Size.bits,h2,ht,
- show 1<64 by decide,show 2<4096 by decide,show 16*0<64 by decide,
+ show 1<4096 by decide,show 16*0<64 by decide,
  ite_true,ite_false,reduceCtorEq,Option.some.injEq,exists_eq_left']
  refine ⟨?_,?_,rfl,rfl,rfl,rfl⟩
- · simp only [Nat.mul_zero,BitVec.shiftLeft_zero]
-   rw [BitVec.shiftLeft_eq_mul_twoPow]
-   change T + ((BitVec.ofNat 64 a * BitVec.ofNat 64 2 - BitVec.ofNat 64 2) * BitVec.ofNat 64 144) = _
-   rw [←BitVec.ofNat_mul,BitVec.ofNat_sub_ofNat_of_le (a*2) 2 (by decide) (by omega_using [ha]),←BitVec.ofNat_mul]
+ · change T + ((BitVec.ofNat 64 a - BitVec.ofNat 64 1) * BitVec.ofNat 64 144) = _
+   rw [BitVec.ofNat_sub_ofNat_of_le a 1 (by decide) (by omega_using [ha]),←BitVec.ofNat_mul]
    congr 2
    omega_using []
  · intro r hr
@@ -59,7 +57,7 @@ theorem fixedAddress_ok {s : State} {a : Nat} {T : Addr}
 /-- Loading x and y and copying the Montgomery one initializes an affine point. -/
 theorem fixedLoadBody_ok {s : State} {base T : Addr} {size a : Nat}
     (hs : Scr s base size) (ha : 1≤a) (h2 : s.gpr .x2=BitVec.ofNat 64 a)
-    (ht : s.syms "VG_P521_COMB"=T) (hy : P521Joint.K.E.y=P521Joint.K.E.x+72)
+    (ht : s.syms "VG_P521_GTAB"=T) (hy : P521Joint.K.E.y=P521Joint.K.E.x+72)
     (hd : P521Joint.K.E.x+144≤size) (hd8 : P521Joint.K.E.x%8=0)
     (hz : P521Joint.K.E.z+72≤size) (hz8 : P521Joint.K.E.z%8=0)
     (hone : (p521.sl ONEP)+72≤size) (hone8 : (p521.sl ONEP)%8=0)
@@ -67,12 +65,12 @@ theorem fixedLoadBody_ok {s : State} {base T : Addr} {size a : Nat}
     (hsep1 : P521Joint.K.E.x+144≤(p521.sl ONEP) ∨ (p521.sl ONEP)+72≤P521Joint.K.E.x)
     (hsepz : P521Joint.K.E.z≤(p521.sl ONEP) ∨ (p521.sl ONEP)+72≤P521Joint.K.E.z)
     (hr : ∀ i<18, InRegions (s.rd++s.wr)
-      (T+BitVec.ofNat 64 (288*(a-1))+BitVec.ofNat 64 (8*i)) 8)
+      (T+BitVec.ofNat 64 (144*(a-1))+BitVec.ofNat 64 (8*i)) 8)
     (hout : ∀ i<18, ∀ b<8, size≤ofs base
-      (T+BitVec.ofNat 64 (288*(a-1))+BitVec.ofNat 64 (8*i)+BitVec.ofNat 64 b)) :
+      (T+BitVec.ofNat 64 (144*(a-1))+BitVec.ofNat 64 (8*i)+BitVec.ofNat 64 b)) :
     WP isa (.block fixedLoadBody) s fun t =>
-      wordsVal t.mem base P521Joint.K.E.x 9=wordsVal s.mem (T+BitVec.ofNat 64 (288*(a-1))) 0 9 ∧
-      wordsVal t.mem base P521Joint.K.E.y 9=wordsVal s.mem (T+BitVec.ofNat 64 (288*(a-1))) 72 9 ∧
+      wordsVal t.mem base P521Joint.K.E.x 9=wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 0 9 ∧
+      wordsVal t.mem base P521Joint.K.E.y 9=wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 72 9 ∧
       wordsVal t.mem base P521Joint.K.E.z 9=wordsVal s.mem base (p521.sl ONEP) 9 ∧
       KeepRegs [.x1,.x2,.x3,.x4,.x16] s t ∧
       Unch base [(P521Joint.K.E.x,144),(P521Joint.K.E.z,72)] s.mem t.mem := by
@@ -84,10 +82,10 @@ theorem fixedLoadBody_ok {s : State} {base T : Addr} {size a : Nat}
   refine WP.mono (copy_ok 9 ((hs.of_keeps kb (by decide)).of_keepRegs kd (by decide))
     hz hone hz8 hone8 hsepz) fun t ⟨zt,kt,ot⟩ => ?_
   have hn := hs.nowrap
-  have wx : wordsVal d.mem base P521Joint.K.E.x 9=wordsVal s.mem (T+BitVec.ofNat 64 (288*(a-1))) 0 9 := by
+  have wx : wordsVal d.mem base P521Joint.K.E.x 9=wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 0 9 := by
     refine wordsVal_of_words₂ _ _ _ fun i hi => ?_
     simpa only [Nat.zero_add,kb.mem] using wd i (by omega_using [hi])
-  have wy : wordsVal d.mem base P521Joint.K.E.y 9=wordsVal s.mem (T+BitVec.ofNat 64 (288*(a-1))) 72 9 := by
+  have wy : wordsVal d.mem base P521Joint.K.E.y 9=wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 72 9 := by
     refine wordsVal_of_words₂ _ _ _ fun i hi => ?_
     rw [hy]
     have e := wd (9+i) (by omega_using [hi])
@@ -119,21 +117,21 @@ theorem fixedPoint_ok {s : State} {base T : Addr} {size a : Nat} {C : Curve}
     {Sl : Nat → Prop} {V : List Nat} {E : Nat → Fe C}
     (hL : Lay P521Joint.K.M size Sl) (hAl : Aligned P521Joint.K.M Sl) (hn : P521Joint.K.M.n=9)
     (hi : Inv P521Joint.K.M base size C.p Sl V E s)
-    (ha : 1≤a) (h2 : s.gpr .x2=BitVec.ofNat 64 a) (ht : s.syms "VG_P521_COMB"=T)
+    (ha : 1≤a) (h2 : s.gpr .x2=BitVec.ofNat 64 a) (ht : s.syms "VG_P521_GTAB"=T)
     (hy : P521Joint.K.E.y=P521Joint.K.E.x+72)
     (hD : ∀ x∈[P521Joint.K.E.x,P521Joint.K.E.y,P521Joint.K.E.z],Sl x)
     (hdz : P521Joint.K.E.x≠P521Joint.K.E.z) (hyz : P521Joint.K.E.y≠P521Joint.K.E.z)
     (hx1 : P521Joint.K.E.x≠(p521.sl ONEP)) (hy1 : P521Joint.K.E.y≠(p521.sl ONEP))
     (hOne : (p521.sl ONEP)∈V) (hOneVal : E (p521.sl ONEP)=1)
     (hr : ∀ i<18, InRegions (s.rd++s.wr)
-      (T+BitVec.ofNat 64 (288*(a-1))+BitVec.ofNat 64 (8*i)) 8)
+      (T+BitVec.ofNat 64 (144*(a-1))+BitVec.ofNat 64 (8*i)) 8)
     (hout : ∀ i<18, ∀ b<8, size≤ofs base
-      (T+BitVec.ofNat 64 (288*(a-1))+BitVec.ofNat 64 (8*i)+BitVec.ofNat 64 b))
-    (hxy : wordsVal s.mem (T+BitVec.ofNat 64 (288*(a-1))) 0 9<C.p ∧
-      wordsVal s.mem (T+BitVec.ofNat 64 (288*(a-1))) 72 9<C.p)
+      (T+BitVec.ofNat 64 (144*(a-1))+BitVec.ofNat 64 (8*i)+BitVec.ofNat 64 b))
+    (hxy : wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 0 9<C.p ∧
+      wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 72 9<C.p)
     {P : Point C} (hJ : InvJ C
-      (toM C.p (@HPow.hPow Nat Nat Nat (@instHPow Nat Nat (@instPowNat Nat instNatPowNat)) 2 (64*9)) (wordsVal s.mem (T+BitVec.ofNat 64 (288*(a-1))) 0 9))
-      (toM C.p (@HPow.hPow Nat Nat Nat (@instHPow Nat Nat (@instPowNat Nat instNatPowNat)) 2 (64*9)) (wordsVal s.mem (T+BitVec.ofNat 64 (288*(a-1))) 72 9)) 1 P) :
+      (toM C.p (@HPow.hPow Nat Nat Nat (@instHPow Nat Nat (@instPowNat Nat instNatPowNat)) 2 (64*9)) (wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 0 9))
+      (toM C.p (@HPow.hPow Nat Nat Nat (@instHPow Nat Nat (@instPowNat Nat instNatPowNat)) 2 (64*9)) (wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 72 9)) 1 P) :
     WP isa (.block fixedLoadBody) s fun t =>
       ProgKeep P521Joint.K.M base [P521Joint.K.E.x,P521Joint.K.E.y,P521Joint.K.E.z] s t ∧
       Inv P521Joint.K.M base size C.p Sl ([P521Joint.K.E.x,P521Joint.K.E.y,P521Joint.K.E.z]++V) (tmv C P521Joint.K.M.n base t) t ∧

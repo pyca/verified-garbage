@@ -973,12 +973,11 @@ vg_ecdsa_p521_verify_digits:
 	sub x2, x2, x3
 	add x2, x2, #1
 	lsr x2, x2, #1
-	lsl x2, x2, #1
-	sub x2, x2, #2
+	sub x2, x2, #1
 	movz x3, #144, lsl #0
 	mul x2, x2, x3
-	adrp x16, {VG_P521_COMB}
-	add x16, x16, {VG_P521_COMB}
+	adrp x16, {VG_P521_GTAB}
+	add x16, x16, {VG_P521_GTAB}
 	add x16, x16, x2
 	ldr x4, [x16, #0]
 	str x4, [x0, #1504]

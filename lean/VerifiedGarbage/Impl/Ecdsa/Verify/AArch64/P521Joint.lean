@@ -5,6 +5,8 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.DigitCall
 public import VerifiedGarbage.Impl.Ecdsa.P521.AArch64
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.PubNafWide
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.P521Point
+public import VerifiedGarbage.Impl.P521.GTable9
+public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 
 @[expose] public section
 
@@ -13,13 +15,27 @@ open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdsa.Verify.AArch64
 open VG.Impl.Mont VG.Impl.Mont.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 open Jacobian
 
+/-- Every other element, from the first. -/
+def odds {α : Type} : List α → List α
+  | a :: _ :: l => a :: odds l
+  | l => l
+
+/-- `[m]G` for odd `m` below 256, affine: the table of both the sum's methods. -/
+def gpoints : List (List (Nat × Nat)) := [odds (Impl.P521.p521G9.getD 0 [])]
+
+/-- `gpoints`'s words, in Montgomery's form. -/
+def gwords : List (BitVec 64) := tcombWords 9 p521.R p521.C.p gpoints
+
+/-- The table that the code reads. -/
+def consts : List (String × List (BitVec 64)) := [("VG_P521_GTAB", gwords)]
+
 def K : WinCfg := Cfg.packedNafQ p521
 def KG : WinCfg := {K with bits := slot 9 45}
 def prep7 : Prog isa := PubNafWide.prep KG (p521.sl U) 7
 
 def fixedLoad : List Instr :=
- Naf.digitIndex ++ [.lsl .x .x2 .x2 1,.subImm .x .x2 .x2 2,.movz .x .x3 144 0,
- .mul .x .x2 .x2 .x3,.adrSym .x16 "VG_P521_COMB",.add .x .x16 .x16 .x2] ++
+ Naf.digitIndex ++ [.subImm .x .x2 .x2 1,.movz .x .x3 144 0,
+ .mul .x .x2 .x2 .x3,.adrSym .x16 "VG_P521_GTAB",.add .x .x16 .x16 .x2] ++
  (List.range 18).flatMap (fun i => [.ldr .x .x4 .x16 (8*i),st .x4 (K.E.x+8*i)]) ++
  copy 9 K.E.z (p521.sl ONEP)
 def fixedEntry : Prog isa := .seq (.block fixedLoad) <|

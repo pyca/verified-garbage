@@ -231,6 +231,7 @@ structure Crv (C : Curve) : Prop where
   n3 : C.n % 32 < 17
   n5 : C.n % 64 < 33
   n4 : C.n < (2 ^ 64) ^ 8 * 2 ^ 9
+  n9 : 256 ≤ C.n
 
 variable {C : Curve}
 
