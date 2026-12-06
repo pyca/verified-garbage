@@ -41,9 +41,10 @@ structure PFacts (p : Params) : Prop where
   pk : p.pkLen = 32 + 320 * p.k
   sk : p.skLen = oT0 p + 416 * p.k
   scr32 : 32768 ≤ keyGenScratchWords p * 8
+  kl2 : p.k * p.ℓ % 2 = 0
 
 theorem pfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : PFacts p := by
-  rcases hp with rfl | rfl | rfl <;> exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+  rcases hp with rfl | rfl | rfl <;> exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
 
 /-- The size of signing's and verification's `scratch`, in bytes. -/
 abbrev scrLen (p : Params) : Nat := scratchWords p * 8
