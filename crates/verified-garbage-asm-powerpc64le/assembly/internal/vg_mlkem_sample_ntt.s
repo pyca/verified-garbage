@@ -64,6 +64,32 @@ vg_mlkem_sample_ntt:
 	li %r5, 0
 	li %r6, 168
 20:
+	lwz %r7, 0(%r3)
+	rldicr %r10, %r7, 52, 11
+	rldicl %r10, %r10, 12, 52
+	rldicr %r11, %r7, 40, 23
+	rldicl %r11, %r11, 12, 52
+	addi %r12, %r10, -3329
+	rldicl %r12, %r12, 1, 63
+	stw %r10, 0(%r4)
+	rldicr %r9, %r12, 2, 61
+	add %r4, %r4, %r9
+	add %r5, %r5, %r12
+	addi %r12, %r11, -3329
+	rldicl %r12, %r12, 1, 63
+	stw %r11, 0(%r4)
+	rldicr %r9, %r12, 2, 61
+	add %r4, %r4, %r9
+	add %r5, %r5, %r12
+	addi %r3, %r3, 3
+	addi %r6, %r6, -1
+	addi %r7, %r5, -255
+	addi %r8, %r6, -2
+	andc %r12, %r7, %r8
+	rldicl %r12, %r12, 1, 63
+	cmpldi %cr0, %r12, 0
+	bne %cr0, 20b
+21:
 	lbz %r7, 0(%r3)
 	lbz %r8, 1(%r3)
 	lbz %r9, 2(%r3)
@@ -79,31 +105,31 @@ vg_mlkem_sample_ntt:
 	rldicl %r7, %r7, 1, 63
 	and %r12, %r12, %r7
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 21f
+	beq %cr0, 22f
 	stw %r10, 0(%r4)
 	addi %r4, %r4, 4
 	addi %r5, %r5, 1
-21:
+22:
 	addi %r12, %r11, -3329
 	rldicl %r12, %r12, 1, 63
 	addi %r7, %r5, -256
 	rldicl %r7, %r7, 1, 63
 	and %r12, %r12, %r7
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 22f
+	beq %cr0, 23f
 	stw %r11, 0(%r4)
 	addi %r4, %r4, 4
 	addi %r5, %r5, 1
-22:
+23:
 	addi %r3, %r3, 3
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 20b
+	bne %cr0, 21b
 	rldicl %r0, %r5, 56, 8
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 23f
-	b 24f
-23:
+	beq %cr0, 24f
+	b 25f
+24:
 	li %r0, 0
 	std %r0, 0(%r31)
 	std %r0, 8(%r31)
@@ -154,7 +180,33 @@ vg_mlkem_sample_ntt:
 	addi %r4, %r30, 0
 	li %r5, 0
 	li %r6, 280
-25:
+26:
+	lwz %r7, 0(%r3)
+	rldicr %r10, %r7, 52, 11
+	rldicl %r10, %r10, 12, 52
+	rldicr %r11, %r7, 40, 23
+	rldicl %r11, %r11, 12, 52
+	addi %r12, %r10, -3329
+	rldicl %r12, %r12, 1, 63
+	stw %r10, 0(%r4)
+	rldicr %r9, %r12, 2, 61
+	add %r4, %r4, %r9
+	add %r5, %r5, %r12
+	addi %r12, %r11, -3329
+	rldicl %r12, %r12, 1, 63
+	stw %r11, 0(%r4)
+	rldicr %r9, %r12, 2, 61
+	add %r4, %r4, %r9
+	add %r5, %r5, %r12
+	addi %r3, %r3, 3
+	addi %r6, %r6, -1
+	addi %r7, %r5, -255
+	addi %r8, %r6, -2
+	andc %r12, %r7, %r8
+	rldicl %r12, %r12, 1, 63
+	cmpldi %cr0, %r12, 0
+	bne %cr0, 26b
+27:
 	lbz %r7, 0(%r3)
 	lbz %r8, 1(%r3)
 	lbz %r9, 2(%r3)
@@ -170,27 +222,27 @@ vg_mlkem_sample_ntt:
 	rldicl %r7, %r7, 1, 63
 	and %r12, %r12, %r7
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 26f
+	beq %cr0, 28f
 	stw %r10, 0(%r4)
 	addi %r4, %r4, 4
 	addi %r5, %r5, 1
-26:
+28:
 	addi %r12, %r11, -3329
 	rldicl %r12, %r12, 1, 63
 	addi %r7, %r5, -256
 	rldicl %r7, %r7, 1, 63
 	and %r12, %r12, %r7
 	cmpldi %cr0, %r12, 0
-	beq %cr0, 27f
+	beq %cr0, 29f
 	stw %r11, 0(%r4)
 	addi %r4, %r4, 4
 	addi %r5, %r5, 1
-27:
+29:
 	addi %r3, %r3, 3
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 25b
-24:
+	bne %cr0, 27b
+25:
 	rldicl %r3, %r5, 56, 8
 	ld %r0, 1704(%r31)
 	mtlr %r0

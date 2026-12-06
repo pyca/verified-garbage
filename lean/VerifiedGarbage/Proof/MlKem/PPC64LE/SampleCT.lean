@@ -139,13 +139,15 @@ theorem body_ct {N t : Nat} (ht : t < N) :
   · exact taint_block [] (fun a b hab => sp hab.1.ls hab.2.ls) (fun _ _ _ _ hr => absurd hr List.not_mem_nil)
       (by taint_decide)
 
-theorem loop_ct {N : Nat} (h0 : 0 < N) :
-    RelCT isa (fun a b => Inv N s₁ 0 a ∧ Inv N s₂ 0 b) (.loop rejBody (.nonzero .d .r6)) fun a b =>
+/-- The loop of `rejBody`, from the same chunk in both runs. -/
+theorem loop_ct {N : Nat} :
+    RelCT isa (fun a b => ∃ t < N, Inv N s₁ t a ∧ Inv N s₂ t b) (.loop rejBody (.nonzero .d .r6)) fun a b =>
       Inv N s₁ N a ∧ Inv N s₂ N b := by
+  refine RelCT.exists_ fun t₀ => ?_
   refine RelCT.mono (RelCT.loop (M := isa) (body := rejBody) (c := .nonzero .d .r6)
     (Q := fun a b => Inv N s₁ N a ∧ Inv N s₂ N b)
-    (fun n a b => ∃ t, t < N ∧ n = N - t ∧ Inv N s₁ t a ∧ Inv N s₂ t b) (fun n => ?_) N)
-    (fun a b hab => ⟨0, h0, rfl, hab⟩) (fun _ _ h => h)
+    (fun n a b => ∃ t, t < N ∧ n = N - t ∧ Inv N s₁ t a ∧ Inv N s₂ t b) (fun n => ?_) (N - t₀))
+    (fun a b ⟨ht, hab⟩ => ⟨t₀, ht, rfl, hab⟩) (fun _ _ h => h)
   refine RelCT.mono (P := fun a b => ∃ t, t < N ∧ n = N - t ∧ Inv N s₁ t a ∧ Inv N s₂ t b)
     (RelCT.exists_ fun t => ?_) (fun _ _ hab => hab) (fun _ _ h => h)
   by_cases ht : t < N
@@ -163,6 +165,56 @@ theorem loop_ct {N : Nat} (h0 : 0 < N) :
         exact ⟨N - (t + 1), by omega_using [ht, hn], t + 1, by omega_using [ht, this], rfl, i₁, i₂⟩
     · exact RelCT.of_false fun _ _ hab => hn hab.2.1
   · exact RelCT.of_false fun _ _ hab => ht hab.1
+
+/-- An iteration of the fast loop, in both runs alike. -/
+theorem fast_ct {N t : Nat} (ht : t + 1 < N) (hl : (Ls s₁ t).length ≤ 254) :
+    RelCT isa (fun a b => Inv N s₁ t a ∧ Inv N s₂ t b) fastBody fun a b =>
+      (Inv N s₁ (t + 1) a ∧ (a.gpr .r12 != 0) = decide ((Ls s₁ (t + 1)).length ≤ 254 ∧ t + 2 < N)) ∧
+      (Inv N s₂ (t + 1) b ∧ (b.gpr .r12 != 0) = decide ((Ls s₂ (t + 1)).length ≤ 254 ∧ t + 2 < N)) := by
+  have hp₁ := h.hp₁
+  have hp₂ := h.hp₂
+  have hl₂ : (Ls s₂ t).length ≤ 254 := by rw [← Ls_eq h]; exact hl
+  have sp : ∀ {a b : State} {L₁ L₂ : List Zq}, LS N s₁ L₁ a → LS N s₂ L₂ b → a.sp = b.sp :=
+    fun l₁ l₂ => by rw [l₁.env.sp, l₂.env.sp, h.sp]
+  refine relct_wp ?_ fun a b hab => ⟨fast_ok hp₁ ht hl hab.1, fast_ok hp₂ ht hl₂ hab.2⟩
+  refine RelCT.seq (R := fun (a b : State) => (Inv N s₁ t a ∧ a.gpr .r10 = D1 s₁ t ∧ a.gpr .r11 = D2 s₁ t) ∧
+      (Inv N s₂ t b ∧ b.gpr .r10 = D1 s₂ t ∧ b.gpr .r11 = D2 s₂ t)) (relct_wp ?_ fun a b hab =>
+    ⟨candW_ok hp₁ ht hab.1, candW_ok hp₂ ht hab.2⟩) ?_
+  · exact taint_block [.r3] (fun a b hab => sp hab.1.ls hab.2.ls) (fun a b hab r hr => by
+      rw [List.mem_singleton] at hr; subst hr; rw [hab.1.r3, hab.2.r3, S, S, h.scr]) (by taint_decide)
+  refine RelCT.seq (R := fun a b => F2 N s₁ t a ∧ F2 N s₂ t b) (relct_wp ?_ fun a b hab =>
+    ⟨fpiece2 hp₁ hl hab.1, fpiece2 hp₂ hl₂ hab.2⟩) ?_
+  · exact taint_block [.r4] (fun a b hab => sp hab.1.1.ls hab.2.1.ls) (fun a b hab r hr => by
+      rw [List.mem_singleton] at hr; subst hr
+      rw [hab.1.1.ls.r4, hab.2.1.ls.r4, A, A, h.a, Ls_eq h]) (by taint_decide)
+  refine RelCT.seq (R := fun a b => F3 N s₁ t a ∧ F3 N s₂ t b) (relct_wp ?_ fun a b hab =>
+    ⟨fpiece3 hp₁ hl hab.1, fpiece3 hp₂ hl₂ hab.2⟩) ?_
+  · exact taint_block [.r4] (fun a b hab => sp hab.1.ls hab.2.ls) (fun a b hab r hr => by
+      rw [List.mem_singleton] at hr; subst hr
+      rw [hab.1.ls.r4, hab.2.ls.r4, A, A, h.a, Ls_eq h, D1_eq h]) (by taint_decide)
+  · exact taint_block [] (fun a b hab => sp hab.1.ls hab.2.ls) (fun _ _ _ _ hr => absurd hr List.not_mem_nil)
+      (by taint_decide)
+
+/-- The fast loop, leaving both runs at the same chunk. -/
+theorem fastLoop_ct {N : Nat} (h0 : 1 < N) :
+    RelCT isa (fun a b => Inv N s₁ 0 a ∧ Inv N s₂ 0 b) (.loop fastBody (.nonzero .d .r12)) fun a b =>
+      ∃ t < N, Inv N s₁ t a ∧ Inv N s₂ t b := by
+  refine RelCT.mono (RelCT.loop (M := isa) (body := fastBody) (c := .nonzero .d .r12)
+    (Q := fun a b => ∃ t < N, Inv N s₁ t a ∧ Inv N s₂ t b)
+    (fun n a b => ∃ t, n = N - t ∧ t + 1 < N ∧ (Ls s₁ t).length ≤ 254 ∧ Inv N s₁ t a ∧ Inv N s₂ t b)
+    (fun n => ?_) N)
+    (fun a b hab => ⟨0, rfl, h0, by simp [Ls, sampleAfter], hab⟩) (fun _ _ h => h)
+  refine RelCT.exists_ fun t => ?_
+  by_cases hc : n = N - t ∧ t + 1 < N ∧ (Ls s₁ t).length ≤ 254
+  · refine RelCT.mono (P := fun a b => Inv N s₁ t a ∧ Inv N s₂ t b) (fast_ct h hc.2.1 hc.2.2)
+      (fun _ _ hab => hab.2.2.2) fun a b ⟨⟨i₁, z₁⟩, ⟨i₂, z₂⟩⟩ => ⟨?_, fun e => ?_, fun e => ?_⟩
+    · rw [eval_nonzero, eval_nonzero, z₁, z₂, Ls_eq h]
+    · exact ⟨t + 1, hc.2.1, i₁, i₂⟩
+    · have : (Ls s₁ (t + 1)).length ≤ 254 ∧ t + 2 < N := by
+        have e' : (a.gpr .r12 != 0) = true := by rw [eval_nonzero] at e; exact Option.some.inj e
+        rw [z₁] at e'; simpa using e'
+      exact ⟨N - (t + 1), by omega_using [hc.1, hc.2.1], t + 1, rfl, by omega_using [this.2], this.1, i₁, i₂⟩
+  · exact RelCT.of_false fun _ _ hab => hc ⟨hab.1, hab.2.1, hab.2.2.1⟩
 
 end
 
@@ -274,7 +326,7 @@ theorem try_ct {N : Nat} (hN' : N = 168 ∨ N = 280) :
   have hp₁ := h.hp₁
   have hp₂ := h.hp₂
   have hN : N ≤ 280 := by omega_using [hN']
-  have h0 : 0 < N := by omega_using [hN']
+  have h0 : 1 < N := by omega_using [hN']
   refine RelCT.seq (R := fun a b => E1 s₁ a ∧ E1 s₂ b) (relct_wp ?_ fun a b hab =>
     ⟨zero_ok hp₁ hab.1, zero_ok hp₂ hab.2⟩) ?_
   · exact taint_block [.r31] (fun a b hab => env_sp h hab.1 hab.2) (fun a b hab r hr => by
@@ -288,7 +340,7 @@ theorem try_ct {N : Nat} (hN' : N = 168 ∨ N = 280) :
       ⟨squeeze_phase hp₁ (by omega_using [hN']) hab.1.1 hab.1.2,
         squeeze_phase hp₂ (by omega_using [hN']) hab.2.1 hab.2.2⟩) ?_
   refine RelCT.seq (R := fun a b => Inv N s₁ 0 a ∧ Inv N s₂ 0 b) (relct_wp ?_ fun a b hab =>
-    ⟨init_ok hp₁ hN hab.1.1 hab.1.2, init_ok hp₂ hN hab.2.1 hab.2.2⟩) (loop_ct h h0)
+    ⟨init_ok hp₁ hN hab.1.1 hab.1.2, init_ok hp₂ hN hab.2.1 hab.2.2⟩) (RelCT.seq (fastLoop_ct h h0) (loop_ct h))
   rcases hN' with rfl | rfl <;>
     exact taint_block [] (fun a b hab => env_sp h hab.1.1 hab.2.1) (fun _ _ _ _ hr => absurd hr List.not_mem_nil)
       (by taint_decide)
