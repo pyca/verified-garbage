@@ -69,24 +69,22 @@ def mul (o : Ops m α) (a b : List α) (g : Nat := 1) : m (List α) := do
         H := H.set k (some (← o.madd true (H.getD k none) y (b.getD j d)))
   sums o (L.map (·.getD d)) (H.map (·.getD d))
 
-def sqr (o : Ops m α) (a : List α) : m (List α) := do
+/-- The square, its columns `g` at a time, as `mul`'s. -/
+def sqr (o : Ops m α) (a : List α) (g : Nat := 1) : m (List α) := do
   let some d := a.head? | pure []
   let a2 ← a.mapM fun x => o.add x x
-  let mut L := []
-  let mut H := []
-  for k in List.range 11 do
-    let mut l := none
-    let mut h := none
+  let mut L : List (Option α) := List.replicate 11 none
+  let mut H : List (Option α) := List.replicate 11 none
+  for c in (List.range 11).filter (· % g = 0) do
     for i in List.range 11 do
-      let j := (k + 11 - i) % 11
-      if i ≤ j then
-        let x := if two i j || i < j then a2.getD i d else a.getD i d
-        let y := if two i j && i < j then a2.getD j d else a.getD j d
-        l := some (← o.madd false l x y)
-        h := some (← o.madd true h x y)
-    L := L ++ [l.getD d]
-    H := H ++ [h.getD d]
-  sums o L H
+      for k in ((List.range g).map (c + ·)).filter (· < 11) do
+        let j := (k + 11 - i) % 11
+        if i ≤ j then
+          let x := if two i j || i < j then a2.getD i d else a.getD i d
+          let y := if two i j && i < j then a2.getD j d else a.getD j d
+          L := L.set k (some (← o.madd false (L.getD k none) x y))
+          H := H.set k (some (← o.madd true (H.getD k none) x y))
+  sums o (L.map (·.getD d)) (H.map (·.getD d))
 
 end
 
@@ -104,8 +102,8 @@ def cfg : Cfg := ⟨.r10, pool, 4736, false, none⟩
 def carBlk : List Op × List Nat := blk do car ssa (← inp 0)
 /-- `ymm0`–`ymm21`, two vectors, carried. -/
 def car2Blk : List Op × List Nat := blk do let a ← car ssa (← inp 0); let b ← car ssa (← inp 11); pure (a ++ b)
-/-- The square of `ymm0`–`ymm10`, carried limbs. -/
-def sqrBlk : List Op × List Nat := blk do sqr ssa (← inp 0)
+/-- The square of `ymm0`–`ymm10`, carried limbs, its columns four at a time. -/
+def sqrBlk : List Op × List Nat := blk do sqr ssa (← inp 0) 4
 /-- The product of `ymm0`–`ymm10` and `ymm11`–`ymm21`, carried limbs, its columns six at a time. -/
 def mulBlk : List Op × List Nat := blk do mul ssa (← inp 0) (← inp 11) 6
 
