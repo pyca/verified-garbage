@@ -10,158 +10,36 @@ vg_ecdsa_p256_verify_ifma:
 	add r9, 8
 	cmp rdx, 32
 	jb 20f
-	movzx r10d, BYTE PTR [rsi]
-	mov BYTE PTR [r9], r10b
-	movzx r10d, BYTE PTR [rsi+1]
-	mov BYTE PTR [r9+1], r10b
-	movzx r10d, BYTE PTR [rsi+2]
-	mov BYTE PTR [r9+2], r10b
-	movzx r10d, BYTE PTR [rsi+3]
-	mov BYTE PTR [r9+3], r10b
-	movzx r10d, BYTE PTR [rsi+4]
-	mov BYTE PTR [r9+4], r10b
-	movzx r10d, BYTE PTR [rsi+5]
-	mov BYTE PTR [r9+5], r10b
-	movzx r10d, BYTE PTR [rsi+6]
-	mov BYTE PTR [r9+6], r10b
-	movzx r10d, BYTE PTR [rsi+7]
-	mov BYTE PTR [r9+7], r10b
-	movzx r10d, BYTE PTR [rsi+8]
-	mov BYTE PTR [r9+8], r10b
-	movzx r10d, BYTE PTR [rsi+9]
-	mov BYTE PTR [r9+9], r10b
-	movzx r10d, BYTE PTR [rsi+10]
-	mov BYTE PTR [r9+10], r10b
-	movzx r10d, BYTE PTR [rsi+11]
-	mov BYTE PTR [r9+11], r10b
-	movzx r10d, BYTE PTR [rsi+12]
-	mov BYTE PTR [r9+12], r10b
-	movzx r10d, BYTE PTR [rsi+13]
-	mov BYTE PTR [r9+13], r10b
-	movzx r10d, BYTE PTR [rsi+14]
-	mov BYTE PTR [r9+14], r10b
-	movzx r10d, BYTE PTR [rsi+15]
-	mov BYTE PTR [r9+15], r10b
-	movzx r10d, BYTE PTR [rsi+16]
-	mov BYTE PTR [r9+16], r10b
-	movzx r10d, BYTE PTR [rsi+17]
-	mov BYTE PTR [r9+17], r10b
-	movzx r10d, BYTE PTR [rsi+18]
-	mov BYTE PTR [r9+18], r10b
-	movzx r10d, BYTE PTR [rsi+19]
-	mov BYTE PTR [r9+19], r10b
-	movzx r10d, BYTE PTR [rsi+20]
-	mov BYTE PTR [r9+20], r10b
-	movzx r10d, BYTE PTR [rsi+21]
-	mov BYTE PTR [r9+21], r10b
-	movzx r10d, BYTE PTR [rsi+22]
-	mov BYTE PTR [r9+22], r10b
-	movzx r10d, BYTE PTR [rsi+23]
-	mov BYTE PTR [r9+23], r10b
-	movzx r10d, BYTE PTR [rsi+24]
-	mov BYTE PTR [r9+24], r10b
-	movzx r10d, BYTE PTR [rsi+25]
-	mov BYTE PTR [r9+25], r10b
-	movzx r10d, BYTE PTR [rsi+26]
-	mov BYTE PTR [r9+26], r10b
-	movzx r10d, BYTE PTR [rsi+27]
-	mov BYTE PTR [r9+27], r10b
-	movzx r10d, BYTE PTR [rsi+28]
-	mov BYTE PTR [r9+28], r10b
-	movzx r10d, BYTE PTR [rsi+29]
-	mov BYTE PTR [r9+29], r10b
-	movzx r10d, BYTE PTR [rsi+30]
-	mov BYTE PTR [r9+30], r10b
-	movzx r10d, BYTE PTR [rsi+31]
-	mov BYTE PTR [r9+31], r10b
-	jmp 21f
-20:
-	xor r10d, r10d
-	mov BYTE PTR [r9], r10b
-	mov BYTE PTR [r9+1], r10b
-	mov BYTE PTR [r9+2], r10b
-	mov BYTE PTR [r9+3], r10b
-	mov BYTE PTR [r9+4], r10b
-	mov BYTE PTR [r9+5], r10b
-	mov BYTE PTR [r9+6], r10b
-	mov BYTE PTR [r9+7], r10b
-	mov BYTE PTR [r9+8], r10b
-	mov BYTE PTR [r9+9], r10b
-	mov BYTE PTR [r9+10], r10b
-	mov BYTE PTR [r9+11], r10b
-	mov BYTE PTR [r9+12], r10b
-	mov BYTE PTR [r9+13], r10b
-	mov BYTE PTR [r9+14], r10b
-	mov BYTE PTR [r9+15], r10b
-	mov BYTE PTR [r9+16], r10b
-	mov BYTE PTR [r9+17], r10b
-	mov BYTE PTR [r9+18], r10b
-	mov BYTE PTR [r9+19], r10b
-	mov BYTE PTR [r9+20], r10b
-	mov BYTE PTR [r9+21], r10b
-	mov BYTE PTR [r9+22], r10b
-	mov BYTE PTR [r9+23], r10b
-	mov BYTE PTR [r9+24], r10b
-	mov BYTE PTR [r9+25], r10b
-	mov BYTE PTR [r9+26], r10b
-	mov BYTE PTR [r9+27], r10b
-	mov BYTE PTR [r9+28], r10b
-	mov BYTE PTR [r9+29], r10b
-	mov BYTE PTR [r9+30], r10b
-	mov BYTE PTR [r9+31], r10b
-	mov BYTE PTR [r9+32], r10b
-	mov BYTE PTR [r9+33], r10b
-	mov BYTE PTR [r9+34], r10b
-	mov BYTE PTR [r9+35], r10b
-	mov BYTE PTR [r9+36], r10b
-	mov BYTE PTR [r9+37], r10b
-	mov BYTE PTR [r9+38], r10b
-	mov BYTE PTR [r9+39], r10b
-	mov BYTE PTR [r9+40], r10b
-	mov BYTE PTR [r9+41], r10b
-	mov BYTE PTR [r9+42], r10b
-	mov BYTE PTR [r9+43], r10b
-	mov BYTE PTR [r9+44], r10b
-	mov BYTE PTR [r9+45], r10b
-	mov BYTE PTR [r9+46], r10b
-	mov BYTE PTR [r9+47], r10b
-	mov BYTE PTR [r9+48], r10b
-	mov BYTE PTR [r9+49], r10b
-	mov BYTE PTR [r9+50], r10b
-	mov BYTE PTR [r9+51], r10b
-	mov BYTE PTR [r9+52], r10b
-	mov BYTE PTR [r9+53], r10b
-	mov BYTE PTR [r9+54], r10b
-	mov BYTE PTR [r9+55], r10b
-	mov BYTE PTR [r9+56], r10b
-	mov BYTE PTR [r9+57], r10b
-	mov BYTE PTR [r9+58], r10b
-	mov BYTE PTR [r9+59], r10b
-	mov BYTE PTR [r9+60], r10b
-	mov BYTE PTR [r9+61], r10b
-	mov BYTE PTR [r9+62], r10b
-	mov BYTE PTR [r9+63], r10b
-	mov BYTE PTR [r9+64], r10b
-	mov BYTE PTR [r9+65], r10b
-	mov BYTE PTR [r9+66], r10b
-	mov BYTE PTR [r9+67], r10b
-	mov BYTE PTR [r9+68], r10b
-	mov BYTE PTR [r9+69], r10b
-	mov BYTE PTR [r9+70], r10b
-	mov BYTE PTR [r9+71], r10b
 	mov r11, r9
-	add r11, 32
-	sub r11, rdx
-	test rdx, rdx
-	je 22f
-23:
+	mov edx, 32
+22:
 	movzx r10d, BYTE PTR [rsi]
 	mov BYTE PTR [r11], r10b
 	add rsi, 1
 	add r11, 1
 	sub rdx, 1
+	jne 22b
+	jmp 21f
+20:
+	xor r10d, r10d
+	mov r11d, 72
+23:
+	sub r11, 1
+	mov BYTE PTR [r9+r11*1], r10b
 	jne 23b
-22:
+	mov r11, r9
+	add r11, 32
+	sub r11, rdx
+	test rdx, rdx
+	je 24f
+25:
+	movzx r10d, BYTE PTR [rsi]
+	mov BYTE PTR [r11], r10b
+	add rsi, 1
+	add r11, 1
+	sub rdx, 1
+	jne 25b
+24:
 21:
 	mov rsi, r9
 	mov rdx, rcx
@@ -289,7 +167,7 @@ vg_ecdsa_p256_verify_ifma:
 	mov QWORD PTR [rdi+5840], rax
 	mov QWORD PTR [rdi+5848], rax
 	mov QWORD PTR [rdi+5856], rax
-24:
+26:
 	mov rcx, r8
 	and rcx, 511
 	xor rcx, 256
@@ -330,7 +208,7 @@ vg_ecdsa_p256_verify_ifma:
 	shrx r12, r12, rdx
 	add rbx, rdx
 	cmp rbx, 257
-	jb 24b
+	jb 26b
 	mov r8, QWORD PTR [rdi+1184]
 	mov r9, QWORD PTR [rdi+1192]
 	mov r10, QWORD PTR [rdi+1200]
@@ -371,7 +249,7 @@ vg_ecdsa_p256_verify_ifma:
 	mov QWORD PTR [rdi+2640], rax
 	mov QWORD PTR [rdi+2648], rax
 	mov QWORD PTR [rdi+2656], rax
-25:
+27:
 	mov rcx, r8
 	and rcx, 31
 	xor rcx, 16
@@ -412,7 +290,7 @@ vg_ecdsa_p256_verify_ifma:
 	shrx r12, r12, rdx
 	add rbx, rdx
 	cmp rbx, 257
-	jb 25b
+	jb 27b
 	xor eax, eax
 	mov QWORD PTR [rdi+512], rax
 	mov QWORD PTR [rdi+520], rax
@@ -1671,7 +1549,7 @@ vg_ecdsa_p256_verify_ifma:
 	vmovdqa64 ymm17, ymm30
 	vmovdqa64 ymm19, ymm29
 	mov eax, 7
-26:
+28:
 	vmovdqu64 ymm31, YMMWORD PTR [r10+352]
 	vmovdqa64 ymm30, ymm10
 	vpternlogq ymm30, ymm15, ymm31, 216
@@ -2638,7 +2516,7 @@ vg_ecdsa_p256_verify_ifma:
 	vmovdqu64 YMMWORD PTR [rbp+192], ymm9
 	add rbp, 200
 	sub rax, 1
-	jne 26b
+	jne 28b
 	vpxorq ymm0, ymm0, ymm0
 	vpxorq ymm1, ymm1, ymm1
 	vpxorq ymm2, ymm2, ymm2
@@ -2659,10 +2537,10 @@ vg_ecdsa_p256_verify_ifma:
 	vpxorq ymm17, ymm17, ymm17
 	vpxorq ymm18, ymm18, ymm18
 	vpxorq ymm19, ymm19, ymm19
-27:
+29:
 	sub rbx, 1
 	test r11, r11
-	je 28f
+	je 210f
 	vpermq ymm31, ymm15, 102
 	vpermq ymm30, ymm16, 102
 	vpermq ymm29, ymm17, 102
@@ -3399,22 +3277,22 @@ vg_ecdsa_p256_verify_ifma:
 	vmovdqa64 ymm14, ymm30
 	vmovdqa64 ymm19, ymm16
 	vmovdqa64 ymm16, ymm29
-28:
+210:
 	movzx r8d, BYTE PTR [rdi+rbx*1+2400]
 	test r8, r8
-	je 29f
+	je 211f
 	cmp r8, 128
-	jb 210f
+	jb 212f
 	mov eax, 256
 	sub rax, r8
 	mov r8, rax
 	mov r9, r10
 	add r9, 1728
-	jmp 211f
-210:
+	jmp 213f
+212:
 	mov r9, r10
 	add r9, 128
-211:
+213:
 	mov rcx, r8
 	shl rcx, 2
 	mov rax, rcx
@@ -3438,22 +3316,22 @@ vg_ecdsa_p256_verify_ifma:
 	vpermq ymm27, ymm25, 170
 	vpermq ymm28, ymm25, 255
 	call {vg_p256_ifma_add}
-29:
+211:
 	movzx r8d, WORD PTR [rdi+rbx*2+5344]
 	test r8, r8
-	je 212f
+	je 214f
 	cmp r8, 256
-	jb 213f
+	jb 215f
 	mov eax, 65536
 	sub rax, r8
 	mov r8, rax
 	mov r9, r10
 	add r9, 1728
-	jmp 214f
-213:
+	jmp 216f
+215:
 	mov r9, r10
 	add r9, 128
-214:
+216:
 	mov rax, r8
 	sub rax, 1
 	shl rax, 5
@@ -3517,11 +3395,11 @@ vg_ecdsa_p256_verify_ifma:
 	vmovdqu64 ymm28, YMMWORD PTR [r10+1664]
 	vmovdqu64 ymm29, YMMWORD PTR [r10+1696]
 	call {vg_p256_ifma_add}
-212:
+214:
 	test rbx, rbx
-	jne 27b
+	jne 29b
 	test r11, r11
-	je 215f
+	je 217f
 	vmovdqu64 ymm31, YMMWORD PTR [r10]
 	vpternlogq ymm0, ymm5, ymm31, 216
 	vmovdqu64 ymm31, YMMWORD PTR [r10]
@@ -3759,11 +3637,11 @@ vg_ecdsa_p256_verify_ifma:
 	vmovdqu64 YMMWORD PTR [rdi+5120], ymm2
 	vmovdqu64 YMMWORD PTR [rdi+5152], ymm3
 	vmovdqu64 YMMWORD PTR [rdi+5184], ymm4
-215:
+217:
 	mov rbx, r11
 	vzeroupper
 	test rbx, rbx
-	je 216f
+	je 218f
 	mov r8, QWORD PTR [rdi+5080]
 	mov rax, QWORD PTR [rdi+5112]
 	mov r9, rax
@@ -3878,18 +3756,18 @@ vg_ecdsa_p256_verify_ifma:
 	mov QWORD PTR [rdi+584], r9
 	mov QWORD PTR [rdi+592], r10
 	mov QWORD PTR [rdi+600], r11
-216:
+218:
 	mov rdx, QWORD PTR [rdi+576]
 	or rdx, QWORD PTR [rdi+584]
 	or rdx, QWORD PTR [rdi+592]
 	or rdx, QWORD PTR [rdi+600]
 	test rdx, rdx
-	je 217f
+	je 219f
 	xor ebx, ebx
-	jmp 218f
-217:
+	jmp 220f
+219:
 	call {vg_p256_joint_adx}
-218:
+220:
 	call {vg_ecdsa_p256_verify_tail_adx}
 	lea rsp, [rsp+88]
 	vpxor xmm0, xmm0, xmm0
@@ -3951,158 +3829,36 @@ vg_ecdsa_p256_verify:
 	add r9, 8
 	cmp rdx, 32
 	jb 20f
-	movzx r10d, BYTE PTR [rsi]
-	mov BYTE PTR [r9], r10b
-	movzx r10d, BYTE PTR [rsi+1]
-	mov BYTE PTR [r9+1], r10b
-	movzx r10d, BYTE PTR [rsi+2]
-	mov BYTE PTR [r9+2], r10b
-	movzx r10d, BYTE PTR [rsi+3]
-	mov BYTE PTR [r9+3], r10b
-	movzx r10d, BYTE PTR [rsi+4]
-	mov BYTE PTR [r9+4], r10b
-	movzx r10d, BYTE PTR [rsi+5]
-	mov BYTE PTR [r9+5], r10b
-	movzx r10d, BYTE PTR [rsi+6]
-	mov BYTE PTR [r9+6], r10b
-	movzx r10d, BYTE PTR [rsi+7]
-	mov BYTE PTR [r9+7], r10b
-	movzx r10d, BYTE PTR [rsi+8]
-	mov BYTE PTR [r9+8], r10b
-	movzx r10d, BYTE PTR [rsi+9]
-	mov BYTE PTR [r9+9], r10b
-	movzx r10d, BYTE PTR [rsi+10]
-	mov BYTE PTR [r9+10], r10b
-	movzx r10d, BYTE PTR [rsi+11]
-	mov BYTE PTR [r9+11], r10b
-	movzx r10d, BYTE PTR [rsi+12]
-	mov BYTE PTR [r9+12], r10b
-	movzx r10d, BYTE PTR [rsi+13]
-	mov BYTE PTR [r9+13], r10b
-	movzx r10d, BYTE PTR [rsi+14]
-	mov BYTE PTR [r9+14], r10b
-	movzx r10d, BYTE PTR [rsi+15]
-	mov BYTE PTR [r9+15], r10b
-	movzx r10d, BYTE PTR [rsi+16]
-	mov BYTE PTR [r9+16], r10b
-	movzx r10d, BYTE PTR [rsi+17]
-	mov BYTE PTR [r9+17], r10b
-	movzx r10d, BYTE PTR [rsi+18]
-	mov BYTE PTR [r9+18], r10b
-	movzx r10d, BYTE PTR [rsi+19]
-	mov BYTE PTR [r9+19], r10b
-	movzx r10d, BYTE PTR [rsi+20]
-	mov BYTE PTR [r9+20], r10b
-	movzx r10d, BYTE PTR [rsi+21]
-	mov BYTE PTR [r9+21], r10b
-	movzx r10d, BYTE PTR [rsi+22]
-	mov BYTE PTR [r9+22], r10b
-	movzx r10d, BYTE PTR [rsi+23]
-	mov BYTE PTR [r9+23], r10b
-	movzx r10d, BYTE PTR [rsi+24]
-	mov BYTE PTR [r9+24], r10b
-	movzx r10d, BYTE PTR [rsi+25]
-	mov BYTE PTR [r9+25], r10b
-	movzx r10d, BYTE PTR [rsi+26]
-	mov BYTE PTR [r9+26], r10b
-	movzx r10d, BYTE PTR [rsi+27]
-	mov BYTE PTR [r9+27], r10b
-	movzx r10d, BYTE PTR [rsi+28]
-	mov BYTE PTR [r9+28], r10b
-	movzx r10d, BYTE PTR [rsi+29]
-	mov BYTE PTR [r9+29], r10b
-	movzx r10d, BYTE PTR [rsi+30]
-	mov BYTE PTR [r9+30], r10b
-	movzx r10d, BYTE PTR [rsi+31]
-	mov BYTE PTR [r9+31], r10b
-	jmp 21f
-20:
-	xor r10d, r10d
-	mov BYTE PTR [r9], r10b
-	mov BYTE PTR [r9+1], r10b
-	mov BYTE PTR [r9+2], r10b
-	mov BYTE PTR [r9+3], r10b
-	mov BYTE PTR [r9+4], r10b
-	mov BYTE PTR [r9+5], r10b
-	mov BYTE PTR [r9+6], r10b
-	mov BYTE PTR [r9+7], r10b
-	mov BYTE PTR [r9+8], r10b
-	mov BYTE PTR [r9+9], r10b
-	mov BYTE PTR [r9+10], r10b
-	mov BYTE PTR [r9+11], r10b
-	mov BYTE PTR [r9+12], r10b
-	mov BYTE PTR [r9+13], r10b
-	mov BYTE PTR [r9+14], r10b
-	mov BYTE PTR [r9+15], r10b
-	mov BYTE PTR [r9+16], r10b
-	mov BYTE PTR [r9+17], r10b
-	mov BYTE PTR [r9+18], r10b
-	mov BYTE PTR [r9+19], r10b
-	mov BYTE PTR [r9+20], r10b
-	mov BYTE PTR [r9+21], r10b
-	mov BYTE PTR [r9+22], r10b
-	mov BYTE PTR [r9+23], r10b
-	mov BYTE PTR [r9+24], r10b
-	mov BYTE PTR [r9+25], r10b
-	mov BYTE PTR [r9+26], r10b
-	mov BYTE PTR [r9+27], r10b
-	mov BYTE PTR [r9+28], r10b
-	mov BYTE PTR [r9+29], r10b
-	mov BYTE PTR [r9+30], r10b
-	mov BYTE PTR [r9+31], r10b
-	mov BYTE PTR [r9+32], r10b
-	mov BYTE PTR [r9+33], r10b
-	mov BYTE PTR [r9+34], r10b
-	mov BYTE PTR [r9+35], r10b
-	mov BYTE PTR [r9+36], r10b
-	mov BYTE PTR [r9+37], r10b
-	mov BYTE PTR [r9+38], r10b
-	mov BYTE PTR [r9+39], r10b
-	mov BYTE PTR [r9+40], r10b
-	mov BYTE PTR [r9+41], r10b
-	mov BYTE PTR [r9+42], r10b
-	mov BYTE PTR [r9+43], r10b
-	mov BYTE PTR [r9+44], r10b
-	mov BYTE PTR [r9+45], r10b
-	mov BYTE PTR [r9+46], r10b
-	mov BYTE PTR [r9+47], r10b
-	mov BYTE PTR [r9+48], r10b
-	mov BYTE PTR [r9+49], r10b
-	mov BYTE PTR [r9+50], r10b
-	mov BYTE PTR [r9+51], r10b
-	mov BYTE PTR [r9+52], r10b
-	mov BYTE PTR [r9+53], r10b
-	mov BYTE PTR [r9+54], r10b
-	mov BYTE PTR [r9+55], r10b
-	mov BYTE PTR [r9+56], r10b
-	mov BYTE PTR [r9+57], r10b
-	mov BYTE PTR [r9+58], r10b
-	mov BYTE PTR [r9+59], r10b
-	mov BYTE PTR [r9+60], r10b
-	mov BYTE PTR [r9+61], r10b
-	mov BYTE PTR [r9+62], r10b
-	mov BYTE PTR [r9+63], r10b
-	mov BYTE PTR [r9+64], r10b
-	mov BYTE PTR [r9+65], r10b
-	mov BYTE PTR [r9+66], r10b
-	mov BYTE PTR [r9+67], r10b
-	mov BYTE PTR [r9+68], r10b
-	mov BYTE PTR [r9+69], r10b
-	mov BYTE PTR [r9+70], r10b
-	mov BYTE PTR [r9+71], r10b
 	mov r11, r9
-	add r11, 32
-	sub r11, rdx
-	test rdx, rdx
-	je 22f
-23:
+	mov edx, 32
+22:
 	movzx r10d, BYTE PTR [rsi]
 	mov BYTE PTR [r11], r10b
 	add rsi, 1
 	add r11, 1
 	sub rdx, 1
+	jne 22b
+	jmp 21f
+20:
+	xor r10d, r10d
+	mov r11d, 72
+23:
+	sub r11, 1
+	mov BYTE PTR [r9+r11*1], r10b
 	jne 23b
-22:
+	mov r11, r9
+	add r11, 32
+	sub r11, rdx
+	test rdx, rdx
+	je 24f
+25:
+	movzx r10d, BYTE PTR [rsi]
+	mov BYTE PTR [r11], r10b
+	add rsi, 1
+	add r11, 1
+	sub rdx, 1
+	jne 25b
+24:
 21:
 	mov rsi, r9
 	mov rdx, rcx
@@ -4319,17 +4075,17 @@ vg_ecdsa_p256_verify:
 	mov QWORD PTR [rdi+5840], rax
 	mov QWORD PTR [rdi+5848], rax
 	mov QWORD PTR [rdi+5856], rax
-24:
+26:
 	mov rcx, r8
 	and rcx, 1
 	test rcx, rcx
-	je 25f
+	je 27f
 	mov rcx, r8
 	and rcx, 511
 	cmp rcx, 256
-	jb 27f
+	jb 29f
 	sub rcx, 512
-27:
+29:
 	mov rax, rcx
 	shr rax, 63
 	xor edx, edx
@@ -4358,8 +4114,8 @@ vg_ecdsa_p256_verify:
 	or r11, rax
 	shr r12, 9
 	add rbx, 9
-	jmp 26f
-25:
+	jmp 28f
+27:
 	shr r8, 1
 	mov rax, r9
 	shl rax, 63
@@ -4378,9 +4134,9 @@ vg_ecdsa_p256_verify:
 	or r11, rax
 	shr r12, 1
 	add rbx, 1
-26:
+28:
 	cmp rbx, 257
-	jb 24b
+	jb 26b
 	mov r8, QWORD PTR [rdi+1184]
 	mov r9, QWORD PTR [rdi+1192]
 	mov r10, QWORD PTR [rdi+1200]
@@ -4421,17 +4177,17 @@ vg_ecdsa_p256_verify:
 	mov QWORD PTR [rdi+2640], rax
 	mov QWORD PTR [rdi+2648], rax
 	mov QWORD PTR [rdi+2656], rax
-28:
+210:
 	mov rcx, r8
 	and rcx, 1
 	test rcx, rcx
-	je 29f
+	je 211f
 	mov rcx, r8
 	and rcx, 31
 	cmp rcx, 16
-	jb 211f
+	jb 213f
 	sub rcx, 32
-211:
+213:
 	mov rax, rcx
 	shr rax, 63
 	xor edx, edx
@@ -4460,8 +4216,8 @@ vg_ecdsa_p256_verify:
 	or r11, rax
 	shr r12, 5
 	add rbx, 5
-	jmp 210f
-29:
+	jmp 212f
+211:
 	shr r8, 1
 	mov rax, r9
 	shl rax, 63
@@ -4480,9 +4236,9 @@ vg_ecdsa_p256_verify:
 	or r11, rax
 	shr r12, 1
 	add rbx, 1
-210:
+212:
 	cmp rbx, 257
-	jb 28b
+	jb 210b
 	mov rax, QWORD PTR [rdi+1280]
 	mov QWORD PTR [rdi+2752], rax
 	mov rax, QWORD PTR [rdi+1288]
@@ -6111,7 +5867,7 @@ vg_ecdsa_p256_verify:
 	mov QWORD PTR [rdi+584], r9
 	mov QWORD PTR [rdi+592], r10
 	mov QWORD PTR [rdi+600], r11
-212:
+214:
 	mov r8, QWORD PTR [rdi+704]
 	mov r9, QWORD PTR [rdi+712]
 	mov r10, QWORD PTR [rdi+720]
@@ -7784,7 +7540,7 @@ vg_ecdsa_p256_verify:
 	movdqu XMMWORD PTR [rdx+80], xmm5
 	add rbx, 1
 	cmp rbx, 8
-	jb 212b
+	jb 214b
 	mov rax, QWORD PTR [rdi+704]
 	mov QWORD PTR [rdi+3520], rax
 	mov rax, QWORD PTR [rdi+712]
@@ -7810,7 +7566,7 @@ vg_ecdsa_p256_verify:
 	mov rax, QWORD PTR [rdi+600]
 	mov QWORD PTR [rdi+3608], rax
 	xor ebx, ebx
-213:
+215:
 	mov rax, rbx
 	mov ecx, 96
 	mul rcx
@@ -8251,7 +8007,7 @@ vg_ecdsa_p256_verify:
 	movdqu XMMWORD PTR [rdx+48], xmm3
 	add rbx, 1
 	cmp rbx, 8
-	jb 213b
+	jb 215b
 	xor eax, eax
 	mov QWORD PTR [rdi+512], rax
 	mov QWORD PTR [rdi+520], rax
@@ -8271,17 +8027,17 @@ vg_ecdsa_p256_verify:
 	mov QWORD PTR [rdi+592], rax
 	mov QWORD PTR [rdi+600], rax
 	mov ebx, 257
-214:
+216:
 	sub rbx, 1
 	cmp rbx, 256
-	je 215f
+	je 217f
 	call {vg_p256_double_half}
-215:
+217:
 	movzx r8d, BYTE PTR [rdi+rbx*1+2400]
 	test r8, r8
-	je 216f
+	je 218f
 	cmp r8, 128
-	jb 217f
+	jb 219f
 	mov eax, 256
 	sub rax, r8
 	mov r8, rax
@@ -8348,8 +8104,8 @@ vg_ecdsa_p256_verify:
 	mov QWORD PTR [rdi+744], r9
 	mov QWORD PTR [rdi+752], r10
 	mov QWORD PTR [rdi+760], r11
-	jmp 218f
-217:
+	jmp 220f
+219:
 	mov rax, r8
 	sub rax, 1
 	shr rax, 1
@@ -8384,19 +8140,19 @@ vg_ecdsa_p256_verify:
 	movdqu XMMWORD PTR [rdi+5088], xmm2
 	movdqu xmm3, XMMWORD PTR [rdx+48]
 	movdqu XMMWORD PTR [rdi+5104], xmm3
-218:
+220:
 	mov rdx, QWORD PTR [rdi+576]
 	or rdx, QWORD PTR [rdi+584]
 	or rdx, QWORD PTR [rdi+592]
 	or rdx, QWORD PTR [rdi+600]
 	test rdx, rdx
-	je 219f
+	je 221f
 	mov rdx, QWORD PTR [rdi+768]
 	or rdx, QWORD PTR [rdi+776]
 	or rdx, QWORD PTR [rdi+784]
 	or rdx, QWORD PTR [rdi+792]
 	test rdx, rdx
-	je 221f
+	je 223f
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
@@ -9905,8 +9661,8 @@ vg_ecdsa_p256_verify:
 	mov QWORD PTR [rdi+976], r10
 	mov QWORD PTR [rdi+984], r11
 	call {vg_p256_jac_add_tail}
-	jmp 222f
-221:
+	jmp 224f
+223:
 	mov rax, QWORD PTR [rdi+512]
 	mov QWORD PTR [rdi+608], rax
 	mov rax, QWORD PTR [rdi+520]
@@ -9931,9 +9687,9 @@ vg_ecdsa_p256_verify:
 	mov QWORD PTR [rdi+688], rax
 	mov rax, QWORD PTR [rdi+600]
 	mov QWORD PTR [rdi+696], rax
-222:
-	jmp 220f
-219:
+224:
+	jmp 222f
+221:
 	mov rax, QWORD PTR [rdi+704]
 	mov QWORD PTR [rdi+608], rax
 	mov rax, QWORD PTR [rdi+712]
@@ -9958,7 +9714,7 @@ vg_ecdsa_p256_verify:
 	mov QWORD PTR [rdi+688], rax
 	mov rax, QWORD PTR [rdi+792]
 	mov QWORD PTR [rdi+696], rax
-220:
+222:
 	mov rax, QWORD PTR [rdi+608]
 	mov QWORD PTR [rdi+512], rax
 	mov rax, QWORD PTR [rdi+616]
@@ -9983,12 +9739,12 @@ vg_ecdsa_p256_verify:
 	mov QWORD PTR [rdi+592], rax
 	mov rax, QWORD PTR [rdi+696]
 	mov QWORD PTR [rdi+600], rax
-216:
+218:
 	movzx r8d, WORD PTR [rdi+rbx*2+5344]
 	test r8, r8
-	je 223f
+	je 225f
 	cmp r8, 256
-	jb 224f
+	jb 226f
 	mov eax, 65536
 	sub rax, r8
 	mov r8, rax
@@ -10042,8 +9798,8 @@ vg_ecdsa_p256_verify:
 	mov QWORD PTR [rdi+744], r9
 	mov QWORD PTR [rdi+752], r10
 	mov QWORD PTR [rdi+760], r11
-	jmp 225f
-224:
+	jmp 227f
+226:
 	mov rax, r8
 	sub rax, 1
 	shl rax, 5
@@ -10065,13 +9821,13 @@ vg_ecdsa_p256_verify:
 	mov QWORD PTR [rdi+784], rax
 	mov eax, -2
 	mov QWORD PTR [rdi+792], rax
-225:
+227:
 	mov rdx, QWORD PTR [rdi+576]
 	or rdx, QWORD PTR [rdi+584]
 	or rdx, QWORD PTR [rdi+592]
 	or rdx, QWORD PTR [rdi+600]
 	test rdx, rdx
-	je 226f
+	je 228f
 	mov rax, QWORD PTR [rdi+512]
 	mov QWORD PTR [rdi+864], rax
 	mov rax, QWORD PTR [rdi+520]
@@ -10983,8 +10739,8 @@ vg_ecdsa_p256_verify:
 	mov QWORD PTR [rdi+976], r10
 	mov QWORD PTR [rdi+984], r11
 	call {vg_p256_jac_add_tail}
-	jmp 227f
-226:
+	jmp 229f
+228:
 	mov rax, QWORD PTR [rdi+704]
 	mov QWORD PTR [rdi+608], rax
 	mov rax, QWORD PTR [rdi+712]
@@ -11009,7 +10765,7 @@ vg_ecdsa_p256_verify:
 	mov QWORD PTR [rdi+688], rax
 	mov rax, QWORD PTR [rdi+792]
 	mov QWORD PTR [rdi+696], rax
-227:
+229:
 	mov rax, QWORD PTR [rdi+608]
 	mov QWORD PTR [rdi+512], rax
 	mov rax, QWORD PTR [rdi+616]
@@ -11034,9 +10790,9 @@ vg_ecdsa_p256_verify:
 	mov QWORD PTR [rdi+592], rax
 	mov rax, QWORD PTR [rdi+696]
 	mov QWORD PTR [rdi+600], rax
-223:
+225:
 	test rbx, rbx
-	jne 214b
+	jne 216b
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
@@ -12065,158 +11821,36 @@ vg_ecdsa_p256_verify_adx:
 	add r9, 8
 	cmp rdx, 32
 	jb 20f
-	movzx r10d, BYTE PTR [rsi]
-	mov BYTE PTR [r9], r10b
-	movzx r10d, BYTE PTR [rsi+1]
-	mov BYTE PTR [r9+1], r10b
-	movzx r10d, BYTE PTR [rsi+2]
-	mov BYTE PTR [r9+2], r10b
-	movzx r10d, BYTE PTR [rsi+3]
-	mov BYTE PTR [r9+3], r10b
-	movzx r10d, BYTE PTR [rsi+4]
-	mov BYTE PTR [r9+4], r10b
-	movzx r10d, BYTE PTR [rsi+5]
-	mov BYTE PTR [r9+5], r10b
-	movzx r10d, BYTE PTR [rsi+6]
-	mov BYTE PTR [r9+6], r10b
-	movzx r10d, BYTE PTR [rsi+7]
-	mov BYTE PTR [r9+7], r10b
-	movzx r10d, BYTE PTR [rsi+8]
-	mov BYTE PTR [r9+8], r10b
-	movzx r10d, BYTE PTR [rsi+9]
-	mov BYTE PTR [r9+9], r10b
-	movzx r10d, BYTE PTR [rsi+10]
-	mov BYTE PTR [r9+10], r10b
-	movzx r10d, BYTE PTR [rsi+11]
-	mov BYTE PTR [r9+11], r10b
-	movzx r10d, BYTE PTR [rsi+12]
-	mov BYTE PTR [r9+12], r10b
-	movzx r10d, BYTE PTR [rsi+13]
-	mov BYTE PTR [r9+13], r10b
-	movzx r10d, BYTE PTR [rsi+14]
-	mov BYTE PTR [r9+14], r10b
-	movzx r10d, BYTE PTR [rsi+15]
-	mov BYTE PTR [r9+15], r10b
-	movzx r10d, BYTE PTR [rsi+16]
-	mov BYTE PTR [r9+16], r10b
-	movzx r10d, BYTE PTR [rsi+17]
-	mov BYTE PTR [r9+17], r10b
-	movzx r10d, BYTE PTR [rsi+18]
-	mov BYTE PTR [r9+18], r10b
-	movzx r10d, BYTE PTR [rsi+19]
-	mov BYTE PTR [r9+19], r10b
-	movzx r10d, BYTE PTR [rsi+20]
-	mov BYTE PTR [r9+20], r10b
-	movzx r10d, BYTE PTR [rsi+21]
-	mov BYTE PTR [r9+21], r10b
-	movzx r10d, BYTE PTR [rsi+22]
-	mov BYTE PTR [r9+22], r10b
-	movzx r10d, BYTE PTR [rsi+23]
-	mov BYTE PTR [r9+23], r10b
-	movzx r10d, BYTE PTR [rsi+24]
-	mov BYTE PTR [r9+24], r10b
-	movzx r10d, BYTE PTR [rsi+25]
-	mov BYTE PTR [r9+25], r10b
-	movzx r10d, BYTE PTR [rsi+26]
-	mov BYTE PTR [r9+26], r10b
-	movzx r10d, BYTE PTR [rsi+27]
-	mov BYTE PTR [r9+27], r10b
-	movzx r10d, BYTE PTR [rsi+28]
-	mov BYTE PTR [r9+28], r10b
-	movzx r10d, BYTE PTR [rsi+29]
-	mov BYTE PTR [r9+29], r10b
-	movzx r10d, BYTE PTR [rsi+30]
-	mov BYTE PTR [r9+30], r10b
-	movzx r10d, BYTE PTR [rsi+31]
-	mov BYTE PTR [r9+31], r10b
-	jmp 21f
-20:
-	xor r10d, r10d
-	mov BYTE PTR [r9], r10b
-	mov BYTE PTR [r9+1], r10b
-	mov BYTE PTR [r9+2], r10b
-	mov BYTE PTR [r9+3], r10b
-	mov BYTE PTR [r9+4], r10b
-	mov BYTE PTR [r9+5], r10b
-	mov BYTE PTR [r9+6], r10b
-	mov BYTE PTR [r9+7], r10b
-	mov BYTE PTR [r9+8], r10b
-	mov BYTE PTR [r9+9], r10b
-	mov BYTE PTR [r9+10], r10b
-	mov BYTE PTR [r9+11], r10b
-	mov BYTE PTR [r9+12], r10b
-	mov BYTE PTR [r9+13], r10b
-	mov BYTE PTR [r9+14], r10b
-	mov BYTE PTR [r9+15], r10b
-	mov BYTE PTR [r9+16], r10b
-	mov BYTE PTR [r9+17], r10b
-	mov BYTE PTR [r9+18], r10b
-	mov BYTE PTR [r9+19], r10b
-	mov BYTE PTR [r9+20], r10b
-	mov BYTE PTR [r9+21], r10b
-	mov BYTE PTR [r9+22], r10b
-	mov BYTE PTR [r9+23], r10b
-	mov BYTE PTR [r9+24], r10b
-	mov BYTE PTR [r9+25], r10b
-	mov BYTE PTR [r9+26], r10b
-	mov BYTE PTR [r9+27], r10b
-	mov BYTE PTR [r9+28], r10b
-	mov BYTE PTR [r9+29], r10b
-	mov BYTE PTR [r9+30], r10b
-	mov BYTE PTR [r9+31], r10b
-	mov BYTE PTR [r9+32], r10b
-	mov BYTE PTR [r9+33], r10b
-	mov BYTE PTR [r9+34], r10b
-	mov BYTE PTR [r9+35], r10b
-	mov BYTE PTR [r9+36], r10b
-	mov BYTE PTR [r9+37], r10b
-	mov BYTE PTR [r9+38], r10b
-	mov BYTE PTR [r9+39], r10b
-	mov BYTE PTR [r9+40], r10b
-	mov BYTE PTR [r9+41], r10b
-	mov BYTE PTR [r9+42], r10b
-	mov BYTE PTR [r9+43], r10b
-	mov BYTE PTR [r9+44], r10b
-	mov BYTE PTR [r9+45], r10b
-	mov BYTE PTR [r9+46], r10b
-	mov BYTE PTR [r9+47], r10b
-	mov BYTE PTR [r9+48], r10b
-	mov BYTE PTR [r9+49], r10b
-	mov BYTE PTR [r9+50], r10b
-	mov BYTE PTR [r9+51], r10b
-	mov BYTE PTR [r9+52], r10b
-	mov BYTE PTR [r9+53], r10b
-	mov BYTE PTR [r9+54], r10b
-	mov BYTE PTR [r9+55], r10b
-	mov BYTE PTR [r9+56], r10b
-	mov BYTE PTR [r9+57], r10b
-	mov BYTE PTR [r9+58], r10b
-	mov BYTE PTR [r9+59], r10b
-	mov BYTE PTR [r9+60], r10b
-	mov BYTE PTR [r9+61], r10b
-	mov BYTE PTR [r9+62], r10b
-	mov BYTE PTR [r9+63], r10b
-	mov BYTE PTR [r9+64], r10b
-	mov BYTE PTR [r9+65], r10b
-	mov BYTE PTR [r9+66], r10b
-	mov BYTE PTR [r9+67], r10b
-	mov BYTE PTR [r9+68], r10b
-	mov BYTE PTR [r9+69], r10b
-	mov BYTE PTR [r9+70], r10b
-	mov BYTE PTR [r9+71], r10b
 	mov r11, r9
-	add r11, 32
-	sub r11, rdx
-	test rdx, rdx
-	je 22f
-23:
+	mov edx, 32
+22:
 	movzx r10d, BYTE PTR [rsi]
 	mov BYTE PTR [r11], r10b
 	add rsi, 1
 	add r11, 1
 	sub rdx, 1
+	jne 22b
+	jmp 21f
+20:
+	xor r10d, r10d
+	mov r11d, 72
+23:
+	sub r11, 1
+	mov BYTE PTR [r9+r11*1], r10b
 	jne 23b
-22:
+	mov r11, r9
+	add r11, 32
+	sub r11, rdx
+	test rdx, rdx
+	je 24f
+25:
+	movzx r10d, BYTE PTR [rsi]
+	mov BYTE PTR [r11], r10b
+	add rsi, 1
+	add r11, 1
+	sub rdx, 1
+	jne 25b
+24:
 21:
 	mov rsi, r9
 	mov rdx, rcx
@@ -12344,7 +11978,7 @@ vg_ecdsa_p256_verify_adx:
 	mov QWORD PTR [rdi+5840], rax
 	mov QWORD PTR [rdi+5848], rax
 	mov QWORD PTR [rdi+5856], rax
-24:
+26:
 	mov rcx, r8
 	and rcx, 511
 	xor rcx, 256
@@ -12385,7 +12019,7 @@ vg_ecdsa_p256_verify_adx:
 	shrx r12, r12, rdx
 	add rbx, rdx
 	cmp rbx, 257
-	jb 24b
+	jb 26b
 	mov r8, QWORD PTR [rdi+1184]
 	mov r9, QWORD PTR [rdi+1192]
 	mov r10, QWORD PTR [rdi+1200]
@@ -12426,7 +12060,7 @@ vg_ecdsa_p256_verify_adx:
 	mov QWORD PTR [rdi+2640], rax
 	mov QWORD PTR [rdi+2648], rax
 	mov QWORD PTR [rdi+2656], rax
-25:
+27:
 	mov rcx, r8
 	and rcx, 31
 	xor rcx, 16
@@ -12467,7 +12101,7 @@ vg_ecdsa_p256_verify_adx:
 	shrx r12, r12, rdx
 	add rbx, rdx
 	cmp rbx, 257
-	jb 25b
+	jb 27b
 	call {vg_p256_joint_adx}
 	call {vg_ecdsa_p256_verify_tail_adx}
 	lea rsp, [rsp+88]

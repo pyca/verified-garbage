@@ -294,7 +294,9 @@ def combJ (w : Nat) : Nat := (c.combBits + w - 1) / w
 curve's tables of constants, the `static` `d.tsym` (`Artifact.consts`), with
 `b R mod p` in `EM` (free until `scalar`). Its addition for `a = -3` does
 not read `a`, whose slot is `EM`'s too, so that the comb reads only `p`,
-zero and what it writes itself (`vg_<curve>_mul_base`). -/
+zero and what it writes itself (`vg_<curve>_mul_base`). In that function,
+for six words or more without AVX2, its selections are calls of
+`vg_<curve>_comb_select` (`TCombCfg.selFn`), so that their code is there once. -/
 def combCfg (d : CombData) : TCombCfg where
   M := c.MH
   S := { c.rcbSlots with a := c.sl EM, b3 := c.sl EM }
@@ -313,6 +315,7 @@ def combCfg (d : CombData) : TCombCfg where
   avx2 := c.avx2
   pipe := d.pipe && c.avx2
   coldFn := c.coldFn
+  selFn := if c.avx2 || c.n < 6 then none else c.mulBase.map fun C => s!"vg_{C.curve}_comb_select"
 
 /-- The comb's tables, in memory (`Artifact.consts`). -/
 def combWords (d : CombData) : List (BitVec 64) := tcombWords c.n c.R c.C.p d.tbl
