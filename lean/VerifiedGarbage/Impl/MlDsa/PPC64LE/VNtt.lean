@@ -13,17 +13,23 @@ lanes of the vector registers (Power ISA 2.07):
 * A butterfly multiplies `b` by its zeta `z` as Shoup does, with
   `z' = ⌊z · 2³² / q⌋`: `hi = ⌊b · z' / 2³²⌋`, the high words of the even
   and odd products (`vmuleuw`, `vmulouw`, then `vperm`), and `r = b·z − hi·q`
-  modulo 2³² (`vmuluwm`, `vsubuwm`), which is less than `2q`; then
-  `t = min(r, r − q)` (`vminuw`) is `b·z mod q`, `a + t` reduced by
-  `min(s, s − q)` and `a − t` by `min(d, d + q)` (`bfly`).
+  modulo 2³² (`vmuluwm`, `vsubuwm`), which is less than `2q` for any `b`
+  below 2³².
 * The layers of `len ≥ 4` load the four coefficients `j … j+3` and the four
   `j+len … j+len+3` of a block (`lxvd2x`, whose lanes are the words of
   memory in the order 1, 0, 3, 2), with the block's `z` and `z'` in every
-  lane (`wideLayers`).
+  lane (`wideLayers`). They do not reduce: a block's `a` becomes `a + r` and
+  its `b` `a + 2q − r` (`wbfly`), congruent to `a ± b·z` and at most `2q`
+  more than `a`, so that the coefficients stay below `(2ℓ + 1)q` after `ℓ`
+  of these layers, at most `13q`, well below 2³².
 * The layers of `len = 2` and `len = 1` take sixteen coefficients at a time
   and transpose their four vectors (`transpose`, eight `vperm`s), so that
   lane `r` holds the four coefficients of block `r` of `len = 2`; each lane
-  then has its own zeta (`narrow`).
+  then has its own zeta (`narrow`). The first of their butterflies reduce:
+  `t = min(r, r − q)` (`vminuw`) is `b·z mod q`, `a + t` reduced by
+  `min(s, s − q)` and `a − t` by `min(d, d + q)` (`bfly`). That takes `a`
+  below `q`, so the `a` of `len = 2` are reduced first, as a Shoup product
+  by 1 (`red`, with `⌊2³² / q⌋ = 512`); `b` may be any word.
 
 The `scratch` space holds `z'` of each zeta (`fill`), at `scrK`'s positions:
 a block of `len ≥ 4` loads its own and splats it (`vspltw`), a group of
@@ -111,11 +117,24 @@ def bfly (a b z zp : VReg) : List Instr :=
    .vop (.add false .v6 a .v7), .vop (.sub true b a .v7), .vop (.sub true a .v6 .v4),
    .vop (.minu true a .v6 a), .vop (.add false .v6 b .v4), .vop (.minu true b b .v6)]
 
+/-- `x ← x mod q`, lane by lane, with `512 = ⌊2³² / q⌋` in each lane of `v0`:
+Shoup's product of `x` by 1; through `v6` and `v7`. -/
+def red (x : VReg) : List Instr :=
+  [.vop (.mulu false true .v6 x .v0), .vop (.mulu true true .v7 x .v0), .vop (.perm .v6 .v6 .v7 .v5),
+   .vop (.muluwm .v6 .v6 .v4), .vop (.sub true x x .v6), .vop (.sub true .v7 x .v4), .vop (.minu true x x .v7)]
+
 /-! ## `len ≥ 4` -/
+
+/-- `(v0, v1) ← (a + r, a + 2q − r)`, `r ≡ z·b` and `r < 2q`, with `2q` in
+each lane of `v8`; through `v6` and `v7`. -/
+def wbfly : List Instr :=
+  [.vop (.mulu false true .v6 .v1 .v3), .vop (.mulu true true .v7 .v1 .v3), .vop (.perm .v6 .v6 .v7 .v5),
+   .vop (.muluwm .v7 .v1 .v2), .vop (.muluwm .v6 .v6 .v4), .vop (.sub true .v7 .v7 .v6),
+   .vop (.add false .v1 .v0 .v8), .vop (.sub true .v1 .v1 .v7), .vop (.add false .v0 .v0 .v7)]
 
 /-- Four butterflies: `[r5 + r9]` (`r9 = 0`) and `[r5 + r8]` (`r8 = 4·len`). -/
 def stepBody : List Instr :=
-  [.lxvd2x .v0 .r5 .r9, .lxvd2x .v1 .r5 .r8] ++ bfly .v0 .v1 .v2 .v3 ++
+  [.lxvd2x .v0 .r5 .r9, .lxvd2x .v1 .r5 .r8] ++ wbfly ++
   [.stxvd2x .v0 .r5 .r9, .stxvd2x .v1 .r5 .r8, .addi .r5 .r5 16, .subi .r10 .r10 1]
 
 /-- A block: its `z'` (lane 0 of `[r7]`) and `z`, then `len / 4` steps, then
@@ -131,9 +150,9 @@ def layerCode : Prog isa :=
   .seq (.block [.addi .r5 .r3 0])
     (.seq (.loop blockCode (.nonzero .d .r12)) (.block [.lsr .d .r8 .r8 1, .subi .r12 .r8 8]))
 
-/-- The six layers of `len = 128 … 4`. -/
+/-- The six layers of `len = 128 … 4`, with `2q` in `v8`. -/
 def wideLayers : Prog isa :=
-  .seq (.block [.li .r8 512, .addi .r11 .r3 1024, .li .r9 0, .addi .r7 .r4 0])
+  .seq (.block [.vop (.add false .v8 .v4 .v4), .li .r8 512, .addi .r11 .r3 1024, .li .r9 0, .addi .r7 .r4 0])
     (.loop layerCode (.nonzero .d .r12))
 
 /-! ## `len = 2` and `len = 1` -/
@@ -148,11 +167,12 @@ def transpose : List Instr :=
 
 /-- Sixteen coefficients at `r5`: `[r5 + r9]`, `[r5 + r8]`, `[r5 + r11]`,
 `[r5 + r12]` (`0`, `16`, `32`, `48`). Transposed, `v9`, `v8`, `v11`, `v10`
-hold coefficients `4r`, `4r+1`, `4r+2`, `4r+3` of the group in lane `r`. The
-`z'` of `len = 2` are at `[r6]`, of `len = 1` at `[r7]` and `[r7 + 16]`. -/
+hold coefficients `4r`, `4r+1`, `4r+2`, `4r+3` of the group in lane `r`, of
+which the `a` of `len = 2`, `v9` and `v8`, are reduced. The `z'` of
+`len = 2` are at `[r6]`, of `len = 1` at `[r7]` and `[r7 + 16]`. -/
 def groupBody : List Instr :=
   [.lxvd2x .v8 .r5 .r9, .lxvd2x .v9 .r5 .r8, .lxvd2x .v10 .r5 .r11, .lxvd2x .v11 .r5 .r12] ++
-  transpose ++
+  transpose ++ red .v9 ++ red .v8 ++
   [.lxvd2x .v3 .r6 .r9] ++ zcalc ++ bfly .v9 .v11 .v2 .v3 ++ bfly .v8 .v10 .v2 .v3 ++
   [.lxvd2x .v3 .r7 .r9] ++ zcalc ++ bfly .v9 .v8 .v2 .v3 ++
   [.lxvd2x .v3 .r7 .r8] ++ zcalc ++ [.addi .r6 .r6 16, .addi .r7 .r7 32] ++ bfly .v11 .v10 .v2 .v3 ++
@@ -160,8 +180,10 @@ def groupBody : List Instr :=
   [.stxvd2x .v8 .r5 .r9, .stxvd2x .v9 .r5 .r8, .stxvd2x .v10 .r5 .r11, .stxvd2x .v11 .r5 .r12,
    .addi .r5 .r5 64, .subi .r10 .r10 1]
 
+/-- The layers of `len = 2` and `len = 1`, with `512` in `v0`. -/
 def narrowLayers : Prog isa :=
-  .seq (.block [.addi .r5 .r3 0, .li .r8 16, .li .r11 32, .li .r12 48, .li .r10 16, .addi .r6 .r4 256,
+  .seq (.block [.li .r12 512, .mtvsrd .v0 .r12, .vop (.splat true .v0 .v0 1), .addi .r5 .r3 0, .li .r8 16,
+      .li .r11 32, .li .r12 48, .li .r10 16, .addi .r6 .r4 256,
       .addi .r7 .r4 512])
     (.loop (.block groupBody) (.nonzero .d .r10))
 

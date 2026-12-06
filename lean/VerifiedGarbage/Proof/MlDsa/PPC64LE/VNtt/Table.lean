@@ -81,11 +81,12 @@ theorem minu_sub {r qv : BitVec 32} (hq : 0 < qv.toNat) (hr : r.toNat < 2 * qv.t
       rw [Nat.mod_eq_sub_mod (by omega_using [h]), Nat.mod_eq_of_lt (by omega_using [hr])]]
     omega_using [h]
 
-/-- The Shoup product of one word lane: with `hi` the high word of `b·z'`,
-`b·z − hi·q` modulo 2³², then `min` with that minus `q`. -/
-theorem shoup_lane (b hi qv zv zpv : BitVec 32) (hq : 0 < qv.toNat) (hq2 : 2 * qv.toNat ≤ 2^32)
+/-- Shoup's product of one word lane, unreduced: with `hi` the high word of
+`b·z'`, `b·z − hi·q` modulo 2³² is below `2q` and congruent to `b·z`. -/
+theorem shoupR_lane (b hi qv zv zpv : BitVec 32) (hq : 0 < qv.toNat) (hq2 : 2 * qv.toNat ≤ 2^32)
     (hzp : zpv.toNat = zv.toNat * 2^32 / qv.toNat) (hhi : hi.toNat = b.toNat * zpv.toNat / 2^32) :
-    (minu32 (b * zv - hi * qv) (b * zv - hi * qv - qv)).toNat = b.toNat * zv.toNat % qv.toNat := by
+    (b * zv - hi * qv).toNat < 2 * qv.toNat ∧
+      (b * zv - hi * qv).toNat % qv.toNat = b.toNat * zv.toNat % qv.toNat := by
   obtain ⟨l, u⟩ := shoup_bounds (q := qv.toNat) (z := zv.toNat) hq b.isLt
   rw [hzp] at hhi
   generalize b.toNat * (zv.toNat * 2^32 / qv.toNat) / 2^32 = h0 at l u hhi
@@ -94,9 +95,17 @@ theorem shoup_lane (b hi qv zv zpv : BitVec 32) (hq : 0 < qv.toNat) (hq2 : 2 * q
     generalize b.toNat * zv.toNat = x at l u ⊢
     generalize h0 * qv.toNat = y at l u ⊢
     omega_using [hq2, l, u]
-  rw [minu_sub hq (by omega_using [hq, u, hr]) hq2, hr,
-    show b.toNat * zv.toNat = (b.toNat * zv.toNat - h0 * qv.toNat) + h0 * qv.toNat by omega_using [l],
+  refine ⟨by omega_using [hq, u, hr], ?_⟩
+  rw [hr, show b.toNat * zv.toNat = (b.toNat * zv.toNat - h0 * qv.toNat) + h0 * qv.toNat by omega_using [l],
     Nat.add_mul_mod_self_right, Nat.add_sub_cancel]
+
+/-- The Shoup product of one word lane: with `hi` the high word of `b·z'`,
+`b·z − hi·q` modulo 2³², then `min` with that minus `q`. -/
+theorem shoup_lane (b hi qv zv zpv : BitVec 32) (hq : 0 < qv.toNat) (hq2 : 2 * qv.toNat ≤ 2^32)
+    (hzp : zpv.toNat = zv.toNat * 2^32 / qv.toNat) (hhi : hi.toNat = b.toNat * zpv.toNat / 2^32) :
+    (minu32 (b * zv - hi * qv) (b * zv - hi * qv - qv)).toNat = b.toNat * zv.toNat % qv.toNat := by
+  obtain ⟨l, m⟩ := shoupR_lane b hi qv zv zpv hq hq2 hzp hhi
+  rw [minu_sub hq l hq2, m]
 
 /-- `a + t` reduced: `min(s, s − q)`. -/
 theorem minu_add_lane {a t qv : BitVec 32} (hq : 0 < qv.toNat) (hq2 : 2 * qv.toNat ≤ 2^32)
@@ -126,7 +135,7 @@ open VG.Proof.MlDsa.Arith (val_add' val_sub' val_mul val_lt)
 /-- One lane of the butterfly: `(a + z·b, a − z·b)`, with `hi` the high word
 of `b·z'`. -/
 theorem bfly_lane (a b hi qv zv zpv : BitVec 32) (x y z : Zq) (hqv : qv.toNat = q)
-    (hzv : zv.toNat = z.val) (hzp : zpv.toNat = z.val * 2^32 / q) (ha : a.toNat = x.val) (hb : b.toNat = y.val)
+    (hzv : zv.toNat = z.val) (hzp : zpv.toNat = z.val * 2^32 / q) (ha : a.toNat = x.val) (hb : b.toNat % q = y.val)
     (hhi : hi.toNat = b.toNat * zpv.toNat / 2^32) :
     let t := minu32 (b * zv - hi * qv) (b * zv - hi * qv - qv)
     (minu32 (a + t) (a + t - qv)).toNat = (x + z * y).val ∧
@@ -135,12 +144,48 @@ theorem bfly_lane (a b hi qv zv zpv : BitVec 32) (x y z : Zq) (hqv : qv.toNat = 
   have hq : 0 < qv.toNat := by rw [hqv]; decide
   have hq2 : 2 * qv.toNat ≤ 2^32 := by rw [hqv]; decide
   have ht : t.toNat = (z * y).val := by
-    rw [shoup_lane b hi qv zv zpv hq hq2 (by rw [hzp, hzv, hqv]) hhi, val_mul, hb, hzv, hqv, Nat.mul_comm]
+    rw [shoup_lane b hi qv zv zpv hq hq2 (by rw [hzp, hzv, hqv]) hhi, val_mul, hzv, hqv, ← hb, Nat.mul_mod_mod,
+      Nat.mul_comm]
   have hax : a.toNat < qv.toNat := by rw [ha, hqv]; exact x.isLt
   have htx : t.toNat < qv.toNat := by rw [ht, hqv]; exact (z * y).isLt
   constructor
   · rw [minu_add_lane hq hq2 hax htx, val_add', ha, ht, hqv]
   · rw [minu_sub_lane hq2 hax htx, val_sub', ha, ht, hqv]
+
+/-- One lane of the butterfly that does not reduce: `(a + r, a + 2q − r)`, with
+`r = b·z − hi·q` below `2q` and congruent to `b·z`. With `a` below `B`, both
+are below `B + 2q`. -/
+theorem wbfly_lane (a b hi qv q2 zv zpv : BitVec 32) (x y z : Zq) {B : Nat} (hqv : qv.toNat = q)
+    (hq2v : q2.toNat = 2 * q) (hzv : zv.toNat = z.val) (hzp : zpv.toNat = z.val * 2^32 / q)
+    (ha : a.toNat % q = x.val) (haB : a.toNat < B) (hB : B + 2 * q ≤ 2^32) (hb : b.toNat % q = y.val)
+    (hhi : hi.toNat = b.toNat * zpv.toNat / 2^32) :
+    let r := b * zv - hi * qv
+    (a + r).toNat % q = (x + z * y).val ∧ (a + r).toNat < B + 2 * q ∧
+    (a + q2 - r).toNat % q = (x - z * y).val ∧ (a + q2 - r).toNat < B + 2 * q := by
+  dsimp only
+  have hq : 0 < qv.toNat := by rw [hqv]; decide
+  have hq2 : 2 * qv.toNat ≤ 2^32 := by rw [hqv]; decide
+  obtain ⟨rl, rm⟩ := shoupR_lane b hi qv zv zpv hq hq2 (by rw [hzp, hzv, hqv]) hhi
+  generalize b * zv - hi * qv = r at rl rm ⊢
+  rw [hqv] at rl rm
+  have ht : r.toNat % q = (z * y).val := by
+    rw [rm, val_mul, hzv, ← hb, Nat.mul_mod_mod, Nat.mul_comm]
+  have e1 : (a + r).toNat = a.toNat + r.toNat := by rw [BitVec.toNat_add]; omega_using [haB, hB, rl]
+  have e2 : (a + q2).toNat = a.toNat + 2 * q := by rw [BitVec.toNat_add, hq2v]; omega_using [haB, hB]
+  have e3 : (a + q2 - r).toNat = a.toNat + 2 * q - r.toNat := by
+    rw [BitVec.toNat_sub, e2]; omega_using [haB, hB, rl]
+  rw [e1, e3, val_add', val_sub', ← ha, ← ht]
+  have key : ∀ A R : Nat, R < 2 * 8380417 →
+      (A + 2 * 8380417 - R) % 8380417 = (A % 8380417 + (8380417 - R % 8380417)) % 8380417 := by
+    intro A R h; omega
+  exact ⟨Nat.add_mod _ _ _, by omega_using [haB, rl], key _ _ rl, by omega_using [haB, rl]⟩
+
+/-- One lane of a reduction: Shoup's product by 1, with `512 = ⌊2³² / q⌋`. -/
+theorem red_lane (x hi qv : BitVec 32) (hqv : qv.toNat = q) (hhi : hi.toNat = x.toNat * 512 / 2^32) :
+    (minu32 (x - hi * qv) (x - hi * qv - qv)).toNat = x.toNat % q := by
+  have := shoup_lane x hi qv 1#32 512#32 (by rw [hqv]; decide) (by rw [hqv]; decide) (by rw [hqv]; rfl)
+    (by rw [hhi]; rfl)
+  rwa [BitVec.mul_one, show (1#32).toNat = 1 from rfl, Nat.mul_one, hqv] at this
 
 /-- One lane of the inverse butterfly: `a + b`, and `z·(b − a)` with
 `d = b − a` reduced first. -/
@@ -309,13 +354,89 @@ open VG.Spec.MlDsa (Zq)
 
 /-- Lane `i` of the butterfly's results, from its operands' lanes. -/
 theorem bfly_lanes {A B Z ZP Q : BitVec 128} {x y z : Zq} {i : Nat} (hi : i < 4)
-    (hA : (vword A i).toNat = x.val) (hB : (vword B i).toNat = y.val) (hZ : (vword Z i).toNat = z.val)
+    (hA : (vword A i).toNat = x.val) (hB : (vword B i).toNat % Spec.MlDsa.q = y.val) (hZ : (vword Z i).toNat = z.val)
     (hZP : (vword ZP i).toNat = z.val * 2 ^ 32 / Spec.MlDsa.q) (hQ : (vword Q i).toNat = Spec.MlDsa.q) :
     (vword (bflyA A B Z ZP Q hiC) i).toNat = (x + z * y).val ∧
     (vword (bflyB A B Z ZP Q hiC) i).toNat = (x - z * y).val := by
   simp only [bflyA, bflyB, bflyT, vword_minV _ _ hi, vword_addV _ _ hi, vword_subV _ _ hi, vword_loV _ _ hi]
   exact bfly_lane (vword A i) (vword B i) _ (vword Q i) (vword Z i) (vword ZP i) x y z hQ hZ hZP hA hB
     (vword_hi B ZP hi)
+
+/-! ## The butterfly that does not reduce, and the reduction -/
+
+/-- `r ≡ z·b`, below `2q`, as `wbfly` computes it in `v7`. -/
+def wbflyR (b z zp qv c : BitVec 128) : BitVec 128 :=
+  subV (loV b z) (loV (permV (mulEV b zp) (mulOV b zp) c) qv)
+
+set_option linter.unusedSimpArgs false in
+theorem wbfly_exec (s : State) :
+    WP isa (.block wbfly) s fun t =>
+      t.vpr .v0 = addV (s.vpr .v0) (wbflyR (s.vpr .v1) (s.vpr .v2) (s.vpr .v3) (s.vpr .v4) (s.vpr .v5)) ∧
+      t.vpr .v1 = subV (addV (s.vpr .v0) (s.vpr .v8)) (wbflyR (s.vpr .v1) (s.vpr .v2) (s.vpr .v3) (s.vpr .v4) (s.vpr .v5)) ∧
+      VOnly [.v0, .v1, .v6, .v7] s t ∧ t.syms = s.syms := by
+  unfold wbfly
+  refine wp_vop (eval_mulE _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_mulO _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_perm _ _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_lo _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_lo _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_sub _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_add _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_sub _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine wp_vop (eval_add _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+  refine WP.block_nil ?_
+  refine ⟨rfl, rfl, ⟨fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  rotate_left
+  all_goals try simp only [gpr_writeV, mem_writeV, rd_writeV, wr_writeV, sp_writeV, lr_writeV, syms_writeV]
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  obtain ⟨r1, r2, r3, r4⟩ := hr
+  simp only [vpr_writeV, r1, r2, r3, r4, ite_false]
+
+/-- Lane `i` of `wbfly`'s results, from its operands' lanes. -/
+theorem wbfly_lanes {A B Z ZP Q Q2 : BitVec 128} {x y z : Zq} {Bd i : Nat} (hi : i < 4)
+    (hA : (vword A i).toNat % Spec.MlDsa.q = x.val) (hAB : (vword A i).toNat < Bd) (hBd : Bd + 2 * Spec.MlDsa.q ≤ 2 ^ 32)
+    (hB : (vword B i).toNat % Spec.MlDsa.q = y.val) (hZ : (vword Z i).toNat = z.val)
+    (hZP : (vword ZP i).toNat = z.val * 2 ^ 32 / Spec.MlDsa.q) (hQ : (vword Q i).toNat = Spec.MlDsa.q)
+    (hQ2 : (vword Q2 i).toNat = 2 * Spec.MlDsa.q) :
+    (vword (addV A (wbflyR B Z ZP Q hiC)) i).toNat % Spec.MlDsa.q = (x + z * y).val ∧
+    (vword (addV A (wbflyR B Z ZP Q hiC)) i).toNat < Bd + 2 * Spec.MlDsa.q ∧
+    (vword (subV (addV A Q2) (wbflyR B Z ZP Q hiC)) i).toNat % Spec.MlDsa.q = (x - z * y).val ∧
+    (vword (subV (addV A Q2) (wbflyR B Z ZP Q hiC)) i).toNat < Bd + 2 * Spec.MlDsa.q := by
+  simp only [wbflyR, vword_addV _ _ hi, vword_subV _ _ hi, vword_loV _ _ hi]
+  exact wbfly_lane (vword A i) (vword B i) _ (vword Q i) (vword Q2 i) (vword Z i) (vword ZP i) x y z hQ hQ2 hZ hZP
+    hA hAB hBd hB (vword_hi B ZP hi)
+
+/-- `x mod q`, as `red` computes it, with `512` in each lane of `zp`. -/
+def redV (x zp qv c : BitVec 128) : BitVec 128 :=
+  minV (subV x (loV (permV (mulEV x zp) (mulOV x zp) c) qv))
+    (subV (subV x (loV (permV (mulEV x zp) (mulOV x zp) c) qv)) qv)
+
+set_option linter.unusedSimpArgs false in
+theorem red_exec (s : State) {x : VReg} (hx : x = .v9 ∨ x = .v8) :
+    WP isa (.block (red x)) s fun t =>
+      t.vpr x = redV (s.vpr x) (s.vpr .v0) (s.vpr .v4) (s.vpr .v5) ∧ VOnly [x, .v6, .v7] s t ∧ t.syms = s.syms := by
+  unfold red
+  rcases hx with rfl | rfl <;>
+  · refine wp_vop (eval_mulE _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+    refine wp_vop (eval_mulO _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+    refine wp_vop (eval_perm _ _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+    refine wp_vop (eval_lo _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+    refine wp_vop (eval_sub _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+    refine wp_vop (eval_sub _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+    refine wp_vop (eval_min _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
+    refine WP.block_nil ?_
+    refine ⟨rfl, ⟨fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+    rotate_left
+    all_goals try simp only [gpr_writeV, mem_writeV, rd_writeV, wr_writeV, sp_writeV, lr_writeV, syms_writeV]
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    obtain ⟨r1, r2, r3⟩ := hr
+    simp only [vpr_writeV, r1, r2, r3, ite_false]
+
+theorem red_lanes {X ZP Q : BitVec 128} {i : Nat} (hi : i < 4) (hZP : (vword ZP i).toNat = 512)
+    (hQ : (vword Q i).toNat = Spec.MlDsa.q) :
+    (vword (redV X ZP Q hiC) i).toNat = (vword X i).toNat % Spec.MlDsa.q := by
+  simp only [redV, vword_minV _ _ hi, vword_subV _ _ hi, vword_loV _ _ hi]
+  exact red_lane (vword X i) _ (vword Q i) hQ (by rw [vword_hi X ZP hi, hZP])
 
 /-! ## Zetas -/
 
