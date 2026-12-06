@@ -178,7 +178,10 @@ macro_rules! ml_kem {
         impl Drop for $DecapsulationKey {
             fn drop(&mut self) {
                 zeroize(&mut self.seed);
-                zeroize(&mut self.dk);
+                // The expanded key; what follows it, the matrix `Â` and its
+                // flag, is a function of `ρ`, which is public (the end of the
+                // encapsulation key).
+                zeroize(&mut self.dk[..$dk]);
             }
         }
 
