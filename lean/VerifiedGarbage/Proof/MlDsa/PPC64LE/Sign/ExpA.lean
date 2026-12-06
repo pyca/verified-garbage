@@ -1302,7 +1302,7 @@ structure IA (p : Params) (STK : Nat) (σ : State) (e : Nat) (s : State) : Prop 
     ∀ e' < e, PolyIs s.mem ((slay1 p STK σ).A 0 (oP (aBase p + e'))) (aVal p σ e')
   bad : s.gpr .r24 = 0 → ∃ e' < e, rejNTTPoly minBounds.rejNTT (seedE p σ e') = none
 
-/-- The result of `vg_mldsa_rej_ntt_poly`, if it succeeded within `maxBounds`. -/
+/-- The result of a `RejNTTPoly` sampler, if it succeeded within `maxBounds`. -/
 theorem rej_val {x : List Byte} {r : BitVec 32} {out : Poly}
     (h : Outcome (fun b => rejNTTPoly b.rejNTT x) r out) (h1 : r = 1)
     (hm : (rejNTTPoly maxBounds.rejNTT x).isSome) : out = (rejNTTPoly maxBounds.rejNTT x).getD zero := by

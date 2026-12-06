@@ -16,7 +16,7 @@ meta import VerifiedGarbage.Proof.Framework.Lit
 /-!
 # ML-DSA on PPC64LE: `vg_mldsa_rej_ntt_x2`
 
-`vg_mldsa_rej_ntt_from`'s contract (`kFrom`): `vg_mldsa_rej_ntt_poly`'s,
+`vg_mldsa_rej_ntt_from`'s contract (`kFrom`): `RejNTTPoly` of the seed,
 from the first 840 bytes of the seed's XOF output already in its working
 space, which `RejNtt.correctFrom` and `RejNtt.from_ct` prove; and so the
 sampler of ML-KEM's two-stream function that it is (`mldsaFrom`), whose
@@ -34,7 +34,7 @@ open VG.Proof.MlDsa.Sample (rnFold toPoly)
 open VG.Proof.MlDsa (PolyIs)
 open VG.Spec.MlDsa (Zq G)
 
-/-- The coefficients `vg_mldsa_rej_ntt_poly` samples from the seed `B`:
+/-- The coefficients `vg_mldsa_rej_ntt_from` samples from the seed `B`:
 those of the first 840 bytes of output if there are 256 of them, and those
 of 1008 bytes otherwise. -/
 def Lr (B : List Byte) : List Zq :=
@@ -90,7 +90,7 @@ theorem kFrom_ct : ConstantTime isa kFrom.pre kFrom.pub Impl.MlDsa.PPC64LE.Sampl
 theorem mldsaFrom_ct : FromCT mldsaFrom := ⟨kFrom_ct, fun _ _ hr hb => ⟨hr, hb⟩⟩
 
 /-- `vg_mldsa_rej_ntt_x2`'s contract: `RejNTTPoly` of each seed, as
-`vg_mldsa_rej_ntt_poly` samples it, whether each finished in `r3` and `r4`. -/
+`vg_mldsa_rej_ntt_from` samples it, whether each finished in `r3` and `r4`. -/
 abbrev kPair : Contract isa := kPairOf mldsaFrom
 
 theorem kPair_ok : ∀ s, kPair.pre s →

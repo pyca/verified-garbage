@@ -5,8 +5,6 @@ public import VerifiedGarbage.Proof.MlDsa.PPC64LE.Sample.Pro
 import VerifiedGarbage.Proof.MlKem.PPC64LE.Sample
 import VerifiedGarbage.Proof.MlKem.PPC64LE.SampleCT
 import VerifiedGarbage.Proof.MlKem.PPC64LE.HashCT
-import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.SigEval
 import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 import VerifiedGarbage.Proof.Framework.TaintBatch
@@ -15,8 +13,6 @@ meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.Sample.Pro
 meta import VerifiedGarbage.Proof.MlKem.PPC64LE.Sample
 meta import VerifiedGarbage.Proof.MlKem.PPC64LE.SampleCT
 meta import VerifiedGarbage.Proof.MlKem.PPC64LE.HashCT
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.Framework.SigEval
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.RelCT
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
@@ -41,11 +37,13 @@ meta import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
 section
 
 /-!
-# ML-DSA on PPC64LE: `vg_mldsa_rej_ntt_poly`, correctness
+# ML-DSA on PPC64LE: `vg_mldsa_rej_ntt_from`, correctness
 
-As on 32-bit ARM (`Proof/MlDsa/Arm/Sample/RejNttCT.lean`). The function runs
-in pieces: the prologue (`J0`), the sponge, whose output is `G(ρ, 1008)`
-(`J6`), and the loop, iteration `t` of which starts from `LAt N σ t`, with the
+As on 32-bit ARM (`Proof/MlDsa/Arm/Sample/RejNttCT.lean`), for the sampler
+that starts from the first 840 bytes of the XOF output, which the two-stream
+sampler squeezed (`correctFrom`). The function runs in pieces: the prologue
+(`J0`), the loop over those bytes, and in the rare case that it is needed a
+second try: the sponge, whose output is `G(ρ, 1008)` (`J6`), and the loop, iteration `t` of which starts from `LAt N σ t`, with the
 coefficients `rnFold` samples from the first `3t` bytes of output stored. An
 iteration (`body_ok`, from `body_run`) takes the value of its 3 bytes from the
 word there (`word_V`), stores it past the coefficients sampled, which keeps
@@ -434,12 +432,6 @@ theorem rest_ok {s1 : State} (h1 : LEnd 280 σ s1) :
     exact WP.mono (rnTry_ok hp (N := 336) (by decide) (by decide) ⟨h2.env, h2.r29, h2.r28⟩)
       fun s3 h3 => end_ok hp h3 (by rw [Lr, ifF he])
 
-/-- The function, from an entry state whose regions are those of a call. -/
-theorem correct : WP isa Impl.MlDsa.PPC64LE.Sample.rejNTT σ (Post σ) := by
-  unfold rejNTT
-  refine WP.seq (WP.mono (pro_rn hp rfl rfl rfl rfl) fun _ ⟨j1, _⟩ => ?_)
-  exact WP.seq (WP.mono (rnTry_ok hp (N := 280) (by decide) (by decide) j1) fun s1 h1 => rest_ok hp h1)
-
 /-- The prologue keeps the XOF output at `scratch + 840`. -/
 theorem pro_buf : WP isa (.block (pro .r5 .r4 .r3 [.li .r28 34] [])) σ fun s =>
     bytesAt s.mem ((spOf σ).at' 840) 840 = bytesAt σ.mem ((spOf σ).at' 840) 840 := by
@@ -481,11 +473,12 @@ end
 end
 
 /-!
-# ML-DSA on PPC64LE: `vg_mldsa_rej_ntt_poly`, constant time but for the seed, and `Verified`
+# ML-DSA on PPC64LE: `vg_mldsa_rej_ntt_from`, constant time but for the seed
 
 As on 32-bit ARM (`Proof/MlDsa/Arm/Sample/RejNttCT.lean`). Two runs from
 entry states whose seeds (the declared leak), pointers and stack pointers
-agree leak the same (`all_ct`): the prologue and the blocks around the loops
+agree, with the XOF output of their seeds at `scratch + 840`, leak the same
+(`from_ct`): the prologue and the blocks around the loops
 by the taint analysis, each try (`rnTry_ct`): the sponge by `sponge_ct`, and
 the loop, whose
 exit and stores depend on the XOF output, by relating the two runs
@@ -611,18 +604,6 @@ theorem rest_ct : RelCT isa (fun a b => LEnd 280 σ₁ a ∧ LEnd 280 σ₂ b)
   exact retEpi_ct (fun a b ⟨⟨_, _, ha⟩, ⟨_, _, hb⟩⟩ => lsp h ha hb)
     fun a b ⟨⟨_, _, ha⟩, ⟨_, _, hb⟩⟩ => by rw [ha.env.r31, hb.env.r31]; exact h.r5
 
-theorem all_ct : RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) Impl.MlDsa.PPC64LE.Sample.rejNTT fun _ _ => True := by
-  have hp₁ := h.hp₁
-  have hp₂ := h.hp₂
-  have eP := sp_eq h
-  have hp₂' : SpOk (spOf σ₁) σ₂ := eP ▸ hp₂
-  refine RelCT.seq (R := fun a b => J0 (spOf σ₁) σ₁ a ∧ J0 (spOf σ₁) σ₂ b) (relct_wp (pro_rn_ct
-    (fun a b hab => by rw [hab.1, hab.2]; exact h.sp) fun a b hab => by rw [hab.1, hab.2]; exact h.r5)
-    fun a b hab => ⟨?_, ?_⟩) ?_
-  · rw [hab.1]; exact WP.mono (pro_rn hp₁ rfl rfl rfl rfl) fun _ x => x.1
-  · rw [hab.2]; exact WP.mono (pro_rn hp₂' h.r3.symm h.r4.symm h.r5.symm rfl) fun _ x => x.1
-  exact RelCT.seq (rnTry_ct h (N := 280) (by decide) (by decide)) (rest_ct h)
-
 /-- `vg_mldsa_rej_ntt_from`, from runs with the XOF output at `scratch + 840`. -/
 theorem from_ct (hb₁ : bytesAt σ₁.mem ((spOf σ₁).at' 840) 840 = X 280 σ₁)
     (hb₂ : bytesAt σ₂.mem ((spOf σ₂).at' 840) 840 = X 280 σ₂) :
@@ -644,72 +625,4 @@ theorem from_ct (hb₁ : bytesAt σ₁.mem ((spOf σ₁).at' 840) 840 = X 280 σ
 
 end
 
-/-! ## `Verified` -/
-
-theorem spOk_of {s : State} (h : (Proof.MlDsa.rejNTTContract PPC64LE.abi 48).pre s) : SpOk (spOf s) s := by
-  sig_pre [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
-  exact ⟨by rw [h1]; exact List.mem_singleton_self _, h2, h3, h4, h5, h6, h7, h8, show (34 : Nat) < 2 ^ 64 by decide, h10, h11, h0⟩
-
-theorem leakBytes_inj : ∀ {a b : List Byte}, a.map (fun x => x.toNat) = b.map (fun x => x.toNat) → a = b
-  | [], [], _ => rfl
-  | x :: a, y :: b, h => by
-    simp only [List.map_cons, List.cons.injEq] at h
-    rw [BitVec.eq_of_toNat_eq h.1, leakBytes_inj h.2]
-  | [], _ :: _, h => by simp at h
-  | _ :: _, [], h => by simp at h
-
-/-- A state satisfying the precondition. -/
-def satState : State where
-  gpr r := match r with
-    | .r3 => 0x1000 | .r4 => 0x2000 | .r5 => 0x3000 | _ => 0
-  lr := 0
-  sp := 0x8000
-  mem _ := 0
-  rd := [⟨0x1000, 34⟩]
-  wr := [⟨0x2000, 1024⟩, ⟨0x3000, 2048⟩]
-
 end VG.Proof.MlDsa.PPC64LE.Sample.RejNtt
-
-namespace VG.Proof.MlDsa.PPC64LE.Sample
-
-open VG VG.PPC64LE
-open VG.Proof.MlDsa.Sample
-open RejNtt
-
-theorem rejNTT_verified :
-    Verified PPC64LE.target Impl.MlDsa.PPC64LE.Sample.rejNTT (Proof.MlDsa.rejNTTContract PPC64LE.abi 48) := by
-  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, h3, hpoly, ha⟩ := correct (spOk_of hs)
-    refine ⟨t, s', he, ha, ?_⟩
-    sig_post [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, PPC64LE.abi, PPC64LE.argRegs]
-    rw [h3]
-    by_cases h1 : (rnFold [] (X 280 s)).length = 256
-    · rw [Lr, ifT h1, ifT h1] at *
-      have hpi := hpoly h1
-      exact ⟨fun _ => hpi.1, .inl ⟨rfl, { Spec.MlDsa.minBounds with rejNTT := 840 }, by
-        show Spec.MlDsa.rejNTTPoly (3 * 280) _ = _
-        exact (rejNTT_some h1).trans (congrArg some hpi.2.symm)⟩⟩
-    · simp only [Lr, ifF h1] at hpoly ⊢
-      by_cases hf : (rnFold [] (X 336 s)).length = 256
-      · rw [ifT hf]
-        have hpi := hpoly hf
-        exact ⟨fun _ => hpi.1, .inl ⟨rfl, { Spec.MlDsa.minBounds with rejNTT := 1008 }, by
-          show Spec.MlDsa.rejNTTPoly (3 * 336) _ = _
-          exact (rejNTT_some hf).trans (congrArg some hpi.2.symm)⟩⟩
-      · rw [ifF hf]
-        exact ⟨fun e => absurd e (by decide), .inr ⟨rfl, rejNTT_none (B := 3 * 336) (by decide) (by decide) hf⟩⟩
-  · sig_pub [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, PPC64LE.abi, PPC64LE.argRegs] at hpub
-    obtain ⟨hsp, hb, h3, h4, h5⟩ := hpub
-    exact (all_ct ⟨spOk_of h₁, spOk_of h₂, hsp, h3, h4, h5, leakBytes_inj hb⟩ s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩
-      e₁ e₂).1
-  · refine ⟨satState, ?_⟩
-    sig_apply_check
-    · decide +kernel
-    · sig_reduce [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, PPC64LE.abi, PPC64LE.argRegs]
-      sig_and_intros
-      all_goals first
-        | trivial
-        | decide +kernel
-
-end VG.Proof.MlDsa.PPC64LE.Sample
