@@ -376,6 +376,17 @@ def intEnc : List (VOp × String × Nat) := [
   (.splatImm true .v19 15, "vspltisw %v19, 15", 0x126f038c),
   (.splatImm true .v19 (-1), "vspltisw %v19, -1", 0x127f038c)]
 #guard intEnc.all fun (op, a, w) => Instr.asm (.vop op) == [a] && Instr.encode (.vop op) == some [w]
+-- VMULHUW (Power ISA v3.1, §6.9.1.3) on the same words: the high halves
+-- of their products, those of `vmuleuw`'s and `vmulouw`'s doublewords
+-- above, worked from its RTL; it needs `power10`, which no other modelled
+-- instruction does.
+#guard (exec (.vop (.mulhuw .v3 .v0 .v1)) sInt).map (·.vpr .v3) ==
+  some 0x0000000400027ffe000123400001007e
+#guard Instr.asm (.vop (.mulhuw .v19 .v0 .v17)) == ["vmulhuw %v19, %v0, %v17"]
+-- The same word as LLVM 18's `llvm-mc -triple=powerpc64le -mcpu=pwr10 -show-encoding`.
+#guard Instr.encode (.vop (.mulhuw .v19 .v0 .v17)) == some [0x12608a89]
+#guard isa.requires (.vop (.mulhuw .v19 .v0 .v17)) == ["power10"]
+#guard isa.requires (.vop (.muluwm .v19 .v0 .v17)) == []
 -- Both 64x64 polynomial products contribute; the highest possible bit is 126.
 def sPoly : State := { sVec with vpr := fun r =>
   if r = .v0 then 0x80000000000000000000000000000001

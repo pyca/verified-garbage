@@ -62,6 +62,7 @@ def VOp.asm : VOp → String
   | .mulu odd w d n m =>
     s!"vmul{if odd then "o" else "e"}u{if w then "w" else "h"} {d.name}, {n.name}, {m.name}"
   | .muluwm d n m => s!"vmuluwm {d.name}, {n.name}, {m.name}"
+  | .mulhuw d n m => s!"vmulhuw {d.name}, {n.name}, {m.name}"
   | .mladduhm d n m c => s!"vmladduhm {d.name}, {n.name}, {m.name}, {c.name}"
   | .shifth r d n m => s!"{if r then "vsrh" else "vslh"} {d.name}, {n.name}, {m.name}"
   | .splat w d n uim => s!"{if w then "vspltw" else "vsplth"} {d.name}, {n.name}, {uim}"

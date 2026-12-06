@@ -145,10 +145,11 @@ def VOp.encode : VOp → Option Nat
   | .sub w dr n m => some (vx (if w then 1152 else 1088) dr.ctorIdx n.ctorIdx m.ctorIdx)
   | .minu w dr n m => some (vx (if w then 642 else 578) dr.ctorIdx n.ctorIdx m.ctorIdx)
   -- "vmuleuh", "vmulouh", "vmuleuw", "vmulouw" (VX, 584, 72, 648, 136),
-  -- "vmuluwm" (VX, 137), "vmladduhm" (VA, 34).
+  -- "vmuluwm" (VX, 137), "vmulhuw" (VX, 649), "vmladduhm" (VA, 34).
   | .mulu odd w dr n m =>
     some (vx ((if odd then 72 else 584) + (if w then 64 else 0)) dr.ctorIdx n.ctorIdx m.ctorIdx)
   | .muluwm dr n m => some (vx 137 dr.ctorIdx n.ctorIdx m.ctorIdx)
+  | .mulhuw dr n m => some (vx 649 dr.ctorIdx n.ctorIdx m.ctorIdx)
   | .mladduhm dr n m c => some (va 34 dr.ctorIdx n.ctorIdx m.ctorIdx c.ctorIdx)
   -- "vslh", "vsrh" (VX, 324, 580).
   | .shifth r dr n m => some (vx (if r then 580 else 324) dr.ctorIdx n.ctorIdx m.ctorIdx)

@@ -9,7 +9,9 @@ public import VerifiedGarbage.TCB.VectorCrypto
 (modular subtracts), 6.9.1.3 (multiplies), 6.9.1.4 (multiply-low-add), 6.9.2.2
 (minimum), 6.9.4 (logical), 6.9.5.1 (rotates), 6.9.6 (halfword shifts), 6.8.4
 (splats), 6.8.5/6.8.7 (permute/shift), 6.11.1 (AES), 6.11.2 (SHA sigma), 6.11.3
-(polynomial multiply). All were available on POWER8 / ISA 2.07.
+(polynomial multiply). All were available on POWER8 / ISA 2.07, but
+`vmulhuw` (§6.9.1.3), which v3.1 (POWER10) adds, and which the model
+`requires` `power10` for (`TCB/PPC64LE/Isa.lean`).
 https://openpower.foundation/specifications/isa/
 https://www.ibm.com/support/pages/power8-cryptography-core-instructions
 
@@ -161,6 +163,13 @@ inductive VOp
   /-- `vmuluwm` (§6.9.1.3, p. 337): the low 32 bits of each word's product.
   v2.07 (POWER8). -/
   | muluwm (d n m : VReg)
+  /-- `vmulhuw` (Power ISA v3.1C Book I §6.9.1.3, "Vector Multiply High
+  Unsigned Word VX-form"): the high 32 bits of the unsigned 64-bit product
+  of each word of VA and the same word of VB
+  (`VSR[VRT+32].word[i] ← CHOP32((EXTZ(VSR[VRA+32].word[i]) ×
+  EXTZ(VSR[VRB+32].word[i])) >> 32)`). v3.1 (POWER10): `requires`
+  `power10`. -/
+  | mulhuw (d n m : VReg)
   /-- `vmladduhm` (§6.9.1.4, p. 341): `VA · VB + VC` modulo 2^16 per
   halfword. Baseline AltiVec (v2.03). -/
   | mladduhm (d n m c : VReg)
@@ -227,6 +236,8 @@ def VOp.eval (v : VReg → BitVec 128) : VOp → Option (VReg × BitVec 128)
     else ofVWords fun i => BitVec.ofNat 32
       ((vhword (v n) (2 * i + odd.toNat)).toNat * (vhword (v m) (2 * i + odd.toNat)).toNat))
   | .muluwm d n m => some (d, ofVWords fun i => vword (v n) i * vword (v m) i)
+  | .mulhuw d n m => some (d, ofVWords fun i =>
+      BitVec.ofNat 32 ((vword (v n) i).toNat * (vword (v m) i).toNat / 2 ^ 32))
   | .mladduhm d n m c => some (d, ofVHwords fun i => vhword (v n) i * vhword (v m) i + vhword (v c) i)
   | .shifth r d n m => some (d, ofVHwords fun i =>
       if r then vhword (v n) i >>> ((vhword (v m) i).toNat % 16)

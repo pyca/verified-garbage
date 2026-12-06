@@ -84,7 +84,13 @@ Modelling choices:
   does the halfword and word adds, subtracts, minimums, shifts and splats
   added with them (2 or 3 cycles), where an instruction whose timing
   depends on its operands has a range (`divd`: 12 to 24). No such table
-  for POWER8 or POWER10 was found.
+  for POWER8 or POWER10 was found. `vmulhuw` (`VOp.mulhuw`), which only
+  POWER10 and later have, is another four 32-bit multiplies at once, the
+  high halves of what `vmuleuw` and `vmulouw` compute; LLVM's scheduling
+  model of POWER10 (`llvm/lib/Target/PowerPC/P10InstrResources.td`) gives it
+  the one latency of the other vector multiplies with two operands
+  (`P10W_vMU_7C`, "7 Cycles VMX Multiply operations": `vmuleuw`,
+  `vmulouw`, `vmuluwm` among them), a model and not a promise of IBM's.
 * Calls are `bl`, or indirect through `r12` (`bctrl`, `mtctr r12` then
   `bctrl`: `icall`, the instruction of an indirect call, `Code.icall`), and
   returns `blr` (Book I §2.4, "Branch Instructions"). An indirect call puts
@@ -740,8 +746,13 @@ abbrev isa : ISA where
   push := push
   pop := pop
   -- Every modelled instruction is in Power ISA 2.07 (POWER8), the baseline of
-  -- `powerpc64le-unknown-linux-gnu`.
-  requires _ := []
+  -- `powerpc64le-unknown-linux-gnu`, but `vmulhuw`, which Power ISA v3.1
+  -- (POWER10) adds (Book I §6.9.1.3): Linux reports v3.1 as
+  -- `PPC_FEATURE2_ARCH_3_1` in `AT_HWCAP2`, which `verified_garbage_cpu`
+  -- names `power10`.
+  requires
+    | .vop (.mulhuw ..) => ["power10"]
+    | _ => []
   icall := icall
   -- A function's symbol, as a static's (`adrSym`).
   fnAddr s name := s.syms name
