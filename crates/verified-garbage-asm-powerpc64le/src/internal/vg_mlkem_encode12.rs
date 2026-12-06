@@ -11,10 +11,17 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem_encode12() {
     core::arch::naked_asm!(
-        r#".base64 "gACgOA=="
+        r#".base64 "pgIIfA=="
+bcl 20, 31, 2f
+2:
+mflr %r12
+addis %r12, %r12, ({VG_MLKEM_ENCODE12_PPC64LE_TABLE} - 2b)@ha
+addi %r12, %r12, ({VG_MLKEM_ENCODE12_PPC64LE_TABLE} - 2b)@l
+.base64 "pgMIfAAAoDiZLgx8EADAOJk2LHwgAOA4mT5MfDAAADmZRmx8QAAgOZlOjHwIACA5"
 20:
-.base64 "AADDgAQA44AAAMSYAsLGeOQm6HgUQsZ8AQDEmALh53gCAOSYCABjOAMAhDj//6U4AAAlKA=="
+.base64 "mS6jfJk2w3yZPuN8mUYDfUAAYziZLiN9mTZDfZk+Y32ZRoN9QABjOMQgpRHAaKUQxCCmEcBoxhDEIKcRwGjnEMQgqBHAaAgRxCCpEcBoKRHEIKoRwGhKEcQgqxHAaGsRxCCsEcBojBErMKUQK0DnECtQKRErYGsRazilEZkvpH2rSKcRmTekfetYqRGZP6R9MACEOP//KTkAACko"
 bne %cr0, 20b
 .base64 "IACATg==""#,
+        VG_MLKEM_ENCODE12_PPC64LE_TABLE = sym crate::consts::VG_MLKEM_ENCODE12_PPC64LE_TABLE,
     )
 }
