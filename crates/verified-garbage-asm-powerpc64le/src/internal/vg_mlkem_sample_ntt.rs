@@ -15,9 +15,9 @@ pub(crate) unsafe extern "C" fn vg_mlkem_sample_ntt() {
 bl {vg_keccak_absorb_scratch}
 .base64 "AACjOAAAfzioAIA4HwDAOMgA/zg="
 bl {vg_keccak_pad_scratch}
-.base64 "AAB/OKgAgDgAAKA4SAPfOEgD4DjIAB85"
+.base64 "AAB/OKgAgDgAAKA4SAPfOPgB4DjIAB85"
 bl {vg_keccak_squeeze_scratch}
-.base64 "SAN/OAAAnjgAAKA4GAHAOA=="
+.base64 "SAN/OAAAnjgAAKA4qADAOA=="
 20:
 .base64 "AADjiAEAA4kCACOJxuAKeSBlSnkUUkd9AuELeeQmLHkUYmt9//KKOeAPjHkA/+U44A/neDg4jH0AACwo"
 beq %cr0, 21f
@@ -29,6 +29,29 @@ beq %cr0, 22f
 22:
 .base64 "AwBjOP//xjgAACYo"
 bne %cr0, 20b
+.base64 "AsKgeAAAICg="
+beq %cr0, 23f
+b 24f
+23:
+.base64 "AAAAOAAAH/gIAB/4EAAf+BgAH/ggAB/4KAAf+DAAH/g4AB/4QAAf+EgAH/hQAB/4WAAf+GAAH/hoAB/4cAAf+HgAH/iAAB/4iAAf+JAAH/iYAB/4oAAf+KgAH/iwAB/4uAAf+MAAH/gAAH84qACAOAAAoDgAAN04IgDgOMgAHzk="
+bl {vg_keccak_absorb_scratch}
+.base64 "AACjOAAAfzioAIA4HwDAOMgA/zg="
+bl {vg_keccak_pad_scratch}
+.base64 "AAB/OKgAgDgAAKA4SAPfOEgD4DjIAB85"
+bl {vg_keccak_squeeze_scratch}
+.base64 "SAN/OAAAnjgAAKA4GAHAOA=="
+25:
+.base64 "AADjiAEAA4kCACOJxuAKeSBlSnkUUkd9AuELeeQmLHkUYmt9//KKOeAPjHkA/+U44A/neDg4jH0AACwo"
+beq %cr0, 26f
+.base64 "AABEkQQAhDgBAKU4"
+26:
+.base64 "//KLOeAPjHkA/+U44A/neDg4jH0AACwo"
+beq %cr0, 27f
+.base64 "AABkkQQAhDgBAKU4"
+27:
+.base64 "AwBjOP//xjgAACYo"
+bne %cr0, 25b
+24:
 .base64 "AsKjeKgGH+imAwh8kAa/65gG3+ugBv/rIACATg==""#,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
