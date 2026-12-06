@@ -162,7 +162,7 @@ theorem step_upd (hr : τ.regs.subset r = true) (hsl : Sub τ.slots sl) (i : Ins
     and_upd hr
   cases i with
   | push | pop | alloc | free | bctrl | lxvd2x | stxvd2x | dcbz => simp only [step, reduceCtorEq] at hs
-  | vop _ | mtvsrd _ _ =>
+  | vop _ | mtvsrd _ _ | xxlogic _ _ _ _ =>
     simp only [step, Option.some.injEq] at hs ⊢; subst hs
     exact ⟨_, rfl, ⟨hr, hsl, rfl⟩⟩
   | mfvsrd d _ | adrSym d _ =>

@@ -434,7 +434,7 @@ def kernelRegs8 : List Reg := .r11 :: .r12 :: tailRegsK
 
 /-- Whether an instruction may write a vector register. -/
 def vWrites : Instr → Bool
-  | .vop .. | .lxvd2x .. | .lxvd2xTbl .. | .mtvsrd .. => true
+  | .vop .. | .lxvd2x .. | .lxvd2xTbl .. | .mtvsrd .. | .xxlogic .. => true
   | _ => false
 
 theorem exec_vpr {i : Instr} {s s' : State} (hi : vWrites i = false) (h : exec i s = some s') : s'.vpr = s.vpr := by
@@ -465,7 +465,7 @@ theorem exec_vpr {i : Instr} {s s' : State} (hi : vWrites i = false) (h : exec i
     · simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
       obtain ⟨a, -, v, -, rfl⟩ := h
       rfl
-  | vop _ | lxvd2x _ _ _ | lxvd2xTbl _ _ _ _ _ | mtvsrd _ _ => simp [vWrites] at hi
+  | vop _ | lxvd2x _ _ _ | lxvd2xTbl _ _ _ _ _ | mtvsrd _ _ | xxlogic _ _ _ _ => simp [vWrites] at hi
   | push _ | pop _ | alloc _ | free _ | bctrl => simp only [reduceExec, reduceCtorEq] at h
   | _ =>
     simp only [reduceExec] at h

@@ -72,7 +72,7 @@ theorem init_scrubbed :
   verifiedScrubbedAll (api := Spec.ChaCha20.initApi) {
       code := Impl.ChaCha20.PPC64LE.Stream.init
       verified := Proof.ChaCha20.PPC64LE.Stream.init_verified }
-    0 ⟨false, false, [.r4, .r9, .r10, .r11, .r12], false, []⟩
+    0 ⟨false, false, [.r4, .r9, .r10, .r11, .r12], false, [], []⟩
     initOut
     (by dsimp only; lit_decide)
 
@@ -84,7 +84,7 @@ theorem setNonce_scrubbed :
   verifiedScrubbedAll (api := Spec.ChaCha20.setNonceApi) {
       code := Impl.ChaCha20.PPC64LE.Stream.setNonce
       verified := Proof.ChaCha20.PPC64LE.Stream.setNonce_verified }
-    0 ⟨false, false, [.r9, .r10, .r11, .r12], false, []⟩
+    0 ⟨false, false, [.r9, .r10, .r11, .r12], false, [], []⟩
     setNonceOut
     (by dsimp only; lit_decide)
 
@@ -100,7 +100,7 @@ theorem apply_scrubbed :
       verified := Proof.ChaCha20.PPC64LE.Stream.apply_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9,
-       .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19]⟩
+       .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (applyOut _)
     (by dsimp only; lit_decide)
 

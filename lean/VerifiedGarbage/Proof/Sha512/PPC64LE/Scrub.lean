@@ -43,7 +43,7 @@ theorem update_scrubbed :
       verified := Shared.update }
     1408 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha512.updatePostOut_local 64))
     (by dsimp only; lit_decide)
 
@@ -57,7 +57,7 @@ theorem finalize_scrubbed :
       verified := Shared.finalize }
     1408 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha512.finalizePostOut_local 64))
     (by dsimp only; lit_decide)
 
@@ -71,7 +71,7 @@ theorem finalize384_scrubbed :
       verified := Shared.finalize384 }
     1408 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha512.finalizeDigestPostOut_local Spec.Sha512.H0_384 48 Spec.Sha512.sha384 64))
     (by dsimp only; lit_decide)
 
@@ -85,7 +85,7 @@ theorem finalize512_224_scrubbed :
       verified := Shared.finalize512_224 }
     1408 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha512.finalizeDigestPostOut_local Spec.Sha512.H0_512_224 28 Spec.Sha512.sha512_224 64))
     (by dsimp only; lit_decide)
 
@@ -99,7 +99,7 @@ theorem finalize512_256_scrubbed :
       verified := Shared.finalize512_256 }
     1408 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha512.finalizeDigestPostOut_local Spec.Sha512.H0_512_256 32 Spec.Sha512.sha512_256 64))
     (by dsimp only; lit_decide)
 
@@ -113,7 +113,7 @@ theorem digest384_scrubbed :
       verified := Proof.Hmac.Stream.PPC64LE.Sha384.digest }
     656 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.MdStream.Digest.digestPostOut_local 48 Spec.Sha512.sha384 64))
     (by dsimp only; lit_decide)
 
@@ -127,7 +127,7 @@ theorem digest512_scrubbed :
       verified := Proof.Hmac.Stream.PPC64LE.Sha512.digest }
     656 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.MdStream.Digest.digestPostOut_local 64 Spec.Sha512.sha512 64))
     (by dsimp only; lit_decide)
 
@@ -141,7 +141,7 @@ theorem digest512_224_scrubbed :
       verified := Proof.Hmac.Stream.PPC64LE.Sha512_224.digest }
     656 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.MdStream.Digest.digestPostOut_local 28 Spec.Sha512.sha512_224 64))
     (by dsimp only; lit_decide)
 
@@ -155,7 +155,7 @@ theorem digest512_256_scrubbed :
       verified := Proof.Hmac.Stream.PPC64LE.Sha512_256.digest }
     656 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.MdStream.Digest.digestPostOut_local 32 Spec.Sha512.sha512_256 64))
     (by dsimp only; lit_decide)
 

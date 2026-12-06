@@ -39,7 +39,7 @@ theorem finalize_sha3_224_scrubbed :
   verifiedScrubbedAll (api := Spec.Sha3.finalizeSha3_224Api)
     { code := Impl.Sha3.PPC64LE.Instances.finalize Spec.Sha3.hashSha3_224.rate Spec.Sha3.hashSha3_224.len
       verified := Proof.Sha3.PPC64LE.Instances.finalize_sha3_224 }
-    752 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    752 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.Instances.finalizePostOut_local 64 Spec.Sha3.hashSha3_224))
     (by dsimp only; lit_decide)
 
@@ -51,7 +51,7 @@ theorem finalize_sha3_256_scrubbed :
   verifiedScrubbedAll (api := Spec.Sha3.finalizeSha3_256Api)
     { code := Impl.Sha3.PPC64LE.Instances.finalize Spec.Sha3.hashSha3_256.rate Spec.Sha3.hashSha3_256.len
       verified := Proof.Sha3.PPC64LE.Instances.finalize_sha3_256 }
-    752 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    752 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.Instances.finalizePostOut_local 64 Spec.Sha3.hashSha3_256))
     (by dsimp only; lit_decide)
 
@@ -63,7 +63,7 @@ theorem finalize_sha3_384_scrubbed :
   verifiedScrubbedAll (api := Spec.Sha3.finalizeSha3_384Api)
     { code := Impl.Sha3.PPC64LE.Instances.finalize Spec.Sha3.hashSha3_384.rate Spec.Sha3.hashSha3_384.len
       verified := Proof.Sha3.PPC64LE.Instances.finalize_sha3_384 }
-    752 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    752 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.Instances.finalizePostOut_local 64 Spec.Sha3.hashSha3_384))
     (by dsimp only; lit_decide)
 
@@ -75,7 +75,7 @@ theorem finalize_sha3_512_scrubbed :
   verifiedScrubbedAll (api := Spec.Sha3.finalizeSha3_512Api)
     { code := Impl.Sha3.PPC64LE.Instances.finalize Spec.Sha3.hashSha3_512.rate Spec.Sha3.hashSha3_512.len
       verified := Proof.Sha3.PPC64LE.Instances.finalize_sha3_512 }
-    752 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    752 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.Instances.finalizePostOut_local 64 Spec.Sha3.hashSha3_512))
     (by dsimp only; lit_decide)
 
@@ -87,7 +87,7 @@ theorem finalize_shake128_scrubbed :
   verifiedScrubbedAll (api := Spec.Sha3.finalizeShake128Api)
     { code := Impl.Sha3.PPC64LE.Instances.xofFinalize Spec.Sha3.xofShake128.rate
       verified := Proof.Sha3.PPC64LE.Instances.finalize_shake128 }
-    720 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    720 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.Instances.xofFinalizePostOut_local 64 Spec.Sha3.xofShake128))
     (by dsimp only; lit_decide)
 
@@ -99,7 +99,7 @@ theorem squeeze_shake128_scrubbed :
   verifiedScrubbedAll (api := Spec.Sha3.squeezeShake128Api)
     { code := Impl.Sha3.PPC64LE.Instances.xofSqueeze Spec.Sha3.xofShake128.rate
       verified := Proof.Sha3.PPC64LE.Instances.squeeze_shake128 }
-    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.Instances.xofSqueezePostOut_local 64 Spec.Sha3.xofShake128))
     (by dsimp only; lit_decide)
 
@@ -111,7 +111,7 @@ theorem finalize_shake256_scrubbed :
   verifiedScrubbedAll (api := Spec.Sha3.finalizeShake256Api)
     { code := Impl.Sha3.PPC64LE.Instances.xofFinalize Spec.Sha3.xofShake256.rate
       verified := Proof.Sha3.PPC64LE.Instances.finalize_shake256 }
-    720 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    720 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.Instances.xofFinalizePostOut_local 64 Spec.Sha3.xofShake256))
     (by dsimp only; lit_decide)
 
@@ -123,7 +123,7 @@ theorem squeeze_shake256_scrubbed :
   verifiedScrubbedAll (api := Spec.Sha3.squeezeShake256Api)
     { code := Impl.Sha3.PPC64LE.Instances.xofSqueeze Spec.Sha3.xofShake256.rate
       verified := Proof.Sha3.PPC64LE.Instances.squeeze_shake256 }
-    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.Instances.xofSqueezePostOut_local 64 Spec.Sha3.xofShake256))
     (by dsimp only; lit_decide)
 
@@ -150,7 +150,7 @@ theorem update_sha3_224_scrubbed :
   verifiedScrubbedAll (api := Spec.Sha3.updateSha3_224Api)
     { code := Impl.Sha3.PPC64LE.Instances.absorb Spec.Sha3.hashSha3_224.rate
       verified := absorb_sha3_224 }
-    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.PostOut.updatePost_out Spec.Sha3.hashSha3_224.rate 64))
     (by dsimp only; lit_decide)
 
@@ -175,7 +175,7 @@ theorem update_sha3_256_scrubbed :
   verifiedScrubbedAll (api := Spec.Sha3.updateSha3_256Api)
     { code := Impl.Sha3.PPC64LE.Instances.absorb Spec.Sha3.hashSha3_256.rate
       verified := absorb_sha3_256 }
-    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.PostOut.updatePost_out Spec.Sha3.hashSha3_256.rate 64))
     (by dsimp only; lit_decide)
 
@@ -200,7 +200,7 @@ theorem update_sha3_384_scrubbed :
   verifiedScrubbedAll (api := Spec.Sha3.updateSha3_384Api)
     { code := Impl.Sha3.PPC64LE.Instances.absorb Spec.Sha3.hashSha3_384.rate
       verified := absorb_sha3_384 }
-    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.PostOut.updatePost_out Spec.Sha3.hashSha3_384.rate 64))
     (by dsimp only; lit_decide)
 
@@ -225,7 +225,7 @@ theorem update_sha3_512_scrubbed :
   verifiedScrubbedAll (api := Spec.Sha3.updateSha3_512Api)
     { code := Impl.Sha3.PPC64LE.Instances.absorb Spec.Sha3.hashSha3_512.rate
       verified := absorb_sha3_512 }
-    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.PostOut.updatePost_out Spec.Sha3.hashSha3_512.rate 64))
     (by dsimp only; lit_decide)
 
@@ -250,7 +250,7 @@ theorem update_shake128_scrubbed :
   verifiedScrubbedAll (api := Spec.Sha3.updateShake128Api)
     { code := Impl.Sha3.PPC64LE.Instances.absorb Spec.Sha3.xofShake128.rate
       verified := absorb_shake128 }
-    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.PostOut.updatePost_out Spec.Sha3.xofShake128.rate 64))
     (by dsimp only; lit_decide)
 

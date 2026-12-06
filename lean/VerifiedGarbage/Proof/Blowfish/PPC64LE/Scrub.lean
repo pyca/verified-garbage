@@ -215,7 +215,7 @@ theorem expandKey_scrubbed :
     64 .r6 4 Impl.Blowfish.PPC64LE.expandKey
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17]⟩ rfl (expandKeyOut _) (by dsimp only; lit_decide)
+       .v17], []⟩ rfl (expandKeyOut _) (by dsimp only; lit_decide)
 
 /-- `vg_blowfish_ecb_encrypt` as emitted (`Impl.Blowfish.PPC64LE.Fn.ecbEncrypt`)
 meets its contract in constant time and returns without secret residue. -/
@@ -227,7 +227,7 @@ theorem ecbEncrypt_scrubbed :
       verified := Proof.Blowfish.PPC64LE.ecb_framed Proof.Blowfish.PPC64LE.encrypt_verified }
     288 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17]⟩
+       .v17], []⟩
     (ecbOut .encrypt _)
     (by dsimp only; lit_decide)
 
@@ -241,7 +241,7 @@ theorem ecbDecrypt_scrubbed :
       verified := Proof.Blowfish.PPC64LE.ecb_framed Proof.Blowfish.PPC64LE.decrypt_verified }
     288 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17]⟩
+       .v17], []⟩
     (ecbOut .decrypt _)
     (by dsimp only; lit_decide)
 
@@ -257,7 +257,7 @@ theorem cbcEncryptChained_scrubbed :
     128 .r7 12 Impl.Blowfish.PPC64LE.cbcEncryptChained
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17]⟩ rfl (cbcEncryptOut _) (by dsimp only; lit_decide)
+       .v17], []⟩ rfl (cbcEncryptOut _) (by dsimp only; lit_decide)
 
 /-- `vg_blowfish_cbc_decrypt_chained` as emitted
 (`Impl.Blowfish.PPC64LE.Fn.cbcDecryptChained`) meets its contract in constant
@@ -271,7 +271,7 @@ theorem cbcDecryptChained_scrubbed :
     128 .r7 12 Impl.Blowfish.PPC64LE.cbcDecryptChained
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17]⟩ rfl (cbcDecryptOut _) (by dsimp only; lit_decide)
+       .v17], []⟩ rfl (cbcDecryptOut _) (by dsimp only; lit_decide)
 
 /-- `vg_blowfish_cfb64_encrypt` as emitted (`Impl.Blowfish.PPC64LE.Fn.cfbEncrypt`)
 meets its contract in constant time and returns without secret residue. -/
@@ -284,7 +284,7 @@ theorem cfbEncrypt_scrubbed :
     128 .r7 12 Impl.Blowfish.PPC64LE.cfbEncrypt
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17]⟩ rfl (cfbEncryptOut _) (by dsimp only; lit_decide)
+       .v17], []⟩ rfl (cfbEncryptOut _) (by dsimp only; lit_decide)
 
 /-- `vg_blowfish_cfb64_decrypt` as emitted (`Impl.Blowfish.PPC64LE.Fn.cfbDecrypt`)
 meets its contract in constant time and returns without secret residue. -/
@@ -297,7 +297,7 @@ theorem cfbDecrypt_scrubbed :
     128 .r7 12 Impl.Blowfish.PPC64LE.cfbDecrypt
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17]⟩ rfl (cfbDecryptOut _) (by dsimp only; lit_decide)
+       .v17], []⟩ rfl (cfbDecryptOut _) (by dsimp only; lit_decide)
 
 /-- `vg_blowfish_cfb64_encrypt_final` as emitted
 (`Impl.Blowfish.PPC64LE.Fn.cfbEncryptFinal`) meets its contract in constant
@@ -311,7 +311,7 @@ theorem cfbEncryptFinal_scrubbed :
     128 .r7 12 Impl.Blowfish.PPC64LE.cfbEncryptFinal
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17]⟩ rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
+       .v17], []⟩ rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
 
 /-- `vg_blowfish_cfb64_decrypt_final` as emitted
 (`Impl.Blowfish.PPC64LE.Fn.cfbDecryptFinal`) meets its contract in constant
@@ -325,7 +325,7 @@ theorem cfbDecryptFinal_scrubbed :
     128 .r7 12 Impl.Blowfish.PPC64LE.cfbDecryptFinal
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17]⟩ rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
+       .v17], []⟩ rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
 
 /-- `vg_blowfish_ofb` as emitted (`Impl.Blowfish.PPC64LE.Fn.ofb`) meets its
 contract in constant time and returns without secret residue. -/
@@ -338,7 +338,7 @@ theorem ofb_scrubbed :
     128 .r7 12 Impl.Blowfish.PPC64LE.ofb
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17]⟩ rfl (ofbOut _) (by dsimp only; lit_decide)
+       .v17], []⟩ rfl (ofbOut _) (by dsimp only; lit_decide)
 
 /-- `vg_blowfish_ofb_final` as emitted (`Impl.Blowfish.PPC64LE.Fn.ofbFinal`) meets
 its contract in constant time and returns without secret residue. -/
@@ -351,6 +351,6 @@ theorem ofbFinal_scrubbed :
     128 .r7 12 Impl.Blowfish.PPC64LE.ofbFinal
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17]⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
+       .v17], []⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
 
 end VG.Proof.Blowfish.PPC64LE.Scrub

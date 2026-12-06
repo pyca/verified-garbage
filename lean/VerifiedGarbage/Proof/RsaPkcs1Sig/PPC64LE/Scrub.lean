@@ -90,7 +90,7 @@ theorem verifyPrecomputed_scrubbed :
       code := Impl.RsaPkcs1Sig.PPC64LE.Precomputed.code
       verified := Proof.RsaPkcs1Sig.PPC64LE.Ver.code_verified }
     2224 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (verifyPrecomputedOut _)
     (by dsimp only; lit_decide)
 
@@ -104,7 +104,7 @@ theorem recoverPrecomputed_scrubbed :
       code := Impl.RsaPkcs1Sig.PPC64LE.RecoverPrecomputed.code
       verified := Proof.RsaPkcs1Sig.PPC64LE.Rec.code_verified }
     2224 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (recoverPrecomputedOut _)
     (by dsimp only; lit_decide)
 
@@ -118,7 +118,7 @@ theorem signPrecomputed_scrubbed :
       code := Impl.RsaPkcs1Sig.PPC64LE.Sign.codeP
       verified := Proof.RsaPkcs1Sig.PPC64LE.Sign.codeP_verified }
     4608 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (signPrecomputedOut _)
     (by dsimp only; lit_decide)
 

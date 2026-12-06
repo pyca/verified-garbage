@@ -81,7 +81,7 @@ theorem exchange_scrubbed :
   verifiedScrubbedAll (api := Spec.X25519.exchangeApi) {
       code := Impl.Xdh.PPC64LE.exchange "vg_x25519" Impl.X25519.PPC64LE.Fe51.x25519 32
       verified := Proof.X25519.PPC64LE.Exchange.exchange_verified }
-    48 ⟨true, true, [.r4, .r5, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    48 ⟨true, true, [.r4, .r5, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (exchangeOut [] _)
     (by dsimp only; lit_decide)
 
@@ -93,7 +93,7 @@ theorem base_scrubbed :
   verifiedScrubbedAll (api := Spec.X25519.x25519BaseApi) {
       code := Impl.X25519.PPC64LE.Base.x25519Base
       verified := Proof.X25519.PPC64LE.Base.x25519Base_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (baseOut Impl.Ed25519.PPC64LE.combConsts _)
     (by dsimp only; lit_decide)
 

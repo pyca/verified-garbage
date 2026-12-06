@@ -38,8 +38,9 @@ Modelling choices:
 * POWER8 / ISA 2.07 vector cryptography is baseline for this target (IBM,
   "POWER8 Cryptography In-core Instructions"). Vector values and their
   most-significant-first element numbering are in `PPC64LE/Simd.lean`.
-  Only volatile v0–v19 are modelled, so the nonvolatile vector and FPR
-  registers cannot be changed. VSX load/store doubleword pairs do not
+  Only volatile v0–v19 and VSR0–VSR13 (the latter as operands of the VSX
+  logical instructions alone, `xxlogic`) are modelled, so the nonvolatile
+  vector and FPR registers cannot be changed. VSX load/store doubleword pairs do not
   require alignment; the first memory doubleword is the high register
   half. `mtvsrd` leaves its low half undefined: the model puts there a value
   it does not know, which may depend on the instruction's operands (see
@@ -164,6 +165,8 @@ structure State where
   gpr : Reg → BitVec 64
   /-- Volatile vector registers only; the nonvolatile vectors cannot be operands. -/
   vpr : VReg → BitVec 128 := fun _ => 0
+  /-- The volatile vector-scalar registers VSR0–VSR13 (`FReg`). -/
+  fsr : FReg → BitVec 128 := fun _ => 0
   /-- The link register. -/
   lr : BitVec 64
   /-- The stack pointer, `r1`. -/
@@ -322,6 +325,13 @@ inductive Instr
   being `dcbzBytes` bytes aligned to its size. RA must not be r0, as for
   `addrX`; the whole block must be in one writable region. See `exec`. -/
   | dcbz (a b : Reg)
+  /-- `xxland`, `xxlor`, `xxlxor` and `xxlandc XT, XA, XB` (Power ISA
+  Version 3.0B, Book I chapter 7, "VSX Vector Logical AND", "… OR", "…
+  XOR" and "… AND with Complement", XX3-form): `XT ← (XA) & (XB)`, `(XA) |
+  (XB)`, `(XA) ^ (XB)` and `(XA) & ¬(XB)`, all 128 bits; no other register
+  is changed. The operands are any of the modelled vector-scalar registers
+  (`VSR`). Power ISA v2.06 (POWER7). -/
+  | xxlogic (op : VLogic) (d n m : VSR)
   deriving DecidableEq, Repr
 
 /-- Branch conditions: a comparison with zero into `CR0`, then the branch. -/
@@ -346,6 +356,16 @@ def write (s : State) (r : Reg) (v : BitVec 64) : State :=
 /-- Write a volatile vector register (VSR32–VSR51). -/
 def writeV (s : State) (r : VReg) (v : BitVec 128) : State :=
   { s with vpr := fun r' => if r' = r then v else s.vpr r' }
+
+/-- A vector-scalar register. -/
+def readX (s : State) : VSR → BitVec 128
+  | .f r => s.fsr r
+  | .v r => s.vpr r
+
+/-- Write a vector-scalar register. -/
+def writeX (s : State) : VSR → BitVec 128 → State
+  | .f r, v => { s with fsr := fun r' => if r' = r then v else s.fsr r' }
+  | .v r, v => s.writeV r v
 
 /-- Write the low 64 bits of the sum `v` into a register, and its carry out
 (`2⁶⁴ ≤ v`) into CA. -/
@@ -492,6 +512,9 @@ def exec : Instr → State → Option State
     some { s.writeV d (s.gpr n ++ s.undef (s.unknowns 0) (s.gpr n) (s.vpr d)) with
       unknowns := fun i => s.unknowns (i + 1) }
   | .mfvsrd d n, s => some (s.write d (vdword (s.vpr n) 0))
+  | .xxlogic op d n m, s => some (s.writeX d (match op with
+      | .and => s.readX n &&& s.readX m | .or => s.readX n ||| s.readX m
+      | .xor => s.readX n ^^^ s.readX m | .andc => s.readX n &&& ~~~s.readX m))
   -- The block's address: `EA` with its low `log₂ dcbzBytes` bits cleared.
   | .dcbz a b, s =>
     (addrX s a b).bind fun ea =>

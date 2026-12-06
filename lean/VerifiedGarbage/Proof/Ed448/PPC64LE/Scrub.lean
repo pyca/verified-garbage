@@ -74,9 +74,9 @@ theorem verifyOut :
 /-- What the cleanups need of the code, in one declaration, so that the kernel walks what the functions
 share once. -/
 theorem sides :
-    scrubSide (Impl.Ed448.PPC64LE.Whole.publicKeyCode) 240 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩ = true ∧
-    scrubSide (Impl.Ed448.PPC64LE.Whole.signCachedCode) 624 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩ = true ∧
-    scrubSide (Impl.Ed448.PPC64LE.Whole.verifyCode) 352 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩ = true := by
+    scrubSide (Impl.Ed448.PPC64LE.Whole.publicKeyCode) 240 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩ = true ∧
+    scrubSide (Impl.Ed448.PPC64LE.Whole.signCachedCode) 624 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩ = true ∧
+    scrubSide (Impl.Ed448.PPC64LE.Whole.verifyCode) 352 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩ = true := by
   lit_decide
 
 /-- `vg_ed448_public_key` as emitted (`Impl.Ed448.PPC64LE.Fn.publicKey`) meets its
@@ -87,7 +87,7 @@ theorem publicKey_scrubbed :
   verifiedScrubbedAll (api := Spec.Ed448.publicKeyApi) {
       code := Impl.Ed448.PPC64LE.Whole.publicKeyCode
       verified := Proof.Ed448.PPC64LE.Whole.publicKey_framed Proof.Ed448.baseLadder2_ok }
-    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (publicKeyOut [] _)
     (by exact sides.1)
 
@@ -99,7 +99,7 @@ theorem signCached_scrubbed :
   verifiedScrubbedAll (api := Spec.Ed448.signCachedApi) {
       code := Impl.Ed448.PPC64LE.Whole.signCachedCode
       verified := Proof.Ed448.PPC64LE.Whole.signCached_framed Proof.Ed448.baseLadder2_ok }
-    624 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    624 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (signCachedOut [] _)
     (by exact sides.2.1)
 
@@ -111,7 +111,7 @@ theorem verify_scrubbed :
   verifiedScrubbedAll (api := Spec.Ed448.verifyApi) {
       code := Impl.Ed448.PPC64LE.Whole.verifyCode
       verified := Proof.Ed448.PPC64LE.Whole.verify_framed Proof.Ed448.recover_ok }
-    352 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    352 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (verifyOut [] _)
     (by exact sides.2.2)
 

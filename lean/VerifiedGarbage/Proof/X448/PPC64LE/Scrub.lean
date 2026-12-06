@@ -81,7 +81,7 @@ theorem exchange_scrubbed :
   verifiedScrubbedAll (api := Spec.X448.exchangeApi) {
       code := Impl.Xdh.PPC64LE.exchange "vg_x448" Impl.X448.PPC64LE.x448 56
       verified := Proof.X448.PPC64LE.Exchange.exchange_verified }
-    48 ⟨true, true, [.r4, .r5, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    48 ⟨true, true, [.r4, .r5, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (exchangeOut [] _)
     (by dsimp only; lit_decide)
 
@@ -93,7 +93,7 @@ theorem base_scrubbed :
   verifiedScrubbedAll (api := Spec.X448.x448BaseApi) {
       code := Impl.X448.PPC64LE.x448Base
       verified := Proof.X448.PPC64LE.Base.verified }
-    96 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    96 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (baseOut [] _)
     (by dsimp only; lit_decide)
 

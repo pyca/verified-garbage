@@ -202,13 +202,13 @@ theorem cachedKeySearchOut (stack : Nat) (cs : List (String × List (BitVec 64))
 /-- What the cleanups need of the code, in one declaration, so that the kernel walks what the functions
 share once. -/
 theorem sides :
-    scrubSide (Impl.Ffdh.PPC64LE.Domain.checkPublic) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩ = true ∧
-    scrubSide (Impl.Ffdh.PPC64LE.VettedValidation.code) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩ = true ∧
-    scrubSide (Impl.Ffdh.PPC64LE.Domain.exchange) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩ = true ∧
-    scrubSide (Impl.Ffdh.PPC64LE.Derive.derivePublic) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩ = true ∧
-    scrubSide (Impl.Ffdh.PPC64LE.CheckPrivate.checkPrivate) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩ = true ∧
-    scrubSide (Impl.Ffdh.PPC64LE.Cached.Precompute.code) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩ = true ∧
-    scrubSide (Proof.Ffdh.PPC64LE.Cached.SearchProof.keyCode) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩ = true := by
+    scrubSide (Impl.Ffdh.PPC64LE.Domain.checkPublic) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true ∧
+    scrubSide (Impl.Ffdh.PPC64LE.VettedValidation.code) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true ∧
+    scrubSide (Impl.Ffdh.PPC64LE.Domain.exchange) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true ∧
+    scrubSide (Impl.Ffdh.PPC64LE.Derive.derivePublic) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true ∧
+    scrubSide (Impl.Ffdh.PPC64LE.CheckPrivate.checkPrivate) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true ∧
+    scrubSide (Impl.Ffdh.PPC64LE.Cached.Precompute.code) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true ∧
+    scrubSide (Proof.Ffdh.PPC64LE.Cached.SearchProof.keyCode) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true := by
   lit_decide
 
 /-- `vg_ffdh_check_public` as emitted (`Impl.Ffdh.PPC64LE.Fn.checkPublic`) meets
@@ -220,7 +220,7 @@ theorem checkPublic_scrubbed :
       code := Impl.Ffdh.PPC64LE.Domain.checkPublic
       verified := Proof.Ffdh.PPC64LE.Domain.cp_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (checkPublicOut _)
     (by exact sides.1)
 
@@ -234,7 +234,7 @@ theorem checkDomain_scrubbed :
       verified := Proof.Ffdh.PPC64LE.VettedValidation.verified
       consts := Impl.Ffdh.PPC64LE.VettedValidation.tableConsts }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (checkDomainOut 0 Impl.Ffdh.PPC64LE.VettedValidation.tableConsts)
     (by exact sides.2.1)
 
@@ -247,7 +247,7 @@ theorem exchange_scrubbed :
       code := Impl.Ffdh.PPC64LE.Domain.exchange
       verified := Proof.Ffdh.PPC64LE.Domain.ex_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (exchangeOut _)
     (by exact sides.2.2.1)
 
@@ -260,7 +260,7 @@ theorem derivePublic_scrubbed :
       code := Impl.Ffdh.PPC64LE.Derive.derivePublic
       verified := Proof.Ffdh.PPC64LE.Derive.dp_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (derivePublicOut _)
     (by exact sides.2.2.2.1)
 
@@ -273,7 +273,7 @@ theorem checkPrivate_scrubbed :
       code := Impl.Ffdh.PPC64LE.CheckPrivate.checkPrivate
       verified := Proof.Ffdh.PPC64LE.CheckPrivate.kp_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (checkPrivateOut _)
     (by exact sides.2.2.2.2.1)
 
@@ -287,7 +287,7 @@ theorem precompute_scrubbed :
       code := Impl.Ffdh.PPC64LE.Cached.Precompute.code
       verified := Proof.Ffdh.PPC64LE.Cached.pc_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (generationPrecomputeOut 0 Impl.Ffdh.PPC64LE.VettedValidation.tableConsts)
     (by exact sides.2.2.2.2.2.1)
 
@@ -301,7 +301,7 @@ theorem cachedKeySearch_scrubbed :
       code := Proof.Ffdh.PPC64LE.Cached.SearchProof.keyCode
       verified := Proof.Ffdh.PPC64LE.Cached.SearchProof.search_verified }
     192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (cachedKeySearchOut _)
     (by exact sides.2.2.2.2.2.2)
 
@@ -312,12 +312,12 @@ theorem searchSide (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     scrubSide (Proof.Ffdh.PPC64LE.Generation.searchCode v) 336
       (Spec.Ffdh.parameterSearchSig.retBits 64)
       ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩ = true := by
+        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true := by
   have h : (Proof.Variants.MillerRabin.PPC64LE.variants.all fun v =>
       scrubSide (Proof.Ffdh.PPC64LE.Generation.searchCode v) 336
         (Spec.Ffdh.parameterSearchSig.retBits 64)
         ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-          [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩) = true := by lit_decide
+          [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩) = true := by lit_decide
   exact List.all_eq_true.mp h v hv
 
 /-- `vg_ffdh_generate_parameters` as emitted
@@ -332,7 +332,7 @@ theorem search_asked (v : Proof.MillerRabin.PPC64LE.RoundImpl)
       code := Proof.Ffdh.PPC64LE.Generation.searchCode v
       verified := Proof.Ffdh.PPC64LE.Generation.search_verified v }
     336 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (sievedParameterSearchOut Proof.Ffdh.PPC64LE.Generation.stackUse
       Proof.Ffdh.PPC64LE.Generation.tables)
     (searchSide v hv)

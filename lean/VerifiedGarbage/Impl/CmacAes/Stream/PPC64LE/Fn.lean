@@ -23,17 +23,17 @@ open VG.Impl.Scrub.PPC64LE (scrubAll)
 
 /-- `vg_cmac_aes_init`, as emitted. -/
 def init : Prog isa :=
-  scrubAll 0 160 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v19]⟩
+  scrubAll 0 160 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v19], []⟩
     (Impl.StackScratch.PPC64LE.withStackScratch 160 .r6 Impl.CmacAes.Stream.PPC64LE.init)
 
 /-- `vg_cmac_aes_absorb`, as emitted. -/
 def absorb : Prog isa :=
-  scrubAll 0 160 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19]⟩
+  scrubAll 0 160 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (Impl.StackScratch.PPC64LE.withStackScratch 160 .r8 Impl.CmacAes.Stream.PPC64LE.absorb)
 
 /-- `vg_cmac_aes_finish`, as emitted. -/
 def finish : Prog isa :=
-  scrubAll 0 160 ⟨true, false, [.r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19]⟩
+  scrubAll 0 160 ⟨true, false, [.r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (Impl.StackScratch.PPC64LE.withStackScratch 160 .r7 Impl.CmacAes.Stream.PPC64LE.finish)
 
 end VG.Impl.CmacAes.Stream.PPC64LE.Fn

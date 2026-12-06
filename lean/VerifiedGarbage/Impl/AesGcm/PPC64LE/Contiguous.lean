@@ -66,7 +66,7 @@ def aadC : Prog isa := .seq (.block [.lsr .d .r11 .r22 4]) (.ite (.zero .d .r11)
 def body : Prog isa := .seq (.block entry)
   (.seq nonceC (.seq aadC (.seq payload (.seq (.block tagOut) (.block restore)))))
 def code : Prog isa :=
-  scrubAll 0 1280 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19]⟩
+  scrubAll 0 1280 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (.frame (.alloc 1280) (.seq (.block (setArgsAt 1280 2 128)) body) (.free 1280))
 
 end VG.Impl.AesGcm.PPC64LE.Contiguous

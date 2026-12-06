@@ -51,7 +51,7 @@ theorem cbcInit_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r9 72 Impl.Rc2.PPC64LE.Stream.init
       verified := Proof.Rc2.PPC64LE.Stream.init_framed }
     608 ⟨true, true, [.r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13], []⟩
     (cbcInitOut _)
     (by dsimp only; lit_decide)
 
@@ -65,7 +65,7 @@ theorem cbcEncryptChained_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 544 .r7 64 Impl.Rc2.PPC64LE.Cbc.encrypt
       verified := Proof.Rc2.PPC64LE.Cbc.encryptChained_framed }
     544 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v4, .v5, .v6, .v7, .v8, .v9]⟩
+      [.v0, .v1, .v2, .v4, .v5, .v6, .v7, .v8, .v9], []⟩
     (cbcEncryptChainedOut _)
     (by dsimp only; lit_decide)
 
@@ -79,7 +79,7 @@ theorem cbcDecryptChained_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 544 .r7 64 Impl.Rc2.PPC64LE.Cbc.decrypt
       verified := Proof.Rc2.PPC64LE.Cbc.decryptChained_framed }
     544 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v4, .v5, .v6, .v7, .v8, .v9]⟩
+      [.v0, .v1, .v2, .v4, .v5, .v6, .v7, .v8, .v9], []⟩
     (cbcDecryptChainedOut _)
     (by dsimp only; lit_decide)
 

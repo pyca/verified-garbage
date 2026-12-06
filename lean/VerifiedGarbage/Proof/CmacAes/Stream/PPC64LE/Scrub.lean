@@ -48,7 +48,7 @@ theorem init_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratch 160 .r6 Impl.CmacAes.Stream.PPC64LE.init
       verified := Proof.CmacAes.Stream.PPC64LE.init_framed }
     160 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v19]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v19], []⟩
     (initOut _)
     (by dsimp only; lit_decide)
 
@@ -61,7 +61,7 @@ theorem absorb_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratch 160 .r8 Impl.CmacAes.Stream.PPC64LE.absorb
       verified := Proof.CmacAes.Stream.PPC64LE.absorb_framed }
     160 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (absorbOut _)
     (by dsimp only; lit_decide)
 
@@ -74,7 +74,7 @@ theorem finish_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratch 160 .r7 Impl.CmacAes.Stream.PPC64LE.finish
       verified := Proof.CmacAes.Stream.PPC64LE.finish_framed }
     160 ⟨true, false, [.r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (finishOut _)
     (by dsimp only; lit_decide)
 

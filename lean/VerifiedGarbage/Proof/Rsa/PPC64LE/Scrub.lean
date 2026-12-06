@@ -224,7 +224,7 @@ theorem publicPrecompute_scrubbed :
   verifiedScrubbedAll (api := Spec.Rsa.publicPrecomputeApi) {
       code := Impl.Bignum.PPC64LE.Precompute.precompute
       verified := Proof.Bignum.PPC64LE.Pre.precompute_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (publicPrecomputeOut _)
     (by dsimp only; lit_decide)
 
@@ -238,7 +238,7 @@ theorem privatePrecompute_scrubbed :
       code := Impl.Bignum.PPC64LE.PrivPre.code
       verified := Proof.Bignum.PPC64LE.PrivPre.pp_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (privatePrecomputeOut _)
     (by dsimp only; lit_decide)
 
@@ -250,7 +250,7 @@ theorem crtValues_scrubbed :
   verifiedScrubbedAll (api := Spec.Rsa.crtValuesApi) {
       code := Impl.Rsa.PPC64LE.CrtValues.code
       verified := Proof.Rsa.PPC64LE.CrtValues.cv_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (crtValuesOut _)
     (by dsimp only; lit_decide)
 
@@ -262,7 +262,7 @@ theorem checkKey_scrubbed :
   verifiedScrubbedAll (api := Spec.Rsa.checkKeyApi) {
       code := Impl.Rsa.PPC64LE.CheckKey.code
       verified := Proof.Rsa.PPC64LE.KeyCheck.ck_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (checkKeyOut _)
     (by dsimp only; lit_decide)
 
@@ -275,7 +275,7 @@ theorem recoverPrimesDet_scrubbed :
   verifiedScrubbedAll (api := Spec.Rsa.recoverPrimesDetApi) {
       code := Impl.Rsa.PPC64LE.RecoverDet.code
       verified := Proof.Rsa.PPC64LE.RecDet.rd_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (recoverPrimesDetOut _)
     (by dsimp only; lit_decide)
 

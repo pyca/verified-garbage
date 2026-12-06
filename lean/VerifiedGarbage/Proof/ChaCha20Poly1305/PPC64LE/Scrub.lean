@@ -108,7 +108,7 @@ theorem seal_scrubbed :
       verified := Proof.ChaCha20Poly1305.PPC64LE.seal_framed }
     848 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9,
-       .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19]⟩
+       .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (sealOut _)
     (by dsimp only; lit_decide)
 
@@ -124,7 +124,7 @@ theorem open_scrubbed :
       verified := Proof.ChaCha20Poly1305.PPC64LE.open_framed }
     848 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9,
-       .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19]⟩
+       .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (openOut _)
     (by dsimp only; lit_decide)
 
@@ -139,7 +139,7 @@ theorem openTo_scrubbed :
       verified := Proof.ChaCha20Poly1305.PPC64LE.openTo_framed }
     928 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9,
-       .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19]⟩
+       .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (openToOut _)
     (by dsimp only; lit_decide)
 
@@ -154,7 +154,7 @@ theorem sealGather_scrubbed :
       verified := Proof.ChaCha20Poly1305.PPC64LE.Gather.sealGather_verified }
     928 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9,
-       .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19]⟩
+       .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (gatherOut _)
     (by dsimp only; lit_decide)
 

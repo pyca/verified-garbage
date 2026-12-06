@@ -31,6 +31,7 @@ theorem exec_syms {i : Instr} {s s' : State} (h : exec i s = some s') : s'.syms 
     (try simp only [Option.some.injEq, reduceCtorEq, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h) <;>
     first
     | (subst h; rfl)
+    | (subst h; unfold State.writeX; split <;> rfl)
     | (obtain ⟨_, _, rfl⟩ := h; rfl)
     | (obtain ⟨_, _, _, _, rfl⟩ := h; rfl)
     | (obtain ⟨_, _, h⟩ := h; split at h <;> [(cases h; rfl); cases h])

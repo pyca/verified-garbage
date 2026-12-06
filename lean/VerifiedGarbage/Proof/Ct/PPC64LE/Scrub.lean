@@ -48,7 +48,7 @@ theorem eq_scrubbed :
   verifiedScrubbedAll (api := Spec.Ct.eqApi) {
       code := Impl.Ct.PPC64LE.eq
       verified := Proof.Ct.PPC64LE.verified }
-    0 ⟨false, true, [.r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    0 ⟨false, true, [.r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     eqOut
     (by dsimp only; lit_decide)
 

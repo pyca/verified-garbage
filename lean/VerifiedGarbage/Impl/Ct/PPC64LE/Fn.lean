@@ -22,7 +22,7 @@ open VG.Impl.Scrub.PPC64LE (scrubAll)
 
 /-- `vg_ct_eq`, as emitted. -/
 def eq : Prog isa :=
-  scrubAll 32 0 ⟨false, true, [.r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+  scrubAll 32 0 ⟨false, true, [.r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (Impl.Ct.PPC64LE.eq)
 
 end VG.Impl.Ct.PPC64LE.Fn

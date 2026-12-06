@@ -89,7 +89,7 @@ theorem expandKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.TripleDes.PPC64LE.Fn.expandKey
       (Spec.TripleDes.expandKeyContract PPC64LE.abi) 0 :=
   verifiedScrubbedAll (api := Spec.TripleDes.expandKeyApi) { code := Impl.TripleDes.PPC64LE.Key.expandKey, verified := Proof.TripleDes.PPC64LE.Key.verified }
-    0 ⟨true, false, [.r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ (expandKeyOut _)
+    0 ⟨true, false, [.r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ (expandKeyOut _)
     (by dsimp only; lit_decide)
 
 /-- `vg_triple_des_ecb_encrypt` as emitted
@@ -102,7 +102,7 @@ theorem ecbEncrypt_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 1056 .r6 128 Impl.TripleDes.PPC64LE.Bitslice.encrypt
       verified := Proof.TripleDes.PPC64LE.ecb_framed Proof.TripleDes.PPC64LE.Bitsliced.encrypt_verified }
     1056 .r6 128 Impl.TripleDes.PPC64LE.Bitslice.encrypt
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (ecbOut .encrypt _) (by dsimp only; lit_decide)
+    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (ecbOut .encrypt _) (by dsimp only; lit_decide)
 
 /-- `vg_triple_des_ecb_decrypt` as emitted
 (`Impl.TripleDes.PPC64LE.Fn.ecbDecrypt`) meets its contract in constant time
@@ -114,7 +114,7 @@ theorem ecbDecrypt_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 1056 .r6 128 Impl.TripleDes.PPC64LE.Bitslice.decrypt
       verified := Proof.TripleDes.PPC64LE.ecb_framed Proof.TripleDes.PPC64LE.Bitsliced.decrypt_verified }
     1056 .r6 128 Impl.TripleDes.PPC64LE.Bitslice.decrypt
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (ecbOut .decrypt _) (by dsimp only; lit_decide)
+    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (ecbOut .decrypt _) (by dsimp only; lit_decide)
 
 /-- `vg_triple_des_cbc_encrypt_chained` as emitted
 (`Impl.TripleDes.PPC64LE.Fn.cbcEncryptChained`) meets its contract in constant
@@ -126,7 +126,7 @@ theorem cbcEncryptChained_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cbcEncryptChained
       verified := Proof.TripleDes.PPC64LE.cbcEnc_framed Proof.TripleDes.PPC64LE.Modes.cbcEncryptChained_verified }
     608 .r7 72 Impl.TripleDes.PPC64LE.cbcEncryptChained
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (cbcEncryptOut _) (by dsimp only; lit_decide)
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cbcEncryptOut _) (by dsimp only; lit_decide)
 
 /-- `vg_triple_des_cbc_decrypt_chained` as emitted
 (`Impl.TripleDes.PPC64LE.Fn.cbcDecryptChained`) meets its contract in constant
@@ -138,7 +138,7 @@ theorem cbcDecryptChained_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 1632 .r7 200 Impl.TripleDes.PPC64LE.cbcDecryptChained
       verified := Proof.TripleDes.PPC64LE.cbcDec_framed Proof.TripleDes.PPC64LE.Modes.cbcDecryptChained_verified }
     1632 .r7 200 Impl.TripleDes.PPC64LE.cbcDecryptChained
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (cbcDecryptOut _) (by dsimp only; lit_decide)
+    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cbcDecryptOut _) (by dsimp only; lit_decide)
 
 /-- `vg_triple_des_cfb64_encrypt` as emitted
 (`Impl.TripleDes.PPC64LE.Fn.cfbEncrypt`) meets its contract in constant time
@@ -150,7 +150,7 @@ theorem cfbEncrypt_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfbEncrypt
       verified := Proof.TripleDes.PPC64LE.cfbEnc_framed Proof.TripleDes.PPC64LE.Modes.cfbEncrypt_verified }
     608 .r7 72 Impl.TripleDes.PPC64LE.cfbEncrypt
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (cfbEncryptOut _) (by dsimp only; lit_decide)
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cfbEncryptOut _) (by dsimp only; lit_decide)
 
 /-- `vg_triple_des_cfb64_decrypt` as emitted
 (`Impl.TripleDes.PPC64LE.Fn.cfbDecrypt`) meets its contract in constant time
@@ -162,7 +162,7 @@ theorem cfbDecrypt_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 1632 .r7 200 Impl.TripleDes.PPC64LE.cfbDecrypt
       verified := Proof.TripleDes.PPC64LE.cfbDec_framed Proof.TripleDes.PPC64LE.Modes.cfbDecrypt_verified }
     1632 .r7 200 Impl.TripleDes.PPC64LE.cfbDecrypt
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (cfbDecryptOut _) (by dsimp only; lit_decide)
+    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cfbDecryptOut _) (by dsimp only; lit_decide)
 
 /-- `vg_triple_des_cfb64_encrypt_final` as emitted
 (`Impl.TripleDes.PPC64LE.Fn.cfbEncryptFinal`) meets its contract in constant
@@ -174,7 +174,7 @@ theorem cfbEncryptFinal_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfbEncryptFinal
       verified := Proof.TripleDes.PPC64LE.FbFinal.cfbEncryptFinal_framed }
     608 .r7 72 Impl.TripleDes.PPC64LE.cfbEncryptFinal
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
 
 /-- `vg_triple_des_cfb64_decrypt_final` as emitted
 (`Impl.TripleDes.PPC64LE.Fn.cfbDecryptFinal`) meets its contract in constant
@@ -186,7 +186,7 @@ theorem cfbDecryptFinal_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfbDecryptFinal
       verified := Proof.TripleDes.PPC64LE.FbFinal.cfbDecryptFinal_framed }
     608 .r7 72 Impl.TripleDes.PPC64LE.cfbDecryptFinal
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
 
 /-- `vg_triple_des_cfb8_encrypt` as emitted
 (`Impl.TripleDes.PPC64LE.Fn.cfb8Encrypt`) meets its contract in constant time
@@ -198,7 +198,7 @@ theorem cfb8Encrypt_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfb8Encrypt
       verified := Proof.TripleDes.PPC64LE.cfb8Enc_framed Proof.TripleDes.PPC64LE.Modes.cfb8Encrypt_verified }
     608 .r7 72 Impl.TripleDes.PPC64LE.cfb8Encrypt
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (cfb8EncryptOut _) (by dsimp only; lit_decide)
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cfb8EncryptOut _) (by dsimp only; lit_decide)
 
 /-- `vg_triple_des_cfb8_decrypt` as emitted
 (`Impl.TripleDes.PPC64LE.Fn.cfb8Decrypt`) meets its contract in constant time
@@ -210,7 +210,7 @@ theorem cfb8Decrypt_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfb8Decrypt
       verified := Proof.TripleDes.PPC64LE.cfb8Dec_framed Proof.TripleDes.PPC64LE.Modes.cfb8Decrypt_verified }
     608 .r7 72 Impl.TripleDes.PPC64LE.cfb8Decrypt
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (cfb8DecryptOut _) (by dsimp only; lit_decide)
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cfb8DecryptOut _) (by dsimp only; lit_decide)
 
 /-- `vg_triple_des_ofb` as emitted (`Impl.TripleDes.PPC64LE.Fn.ofb`) meets its
 contract in constant time and returns without secret residue. -/
@@ -221,7 +221,7 @@ theorem ofb_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.ofb
       verified := Proof.TripleDes.PPC64LE.ofb_framed Proof.TripleDes.PPC64LE.Modes.ofb_verified }
     608 .r7 72 Impl.TripleDes.PPC64LE.ofb
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (ofbOut _) (by dsimp only; lit_decide)
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (ofbOut _) (by dsimp only; lit_decide)
 
 /-- `vg_triple_des_ofb_final` as emitted (`Impl.TripleDes.PPC64LE.Fn.ofbFinal`)
 meets its contract in constant time and returns without secret residue. -/
@@ -232,6 +232,6 @@ theorem ofbFinal_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.ofbFinal
       verified := Proof.TripleDes.PPC64LE.FbFinal.ofbFinal_framed }
     608 .r7 72 Impl.TripleDes.PPC64LE.ofbFinal
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
 
 end VG.Proof.TripleDes.PPC64LE.Scrub

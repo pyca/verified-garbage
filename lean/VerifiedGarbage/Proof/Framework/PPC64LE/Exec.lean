@@ -244,12 +244,45 @@ end VG.PPC64LE
 
 namespace VG.PPC64LE
 
+/-- The fields of a state that writing a vector-scalar register keeps. -/
+@[simp] theorem State.writeX_sp (s : State) (d : VSR) (v : BitVec 128) : (s.writeX d v).sp = s.sp := by
+  cases d <;> rfl
+@[simp] theorem State.writeX_lr (s : State) (d : VSR) (v : BitVec 128) : (s.writeX d v).lr = s.lr := by
+  cases d <;> rfl
+@[simp] theorem State.writeX_gpr (s : State) (d : VSR) (v : BitVec 128) : (s.writeX d v).gpr = s.gpr := by
+  cases d <;> rfl
+@[simp] theorem State.writeX_mem (s : State) (d : VSR) (v : BitVec 128) : (s.writeX d v).mem = s.mem := by
+  cases d <;> rfl
+@[simp] theorem State.writeX_rd (s : State) (d : VSR) (v : BitVec 128) : (s.writeX d v).rd = s.rd := by
+  cases d <;> rfl
+@[simp] theorem State.writeX_wr (s : State) (d : VSR) (v : BitVec 128) : (s.writeX d v).wr = s.wr := by
+  cases d <;> rfl
+@[simp] theorem State.writeX_ca (s : State) (d : VSR) (v : BitVec 128) : (s.writeX d v).ca = s.ca := by
+  cases d <;> rfl
+@[simp] theorem State.writeX_unknowns (s : State) (d : VSR) (v : BitVec 128) :
+    (s.writeX d v).unknowns = s.unknowns := by
+  cases d <;> rfl
+@[simp] theorem State.writeX_undef (s : State) (d : VSR) (v : BitVec 128) :
+    (s.writeX d v).undef = s.undef := by
+  cases d <;> rfl
+@[simp] theorem State.writeX_syms (s : State) (d : VSR) (v : BitVec 128) :
+    (s.writeX d v).syms = s.syms := by
+  cases d <;> rfl
+
+theorem exec_xxlogic {s : State} {op : VLogic} {d n m : VSR} :
+    exec (.xxlogic op d n m) s = some (s.writeX d (match op with
+      | .and => s.readX n &&& s.readX m | .or => s.readX n ||| s.readX m
+      | .xor => s.readX n ^^^ s.readX m | .andc => s.readX n &&& ~~~s.readX m)) := rfl
+
 theorem exec_sp {i : Instr} {s s' : State} (h : exec i s = some s') : s'.sp = s.sp := by
   cases i with
   | vop op =>
     simp only [reduceExec, Option.map_eq_some_iff] at h
     obtain ⟨⟨d, v⟩, -, rfl⟩ := h
     rfl
+  | xxlogic op d n m =>
+    rw [exec_xxlogic, Option.some.injEq] at h
+    subst h; exact State.writeX_sp ..
   | loadRev sz =>
     cases sz <;> simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h <;>
     obtain ⟨_, _, _, _, rfl⟩ := h <;> rfl
@@ -341,6 +374,9 @@ theorem exec_lr {i : Instr} {s s' : State} (h : exec i s = some s') (hi : i.writ
     simp only [reduceExec, Option.map_eq_some_iff] at h
     obtain ⟨⟨d, v⟩, -, rfl⟩ := h
     rfl
+  | xxlogic op d n m =>
+    rw [exec_xxlogic, Option.some.injEq] at h
+    subst h; exact State.writeX_lr ..
   | loadRev sz =>
     cases sz <;> simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h <;>
     obtain ⟨_, _, _, _, rfl⟩ := h <;> rfl
