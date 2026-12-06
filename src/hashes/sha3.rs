@@ -563,6 +563,10 @@ pub mod proto {
     pub fn x2chain(s: &mut X2) {
         unsafe { crate::arch::proto::x2chain(s.0.as_mut_ptr()) }
     }
+    /// x2_34 with fixed offset registers.
+    pub fn x2_34f(s: &mut X2) {
+        unsafe { crate::arch::proto::x2_34f(s.0.as_mut_ptr()) }
+    }
     /// Applies the permutation to one state, with the verified scalar code.
     pub fn scalar(s: &mut [u64; 25]) {
         let mut scratch = [0u64; 32];
