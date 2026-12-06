@@ -141,6 +141,10 @@ pub(crate) mod vg_p384_comb_point_avx2;
 pub(crate) mod vg_p384_comb_point_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_comb_select.rs"]
+pub(crate) mod vg_p384_comb_select;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_mul4_avx2.rs"]
 pub(crate) mod vg_p384_mul4_avx2;
 

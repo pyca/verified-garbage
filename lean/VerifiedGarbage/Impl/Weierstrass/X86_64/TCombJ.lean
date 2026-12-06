@@ -66,10 +66,17 @@ words). -/
 def clearBits : List Instr :=
   .alu32 .xor .rax (.reg .rax) :: (List.range K.zw).map (fun i => .store (sc (K.bits + K.kbytes + 8 * i)) .rax)
 
+/-- `pre`, then the selection of the entry (`select`): a call of `selFn` if
+there is one, else written out. -/
+def withSel (pre : List Instr) : Prog isa :=
+  match K.selFn with
+  | none => .block (pre ++ K.select)
+  | some f => .seq (.block pre) (.call f (.block K.select))
+
 /-- Window `0`: its signed entry into `A` (the accumulator being `O`), and
 `rbx = 1`. -/
 def first : Prog isa :=
-  .seq (.block (K.clearBits ++ [.alu32 .xor .rbx (.reg .rbx)] ++ K.bdigit false ++ K.select)) <|
+  .seq (K.withSel (K.clearBits ++ [.alu32 .xor .rbx (.reg .rbx)] ++ K.bdigit false)) <|
   .seq (.block K.bnegY) <|
   .block (copyPt K.M.n K.A K.E ++ [.mov32 .rbx (.imm 1)])
 
@@ -86,7 +93,7 @@ def incCmp (J : Nat) : List Instr := [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.
 
 /-- Window `j = rbx` (`1 ≤ j < J`), then `rbx = j + 1` and `ZF` for `j + 1 = J`. -/
 def stepJ : Prog isa :=
-  .seq (.block (K.bdigit true ++ K.select)) <|
+  .seq (K.withSel (K.bdigit true)) <|
   .seq (.block K.bnegY) <|
   K.tailJ (fprogB K.M (maddJ K.S K.A K.E K.D)) (incCmp K.J)
 
