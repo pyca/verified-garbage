@@ -30,7 +30,7 @@ theorem joint_lookup_layout : JointLookupLayout publicJointF 8192 :=
     by decide,by decide,by decide,by decide⟩
 
 theorem joint_add_layout : JointAddLayout publicJointF 8192 := by
-  refine ⟨joint_lookup_layout,?_,by decide,by decide,by decide,by decide,⟨fun _ _ => ⟨by decide +kernel,by decide +kernel,by decide⟩, fun _ _ => rfl⟩⟩
+  refine ⟨joint_lookup_layout,?_,by decide,by decide,by decide,by decide,⟨fun _ h => (by cases h), fun _ h => (by cases h)⟩⟩
   constructor <;> decide +kernel
 
 theorem joint_adx_layout : JointLayout publicJointAdxF 8192 :=

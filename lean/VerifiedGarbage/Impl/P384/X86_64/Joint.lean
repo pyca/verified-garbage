@@ -28,7 +28,8 @@ def p384v : Cfg := { p384 with pubVerify := true, comb := none, gtab := some p38
 
 /-- `p384v` multiplying with BMI2 and ADX, with the parts of the verification that do not
 compute the points calls of functions its AVX512_IFMA variant shares (`verifyShared`). -/
-def p384vx : Cfg := { p384x with pubVerify := true, comb := none, gtab := some p384GTab, verifyShared := true }
+def p384vx : Cfg :=
+  { p384x with pubVerify := true, comb := none, gtab := some p384GTab, verifyShared := true, hot := false }
 
 /-- The joint loop's working space, past the window method's table (from
 `5392`): the cached `Z²`, `Z³` of its eight entries at `5392`, the selected
@@ -40,7 +41,7 @@ its cache are calls (`coldTable`), as they run once. -/
 def publicJoint : Joint.Cfg :=
   { K := p384v.winCfg Impl.Ecdh.X86_64.PX Impl.Ecdh.X86_64.PY Impl.Ecdh.X86_64.BP,
     gBits := 6400, tsym := "VG_P384_GTAB", cache := 5392, selected := 6160,
-    pts := some Impl.Weierstrass.PointOps.p384, coZ := true, coldTable := true, gw := 9 }
+    coZ := true, coldTable := true, gw := 9 }
 
 /-- `publicJoint` with BMI2 and ADX. -/
 def publicJointAdx : Joint.Cfg :=

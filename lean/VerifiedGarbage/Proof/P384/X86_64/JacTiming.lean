@@ -73,21 +73,6 @@ theorem sub_eq {M : Impl.Mont.Mod} (hn : M.n = 6) (hs : M.sparse = true)
   rw [ite_eq_right_of_eq_false _ _ hr]
   simp only [hn, hs, and_self, ite_true]
 
-/-- With its products written out (`Mod.inl`), `p384`'s modulus calls none. -/
-theorem p384h_callOf : Mont.callOf { p384.MP' with inl := true } = none := by
-  unfold Mont.callOf
-  rw [ite_eq_right_of_eq_false _ _ (by decide +kernel), ite_eq_right_of_eq_false _ _ (by decide +kernel),
-    ite_eq_right_of_eq_false _ _ (by decide +kernel), ite_eq_right_of_eq_false _ _ (by decide +kernel)]
-
-/-- The templates modulo `p`, for the products written out. -/
-theorem p384HT_ok : p384T.Ok { p384.MP' with inl := true } where
-  mul o a b h := by rw [mul_ne (by decide +kernel) (by decide +kernel) (by decide +kernel) h]; kernel_rfl
-  sqr o a := by rw [mul_eq (by decide +kernel) (by decide +kernel) (by decide +kernel)]; kernel_rfl
-  add o a b _ := by rw [add_eq (by decide +kernel)]; kernel_rfl
-  dbl o a := by rw [add_eq (by decide +kernel)]; kernel_rfl
-  sub o a b := by rw [sub_eq (by decide +kernel) (by decide +kernel) (by decide +kernel)]; kernel_rfl
-  call f body hf o a b := by rw [p384h_callOf] at hf; cases hf
-
 /-- `p384`'s modulus calls `vg_p384_mul_mod_p`. -/
 theorem p384_callOf : Mont.callOf p384.MP' = some ("vg_p384_mul_mod_p", Mont.mulFn6 false) := by
   unfold Mont.callOf
@@ -129,13 +114,16 @@ def nafJacWin := publicJointF.K
 /-- The window's modulus with its products by calls (`Joint.Cfg.coldTable`). -/
 theorem nafJacWin_cold : { nafJacWin.M with inl := false } = VG.Impl.Ecdsa.X86_64.p384.MP' := by kernel_rfl
 
+/-- The window's modulus: its products are calls. -/
+theorem nafJacWin_M : nafJacWin.M = VG.Impl.Ecdsa.X86_64.p384.MP' := by kernel_rfl
+
 /-- The doubling of the additions' end (`CachedJac.dblEnd`), its products' calls inlined. -/
 theorem nafDouble_ct :
     ScratchCT (Impl.Weierstrass.X86_64.CachedJac.dblEnd nafJacWin nafJacWin.R nafJacWin.D Impl.Weierstrass.dblJMul).inline :=
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem nafCachedJac_checks : CachedJacChecks nafJacWin nafJacWin.R nafJacWin.E nafJacWin.D 6160 := by
-  have hT : p384T.Ok nafJacWin.M := p384HT_ok
+  have hT : p384T.Ok nafJacWin.M := by rw [nafJacWin_M]; exact p384T_ok
   constructor
   iterate 6 exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
   iterate 2 exact hT.constantTimeB (by decide) (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
@@ -143,7 +131,7 @@ theorem nafCachedJac_checks : CachedJacChecks nafJacWin nafJacWin.R nafJacWin.E 
   exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem nafMixedJac_checks : JacMixedChecks nafJacWin nafJacWin.R nafJacWin.E nafJacWin.D := by
-  have hT : p384T.Ok nafJacWin.M := p384HT_ok
+  have hT : p384T.Ok nafJacWin.M := by rw [nafJacWin_M]; exact p384T_ok
   constructor
   iterate 5 exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
   iterate 2 exact hT.constantTimeB (by decide) (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)

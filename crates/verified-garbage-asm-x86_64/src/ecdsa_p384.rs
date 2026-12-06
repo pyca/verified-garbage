@@ -667,18 +667,6 @@ pub(crate) mod vg_p384_add_or_set_avx2;
 pub(crate) mod vg_p384_add_or_set_ifma;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_jac_add_affine.rs"]
-pub(crate) mod vg_p384_jac_add_affine;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_jac_add_cached.rs"]
-pub(crate) mod vg_p384_jac_add_cached;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_jac_add_tail.rs"]
-pub(crate) mod vg_p384_jac_add_tail;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p384_joint.rs"]
 pub(crate) mod vg_p384_joint;
 

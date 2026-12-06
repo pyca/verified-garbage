@@ -125,7 +125,7 @@ theorem jw_lay (hI : InvSounds) : JWLay (jwQO p384x) publicJointAdxF size (p384v
   pt := rfl
   res := rfl
   tmp := rfl
-  mod := modOkW_of rfl rfl rfl rfl fun _ h => h
+  mod := fun h => modOkW_of (M := { publicJointAdxF.K.M with inl := true }) rfl rfl rfl rfl (fun _ h => h) (h.inl true)
   live := by cases A <;> decide +kernel
   mo := by cases A <;> decide +kernel
   sz := by cases A <;> decide +kernel

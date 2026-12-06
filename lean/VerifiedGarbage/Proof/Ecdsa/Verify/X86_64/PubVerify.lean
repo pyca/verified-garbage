@@ -18,9 +18,11 @@ theorem cfgOk_pubVerify {c : Cfg} (h : CfgOk c) (b : Bool) : CfgOk { c with pubV
 
 /-- A curve's facts hold without its comb, with a table for verification's
 generator digits (`Cfg.gtab`) in its place, and with or without
-`verifyShared`: no fact reads these. -/
-theorem cfgOk_gtab {c : Cfg} (h : CfgOk c) (g : Option CombData) (b : Bool := c.verifyShared) :
-    CfgOk { c with comb := none, gtab := g, verifyShared := b } :=
+`verifyShared`, and with its hottest products written out or not (`hot`):
+no fact reads these. -/
+theorem cfgOk_gtab {c : Cfg} (h : CfgOk c) (g : Option CombData) (b : Bool := c.verifyShared)
+    (hot : Bool := c.hot) :
+    CfgOk { c with comb := none, gtab := g, verifyShared := b, hot := hot } :=
   { h with comb := fun _ hd => (by cases hd), comb_am3 := fun _ hd => (by cases hd) }
 
 /-- `cfgOk_pubVerify` and `cfgOk_gtab` for a curve without a comb, of the
