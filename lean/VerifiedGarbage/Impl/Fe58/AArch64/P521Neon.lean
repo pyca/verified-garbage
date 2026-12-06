@@ -38,7 +38,7 @@ def stq (t off : Nat) : Instr := .strq (V t) .x0 off
 /-! ## The vector working space (bytes from `x0`) -/
 
 /-- The left operand's copies: times 1, 2 and 4. -/
-def SL : Nat := 4096
+def SL : Nat := 5376
 /-- The columns of the first pass. -/
 def SC : Nat := SL + 432
 /-- The bias of limbs 0 and 1 of a difference. -/
