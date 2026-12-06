@@ -146,16 +146,20 @@ def tableCall (c : Cfg) (C : Impl.Weierstrass.PointOps.Curve) : Prog isa :=
   .loop (tableCallStep c C) .b
 
 /-- The table of `Q`'s odd multiples: by co-Z arithmetic (`coZ`), by calls
-where the digits' additions are calls (`pts`), else `Naf.table`. -/
-def tableCode (c : Cfg) : Prog isa :=
+where the digits' additions are calls (`pts`), else `Naf.table`, its
+additions' doubling of equal points `dc`. -/
+def tableCode (c : Cfg) (dc : Prog isa := fprogB c.K.M (c.dbl c.K.S c.K.R c.K.D)) : Prog isa :=
   if c.coZ then Naf.tableCoZ c.K else
   match c.pts with
   | some C => tableCall c C
-  | none => Naf.table c.K c.dbl
+  | none => Naf.table c.K c.dbl dc
 
+/-- The joint loop: the table (`tableCode`, with `dc`), the cache, and the
+digits, doubling by `double`, their additions ending with `fin`. -/
 def window (c : Cfg) (double : Prog isa)
-    (fin : Prog isa := PointOps.tailBody c.K c.dbl) : Prog isa :=
-  .seq (tableCode c) <| .seq (cacheCode c) <|
+    (fin : Prog isa := PointOps.tailBody c.K c.dbl)
+    (dc : Prog isa := fprogB c.K.M (c.dbl c.K.S c.K.R c.K.D)) : Prog isa :=
+  .seq (tableCode c dc) <| .seq (cacheCode c) <|
     .seq (.block (Jacobian.infinity c.K c.K.R ++ [.mov32 .rbx (.imm (BitVec.ofNat 32 (top c)))])) (run c double fin)
 
 end VG.Impl.Weierstrass.X86_64.Joint

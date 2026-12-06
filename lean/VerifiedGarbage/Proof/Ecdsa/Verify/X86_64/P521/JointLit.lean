@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.P521Literals
-import VerifiedGarbage.Proof.P521.X86_64.JointPartsLit
+public import VerifiedGarbage.Proof.P521.X86_64.JointPartsLit
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Mem
