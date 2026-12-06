@@ -20,11 +20,12 @@ the first six layers at most doubles the bound, which stays less than
 `128⁻¹ = 3303` and its zeta by 3303 too (`zetaInvScaled`), and reduces
 both.
 
-`MultiplyNTTs` reduces the same way. The product `f[2i+1] g[2i+1]` is
-reduced lazily (`barrettM`, less than `2q`); its product by `γᵢ` plus
-`f[2i] g[2i]` (less than `3q²`), and the sum of the other two products (less
-than `2q²`), are reduced fully (`reduceM`): `barrettM`, then `- q`, fixed
-up.
+`MultiplyNTTs` is added to an accumulator `h` (`h ← h + f ∘ g`, as the
+products of the matrix and the vectors are summed) and reduces the same way.
+The product `f[2i+1] g[2i+1]` is reduced lazily (`barrettM`, less than `2q`);
+its product by `γᵢ` plus `f[2i] g[2i]` and `h[2i]` (less than `3q² + q`),
+and the sum of the other two products and `h[2i+1]` (less than `2q² + q`),
+are reduced fully (`reduceM`): `barrettM`, then `- q`, fixed up.
 
 The tables of `ζ^BitRev7(k)` (`zetaTable`) and of the `γᵢ` of
 `MultiplyNTTs` (`gammaTable`) are stored in the first 512 bytes of
@@ -46,10 +47,11 @@ make no calls and use no stack.
   `len` from 2 (`nttInvOffs`), the zetas from `zetas[127]` down, and the
   inverse butterflies; then the last layer (`lastIBody`), on `a2 = f + 4j`
   and `a2 + 512` until `a2 = a3 = f + 512`, scaled.
-* `vg_mlkem_multiply_ntts(h = a0, f = a1, g = a2, scratch = a3)`: for each
-  pair `i` (counted by `t1`), `h[2i] = f[2i] g[2i] + (f[2i+1] g[2i+1] mod q) γᵢ`
-  and `h[2i+1] = f[2i] g[2i+1] + f[2i+1] g[2i]`, each reduced, with `γᵢ`
-  read through `a3`.
+* `vg_mlkem_multiply_add_ntts(h = a0, f = a1, g = a2, scratch = a3)`: for
+  each pair `i` (counted by `t1`),
+  `h[2i] += f[2i] g[2i] + (f[2i+1] g[2i+1] mod q) γᵢ` and
+  `h[2i+1] += f[2i] g[2i+1] + f[2i+1] g[2i]`, each reduced, with `γᵢ` read
+  through `a3`.
 
 A butterfly stores `f[j + len]` before `f[j]`, and an inverse butterfly
 `f[j]` before `f[j + len]`, the order in which Algorithms 9 and 10 write
@@ -198,21 +200,25 @@ def nttInv : Prog isa :=
     (.seq (.block (liq .a4 zetaInvScaled ++ liq .a7 3303 ++ ([.addi .a2 .a0 (-1024), .addi .a3 .a0 (-512)] : List Instr)))
       (.loop (.block lastIBody) (.ne .a2 .a3))))
 
-/-! ## `multiplyNTTs` -/
+/-! ## `multiplyNTTs`, added to an accumulator -/
 
 /-- The pair `i`: `a4 = f[2i]`, `t2 = f[2i+1]`, `t3 = g[2i]`,
-`t4 = g[2i+1]`, the sums in `t0`, `γᵢ` and the products in `a7`. -/
+`t4 = g[2i+1]`, `t5 = h[2i]`, `t6 = h[2i+1]`, the sums in `t0`, `γᵢ` and
+the products in `a7`; `h[2i] ← h[2i] + f[2i]·g[2i] + f[2i+1]·g[2i+1]·γᵢ`
+and `h[2i+1] ← h[2i+1] + f[2i]·g[2i+1] + f[2i+1]·g[2i]`, reduced. -/
 def mulBody : List Instr :=
   [.load .w .a4 .a1 0, .load .w .t2 .a1 4, .load .w .t3 .a2 0, .load .w .t4 .a2 4,
+   .load .w .t5 .a0 0, .load .w .t6 .a0 4,
    .mul .t0 .t2 .t4] ++ barrettM .t0 .a7 ++
-  [.load .w .a7 .a3 0, .mul .t0 .t0 .a7, .mul .a7 .a4 .t3, .add .t0 .a7 .t0] ++
+  [.load .w .a7 .a3 0, .mul .t0 .t0 .a7, .mul .a7 .a4 .t3, .add .t0 .a7 .t0, .add .t0 .t0 .t5] ++
   reduceM .t0 .a7 ++
-  [.store .w .t0 .a0 0, .mul .t0 .a4 .t4, .mul .a7 .t2 .t3, .add .t0 .t0 .a7] ++
+  [.store .w .t0 .a0 0, .mul .t0 .a4 .t4, .mul .a7 .t2 .t3, .add .t0 .t0 .a7, .add .t0 .t0 .t6] ++
   reduceM .t0 .a7 ++
   [.store .w .t0 .a0 4, .addi .a0 .a0 8, .addi .a1 .a1 8, .addi .a2 .a2 8, .addi .a3 .a3 4,
    .addi .t1 .t1 (-1)]
 
-def multiplyNTTs : Prog isa :=
+/-- `h ← h + f ∘ g`, reduced. -/
+def multiplyAddNTTs : Prog isa :=
   .seq (.block (table gammaTable .a3 ++ constsM ++ ([.li .t1 128] : List Instr)))
     (.loop (.block mulBody) (.nonzero .t1))
 

@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_mlkem_multiply_ntts.rs` of `verified-garbage-asm-riscv64`, as text: generated from
+// The functions of `src/internal/vg_mlkem_multiply_add_ntts.rs` of `verified-garbage-asm-riscv64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_mlkem_multiply_ntts:
+vg_mlkem_multiply_add_ntts:
 	.option push
 	.option arch, +m, +c
 	lui t0, 1
@@ -279,6 +279,8 @@ vg_mlkem_multiply_ntts:
 	lwu t2, 4(a1)
 	lwu t3, 0(a2)
 	lwu t4, 4(a2)
+	lwu t5, 0(a0)
+	lwu t6, 4(a0)
 	mul t0, t2, t4
 	mulhu a7, t0, a5
 	mul a7, a7, a6
@@ -287,6 +289,7 @@ vg_mlkem_multiply_ntts:
 	mul t0, t0, a7
 	mul a7, a4, t3
 	add t0, a7, t0
+	add t0, t0, t5
 	mulhu a7, t0, a5
 	mul a7, a7, a6
 	sub t0, t0, a7
@@ -298,6 +301,7 @@ vg_mlkem_multiply_ntts:
 	mul t0, a4, t4
 	mul a7, t2, t3
 	add t0, t0, a7
+	add t0, t0, t6
 	mulhu a7, t0, a5
 	mul a7, a7, a6
 	sub t0, t0, a7

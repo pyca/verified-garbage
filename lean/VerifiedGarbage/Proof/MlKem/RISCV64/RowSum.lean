@@ -92,7 +92,7 @@ theorem addT : ConstantTime isa (fun _ => True) (regsEq [.a0, .a1]) Impl.MlKem.R
 theorem subT : ConstantTime isa (fun _ => True) (regsEq [.a0, .a1]) Impl.MlKem.RISCV64.sub :=
   Add.ctRegs (k := kT [.a0, .a1]) [.a0, .a1] (fun _ _ h => h.2) (fun _ _ h => h.1) (by taint_decide)
 
-theorem mulT : ConstantTime isa (fun _ => True) (regsEq [.a0, .a1, .a2, .a3]) Impl.MlKem.RISCV64.multiplyNTTs :=
+theorem mulT : ConstantTime isa (fun _ => True) (regsEq [.a0, .a1, .a2, .a3]) Impl.MlKem.RISCV64.multiplyAddNTTs :=
   Add.ctRegs (k := kT [.a0, .a1, .a2, .a3]) [.a0, .a1, .a2, .a3] (fun _ _ h => h.2) (fun _ _ h => h.1)
     (by taint_decide)
 
@@ -428,8 +428,8 @@ theorem selF_ok (hK : K.WF) (h11 : s.gpr .s11 = P) :
   exact wp_polyAddr (by offs) (by decide) fun s' h => WP.block_nil ⟨updOnly h (by decide), by rw [h.gpr, h11]⟩
 
 theorem mulArgs_ok (hK : K.WF) (h11 : s.gpr .s11 = P) (hj : j < K.k) (h5 : s.gpr .s5 = BitVec.ofNat 64 j) :
-    WP isa (.block (polyAddr .a0 K.jTmp ++ slotAt .a2 .s5 K.k ++ polyAddr .a3 K.jNtt)) s fun s' =>
-      Only s s' ∧ s'.gpr .a0 = P + BitVec.ofNat 64 K.oTmp ∧ s'.gpr .a1 = s.gpr .a1 ∧
+    WP isa (.block (polyAddr .a0 K.jAcc ++ slotAt .a2 .s5 K.k ++ polyAddr .a3 K.jNtt)) s fun s' =>
+      Only s s' ∧ s'.gpr .a0 = P + BitVec.ofNat 64 K.oAcc ∧ s'.gpr .a1 = s.gpr .a1 ∧
       s'.gpr .a2 = P + BitVec.ofNat 64 (oPoly (K.k + j)) ∧
       s'.gpr .a3 = P + BitVec.ofNat 64 K.oNtt := by
   have k4 := hK.k4
@@ -482,9 +482,7 @@ abbrev RowLF (K : KemLay) : Prop :=
   (K.oAhat + 1024 ≤ K.oSample ∨ K.oSample + 2048 ≤ K.oAhat) ∧
   [((0 : Nat), K.oAhat, (1024 : Nat)), (0, K.oSample, 2048), (1, 0, 1168)].all (fun w => (rowW K).any (subB0 w)) = true ∧
   [((0 : Nat), K.oAhat, (1024 : Nat)), (0, K.oSample, 2048), (1, 0, 1168)].all (sep0 K.oAcc 1024) = true ∧
-  [((0 : Nat), K.oTmp, (1024 : Nat)), (0, K.oNtt, 1024)].all (fun w => (rowW K).any (subB0 w)) = true ∧
-  [((0 : Nat), K.oTmp, (1024 : Nat)), (0, K.oNtt, 1024)].all (sep0 K.oAcc 1024) = true ∧
-  K.oTmp + 1024 ≤ 32768 ∧ (K.oAcc + 1024 ≤ K.oTmp ∨ K.oTmp + 1024 ≤ K.oAcc) ∧
+  [((0 : Nat), K.oAcc, (1024 : Nat)), (0, K.oNtt, 1024)].all (fun w => (rowW K).any (subB0 w)) = true ∧
   [((0 : Nat), K.oAcc, (1024 : Nat))].all (fun w => (rowW K).any (subB0 w)) = true
 
 theorem row_lf {K : KemLay} (hK : K.WF) : RowLF K :=
@@ -553,23 +551,11 @@ structure RD (s : State) : Prop where
 /-- After the arguments of the product. -/
 structure RE (s : State) : Prop where
   rd : RD K L transpose ρ v i fl s₀ j s
-  a0 : s.gpr .a0 = L.A 0 K.oTmp
+  a0 : s.gpr .a0 = L.A 0 K.oAcc
   a2 : s.gpr .a2 = L.A 0 (oPoly (K.k + j))
   a3 : s.gpr .a3 = L.A 0 K.oNtt
 
-/-- After the product. -/
-structure RF (s : State) : Prop where
-  rs : RS K L transpose ρ v i s₀ j s
-  s4 : s.gpr .s4 = if fl && okRow transpose ρ i (j + 1) then 1 else 0
-  tmp : PolyIs s.mem (L.A 0 K.oTmp) (multiplyNTTs (effA transpose ρ i j (v j)) (v j))
-
-/-- After the arguments of the sum. -/
-structure RG (s : State) : Prop where
-  rf : RF K L transpose ρ v i fl s₀ j s
-  a0 : s.gpr .a0 = L.A 0 K.oAcc
-  a1 : s.gpr .a1 = L.A 0 K.oTmp
-
-/-- After the sum. -/
+/-- After the product, added to the sum. -/
 structure RH (s : State) : Prop where
   kx : KeptX [.s5, .s4] (L.RL (rowW K)) s₀ s
   s5 : s.gpr .s5 = BitVec.ofNat 64 j
@@ -693,7 +679,7 @@ theorem rowD_ok (hp : RowPre K L ρ v i fl s₀) (hj : j < K.k) {s : State} (h :
       exact h.ahat a e'
 
 theorem rowE_ok (hp : RowPre K L ρ v i fl s₀) (hj : j < K.k) {s : State} (h : RD K L transpose ρ v i fl s₀ j s) :
-    WP isa (.block (polyAddr .a0 K.jTmp ++ slotAt .a2 .s5 K.k ++ polyAddr .a3 K.jNtt)) s
+    WP isa (.block (polyAddr .a0 K.jAcc ++ slotAt .a2 .s5 K.k ++ polyAddr .a3 K.jNtt)) s
       (RE K L transpose ρ v i fl s₀ j) := by
   have hK := hp.wf
   have hc := h.rs.ctx hp
@@ -702,7 +688,7 @@ theorem rowE_ok (hp : RowPre K L ρ v i fl s₀) (hj : j < K.k) {s : State} (h :
     by rw [o'.cs .s4 (by decide), h.s4], by rw [m4, h.a1], by rw [o'.mem]; exact h.sel⟩, m3, m5, m6⟩
 
 theorem sel_sep (hK : K.WF) (c : Bool) {j : Nat} (hj : j < K.k) :
-    oSel K c j + 1024 ≤ 32768 ∧ (K.oTmp + 1024 ≤ oSel K c j ∨ oSel K c j + 1024 ≤ K.oTmp) ∧
+    oSel K c j + 1024 ≤ 32768 ∧ (K.oAcc + 1024 ≤ oSel K c j ∨ oSel K c j + 1024 ≤ K.oAcc) ∧
       (oSel K c j + 1024 ≤ K.oNtt ∨ K.oNtt + 1024 ≤ oSel K c j) := by
   cases c <;> simp only [oSel, Bool.false_eq_true, ite_false, ite_true] <;> offs
 
@@ -712,37 +698,17 @@ theorem sel_al {L : Lay} {s : State} (hc : Ctx L s) (c : Bool) (j : Nat) : L.Al 
   · exact hc.alP _
 
 theorem rowF_ok (hp : RowPre K L ρ v i fl s₀) (hj : j < K.k) {s : State} (h : RE K L transpose ρ v i fl s₀ j s) :
-    WP isa callMul s (RF K L transpose ρ v i fl s₀ j) := by
+    WP isa callMulAdd s (RH K L transpose ρ v i fl s₀ j) := by
   have hK := hp.wf
   have hc := h.rd.rs.ctx hp
   have lf := row_lf hK
   obtain ⟨s1, s2, s3⟩ := sel_sep hK (cOk transpose ρ i j) hj
-  refine mulL hc.ok h.a0 h.rd.a1 h.a2 h.a3 (hc.sep00 (by offs) s1 s2) (hc.sep00 (by offs) (by offs) (by offs))
+  refine mulL hc.ok h.a0 h.rd.a1 h.a2 h.a3 (hc.sep00 lf.2.2.1 s1 s2) (hc.sep00 (by offs) (by offs) (by offs))
     (hc.sep00 (by offs) (by offs) (by offs)) (hc.sep00 s1 (by offs) s3) (hc.sep00 (by offs) (by offs) (by offs))
-    hc.cw (mem_rd_wr hc.cw) (mem_rd_wr hc.cw) hc.cw h.rd.sel (h.rd.rs.vec hp hj)
+    hc.cw (mem_rd_wr hc.cw) (mem_rd_wr hc.cw) hc.cw h.rd.rs.acc h.rd.sel (h.rd.rs.vec hp hj)
     (hc.alP _) (sel_al hc _ _) (hc.alP _) (hc.alP _) fun s' k' p' => ?_
-  exact ⟨h.rd.rs.step hp (k'.x []) (by simp) (by simp) lf.2.2.2.2.2.2.2.2.2.2.2.1
-      (hc.sepAll0 lf.2.2.1 lf.2.2.2.2.2.2.2.2.2.2.2.2.1),
-    by rw [k'.cs .s4 (by decide), h.rd.s4], p'⟩
-
-theorem rowG_ok (hp : RowPre K L ρ v i fl s₀) {s : State} (h : RF K L transpose ρ v i fl s₀ j s) :
-    WP isa (.block (polyAddr .a0 K.jAcc ++ polyAddr .a1 K.jTmp)) s (RG K L transpose ρ v i fl s₀ j) := by
-  have hK := hp.wf
-  have k4 := hK.k4
-  have hc := h.rs.ctx hp
-  exact WP.mono (addr2_ok (by offs) (by offs) (by decide) (by decide) (by decide) hc.s11) fun s' ⟨o', a3, a4⟩ =>
-    ⟨⟨h.rs.step hp (o'.x [] []) (W := []) (by simp) (by simp) rfl rfl,
-      by rw [o'.cs .s4 (by decide), h.s4], by rw [o'.mem]; exact h.tmp⟩, a3, a4⟩
-
-theorem rowH_ok (hp : RowPre K L ρ v i fl s₀) {s : State} (h : RG K L transpose ρ v i fl s₀ j s) :
-    WP isa callAdd s (RH K L transpose ρ v i fl s₀ j) := by
-  have hK := hp.wf
-  have hc := h.rf.rs.ctx hp
-  have lf := row_lf hK
-  refine addL hc.ok h.a0 h.a1 (hc.sep00 lf.2.2.1 lf.2.2.2.2.2.2.2.2.2.2.2.2.2.1 lf.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
-    hc.cw (mem_rd_wr hc.cw) h.rf.rs.acc h.rf.tmp (hc.alP _) (hc.alP _) fun s' k' p' => ?_
-  exact ⟨h.rf.rs.kx.trans ((k'.x _).subL hp.ctx lf.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2),
-    by rw [k'.cs .s5 (by decide), h.rf.rs.s5], by rw [k'.cs .s4 (by decide), h.rf.s4], p'⟩
+  exact ⟨h.rd.rs.kx.trans ((k'.x _).subL hp.ctx lf.2.2.2.2.2.2.2.2.2.2.2.1),
+    by rw [k'.cs .s5 (by decide), h.rd.rs.s5], by rw [k'.cs .s4 (by decide), h.rd.s4], p'⟩
 
 theorem rowI_ok (hK : K.WF) {s : State} (hj : j < K.k) (h : RH K L transpose ρ v i fl s₀ j s) :
     WP isa (.block (count .s5 K.k)) s fun s' =>
@@ -760,8 +726,7 @@ theorem rowBody_ok (hp : RowPre K L ρ v i fl s₀) (hj : j < K.k) {s : State}
   WP.seq (WP.mono (rowA_ok hp hj h) fun _ h₁ => WP.seq (WP.mono (rowB_ok hp h₁) fun _ h₂ =>
     WP.seq (WP.mono (rowC_ok hp h₂) fun _ h₃ => WP.seq (WP.mono (rowD_ok hp hj h₃) fun _ h₄ =>
     WP.seq (WP.mono (rowE_ok hp hj h₄) fun _ h₅ => WP.seq (WP.mono (rowF_ok hp hj h₅) fun _ h₆ =>
-    WP.seq (WP.mono (rowG_ok hp h₆) fun _ h₇ => WP.seq (WP.mono (rowH_ok hp h₇) fun _ h₈ =>
-      rowI_ok hp.wf hj h₈))))))))
+      rowI_ok hp.wf hj h₆))))))
 
 end
 
@@ -780,7 +745,7 @@ theorem rowSum_ok {K : KemLay} {L : Lay} {transpose : Bool} {ρ : List Byte} {v 
   refine WP.seq (WP.mono (li_ok .s5 (N := 0) (by decide)) fun s₂ ⟨k₂, g₂, m₂⟩ => ?_)
   refine wp_loop_nz (RowInv K L transpose ρ v i fl s₀) (N := K.k) (by have := hK.k1; omega_using [this])
     (fun j hj s h => rowBody_ok hp hj h) (fun _ h => h) ⟨?_, g₂, ?_, by rw [m₂]; exact z₁⟩
-  · exact ((k₁.x _).subL hp.ctx lf.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2).trans
+  · exact ((k₁.x _).subL hp.ctx lf.2.2.2.2.2.2.2.2.2.2.2.2).trans
       ((k₂.weaken (by simp)).mono (fun _ h => absurd h List.not_mem_nil))
   · rw [k₂.cs .s4 (by decide) (by decide), k₁.cs .s4 (by decide), hp.s4]
     simp [okRow]
@@ -789,8 +754,8 @@ theorem rowSum_ok {K : KemLay} {L : Lay} {transpose : Bool} {ρ : List Byte} {v 
 
 theorem dotArgs_ok {K : KemLay} (hK : K.WF) {s : State} {P : BitVec 64} {j : Nat} (hj : j < K.k)
     (h11 : s.gpr .s11 = P) (h5 : s.gpr .s5 = BitVec.ofNat 64 j) :
-    WP isa (.block (polyAddr .a0 K.jTmp ++ slotAt .a1 .s5 0 ++ slotAt .a2 .s5 K.k ++ polyAddr .a3 K.jNtt)) s
-      fun s' => Only s s' ∧ s'.gpr .a0 = P + BitVec.ofNat 64 K.oTmp ∧
+    WP isa (.block (polyAddr .a0 K.jAcc ++ slotAt .a1 .s5 0 ++ slotAt .a2 .s5 K.k ++ polyAddr .a3 K.jNtt)) s
+      fun s' => Only s s' ∧ s'.gpr .a0 = P + BitVec.ofNat 64 K.oAcc ∧
       s'.gpr .a1 = P + BitVec.ofNat 64 (oPoly j) ∧
       s'.gpr .a2 = P + BitVec.ofNat 64 (oPoly (K.k + j)) ∧
       s'.gpr .a3 = P + BitVec.ofNat 64 K.oNtt := by
@@ -825,14 +790,7 @@ abbrev DotWVec (K : KemLay) : Prop := ∀ j < 2 * K.k, (dotW K).all (sep0 (oPoly
 theorem dotW_vec {K : KemLay} (hK : K.WF) : DotWVec K :=
   (by decide : ∀ k < 5, DotWVec (kOf k)) K.k (by have := hK.k4; omega_using [this])
 
-/-- In `dotBody`, after the product. -/
-structure DB (K : KemLay) (L : Lay) (a v : Nat → Poly) (s₀ : State) (j : Nat) (s : State) : Prop where
-  kx : KeptX [.s5] (L.RL (dotW K)) s₀ s
-  s5 : s.gpr .s5 = BitVec.ofNat 64 j
-  acc : PolyIs s.mem (L.A 0 K.oAcc) (rowAcc a v j)
-  tmp : PolyIs s.mem (L.A 0 K.oTmp) (multiplyNTTs (a j) (v j))
-
-/-- In `dotBody`, after the sum. -/
+/-- In `dotBody`, after the product, added to the sum. -/
 structure DC (K : KemLay) (L : Lay) (a v : Nat → Poly) (s₀ : State) (j : Nat) (s : State) : Prop where
   kx : KeptX [.s5] (L.RL (dotW K)) s₀ s
   s5 : s.gpr .s5 = BitVec.ofNat 64 j
@@ -846,16 +804,16 @@ variable {K : KemLay} (hK : K.WF) {L : Lay} {a v : Nat → Poly} {s₀ : State} 
 include hK hc₀ ha hv hj h
 
 omit ha hv in
-theorem dot1_ok : WP isa (.block (polyAddr .a0 K.jTmp ++ slotAt .a1 .s5 0 ++ slotAt .a2 .s5 K.k ++
+theorem dot1_ok : WP isa (.block (polyAddr .a0 K.jAcc ++ slotAt .a1 .s5 0 ++ slotAt .a2 .s5 K.k ++
       polyAddr .a3 K.jNtt)) s fun s₁ =>
-      Only s s₁ ∧ s₁.gpr .a0 = L.A 0 K.oTmp ∧
+      Only s s₁ ∧ s₁.gpr .a0 = L.A 0 K.oAcc ∧
       s₁.gpr .a1 = L.A 0 (oPoly j) ∧ s₁.gpr .a2 = L.A 0 (oPoly (K.k + j)) ∧ s₁.gpr .a3 = L.A 0 K.oNtt := by
   have hc := h.kx.ctx (by decide) hc₀
   exact dotArgs_ok hK hj hc.s11 h.s5
 
-theorem dot2_ok {s₁ : State} (o₁ : Only s s₁) (m3 : s₁.gpr .a0 = L.A 0 K.oTmp)
+theorem dot2_ok {s₁ : State} (o₁ : Only s s₁) (m3 : s₁.gpr .a0 = L.A 0 K.oAcc)
     (m4 : s₁.gpr .a1 = L.A 0 (oPoly j)) (m5 : s₁.gpr .a2 = L.A 0 (oPoly (K.k + j)))
-    (m6 : s₁.gpr .a3 = L.A 0 K.oNtt) : WP isa callMul s₁ (DB K L a v s₀ j) := by
+    (m6 : s₁.gpr .a3 = L.A 0 K.oNtt) : WP isa callMulAdd s₁ (DC K L a v s₀ j) := by
   have hL := hc₀.ok
   have hc := h.kx.ctx (by decide) hc₀
   have as : PolyIs s.mem (L.A 0 (oPoly j)) (a j) :=
@@ -866,30 +824,10 @@ theorem dot2_ok {s₁ : State} (o₁ : Only s s₁) (m3 : s₁.gpr .a0 = L.A 0 K
   refine mulL hL m3 m4 m5 m6 (hc.sep00 (by offs) (by offs) (by offs)) (hc.sep00 (by offs) (by offs) (by offs))
     (hc.sep00 (by offs) (by offs) (by offs)) (hc.sep00 (by offs) (by offs) (by offs))
     (hc.sep00 (by offs) (by offs) (by offs)) hc₁.cw (mem_rd_wr hc₁.cw) (mem_rd_wr hc₁.cw) hc₁.cw
-    (by rw [o₁.mem]; exact as) (by rw [o₁.mem]; exact vs) (hc.alP _) (hc.alP _) (hc.alP _) (hc.alP _)
-    fun s₂ k₂ p₂ => ⟨?_, ?_, ?_, p₂⟩
+    (by rw [o₁.mem]; exact h.acc) (by rw [o₁.mem]; exact as) (by rw [o₁.mem]; exact vs)
+    (hc.alP _) (hc.alP _) (hc.alP _) (hc.alP _) fun s₂ k₂ p₂ => ⟨?_, ?_, p₂⟩
   · exact h.kx.trans ((o₁.x _ _).trans ((k₂.x _).subL hc₀ (by kdecide)))
   · rw [k₂.cs .s5 (by decide), o₁.cs .s5 (by decide), h.s5]
-  · refine Lay.polyIs_keep hL k₂.frame (hc.sepAll0 (by kdecide) (by kdecide)) ?_
-    rw [o₁.mem]; exact h.acc
-
-omit ha hv hj h in
-theorem dot3_ok {s₂ : State} (r : DB K L a v s₀ j s₂) :
-    WP isa (.block (polyAddr .a0 K.jAcc ++ polyAddr .a1 K.jTmp)) s₂ fun s₃ => DB K L a v s₀ j s₃ ∧
-      s₃.gpr .a0 = L.A 0 K.oAcc ∧ s₃.gpr .a1 = L.A 0 K.oTmp := by
-  have hc := r.kx.ctx (by decide) hc₀
-  have k4 := hK.k4
-  exact WP.mono (addr2_ok (by offs) (by offs) (by decide) (by decide) (by decide) hc.s11) fun s₃ ⟨o₃, a3, a4⟩ =>
-    ⟨⟨r.kx.trans (o₃.x _ _), by rw [o₃.cs .s5 (by decide), r.s5], by rw [o₃.mem]; exact r.acc,
-      by rw [o₃.mem]; exact r.tmp⟩, a3, a4⟩
-
-omit ha hv hj h in
-theorem dot4_ok {s₃ : State} (r : DB K L a v s₀ j s₃) (a3 : s₃.gpr .a0 = L.A 0 K.oAcc)
-    (a4 : s₃.gpr .a1 = L.A 0 K.oTmp) : WP isa callAdd s₃ (DC K L a v s₀ j) := by
-  have hc := r.kx.ctx (by decide) hc₀
-  exact addL hc₀.ok a3 a4 (hc.sep00 (by kdecide) (by kdecide) (by kdecide)) hc.cw (mem_rd_wr hc.cw)
-    r.acc r.tmp (hc.alP _) (hc.alP _) fun s₄ k₄ p₄ => ⟨r.kx.trans ((k₄.x _).subL hc₀ (by kdecide)),
-      by rw [k₄.cs .s5 (by decide), r.s5], p₄⟩
 
 omit hc₀ ha hv h in
 theorem dot5_ok {s₄ : State} (r : DC K L a v s₀ j s₄) :
@@ -907,9 +845,7 @@ theorem dotBody_ok {K : KemLay} (hK : K.WF) {L : Lay} {a v : Nat → Poly} {s₀
     {j : Nat} (hj : j < K.k) {s : State} (h : DotInv K L a v s₀ j s) :
     WP isa K.dotBody s fun s' => DotInv K L a v s₀ (j + 1) s' ∧ (s'.gpr .t0 != 0) = decide (j + 1 ≠ K.k) :=
   WP.seq (WP.mono (dot1_ok hK hc₀ hj h) fun _ ⟨o₁, m3, m4, m5, m6⟩ =>
-    WP.seq (WP.mono (dot2_ok hK hc₀ ha hv hj h o₁ m3 m4 m5 m6) fun _ r₂ =>
-    WP.seq (WP.mono (dot3_ok hK hc₀ r₂) fun _ ⟨r₃, a3, a4⟩ =>
-    WP.seq (WP.mono (dot4_ok hK hc₀ r₃ a3 a4) fun _ r₄ => dot5_ok hK hj r₄))))
+    WP.seq (WP.mono (dot2_ok hK hc₀ ha hv hj h o₁ m3 m4 m5 m6) fun _ r₂ => dot5_ok hK hj r₂))
 
 theorem dot_ok {K : KemLay} (hK : K.WF) {L : Lay} {a v : Nat → Poly} {s₀ : State} (hc₀ : Ctx L s₀)
     (ha : ∀ j < K.k, PolyIs s₀.mem (L.A 0 (oPoly j)) (a j))

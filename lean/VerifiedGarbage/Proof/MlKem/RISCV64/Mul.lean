@@ -20,14 +20,16 @@ meta import VerifiedGarbage.Proof.Framework.Offset
 meta import Init.Data.Nat.Bitwise.Basic
 
 /-!
-# ML-KEM on RISC-V: `vg_mlkem_multiply_ntts`
+# ML-KEM on RISC-V: `vg_mlkem_multiply_add_ntts`
 
-As on PPC64LE (`Proof/MlKem/PPC64LE/Mul.lean`), with no registers to save:
-the table of the `γᵢ` stored (`setup_ok`); then one pair of coefficients per
-iteration (`multiplyNTTs_even`, `multiplyNTTs_odd`), whose body is
-symbolically executed once for any (aligned) pointers (`body_ok`); the
-invariant says which coefficients of `h` are written, and that `h` is the
-only memory written since the setup (`Inv`).
+`h ← h + f ∘ g`. As `vg_mlkem_multiply_ntts` on PPC64LE
+(`Proof/MlKem/PPC64LE/Mul.lean`), with no registers to save and the
+accumulator added before each reduction: the table of the `γᵢ` stored
+(`setup_ok`); then one pair of coefficients per iteration
+(`multiplyNTTs_even`, `multiplyNTTs_odd`), whose body is symbolically
+executed once for any (aligned) pointers (`body_ok`); the invariant says
+which coefficients of `h` are written, and that `h` is the only memory
+written since the setup (`Inv`).
 -/
 
 @[expose] public section
@@ -40,9 +42,17 @@ open VG.Proof.MlKem.RISCV64.Lazy (barM barQ redM redM_toNat barM_lt barM_mod)
 
 /-! ## Values -/
 
-theorem red_mac (x y z w : Zq) :
-    (redM (BitVec.ofNat 64 x.val * BitVec.ofNat 64 y.val + BitVec.ofNat 64 z.val * BitVec.ofNat 64 w.val)).setWidth 32 =
-      BitVec.ofNat 32 (x * y + z * w).val := by
+/-- A sum `T` of products, with an accumulator `h` added, reduced. -/
+theorem red_acc {T : BitVec 64} {v : Zq} (h : Zq) (hT : T.toNat < 2 ^ 32) (hv : T.toNat % q = v.val) :
+    (redM (T + BitVec.ofNat 64 h.val)).setWidth 32 = BitVec.ofNat 32 (h + v).val := by
+  obtain hh := val_lt h
+  refine setWidth32_ofNat ?_ (by have := val_lt (h + v); omega_arith)
+  rw [redM_toNat, BitVec.toNat_add, toNat_val64, Nat.mod_eq_of_lt (a := T.toNat + h.val) (by omega_arith),
+    val_add', ← hv, Nat.add_mod_mod, Nat.add_comm T.toNat]
+
+theorem red_mac (x y z w h : Zq) :
+    (redM (BitVec.ofNat 64 x.val * BitVec.ofNat 64 y.val + BitVec.ofNat 64 z.val * BitVec.ofNat 64 w.val +
+      BitVec.ofNat 64 h.val)).setWidth 32 = BitVec.ofNat 32 (h + (x * y + z * w)).val := by
   obtain hx := val_lt x
   obtain hy := val_lt y
   obtain hz := val_lt z
@@ -54,17 +64,16 @@ theorem red_mac (x y z w : Zq) :
     rw [BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_mul, toNat_val64, toNat_val64, toNat_val64, toNat_val64,
       Nat.mod_eq_of_lt (a := x.val * y.val) (by omega_arith), Nat.mod_eq_of_lt (a := z.val * w.val) (by omega_arith)]
     exact Nat.mod_eq_of_lt (by omega_arith)
-  refine setWidth32_ofNat ?_ (by have := val_lt (x * y + z * w); omega_arith)
-  rw [redM_toNat, hs, val_add', val_mul, val_mul, ← Nat.add_mod]
+  exact red_acc h (by rw [hs]; omega_arith) (by rw [hs, val_add', val_mul, val_mul, ← Nat.add_mod])
 
 /-- A residue that is congruent may replace another in a sum of products. -/
 theorem mod_lazy {y B x g : Nat} (h : B % q = x % q) : (y + B * g) % q = (y + x * g) % q := by
   rw [Nat.add_mod, Nat.mul_mod, h, ← Nat.mul_mod, ← Nat.add_mod]
 
-theorem even_eq (a b c d γ : Zq) :
+theorem even_eq (a b c d γ h : Zq) :
     (redM (BitVec.ofNat 64 a.val * BitVec.ofNat 64 b.val +
-      barM (BitVec.ofNat 64 c.val * BitVec.ofNat 64 d.val) * BitVec.ofNat 64 γ.val)).setWidth 32 =
-      BitVec.ofNat 32 (a * b + c * d * γ).val := by
+      barM (BitVec.ofNat 64 c.val * BitVec.ofNat 64 d.val) * BitVec.ofNat 64 γ.val + BitVec.ofNat 64 h.val)).setWidth 32 =
+      BitVec.ofNat 32 (h + (a * b + c * d * γ)).val := by
   obtain ha := val_lt a
   obtain hb := val_lt b
   obtain hg := val_lt γ
@@ -76,17 +85,17 @@ theorem even_eq (a b c d γ : Zq) :
   obtain hBm : B.toNat % q = (c * d).val % q := by
     rw [← hB, barM_mod, hcd, val_mul, Nat.mod_mod]
   obtain p1 := mul_lt_q2 ha hb
-  obtain hBg : B.toNat * γ.val < 2 ^ 32 := by
-    have := Nat.mul_le_mul (Nat.le_of_lt hBl) (Nat.le_of_lt hg)
-    have := q_eq; omega_arith
+  obtain hBg : B.toNat * γ.val < 22164482 := by
+    obtain e : 2 * q * q = 22164482 := rfl
+    exact e ▸ Nat.mul_lt_mul'' hBl hg
   obtain hs : (BitVec.ofNat 64 a.val * BitVec.ofNat 64 b.val + B * BitVec.ofNat 64 γ.val).toNat =
       a.val * b.val + B.toNat * γ.val := by
     rw [BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_mul, toNat_val64, toNat_val64, toNat_val64,
       Nat.mod_eq_of_lt (a := a.val * b.val) (by omega_arith),
       Nat.mod_eq_of_lt (a := B.toNat * γ.val) (by omega_using [hBg])]
     exact Nat.mod_eq_of_lt (by omega_using [p1, hBg])
-  refine setWidth32_ofNat ?_ (by have := val_lt (a * b + c * d * γ); omega_arith)
-  rw [redM_toNat, hs, mod_lazy hBm, val_add', val_mul a b, val_mul (c * d) γ, ← Nat.add_mod]
+  exact red_acc h (by rw [hs]; omega_using [p1, hBg])
+    (by rw [hs, mod_lazy hBm, val_add', val_mul a b, val_mul (c * d) γ, ← Nat.add_mod])
 
 /-! ## The loop body -/
 
@@ -168,16 +177,23 @@ theorem body_ok (h3 : s.gpr .a0 = x3) (h4 : s.gpr .a1 = x4) (h5 : s.gpr .a2 = x5
           ((redM ((s.mem.readW x4 32).setWidth 64 * (s.mem.readW x5 32).setWidth 64 +
             barM ((s.mem.readW (x4 + BitVec.ofNat 64 4) 32).setWidth 64 *
               (s.mem.readW (x5 + BitVec.ofNat 64 4) 32).setWidth 64) *
-            (s.mem.readW x6 32).setWidth 64)).setWidth 32)).writeW (x3 + BitVec.ofNat 64 4)
+            (s.mem.readW x6 32).setWidth 64 + (s.mem.readW x3 32).setWidth 64)).setWidth 32)).writeW
+          (x3 + BitVec.ofNat 64 4)
           ((redM ((s.mem.readW x4 32).setWidth 64 * (s.mem.readW (x5 + BitVec.ofNat 64 4) 32).setWidth 64 +
-            (s.mem.readW (x4 + BitVec.ofNat 64 4) 32).setWidth 64 * (s.mem.readW x5 32).setWidth 64)).setWidth 32) := by
+            (s.mem.readW (x4 + BitVec.ofNat 64 4) 32).setWidth 64 * (s.mem.readW x5 32).setWidth 64 +
+            (s.mem.readW (x3 + BitVec.ofNat 64 4) 32).setWidth 64)).setWidth 32) := by
+  obtain ih0 : InRegions (s.rd ++ s.wr) x3 4 := let ⟨R, hR, hc⟩ := o0; ⟨R, List.mem_append_right _ hR, hc⟩
+  obtain ih1 : InRegions (s.rd ++ s.wr) (x3 + BitVec.ofNat 64 4) 4 :=
+    let ⟨R, hR, hc⟩ := o1; ⟨R, List.mem_append_right _ hR, hc⟩
   generalize ef0 : (s.mem.readW x4 32).setWidth 64 = f0
   generalize ef1 : (s.mem.readW (x4 + BitVec.ofNat 64 4) 32).setWidth 64 = f1
   generalize eg0 : (s.mem.readW x5 32).setWidth 64 = g0
   generalize eg1 : (s.mem.readW (x5 + BitVec.ofNat 64 4) 32).setWidth 64 = g1
   generalize eγ : (s.mem.readW x6 32).setWidth 64 = γ
+  generalize eh0 : (s.mem.readW x3 32).setWidth 64 = h0
+  generalize eh1 : (s.mem.readW (x3 + BitVec.ofNat 64 4) 32).setWidth 64 = h1
   simp only [mulBody, List.append_assoc, List.cons_append, List.nil_append]
-  -- the loads and the first product
+  -- the loads
   refine Steps.wp_lwu (a := x4) (by decide) (by rw [h4]; simp) a4 if0 fun s₁ u₁ => ?_
   refine Steps.wp_lwu (a := x4 + BitVec.ofNat 64 4) (by decide)
     (by rw [u₁.other _ (by decide), h4]) a4' (by rw [u₁.rd, u₁.wr]; exact if1) fun s₂ u₂ => ?_
@@ -186,99 +202,125 @@ theorem body_ok (h3 : s.gpr .a0 = x3) (h4 : s.gpr .a1 = x4) (h5 : s.gpr .a2 = x5
   refine Steps.wp_lwu (a := x5 + BitVec.ofNat 64 4) (by decide)
     (by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h5]) a5'
     (by rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact ig1) fun s₄ u₄ => ?_
-  obtain m₄ : s₄.mem = s.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  obtain v4 : s₄.gpr .a4 = f0 := by
-    rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, ef0]
-  obtain v2 : s₄.gpr .t2 = f1 := by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.mem, ef1]
-  obtain v3 : s₄.gpr .t3 = g0 := by rw [u₄.other _ (by decide), u₃.gpr, u₂.mem, u₁.mem, eg0]
-  obtain v5 : s₄.gpr .t4 = g1 := by rw [u₄.gpr, u₃.mem, u₂.mem, u₁.mem, eg1]
   obtain g4 : ∀ r, r ≠ .a4 → r ≠ .t2 → r ≠ .t3 → r ≠ .t4 → s₄.gpr r = s.gpr r := fun r h1 h2 h3 h4 => by
     rw [u₄.other r h4, u₃.other r h3, u₂.other r h2, u₁.other r h1]
-  refine wp_mul fun s₅ u₅ => ?_
-  obtain k5 : ∀ r, r ≠ .t0 → r ≠ .a4 → r ≠ .t2 → r ≠ .t3 → r ≠ .t4 → s₅.gpr r = s.gpr r :=
-    fun r h0 h1 h2 h3 h4 => by rw [u₅.other r h0, g4 r h1 h2 h3 h4]
-  refine bar_ok (by rw [k5 _ (by decide) (by decide) (by decide) (by decide) (by decide), h8])
-    (by rw [k5 _ (by decide) (by decide) (by decide) (by decide) (by decide), h9])
-    fun s₆ b₆ o₆ m₆ rd₆ wr₆ sp₆ => ?_
-  obtain e6 : s₆.gpr .t0 = barM (f1 * g1) := by rw [b₆, u₅.gpr, v2, v5]
-  have k6 : ∀ r, r ≠ .t0 → r ≠ .a7 → s₆.gpr r = s₅.gpr r := o₆
-  -- γ, its product, and the even coefficient
+  obtain rd4 : s₄.rd = s.rd := by rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd]
+  obtain wr4 : s₄.wr = s.wr := by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]
+  refine Steps.wp_lwu (a := x3) (by decide)
+    (by rw [g4 _ (by decide) (by decide) (by decide) (by decide), h3]; simp) a3
+    (by rw [rd4, wr4]; exact ih0) fun s₅ u₅ => ?_
+  refine Steps.wp_lwu (a := x3 + BitVec.ofNat 64 4) (by decide)
+    (by rw [u₅.other _ (by decide), g4 _ (by decide) (by decide) (by decide) (by decide), h3]) a3'
+    (by rw [u₅.rd, u₅.wr, rd4, wr4]; exact ih1) fun s₆ u₆ => ?_
+  obtain m6 : s₆.mem = s.mem := by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+  obtain v4 : s₆.gpr .a4 = f0 := by
+    rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+      u₂.other _ (by decide), u₁.gpr, ef0]
+  obtain v2 : s₆.gpr .t2 = f1 := by
+    rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr,
+      u₁.mem, ef1]
+  obtain v3 : s₆.gpr .t3 = g0 := by
+    rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.mem, u₁.mem, eg0]
+  obtain v5 : s₆.gpr .t4 = g1 := by
+    rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, u₃.mem, u₂.mem, u₁.mem, eg1]
+  obtain vh0 : s₆.gpr .t5 = h0 := by
+    rw [u₆.other _ (by decide), u₅.gpr, u₄.mem, u₃.mem, u₂.mem, u₁.mem, eh0]
+  obtain vh1 : s₆.gpr .t6 = h1 := by
+    rw [u₆.gpr, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem, eh1]
+  obtain rd6 : s₆.rd = s.rd := by rw [u₆.rd, u₅.rd, rd4]
+  obtain wr6 : s₆.wr = s.wr := by rw [u₆.wr, u₅.wr, wr4]
+  obtain sp6 : s₆.sp = s.sp := by rw [u₆.sp, u₅.sp, u₄.sp, u₃.sp, u₂.sp, u₁.sp]
+  -- the first product, reduced
+  refine wp_mul fun s₇ u₇ => ?_
+  obtain k7 : ∀ r, r ∉ ([.t0, .a4, .t2, .t3, .t4, .t5, .t6] : List Reg) → s₇.gpr r = s.gpr r := fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    rw [u₇.other r hr.1, u₆.other r hr.2.2.2.2.2.2, u₅.other r hr.2.2.2.2.2.1,
+      g4 r hr.2.1 hr.2.2.1 hr.2.2.2.1 hr.2.2.2.2.1]
+  refine bar_ok (by rw [k7 _ (by decide), h8]) (by rw [k7 _ (by decide), h9]) fun s₈ b₈ o₈ m₈ rd₈ wr₈ sp₈ => ?_
+  obtain e8 : s₈.gpr .t0 = barM (f1 * g1) := by rw [b₈, u₇.gpr, v2, v5]
+  -- γ, its product, the accumulator and the even coefficient
   refine Steps.wp_lwu (a := x6) (by decide)
-    (by rw [k6 _ (by decide) (by decide), k5 _ (by decide) (by decide) (by decide) (by decide) (by decide), h6]; simp)
-    a6 (by rw [rd₆, wr₆, u₅.rd, u₅.wr, u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact iγ)
-    fun s₇ u₇ => ?_
-  obtain v7 : s₇.gpr .a7 = γ := by rw [u₇.gpr, m₆, u₅.mem, m₄, eγ]
-  refine wp_mul fun s₈ u₈ => wp_mul fun s₉ u₉ => Steps.wp_add fun s₁₀ u₁₀ => ?_
-  obtain k10 : ∀ r, r ≠ .t0 → r ≠ .a7 → s₁₀.gpr r = s₅.gpr r := fun r h0 h7 => by
-    rw [u₁₀.other r h0, u₉.other r h7, u₈.other r h0, u₇.other r h7, k6 r h0 h7]
-  obtain w4 : ∀ r, r = .a4 ∨ r = .t2 ∨ r = .t3 ∨ r = .t4 → s₁₀.gpr r = s₄.gpr r := fun r hr => by
-    have := k10 r (by rcases hr with rfl | rfl | rfl | rfl <;> decide) (by rcases hr with rfl | rfl | rfl | rfl <;> decide)
-    rw [this, u₅.other r (by rcases hr with rfl | rfl | rfl | rfl <;> decide)]
-  obtain e10 : s₁₀.gpr .t0 = f0 * g0 + barM (f1 * g1) * γ := by
-    rw [u₁₀.gpr, u₉.gpr, u₉.other _ (by decide), u₈.gpr, u₈.other _ (by decide), u₈.other _ (by decide),
-      u₇.other _ (by decide), u₇.other _ (by decide), u₇.other _ (by decide), e6, v7,
-      o₆ _ (by decide) (by decide), o₆ _ (by decide) (by decide), u₅.other _ (by decide),
-      u₅.other _ (by decide), v4, v3]
-  refine red_ok (by rw [k10 _ (by decide) (by decide), k5 _ (by decide) (by decide) (by decide) (by decide) (by decide), h8])
-    (by rw [k10 _ (by decide) (by decide), k5 _ (by decide) (by decide) (by decide) (by decide) (by decide), h9])
-    fun s₁₁ r₁₁ o₁₁ m₁₁ rd₁₁ wr₁₁ sp₁₁ => ?_
-  obtain k11 : ∀ r, r ≠ .t0 → r ≠ .a7 → s₁₁.gpr r = s₅.gpr r := fun r h0 h7 => by rw [o₁₁ r h0 h7, k10 r h0 h7]
-  obtain hm11 : s₁₁.mem = s.mem := by rw [m₁₁, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem, m₆, u₅.mem, m₄]
-  obtain hw11 : s₁₁.wr = s.wr := by
-    rw [wr₁₁, u₁₀.wr, u₉.wr, u₈.wr, u₇.wr, wr₆, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
+    (by rw [o₈ _ (by decide) (by decide), k7 _ (by decide), h6]; simp)
+    a6 (by rw [rd₈, wr₈, u₇.rd, u₇.wr, rd6, wr6]; exact iγ) fun s₉ u₉ => ?_
+  obtain v9 : s₉.gpr .a7 = γ := by rw [u₉.gpr, m₈, u₇.mem, m6, eγ]
+  refine wp_mul fun s₁₀ u₁₀ => wp_mul fun s₁₁ u₁₁ => Steps.wp_add fun s₁₂ u₁₂ => Steps.wp_add fun s₁₃ u₁₃ => ?_
+  obtain e13 : s₁₃.gpr .t0 = f0 * g0 + barM (f1 * g1) * γ + h0 := by
+    rw [u₁₃.gpr, u₁₂.gpr, u₁₂.other .t5 (by decide), u₁₁.gpr, u₁₁.other .t0 (by decide),
+      u₁₁.other .t5 (by decide), u₁₀.gpr, u₁₀.other .a4 (by decide), u₁₀.other .t3 (by decide),
+      u₁₀.other .t5 (by decide), v9, u₉.other .a4 (by decide), u₉.other .t3 (by decide),
+      u₉.other .t0 (by decide), u₉.other .t5 (by decide), e8, o₈ .a4 (by decide) (by decide),
+      o₈ .t3 (by decide) (by decide), o₈ .t5 (by decide) (by decide), u₇.other .a4 (by decide),
+      u₇.other .t3 (by decide), u₇.other .t5 (by decide), v4, v3, vh0]
+  obtain k13 : ∀ r, r ≠ .t0 → r ≠ .a7 → s₁₃.gpr r = s₇.gpr r := fun r h0 h7 => by
+    rw [u₁₃.other r h0, u₁₂.other r h0, u₁₁.other r h7, u₁₀.other r h0, u₉.other r h7, o₈ r h0 h7]
+  refine red_ok (by rw [k13 _ (by decide) (by decide), k7 _ (by decide), h8])
+    (by rw [k13 _ (by decide) (by decide), k7 _ (by decide), h9])
+    fun s₁₄ r₁₄ o₁₄ m₁₄ rd₁₄ wr₁₄ sp₁₄ => ?_
+  obtain k14 : ∀ r, r ≠ .t0 → r ≠ .a7 → s₁₄.gpr r = s₇.gpr r := fun r h0 h7 => by rw [o₁₄ r h0 h7, k13 r h0 h7]
+  obtain hm14 : s₁₄.mem = s.mem := by
+    rw [m₁₄, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, m₈, u₇.mem, m6]
+  obtain hw14 : s₁₄.wr = s.wr := by
+    rw [wr₁₄, u₁₃.wr, u₁₂.wr, u₁₁.wr, u₁₀.wr, u₉.wr, wr₈, u₇.wr, wr6]
+  obtain hr14 : s₁₄.rd = s.rd := by
+    rw [rd₁₄, u₁₃.rd, u₁₂.rd, u₁₁.rd, u₁₀.rd, u₉.rd, rd₈, u₇.rd, rd6]
+  obtain hs14 : s₁₄.sp = s.sp := by
+    rw [sp₁₄, u₁₃.sp, u₁₂.sp, u₁₁.sp, u₁₀.sp, u₉.sp, sp₈, u₇.sp, sp6]
   refine Steps.wp_sw (a := x3) (by decide)
-    (by rw [k11 _ (by decide) (by decide), k5 _ (by decide) (by decide) (by decide) (by decide) (by decide), h3]; simp)
-    a3 (by rw [hw11]; exact o0) fun s₁₂ g₁₂ => ?_
+    (by rw [k14 _ (by decide) (by decide), k7 _ (by decide), h3]; simp)
+    a3 (by rw [hw14]; exact o0) fun s₁₅ g₁₅ => ?_
   -- the odd coefficient
-  refine wp_mul fun s₁₃ u₁₃ => wp_mul fun s₁₄ u₁₄ => Steps.wp_add fun s₁₅ u₁₅ => ?_
-  obtain q12 : ∀ r, s₁₂.gpr r = s₁₁.gpr r := fun r => by rw [g₁₂.gpr]
-  obtain e15 : s₁₅.gpr .t0 = f0 * g1 + f1 * g0 := by
-    rw [u₁₅.gpr, u₁₄.other _ (by decide), u₁₃.gpr, u₁₄.gpr, u₁₃.other _ (by decide), u₁₃.other _ (by decide),
-      q12, q12, q12, q12, k11 _ (by decide) (by decide), k11 _ (by decide) (by decide),
-      k11 _ (by decide) (by decide), k11 _ (by decide) (by decide), u₅.other _ (by decide), u₅.other _ (by decide),
-      u₅.other _ (by decide), u₅.other _ (by decide), v4, v5, v2, v3]
-  obtain k15 : ∀ r, r ≠ .t0 → r ≠ .a7 → s₁₅.gpr r = s₅.gpr r := fun r h0 h7 => by
-    rw [u₁₅.other r h0, u₁₄.other r h7, u₁₃.other r h0, q12, k11 r h0 h7]
-  refine red_ok (by rw [k15 _ (by decide) (by decide), k5 _ (by decide) (by decide) (by decide) (by decide) (by decide), h8])
-    (by rw [k15 _ (by decide) (by decide), k5 _ (by decide) (by decide) (by decide) (by decide) (by decide), h9])
-    fun s₁₆ r₁₆ o₁₆ m₁₆ rd₁₆ wr₁₆ sp₁₆ => ?_
-  obtain k16 : ∀ r, r ≠ .t0 → r ≠ .a7 → s₁₆.gpr r = s₅.gpr r := fun r h0 h7 => by rw [o₁₆ r h0 h7, k15 r h0 h7]
+  obtain q15 : ∀ r, r ≠ .t0 → r ≠ .a7 → s₁₅.gpr r = s₆.gpr r := fun r h0 h7 => by
+    rw [g₁₅.gpr, k14 r h0 h7, u₇.other r h0]
+  refine wp_mul fun s₁₆ u₁₆ => wp_mul fun s₁₇ u₁₇ => Steps.wp_add fun s₁₈ u₁₈ => Steps.wp_add fun s₁₉ u₁₉ => ?_
+  obtain e19 : s₁₉.gpr .t0 = f0 * g1 + f1 * g0 + h1 := by
+    rw [u₁₉.gpr, u₁₈.gpr, u₁₈.other .t6 (by decide), u₁₇.gpr, u₁₇.other .t0 (by decide),
+      u₁₇.other .t6 (by decide), u₁₆.gpr, u₁₆.other .t2 (by decide), u₁₆.other .t3 (by decide),
+      u₁₆.other .t6 (by decide), q15 .a4 (by decide) (by decide), q15 .t4 (by decide) (by decide),
+      q15 .t2 (by decide) (by decide), q15 .t3 (by decide) (by decide), q15 .t6 (by decide) (by decide),
+      v4, v5, v2, v3, vh1]
+  obtain k19 : ∀ r, r ≠ .t0 → r ≠ .a7 → s₁₉.gpr r = s₇.gpr r := fun r h0 h7 => by
+    rw [u₁₉.other r h0, u₁₈.other r h0, u₁₇.other r h7, u₁₆.other r h0, g₁₅.gpr, k14 r h0 h7]
+  refine red_ok (by rw [k19 _ (by decide) (by decide), k7 _ (by decide), h8])
+    (by rw [k19 _ (by decide) (by decide), k7 _ (by decide), h9])
+    fun s₂₀ r₂₀ o₂₀ m₂₀ rd₂₀ wr₂₀ sp₂₀ => ?_
+  obtain k20 : ∀ r, r ≠ .t0 → r ≠ .a7 → s₂₀.gpr r = s₇.gpr r := fun r h0 h7 => by rw [o₂₀ r h0 h7, k19 r h0 h7]
   refine Steps.wp_sw (a := x3 + BitVec.ofNat 64 4) (by decide)
-    (by rw [k16 _ (by decide) (by decide), k5 _ (by decide) (by decide) (by decide) (by decide) (by decide), h3])
-    a3' (by rw [wr₁₆, u₁₅.wr, u₁₄.wr, u₁₃.wr, g₁₂.wr, hw11]; exact o1) fun s₁₇ g₁₇ => ?_
-  refine Steps.wp_addi (by decide) fun s₁₈ u₁₈ => Steps.wp_addi (by decide) fun s₁₉ u₁₉ =>
-    Steps.wp_addi (by decide) fun s₂₀ u₂₀ => Steps.wp_addi (by decide) fun s₂₁ u₂₁ =>
-    Steps.wp_subi (imm := 1) (by decide) fun s₂₂ u₂₂ => WP.block_nil ?_
-  obtain k17 : ∀ r, r ≠ .t0 → r ≠ .a7 → s₁₇.gpr r = s₅.gpr r := fun r h0 h7 => by rw [g₁₇.gpr, k16 r h0 h7]
-  obtain kk : ∀ r, r ≠ .t0 → r ≠ .a7 → r ≠ .a4 → r ≠ .t2 → r ≠ .t3 → r ≠ .t4 → s₁₇.gpr r = s.gpr r :=
-    fun r h0 h7 h1 h2 h3 h4 => by rw [k17 r h0 h7, k5 r h0 h1 h2 h3 h4]
+    (by rw [k20 _ (by decide) (by decide), k7 _ (by decide), h3])
+    a3' (by rw [wr₂₀, u₁₉.wr, u₁₈.wr, u₁₇.wr, u₁₆.wr, g₁₅.wr, hw14]; exact o1) fun s₂₁ g₂₁ => ?_
+  refine Steps.wp_addi (by decide) fun s₂₂ u₂₂ => Steps.wp_addi (by decide) fun s₂₃ u₂₃ =>
+    Steps.wp_addi (by decide) fun s₂₄ u₂₄ => Steps.wp_addi (by decide) fun s₂₅ u₂₅ =>
+    Steps.wp_subi (imm := 1) (by decide) fun s₂₆ u₂₆ => WP.block_nil ?_
+  obtain kk : ∀ r, r ∉ ([.t0, .a7, .a4, .t2, .t3, .t4, .t5, .t6] : List Reg) → s₂₁.gpr r = s.gpr r :=
+    fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      rw [g₂₁.gpr, k20 r hr.1 hr.2.1]
+      exact k7 r (by
+        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
+        exact ⟨hr.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2.1, hr.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2⟩)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_⟩
-  · rw [u₂₂.other _ (by decide), u₂₁.other _ (by decide), u₂₀.other _ (by decide), u₁₉.other _ (by decide),
-      u₁₈.gpr, kk _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h3]; rfl
-  · rw [u₂₂.other _ (by decide), u₂₁.other _ (by decide), u₂₀.other _ (by decide), u₁₉.gpr,
-      u₁₈.other _ (by decide), kk _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h4]; rfl
-  · rw [u₂₂.other _ (by decide), u₂₁.other _ (by decide), u₂₀.gpr, u₁₉.other _ (by decide),
-      u₁₈.other _ (by decide), kk _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h5]; rfl
-  · rw [u₂₂.other _ (by decide), u₂₁.gpr, u₂₀.other _ (by decide), u₁₉.other _ (by decide),
-      u₁₈.other _ (by decide), kk _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h6]; rfl
-  · rw [u₂₂.other _ (by decide), u₂₁.other _ (by decide), u₂₀.other _ (by decide), u₁₉.other _ (by decide),
-      u₁₈.other _ (by decide), kk _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h8]
-  · rw [u₂₂.other _ (by decide), u₂₁.other _ (by decide), u₂₀.other _ (by decide), u₁₉.other _ (by decide),
-      u₁₈.other _ (by decide), kk _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h9]
-  · rw [u₂₂.gpr, u₂₁.other _ (by decide), u₂₀.other _ (by decide), u₁₉.other _ (by decide),
-      u₁₈.other _ (by decide), kk _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h11]; rfl
-  · have : r ≠ .t0 ∧ r ≠ .a7 ∧ r ≠ .a4 ∧ r ≠ .t2 ∧ r ≠ .t3 ∧ r ≠ .t4 ∧ r ≠ .a0 ∧ r ≠ .a1 ∧ r ≠ .a2 ∧
-        r ≠ .a3 ∧ r ≠ .t1 := by revert r; decide
-    rw [u₂₂.other r this.2.2.2.2.2.2.2.2.2.2, u₂₁.other r this.2.2.2.2.2.2.2.2.2.1,
-      u₂₀.other r this.2.2.2.2.2.2.2.2.1, u₁₉.other r this.2.2.2.2.2.2.2.1, u₁₈.other r this.2.2.2.2.2.2.1,
-      kk r this.1 this.2.1 this.2.2.1 this.2.2.2.1 this.2.2.2.2.1 this.2.2.2.2.2.1]
-  · rw [u₂₂.rd, u₂₁.rd, u₂₀.rd, u₁₉.rd, u₁₈.rd, g₁₇.rd, rd₁₆, u₁₅.rd, u₁₄.rd, u₁₃.rd, g₁₂.rd, rd₁₁, u₁₀.rd,
-      u₉.rd, u₈.rd, u₇.rd, rd₆, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]
-  · rw [u₂₂.wr, u₂₁.wr, u₂₀.wr, u₁₉.wr, u₁₈.wr, g₁₇.wr, wr₁₆, u₁₅.wr, u₁₄.wr, u₁₃.wr, g₁₂.wr, hw11]
-  · rw [u₂₂.sp, u₂₁.sp, u₂₀.sp, u₁₉.sp, u₁₈.sp, g₁₇.sp, sp₁₆, u₁₅.sp, u₁₄.sp, u₁₃.sp, g₁₂.sp, sp₁₁, u₁₀.sp,
-      u₉.sp, u₈.sp, u₇.sp, sp₆, u₅.sp, u₄.sp, u₃.sp, u₂.sp, u₁.sp]
-  · rw [u₂₂.mem, u₂₁.mem, u₂₀.mem, u₁₉.mem, u₁₈.mem, g₁₇.mem, m₁₆, u₁₅.mem, u₁₄.mem, u₁₃.mem, g₁₂.mem,
-      hm11, r₁₆, e15, r₁₁, e10]
+  · rw [u₂₆.other _ (by decide), u₂₅.other _ (by decide), u₂₄.other _ (by decide), u₂₃.other _ (by decide),
+      u₂₂.gpr, kk _ (by decide), h3]; rfl
+  · rw [u₂₆.other _ (by decide), u₂₅.other _ (by decide), u₂₄.other _ (by decide), u₂₃.gpr,
+      u₂₂.other _ (by decide), kk _ (by decide), h4]; rfl
+  · rw [u₂₆.other _ (by decide), u₂₅.other _ (by decide), u₂₄.gpr, u₂₃.other _ (by decide),
+      u₂₂.other _ (by decide), kk _ (by decide), h5]; rfl
+  · rw [u₂₆.other _ (by decide), u₂₅.gpr, u₂₄.other _ (by decide), u₂₃.other _ (by decide),
+      u₂₂.other _ (by decide), kk _ (by decide), h6]; rfl
+  · rw [u₂₆.other _ (by decide), u₂₅.other _ (by decide), u₂₄.other _ (by decide), u₂₃.other _ (by decide),
+      u₂₂.other _ (by decide), kk _ (by decide), h8]
+  · rw [u₂₆.other _ (by decide), u₂₅.other _ (by decide), u₂₄.other _ (by decide), u₂₃.other _ (by decide),
+      u₂₂.other _ (by decide), kk _ (by decide), h9]
+  · rw [u₂₆.gpr, u₂₅.other _ (by decide), u₂₄.other _ (by decide), u₂₃.other _ (by decide),
+      u₂₂.other _ (by decide), kk _ (by decide), h11]; rfl
+  · have : r ≠ .a0 ∧ r ≠ .a1 ∧ r ≠ .a2 ∧ r ≠ .a3 ∧ r ≠ .t1 ∧
+        r ∉ ([.t0, .a7, .a4, .t2, .t3, .t4, .t5, .t6] : List Reg) := by revert r; decide
+    rw [u₂₆.other r this.2.2.2.2.1, u₂₅.other r this.2.2.2.1, u₂₄.other r this.2.2.1, u₂₃.other r this.2.1,
+      u₂₂.other r this.1, kk r this.2.2.2.2.2]
+  · rw [u₂₆.rd, u₂₅.rd, u₂₄.rd, u₂₃.rd, u₂₂.rd, g₂₁.rd, rd₂₀, u₁₉.rd, u₁₈.rd, u₁₇.rd, u₁₆.rd, g₁₅.rd, hr14]
+  · rw [u₂₆.wr, u₂₅.wr, u₂₄.wr, u₂₃.wr, u₂₂.wr, g₂₁.wr, wr₂₀, u₁₉.wr, u₁₈.wr, u₁₇.wr, u₁₆.wr, g₁₅.wr, hw14]
+  · rw [u₂₆.sp, u₂₅.sp, u₂₄.sp, u₂₃.sp, u₂₂.sp, g₂₁.sp, sp₂₀, u₁₉.sp, u₁₈.sp, u₁₇.sp, u₁₆.sp, g₁₅.sp, hs14]
+  · rw [u₂₆.mem, u₂₅.mem, u₂₄.mem, u₂₃.mem, u₂₂.mem, g₂₁.mem, m₂₀, u₁₉.mem, u₁₈.mem, u₁₇.mem, u₁₆.mem,
+      g₁₅.mem, hm14, r₂₀, e19, r₁₄, e13]
 
 end
 
@@ -293,9 +335,11 @@ abbrev G : Addr := s₀.gpr .a2
 abbrev S : Addr := s₀.gpr .a3
 abbrev fp : Poly := polyAt s₀.mem (F s₀)
 abbrev gp : Poly := polyAt s₀.mem (G s₀)
+abbrev ap : Poly := polyAt s₀.mem (H s₀)
 
 /-- Coefficient `j` of the output. -/
-def out (j : Nat) : BitVec 32 := BitVec.ofNat 32 ((multiplyNTTs (fp s₀) (gp s₀))[j]!).val
+def out (j : Nat) : BitVec 32 :=
+  BitVec.ofNat 32 ((Spec.MlKem.add (ap s₀) (multiplyNTTs (fp s₀) (gp s₀)))[j]!).val
 
 end
 
@@ -313,6 +357,7 @@ structure Pre (s₀ : State) : Prop where
   fitS : (S s₀).toNat + 1024 ≤ 2 ^ 64
   redF : Reduced s₀.mem (F s₀)
   redG : Reduced s₀.mem (G s₀)
+  redH : Reduced s₀.mem (H s₀)
   alH : (H s₀).toNat % 4 = 0
   alF : (F s₀).toNat % 4 = 0
   alG : (G s₀).toNat % 4 = 0
@@ -323,6 +368,7 @@ structure Setup (s₀ : State) (m₁ : Mem) : Prop where
   tab : ∀ j < 128, m₁.readW (S s₀ + BitVec.ofNat 64 (4 * j)) 32 = BitVec.ofNat 32 (gammaTable.getD j 0)
   f : ∀ j < 256, coeffAt m₁ (F s₀) j = coeffAt s₀.mem (F s₀) j
   g : ∀ j < 256, coeffAt m₁ (G s₀) j = coeffAt s₀.mem (G s₀) j
+  h : ∀ j < 256, coeffAt m₁ (H s₀) j = coeffAt s₀.mem (H s₀) j
 
 /-- After `i` pairs, from the memory `m₁` the setup left. -/
 structure Inv (s₀ : State) (m₁ : Mem) (i : Nat) (s : State) : Prop where
@@ -341,14 +387,14 @@ structure Inv (s₀ : State) (m₁ : Mem) (i : Nat) (s : State) : Prop where
   coeff : ∀ j < 256, coeffAt s.mem (H s₀) j = if j < 2 * i then out s₀ j else coeffAt m₁ (H s₀) j
 
 theorem out_even (s₀ : State) {i : Nat} (hi : i < 128) :
-    out s₀ (2 * i) = BitVec.ofNat 32 ((fp s₀)[2 * i]! * (gp s₀)[2 * i]! +
-      (fp s₀)[2 * i + 1]! * (gp s₀)[2 * i + 1]! * gamma i).val := by
-  rw [out, multiplyNTTs_even _ _ hi]
+    out s₀ (2 * i) = BitVec.ofNat 32 ((ap s₀)[2 * i]! + ((fp s₀)[2 * i]! * (gp s₀)[2 * i]! +
+      (fp s₀)[2 * i + 1]! * (gp s₀)[2 * i + 1]! * gamma i)).val := by
+  rw [out, add_get _ _ (by rw [n_eq]; omega_arith), multiplyNTTs_even _ _ hi]
 
 theorem out_odd (s₀ : State) {i : Nat} (hi : i < 128) :
-    out s₀ (2 * i + 1) = BitVec.ofNat 32 ((fp s₀)[2 * i]! * (gp s₀)[2 * i + 1]! +
-      (fp s₀)[2 * i + 1]! * (gp s₀)[2 * i]!).val := by
-  rw [out, multiplyNTTs_odd _ _ hi]
+    out s₀ (2 * i + 1) = BitVec.ofNat 32 ((ap s₀)[2 * i + 1]! + ((fp s₀)[2 * i]! * (gp s₀)[2 * i + 1]! +
+      (fp s₀)[2 * i + 1]! * (gp s₀)[2 * i]!)).val := by
+  rw [out, add_get _ _ (by rw [n_eq]; omega_arith), multiplyNTTs_odd _ _ hi]
 
 /-- A coefficient, zero-extended, is the element of `ℤ_q` it represents. -/
 theorem wide {m : Mem} {p : Addr} {f : Poly} {j : Nat}
@@ -385,6 +431,10 @@ theorem step {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ m₁) 
     rw [coeffAt_congr (bytes_frame h.frame (fun r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact hp.hg.symm) (by decide)) (by rw [n_eq]; exact hj), hm.g j hj]
     exact ofNat_val_eq (polyAt_val hp.redG (by rw [n_eq]; exact hj)).symm
+  obtain vH : ∀ j, 2 * i ≤ j → j < 256 → coeffAt s.mem (H s₀) j = BitVec.ofNat 32 ((ap s₀)[j]!).val :=
+    fun j hl hj => by
+      rw [h.coeff j hj, ite_eq_right (by omega_arith), hm.h j hj]
+      exact ofNat_val_eq (polyAt_val hp.redH (by rw [n_eq]; exact hj)).symm
   obtain vS : (s.mem.readW (S s₀ + BitVec.ofNat 64 (4 * i)) 32).setWidth 64 = BitVec.ofNat 64 (gamma i).val := by
     rw [h.frame.readW cS (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hp.hs.symm)
       (by decide), hm.tab i hi, gammaTable_eq, gammas_getD hi,
@@ -410,8 +460,10 @@ theorem step {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ m₁) 
     exact (h.frame.writeW (List.mem_singleton_self _) _ cH0).writeW (List.mem_singleton_self _) _ cH1
   · rw [m, e1, e1, e1, e0, e0, e0, vS]
     show ∀ j < 256, coeffAt ((s.mem.writeW (coeffAddr (H s₀) (2 * i)) _).writeW _ _) _ j = _
-    rw [← coeffAt_eq, ← coeffAt_eq, ← coeffAt_eq, ← coeffAt_eq, wide (vF _ (by omega_arith)), wide (vF _ (by omega_arith)),
-      wide (vG _ (by omega_arith)), wide (vG _ (by omega_arith)), even_eq, red_mac, ← out_even s₀ hi, ← out_odd s₀ hi,
+    rw [← coeffAt_eq, ← coeffAt_eq, ← coeffAt_eq, ← coeffAt_eq, ← coeffAt_eq, ← coeffAt_eq,
+      wide (vF _ (by omega_arith)), wide (vF _ (by omega_arith)),
+      wide (vG _ (by omega_arith)), wide (vG _ (by omega_arith)),
+      wide (vH _ (by omega_arith) (by omega_arith)), wide (vH _ (by omega_arith) (by omega_arith)), even_eq, red_mac, ← out_even s₀ hi, ← out_odd s₀ hi,
       show 2 * (i + 1) = 2 * i + 1 + 1 by omega_arith]
     exact coeff_one (a := 2 * i + 1) (by omega_arith) (coeff_one (a := 2 * i) (by omega_arith) h.coeff rfl) rfl
   · rw [r11, show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, count_sub hi]
@@ -434,11 +486,14 @@ theorem setup_base {s₀ : State} (hp : Pre s₀) :
     refine h₂.frame.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩
     rw [List.mem_singleton] at hr; subst hr
     exact Ntt.sub_low _ (by omega_arith)
-  refine ⟨⟨fun j hj => h₂.tab j hj, fun j hj => ?_, fun j hj => ?_⟩, h₂.gpr, h₂.rd, h₂.wr, h₂.sp⟩
+  refine ⟨⟨fun j hj => h₂.tab j hj, fun j hj => ?_, fun j hj => ?_, fun j hj => ?_⟩, h₂.gpr, h₂.rd, h₂.wr,
+    h₂.sp⟩
   · exact coeffAt_congr (bytes_frame fr (fun r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact hp.fs) (by decide)) (by rw [n_eq]; exact hj)
   · exact coeffAt_congr (bytes_frame fr (fun r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact hp.gs) (by decide)) (by rw [n_eq]; exact hj)
+  · exact coeffAt_congr (bytes_frame fr (fun r hr => by
+      rw [List.mem_singleton] at hr; subst hr; exact hp.hs) (by decide)) (by rw [n_eq]; exact hj)
 
 theorem tail_ok {s : State} :
     WP isa (.block (constsM ++ ([.li .t1 128] : List Instr))) s
@@ -465,8 +520,9 @@ theorem setup_ok {s₀ : State} (hp : Pre s₀) :
   rw [kp r hr, e r (by revert r hr; decide) (by revert r hr; decide)]
 
 theorem correct {s₀ : State} (hp : Pre s₀) :
-    WP isa multiplyNTTs s₀ fun s => (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
-      s.gpr .ra = s₀.gpr .ra ∧ PolyIs s.mem (H s₀) (Spec.MlKem.multiplyNTTs (fp s₀) (gp s₀)) := by
+    WP isa multiplyAddNTTs s₀ fun s => (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
+      s.gpr .ra = s₀.gpr .ra ∧
+      PolyIs s.mem (H s₀) (Spec.MlKem.add (ap s₀) (Spec.MlKem.multiplyNTTs (fp s₀) (gp s₀))) := by
   refine WP.seq (WP.mono (setup_ok hp) fun s₁ ⟨hm, h₁⟩ => ?_)
   exact wp_loop_nz (Inv s₀ s₁.mem) (N := 128) (by decide) (fun i hi s h => step hp hm hi h)
     (fun s h => ⟨fun r hr => h.kept r (preserved_sub r hr), h.sp, h.kept .ra (by decide),

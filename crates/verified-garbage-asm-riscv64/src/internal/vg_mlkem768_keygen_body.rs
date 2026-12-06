@@ -56,10 +56,8 @@ j 26f
 25:
 .base64 "k4VaAKoF7pU="
 26:
-.base64 "OUUqBW6VE4ZaACoGbpbJRqoG7pY="
-call {vg_mlkem_multiply_ntts}
-.base64 "NUUqBW6VuUWqBe6V"
-call {vg_mlkem_add}
+.base64 "NUUqBW6VE4ZaACoGbpbJRqoG7pY="
+call {vg_mlkem_multiply_add_ntts}
 .base64 "hQqTgtr/"
 bnez t0, 24b
 .base64 "NUUqBW6VkwWLAKoF7pU="
@@ -100,7 +98,7 @@ bnez a2, 210b
         vg_mlkem_cbd2 = sym crate::mlkem1024::vg_mlkem_cbd2::vg_mlkem_cbd2,
         vg_mlkem_ntt = sym crate::mlkem1024::vg_mlkem_ntt::vg_mlkem_ntt,
         vg_mlkem_sample_ntt = sym crate::mlkem1024::vg_mlkem_sample_ntt::vg_mlkem_sample_ntt,
-        vg_mlkem_multiply_ntts = sym crate::mlkem1024::vg_mlkem_multiply_ntts::vg_mlkem_multiply_ntts,
+        vg_mlkem_multiply_add_ntts = sym crate::mlkem1024::vg_mlkem_multiply_add_ntts::vg_mlkem_multiply_add_ntts,
         vg_mlkem_add = sym crate::mlkem1024::vg_mlkem_add::vg_mlkem_add,
         vg_mlkem_encode12 = sym crate::mlkem1024::vg_mlkem_encode12::vg_mlkem_encode12,
     )
