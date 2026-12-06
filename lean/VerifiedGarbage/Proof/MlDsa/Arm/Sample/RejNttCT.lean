@@ -113,62 +113,74 @@ theorem Lt_succ (σ : State) {t : Nat} (ht : t < 336) :
 
 theorem Lt_length_le (σ : State) (t : Nat) : (Lt σ t).length ≤ 256 := rnFold_length_le (by simp) _
 
-/-- At the start of iteration `t`. -/
-structure LAt (σ : State) (t : Nat) (s : State) : Prop where
-  env : Env (spOf σ) σ s
-  out : bytesAt s.mem ((spOf σ).at' 840) 1008 = X σ
+/-- At the start of iteration `t` of a pass of `N` iterations, over the first
+`3 N` bytes of the XOF output. -/
+structure LAt (N : Nat) (σ : State) (t : Nat) (s : State) : Prop where
+  j0 : J0 (spOf σ) σ s
+  out : bytesAt s.mem ((spOf σ).at' 840) (3 * N) = (X σ).take (3 * N)
   r0 : s.gpr .r0 = σ.gpr .r2 + BitVec.ofNat 32 (840 + 3 * t)
   r2 : s.gpr .r2 = BitVec.ofNat 32 (Lt σ t).length
-  r3 : s.gpr .r3 = BitVec.ofNat 32 (1 * (336 - t))
-  r7 : s.gpr .r7 = BitVec.ofNat 32 8380417
+  r3 : s.gpr .r3 = BitVec.ofNat 32 (1 * (N - t))
+  r1 : s.gpr .r1 = BitVec.ofNat 32 8380417
   st : Stored s.mem (spOf σ).A (Lt σ t)
 
+theorem LAt.env {N : Nat} {σ s : State} {t : Nat} (h : LAt N σ t s) : Env (spOf σ) σ s := h.j0.env
+
 /-- After the value of the 3 bytes and the test of `j`. -/
-structure M1 (σ : State) (t : Nat) (s : State) : Prop where
-  lat : LAt σ t s
+structure M1 (N : Nat) (σ : State) (t : Nat) (s : State) : Prop where
+  lat : LAt N σ t s
   r10 : s.gpr .r10 = V σ t
   z : s.z = decide (256 ≤ (Lt σ t).length)
 
 /-- After the test of the value, if `j < 256`. -/
-structure T1 (σ : State) (t : Nat) (s : State) : Prop where
-  lat : LAt σ t s
+structure T1 (N : Nat) (σ : State) (t : Nat) (s : State) : Prop where
+  lat : LAt N σ t s
   r10 : s.gpr .r10 = V σ t
   len : (Lt σ t).length < 256
   z : s.z = decide (8380417 ≤ (V σ t).toNat)
 
 /-- After the coefficient of iteration `t`. -/
-structure M2 (σ : State) (t : Nat) (s : State) : Prop where
-  env : Env (spOf σ) σ s
-  out : bytesAt s.mem ((spOf σ).at' 840) 1008 = X σ
+structure M2 (N : Nat) (σ : State) (t : Nat) (s : State) : Prop where
+  j0 : J0 (spOf σ) σ s
+  out : bytesAt s.mem ((spOf σ).at' 840) (3 * N) = (X σ).take (3 * N)
   r0 : s.gpr .r0 = σ.gpr .r2 + BitVec.ofNat 32 (840 + 3 * t)
   r2 : s.gpr .r2 = BitVec.ofNat 32 (Lt σ (t + 1)).length
-  r3 : s.gpr .r3 = BitVec.ofNat 32 (1 * (336 - t))
-  r7 : s.gpr .r7 = BitVec.ofNat 32 8380417
+  r3 : s.gpr .r3 = BitVec.ofNat 32 (1 * (N - t))
+  r1 : s.gpr .r1 = BitVec.ofNat 32 8380417
   st : Stored s.mem (spOf σ).A (Lt σ (t + 1))
 
-/-- `LAt` after a block that writes no memory and keeps `r0`, `r2`, `r3`,
-`r5`, `r6` and `r7`. -/
-theorem LAt.same {σ s s' : State} {t : Nat} (h : LAt σ t s) (hm : s'.mem = s.mem)
-    (g : ∀ r ∈ [Reg.r0, .r2, .r3, .r5, .r6, .r7], s'.gpr r = s.gpr r) (rd : s'.rd = s.rd) (wr : s'.wr = s.wr)
-    (sp : s'.sp = s.sp) : LAt σ t s' :=
-  ⟨h.env.same hm (g .r5 (by simp)) (g .r6 (by simp)) rd wr sp, by rw [hm]; exact h.out,
-    (g .r0 (by simp)).trans h.r0, (g .r2 (by simp)).trans h.r2, (g .r3 (by simp)).trans h.r3,
-    (g .r7 (by simp)).trans h.r7, by rw [hm]; exact h.st⟩
+/-- `LAt` after a block that writes no memory and none of `r0`–`r3` and
+`r5`–`r9`. -/
+theorem LAt.same {N : Nat} {σ s s' : State} {t : Nat} (h : LAt N σ t s) (hm : s'.mem = s.mem)
+    (g : ∀ r, r ≠ .r4 → r ≠ .r10 → r ≠ .r11 → r ≠ .r12 → s'.gpr r = s.gpr r) (rd : s'.rd = s.rd) (wr : s'.wr = s.wr)
+    (sp : s'.sp = s.sp) : LAt N σ t s' :=
+  ⟨h.j0.same hm (g .r5 (by decide) (by decide) (by decide) (by decide))
+      (g .r6 (by decide) (by decide) (by decide) (by decide)) (g .r7 (by decide) (by decide) (by decide) (by decide))
+      (g .r8 (by decide) (by decide) (by decide) (by decide)) (g .r9 (by decide) (by decide) (by decide) (by decide))
+      rd wr sp, by rw [hm]; exact h.out,
+    (g .r0 (by decide) (by decide) (by decide) (by decide)).trans h.r0,
+    (g .r2 (by decide) (by decide) (by decide) (by decide)).trans h.r2,
+    (g .r3 (by decide) (by decide) (by decide) (by decide)).trans h.r3,
+    (g .r1 (by decide) (by decide) (by decide) (by decide)).trans h.r1, by rw [hm]; exact h.st⟩
+
+theorem take_getD {L : List Byte} {n p : Nat} (hp : p < n) : (L.take n).getD p 0 = L.getD p 0 := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hp, ← List.getD_eq_getElem?_getD]
 
 section
 variable {σ : State} (hp : SpOk (spOf σ) σ)
 include hp
 
 /-- Byte `k` of iteration `t`. -/
-theorem byte_ok {t : Nat} (ht : t < 336) {s : State} (h : LAt σ t s) {k : Nat} (hk : k < 3) :
+theorem byte_ok {N t : Nat} (hN : N ≤ 336) (ht : t < N) {s : State} (h : LAt N σ t s) {k : Nat} (hk : k < 3) :
     State.addr (s.gpr .r0 + BitVec.ofNat 32 k) = (spOf σ).at' (840 + (3 * t + k)) ∧
       InRegions (s.rd ++ s.wr) ((spOf σ).at' (840 + (3 * t + k))) 1 ∧
       s.mem ((spOf σ).at' (840 + (3 * t + k))) = Xb σ (3 * t + k) := by
-  refine ⟨?_, inScrRd hp h.env (by omega_using [ht, hk]), ?_⟩
-  · rw [h.r0, ptr_add_add32, show 840 + 3 * t + k = 840 + (3 * t + k) by omega_using []]; exact at_eq hp (by omega_using [ht, hk])
+  refine ⟨?_, inScrRd hp h.env (by omega_using [hN, ht, hk]), ?_⟩
+  · rw [h.r0, ptr_add_add32, show 840 + 3 * t + k = 840 + (3 * t + k) by omega_using []]
+    exact at_eq hp (by omega_using [hN, ht, hk])
   · have := congrArg (fun L => L.getD (3 * t + k) 0) h.out
     rw [MlKem.bytesAt_getD _ _ (by omega_using [ht, hk]), add_ofNat_add] at this
-    exact this
+    exact this.trans (take_getD (by omega_using [ht, hk]))
 
 omit hp in
 theorem load_ok (s : State) {A₀ A₁ A₂ : Addr} {b₀ b₁ b₂ : Byte}
@@ -177,46 +189,42 @@ theorem load_ok (s : State) {A₀ A₁ A₂ : Addr} {b₀ b₁ b₂ : Byte}
     (i1 : InRegions (s.rd ++ s.wr) A₁ 1) (i2 : InRegions (s.rd ++ s.wr) A₂ 1) (v0 : s.mem A₀ = b₀)
     (v1 : s.mem A₁ = b₁) (v2 : s.mem A₂ = b₂) :
     WP isa (.block rnLoad) s fun s' => s'.gpr .r10 = rnw b₀ b₁ b₂ ∧
-      (∀ r, r ≠ .r8 → r ≠ .r9 → r ≠ .r10 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
+      (∀ r, r ≠ .r4 → r ≠ .r10 → r ≠ .r11 → r ≠ .r12 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
         s'.wr = s.wr ∧ s'.sp = s.sp := by
   run_block [rnLoad, rnw, a0, a1, a2, i0, i1, i2, v0, v1, v2, and_self, and_true, true_and]
-  exact fun r h8 h9 h10 => by simp [h8, h9, h10]
+  exact fun r h4 h10 _ h12 => by simp [h4, h10, h12]
 
-theorem pieceA {t : Nat} (ht : t < 336) {s : State} (h : LAt σ t s) :
-    WP isa (.block (rnLoad ++ jFull)) s (M1 σ t) := by
-  obtain ⟨a0, i0, v0⟩ := byte_ok hp ht h (k := 0) (by decide)
-  obtain ⟨a1, i1, v1⟩ := byte_ok hp ht h (k := 1) (by decide)
-  obtain ⟨a2, i2, v2⟩ := byte_ok hp ht h (k := 2) (by decide)
+theorem pieceA {N t : Nat} (hN : N ≤ 336) (ht : t < N) {s : State} (h : LAt N σ t s) :
+    WP isa (.block (rnLoad ++ jFull)) s (M1 N σ t) := by
+  obtain ⟨a0, i0, v0⟩ := byte_ok hp hN ht h (k := 0) (by decide)
+  obtain ⟨a1, i1, v1⟩ := byte_ok hp hN ht h (k := 1) (by decide)
+  obtain ⟨a2, i2, v2⟩ := byte_ok hp hN ht h (k := 2) (by decide)
   rw [Nat.add_zero] at v0
   rw [WP.block_append_iff]
   refine WP.mono (load_ok s a0 a1 a2 i0 i1 i2 v0 v1 v2) fun s1 ⟨g10, g1, m1, rd1, wr1, sp1⟩ => ?_
-  have l1 : LAt σ t s1 := h.same m1 (fun r hr => g1 r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;>
-    decide) (by simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    (by simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) rd1 wr1 sp1
+  have l1 : LAt N σ t s1 := h.same m1 g1 rd1 wr1 sp1
   refine WP.mono (jFull_ok s1 l1.r2 (by have := Lt_length_le σ t; omega_using [this])) fun s2 ⟨z2, g2, m2, rd2, wr2, sp2⟩ =>
-    ⟨l1.same m2 (fun r hr => g2 r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide))
-      rd2 wr2 sp2, by rw [g2 _ (by decide), g10], z2⟩
+    ⟨l1.same m2 (fun r _ _ h11 _ => g2 r h11) rd2 wr2 sp2, by rw [g2 _ (by decide), g10], z2⟩
 
 omit hp in
-theorem tryA {t : Nat} {s : State} (h : M1 σ t s) (hz : s.z = false) :
-    WP isa (.block [.dp .sub .r11 .r10 (.reg .r7), .mov .r11 (.shifted .r11 .lsr 31), .cmp .r11 (.imm 0)]) s
-      (T1 σ t) := by
+theorem tryA {N t : Nat} {s : State} (h : M1 N σ t s) (hz : s.z = false) :
+    WP isa (.block [.dp .sub .r11 .r10 (.reg .r1), .mov .r11 (.shifted .r11 .lsr 31), .cmp .r11 (.imm 0)]) s
+      (T1 N σ t) := by
   have hl : (Lt σ t).length < 256 := by
     have := h.z; rw [hz] at this; simp at this; omega_using [this]
   have hv := V_lt σ t
-  refine WP.mono (sgn_ok s .r10 (.reg .r7) (y := BitVec.ofNat 32 8380417) (by simp [Op2.eval, h.lat.r7])
-    (by rw [h.r10]; omega_using [hv]) (by decide)) fun s' ⟨z, g, m, rd, wr, sp⟩ => ⟨h.lat.same m (fun r hr => g r (by
-      simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) rd wr sp,
-    by rw [g _ (by decide), h.r10], hl, by rw [z, h.r10]; rfl⟩
+  refine WP.mono (sgn_ok s .r10 (.reg .r1) (y := BitVec.ofNat 32 8380417) (by simp [Op2.eval, h.lat.r1])
+    (by rw [h.r10]; omega_using [hv]) (by decide)) fun s' ⟨z, g, m, rd, wr, sp⟩ =>
+      ⟨h.lat.same m (fun r _ _ h11 _ => g r h11) rd wr sp, by rw [g _ (by decide), h.r10], hl, by rw [z, h.r10]; rfl⟩
 
 omit hp in
 theorem zw_V {σ : State} {t : Nat} (hq : (V σ t).toNat < q) : zw (Fin.ofNat q (V σ t).toNat) = V σ t := by
   apply BitVec.eq_of_toNat_eq
   rw [zw_toNat, Fin.val_ofNat, Nat.mod_eq_of_lt hq]
 
-theorem tryB {t : Nat} (ht : t < 336) {s : State} (h : T1 σ t s) :
-    WP isa (.ite .eq (.block []) (.block (storeJ .r10))) s (M2 σ t) := by
-  have hstep := Lt_succ σ ht
+theorem tryB {N t : Nat} (hN : N ≤ 336) (ht : t < N) {s : State} (h : T1 N σ t s) :
+    WP isa (.ite .eq (.block []) (.block (storeJ .r10))) s (M2 N σ t) := by
+  have hstep := Lt_succ σ (show t < 336 by omega_using [hN, ht])
   rw [rnStep, ifT (show (Lt σ t).length < 256 from h.len), ← rnw_toNat] at hstep
   refine WP.ite s.z rfl (fun e => ?_) (fun e => ?_)
   · -- rejected
@@ -224,79 +232,149 @@ theorem tryB {t : Nat} (ht : t < 336) {s : State} (h : T1 σ t s) :
       have := h.z; rw [e] at this; simp at this; show ¬ _ < 8380417; omega_using [this]
     rw [ifF hq] at hstep
     have l := h.lat
-    exact WP.block_nil ⟨l.env, l.out, l.r0, by rw [hstep]; exact l.r2, l.r3, l.r7, by rw [hstep]; exact l.st⟩
+    exact WP.block_nil ⟨l.j0, l.out, l.r0, by rw [hstep]; exact l.r2, l.r3, l.r1, by rw [hstep]; exact l.st⟩
   · have hq : (V σ t).toNat < q := by
       have := h.z; rw [e] at this; simp at this; show _ < 8380417; omega_using [this]
     rw [ifT hq] at hstep
     have l := h.lat
     refine WP.mono (storeJ_stored hp l.env (by decide) l.r2 h.len l.st (x := Fin.ofNat q (V σ t).toNat)
-      (by rw [h.r10, zw_V hq])) fun s' ⟨st, r2, g, _, he, hf⟩ => ⟨he, ?_, by rw [g _ (by decide) (by decide), l.r0],
-        by rw [hstep]; exact r2, by rw [g _ (by decide) (by decide), l.r3], by rw [g _ (by decide) (by decide), l.r7],
+      (by rw [h.r10, zw_V hq])) fun s' ⟨st, r2, g, _, he, hf⟩ =>
+        ⟨⟨he, by rw [g _ (by decide) (by decide), l.j0.r7], by rw [g _ (by decide) (by decide), l.j0.r8],
+          by rw [g _ (by decide) (by decide), l.j0.r9]⟩, ?_, by rw [g _ (by decide) (by decide), l.r0],
+        by rw [hstep]; exact r2, by rw [g _ (by decide) (by decide), l.r3], by rw [g _ (by decide) (by decide), l.r1],
         by rw [hstep]; exact st⟩
     rw [MlKem.bytesAt_frame hf (fun r hr => by
       rw [List.mem_singleton] at hr; subst hr
-      exact (hp.a_scr.sub_right (sub_scr (a := 840) (n := 1008) (by omega_using []))).symm) (by omega_using [])]
+      exact (hp.a_scr.sub_right (sub_scr (a := 840) (n := 3 * N) (by omega_using [hN]))).symm)
+      (by omega_using [hN])]
     exact l.out
 
-theorem pieceB {t : Nat} (ht : t < 336) {s : State} (h : M1 σ t s) :
-    WP isa (.ite .eq (.block []) rnTry) s (M2 σ t) := by
+theorem pieceB {N t : Nat} (hN : N ≤ 336) (ht : t < N) {s : State} (h : M1 N σ t s) :
+    WP isa (.ite .eq (.block []) rnTry) s (M2 N σ t) := by
   refine WP.ite s.z rfl (fun e => ?_) (fun e => ?_)
   · -- `j = 256`: nothing changes
     have hl : (Lt σ t).length = 256 := by
       have := h.z; rw [e] at this; simp at this; have := Lt_length_le σ t; omega_arith
-    have hstep : Lt σ (t + 1) = Lt σ t := by rw [Lt_succ σ ht, rnStep_full hl]
+    have hstep : Lt σ (t + 1) = Lt σ t := by rw [Lt_succ σ (by omega_using [hN, ht]), rnStep_full hl]
     have l := h.lat
-    exact WP.block_nil ⟨l.env, l.out, l.r0, by rw [hstep]; exact l.r2, l.r3, l.r7, by rw [hstep]; exact l.st⟩
-  · exact WP.seq (WP.mono (tryA h e) fun _ h1 => tryB hp ht h1)
+    exact WP.block_nil ⟨l.j0, l.out, l.r0, by rw [hstep]; exact l.r2, l.r3, l.r1, by rw [hstep]; exact l.st⟩
+  · exact WP.seq (WP.mono (tryA h e) fun _ h1 => tryB hp hN ht h1)
 
 omit hp in
-theorem pieceC {t : Nat} (ht : t < 336) {s : State} (h : M2 σ t s) :
-    WP isa (.block (step 3)) s fun s' => LAt σ (t + 1) s' ∧ s'.z = decide (t + 1 = 336) := by
+theorem pieceC {N t : Nat} (hN : N ≤ 336) (ht : t < N) {s : State} (h : M2 N σ t s) :
+    WP isa (.block (step 3)) s fun s' => LAt N σ (t + 1) s' ∧ s'.z = decide (t + 1 = N) := by
   refine WP.mono (step_ok s (k := 3) (by decide)) fun s' ⟨r0, r3, z, g, m, rd, wr, sp⟩ =>
-    ⟨⟨h.env.same m (g _ (by decide) (by decide)) (g _ (by decide) (by decide)) rd wr sp, by rw [m]; exact h.out,
+    ⟨⟨h.j0.same m (g _ (by decide) (by decide)) (g _ (by decide) (by decide)) (g _ (by decide) (by decide))
+        (g _ (by decide) (by decide)) (g _ (by decide) (by decide)) rd wr sp, by rw [m]; exact h.out,
       ?_, by rw [g _ (by decide) (by decide)]; exact h.r2, by rw [r3, h.r3]; exact count_sub (k := 1) ht,
-      by rw [g _ (by decide) (by decide)]; exact h.r7, by rw [m]; exact h.st⟩, ?_⟩
+      by rw [g _ (by decide) (by decide)]; exact h.r1, by rw [m]; exact h.st⟩, ?_⟩
   · rw [r0, h.r0, ptr_add_add32, show 840 + 3 * t + 3 = 840 + 3 * (t + 1) by omega_using []]
-  · rw [z, h.r3]; exact count_z (k := 1) ht (by decide) (by decide)
+  · rw [z, h.r3]; exact count_z (k := 1) ht (by decide) (by omega_using [hN])
 
 /-- An iteration. -/
-theorem body_ok {t : Nat} (ht : t < 336) {s : State} (h : LAt σ t s) :
-    WP isa rnBody s fun s' => LAt σ (t + 1) s' ∧ s'.z = decide (t + 1 = 336) :=
-  WP.seq (WP.mono (pieceA hp ht h) fun _ h1 => WP.seq (WP.mono (pieceB hp ht h1) fun _ h2 => pieceC ht h2))
+theorem body_ok {N t : Nat} (hN : N ≤ 336) (ht : t < N) {s : State} (h : LAt N σ t s) :
+    WP isa rnBody s fun s' => LAt N σ (t + 1) s' ∧ s'.z = decide (t + 1 = N) :=
+  WP.seq (WP.mono (pieceA hp hN ht h) fun _ h1 =>
+    WP.seq (WP.mono (pieceB hp hN ht h1) fun _ h2 => pieceC hN ht h2))
 
 end
 
 
 /-! ## The whole function -/
 
-theorem init_ok (s : State) :
-    WP isa (.block [.dp .add .r0 .r6 (.imm 840), .mov .r2 (.imm 0), .mov .r3 (.imm 336), .movw .r7 0xE001,
-      .movt .r7 0x7F]) s fun s' => s'.gpr .r0 = s.gpr .r6 + BitVec.ofNat 32 840 ∧ s'.gpr .r2 = BitVec.ofNat 32 0 ∧
-        s'.gpr .r3 = BitVec.ofNat 32 336 ∧ s'.gpr .r7 = BitVec.ofNat 32 8380417 ∧ s'.gpr .r5 = s.gpr .r5 ∧
-        s'.gpr .r6 = s.gpr .r6 ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-  run_block [and_self, and_true, true_and]
-  rfl
+theorem init_ok {N : Nat} (eN : encodable (BitVec.ofNat 32 N) = true) (s : State) :
+    WP isa (.block (rnInit N)) s fun s' => s'.gpr .r0 = s.gpr .r6 + BitVec.ofNat 32 840 ∧
+      s'.gpr .r2 = BitVec.ofNat 32 0 ∧ s'.gpr .r3 = BitVec.ofNat 32 N ∧ s'.gpr .r1 = BitVec.ofNat 32 8380417 ∧
+      (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
+        s'.wr = s.wr ∧ s'.sp = s.sp := by
+  run_block [rnInit, eN, and_self, and_true, true_and]
+  exact ⟨rfl, fun r h0 h1 h2 h3 => by simp [h0, h1, h2, h3]⟩
+
+/-- The passes `rejNTT` runs: of 280 and of 336 iterations. -/
+abbrev Pass (N : Nat) : Prop := N = 280 ∨ N = 336
+
+theorem Pass.le {N : Nat} (h : Pass N) : N ≤ 336 := by rcases h with rfl | rfl <;> decide
+
+theorem Pass.pos {N : Nat} (h : Pass N) : 0 < N := by rcases h with rfl | rfl <;> decide
+
+theorem Pass.enc {N : Nat} (h : Pass N) : encodable (BitVec.ofNat 32 N) = true := by
+  rcases h with rfl | rfl <;> decide
+
+theorem Pass.enc3 {N : Nat} (h : Pass N) : encodable (BitVec.ofNat 32 (3 * N)) = true := by
+  rcases h with rfl | rfl <;> decide
 
 section
 variable {σ : State} (hp : SpOk (spOf σ) σ)
 include hp
 
 omit hp in
-theorem lat0 {s : State} (h : J6 168 1008 (spOf σ) σ s) : WP isa (.block [.dp .add .r0 .r6 (.imm 840),
-    .mov .r2 (.imm 0), .mov .r3 (.imm 336), .movw .r7 0xE001, .movt .r7 0x7F]) s (LAt σ 0) :=
-  WP.mono (init_ok s) fun s' ⟨r0, r2, r3, r7, g5, g6, m, rd, wr, sp⟩ =>
-    ⟨h.env.same m g5 g6 rd wr sp, by rw [m, h.out]; exact (G_eq _ _).symm, by rw [r0, h.env.r6],
-      by rw [r2]; rfl, by rw [r3], r7, by rw [m]; exact stored_nil _ _⟩
+theorem lat0 {N : Nat} (hN : Pass N) {s : State} (h : J6 168 (3 * N) (spOf σ) σ s ∧ J0 (spOf σ) σ s) :
+    WP isa (.block (rnInit N)) s (LAt N σ 0) :=
+  WP.mono (init_ok hN.enc s) fun s' ⟨r0, r2, r3, r1, g, m, rd, wr, sp⟩ =>
+    ⟨h.2.same m (g _ (by decide) (by decide) (by decide) (by decide)) (g _ (by decide) (by decide) (by decide) (by decide))
+      (g _ (by decide) (by decide) (by decide) (by decide)) (g _ (by decide) (by decide) (by decide) (by decide))
+      (g _ (by decide) (by decide) (by decide) (by decide)) rd wr sp,
+      by rw [m, h.1.out, ← G_eq, G_take _ (by have := hN.le; omega_using [this])], by rw [r0, h.1.env.r6],
+      by rw [r2]; rfl, by rw [r3, Nat.one_mul, Nat.sub_zero], r1, by rw [m]; exact stored_nil _ _⟩
 
-theorem loop_ok {s : State} (h : J6 168 1008 (spOf σ) σ s) : WP isa rnLoop s (LAt σ 336) :=
-  WP.seq (WP.mono (lat0 h) fun _ h0 =>
-    wp_loop_ne (LAt σ) (N := 336) (by decide) (fun t ht s h => body_ok hp ht h) (fun _ h => h) h0)
+theorem loop_ok {N : Nat} (hN : Pass N) {s : State} (h : J6 168 (3 * N) (spOf σ) σ s ∧ J0 (spOf σ) σ s) :
+    WP isa (.seq (.block (rnInit N)) (.loop rnBody .ne)) s (LAt N σ N) :=
+  WP.seq (WP.mono (lat0 hN h) fun _ h0 =>
+    wp_loop_ne (LAt N σ) (N := N) hN.pos (fun _ ht _ h => body_ok hp hN.le ht h) (fun _ h => h) h0)
 
-omit hp in
-theorem Lt_all : Lt σ 336 = rnFold [] (X σ) := by
+/-- A pass of `N` iterations, from the sponge's arguments. -/
+theorem pass_ok {N : Nat} (hN : Pass N) {s : State} (h : J0 (spOf σ) σ s) : WP isa (rnPass N) s (LAt N σ N) :=
+  WP.seq (WP.mono (sponge_ok' hp (rate := 168) (outlen := 3 * N) (by decide)
+    (by have := hN.le; omega_using [this]) (by decide) hN.enc3 h) fun _ h1 => loop_ok hp hN h1)
+
+end
+
+theorem Lt_all {σ : State} : Lt σ 336 = rnFold [] (X σ) := by
   simp only [Lt]; rw [List.take_of_length_le (by rw [X_length])]
 
-theorem end_ok {s : State} (h : LAt σ 336 s) :
+/-- A first pass that samples 256 coefficients gives those of the second. -/
+theorem Lt_full {σ : State} (h : (Lt σ 280).length = 256) : Lt σ 336 = Lt σ 280 := by
+  have e : (X σ).take 1008 = (X σ).take 840 ++ ((X σ).take 1008).drop 840 := by
+    conv => lhs; rw [← List.take_append_drop 840 ((X σ).take 1008)]
+    rw [List.take_take, Nat.min_eq_left (by decide : 840 ≤ 1008)]
+  simp only [Lt, Nat.reduceMul]
+  rw [e, rnFold_append _ _ _ (by rw [List.length_take, X_length]; decide)]
+  exact rnFold_full h _
+
+/-- After both passes, or the first if it sampled 256 coefficients. -/
+structure Done (σ : State) (s : State) : Prop where
+  env : Env (spOf σ) σ s
+  r2 : s.gpr .r2 = BitVec.ofNat 32 (Lt σ 336).length
+  st : Stored s.mem (spOf σ).A (Lt σ 336)
+
+theorem LAt.done {σ s : State} (h : LAt 336 σ 336 s) : Done σ s := ⟨h.env, h.r2, h.st⟩
+
+/-- After the test of the first pass: `Z` set iff it sampled 256 coefficients. -/
+abbrev Tst (σ s : State) : Prop := LAt 280 σ 280 s ∧ isa.eval .eq s = some (decide ((Lt σ 280).length = 256))
+
+/-- The test after the first pass. -/
+theorem test_ok {σ s : State} (h : LAt 280 σ 280 s) : WP isa (.block [.cmp .r2 (.imm 256)]) s (Tst σ) := by
+  have e2 := h.r2
+  refine WP.mono (Q := fun s1 => s1 = subFlags s (s.gpr .r2) 256) (by run_block []) fun s1 e1 => ?_
+  subst e1
+  refine ⟨h.same rfl (fun _ _ _ _ _ => rfl) rfl rfl rfl, ?_⟩
+  show some (s.gpr .r2 - BitVec.ofNat 32 256 == 0) = _
+  have hl := Lt_length_le σ 280
+  rw [e2, cmp_z _ _ (by decide), toNat_ofNat32 (by omega_using [hl])]
+
+section
+variable {σ : State} (hp : SpOk (spOf σ) σ)
+include hp
+
+/-- The second pass, if the first did not sample 256 coefficients. -/
+theorem retry_ok {s : State} (h : Tst σ s) :
+    WP isa (.ite .eq (.block []) (rnPass 336)) s (Done σ) := by
+  refine WP.ite _ h.2 (fun e => ?_) (fun _ => WP.mono (pass_ok hp (.inr rfl) h.1.j0) fun _ h => h.done)
+  have hf : (Lt σ 280).length = 256 := of_decide_eq_true e
+  have l := h.1
+  exact WP.block_nil ⟨l.env, by rw [Lt_full hf]; exact l.r2, by rw [Lt_full hf]; exact l.st⟩
+
+theorem end_ok {s : State} (h : Done σ s) :
     WP isa (.block (retJ ++ epi)) s fun s' => s'.gpr .r0 = (if (rnFold [] (X σ)).length = 256 then 1 else 0) ∧
       ((rnFold [] (X σ)).length = 256 → PolyIs s'.mem (State.addr (σ.gpr .r1)) (toPoly (rnFold [] (X σ)))) ∧
       abiPreserved σ s' :=
@@ -310,8 +388,9 @@ theorem correct : WP isa Impl.MlDsa.Arm.Sample.rejNTT σ fun s' =>
       ((rnFold [] (X σ)).length = 256 → PolyIs s'.mem (State.addr (σ.gpr .r1)) (toPoly (rnFold [] (X σ)))) ∧
       abiPreserved σ s' :=
   WP.seq (WP.mono (pro_rn hp rfl rfl rfl rfl rfl) fun _ h1 =>
-    WP.seq (WP.mono (sponge_ok hp (rate := 168) (outlen := 1008) (by decide) (by decide) (by decide) (by decide) h1)
-      fun _ h2 => WP.seq (WP.mono (loop_ok hp h2) fun _ h3 => end_ok hp h3)))
+    WP.seq (WP.mono (pass_ok hp (.inl rfl) h1) fun _ h2 =>
+      WP.seq (WP.mono (test_ok h2) fun _ h3 =>
+        WP.seq (WP.mono (retry_ok hp h3) fun _ h4 => end_ok hp h4))))
 
 end
 
@@ -1257,14 +1336,14 @@ theorem V_eq (t : Nat) : V σ₁ t = V σ₂ t := by simp only [V, Xb, X_eq h]
 
 /-! ## The loop -/
 
-theorem try_ct {t : Nat} :
-    RelCT isa (fun a b => (M1 σ₁ t a ∧ M1 σ₂ t b) ∧ isa.eval .eq a = some false) rnTry fun _ _ => True := by
-  have hz : ∀ a b, (M1 σ₁ t a ∧ M1 σ₂ t b) ∧ isa.eval .eq a = some false → a.z = false ∧ b.z = false :=
+theorem try_ct {N t : Nat} :
+    RelCT isa (fun a b => (M1 N σ₁ t a ∧ M1 N σ₂ t b) ∧ isa.eval .eq a = some false) rnTry fun _ _ => True := by
+  have hz : ∀ a b, (M1 N σ₁ t a ∧ M1 N σ₂ t b) ∧ isa.eval .eq a = some false → a.z = false ∧ b.z = false :=
     fun a b hab => by
       have e : a.z = false := Option.some.inj hab.2
       refine ⟨e, ?_⟩
       rw [← e, hab.1.1.z, hab.1.2.z, Lt_eq h]
-  refine RelCT.seq (R := fun a b => T1 σ₁ t a ∧ T1 σ₂ t b) (relW (taintRel [] nil_regs (by native_taint_decide))
+  refine RelCT.seq (R := fun a b => T1 N σ₁ t a ∧ T1 N σ₂ t b) (relW (taintRel [] nil_regs (by native_taint_decide))
     fun a b hab => ⟨tryA hab.1.1 (hz a b hab).1, tryA hab.1.2 (hz a b hab).2⟩) ?_
   refine RelCT.ite (fun a b hab => by
     show some a.z = some b.z; rw [hab.1.z, hab.2.z, V_eq h]) (taintRel [] nil_regs (by native_taint_decide))
@@ -1274,49 +1353,71 @@ theorem try_ct {t : Nat} :
   · rw [hab.1.1.lat.r2, hab.1.2.lat.r2, Lt_eq h]
   · rw [hab.1.1.lat.env.r5, hab.1.2.lat.env.r5, sp_eq h]
 
-theorem body_ct {t : Nat} (ht : t < 336) :
-    RelCT isa (fun a b => LAt σ₁ t a ∧ LAt σ₂ t b) rnBody fun a b =>
-      (LAt σ₁ (t + 1) a ∧ a.z = decide (t + 1 = 336)) ∧ (LAt σ₂ (t + 1) b ∧ b.z = decide (t + 1 = 336)) := by
+theorem body_ct {N t : Nat} (hN : N ≤ 336) (ht : t < N) :
+    RelCT isa (fun a b => LAt N σ₁ t a ∧ LAt N σ₂ t b) rnBody fun a b =>
+      (LAt N σ₁ (t + 1) a ∧ a.z = decide (t + 1 = N)) ∧ (LAt N σ₂ (t + 1) b ∧ b.z = decide (t + 1 = N)) := by
   have hp₁ := h.hp₁
   have hp₂ := h.hp₂
-  refine relW ?_ fun a b hab => ⟨body_ok hp₁ ht hab.1, body_ok hp₂ ht hab.2⟩
-  refine RelCT.seq (R := fun a b => M1 σ₁ t a ∧ M1 σ₂ t b) (relW (taintRel [.r0, .r2] (fun a b hab r hr => ?_)
-    (by native_taint_decide)) fun a b hab => ⟨pieceA hp₁ ht hab.1, pieceA hp₂ ht hab.2⟩) ?_
+  refine relW ?_ fun a b hab => ⟨body_ok hp₁ hN ht hab.1, body_ok hp₂ hN ht hab.2⟩
+  refine RelCT.seq (R := fun a b => M1 N σ₁ t a ∧ M1 N σ₂ t b) (relW (taintRel [.r0, .r2] (fun a b hab r hr => ?_)
+    (by native_taint_decide)) fun a b hab => ⟨pieceA hp₁ hN ht hab.1, pieceA hp₂ hN ht hab.2⟩) ?_
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · rw [hab.1.r0, hab.2.r0, h.r2]
     · rw [hab.1.r2, hab.2.r2, Lt_eq h]
-  refine RelCT.seq (R := fun a b => M2 σ₁ t a ∧ M2 σ₂ t b) (relW ?_
-    fun a b hab => ⟨pieceB hp₁ ht hab.1, pieceB hp₂ ht hab.2⟩) (taintRel [] nil_regs (by native_taint_decide))
+  refine RelCT.seq (R := fun a b => M2 N σ₁ t a ∧ M2 N σ₂ t b) (relW ?_
+    fun a b hab => ⟨pieceB hp₁ hN ht hab.1, pieceB hp₂ hN ht hab.2⟩) (taintRel [] nil_regs (by native_taint_decide))
   exact RelCT.ite (fun a b hab => by show some a.z = some b.z; rw [hab.1.z, hab.2.z, Lt_eq h])
     (taintRel [] nil_regs (by native_taint_decide)) (try_ct h)
 
-theorem loop_ct :
-    RelCT isa (fun a b => LAt σ₁ 0 a ∧ LAt σ₂ 0 b) (.loop rnBody .ne) fun a b =>
-      LAt σ₁ 336 a ∧ LAt σ₂ 336 b := by
+theorem loop_ct {N : Nat} (hN : Pass N) :
+    RelCT isa (fun a b => LAt N σ₁ 0 a ∧ LAt N σ₂ 0 b) (.loop rnBody .ne) fun a b =>
+      LAt N σ₁ N a ∧ LAt N σ₂ N b := by
   refine RelCT.mono (RelCT.loop (M := isa) (body := rnBody) (c := .ne)
-    (Q := fun a b => LAt σ₁ 336 a ∧ LAt σ₂ 336 b)
-    (fun n a b => ∃ t, t < 336 ∧ n = 336 - t ∧ LAt σ₁ t a ∧ LAt σ₂ t b) (fun n => ?_) 336)
-    (fun a b hab => ⟨0, by decide, rfl, hab⟩) (fun _ _ h => h)
-  refine RelCT.mono (P := fun a b => ∃ t, t < 336 ∧ n = 336 - t ∧ LAt σ₁ t a ∧ LAt σ₂ t b)
+    (Q := fun a b => LAt N σ₁ N a ∧ LAt N σ₂ N b)
+    (fun n a b => ∃ t, t < N ∧ n = N - t ∧ LAt N σ₁ t a ∧ LAt N σ₂ t b) (fun n => ?_) N)
+    (fun a b hab => ⟨0, hN.pos, rfl, hab⟩) (fun _ _ h => h)
+  refine RelCT.mono (P := fun a b => ∃ t, t < N ∧ n = N - t ∧ LAt N σ₁ t a ∧ LAt N σ₂ t b)
     (RelCT.exists_ fun t => ?_) (fun _ _ hab => hab) (fun _ _ h => h)
-  by_cases ht : t < 336
-  · by_cases hn : n = 336 - t
-    · refine RelCT.mono (P := fun a b => LAt σ₁ t a ∧ LAt σ₂ t b) (body_ct h ht) (fun _ _ hab => hab.2.2)
+  by_cases ht : t < N
+  · by_cases hn : n = N - t
+    · refine RelCT.mono (P := fun a b => LAt N σ₁ t a ∧ LAt N σ₂ t b) (body_ct h hN.le ht) (fun _ _ hab => hab.2.2)
         fun a b ⟨⟨i₁, z₁⟩, ⟨i₂, z₂⟩⟩ => ⟨?_, fun e => ?_, fun e => ?_⟩
       · show some (!a.z) = some (!b.z); rw [z₁, z₂]
-      · have : t + 1 = 336 := by
+      · have : t + 1 = N := by
           have e' : (!a.z) = false := Option.some.inj e
           rw [z₁] at e'; simpa using e'
         rw [this] at i₁ i₂; exact ⟨i₁, i₂⟩
-      · have : t + 1 ≠ 336 := by
+      · have : t + 1 ≠ N := by
           have e' : (!a.z) = true := Option.some.inj e
           rw [z₁] at e'; simpa using e'
-        exact ⟨336 - (t + 1), by omega_using [ht, hn], t + 1, by omega_using [ht, this], rfl, i₁, i₂⟩
+        exact ⟨N - (t + 1), by omega_using [ht, hn], t + 1, by omega_using [ht, this], rfl, i₁, i₂⟩
     · exact RelCT.of_false fun _ _ hab => hn hab.2.1
   · exact RelCT.of_false fun _ _ hab => ht hab.1
 
 /-! ## The whole function -/
+
+section
+variable (hp₂' : SpOk (spOf σ₁) σ₂)
+include hp₂'
+
+/-- A pass, from the sponge's arguments in both runs. -/
+theorem pass_ct {N : Nat} (hN : Pass N)
+    {h1 h2 h3 : VG.Taint.Hint VG.Arm.taint.T}
+    (c1 : (VG.Arm.taint.check (Taint.ofRegs [.r5, .r6, .r7, .r8, .r9]) (.block (absArgs 168)) h1).isSome = true)
+    (c2 : (VG.Arm.taint.check (Taint.ofRegs [.r0, .r5, .r6]) (.block (padArgs 168)) h2).isSome = true)
+    (c3 : (VG.Arm.taint.check (Taint.ofRegs [.r5, .r6]) (.block (sqzArgs 168 (3 * N))) h3).isSome = true)
+    {h4 : VG.Taint.Hint VG.Arm.taint.T}
+    (c4 : (VG.Arm.taint.check (Taint.ofRegs []) (.block (rnInit N)) h4).isSome = true) :
+    RelCT isa (fun a b => J0 (spOf σ₁) σ₁ a ∧ J0 (spOf σ₁) σ₂ b) (rnPass N) fun a b =>
+      LAt N σ₁ N a ∧ LAt N σ₂ N b := by
+  have eP := sp_eq h
+  refine RelCT.seq (sponge_ct' h.hp₁ hp₂' h.sp (rate := 168) (outlen := 3 * N) (by decide)
+    (by have := hN.le; omega_using [this]) (by decide) hN.enc3 c1 c2 c3) ?_
+  exact RelCT.seq (R := fun a b => LAt N σ₁ 0 a ∧ LAt N σ₂ 0 b)
+    (relW (taintRel [] nil_regs c4) fun a b hab => ⟨lat0 hN hab.1, lat0 hN (eP ▸ hab.2)⟩) (loop_ct h hN)
+
+end
 
 theorem all_ct : RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) Impl.MlDsa.Arm.Sample.rejNTT fun _ _ => True := by
   have hp₁ := h.hp₁
@@ -1331,10 +1432,16 @@ theorem all_ct : RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) Impl.MlDsa.Arm.S
     exacts [h.r0, h.r1, h.r2]
   · rw [hab.1]; exact pro_rn hp₁ rfl rfl rfl rfl rfl
   · rw [hab.2]; exact pro_rn hp₂' h.r0.symm h.r1.symm h.r2.symm rfl rfl
-  refine RelCT.seq (sponge_ct hp₁ hp₂' h.sp (rate := 168) (outlen := 1008) (by decide) (by decide) (by decide)
-    (by decide) (by native_taint_decide) (by native_taint_decide) (by native_taint_decide)) ?_
-  refine RelCT.seq (R := fun a b => LAt σ₁ 336 a ∧ LAt σ₂ 336 b) (RelCT.seq (R := fun a b => LAt σ₁ 0 a ∧ LAt σ₂ 0 b)
-    (relW (taintRel [] nil_regs (by native_taint_decide)) fun a b hab => ⟨lat0 hab.1, lat0 (eP ▸ hab.2)⟩) (loop_ct h)) ?_
+  refine RelCT.seq (pass_ct h hp₂' (N := 280) (.inl rfl) (by native_taint_decide) (by native_taint_decide)
+    (by native_taint_decide) (by native_taint_decide)) ?_
+  refine RelCT.seq (R := fun a b => Tst σ₁ a ∧ Tst σ₂ b)
+    (relW (taintRel [] nil_regs (by native_taint_decide)) fun a b hab => ⟨test_ok hab.1, test_ok hab.2⟩) ?_
+  refine RelCT.seq (R := fun a b => Done σ₁ a ∧ Done σ₂ b) ?_ ?_
+  · refine relW (RelCT.ite (P := fun a b => Tst σ₁ a ∧ Tst σ₂ b) (fun a b hab => by rw [hab.1.2, hab.2.2, Lt_eq h])
+      (taintRel [] nil_regs (by native_taint_decide)) ?_) fun a b hab => ⟨retry_ok hp₁ hab.1, retry_ok hp₂ hab.2⟩
+    refine RelCT.mono (pass_ct h hp₂' (N := 336) (.inr rfl) (by native_taint_decide) (by native_taint_decide)
+      (by native_taint_decide) (by native_taint_decide)) (fun a b hab => ⟨hab.1.1.1.j0, ?_⟩) fun _ _ _ => trivial
+    exact eP ▸ hab.1.2.1.j0
   exact taintRel [.r6] (fun a b hab r hr => by
     rw [List.mem_singleton] at hr; subst hr; rw [hab.1.env.r6, hab.2.env.r6, sp_eq h]) (by native_taint_decide)
 

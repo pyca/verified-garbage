@@ -306,4 +306,10 @@ theorem Env.same {P : Sp} {σ s s' : State} (he : Env P σ s) (hm : s'.mem = s.m
   ⟨rd.trans he.rd, wr.trans he.wr, sp.trans he.sp, g5.trans he.r5, g6.trans he.r6, by rw [hm]; exact he.sav,
     by rw [hm]; exact he.savlr, by rw [hm]; exact he.frame⟩
 
+/-- `J0` after a block that writes no memory and keeps `r5`–`r9`. -/
+theorem J0.same {P : Sp} {σ s s' : State} (h : J0 P σ s) (hm : s'.mem = s.mem) (g5 : s'.gpr .r5 = s.gpr .r5)
+    (g6 : s'.gpr .r6 = s.gpr .r6) (g7 : s'.gpr .r7 = s.gpr .r7) (g8 : s'.gpr .r8 = s.gpr .r8)
+    (g9 : s'.gpr .r9 = s.gpr .r9) (rd : s'.rd = s.rd) (wr : s'.wr = s.wr) (sp : s'.sp = s.sp) : J0 P σ s' :=
+  ⟨h.env.same hm g5 g6 rd wr sp, g7.trans h.r7, g8.trans h.r8, g9.trans h.r9⟩
+
 end VG.Proof.MlDsa.Arm.Sample

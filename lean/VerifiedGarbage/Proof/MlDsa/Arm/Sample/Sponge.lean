@@ -478,8 +478,10 @@ section
 variable {P : Sp} {σ : State} (hp : SpOk P σ)
 include hp
 
-theorem call3_ok {rate outlen : Nat} (ho : 840 + outlen ≤ 2012) {s : State} (h : J5 rate outlen P σ s) :
-    WP isa squeezeCall s (J6 rate outlen P σ) := by
+/-- The squeeze, which also keeps the sponge's arguments (`J0`), so that the
+caller can run the sponge again. -/
+theorem call3_ok' {rate outlen : Nat} (ho : 840 + outlen ≤ 2012) {s : State} (h : J5 rate outlen P σ s) :
+    WP isa squeezeCall s fun s' => J6 rate outlen P σ s' ∧ J0 P σ s' := by
   refine squeeze_ok h.args fun s' hk hout _ _ => ?_
   have j0 := h.j4.j0.kept hp hk (wr_calls h.j4.j0.env fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -488,18 +490,29 @@ theorem call3_ok {rate outlen : Nat} (ho : 840 + outlen ≤ 2012) {s : State} (h
     · exact .inl ⟨840, outlen, by omega_using [ho], regA_at hp (by decide) _⟩
     · exact .inl ⟨200, 640, by decide, regA_at hp (by decide) _⟩
     · exact .inr (.inr rfl))
-  refine ⟨j0.env, j0.r7, ?_⟩
+  refine ⟨⟨j0.env, j0.r7, ?_⟩, j0⟩
   rw [← at_eq hp (by decide), hout, show State.addr P.scr = P.S from rfl, h.j4.st]
+
+theorem call3_ok {rate outlen : Nat} (ho : 840 + outlen ≤ 2012) {s : State} (h : J5 rate outlen P σ s) :
+    WP isa squeezeCall s (J6 rate outlen P σ) :=
+  WP.mono (call3_ok' hp ho h) fun _ h => h.1
+
+/-- The sponge, from `J0`: `outlen` bytes of SHAKE (of rate `rate`) of the
+message at `scratch + 840`, with `J0` kept. -/
+theorem sponge_ok' {rate outlen : Nat} (hr : rate ∈ rates) (ho : 840 + outlen ≤ 2012)
+    (er : encodable (BitVec.ofNat 32 rate) = true) (eo : encodable (BitVec.ofNat 32 outlen) = true) {s : State}
+    (h : J0 P σ s) : WP isa (sponge rate outlen) s fun s' => J6 rate outlen P σ s' ∧ J0 P σ s' :=
+  WP.seq (WP.mono (blk1_ok hp hr er h) fun _ h1 =>
+    WP.seq (WP.mono (call1_ok hp h1) fun _ h2 => WP.seq (WP.mono (blk2_ok hp hr er h2) fun _ h3 =>
+      WP.seq (WP.mono (call2_ok hp h3) fun _ h4 => WP.seq (WP.mono (blk3_ok hp hr ho er eo h4) fun _ h5 =>
+        call3_ok' hp ho h5)))))
 
 /-- The sponge, from `J0`: `outlen` bytes of SHAKE (of rate `rate`) of the
 message at `scratch + 840`. -/
 theorem sponge_ok {rate outlen : Nat} (hr : rate ∈ rates) (ho : 840 + outlen ≤ 2012)
     (er : encodable (BitVec.ofNat 32 rate) = true) (eo : encodable (BitVec.ofNat 32 outlen) = true) {s : State}
     (h : J0 P σ s) : WP isa (sponge rate outlen) s (J6 rate outlen P σ) :=
-  WP.seq (WP.mono (blk1_ok hp hr er h) fun _ h1 =>
-    WP.seq (WP.mono (call1_ok hp h1) fun _ h2 => WP.seq (WP.mono (blk2_ok hp hr er h2) fun _ h3 =>
-      WP.seq (WP.mono (call2_ok hp h3) fun _ h4 => WP.seq (WP.mono (blk3_ok hp hr ho er eo h4) fun _ h5 =>
-        call3_ok hp ho h5)))))
+  WP.mono (sponge_ok' hp hr ho er eo h) fun _ h => h.1
 
 end
 
@@ -541,17 +554,15 @@ section
 variable {P : Sp} {σ₁ σ₂ : State} (hp₁ : SpOk P σ₁) (hp₂ : SpOk P σ₂) (hsp : σ₁.sp = σ₂.sp)
 include hp₁ hp₂ hsp
 
-/-- The sponge leaks the same in both runs. The blocks are proven constant
-time by the taint analysis (`c1`, `c2`, `c3`: `by taint_decide` for the
-rate and length used). -/
-theorem sponge_ct {rate outlen : Nat} (hr : rate ∈ rates) (ho : 840 + outlen ≤ 2012)
+/-- The sponge leaks the same in both runs, and keeps `J0` in each. -/
+theorem sponge_ct' {rate outlen : Nat} (hr : rate ∈ rates) (ho : 840 + outlen ≤ 2012)
     (er : encodable (BitVec.ofNat 32 rate) = true) (eo : encodable (BitVec.ofNat 32 outlen) = true)
     {h1 h2 h3 : VG.Taint.Hint VG.Arm.taint.T}
     (c1 : (VG.Arm.taint.check (Taint.ofRegs [.r5, .r6, .r7, .r8, .r9]) (.block (absArgs rate)) h1).isSome = true)
     (c2 : (VG.Arm.taint.check (Taint.ofRegs [.r0, .r5, .r6]) (.block (padArgs rate)) h2).isSome = true)
     (c3 : (VG.Arm.taint.check (Taint.ofRegs [.r5, .r6]) (.block (sqzArgs rate outlen)) h3).isSome = true) :
     RelCT isa (fun a b => J0 P σ₁ a ∧ J0 P σ₂ b) (sponge rate outlen)
-      (fun a b => J6 rate outlen P σ₁ a ∧ J6 rate outlen P σ₂ b) := by
+      (fun a b => (J6 rate outlen P σ₁ a ∧ J0 P σ₁ a) ∧ (J6 rate outlen P σ₂ b ∧ J0 P σ₂ b)) := by
   refine RelCT.seq (relW (taintRel _ (fun a b h => j0_regs h.1 h.2) c1)
     fun a b h => ⟨blk1_ok hp₁ hr er h.1, blk1_ok hp₂ hr er h.2⟩) ?_
   refine RelCT.seq (relW (absorb_ct fun a b h => ⟨by rw [h.1.j0.env.sp, h.2.j0.env.sp, hsp], _, _, _, _, _, _,
@@ -569,7 +580,20 @@ theorem sponge_ct {rate outlen : Nat} (hr : rate ∈ rates) (ho : 840 + outlen �
     rcases hr' with rfl | rfl
     exacts [(env_regs h.1.j0.env h.2.j0.env).1, (env_regs h.1.j0.env h.2.j0.env).2]
   exact relW (squeeze_ct fun a b h => ⟨by rw [h.1.j4.j0.env.sp, h.2.j4.j0.env.sp, hsp], _, _, _, _, _, _,
-      h.1.args, h.2.args⟩) fun a b h => ⟨call3_ok hp₁ ho h.1, call3_ok hp₂ ho h.2⟩
+      h.1.args, h.2.args⟩) fun a b h => ⟨call3_ok' hp₁ ho h.1, call3_ok' hp₂ ho h.2⟩
+
+/-- The sponge leaks the same in both runs. The blocks are proven constant
+time by the taint analysis (`c1`, `c2`, `c3`: `by taint_decide` for the
+rate and length used). -/
+theorem sponge_ct {rate outlen : Nat} (hr : rate ∈ rates) (ho : 840 + outlen ≤ 2012)
+    (er : encodable (BitVec.ofNat 32 rate) = true) (eo : encodable (BitVec.ofNat 32 outlen) = true)
+    {h1 h2 h3 : VG.Taint.Hint VG.Arm.taint.T}
+    (c1 : (VG.Arm.taint.check (Taint.ofRegs [.r5, .r6, .r7, .r8, .r9]) (.block (absArgs rate)) h1).isSome = true)
+    (c2 : (VG.Arm.taint.check (Taint.ofRegs [.r0, .r5, .r6]) (.block (padArgs rate)) h2).isSome = true)
+    (c3 : (VG.Arm.taint.check (Taint.ofRegs [.r5, .r6]) (.block (sqzArgs rate outlen)) h3).isSome = true) :
+    RelCT isa (fun a b => J0 P σ₁ a ∧ J0 P σ₂ b) (sponge rate outlen)
+      (fun a b => J6 rate outlen P σ₁ a ∧ J6 rate outlen P σ₂ b) :=
+  (sponge_ct' hp₁ hp₂ hsp hr ho er eo c1 c2 c3).mono (fun _ _ h => h) fun _ _ h => ⟨h.1.1, h.2.1⟩
 
 end
 
