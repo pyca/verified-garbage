@@ -102,13 +102,11 @@ def kSub : Contract isa := mkK Add.Pre
 
 theorem kAdd_ok : ∀ s, kAdd.pre s → ∃ t s', Exec isa Impl.MlKem.PPC64LE.add s t s' ∧ abiPreserved s s' ∧
     kAdd.post s s' :=
-  mkK_ok fun _ hp => WP.mono (Add.loop_ok hp (Add.add_hb hp)) fun _ h =>
-    ⟨h.pres, h.sp, h.lr, Add.polyIs_of_inv h fun _ _ => rfl⟩
+  mkK_ok fun _ hp => Add.add_ok hp
 
 theorem kSub_ok : ∀ s, kSub.pre s → ∃ t s', Exec isa Impl.MlKem.PPC64LE.sub s t s' ∧ abiPreserved s s' ∧
     kSub.post s s' :=
-  mkK_ok fun _ hp => WP.mono (Add.loop_ok hp (Add.sub_hb hp)) fun _ h =>
-    ⟨h.pres, h.sp, h.lr, Add.polyIs_of_inv h fun _ _ => rfl⟩
+  mkK_ok fun _ hp => Add.sub_ok hp
 
 /-- The arguments of `vg_mlkem_add` or `vg_mlkem_sub`: `f` and `g`. -/
 structure AccArgs (s : State) (f g : Addr) : Prop where

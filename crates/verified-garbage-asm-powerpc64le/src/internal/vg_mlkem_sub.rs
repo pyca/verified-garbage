@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem_sub() {
     core::arch::naked_asm!(
-        r#".base64 "AAGgOAENADk="
+        r#".base64 "jAMNEIwD6BCEOAAQjAPhEIA4ABAAAKA4QABAOQ=="
 20:
-.base64 "AADDgAAA5IBQMMd84A/HeNJB53wUOsZ8AADDkAQAYzgEAIQ4//+lOAAAJSg="
+.base64 "mS7DfJku5HyAAMYQgDzGEIAE5hCCOsYQmS/DfBAApTj//0o5AAAqKA=="
 bne %cr0, 20b
 .base64 "IACATg==""#,
     )
