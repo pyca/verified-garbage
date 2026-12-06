@@ -10,9 +10,11 @@ the other order: the layers of `len = 1` and `len = 2` sixteen coefficients at
 a time through the transpose (`narrowInv`), then those of `len = 4 … 128`
 (`wideInv`), then the product by `f = 256⁻¹ · R mod q`, 8347681 (`scale`).
 
-* A butterfly takes `a + b`, reduced by `min(s, s − q)`, and `z·(b − a)`,
-  `b − a` reduced by `min(d, d + q)` and then multiplied by `z` as Shoup does
-  (`ibfly`): Algorithm 42's `−ζ·(a − b)`.
+* A butterfly takes `a + b` and `z·(b − a)`, Algorithm 42's `−ζ·(a − b)`,
+  without reducing them below `q` (`ibfly`): from `a` and `b` below `2q`,
+  `a + b` reduced by `min(s, s − 2q)`, and `b + 2q − a` multiplied by `z`
+  as Shoup does, `d·z − hi·q`, both below `2q`. Every coefficient stays
+  below `2q` until the product by `f`, which reduces it below `q`.
 * The `scratch` space holds `z'` of each zeta at `invK`'s positions: the
   blocks of `len ≥ 4` in the order they run, from position 1; a group's
   zetas of `len = 1` and `len = 2` where the forward transform has its own
@@ -31,18 +33,18 @@ open VG.PPC64LE
 its own blocks' (`64 + c`, `128 + c`). -/
 def invK (p : Nat) : Nat := (if p < 64 then 64 else if p < 128 then 191 else 383) - scrK p
 
-/-- `(a, b) ← (a + b, z·(b − a))`, through `v6` and `v7`. -/
-def ibfly (a b z zp : VReg) : List Instr :=
-  [.vop (.sub true .v6 b a), .vop (.add false .v7 .v6 .v4), .vop (.minu true .v6 .v6 .v7),
-   .vop (.add false .v7 a b), .vop (.sub true a .v7 .v4), .vop (.minu true a .v7 a),
-   .vop (.mulu false true .v7 .v6 zp), .vop (.mulu true true b .v6 zp), .vop (.perm .v7 .v7 b .v5),
-   .vop (.muluwm b .v6 z), .vop (.muluwm .v7 .v7 .v4), .vop (.sub true b b .v7),
-   .vop (.sub true .v7 b .v4), .vop (.minu true b b .v7)]
+/-- `(a, b) ← (a + b, z·(b − a))`, each congruent and below `2q`, with `2q` in
+each lane of `q2`; through `v6` and `v7`. -/
+def ibfly (a b q2 : VReg) : List Instr :=
+  [.vop (.add false .v6 b q2), .vop (.sub true .v6 .v6 a),
+   .vop (.add false .v7 a b), .vop (.sub true a .v7 q2), .vop (.minu true a .v7 a),
+   .vop (.mulu false true .v7 .v6 .v3), .vop (.mulu true true b .v6 .v3), .vop (.perm .v7 .v7 b .v5),
+   .vop (.muluwm b .v6 .v2), .vop (.muluwm .v7 .v7 .v4), .vop (.sub true b b .v7)]
 
 /-! ## `len ≥ 4` -/
 
 def iStepBody : List Instr :=
-  [.lxvd2x .v0 .r5 .r9, .lxvd2x .v1 .r5 .r8] ++ ibfly .v0 .v1 .v2 .v3 ++
+  [.lxvd2x .v0 .r5 .r9, .lxvd2x .v1 .r5 .r8] ++ ibfly .v0 .v1 .v8 ++
   [.stxvd2x .v0 .r5 .r9, .stxvd2x .v1 .r5 .r8, .addi .r5 .r5 16, .subi .r10 .r10 1]
 
 def iBlockCode : Prog isa :=
@@ -56,9 +58,9 @@ def iLayerCode : Prog isa :=
   .seq (.block [.addi .r5 .r3 0])
     (.seq (.loop iBlockCode (.nonzero .d .r12)) (.block [.lsl .r8 .r8 1, .subi .r12 .r8 1024]))
 
-/-- The six layers of `len = 4 … 128`. -/
+/-- The six layers of `len = 4 … 128`, with `2q` in `v8`. -/
 def wideInv : Prog isa :=
-  .seq (.block [.li .r8 16, .addi .r11 .r3 1024, .li .r9 0, .addi .r7 .r4 0])
+  .seq (.block [.vop (.add false .v8 .v4 .v4), .li .r8 16, .addi .r11 .r3 1024, .li .r9 0, .addi .r7 .r4 0])
     (.loop iLayerCode (.nonzero .d .r12))
 
 /-! ## `len = 1` and `len = 2` -/
@@ -69,16 +71,17 @@ and `[r7 + 16]`, of `len = 2` at `[r6]`. -/
 def iGroupBody : List Instr :=
   [.lxvd2x .v8 .r5 .r9, .lxvd2x .v9 .r5 .r8, .lxvd2x .v10 .r5 .r11, .lxvd2x .v11 .r5 .r12] ++
   transpose ++
-  [.lxvd2x .v3 .r7 .r9] ++ zcalc ++ ibfly .v9 .v8 .v2 .v3 ++
-  [.lxvd2x .v3 .r7 .r8] ++ zcalc ++ ibfly .v11 .v10 .v2 .v3 ++
+  [.lxvd2x .v3 .r7 .r9] ++ zcalc ++ ibfly .v9 .v8 .v0 ++
+  [.lxvd2x .v3 .r7 .r8] ++ zcalc ++ ibfly .v11 .v10 .v0 ++
   [.lxvd2x .v3 .r6 .r9] ++ zcalc ++ [.addi .r6 .r6 16, .addi .r7 .r7 32] ++
-  ibfly .v9 .v11 .v2 .v3 ++ ibfly .v8 .v10 .v2 .v3 ++
+  ibfly .v9 .v11 .v0 ++ ibfly .v8 .v10 .v0 ++
   transpose ++
   [.stxvd2x .v8 .r5 .r9, .stxvd2x .v9 .r5 .r8, .stxvd2x .v10 .r5 .r11, .stxvd2x .v11 .r5 .r12,
    .addi .r5 .r5 64, .subi .r10 .r10 1]
 
+/-- The layers of `len = 1` and `len = 2`, with `2q` in `v0`. -/
 def narrowInv : Prog isa :=
-  .seq (.block [.addi .r5 .r3 0, .li .r9 0, .li .r8 16, .li .r11 32, .li .r12 48, .li .r10 16,
+  .seq (.block [.vop (.add false .v0 .v4 .v4), .addi .r5 .r3 0, .li .r9 0, .li .r8 16, .li .r11 32, .li .r12 48, .li .r10 16,
       .addi .r6 .r4 256, .addi .r7 .r4 512])
     (.loop (.block iGroupBody) (.nonzero .d .r10))
 
@@ -86,8 +89,8 @@ def narrowInv : Prog isa :=
 
 def fInv : Nat := 8347681
 
-/-- `a ← f·a`, with `f` in each lane of `v2` and `f'` of `v3`; through `v6`
-and `v7`. -/
+/-- `a ← f·a mod q`, with `f` in each lane of `v2` and `f'` of `v3`, from any
+`a`; through `v6` and `v7`. -/
 def smul (a : VReg) : List Instr :=
   [.vop (.mulu false true .v6 a .v3), .vop (.mulu true true .v7 a .v3), .vop (.perm .v6 .v6 .v7 .v5),
    .vop (.muluwm .v7 a .v2), .vop (.muluwm .v6 .v6 .v4), .vop (.sub true .v7 .v7 .v6),
