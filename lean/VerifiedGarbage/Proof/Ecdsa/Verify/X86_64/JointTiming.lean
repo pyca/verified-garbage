@@ -139,6 +139,7 @@ end
 namespace VG.Proof.Ecdsa.Verify.X86_64
 open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.Weierstrass.X86_64
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Weierstrass.X86_64
+open VG.Proof.Ecdh.X86_64 (CheckInl)
 
 def jointPrefix (c : Cfg) (flat : Bool := false) : Prog isa :=
   .seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.args c)) <|

@@ -87,7 +87,7 @@ theorem sat : ∃ s, (Spec.EcKey.P521.inst.validatePublicKeyContract abi 16).pre
 
 theorem verified (hI : InvSounds) (adx : Bool) :
     Verified target (code adx) (Spec.EcKey.P521.inst.validatePublicKeyContract abi 16) := by
-  obtain hc : CfgOk (Inverse.cfg adx) := Inverse.cfg_ok hI adx
+  obtain hc := Inverse.cfg_ok hI adx
   obtain hmF : (Impl.EcKey.Validate.X86_64.validate (Inverse.cfg adx) true).allInstrs (fun i => !loadsMxcsr i) = true := by
     rw [← Code.allInstrs_inline, ← inlineAll]
     exact Code.allInstrs_inlineAll (hmx adx)
