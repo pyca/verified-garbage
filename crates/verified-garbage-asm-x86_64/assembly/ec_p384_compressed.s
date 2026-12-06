@@ -71,6 +71,9 @@ vg_ec_p384_compress_public_key:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
+	lea rsp, [rsp-8]
+	mov QWORD PTR [rsp], r11
+	lea rsp, [rsp+8]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx
@@ -1426,6 +1429,9 @@ vg_ec_p384_compress_public_key_adx:
 	xor r11d, r11d
 	lea rsp, [rsp-8]
 	mov QWORD PTR [rsp], r11
+	lea rsp, [rsp-8]
+	mov QWORD PTR [rsp], r11
+	lea rsp, [rsp+8]
 	lea rsp, [rsp+8]
 	mov eax, eax
 	xor ecx, ecx

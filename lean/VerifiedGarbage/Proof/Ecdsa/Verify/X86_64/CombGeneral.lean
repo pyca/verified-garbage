@@ -419,7 +419,8 @@ theorem verifyG_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {d : Comb
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ VPost c s₀ s' := by
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   rw [verifyG_inline]
-  refine front_ok hc hp fun g s₁ hg hF => mid_ok hc hF fun s₂ hM => ?_
+  refine front_ok hc hp (fun g s₁ hg hF => mid_ok hc hF fun s₂ hM => ?_)
+    (by simp only [CheckInl, hncP, Option.isNone_none, Bool.or_true])
   have F₂ := hM.fixed
   obtain ⟨-, -, h1⟩ := consts_tmv hc F₂
   -- The point the second ladder multiplies.

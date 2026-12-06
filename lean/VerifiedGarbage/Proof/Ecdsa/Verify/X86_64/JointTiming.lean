@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Ecdh.X86_64.Check
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointPublic
 public import VerifiedGarbage.Impl.Ecdsa.Verify.X86_64.Joint
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointMain
@@ -138,23 +139,25 @@ end
 namespace VG.Proof.Ecdsa.Verify.X86_64
 open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.Weierstrass.X86_64
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Weierstrass.X86_64
+open VG.Proof.Ecdh.X86_64 (CheckInl)
 
-def jointPrefix (c : Cfg) : Prog isa :=
+def jointPrefix (c : Cfg) (flat : Bool := false) : Prog isa :=
   .seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.args c)) <|
   .seq (Impl.Ecdh.X86_64.Cfg.prefix' c (some D) true) <|
   .seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.loadS c)) <|
   .seq (.block (Impl.Ecdh.X86_64.Cfg.peer c)) <|
-  .seq (Impl.Ecdh.X86_64.Cfg.check c).inline <|
+  .seq (Impl.Ecdh.X86_64.Cfg.check c flat).inline <|
   .seq (Impl.Ecdsa.Verify.X86_64.Cfg.scalars c).inline <| .seq c.nPow.inline <|
   .seq (Impl.Ecdsa.Verify.X86_64.Cfg.uv c).inline (.block [])
 
-theorem jointPrefix_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : VPre c s₀) :
-    WP isa (jointPrefix c) s₀ fun s => ∃ g,Mid c s₀ (s₀.gpr .rcx) g s := by
-  refine front_ok hc hp fun g _ _ hF => mid_ok hc hF fun _ hM => WP.block_nil ⟨g,hM⟩
+theorem jointPrefix_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : VPre c s₀) {flat : Bool}
+    (hci : CheckInl c flat) :
+    WP isa (jointPrefix c flat) s₀ fun s => ∃ g,Mid c s₀ (s₀.gpr .rcx) g s := by
+  refine front_ok hc hp (fun g _ _ hF => mid_ok hc hF fun _ hM => WP.block_nil ⟨g,hM⟩) hci
 
-theorem jointVerify_cut {c : Cfg} {pts : Prog isa} {s s' : State} {t : List Leak}
-    (he : Exec isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU c pts).inline s t s') :
-    ∃ a b tp tc ts, Exec isa (jointPrefix c) s tp a ∧
+theorem jointVerify_cut {c : Cfg} {pts : Prog isa} {flat : Bool} {s s' : State} {t : List Leak}
+    (he : Exec isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU c pts flat).inline s t s') :
+    ∃ a b tp tc ts, Exec isa (jointPrefix c flat) s tp a ∧
       Exec isa pts.inline a tc b ∧
       Exec isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail c).inline b ts s' ∧ t=tp++tc++ts := by
   rw [jointVerifyU_inline] at he
@@ -176,21 +179,22 @@ theorem jointVerify_cut {c : Cfg} {pts : Prog isa} {s s' : State} {t : List Leak
 /-- The joint verifier is constant time if its points' code `pts` is, between
 runs from public inputs whose states satisfy `P`, which gives `VPre` (a
 verification that sees more of its working space than `VPre` states). -/
-theorem jointVerifyWith_ct_of_pointsP {c : Cfg} {pts : Prog isa} {d : CombData} {P : State → Prop}
+theorem jointVerifyWith_ct_of_pointsP {c : Cfg} {pts : Prog isa} {flat : Bool} {d : CombData} {P : State → Prop}
     (hP : ∀ {s}, P s → VPre c s) (hc : BaseCfgOk c)
     (before : ConstantTime isa (fun _ => True)
-      (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix c))
+      (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix c flat))
     (points : ∀ {s₀ t₀ : State},P s₀ → P t₀ → JointPublic c d s₀ t₀ →
       RelCT isa (fun s t => (∃ g,Mid c s₀ (s₀.gpr .rcx) g s) ∧ (∃ h,Mid c t₀ (t₀.gpr .rcx) h t))
         pts.inline (fun s t => X86_64.Taint.Agree (Taint.ofRegs [.rdi]) s t))
-    (after : ScratchCT (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail c).inline) :
-    ConstantTime isa P (JointPublic c d) (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU c pts).inline := by
+    (after : ScratchCT (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail c).inline)
+    (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
+    ConstantTime isa P (JointPublic c d) (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU c pts flat).inline := by
   intro s₀ t₀ ls lt s' t' ps pt pub es et
   obtain ⟨a,b,lp,lc,lf,ep,ec,ef,he⟩ := jointVerify_cut es
   obtain ⟨a',b',lp',lc',lf',ep',ec',ef',he'⟩ := jointVerify_cut et
   have hp := before _ _ _ _ _ _ trivial trivial pub.regs ep ep'
-  obtain ⟨_,_,wp,pm⟩ := jointPrefix_ok hc (hP ps)
-  obtain ⟨_,_,wp',pm'⟩ := jointPrefix_ok hc (hP pt)
+  obtain ⟨_,_,wp,pm⟩ := jointPrefix_ok hc (hP ps) hci
+  obtain ⟨_,_,wp',pm'⟩ := jointPrefix_ok hc (hP pt) hci
   obtain ⟨_,rfl⟩ := Exec.det ep wp
   obtain ⟨_,rfl⟩ := Exec.det ep' wp'
   obtain ⟨hct,hpub⟩ := points ps pt pub _ _ _ _ _ _ ⟨pm,pm'⟩ ec ec'
@@ -198,42 +202,45 @@ theorem jointVerifyWith_ct_of_pointsP {c : Cfg} {pts : Prog isa} {d : CombData} 
   rw [he,he',hp,hct,hf]
 
 /-- The joint verifier is constant time if its points' code `pts` is, between runs from public inputs. -/
-theorem jointVerifyWith_ct_of_points {c : Cfg} {pts : Prog isa} {d : CombData}
+theorem jointVerifyWith_ct_of_points {c : Cfg} {pts : Prog isa} {flat : Bool} {d : CombData}
     (hc : BaseCfgOk c)
     (before : ConstantTime isa (fun _ => True)
-      (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix c))
+      (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix c flat))
     (points : ∀ {s₀ t₀ : State},VPre c s₀ → VPre c t₀ → JointPublic c d s₀ t₀ →
       RelCT isa (fun s t => (∃ g,Mid c s₀ (s₀.gpr .rcx) g s) ∧ (∃ h,Mid c t₀ (t₀.gpr .rcx) h t))
         pts.inline (fun s t => X86_64.Taint.Agree (Taint.ofRegs [.rdi]) s t))
-    (after : ScratchCT (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail c).inline) :
-    ConstantTime isa (VPre c) (JointPublic c d) (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU c pts).inline :=
-  jointVerifyWith_ct_of_pointsP id hc before points after
+    (after : ScratchCT (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail c).inline)
+    (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
+    ConstantTime isa (VPre c) (JointPublic c d) (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU c pts flat).inline :=
+  jointVerifyWith_ct_of_pointsP id hc before points after hci
 
 /-- `jointVerifyWith_ct_of_pointsP` for the joint multiplication. -/
-theorem jointVerify_ct_of_pointsP {c : Cfg} {j : Joint.Cfg} {double : Prog isa} {d : CombData}
+theorem jointVerify_ct_of_pointsP {c : Cfg} {j : Joint.Cfg} {double : Prog isa} {flat : Bool} {d : CombData}
     {P : State → Prop} (hP : ∀ {s}, P s → VPre c s) (hc : BaseCfgOk c)
     (before : ConstantTime isa (fun _ => True)
-      (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix c))
+      (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix c flat))
     (points : ∀ {s₀ t₀ : State},P s₀ → P t₀ → JointPublic c d s₀ t₀ →
       RelCT isa (fun s t => (∃ g,Mid c s₀ (s₀.gpr .rcx) g s) ∧ (∃ h,Mid c t₀ (t₀.gpr .rcx) h t))
         (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints c j double).inline
         (fun s t => X86_64.Taint.Agree (Taint.ofRegs [.rdi]) s t))
-    (after : ScratchCT (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail c).inline) :
+    (after : ScratchCT (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail c).inline)
+    (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
     ConstantTime isa P (JointPublic c d) (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU c
-      (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints c j double)).inline :=
-  jointVerifyWith_ct_of_pointsP hP hc before points after
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints c j double) flat).inline :=
+  jointVerifyWith_ct_of_pointsP hP hc before points after hci
 
-theorem jointVerify_ct_of_points {c : Cfg} {j : Joint.Cfg} {double : Prog isa} {d : CombData}
+theorem jointVerify_ct_of_points {c : Cfg} {j : Joint.Cfg} {double : Prog isa} {flat : Bool} {d : CombData}
     (hc : BaseCfgOk c)
     (before : ConstantTime isa (fun _ => True)
-      (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix c))
+      (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix c flat))
     (points : ∀ {s₀ t₀ : State},VPre c s₀ → VPre c t₀ → JointPublic c d s₀ t₀ →
       RelCT isa (fun s t => (∃ g,Mid c s₀ (s₀.gpr .rcx) g s) ∧ (∃ h,Mid c t₀ (t₀.gpr .rcx) h t))
         (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints c j double).inline
         (fun s t => X86_64.Taint.Agree (Taint.ofRegs [.rdi]) s t))
-    (after : ScratchCT (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail c).inline) :
+    (after : ScratchCT (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail c).inline)
+    (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
     ConstantTime isa (VPre c) (JointPublic c d) (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU c
-      (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints c j double)).inline :=
-  jointVerifyWith_ct_of_pointsP id hc before points after
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints c j double) flat).inline :=
+  jointVerifyWith_ct_of_pointsP id hc before points after hci
 
 end VG.Proof.Ecdsa.Verify.X86_64

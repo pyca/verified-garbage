@@ -251,7 +251,7 @@ theorem mulW : MulW p521x mW := ⟨by unfold FixedOk; decide, by decide, by deci
 shares with verification call the products), and inlined at every depth it is the code the proofs run. -/
 structure VecCode (A : Impl.Fe48.X86_64.Vec) (code : Prog isa) : Prop where
   ok : code.InlineOkN 2 = true
-  all : code.inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p521x (mulQP521Vec A)).inline
+  all : code.inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p521x (mulQP521Vec A) true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   ct : ConstantTime isa ecdhX86_64W.pre ecdhX86_64W.pub code
 
@@ -347,7 +347,7 @@ theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstra
       Spec.Ecdh.P521.scratchWords) :=
   Verified.of_inlineAll_ct h.ok (by decide)
     (fun s hs => ecdh_abi_ofW
-      (by rw [h.all]; exact exchangeWithX_ok (p521x_ok hI).toBaseCfgOk hL (mulQP521Vec_ok hI hL hO hK) mulW (preX_of hs))
+      (by rw [h.all]; exact exchangeWithX_ok (p521x_ok hI).toBaseCfgOk hL (mulQP521Vec_ok hI hL hO hK) mulW (preX_of hs) true)
       (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
     h.ct implies16 (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch16
 

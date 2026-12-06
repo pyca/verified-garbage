@@ -1,6 +1,6 @@
 module
 
-import VerifiedGarbage.Proof.Ecdh.X86_64.Check
+public import VerifiedGarbage.Proof.Ecdh.X86_64.Check
 public import VerifiedGarbage.Impl.Ecdsa.Verify.X86_64
 public import VerifiedGarbage.Proof.Ecdh.X86_64.Validate
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Scalar
@@ -128,11 +128,11 @@ theorem flag_le (h0 : 0 < c.n) (h7 : c.n < 10) : ∀ w ∈ [(c.sl FLAG, 8)], w.1
 /-- `args`, the signature's setup, `s`, and the checks of the key. -/
 theorem front_ok (hc : BaseCfgOk c) {s₀ : State} (hp : VPre c s₀) {rest : Prog isa} {Q : State → Prop}
     (h : ∀ g s, (∀ r ∈ Cfg.saved.map Prod.fst, g r = s₀.gpr r) → Front c s₀ (s₀.gpr .rcx) g s →
-      WP isa rest s Q) :
+      WP isa rest s Q) {flat : Bool} (hci : CheckInl c flat) :
     WP isa (.seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.args c)) (.seq (.seq (.block (c.setupWith (some D)))
       (.seq (c.kBitsIf true) (.block [])))
       (.seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.loadS c)) (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c))
-      (.seq (Impl.Ecdh.X86_64.Cfg.check c).inline rest))))) s₀ Q := by
+      (.seq (Impl.Ecdh.X86_64.Cfg.check c flat).inline rest))))) s₀ Q := by
   have h0 := hc.n0
   have h7 := hc.n10
   have := hc.len8; have := hc.len_lo; have := hc.len_hi
@@ -203,7 +203,7 @@ theorem front_ok (hc : BaseCfgOk c) {s₀ : State} (hp : VPre c s₀) {rest : Pr
     rw [y₄, bytesAt_keep W₃ (hp.pk_sc.sub_left (Offset.sub_base _ (by omega_arith))) (by omega_arith) (by omega_arith)]
   obtain hf₄ : word s₄.mem (s₀.gpr .rcx) (c.sl FLAG) = mask (s₀.mem (s₀.gpr .rdi) = 4) := by
     rw [f₄, flag_unch U₃ h7 h0 hn (by decide), S₂.flag, BitVec.allOnes_and, hq0]
-  refine WP.seq (WP.mono_syms (check_ok hc hs₄ F₄.mp F₄.ap r2₄ bp₄ hf₄)
+  refine WP.seq (WP.mono_syms (check_ok hc hs₄ F₄.mp F₄.ap r2₄ bp₄ hf₄ hci)
     fun s₅ C₅ sy₅ => h s₁.gpr s₅ (fun r hr => k₁.1 r (by revert r; decide)) ?_)
   obtain ⟨px_lt, py_lt, px, py⟩ := C₅.point hc F₄
   have hs₅ := C₅.scr

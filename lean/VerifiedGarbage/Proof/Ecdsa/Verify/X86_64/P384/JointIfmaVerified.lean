@@ -214,16 +214,16 @@ theorem points384_relCT {s₀ t₀ : State} (ps : VPre p384vx s₀) (pt : VPre p
 
 /-- The joint verifier with `jwindow` is constant time between runs from the same public inputs. -/
 theorem jointVerify_p384_vec_public_ct :
-    ConstantTime isa (VPre p384vx) (JointPublic p384vx p384GTab) (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vx (points384VecI A)).inline := by
+    ConstantTime isa (VPre p384vx) (JointPublic p384vx p384GTab) (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vx (points384VecI A) true).inline := by
   refine jointVerifyWith_ct_of_points (p384vx_ok hI) joint_adx_before_ct ?_ joint_adx_after_ct
   intro s₀ t₀ ps pt pub
   exact points384_relCT hL hT hI hO ps pt pub
 
 /-- The joint verifier with `jwindow` meets the verifier's functional specification. -/
 theorem jointVerify_p384_vec_ok {s : State} (hp : VPre p384vx s) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vx (points384VecI A)).inline s fun t =>
+    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vx (points384VecI A) true).inline s fun t =>
       (∀ r ∈ Cfg.saved.map Prod.fst, t.gpr r = s.gpr r) ∧ VPost p384vx s t := by
-  refine jointVerifyWith_ok (p384vx_ok hI).toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) hp ?_
+  refine jointVerifyWith_ok (p384vx_ok hI).toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) hp ?_ true
   intro a g hM Q hQ hRep
   exact points384_ok hL hT hI hO hp hM hQ hRep
 
@@ -245,7 +245,7 @@ materialize_shared jointVerifyP384Avx2Erased
 
 /-- The code the proofs run, with every call inlined. -/
 abbrev jointVerifyP384VecF (A : Impl.Fe48.X86_64.Vec) : Prog isa :=
-  Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vx (points384VecI A)
+  Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vx (points384VecI A) true
 
 /-- What the proof of `Verified` needs of a verifier's code. -/
 structure VecCode (A : Impl.Fe48.X86_64.Vec) (core : Prog isa) : Prop where

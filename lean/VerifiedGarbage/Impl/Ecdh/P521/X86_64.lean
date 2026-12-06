@@ -28,8 +28,10 @@ def mulQJ4P521 : Prog isa :=
 def exchangeP521 : Prog isa := Cfg.exchangeWith Impl.Ecdsa.X86_64.p521 mulQJ4P521
 
 /-- `vg_ecdh_p521` with its calls of `vg_p521_rcb3_tail` written out
-(`Cfg.exchangeJ4`), as its proofs run it. -/
-def exchangeP521F : Prog isa := Cfg.exchangeJ4 Impl.Ecdsa.X86_64.p521
+(`Cfg.mulQJ4`), and the products of `vg_p521_check_point` too (`flat`),
+as its proofs run it. -/
+def exchangeP521F : Prog isa :=
+  Cfg.exchangeWith Impl.Ecdsa.X86_64.p521 (Cfg.mulQJ4 Impl.Ecdsa.X86_64.p521) true
 
 end VG.Impl.Ecdh.X86_64
 

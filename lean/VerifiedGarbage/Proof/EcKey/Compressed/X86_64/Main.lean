@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Ecdh.X86_64.Check
 public import VerifiedGarbage.Proof.EcKey.Compressed.X86_64.Front
 public import VerifiedGarbage.Impl.EcKey.Compressed.X86_64
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
@@ -297,19 +298,20 @@ theorem compress_key (c : Cfg) (s : State) :
   rw [show 2 * c.C.len + 1 = 1 + 2 * c.C.len by omega_using [], compress_eq hlen hhead hx hy]
   simp only [hv]
 
-theorem compress_correct (c : Cfg) (hc : BaseCfgOk c)
-    (hi : (Impl.EcKey.Compressed.X86_64.compress c).InlineOk = true)
-    (hmx : (Impl.EcKey.Compressed.X86_64.compress c).allInstrs (fun i => !loadsMxcsr i) = true)
+theorem compress_correct (c : Cfg) (hc : BaseCfgOk c) {flat : Bool}
+    (hi : (Impl.EcKey.Compressed.X86_64.compress c flat).InlineOk = true)
+    (hmx : (Impl.EcKey.Compressed.X86_64.compress c flat).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide))
     (s : State) (hs : (compressContract c.C).pre s) :
-    ∃ t s', Exec isa (Impl.EcKey.Compressed.X86_64.compress c).inline s t s' ∧
+    ∃ t s', Exec isa (Impl.EcKey.Compressed.X86_64.compress c flat).inline s t s' ∧
       abiPreserved s s' ∧ (compressContract c.C).post s s' := by
   obtain ⟨hrd, hwr, hpo, hpw, how, hro, hrw, hfit, hwfit⟩ := hs
   obtain hp : Pre c s :=
     ⟨by rw [hrd, show 1 + 2 * c.C.len = 2 * c.C.len + 1 by omega_using []]; simp,
       by rw [hwr]; simp, by simpa only [Nat.add_comm] using hpw, hwfit⟩
-  obtain hrun : WP isa (Impl.EcKey.Compressed.X86_64.compress c).inline s fun s' =>
+  obtain hrun : WP isa (Impl.EcKey.Compressed.X86_64.compress c flat).inline s fun s' =>
       (compressContract c.C).post s s' ∧ ∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r := by
-    apply front_ok hc hp
+    refine front_ok hc hp ?_ hci
     intro g t F
     refine WP.mono (finish_ok hc F.scr F.out (by rw [F.wr, hwr]; simp) how hfit F.saved
       (decide (KeyOk c s)) (by simp only [F.flag, mask, decide_eq_true_eq])) fun s' ⟨hout, hret, hsave⟩ => ?_

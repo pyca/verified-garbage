@@ -37,7 +37,7 @@ materialize_code pPow := Cfg.pPow brainpoolp320r1F
 materialize_code nPow := Cfg.nPow brainpoolp320r1F
 materialize_code gMulK := Cfg.gMulK brainpoolp320r1
 materialize_code validate := Impl.Ecdh.X86_64.Cfg.validate brainpoolp320r1
-materialize_code checkFn := Cfg.invFnX (Impl.Ecdh.X86_64.Cfg.checkBody brainpoolp320r1)
+materialize_code checkFn := Impl.Ecdh.X86_64.Cfg.checkFn brainpoolp320r1
 materialize_code check := Impl.Ecdh.X86_64.Cfg.check brainpoolp320r1
 
 end VG.Proof.Weierstrass.X86_64.BrainpoolP320r1Literals

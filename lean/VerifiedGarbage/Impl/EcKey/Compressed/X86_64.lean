@@ -39,12 +39,13 @@ def compressFinish (c : Cfg) : List Instr :=
   Cfg.saved.map (fun (r, d) => .mov r (.mem (sc d)))
 
 /-- Validate the original uncompressed point before writing its compressed
-encoding. The existing point checker supplies all field arithmetic. -/
-def compress (c : Cfg) : Prog isa :=
+encoding. The existing point checker supplies all field arithmetic
+(`flat`: `Ecdh.X86_64.Cfg.check`'s). -/
+def compress (c : Cfg) (flat : Bool := false) : Prog isa :=
   .seq (.block args) <|
   .seq (c.setupC none) <|
   .seq (Ecdh.X86_64.Cfg.peerC c) <|
-  .seq (Ecdh.X86_64.Cfg.check c) (.block (compressFinish c))
+  .seq (Ecdh.X86_64.Cfg.check c flat) (.block (compressFinish c))
 
 end VG.Impl.EcKey.Compressed.X86_64
 

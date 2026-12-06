@@ -133,23 +133,35 @@ def select : List Instr :=
   ([.mov .rcx (.mem (sc (c.sl FLAG)))] : List Instr) ++
   sel c.n (c.sl PX) (c.sl GX) (c.sl QXM) ++ sel c.n (c.sl PY) (c.sl GY) (c.sl QYM)
 
+/-- `x R mod p` and `y R mod p`, from `R² mod p`. -/
+def montOps : List FOp := [.mul (c.sl QXM) (c.sl E) (c.sl R2P), .mul (c.sl QYM) (c.sl QY) (c.sl R2P)]
+
 /-- `x` and `y` into Montgomery's form, the check that the point is on the
-curve, and the point the ladder multiplies. -/
+curve, and the point the ladder multiplies: the products calls where
+`opProg` makes them (P-384's and P-521's), since the check runs once. -/
 def validate : Prog isa :=
-  progs ((FOp.mul (c.sl QXM) (c.sl E) (c.sl R2P) :: .mul (c.sl QYM) (c.sl QY) (c.sl R2P) :: curveOps c).map (opProgI c.MP') ++
-    [.block (checkZero c (c.sl W1) ++ select c)])
+  .seq (fprogB c.MP' (montOps c ++ curveOps c)) (.block (checkZero c (c.sl W1) ++ select c))
 
 /-- The checks of `x < p` and `y < p`, and `validate`: the body of
 `vg_<curve>_check_point` (`Proof/Weierstrass/CheckPointContract.lean`). -/
 def checkBody : Prog isa :=
   .seq (.block (checkLtP c (c.sl E) ++ checkLtP c (c.sl QY))) (validate c)
 
+/-- The body of `vg_<curve>_check_point`: `checkBody`, between copying the
+callee-saved registers into `xmm0`–`xmm5` and back (`invFnX`), unless its
+products are calls (`Mont.callOf`), whose functions keep the registers they
+change in those registers too: as an internal function it need not keep
+them, and its callers do not rely on it. -/
+def checkFn : Prog isa :=
+  if (Mont.callOf c.MP').isSome then checkBody c else Impl.Ecdsa.X86_64.Cfg.invFnX (checkBody c)
+
 /-- `checkBody`: a call of `vg_<curve>_check_point` (`_adx` with BMI2 and
-ADX), which keeps the callee-saved registers in `xmm0`–`xmm5` (`invFnX`),
-if the curve has it (`Cfg.checkPoint`), else inline. -/
-def check : Prog isa :=
+ADX, `checkFn`), if the curve has it (`Cfg.checkPoint`), else inline;
+`checkFn` inline where `flat`, only for the proofs, whose code is the emitted
+code's with its calls inlined at every depth. -/
+def check (flat : Bool := false) : Prog isa :=
   match c.checkPoint with
-  | some C => .call (s!"vg_{C.curve}_check_point" ++ c.fnSuffix) (Impl.Ecdsa.X86_64.Cfg.invFnX (checkBody c))
+  | some C => if flat then checkFn c else .call (s!"vg_{C.curve}_check_point" ++ c.fnSuffix) (checkFn c)
   | none => checkBody c
 
 /-- The ladder of the signature, from the point at `PX`, `PY`, `ONEP`. -/
@@ -315,9 +327,9 @@ def mulQJ4 : Prog isa :=
   .seq (.block (maskK c))
     (.seq (c.winPrep (c.sl K)) (WinCfg.windowJ (c.winCfg PX PY BP) (invWinProg c)))
 
-/-- `vg_ecdh_<curve>`, with `mq` computing `[d]P` into `R`. -/
-def exchangeWith (mq : Prog isa) : Prog isa :=
-  .seq (.block (args)) <| .seq (prefixC c none) <| .seq (peerC c) <| .seq (check c) <|
+/-- `vg_ecdh_<curve>`, with `mq` computing `[d]P` into `R` (`flat`: `check`'s). -/
+def exchangeWith (mq : Prog isa) (flat : Bool := false) : Prog isa :=
+  .seq (.block (args)) <| .seq (prefixC c none) <| .seq (peerC c) <| .seq (check c flat) <|
   .seq mq <| .seq c.pPow (middle c)
 
 /-- `vg_ecdh_<curve>` by odd windows in Jacobian coordinates (`mulQJO`), for

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Ecdh.X86_64.Check
 public import VerifiedGarbage.Proof.EcKey.Validate.X86_64.Front
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Scalar
 import VerifiedGarbage.Proof.Framework.Offset
@@ -187,18 +188,19 @@ theorem decode_key (c : Cfg) (s : State) :
     exact (decide_eq_false_iff_not.mpr hk).symm
 
 /-- Correctness of the inlined code, with the ABI's register restores. -/
-theorem correct (c : Cfg) (hc : BaseCfgOk c)
-    (hi : (Impl.EcKey.Validate.X86_64.validate c).InlineOk = true)
-    (hmx : (Impl.EcKey.Validate.X86_64.validate c).allInstrs (fun i => !loadsMxcsr i) = true)
+theorem correct (c : Cfg) (hc : BaseCfgOk c) {flat : Bool}
+    (hi : (Impl.EcKey.Validate.X86_64.validate c flat).InlineOk = true)
+    (hmx : (Impl.EcKey.Validate.X86_64.validate c flat).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide))
     (s : State) (hs : (keyContract c.C).pre s) :
-    ∃ t s', Exec isa (Impl.EcKey.Validate.X86_64.validate c).inline s t s' ∧
+    ∃ t s', Exec isa (Impl.EcKey.Validate.X86_64.validate c flat).inline s t s' ∧
       abiPreserved s s' ∧ (keyContract c.C).post s s' := by
   obtain ⟨hrd, hwr, hd, hret, hfit⟩ := hs
   have hp : Pre c s :=
     ⟨by rw [hrd, show 1 + 2 * c.C.len = 2 * c.C.len + 1 from Nat.add_comm _ _]; simp,
       by rw [hwr]; simp, by simpa only [Nat.add_comm] using hd, hfit⟩
-  obtain ⟨t, s', he, hpost, saved⟩ := front_ok hc hp (fun g t F => finish_ok hc F)
-  have he' : Exec isa (Impl.EcKey.Validate.X86_64.validate c).inline s t s' := he
+  obtain ⟨t, s', he, hpost, saved⟩ := front_ok hc hp (fun g t F => finish_ok hc F) hci
+  have he' : Exec isa (Impl.EcKey.Validate.X86_64.validate c flat).inline s t s' := he
   have hsp := Code.clobbers_rsp_of_inlineOk hi
   have F := (Exec.regions he' (Code.noCalls_inline hi)).2.2
   refine ⟨t, s', he', abiPreserved_of_exec (by rw [Code.allInstrs_inline]; exact hmx) he'

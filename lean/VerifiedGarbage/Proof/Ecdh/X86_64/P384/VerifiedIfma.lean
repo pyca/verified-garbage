@@ -152,7 +152,7 @@ theorem mulQP384Vec_w (hI : Weierstrass.X86_64.InvSounds) : MulW p384x (mulQJW p
 method call the products), and inlined at every depth it is the code the proofs run. -/
 structure VecCode (A : Impl.Fe48.X86_64.Vec) (code : Prog isa) : Prop where
   ok : code.InlineOkN 2 = true
-  all : code.inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p384x (mulQP384Vec A)).inline
+  all : code.inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p384x (mulQP384Vec A) true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub code
 
@@ -215,7 +215,7 @@ theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstra
     Verified X86_64.target code (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16) :=
   Verified.of_inlineAll_ct h.ok (by decide)
     (fun s hs => ecdh_abi_of
-      (by rw [h.all]; exact exchangeWith_ok (p384x_ok hI) hL (mulQP384Vec_ok hI hL hO hK) (mulQP384Vec_w hI) (pre_of_x hs))
+      (by rw [h.all]; exact exchangeWith_ok (p384x_ok hI) hL (mulQP384Vec_ok hI hL hO hK) (mulQP384Vec_w hI) (pre_of_x hs) true)
       (fun _ _ => post_of_x) (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
     h.ct implies16 (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch16
 
