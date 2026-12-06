@@ -1627,6 +1627,72 @@ theorem decaps_wipe {A : Abi isa} {p : String} {L : List String} {F : Nat} (hA :
       dsimp only [Curry.apply, ArgWord.ofRaw]
       rw [bytesAt_agree0 hb.1 (by decide) (n := 2400) (by decide)])
 
+/-- `vg_mlkem768_decaps_matrix`. -/
+theorem decapsMatrix_wipe {A : Abi isa} {p : String} {L : List String} {F : Nat} (hA : CallWipeSOk A p L F) (sfx : String) {body : Prog isa}
+    {st : Nat} (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.decapsMatrixBodyContract A st)))
+    (ho : Code.okI body = true ∧ 16 * body.aarch64Depth + 8 * L.length ≤ 32768) (hd : 16 * body.aarch64Depth ≤ st)
+    (hsatE : ∃ s, (Proof.MlKem.Scrubbed.decapsMatrixBodyContract (A.withFns (p :: L)) (st + F)).pre s)
+    (hsat : ∃ s, (Proof.MlKem.Scrubbed.decapsMatrixBodyContract (A.withFns (p :: L)) (st + F + 32)).pre s) :
+    Verified target (Impl.MlKem.AArch64.Wipe.decapsM sfx p L (Code.viaSAt L 0 body))
+      (Scrubbed.decapsMatrixContract (A.withFns (p :: L)) (st + F + 32)) :=
+  hA (ps₁ := Spec.MlKem.decapsMatrixSig.params.dropLast) (ps₂ := []) (i := 3) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
+    (by decide) (by decide) hd
+    (by
+      intro vs m₁ m₂ hlen hb h
+      obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
+      simp only [Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
+        Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
+        Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768] at hb
+      change Curry.apply (α := Mem → Prop) [.addr, .addr, .addr, .addr] _ _ m₁ at h
+      change Curry.apply (α := Mem → Prop) [.addr, .addr, .addr, .addr] _ _ m₂
+      dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+      have e : Spec.Sha3.bytesAt m₁ (a + 2400) 4616 = Spec.Sha3.bytesAt m₂ (a + 2400) 4616 :=
+        bytesAt_agree hb.1 (by decide) (o := 2400) (n := 4616) (by decide)
+      rw [← e, ← bytesAt_agree0 hb.1 (by decide) (n := 2400) (by decide)]
+      exact h)
+    (by
+      intro vs m₁ m₂ m' x hlen hb h
+      obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
+      simp only [Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
+        Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
+        Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768] at hb
+      change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₁ m' x at h
+      change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₂ m' x
+      dsimp only [Curry.apply, ArgWord.ofRaw, Scrubbed.decapsPost] at h ⊢
+      rw [← bytesAt_agree0 hb.1 (by decide) (n := 2400) (by decide),
+        ← bytesAt_agree0 hb.2.1 (by decide) (n := 1088) (by decide)]
+      exact h)
+    (by
+      intro vs m m₁ m₂ x hlen hpw hb h
+      obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
+      simp only [Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
+        Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
+        Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768, List.getD_cons_succ, List.getD_cons_zero] at hb
+      change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₁ x at h
+      change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₂ x
+      dsimp only [Curry.apply, ArgWord.ofRaw, Scrubbed.decapsPost] at h ⊢
+      rw [← bytesAt_agree0 (hb.2.2.1 (pw_disj hpw (i := 2) (j := 3) (by decide) (Nat.lt_succ_self _) rfl)) (by decide)
+          (n := 32) (by decide)]
+      exact h)
+    (Scrubbed.wiped4 32768 (Scrubbed.decapsPost _))
+    hsatE hsat
+    (by
+      intro vs m₁ m₂ hlen hb
+      obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
+      simp only [Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul,
+        Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
+        Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768] at hb
+      change Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₁ =
+        Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₂
+      dsimp only [Curry.apply, ArgWord.ofRaw]
+      have e : Spec.Sha3.bytesAt m₁ (a + 2400) 4616 = Spec.Sha3.bytesAt m₂ (a + 2400) 4616 :=
+        bytesAt_agree hb.1 (by decide) (o := 2400) (n := 4616) (by decide)
+      rw [bytesAt_agree0 hb.1 (by decide) (n := 2400) (by decide), e])
+
 /-- `vg_mlkem1024_keygen`. -/
 theorem keyGen1024_wipe {A : Abi isa} {p : String} {L : List String} {F : Nat} (hA : CallWipeSOk A p L F) (sfx : String) {body : Prog isa}
     {st : Nat} (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.keyGen1024BodyContract A st)))
@@ -1888,6 +1954,16 @@ theorem decapsP768_depth :
         (e := Impl.MlKem.AArch64.Kem16P.decaps true (fixedHash hole) (prfW hole) Impl.MlKem.AArch64.lay768)
         (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
 
+theorem decapsM768_depth :
+    16 * (Impl.MlKem.AArch64.Kem16P.decapsM sha3 (fixedHash v.callee) (prfW v.callee) v.callee Impl.MlKem.AArch64.lay768).aarch64Depth ≤ 128 := by
+  cases sha3
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+        (e := Impl.MlKem.AArch64.Kem16P.decapsM false (fixedHash hole) (prfW hole) hole Impl.MlKem.AArch64.lay768)
+        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
+  · exact depth128 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+        (e := Impl.MlKem.AArch64.Kem16P.decapsM true (fixedHash hole) (prfW hole) hole Impl.MlKem.AArch64.lay768)
+        (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel))
+
 theorem keyGenP1024_depth :
     16 * (Impl.MlKem.AArch64.Kem16P.keyGen sha3 (fixedHash v.callee) v.callee Impl.MlKem1024.AArch64.lay1024).aarch64Depth ≤ 128 := by
   cases sha3
@@ -1981,6 +2057,14 @@ theorem decapsP768_okI :
   · exact okI_of_hole v (e := Impl.MlKem.AArch64.Kem16P.decaps true (fixedHash hole) (prfW hole) Impl.MlKem.AArch64.lay768)
       (by kernel_rfl) (by kernel_rfl)
 
+theorem decapsM768_okI :
+    Code.okI (Impl.MlKem.AArch64.Kem16P.decapsM sha3 (fixedHash v.callee) (prfW v.callee) v.callee Impl.MlKem.AArch64.lay768) = true := by
+  cases sha3
+  · exact okI_of_hole v (e := Impl.MlKem.AArch64.Kem16P.decapsM false (fixedHash hole) (prfW hole) hole Impl.MlKem.AArch64.lay768)
+      (by kernel_rfl) (by kernel_rfl)
+  · exact okI_of_hole v (e := Impl.MlKem.AArch64.Kem16P.decapsM true (fixedHash hole) (prfW hole) hole Impl.MlKem.AArch64.lay768)
+      (by kernel_rfl) (by kernel_rfl)
+
 theorem keyGenP1024_okI :
     Code.okI (Impl.MlKem.AArch64.Kem16P.keyGen sha3 (fixedHash v.callee) v.callee Impl.MlKem1024.AArch64.lay1024) = true := by
   cases sha3
@@ -2039,6 +2123,11 @@ theorem encapsHP768_via :
 theorem decapsP768_via :
     Impl.MlKem.AArch64.Kem16P.decaps (via := true) sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem.AArch64.lay768 =
       Code.viaSAt (perms sha3) 0 (Impl.MlKem.AArch64.Kem16P.decaps sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem.AArch64.lay768) := by
+  cases sha3 <;> kernel_rfl
+
+theorem decapsM768_via :
+    Impl.MlKem.AArch64.Kem16P.decapsM (via := true) sha3 (fixedHash v.callee) (prfW v.callee) v.callee Impl.MlKem.AArch64.lay768 =
+      Code.viaSAt (perms sha3) 0 (Impl.MlKem.AArch64.Kem16P.decapsM sha3 (fixedHash v.callee) (prfW v.callee) v.callee Impl.MlKem.AArch64.lay768) := by
   cases sha3 <;> kernel_rfl
 
 theorem keyGenP1024_via :

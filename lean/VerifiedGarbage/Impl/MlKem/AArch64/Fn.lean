@@ -64,6 +64,11 @@ def encapsH (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog i
 def decaps (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
   scrubOfC 192 32 (Wipe.decaps sfx c.name (perms sha3) (Kem16P.decaps (via := true) sha3 (FixedHash.code c) (prf c) lay768))
 
+/-- `vg_mlkem768_decaps_matrix`: `Â` read from after the key where the flag after it is set. -/
+def decapsM (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
+  scrubOfC 192 32 (Wipe.decapsM sfx c.name (perms sha3)
+    (Kem16P.decapsM (via := true) sha3 (FixedHash.code c) (prf c) c lay768))
+
 /-- `vg_mlkem1024_keygen`. -/
 def keyGen1024 (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
   scrubOfC 192 32 (Wipe.keyGen1024 sfx c.name (perms sha3) (Kem16P.keyGen (via := true) sha3 (FixedHash.code c) c Impl.MlKem1024.AArch64.lay1024))

@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.SideFillI
 import VerifiedGarbage.Proof.Sha3.AArch64.Entry
 import VerifiedGarbage.Proof.MlKem.AArch64.CallWipe
 import VerifiedGarbage.Proof.MlKem.AArch64.KgH.Matrix
+import VerifiedGarbage.Proof.MlKem.AArch64.Kem16P.DecapsMatTop
 public import VerifiedGarbage.Proof.MlKem.MatrixRead
 import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.Consts
@@ -334,6 +335,10 @@ private abbrev keyGenME (sha3 : Bool) (sfx n : String) : Prog isa :=
   Impl.MlKem.AArch64.Wipe.keyGenM sfx n (perms sha3)
     (Impl.MlKem.AArch64.Kem16P.keyGenM (via := true) sha3 (Impl.MlKem.AArch64.FixedHash.code hole) hole lay768)
 
+private abbrev decapsME (sha3 : Bool) (sfx n : String) : Prog isa :=
+  Impl.MlKem.AArch64.Wipe.decapsM sfx n (perms sha3)
+    (Impl.MlKem.AArch64.Kem16P.decapsM (via := true) sha3 (Impl.MlKem.AArch64.FixedHash.code hole) (Impl.MlKem.AArch64.Fn.prf hole) hole lay768)
+
 private noncomputable def noDits (sha3 : Bool) (sfx n : String) : Bool :=
   sideAllI (perms sha3) (fun i => !i.writesDit) (keyGenE sha3 sfx n) && (
   sideAllI (perms sha3) (fun i => !i.writesDit) (encapsE sha3 sfx n) && (
@@ -343,7 +348,8 @@ private noncomputable def noDits (sha3 : Bool) (sfx n : String) : Bool :=
   sideAllI (perms sha3) (fun i => !i.writesDit) (encaps1024E sha3 sfx n) && (
   sideAllI (perms sha3) (fun i => !i.writesDit) (encapsH1024E sha3 sfx n) && (
   sideAllI (perms sha3) (fun i => !i.writesDit) (decaps1024E sha3 sfx n) && (
-  sideAllI (perms sha3) (fun i => !i.writesDit) (keyGenME sha3 sfx n)))))))))
+  sideAllI (perms sha3) (fun i => !i.writesDit) (keyGenME sha3 sfx n) &&
+  sideAllI (perms sha3) (fun i => !i.writesDit) (decapsME sha3 sfx n)))))))))
 
 private theorem noDits_both (sfx n : String) : (noDits false sfx n && noDits true sfx n) = true := by
   kernel_rfl
@@ -357,7 +363,8 @@ private theorem noDits_spec (sha3 : Bool) (sfx n : String) :
     sideAllI (perms sha3) (fun i => !i.writesDit) (encaps1024E sha3 sfx n) = true ∧
     sideAllI (perms sha3) (fun i => !i.writesDit) (encapsH1024E sha3 sfx n) = true ∧
     sideAllI (perms sha3) (fun i => !i.writesDit) (decaps1024E sha3 sfx n) = true ∧
-    sideAllI (perms sha3) (fun i => !i.writesDit) (keyGenME sha3 sfx n) = true := by
+    sideAllI (perms sha3) (fun i => !i.writesDit) (keyGenME sha3 sfx n) = true ∧
+    sideAllI (perms sha3) (fun i => !i.writesDit) (decapsME sha3 sfx n) = true := by
   have h := noDits_both sfx n
   simp only [noDits, Bool.and_eq_true] at h
   cases sha3
@@ -718,11 +725,13 @@ theorem decaps1024_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha
 
 /-! ## Keeping the matrix
 
-`vg_mlkem768_keygen_matrix` and `vg_mlkem768_decaps_matrix` (and ML-KEM-1024's)
-are the code of `keygen` and `decaps`, which neither read nor write the bytes of
-`dk` after the key: their proofs moved to the longer `dk`
-(`Scrubbed.keyGenMatrix_verified`, `Scrubbed.decapsMatrix_verified`), under the
-same cleanup (`keyGen_ofK`, …). -/
+`vg_mlkem768_keygen_matrix` keeps `Â` after the key (`Kem16P.keyGenM`), and
+`vg_mlkem768_decaps_matrix` reads it from there where the flag after it is set
+(`Kem16P.decapsM`), each under the cleanup of the function it extends
+(`keyGenM_ofK`, `decapsM_ofK`). ML-KEM-1024's are the code of `keygen` and
+`decaps`, which neither read nor write the bytes of `dk` after the key: their
+proofs moved to the longer `dk` (`Scrubbed.keyGenMatrix1024_verified`,
+`Scrubbed.decapsMatrix1024_verified`), under the same cleanup. -/
 
 /-- The tables' memory of the states below holds zeros below the tables. -/
 theorem tableMem_low {a : Addr} (h : a.toNat < 0x200000) : Optimized.tableMem a = 0 := by
@@ -777,21 +786,6 @@ theorem keyGenMatrix1024_sat (n : String) (L : List String) :
     all_goals first | exact flagZero_tables _ _ _ rfl (by decide) | rfl | decide | exact Region.disjoint_of_sep (by decide)
   · change ConstsOk Optimized.constants 192 (Optimized.addTables (keyGenMatrixSat 1568 11368 49152))
     wipe_consts (keyGenMatrixSat 1568 11368 49152).wr held Optimized.tableMem_held at 192
-
-theorem decapsMatrix_sat (n : String) (L : List String) :
-    ∃ s, (Scrubbed.decapsMatrixContract ((abi.withConsts constants).withFns (n :: L)) 192).pre s := by
-  refine ⟨Optimized.addTables (decapsMatrixSat 7016 1088 32768), ?_⟩
-  change (Scrubbed.decapsMatrixContract (abi.withConsts Optimized.constants) 192).pre _
-  unfold Scrubbed.decapsMatrixContract Optimized.constants
-  apply pre_consts.mpr
-  constructor
-  · change (Scrubbed.decapsMatrixContract abi 192).pre (stripConsts Optimized.constants (Optimized.addTables (decapsMatrixSat 7016 1088 32768)))
-    rw [Optimized.strip_addTables]
-    sig_pre [Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, abi, argRegs]
-    and_intros
-    all_goals first | exact .inl (flagZero_tables _ _ _ rfl (by decide)) | rfl | decide | exact Region.disjoint_of_sep (by decide)
-  · change ConstsOk Optimized.constants 192 (Optimized.addTables (decapsMatrixSat 7016 1088 32768))
-    wipe_consts (decapsMatrixSat 7016 1088 32768).wr held Optimized.tableMem_held at 192
 
 theorem decapsMatrix1024_sat (n : String) (L : List String) :
     ∃ s, (Scrubbed.decapsMatrix1024Contract ((abi.withConsts constants).withFns (n :: L)) 192).pre s := by
@@ -897,14 +891,14 @@ private theorem keyGenM_ofK (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (
       (e := keyGenME false sfx v.callee.name)
       hv hok (by kernel_rfl)
       (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
-      (noDits_spec false sfx v.callee.name).2.2.2.2.2.2.2.2
+      (noDits_spec false sfx v.callee.name).2.2.2.2.2.2.2.2.1
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       hsy
   · exact verifiedScrubbedOfFillIC (n := v.callee.name)
       (e := keyGenME true sfx v.callee.name)
       hv hok (by kernel_rfl)
       (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
-      (noDits_spec true sfx v.callee.name).2.2.2.2.2.2.2.2
+      (noDits_spec true sfx v.callee.name).2.2.2.2.2.2.2.2.1
       (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
       hsy
 
@@ -915,11 +909,91 @@ private theorem keyGenMatrix1024W (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutat
     (fun _ h s => by rw [Abi.args_withFns, Abi.args_withConsts, Abi.ptrBits_withFns, Abi.ptrBits_withConsts] at h; rw [abi_args_length h (by decide) s]; decide)
     (fun _ _ _ _ he => frame_reserved (keyGen1024W_depth sha3 v sfx) (by decide) he) (keyGenMatrix1024_sat _ _)
 
+/-- A state for `decapsM`'s body, with the tables. -/
+private theorem decapsM768_baseSat :
+    (Scrubbed.decapsMatrixBodyContract (abi.withConsts Optimized.constants) 128).pre
+      (Optimized.addTables (decapsMatrixSat 7016 1088 32768)) := by
+  unfold Scrubbed.decapsMatrixBodyContract Optimized.constants
+  apply pre_consts.mpr
+  constructor
+  · change (Scrubbed.decapsMatrixBodyContract abi 128).pre
+      (stripConsts Optimized.constants (Optimized.addTables (decapsMatrixSat 7016 1088 32768)))
+    rw [Optimized.strip_addTables]
+    sig_pre [Scrubbed.decapsMatrixBodyContract, Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, abi, argRegs]
+    and_intros
+    all_goals first | exact .inl (flagZero_tables _ _ _ rfl (by decide)) | rfl | decide | exact Region.disjoint_of_sep (by decide)
+  · change ConstsOk Optimized.constants 128 (Optimized.addTables (decapsMatrixSat 7016 1088 32768))
+    wipe_consts (decapsMatrixSat 7016 1088 32768).wr held Optimized.tableMem_held at 128
+
+theorem decapsM768_sat160 :
+    ∃ s, (Scrubbed.decapsMatrixBodyContract (abi.withConsts Optimized.constants) 160).pre s := by
+  refine ⟨Optimized.addTables (decapsMatrixSat 7016 1088 32768), ?_⟩
+  unfold Scrubbed.decapsMatrixBodyContract Optimized.constants
+  apply pre_consts.mpr
+  constructor
+  · change (Scrubbed.decapsMatrixBodyContract abi 160).pre
+      (stripConsts Optimized.constants (Optimized.addTables (decapsMatrixSat 7016 1088 32768)))
+    rw [Optimized.strip_addTables]
+    sig_pre [Scrubbed.decapsMatrixBodyContract, Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, abi, argRegs]
+    and_intros
+    all_goals first | exact .inl (flagZero_tables _ _ _ rfl (by decide)) | rfl | decide | exact Region.disjoint_of_sep (by decide)
+  · change ConstsOk Optimized.constants 160 (Optimized.addTables (decapsMatrixSat 7016 1088 32768))
+    wipe_consts (decapsMatrixSat 7016 1088 32768).wr held Optimized.tableMem_held at 160
+
+theorem decapsM768_sat192 :
+    ∃ s, (Scrubbed.decapsMatrixBodyContract (abi.withConsts Optimized.constants) 192).pre s := by
+  refine ⟨Optimized.addTables (decapsMatrixSat 7016 1088 32768), ?_⟩
+  unfold Scrubbed.decapsMatrixBodyContract Optimized.constants
+  apply pre_consts.mpr
+  constructor
+  · change (Scrubbed.decapsMatrixBodyContract abi 192).pre
+      (stripConsts Optimized.constants (Optimized.addTables (decapsMatrixSat 7016 1088 32768)))
+    rw [Optimized.strip_addTables]
+    sig_pre [Scrubbed.decapsMatrixBodyContract, Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, abi, argRegs]
+    and_intros
+    all_goals first | exact .inl (flagZero_tables _ _ _ rfl (by decide)) | rfl | decide | exact Region.disjoint_of_sep (by decide)
+  · change ConstsOk Optimized.constants 192 (Optimized.addTables (decapsMatrixSat 7016 1088 32768))
+    wipe_consts (decapsMatrixSat 7016 1088 32768).wr held Optimized.tableMem_held at 192
+
+/-- `vg_mlkem768_decaps_matrix` before its cleanup: `Kem16P.decapsM`, which
+reads `Â` from after the key where the flag is set (`Kem16P.decapsM768_verified`),
+then a wipe of `scratch`. -/
 private theorem decapsMatrixW (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) :
-    Verified target (Impl.MlKem.AArch64.Wipe.decaps sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.decaps (via := true) sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem.AArch64.lay768))
-      (Scrubbed.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) 192) :=
-  Scrubbed.decapsMatrix_verified ((argRegionsConsts _ _).withFns _) (Proof.MlKem.AArch64.Wipe.decapsP768_scrubbed v sfx)
-    (decapsMatrix_sat _ _)
+    Verified target (Impl.MlKem.AArch64.Wipe.decapsM sfx v.callee.name (perms sha3)
+        (Impl.MlKem.AArch64.Kem16P.decapsM (via := true) sha3 (fixedHash v.callee) (prfW v.callee) v.callee lay768))
+      (Scrubbed.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) 192) := by
+  rw [Proof.MlKem.AArch64.Wipe.decapsM768_via v]
+  exact Proof.MlKem.AArch64.Wipe.decapsMatrix_wipe
+    (Proof.MlKem.AArch64.Wipe.callWipeSOk_consts (Proof.MlKem.AArch64.Wipe.frame_eq sha3) (by decide)) sfx
+    (Proof.MlKem.AArch64.Kem16P.decapsM768_verified (sha3 := sha3) v
+      (Proof.Sha3.AArch64.Contract.d8_sat (s := Optimized.addTables (decapsMatrixSat 7016 1088 32768))
+        (show (Scrubbed.decapsMatrixBodyContract (abi.withConsts Optimized.constants) 128).pre
+          ((Optimized.addTables (decapsMatrixSat 7016 1088 32768)).setV .v8 _) from decapsM768_baseSat)))
+    ⟨Proof.MlKem.AArch64.Wipe.decapsM768_okI (sha3 := sha3) v,
+      Proof.MlKem.AArch64.Wipe.fits (Proof.MlKem.AArch64.Wipe.decapsM768_depth (sha3 := sha3) v)⟩
+    (Proof.MlKem.AArch64.Wipe.decapsM768_depth (sha3 := sha3) v) decapsM768_sat160 decapsM768_sat192
+
+private theorem decapsM_ofK (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) {k : Contract isa}
+    (hv : Verified target (Impl.MlKem.AArch64.Wipe.decapsM sfx v.callee.name (perms sha3)
+      (Impl.MlKem.AArch64.Kem16P.decapsM (via := true) sha3 (fixedHash v.callee) (prfW v.callee) v.callee lay768)) k)
+    (hok : ScrubAllOk k 192 32)
+    (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ m ∈ v.callee.name :: perms sha3, s₁.syms m = s₂.syms m) :
+    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.decapsM sfx sha3 v.callee) k 32 := by
+  cases sha3
+  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+      (e := decapsME false sfx v.callee.name)
+      hv hok (by kernel_rfl)
+      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (noDits_spec false sfx v.callee.name).2.2.2.2.2.2.2.2.2
+      (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
+      hsy
+  · exact verifiedScrubbedOfFillIC (n := v.callee.name)
+      (e := decapsME true sfx v.callee.name)
+      hv hok (by kernel_rfl)
+      (sideAll_noDit_of_calleeSide v.scrub) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames)
+      (noDits_spec true sfx v.callee.name).2.2.2.2.2.2.2.2.2
+      (by decide) (Nat.le_of_ble_eq_true (by kernel_rfl)) (by decide)
+      hsy
 
 private theorem decapsMatrix1024W (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) :
     Verified target (Impl.MlKem.AArch64.Wipe.decaps1024 sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.decaps (via := true) sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem1024.AArch64.lay1024))
@@ -950,20 +1024,20 @@ theorem keyGenMatrix_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.S
 
 /-- `decapsMatrix_scrubbed`, with the bytes of `scratch` it zeroes. -/
 theorem decapsMatrix_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.decaps (qualifiedName "" (parts x2 v)) x2.sha3 v.callee)
+    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.decapsM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee)
       (Scrubbed.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) 192) 32 :=
-  decaps_ofK x2.sha3 v _ (decapsMatrixW x2.sha3 v _) (fnsOk (decapsMatrixOk 192 _ _))
+  decapsM_ofK x2.sha3 v _ (decapsMatrixW x2.sha3 v _) (fnsOk (decapsMatrixOk 192 _ _))
     (fun _ _ hp => (Proof.Sha3.AArch64.pub_fnsA hp).2)
 
 /-- `vg_mlkem768_decaps_matrix` over `x2` and `v`, as emitted. -/
 theorem decapsMatrix_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.decaps (qualifiedName "" (parts x2 v)) x2.sha3 v.callee)
+    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.decapsM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee)
       (Spec.MlKem.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) 192) 32 :=
   Scrubbed.decapsMatrix_spec (decapsMatrix_wiped x2 v) id
 
 /-- What it leaves in its outputs' working space is public. -/
 theorem decapsMatrix_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) :
-    Spec.MlKem.decapsMatrixOut.Of abi (Impl.MlKem.AArch64.Fn.decaps (qualifiedName "" (parts x2 v)) x2.sha3 v.callee)
+    Spec.MlKem.decapsMatrixOut.Of abi (Impl.MlKem.AArch64.Fn.decapsM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee)
       (Spec.MlKem.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) 192) :=
   Scrubbed.decapsMatrix_public (decapsMatrix_wiped x2 v)
 

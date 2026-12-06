@@ -231,7 +231,7 @@ vg_mlkem768_decaps_matrix_x2_sha3_keccak_sha3:
 	sub sp, sp, #32
 	str x30, [sp, #0]
 	str x3, [sp, #8]
-	bl {vg_mlkem768_decaps_body_x2_sha3_keccak_sha3}
+	bl {vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3}
 	str x0, [sp, #16]
 	ldr x0, [sp, #8]
 	movz x1, #32768, lsl #0
@@ -441,7 +441,7 @@ vg_mlkem768_decaps_matrix_x2_sha3:
 	sub sp, sp, #32
 	str x30, [sp, #0]
 	str x3, [sp, #8]
-	bl {vg_mlkem768_decaps_body_x2_sha3}
+	bl {vg_mlkem768_decaps_matrix_body_x2_sha3}
 	str x0, [sp, #16]
 	ldr x0, [sp, #8]
 	movz x1, #32768, lsl #0
@@ -656,7 +656,7 @@ vg_mlkem768_decaps_matrix:
 	sub sp, sp, #32
 	str x30, [sp, #0]
 	str x3, [sp, #8]
-	bl {vg_mlkem768_decaps_body}
+	bl {vg_mlkem768_decaps_matrix_body}
 	str x0, [sp, #16]
 	ldr x0, [sp, #8]
 	movz x1, #32768, lsl #0
