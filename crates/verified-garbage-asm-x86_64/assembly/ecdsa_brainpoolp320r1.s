@@ -10,174 +10,36 @@ vg_ecdsa_brainpoolp320r1_verify:
 	add r9, 8
 	cmp rdx, 40
 	jb 20f
-	movzx r10d, BYTE PTR [rsi]
-	mov BYTE PTR [r9], r10b
-	movzx r10d, BYTE PTR [rsi+1]
-	mov BYTE PTR [r9+1], r10b
-	movzx r10d, BYTE PTR [rsi+2]
-	mov BYTE PTR [r9+2], r10b
-	movzx r10d, BYTE PTR [rsi+3]
-	mov BYTE PTR [r9+3], r10b
-	movzx r10d, BYTE PTR [rsi+4]
-	mov BYTE PTR [r9+4], r10b
-	movzx r10d, BYTE PTR [rsi+5]
-	mov BYTE PTR [r9+5], r10b
-	movzx r10d, BYTE PTR [rsi+6]
-	mov BYTE PTR [r9+6], r10b
-	movzx r10d, BYTE PTR [rsi+7]
-	mov BYTE PTR [r9+7], r10b
-	movzx r10d, BYTE PTR [rsi+8]
-	mov BYTE PTR [r9+8], r10b
-	movzx r10d, BYTE PTR [rsi+9]
-	mov BYTE PTR [r9+9], r10b
-	movzx r10d, BYTE PTR [rsi+10]
-	mov BYTE PTR [r9+10], r10b
-	movzx r10d, BYTE PTR [rsi+11]
-	mov BYTE PTR [r9+11], r10b
-	movzx r10d, BYTE PTR [rsi+12]
-	mov BYTE PTR [r9+12], r10b
-	movzx r10d, BYTE PTR [rsi+13]
-	mov BYTE PTR [r9+13], r10b
-	movzx r10d, BYTE PTR [rsi+14]
-	mov BYTE PTR [r9+14], r10b
-	movzx r10d, BYTE PTR [rsi+15]
-	mov BYTE PTR [r9+15], r10b
-	movzx r10d, BYTE PTR [rsi+16]
-	mov BYTE PTR [r9+16], r10b
-	movzx r10d, BYTE PTR [rsi+17]
-	mov BYTE PTR [r9+17], r10b
-	movzx r10d, BYTE PTR [rsi+18]
-	mov BYTE PTR [r9+18], r10b
-	movzx r10d, BYTE PTR [rsi+19]
-	mov BYTE PTR [r9+19], r10b
-	movzx r10d, BYTE PTR [rsi+20]
-	mov BYTE PTR [r9+20], r10b
-	movzx r10d, BYTE PTR [rsi+21]
-	mov BYTE PTR [r9+21], r10b
-	movzx r10d, BYTE PTR [rsi+22]
-	mov BYTE PTR [r9+22], r10b
-	movzx r10d, BYTE PTR [rsi+23]
-	mov BYTE PTR [r9+23], r10b
-	movzx r10d, BYTE PTR [rsi+24]
-	mov BYTE PTR [r9+24], r10b
-	movzx r10d, BYTE PTR [rsi+25]
-	mov BYTE PTR [r9+25], r10b
-	movzx r10d, BYTE PTR [rsi+26]
-	mov BYTE PTR [r9+26], r10b
-	movzx r10d, BYTE PTR [rsi+27]
-	mov BYTE PTR [r9+27], r10b
-	movzx r10d, BYTE PTR [rsi+28]
-	mov BYTE PTR [r9+28], r10b
-	movzx r10d, BYTE PTR [rsi+29]
-	mov BYTE PTR [r9+29], r10b
-	movzx r10d, BYTE PTR [rsi+30]
-	mov BYTE PTR [r9+30], r10b
-	movzx r10d, BYTE PTR [rsi+31]
-	mov BYTE PTR [r9+31], r10b
-	movzx r10d, BYTE PTR [rsi+32]
-	mov BYTE PTR [r9+32], r10b
-	movzx r10d, BYTE PTR [rsi+33]
-	mov BYTE PTR [r9+33], r10b
-	movzx r10d, BYTE PTR [rsi+34]
-	mov BYTE PTR [r9+34], r10b
-	movzx r10d, BYTE PTR [rsi+35]
-	mov BYTE PTR [r9+35], r10b
-	movzx r10d, BYTE PTR [rsi+36]
-	mov BYTE PTR [r9+36], r10b
-	movzx r10d, BYTE PTR [rsi+37]
-	mov BYTE PTR [r9+37], r10b
-	movzx r10d, BYTE PTR [rsi+38]
-	mov BYTE PTR [r9+38], r10b
-	movzx r10d, BYTE PTR [rsi+39]
-	mov BYTE PTR [r9+39], r10b
-	jmp 21f
-20:
-	xor r10d, r10d
-	mov BYTE PTR [r9], r10b
-	mov BYTE PTR [r9+1], r10b
-	mov BYTE PTR [r9+2], r10b
-	mov BYTE PTR [r9+3], r10b
-	mov BYTE PTR [r9+4], r10b
-	mov BYTE PTR [r9+5], r10b
-	mov BYTE PTR [r9+6], r10b
-	mov BYTE PTR [r9+7], r10b
-	mov BYTE PTR [r9+8], r10b
-	mov BYTE PTR [r9+9], r10b
-	mov BYTE PTR [r9+10], r10b
-	mov BYTE PTR [r9+11], r10b
-	mov BYTE PTR [r9+12], r10b
-	mov BYTE PTR [r9+13], r10b
-	mov BYTE PTR [r9+14], r10b
-	mov BYTE PTR [r9+15], r10b
-	mov BYTE PTR [r9+16], r10b
-	mov BYTE PTR [r9+17], r10b
-	mov BYTE PTR [r9+18], r10b
-	mov BYTE PTR [r9+19], r10b
-	mov BYTE PTR [r9+20], r10b
-	mov BYTE PTR [r9+21], r10b
-	mov BYTE PTR [r9+22], r10b
-	mov BYTE PTR [r9+23], r10b
-	mov BYTE PTR [r9+24], r10b
-	mov BYTE PTR [r9+25], r10b
-	mov BYTE PTR [r9+26], r10b
-	mov BYTE PTR [r9+27], r10b
-	mov BYTE PTR [r9+28], r10b
-	mov BYTE PTR [r9+29], r10b
-	mov BYTE PTR [r9+30], r10b
-	mov BYTE PTR [r9+31], r10b
-	mov BYTE PTR [r9+32], r10b
-	mov BYTE PTR [r9+33], r10b
-	mov BYTE PTR [r9+34], r10b
-	mov BYTE PTR [r9+35], r10b
-	mov BYTE PTR [r9+36], r10b
-	mov BYTE PTR [r9+37], r10b
-	mov BYTE PTR [r9+38], r10b
-	mov BYTE PTR [r9+39], r10b
-	mov BYTE PTR [r9+40], r10b
-	mov BYTE PTR [r9+41], r10b
-	mov BYTE PTR [r9+42], r10b
-	mov BYTE PTR [r9+43], r10b
-	mov BYTE PTR [r9+44], r10b
-	mov BYTE PTR [r9+45], r10b
-	mov BYTE PTR [r9+46], r10b
-	mov BYTE PTR [r9+47], r10b
-	mov BYTE PTR [r9+48], r10b
-	mov BYTE PTR [r9+49], r10b
-	mov BYTE PTR [r9+50], r10b
-	mov BYTE PTR [r9+51], r10b
-	mov BYTE PTR [r9+52], r10b
-	mov BYTE PTR [r9+53], r10b
-	mov BYTE PTR [r9+54], r10b
-	mov BYTE PTR [r9+55], r10b
-	mov BYTE PTR [r9+56], r10b
-	mov BYTE PTR [r9+57], r10b
-	mov BYTE PTR [r9+58], r10b
-	mov BYTE PTR [r9+59], r10b
-	mov BYTE PTR [r9+60], r10b
-	mov BYTE PTR [r9+61], r10b
-	mov BYTE PTR [r9+62], r10b
-	mov BYTE PTR [r9+63], r10b
-	mov BYTE PTR [r9+64], r10b
-	mov BYTE PTR [r9+65], r10b
-	mov BYTE PTR [r9+66], r10b
-	mov BYTE PTR [r9+67], r10b
-	mov BYTE PTR [r9+68], r10b
-	mov BYTE PTR [r9+69], r10b
-	mov BYTE PTR [r9+70], r10b
-	mov BYTE PTR [r9+71], r10b
 	mov r11, r9
-	add r11, 40
-	sub r11, rdx
-	test rdx, rdx
-	je 22f
-23:
+	mov edx, 40
+22:
 	movzx r10d, BYTE PTR [rsi]
 	mov BYTE PTR [r11], r10b
 	add rsi, 1
 	add r11, 1
 	sub rdx, 1
+	jne 22b
+	jmp 21f
+20:
+	xor r10d, r10d
+	mov r11d, 72
+23:
+	sub r11, 1
+	mov BYTE PTR [r9+r11*1], r10b
 	jne 23b
-22:
+	mov r11, r9
+	add r11, 40
+	sub r11, rdx
+	test rdx, rdx
+	je 24f
+25:
+	movzx r10d, BYTE PTR [rsi]
+	mov BYTE PTR [r11], r10b
+	add rsi, 1
+	add r11, 1
+	sub rdx, 1
+	jne 25b
+24:
 21:
 	mov rsi, r9
 	mov rdx, rcx
@@ -313,7 +175,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov QWORD PTR [rdi+1488], r9
 	mov QWORD PTR [rdi+1496], r10
 	xor ebx, ebx
-24:
+26:
 	movzx eax, BYTE PTR [rdi+rbx*1+1424]
 	mov rdx, rax
 	and rdx, 1
@@ -348,7 +210,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov BYTE PTR [rdi+rbx*8+1871], dl
 	add rbx, 1
 	cmp rbx, 40
-	jne 24b
+	jne 26b
 	call {vg_brainpoolp320r1_comb_g}
 	mov rax, QWORD PTR [rdi+624]
 	mov QWORD PTR [rdi+1704], rax
@@ -429,7 +291,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	adc r8, 0
 	mov QWORD PTR [rdi+2944], r8
 	xor ebx, ebx
-25:
+27:
 	movzx eax, BYTE PTR [rdi+rbx*1+2904]
 	mov rdx, rax
 	and rdx, 1
@@ -464,7 +326,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov BYTE PTR [rdi+rbx*8+2991], dl
 	add rbx, 1
 	cmp rbx, 48
-	jne 25b
+	jne 27b
 	mov rax, QWORD PTR [rdi+1584]
 	mov QWORD PTR [rdi+3424], rax
 	mov rax, QWORD PTR [rdi+1592]
@@ -526,7 +388,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov rax, QWORD PTR [rdi+296]
 	mov QWORD PTR [rdi+976], rax
 	mov ebx, 7
-26:
+28:
 	sub rbx, 1
 	movabs rax, 7053452331654788352
 	mov QWORD PTR [rdi+1264], rax
@@ -600,17 +462,17 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov rax, QWORD PTR [rdi+856]
 	mov QWORD PTR [rdi+976], rax
 	cmp rbx, 6
-	je 27f
-	cmp rbx, 5
 	je 29f
-	cmp rbx, 4
+	cmp rbx, 5
 	je 211f
-	cmp rbx, 3
+	cmp rbx, 4
 	je 213f
-	cmp rbx, 2
+	cmp rbx, 3
 	je 215f
-	cmp rbx, 1
+	cmp rbx, 2
 	je 217f
+	cmp rbx, 1
+	je 219f
 	mov rax, QWORD PTR [rdi+744]
 	mov QWORD PTR [rdi+4264], rax
 	mov rax, QWORD PTR [rdi+752]
@@ -641,8 +503,8 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov QWORD PTR [rdi+4368], rax
 	mov rax, QWORD PTR [rdi+856]
 	mov QWORD PTR [rdi+4376], rax
-	jmp 218f
-217:
+	jmp 220f
+219:
 	mov rax, QWORD PTR [rdi+744]
 	mov QWORD PTR [rdi+4144], rax
 	mov rax, QWORD PTR [rdi+752]
@@ -673,9 +535,9 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov QWORD PTR [rdi+4248], rax
 	mov rax, QWORD PTR [rdi+856]
 	mov QWORD PTR [rdi+4256], rax
-218:
-	jmp 216f
-215:
+220:
+	jmp 218f
+217:
 	mov rax, QWORD PTR [rdi+744]
 	mov QWORD PTR [rdi+4024], rax
 	mov rax, QWORD PTR [rdi+752]
@@ -706,9 +568,9 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov QWORD PTR [rdi+4128], rax
 	mov rax, QWORD PTR [rdi+856]
 	mov QWORD PTR [rdi+4136], rax
-216:
-	jmp 214f
-213:
+218:
+	jmp 216f
+215:
 	mov rax, QWORD PTR [rdi+744]
 	mov QWORD PTR [rdi+3904], rax
 	mov rax, QWORD PTR [rdi+752]
@@ -739,9 +601,9 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov QWORD PTR [rdi+4008], rax
 	mov rax, QWORD PTR [rdi+856]
 	mov QWORD PTR [rdi+4016], rax
-214:
-	jmp 212f
-211:
+216:
+	jmp 214f
+213:
 	mov rax, QWORD PTR [rdi+744]
 	mov QWORD PTR [rdi+3784], rax
 	mov rax, QWORD PTR [rdi+752]
@@ -772,9 +634,9 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov QWORD PTR [rdi+3888], rax
 	mov rax, QWORD PTR [rdi+856]
 	mov QWORD PTR [rdi+3896], rax
-212:
-	jmp 210f
-29:
+214:
+	jmp 212f
+211:
 	mov rax, QWORD PTR [rdi+744]
 	mov QWORD PTR [rdi+3664], rax
 	mov rax, QWORD PTR [rdi+752]
@@ -805,9 +667,9 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov QWORD PTR [rdi+3768], rax
 	mov rax, QWORD PTR [rdi+856]
 	mov QWORD PTR [rdi+3776], rax
-210:
-	jmp 28f
-27:
+212:
+	jmp 210f
+29:
 	mov rax, QWORD PTR [rdi+744]
 	mov QWORD PTR [rdi+3544], rax
 	mov rax, QWORD PTR [rdi+752]
@@ -838,9 +700,9 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov QWORD PTR [rdi+3648], rax
 	mov rax, QWORD PTR [rdi+856]
 	mov QWORD PTR [rdi+3656], rax
-28:
+210:
 	test rbx, rbx
-	jne 26b
+	jne 28b
 	xor eax, eax
 	mov QWORD PTR [rdi+624], rax
 	mov QWORD PTR [rdi+632], rax
@@ -864,7 +726,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov QWORD PTR [rdi+728], rax
 	mov QWORD PTR [rdi+736], rax
 	mov ebx, 81
-219:
+221:
 	sub rbx, 1
 	mov r8, 624
 	mov r9, 704
@@ -924,7 +786,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov QWORD PTR [rdi+968], r11
 	mov QWORD PTR [rdi+976], r12
 	add rbx, 8192
-220:
+222:
 	mov r8, 864
 	mov r9, 864
 	call {vg_brainpoolp320r1_mul_p}
@@ -2113,7 +1975,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov QWORD PTR [rdi+936], r12
 	sub rbx, 4096
 	cmp rbx, 4096
-	jae 220b
+	jae 222b
 	mov r8, 864
 	mov r9, 944
 	call {vg_brainpoolp320r1_mul_p}
@@ -2629,7 +2491,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	mov rax, QWORD PTR [rdi+856]
 	mov QWORD PTR [rdi+736], rax
 	test rbx, rbx
-	jne 219b
+	jne 221b
 	mov rax, QWORD PTR [rdi+1704]
 	mov QWORD PTR [rdi+864], rax
 	mov rax, QWORD PTR [rdi+1712]
