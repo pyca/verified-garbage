@@ -130,6 +130,46 @@ theorem satW16 : ∃ s, (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.ins
     Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86_64.abi,
     X86_64.argRegs, satStateW, satState] [satStateW, satState] using satStateW
 
+/-- `ecdhX86_64` with `vg_ecdh_p521`'s working space, 16 KiB. -/
+def ecdhX86_64W : Contract X86_64.isa where
+  pre s :=
+    let out : Region := ⟨s.gpr .rdi, 66⟩
+    let d : Region := ⟨s.gpr .rsi, 66⟩
+    let peer : Region := ⟨s.gpr .rdx, 133⟩
+    let scratch : Region := ⟨s.gpr .rcx, 16384⟩
+    let ret : Region := ⟨s.gpr .rsp, 8⟩
+    s.rd = [d, peer] ∧ s.wr = [out, scratch] ∧ out.Disjoint scratch ∧ out.Disjoint d ∧
+      out.Disjoint peer ∧ d.Disjoint scratch ∧ peer.Disjoint scratch ∧
+      ret.Disjoint out ∧ ret.Disjoint scratch ∧
+      (s.gpr .rdi).toNat + 66 ≤ 2 ^ 64 ∧ (s.gpr .rcx).toNat + 16384 ≤ 2 ^ 64
+  post := ecdhX86_64.post
+  pub := ecdhX86_64.pub
+
+theorem impliesW : ecdhX86_64W.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 0
+    Spec.Ecdh.P521.scratchWords) := by
+  exact
+    { pre := by
+        sig_implies_pre [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86_64.abi,
+          X86_64.argRegs, ecdhX86_64W, ecdhX86_64, ex]
+      post := by
+        intro s s' _ h
+        sig_post [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86_64.abi,
+          X86_64.argRegs, ecdhX86_64W, ecdhX86_64, ex]
+        simp only [ecdhX86_64W, ecdhX86_64, ex, Spec.P521.curve] at h
+        revert h
+        generalize Spec.Ecdh.exchange _ _ _ = q
+        rcases q with _ | z <;> exact id
+      pub := by
+        sig_implies_pub [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86_64.abi,
+          X86_64.argRegs, ecdhX86_64W, ecdhX86_64, ex]
+      sat := by
+        sig_implies_sat [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86_64.abi,
+          X86_64.argRegs, satStateW, satState] [satStateW, satState] using satStateW }
+
 /-- Code proven with 8 KiB of working space, with `vg_ecdh_p521`'s. -/
 theorem verified_wide {c : Prog isa} {stack : Nat}
     (h : Verified X86_64.target c

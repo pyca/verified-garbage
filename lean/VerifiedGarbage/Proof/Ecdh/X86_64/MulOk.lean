@@ -60,6 +60,24 @@ def MulOk (c : Cfg) (mq : Prog isa) (W : List (Nat × Nat)) : Prop :=
     ∀ {rest : Prog isa} {R : State → Prop}, (∀ s', MulPostW c W base P k s s' → WP isa rest s' R) →
     WP isa (.seq mq.inline (.seq c.pPow.inline rest)) s R
 
+/-- `MulOk`, for a multiplication that also writes beyond `size`: the state
+it starts from may also write the working space at lengths `Z`. -/
+def MulOkX (c : Cfg) (mq : Prog isa) (W : List (Nat × Nat)) (Z : List Nat) : Prop :=
+  ∀ {base : Addr} {s : State}, Scr s base size → (∀ z ∈ Z, Scr s base z) →
+    ∀ {g : Reg → BitVec 64}, Fixed c base g s.mem → sv c base s BP = c.mont c.C.b →
+    ∀ {P : Point c.C}, onCurve c.C P = true → sv c base s PX < c.C.p → sv c base s PY < c.C.p →
+    Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
+      (tmv c.C c.n base s (c.sl ONEP)) P →
+    sv c base s RX = 0 → sv c base s RY = c.mont 1 → sv c base s RZ = 0 →
+    ∀ {k : Nat}, sv c base s K = k → k < 2 ^ (8 * c.C.len) →
+    (∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) →
+    ∀ {rest : Prog isa} {R : State → Prop}, (∀ s', MulPostW c W base P k s s' → WP isa rest s' R) →
+    WP isa (.seq mq.inline (.seq c.pPow.inline rest)) s R
+
+theorem MulOk.x {mq : Prog isa} {W : List (Nat × Nat)} (h : MulOk c mq W) (Z : List Nat) :
+    MulOkX c mq W Z :=
+  fun hs _ => h hs
+
 /-- What the exchange needs of the areas `W` the multiplication writes: they
 keep the constants, `d` and the flag. -/
 structure MulW (c : Cfg) (W : List (Nat × Nat)) : Prop where

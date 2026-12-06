@@ -224,6 +224,22 @@ structure EPre (c : Cfg) (s : State) : Prop where
   out_fit : (s.gpr .rdi).toNat + c.C.len ≤ 2 ^ 64
   sc_fit : (s.gpr .rcx).toNat + size ≤ 2 ^ 64
 
+/-- `EPre`, where the code may also write the working space at lengths `Z`
+(a multiplication that uses more of it than `size`). -/
+structure EPreX (c : Cfg) (Z : List Nat) (s : State) : Prop where
+  rd : s.rd = [⟨s.gpr .rsi, c.C.len⟩, ⟨s.gpr .rdx, 1 + 2 * c.C.len⟩]
+  wr : s.wr = [⟨s.gpr .rdi, c.C.len⟩, ⟨s.gpr .rcx, size⟩] ++ Z.map fun z => ⟨s.gpr .rcx, z⟩
+  out_sc : Region.Disjoint ⟨s.gpr .rdi, c.C.len⟩ ⟨s.gpr .rcx, size⟩
+  d_sc : Region.Disjoint ⟨s.gpr .rsi, c.C.len⟩ ⟨s.gpr .rcx, size⟩
+  peer_sc : Region.Disjoint ⟨s.gpr .rdx, 1 + 2 * c.C.len⟩ ⟨s.gpr .rcx, size⟩
+  out_fit : (s.gpr .rdi).toNat + c.C.len ≤ 2 ^ 64
+  sc_fit : (s.gpr .rcx).toNat + size ≤ 2 ^ 64
+  z_fit : ∀ z ∈ Z, (s.gpr .rcx).toNat + z ≤ 2 ^ 64
+
+theorem EPre.toX {s : State} (h : EPre c s) : EPreX c [] s :=
+  ⟨h.rd, by rw [h.wr, List.map_nil, List.append_nil], h.out_sc, h.d_sc, h.peer_sc, h.out_fit, h.sc_fit,
+    fun _ hz => absurd hz List.not_mem_nil⟩
+
 /-- The private key. -/
 abbrev dk (c : Cfg) (s₀ : State) : Nat := ofBytes (Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .rsi) c.C.len)
 
@@ -309,10 +325,10 @@ theorem exchangeWith_inline (c : Cfg) (mq : Prog isa) : (Impl.Ecdh.X86_64.Cfg.ex
   rfl
 
 /-- `vg_ecdh_<curve>`, with a scalar multiplication `mq` computing `[d]P`
-(`MulOk`) and writing only `W` (`MulW`), computes the specification's shared
+(`MulOkX`) and writing only `W` (`MulW`), computes the specification's shared
 secret and restores the callee-saved registers. -/
-theorem exchangeWith_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : List (Nat × Nat)}
-    (hmq : MulOk c mq W) (hW : MulW c W) {s₀ : State} (hp : EPre c s₀) :
+theorem exchangeWithX_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : List (Nat × Nat)} {Z : List Nat}
+    (hmq : MulOkX c mq W Z) (hW : MulW c W) {s₀ : State} (hp : EPreX c Z s₀) :
     WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq).inline s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost c s₀ s' := by
   have h0 := hc.n0
@@ -387,7 +403,9 @@ theorem exchangeWith_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : L
   obtain hk₄ : sv c (s₀.gpr .rcx) s₄ K = sv c (s₀.gpr .rcx) s₂ K := by
     rw [e₄ (by decide) (by decide) (by decide), e₃ (by decide) (by decide) (by decide)]
   -- `[d]P`, then `Z^(p-2)`.
-  refine hmq hs₄ F₄
+  refine hmq hs₄ (fun z hz => ⟨hs₄.rdi, by
+      rw [wr₄, k₃.wr, S₂.wr, k₁.2.2.2, hp.wr]; exact List.mem_append_right _ (List.mem_map.mpr ⟨z, hz, rfl⟩),
+      hp.z_fit z hz⟩) F₄
     (by rw [e₄ (by decide) (by decide) (by decide)]; exact bp₃)
     (peerPt_onCurve hc _ _ _) px_lt py_lt
     (peerPt_rep hC _ _ _ px py |> fun h => by
@@ -465,6 +483,13 @@ theorem exchangeWith_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : L
       · rw [← hD₅]; exact h.1.2.2
     rw [ite_eq_right hcond]
     exact ⟨by rw [rax, hok]; rfl, by rw [bytes, hok]; rfl⟩
+
+/-- `exchangeWithX_ok`, for a multiplication that writes only within `size`. -/
+theorem exchangeWith_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : List (Nat × Nat)}
+    (hmq : MulOk c mq W) (hW : MulW c W) {s₀ : State} (hp : EPre c s₀) :
+    WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq).inline s₀ fun s' =>
+      (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost c s₀ s' :=
+  exchangeWithX_ok hc hC (hmq.x []) hW hp.toX
 
 /-- `vg_ecdh_<curve>`, by the window method or the ladder (`mulQ_ok`), given
 that a curve calling `vg_<curve>_mul` has four words and that function no calls. -/

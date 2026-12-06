@@ -1015,6 +1015,44 @@ theorem first_ok {M : Impl.Mont.Mod} (h : MP M) {P : Point Cv} {s : State} (hs :
 
 /-! ## A digit -/
 
+/-- The mask of a negative digit (of four bits). -/
+def msk (e : Nat) : Nat := if 8 ≤ e then 0 else 2 ^ 64 - 1
+
+def digitA : List Instr :=
+  [.mov .rdx (.reg .rbx), .shift .shr .rdx 1, .alu .add .rdx (.reg .rdi), .mov .rax (.mem (at_ .rdx DG)),
+    .mov .rcx (.reg .rbx), .alu .and .rcx (.imm 1), .shift .shl .rcx 2, .alu .add .rcx (.imm 1), .shiftx .shrx .rax .rax .rcx,
+    .alu .and .rax (.imm 15)]
+theorem nib_num (N j : Nat) : N / 2 ^ (8 * (j / 2)) % 2 ^ 64 / 2 ^ (4 * (j % 2) + 1) % 2 ^ 4 = N / 2 / 16 ^ j % 16 := by
+  have h4 : 2 ^ 64 = 2 ^ (4 * (j % 2) + 1) * 2 ^ (64 - (4 * (j % 2) + 1)) := by rw [← Nat.pow_add]; congr 1; omega
+  have h5 : 16 ^ j = 2 ^ (4 * j) := (Nat.pow_mul 2 4 j).symm
+  have h6 : 2 * 2 ^ (4 * j) = 2 ^ (8 * (j / 2)) * 2 ^ (4 * (j % 2) + 1) := by rw [Nat.mul_comm, ← Nat.pow_succ, ← Nat.pow_add]; congr 1; omega
+  rw [h4, Nat.mod_mul_right_div_self, Nat.mod_mod_of_dvd _ (Nat.pow_dvd_pow 2 (by omega)), Nat.div_div_eq_div_mul, Nat.div_div_eq_div_mul, h5, h6]
+
+theorem digitA_ok {s : State} (hs : Scr s base 8192) {j N : Nat} (hj : j < 131) (hb : s.gpr .rbx = BitVec.ofNat 64 j) (hN : wordsVal s.mem base 1288 10 = N) :
+    WP isa (.block digitA) s fun t => (t.gpr .rax = BitVec.ofNat 64 (N / 2 / 16 ^ j % 16) ∧ t.mem = s.mem) ∧ KeepRegs [.rax, .rcx, .rdx] s t := by
+  have r := in_rd hs (d := 1288 + j / 2) (n := 8) (by omega) (by decide)
+  have u := uword (m := s.mem) (base := base) (d := 1288) (b := j / 2) (n := 10) (by omega)
+  rw [hN] at u
+  have e1 : ∀ j < 131, BitVec.ofNat 64 j >>> 1 = BitVec.ofNat 64 (j / 2) := by decide
+  have e2 : ∀ j < 131, ((BitVec.ofNat 64 j &&& 1) <<< 2 + 1) = BitVec.ofNat 64 (4 * (j % 2) + 1) := by decide
+  have e1' := e1 j hj
+  have e2' := e2 j hj
+  have e3 : ∀ (a : BitVec 64), a + base + BitVec.ofNat 64 1288 = base + (a + BitVec.ofNat 64 1288) := fun a => by rw [BitVec.add_comm a, BitVec.add_assoc]
+  have e4 : BitVec.ofNat 64 (j / 2) + BitVec.ofNat 64 1288 = BitVec.ofNat 64 (1288 + j / 2) := by rw [← BitVec.ofNat_add, Nat.add_comm]
+  have hv : word s.mem base (1288 + j / 2) >>> (4 * (j % 2) + 1) &&& 15 = BitVec.ofNat 64 (N / 2 / 16 ^ j % 16) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_and, BitVec.toNat_ushiftRight, u, Nat.shiftRight_eq_div_pow, show (15 : BitVec 64).toNat = 2 ^ 4 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
+      BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := N / 2 / 16 ^ j % 16) (by omega)]
+    exact nib_num N j
+  refine wpk _ ?_ rfl
+  unfold digitA
+  have k0 : DG = 1288 := rfl
+  have e5 : BitVec.signExtend 64 (1 : BitVec 32) = 1 := by decide
+  have e6 : BitVec.signExtend 64 (15 : BitVec 32) = 15 := by decide
+  xrun [ea_at, hs.rdi, hb, k0, e1', e3, e4, r, execShiftx, e5, e6, e2']
+  rw [← hv, BitVec.toNat_ofNat, Nat.mod_mod_of_dvd _ (by decide), Nat.mod_eq_of_lt (a := 4 * (j % 2) + 1) (by omega)]
+  rfl
+
 def digitB : List Instr :=
   [.mov .r9 (.reg .rax), .shift .shr .r9 3, .alu .sub .r9 (.imm 1), .alu .xor .rax (.reg .r9),
     .alu .and .rax (.imm 7), .alu .add .rax (.imm 1), .mov .r8 (.reg .rax), .mov .rdx (.reg .rdi),
@@ -1164,6 +1202,12 @@ def AccK (v : Prop) (Q : Point Cv) (t : State) : Prop :=
 
 theorem Vs.un {s t : State} (hs : s.gpr .rdi = base) (v : Vs par s t) : Unch base [(3616, 2272)] s.mem t.mem := by
   have := v.mem; rw [hs] at this; exact this
+
+theorem r11_ok (s : State) : WP isa (.block [.mov32 .r11 (.imm 4)]) s fun t => (t.gpr .r11 = BitVec.ofNat 64 4 ∧ t.mem = s.mem) ∧ KeepRegs [.r11] s t := by
+  refine wpk _ ?_ rfl
+  xrun []
+
+theorem pw131 : 16 ^ 131 - 1 = 2 ^ 524 - 1 := by decide +kernel
 
 /-- Four doublings. -/
 theorem dbls_ok (hC : Law Cv) (ha : AM3 Cv) (h2 : (2 : Fe Cv) ≠ 0) {P : Point Cv} (hP : onCurve Cv P = true) {s₀ s : State} {k : Nat} (hf : LFix base P k s₀.mem)

@@ -6,14 +6,15 @@ public import VerifiedGarbage.Impl.Weierstrass.X86_64.Window
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.WinJacOdd
 
 /-!
-# P-521 on x86-64 with AVX512_IFMA: scalar multiplication by odd 4-bit windows
+# P-521 on x86-64 with AVX512_IFMA: scalar multiplication by odd 5-bit windows
 
-`[k]P` for an odd `k`, in vectors (`P521.lean`): `k` is `131` odd digits of
-4 bits, the highest of them 1, and each other one is four doublings and an
-addition from a table of `P`, `3 P`, …, `15 P`. The table is of limbs, in
+`[k]P` for an odd `k`, in vectors (`P521.lean`): `k` is `105` odd digits of
+5 bits, the highest of them 1, and each other one is five doublings and an
+addition from a table of `P`, `3 P`, …, `31 P`. The table is of limbs, in
 affine coordinates, and the vectors make it too: `2 P` is added to `P`, then to
 each sum, with one `Z` for both (co-Z additions, `tadd`), and one inversion
-gives every sum's `Z⁻¹`, the last sum first (`tback`).
+gives every sum's `Z⁻¹`, the last sum first (`tback`). Verification's table
+(`P521Joint.lean`) is the first eight entries of such a table.
 -/
 
 @[expose] public section
@@ -146,22 +147,23 @@ def getE : List Instr := (List.range 11).map fun i => lds 11 SLOTS i SE i
 /-- `ymm0`–`ymm10` into slot `ST`, with lanes 2 and 3 zero. -/
 def ent : List Instr := limbs 11 [mk 31 3] fun i => [pan i i 31, sts 11 SLOTS ST i i]
 
-/-- The sums `3 P`, `5 P`, …, `15 P`, each as `[X, Y, u, _]` where its `Z` is the one before's times `u`. -/
-def tfwd : Prog isa :=
+/-- The sums `3 P`, `5 P`, …, of which there are `n`, each as `[X, Y, u, _]` where its `Z` is the one before's times `u`. -/
+def tfwd (n : Nat) : Prog isa :=
   .seq (.block getE) <| .seq tdbl <| .seq (.block [.alu32 .xor .rbx (.reg .rbx)]) <|
-  .loop (.seq tadd (.block (tptr ++ tput ++ [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm 7)]))) .ne
+  .loop (.seq tadd (.block (tptr ++ tput ++ [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 n))]))) .ne
 
 /-- The sums in affine coordinates, the last first, from the inverse of the last's `Z` in lane 0 of slot `SE`. -/
-def tback : Prog isa :=
-  .seq (.block [.mov32 .rbx (.imm 7)]) <|
+def tback (n : Nat) : Prog isa :=
+  .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 n))]) <|
   .loop (.seq (.block ([.alu .sub .rbx (.imm 1)] ++ tptr ++ tget)) <| .seq taff <| .block (ent ++ tput ++ [.alu .test .rbx (.reg .rbx)])) .ne
 
 /-- `P`, out of Montgomery's form, into slot `SE`, as `(x, y, 0, 1)`. -/
 def point (M : Mod) : Prog isa := .seq (fprogB M [.mul S1 PX S4, .mul S2 PY S4]) toV
 
-def vtab (M : Mod) (inv : Prog isa) : Prog isa :=
-  .seq (.block (setConst 18 S3 (2 ^ 576) ++ setConst 34 KB knum)) <| .seq (point M) <| .seq tfwd <| .seq (.block (tz 11 SLOTS)) <| .seq (toW M) <|
-  .seq inv <| .seq (fprogB M [.mul S1 ACC S4, .add S1 S1 S1]) <| .seq toV tback
+/-- The table of `P`, `3 P`, …, `(2 n + 1) P`. -/
+def vtab (M : Mod) (inv : Prog isa) (n : Nat) : Prog isa :=
+  .seq (.block (setConst 18 S3 (2 ^ 576) ++ setConst 34 KB knum)) <| .seq (point M) <| .seq (tfwd n) <| .seq (.block (tz 11 SLOTS)) <|
+  .seq (toW M) <| .seq inv <| .seq (fprogB M [.mul S1 ACC S4, .add S1 S1 S1]) <| .seq toV (tback n)
 
 /-! ## The loop -/
 
@@ -171,30 +173,32 @@ def ent0 (M : Mod) : Prog isa :=
 
 /-- The first entry, and the accumulator `P`. -/
 def first (M : Mod) : Prog isa :=
-  .seq (ent0 M) <| .seq (.block getE) <| .seq sqr4 <| .block (set1 11 SLOTS ++ ([.mov32 .rbx (.imm 130)] : List Instr))
+  .seq (ent0 M) <| .seq (.block getE) <| .seq sqr4 <| .block (set1 11 SLOTS ++ ([.mov32 .rbx (.imm 104)] : List Instr))
 
-/-- Digit `2 e - 15` for `j = rbx`: the entry of its magnitude in `r8`, and `r9` all ones if it is negative (`e < 8`). -/
+/-- Digit `2 e - 31` for `j = rbx`, where `e` is bits `5 j + 1` to `5 j + 5` of the number at `DG`: the entry of its magnitude
+in `r8`, and `r9` all ones if it is negative (`e < 16`). -/
 def digit : List Instr :=
-  [.mov .rdx (.reg .rbx), .shift .shr .rdx 1, .alu .add .rdx (.reg .rdi), .mov .rax (.mem (at_ .rdx DG)),
-    .mov .rcx (.reg .rbx), .alu .and .rcx (.imm 1), .shift .shl .rcx 2, .alu .add .rcx (.imm 1), .shiftx .shrx .rax .rax .rcx,
-    .alu .and .rax (.imm 15), .mov .r9 (.reg .rax), .shift .shr .r9 3, .alu .sub .r9 (.imm 1), .alu .xor .rax (.reg .r9),
-    .alu .and .rax (.imm 7), .alu .add .rax (.imm 1), .mov .r8 (.reg .rax), .mov .rdx (.reg .rdi),
+  [.mov .rcx (.reg .rbx), .shift .shl .rcx 2, .alu .add .rcx (.reg .rbx), .alu .add .rcx (.imm 1),
+    .mov .rdx (.reg .rcx), .shift .shr .rdx 3, .alu .add .rdx (.reg .rdi), .mov .rax (.mem (at_ .rdx DG)),
+    .alu .and .rcx (.imm 7), .shiftx .shrx .rax .rax .rcx,
+    .alu .and .rax (.imm 31), .mov .r9 (.reg .rax), .shift .shr .r9 4, .alu .sub .r9 (.imm 1), .alu .xor .rax (.reg .r9),
+    .alu .and .rax (.imm 15), .alu .add .rax (.imm 1), .mov .r8 (.reg .rax), .mov .rdx (.reg .rdi),
     .alu .add .rdx (.imm (BitVec.ofNat 32 TB)), .store (sc (KB + 248)) .r9]
 
 /-- The entry's `y` negated where the mask says so. -/
 def neg : List Instr := limbs 11 [.evLoad (v 30) (at_ .r10 240)] fun i =>
   [lds 11 SLOTS 16 SE i, pxr 17, psb 17 17 16, bl 16 17 30, sts 11 SLOTS SE i 16]
 
-/-- Iteration `j = rbx - 1`: `R = 16 R + [d_j]P`. -/
+/-- Iteration `j = rbx - 1`: `R = 32 R + [d_j]P`. -/
 def step (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
-  .seq (.block (([.alu .sub .rbx (.imm 1)] : List Instr) ++ digit ++ selPassY SLOTS 8 352 11 (qY 22) ++ neg ++ load 11 SLOTS ++
-    ([.mov32 .r11 (.imm 4)] : List Instr))) <|
+  .seq (.block (([.alu .sub .rbx (.imm 1)] : List Instr) ++ digit ++ selPassY SLOTS 16 352 11 (qY 22) ++ neg ++ load 11 SLOTS ++
+    ([.mov32 .r11 (.imm 5)] : List Instr))) <|
   .seq (.loop (.seq (f "double" dbl) (.block [.alu .sub .r11 (.imm 1)])) .ne) <|
   .seq (f "add" add) (.block [.alu .test .rbx (.reg .rbx)])
 
 /-- `[k]P` into `R`, in projective coordinates, for the odd `k` at `KS`. -/
 def vwindow (M : Mod) (inv : Prog isa) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
-  .seq (f "table" (vtab M inv)) <| .seq (first M) <| .seq (.block (WinCfg.addConst 9 KS DG (2 ^ 524 - 1) ++ ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KB))] : List Instr))) <|
+  .seq (f "table16" (vtab M inv 15)) <| .seq (first M) <| .seq (.block (WinCfg.addConst 9 KS DG (2 ^ 525 - 1) ++ ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KB))] : List Instr))) <|
   .seq (.loop (step f) .ne) <| .seq (.block (out1 11 SLOTS)) <| .seq (toW M) <|
   fprogB M [.mul RX RX RZ, .mul S1 RZ RZ, .mul RZ S1 RZ]
 
