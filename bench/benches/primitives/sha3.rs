@@ -82,13 +82,13 @@ pub fn bench(c: &mut Criterion) {
             assert_eq!(x.0[2 * i + 1], b[i], "lane {i} b");
         }
         let mut g = c.benchmark_group("keccak-proto");
-        g.bench_function("scalar-twice", |bn| {
+        g.bench_function("verified-garbage/scalar-twice", |bn| {
             bn.iter(|| {
                 proto::scalar(black_box(&mut a));
                 proto::scalar(black_box(&mut b));
             })
         });
-        g.bench_function("x2", |bn| bn.iter(|| proto::x2(black_box(&mut x))));
+        g.bench_function("verified-garbage/x2", |bn| bn.iter(|| proto::x2(black_box(&mut x))));
         g.finish();
     }
 }
