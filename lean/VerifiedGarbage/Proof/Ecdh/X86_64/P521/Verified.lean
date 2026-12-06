@@ -35,6 +35,10 @@ meta import VerifiedGarbage.Proof.P521.X86_64.TaintSumsWin
 meta import VerifiedGarbage.Proof.Ecdh.X86_64.P521.Lit
 meta import VerifiedGarbage.Impl.Ecdh.P521.X86_64
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJLoop
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+import VerifiedGarbage.Proof.Framework.KernelRfl
+meta import VerifiedGarbage.Proof.Framework.KernelRfl
 
 /-!
 # ECDH over P-521 on x86-64: `Verified`
@@ -76,7 +80,12 @@ theorem post_of {s s' : State} (h : EPost p521 s s') : ecdhX86_64.post s s' := b
 large enough that the two in one would leave `ecdh_x86` little of its
 budget. -/
 
-theorem ecdh_inlineOk : exchangeP521.InlineOk = true := by lit_decide
+/-- Calls two deep: the end of the complete additions, and the products. -/
+theorem ecdh_inlineOk : exchangeP521.InlineOkN 2 = true := by lit_decide
+
+/-- The code with every call inlined is the code its proofs run, with only the
+products' calls inlined. -/
+theorem ecdh_inlineAll : exchangeP521.inlineAll = exchangeP521F.inline := by kernel_rfl
 
 /-- The exchange `code` of the curve `c`, P-521 with any multiplication, meets the contract if it meets
 the proof's postcondition, restoring the callee-saved registers. -/
@@ -116,10 +125,14 @@ theorem ecdh_x86_of {c : Cfg} {code : Prog isa} {s : State}
 
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (s : State) (hs : ecdhX86_64.pre s) :
-    ∃ t s', Exec isa exchangeP521.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
-  ecdh_x86_of (exchangeWith_ok (c := p521) (p521_ok hI).toBaseCfgOk hL
-      (mulQJ4_ok (p521_ok hI) (by decide) hL hO (by decide +kernel)) (mulQJ4_w (p521_ok hI)) (pre_of hs))
-    (fun _ _ => post_of) ecdh_inlineOk (by lit_decide) hs
+    ∃ t s', Exec isa exchangeP521.inlineAll s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
+  ecdh_abi_of
+    (by
+      rw [ecdh_inlineAll]
+      exact exchangeWith_ok (c := p521) (p521_ok hI).toBaseCfgOk hL
+        (mulQJ4_ok (p521_ok hI) (by decide) hL hO (by decide +kernel)) (mulQJ4_w (p521_ok hI)) (pre_of hs))
+    (fun _ _ => post_of) (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk) (Code.noCalls_inlineAll ecdh_inlineOk)
+    (Code.allInstrs_inlineAll (by lit_decide)) hs
 
 theorem ecdh_ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP521 := by
   obtain ⟨_, hc⟩ : ∃ h, (taintS.check (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]) exchangeP521 h).isSome = true := by
@@ -136,29 +149,29 @@ theorem ecdh_ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP521 :=
   · exact h4
   · exact h0
 
-/-- The contract with 8 bytes of stack, for the calls' return address. -/
-theorem implies8 :
-    ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 8) :=
-  implies.stack8_abi (by
+/-- The contract with 16 bytes of stack, for the calls' return addresses. -/
+theorem impliesBase16 :
+    ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16) :=
+  implies.stack16_abi (by
     sig_implies_sat [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
       Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.EcKey.scratchWords, X86_64.abi,
       X86_64.argRegs, satState] [satState] using satState)
 
-/-- The output is apart from the calls' return address. -/
+/-- The output is apart from the calls' return addresses. -/
 theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 8).pre s)
-    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies8.pre s hs
-  have hb := Clear.wr_bytes (Sig.clear_of_pre hs) (p := s.gpr .rdi) (n := 66)
+    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16).pre s)
+    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+  obtain ⟨-, hwr, -⟩ := impliesBase16.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := 66)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) :
-    Verified X86_64.target exchangeP521 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 8
+    Verified X86_64.target exchangeP521 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16
       Spec.Ecdh.P521.scratchWords) :=
-  verified_wide (Verified.of_inline_ct ecdh_inlineOk (ecdh_x86 hL hI hO) ecdh_ct implies8
-    (fun _ h => Sig.clear_of_pre h) ecdh_patch) satW8
+  verified_wide (Verified.of_inlineAll_ct ecdh_inlineOk (by decide) (ecdh_x86 hL hI hO) ecdh_ct impliesBase16
+    (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch) satW16
 
 /-! ## Without secret residue -/
 
@@ -169,10 +182,10 @@ theorem exchange_codeSp : exchangeP521.all (fun i => !VG.X86_64.isa.writesSp i) 
 meets its contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521 (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi 8) 32 :=
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521 (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi)
     { code := exchangeP521
-      stack := 8
+      stack := 16
       verified := ecdh_verified hL hI hO
       spSafe := exchange_codeSp } .sse
       (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.scratchWords)
