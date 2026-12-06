@@ -272,13 +272,17 @@ vg_mlkem768_encaps_h_body:
 	bne %cr0, 28b
 	li %r25, 0
 29:
-	stb %r26, 1280(%r31)
-	stb %r25, 1281(%r31)
+	rldicr %r7, %r25, 8, 55
+	add %r7, %r7, %r26
+	addi %r8, %r7, 256
 	addi %r3, %r31, 1248
 	addi %r4, %r31, 15360
-	addi %r5, %r31, 16384
-	bl {vg_mlkem_sample_ntt}
+	addi %r5, %r31, 26624
+	addi %r6, %r31, 27648
+	bl {vg_mlkem_sample_ntt_x2}
 	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	std %r4, 1288(%r31)
 	cmpldi %cr0, %r3, 0
 	beq %cr0, 210f
 	addi %r4, %r31, 15360
@@ -296,8 +300,50 @@ vg_mlkem768_encaps_h_body:
 	bl {vg_mlkem_multiply_add_ntts}
 	addi %r25, %r25, 1
 	addi %r0, %r25, -3
+	ld %r3, 1288(%r31)
+	cmpldi %cr0, %r3, 0
+	beq %cr0, 212f
+	addi %r4, %r31, 26624
+	b 213f
+212:
+	rldicr %r4, %r25, 10, 53
+	add %r4, %r31, %r4
+	addi %r4, %r4, 5120
+213:
+	addi %r3, %r31, 13312
+	rldicr %r5, %r25, 10, 53
+	add %r5, %r31, %r5
+	addi %r5, %r5, 5120
+	addi %r6, %r31, 18432
+	bl {vg_mlkem_multiply_add_ntts}
+	addi %r25, %r25, 1
+	addi %r0, %r25, -2
 	cmpldi %cr0, %r0, 0
 	bne %cr0, 29b
+	stb %r26, 1280(%r31)
+	stb %r25, 1281(%r31)
+	addi %r3, %r31, 1248
+	addi %r4, %r31, 15360
+	addi %r5, %r31, 16384
+	bl {vg_mlkem_sample_ntt}
+	and %r24, %r24, %r3
+	cmpldi %cr0, %r3, 0
+	beq %cr0, 214f
+	addi %r4, %r31, 15360
+	b 215f
+214:
+	rldicr %r4, %r25, 10, 53
+	add %r4, %r31, %r4
+	addi %r4, %r4, 5120
+215:
+	addi %r3, %r31, 13312
+	rldicr %r5, %r25, 10, 53
+	add %r5, %r31, %r5
+	addi %r5, %r5, 5120
+	addi %r6, %r31, 18432
+	bl {vg_mlkem_multiply_add_ntts}
+	addi %r25, %r25, 1
+	addi %r0, %r25, -3
 	addi %r3, %r31, 13312
 	addi %r4, %r31, 18432
 	bl {vg_mlkem_inv_ntt}
@@ -320,14 +366,14 @@ vg_mlkem768_encaps_h_body:
 	addi %r3, %r31, 13312
 	li %r4, 0
 	li %r5, 256
-212:
+216:
 	stw %r4, 0(%r3)
 	addi %r3, %r3, 4
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 212b
+	bne %cr0, 216b
 	li %r25, 0
-213:
+217:
 	addi %r3, %r31, 13312
 	rldicr %r4, %r25, 10, 53
 	add %r4, %r31, %r4
@@ -340,7 +386,7 @@ vg_mlkem768_encaps_h_body:
 	addi %r25, %r25, 1
 	addi %r0, %r25, -3
 	cmpldi %cr0, %r0, 0
-	bne %cr0, 213b
+	bne %cr0, 217b
 	addi %r3, %r31, 13312
 	addi %r4, %r31, 18432
 	bl {vg_mlkem_inv_ntt}

@@ -153,10 +153,20 @@ def sampleTry (N : Nat) : Prog isa :=
   (.seq (.seq (.block (squeezeArgs (3 * N))) (.call "vg_keccak_squeeze_scratch" Impl.Sha3.PPC64LE.Stream.squeeze))
     (sampleLoops N))))
 
+/-- After the first try: the second if the first left `j < 256`, and the
+return value. -/
+def sampleRest : Prog isa :=
+  .seq (.block [.lsr .d .r0 .r5 8])
+  (.seq (.ite (.zero .d .r0) (sampleTry 280) (.block [])) (.block sampleEnd))
+
 def sampleNTT : Prog isa :=
-  .seq (.block sampleSave)
-  (.seq (sampleTry 168)
-  (.seq (.block [.lsr .d .r0 .r5 8])
-  (.seq (.ite (.zero .d .r0) (sampleTry 280) (.block [])) (.block sampleEnd))))
+  .seq (.block sampleSave) (.seq (sampleTry 168) sampleRest)
+
+/-- `vg_mlkem_sample_ntt_from(seed = r3, a = r4, scratch = r5) -> r3`:
+`vg_mlkem_sample_ntt` with the first try's 504 bytes of XOF output already
+at `scratch + 840`, which a caller that runs two streams side by side
+(`Impl/MlKem/PPC64LE/Pair.lean`) computes. -/
+def sampleFrom : Prog isa :=
+  .seq (.block sampleSave) (.seq (sampleLoops 168) sampleRest)
 
 end VG.Impl.MlKem.PPC64LE

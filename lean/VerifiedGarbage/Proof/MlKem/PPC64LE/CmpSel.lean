@@ -122,8 +122,8 @@ theorem cmpArgs_ok {K : KemLay} (hK : K.WF) {s : State} {P C : Addr} (h31 : s.gp
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
   have hc := hK.ct
   have hi := hK.cin
-  have e1 : K.oCt < 32768 := by simp only [oCin] at hc hi; omega_arith
-  have e2 : K.ctLen < 32768 := by simp only [oCin] at hi; omega_arith
+  have e1 : K.oCt < 32768 := by simp only [oCin, oA1] at hc hi; omega_arith
+  have e2 : K.ctLen < 32768 := by simp only [oCin, oA1] at hi; omega_arith
   prun [e1, e2, h31, h28]
   and_intros
   all_goals first
@@ -146,7 +146,7 @@ theorem compare_ok {K : KemLay} (hK : K.WF) {s : State} {P C : Addr} (h31 : s.gp
     have h2 := hK.k1
     have : 0 < K.uLen * K.k := Nat.mul_pos (by simp only [KemLay.uLen]; omega_arith) (by omega_arith)
     simp only [KemLay.ctLen]; omega_arith
-  have c2 : K.ctLen < 2 ^ 64 := by have := hK.cin; simp only [oCin] at this; omega_arith
+  have c2 : K.ctLen < 2 ^ 64 := by have := hK.cin; simp only [oCin, oA1] at this; omega_arith
   refine WP.seq (WP.mono (cmpArgs_ok hK h31 h28) fun s₁ ⟨g3, g4, g12, g26, cs, m, rd, wr, sp⟩ => ?_)
   refine wp_loop_nz (CmpInv C (P + BitVec.ofNat 64 K.oCt) K.ctLen s₁) (N := K.ctLen) c1
     (fun k hk s h => cmp_step c2 (by rw [rd, wr]; exact cr) hk h)

@@ -1250,15 +1250,45 @@ theorem test_ok {N : Nat} {s₀ s : State} (hp : Pre s₀) (h : Inv N s₀ N s) 
   rw [r0, h.ls.r5, ret_val h.ls.len]
   by_cases e : (Ls s₀ N).length = 256 <;> simp [e]
 
-theorem correct {s₀ : State} (hp : Pre s₀) : WP isa sampleNTT s₀ (Done s₀) := by
-  refine WP.seq (WP.mono (save_env hp) fun s₁ h₁ => WP.seq ?_)
-  refine WP.mono (try_ok hp (N := 168) (by decide) (by decide) h₁) fun s₂ h₂ => WP.seq ?_
-  refine WP.mono (test_ok hp h₂) fun s₃ ⟨h₃, z⟩ => WP.seq ?_
+/-- After the first try: the second, if needed, and the return value. -/
+theorem rest_ok {s₀ s₂ : State} (hp : Pre s₀) (h₂ : Inv 168 s₀ 168 s₂) : WP isa sampleRest s₂ (Done s₀) := by
+  refine WP.seq (WP.mono (test_ok hp h₂) fun s₃ ⟨h₃, z⟩ => WP.seq ?_)
   refine WP.ite _ (eval_zero _ _) (fun e => ?_) (fun e => ?_)
   · exact WP.mono (try_ok hp (N := 280) (by decide) (by decide) h₃.ls.env) fun s₄ h₄ => end_ok hp h₄.ls
   · have hl : (Ls s₀ 168).length = 256 := by rw [z] at e; simpa using e
     refine WP.block_nil (end_ok hp (N := 168) ?_)
     rw [Ls, sampleAfter_full (by rw [n_eq]; exact hl) 280 (by decide)]
     exact h₃.ls
+
+theorem correct {s₀ : State} (hp : Pre s₀) : WP isa sampleNTT s₀ (Done s₀) :=
+  WP.seq (WP.mono (save_env hp) fun _ h₁ =>
+    WP.seq (WP.mono (try_ok hp (N := 168) (by decide) (by decide) h₁) fun _ h₂ => rest_ok hp h₂))
+
+/-! ## `vg_mlkem_sample_ntt_from` -/
+
+/-- `vg_mlkem_sample_ntt_from`'s precondition: the first 504 bytes of XOF
+output are at `scratch + 840`. -/
+structure PreFrom (s₀ : State) : Prop where
+  pre : Pre s₀
+  buf : Spec.Sha3.bytesAt s₀.mem (S s₀ + BitVec.ofNat 64 840) 504 = xof (B s₀) 504
+
+/-- The registers saved, the XOF output kept. -/
+theorem save_from {s₀ : State} (hp : PreFrom s₀) : WP isa (.block sampleSave) s₀ fun s =>
+    SEnv s₀ s ∧ Spec.Sha3.bytesAt s.mem (S s₀ + BitVec.ofNat 64 840) 504 = xof (B s₀) 504 := by
+  have fs := hp.pre.fs
+  refine WP.mono (WP.and (save_env hp.pre) (save_ok hp.pre)) fun s ⟨h, ⟨_, _, _, _, _, _, _, _, m⟩⟩ => ⟨h, ?_⟩
+  have fr : Frame [⟨S s₀ + BitVec.ofNat 64 1680, 32⟩] s₀.mem s.mem := by
+    rw [m]
+    refine ((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ ?_).writeW (List.mem_singleton_self _) _ ?_).writeW
+      (List.mem_singleton_self _) _ ?_).writeW (List.mem_singleton_self _) _ ?_ <;>
+      exact Offset.contains _ (by omega_using []) (by omega_using []) (by omega_using [])
+  rw [bytesAt_frame fr (fun r hr => by
+    rw [List.mem_singleton] at hr; subst hr
+    exact s_disj hp.pre (by omega_using []) (by omega_using []) (by omega_using [])) (by decide)]
+  exact hp.buf
+
+theorem correctFrom {s₀ : State} (hp : PreFrom s₀) : WP isa sampleFrom s₀ (Done s₀) :=
+  WP.seq (WP.mono (save_from hp) fun _ ⟨h₁, hb⟩ =>
+    WP.seq (WP.mono (loops_ok hp.pre (N := 168) (by decide) (by decide) h₁ hb) fun _ h₂ => rest_ok hp.pre h₂))
 
 end VG.Proof.MlKem.PPC64LE.Sample

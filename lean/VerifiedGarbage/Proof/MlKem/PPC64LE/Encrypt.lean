@@ -198,8 +198,8 @@ structure EB where
 /-- What `encrypt` changes in `scratch` and the stack: the polynomials and the
 working spaces of the callees. -/
 abbrev encW0 (K : KemLay) : List (Nat × Nat × Nat) :=
-  [(0, 0, 840), (0, 984, 1), (0, 1056, 128), (0, 1248, 34), (0, 2048, 1024 * (3 * K.k + 5)), (0, K.oSample, 3072),
-    (1, 0, 48)]
+  [(0, 0, 840), (0, 984, 1), (0, 1056, 128), (0, 1248, 48), (0, 2048, 1024 * (3 * K.k + 5)), (0, K.oSample, 3072),
+    (0, oA1, 5776), (1, 0, 48)]
 
 /-- What `encrypt` changes. -/
 abbrev encW (K : KemLay) (b : EB) : List (Nat × Nat × Nat) := encW0 K ++ [(b.iC, b.oC, K.ctLen)]
@@ -284,7 +284,7 @@ theorem enc1_ok : WP isa (copy .r30 (384 * K.k) .r31 oSeed 32) s₀ fun s =>
   have hK := hp.wf
   have k4 := hK.k4
   have hs : sepB L.sizes (b.iE, b.oE + 384 * K.k, 32) (0, oSeed, 32) = true :=
-    sepB_mono (List.all_eq_true.mp hp.sE (0, 1248, 34) (by simp)) (inB_off (by offs)) (by decide)
+    sepB_mono (List.all_eq_true.mp hp.sE (0, 1248, 48) (by simp)) (inB_off (by offs)) (by decide)
   refine WP.mono (copyLo hL (bo := b.oE) (by decide) (by decide) hp.r30 hp.ctx.r31 (by omega_arith)
     (by decide) (by decide) (by decide) hs hp.wE hp.ctx.cw) fun s ⟨k, e⟩ =>
     ⟨(k.x _).subL hp.ctx (by kdecide), k.frame, e.trans ?_⟩

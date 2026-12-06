@@ -109,9 +109,9 @@ bl {vg_mlkem_decode_decompress}
 bne %cr0, 210b
 .base64 "AAAgOw=="
 211:
-.base64 "AAVfmwEFP5vgBH84ADyfOABAvzg="
-bl {vg_mlkem_sample_ntt}
-.base64 "OBgYfwAAIyg="
+.base64 "5EUnexTS53wAAQc54AR/OAA8nzgAaL84AGzfOA=="
+bl {vg_mlkem_sample_ntt_x2}
+.base64 "OBgYfzggGH8IBZ/4AAAjKA=="
 beq %cr0, 212f
 .base64 "ADyfOA=="
 b 213f
@@ -120,9 +120,29 @@ b 213f
 213:
 .base64 "ADR/OGRVJXsUKr98ABSlOABI3zg="
 bl {vg_mlkem_multiply_add_ntts}
-.base64 "AQA5O/3/GTgAACAo"
+.base64 "AQA5O/3/GTgIBX/oAAAjKA=="
+beq %cr0, 214f
+.base64 "AGifOA=="
+b 215f
+214:
+.base64 "ZFUkexQin3wAFIQ4"
+215:
+.base64 "ADR/OGRVJXsUKr98ABSlOABI3zg="
+bl {vg_mlkem_multiply_add_ntts}
+.base64 "AQA5O/7/GTgAACAo"
 bne %cr0, 211b
-.base64 "ADR/OABInzg="
+.base64 "AAVfmwEFP5vgBH84ADyfOABAvzg="
+bl {vg_mlkem_sample_ntt}
+.base64 "OBgYfwAAIyg="
+beq %cr0, 216f
+.base64 "ADyfOA=="
+b 217f
+216:
+.base64 "ZFUkexQin3wAFIQ4"
+217:
+.base64 "ADR/OGRVJXsUKr98ABSlOABI3zg="
+bl {vg_mlkem_multiply_add_ntts}
+.base64 "AQA5O/3/GTgANH84AEifOA=="
 bl {vg_mlkem_inv_ntt}
 .base64 "ADR/OGRVRHsUIp98ACCEOA=="
 bl {vg_mlkem_add}
@@ -131,15 +151,15 @@ bl {vg_mlkem_compress_encode}
 .base64 "AQBaO/3/GjgAACAo"
 bne %cr0, 29b
 .base64 "ADR/OAAAgDgAAaA4"
-214:
+218:
 .base64 "AACDkAQAYzj//6U4AAAlKA=="
-bne %cr0, 214b
+bne %cr0, 218b
 .base64 "AAAgOw=="
-215:
+219:
 .base64 "ADR/OGRVJHsUIp98AAiEOGRVJXsUKr98ABSlOABI3zg="
 bl {vg_mlkem_multiply_add_ntts}
 .base64 "AQA5O/3/GTgAACAo"
-bne %cr0, 215b
+bne %cr0, 219b
 .base64 "ADR/OABInzg="
 bl {vg_mlkem_inv_ntt}
 .base64 "ADR/OAAsnzg="
@@ -149,13 +169,13 @@ bl {vg_mlkem_add}
 .base64 "ADR/OAQAgDjAA7s4gADAOA=="
 bl {vg_mlkem_compress_encode}
 .base64 "AAB8OABMnzgAAIA5QARAOw=="
-216:
+220:
 .base64 "AACjiAAAxIh4MqV8eCuMfQEAYzgBAIQ4//9aOwAAOig="
-bne %cr0, 216b
+bne %cr0, 220b
 .base64 "//+MOeAPjHkAAGA4UBiMfZgDfzjABJ84kAO/6CAAQDs="
-217:
+221:
 .base64 "AADDiAAA5Ih4OsZ8OGDGfHg6xnwAAMWYAQBjOAEAhDgBAKU4//9aOwAAOig="
-bne %cr0, 217b
+bne %cr0, 221b
 .base64 "AAB4OIgDH+imAwh8SAMf61ADP+tYA1/rYAN/62gDn+twA7/reAPf64AD/+sgAIBO""#,
         vg_mlkem_decode_decompress = sym crate::mlkem1024::vg_mlkem_decode_decompress::vg_mlkem_decode_decompress,
         vg_mlkem_ntt = sym crate::mlkem1024::vg_mlkem_ntt::vg_mlkem_ntt,
@@ -168,7 +188,8 @@ bne %cr0, 217b
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mlkem_cbd2 = sym crate::mlkem1024::vg_mlkem_cbd2::vg_mlkem_cbd2,
-        vg_mlkem_sample_ntt = sym crate::mlkem1024::vg_mlkem_sample_ntt::vg_mlkem_sample_ntt,
+        vg_mlkem_sample_ntt_x2 = sym crate::mlkem1024::vg_mlkem_sample_ntt_x2::vg_mlkem_sample_ntt_x2,
+        vg_mlkem_sample_ntt = sym crate::mlkem768::vg_mlkem_sample_ntt::vg_mlkem_sample_ntt,
         vg_mlkem_add = sym crate::mlkem1024::vg_mlkem_add::vg_mlkem_add,
     )
 }
