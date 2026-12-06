@@ -87,6 +87,14 @@ mod vg_keccak_x2_ppc64le_rot_b;
 pub use vg_keccak_x2_ppc64le_rot_b::VG_KECCAK_X2_PPC64LE_ROT_B;
 
 #[rustfmt::skip]
+mod vg_mldsa_inv_ntt_ppc64le_zetas;
+pub use vg_mldsa_inv_ntt_ppc64le_zetas::VG_MLDSA_INV_NTT_PPC64LE_ZETAS;
+
+#[rustfmt::skip]
+mod vg_mldsa_ntt_ppc64le_zetas;
+pub use vg_mldsa_ntt_ppc64le_zetas::VG_MLDSA_NTT_PPC64LE_ZETAS;
+
+#[rustfmt::skip]
 mod vg_mlkem_cbd2_ppc64le_table;
 pub use vg_mlkem_cbd2_ppc64le_table::VG_MLKEM_CBD2_PPC64LE_TABLE;
 
