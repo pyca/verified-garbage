@@ -555,6 +555,14 @@ pub mod proto {
     pub fn x2cnt(s: &mut X2) {
         unsafe { crate::arch::proto::x2cnt(s.0.as_mut_ptr()) }
     }
+    /// Diagnostic variant.
+    pub fn x2fix(s: &mut X2) {
+        unsafe { crate::arch::proto::x2fix(s.0.as_mut_ptr()) }
+    }
+    /// Diagnostic variant.
+    pub fn x2chain(s: &mut X2) {
+        unsafe { crate::arch::proto::x2chain(s.0.as_mut_ptr()) }
+    }
     /// Applies the permutation to one state, with the verified scalar code.
     pub fn scalar(s: &mut [u64; 25]) {
         let mut scratch = [0u64; 32];
