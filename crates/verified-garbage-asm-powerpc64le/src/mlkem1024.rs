@@ -199,8 +199,8 @@ pub(crate) mod vg_mlkem_encode12;
 pub(crate) mod vg_mlkem_inv_ntt;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem_multiply_ntts.rs"]
-pub(crate) mod vg_mlkem_multiply_ntts;
+#[path = "internal/vg_mlkem_multiply_add_ntts.rs"]
+pub(crate) mod vg_mlkem_multiply_add_ntts;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_ntt.rs"]

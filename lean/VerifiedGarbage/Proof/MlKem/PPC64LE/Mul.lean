@@ -25,13 +25,14 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
 
 /-!
-# ML-KEM on PPC64LE: `vg_mlkem_multiply_ntts`
+# ML-KEM on PPC64LE: `vg_mlkem_multiply_add_ntts`
 
-The table of the `γᵢ` stored and the constant vectors made (`setup_ok`);
-then four pairs of coefficients per iteration. Each part of the loop body is
-symbolically executed once for any state: the rows loaded and split into
-even and odd coefficients (`mLoad_ok`), the even and odd results
-(`mEven_ok`, `mOdd_ok`) and the rows merged and stored (`mStore_ok`). Their
+`h ← h + f ∘ g`. The table of the `γᵢ` stored and the constant vectors made
+(`setup_ok`); then four pairs of coefficients per iteration. Each part of
+the loop body is symbolically executed once for any state: the rows of `f`,
+`g` and `h` loaded and split into even and odd coefficients (`mLoad_ok`,
+`mAcc_ok`), the odd and even results (`mOdd_ok`, `mEven_ok`) and the rows
+merged and stored (`mStore_ok`). Their
 words are the results of the pairs by `even_word` and `odd_word`: Barrett's
 reduction by `m = ⌊2³² / q⌋` of any word leaves less than `2q` (`bar_toNat`,
 from `shoup_bounds` with a zeta of one), and `min(x, x - q)` finishes it
@@ -80,11 +81,11 @@ theorem fix_bar (c : BitVec 32) : fix (bar c) = BitVec.ofNat 32 (c.toNat % 3329)
   obtain ⟨h1, h2⟩ := bar_toNat c
   rw [fix, minq h1, h2]
 
-/-- An even result: `(f₁g₁ mod q)·γ + f₀g₀`, reduced. -/
-theorem even_word {fe ge fo go γ : BitVec 32} (hfe : fe.toNat < 3329) (hge : ge.toNat < 3329)
-    (hfo : fo.toNat < 3329) (hgo : go.toNat < 3329) (hγ : γ.toNat < 3329) :
-    fix (bar (bar (fo * go) * γ + fe * ge)) =
-      BitVec.ofNat 32 ((fo.toNat * go.toNat * γ.toNat + fe.toNat * ge.toNat) % 3329) := by
+/-- An even result: `(f₁g₁ mod q)·γ + f₀g₀ + h₀`, reduced. -/
+theorem even_word {fe ge fo go γ h : BitVec 32} (hfe : fe.toNat < 3329) (hge : ge.toNat < 3329)
+    (hfo : fo.toNat < 3329) (hgo : go.toNat < 3329) (hγ : γ.toNat < 3329) (hh : h.toNat < 3329) :
+    fix (bar (bar (fo * go) * γ + fe * ge + h)) =
+      BitVec.ofNat 32 ((fo.toNat * go.toNat * γ.toNat + fe.toNat * ge.toNat + h.toNat) % 3329) := by
   have p1 : fo.toNat * go.toNat < 3329 * 3329 := Nat.mul_lt_mul_of_lt_of_lt hfo hgo
   have p2 : fe.toNat * ge.toNat < 3329 * 3329 := Nat.mul_lt_mul_of_lt_of_lt hfe hge
   have e1 : (fo * go).toNat = fo.toNat * go.toNat := by rw [BitVec.toNat_mul]; exact Nat.mod_eq_of_lt (by omega)
@@ -95,25 +96,44 @@ theorem even_word {fe ge fo go γ : BitVec 32} (hfe : fe.toNat < 3329) (hge : ge
     rw [BitVec.toNat_mul]; exact Nat.mod_eq_of_lt (by omega)
   have e4 : (bar (fo * go) * γ + fe * ge).toNat = (bar (fo * go)).toNat * γ.toNat + fe.toNat * ge.toNat := by
     rw [BitVec.toNat_add, e3, e2]; exact Nat.mod_eq_of_lt (by omega)
-  rw [fix_bar, e4, Nat.add_mod, Nat.mul_mod, b2, e1, ← Nat.mul_mod, ← Nat.add_mod]
+  have e5 : (bar (fo * go) * γ + fe * ge + h).toNat =
+      (bar (fo * go)).toNat * γ.toNat + fe.toNat * ge.toNat + h.toNat := by
+    rw [BitVec.toNat_add, e4]; exact Nat.mod_eq_of_lt (by omega)
+  have eγ : (bar (fo * go)).toNat * γ.toNat % 3329 = fo.toNat * go.toNat * γ.toNat % 3329 := by
+    rw [Nat.mul_mod, b2, e1, ← Nat.mul_mod]
+  rw [fix_bar, e5, Nat.add_assoc, Nat.add_assoc, Nat.add_mod ((bar (fo * go)).toNat * γ.toNat), eγ, ← Nat.add_mod]
 
-/-- An odd result: `f₀g₁ + f₁g₀`, reduced. -/
-theorem odd_word {fe ge fo go : BitVec 32} (hfe : fe.toNat < 3329) (hge : ge.toNat < 3329)
-    (hfo : fo.toNat < 3329) (hgo : go.toNat < 3329) :
-    fix (bar (fe * go + fo * ge)) = BitVec.ofNat 32 ((fe.toNat * go.toNat + fo.toNat * ge.toNat) % 3329) := by
+/-- An odd result: `f₀g₁ + f₁g₀ + h₁`, reduced. -/
+theorem odd_word {fe ge fo go h : BitVec 32} (hfe : fe.toNat < 3329) (hge : ge.toNat < 3329)
+    (hfo : fo.toNat < 3329) (hgo : go.toNat < 3329) (hh : h.toNat < 3329) :
+    fix (bar (fe * go + fo * ge + h)) =
+      BitVec.ofNat 32 ((fe.toNat * go.toNat + fo.toNat * ge.toNat + h.toNat) % 3329) := by
   have p1 : fe.toNat * go.toNat < 3329 * 3329 := Nat.mul_lt_mul_of_lt_of_lt hfe hgo
   have p2 : fo.toNat * ge.toNat < 3329 * 3329 := Nat.mul_lt_mul_of_lt_of_lt hfo hge
   have e : (fe * go + fo * ge).toNat = fe.toNat * go.toNat + fo.toNat * ge.toNat := by
     rw [BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_mul, Nat.mod_eq_of_lt (a := fe.toNat * go.toNat) (by omega),
       Nat.mod_eq_of_lt (a := fo.toNat * ge.toNat) (by omega)]
     exact Nat.mod_eq_of_lt (by omega)
-  rw [fix_bar, e]
+  have e' : (fe * go + fo * ge + h).toNat = fe.toNat * go.toNat + fo.toNat * ge.toNat + h.toNat := by
+    rw [BitVec.toNat_add, e]; exact Nat.mod_eq_of_lt (by omega)
+  rw [fix_bar, e']
 
-theorem even_val (a b c d γ : Zq) : (a * b + c * d * γ).val = (c.val * d.val * γ.val + a.val * b.val) % 3329 := by
-  rw [val_add', val_mul, val_mul, val_mul, Nat.mod_mul_mod, ← Nat.add_mod, Nat.add_comm]
+theorem even_val (a b c d γ h : Zq) :
+    (h + (a * b + c * d * γ)).val = (c.val * d.val * γ.val + a.val * b.val + h.val) % 3329 := by
+  rw [val_add', val_add', val_mul, val_mul, val_mul, Nat.mod_mul_mod]
+  generalize a.val * b.val = X
+  generalize c.val * d.val * γ.val = Y
+  generalize h.val = Z
+  simp only [q]
+  omega
 
-theorem odd_val (a b c d : Zq) : (a * b + c * d).val = (a.val * b.val + c.val * d.val) % 3329 := by
-  rw [val_add', val_mul, val_mul, ← Nat.add_mod]
+theorem odd_val (a b c d h : Zq) : (h + (a * b + c * d)).val = (a.val * b.val + c.val * d.val + h.val) % 3329 := by
+  rw [val_add', val_add', val_mul, val_mul]
+  generalize a.val * b.val = X
+  generalize c.val * d.val = Y
+  generalize h.val = Z
+  simp only [q]
+  omega
 
 /-! ## Lanes -/
 
@@ -123,42 +143,60 @@ theorem coef_congr (f : Poly) {a b : Nat} (h : a = b) :
 theorem vword_mVec {i : Nat} (hi : i < 4) : vword mVec i = M32 := by
   rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> decide
 
+/-- The coefficients `j … j + 7` of `f` at `F`. -/
+abbrev Rows (m : Mem) (F : Addr) (f : Poly) (j : Nat) : Prop :=
+  ∀ k, j ≤ k → k < j + 8 → coeffAt m F k = BitVec.ofNat 32 (f[k]!).val
+
+theorem Rows.of_polyIs {m : Mem} {F : Addr} {f : Poly} (h : PolyIs m F f) {j : Nat} (hj : j + 8 ≤ 256) :
+    Rows m F f j := fun _ _ hk => polyIs_coeffAt h (by rw [n_eq]; omega)
+
+/-- Lane `p` of the row at `j + o`, for `o` 0 or 4. -/
+theorem rows_lane {m : Mem} {F : Addr} {f : Poly} {j : Nat} (h : Rows m F f j) {o : Nat} (ho : o ≤ 4) {p : Nat}
+    (hp : p < 4) :
+    vword (swapDwords (m.read (coeffAddr F (j + o)) 16)) p = BitVec.ofNat 32 (f[j + o + (p ^^^ 1)]!).val := by
+  have := xor1_lt hp
+  rw [vword_load _ _ hp, VBfly.coeffAddr_add, ← coeffAt_eq]
+  exact h _ (by omega) (by omega)
+
+theorem rows_lane0 {m : Mem} {F : Addr} {f : Poly} {j : Nat} (h : Rows m F f j) {p : Nat} (hp : p < 4) :
+    vword (swapDwords (m.read (coeffAddr F j) 16)) p = BitVec.ofNat 32 (f[j + (p ^^^ 1)]!).val := by
+  have e := rows_lane h (o := 0) (by decide) hp
+  rwa [Nat.add_zero] at e
+
 /-- Lane `l` of `f`'s even coefficients from the rows at `j` and `j + 4`: pair `j/2 + (l XOR 1)`. -/
-theorem fe_lane {m : Mem} {F : Addr} {f : Poly} (h : PolyIs m F f) {j : Nat} (hj : j + 8 ≤ 256) {l : Nat}
-    (hl : l < 4) :
+theorem fe_lane {m : Mem} {F : Addr} {f : Poly} {j : Nat} (h : Rows m F f j) {l : Nat} (hl : l < 4) :
     vword (permV (swapDwords (m.read (coeffAddr F j) 16)) (swapDwords (m.read (coeffAddr F (j + 4)) 16)) ctlE) l =
       BitVec.ofNat 32 (f[j + 2 * (l ^^^ 1)]!).val := by
   rcases (by omega : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3) with rfl | rfl | rfl | rfl
   · rw [vword_permV _ _ _ (k := 3) (by decide) (by decide) (by decide), ite_eq_left (by decide),
-      row_lane h (by omega) (by decide)]
+      rows_lane0 h (by decide)]
     exact coef_congr f (by simp only [Nat.reduceXor] <;> omega)
   · rw [vword_permV _ _ _ (k := 1) (by decide) (by decide) (by decide), ite_eq_left (by decide),
-      row_lane h (by omega) (by decide)]
+      rows_lane0 h (by decide)]
     exact coef_congr f (by simp only [Nat.reduceXor] <;> omega)
   · rw [vword_permV _ _ _ (k := 7) (by decide) (by decide) (by decide), ite_eq_right (by decide),
-      row_lane h (by omega) (by decide)]
+      rows_lane h (o := 4) (by decide) (by decide)]
     exact coef_congr f (by simp only [Nat.reduceSub, Nat.reduceXor] <;> omega)
   · rw [vword_permV _ _ _ (k := 5) (by decide) (by decide) (by decide), ite_eq_right (by decide),
-      row_lane h (by omega) (by decide)]
+      rows_lane h (o := 4) (by decide) (by decide)]
     exact coef_congr f (by simp only [Nat.reduceSub, Nat.reduceXor] <;> omega)
 
 /-- Lane `l` of `f`'s odd coefficients. -/
-theorem fo_lane {m : Mem} {F : Addr} {f : Poly} (h : PolyIs m F f) {j : Nat} (hj : j + 8 ≤ 256) {l : Nat}
-    (hl : l < 4) :
+theorem fo_lane {m : Mem} {F : Addr} {f : Poly} {j : Nat} (h : Rows m F f j) {l : Nat} (hl : l < 4) :
     vword (permV (swapDwords (m.read (coeffAddr F j) 16)) (swapDwords (m.read (coeffAddr F (j + 4)) 16)) ctlO) l =
       BitVec.ofNat 32 (f[j + 2 * (l ^^^ 1) + 1]!).val := by
   rcases (by omega : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3) with rfl | rfl | rfl | rfl
   · rw [vword_permV _ _ _ (k := 2) (by decide) (by decide) (by decide), ite_eq_left (by decide),
-      row_lane h (by omega) (by decide)]
+      rows_lane0 h (by decide)]
     exact coef_congr f (by simp only [Nat.reduceXor] <;> omega)
   · rw [vword_permV _ _ _ (k := 0) (by decide) (by decide) (by decide), ite_eq_left (by decide),
-      row_lane h (by omega) (by decide)]
+      rows_lane0 h (by decide)]
     exact coef_congr f (by simp only [Nat.reduceXor] <;> omega)
   · rw [vword_permV _ _ _ (k := 6) (by decide) (by decide) (by decide), ite_eq_right (by decide),
-      row_lane h (by omega) (by decide)]
+      rows_lane h (o := 4) (by decide) (by decide)]
     exact coef_congr f (by simp only [Nat.reduceSub, Nat.reduceXor] <;> omega)
   · rw [vword_permV _ _ _ (k := 4) (by decide) (by decide) (by decide), ite_eq_right (by decide),
-      row_lane h (by omega) (by decide)]
+      rows_lane h (o := 4) (by decide) (by decide)]
     exact coef_congr f (by simp only [Nat.reduceSub, Nat.reduceXor] <;> omega)
 
 /-- The even and odd results merged into the rows at `j` and `j + 4`. -/
@@ -226,27 +264,29 @@ structure MConsts (s : State) : Prop where
   v5 : s.vpr .v5 = ctlI0
   v6 : s.vpr .v6 = ctlI1
 
-theorem mEven_ok {s : State} (c0 : s.vpr .v0 = qVec) (c1 : s.vpr .v1 = ctlHi) (c2 : s.vpr .v2 = mVec) :
-    WP isa (.block mEven) s fun s' =>
-      (∀ l < 4, vword (s'.vpr .v9) l = fix (bar (bar (vword (s.vpr .v13) l * vword (s.vpr .v8) l) *
-        vword (s.vpr .v11) l + vword (s.vpr .v12) l * vword (s.vpr .v7) l))) ∧
-      VOnly [.v9, .v10, .v14] s s' := by
+theorem mAcc_ok {s : State} (c3 : s.vpr .v3 = ctlE) (c4 : s.vpr .v4 = ctlO)
+    (h0 : InRegions (s.rd ++ s.wr) (s.gpr .r3 + s.gpr .r7) 16) (h1 : InRegions (s.rd ++ s.wr) (s.gpr .r3 + s.gpr .r8) 16) :
+    WP isa (.block mAcc) s fun s' =>
+      s'.vpr .v14 = permV (ld s .r3 .r7) (ld s .r3 .r8) ctlE ∧ s'.vpr .v15 = permV (ld s .r3 .r7) (ld s .r3 .r8) ctlO ∧
+      VOnly [.v9, .v10, .v14, .v15] s s' := by
   apply WP.of_runBlock
-  simp only [mEven, vbarrett, vfix, List.cons_append, List.nil_append, runBlock_cons, runStep_some, runBlock_nil,
-    exec_vmulE, exec_vmulO, exec_perm, exec_vmuluwm, exec_vsub, exec_vminu, exec_vadd, vpr_writeV,
-    Option.some.injEq, exists_eq_left', reduceCtorEq, ite_true, ite_false, c0, c1, c2]
-  refine ⟨fun l hl => ?_, ⟨fun r hr => ?_, by simp only [gpr_writeV], by simp only [mem_writeV],
-    by simp only [rd_writeV], by simp only [wr_writeV], by simp only [sp_writeV], by simp only [lr_writeV]⟩⟩
-  · simp only [vword_ofVWords _ hl, VBfly.vword_hi _ _ hl, vword_qVec hl, vword_mVec hl]; rfl
+  simp only [mAcc]
+  rw [runBlock_cons, exec_lxvd2x .v9 .r3 .r7 s (by decide) h0, runStep_some,
+    runBlock_cons, exec_lxvd2x .v10 .r3 .r8 _ (by decide) (by simpa only [rd_writeV, wr_writeV, gpr_writeV] using h1),
+    runStep_some, runBlock_cons, exec_perm, runStep_some, runBlock_cons, exec_perm, runStep_some, runBlock_nil]
+  refine ⟨_, rfl, ?_, ?_, ⟨fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+  rotate_left 2
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    obtain ⟨n9, n10, n14⟩ := hr
-    simp only [vpr_writeV, n9, n10, n14, ite_false]
+    obtain ⟨n9, n10, n14, n15⟩ := hr
+    simp only [vpr_writeV, n9, n10, n14, n15, ite_false]
+  all_goals simp only [vpr_writeV, gpr_writeV, mem_writeV, rd_writeV, wr_writeV, sp_writeV, lr_writeV, c3, c4,
+    reduceCtorEq, ite_true, ite_false]
 
 theorem mOdd_ok {s : State} (c0 : s.vpr .v0 = qVec) (c1 : s.vpr .v1 = ctlHi) (c2 : s.vpr .v2 = mVec) :
     WP isa (.block mOdd) s fun s' =>
-      (∀ l < 4, vword (s'.vpr .v10) l = fix (bar (vword (s.vpr .v12) l * vword (s.vpr .v8) l +
-        vword (s.vpr .v13) l * vword (s.vpr .v7) l))) ∧
-      VOnly [.v10, .v14, .v15] s s' := by
+      (∀ l < 4, vword (s'.vpr .v9) l = fix (bar (vword (s.vpr .v12) l * vword (s.vpr .v8) l +
+        vword (s.vpr .v13) l * vword (s.vpr .v7) l + vword (s.vpr .v15) l))) ∧
+      VOnly [.v9, .v10, .v15] s s' := by
   apply WP.of_runBlock
   simp only [mOdd, vbarrett, vfix, List.cons_append, List.nil_append, runBlock_cons, runStep_some, runBlock_nil,
     exec_vmulE, exec_vmulO, exec_perm, exec_vmuluwm, exec_vsub, exec_vminu, exec_vadd, vpr_writeV,
@@ -255,14 +295,30 @@ theorem mOdd_ok {s : State} (c0 : s.vpr .v0 = qVec) (c1 : s.vpr .v1 = ctlHi) (c2
     by simp only [rd_writeV], by simp only [wr_writeV], by simp only [sp_writeV], by simp only [lr_writeV]⟩⟩
   · simp only [vword_ofVWords _ hl, VBfly.vword_hi _ _ hl, vword_qVec hl, vword_mVec hl]; rfl
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    obtain ⟨n10, n14, n15⟩ := hr
-    simp only [vpr_writeV, n10, n14, n15, ite_false]
+    obtain ⟨n9, n10, n15⟩ := hr
+    simp only [vpr_writeV, n9, n10, n15, ite_false]
+
+theorem mEven_ok {s : State} (c0 : s.vpr .v0 = qVec) (c1 : s.vpr .v1 = ctlHi) (c2 : s.vpr .v2 = mVec) :
+    WP isa (.block mEven) s fun s' =>
+      (∀ l < 4, vword (s'.vpr .v10) l = fix (bar (bar (vword (s.vpr .v13) l * vword (s.vpr .v8) l) *
+        vword (s.vpr .v11) l + vword (s.vpr .v12) l * vword (s.vpr .v7) l + vword (s.vpr .v14) l))) ∧
+      VOnly [.v10, .v13, .v14, .v15] s s' := by
+  apply WP.of_runBlock
+  simp only [mEven, vbarrett, vfix, List.cons_append, List.nil_append, runBlock_cons, runStep_some, runBlock_nil,
+    exec_vmulE, exec_vmulO, exec_perm, exec_vmuluwm, exec_vsub, exec_vminu, exec_vadd, vpr_writeV,
+    Option.some.injEq, exists_eq_left', reduceCtorEq, ite_true, ite_false, c0, c1, c2]
+  refine ⟨fun l hl => ?_, ⟨fun r hr => ?_, by simp only [gpr_writeV], by simp only [mem_writeV],
+    by simp only [rd_writeV], by simp only [wr_writeV], by simp only [sp_writeV], by simp only [lr_writeV]⟩⟩
+  · simp only [vword_ofVWords _ hl, VBfly.vword_hi _ _ hl, vword_qVec hl, vword_mVec hl]; rfl
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    obtain ⟨n10, n13, n14, n15⟩ := hr
+    simp only [vpr_writeV, n10, n13, n14, n15, ite_false]
 
 theorem mStore_ok {s : State} (o0 : InRegions s.wr (s.gpr .r3 + s.gpr .r7) 16)
     (o1 : InRegions s.wr (s.gpr .r3 + s.gpr .r8) 16) :
     WP isa (.block mStore) s fun s' =>
-      s'.mem = (s.mem.write (s.gpr .r3 + s.gpr .r7) 16 (swapDwords (permV (s.vpr .v9) (s.vpr .v10) (s.vpr .v5)))).write
-        (s.gpr .r3 + s.gpr .r8) 16 (swapDwords (permV (s.vpr .v9) (s.vpr .v10) (s.vpr .v6))) ∧
+      s'.mem = (s.mem.write (s.gpr .r3 + s.gpr .r7) 16 (swapDwords (permV (s.vpr .v10) (s.vpr .v9) (s.vpr .v5)))).write
+        (s.gpr .r3 + s.gpr .r8) 16 (swapDwords (permV (s.vpr .v10) (s.vpr .v9) (s.vpr .v6))) ∧
       s'.gpr .r7 = s.gpr .r7 + 32 ∧ s'.gpr .r8 = s.gpr .r8 + 32 ∧ s'.gpr .r9 = s.gpr .r9 + 16 ∧
       s'.gpr .r10 = s.gpr .r10 - 1 ∧ (∀ r, r ≠ .r7 → r ≠ .r8 → r ≠ .r9 → r ≠ .r10 → s'.gpr r = s.gpr r) ∧
       (∀ v, v ≠ .v11 → v ≠ .v12 → s'.vpr v = s.vpr v) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
@@ -299,9 +355,11 @@ abbrev G : Addr := s₀.gpr .r5
 abbrev S : Addr := s₀.gpr .r6
 abbrev fp : Poly := polyAt s₀.mem (F s₀)
 abbrev gp : Poly := polyAt s₀.mem (G s₀)
+abbrev ap : Poly := polyAt s₀.mem (H s₀)
 
 /-- Coefficient `j` of the output. -/
-def out (j : Nat) : BitVec 32 := BitVec.ofNat 32 ((multiplyNTTs (fp s₀) (gp s₀))[j]!).val
+def out (j : Nat) : BitVec 32 :=
+  BitVec.ofNat 32 ((Spec.MlKem.add (ap s₀) (multiplyNTTs (fp s₀) (gp s₀)))[j]!).val
 
 end
 
@@ -319,12 +377,14 @@ structure Pre (s₀ : State) : Prop where
   fitS : (S s₀).toNat + 1024 ≤ 2 ^ 64
   redF : Reduced s₀.mem (F s₀)
   redG : Reduced s₀.mem (G s₀)
+  redH : Reduced s₀.mem (H s₀)
 
 /-- What the setup leaves in memory `m₁`. -/
 structure Setup (s₀ : State) (m₁ : Mem) : Prop where
   tab : ∀ j < 128, m₁.readW (S s₀ + BitVec.ofNat 64 (4 * j)) 32 = BitVec.ofNat 32 (gammaTable.getD j 0)
   f : ∀ j < 256, coeffAt m₁ (F s₀) j = coeffAt s₀.mem (F s₀) j
   g : ∀ j < 256, coeffAt m₁ (G s₀) j = coeffAt s₀.mem (G s₀) j
+  h : ∀ j < 256, coeffAt m₁ (H s₀) j = coeffAt s₀.mem (H s₀) j
 
 /-- After `i` iterations, from the memory `m₁` the setup left. -/
 structure Inv (s₀ : State) (m₁ : Mem) (i : Nat) (s : State) : Prop where
@@ -346,14 +406,14 @@ structure Inv (s₀ : State) (m₁ : Mem) (i : Nat) (s : State) : Prop where
   coeff : ∀ j < 256, coeffAt s.mem (H s₀) j = if j < 8 * i then out s₀ j else coeffAt m₁ (H s₀) j
 
 theorem out_even (s₀ : State) {i : Nat} (hi : i < 128) :
-    out s₀ (2 * i) = BitVec.ofNat 32 ((fp s₀)[2 * i]! * (gp s₀)[2 * i]! +
-      (fp s₀)[2 * i + 1]! * (gp s₀)[2 * i + 1]! * gamma i).val := by
-  rw [out, multiplyNTTs_even _ _ hi]
+    out s₀ (2 * i) = BitVec.ofNat 32 ((ap s₀)[2 * i]! + ((fp s₀)[2 * i]! * (gp s₀)[2 * i]! +
+      (fp s₀)[2 * i + 1]! * (gp s₀)[2 * i + 1]! * gamma i)).val := by
+  rw [out, add_get _ _ (by rw [n_eq]; omega), multiplyNTTs_even _ _ hi]
 
 theorem out_odd (s₀ : State) {i : Nat} (hi : i < 128) :
-    out s₀ (2 * i + 1) = BitVec.ofNat 32 ((fp s₀)[2 * i]! * (gp s₀)[2 * i + 1]! +
-      (fp s₀)[2 * i + 1]! * (gp s₀)[2 * i]!).val := by
-  rw [out, multiplyNTTs_odd _ _ hi]
+    out s₀ (2 * i + 1) = BitVec.ofNat 32 ((ap s₀)[2 * i + 1]! + ((fp s₀)[2 * i]! * (gp s₀)[2 * i + 1]! +
+      (fp s₀)[2 * i + 1]! * (gp s₀)[2 * i]!)).val := by
+  rw [out, add_get _ _ (by rw [n_eq]; omega), multiplyNTTs_odd _ _ hi]
 
 theorem val_lt32 (a : Zq) : (BitVec.ofNat 32 a.val).toNat < 3329 := by
   rw [toNat_val32]; exact val_lt a
@@ -361,17 +421,18 @@ theorem val_lt32 (a : Zq) : (BitVec.ofNat 32 a.val).toNat < 3329 := by
 /-- The even result of pair `k`. -/
 theorem even_lane (s₀ : State) {k : Nat} (hk : k < 128) :
     fix (bar (bar (BitVec.ofNat 32 ((fp s₀)[2 * k + 1]!).val * BitVec.ofNat 32 ((gp s₀)[2 * k + 1]!).val) *
-      BitVec.ofNat 32 (gamma k).val + BitVec.ofNat 32 ((fp s₀)[2 * k]!).val * BitVec.ofNat 32 ((gp s₀)[2 * k]!).val)) =
-      out s₀ (2 * k) := by
-  rw [even_word (val_lt32 _) (val_lt32 _) (val_lt32 _) (val_lt32 _) (val_lt32 _), toNat_val32, toNat_val32,
-    toNat_val32, toNat_val32, toNat_val32, ← even_val, out_even s₀ hk]
+      BitVec.ofNat 32 (gamma k).val + BitVec.ofNat 32 ((fp s₀)[2 * k]!).val * BitVec.ofNat 32 ((gp s₀)[2 * k]!).val +
+      BitVec.ofNat 32 ((ap s₀)[2 * k]!).val)) = out s₀ (2 * k) := by
+  rw [even_word (val_lt32 _) (val_lt32 _) (val_lt32 _) (val_lt32 _) (val_lt32 _) (val_lt32 _), toNat_val32,
+    toNat_val32, toNat_val32, toNat_val32, toNat_val32, toNat_val32, ← even_val, out_even s₀ hk]
 
 /-- The odd result of pair `k`. -/
 theorem odd_lane (s₀ : State) {k : Nat} (hk : k < 128) :
     fix (bar (BitVec.ofNat 32 ((fp s₀)[2 * k]!).val * BitVec.ofNat 32 ((gp s₀)[2 * k + 1]!).val +
-      BitVec.ofNat 32 ((fp s₀)[2 * k + 1]!).val * BitVec.ofNat 32 ((gp s₀)[2 * k]!).val)) = out s₀ (2 * k + 1) := by
-  rw [odd_word (val_lt32 _) (val_lt32 _) (val_lt32 _) (val_lt32 _), toNat_val32, toNat_val32,
-    toNat_val32, toNat_val32, ← odd_val, out_odd s₀ hk]
+      BitVec.ofNat 32 ((fp s₀)[2 * k + 1]!).val * BitVec.ofNat 32 ((gp s₀)[2 * k]!).val +
+      BitVec.ofNat 32 ((ap s₀)[2 * k + 1]!).val)) = out s₀ (2 * k + 1) := by
+  rw [odd_word (val_lt32 _) (val_lt32 _) (val_lt32 _) (val_lt32 _) (val_lt32 _), toNat_val32, toNat_val32,
+    toNat_val32, toNat_val32, toNat_val32, ← odd_val, out_odd s₀ hk]
 
 theorem step {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ m₁) {i : Nat} (hi : i < 32) {s : State}
     (h : Inv s₀ m₁ i s) :
@@ -391,23 +452,32 @@ theorem step {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ m₁) 
       InRegions (s.rd ++ s.wr) a n := fun hR hc => by rw [h.rd, h.wr]; exact ⟨_, hR, hc⟩
   have iW : ∀ {R : Region} {a : Addr} {n : Nat}, R ∈ s₀.wr → R.Contains a n → InRegions s.wr a n :=
     fun hR hc => by rw [h.wr]; exact ⟨_, hR, hc⟩
-  -- The polynomials read.
-  have pF : PolyIs s.mem (F s₀) (fp s₀) := polyIs_of_coeffAt fun j hj => by
+  -- The rows read.
+  have pF : Rows s.mem (F s₀) (fp s₀) (8 * i) := fun j _ hj => by
+    have hj' : j < n := by rw [n_eq]; omega
     rw [coeffAt_congr (bytes_frame h.frame (fun r hr => by
-      rw [List.mem_singleton] at hr; subst hr; exact hp.hf.symm) (by decide)) hj, hm.f j (by rw [n_eq] at hj; exact hj)]
-    exact ofNat_val_eq (polyAt_val hp.redF hj).symm
-  have pG : PolyIs s.mem (G s₀) (gp s₀) := polyIs_of_coeffAt fun j hj => by
+      rw [List.mem_singleton] at hr; subst hr; exact hp.hf.symm) (by decide)) hj', hm.f j (by omega)]
+    exact ofNat_val_eq (polyAt_val hp.redF hj').symm
+  have pG : Rows s.mem (G s₀) (gp s₀) (8 * i) := fun j _ hj => by
+    have hj' : j < n := by rw [n_eq]; omega
     rw [coeffAt_congr (bytes_frame h.frame (fun r hr => by
-      rw [List.mem_singleton] at hr; subst hr; exact hp.hg.symm) (by decide)) hj, hm.g j (by rw [n_eq] at hj; exact hj)]
-    exact ofNat_val_eq (polyAt_val hp.redG hj).symm
+      rw [List.mem_singleton] at hr; subst hr; exact hp.hg.symm) (by decide)) hj', hm.g j (by omega)]
+    exact ofNat_val_eq (polyAt_val hp.redG hj').symm
+  have pH : Rows s.mem (H s₀) (ap s₀) (8 * i) := fun j hl hj => by
+    have hj' : j < n := by rw [n_eq]; omega
+    rw [h.coeff j (by omega), ite_eq_right (by omega), hm.h j (by omega)]
+    exact ofNat_val_eq (polyAt_val hp.redH hj').symm
   have vΓ : ∀ l < 4, vword (ld s .r6 .r9) l = BitVec.ofNat 32 (gamma (4 * i + (l ^^^ 1))).val := fun l hl => by
     have hk := xor1_lt hl
     rw [ld, eΓ, vword_load _ _ hl, ptr_add, show 16 * i + 4 * (l ^^^ 1) = 4 * (4 * i + (l ^^^ 1)) by omega,
       h.frame.readW (Offset.contains_base (n := 4) (k := 1024) _ (by omega) (by omega)) (fun r hr => by
         rw [List.mem_singleton] at hr; subst hr; exact hp.hs.symm) (by decide),
       hm.tab _ (by omega), gammaTable_eq, gammas_getD (by omega)]
-  have j8 : 8 * i + 8 ≤ 256 := by omega
-  rw [mulBody, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
+  have eF7 : ld s .r4 .r7 = swapDwords (s.mem.read (coeffAddr (F s₀) (8 * i)) 16) := by rw [ld, eA _ _ h.r4]
+  have eF8 : ld s .r4 .r8 = swapDwords (s.mem.read (coeffAddr (F s₀) (8 * i + 4)) 16) := by rw [ld, eB _ _ h.r4]
+  have eG7 : ld s .r5 .r7 = swapDwords (s.mem.read (coeffAddr (G s₀) (8 * i)) 16) := by rw [ld, eA _ _ h.r5]
+  have eG8 : ld s .r5 .r8 = swapDwords (s.mem.read (coeffAddr (G s₀) (8 * i + 4)) 16) := by rw [ld, eB _ _ h.r5]
+  rw [mulBody, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
   refine WP.mono (mLoad_ok h.c.v3 h.c.v4 (by rw [eA _ _ h.r4]; exact iR (by simp [hp.rd]) (cr _ fF (by omega)))
     (by rw [eB _ _ h.r4]; exact iR (by simp [hp.rd]) (cr _ fF (by omega)))
     (by rw [eA _ _ h.r5]; exact iR (by simp [hp.rd]) (cr _ fG (by omega)))
@@ -416,30 +486,41 @@ theorem step {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ m₁) 
     fun s₁ ⟨l12, l13, l7, l8, l11, vo₁⟩ => ?_
   have k₁ : ∀ v : VReg, v ∈ [VReg.v0, .v1, .v2, .v3, .v4, .v5, .v6] → s₁.vpr v = s.vpr v := fun v hv =>
     vo₁.v v (by revert v; decide)
-  refine WP.mono (mEven_ok ((k₁ .v0 (by simp)).trans h.c.v0) ((k₁ .v1 (by simp)).trans h.c.v1)
-    ((k₁ .v2 (by simp)).trans h.c.v2)) fun s₂ ⟨e9, vo₂⟩ => ?_
-  have k₂ : ∀ v : VReg, v ∉ [VReg.v9, .v10, .v14] → s₂.vpr v = s₁.vpr v := vo₂.v
-  refine WP.mono (mOdd_ok ((k₂ .v0 (by decide)).trans ((k₁ .v0 (by simp)).trans h.c.v0))
-    ((k₂ .v1 (by decide)).trans ((k₁ .v1 (by simp)).trans h.c.v1))
-    ((k₂ .v2 (by decide)).trans ((k₁ .v2 (by simp)).trans h.c.v2))) fun s₃ ⟨o10, vo₃⟩ => ?_
-  have g₃ : s₃.gpr = s.gpr := by rw [vo₃.gpr, vo₂.gpr, vo₁.gpr]
-  have m₃ : s₃.mem = s.mem := by rw [vo₃.mem, vo₂.mem, vo₁.mem]
-  have w₃ : s₃.wr = s.wr := by rw [vo₃.wr, vo₂.wr, vo₁.wr]
+  have eh7 : ld s₁ .r3 .r7 = swapDwords (s.mem.read (coeffAddr (H s₀) (8 * i)) 16) := by
+    rw [ld, vo₁.mem, vo₁.gpr, eA _ _ h.r3]
+  have eh8 : ld s₁ .r3 .r8 = swapDwords (s.mem.read (coeffAddr (H s₀) (8 * i + 4)) 16) := by
+    rw [ld, vo₁.mem, vo₁.gpr, eB _ _ h.r3]
+  refine WP.mono (mAcc_ok ((k₁ .v3 (by simp)).trans h.c.v3) ((k₁ .v4 (by simp)).trans h.c.v4)
+    (by rw [vo₁.gpr, vo₁.rd, vo₁.wr, eA _ _ h.r3]; exact iR (by simp [hp.wr]) (cr _ fH (by omega)))
+    (by rw [vo₁.gpr, vo₁.rd, vo₁.wr, eB _ _ h.r3]; exact iR (by simp [hp.wr]) (cr _ fH (by omega))))
+    fun sA ⟨a14, a15, voA⟩ => ?_
+  have kA : ∀ v : VReg, v ∈ [VReg.v0, .v1, .v2, .v3, .v4, .v5, .v6] → sA.vpr v = s.vpr v := fun v hv => by
+    rw [voA.v v (by revert v; decide), k₁ v hv]
+  refine WP.mono (mOdd_ok ((kA .v0 (by simp)).trans h.c.v0) ((kA .v1 (by simp)).trans h.c.v1)
+    ((kA .v2 (by simp)).trans h.c.v2)) fun s₂ ⟨o9, vo₂⟩ => ?_
+  have k₂ : ∀ v : VReg, v ∈ [VReg.v0, .v1, .v2, .v3, .v4, .v5, .v6] → s₂.vpr v = s.vpr v := fun v hv => by
+    rw [vo₂.v v (by revert v; decide), kA v hv]
+  refine WP.mono (mEven_ok ((k₂ .v0 (by simp)).trans h.c.v0) ((k₂ .v1 (by simp)).trans h.c.v1)
+    ((k₂ .v2 (by simp)).trans h.c.v2)) fun s₃ ⟨e10, vo₃⟩ => ?_
+  have g₃ : s₃.gpr = s.gpr := by rw [vo₃.gpr, vo₂.gpr, voA.gpr, vo₁.gpr]
+  have m₃ : s₃.mem = s.mem := by rw [vo₃.mem, vo₂.mem, voA.mem, vo₁.mem]
+  have w₃ : s₃.wr = s.wr := by rw [vo₃.wr, vo₂.wr, voA.wr, vo₁.wr]
   have kc : ∀ v : VReg, v ∈ [VReg.v0, .v1, .v2, .v3, .v4, .v5, .v6] → s₃.vpr v = s.vpr v := fun v hv => by
-    rw [vo₃.v v (by revert v; decide), vo₂.v v (by revert v; decide), k₁ v hv]
+    rw [vo₃.v v (by revert v; decide), k₂ v hv]
   -- The words of the results.
-  have hE : ∀ l < 4, vword (s₃.vpr .v9) l = out s₀ (8 * i + 2 * (l ^^^ 1)) := fun l hl => by
+  have hE : ∀ l < 4, vword (s₃.vpr .v10) l = out s₀ (8 * i + 2 * (l ^^^ 1)) := fun l hl => by
     have hk := xor1_lt hl
-    rw [vo₃.v .v9 (by decide), e9 l hl, l12, l13, l7, l8, l11, vΓ l hl, ld, ld, ld, ld, eA _ _ h.r4, eB _ _ h.r4,
-      eA _ _ h.r5, eB _ _ h.r5, fe_lane pF j8 hl, fe_lane pG j8 hl, fo_lane pF j8 hl, fo_lane pG j8 hl,
+    rw [e10 l hl, vo₂.v .v13 (by decide), vo₂.v .v8 (by decide), vo₂.v .v11 (by decide), vo₂.v .v12 (by decide),
+      vo₂.v .v7 (by decide), vo₂.v .v14 (by decide), voA.v .v13 (by decide), voA.v .v8 (by decide),
+      voA.v .v11 (by decide), voA.v .v12 (by decide), voA.v .v7 (by decide), a14, l13, l8, l11, l12, l7, vΓ l hl,
+      eF7, eF8, eG7, eG8, eh7, eh8, fo_lane pF hl, fo_lane pG hl, fe_lane pF hl, fe_lane pG hl, fe_lane pH hl,
       show 8 * i + 2 * (l ^^^ 1) = 2 * (4 * i + (l ^^^ 1)) by omega]
     exact even_lane s₀ (by omega)
-  have hO : ∀ l < 4, vword (s₃.vpr .v10) l = out s₀ (8 * i + 2 * (l ^^^ 1) + 1) := fun l hl => by
+  have hO : ∀ l < 4, vword (s₃.vpr .v9) l = out s₀ (8 * i + 2 * (l ^^^ 1) + 1) := fun l hl => by
     have hk := xor1_lt hl
-    rw [o10 l hl, vo₂.v .v12 (by decide), vo₂.v .v13 (by decide), vo₂.v .v7 (by decide), vo₂.v .v8 (by decide),
-      l12, l13, l7, l8, ld, ld, ld, ld, eA _ _ h.r4, eB _ _ h.r4, eA _ _ h.r5, eB _ _ h.r5, fe_lane pF j8 hl,
-      fe_lane pG j8 hl, fo_lane pF j8 hl, fo_lane pG j8 hl,
-      show 8 * i + 2 * (l ^^^ 1) = 2 * (4 * i + (l ^^^ 1)) by omega]
+    rw [vo₃.v .v9 (by decide), o9 l hl, voA.v .v12 (by decide), voA.v .v8 (by decide), voA.v .v13 (by decide),
+      voA.v .v7 (by decide), a15, l12, l8, l13, l7, eF7, eF8, eG7, eG8, eh7, eh8, fe_lane pF hl, fo_lane pG hl,
+      fo_lane pF hl, fe_lane pG hl, fo_lane pH hl, show 8 * i + 2 * (l ^^^ 1) = 2 * (4 * i + (l ^^^ 1)) by omega]
     exact odd_lane s₀ (by omega)
   obtain ⟨hH0, hH1⟩ := merge_lanes hE hO
   have cH0 : (polyRegion (H s₀)).Contains (coeffAddr (H s₀) (8 * i)) 16 := cr _ fH (by omega)
@@ -462,8 +543,8 @@ theorem step {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ m₁) 
       by rw [vk .v6 (by simp), h.c.v6]⟩,
     fun r hr => by rw [gk r (by revert r hr; decide) (by revert r hr; decide) (by revert r hr; decide)
       (by revert r hr; decide), h.pres r hr],
-    by rw [lr, vo₃.lr, vo₂.lr, vo₁.lr, h.lr], by rw [rd, vo₃.rd, vo₂.rd, vo₁.rd, h.rd], by rw [wr, w₃, h.wr],
-    by rw [sp, vo₃.sp, vo₂.sp, vo₁.sp, h.sp], ?_, fun j hj => ?_⟩, ?_⟩
+    by rw [lr, vo₃.lr, vo₂.lr, voA.lr, vo₁.lr, h.lr], by rw [rd, vo₃.rd, vo₂.rd, voA.rd, vo₁.rd, h.rd],
+    by rw [wr, w₃, h.wr], by rw [sp, vo₃.sp, vo₂.sp, voA.sp, vo₁.sp, h.sp], ?_, fun j hj => ?_⟩, ?_⟩
   · rw [r7, g₃, h.r7, show (32 : BitVec 64) = BitVec.ofNat 64 32 from rfl, ← BitVec.ofNat_add, Nat.mul_succ]
   · rw [r8, g₃, h.r8, show (32 : BitVec 64) = BitVec.ofNat 64 32 from rfl, ← BitVec.ofNat_add]
     exact congrArg (BitVec.ofNat 64) (by omega)
@@ -536,11 +617,14 @@ theorem table_setup {s₀ : State} (hp : Pre s₀) :
     fun k hk => by rw [hp.wr]; exact ⟨polyRegion (S s₀), by simp, Offset.contains_base (k := 1024) _ (by omega) (by omega)⟩) fun s₂ h₂ => ?_
   have fr : Frame [polyRegion (S s₀)] s₀.mem s₂.mem := h₂.frame.sub fun r hr => ⟨_, List.mem_singleton_self _, by
     rw [List.mem_singleton] at hr; subst hr; exact Ntt.sub_low _ (by omega)⟩
-  refine ⟨⟨fun j hj => h₂.tab j hj, fun j hj => ?_, fun j hj => ?_⟩, h₂.gpr, h₂.rd, h₂.wr, h₂.sp, h₂.lr⟩
+  refine ⟨⟨fun j hj => h₂.tab j hj, fun j hj => ?_, fun j hj => ?_, fun j hj => ?_⟩, h₂.gpr, h₂.rd, h₂.wr, h₂.sp,
+    h₂.lr⟩
   · exact coeffAt_congr (bytes_frame fr (fun r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact hp.fs) (by decide)) (by rw [n_eq]; exact hj)
   · exact coeffAt_congr (bytes_frame fr (fun r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact hp.gs) (by decide)) (by rw [n_eq]; exact hj)
+  · exact coeffAt_congr (bytes_frame fr (fun r hr => by
+      rw [List.mem_singleton] at hr; subst hr; exact hp.hs) (by decide)) (by rw [n_eq]; exact hj)
 
 theorem setup_ok {s₀ : State} (hp : Pre s₀) :
     WP isa (.block (table gammaTable .r6 ++ mconsts ++ ([.li .r7 0, .li .r8 16, .li .r9 0, .li .r10 32] : List Instr)))
@@ -565,8 +649,8 @@ theorem setup_ok {s₀ : State} (hp : Pre s₀) :
   · simp [State.write, m₂]
 
 theorem correct {s₀ : State} (hp : Pre s₀) :
-    WP isa multiplyNTTs s₀ fun s => (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧ s.lr = s₀.lr ∧
-      PolyIs s.mem (H s₀) (Spec.MlKem.multiplyNTTs (fp s₀) (gp s₀)) := by
+    WP isa multiplyAddNTTs s₀ fun s => (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧ s.lr = s₀.lr ∧
+      PolyIs s.mem (H s₀) (Spec.MlKem.add (ap s₀) (Spec.MlKem.multiplyNTTs (fp s₀) (gp s₀))) := by
   refine WP.seq (WP.mono (setup_ok hp) fun s₁ ⟨hm, h₁⟩ => ?_)
   refine WP.mono (wp_loop_nz (Inv s₀ s₁.mem) (N := 32) (by decide) (fun i hi s h => step hp hm hi h)
     (fun _ h => h) h₁) fun s h => ⟨h.pres, h.sp, h.lr, polyIs_of_coeffAt fun j hj => ?_⟩

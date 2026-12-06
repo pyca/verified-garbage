@@ -75,7 +75,7 @@ vg_mlkem1024_decaps_body:
 	bne %cr0, 23b
 	li %r25, 0
 24:
-	addi %r3, %r31, 17408
+	addi %r3, %r31, 16384
 	rldicr %r4, %r25, 10, 53
 	add %r4, %r31, %r4
 	addi %r4, %r4, 2048
@@ -83,10 +83,7 @@ vg_mlkem1024_decaps_body:
 	add %r5, %r31, %r5
 	addi %r5, %r5, 6144
 	addi %r6, %r31, 21504
-	bl {vg_mlkem_multiply_ntts}
-	addi %r3, %r31, 16384
-	addi %r4, %r31, 17408
-	bl {vg_mlkem_add}
+	bl {vg_mlkem_multiply_add_ntts}
 	addi %r25, %r25, 1
 	addi %r0, %r25, -4
 	cmpldi %cr0, %r0, 0
@@ -396,15 +393,12 @@ vg_mlkem1024_decaps_body:
 	add %r4, %r31, %r4
 	addi %r4, %r4, 6144
 213:
-	addi %r3, %r31, 17408
+	addi %r3, %r31, 16384
 	rldicr %r5, %r25, 10, 53
 	add %r5, %r31, %r5
 	addi %r5, %r5, 6144
 	addi %r6, %r31, 21504
-	bl {vg_mlkem_multiply_ntts}
-	addi %r3, %r31, 16384
-	addi %r4, %r31, 17408
-	bl {vg_mlkem_add}
+	bl {vg_mlkem_multiply_add_ntts}
 	addi %r25, %r25, 1
 	addi %r0, %r25, -4
 	cmpldi %cr0, %r0, 0
@@ -439,7 +433,7 @@ vg_mlkem1024_decaps_body:
 	bne %cr0, 214b
 	li %r25, 0
 215:
-	addi %r3, %r31, 17408
+	addi %r3, %r31, 16384
 	rldicr %r4, %r25, 10, 53
 	add %r4, %r31, %r4
 	addi %r4, %r4, 2048
@@ -447,10 +441,7 @@ vg_mlkem1024_decaps_body:
 	add %r5, %r31, %r5
 	addi %r5, %r5, 6144
 	addi %r6, %r31, 21504
-	bl {vg_mlkem_multiply_ntts}
-	addi %r3, %r31, 16384
-	addi %r4, %r31, 17408
-	bl {vg_mlkem_add}
+	bl {vg_mlkem_multiply_add_ntts}
 	addi %r25, %r25, 1
 	addi %r0, %r25, -4
 	cmpldi %cr0, %r0, 0

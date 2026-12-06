@@ -288,15 +288,12 @@ vg_mlkem768_encaps_h_body:
 	add %r4, %r31, %r4
 	addi %r4, %r4, 5120
 211:
-	addi %r3, %r31, 14336
+	addi %r3, %r31, 13312
 	rldicr %r5, %r25, 10, 53
 	add %r5, %r31, %r5
 	addi %r5, %r5, 5120
 	addi %r6, %r31, 18432
-	bl {vg_mlkem_multiply_ntts}
-	addi %r3, %r31, 13312
-	addi %r4, %r31, 14336
-	bl {vg_mlkem_add}
+	bl {vg_mlkem_multiply_add_ntts}
 	addi %r25, %r25, 1
 	addi %r0, %r25, -3
 	cmpldi %cr0, %r0, 0
@@ -331,7 +328,7 @@ vg_mlkem768_encaps_h_body:
 	bne %cr0, 212b
 	li %r25, 0
 213:
-	addi %r3, %r31, 14336
+	addi %r3, %r31, 13312
 	rldicr %r4, %r25, 10, 53
 	add %r4, %r31, %r4
 	addi %r4, %r4, 2048
@@ -339,10 +336,7 @@ vg_mlkem768_encaps_h_body:
 	add %r5, %r31, %r5
 	addi %r5, %r5, 5120
 	addi %r6, %r31, 18432
-	bl {vg_mlkem_multiply_ntts}
-	addi %r3, %r31, 13312
-	addi %r4, %r31, 14336
-	bl {vg_mlkem_add}
+	bl {vg_mlkem_multiply_add_ntts}
 	addi %r25, %r25, 1
 	addi %r0, %r25, -3
 	cmpldi %cr0, %r0, 0

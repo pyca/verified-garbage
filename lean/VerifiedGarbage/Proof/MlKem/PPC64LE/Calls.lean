@@ -86,7 +86,7 @@ theorem subL {L : Lay} {s : State} (hL : L.Ok) {i o j o' : Nat}
     WP isa callSub s Q :=
   sub_call (accL hL g3 g4 hs hw hr hf hg) fun s' hk hp => hQ s' hk (by rw [hf.2, hg.2] at hp; exact hp)
 
-/-! ## `vg_mlkem_multiply_ntts` -/
+/-! ## `vg_mlkem_multiply_add_ntts` -/
 
 theorem mulArgsL {L : Lay} {s : State} (hL : L.Ok) {ih oh jf of kg og ls os : Nat}
     (g3 : s.gpr .r3 = L.A ih oh) (g4 : s.gpr .r4 = L.A jf of)
@@ -95,11 +95,12 @@ theorem mulArgsL {L : Lay} {s : State} (hL : L.Ok) {ih oh jf of kg og ls os : Na
     (s_hs : sepB L.sizes (ih, oh, 1024) (ls, os, 1024) = true) (s_fs : sepB L.sizes (jf, of, 1024) (ls, os, 1024) = true)
     (s_gs : sepB L.sizes (kg, og, 1024) (ls, os, 1024) = true)
     (wh : L.buf ih ∈ s.wr) (wf : L.buf jf ∈ s.rd ++ s.wr) (wg : L.buf kg ∈ s.rd ++ s.wr) (ws : L.buf ls ∈ s.wr)
-    {f g : Poly} (hf : PolyIs s.mem (L.A jf of) f) (hg : PolyIs s.mem (L.A kg og) g) :
+    {a f g : Poly} (ha : PolyIs s.mem (L.A ih oh) a) (hf : PolyIs s.mem (L.A jf of) f)
+    (hg : PolyIs s.mem (L.A kg og) g) :
     MulArgs s (L.A ih oh) (L.A jf of) (L.A kg og) (L.A ls os) :=
   ⟨g3, g4, g5, g6, Lay.disj hL s_hf, Lay.disj hL s_hg, Lay.disj hL s_hs, Lay.disj hL s_fs, Lay.disj hL s_gs,
     Lay.fitB hL (sepB_bounds s_hf) (by decide), Lay.fitB hL (sepB_bounds s_fs) (by decide),
-    Lay.fitB hL (sepB_bounds s_gs) (by decide), Lay.fitB hL (sepB_bounds (sepB_symm s_hs)) (by decide), hf.1, hg.1,
+    Lay.fitB hL (sepB_bounds s_gs) (by decide), Lay.fitB hL (sepB_bounds (sepB_symm s_hs)) (by decide), hf.1, hg.1, ha.1,
     covers_cons' (Lay.covers wh (sepB_bounds s_hf).2)
       (covers_cons' (Lay.covers ws (sepB_bounds (sepB_symm s_hs)).2) covers_nil'),
     covers_cons' (Lay.covers wf (sepB_bounds s_fs).2) (covers_cons' (Lay.covers wg (sepB_bounds s_gs).2) covers_nil')⟩
@@ -111,12 +112,13 @@ theorem mulL {L : Lay} {s : State} (hL : L.Ok) {ih oh jf of kg og ls os : Nat}
     (s_hs : sepB L.sizes (ih, oh, 1024) (ls, os, 1024) = true) (s_fs : sepB L.sizes (jf, of, 1024) (ls, os, 1024) = true)
     (s_gs : sepB L.sizes (kg, og, 1024) (ls, os, 1024) = true)
     (wh : L.buf ih ∈ s.wr) (wf : L.buf jf ∈ s.rd ++ s.wr) (wg : L.buf kg ∈ s.rd ++ s.wr) (ws : L.buf ls ∈ s.wr)
-    {f g : Poly} (hf : PolyIs s.mem (L.A jf of) f) (hg : PolyIs s.mem (L.A kg og) g) {Q : State → Prop}
-    (hQ : ∀ s', Kept (L.RL [(ih, oh, 1024), (ls, os, 1024)]) s s' → PolyIs s'.mem (L.A ih oh) (multiplyNTTs f g) →
-      Q s') :
-    WP isa callMul s Q :=
-  mul_call (mulArgsL hL g3 g4 g5 g6 s_hf s_hg s_hs s_fs s_gs wh wf wg ws hf hg) fun s' hk hp =>
-    hQ s' hk (by rw [hf.2, hg.2] at hp; exact hp)
+    {a f g : Poly} (ha : PolyIs s.mem (L.A ih oh) a) (hf : PolyIs s.mem (L.A jf of) f)
+    (hg : PolyIs s.mem (L.A kg og) g) {Q : State → Prop}
+    (hQ : ∀ s', Kept (L.RL [(ih, oh, 1024), (ls, os, 1024)]) s s' →
+      PolyIs s'.mem (L.A ih oh) (add a (multiplyNTTs f g)) → Q s') :
+    WP isa callMulAdd s Q :=
+  mul_call (mulArgsL hL g3 g4 g5 g6 s_hf s_hg s_hs s_fs s_gs wh wf wg ws ha hf hg) fun s' hk hp =>
+    hQ s' hk (by rw [ha.2, hf.2, hg.2] at hp; exact hp)
 
 /-! ## `vg_mlkem_ntt`, `vg_mlkem_inv_ntt` -/
 
