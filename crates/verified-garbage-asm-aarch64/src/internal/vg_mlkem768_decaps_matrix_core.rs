@@ -143,13 +143,14 @@ bl {vg_mlkem_compress_encode}
 .inst 0xf941eb49,0xf92a3789,0xf941ef49,0xf92a3b89,0xf941f349,0xf92a3f89,0xf941f749,0xf92a4389
 .inst 0xf941fb49,0xf92a4789,0xf941ff49,0xf92a4b89,0xf9420349,0xf92a4f89,0xf9420749,0xf92a5389
 .inst 0xf9420b49,0xf92a5789,0xf9420f49,0xf92a5b89,0xf9421349,0xf92a5f89,0xf9421749,0xf92a6389
-.inst 0xf9421b49,0xf92a6789,0xf9421f49,0xf92a6b89,0xd28a0f01,0x8b010381
-bl {vg_mlkem_absorb_136}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd28a2001,0x8b010381
-bl {vg_mlkem_absorb_136}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd28a3101,0x8b010381
-bl {vg_mlkem_absorb_136}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd28a4201,0x8b010381
+.inst 0xf9421b49,0xf92a6789,0xf9421f49,0xf92a6b89,0x91126380,0x910ec381,0xd283e002,0xd28a0f03
+.inst 0x8b030383,0xd2889304,0x8b040384
+bl {vg_mlkem_jprf2}
+.inst 0x91126380,0x910ec381,0xd283e042,0xd28a2003,0x8b030383,0xd288bd04,0x8b040384
+bl {vg_mlkem_jprf2}
+.inst 0x91126380,0x910ec381,0xd283e082,0xd28a3103,0x8b030383,0xd288e704,0x8b040384
+bl {vg_mlkem_jprf2}
+.inst 0xd28a4201,0x8b010381
 bl {vg_mlkem_absorb_136}
 .inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd28a5301,0x8b010381
 bl {vg_mlkem_absorb_136}
@@ -164,30 +165,6 @@ bl {vg_mlkem_absorb_136}
 .inst 0xf96a6b89,0xf9400f8a,0xca0a0129,0xf9000f89,0x39408389,0xd28003ea,0xca0a0129,0x39008389
 .inst 0x39421f89,0xd280100a,0xca0a0129,0x39021f89,0x91000380,0x91032381,0x4e083d10,0xd63f0200
 .inst 0xf9400389,0xf901ff89,0xf9400789,0xf9020389,0xf9400b89,0xf9020789,0xf9400f89,0xf9020b89
-.inst 0x910ec381,0xd283e002
-bl {vg_mlkem_prf_block}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd2889302,0x8b020382
-bl {vg_mlkem_prf_out}
-.inst 0x910ec381,0xd283e022
-bl {vg_mlkem_prf_block}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd288a802,0x8b020382
-bl {vg_mlkem_prf_out}
-.inst 0x910ec381,0xd283e042
-bl {vg_mlkem_prf_block}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd288bd02,0x8b020382
-bl {vg_mlkem_prf_out}
-.inst 0x910ec381,0xd283e062
-bl {vg_mlkem_prf_block}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd288d202,0x8b020382
-bl {vg_mlkem_prf_out}
-.inst 0x910ec381,0xd283e082
-bl {vg_mlkem_prf_block}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd288e702,0x8b020382
-bl {vg_mlkem_prf_out}
-.inst 0x910ec381,0xd283e0a2
-bl {vg_mlkem_prf_block}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd288fc02,0x8b020382
-bl {vg_mlkem_prf_out}
 .inst 0xd2821300,0x8b000380,0x91258321,0xd2800402
 210:
 .inst 0x3dc00020,0x3d800000,0x91004000,0x91004021,0xd1000442
@@ -504,9 +481,8 @@ b 21b
         vg_mlkem16_inv_ntt = sym crate::mlkem1024::vg_mlkem16_inv_ntt::vg_mlkem16_inv_ntt,
         vg_mlkem_sub = sym crate::mlkem1024::vg_mlkem_sub::vg_mlkem_sub,
         vg_mlkem_compress_encode = sym crate::mlkem1024::vg_mlkem_compress_encode::vg_mlkem_compress_encode,
+        vg_mlkem_jprf2 = sym crate::mlkem768::vg_mlkem_jprf2::vg_mlkem_jprf2,
         vg_mlkem_absorb_136 = sym crate::mlkem1024::vg_mlkem_absorb_136::vg_mlkem_absorb_136,
-        vg_mlkem_prf_block = sym crate::mlkem1024::vg_mlkem_prf_block::vg_mlkem_prf_block,
-        vg_mlkem_prf_out = sym crate::mlkem1024::vg_mlkem_prf_out::vg_mlkem_prf_out,
         vg_mlkem16_cbd2 = sym crate::mlkem1024::vg_mlkem16_cbd2::vg_mlkem16_cbd2,
         vg_mlkem768_enc_rest_6 = sym crate::mlkem768::vg_mlkem768_enc_rest_6::vg_mlkem768_enc_rest_6,
         vg_mlkem_pair_init = sym crate::mlkem1024::vg_mlkem_pair_init::vg_mlkem_pair_init,

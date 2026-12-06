@@ -830,3 +830,7 @@ pub(crate) mod vg_mlkem768_last_prf_3;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3.rs"]
 pub(crate) mod vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_jprf2.rs"]
+pub(crate) mod vg_mlkem_jprf2;

@@ -752,27 +752,30 @@ vg_mlkem768_decaps_matrix_core:
 	str x9, [x28, #21704]
 	ldr x9, [x26, #1080]
 	str x9, [x28, #21712]
-	movz x1, #20600, lsl #0
-	add x1, x28, x1
-	bl {vg_mlkem_absorb_136}
-	add x0, x28, #0
-	add x1, x28, #200
-	umov x16, v8.d[0]
-	blr x16
-	movz x1, #20736, lsl #0
-	add x1, x28, x1
-	bl {vg_mlkem_absorb_136}
-	add x0, x28, #0
-	add x1, x28, #200
-	umov x16, v8.d[0]
-	blr x16
-	movz x1, #20872, lsl #0
-	add x1, x28, x1
-	bl {vg_mlkem_absorb_136}
-	add x0, x28, #0
-	add x1, x28, #200
-	umov x16, v8.d[0]
-	blr x16
+	add x0, x28, #1176
+	add x1, x28, #944
+	movz x2, #7936, lsl #0
+	movz x3, #20600, lsl #0
+	add x3, x28, x3
+	movz x4, #17560, lsl #0
+	add x4, x28, x4
+	bl {vg_mlkem_jprf2}
+	add x0, x28, #1176
+	add x1, x28, #944
+	movz x2, #7938, lsl #0
+	movz x3, #20736, lsl #0
+	add x3, x28, x3
+	movz x4, #17896, lsl #0
+	add x4, x28, x4
+	bl {vg_mlkem_jprf2}
+	add x0, x28, #1176
+	add x1, x28, #944
+	movz x2, #7940, lsl #0
+	movz x3, #20872, lsl #0
+	add x3, x28, x3
+	movz x4, #18232, lsl #0
+	add x4, x28, x4
+	bl {vg_mlkem_jprf2}
 	movz x1, #21008, lsl #0
 	add x1, x28, x1
 	bl {vg_mlkem_absorb_136}
@@ -844,66 +847,6 @@ vg_mlkem768_decaps_matrix_core:
 	str x9, [x28, #1032]
 	ldr x9, [x28, #24]
 	str x9, [x28, #1040]
-	add x1, x28, #944
-	movz x2, #7936, lsl #0
-	bl {vg_mlkem_prf_block}
-	add x0, x28, #0
-	add x1, x28, #200
-	umov x16, v8.d[0]
-	blr x16
-	movz x2, #17560, lsl #0
-	add x2, x28, x2
-	bl {vg_mlkem_prf_out}
-	add x1, x28, #944
-	movz x2, #7937, lsl #0
-	bl {vg_mlkem_prf_block}
-	add x0, x28, #0
-	add x1, x28, #200
-	umov x16, v8.d[0]
-	blr x16
-	movz x2, #17728, lsl #0
-	add x2, x28, x2
-	bl {vg_mlkem_prf_out}
-	add x1, x28, #944
-	movz x2, #7938, lsl #0
-	bl {vg_mlkem_prf_block}
-	add x0, x28, #0
-	add x1, x28, #200
-	umov x16, v8.d[0]
-	blr x16
-	movz x2, #17896, lsl #0
-	add x2, x28, x2
-	bl {vg_mlkem_prf_out}
-	add x1, x28, #944
-	movz x2, #7939, lsl #0
-	bl {vg_mlkem_prf_block}
-	add x0, x28, #0
-	add x1, x28, #200
-	umov x16, v8.d[0]
-	blr x16
-	movz x2, #18064, lsl #0
-	add x2, x28, x2
-	bl {vg_mlkem_prf_out}
-	add x1, x28, #944
-	movz x2, #7940, lsl #0
-	bl {vg_mlkem_prf_block}
-	add x0, x28, #0
-	add x1, x28, #200
-	umov x16, v8.d[0]
-	blr x16
-	movz x2, #18232, lsl #0
-	add x2, x28, x2
-	bl {vg_mlkem_prf_out}
-	add x1, x28, #944
-	movz x2, #7941, lsl #0
-	bl {vg_mlkem_prf_block}
-	add x0, x28, #0
-	add x1, x28, #200
-	umov x16, v8.d[0]
-	blr x16
-	movz x2, #18400, lsl #0
-	add x2, x28, x2
-	bl {vg_mlkem_prf_out}
 	movz x0, #4248, lsl #0
 	add x0, x28, x0
 	add x1, x25, #2400

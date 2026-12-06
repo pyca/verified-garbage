@@ -12,6 +12,8 @@ import VerifiedGarbage.Proof.Framework.AArch64.DepthFill
 import VerifiedGarbage.TCB.Axioms
 import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.ShapesCorrect
 import VerifiedGarbage.Proof.MlKem.MatrixRead
+import VerifiedGarbage.Proof.MlKem.AArch64.Paired.PairTiming
+import VerifiedGarbage.Proof.MlKem.AArch64.Paired.BeginTiming
 meta import VerifiedGarbage.Proof.MlKem.AArch64.Kem16P.DecapsMat
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.AArch64.DepthFill
@@ -23,8 +25,8 @@ meta import VerifiedGarbage.TCB.Axioms
 `Kem16P.decapsM` loads the flag after `Â` in `dk`: where it is zero, it runs
 `decaps`, on `dk` narrowed to the key; where it is not, `decapsMat`, which
 reads `Â` from after the key (`decapsMat_correct`). `decapsMat` branches on no
-secret, so one taint analysis of all of it from its arguments' registers
-gives its constant time (`decapsMat768_taint`).
+secret: its constant time is the taint analyses' before and after the calls
+of `jPrfBody`, and `jPrfs_relCT`'s of the calls (`decapsMat768_ct`).
 -/
 
 @[expose] public section
@@ -37,32 +39,51 @@ open VG.Proof.MlKem.AArch64.FixedHash (fixedHash hole prfW_valid symSums deStart
 
 /-! ## The checks of ML-KEM-768's instance -/
 
-theorem decapsMat768_taint (c : Impl.Sha3.AArch64.Callee)
+/-- The blocks of `J(z ‖ c)` absorbed after the calls of `jPrfBody`, the
+copies of `J(z ‖ c)` and `Â`, and the rest of the decapsulation. -/
+abbrev restM768 (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
+  Impl.MlKem.AArch64.seqs [Impl.MlKem.AArch64.Kem16P.jTopFrom c lay768 (Impl.MlKem.AArch64.Kem16P.placed lay768
+      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc lay768)) / 2),
+    .block Impl.MlKem.AArch64.Kem16.tailJ, Impl.MlKem.AArch64.Kem16P.copyMat lay768,
+    Impl.MlKem.AArch64.Kem16P.deRestP (FixedHash.prfW c) lay768 (Impl.MlKem.AArch64.Kem16P.placed lay768
+      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc lay768)))]
+
+theorem restM768_taint (c : Impl.Sha3.AArch64.Callee)
     (hS : Taint.AllOk (VectorSymbols.analysis restSymbols) (Proof.Sha3.AArch64.Callers.sums c)) :
-    ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3])
-      (Code.eraseI (Impl.MlKem.AArch64.Kem16P.decapsMat (fixedHash c) (FixedHash.prfW c) c lay768)) h).isSome = true := by
+    ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
+      (Code.eraseI (restM768 c)) h).isSome = true := by
   taint_decide_generic c := hole using hS
 
-theorem decapsMat768_icalls (c : Impl.Sha3.AArch64.Callee) : Code.IcallsP (· = c.name)
-    (Impl.MlKem.AArch64.Kem16P.decapsMat (fixedHash c) (FixedHash.prfW c) c lay768) := by
-  rw [show Impl.MlKem.AArch64.Kem16P.decapsMat (fixedHash c) (FixedHash.prfW c) c lay768 =
-    Code.fillHoles c.name c.code (Impl.MlKem.AArch64.Kem16P.decapsMat (fixedHash hole) (FixedHash.prfW hole) hole lay768)
-    by kernel_rfl]
+theorem restM768_icalls (c : Impl.Sha3.AArch64.Callee) : Code.IcallsP (· = c.name) (restM768 c) := by
+  rw [show restM768 c = Code.fillHoles c.name c.code (restM768 hole) by kernel_rfl]
   exact Code.icallsP_fillHoles (by decide +kernel)
 
-theorem jTop768_depth (v : Proof.Sha3.AArch64.Permutation) :
-    (Impl.MlKem.AArch64.Kem16P.jTop v.callee lay768).aarch64Depth ≤ 8 :=
-  Code.aarch64Depth_le_of_fillHoles (n := v.callee.name) (e := Impl.MlKem.AArch64.Kem16P.jTop hole lay768)
-    (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel)
+theorem jArgs768_taint : ∀ b < Impl.MlKem.AArch64.Kem16P.placed lay768
+    (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc lay768)) / 2,
+    ∃ h, (taint.check (Taint.ofRegs [.x28]) (.block (Impl.MlKem.AArch64.Kem16P.jArgs lay768 b)) h).isSome = true := by
+  intro b hb
+  obtain e : Impl.MlKem.AArch64.Kem16P.placed lay768
+      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc lay768)) / 2 = 3 := by decide
+  rw [e] at hb
+  rcases (by omega_using [hb] : b = 0 ∨ b = 1 ∨ b = 2) with rfl | rfl | rfl
+  · exact ⟨_, by taint_decide⟩
+  · exact ⟨_, by taint_decide⟩
+  · exact ⟨_, by taint_decide⟩
 
-theorem prfsTop768_depth (v : Proof.Sha3.AArch64.Permutation) :
+theorem jPrfs768_depth {sha3 : Bool} :
     (Impl.MlKem.AArch64.seqs ((List.range (Impl.MlKem.AArch64.Kem16P.placed lay768
-      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc lay768)))).map
-        (Impl.MlKem.AArch64.Kem16P.prfTop v.callee lay768))).aarch64Depth ≤ 8 :=
+      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc lay768)) / 2)).map
+        (Impl.MlKem.AArch64.Kem16P.jPrf sha3 lay768))).aarch64Depth ≤ 8 := by
+  cases sha3
+  · decide +kernel
+  · decide +kernel
+
+theorem jTopFrom768_depth (v : Proof.Sha3.AArch64.Permutation) :
+    (Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee lay768 (Impl.MlKem.AArch64.Kem16P.placed lay768
+      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc lay768)) / 2)).aarch64Depth ≤ 8 :=
   Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
-    (e := Impl.MlKem.AArch64.seqs ((List.range (Impl.MlKem.AArch64.Kem16P.placed lay768
-      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc lay768)))).map
-        (Impl.MlKem.AArch64.Kem16P.prfTop hole lay768)))
+    (e := Impl.MlKem.AArch64.Kem16P.jTopFrom hole lay768 (Impl.MlKem.AArch64.Kem16P.placed lay768
+      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc lay768)) / 2))
     (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel)
 
 theorem copyMat768_depth : (Impl.MlKem.AArch64.Kem16P.copyMat lay768).aarch64Depth ≤ 8 := by
@@ -199,7 +220,7 @@ variable {sha3 : Bool}
 open VG.Proof.MlKem.AArch64.Kem
 open VG.Proof.MlKem.AArch64.Decaps (deL)
 open VG.Proof.MlKem.AArch64.Hybrid (decapsAArch64S entryContractS preSD entryS_tables entryS_symbols srcOkJ768
-  hashOkJ768 TStk)
+  hashOkJ768 TStk startJ768_taint startJ768_icalls)
 open VG.Proof.MlKem.AArch64.FixedHash (deG768_correct)
 open VG.Spec.Sha3 (bytesAt)
 
@@ -248,19 +269,28 @@ theorem tables_cons {s : State} (h : Optimized.Tables s) (r : Region) :
       ⟨h.transforms.inverse.1, cov h.transforms.inverse.2.1, h.transforms.inverse.2.2⟩,
       h.transforms.forwardStack, h.transforms.inverseStack⟩⟩
 
-/-- **The branch for `Â` after the key** is correct. -/
-theorem decapsMat768_run (v : Proof.Sha3.AArch64.Permutation) {s : State} (h : (kM v.callee.name).pre s) :
-    ∃ t s', Exec isa (Impl.MlKem.AArch64.Kem16P.decapsMat (fixedHash v.callee) (FixedHash.prfW v.callee) v.callee
-      lay768) s t s' ∧ AArch64.target.abiPreserved s s' ∧ (kM v.callee.name).post s s' := by
+/-- What the branch for `Â` after the key runs from: the state permitted to read the bytes after the key. -/
+theorem readyM (v : Proof.Sha3.AArch64.Permutation) {s : State} (h : (kM v.callee.name).pre s) :
+    Pre lay768 (deL lay768) (readD lay768 s) ∧ Hybrid.Stk128 lay768 (deL lay768) (readD lay768 s) ∧
+      Optimized.Tables (readD lay768 s) ∧ TStk (readD lay768 s) ∧
+      Proof.Sha3.AArch64.D8 v.callee.name (readD lay768 s) := by
   obtain ⟨hE, d⟩ := h
   have hN := entryD_narrow hE
   have ss := preSD hN.1
   have ts := entryS_tables hN
   have hp0 : Pre lay768 (deL lay768) (narrowD lay768 s) :=
     kem_unstrip (Decaps.pre_of VG.Proof.MlKem.AArch64.KeyGen.wf768 ss.1)
-  have hp : Pre lay768 (deL lay768) (readD lay768 s) :=
-    ⟨fun b hb => List.mem_cons_of_mem _ (hp0.rd b hb), hp0.wr, hp0.args, hp0.sp16, hp0.slots, hp0.scw, hp0.scl,
-      hp0.wf⟩
+  exact ⟨⟨fun b hb => List.mem_cons_of_mem _ (hp0.rd b hb), hp0.wr, hp0.args, hp0.sp16, hp0.slots, hp0.scw,
+    hp0.scl, hp0.wf⟩, ⟨ss.2.sp, ss.2.args⟩, tables_cons ts.1 _, Hybrid.TStk.of ts.2 rfl rfl, d⟩
+
+/-- **The branch for `Â` after the key** is correct, run from the state permitted to read the bytes after the key. -/
+theorem decapsMat768_runR (v : Proof.Sha3.AArch64.Permutation) {s : State} (h : (kM v.callee.name).pre s) :
+    ∃ t s', Exec isa (Impl.MlKem.AArch64.Kem16P.decapsMat sha3 (fixedHash v.callee) (FixedHash.prfW v.callee)
+      v.callee lay768) (readD lay768 s) t s' ∧ AArch64.target.abiPreserved s (s'.withRegions s.rd s.wr) ∧
+      (kM v.callee.name).post s (s'.withRegions s.rd s.wr) := by
+  obtain ⟨hp, hk, tb, tk, d⟩ := readyM v h
+  obtain ⟨hE, -⟩ := h
+  have ss := preSD (entryD_narrow hE).1
   obtain ⟨-, wr, d02, d03, -, -, -, -, k0, -, -, -, hQ⟩ := hE.1
   have sub : Region.Sub (tlR lay768 (readD lay768 s)) ⟨s.gpr .x0, lay768.dkLen + mLenD lay768⟩ :=
     R.sub (by decide)
@@ -270,30 +300,88 @@ theorem decapsMat768_run (v : Proof.Sha3.AArch64.Permutation) {s : State} (h : (
       · exact d02.sub_left sub
       · rw [List.mem_singleton.mp hr]; exact d03.sub_left sub, (k0.sub_right sub).symm⟩
   obtain ⟨iters, a, hsamp, hent⟩ := matrixOf_mem (p := Spec.MlKem.mlKem768) hQ
-  have W := decapsMat_correct (s₀ := readD lay768 s) (fixedHash v.callee) v (prfW_valid v) (deG768_correct v) hp ⟨ss.2.sp, ss.2.args⟩
-    srcOkJ768 hashOkJ768 (by decide) Noise.room768 VG.Proof.MlKem.AArch64.Encaps.calls768
-    (tables_cons ts.1 _) (Hybrid.TStk.of ts.2 rfl rfl) ht (a := a) (fun e he => by
+  have W := decapsMat_correct (s₀ := readD lay768 s) sha3 (fixedHash v.callee) v (prfW_valid v)
+    (deG768_correct v) hp hk srcOkJ768 hashOkJ768 (by decide) Noise.room768 VG.Proof.MlKem.AArch64.Encaps.calls768
+    tb tk ht (a := a) (fun e he => by
       show PolyIsW 16 s.mem (s.gpr .x0 + BitVec.ofNat 64 (lay768.dkLen + 512 * e)) _
       rw [← ptr_add]; exact hent e he)
-    (by decide) (by decide) (by decide) (deStart768_depth v) (jTop768_depth v) (prfsTop768_depth v)
-    copyMat768_depth d
+    (by decide) (by decide) (by decide) (deStart768_depth v) (by decide) (by decide) (by decide)
+    (jPrfs768_depth (sha3 := sha3)) (jTopFrom768_depth v) copyMat768_depth d
   obtain ⟨t, s₁, he, ha, mB, hab, hD⟩ := W
-  exact ⟨t, _, exec_widen (covers_narrowD hE.1).2 he, ha, (post_ofMat hsamp hab hD :)⟩
+  exact ⟨t, s₁, he, ha, (post_ofMat hsamp hab hD :)⟩
 
-/-- **The branch for `Â` after the key** is constant time: it branches on no secret. -/
+/-- **The branch for `Â` after the key** is correct. -/
+theorem decapsMat768_run (v : Proof.Sha3.AArch64.Permutation) {s : State} (h : (kM v.callee.name).pre s) :
+    ∃ t s', Exec isa (Impl.MlKem.AArch64.Kem16P.decapsMat sha3 (fixedHash v.callee) (FixedHash.prfW v.callee)
+      v.callee lay768) s t s' ∧ AArch64.target.abiPreserved s s' ∧ (kM v.callee.name).post s s' := by
+  obtain ⟨t, s₁, he, ha, hq⟩ := decapsMat768_runR (sha3 := sha3) v h
+  exact ⟨t, _, exec_widen (covers_narrowD h.1.1).2 he, ha, hq⟩
+
+/-- **The branch for `Â` after the key** is constant time: `m'`, `G` and
+`z ‖ c` by the taint analysis from the arguments' registers, the calls of
+`jPrfBody` by `jPrfs_relCT`, and the rest by the taint analysis from the
+registers that keep the arguments. -/
 theorem decapsMat768_ct (v : Proof.Sha3.AArch64.Permutation) :
     ConstantTime isa (kM v.callee.name).pre (kM v.callee.name).pub
-      (Impl.MlKem.AArch64.Kem16P.decapsMat (fixedHash v.callee) (FixedHash.prfW v.callee) v.callee lay768) := by
-  intro s u tr ur t w _ _ ⟨hpub, called⟩ et eu
-  have rs : ∀ r ∈ [Reg.x0,.x1,.x2,.x3], s.gpr r = u.gpr r := by
+      (Impl.MlKem.AArch64.Kem16P.decapsMat sha3 (fixedHash v.callee) (FixedHash.prfW v.callee) v.callee lay768) := by
+  intro s u tr ur t w hs hu ⟨hpub, called⟩ et eu
+  obtain ⟨t₁, x₁, f₁, -⟩ := decapsMat768_runR (sha3 := sha3) v hs
+  obtain ⟨t₂, x₂, f₂, -⟩ := decapsMat768_runR (sha3 := sha3) v hu
+  rw [(Exec.det et (exec_widen (covers_narrowD hs.1.1).2 f₁)).1,
+    (Exec.det eu (exec_widen (covers_narrowD hu.1.1).2 f₂)).1]
+  obtain ⟨hpS, hkS, tbS, -, dS⟩ := readyM v hs
+  obtain ⟨hpU, hkU, tbU, -, dU⟩ := readyM v hu
+  have rs : ∀ r ∈ [Reg.x0,.x1,.x2,.x3], (readD lay768 s).gpr r = (readD lay768 u).gpr r := by
     intro r hr
     rcases mem4 hr with rfl | rfl | rfl | rfl
     · exact hpub.1.1
     · exact hpub.1.2.1
     · exact hpub.1.2.2.1
     · exact hpub.1.2.2.2.1
-  exact symbol_taintI [.x0,.x1,.x2,.x3] (Q := (· = v.callee.name)) hpub.1.2.2.2.2.1 rs (entryS_symbols hpub).2
-    (fun n hn => hn ▸ called) (decapsMat768_icalls v.callee) (decapsMat768_taint v.callee (symSums v)) et eu
+  have sp : (readD lay768 s).sp = (readD lay768 u).sp := hpub.1.2.2.2.2.1
+  have sym : ∀ name ∈ restSymbols, (readD lay768 s).syms name = (readD lay768 u).syms name :=
+    (entryS_symbols hpub).2
+  have ptr : ∀ i < 4, kA (readD lay768 s) ((deL lay768).slot i) = kA (readD lay768 u) ((deL lay768).slot i) := by
+    intro i hi
+    rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;>
+      exact rs _ (by simp [deL, argReg])
+  have regs : ∀ {a b : State}, KB lay768 (deL lay768) (readD lay768 s) a → KB lay768 (deL lay768) (readD lay768 u) b →
+      ∀ r ∈ [Reg.x25,.x26,.x27,.x28], a.gpr r = b.gpr r := by
+    intro a b ha hb r hr
+    rcases mem4 hr with rfl | rfl | rfl | rfl
+    · rw [ha.x25, hb.x25, ptr 0 (by decide)]
+    · rw [ha.x26, hb.x26, ptr 1 (by decide)]
+    · rw [ha.x27, hb.x27, ptr 2 (by decide)]
+    · rw [ha.x28, hb.x28, ptr 3 (by decide)]
+  -- `m'`, `G` and `z ‖ c`
+  obtain ⟨sQ, ta, tb, rfl, ea, eb⟩ := Paired.seq_parts f₁
+  obtain ⟨uQ, ua, ub, rfl, fa, fb⟩ := Paired.seq_parts f₂
+  obtain ⟨sA', tc, td, rfl, ec, ed⟩ := Paired.seq_parts eb
+  obtain ⟨uA', uc, ud, rfl, fc, fd⟩ := Paired.seq_parts fb
+  have aeq := symbol_taintI [.x0,.x1,.x2,.x3] (Q := (· = v.callee.name)) sp rs sym (fun n hn => hn ▸ called)
+    (startJ768_icalls v.callee) (startJ768_taint v.callee (symSums v)) (Exec.seq ea ec) (Exec.seq fa fc)
+  obtain ⟨JS, DS⟩ := Paired.exec_post (prefixM_ok (fixedHash v.callee) v (deG768_correct v) hpS
+    VG.Proof.MlKem.AArch64.Encaps.calls768 (by decide) tbS (deStart768_depth v) dS) (Exec.seq ea ec)
+  obtain ⟨JU, DU⟩ := Paired.exec_post (prefixM_ok (fixedHash v.callee) v (deG768_correct v) hpU
+    VG.Proof.MlKem.AArch64.Encaps.calls768 (by decide) tbU (deStart768_depth v) dU) (Exec.seq fa fc)
+  have syA : sA'.syms = (readD lay768 s).syms := Exec.syms (Exec.seq ea ec)
+  have uyA : uA'.syms = (readD lay768 u).syms := Exec.syms (Exec.seq fa fc)
+  -- the calls of `jPrfBody`
+  obtain ⟨sC, te, tf, rfl, ee, ef⟩ := Paired.seq_parts ed
+  obtain ⟨uC, ue, uf, rfl, fe, ff⟩ := Paired.seq_parts fd
+  obtain ⟨JC, -, -⟩ := Paired.exec_post (jPrfs_ok (sha3 := sha3) v hpS hkS (by decide) (by decide) JS DS) ee
+  obtain ⟨JD, -, -⟩ := Paired.exec_post (jPrfs_ok (sha3 := sha3) v hpU hkU (by decide) (by decide) JU DU) fe
+  rw [List.range_eq_range'] at ee fe
+  have eeq := (jPrfs_relCT (sha3 := sha3) v hpS hkS hpU hkU (ptr 3 (by decide)) sp (by decide) jArgs768_taint
+    (by decide) (Nat.le_refl _) JS (fun _ h => absurd h (Nat.not_lt_zero _)) DS JU
+    (fun _ h => absurd h (Nat.not_lt_zero _)) DU _ _ _ _ _ _ ⟨rfl, rfl⟩ ee fe).1
+  -- the rest
+  have ceq := symbol_taintI [.x25,.x26,.x27,.x28] (Q := (· = v.callee.name))
+    (by rw [JC.kb.sp, JD.kb.sp]; exact sp) (regs JC.kb JD.kb)
+    (fun name hn => by rw [Exec.syms ee, Exec.syms fe, syA, uyA]; exact sym name hn)
+    (fun n hn => by subst hn; rw [Exec.syms ee, Exec.syms fe, syA, uyA]; exact called)
+    (restM768_icalls v.callee) (restM768_taint v.callee (symSums v)) ef ff
+  rw [← List.append_assoc ta, ← List.append_assoc ua, aeq, eeq, ceq]
 
 end
 
@@ -493,7 +581,7 @@ theorem decapsM768_verified (v : Proof.Sha3.AArch64.Permutation) (hsat : ∃ s, 
   have run (s : State) (hs : (bodyK v.callee.name).pre s) := guard_run s (flag_in (body_pre hs).1.1)
   refine Verified.entryBranchC (k₁ := kN v.callee.name) (k₂ := kM v.callee.name)
     (p := fun s => flagW s == 0) (fun s => [.addr (s.gpr .x0 + BitVec.ofNat 64 7008)])
-    (decapsN768_ok (sha3 := sha3) v) ⟨fun _ h => decapsMat768_run v h, decapsMat768_ct v⟩ (fun s hs => ?_) ?_ hsat
+    (decapsN768_ok (sha3 := sha3) v) ⟨fun _ h => decapsMat768_run (sha3 := sha3) v h, decapsMat768_ct (sha3 := sha3) v⟩ (fun s hs => ?_) ?_ hsat
   · obtain ⟨⟨hm, hc⟩, d⟩ := body_pre hs
     refine ⟨guarded s, run s hs, guard_eval s,
       fun _ => ⟨⟨⟨(preM_write (Q' := fun _ _ => True) (flagW s) hm fun _ => trivial :), hc⟩, d⟩,
