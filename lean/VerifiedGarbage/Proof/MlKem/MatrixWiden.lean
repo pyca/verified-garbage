@@ -61,6 +61,13 @@ theorem leak_left {a₁ a₂ t₁ t₂ : List Byte} (ht : t₁.length = t₂.len
 theorem bytesAt_length (m : Mem) (p : Addr) (n : Nat) : (bytesAt m p n).length = n := by
   simp [bytesAt]
 
+/-- Zero memory holds the flag zero after the matrix. -/
+theorem flagZero_zeros (p : Spec.MlKem.Params) (a : Addr) (n : Nat) (hn : n = p.matrixLen + 8) :
+    MatrixFlagZero p (bytesAt (fun _ => 0) a n) := by
+  subst hn
+  simp only [MatrixFlagZero, bytesAt, List.map_const', List.length_range, List.drop_replicate,
+    Nat.add_sub_cancel_left]
+
 /-- The parameters before `dk` of `keygen`'s signature are arrays. -/
 theorem allArrays_seed_ek (ek : Nat) :
     AllArrays [("seed", .array false .u8 64), ("ek", .array true .u8 ek)] := by

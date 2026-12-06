@@ -466,6 +466,13 @@ theorem mem_narrowArg {sig : Sig} (s : T.isa.State) : A.mem (G.narrowArg sig wa 
   · rfl
   · rw [G.mem_eq, G.R.mem_with, ← G.mem_eq]
 
+theorem reserved_narrowArg {sig : Sig} (k : Nat) (s : T.isa.State) :
+    A.reserved k (G.narrowArg sig wa s) = A.reserved k s := by
+  unfold narrowArg
+  split
+  · rfl
+  · exact G.reserved_with _ _ _ _
+
 theorem mem_widenTo (s s₁ : T.isa.State) : A.mem (G.widenTo s s₁) = A.mem s₁ := by
   rw [G.mem_eq, G.R.mem_with, ← G.mem_eq]
 
