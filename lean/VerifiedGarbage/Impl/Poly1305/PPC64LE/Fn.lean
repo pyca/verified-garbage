@@ -23,17 +23,17 @@ open VG.Impl.Scrub.PPC64LE (scrubAll)
 
 /-- `vg_poly1305_init`, as emitted. -/
 def init : Prog isa :=
-  scrubAll 0 0 ⟨false, false, [.r5, .r6, .r7, .r8], false, []⟩
+  scrubAll 0 0 ⟨false, false, [.r5, .r6, .r7, .r8], false, [], []⟩
     (Impl.Poly1305.PPC64LE.init)
 
 /-- `vg_poly1305_update`, as emitted. -/
 def update : Prog isa :=
-  scrubAll 0 160 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+  scrubAll 0 160 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (Impl.StackScratch.PPC64LE.withStackScratch 160 .r7 Impl.Poly1305.PPC64LE.update)
 
 /-- `vg_poly1305_finalize`, as emitted. -/
 def finalize : Prog isa :=
-  scrubAll 0 160 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+  scrubAll 0 160 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (Impl.StackScratch.PPC64LE.withStackScratch 160 .r6 Impl.Poly1305.PPC64LE.finalize)
 
 end VG.Impl.Poly1305.PPC64LE.Fn

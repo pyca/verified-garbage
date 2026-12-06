@@ -152,12 +152,12 @@ theorem parameterSearchOut (cs : List (String × List (BitVec 64))) (stack : Nat
 /-- What the cleanups need of the code, in one declaration, so that the kernel walks what the functions
 share once. -/
 theorem sides :
-    scrubSide (Impl.Dsa.PPC64LE.Derive.derive) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩ = true ∧
-    scrubSide (Impl.Dsa.PPC64LE.RandomSign.code) 304 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩ = true ∧
-    scrubSide (Impl.Dsa.PPC64LE.Generate.code) 304 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩ = true ∧
-    scrubSide (Impl.Dsa.PPC64LE.Prevalidated.validate) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩ = true ∧
-    scrubSide (Impl.Dsa.PPC64LE.PrevalidatedSign.validate) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩ = true ∧
-    scrubSide (Impl.Dsa.PPC64LE.Prevalidated.verify) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩ = true := by
+    scrubSide (Impl.Dsa.PPC64LE.Derive.derive) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true ∧
+    scrubSide (Impl.Dsa.PPC64LE.RandomSign.code) 304 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true ∧
+    scrubSide (Impl.Dsa.PPC64LE.Generate.code) 304 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true ∧
+    scrubSide (Impl.Dsa.PPC64LE.Prevalidated.validate) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true ∧
+    scrubSide (Impl.Dsa.PPC64LE.PrevalidatedSign.validate) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true ∧
+    scrubSide (Impl.Dsa.PPC64LE.Prevalidated.verify) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true := by
   lit_decide
 
 /-- `vg_dsa_derive_key` as emitted (`Impl.Dsa.PPC64LE.Fn.deriveKey`) meets its
@@ -169,7 +169,7 @@ theorem deriveKey_scrubbed :
       code := Impl.Dsa.PPC64LE.Derive.derive
       verified := Proof.Dsa.PPC64LE.deriveKey_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (deriveKeyOut _)
     (by exact sides.1)
 
@@ -183,7 +183,7 @@ theorem randomSignPrevalidated_scrubbed :
       code := Impl.Dsa.PPC64LE.RandomSign.code
       verified := Proof.Dsa.PPC64LE.randomSign_verified }
     304 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (randomSignPrevalidatedOut _)
     (by exact sides.2.1)
 
@@ -196,7 +196,7 @@ theorem generateKey_scrubbed :
       code := Impl.Dsa.PPC64LE.Generate.code
       verified := Proof.Dsa.PPC64LE.generate_verified }
     304 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (generateKeyOut _)
     (by exact sides.2.2.1)
 
@@ -210,7 +210,7 @@ theorem validatePublicKey_scrubbed :
       code := Impl.Dsa.PPC64LE.Prevalidated.validate
       verified := Proof.Dsa.PPC64LE.validate_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (validatePublicKeyOut _)
     (by exact sides.2.2.2.1)
 
@@ -224,7 +224,7 @@ theorem validatePrivateKey_scrubbed :
       code := Impl.Dsa.PPC64LE.PrevalidatedSign.validate
       verified := Proof.Dsa.PPC64LE.validatePrivate_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (validatePrivateKeyOut _)
     (by exact sides.2.2.2.2.1)
 
@@ -238,7 +238,7 @@ theorem verifyPrevalidated_scrubbed :
       code := Impl.Dsa.PPC64LE.Prevalidated.verify
       verified := Proof.Dsa.PPC64LE.prevalidated_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (verifyPrevalidatedOut _)
     (by exact sides.2.2.2.2.2)
 

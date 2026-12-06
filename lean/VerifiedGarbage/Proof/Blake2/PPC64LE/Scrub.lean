@@ -41,7 +41,7 @@ theorem initB_scrubbed :
   verifiedScrubbedAll (api := Spec.Blake2.initBApi) {
       code := Impl.Blake2.PPC64LE.Stream.init Spec.Blake2.b
       verified := Proof.Blake2.PPC64LE.Stream.initB_verified }
-    0 ⟨false, false, [.r5, .r6, .r9, .r10, .r12], false, []⟩
+    0 ⟨false, false, [.r5, .r6, .r9, .r10, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.initBPost_out 64))
     (by dsimp only; lit_decide)
 
@@ -53,7 +53,7 @@ theorem updateB_scrubbed :
   verifiedScrubbedAll (api := Spec.Blake2.updateBApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r7 (Impl.Blake2.PPC64LE.Stream.update Spec.Blake2.b)
       verified := Proof.Blake2.PPC64LE.Stream.updateB_framed }
-    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.updateBPost_out 64))
     (by dsimp only; lit_decide)
 
@@ -65,7 +65,7 @@ theorem finalizeB_scrubbed :
   verifiedScrubbedAll (api := Spec.Blake2.finalizeBApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r6 (Impl.Blake2.PPC64LE.Stream.finalize Spec.Blake2.b)
       verified := Proof.Blake2.PPC64LE.Stream.finalizeB_framed }
-    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.finalizeBPost_out 64))
     (by dsimp only; lit_decide)
 
@@ -77,7 +77,7 @@ theorem initS_scrubbed :
   verifiedScrubbedAll (api := Spec.Blake2.initSApi) {
       code := Impl.Blake2.PPC64LE.Stream.init Spec.Blake2.s
       verified := Proof.Blake2.PPC64LE.Stream.initS_verified }
-    0 ⟨false, false, [.r5, .r6, .r9, .r10, .r12], false, []⟩
+    0 ⟨false, false, [.r5, .r6, .r9, .r10, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.initSPost_out 64))
     (by dsimp only; lit_decide)
 
@@ -89,7 +89,7 @@ theorem updateS_scrubbed :
   verifiedScrubbedAll (api := Spec.Blake2.updateSApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r7 (Impl.Blake2.PPC64LE.Stream.update Spec.Blake2.s)
       verified := Proof.Blake2.PPC64LE.Stream.updateS_framed }
-    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.updateSPost_out 64))
     (by dsimp only; lit_decide)
 
@@ -101,7 +101,7 @@ theorem finalizeS_scrubbed :
   verifiedScrubbedAll (api := Spec.Blake2.finalizeSApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r6 (Impl.Blake2.PPC64LE.Stream.finalize Spec.Blake2.s)
       verified := Proof.Blake2.PPC64LE.Stream.finalizeS_framed }
-    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.finalizeSPost_out 64))
     (by dsimp only; lit_decide)
 

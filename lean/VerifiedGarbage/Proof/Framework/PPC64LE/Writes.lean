@@ -43,7 +43,7 @@ theorem VOp.eval_dst {op : VOp} {w : VReg → BitVec 128} {d : VReg} {x : BitVec
 /-- The vector register an instruction writes, if any. -/
 def vdstOf : Instr → Option VReg
   | .vop op => some op.dst
-  | .lxvd2x d .. | .lxvd2xTbl d .. | .mtvsrd d _ => some d
+  | .lxvd2x d .. | .lxvd2xTbl d .. | .mtvsrd d _ | .xxlogic _ (.v d) .. => some d
   | _ => none
 
 /-- Whether an instruction writes CA. -/
@@ -106,6 +106,11 @@ theorem exec_vpr_ca {i : Instr} (h : exec i s = some s') :
   | mtvsrd d n =>
     simp only [reduceExec, Option.some.injEq] at h; subst h
     exact ⟨fun v hv => hwv _ _ _ _ fun e => hv (by simp [vdstOf, e]), fun _ => rfl⟩
+  | xxlogic op d n m =>
+    simp only [reduceExec, Option.some.injEq] at h; subst h
+    cases d with
+    | f _ => exact ⟨fun _ _ => rfl, fun _ => rfl⟩
+    | v d => exact ⟨fun v hv => hwv _ _ _ _ fun e => hv (by simp [vdstOf, e]), fun _ => rfl⟩
   | mtlr r' =>
     simp only [reduceExec, Option.some.injEq] at h; subst h; exact ⟨fun _ _ => rfl, fun _ => rfl⟩
   | adrSym d name =>
@@ -201,6 +206,85 @@ theorem Exec.vpr_ca {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa 
         rw [qv, ih.1 v fun i hi => hv i (by simp [instrs, hi]), pv],
       fun hc => by rw [qc, ih.2 fun i hi => hc i (by simp [instrs, hi]), pc]⟩
 
+/-! ## The vector-scalar registers `vs0`–`vs13` -/
+
+/-- The vector-scalar register of `vs0`–`vs13` an instruction writes, if any. -/
+def fdstOf : Instr → Option FReg
+  | .xxlogic _ (.f d) .. => some d
+  | _ => none
+
+theorem exec_fsr {i : Instr} {f : FReg} (hi : fdstOf i ≠ some f) {s s' : State}
+    (h : exec i s = some s') : s'.fsr f = s.fsr f := by
+  cases i
+  case loadRev sz t a b =>
+    cases sz <;> simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h <;>
+      (obtain ⟨_, -, _, -, rfl⟩ := h; rfl)
+  case storeRev sz t a b =>
+    cases sz <;> simp only [exec, Option.bind_eq_some_iff, State.store] at h <;>
+      (obtain ⟨_, -, h⟩ := h; split at h <;> first | (cases h; rfl) | cases h)
+  case xxlogic op d n m =>
+    simp only [exec, Option.some.injEq] at h; subst h
+    cases d with
+    | v _ => rfl
+    | f d =>
+      have hd : f ≠ d := fun e => hi (by rw [e]; rfl)
+      simp only [State.writeX, hd, ite_false]
+  all_goals
+    simp only [exec] at h
+    first
+    | (cases h; rfl)
+    | (split at h <;> first | (cases h; rfl) | cases h)
+    | (cases e : VOp.eval _ _ with
+        | none => rw [e] at h; cases h
+        | some p => rw [e] at h; cases h; rfl)
+    | (simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+       obtain ⟨_, -, _, -, rfl⟩ := h; rfl)
+    | (simp only [Option.bind_eq_some_iff, State.store] at h
+       obtain ⟨_, -, h⟩ := h
+       split at h <;> first | (cases h; rfl) | cases h)
+    | cases h
+
+theorem execBlock_fsr {f : FReg} : ∀ {is : List Instr}, (∀ i ∈ is, fdstOf i ≠ some f) →
+    ∀ {s s' : State} {t : List Leak}, execBlock isa is s = some (s', t) → s'.fsr f = s.fsr f
+  | [], _, _, _, _, h => by simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at h; rw [h.1]
+  | i :: is, hc, s, s', t, h => by
+    simp only [execBlock] at h
+    split at h
+    · cases h
+    · rename_i s₁ e
+      obtain ⟨⟨s₂, t₂⟩, h₂, e₂⟩ := Option.map_eq_some_iff.mp h
+      cases e₂
+      exact (execBlock_fsr (fun j hj => hc j (List.mem_cons_of_mem _ hj)) h₂).trans
+        (exec_fsr (hc i List.mem_cons_self) e)
+
+theorem call_fsr {s s' : State} (h : isa.call s = some s') : s'.fsr = s.fsr := by
+  simp only [isa, call, Option.some.injEq] at h; subst h; rfl
+
+theorem push_fsr {i : Instr} {s s' : State} (h : isa.push i s = some s') : s'.fsr = s.fsr := by
+  cases i <;> simp only [isa, push, reduceCtorEq] at h <;> (split at h <;> cases h) <;> rfl
+
+theorem pop_fsr {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') : s'.fsr = s₂.fsr := by
+  cases j <;> simp only [isa, pop, reduceCtorEq] at h <;> (split at h <;> cases h) <;> rfl
+
+/-- A register of `vs0`–`vs13` no instruction writes keeps its value: calls
+and frames change none. -/
+theorem Exec.fsr {c : Prog isa} {f : FReg} (hc : ∀ i ∈ instrs c, fdstOf i ≠ some f) {s s' : State}
+    {t : List Leak} (h : Exec isa c s t s') : s'.fsr f = s.fsr f := by
+  induction h with
+  | icall _ hc₁ _ hr ih =>
+    rw [ret_eq hr, ih fun i hi => hc i (List.mem_cons_of_mem _ (List.mem_append_left _ hi)), call_fsr hc₁]
+  | icallNext _ _ _ ih => exact ih fun i hi => hc i (List.mem_cons_of_mem _ (List.mem_append_right _ hi))
+  | block h => exact execBlock_fsr hc h
+  | seq _ _ ih₁ ih₂ =>
+    rw [ih₂ fun i hi => hc i (List.mem_append_right _ hi), ih₁ fun i hi => hc i (List.mem_append_left _ hi)]
+  | iteT _ _ ih => exact ih fun i hi => hc i (List.mem_append_left _ hi)
+  | iteF _ _ ih => exact ih fun i hi => hc i (List.mem_append_right _ hi)
+  | loopExit _ _ ih => exact ih hc
+  | loopNext _ _ _ ih₁ ih₂ => rw [ih₂ hc, ih₁ hc]
+  | call hc₁ _ hr ih => rw [ret_eq hr, ih hc, call_fsr hc₁]
+  | frame hp _ hq ih =>
+    rw [pop_fsr hq, ih fun i hi => hc i (by simp [instrs, hi]), push_fsr hp]
+
 /-- Whether code calls no function (it may have frames). -/
 def callFree : Prog isa → Bool
   | .block _ => true
@@ -258,6 +342,9 @@ def gWrites (c : Prog isa) : List Reg :=
 /-- The vector registers code may write. -/
 def vWrites (c : Prog isa) : List VReg := (instrs c).filterMap vdstOf
 
+/-- The registers of `vs0`–`vs13` code may write. -/
+def fWrites (c : Prog isa) : List FReg := (instrs c).filterMap fdstOf
+
 /-- Whether code may write CA. -/
 def caWrites (c : Prog isa) : Bool := (instrs c).any writesCa
 
@@ -273,6 +360,11 @@ theorem Exec.vpr_of_vWrites {c : Prog isa} {v : VReg} (hv : v ∉ vWrites c) {s 
     {t : List Leak} (h : Exec isa c s t s') : s'.vpr v = s.vpr v := by
   simp only [vWrites, List.mem_filterMap, not_exists, not_and] at hv
   exact (Exec.vpr_ca h).1 v fun i hi e => hv i hi e
+
+theorem Exec.fsr_of_fWrites {c : Prog isa} {f : FReg} (hf : f ∉ fWrites c) {s s' : State}
+    {t : List Leak} (h : Exec isa c s t s') : s'.fsr f = s.fsr f := by
+  simp only [fWrites, List.mem_filterMap, not_exists, not_and] at hf
+  exact Exec.fsr (fun i hi e => hf i hi e) h
 
 theorem Exec.ca_of_caWrites {c : Prog isa} (hc : caWrites c = false) {s s' : State}
     {t : List Leak} (h : Exec isa c s t s') : s'.ca = s.ca := by
@@ -298,7 +390,8 @@ def Clear.of (c : Prog isa) (cs : List Nat) : Clear :=
     r3 := g.contains .r3
     gs := scratchRegs.filter fun r => g.contains r || (lv && r == .r12)
     ca := ca
-    vs := vregs.filter fun v => (vWrites c).contains v }
+    vs := vregs.filter fun v => (vWrites c).contains v
+    fs := fregs.filter fun f => (fWrites c).contains f }
 
 /-- The general-purpose registers a clearing zeroes. -/
 def Clear.Zeroes (cl : Clear) (r : Reg) : Prop := (r = .r0 ∧ cl.r0 = true) ∨ r ∈ cl.gs
@@ -315,12 +408,13 @@ structure Clear.WF (cl : Clear) (cs : List Nat) : Prop where
   gs : ∀ r ∈ cl.gs, r ∈ scratchRegs
 
 /-- Code keeps what `cl` does not clear: the volatile registers but `r3`, `r3`
-unless `cl.r3`, the vector registers and CA. -/
+unless `cl.r3`, the vector registers, CA and the vector-scalar registers. -/
 def Clear.Keeps (cl : Clear) (c : Prog isa) : Prop :=
   ∀ s t u, Exec isa c s t u →
     (∀ r, r ≠ .r3 → (r = .r0 ∨ r ∈ scratchRegs) → ¬ cl.Zeroes r → u.gpr r = s.gpr r) ∧
     (cl.r3 = false → u.gpr .r3 = s.gpr .r3) ∧
-    (∀ v, v ∉ cl.vs → u.vpr v = s.vpr v) ∧ (cl.ca = false → u.ca = s.ca)
+    (∀ v, v ∉ cl.vs → u.vpr v = s.vpr v) ∧ (cl.ca = false → u.ca = s.ca) ∧
+    (∀ f, f ∉ cl.fs → u.fsr f = s.fsr f)
 
 theorem Clear.of_wf (c : Prog isa) (cs : List Nat) : (Clear.of c cs).WF cs where
   r0 h := by
@@ -338,11 +432,13 @@ theorem Clear.of_wf (c : Prog isa) (cs : List Nat) : (Clear.of c cs).WF cs where
 theorem Clear.of_keep (c : Prog isa) (cs : List Nat) : (Clear.of c cs).Keeps c := by
   intro s t u he
   refine ⟨fun r h3 hv hz => Exec.gpr_of_gWrites (fun hm => hz ?_) he, fun h => Exec.gpr_of_gWrites ?_ he,
-    fun v hv => Exec.vpr_of_vWrites (fun hm => hv ?_) he, fun h => Exec.ca_of_caWrites h he⟩
+    fun v hv => Exec.vpr_of_vWrites (fun hm => hv ?_) he, fun h => Exec.ca_of_caWrites h he,
+    fun f hf => Exec.fsr_of_fWrites (fun hm => hf ?_) he⟩
   · rcases hv with rfl | hv
     · exact .inl ⟨rfl, by simp [Clear.of, hm]⟩
     · exact .inr (by simp [Clear.of, List.mem_filter, hv, hm])
   · intro hm; simp [Clear.of, hm] at h
   · exact List.mem_filter.mpr ⟨by cases v <;> simp [vregs], by simpa using hm⟩
+  · exact List.mem_filter.mpr ⟨by cases f <;> simp [fregs], by simpa using hm⟩
 
 end VG.Impl.Scrub.PPC64LE

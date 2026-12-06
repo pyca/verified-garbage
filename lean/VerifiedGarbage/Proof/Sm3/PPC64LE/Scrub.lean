@@ -34,7 +34,7 @@ theorem update_scrubbed :
   verifiedScrubbedAll (api := Spec.Sm3.updateApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r7 Impl.Sm3.PPC64LE.Stream.update
       verified := Shared.update }
-    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm3.updatePostOut_local 64))
     (by dsimp only; lit_decide)
 
@@ -46,7 +46,7 @@ theorem finalize_scrubbed :
   verifiedScrubbedAll (api := Spec.Sm3.finalizeApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r6 Impl.Sm3.PPC64LE.Stream.finalize
       verified := Shared.finalize }
-    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm3.finalizePostOut_local 64))
     (by dsimp only; lit_decide)
 

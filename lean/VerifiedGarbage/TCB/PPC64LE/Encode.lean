@@ -100,6 +100,13 @@ VMX register `vN` being VSR `32 + N` (`TX = 1`, `T = N`). -/
 def xx1 (xo vsr a b : Nat) : Nat :=
   fld 31 26 ||| fld (vsr % 32) 21 ||| fld a 16 ||| fld b 11 ||| fld xo 1 ||| vsr / 32
 
+/-- XX3-form: primary opcode 60, `T` (6–10), `A` (11–15), `B` (16–20),
+extended opcode (21–28), `AX` (29), `BX` (30), `TX` (31): each
+vector-scalar register is `32 * X + R` of its two fields. -/
+def xx3 (xo t a b : Nat) : Nat :=
+  fld 60 26 ||| fld (t % 32) 21 ||| fld (a % 32) 16 ||| fld (b % 32) 11 ||| fld xo 3 |||
+    fld (a / 32) 2 ||| fld (b / 32) 1 ||| t / 32
+
 end Enc
 
 open Enc in
@@ -168,6 +175,10 @@ def Instr.encode : Instr → Option (List Nat)
   | .stxvd2x s a b => some [xx1 972 (s.ctorIdx + 32) a.index b.index]
   | .mtvsrd t a => some [xx1 179 (t.ctorIdx + 32) a.index 0]
   | .mfvsrd a s => some [xx1 51 (s.ctorIdx + 32) a.index 0]
+  -- "xxland" (XX3, 130), "xxlor" (XX3, 146), "xxlxor" (XX3, 154), "xxlandc"
+  -- (XX3, 138).
+  | .xxlogic op t a b =>
+    some [xx3 (match op with | .and => 130 | .or => 146 | .xor => 154 | .andc => 138) t.index a.index b.index]
   -- "dcbz" (X, 1014, the `RT` field reserved and zero).
   | .dcbz a b => some [x 1014 0 a.index b.index]
   -- "add" (XO, 266), "subf" (XO, 40: `RT = RB - RA`, printed `subf d, m,

@@ -205,7 +205,7 @@ theorem expandKey_scrubbed :
       code := Impl.Aes.PPC64LE.expandKey
       verified := Proof.Aes.PPC64LE.expandKey_direct_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9], []⟩
     (expandKeyOut _)
     (by dsimp only; lit_decide)
 
@@ -218,7 +218,7 @@ theorem ecbEncrypt_wipes :
       code := Impl.Aes.PPC64LE.encryptBlocks
       verified := Proof.AesEcb.PPC64LE.encrypt_verified }
     0 ⟨true, false, [.r6, .r7, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (ecbOut _ _ _)
     (by dsimp only; lit_decide)
 
@@ -240,7 +240,7 @@ theorem ecbDecrypt_wipes :
       code := Impl.Aes.PPC64LE.decryptBlocks
       verified := Proof.AesEcb.PPC64LE.decrypt_verified }
     0 ⟨true, false, [.r6, .r7, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (ecbOut _ _ _)
     (by dsimp only; lit_decide)
 
@@ -262,7 +262,7 @@ theorem cbcEncrypt_wipes :
       code := Impl.AesCbc.PPC64LE.Wiped.encrypt
       verified := Proof.AesCbc.PPC64LE.Wiped.encrypt_verified }
     48 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (cbcEncryptOut _ _)
     (by dsimp only; lit_decide)
 
@@ -284,7 +284,7 @@ theorem cbcDecrypt_wipes :
       code := Impl.AesCbc.PPC64LE.Wiped.decrypt
       verified := Proof.AesCbc.PPC64LE.Wiped.decrypt_verified }
     48 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v19]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v19], []⟩
     (cbcDecryptOut _ _)
     (by dsimp only; lit_decide)
 
@@ -306,7 +306,7 @@ theorem ctr_scrubbed :
       code := Impl.AesCtr.PPC64LE.crypt
       verified := Proof.AesCtr.keyed Proof.AesCtr.PPC64LE.crypt_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
     (ctrOut _)
     (by dsimp only; lit_decide)
 
@@ -319,7 +319,7 @@ theorem ctrFinal_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 112 .r9 10 Impl.AesCtr.PPC64LE.cryptFinal
       verified := Proof.AesCtr.final_keyed Proof.AesCtr.PPC64LE.Final.cryptFinal_framed }
     112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
     (ctrFinalOut _)
     (by dsimp only; lit_decide)
 
@@ -332,7 +332,7 @@ theorem cfbEncrypt_scrubbed :
       code := Impl.AesCfb.PPC64LE.encrypt
       verified := Proof.AesCfb.encrypt_keyed Proof.AesCfb.PPC64LE.encrypt_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (cfbEncryptOut _)
     (by dsimp only; lit_decide)
 
@@ -345,7 +345,7 @@ theorem cfbDecrypt_scrubbed :
       code := Impl.AesCfb.PPC64LE.decrypt
       verified := Proof.AesCfb.decrypt_keyed Proof.AesCfb.PPC64LE.decrypt_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (cfbDecryptOut _)
     (by dsimp only; lit_decide)
 
@@ -360,7 +360,7 @@ theorem cfbEncryptFinal_scrubbed :
       verified := Proof.AesCfb.encryptFinal_keyed Proof.AesCfb.PPC64LE.Final.encryptFinal_framed }
     96 .r9 8 Impl.AesCfb.PPC64LE.encryptFinal
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19]⟩ rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩ rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
 
 /-- `vg_aes_cfb128_decrypt_final` as emitted
 (`Impl.Aes.PPC64LE.Fn.cfbDecryptFinal`) meets its contract in constant time
@@ -373,7 +373,7 @@ theorem cfbDecryptFinal_scrubbed :
       verified := Proof.AesCfb.decryptFinal_keyed Proof.AesCfb.PPC64LE.Final.decryptFinal_framed }
     96 .r9 8 Impl.AesCfb.PPC64LE.decryptFinal
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19]⟩ rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩ rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
 
 /-- `vg_aes_cfb8_encrypt` as emitted (`Impl.Aes.PPC64LE.Fn.cfb8Encrypt`) meets its
 contract in constant time and returns without secret residue. -/
@@ -384,7 +384,7 @@ theorem cfb8Encrypt_scrubbed :
       code := Impl.AesCfb8.PPC64LE.encrypt
       verified := Proof.AesCfb8.encrypt_keyed Proof.AesCfb8.PPC64LE.encrypt_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (cfb8EncryptOut _)
     (by dsimp only; lit_decide)
 
@@ -397,7 +397,7 @@ theorem cfb8Decrypt_scrubbed :
       code := Impl.AesCfb8.PPC64LE.decrypt
       verified := Proof.AesCfb8.decrypt_keyed Proof.AesCfb8.PPC64LE.decrypt_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (cfb8DecryptOut _)
     (by dsimp only; lit_decide)
 
@@ -410,7 +410,7 @@ theorem ofb_scrubbed :
       code := Impl.AesOfb.PPC64LE.crypt
       verified := Proof.AesOfb.keyed Proof.AesOfb.PPC64LE.crypt_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (ofbOut _)
     (by dsimp only; lit_decide)
 
@@ -424,6 +424,6 @@ theorem ofbFinal_scrubbed :
       verified := Proof.AesOfb.final_keyed Proof.AesOfb.PPC64LE.cryptFinal_framed }
     96 .r9 8 Impl.AesOfb.PPC64LE.cryptFinal
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19]⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
 
 end VG.Proof.Aes.PPC64LE.Scrub

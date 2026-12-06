@@ -397,7 +397,7 @@ theorem cbcEnc_scrubbed :
     3408 .r8 422 Impl.Camellia.PPC64LE.cbcEncryptChained
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
-       .v19]⟩ rfl (cbcEncOut _) (by dsimp only; lit_decide)
+       .v19], []⟩ rfl (cbcEncOut _) (by dsimp only; lit_decide)
 
 /-- `vg_camellia_cbc_decrypt_chained` as emitted
 (`Impl.Camellia.PPC64LE.Fn.cbcDec`) meets its contract in constant time and
@@ -411,7 +411,7 @@ theorem cbcDec_scrubbed :
     3408 .r8 422 Impl.Camellia.PPC64LE.cbcDecryptChained
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
-       .v19]⟩ rfl (cbcDecOut _) (by dsimp only; lit_decide)
+       .v19], []⟩ rfl (cbcDecOut _) (by dsimp only; lit_decide)
 
 /-- `vg_camellia_expand_key` as emitted (`Impl.Camellia.PPC64LE.Fn.expandKey`)
 meets its contract in constant time and returns without secret residue. -/
@@ -422,7 +422,7 @@ theorem expandKey_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 3344 .r6 414 Impl.Camellia.PPC64LE.expandKey
       verified := Proof.Camellia.PPC64LE.expandKey_framed }
     3344 .r6 414 Impl.Camellia.PPC64LE.expandKey
-    ⟨true, true, [.r4, .r6, .r7, .r8, .r9, .r11, .r12], false, []⟩ rfl (expandKeyOut _) (by dsimp only; lit_decide)
+    ⟨true, true, [.r4, .r6, .r7, .r8, .r9, .r11, .r12], false, [], []⟩ rfl (expandKeyOut _) (by dsimp only; lit_decide)
 
 /-- `vg_camellia_ecb_encrypt` as emitted (`Impl.Camellia.PPC64LE.Fn.ecbEnc`) meets
 its contract in constant time and returns without secret residue. -/
@@ -433,7 +433,7 @@ theorem ecbEnc_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 3344 .r7 414 (Impl.Camellia.PPC64LE.ecb .encrypt)
       verified := Proof.Camellia.PPC64LE.ecb_framed .encrypt }
     3344 .r7 414 (Impl.Camellia.PPC64LE.ecb .encrypt)
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (ecbOut .encrypt _) (by dsimp only; lit_decide)
+    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (ecbOut .encrypt _) (by dsimp only; lit_decide)
 
 /-- `vg_camellia_ecb_decrypt` as emitted (`Impl.Camellia.PPC64LE.Fn.ecbDec`) meets
 its contract in constant time and returns without secret residue. -/
@@ -444,7 +444,7 @@ theorem ecbDec_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 3344 .r7 414 (Impl.Camellia.PPC64LE.ecb .decrypt)
       verified := Proof.Camellia.PPC64LE.ecb_framed .decrypt }
     3344 .r7 414 (Impl.Camellia.PPC64LE.ecb .decrypt)
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (ecbOut .decrypt _) (by dsimp only; lit_decide)
+    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (ecbOut .decrypt _) (by dsimp only; lit_decide)
 
 /-- `vg_camellia_cfb128_encrypt` as emitted (`Impl.Camellia.PPC64LE.Fn.cfbEnc`)
 meets its contract in constant time and returns without secret residue. -/
@@ -457,7 +457,7 @@ theorem cfbEnc_scrubbed :
     3408 .r8 422 Impl.Camellia.PPC64LE.cfbEncrypt
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
-       .v19]⟩ rfl (cfbEncOut _) (by dsimp only; lit_decide)
+       .v19], []⟩ rfl (cfbEncOut _) (by dsimp only; lit_decide)
 
 /-- `vg_camellia_cfb128_decrypt` as emitted (`Impl.Camellia.PPC64LE.Fn.cfbDec`)
 meets its contract in constant time and returns without secret residue. -/
@@ -470,7 +470,7 @@ theorem cfbDec_scrubbed :
     3408 .r8 422 Impl.Camellia.PPC64LE.cfbDecrypt
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
-       .v19]⟩ rfl (cfbDecOut _) (by dsimp only; lit_decide)
+       .v19], []⟩ rfl (cfbDecOut _) (by dsimp only; lit_decide)
 
 /-- `vg_camellia_cfb128_encrypt_final` as emitted
 (`Impl.Camellia.PPC64LE.Fn.cfbEncFinal`) meets its contract in constant time
@@ -484,7 +484,7 @@ theorem cfbEncFinal_scrubbed :
     3408 .r8 422 Impl.Camellia.PPC64LE.cfbEncryptFinal
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
-       .v19]⟩ rfl (cfbEncFinalOut _) (by dsimp only; lit_decide)
+       .v19], []⟩ rfl (cfbEncFinalOut _) (by dsimp only; lit_decide)
 
 /-- `vg_camellia_cfb128_decrypt_final` as emitted
 (`Impl.Camellia.PPC64LE.Fn.cfbDecFinal`) meets its contract in constant time
@@ -498,7 +498,7 @@ theorem cfbDecFinal_scrubbed :
     3408 .r8 422 Impl.Camellia.PPC64LE.cfbDecryptFinal
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
-       .v19]⟩ rfl (cfbDecFinalOut _) (by dsimp only; lit_decide)
+       .v19], []⟩ rfl (cfbDecFinalOut _) (by dsimp only; lit_decide)
 
 /-- `vg_camellia_ofb` as emitted (`Impl.Camellia.PPC64LE.Fn.ofb`) meets its
 contract in constant time and returns without secret residue. -/
@@ -511,7 +511,7 @@ theorem ofb_scrubbed :
     3408 .r8 422 Impl.Camellia.PPC64LE.ofb
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
-       .v19]⟩ rfl (ofbOut _) (by dsimp only; lit_decide)
+       .v19], []⟩ rfl (ofbOut _) (by dsimp only; lit_decide)
 
 /-- `vg_camellia_ofb_final` as emitted (`Impl.Camellia.PPC64LE.Fn.ofbFinal`) meets
 its contract in constant time and returns without secret residue. -/
@@ -524,7 +524,7 @@ theorem ofbFinal_scrubbed :
     3408 .r8 422 Impl.Camellia.PPC64LE.ofbFinal
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
-       .v19]⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
+       .v19], []⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
 
 /-- `vg_camellia_ctr` as emitted (`Impl.Camellia.PPC64LE.Fn.ctr`) meets its
 contract in constant time and returns without secret residue. -/
@@ -537,7 +537,7 @@ theorem ctr_scrubbed :
     3408 .r8 422 Impl.Camellia.PPC64LE.ctr
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
-       .v19]⟩ rfl (ctrOut _) (by dsimp only; lit_decide)
+       .v19], []⟩ rfl (ctrOut _) (by dsimp only; lit_decide)
 
 /-- `vg_camellia_ctr_final` as emitted (`Impl.Camellia.PPC64LE.Fn.ctrFinal`) meets
 its contract in constant time and returns without secret residue. -/
@@ -549,7 +549,7 @@ theorem ctrFinal_scrubbed :
       verified := Proof.Camellia.PPC64LE.CtrFinal.ctrFinal_framed }
     3520 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
-       .v19]⟩
+       .v19], []⟩
     (ctrFinalOut _) (by dsimp only; lit_decide)
 
 end VG.Proof.Camellia.PPC64LE.Scrub

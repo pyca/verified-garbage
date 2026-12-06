@@ -74,7 +74,7 @@ def dstOf : Instr → Option Reg
   | .logic _ d .. | .rotr _ d .. | .lsr _ d .. | .lsl d .. | .load _ d .. | .lbz d .. | .loadRev _ d ..
   | .mflr d | .pop d | .addSp d _ | .adrSym d _ | .mfvsrd d _ => some d
   | .store .. | .stb .. | .storeRev .. | .mtlr _ | .push _ | .alloc _ | .free _
-  | .vop .. | .lxvd2x .. | .lxvd2xTbl .. | .stxvd2x .. | .mtvsrd .. | .dcbz .. | .bctrl => none
+  | .vop .. | .lxvd2x .. | .lxvd2xTbl .. | .stxvd2x .. | .mtvsrd .. | .dcbz .. | .bctrl | .xxlogic .. => none
 
 section
 variable {s s' : State} {rd wr : List Region}
@@ -125,6 +125,9 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     change (op.eval s.vpr).map _ = _
     rw [hv]; rfl
   | push _ | pop _ | alloc _ | free _ | bctrl => simp only [reduceExec, reduceCtorEq] at h
+  | xxlogic op d n m =>
+    simp only [reduceExec, Option.some.injEq] at h ⊢; subst h
+    cases d <;> rfl
   | _ =>
     simp only [reduceExec] at h ⊢
     first
@@ -174,6 +177,9 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     obtain ⟨⟨d, v⟩, -, rfl⟩ := h
     exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
   | push _ | pop _ | alloc _ | free _ | bctrl => simp only [reduceExec, reduceCtorEq] at h
+  | xxlogic op d n m =>
+    simp only [reduceExec, Option.some.injEq] at h; subst h
+    cases d <;> exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
   | _ =>
     simp only [reduceExec] at h
     first
@@ -235,6 +241,9 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : dstOf i ≠ some r) (h : exec i s =
     simp only [Option.some.injEq] at h; subst h
     exact hw s d _ fun e => hi (by simp [dstOf, e])
   | push _ | pop _ | alloc _ | free _ | bctrl => simp only [reduceExec, reduceCtorEq] at h
+  | xxlogic op d n m =>
+    simp only [reduceExec, Option.some.injEq] at h; subst h
+    cases d <;> rfl
   | _ =>
     simp only [reduceExec] at h
     first

@@ -21,9 +21,12 @@ AES helpers number bytes from the least significant end, so reverse bytes
 at that boundary. In particular, inverse cipher adds the round key BEFORE
 InvMixColumns, unlike AESDEC's equivalent-inverse round.
 
-Only volatile vector registers v0–v19 (VSR32–VSR51) are operands. ELFv2
-§2.2.2.1, Table 2.21 preserves v20–v31; leaving those and VSR0–VSR31 out
-prevents code from modifying them, including the nonvolatile FPR aliases.
+Only volatile vector registers v0–v19 (VSR32–VSR51) are operands of the
+vector instructions. ELFv2 §2.2.2.1, Table 2.21 preserves v20–v31; leaving
+those out prevents code from modifying them. Of VSR0–VSR31, whose high
+doublewords are the floating-point registers, only the volatile VSR0–VSR13
+are modelled (`FReg`), as operands of the VSX logical instructions alone
+(`VSR`, `Instr.xxlogic`): VSR14–VSR31 hold the nonvolatile f14–f31.
 -/
 
 @[expose] public section
@@ -34,6 +37,30 @@ inductive VReg
   | v0 | v1 | v2 | v3 | v4 | v5 | v6 | v7 | v8 | v9
   | v10 | v11 | v12 | v13 | v14 | v15 | v16 | v17 | v18 | v19
   deriving DecidableEq, Repr, Inhabited
+
+/-- The volatile vector-scalar registers VSR0–VSR13. ELFv2 ABI (OpenPOWER,
+Revision 1.5), §2.2.2.1, "Register Roles": Table 2.22 makes `f0`–`f13`,
+their high doublewords, volatile, and "the least-significant halves of those
+VSX registers corresponding to the classic floating-point registers (that
+is, vsr0–vsr31), are volatile". So all 128 bits of VSR0–VSR13 are volatile,
+and a function may change them. VSR14–VSR31, whose high doublewords are the
+nonvolatile `f14`–`f31`, are not modelled. -/
+inductive FReg
+  | vs0 | vs1 | vs2 | vs3 | vs4 | vs5 | vs6 | vs7 | vs8 | vs9
+  | vs10 | vs11 | vs12 | vs13
+  deriving DecidableEq, Repr, Inhabited
+
+/-- An operand of a VSX instruction, by its vector-scalar register: VSR0–VSR13
+(`f`), or VSR32–VSR51, which are the vector registers v0–v19 (`v`). -/
+inductive VSR
+  | f (r : FReg)
+  | v (r : VReg)
+  deriving DecidableEq, Repr
+
+/-- The number of the vector-scalar register. -/
+def VSR.index : VSR → Nat
+  | .f r => r.ctorIdx
+  | .v r => r.ctorIdx + 32
 
 def vbyte (x : BitVec 128) (i : Nat) : BitVec 8 := x.extractLsb' (8 * (15 - i)) 8
 def vword (x : BitVec 128) (i : Nat) : BitVec 32 := x.extractLsb' (32 * (3 - i)) 32

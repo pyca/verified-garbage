@@ -66,7 +66,7 @@ theorem encryptUnit_scrubbed :
       verified := Proof.AesXts.PPC64LE.Unit.encrypt_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17,
-        .v18, .v19]⟩
+        .v18, .v19], []⟩
     (encryptUnitOut _)
     (by dsimp only; lit_decide)
 
@@ -80,7 +80,7 @@ theorem decryptUnit_scrubbed :
       verified := Proof.AesXts.PPC64LE.Unit.decrypt_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17,
-        .v18, .v19]⟩
+        .v18, .v19], []⟩
     (decryptUnitOut _)
     (by dsimp only; lit_decide)
 

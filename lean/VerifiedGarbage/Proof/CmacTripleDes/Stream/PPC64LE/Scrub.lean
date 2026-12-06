@@ -53,7 +53,7 @@ theorem init_scrubbed :
   verifiedScrubbedAll (api := Spec.Cmac.tdesStreamInitApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 672 .r6 Impl.CmacTripleDes.Stream.PPC64LE.streamInit
       verified := Proof.CmacTripleDes.Stream.PPC64LE.init_framed }
-    672 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    672 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (initOut _)
     (by dsimp only; lit_decide)
 
@@ -66,7 +66,7 @@ theorem absorb_scrubbed :
   verifiedScrubbedAll (api := Spec.Cmac.tdesAbsorbApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 720 .r7 Impl.CmacTripleDes.Stream.PPC64LE.absorb
       verified := Proof.CmacTripleDes.Stream.PPC64LE.absorb_framed }
-    720 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    720 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (absorbOut _)
     (by dsimp only; lit_decide)
 
@@ -79,7 +79,7 @@ theorem finish_scrubbed :
   verifiedScrubbedAll (api := Spec.Cmac.tdesFinishApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 672 .r6 Impl.CmacTripleDes.Stream.PPC64LE.finish
       verified := Proof.CmacTripleDes.Stream.PPC64LE.finish_framed }
-    672 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    672 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (finishOut _)
     (by dsimp only; lit_decide)
 

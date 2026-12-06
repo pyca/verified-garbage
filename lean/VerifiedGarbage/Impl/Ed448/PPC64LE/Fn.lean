@@ -22,17 +22,17 @@ open VG.Impl.Scrub.PPC64LE (scrubAll)
 
 /-- `vg_ed448_public_key`, as emitted. -/
 def publicKey : Prog isa :=
-  scrubAll 0 240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+  scrubAll 0 240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (Impl.Ed448.PPC64LE.Whole.publicKeyCode)
 
 /-- `vg_ed448_sign_cached`, as emitted. -/
 def signCached : Prog isa :=
-  scrubAll 0 624 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+  scrubAll 0 624 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (Impl.Ed448.PPC64LE.Whole.signCachedCode)
 
 /-- `vg_ed448_verify`, as emitted. -/
 def verify : Prog isa :=
-  scrubAll 32 352 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, []⟩
+  scrubAll 32 352 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (Impl.Ed448.PPC64LE.Whole.verifyCode)
 
 end VG.Impl.Ed448.PPC64LE.Fn

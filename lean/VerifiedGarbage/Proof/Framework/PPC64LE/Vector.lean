@@ -327,7 +327,7 @@ namespace VectorTaint
 open VG.PPC64LE.Taint (T pub set Agree)
 
 def step (τ : T) : Instr → Option T
-  | .vop _ | .mtvsrd .. => some τ
+  | .vop _ | .mtvsrd .. | .xxlogic .. => some τ
   | .lxvd2x _ a b | .stxvd2x _ a b => if pub τ a && pub τ b then some τ else none
   | .lxvd2xTbl _ _ b .. => if pub τ b then some τ else none
   -- A static's address may vary between runs; only the table index leaks.
@@ -354,6 +354,10 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State}
     simp only [step, Option.some.injEq] at hs; subst hs
     simp only [reduceExec, Option.some.injEq] at e₁ e₂; subst e₁ e₂
     exact ⟨rfl, ha.write d fun h => by cases h⟩
+  | xxlogic op d n m =>
+    simp only [step, Option.some.injEq] at hs; subst hs
+    simp only [reduceExec, Option.some.injEq] at e₁ e₂; subst e₁ e₂
+    cases d <;> exact ⟨rfl, ha⟩
   | lxvd2x d a b =>
     simp only [step] at hs
     split at hs <;> [skip; cases hs]

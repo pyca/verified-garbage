@@ -90,7 +90,7 @@ every one but CA. -/
 def allBut : Impl.Scrub.PPC64LE.Clear :=
   ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
     [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-     .v17, .v18, .v19]⟩
+     .v17, .v18, .v19], []⟩
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
 /-- `vg_sm4_gcm_init` as emitted (`Impl.Sm4Gcm.PPC64LE.Fn.init`) meets its
@@ -103,7 +103,7 @@ theorem init_scrubbed :
         (Impl.StackScratch.PPC64LE.withStackScratch 3296 .r6 Impl.Sm4Gcm.PPC64LE.init)
       verified := init_framed }
     3616 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v12, .v13, .v14, .v15]⟩
+      [.v0, .v1, .v12, .v13, .v14, .v15], []⟩
     (initOut _) (by dsimp only; lit_decide)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
