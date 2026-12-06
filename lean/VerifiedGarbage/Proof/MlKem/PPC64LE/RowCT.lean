@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.MlKem.PPC64LE.RowSum
 public import VerifiedGarbage.Proof.MlKem.PPC64LE.HashCT
 import VerifiedGarbage.Proof.MlKem.PPC64LE.Loops
 import VerifiedGarbage.Proof.MlKem.PPC64LE.SampleCT
+import VerifiedGarbage.Proof.MlKem.PPC64LE.PairCT
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
@@ -11,6 +12,7 @@ meta import VerifiedGarbage.Proof.MlKem.PPC64LE.RowSum
 meta import VerifiedGarbage.Proof.MlKem.PPC64LE.HashCT
 meta import VerifiedGarbage.Proof.MlKem.PPC64LE.Loops
 meta import VerifiedGarbage.Proof.MlKem.PPC64LE.SampleCT
+meta import VerifiedGarbage.Proof.MlKem.PPC64LE.PairCT
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.RelCT
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
@@ -164,6 +166,28 @@ section
 variable {K : KemLay} (hT : K.CallsOk) {L : Lay} {ρ : List Byte} {v₁ v₂ : Nat → Poly} {i : Nat}
   {fl₁ fl₂ : Bool} {s₀₁ s₀₂ : State}
 
+theorem useBody_ct {transpose : Bool} (hp₁ : RowPre K L ρ v₁ i fl₁ s₀₁) (hp₂ : RowPre K L ρ v₂ i fl₂ s₀₂)
+    {oa : Nat} (hoa : EntryOff K oa) {j : Nat} (hj : j < K.k) {N : Nat} :
+    RelCT isa (fun a b => UseC K L transpose ρ v₁ i s₀₁ j oa a ∧ UseC K L transpose ρ v₂ i s₀₂ j oa b)
+      (K.useBody oa N) fun _ _ => True := by
+  refine RelCT.pointwise fun u w ⟨hu, hw⟩ => ?_
+  -- the entry
+  refine RelCT.seq (R := fun a b => UseD K L transpose ρ v₁ i s₀₁ j oa u a ∧ UseD K L transpose ρ v₂ i s₀₂ j oa w b)
+    (relct_wp (RelCT.ite (fun a b hab => by
+      show isa.eval (.zero .d .r3) a = isa.eval (.zero .d .r3) b
+      rw [hab.1, hab.2]
+      simp only [VG.PPC64LE.eval, State.read, hu.r3, hw.r3])
+      (relct_noMem (by rfl)) (relct_noMem (by rfl)))
+      fun a b hab => ⟨by rw [hab.1]; exact useD_ok hp₁ hoa hj hu, by rw [hab.2]; exact useD_ok hp₂ hoa hj hw⟩) ?_
+  -- the product, and the counter
+  refine RelCT.seq (R := fun a b => UseE K L transpose ρ v₁ i s₀₁ j oa u a ∧ UseE K L transpose ρ v₂ i s₀₂ j oa w b)
+    (relct_wp (relct_noMem (by rfl)) fun a b hab => ⟨useE_ok hp₁ hj hab.1, useE_ok hp₂ hj hab.2⟩) ?_
+  exact RelCT.seq (R := fun _ _ => True)
+    (RelCT.callT mulT (regs4 fun a b hab =>
+      ⟨(hab.1.ud.rs.ctx hp₁).sp_eq (hab.2.ud.rs.ctx hp₂), by rw [hab.1.r3, hab.2.r3],
+        by rw [hab.1.ud.r4, hab.2.ud.r4], by rw [hab.1.r5, hab.2.r5], by rw [hab.1.r6, hab.2.r6]⟩))
+    (relct_noMem (by rfl))
+
 include hT in
 theorem rowBody_ct {transpose : Bool} (hp₁ : RowPre K L ρ v₁ i fl₁ s₀₁) (hp₂ : RowPre K L ρ v₂ i fl₂ s₀₂)
     {j : Nat} (hj : j < K.k) :
@@ -190,23 +214,8 @@ theorem rowBody_ct {transpose : Bool} (hp₁ : RowPre K L ρ v₁ i fl₁ s₀�
   -- the flag
   refine RelCT.seq (R := fun a b => RC K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ RC K L transpose ρ v₂ i fl₂ s₀₂ j b)
     (relct_wp (relct_noMem (by rfl)) fun a b hab => ⟨rowC_ok hp₁ hab.1, rowC_ok hp₂ hab.2⟩) ?_
-  -- the entry
-  refine RelCT.seq (R := fun a b => RD K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ RD K L transpose ρ v₂ i fl₂ s₀₂ j b)
-    (relct_wp (RelCT.ite (fun a b hab => by
-      show isa.eval (.zero .d .r3) a = isa.eval (.zero .d .r3) b
-      simp only [VG.PPC64LE.eval, State.read, hab.1.r3, hab.2.r3])
-      (relct_noMem (by rfl)) (relct_noMem (by rfl)))
-      fun a b hab => ⟨rowD_ok hp₁ hj hab.1, rowD_ok hp₂ hj hab.2⟩) ?_
-  -- the product
-  refine RelCT.seq (R := fun a b => RE K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ RE K L transpose ρ v₂ i fl₂ s₀₂ j b)
-    (relct_wp (relct_noMem (by rfl)) fun a b hab => ⟨rowE_ok hp₁ hj hab.1, rowE_ok hp₂ hj hab.2⟩) ?_
-  refine RelCT.seq (R := fun a b => RH K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ RH K L transpose ρ v₂ i fl₂ s₀₂ j b)
-    (relct_wp (RelCT.callT mulT (regs4 fun a b hab =>
-      ⟨(hab.1.rd.rs.ctx hp₁).sp_eq (hab.2.rd.rs.ctx hp₂), by rw [hab.1.r3, hab.2.r3],
-        by rw [hab.1.rd.r4, hab.2.rd.r4], by rw [hab.1.r5, hab.2.r5], by rw [hab.1.r6, hab.2.r6]⟩))
-      fun a b hab => ⟨rowF_ok hp₁ hj hab.1, rowF_ok hp₂ hj hab.2⟩) ?_
-  -- the counter
-  exact relct_noMem (by rfl)
+  -- the entry's use
+  exact RelCT.mono (useBody_ct hp₁ hp₂ (.inl rfl) hj) (fun a b hab => ⟨hab.1.uc, hab.2.uc⟩) fun _ _ h => h
 where
   sepF (hp : RowPre K L ρ v₁ i fl₁ s₀₁) :
       sepB L.sizes (0, oSeed, 34) (0, K.oAhat, 1024) = true ∧
@@ -218,6 +227,75 @@ where
     exact ⟨hp.ctx.sep00 (by offs) (by offs) (by offs), hp.ctx.sep00 (by offs) (by offs) (by offs),
       hp.ctx.sep00 (by offs) (by offs) (by offs), hp.ctx.sep01 (by offs) (by offs),
       hp.ctx.sep01 (by offs) (by offs), hp.ctx.sep01 (by offs) (by offs)⟩
+
+/-- `ρ`, which a row does not change. -/
+theorem rho_kept {v : Nat → Poly} {fl : Bool} {s₀ : State} (hp : RowPre K L ρ v i fl s₀) {s : State}
+    (hk : KeptX [.r25, .r24] (L.RL (rowW K)) s₀ s) : bytesAt s.mem (L.A 0 oSeed) 32 = ρ := by
+  rw [← hp.rho]; exact Lay.bytes_keep hp.ctx.ok hk.frame (hp.ctx.sepAll0 (by decide) (row_lf hp.wf).1) (by decide)
+
+/-- Two runs that call `vg_mlkem_sample_ntt_x2` on the same pointers, `ρ` and indices. -/
+theorem pair_ct (hK : K.WF) {P : State → State → Prop}
+    (hP : ∀ a b, P a b → Ctx L a ∧ Ctx L b ∧
+      a.gpr .r3 = L.A 0 oSeed ∧ a.gpr .r4 = L.A 0 K.oAhat ∧ a.gpr .r5 = L.A 0 oA1 ∧ a.gpr .r6 = L.A 0 oPair ∧
+      b.gpr .r3 = L.A 0 oSeed ∧ b.gpr .r4 = L.A 0 K.oAhat ∧ b.gpr .r5 = L.A 0 oA1 ∧ b.gpr .r6 = L.A 0 oPair ∧
+      (a.gpr .r7).toNat < 65536 ∧ (a.gpr .r8).toNat < 65536 ∧ a.gpr .r7 = b.gpr .r7 ∧ a.gpr .r8 = b.gpr .r8 ∧
+      bytesAt a.mem (L.A 0 oSeed) 32 = bytesAt b.mem (L.A 0 oSeed) 32) :
+    RelCT isa P callPair fun _ _ => True :=
+  RelCT.call Pair.kPair_ok Pair.kPair_ct (pairRd L) (pairWr K L) fun a b hab => by
+    obtain ⟨ca, cb, a3, a4, a5, a6, b3, b4, b5, b6, i0, i1, e7, e8, eb⟩ := hP a b hab
+    obtain ⟨pa, c1a, c2a, b0a, b1a⟩ := pair_view hK ca a3 a4 a5 a6 i0 i1
+    obtain ⟨pb, c1b, c2b, b0b, b1b⟩ := pair_view hK cb b3 b4 b5 b6 (by rw [← e7]; exact i0) (by rw [← e8]; exact i1)
+    refine ⟨pa, pb, ⟨⟨by simp only [State.withRegions_sp, State.callEntry_sp]; exact Ctx.sp_eq ca cb,
+      fun r hr => ?_⟩, by rw [b0a, b0b, pairSeed, pairSeed, eb, e7], by rw [b1a, b1b, pairSeed, pairSeed, eb, e8]⟩,
+      c1a, c2a, c1b, c2b⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl
+    · rw [view_r3, view_r3, a3, b3]
+    · rw [view_r4, view_r4, a4, b4]
+    · rw [view_r5, view_r5, a5, b5]
+    · rw [view_r6, view_r6, a6, b6]
+
+theorem pairBody_ct {transpose : Bool} (hp₁ : RowPre K L ρ v₁ i fl₁ s₀₁) (hp₂ : RowPre K L ρ v₂ i fl₂ s₀₂)
+    {j : Nat} (hj : j + 2 ≤ K.k) :
+    RelCT isa (fun a b => RowInv K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ RowInv K L transpose ρ v₂ i fl₂ s₀₂ j b)
+      (K.pairBody transpose) fun _ _ => True := by
+  have hK := hp₁.wf
+  -- the indices, and the arguments of `vg_mlkem_sample_ntt_x2`
+  refine RelCT.seq (R := fun a b => PairA K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ PairA K L transpose ρ v₂ i fl₂ s₀₂ j b)
+    (relct_wp (relct_noMem (by cases transpose <;> rfl)) fun a b hab =>
+      ⟨pairA_ok hp₁ hj hab.1, pairA_ok hp₂ hj hab.2⟩) ?_
+  -- `vg_mlkem_sample_ntt_x2`
+  refine RelCT.seq (R := fun a b => PairB K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ PairB K L transpose ρ v₂ i fl₂ s₀₂ j b)
+    (relct_wp (pair_ct (L := L) hK fun a b hab => ?_) fun a b hab => ⟨pairB_ok hp₁ hj hab.1, pairB_ok hp₂ hj hab.2⟩) ?_
+  · have k4 := hK.k4
+    have hi := hp₁.ik
+    have n : ∀ t, t < 2 → (BitVec.ofNat 64 (idxN transpose i (j + t))).toNat < 65536 := fun t ht => by
+      rw [BitVec.toNat_ofNat]
+      cases transpose <;> simp only [idxN, Bool.false_eq_true, ite_false, ite_true] <;>
+        omega_using [hi, hj, k4, ht]
+    exact ⟨hab.1.ri.kx.ctx (by decide) hp₁.ctx, hab.2.ri.kx.ctx (by decide) hp₂.ctx, hab.1.r3, hab.1.r4, hab.1.r5,
+      hab.1.r6, hab.2.r3, hab.2.r4, hab.2.r5, hab.2.r6, by rw [hab.1.r7]; exact n 0 (by decide),
+      by rw [hab.1.r8]; exact n 1 (by decide), by rw [hab.1.r7, hab.2.r7], by rw [hab.1.r8, hab.2.r8],
+      by rw [rho_kept hp₁ hab.1.ri.kx, rho_kept hp₂ hab.2.ri.kx]⟩
+  -- the flags
+  refine RelCT.seq (R := fun a b => PairC K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ PairC K L transpose ρ v₂ i fl₂ s₀₂ j b)
+    (relct_wp (taint_block [.r31] (fun a b hab => (hab.1.rs.ctx hp₁).sp_eq (hab.2.rs.ctx hp₂))
+      (fun a b hab r hr => by
+        rw [List.mem_singleton] at hr; subst hr; rw [(hab.1.rs.ctx hp₁).r31, (hab.2.rs.ctx hp₂).r31])
+      (by taint_decide)) fun a b hab => ⟨pairC_ok hp₁ hab.1, pairC_ok hp₂ hab.2⟩) ?_
+  -- the first entry's use
+  refine RelCT.seq (R := fun a b => PairD K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ PairD K L transpose ρ v₂ i fl₂ s₀₂ j b)
+    (relct_wp (RelCT.mono (useBody_ct hp₁ hp₂ (.inl rfl) (by omega_using [hj])) (fun a b hab => ⟨hab.1.uc, hab.2.uc⟩)
+      fun _ _ h => h) fun a b hab => ⟨pairD_ok hp₁ hj hab.1, pairD_ok hp₂ hj hab.2⟩) ?_
+  -- the second entry's flag
+  refine RelCT.seq (R := fun a b => PairE K L transpose ρ v₁ i fl₁ s₀₁ j a ∧ PairE K L transpose ρ v₂ i fl₂ s₀₂ j b)
+    (relct_wp (taint_block [.r31] (fun a b hab => (hab.1.rs.ctx hp₁).sp_eq (hab.2.rs.ctx hp₂))
+      (fun a b hab r hr => by
+        rw [List.mem_singleton] at hr; subst hr; rw [(hab.1.rs.ctx hp₁).r31, (hab.2.rs.ctx hp₂).r31])
+      (by taint_decide)) fun a b hab => ⟨pairE_ok hp₁ hab.1, pairE_ok hp₂ hab.2⟩) ?_
+  -- the second entry's use
+  exact RelCT.mono (useBody_ct hp₁ hp₂ (.inr rfl) (by omega_using [hj])) (fun a b hab => ⟨hab.1.uc, hab.2.uc⟩)
+    fun _ _ h => h
 
 include hT in
 theorem rowSum_ct {transpose : Bool} (hp₁ : RowPre K L ρ v₁ i fl₁ s₀₁) (hp₂ : RowPre K L ρ v₂ i fl₂ s₀₂) :
@@ -242,9 +320,25 @@ theorem rowSum_ct {transpose : Bool} (hp₁ : RowPre K L ρ v₁ i fl₁ s₀₁
   refine RelCT.seq (R := fun a b => RowInv K L transpose ρ v₁ i fl₁ s₀₁ 0 a ∧
       RowInv K L transpose ρ v₂ i fl₂ s₀₂ 0 b)
     (relct_wp (relct_noMem (by rfl)) fun a b hab => ⟨init hp₁ a hab.1, init hp₂ b hab.2⟩) ?_
-  exact RelCT.mono (relct_loop_nz (N := K.k) (by have := hK.k1; omega_using [this]) fun j hj =>
-    relct_wp (rowBody_ct hT hp₁ hp₂ hj) fun a b hab => ⟨rowBody_ok hp₁ hj hab.1, rowBody_ok hp₂ hj hab.2⟩)
-    (fun _ _ h => h) fun _ _ _ => trivial
+  -- the pairs
+  refine RelCT.seq (R := fun a b => RowInv K L transpose ρ v₁ i fl₁ s₀₁ (2 * (K.k / 2)) a ∧
+      RowInv K L transpose ρ v₂ i fl₂ s₀₂ (2 * (K.k / 2)) b)
+    (relct_wp ?_ fun a b hab => ⟨pairs_ok hp₁ hab.1, pairs_ok hp₂ hab.2⟩) ?_
+  · unfold KemLay.pairs
+    split
+    · exact relct_noMem (by rfl)
+    · rename_i hz
+      exact RelCT.mono (relct_loop_nz (I₁ := fun t s => RowInv K L transpose ρ v₁ i fl₁ s₀₁ (2 * t) s)
+        (I₂ := fun t s => RowInv K L transpose ρ v₂ i fl₂ s₀₂ (2 * t) s) (N := K.k / 2) (by omega_using [hz])
+        fun t ht => relct_wp (pairBody_ct hp₁ hp₂ (by omega_using [ht])) fun a b hab =>
+          ⟨pairStep_ok hp₁ ht hab.1, pairStep_ok hp₂ ht hab.2⟩)
+        (fun _ _ h => h) fun _ _ _ => trivial
+  -- the last entry of a row of odd length
+  unfold KemLay.tail
+  split
+  · exact relct_noMem (by rfl)
+  · rename_i hz
+    exact rowBody_ct hT hp₁ hp₂ (by omega_using [hz])
 
 end
 

@@ -435,7 +435,8 @@ structure KRow (K : KemLay) (s₀ : State) (i : Nat) (s : State) : Prop where
 
 /-- What a row changes. -/
 abbrev rowK (K : KemLay) (i : Nat) : List (Nat × Nat × Nat) :=
-  [(0, 1280, 2), (0, K.oAcc, 3072), (0, K.oSample, 3072), (1, 0, 48), (0, K.oAcc, 1024), (3, 384 * i, 384)]
+  [(0, 1280, 16), (0, K.oAcc, 3072), (0, K.oSample, 3072), (0, oA1, 5776), (1, 0, 48), (0, K.oAcc, 1024),
+    (3, 384 * i, 384)]
 
 /-- `rowK_ok` with the sizes `sz` of the buffers. -/
 abbrev RowKF (K : KemLay) (sz : List Nat) : Prop := ∀ i < K.k,

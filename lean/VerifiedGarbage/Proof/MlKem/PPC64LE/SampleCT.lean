@@ -384,14 +384,16 @@ theorem try_ct {N : Nat} (hN' : N = 168 ∨ N = 280) :
         squeeze_phase hp₂ (by omega_using [hN']) hab.2.1 hab.2.2⟩) ?_
   exact loops_ct h hN'
 
-theorem all_ct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) sampleNTT fun _ _ => True := by
+/-- The save of our caller's registers, in both runs. -/
+theorem save_ct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) (.block sampleSave) fun _ _ => True :=
+  taint_block [.r5] (fun a b hab => by rw [hab.1, hab.2]; exact h.sp) (fun a b hab r hr => by
+    rw [List.mem_singleton] at hr; subst hr; rw [hab.1, hab.2]; exact h.scr) (by taint_decide)
+
+/-- After the first try, in both runs. -/
+theorem rest_ct :
+    RelCT isa (fun a b => Inv 168 s₁ 168 a ∧ Inv 168 s₂ 168 b) sampleRest fun _ _ => True := by
   have hp₁ := h.hp₁
   have hp₂ := h.hp₂
-  refine RelCT.seq (R := fun a b => SEnv s₁ a ∧ SEnv s₂ b) (relct_wp ?_ fun a b hab =>
-    ⟨by rw [hab.1]; exact save_env hp₁, by rw [hab.2]; exact save_env hp₂⟩) ?_
-  · exact taint_block [.r5] (fun a b hab => by rw [hab.1, hab.2]; exact h.sp) (fun a b hab r hr => by
-      rw [List.mem_singleton] at hr; subst hr; rw [hab.1, hab.2]; exact h.scr) (by taint_decide)
-  refine RelCT.seq (R := fun a b => Inv 168 s₁ 168 a ∧ Inv 168 s₂ 168 b) (try_ct h (.inl rfl)) ?_
   -- The test, alike in both runs: their samples agree.
   refine RelCT.seq (R := fun (a b : State) =>
       (Inv 168 s₁ 168 a ∧ (a.gpr .r0 == 0) = decide ((Ls s₁ 168).length ≠ 256)) ∧
@@ -410,6 +412,17 @@ theorem all_ct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) sampleNTT fun _ _ 
   exact taint_block [.r31] (fun a b hab => env_sp h hab.1 hab.2) (fun a b hab r hr => by
     rw [List.mem_singleton] at hr; subst hr; rw [hab.1.r31, hab.2.r31, S, S, h.scr])
     (by taint_decide)
+
+theorem all_ct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) sampleNTT fun _ _ => True :=
+  RelCT.seq (R := fun a b => SEnv s₁ a ∧ SEnv s₂ b) (relct_wp (save_ct h) fun a b hab =>
+    ⟨by rw [hab.1]; exact save_env h.hp₁, by rw [hab.2]; exact save_env h.hp₂⟩)
+  (RelCT.seq (R := fun a b => Inv 168 s₁ 168 a ∧ Inv 168 s₂ 168 b) (try_ct h (.inl rfl)) (rest_ct h))
+
+theorem from_ct (hf₁ : PreFrom s₁) (hf₂ : PreFrom s₂) :
+    RelCT isa (fun a b => a = s₁ ∧ b = s₂) sampleFrom fun _ _ => True :=
+  RelCT.seq (R := fun a b => E4 (3 * 168) s₁ a ∧ E4 (3 * 168) s₂ b) (relct_wp (save_ct h) fun a b hab =>
+    ⟨by rw [hab.1]; exact save_from hf₁, by rw [hab.2]; exact save_from hf₂⟩)
+  (RelCT.seq (R := fun a b => Inv 168 s₁ 168 a ∧ Inv 168 s₂ 168 b) (loops_ct h (.inl rfl)) (rest_ct h))
 
 end
 

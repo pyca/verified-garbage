@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlKem.PPC64LE.Sample
+public import VerifiedGarbage.Impl.MlKem.PPC64LE.Pair
 public import VerifiedGarbage.Impl.MlKem.PPC64LE.Ntt
 public import VerifiedGarbage.Impl.MlKem.PPC64LE.Codec
 public import VerifiedGarbage.Impl.MlKem.PPC64LE.Compress
@@ -30,11 +31,13 @@ iterations. They save our caller's `r24`–`r31` and our return address in
   `1024`: the message: a copy of `m` in encapsulation, `m'` in
   decapsulation; `1056`: the 128 bytes of a `PRF`; `1184`: the byte `k` of
   `G(d ‖ k)`; `1216`: `K̄`; `1248`: the seed `ρ ‖ j ‖ i` of `SampleNTT`;
+  `1288`: whether the second of a pair of `SampleNTT`s finished;
 * `2048 + 1024 j` for `j < 3k + 5`: polynomials (`oPoly`), as on ARM, then
   the working space of `vg_mlkem_sample_ntt` (2048 bytes), that of the NTTs
   and `vg_mlkem_multiply_add_ntts` (1024 bytes), then the ciphertext `c'` of
   decapsulation's re-encryption; `24576`: a copy of the ciphertext `c` of
-  decapsulation.
+  decapsulation; `26624`: the second entry of a pair of `Â` (1024 bytes);
+  `27648`: the working space of `vg_mlkem_sample_ntt_x2` (4752 bytes).
 
 Every address is a pointer plus a constant or a counter, every branch is on
 a counter, on whether a `SampleNTT` finished (a function of the public seed
@@ -66,6 +69,9 @@ abbrev oSeed : Nat := 1248
 /-- The polynomial `k`. -/
 abbrev oPoly (k : Nat) : Nat := 2048 + 1024 * k
 abbrev oCin : Nat := 24576
+abbrev oFlag : Nat := 1288
+abbrev oA1 : Nat := 26624
+abbrev oPair : Nat := 27648
 
 /-! ## Building blocks -/
 
@@ -141,12 +147,21 @@ def callDecode12 : Prog isa := .call "vg_mlkem_decode12" decode12
 def callCompress : Prog isa := .call "vg_mlkem_compress_encode" compressEncode
 def callDecompress : Prog isa := .call "vg_mlkem_decode_decompress" decodeDecompress
 def callSample : Prog isa := .call "vg_mlkem_sample_ntt" sampleNTT
+def callPair : Prog isa := .call Pair.name Pair.samplePair
 
 /-- The indices of the seed: `ρ ‖ j ‖ i` for `Â[i, j]`, with `i` in `r26` and
 `j` in `r25`, or `ρ ‖ i ‖ j` for `Â[j, i]` (`transpose`). -/
 def seedBytes (transpose : Bool) : List Instr :=
   if transpose then [.stb .r26 .r31 (oSeed + 32), .stb .r25 .r31 (oSeed + 33)]
   else [.stb .r25 .r31 (oSeed + 32), .stb .r26 .r31 (oSeed + 33)]
+
+/-- The indices of the seeds of two entries `j` and `j + 1` (`j` in `r25`,
+`i` in `r26`), in `r7` and `r8`: `j ‖ i` and `j + 1 ‖ i` for `Â[i, j]`, or
+`i ‖ j` and `i ‖ j + 1` for `Â[j, i]` (`transpose`), each two bytes,
+little-endian. -/
+def pairIdx (transpose : Bool) : List Instr :=
+  if transpose then [.lsl .r7 .r25 8, .add .r7 .r7 .r26, .addi .r8 .r7 256]
+  else [.lsl .r7 .r26 8, .add .r7 .r7 .r25, .addi .r8 .r7 1]
 
 /-! ## The parameter sets -/
 
@@ -209,21 +224,46 @@ def prfBody (withNtt : Bool) (N₁ : Nat) : Prog isa :=
 def prfLoop (withNtt : Bool) (N₀ N₁ : Nat) : Prog isa :=
   .seq (.block [.li .r26 N₀]) (.loop (K.prfBody withNtt N₁) (.nonzero .d .r0))
 
+/-- The product of entry `j` (in `r25`) with polynomial `k + j` added to the
+sum (`vg_mlkem_multiply_add_ntts`), the entry at `oa` if its `SampleNTT`
+finished (`r3` is not zero), else polynomial `k + j` itself; then `j + 1`,
+and `r0` zero once it is `N`. -/
+def useBody (oa N : Nat) : Prog isa :=
+  .seq (.ite (.zero .d .r3) (.block (slotAt .r4 .r25 (oPoly K.k))) (.block [.addi .r4 .r31 oa])) <|
+  .seq (.block (.addi .r3 .r31 K.oAcc :: slotAt .r5 .r25 (oPoly K.k) ++ [.addi .r6 .r31 K.oNtt])) <|
+  .seq callMulAdd (.block (count .r25 N))
+
 /-- Entry `j` of row `i` (in `r25` and `r26`) of `Â` (or of `Â^⊺`) sampled,
-and its product with polynomial `k + j` added to the sum
-(`vg_mlkem_multiply_add_ntts`). -/
+and its product with polynomial `k + j` added to the sum. -/
 def rowBody (transpose : Bool) : Prog isa :=
   .seq (.block (seedBytes transpose ++ [.addi .r3 .r31 oSeed, .addi .r4 .r31 K.oAhat, .addi .r5 .r31 K.oSample])) <|
   .seq callSample <|
-  .seq (.block [.logic .and .r24 .r24 .r3]) <|
-  .seq (.ite (.zero .d .r3) (.block (slotAt .r4 .r25 (oPoly K.k))) (.block [.addi .r4 .r31 K.oAhat])) <|
-  .seq (.block (.addi .r3 .r31 K.oAcc :: slotAt .r5 .r25 (oPoly K.k) ++ [.addi .r6 .r31 K.oNtt])) <|
-  .seq callMulAdd (.block (count .r25 K.k))
+  .seq (.block [.logic .and .r24 .r24 .r3]) (K.useBody K.oAhat K.k)
+
+/-- Entries `j` and `j + 1` of row `i` sampled side by side
+(`vg_mlkem_sample_ntt_x2`), into polynomial `3k + 4` and at `26624`, and
+their products added to the sum; `r0` zero once `j + 2` is the last even
+index. -/
+def pairBody (transpose : Bool) : Prog isa :=
+  .seq (.block (pairIdx transpose ++
+    [.addi .r3 .r31 oSeed, .addi .r4 .r31 K.oAhat, .addi .r5 .r31 oA1, .addi .r6 .r31 oPair])) <|
+  .seq callPair <|
+  .seq (.block [.logic .and .r24 .r24 .r3, .logic .and .r24 .r24 .r4, .store .d .r4 .r31 oFlag]) <|
+  .seq (K.useBody K.oAhat K.k) <|
+  .seq (.block [.load .d .r3 .r31 oFlag]) (K.useBody oA1 (2 * (K.k / 2)))
+
+/-- The pairs of entries of a row, if any. -/
+def pairs (transpose : Bool) : Prog isa :=
+  if K.k / 2 = 0 then .block [] else .loop (K.pairBody transpose) (.nonzero .d .r0)
+
+/-- The last entry of a row of odd length. -/
+def tail (transpose : Bool) : Prog isa :=
+  if K.k % 2 = 0 then .block [] else K.rowBody transpose
 
 /-- Row `i` of `Â ∘ v̂` (or of `Â^⊺ ∘ v̂`), `v̂` polynomials `k` to `2k - 1`,
 into polynomial `3k + 2`. -/
 def rowSum (transpose : Bool) : Prog isa :=
-  .seq (zeroPoly K.oAcc) (.seq (.block [.li .r25 0]) (.loop (K.rowBody transpose) (.nonzero .d .r0)))
+  .seq (zeroPoly K.oAcc) (.seq (.block [.li .r25 0]) (.seq (K.pairs transpose) (K.tail transpose)))
 
 def dotBody : Prog isa :=
   .seq (.block (.addi .r3 .r31 K.oAcc :: slotAt .r4 .r25 (oPoly 0) ++ slotAt .r5 .r25 (oPoly K.k) ++
