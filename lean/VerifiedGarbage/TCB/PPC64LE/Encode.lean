@@ -192,10 +192,13 @@ def Instr.encode : Instr → Option (List Nat)
   -- `ori ra, rs, ui`.
   | .ori a s imm => some [d 24 s.index a.index imm.toNat]
   | .oris a s imm => some [d 25 s.index a.index imm.toNat]
-  -- "and" (X, 28), "or" (X, 444), "xor" (X, 316): `RS`, `RA`, `RB`, printed
-  -- `and ra, rs, rb`.
+  -- "xori" (D, 26), "xoris" (D, 27), as `ori`.
+  | .xori a s imm => some [d 26 s.index a.index imm.toNat]
+  | .xoris a s imm => some [d 27 s.index a.index imm.toNat]
+  -- "and" (X, 28), "or" (X, 444), "xor" (X, 316), "andc" (X, 60): `RS`,
+  -- `RA`, `RB`, printed `and ra, rs, rb`.
   | .logic op a s b =>
-    some [x (match op with | .and => 28 | .or => 444 | .xor => 316) s.index a.index b.index]
+    some [x (match op with | .and => 28 | .or => 444 | .xor => 316 | .andc => 60) s.index a.index b.index]
   -- "rlwinm" (M, 21): `RS`, `RA`, `SH` (16–20), `MB` (21–25), `ME` (26–30).
   | .rotr .w a s sh =>
     if sh < 32 then some [d 21 s.index a.index (fld ((32 - sh) % 32) 11 ||| fld 0 6 ||| fld 31 1)] else none

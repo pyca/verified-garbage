@@ -61,7 +61,7 @@ def step (τ : T) : Instr → Option T
     some (set τ d (pub τ n && pub τ m))
   -- They read CA, which is secret.
   | .adde d .. | .addze d _ | .sube d .. => some (set τ d false)
-  | .addi d n _ | .subi d n _ | .ori d n _ | .oris d n _ | .rotr _ d n _ | .lsr _ d n _
+  | .addi d n _ | .subi d n _ | .ori d n _ | .oris d n _ | .xori d n _ | .xoris d n _ | .rotr _ d n _ | .lsr _ d n _
   | .lsl d n _ => some (set τ d (pub τ n))
   | .li d _ | .lis d _ => some (set τ d true)
   -- The stack pointer is public.
@@ -141,7 +141,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     | exact ⟨rfl, ha.write d fun hp => by rw [ha.reg hp]⟩
     | exact ⟨rfl, ha.write d fun hp => by rw [ha.read hp]⟩
     | exact ⟨rfl, ha.write d fun _ => rfl⟩
-  | lis d imm | ori d n imm | oris d n imm =>
+  | lis d imm | ori d n imm | oris d n imm | xori d n imm | xoris d n imm =>
     simp only [step, Option.some.injEq] at hs; subst hs
     simp only [reduceExec, Option.some.injEq] at e₁ e₂; subst e₁ e₂
     first

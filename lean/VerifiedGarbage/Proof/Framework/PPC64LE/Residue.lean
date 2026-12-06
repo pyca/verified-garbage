@@ -66,7 +66,7 @@ theorem outside_of_off {s₁ s₂ : State} (h : Off s₁ s₂) (r : Nat) : Outsi
 vector registers and `unknowns`, never memory or `syms`. -/
 def regOnly : Instr → Bool
   | .add .. | .sub .. | .mul .. | .mulhu .. | .addc .. | .adde .. | .addze ..
-  | .subc .. | .sube .. | .addi .. | .subi .. | .li .. | .lis .. | .ori .. | .oris ..
+  | .subc .. | .sube .. | .addi .. | .subi .. | .li .. | .lis .. | .ori .. | .oris .. | .xori .. | .xoris ..
   | .logic .. | .rotr .. | .lsr .. | .lsl .. | .mflr .. | .mtlr .. | .addSp ..
   | .vop .. | .mtvsrd .. | .mfvsrd .. => true
   | _ => false

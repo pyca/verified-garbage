@@ -69,7 +69,7 @@ def step (τ : T) : Instr → Option T
     some (wr τ d (pub τ.regs n && pub τ.regs m))
   -- They read the carry bit, which is secret (see `Taint`).
   | .adde d .. | .addze d _ | .sube d .. => some (wr τ d false)
-  | .addi d n _ | .subi d n _ | .ori d n _ | .oris d n _ | .rotr _ d n _ | .lsr _ d n _
+  | .addi d n _ | .subi d n _ | .ori d n _ | .oris d n _ | .xori d n _ | .xoris d n _ | .rotr _ d n _ | .lsr _ d n _
   | .lsl d n _ => some (wr τ d (pub τ.regs n))
   | .li d _ | .lis d _ | .addSp d _ => some (wr τ d true)
   | .load sz t n off => if pub τ.regs n then some (wr τ t (loadPub τ n off sz.bytes)) else none
@@ -242,7 +242,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     | exact ⟨rfl, ha.write d fun hp => by rw [ha.1.reg hp]⟩
     | exact ⟨rfl, ha.write d fun hp => by rw [ha.1.read hp]⟩
     | exact ⟨rfl, ha.write d fun _ => rfl⟩
-  | lis d imm | ori d n imm | oris d n imm =>
+  | lis d imm | ori d n imm | oris d n imm | xori d n imm | xoris d n imm =>
     simp only [step, Option.some.injEq] at hs; subst hs
     simp only [reduceExec, Option.some.injEq] at e₁ e₂; subst e₁ e₂
     first

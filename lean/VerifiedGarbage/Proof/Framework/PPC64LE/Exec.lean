@@ -138,7 +138,7 @@ theorem exec_sube {s : State} {d n m : Reg} :
 theorem exec_logic {op : LogicOp} {s : State} {d n m : Reg} :
     exec (.logic op d n m) s = some (s.write d (match op with
       | .and => s.gpr n &&& s.gpr m | .or => s.gpr n ||| s.gpr m
-      | .xor => s.gpr n ^^^ s.gpr m)) := rfl
+      | .xor => s.gpr n ^^^ s.gpr m | .andc => s.gpr n &&& ~~~s.gpr m)) := rfl
 
 theorem exec_addi {s : State} {d n : Reg} {imm : Nat} (hn : n ≠ .r0) (h : imm < 2 ^ 15) :
     exec (.addi d n imm) s = some (s.write d (s.gpr n + BitVec.ofNat 64 imm)) := by
@@ -160,6 +160,12 @@ theorem exec_ori {s : State} {d n : Reg} {imm : BitVec 16} :
 
 theorem exec_oris {s : State} {d n : Reg} {imm : BitVec 16} :
     exec (.oris d n imm) s = some (s.write d (s.gpr n ||| imm.setWidth 64 <<< 16)) := rfl
+
+theorem exec_xori {s : State} {d n : Reg} {imm : BitVec 16} :
+    exec (.xori d n imm) s = some (s.write d (s.gpr n ^^^ imm.setWidth 64)) := rfl
+
+theorem exec_xoris {s : State} {d n : Reg} {imm : BitVec 16} :
+    exec (.xoris d n imm) s = some (s.write d (s.gpr n ^^^ imm.setWidth 64 <<< 16)) := rfl
 
 theorem exec_rotr_w {s : State} {d n : Reg} {sh : Nat} (h : sh < 32) :
     exec (.rotr .w d n sh) s = some (s.write d (((s.gpr n).setWidth 32).rotateRight sh |>.setWidth 64)) := by

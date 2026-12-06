@@ -78,6 +78,7 @@ def binop : LogicOp → α → α → Option α
   | .xor => D.xor
   | .and => D.and
   | .or => D.or
+  | .andc => fun _ _ => none
 
 /-- The instruction's effect on the abstract values. -/
 def step (e : Env α) : Instr → Option (Env α)
@@ -157,7 +158,7 @@ noncomputable def locK (n : Reg) (off : Nat) (slot ext : Nat → Op Reg α α) :
   .ne n .r0 (.lt off 32768 (.eq (Nat.mod off 8) 0
     (.area n c.base c.slots c.ext c.exts (Nat.div off 8) slot ext)))
 
-noncomputable def binopK (op : LogicOp) : α → α → Option α := LogicOp.rec D.and D.or D.xor op
+noncomputable def binopK (op : LogicOp) : α → α → Option α := LogicOp.rec D.and D.or D.xor (fun _ _ => none) op
 
 noncomputable def op (i : Instr) : Op Reg α α :=
   Shape.rec (motive := fun _ => Op Reg α α) .bad
@@ -524,6 +525,7 @@ theorem step_ok (hD : D.Sound R) {e e' : Env α} {s : State} (hok : Ok c s)
         · exact (post_write hok hrel (hD.and hRa hRb hr) hd.1 hd.2).writes fun r h => by simp [dst, h]
         · exact (post_write hok hrel (hD.or hRa hRb hr) hd.1 hd.2).writes fun r h => by simp [dst, h]
         · exact (post_write hok hrel (hD.xor hRa hRb hr) hd.1 hd.2).writes fun r h => by simp [dst, h]
+        · cases hr
       · cases h
   | rotr sz d n sh =>
     cases sz

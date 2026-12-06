@@ -86,6 +86,7 @@ def logicOp : LogicOp → BitVec 64 → BitVec 64 → BitVec 64
   | .and => (· &&& ·)
   | .or => (· ||| ·)
   | .xor => (· ^^^ ·)
+  | .andc => fun x y => x &&& ~~~y
 
 section
 variable (D : Dom α 64) (c : Cfg) (ext : Nat → Option α)
@@ -94,6 +95,7 @@ def binop : LogicOp → α → α → Option α
   | .xor => D.xor
   | .and => D.and
   | .or => D.or
+  | .andc => fun _ _ => none
 
 /-- A known constant. -/
 def constant (e : Env α) (d : Reg) (v : BitVec 64) : Env α := e.set d (D.const v) (some v)
@@ -212,9 +214,9 @@ noncomputable def locK (n : Reg) (off : Nat) (slot ext : Nat → Op Reg (Ent α)
   .eq (Nat.mod off 8) 0 (.lt off 32768 (.ne n .r0
     (.area n c.base c.slots c.ext c.exts (Nat.div off 8) slot ext)))
 
-noncomputable def binopK (op : LogicOp) : α → α → Option α := LogicOp.rec D.and D.or D.xor op
+noncomputable def binopK (op : LogicOp) : α → α → Option α := LogicOp.rec D.and D.or D.xor (fun _ _ => none) op
 
-noncomputable def logicK (op : LogicOp) : Nat → Nat → Nat := LogicOp.rec Nat.land Nat.lor Nat.xor op
+noncomputable def logicK (op : LogicOp) : Nat → Nat → Nat := LogicOp.rec Nat.land Nat.lor Nat.xor (fun u v => Nat.land u (Nat.xor v 18446744073709551615)) op
 
 /-- `or d, n, n`: a move. -/
 noncomputable def orSame (x : Ent α) : Option (Ent α) :=
@@ -236,7 +238,7 @@ noncomputable def op (i : Instr) : Op Reg (Ent α) α :=
     (fun op d n m => .dst c.base c.ext d (LogicOp.rec
       (.r2 (logic2 D .and) d n m)
       (Bool.rec (.r2 (logic2 D .or) d n m) (.r1 (orSame D) d n) (Nat.beq (Idx.ix n) (Idx.ix m)))
-      (.r2 (logic2 D .xor) d n m) op))
+      (.r2 (logic2 D .xor) d n m) (.r2 (logic2 D .andc) d n m) op))
     (fun d n sh => .dst c.base c.ext d (.lt sh 64
       (.r1 (cstOr D (fun v => ((BitVec.ofNat 64 v).rotateRight sh).toNat) (D.ror sh)) d n)))
     (fun d n sh => .dst c.base c.ext d (.lt sh 64
@@ -345,6 +347,8 @@ theorem logicK_eq (op : LogicOp) (u v : BitVec 64) : logicK op u.toNat v.toNat =
   · exact (BitVec.toNat_and ..).symm
   · exact (BitVec.toNat_or ..).symm
   · exact (BitVec.toNat_xor ..).symm
+  · show u.toNat &&& (v.toNat ^^^ 18446744073709551615) = (u &&& ~~~v).toNat
+    rw [← BitVec.xor_allOnes, BitVec.toNat_and, BitVec.toNat_xor, BitVec.toNat_allOnes]
 
 theorem cstOr_step {e : Env α} {fk : Nat → Nat} {gk : BitVec 64 → BitVec 64} {fv : α → Option α} {d n : Reg}
     {m : Machine.Env Reg (Ent α) α} (hf : ∀ v : BitVec 64, fk v.toNat = (gk v).toNat)
@@ -406,6 +410,7 @@ theorem step_of_op {e : Env α} {i : Instr} {m : Machine.Env Reg (Ent α) α}
     cases op with
     | and => exact logic2_step (fun h => by cases h.1) h
     | xor => exact logic2_step (fun h => by cases h.1) h
+    | andc => exact logic2_step (fun h => by cases h.1) h
     | or =>
       rw [bool_rec_idx] at h
       by_cases hk : n = k
@@ -715,6 +720,7 @@ theorem step_ok (hD : D.Sound R) {e e' : Env α} {s : State} (hok : Ok c s)
           · exact hD.and hRa hRb hr
           · exact hD.or hRa hRb hr
           · exact hD.xor hRa hRb hr
+          · cases hr
         · cases h
   | rotr sz d n sh =>
     cases sz with
