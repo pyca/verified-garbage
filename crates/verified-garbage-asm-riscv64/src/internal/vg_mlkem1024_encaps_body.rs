@@ -90,10 +90,8 @@ j 210f
 29:
 .base64 "k4VqAKoF7pU="
 210:
-.base64 "RUUqBW6VE4ZqACoGbpbVRqoG7pY="
-call {vg_mlkem_multiply_ntts}
-.base64 "QUUqBW6VxUWqBe6V"
-call {vg_mlkem_add}
+.base64 "QUUqBW6VE4ZqACoGbpbVRqoG7pY="
+call {vg_mlkem_multiply_add_ntts}
 .base64 "hQqTgsr/"
 bnez t0, 28b
 .base64 "QUUqBW6V1UWqBe6V"
@@ -110,10 +108,8 @@ bnez t0, 26b
 bnez a2, 211b
 .base64 "gUo="
 212:
-.base64 "RUUqBW6Vk4UqAKoF7pUThmoAKgZultVGqgbulg=="
-call {vg_mlkem_multiply_ntts}
-.base64 "QUUqBW6VxUWqBe6V"
-call {vg_mlkem_add}
+.base64 "QUUqBW6Vk4UqAKoF7pUThmoAKgZultVGqgbulg=="
+call {vg_mlkem_multiply_add_ntts}
 .base64 "hQqTgsr/"
 bnez t0, 212b
 .base64 "QUUqBW6V1UWqBe6V"
@@ -134,9 +130,9 @@ call {vg_mlkem1024_compress_encode}
         vg_mlkem_ntt = sym crate::mlkem1024::vg_mlkem_ntt::vg_mlkem_ntt,
         vg_mlkem_decode_decompress = sym crate::mlkem1024::vg_mlkem_decode_decompress::vg_mlkem_decode_decompress,
         vg_mlkem_sample_ntt = sym crate::mlkem1024::vg_mlkem_sample_ntt::vg_mlkem_sample_ntt,
-        vg_mlkem_multiply_ntts = sym crate::mlkem1024::vg_mlkem_multiply_ntts::vg_mlkem_multiply_ntts,
-        vg_mlkem_add = sym crate::mlkem1024::vg_mlkem_add::vg_mlkem_add,
+        vg_mlkem_multiply_add_ntts = sym crate::mlkem1024::vg_mlkem_multiply_add_ntts::vg_mlkem_multiply_add_ntts,
         vg_mlkem_inv_ntt = sym crate::mlkem1024::vg_mlkem_inv_ntt::vg_mlkem_inv_ntt,
+        vg_mlkem_add = sym crate::mlkem1024::vg_mlkem_add::vg_mlkem_add,
         vg_mlkem1024_compress_encode = sym crate::mlkem1024::vg_mlkem1024_compress_encode::vg_mlkem1024_compress_encode,
     )
 }

@@ -159,16 +159,17 @@ theorem sub_call {s : State} {f g : Addr} (h : AccArgs s f g) {Q : State → Pro
       rw [h.a0] at e3; rw [h.a1] at e4
       simpa only [kSub, mkK, Add.F, Add.G, e3, e4, State.withRegions_mem, State.callEntry_mem] using hp)
 
-/-! ## `vg_mlkem_multiply_ntts` -/
+/-! ## `vg_mlkem_multiply_add_ntts` -/
 
 def kMul : Contract isa := mkK Mul.Pre
-  (fun s₀ s => PolyIs s.mem (Mul.H s₀) (multiplyNTTs (Mul.fp s₀) (Mul.gp s₀))) (regsEq [.a0, .a1, .a2, .a3])
+  (fun s₀ s => PolyIs s.mem (Mul.H s₀) (Spec.MlKem.add (Mul.ap s₀) (multiplyNTTs (Mul.fp s₀) (Mul.gp s₀))))
+  (regsEq [.a0, .a1, .a2, .a3])
 
-theorem kMul_ok : ∀ s, kMul.pre s → ∃ t s', Exec isa Impl.MlKem.RISCV64.multiplyNTTs s t s' ∧
+theorem kMul_ok : ∀ s, kMul.pre s → ∃ t s', Exec isa Impl.MlKem.RISCV64.multiplyAddNTTs s t s' ∧
     abiPreserved s s' ∧ kMul.post s s' :=
   mkK_ok fun _ hp => Mul.correct hp
 
-/-- The arguments of `vg_mlkem_multiply_ntts`. -/
+/-- The arguments of `vg_mlkem_multiply_add_ntts`. -/
 structure MulArgs (s : State) (h f g scr : Addr) : Prop where
   a0 : s.gpr .a0 = h
   a1 : s.gpr .a1 = f
@@ -185,6 +186,7 @@ structure MulArgs (s : State) (h f g scr : Addr) : Prop where
   fscr : scr.toNat + 1024 ≤ 2 ^ 64
   redF : Reduced s.mem f
   redG : Reduced s.mem g
+  redH : Reduced s.mem h
   alH : h.toNat % 4 = 0
   alF : f.toNat % 4 = 0
   alG : g.toNat % 4 = 0
@@ -211,20 +213,20 @@ theorem mul_pre {s : State} {h f g scr : Addr} (a : MulArgs s h f g scr) :
     by simp only [Mul.H, e3]; exact a.fh, by simp only [Mul.F, e4]; exact a.ff,
     by simp only [Mul.G, e5]; exact a.fg, by simp only [Mul.S, e6]; exact a.fscr,
     by simp only [Mul.F, e4]; exact a.redF, by simp only [Mul.G, e5]; exact a.redG,
-    by simp only [Mul.H, e3]; exact a.alH, by simp only [Mul.F, e4]; exact a.alF,
+    by simp only [Mul.H, e3]; exact a.redH, by simp only [Mul.H, e3]; exact a.alH, by simp only [Mul.F, e4]; exact a.alF,
     by simp only [Mul.G, e5]; exact a.alG, by simp only [Mul.S, e6]; exact a.alS⟩
 
 theorem mul_call {s : State} {h f g scr : Addr} (a : MulArgs s h f g scr) {Q : State → Prop}
     (hQ : ∀ s', Kept (mulWr h scr) s s' →
-      PolyIs s'.mem h (multiplyNTTs (polyAt s.mem f) (polyAt s.mem g)) → Q s') :
-    WP isa (.call "vg_mlkem_multiply_ntts" Impl.MlKem.RISCV64.multiplyNTTs) s Q :=
+      PolyIs s'.mem h (Spec.MlKem.add (polyAt s.mem h) (multiplyNTTs (polyAt s.mem f) (polyAt s.mem g))) → Q s') :
+    WP isa (.call "vg_mlkem_multiply_add_ntts" Impl.MlKem.RISCV64.multiplyAddNTTs) s Q :=
   call_kept (k := kMul) kMul_ok (by decide +kernel) (mul_pre a) (covers_append a.cr (covers_wr a.cw)) a.cw
     fun s' hk hp => hQ s' hk (by
       have e3 := view_gpr' s (mulRd f g) (mulWr h scr) (r := .a0) (by decide)
       have e4 := view_gpr' s (mulRd f g) (mulWr h scr) (r := .a1) (by decide)
       have e5 := view_gpr' s (mulRd f g) (mulWr h scr) (r := .a2) (by decide)
       rw [a.a0] at e3; rw [a.a1] at e4; rw [a.a2] at e5
-      simpa only [kMul, mkK, Mul.H, Mul.fp, Mul.gp, Mul.F, Mul.G, e3, e4, e5,
+      simpa only [kMul, mkK, Mul.H, Mul.ap, Mul.fp, Mul.gp, Mul.F, Mul.G, e3, e4, e5,
         State.withRegions_mem, State.callEntry_mem] using hp)
 
 end VG.Proof.MlKem.RISCV64

@@ -27,7 +27,6 @@ namespace VG.Impl.MlKem.RISCV64.KemLay
 /-! ## The offsets of the polynomials the top level works in -/
 
 abbrev oAcc (K : KemLay) : Nat := oPoly K.jAcc
-abbrev oTmp (K : KemLay) : Nat := oPoly K.jTmp
 abbrev oAhat (K : KemLay) : Nat := oPoly K.jAhat
 abbrev oSample (K : KemLay) : Nat := oPoly K.jSample
 abbrev oNtt (K : KemLay) : Nat := oPoly K.jNtt
@@ -160,8 +159,8 @@ tactic_template "offs" : tactic => `(tactic| (
                    (try have := (‹KemLay.WF _›).k4)
                    (try have := (‹KemLay.WF _›).du)
                    (try have := (‹KemLay.WF _›).dv)
-                   (try simp only [oPoly, oPrf, oSeed, oSigma, KemLay.oAcc, KemLay.oTmp, KemLay.oAhat, KemLay.oSample, KemLay.oNtt,
-                     KemLay.oCt, KemLay.jAcc, KemLay.jTmp, KemLay.jAhat, KemLay.jSample,
+                   (try simp only [oPoly, oPrf, oSeed, oSigma, KemLay.oAcc, KemLay.oAhat, KemLay.oSample, KemLay.oNtt,
+                     KemLay.oCt, KemLay.jAcc, KemLay.jAhat, KemLay.jSample,
                      KemLay.jNtt, KemLay.jCt, oK, oKbar, oMsg, oHek, oSave, oG, oCin, KemLay.ekLen, KemLay.ctLen,
                      KemLay.uLen, KemLay.vLen])
                    omega_arith))
@@ -178,8 +177,8 @@ tactic_template "kdecide" : tactic => `(tactic| first
                    (try have := (‹KemLay.WF _›).dv)
                    (try simp only [List.all_cons, List.all_nil, List.any_cons, List.any_nil, List.all_append, List.any_append, sep0,
                      subB0, inB, sepB, sepAll, List.length_cons, List.length_nil, List.getD_cons_zero, List.getD_cons_succ,
-                     oPoly, oPrf, oSeed, oSigma, KemLay.oAcc, KemLay.oTmp, KemLay.oAhat, KemLay.oSample, KemLay.oNtt,
-                     KemLay.oCt, KemLay.jAcc, KemLay.jTmp, KemLay.jAhat, KemLay.jSample, KemLay.jNtt,
+                     oPoly, oPrf, oSeed, oSigma, KemLay.oAcc, KemLay.oAhat, KemLay.oSample, KemLay.oNtt,
+                     KemLay.oCt, KemLay.jAcc, KemLay.jAhat, KemLay.jSample, KemLay.jNtt,
                      KemLay.jCt, oK, oKbar, oMsg, oHek, oSave, oG, oCin, KemLay.ekLen, KemLay.ctLen, KemLay.uLen,
                      KemLay.vLen, KemLay.dkLen, Bool.and_true, Bool.or_false,
                      Bool.true_and, Bool.false_or, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, ne_eq,

@@ -315,7 +315,7 @@ vg_mlkem768_encaps_body:
 	slli a1, a1, 10
 	add a1, s11, a1
 210:
-	addi a0, zero, 14
+	addi a0, zero, 13
 	slli a0, a0, 10
 	add a0, s11, a0
 	addi a2, s5, 5
@@ -324,14 +324,7 @@ vg_mlkem768_encaps_body:
 	addi a3, zero, 18
 	slli a3, a3, 10
 	add a3, s11, a3
-	call {vg_mlkem_multiply_ntts}
-	addi a0, zero, 13
-	slli a0, a0, 10
-	add a0, s11, a0
-	addi a1, zero, 14
-	slli a1, a1, 10
-	add a1, s11, a1
-	call {vg_mlkem_add}
+	call {vg_mlkem_multiply_add_ntts}
 	addi s5, s5, 1
 	addi t0, s5, -3
 	bnez t0, 28b
@@ -373,7 +366,7 @@ vg_mlkem768_encaps_body:
 	bnez a2, 211b
 	addi s5, zero, 0
 212:
-	addi a0, zero, 14
+	addi a0, zero, 13
 	slli a0, a0, 10
 	add a0, s11, a0
 	addi a1, s5, 2
@@ -385,14 +378,7 @@ vg_mlkem768_encaps_body:
 	addi a3, zero, 18
 	slli a3, a3, 10
 	add a3, s11, a3
-	call {vg_mlkem_multiply_ntts}
-	addi a0, zero, 13
-	slli a0, a0, 10
-	add a0, s11, a0
-	addi a1, zero, 14
-	slli a1, a1, 10
-	add a1, s11, a1
-	call {vg_mlkem_add}
+	call {vg_mlkem_multiply_add_ntts}
 	addi s5, s5, 1
 	addi t0, s5, -3
 	bnez t0, 212b

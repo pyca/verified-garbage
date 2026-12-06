@@ -37,10 +37,8 @@ bnez t0, 22b
 bnez a2, 23b
 .base64 "gUo="
 24:
-.base64 "RUUqBW6Vk4UqAKoF7pUThmoAKgZultVGqgbulg=="
-call {vg_mlkem_multiply_ntts}
-.base64 "QUUqBW6VxUWqBe6V"
-call {vg_mlkem_add}
+.base64 "QUUqBW6Vk4UqAKoF7pUThmoAKgZultVGqgbulg=="
+call {vg_mlkem_multiply_add_ntts}
 .base64 "hQqTgsr/"
 bnez t0, 24b
 .base64 "QUUqBW6V1UWqBe6V"
@@ -122,10 +120,8 @@ j 213f
 212:
 .base64 "k4VqAKoF7pU="
 213:
-.base64 "RUUqBW6VE4ZqACoGbpbVRqoG7pY="
-call {vg_mlkem_multiply_ntts}
-.base64 "QUUqBW6VxUWqBe6V"
-call {vg_mlkem_add}
+.base64 "QUUqBW6VE4ZqACoGbpbVRqoG7pY="
+call {vg_mlkem_multiply_add_ntts}
 .base64 "hQqTgsr/"
 bnez t0, 211b
 .base64 "QUUqBW6V1UWqBe6V"
@@ -142,10 +138,8 @@ bnez t0, 29b
 bnez a2, 214b
 .base64 "gUo="
 215:
-.base64 "RUUqBW6Vk4UqAKoF7pUThmoAKgZultVGqgbulg=="
-call {vg_mlkem_multiply_ntts}
-.base64 "QUUqBW6VxUWqBe6V"
-call {vg_mlkem_add}
+.base64 "QUUqBW6Vk4UqAKoF7pUThmoAKgZultVGqgbulg=="
+call {vg_mlkem_multiply_add_ntts}
 .base64 "hQqTgsr/"
 bnez t0, 215b
 .base64 "QUUqBW6V1UWqBe6V"
@@ -169,8 +163,7 @@ bnez s6, 217b
         vg_mlkem1024_decode_decompress = sym crate::mlkem1024::vg_mlkem1024_decode_decompress::vg_mlkem1024_decode_decompress,
         vg_mlkem_ntt = sym crate::mlkem1024::vg_mlkem_ntt::vg_mlkem_ntt,
         vg_mlkem_decode12 = sym crate::mlkem1024::vg_mlkem_decode12::vg_mlkem_decode12,
-        vg_mlkem_multiply_ntts = sym crate::mlkem1024::vg_mlkem_multiply_ntts::vg_mlkem_multiply_ntts,
-        vg_mlkem_add = sym crate::mlkem1024::vg_mlkem_add::vg_mlkem_add,
+        vg_mlkem_multiply_add_ntts = sym crate::mlkem1024::vg_mlkem_multiply_add_ntts::vg_mlkem_multiply_add_ntts,
         vg_mlkem_inv_ntt = sym crate::mlkem1024::vg_mlkem_inv_ntt::vg_mlkem_inv_ntt,
         vg_mlkem_sub = sym crate::mlkem1024::vg_mlkem_sub::vg_mlkem_sub,
         vg_mlkem_compress_encode = sym crate::mlkem1024::vg_mlkem_compress_encode::vg_mlkem_compress_encode,
@@ -180,6 +173,7 @@ bnez s6, 217b
         vg_mlkem_cbd2 = sym crate::mlkem1024::vg_mlkem_cbd2::vg_mlkem_cbd2,
         vg_mlkem_decode_decompress = sym crate::mlkem1024::vg_mlkem_decode_decompress::vg_mlkem_decode_decompress,
         vg_mlkem_sample_ntt = sym crate::mlkem1024::vg_mlkem_sample_ntt::vg_mlkem_sample_ntt,
+        vg_mlkem_add = sym crate::mlkem1024::vg_mlkem_add::vg_mlkem_add,
         vg_mlkem1024_compress_encode = sym crate::mlkem1024::vg_mlkem1024_compress_encode::vg_mlkem1024_compress_encode,
     )
 }

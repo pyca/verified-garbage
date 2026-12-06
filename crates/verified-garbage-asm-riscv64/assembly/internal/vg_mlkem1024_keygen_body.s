@@ -179,7 +179,7 @@ vg_mlkem1024_keygen_body:
 	slli a1, a1, 10
 	add a1, s11, a1
 26:
-	addi a0, zero, 17
+	addi a0, zero, 16
 	slli a0, a0, 10
 	add a0, s11, a0
 	addi a2, s5, 6
@@ -188,14 +188,7 @@ vg_mlkem1024_keygen_body:
 	addi a3, zero, 21
 	slli a3, a3, 10
 	add a3, s11, a3
-	call {vg_mlkem_multiply_ntts}
-	addi a0, zero, 16
-	slli a0, a0, 10
-	add a0, s11, a0
-	addi a1, zero, 17
-	slli a1, a1, 10
-	add a1, s11, a1
-	call {vg_mlkem_add}
+	call {vg_mlkem_multiply_add_ntts}
 	addi s5, s5, 1
 	addi t0, s5, -4
 	bnez t0, 24b
