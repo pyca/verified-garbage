@@ -215,7 +215,7 @@ pub const VG_MLKEM768_KEYGEN_MATRIX_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garba
 pub(crate) unsafe extern "C" fn vg_mlkem768_keygen_matrix_x2_sha3_keccak_sha3(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xd10083ff,0xf90003fe,0xf90007e3
-bl {vg_mlkem768_keygen_body_x2_sha3_keccak_sha3}
+bl {vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2900001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
@@ -224,7 +224,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
-        vg_mlkem768_keygen_body_x2_sha3_keccak_sha3 = sym super::mlkem768::vg_mlkem768_keygen_body_x2_sha3_keccak_sha3::vg_mlkem768_keygen_body_x2_sha3_keccak_sha3,
+        vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3 = sym super::mlkem768::vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3::vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
     )
@@ -456,7 +456,7 @@ pub const VG_MLKEM768_KEYGEN_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Feat
 pub(crate) unsafe extern "C" fn vg_mlkem768_keygen_matrix_x2_sha3(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xd10083ff,0xf90003fe,0xf90007e3
-bl {vg_mlkem768_keygen_body_x2_sha3}
+bl {vg_mlkem768_keygen_matrix_body_x2_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2900001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
@@ -465,7 +465,7 @@ bl {vg_clear_regs_hi}
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
 .inst 0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
-        vg_mlkem768_keygen_body_x2_sha3 = sym super::mlkem768::vg_mlkem768_keygen_body_x2_sha3::vg_mlkem768_keygen_body_x2_sha3,
+        vg_mlkem768_keygen_matrix_body_x2_sha3 = sym super::mlkem768::vg_mlkem768_keygen_matrix_body_x2_sha3::vg_mlkem768_keygen_matrix_body_x2_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
     )
@@ -677,7 +677,7 @@ bl {vg_clear_regs}
 pub(crate) unsafe extern "C" fn vg_mlkem768_keygen_matrix(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xd10083ff,0xf90003fe,0xf90007e3
-bl {vg_mlkem768_keygen_body}
+bl {vg_mlkem768_keygen_matrix_body}
 .inst 0xf9000be0,0xf94007e0,0xd2900001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
@@ -686,7 +686,7 @@ bl {vg_clear_regs}
 .inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
 .inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
 .p2align 6",
-        vg_mlkem768_keygen_body = sym super::mlkem768::vg_mlkem768_keygen_body::vg_mlkem768_keygen_body,
+        vg_mlkem768_keygen_matrix_body = sym super::mlkem768::vg_mlkem768_keygen_matrix_body::vg_mlkem768_keygen_matrix_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
@@ -790,6 +790,22 @@ pub(crate) mod vg_mlkem768_keygen_body_x2_sha3_keccak_sha3;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem768_keygen_core.rs"]
 pub(crate) mod vg_mlkem768_keygen_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_keygen_matrix_body.rs"]
+pub(crate) mod vg_mlkem768_keygen_matrix_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_keygen_matrix_body_x2_sha3.rs"]
+pub(crate) mod vg_mlkem768_keygen_matrix_body_x2_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3.rs"]
+pub(crate) mod vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_keygen_matrix_core.rs"]
+pub(crate) mod vg_mlkem768_keygen_matrix_core;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem768_last_prf_3.rs"]

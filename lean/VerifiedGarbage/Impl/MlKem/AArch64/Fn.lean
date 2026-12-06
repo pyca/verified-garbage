@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlKem.AArch64.Wipe
 public import VerifiedGarbage.Impl.MlKem.AArch64.Kem16P
+public import VerifiedGarbage.Impl.MlKem.AArch64.Matrix
 public import VerifiedGarbage.Impl.MlKem.AArch64.FixedHash
 public import VerifiedGarbage.Impl.MlKem.AArch64.OptimizedUsing
 public import VerifiedGarbage.Impl.MlKem.AArch64.Encode
@@ -46,6 +47,10 @@ def prf (c : Impl.Sha3.AArch64.Callee) : Nat → Nat → Prog isa := fun N off =
 /-- `vg_mlkem768_keygen`. -/
 def keyGen (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
   scrubOfC 192 32 (Wipe.keyGen sfx c.name (perms sha3) (Kem16P.keyGen (via := true) sha3 (FixedHash.code c) c lay768))
+
+/-- `vg_mlkem768_keygen_matrix`: key generation keeping `Â` after the key (`Kem16P.keyGenM`). -/
+def keyGenM (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
+  scrubOfC 192 32 (Wipe.keyGenM sfx c.name (perms sha3) (Kem16P.keyGenM (via := true) sha3 (FixedHash.code c) c lay768))
 
 /-- `vg_mlkem768_encaps`. -/
 def encaps (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=

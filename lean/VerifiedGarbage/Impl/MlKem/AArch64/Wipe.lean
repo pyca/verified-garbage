@@ -48,6 +48,10 @@ def wipedH (n : Nat) (fn sfx p : String) (L : List String) (body : Prog isa) : P
 /-- `vg_mlkem768_keygen`. -/
 def keyGen (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wiped .x3 32768 "vg_mlkem768_keygen" sfx p L body
 
+/-- `vg_mlkem768_keygen_matrix`. -/
+def keyGenM (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
+  wiped .x3 32768 "vg_mlkem768_keygen_matrix" sfx p L body
+
 /-- `vg_mlkem768_encaps_h`. -/
 def encapsH (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wipedH 32768 "vg_mlkem768_encaps" sfx p L body
 

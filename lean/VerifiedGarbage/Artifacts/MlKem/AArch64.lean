@@ -55,7 +55,7 @@ public def artifacts : List (Artifact AArch64.target) :=
     Spec.MlKem.keyGenMatrixApi.artifact AArch64.target {
       suffix := qualifiedName "" (parts x2 v)
       vendor := v.vendor
-      code := Impl.MlKem.AArch64.Fn.keyGen (qualifiedName "" (parts x2 v)) x2.sha3 v.callee
+      code := Impl.MlKem.AArch64.Fn.keyGenM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee
       verified := Proof.MlKem.AArch64.Scrub.keyGenMatrix_scrubbed x2 v
       publicOutOk := Proof.MlKem.AArch64.Scrub.keyGenMatrix_public x2 v },
     Spec.MlKem.decapsMatrixApi.artifact AArch64.target {

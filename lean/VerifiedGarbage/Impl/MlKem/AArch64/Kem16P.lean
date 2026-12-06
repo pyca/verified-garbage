@@ -279,12 +279,19 @@ def kgMatrixRows (sha3 : Bool) (L : KemLay) (via : Bool := false) : List (Prog i
       kgPair (via := via) sha3 L (q + 2) :: kgRows L (rowsBy L (q + 2)) (rowsBy L (q + 3))) ++
     (if single L then Paired.lastSample (via := via) sha3 L true true :: kgRows L (rowsBy L (pairs L)) L.k else [])
 
+/-- The key generation up to its tail `tl`: `G`, the first two pairs of the
+matrix computing the first six PRF outputs, the noise, `ŝ` into `dk` and the
+all-zero third state (`kgPre`), and the rest of the matrix with the rows of
+`t̂` (`kgMatrixRows`). -/
+def keyGenWith (sha3 : Bool) (hash : FixedHashCallers.HashFn) (L : KemLay) (tl : Prog isa) (via : Bool := false) : Prog isa :=
+  seqs [FixedHashCallers.kgAUsing hash L, kgPairP (via := via) sha3 L 0, kgPairP (via := via) sha3 L 1, kgPre (via := via) sha3 L, seqs (kgMatrixRows (via := via) sha3 L),
+    tl]
+
 /-- The key generation: `G`, the first two pairs of the matrix computing the
 first six PRF outputs, the noise, `ŝ` into `dk` and the all-zero third state
 (`kgPre`), the rest of the matrix with the rows of `t̂` (`kgMatrixRows`), and
 the rest of `H(ek)` (`Kem16.kgTail`). -/
 def keyGen (sha3 : Bool) (hash : FixedHashCallers.HashFn) (c : Impl.Sha3.AArch64.Callee) (L : KemLay) (via : Bool := false) : Prog isa :=
-  seqs [FixedHashCallers.kgAUsing hash L, kgPairP (via := via) sha3 L 0, kgPairP (via := via) sha3 L 1, kgPre (via := via) sha3 L, seqs (kgMatrixRows (via := via) sha3 L),
-    kgTail c L]
+  keyGenWith sha3 hash L (kgTail c L) via
 
 end VG.Impl.MlKem.AArch64.Kem16P

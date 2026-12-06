@@ -164,4 +164,65 @@ theorem matrixOf_of_mem {p : Params} {ρ : List Byte} {m : Mem} {P : Addr} {iter
     MatrixOf p ρ (bytesAt m P (512 * p.k * p.k) ++ matrixFlag) :=
   ⟨iters, matrix p.k a, sampleMatrix_some hs, congrArg (· ++ matrixFlag) (bytesAt_matrixBytes hm)⟩
 
+/-! ## The bytes after the key that key generation leaves -/
+
+/-- Every entry of the `k × k` matrix `Â` sampled from `ρ` within 280 iterations. -/
+def matOk (k : Nat) (ρ : List Byte) : Prop :=
+  ∀ e < k * k, (sampleNTT 280 (matSeed ρ (e / k) (e % k))).isSome
+
+instance (k : Nat) (ρ : List Byte) : Decidable (matOk k ρ) := by unfold matOk; infer_instance
+
+/-- `Â` sampled from `ρ` within 280 iterations, as `matrixBytes` lays it out,
+and the flag 1. -/
+def matKept (k : Nat) (ρ : List Byte) : List Byte :=
+  matrixBytes (matrix k fun i j => (sampleNTT 280 (matSeed ρ i j)).getD zero) ++ matrixFlag
+
+/-- The bytes after the key that key generation keeping `Â` leaves, of `ρ`
+and of those there on entry `B`: `Â` and the flag where every `SampleNTT`
+succeeds within 280 iterations, `B` where one does not. -/
+def matKeptF (k : Nat) (ρ B : List Byte) : List Byte := if matOk k ρ then matKept k ρ else B
+
+/-- Entry `(i, j)` of `Â`, where every `SampleNTT` succeeds. -/
+theorem matOk_entry {k : Nat} {ρ : List Byte} (h : matOk k ρ) {i j : Nat} (hi : i < k) (hj : j < k) :
+    sampleNTT 280 (matSeed ρ i j) = some ((sampleNTT 280 (matSeed ρ i j)).getD zero) := by
+  have hl : k * i + j < k * k :=
+    Nat.lt_of_lt_of_le (Nat.add_lt_add_left hj _) (by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hi)
+  have := h (k * i + j) hl
+  rw [Nat.mul_add_div (by omega_using [hj]), Nat.div_eq_of_lt hj, Nat.add_zero, Nat.mul_add_mod,
+    Nat.mod_eq_of_lt hj] at this
+  cases e : sampleNTT 280 (matSeed ρ i j) with
+  | none => rw [e] at this; cases this
+  | some f => rfl
+
+/-- `matKeptF` leaves what `MatrixLeft` allows. -/
+theorem matrixLeft_matKeptF (p : Params) (ρ B : List Byte) : MatrixLeft p ρ B (matKeptF p.k ρ B) := by
+  unfold matKeptF
+  by_cases ho : matOk p.k ρ
+  · rw [ite_eq_left ho]
+    exact .inr ⟨280, _, sampleMatrix_some fun i hi j hj => matOk_entry ho hi hj, rfl⟩
+  · rw [ite_eq_right ho]
+    exact .inl rfl
+
+/-- A polynomial stored with 16 bits, copied: the same polynomial where its
+512 bytes are. -/
+theorem polyIsW16_of_bytesAt {m m' : Mem} {p q : Addr} {f : Poly} (h : PolyIsW 16 m p f)
+    (hb : bytesAt m' q 512 = bytesAt m p 512) : PolyIsW 16 m' q f :=
+  polyIsW16_of_bytes fun j hj => by
+    have e := congrArg (·[j]?) hb
+    simp only [bytesAt, List.getElem?_map, List.getElem?_range hj, Option.map_some, Option.some.injEq] at e
+    rw [e]
+    exact bytes_of_polyIsW16 h hj
+
+/-- The flag, as a 64-bit word 1. -/
+theorem bytesAt_writeW_flag (m : Mem) (a : Addr) :
+    bytesAt (m.writeW a (BitVec.ofNat 64 1)) a 8 = matrixFlag := by
+  refine List.ext_getElem? fun i => ?_
+  by_cases hi : i < 8
+  · rw [bytesAt, List.getElem?_map, List.getElem?_range hi, Option.map_some, Mem.writeW, Mem.write,
+      BitVec.add_comm a, BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hi]), ite_eq_left hi]
+    exact (by decide : ∀ i < 8, some ((BitVec.setWidth (8 * (64 / 8)) (BitVec.ofNat 64 1)).extractLsb' (8 * i) 8) =
+      matrixFlag[i]?) i hi
+  · rw [List.getElem?_eq_none (by simp only [bytesAt, List.length_map, List.length_range]; omega_using [hi]),
+      List.getElem?_eq_none (by simp only [matrixFlag, List.length_cons, List.length_nil]; omega_using [hi])]
+
 end VG.Proof.MlKem
