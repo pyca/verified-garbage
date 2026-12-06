@@ -17,9 +17,10 @@ with `q` in `r8`.
 * `vg_mlkem_decode12(b = r3, f = r4)`: a loop over the 128 groups of three
   bytes, each two 12-bit fields, each reduced with one subtraction of `q`
   and a `fixup`.
-* `vg_mlkem_cbd2(b = r3, f = r4)`: a loop over the 128 bytes, each two
-  coefficients: `x - y` for the numbers of bits set `x` and `y` in two
-  2-bit fields `v`, each `v - (v >> 1)`, reduced with `fixup`.
+* `vg_mlkem_cbd2(b = r3, f = r4)`: on vectors, sixteen bytes at a time
+  (below, "`SamplePolyCBD₂`, sixteen bytes at a time"), with tables from
+  the constants `VG_MLKEM_CBD2_PPC64LE_TABLE`; it restores the link
+  register `adrSym` writes.
 * `vg_mlkem768_check_ek(ek = r3)`: counts, in `r5`, the 12-bit fields of
   `ek[0 : 1152]` that are at least `q` (the sign bit of `3328 - F`), and
   returns 1 if there are none: `1 - ((0 - n) >> 63)`.
@@ -59,23 +60,82 @@ def decode12Body : List Instr :=
 def decode12 : Prog isa :=
   .seq (.block [.li .r5 128, .li .r8 3329]) (.loop (.block decode12Body) (.nonzero .d .r5))
 
-/-! ## `SamplePolyCBD₂` -/
+/-! ## `SamplePolyCBD₂`, sixteen bytes at a time
 
-/-- The number of bits set in the 2-bit field `v` of the byte at `r3` from
-bit `k` (`k ≤ 6`), into `r`: `v - (v >> 1)`, with `r9` a temporary. -/
-def pop2 (r : Reg) (k : Nat) : List Instr :=
-  [.lbz r .r3 0, .lsl r r (62 - k), .lsr .d r r 62, .lsr .d .r9 r 1, .sub r r .r9]
+A coefficient depends only on its nibble `n`: it is `cbdC n`, below `q`, in
+two bytes. Of sixteen bytes in `v10` (`lxvd2x`: byte `j` of the input is the
+register's byte `lxPos j`), `v10` keeps the low nibbles and `v11` the high
+ones (a shift of halfwords by 4, then each byte masked to its low 4 bits). For
+each of four groups of eight coefficients, `vperm` gathers the nibble of
+each coefficient into both bytes of a halfword (`cbdCg`), the low byte with
+bit 4 set (`vor`), and a second `vperm` looks the bytes up in the tables of
+`cbdC n`'s high bytes (`v0`) and low bytes (`v1`), the halfword's high and low
+bytes. The products of the even and odd halfwords by 1 (`vmuleuh`,
+`vmulouh`) widen them to the words of two rows of four coefficients, in the
+order `stxvd2x` stores (`cbdTau`).
 
-/-- The coefficient of the nibble of the byte at `r3` from bit `k`, stored
-at `r4 + off`. -/
-def cbdCoeff (k off : Nat) : List Instr :=
-  pop2 .r6 k ++ pop2 .r7 (k + 2) ++ [.sub .r6 .r6 .r7] ++ fixup .r6 .r7 .r8 ++ [.store .w .r6 .r4 off]
+Every address is a pointer plus a constant and the only branch depends on
+the count, so only the pointers can affect timing; `vperm` takes the same
+time whatever its control. -/
 
+/-- The coefficient of `SamplePolyCBD₂` of the nibble `n`: `x - y` modulo
+`q`, with `x` and `y` the numbers of bits set in its low and high halves. -/
+def cbdC (n : Nat) : Nat := (n % 2 + n / 2 % 2 + 3329 - (n / 4 % 2 + n / 8 % 2)) % 3329
+
+/-- The byte of a vector register (from the most significant) that `lxvd2x`
+loads byte `j` of memory into. -/
+def lxPos (j : Nat) : Nat := if j < 8 then 7 - j else 23 - j
+
+/-- The coefficient, of a group's eight, in halfword `t` of the vector the
+group looks up: the even halfwords are the first row's words, the odd ones
+the second's, each in `stxvd2x`'s order of words (1, 0, 3, 2). -/
+def cbdTau (t : Nat) : Nat := [1, 5, 0, 4, 3, 7, 2, 6].getD t 0
+
+/-- Byte `b` of group `k`'s gather: the byte of `v10` (below 16) or `v11`
+holding the nibble of coefficient `8k + cbdTau (b / 2)`. -/
+def cbdCg (k b : Nat) : Nat :=
+  (if cbdTau (b / 2) % 2 = 0 then 0 else 16) + lxPos (4 * k + cbdTau (b / 2) / 2)
+
+/-- Doubleword `h` (0, the high one, or 1) of the vector whose byte `b`
+(from the most significant) is `f b`. -/
+def vdw (f : Nat → Nat) (h : Nat) : BitVec 64 :=
+  BitVec.ofNat 64 ((List.range 8).foldl (fun a b => a * 256 + f (8 * h + b) % 256) 0)
+
+/-- The vectors of the table: `cbdC`'s high and low bytes, the mask of the
+low nibbles, and the four groups' gathers. -/
+def cbdVecs : List (Nat → Nat) :=
+  [fun n => cbdC n / 256, fun n => cbdC n % 256, fun _ => 15, cbdCg 0, cbdCg 1, cbdCg 2, cbdCg 3]
+
+def cbdTbl : List (BitVec 64) := cbdVecs.flatMap fun f => [vdw f 0, vdw f 1]
+
+def cbdSym : String := "VG_MLKEM_CBD2_PPC64LE_TABLE"
+
+/-- Vector `i` of the table into `d`, through `r` (left at `16i`). -/
+def cbdLd (d : VReg) (r : Reg) (i : Nat) : List Instr := [.li r (16 * i), .lxvd2xTbl d .r12 r cbdSym cbdTbl]
+
+/-- The tables in `v0`, `v1`, the mask in `v6`, the gathers in `v2`–`v5`, 1
+and 4 in every halfword of `v7` and `v8`, `0x0010` in every halfword of
+`v9`; the offsets `0`, `16`, `32` and `48` in `r5`–`r8` and the count in `r9`. -/
+def cbd2Head : List Instr :=
+  [.mflr .r0, .adrSym .r12 cbdSym, .mtlr .r0] ++ cbdLd .v0 .r5 0 ++ cbdLd .v1 .r6 1 ++ cbdLd .v6 .r7 2 ++
+    cbdLd .v2 .r8 3 ++ cbdLd .v3 .r9 4 ++ cbdLd .v4 .r9 5 ++ cbdLd .v5 .r9 6 ++
+    [.vop (.splatImm false .v7 1), .vop (.splatImm false .v8 4), .vop (.shifth false .v9 .v7 .v8), .li .r9 8]
+
+/-- A group: the gather `c`, the lookup, and its two rows stored at
+`r4 + ra` and `r4 + rb`. -/
+def cbdGroup (c : VReg) (ra rb : Reg) : List Instr :=
+  [.vop (.perm .v12 .v10 .v11 c), .vop (.logic .or .v12 .v12 .v9), .vop (.perm .v12 .v0 .v1 .v12),
+   .vop (.mulu false false .v13 .v12 .v7), .vop (.mulu true false .v14 .v12 .v7),
+   .stxvd2x .v13 .r4 ra, .stxvd2x .v14 .r4 rb]
+
+/-- Sixteen bytes: their nibbles, then four groups of eight coefficients. -/
 def cbd2Body : List Instr :=
-  cbdCoeff 0 0 ++ cbdCoeff 4 4 ++ [.addi .r3 .r3 1, .addi .r4 .r4 8, .subi .r5 .r5 1]
+  [.lxvd2x .v10 .r3 .r5, .vop (.shifth true .v11 .v10 .v8), .vop (.logic .and .v10 .v10 .v6),
+   .vop (.logic .and .v11 .v11 .v6)] ++
+  cbdGroup .v2 .r5 .r6 ++ cbdGroup .v3 .r7 .r8 ++ [.addi .r4 .r4 64] ++
+  cbdGroup .v4 .r5 .r6 ++ cbdGroup .v5 .r7 .r8 ++ [.addi .r4 .r4 64, .addi .r3 .r3 16, .subi .r9 .r9 1]
 
-def cbd2 : Prog isa :=
-  .seq (.block [.li .r5 128, .li .r8 3329]) (.loop (.block cbd2Body) (.nonzero .d .r5))
+def cbd2 : Prog isa := .seq (.block cbd2Head) (.loop (.block cbd2Body) (.nonzero .d .r9))
 
 /-! ## The encapsulation key check -/
 
