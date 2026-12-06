@@ -67,14 +67,14 @@ form, the checks of `d` and `Z`, and the result. -/
 def middle : Prog isa :=
   if c.affineOn then
     progs [c.affineX,
-      c.mulPF (c.sl YM) (c.sl RY) (c.sl ACC),
-      c.mulPF (c.sl Y) (c.sl YM) (c.sl ONE),
+      c.mulPK (c.sl YM) (c.sl RY) (c.sl ACC),
+      c.mulPK (c.sl Y) (c.sl YM) (c.sl ONE),
       .block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ finish c)]
   else
-  progs [c.mulPF (c.sl XM) (c.sl RX) (c.sl ACC),
-    c.mulPF (c.sl X) (c.sl XM) (c.sl ONE),
-    c.mulPF (c.sl YM) (c.sl RY) (c.sl ACC),
-    c.mulPF (c.sl Y) (c.sl YM) (c.sl ONE),
+  progs [c.mulPK (c.sl XM) (c.sl RX) (c.sl ACC),
+    c.mulPK (c.sl X) (c.sl XM) (c.sl ONE),
+    c.mulPK (c.sl YM) (c.sl RY) (c.sl ACC),
+    c.mulPK (c.sl Y) (c.sl YM) (c.sl ONE),
     .block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ finish c)]
 
 /-- `vg_ec_<curve>_public_key`, with `[k]G` by `P`, then `M` (`middle`, or a call of it). -/

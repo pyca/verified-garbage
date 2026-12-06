@@ -558,11 +558,15 @@ def checkRange (a : Nat) : List Instr :=
 /-- `[a] ≠ 0`: the flag `&=` its mask. -/
 def checkNonzero (a : Nat) : List Instr := c.nonzero a ++ c.andFlag
 
-/-- A product modulo `p` of the signature's and the public key's finish: a call of
+/-- A product modulo `p` of the signature's finish: a call of
 `vg_<curve>_mul_mod_p` where `opProg` makes one, but inline for P-521, whose
-signature and public key measured slower with the calls. -/
+signature measured slower with the calls. -/
 def mulPF (o a b : Nat) : Prog isa :=
   if c.n = 9 then .block (Mont.X86_64.mul c.MP' o a b) else opProg c.MP' (.mul o a b)
+
+/-- A product modulo `p` of the public key's finish: a call of `vg_<curve>_mul_mod_p`
+where `opProg` makes one, for P-521 too, whose public key runs its four products once. -/
+def mulPK (o a b : Nat) : Prog isa := opProg c.MP' (.mul o a b)
 
 /-- Whether `affineX` is a call: `affine`, for a curve with `inverse` (whose
 name the function takes) and products inline (`Mont.callOf`), so that the
