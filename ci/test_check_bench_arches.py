@@ -273,6 +273,18 @@ class Selection(unittest.TestCase):
         self.assertEqual(self.configurations(rows, 'x86_64'), ['', 'avx,avx2,bmi1,bmi2', 'none'])
         self.assertEqual({r['modules'] for r in rows}, {'x448'})
 
+    def test_features_some_runners_lack_keep_their_configurations(self):
+        # The unrestricted job chooses AVX-512 code only where its runner has
+        # it, and other code elsewhere: it stands for no other configuration.
+        ifma = frozenset(['avx', 'avx2', 'avx512f', 'avx512ifma', 'avx512vl', 'bmi2', 'adx'])
+        rows = planner.platforms('x86_64', reqs={frozenset(['bmi2']), ifma}, benchmarks=1)
+        self.assertEqual([r['cpu-features'] for r in rows],
+                         ['', 'avx,avx2,bmi1,bmi2,adx', 'avx,avx2,avx512f,bmi2,adx,avx512ifma,avx512vl', 'none'])
+        # One with AVX512BW too runs where only it allows a variant.
+        rows = planner.platforms('x86_64', reqs={frozenset(['bmi2']), ifma | {'avx512bw'}}, benchmarks=1)
+        self.assertEqual([r['cpu-features'] for r in rows],
+                         ['', 'avx,avx2,bmi1,bmi2,adx', 'avx,avx2,avx512bw,avx512f,bmi2,adx,avx512ifma,avx512vl', 'none'])
+
     def test_features_listed_by_names_at_base_count(self):
         # Only the base has the variant needing ADX, as a list of names.
         self.files['src/asm/x86_64/x448.rs'] = asm(['bmi2'])

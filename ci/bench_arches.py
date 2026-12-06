@@ -131,7 +131,10 @@ be in `CPU_FEATURES`. `--choices` lists the values these take.
 
 When only some benchmarks run, a configuration runs only if it can choose
 other implementations of them than the configurations before it: one that
-allows the same of the feature sets they choose by is left out. A benchmark
+allows the same of the feature sets they choose by is left out. The one
+without a restriction stands for no other where they choose by a feature
+not every runner of the architecture has (`UNEVEN`, AVX-512 on x86-64),
+since what it chooses then depends on the runner it gets. A benchmark
 chooses by the features of each of its `USES` modules' generated variants
 (a `_FEATURES` constant of `src/asm/<arch>/<module>.rs`) and by each feature
 its architecture detects that their Rust code, but its tests, names in quotes
@@ -236,6 +239,8 @@ MANUAL_PLATFORMS = {
 # ChaCha20-Poly1305's `_avx512vl` instances, which a runner with AVX512_IFMA
 # never chooses, and `_avx512`, which one with AVX512VL never chooses;
 # ML-KEM's `_avx512` functions, which a runner with AVX512_VBMI2 never chooses;
+# P-384's `_ifma` functions, which need AVX512BW, and which the unrestricted
+# job measures only when its runner has AVX512_IFMA (the pool's do not all);
 # RSAES-PKCS1-v1_5
 # decryption with SHA-256's SHA extensions and RSA's baseline code, which a
 # runner with ADX never chooses; on AArch64,
@@ -250,6 +255,7 @@ CPU_FEATURES = {
         "avx,avx2,bmi2,adx",
         "sha,ssse3",
         "avx,avx2,avx512f,bmi2,adx,avx512ifma,avx512vl",
+        "avx,avx2,avx512bw,avx512f,bmi2,adx,avx512ifma,avx512vl",
         "aes,ssse3",
         "pclmulqdq,ssse3",
         "aes,pclmulqdq,ssse3",
@@ -1336,11 +1342,23 @@ def run_requirements(arch, modules, catalogs, revisions):
     return requirements(arch, uses, revisions)
 
 
+# The features that not every runner of an architecture's pool has, so that
+# the configuration without a restriction measures their variants only on
+# some runs: on x86-64, AVX-512, which the AMD EPYC 7763 runners lack and the
+# EPYC 9V74 and Xeon Platinum 8573C ones have. A configuration that names
+# them is measured, or warns that its runner lacks them.
+UNEVEN = {
+    "x86_64": {"avx512bw", "avx512f", "avx512fp16", "avx512ifma", "avx512vbmi2", "avx512vl"},
+}
+
+
 def platforms(arch, modules=ALL, reqs=None, benchmarks=None, configurations=None):
     """The matrix entries of `arch`: one per CPU feature configuration (by
     default, `CPU_FEATURES`'s and the one without a restriction), but with
-    `reqs`, only the first of those allowing the same of them; each in as
-    many shards as `benchmarks` (by default, every registered one) needs."""
+    `reqs`, only the first of those allowing the same of them, but for the one
+    without a restriction where some of them need features not every runner
+    has (`UNEVEN`), which stands for no other; each in as many shards as
+    `benchmarks` (by default, every registered one) needs."""
     if benchmarks is None:
         benchmarks = bench_count(ALL)
     shards = max(1, -(-benchmarks // BENCHMARKS_PER_JOB)) if BENCHMARKS_PER_JOB else 1
@@ -1348,8 +1366,13 @@ def platforms(arch, modules=ALL, reqs=None, benchmarks=None, configurations=None
         configurations = ["", *CPU_FEATURES.get(arch, [])]
     if reqs is not None:
         chosen = {}
+        uneven = UNEVEN.get(arch, set())
         for features in configurations:
             allowed = allows(features, reqs)
+            if not features and any(req & uneven for req in allowed):
+                # What it chooses depends on the runner: it stands for no other.
+                chosen[None] = features
+                continue
             # One allowing none of them is the one that names none.
             if allowed not in chosen or (features == "none" and chosen[allowed]):
                 chosen[allowed] = features
