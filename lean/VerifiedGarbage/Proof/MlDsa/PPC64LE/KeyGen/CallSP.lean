@@ -320,8 +320,7 @@ end
 /-!
 # ML-DSA on PPC64LE: calling the samplers, `Power2Round` and the packing
 
-As `ip_ok` and `ip_tr` (`Call.lean`), for `vg_mldsa_rej_ntt_poly`,
-`vg_mldsa_rej_bounded_poly`, `vg_mldsa_power2round`,
+As `ip_ok` and `ip_tr` (`Call.lean`), for `vg_mldsa_rej_bounded_poly`, `vg_mldsa_power2round`,
 `vg_mldsa_simple_bit_pack` and `vg_mldsa_bit_pack`. An integer argument is
 moved to the whole register; the callees read its low word (`imm32`).
 -/
@@ -344,91 +343,13 @@ theorem imm32_toNat {v : Nat} (h : v < 2 ^ 32) : (BitVec.ofNat 32 v).toNat = v :
 theorem argOk_imm {v : Nat} (h : v < 2 ^ 31) : argOk (.imm v) = true := by
   simp only [argOk, decide_eq_true_eq]; exact h
 
-/-! ## `vg_mldsa_rej_ntt_poly` -/
-
-section
-variable {L : Lay} {Wb : List Nat} {STK S : Nat} {sd a w : Ptr}
-
-abbrev rnArgs (sd a w : Ptr) : List (Reg × Arg) := [(.r3, .ptr sd), (.r4, .ptr a), (.r5, .ptr w)]
-abbrev rnRd (L : Lay) (sd : Ptr) : List Region := [L.R (ix sd.1) sd.2 34]
-abbrev rnWr (L : Lay) (a w : Ptr) : List Region := [L.R (ix a.1) a.2 1024, L.R (ix w.1) w.2 2048]
-
-/-- The facts `vg_mldsa_rej_ntt_poly` needs of its pointers. -/
-structure RnOk (L : Lay) (Wb : List Nat) (sd a w : Ptr) : Prop where
-  ps : PtrIn L sd 34
-  pa : PtrIn L a 1024
-  pw : PtrIn L w 2048
-  wa : ix a.1 ∈ Wb
-  ww : ix w.1 ∈ Wb
-  d1 : sepB L.sizes (tri sd 34) (tri a 1024) = true
-  d2 : sepB L.sizes (tri sd 34) (tri w 2048) = true
-  d3 : sepB L.sizes (tri a 1024) (tri w 2048) = true
-
-theorem RnOk.hg (m : RnOk L Wb sd a w) : glueOk (rnArgs sd a w) = true := by
-  simp [glueOk, argReg, m.ps.1, m.pa.1, m.pw.1]
-
-theorem rnArgs_nodup : ((rnArgs sd a w).map Prod.fst).Nodup := by simp only [List.map_cons, List.map_nil]; decide
-
-theorem rn_vg {s : State} (hs : Site L Wb STK s) (m : RnOk L Wb sd a w) (rd wr : List Region) :
-    (view (glueSt s (rnArgs sd a w)) rd wr).gpr .r3 = lpa L sd ∧
-    (view (glueSt s (rnArgs sd a w)) rd wr).gpr .r4 = lpa L a ∧
-    (view (glueSt s (rnArgs sd a w)) rd wr).gpr .r5 = lpa L w :=
-  ⟨hs.vG m.hg rnArgs_nodup (by simp) m.ps.1 (by decide) _ _, hs.vG m.hg rnArgs_nodup (by simp) m.pa.1 (by decide) _ _,
-    hs.vG m.hg rnArgs_nodup (by simp) m.pw.1 (by decide) _ _⟩
-
-theorem rn_cov {s : State} (hs : Site L Wb STK s) (m : RnOk L Wb sd a w) :
-    Covers (rnRd L sd ++ rnWr L a w) (s.rd ++ s.wr) ∧ Covers (rnWr L a w) s.wr :=
-  ⟨Covers.append_left (Covers.cons (hs.crE m.ps) Covers.nil)
-    (Covers.right (Covers.cons (hs.cwE m.pa m.wa) (Covers.cons (hs.cwE m.pw m.ww) Covers.nil))),
-    Covers.cons (hs.cwE m.pa m.wa) (Covers.cons (hs.cwE m.pw m.ww) Covers.nil)⟩
-
-theorem rn_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ STK) (m : RnOk L Wb sd a w) :
-    (rejNTTContract PPC64LE.abi stk).pre (view (glueSt s (rnArgs sd a w)) (rnRd L sd) (rnWr L a w)) := by
-  have hsp := view_glue_sp s (rnArgs sd a w) (rnRd L sd) (rnWr L a w)
-  obtain ⟨g3, g4, g5⟩ := rn_vg hs m (rnRd L sd) (rnWr L a w)
-  exact rejNtt_pre g3 g4 g5 rfl rfl (by rw [hsp]; exact Nat.le_trans hstk hs.spk) (hs.dE m.d1 (.inr m.wa))
-    (hs.dE m.d2 (.inr m.ww)) (hs.dE m.d3 (.inl m.wa)) (hs.kE m.ps hstk hsp) (hs.kE m.pa hstk hsp)
-    (hs.kE m.pw hstk hsp) (hs.fitE m.ps (by decide)) (hs.fitE m.pa (by decide)) (hs.fitE m.pw (by decide))
-
-theorem rn_ok {c : Prog isa} (hc : Callee c (fun stk => rejNTTContract PPC64LE.abi stk) S) {s : State}
-    (hs : Site L Wb STK s) (hS : S ≤ STK) {name : String} (m : RnOk L Wb sd a w) {Q : State → Prop}
-    (hQ : ∀ s', Kept (L.RL [tri a 1024, tri w 2048, (1, 0, STK)]) s s' →
-      ((s'.gpr .r3).setWidth 32 = 1 → Reduced s'.mem (lpa L a)) →
-      Outcome (fun b => rejNTTPoly b.rejNTT (bytesAt s.mem (lpa L sd) 34)) ((s'.gpr .r3).setWidth 32)
-        (polyAt s'.mem (lpa L a)) → Q s') :
-    WP isa (callAt name c (rnArgs sd a w)) s Q := by
-  obtain ⟨stk, hstk, hver⟩ := hc.verified
-  obtain ⟨c1, c2⟩ := rn_cov hs m
-  refine callV hver.1 (hs.depth hc.stack hS) m.hg (rn_preS hs (Nat.le_trans hstk hS) m) c1 c2
-    fun s' hk hp => hQ s' (hs.keptW [tri a 1024, tri w 2048] (Nat.le_trans hc.stack hS) hk) ?_ ?_
-  all_goals
-    obtain ⟨g3, g4, -⟩ := rn_vg hs m (rnRd L sd) (rnWr L a w)
-    have := rejNtt_post hp
-    rw [State.withRegions_mem, State.withRegions_gpr, g3, g4, view_glue_mem] at this
-  exacts [this.1, this.2]
-
-theorem rn_tr {c : Prog isa} (hc : Callee c (fun stk => rejNTTContract PPC64LE.abi stk) S) (hS : S ≤ STK)
-    {name : String} (m : RnOk L Wb sd a w) {P : State → State → Prop}
-    (hP : ∀ x y, P x y → Site L Wb STK x ∧ Site L Wb STK y ∧ x.sp = y.sp ∧
-      bytesAt x.mem (lpa L sd) 34 = bytesAt y.mem (lpa L sd) 34) :
-    RelCT isa P (callAt name c (rnArgs sd a w)) fun _ _ => True := by
-  obtain ⟨stk, hstk, hver⟩ := hc.verified
-  refine callV_tr hver.1 hver.2.1 m.hg fun x y hxy => ?_
-  obtain ⟨hx, hy, hsp, hl⟩ := hP x y hxy
-  obtain ⟨gx3, gx4, gx5⟩ := rn_vg hx m (rnRd L sd) (rnWr L a w)
-  obtain ⟨gy3, gy4, gy5⟩ := rn_vg hy m (rnRd L sd) (rnWr L a w)
-  refine ⟨rnRd L sd, rnWr L a w, rn_preS hx (Nat.le_trans hstk hS) m, rn_preS hy (Nat.le_trans hstk hS) m,
-    rejNtt_pub (by rw [view_glue_sp, view_glue_sp, hsp]) (by rw [gx3, gy3]) (by rw [gx4, gy4]) (by rw [gx5, gy5]) ?_,
-    (rn_cov hx m).1, (rn_cov hx m).2, (rn_cov hy m).1, (rn_cov hy m).2⟩
-  rw [gx3, gy3, view_glue_mem, view_glue_mem]
-  exact hl
-
-end
-
 /-! ## `vg_mldsa_rej_bounded_poly` -/
 
 section
 variable {L : Lay} {Wb : List Nat} {STK S : Nat} {sd a w : Ptr} {η : Nat}
+
+/-- The output and the working space of a sampler. -/
+abbrev rnWr (L : Lay) (a w : Ptr) : List Region := [L.R (ix a.1) a.2 1024, L.R (ix w.1) w.2 2048]
 
 abbrev rbArgs (sd : Ptr) (η : Nat) (a w : Ptr) : List (Reg × Arg) :=
   [(.r3, .ptr sd), (.r4, .imm η), (.r5, .ptr a), (.r6, .ptr w)]

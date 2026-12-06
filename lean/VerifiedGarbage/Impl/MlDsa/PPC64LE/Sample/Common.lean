@@ -5,7 +5,7 @@ public import VerifiedGarbage.Impl.MlKem.PPC64LE.Sample
 /-!
 # ML-DSA on PPC64LE: sampling from SHAKE
 
-The sampling functions `vg_mldsa_rej_ntt_poly`, `vg_mldsa_rej_bounded_poly`,
+The sampling functions `vg_mldsa_rej_ntt_from`, `vg_mldsa_rej_bounded_poly`,
 `vg_mldsa_expand_mask_poly` and `vg_mldsa_sample_in_ball`, as on 32-bit ARM
 (`Impl/MlDsa/Arm/Sample/Common.lean`), with the sponge's arguments all in
 registers, as `vg_mlkem_sample_ntt` passes them
