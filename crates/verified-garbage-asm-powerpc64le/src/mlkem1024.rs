@@ -47,7 +47,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen(seed: *const [u8; 64], ek: *
 bl {vg_mlkem1024_keygen_body}
 .base64 "eBtrfHj7438AAIA4AACEZADAhGB4W399"
 bl {vg_zeroize}
-.base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RIACATg==""#,
+.base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
         vg_mlkem1024_keygen_body = sym super::mlkem1024::vg_mlkem1024_keygen_body::vg_mlkem1024_keygen_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
     )
@@ -78,7 +78,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps(ek: *const [u8; 1568], m: *c
 bl {vg_mlkem1024_encaps_body}
 .base64 "eBtrfHj7438AAIA4AACEZADAhGB4W399"
 bl {vg_zeroize}
-.base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RIACATg==""#,
+.base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
         vg_mlkem1024_encaps_body = sym super::mlkem1024::vg_mlkem1024_encaps_body::vg_mlkem1024_encaps_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
     )
@@ -111,7 +111,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_h(ek: *const [u8; 1568], h: 
 bl {vg_mlkem1024_encaps_h_body}
 .base64 "eBtrfHj7438AAIA4AACEZADAhGB4W399"
 bl {vg_zeroize}
-.base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RIACATg==""#,
+.base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
         vg_mlkem1024_encaps_h_body = sym super::mlkem1024::vg_mlkem1024_encaps_h_body::vg_mlkem1024_encaps_h_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
     )
@@ -140,11 +140,15 @@ pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps(dk: *const [u8; 3168], ct: *
 bl {vg_mlkem1024_decaps_body}
 .base64 "eBtrfHj7438AAIA4AACEZADAhGB4W399"
 bl {vg_zeroize}
-.base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RIACATg==""#,
+.base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
         vg_mlkem1024_decaps_body = sym super::mlkem1024::vg_mlkem1024_decaps_body::vg_mlkem1024_decaps_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_keccak_f1600_x2.rs"]
+pub(crate) mod vg_keccak_f1600_x2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_compress_encode.rs"]
@@ -207,8 +211,12 @@ pub(crate) mod vg_mlkem_multiply_add_ntts;
 pub(crate) mod vg_mlkem_ntt;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem_sample_ntt.rs"]
-pub(crate) mod vg_mlkem_sample_ntt;
+#[path = "internal/vg_mlkem_sample_ntt_from.rs"]
+pub(crate) mod vg_mlkem_sample_ntt_from;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_sample_ntt_x2.rs"]
+pub(crate) mod vg_mlkem_sample_ntt_x2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_sub.rs"]

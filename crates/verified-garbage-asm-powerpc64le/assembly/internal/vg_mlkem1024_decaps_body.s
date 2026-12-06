@@ -377,13 +377,17 @@ vg_mlkem1024_decaps_body:
 	bne %cr0, 210b
 	li %r25, 0
 211:
-	stb %r26, 1280(%r31)
-	stb %r25, 1281(%r31)
+	rldicr %r7, %r25, 8, 55
+	add %r7, %r7, %r26
+	addi %r8, %r7, 256
 	addi %r3, %r31, 1248
 	addi %r4, %r31, 18432
-	addi %r5, %r31, 19456
-	bl {vg_mlkem_sample_ntt}
+	addi %r5, %r31, 26624
+	addi %r6, %r31, 27648
+	bl {vg_mlkem_sample_ntt_x2}
 	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	std %r4, 1288(%r31)
 	cmpldi %cr0, %r3, 0
 	beq %cr0, 212f
 	addi %r4, %r31, 18432
@@ -393,6 +397,24 @@ vg_mlkem1024_decaps_body:
 	add %r4, %r31, %r4
 	addi %r4, %r4, 6144
 213:
+	addi %r3, %r31, 16384
+	rldicr %r5, %r25, 10, 53
+	add %r5, %r31, %r5
+	addi %r5, %r5, 6144
+	addi %r6, %r31, 21504
+	bl {vg_mlkem_multiply_add_ntts}
+	addi %r25, %r25, 1
+	addi %r0, %r25, -4
+	ld %r3, 1288(%r31)
+	cmpldi %cr0, %r3, 0
+	beq %cr0, 214f
+	addi %r4, %r31, 26624
+	b 215f
+214:
+	rldicr %r4, %r25, 10, 53
+	add %r4, %r31, %r4
+	addi %r4, %r4, 6144
+215:
 	addi %r3, %r31, 16384
 	rldicr %r5, %r25, 10, 53
 	add %r5, %r31, %r5
@@ -425,14 +447,14 @@ vg_mlkem1024_decaps_body:
 	addi %r3, %r31, 16384
 	li %r4, 0
 	li %r5, 256
-214:
+216:
 	stw %r4, 0(%r3)
 	addi %r3, %r3, 4
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 214b
+	bne %cr0, 216b
 	li %r25, 0
-215:
+217:
 	addi %r3, %r31, 16384
 	rldicr %r4, %r25, 10, 53
 	add %r4, %r31, %r4
@@ -445,7 +467,7 @@ vg_mlkem1024_decaps_body:
 	addi %r25, %r25, 1
 	addi %r0, %r25, -4
 	cmpldi %cr0, %r0, 0
-	bne %cr0, 215b
+	bne %cr0, 217b
 	addi %r3, %r31, 16384
 	addi %r4, %r31, 21504
 	bl {vg_mlkem_inv_ntt}
@@ -464,7 +486,7 @@ vg_mlkem1024_decaps_body:
 	addi %r4, %r31, 22528
 	li %r12, 0
 	li %r26, 1568
-216:
+218:
 	lbz %r5, 0(%r3)
 	lbz %r6, 0(%r4)
 	xor %r5, %r5, %r6
@@ -473,7 +495,7 @@ vg_mlkem1024_decaps_body:
 	addi %r4, %r4, 1
 	addi %r26, %r26, -1
 	cmpldi %cr0, %r26, 0
-	bne %cr0, 216b
+	bne %cr0, 218b
 	addi %r12, %r12, -1
 	rldicl %r12, %r12, 1, 63
 	li %r3, 0
@@ -482,7 +504,7 @@ vg_mlkem1024_decaps_body:
 	addi %r4, %r31, 1216
 	ld %r5, 912(%r31)
 	li %r26, 32
-217:
+219:
 	lbz %r6, 0(%r3)
 	lbz %r7, 0(%r4)
 	xor %r6, %r6, %r7
@@ -494,7 +516,7 @@ vg_mlkem1024_decaps_body:
 	addi %r5, %r5, 1
 	addi %r26, %r26, -1
 	cmpldi %cr0, %r26, 0
-	bne %cr0, 217b
+	bne %cr0, 219b
 	addi %r3, %r24, 0
 	ld %r0, 904(%r31)
 	mtlr %r0

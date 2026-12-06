@@ -75,6 +75,18 @@ mod vg_ffdh_vetted_groups_ppc;
 pub use vg_ffdh_vetted_groups_ppc::VG_FFDH_VETTED_GROUPS_PPC;
 
 #[rustfmt::skip]
+mod vg_keccak_x2_ppc64le_rc;
+pub use vg_keccak_x2_ppc64le_rc::VG_KECCAK_X2_PPC64LE_RC;
+
+#[rustfmt::skip]
+mod vg_keccak_x2_ppc64le_rot_a;
+pub use vg_keccak_x2_ppc64le_rot_a::VG_KECCAK_X2_PPC64LE_ROT_A;
+
+#[rustfmt::skip]
+mod vg_keccak_x2_ppc64le_rot_b;
+pub use vg_keccak_x2_ppc64le_rot_b::VG_KECCAK_X2_PPC64LE_ROT_B;
+
+#[rustfmt::skip]
 mod vg_p192_frame_consts;
 pub use vg_p192_frame_consts::VG_P192_FRAME_CONSTS;
 

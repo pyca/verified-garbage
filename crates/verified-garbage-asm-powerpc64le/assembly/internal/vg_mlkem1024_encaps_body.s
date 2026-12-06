@@ -306,13 +306,17 @@ vg_mlkem1024_encaps_body:
 	bne %cr0, 27b
 	li %r25, 0
 28:
-	stb %r26, 1280(%r31)
-	stb %r25, 1281(%r31)
+	rldicr %r7, %r25, 8, 55
+	add %r7, %r7, %r26
+	addi %r8, %r7, 256
 	addi %r3, %r31, 1248
 	addi %r4, %r31, 18432
-	addi %r5, %r31, 19456
-	bl {vg_mlkem_sample_ntt}
+	addi %r5, %r31, 26624
+	addi %r6, %r31, 27648
+	bl {vg_mlkem_sample_ntt_x2}
 	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	std %r4, 1288(%r31)
 	cmpldi %cr0, %r3, 0
 	beq %cr0, 29f
 	addi %r4, %r31, 18432
@@ -322,6 +326,24 @@ vg_mlkem1024_encaps_body:
 	add %r4, %r31, %r4
 	addi %r4, %r4, 6144
 210:
+	addi %r3, %r31, 16384
+	rldicr %r5, %r25, 10, 53
+	add %r5, %r31, %r5
+	addi %r5, %r5, 6144
+	addi %r6, %r31, 21504
+	bl {vg_mlkem_multiply_add_ntts}
+	addi %r25, %r25, 1
+	addi %r0, %r25, -4
+	ld %r3, 1288(%r31)
+	cmpldi %cr0, %r3, 0
+	beq %cr0, 211f
+	addi %r4, %r31, 26624
+	b 212f
+211:
+	rldicr %r4, %r25, 10, 53
+	add %r4, %r31, %r4
+	addi %r4, %r4, 6144
+212:
 	addi %r3, %r31, 16384
 	rldicr %r5, %r25, 10, 53
 	add %r5, %r31, %r5
@@ -354,14 +376,14 @@ vg_mlkem1024_encaps_body:
 	addi %r3, %r31, 16384
 	li %r4, 0
 	li %r5, 256
-211:
+213:
 	stw %r4, 0(%r3)
 	addi %r3, %r3, 4
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 211b
+	bne %cr0, 213b
 	li %r25, 0
-212:
+214:
 	addi %r3, %r31, 16384
 	rldicr %r4, %r25, 10, 53
 	add %r4, %r31, %r4
@@ -374,7 +396,7 @@ vg_mlkem1024_encaps_body:
 	addi %r25, %r25, 1
 	addi %r0, %r25, -4
 	cmpldi %cr0, %r0, 0
-	bne %cr0, 212b
+	bne %cr0, 214b
 	addi %r3, %r31, 16384
 	addi %r4, %r31, 21504
 	bl {vg_mlkem_inv_ntt}
