@@ -152,134 +152,14 @@ end
 end
 
 
-/-!
-# AES-GCM one-shot encryption out of place, from a list of slices, AArch64: the function called
-
-Untrusted: everything here is checked by Lean. `vg_aes_gcm_seal_gather`
-calls an implementation of `vg_aes_gcm_seal` as an artifact (`SealFn`), with
-its working space in a frame of its own, so what the proof needs of it is
-its contract: its precondition from the layout the call gives it
-(`callPre`), its postcondition and its public data. For the shared contract
-(`Proof.AesGcm.sealRoundsContract`, with 2576 bytes of stack, `SealFn.plain`), they are
-`sealSpec_pre`, `sealSpec_post` and `sealSpec_pub`.
--/
-
-@[expose] public section
-
-namespace VG.Proof.AesGcm.AArch64.Gather
-
-open VG VG.AArch64
-open VG.Spec.Aes (bytesAt)
-open VG.Spec.Gcm (ctxCiph ctxH encryptWith)
-
-/-- What a call of `vg_aes_gcm_seal(ctx = x0, rounds = x1, nonce = x2,
-nonce_len = x3, aad = x4, aad_len = x5, data = x6, len = x7, tag = [sp])`
-needs, with the key context `C`. -/
-def callPre (C : CtxSpec) (s : State) : Prop :=
-  let ctx : Region := ⟨s.gpr .x0, C.len⟩
-  let nonce : Region := ⟨s.gpr .x2, (s.gpr .x3).toNat⟩
-  let aad : Region := ⟨s.gpr .x4, (s.gpr .x5).toNat⟩
-  let data : Region := ⟨s.gpr .x6, (s.gpr .x7).toNat⟩
-  let tag : Region := ⟨stackArg s 0, 16⟩
-  let arg : Region := ⟨stackArgAddr s 0, 8⟩
-  let stk : Region := ⟨s.sp - BitVec.ofNat 64 2576, 2576⟩
-  s.rd = [ctx, nonce, aad, arg] ∧ s.wr = [data, tag] ∧
-    ctx.Disjoint data ∧ ctx.Disjoint tag ∧ nonce.Disjoint data ∧ nonce.Disjoint tag ∧
-    aad.Disjoint data ∧ aad.Disjoint tag ∧ data.Disjoint tag ∧ data.Disjoint arg ∧ tag.Disjoint arg ∧
-    stk.Disjoint ctx ∧ stk.Disjoint nonce ∧ stk.Disjoint aad ∧ stk.Disjoint data ∧ stk.Disjoint tag ∧
-    stk.Disjoint arg ∧
-    (s.gpr .x0).toNat + C.len ≤ 2 ^ 64 ∧ (s.gpr .x2).toNat + (s.gpr .x3).toNat ≤ 2 ^ 64 ∧
-    (s.gpr .x4).toNat + (s.gpr .x5).toNat ≤ 2 ^ 64 ∧ (s.gpr .x6).toNat + (s.gpr .x7).toNat ≤ 2 ^ 64 ∧
-    (stackArg s 0).toNat + 16 ≤ 2 ^ 64 ∧ 2576 ≤ s.sp.toNat ∧ s.sp.toNat + 8 ≤ 2 ^ 64 ∧
-    ((s.gpr .x1).toNat = 10 ∨ (s.gpr .x1).toNat = 12 ∨ (s.gpr .x1).toNat = 14)
-
-/-- An implementation of `vg_aes_gcm_seal` reading the key context `C`, by
-its contract `k`, whose frames use at most the 2576 bytes below the stack
-pointer that the contract reserves: `k` holds of a call as `callPre` lays it
-out with `C.inv` of the context, and gives `seal`'s result. -/
-structure SealFn (C : CtxSpec) where
-  fn : Impl.AesGcm.AArch64.Fn
-  k : Contract isa
-  verified : Verified AArch64.target fn.code k
-  depth : 16 * fn.code.aarch64Depth ≤ 2576
-  pre : ∀ s, callPre C s → C.inv s.mem (s.gpr .x0) → k.pre s
-  post : ∀ s s', k.post s s' → ((s.gpr .x1).toNat = 10 ∨ (s.gpr .x1).toNat = 12 ∨ (s.gpr .x1).toNat = 14) →
-    encryptWith (ctxCiph s.mem (s.gpr .x0) (s.gpr .x1).toNat) (ctxH s.mem (s.gpr .x0)) 16
-        (bytesAt s.mem (s.gpr .x2) (s.gpr .x3).toNat) (bytesAt s.mem (s.gpr .x6) (s.gpr .x7).toNat)
-        (bytesAt s.mem (s.gpr .x4) (s.gpr .x5).toNat) =
-      (bytesAt s'.mem (s.gpr .x6) (s.gpr .x7).toNat, bytesAt s'.mem (stackArg s 0) 16)
-  pub : ∀ s₁ s₂, s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧
-    s₁.gpr .x2 = s₂.gpr .x2 ∧ s₁.gpr .x3 = s₂.gpr .x3 ∧ s₁.gpr .x4 = s₂.gpr .x4 ∧
-    s₁.gpr .x5 = s₂.gpr .x5 ∧ s₁.gpr .x6 = s₂.gpr .x6 ∧ s₁.gpr .x7 = s₂.gpr .x7 ∧ s₁.sp = s₂.sp ∧
-    stackArg s₁ 0 = stackArg s₂ 0 ∧ s₁.dit = s₂.dit → k.pub s₁ s₂
-
-theorem sealSpec_pre {s : State} (h : callPre .plain s) : (Proof.AesGcm.sealRoundsContract AArch64.abi 2576).pre s := by
-  sig_split h
-  rename_i a₁ a₂ a₃ a₄ a₅ a₆ a₇ a₈ a₉ a₁₀ a₁₁ a₁₂ a₁₃ a₁₄ a₁₅ a₁₆ a₁₇ a₁₈ a₁₉ a₂₀ a₂₁ a₂₂ a₂₃ a₂₄
-  have a₂₅ := h
-  clear h
-  sig_pre [Proof.AesGcm.sealRoundsContract, Spec.Gcm.sealSig, Spec.Gcm.sealPre, AArch64.abi, AArch64.argRegs,
-    stackArgs_one, List.append_eq, List.range, List.range.loop]
-  sig_reduce [Proof.AesGcm.sealRoundsContract, Spec.Gcm.sealSig, AArch64.abi, AArch64.argRegs, List.getD, List.range, List.range.loop]
-  sig_and_intros
-  all_goals first
-    | with_reducible assumption
-    | trivial
-    | omega
-    | exact Region.Disjoint.symm ‹_›
-
-theorem sealSpec_post {s s' : State} (h : (Proof.AesGcm.sealRoundsContract AArch64.abi 2576).post s s')
-    (hR : (s.gpr .x1).toNat = 10 ∨ (s.gpr .x1).toNat = 12 ∨ (s.gpr .x1).toNat = 14) :
-    encryptWith (ctxCiph s.mem (s.gpr .x0) (s.gpr .x1).toNat) (ctxH s.mem (s.gpr .x0)) 16
-        (bytesAt s.mem (s.gpr .x2) (s.gpr .x3).toNat) (bytesAt s.mem (s.gpr .x6) (s.gpr .x7).toNat)
-        (bytesAt s.mem (s.gpr .x4) (s.gpr .x5).toNat) =
-      (bytesAt s'.mem (s.gpr .x6) (s.gpr .x7).toNat, bytesAt s'.mem (stackArg s 0) 16) := by
-  sig_post [Proof.AesGcm.sealRoundsContract, Spec.Gcm.sealSig, Proof.AesGcm.sealRoundsPost, AArch64.abi, AArch64.argRegs,
-    stackArgs_one, List.append_eq, List.range, List.range.loop] at h
-  exact h hR
-
-theorem sealSpec_pub {s₁ s₂ : State} (h : s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧
-    s₁.gpr .x2 = s₂.gpr .x2 ∧ s₁.gpr .x3 = s₂.gpr .x3 ∧ s₁.gpr .x4 = s₂.gpr .x4 ∧
-    s₁.gpr .x5 = s₂.gpr .x5 ∧ s₁.gpr .x6 = s₂.gpr .x6 ∧ s₁.gpr .x7 = s₂.gpr .x7 ∧ s₁.sp = s₂.sp ∧
-    stackArg s₁ 0 = stackArg s₂ 0 ∧ s₁.dit = s₂.dit) :
-    (Proof.AesGcm.sealRoundsContract AArch64.abi 2576).pub s₁ s₂ := by
-  obtain ⟨a₁, a₂, a₃, a₄, a₅, a₆, a₇, a₈, a₉, a₁₀, aMd⟩ := h
-  sig_pub [Proof.AesGcm.sealRoundsContract, Spec.Gcm.sealSig, AArch64.abi, AArch64.argRegs, stackArgs_one, List.append_eq, List.range, List.range.loop]
-  sig_reduce [Proof.AesGcm.sealRoundsContract, Spec.Gcm.sealSig, AArch64.abi, AArch64.argRegs, List.range, List.range.loop]
-  sig_and_intros
-  all_goals first | with_reducible assumption | trivial
-
-/-- An implementation of `vg_aes_gcm_seal`, by its shared contract
-(`Proof.AesGcm.sealRoundsContract`, with 2576 bytes of stack). -/
-def SealFn.plain (fn : Impl.AesGcm.AArch64.Fn)
-    (verified : Verified AArch64.target fn.code (Proof.AesGcm.sealRoundsContract AArch64.abi 2576))
-    (depth : 16 * fn.code.aarch64Depth ≤ 2576) : SealFn .plain where
-  fn := fn
-  k := Proof.AesGcm.sealRoundsContract AArch64.abi 2576
-  verified := verified
-  depth := depth
-  pre _ h _ := sealSpec_pre h
-  post _ _ h hR := sealSpec_post h hR
-  pub _ _ h := sealSpec_pub h
-
-
-end VG.Proof.AesGcm.AArch64.Gather
-
-end
-
 end
 
 /-!
-# AES-GCM one-shot encryption out of place, from a list of slices, AArch64: the function
+# AES-GCM one-shot encryption out of place, from a list of slices, AArch64: the layout
 
-Untrusted: everything here is checked by Lean. `vg_aes_gcm_seal_gather`
-allocates its frame of 16 bytes, at `B + 2576` with `B` the base of the 2592
-bytes of stack below the stack pointer (`sp = B + 2592`), keeps our return
-address at `B + 2584` and `tag`, the call's stack argument, at `B + 2576`
-(`entry_ok`), gathers the slices to `dst` (`gather_wp`), and calls
-`vg_aes_gcm_seal` on them in place (`sealSpec_pre`, `sealSpec_post`); the
-call keeps our frame, so the return address comes back from it
-(`sealGather_wp`).
+Untrusted: everything here is checked by Lean. What `gatherPreFor` gives
+(`lay`): the 2592 bytes of stack below the stack pointer, from `Bs`, apart
+from every buffer, with the stack arguments at `Bs + 2592` (`Lay`).
 -/
 
 @[expose] public section
@@ -306,20 +186,6 @@ variable (C : CtxSpec) (s : State)
 
 /-- The base of the 2592 bytes of stack below the stack pointer. -/
 abbrev Bs : Addr := s.sp - BitVec.ofNat 64 2592
-
-/-- The frame. -/
-abbrev FR : Region := ⟨Bs s + BitVec.ofNat 64 2576, 16⟩
-
-/-- The memory after the entry: the return address at `Bs + 2584` and `tag` at `Bs + 2576`. -/
-abbrev eMem : Mem :=
-  (s.mem.write (Bs s + BitVec.ofNat 64 2584) 8 (s.gpr .x30)).write (Bs s + BitVec.ofNat 64 2576) 8 (Tg s)
-
-/-- The memory once the slices are gathered at `dst`. -/
-abbrev gMem : Mem := writeBytes (eMem s) (Dst s) (pt s (Cnt s))
-
-/-- The regions the call of `vg_aes_gcm_seal` reads and writes. -/
-abbrev rdC : List Region := [kR C s, nR s, aR s, ⟨Bs s + BitVec.ofNat 64 2576, 8⟩]
-abbrev wrC : List Region := [dR s, tgR s]
 
 end
 
@@ -362,11 +228,6 @@ theorem Lay.shared {s : State} (l : Lay C s) : Lay C s (sharedSource s) := by
   exact lay ⟨rd,wr,kd,kt,nd,nt,ad,atg,dsd,dst,
     fun r hr => ⟨Or.inl (src r hr).1,(src r hr).2⟩,rest⟩
 
-/-- Parts of the stack below the stack pointer. -/
-theorem stk_sub (s : State) (d n : Nat) (h' : d + n ≤ 2592) :
-    (⟨Bs s + BitVec.ofNat 64 d, n⟩ : Region).Sub ⟨Bs s, 2592⟩ :=
-  Offset.sub_base _ h'
-
 namespace Lay
 
 section
@@ -386,96 +247,6 @@ end
 variable {s : State} (h : Lay C s)
 include h
 
-theorem hlen : (pt s (Cnt s)).length = L s := (Proof.Gcm.length_gathered _ _ _ _).trans h.hgl
-
-theorem frame_gMem : Frame [dR s] (eMem s) (gMem s) := by
-  refine writeBytes_frame _ _ _ ?_
-  simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, h.hlen, Nat.le_refl]
-
-/-- A doubleword of the frame, once the slices are gathered. -/
-theorem gFrame (d : Nat) (hd' : d + 8 ≤ 2592) :
-    (gMem s).read (Bs s + BitVec.ofNat 64 d) 8 = (eMem s).read (Bs s + BitVec.ofNat 64 d) 8 :=
-  Frame.read h.frame_gMem (Region.contains_self _ _) (fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr
-    exact h.bd.symm.sub_right (stk_sub s d 8 hd') |>.symm) (by decide)
-
 end Lay
-
-/-! ## The phases -/
-
-/-- Ready for the call. -/
-structure Ready (s c : State) : Prop where
-  mem : c.mem = gMem s
-  x6 : c.gpr .x6 = Dst s
-  x7 : c.gpr .x7 = stackArg s 1
-  gpr : ∀ r, r ≠ .x6 → r ≠ .x7 → r ∉ gatherRegs → r ≠ .x11 → r ≠ .x16 → r ≠ .x17 → c.gpr r = s.gpr r
-  sp : c.sp = Bs s + BitVec.ofNat 64 2576
-  rd : c.rd = s.rd
-  wr : c.wr = FR s :: s.wr
-  v : ∀ r ∈ preservedV, (c.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64
-
-/-- The registers at the call. -/
-theorem Ready.callGpr {s c : State} (hc : Ready s c) :
-    c.callEntry.gpr .x0 = s.gpr .x0 ∧ c.callEntry.gpr .x1 = s.gpr .x1 ∧ c.callEntry.gpr .x2 = s.gpr .x2 ∧
-      c.callEntry.gpr .x3 = s.gpr .x3 ∧ c.callEntry.gpr .x4 = s.gpr .x4 ∧ c.callEntry.gpr .x5 = s.gpr .x5 ∧
-      c.callEntry.gpr .x6 = Dst s ∧ c.callEntry.gpr .x7 = stackArg s 1 := by
-  have cg (r : Reg) (h₀ : r ∉ linkRegs) (h₆ : r ≠ .x6) (h₇ : r ≠ .x7) (hg : r ∉ gatherRegs) (h₁₁ : r ≠ .x11)
-      (h₁₆ : r ≠ .x16) (h₁₇ : r ≠ .x17) : c.callEntry.gpr r = s.gpr r := by
-    rw [c.callEntry_gpr h₀, hc.gpr r h₆ h₇ hg h₁₁ h₁₆ h₁₇]
-  exact ⟨cg _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-    cg _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-    cg _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-    cg _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-    cg _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-    cg _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-    by rw [c.callEntry_gpr (by decide), hc.x6], by rw [c.callEntry_gpr (by decide), hc.x7]⟩
-
-/-- `tag`, the call's stack argument. -/
-theorem Ready.stackArg0 {s c : State} (h : Lay C s) (hc : Ready s c) (rd' wr' : List Region) :
-    stackArg ((c.callEntry).withRegions rd' wr') 0 = Tg s := by
-  have cTg : c.mem.read (Bs s + BitVec.ofNat 64 2576) 8 = Tg s := by
-    rw [hc.mem, h.gFrame 2576 (by decide)]; exact read_write_self _ _ _
-  rw [← cTg, ← hc.sp]; simp [stackArg, stackArgAddr, Mem.readW]
-
-/-- What the call needs. -/
-theorem Ready.call {s c : State} (h : Lay C s) (hc : Ready s c) :
-    callPre C ((c.callEntry).withRegions (rdC C s) (wrC s)) ∧ Covers (rdC C s ++ wrC s) (c.rd ++ c.wr) ∧
-      Covers (wrC s) c.wr := by
-  obtain ⟨rd, wr, kd, kt, nd, nt, ad, at_, dsd, dst, lsdt, dt, darg, targ, -, -, -, -, -, -, -, -,
-    ok, on, oa, ods, ol, od, ot, w₁, w₂, hR, hgl⟩ := h.pre
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ := hc.callGpr
-  have sa0 := hc.stackArg0 h
-  have sad0 (rd' wr' : List Region) :
-      stackArgAddr ((c.callEntry).withRegions rd' wr') 0 = Bs s + BitVec.ofNat 64 2576 := by
-    simp [stackArgAddr, hc.sp]
-  have hPn : (Bs s + BitVec.ofNat 64 2576).toNat = (Bs s).toNat + 2576 := by
-    have := h.hBn
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_arith
-  refine ⟨?_, ?_, ?_⟩
-  · simp only [callPre, State.withRegions_rd, State.withRegions_wr, State.withRegions_gpr, State.withRegions_sp,
-      State.callEntry_sp, c0, c1, c2, c3, c4, c5, c6, c7, sa0, sad0, hc.sp, BitVec.add_sub_cancel]
-    have stkArg : (⟨Bs s, 2576⟩ : Region).Disjoint ⟨Bs s + BitVec.ofNat 64 2576, 8⟩ := by
-      have := Offset.disjoint (Bs s) (d := 0) (n := 2576) (e := 2576) (k := 8) (.inl (by decide)) (by decide)
-        (by decide)
-      rwa [BitVec.add_zero] at this
-    refine ⟨trivial, trivial, kd, kt, nd, nt, ad, at_, dt, (h.bd.sub_left (stk_sub s 2576 8 (by decide))).symm,
-      (h.bt.sub_left (stk_sub s 2576 8 (by decide))).symm, h.bk.sub_left (Region.sub_prefix (by decide)),
-      h.bn.sub_left (Region.sub_prefix (by decide)), h.ba.sub_left (Region.sub_prefix (by decide)),
-      h.bd.sub_left (Region.sub_prefix (by decide)), h.bt.sub_left (Region.sub_prefix (by decide)), stkArg,
-      ok, on, oa, od, ot, by omega_arith, by have := h.hBn; omega_arith, hR⟩
-  · have inRd {r : Region} (h' : r ∈ [kR C s, nR s, aR s]) : Covers [r] (c.rd ++ c.wr) := by
-      refine covers_of_mem (List.mem_append_left _ ?_)
-      rw [hc.rd, rd]; simp only [List.mem_cons, List.not_mem_nil, or_false] at h'
-      rcases h' with rfl | rfl | rfl <;> simp
-    have hfr : Covers [FR s] (c.rd ++ c.wr) :=
-      covers_of_mem (List.mem_append_right _ (by rw [hc.wr]; exact List.mem_cons_self ..))
-    have hw' {r : Region} (h' : r ∈ [dR s, tgR s]) : Covers [r] (c.rd ++ c.wr) :=
-      covers_of_mem (List.mem_append_right _ (by rw [hc.wr, wr]; exact List.mem_cons_of_mem _ h'))
-    exact covers_append (covers_cons (inRd (r := kR C s) (by simp)) (covers_cons (inRd (r := nR s) (by simp))
-      (covers_cons (inRd (r := aR s) (by simp)) (covers_cons (covers_prefix hfr (by decide))
-        Proof.AesGcm.AArch64.covers_nil))))
-      (covers_cons (hw' (by simp)) (covers_cons (hw' (by simp)) Proof.AesGcm.AArch64.covers_nil))
-  · rw [hc.wr, wr]
-    exact covers_cons (covers_of_mem (by simp)) (covers_cons (covers_of_mem (by simp)) Proof.AesGcm.AArch64.covers_nil)
 
 end VG.Proof.AesGcm.AArch64.Gather

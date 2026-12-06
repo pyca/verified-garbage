@@ -13,19 +13,15 @@ import VerifiedGarbage.Proof.AesGcm.AArch64.Fast.Mul
 import VerifiedGarbage.Proof.AesGcm.AArch64.Fn
 import VerifiedGarbage.Proof.Cmac.Spec
 import VerifiedGarbage.Proof.AesGcm.AArch64.Fast.Seal
-import VerifiedGarbage.Proof.AesGcm.AArch64.Fast.Entry
 import VerifiedGarbage.Proof.AesGcm.AArch64.Stitch.ShortSeal
 
 /-!
-# AES-GCM on AArch64, short records: `sealShort` is constant time
+# AES-GCM on AArch64, short records: the head of `sealShort`
 
 Untrusted: everything here is checked by Lean. `sealShort` keeps every length
-and pointer it uses after the table in registers (`shortLen`), which both runs
-agree on: so its head (`J₀`, the first counter block and `shortLen`) is
-checked by the taint analysis, and the table with everything after it
-(`shortRestZ`) by the caller's `tb` (`sealShort_rel`), which for `pwTbl` is
-the taint analysis too. `sealWithShX_ct`: `sealWithS` with the short path,
-the lengths that choose the path being public.
+and pointer it uses after the table in registers (`shRegs`), which its head
+(`J₀`, the first counter block and `shortLen`) sets (`shortHead_ok`).
+`RelCT.assoc'` regroups a sequence of three programs.
 -/
 
 @[expose] public section

@@ -49,18 +49,6 @@ def openToRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :
   openToSig.contract A (pre := openToPre A.ptrBits) (post := openToRoundsPost A.ptrBits)
     (writeArgs := true) (stack := stack) (leak := some (openToLeak A.ptrBits))
 
-/-- The unchanged `openToRoundsContract` postcondition with prepared powers. -/
-def openToPreparedRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  Proof.Gcm.openToPrecomputedSig.contract A (pre := Proof.Gcm.openToPowersPre A.ptrBits)
-    (post := openToRoundsPost A.ptrBits)
-    (writeArgs := true) (stack := stack) (leak := some (openToLeak A.ptrBits))
-
-/-- The unchanged `openToRoundsContract` postcondition with 16 prepared powers. -/
-def openToPrepared16RoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  Proof.Gcm.openToPrecomputedSig.contract A (pre := Proof.Gcm.openToPrepared16Pre A.ptrBits)
-    (post := openToRoundsPost A.ptrBits)
-    (writeArgs := true) (stack := stack) (leak := some (openToLeak A.ptrBits))
-
 /-- `openToRoundsPost`, which does not depend on `pw`. -/
 def openToWithPowersRoundsPost (pb : Nat) : Proof.Gcm.openToWithPowersSig.Post pb :=
   fun ctx rounds nonce nonceLen aad aadLen src len dst dstLen tag tagLen _pw m m' r =>
@@ -88,17 +76,6 @@ theorem openToPost_imp (pb : Nat) : openToSig.PostImp pb (openToRoundsPost pb) (
 /-- `Spec.Gcm.openToContract` from `openToRoundsContract`. -/
 theorem openTo_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
     (h : Verified T c (openToRoundsContract A stack)) : Verified T c (Spec.Gcm.openToContract A stack) :=
-  h.post_mono (openToPost_imp _)
-
-/-- `Proof.Gcm.openToPowersContract` from `openToPreparedRoundsContract`. -/
-theorem openToPrepared_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (openToPreparedRoundsContract A stack)) : Verified T c (Proof.Gcm.openToPowersContract A stack) :=
-  h.post_mono (openToPost_imp _)
-
-/-- `Proof.Gcm.openToPrepared16Contract` from `openToPrepared16RoundsContract`. -/
-theorem openToPrepared16_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (openToPrepared16RoundsContract A stack)) :
-    Verified T c (Proof.Gcm.openToPrepared16Contract A stack) :=
   h.post_mono (openToPost_imp _)
 
 theorem openToWithPowersPost_imp (pb : Nat) :

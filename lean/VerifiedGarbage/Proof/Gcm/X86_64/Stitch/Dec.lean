@@ -285,40 +285,6 @@ theorem decTailM_ok {ix : Bool} {s₀ : State} (hp : LPre ix s₀) (h16 : 16 ≤
   exact WP.seq (WP.mono (WP.loop (M := isa) I hstep (nb s₀) s₁ ⟨0, by simp, by omega_arith, hI₁⟩)
     fun s₂ ⟨e, he, hI₂⟩ => dfinalM_ok hp he hI₂)
 
-/-- The decryption loop and its stores, from the state after the setup, and
-what they write: the counter, `Y` and the output. -/
-theorem decTailM_okF {ix : Bool} {s₀ : State} (hp : LPre ix s₀) (h16 : 16 ≤ nb s₀) (hm : nb s₀ % 16 = 0)
-    {P : Nat → Nat → Block} (hf : FinOk ordD (hk s₀) P) {s₁ : State} (hI₁ : DInvM ix s₀ P 0 s₁) :
-    WP isa (.seq (.loop (dbody ix) .ae) (.block (storeCtr ++ storeY))) s₁ fun s' =>
-      DPostM ix s₀ s' ∧ Frame [cR s₀, yR s₀, wR ix s₀] s₁.mem s'.mem := by
-  let I : Nat → State → Prop := fun m s => ∃ e, m = nb s₀ - 16 * e ∧ 16 * (e + 1) ≤ nb s₀ ∧ DInvM ix s₀ P e s ∧
-    Frame [wR ix s₀] s₁.mem s.mem
-  obtain hstep : ∀ m s, I m s → WP isa (dbody ix) s (fun s' =>
-      (eval .ae s' = some false ∧ ∃ e, nb s₀ = 16 * e ∧ DInvM ix s₀ P e s' ∧ Frame [wR ix s₀] s₁.mem s'.mem) ∨
-      (eval .ae s' = some true ∧ ∃ m' < m, I m' s')) := by
-    rintro m s ⟨e, rfl, he, hI, hF⟩
-    refine WP.mono (dbodyM_okF hp hf he hI) fun s' ⟨⟨hI', hcf'⟩, hF'⟩ => ?_
-    by_cases hlt : nb s₀ - 16 * (e + 1) < 16
-    · exact .inl ⟨by simp only [eval, hcf', hlt, decide_true, Option.map_some, Bool.not_true],
-        e + 1, by omega_arith, hI', hF.trans hF'⟩
-    · exact .inr ⟨by simp only [eval, hcf', hlt, decide_false, Option.map_some, Bool.not_false],
-        nb s₀ - 16 * (e + 1), by omega_arith, e + 1, rfl, by omega_arith, hI', hF.trans hF'⟩
-  refine WP.seq (WP.mono (WP.loop (M := isa) I hstep (nb s₀) s₁ ⟨0, by simp, by omega_arith, hI₁, Frame.refl _ _⟩)
-    fun s₂ ⟨e, he, hI₂, hF₂⟩ => WP.mono (dfinalM_okF hp he hI₂) fun s₃ ⟨h, f₃⟩ => ⟨h, ?_⟩)
-  exact (hF₂.mono fun r hr => by simp at hr; simp [hr]).trans
-    (f₃.mono fun r hr => by simp at hr; rcases hr with h | h <;> simp [h])
-
-/-- The decryption after the setup, and what it writes. -/
-theorem decTail_okF {s₀ : State} (hp : SPre s₀) (hm : nb s₀ % 16 = 0) {P : Nat → Nat → Block} (hf : FinOk ordD (hk s₀) P)
-    {s₁ : State} (hR : Ready s₀ P s₁) :
-    WP isa (.seq (.loop dbody .ae) (.block (storeCtr ++ storeY))) s₁ fun s' =>
-      DPost s₀ s' ∧ Frame [cR s₀, yR s₀, dR s₀] s₁.mem s'.mem :=
-  WP.mono (decTailM_okF hp.toM hp.nb16 hm hf
-    ⟨hR.a.toM, by rw [hR.rdx]; simp, by rw [hR.gpr _ (by decide) (by decide) (by decide)]; simp, hR.rax,
-      fun h => absurd h (by decide),
-      fun r h1 h2 _ _ h5 => hR.gpr r h1 h2 h5, hR.pw, hR.m1, by rw [hR.y]; simp [ghashFrom], hR.y1⟩)
-    fun _ ⟨h, f⟩ => ⟨h.toDPost, f⟩
-
 /-- The decryption after the setup. -/
 theorem decTail_ok {s₀ : State} (hp : SPre s₀) (hm : nb s₀ % 16 = 0) {P : Nat → Nat → Block} (hf : FinOk ordD (hk s₀) P) {s₁ : State}
     (hR : Ready s₀ P s₁) : WP isa (.seq (.loop dbody .ae) (.block (storeCtr ++ storeY))) s₁ (DPost s₀) :=

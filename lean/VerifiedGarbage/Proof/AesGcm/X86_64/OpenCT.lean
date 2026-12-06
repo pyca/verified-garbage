@@ -627,10 +627,6 @@ theorem openM_rel (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) {s
     openOk_rel v B C C' X X' hNp hnl hal hR hNp' hnl' hal' hR' hT hT' hTr hTr' oT hres hok
 
 
-theorem openM_ct (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) :
-    ConstantTime isa (Proof.AesGcm.openX86_64M M).pre Proof.AesGcm.openX86_64.pub («open» (v.withBlk B)) :=
-  ct_of_rel fun _ _ hp hp' hq => openM_rel v B hp hp' hq
-
 theorem open_ct (v : GcmImpl) :
     ConstantTime isa Proof.AesGcm.openX86_64.pre Proof.AesGcm.openX86_64.pub («open» v.callees) :=
   ct_of_rel fun _ _ hp hp' hq => openM_rel v v.blkB ⟨hp, trivial⟩ ⟨hp', trivial⟩ hq

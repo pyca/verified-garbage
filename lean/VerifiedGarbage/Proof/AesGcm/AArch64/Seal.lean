@@ -91,12 +91,6 @@ theorem bodyFrame_work {Wn : Nat} (W D : Addr) (n : Nat) (hWn : 768 ≤ Wn ∧ W
   · exact .inl (stW (by decide))
   · exact .inl (Lay.wSub (by omega))
 
-theorem keep_body {Wn : Nat} {W D : Addr} {n : Nat} {X : Region} (hX : X.Disjoint (workR Wn W)) (hD : X.Disjoint ⟨D, n⟩) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) :
-    ∀ r ∈ bodyFrame Wn (W + BitVec.ofNat 64 16) W D n, X.Disjoint r := fun r hr => by
-  rcases bodyFrame_work W D n (hWn := hWn) r hr with h | rfl
-  · exact hX.sub_right h
-  · exact hD
-
 /-- What `oneCore` gives, with `work` the `w`-th of the `n` arguments on the stack. -/
 structure OneLay (Wn : Nat) (s : State) (n w : Nat) : Prop where
   lay : Lay Wn (s.gpr .x0) (stackArg s w + BitVec.ofNat 64 16) (stackArg s w)
@@ -149,13 +143,12 @@ end
 end
 
 /-!
-# AES-GCM on AArch64: `vg_aes_gcm_seal`
+# AES-GCM on AArch64: the entry and the slots of `W`
 
-Untrusted: everything here is checked by Lean. The entry and `front_ok`
-start the state at `W + 16` and absorb the additional data, and keep `tag`
-at `W + 248` (`entryStash_ok`); `encBody` encrypts the data and absorbs the
-ciphertext, `finBody 0` writes the tag to `W`, and `tagOut` copies it to `tag`
-(`seal_wp`).
+Untrusted: everything here is checked by Lean. The entry keeps the stack
+argument `tag` at `W + 248` and in `x28` (`entryStash_ok`, `ldr28_ok`);
+`finPrep` loads the lengths from their slots (`finPrep_ok`); and the slots
+of `W` are apart from `bodyFrame` (`slots_bodyFrame`, `st0_bodyFrame`).
 -/
 
 @[expose] public section
@@ -187,21 +180,6 @@ theorem slots_bodyFrame {Wn : Nat} {Ctx W D : Addr} {n : Nat} (L : Lay Wn Ctx (W
       · exact (L.st_w (by decide) (.inr ⟨by decide, by decide⟩)).symm
       · exact L.w_wn (.inl (by decide)) (by have := L.hWn; omega) (by have := L.hWn; omega)
   · exact slots_absFrame L r hr
-
-theorem saved_bodyFrame {Wn : Nat} {Ctx W D : Addr} {n : Nat} (L : Lay Wn Ctx (W + BitVec.ofNat 64 16) W)
-    (hd : (⟨D, n⟩ : Region).Disjoint (workR Wn W)) :
-    ∀ r ∈ bodyFrame Wn (W + BitVec.ofNat 64 16) W D n, (savedR W).Disjoint r := by
-  obtain hWn := L.hWn
-  intro r hr
-  rcases List.mem_append.mp hr with hr | hr
-  · rcases List.mem_append.mp hr with hr | hr
-    · exact saved_tFrame L (.inr rfl) r hr
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl
-      · exact (hd.sub_right (Lay.wSub (by have := L.hWn; omega))).symm
-      · exact (L.st_w (by decide) (.inr ⟨by decide, by decide⟩)).symm
-      · exact L.w_wn (.inl (by decide)) (by have := L.hWn; omega) (by have := L.hWn; omega)
-  · exact saved_absFrame L (.inr rfl) r hr
 
 theorem st0_bodyFrame {Wn : Nat} {Ctx W D : Addr} {n : Nat} (L : Lay Wn Ctx (W + BitVec.ofNat 64 16) W)
     (hd : (⟨D, n⟩ : Region).Disjoint (workR Wn W)) :
@@ -317,189 +295,5 @@ theorem entryStash_ok {Wn : Nat} {s : State} {Ctx W : Addr} {k j : Nat} {V : Bit
       ((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)) (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         exact Offset.disjoint W (.inl (by decide)) (by decide) (by decide))
-
-/-- `sealPre`'s common arguments. -/
-theorem sealCore {Wn : Nat} {w : Nat} {extra extraW : List Region} {s : State} (hs : sealPreXW (Wn := Wn) w extra s extraW) :
-    oneCore (Wn := Wn) (w + 1) w s := by
-  simp only [sealPreXW] at hs
-  sig_split hs
-  rename_i hrd hwr dcd dcw dnd dnw dad daw hdrop8 ddw dda hdrop11 dwa wc wn wa wd ww wsp
-  clear hdrop8 hdrop11
-  have hR := hs
-  clear hs
-  exact ⟨by rw [hrd]; simp, by rw [hrd]; simp, by rw [hrd]; simp, by rw [hrd]; simp, by rw [hwr]; simp,
-    by rw [hwr]; simp, dcd, dcw, dnd, dnw, dad, daw, ddw, dda, dwa, wc, wn, wa, wd, ww, wsp, hR⟩
-
-/-- What `sealPre` gives. -/
-theorem sealLay {Wn : Nat} {w : Nat} {extra extraW : List Region} {s : State} (hs : sealPreXW (Wn := Wn) w extra s extraW) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) :
-    OneLay Wn s (w + 1) w ∧ Covers [⟨stackArg s 0, 16⟩] s.wr ∧
-      (⟨stackArg s 0, 16⟩ : Region).Disjoint (workR Wn (stackArg s w)) ∧
-      (⟨s.gpr .x6, (s.gpr .x7).toNat⟩ : Region).Disjoint ⟨stackArg s 0, 16⟩ := by
-  have hs' := hs
-  simp only [sealPreXW] at hs'
-  obtain ⟨-, hwr, -, -, -, -, -, -, ddt, -, -, dtw, -⟩ := hs'
-  exact ⟨oneLay (sealCore hs), covers_of_mem (by rw [hwr]; simp), dtw, ddt⟩
-
-/-- What the entry of `seal` leaves, from `s`, with `work` the stack argument `w`. -/
-structure SealEntry (Wn : Nat) (w : Nat) (s s₁ : State) : Prop where
-  env : Env Wn (s.gpr .x0) (stackArg s w + BitVec.ofNat 64 16) (stackArg s w) s.sp s₁
-  x22 : s₁.gpr .x22 = s.gpr .x1
-  x23 : s₁.gpr .x23 = s.gpr .x2
-  x24 : s₁.gpr .x24 = s.gpr .x3
-  x26 : s₁.gpr .x26 = s.gpr .x3
-  x27 : s₁.gpr .x27 = 0
-  x28 : s₁.gpr .x28 = stackArg s 0
-  sA : s₁.mem.readW (stackArg s w + BitVec.ofNat 64 216) 64 = s.gpr .x4
-  sL : s₁.mem.readW (stackArg s w + BitVec.ofNat 64 224) 64 = s.gpr .x5
-  sD : s₁.mem.readW (stackArg s w + BitVec.ofNat 64 232) 64 = s.gpr .x6
-  sN : s₁.mem.readW (stackArg s w + BitVec.ofNat 64 240) 64 = s.gpr .x7
-  sT : s₁.mem.readW (stackArg s w + BitVec.ofNat 64 248) 64 = stackArg s 0
-  frame : Frame [entryR (stackArg s w)] s.mem s₁.mem
-  saved : SavedAt s₁.mem (stackArg s w) s
-  rd : s₁.rd = s.rd
-  wr : s₁.wr = s.wr
-
-/-- The entry of `seal`. -/
-theorem sealEntry_ok {Wn : Nat} {w : Nat} (hw : w = 1 ∨ w = 2) {extra extraW : List Region} {s : State}
-    (hs : sealPreXW (Wn := Wn) w extra s extraW) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) :
-    WP isa (.block (oneEntry (8 * w) ++ stashArg 0)) s (SealEntry Wn w s) := by
-  obtain ⟨ol, -, -, -⟩ := sealLay hs
-  obtain ⟨L, perm, hsp, dnW, daW, ddW, dcW, daA, dnd, dad, dcd, wn, wa, wd, hR, nR, aR, dW⟩ := ol
-  have hW8 : s.mem.readW (s.sp + BitVec.ofNat 64 (8 * w)) 64 = stackArg s w := rfl
-  have hT0 : s.mem.readW (s.sp + BitVec.ofNat 64 0) 64 = stackArg s 0 := rfl
-  obtain hsp8 : InRegions (s.rd ++ s.wr) (s.sp + BitVec.ofNat 64 (8 * w)) 8 := hsp w (by omega_arith)
-  obtain hsp0 : InRegions (s.rd ++ s.wr) (s.sp + BitVec.ofNat 64 0) 8 := hsp 0 (by omega_arith)
-  obtain darg : (⟨s.sp + BitVec.ofNat 64 0, 8⟩ : Region).Disjoint (workR Wn (stackArg s w)) := by
-    refine daA.sub_left ?_
-    show Region.Sub ⟨s.sp + BitVec.ofNat 64 0, 8⟩ ⟨s.sp + BitVec.ofNat 64 (8 * 0), 8 * (w + 1)⟩
-    exact Region.sub_prefix (by omega_arith)
-  exact WP.mono (entryStash_ok (k := 8 * w) (j := 0) (V := stackArg s 0) (by omega_arith) (by decide) hW8 hsp8 hsp0
-      hT0 darg rfl perm)
-    fun s₁ ⟨he₁, x22₁, x23₁, x24₁, x26₁, x27₁, x28₁, sl₁, sl₂, sl₃, sl₄, sl₅, f₁, sv₁, rd₁, wr₁⟩ =>
-      ⟨he₁, x22₁, x23₁, x24₁, x26₁, x27₁, x28₁, sl₁, sl₂, sl₃, sl₄, sl₅, f₁, sv₁, rd₁, wr₁⟩
-
-/-- `seal` after its entry. -/
-theorem sealRest_ok {Wn : Nat} (v : GcmImpl) {w : Nat} {extra extraW : List Region} {s s₁ : State}
-    (hs : sealPreXW (Wn := Wn) w extra s extraW) (h₁ : SealEntry Wn w s s₁) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) (hv : v.ctr.scratch ≤ Wn - 512 := by first | with_reducible assumption | exact v.ctr.scratch_le) :
-    WP isa (sealRest v.callees) s₁ fun s' => GprAbi s s' ∧ (sealAArch64 Wn).post s s' := by
-  obtain ⟨he₁, x22₁, x23₁, x24₁, x26₁, x27₁, _, sl₁, sl₂, sl₃, sl₄, sl₅, f₁, sv₁, rd₁, wr₁⟩ := h₁
-  obtain ⟨ol, tW, dtw, ddt⟩ := sealLay hs
-  simp only [sealAArch64]
-  obtain ⟨L, perm, hsp, dnW, daW, ddW, dcW, daA, dnd, dad, dcd, wn, wa, wd, hR, nR, aR, dW⟩ := ol
-  obtain h3 := ofNat_toNat' (s.gpr .x3)
-  obtain h5 := ofNat_toNat' (s.gpr .x5)
-  obtain h7 := ofNat_toNat' (s.gpr .x7)
-  generalize hW : stackArg s w = W at *
-  generalize hTg : stackArg s 0 = Tg at *
-  generalize hCtx : s.gpr .x0 = Ctx at *
-  generalize hRR : (s.gpr .x1).toNat = R at *
-  generalize hNp : s.gpr .x2 = Np at *
-  generalize hnl : (s.gpr .x3).toNat = nl at *
-  generalize hA : s.gpr .x4 = A at *
-  generalize hal : (s.gpr .x5).toNat = al at *
-  generalize hD : s.gpr .x6 = D at *
-  generalize hn : (s.gpr .x7).toNat = n at *
-  obtain hRb : R = 10 ∨ R = 12 ∨ R = 14 := by rw [← hRR]; exact hR
-  obtain hnlt : n < 2 ^ 64 := hn ▸ (s.gpr .x7).isLt
-  unfold sealRest
-  rw [← h5] at sl₂
-  rw [← h7] at sl₄
-  obtain sub16 : Region.Sub ⟨W + BitVec.ofNat 64 16, 80⟩ (workR Wn W) := Lay.wSub (by omega)
-  obtain kc := keep_of_sub (entryR_work W) (dcW.sub_left (Lay.ctxSub (d := 240) (n := 16) (by decide)))
-  obtain hH₁ : blockAt s₁.mem (Ctx + BitVec.ofNat 64 240) = ctxH s.mem Ctx := blockAt_frame f₁ kc
-  obtain hnon : DataOk Wn (W + BitVec.ofNat 64 16) W s₁ Np nl :=
-    ⟨by rw [rd₁, wr₁]; exact nR, hnl ▸ (s.gpr .x3).isLt, wn, dnW.sub_right sub16, dnW⟩
-  obtain haad : DataOk Wn (W + BitVec.ofNat 64 16) W s₁ A al :=
-    ⟨by rw [rd₁, wr₁]; exact aR, hal ▸ (s.gpr .x5).isLt, wa, daW.sub_right sub16, daW⟩
-  obtain iv₁ : bytesAt s₁.mem Np nl = bytesAt s.mem Np nl :=
-    bytesAt_frame f₁ (keep_of_sub (entryR_work W) dnW) (by omega_arith)
-  obtain a₁ : bytesAt s₁.mem A al = bytesAt s.mem A al :=
-    bytesAt_frame f₁ (keep_of_sub (entryR_work W) daW) (by omega_arith)
-  refine front_ok L v he₁ (fun _ _ => rfl : Kept s₁.gpr s₁) x23₁ (by rw [x24₁, ← h3])
-    (by rw [x26₁, ← h3]) x27₁ hnon haad hH₁ sl₁ sl₂ sl₃ sl₄ fun s₂ h₂ => ?_
-  rw [iv₁, a₁] at h₂
-  obtain x22₂ : s₂.gpr .x22 = BitVec.ofNat 64 R := by rw [h₂.x22, x22₁, ← hRR, ofNat_toNat']
-  obtain hdat₂ : DataW Wn Ctx (W + BitVec.ofNat 64 16) W s₂ D n :=
-    ⟨⟨covers_left (by rw [h₂.wr, wr₁]; exact dW), hnlt, wd, ddW.sub_right sub16, ddW⟩,
-      by rw [h₂.wr, wr₁]; exact dW, dcd⟩
-  obtain hB : BodyIn Wn Ctx (W + BitVec.ofNat 64 16) W s.sp s₂.gpr R n 0 D (bytesAt s.mem A al) [] (ctxH s.mem Ctx) s₂ :=
-    ⟨h₂.env, fun _ _ => rfl, x22₂, hRb, h₂.x25, h₂.x26, h₂.x27, h₂.x28, rfl, by decide, hdat₂, h₂.hH⟩
-  refine WP.seq (WP.mono (WP.with_rdwr (encBody_ok L v hB (inc32 (Spec.Gcm.j0 (ctxH s.mem Ctx)
-    (bytesAt s.mem Np nl))))) fun s₃ ⟨h₃, rd₃, wr₃⟩ => ?_)
-  obtain ⟨o₁, o₂, o₃⟩ := h₃.post h₂.abs (Proof.Gcm.ctr_zero _ _ _ _ h₂.cb)
-  obtain slot₃ : ∀ d, 216 ≤ d → d + 8 ≤ 256 →
-      s₃.mem.readW (W + BitVec.ofNat 64 d) 64 = s₁.mem.readW (W + BitVec.ofNat 64 d) 64 := fun d h₁ h₂' => by
-    rw [slot_kept h₃.frame (slots_bodyFrame L ddW) h₁ h₂', slot_kept h₂.frame (slots_frontFrame L) h₁ h₂']
-  refine WP.seq (WP.mono (finPrep_ok (al := al) (n := n) h₃.env.x19 (covers_left h₃.env.perm.w)
-    (by rw [slot₃ 224 (by decide) (by decide), sl₂]) (by rw [slot₃ 240 (by decide) (by decide), sl₄]))
-    fun s₄ ⟨x26₄, x27₄, r₄⟩ => ?_)
-  obtain he₄ := h₃.env.of_regs r₄
-  refine WP.seq (WP.mono (ldr28_ok (V := Tg) he₄ (by rw [r₄.mem, slot₃ 248 (by decide) (by decide), sl₅]))
-    fun s₄' ⟨x28₄', r₄'⟩ => ?_)
-  obtain he₄' := he₄.of_regs r₄'
-  obtain x22₄ : s₄'.gpr .x22 = BitVec.ofNat 64 R := by
-    rw [r₄'.others _ (by decide), r₄.others _ (by decide), h₃.kept .x22 (by decide), x22₂]
-  obtain x26₄' : s₄'.gpr .x26 = BitVec.ofNat 64 al := by rw [r₄'.others _ (by decide), x26₄]
-  obtain x27₄' : s₄'.gpr .x27 = BitVec.ofNat 64 n := by rw [r₄'.others _ (by decide), x27₄]
-  obtain m₄ : s₄'.mem = s₃.mem := by rw [r₄'.mem, r₄.mem]
-  obtain kcd : ∀ r ∈ bodyFrame Wn (W + BitVec.ofNat 64 16) W D n, (⟨Ctx, 256⟩ : Region).Disjoint r :=
-    keep_body dcW dcd
-  obtain hc₃ : ciphOf s₃.mem Ctx R = ciphOf s.mem Ctx R := by
-    rw [ciph_frame h₃.frame kcd hRb, ciph_frame h₂.frame (keep_of_sub (frontFrame_work W) dcW) hRb,
-      ciph_frame f₁ (keep_of_sub (entryR_work W) dcW) hRb]
-  obtain hD₂ : bytesAt s₂.mem D n = bytesAt s.mem D n := by
-    rw [bytesAt_frame h₂.frame (keep_of_sub (frontFrame_work W) ddW) (by omega_arith),
-      bytesAt_frame f₁ (keep_of_sub (entryR_work W) ddW) (by omega_arith)]
-  obtain hc₂ : ciphOf s₂.mem Ctx R = ciphOf s.mem Ctx R := by
-    rw [ciph_frame h₂.frame (keep_of_sub (frontFrame_work W) dcW) hRb,
-      ciph_frame f₁ (keep_of_sub (entryR_work W) dcW) hRb]
-  obtain hH₄ : blockAt s₄'.mem (Ctx + BitVec.ofNat 64 240) = ctxH s.mem Ctx := by
-    rw [m₄, blockAt_frame h₃.frame fun r hr => (kcd r hr).sub_left (Lay.ctxSub (by decide)), h₂.hH]
-  obtain hlen : ([] ++ xorKs (ciphOf s₂.mem Ctx R) (inc32 (Spec.Gcm.j0 (ctxH s.mem Ctx) (bytesAt s.mem Np nl))) 0
-      (bytesAt s₂.mem D n)).length = n := by
-    rw [List.nil_append, Proof.Gcm.length_xorKs, length_bytesAt]
-  refine WP.seq (WP.mono (WP.with_rdwr (finBody_ok L v (.inl rfl) (a := bytesAt s.mem A al) (H := ctxH s.mem Ctx)
-    (c := [] ++ xorKs (ciphOf s₂.mem Ctx R) (inc32 (Spec.Gcm.j0 (ctxH s.mem Ctx) (bytesAt s.mem Np nl))) 0
-      (bytesAt s₂.mem D n))
-    he₄' (fun _ _ => rfl) x22₄ hRb (by rw [x26₄', length_bytesAt]) (by rw [x27₄', hlen]) (by rw [hlen]; exact hnlt)
-    hH₄)) fun s₅ ⟨⟨he₅, hk₅, f₅, out₅⟩, _, wr₅⟩ => ?_)
-  obtain sv₅ : SavedAt s₅.mem W s := by
-    have := (sv₁.frame h₂.frame (saved_frontFrame L)).frame h₃.frame (saved_bodyFrame L ddW)
-    rw [← m₄] at this
-    exact this.frame f₅ (saved_finFrame L (.inl rfl))
-  obtain x28₅ : s₅.gpr .x28 = Tg := by rw [hk₅ .x28 (by decide), x28₄']
-  obtain wr₅' : s₅.wr = s.wr := by rw [wr₅, r₄'.wr, r₄.wr, wr₃, h₂.wr, wr₁]
-  refine WP.seq (WP.mono (tagOut_ok he₅.x19 x28₅ (covers_left he₅.perm.w) (by rw [wr₅']; exact tW)
-    (dtw.sub_right (Region.sub_prefix (by omega)))) fun s₆ ⟨out₆, f₆, og₆, sp₆, rd₆, wr₆⟩ => ?_)
-  obtain he₆ : Env Wn Ctx (W + BitVec.ofNat 64 16) W s.sp s₆ := he₅.keep (fun r hr => og₆ r (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> decide)) sp₆ rd₆ wr₆
-  obtain sv₆ : SavedAt s₆.mem W s := sv₅.frame f₆ fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr
-    exact (dtw.sub_right (Lay.wSub (by omega))).symm
-  refine WP.mono (exit_ok he₆.x19 he₆.sp (covers_left he₆.perm.w) sv₆) fun s' ⟨ga, hm, _⟩ => ⟨ga, ?_⟩
-  rw [hm]
-  obtain hdata : bytesAt s₆.mem D n = gctr (ctxCiph s.mem Ctx R)
-      (inc32 (Spec.Gcm.j0 (ctxH s.mem Ctx) (bytesAt s.mem Np nl))) (bytesAt s.mem D n) := by
-    rw [bytesAt_frame f₆ (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact ddt) (by omega_arith),
-      bytesAt_frame f₅ (keep_of_sub (finFrame_work W (.inl rfl)) ddW) (by omega_arith), m₄, o₃, hc₂, hD₂,
-      Proof.Gcm.gctr_eq]
-    rfl
-  obtain hj₄ : blockAt s₄'.mem (W + BitVec.ofNat 64 16) = Spec.Gcm.j0 (ctxH s.mem Ctx) (bytesAt s.mem Np nl) := by
-    rw [m₄, blockAt_frame h₃.frame (st0_bodyFrame L ddW), h₂.j0]
-  obtain htag := out₅ (by rw [m₄]; exact o₁)
-  rw [add_ofNat_zero, m₄, hc₃, ← m₄, hj₄] at htag
-  obtain he : [] ++ xorKs (ciphOf s₂.mem Ctx R) (inc32 (Spec.Gcm.j0 (ctxH s.mem Ctx) (bytesAt s.mem Np nl))) 0
-      (bytesAt s₂.mem D n) = gctr (ctxCiph s.mem Ctx R)
-        (inc32 (Spec.Gcm.j0 (ctxH s.mem Ctx) (bytesAt s.mem Np nl))) (bytesAt s.mem D n) := by
-    rw [List.nil_append, hc₂, hD₂, Proof.Gcm.gctr_eq]; rfl
-  rw [he] at htag
-  rw [hdata, out₆, htag, Spec.Gcm.encryptWith, Proof.Gcm.fullTag_eq,
-    List.take_of_length_le (by rw [Proof.Cmac.toBytes_length])]
-  rfl
-
-theorem seal_wp {Wn : Nat} (v : GcmImpl) {s : State} (hs : (sealAArch64 Wn).pre s) (hWn : 768 ≤ Wn ∧ Wn ≤ 2560 := by first | with_reducible assumption | decide) (hv : v.ctr.scratch ≤ Wn - 512 := by first | with_reducible assumption | exact v.ctr.scratch_le) :
-    WP isa («seal» v.callees) s fun s' => GprAbi s s' ∧ (sealAArch64 Wn).post s s' :=
-  WP.seq (WP.mono (sealEntry_ok (.inl rfl) (sealPreX_W hs)) fun _ h₁ => sealRest_ok v (sealPreX_W hs) h₁)
 
 end VG.Proof.AesGcm.AArch64

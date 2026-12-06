@@ -6,15 +6,11 @@ public import VerifiedGarbage.Proof.Gcm.Contract
 public import VerifiedGarbage.Proof.Gcm.OutOfPlaceContract
 
 /-!
-# AES-GCM on whole blocks, x86-64: the `_precomputed` functions
+# AES-GCM on whole blocks, x86-64: the powers of a zero hash subkey
 
-Untrusted: everything here is checked by Lean. The shared contracts of
-`vg_aes_gcm_encrypt_blocks_precomputed` and `_decrypt_blocks_precomputed`
-(`Spec/Gcm/Precomputed.lean`) imply the contracts of `BlocksContract.lean`
-for the key context of `vg_aes_gcm_init_precomputed` (`CtxMode.powers`).
-The states satisfying them are those of `vg_aes_gcm_encrypt_blocks` with a
-key context of 1024 bytes, all zero: its hash subkey is zero, and so are its
-powers (`powersRepr_zero`).
+Untrusted: everything here is checked by Lean. A product by zero is zero
+(`mul_zero_right`), and so are the powers of a zero hash subkey from the
+first on (`hpow_zero_succ`).
 -/
 
 @[expose] public section
@@ -36,12 +32,5 @@ theorem mul_zero_right (x : Block) : mul x 0 = 0 := by
   split <;> decide
 
 theorem hpow_zero_succ (k : Nat) : hpow 0 (k + 1) = 0 := mul_zero_right _
-
-/-- Memory of zeros holds the powers of its hash subkey, zero. -/
-theorem powersRepr_zero (p : Addr) : Spec.Gcm.PowersRepr (fun _ => 0) p := by
-  intro k _
-  have z : ∀ q : Addr, blockAt (fun _ => 0) q = 0 := fun q => by
-    simp [blockAt, Spec.Aes.bytesAt, Spec.Gcm.ofBytes]; decide
-  rw [Spec.Gcm.ctxH, z, z, hpow_zero_succ]
 
 end VG.Proof.AesGcm.X86_64

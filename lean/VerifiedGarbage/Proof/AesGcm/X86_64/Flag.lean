@@ -132,12 +132,6 @@ theorem open_onFlagB {c₁ c₂ : Prog isa}
     (fun _ _ _ _ _ _ _ _ _ _ _ => rfl)
     open_satF
 
-theorem open_onFlag {c₁ c₂ : Prog isa}
-    (h₁ : Verified target c₁ (Proof.AesGcm.openPreparedRoundsContract abi 2632))
-    (h₂ : Verified target c₂ (Proof.AesGcm.openRoundsContract abi 2632)) :
-    Verified target (Impl.Gcm.X86_64.Flag.onFlag 48 c₁ c₂) (AesGcm.Flag.openRoundsContract abi 2632) :=
-  open_ofB (Or.inr rfl) (open_onFlagB h₁ h₂)
-
 /-- By the flag: `c₁` on the first sixteen prepared powers, `c₂` on the key
 context. -/
 theorem open_onFlag16B {c₁ c₂ : Prog isa}
@@ -153,12 +147,6 @@ theorem open_onFlag16B {c₁ c₂ : Prog isa}
     (fun _ _ _ _ _ _ _ _ _ _ _ h _ => h.1)
     (fun _ _ _ _ _ _ _ _ _ _ _ => rfl)
     open_satF
-
-theorem open_onFlag16 {c₁ c₂ : Prog isa}
-    (h₁ : Verified target c₁ (Proof.AesGcm.openPrepared16RoundsContract abi 2632))
-    (h₂ : Verified target c₂ (Proof.AesGcm.openRoundsContract abi 2632)) :
-    Verified target (Impl.Gcm.X86_64.Flag.onFlag 16 c₁ c₂) (AesGcm.Flag.openRoundsContract abi 2632) :=
-  open_ofB (Or.inl rfl) (open_onFlag16B h₁ h₂)
 
 /-! ## `streamEncrypt` -/
 
@@ -251,12 +239,6 @@ theorem streamEncrypt_onFlagB {c₁ c₂ : Prog isa}
     (fun _ _ _ _ _ _ _ _ => rfl)
     streamEncrypt_satF
 
-theorem streamEncrypt_onFlag {c₁ c₂ : Prog isa}
-    (h₁ : Verified target c₁ (Proof.AesGcm.streamEncryptPreparedRoundsContract abi 2608))
-    (h₂ : Verified target c₂ (Proof.AesGcm.streamEncryptRoundsContract abi 2608)) :
-    Verified target (Impl.Gcm.X86_64.Flag.onFlag 48 c₁ c₂) (AesGcm.Flag.streamEncryptRoundsContract abi 2608) :=
-  streamEncrypt_ofB (Or.inr rfl) (streamEncrypt_onFlagB h₁ h₂)
-
 /-- By the flag: `c₁` on the first sixteen prepared powers, `c₂` on the key
 context. -/
 theorem streamEncrypt_onFlag16B {c₁ c₂ : Prog isa}
@@ -272,12 +254,6 @@ theorem streamEncrypt_onFlag16B {c₁ c₂ : Prog isa}
     (fun _ _ _ _ _ _ _ _ h _ => h.1)
     (fun _ _ _ _ _ _ _ _ => rfl)
     streamEncrypt_satF
-
-theorem streamEncrypt_onFlag16 {c₁ c₂ : Prog isa}
-    (h₁ : Verified target c₁ (Proof.AesGcm.streamEncryptPrepared16RoundsContract abi 2608))
-    (h₂ : Verified target c₂ (Proof.AesGcm.streamEncryptRoundsContract abi 2608)) :
-    Verified target (Impl.Gcm.X86_64.Flag.onFlag 16 c₁ c₂) (AesGcm.Flag.streamEncryptRoundsContract abi 2608) :=
-  streamEncrypt_ofB (Or.inl rfl) (streamEncrypt_onFlag16B h₁ h₂)
 
 /-! ## `streamDecrypt` -/
 
@@ -396,7 +372,7 @@ theorem streamDecrypt_onFlag16 {c₁ c₂ : Prog isa}
     Verified target (Impl.Gcm.X86_64.Flag.onFlag 16 c₁ c₂) (AesGcm.Flag.streamDecryptRoundsContract abi 2608) :=
   streamDecrypt_ofB (Or.inl rfl) (streamDecrypt_onFlag16B h₁ h₂)
 
-/-! ## `sealGather` -/
+/-! ## `vg_aes_gcm_seal_gather_prepared` -/
 
 def gatherSatF : State :=
   { Gather.gatherFrameSat with rd := [⟨0x1000, 1032⟩, ⟨0x2000, 0⟩, ⟨0x3000, 0⟩, ⟨0x4000, 0⟩, ⟨0x9008, 40⟩] }
@@ -420,33 +396,6 @@ theorem sealGather_satF : ∃ s, (Spec.Gcm.sealGatherPreparedSig.contract abi (S
        exact preparedPowers8Repr_of (preparedPowers16Repr_of (preparedPowersRepr_of_zero fun _ hi => by simp only [Gather.ctx_low hi, ite_false])))
 
 
-theorem sealGather_satpow : ∃ s, (Spec.Gcm.sealGatherPreparedSig.contract abi (Proof.Gcm.sealGatherPowersPre 64)
-    (Proof.AesGcm.sealGatherRoundsPost 64) true 5128 none).pre s := by
-  refine ⟨gatherSatF, ?_⟩
-  sig_pre [Spec.Gcm.sealGatherPreparedSig, Proof.Gcm.sealGatherPowersPre, Spec.Gcm.PreparedRepr, Proof.AesGcm.sealGatherRoundsPost, Gather.stackArgs_five, List.append_eq, stackArg, stackArgAddr, Mem.readW, Mem.read, X86_64.abi,
-    X86_64.argRegs, gatherSatF, Gather.gatherFrameSat, Gather.gatherSat]
-  sig_and_intros
-  all_goals first
-    | rfl
-    | decide
-    | exact Region.disjoint_of_sep (by decide)
-    | (exact preparedPowersRepr_of_zero fun _ hi => by simp only [Gather.ctx_low hi, ite_false])
-
-
-theorem sealGather_satpow16 : ∃ s, (Spec.Gcm.sealGatherPreparedSig.contract abi (Proof.Gcm.sealGatherPrepared16Pre 64)
-    (Proof.AesGcm.sealGatherRoundsPost 64) true 5128 none).pre s := by
-  refine ⟨gatherSatF, ?_⟩
-  sig_pre [Spec.Gcm.sealGatherPreparedSig, Proof.Gcm.sealGatherPrepared16Pre, Spec.Gcm.PreparedRepr, Proof.AesGcm.sealGatherRoundsPost, Gather.stackArgs_five, List.append_eq, stackArg, stackArgAddr, Mem.readW, Mem.read, X86_64.abi,
-    X86_64.argRegs, gatherSatF, Gather.gatherFrameSat, Gather.gatherSat]
-  sig_and_intros
-  all_goals first
-    | rfl
-    | decide
-    | exact Region.disjoint_of_sep (by decide)
-    | (refine preparedPowers16Repr_of ?_
-       exact preparedPowersRepr_of_zero fun _ hi => by simp only [Gather.ctx_low hi, ite_false])
-
-
 theorem sealGather_satbase : ∃ s, (Spec.Gcm.sealGatherPreparedSig.contract abi (Spec.Gcm.sealGatherPre 64)
     (Proof.AesGcm.sealGatherRoundsPost 64) true 5128 none).pre s := by
   refine ⟨gatherSatF, ?_⟩
@@ -465,21 +414,6 @@ theorem sealGather_of_base {c : Prog isa} {stack : Nat}
     Verified target c (AesGcm.Flag.sealGatherRoundsContract abi stack) :=
   Verified.leak_flag (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h
     (fun _ _ _ _ _ _ _ _ _ _ _ _ h => ⟨h.1, h.2.1⟩) (frameSat_of_le (sig := Spec.Gcm.sealGatherPreparedSig) (by decide) bound (by decide) sealGather_satF)) (fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl)
-
-/-- By the flag: `c₁` on the prepared powers, `c₂` on the key context. -/
-theorem sealGather_onFlag {c₁ c₂ : Prog isa}
-    (h₁ : Verified target c₁ (Proof.AesGcm.sealGatherPreparedRoundsContract abi 5128))
-    (h₂ : Verified target c₂ (Proof.AesGcm.sealGatherRoundsContract abi 5128)) :
-    Verified target (Impl.Gcm.X86_64.Flag.onFlag 48 c₁ c₂) (AesGcm.Flag.sealGatherRoundsContract abi 5128) :=
-  Verified.of_onFlagCtx (.inr (.inr rfl)) (by decide)
-    (VG.X86_64.Verified.widenFirstArray (n := 128) (n' := 129) (by decide) h₁
-      (fun _ _ _ _ _ _ _ _ _ _ _ _ h => h) sealGather_satpow)
-    (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h₂
-      (fun _ _ _ _ _ _ _ _ _ _ _ _ h => h) sealGather_satbase)
-    (fun _ _ _ _ _ _ _ _ _ _ _ _ h hf => ⟨h.1, h.2.1, h.2.2.2.2.1 hf⟩)
-    (fun _ _ _ _ _ _ _ _ _ _ _ _ h _ => ⟨h.1, h.2.1⟩)
-    (fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl)
-    sealGather_satF
 
 /-! ## `openTo` -/
 

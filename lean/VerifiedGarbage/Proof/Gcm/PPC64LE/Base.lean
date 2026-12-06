@@ -110,11 +110,9 @@ abbrev hA : Addr := s₀.gpr .r3
 abbrev yp : Addr := s₀.gpr .r4
 abbrev dp : Addr := s₀.gpr .r5
 abbrev nb : Nat := (s₀.gpr .r6).toNat
-abbrev scr : Addr := s₀.gpr .r7
 abbrev hR : Region := ⟨hA s₀, 16⟩
 abbrev yR : Region := ⟨yp s₀, 16⟩
 abbrev dR : Region := ⟨dp s₀, 16 * nb s₀⟩
-abbrev scrR : Region := ⟨scr s₀, 256⟩
 abbrev H₀ : Block := blockAt s₀.mem (hA s₀)
 abbrev Y₀ : Block := blockAt s₀.mem (yp s₀)
 

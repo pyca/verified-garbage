@@ -192,62 +192,11 @@ def oneCore (n w : Nat) (s : State) (Wn : Nat := 2560) : Prop :=
     (s.gpr .x4).toNat + (s.gpr .x5).toNat ≤ 2 ^ 64 ∧ (s.gpr .x6).toNat + (s.gpr .x7).toNat ≤ 2 ^ 64 ∧
     (stackArg s w).toNat + Wn ≤ 2 ^ 64 ∧ s.sp.toNat + 8 * n ≤ 2 ^ 64 ∧ rounds (s.gpr .x1)
 
-/-- What `vg_aes_gcm_seal` needs: its common arguments, `tag = [sp]` and `work = [sp + 8]`, with
-`extra` regions also readable. -/
-def sealPreX (extra : List Region) (s : State) (Wn : Nat := 2560) : Prop :=
-  let ctx : Region := ⟨s.gpr .x0, 256⟩
-  let nonce : Region := ⟨s.gpr .x2, (s.gpr .x3).toNat⟩
-  let aad : Region := ⟨s.gpr .x4, (s.gpr .x5).toNat⟩
-  let data : Region := ⟨s.gpr .x6, (s.gpr .x7).toNat⟩
-  let tag : Region := ⟨stackArg s 0, 16⟩
-  let work : Region := ⟨stackArg s 1, Wn⟩
-  s.rd = [ctx, nonce, aad, args s 2] ++ extra ∧ s.wr = [data, tag, work] ∧
-    ctx.Disjoint data ∧ ctx.Disjoint work ∧ nonce.Disjoint data ∧ nonce.Disjoint work ∧
-    aad.Disjoint data ∧ aad.Disjoint work ∧ data.Disjoint tag ∧
-    data.Disjoint work ∧ data.Disjoint (args s 2) ∧ tag.Disjoint work ∧ work.Disjoint (args s 2) ∧
-    (s.gpr .x0).toNat + 256 ≤ 2 ^ 64 ∧ (s.gpr .x2).toNat + (s.gpr .x3).toNat ≤ 2 ^ 64 ∧
-    (s.gpr .x4).toNat + (s.gpr .x5).toNat ≤ 2 ^ 64 ∧ (s.gpr .x6).toNat + (s.gpr .x7).toNat ≤ 2 ^ 64 ∧
-    (stackArg s 1).toNat + Wn ≤ 2 ^ 64 ∧ s.sp.toNat + 8 * 2 ≤ 2 ^ 64 ∧ rounds (s.gpr .x1)
-
-/-- `sealPreX`, with `work` the stack argument `w` (after `tag` and `w - 1`
-others, such as `pw` for `vg_aes_gcm_seal_with_powers`): `sealPreX` is
-`sealPreXW 1`. -/
-def sealPreXW (w : Nat) (extra : List Region) (s : State) (extraW : List Region := []) (Wn : Nat := 2560) : Prop :=
-  let ctx : Region := ⟨s.gpr .x0, 256⟩
-  let nonce : Region := ⟨s.gpr .x2, (s.gpr .x3).toNat⟩
-  let aad : Region := ⟨s.gpr .x4, (s.gpr .x5).toNat⟩
-  let data : Region := ⟨s.gpr .x6, (s.gpr .x7).toNat⟩
-  let tag : Region := ⟨stackArg s 0, 16⟩
-  let work : Region := ⟨stackArg s w, Wn⟩
-  s.rd = [ctx, nonce, aad, args s (w + 1)] ++ extra ∧ s.wr = data :: tag :: work :: extraW ∧
-    ctx.Disjoint data ∧ ctx.Disjoint work ∧ nonce.Disjoint data ∧ nonce.Disjoint work ∧
-    aad.Disjoint data ∧ aad.Disjoint work ∧ data.Disjoint tag ∧
-    data.Disjoint work ∧ data.Disjoint (args s (w + 1)) ∧ tag.Disjoint work ∧ work.Disjoint (args s (w + 1)) ∧
-    (s.gpr .x0).toNat + 256 ≤ 2 ^ 64 ∧ (s.gpr .x2).toNat + (s.gpr .x3).toNat ≤ 2 ^ 64 ∧
-    (s.gpr .x4).toNat + (s.gpr .x5).toNat ≤ 2 ^ 64 ∧ (s.gpr .x6).toNat + (s.gpr .x7).toNat ≤ 2 ^ 64 ∧
-    (stackArg s w).toNat + Wn ≤ 2 ^ 64 ∧ s.sp.toNat + 8 * (w + 1) ≤ 2 ^ 64 ∧ rounds (s.gpr .x1)
-
-theorem sealPreX_W {Wn : Nat} {extra : List Region} {s : State} (h : sealPreX extra s (Wn := Wn)) :
-    sealPreXW 1 extra s (Wn := Wn) := h
-
-/-- What `vg_aes_gcm_seal` needs (`sealPreX` with nothing else readable). -/
-def sealPre (s : State) (Wn : Nat := 2560) : Prop := sealPreX [] s (Wn := Wn)
-
 /-- The public arguments of `seal` and `open`, with `n` on the stack. -/
 def onePub (n : Nat) (s₁ s₂ : State) : Prop :=
   s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.gpr .x2 = s₂.gpr .x2 ∧
     s₁.gpr .x3 = s₂.gpr .x3 ∧ s₁.gpr .x4 = s₂.gpr .x4 ∧ s₁.gpr .x5 = s₂.gpr .x5 ∧
     s₁.gpr .x6 = s₂.gpr .x6 ∧ s₁.gpr .x7 = s₂.gpr .x7 ∧ s₁.sp = s₂.sp ∧ ∀ i < n, stackArg s₁ i = stackArg s₂ i
-
-/-- `vg_aes_gcm_seal`. -/
-def sealAArch64 (Wn : Nat := 2560) : Contract isa where
-  pre s := sealPre s (Wn := Wn)
-  post s s' :=
-    encryptWith (ctxCiph s.mem (s.gpr .x0) (s.gpr .x1).toNat) (ctxH s.mem (s.gpr .x0)) 16
-        (bytesAt s.mem (s.gpr .x2) (s.gpr .x3).toNat) (bytesAt s.mem (s.gpr .x6) (s.gpr .x7).toNat)
-        (bytesAt s.mem (s.gpr .x4) (s.gpr .x5).toNat) =
-      (bytesAt s'.mem (s.gpr .x6) (s.gpr .x7).toNat, bytesAt s'.mem (stackArg s 0) 16)
-  pub := onePub 2
 
 /-- What `vg_aes_gcm_open` needs: its common arguments, `tag = [sp]`, `tag_len = [sp + 8]` and
 `work = [sp + 16]`. -/

@@ -22,21 +22,6 @@ open VG.Impl.AesGcm.PPC64LE.SplitBlocks (extraSaved)
 def headState (s : State) : State :=
   (s.write .r12 s.sp).write .r11 (s.mem.readW (s.sp+96) 64)
 
-theorem head_ok (s : State) (hr : InRegions (s.rd++s.wr) (s.sp+96) 8) :
-    WP isa (.block Impl.AesGcm.PPC64LE.SplitBlocks.argsHead) s (· = headState s) := by
-  have ha : exec (.addSp .r12 0) s=some (s.write .r12 s.sp) := by
-    simp only [exec,Nat.reducePow,Nat.reduceLT,ite_true,BitVec.add_zero]
-  have hr' : InRegions ((s.write .r12 s.sp).rd++(s.write .r12 s.sp).wr)
-      ((s.write .r12 s.sp).gpr .r12+BitVec.ofNat 64 96) 8 := by
-    exact hr
-  apply WP.of_runBlock
-  simp only [Impl.AesGcm.PPC64LE.SplitBlocks.argsHead,runBlock_cons,runStep_some,runBlock_nil,ha,
-    exec_load_d (n := .r12) (off := 96) (by decide) ⟨by decide,by decide⟩ hr',
-    RegUpd.gpr_write_self,RegUpd.mem_write,Option.some.injEq,exists_eq_left']
-  rfl
-
-
-
 def configState (s : State) : State :=
   ((((s.write .r17 (s.gpr .r7)).write .r19 (s.gpr .r8)).write .r7 (s.gpr .r9)).write
     .r8 (s.gpr .r10)).write .r9 (s.gpr .r11)

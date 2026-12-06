@@ -110,28 +110,11 @@ def runWithP (cl : Prog isa) : Prog isa :=
   (.seq (.block tagOut)
     (.block restore))))))))))
 
-/-- `runWithP`, hashing the whole blocks by a call of `gh`. -/
-def runWith (gh : Fn) : Prog isa := runWithP c (.call gh.name gh.code)
-
-/-- `runWith`, hashing the whole blocks with `vg_ghash`. -/
-def run : Prog isa := runWith c c.gh
-
-/-- `vg_aes_gcm_seal` with this path: the entry, `cond`, then `run` or `sealRest`. -/
-def «seal» : Prog isa :=
-  .seq (.block (oneEntry 8 ++ stashArg 0))
-    (.seq cond (.ite (.zero .x .x10) (run c) (sealRest c)))
-
 /-- `seal`, with `work` at `sp + k` and the whole blocks of this path hashed
 by `cl`. -/
 def sealWithE (k : Nat) (cl : Prog isa) : Prog isa :=
   .seq (.block (oneEntry k ++ stashArg 0))
     (.seq cond (.ite (.zero .x .x10) (runWithP c cl) (sealRest c)))
-
-/-- `seal`, with the whole blocks of this path hashed by `gh`: for
-`vg_aes_gcm_seal_prepared`, `vg_ghash_prepared`, which reads the powers of
-`H` from the prepared context instead of computing them (`sealRest` reads
-only the first 256 bytes of the context, as in `seal`). -/
-def sealWith (gh : Fn) : Prog isa := sealWithE c 8 (.call gh.name gh.code)
 
 /-! ## `open` -/
 

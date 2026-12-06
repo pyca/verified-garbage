@@ -820,12 +820,12 @@ end
 end
 
 /-!
-# AES-GCM on ARMv7: `vg_aes_gcm_seal`
+# AES-GCM on ARMv7: the tag of `seal`
 
-Untrusted: everything here is checked by Lean. `seal` keeps a streaming
-state at `W + 16`: `J₀` and the additional data (`oneAad`), the data
-encrypted in place (`oneCrypt`), and the tag of the ciphertext into `W`
-(`oneTag 0`), copied to `tag` (`tagOut`) (`seal_wp`).
+Untrusted: everything here is checked by Lean. From a streaming state at
+`W + 16` with `J₀`, the additional data absorbed and the data encrypted in
+place (`TagReady`), the tag of the ciphertext into `W` (`oneTag 0`), copied
+to `tag` (`tagOut`): GCM-AE (`seal_tag_wp`).
 -/
 
 @[expose] public section
@@ -859,63 +859,6 @@ theorem saved_otFrame {s₀ : State} (h : onePre n wi s₀) {o : Nat} (ho : o = 
   · exact Lay.w_w (.inr (by omega_using [ho])) (by decide) (by omega_using [ho])
   · exact Lay.w_w (.inl (by decide)) (by decide) (by decide)
   · exact (L.stk_w (by decide)).symm
-
-/-- What `seal`'s pieces leave, from the entry on. -/
-theorem seal_mid {s₀ s₁ s₂ s₃ : State} (h : onePre n wi s₀)
-    (hw : (⟨State.addr (arg s₀ 2), (arg s₀ 3).toNat⟩ : Region) ∈ s₀.wr) (h1 : SO1 n wi s₀ s₁) (oa : OA n wi s₀ s₁.mem s₂)
-    {k7 : BitVec 32} (oc : OC n wi s₀ k7 (inc32 (j0 (ctxH s₀.mem (State.addr (s₀.gpr .r0)))
-      (bytesAt s₀.mem (State.addr (s₀.gpr .r2)) (s₀.gpr .r3).toNat))) s₂.mem s₃) :
-    blockAt s₃.mem (State.addr (s₀.gpr .r0) + BitVec.ofNat 64 240) = ctxH s₀.mem (State.addr (s₀.gpr .r0)) ∧
-    Absorbed s₃.mem (State.addr (oSt s₀ wi) + BitVec.ofNat 64 16) (State.addr (oSt s₀ wi) + BitVec.ofNat 64 32)
-      (ctxH s₀.mem (State.addr (s₀.gpr .r0)))
-      (bytesAt s₀.mem (State.addr (arg s₀ 0)) (arg s₀ 1).toNat ++
-        zeros (padLen (bytesAt s₀.mem (State.addr (arg s₀ 0)) (arg s₀ 1).toNat).length)) ∧
-    blockAt s₃.mem (State.addr (oSt s₀ wi)) =
-      j0 (ctxH s₀.mem (State.addr (s₀.gpr .r0))) (bytesAt s₀.mem (State.addr (s₀.gpr .r2)) (s₀.gpr .r3).toNat) ∧
-    ciphOf s₃.mem (State.addr (s₀.gpr .r0)) (s₀.gpr .r1).toNat =
-      ctxCiph s₀.mem (State.addr (s₀.gpr .r0)) (s₀.gpr .r1).toNat ∧
-    bytesAt s₃.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat =
-      gctr (ctxCiph s₀.mem (State.addr (s₀.gpr .r0)) (s₀.gpr .r1).toNat)
-        (inc32 (j0 (ctxH s₀.mem (State.addr (s₀.gpr .r0)))
-          (bytesAt s₀.mem (State.addr (s₀.gpr .r2)) (s₀.gpr .r3).toNat)))
-        (bytesAt s₀.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat) ∧
-    SavedAt s₃.mem (arg s₀ wi) s₀ := by
-  have L := oneLay h
-  have hR := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-  have hd := one_dataW h hw oa.args 0 0
-  have dCr := ctx_crFrame L hd
-  have dc₂ : ∀ r ∈ [savedR (arg s₀ wi)] ++ j0Frame (oSt s₀ wi) (arg s₀ wi) s₀.sp,
-      (⟨State.addr (s₀.gpr .r0), 256⟩ : Region).Disjoint r := by
-    intro r hr
-    simp only [List.mem_append, List.mem_singleton] at hr
-    rcases hr with rfl | hr
-    · exact L.cw'.sub_right (Lay.wSub (by decide))
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
-      · exact L.cs
-      · exact L.cw'.sub_right (Lay.wSub (by decide))
-      · exact L.cw'.sub_right (Lay.wSub (by decide))
-      · exact L.kc.symm
-  have f₂ : Frame ([savedR (arg s₀ wi)] ++ j0Frame (oSt s₀ wi) (arg s₀ wi) s₀.sp) s₀.mem s₂.mem :=
-    (h1.frame.mono fun r hr => List.mem_append_left _ hr).trans (oa.frame.mono fun r hr => List.mem_append_right _ hr)
-  have hc₂ := ciph_keep f₂ dc₂ hR
-  have hD₂ : bytesAt s₂.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat =
-      bytesAt s₀.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat := by
-    have hp := h
-    obtain ⟨-, -, -, -, -, -, -, -, dDW, -, -, -, -, -, bD, -⟩ := hp
-    exact bytesAt_frame f₂ (fun r hr => by
-      simp only [List.mem_append, List.mem_singleton] at hr
-      rcases hr with rfl | hr
-      · exact dDW.sub_right (Lay.wSub (by decide))
-      · exact one_dataJ0 h dDW bD r hr) (by have := hd.ok.lt; omega_using [])
-  have hb := Nat.mod_lt (bytesAt s₀.mem (State.addr (arg s₀ 0)) (arg s₀ 1).toNat ++
-    zeros (padLen (bytesAt s₀.mem (State.addr (arg s₀ 0)) (arg s₀ 1).toNat).length)).length (show 16 > 0 by decide)
-  refine ⟨?_, (oa.abs.congr (blockAt_frame oc.frame (stp_crFrame L hd (by decide)))
-      (bytesAt_frame oc.frame (stp_crFrame L hd (by omega_using [])) (by omega_using []))), ?_,
-    by rw [ciph_frame oc.frame dCr hR, hc₂], by rw [oc.out, hc₂, hD₂],
-    (h1.saved.frame oa.frame (saved_j0Frame L)).frame oc.frame (saved_crFrame L hd)⟩
-  · rw [blockAt_frame oc.frame (fun r hr => (dCr r hr).sub_left (Lay.ctxSub (by decide)))]; exact oa.hH
-  · rw [blockAt_frame oc.frame (by simpa using stp_crFrame L hd (d := 0) (k := 16) (by decide))]; exact oa.j
 
 end
 
@@ -989,20 +932,6 @@ theorem seal_tag_wp [VG.Proof.Gcm.Arm.GhashLaw] {n wi : Nat} {s₀ s₃ : State}
   refine Prod.ext rfl ?_
   exact List.take_of_length_le (by
     rw [Spec.Gcm.fullTag, Proof.Gcm.length_gctr, Cmac.toBytes_length])
-
-theorem seal_wp [VG.Proof.Gcm.Arm.GhashLaw] {s₀ : State} (h : sealArm.pre s₀) :
-    WP isa «seal» s₀ fun s' => abiPreserved s₀ s' ∧ sealArm.post s₀ s' := by
-  have h' : onePre 6 5 s₀ := sealPreArm.one h
-  obtain ⟨-, hwr, -, -, -, -, -, -, -, -, -, dT, -, -, tW, -, -, -, -, -, -, -, -, -, -, -, -, fT, -⟩ := h
-  refine WP.seq (one1_wp (wi := 5) h' (by decide) (by decide) fun s₁ h1 =>
-    WP.seq (WP.mono (oneAad_ok h' (by decide) h1) fun s₂ oa => ?_))
-  obtain ⟨k7, he₂⟩ := oa.env
-  have hw : (⟨State.addr (arg s₀ 2), (arg s₀ 3).toNat⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp
-  refine WP.seq (WP.mono (oneCrypt_ok h' hw (by decide) he₂ oa.args oa.cb) fun s₃ oc => ?_)
-  have he₃ := oc.env
-  obtain ⟨hH₃, hab₃, hj₃, hc₃, hD₃, sv₃⟩ := seal_mid h' hw h1 oa oc
-  exact seal_tag_wp h' (by decide) (by rw [hwr]; simp) dT tW fT
-    ⟨⟨_,he₃⟩,oc.args,hH₃,hab₃,hj₃,hc₃,hD₃,sv₃⟩
 
 end VG.Proof.AesGcm.Arm
 
@@ -1087,22 +1016,6 @@ structure OPre (to : Bool) (s₀ : State) : Prop where
 theorem openPreArm.oPre {s₀ : State} (ho : openPreArm s₀) : OPre false s₀ :=
   have t := openPreArm.tag ho
   ⟨openPreArm.one ho, t.1, t.2.1, t.2.2.1, t.2.2.2.1, t.2.2.2.2⟩
-
-/-- What `open` promises, given the result `r0` and the data. -/
-def OpenPost (s₀ s : State) : Prop :=
-  match openRes s₀ with
-  | some pt => s.gpr .r0 = 1 ∧ bytesAt s.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat = pt
-  | none => s.gpr .r0 = 0 ∧
-      bytesAt s.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat = bytesAt s₀.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat
-
-theorem openPost_none {s₀ s : State} (h : openRes s₀ = none) (h0 : s.gpr .r0 = 0)
-    (hd : bytesAt s.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat = bytesAt s₀.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat) :
-    OpenPost s₀ s := by
-  unfold OpenPost; rw [h]; exact ⟨h0, hd⟩
-
-theorem openPost_some {s₀ s : State} {pt : List Byte} (h : openRes s₀ = some pt) (h0 : s.gpr .r0 = 1)
-    (hd : bytesAt s.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat = pt) : OpenPost s₀ s := by
-  unfold OpenPost; rw [h]; exact ⟨h0, hd⟩
 
 /-- Whether the computed tag, cut to the tag length, is the received one. -/
 abbrev openTagOk (to : Bool) (s₀ : State) : Prop :=

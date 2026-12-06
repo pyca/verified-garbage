@@ -91,12 +91,4 @@ def sealAvx2 (v : VecLevel) (c : Callees) (e : Fn) (w : Bool) (lp : Option Loops
 def openAvx2 (v : VecLevel) (c : Callees) (e : Fn) (w : Bool) (lp : Option Loops) : Prog isa :=
   scrubAll v 32 3856 (openAvx2Code c e w lp)
 
-/-- The callees of a stub: every function's code empty, called by its own
-name. -/
-def stubCallees : Callees :=
-  ⟨⟨"c", .block []⟩, ⟨"k", .block []⟩, ⟨"g", .block []⟩, ⟨"e", .block []⟩, ⟨"d", .block []⟩⟩
-
-/-- The block function of a stub. -/
-def stubEcb : Fn := ⟨"b", .block []⟩
-
 end VG.Impl.AesGcmSiv.X86_64.Fn

@@ -249,12 +249,6 @@ theorem streamVerifySat : ∃ s, (Proof.AesGcm.streamVerifyRoundsContract Arm.ab
     [verFrameSat, mkSat, Arm.stackArg, Arm.stackArgAddr, Mem.readW, Mem.read]
     using verFrameSat
 
-theorem sealSat : ∃ s, (Proof.AesGcm.sealRoundsContract Arm.abi 2608).pre s := by
-  implies_sat [Proof.AesGcm.sealRoundsContract, Spec.Gcm.sealSig, Spec.Gcm.sealPre, Proof.AesGcm.sealRoundsPost,
-    Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr]
-    [sealFrameSat, mkSat4, mkSat, Arm.stackArg, Arm.stackArgAddr, Mem.readW, Mem.read]
-    using sealFrameSat
-
 theorem openSat : ∃ s, (Proof.AesGcm.openRoundsContract Arm.abi 2608).pre s := by
   implies_sat [Proof.AesGcm.openRoundsContract, Spec.Gcm.openSig, Spec.Gcm.openPre, Proof.AesGcm.openRoundsPost,
     Spec.Gcm.openLeak, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr]

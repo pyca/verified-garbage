@@ -72,22 +72,6 @@ context holds, as for `prepareContract`. -/
 def storePowersContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   storePowersSig.contract A (post := storePowersPost A.ptrBits) (stack := stack)
 
-/-- `vg_aes_gcm_store_powers` on every target. -/
-def storePowersApi : Api where
-  module := "gcm"
-  name := "vg_aes_gcm_store_powers"
-  sig := storePowersSig
-  contracts := some fun A stack => storePowersContract A stack
-  summary := "Writes to `*pw` the 8 prepared powers of the hash subkey `H` of the key context \
-    `*ctx` of `vg_aes_gcm_init` (its bytes 240 to 255, `VG.Spec.Gcm.ctxH`): at byte `32*k`, \
-    for `k` from 0 to 3, `preparedPower(H^(2*k+2))` then `preparedPower(H^(2*k+1))`, as two \
-    little-endian 128-bit words (`VG.Proof.Gcm.Powers8Repr`, `VG.Spec.Gcm.preparedPower`), \
-    as the `*_with_powers` functions require for that key context. It reads only `*ctx` \
-    and writes only `*pw`. The key context and the powers are secret: only the pointers may \
-    affect timing.\n\n\
-    Contract: `VG.Spec.Gcm.storePowersContract`."
-  safety := []
-
 /-- `vg_aes_gcm_seal_with_powers(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16], pw: *const [u64; 16])`:
 `sealSig` and the powers' buffer. -/
 def sealWithPowersSig : Sig where
@@ -98,26 +82,6 @@ def sealWithPowersPre (pb : Nat) : Curry (sealWithPowersSig.words pb) (Mem → P
   fun ctx rounds nonce nonceLen aad aadLen data len tag pw m =>
     sealPre pb ctx rounds nonce nonceLen aad aadLen data len tag m ∧
       Powers8Repr m pw (ctxH m ctx)
-
-/-- `sealPost`, which does not depend on `pw`. -/
-def sealWithPowersPost (pb : Nat) : sealWithPowersSig.Post pb :=
-  fun ctx rounds nonce nonceLen aad aadLen data len tag _pw m m' r =>
-    sealPost pb ctx rounds nonce nonceLen aad aadLen data len tag m m' r
-
-/-- `sealWithPowersPre` and `sealWithPowersPost`. -/
-def sealWithPowersContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  sealWithPowersSig.contract A (pre := sealWithPowersPre A.ptrBits)
-    (post := sealWithPowersPost A.ptrBits) (writeArgs := true) (stack := stack)
-
-/-- `vg_aes_gcm_seal_with_powers` on every target. -/
-def sealWithPowersApi : Api where
-  module := "gcm"
-  name := "vg_aes_gcm_seal_with_powers"
-  sig := sealWithPowersSig
-  writeArgs := true
-  contracts := some fun A stack => sealWithPowersContract A stack
-  summary := withPowersSummary "vg_aes_gcm_seal" "sealWithPowersContract"
-  safety := sealApi.safety ++ [withPowersSafety]
 
 /-- `vg_aes_gcm_open_with_powers(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize, pw: *const [u64; 16]) -> u32`:
 `openSig` and the powers' buffer. -/
@@ -208,14 +172,5 @@ def sealContiguousWithPowersContract {M : ISA} (A : Abi M) (stack : Nat := 0) : 
     (post := fun ctx rounds nonce nl aad al src dst len tag _pw =>
       sealContiguousPost A.ptrBits ctx rounds nonce nl aad al src dst len tag)
     (writeArgs := true) (stack := stack)
-
-def sealContiguousWithPowersApi : Api where
-  module := "gcm"
-  name := "vg_aes_gcm_seal_contiguous_with_powers"
-  sig := sealContiguousAuxSig withPowersParam
-  writeArgs := true
-  contracts := some fun A stack => sealContiguousWithPowersContract A stack
-  summary := withPowersSummary sealContiguousApi.name "sealContiguousWithPowersContract"
-  safety := sealContiguousApi.safety ++ [withPowersSafety]
 
 end VG.Proof.Gcm

@@ -72,13 +72,13 @@ meta import VerifiedGarbage.Impl.StackScratch.RISCV64.Args
 /-!
 # AES-GCM on RISC-V: the one-shot functions with the round keys bitsliced
 
-Untrusted: everything here is checked by Lean. `vg_aes_gcm_seal_bitsliced`
-is the one-shot `seal` of `Impl/AesGcm/RISCV64.lean` with `bk` as its second
-stack argument, loaded into `s7`
-once `J₀` (which reads the nonce's length there) is done (`bkLoad`), and
-`vg_aes_ctr32_bs` on it for `vg_aes_ctr32` (`oneCryptB`, `oneTagB`). The
-buffer's round keys reach those calls through the frames of what runs
-before them (`BkIn`, from `CtxSlicedRepr` by `keysAt_of_sliced`).
+Untrusted: everything here is checked by Lean. The one-shot functions with
+the round keys bitsliced take `bk` as a stack argument, loaded into `s7`
+once `J₀` (which reads the nonce's length there) is done (`bkLoad`,
+`bkLoad_ok`), and call `vg_aes_ctr32_bs` on it for `vg_aes_ctr32`
+(`oneCryptB`, `oneTagB`). The buffer's round keys reach those calls through
+the frames of what runs before them (`BkIn`, from `CtxSlicedRepr` by
+`keysAt_of_sliced`).
 -/
 
 @[expose] public section
@@ -100,15 +100,5 @@ theorem bkLoad_ok {s : State} {off : Nat} (ho : off < 2048) (hsa : s.sp.toNat % 
       (Spill.al8 (B := s.sp) (by omega_using [hsa]) hd) (by rw [uA.rd, uA.wr]; exact hi) fun sB uB =>
       WP.block_nil ⟨by rw [uB.gpr, uA.mem], fun r h2 h7 => by rw [uB.other r h7, uA.other r h2],
         ⟨by rw [uB.mem, uA.mem], by rw [uB.rd, uA.rd], by rw [uB.wr, uA.wr], by rw [uB.sp, uA.sp]⟩⟩
-
-section
-variable {c W sp : Addr} {R : Nat} {Np : Addr} {n : Nat} {Ad A D Ln T : BitVec 64} {kb : Addr}
-
-variable (L : Lay c (W + BitVec.ofNat 64 16) W) (hR : R = 10 ∨ R = 12 ∨ R = 14)
-  (hTW : (⟨T, 16⟩ : Region).Disjoint ⟨W, 16⟩) (hsa : sp.toNat % 16 = 0)
-  (h8 : ∀ r ∈ RISCV64.j0Frame (W + BitVec.ofNat 64 16) W sp, (⟨sp + BitVec.ofNat 64 8, 8⟩ : Region).Disjoint r)
-include L hR hTW hsa h8
-
-end
 
 end VG.Proof.AesGcm.RISCV64

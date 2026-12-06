@@ -23,33 +23,6 @@ namespace VG.Proof.Gcm.X86_64
 
 open VG.Proof.Gcm
 
-/-- `sbb r, r`. -/
-theorem sbb_self (r : BitVec 64) (c : Bool) :
-    r - r - (BitVec.ofBool c).setWidth 64 = if c then BitVec.allOnes 64 else 0#64 := by
-  cases c <;> simp
-
-/-- `add lo, lo; adc hi, hi` shifts `hi ++ lo` left by one bit. -/
-theorem shl1 (a b : BitVec 64) :
-    (a + a + (BitVec.ofBool (decide (2 ^ 64 ≤ b.toNat + b.toNat))).setWidth 64) ++ (b + b) =
-      (a ++ b) <<< 1 := by
-  apply BitVec.eq_of_toNat_eq
-  rw [toNat_append, BitVec.toNat_shiftLeft, toNat_append, BitVec.toNat_add,
-    BitVec.toNat_add, BitVec.toNat_add, BitVec.toNat_setWidth, BitVec.toNat_ofBool, Nat.shiftLeft_eq]
-  by_cases h : 2 ^ 64 ≤ b.toNat + b.toNat
-  · rw [decide_eq_true h]; simp only [Bool.toNat_true]; omega_using [h]
-  · rw [decide_eq_false h]; simp only [Bool.toNat_false]; omega_using [h]
-
-/-- … and leaves the most significant bit in CF. -/
-theorem shl1_cf (a b : BitVec 64) :
-    decide (2 ^ 64 ≤ a.toNat + a.toNat + (decide (2 ^ 64 ≤ b.toNat + b.toNat)).toNat) =
-      (a ++ b).msb := by
-  rw [BitVec.msb_append]
-  show _ = a.msb
-  rw [BitVec.msb_eq_decide]
-  by_cases h : 2 ^ 64 ≤ b.toNat + b.toNat
-  · rw [decide_eq_true h]; simp only [Bool.toNat_true]; apply decide_eq_decide.mpr; omega_using []
-  · rw [decide_eq_false h]; simp only [Bool.toNat_false]; apply decide_eq_decide.mpr; omega_using []
-
 /-- The 16 bytes as 8 bytes. -/
 theorem bytesAt_16 (m : Mem) (p : Addr) : Spec.Aes.bytesAt m p 16 =
     [m (p + BitVec.ofNat 64 0), m (p + BitVec.ofNat 64 1), m (p + BitVec.ofNat 64 2),

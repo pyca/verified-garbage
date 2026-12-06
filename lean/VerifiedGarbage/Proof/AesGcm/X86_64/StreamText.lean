@@ -34,8 +34,7 @@ open VG.Spec.Gcm (Block blockAt blocksAt ghashInput zeros padLen)
 open VG.Proof.Gcm (Absorbed Ctr xorKs)
 
 /-- The 16 bytes of `T` in `W`, the padded additional data, if `t` (as
-`streamText` writes them; `streamTextS` pads in the state, and writes
-none of them). -/
+`streamText` writes them), and none otherwise. -/
 abbrev tReg (W : Addr) (t : Bool) : Region := ⟨W + BitVec.ofNat 64 96, if t then 16 else 0⟩
 
 /-- What `streamText` writes (`T` in `W` if `t`). -/
@@ -295,27 +294,6 @@ theorem SInv.ext {j : Nat} {s : State} (K : SCtx M Ctx St W SP R H D n m₀)
   · exact K.xw'.sub_right (Lay.wSub (by decide))
   · exact K.xw'.sub_right (Lay.wSub (by decide))
   · exact K.xt.symm
-
-/-- What writes within `stFrame` without `T` (`t = false`) writes within it. -/
-theorem stFrame_toT {D : Addr} {n : Nat} {m m' : Mem} (h : Frame (stFrame St W SP D n t) m m') :
-    Frame (stFrame St W SP D n) m m' :=
-  h.sub fun r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
-    · exact ⟨_, by simp, fun _ h => h⟩
-    · refine ⟨tReg W true, by simp, ?_⟩
-      cases t
-      · intro x hx; simp only [tReg, Region.Contains, Bool.false_eq_true, ↓reduceIte] at hx; omega_arith
-      · exact fun _ h => h
-    · exact ⟨_, by simp, fun _ h => h⟩
-    · exact ⟨_, by simp, fun _ h => h⟩
-    · exact ⟨_, by simp, fun _ h => h⟩
-
-/-- `SInv` without `T`, as `SInv`. -/
-theorem SInv.toT {j : Nat} {s : State} (h : SInv M Hyp Ctx St W SP R H icb x₀ P₀ enc D n m₀ j s t) :
-    SInv M Hyp Ctx St W SP R H icb x₀ P₀ enc D n m₀ j s :=
-  ⟨h.env, h.data, h.le, stFrame_toT h.frame, h.rest, h.abs, h.ctr, h.out, h.cov⟩
 
 /-- After code changing registers other than those `Env` holds. -/
 theorem SInv.regs {j : Nat} {s s' : State} (h : SInv M Hyp Ctx St W SP R H icb x₀ P₀ enc D n m₀ j s t)

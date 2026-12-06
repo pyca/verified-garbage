@@ -142,8 +142,8 @@ def short : StitchName → Bool
   | .vaesAvx512 => true
   | _ => false
 
-/-- The loop with which `seal_split` takes a TLS record's whole groups at
-`src` and at `dst` in one pass (`SealSplit.prefixN`), if any. -/
+/-- The loop that takes the whole groups at `src` and at `dst` in one pass
+with the loops named `n` (`GcmImpl.onePass`), if any. -/
 def onePass : StitchName → Option OnePassName
   | .vaes => some .r
   | .vaesAvx512 => some .z

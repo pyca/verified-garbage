@@ -395,40 +395,6 @@ theorem prepare16_ok {s₀ : State} (hw : InRegions s₀.wr (s₀.gpr .rdi) 1024
       by rw [rd, rd₂, rd₁], by rw [wr, wr₂, wr₁]⟩
   rw [m]; exact (hi₂.st k (plan_stored k hk)).2 l hl
 
-theorem correct16 {s₀ : State} (hp : prepare16X86_64.pre s₀) :
-    WP isa prepare16 s₀ fun s => gprPreserved s₀ s ∧ prepare16X86_64.post s₀ s := by
-  obtain ⟨_, hwr, hwrap, hret⟩ := hp
-  have hw : InRegions s₀.wr (s₀.gpr .rdi) 1024 := by
-    rw [hwr]; exact ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
-  refine WP.mono (prepare16_ok hw hwrap) fun s ⟨pw, fr, g, _, _⟩ => ?_
-  have keep : Spec.Aes.bytesAt s.mem (s₀.gpr .rdi) 256 = Spec.Aes.bytesAt s₀.mem (s₀.gpr .rdi) 256 :=
-    bytesAt_frame fr (fun r hr => by
-      obtain rfl := List.mem_singleton.mp hr
-      exact Offset.base_disjoint _ (by decide) (by omega_using [])) (by decide)
-  have hH : Spec.Gcm.ctxH s.mem (s₀.gpr .rdi) = Spec.Gcm.ctxH s₀.mem (s₀.gpr .rdi) := by
-    simp only [Spec.Gcm.ctxH, Spec.Gcm.blockAt]
-    rw [bytesAt_frame fr (fun r hr => by
-      obtain rfl := List.mem_singleton.mp hr
-      exact (Offset.disjoint (s₀.gpr .rdi) (d := 240) (n := 16) (e := 256) (k := 256) (.inl (by decide)) (by decide)
-        (by omega_using [])).sub_left (Region.sub_prefix (Nat.le_refl _))) (by decide)]
-  refine ⟨⟨fun r hr => g r (by
-      simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide), ?_⟩, keep, fun k hk => ?_⟩
-  · exact fr.readW (Region.contains_self _ _) (fun r hr => by
-      obtain rfl := List.mem_singleton.mp hr
-      exact hret.sub_right (Offset.sub_base (s₀.gpr .rdi) (by decide))) (by decide)
-  · rw [hH]
-    have p0 := pw k hk 0 (by decide)
-    have p1 := pw k hk 1 (by decide)
-    rw [Nat.mul_zero, Nat.add_zero, Nat.sub_zero] at p0
-    rw [show 256 + 32 * k + 16 * 1 = 272 + 32 * k by omega_using [], show 2 * k + 2 - 1 = 2 * k + 1 by omega_using []] at p1
-    exact ⟨p0, p1⟩
-
-theorem prepare16_correct (s : State) (hs : prepare16X86_64.pre s) :
-    ∃ t s', Exec isa prepare16 s t s' ∧ abiPreserved s s' ∧ prepare16X86_64.post s s' := by
-  obtain ⟨t, s', he, h⟩ := correct16 hs
-  exact ⟨t, s', he, abiPreserved_of_exec (by decide +kernel) he h.1, h.2⟩
-
 /-- `prepare16` after setting the count to 16, on the prepared key context. -/
 theorem prepareFlagged_verified :
     Verified X86_64.target (Impl.Gcm.X86_64.Flag.prepareFlagged 16 prepare16) (Spec.Gcm.prepareContract X86_64.abi) :=

@@ -242,27 +242,6 @@ theorem streamVerify_stackUse : stackUse (streamVerify vg.callees) ≤ 32 := by
     vg.ctr.stack, vg.ctr.expandStack, vg.gh.stack, Nat.max_le]
   decide +kernel
 
-theorem seal_noEsp :
-    («seal» vg.callees).allInstrs (fun i => !Taint.clobbers i .esp) = true := by
-  simp only [absorb, absorbHead, absorbWhole, absorbTail, cmp, cmpTail, copyLoop, crypt,
-    cryptEntry, cryptHead, cryptTail, cryptWhole, ctrCall, finEntry, finTag, firstFlush, flush,
-    ghCall, ghash1, init, j0, j0hash, keyCall, lens, oneAad, oneCrypt, oneEntry, oneTag, recv,
-    setData, setText, streamAad, streamDecrypt, streamEncrypt, streamFinish, streamInit,
-    streamVerify, tag, tagLenOk, tagOut, textAbsorb, «seal», «open», openBody, Code.allInstrs,
-    GcmImpl.callees, noEsp_of vg.ctr.nosp, noEsp_of vg.ctr.expandNosp, noEsp_of vg.gh.nosp,
-    Bool.true_and, Bool.and_true]
-  decide +kernel
-
-theorem seal_stackUse : stackUse («seal» vg.callees) ≤ 32 := by
-  simp only [absorb, absorbHead, absorbWhole, absorbTail, cmp, cmpTail, copyLoop, crypt,
-    cryptEntry, cryptHead, cryptTail, cryptWhole, ctrCall, finEntry, finTag, firstFlush, flush,
-    ghCall, ghash1, init, j0, j0hash, keyCall, lens, oneAad, oneCrypt, oneEntry, oneTag, recv,
-    setData, setText, streamAad, streamDecrypt, streamEncrypt, streamFinish, streamInit,
-    streamVerify, tag, tagLenOk, tagOut, textAbsorb, «seal», «open», openBody, stackUse, GcmImpl.callees,
-    vg.ctr.stack, vg.ctr.expandStack, vg.gh.stack, Nat.max_le, X86.frameBytes, List.length_cons,
-    List.length_nil, Nat.zero_le, true_and, and_true]
-  decide +kernel
-
 theorem open_noEsp :
     («open» vg.callees).allInstrs (fun i => !Taint.clobbers i .esp) = true := by
   simp only [absorb, absorbHead, absorbWhole, absorbTail, cmp, cmpTail, copyLoop, crypt,
@@ -323,25 +302,6 @@ theorem streamVerify_framed :
     (bytes := 2604) (streamVerify_verified (vg := vg)) (by decide) (streamVerify_noEsp vg)
     (streamVerify_stackUse vg) (streamVerifyPre_local _) (streamVerifyPost_local _) (fun vs m m₁ m₂ r hl _ => streamVerifyPostOut_local _ vs m m₁ m₂ r hl)
     verFrameSat_pre
-
-/-- A state satisfying `vg_aes_gcm_seal`'s precondition, without the working
-space: its nine argument slots at `0x8004`. -/
-def sealFrameSat : State :=
-  { sealSat with wr := [⟨0x3000, 0⟩, ⟨0x5000, 16⟩, ⟨0x8004, 36⟩] }
-
-theorem sealFrameSat_pre : ∃ s, (Proof.AesGcm.sealRoundsContract X86.abi 2636).pre s := by
-  implies_sat [Proof.AesGcm.sealRoundsContract, Spec.Gcm.sealSig, Spec.Gcm.sealPre, Proof.AesGcm.sealRoundsPost,
-    X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
-    [sealFrameSat, sealSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using sealFrameSat
-
-theorem seal_framed :
-    Verified X86.target (Impl.StackScratch.X86.withStackScratch 2604 9 («seal» vg.callees))
-      (Proof.AesGcm.sealRoundsContract X86.abi 2636) :=
-  X86.Verified.stackScratch (sig := Spec.Gcm.sealSig) (nm := "work") (e := .u64)
-    (n := 320) (pre := Spec.Gcm.sealPre X86.abi.ptrBits)
-    (post := Proof.AesGcm.sealRoundsPost X86.abi.ptrBits) (wa := true) (stack := 32)
-    (bytes := 2604) (seal_verified (vg := vg)) (by decide) (seal_noEsp vg)
-    (seal_stackUse vg) (sealPre_local _) (sealPost_local _) (fun vs m m₁ m₂ r hl _ => sealPostOut_local _ vs m m₁ m₂ r hl) sealFrameSat_pre
 
 /-! `seal` and `open` in a frame of 768 bytes of working space, for an implementation of CTR
 that needs no more (`WSize`). -/

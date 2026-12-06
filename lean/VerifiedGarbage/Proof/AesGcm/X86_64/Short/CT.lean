@@ -282,11 +282,10 @@ end
 # AES-GCM's short path on x86-64: `seal` and `open`
 
 Untrusted: everything here is checked by Lean. After the entry, `cond`
-chooses the short path (`IsShort`) or the other instances' body: `seal`
-leaves what `sealRun_ok` does either way (`sealShort_ok`; the other
-instances' body with `finish` at its end, `sealRunF_ok`), and `open`, for a
-tag length it allows, what `openOk_ok` does (`openShort_ok`), so the rest of
-`sealM_wp`'s and `openM_wp`'s proofs applies (`sealM_of`, `openM_of`).
+chooses the short path (`IsShort`) or the other instances' body
+(`condE_ok`): the long `seal` runs up to the tag at `W` (`sealRunF_ok`), and
+`open`, for a tag length it allows, leaves what `openOk_ok` does
+(`openShort_ok`), so the rest of `openM_wp`'s proof applies (`openM_of`).
 -/
 
 @[expose] public section
@@ -326,7 +325,7 @@ theorem condE_ok {k : Nat} {s₀ s₁ : State} {Ctx W SP Np A D : Addr} {nl al n
 
 /-- After the entry, the long `seal` up to the tag at `W`: additional data
 absorbed by `aadP`, which leaves what `oneAad` does, then `oneBlocks` and
-`finishWith ks` leave what `sealRun_ok` does. -/
+`finishWith ks` leave `SealRunPost`. -/
 theorem sealRunW_ok (hF : ShortFacts) {ks : Prog isa} (hks : KsOk ks) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M)
     {aadP : Prog isa} {s₀ s₁ : State} {Ctx W SP Np A D : Addr} {nl al n : Nat}
     (C : OneCtx s₀ 4 Ctx W SP Np A D nl al n) (X : CtxExt M Ctx (W + BitVec.ofNat 64 16) W SP D n s₀)
@@ -383,7 +382,7 @@ theorem sealRunW_ok (hF : ShortFacts) {ks : Prog isa} (hks : KsOk ks) {M : Gcm.X
     · exact ⟨below SP 24, by simp, fun _ h => h⟩
 
 /-- After the entry, the long `seal` up to the tag at `W`: `oneAad`,
-`oneBlocks` and `finishWith ks` leave what `sealRun_ok` does. -/
+`oneBlocks` and `finishWith ks` leave `SealRunPost`. -/
 theorem sealRunF_ok (hF : ShortFacts) {ks : Prog isa} (hks : KsOk ks) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) {s₀ s₁ : State}
     {Ctx W SP Np A D : Addr} {nl al n : Nat}
     (C : OneCtx s₀ 4 Ctx W SP Np A D nl al n) (X : CtxExt M Ctx (W + BitVec.ofNat 64 16) W SP D n s₀)
@@ -394,17 +393,13 @@ theorem sealRunF_ok (hF : ShortFacts) {ks : Prog isa} (hks : KsOk ks) (v : GcmIm
   sealRunW_ok hF hks B C X hal (oneMid_ok v C E hNp hnl hal)
 
 /-- What `seal` needs of the code `lng` it runs when the short path does not
-apply, with a key context of kind `M`: what `sealRun_ok` leaves, after the
-entry. -/
+apply, with a key context of kind `M`: that it leaves `SealRunPost`, after
+the entry. -/
 def SealLongOk (M : Gcm.X86_64.Stitch.CtxMode) (lng : Prog isa) : Prop :=
   ∀ {s s₁ : State} {Ctx W SP Np A D : Addr} {nl al n : Nat}, OneCtx s 4 Ctx W SP Np A D nl al n →
     CtxExt M Ctx (W + BitVec.ofNat 64 16) W SP D n s → OneEntry s Ctx W SP A D n s₁ →
     s.gpr .rdx = Np → (s.gpr .rcx).toNat = nl → (s.gpr .r9).toNat = al →
     WP isa lng s₁ (SealRunPost s Ctx W SP Np A D nl al n)
-
-theorem sealLongOk_sealLong (hF : ShortFacts) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) :
-    SealLongOk M (Impl.AesGcm.X86_64.Short.sealLong (v.withBlk B)) :=
-  fun C X E hNp hnl hal => sealRunF_ok hF finKs_ksOk v B C X E hNp hnl hal
 
 /-- What the short path needs of its table of powers' code `pw` and its
 GHASH code `gh` with a key context of kind `M`: `PowFrom` from any entry
@@ -416,54 +411,6 @@ def PowOk (M : Gcm.X86_64.Stitch.CtxMode) (pw gh : Prog isa) : Prop :=
 theorem powOk_powers (hF : ShortFacts) {M : Gcm.X86_64.Stitch.CtxMode} :
     PowOk M Impl.AesGcm.X86_64.Short.powers Impl.AesGcm.X86_64.Short.ghash :=
   fun _ => ⟨_, powFrom_powers hF⟩
-
-def BoundedOk (M : Gcm.X86_64.Stitch.CtxMode) (lng : Prog isa) : Prop :=
-  ∀ {s s₁ : State} {Ctx W SP Np A D : Addr} {nl al n : Nat}, OneCtx s 4 Ctx W SP Np A D nl al n →
-    CtxExt M Ctx (W + BitVec.ofNat 64 16) W SP D n s → OneEntry s Ctx W SP A D n s₁ →
-    s.gpr .rdx = Np → (s.gpr .rcx).toNat = nl → (s.gpr .r9).toNat = al →
-    IsShort nl al n → WP isa lng s₁ (SealRunPost s Ctx W SP Np A D nl al n)
-
-/-- `seal` after the entry: `cond`, then the short path or the other
-instances' body, which leave the same. -/
-theorem sealMid_with {M : Gcm.X86_64.Stitch.CtxMode}
-    {body lng : Prog isa} (hbody : BoundedOk M body) (hlng : SealLongOk M lng) {s s₁ : State}
-    {Ctx W SP Np A D : Addr} {nl al n : Nat} (C : OneCtx s 4 Ctx W SP Np A D nl al n)
-    (X : CtxExt M Ctx (W + BitVec.ofNat 64 16) W SP D n s) (E : OneEntry s Ctx W SP A D n s₁)
-    (hNp : s.gpr .rdx = Np) (hnl : (s.gpr .rcx).toNat = nl) (hal : (s.gpr .r9).toNat = al) :
-    WP isa (.seq Impl.AesGcm.X86_64.Short.cond (.ite .e lng body)) s₁
-      (SealRunPost s Ctx W SP Np A D nl al n) :=
-  WP.seq (WP.mono (condE_ok C E hnl hal) fun _ ⟨hz, E₂, _⟩ =>
-    WP.ite (decide ¬IsShort _ _ _) (eval_e hz) (fun _ => hlng C X E₂ hNp hnl hal) fun h => by
-      have h' := Decidable.not_not.mp (of_decide_eq_false h)
-      exact hbody C X E₂ hNp hnl hal h')
-
-/-- `seal` after the entry: `cond`, then the short path or the other
-instances' body, which leave the same. -/
-theorem sealMid_ok (hF : ShortFacts) {M : Gcm.X86_64.Stitch.CtxMode}
-    {pw gh lng : Prog isa} (hpw : PowOk M pw gh) (hlng : SealLongOk M lng) {s s₁ : State}
-    {Ctx W SP Np A D : Addr} {nl al n : Nat} (C : OneCtx s 4 Ctx W SP Np A D nl al n)
-    (X : CtxExt M Ctx (W + BitVec.ofNat 64 16) W SP D n s) (E : OneEntry s Ctx W SP A D n s₁)
-    (hNp : s.gpr .rdx = Np) (hnl : (s.gpr .rcx).toNat = nl) (hal : (s.gpr .r9).toNat = al) :
-    WP isa (.seq Impl.AesGcm.X86_64.Short.cond (.ite .e lng (Impl.AesGcm.X86_64.Short.sealShort pw gh))) s₁
-      (SealRunPost s Ctx W SP Np A D nl al n) :=
-  sealMid_with (M := M) (fun C X E hNp hnl hal h =>
-    sealShort_ok hF C (hpw X).choose_spec E hNp hnl hal h.1 h.2.1 h.2.2.1 h.2.2.2.1) hlng C X E hNp hnl hal
-
-/-- `vg_aes_gcm_seal` with the short path, the table of powers from `pw`,
-and `lng` when the short path does not apply, for a key context of kind
-`M`. -/
-theorem sealMW_wp (hF : ShortFacts) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) {pw gh lng : Prog isa}
-    (hpw : PowOk M pw gh) (hlng : SealLongOk M lng) {s : State} (hp : (Proof.AesGcm.sealX86_64M M).pre s) :
-    WP isa (Impl.AesGcm.X86_64.Short.«seal» (v.withBlk B) pw gh lng) s fun s' =>
-      gprPreserved s s' ∧ Proof.AesGcm.sealX86_64.post s s' :=
-  sealM_of hp (sealMid_ok hF hpw hlng)
-
-/-- `vg_aes_gcm_seal` with the short path, for a key context of kind `M`. -/
-theorem sealM_wp (hF : ShortFacts) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) {s : State}
-    (hp : (Proof.AesGcm.sealX86_64M M).pre s) :
-    WP isa (Impl.AesGcm.X86_64.Short.«seal» (v.withBlk B)) s fun s' =>
-      gprPreserved s s' ∧ Proof.AesGcm.sealX86_64.post s s' :=
-  sealMW_wp hF v B (powOk_powers hF) (sealLongOk_sealLong hF v B) hp
 
 /-- What `open` needs of the code `lng` it runs when the short path does not
 apply, with a key context of kind `M`: what `openOk_ok` leaves, after the
@@ -669,12 +616,6 @@ theorem text_sm (g : Bool) (C : OneCtx s₀ k Ctx W SP Np A D nl al n) (hn5 : n 
         rw [g₂ _ (by decide) (by decide) (by decide) (by decide),
           g₁ _ (by decide) (by decide) (by decide) (by decide)])
     (rd₂.trans rd₁) (wr₂.trans wr₁), fun r hr l hl => by rw [z₂ r hr l hl, z₁]⟩
-
-theorem text_sj (g : Bool) (C : OneCtx s₀ k Ctx W SP Np A D nl al n) (hn5 : n < 512)
-    (h32 : nb16 al + nb16 n < 32) (S : SJ s₀ Ctx W SP A D R al n J tl s) :
-    WP isa (.seq (.block textArgs) (xorText g)) s (SJ s₀ Ctx W SP A D R al n J tl) :=
-  WP.mono (text_sm g C hn5 h32 S.sm) fun _ ⟨S', z⟩ =>
-    ⟨S', fun l hl => by rw [z _ (by decide) l hl, S.z0 l hl], fun l hl => by rw [z _ (by decide) l hl, S.z1 l hl]⟩
 
 theorem copyCG_sj (C : OneCtx s₀ k Ctx W SP Np A D nl al n)
     (h32 : nb16 al + nb16 n < 32) (S : SJ s₀ Ctx W SP A D R al n J tl s) :
@@ -1050,30 +991,6 @@ theorem keystream_rel (hR : R = 10 ∨ R = 12 ∨ R = 14) (h32 : nb16 al + nb16 
         · rw [h₁.2.2.2.2, h₂.2.2.2.2]) ⟨_, by taint_decide⟩)
     (fun _ h => keystream_sj C hR h32 h) (fun _ h => keystream_sj C' hR h32 h)
 
-theorem text_rel (g : Bool) (hn5 : n < 512) (h32 : nb16 al + nb16 n < 32) :
-    RelCT isa (fun s₁ s₂ => SJ s₀ Ctx W SP A D R al n J tl s₁ ∧ SJ s₀' Ctx W SP A D R al n J' tl' s₂)
-      (.seq (.block textArgs) (xorText g))
-      fun s₁ s₂ => SJ s₀ Ctx W SP A D R al n J tl s₁ ∧ SJ s₀' Ctx W SP A D R al n J' tl' s₂ := by
-  have h32' := h32
-  simp only [nb16] at h32'
-  have hlead : 4 * grp al n - (nb16 al + nb16 n + 1) < 4 := by simp only [grp, nb16]; omega_arith
-  have hw : ∀ {s₀ : State} {J : Block} {tl : BitVec 64} (s : State), SJ s₀ Ctx W SP A D R al n J tl s →
-      WP isa (.block textArgs) s fun t =>
-      t.gpr .rdi = W + BitVec.ofNat 64 (512 + 16 * (4 * grp al n - (nb16 al + nb16 n + 1) + nb16 al)) ∧
-        t.gpr .rsi = D ∧ t.gpr .rdx = W + BitVec.ofNat 64 1040 ∧ t.gpr .rcx = BitVec.ofNat 64 n := fun s h => by
-    obtain ⟨t, run, di, si, dx, cx, -⟩ := textArgs_ok s h.sm.env.r15 h.sm.env.perm.w h.sm.r296 h.sm.r272
-      h.sm.r200 h.sm.r208 (by omega_arith)
-    exact WP.of_runBlock ⟨t, run, di, si, dx, cx⟩
-  exact rel_next (rel_piece [.rdi, .rsi, .rdx, .rcx] (fun _ h => h.sm.env) (fun _ h => h.sm.env) (keepsEnv (by decide +kernel))
-      ⟨_, by taint_decide⟩ hw hw (fun _ _ h₁ h₂ r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl
-        · rw [h₁.1, h₂.1]
-        · rw [h₁.2.1, h₂.2.1]
-        · rw [h₁.2.2.1, h₂.2.2.1]
-        · rw [h₁.2.2.2, h₂.2.2.2]) (by cases g <;> exact ⟨_, by taint_decide⟩))
-    (fun _ h => text_sj g C hn5 h32 h) (fun _ h => text_sj g C' hn5 h32 h)
-
 /-- `copyCG`: its arguments loaded from `W`, then its tests are on the
 length and on `rdi`, and every address comes from `rdi`, `rsi` and `rcx`,
 the same in both runs. -/
@@ -1131,7 +1048,7 @@ theorem tagK_rel {s₀ s₀' : State} {Ctx W SP A D : Addr} {al n R : Nat} {J J'
 
 /-! ## The end of a long `seal` -/
 
-/-- What `finish`'s pieces keep, in each run: the rounds, and the address
+/-- What `finishWith`'s pieces keep, in each run: the rounds, and the address
 and the number of the bytes left. -/
 structure FinI (Ctx W SP D : Addr) (R r : Nat) (s : State) : Prop where
   env : Env Ctx (W + BitVec.ofNat 64 16) W SP s
@@ -1258,42 +1175,6 @@ def SealLongRel (M : Gcm.X86_64.Stitch.CtxMode) (lng : Prog isa) : Prop :=
     s₀.gpr .rdx = Np → (s₀.gpr .rcx).toNat = nl → (s₀.gpr .r9).toNat = al → (s₀.gpr .rsi).toNat = R →
     s₀'.gpr .rdx = Np → (s₀'.gpr .rcx).toNat = nl → (s₀'.gpr .r9).toNat = al → (s₀'.gpr .rsi).toNat = R →
     RelCT isa (fun s₁ s₂ => OneEntry s₀ Ctx W SP A D n s₁ ∧ OneEntry s₀' Ctx W SP A D n s₂) lng fun _ _ => True
-
-theorem sealLongRel_sealLong (hF : ShortFacts) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) :
-    SealLongRel M (Impl.AesGcm.X86_64.Short.sealLong (v.withBlk B)) :=
-  fun C C' X X' hNp hnl hal hR hNp' hnl' hal' hR' =>
-    (sealRunF_rel hF finKs_ksOk finKs_rel v B C C' X X' hNp hnl hal hR hNp' hnl' hal' hR').mono
-      (fun _ _ h => ⟨trivial, h⟩) fun _ _ h => h
-
-/-! ## `seal` -/
-
-/-- The short `seal` in two runs with the same public data. -/
-theorem sealShort_rel {pw gh : Prog isa} {tm tm' : Mem → Mem} (hpc : PowCT pw gh) {s₀ s₀' : State} {Ctx W SP Np A D : Addr} {nl al n R : Nat}
-    (C : OneCtx s₀ 4 Ctx W SP Np A D nl al n) (C' : OneCtx s₀' 4 Ctx W SP Np A D nl al n)
-    (hpw : PowFrom pw gh tm s₀ Ctx W SP D n) (hpw' : PowFrom pw gh tm' s₀' Ctx W SP D n)
-    (hNp : s₀.gpr .rdx = Np) (hnl : (s₀.gpr .rcx).toNat = nl) (hal : (s₀.gpr .r9).toNat = al)
-    (hR : (s₀.gpr .rsi).toNat = R)
-    (hNp' : s₀'.gpr .rdx = Np) (hnl' : (s₀'.gpr .rcx).toNat = nl) (hal' : (s₀'.gpr .r9).toNat = al)
-    (hR' : (s₀'.gpr .rsi).toNat = R) (hs : IsShort nl al n) :
-    RelCT isa (fun s₁ s₂ => OneEntry s₀ Ctx W SP A D n s₁ ∧ OneEntry s₀' Ctx W SP A D n s₂) (sealShort pw gh)
-      fun _ _ => True := by
-  obtain ⟨h12, hal5, hn5, h32, -⟩ := hs
-  subst h12
-  have hRr : R = 10 ∨ R = 12 ∨ R = 14 := hR ▸ C.rounds
-  have b0 := rel_next (rel_env_regs [.r12] (fun _ h => h.env) (fun _ h => h.env) (fun _ _ h₁ h₂ r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; rw [h₁.r12, h₂.r12, hNp, hNp'])
-        (c := .block (j012 ++ sizes)) ⟨_, by taint_decide⟩)
-      (G₁ := fun t => ∃ tl, SM s₀ Ctx W SP A D R al n (Spec.Gcm.j0 (ctxH s₀.mem Ctx) (bytesAt s₀.mem Np 12)) tl t)
-      (G₂ := fun t => ∃ tl, SM s₀' Ctx W SP A D R al n (Spec.Gcm.j0 (ctxH s₀'.mem Ctx) (bytesAt s₀'.mem Np 12)) tl t)
-      (fun s E => WP.mono (shortStart_ok C E hNp hnl rfl hal hal5 hn5) fun _ ⟨S, _, _⟩ => ⟨_, hR ▸ S⟩)
-      (fun s E => WP.mono (shortStart_ok C' E hNp' hnl' rfl hal' hal5 hn5) fun _ ⟨S, _, _⟩ => ⟨_, hR' ▸ S⟩)
-  refine RelCT.seq b0 ((RelCT.exists_ (P := fun (p : BitVec 64 × BitVec 64) s₁ s₂ =>
-      SM s₀ Ctx W SP A D R al n (Spec.Gcm.j0 (ctxH s₀.mem Ctx) (bytesAt s₀.mem Np 12)) p.1 s₁ ∧
-      SM s₀' Ctx W SP A D R al n (Spec.Gcm.j0 (ctxH s₀'.mem Ctx) (bytesAt s₀'.mem Np 12)) p.2 s₂) fun _ => ?_).mono
-    (fun _ _ ⟨⟨tl, h₁⟩, ⟨tl', h₂⟩⟩ => ⟨(tl, tl'), h₁, h₂⟩) fun _ _ h => h)
-  exact RelCT.seq (pw_rel C C' hpc hpw hpw' h32) (RelCT.seq (zeroG_rel C C') (RelCT.seq (copyA_rel C C' hal5 h32)
-    (RelCT.seq (keystream_rel C C' hRr h32) (RelCT.seq (text_rel C C' true hn5 h32)
-    (RelCT.seq (RelCT.seq (lens_rel C C' hal5 hn5 h32) (gh_rel C C' hpc.gh hpw.gh hpw'.gh h32)) tagK_rel)))))
 
 /-! ## `open` -/
 
@@ -1434,63 +1315,6 @@ theorem openShort_rel (hF : ShortFacts) {pw gh : Prog isa} {tm tm' : Mem → Mem
 
 /-! ## The functions -/
 
-def BoundedRel (M : Gcm.X86_64.Stitch.CtxMode) (lng : Prog isa) : Prop :=
-  ∀ {s₀ s₀' : State} {Ctx W SP Np A D : Addr} {nl al n R : Nat},
-    OneCtx s₀ 4 Ctx W SP Np A D nl al n → OneCtx s₀' 4 Ctx W SP Np A D nl al n →
-    CtxExt M Ctx (W + BitVec.ofNat 64 16) W SP D n s₀ → CtxExt M Ctx (W + BitVec.ofNat 64 16) W SP D n s₀' →
-    s₀.gpr .rdx = Np → (s₀.gpr .rcx).toNat = nl → (s₀.gpr .r9).toNat = al → (s₀.gpr .rsi).toNat = R →
-    s₀'.gpr .rdx = Np → (s₀'.gpr .rcx).toNat = nl → (s₀'.gpr .r9).toNat = al → (s₀'.gpr .rsi).toNat = R →
-    IsShort nl al n → RelCT isa (fun s₁ s₂ => OneEntry s₀ Ctx W SP A D n s₁ ∧ OneEntry s₀' Ctx W SP A D n s₂) lng fun _ _ => True
-
-/-- `vg_aes_gcm_seal` with the short path, the table of powers from `pw`,
-and `lng` when the short path does not apply, in two runs. -/
-theorem sealWith_rel (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M)
-    {body lng : Prog isa} (hbody : BoundedOk M body) (hct : BoundedRel M body) (hlng : SealLongOk M lng)
-    (hlr : SealLongRel M lng) {s₀ s₀' : State}
-    (hp : (Proof.AesGcm.sealX86_64M M).pre s₀) (hp' : (Proof.AesGcm.sealX86_64M M).pre s₀')
-    (hq : Proof.AesGcm.sealX86_64.pub s₀ s₀') :
-    RelCT isa (fun s₁ s₂ => s₁ = s₀ ∧ s₂ = s₀') (Impl.AesGcm.X86_64.Short.«seal» (v.withBlk B) (lng := lng) (shortBody := body))
-      fun _ _ => True :=
-  sealM_relOf hp hp' hq (sealMid_with hbody hlng) fun {Ctx W SP _ A D nl al n _} C C' X X' hNp hnl hal hR hNp' hnl' hal' hR' => by
-    have hlt := C.data.ok.lt
-    have hw : ∀ {s₀ : State} {Np : Addr} (C : OneCtx s₀ 4 Ctx W SP Np A D nl al n), (s₀.gpr .rcx).toNat = nl →
-        (s₀.gpr .r9).toNat = al → ∀ s, OneEntry s₀ Ctx W SP A D n s →
-        WP isa cond s fun u => u.zf = some (decide ¬IsShort nl al n) ∧ OneEntry s₀ Ctx W SP A D n u :=
-      fun C hnl hal s h => WP.mono (condE_ok C h hnl hal) fun _ ⟨z, E, _⟩ => ⟨z, E⟩
-    have c := rel_next ((cond_rel (F₁ := OneEntry s₀ Ctx W SP A D n) (F₂ := OneEntry s₀' Ctx W SP A D n)
-        (fun _ h => condS_of h hnl hal) (fun _ h => condS_of h hnl' hal')
-        (by rw [← hnl]; exact BitVec.isLt _) (by rw [← hal]; exact BitVec.isLt _) (by omega_arith)))
-      (hw C hnl hal) (hw C' hnl' hal')
-    refine RelCT.seq (c.mono (fun _ _ h => ⟨h.2.1, h.2.2⟩) fun _ _ h => h) (rel_ite_e (fun _ _ h => by rw [h.1.1, h.2.1])
-      ((hlr C C' X X' hNp hnl hal hR hNp' hnl' hal' hR').mono
-        (fun _ _ h => ⟨h.1.1.2, h.1.2.2⟩) fun _ _ h => h) ?_)
-    by_cases hs : IsShort nl al n
-    · exact (hct C C' X X' hNp hnl hal hR hNp' hnl' hal' hR' hs).mono
-        (fun _ _ h => ⟨h.1.1.2, h.1.2.2⟩) fun _ _ h => h
-    · exact RelCT.of_false fun _ _ h => by have := h.1.1.1.symm.trans h.2; simp [hs] at this
-
-/-- `vg_aes_gcm_seal` with the short path, the table of powers from `pw`,
-and `lng` when the short path does not apply, in two runs. -/
-theorem sealMW_rel (hF : ShortFacts) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M)
-    {pw gh lng : Prog isa} (hpw : PowOk M pw gh) (hpc : PowCT pw gh) (hlng : SealLongOk M lng)
-    (hlr : SealLongRel M lng) {s₀ s₀' : State}
-    (hp : (Proof.AesGcm.sealX86_64M M).pre s₀) (hp' : (Proof.AesGcm.sealX86_64M M).pre s₀')
-    (hq : Proof.AesGcm.sealX86_64.pub s₀ s₀') :
-    RelCT isa (fun s₁ s₂ => s₁ = s₀ ∧ s₂ = s₀') (Impl.AesGcm.X86_64.Short.«seal» (v.withBlk B) pw gh lng)
-      fun _ _ => True :=
-  sealWith_rel v B (fun C X E hNp hnl hal h =>
-    sealShort_ok hF C (hpw X).choose_spec E hNp hnl hal h.1 h.2.1 h.2.2.1 h.2.2.2.1)
-    (fun C C' X X' => sealShort_rel hpc C C' (hpw X).choose_spec (hpw X').choose_spec)
-    hlng hlr hp hp' hq
-
-theorem sealM_rel (hF : ShortFacts) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) {s₀ s₀' : State}
-    (hp : (Proof.AesGcm.sealX86_64M M).pre s₀) (hp' : (Proof.AesGcm.sealX86_64M M).pre s₀')
-    (hq : Proof.AesGcm.sealX86_64.pub s₀ s₀') :
-    RelCT isa (fun s₁ s₂ => s₁ = s₀ ∧ s₂ = s₀') (Impl.AesGcm.X86_64.Short.«seal» (v.withBlk B))
-      fun _ _ => True :=
-  sealMW_rel hF v B (powOk_powers hF) (powers_ct hF) (sealLongOk_sealLong hF v B) (sealLongRel_sealLong hF v B)
-    hp hp' hq
-
 /-- What `open` needs of the code `lng` it runs when the short path does not
 apply, in two runs: what `openOk_rel` gives. -/
 def LongRel (M : Gcm.X86_64.Stitch.CtxMode) (lng : Prog isa) : Prop :=
@@ -1555,10 +1379,5 @@ theorem openMW_ct (hF : ShortFacts) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode
     ConstantTime isa (Proof.AesGcm.openX86_64M M).pre Proof.AesGcm.openX86_64.pub
       (Impl.AesGcm.X86_64.Short.«open» (v.withBlk B) pw lng gh) :=
   ct_of_rel fun _ _ hp hp' hq => openMW_rel hF v B hpw hpc hlr hp hp' hq
-
-theorem openM_ct (hF : ShortFacts) (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) :
-    ConstantTime isa (Proof.AesGcm.openX86_64M M).pre Proof.AesGcm.openX86_64.pub
-      (Impl.AesGcm.X86_64.Short.«open» (v.withBlk B)) :=
-  openMW_ct hF v B (powOk_powers hF) (powers_ct hF) (longRel_openLong v B)
 
 end VG.Proof.AesGcm.X86_64.Short

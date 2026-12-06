@@ -137,21 +137,6 @@ def streamVerifyScratchContract {M : ISA} (A : Abi M) (stack : Nat := 0) (n : Na
       streamVerifyRoundsPost A.ptrBits ctx rounds state aadLen textLen tag tagLen)
     (writeArgs := true) (stack := stack)
 
-/-- `vg_aes_gcm_seal` with `work: *mut [u64; 320]`. -/
-def sealScratchSig (n : Nat := 320) : Sig where
-  params := [("ctx", .array false .u64 32), ("rounds", .int .usize true),
-    ("nonce", .slice false .u8 "nonce_len"), ("aad", .slice false .u8 "aad_len"),
-    ("data", .slice true .u8 "len"), ("tag", .array true .u8 16), ("work", .array true .u64 n)]
-
-/-- `sealRoundsContract`, whatever `work` is. -/
-def sealScratchContract {M : ISA} (A : Abi M) (stack : Nat := 0) (n : Nat := 320) : Contract M :=
-  (sealScratchSig n).contract A
-    (pre := fun ctx rounds nonce nonceLen aad aadLen data len tag _work =>
-      sealPre A.ptrBits ctx rounds nonce nonceLen aad aadLen data len tag)
-    (post := fun ctx rounds nonce nonceLen aad aadLen data len tag _work =>
-      sealRoundsPost A.ptrBits ctx rounds nonce nonceLen aad aadLen data len tag)
-    (writeArgs := true) (stack := stack)
-
 /-- `vg_aes_gcm_open` with `work: *mut [u64; 320]`. -/
 def openScratchSig (n : Nat := 320) : Sig where
   params := [("ctx", .array false .u64 32), ("rounds", .int .usize true),
@@ -527,68 +512,6 @@ theorem streamVerifyPost_local : ∀ vs m₁ m₂ m' r, vs.length = (streamVerif
   rw [e₁, e₂] at hr
   exact h hn iv a c (streamRepr_congr (fun i hi => (hs i (by omega_using [hi])).symm) hr) hl hc'
 
-theorem sealPre_local : ∀ vs m₁ m₂, vs.length = (sealSig.words pb).length →
-    (∀ b ∈ Sig.bufs sealSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-    Curry.apply (sealSig.words pb) (sealPre pb) vs m₁ →
-      Curry.apply (sealSig.words pb) (sealPre pb) vs m₂ := by
-  intro vs _ _ hlen _ h
-  obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 8) hlen
-  replace hlen := Nat.succ.inj hlen
-  iterate 8
-    obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-  obtain rfl := List.eq_nil_of_length_eq_zero hlen
-  exact h
-
-theorem sealPost_local : ∀ vs m₁ m₂ m' r, vs.length = (sealSig.words pb).length →
-    (∀ b ∈ Sig.bufs sealSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-    Curry.apply (sealSig.words pb) (sealRoundsPost pb) vs m₁ m' r →
-      Curry.apply (sealSig.words pb) (sealRoundsPost pb) vs m₂ m' r := by
-  intro vs m₁ m₂ m' r hlen hb h
-  obtain ⟨ctx, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 8) hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨rd, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨nonce, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨nl, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨aad, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨al, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨data, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨len, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain rfl := List.eq_nil_of_length_eq_zero hlen
-  simp only [sealSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
-  have hc := agree_of hb.1
-  have hn := agree_of hb.2.1
-  have ha := agree_of hb.2.2.1
-  have hd := agree_of hb.2.2.2.1
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
-    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr] (sealRoundsPost pb) _ m₁ m' r at h
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
-    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr] (sealRoundsPost pb) _ m₂ m' r
-  dsimp only [Curry.apply, sealRoundsPost, ArgWord.ofRaw] at h ⊢
-  intro hr
-  have hr' := le15 hr
-  have := Nat.mod_le nl.toNat (2 ^ pb)
-  have := Nat.mod_le al.toNat (2 ^ pb)
-  have := Nat.mod_le len.toNat (2 ^ pb)
-  rw [ctxCiph_congr hr' fun i hi => hc i (by omega_using [hi]), ctxH_congr fun i hi => hc i (by omega_using [hi]),
-    bytesAt_congr (n := (nl.setWidth pb).toNat) fun i hi => hn i (by
-      rw [BitVec.toNat_setWidth] at hi; omega_arith),
-    bytesAt_congr (n := (al.setWidth pb).toNat) fun i hi => ha i (by
-      rw [BitVec.toNat_setWidth] at hi; omega_arith),
-    bytesAt_congr (p := data) (n := (len.setWidth pb).toNat) fun i hi => hd i (by
-      rw [BitVec.toNat_setWidth] at hi; omega_using [this, hi])]
-  exact h hr
-
 theorem openPre_local : ∀ vs m₁ m₂, vs.length = (openSig.words pb).length →
     (∀ b ∈ Sig.bufs openSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
     Curry.apply (openSig.words pb) (openPre pb) vs m₁ →
@@ -893,46 +816,6 @@ theorem streamVerifyPostOut_local : ∀ vs m m₁ m₂ r, vs.length = (streamVer
     (streamVerifyRoundsPost pb) _ m m₂ r
   dsimp only [Curry.apply, streamVerifyRoundsPost, ArgWord.ofRaw] at h ⊢
   exact h
-
-/-- `sealRoundsPost` reads the memory on return only within the buffers. -/
-theorem sealPostOut_local : ∀ vs m m₁ m₂ r, vs.length = (sealSig.words pb).length →
-    (∀ b ∈ Sig.bufs sealSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-    Curry.apply (sealSig.words pb) (sealRoundsPost pb) vs m m₁ r →
-      Curry.apply (sealSig.words pb) (sealRoundsPost pb) vs m m₂ r := by
-  intro vs m m₁ m₂ r hlen hb h
-  obtain ⟨ctx, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 8) hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨rd, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨nonce, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨nl, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨aad, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨al, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨data, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨len, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain ⟨tag, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-  replace hlen := Nat.succ.inj hlen
-  obtain rfl := List.eq_nil_of_length_eq_zero hlen
-  simp only [sealSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-    forall_eq, Elem.size, Nat.mul_one] at hb
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr]
-    (sealRoundsPost pb) _ m m₁ r at h
-  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr]
-    (sealRoundsPost pb) _ m m₂ r
-  dsimp only [Curry.apply, sealRoundsPost, ArgWord.ofRaw] at h ⊢
-  intro hr
-  have := Nat.mod_le len.toNat (2 ^ pb)
-  rw [bytesAt_congr (m₁ := m₁) (m₂ := m₂) (p := data) (n := (len.setWidth pb).toNat) fun i hi =>
-      agree_of hb.2.2.2.1 i (by rw [BitVec.toNat_setWidth] at hi; omega_using [this, hi]),
-    bytesAt_congr (m₁ := m₁) (m₂ := m₂) (p := tag) (n := 16) fun i hi =>
-      agree_of hb.2.2.2.2 i (by omega_using [hi])]
-  exact h hr
 
 /-- `openRoundsPost` reads the memory on return only within the buffers. -/
 theorem openPostOut_local : ∀ vs m m₁ m₂ r, vs.length = (openSig.words pb).length →

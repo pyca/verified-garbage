@@ -36,16 +36,6 @@ open VG.Spec.Aes (bytesAt)
 open VG.Spec.Gcm (Block blockAt blocksAt ghashFrom ctr32 aesWith)
 open VG.Proof.Aes.AArch64 (Ctr32Impl)
 
-/-- An implementation of `vg_ghash_prepared` on AArch64, which reads the
-powers of `H` from a prepared context. -/
-structure GhashPreparedImpl where
-  fn : Fn
-  noFrames : fn.code.noFrames = true
-  ok : ∀ s, Proof.Gcm.ghashPreparedAArch64.pre s →
-    ∃ t s', Exec isa fn.code s t s' ∧ abiPreserved s s' ∧ Proof.Gcm.ghashPreparedAArch64.post s s'
-  ct : ConstantTime isa Proof.Gcm.ghashPreparedAArch64.pre Proof.Gcm.ghashPreparedAArch64.pub fn.code
-  keepsV : fn.code.allInstrs keepsV = true
-
 /-- An implementation of `vg_ghash_with_powers` on AArch64. -/
 structure GhashWithImpl where
   fn : Fn
@@ -76,9 +66,6 @@ structure GhashImpl where
   /-- Whether its CPUs have PMULL, which `seal`'s path for TLS records
   (`Impl/AesGcm/AArch64/Fast.lean`) runs inline. -/
   pmull : Bool := false
-  /-- Its `vg_ghash_prepared`, if it has one, which `vg_aes_gcm_seal_prepared`
-  calls on the path for TLS records. -/
-  prepared : Option GhashPreparedImpl := none
   /-- Its `vg_ghash_with_powers`, if it has one, which the `*_with_powers`
   functions call on the path for TLS records. -/
   withPowers : Option GhashWithImpl := none

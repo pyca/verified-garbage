@@ -1020,9 +1020,7 @@ theorem openBs_framed [VG.Proof.Gcm.RISCV64.GhashLaw] :
     (fun vs m m₁ m₂ r hl _ => Proof.AesGcm.openBitslicedPostOut_local _ vs m m₁ m₂ r hl)
     openBsFrameSat_pre (hleak := Proof.AesGcm.openBitslicedLeak_local _)
 
-/-! ## Without secret residue
-
-As `seal_bitsliced`'s (`OneBs.lean`). -/
+/-! ## Without secret residue -/
 
 open VG.RISCV64.Scrub
 

@@ -251,37 +251,6 @@ def onePub (n : Nat) (s₁ s₂ : State) : Prop :=
   s₁.sp = s₂.sp ∧ s₁.gpr .r0 = s₂.gpr .r0 ∧ s₁.gpr .r1 = s₂.gpr .r1 ∧ s₁.gpr .r2 = s₂.gpr .r2 ∧
     s₁.gpr .r3 = s₂.gpr .r3 ∧ ∀ i < n, arg s₁ i = arg s₂ i
 
-/-- What `vg_aes_gcm_seal` needs: `(ctx = r0, rounds = r1, nonce = r2, nonce_len = r3, aad = [sp],
-aad_len = [sp + 4], data = [sp + 8], len = [sp + 12], tag = [sp + 16], work = [sp + 20])`. -/
-def sealPreArm (s : State) : Prop :=
-  let ctx : Region := ⟨State.addr (s.gpr .r0), 256⟩
-  let nonce : Region := ⟨State.addr (s.gpr .r2), (s.gpr .r3).toNat⟩
-  let aad : Region := ⟨State.addr (arg s 0), (arg s 1).toNat⟩
-  let data : Region := ⟨State.addr (arg s 2), (arg s 3).toNat⟩
-  let tag : Region := ⟨State.addr (arg s 4), 16⟩
-  let work : Region := ⟨State.addr (arg s 5), 2560⟩
-  s.rd = [ctx, nonce, aad, args s 6] ∧ s.wr = [data, tag, work] ∧
-    ctx.Disjoint data ∧ ctx.Disjoint tag ∧ ctx.Disjoint work ∧ nonce.Disjoint data ∧ nonce.Disjoint tag ∧
-    nonce.Disjoint work ∧ aad.Disjoint data ∧ aad.Disjoint tag ∧ aad.Disjoint work ∧
-    data.Disjoint tag ∧ data.Disjoint work ∧ data.Disjoint (args s 6) ∧ tag.Disjoint work ∧
-    tag.Disjoint (args s 6) ∧ work.Disjoint (args s 6) ∧
-    (bel s).Disjoint ctx ∧ (bel s).Disjoint nonce ∧ (bel s).Disjoint aad ∧ (bel s).Disjoint data ∧
-    (bel s).Disjoint tag ∧ (bel s).Disjoint work ∧
-    (s.gpr .r0).toNat + 256 ≤ 2 ^ 32 ∧ (s.gpr .r2).toNat + (s.gpr .r3).toNat ≤ 2 ^ 32 ∧
-    (arg s 0).toNat + (arg s 1).toNat ≤ 2 ^ 32 ∧ (arg s 2).toNat + (arg s 3).toNat ≤ 2 ^ 32 ∧
-    (arg s 4).toNat + 16 ≤ 2 ^ 32 ∧ (arg s 5).toNat + 2560 ≤ 2 ^ 32 ∧ 8 ≤ s.sp.toNat ∧
-    s.sp.toNat + 24 ≤ 2 ^ 32 ∧ roundsOk s
-
-/-- `vg_aes_gcm_seal`. -/
-def sealArm : Contract isa where
-  pre := sealPreArm
-  post s s' :=
-    encryptWith (ctxCiph s.mem (State.addr (s.gpr .r0)) (s.gpr .r1).toNat) (ctxH s.mem (State.addr (s.gpr .r0))) 16
-        (bytesAt s.mem (State.addr (s.gpr .r2)) (s.gpr .r3).toNat) (bytesAt s.mem (State.addr (arg s 2)) (arg s 3).toNat)
-        (bytesAt s.mem (State.addr (arg s 0)) (arg s 1).toNat) =
-      (bytesAt s'.mem (State.addr (arg s 2)) (arg s 3).toNat, bytesAt s'.mem (State.addr (arg s 4)) 16)
-  pub := onePub 6
-
 /-- What `vg_aes_gcm_open` needs: `(ctx = r0, rounds = r1, nonce = r2, nonce_len = r3, aad = [sp],
 aad_len = [sp + 4], data = [sp + 8], len = [sp + 12], tag = [sp + 16], tag_len = [sp + 20],
 work = [sp + 24])`. -/
@@ -349,24 +318,6 @@ theorem streamVerifyPreArm.fin {s : State} (h : streamVerifyPreArm s) : finPre 7
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
   · exact sa.symm
-  · exact wa.symm
-
-theorem sealPreArm.one {s : State} (h : sealPreArm s) : onePre 6 5 s := by
-  sig_split h
-  rename_i hrd hwr cd hdrop3 cw nd hdrop6 nw ad hdrop9 aw hdrop11 dw da hdrop14 ta wa bc bn ba bd hdrop21 bw
-    fc fn fa fd hdrop27 fw sp8 spf
-  clear hdrop3 hdrop6 hdrop9 hdrop11 hdrop14 hdrop21 hdrop27
-  have hR := h
-  clear h
-  refine ⟨⟨by rw [hrd]; simp, by rw [hrd]; simp, by rw [hrd]; simp, by rw [hrd]; simp⟩,
-    ⟨List.mem_append_right _ (by rw [hwr]; simp), by rw [hwr]; simp, fun r hr => ?_⟩,
-    fun _ => cd, cw, fun _ => nd, nw, fun _ => ad, aw, dw, fun _ => da, wa, bc, bn, ba, bd, bw, fc, fn, fa, fd, fw, sp8, spf,
-    hR⟩
-  rw [hwr] at hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl
-  · exact da.symm
-  · exact ta.symm
   · exact wa.symm
 
 theorem openPreArm.one {s : State} (h : openPreArm s) : onePre 7 6 s := by

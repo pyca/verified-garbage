@@ -14,7 +14,7 @@ lengths block), with some text or more than 16 bytes of additional data,
 which needs no call. The others take the path of the other instances
 (`Impl.AesGcm.X86_64.seal`, `open`), but for `seal`'s end: after the whole
 blocks, the bytes left, the lengths block and the tag take no calls either
-(`finish`).
+(`finishWith`).
 
 GHASH over the `m` blocks `X₁ … Xₘ` is `Σ Xᵢ · Hᵐ⁺¹⁻ⁱ`, so the short path
 computes the powers `H'` … `H'ᵐ'` once (`H'ᵏ = Hᵏ · x⁻¹`, `m'` the multiple
@@ -451,7 +451,7 @@ def openShort (pw : Prog isa := powers) (gh : Prog isa := ghash) : Prog isa :=
 After `oneBlocks`, the other instances encrypt the `r = len mod 16` bytes
 left with a call of `vg_aes_ctr32`, and hash them, the lengths block and the
 tag's counter block with calls of `vg_ghash` and `vg_aes_ctr32`, one after
-the other. `finish` does it without calls: `H'` and `H'²` in SSE
+the other. `finishWith` does it without calls: `H'` and `H'²` in SSE
 (`vg_ghash_pclmul`'s code), `J₀` and the counter block encrypted together in
 two lanes of `zmm5` into `K` (`K[0]` masks the tag, `K[1]` the bytes left),
 the bytes left encrypted in place and copied to `G[0]`, which was zeroed
@@ -518,9 +518,6 @@ def finishWith (ks : Prog isa) : Prog isa :=
       (.seq (.block finTextArgs)
         (.seq (xorText true) (.block (finLens ++ finGh2 ++ tagK 0)))))))
 
-/-- `finishWith` the keystream of `finKs`, in two lanes of `zmm5`. -/
-def finish : Prog isa := finishWith finKs
-
 /-- `H'` into `xmm3` and `H'²` into `xmm6` from a prepared key context
 (`VG.Spec.Gcm.PreparedPowersRepr`), which keeps them at `ctx + 272` and
 `ctx + 256`, with the constants in `xmm0` and `xmm1`. -/
@@ -556,18 +553,6 @@ def finKsA : Prog isa :=
       (.block [.movdquStore (at_ .r15 kO) .xmm5, .movdquStore (at_ .r15 (kO + 16)) .xmm7]))
 
 variable (c : Callees)
-
-/-- The other instances' body of `seal`, after the entry: the tag at `W`. -/
-def sealLong : Prog isa := .seq (oneAad c) (.seq (oneBlocks c.enc) finish)
-
-/-- `seal` with the short path (`cond`), with the table of powers from `pw`
-and GHASH by `gh`, or else `lng` (the other instances' body, `sealLong`, by
-default). -/
-def «seal» (pw : Prog isa := powers) (gh : Prog isa := ghash) (lng : Prog isa := sealLong c)
-    (shortBody : Prog isa := sealShort pw gh) : Prog isa :=
-  .seq (.block (oneEntry 32))
-    (.seq (.seq cond (.ite .e lng shortBody))
-      (.seq (.block (tagOut (at_ .rsp 24))) (.block restore)))
 
 /-- The other instances' body of `open`, after the entry and `tagLenOk`. -/
 def openLong : Prog isa :=

@@ -308,9 +308,6 @@ theorem d_w'n {d k : Nat} (hd : d + k ≤ p.Wn) : (⟨p.D, p.n⟩ : Region).Disj
 theorem d_w' {d k : Nat} (hd : d + k ≤ 1760) : (⟨p.D, p.n⟩ : Region).Disjoint ⟨p.W + BitVec.ofNat 64 d, k⟩ :=
   L.d_w.sub_right (wSub (by have := L.hWn; omega))
 
-theorem t_w'n {d k : Nat} (hd : d + k ≤ p.Wn) : (⟨p.T, 16⟩ : Region).Disjoint ⟨p.W + BitVec.ofNat 64 d, k⟩ :=
-  L.t_w.sub_right (wSub hd)
-
 theorem t_w' {d k : Nat} (hd : d + k ≤ 1760) : (⟨p.T, 16⟩ : Region).Disjoint ⟨p.W + BitVec.ofNat 64 d, k⟩ :=
   L.t_w.sub_right (wSub (by have := L.hWn; omega))
 

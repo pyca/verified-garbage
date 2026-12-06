@@ -20,16 +20,15 @@ meta import VerifiedGarbage.Proof.AesGcm.ScratchPowers8
 meta import VerifiedGarbage.Proof.Framework.Contract
 
 /-!
-# `vg_aes_gcm_{seal,open,open_to}_with_powers` from `vg_aes_gcm_{seal,open,open_to}` (AArch64)
+# `vg_aes_gcm_{open,open_to}_with_powers` from `vg_aes_gcm_{open,open_to}` (AArch64)
 
-For implementations without code that reads the powers, `seal_with_powers`,
-`open_with_powers` and `open_to_with_powers` are `seal`, `open` and
-`open_to`: the same code, which never
-reads the powers' buffer, its address the stack argument after theirs.
+For implementations without code that reads the powers, `open_with_powers`
+and `open_to_with_powers` are `open` and `open_to`: the same code, which
+never reads the powers' buffer, its address the stack argument after theirs.
 `AArch64.Verified.dropTrailingRo` moves their proofs to the contracts with
 the buffer, whose preconditions add the powers to theirs and whose
-postconditions and leaks are theirs (`Proof.Gcm.sealWithPowersContract`,
-`Proof.Gcm.openWithPowersContract`, `Proof.Gcm.openToWithPowersContract`).
+postconditions and leaks are theirs (`Proof.Gcm.openWithPowersContract`,
+`Proof.Gcm.openToWithPowersContract`).
 -/
 
 @[expose] public section

@@ -511,11 +511,6 @@ def oneCryptG : Bool → Prog isa
   | false => oneCrypt
   | true => .seq (.block dataArgsTo) cryptTo
 
-/-- `vg_aes_gcm_seal`, with `work = [sp + 20]`. -/
-def «seal» : Prog isa :=
-  .seq (.block (oneEntry 20))
-    (.seq oneAad (.seq oneCrypt (.seq (oneTag 0) (.seq (.block tagOut) (.block restore)))))
-
 /-! ## Decryption, in place or out of place
 
 `open` and `open_to` are one body (`openG`), but for where it decrypts to

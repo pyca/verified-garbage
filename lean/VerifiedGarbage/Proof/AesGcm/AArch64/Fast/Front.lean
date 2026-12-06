@@ -82,13 +82,6 @@ section
 variable {Wn : Nat} {Ctx St W SP : Addr} (L : Lay Wn Ctx St W)
 include L
 
-theorem slots_frontFrame' : ∀ r ∈ frontFrame' St W, (⟨W + BitVec.ofNat 64 216, 40⟩ : Region).Disjoint r := by
-  intro r hr
-  rcases List.mem_append.mp hr with hr | hr
-  · exact slots_j0Frame L r hr
-  · simp only [List.mem_singleton] at hr; subst hr
-    exact Offset.disjoint W (.inl (by decide)) (by decide) (by decide)
-
 omit L in
 /-- `j012` writes only `x9`–`x12` of the registers. -/
 theorem fixedNonce_others {k : Reg → BitVec 64} {H : Block} {Np : Addr} {s : State} (h : FixedNonceIn Wn Ctx St W SP k H Np s) :

@@ -72,11 +72,6 @@ def encryptShort (ctrTo gh : Fn) (compact : Bool := false) : Prog isa :=
       (.seq (.seq (.block (ctrArgsTo compact)) (.call ctrTo.name ctrTo.code))
         (.seq (.block (ghArgsAt argDst compact)) (.call gh.name gh.code))))
 
-/-- Prepared encryption with a fused loop for messages of at least sixteen
-blocks. Both branches start with the same saved arguments. -/
-def encryptPrepared (ctrTo gh : Fn) (piece : Prog isa) (aligned : Bool) (minimum : Nat := 16) : Prog isa :=
-  .seq (.block BlocksTo.entry) (.seq (BlocksTo.stitchPart piece aligned true minimum) (encryptShort ctrTo gh))
-
 /-- Internal whole-block seal entry. The destination is in r10 for both
 layouts and the only stack argument is scratch. A fused loop that consumes
 the whole record returns without spilling the cursors or entering the tail. -/
