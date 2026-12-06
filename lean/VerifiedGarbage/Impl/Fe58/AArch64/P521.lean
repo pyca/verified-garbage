@@ -360,14 +360,14 @@ def select : List Instr :=
 /-- The entry's `y` negated if the digit is negative. -/
 def neg : List Instr := lod A 14 ++ bias 4 12 ++ [.movz .x T1 8 0, .subs .x T0 (B 0) T1] ++ (List.range 9).flatMap (fun i => [.sub .x T0 (biasR i) (A i), .csel .x (A i) (A i) T0]) ++ sto 14
 
-/-- 32 times the accumulator, and the next digit's multiple of `P`. -/
-def body : Prog isa :=
+/-- 32 times the accumulator, by the doubling `D`, and the next digit's multiple of `P`. -/
+def body (D : Prog isa := dbl1) : Prog isa :=
   .seq (.block ([.umov .x .x14 .v30 0, .umov .x .x15 .v30 1] ++ digit ++ select ++ neg ++ ([.vop (.ins .d2 .v30 0 .x14), .vop (.ins .d2 .v30 1 .x15)] : List Instr))) <|
-  .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq (steps (maddS 13 14)) (.block next)
+  .seq D <| .seq D <| .seq D <| .seq D <| .seq D <| .seq (steps (maddS 13 14)) (.block next)
 
 /-- `k P` for the scalar in slot 18 and the order in slot 19, or its negative: its `X` as the sum of slots 16 and 17, and of slots 18 and 19 its `Z²`. -/
-def mult : Prog isa :=
-  .seq (.block (digits 18 19 ++ cp 26 4 ++ cp 27 5 ++ one 6 ++ cnt 104)) <| .seq (.loop body (.nonzero .x T0)) <|
+def mult (D : Prog isa := dbl1) : Prog isa :=
+  .seq (.block (digits 18 19 ++ cp 26 4 ++ cp 27 5 ++ one 6 ++ cnt 104)) <| .seq (.loop (body D) (.nonzero .x T0)) <|
   .seq (steps [⟨7, .sc 1 6, none, .no⟩]) (.block (words 4 16 ++ words 7 18))
 
 end VG.Impl.Fe58.AArch64
