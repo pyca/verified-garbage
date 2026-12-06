@@ -799,8 +799,12 @@ pub(crate) mod vg_mldsa_bit_pack;
 pub(crate) mod vg_mldsa_bit_unpack;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa_expand_mask_poly.rs"]
-pub(crate) mod vg_mldsa_expand_mask_poly;
+#[path = "internal/vg_mldsa_expand_mask_from_17.rs"]
+pub(crate) mod vg_mldsa_expand_mask_from_17;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_expand_mask_x2_17.rs"]
+pub(crate) mod vg_mldsa_expand_mask_x2_17;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_high_bits.rs"]

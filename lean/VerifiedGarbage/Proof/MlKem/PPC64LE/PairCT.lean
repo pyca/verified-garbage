@@ -51,15 +51,17 @@ theorem kFrom_ct : ConstantTime isa kFrom.pre kFrom.pub sampleFrom :=
       s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
 
 /-- What the constant time of the function needs of the sampler `F`: its
-own, and that its public data are the arguments and the seed. -/
-structure FromCT {wd : Bool} (F : FromFn wd) : Prop where
+own, and that its public data are the arguments and what `pb` says of the
+seeds (`Eq`: the seeds; `fun _ _ => True`: nothing of them). -/
+structure FromCT {wd : Bool} (F : FromFn wd) (pb : List Byte → List Byte → Prop) : Prop where
   ct : ConstantTime isa F.k.pre F.k.pub F.code
-  pub : ∀ a b, regsEq [.r3, .r4, .r5] a b → FB wd a = FB wd b → F.k.pub a b
+  pub : ∀ a b, regsEq [.r3, .r4, .r5] a b → pb (FB wd a) (FB wd b) → F.k.pub a b
 
-theorem mlkemFrom_ct : FromCT mlkemFrom := ⟨kFrom_ct, fun _ _ hr hb => ⟨hr, hb⟩⟩
+theorem mlkemFrom_ct : FromCT mlkemFrom Eq := ⟨kFrom_ct, fun _ _ hr hb => ⟨hr, hb⟩⟩
 
-/-- Two runs, from states that agree on the public data. -/
-structure Two (wd : Bool) (s₁ s₂ : State) : Prop where
+/-- Two runs, from states that agree on the public data, with `pb` of
+their seeds. -/
+structure Two (wd : Bool) (pb : List Byte → List Byte → Prop) (s₁ s₂ : State) : Prop where
   hp₁ : Pre wd s₁
   hp₂ : Pre wd s₂
   sp : s₁.sp = s₂.sp
@@ -67,11 +69,11 @@ structure Two (wd : Bool) (s₁ s₂ : State) : Prop where
   o0 : s₁.gpr .r4 = s₂.gpr .r4
   o1 : s₁.gpr .r5 = s₂.gpr .r5
   scr : s₁.gpr .r6 = s₂.gpr .r6
-  B0 : B wd s₁ 0 = B wd s₂ 0
-  B1 : B wd s₁ 1 = B wd s₂ 1
+  B0 : pb (B wd s₁ 0) (B wd s₂ 0)
+  B1 : pb (B wd s₁ 1) (B wd s₂ 1)
 
 section
-variable {wd : Bool} {s₁ s₂ : State} (h : Two wd s₁ s₂)
+variable {wd : Bool} {pb : List Byte → List Byte → Prop} {s₁ s₂ : State} (h : Two wd pb s₁ s₂)
 include h
 
 theorem env_sp {a b : State} (ha : Env wd s₁ a) (hb : Env wd s₂ b) : a.sp = b.sp := by
@@ -169,11 +171,11 @@ theorem xof_ct {nb : Nat} (hnb0 : 0 < nb) (hnb : 840 + rate wd * nb ≤ 2048) :
   · exact RelCT.of_false fun _ _ hab => ht hab.1
 
 /-- The sampler `F`, from the same arguments and seeds in both runs. -/
-theorem fromCall_ct {F : FromFn wd} (hF : FromCT F) {so sc k : Nat} {O : State → Addr} (hO : O s₁ = O s₂)
+theorem fromCall_ct {F : FromFn wd} (hF : FromCT F pb) {so sc k : Nat} {O : State → Addr} (hO : O s₁ = O s₂)
     {G : State → State → Prop}
     (hG : ∀ s₀ t, G s₀ t → Env wd s₀ t ∧ FromArgs wd s₀ t so sc (O s₀) (rate wd * F.nb) ∧
       Spec.Sha3.bytesAt t.mem (S s₀ + BitVec.ofNat 64 so) (seedLen wd) = B wd s₀ k)
-    (hB : B wd s₁ k = B wd s₂ k) :
+    (hB : pb (B wd s₁ k) (B wd s₂ k)) :
     RelCT isa (fun a b => G s₁ a ∧ G s₂ b) (.call F.name F.code) fun _ _ => True := by
   have eS : S s₂ = S s₁ := h.scr.symm
   refine RelCT.call F.k_ok hF.ct (fromRd wd s₁ so) (fromWr s₁ sc (O s₁)) fun a b ⟨fa, fb⟩ => ?_
@@ -193,10 +195,10 @@ theorem fromCall_ct {F : FromFn wd} (hF : FromCT F) {so sc k : Nat} {O : State �
     · rw [gpr_ce a _ _ (by decide), gpr_ce b _ _ (by decide), aa.g3, ab.g3, eS]
     · rw [gpr_ce a _ _ (by decide), gpr_ce b _ _ (by decide), aa.g4, ab.g4, hO]
     · rw [gpr_ce a _ _ (by decide), gpr_ce b _ _ (by decide), aa.g5, ab.g5, eS]
-  · rw [va.2.2.1, vb.2.2.1, ba, bb, hB]
+  · rw [va.2.2.1, vb.2.2.1, ba, bb]; exact hB
 
 /-- Both streams' sampling, in both runs. -/
-theorem streams_ct {F : FromFn wd} (hF : FromCT F) :
+theorem streams_ct {F : FromFn wd} (hF : FromCT F pb) :
     RelCT isa (fun a b => XInv wd s₁ F.nb F.nb a ∧ XInv wd s₂ F.nb F.nb b) (streamsOf wd (.call F.name F.code))
       fun a b => SDone F s₁ a ∧ SDone F s₂ b := by
   have hp₁ := h.hp₁
@@ -214,7 +216,7 @@ theorem streams_ct {F : FromFn wd} (hF : FromCT F) :
   exact fromCall_ct h hF (so := oSeed1 wd) (sc := 2048) (k := 1) (O := O1) h.o1 (fun _ _ hf => ⟨hf.env, hf.args, hf.seed1⟩)
     h.B1
 
-theorem all_ct {F : FromFn wd} (hF : FromCT F) :
+theorem all_ct {F : FromFn wd} (hF : FromCT F pb) :
     RelCT isa (fun a b => a = s₁ ∧ b = s₂) (samplePairOf wd F.nb (.call F.name F.code)) fun _ _ => True := by
   refine RelCT.seq (R := fun a b => Entered wd s₁ a ∧ Entered wd s₂ b) (relct_wp (enter_ct h) fun a b hab =>
     ⟨by rw [hab.1]; exact enter_ok h.hp₁, by rw [hab.2]; exact enter_ok h.hp₂⟩) ?_
@@ -224,12 +226,29 @@ theorem all_ct {F : FromFn wd} (hF : FromCT F) :
 
 end
 
-theorem kPairOf_ct {wd : Bool} {F : FromFn wd} (hF : FromCT F) :
+theorem kPairOf_ct {wd : Bool} {F : FromFn wd} (hF : FromCT F Eq) :
     ConstantTime isa (kPairOf F).pre (kPairOf F).pub (samplePairOf wd F.nb (.call F.name F.code)) :=
   fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ ⟨⟨hsp, hr⟩, hb0, hb1⟩ e₁ e₂ =>
     (all_ct ⟨h₁, h₂, hsp, hr .r3 (by simp), hr .r4 (by simp), hr .r5 (by simp), hr .r6 (by simp), hb0, hb1⟩ hF
       s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
 
 theorem kPair_ct : ConstantTime isa kPair.pre kPair.pub samplePair := kPairOf_ct mlkemFrom_ct
+
+/-- The function's contract for a sampler whose output may depend on the
+seeds only as the contract says, with the seeds secret: its public data are
+the pointers. -/
+def kPairS {wd : Bool} (F : FromFn wd) : Contract isa :=
+  mkK (Pre wd) (kPairOf F).post (fun a b => regsEq [.r3, .r4, .r5, .r6] a b)
+
+theorem kPairS_ok {wd : Bool} (F : FromFn wd) : ∀ s, (kPairS F).pre s →
+    ∃ t s', Exec isa (samplePairOf wd F.nb (.call F.name F.code)) s t s' ∧ abiPreserved s s' ∧
+      (kPairS F).post s s' :=
+  kPairOf_ok F
+
+theorem kPairS_ct {wd : Bool} {F : FromFn wd} (hF : FromCT F fun _ _ => True) :
+    ConstantTime isa (kPairS F).pre (kPairS F).pub (samplePairOf wd F.nb (.call F.name F.code)) :=
+  fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ ⟨hsp, hr⟩ e₁ e₂ =>
+    (all_ct ⟨h₁, h₂, hsp, hr .r3 (by simp), hr .r4 (by simp), hr .r5 (by simp), hr .r6 (by simp), trivial,
+      trivial⟩ hF s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
 
 end VG.Proof.MlKem.PPC64LE.Pair
