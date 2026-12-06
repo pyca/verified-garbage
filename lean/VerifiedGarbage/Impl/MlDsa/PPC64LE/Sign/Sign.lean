@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.KeyGen.Frag
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Copy
+public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Sample.ExpandMask
 public import VerifiedGarbage.Spec.MlDsa
 
 /-!
@@ -41,7 +42,9 @@ the functions it calls preserve.
    and `t̂₀`: the `NTT` of the `BitUnpack` of their pieces of `sk`, or, if
    `r15 ≠ 0`, copies of the `ℓ + 2k` polynomials at `r14`.
 3. The rejection sampling loop, at most 814 iterations (`minBounds.sign`):
-   the commitment (`y ← ExpandMask(ρ″, κ)`, `ŷ = NTT(y)`, `w = NTT⁻¹(Â ŷ)`,
+   the commitment (`y ← ExpandMask(ρ″, κ)`, two polynomials at a time
+   (`vg_mldsa_expand_mask_x2_{17,19}`, with polynomials 0–4 as its working
+   space) and the last alone if `ℓ` is odd, `ŷ = NTT(y)`, `w = NTT⁻¹(Â ŷ)`,
    and `c̃ = H(μ ‖ w1Encode(HighBits(w)), λ/4)` at `CT`), then
    `c = SampleInBall(c̃)` and, if it succeeded, the validity checks in order,
    stopping at the first failing `z` or `r₀` polynomial: the norms of
@@ -294,10 +297,29 @@ def decode : Prog isa := .seq (rhoPP) (.ite (.nonzero .d .r15) (cached p) (keys 
 def setKappa (r : Nat) : List Instr :=
   [.addi .r3 .r27 r, .stb .r3 .r31 (oMS + 64), .lsr .d .r3 .r3 8, .stb .r3 .r31 (oMS + 65)]
 
-/-- `y[r]` and `ŷ[r] = NTT(y[r])`. -/
-def maskR (r : Nat) : Prog isa :=
-  .seq (.block (setKappa r)) (.seq (maskAt P p.γ₁ (yP p r))
-    (.seq (copyW (.r31, oP (5 + p.k + r)) (.r31, oP (5 + p.k + p.ℓ + r)) 128) (nttAt P (yhP p r))))
+/-- `ŷ[r] = NTT(y[r])`. -/
+def nttYR (r : Nat) : Prog isa :=
+  .seq (copyW (.r31, oP (5 + p.k + r)) (.r31, oP (5 + p.k + p.ℓ + r)) 128) (nttAt P (yhP p r))
+
+/-- `y[r]` and `ŷ[r]`. -/
+def maskR (r : Nat) : Prog isa := .seq (.block (setKappa r)) (.seq (maskAt P p.γ₁ (yP p r)) (nttYR P p r))
+
+/-- The exponent `g` of `γ₁ = 2^g`. -/
+def gOf : Nat := if p.γ₁ = 2 ^ 17 then 17 else 19
+
+/-- `y[2i]` and `y[2i + 1]`, side by side, of the seeds `ρ″ ‖ κ + 2i` and
+`ρ″ ‖ κ + 2i + 1` (`ρ″` at `MS`), with polynomials 0–4 as the working space. -/
+def maskPairAt (i : Nat) : Prog isa :=
+  .seq (.block [.addi .r7 .r27 (2 * i), .addi .r8 .r27 (2 * i + 1)])
+    (callAt (Impl.MlDsa.PPC64LE.Sample.maskPairName (gOf p)) (Impl.MlDsa.PPC64LE.Sample.maskPair (gOf p))
+      [(.r3, .ptr (sc oMS)), (.r4, .ptr (yP p (2 * i))), (.r5, .ptr (yP p (2 * i + 1))), (.r6, .ptr (pS 0))])
+
+/-- `y[2i]`, `y[2i + 1]`, `ŷ[2i]` and `ŷ[2i + 1]`. -/
+def maskP (i : Nat) : Prog isa := .seq (maskPairAt p i) (.seq (nttYR P p (2 * i)) (nttYR P p (2 * i + 1)))
+
+/-- `y` and `ŷ`: two polynomials at a time, and the last alone if `ℓ` is odd. -/
+def masks : Prog isa :=
+  .seq (seqR (maskP P p) 0 (p.ℓ / 2)) (if p.ℓ % 2 = 1 then maskR P p (p.ℓ - 1) else .block [])
 
 /-- `w[i] = NTT⁻¹(∑_j Â[i, j] ŷ[j])`. -/
 def rowW (i : Nat) : Prog isa :=
@@ -310,7 +332,7 @@ def w1R (i : Nat) : Prog isa :=
 
 /-- `y`, `ŷ`, `w`, `w₁` and `c̃ = H(μ ‖ w1Encode(w₁), λ/4)` to `CT`. -/
 def commit : Prog isa :=
-  .seq (seqR (maskR P p) 0 p.ℓ) (.seq (seqR (rowW P p) 0 p.k) (.seq (seqR (w1R P p) 0 p.k)
+  .seq (masks P p) (.seq (seqR (rowW P p) 0 p.k) (.seq (seqR (w1R P p) 0 p.k)
     (hash 136 0x1f [⟨.r29, 0, 64⟩, ⟨.r31, oW1, p.k * w1Len p⟩] [⟨.r31, oCT, cLen p⟩])))
 
 /-- `z[r] = y[r] + NTT⁻¹(ĉ ŝ₁[r])` (in `y[r]`), and its norm. -/

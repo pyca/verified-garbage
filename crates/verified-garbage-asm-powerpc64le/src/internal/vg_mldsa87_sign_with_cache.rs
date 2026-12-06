@@ -282,48 +282,42 @@ bne %cr0, 229b
 26:
 .base64 "AABgOy4DIDs="
 230:
-.base64 "AAB7OAAEf5gCwmN4AQR/mAAAYDzAA2NgFBp/fAgAgDwAAIRgAACgPABIpWAUKr98AADAPAAMxmAUMt98"
-bl {vg_mldsa_expand_mask_poly}
+.base64 "AAD7OAEAGzkAAGA8wANjYBQaf3wAAIA8AEiEYBQin3wAAKA8AEylYBQqv3wAAMA8ABTGYBQy33w="
+bl {vg_mldsa_expand_mask_x2_19}
 .base64 "AABgPABIY2AUGn98AAAgPQBkKWEUSj99AACgPIAApWA="
 231:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 231b
 .base64 "AABgPABkY2AUGn98AACAPAAMhGAUIp98"
 bl {vg_mldsa_ntt}
-.base64 "AQB7OAAEf5gCwmN4AQR/mAAAYDzAA2NgFBp/fAgAgDwAAIRgAACgPABMpWAUKr98AADAPAAMxmAUMt98"
-bl {vg_mldsa_expand_mask_poly}
 .base64 "AABgPABMY2AUGn98AAAgPQBoKWEUSj99AACgPIAApWA="
 232:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 232b
 .base64 "AABgPABoY2AUGn98AACAPAAMhGAUIp98"
 bl {vg_mldsa_ntt}
-.base64 "AgB7OAAEf5gCwmN4AQR/mAAAYDzAA2NgFBp/fAgAgDwAAIRgAACgPABQpWAUKr98AADAPAAMxmAUMt98"
-bl {vg_mldsa_expand_mask_poly}
+.base64 "AgD7OAMAGzkAAGA8wANjYBQaf3wAAIA8AFCEYBQin3wAAKA8AFSlYBQqv3wAAMA8ABTGYBQy33w="
+bl {vg_mldsa_expand_mask_x2_19}
 .base64 "AABgPABQY2AUGn98AAAgPQBsKWEUSj99AACgPIAApWA="
 233:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 233b
 .base64 "AABgPABsY2AUGn98AACAPAAMhGAUIp98"
 bl {vg_mldsa_ntt}
-.base64 "AwB7OAAEf5gCwmN4AQR/mAAAYDzAA2NgFBp/fAgAgDwAAIRgAACgPABUpWAUKr98AADAPAAMxmAUMt98"
-bl {vg_mldsa_expand_mask_poly}
 .base64 "AABgPABUY2AUGn98AAAgPQBwKWEUSj99AACgPIAApWA="
 234:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 234b
 .base64 "AABgPABwY2AUGn98AACAPAAMhGAUIp98"
 bl {vg_mldsa_ntt}
-.base64 "BAB7OAAEf5gCwmN4AQR/mAAAYDzAA2NgFBp/fAgAgDwAAIRgAACgPABYpWAUKr98AADAPAAMxmAUMt98"
-bl {vg_mldsa_expand_mask_poly}
+.base64 "BAD7OAUAGzkAAGA8wANjYBQaf3wAAIA8AFiEYBQin3wAAKA8AFylYBQqv3wAAMA8ABTGYBQy33w="
+bl {vg_mldsa_expand_mask_x2_19}
 .base64 "AABgPABYY2AUGn98AAAgPQB0KWEUSj99AACgPIAApWA="
 235:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 235b
 .base64 "AABgPAB0Y2AUGn98AACAPAAMhGAUIp98"
 bl {vg_mldsa_ntt}
-.base64 "BQB7OAAEf5gCwmN4AQR/mAAAYDzAA2NgFBp/fAgAgDwAAIRgAACgPABcpWAUKr98AADAPAAMxmAUMt98"
-bl {vg_mldsa_expand_mask_poly}
 .base64 "AABgPABcY2AUGn98AAAgPQB4KWEUSj99AACgPIAApWA="
 236:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
@@ -920,7 +914,8 @@ bl {vg_mldsa_hint_bit_pack}
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa_bit_unpack = sym crate::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
         vg_mldsa_ntt = sym crate::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
-        vg_mldsa_expand_mask_poly = sym crate::mldsa44::vg_mldsa_expand_mask_poly::vg_mldsa_expand_mask_poly,
+        vg_mldsa_expand_mask_x2_19 = sym crate::mldsa65::vg_mldsa_expand_mask_x2_19::vg_mldsa_expand_mask_x2_19,
+        vg_mldsa_expand_mask_poly = sym crate::mldsa65::vg_mldsa_expand_mask_poly::vg_mldsa_expand_mask_poly,
         vg_mldsa_multiply_ntt = sym crate::mldsa44::vg_mldsa_multiply_ntt::vg_mldsa_multiply_ntt,
         vg_mldsa_multiply_add_ntt = sym crate::mldsa44::vg_mldsa_multiply_add_ntt::vg_mldsa_multiply_add_ntt,
         vg_mldsa_inv_ntt = sym crate::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,

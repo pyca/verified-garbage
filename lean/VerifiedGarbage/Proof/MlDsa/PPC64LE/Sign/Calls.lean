@@ -15,6 +15,8 @@ import VerifiedGarbage.Proof.Framework.WriteBytes
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
+public import VerifiedGarbage.Proof.MlDsa.PPC64LE.Sample.MaskPair
+meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.Sample.MaskPair
 meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.Sign.Decode
 meta import VerifiedGarbage.Proof.MlDsa.Sign.Iter
 meta import VerifiedGarbage.Proof.MlDsa.Sign.Mem
@@ -54,7 +56,7 @@ open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two R
   bytes_keepW hashLay hashLay_ptr hashS hashS_tr pieceS ix_ne1 shake31)
 open VG.Impl.MlDsa.PPC64LE.Sign
 open VG.Impl.MlDsa.PPC64LE (copyW)
-open VG.Impl.MlDsa.PPC64LE.KeyGen (seqR callAt)
+open VG.Impl.MlDsa.PPC64LE.KeyGen (seqR callAt Ptr Arg)
 open VG.Impl.MlKem.PPC64LE (hash)
 open VG.Spec.MlDsa
 open VG.Proof.MlDsa.Sign (aF s1F s2F t0F yF yhF wF w1F ctF amat Rej)
@@ -302,6 +304,177 @@ theorem copyP_rel {p : Params} {STK : Nat} {I : State → State → Prop} (hI : 
 theorem setKappa_taint (r : Nat) : (VG.PPC64LE.taint.check (Taint.ofRegs [.r31]) (.block (setKappa r))
     (VG.Taint.hintOf VG.PPC64LE.taint (Taint.ofRegs [.r31]) (.block (setKappa 0)))).isSome = true := rfl
 
+/-! ## `vg_mldsa_expand_mask_x2_g` on the buffers of a `Site`
+
+As `r2_ok` and `r2_tr` (`KeyGen/CallPair.lean`), for the two-stream
+`ExpandMask`: its seeds are `ρ″ ‖ r7` and `ρ″ ‖ r8` (two bytes each, the
+indices set before the call), and its public data are the pointers only. -/
+
+section
+variable {L : Lay} {Wb : List Nat} {STK : Nat} {rho a0 a1 w : Ptr}
+
+abbrev m2Args (rho a0 a1 w : Ptr) : List (Reg × Arg) := [(.r3, .ptr rho), (.r4, .ptr a0), (.r5, .ptr a1), (.r6, .ptr w)]
+abbrev m2Rd (L : Lay) (rho : Ptr) : List Region := [L.R (ix rho.1) rho.2 64]
+abbrev m2Wr (L : Lay) (a0 a1 w : Ptr) : List Region :=
+  [L.R (ix a0.1) a0.2 1024, L.R (ix a1.1) a1.2 1024, L.R (ix w.1) w.2 4816]
+
+/-- The facts `vg_mldsa_expand_mask_x2_g` needs of its pointers. -/
+structure M2Ok (L : Lay) (Wb : List Nat) (rho a0 a1 w : Ptr) : Prop where
+  pr : PtrIn L rho 64
+  p0 : PtrIn L a0 1024
+  p1 : PtrIn L a1 1024
+  pw : PtrIn L w 4816
+  w0 : ix a0.1 ∈ Wb
+  w1 : ix a1.1 ∈ Wb
+  ww : ix w.1 ∈ Wb
+  d1 : sepB L.sizes (tri rho 64) (tri a0 1024) = true
+  d2 : sepB L.sizes (tri rho 64) (tri a1 1024) = true
+  d3 : sepB L.sizes (tri rho 64) (tri w 4816) = true
+  d4 : sepB L.sizes (tri a0 1024) (tri a1 1024) = true
+  d5 : sepB L.sizes (tri a0 1024) (tri w 4816) = true
+  d6 : sepB L.sizes (tri a1 1024) (tri w 4816) = true
+
+theorem M2Ok.hg (m : M2Ok L Wb rho a0 a1 w) : KeyGen.glueOk (m2Args rho a0 a1 w) = true := by
+  simp [KeyGen.glueOk, KeyGen.argReg, m.pr.1, m.p0.1, m.p1.1, m.pw.1]
+
+theorem m2Args_nodup : ((m2Args rho a0 a1 w).map Prod.fst).Nodup := by
+  simp only [List.map_cons, List.map_nil]; decide
+
+theorem m2_vg {s : State} (hs : Site L Wb STK s) (m : M2Ok L Wb rho a0 a1 w) (rd wr : List Region) :
+    (KeyGen.view (KeyGen.glueSt s (m2Args rho a0 a1 w)) rd wr).gpr .r3 = lpa L rho ∧
+    (KeyGen.view (KeyGen.glueSt s (m2Args rho a0 a1 w)) rd wr).gpr .r4 = lpa L a0 ∧
+    (KeyGen.view (KeyGen.glueSt s (m2Args rho a0 a1 w)) rd wr).gpr .r5 = lpa L a1 ∧
+    (KeyGen.view (KeyGen.glueSt s (m2Args rho a0 a1 w)) rd wr).gpr .r6 = lpa L w ∧
+    (KeyGen.view (KeyGen.glueSt s (m2Args rho a0 a1 w)) rd wr).gpr .r7 = s.gpr .r7 ∧
+    (KeyGen.view (KeyGen.glueSt s (m2Args rho a0 a1 w)) rd wr).gpr .r8 = s.gpr .r8 :=
+  ⟨hs.vG m.hg m2Args_nodup (by simp) m.pr.1 (by decide) _ _, hs.vG m.hg m2Args_nodup (by simp) m.p0.1 (by decide) _ _,
+    hs.vG m.hg m2Args_nodup (by simp) m.p1.1 (by decide) _ _, hs.vG m.hg m2Args_nodup (by simp) m.pw.1 (by decide) _ _,
+    by rw [KeyGen.view_gpr _ _ _ (by decide), KeyGen.glueSt_gpr' _ (by simp)],
+    by rw [KeyGen.view_gpr _ _ _ (by decide), KeyGen.glueSt_gpr' _ (by simp)]⟩
+
+theorem m2_cov {s : State} (hs : Site L Wb STK s) (m : M2Ok L Wb rho a0 a1 w) :
+    Covers (m2Rd L rho ++ m2Wr L a0 a1 w) (s.rd ++ s.wr) ∧ Covers (m2Wr L a0 a1 w) s.wr :=
+  ⟨Covers.append_left (Covers.cons (hs.crE m.pr) Covers.nil)
+    (Covers.right (Covers.cons (hs.cwE m.p0 m.w0) (Covers.cons (hs.cwE m.p1 m.w1)
+      (Covers.cons (hs.cwE m.pw m.ww) Covers.nil)))),
+    Covers.cons (hs.cwE m.p0 m.w0) (Covers.cons (hs.cwE m.p1 m.w1) (Covers.cons (hs.cwE m.pw m.ww) Covers.nil))⟩
+
+theorem m2_preS {g : Nat} (hg : Sample.MaskPair.GOk g) {s : State} (hs : Site L Wb STK s) (m : M2Ok L Wb rho a0 a1 w)
+    (h7 : (s.gpr .r7).toNat < 65536) (h8 : (s.gpr .r8).toNat < 65536) :
+    (Sample.MaskPair.kPair g hg).pre (KeyGen.view (KeyGen.glueSt s (m2Args rho a0 a1 w)) (m2Rd L rho) (m2Wr L a0 a1 w)) := by
+  have hsp := KeyGen.view_glue_sp s (m2Args rho a0 a1 w) (m2Rd L rho) (m2Wr L a0 a1 w)
+  obtain ⟨g3, g4, g5, g6, g7, g8⟩ := m2_vg hs m (m2Rd L rho) (m2Wr L a0 a1 w)
+  have h48 := hs.s48
+  refine ⟨by rw [hsp]; exact Nat.le_trans h48 hs.spk, by simp only [Pair.RHO, Impl.MlKem.PPC64LE.Pair.sw, g3]; rfl,
+    by simp only [Pair.O0, Pair.O1, Pair.S, Impl.MlKem.PPC64LE.Pair.size, Impl.MlKem.PPC64LE.Pair.sw, g4, g5, g6]; rfl,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp only [Pair.RHO, Pair.O0, Pair.O1, Pair.S, Pair.STK, Impl.MlKem.PPC64LE.Pair.size, Impl.MlKem.PPC64LE.Pair.sw,
+      g3, g4, g5, g6, g7, g8, Proof.MlKem.polyRegion, ite_true, Nat.reduceMul, Nat.reduceAdd]
+  · exact hs.dE m.d1 (.inr m.w0)
+  · exact hs.dE m.d2 (.inr m.w1)
+  · exact hs.dE m.d3 (.inr m.ww)
+  · exact hs.dE m.d4 (.inl m.w0)
+  · exact hs.dE m.d5 (.inl m.w0)
+  · exact hs.dE m.d6 (.inl m.w1)
+  · exact hs.kE m.pr h48 hsp
+  · exact hs.kE m.p0 h48 hsp
+  · exact hs.kE m.p1 h48 hsp
+  · exact hs.kE m.pw h48 hsp
+  · exact hs.fitE m.pr (by decide)
+  · exact hs.fitE m.p0 (by decide)
+  · exact hs.fitE m.p1 (by decide)
+  · exact hs.fitE m.pw (by decide)
+  · exact h7
+  · exact h8
+
+/-- The seed `ρ″ ‖ x`, the index in two bytes. -/
+abbrev seed2 (m : Mem) (rho : Addr) (x : BitVec 64) : List Byte := bytesAt m rho 64 ++ [x.setWidth 8, (x >>> 8).setWidth 8]
+
+theorem m2_B {s : State} (hs : Site L Wb STK s) (m : M2Ok L Wb rho a0 a1 w) (rd wr : List Region) :
+    Pair.B true (KeyGen.view (KeyGen.glueSt s (m2Args rho a0 a1 w)) rd wr) 0 = seed2 s.mem (lpa L rho) (s.gpr .r7) ∧
+    Pair.B true (KeyGen.view (KeyGen.glueSt s (m2Args rho a0 a1 w)) rd wr) 1 = seed2 s.mem (lpa L rho) (s.gpr .r8) := by
+  obtain ⟨g3, -, -, -, g7, g8⟩ := m2_vg hs m rd wr
+  simp only [Pair.B, Pair.idx, Pair.RHO, Impl.MlKem.PPC64LE.Pair.sw, g3, g7, g8, KeyGen.view_glue_mem, ite_true,
+    show (1 : Nat) ≠ 0 by decide, ite_false, Nat.reduceMul]
+  and_intros <;> first | trivial | rfl
+
+theorem m2_ok {g : Nat} (hg : Sample.MaskPair.GOk g) {s : State} (hs : Site L Wb STK s) (m : M2Ok L Wb rho a0 a1 w)
+    (h7 : (s.gpr .r7).toNat < 65536) (h8 : (s.gpr .r8).toNat < 65536) {name : String} {Q : State → Prop}
+    (hQ : ∀ s', Kept (L.RL [tri a0 1024, tri a1 1024, tri w 4816, (1, 0, STK)]) s s' →
+      PolyIs s'.mem (lpa L a0) (Sample.MaskPair.maskOf g (seed2 s.mem (lpa L rho) (s.gpr .r7))) →
+      PolyIs s'.mem (lpa L a1) (Sample.MaskPair.maskOf g (seed2 s.mem (lpa L rho) (s.gpr .r8))) → Q s') :
+    WP isa (callAt name (Impl.MlDsa.PPC64LE.Sample.maskPair g) (m2Args rho a0 a1 w)) s Q := by
+  obtain ⟨c1, c2⟩ := m2_cov hs m
+  refine KeyGen.callV (Sample.MaskPair.kPair_ok hg) (hs.depth (Sample.MaskPair.pair_sdepth hg) hs.s48) m.hg
+    (m2_preS hg hs m h7 h8) c1 c2 fun s' hk hp =>
+      hQ s' (hs.keptW [tri a0 1024, tri a1 1024, tri w 4816] (Nat.le_trans (Sample.MaskPair.pair_sdepth hg) hs.s48) hk)
+        ?_ ?_
+  all_goals
+    obtain ⟨-, g4, g5, -⟩ := m2_vg hs m (m2Rd L rho) (m2Wr L a0 a1 w)
+    obtain ⟨b0, b1⟩ := m2_B hs m (m2Rd L rho) (m2Wr L a0 a1 w)
+    obtain ⟨-, -, p0, p1⟩ := hp
+    simp only [Pair.O0, Pair.O1, g4, g5, b0, b1, State.withRegions_mem] at p0 p1
+  exacts [p0, p1]
+
+theorem m2_tr {g : Nat} (hg : Sample.MaskPair.GOk g) (m : M2Ok L Wb rho a0 a1 w) {name : String}
+    {P : State → State → Prop}
+    (hP : ∀ x y, P x y → Site L Wb STK x ∧ Site L Wb STK y ∧ x.sp = y.sp ∧ (x.gpr .r7).toNat < 65536 ∧
+      (x.gpr .r8).toNat < 65536 ∧ (y.gpr .r7).toNat < 65536 ∧ (y.gpr .r8).toNat < 65536) :
+    RelCT isa P (callAt name (Impl.MlDsa.PPC64LE.Sample.maskPair g) (m2Args rho a0 a1 w)) fun _ _ => True := by
+  refine KeyGen.callV_tr (Sample.MaskPair.kPair_ok hg) (Sample.MaskPair.kPair_ct hg) m.hg fun x y hxy => ?_
+  obtain ⟨hx, hy, hsp, x7, x8, y7, y8⟩ := hP x y hxy
+  obtain ⟨gx3, gx4, gx5, gx6, -⟩ := m2_vg hx m (m2Rd L rho) (m2Wr L a0 a1 w)
+  obtain ⟨gy3, gy4, gy5, gy6, -⟩ := m2_vg hy m (m2Rd L rho) (m2Wr L a0 a1 w)
+  refine ⟨m2Rd L rho, m2Wr L a0 a1 w, m2_preS hg hx m x7 x8, m2_preS hg hy m y7 y8, ⟨?_, fun r hr => ?_⟩,
+    (m2_cov hx m).1, (m2_cov hx m).2, (m2_cov hy m).1, (m2_cov hy m).2⟩
+  · rw [KeyGen.view_glue_sp, KeyGen.view_glue_sp, hsp]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl
+    exacts [gx3.trans gy3.symm, gx4.trans gy4.symm, gx5.trans gy5.symm, gx6.trans gy6.symm]
+
+end
+
+/-- The indices of a pair of `ExpandMask`s, `κ + a` and `κ + b`. -/
+theorem idx2_ok (s : State) {a b : Nat} (ha : a < 2 ^ 15) (hb : b < 2 ^ 15) :
+    WP isa (.block [.addi .r7 .r27 a, .addi .r8 .r27 b]) s fun s' =>
+      (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧ s'.gpr .r7 = s.gpr .r27 + BitVec.ofNat 64 a ∧
+      s'.gpr .r8 = s.gpr .r27 + BitVec.ofNat 64 b ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
+  have hn : Reg.r27 ≠ Reg.r0 := by decide
+  prun [hn, ha, hb]
+  and_intros
+  all_goals first
+    | exact trivial
+    | rfl
+    | (intro r hr
+       have h7 : r ≠ .r7 := by rintro rfl; simp [preserved] at hr
+       have h8 : r ≠ .r8 := by rintro rfl; simp [preserved] at hr
+       simp only [RegUpd.gpr_write, h7, h8, ite_false])
+    | simp [RegUpd.gpr_write]
+
+theorem idx2_taint (i : Nat) : (VG.PPC64LE.taint.check (Taint.ofRegs [.r31])
+    (.block [.addi .r7 .r27 (2 * i), .addi .r8 .r27 (2 * i + 1)])
+    (VG.Taint.hintOf VG.PPC64LE.taint (Taint.ofRegs [.r31]) (.block [.addi .r7 .r27 0, .addi .r8 .r27 1]))).isSome =
+      true := rfl
+
+/-! ## `y` and `ŷ`, two at a time -/
+
+section
+variable {p : Params} (hF : SFacts p)
+include hF
+
+theorem gOk : Sample.MaskPair.GOk (gOf p) := by
+  unfold gOf; rcases hF.g1 with h | h <;> simp [h, Sample.MaskPair.GOk]
+
+theorem pow_gOf : 2 ^ gOf p = p.γ₁ := by
+  unfold gOf; rcases hF.g1 with h | h <;> simp [h]
+
+/-- `vg_mldsa_expand_mask_x2_g`'s polynomial of a seed is `y[r]`. -/
+theorem maskOf_eq (σ : State) (κ r : Nat) :
+    Sample.MaskPair.maskOf (gOf p) (rppOf p σ ++ integerToBytes (κ + r) 2) = Yv p σ κ r := by
+  simp only [Sample.MaskPair.maskOf, Yv, yF, pow_gOf hF]
+
+end
+
 /-! ## `y` and `ŷ` -/
 
 section
@@ -313,8 +486,8 @@ abbrev M1 (p : Params) (STK t r : Nat) (σ s : State) : Prop :=
   IC p STK σ t r r 0 0 s ∧ bytesAt s.mem ((slay2 p STK σ).A 0 (oMS + 64)) 2 = integerToBytes (p.ℓ * t + r) 2
 
 /-- `y[r]` copied to `ŷ[r]`. -/
-abbrev M3 (p : Params) (STK t r : Nat) (σ s : State) : Prop :=
-  IC p STK σ t (r + 1) r 0 0 s ∧ PolyIs s.mem ((slay2 p STK σ).A 0 (oP (yhBase p + r))) (Yv p σ (p.ℓ * t) r)
+abbrev M3 (p : Params) (STK t n r : Nat) (σ s : State) : Prop :=
+  IC p STK σ t n r 0 0 s ∧ PolyIs s.mem ((slay2 p STK σ).A 0 (oP (yhBase p + r))) (Yv p σ (p.ℓ * t) r)
 
 omit hP hS in
 theorem em_m {σ : State} {r : Nat} (hr : r < p.ℓ) :
@@ -358,10 +531,11 @@ theorem mask_piece {t r : Nat} (hr : r < p.ℓ) :
   exacts [I.y r' h', hq]
 
 omit hP hS in
-theorem copyY_piece {t r : Nat} (hr : r < p.ℓ) :
-    SPiece p STK (fun σ s => IC p STK σ t (r + 1) r 0 0 s) (M3 p STK t r)
+theorem copyY_piece {t n r : Nat} (hrn : r < n) (hn : n ≤ p.ℓ) :
+    SPiece p STK (fun σ s => IC p STK σ t n r 0 0 s) (M3 p STK t n r)
       (copyW (.r31, oP (5 + p.k + r)) (.r31, oP (5 + p.k + p.ℓ + r)) 128) := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
+  have hr : r < p.ℓ := by omega_using [hrn, hn]
   have h1 : oP (5 + p.k + r) < 2 ^ 31 := Nat.lt_of_lt_of_le (show _ < 32768 by slt hF) (by decide)
   have h2 : oP (5 + p.k + p.ℓ + r) < 2 ^ 31 := Nat.lt_of_lt_of_le (show _ < 32768 by slt hF) (by decide)
   refine ⟨fun σ s _ h => ?_, copyP_rel (fun σ s h => h.l.k.sc) h1 h2⟩
@@ -370,11 +544,12 @@ theorem copyY_piece {t r : Nat} (hr : r < p.ℓ) :
     ⟨sptr_ok rfl (by slt hF), by ssep hF⟩ (by decide) h1 h2 (by ssep hF))
     fun s' ⟨k', b'⟩ => ⟨h.keep k' (by ssep hF [icChk, ikChk, sc2Chk, yBase, yhBase, wBase, s1Base, nSec])
       (k'.cs .r25 (by decide)) (k'.cs .r27 (by decide)), ?_⟩
-  exact Proof.MlDsa.Sign.polyIs_of_bytes b' (h.y r (by omega_using []))
+  exact Proof.MlDsa.Sign.polyIs_of_bytes b' (h.y r hrn)
 
-theorem nttY_piece {t r : Nat} (hr : r < p.ℓ) :
-    SPiece p STK (M3 p STK t r) (fun σ s => IC p STK σ t (r + 1) (r + 1) 0 0 s) (nttAt P (yhP p r)) := by
+theorem nttY_piece {t n r : Nat} (hrn : r < n) (hn : n ≤ p.ℓ) :
+    SPiece p STK (M3 p STK t n r) (fun σ s => IC p STK σ t n (r + 1) 0 0 s) (nttAt P (yhP p r)) := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
+  have hr : r < p.ℓ := by omega_using [hrn, hn]
   refine ⟨fun σ s _ ⟨h, hy⟩ => ?_, rel_of (RelCT.exists_ fun σ => KeyGen.ip_tr (t := ntt) hP.ntt hS
     (nty_m hF (σ := σ) hr) (P := fun x y => Two (slay2 p STK σ) sWb2 STK x y ∧
       Reduced x.mem ((slay2 p STK σ).A 0 (oP (yhBase p + r))) ∧
@@ -393,10 +568,112 @@ theorem nttY_piece {t r : Nat} (hr : r < p.ℓ) :
     rw [e] at hq
     exact hq
 
+/-- `ŷ[r]`, from `y[r]`. -/
+theorem nttYR_piece {t n r : Nat} (hrn : r < n) (hn : n ≤ p.ℓ) :
+    SPiece p STK (fun σ s => IC p STK σ t n r 0 0 s) (fun σ s => IC p STK σ t n (r + 1) 0 0 s) (nttYR P p r) :=
+  (copyY_piece hF hrn hn).seq (nttY_piece hP hF hS hrn hn)
+
 theorem maskR_piece {t r : Nat} (hr : r < p.ℓ) :
     SPiece p STK (fun σ s => IC p STK σ t r r 0 0 s) (fun σ s => IC p STK σ t (r + 1) (r + 1) 0 0 s)
       (maskR P p r) :=
-  (kappa_piece hF hr).seq ((mask_piece hP hF hS hr).seq ((copyY_piece hF hr).seq (nttY_piece hP hF hS hr)))
+  (kappa_piece hF hr).seq ((mask_piece hP hF hS hr).seq (nttYR_piece hP hF hS (Nat.lt_succ_self r) hr))
+
+/-- The indices of the pair `2i`, `2i + 1` set. -/
+abbrev MB (p : Params) (STK t i : Nat) (σ s : State) : Prop :=
+  IC p STK σ t (2 * i) (2 * i) 0 0 s ∧ s.gpr .r7 = BitVec.ofNat 64 (p.ℓ * t + 2 * i) ∧
+    s.gpr .r8 = BitVec.ofNat 64 (p.ℓ * t + (2 * i + 1))
+
+omit hP hS in
+theorem idx_piece {t i : Nat} (hi : 2 * i + 1 < p.ℓ) :
+    SPiece p STK (fun σ s => IC p STK σ t (2 * i) (2 * i) 0 0 s) (MB p STK t i)
+      (.block [.addi .r7 .r27 (2 * i), .addi .r8 .r27 (2 * i + 1)]) := by
+  have hk := hF.k; have hl := hF.l; have hkl := hF.kl
+  refine ⟨fun σ s _ h => WP.mono (idx2_ok s (by omega_using [hi, hl]) (by omega_using [hi, hl]))
+    fun s' ⟨cs, e7, e8, em, rd, wr, sp⟩ => ⟨h.keep (W := []) ⟨cs, sp, rd, wr, by rw [em]; exact Frame.refl _ _⟩
+      (by simp [icChk, ikChk, sc2Chk, sepAll]) (cs .r25 (by decide))
+      (cs .r27 (by decide)), ?_, ?_⟩, srel2 (fun σ s h => h.l.k.sc) (idx2_taint i)⟩
+  · rw [e7, h.l.r27, ← BitVec.ofNat_add]
+  · rw [e8, h.l.r27, ← BitVec.ofNat_add]
+
+omit hP hS in
+theorem m2s_m {σ : State} {i : Nat} (hi : 2 * i + 1 < p.ℓ) :
+    M2Ok (slay2 p STK σ) sWb2 (sc oMS) (yP p (2 * i)) (yP p (2 * i + 1)) (pS 0) := by
+  have hk := hF.k; have hl := hF.l; have hkl := hF.kl
+  exact ⟨⟨sptr_ok rfl (by decide), by ssep hF⟩, ⟨sptr_ok rfl (by slt hF), by ssep hF⟩,
+    ⟨sptr_ok rfl (by slt hF), by ssep hF⟩, ⟨sptr_ok rfl (by decide), by ssep hF⟩,
+    show ix Reg.r31 ∈ sWb2 by decide, show ix Reg.r31 ∈ sWb2 by decide, show ix Reg.r31 ∈ sWb2 by decide,
+    by ssep hF, by ssep hF, by ssep hF, by ssep hF, by ssep hF, by ssep hF⟩
+
+omit hP hS in
+theorem mb_bounds {σ s : State} {t i : Nat} (hi : 2 * i + 1 < p.ℓ) (h : MB p STK t i σ s) :
+    (s.gpr .r7).toNat < 65536 ∧ (s.gpr .r8).toNat < 65536 ∧ p.ℓ * t + (2 * i + 1) < 65536 := by
+  have hl := hF.l
+  have ht := h.1.l.t_lt
+  have hb : p.ℓ * t + (2 * i + 1) < 65536 := by
+    have := Nat.mul_le_mul_left p.ℓ (show t ≤ 813 by omega_using [ht]); omega_using [hi, hl, this]
+  rw [h.2.1, h.2.2, KeyGen.imm_toNat (by omega_using [hb]), KeyGen.imm_toNat (by omega_using [hb])]
+  exact ⟨by omega_using [hb], hb, hb⟩
+
+omit hP hS in
+theorem maskPair_piece {t i : Nat} (hi : 2 * i + 1 < p.ℓ) :
+    SPiece p STK (MB p STK t i) (fun σ s => IC p STK σ t (2 * i + 2) (2 * i) 0 0 s)
+      (callAt (Impl.MlDsa.PPC64LE.Sample.maskPairName (gOf p)) (Impl.MlDsa.PPC64LE.Sample.maskPair (gOf p))
+        (m2Args (sc oMS) (yP p (2 * i)) (yP p (2 * i + 1)) (pS 0))) := by
+  have hk := hF.k; have hl := hF.l; have hkl := hF.kl
+  refine ⟨fun σ s _ h => ?_, rel_of (RelCT.exists_ fun σ => m2_tr (gOk hF) (m2s_m hF (STK := STK) (σ := σ) hi)
+      (P := fun x y => Two (slay2 p STK σ) sWb2 STK x y ∧ ((x.gpr .r7).toNat < 65536 ∧ (x.gpr .r8).toNat < 65536) ∧
+        ((y.gpr .r7).toNat < 65536 ∧ (y.gpr .r8).toNat < 65536))
+      fun _ _ h => ⟨h.1.1, h.1.2.1, h.1.2.2, h.2.1.1, h.2.1.2, h.2.2.1, h.2.2.2⟩)
+    fun σ₁ _ _ _ _ _ pub h₁ h₂ => ⟨σ₁, sc2_twoL pub h₁.1.l.k.sc h₂.1.l.k.sc,
+      ⟨(mb_bounds hF hi h₁).1, (mb_bounds hF hi h₁).2.1⟩, ⟨(mb_bounds hF hi h₂).1, (mb_bounds hF hi h₂).2.1⟩⟩⟩
+  obtain ⟨h7, h8, hb⟩ := mb_bounds hF hi h
+  obtain ⟨h, e7, e8⟩ := h
+  refine m2_ok (gOk hF) h.l.k.sc.site (m2s_m hF hi) h7 h8 fun s' k' q0 q1 => ?_
+  have I := h.keep k' (by ssep hF [icChk, ikChk, sc2Chk, yBase, yhBase, wBase, s1Base, nSec])
+    (k'.cs .r25 (by decide)) (k'.cs .r27 (by decide))
+  have hrpp : bytesAt s.mem (lpa (slay2 p STK σ) (sc oMS)) 64 = rppOf p σ := h.l.k.rpp
+  have s0 : seed2 s.mem (lpa (slay2 p STK σ) (sc oMS)) (s.gpr .r7) =
+      rppOf p σ ++ integerToBytes (p.ℓ * t + 2 * i) 2 := by
+    rw [seed2, hrpp, e7, kappa_bytes (by omega_using [hb])]
+  have s1 : seed2 s.mem (lpa (slay2 p STK σ) (sc oMS)) (s.gpr .r8) =
+      rppOf p σ ++ integerToBytes (p.ℓ * t + (2 * i + 1)) 2 := by
+    rw [seed2, hrpp, e8, kappa_bytes (by omega_using [hb])]
+  rw [s0, maskOf_eq hF] at q0
+  rw [s1, maskOf_eq hF] at q1
+  refine ⟨I.l, fun r' hr' => ?_, I.yh, I.w, I.w1, I.w1b⟩
+  rcases (by omega_using [hr'] : r' < 2 * i ∨ r' = 2 * i ∨ r' = 2 * i + 1) with h' | rfl | rfl
+  exacts [I.y r' h', q0, q1]
+
+theorem maskP_piece {t i : Nat} (hi : 2 * i + 1 < p.ℓ) :
+    SPiece p STK (fun σ s => IC p STK σ t (2 * i) (2 * i) 0 0 s)
+      (fun σ s => IC p STK σ t (2 * (i + 1)) (2 * (i + 1)) 0 0 s) (maskP P p i) := by
+  unfold maskP maskPairAt
+  refine Piece.mono (((idx_piece hF hi).seq (maskPair_piece hF hi)).seq
+    ((nttYR_piece hP hF hS (t := t) (n := 2 * i + 2) (r := 2 * i) (by omega_using []) (by omega_using [hi])).seq
+      (nttYR_piece hP hF hS (t := t) (n := 2 * i + 2) (r := 2 * i + 1) (by omega_using []) (by omega_using [hi]))))
+    (fun _ _ _ h => h) fun _ _ _ h => ?_
+  rw [show 2 * (i + 1) = 2 * i + 1 + 1 by omega_using []]
+  exact h
+
+/-- `y` and `ŷ`. -/
+theorem masks_piece {t : Nat} :
+    SPiece p STK (fun σ s => IC p STK σ t 0 0 0 0 s) (fun σ s => IC p STK σ t p.ℓ p.ℓ 0 0 s) (masks P p) := by
+  have hl := hF.l
+  have h2 : Piece (SPre p STK) (sPub p) (fun σ s => IC p STK σ t 0 0 0 0 s)
+      (fun σ s => IC p STK σ t (2 * (p.ℓ / 2)) (2 * (p.ℓ / 2)) 0 0 s) (seqR (maskP P p) 0 (p.ℓ / 2)) :=
+    Piece.mono (Piece.seqR (I := fun i σ s => IC p STK σ t (2 * i) (2 * i) 0 0 s) (p.ℓ / 2) 0
+      fun i _ hi => maskP_piece hP hF hS (by omega_using [hi])) (fun _ _ _ h => h) fun _ _ _ h => by simpa using h
+  unfold masks
+  split
+  · next ho =>
+    refine Piece.mono ((Piece.mono h2 (fun _ _ _ h => h) fun _ _ _ h => ?_).seq
+      (maskR_piece hP hF hS (t := t) (r := p.ℓ - 1) (by omega_using [hl]))) (fun _ _ _ h => h) fun _ _ _ h => ?_
+    · rwa [show 2 * (p.ℓ / 2) = p.ℓ - 1 by omega_using [ho, hl]] at h
+    · rwa [show p.ℓ - 1 + 1 = p.ℓ by omega_using [hl]] at h
+  · next ho =>
+    exact Piece.mono (h2.seq (c₂ := .block []) (Piece.seqR (f := fun _ => .block []) (I := fun _ σ s =>
+        IC p STK σ t (2 * (p.ℓ / 2)) (2 * (p.ℓ / 2)) 0 0 s) 0 0 fun _ _ h => absurd h (by omega_using []))) (fun _ _ _ h => h)
+      fun _ _ _ h => by rwa [show 2 * (p.ℓ / 2) = p.ℓ by omega_using [ho]] at h
 
 end
 
@@ -701,8 +978,7 @@ theorem w1R_piece {t i : Nat} (hi : i < p.k) :
 theorem commit_piece {t : Nat} :
     SPiece p STK (IL p STK · t) (ICd p STK t) (commit P p) := by
   unfold commit
-  refine Piece.mono ((Piece.mono (Piece.seqR (I := fun r σ s => IC p STK σ t r r 0 0 s) p.ℓ 0
-    fun r _ hr => maskR_piece hP hF hS (by omega_using [hr])) (fun _ _ _ h => h) fun _ _ _ h => by simpa using h).seq
+  refine Piece.mono ((masks_piece hP hF hS).seq
     ((Piece.mono (Piece.seqR (I := fun i σ s => IC p STK σ t p.ℓ p.ℓ i 0 s) p.k 0
       fun i _ hi => rowW_piece hP hF hS (by omega_using [hi])) (fun _ _ _ h => h) fun _ _ _ h => by simpa using h).seq
     ((Piece.mono (Piece.seqR (I := fun i σ s => IC p STK σ t p.ℓ p.ℓ p.k i s) p.k 0
