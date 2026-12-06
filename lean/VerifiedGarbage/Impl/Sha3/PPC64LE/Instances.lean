@@ -117,7 +117,7 @@ def finalize (rate len : Nat) : Prog isa :=
 
 /-- SHAKE's `vg_<f>_finalize` at rate `rate`, as emitted. -/
 def xofFinalize (rate : Nat) : Prog isa :=
-  scrubAll 0 720 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+  scrubAll 0 720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
     (Instances.xofFinalize rate)
 
 /-- SHAKE's `vg_<f>_squeeze` at rate `rate`, as emitted. -/

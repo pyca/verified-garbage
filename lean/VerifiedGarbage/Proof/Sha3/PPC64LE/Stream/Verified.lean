@@ -6,6 +6,7 @@ public import VerifiedGarbage.Impl.Sha3.PPC64LE.Stream
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 public import VerifiedGarbage.Proof.Sha3.Stream
 import VerifiedGarbage.Proof.Sha3.Arith
+import VerifiedGarbage.Proof.Sha3.RcLit
 public import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -27,6 +28,7 @@ public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.Framework.PPC64LE.RelCT
 public import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Sha3.PPC64LE.Contract
+meta import VerifiedGarbage.Proof.Sha3.RcLit
 meta import VerifiedGarbage.Impl.Sha3.PPC64LE.Stream
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.SlotTaint
@@ -119,22 +121,24 @@ theorem lane_ne : ∀ i < 25, lane i ≠ .r0 ∧ lane i ≠ .r3 ∧ lane i ≠ .
 
 /-! ## θ, ρ, π and χ -/
 
-/-- The scratch space: slots 0–2 the spilled lanes, slot 3 all ones. -/
-def cfg : Cfg := { base := .r4, slots := 4, ext := .r3, exts := 0 }
+/-- The scratch space: slot 0, the spilled lane. `r3` is a temporary, so
+the (unused) external words are at `r4` too. -/
+def cfg : Cfg := { base := .r4, slots := 1, ext := .r4, exts := 0 }
 
-/-- The lanes, as kept, in their registers, and all ones in slot 3. -/
+/-- The lanes in their registers, each the polynomial `Compl.sA i` of atoms
+`0–24`, which `Compl` takes for the lanes as it keeps them (some
+complemented). -/
 def env₀ : Straight.Env Poly :=
-  { reg := fun r => (laneOf r).map atom
-    slot := fun k => if k = 3 then some one else none }
+  { reg := fun r => (laneOf r).map Compl.sA
+    slot := fun _ => none }
 
-/-- The round's output in the lanes' registers, lane 0 before ι, and slot 3
-unchanged. -/
+/-- The round's output in the lanes' registers, lane 0 before ι: lane `j`
+of `Compl.specP`, uncomplemented. -/
 def post (e : Straight.Env Poly) : Bool :=
   (match e.reg (lane 0) with
-    | some a => pxor a (atom 25) == specP 0
+    | some a => pxor a (atom 25) == pxor (specP 0) (maskP 0)
     | none => false) &&
-  (List.range 24).all (fun j => e.reg (lane (j + 1)) == some (specP (j + 1))) &&
-  e.slot 3 == some one
+  (List.range 24).all (fun j => e.reg (lane (j + 1)) == some (pxor (specP (j + 1)) (maskP (j + 1))))
 
 noncomputable def check : Bool := Straight.check anf cfg (fun _ => none) core env₀ post
 
@@ -143,34 +147,36 @@ theorem check_eq : check = true := by lit_decide
 theorem cmpl_get (A : KState) {i : Nat} (hi : i < 25) : (cmpl A)[i] = A[i] ^^^ msk i := by
   simp [cmpl]
 
+/-- A lane complemented twice. -/
+theorem msk_msk (x : Lane) (i : Nat) : x ^^^ msk i ^^^ msk i = x := Compl.msk_msk x i
+
 /-- What `core` leaves in the registers and the scratch space. -/
 structure CoreOut (A : KState) (rc : Lane) (P : Addr) (s s' : State) : Prop where
-  lanes : ∀ i (hi : i < 25), i ≠ 0 → s'.gpr (lane i) = (cmpl (Proof.Sha3.outState A rc))[i]
-  lane0 : s'.gpr (lane 0) ^^^ rc = (cmpl (Proof.Sha3.outState A rc))[0]
-  ones : s'.mem.readW (P + BitVec.ofNat 64 24) 64 = BitVec.allOnes 64
-  frame : Frame [⟨P, 32⟩] s.mem s'.mem
+  lanes : ∀ i (hi : i < 25), i ≠ 0 → s'.gpr (lane i) = (Proof.Sha3.outState A rc)[i]
+  lane0 : s'.gpr (lane 0) ^^^ rc = (Proof.Sha3.outState A rc)[0]
+  frame : Frame [⟨P, 8⟩] s.mem s'.mem
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
   lr : s'.lr = s.lr
-  r3 : s'.gpr .r3 = s.gpr .r3
   r4 : s'.gpr .r4 = s.gpr .r4
 
-/-- θ, ρ, π and χ, on the lanes kept complemented (`cmpl`) in their registers,
-with the scratch space at `P` (all ones at `P + 24`). -/
+/-- θ, ρ, π and χ, on the lanes in their registers, with the scratch space
+at `P`. -/
 theorem core_ok {s : State} {A : KState} {P : Addr} (rc : Lane) (hP : s.gpr .r4 = P)
-    (hin : ∀ k < 4, InRegions s.wr (P + BitVec.ofNat 64 (8 * k)) 8)
-    (hones : s.mem.readW (P + BitVec.ofNat 64 24) 64 = BitVec.allOnes 64)
-    (hA : ∀ i (hi : i < 25), s.gpr (lane i) = (cmpl A)[i]) :
+    (hin : InRegions s.wr P 8) (hA : ∀ i (hi : i < 25), s.gpr (lane i) = A[i]) :
     ∃ s', runBlock isa core s = some s' ∧ CoreOut A rc P s s' := by
   obtain ⟨e', he', hpost⟩ := Straight.of_check _ _ _ check_eq
-  let V : Nat → Lane := fun i => if i = 25 then rc else s.gpr (lane i)
+  let V : Nat → Lane := fun i => if i = 25 then rc else s.gpr (lane i) ^^^ msk i
   have hV : ∀ i (hi : i < 25), V i = A[i] ^^^ msk i := fun i hi => by
     simp only [V, show i ≠ 25 by omega_using [hi], ite_false]
-    rw [← cmpl_get A hi]; exact hA i hi
+    rw [hA i hi]
   have hV25 : V 25 = rc := by simp [V]
   have hok : Ok cfg s :=
-    { slotIn := fun k hk => by simp only [cfg] at hk ⊢; rw [hP]; exact hin k hk
+    { slotIn := fun k hk => by
+        simp only [cfg] at hk ⊢
+        obtain rfl : k = 0 := by omega_using [hk]
+        rw [hP]; simpa [wordAddr] using hin
       extIn := fun k hk => by simp [cfg] at hk
       slots := by simp only [cfg]; decide
       sep := fun _ _ j hj => by simp [cfg] at hj }
@@ -179,82 +185,120 @@ theorem core_ok {s : State} {A : KState} {P : Addr} (rc : Lane) (hP : s.gpr .r4 
         simp only [env₀, Option.map_eq_some_iff] at h
         obtain ⟨i, hi, rfl⟩ := h
         obtain ⟨rfl, hi25⟩ := laneOf_some hi
-        simp only [AnfRel, eval_atom, V, show i ≠ 25 by omega_using [hi25], ite_false]
-      slot := fun k a _ h => by
-        simp only [env₀] at h
-        split at h
-        · rename_i hk; subst hk; cases h
-          simp only [AnfRel, eval_one, cfg, hP]; exact hones.symm
-        · cases h
+        simp only [AnfRel, Compl.sA, eval_pxor, eval_atom, Compl.eval_maskP, V,
+          show i ≠ 25 by omega_using [hi25], ite_false, msk_msk]
+      slot := fun _ _ _ h => by cases h
       ext := fun _ _ _ h => by cases h }
   obtain ⟨s', hs', p⟩ := Straight.run (anf_sound V) hok hrel he'
   simp only [post, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq] at hpost
-  obtain ⟨⟨h0, hl⟩, h3⟩ := hpost
-  have hb : s'.gpr .r4 = P := by have := p.base; simp only [cfg] at this; rw [this, hP]
-  refine ⟨s', hs', ⟨fun i hi hi0 => ?_, ?_, ?_, ?_, p.rd, p.wr, p.sp, p.lr,
-    by have := p.ext; simpa [cfg] using this, by have := p.base; simpa [cfg] using this⟩⟩
+  obtain ⟨h0, hl⟩ := hpost
+  have hout : ∀ j (hj : j < 25), eval V (pxor (specP j) (maskP j)) = (Proof.Sha3.outState A rc)[j] :=
+    fun j hj => by rw [eval_pxor, eval_specP hV hV25 hj, Compl.eval_maskP, cmpl_get _ hj, msk_msk]
+  refine ⟨s', hs', ⟨fun i hi hi0 => ?_, ?_, ?_, p.rd, p.wr, p.sp, p.lr,
+    by have := p.base; simpa [cfg] using this⟩⟩
   · obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega_using [hi0]⟩
     have h := p.rel.reg _ _ (hl j (by omega_using [hi]))
-    simp only [AnfRel, eval_specP hV hV25 hi] at h
+    simp only [AnfRel, hout _ hi] at h
     exact h.symm
   · split at h0
     · rename_i a ha
       have h := p.rel.reg _ _ ha
       simp only [beq_iff_eq] at h0
       have e := congrArg (eval V) h0
-      rw [eval_pxor, eval_atom, hV25, eval_specP hV hV25 (by decide), h] at e
+      rw [eval_pxor, eval_atom, hV25, hout 0 (by decide), h] at e
       exact e
     · cases h0
-  · have h := p.rel.slot 3 _ (by decide) h3
-    simp only [AnfRel, eval_one, cfg, hb] at h
-    exact h.symm
   · have f := p.frame
     simp only [slotRegion, cfg, hP] at f
     exact f
 
 /-! ## ι -/
 
-/-- ι of round `r`: lane 0 XORed with its round constant, `T1` overwritten. -/
-theorem iota_ok (r : Nat) {s : State} {Q : State → Prop}
+/-- Bit 63 alone, which `setup` stores at scratch offset 16. -/
+def hiBit : Lane := 0x8000000000000000
+
+/-- A round constant is its low half word, its next half word and bit 63. -/
+theorem rc_split : ∀ r < 24, Spec.Sha3.RC r =
+    ((Spec.Sha3.RC r).extractLsb' 0 16).setWidth 64 ^^^
+      (if (Spec.Sha3.RC r).extractLsb' 16 16 = 0 then 0#64
+        else ((Spec.Sha3.RC r).extractLsb' 16 16).setWidth 64 <<< 16) ^^^
+      (if (Spec.Sha3.RC r).getLsbD 63 then hiBit else 0#64) := by lit_decide
+
+/-- ι of round `r`: lane 0 XORed with its round constant, `T0` overwritten. -/
+theorem iota_ok {r : Nat} (hr : r < 24) {s : State} {P : Addr} (hP : s.gpr .r4 = P)
+    (hin : InRegions (s.rd ++ s.wr) (P + BitVec.ofNat 64 16) 8)
+    (hhi : s.mem.readW (P + BitVec.ofNat 64 16) 64 = hiBit) {Q : State → Prop}
     (k : ∀ s', (∀ i, i < 25 → i ≠ 0 → s'.gpr (lane i) = s.gpr (lane i)) →
       s'.gpr (lane 0) = s.gpr (lane 0) ^^^ Spec.Sha3.RC r → s'.mem = s.mem → s'.rd = s.rd →
-      s'.wr = s.wr → s'.sp = s.sp → s'.lr = s.lr → s'.gpr .r3 = s.gpr .r3 →
-      s'.gpr .r4 = s.gpr .r4 → Q s') :
+      s'.wr = s.wr → s'.sp = s.sp → s'.lr = s.lr → s'.gpr .r4 = s.gpr .r4 → Q s') :
     WP isa (.block (iota r)) s Q := by
-  simp only [iota, movImm64, List.cons_append, List.nil_append]
-  refine MdStream.PPC64LE.WP.cons exec_lis (MdStream.PPC64LE.WP.cons exec_ori
-    (MdStream.PPC64LE.WP.cons (exec_lsl (by decide)) (MdStream.PPC64LE.WP.cons exec_oris
-    (MdStream.PPC64LE.WP.cons exec_ori (MdStream.PPC64LE.WP.cons exec_logic (WP.block_nil ?_))))))
-  have l0 : lane 0 ≠ T1 := (lane_ne 0 (by decide)).2.2.2.1
-  refine k _ (fun i hi hi0 => ?_) ?_ rfl rfl rfl rfl rfl ?_ ?_
-  · have hne : lane i ≠ lane 0 := fun h => hi0 (lane_inj i hi 0 (by decide) h)
-    have h5 : lane i ≠ T1 := (lane_ne i hi).2.2.2.1
-    simp only [RegUpd.gpr_write_of_ne _ _ hne, RegUpd.gpr_write_of_ne _ _ h5]
-  · simp only [RegUpd.gpr_write_self, RegUpd.gpr_write_of_ne _ _ l0]
-    rw [movImm64_eq]
-  · simp only [RegUpd.gpr_write_of_ne _ _ (show Reg.r3 ≠ lane 0 by decide),
-      RegUpd.gpr_write_of_ne _ _ (show Reg.r3 ≠ T1 by decide)]
-  · simp only [RegUpd.gpr_write_of_ne _ _ (show Reg.r4 ≠ lane 0 by decide),
-      RegUpd.gpr_write_of_ne _ _ (show Reg.r4 ≠ T1 by decide)]
+  rw [congrArg (s.gpr (lane 0) ^^^ ·) (rc_split r hr)] at k
+  have l0 : lane 0 ≠ T0 := (lane_ne 0 (by decide)).1
+  have ne0 : ∀ i, i < 25 → i ≠ 0 → lane i ≠ lane 0 := fun i hi hi0 h => hi0 (lane_inj i hi 0 (by decide) h)
+  have r4l : Reg.r4 ≠ lane 0 := by decide
+  -- after the half words, the lane is `s.gpr (lane 0) ^^^ lo ^^^ mid`
+  suffices key : ∀ t : State, (∀ r, r ≠ lane 0 → t.gpr r = s.gpr r) →
+      t.gpr (lane 0) = s.gpr (lane 0) ^^^ ((Spec.Sha3.RC r).extractLsb' 0 16).setWidth 64 ^^^
+        (if (Spec.Sha3.RC r).extractLsb' 16 16 = 0 then 0#64
+          else ((Spec.Sha3.RC r).extractLsb' 16 16).setWidth 64 <<< 16) →
+      t.mem = s.mem → t.rd = s.rd → t.wr = s.wr → t.sp = s.sp → t.lr = s.lr →
+      WP isa (.block (if (Spec.Sha3.RC r).getLsbD 63 then
+        [Impl.Sha3.PPC64LE.lds T0 hiOff, xr (lane 0) (lane 0) T0] else [])) t Q by
+    simp only [iota]
+    refine MdStream.PPC64LE.WP.cons exec_xori ?_
+    rw [WP.block_append_iff]
+    split
+    · rename_i hm
+      refine WP.block_nil (key _ (fun r hr => by simp only [RegUpd.gpr_write_of_ne _ _ hr])
+        (by simp only [RegUpd.gpr_write_self, hm, ↓reduceIte, BitVec.xor_zero]) rfl rfl rfl rfl rfl)
+    · rename_i hm
+      refine MdStream.PPC64LE.WP.cons exec_xoris (WP.block_nil (key _ (fun r hr => by
+        simp only [RegUpd.gpr_write_of_ne _ _ hr]) (by
+        simp only [RegUpd.gpr_write_self, hm, ↓reduceIte]) rfl rfl rfl rfl rfl))
+  intro t g hl m rd wr sp lr
+  split
+  · rename_i hb
+    refine MdStream.PPC64LE.WP.cons (exec_load_d (n := .r4) (off := hiOff) (by decide) (by decide) ?_)
+      (MdStream.PPC64LE.WP.cons exec_logic (WP.block_nil ?_))
+    · rw [rd, wr, g _ r4l, hP]; exact hin
+    refine k _ (fun i hi hi0 => ?_) ?_ (by simp only [RegUpd.mem_write, m])
+      (by simp only [RegUpd.rd_write, rd]) (by simp only [RegUpd.wr_write, wr])
+      (by simp only [RegUpd.sp_write, sp]) (by simp only [RegUpd.lr_write, lr]) ?_
+    · rw [RegUpd.gpr_write_of_ne _ _ (ne0 i hi hi0), RegUpd.gpr_write_of_ne _ _ (show lane i ≠ T0 from (lane_ne i hi).1)]
+      exact g _ (ne0 i hi hi0)
+    · rw [RegUpd.gpr_write_self, RegUpd.gpr_write_self, RegUpd.gpr_write_of_ne _ _ l0, g _ r4l, hP, m, hl,
+        show s.mem.readW (P + BitVec.ofNat 64 hiOff) 64 = hiBit from hhi]
+      simp only [hb, ↓reduceIte, BitVec.xor_assoc]
+    · simp only [RegUpd.gpr_write_of_ne _ _ r4l, RegUpd.gpr_write_of_ne _ _ (show Reg.r4 ≠ T0 by decide)]
+      exact g _ r4l
+  · rename_i hb
+    refine WP.block_nil (k _ (fun i hi hi0 => g _ (ne0 i hi hi0)) ?_ m rd wr sp lr (g _ r4l))
+    rw [hl]
+    simp only [hb, Bool.false_eq_true, ↓reduceIte, BitVec.xor_zero, BitVec.xor_assoc]
 
-/-- Round `r`, on the lanes kept complemented (`cmpl`) in their registers. -/
-theorem round_ok (r : Nat) {s : State} {A : KState} {P : Addr} (hP : s.gpr .r4 = P)
-    (hin : ∀ k < 4, InRegions s.wr (P + BitVec.ofNat 64 (8 * k)) 8)
-    (hones : s.mem.readW (P + BitVec.ofNat 64 24) 64 = BitVec.allOnes 64)
-    (hA : ∀ i (hi : i < 25), s.gpr (lane i) = (cmpl A)[i]) :
+/-- Round `r`, on the lanes in their registers. -/
+theorem round_ok {r : Nat} (hr : r < 24) {s : State} {A : KState} {P : Addr} (hP : s.gpr .r4 = P)
+    (hin : ∀ k < 3, InRegions s.wr (P + BitVec.ofNat 64 (8 * k)) 8)
+    (hhi : s.mem.readW (P + BitVec.ofNat 64 16) 64 = hiBit)
+    (hA : ∀ i (hi : i < 25), s.gpr (lane i) = A[i]) :
     WP isa (.block (round r)) s fun s' =>
-      (∀ i (hi : i < 25), s'.gpr (lane i) = (cmpl (Spec.Sha3.rnd A r))[i]) ∧
-      s'.mem.readW (P + BitVec.ofNat 64 24) 64 = BitVec.allOnes 64 ∧
-      Frame [⟨P, 32⟩] s.mem s'.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.lr = s.lr ∧
-      s'.gpr .r3 = s.gpr .r3 ∧ s'.gpr .r4 = s.gpr .r4 := by
-  obtain ⟨s₁, hs₁, c⟩ := core_ok (Spec.Sha3.RC r) hP hin hones hA
+      (∀ i (hi : i < 25), s'.gpr (lane i) = (Spec.Sha3.rnd A r)[i]) ∧
+      Frame [⟨P, 8⟩] s.mem s'.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.lr = s.lr ∧
+      s'.gpr .r4 = s.gpr .r4 := by
+  obtain ⟨s₁, hs₁, c⟩ := core_ok (Spec.Sha3.RC r) hP (by simpa using hin 0 (by decide)) hA
   rw [← Proof.Sha3.outState_eq]
   unfold round
   rw [WP.block_append_iff]
-  refine WP.of_runBlock ⟨s₁, hs₁, iota_ok r fun s' hl hl0 hm hrd hwr hsp hlr h3 h4 => ?_⟩
-  refine ⟨fun i hi => ?_, by rw [hm]; exact c.ones, by rw [hm]; exact c.frame,
-    by rw [hrd, c.rd], by rw [hwr, c.wr], by rw [hsp, c.sp], by rw [hlr, c.lr],
-    by rw [h3, c.r3], by rw [h4, c.r4]⟩
+  have hhi₁ : s₁.mem.readW (P + BitVec.ofNat 64 16) 64 = hiBit := by
+    rw [c.frame.readW (Region.contains_self _ 8) (fun r' hr' => by
+      rw [List.mem_singleton.mp hr']; exact Offset.disjoint_base _ (by omega_using []) (by omega_using []))
+      (by decide)]
+    exact hhi
+  refine WP.of_runBlock ⟨s₁, hs₁, iota_ok hr (by rw [c.r4, hP])
+    (by rw [c.rd, c.wr]; obtain ⟨q, hq, hc⟩ := hin 2 (by decide); exact ⟨q, List.mem_append_right _ hq, hc⟩) hhi₁
+    fun s' hl hl0 hm hrd hwr hsp hlr h4 => ?_⟩
+  refine ⟨fun i hi => ?_, by rw [hm]; exact c.frame,
+    by rw [hrd, c.rd], by rw [hwr, c.wr], by rw [hsp, c.sp], by rw [hlr, c.lr], by rw [h4, c.r4]⟩
   by_cases hi0 : i = 0
   · subst hi0; rw [hl0]; exact c.lane0
   · rw [hl i hi hi0]; exact c.lanes i hi hi0
@@ -263,45 +307,56 @@ theorem round_ok (r : Nat) {s : State} {A : KState} {P : Addr} (hP : s.gpr .r4 =
 
 open VG.Proof.Sha3 (Lanes laneAddr)
 
-/-- Loading the lanes from the state at `r3`, with all ones in `T0`. -/
+/-- Loading the lanes from the state at `r3`. -/
 def lCfg : Cfg := { base := .r4, slots := 0, ext := .r3, exts := 25 }
 
-def lEnv : Straight.Env Poly := { reg := fun r => if r = T0 then some one else none, slot := fun _ => none }
+def lEnv : Straight.Env Poly := { reg := fun _ => none, slot := fun _ => none }
 
 def lPost (e : Straight.Env Poly) : Bool :=
-  (List.range 25).all fun i => e.reg (lane i) == some (pxor (atom i) (maskP i))
+  (List.range 25).all fun i => e.reg (lane i) == some (atom i)
 
 theorem load_check : Straight.check anf lCfg (fun k => some (atom k)) loadLanes lEnv lPost = true := by
   lit_decide
 
-/-- Storing the lanes to the state at `r3`, with all ones at scratch offset
-24 (external word 3). -/
-def sCfg : Cfg := { base := .r3, slots := 25, ext := .r4, exts := 4 }
+/-- The register holding lane `i` when the epilogue stores the lanes: lanes
+0–18 in their own, 19–21 in the temporaries (`park`). -/
+def tailOf : Reg → Option Nat
+  | .r2 => some 0 | .r7 => some 1 | .r8 => some 2 | .r9 => some 3 | .r10 => some 4
+  | .r11 => some 5 | .r12 => some 6 | .r14 => some 7 | .r15 => some 8 | .r16 => some 9
+  | .r17 => some 10 | .r18 => some 11 | .r19 => some 12 | .r20 => some 13 | .r21 => some 14
+  | .r22 => some 15 | .r23 => some 16 | .r24 => some 17 | .r25 => some 18
+  | .r0 => some 19 | .r5 => some 20 | .r6 => some 21
+  | _ => none
 
-def sEnv : Straight.Env Poly := { reg := fun r => (laneOf r).map atom, slot := fun _ => none }
+theorem tailOf_some {r : Reg} {i : Nat} (h : tailOf r = some i) :
+    (i < 19 ∧ r = lane i) ∨ (i = 19 ∧ r = T0) ∨ (i = 20 ∧ r = T1) ∨ (i = 21 ∧ r = T2) := by
+  cases r <;> cases h <;> decide
 
-def sExt (k : Nat) : Option Poly := if k = 3 then some one else none
+/-- Storing the lanes to the state at `r3`, lanes 22–24 from words 23–25 of
+the scratch space at `r4`, where `park` left them. -/
+def sCfg : Cfg := { base := .r3, slots := 25, ext := .r4, exts := 26 }
+
+def sEnv : Straight.Env Poly := { reg := fun r => (tailOf r).map atom, slot := fun _ => none }
+
+def sExt (k : Nat) : Option Poly := if 23 ≤ k then some (atom (k - 1)) else none
 
 def sPost (e : Straight.Env Poly) : Bool :=
-  (List.range 25).all fun i => e.slot i == some (pxor (atom i) (maskP i))
+  (List.range 25).all fun i => e.slot i == some (atom i)
 
-theorem store_check : Straight.check anf sCfg sExt storeLanes sEnv sPost = true := by
+theorem store_check : Straight.check anf sCfg sExt stores sEnv sPost = true := by
   lit_decide
 
-theorem eval_compl (V : Nat → Lane) (M : KState) (hV : ∀ i (hi : i < 25), V i = M[i]) {i : Nat} (hi : i < 25) :
-    Bitslice.Anf.eval V (pxor (atom i) (maskP i)) = (cmpl M)[i] := by
-  rw [eval_pxor, eval_atom, Compl.eval_maskP, cmpl_get M hi, hV i hi]
+/-- The stores write only `r7`–`r9`. -/
+theorem stores_dst (r : Reg) (h : (stores.all fun i => dst i != some r) = false) :
+    r = .r7 ∨ r = .r8 ∨ r = .r9 := by
+  revert h; cases r <;> decide
 
-theorem cmpl_cmpl (A : KState) : cmpl (cmpl A) = A := by
-  apply Vector.ext; intro i hi
-  rw [cmpl_get _ hi, cmpl_get _ hi, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
-
-/-- The prologue's loads: the lanes of the state at `r3` (`M`), complemented. -/
-theorem load_ok {s : State} {M : KState} (hones : s.gpr T0 = BitVec.allOnes 64)
+/-- The prologue's loads: the lanes of the state at `r3` (`M`). -/
+theorem load_ok {s : State} {M : KState}
     (hin : ∀ i < 25, InRegions (s.rd ++ s.wr) (laneAddr (s.gpr .r3) i) 8)
     (hM : Lanes s.mem (s.gpr .r3) M) :
     ∃ s', runBlock isa loadLanes s = some s' ∧
-      (∀ i (hi : i < 25), s'.gpr (lane i) = (cmpl M)[i]) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
+      (∀ i (hi : i < 25), s'.gpr (lane i) = M[i]) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
       s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.lr = s.lr ∧ s'.gpr .r3 = s.gpr .r3 ∧ s'.gpr .r4 = s.gpr .r4 := by
   obtain ⟨e', he', hp⟩ := Straight.of_check _ _ _ load_check
   let V : Nat → Lane := fun i => M[i]!
@@ -312,12 +367,7 @@ theorem load_ok {s : State} {M : KState} (hones : s.gpr T0 = BitVec.allOnes 64)
       slots := by decide
       sep := fun k hk _ _ => by simp [lCfg] at hk }
   have hrel : Rel (AnfRel V) lCfg (fun k => some (atom k)) lEnv s :=
-    { reg := fun r a h => by
-        simp only [lEnv] at h
-        split at h
-        · rename_i hr; subst hr; cases h
-          simp only [AnfRel, eval_one, hones]
-        · cases h
+    { reg := fun _ _ h => by cases h
       slot := fun _ _ _ h => by cases h
       ext := fun k a hk h => by
         simp only [Option.some.injEq] at h; subst h
@@ -331,60 +381,71 @@ theorem load_ok {s : State} {M : KState} (hones : s.gpr T0 = BitVec.allOnes 64)
   refine ⟨s', hs', fun i hi => ?_, ?_, p.rd, p.wr, p.sp, p.lr,
     by have := p.ext; simpa [lCfg] using this, by have := p.base; simpa [lCfg] using this⟩
   · have h := p.rel.reg _ _ (hp i hi)
-    simp only [AnfRel, eval_compl V M hV hi] at h
+    simp only [AnfRel, eval_atom, hV i hi] at h
     exact h.symm
   · funext a
     refine hf a fun r hr hc => ?_
     simp only [List.mem_singleton] at hr; subst hr; simp [Region.Contains] at hc
 
-/-- The epilogue's stores: the lanes (`cmpl M` in their registers),
-complemented back, to the state at `r3`, with all ones at `r4 + 24`. -/
+/-- The epilogue's stores: the lanes of `M` (0–18 in their registers, 19–21
+in the temporaries, 22–24 at words 23–25 of the scratch space at `r4`) to the
+state at `r3`. -/
 theorem store_ok {s : State} {M : KState} {st : Addr} (h3 : s.gpr .r3 = st)
-    (hones : s.mem.readW (s.gpr .r4 + BitVec.ofNat 64 24) 64 = BitVec.allOnes 64)
-    (hst : (⟨st, 200⟩ : Region) ∈ s.wr)
-    (hin : ∀ k < 4, InRegions (s.rd ++ s.wr) (s.gpr .r4 + BitVec.ofNat 64 (8 * k)) 8)
-    (hsep : Region.Disjoint ⟨st, 200⟩ ⟨s.gpr .r4, 32⟩)
-    (hA : ∀ i (hi : i < 25), s.gpr (lane i) = (cmpl M)[i]) :
-    ∃ s', runBlock isa storeLanes s = some s' ∧ Lanes s'.mem st M ∧
+    (hst : (⟨st, 200⟩ : Region) ∈ s.wr) (hsc : (⟨s.gpr .r4, 512⟩ : Region) ∈ s.wr)
+    (hd : Region.Disjoint ⟨st, 200⟩ ⟨s.gpr .r4, 512⟩)
+    (hA : ∀ r i, tailOf r = some i → s.gpr r = M[i]!)
+    (hpk : ∀ k, 23 ≤ k → k < 26 → s.mem.readW (wordAddr (s.gpr .r4) k) 64 = M[k - 1]!) :
+    ∃ s', runBlock isa stores s = some s' ∧ Lanes s'.mem st M ∧
       Frame [⟨st, 200⟩] s.mem s'.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
-      s'.lr = s.lr ∧ s'.gpr .r3 = s.gpr .r3 ∧ s'.gpr .r4 = s.gpr .r4 := by
+      s'.lr = s.lr ∧ s'.gpr .r3 = s.gpr .r3 ∧ s'.gpr .r4 = s.gpr .r4 ∧
+      ∀ r, r ≠ .r7 → r ≠ .r8 → r ≠ .r9 → s'.gpr r = s.gpr r := by
   obtain ⟨e', he', hp⟩ := Straight.of_check _ _ _ store_check
-  let V : Nat → Lane := fun i => s.gpr (lane i)
-  have hV : ∀ i (hi : i < 25), V i = (cmpl M)[i] := fun i hi => hA i hi
+  let V : Nat → Lane := fun i => M[i]!
+  have hsc' : ∀ k < 64, InRegions s.wr (wordAddr (s.gpr .r4) k) 8 := fun k hk =>
+    ⟨_, hsc, slot_contains (s.gpr .r4) (n := 64) hk (by decide)⟩
   have hok : Ok sCfg s :=
     { slotIn := fun k hk => ⟨_, hst, by
         have := slot_contains st hk (n := 25) (by decide)
         simp only [sCfg, h3] at this ⊢; exact this⟩
-      extIn := fun k hk => by simp only [sCfg] at hk ⊢; exact hin k hk
+      extIn := fun k hk => by
+        simp only [sCfg] at hk ⊢
+        obtain ⟨q, hq, hc⟩ := hsc' k (by omega_using [hk])
+        exact ⟨q, List.mem_append_right _ hq, hc⟩
       slots := by decide
       sep := fun k hk j hj => by
         simp only [sCfg, h3] at hk hj ⊢
-        exact Region.Disjoint.sep hsep (Proof.Sha3.lane_contains st hk)
-          (slot_contains (s.gpr .r4) hj (by decide)) }
+        exact hd.sep (slot_contains st (n := 25) hk (by decide))
+          (slot_contains (s.gpr .r4) (n := 64) (by omega_using [hj]) (by decide)) }
   have hrel : Rel (AnfRel V) sCfg sExt sEnv s :=
     { reg := fun r a h => by
         simp only [sEnv, Option.map_eq_some_iff] at h
         obtain ⟨i, hi, rfl⟩ := h
-        obtain ⟨rfl, hi25⟩ := laneOf_some hi
-        simp only [AnfRel, eval_atom, V]
+        simp only [AnfRel, eval_atom, V, hA r i hi]
       slot := fun _ _ _ h => by cases h
-      ext := fun k a _ h => by
+      ext := fun k a hk h => by
         simp only [sExt] at h
         split at h
-        · rename_i hk; subst hk; cases h
-          simp only [AnfRel, eval_one, sCfg]; exact hones.symm
+        · rename_i hk23
+          simp only [Option.some.injEq] at h; subst h
+          simp only [sCfg] at hk ⊢
+          simp only [AnfRel, eval_atom, V, hpk k hk23 hk]
         · cases h }
   obtain ⟨s', hs', p⟩ := Straight.run (anf_sound V) hok hrel he'
   simp only [sPost, List.all_eq_true, List.mem_range, beq_iff_eq] at hp
   have hb : s'.gpr .r3 = st := by have := p.base; simp only [sCfg] at this; rw [this, h3]
   refine ⟨s', hs', fun i hi => ?_, ?_, p.rd, p.wr, p.sp, p.lr,
-    by have := p.base; simpa [sCfg] using this, by have := p.ext; simpa [sCfg] using this⟩
+    by have := p.base; simpa [sCfg] using this, by have := p.ext; simpa [sCfg] using this,
+    fun r h7 h8 h9 => p.other r fun hw => ?_⟩
   · have h := p.rel.slot i _ (by simp only [sCfg]; exact hi) (hp i hi)
-    simp only [AnfRel, eval_compl V (cmpl M) hV hi, cmpl_cmpl, sCfg, hb] at h
+    simp only [AnfRel, eval_atom, V, sCfg, hb, Proof.Sha3.getElem!_eq _ hi] at h
     exact h.symm
   · have f := p.frame
     simp only [slotRegion, sCfg, h3] at f
     exact f
+  · rcases stores_dst r hw with rfl | rfl | rfl
+    · exact h7 rfl
+    · exact h8 rfl
+    · exact h9 rfl
 
 end VG.Proof.Sha3.PPC64LE.Round
 
@@ -467,46 +528,60 @@ theorem saved_bound : ∀ p ∈ saved, 32 ≤ p.2 ∧ p.2 + 8 ≤ 32 + 152 := by
 
 theorem saved_fits : ∀ p ∈ saved, p.2 % 8 = 0 ∧ p.2 < 32768 := by decide
 
-/-- The saved registers are kept by writes to the spill slots or the state. -/
+/-- The saved registers are kept by writes to the first 32 bytes of the
+scratch space or to the state. -/
 theorem saved_frame {s₀ : State} (hp : Pre s₀) {m m' : Mem}
-    (h : Spill.Saved (scr s₀) s₀.gpr saved m) {R : Region}
-    (hR : R = ⟨scr s₀, 32⟩ ∨ R = stR s₀) (hf : Frame [R] m m') :
+    (h : Spill.Saved (scr s₀) s₀.gpr saved m) {R : Region} {d n : Nat}
+    (hdn : d + n ≤ 32 ∨ 184 ≤ d ∧ d + n ≤ 512)
+    (hR : R = ⟨scr s₀ + BitVec.ofNat 64 d, n⟩ ∨ R = stR s₀) (hf : Frame [R] m m') :
     Spill.Saved (scr s₀) s₀.gpr saved m' := by
   refine h.frame_in saved_bound hf fun r hr => ?_
   rw [List.mem_singleton.mp hr]
   rcases hR with rfl | rfl
-  · exact Offset.disjoint_base _ (by omega_using []) (by omega_using [])
+  · exact Offset.disjoint _ (by omega_using [hdn]) (by omega_using []) (by omega_using [hdn])
   · exact (hp.st_off (by omega_using [])).symm
+
+/-- A word at scratch offset `d` (8, or 16) is kept by a write of the
+first 8 bytes. -/
+theorem word_frame {s₀ : State} {m m' : Mem} {d : Nat} (hd : 8 ≤ d ∧ d + 8 ≤ 32)
+    (hf : Frame [⟨scr s₀, 8⟩] m m') :
+    m'.readW (scr s₀ + BitVec.ofNat 64 d) 64 = m.readW (scr s₀ + BitVec.ofNat 64 d) 64 :=
+  hf.readW (Region.contains_self _ 8) (fun r hr => by
+    rw [List.mem_singleton.mp hr]; exact Offset.disjoint_base _ (by omega_using [hd]) (by omega_using [hd]))
+    (by decide)
 
 /-! ## The rounds -/
 
-/-- Before round `r`: the state after `r` rounds in the lanes' registers, as
-kept (`cmpl`), and the scratch space holding all ones and the saved
+/-- Before round `r`: the state after `r` rounds in the lanes' registers, and
+the scratch space holding the state pointer, bit 63 and the saved
 registers. -/
 structure RInv (s₀ : State) (r : Nat) (s : State) : Prop where
-  r3 : s.gpr .r3 = st s₀
   r4 : s.gpr .r4 = scr s₀
-  lanes : ∀ i (hi : i < 25), s.gpr (lane i) = (cmpl ((List.range r).foldl rnd (A₀ s₀)))[i]
-  ones : s.mem.readW (scr s₀ + BitVec.ofNat 64 24) 64 = BitVec.allOnes 64
+  lanes : ∀ i (hi : i < 25), s.gpr (lane i) = ((List.range r).foldl rnd (A₀ s₀))[i]
+  ptr : s.mem.readW (scr s₀ + BitVec.ofNat 64 8) 64 = st s₀
+  hi : s.mem.readW (scr s₀ + BitVec.ofNat 64 16) 64 = Round.hiBit
   saved : Spill.Saved (scr s₀) s₀.gpr saved s.mem
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
 theorem rounds_ok {s₀ : State} (hp : Pre s₀) {s : State} (h : RInv s₀ 0 s) :
     WP isa (.block rounds) s (RInv s₀ 24) := by
-  refine wp_range_flatMap (M := isa) (RInv s₀) (fun r s' _ hI => ?_) 24 (Nat.le_refl _) s h
-  refine WP.mono (Round.round_ok r hI.r4 (by rw [hI.wr]; exact hp.slot_in) hI.ones hI.lanes)
-    fun s'' ⟨hl, ho, hf, hrd, hwr, _, _, h3, h4⟩ => ⟨by rw [h3, hI.r3], by rw [h4, hI.r4],
-      fun i hi => by rw [hl i hi, Proof.Sha3.foldl_succ], ho, saved_frame hp hI.saved (.inl rfl) hf,
+  refine wp_range_flatMap (M := isa) (RInv s₀) (fun r s' hr hI => ?_) 24 (Nat.le_refl _) s h
+  refine WP.mono (Round.round_ok hr hI.r4 (by rw [hI.wr]; exact fun k hk => hp.scr_in (by omega_using [hk]))
+    hI.hi hI.lanes)
+    fun s'' ⟨hl, hf, hrd, hwr, _, _, h4⟩ => ⟨by rw [h4, hI.r4],
+      fun i hi => by rw [hl i hi, Proof.Sha3.foldl_succ], by rw [word_frame ⟨Nat.le_refl _, by decide⟩ hf, hI.ptr],
+      by rw [word_frame ⟨by decide, by decide⟩ hf, hI.hi],
+      saved_frame hp hI.saved (d := 0) (n := 8) (by decide) (.inl (by simp)) hf,
       by rw [hrd, hI.rd], by rw [hwr, hI.wr]⟩
 
 /-! ## The prologue -/
 
 theorem setup_eq : setup = Spill.saveCode .r4 saved ++
-    ([.lis T0 0xffff, .ori T0 T0 0xffff, .store .d T0 .r4 24] : List Instr) := rfl
+    ([.store .d .r3 .r4 8, .lis T0 0x8000, .lsl T0 T0 32, .store .d T0 .r4 16] : List Instr) := rfl
 
-theorem ones_eq : (((0xffff : BitVec 16) ++ (0 : BitVec 16)).signExtend 64 |||
-    (0xffff : BitVec 16).setWidth 64) = BitVec.allOnes 64 := by decide
+theorem hiBit_eq : ((0x8000 : BitVec 16) ++ (0 : BitVec 16)).signExtend 64 <<< 32 = Round.hiBit := by
+  decide
 
 theorem lanes₀ (s₀ : State) : Lanes s₀.mem (st s₀) (A₀ s₀) := by
   intro i hi; simp [Spec.Sha3.stateAt, laneAddr]
@@ -519,67 +594,189 @@ theorem prologue_ok {s₀ : State} (hp : Pre s₀) :
   have v₁ := m₁ ▸ Spill.saveMem_saved (by decide) s₀.mem (scr s₀) s₀.gpr (l := saved)
   have f₁ : Frame [⟨scr s₀ + BitVec.ofNat 64 32, 152⟩] s₀.mem s₁.mem :=
     m₁ ▸ Spill.saveMem_frame saved_bound (by omega_using []) _ _ _
+  have h3 : s₁.gpr .r3 = st s₀ := by rw [g₁]
   have h4 : s₁.gpr .r4 = scr s₀ := by rw [g₁]
-  suffices key : ∀ s₂ : State, (∀ r, r ≠ T0 → s₂.gpr r = s₁.gpr r) → s₂.gpr T0 = BitVec.allOnes 64 →
-      s₂.mem = s₁.mem.writeW (scr s₀ + BitVec.ofNat 64 24) (BitVec.allOnes 64) → s₂.rd = s₀.rd →
+  suffices key : ∀ s₂ : State, (∀ r, r ≠ T0 → s₂.gpr r = s₁.gpr r) →
+      s₂.mem = (s₁.mem.writeW (scr s₀ + BitVec.ofNat 64 8) (st s₀)).writeW
+        (scr s₀ + BitVec.ofNat 64 16) Round.hiBit → s₂.rd = s₀.rd →
       s₂.wr = s₀.wr → WP isa (.block loadLanes) s₂ (RInv s₀ 0) by
-    rw [List.cons_append, List.cons_append, List.cons_append, List.nil_append]
-    refine MdStream.PPC64LE.WP.cons exec_lis (MdStream.PPC64LE.WP.cons exec_ori
-      (MdStream.PPC64LE.WP.cons (exec_store_d (by decide) (by decide) ?_) (key _ ?_ ?_ ?_ rd₁ wr₁)))
-    · simp only [RegUpd.gpr_write_of_ne _ _ (show Reg.r4 ≠ T0 by decide), h4, RegUpd.wr_write, wr₁]
+    rw [List.cons_append, List.cons_append, List.cons_append, List.cons_append, List.nil_append]
+    refine MdStream.PPC64LE.WP.cons (exec_store_d (by decide) (by decide) ?_)
+      (MdStream.PPC64LE.WP.cons exec_lis (MdStream.PPC64LE.WP.cons (exec_lsl (by decide))
+      (MdStream.PPC64LE.WP.cons (exec_store_d (by decide) (by decide) ?_) (key _ ?_ ?_ ?_ ?_))))
+    · rw [h4, wr₁]; exact hp.scr_in (by omega_using [])
+    · simp only [RegUpd.gpr_write_of_ne _ _ (show Reg.r4 ≠ T0 by decide), h4, RegUpd.wr_write,
+        wr₁]
       exact hp.scr_in (by omega_using [])
     · intro r hr; simp only [RegUpd.gpr_write_of_ne _ _ hr]
-    · simp only [RegUpd.gpr_write_self]; exact ones_eq
-    · simp only [RegUpd.gpr_write_of_ne _ _ (show Reg.r4 ≠ T0 by decide), h4, RegUpd.gpr_write_self,
-        RegUpd.mem_write]
-      rw [ones_eq]
-  intro s₂ g₂ o₂ mem₂ rd₂ wr₂
-  have r3₂ : s₂.gpr .r3 = st s₀ := by rw [g₂ _ (by decide), g₁]
+    · simp only [RegUpd.gpr_write_of_ne _ _ (show Reg.r4 ≠ T0 by decide), RegUpd.gpr_write_self,
+        RegUpd.mem_write, h3, h4, hiBit_eq]
+    · simp only [RegUpd.rd_write, rd₁]
+    · simp only [RegUpd.wr_write, wr₁]
+  intro s₂ g₂ mem₂ rd₂ wr₂
+  have r3₂ : s₂.gpr .r3 = st s₀ := by rw [g₂ _ (by decide), h3]
   have r4₂ : s₂.gpr .r4 = scr s₀ := by rw [g₂ _ (by decide), h4]
-  -- the state and the saved registers are kept by the store of all ones
-  have f₂ : Frame [⟨scr s₀ + BitVec.ofNat 64 24, 8⟩] s₁.mem s₂.mem := by
-    rw [mem₂]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  -- the state and the saved registers are kept by the two stores
+  have f₂ : Frame [⟨scr s₀ + BitVec.ofNat 64 8, 16⟩] s₁.mem s₂.mem := by
+    rw [mem₂]
+    exact ((Frame.refl _ _).writeW (List.mem_singleton_self _) _
+      (Offset.contains (scr s₀) (d := 8) (by decide) (by decide) (by decide))).writeW (List.mem_singleton_self _) _
+      (Offset.contains (scr s₀) (d := 16) (by decide) (by decide) (by decide))
   have hA : Lanes s₂.mem (st s₀) (A₀ s₀) := fun i hi => by
-    rw [f₂.readW (lane_contains _ hi) (by simpa using hp.st_off (d := 24) (n := 8) (by omega_using []))
+    rw [f₂.readW (lane_contains _ hi) (by simpa using hp.st_off (d := 8) (n := 16) (by omega_using []))
       (by decide), f₁.readW (lane_contains _ hi) (by simpa using hp.st_off (d := 32) (n := 152) (by omega_using []))
       (by decide)]
     exact lanes₀ s₀ i hi
   have hsv : Spill.Saved (scr s₀) s₀.gpr saved s₂.mem :=
     v₁.frame_in saved_bound f₂ fun r hr => by
       rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (by omega_using []) (by omega_using []) (by omega_using [])
-  have hones : s₂.mem.readW (scr s₀ + BitVec.ofNat 64 24) 64 = BitVec.allOnes 64 := by
+  have hhi : s₂.mem.readW (scr s₀ + BitVec.ofNat 64 16) 64 = Round.hiBit := by
     rw [mem₂, Mem.readW_writeW_self64]
-  obtain ⟨s₃, hs₃, hl₃, m₃, rd₃, wr₃, _, _, r3₃, r4₃⟩ := Round.load_ok (M := A₀ s₀) o₂
+  have hptr : s₂.mem.readW (scr s₀ + BitVec.ofNat 64 8) 64 = st s₀ := by
+    rw [mem₂, Mem.readW_writeW_sep (Offset.sep _ (by omega_using []) (by omega_using []) (by omega_using []))
+      (by decide), Mem.readW_writeW_self64]
+  obtain ⟨s₃, hs₃, hl₃, m₃, rd₃, wr₃, _, _, _, r4₃⟩ := Round.load_ok (M := A₀ s₀)
     (fun i hi => by rw [rd₂, wr₂, r3₂]; exact hp.lane_in i hi) (by rw [r3₂]; exact hA)
-  refine WP.of_runBlock ⟨s₃, hs₃, ⟨by rw [r3₃, r3₂], by rw [r4₃, r4₂],
-    fun i hi => by rw [hl₃ i hi]; rfl, by rw [m₃]; exact hones, by rw [m₃]; exact hsv,
+  refine WP.of_runBlock ⟨s₃, hs₃, ⟨by rw [r4₃, r4₂],
+    fun i hi => by rw [hl₃ i hi]; rfl, by rw [m₃]; exact hptr, by rw [m₃]; exact hhi, by rw [m₃]; exact hsv,
     by rw [rd₃, rd₂], by rw [wr₃, wr₂]⟩⟩
 
 /-! ## The epilogue -/
 
-theorem preserved_saved : ∀ r ∈ preserved, r ∈ saved.map Prod.fst := by decide
+theorem savedHi_sub : ∀ p ∈ savedHi, p ∈ saved := fun _ h => List.mem_of_mem_drop h
+
+theorem savedLo_sub : ∀ p ∈ savedLo, p ∈ saved := fun _ h => List.mem_of_mem_take h
+
+theorem preserved_split : ∀ r ∈ preserved, r ∈ savedHi.map Prod.fst ∨ r ∈ savedLo.map Prod.fst := by
+  decide
+
+/-- The registers restored first are restored once, and kept by the stores. -/
+theorem savedHi_kept : ∀ r ∈ savedHi.map Prod.fst,
+    r ∉ savedLo.map Prod.fst ∧ r ≠ .r3 ∧ r ≠ .r7 ∧ r ≠ .r8 ∧ r ≠ .r9 := by decide
+
+/-- The lanes stored from their registers are not among those restored first. -/
+theorem lane_lo : ∀ i < 19, lane i ∉ savedHi.map Prod.fst := by decide
+
+/-- `park`: lanes 19–21 to the temporaries, 22–24 to offsets 184–200 of the
+scratch space at `r4`. -/
+theorem park_ok {s : State} (hin : ∀ d, 184 ≤ d → d + 8 ≤ 208 → InRegions s.wr (s.gpr .r4 + BitVec.ofNat 64 d) 8)
+    {Q : State → Prop}
+    (k : ∀ s', (∀ r, r ≠ T0 → r ≠ T1 → r ≠ T2 → s'.gpr r = s.gpr r) →
+      s'.gpr T0 = s.gpr (lane 19) → s'.gpr T1 = s.gpr (lane 20) → s'.gpr T2 = s.gpr (lane 21) →
+      s'.mem = ((s.mem.writeW (s.gpr .r4 + BitVec.ofNat 64 184) (s.gpr (lane 22))).writeW
+        (s.gpr .r4 + BitVec.ofNat 64 192) (s.gpr (lane 23))).writeW
+          (s.gpr .r4 + BitVec.ofNat 64 200) (s.gpr (lane 24)) →
+      s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → s'.lr = s.lr → Q s') :
+    WP isa (.block park) s Q := by
+  unfold park
+  refine MdStream.PPC64LE.WP.cons (exec_store_d (n := .r4) (off := parkOff) (by decide) (by decide)
+    (hin 184 (by decide) (by decide)))
+    (MdStream.PPC64LE.WP.cons (exec_store_d (n := .r4) (off := parkOff + 8) (by decide) (by decide)
+      (hin 192 (by decide) (by decide)))
+    (MdStream.PPC64LE.WP.cons (exec_store_d (n := .r4) (off := parkOff + 16) (by decide) (by decide)
+      (hin 200 (by decide) (by decide)))
+    (MdStream.PPC64LE.WP.cons (exec_addi (by decide) (by decide))
+    (MdStream.PPC64LE.WP.cons (exec_addi (by decide) (by decide))
+    (MdStream.PPC64LE.WP.cons (exec_addi (by decide) (by decide)) (WP.block_nil ?_))))))
+  refine k _ (fun r h0 h5 h6 => ?_) ?_ ?_ ?_ rfl rfl rfl rfl rfl
+  · rw [RegUpd.gpr_write_of_ne _ _ h6, RegUpd.gpr_write_of_ne _ _ h5, RegUpd.gpr_write_of_ne _ _ h0]
+  · rw [RegUpd.gpr_write_of_ne _ _ (by decide : T0 ≠ T2), RegUpd.gpr_write_of_ne _ _ (by decide : T0 ≠ T1),
+      RegUpd.gpr_write_self, BitVec.add_zero]
+  · rw [RegUpd.gpr_write_of_ne _ _ (by decide : T1 ≠ T2), RegUpd.gpr_write_self,
+      RegUpd.gpr_write_of_ne _ _ (show lane 20 ≠ T0 from (Round.lane_ne 20 (by decide)).1), BitVec.add_zero]
+  · rw [RegUpd.gpr_write_self, RegUpd.gpr_write_of_ne _ _ (show lane 21 ≠ T1 from (Round.lane_ne 21 (by decide)).2.2.2.1),
+      RegUpd.gpr_write_of_ne _ _ (show lane 21 ≠ T0 from (Round.lane_ne 21 (by decide)).1), BitVec.add_zero]
 
 theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {s : State} (hI : RInv s₀ 24 s) :
     WP isa (.block (storeLanes ++ restore)) s fun s' =>
       (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ Proof.Sha3.permutePPC64LE.post s₀ s' := by
-  rw [WP.block_append_iff]
-  obtain ⟨s₁, hs₁, hl₁, hf₁, rd₁, wr₁, _, _, r3₁, r4₁⟩ := Round.store_ok (M := keccakF (A₀ s₀)) hI.r3
-    (by rw [hI.r4]; exact hI.ones) (by rw [hI.wr]; exact hp.stR_in)
-    (fun k hk => by rw [hI.rd, hI.wr, hI.r4]; exact hp.in_all (hp.slot_in k hk))
-    (by rw [hI.r4]; simpa using hp.st_off (d := 0) (n := 32) (by omega_using [])) hI.lanes
-  refine WP.of_runBlock ⟨s₁, hs₁, ?_⟩
-  have hsv := saved_frame hp hI.saved (.inr rfl) hf₁
-  refine WP.mono (Spill.restore_wp (by decide) (b := .r4) (B := scr s₀) (by rw [r4₁, hI.r4])
-    saved_fits (by decide) (fun p hp' => ?_) hsv) fun s' h => ⟨fun r hr => ?_, ?_⟩
+  rw [storeLanes, List.append_assoc, List.append_assoc, WP.block_append_iff]
+  refine park_ok (fun d _ h2 => by rw [hI.r4, hI.wr]; exact hp.scr_in (by omega_using [h2]))
+    fun s₁ g₁ t0 t1 t2 m₁ rd₁ wr₁ _ _ => ?_
+  have h4₁ : s₁.gpr .r4 = scr s₀ := by rw [g₁ _ (by decide) (by decide) (by decide), hI.r4]
+  have f₁ : Frame [⟨scr s₀ + BitVec.ofNat 64 184, 24⟩] s.mem s₁.mem := by
+    rw [m₁, hI.r4]
+    exact (((Frame.refl _ _).writeW (List.mem_singleton_self _) _
+      (Offset.contains (scr s₀) (d := 184) (by decide) (by decide) (by decide))).writeW
+      (List.mem_singleton_self _) _ (Offset.contains (scr s₀) (d := 192) (by decide) (by decide) (by decide))).writeW
+      (List.mem_singleton_self _) _ (Offset.contains (scr s₀) (d := 200) (by decide) (by decide) (by decide))
+  have sv₁ := saved_frame hp hI.saved (d := 184) (n := 24) (by decide) (.inl rfl) f₁
+  have ptr₁ : s₁.mem.readW (scr s₀ + BitVec.ofNat 64 ptrOff) 64 = st s₀ := by
+    rw [f₁.readW (Region.contains_self _ 8) (fun r hr => by
+      rw [List.mem_singleton.mp hr]
+      exact Offset.disjoint (scr s₀) (by decide) (by decide) (by decide)) (by decide)]
+    exact hI.ptr
+  refine Spill.restore_ok (b := .r4) (l := savedHi) (B := scr s₀) (by decide) h4₁
+    (fun p hp' => saved_fits p (savedHi_sub p hp')) (by decide) (fun p hp' => ?_)
+    (sv₁.sub savedHi_sub) fun s₂ h₂ => ?_
   · rw [rd₁, wr₁, hI.rd, hI.wr]
-    exact hp.in_all (hp.scr_in (by have := saved_bound p hp'; omega_using [this]))
-  · exact h.gpr_of (.inl (preserved_saved r hr))
-  · refine ⟨?_, by rw [h.other _ (by decide), r3₁, hI.r3], by rw [h.other _ (by decide), r4₁, hI.r4]⟩
+    exact hp.in_all (hp.scr_in (by have := saved_bound p (savedHi_sub p hp'); omega_using [this]))
+  have h4₂ : s₂.gpr .r4 = scr s₀ := by rw [h₂.other _ (by decide), h4₁]
+  rw [List.cons_append]
+  refine MdStream.PPC64LE.WP.cons (exec_load_d (n := .r4) (off := ptrOff) (by decide) (by decide) ?_) ?_
+  · rw [h4₂, h₂.rd, h₂.wr, rd₁, wr₁, hI.rd, hI.wr]; exact hp.in_all (hp.scr_in (d := ptrOff) (by decide))
+  generalize e₃ : s₂.write Reg.r3 (s₂.mem.readW (s₂.gpr Reg.r4 + BitVec.ofNat 64 ptrOff) 64) = s₃
+  have g₃ : ∀ r, r ≠ .r3 → s₃.gpr r = s₂.gpr r := fun r hr => by rw [← e₃, RegUpd.gpr_write_of_ne _ _ hr]
+  have r3₃ : s₃.gpr .r3 = st s₀ := by rw [← e₃, RegUpd.gpr_write_self, h4₂, h₂.mem, ptr₁]
+  have r4₃ : s₃.gpr .r4 = scr s₀ := by rw [g₃ _ (by decide), h4₂]
+  have m₃ : s₃.mem = s₁.mem := by rw [← e₃, RegUpd.mem_write, h₂.mem]
+  have rd₃ : s₃.rd = s₀.rd := by rw [← e₃, RegUpd.rd_write, h₂.rd, rd₁, hI.rd]
+  have wr₃ : s₃.wr = s₀.wr := by rw [← e₃, RegUpd.wr_write, h₂.wr, wr₁, hI.wr]
+  rw [WP.block_append_iff]
+  have hA : ∀ r i, Round.tailOf r = some i → s₃.gpr r = (keccakF (A₀ s₀))[i]! := fun r i hi => by
+    rcases Round.tailOf_some hi with ⟨hi19, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · have hi25 : i < 25 := by omega_using [hi19]
+      rw [g₃ _ (Round.lane_ne i hi25).2.1, h₂.other _ (lane_lo i hi19),
+        g₁ _ (Round.lane_ne i hi25).1 (Round.lane_ne i hi25).2.2.2.1 (Round.lane_ne i hi25).2.2.2.2,
+        hI.lanes i hi25]
+      exact (Proof.Sha3.getElem!_eq _ hi25).symm
+    · rw [g₃ _ (by decide), h₂.other _ (by decide), t0, hI.lanes 19 (by decide)]
+      exact (Proof.Sha3.getElem!_eq _ (by decide)).symm
+    · rw [g₃ _ (by decide), h₂.other _ (by decide), t1, hI.lanes 20 (by decide)]
+      exact (Proof.Sha3.getElem!_eq _ (by decide)).symm
+    · rw [g₃ _ (by decide), h₂.other _ (by decide), t2, hI.lanes 21 (by decide)]
+      exact (Proof.Sha3.getElem!_eq _ (by decide)).symm
+  have hpk : ∀ k, 23 ≤ k → k < 26 →
+      s₃.mem.readW (Straight.wordAddr (s₃.gpr .r4) k) 64 = (keccakF (A₀ s₀))[k - 1]! := fun k h1 h2 => by
+    rw [m₃, r4₃, m₁, hI.r4]
+    rcases (by omega_using [h1, h2] : k = 23 ∨ k = 24 ∨ k = 25) with rfl | rfl | rfl
+    · rw [show Straight.wordAddr (scr s₀) 23 = scr s₀ + BitVec.ofNat 64 184 from rfl,
+        Mem.readW_writeW_sep (Offset.sep _ (by omega_using []) (by omega_using []) (by omega_using []))
+          (by decide),
+        Mem.readW_writeW_sep (Offset.sep _ (by omega_using []) (by omega_using []) (by omega_using []))
+          (by decide),
+        Mem.readW_writeW_self64, hI.lanes 22 (by decide)]
+      exact (Proof.Sha3.getElem!_eq _ (by decide)).symm
+    · rw [show Straight.wordAddr (scr s₀) 24 = scr s₀ + BitVec.ofNat 64 192 from rfl,
+        Mem.readW_writeW_sep (Offset.sep _ (by omega_using []) (by omega_using []) (by omega_using []))
+          (by decide),
+        Mem.readW_writeW_self64, hI.lanes 23 (by decide)]
+      exact (Proof.Sha3.getElem!_eq _ (by decide)).symm
+    · rw [show Straight.wordAddr (scr s₀) 25 = scr s₀ + BitVec.ofNat 64 200 from rfl,
+        Mem.readW_writeW_self64, hI.lanes 24 (by decide)]
+      exact (Proof.Sha3.getElem!_eq _ (by decide)).symm
+  obtain ⟨s₄, hs₄, hl₄, hf₄, rd₄, wr₄, _, _, r3₄, r4₄, o₄⟩ :=
+    Round.store_ok (M := keccakF (A₀ s₀)) (st := st s₀) r3₃ (by rw [wr₃]; exact hp.stR_in)
+      (by rw [r4₃, wr₃, hp.wr]; simp) (by rw [r4₃]; exact hp.st_scr) hA hpk
+  refine WP.of_runBlock ⟨s₄, hs₄, ?_⟩
+  have sv₄ : Spill.Saved (scr s₀) s₀.gpr savedLo s₄.mem :=
+    (saved_frame hp (by rw [m₃]; exact sv₁) (d := 0) (n := 0) (by decide) (.inr rfl) hf₄).sub savedLo_sub
+  refine WP.mono (Spill.restore_wp (by decide) (b := .r4) (B := scr s₀) (l := savedLo) (by rw [r4₄, r4₃])
+    (fun p hp' => saved_fits p (savedLo_sub p hp')) (by decide) (fun p hp' => ?_) sv₄)
+    fun s' h => ⟨fun r hr => ?_, ?_⟩
+  · rw [rd₄, wr₄, rd₃, wr₃]
+    exact hp.in_all (hp.scr_in (by have := saved_bound p (savedLo_sub p hp'); omega_using [this]))
+  · rcases preserved_split r hr with hh | hl
+    · obtain ⟨n₁, n₃, n₇, n₈, n₉⟩ := savedHi_kept r hh
+      rw [h.other r n₁, o₄ r n₇ n₈ n₉, g₃ r n₃]
+      exact h₂.gpr_of (.inl hh)
+    · exact h.gpr_of (.inl hl)
+  · refine ⟨?_, by rw [h.other _ (by decide), r3₄, r3₃], by rw [h.other _ (by decide), r4₄, r4₃]⟩
     show stateAt s'.mem (st s₀) = keccakF (A₀ s₀)
     apply Vector.ext
     intro i hi
     simp only [Spec.Sha3.stateAt, Vector.getElem_ofFn, h.mem]
-    exact hl₁ i hi
+    exact hl₄ i hi
 
 /-! ## The whole function -/
 
@@ -643,24 +840,12 @@ theorem absorb_agree {s₁ s₂ : State} (hpub : Proof.Sha3.absorbPPC64LE.pub s�
   simp only [PPC64LE.Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
 
-theorem pad_agree {s₁ s₂ : State} (hpub : Proof.Sha3.padPPC64LE.pub s₁ s₂) :
-    PPC64LE.Taint.Agree (PPC64LE.Taint.ofRegs [.r3, .r4, .r5, .r7]) s₁ s₂ := by
-  obtain ⟨p1, p2, p3, p4, hsp⟩ := hpub
-  refine ⟨hsp, fun r hr => ?_⟩
-  simp only [PPC64LE.Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl <;> with_reducible assumption
-
 theorem squeeze_agree {s₁ s₂ : State} (hpub : Proof.Sha3.squeezePPC64LE.pub s₁ s₂) :
     PPC64LE.Taint.Agree (PPC64LE.Taint.ofRegs [.r3, .r4, .r5, .r6, .r7, .r8]) s₁ s₂ := by
   obtain ⟨p1, p2, p3, p4, p5, p6, hsp⟩ := hpub
   refine ⟨hsp, fun r hr => ?_⟩
   simp only [PPC64LE.Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
-
-theorem pad_ct : ConstantTime isa Proof.Sha3.padPPC64LE.pre Proof.Sha3.padPPC64LE.pub
-    Impl.Sha3.PPC64LE.Stream.pad :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.r3, .r4, .r5, .r7])
-    (fun _ _ _ _ hp => pad_agree hp) (by taint_decide)
 
 /-! ## The link register's frame -/
 
@@ -742,6 +927,53 @@ theorem absorb_ct : ConstantTime isa Proof.Sha3.absorbPPC64LE.pre Proof.Sha3.abs
     Impl.Sha3.PPC64LE.Stream.absorb :=
   RelCT.constantTime (withLr_rel (P := absorbRel) (fun _ _ h => h.2.2.2.2.2.2.2.2)
     (RelCT.taint (A := slotTaint) absorbTaint (fun _ _ h => absorb_main_agree h) (by taint_decide)))
+
+/-! ## `pad` -/
+
+/-- `padMain`'s taint: the arguments public, and the writable regions the
+frame's, the state and the scratch space, at `r3` and `r7`. -/
+def padTaint : SlotTaint.T :=
+  SlotTaint.mk' [.r3, .r4, .r5, .r7] [16, 200, 640] [(.r3, 1), (.r7, 2)]
+
+abbrev padRel (s₁ s₂ : State) : Prop :=
+  Proof.Sha3.padPPC64LE.pre s₁ ∧ Proof.Sha3.padPPC64LE.pre s₂ ∧ Proof.Sha3.padPPC64LE.pub s₁ s₂
+
+theorem pad_main_agree {a b : State}
+    (h : ∃ s₁ s₂, AfterMflr padRel s₁ s₂ ∧ a = pushed .r0 s₁ ∧ b = pushed .r0 s₂) :
+    SlotTaint.Agree padTaint a b := by
+  obtain ⟨_, _, ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, rfl, rfl⟩, rfl, rfl⟩ := h
+  obtain ⟨-, hw₁, dSS, -, kS, kC, -, -⟩ := h₁
+  obtain ⟨-, hw₂, -⟩ := h₂
+  obtain ⟨p3, p4, p5, p7, hsp⟩ := hp
+  refine SlotTaint.agree_mk' (by simp only [pushed, State.write, hsp])
+    (fun r hr => ?_) (by simp only [pushed, State.write, hw₁, hw₂, hsp, p3, p7]) ?_ ?_ ?_ ?_ ?_
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl <;>
+      simp only [pushed, State.write, reduceCtorEq, ite_false] <;> with_reducible assumption
+  · simp only [pushed, State.write, hw₁]
+    exact .cons (Nat.le_refl _) (.cons (Nat.le_refl _) (.cons (Nat.le_refl _) .nil))
+  · simp only [pushed, State.write, hw₁]
+    refine .cons (fun r hr => ?_) (.cons (fun r hr => ?_) (.cons (fun r hr => absurd hr List.not_mem_nil) .nil))
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact kS.sub_left (frame_sub s₁)
+      · exact kC.sub_left (frame_sub s₁)
+    · simp only [List.mem_singleton] at hr; subst hr; exact dSS
+  · simp only [pushed, State.write, hw₁]
+    intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl <;> dsimp only <;> omega_using []
+  · intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl <;> simp [SlotTaint.region, pushed, State.write, hw₁]
+  · intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl <;> simp [SlotTaint.region, pushed, State.write, hw₂]
+
+theorem pad_ct : ConstantTime isa Proof.Sha3.padPPC64LE.pre Proof.Sha3.padPPC64LE.pub
+    Impl.Sha3.PPC64LE.Stream.pad :=
+  RelCT.constantTime (withLr_rel (P := padRel) (fun _ _ h => h.2.2.2.2.2.2)
+    (RelCT.taint (A := slotTaint) padTaint (fun _ _ h => pad_main_agree h) (by taint_decide)))
 
 /-! ## `squeeze` -/
 
