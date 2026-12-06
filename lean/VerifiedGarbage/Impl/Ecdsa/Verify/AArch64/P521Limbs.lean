@@ -34,10 +34,21 @@ def sum : List Instr :=
   Mont.AArch64.P521.add (p521.sl RX) (at_ 16) (at_ 17) ++ Mont.AArch64.P521.add (p521.sl RY) (at_ 18) (at_ 19) ++
     Mont.AArch64.P521.add (p521.sl RZ) (at_ 20) (at_ 21) ++ zeroMask 9 (p521.sl RZ)
 
+/-- The sum's fallback, which both variants call: `x30` in `v21`, which neither it nor the functions it calls write. -/
+def slow : Prog isa :=
+  .call "vg_p521_verify_slow" <|
+    .seq (.block [.vop (.dup .d2 .v21 .x30)]) <| .seq P521Joint.points (.block [.umov .x .x30 .v21 0])
+
+/-- The table and both scalars' digits, which both variants call: `x30` in `v25`, which neither it nor the functions it
+calls write. -/
+def tablePrep : Prog isa :=
+  .call "vg_p521_verify_table58" <|
+    .seq (.block [.vop (.dup .d2 .v25 .x30)]) <| .seq (.seq (table p521) prep) (.block [.umov .x .x30 .v25 0])
+
 /-- The sum, its doublings `dbl` and its mixed additions `madd`. -/
 def points (dbl : Prog isa := Fe58.AArch64.dbl1) (madd : Prog isa := Fe58.AArch64.maddF) : Prog isa :=
-  .seq (table p521) <| .seq prep <| .seq (near (.seq Fe58.AArch64.tback (Fe58.AArch64.jmult dbl madd))) <| .seq (.block sum) <|
-  .ite (.nonzero .x .x2) P521Joint.points (.block [])
+  .seq tablePrep <| .seq (near (.seq Fe58.AArch64.tbackF (Fe58.AArch64.jmult dbl madd))) <| .seq (.block sum) <|
+  .ite (.nonzero .x .x2) slow (.block [])
 
 /-- The verification, its doublings `dbl` and its mixed additions `madd`. -/
 def verify (dbl : Prog isa := Fe58.AArch64.dbl1) (madd : Prog isa := Fe58.AArch64.maddF) : Prog isa :=

@@ -4,6 +4,11 @@ public import VerifiedGarbage.Proof.Weierstrass.PointFacts
 public import VerifiedGarbage.Proof.Mont.AArch64.P521
 public import VerifiedGarbage.Proof.Fe58.AArch64.P521
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
+import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Proof.Ecdh.AArch64.Area
 public import VerifiedGarbage.Impl.Ecdh.P521.AArch64
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.TComb
@@ -139,10 +144,10 @@ theorem Half.sm {C : Curve} {L : Nat} (hL : 1 ≤ L) {P : Point C} {f : Fe C} {m
 kept at word `w`. -/
 theorem tableA_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096 ∨ 4096 + 8 * 117 ≤ w.1 ∧ w.1 + w.2 ≤ 4096 + 8 * 234)
     (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base size) {A : Area} (hA : A.base = base + 4096#64) (hz : Scr s base (4096 + 8 * A.n))
-    {L w : Nat} (hL : 2 ≤ L ∧ L ≤ 16) (hLn : 9 * (26 + 3 * L) ≤ A.n) (hw2 : w + 2 < A.n) (hB : 234 + 27 * L ≤ w)
+    {L w : Nat} {nm : String} (hL : 2 ≤ L ∧ L ≤ 16) (hLn : 9 * (26 + 3 * L) ≤ A.n) (hw2 : w + 2 < A.n) (hB : 234 + 27 * L ≤ w)
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true) (hP0 : P ≠ .infinity)
     (hj : InvJ c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) 1 P) :
-    WP isa (table c L w) s fun t => Part (mulWN c A.n) base s t ∧ ∃ w f, w * f = 1 ∧ wv c.C (look A t) 16 = w * R55 c.C ∧ Half L P f (look A t) := by
+    WP isa (table c L w nm) s fun t => Part (mulWN c A.n) base s t ∧ ∃ w f, w * f = 1 ∧ wv c.C (look A t) 16 = w * R55 c.C ∧ Half L P f (look A t) := by
   have t9 (t : State) (i : Nat) : toM c.C.p (2 ^ (64 * 9)) (sv c base t i) = tmv c.C c.n base t (c.sl i) := by
     show _ = toM _ (2 ^ (64 * c.n)) (wordsVal _ _ _ c.n); rw [sv, h9]
   have hW : (4096, 8 * A.n) ∈ mulWN c A.n := List.mem_append_left _ (List.mem_cons_self ..)
@@ -156,7 +161,7 @@ theorem tableA_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch6
   have q2 := k1.trans k2
   have z2 : Scr s2 base (4096 + 8 * A.n) := ⟨(q2.gpr _ (by decide)).trans hz.x0, by rw [q2.wr]; exact hz.wr, hz.nowrap, hz.enc⟩
   refine WP.seq (WP.mono (near_stA (W := mulWN c A.n) (V := lpV) (Q := fun m => ∃ f, f ≠ 0 ∧ Two c.C m 16 f ∧ Half L P f m) (q2.scr hs) hA z2 hw2 hB (fun m hx hm _ =>
-    T.mono (tfwd_ok H hP hP0 hL hLn hx
+    T.mono (tfwdF_ok H hP hP0 hL hLn hx
       (((congrArg (Fin.ofNat c.C.p) ((sl_w (n := 16) (o := 16) fun i hi => hm _ (by omega)).trans v1)).trans (wv_toM H _)).trans (congrArg (· * R55 c.C) (t9 s PX)))
       (((congrArg (Fin.ofNat c.C.p) ((sl_w (n := 17) (o := 17) fun i hi => hm _ (by omega)).trans v2)).trans (wv_toM H _)).trans (congrArg (· * R55 c.C) (t9 s PY))) hj) fun m' h => ⟨?_, h.ln1, ?_⟩) hW)
     fun s3 ⟨⟨m, ⟨f, hf, f3, t3⟩, g3⟩, k3⟩ => ?_)
@@ -184,6 +189,48 @@ theorem tableA_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch6
     · rw [List.mem_singleton.mp h]
       have := (sl9 (Nat.le_of_eq h9) (i := RZ) (by decide) (by decide)).2
       exact .inr (by dsimp only; omega)
+
+/-- Code as a function that keeps its return address in lane 0 of `v`, which neither it nor what it calls writes. -/
+theorem wp_callVec {name : String} {v : VReg} {c : Prog isa} (hk : (instrs c).all (fun i => !vclobbers i v) = true)
+    {s : State} {Q : State → Prop}
+    (h : WP isa c (s.callEntry.setV v (ofVDwords (s.callEntry.gpr .x30) (s.callEntry.gpr .x30)))
+      fun u => Q (u.write .x .x30 (s.callEntry.gpr .x30))) :
+    WP isa (.call name (.seq (.block [.vop (.dup .d2 v .x30)]) (.seq c (.block [.umov .x .x30 v 0])))) s Q := by
+  obtain ⟨t, u, e, q⟩ := h
+  have hv : u.v v = ofVDwords (s.callEntry.gpr .x30) (s.callEntry.gpr .x30) := by
+    rw [Exec.vec (fun i hi => by simpa using List.all_eq_true.mp hk i hi) e, RegUpd.v_setV_self]
+  obtain ⟨t', u', e', rfl⟩ : WP isa (.seq (.block [.vop (.dup .d2 v .x30)]) (.seq c (.block [.umov .x .x30 v 0]))) s.callEntry
+      (fun x => x = u.write .x .x30 (s.callEntry.gpr .x30)) := by
+    refine WP.seq (WP.of_runBlock ⟨_, CallLink.run_dup _ v .x30, WP.seq (WP.mono ⟨t, u, e, rfl⟩ fun x hx => ?_)⟩)
+    subst hx
+    refine WP.of_runBlock ⟨_, CallLink.run_umov u .x30 v, ?_⟩
+    rw [hv, CallLink.ofVDwords_low]
+  have ret : isa.ret s.callEntry (u.write .x .x30 (s.callEntry.gpr .x30)) = some (u.write .x .x30 (s.callEntry.gpr .x30)) := by
+    simp only [isa, VG.AArch64.ret, RegUpd.gpr_write_self, BitVec.setWidth_eq, ↓reduceIte]
+  exact ⟨_, _, Exec.call (call_callEntry s) e' ret, q⟩
+
+theorem table_v25 : (instrs (table Impl.Ecdsa.AArch64.p521 16 666 "vg_p521_tfwd58_16")).all (fun i => !vclobbers i .v25) = true := by
+  rw [← Code.allInstrs_eq]; lit_decide
+
+/-- `tableA_ok` of sixteen sums, as the function `tableF`. -/
+theorem tableF_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p)
+    (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096 ∨ 4096 + 8 * 117 ≤ w.1 ∧ w.1 + w.2 ≤ 4096 + 8 * 234)
+    (hk : (instrs (table c 16 666 "vg_p521_tfwd58_16")).all (fun i => !vclobbers i .v25) = true)
+    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base size) {A : Area} (hA : A.base = base + 4096#64) (hz : Scr s base (4096 + 8 * A.n))
+    (hLn : 9 * (26 + 3 * 16) ≤ A.n) (hw2 : 666 + 2 < A.n)
+    {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true) (hP0 : P ≠ .infinity)
+    (hj : InvJ c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) 1 P) :
+    WP isa (tableF c) s fun t => Part (mulWN c A.n) base s t ∧ ∃ w f, w * f = 1 ∧ wv c.C (look A t) 16 = w * R55 c.C ∧ Half 16 P f (look A t) := by
+  have lk : ∀ r ∈ linkRegs, r ∈ tcombClob 9 := by decide
+  have k0 : Part (mulWN c A.n) base s (s.callEntry.setV .v25 (ofVDwords (s.callEntry.gpr .x30) (s.callEntry.gpr .x30))) :=
+    ⟨fun r hr => State.callEntry_gpr s fun h => hr (lk r h), rfl, rfl, rfl, Unch.refl _ _ _⟩
+  refine wp_callVec hk (WP.mono (tableA_ok hc h9 hp hw H (k0.scr hs) hA
+    ⟨(k0.gpr _ (by decide)).trans hz.x0, hz.wr, hz.nowrap, hz.enc⟩ (show 2 ≤ 16 ∧ 16 ≤ 16 by decide) hLn hw2 (show 234 + 27 * 16 ≤ 666 by decide)
+    F hP hP0 hj) fun u ⟨q, w, f, hi, v, t⟩ => ?_)
+  have k1 : Part (mulWN c A.n) base u (u.write .x .x30 (s.callEntry.gpr .x30)) :=
+    ⟨fun r hr => RegUpd.gpr_write_of_ne u .x _ fun h => hr (h ▸ by decide), rfl, rfl, rfl, Unch.refl _ _ _⟩
+  have sm (n : Nat) : Sm (look A (u.write .x .x30 (s.callEntry.gpr .x30))) n (look A u) n := fun _ _ => rfl
+  exact ⟨(k0.trans q).trans k1, w, f, hi, (sm 16).wv.trans v, t.sm (by decide) fun n _ _ => sm n⟩
 
 /-- `tableA_ok`, for a table of eight sums in the second half of the working space. -/
 theorem table_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096 ∨ 4096 + 8 * 117 ≤ w.1 ∧ w.1 + w.2 ≤ 4096 + 8 * 234)
