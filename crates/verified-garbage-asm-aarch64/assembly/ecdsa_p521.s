@@ -1497,10 +1497,12 @@ vg_ecdsa_p521_verify:
 	add x27, x0, #432
 	bl {vg_p521_mul58}
 	umov x16, v30.d[0]
+	movz x17, #8, lsl #0
+	sub x16, x17, x16
 	movz x17, #216, lsl #0
 	mul x16, x16, x17
-	add x17, x0, #3600
-	sub x17, x17, x16
+	add x17, x0, #1872
+	add x17, x17, x16
 	add x27, x0, #576
 	ldp x1, x2, [x27, #0]
 	ldp x3, x4, [x27, #16]
