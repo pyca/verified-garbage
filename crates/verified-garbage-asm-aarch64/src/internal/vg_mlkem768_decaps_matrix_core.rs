@@ -143,13 +143,32 @@ bl {vg_mlkem_compress_encode}
 .inst 0xf941eb49,0xf92a3789,0xf941ef49,0xf92a3b89,0xf941f349,0xf92a3f89,0xf941f749,0xf92a4389
 .inst 0xf941fb49,0xf92a4789,0xf941ff49,0xf92a4b89,0xf9420349,0xf92a4f89,0xf9420749,0xf92a5389
 .inst 0xf9420b49,0xf92a5789,0xf9420f49,0xf92a5b89,0xf9421349,0xf92a5f89,0xf9421749,0xf92a6389
-.inst 0xf9421b49,0xf92a6789,0xf9421f49,0xf92a6b89,0xd28a0f01,0x8b010381
-bl {vg_mlkem_absorb_136}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd28a2001,0x8b010381
-bl {vg_mlkem_absorb_136}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd28a3101,0x8b010381
-bl {vg_mlkem_absorb_136}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd28a4201,0x8b010381
+.inst 0xf9421b49,0xf92a6789,0xf9421f49,0xf92a6b89
+add x0, x28, #1176
+add x1, x28, #944
+movz x2, #7936
+movz x3, #20600
+add x3, x28, x3
+movz x4, #17560
+add x4, x28, x4
+bl 91f
+add x0, x28, #1176
+add x1, x28, #944
+movz x2, #7938
+movz x3, #20736
+add x3, x28, x3
+movz x4, #17896
+add x4, x28, x4
+bl 91f
+add x0, x28, #1176
+add x1, x28, #944
+movz x2, #7940
+movz x3, #20872
+add x3, x28, x3
+movz x4, #18232
+add x4, x28, x4
+bl 91f
+.inst 0xd28a4201,0x8b010381
 bl {vg_mlkem_absorb_136}
 .inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd28a5301,0x8b010381
 bl {vg_mlkem_absorb_136}
@@ -164,30 +183,6 @@ bl {vg_mlkem_absorb_136}
 .inst 0xf96a6b89,0xf9400f8a,0xca0a0129,0xf9000f89,0x39408389,0xd28003ea,0xca0a0129,0x39008389
 .inst 0x39421f89,0xd280100a,0xca0a0129,0x39021f89,0x91000380,0x91032381,0x4e083d10,0xd63f0200
 .inst 0xf9400389,0xf901ff89,0xf9400789,0xf9020389,0xf9400b89,0xf9020789,0xf9400f89,0xf9020b89
-.inst 0x910ec381,0xd283e002
-bl {vg_mlkem_prf_block}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd2889302,0x8b020382
-bl {vg_mlkem_prf_out}
-.inst 0x910ec381,0xd283e022
-bl {vg_mlkem_prf_block}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd288a802,0x8b020382
-bl {vg_mlkem_prf_out}
-.inst 0x910ec381,0xd283e042
-bl {vg_mlkem_prf_block}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd288bd02,0x8b020382
-bl {vg_mlkem_prf_out}
-.inst 0x910ec381,0xd283e062
-bl {vg_mlkem_prf_block}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd288d202,0x8b020382
-bl {vg_mlkem_prf_out}
-.inst 0x910ec381,0xd283e082
-bl {vg_mlkem_prf_block}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd288e702,0x8b020382
-bl {vg_mlkem_prf_out}
-.inst 0x910ec381,0xd283e0a2
-bl {vg_mlkem_prf_block}
-.inst 0x91000380,0x91032381,0x4e083d10,0xd63f0200,0xd288fc02,0x8b020382
-bl {vg_mlkem_prf_out}
 .inst 0xd2821300,0x8b000380,0x91258321,0xd2800402
 210:
 .inst 0x3dc00020,0x3d800000,0x91004000,0x91004021,0xd1000442
@@ -498,6 +493,159 @@ cbnz x2, 234b
 .inst 0xf9420b8d,0xca0d018c,0x8a0a018c,0xca0d018c,0xf9000f6c,0x91000300,0xf96a6f98,0xf96a739e
 .inst 0xf96a7799,0xf96a7b9a,0xf96a7f9b,0xf96a839c
 b 21b
+91:
+str x19, [x0, #1800]
+str x20, [x0, #1808]
+str x30, [x0, #1840]
+mov x19, x0
+mov x20, x4
+ldr x9, [x1, #0]
+str x9, [x19, #0]
+ldr x9, [x1, #0]
+str x9, [x19, #8]
+ldr x9, [x1, #8]
+str x9, [x19, #16]
+ldr x9, [x1, #8]
+str x9, [x19, #24]
+ldr x9, [x1, #16]
+str x9, [x19, #32]
+ldr x9, [x1, #16]
+str x9, [x19, #40]
+ldr x9, [x1, #24]
+str x9, [x19, #48]
+ldr x9, [x1, #24]
+str x9, [x19, #56]
+mov x9, x2
+str x9, [x19, #64]
+add x9, x2, #1
+str x9, [x19, #72]
+movz x9, #0
+str x9, [x19, #80]
+movz x9, #0
+str x9, [x19, #88]
+movz x9, #0
+str x9, [x19, #96]
+movz x9, #0
+str x9, [x19, #104]
+movz x9, #0
+str x9, [x19, #112]
+movz x9, #0
+str x9, [x19, #120]
+movz x9, #0
+str x9, [x19, #128]
+movz x9, #0
+str x9, [x19, #136]
+movz x9, #0
+str x9, [x19, #144]
+movz x9, #0
+str x9, [x19, #152]
+movz x9, #0
+str x9, [x19, #160]
+movz x9, #0
+str x9, [x19, #168]
+movz x9, #0
+str x9, [x19, #176]
+movz x9, #0
+str x9, [x19, #184]
+movz x9, #0
+str x9, [x19, #192]
+movz x9, #0
+str x9, [x19, #200]
+movz x9, #0
+str x9, [x19, #208]
+movz x9, #0
+str x9, [x19, #216]
+movz x9, #0
+str x9, [x19, #224]
+movz x9, #0
+str x9, [x19, #232]
+movz x9, #0
+str x9, [x19, #240]
+movz x9, #0
+str x9, [x19, #248]
+movz x9, #32768, lsl #48
+str x9, [x19, #256]
+movz x9, #32768, lsl #48
+str x9, [x19, #264]
+movz x9, #0
+str x9, [x19, #272]
+movz x9, #0
+str x9, [x19, #280]
+movz x9, #0
+str x9, [x19, #288]
+movz x9, #0
+str x9, [x19, #296]
+movz x9, #0
+str x9, [x19, #304]
+movz x9, #0
+str x9, [x19, #312]
+movz x9, #0
+str x9, [x19, #320]
+movz x9, #0
+str x9, [x19, #328]
+movz x9, #0
+str x9, [x19, #336]
+movz x9, #0
+str x9, [x19, #344]
+movz x9, #0
+str x9, [x19, #352]
+movz x9, #0
+str x9, [x19, #360]
+movz x9, #0
+str x9, [x19, #368]
+movz x9, #0
+str x9, [x19, #376]
+movz x9, #0
+str x9, [x19, #384]
+movz x9, #0
+str x9, [x19, #392]
+mov x1, x3
+str x30, [x19, #1664]
+bl {vg_mlkem_absorb_136}
+ldr x30, [x19, #1664]
+add x2, x19, #1536
+str x30, [x2, #128]
+add x0, x19, #0
+add x1, x28, #0
+ldr x16, [sp, #8]
+blr x16
+ldr x30, [x19, #1664]
+ldp x6, x7, [x19, #0]
+ldp x8, x9, [x19, #16]
+stp x6, x8, [x20, #0]
+stp x7, x9, [x20, #168]
+ldp x6, x7, [x19, #32]
+ldp x8, x9, [x19, #48]
+stp x6, x8, [x20, #16]
+stp x7, x9, [x20, #184]
+ldp x6, x7, [x19, #64]
+ldp x8, x9, [x19, #80]
+stp x6, x8, [x20, #32]
+stp x7, x9, [x20, #200]
+ldp x6, x7, [x19, #96]
+ldp x8, x9, [x19, #112]
+stp x6, x8, [x20, #48]
+stp x7, x9, [x20, #216]
+ldp x6, x7, [x19, #128]
+ldp x8, x9, [x19, #144]
+stp x6, x8, [x20, #64]
+stp x7, x9, [x20, #232]
+ldp x6, x7, [x19, #160]
+ldp x8, x9, [x19, #176]
+stp x6, x8, [x20, #80]
+stp x7, x9, [x20, #248]
+ldp x6, x7, [x19, #192]
+ldp x8, x9, [x19, #208]
+stp x6, x8, [x20, #96]
+stp x7, x9, [x20, #264]
+ldp x6, x7, [x19, #224]
+ldp x8, x9, [x19, #240]
+stp x6, x8, [x20, #112]
+stp x7, x9, [x20, #280]
+ldr x20, [x19, #1808]
+ldr x30, [x19, #1840]
+ldr x19, [x19, #1800]
+ret
 .p2align 6",
         vg_mlkem_decode_decompress = sym crate::mlkem1024::vg_mlkem_decode_decompress::vg_mlkem_decode_decompress,
         vg_mlkem16_ntt = sym crate::mlkem1024::vg_mlkem16_ntt::vg_mlkem16_ntt,
@@ -505,8 +653,6 @@ b 21b
         vg_mlkem_sub = sym crate::mlkem1024::vg_mlkem_sub::vg_mlkem_sub,
         vg_mlkem_compress_encode = sym crate::mlkem1024::vg_mlkem_compress_encode::vg_mlkem_compress_encode,
         vg_mlkem_absorb_136 = sym crate::mlkem1024::vg_mlkem_absorb_136::vg_mlkem_absorb_136,
-        vg_mlkem_prf_block = sym crate::mlkem1024::vg_mlkem_prf_block::vg_mlkem_prf_block,
-        vg_mlkem_prf_out = sym crate::mlkem1024::vg_mlkem_prf_out::vg_mlkem_prf_out,
         vg_mlkem16_cbd2 = sym crate::mlkem1024::vg_mlkem16_cbd2::vg_mlkem16_cbd2,
         vg_mlkem768_enc_rest_6 = sym crate::mlkem768::vg_mlkem768_enc_rest_6::vg_mlkem768_enc_rest_6,
         vg_mlkem_pair_init = sym crate::mlkem1024::vg_mlkem_pair_init::vg_mlkem_pair_init,
