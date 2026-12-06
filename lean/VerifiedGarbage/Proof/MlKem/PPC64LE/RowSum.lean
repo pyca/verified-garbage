@@ -899,16 +899,16 @@ abbrev pairSeed (m : Mem) (p : Addr) (x : BitVec 64) : List Byte :=
 /-- The regions `vg_mlkem_sample_ntt_x2` reads and writes, as `pairL` calls it. -/
 abbrev pairRd (L : Lay) : List Region := [⟨L.A 0 oSeed, 32⟩]
 abbrev pairWr (K : KemLay) (L : Lay) : List Region :=
-  [polyRegion (L.A 0 K.oAhat), polyRegion (L.A 0 oA1), ⟨L.A 0 oPair, Impl.MlKem.PPC64LE.Pair.size⟩]
+  [polyRegion (L.A 0 K.oAhat), polyRegion (L.A 0 oA1), ⟨L.A 0 oPair, Impl.MlKem.PPC64LE.Pair.size false⟩]
 
 /-- What `vg_mlkem_sample_ntt_x2` needs, as `pairL` builds it. -/
 theorem pair_view (hK : K.WF) {s : State} (hc : Ctx L s)
     (g3 : s.gpr .r3 = L.A 0 oSeed) (g4 : s.gpr .r4 = L.A 0 K.oAhat) (g5 : s.gpr .r5 = L.A 0 oA1)
     (g6 : s.gpr .r6 = L.A 0 oPair) (i0 : (s.gpr .r7).toNat < 65536) (i1 : (s.gpr .r8).toNat < 65536) :
-    Pair.Pre (view s (pairRd L) (pairWr K L)) ∧ Covers (pairRd L ++ pairWr K L) (s.rd ++ s.wr) ∧
+    Pair.Pre false (view s (pairRd L) (pairWr K L)) ∧ Covers (pairRd L ++ pairWr K L) (s.rd ++ s.wr) ∧
       Covers (pairWr K L) s.wr ∧
-      Pair.B (view s (pairRd L) (pairWr K L)) 0 = pairSeed s.mem (L.A 0 oSeed) (s.gpr .r7) ∧
-      Pair.B (view s (pairRd L) (pairWr K L)) 1 = pairSeed s.mem (L.A 0 oSeed) (s.gpr .r8) := by
+      Pair.B false (view s (pairRd L) (pairWr K L)) 0 = pairSeed s.mem (L.A 0 oSeed) (s.gpr .r7) ∧
+      Pair.B false (view s (pairRd L) (pairWr K L)) 1 = pairSeed s.mem (L.A 0 oSeed) (s.gpr .r8) := by
   have hL := hc.ok
   have lf := pair_lf hK
   let V := view s (pairRd L) (pairWr K L)
@@ -933,8 +933,8 @@ theorem pair_view (hK : K.WF) {s : State} (hc : Ctx L s)
   have cw : Covers (pairWr K L) s.wr :=
     covers_cons' (Lay.covers hc.cw (sepB_bounds s_ab).2) (covers_cons' (Lay.covers hc.cw (sepB_bounds s_bc).2)
       (covers_cons' (Lay.covers hc.cw (sepB_bounds (sepB_symm s_bc)).2) covers_nil'))
-  have hpre : Pair.Pre V := by
-    refine ⟨hc.sp48, by simp only [V, eS, State.withRegions_rd], by simp only [V, eA, eB, eC, State.withRegions_wr],
+  have hpre : Pair.Pre false V := by
+    refine ⟨hc.sp48, by simp only [V, eS, State.withRegions_rd]; rfl, by simp only [V, eA, eB, eC, State.withRegions_wr],
       by rw [eS, eA]; exact Lay.disj hL s_sa, by rw [eS, eB]; exact Lay.disj hL s_sb,
       by rw [eS, eC]; exact Lay.disj hL s_sc, by rw [eA, eB]; exact Lay.disj hL s_ab,
       by rw [eA, eC]; exact Lay.disj hL s_ac, by rw [eB, eC]; exact Lay.disj hL s_bc,
