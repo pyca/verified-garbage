@@ -25,5 +25,6 @@ materialize_code mulZ := (.block (mulC false .x0 (72 * 6)) : Prog isa)
 materialize_code sqrR := (.block (sqrRest 8 10) : Prog isa)
 materialize_code mulB := (.block (mulC false .x0 (72 * 5)) : Prog isa)
 materialize_code mulR := (.block (mulRest 8 10) : Prog isa)
+materialize_code dblNc := (.block dblNcode : Prog isa)
 
 end VG.Proof.Fe58.AArch64.Neon

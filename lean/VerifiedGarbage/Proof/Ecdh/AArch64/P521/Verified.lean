@@ -17,6 +17,7 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
 import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Spec.Ecdh.P521
+public import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
 
 /-! # `[k]P` in 58-bit limbs -/
 
@@ -89,11 +90,11 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.
   rw [e]
 
 theorem multiply_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096 ∨ 4096 + 8 * 117 ≤ w.1 ∧ w.1 + w.2 ≤ 4096 + 8 * 234)
-    (H : Crv c.C) (hK : KilledByN c.C) {D : Prog isa} (hD : ∀ A : Area, DblOk c.C A D) : MulOkX c (multiply c D) [16384] := by
+    (H : Crv c.C) (hK : KilledByN c.C) {D : Prog isa} (hD : ∀ A : Area, A.n = 1536 → DblOk c.C A D) : MulOkX c (multiply c D) [16384] := by
   intro base s hs hZ g F P hP _ _ hrep rest R h
   obtain ⟨A, hA, hAn⟩ : ∃ A : Area, A.base = base + 4096#64 ∧ A.n = 1536 := ⟨⟨base + 4096#64, 1536, by decide, by decide⟩, rfl, rfl⟩
   have hz : Scr s base (4096 + 8 * A.n) := by rw [hAn]; exact hZ 16384 (List.mem_singleton_self _)
-  refine WP.seq (WP.mono (main_ok hc h9 hp hw H (hD A) hs hA (by omega) hz F hP hrep) fun s1 ⟨k1, l1, X, Y, Z, x1, z1, r1⟩ => ?_)
+  refine WP.seq (WP.mono (main_ok hc h9 hp hw H (hD A hAn) hs hA (by omega) hz F hP hrep) fun s1 ⟨k1, l1, X, Y, Z, x1, z1, r1⟩ => ?_)
   have F1 := F.unch hc.n10 hs.nowrap (mulWN_fixed hc (Nat.le_of_eq h9) A.n) k1.mem
   refine WP.seq (WP.mono (pPow_ok hc.toBaseCfgOk (k1.scr hs) (modP_of hc.toBaseCfgOk F1.mp) l1) fun t ⟨K, U, l, v⟩ => h t ?_)
   have k := k1.trans (Part.of K.gpr (by rw [h9]; decide) K.rd K.wr K.sp U fun w hw => ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩)
@@ -158,18 +159,19 @@ theorem post_of {s s' : State} (h : EPost p521 s s') : ecdhAArch64.post s s' := 
       (Spec.Ecdsa.bytesAt s.mem (s.gpr .x2) (1 + 2 * p521.C.len)) = ex s.mem (s.gpr .x1) (s.gpr .x2) from rfl, hq]
   rcases q with _ | z <;> exact id
 
-theorem ecdh_a64 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve)
-    (s : State) (hs : ecdhAArch64W.pre s) : ∃ t s', Exec isa exchangeP521 s t s' ∧ abiPreserved s s' ∧ ecdhAArch64W.post s s' := by
-  -- In steps: elaborated in one term, the unifier would compare P-521's
-  -- terms before the literals' facts are known.
-  have hv : exchangeP521.allInstrs keepsV = true := by lit_decide
-  have hmc : CallsKeep (Impl.Ecdh.AArch64.Cfg.middle p521) :=
-    callsKeep_ofK (c := Impl.Ecdh.AArch64.Cfg.middle p521) (by lit_decide)
-  have hmu : KeepsUntouched (Impl.Ecdh.AArch64.Cfg.middle p521) :=
-    keepsUntouched_ofK (c := Impl.Ecdh.AArch64.Cfg.middle p521) (by lit_decide)
+/-- The exchange, with its multiplication's doublings by `D`, which keeps `v8`–`v15` (`hv`). -/
+theorem ecdh_with (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
+    (hK : Weierstrass.KilledByN Spec.P521.curve) {D : Prog isa}
+    (hD : Fe58.AArch64.Crv Spec.P521.curve → ∀ A : Fe58.AArch64.Area, A.n = 1536 → Fe58.AArch64.DblOk Spec.P521.curve A D)
+    (hnf : (Cfg.exchangeWith p521 (P521Window.multiply p521 D)).noFrames = true)
+    (hmc : CallsKeep (Impl.Ecdh.AArch64.Cfg.middle p521)) (hmu : KeepsUntouched (Impl.Ecdh.AArch64.Cfg.middle p521))
+    (hv : ∀ {s t s'}, Exec isa (Cfg.exchangeWith p521 (P521Window.multiply p521 D)) s t s' →
+      ∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64)
+    (s : State) (hs : ecdhAArch64W.pre s) :
+    ∃ t s', Exec isa (Cfg.exchangeWith p521 (P521Window.multiply p521 D)) s t s' ∧ abiPreserved s s' ∧ ecdhAArch64W.post s s' := by
   have hc := p521_ok hI
-  have hnf : exchangeP521.noFrames = true := by lit_decide
-  have hm : Ecdh.AArch64.MulOkX p521 (P521Window.multiply p521) [16384] := Window.multiply_ok hc rfl (by decide +kernel) (by decide +kernel) (crv hL hO hc.am3) hK fun _ => VG.Proof.Fe58.AArch64.dbl1_dok (crv hL hO hc.am3)
+  have hm : Ecdh.AArch64.MulOkX p521 (P521Window.multiply p521 D) [16384] :=
+    Window.multiply_ok hc rfl (by decide +kernel) (by decide +kernel) (crv hL hO hc.am3) hK (hD (crv hL hO hc.am3))
   obtain ⟨hrd, hwr, hrest⟩ := hs
   have hcv : Covers [⟨s.gpr .x0, 66⟩, ⟨s.gpr .x3, 8192⟩, ⟨s.gpr .x3, 16384⟩] s.wr := by
     rw [hwr]
@@ -181,10 +183,22 @@ theorem ecdh_a64 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch6
     (Q := fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r) ∧ (∀ r ∈ untouched, s'.gpr r = s.gpr r) ∧ EPost p521 s s')
     (exchangeWithX_ok' (c := p521) hc hL hm (by decide +kernel) hmc hmu (preX_of ⟨hrd, hwr, hrest⟩))
     ((Covers.refl _).append hcv) hcv hnf (.inr callsKeepMem) fun _ _ _ _ _ _ hp => hp
-  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, Exec.preservedV he hv⟩, post_of hpost⟩
+  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hv he⟩, post_of hpost⟩
   by_cases h : r ∈ untouched
   · exact hun r h
   · exact hsv r (by revert h; revert r; decide)
+
+theorem ecdh_a64 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve)
+    (s : State) (hs : ecdhAArch64W.pre s) : ∃ t s', Exec isa exchangeP521 s t s' ∧ abiPreserved s s' ∧ ecdhAArch64W.post s s' := by
+  -- In steps: elaborated in one term, the unifier would compare P-521's
+  -- terms before the literals' facts are known.
+  have hv : exchangeP521.allInstrs keepsV = true := by lit_decide
+  have hmc : CallsKeep (Impl.Ecdh.AArch64.Cfg.middle p521) :=
+    callsKeep_ofK (c := Impl.Ecdh.AArch64.Cfg.middle p521) (by lit_decide)
+  have hmu : KeepsUntouched (Impl.Ecdh.AArch64.Cfg.middle p521) :=
+    keepsUntouched_ofK (c := Impl.Ecdh.AArch64.Cfg.middle p521) (by lit_decide)
+  have hnf : exchangeP521.noFrames = true := by lit_decide
+  exact ecdh_with hL hI hO hK (fun H _ _ => VG.Proof.Fe58.AArch64.dbl1_dok H) hnf hmc hmu (fun he => Exec.preservedV he hv) s hs
 
 theorem ecdh_ct : ConstantTime isa ecdhAArch64W.pre ecdhAArch64W.pub exchangeP521 :=
   LaneTaint.constantTime (Taint.ofRegs [.x0, .x1, .x2, .x3])

@@ -13,10 +13,9 @@ import VerifiedGarbage.Proof.Framework.Omega
 them. Code that needs every vector register saves them in memory and restores
 them: `runBlock_saved` keeps the registers a block stores at `[xb, #o]`
 (`saveQ`), then runs code whose footprint (`blockFp`) does not write `xb`
-nor those bytes, and then loads back (`restoreQ`), from any state. A function
-whose code does so keeps `v8`–`v15` (`KeepsV`), and code whose instructions
-keep them but in the calls of that function does too (`Exec.preservedV_but`,
-checked by `keepsVBut`).
+nor those bytes, and then loads back (`restoreQ`), from any state. Code each
+of whose blocks keeps `v8`–`v15` or does so (`keepsVS`, `savedOk`) keeps them
+(`Exec.preservedV_saved`).
 -/
 
 @[expose] public section
@@ -26,62 +25,6 @@ namespace VG.AArch64
 open Interleave
 
 variable {xb : Reg}
-
-/-! ## Code that keeps `v8`–`v15` but in the calls of one function -/
-
-/-- Every instruction keeps `v8`–`v15` (`keepsV`), but those of the calls of `n`. -/
-def keepsVBut (n : String) : Prog isa → Bool
-  | .block is => is.all keepsV
-  | .seq a b => keepsVBut n a && keepsVBut n b
-  | .ite _ t e => keepsVBut n t && keepsVBut n e
-  | .loop b _ => keepsVBut n b
-  | .call m b => m == n || keepsVBut n b
-  | .frame i b j => keepsV i && keepsVBut n b && keepsV j
-  | .icall i _ b nx => keepsV i && keepsVBut n b && keepsVBut n nx
-
-/-- Code keeps `v8`–`v15`, from any state. -/
-def KeepsV (b : Prog isa) : Prop := ∀ s t s', Exec isa b s t s' → ∀ r ∈ preservedV, s'.v r = s.v r
-
-/-- Code whose instructions keep `v8`–`v15` but in the calls of `n`, whose code `B` keeps them, keeps them. -/
-theorem Exec.preservedV_but {n : String} {B : Prog isa} (hB : KeepsV B) {c : Prog isa} {s s' : State} {t : List Leak}
-    (h : Exec isa c s t s') (hc : keepsVBut n c = true) (hn : ∀ b, (n, b) ∈ c.calls → b = B) :
-    ∀ r ∈ VG.AArch64.preservedV, s'.v r = s.v r := by
-  induction h with
-  | block h => exact fun r hr => execBlock_vec (fun i hi => keepsV_ne (List.all_eq_true.mp hc i hi) hr) h
-  | seq _ _ ih₁ ih₂ =>
-    simp only [keepsVBut, Bool.and_eq_true] at hc
-    exact fun r hr => (ih₂ hc.2 (fun b hb => hn b (List.mem_append_right _ hb)) r hr).trans
-      (ih₁ hc.1 (fun b hb => hn b (List.mem_append_left _ hb)) r hr)
-  | iteT _ _ ih =>
-    simp only [keepsVBut, Bool.and_eq_true] at hc
-    exact ih hc.1 fun b hb => hn b (List.mem_append_left _ hb)
-  | iteF _ _ ih =>
-    simp only [keepsVBut, Bool.and_eq_true] at hc
-    exact ih hc.2 fun b hb => hn b (List.mem_append_right _ hb)
-  | loopExit _ _ ih => exact ih hc hn
-  | loopNext _ _ _ ih₁ ih₂ => exact fun r hr => (ih₂ hc hn r hr).trans (ih₁ hc hn r hr)
-  | call hc₁ hb hr' ih =>
-    rename_i name body _ _ _ _ _
-    intro r hr
-    rw [ret_eq hr']
-    by_cases hm : name = n
-    · subst hm
-      rw [hn body (List.mem_cons_self ..)] at hb
-      rw [hB _ _ _ hb r hr, call_vec hc₁]
-    · simp only [keepsVBut] at hc
-      rw [beq_eq_false_iff_ne.mpr hm, Bool.false_or] at hc
-      rw [ih hc (fun b h => hn b (List.mem_cons_of_mem _ h)) r hr, call_vec hc₁]
-  | frame hp _ hq ih =>
-    simp only [keepsVBut, Bool.and_eq_true] at hc
-    intro r hr
-    rw [pop_vec hq, ih hc.1.2 hn r hr, push_vec hp]
-  | icall _ hc₁ _ hr' ih =>
-    simp only [keepsVBut, Bool.and_eq_true] at hc
-    intro r hr
-    rw [ret_eq hr', ih hc.1.2 (fun b h => hn b (List.mem_cons_of_mem _ (List.mem_append_left _ h))) r hr, call_vec hc₁]
-  | icallNext _ _ _ ih =>
-    exact ih (by simp only [keepsVBut, Bool.and_eq_true] at hc ⊢; exact hc.2)
-      fun b h => hn b (List.mem_cons_of_mem _ (List.mem_append_right _ h))
 
 /-! ## Blocks that save and restore vector registers -/
 
@@ -260,3 +203,79 @@ theorem runBlock_saved {o : Nat} {vs : List VReg} {mid : List Instr} {F : Fp} (h
         have := bytes_frame f hw hm ho k k1 k2
         rwa [congrFun g₁ xb] at this
       exact (restore_ok hnd h₂ h).1
+
+/-! ## Code whose blocks keep `v8`–`v15` or save and restore them -/
+
+/-- A block that saves `vs`, which hold `v8`–`v15`, at `[xb, #o]` (`saveQ`), runs code whose footprint writes neither
+`xb` nor those bytes, and restores them (`restoreQ`): in one of the ways `S` names. -/
+def savedOk (S : List (Reg × Nat × List VReg)) (is : List Instr) : Bool :=
+  S.any fun x =>
+    is.take x.2.2.length == saveQ x.1 x.2.1 x.2.2 && is.drop (is.length - x.2.2.length) == restoreQ x.1 x.2.1 x.2.2 &&
+    decide (2 * x.2.2.length ≤ is.length) && decide (x.2.1 + 16 * x.2.2.length ≤ 65536) && decide x.2.2.Nodup &&
+    preservedV.all x.2.2.contains &&
+    match blockFp x.1 ((is.drop x.2.2.length).take (is.length - 2 * x.2.2.length)) with
+    | some F => !F.gw.testBit x.1.ctorIdx && F.mw &&& range x.2.1 (16 * x.2.2.length) == 0 && F.mw >>> 65536 == 0
+    | none => false
+
+theorem runBlock_savedOk {S : List (Reg × Nat × List VReg)} {is : List Instr} (h : savedOk S is = true) {s s' : State}
+    (hr : runBlock isa is s = some s') : ∀ r ∈ preservedV, s'.v r = s.v r := by
+  obtain ⟨⟨xb, o, vs⟩, -, h⟩ := List.any_eq_true.mp h
+  dsimp only at h
+  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := h
+  split at h7
+  · rename_i F hF
+    simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h7
+    have e : is = saveQ xb o vs ++ (is.drop vs.length).take (is.length - 2 * vs.length) ++ restoreQ xb o vs := by
+      have d : is.drop (is.length - vs.length) = (is.drop vs.length).drop (is.length - 2 * vs.length) := by
+        rw [List.drop_drop]; congr 1; omega
+      rw [← h1, ← h2, d, List.append_assoc, List.take_append_drop, List.take_append_drop]
+    rw [e] at hr
+    have k := runBlock_saved hF h7.1.1 h7.1.2 h7.2 h4 h5 hr
+    exact fun r hr' => k r (List.contains_iff_mem.mp (List.all_eq_true.mp h6 r hr'))
+  · cases h7
+
+/-- Every block keeps `v8`–`v15` (`keepsV`), or saves and restores them as `S` names (`savedOk`), and every other
+instruction keeps them. -/
+def keepsVS (S : List (Reg × Nat × List VReg)) : Prog isa → Bool
+  | .block is => is.all keepsV || savedOk S is
+  | .seq a b => keepsVS S a && keepsVS S b
+  | .ite _ t e => keepsVS S t && keepsVS S e
+  | .loop b _ => keepsVS S b
+  | .call _ b => keepsVS S b
+  | .frame i b j => keepsV i && keepsVS S b && keepsV j
+  | .icall i _ b nx => keepsV i && keepsVS S b && keepsVS S nx
+
+/-- Code checked by `keepsVS` keeps `v8`–`v15`, whole. -/
+theorem Exec.preservedV_saved {S : List (Reg × Nat × List VReg)} {c : Prog isa} {s s' : State} {t : List Leak}
+    (h : Exec isa c s t s') (hc : keepsVS S c = true) : ∀ r ∈ VG.AArch64.preservedV, s'.v r = s.v r := by
+  induction h with
+  | block h =>
+    simp only [keepsVS, Bool.or_eq_true] at hc
+    rcases hc with hc | hc
+    · exact fun r hr => execBlock_vec (fun i hi => keepsV_ne (List.all_eq_true.mp hc i hi) hr) h
+    · exact runBlock_savedOk hc (runBlock_of_execBlock h)
+  | seq _ _ ih₁ ih₂ =>
+    simp only [keepsVS, Bool.and_eq_true] at hc
+    exact fun r hr => (ih₂ hc.2 r hr).trans (ih₁ hc.1 r hr)
+  | iteT _ _ ih =>
+    simp only [keepsVS, Bool.and_eq_true] at hc
+    exact ih hc.1
+  | iteF _ _ ih =>
+    simp only [keepsVS, Bool.and_eq_true] at hc
+    exact ih hc.2
+  | loopExit _ _ ih => exact ih hc
+  | loopNext _ _ _ ih₁ ih₂ => exact fun r hr => (ih₂ hc r hr).trans (ih₁ hc r hr)
+  | call hc₁ _ hr' ih =>
+    intro r hr
+    rw [ret_eq hr', ih hc r hr, call_vec hc₁]
+  | frame hp _ hq ih =>
+    simp only [keepsVS, Bool.and_eq_true] at hc
+    intro r hr
+    rw [pop_vec hq, ih hc.1.2 r hr, push_vec hp]
+  | icall _ hc₁ _ hr' ih =>
+    simp only [keepsVS, Bool.and_eq_true] at hc
+    intro r hr
+    rw [ret_eq hr', ih hc.1.2 r hr, call_vec hc₁]
+  | icallNext _ _ _ ih =>
+    exact ih (by simp only [keepsVS, Bool.and_eq_true] at hc ⊢; exact hc.2)

@@ -21,7 +21,7 @@ slots, and the rest, which reads and writes only registers and the vector workin
 its stores to the results' slots, at its end. A result's last store also writes the word after the slot.
 
 The code uses every vector register, and no general-purpose register but `x0`, the area, and `T0`. `v29` holds the
-bias of a difference (`2⁶⁰ - 4` in each lane), `v30` and `v31` the masks `2⁵⁸ - 1` and `2²⁹ - 1` (`consts`).
+bias of a difference (`2⁶⁰ - 4` in each lane) and `v31` the mask `2²⁹ - 1` (`consts`). It leaves `v30` as it is.
 -/
 
 @[expose] public section
@@ -43,14 +43,14 @@ def SL : Nat := 5376
 def SC : Nat := SL + 432
 /-- The bias of limbs 0 and 1 of a difference. -/
 def SB : Nat := SL + 576
-/-- What a doubling saves: `v8`–`v15`, `v30` and `v31`. -/
+/-- What a doubling saves: `v8`–`v15`. -/
 def SV : Nat := SL + 592
 
-/-- `v30 = 2⁵⁸ - 1`, `v31 = 2²⁹ - 1` and `v29 = 2⁶⁰ - 4` in each lane, and at `SB` the bias of limbs 0 and 1,
+/-- `v31 = 2²⁹ - 1` and `v29 = 2⁶⁰ - 4` in each lane, and at `SB` the bias of limbs 0 and 1,
 `2⁶⁰ - 8` and `2⁶⁰ - 4`. -/
 def consts : List Instr :=
-  [vo (.movi0 (V 30)), vo (.not (V 30) (V 30)), vo (.shift .ushr .d2 (V 30) (V 30) 6), vo (.shift .ushr .d2 (V 31) (V 30) 29),
-    vo (.shift .shl .d2 (V 29) (V 30) 2), .movz .x T0 4 0, vo (.movi0 (V 28)), vo (.ins .d2 (V 28) 0 T0),
+  [vo (.movi0 (V 29)), vo (.not (V 29) (V 29)), vo (.shift .ushr .d2 (V 29) (V 29) 6), vo (.shift .ushr .d2 (V 31) (V 29) 29),
+    vo (.shift .shl .d2 (V 29) (V 29) 2), .movz .x T0 4 0, vo (.movi0 (V 28)), vo (.ins .d2 (V 28) 0 T0),
     vo (.sub .d2 (V 28) (V 29) (V 28)), stq 28 SB]
 
 /-! ## Operands -/
@@ -83,8 +83,8 @@ def cpass (R : Nat → Nat) (n s tmp mask : Nat) : List Instr :=
       vo (.shift .usra .d2 (V (R (n - 1 - k))) (V (R (n - 2 - k))) s)]) ++
   [vo (.logic .and (V (R 0)) (V (R 0)) (V mask)), vo (.add .d2 (V (R 0)) (V (R 0)) (V tmp))]
 
-/-- The limbs reduced to 58 bits, what is above limb 8 twice into limb 0. -/
-def norm : List Instr := cpass (fun t => t) 9 58 18 30
+/-- The limbs reduced to 58 bits, what is above limb 8 twice into limb 0, with the mask `2⁵⁸ - 1` in `v9`, from `v29`. -/
+def norm : List Instr := vo (.shift .ushr .d2 (V 9) (V 29) 2) :: cpass (fun t => t) 9 58 18 9
 
 /-- Each limb split into two of 29 bits: vector `t` holds limbs `2t` (32-bit lanes 0 and 1) and `2t + 1` (2 and 3). -/
 def split : List Instr :=
@@ -208,9 +208,9 @@ def mul2 (f₁ g₁ f₂ g₂ : Fo) (o₁ o₂ : Nat) : List Instr := mulPrep f�
 
 /-! ## A doubling -/
 
-/-- Save `v8`–`v15`, `v30` and `v31`, and restore them. -/
-def save : List Instr := ((List.range 8).map fun i => stq (8 + i) (SV + 16 * i)) ++ [stq 30 (SV + 128), stq 31 (SV + 144)]
-def restore : List Instr := ((List.range 8).map fun i => ldq (8 + i) (SV + 16 * i)) ++ [ldq 30 (SV + 128), ldq 31 (SV + 144)]
+/-- Save `v8`–`v15`, which its caller keeps, and restore them. -/
+def save : List Instr := (List.range 8).map fun i => stq (8 + i) (SV + 16 * i)
+def restore : List Instr := (List.range 8).map fun i => ldq (8 + i) (SV + 16 * i)
 
 /-- The scalar product `e f` (or `e²`), into slot `o`, after its operands: through `x0`. -/
 def scal (e : Fo) (f : Option Fo) (o : Nat) : List Instr × List Instr :=
@@ -231,9 +231,9 @@ def dblNcode : List Instr :=
 /-- The doubling's last steps, in scalar code: `X = 9 a² - 2 b`, `Y = 3 a (b - X) - 2 s`. -/
 def dblNS : List Step := [⟨4, .sc 3 8, none, .one 2 5⟩, ⟨5, .sc 3 8, some (.diff 5 4), .one 2 10⟩]
 
-/-- The accumulator doubled, two of its products at a time in AdvSIMD. -/
+/-- The accumulator doubled, two of its products at a time in AdvSIMD: its first six products in a function of their
+own, which leaves `x30` as it is, and its last two steps in scalar code. -/
 def dblN : Prog isa :=
-  .call "vg_p521_dbl58_neon" <| .seq (.block [.vop (.ins .d2 .v31 0 .x30)]) <| .seq (.block dblNcode) <|
-    .seq (steps dblNS) (.block [.umov .x .x30 .v31 0])
+  .seq (.call "vg_p521_dbl58_neon" (.block dblNcode)) (stepsFn "vg_p521_dbl58_neon_tail" dblNS)
 
 end VG.Impl.Fe58.AArch64.Neon

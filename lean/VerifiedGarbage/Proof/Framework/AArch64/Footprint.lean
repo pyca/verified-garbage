@@ -60,6 +60,8 @@ def memIn (U : Bnd) : Instr → Bool
   | .str sz _ _ off => inWin off sz.bytes U.wr
   | .ldrq _ _ off => inWin off 16 U.rd
   | .strq _ _ off => inWin off 16 U.wr
+  -- Bounds are moved to other slots by the offsets of the instructions above only.
+  | .ldp .. | .stp .. => false
   | _ => true
 
 /-- The instruction has a footprint, within the bound (which reads memory
@@ -120,6 +122,8 @@ theorem fp_mem {i : Instr} {F : Fp} (hf : fp xb i = some F) {U : Bnd} (hm : memI
     · cases hf
       exact ⟨fun k hk => by simp at hk, winMask_bit hm⟩
     · cases hf
+  | ldp _ _ _ _ => cases hm
+  | stp _ _ _ _ => cases hm
   | vop op =>
     simp only [fp] at hf
     have := VOp.fp_shape hf
@@ -337,7 +341,7 @@ theorem fpIn_union_left {U V : Bnd} {i : Instr} (h : fpIn xb U i = true) : fpIn 
     · rcases h6 with h6 | h6
       · exact .inl h6
       · exact .inr (by simp [Bnd.union, h6])
-    · cases i <;> simp only [memIn, Bnd.union] at h7 ⊢ <;> first | rfl | exact inWin_append_left h7
+    · cases i <;> simp only [memIn, Bnd.union] at h7 ⊢ <;> first | rfl | exact inWin_append_left h7 | cases h7
 
 theorem fpIn_union_right {U V : Bnd} {i : Instr} (h : fpIn xb V i = true) : fpIn xb (U.union V) i = true := by
   unfold fpIn at h ⊢
@@ -355,6 +359,6 @@ theorem fpIn_union_right {U V : Bnd} {i : Instr} (h : fpIn xb V i = true) : fpIn
     · rcases h6 with h6 | h6
       · exact .inl h6
       · exact .inr (by simp [Bnd.union, h6])
-    · cases i <;> simp only [memIn, Bnd.union] at h7 ⊢ <;> first | rfl | exact inWin_append_right h7
+    · cases i <;> simp only [memIn, Bnd.union] at h7 ⊢ <;> first | rfl | exact inWin_append_right h7 | cases h7
 
 end VG.AArch64.Interleave

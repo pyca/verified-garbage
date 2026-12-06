@@ -6,7 +6,9 @@ public import VerifiedGarbage.Proof.Framework.AArch64.Interleave
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Fe58.AArch64.Neon.Lit
 import VerifiedGarbage.Proof.Framework.Lit
-import VerifiedGarbage.Proof.Framework.AArch64.LaneRestore
+import VerifiedGarbage.Proof.Framework.AArch64.VecSave
+
+-- separate module: built in parallel with ECDH's scalar proofs (`Ecdh.AArch64.P521.Verified`), which `VerifiedNeon` also imports
 
 /-!
 # A P-521 doubling, two of its products at a time in AdvSIMD
@@ -278,47 +280,50 @@ theorem hyb2_ok {m : M} (c : Cx b m) (hC : Cs m) (hn : 766 ≤ b.n) (hB : Bd [4,
 
 /-! ## Saving and restoring -/
 
-/-- The registers a doubling saves: `v8`–`v15`, `v30` and `v31`. -/
-def svr (i : Nat) : Nat := if i < 8 then 8 + i else if i = 8 then 30 else 31
+/-- The registers a doubling saves: `v8`–`v15`. -/
+def svr (i : Nat) : Nat := 8 + i
 
-theorem svr_lt (i : Nat) : svr i < 32 := by unfold svr; split <;> [omega; split <;> omega]
+theorem svr_lt {i : Nat} (hi : i < 8) : svr i < 32 := by unfold svr; omega
 
-theorem svr_inj {i j : Nat} (hi : i < 10) (hj : j < 10) (h : svr i = svr j) : i = j := by
-  unfold svr at h; split at h <;> split at h <;> (try split at h) <;> (try split at h) <;> omega
+theorem svr_inj {i j : Nat} (h : svr i = svr j) : i = j := by
+  unfold svr at h; omega
 
-theorem save_eq : save = (List.range 10).map fun i => stq (svr i) (SV + 16 * i) := rfl
-theorem restore_eq : restore = (List.range 10).map fun i => ldq (svr i) (SV + 16 * i) := rfl
+theorem save_eq : save = (List.range 8).map fun i => stq (svr i) (SV + 16 * i) := rfl
+theorem restore_eq : restore = (List.range 8).map fun i => ldq (svr i) (SV + 16 * i) := rfl
 
 /-- The words the saved registers take. -/
-abbrev svW : Nat → Prop := fun j => SV / 8 ≤ j ∧ j < SV / 8 + 20
+abbrev svW : Nat → Prop := fun j => SV / 8 ≤ j ∧ j < SV / 8 + 16
 
 theorem save_ok {m : M} (h0 : m.g .x0 = b.base) (hn : 766 ≤ b.n) :
-    T b (.block save) m fun m' => (∀ i < 10, vat m' (SV / 8 + 2 * i) = m.v (V (svr i))) ∧ Fv (fun _ => False) svW m m' := by
+    T b (.block save) m fun m' => (∀ i < 8, vat m' (SV / 8 + 2 * i) = m.v (V (svr i))) ∧ Fv (fun _ => False) svW m m' := by
   have hSV : SV / 8 = 746 := rfl
   rw [save_eq]
   refine T.rangeMap (I := fun u m' => (∀ i < u, vat m' (SV / 8 + 2 * i) = m.v (V (svr i))) ∧ Fv (fun _ => False) svW m m')
-    10 ⟨fun _ h => absurd h (by omega), Fv.refl _ _ _⟩ fun u hu m1 ⟨l1, f1⟩ => ?_
+    8 ⟨fun _ h => absurd h (by omega), Fv.refl _ _ _⟩ fun u hu m1 ⟨l1, f1⟩ => ?_
   have g1 : m1.g .x0 = b.base := by rw [f1.g]; exact h0
   refine T.cons (ex_stq g1 (svr u) (w := SV / 8 + 2 * u) (by unfold SV SL; omega) (by omega) (by omega))
     (T.nil ⟨fun i hi => ?_, ?_⟩)
   · by_cases e : i = u
-    · subst e; rw [vat_stq]; exact f1.v _ (svr_lt i) id
+    · subst e; rw [vat_stq]; exact f1.v _ (svr_lt hu) id
     · rw [vat_put2_ne _ _ _ (by omega)]; exact l1 i (by omega)
   · exact (f1.trans (Fv.put (P := fun _ => False) (W := svW) _ ⟨by omega, by omega⟩ _) (fun _ h => h) fun _ h => h).trans
       (Fv.put (P := fun _ => False) (W := svW) _ ⟨by omega, by omega⟩ _) (fun _ h => h) fun _ h => h
 
 theorem restore_ok {m : M} (h0 : m.g .x0 = b.base) (hn : 766 ≤ b.n) :
-    T b (.block restore) m fun m' => (∀ i < 10, m'.v (V (svr i)) = vat m (SV / 8 + 2 * i)) ∧ m'.g = m.g ∧ m'.w = m.w := by
+    T b (.block restore) m fun m' => (∀ i < 8, m'.v (V (svr i)) = vat m (SV / 8 + 2 * i)) ∧ m'.g = m.g ∧ m'.w = m.w ∧
+      m'.v (V 30) = m.v (V 30) := by
   have hSV : SV / 8 = 746 := rfl
   rw [restore_eq]
-  refine T.rangeMap (I := fun u m' => (∀ i < u, m'.v (V (svr i)) = vat m (SV / 8 + 2 * i)) ∧ m'.g = m.g ∧ m'.w = m.w)
-    10 ⟨fun _ h => absurd h (by omega), rfl, rfl⟩ fun u hu m1 ⟨l1, g1, w1⟩ => ?_
+  refine T.rangeMap (I := fun u m' => (∀ i < u, m'.v (V (svr i)) = vat m (SV / 8 + 2 * i)) ∧ m'.g = m.g ∧ m'.w = m.w ∧
+      m'.v (V 30) = m.v (V 30))
+    8 ⟨fun _ h => absurd h (by omega), rfl, rfl, rfl⟩ fun u hu m1 ⟨l1, g1, w1, v1⟩ => ?_
   have h1 : m1.g .x0 = b.base := by rw [g1]; exact h0
   refine T.cons (ex_ldq h1 (svr u) (w := SV / 8 + 2 * u) (by unfold SV SL; omega) (by omega) (by omega))
-    (T.nil ⟨fun i hi => ?_, by rw [setV_g, g1], by rw [setV_w, w1]⟩)
+    (T.nil ⟨fun i hi => ?_, by rw [setV_g, g1], by rw [setV_w, w1], by
+      rw [v_setV_ne _ (svr_lt hu) (by decide) (by unfold svr; omega)]; exact v1⟩)
   by_cases e : i = u
   · subst e; rw [v_setV_self, w1]
-  · rw [v_setV_ne _ (svr_lt u) (svr_lt i) fun c => e (svr_inj (by omega) (by omega) c)]; exact l1 i (by omega)
+  · rw [v_setV_ne _ (svr_lt hu) (svr_lt (by omega : i < 8)) fun c => e (svr_inj c)]; exact l1 i (by omega)
 
 /-! ## The constants -/
 
@@ -345,16 +350,19 @@ theorem T.exG {i : Instr} {is : List Instr} {m : M} {Q : M → Prop} {r : Reg} {
     T b (.block (i :: is)) m Q :=
   T.cons h (k _ (by simp [M.set]) (fun r' h => by simp [M.set, h]) rfl rfl)
 
+/-- The vector registers `consts` writes. -/
+abbrev csV : List VReg := [V 28, V 29, V 31]
+
 theorem consts_ok {m : M} (h0 : m.g .x0 = b.base) (hn : 766 ≤ b.n) :
-    T b (.block consts) m fun m' => Cs m' ∧ Kv [T0] allV (fun j => SB / 8 ≤ j ∧ j < SB / 8 + 2) m m' := by
+    T b (.block consts) m fun m' => Cs m' ∧ Kv [T0] csV (fun j => SB / 8 ≤ j ∧ j < SB / 8 + 2) m m' := by
   have hSB : SB / 8 = 744 := rfl
   unfold consts
-  refine T.exV (d := 30) (by decide) (P := fun z => z = 0) ⟨_, rfl, rfl⟩ fun m1 v1 g1 w1 _ => ?_
-  refine T.exV (d := 30) (by decide) (P := fun z => ∀ e < 2, (vdword z e).toNat = 2 ^ 64 - 1) ⟨_, rfl, by
-    show ∀ e < 2, (vdword (~~~(m1.v (V 30))) e).toNat = _; rw [v1]; decide⟩ fun m2 v2 g2 w2 _ => ?_
-  refine T.exV (d := 30) (by decide) (ex_ushr _ 30 30 (sh := 6) (by decide)) fun m3 v3 g3 w3 _ => ?_
-  refine T.exV (d := 31) (by decide) (ex_ushr _ 31 30 (sh := 29) (by decide)) fun m4 v4 g4 w4 o4 => ?_
-  refine T.exV (d := 29) (by decide) (ex_shl _ 29 30 (sh := 2) (by decide)) fun m5 v5 g5 w5 o5 => ?_
+  refine T.exV (d := 29) (by decide) (P := fun z => z = 0) ⟨_, rfl, rfl⟩ fun m1 v1 g1 w1 o1 => ?_
+  refine T.exV (d := 29) (by decide) (P := fun z => ∀ e < 2, (vdword z e).toNat = 2 ^ 64 - 1) ⟨_, rfl, by
+    show ∀ e < 2, (vdword (~~~(m1.v (V 29))) e).toNat = _; rw [v1]; decide⟩ fun m2 v2 g2 w2 o2 => ?_
+  refine T.exV (d := 29) (by decide) (ex_ushr _ 29 29 (sh := 6) (by decide)) fun m3 v3 g3 w3 o3 => ?_
+  refine T.exV (d := 31) (by decide) (ex_ushr _ 31 29 (sh := 29) (by decide)) fun m4 v4 g4 w4 o4 => ?_
+  refine T.exV (d := 29) (by decide) (ex_shl _ 29 29 (sh := 2) (by decide)) fun m5 v5 g5 w5 o5 => ?_
   refine T.exG rfl fun m6 t6 g6 v6 w6 => ?_
   refine T.exV (d := 28) (by decide) (P := fun z => z = 0) ⟨_, rfl, rfl⟩ fun m7 v7 g7 w7 o7 => ?_
   refine T.exV (d := 28) (by decide) (P := fun z => ∀ e < 2, (vdword z e).toNat = if e = 0 then 4 else 0)
@@ -364,28 +372,30 @@ theorem consts_ok {m : M} (h0 : m.g .x0 = b.base) (hn : 766 ≤ b.n) :
   refine T.exV (d := 28) (by decide) (ex_sub _ 28 29 28) fun m9 v9 g9 w9 o9 => ?_
   have x9 : m9.g .x0 = b.base := by rw [g9, g8, g7, g6 _ (by decide), g5, g4, g3, g2, g1]; exact h0
   refine T.cons (ex_stq x9 28 (w := SB / 8) (by unfold SB SL; omega) (by omega) (by omega)) (T.nil ⟨?_, ?_⟩)
-  have l30 : ∀ e < 2, lv m3 30 e = 2 ^ 58 - 1 := fun e he => by rw [lv, v3 e he, lv, v2 e he]
-  have l30' : ∀ e < 2, lv m9 30 e = 2 ^ 58 - 1 := fun e he => by
-    rw [lv_eq (o9 30 (by decide) (by decide)), lv_eq (o8 30 (by decide) (by decide)), lv_eq (o7 30 (by decide) (by decide)),
-      lv_eq (congrFun v6 _), lv_eq (o5 30 (by decide) (by decide)), lv_eq (o4 30 (by decide) (by decide))]
-    exact l30 e he
+  have l58 : ∀ e < 2, lv m3 29 e = 2 ^ 58 - 1 := fun e he => by rw [lv, v3 e he, lv, v2 e he]
   have l31 : ∀ e < 2, lv m9 31 e = 2 ^ 29 - 1 := fun e he => by
     rw [lv_eq (o9 31 (by decide) (by decide)), lv_eq (o8 31 (by decide) (by decide)), lv_eq (o7 31 (by decide) (by decide)),
-      lv_eq (congrFun v6 _), lv_eq (o5 31 (by decide) (by decide)), lv, v4 e he, l30 e he]
+      lv_eq (congrFun v6 _), lv_eq (o5 31 (by decide) (by decide)), lv, v4 e he, l58 e he]
   have l29 : ∀ e < 2, lv m8 29 e = 2 ^ 60 - 4 := fun e he => by
     rw [lv_eq (o8 29 (by decide) (by decide)), lv_eq (o7 29 (by decide) (by decide)), lv_eq (congrFun v6 _), lv, v5 e he,
-      lv_eq (o4 30 (by decide) (by decide)), l30 e he]
+      lv_eq (o4 29 (by decide) (by decide)), l58 e he]
   have l29' : ∀ e < 2, lv m9 29 e = 2 ^ 60 - 4 := fun e he => by
     rw [lv_eq (o9 29 (by decide) (by decide))]; exact l29 e he
   have l28 : ∀ e < 2, (vdword (m9.v (V 28)) e).toNat = bi 4 e := fun e he => by
     rw [v9 e he, l29 e he, lv, v8 e he]
     rcases (show e = 0 ∨ e = 1 by omega) with rfl | rfl <;> decide
-  · refine ⟨fun e he => l29' e he, fun e he => l30' e he, fun e he => l31 e he, fun e he => ?_⟩
+  · refine ⟨fun e he => l29' e he, fun e he => l31 e he, fun e he => ?_⟩
     rcases (show e = 0 ∨ e = 1 by omega) with rfl | rfl
     · rw [put_w_other _ (by omega), put_w_same _ (by omega)]; exact l28 0 (by decide)
     · rw [put_w_same _ rfl]; exact l28 1 (by decide)
-  refine ⟨fun r hr => ?_, fun r hr => absurd (mem_allV r) hr, fun j hj => ?_⟩
+  refine ⟨fun r hr => ?_, fun r hr => ?_, fun j hj => ?_⟩
   · rw [put_g, put_g, g9, g8, g7, g6 r fun e => hr (by rw [e]; exact List.mem_singleton_self _), g5, g4, g3, g2, g1]
+  · obtain ⟨a, ha, rfl⟩ := V_all r
+    have h28 : a ≠ 28 := fun e => hr (by rw [e]; decide)
+    have h29 : a ≠ 29 := fun e => hr (by rw [e]; decide)
+    have h31 : a ≠ 31 := fun e => hr (by rw [e]; decide)
+    show (m9.v (V a)) = m.v (V a)
+    rw [o9 a ha h28, o8 a ha h28, o7 a ha h28, v6, o5 a ha h29, o4 a ha h31, o3 a ha h29, o2 a ha h29, o1 a ha h29]
   · rw [put_w_other _ (by omega), put_w_other _ (by omega), w9, w8, w7, w6, w5, w4, w3, w2, w1]
 
 /-! ## The doubling's block -/
@@ -416,11 +426,11 @@ theorem notLoV {r : Nat} (hr : r < 32) (h : 29 ≤ r) : V r ∉ loV := fun hm =>
   have := V_inj (by omega) hr e
   omega
 
-theorem dblV_svr : ∀ a < 32, V a ∉ dblV → ∃ i < 10, svr i = a := by decide
+theorem dblV_svr : ∀ a < 32, V a ∉ dblV → a = 30 ∨ ∃ i < 8, svr i = a := by decide
 
 theorem code_ok (H : Crv C) {m : M} (c : Cx b m) (hn : 766 ≤ b.n) (hB : Bd accV m) :
     T b (.block dblNcode) m fun m' => Cx b m' ∧ Bd [4, 5, 6, 8, 10] m' ∧
-      (∀ n ∈ [4, 5, 6, 8, 10], ev C.p m' n = evs (ev C.p m) dblN6 n) ∧ m'.v .v31 = m.v .v31 ∧ Kv stepR dblV dblW m m' := by
+      (∀ n ∈ [4, 5, 6, 8, 10], ev C.p m' n = evs (ev C.p m) dblN6 n) ∧ Kv stepR dblV dblW m m' := by
   have hSV : SV / 8 = 746 := rfl
   have hSB : SB / 8 = 744 := rfl
   have hSL : SL / 8 = 672 := rfl
@@ -456,13 +466,13 @@ theorem code_ok (H : Crv C) {m : M} (c : Cx b m) (hn : 766 ≤ b.n) (hB : Bd acc
   have e48 := ev_prod H q8 rfl rfl (fun n hn => B3 n (by simp only [rdF, List.mem_cons, List.not_mem_nil, or_false] at hn ⊢; omega)) (fun n hn => B3 n (by simp only [rdF, List.mem_cons, List.not_mem_nil, or_false] at hn ⊢; omega))
   have e410 := ev_prod H q10 rfl rfl (fun n hn => B3 n (by simp only [rdF, List.mem_cons, List.not_mem_nil, or_false] at hn ⊢; omega)) (fun n hn => B3 n (by simp only [rdF, List.mem_cons, List.not_mem_nil, or_false] at hn ⊢; omega))
   have e45 := ev_prod H q5 rfl rfl (fun n hn => B3 n (by simp only [rdF, List.mem_cons, List.not_mem_nil, or_false] at hn ⊢; omega)) (fun n hn => B3 n (by simp only [rdF, List.mem_cons, List.not_mem_nil, or_false] at hn ⊢; omega))
-  refine T.mono (restore_ok c4.x0 hn) fun m5 ⟨v5, g5, w5⟩ => ?_
-  have hsv (i : Nat) (hi : i < 10) : m5.v (V (svr i)) = m.v (V (svr i)) := by
+  refine T.mono (restore_ok c4.x0 hn) fun m5 ⟨v5, g5, w5, u5⟩ => ?_
+  have hsv (i : Nat) (hi : i < 8) : m5.v (V (svr i)) = m.v (V (svr i)) := by
     rw [v5 i hi, ← s1 i hi]
-    have hw (j : Nat) (h1 : SV / 8 ≤ j) (h2 : j < SV / 8 + 20) : m4.w j = m1.w j := by
+    have hw (j : Nat) (h1 : SV / 8 ≤ j) (h2 : j < SV / 8 + 16) : m4.w j = m1.w j := by
       rw [k4.w j (by simp only [W2, rsW, stW]; omega), k3.w j (by simp only [W1, rsW, stW]; omega), k2.w j (by omega)]
     exact vat_eq (hw _ (by omega) (by omega)) (hw _ (by omega) (by omega))
-  refine ⟨⟨by rw [g5]; exact c4.x0, by rw [g5]; exact c4.msk⟩, ?_, ?_, hsv 9 (by decide), ?_⟩
+  refine ⟨⟨by rw [g5]; exact c4.x0, by rw [g5]; exact c4.msk⟩, ?_, ?_, ?_⟩
   · have s5 (n : Nat) : Sm m5 n m4 n := fun i _ => by rw [w5]
     intro n hn
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
@@ -485,8 +495,10 @@ theorem code_ok (H : Crv C) {m : M} (c : Cx b m) (hn : 766 ≤ b.n) (hB : Bd acc
   · refine ⟨fun r hr => ?_, fun r hr => ?_, fun j hj => ?_⟩
     · rw [g5, k4.g r hr, k3.g r hr, k2.g r fun h' => hr (by rw [List.mem_singleton.mp h']; decide), f1.g]
     · obtain ⟨a, ha, rfl⟩ := V_all r
-      obtain ⟨i, hi, rfl⟩ := dblV_svr a ha hr
-      exact hsv i hi
+      rcases dblV_svr a ha hr with rfl | ⟨i, hi, rfl⟩
+      · rw [u5, k4.v _ (notLoV (by decide) (by decide)), k3.v _ (notLoV (by decide) (by decide)), k2.v _ (by decide),
+          f1.v 30 (by decide) id]
+      · exact hsv i hi
     · simp only [dblW] at hj
       rw [w5, k4.w j (by simp only [W2, rsW, stW]; omega), k3.w j (by simp only [W1, rsW, stW]; omega), k2.w j (by omega),
         f1.w j (by omega)]
@@ -508,32 +520,39 @@ theorem dblN_ev {p : Nat} [NeZero p] (E F : Nat → Fin p) (hF : ∀ n ∈ [4, 5
     ite_false, o2, o3, Prod.mk.injEq, h4, h5, h6, h8, h10]
   refine ⟨?_, ?_, ?_⟩ <;> grind
 
+/-- A block whose footprint writes neither `x0` nor `r` keeps `r`. -/
+theorem T.keepG {is : List Instr} {r : Reg}
+    (hc : (match cfp .x0 (.block is) with
+      | some F => !F.gw.testBit Reg.x0.ctorIdx && !F.gw.testBit r.ctorIdx
+      | none => false) = true) {m : M} {Q : M → Prop}
+    (h : T b (.block is) m Q) : T b (.block is) m fun m' => Q m' ∧ m'.g r = m.g r := by
+  intro s hs hm
+  obtain ⟨t, s', he, hq, hf⟩ := h s hs hm
+  refine ⟨t, s', he, ⟨hq, ?_⟩, hf⟩
+  cases e : cfp .x0 (.block is) with
+  | none => rw [e] at hc; cases hc
+  | some F =>
+    rw [e] at hc
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at hc
+    cases he with
+    | block he =>
+      rw [← hm]
+      exact (frame_block (xb := .x0) e hc.1 (runBlock_of_execBlock he)).gpr r hc.2
+
 /-- The doubling, two of its products at a time in AdvSIMD. -/
 theorem dblN_dok (H : Crv C) (hn : 766 ≤ b.n) : DblOk C b dblN := fun m c hB => by
-  refine T.call fun n gn vn wn => ?_
+  refine T.seq (T.call fun n gn vn wn => ?_)
   have cn : Cx b n := ⟨(gn _ (by decide) (by decide) (by decide)).trans c.x0, (congrArg _ (gn _ (by decide) (by decide) (by decide))).trans c.msk⟩
   have en (i : Nat) : Sm n i m i := fun j _ => by rw [wn]
-  refine T.seq (T.cons (ins_ex (by decide)) (T.nil ?_))
-  have k1 := kv_setV n .v31 (setLane (n.v .v31) 64 0 (n.g .x30))
-  generalize hm1 : n.setV .v31 (setLane (n.v .v31) 64 0 (n.g .x30)) = m1 at k1
-  have s1 (i : Nat) : Sm m1 i m i := (k1.sm fun _ _ => id).trans (en i)
-  have c1 : Cx b m1 := cn.kv k1 (by simp) (by simp)
-  refine T.seq (T.mono (code_ok H c1 hn fun i hi => (s1 i).lt (hB i hi)) fun m2 ⟨c2, b2, e2, v2, k2⟩ => ?_)
-  refine T.seq (T.mono (steps_ev H.z rfl dblNS c2.x0 c2.msk b2 (by decide)) fun m3 ⟨b3, e3, k3⟩ => ?_)
-  refine T.run (m' := m3.set .x30 ((m3.v .v31).extractLsb' 0 64)) rfl ⟨?_, ?_, fun i hi => b3 i ?_, ?_, ?_⟩
-  · show (m3.v .v31).extractLsb' (64 * 0) 64 = n.g .x30
-    rw [k3.v, v2, ← hm1]
-    simp only [M.setV, ite_true]
-    exact extract_setLane64 _ _ (by decide) (by decide)
-  · exact (c2.kp k3 (by decide) (by decide)).kp (kp_set _ _ _) (by decide) (by decide)
+  refine T.mono (T.keepG (r := .x30) (by lit_decide) (code_ok H cn hn fun i hi => (en i).lt (hB i hi)))
+    fun m2 ⟨⟨c2, b2, e2, k2⟩, x2⟩ => ⟨x2, ?_⟩
+  refine T.mono (stepsFn_ok H dblNS c2 b2 (by decide)) fun m3 ⟨b3, e3, k3⟩ =>
+    ⟨c2.kv k3 (by decide) (by decide), fun i hi => b3 i ?_, ?_, ?_⟩
   · simp only [outV, dblNS, List.mem_cons, List.not_mem_nil, or_false] at hi ⊢; omega
-  · show (ev C.p m3 4, ev C.p m3 5, ev C.p m3 6) = _
-    rw [e3 4 (by decide), e3 5 (by decide), e3 6 (by decide), dblN_ev _ _ e2, (s1 4).ev, (s1 5).ev, (s1 6).ev]
-  · have k0 : Kv stepR dblV dblW m m1 := ⟨fun r hr => (k1.g r (by simp)).trans (gn r (fun e => hr (by rw [e]; decide))
-      (fun e => hr (by rw [e]; decide)) fun e => hr (by rw [e]; decide)),
-      fun r hr => (k1.v r fun h => hr (by rw [List.mem_singleton.mp h]; decide)).trans (by rw [vn]), fun i _ => (k1.w i id).trans (by rw [wn])⟩
-    exact ((k0.trans k2 (fun _ h => h) (fun _ h => h) fun _ h => h).trans (k3.kv []) (fun _ h => h) (by simp) fun _ h => .inl h).trans
-      ((kp_set _ _ _).kv []) (by decide) (by simp) fun _ h => absurd h id
+  · rw [e3 4 (by decide), e3 5 (by decide), e3 6 (by decide), dblN_ev _ _ e2, (en 4).ev, (en 5).ev, (en 6).ev]
+  · have k0 : Kv stepR dblV dblW m n := ⟨fun r hr => gn r (fun e => hr (by rw [e]; decide))
+      (fun e => hr (by rw [e]; decide)) fun e => hr (by rw [e]; decide), fun r _ => by rw [vn], fun i _ => by rw [wn]⟩
+    exact (k0.trans k2 (fun _ h => h) (fun _ h => h) fun _ h => h).trans k3 (fun _ h => h) (by decide) fun _ h => .inl h
 
 end
 

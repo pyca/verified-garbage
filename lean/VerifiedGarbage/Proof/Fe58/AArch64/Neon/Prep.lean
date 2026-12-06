@@ -22,17 +22,15 @@ open VG VG.AArch64 VG.Impl.Fe58.AArch64 VG.Impl.Fe58.AArch64.Neon VG.Proof.Fe58.
 variable {b : Area}
 
 /-- The constants the kernel keeps: the bias of a difference's limbs in `v29` (and of its limbs 0 and 1 at `SB`), and
-the masks of 58 and 29 bits in `v30` and `v31`. -/
+the mask of 29 bits in `v31`. -/
 structure Cs (m : M) : Prop where
   b29 : ∀ e < 2, lv m 29 e = 2 ^ 60 - 4
-  m30 : ∀ e < 2, lv m 30 e = 2 ^ 58 - 1
   m31 : ∀ e < 2, lv m 31 e = 2 ^ 29 - 1
   sb : ∀ e < 2, (m.w (SB / 8 + e)).toNat = bi 4 e
 
 theorem Cs.of {m m' : M} (h : Cs m) (hv : ∀ r < 32, 29 ≤ r → m'.v (V r) = m.v (V r)) (hw : ∀ e < 2, m'.w (SB / 8 + e) = m.w (SB / 8 + e)) :
     Cs m' :=
   ⟨fun e he => by rw [lv, hv 29 (by decide) (by decide)]; exact h.b29 e he,
-    fun e he => by rw [lv, hv 30 (by decide) (by decide)]; exact h.m30 e he,
     fun e he => by rw [lv, hv 31 (by decide) (by decide)]; exact h.m31 e he,
     fun e he => by rw [hw e he]; exact h.sb e he⟩
 
@@ -244,9 +242,15 @@ theorem pairs_ok {m : M} (h0 : m.g .x0 = b.base) (hC : Cs m) (hb : SB / 8 + 2 �
 
 theorem norm_ok {m : M} (hC : Cs m) :
     T b (.block norm) m fun m' =>
-      (∀ k < 9, ∀ e < 2, lv m' k e = cz (fun k => lv m k e) 9 58 k) ∧ Fv (cW (fun t => t) 9 18) (fun _ => False) m m' :=
-  cpass_ok (R := fun t => t) ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
-    ⟨by decide, by decide⟩ hC.m30
+      (∀ k < 9, ∀ e < 2, lv m' k e = cz (fun k => lv m k e) 9 58 k) ∧ Fv (fun x => x < 19) (fun _ => False) m m' := by
+  obtain ⟨z, hz, lz⟩ := ex_ushr (b := b) m 9 29 (sh := 2) (by decide)
+  refine T.cons hz (T.mono (cpass_ok (R := fun t => t)
+    ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩ ⟨by decide, by decide⟩
+    fun e he => by rw [lv_self, lz e he, hC.b29 e he]) fun m' ⟨l, f⟩ => ⟨fun k hk e he => ?_, ?_⟩)
+  · rw [l k hk e he]
+    exact cz_congr (fun i hi => lv_ne _ (by decide) (by omega) (by omega) _ _) hk
+  · exact (Fv.setV (P := fun x => x < 19) (W := fun _ => False) m (d := 9) (by decide) (by decide) z).trans f
+      (fun r h => by rcases h with h | ⟨k, hk, rfl⟩ <;> omega) fun _ h => h
 
 /-- Each limb of 58 bits split into two of 29. -/
 theorem split_ok {m : M} (hC : Cs m) {y : Nat → Nat → Nat} (hl : ∀ t < 9, ∀ e < 2, lv m t e = y e t)
@@ -308,7 +312,7 @@ theorem prep_ok {m : M} (h0 : m.g .x0 = b.base) (hC : Cs m) (hb : SB / 8 + 2 ≤
   refine T.app (T.app (T.mono (pairs_ok h0 hC hb hf₁ hf₂ hs₁ hs₂) fun m1 ⟨l1, f1⟩ => ?_))
   have c1 : Cs m1 := hC.of (fun r hr h => f1.v r hr (by omega)) fun e _ => f1.w _ id
   refine T.mono (norm_ok c1) fun m2 ⟨l2, f2⟩ => ?_
-  have c2 : Cs m2 := c1.of (fun r hr h => f2.v r hr (by rintro (h' | ⟨k, hk, rfl⟩) <;> omega)) fun e _ => f2.w _ id
+  have c2 : Cs m2 := c1.of (fun r hr h => f2.v r hr (by omega)) fun e _ => f2.w _ id
   have hx : ∀ e < 2, ∀ k < 9, limF m.sl (fe f₁ f₂ e) k < 2 ^ 61 := fun e he k hk => by
     rcases (show e = 0 ∨ e = 1 by omega) with rfl | rfl
     · exact limF_lt hf₁ hs₁.lt hk
@@ -318,6 +322,6 @@ theorem prep_ok {m : M} (h0 : m.g .x0 = b.base) (hC : Cs m) (hb : SB / 8 + 2 ≤
     exact cz_congr (fun k hk => l1 k hk e he) ht
   · have := cz58_lt (hx e he) ht; simp only [pY]; omega
   · exact ((f1.mono (P' := fun x => x < 19) (fun _ h => by omega) fun _ h => h).trans f2
-      (fun r h => by rcases h with h | ⟨k, hk, rfl⟩ <;> omega) fun _ h => h).trans f3 (fun _ h => by omega) fun _ h => h
+      (fun _ h => h) fun _ h => h).trans f3 (fun _ h => by omega) fun _ h => h
 
 end VG.Proof.Fe58.AArch64.Neon
