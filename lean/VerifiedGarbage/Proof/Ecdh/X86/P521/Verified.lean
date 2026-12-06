@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Ecdh.X86.Narrows
 public import VerifiedGarbage.Proof.Ecdh.X86.Main
 public import VerifiedGarbage.Proof.Ecdh.X86.CallTaint
 public import VerifiedGarbage.Proof.Framework.X86.SseTaintMono
@@ -306,37 +307,6 @@ theorem ecdh_verified8 (hL : Weierstrass.Law Spec.P521.curve) :
     simpa only [ecdhWide, ecdhX86, arg_withRegions, State.withRegions_mem, State.withRegions_gpr] using h
   · intro s t _ _ h
     simpa only [ecdhWide, ecdhX86, arg_withRegions, State.withRegions_gpr] using h
-
-theorem argSlots_length : ∀ (ws : List Nat) (i : Nat), (X86.argSlots ws i).length = ws.length
-  | [], _ => rfl
-  | _ :: ws, i => by simp only [X86.argSlots, List.length_cons, argSlots_length ws]
-
-/-- The calling convention keeps all but the writable regions of a state
-that permits writing other regions. -/
-theorem narrows : Proof.Ecdh.Narrows X86.abi (fun s r w => s.withRegions r w) (·.rd) where
-  rd _ _ := rfl
-  wr _ _ _ := rfl
-  mem _ _ _ := rfl
-  ret _ _ _ := rfl
-  args ws f h s r w := by
-    simp only [X86.abi] at h
-    split at h
-    · cases h; rfl
-    · cases h
-  len ws f h s := by
-    simp only [X86.abi] at h
-    split at h
-    · cases h
-      simp only [List.length_map, List.length_zip, argSlots_length, Nat.min_self]
-    · cases h
-  argArea _ _ _ _ := rfl
-  reserved _ _ _ _ := rfl
-  wf _ _ _ _ _ h := h
-  pub _ _ _ _ _ _ h := h
-  sym f h s r w := by
-    simp only [X86.abi, Option.some.injEq] at h
-    subst h
-    rfl
 
 /-- A state satisfying the precondition with `vg_ecdh_p521`'s working space. -/
 def satStateW : State := { satState with wr := [⟨0x1000, 66⟩, ⟨0x8000, 16384⟩, ⟨0x20004, 16⟩] }

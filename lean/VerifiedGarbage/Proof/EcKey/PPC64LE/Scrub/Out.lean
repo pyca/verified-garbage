@@ -118,8 +118,8 @@ theorem exchangeOut (words : Nat := Spec.EcKey.scratchWords) :
     rw [e]
     exact h
 
-theorem verifyHashOut (J : Spec.Ecdsa.Instance) :
-    PostOut (J.verifyHashContract (PPC64LE.abi.withConsts cs) stack) (J.verifyHashSig.retBits 64) :=
+theorem verifyHashOut (J : Spec.Ecdsa.Instance) (words : Nat := Spec.Ecdsa.scratchWords) :
+    PostOut (J.verifyHashContract (PPC64LE.abi.withConsts cs) stack words) ((J.verifyHashSig words).retBits 64) :=
   postOut_of_local (ScrubAbi.consts cs) fun vs m m₁ m₂ r hlen _ h => by
     obtain ⟨pk, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 4) hlen
     replace hlen := Nat.succ.inj hlen

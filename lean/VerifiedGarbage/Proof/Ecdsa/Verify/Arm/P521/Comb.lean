@@ -3,7 +3,10 @@ module
 public import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 public import VerifiedGarbage.Impl.Ecdsa.Arm.VerifyHash
-import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Hash
+public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Hash
+public import VerifiedGarbage.Spec.Ecdsa.Verify.P521
+import VerifiedGarbage.Proof.Ecdsa.Verify.Widen
+import VerifiedGarbage.Proof.Ecdh.Arm.Narrows
 import VerifiedGarbage.Proof.Ecdsa.Verify.Curves
 import VerifiedGarbage.Proof.Framework.Arm.Taint
 meta import VerifiedGarbage.Impl.Ecdsa.Arm.VerifyHash
@@ -303,6 +306,65 @@ theorem hash_sat (um : Bool) :
     rw [VG.Proof.P521.Arm.comb_words_length] at hr
     simp only [combVerifyBase, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with ((rfl | rfl | rfl) | rfl | rfl) | rfl <;> exact Region.disjoint_of_sep (by decide)
+
+/-- The state `hash_sat` finds. -/
+theorem hash_sat_at (um : Bool) :
+    (Spec.Ecdsa.P521.inst.verifyHashContract (Arm.abi.withConsts (combVerifyK um)) 96).pre
+      (VG.Proof.Ecdsa.Verify.Arm.Hash.hashSatState Spec.Ecdsa.P521.inst.curve.len (combVerifySat um)) := by
+  cases um <;>
+  exact VG.Proof.Ecdsa.Verify.Arm.Hash.hashSat_cons_at (by decide) (combVerify_sat _) (by decide) (by decide) fun r hr => by
+    simp only [combVerifyBase_regs, List.mem_append] at hr
+    rw [VG.Proof.P521.Arm.comb_words_length] at hr
+    simp only [combVerifyBase, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with ((rfl | rfl | rfl) | rfl | rfl) | rfl <;> exact Region.disjoint_of_sep (by decide)
+
+/-- Code proven with 8 KiB of working space, with `vg_ecdsa_p521_verify`'s 16 KiB, of which
+it writes the first 8 KiB. -/
+theorem verified_wide {c : Prog isa} (um : Bool)
+    (h : Verified Arm.target c (Spec.Ecdsa.P521.inst.verifyHashContract (Arm.abi.withConsts (combVerifyK um)) 96)) :
+    Verified Arm.target c (Spec.Ecdsa.P521.inst.verifyHashContract (Arm.abi.withConsts (combVerifyK um)) 96
+      Spec.Ecdsa.P521.scratchWords) :=
+  Verified.widen h (fun s => Proof.Ecdsa.Verify.narrowWr Spec.Ecdsa.scratchWords s.wr)
+    (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.Arm.narrows.withConsts _) (by decide) hs).2)
+    (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.Arm.narrows.withConsts _) (by decide) hs).1)
+    (fun _ _ _ h => Proof.Ecdsa.Verify.post_narrow (Proof.Ecdh.Arm.narrows.withConsts _) h)
+    (fun _ _ _ _ h => Proof.Ecdsa.Verify.pub_narrow (Proof.Ecdh.Arm.narrows.withConsts _) h)
+    ⟨_, Proof.Ecdsa.Verify.pre_widen (Proof.Ecdh.Arm.narrows.withConsts _)
+      (fun _ _ h => Proof.Ecdsa.Verify.wf_withConsts Proof.Ecdh.Arm.narrows (fun _ _ _ _ h => h) _
+        (fun f hf t ht r hr => by
+          simp only [Arm.abi, Option.some.injEq] at hf
+          subst hf
+          change t ∈ constRegs (combVerifyK um) (combVerifyBase um) at ht
+          change r ∈ ([⟨0, 16384⟩] : List Region) at hr
+          rw [List.mem_singleton] at hr
+          subst hr
+          rw [combVerifyBase_regs, VG.Proof.P521.Arm.comb_words_length] at ht
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+          rcases ht with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)) h)
+      (hash_sat_at um)
+      (fun b hb r hr => by
+        change b ∈ some (⟨0, 8192⟩ : Region) at hb
+        rw [Option.mem_def, Option.some.injEq] at hb
+        subst hb
+        change r ∈ List.take (4 + (constRegs (combVerifyK um) (combVerifyBase um)).length - (combVerifyK um).length)
+          ([⟨0x10000, 133⟩, ⟨0x12000, 66⟩, ⟨0x14000, 132⟩, ⟨0x20000, 4⟩] ++
+            constRegs (combVerifyK um) (combVerifyBase um)) ++ ([] : List Region) ++
+          [⟨(0x20000 : Addr) - BitVec.ofNat 64 96, 96⟩] at hr
+        rw [combVerifyBase_regs, VG.Proof.P521.Arm.comb_words_length, List.mem_append, List.mem_append] at hr
+        rcases hr with (hr | hr) | hr
+        · replace hr := List.mem_of_mem_take hr
+          simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
+        · exact absurd hr List.not_mem_nil
+        · rw [List.mem_singleton] at hr
+          subst hr
+          exact Region.disjoint_of_sep (by decide))
+      (fun b hb => by
+        change b ∈ some (⟨0, 8192⟩ : Region) at hb
+        rw [Option.mem_def, Option.some.injEq] at hb
+        subst hb
+        change (0 : Addr).toNat + 2048 * 8 ≤ 2 ^ 32
+        decide)⟩
 
 /-- `vg_ecdsa_p521_verify`, taking the hash function's output: the
 verification above, run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/

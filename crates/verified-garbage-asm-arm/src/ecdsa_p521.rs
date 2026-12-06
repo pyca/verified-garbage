@@ -14,12 +14,12 @@
 /// * `public` must be valid for reads of 133 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
 /// * `sig` must be valid for reads of 132 bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 16384 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public`, `digest`, `sig` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `public`, `digest`, `sig` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_ecdsa_p521_verify(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 1024]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_ecdsa_p521_verify(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #96
 add r12, sp, #0
@@ -5475,14 +5475,14 @@ pub const VG_ECDSA_P521_VERIFY_UMAAL_FEATURES: verified_garbage_cpu::Features = 
 /// * `public` must be valid for reads of 133 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
 /// * `sig` must be valid for reads of 132 bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 16384 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public`, `digest`, `sig` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `public`, `digest`, `sig` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_ecdsa_p521_verify_umaal(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 1024]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_ecdsa_p521_verify_umaal(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
         r"sub sp, sp, #96
 add r12, sp, #0

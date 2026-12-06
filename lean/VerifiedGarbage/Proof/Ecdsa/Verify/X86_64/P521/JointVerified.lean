@@ -17,6 +17,8 @@ public import VerifiedGarbage.Proof.Weierstrass.CombW
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
+public import VerifiedGarbage.Proof.Ecdsa.Verify.Widen
+import VerifiedGarbage.Proof.Ecdh.X86_64.Narrows
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointErased
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointLit
@@ -203,6 +205,62 @@ theorem implies24 :
   ⟨fun _ hs => Sig.pre_stack0_le hs, fun s s' hs hp => implies.post s s' (Sig.pre_stack0_le hs) hp,
     fun _ _ _ _ hp => hp, ⟨satState, sat_spec24⟩⟩
 
+theorem sat_hash8 : (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521.combConsts) 96).pre
+    (Hash.hashSatState Spec.Ecdsa.P521.inst.curve.len satState) :=
+  Hash.hashSat_cons_at (by decide) sat_spec8 (by decide) fun r hr => by
+    simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
+
+theorem sat_hash24 : (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521.combConsts) 112).pre
+    (Hash.hashSatState Spec.Ecdsa.P521.inst.curve.len satState) :=
+  Hash.hashSat_cons_at (by decide) sat_spec24 (by decide) fun r hr => by
+    simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
+
+/-- Code proven with 8 KiB of working space, from the state `Hash.hashSatState` makes of
+`satState`, with `vg_ecdsa_p521_verify`'s 16 KiB, of which it writes the first 8 KiB. -/
+theorem verified_wide {c : Prog isa} {st : Nat}
+    (h : Verified X86_64.target c
+      (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521.combConsts) st))
+    (hs : (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521.combConsts) st).pre
+      (Hash.hashSatState Spec.Ecdsa.P521.inst.curve.len satState))
+    (hst : st = 96 ∨ st = 112) :
+    Verified X86_64.target c (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521.combConsts) st
+      Spec.Ecdsa.P521.scratchWords) :=
+  Verified.widen h (fun s => Proof.Ecdsa.Verify.narrowWr Spec.Ecdsa.scratchWords s.wr)
+    (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.X86_64.narrows.withConsts _) (by decide) hs).2)
+    (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.X86_64.narrows.withConsts _) (by decide) hs).1)
+    (fun _ _ _ h => Proof.Ecdsa.Verify.post_narrow (Proof.Ecdh.X86_64.narrows.withConsts _) h)
+    (fun _ _ _ _ h => Proof.Ecdsa.Verify.pub_narrow (Proof.Ecdh.X86_64.narrows.withConsts _) h)
+    ⟨_, Proof.Ecdsa.Verify.pre_widen (Proof.Ecdh.X86_64.narrows.withConsts _)
+      (fun _ _ h => Proof.Ecdsa.Verify.wf_withConsts Proof.Ecdh.X86_64.narrows (fun _ _ _ _ h => h) _
+        (fun f hf t ht r hr => by
+          simp only [X86_64.abi, Option.some.injEq] at hf
+          subst hf
+          change t ∈ Abi.constRegions (fun _ => 0x100000) p521.combConsts at ht
+          change r ∈ ([⟨0x8000, 16384⟩] : List Region) at hr
+          rw [List.mem_singleton] at hr
+          subst hr
+          rw [p521_combConsts, p521_constRegions, List.mem_singleton] at ht
+          subst ht
+          exact Region.disjoint_of_sep (by decide)) h)
+      hs
+      (fun b hb r hr => by
+        change b ∈ some (⟨0x8000, 8192⟩ : Region) at hb
+        rw [Option.mem_def, Option.some.injEq] at hb
+        subst hb
+        change r ∈ List.take (4 - p521.combConsts.length) [⟨0x1000, 133⟩, ⟨0x2000, 66⟩, ⟨0x3000, 132⟩,
+          ⟨0x100000, 691200⟩] ++ ([] : List Region) ++ (⟨0x20000, 8⟩ :: stackBelow 0x20000 st) at hr
+        rcases hst with rfl | rfl <;>
+        · simp only [p521_combConsts, List.length_cons, List.length_nil, List.take, List.append_nil,
+            List.cons_append, List.nil_append, stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
+      (fun b hb => by
+        change b ∈ some (⟨0x8000, 8192⟩ : Region) at hb
+        rw [Option.mem_def, Option.some.injEq] at hb
+        subst hb
+        decide)⟩
+
 section
 variable (hL : Weierstrass.Law Spec.P521.curve)
     (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
@@ -226,10 +284,14 @@ theorem verifyHash_verified : Verified X86_64.target
     (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521)
     (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521.combConsts) 96) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (jointVerify_verified hL hT hI)
-    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
-    (Hash.hashSat_cons (by decide) sat_spec8 (by decide) fun r hr => by
-      simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
+    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide) ⟨_, sat_hash8⟩
+
+/-- `verifyHash_verified` with `vg_ecdsa_p521_verify`'s 16 KiB of working space. -/
+theorem verifyHash_verified_wide : Verified X86_64.target
+    (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521)
+    (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521.combConsts) 96
+      Spec.Ecdsa.P521.scratchWords) :=
+  verified_wide (verifyHash_verified hL hT hI) sat_hash8 (.inl rfl)
 
 omit hL hT hI in
 theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
@@ -243,8 +305,8 @@ theorem verifyHash_scrubbed :
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P521.verifyHashApi)
     { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521
       stack := 96
-      verified := verifyHash_verified hL hT hI
-      spSafe := verifyHash_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 96 Spec.Ecdsa.P521.inst Impl.Ecdsa.X86_64.p521.combConsts)
+      verified := verifyHash_verified_wide hL hT hI
+      spSafe := verifyHash_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 96 Spec.Ecdsa.P521.inst Impl.Ecdsa.X86_64.p521.combConsts Spec.Ecdsa.P521.scratchWords)
 
 omit hL hT hI in
 theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521).all (fun i => !VG.X86_64.isa.writesSp i) = true :=

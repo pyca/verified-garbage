@@ -25,6 +25,9 @@ meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Spec.Ecdsa.Verify.P521
 public import VerifiedGarbage.Spec.Ecdsa.P521
 public import VerifiedGarbage.Spec.Ecdsa.Verify.Generic
+public import VerifiedGarbage.Spec.Ecdsa.Verify.P521
+import VerifiedGarbage.Proof.Ecdsa.Verify.Widen
+import VerifiedGarbage.Proof.Ecdh.PPC64LE.Narrows
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombI
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Consts
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Consts
@@ -327,6 +330,44 @@ theorem verifyHash_sat :
   · repeat' apply And.intro
     all_goals first | exact Region.disjoint_of_sep (by decide) | decide | rfl
 
+/-- `hSatC` with `vg_ecdsa_p521_verify`'s 16 KiB of working space. -/
+def hSatCW : State :=
+  let h := Hash.hashSatState 66
+  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 95616⟩, ⟨0x200000, 8 * (17 * 9)⟩], syms := vSyms, wr := [⟨0x8000, 16384⟩] }
+
+theorem verifyHash_satW :
+    ∃ s, (Spec.Ecdsa.P521.inst.verifyHashContract (PPC64LE.abi.withConsts vK) 112 Spec.Ecdsa.P521.scratchWords).pre s := by
+  refine ⟨hSatCW, ?_⟩
+  have hl₁ := Proof.P521.PPC64LE.comb_words_length
+  have hl₂ := constTbl_length p521
+  have held₁ := vSatMem2_held₁
+  have held₂ := vSatMem2_held₂
+  rw [vK_eq]
+  obtain ⟨W₁, eW₁⟩ : ∃ W, p521CombWords = W := ⟨_, rfl⟩
+  obtain ⟨W₂, eW₂⟩ : ∃ W, p521.constTbl = W := ⟨_, rfl⟩
+  rw [eW₁] at hl₁ held₁ ⊢
+  rw [eW₂] at hl₂ held₂ ⊢
+  generalize e : hSatCW = s
+  sig_pre [Spec.Ecdsa.Instance.verifyHashContract, Spec.Ecdsa.Instance.verifyHashSig, Spec.Ecdsa.P521.inst,
+    Spec.P521.curve, Spec.Ecdsa.P521.scratchWords, PPC64LE.abi, PPC64LE.argRegs, Abi.withConsts, Abi.constRegions,
+    Abi.constsHeld, stackBelow]
+  subst e
+  rw [hl₁, hl₂]
+  refine ⟨by decide, rfl, fun i hi => ?_, fun i hi => ?_, by decide, fun r hr => ?_, Region.disjoint_of_sep (by decide),
+    by decide, fun r hr => ?_, Region.disjoint_of_sep (by decide), by decide, by decide, ?_⟩
+  · show vSatMem2.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = _
+    exact held₁ i (by rw [hl₁]; exact hi)
+  · show vSatMem2.readW (0x200000 + BitVec.ofNat 64 (8 * i)) 64 = _
+    exact held₂ i (by rw [hl₂]; exact hi)
+  · change r ∈ [⟨0x8000, 16384⟩] at hr
+    obtain rfl := List.mem_singleton.mp hr
+    exact Region.disjoint_of_sep (by decide)
+  · change r ∈ [⟨0x8000, 16384⟩] at hr
+    obtain rfl := List.mem_singleton.mp hr
+    exact Region.disjoint_of_sep (by decide)
+  · repeat' apply And.intro
+    all_goals first | exact Region.disjoint_of_sep (by decide) | decide | rfl
+
 /-- `vg_ecdsa_p521_verify`, taking the hash function's output: the
 verification above, run on the `len` bytes of the hash
 (`Hash.verifyHash_verified_cons`). -/
@@ -336,5 +377,18 @@ theorem verifyHash_verified (hL : Weierstrass.Law Spec.P521.curve) :
       (Spec.Ecdsa.P521.inst.verifyHashContract (PPC64LE.abi.withConsts vK) 112) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide)
     (verify_verified hL) (by taint_decide) verifyHash_sat
+
+/-- `verifyHash_verified` with `vg_ecdsa_p521_verify`'s 16 KiB of working space, of which it
+writes the first 8 KiB. -/
+theorem verifyHash_verified_wide (hL : Weierstrass.Law Spec.P521.curve) :
+    Verified PPC64LE.target
+      (Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521)
+      (Spec.Ecdsa.P521.inst.verifyHashContract (PPC64LE.abi.withConsts vK) 112 Spec.Ecdsa.P521.scratchWords) :=
+  Verified.widen (verifyHash_verified hL) (fun s => Proof.Ecdsa.Verify.narrowWr Spec.Ecdsa.scratchWords s.wr)
+    (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.PPC64LE.narrows.withConsts _) (by decide) hs).2)
+    (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.PPC64LE.narrows.withConsts _) (by decide) hs).1)
+    (fun _ _ _ h => Proof.Ecdsa.Verify.post_narrow (Proof.Ecdh.PPC64LE.narrows.withConsts _) h)
+    (fun _ _ _ _ h => Proof.Ecdsa.Verify.pub_narrow (Proof.Ecdh.PPC64LE.narrows.withConsts _) h)
+    verifyHash_satW
 
 end VG.Proof.Ecdsa.Verify.PPC64LE.P521

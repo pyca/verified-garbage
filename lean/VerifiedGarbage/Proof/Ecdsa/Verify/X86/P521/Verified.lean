@@ -7,6 +7,9 @@ public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.Hash
 public import VerifiedGarbage.Impl.Ecdsa.X86.VerifyHash
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86
 public import VerifiedGarbage.Spec.Ecdsa.P521
+public import VerifiedGarbage.Spec.Ecdsa.Verify.P521
+import VerifiedGarbage.Proof.Ecdsa.Verify.Widen
+import VerifiedGarbage.Proof.Ecdh.X86.Narrows
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombCallTaint
 import VerifiedGarbage.Proof.Ecdsa.Verify.Curves
@@ -359,6 +362,42 @@ theorem vHashSat_pre :
     repeat' apply And.intro
     all_goals first | exact Region.disjoint_of_sep (by decide) | decide
 
+/-- `vHashSatState` with `vg_ecdsa_p521_verify`'s 16 KiB of working space. -/
+def vHashSatStateW : State := { vHashSatState with wr := [⟨0x8000, 16384⟩, ⟨0x20004, 20⟩] }
+
+theorem vHashSat_preW :
+    (Spec.Ecdsa.P521.inst.verifyHashContract (X86.abi.withConsts p521Comb.combConsts)
+      (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes) Spec.Ecdsa.P521.scratchWords).pre vHashSatStateW := by
+  have a0 : arg vHashSatStateW 0 = 0x1000 := (vSat_arg 0 (by decide)).trans (by decide)
+  have a1 : arg vHashSatStateW 1 = 0x2000 := (vSat_arg 1 (by decide)).trans (by decide)
+  have a2 : arg vHashSatStateW 2 = 0x3000 := (vSat_arg 2 (by decide)).trans (by decide)
+  have a3 : arg vHashSatStateW 3 = 0x4000 := (vSat_arg 3 (by decide)).trans (by decide)
+  have a4 : arg vHashSatStateW 4 = 0x8000 := (vSat_arg 4 (by decide)).trans (by decide)
+  have held : ∀ i < p521W.length, vHashSatStateW.mem.readW
+      ((vHashSatStateW.syms "VG_P521_COMB").setWidth 64 + BitVec.ofNat 64 (8 * i)) 64 = p521W.getD i 0 :=
+    vSatMem_held
+  generalize e : vHashSatStateW = s
+  sig_pre [Spec.Ecdsa.P521.inst, Spec.Ecdsa.Instance.verifyHashContract,
+    Spec.Ecdsa.Instance.verifyHashSig, Spec.P521.curve, Spec.Ecdsa.P521.scratchWords, X86.abi,
+    X86.argSlots, X86.argVal, X86.argBytes, p521Comb_consts,
+    Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
+  subst s
+  refine ⟨by decide, by decide, ?_, held, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [p521W_length]; rfl
+  · rw [p521W_length]; decide
+  · rw [p521W_length]
+    intro r hr
+    change r ∈ [⟨0x8000, 16384⟩, ⟨0x20004, 20⟩] at hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
+  · rw [p521W_length]; exact Region.disjoint_of_sep (by decide)
+  · rw [p521W_length]; exact Region.disjoint_of_sep (by decide)
+  · decide
+  · rw [a0, a1, a2, a3, a4]
+    refine ⟨rfl, rfl, ?_⟩
+    repeat' apply And.intro
+    all_goals first | exact Region.disjoint_of_sep (by decide) | decide
+
 /-- `vg_ecdsa_p521_verify`, taking the hash function's output: the comb's
 verification, run on the `len` bytes of the hash, in a frame of `frameBytes`
 more bytes of stack (`Hash.verifyHash_verifiedC`, for its table). -/
@@ -369,5 +408,19 @@ theorem verifyHash_verified (hL : Weierstrass.Law Spec.P521.curve) :
         (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes)) :=
   Hash.verifyHash_verifiedC Proof.Ecdsa.Verify.p521_len (by decide) (verify_verified hL)
     verify_sp.1 verify_sp.2 (by native_taint_decide) ⟨_, vHashSat_pre⟩
+
+/-- `verifyHash_verified` with `vg_ecdsa_p521_verify`'s 16 KiB of working space, of which it
+writes the first 8 KiB. -/
+theorem verifyHash_verified_wide (hL : Weierstrass.Law Spec.P521.curve) :
+    Verified X86.target
+      (Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521)
+      (Spec.Ecdsa.P521.inst.verifyHashContract (X86.abi.withConsts p521Comb.combConsts)
+        (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes) Spec.Ecdsa.P521.scratchWords) :=
+  Verified.widen (verifyHash_verified hL) (fun s => Proof.Ecdsa.Verify.narrowWr Spec.Ecdsa.scratchWords s.wr)
+    (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.X86.narrows.withConsts _) (by decide) hs).2)
+    (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.X86.narrows.withConsts _) (by decide) hs).1)
+    (fun _ _ _ h => Proof.Ecdsa.Verify.post_narrow (Proof.Ecdh.X86.narrows.withConsts _) h)
+    (fun _ _ _ _ h => Proof.Ecdsa.Verify.pub_narrow (Proof.Ecdh.X86.narrows.withConsts _) h)
+    ⟨_, vHashSat_preW⟩
 
 end VG.Proof.Ecdsa.Verify.X86.P521

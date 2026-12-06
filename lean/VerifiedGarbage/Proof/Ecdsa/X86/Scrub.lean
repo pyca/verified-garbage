@@ -44,8 +44,9 @@ theorem bytesAt_of {m₁ m₂ : Mem} {q : Addr} {N n : Nat} (hn : n ≤ N)
 
 /-- The postcondition of `vg_ecdsa_<curve>_verify` reads no memory on
 return. -/
-theorem verifyHashOut (J : Spec.Ecdsa.Instance) (cs : List (String × List (BitVec 64))) (stack : Nat) :
-    PostOut (J.verifyHashContract (X86.abi.withConsts cs) stack) (J.verifyHashSig.retBits 32) :=
+theorem verifyHashOut (J : Spec.Ecdsa.Instance) (cs : List (String × List (BitVec 64))) (stack : Nat)
+    (words : Nat := Spec.Ecdsa.scratchWords) :
+    PostOut (J.verifyHashContract (X86.abi.withConsts cs) stack words) ((J.verifyHashSig words).retBits 32) :=
   postOut_of_local (ScrubAbi.consts cs) fun vs m m₁ m₂ r hlen _ h => by
     obtain ⟨pk, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 4) hlen
     replace hlen := Nat.succ.inj hlen

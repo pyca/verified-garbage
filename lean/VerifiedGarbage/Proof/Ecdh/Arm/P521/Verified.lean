@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Ecdh.Arm.Narrows
 public import VerifiedGarbage.Proof.Ecdh.Arm.Main
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 import VerifiedGarbage.Proof.Framework.Arm.TaintSym
@@ -255,33 +256,6 @@ theorem ecdhU_verified8 (hL : Weierstrass.Law Spec.P521.curve) :
   ecdhWith_verified hL true ecdhU_ct
 
 /-! ## With `vg_ecdh_p521`'s working space -/
-
-/-- The calling convention keeps all but the writable regions of a state
-that permits writing other regions. -/
-theorem narrows : Proof.Ecdh.Narrows Arm.abi (fun s r w => s.withRegions r w) (·.rd) where
-  rd _ _ := rfl
-  wr _ _ _ := rfl
-  mem _ _ _ := rfl
-  ret _ _ _ := rfl
-  args ws f h s r w := by
-    simp only [Arm.abi] at h
-    split at h
-    · cases h; rfl
-    · cases h
-  len ws f h s := by
-    simp only [Arm.abi] at h
-    split at h
-    · cases h
-      simp only [List.length_map, classify_length]
-    · cases h
-  argArea _ _ _ _ := rfl
-  reserved _ _ _ _ := rfl
-  wf _ _ _ _ _ h := h
-  pub _ _ _ _ _ _ h := h
-  sym f h s r w := by
-    simp only [Arm.abi, Option.some.injEq] at h
-    subst h
-    rfl
 
 /-- `satStateC` with `vg_ecdh_p521`'s working space. -/
 def satStateCW (u : Bool) : State := { satStateC u with wr := [⟨0x1000, 66⟩, ⟨0x8000, 16384⟩] }
