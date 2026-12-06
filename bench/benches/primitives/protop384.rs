@@ -1,0 +1,54 @@
+//! A prototype that only measures speed (the `benchmarking` skill). Unproven
+//! code, copied from the generated P-384 field functions; never merged.
+
+use criterion::Criterion;
+
+pub const USES: &[&str] = &["ecdh_p384"];
+
+#[cfg(target_arch = "aarch64")]
+core::arch::global_asm!(include_str!("protop384.s"));
+
+#[cfg(target_arch = "aarch64")]
+unsafe extern "C" {
+    fn pp_mul_lat(buf: *mut u64, iters: u64);
+    fn pp_mul_tp(buf: *mut u64, iters: u64);
+    fn pp_sqr_lat(buf: *mut u64, iters: u64);
+    fn pp_sqr_tp(buf: *mut u64, iters: u64);
+    fn pp_dbl(buf: *mut u64, iters: u64);
+    fn pp_clk(buf: *mut u64, iters: u64);
+}
+
+#[cfg(target_arch = "aarch64")]
+pub fn bench(c: &mut Criterion) {
+    let mut buf = vec![0u64; 2048];
+    let mut s = 0x1234_5678_9abc_def0u64;
+    for w in buf.iter_mut() {
+        s ^= s << 13;
+        s ^= s >> 7;
+        s ^= s << 17;
+        *w = s >> 2;
+    }
+    let base = buf.clone();
+    let ks: &[(&str, unsafe extern "C" fn(*mut u64, u64))] = &[
+        ("mul_lat", pp_mul_lat),
+        ("mul_tp", pp_mul_tp),
+        ("sqr_lat", pp_sqr_lat),
+        ("sqr_tp", pp_sqr_tp),
+        ("dbl", pp_dbl),
+        ("clk", pp_clk),
+    ];
+    for (n, f) in ks {
+        let mut g = c.benchmark_group(format!("protop384_{n}"));
+        // 1000 calls (the clock: 100,000 dependent additions).
+        g.bench_function(criterion::BenchmarkId::new(crate::VG, 1000), |b| {
+            b.iter(|| {
+                buf.copy_from_slice(&base);
+                unsafe { f(buf.as_mut_ptr(), 1000) }
+            })
+        });
+        g.finish();
+    }
+}
+
+#[cfg(not(target_arch = "aarch64"))]
+pub fn bench(_: &mut Criterion) {}

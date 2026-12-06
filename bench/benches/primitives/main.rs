@@ -88,6 +88,7 @@ mod ecdsa_p224;
 mod ecdsa_p256;
 mod ecdsa_p384;
 mod ecdsa_p521;
+mod protop384;
 mod ecdsa_secp256k1;
 mod ed25519;
 mod ed448;
@@ -749,6 +750,7 @@ benches! {
     (ecdsa_p256::USES, ecdsa_p256::bench),
     (ecdsa_p384::USES, ecdsa_p384::bench),
     (ecdsa_p521::USES, ecdsa_p521::bench),
+    (protop384::USES, protop384::bench),
     (ecdh_p192::USES, ecdh_p192::bench),
     (ecdh_p224::USES, ecdh_p224::bench),
     (ecdh_secp256k1::USES, ecdh_secp256k1::bench),
