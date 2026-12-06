@@ -578,19 +578,19 @@ theorem mconsts_ok {s : State} :
   iterate 7 rw [WP.block_append_iff]
   refine WP.cons (Ntt.exec_splat0 s) (wp_nil ?_)
   have z₀ : (s.writeV .v14 0).vpr .v14 = 0 := by rw [vpr_writeV]; rfl
-  refine WP.mono (Ntt.vconst_ok .v0 qVec (by decide) (by decide) z₀) fun s₁ ⟨e₁, c₁⟩ => ?_
+  refine WP.mono (Ntt.vconst_ok .v0 qVec (z := .v14) (by decide) (by decide) (by decide) z₀) fun s₁ ⟨e₁, c₁⟩ => ?_
   have z₁ := (c₁.v .v14 (by decide)).trans z₀
-  refine WP.mono (Ntt.vconst_ok .v1 ctlHi (by decide) (by decide) z₁) fun s₂ ⟨e₂, c₂⟩ => ?_
+  refine WP.mono (Ntt.vconst_ok .v1 ctlHi (z := .v14) (by decide) (by decide) (by decide) z₁) fun s₂ ⟨e₂, c₂⟩ => ?_
   have z₂ := (c₂.v .v14 (by decide)).trans z₁
-  refine WP.mono (Ntt.vconst_ok .v2 mVec (by decide) (by decide) z₂) fun s₃ ⟨e₃, c₃⟩ => ?_
+  refine WP.mono (Ntt.vconst_ok .v2 mVec (z := .v14) (by decide) (by decide) (by decide) z₂) fun s₃ ⟨e₃, c₃⟩ => ?_
   have z₃ := (c₃.v .v14 (by decide)).trans z₂
-  refine WP.mono (Ntt.vconst_ok .v3 ctlE (by decide) (by decide) z₃) fun s₄ ⟨e₄, c₄⟩ => ?_
+  refine WP.mono (Ntt.vconst_ok .v3 ctlE (z := .v14) (by decide) (by decide) (by decide) z₃) fun s₄ ⟨e₄, c₄⟩ => ?_
   have z₄ := (c₄.v .v14 (by decide)).trans z₃
-  refine WP.mono (Ntt.vconst_ok .v4 ctlO (by decide) (by decide) z₄) fun s₅ ⟨e₅, c₅⟩ => ?_
+  refine WP.mono (Ntt.vconst_ok .v4 ctlO (z := .v14) (by decide) (by decide) (by decide) z₄) fun s₅ ⟨e₅, c₅⟩ => ?_
   have z₅ := (c₅.v .v14 (by decide)).trans z₄
-  refine WP.mono (Ntt.vconst_ok .v5 ctlI0 (by decide) (by decide) z₅) fun s₆ ⟨e₆, c₆⟩ => ?_
+  refine WP.mono (Ntt.vconst_ok .v5 ctlI0 (z := .v14) (by decide) (by decide) (by decide) z₅) fun s₆ ⟨e₆, c₆⟩ => ?_
   have z₆ := (c₆.v .v14 (by decide)).trans z₅
-  refine WP.mono (Ntt.vconst_ok .v6 ctlI1 (by decide) (by decide) z₆) fun s₇ ⟨e₇, c₇⟩ => ?_
+  refine WP.mono (Ntt.vconst_ok .v6 ctlI1 (z := .v14) (by decide) (by decide) (by decide) z₆) fun s₇ ⟨e₇, c₇⟩ => ?_
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, e₇⟩, fun r h11 h12 => ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [c₇.v _ (by decide), c₆.v _ (by decide), c₅.v _ (by decide), c₄.v _ (by decide), c₃.v _ (by decide),
       c₂.v _ (by decide), e₁]

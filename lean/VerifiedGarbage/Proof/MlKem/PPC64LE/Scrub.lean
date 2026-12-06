@@ -168,16 +168,16 @@ theorem checkEk1024Out (stack : Nat) :
 /-- What the cleanups need of the code, in one declaration, so that the kernel walks what the functions
 share once. -/
 theorem sides :
-    scrubSide (Impl.MlKem.PPC64LE.Wipe.keyGen) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩ = true ∧
-    scrubSide (Impl.MlKem.PPC64LE.Wipe.encaps) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩ = true ∧
-    scrubSide (Impl.MlKem.PPC64LE.Wipe.encapsH) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩ = true ∧
-    scrubSide (Impl.MlKem.PPC64LE.Wipe.decaps) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩ = true ∧
+    scrubSide (Impl.MlKem.PPC64LE.Wipe.keyGen) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩ = true ∧
+    scrubSide (Impl.MlKem.PPC64LE.Wipe.encaps) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩ = true ∧
+    scrubSide (Impl.MlKem.PPC64LE.Wipe.encapsH) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩ = true ∧
+    scrubSide (Impl.MlKem.PPC64LE.Wipe.decaps) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩ = true ∧
     scrubSide (Impl.MlKem.PPC64LE.checkEk) 0 32 ⟨false, true, [.r4, .r5, .r6, .r7], false, [], []⟩ = true ∧
     scrubSide (Impl.MlKem1024.PPC64LE.checkEk1024) 0 32 ⟨false, true, [.r4, .r5, .r6, .r7], false, [], []⟩ = true ∧
-    scrubSide (Impl.MlKem.PPC64LE.Wipe.keyGen1024) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩ = true ∧
-    scrubSide (Impl.MlKem.PPC64LE.Wipe.encaps1024) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩ = true ∧
-    scrubSide (Impl.MlKem.PPC64LE.Wipe.encapsH1024) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩ = true ∧
-    scrubSide (Impl.MlKem.PPC64LE.Wipe.decaps1024) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩ = true := by
+    scrubSide (Impl.MlKem.PPC64LE.Wipe.keyGen1024) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩ = true ∧
+    scrubSide (Impl.MlKem.PPC64LE.Wipe.encaps1024) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩ = true ∧
+    scrubSide (Impl.MlKem.PPC64LE.Wipe.encapsH1024) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩ = true ∧
+    scrubSide (Impl.MlKem.PPC64LE.Wipe.decaps1024) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩ = true := by
   lit_decide
 
 /-- `keyGen_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.keyGenContract`). -/
@@ -186,7 +186,7 @@ theorem keyGen_wiped :
       (Scrubbed.keyGenContract PPC64LE.abi 96) 32 :=
   verifiedScrubbedAll (api := Scrubbed.keyGenApi) { code := Impl.MlKem.PPC64LE.Wipe.keyGen, verified := Proof.MlKem.PPC64LE.Wipe.keyGen_scrubbed }
     96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (by exact keyGenOut _)
     (by exact sides.1)
 
@@ -209,7 +209,7 @@ theorem encaps_wiped :
       (Scrubbed.encapsContract PPC64LE.abi 96) 32 :=
   verifiedScrubbedAll (api := Scrubbed.encapsApi) { code := Impl.MlKem.PPC64LE.Wipe.encaps, verified := Proof.MlKem.PPC64LE.Wipe.encaps_scrubbed }
     96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (by exact encapsOut _)
     (by exact sides.2.1)
 
@@ -232,7 +232,7 @@ theorem encapsH_wiped :
       (Scrubbed.encapsHContract PPC64LE.abi 96) 32 :=
   verifiedScrubbedAll (api := Scrubbed.encapsHApi) { code := Impl.MlKem.PPC64LE.Wipe.encapsH, verified := Proof.MlKem.PPC64LE.Wipe.encapsH_scrubbed }
     96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (by exact encapsHOut _)
     (by exact sides.2.2.1)
 
@@ -256,7 +256,7 @@ theorem decaps_wiped :
       (Scrubbed.decapsContract PPC64LE.abi 96) 32 :=
   verifiedScrubbedAll (api := Scrubbed.decapsApi) { code := Impl.MlKem.PPC64LE.Wipe.decaps, verified := Proof.MlKem.PPC64LE.Wipe.decaps_scrubbed }
     96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (by exact decapsOut _)
     (by exact sides.2.2.2.1)
 
@@ -301,7 +301,7 @@ theorem keyGen1024_wiped :
       (Scrubbed.keyGen1024Contract PPC64LE.abi 96) 32 :=
   verifiedScrubbedAll (api := Scrubbed.keyGen1024Api) { code := Impl.MlKem.PPC64LE.Wipe.keyGen1024, verified := Proof.MlKem.PPC64LE.Wipe.keyGen1024_scrubbed }
     96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (by exact keyGen1024Out _)
     (by exact sides.2.2.2.2.2.2.1)
 
@@ -325,7 +325,7 @@ theorem encaps1024_wiped :
       (Scrubbed.encaps1024Contract PPC64LE.abi 96) 32 :=
   verifiedScrubbedAll (api := Scrubbed.encaps1024Api) { code := Impl.MlKem.PPC64LE.Wipe.encaps1024, verified := Proof.MlKem.PPC64LE.Wipe.encaps1024_scrubbed }
     96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (by exact encaps1024Out _)
     (by exact sides.2.2.2.2.2.2.2.1)
 
@@ -349,7 +349,7 @@ theorem encapsH1024_wiped :
       (Scrubbed.encapsH1024Contract PPC64LE.abi 96) 32 :=
   verifiedScrubbedAll (api := Scrubbed.encapsH1024Api) { code := Impl.MlKem.PPC64LE.Wipe.encapsH1024, verified := Proof.MlKem.PPC64LE.Wipe.encapsH1024_scrubbed }
     96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (by exact encapsH1024Out _)
     (by exact sides.2.2.2.2.2.2.2.2.1)
 
@@ -373,7 +373,7 @@ theorem decaps1024_wiped :
       (Scrubbed.decaps1024Contract PPC64LE.abi 96) 32 :=
   verifiedScrubbedAll (api := Scrubbed.decaps1024Api) { code := Impl.MlKem.PPC64LE.Wipe.decaps1024, verified := Proof.MlKem.PPC64LE.Wipe.decaps1024_scrubbed }
     96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (by exact decaps1024Out _)
     (by exact sides.2.2.2.2.2.2.2.2.2)
 
