@@ -198,7 +198,8 @@ structure State where
   /-- `XER`'s carry bit, CA. -/
   ca : Bool := false
 
-inductive LogicOp | and | or | xor
+/-- `and`, `or`, `xor`, and `andc` (`RS & ¬RB`). -/
+inductive LogicOp | and | or | xor | andc
   deriving DecidableEq, Repr
 
 inductive Instr
@@ -239,7 +240,12 @@ inductive Instr
   | ori (d n : Reg) (imm : BitVec 16)
   /-- `oris RA, RS, UI` -/
   | oris (d n : Reg) (imm : BitVec 16)
-  /-- `and`/`or`/`xor RA, RS, RB` -/
+  /-- `xori RA, RS, UI` (Book I §3.3.13): `RA := RS ⊕ (48 zeros ∥ UI)` -/
+  | xori (d n : Reg) (imm : BitVec 16)
+  /-- `xoris RA, RS, UI` (Book I §3.3.13): `RA := RS ⊕ (32 zeros ∥ UI ∥ 16 zeros)` -/
+  | xoris (d n : Reg) (imm : BitVec 16)
+  /-- `and`/`or`/`xor`/`andc RA, RS, RB` (Book I §3.3.13); `andc` is
+  `RA := RS & ¬RB` -/
   | logic (op : LogicOp) (d n m : Reg)
   /-- A rotation right by `sh < size`: `rlwinm RA, RS, (32 - sh) % 32, 0, 31`
   (extended mnemonic `rotrwi`) for a word, `rldicl RA, RS, (64 - sh) % 64, 0`
@@ -423,8 +429,10 @@ def dcbzBytes : Nat := 128
   (RB)`, `RT ← prod0:63`: the high 64 bits of the unsigned product); the
   non-record, non-overflow forms, which set no other register;
 * §3.3.13 "OR Immediate" (`RA ← (RS) | (48 0 || UI)`), "OR Immediate
-  Shifted" (`RA ← (RS) | (32 0 || UI || 16 0)`), "AND", "OR", "XOR" (the
-  non-record forms);
+  Shifted" (`RA ← (RS) | (32 0 || UI || 16 0)`), "XOR Immediate" (`RA ←
+  (RS) XOR (48 0 || UI)`), "XOR Immediate Shifted" (`RA ← (RS) XOR (32 0 ||
+  UI || 16 0)`), "AND", "OR", "XOR" and "AND with Complement" (`RA ← (RS) &
+  ¬(RB)`) (the non-record forms);
 * §3.3.14.1 "Rotate Left Word Immediate then AND with Mask" (`r ←
   ROTL32((RS)32:63, SH)`, `m ← MASK(MB+32, ME+32)`, `RA ← r & m`, where
   `ROTL32(x, n)` rotates `x || x` left, so with `MB = 0` and `ME = 31`, `m`
@@ -509,10 +517,13 @@ def exec : Instr → State → Option State
   | .lis d imm, s => some (s.write d ((imm ++ (0 : BitVec 16)).signExtend 64))
   | .ori d n imm, s => some (s.write d (s.gpr n ||| imm.setWidth 64))
   | .oris d n imm, s => some (s.write d (s.gpr n ||| imm.setWidth 64 <<< 16))
+  | .xori d n imm, s => some (s.write d (s.gpr n ^^^ imm.setWidth 64))
+  | .xoris d n imm, s => some (s.write d (s.gpr n ^^^ imm.setWidth 64 <<< 16))
   | .logic op d n m, s =>
     let a := s.gpr n
     let b := s.gpr m
-    some (s.write d (match op with | .and => a &&& b | .or => a ||| b | .xor => a ^^^ b))
+    some (s.write d (match op with
+      | .and => a &&& b | .or => a ||| b | .xor => a ^^^ b | .andc => a &&& ~~~b))
   | .rotr sz d n sh, s =>
     if sh < sz.bits then some (s.write d (sz.ext ((s.read sz n).rotateRight sh))) else none
   | .lsr sz d n sh, s =>

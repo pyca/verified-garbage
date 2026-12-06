@@ -30,7 +30,7 @@ namespace VG.PPC64LE
 def Reg.name (r : Reg) : String := s!"%r{r.index}"
 
 def LogicOp.name : LogicOp → String
-  | .and => "and" | .or => "or" | .xor => "xor"
+  | .and => "and" | .or => "or" | .xor => "xor" | .andc => "andc"
 
 /-- A 16-bit immediate, as an unsigned number. -/
 def imm16 (v : BitVec 16) : String := toString v.toNat
@@ -90,6 +90,8 @@ def Instr.asm : Instr → List String
   | .lis d imm => [s!"lis {d.name}, {imm.toInt}"]
   | .ori d n imm => [s!"ori {d.name}, {n.name}, {imm16 imm}"]
   | .oris d n imm => [s!"oris {d.name}, {n.name}, {imm16 imm}"]
+  | .xori d n imm => [s!"xori {d.name}, {n.name}, {imm16 imm}"]
+  | .xoris d n imm => [s!"xoris {d.name}, {n.name}, {imm16 imm}"]
   | .logic op d n m => [s!"{op.name} {d.name}, {n.name}, {m.name}"]
   | .rotr .w d n sh => [s!"rlwinm {d.name}, {n.name}, {(32 - sh) % 32}, 0, 31"]
   | .rotr .d d n sh => [s!"rldicl {d.name}, {n.name}, {(64 - sh) % 64}, 0"]

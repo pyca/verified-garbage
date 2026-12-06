@@ -165,7 +165,7 @@ def step (τ : T) : Instr → Option T
     else some (wr τ d (pub τ n && pub τ m))
   | .addi d n imm => some { τ with regs := set τ d (pub τ n), bases := addiBases τ d n imm }
   | .subi d n imm => some { τ with regs := set τ d (pub τ n), bases := subiBases τ d n imm }
-  | .ori d n _ | .oris d n _ | .rotr _ d n _ | .lsr _ d n _ | .lsl d n _ => some (wr τ d (pub τ n))
+  | .ori d n _ | .oris d n _ | .xori d n _ | .xoris d n _ | .rotr _ d n _ | .lsr _ d n _ | .lsl d n _ => some (wr τ d (pub τ n))
   | .li d _ | .lis d _ | .addSp d _ => some (wr τ d true)
   | .load sz t n off => if pub τ n then some (wr τ t (slotPub τ n off sz.bytes)) else none
   | .lbz t n off => if pub τ n then some (wr τ t (slotPub τ n off 1)) else none
@@ -704,7 +704,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [step, Option.some.injEq] at hs; subst hs
     simp only [reduceExec, Option.some.injEq] at e₁ e₂; subst e₁ e₂
     exact ⟨rfl, ha.wrW d fun _ => rfl⟩
-  | ori d n imm | oris d n imm =>
+  | ori d n imm | oris d n imm | xori d n imm | xoris d n imm =>
     simp only [step, Option.some.injEq] at hs; subst hs
     simp only [reduceExec, Option.some.injEq] at e₁ e₂; subst e₁ e₂
     exact ⟨rfl, ha.wrW d fun hp => by rw [ha.reg hp]⟩
@@ -946,7 +946,7 @@ def stepK (τ : T) : Instr → Option T
     else some (wrK τ d (pub τ n && pub τ m))
   | .addi d n imm => some { τ with regs := set τ d (pub τ n), bases := addiBasesK τ d n imm }
   | .subi d n imm => some { τ with regs := set τ d (pub τ n), bases := subiBasesK τ d n imm }
-  | .ori d n _ | .oris d n _ | .rotr _ d n _ | .lsr _ d n _ | .lsl d n _ => some (wrK τ d (pub τ n))
+  | .ori d n _ | .oris d n _ | .xori d n _ | .xoris d n _ | .rotr _ d n _ | .lsr _ d n _ | .lsl d n _ => some (wrK τ d (pub τ n))
   | .li d _ | .lis d _ | .addSp d _ => some (wrK τ d true)
   | .load sz t n off => bif pub τ n then some (wrK τ t (slotPubK τ n off sz.bytes)) else none
   | .lbz t n off => bif pub τ n then some (wrK τ t (slotPubK τ n off 1)) else none
@@ -1153,7 +1153,7 @@ def stepKeepFn : Instr → T → Option T
     match τ with
     | ⟨_, l, b, sl⟩ =>
       keepBases (noBase b d && noBase b n) b (subiBasesK τ d n imm) fun b' => ⟨set τ d (pub τ n), l, b', sl⟩
-  | .ori d n _ | .oris d n _ | .rotr _ d n _ | .lsr _ d n _ | .lsl d n _ => fun τ => wrKeep τ d (pub τ n)
+  | .ori d n _ | .oris d n _ | .xori d n _ | .xoris d n _ | .rotr _ d n _ | .lsr _ d n _ | .lsl d n _ => fun τ => wrKeep τ d (pub τ n)
   | .li d _ | .lis d _ | .addSp d _ => fun τ => wrKeep τ d true
   | .load sz t n off => fun τ => bif pub τ n then wrKeep τ t (slotPubK τ n off sz.bytes) else none
   | .lbz t n off => fun τ => bif pub τ n then wrKeep τ t (slotPubK τ n off 1) else none

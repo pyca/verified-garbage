@@ -194,7 +194,7 @@ theorem step_upd (hr : τ.regs.subset r = true) (hsl : Sub τ.slots sl) (i : Ins
   | addi d n imm | subi d n imm =>
     simp only [step, Option.some.injEq] at hs ⊢; subst hs
     exact ⟨_, rfl, ⟨set_upd hr d (pub_upd hr), hsl, rfl⟩⟩
-  | ori d n _ | oris d n _ | rotr _ d n _ | lsr _ d n _ | lsl d n _ =>
+  | ori d n _ | oris d n _ | xori d n _ | xoris d n _ | rotr _ d n _ | lsr _ d n _ | lsl d n _ =>
     simp only [step, Option.some.injEq] at hs ⊢; subst hs
     exact ⟨_, rfl, wr_upd hr hsl d (pub_upd hr)⟩
   | li d _ | lis d _ | addSp d _ =>

@@ -45,6 +45,17 @@ def reg (i : Instr) : Option (BitVec 64) := (exec i s0).map (·.gpr .r7)
 #guard reg (.logic .and .r7 .r4 .r6) == some 0x8000000100000001
 #guard reg (.logic .or .r7 .r4 .r5) == some 0x80000001f0000005
 #guard reg (.logic .xor .r7 .r4 .r6) == some 0x7ffffffef1234566
+#guard reg (.logic .andc .r7 .r4 .r6) == some 0xf0000000
+#guard reg (.xori .r7 .r5 0xff00) == some 0xff04
+#guard reg (.xoris .r7 .r5 0xff00) == some 0xff000004
+#guard reg (.xori .r7 .r4 0x8001) == some 0x80000001f0008000
+#guard reg (.xoris .r7 .r4 0xf000) == some 0x8000000100000001
+#guard Instr.encode (.logic .andc .r7 .r4 .r6) == some [0x7c873078]
+#guard Instr.encode (.xori .r7 .r5 0xff00) == some [0x68a7ff00]
+#guard Instr.encode (.xoris .r7 .r5 0xff00) == some [0x6ca7ff00]
+#guard Instr.asm (.logic .andc .r7 .r4 .r6) == ["andc %r7, %r4, %r6"]
+#guard Instr.asm (.xori .r7 .r5 0xff00) == ["xori %r7, %r5, 65280"]
+#guard Instr.asm (.xoris .r7 .r5 0xff00) == ["xoris %r7, %r5, 65280"]
 -- Multiplies: the low 64 bits of the product, and the high 64 bits of the
 -- unsigned product (`r4` and `r6` have their top bits set, so a signed
 -- `mulhd` would differ).

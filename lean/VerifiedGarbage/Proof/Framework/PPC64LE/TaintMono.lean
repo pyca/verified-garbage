@@ -79,7 +79,7 @@ theorem pop_mono {τ σ τ' : T} (i : Instr) (h : τ.subset σ = true) (hs : pop
 /-- The register an instruction writes, if any. -/
 def gprDst : Instr → Option Reg
   | .add d .. | .sub d .. | .mul d .. | .mulhu d .. | .logic _ d .. | .addc d .. | .subc d ..
-  | .adde d .. | .addze d _ | .sube d .. | .addi d .. | .subi d .. | .ori d .. | .oris d ..
+  | .adde d .. | .addze d _ | .sube d .. | .addi d .. | .subi d .. | .ori d .. | .oris d .. | .xori d .. | .xoris d ..
   | .rotr _ d .. | .lsr _ d .. | .lsl d .. | .li d _ | .lis d _ | .addSp d _ | .load _ d ..
   | .lbz d .. | .loadRev _ d .. | .mflr d | .pop d | .adrSym d _ => some d
   | _ => none
