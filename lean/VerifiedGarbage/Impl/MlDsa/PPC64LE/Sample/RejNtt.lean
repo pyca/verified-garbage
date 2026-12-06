@@ -59,4 +59,14 @@ def rejNTT : Prog isa :=
       (.seq (.seq (.block [.subi .r12 .r5 256]) (.ite (.zero .d .r12) (.block []) (rnTry 336)))
         (.block (retJ ++ epi))))
 
+/-- `vg_mldsa_rej_ntt_from(seed = r3, a = r4, scratch = r5) -> r3`: `rejNTT`
+with the first 840 bytes of the seed's XOF output already at
+`scratch + 840`, which the two-stream sampler
+(`Impl/MlKem/PPC64LE/Pair.lean`) squeezes for two seeds at once. -/
+def rejFrom : Prog isa :=
+  .seq (.block (pro .r5 .r4 .r3 [.li .r28 34] []))
+    (.seq (rnLoop 280)
+      (.seq (.seq (.block [.subi .r12 .r5 256]) (.ite (.zero .d .r12) (.block []) (rnTry 336)))
+        (.block (retJ ++ epi))))
+
 end VG.Impl.MlDsa.PPC64LE.Sample

@@ -325,12 +325,13 @@ theorem body_ok {t : Nat} (ht : t < N) (hl : (Lt N σ t).length < 256) {s : Stat
 omit hp in
 theorem Lt_zero : Lt N σ 0 = [] := by simp [Lt, rnFold]
 
-/-- The loop's setup, after the sponge. -/
-theorem lat0 (hN : N ≤ 336) {s₀ s : State} (h : J6 168 (3 * N) (spOf σ) σ s₀ s) :
+/-- The loop's setup, with the XOF output at `scratch + 840`. -/
+theorem lat0' (hN : N ≤ 336) {s : State} (j0 : J0 (spOf σ) σ s)
+    (out : bytesAt s.mem ((spOf σ).at' 840) (3 * N) = X N σ) :
     WP isa (.block (([.addi .r3 .r31 840, mov .r4 .r30, .li .r5 0, .li .r6 N] : List Instr) ++ loadQ)) s
       (LAt N σ 0) := by
-  have g30 := h.j0.env.r30
-  have g31 := h.j0.env.r31
+  have g30 := j0.env.r30
+  have g31 := j0.env.r31
   have hN' : N < 32768 := by omega_using [hN]
   have hk : WP isa (.block (([.addi .r3 .r31 840, mov .r4 .r30, .li .r5 0, .li .r6 N] : List Instr) ++ loadQ)) s
       fun s' => s'.gpr .r3 = σ.gpr .r5 + BitVec.ofNat 64 (840 + 3 * 0) ∧ s'.gpr .r4 = σ.gpr .r4 ∧
@@ -340,15 +341,23 @@ theorem lat0 (hN : N ≤ 336) {s₀ s : State} (h : J6 168 (3 * N) (spOf σ) σ 
     prun [loadQ, List.cons_append, List.nil_append, exec_lis, exec_ori, loadQ_val, g30, g31, hN']
     simp only [true_and, and_true]
     pres_tac
-  refine WP.mono hk fun s' ⟨g3, g4, g5, g6, g7, gp, m, rd, wr, sp⟩ => ⟨h.j0.env.regs hp m gp rd wr sp, hN,
-    by rw [m, h.out]; exact (G_eq _ _).symm, g3, by rw [Nat.sub_zero]; exact g6, g7,
-    (gp _ (by decide)).trans h.j0.r28, (gp _ (by decide)).trans h.j0.r29, ?_⟩
+  refine WP.mono hk fun s' ⟨g3, g4, g5, g6, g7, gp, m, rd, wr, sp⟩ => ⟨j0.env.regs hp m gp rd wr sp, hN,
+    by rw [m, out], g3, by rw [Nat.sub_zero]; exact g6, g7,
+    (gp _ (by decide)).trans j0.r28, (gp _ (by decide)).trans j0.r29, ?_⟩
   rw [Lt_zero]
   exact ⟨by rw [g4]; exact (BitVec.add_zero _).symm, g5, by simp, stored_nil _ _⟩
 
-theorem loop_ok (hN0 : 0 < N) (hN : N ≤ 336) {s₀ s : State} (h : J6 168 (3 * N) (spOf σ) σ s₀ s) :
+/-- The loop's setup, after the sponge. -/
+theorem lat0 (hN : N ≤ 336) {s₀ s : State} (h : J6 168 (3 * N) (spOf σ) σ s₀ s) :
+    WP isa (.block (([.addi .r3 .r31 840, mov .r4 .r30, .li .r5 0, .li .r6 N] : List Instr) ++ loadQ)) s
+      (LAt N σ 0) :=
+  lat0' hp hN h.j0 (by rw [h.out]; exact (G_eq _ _).symm)
+
+/-- The loop, with the XOF output at `scratch + 840`. -/
+theorem loop_ok' (hN0 : 0 < N) (hN : N ≤ 336) {s : State} (j0 : J0 (spOf σ) σ s)
+    (out : bytesAt s.mem ((spOf σ).at' 840) (3 * N) = X N σ) :
     WP isa (rnLoop N) s (LEnd N σ) := by
-  refine WP.seq (WP.mono (lat0 hp hN h) fun s₁ h₀ => ?_)
+  refine WP.seq (WP.mono (lat0' hp hN j0 out) fun s₁ h₀ => ?_)
   refine WP.loop (M := isa)
     (fun n s => ∃ t, n = N - t ∧ t < N ∧ (Lt N σ t).length < 256 ∧ LAt N σ t s) ?_ N s₁
     ⟨0, rfl, hN0, by rw [Lt_zero]; decide, h₀⟩
@@ -358,6 +367,10 @@ theorem loop_ok (hN0 : 0 < N) (hN : N ≤ 336) {s₀ s : State} (h : J6 168 (3 *
   by_cases e : (Lt N σ (t + 1)).length < 256 ∧ t + 1 < N
   · exact .inr ⟨by simp [e], N - (t + 1), by omega_using [ht], t + 1, rfl, e.2, e.1, hs'⟩
   · exact .inl ⟨by simp [e], LEnd.of_stop ht hs' e⟩
+
+theorem loop_ok (hN0 : 0 < N) (hN : N ≤ 336) {s₀ s : State} (h : J6 168 (3 * N) (spOf σ) σ s₀ s) :
+    WP isa (rnLoop N) s (LEnd N σ) :=
+  loop_ok' hp hN0 hN h.j0 (by rw [h.out]; exact (G_eq _ _).symm)
 
 /-- A try with `N` iterations, from the registers of the sponge's arguments. -/
 theorem rnTry_ok (hN0 : 0 < N) (hN : N ≤ 336) {s : State} (j0 : J0 (spOf σ) σ s) :
@@ -400,14 +413,16 @@ theorem end_ok {s : State} (h : LEnd N σ s) (hL : rnFold [] (X N σ) = Lr σ) :
   exact WP.mono (retEpi_ok hp h.env hA.r5 hA.len) fun s' ⟨h3, hm, ha⟩ =>
     ⟨h3, fun hf => by rw [hm]; exact stored_polyIs hA.st hf, ha⟩
 
-/-- The function, from an entry state whose regions are those of a call. -/
-theorem correct : WP isa Impl.MlDsa.PPC64LE.Sample.rejNTT σ fun s' =>
-    s'.gpr .r3 = (if (Lr σ).length = 256 then 1 else 0) ∧
-      ((Lr σ).length = 256 → PolyIs s'.mem (σ.gpr .r4) (toPoly (Lr σ))) ∧
-      abiPreserved σ s' := by
-  unfold rejNTT
-  refine WP.seq (WP.mono (pro_rn hp rfl rfl rfl rfl) fun _ ⟨j1, _⟩ => ?_)
-  refine WP.seq (WP.mono (rnTry_ok hp (N := 280) (by decide) (by decide) j1) fun s1 h1 => ?_)
+/-- What the function leaves. -/
+abbrev Post (σ s' : State) : Prop :=
+  s'.gpr .r3 = (if (Lr σ).length = 256 then 1 else 0) ∧
+    ((Lr σ).length = 256 → PolyIs s'.mem (σ.gpr .r4) (toPoly (Lr σ))) ∧ abiPreserved σ s'
+
+/-- After the first try: the test, the second try if it is needed, and the
+epilogue. -/
+theorem rest_ok {s1 : State} (h1 : LEnd 280 σ s1) :
+    WP isa (.seq (.seq (.block [.subi .r12 .r5 256]) (.ite (.zero .d .r12) (.block []) (rnTry 336)))
+      (.block (retJ ++ epi))) s1 (Post σ) := by
   obtain ⟨t1, h1, e1⟩ := h1
   refine WP.seq (WP.seq (WP.mono (jtest_ok hp h1) fun s2 ⟨h2, ev⟩ =>
     WP.ite _ ev (fun he => ?_) (fun he => ?_)))
@@ -418,6 +433,44 @@ theorem correct : WP isa Impl.MlDsa.PPC64LE.Sample.rejNTT σ fun s' =>
     rw [e1, Lt_all] at he
     exact WP.mono (rnTry_ok hp (N := 336) (by decide) (by decide) ⟨h2.env, h2.r29, h2.r28⟩)
       fun s3 h3 => end_ok hp h3 (by rw [Lr, ifF he])
+
+/-- The function, from an entry state whose regions are those of a call. -/
+theorem correct : WP isa Impl.MlDsa.PPC64LE.Sample.rejNTT σ (Post σ) := by
+  unfold rejNTT
+  refine WP.seq (WP.mono (pro_rn hp rfl rfl rfl rfl) fun _ ⟨j1, _⟩ => ?_)
+  exact WP.seq (WP.mono (rnTry_ok hp (N := 280) (by decide) (by decide) j1) fun s1 h1 => rest_ok hp h1)
+
+/-- The prologue keeps the XOF output at `scratch + 840`. -/
+theorem pro_buf : WP isa (.block (pro .r5 .r4 .r3 [.li .r28 34] [])) σ fun s =>
+    bytesAt s.mem ((spOf σ).at' 840) 840 = bytesAt σ.mem ((spOf σ).at' 840) 840 := by
+  have fs := hp.fscr
+  rw [show pro .r5 .r4 .r3 [.li .r28 34] [] = ([.mflr .r0, .store .d .r27 .r5 2000, .store .d .r28 .r5 2008,
+      .store .d .r29 .r5 2016, .store .d .r30 .r5 2024, .store .d .r31 .r5 2032, .store .d .r0 .r5 2040] :
+      List Instr) ++ ([mov .r31 .r5, mov .r30 .r4, mov .r29 .r3, .li .r28 34] : List Instr) from rfl,
+    WP.block_append_iff]
+  refine WP.mono (save_ok hp (scr := .r5) rfl (by decide)) fun s1 ⟨_, _, _, _, m1⟩ => ?_
+  have hk : WP isa (.block ([mov .r31 .r5, mov .r30 .r4, mov .r29 .r3, .li .r28 34] : List Instr)) s1
+      fun s2 => s2.mem = s1.mem := by
+    prun []
+  refine WP.mono hk fun s2 m2 => ?_
+  have fr : Frame [⟨σ.gpr .r5 + BitVec.ofNat 64 2000, 48⟩] σ.mem s2.mem := by
+    rw [m2, m1]
+    refine ((((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ ?_).writeW (List.mem_singleton_self _) _ ?_).writeW
+      (List.mem_singleton_self _) _ ?_).writeW (List.mem_singleton_self _) _ ?_).writeW
+      (List.mem_singleton_self _) _ ?_).writeW (List.mem_singleton_self _) _ ?_ <;>
+      exact Offset.contains _ (by omega_using []) (by omega_using []) (by omega_using [])
+  exact MlKem.bytesAt_frame fr (fun r hr => by
+    rw [List.mem_singleton] at hr; subst hr
+    exact Offset.disjoint _ (by omega_using []) (by omega_using []) (by omega_using [])) (by decide)
+
+/-- `vg_mldsa_rej_ntt_from`: the function, with the first 840 bytes of
+XOF output at `scratch + 840`. -/
+theorem correctFrom (hb : bytesAt σ.mem ((spOf σ).at' 840) 840 = X 280 σ) :
+    WP isa Impl.MlDsa.PPC64LE.Sample.rejFrom σ (Post σ) := by
+  unfold rejFrom
+  refine WP.seq (WP.mono (WP.and (pro_rn hp rfl rfl rfl rfl) (pro_buf hp)) fun s0 ⟨⟨j1, _⟩, b1⟩ => ?_)
+  exact WP.seq (WP.mono (loop_ok' hp (N := 280) (by decide) (by decide) j1 (by rw [b1]; exact hb))
+    fun s1 h1 => rest_ok hp h1)
 
 end
 
@@ -533,17 +586,13 @@ theorem rnTry_ct {N : Nat} (hN0 : 0 < N) (hN : N ≤ 336) :
     (relct_wp (relct_noMem rfl) fun a b ⟨⟨x, ha⟩, ⟨y, hb⟩⟩ =>
       ⟨lat0 hp₁ hN ha, lat0 hp₂ hN (by rw [eP]; exact hb)⟩) (loop_ct h hN0)
 
-theorem all_ct : RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) Impl.MlDsa.PPC64LE.Sample.rejNTT fun _ _ => True := by
+/-- After the first try. -/
+theorem rest_ct : RelCT isa (fun a b => LEnd 280 σ₁ a ∧ LEnd 280 σ₂ b)
+    (.seq (.seq (.block [.subi .r12 .r5 256]) (.ite (.zero .d .r12) (.block []) (rnTry 336)))
+      (.block (retJ ++ epi))) fun _ _ => True := by
   have hp₁ := h.hp₁
   have hp₂ := h.hp₂
   have eP := sp_eq h
-  have hp₂' : SpOk (spOf σ₁) σ₂ := eP ▸ hp₂
-  refine RelCT.seq (R := fun a b => J0 (spOf σ₁) σ₁ a ∧ J0 (spOf σ₁) σ₂ b) (relct_wp (pro_rn_ct
-    (fun a b hab => by rw [hab.1, hab.2]; exact h.sp) fun a b hab => by rw [hab.1, hab.2]; exact h.r5)
-    fun a b hab => ⟨?_, ?_⟩) ?_
-  · rw [hab.1]; exact WP.mono (pro_rn hp₁ rfl rfl rfl rfl) fun _ x => x.1
-  · rw [hab.2]; exact WP.mono (pro_rn hp₂' h.r3.symm h.r4.symm h.r5.symm rfl) fun _ x => x.1
-  refine RelCT.seq (rnTry_ct h (N := 280) (by decide) (by decide)) ?_
   refine RelCT.seq (R := fun (a b : State) => (∃ N t, LAt N σ₁ t a) ∧ (∃ N t, LAt N σ₂ t b)) ?_ ?_
   · refine RelCT.seq (R := fun (a b : State) =>
         ((∃ N t, LAt N σ₁ t a) ∧ isa.eval (.zero .d .r12) a = some (decide ((Lt 280 σ₁ 280).length = 256))) ∧
@@ -561,6 +610,37 @@ theorem all_ct : RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) Impl.MlDsa.PPC64
         exact eP ▸ ⟨x.env, x.r29, x.r28⟩
   exact retEpi_ct (fun a b ⟨⟨_, _, ha⟩, ⟨_, _, hb⟩⟩ => lsp h ha hb)
     fun a b ⟨⟨_, _, ha⟩, ⟨_, _, hb⟩⟩ => by rw [ha.env.r31, hb.env.r31]; exact h.r5
+
+theorem all_ct : RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) Impl.MlDsa.PPC64LE.Sample.rejNTT fun _ _ => True := by
+  have hp₁ := h.hp₁
+  have hp₂ := h.hp₂
+  have eP := sp_eq h
+  have hp₂' : SpOk (spOf σ₁) σ₂ := eP ▸ hp₂
+  refine RelCT.seq (R := fun a b => J0 (spOf σ₁) σ₁ a ∧ J0 (spOf σ₁) σ₂ b) (relct_wp (pro_rn_ct
+    (fun a b hab => by rw [hab.1, hab.2]; exact h.sp) fun a b hab => by rw [hab.1, hab.2]; exact h.r5)
+    fun a b hab => ⟨?_, ?_⟩) ?_
+  · rw [hab.1]; exact WP.mono (pro_rn hp₁ rfl rfl rfl rfl) fun _ x => x.1
+  · rw [hab.2]; exact WP.mono (pro_rn hp₂' h.r3.symm h.r4.symm h.r5.symm rfl) fun _ x => x.1
+  exact RelCT.seq (rnTry_ct h (N := 280) (by decide) (by decide)) (rest_ct h)
+
+/-- `vg_mldsa_rej_ntt_from`, from runs with the XOF output at `scratch + 840`. -/
+theorem from_ct (hb₁ : bytesAt σ₁.mem ((spOf σ₁).at' 840) 840 = X 280 σ₁)
+    (hb₂ : bytesAt σ₂.mem ((spOf σ₂).at' 840) 840 = X 280 σ₂) :
+    RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) Impl.MlDsa.PPC64LE.Sample.rejFrom fun _ _ => True := by
+  have hp₁ := h.hp₁
+  have hp₂ := h.hp₂
+  have eP := sp_eq h
+  have hp₂' : SpOk (spOf σ₁) σ₂ := eP ▸ hp₂
+  refine RelCT.seq (R := fun (a b : State) => (J0 (spOf σ₁) σ₁ a ∧ bytesAt a.mem ((spOf σ₁).at' 840) (3 * 280) = X 280 σ₁) ∧
+      (J0 (spOf σ₂) σ₂ b ∧ bytesAt b.mem ((spOf σ₂).at' 840) (3 * 280) = X 280 σ₂))
+    (relct_wp (pro_rn_ct
+    (fun a b hab => by rw [hab.1, hab.2]; exact h.sp) fun a b hab => by rw [hab.1, hab.2]; exact h.r5)
+    fun a b hab => ⟨?_, ?_⟩) ?_
+  · rw [hab.1]; exact WP.mono (WP.and (pro_rn hp₁ rfl rfl rfl rfl) (pro_buf hp₁)) fun _ x => ⟨x.1.1, x.2.trans hb₁⟩
+  · rw [hab.2]; exact WP.mono (WP.and (pro_rn hp₂ rfl rfl rfl rfl) (pro_buf hp₂)) fun _ x => ⟨x.1.1, x.2.trans hb₂⟩
+  refine RelCT.seq (RelCT.seq (R := fun a b => LAt 280 σ₁ 0 a ∧ LAt 280 σ₂ 0 b)
+    (relct_wp (relct_noMem rfl) fun a b ⟨⟨j₁, o₁⟩, ⟨j₂, o₂⟩⟩ =>
+      ⟨lat0' hp₁ (by decide) j₁ o₁, lat0' hp₂ (by decide) j₂ o₂⟩) (loop_ct h (by decide))) (rest_ct h)
 
 end
 
