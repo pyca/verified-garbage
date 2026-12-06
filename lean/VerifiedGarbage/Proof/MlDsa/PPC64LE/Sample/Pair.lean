@@ -67,7 +67,7 @@ theorem kFrom_ok : ∀ s, kFrom.pre s →
 theorem from_sdepth : sdepth Impl.MlDsa.PPC64LE.Sample.rejFrom ≤ 48 := by lit_decide
 
 /-- `vg_mldsa_rej_ntt_from`, on five blocks of each stream. -/
-def mldsaFrom : FromFn where
+def mldsaFrom : FromFn false where
   name := Impl.MlDsa.PPC64LE.Sample.fromName
   code := Impl.MlDsa.PPC64LE.Sample.rejFrom
   nb := 5
@@ -79,7 +79,7 @@ def mldsaFrom : FromFn where
   k := kFrom
   k_ok := kFrom_ok
   depth := from_sdepth
-  view _ hp hb := ⟨hp, hb⟩
+  view _ hp hb := ⟨hp.pre, by rw [MlKem.PPC64LE.Pair.out_false] at hb; exact hb⟩
   post _ _ _ h := h
 
 theorem kFrom_ct : ConstantTime isa kFrom.pre kFrom.pub Impl.MlDsa.PPC64LE.Sample.rejFrom :=
