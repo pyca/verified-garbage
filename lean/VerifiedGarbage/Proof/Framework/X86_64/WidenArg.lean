@@ -23,11 +23,13 @@ namespace VG.X86_64
 /-- `abi`'s arguments and stack with `regionModel`'s regions. -/
 def argRegions : ArgRegions target abi where
   R := regionModel
-  rd_eq _ := rfl
+  keep _ := []
+  rd_split _ := (List.append_nil _).symm
+  rd_with r _ _ := List.append_nil r
   wr_eq _ := rfl
   mem_eq _ := rfl
   args_with h _ _ _ := by simp only [abi] at h; split at h <;> cases h <;> rfl
-  wf_with _ _ h := h
+  wf_with _ _ _ h := h
   reserved_with _ _ _ _ := rfl
   argArea_with _ _ _ _ := rfl
   pub_with _ _ _ _ h := h

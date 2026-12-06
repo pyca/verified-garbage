@@ -34,13 +34,18 @@ region model, and narrowing a state's regions changes nothing else the
 convention reads of it. -/
 structure ArgRegions (T : Target) (A : Abi T.isa) where
   R : RegionModel T.isa
-  rd_eq (s : T.isa.State) : A.rd s = R.rd s
+  /-- The regions a state may read beyond those `A` gives the arguments (the
+  tables of constants of `Abi.withConsts`), which narrowing keeps. -/
+  keep : T.isa.State → List Region
+  rd_split (s : T.isa.State) : R.rd s = A.rd s ++ keep s
+  rd_with {ws : List Nat} {n : Nat} {s : T.isa.State} (r w : List Region) :
+    A.wf ws n s → A.rd (R.withRegions s (r ++ keep s) w) = r
   wr_eq (s : T.isa.State) : A.wr s = R.wr s
   mem_eq (s : T.isa.State) : A.mem s = R.mem s
   args_with {ws : List Nat} {vals : T.isa.State → List (BitVec 64)} :
     A.args ws = some vals → ∀ s r w, vals (R.withRegions s r w) = vals s
   wf_with {ws : List Nat} {n : Nat} {s : T.isa.State} (r w : List Region) :
-    A.wf ws n s → A.wf ws n (R.withRegions s r w)
+    List.Forall₂ Region.Prefix w (A.wr s) → A.wf ws n s → A.wf ws n (R.withRegions s (r ++ keep s) w)
   reserved_with (n : Nat) (s : T.isa.State) (r w : List Region) :
     A.reserved n (R.withRegions s r w) = A.reserved n s
   argArea_with (ws : List Nat) (s : T.isa.State) (r w : List Region) :
@@ -226,6 +231,10 @@ theorem filter_not (l : List (Region × Bool)) : l.filter (!·.2) = l.filter (·
 theorem filter_id (l : List (Region × Bool)) : l.filter (·.2) = l.filter (·.2 == true) := by
   congr 1
 
+theorem forall₂_refl : ∀ l : List Region, List.Forall₂ Region.Prefix l l
+  | [] => .nil
+  | _ :: l => .cons ⟨rfl, Nat.le_refl _⟩ (forall₂_refl l)
+
 /-- The buffers of the parameters, split at the array. -/
 theorem bufs_split (h₁ : AllArrays ps₁) :
     ∀ vs : List (BitVec 64), ps₁.length < vs.length → ∃ B₁ B₂, ∀ k,
@@ -311,7 +320,7 @@ def narrowArg (sig : Sig) (wa : Bool) (s : T.isa.State) : T.isa.State :=
   match A.args ((sig.words A.ptrBits).map (·.bits A.ptrBits)) with
   | none => s
   | some vals =>
-    G.R.withRegions s (((allOf (A := A) sig wa (vals s) s).filter (!·.2)).map (·.1))
+    G.R.withRegions s ((((allOf (A := A) sig wa (vals s) s).filter (!·.2)).map (·.1)) ++ G.keep s)
       (((allOf (A := A) sig wa (vals s) s).filter (·.2)).map (·.1))
 
 /-- The run of `c` from `s` ending in `s₁` from `narrowArg`, with the
@@ -339,7 +348,8 @@ theorem widths_eq :
 
 theorem narrowArg_eq {sig : Sig} {wa : Bool} {vals : T.isa.State → List (BitVec 64)}
     (h : A.args ((sig.words A.ptrBits).map (·.bits A.ptrBits)) = some vals) (s : T.isa.State) :
-    G.narrowArg sig wa s = G.R.withRegions s (((allOf (A := A) sig wa (vals s) s).filter (!·.2)).map (·.1))
+    G.narrowArg sig wa s = G.R.withRegions s
+      ((((allOf (A := A) sig wa (vals s) s).filter (!·.2)).map (·.1)) ++ G.keep s)
       (((allOf (A := A) sig wa (vals s) s).filter (·.2)).map (·.1)) := by
   unfold narrowArg; rw [h]
 
@@ -366,11 +376,12 @@ theorem pre_narrowArg (hn : n ≤ n') (h₁ : AllArrays ps₁)
     (!·.2)).map (·.1) = RD
   generalize hWR : ((allOf (A := A) (arraySig ps₁ nm w e n ps₂ ret) wa (vals s) s).filter
     (·.2)).map (·.1) = WR
-  have hv := G.args_with hvals s RD WR
-  have hm : A.mem (G.R.withRegions s RD WR) = A.mem s := by rw [G.mem_eq, G.R.mem_with, ← G.mem_eq]
-  rw [hv, hm, G.argArea_with, G.reserved_with, G.rd_eq, G.R.rd_with, G.wr_eq, G.R.wr_with]
+  have hv := G.args_with hvals s (RD ++ G.keep s) WR
+  have hm : A.mem (G.R.withRegions s (RD ++ G.keep s) WR) = A.mem s := by
+    rw [G.mem_eq, G.R.mem_with, ← G.mem_eq]
   rw [alignedBufs_eq (n := n) h₁] at hs
-  obtain ⟨hwf, -, -, hpw, hres, hb, hpre⟩ := hs
+  obtain ⟨hwf, -, hwr, hpw, hres, hb, hpre⟩ := hs
+  rw [hv, hm, G.argArea_with, G.reserved_with, G.rd_with _ _ hwf, G.wr_eq, G.R.wr_with]
   have hall : allOf (A := A) (arraySig ps₁ nm w e n' ps₂ ret) wa (vals s) s =
       (Sig.bufs (ps₁ ++ (nm, .array w e n') :: ps₂) (vals s) ++
         (Sig.lists A.ptrBits (A.mem s) (ps₁ ++ (nm, .array w e n') :: ps₂) (vals s)).map
@@ -379,7 +390,9 @@ theorem pre_narrowArg (hn : n ≤ n') (h₁ : AllArrays ps₁)
         fun x => (x.1, x.2 && wa) := by
     unfold allOf; rw [widths_eq]
   rw [← hall] at hpw hres
-  refine ⟨G.wf_with _ _ hwf, hRD.symm, hWR.symm, hN.pairwise hpw, fun r hr a ha => ?_, fun a ha => ?_, ?_⟩
+  have hWp : List.Forall₂ Region.Prefix WR (A.wr s) := by
+    rw [← hWR, hwr, ← hall, filter_id, filter_id]; exact hN.filter_map true
+  refine ⟨G.wf_with _ _ hWp hwf, hRD.symm, hWR.symm, hN.pairwise hpw, fun r hr a ha => ?_, fun a ha => ?_, ?_⟩
   · obtain ⟨b, hb', -, hs'⟩ := hN.sub a ha
     exact (hres r hr b hb').sub_right hs'
   · rcases List.mem_append.mp ha with ha | ha
@@ -418,9 +431,9 @@ theorem prefix_narrowArg (hn : n ≤ n') (h₁ : AllArrays ps₁) {s : T.isa.Sta
         fun x => (x.1, x.2 && wa) := by
     unfold allOf; rw [widths_eq]
   rw [← hall] at hrd hwr
-  rw [G.narrowArg_eq hvals, G.R.rd_with, G.R.wr_with, ← G.rd_eq, ← G.wr_eq, hrd, hwr,
+  rw [G.narrowArg_eq hvals, G.R.rd_with, G.R.wr_with, G.rd_split, ← G.wr_eq, hrd, hwr,
     filter_not, filter_not, filter_id, filter_id]
-  exact ⟨hN.filter_map false, hN.filter_map true⟩
+  exact ⟨forall₂_append (hN.filter_map false) (forall₂_refl _), hN.filter_map true⟩
 
 theorem covers_narrowArg (hn : n ≤ n') (h₁ : AllArrays ps₁) {s : T.isa.State}
     (hs : ((arraySig ps₁ nm w e n' ps₂ ret).contract A pre' post' wa stack leak').pre s) :
@@ -666,6 +679,58 @@ theorem publicOut_widenArg (hn : n ≤ n') (h₁ : AllArrays ps₁) {c : Prog T.
 
 end
 
+/-- The calling convention with the addresses of functions public
+(`Abi.withFns`), whose states the same regions narrow. -/
+def withFns (fs : List String) : ArgRegions T (A.withFns fs) where
+  R := G.R
+  keep := G.keep
+  rd_split s := by cases fs <;> exact G.rd_split s
+  rd_with r w h := by cases fs <;> exact G.rd_with r w h
+  wr_eq s := by cases fs <;> exact G.wr_eq s
+  mem_eq s := by cases fs <;> exact G.mem_eq s
+  args_with h := by cases fs <;> exact G.args_with h
+  wf_with r w hw h := by cases fs <;> exact G.wf_with r w hw h
+  reserved_with k s r w := by cases fs <;> exact G.reserved_with k s r w
+  argArea_with ws s r w := by cases fs <;> exact G.argArea_with ws s r w
+  pub_with r₁ w₁ r₂ w₂ h := by
+    cases fs with
+    | nil => exact G.pub_with r₁ w₁ r₂ w₂ h
+    | cons f fs =>
+      exact ⟨G.pub_with r₁ w₁ r₂ w₂ h.1, fun g hg => by
+        rw [G.R.fnAddr_with, G.R.fnAddr_with]; exact h.2 g hg⟩
+  ret_with s r w := by cases fs <;> exact G.ret_with s r w
+  tret_with := G.tret_with
+  abi_with := G.abi_with
+
 end ArgRegions
+
+theorem Abi.args_withFns {M : ISA} (A : Abi M) (fs : List String) : (A.withFns fs).args = A.args := by
+  cases fs <;> rfl
+
+theorem Abi.ptrBits_withFns {M : ISA} (A : Abi M) (fs : List String) :
+    (A.withFns fs).ptrBits = A.ptrBits := by
+  cases fs <;> rfl
+
+theorem Abi.ptrBits_withConsts {M : ISA} (A : Abi M) (cs : List (String × List (BitVec 64))) :
+    (A.withConsts cs).ptrBits = A.ptrBits := by
+  unfold Abi.withConsts; split <;> rfl
+
+theorem Abi.args_withConsts {M : ISA} (A : Abi M) (cs : List (String × List (BitVec 64))) :
+    (A.withConsts cs).args = A.args := by
+  unfold Abi.withConsts; split <;> rfl
+
+/-- A region disjoint from every region of a list is disjoint from every
+region of a list of their prefixes. -/
+theorem disjoint_of_prefixes {w W : List Region} (hw : List.Forall₂ Region.Prefix w W) {t : Region}
+    (h : ∀ x ∈ W, t.Disjoint x) : ∀ x ∈ w, t.Disjoint x := by
+  induction hw with
+  | nil => intro x hx; cases hx
+  | @cons a b _ _ hab _ ih =>
+    intro x hx
+    rcases List.mem_cons.mp hx with rfl | hx
+    · obtain ⟨hb, hl⟩ := hab
+      exact (h b (List.mem_cons_self ..)).sub_right fun y hy => by
+        simp only [Region.Contains] at hy ⊢; rw [← hb]; omega_using [hl, hy]
+    · exact ih (fun y hy => h y (List.mem_cons_of_mem _ hy)) x hx
 
 end VG
