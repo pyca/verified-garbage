@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Fe58.AArch64.Det
+public import VerifiedGarbage.Proof.Fe58.AArch64.P521
 public import VerifiedGarbage.Impl.Fe58.AArch64.P521Joint
 public import VerifiedGarbage.Proof.Weierstrass.Joint
 public import VerifiedGarbage.Proof.Framework.RelCT
@@ -162,6 +163,9 @@ theorem aK_pt (H : Crv C) {G Q : Point C} (hG : onCurve C G = true) (hQ : onCurv
 /-- What an entry's slots are. -/
 abbrev dW : Nat → Prop := fun i => 117 ≤ i ∧ i < 135
 
+/-- The vector registers the loop writes: the table's selection's, and any a doubling writes. -/
+abbrev jV : List VReg := lpV ++ dblV
+
 /-- The area where `j` digits are left, with the accumulator `a`. -/
 structure LM (b : Addr) (Q : Point C) (j : Nat) (a : Ac C) (m₀ m : M) : Prop where
   t : Tbl b 8 Q m
@@ -170,7 +174,7 @@ structure LM (b : Addr) (Q : Point C) (j : Nat) (a : Ac C) (m₀ m : M) : Prop w
   bd : Bd accV m
   fl : m.w 135 = flag a
   ac : (ev C.p m 4, ev C.p m 5, ev C.p m 6) = xyz a
-  fr : Kv tR lpV (fun j => j < 450) m₀ m
+  fr : Kv tR jV (fun j => j < 450) m₀ m
 
 theorem Tbl.kv {b : Addr} {P : Point C} {m m' : M} (h : Tbl b 8 P m) {vs : List VReg} {W : Nat → Prop} (k : Kv stepR vs W m m') (hW : ∀ i, 234 ≤ i → ¬ W i) : Tbl b 8 P m' := by
   have s (n : Nat) (hn : 26 ≤ n) : Sm m' n m n := k.sm fun i _ => hW _ (by omega)
@@ -179,12 +183,18 @@ theorem Tbl.kv {b : Addr} {P : Point C} {m m' : M} (h : Tbl b 8 P m) {vs : List 
   rw [(s _ (by omega)).ev, (s _ (by omega)).ev]
   exact h.e i hi
 
+/-- Another accumulator, after code that writes the vector registers `vs`, not `v30`, and no word of the table. -/
+theorem LM.upW {b : Addr} {Q : Point C} {j : Nat} {a a' : Ac C} {m₀ m m' : M} {vs : List VReg} {W : Nat → Prop} (h : LM b Q j a m₀ m)
+    (k : Kv stepR vs W m m') (hv : ∀ r ∈ vs, r ∈ jV) (h30 : VReg.v30 ∉ vs) (hW : ∀ i, W i → i < 234) (bd : Bd accV m')
+    (fl : m'.w 135 = flag a') (ac : (ev C.p m' 4, ev C.p m' 5, ev C.p m' 6) = xyz a') : LM b Q j a' m₀ m' := by
+  have v := k.v .v30 h30
+  exact ⟨Tbl.kv h.t k fun i h hw => by have := hW i hw; omega, (congrArg (BitVec.extractLsb' (64 * 0) 64) v).trans h.l0,
+    (congrArg (BitVec.extractLsb' (64 * 1) 64) v).trans h.l1, bd, fl, ac, h.fr.trans k (by decide) hv fun i hw => by have := hW i hw; omega⟩
+
 /-- Another accumulator. -/
 theorem LM.up {b : Addr} {Q : Point C} {j : Nat} {a a' : Ac C} {m₀ m m' : M} (h : LM b Q j a m₀ m) (k : Kv stepR [.v31] (fun i => i < 136) m m') (bd : Bd accV m')
-    (fl : m'.w 135 = flag a') (ac : (ev C.p m' 4, ev C.p m' 5, ev C.p m' 6) = xyz a') : LM b Q j a' m₀ m' := by
-  have v := k.v .v30 (by decide)
-  exact ⟨Tbl.kv h.t k fun i h => by omega, (congrArg (BitVec.extractLsb' (64 * 0) 64) v).trans h.l0, (congrArg (BitVec.extractLsb' (64 * 1) 64) v).trans h.l1,
-    bd, fl, ac, h.fr.trans k (by decide) (by decide) fun i h => by omega⟩
+    (fl : m'.w 135 = flag a') (ac : (ev C.p m' 4, ev C.p m' 5, ev C.p m' 6) = xyz a') : LM b Q j a' m₀ m' :=
+  h.upW k (by decide) (by decide) (fun _ h => Nat.lt_trans h (by decide)) bd fl ac
 
 theorem LM.kv {b : Addr} {Q : Point C} {j : Nat} {a : Ac C} {m₀ m m' : M} (h : LM b Q j a m₀ m) (k : Kv stepR [.v31] dW m m') : LM b Q j a m₀ m' := by
   have s (n : Nat) (hn : n ∈ accV) : Sm m' n m n := k.sm fun i _ => by
@@ -736,12 +746,13 @@ theorem digit_D (H : Crv C) {P : Point C} {w k : Nat} {byt mg ent : List Instr} 
   · simp only [hm, ne_eq, not_false_eq_true, decide_true, ite_true, aDig, ite_false]
     exact (he hm).seq (add_D H)
 
-theorem dbl_D (H : Crv C) : D dbl1 (LS b τ S G Q u v X0 (j + 1) a) (LS b τ S G Q u v X0 (j + 1) (aDbl a)) := by
-  refine D.t (rs := [.x0]) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)) (fun _ => b) (fun m h0 _ r hr => ?_) fun m₀ m l _ => ?_
+/-- A doubling (`DblOk`), in constant time where `x0` is public. -/
+theorem dbl_D {Dl : Prog isa} (hD : DblOk C b Dl) (hc : CT [.x0] Dl) :
+    D Dl (LS b τ S G Q u v X0 (j + 1) a) (LS b τ S G Q u v X0 (j + 1) (aDbl a)) := by
+  refine D.t (rs := [.x0]) hc (fun _ => b) (fun m h0 _ r hr => ?_) fun m₀ m l _ => ?_
   · exact List.mem_singleton.mp hr ▸ h0
-  refine T.mono (dbl1_ok H l.t.cx l.bd) fun m' ⟨b', ⟨e', _⟩, k⟩ => ⟨l.up (a' := aDbl a) ?_ ?_ ?_ ?_, trivial⟩
-  · exact (Kv.refl stepR [.v31] (fun i => i < 136) m).trans k (fun _ h => h) (fun _ h => h) fun i h => Nat.lt_trans h (by decide)
-  · exact fun n hn => b' n ((by decide : ∀ n ∈ accV, n ∈ [4, 5, 6, 8, 10]) n hn)
+  refine T.mono (hD m l.t.cx l.bd) fun m' ⟨_, b', e', k⟩ =>
+    ⟨l.upW (a' := aDbl a) k (by decide) (by decide) (fun i h => by simp only [dblW] at h; omega) b' ?_ ?_, trivial⟩
   · exact (k.w 135 (by decide)).trans (l.fl.trans (by cases a <;> rfl))
   · have h := l.ac
     rw [Prod.mk.injEq, Prod.mk.injEq] at h
@@ -749,6 +760,10 @@ theorem dbl_D (H : Crv C) : D dbl1 (LS b τ S G Q u v X0 (j + 1) a) (LS b τ S G
     cases a with
     | none => simp only [xyz, aDbl, dblJF, Prod.mk.injEq]; refine ⟨?_, ?_, ?_⟩ <;> grind
     | some e => rfl
+
+/-- The scalar doubling's constant time. -/
+theorem dbl1_ct : CT [.x0] dbl1 :=
+  VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem next_D (hj : j < 522) : D (.block next) (LS b τ S G Q u v X0 (j + 1) a) fun s₀ t => LS b τ S G Q u v X0 j a s₀ t ∧ (t.gpr T0 = 0 ↔ j = 0) := by
   refine D.of (rs := []) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs []) (fun _ _ _ _ h => h) (by taint_decide)) (fun _ => 0)
@@ -760,8 +775,8 @@ theorem next_D (hj : j < 522) : D (.block next) (LS b τ S G Q u v X0 (j + 1) a)
   rw [(sm 4).ev, (sm 5).ev, (sm 6).ev]
   exact hs.l.ac
 
-theorem body_D (H : Crv C) (hj : j < 522) : D jbody (LS b τ S G Q u v X0 (j + 1) a) fun s₀ t => LS b τ S G Q u v X0 j (aStep G Q u v j a) s₀ t ∧ (t.gpr T0 = 0 ↔ j = 0) := by
-  refine (dbl_D H).seq ((digit_D H (byte_D (by decide) hj (fun _ h => h.q) ?_) (fun _ h => h.1) fun hm => pick_D H (.inl rfl) (fun _ s hs ha i hi h => ?_) hm ?_).seq
+theorem body_D (H : Crv C) {Dl : Prog isa} (hD : DblOk C b Dl) (hc : CT [.x0] Dl) (hj : j < 522) : D (jbody Dl) (LS b τ S G Q u v X0 (j + 1) a) fun s₀ t => LS b τ S G Q u v X0 j (aStep G Q u v j a) s₀ t ∧ (t.gpr T0 = 0 ↔ j = 0) := by
+  refine (dbl_D hD hc).seq ((digit_D H (byte_D (by decide) hj (fun _ h => h.q) ?_) (fun _ h => h.1) fun hm => pick_D H (.inl rfl) (fun _ s hs ha i hi h => ?_) hm ?_).seq
     ((digit_D H (byteG_D hj (fun _ h => h.g) ?_) (fun _ h => h.1) fun hm => pick9_D H (fun _ s hs ha i hi h => ?_) hm (wbyte_hi u j) ?_).seq (next_D hj)))
   · exact VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0, T0]) (fun _ _ _ _ h => h) (by taint_decide)
   · refine WP.mono (entQ_ok hs.l.t.cx.x0 hi h s ha rfl) fun t ⟨⟨s1, s2, k⟩, f⟩ => ⟨⟨s1.lt (hs.l.t.tb _ ?_ ?_ ?_), s2.lt (hs.l.t.tb _ ?_ ?_ ?_), ?_, k⟩, f⟩
@@ -778,10 +793,10 @@ theorem body_D (H : Crv C) (hj : j < 522) : D jbody (LS b τ S G Q u v X0 (j + 1
 /-- The states while the loop runs. -/
 def LI (b τ S : Addr) (G Q : Point C) (u v j : Nat) (s₀ s : State) : Prop := j ≤ 522 ∧ LS b τ S G Q u v X0 j (aK G Q u v j) s₀ s
 
-theorem loop_D (H : Crv C) : D (.loop jbody (.nonzero .x T0)) (LI b τ S G Q u v 522) (LI b τ S G Q u v 0) := by
+theorem loop_D (H : Crv C) {Dl : Prog isa} (hD : DblOk C b Dl) (hc : CT [.x0] Dl) : D (.loop (jbody Dl) (.nonzero .x T0)) (LI b τ S G Q u v 522) (LI b τ S G Q u v 0) := by
   refine D.loop (I := LI b τ S G Q u v) (fun j => ?_) 521
   by_cases hj : j < 522
-  · refine (body_D H hj).mono (fun _ _ h => h.2) fun s₀ t h => ⟨⟨Nat.le_of_lt hj, ?_⟩, h.2⟩
+  · refine (body_D H hD hc hj).mono (fun _ _ h => h.2) fun s₀ t h => ⟨⟨Nat.le_of_lt hj, ?_⟩, h.2⟩
     rw [aK, ite_eq_left hj]
     exact h.1
   · exact ⟨fun _ _ h => absurd h.1 (by omega), RelCT.of_false fun _ _ ⟨⟨_, h⟩, _⟩ => absurd h.1 (by omega)⟩
@@ -819,7 +834,7 @@ theorem jinit_ok {m : M} (t : Tbl b 8 Q m) : T b (.block jinit) m fun m' => LM b
       rw [k2.w _ id, this]; rfl
     have e (n : Nat) (h : 4 ≤ n ∧ n < 7) : ev C.p m2 n = 0 := (congrArg (Fin.ofNat C.p) (num_congr (z n h))).trans (by rw [show num (fun _ => 0) = 0 by decide]; rfl)
     refine ⟨Tbl.kv t k fun i h => by omega, n0, n1.trans (congrArg (BitVec.extractLsb' (64 * 1) 64) (congrFun k1.v _)), fun n hn i hi => ?_, (k2.w _ id).trans f1, ?_,
-      (Kv.refl tR lpV (fun j => j < 450) m).trans k (by decide) (by decide) fun i h => Nat.lt_trans h (by decide)⟩
+      (Kv.refl tR jV (fun j => j < 450) m).trans k (by decide) (by decide) fun i h => Nat.lt_trans h (by decide)⟩
     · have : 4 ≤ n ∧ n < 7 := (by decide : ∀ n ∈ accV, 4 ≤ n ∧ n < 7) n hn
       rw [z n this i hi, lm]; split <;> decide
     · rw [e 4 (by decide), e 5 (by decide), e 6 (by decide)]; rfl
@@ -830,7 +845,7 @@ structure JR (b : Addr) (a : Ac C) (m m' : M) : Prop where
   x : Two C m' 16 ((xyz a).1 * (xyz a).2.2)
   y : Two C m' 18 (xyz a).2.1
   z : Two C m' 20 ((xyz a).2.2 * (xyz a).2.2 * (xyz a).2.2)
-  fr : Kv tR lpV (fun j => j < 450) m m'
+  fr : Kv tR jV (fun j => j < 450) m m'
 
 theorem out_ok (H : Crv C) {m₀ m : M} (l : LM b Q 0 a m₀ m) : T b (.seq (steps proj) (.block (words 4 16 ++ words 5 18 ++ words 6 20))) m (JR b a m₀) := by
   refine T.seq (T.mono (steps_ev H.z rfl proj (V := accV) l.t.cx.x0 l.t.cx.msk l.bd (by decide)) fun m1 ⟨b1, e1, k1⟩ => ?_)
@@ -862,7 +877,7 @@ theorem out_ok (H : Crv C) {m₀ m : M} (l : LM b Q 0 a m₀ m) : T b (.seq (ste
   · have f := (l.fr.trans (k1.kv []) (by decide) (by simp) fun j hj => by simp only [stW] at hj; omega).trans (k2.kv []) (by decide) (by simp) fun j hj => by omega
     exact (f.trans (k3.kv []) (by decide) (by simp) fun j hj => by omega).trans (k4.kv []) (by decide) (by simp) fun j hj => by omega
 
-theorem jmult_D (H : Crv C) : D jmult (J0 b τ S G Q u v) fun s₀ t => JR b (aK G Q u v 0) (look b s₀) (look b t) ∧ Fr b s₀ t := by
+theorem jmult_D (H : Crv C) {Dl : Prog isa} (hD : DblOk C b Dl) (hc : CT [.x0] Dl) : D (jmult Dl) (J0 b τ S G Q u v) fun s₀ t => JR b (aK G Q u v 0) (look b s₀) (look b t) ∧ Fr b s₀ t := by
   have i : D (.block jinit) (J0 b τ S G Q u v) (LI b τ S G Q u v 522) := by
     refine D.of (rs := [.x0]) (S := S) (τ := τ) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)) (fun _ => b) (fun s₀ s h => ?_) fun s₀ s h => ?_
     · rw [h.e]
@@ -871,7 +886,7 @@ theorem jmult_D (H : Crv C) : D jmult (J0 b τ S G Q u v) fun s₀ t => JR b (aK
       refine WP.mono_syms (jinit_ok h.t s₀ h.o.ar rfl) fun t ⟨l, f⟩ e => ⟨Nat.le_refl _, h.o, f, e, ?_, trivial⟩
       rw [aK, ite_eq_right (by decide)]
       exact l
-  refine i.seq ((loop_D H).seq (D.of (rs := [.x0]) (S := S) (τ := τ) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)) (fun _ => b) (fun s₀ s h => ?_) fun s₀ s h => ?_))
+  refine i.seq ((loop_D H hD hc).seq (D.of (rs := [.x0]) (S := S) (τ := τ) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)) (fun _ => b) (fun s₀ s h => ?_) fun s₀ s h => ?_))
   · exact ⟨h.2.pub.1, h.2.pub.2, fun r hr => List.mem_singleton.mp hr ▸ h.2.l.t.cx.x0⟩
   · exact WP.mono (out_ok H h.2.l s (h.2.o.ar.of h.2.fr) rfl) fun t ⟨q, f⟩ => ⟨q, h.2.fr.trans f⟩
 

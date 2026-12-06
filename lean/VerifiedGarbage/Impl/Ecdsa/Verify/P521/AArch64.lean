@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Limbs
+public import VerifiedGarbage.Impl.Fe58.AArch64.P521Neon
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.VerifyHash
 public import VerifiedGarbage.Spec.Ecdsa.P521
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
@@ -18,6 +19,9 @@ open VG.AArch64
 /-- `vg_ecdsa_p521_verify`. -/
 def verifyP521 : Prog isa := P521Limbs.verify
 
+/-- `vg_ecdsa_p521_verify_neon`: its doublings two products at a time in AdvSIMD. -/
+def verifyP521Neon : Prog isa := P521Limbs.verify Fe58.AArch64.Neon.dblN
+
 namespace Fn
 
 /-- `vg_ecdsa_p521_verify` as emitted: `VerifyHash.verifyHash` around `verifyP521`, then
@@ -31,6 +35,16 @@ def verifyHashP521 : Prog isa :=
      [.v16, .v17, .v18, .v19, .v20, .v21, .v22, .v24, .v25, .v26, .v28, .v29, .v30, .v31],
      []⟩
     (Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521)
+
+/-- `vg_ecdsa_p521_verify_neon` as emitted: as `verifyHashP521`, and the high halves of `v8`–`v15`, which its doublings
+save, use and restore, cleared. -/
+def verifyHashP521Neon : Prog isa :=
+  Scrub.AArch64.scrubAll 80 32
+    ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
+     [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v27, .v28,
+      .v29, .v30, .v31],
+     [.v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15]⟩
+    (Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521Neon)
 
 end Fn
 
