@@ -690,7 +690,7 @@ theorem pro_ok {scr a msg : Reg} {len prm : List Instr} (hs : σ.gpr scr = P.scr
   · rw [m2, m1]
     simp (disch := decide) only [Sp.at', readW_writeW_off, Mem.readW_writeW_self64]
 
-/-- The prologue of `vg_mldsa_rej_ntt_poly`: `seed = r3`, `a = r4`,
+/-- The prologue of `vg_mldsa_rej_ntt_from`: `seed = r3`, `a = r4`,
 `scratch = r5`; `r27` is our caller's. -/
 theorem pro_rn (h3 : σ.gpr .r3 = P.sd) (h4 : σ.gpr .r4 = P.a) (h5 : σ.gpr .r5 = P.scr) (hlen : P.len = 34) :
     WP isa (.block (pro .r5 .r4 .r3 [.li .r28 34] [])) σ fun s => J0 P σ s ∧ s.gpr .r27 = σ.gpr .r27 :=
