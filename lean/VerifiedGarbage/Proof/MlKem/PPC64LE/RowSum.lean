@@ -97,8 +97,8 @@ theorem subT : ConstantTime isa (fun _ => True) (regsEq [.r3, .r4]) Impl.MlKem.P
   Add.ctRegs (k := kT [.r3, .r4]) [.r3, .r4] (fun _ _ h => h.2) (fun _ _ h => h.1) (by taint_decide)
 
 theorem mulT : ConstantTime isa (fun _ => True) (regsEq [.r3, .r4, .r5, .r6]) Impl.MlKem.PPC64LE.multiplyNTTs :=
-  Add.ctRegs (k := kT [.r3, .r4, .r5, .r6]) [.r3, .r4, .r5, .r6] (fun _ _ h => h.2) (fun _ _ h => h.1)
-    (by taint_decide)
+  VG.Taint.constantTime (A := vectorTaint) (Taint.ofRegs [.r3, .r4, .r5, .r6])
+    (fun _ _ _ _ hp => ⟨hp.1, fun r hr => hp.2 r (Taint.mem_ofRegs.mp hr)⟩) (by taint_decide)
 
 /-- The vector NTT and its inverse, by the analysis that follows vector registers. -/
 theorem nttT : ConstantTime isa (fun _ => True) (regsEq [.r3, .r4]) Impl.MlKem.PPC64LE.ntt :=
