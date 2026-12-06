@@ -31,15 +31,17 @@ lanes of the vector registers (Power ISA 2.07):
   below `q`, so the `a` of `len = 2` are reduced first, as a Shoup product
   by 1 (`red`, with `⌊2³² / q⌋ = 512`); `b` may be any word.
 
-The `scratch` space holds `z'` of each zeta (`fill`), at `scrK`'s positions:
-a block of `len ≥ 4` loads its own and splats it (`vspltw`), a group of
-`len = 2` and `len = 1` loads the four of each of its three vectors in lane
-order. Since no zeta is 0 modulo `q`, `z = ⌊z' · q / 2³²⌋ + 1` (`zcalc`).
-The constants (`q`, the controls of the `vperm`s) are built from immediates
-(`consts`). Every address is a pointer plus a constant or a counter, every
-branch depends on a counter or a pointer, and the coefficients only reach
-the vector arithmetic (whose timing does not depend on its operands, see
-`TCB/PPC64LE/Isa.lean`).
+The zetas are a static table (`tbl`, read by `lxvd2xTbl` at the address
+`adrSym` puts in `r4`), which holds each zeta `z` next to `z'`: for a block
+of `len ≥ 4`, one doubleword, `z'` in its high word and `z` in its low one,
+which the block splats (`vspltw`); for a group of `len = 2` and `len = 1`,
+its three vectors of zetas, each followed by their `z'`, every lane with its
+own. The constants (`q`, the controls of the `vperm`s) are built from
+immediates (`consts`). Every address is a pointer plus a constant or a
+counter, every branch depends on a counter or a pointer, and the
+coefficients only reach the vector arithmetic (whose timing does not depend
+on its operands, see `TCB/PPC64LE/Isa.lean`). The `scratch` argument is not
+used.
 -/
 
 @[expose] public section
@@ -61,7 +63,7 @@ def shoup (z : Nat) : Nat := z * 2 ^ 32 / q
 /-- `p XOR 1`. -/
 def swap1 (p : Nat) : Nat := if p % 2 = 0 then p + 1 else p - 1
 
-/-- The zeta whose `z'` is at position `p` of `scratch`: block `p` of
+/-- The zeta at position `p` of the table's numbering: block `p` of
 `len ≥ 4` at `p`; lane `r` of group `g` at `64 + 4g + (r XOR 1)` (`len = 2`),
 `128 + 8g + (r XOR 1)` and `132 + 8g + (r XOR 1)` (`len = 1`, even and odd
 pairs). -/
@@ -70,17 +72,46 @@ def scrK (p : Nat) : Nat :=
     if (p - 128) % 8 < 4 then 128 + 8 * ((p - 128) / 8) + 2 * swap1 ((p - 128) % 8)
     else 128 + 8 * ((p - 128) / 8) + 2 * swap1 ((p - 128) % 8 - 4) + 1
 
-def scrV (p : Nat) : Nat := shoup (zeta (scrK p))
-
 /-- `r ← v`, its low 32 bits, by `lis` and `ori`. -/
 def loadImm (r : Reg) (v : Nat) : List Instr :=
   [.lis r (BitVec.ofNat 16 (v / 65536)), .ori r r (BitVec.ofNat 16 (v % 65536))]
 
-/-- Positions 1 … 255 of `scratch`, position `p` with `z'` of zeta `K p`. -/
-def fillK (K : Nat → Nat) : List Instr :=
-  (List.range 255).flatMap fun i => loadImm .r12 (shoup (zeta (K (i + 1)))) ++ [.store .w .r12 .r4 (4 * (i + 1))]
+/-! ## The table -/
 
-def fill : List Instr := fillK scrK
+/-- The position of the first lane of vector `k` of group `g` of
+`len = 2` and `len = 1`, as `scrK` numbers them. -/
+def nPos (g k : Nat) : Nat := if k = 0 then 64 + 4 * g else if k = 1 then 128 + 8 * g else 132 + 8 * g
+
+/-- Two words in a doubleword, `hi` above `lo`. -/
+def dw (hi lo : Nat) : BitVec 64 := BitVec.ofNat 64 (hi * 2 ^ 32 + lo)
+
+/-- Doubleword `i` of the table of `K`: below 64, `z'` and `z` of block
+`i + 1` of `len ≥ 4`; from 64, twelve for each group `g`, for each of the
+vectors `k` it loads, in order, whose first lane is position `pos g k`, two
+of its zetas, then two of their `z'`, positions `P` and `P + 1` of a vector
+in the second word of the first doubleword and the first word, `P + 2` and
+`P + 3` in the second. -/
+def tw (K : Nat → Nat) (pos : Nat → Nat → Nat) (i : Nat) : BitVec 64 :=
+  if i < 64 then dw (shoup (zeta (K (i + 1)))) (zeta (K (i + 1)))
+  else
+    let j := i - 64
+    let p := pos (j / 12) (j % 12 / 4) + 2 * (j % 2)
+    if j % 4 < 2 then dw (zeta (K (p + 1))) (zeta (K p)) else dw (shoup (zeta (K (p + 1)))) (shoup (zeta (K p)))
+
+def tbl (K : Nat → Nat) (pos : Nat → Nat → Nat) : List (BitVec 64) := (List.range 256).map (tw K pos)
+
+/-- The forward transform's table. -/
+def fwdSym : String := "VG_MLDSA_NTT_PPC64LE_ZETAS"
+
+def fwdTbl : List (BitVec 64) := tbl scrK nPos
+
+/-- The address of the table `nm` in `r4`, the link register kept in `r0`. -/
+def symHead (nm : String) : List Instr := [.mflr .r0, .adrSym .r4 nm, .mtlr .r0]
+
+/-- A group's vector of zetas into `v2`, and of their `z'` into `v3`, from
+the table's offset `r6`, which moves past them. -/
+def ldz (nm : String) (ws : List (BitVec 64)) : List Instr :=
+  [.lxvd2xTbl .v2 .r4 .r6 nm ws, .addi .r6 .r6 16, .lxvd2xTbl .v3 .r4 .r6 nm ws, .addi .r6 .r6 16]
 
 /-- `d ← hi || lo`, through `r11`, `r12`, `v6` and `v7`. -/
 def vconst (d : VReg) (hi lo : Nat) : List Instr :=
@@ -99,11 +130,6 @@ odd products (`v5`), the transpose (`v16 … v19`). -/
 def consts : List Instr :=
   loadImm .r12 q ++ [.mtvsrd .v4 .r12, .vop (.splat true .v4 .v4 1)] ++
   ctl .v5 0 4 2 6 ++ ctl .v16 0 4 1 5 ++ ctl .v17 2 6 3 7 ++ ctl .v18 0 1 4 5 ++ ctl .v19 2 3 6 7
-
-/-- `v2 ← z = ⌊z' · q / 2³²⌋ + 1` from `v3 = z'`, lane by lane. -/
-def zcalc : List Instr :=
-  [.vop (.mulu false true .v6 .v3 .v4), .vop (.mulu true true .v7 .v3 .v4), .vop (.perm .v6 .v6 .v7 .v5),
-   .vop (.splatImm true .v7 1), .vop (.add false .v2 .v6 .v7)]
 
 /-! ## The butterfly -/
 
@@ -137,11 +163,15 @@ def stepBody : List Instr :=
   [.lxvd2x .v0 .r5 .r9, .lxvd2x .v1 .r5 .r8] ++ wbfly ++
   [.stxvd2x .v0 .r5 .r9, .stxvd2x .v1 .r5 .r8, .addi .r5 .r5 16, .subi .r10 .r10 1]
 
-/-- A block: its `z'` (lane 0 of `[r7]`) and `z`, then `len / 4` steps, then
-past its upper half. -/
+/-- A block's `z` into every lane of `v2` and `z'` of `v3`, from the
+doubleword of the table at the offset `r7`, which moves past it. -/
+def zw (nm : String) (ws : List (BitVec 64)) : List Instr :=
+  [.lxvd2xTbl .v3 .r4 .r7 nm ws, .vop (.splat true .v2 .v3 1), .vop (.splat true .v3 .v3 0), .addi .r7 .r7 8]
+
+/-- A block: its `z` and `z'`, then `len / 4` steps, then past its upper
+half. -/
 def blockCode : Prog isa :=
-  .seq (.block ([.lxvd2x .v3 .r7 .r9, .vop (.splat true .v3 .v3 0), .addi .r7 .r7 4] ++ zcalc ++
-      [.lsr .d .r10 .r8 4]))
+  .seq (.block (zw fwdSym fwdTbl ++ [.lsr .d .r10 .r8 4]))
     (.seq (.loop (.block stepBody) (.nonzero .d .r10))
       (.block [.add .r5 .r5 .r8, .sub .r12 .r5 .r11]))
 
@@ -152,7 +182,7 @@ def layerCode : Prog isa :=
 
 /-- The six layers of `len = 128 … 4`, with `2q` in `v8`. -/
 def wideLayers : Prog isa :=
-  .seq (.block [.vop (.add false .v8 .v4 .v4), .li .r8 512, .addi .r11 .r3 1024, .li .r9 0, .addi .r7 .r4 0])
+  .seq (.block [.vop (.add false .v8 .v4 .v4), .li .r8 512, .addi .r11 .r3 1024, .li .r9 0, .li .r7 0])
     (.loop layerCode (.nonzero .d .r12))
 
 /-! ## `len = 2` and `len = 1` -/
@@ -168,14 +198,15 @@ def transpose : List Instr :=
 /-- Sixteen coefficients at `r5`: `[r5 + r9]`, `[r5 + r8]`, `[r5 + r11]`,
 `[r5 + r12]` (`0`, `16`, `32`, `48`). Transposed, `v9`, `v8`, `v11`, `v10`
 hold coefficients `4r`, `4r+1`, `4r+2`, `4r+3` of the group in lane `r`, of
-which the `a` of `len = 2`, `v9` and `v8`, are reduced. The `z'` of
-`len = 2` are at `[r6]`, of `len = 1` at `[r7]` and `[r7 + 16]`. -/
+which the `a` of `len = 2`, `v9` and `v8`, are reduced. The zetas of
+`len = 2`, then of `len = 1`'s even and odd pairs, are at the table's offset
+`r6`. -/
 def groupBody : List Instr :=
   [.lxvd2x .v8 .r5 .r9, .lxvd2x .v9 .r5 .r8, .lxvd2x .v10 .r5 .r11, .lxvd2x .v11 .r5 .r12] ++
   transpose ++ red .v9 ++ red .v8 ++
-  [.lxvd2x .v3 .r6 .r9] ++ zcalc ++ bfly .v9 .v11 .v2 .v3 ++ bfly .v8 .v10 .v2 .v3 ++
-  [.lxvd2x .v3 .r7 .r9] ++ zcalc ++ bfly .v9 .v8 .v2 .v3 ++
-  [.lxvd2x .v3 .r7 .r8] ++ zcalc ++ [.addi .r6 .r6 16, .addi .r7 .r7 32] ++ bfly .v11 .v10 .v2 .v3 ++
+  ldz fwdSym fwdTbl ++ bfly .v9 .v11 .v2 .v3 ++ bfly .v8 .v10 .v2 .v3 ++
+  ldz fwdSym fwdTbl ++ bfly .v9 .v8 .v2 .v3 ++
+  ldz fwdSym fwdTbl ++ bfly .v11 .v10 .v2 .v3 ++
   transpose ++
   [.stxvd2x .v8 .r5 .r9, .stxvd2x .v9 .r5 .r8, .stxvd2x .v10 .r5 .r11, .stxvd2x .v11 .r5 .r12,
    .addi .r5 .r5 64, .subi .r10 .r10 1]
@@ -183,12 +214,11 @@ def groupBody : List Instr :=
 /-- The layers of `len = 2` and `len = 1`, with `512` in `v0`. -/
 def narrowLayers : Prog isa :=
   .seq (.block [.li .r12 512, .mtvsrd .v0 .r12, .vop (.splat true .v0 .v0 1), .addi .r5 .r3 0, .li .r8 16,
-      .li .r11 32, .li .r12 48, .li .r10 16, .addi .r6 .r4 256,
-      .addi .r7 .r4 512])
+      .li .r11 32, .li .r12 48, .li .r10 16, .li .r6 512])
     (.loop (.block groupBody) (.nonzero .d .r10))
 
 /-! ## `vg_mldsa_ntt` -/
 
-def ntt : Prog isa := .seq (.block (fill ++ consts)) (.seq wideLayers narrowLayers)
+def ntt : Prog isa := .seq (.block (symHead fwdSym ++ consts)) (.seq wideLayers narrowLayers)
 
 end VG.Impl.MlDsa.PPC64LE.VNtt
