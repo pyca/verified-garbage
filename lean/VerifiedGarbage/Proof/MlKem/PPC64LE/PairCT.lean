@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.Framework.RelCT
 meta import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.MlKem.PPC64LE.SampleCT
 meta import VerifiedGarbage.Proof.MlKem.PPC64LE.SampleCT
+import VerifiedGarbage.Proof.MlKem.PPC64LE.HashCT
+meta import VerifiedGarbage.Proof.MlKem.PPC64LE.HashCT
 import VerifiedGarbage.Proof.Framework.PPC64LE.RelCT
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.RelCT
 import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
@@ -22,9 +24,9 @@ meta import VerifiedGarbage.Proof.MlKem.PPC64LE.Pair
 
 Two runs from states that agree on the pointers and the seeds run alike:
 every block's addresses are the pointers (`taint_block`), the loop runs
-three times in both, and each call's arguments agree, the seeds of
-`vg_mlkem_sample_ntt_from` by the correctness proof's invariants
-(`XInv`, `F1`, `F3`).
+`nb` times in both, and each call's arguments agree, the seeds of the
+sampler by the correctness proof's invariants (`XInv`, `F1`, `F3`), for any
+sampler that is constant time with those arguments public (`FromCT`).
 -/
 
 @[expose] public section
@@ -39,6 +41,14 @@ theorem kFrom_ct : ConstantTime isa kFrom.pre kFrom.pub sampleFrom :=
   fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ ⟨⟨hsp, hr⟩, hb⟩ e₁ e₂ =>
     (Sample.from_ct ⟨h₁.pre, h₂.pre, hsp, hr .r3 (by simp), hr .r4 (by simp), hr .r5 (by simp), hb⟩ h₁ h₂
       s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
+
+/-- What the constant time of the function needs of the sampler `F`: its
+own, and that its public data are the arguments and the seed. -/
+structure FromCT (F : FromFn) : Prop where
+  ct : ConstantTime isa F.k.pre F.k.pub F.code
+  pub : ∀ a b, regsEq [.r3, .r4, .r5] a b → Sample.B a = Sample.B b → F.k.pub a b
+
+theorem mlkemFrom_ct : FromCT mlkemFrom := ⟨kFrom_ct, fun _ _ hr hb => ⟨hr, hb⟩⟩
 
 /-- Two runs, from states that agree on the public data. -/
 structure Two (s₁ s₂ : State) : Prop where
@@ -97,19 +107,19 @@ theorem x2_ct {k : Nat} :
   · simp only [State.withRegions_sp, State.callEntry_sp]; exact env_sp h fa.1 fb.1
 
 /-- A permutation and a block of each stream, in both runs. -/
-theorem body_ct {k : Nat} (hk : k < 3) :
-    RelCT isa (fun a b => XInv s₁ k a ∧ XInv s₂ k b) xofBody fun a b =>
-      (XInv s₁ (k + 1) a ∧ (a.gpr .r30 != 0) = decide (k + 1 ≠ 3)) ∧
-      (XInv s₂ (k + 1) b ∧ (b.gpr .r30 != 0) = decide (k + 1 ≠ 3)) := by
+theorem body_ct {nb k : Nat} (hnb : nb ≤ 7) (hk : k < nb) :
+    RelCT isa (fun a b => XInv s₁ nb k a ∧ XInv s₂ nb k b) xofBody fun a b =>
+      (XInv s₁ nb (k + 1) a ∧ (a.gpr .r30 != 0) = decide (k + 1 ≠ nb)) ∧
+      (XInv s₂ nb (k + 1) b ∧ (b.gpr .r30 != 0) = decide (k + 1 ≠ nb)) := by
   have hp₁ := h.hp₁
   have hp₂ := h.hp₂
-  have a1 : ∀ {s₀ t : State}, Pre s₀ → XInv s₀ k t →
+  have a1 : ∀ {s₀ t : State}, Pre s₀ → XInv s₀ nb k t →
       WP isa (.block [.addi .r3 .r31 oSt, .addi .r4 .r31 oX2]) t (A1 s₀ k) := fun hp hx =>
     WP.mono (args_ok hp hx.env) fun _ ⟨e, _, g3, g4, g29, _⟩ => ⟨e, g3, g4, g29.trans hx.r29⟩
   have a2 : ∀ {s₀ t : State}, Pre s₀ → A1 s₀ k t →
       WP isa (.call Impl.Sha3.PPC64LE.X2.name Impl.Sha3.PPC64LE.X2.code) t (A2 s₀ k) := fun hp ha =>
     WP.mono (x2_call hp ha.1 ha.2.1 ha.2.2.1) fun _ ⟨e, _, hcs, _⟩ => ⟨e, (hcs _ (by decide)).trans ha.2.2.2⟩
-  refine relct_wp ?_ fun a b hab => ⟨body_ok hp₁ hk hab.1, body_ok hp₂ hk hab.2⟩
+  refine relct_wp ?_ fun a b hab => ⟨body_ok hp₁ hnb hk hab.1, body_ok hp₂ hnb hk hab.2⟩
   refine RelCT.seq (R := fun a b => A1 s₁ k a ∧ A1 s₂ k b) (relct_wp ?_ fun a b hab =>
     ⟨a1 hp₁ hab.1, a1 hp₂ hab.2⟩) ?_
   · exact taint_block [.r31] (fun a b hab => env_sp h hab.1.env hab.2.env) (fun a b hab r hr => by
@@ -122,44 +132,44 @@ theorem body_ct {k : Nat} (hk : k < 3) :
     · exact r31_eq h hab.1.1 hab.2.1
     · rw [hab.1.2, hab.2.2, S, S, h.scr]) (by taint_decide)
 
-/-- The three blocks of each stream, in both runs. -/
-theorem xof_ct :
-    RelCT isa (fun a b => Entered s₁ a ∧ Entered s₂ b) xof fun a b => XInv s₁ 3 a ∧ XInv s₂ 3 b := by
-  refine RelCT.seq (R := fun a b => XInv s₁ 0 a ∧ XInv s₂ 0 b) (relct_wp (taint_block []
-    (fun a b hab => env_sp h hab.1.env hab.2.env) (fun _ _ _ _ hr => absurd hr List.not_mem_nil) (by taint_decide))
-    fun a b hab => ⟨xinit_ok hab.1, xinit_ok hab.2⟩) ?_
+/-- The `nb` blocks of each stream, in both runs. -/
+theorem xof_ct {nb : Nat} (hnb0 : 0 < nb) (hnb : nb ≤ 7) :
+    RelCT isa (fun a b => Entered s₁ a ∧ Entered s₂ b) (xofN nb) fun a b => XInv s₁ nb nb a ∧ XInv s₂ nb nb b := by
+  refine RelCT.seq (R := fun a b => XInv s₁ nb 0 a ∧ XInv s₂ nb 0 b) (relct_wp (relct_noMem (by rfl))
+    fun a b hab => ⟨xinit_ok hnb hab.1, xinit_ok hnb hab.2⟩) ?_
   refine RelCT.mono (RelCT.loop (M := isa) (body := xofBody) (c := .nonzero .d .r30)
-    (Q := fun a b => XInv s₁ 3 a ∧ XInv s₂ 3 b)
-    (fun n a b => ∃ t, t < 3 ∧ n = 3 - t ∧ XInv s₁ t a ∧ XInv s₂ t b) (fun n => ?_) 3)
-    (fun a b hab => ⟨0, by decide, rfl, hab⟩) (fun _ _ h => h)
-  refine RelCT.mono (P := fun a b => ∃ t, t < 3 ∧ n = 3 - t ∧ XInv s₁ t a ∧ XInv s₂ t b)
+    (Q := fun a b => XInv s₁ nb nb a ∧ XInv s₂ nb nb b)
+    (fun n a b => ∃ t, t < nb ∧ n = nb - t ∧ XInv s₁ nb t a ∧ XInv s₂ nb t b) (fun n => ?_) nb)
+    (fun a b hab => ⟨0, hnb0, rfl, hab⟩) (fun _ _ h => h)
+  refine RelCT.mono (P := fun a b => ∃ t, t < nb ∧ n = nb - t ∧ XInv s₁ nb t a ∧ XInv s₂ nb t b)
     (RelCT.exists_ fun t => ?_) (fun _ _ hab => hab) (fun _ _ h => h)
-  by_cases ht : t < 3
-  · by_cases hn : n = 3 - t
-    · refine RelCT.mono (P := fun a b => XInv s₁ t a ∧ XInv s₂ t b) (body_ct h ht) (fun _ _ hab => hab.2.2)
+  by_cases ht : t < nb
+  · by_cases hn : n = nb - t
+    · refine RelCT.mono (P := fun a b => XInv s₁ nb t a ∧ XInv s₂ nb t b) (body_ct h hnb ht) (fun _ _ hab => hab.2.2)
         fun a b ⟨⟨i₁, z₁⟩, ⟨i₂, z₂⟩⟩ => ⟨?_, fun e => ?_, fun e => ?_⟩
       · rw [eval_nonzero, eval_nonzero, z₁, z₂]
-      · have : t + 1 = 3 := by
+      · have : t + 1 = nb := by
           have e' : (a.gpr .r30 != 0) = false := by rw [eval_nonzero] at e; exact Option.some.inj e
           rw [z₁] at e'; simpa using e'
         rw [this] at i₁ i₂; exact ⟨i₁, i₂⟩
-      · have : t + 1 ≠ 3 := by
+      · have : t + 1 ≠ nb := by
           have e' : (a.gpr .r30 != 0) = true := by rw [eval_nonzero] at e; exact Option.some.inj e
           rw [z₁] at e'; simpa using e'
-        exact ⟨3 - (t + 1), by omega_using [ht, hn], t + 1, by omega_using [ht, this], rfl, i₁, i₂⟩
+        exact ⟨nb - (t + 1), by omega_using [ht, hn], t + 1, by omega_using [ht, this], rfl, i₁, i₂⟩
     · exact RelCT.of_false fun _ _ hab => hn hab.2.1
   · exact RelCT.of_false fun _ _ hab => ht hab.1
 
-/-- `vg_mlkem_sample_ntt_from`, from the same arguments and seeds in both runs. -/
-theorem fromCall_ct {so sc k : Nat} {O : State → Addr} (hO : O s₁ = O s₂) {F : State → State → Prop}
-    (hF : ∀ s₀ t, F s₀ t → Env s₀ t ∧ FromArgs s₀ t so sc (O s₀) ∧
+/-- The sampler `F`, from the same arguments and seeds in both runs. -/
+theorem fromCall_ct {F : FromFn} (hF : FromCT F) {so sc k : Nat} {O : State → Addr} (hO : O s₁ = O s₂)
+    {G : State → State → Prop}
+    (hG : ∀ s₀ t, G s₀ t → Env s₀ t ∧ FromArgs s₀ t so sc (O s₀) (168 * F.nb) ∧
       Spec.Sha3.bytesAt t.mem (S s₀ + BitVec.ofNat 64 so) 34 = B s₀ k)
     (hB : B s₁ k = B s₂ k) :
-    RelCT isa (fun a b => F s₁ a ∧ F s₂ b) callFrom fun _ _ => True := by
+    RelCT isa (fun a b => G s₁ a ∧ G s₂ b) (.call F.name F.code) fun _ _ => True := by
   have eS : S s₂ = S s₁ := h.scr.symm
-  refine RelCT.call kFrom_ok kFrom_ct (fromRd s₁ so) (fromWr s₁ sc (O s₁)) fun a b ⟨fa, fb⟩ => ?_
-  obtain ⟨ea, aa, ba⟩ := hF _ _ fa
-  obtain ⟨eb, ab, bb⟩ := hF _ _ fb
+  refine RelCT.call F.k_ok hF.ct (fromRd s₁ so) (fromWr s₁ sc (O s₁)) fun a b ⟨fa, fb⟩ => ?_
+  obtain ⟨ea, aa, ba⟩ := hG _ _ fa
+  obtain ⟨eb, ab, bb⟩ := hG _ _ fb
   have va := from_view h.hp₁ ea aa
   have vb := from_view h.hp₂ eb ab
   have ca := covers_of h.hp₁ ea aa.rd aa.wr
@@ -167,45 +177,50 @@ theorem fromCall_ct {so sc k : Nat} {O : State → Addr} (hO : O s₁ = O s₂) 
   have eR : fromRd s₂ so = fromRd s₁ so := by simp only [fromRd, eS]
   have eW : fromWr s₂ sc (O s₂) = fromWr s₁ sc (O s₁) := by simp only [fromWr, eS, hO]
   rw [eR, eW] at vb cb
-  refine ⟨va.1, vb.1, ⟨⟨?_, fun r hr => ?_⟩, ?_⟩, ca.1, ca.2, cb.1, cb.2⟩
+  refine ⟨F.view _ va.1 va.2.1, F.view _ vb.1 vb.2.1, hF.pub _ _ ⟨?_, fun r hr => ?_⟩ ?_, ca.1, ca.2, cb.1, cb.2⟩
   · simp only [State.withRegions_sp, State.callEntry_sp]; exact env_sp h ea eb
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · rw [gpr_ce a _ _ (by decide), gpr_ce b _ _ (by decide), aa.g3, ab.g3, eS]
     · rw [gpr_ce a _ _ (by decide), gpr_ce b _ _ (by decide), aa.g4, ab.g4, hO]
     · rw [gpr_ce a _ _ (by decide), gpr_ce b _ _ (by decide), aa.g5, ab.g5, eS]
-  · rw [va.2.1, vb.2.1, ba, bb, hB]
+  · rw [va.2.2.1, vb.2.2.1, ba, bb, hB]
 
 /-- Both streams' sampling, in both runs. -/
-theorem streams_ct :
-    RelCT isa (fun a b => XInv s₁ 3 a ∧ XInv s₂ 3 b) streams fun a b => SDone s₁ a ∧ SDone s₂ b := by
+theorem streams_ct {F : FromFn} (hF : FromCT F) :
+    RelCT isa (fun a b => XInv s₁ F.nb F.nb a ∧ XInv s₂ F.nb F.nb b) (streamsOf (.call F.name F.code))
+      fun a b => SDone F s₁ a ∧ SDone F s₂ b := by
   have hp₁ := h.hp₁
   have hp₂ := h.hp₂
-  refine relct_wp ?_ fun a b hab => ⟨streams_ok hp₁ hab.1, streams_ok hp₂ hab.2⟩
-  refine RelCT.seq (R := fun a b => F1 s₁ a ∧ F1 s₂ b) (relct_wp (taint_block []
+  refine relct_wp ?_ fun a b hab => ⟨streams_ok F hp₁ hab.1, streams_ok F hp₂ hab.2⟩
+  refine RelCT.seq (R := fun a b => F1 F s₁ a ∧ F1 F s₂ b) (relct_wp (taint_block []
     (fun a b hab => env_sp h hab.1.env hab.2.env) (fun _ _ _ _ hr => absurd hr List.not_mem_nil) (by taint_decide))
-    fun a b hab => ⟨s1_ok hp₁ hab.1, s1_ok hp₂ hab.2⟩) ?_
-  refine RelCT.seq (R := fun a b => F2 s₁ a ∧ F2 s₂ b) (relct_wp
-    (fromCall_ct h (so := 4624) (sc := 0) (k := 0) (O := O0) h.o0 (fun _ _ hf => ⟨hf.1.env, hf.2, hf.1.seed0⟩) h.B0)
-    fun a b hab => ⟨c1_ok hp₁ hab.1, c1_ok hp₂ hab.2⟩) ?_
-  refine RelCT.seq (R := fun a b => F3 s₁ a ∧ F3 s₂ b) (relct_wp (taint_block []
+    fun a b hab => ⟨s1_ok F hp₁ hab.1, s1_ok F hp₂ hab.2⟩) ?_
+  refine RelCT.seq (R := fun a b => F2 F s₁ a ∧ F2 F s₂ b) (relct_wp
+    (fromCall_ct h hF (so := 4624) (sc := 0) (k := 0) (O := O0) h.o0 (fun _ _ hf => ⟨hf.1.env, hf.2, hf.1.seed0⟩) h.B0)
+    fun a b hab => ⟨c1_ok F hp₁ hab.1, c1_ok F hp₂ hab.2⟩) ?_
+  refine RelCT.seq (R := fun a b => F3 F s₁ a ∧ F3 F s₂ b) (relct_wp (taint_block []
     (fun a b hab => env_sp h hab.1.env hab.2.env) (fun _ _ _ _ hr => absurd hr List.not_mem_nil) (by taint_decide))
-    fun a b hab => ⟨s2_ok hab.1, s2_ok hab.2⟩) ?_
-  exact fromCall_ct h (so := 4664) (sc := 2048) (k := 1) (O := O1) h.o1 (fun _ _ hf => ⟨hf.env, hf.args, hf.seed1⟩)
+    fun a b hab => ⟨s2_ok F hab.1, s2_ok F hab.2⟩) ?_
+  exact fromCall_ct h hF (so := 4664) (sc := 2048) (k := 1) (O := O1) h.o1 (fun _ _ hf => ⟨hf.env, hf.args, hf.seed1⟩)
     h.B1
 
-theorem all_ct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) samplePair fun _ _ => True := by
+theorem all_ct {F : FromFn} (hF : FromCT F) :
+    RelCT isa (fun a b => a = s₁ ∧ b = s₂) (samplePairOf F.nb (.call F.name F.code)) fun _ _ => True := by
   refine RelCT.seq (R := fun a b => Entered s₁ a ∧ Entered s₂ b) (relct_wp (enter_ct h) fun a b hab =>
     ⟨by rw [hab.1]; exact enter_ok h.hp₁, by rw [hab.2]; exact enter_ok h.hp₂⟩) ?_
-  refine RelCT.seq (xof_ct h) (RelCT.seq (streams_ct h) ?_)
+  refine RelCT.seq (xof_ct h F.nb_pos F.nb_le) (RelCT.seq (streams_ct h hF) ?_)
   exact taint_block [.r31] (fun a b hab => env_sp h hab.1.env hab.2.env) (fun a b hab r hr => by
     rw [List.mem_singleton] at hr; subst hr; exact r31_eq h hab.1.env hab.2.env) (by taint_decide)
 
 end
 
-theorem kPair_ct : ConstantTime isa kPair.pre kPair.pub samplePair :=
+theorem kPairOf_ct {F : FromFn} (hF : FromCT F) :
+    ConstantTime isa (kPairOf F).pre (kPairOf F).pub (samplePairOf F.nb (.call F.name F.code)) :=
   fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ ⟨⟨hsp, hr⟩, hb0, hb1⟩ e₁ e₂ =>
-    (all_ct ⟨h₁, h₂, hsp, hr .r3 (by simp), hr .r4 (by simp), hr .r5 (by simp), hr .r6 (by simp), hb0, hb1⟩
+    (all_ct ⟨h₁, h₂, hsp, hr .r3 (by simp), hr .r4 (by simp), hr .r5 (by simp), hr .r6 (by simp), hb0, hb1⟩ hF
       s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
+
+theorem kPair_ct : ConstantTime isa kPair.pre kPair.pub samplePair := kPairOf_ct mlkemFrom_ct
 
 end VG.Proof.MlKem.PPC64LE.Pair
