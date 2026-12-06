@@ -83,7 +83,7 @@ def VOp.fp : VOp → Option Fp
   | .eor3 d n m a | .bcax d n m a => some (vecFp (vbit n ||| vbit m ||| vbit a) (vbit d))
   | .rax1 d n m | .xar d n m _ => some (vecFp (vbit n ||| vbit m) (vbit d))
   | .aese d n | .aesd d n => some (vecFp (vbit d ||| vbit n) (vbit d))
-  | .aesmc d n | .aesimc d n | .rev _ d n => some (vecFp (vbit n) (vbit d))
+  | .aesmc d n | .aesimc d n | .rev _ d n | .not d n => some (vecFp (vbit n) (vbit d))
   | .cmeq _ d n m => some (vecFp (vbit n ||| vbit m) (vbit d))
   | .bsel _ d n m => some (vecFp (vbit d ||| vbit n ||| vbit m) (vbit d))
   | _ => none
@@ -113,7 +113,8 @@ def fp (xb : Reg) : Instr → Option Fp
   | .strq t n off =>
     if n = xb then some ⟨gbit xb, 0, vbit t, 0, false, false, 0, range off 16, false⟩ else none
   | .ldp t1 t2 n off =>
-    if n = xb then some ⟨gbit xb, gbit t1 ||| gbit t2, 0, 0, false, false, range off 16, 0, false⟩ else none
+    if n = xb then some ⟨gbit xb, gbit t1 ||| gbit t2, 0, 0, false, false, range off 16, 0, false⟩
+    else some ⟨gbit n, gbit t1 ||| gbit t2, 0, 0, false, false, 0, 0, true⟩
   | .stp t1 t2 n off =>
     if n = xb then some ⟨gbit xb ||| gbit t1 ||| gbit t2, 0, 0, 0, false, false, 0, range off 16, false⟩ else none
   | .vop op => VOp.fp op
@@ -353,9 +354,8 @@ theorem frame {i : Instr} {F : Fp} (hf : fp xb i = some F) {s s' : State} (he : 
     · rename_i hn; subst hn; cases hf; exact frame_stp he
     · cases hf
   case ldp t1 t2 n off =>
-    split at hf
-    · rename_i hn; subst hn; cases hf
-      simp only [exec] at he
+    split at hf <;> cases hf <;>
+    · simp only [exec] at he
       split at he
       · cases e1 : s.load (s.gpr n + BitVec.ofNat 64 off) 8 with
         | none => rw [e1] at he; cases he
@@ -373,7 +373,6 @@ theorem frame {i : Instr} {F : Fp} (hf : fp xb i = some F) {s s' : State} (he : 
               v := fun _ _ => rfl, c := fun _ => rfl, mem := fun _ _ => rfl, sp := rfl, rd := rfl, wr := rfl,
               unknowns := rfl, syms := rfl, dit := rfl }
       · cases he
-    · cases hf
   all_goals first
     | (cases hf; simp only [exec, Option.some.injEq] at he; subst he
        first
@@ -992,7 +991,29 @@ theorem det_ldp {t1 t2 n : Reg} {off : Nat} {F : Fp} (hf : fp xb (.ldp t1 t2 n o
           simp only [State.write]
           rcases hr with rfl | rfl <;> simp
     · cases he
-  · cases hf
+  · simp only [Option.some.injEq] at hf
+    subst hf
+    have hn' : s.gpr n = t.gpr n := h.gpr n (by simp)
+    have hm : s.mem = t.mem := h.any rfl
+    have hl : ∀ a k, t.load a k = s.load a k := fun a k => by simp only [State.load, hm, h.rd, h.wr]
+    simp only [exec, hl, hn'] at he ⊢
+    split at he
+    · rename_i hc
+      rw [ite_eq_left hc]
+      cases e1 : s.load (t.gpr n + BitVec.ofNat 64 off) 8 with
+      | none => rw [e1] at he; cases he
+      | some v1 =>
+        cases e2 : s.load (t.gpr n + BitVec.ofNat 64 off + 8) 8 with
+        | none => rw [e1, e2] at he; cases he
+        | some v2 =>
+          rw [e1, e2] at he
+          simp only [Option.bind_some, Option.map_some, Option.some.injEq] at he ⊢
+          subst he
+          refine ⟨_, rfl, fun r hr => ?_, fun r hr => by simp at hr, fun c => by simp at c, fun o ho => by simp at ho⟩
+          simp only [Nat.testBit_or, testBit_gbit, Bool.or_eq_true, decide_eq_true_eq] at hr
+          simp only [State.write]
+          rcases hr with rfl | rfl <;> simp
+    · cases he
 
 theorem det_stp {t1 t2 n : Reg} {off : Nat} {F : Fp} (hf : fp xb (.stp t1 t2 n off) = some F) :
     Det xb (.stp t1 t2 n off) F := by
