@@ -38,6 +38,11 @@ import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedTable
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedBridge
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Ecdsa.AArch64.CombLays
+import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+import VerifiedGarbage.Proof.Framework.Semantics
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
+import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 
 /-! # P-521 verification's `[u]G + [v]Q` in 58-bit limbs (AArch64)
 
@@ -405,6 +410,71 @@ theorem slow_D (hc : CfgOk p521) (H : Crv C) (p : In) (hP : onCurve C p.P = true
     rw [a.u, a.w.scalar] at hr
     exact ⟨l, t, he, hs, fun r hr => (untouched_keepN he points_keep.1 points_keep.2 r hr).trans (h.k.gpr r (List.mem_cons_of_mem _ hr)), h.k.mem.trans hm, hx, hz, hr⟩
 
+/-- One instruction that leaks no address. -/
+theorem execBlock_one {i : Instr} {s s' : State} (h : runBlock isa [i] s = some s') (ha : isa.addrs i s = []) :
+    execBlock isa [i] s = some (s', []) := by
+  rw [runBlock_cons] at h
+  have ha' : VG.AArch64.addrs i s = [] := ha
+  cases hx : VG.AArch64.exec i s with
+  | none => rw [hx, runStep] at h; cases h
+  | some y =>
+    rw [hx, runStep_some, runBlock_nil, Option.some.injEq] at h
+    subst h
+    simp only [execBlock, hx, ha']; rfl
+
+/-- Code as a function that keeps its link in `v`, which neither it nor what it calls writes. -/
+theorem D_callVec {σ : Type} {name : String} {v : VReg} {c : Prog isa} {I F : σ → State → Prop}
+    (hk : (instrs c).all (fun i => !vclobbers i v) = true) (h : D c I F)
+    (hI : ∀ x s, I x s → I x (s.callEntry.setV v (ofVDwords (s.callEntry.gpr .x30) (s.callEntry.gpr .x30))))
+    (hF : ∀ x t w, F x t → F x (t.write .x .x30 w)) :
+    D (.call name (.seq (.block [.vop (.dup .d2 v .x30)]) (.seq c (.block [.umov .x .x30 v 0])))) I F := by
+  have dup (s : State) : Exec isa (.block [.vop (.dup .d2 v .x30)]) s [] (s.setV v (ofVDwords (s.gpr .x30) (s.gpr .x30))) :=
+    Exec.block_iff.mpr (execBlock_one (CallLink.run_dup s v .x30) rfl)
+  have umov (s : State) : Exec isa (.block [.umov .x .x30 v 0]) s [] (s.write .x .x30 ((s.v v).extractLsb' 0 64)) :=
+    Exec.block_iff.mpr (execBlock_one (CallLink.run_umov s .x30 v) rfl)
+  have kv {s t s'} (e : Exec isa c s t s') : s'.v v = s.v v := Exec.vec (fun i hi => by simpa using List.all_eq_true.mp hk i hi) e
+  refine ⟨fun x s hi => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂ => ?_⟩
+  · obtain ⟨t, u, e, f⟩ := h.ok x _ (hI x s hi)
+    have h30 : (u.write .x .x30 ((u.v v).extractLsb' 0 64)).gpr .x30 = s.callEntry.gpr .x30 := by
+      rw [RegUpd.gpr_write_self, BitVec.setWidth_eq, kv e, RegUpd.v_setV_self, CallLink.ofVDwords_low]
+    have ret : isa.ret s.callEntry (u.write .x .x30 ((u.v v).extractLsb' 0 64)) = some (u.write .x .x30 ((u.v v).extractLsb' 0 64)) := by
+      simp only [isa, VG.AArch64.ret, h30, ↓reduceIte]
+    exact ⟨_, _, Exec.call (call_callEntry s) (Exec.seq (dup _) (Exec.seq e (umov _))) ret, hF x u _ f⟩
+  · cases e₁ with
+    | call c₁ b₁ _ =>
+      cases e₂ with
+      | call c₂ b₂ _ =>
+        rw [call_callEntry, Option.some.injEq] at c₁ c₂
+        subst c₁ c₂
+        cases b₁ with
+        | seq a₁ b₁ =>
+          cases b₁ with
+          | seq m₁ z₁ =>
+            cases b₂ with
+            | seq a₂ b₂ =>
+              cases b₂ with
+              | seq m₂ z₂ =>
+                obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj ((Exec.block_iff.mp a₁).symm.trans (Exec.block_iff.mp (dup _))))
+                obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj ((Exec.block_iff.mp a₂).symm.trans (Exec.block_iff.mp (dup _))))
+                obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj ((Exec.block_iff.mp z₁).symm.trans (Exec.block_iff.mp (umov _))))
+                obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj ((Exec.block_iff.mp z₂).symm.trans (Exec.block_iff.mp (umov _))))
+                obtain ⟨⟨x, hx⟩, y, hy⟩ := hp
+                obtain ⟨ht, -⟩ := h.ct _ _ _ _ _ _ ⟨⟨x, hI x _ hx⟩, y, hI y _ hy⟩ m₁ m₂
+                exact ⟨by rw [ht], trivial⟩
+
+theorem points_v21 : (instrs Impl.Ecdsa.Verify.AArch64.P521Joint.points).all (fun i => !vclobbers i .v21) = true := by
+  rw [← Code.allInstrs_eq]; lit_decide
+
+theorem slowF_D (hc : CfgOk p521) (H : Crv C) (p : In) (hP : onCurve C p.P = true) (hu : p.u < 2 ^ 521) (hv : p.v < 2 ^ 521) :
+    D slow (fun x t => At p x t) (Fi p) := by
+  refine D_callVec points_v21 (slow_D hc H p hP hu hv) (fun x s h => h.then ?_) fun x t w f => ?_
+  · exact ⟨fun r hr => by
+      simp only [State.setV, State.callEntry]
+      have : r ≠ .x30 ∧ r ≠ .x16 ∧ r ≠ .x17 := by revert r; decide
+      simp only [this, ite_false], rfl, rfl, rfl, rfl, Unch.refl _ _ _⟩
+  · exact ⟨⟨f.scr.x0, f.scr.wr, f.scr.nowrap, f.scr.enc⟩, fun r hr => by
+      simp only [State.write, show r ≠ .x30 by revert r; decide, ite_false]; exact f.un r hr, f.mem, f.x, f.z, f.rep⟩
+
 theorem zero_mul' {C : Curve} (x : Fe C) : 0 * x = 0 := by grind
 
 theorem toM_z {C : Curve} (H : Crv C) {v n : Nat} (h : v < C.p) (hn : n = 9) : v = 0 ↔ toM C.p (2 ^ (64 * n)) v = 0 := by
@@ -438,7 +508,7 @@ theorem points_D (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p52
     · rw [ite_eq_right hz, decide_eq_false fun h => hz (e.mpr h)]; rfl
   · by_cases hz : a.2.2 * a.2.2 * a.2.2 = 0
     · rw [decide_eq_true hz]
-      exact (slow_D hc H p hP hu hv).mono (fun x t h => h.1.1) fun _ _ h => h
+      exact (slowF_D hc H p hP hu hv).mono (fun x t h => h.1.1) fun _ _ h => h
     · rw [decide_eq_false hz]
       refine D.nil fun x t ⟨⟨k, q⟩, _⟩ => ?_
       have w := k.now hc
