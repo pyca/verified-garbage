@@ -527,6 +527,10 @@ pub mod proto {
     pub fn x2_20x(s: &mut X2) {
         unsafe { crate::arch::proto::x2_20x(s.0.as_mut_ptr()) }
     }
+    /// As `x2_20x`, rotation amounts by splats.
+    pub fn x2_20s(s: &mut X2) {
+        unsafe { crate::arch::proto::x2_20s(s.0.as_mut_ptr()) }
+    }
     /// Applies the permutation to one state, with the verified scalar code.
     pub fn scalar(s: &mut [u64; 25]) {
         let mut scratch = [0u64; 32];
