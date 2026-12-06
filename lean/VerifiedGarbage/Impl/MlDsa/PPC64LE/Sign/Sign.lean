@@ -298,7 +298,7 @@ def setKappa (r : Nat) : List Instr :=
 /-- `y[r]` and `ŷ[r] = NTT(y[r])`. -/
 def maskR (r : Nat) : Prog isa :=
   .seq (.block (setKappa r)) (.seq (maskAt P p.γ₁ (yP p r))
-    (.seq (copy .r31 (oP (5 + p.k + r)) .r31 (oP (5 + p.k + p.ℓ + r)) 1024) (nttAt P (yhP p r))))
+    (.seq (copyW (.r31, oP (5 + p.k + r)) (.r31, oP (5 + p.k + p.ℓ + r)) 128) (nttAt P (yhP p r))))
 
 /-- `w[i] = NTT⁻¹(∑_j Â[i, j] ŷ[j])`. -/
 def rowW (i : Nat) : Prog isa :=
@@ -325,11 +325,11 @@ def r0R (i : Nat) : Prog isa :=
     (.seq (lowBitsAt P (wP p i) p.γ₂ t2P) (normAt P t2P (p.γ₂ - p.β)))))
 
 /-- `ct₀[i] = NTT⁻¹(ĉ t̂₀[i])` and its norm, `-ct₀[i] = (ct₀[i] - ct₀[i]) - ct₀[i]`
-(in `T4`; the slots of `w` are too far into `scratch` for `copy`'s offsets),
+(in `T4`),
 `w[i] - cs₂[i] + ct₀[i]` (in `w[i]`), and `h[i] = MakeHint(-ct₀[i], w[i] - cs₂[i] + ct₀[i])`. -/
 def hR (i : Nat) : Prog isa :=
   .seq (mulAt P t3P cP (t0P p i)) (.seq (invNttAt P t3P) (.seq (normAt P t3P p.γ₂)
-    (.seq (copy .r31 (oP 3) .r31 (oP 4) 1024) (.seq (subAt P t4P t3P) (.seq (subAt P t4P t3P)
+    (.seq (copyW (.r31, oP 3) (.r31, oP 4) 128) (.seq (subAt P t4P t3P) (.seq (subAt P t4P t3P)
       (.seq (addAt P (wP p i) t3P) (makeHintAt P t4P (wP p i) p.γ₂ (hP i))))))))
 
 /-- `r24 ← r24 ∧ (r26 ≤ ω)`: `r26 - (ω + 1)` is negative exactly then. -/

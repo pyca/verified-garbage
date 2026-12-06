@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.MlDsa.Sign.Mem
+import VerifiedGarbage.Proof.MlDsa.PPC64LE.Copy
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Mono
 import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
@@ -17,6 +18,7 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
 meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.Sign.Decode
 meta import VerifiedGarbage.Proof.MlDsa.Sign.Iter
 meta import VerifiedGarbage.Proof.MlDsa.Sign.Mem
+meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.Copy
 meta import VerifiedGarbage.Proof.MlDsa.KeyGen.Rest
 meta import VerifiedGarbage.Proof.MlKem.KPke
 meta import VerifiedGarbage.Proof.MlKem.Mem
@@ -49,10 +51,11 @@ namespace VG.Proof.MlDsa.PPC64LE.Sign
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
 open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of taint31 polyIs_keepW
-  bytes_keepW copyS hashLay hashLay_ptr hashS hashS_tr pieceS ix_ne1 shake31)
+  bytes_keepW hashLay hashLay_ptr hashS hashS_tr pieceS ix_ne1 shake31)
 open VG.Impl.MlDsa.PPC64LE.Sign
+open VG.Impl.MlDsa.PPC64LE (copyW)
 open VG.Impl.MlDsa.PPC64LE.KeyGen (seqR callAt)
-open VG.Impl.MlKem.PPC64LE (copy hash)
+open VG.Impl.MlKem.PPC64LE (hash)
 open VG.Spec.MlDsa
 open VG.Proof.MlDsa.Sign (aF s1F s2F t0F yF yhF wF w1F ctF amat Rej)
 open VG.Spec.Sha3 (bytesAt)
@@ -262,11 +265,39 @@ theorem setKappa_ok {σ s : State} {t ny nyh nw nh r : Nat} (h : IC p STK σ t n
 
 end
 
-/-! ## Taint checks for any offsets -/
+/-! ## Copies of polynomials -/
 
-/-- The taint check of a copy within `scratch` does not depend on its offsets. -/
-theorem copy_taint (so dO len : Nat) : (VG.PPC64LE.taint.check (Taint.ofRegs [.r31]) (copy .r31 so .r31 dO len)
-    (VG.Taint.hintOf VG.PPC64LE.taint (Taint.ofRegs [.r31]) (copy .r31 0 .r31 0 1))).isSome = true := rfl
+/-- A polynomial (1024 bytes) copied by doublewords: what `copyS` says of a
+copy by bytes. -/
+theorem copyPS {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site L Wb STK s) {sb db : Reg}
+    {so dO : Nat} (ps : PtrIn L (sb, so) 1024) (pd : PtrIn L (db, dO) 1024) (wd : ix db ∈ Wb)
+    (hse : so < 2 ^ 31) (hde : dO < 2 ^ 31) (hd : sepB L.sizes (tri (sb, so) 1024) (tri (db, dO) 1024) = true) :
+    WP isa (copyW (sb, so) (db, dO) 128) s fun s' =>
+      Kept (L.RL [tri (db, dO) 1024]) s s' ∧
+        bytesAt s'.mem (lpa L (db, dO)) 1024 = bytesAt s.mem (lpa L (sb, so)) 1024 := by
+  have hsb := KeyGen.baseReg_of ps.1
+  have hdb := KeyGen.baseReg_of pd.1
+  have cr := hs.crE ps
+  have cw := hs.cwE pd wd
+  have dj := hs.dE hd (.inr wd)
+  have gs := hs.base hsb
+  have gd := hs.base hdb
+  refine WP.mono (copyW_ok (KeyGen.base_pres hsb) (KeyGen.base_pres hdb) hse hde (by decide) (by decide)
+    (by rw [gs]; exact cr) (by rw [gd]; exact cw) (by rw [gs, gd]; exact dj)) fun s' ⟨k, b⟩ => ?_
+  rw [gd] at k b
+  rw [gs] at b
+  exact ⟨k, b⟩
+
+/-- Two runs of a copy of a polynomial within `scratch` leak the same. -/
+theorem copyP_rel {p : Params} {STK : Nat} {I : State → State → Prop} (hI : ∀ σ s, I σ s → SC2 p STK σ s)
+    {so dO : Nat} (hso : so < 2 ^ 31) (hdo : dO < 2 ^ 31) :
+    RelCT isa (Rel2 (SPre p STK) (sPub p) I) (copyW (.r31, so) (.r31, dO) 128) fun _ _ => True :=
+  rel_of (RelCT.exists_ fun σ => copyW_tr (by decide) (by decide) (by decide) hso hdo (by decide)
+      (P := fun x y => Two (slay2 p STK σ) sWb2 STK x y) fun x y h =>
+        ⟨h.2.2, h.r31 _ (List.mem_singleton_self _), h.r31 _ (List.mem_singleton_self _)⟩)
+    fun σ₁ _ _ _ _ _ pub h₁ h₂ => ⟨σ₁, sc2_twoL pub (hI _ _ h₁) (hI _ _ h₂)⟩
+
+/-! ## Taint checks for any offsets -/
 
 theorem setKappa_taint (r : Nat) : (VG.PPC64LE.taint.check (Taint.ofRegs [.r31]) (.block (setKappa r))
     (VG.Taint.hintOf VG.PPC64LE.taint (Taint.ofRegs [.r31]) (.block (setKappa 0)))).isSome = true := rfl
@@ -329,12 +360,14 @@ theorem mask_piece {t r : Nat} (hr : r < p.ℓ) :
 omit hP hS in
 theorem copyY_piece {t r : Nat} (hr : r < p.ℓ) :
     SPiece p STK (fun σ s => IC p STK σ t (r + 1) r 0 0 s) (M3 p STK t r)
-      (copy .r31 (oP (5 + p.k + r)) .r31 (oP (5 + p.k + p.ℓ + r)) 1024) := by
+      (copyW (.r31, oP (5 + p.k + r)) (.r31, oP (5 + p.k + p.ℓ + r)) 128) := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
-  refine ⟨fun σ s _ h => ?_, srel2 (fun σ s h => h.l.k.sc) (copy_taint _ _ _)⟩
-  refine WP.mono (copyS h.l.k.sc.site (sb := .r31) (so := oP (5 + p.k + r)) (db := .r31)
-    (dO := oP (5 + p.k + p.ℓ + r)) (len := 1024) ⟨sptr_ok rfl (by slt hF), by ssep hF⟩
-    ⟨sptr_ok rfl (by slt hF), by ssep hF⟩ (by decide) (by slt hF) (by slt hF) (by decide) (by decide) (by ssep hF))
+  have h1 : oP (5 + p.k + r) < 2 ^ 31 := Nat.lt_of_lt_of_le (show _ < 32768 by slt hF) (by decide)
+  have h2 : oP (5 + p.k + p.ℓ + r) < 2 ^ 31 := Nat.lt_of_lt_of_le (show _ < 32768 by slt hF) (by decide)
+  refine ⟨fun σ s _ h => ?_, copyP_rel (fun σ s h => h.l.k.sc) h1 h2⟩
+  refine WP.mono (copyPS h.l.k.sc.site (sb := .r31) (so := oP (5 + p.k + r)) (db := .r31)
+    (dO := oP (5 + p.k + p.ℓ + r)) ⟨sptr_ok rfl (by slt hF), by ssep hF⟩
+    ⟨sptr_ok rfl (by slt hF), by ssep hF⟩ (by decide) h1 h2 (by ssep hF))
     fun s' ⟨k', b'⟩ => ⟨h.keep k' (by ssep hF [icChk, ikChk, sc2Chk, yBase, yhBase, wBase, s1Base, nSec])
       (k'.cs .r25 (by decide)) (k'.cs .r27 (by decide)), ?_⟩
   exact Proof.MlDsa.Sign.polyIs_of_bytes b' (h.y r (by omega_using []))
@@ -702,10 +735,9 @@ namespace VG.Proof.MlDsa.PPC64LE.Sign
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
 open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of polyIs_keepW Regs2
-  copyS zx and24_ok Callee)
+  zx and24_ok Callee)
 open VG.Impl.MlDsa.PPC64LE.Sign
 open VG.Impl.MlDsa.PPC64LE.KeyGen (callAt and24)
-open VG.Impl.MlKem.PPC64LE (copy)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
