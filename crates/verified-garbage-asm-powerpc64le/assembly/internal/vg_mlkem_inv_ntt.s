@@ -97,6 +97,12 @@ vg_mlkem_inv_ntt:
 	mtvsrd 47, %r12
 	vsldoi %v13, %v14, %v13, 8
 	vsldoi %v13, %v13, %v15, 8
+	vadduwm %v14, %v0, %v0
+	vadduwm %v16, %v14, %v14
+	vadduwm %v17, %v16, %v16
+	vadduwm %v18, %v17, %v17
+	vadduwm %v18, %v18, %v18
+	vadduwm %v18, %v18, %v18
 	li %r7, 1008
 	li %r5, 0
 	li %r10, 32
@@ -110,20 +116,16 @@ vg_mlkem_inv_ntt:
 	vperm %v6, %v9, %v8, %v2
 	vperm %v7, %v9, %v8, %v3
 	vadduwm %v10, %v6, %v7
-	vadduwm %v7, %v7, %v0
+	vadduwm %v7, %v7, %v18
 	vsubuwm %v7, %v7, %v6
-	vsubuwm %v6, %v10, %v0
-	vminuw %v6, %v10, %v6
 	vmuleuw %v8, %v7, %v5
 	vmulouw %v9, %v7, %v5
 	vperm %v8, %v8, %v9, %v1
 	vmuluwm %v9, %v7, %v4
 	vmuluwm %v8, %v8, %v0
 	vsubuwm %v8, %v9, %v8
-	vsubuwm %v9, %v8, %v0
-	vminuw %v8, %v8, %v9
-	vperm %v9, %v6, %v8, %v2
-	vperm %v10, %v6, %v8, %v3
+	vperm %v9, %v10, %v8, %v2
+	vperm %v10, %v10, %v8, %v3
 	stxvd2x 41, %r3, %r6
 	stxvd2x 42, %r3, %r5
 	addi %r5, %r5, 32
@@ -146,19 +148,15 @@ vg_mlkem_inv_ntt:
 	lxvd2x 38, %r3, %r5
 	lxvd2x 39, %r3, %r6
 	vadduwm %v10, %v6, %v7
-	vadduwm %v7, %v7, %v0
+	vadduwm %v7, %v7, %v18
 	vsubuwm %v7, %v7, %v6
-	vsubuwm %v6, %v10, %v0
-	vminuw %v6, %v10, %v6
 	vmuleuw %v8, %v7, %v5
 	vmulouw %v9, %v7, %v5
 	vperm %v8, %v8, %v9, %v1
 	vmuluwm %v9, %v7, %v4
 	vmuluwm %v8, %v8, %v0
 	vsubuwm %v8, %v9, %v8
-	vsubuwm %v9, %v8, %v0
-	vminuw %v8, %v8, %v9
-	stxvd2x 38, %r3, %r5
+	stxvd2x 42, %r3, %r5
 	stxvd2x 40, %r3, %r6
 	addi %r5, %r5, 16
 	addi %r6, %r6, 16
@@ -173,7 +171,7 @@ vg_mlkem_inv_ntt:
 	addi %r0, %r9, -1024
 	cmpldi %cr0, %r0, 0
 	bne %cr0, 21b
-	vspltisw %v14, 0
+	vspltisw %v19, 0
 	lis %r11, 0
 	ori %r11, %r11, 3303
 	rldicr %r11, %r11, 32, 31
@@ -186,7 +184,7 @@ vg_mlkem_inv_ntt:
 	ori %r12, %r12, 3303
 	mtvsrd 36, %r11
 	mtvsrd 47, %r12
-	vsldoi %v4, %v14, %v4, 8
+	vsldoi %v4, %v19, %v4, 8
 	vsldoi %v4, %v4, %v15, 8
 	lis %r11, -512
 	ori %r11, %r11, 10079
@@ -200,7 +198,7 @@ vg_mlkem_inv_ntt:
 	ori %r12, %r12, 10079
 	mtvsrd 37, %r11
 	mtvsrd 47, %r12
-	vsldoi %v5, %v14, %v5, 8
+	vsldoi %v5, %v19, %v5, 8
 	vsldoi %v5, %v5, %v15, 8
 	li %r5, 0
 	li %r10, 64

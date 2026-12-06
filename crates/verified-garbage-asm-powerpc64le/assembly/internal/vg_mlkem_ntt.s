@@ -97,6 +97,12 @@ vg_mlkem_ntt:
 	mtvsrd 47, %r12
 	vsldoi %v13, %v14, %v13, 8
 	vsldoi %v13, %v13, %v15, 8
+	vadduwm %v14, %v0, %v0
+	vadduwm %v16, %v14, %v14
+	vadduwm %v17, %v16, %v16
+	vadduwm %v18, %v17, %v17
+	vadduwm %v18, %v18, %v18
+	vadduwm %v18, %v18, %v18
 	li %r7, 8
 	li %r9, 512
 20:
@@ -117,15 +123,9 @@ vg_mlkem_ntt:
 	vmuluwm %v9, %v7, %v4
 	vmuluwm %v8, %v8, %v0
 	vsubuwm %v8, %v9, %v8
-	vsubuwm %v9, %v8, %v0
-	vminuw %v8, %v8, %v9
-	vadduwm %v9, %v6, %v0
-	vsubuwm %v9, %v9, %v8
-	vsubuwm %v10, %v9, %v0
-	vminuw %v7, %v9, %v10
-	vadduwm %v9, %v6, %v8
-	vsubuwm %v10, %v9, %v0
-	vminuw %v6, %v9, %v10
+	vadduwm %v9, %v6, %v14
+	vsubuwm %v7, %v9, %v8
+	vadduwm %v6, %v6, %v8
 	stxvd2x 38, %r3, %r5
 	stxvd2x 39, %r3, %r6
 	addi %r5, %r5, 16
@@ -158,15 +158,25 @@ vg_mlkem_ntt:
 	vmuluwm %v9, %v7, %v4
 	vmuluwm %v8, %v8, %v0
 	vsubuwm %v8, %v9, %v8
-	vsubuwm %v9, %v8, %v0
-	vminuw %v8, %v8, %v9
-	vadduwm %v9, %v6, %v0
-	vsubuwm %v9, %v9, %v8
-	vsubuwm %v10, %v9, %v0
-	vminuw %v7, %v9, %v10
-	vadduwm %v9, %v6, %v8
-	vsubuwm %v10, %v9, %v0
-	vminuw %v6, %v9, %v10
+	vadduwm %v9, %v6, %v14
+	vsubuwm %v7, %v9, %v8
+	vadduwm %v6, %v6, %v8
+	vsubuwm %v10, %v6, %v17
+	vminuw %v6, %v6, %v10
+	vsubuwm %v10, %v6, %v16
+	vminuw %v6, %v6, %v10
+	vsubuwm %v10, %v6, %v14
+	vminuw %v6, %v6, %v10
+	vsubuwm %v10, %v6, %v0
+	vminuw %v6, %v6, %v10
+	vsubuwm %v10, %v7, %v17
+	vminuw %v7, %v7, %v10
+	vsubuwm %v10, %v7, %v16
+	vminuw %v7, %v7, %v10
+	vsubuwm %v10, %v7, %v14
+	vminuw %v7, %v7, %v10
+	vsubuwm %v10, %v7, %v0
+	vminuw %v7, %v7, %v10
 	vperm %v8, %v6, %v7, %v2
 	vperm %v9, %v6, %v7, %v3
 	stxvd2x 40, %r3, %r5

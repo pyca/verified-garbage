@@ -68,10 +68,14 @@ def saveRegs (b : Reg) (off : Nat) : List Instr := [.store .d .r14 b off, .store
 The coefficients, `u32`s, are in vectors of four, as `lxvd2x` loads them:
 words `1, 0, 3, 2` of a vector (most significant first) are coefficients
 `j, …, j + 3` (`swapDwords`). A product by a zeta `z` is Shoup's
-(`mulZ`): with `z' = ⌊z · 2³² / q⌋` (`zetaPrime`), `a·z - ⌊a·z' / 2³²⌋·q`
+(`mulZL`): with `z' = ⌊z · 2³² / q⌋` (`zetaPrime`), `a·z - ⌊a·z' / 2³²⌋·q`
 (the high word of each product from `vmuleuw`/`vmulouw`, gathered by
-`vperm`) is less than `2q` for `a < q`, congruent to `a·z`; every sum or
-difference less than `2q` is reduced by `min(x, x - q)` (`vminuw`).
+`vperm`) is less than `2q` for any `a`, congruent to `a·z`, and computed
+exactly when `a·z < 2³²`. The butterflies do not reduce: a layer adds less
+than `2q` to every coefficient (`v6 + t` and `v6 + 2q - t`), so that the
+coefficients of `f`, below `q`, are below `13q` before the last layer, which
+reduces its results, below `15q`, by `min(x, x - k)` (`vminuw`) for
+`k = 8q, 4q, 2q, q` (`vred`).
 
 The table of constants `VG_MLKEM_NTT_PPC64LE_ZETAS` (`ztbl`) holds, as its
 doubleword `k < 128`, `ζ'_k · 2³² + ζ_k`, which `lxvd2xTbl` at offset `8k`
@@ -84,7 +88,8 @@ zetas picked from the table's vector (`PW`, `PWP`), and regrouped back.
 
 The constant vectors: `q` (`v0`), the high-word gathering control (`v1`),
 the regrouping controls (`v2`, `v3`) and the zeta picking controls (`v12`,
-`v13`), built from GPRs (`pair`, through `v14`, zero). `r3` = `f` and
+`v13`), built from GPRs (`pair`, through `v14`, zero), then the multiples
+`2q`, `4q`, `8q` and `64q` of `q` (`v14`, `v16`, `v17`, `v18`). `r3` = `f` and
 `r4` = the table's address throughout; `r5` and `r6` are the offsets of the two
 vectors of a butterfly, `r7` that of the table's next pair, `r9` is `4·len`,
 `r10` counts a block's vector butterflies. No nonvolatile register is
@@ -108,18 +113,30 @@ def zhead : List Instr := [.mflr .r0, .adrSym .r4 zSym, .mtlr .r0]
 /-- The table's entries `k` and `k + 1` into `v11`, at the offset `r7 = 8k`. -/
 def zload : Instr := .lxvd2xTbl .v11 .r4 .r7 zSym ztbl
 
-/-- `v8 := t = mulZ(v7)` with the zeta in `v4` and `ζ'` in `v5`. -/
-def mulZ : List Instr :=
+/-- `v8 := t`, Shoup's product of `v7` by the zeta in `v4` (`ζ'` in `v5`),
+not reduced: below `2q`. -/
+def mulZL : List Instr :=
   [.vop (.mulu false true .v8 .v7 .v5), .vop (.mulu true true .v9 .v7 .v5),
    .vop (.perm .v8 .v8 .v9 .v1), .vop (.muluwm .v9 .v7 .v4), .vop (.muluwm .v8 .v8 .v0),
-   .vop (.sub true .v8 .v9 .v8), .vop (.sub true .v9 .v8 .v0), .vop (.minu true .v8 .v8 .v9)]
+   .vop (.sub true .v8 .v9 .v8)]
+
+/-- `v8 := t = mulZ(v7)`, reduced below `q`. -/
+def mulZ : List Instr := mulZL ++ [.vop (.sub true .v9 .v8 .v0), .vop (.minu true .v8 .v8 .v9)]
 
 /-- The butterflies on `v6` and `v7` with the zeta in `v4` (`ζ'` in `v5`):
-`t = ζ·v7`, then `v7 = v6 - t`, `v6 = v6 + t`, reduced. -/
-def vbfly : List Instr := mulZ ++
-  [.vop (.add false .v9 .v6 .v0), .vop (.sub true .v9 .v9 .v8), .vop (.sub true .v10 .v9 .v0),
-   .vop (.minu true .v7 .v9 .v10),
-   .vop (.add false .v9 .v6 .v8), .vop (.sub true .v10 .v9 .v0), .vop (.minu true .v6 .v9 .v10)]
+`t = ζ·v7` below `2q`, then `v7 = v6 + 2q - t`, `v6 = v6 + t`, not reduced
+(`2q` in `v14`). -/
+def vbfly : List Instr := mulZL ++
+  [.vop (.add false .v9 .v6 .v14), .vop (.sub true .v7 .v9 .v8), .vop (.add false .v6 .v6 .v8)]
+
+/-- `x ← x mod q` for `x < 16q`: `min(x, x - k)` for `k = 8q, 4q, 2q, q` (in
+`v17`, `v16`, `v14`, `v0`), through `v10`. -/
+def vred (x : VReg) : List Instr :=
+  [.vop (.sub true .v10 x .v17), .vop (.minu true x x .v10), .vop (.sub true .v10 x .v16), .vop (.minu true x x .v10),
+   .vop (.sub true .v10 x .v14), .vop (.minu true x x .v10), .vop (.sub true .v10 x .v0), .vop (.minu true x x .v10)]
+
+/-- The butterflies, reduced below `q`, for `v6` and `v7` below `13q`. -/
+def vbflyR : List Instr := vbfly ++ vred .v6 ++ vred .v7
 
 /-- A vector butterfly of a layer with `len ≥ 4`, on `[r3 + r5]` and `[r3 + r6]`. -/
 def vbflyBody : List Instr :=
@@ -143,7 +160,7 @@ def vlayerCode : Prog isa :=
 def vbfly2Body : List Instr :=
   [zload, .vop (.perm .v4 .v11 .v11 .v12), .vop (.perm .v5 .v11 .v11 .v13),
    .addi .r6 .r5 16, .lxvd2x .v8 .r3 .r5, .lxvd2x .v9 .r3 .r6,
-   .vop (.perm .v6 .v8 .v9 .v2), .vop (.perm .v7 .v8 .v9 .v3)] ++ vbfly ++
+   .vop (.perm .v6 .v8 .v9 .v2), .vop (.perm .v7 .v8 .v9 .v3)] ++ vbflyR ++
   [.vop (.perm .v8 .v6 .v7 .v2), .vop (.perm .v9 .v6 .v7 .v3),
    .stxvd2x .v8 .r3 .r5, .stxvd2x .v9 .r3 .r6, .addi .r5 .r5 32, .addi .r7 .r7 16, .subi .r10 .r10 1]
 
@@ -156,18 +173,21 @@ def ctlHi2 : BitVec 128 := 0x08090a0b0c0d0e0f18191a1b1c1d1e1f
 def ctlPw : BitVec 128 := 0x0405060704050607_0c0d0e0f0c0d0e0f
 def ctlPwp : BitVec 128 := 0x0001020300010203_08090a0b08090a0b
 
-/-- `d := v`, through `r11`, `r12` and `v15`, with `v14` zero. -/
-def vconst (d : VReg) (v : BitVec 128) : List Instr :=
+/-- `d := v`, through `r11`, `r12` and `v15`, with `z` zero. -/
+def vconst (d : VReg) (v : BitVec 128) (z : VReg := .v14) : List Instr :=
   Impl.Vector.PPC64LE.const64 .r11 (v.extractLsb' 64 64) ++ Impl.Vector.PPC64LE.const64 .r12 (v.extractLsb' 0 64) ++
-    Impl.Vector.PPC64LE.pair d .v15 .v14 .r11 .r12
+    Impl.Vector.PPC64LE.pair d .v15 z .r11 .r12
 
 /-- `q` in every word. -/
 def qVec : BitVec 128 := 0x00000d0100000d0100000d0100000d01
 
-/-- The constants. -/
+/-- The constants, and `2q`, `4q`, `8q` and `64q` in every word of `v14`, `v16`,
+`v17` and `v18`. -/
 def vconsts : List Instr :=
   [.vop (.splatImm true .v14 0)] ++ vconst .v0 qVec ++ vconst .v1 ctlHi ++ vconst .v2 ctlLo ++
-    vconst .v3 ctlHi2 ++ vconst .v12 ctlPw ++ vconst .v13 ctlPwp
+    vconst .v3 ctlHi2 ++ vconst .v12 ctlPw ++ vconst .v13 ctlPwp ++
+    [.vop (.add false .v14 .v0 .v0), .vop (.add false .v16 .v14 .v14), .vop (.add false .v17 .v16 .v16),
+     .vop (.add false .v18 .v17 .v17), .vop (.add false .v18 .v18 .v18), .vop (.add false .v18 .v18 .v18)]
 
 def ntt : Prog isa :=
   .seq (.block (zhead ++ vconsts ++ ([.li .r7 8, .li .r9 512] : List Instr)))
@@ -182,20 +202,23 @@ second block's coefficients in words `0, 1` so that the table's vector's
 words `1` and `3`, `ζₖ` and `ζₖ₊₁`, are the second and the first block's
 zetas), then the layers with `len ≥ 4` (`r9 = 4·len` doubled until it is
 1024), then every coefficient times `3303` by the same Shoup product, with
-`3303` in `v4` and `⌊3303 · 2³² / q⌋` in `v5`. An inverse butterfly is
-`x + y` reduced by `min`, and `ζ·(y + q - x)` (`mulZ`, whose input may be
-below `2q`). -/
+`3303` in `v4` and `⌊3303 · 2³² / q⌋` in `v5`, reduced below `q` (`mulZ`).
+An inverse butterfly is `x + y` and `ζ·(y + 64q - x)`, below `2q`
+(`mulZL`), not reduced: from coefficients below `q`, those of layer `ℓ`
+(from 1) are below `2^(ℓ-1)·q ≤ 64q`, so that `y + 64q - x` does not wrap
+around, and the last layer's below `128q`, whose products by `3303` are
+below `2³²`. -/
 
 /-- The inverse butterflies on `v6` and `v7` with the zeta in `v4` (`ζ'` in
-`v5`): `v6 := (v6 + v7) mod q`, `v8 := ζ·(v7 - v6) mod q`. -/
+`v5`), not reduced: `v10 := v6 + v7`, `v8 := ζ·(v7 + 64q - v6)` below `2q`
+(`64q` in `v18`). -/
 def vibfly : List Instr :=
-  [.vop (.add false .v10 .v6 .v7), .vop (.add false .v7 .v7 .v0), .vop (.sub true .v7 .v7 .v6),
-   .vop (.sub true .v6 .v10 .v0), .vop (.minu true .v6 .v10 .v6)] ++ mulZ
+  [.vop (.add false .v10 .v6 .v7), .vop (.add false .v7 .v7 .v18), .vop (.sub true .v7 .v7 .v6)] ++ mulZL
 
 /-- A vector inverse butterfly of a layer with `len ≥ 4`, on `[r3 + r5]` and `[r3 + r6]`. -/
 def vibflyBody : List Instr :=
   [.lxvd2x .v6 .r3 .r5, .lxvd2x .v7 .r3 .r6] ++ vibfly ++
-  [.stxvd2x .v6 .r3 .r5, .stxvd2x .v8 .r3 .r6, .addi .r5 .r5 16, .addi .r6 .r6 16, .subi .r10 .r10 1]
+  [.stxvd2x .v10 .r3 .r5, .stxvd2x .v8 .r3 .r6, .addi .r5 .r5 16, .addi .r6 .r6 16, .subi .r10 .r10 1]
 
 /-- A block: its zeta and `ζ'` splatted, then `len / 4` vector inverse butterflies. -/
 def viblockCode : Prog isa :=
@@ -215,7 +238,7 @@ def vibfly2Body : List Instr :=
   [zload, .vop (.perm .v4 .v11 .v11 .v12), .vop (.perm .v5 .v11 .v11 .v13),
    .addi .r6 .r5 16, .lxvd2x .v8 .r3 .r5, .lxvd2x .v9 .r3 .r6,
    .vop (.perm .v6 .v9 .v8 .v2), .vop (.perm .v7 .v9 .v8 .v3)] ++ vibfly ++
-  [.vop (.perm .v9 .v6 .v8 .v2), .vop (.perm .v10 .v6 .v8 .v3),
+  [.vop (.perm .v9 .v10 .v8 .v2), .vop (.perm .v10 .v10 .v8 .v3),
    .stxvd2x .v9 .r3 .r6, .stxvd2x .v10 .r3 .r5, .addi .r5 .r5 32, .subi .r7 .r7 16, .subi .r10 .r10 1]
 
 /-- `[r3 + r5] ← [r3 + r5] · 3303 mod q`, four coefficients at a time. -/
@@ -231,7 +254,7 @@ def nttInv : Prog isa :=
     (.seq (.loop (.block vibfly2Body) (.nonzero .d .r10))
     (.seq (.block [.li .r7 504, .li .r9 16])
     (.seq (.loop vilayerCode (.nonzero .d .r0))
-    (.seq (.block ([.vop (.splatImm true .v14 0)] ++ vconst .v4 fVec ++ vconst .v5 fpVec ++
+    (.seq (.block ([.vop (.splatImm true .v19 0)] ++ vconst .v4 fVec .v19 ++ vconst .v5 fpVec .v19 ++
         ([.li .r5 0, .li .r10 64] : List Instr)))
       (.loop (.block vscaleBody) (.nonzero .d .r10))))))
 

@@ -64,6 +64,10 @@ vg_mlkem768_keygen:
 	vxor %v13, %v13, %v13
 	vxor %v14, %v14, %v14
 	vxor %v15, %v15, %v15
+	vxor %v16, %v16, %v16
+	vxor %v17, %v17, %v17
+	vxor %v18, %v18, %v18
+	vxor %v19, %v19, %v19
 	blr
 
 vg_mlkem768_encaps:
@@ -126,6 +130,10 @@ vg_mlkem768_encaps:
 	vxor %v13, %v13, %v13
 	vxor %v14, %v14, %v14
 	vxor %v15, %v15, %v15
+	vxor %v16, %v16, %v16
+	vxor %v17, %v17, %v17
+	vxor %v18, %v18, %v18
+	vxor %v19, %v19, %v19
 	blr
 
 vg_mlkem768_encaps_h:
@@ -188,6 +196,10 @@ vg_mlkem768_encaps_h:
 	vxor %v13, %v13, %v13
 	vxor %v14, %v14, %v14
 	vxor %v15, %v15, %v15
+	vxor %v16, %v16, %v16
+	vxor %v17, %v17, %v17
+	vxor %v18, %v18, %v18
+	vxor %v19, %v19, %v19
 	blr
 
 vg_mlkem768_decaps:
@@ -250,6 +262,10 @@ vg_mlkem768_decaps:
 	vxor %v13, %v13, %v13
 	vxor %v14, %v14, %v14
 	vxor %v15, %v15, %v15
+	vxor %v16, %v16, %v16
+	vxor %v17, %v17, %v17
+	vxor %v18, %v18, %v18
+	vxor %v19, %v19, %v19
 	blr
 
 vg_mlkem768_check_ek:
