@@ -8,10 +8,13 @@ public import VerifiedGarbage.Impl.Sha3.X86.Stream
 
 `sampleNTT(seed, a, scratch) -> eax`: SHAKE128 of the 34 bytes at `seed`,
 by the verified `vg_keccak_absorb`, `vg_keccak_pad` and `vg_keccak_squeeze`
-from the all-zero state, squeezing 840 bytes (the `3 · 280` bytes of
-`minIterations = 280` iterations) at once; then the 280 iterations of the
-loop of Algorithm 7 on them, which stop accepting coefficients once there
-are 256. Returns 1 if there are 256, and 0 if not.
+from the all-zero state, squeezing 504 bytes (three blocks: the `3 · 168`
+bytes of 168 iterations) at once; then the 168 iterations of the loop of
+Algorithm 7 on them, which stop accepting coefficients once there are 256.
+Fewer than 256 coefficients after them is rare (a few in a thousand seeds):
+then it starts again from the all-zero state, squeezing 840 bytes (the
+`3 · 280` bytes of `minIterations = 280` iterations) and running the 280
+iterations of the loop on them. Returns 1 if there are 256, and 0 if not.
 
 It saves its caller's `ebx`, `esi`, `edi` and `ebp` in a frame of 16 bytes
 (`leaf`), and keeps `esi` = `scratch` across the calls (which preserve it).
@@ -19,7 +22,7 @@ Each call pushes its arguments (in registers) in a frame of its own, popped
 into `eax` when it returns (`callWith`). `scratch` (2048 bytes) is laid out
 as:
 
-* `[0, 840)`: the SHAKE128 output;
+* `[0, 840)`: the SHAKE128 output (504 bytes of it in the first try);
 * `[840, 1040)`: the Keccak state;
 * `[1040, 1680)`: the Keccak functions' working space.
 
@@ -66,10 +69,10 @@ def smpPadArgs : List Instr :=
     .mov .edx (.imm 34), .mov .ebx (.imm 0x1f), .mov .edi (.reg .esi),
     .alu .add .edi (.imm (BitVec.ofNat 32 smpWk))]
 
-/-- `squeeze(state, 168, 0, scratch, 840, work)`'s arguments. -/
-def smpSqueezeArgs : List Instr :=
+/-- `squeeze(state, 168, 0, scratch, len, work)`'s arguments. -/
+def smpSqueezeArgs (len : Nat) : List Instr :=
   [.mov .eax (.reg .esi), .alu .add .eax (.imm (BitVec.ofNat 32 smpSt)), .mov .ecx (.imm 168),
-    .mov .edx (.imm 0), .mov .ebx (.reg .esi), .mov .ebp (.imm 840), .mov .edi (.reg .esi),
+    .mov .edx (.imm 0), .mov .ebx (.reg .esi), .mov .ebp (.imm (BitVec.ofNat 32 len)), .mov .edi (.reg .esi),
     .alu .add .edi (.imm (BitVec.ofNat 32 smpWk))]
 
 /-- The candidates of the chunk at `esi`: `d₁` in `eax`, `d₂` in `ebx`; then compare the
@@ -91,24 +94,30 @@ def smpBody : Prog isa :=
     (.ite .b (smpAccept .ebx) (.block [])))) (.block []))
     (.block [.alu .add .esi (.imm 3), .alu .sub .ebp (.imm 1)])
 
-/-- `esi = scratch`, `edi = a`, `ecx = 0`, `ebp = 280`. -/
-def smpLoopInit : List Instr :=
-  [.mov .edi (.mem (at_ .esp 24)), .mov .ecx (.imm 0), .mov .ebp (.imm 280)]
+/-- `esi = scratch`, `edi = a`, `ecx = 0`, `ebp = N`. -/
+def smpLoopInit (N : Nat) : List Instr :=
+  [.mov .edi (.mem (at_ .esp 24)), .mov .ecx (.imm 0), .mov .ebp (.imm (BitVec.ofNat 32 N))]
 
 /-- 1 if there are 256 coefficients, 0 otherwise. -/
 def smpEnd : List Instr := [.mov .eax (.reg .ecx), .shift .shr .eax 8]
 
-def sampleNTT : Prog isa :=
-  leaf <|
+/-- From the all-zero state, the `N` iterations of the loop on the first `3 · N` bytes of
+the SHAKE128 output of the seed. -/
+def smpTry (N : Nat) : Prog isa :=
   .seq (.block [.mov .esi (.mem (at_ .esp 28))]) <|
   .seq (zeroSt smpSt) <|
   .seq (.block smpAbsorbArgs) <|
   .seq (callWith [.edi, .ebp, .ebx, .edx, .ecx, .eax] "vg_keccak_absorb_scratch" Impl.Sha3.X86.Stream.absorb) <|
   .seq (.block smpPadArgs) <|
   .seq (callWith [.edi, .ebx, .edx, .ecx, .eax] "vg_keccak_pad_scratch" Impl.Sha3.X86.Stream.pad) <|
-  .seq (.block smpSqueezeArgs) <|
+  .seq (.block (smpSqueezeArgs (3 * N))) <|
   .seq (callWith [.edi, .ebp, .ebx, .edx, .ecx, .eax] "vg_keccak_squeeze_scratch" Impl.Sha3.X86.Stream.squeeze) <|
-  .seq (.block smpLoopInit) <|
-  .seq (.loop smpBody .ne) (.block smpEnd)
+  .seq (.block (smpLoopInit N)) (.loop smpBody .ne)
+
+def sampleNTT : Prog isa :=
+  leaf <|
+  .seq (smpTry 168) <|
+  .seq (.block [.alu .cmp .ecx (.imm 256)]) <|
+  .seq (.ite .b (smpTry 280) (.block [])) (.block smpEnd)
 
 end VG.Impl.MlKem.X86
