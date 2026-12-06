@@ -67,7 +67,7 @@ theorem kFrom_ok : ∀ s, kFrom.pre s →
 theorem from_sdepth : sdepth Impl.MlDsa.PPC64LE.Sample.rejFrom ≤ 48 := by lit_decide
 
 /-- `vg_mldsa_rej_ntt_from`, on five blocks of each stream. -/
-def mldsaFrom : FromFn where
+def mldsaFrom : FromFn false where
   name := Impl.MlDsa.PPC64LE.Sample.fromName
   code := Impl.MlDsa.PPC64LE.Sample.rejFrom
   nb := 5
@@ -79,7 +79,7 @@ def mldsaFrom : FromFn where
   k := kFrom
   k_ok := kFrom_ok
   depth := from_sdepth
-  view _ hp hb := ⟨hp, hb⟩
+  view _ hp hb := ⟨hp.pre, by rw [MlKem.PPC64LE.Pair.out_false] at hb; exact hb⟩
   post _ _ _ h := h
 
 theorem kFrom_ct : ConstantTime isa kFrom.pre kFrom.pub Impl.MlDsa.PPC64LE.Sample.rejFrom :=
@@ -87,7 +87,7 @@ theorem kFrom_ct : ConstantTime isa kFrom.pre kFrom.pub Impl.MlDsa.PPC64LE.Sampl
     (RejNtt.from_ct ⟨spOk_of h₁.1, spOk_of h₂.1, hsp, hr .r3 (by simp), hr .r4 (by simp), hr .r5 (by simp), hb⟩
       h₁.2 h₂.2 s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
 
-theorem mldsaFrom_ct : FromCT mldsaFrom := ⟨kFrom_ct, fun _ _ hr hb => ⟨hr, hb⟩⟩
+theorem mldsaFrom_ct : FromCT mldsaFrom Eq := ⟨kFrom_ct, fun _ _ hr hb => ⟨hr, hb⟩⟩
 
 /-- `vg_mldsa_rej_ntt_x2`'s contract: `RejNTTPoly` of each seed, as
 `vg_mldsa_rej_ntt_from` samples it, whether each finished in `r3` and `r4`. -/

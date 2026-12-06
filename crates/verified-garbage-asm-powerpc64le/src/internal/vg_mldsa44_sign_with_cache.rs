@@ -154,32 +154,28 @@ bne %cr0, 218b
 26:
 .base64 "AABgOy4DIDs="
 219:
-.base64 "AAB7OAAEf5gCwmN4AQR/mAAAYDzAA2NgFBp/fAIAgDwAAIRgAACgPAA4pWAUKr98AADAPAAMxmAUMt98"
-bl {vg_mldsa_expand_mask_poly}
+.base64 "AAD7OAEAGzkAAGA8wANjYBQaf3wAAIA8ADiEYBQin3wAAKA8ADylYBQqv3wAAMA8ABTGYBQy33w="
+bl {vg_mldsa_expand_mask_x2_17}
 .base64 "AABgPAA4Y2AUGn98AAAgPQBIKWEUSj99AACgPIAApWA="
 220:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 220b
 .base64 "AABgPABIY2AUGn98AACAPAAMhGAUIp98"
 bl {vg_mldsa_ntt}
-.base64 "AQB7OAAEf5gCwmN4AQR/mAAAYDzAA2NgFBp/fAIAgDwAAIRgAACgPAA8pWAUKr98AADAPAAMxmAUMt98"
-bl {vg_mldsa_expand_mask_poly}
 .base64 "AABgPAA8Y2AUGn98AAAgPQBMKWEUSj99AACgPIAApWA="
 221:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 221b
 .base64 "AABgPABMY2AUGn98AACAPAAMhGAUIp98"
 bl {vg_mldsa_ntt}
-.base64 "AgB7OAAEf5gCwmN4AQR/mAAAYDzAA2NgFBp/fAIAgDwAAIRgAACgPABApWAUKr98AADAPAAMxmAUMt98"
-bl {vg_mldsa_expand_mask_poly}
+.base64 "AgD7OAMAGzkAAGA8wANjYBQaf3wAAIA8AECEYBQin3wAAKA8AESlYBQqv3wAAMA8ABTGYBQy33w="
+bl {vg_mldsa_expand_mask_x2_17}
 .base64 "AABgPABAY2AUGn98AAAgPQBQKWEUSj99AACgPIAApWA="
 222:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 222b
 .base64 "AABgPABQY2AUGn98AACAPAAMhGAUIp98"
 bl {vg_mldsa_ntt}
-.base64 "AwB7OAAEf5gCwmN4AQR/mAAAYDzAA2NgFBp/fAIAgDwAAIRgAACgPABEpWAUKr98AADAPAAMxmAUMt98"
-bl {vg_mldsa_expand_mask_poly}
 .base64 "AABgPABEY2AUGn98AAAgPQBUKWEUSj99AACgPIAApWA="
 223:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
@@ -487,7 +483,7 @@ bl {vg_mldsa_hint_bit_pack}
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa_bit_unpack = sym crate::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
         vg_mldsa_ntt = sym crate::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
-        vg_mldsa_expand_mask_poly = sym crate::mldsa44::vg_mldsa_expand_mask_poly::vg_mldsa_expand_mask_poly,
+        vg_mldsa_expand_mask_x2_17 = sym crate::mldsa44::vg_mldsa_expand_mask_x2_17::vg_mldsa_expand_mask_x2_17,
         vg_mldsa_multiply_ntt = sym crate::mldsa44::vg_mldsa_multiply_ntt::vg_mldsa_multiply_ntt,
         vg_mldsa_multiply_add_ntt = sym crate::mldsa44::vg_mldsa_multiply_add_ntt::vg_mldsa_multiply_add_ntt,
         vg_mldsa_inv_ntt = sym crate::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
