@@ -23,9 +23,6 @@ reduced values is reduced as `fixup (a + b - q)`, a difference as
   word. A difference is reduced in the same way from `a + q - b`, which is
   in `(0, 2q)`. The loops' bodies (`vaddBody`, `vsubBody`) only need `q` in
   `v0`, so that ML-DSA's functions, with its `q`, are the same loops.
-* `addBody`, `subBody`: the same on one coefficient in general registers
-  (`fixup`), for ML-DSA's `vg_mldsa_add` and `vg_mldsa_sub`, with `q` in
-  `r8`, `r3` and `r4` advancing and `r5` counting.
 
 Every address is a pointer plus a constant, and every branch depends on a
 counter: only the pointers can affect timing.
@@ -39,20 +36,6 @@ open VG.PPC64LE
 
 /-- `r := r + q` if `r` is negative, with `q` in `rq` and `t` a temporary. -/
 def fixup (r t rq : Reg) : List Instr := [.lsr .d t r 63, .mul t t rq, .add r r t]
-
-/-! ## Addition and subtraction -/
-
-/-- The end of an iteration over coefficients: store, `f` and `g` advance,
-`r5` counts down. -/
-def accTail : List Instr :=
-  [.store .w .r6 .r3 0, .addi .r3 .r3 4, .addi .r4 .r4 4, .subi .r5 .r5 1]
-
-def addBody : List Instr :=
-  [.load .w .r6 .r3 0, .load .w .r7 .r4 0, .add .r6 .r6 .r7, .sub .r6 .r6 .r8] ++
-    fixup .r6 .r7 .r8 ++ accTail
-
-def subBody : List Instr :=
-  [.load .w .r6 .r3 0, .load .w .r7 .r4 0, .sub .r6 .r6 .r7] ++ fixup .r6 .r7 .r8 ++ accTail
 
 /-! ## Addition and subtraction, four coefficients at a time -/
 

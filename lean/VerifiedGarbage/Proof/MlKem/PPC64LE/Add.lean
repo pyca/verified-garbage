@@ -169,6 +169,14 @@ abbrev G : Addr := s₀.gpr .r4
 
 end
 
+/-- Where the polynomials are, which is all the loop needs of them. -/
+structure Lay (s₀ : State) : Prop where
+  rd : s₀.rd = [polyRegion (G s₀)]
+  wr : s₀.wr = [polyRegion (F s₀)]
+  disj : (polyRegion (F s₀)).Disjoint (polyRegion (G s₀))
+  fitF : (F s₀).toNat + 1024 ≤ 2 ^ 64
+  fitG : (G s₀).toNat + 1024 ≤ 2 ^ 64
+
 /-- The precondition of both functions. -/
 structure Pre (s₀ : State) : Prop where
   rd : s₀.rd = [polyRegion (G s₀)]
@@ -179,14 +187,17 @@ structure Pre (s₀ : State) : Prop where
   redF : Reduced s₀.mem (F s₀)
   redG : Reduced s₀.mem (G s₀)
 
+theorem Pre.lay {s₀ : State} (hp : Pre s₀) : Lay s₀ := ⟨hp.rd, hp.wr, hp.disj, hp.fitF, hp.fitG⟩
+
 /-- After `i` rows, coefficient `j` of `f` is `w` of the coefficients `j`
-of `f` and `g` on entry when it is in the first `i` rows. -/
-structure Inv (w : BitVec 32 → BitVec 32 → BitVec 32) (s₀ : State) (i : Nat) (s : State) : Prop where
+of `f` and `g` on entry when it is in the first `i` rows, with `Q` in every
+word of `v0`. -/
+structure Inv (Q : BitVec 32) (w : BitVec 32 → BitVec 32 → BitVec 32) (s₀ : State) (i : Nat) (s : State) : Prop where
   r3 : s.gpr .r3 = F s₀
   r4 : s.gpr .r4 = G s₀
   r5 : s.gpr .r5 = BitVec.ofNat 64 (16 * i)
   r10 : s.gpr .r10 = BitVec.ofNat 64 (64 - i)
-  v0 : ∀ j < 4, vword (s.vpr .v0) j = 3329
+  v0 : ∀ j < 4, vword (s.vpr .v0) j = Q
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
@@ -200,8 +211,8 @@ theorem row_addr (p : Addr) (i : Nat) : p + BitVec.ofNat 64 (16 * i) = coeffAddr
   rw [coeffAddr, ← Nat.mul_assoc]
 
 /-- Word `e` of a row of `g`, which the loop does not write. -/
-theorem rowG_word {w : BitVec 32 → BitVec 32 → BitVec 32} {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < 64)
-    {s : State} (h : Inv w s₀ i s) {e : Nat} (he : e < 4) :
+theorem rowG_word {Q : BitVec 32} {w : BitVec 32 → BitVec 32 → BitVec 32} {s₀ : State} (hp : Lay s₀) {i : Nat}
+    (hi : i < 64) {s : State} (h : Inv Q w s₀ i s) {e : Nat} (he : e < 4) :
     vword (rowG s) e = coeffAt s₀.mem (G s₀) (4 * i + (e ^^^ 1)) := by
   have hk := xor1_lt he
   have fG := hp.fitG
@@ -212,21 +223,21 @@ theorem rowG_word {w : BitVec 32 → BitVec 32 → BitVec 32} {s₀ : State} (hp
   rfl
 
 /-- Word `e` of a row of `f` not yet written. -/
-theorem rowF_word {w : BitVec 32 → BitVec 32 → BitVec 32} {s₀ : State} {i : Nat} (hi : i < 64)
-    {s : State} (h : Inv w s₀ i s) {e : Nat} (he : e < 4) :
+theorem rowF_word {Q : BitVec 32} {w : BitVec 32 → BitVec 32 → BitVec 32} {s₀ : State} {i : Nat} (hi : i < 64)
+    {s : State} (h : Inv Q w s₀ i s) {e : Nat} (he : e < 4) :
     vword (rowF s) e = coeffAt s₀.mem (F s₀) (4 * i + (e ^^^ 1)) := by
   have hk := xor1_lt he
   rw [rowF, h.r3, h.r5, row_addr, vword_load _ _ he, coeffAddr_add, ← coeffAt_eq,
     h.coeff _ (by omega), ite_eq_right (by omega)]
 
 /-- One iteration. -/
-theorem inv_step {w : BitVec 32 → BitVec 32 → BitVec 32} {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < 64)
-    {s : State} (h : Inv w s₀ i s) {body : List Instr}
+theorem inv_step {Q : BitVec 32} {w : BitVec 32 → BitVec 32 → BitVec 32} {s₀ : State} (hp : Lay s₀) {i : Nat}
+    (hi : i < 64) {s : State} (h : Inv Q w s₀ i s) {body : List Instr}
     (hb : InRegions (s.rd ++ s.wr) (s.gpr .r3 + s.gpr .r5) 16 →
       InRegions (s.rd ++ s.wr) (s.gpr .r4 + s.gpr .r5) 16 → InRegions s.wr (s.gpr .r3 + s.gpr .r5) 16 →
       WP isa (.block body) s fun s' =>
         Step s s' ∧ ∀ e < 4, vword (s'.vpr .v6) e = w (vword (rowF s) e) (vword (rowG s) e)) :
-    WP isa (.block body) s fun s' => Inv w s₀ (i + 1) s' ∧ (s'.gpr .r10 != 0) = decide (i + 1 ≠ 64) := by
+    WP isa (.block body) s fun s' => Inv Q w s₀ (i + 1) s' ∧ (s'.gpr .r10 != 0) = decide (i + 1 ≠ 64) := by
   have fF := hp.fitF
   have fG := hp.fitG
   have cF : (polyRegion (F s₀)).Contains (coeffAddr (F s₀) (4 * i)) 16 :=
@@ -261,18 +272,18 @@ theorem inv_step {w : BitVec 32 → BitVec 32 → BitVec 32} {s₀ : State} (hp 
   · rw [st.r10, h.r10, show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, count_sub hi]
     exact count_nz hi (by decide)
 
-/-- The whole loop, from `q` in `v0`. -/
-theorem loop_ok {w : BitVec 32 → BitVec 32 → BitVec 32} {s₀ s : State} (hp : Pre s₀) {body : List Instr}
-    (h3 : s.gpr .r3 = F s₀) (h4 : s.gpr .r4 = G s₀) (hv : ∀ j < 4, vword (s.vpr .v0) j = 3329)
+/-- The whole loop, from `Q` in `v0`. -/
+theorem loop_ok {Q : BitVec 32} {w : BitVec 32 → BitVec 32 → BitVec 32} {s₀ s : State} (hp : Lay s₀)
+    {body : List Instr} (h3 : s.gpr .r3 = F s₀) (h4 : s.gpr .r4 = G s₀) (hv : ∀ j < 4, vword (s.vpr .v0) j = Q)
     (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) (hsp : s.sp = s₀.sp) (hlr : s.lr = s₀.lr)
     (hpres : ∀ r ∈ preserved, s.gpr r = s₀.gpr r) (hm : s.mem = s₀.mem)
-    (hb : ∀ i < 64, ∀ s, Inv w s₀ i s → InRegions (s.rd ++ s.wr) (s.gpr .r3 + s.gpr .r5) 16 →
+    (hb : ∀ i < 64, ∀ s, Inv Q w s₀ i s → InRegions (s.rd ++ s.wr) (s.gpr .r3 + s.gpr .r5) 16 →
       InRegions (s.rd ++ s.wr) (s.gpr .r4 + s.gpr .r5) 16 → InRegions s.wr (s.gpr .r3 + s.gpr .r5) 16 →
       WP isa (.block body) s fun s' =>
         Step s s' ∧ ∀ e < 4, vword (s'.vpr .v6) e = w (vword (rowF s) e) (vword (rowG s) e)) :
-    WP isa (vloop body) s (Inv w s₀ 64) := by
+    WP isa (vloop body) s (Inv Q w s₀ 64) := by
   refine WP.seq (WP.cons (exec_li (by decide)) (WP.cons (exec_li (by decide)) (wp_nil ?_)))
-  refine wp_loop_nz (Inv w s₀) (N := 64) (by decide)
+  refine wp_loop_nz (Inv Q w s₀) (N := 64) (by decide)
     (fun i hi s h => inv_step hp hi h (hb i hi s h)) (fun _ h => h) ?_
   have n5 : ∀ r ∈ preserved, r ≠ .r5 ∧ r ≠ .r10 := by decide
   refine ⟨by simp [State.write, h3], by simp [State.write, h4], by simp [State.write], by simp [State.write],
@@ -295,8 +306,8 @@ theorem qWords_ok (s : State) :
 /-! ## Correctness -/
 
 /-- What either function computes, from `w` of the coefficients. -/
-theorem polyIs_of_inv {w : BitVec 32 → BitVec 32 → BitVec 32} {s₀ s : State} {g : Poly}
-    (h : Inv w s₀ 64 s)
+theorem polyIs_of_inv {Q : BitVec 32} {w : BitVec 32 → BitVec 32 → BitVec 32} {s₀ s : State} {g : Poly}
+    (h : Inv Q w s₀ 64 s)
     (hg : ∀ j < 256, w (coeffAt s₀.mem (F s₀) j) (coeffAt s₀.mem (G s₀) j) = BitVec.ofNat 32 (g[j]!).val) :
     PolyIs s.mem (F s₀) g :=
   polyIs_of_coeffAt fun j hj => by rw [h.coeff j hj, ite_eq_left (by omega), hg j hj]
@@ -320,7 +331,7 @@ theorem add_ok {s₀ : State} (hp : Pre s₀) :
     WP isa Impl.MlKem.PPC64LE.add s₀ fun s => (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
       s.lr = s₀.lr ∧ PolyIs s.mem (F s₀) (add (polyAt s₀.mem (F s₀)) (polyAt s₀.mem (G s₀))) := by
   refine WP.seq (WP.mono (qWords_ok s₀) fun s ⟨hv, hg, hm, hrd, hwr, hsp, hlr⟩ => ?_)
-  refine WP.mono (loop_ok hp (by rw [hg]) (by rw [hg]) hv hrd hwr hsp hlr (fun r _ => by rw [hg]) hm
+  refine WP.mono (loop_ok hp.lay (by rw [hg]) (by rw [hg]) hv hrd hwr hsp hlr (fun r _ => by rw [hg]) hm
     fun i _ s h ia ib oa => vaddBody_ok h.v0 ia ib oa) fun s h => ⟨h.pres, h.sp, h.lr, polyIs_of_inv h (add_out hp)⟩
 
 /-- `vg_mlkem_sub`. -/
@@ -328,7 +339,7 @@ theorem sub_ok {s₀ : State} (hp : Pre s₀) :
     WP isa Impl.MlKem.PPC64LE.sub s₀ fun s => (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
       s.lr = s₀.lr ∧ PolyIs s.mem (F s₀) (sub (polyAt s₀.mem (F s₀)) (polyAt s₀.mem (G s₀))) := by
   refine WP.seq (WP.mono (qWords_ok s₀) fun s ⟨hv, hg, hm, hrd, hwr, hsp, hlr⟩ => ?_)
-  refine WP.mono (loop_ok hp (by rw [hg]) (by rw [hg]) hv hrd hwr hsp hlr (fun r _ => by rw [hg]) hm
+  refine WP.mono (loop_ok hp.lay (by rw [hg]) (by rw [hg]) hv hrd hwr hsp hlr (fun r _ => by rw [hg]) hm
     fun i _ s h ia ib oa => vsubBody_ok h.v0 ia ib oa) fun s h => ⟨h.pres, h.sp, h.lr, polyIs_of_inv h (sub_out hp)⟩
 
 /-! ## Verified -/

@@ -5,20 +5,22 @@
 // gives.
 
 vg_mldsa_sub:
-	li %r5, 256
-	lis %r8, 127
-	ori %r8, %r8, 57345
+	lis %r12, 127
+	ori %r12, %r12, 57345
+	mtvsrd 32, %r12
+	vspltw %v0, %v0, 1
+	li %r5, 0
+	li %r10, 64
 20:
-	lwz %r6, 0(%r3)
-	lwz %r7, 0(%r4)
-	subf %r6, %r7, %r6
-	rldicl %r7, %r6, 1, 63
-	mulld %r7, %r7, %r8
-	add %r6, %r6, %r7
-	stw %r6, 0(%r3)
-	addi %r3, %r3, 4
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
+	lxvd2x 38, %r3, %r5
+	lxvd2x 39, %r4, %r5
+	vadduwm %v6, %v6, %v0
+	vsubuwm %v6, %v6, %v7
+	vsubuwm %v7, %v6, %v0
+	vminuw %v6, %v6, %v7
+	stxvd2x 38, %r3, %r5
+	addi %r5, %r5, 16
+	addi %r10, %r10, -1
+	cmpldi %cr0, %r10, 0
 	bne %cr0, 20b
 	blr

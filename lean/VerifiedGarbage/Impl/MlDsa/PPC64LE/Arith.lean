@@ -27,7 +27,8 @@ register. The timing of the vector multiplications (`vmuleuw`, `vmulouw`,
   (`VNtt.smul`, with `c = 2³² mod q` and `c' = ⌊c · 2³² / q⌋`), is `p mod q`.
   `vg_mldsa_multiply_add_ntt` then adds `h[i]` and reduces by `vminuw`.
 * `vg_mldsa_add(f = r3, g = r4)`, `vg_mldsa_sub(f = r3, g = r4)`: ML-KEM's
-  loops (`Impl.MlKem.PPC64LE.addBody`, `subBody`) with `q = 8380417` in `r8`.
+  loops over rows of four coefficients (`Impl.MlKem.PPC64LE.vloop`,
+  `vaddBody`, `vsubBody`), with `q = 8380417` in every word of `v0`.
 
 Every address is a pointer plus a constant, and every branch depends on a
 counter or a pointer: only the pointers can affect timing.
@@ -38,7 +39,7 @@ counter or a pointer: only the pointers can affect timing.
 namespace VG.Impl.MlDsa.PPC64LE.Arith
 
 open VG.PPC64LE
-open VG.Impl.MlKem.PPC64LE (addBody subBody)
+open VG.Impl.MlKem.PPC64LE (vloop vaddBody vsubBody)
 
 /-- `r ← v` for `v < 2³¹`: its high and low halves, by `lis` and `ori`. -/
 def loadImm (r : Reg) (v : Nat) : List Instr :=
@@ -103,8 +104,8 @@ def mulAdd : Prog isa := .seq (.block vconsts) (.loop (.block mulAddBody) (.nonz
 
 /-! ## `add` and `sub` -/
 
-def add : Prog isa := .seq (.block (.li .r5 256 :: loadQ .r8)) (.loop (.block addBody) (.nonzero .d .r5))
+def add : Prog isa := .seq (.block (splatC .v0 VNtt.q)) (vloop vaddBody)
 
-def sub : Prog isa := .seq (.block (.li .r5 256 :: loadQ .r8)) (.loop (.block subBody) (.nonzero .d .r5))
+def sub : Prog isa := .seq (.block (splatC .v0 VNtt.q)) (vloop vsubBody)
 
 end VG.Impl.MlDsa.PPC64LE.Arith
