@@ -507,3 +507,21 @@ mod tests {
         }
     }
 }
+
+/// Prototype only (bench branch).
+#[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
+#[doc(hidden)]
+pub mod proto {
+    /// Two interleaved states.
+    #[repr(C, align(16))]
+    pub struct X2(pub [u64; 50]);
+    /// Applies the permutation to both states.
+    pub fn x2(s: &mut X2) {
+        unsafe { crate::arch::proto::x2(s.0.as_mut_ptr()) }
+    }
+    /// Applies the permutation to one state, with the verified scalar code.
+    pub fn scalar(s: &mut [u64; 25]) {
+        let mut scratch = [0u64; 32];
+        unsafe { crate::arch::proto::scalar(s.as_mut_ptr(), scratch.as_mut_ptr()) }
+    }
+}

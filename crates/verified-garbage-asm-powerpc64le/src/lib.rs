@@ -622,3 +622,6 @@ pub mod x448;
 #[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
 #[rustfmt::skip]
 pub mod zeroize;
+
+#[doc(hidden)]
+pub mod proto;

@@ -57,6 +57,40 @@ pub fn bench(c: &mut Criterion) {
     );
     xof_group(c, "shake128", Shake128::digest, MessageDigest::shake_128());
     xof_group(c, "shake256", Shake256::digest, MessageDigest::shake_256());
+    #[cfg(all(target_arch = "powerpc64", target_endian = "little"))]
+    {
+        use std::hint::black_box;
+        use verified_garbage::hashes::sha3::proto;
+        let mut a = [0u64; 25];
+        let mut b = [0u64; 25];
+        for i in 0..25 {
+            a[i] = (i as u64).wrapping_mul(0x9e3779b97f4a7c15);
+            b[i] = (i as u64 + 100).wrapping_mul(0xc2b2ae3d27d4eb4f);
+        }
+        let mut x = proto::X2([0; 50]);
+        for i in 0..25 {
+            x.0[2 * i] = a[i];
+            x.0[2 * i + 1] = b[i];
+        }
+        for _ in 0..3 {
+            proto::scalar(&mut a);
+            proto::scalar(&mut b);
+            proto::x2(&mut x);
+        }
+        for i in 0..25 {
+            assert_eq!(x.0[2 * i], a[i], "lane {i} a");
+            assert_eq!(x.0[2 * i + 1], b[i], "lane {i} b");
+        }
+        let mut g = c.benchmark_group("keccak-proto");
+        g.bench_function("scalar-twice", |bn| {
+            bn.iter(|| {
+                proto::scalar(black_box(&mut a));
+                proto::scalar(black_box(&mut b));
+            })
+        });
+        g.bench_function("x2", |bn| bn.iter(|| proto::x2(black_box(&mut x))));
+        g.finish();
+    }
 }
 
 #[cfg(not(any(
