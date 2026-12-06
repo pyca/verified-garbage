@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.PPC64LE.Vector
 import VerifiedGarbage.Proof.Framework.PPC64LE.Run
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Run
 public import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Proof.MlDsa.Arith.Mem
@@ -472,30 +473,6 @@ theorem shoup_lt {z : Nat} (hz : z < Spec.MlDsa.q) : shoup z < 2 ^ 32 := by
   have : z * 2 ^ 32 < 8380417 * 2 ^ 32 := Nat.mul_lt_mul_of_pos_right hz (by decide)
   omega_using [this]
 
-/-- Multiplying by `c` with an inverse `d` modulo `q` keeps a residue nonzero. -/
-theorem mul_mod_ne {c d x : Nat} (hcd : c * d % 8380417 = 1) (hx : x % 8380417 ≠ 0) : c * x % 8380417 ≠ 0 := by
-  intro h
-  apply hx
-  have : x * (c * d) % 8380417 = x % 8380417 := by rw [Nat.mul_mod, hcd, Nat.mul_one, Nat.mod_mod]
-  rw [← this, show x * (c * d) = c * x * d by rw [Nat.mul_comm c x, Nat.mul_assoc], Nat.mul_mod, h, Nat.zero_mul,
-    Nat.zero_mod]
-
-theorem pow_ne (b : Nat) : 1753 ^ b % 8380417 ≠ 0 := by
-  induction b with
-  | zero => decide
-  | succ b ih => rw [Nat.pow_succ, Nat.mul_comm]; exact mul_mod_ne (d := 731434) (by decide) ih
-
-/-- No zeta times `2³²` is 0 modulo `q`. -/
-theorem zeta_nz (k : Nat) : zeta k * 2 ^ 32 % 8380417 ≠ 0 := by
-  rw [Nat.mul_comm]
-  refine mul_mod_ne (d := 8265825) (by decide) ?_
-  rw [zeta, q, Nat.mod_mod]; exact pow_ne _
-
-/-- `z` from `z'`: `⌊z' · q / 2³²⌋ + 1`. -/
-theorem zrec {z : Nat} (hnz : z * 2 ^ 32 % 8380417 ≠ 0) : shoup z * 8380417 / 2 ^ 32 + 1 = z := by
-  unfold shoup q
-  omega_using [hnz]
-
 /-! ## Positions -/
 
 theorem flip_eq {e : Nat} (he : e < 4) : swap1 e = e ^^^ 1 := by
@@ -523,7 +500,7 @@ theorem scrK_odd {g r : Nat} (hg : g < 16) (hr : r < 4) :
   rw [ite_eq_right (by split <;> omega_using []), ite_eq_right (by split <;> omega_using []), ite_eq_right (by split <;> omega_arith)]
   split <;> split <;> omega_arith
 
-/-! ## Storing the table -/
+/-! ## Immediates -/
 
 theorem loadImm_lo_bits (a b : BitVec 16) :
     ((a ++ (0 : BitVec 16)).signExtend 64 ||| b.setWidth 64).setWidth 32 = a ++ b := by
@@ -543,43 +520,6 @@ theorem loadImm_lo {v : Nat} (hv : v < 2 ^ 32) :
   rw [BitVec.toNat_append, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
     ← Nat.shiftLeft_add_eq_or_of_lt (Nat.mod_lt _ (by decide)), Nat.shiftLeft_eq]
   omega
-
-/-- After positions `1 … k` of the table at `r4`. -/
-structure FillInv (K : Nat → Nat) (s₀ : State) (k : Nat) (s : State) : Prop where
-  gpr : ∀ r, r ≠ .r12 → s.gpr r = s₀.gpr r
-  vpr : s.vpr = s₀.vpr
-  rd : s.rd = s₀.rd
-  wr : s.wr = s₀.wr
-  sp : s.sp = s₀.sp
-  lr : s.lr = s₀.lr
-  syms : s.syms = s₀.syms
-  frame : Frame [⟨s₀.gpr .r4, 1024⟩] s₀.mem s.mem
-  tab : ∀ p, 0 < p → p ≤ k → s.mem.readW (s₀.gpr .r4 + BitVec.ofNat 64 (4 * p)) 32 = BitVec.ofNat 32 (shoup (zeta (K p)))
-
-theorem fill_ok (K : Nat → Nat) {s₀ : State} (hwr : ∀ p < 256, InRegions s₀.wr (s₀.gpr .r4 + BitVec.ofNat 64 (4 * p)) 4) :
-    WP isa (.block (fillK K)) s₀ (FillInv K s₀ 255) := by
-  refine wp_range_flatMap (M := isa) (FillInv K s₀) (fun k s hk h => ?_) 255 (Nat.le_refl _) s₀
-    ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, rfl, Frame.refl _ _, fun p hp hp' => absurd hp' (by omega_using [hp])⟩
-  have hv := shoup_lt (zeta_lt (K (k + 1)))
-  let s₁ := s.write .r12 ((BitVec.ofNat 16 (shoup (zeta (K (k + 1))) / 65536) ++ (0 : BitVec 16)).signExtend 64)
-  let s₂ := s₁.write .r12 (s₁.gpr .r12 ||| (BitVec.ofNat 16 (shoup (zeta (K (k + 1))) % 65536)).setWidth 64)
-  have v2 : (s₂.gpr .r12).setWidth 32 = BitVec.ofNat 32 (shoup (zeta (K (k + 1)))) := by
-    simp only [s₂, s₁, State.write, ite_true]; exact loadImm_lo hv
-  have e : s₂.gpr .r4 + BitVec.ofNat 64 (4 * (k + 1)) = s₀.gpr .r4 + BitVec.ofNat 64 (4 * (k + 1)) := by
-    simp only [s₂, s₁, State.write, reduceCtorEq, ite_false, h.gpr .r4 (by decide)]
-  refine WP.cons exec_lis (WP.cons exec_ori (WP.cons (exec_store_w (by decide) (show 4 * (k + 1) < 2 ^ 15 by omega_using [hk])
-    (by show InRegions s₂.wr _ 4; rw [e]; exact h.wr ▸ hwr (k + 1) (by omega_using [hk]))) (wp_nil ?_)))
-  show FillInv K s₀ (k + 1)
-    { s₂ with mem := (s₂.mem.writeW (s₂.gpr .r4 + BitVec.ofNat 64 (4 * (k + 1))) ((s₂.gpr .r12).setWidth 32)) }
-  rw [e, v2]
-  refine ⟨fun r hr => ?_, h.vpr, h.rd, h.wr, h.sp, h.lr, h.syms, ?_, fun p hp hp' => ?_⟩
-  · simp only [s₂, s₁, State.write, hr, ite_false]; exact h.gpr r hr
-  · exact h.frame.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_using [hk]) (by omega_using [hk]))
-  · show (s.mem.writeW _ _).readW _ 32 = _
-    by_cases ep : p = k + 1
-    · subst ep; exact Mem.readW_writeW_self32 _ _ _
-    · rw [Mem.readW_writeW_sep (Offset.sep _ (by omega_using [ep]) (by omega_using [hk, hp']) (by omega_using [hk])) (by decide)]
-      exact h.tab p hp (by omega_using [hp', ep])
 
 /-! ## The constants -/
 
@@ -688,34 +628,114 @@ theorem consts_run (u : State) : WP isa (.block consts) u (ConstsOut u) := by
   · rw [lr₁₉, lr₁₈, lr₁₇, lr₁₆, lr₅]; rfl
   · rw [sy₁₉, sy₁₈, sy₁₇, sy₁₆, sy₅]; rfl
 
-/-! ## `z` from `z'` -/
+/-! ## The table -/
 
-theorem eval_one (v : VReg → BitVec 128) (d : VReg) :
-    VOp.eval v (.splatImm true d 1) = some (d, ofVWords fun _ => BitVec.ofInt 32 1) := rfl
+theorem tbl_length (K : Nat → Nat) (pos : Nat → Nat → Nat) : (tbl K pos).length = 256 := by
+  simp only [tbl, List.length_map, List.length_range]
 
-set_option linter.unusedSimpArgs false in
-theorem zcalc_run (u : State) (hq : ∀ i < 4, (vword (u.vpr .v4) i).toNat = Spec.MlDsa.q) (h5 : u.vpr .v5 = hiC)
-    {z : Nat → Nat} (hzq : ∀ i < 4, z i < Spec.MlDsa.q) (hz : ∀ i < 4, z i * 2 ^ 32 % 8380417 ≠ 0)
-    (h3 : ∀ i < 4, (vword (u.vpr .v3) i).toNat = shoup (z i)) :
-    WP isa (.block zcalc) u fun t => (∀ i < 4, (vword (t.vpr .v2) i).toNat = z i) ∧
-      VOnly [.v2, .v6, .v7] u t ∧ t.syms = u.syms := by
-  unfold zcalc
-  refine wp_vop (eval_mulE _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
-  refine wp_vop (eval_mulO _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
-  refine wp_vop (eval_perm _ _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
-  refine wp_vop (eval_one _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
-  refine wp_vop (eval_add _ _ _ _) ?_; simp only [vpr_writeV, reduceCtorEq, ite_true, ite_false]
-  refine WP.block_nil ⟨fun i hi => ?_, ⟨fun r hr => ?_, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl⟩
-  · simp only [vpr_writeV, ite_true]
-    rw [h5, vword_addV _ _ hi, vword_ofVWords _ hi, BitVec.toNat_add, vword_hi _ _ hi, h3 i hi, hq i hi]
-    have h1 := shoup_lt (hzq i hi)
-    have hs : shoup (z i) * Spec.MlDsa.q / 2 ^ 32 < 2 ^ 32 - 1 := by
-      generalize shoup (z i) = x at h1 ⊢
-      show x * 8380417 / 2 ^ 32 < 2 ^ 32 - 1
-      omega_using [h1]
-    rw [show (BitVec.ofInt 32 1).toNat = 1 from rfl, Nat.mod_eq_of_lt (by omega_using [hs])]
-    exact zrec (hz i hi)
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [vpr_writeV, hr.1, hr.2.1, hr.2.2, ite_false]
+theorem tbl_getD (K : Nat → Nat) (pos : Nat → Nat → Nat) {i : Nat} (hi : i < 256) : (tbl K pos).getD i 0 = tw K pos i := by
+  simp only [tbl, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi, Option.map_some,
+    Option.getD_some]
+
+theorem dw_hi {a b : Nat} (ha : a < 2 ^ 32) (hb : b < 2 ^ 32) : ((dw a b).extractLsb' 32 32).toNat = a := by
+  rw [BitVec.extractLsb'_toNat, dw, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+  omega_using [ha, hb]
+
+theorem dw_lo {a b : Nat} (ha : a < 2 ^ 32) (hb : b < 2 ^ 32) : ((dw a b).extractLsb' 0 32).toNat = b := by
+  rw [BitVec.extractLsb'_toNat, dw, BitVec.toNat_ofNat, Nat.shiftRight_zero]
+  omega_using [ha, hb]
+
+/-- Lane `e` of the vector of the values `f` at positions `P … P + 3`. -/
+theorem vword_dw2 (f : Nat → Nat) (hf : ∀ p, f p < 2 ^ 32) (P : Nat) {e : Nat} (he : e < 4) :
+    (vword (dw (f (P + 1)) (f P) ++ dw (f (P + 3)) (f (P + 2))) e).toNat = f (P + swap1 e) := by
+  obtain ⟨v0, v1, v2, v3⟩ := vword_append (dw (f (P + 1)) (f P)) (dw (f (P + 3)) (f (P + 2)))
+  rcases (by omega_using [he] : e = 0 ∨ e = 1 ∨ e = 2 ∨ e = 3) with rfl | rfl | rfl | rfl
+  · rw [v0, dw_hi (hf _) (hf _)]; rfl
+  · rw [v1, dw_lo (hf _) (hf _)]; rfl
+  · rw [v2, dw_hi (hf _) (hf _)]; rfl
+  · rw [v3, dw_lo (hf _) (hf _)]; rfl
+
+theorem zeta_lt32 (m : Nat) : zeta m < 2 ^ 32 := Nat.lt_trans (zeta_lt m) (by decide)
+
+/-- The doubleword of block `k` of `len ≥ 4`. -/
+theorem tw_wide (K : Nat → Nat) (pos : Nat → Nat → Nat) {k : Nat} (hk1 : 1 ≤ k) (hk : k ≤ 64) :
+    tw K pos (k - 1) = dw (shoup (zeta (K k))) (zeta (K k)) := by
+  rw [tw, ite_eq_left (by omega_using [hk1, hk] : k - 1 < 64), Nat.sub_add_cancel hk1]
+
+/-- `z'` and `z` of block `k`, in lanes 0 and 1 of its load. -/
+theorem vword_wide (K : Nat → Nat) (pos : Nat → Nat → Nat) {k : Nat} (hk1 : 1 ≤ k) (hk : k ≤ 64) (y : BitVec 64) :
+    (vword (tw K pos (k - 1) ++ y) 0).toNat = shoup (zeta (K k)) ∧ (vword (tw K pos (k - 1) ++ y) 1).toNat = zeta (K k) := by
+  rw [(vword_append _ _).1, (vword_append _ _).2.1, tw_wide K pos hk1 hk]
+  exact ⟨dw_hi (shoup_lt (zeta_lt _)) (zeta_lt32 _), dw_lo (shoup_lt (zeta_lt _)) (zeta_lt32 _)⟩
+
+/-- A doubleword of group `g`'s vector `k`, its zetas (`pr = 0`) or their `z'`. -/
+theorem tw_narrow (K : Nat → Nat) (pos : Nat → Nat → Nat) {g k pr h : Nat} (hk : k < 3) (hpr : pr < 2) (hh : h < 2) :
+    tw K pos (64 + 12 * g + 4 * k + 2 * pr + h) =
+      if pr = 0 then dw (zeta (K (pos g k + 2 * h + 1))) (zeta (K (pos g k + 2 * h)))
+      else dw (shoup (zeta (K (pos g k + 2 * h + 1)))) (shoup (zeta (K (pos g k + 2 * h)))) := by
+  rw [tw, ite_eq_right (by omega_using [] : ¬ 64 + 12 * g + 4 * k + 2 * pr + h < 64)]
+  dsimp only
+  rw [show 64 + 12 * g + 4 * k + 2 * pr + h - 64 = 12 * g + 4 * k + 2 * pr + h by omega_using [],
+    show (12 * g + 4 * k + 2 * pr + h) / 12 = g by omega_using [hk, hpr, hh],
+    show (12 * g + 4 * k + 2 * pr + h) % 12 / 4 = k by omega_using [hk, hpr, hh],
+    show (12 * g + 4 * k + 2 * pr + h) % 2 = h by omega_using [hh]]
+  by_cases e : pr = 0
+  · rw [ite_eq_left e, ite_eq_left (by omega_using [e, hh] : (12 * g + 4 * k + 2 * pr + h) % 4 < 2)]
+  · rw [ite_eq_right e, ite_eq_right (by omega_using [e, hpr, hh] : ¬ (12 * g + 4 * k + 2 * pr + h) % 4 < 2)]
+
+/-- The lanes of group `g`'s vector `k` of zetas, and of their `z'`. -/
+theorem vword_narrow (K : Nat → Nat) (pos : Nat → Nat → Nat) {g k e : Nat} (hk : k < 3) (he : e < 4) :
+    (vword (tw K pos (64 + 12 * g + 4 * k) ++ tw K pos (64 + 12 * g + 4 * k + 1)) e).toNat = zeta (K (pos g k + swap1 e)) ∧
+    (vword (tw K pos (64 + 12 * g + 4 * k + 2) ++ tw K pos (64 + 12 * g + 4 * k + 3)) e).toNat =
+      shoup (zeta (K (pos g k + swap1 e))) := by
+  have a0 := tw_narrow K pos (g := g) hk (pr := 0) (h := 0) (by decide) (by decide)
+  have a1 := tw_narrow K pos (g := g) hk (pr := 0) (h := 1) (by decide) (by decide)
+  have b0 := tw_narrow K pos (g := g) hk (pr := 1) (h := 0) (by decide) (by decide)
+  have b1 := tw_narrow K pos (g := g) hk (pr := 1) (h := 1) (by decide) (by decide)
+  simp only [Nat.mul_zero, Nat.add_zero, Nat.mul_one, ↓reduceIte, Nat.one_ne_zero] at a0 a1 b0 b1
+  rw [show 64 + 12 * g + 4 * k + 2 + 1 = 64 + 12 * g + 4 * k + 2 + 1 from rfl] at b1
+  rw [a0, a1, b0, show 64 + 12 * g + 4 * k + 3 = 64 + 12 * g + 4 * k + 2 + 1 from rfl, b1,
+    show pos g k + 2 + 1 = pos g k + 3 from rfl]
+  exact ⟨vword_dw2 (fun p => zeta (K p)) (fun _ => zeta_lt32 _) _ he,
+    vword_dw2 (fun p => shoup (zeta (K p))) (fun _ => shoup_lt (zeta_lt _)) _ he⟩
+
+/-- A load from the table `nm` of `K`, doubleword `i` on. -/
+theorem exec_tbl (s : State) (d : VReg) (nm : String) (K : Nat → Nat) (pos : Nat → Nat → Nat) {a b : Reg} (ha : a ≠ .r0)
+    (hs : s.gpr a = s.syms nm) {i : Nat} (hi : i + 2 ≤ 256) (hb : s.gpr b = BitVec.ofNat 64 (8 * i)) :
+    exec (.lxvd2xTbl d a b nm (tbl K pos)) s = some (s.writeV d (tw K pos i ++ tw K pos (i + 1))) := by
+  have ho : (s.gpr b).toNat = 8 * i := by
+    rw [hb, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hi])]
+  simp only [reduceExec, ho, hs, tbl_length K pos, show 8 * i % 8 = 0 by omega_using [],
+    show 8 * i / 8 = i by omega_using [], hi, ne_eq, ha, not_false_eq_true, and_self, ite_true,
+    tbl_getD K pos (show i < 256 by omega_using [hi]), tbl_getD K pos (show i + 1 < 256 by omega_using [hi])]
+
+/-! ## The table's address -/
+
+theorem exec_adrSym4 (s : State) (nm : String) :
+    exec (.adrSym .r4 nm) s = some { s.write .r4 (s.syms nm) with
+      lr := s.unknowns 0, unknowns := fun n => s.unknowns (n + 1) } := by
+  simp only [reduceExec, ne_eq, reduceCtorEq, not_false_eq_true, ite_true]
+
+/-- The state `symHead` leaves: the table's address in `r4`, `r0` written. -/
+structure HeadOut (nm : String) (s₀ t : State) : Prop where
+  r4 : t.gpr .r4 = s₀.syms nm
+  gpr : ∀ r, r ≠ .r0 → r ≠ .r4 → t.gpr r = s₀.gpr r
+  vpr : t.vpr = s₀.vpr
+  mem : t.mem = s₀.mem
+  rd : t.rd = s₀.rd
+  wr : t.wr = s₀.wr
+  sp : t.sp = s₀.sp
+  lr : t.lr = s₀.lr
+  syms : t.syms = s₀.syms
+
+theorem symHead_run (nm : String) (s₀ : State) : WP isa (.block (symHead nm)) s₀ (HeadOut nm s₀) := by
+  unfold symHead
+  refine WP.block_cons_iff.2 ⟨_, rfl, ?_⟩
+  refine WP.block_cons_iff.2 ⟨_, exec_adrSym4 _ nm, ?_⟩
+  refine WP.block_cons_iff.2 ⟨_, rfl, WP.block_nil ?_⟩
+  refine ⟨?_, fun r h0 h4 => ?_, rfl, rfl, rfl, rfl, rfl, ?_, rfl⟩
+  · simp only [State.write, ite_true]
+  · simp only [State.write, h0, h4, ite_false]
+  · simp only [State.write, reduceCtorEq, ite_false, ite_true]
 
 end VG.Proof.MlDsa.PPC64LE.VNtt

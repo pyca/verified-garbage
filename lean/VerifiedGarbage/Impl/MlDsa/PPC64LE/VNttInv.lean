@@ -15,10 +15,10 @@ a time through the transpose (`narrowInv`), then those of `len = 4 … 128`
   `a + b` reduced by `min(s, s − 2q)`, and `b + 2q − a` multiplied by `z`
   as Shoup does, `d·z − hi·q`, both below `2q`. Every coefficient stays
   below `2q` until the product by `f`, which reduces it below `q`.
-* The `scratch` space holds `z'` of each zeta at `invK`'s positions: the
-  blocks of `len ≥ 4` in the order they run, from position 1; a group's
-  zetas of `len = 1` and `len = 2` where the forward transform has its own
-  (`scrK`), so that each lane loads its own.
+* Its table (`tbl invK`) holds the zetas at `invK`'s positions: the blocks
+  of `len ≥ 4` in the order they run, from position 1; a group's zetas of
+  `len = 1` and `len = 2` where the forward transform has its own (`scrK`),
+  so that each lane loads its own.
 -/
 
 @[expose] public section
@@ -32,6 +32,14 @@ open VG.PPC64LE
 `len = 1` (`127 − c` and `255 − c`) in the lanes the forward transform loads
 its own blocks' (`64 + c`, `128 + c`). -/
 def invK (p : Nat) : Nat := (if p < 64 then 64 else if p < 128 then 191 else 383) - scrK p
+
+/-- The inverse transform's table, whose groups load the vectors of
+`len = 1`'s even and odd pairs, then of `len = 2`. -/
+def invSym : String := "VG_MLDSA_INV_NTT_PPC64LE_ZETAS"
+
+def nPosI (g k : Nat) : Nat := nPos g ((k + 1) % 3)
+
+def invTbl : List (BitVec 64) := tbl invK nPosI
 
 /-- `(a, b) ← (a + b, z·(b − a))`, each congruent and below `2q`, with `2q` in
 each lane of `q2`; through `v6` and `v7`. -/
@@ -48,8 +56,7 @@ def iStepBody : List Instr :=
   [.stxvd2x .v0 .r5 .r9, .stxvd2x .v1 .r5 .r8, .addi .r5 .r5 16, .subi .r10 .r10 1]
 
 def iBlockCode : Prog isa :=
-  .seq (.block ([.lxvd2x .v3 .r7 .r9, .vop (.splat true .v3 .v3 0), .addi .r7 .r7 4] ++ zcalc ++
-      [.lsr .d .r10 .r8 4]))
+  .seq (.block (zw invSym invTbl ++ [.lsr .d .r10 .r8 4]))
     (.seq (.loop (.block iStepBody) (.nonzero .d .r10))
       (.block [.add .r5 .r5 .r8, .sub .r12 .r5 .r11]))
 
@@ -60,21 +67,20 @@ def iLayerCode : Prog isa :=
 
 /-- The six layers of `len = 4 … 128`, with `2q` in `v8`. -/
 def wideInv : Prog isa :=
-  .seq (.block [.vop (.add false .v8 .v4 .v4), .li .r8 16, .addi .r11 .r3 1024, .li .r9 0, .addi .r7 .r4 0])
+  .seq (.block [.vop (.add false .v8 .v4 .v4), .li .r8 16, .addi .r11 .r3 1024, .li .r9 0, .li .r7 0])
     (.loop iLayerCode (.nonzero .d .r12))
 
 /-! ## `len = 1` and `len = 2` -/
 
 /-- As `groupBody`: transposed, `v9`, `v8`, `v11`, `v10` hold coefficients
-`4r … 4r+3` of the group in lane `r`. The `z'` of `len = 1` are at `[r7]`
-and `[r7 + 16]`, of `len = 2` at `[r6]`. -/
+`4r … 4r+3` of the group in lane `r`. The zetas of `len = 1`'s even and
+odd pairs, then of `len = 2`, are at the table's offset `r6`. -/
 def iGroupBody : List Instr :=
   [.lxvd2x .v8 .r5 .r9, .lxvd2x .v9 .r5 .r8, .lxvd2x .v10 .r5 .r11, .lxvd2x .v11 .r5 .r12] ++
   transpose ++
-  [.lxvd2x .v3 .r7 .r9] ++ zcalc ++ ibfly .v9 .v8 .v0 ++
-  [.lxvd2x .v3 .r7 .r8] ++ zcalc ++ ibfly .v11 .v10 .v0 ++
-  [.lxvd2x .v3 .r6 .r9] ++ zcalc ++ [.addi .r6 .r6 16, .addi .r7 .r7 32] ++
-  ibfly .v9 .v11 .v0 ++ ibfly .v8 .v10 .v0 ++
+  ldz invSym invTbl ++ ibfly .v9 .v8 .v0 ++
+  ldz invSym invTbl ++ ibfly .v11 .v10 .v0 ++
+  ldz invSym invTbl ++ ibfly .v9 .v11 .v0 ++ ibfly .v8 .v10 .v0 ++
   transpose ++
   [.stxvd2x .v8 .r5 .r9, .stxvd2x .v9 .r5 .r8, .stxvd2x .v10 .r5 .r11, .stxvd2x .v11 .r5 .r12,
    .addi .r5 .r5 64, .subi .r10 .r10 1]
@@ -82,7 +88,7 @@ def iGroupBody : List Instr :=
 /-- The layers of `len = 1` and `len = 2`, with `2q` in `v0`. -/
 def narrowInv : Prog isa :=
   .seq (.block [.vop (.add false .v0 .v4 .v4), .addi .r5 .r3 0, .li .r9 0, .li .r8 16, .li .r11 32, .li .r12 48, .li .r10 16,
-      .addi .r6 .r4 256, .addi .r7 .r4 512])
+      .li .r6 512])
     (.loop (.block iGroupBody) (.nonzero .d .r10))
 
 /-! ## The product by `f` -/
@@ -110,6 +116,6 @@ def scale : Prog isa :=
 
 /-! ## `vg_mldsa_inv_ntt` -/
 
-def nttInv : Prog isa := .seq (.block (fillK invK ++ consts)) (.seq narrowInv (.seq wideInv scale))
+def nttInv : Prog isa := .seq (.block (symHead invSym ++ consts)) (.seq narrowInv (.seq wideInv scale))
 
 end VG.Impl.MlDsa.PPC64LE.VNtt
