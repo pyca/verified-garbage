@@ -366,3 +366,591 @@ pub unsafe fn scalar(state: *mut u64, scratch: *mut u64) {
         );
     }
 }
+
+#[repr(C, align(16))]
+pub struct Consts20(pub [u64; 98]);
+pub static CONSTS20: Consts20 = Consts20([
+    0x1,
+    0x1,
+    0x2c,
+    0x2c,
+    0x2b,
+    0x2b,
+    0x15,
+    0x15,
+    0xe,
+    0xe,
+    0x1c,
+    0x1c,
+    0x14,
+    0x14,
+    0x3,
+    0x3,
+    0x2d,
+    0x2d,
+    0x3d,
+    0x3d,
+    0x1,
+    0x1,
+    0x6,
+    0x6,
+    0x19,
+    0x19,
+    0x8,
+    0x8,
+    0x12,
+    0x12,
+    0x1b,
+    0x1b,
+    0x24,
+    0x24,
+    0xa,
+    0xa,
+    0xf,
+    0xf,
+    0x38,
+    0x38,
+    0x3e,
+    0x3e,
+    0x37,
+    0x37,
+    0x27,
+    0x27,
+    0x29,
+    0x29,
+    0x2,
+    0x2,
+    0x1,
+    0x1,
+    0x8082,
+    0x8082,
+    0x800000000000808a,
+    0x800000000000808a,
+    0x8000000080008000,
+    0x8000000080008000,
+    0x808b,
+    0x808b,
+    0x80000001,
+    0x80000001,
+    0x8000000080008081,
+    0x8000000080008081,
+    0x8000000000008009,
+    0x8000000000008009,
+    0x8a,
+    0x8a,
+    0x88,
+    0x88,
+    0x80008009,
+    0x80008009,
+    0x8000000a,
+    0x8000000a,
+    0x8000808b,
+    0x8000808b,
+    0x800000000000008b,
+    0x800000000000008b,
+    0x8000000000008089,
+    0x8000000000008089,
+    0x8000000000008003,
+    0x8000000000008003,
+    0x8000000000008002,
+    0x8000000000008002,
+    0x8000000000000080,
+    0x8000000000000080,
+    0x800a,
+    0x800a,
+    0x800000008000000a,
+    0x800000008000000a,
+    0x8000000080008081,
+    0x8000000080008081,
+    0x8000000000008080,
+    0x8000000000008080,
+    0x80000001,
+    0x80000001,
+    0x8000000080008008,
+    0x8000000080008008,
+]);
+
+#[unsafe(naked)]
+pub unsafe extern "C" fn vg_proto_keccak_x2_20(
+    state: *mut u64,
+    consts: *const u64,
+    _r5: u64,
+    scratch: *mut u64,
+) {
+    core::arch::naked_asm!(
+        r#"lxv %vs37, 0(%r3)
+lxv %vs47, 80(%r3)
+vxor %v5, %v5, %v15
+lxv %vs47, 160(%r3)
+vxor %v5, %v5, %v15
+lxv %vs47, 240(%r3)
+vxor %v5, %v5, %v15
+lxv %vs47, 320(%r3)
+vxor %v5, %v5, %v15
+lxv %vs38, 16(%r3)
+lxv %vs47, 96(%r3)
+vxor %v6, %v6, %v15
+lxv %vs47, 176(%r3)
+vxor %v6, %v6, %v15
+lxv %vs47, 256(%r3)
+vxor %v6, %v6, %v15
+lxv %vs47, 336(%r3)
+vxor %v6, %v6, %v15
+lxv %vs39, 32(%r3)
+lxv %vs47, 112(%r3)
+vxor %v7, %v7, %v15
+lxv %vs47, 192(%r3)
+vxor %v7, %v7, %v15
+lxv %vs47, 272(%r3)
+vxor %v7, %v7, %v15
+lxv %vs47, 352(%r3)
+vxor %v7, %v7, %v15
+lxv %vs40, 48(%r3)
+lxv %vs47, 128(%r3)
+vxor %v8, %v8, %v15
+lxv %vs47, 208(%r3)
+vxor %v8, %v8, %v15
+lxv %vs47, 288(%r3)
+vxor %v8, %v8, %v15
+lxv %vs47, 368(%r3)
+vxor %v8, %v8, %v15
+lxv %vs41, 64(%r3)
+lxv %vs47, 144(%r3)
+vxor %v9, %v9, %v15
+lxv %vs47, 224(%r3)
+vxor %v9, %v9, %v15
+lxv %vs47, 304(%r3)
+vxor %v9, %v9, %v15
+lxv %vs47, 384(%r3)
+vxor %v9, %v9, %v15
+addi %r5, %r4, 400
+li %r7, 12
+mtctr %r7
+1:
+lxv %vs48, 0(%r4)
+vrld %v15, %v6, %v16
+vxor %v0, %v15, %v9
+vrld %v15, %v7, %v16
+vxor %v1, %v15, %v5
+vrld %v15, %v8, %v16
+vxor %v2, %v15, %v6
+vrld %v15, %v9, %v16
+vxor %v3, %v15, %v7
+vrld %v15, %v5, %v16
+vxor %v4, %v15, %v8
+lxv %vs42, 0(%r3)
+vxor %v10, %v10, %v0
+lxv %vs43, 96(%r3)
+vxor %v11, %v11, %v1
+lxv %vs49, 16(%r4)
+vrld %v11, %v11, %v17
+lxv %vs44, 192(%r3)
+vxor %v12, %v12, %v2
+lxv %vs50, 32(%r4)
+vrld %v12, %v12, %v18
+lxv %vs45, 288(%r3)
+vxor %v13, %v13, %v3
+lxv %vs51, 48(%r4)
+vrld %v13, %v13, %v19
+lxv %vs46, 384(%r3)
+vxor %v14, %v14, %v4
+lxv %vs49, 64(%r4)
+vrld %v14, %v14, %v17
+vandc %v5, %v12, %v11
+vxor %v5, %v5, %v10
+lxv %vs48, 0(%r5)
+addi %r5, %r5, 16
+vxor %v5, %v5, %v16
+stxv %vs37, 0(%r6)
+vandc %v6, %v13, %v12
+vxor %v6, %v6, %v11
+stxv %vs38, 16(%r6)
+vandc %v7, %v14, %v13
+vxor %v7, %v7, %v12
+stxv %vs39, 32(%r6)
+vandc %v8, %v10, %v14
+vxor %v8, %v8, %v13
+stxv %vs40, 48(%r6)
+vandc %v9, %v11, %v10
+vxor %v9, %v9, %v14
+stxv %vs41, 64(%r6)
+lxv %vs42, 48(%r3)
+vxor %v10, %v10, %v3
+lxv %vs50, 80(%r4)
+vrld %v10, %v10, %v18
+lxv %vs43, 144(%r3)
+vxor %v11, %v11, %v4
+lxv %vs51, 96(%r4)
+vrld %v11, %v11, %v19
+lxv %vs44, 160(%r3)
+vxor %v12, %v12, %v0
+lxv %vs49, 112(%r4)
+vrld %v12, %v12, %v17
+lxv %vs45, 256(%r3)
+vxor %v13, %v13, %v1
+lxv %vs50, 128(%r4)
+vrld %v13, %v13, %v18
+lxv %vs46, 352(%r3)
+vxor %v14, %v14, %v2
+lxv %vs51, 144(%r4)
+vrld %v14, %v14, %v19
+vandc %v15, %v12, %v11
+vxor %v15, %v15, %v10
+stxv %vs47, 80(%r6)
+vxor %v5, %v5, %v15
+vandc %v15, %v13, %v12
+vxor %v15, %v15, %v11
+stxv %vs47, 96(%r6)
+vxor %v6, %v6, %v15
+vandc %v15, %v14, %v13
+vxor %v15, %v15, %v12
+stxv %vs47, 112(%r6)
+vxor %v7, %v7, %v15
+vandc %v15, %v10, %v14
+vxor %v15, %v15, %v13
+stxv %vs47, 128(%r6)
+vxor %v8, %v8, %v15
+vandc %v15, %v11, %v10
+vxor %v15, %v15, %v14
+stxv %vs47, 144(%r6)
+vxor %v9, %v9, %v15
+lxv %vs42, 16(%r3)
+vxor %v10, %v10, %v1
+lxv %vs49, 160(%r4)
+vrld %v10, %v10, %v17
+lxv %vs43, 112(%r3)
+vxor %v11, %v11, %v2
+lxv %vs50, 176(%r4)
+vrld %v11, %v11, %v18
+lxv %vs44, 208(%r3)
+vxor %v12, %v12, %v3
+lxv %vs51, 192(%r4)
+vrld %v12, %v12, %v19
+lxv %vs45, 304(%r3)
+vxor %v13, %v13, %v4
+lxv %vs49, 208(%r4)
+vrld %v13, %v13, %v17
+lxv %vs46, 320(%r3)
+vxor %v14, %v14, %v0
+lxv %vs50, 224(%r4)
+vrld %v14, %v14, %v18
+vandc %v15, %v12, %v11
+vxor %v15, %v15, %v10
+stxv %vs47, 160(%r6)
+vxor %v5, %v5, %v15
+vandc %v15, %v13, %v12
+vxor %v15, %v15, %v11
+stxv %vs47, 176(%r6)
+vxor %v6, %v6, %v15
+vandc %v15, %v14, %v13
+vxor %v15, %v15, %v12
+stxv %vs47, 192(%r6)
+vxor %v7, %v7, %v15
+vandc %v15, %v10, %v14
+vxor %v15, %v15, %v13
+stxv %vs47, 208(%r6)
+vxor %v8, %v8, %v15
+vandc %v15, %v11, %v10
+vxor %v15, %v15, %v14
+stxv %vs47, 224(%r6)
+vxor %v9, %v9, %v15
+lxv %vs42, 64(%r3)
+vxor %v10, %v10, %v4
+lxv %vs51, 240(%r4)
+vrld %v10, %v10, %v19
+lxv %vs43, 80(%r3)
+vxor %v11, %v11, %v0
+lxv %vs49, 256(%r4)
+vrld %v11, %v11, %v17
+lxv %vs44, 176(%r3)
+vxor %v12, %v12, %v1
+lxv %vs50, 272(%r4)
+vrld %v12, %v12, %v18
+lxv %vs45, 272(%r3)
+vxor %v13, %v13, %v2
+lxv %vs51, 288(%r4)
+vrld %v13, %v13, %v19
+lxv %vs46, 368(%r3)
+vxor %v14, %v14, %v3
+lxv %vs49, 304(%r4)
+vrld %v14, %v14, %v17
+vandc %v15, %v12, %v11
+vxor %v15, %v15, %v10
+stxv %vs47, 240(%r6)
+vxor %v5, %v5, %v15
+vandc %v15, %v13, %v12
+vxor %v15, %v15, %v11
+stxv %vs47, 256(%r6)
+vxor %v6, %v6, %v15
+vandc %v15, %v14, %v13
+vxor %v15, %v15, %v12
+stxv %vs47, 272(%r6)
+vxor %v7, %v7, %v15
+vandc %v15, %v10, %v14
+vxor %v15, %v15, %v13
+stxv %vs47, 288(%r6)
+vxor %v8, %v8, %v15
+vandc %v15, %v11, %v10
+vxor %v15, %v15, %v14
+stxv %vs47, 304(%r6)
+vxor %v9, %v9, %v15
+lxv %vs42, 32(%r3)
+vxor %v10, %v10, %v2
+lxv %vs50, 320(%r4)
+vrld %v10, %v10, %v18
+lxv %vs43, 128(%r3)
+vxor %v11, %v11, %v3
+lxv %vs51, 336(%r4)
+vrld %v11, %v11, %v19
+lxv %vs44, 224(%r3)
+vxor %v12, %v12, %v4
+lxv %vs49, 352(%r4)
+vrld %v12, %v12, %v17
+lxv %vs45, 240(%r3)
+vxor %v13, %v13, %v0
+lxv %vs50, 368(%r4)
+vrld %v13, %v13, %v18
+lxv %vs46, 336(%r3)
+vxor %v14, %v14, %v1
+lxv %vs51, 384(%r4)
+vrld %v14, %v14, %v19
+vandc %v15, %v12, %v11
+vxor %v15, %v15, %v10
+stxv %vs47, 320(%r6)
+vxor %v5, %v5, %v15
+vandc %v15, %v13, %v12
+vxor %v15, %v15, %v11
+stxv %vs47, 336(%r6)
+vxor %v6, %v6, %v15
+vandc %v15, %v14, %v13
+vxor %v15, %v15, %v12
+stxv %vs47, 352(%r6)
+vxor %v7, %v7, %v15
+vandc %v15, %v10, %v14
+vxor %v15, %v15, %v13
+stxv %vs47, 368(%r6)
+vxor %v8, %v8, %v15
+vandc %v15, %v11, %v10
+vxor %v15, %v15, %v14
+stxv %vs47, 384(%r6)
+vxor %v9, %v9, %v15
+lxv %vs48, 0(%r4)
+vrld %v15, %v6, %v16
+vxor %v0, %v15, %v9
+vrld %v15, %v7, %v16
+vxor %v1, %v15, %v5
+vrld %v15, %v8, %v16
+vxor %v2, %v15, %v6
+vrld %v15, %v9, %v16
+vxor %v3, %v15, %v7
+vrld %v15, %v5, %v16
+vxor %v4, %v15, %v8
+lxv %vs42, 0(%r6)
+vxor %v10, %v10, %v0
+lxv %vs43, 96(%r6)
+vxor %v11, %v11, %v1
+lxv %vs49, 16(%r4)
+vrld %v11, %v11, %v17
+lxv %vs44, 192(%r6)
+vxor %v12, %v12, %v2
+lxv %vs50, 32(%r4)
+vrld %v12, %v12, %v18
+lxv %vs45, 288(%r6)
+vxor %v13, %v13, %v3
+lxv %vs51, 48(%r4)
+vrld %v13, %v13, %v19
+lxv %vs46, 384(%r6)
+vxor %v14, %v14, %v4
+lxv %vs49, 64(%r4)
+vrld %v14, %v14, %v17
+vandc %v5, %v12, %v11
+vxor %v5, %v5, %v10
+lxv %vs48, 0(%r5)
+addi %r5, %r5, 16
+vxor %v5, %v5, %v16
+stxv %vs37, 0(%r3)
+vandc %v6, %v13, %v12
+vxor %v6, %v6, %v11
+stxv %vs38, 16(%r3)
+vandc %v7, %v14, %v13
+vxor %v7, %v7, %v12
+stxv %vs39, 32(%r3)
+vandc %v8, %v10, %v14
+vxor %v8, %v8, %v13
+stxv %vs40, 48(%r3)
+vandc %v9, %v11, %v10
+vxor %v9, %v9, %v14
+stxv %vs41, 64(%r3)
+lxv %vs42, 48(%r6)
+vxor %v10, %v10, %v3
+lxv %vs50, 80(%r4)
+vrld %v10, %v10, %v18
+lxv %vs43, 144(%r6)
+vxor %v11, %v11, %v4
+lxv %vs51, 96(%r4)
+vrld %v11, %v11, %v19
+lxv %vs44, 160(%r6)
+vxor %v12, %v12, %v0
+lxv %vs49, 112(%r4)
+vrld %v12, %v12, %v17
+lxv %vs45, 256(%r6)
+vxor %v13, %v13, %v1
+lxv %vs50, 128(%r4)
+vrld %v13, %v13, %v18
+lxv %vs46, 352(%r6)
+vxor %v14, %v14, %v2
+lxv %vs51, 144(%r4)
+vrld %v14, %v14, %v19
+vandc %v15, %v12, %v11
+vxor %v15, %v15, %v10
+stxv %vs47, 80(%r3)
+vxor %v5, %v5, %v15
+vandc %v15, %v13, %v12
+vxor %v15, %v15, %v11
+stxv %vs47, 96(%r3)
+vxor %v6, %v6, %v15
+vandc %v15, %v14, %v13
+vxor %v15, %v15, %v12
+stxv %vs47, 112(%r3)
+vxor %v7, %v7, %v15
+vandc %v15, %v10, %v14
+vxor %v15, %v15, %v13
+stxv %vs47, 128(%r3)
+vxor %v8, %v8, %v15
+vandc %v15, %v11, %v10
+vxor %v15, %v15, %v14
+stxv %vs47, 144(%r3)
+vxor %v9, %v9, %v15
+lxv %vs42, 16(%r6)
+vxor %v10, %v10, %v1
+lxv %vs49, 160(%r4)
+vrld %v10, %v10, %v17
+lxv %vs43, 112(%r6)
+vxor %v11, %v11, %v2
+lxv %vs50, 176(%r4)
+vrld %v11, %v11, %v18
+lxv %vs44, 208(%r6)
+vxor %v12, %v12, %v3
+lxv %vs51, 192(%r4)
+vrld %v12, %v12, %v19
+lxv %vs45, 304(%r6)
+vxor %v13, %v13, %v4
+lxv %vs49, 208(%r4)
+vrld %v13, %v13, %v17
+lxv %vs46, 320(%r6)
+vxor %v14, %v14, %v0
+lxv %vs50, 224(%r4)
+vrld %v14, %v14, %v18
+vandc %v15, %v12, %v11
+vxor %v15, %v15, %v10
+stxv %vs47, 160(%r3)
+vxor %v5, %v5, %v15
+vandc %v15, %v13, %v12
+vxor %v15, %v15, %v11
+stxv %vs47, 176(%r3)
+vxor %v6, %v6, %v15
+vandc %v15, %v14, %v13
+vxor %v15, %v15, %v12
+stxv %vs47, 192(%r3)
+vxor %v7, %v7, %v15
+vandc %v15, %v10, %v14
+vxor %v15, %v15, %v13
+stxv %vs47, 208(%r3)
+vxor %v8, %v8, %v15
+vandc %v15, %v11, %v10
+vxor %v15, %v15, %v14
+stxv %vs47, 224(%r3)
+vxor %v9, %v9, %v15
+lxv %vs42, 64(%r6)
+vxor %v10, %v10, %v4
+lxv %vs51, 240(%r4)
+vrld %v10, %v10, %v19
+lxv %vs43, 80(%r6)
+vxor %v11, %v11, %v0
+lxv %vs49, 256(%r4)
+vrld %v11, %v11, %v17
+lxv %vs44, 176(%r6)
+vxor %v12, %v12, %v1
+lxv %vs50, 272(%r4)
+vrld %v12, %v12, %v18
+lxv %vs45, 272(%r6)
+vxor %v13, %v13, %v2
+lxv %vs51, 288(%r4)
+vrld %v13, %v13, %v19
+lxv %vs46, 368(%r6)
+vxor %v14, %v14, %v3
+lxv %vs49, 304(%r4)
+vrld %v14, %v14, %v17
+vandc %v15, %v12, %v11
+vxor %v15, %v15, %v10
+stxv %vs47, 240(%r3)
+vxor %v5, %v5, %v15
+vandc %v15, %v13, %v12
+vxor %v15, %v15, %v11
+stxv %vs47, 256(%r3)
+vxor %v6, %v6, %v15
+vandc %v15, %v14, %v13
+vxor %v15, %v15, %v12
+stxv %vs47, 272(%r3)
+vxor %v7, %v7, %v15
+vandc %v15, %v10, %v14
+vxor %v15, %v15, %v13
+stxv %vs47, 288(%r3)
+vxor %v8, %v8, %v15
+vandc %v15, %v11, %v10
+vxor %v15, %v15, %v14
+stxv %vs47, 304(%r3)
+vxor %v9, %v9, %v15
+lxv %vs42, 32(%r6)
+vxor %v10, %v10, %v2
+lxv %vs50, 320(%r4)
+vrld %v10, %v10, %v18
+lxv %vs43, 128(%r6)
+vxor %v11, %v11, %v3
+lxv %vs51, 336(%r4)
+vrld %v11, %v11, %v19
+lxv %vs44, 224(%r6)
+vxor %v12, %v12, %v4
+lxv %vs49, 352(%r4)
+vrld %v12, %v12, %v17
+lxv %vs45, 240(%r6)
+vxor %v13, %v13, %v0
+lxv %vs50, 368(%r4)
+vrld %v13, %v13, %v18
+lxv %vs46, 336(%r6)
+vxor %v14, %v14, %v1
+lxv %vs51, 384(%r4)
+vrld %v14, %v14, %v19
+vandc %v15, %v12, %v11
+vxor %v15, %v15, %v10
+stxv %vs47, 320(%r3)
+vxor %v5, %v5, %v15
+vandc %v15, %v13, %v12
+vxor %v15, %v15, %v11
+stxv %vs47, 336(%r3)
+vxor %v6, %v6, %v15
+vandc %v15, %v14, %v13
+vxor %v15, %v15, %v12
+stxv %vs47, 352(%r3)
+vxor %v7, %v7, %v15
+vandc %v15, %v10, %v14
+vxor %v15, %v15, %v13
+stxv %vs47, 368(%r3)
+vxor %v8, %v8, %v15
+vandc %v15, %v11, %v10
+vxor %v15, %v15, %v14
+stxv %vs47, 384(%r3)
+vxor %v9, %v9, %v15
+bdnz 1b
+blr"#
+    )
+}
+
+/// # Safety
+/// `state` holds two interleaved states (50 u64s, 16-byte aligned).
+pub unsafe fn x2_20(state: *mut u64) {
+    #[repr(C, align(16))]
+    struct S([u64; 50]);
+    let mut scratch = S([0; 50]);
+    unsafe { vg_proto_keccak_x2_20(state, CONSTS20.0.as_ptr(), 0, scratch.0.as_mut_ptr()) }
+}
