@@ -65,8 +65,8 @@ def addE : Prog isa :=
 def digitE (byt mg ent : List Instr) : Prog isa :=
   .seq (.block count) <| .seq (.block byt) <| .ite (.nonzero .x (B 0)) (.seq (.block (mg ++ ent ++ neg)) addE) (.block [])
 
-/-- A digit of each scalar. -/
-def jbody : Prog isa := .seq dbl1 <| .seq (digitE (byte QD) mag entQ) <| .seq (digitE byteG mag9 entG) (.block next)
+/-- A digit of each scalar, after the doubling `D`. -/
+def jbody (D : Prog isa := dbl1) : Prog isa := .seq D <| .seq (digitE (byte QD) mag entQ) <| .seq (digitE byteG mag9 entG) (.block next)
 
 /-- Slots 4 to 6 zero, as the word that says whether the accumulator is set. -/
 def jinit : List Instr :=
@@ -76,7 +76,7 @@ def jinit : List Instr :=
 def proj : List Step := [⟨7, .sc 1 6, none, .no⟩, ⟨4, .sc 1 4, some (.sc 1 6), .no⟩, ⟨6, .sc 1 6, some (.sc 1 7), .no⟩]
 
 /-- `[u]G + [v]Q`, or `Z = 0`: `X`, `Y` and `Z` as the sums of slots 16 and 17, 18 and 19, and 20 and 21. -/
-def jmult : Prog isa :=
-  .seq (.block jinit) <| .seq (.loop jbody (.nonzero .x T0)) <| .seq (steps proj) (.block (words 4 16 ++ words 5 18 ++ words 6 20))
+def jmult (D : Prog isa := dbl1) : Prog isa :=
+  .seq (.block jinit) <| .seq (.loop (jbody D) (.nonzero .x T0)) <| .seq (steps proj) (.block (words 4 16 ++ words 5 18 ++ words 6 20))
 
 end VG.Impl.Fe58.AArch64

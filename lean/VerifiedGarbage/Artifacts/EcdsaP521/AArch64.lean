@@ -19,6 +19,8 @@ import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.P256Bounds
 import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowBase
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointVerified
+import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.VerifiedNeon
+import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.LitNeon
 import VerifiedGarbage.Impl.Ecdsa.P521.AArch64
 import VerifiedGarbage.Proof.Ed25519.AArch64.RowAcc
 import VerifiedGarbage.Impl.Ecdh.P256.AArch64
@@ -123,6 +125,16 @@ namespace VG.Artifacts.EcdsaP521.AArch64
 open VG.Proof.P521.AArch64 (hasLaw)
 
 public def artifacts : List (Artifact AArch64.target) := [
+  Spec.Ecdsa.P521.verifyHashApi.artifact AArch64.target {
+    suffix := "_neon"
+    -- As ECDH's `_neon`: faster on Apple's cores, slower on Neoverse N2 and
+    -- V3. It needs no feature (AdvSIMD is part of the AArch64 baseline):
+    -- `neon`, which detection reports, lets `VG_CPU_FEATURES=neon` choose it
+    -- elsewhere for the tests.
+    extra := ["neon"]
+    vendor := some "apple"
+    code := Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP521Neon
+    verified := Proof.Ecdsa.Verify.AArch64.P521.verifyNeon_scrubbed hasLaw.law hasLaw.prime hasLaw.inv (Proof.P521.gtabOk9 hasLaw.law) },
   Spec.Ecdsa.P521.verifyHashApi.artifact AArch64.target {
     code := Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP521
     verified := Proof.Ecdsa.Rfc6979.AArch64.p521Verify hasLaw.law hasLaw.prime hasLaw.inv (Proof.P521.gtabOk9 hasLaw.law) }] ++

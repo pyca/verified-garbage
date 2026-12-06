@@ -356,6 +356,10 @@ GROUPS = {
         "lib": [],
         "tests": ["cavp::ecdh_p521", "wycheproof::ecdh_p521"],
     },
+    "ecdsa_p521": {
+        "lib": [],
+        "tests": ["wycheproof::ecdsa_p521"],
+    },
     "p384": {
         "lib": ["ec::validate::tests::p384", "ec::compressed::tests::p384"],
         "tests": [
