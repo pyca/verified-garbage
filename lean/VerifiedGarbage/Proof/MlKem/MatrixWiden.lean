@@ -68,6 +68,21 @@ theorem flagZero_zeros (p : Spec.MlKem.Params) (a : Addr) (n : Nat) (hn : n = p.
   simp only [MatrixFlagZero, bytesAt, List.map_const', List.length_range, List.drop_replicate,
     Nat.add_sub_cancel_left]
 
+/-- Memory zero in `[lo, hi)` holds the flag zero after a matrix there. -/
+theorem flagZero_range (p : Spec.MlKem.Params) {m : Mem} {a : Addr} {n lo hi : Nat} (hn : n = p.matrixLen + 8)
+    (hm : ∀ x : Addr, lo ≤ x.toNat → x.toNat < hi → m x = 0) (hl : lo ≤ a.toNat) (hh : a.toNat + n ≤ hi)
+    (hw : a.toNat + n ≤ 2 ^ 64) : MatrixFlagZero p (bytesAt m a n) := by
+  have : bytesAt m a n = bytesAt (fun _ => 0) a n := by
+    unfold bytesAt
+    refine List.map_congr_left fun i hi' => ?_
+    have := List.mem_range.mp hi'
+    have e : (a + BitVec.ofNat 64 i).toNat = a.toNat + i := by
+      rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+      omega_using [this, hw]
+    exact hm _ (by omega_using [e, hl]) (by omega_using [e, hh, this])
+  rw [this]
+  exact flagZero_zeros p a n hn
+
 /-- The parameters before `dk` of `keygen`'s signature are arrays. -/
 theorem allArrays_seed_ek (ek : Nat) :
     AllArrays [("seed", .array false .u8 64), ("ek", .array true .u8 ek)] := by
