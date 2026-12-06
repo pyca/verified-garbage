@@ -55,6 +55,9 @@ structure Cfg where
   /-- How many fewer bits than `64 n` the scalars have: the loop starts at
   their top bit (unless `peel`). -/
   skip : Nat := 0
+  /-- Whether the co-Z table's products are calls (`Mont.callOf`) where the
+  rest of the loop's are written out (`Mod.inl`): it runs once. -/
+  coldTable : Bool := false
 
 /-- The scalars' digits for width nine, by the recoding without branches on the scalars' bits. -/
 def prepB (c : Cfg) (u v : Nat) : Prog isa :=
@@ -149,7 +152,7 @@ def tableCall (c : Cfg) (C : Impl.Weierstrass.PointOps.Curve) : Prog isa :=
 where the digits' additions are calls (`pts`), else `Naf.table`, its
 additions' doubling of equal points `dc`. -/
 def tableCode (c : Cfg) (dc : Prog isa := fprogB c.K.M (c.dbl c.K.S c.K.R c.K.D)) : Prog isa :=
-  if c.coZ then Naf.tableCoZ c.K else
+  if c.coZ then Naf.tableCoZ c.K (c.K.M.inl && !c.coldTable) else
   match c.pts with
   | some C => tableCall c C
   | none => Naf.table c.K c.dbl dc

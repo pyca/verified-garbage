@@ -279,8 +279,8 @@ once for each template from the same state). -/
 namespace VG.Proof.P384.X86_64
 open VG VG.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64 VG.Proof.Weierstrass.X86_64
 
-theorem nafTableCoZ_checks : NafTableCoZChecks nafJacWin := by
-  have hT : p384T.Ok nafJacWin.M := p384HT_ok
+theorem nafTableCoZ_checks : NafTableCoZChecks nafJacWin false := by
+  have hT : p384T.Ok { nafJacWin.M with inl := false } := by rw [nafJacWin_cold]; exact p384T_ok
   constructor
   iterate 2 exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
   iterate 2 exact hT.constantTime (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)
@@ -290,8 +290,8 @@ theorem nafTableCoZ_checks : NafTableCoZChecks nafJacWin := by
       (fun _ _ _ _ h => h) (by taint_decide)
   · exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
-theorem nafTableCoZ_adx_checks : NafTableCoZChecks nafJacWinAdx := by
-  have hT : p384XT.Ok nafJacWinAdx.M := p384XHT_ok
+theorem nafTableCoZ_adx_checks : NafTableCoZChecks nafJacWinAdx false := by
+  have hT : p384XT.Ok { nafJacWinAdx.M with inl := false } := by rw [nafJacWinAdx_cold]; exact p384XT_ok
   constructor
   iterate 2 exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
   iterate 2 exact hT.constantTime (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)

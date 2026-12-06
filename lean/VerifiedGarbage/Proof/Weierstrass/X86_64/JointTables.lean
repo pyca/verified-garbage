@@ -107,7 +107,7 @@ theorem jointTables_ok {c : Joint.Cfg} {C : Curve} {base T : Addr} {size u v : N
     split
     · next h =>
       obtain ⟨hO,hn,ha⟩ := hZ h
-      exact WP.mono (nafTableCoZ_ok hL.naf hL.count hm hC hO hn ha hL.tableSmall hQ hi hp h1)
+      exact WP.mono (nafTableCoZ_ok hL.naf hL.count hm hC hO hn ha _ hL.tableSmall hQ hi hp h1)
         fun t ht => ht.post hL
     · next h =>
       split
