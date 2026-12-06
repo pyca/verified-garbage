@@ -11,10 +11,17 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem_cbd2() {
     core::arch::naked_asm!(
-        r#".base64 "gACgOAENADk="
+        r#".base64 "pgIIfA=="
+bcl 20, 31, 2f
+2:
+mflr %r12
+addis %r12, %r12, ({VG_MLKEM_CBD2_PPC64LE_TABLE} - 2b)@ha
+addi %r12, %r12, ({VG_MLKEM_CBD2_PPC64LE_TABLE} - 2b)@l
+.base64 "pgMIfAAAoDiZLgx8EADAOJk2LHwgAOA4mT7MfDAAADmZRkx8QAAgOZlObHxQACA5mU6MfGAAIDmZTqx8TAPhEEwDBBFEQScRCAAgOQ=="
 20:
-.base64 "AADDiEbwxnigF8Z4QvjJeFAwyXwAAOOIxuDneKAX53hC+Ol4UDjpfFAwx3zgD8d40kHnfBQ6xnwAAMSQAADDiEbRxnigF8Z4QvjJeFAwyXwAAOOIxsHneKAX53hC+Ol4UDjpfFAwx3zgD8d40kHnfBQ6xnwEAMSQAQBjOAgAhDj//6U4AAAlKA=="
+.base64 "mS5DfURCahEENEoRBDRrEatYihGETIwRKwuAEUg6rBFIOMwRmS+kfZk3xH3rWIoRhEyMESsLgBFIOqwRSDjMEZk/pH2ZR8R9QACEOCtZihGETIwRKwuAEUg6rBFIOMwRmS+kfZk3xH1rWYoRhEyMESsLgBFIOqwRSDjMEZk/pH2ZR8R9QACEOBAAYzj//yk5AAApKA=="
 bne %cr0, 20b
 .base64 "IACATg==""#,
+        VG_MLKEM_CBD2_PPC64LE_TABLE = sym crate::consts::VG_MLKEM_CBD2_PPC64LE_TABLE,
     )
 }
