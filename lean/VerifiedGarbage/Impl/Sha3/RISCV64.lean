@@ -68,86 +68,86 @@ def ld (r b : Reg) (i : Nat) : List Instr := [.load .d r b (8 * i)]
 def xl (r b : Reg) (i : Nat) : List Instr := [.load .d T b (8 * i), .logic .xor r r T]
 /-- Lane `i` of the state at `b` is set to `r`. -/
 def st (b : Reg) (i : Nat) (r : Reg) : List Instr := [.store .d r b (8 * i)]
-def mv (r q : Reg) : List Instr := [.addi r q 0]
 def xr (r q : Reg) : List Instr := [.logic .xor r r q]
 def an (r q : Reg) : List Instr := [.logic .and r r q]
 def orr (r q : Reg) : List Instr := [.logic .or r r q]
 /-- A rotation left by `0 < n < 64`, through `T`. -/
 def rol (r : Reg) (n : Nat) : List Instr :=
   [.shift .sll .d T r n, .shift .srl .d r r (64 - n), .logic .or r r T]
+/-- A rotation left by `0 < n < 64` of `r` into `d`, through `T`, leaving `r` as it was. -/
+def rolTo (d r : Reg) (n : Nat) : List Instr :=
+  [.shift .sll .d T r n, .shift .srl .d d r (64 - n), .logic .or d d T]
 /-- `r = ¬r`. -/
 def nt (r : Reg) : List Instr := [.logicImm .xor r r (-1)]
+/-- `d = ¬q`. -/
+def ntTo (d q : Reg) : List Instr := [.logicImm .xor d q (-1)]
+/-- `d = a ∧ b`. -/
+def anTo (d a b : Reg) : List Instr := [.logic .and d a b]
+/-- `d = a ∨ b`. -/
+def orrTo (d a b : Reg) : List Instr := [.logic .or d a b]
 
 /-- A round from the state at `s`, up to ι: θ, the `B[x]` of plane 0 and
-the first lane of its χ. -/
+the first lane of its χ, in `t0`. -/
 def roundA (s : Reg) : List Instr := List.flatten [
-    -- C[x] = A[x, 4] ⊕ … ⊕ A[x, 0], loading A[0, 0], A[1, 1], A[2, 2], A[3, 3] (sources of
-    -- plane 0) into a7, t0, t1, t2 and A[4, 4] into t3 on the way
-    ld .a7 s 0, ld .t0 s 6, ld .t1 s 12, ld .t2 s 18,
+    -- C[x] = A[x, 4] ⊕ … ⊕ A[x, 0] in a2–a6, loading A[0, 0], A[1, 1], A[2, 2], A[3, 3],
+    -- A[4, 4] (the sources of plane 0) into a7, t5, t1, t2, t3 on the way
+    ld .a7 s 0, ld .t5 s 6, ld .t1 s 12, ld .t2 s 18,
     xl .a4 s 2, xl .a5 s 3, xr .a2 .a7, xl .a3 s 1,
-    xl .a4 s 7, xl .a2 s 5, mv .t3 .a6, xl .a6 s 4,
-    xr .a4 .t1, xl .a2 s 10, xl .a5 s 8, xr .a3 .t0,
+    xl .a4 s 7, xl .a2 s 5, ld .t3 s 24, xl .a6 s 4,
+    xr .a4 .t1, xl .a2 s 10, xl .a5 s 8, xr .a3 .t5,
     xl .a6 s 9, xl .a4 s 17, xl .a2 s 15, xl .a5 s 13,
     xl .a3 s 11, xl .a6 s 14,
-    -- D[x] = ROTL¹(C[x + 1]) ⊕ C[x - 1], in place: D[1] in a4, D[4] in a2, D[2] in a5,
-    -- D[0] in a3, D[3] in a6
-    mv .t4 .a4, rol .a4 1,
-    xr .a4 .a2, xr .a5 .t2, rol .a2 1, xr .a2 .a5,
-    xl .a3 s 16, rol .a5 1, xr .a5 .a3, xl .a6 s 19,
-    rol .a3 1, xr .a3 .a6, rol .a6 1, xr .a6 .t4,
-    -- plane 0: B[x] = ROTL^ρ(A[x, x] ⊕ D[x]) in a7, t0, t1, t2, t3, and lane 0 of χ in t0
-    xr .t0 .a4, xr .t1 .a5, rol .t0 44, xr .t2 .a6,
-    xr .t3 .a2, rol .t1 43, xr .a7 .a3, mv .t4 .t0,
-    rol .t2 21, orr .t0 .t1, xr .t0 .a7, rol .t3 14]
+    -- D[x] = ROTL¹(C[x + 1]) ⊕ C[x - 1]: D[1] in t4, D[4] in a2, D[2] in a5, D[0] in a3,
+    -- D[3] in a6
+    rolTo .t4 .a4 1, xr .t4 .a2,
+    xr .a5 .t2, rol .a2 1, xr .a2 .a5, xl .a3 s 16,
+    rol .a5 1, xr .a5 .a3, xl .a6 s 19, rol .a3 1,
+    xr .a3 .a6, rol .a6 1, xr .a6 .a4, xr .t5 .t4,
+    xr .t1 .a5, rol .t5 44, xr .t2 .a6, xr .t3 .a2,
+    rol .t1 43, xr .a7 .a3, rol .t2 21, orrTo .t0 .t5 .t1,
+    rol .t3 14, xr .t0 .a7]
 
-/-- The rest of the round from the state at `s` to the state at `d`, after ι. -/
+/-- The rest of the round from the state at `s` to the state at `d`, after ι.
+Each plane's `B[x]` are in five registers (a7, t0–t3 after plane 0), and χ
+computes each lane of the output into a free register (a4, t5, t6), which
+it stores: plane 4's into a2–a6, row 4 of the output, which the next round
+starts from. -/
 def roundB (s d : Reg) : List Instr := List.flatten [
-    -- the rest of plane 0's χ, loading plane 1's sources
-    mv .t5 .t3, an .t3 .t2, st d 0 .t0, xr .t3 .t1,
-    nt .t1, st d 2 .t3, orr .t1 .t2, ld .t3 s 22,
-    xr .t1 .t4, st d 1 .t1, an .t4 .a7, ld .t0 s 9,
-    xr .t4 .t5, ld .t1 s 10, st d 4 .t4, orr .t5 .a7,
-    ld .a7 s 3, xr .t5 .t2, ld .t2 s 16, st d 3 .t5,
-    -- plane 1
-    xr .a7 .a6, xr .t3 .a5, rol .a7 28, xr .t2 .a4,
-    xr .t0 .a2, rol .t3 61, rol .t2 45, xr .t1 .a3,
-    rol .t0 20, mv .t4 .a7, orr .a7 .t3, rol .t1 3,
-    xr .a7 .t2, st d 8 .a7, mv .t5 .t0, an .t0 .t4,
-    ld .a7 s 1, xr .t0 .t3, nt .t3, st d 9 .t0,
-    orr .t3 .t2, ld .t0 s 7, xr .t3 .t1, st d 7 .t3,
-    an .t2 .t1, ld .t3 s 20, xr .t2 .t5, st d 6 .t2,
-    orr .t5 .t1, ld .t1 s 13, xr .t5 .t4, ld .t2 s 19,
-    st d 5 .t5,
-    -- plane 2
-    xr .t1 .a6, xr .t2 .a2, rol .t1 25,
-    xr .t0 .a5, rol .t2 8, xr .t3 .a3, rol .t0 6,
-    xr .a7 .a4, rol .t3 18, mv .t4 .t1, an .t1 .t2,
-    rol .a7 1, nt .t2, xr .t1 .t0, st d 11 .t1,
-    mv .t5 .t3, an .t3 .t2, ld .t1 s 11, xr .t3 .t4,
-    st d 12 .t3, orr .t4 .t0, ld .t3 s 23, xr .t4 .a7,
-    st d 10 .t4, an .t0 .a7, xr .t0 .t5, st d 14 .t0,
-    orr .t5 .a7, ld .t0 s 5, xr .t5 .t2, ld .t2 s 17,
-    st d 13 .t5,
-    -- plane 3
-    ld .a7 s 4, xr .t1 .a4, xr .t2 .a5,
-    rol .t1 10, xr .t0 .a3, rol .t2 15, xr .t3 .a6,
-    rol .t0 36, xr .a7 .a2, rol .t3 56, mv .t4 .t1,
-    orr .t1 .t2, rol .a7 27, nt .t2, xr .t1 .t0,
-    st d 16 .t1, mv .t5 .t3, orr .t3 .t2, xr .t3 .t4,
-    st d 17 .t3, an .t4 .t0, xr .t4 .a7, st d 15 .t4,
-    orr .t0 .a7, xr .t0 .t5, st d 19 .t0, an .a7 .t5,
-    xr .a7 .t2, st d 18 .a7,
-    -- plane 4, its B[x] computed in place in the registers of D, which are no longer needed
-    xl .a5 s 2, xl .a6 s 8,
-    rol .a5 62, xl .a4 s 21, rol .a6 55, xl .a2 s 14,
-    rol .a4 2, xl .a3 s 15, rol .a2 39, rol .a3 41,
-    mv .t4 .a5, an .a5 .a6, nt .a6, xr .a5 .a4,
-    st d 24 .a5, mv .t5 .a2, an .a2 .a6, xr .a2 .t4,
-    st d 20 .a2, orr .t4 .a4, xr .t4 .a3, st d 23 .t4,
-    an .a4 .a3, xr .a4 .t5, st d 22 .a4, orr .a3 .t5,
-    xr .a3 .a6, st d 21 .a3,
-    -- row 4 of the output back in a2–a6
-    mv .a6 .a5, mv .a5 .t4]
+    anTo .a4 .t2 .t3, st d 0 .t0, xr .a4 .t1, ntTo .t6 .t1,
+    st d 2 .a4, orr .t6 .t2, anTo .t0 .a7 .t5, xr .t6 .t5,
+    xr .t0 .t3, st d 1 .t6, orrTo .a4 .t3 .a7, st d 4 .t0,
+    xr .a4 .t2, ld .t3 s 22, st d 3 .a4, ld .a7 s 3,
+    ld .t0 s 9, ld .t1 s 10, ld .t2 s 16, xr .a7 .a6,
+    xr .t3 .a5, rol .a7 28, xr .t2 .t4, xr .t0 .a2,
+    rol .t3 61, rol .t2 45, xr .t1 .a3, rol .t0 20,
+    orrTo .a4 .a7 .t3, rol .t1 3, xr .a4 .t2, anTo .t5 .a7 .t0,
+    st d 8 .a4, xr .t5 .t3, ntTo .t6 .t3, st d 9 .t5,
+    orr .t6 .t2, anTo .a4 .t1 .t2, xr .t6 .t1, xr .a4 .t0,
+    st d 7 .t6, orrTo .t5 .t0 .t1, st d 6 .a4, xr .t5 .a7,
+    ld .a7 s 1, st d 5 .t5, ld .t0 s 7, ld .t1 s 13,
+    ld .t2 s 19, ld .t3 s 20, xr .t1 .a6, xr .t2 .a2,
+    rol .t1 25, xr .t0 .a5, rol .t2 8, xr .t3 .a3,
+    rol .t0 6, xr .a7 .t4, rol .t3 18, anTo .a4 .t1 .t2,
+    rol .a7 1, xr .a4 .t0, nt .t2, st d 11 .a4,
+    anTo .t5 .t2 .t3, orrTo .a4 .t0 .t1, xr .t5 .t1, xr .a4 .a7,
+    st d 12 .t5, anTo .t5 .a7 .t0, st d 10 .a4, xr .t5 .t3,
+    orrTo .a4 .t3 .a7, st d 14 .t5, xr .a4 .t2, ld .a7 s 4,
+    st d 13 .a4, ld .t0 s 5, ld .t1 s 11, ld .t2 s 17,
+    ld .t3 s 23, xr .t1 .t4, xr .t2 .a5, rol .t1 10,
+    xr .t0 .a3, rol .t2 15, xr .t3 .a6, rol .t0 36,
+    xr .a7 .a2, rol .t3 56, orrTo .a4 .t1 .t2, rol .a7 27,
+    xr .a4 .t0, anTo .t5 .t0 .t1, st d 16 .a4, xr .t5 .a7,
+    orrTo .a4 .a7 .t0, nt .t2, st d 15 .t5, xr .a4 .t3,
+    orrTo .t5 .t2 .t3, st d 19 .a4, xr .t5 .t1, anTo .a4 .t3 .a7,
+    st d 17 .t5, xr .a4 .t2, st d 18 .a4, ld .a7 s 2,
+    ld .t0 s 8, ld .t1 s 14, ld .t2 s 15, ld .t3 s 21,
+    xr .a7 .a5, xr .t0 .a6, rol .a7 62, xr .t1 .a2,
+    rol .t0 55, xr .t2 .a3, rol .t1 39, xr .t3 .t4,
+    rol .t2 41, rol .t3 2, anTo .a6 .a7 .t0, nt .t0,
+    anTo .a2 .t0 .t1, xr .a6 .t3, orrTo .a3 .t1 .t2, xr .a2 .a7,
+    st d 24 .a6, anTo .a4 .t2 .t3, xr .a3 .t0, st d 20 .a2,
+    orrTo .a5 .t3 .a7, xr .a4 .t1, st d 21 .a3, xr .a5 .t2,
+    st d 22 .a4, st d 23 .a5]
 
 /-- ι in the `k`-th round of an iteration: the round constant, XORed into
 lane 0 of the output. -/

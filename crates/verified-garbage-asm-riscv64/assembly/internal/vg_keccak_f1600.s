@@ -752,7 +752,7 @@ vg_keccak_f1600:
 21:
 22:
 	ld a7, 0(a0)
-	ld t0, 48(a0)
+	ld t5, 48(a0)
 	ld t1, 96(a0)
 	ld t2, 144(a0)
 	ld t6, 16(a0)
@@ -766,7 +766,7 @@ vg_keccak_f1600:
 	xor a4, a4, t6
 	ld t6, 40(a0)
 	xor a2, a2, t6
-	addi t3, a6, 0
+	ld t3, 192(a0)
 	ld t6, 32(a0)
 	xor a6, a6, t6
 	xor a4, a4, t1
@@ -774,7 +774,7 @@ vg_keccak_f1600:
 	xor a2, a2, t6
 	ld t6, 64(a0)
 	xor a5, a5, t6
-	xor a3, a3, t0
+	xor a3, a3, t5
 	ld t6, 72(a0)
 	xor a6, a6, t6
 	ld t6, 136(a0)
@@ -787,11 +787,10 @@ vg_keccak_f1600:
 	xor a3, a3, t6
 	ld t6, 112(a0)
 	xor a6, a6, t6
-	addi t4, a4, 0
 	slli t6, a4, 1
-	srli a4, a4, 63
-	or a4, a4, t6
-	xor a4, a4, a2
+	srli t4, a4, 63
+	or t4, t4, t6
+	xor t4, t4, a2
 	xor a5, a5, t2
 	slli t6, a2, 1
 	srli a2, a2, 63
@@ -812,55 +811,53 @@ vg_keccak_f1600:
 	slli t6, a6, 1
 	srli a6, a6, 63
 	or a6, a6, t6
-	xor a6, a6, t4
-	xor t0, t0, a4
+	xor a6, a6, a4
+	xor t5, t5, t4
 	xor t1, t1, a5
-	slli t6, t0, 44
-	srli t0, t0, 20
-	or t0, t0, t6
+	slli t6, t5, 44
+	srli t5, t5, 20
+	or t5, t5, t6
 	xor t2, t2, a6
 	xor t3, t3, a2
 	slli t6, t1, 43
 	srli t1, t1, 21
 	or t1, t1, t6
 	xor a7, a7, a3
-	addi t4, t0, 0
 	slli t6, t2, 21
 	srli t2, t2, 43
 	or t2, t2, t6
-	or t0, t0, t1
-	xor t0, t0, a7
+	or t0, t5, t1
 	slli t6, t3, 14
 	srli t3, t3, 50
 	or t3, t3, t6
+	xor t0, t0, a7
 	ld t6, 0(s0)
 	xor t0, t0, t6
-	addi t5, t3, 0
-	and t3, t3, t2
+	and a4, t2, t3
 	sd t0, 0(a1)
-	xor t3, t3, t1
-	xori t1, t1, -1
-	sd t3, 16(a1)
-	or t1, t1, t2
+	xor a4, a4, t1
+	xori t6, t1, -1
+	sd a4, 16(a1)
+	or t6, t6, t2
+	and t0, a7, t5
+	xor t6, t6, t5
+	xor t0, t0, t3
+	sd t6, 8(a1)
+	or a4, t3, a7
+	sd t0, 32(a1)
+	xor a4, a4, t2
 	ld t3, 176(a0)
-	xor t1, t1, t4
-	sd t1, 8(a1)
-	and t4, t4, a7
-	ld t0, 72(a0)
-	xor t4, t4, t5
-	ld t1, 80(a0)
-	sd t4, 32(a1)
-	or t5, t5, a7
+	sd a4, 24(a1)
 	ld a7, 24(a0)
-	xor t5, t5, t2
+	ld t0, 72(a0)
+	ld t1, 80(a0)
 	ld t2, 128(a0)
-	sd t5, 24(a1)
 	xor a7, a7, a6
 	xor t3, t3, a5
 	slli t6, a7, 28
 	srli a7, a7, 36
 	or a7, a7, t6
-	xor t2, t2, a4
+	xor t2, t2, t4
 	xor t0, t0, a2
 	slli t6, t3, 61
 	srli t3, t3, 3
@@ -872,32 +869,30 @@ vg_keccak_f1600:
 	slli t6, t0, 20
 	srli t0, t0, 44
 	or t0, t0, t6
-	addi t4, a7, 0
-	or a7, a7, t3
+	or a4, a7, t3
 	slli t6, t1, 3
 	srli t1, t1, 61
 	or t1, t1, t6
-	xor a7, a7, t2
-	sd a7, 64(a1)
-	addi t5, t0, 0
-	and t0, t0, t4
+	xor a4, a4, t2
+	and t5, a7, t0
+	sd a4, 64(a1)
+	xor t5, t5, t3
+	xori t6, t3, -1
+	sd t5, 72(a1)
+	or t6, t6, t2
+	and a4, t1, t2
+	xor t6, t6, t1
+	xor a4, a4, t0
+	sd t6, 56(a1)
+	or t5, t0, t1
+	sd a4, 48(a1)
+	xor t5, t5, a7
 	ld a7, 8(a0)
-	xor t0, t0, t3
-	xori t3, t3, -1
-	sd t0, 72(a1)
-	or t3, t3, t2
-	ld t0, 56(a0)
-	xor t3, t3, t1
-	sd t3, 56(a1)
-	and t2, t2, t1
-	ld t3, 160(a0)
-	xor t2, t2, t5
-	sd t2, 48(a1)
-	or t5, t5, t1
-	ld t1, 104(a0)
-	xor t5, t5, t4
-	ld t2, 152(a0)
 	sd t5, 40(a1)
+	ld t0, 56(a0)
+	ld t1, 104(a0)
+	ld t2, 152(a0)
+	ld t3, 160(a0)
 	xor t1, t1, a6
 	xor t2, t2, a2
 	slli t6, t1, 25
@@ -911,37 +906,35 @@ vg_keccak_f1600:
 	slli t6, t0, 6
 	srli t0, t0, 58
 	or t0, t0, t6
-	xor a7, a7, a4
+	xor a7, a7, t4
 	slli t6, t3, 18
 	srli t3, t3, 46
 	or t3, t3, t6
-	addi t4, t1, 0
-	and t1, t1, t2
+	and a4, t1, t2
 	slli t6, a7, 1
 	srli a7, a7, 63
 	or a7, a7, t6
+	xor a4, a4, t0
 	xori t2, t2, -1
-	xor t1, t1, t0
-	sd t1, 88(a1)
-	addi t5, t3, 0
-	and t3, t3, t2
-	ld t1, 88(a0)
-	xor t3, t3, t4
-	sd t3, 96(a1)
-	or t4, t4, t0
-	ld t3, 184(a0)
-	xor t4, t4, a7
-	sd t4, 80(a1)
-	and t0, t0, a7
-	xor t0, t0, t5
-	sd t0, 112(a1)
-	or t5, t5, a7
-	ld t0, 40(a0)
-	xor t5, t5, t2
-	ld t2, 136(a0)
-	sd t5, 104(a1)
+	sd a4, 88(a1)
+	and t5, t2, t3
+	or a4, t0, t1
+	xor t5, t5, t1
+	xor a4, a4, a7
+	sd t5, 96(a1)
+	and t5, a7, t0
+	sd a4, 80(a1)
+	xor t5, t5, t3
+	or a4, t3, a7
+	sd t5, 112(a1)
+	xor a4, a4, t2
 	ld a7, 32(a0)
-	xor t1, t1, a4
+	sd a4, 104(a1)
+	ld t0, 40(a0)
+	ld t1, 88(a0)
+	ld t2, 136(a0)
+	ld t3, 184(a0)
+	xor t1, t1, t4
 	xor t2, t2, a5
 	slli t6, t1, 10
 	srli t1, t1, 54
@@ -958,74 +951,68 @@ vg_keccak_f1600:
 	slli t6, t3, 56
 	srli t3, t3, 8
 	or t3, t3, t6
-	addi t4, t1, 0
-	or t1, t1, t2
+	or a4, t1, t2
 	slli t6, a7, 27
 	srli a7, a7, 37
 	or a7, a7, t6
+	xor a4, a4, t0
+	and t5, t0, t1
+	sd a4, 128(a1)
+	xor t5, t5, a7
+	or a4, a7, t0
 	xori t2, t2, -1
-	xor t1, t1, t0
-	sd t1, 128(a1)
-	addi t5, t3, 0
-	or t3, t3, t2
+	sd t5, 120(a1)
+	xor a4, a4, t3
+	or t5, t2, t3
+	sd a4, 152(a1)
+	xor t5, t5, t1
+	and a4, t3, a7
+	sd t5, 136(a1)
+	xor a4, a4, t2
+	sd a4, 144(a1)
+	ld a7, 16(a0)
+	ld t0, 64(a0)
+	ld t1, 112(a0)
+	ld t2, 120(a0)
+	ld t3, 168(a0)
+	xor a7, a7, a5
+	xor t0, t0, a6
+	slli t6, a7, 62
+	srli a7, a7, 2
+	or a7, a7, t6
+	xor t1, t1, a2
+	slli t6, t0, 55
+	srli t0, t0, 9
+	or t0, t0, t6
+	xor t2, t2, a3
+	slli t6, t1, 39
+	srli t1, t1, 25
+	or t1, t1, t6
 	xor t3, t3, t4
-	sd t3, 136(a1)
-	and t4, t4, t0
-	xor t4, t4, a7
-	sd t4, 120(a1)
-	or t0, t0, a7
-	xor t0, t0, t5
-	sd t0, 152(a1)
-	and a7, a7, t5
-	xor a7, a7, t2
-	sd a7, 144(a1)
-	ld t6, 16(a0)
-	xor a5, a5, t6
-	ld t6, 64(a0)
-	xor a6, a6, t6
-	slli t6, a5, 62
-	srli a5, a5, 2
-	or a5, a5, t6
-	ld t6, 168(a0)
-	xor a4, a4, t6
-	slli t6, a6, 55
-	srli a6, a6, 9
-	or a6, a6, t6
-	ld t6, 112(a0)
-	xor a2, a2, t6
-	slli t6, a4, 2
-	srli a4, a4, 62
-	or a4, a4, t6
-	ld t6, 120(a0)
-	xor a3, a3, t6
-	slli t6, a2, 39
-	srli a2, a2, 25
-	or a2, a2, t6
-	slli t6, a3, 41
-	srli a3, a3, 23
-	or a3, a3, t6
-	addi t4, a5, 0
-	and a5, a5, a6
-	xori a6, a6, -1
-	xor a5, a5, a4
-	sd a5, 192(a1)
-	addi t5, a2, 0
-	and a2, a2, a6
-	xor a2, a2, t4
+	slli t6, t2, 41
+	srli t2, t2, 23
+	or t2, t2, t6
+	slli t6, t3, 2
+	srli t3, t3, 62
+	or t3, t3, t6
+	and a6, a7, t0
+	xori t0, t0, -1
+	and a2, t0, t1
+	xor a6, a6, t3
+	or a3, t1, t2
+	xor a2, a2, a7
+	sd a6, 192(a1)
+	and a4, t2, t3
+	xor a3, a3, t0
 	sd a2, 160(a1)
-	or t4, t4, a4
-	xor t4, t4, a3
-	sd t4, 184(a1)
-	and a4, a4, a3
-	xor a4, a4, t5
-	sd a4, 176(a1)
-	or a3, a3, t5
-	xor a3, a3, a6
+	or a5, t3, a7
+	xor a4, a4, t1
 	sd a3, 168(a1)
-	addi a6, a5, 0
-	addi a5, t4, 0
+	xor a5, a5, t2
+	sd a4, 176(a1)
+	sd a5, 184(a1)
 	ld a7, 0(a1)
-	ld t0, 48(a1)
+	ld t5, 48(a1)
 	ld t1, 96(a1)
 	ld t2, 144(a1)
 	ld t6, 16(a1)
@@ -1039,7 +1026,7 @@ vg_keccak_f1600:
 	xor a4, a4, t6
 	ld t6, 40(a1)
 	xor a2, a2, t6
-	addi t3, a6, 0
+	ld t3, 192(a1)
 	ld t6, 32(a1)
 	xor a6, a6, t6
 	xor a4, a4, t1
@@ -1047,7 +1034,7 @@ vg_keccak_f1600:
 	xor a2, a2, t6
 	ld t6, 64(a1)
 	xor a5, a5, t6
-	xor a3, a3, t0
+	xor a3, a3, t5
 	ld t6, 72(a1)
 	xor a6, a6, t6
 	ld t6, 136(a1)
@@ -1060,11 +1047,10 @@ vg_keccak_f1600:
 	xor a3, a3, t6
 	ld t6, 112(a1)
 	xor a6, a6, t6
-	addi t4, a4, 0
 	slli t6, a4, 1
-	srli a4, a4, 63
-	or a4, a4, t6
-	xor a4, a4, a2
+	srli t4, a4, 63
+	or t4, t4, t6
+	xor t4, t4, a2
 	xor a5, a5, t2
 	slli t6, a2, 1
 	srli a2, a2, 63
@@ -1085,55 +1071,53 @@ vg_keccak_f1600:
 	slli t6, a6, 1
 	srli a6, a6, 63
 	or a6, a6, t6
-	xor a6, a6, t4
-	xor t0, t0, a4
+	xor a6, a6, a4
+	xor t5, t5, t4
 	xor t1, t1, a5
-	slli t6, t0, 44
-	srli t0, t0, 20
-	or t0, t0, t6
+	slli t6, t5, 44
+	srli t5, t5, 20
+	or t5, t5, t6
 	xor t2, t2, a6
 	xor t3, t3, a2
 	slli t6, t1, 43
 	srli t1, t1, 21
 	or t1, t1, t6
 	xor a7, a7, a3
-	addi t4, t0, 0
 	slli t6, t2, 21
 	srli t2, t2, 43
 	or t2, t2, t6
-	or t0, t0, t1
-	xor t0, t0, a7
+	or t0, t5, t1
 	slli t6, t3, 14
 	srli t3, t3, 50
 	or t3, t3, t6
+	xor t0, t0, a7
 	ld t6, 8(s0)
 	xor t0, t0, t6
-	addi t5, t3, 0
-	and t3, t3, t2
+	and a4, t2, t3
 	sd t0, 0(a0)
-	xor t3, t3, t1
-	xori t1, t1, -1
-	sd t3, 16(a0)
-	or t1, t1, t2
+	xor a4, a4, t1
+	xori t6, t1, -1
+	sd a4, 16(a0)
+	or t6, t6, t2
+	and t0, a7, t5
+	xor t6, t6, t5
+	xor t0, t0, t3
+	sd t6, 8(a0)
+	or a4, t3, a7
+	sd t0, 32(a0)
+	xor a4, a4, t2
 	ld t3, 176(a1)
-	xor t1, t1, t4
-	sd t1, 8(a0)
-	and t4, t4, a7
-	ld t0, 72(a1)
-	xor t4, t4, t5
-	ld t1, 80(a1)
-	sd t4, 32(a0)
-	or t5, t5, a7
+	sd a4, 24(a0)
 	ld a7, 24(a1)
-	xor t5, t5, t2
+	ld t0, 72(a1)
+	ld t1, 80(a1)
 	ld t2, 128(a1)
-	sd t5, 24(a0)
 	xor a7, a7, a6
 	xor t3, t3, a5
 	slli t6, a7, 28
 	srli a7, a7, 36
 	or a7, a7, t6
-	xor t2, t2, a4
+	xor t2, t2, t4
 	xor t0, t0, a2
 	slli t6, t3, 61
 	srli t3, t3, 3
@@ -1145,32 +1129,30 @@ vg_keccak_f1600:
 	slli t6, t0, 20
 	srli t0, t0, 44
 	or t0, t0, t6
-	addi t4, a7, 0
-	or a7, a7, t3
+	or a4, a7, t3
 	slli t6, t1, 3
 	srli t1, t1, 61
 	or t1, t1, t6
-	xor a7, a7, t2
-	sd a7, 64(a0)
-	addi t5, t0, 0
-	and t0, t0, t4
+	xor a4, a4, t2
+	and t5, a7, t0
+	sd a4, 64(a0)
+	xor t5, t5, t3
+	xori t6, t3, -1
+	sd t5, 72(a0)
+	or t6, t6, t2
+	and a4, t1, t2
+	xor t6, t6, t1
+	xor a4, a4, t0
+	sd t6, 56(a0)
+	or t5, t0, t1
+	sd a4, 48(a0)
+	xor t5, t5, a7
 	ld a7, 8(a1)
-	xor t0, t0, t3
-	xori t3, t3, -1
-	sd t0, 72(a0)
-	or t3, t3, t2
-	ld t0, 56(a1)
-	xor t3, t3, t1
-	sd t3, 56(a0)
-	and t2, t2, t1
-	ld t3, 160(a1)
-	xor t2, t2, t5
-	sd t2, 48(a0)
-	or t5, t5, t1
-	ld t1, 104(a1)
-	xor t5, t5, t4
-	ld t2, 152(a1)
 	sd t5, 40(a0)
+	ld t0, 56(a1)
+	ld t1, 104(a1)
+	ld t2, 152(a1)
+	ld t3, 160(a1)
 	xor t1, t1, a6
 	xor t2, t2, a2
 	slli t6, t1, 25
@@ -1184,37 +1166,35 @@ vg_keccak_f1600:
 	slli t6, t0, 6
 	srli t0, t0, 58
 	or t0, t0, t6
-	xor a7, a7, a4
+	xor a7, a7, t4
 	slli t6, t3, 18
 	srli t3, t3, 46
 	or t3, t3, t6
-	addi t4, t1, 0
-	and t1, t1, t2
+	and a4, t1, t2
 	slli t6, a7, 1
 	srli a7, a7, 63
 	or a7, a7, t6
+	xor a4, a4, t0
 	xori t2, t2, -1
-	xor t1, t1, t0
-	sd t1, 88(a0)
-	addi t5, t3, 0
-	and t3, t3, t2
-	ld t1, 88(a1)
-	xor t3, t3, t4
-	sd t3, 96(a0)
-	or t4, t4, t0
-	ld t3, 184(a1)
-	xor t4, t4, a7
-	sd t4, 80(a0)
-	and t0, t0, a7
-	xor t0, t0, t5
-	sd t0, 112(a0)
-	or t5, t5, a7
-	ld t0, 40(a1)
-	xor t5, t5, t2
-	ld t2, 136(a1)
-	sd t5, 104(a0)
+	sd a4, 88(a0)
+	and t5, t2, t3
+	or a4, t0, t1
+	xor t5, t5, t1
+	xor a4, a4, a7
+	sd t5, 96(a0)
+	and t5, a7, t0
+	sd a4, 80(a0)
+	xor t5, t5, t3
+	or a4, t3, a7
+	sd t5, 112(a0)
+	xor a4, a4, t2
 	ld a7, 32(a1)
-	xor t1, t1, a4
+	sd a4, 104(a0)
+	ld t0, 40(a1)
+	ld t1, 88(a1)
+	ld t2, 136(a1)
+	ld t3, 184(a1)
+	xor t1, t1, t4
 	xor t2, t2, a5
 	slli t6, t1, 10
 	srli t1, t1, 54
@@ -1231,72 +1211,66 @@ vg_keccak_f1600:
 	slli t6, t3, 56
 	srli t3, t3, 8
 	or t3, t3, t6
-	addi t4, t1, 0
-	or t1, t1, t2
+	or a4, t1, t2
 	slli t6, a7, 27
 	srli a7, a7, 37
 	or a7, a7, t6
+	xor a4, a4, t0
+	and t5, t0, t1
+	sd a4, 128(a0)
+	xor t5, t5, a7
+	or a4, a7, t0
 	xori t2, t2, -1
-	xor t1, t1, t0
-	sd t1, 128(a0)
-	addi t5, t3, 0
-	or t3, t3, t2
+	sd t5, 120(a0)
+	xor a4, a4, t3
+	or t5, t2, t3
+	sd a4, 152(a0)
+	xor t5, t5, t1
+	and a4, t3, a7
+	sd t5, 136(a0)
+	xor a4, a4, t2
+	sd a4, 144(a0)
+	ld a7, 16(a1)
+	ld t0, 64(a1)
+	ld t1, 112(a1)
+	ld t2, 120(a1)
+	ld t3, 168(a1)
+	xor a7, a7, a5
+	xor t0, t0, a6
+	slli t6, a7, 62
+	srli a7, a7, 2
+	or a7, a7, t6
+	xor t1, t1, a2
+	slli t6, t0, 55
+	srli t0, t0, 9
+	or t0, t0, t6
+	xor t2, t2, a3
+	slli t6, t1, 39
+	srli t1, t1, 25
+	or t1, t1, t6
 	xor t3, t3, t4
-	sd t3, 136(a0)
-	and t4, t4, t0
-	xor t4, t4, a7
-	sd t4, 120(a0)
-	or t0, t0, a7
-	xor t0, t0, t5
-	sd t0, 152(a0)
-	and a7, a7, t5
-	xor a7, a7, t2
-	sd a7, 144(a0)
-	ld t6, 16(a1)
-	xor a5, a5, t6
-	ld t6, 64(a1)
-	xor a6, a6, t6
-	slli t6, a5, 62
-	srli a5, a5, 2
-	or a5, a5, t6
-	ld t6, 168(a1)
-	xor a4, a4, t6
-	slli t6, a6, 55
-	srli a6, a6, 9
-	or a6, a6, t6
-	ld t6, 112(a1)
-	xor a2, a2, t6
-	slli t6, a4, 2
-	srli a4, a4, 62
-	or a4, a4, t6
-	ld t6, 120(a1)
-	xor a3, a3, t6
-	slli t6, a2, 39
-	srli a2, a2, 25
-	or a2, a2, t6
-	slli t6, a3, 41
-	srli a3, a3, 23
-	or a3, a3, t6
-	addi t4, a5, 0
-	and a5, a5, a6
-	xori a6, a6, -1
-	xor a5, a5, a4
-	sd a5, 192(a0)
-	addi t5, a2, 0
-	and a2, a2, a6
-	xor a2, a2, t4
+	slli t6, t2, 41
+	srli t2, t2, 23
+	or t2, t2, t6
+	slli t6, t3, 2
+	srli t3, t3, 62
+	or t3, t3, t6
+	and a6, a7, t0
+	xori t0, t0, -1
+	and a2, t0, t1
+	xor a6, a6, t3
+	or a3, t1, t2
+	xor a2, a2, a7
+	sd a6, 192(a0)
+	and a4, t2, t3
+	xor a3, a3, t0
 	sd a2, 160(a0)
-	or t4, t4, a4
-	xor t4, t4, a3
-	sd t4, 184(a0)
-	and a4, a4, a3
-	xor a4, a4, t5
-	sd a4, 176(a0)
-	or a3, a3, t5
-	xor a3, a3, a6
+	or a5, t3, a7
+	xor a4, a4, t1
 	sd a3, 168(a0)
-	addi a6, a5, 0
-	addi a5, t4, 0
+	xor a5, a5, t2
+	sd a4, 176(a0)
+	sd a5, 184(a0)
 	addi s0, s0, 16
 	bne s0, a0, 22b
 	andi t0, s1, 7
