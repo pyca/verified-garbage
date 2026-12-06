@@ -21,6 +21,11 @@
 /// it. `from_bytes` does not compute
 /// `H(ek)` itself so that `encaps` can: on AArch64, its paired instances hash
 /// it in Keccak lanes the matrix sampling leaves idle, almost for free.
+/// `keygen` and `decaps` are the functions that keep the matrix `Â` after
+/// the key (`keygen_matrix`, `decaps_matrix`): the decapsulation key holds
+/// `dk_matrix` bytes, the expanded key (`dk` bytes), then what `keygen`
+/// leaves for `decaps` there, so that decapsulation need not sample `Â`
+/// again where `keygen` kept it.
 /// Each operation wipes what it writes of `scratch` itself, in verified
 /// code.
 macro_rules! ml_kem {
@@ -35,6 +40,7 @@ macro_rules! ml_kem {
         encaps_h: $encaps_h:path,
         ek: $ek:literal,
         dk: $dk:literal,
+        dk_matrix: $dk_matrix:literal,
         ct: $ct:literal,
         scratch: $scratch:literal $(,)?
     ) => {
@@ -152,13 +158,15 @@ macro_rules! ml_kem {
 
         #[doc = concat!(
             "An ", $name, " decapsulation key, kept as the seed `d ‖ z` it is generated from, \
-            with the keys it expands to. The seed and the expanded key are destroyed when it is \
-            dropped."
+            with the keys it expands to and the matrix `Â` of the key, if key generation kept it. \
+            The seed and the expanded key are destroyed when it is dropped."
         )]
         pub struct $DecapsulationKey {
             seed: [u8; 64],
             ek: $EncapsulationKey,
-            dk: [u8; $dk],
+            /// The expanded key, then the matrix and its flag
+            /// (`keygen_matrix`'s `dk`).
+            dk: [u8; $dk_matrix],
         }
 
         impl core::fmt::Debug for $DecapsulationKey {
@@ -188,7 +196,8 @@ macro_rules! ml_kem {
                 let mut key = $DecapsulationKey {
                     seed: *seed,
                     ek: $EncapsulationKey { bytes: [0; $ek], h: None },
-                    dk: [0; $dk],
+                    // The flag at its end must be zero.
+                    dk: [0; $dk_matrix],
                 };
                 // The verified contract accepts arbitrary initial scratch bytes.
                 let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<[u64; $scratch]>::uninit());
@@ -196,8 +205,10 @@ macro_rules! ml_kem {
                 // valid for reads (and, for the last three, writes) of their
                 // sizes; they are distinct Rust objects, so they do not
                 // overlap each other or the stack, or wrap around the end of
-                // the address space. The dispatcher calls only an
-                // implementation the CPU has the features of.
+                // the address space. `seed` is the caller's seed, from an
+                // approved RBG, and the flag at the end of `key.dk` is zero.
+                // The dispatcher calls only an implementation the CPU has the
+                // features of.
                 let r = unsafe { $keygen(dit, seed, &mut key.ek.bytes, &mut key.dk, scratch.0.as_mut_ptr()) };
                 if r != 1 {
                     // A `SampleNTT` reaches its bound with the probability
@@ -238,7 +249,8 @@ macro_rules! ml_kem {
                 // reads (and, for the last two, writes) of their sizes; they
                 // are distinct Rust objects, so they do not overlap each
                 // other or the stack, or wrap around the end of the address
-                // space. `self.dk` was written by the key generation. The
+                // space. `self.dk` was written by the key generation
+                // (`keygen_matrix`), and has not changed since. The
                 // dispatcher calls only an implementation the CPU has the
                 // features of.
                 let r = unsafe { $decaps(dit, &self.dk, ct, &mut key, scratch.0.as_mut_ptr()) };

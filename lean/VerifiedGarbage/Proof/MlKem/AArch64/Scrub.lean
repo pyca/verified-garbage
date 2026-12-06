@@ -821,9 +821,12 @@ theorem keyGenW_depth (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (sfx : 
   have h2 := Proof.MlKem.AArch64.Wipe.zeroize_depth
   have h3 := (Proof.Sha3.AArch64.via_viaSAt (perms sha3) (Impl.MlKem.AArch64.Kem16P.keyGen sha3 (fixedHash v.callee) v.callee Impl.MlKem.AArch64.lay768) 0).depth
   have h4 := Proof.MlKem.AArch64.Wipe.frame_eq sha3
+  refine Nat.le_trans (Nat.mul_le_mul_left 16 (?_ : _ ≤ 12)) (by decide)
   simp only [Impl.MlKem.AArch64.Wipe.keyGen, Impl.MlKem.AArch64.Wipe.wiped, Impl.CallWipe.AArch64.callWipe,
     Impl.Sha3.AArch64.entryS, Code.aarch64Depth, AArch64.Instr.frameUnits, h3, List.length_cons,
-    List.length_nil, Nat.zero_add, h4] at h2 ⊢
+    List.length_nil, Nat.zero_add, h4, Nat.zero_max, Nat.max_zero, Nat.reduceDiv] at h2 ⊢
+  refine Nat.le_trans (Nat.add_le_add_right (?_ : _ ≤ 10) 2) (Nat.le_refl 12)
+  simp only [Nat.max_le]
   omega
 
 theorem keyGen1024W_depth (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) :
@@ -833,9 +836,12 @@ theorem keyGen1024W_depth (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (sf
   have h2 := Proof.MlKem.AArch64.Wipe.zeroize_depth
   have h3 := (Proof.Sha3.AArch64.via_viaSAt (perms sha3) (Impl.MlKem.AArch64.Kem16P.keyGen sha3 (fixedHash v.callee) v.callee Impl.MlKem1024.AArch64.lay1024) 0).depth
   have h4 := Proof.MlKem.AArch64.Wipe.frame_eq sha3
+  refine Nat.le_trans (Nat.mul_le_mul_left 16 (?_ : _ ≤ 12)) (by decide)
   simp only [Impl.MlKem.AArch64.Wipe.keyGen1024, Impl.MlKem.AArch64.Wipe.wiped, Impl.CallWipe.AArch64.callWipe,
     Impl.Sha3.AArch64.entryS, Code.aarch64Depth, AArch64.Instr.frameUnits, h3, List.length_cons,
-    List.length_nil, Nat.zero_add, h4] at h2 ⊢
+    List.length_nil, Nat.zero_add, h4, Nat.zero_max, Nat.max_zero, Nat.reduceDiv] at h2 ⊢
+  refine Nat.le_trans (Nat.add_le_add_right (?_ : _ ≤ 10) 2) (Nat.le_refl 12)
+  simp only [Nat.max_le]
   omega
 
 private theorem keyGenMatrixW (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) :
