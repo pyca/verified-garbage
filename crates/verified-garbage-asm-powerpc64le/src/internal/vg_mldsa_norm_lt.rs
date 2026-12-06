@@ -11,10 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa_norm_lt() {
     core::arch::naked_asm!(
-        r#".base64 "PgCEVAEAIDkAAUA5fwCgPAHgpWA="
+        r#".base64 "fwCAPQHgjGFnASx8jAohEGcBRHyMEkEQAAGAPQAAjGFnAWx8jBphEIIaQhCMA4EQgCRCEIwDoBAAAMA4QADgOA=="
 20:
-.base64 "AADDgFAw5HzgD+d4UCgGfVBABH3gDwh5eEPnfDg4KX0EAGM4//9KOQAAKig="
+.base64 "mTbDfIA04RCCOsYQgDTCEIQ0pRAQAMY4///nOAAAJyg="
 bne %cr0, 20b
-.base64 "eEsjfSAAgE4=""#,
+.base64 "LCrFEIQ0pRBnAKN8xgdkeHgjY3zgD2N4AQCAOHgiY3wgAIBO""#,
     )
 }
