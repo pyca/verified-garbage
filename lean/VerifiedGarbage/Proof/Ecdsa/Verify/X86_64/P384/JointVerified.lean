@@ -107,7 +107,7 @@ theorem jointVerify_p384_ok {s : State} (hp : VPre p384v s) :
   have hc := p384v_ok hI
   refine jointVerify_ok hc.toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) hp ?_
   intro a g hM Q hQ hRep
-  exact jointPoints_ok hc.toBaseCfgOk hL (.ofGTab rfl hT (by decide) (by decide) rfl) rfl (hc.jdbl hL) (by decide +kernel)
+  exact jointPoints_ok hc.toBaseCfgOk hL (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl) rfl (hc.jdbl hL) (by decide +kernel)
     joint_add_layout joint_init_layout joint_prep_layout joint_frame_layout (joint_doubler hc hL)
     (fun _ => ⟨hO,by decide,hc.am3⟩) hp hM hQ hRep
 

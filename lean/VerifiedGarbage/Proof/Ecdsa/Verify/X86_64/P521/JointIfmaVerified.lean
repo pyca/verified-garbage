@@ -218,7 +218,7 @@ theorem points521_ok {s₀ s : State} {g : Reg → BitVec 64} (hs : verifyX86_64
     WP isa (points521VecI A).inline s (JointPointsPost p521vx s₀ s g Q) := by
   have hcc := p521vx_ok hI
   have hc := hcc.toBaseCfgOk
-  have hG : JointGTable p521vx publicJointAdx p521GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl
+  have hG : JointGTable p521vx publicJointAdx p521GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl rfl rfl
   have nlt : p521vx.C.n < 2 ^ Joint.sbits publicJointAdx := by decide +kernel
   have mp := mid_pt (j := publicJointAdx) hc hL rfl h hq
   have st := jw_start hL hs h hG hc
@@ -243,7 +243,7 @@ theorem points521_relCT {s₀ t₀ : State} (ps : verifyX86_64.pre s₀) (pt : v
   intro s t ls lt s' t' ⟨⟨g, hs⟩, ⟨h, ht⟩⟩ es et
   have hcc := p521vx_ok hI
   have hc := hcc.toBaseCfgOk
-  have hG : JointGTable p521vx publicJointAdx p521GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl
+  have hG : JointGTable p521vx publicJointAdx p521GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl rfl rfl
   have nlt : p521vx.C.n < 2 ^ Joint.sbits publicJointAdx := by decide +kernel
   have base : s₀.gpr .rcx = t₀.gpr .rcx := pub.regs.rf.1 .rcx (by decide)
   have ht' : Mid p521vx t₀ (s₀.gpr .rcx) h t := by rw [base]; exact ht

@@ -70,7 +70,7 @@ def qPass (c : Joint.Cfg) (add : Prog isa) : Prog isa :=
 /-- A digit of the generator's scalar, in sixteen bits: a signed odd magnitude below 256 or zero. -/
 def gPass (c : Joint.Cfg) (add : Prog isa) : Prog isa :=
   .seq (.block (Joint.fixedRead c)) <| .ite .e (.block []) <|
-  .seq (.block (signMag 16 ++ Joint.fixedAddress c.K.M.n c.tsym ++ gEnt ++ saveE)) add
+  .seq (.block (signMag 16 ++ Joint.fixedAddress c.K.M.n c.tsym true ++ gEnt ++ saveE)) add
 
 /-- A digit of each scalar: the accumulator doubled, and their points added. -/
 def jstep (c : Joint.Cfg) (add : Prog isa) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=

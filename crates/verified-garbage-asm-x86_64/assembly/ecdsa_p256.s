@@ -3456,7 +3456,7 @@ vg_ecdsa_p256_verify_ifma:
 214:
 	mov rax, r8
 	sub rax, 1
-	shl rax, 6
+	shl rax, 5
 	lea rdx, {VG_P256_GTAB}
 	add rdx, rax
 	vmovdqu64 ymm31, YMMWORD PTR [rdx]
@@ -9994,7 +9994,7 @@ vg_ecdsa_p256_verify:
 	mov r8, rax
 	mov rax, r8
 	sub rax, 1
-	shl rax, 6
+	shl rax, 5
 	lea rdx, {VG_P256_GTAB}
 	add rdx, rax
 	movdqu xmm0, XMMWORD PTR [rdx]
@@ -10046,7 +10046,7 @@ vg_ecdsa_p256_verify:
 224:
 	mov rax, r8
 	sub rax, 1
-	shl rax, 6
+	shl rax, 5
 	lea rdx, {VG_P256_GTAB}
 	add rdx, rax
 	movdqu xmm0, XMMWORD PTR [rdx]

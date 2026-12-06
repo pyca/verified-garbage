@@ -104,14 +104,15 @@ def TblHeldG (s : State) (wr : List Region) : Prop :=
   (s.syms "VG_P521_GTAB").toNat + 8 * p521GW.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P521_GTAB", 8 * p521GW.length⟩ r
 
-/-- `p521GW` has `256 · 18` words. -/
-theorem p521GW_length : p521GW.length = 4608 :=
+/-- `p521GW` has `128 · 18` words, the odd multiples'. -/
+theorem p521GW_length : p521GW.length = 2304 :=
   (Proof.Weierstrass.tcombWords_length (n := p521v.n) (R := p521v.R) (p := p521v.C.p)
-    (H := 256) (tbl := Impl.P521.p521G9) Proof.P521.p521G9_length Proof.P521.p521G9_rows).trans rfl
+    (J := 1) (tbl := VG.Impl.Weierstrass.oddRows Impl.P521.p521G9) rfl
+    (Proof.Weierstrass.oddRows_rows Proof.P521.p521G9_length Proof.P521.p521G9_rows (by decide))).trans rfl
 
-/-- The table's region, `8 · 4608` bytes at the static's address. -/
+/-- The table's region, `8 · 2304` bytes at the static's address. -/
 theorem p521G_constRegions (f : String → BitVec 64) :
-    Abi.constRegions f [("VG_P521_GTAB", p521GW)] = [⟨f "VG_P521_GTAB", 36864⟩] := by
+    Abi.constRegions f [("VG_P521_GTAB", p521GW)] = [⟨f "VG_P521_GTAB", 18432⟩] := by
   rw [Proof.Ecdsa.X86_64.constRegions_single, p521GW_length]
 
 /-- The memory of the contract's witness: the table at `0x100000`
@@ -172,7 +173,7 @@ def satState : State where
   sf := none
   of := none
   mem := satMemG
-  rd := [⟨0x1000, 133⟩, ⟨0x2000, 66⟩, ⟨0x3000, 132⟩, ⟨0x100000, 36864⟩]
+  rd := [⟨0x1000, 133⟩, ⟨0x2000, 66⟩, ⟨0x3000, 132⟩, ⟨0x100000, 18432⟩]
   wr := [⟨0x8000, 16384⟩]
   syms _ := 0x100000
 
@@ -356,7 +357,7 @@ theorem jointVerify_p521_public_ct :
   have hc := p521v_ok hI
   refine jointVerify_ct_of_pointsP pre_of hc.toBaseCfgOk joint_before_ct ?_ joint_after_ct
   intro s₀ t₀ ps pt pub
-  exact jointPointsS_relCT hc.toBaseCfgOk hL (hc.jdbl hL) (.ofGTab rfl hT (by decide) (by decide) rfl) rfl
+  exact jointPointsS_relCT hc.toBaseCfgOk hL (hc.jdbl hL) (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl) rfl
     (by decide +kernel) (by decide) joint_add_layout joint_init_layout joint_prep_layout (joint_doubler hc hL)
     joint_mul_checks (fun h => absurd h (by decide)) (pre_of ps) (pre_of pt) (wr16 ps) (wr16 pt) (fit16 ps) pub
 

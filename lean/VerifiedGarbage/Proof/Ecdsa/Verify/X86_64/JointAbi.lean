@@ -199,15 +199,16 @@ def TblHeldG (s : State) (wr : List Region) : Prop :=
   (s.syms "VG_P256_GTAB").toNat + 8 * p256GW.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P256_GTAB", 8 * p256GW.length⟩ r
 
-/-- `p256GW` has `256 · 8` words. -/
-theorem p256GW_length : p256GW.length = 2048 :=
+/-- `p256GW` has `128 · 8` words, the odd multiples'. -/
+theorem p256GW_length : p256GW.length = 1024 :=
   (Proof.Weierstrass.tcombWords_length (n := p256v.n) (R := p256v.R) (p := p256v.C.p)
-    (H := 256) (tbl := Impl.P256.p256G9) Proof.P256.p256G9_length Proof.P256.p256G9_rows).trans rfl
+    (J := 1) (tbl := VG.Impl.Weierstrass.oddRows Impl.P256.p256G9) rfl
+    (Proof.Weierstrass.oddRows_rows Proof.P256.p256G9_length Proof.P256.p256G9_rows (by decide))).trans rfl
 
-/-- The table's region, `8 · 2048` bytes at the static's address (see
+/-- The table's region, `8 · 1024` bytes at the static's address (see
 `p256_constRegions`). -/
 theorem p256G_constRegions (f : String → BitVec 64) :
-    Abi.constRegions f [("VG_P256_GTAB", p256GW)] = [⟨f "VG_P256_GTAB", 16384⟩] := by
+    Abi.constRegions f [("VG_P256_GTAB", p256GW)] = [⟨f "VG_P256_GTAB", 8192⟩] := by
   rw [Proof.Ecdsa.X86_64.constRegions_single, p256GW_length]
 
 /-- The memory of the contract's witness: the table at `0x100000`
@@ -256,7 +257,7 @@ def satStateG : State where
   sf := none
   of := none
   mem := satMemG
-  rd := [⟨0x1000, 65⟩, ⟨0x2000, 32⟩, ⟨0x3000, 64⟩, ⟨0x100000, 16384⟩]
+  rd := [⟨0x1000, 65⟩, ⟨0x2000, 32⟩, ⟨0x3000, 64⟩, ⟨0x100000, 8192⟩]
   wr := [⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
@@ -487,7 +488,7 @@ theorem jointVerify_p256_ok {s : State} (hp : VPre p256v s) :
   have hc := p256v_ok hI
   refine jointVerify_ok hc.toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) hp ?_
   intro a g hM Q hQ hRep
-  exact jointPoints_ok hc.toBaseCfgOk hL (.ofGTab rfl hT (by decide) (by decide) rfl) rfl (hc.jdbl hL)
+  exact jointPoints_ok hc.toBaseCfgOk hL (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl) rfl (hc.jdbl hL)
     (by decide +kernel)
     joint_add_layout joint_init_layout joint_prep_layout joint_frame_layout (joint_doubler hc hL)
     (fun _ => ⟨hO,by decide,hc.am3⟩) hp hM hQ hRep
@@ -499,7 +500,7 @@ theorem jointVerify_p256_adx_ok {s : State} (hp : VPre p256vx s) :
   have hc := p256vx_ok hI
   refine jointVerify_ok hc.toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) hp ?_
   intro a g hM Q hQ hRep
-  exact jointPoints_ok hc.toBaseCfgOk hL (.ofGTab rfl hT (by decide) (by decide) rfl) rfl (hc.jdbl hL)
+  exact jointPoints_ok hc.toBaseCfgOk hL (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl) rfl (hc.jdbl hL)
     (by decide +kernel)
     joint_adx_add_layout joint_adx_init_layout joint_adx_prep_layout joint_adx_frame_layout
     (joint_adx_doubler hc hL) (fun _ => ⟨hO,by decide,hc.am3⟩) hp hM hQ hRep

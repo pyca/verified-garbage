@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Joint
 public import VerifiedGarbage.Impl.P256.X86_64.DoubleHalfPublic
 public import VerifiedGarbage.Impl.Ecdh.X86_64
@@ -13,10 +14,11 @@ public import VerifiedGarbage.Impl.P256.GTable9
 namespace VG.Impl.P256.X86_64
 open VG VG.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_64
 
-/-- The verifier's table of `[m]G`, `m = 1 … 256`, which its generator digits
-of width nine index, in the static `VG_P256_GTAB`. -/
+/-- The verifier's table of `[m]G` for the odd `m` below 256 (`oddRows`: the odd
+multiples of the table of `[m]G`, `m = 1 … 256`), which its generator digits of width nine
+index, in the static `VG_P256_GTAB`. -/
 def p256GTab : CombData :=
-  { w := 9, tbl := Impl.P256.p256G9, start := Impl.P256.p256G9Start, tsym := "VG_P256_GTAB" }
+  { w := 9, tbl := oddRows Impl.P256.p256G9, start := Impl.P256.p256G9Start, tsym := "VG_P256_GTAB" }
 
 /-- P-256 for verification: `p256` with the table of its generator digits
 (`gtab`) and without the comb, which only signing and key generation run. -/

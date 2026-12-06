@@ -60,7 +60,7 @@ def signPtr (neg : Bool) : List Instr :=
 
 /-- `rdx` at the words of the multiple of the generator whose magnitude is in `r8`: the address of
 `Joint.fixedLoad`. -/
-def entryG (c : Joint.Cfg) : List Instr := Joint.fixedAddress c.K.M.n c.tsym
+def entryG (c : Joint.Cfg) : List Instr := Joint.fixedAddress c.K.M.n c.tsym true
 
 /-- The entry in `ymm20`–`ymm29` added to the accumulator, or the accumulator set to it if it is the
 first (`r11` zero). Each kind of digit ends with it (`add`, below: it or a call of it). -/

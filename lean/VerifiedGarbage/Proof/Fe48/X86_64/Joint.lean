@@ -364,9 +364,10 @@ theorem signMag_ok {w : Nat} (hw : w = 8 ∨ w = 16) (s : State) (hx : (s.gpr .r
 
 
 
-/-- The generator's table at `T`: readable, and outside the working space. -/
+/-- The generator's table of odd multiples at `T`: readable, and outside the working space. -/
 def GTab (c : Joint.Cfg) (base T : Addr) (size : Nat) (s : State) : Prop :=
-  InRegions (s.rd ++ s.wr) T (16 * c.K.M.n * jointGTop c) ∧ ∀ d, d < 16 * c.K.M.n * jointGTop c → size ≤ ofs base (T + BitVec.ofNat 64 d)
+  InRegions (s.rd ++ s.wr) T (16 * c.K.M.n * ((jointGTop c + 1) / 2)) ∧
+    ∀ d, d < 16 * c.K.M.n * ((jointGTop c + 1) / 2) → size ≤ ofs base (T + BitVec.ofNat 64 d)
 
 /-- What the fallback needs, and the generator's table: the fields only read, whose values are `E`, and both scalars' digits. -/
 structure JIn (c : Joint.Cfg) (base T : Addr) (size u v : Nat) {G : Point C} (Q : Point C)

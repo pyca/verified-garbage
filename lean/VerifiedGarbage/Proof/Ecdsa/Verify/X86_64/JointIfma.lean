@@ -65,7 +65,7 @@ theorem jfin_post {c : Cfg} {j : Joint.Cfg} (hc : BaseCfgOk c) (hK : j.K = c.win
 /-- The generator's table, from what the calling convention gives of it, past
 the `S ≥ size` bytes of a writable region at `scratch`. -/
 theorem gtab_ofS {c : Cfg} {j : Joint.Cfg} {sym : String} {ws : List (BitVec 64)} (hm : (sym, ws) ∈ c.combConsts)
-    (hl : 16 * j.K.M.n * jointGTop j ≤ 8 * ws.length) {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre c s₀)
+    (hl : 16 * j.K.M.n * ((jointGTop j + 1) / 2) ≤ 8 * ws.length) {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre c s₀)
     (h : Mid c s₀ (s₀.gpr .rcx) g s) {S : Nat} (hW : (⟨s₀.gpr .rcx, S⟩ : Region) ∈ s₀.wr) :
     GTab j (s₀.gpr .rcx) (s₀.syms sym) S s := by
   have table := tbl_of_held_mem hm hp.tbls hp.wr (s := s)
@@ -74,7 +74,7 @@ theorem gtab_ofS {c : Cfg} {j : Joint.Cfg} {sym : String} {ws : List (BitVec 64)
   obtain ⟨⟨hrd, -⟩, -⟩ := table
   obtain ⟨r, hr, hc⟩ := hrd
   unfold GTab
-  generalize 16 * j.K.M.n * jointGTop j = N at hl ⊢
+  generalize 16 * j.K.M.n * ((jointGTop j + 1) / 2) = N at hl ⊢
   refine ⟨⟨r, hr, ?_⟩, fun d hd => ?_⟩
   · have := Region.contains_off hc (d := 0) (n := N) (by omega_using [hl])
     rw [show s₀.syms sym + BitVec.ofNat 64 0 = s₀.syms sym from BitVec.add_zero _] at this
@@ -85,7 +85,7 @@ theorem gtab_ofS {c : Cfg} {j : Joint.Cfg} {sym : String} {ws : List (BitVec 64)
 
 /-- The generator's table, from what the calling convention gives of it. -/
 theorem gtab_of {c : Cfg} {j : Joint.Cfg} {sym : String} {ws : List (BitVec 64)} (hm : (sym, ws) ∈ c.combConsts)
-    (hl : 16 * j.K.M.n * jointGTop j ≤ 8 * ws.length) {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre c s₀)
+    (hl : 16 * j.K.M.n * ((jointGTop j + 1) / 2) ≤ 8 * ws.length) {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre c s₀)
     (h : Mid c s₀ (s₀.gpr .rcx) g s) : GTab j (s₀.gpr .rcx) (s₀.syms sym) size s :=
   gtab_ofS hm hl hp h hp.wr
 

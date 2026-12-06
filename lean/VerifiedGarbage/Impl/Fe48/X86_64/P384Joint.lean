@@ -81,7 +81,7 @@ def qPass (J : JacWinCfg) (c : Joint.Cfg) (add : Prog isa) (a : Vec := .ifma) : 
 /-- A digit of the generator's scalar: sixteen bits, a signed magnitude below 256 or zero. -/
 def gPass (c : Joint.Cfg) (add : Prog isa) (a : Vec := .ifma) : Prog isa :=
   .seq (.block (Joint.fixedRead c)) <| .ite .e (.block []) <|
-  .seq (.block (signMag 16 ++ Joint.fixedAddress c.K.M.n c.tsym ++ limbsV a ++ riY a)) <|
+  .seq (.block (signMag 16 ++ Joint.fixedAddress c.K.M.n c.tsym true ++ limbsV a ++ riY a)) <|
   .seq (mul4 a) <| .seq (.block (saveE a)) add
 
 /-- A digit of each scalar: the accumulator doubled, and their points added. -/

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Impl.Ecdsa.P521.X86_64
 public import VerifiedGarbage.Impl.P521.GTable9
 public import VerifiedGarbage.Impl.Ecdh.X86_64
@@ -10,12 +11,13 @@ public import VerifiedGarbage.Impl.Weierstrass.X86_64.Joint
 @[expose] public section
 
 namespace VG.Impl.P521.X86_64
-open VG VG.X86_64 VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_64
+open VG VG.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_64
 
-/-- The verifier's table of `[m]G`, `m = 1 … 256`, which its generator digits
-of width nine index, in the static `VG_P521_GTAB`. -/
+/-- The verifier's table of `[m]G` for the odd `m` below 256 (`oddRows`: the odd
+multiples of the table of `[m]G`, `m = 1 … 256`), which its generator digits of width nine
+index, in the static `VG_P521_GTAB`. -/
 def p521GTab : CombData :=
-  { w := 9, tbl := Impl.P521.p521G9, start := Impl.P521.p521G9Start, tsym := "VG_P521_GTAB" }
+  { w := 9, tbl := oddRows Impl.P521.p521G9, start := Impl.P521.p521G9Start, tsym := "VG_P521_GTAB" }
 
 /-- P-521 for verification: `p521` with the table of its generator digits
 (`gtab`) in place of the comb, which only signing and key generation run.

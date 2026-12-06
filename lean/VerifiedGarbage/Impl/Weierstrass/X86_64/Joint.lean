@@ -38,8 +38,8 @@ structure Cfg where
   (`Naf.table`). -/
   coZ : Bool := false
   /-- The width of the generator's digits: seven, stored as bytes, or nine,
-  as sixteen-bit words (`FastNaf.prepN16`), for a table of `[m]G` for
-  `m ≤ 256` at `tsym`. -/
+  as sixteen-bit words (`FastNaf.prepN16`), for a table of `[m]G` for the
+  odd `m` below 256 at `tsym` (`Joint.fixedAddress`'s `odd`). -/
   gw : Nat := 7
   /-- The Jacobian doubling of the digits' additions (of equal points) and
   of the table of `Q`'s odd multiples: `dblJMul` for `a = -3`. -/

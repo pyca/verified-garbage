@@ -120,7 +120,7 @@ variable (hL : Law Spec.P384.curve)
 theorem jw_gtab {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vx s₀) (h : Mid p384vx s₀ (s₀.gpr .rcx) g s) :
     GTab publicJointAdxF (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) size s := by
   refine gtab_of (gtab_mem_consts rfl) ?_ hp h
-  rw [show (p384vx.combWords p384GTab).length = 3072 by rw [p384vx_combWords]; exact p384GW_length]
+  rw [show (p384vx.combWords p384GTab).length = 1536 by rw [p384vx_combWords]; exact p384GW_length]
   decide
 
 include hL
@@ -142,7 +142,7 @@ theorem points384_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vx 
     WP isa (points384VecI A).inline s (JointPointsPost p384vx s₀ s g Q) := by
   have hcc := p384vx_ok hI
   have hc := hcc.toBaseCfgOk
-  have hG : JointGTable p384vx publicJointAdxF p384GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl
+  have hG : JointGTable p384vx publicJointAdxF p384GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl rfl rfl
   have hm : UnitMod p384vx.C.p (2 ^ (64 * publicJointAdxF.K.M.n)) := unitMod_pow_two hc.p_odd _
   have r1 := Fe48.X86_64.P384.toM_ri hm (ri := rInv) (by decide +kernel)
   have r2 := ofNat_rinv (m := Spec.P384.p) (unitMod_pow_two (by decide +kernel) (64 * publicJointAdxF.K.M.n)) (ri := rInv) (by decide +kernel)
@@ -168,7 +168,7 @@ theorem points384_relCT {s₀ t₀ : State} (ps : VPre p384vx s₀) (pt : VPre p
   intro s t ls lt s' t' ⟨⟨g, hs⟩, ⟨h, ht⟩⟩ es et
   have hcc := p384vx_ok hI
   have hc := hcc.toBaseCfgOk
-  have hG : JointGTable p384vx publicJointAdxF p384GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl
+  have hG : JointGTable p384vx publicJointAdxF p384GTab 1 := .ofGTab rfl hT (by decide) (by decide) rfl rfl rfl
   have hm : UnitMod p384vx.C.p (2 ^ (64 * publicJointAdxF.K.M.n)) := unitMod_pow_two hc.p_odd _
   have r1 := Fe48.X86_64.P384.toM_ri hm (ri := rInv) (by decide +kernel)
   have r2 := ofNat_rinv (m := Spec.P384.p) (unitMod_pow_two (by decide +kernel) (64 * publicJointAdxF.K.M.n)) (ri := rInv) (by decide +kernel)

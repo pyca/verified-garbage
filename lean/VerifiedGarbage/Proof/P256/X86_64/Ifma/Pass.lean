@@ -1393,19 +1393,21 @@ theorem gSign_ok (s : State) {w : BitVec 16} (h8 : s.gpr .r8 = w.setWidth 64) :
       simp only [hp, decide_false, ↓reduceIte]
     · exact ((ku.mono (by decide)).trans (kx.mono (by decide))).trans (kt.mono (by decide))
 
-/-- The address of the words of the multiple of the generator of magnitude `a`. -/
+/-- The address of the words of the multiple of the generator of odd magnitude `a`, in the table of
+the odd multiples. -/
 theorem gAddr_ok {c : Joint.Cfg} (hn : c.K.M.n = 4) (s : State) {a : Nat} {T : Addr} (ha : 1 ≤ a) (ha' : a ≤ 2 ^ 31)
-    (h8 : s.gpr .r8 = BitVec.ofNat 64 a) (hT : s.syms c.tsym = T) :
-    WP isa (.block (entryG c)) s fun t => t.gpr .rdx = off T (64 * (a - 1)) ∧ SKeep [.rax, .rdx] s t := by
+    (hodd : a % 2 = 1) (h8 : s.gpr .r8 = BitVec.ofNat 64 a) (hT : s.syms c.tsym = T) :
+    WP isa (.block (entryG c)) s fun t => t.gpr .rdx = off T (64 * (gIdx true a - 1)) ∧ SKeep [.rax, .rdx] s t := by
   rw [entryG, hn]
-  obtain hk : ∀ i ∈ instrs (.block (Joint.fixedAddress 4 c.tsym) : Prog isa), Taint.clobbers i .rcx = false := by
+  obtain hk : ∀ i ∈ instrs (.block (Joint.fixedAddress 4 c.tsym true) : Prog isa), Taint.clobbers i .rcx = false := by
     intro i hi
-    simp only [instrs, Joint.fixedAddress, Joint.fixedOffset, ↓reduceIte, List.cons_append, List.nil_append,
+    simp only [instrs, Joint.fixedAddress, Joint.fixedOffset, ↓reduceIte, Nat.reduceMul, Nat.reduceEqDiff,
+      List.cons_append, List.nil_append,
       List.mem_cons, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl <;> rfl
-  obtain h := WP.mono (WP.gpr (jointFixedAddress_ok ha ha' (by decide) h8 hT) hk)
-    fun t (h : (t.gpr .rdx = off T (16 * 4 * (a - 1)) ∧ Keeps [.rax, .rcx, .rdx] s t) ∧ t.gpr .rcx = s.gpr .rcx) =>
-      (⟨⟨h.1.1, h.2⟩, h.1.2⟩ : (t.gpr .rdx = off T (16 * 4 * (a - 1)) ∧ t.gpr .rcx = s.gpr .rcx) ∧
+  obtain h := WP.mono (WP.gpr (jointFixedAddress_ok ha ha' (by decide) (fun _ => hodd) h8 hT) hk)
+    fun t (h : (t.gpr .rdx = off T (16 * 4 * (gIdx true a - 1)) ∧ Keeps [.rax, .rcx, .rdx] s t) ∧ t.gpr .rcx = s.gpr .rcx) =>
+      (⟨⟨h.1.1, h.2⟩, h.1.2⟩ : (t.gpr .rdx = off T (16 * 4 * (gIdx true a - 1)) ∧ t.gpr .rcx = s.gpr .rcx) ∧
         Keeps [.rax, .rcx, .rdx] s t)
   refine WP.mono (WP.skeep rfl h) fun t ⟨⟨hd, kc⟩, kt⟩ => ⟨hd, ?_⟩
   refine ⟨fun r hr => ?_, kt.mem, kt.rd, kt.wr, kt.xmm, kt.ymmHi, kt.ymmH⟩
@@ -1419,12 +1421,12 @@ theorem gAddr_ok {c : Joint.Cfg} (hn : c.K.M.n = 4) (s : State) {a : Nat} {T : A
 table at `T`, added to the accumulator, or the accumulator set to it. -/
 theorem gDigit_ok {c : Joint.Cfg} (hn : c.K.M.n = 4) {s : State} {T : Addr} {w : BitVec 16}
     (hc : Ctx par s) (hB : EnvOK s stB) (h8 : s.gpr .r8 = w.setWidth 64) (hT : s.syms c.tsym = T)
-    (ha : 1 ≤ gMag w)
-    (hrd : ∀ d, d + 32 ≤ 64 → InRegions (s.rd ++ s.wr) (off T (64 * (gMag w - 1)) + BitVec.ofNat 64 d) 32 ∧
-      Mem.Sep (off T (64 * (gMag w - 1)) + BitVec.ofNat 64 d) 32 (s.gpr .rdi + BitVec.ofNat 64 slo)
+    (ha : 1 ≤ gMag w) (hodd : gMag w % 2 = 1)
+    (hrd : ∀ d, d + 32 ≤ 64 → InRegions (s.rd ++ s.wr) (off T (64 * (gIdx true (gMag w) - 1)) + BitVec.ofNat 64 d) 32 ∧
+      Mem.Sep (off T (64 * (gIdx true (gMag w) - 1)) + BitVec.ofNat 64 d) 32 (s.gpr .rdi + BitVec.ofNat 64 slo)
         (par.win - slo)) {x y : Fin pN}
-    (hx : toM pN (2 ^ 256) (wordsVal s.mem (off T (64 * (gMag w - 1))) 0 4) = x)
-    (hy : toM pN (2 ^ 256) (wordsVal s.mem (off T (64 * (gMag w - 1))) 32 4) = y)
+    (hx : toM pN (2 ^ 256) (wordsVal s.mem (off T (64 * (gIdx true (gMag w) - 1))) 0 4) = x)
+    (hy : toM pN (2 ^ 256) (wordsVal s.mem (off T (64 * (gIdx true (gMag w) - 1))) 32 4) = y)
     {acc : Option (Fin pN × Fin pN × Fin pN)} (hacc : AccSt s acc) :
     WP isa (.seq (.block [.alu .cmp .r8 (.imm 256)]) (.seq (.ite .b (.block (signPtr false))
       (.block (([.mov32 .rax (.imm 65536), .alu .sub .rax (.reg .r8), .mov .r8 (.reg .rax)] : List Instr) ++ signPtr true)))
@@ -1440,7 +1442,7 @@ theorem gDigit_ok {c : Joint.Cfg} (hn : c.K.M.n = 4) {s : State} {T : Addr} {w :
   apply WP.seq
   refine WP.mono_syms (gSign_ok s h8) fun u ⟨u8, u9, ku⟩ su => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (gAddr_ok hn u (T := T) ha hmag u8 (by rw [su]; exact hT)) fun e ⟨edx, ke⟩ => ?_
+  refine WP.mono (gAddr_ok hn u (T := T) ha hmag hodd u8 (by rw [su]; exact hT)) fun e ⟨edx, ke⟩ => ?_
   obtain kse : SKeep [.rax, .rdx, .r8, .r9] s e := (ku.mono (by decide)).trans (ke.mono (by decide))
   obtain e9 : e.gpr .r9 = s.gpr .r10 +
       BitVec.ofNat 64 (32 * poolLit.idxOf (K4.lanes (if (!decide (w.toNat < 256)) = true then 3 else 0))) := by
@@ -1463,7 +1465,7 @@ theorem gDigit_ok {c : Joint.Cfg} (hn : c.K.M.n = 4) {s : State} {T : Addr} {w :
       exact ⟨hc.crd _ (by omega_using [hd', hk]), hc.csep _ (by omega_using [hd', hk]) (slo, par.win - slo) mem_zs⟩
   obtain hBe : EnvOK e stB := envOK_skeep kse (by decide) hB
   refine WP.mono (convG_ok hce hBe) fun t ⟨hct, kt, hEt, hav, c0, c1, c2, c3, cb⟩ => ?_
-  have wd (d : Nat) : wv (envOf e) (.ld .rdx d) = (wordsVal s.mem (off T (64 * (gMag w - 1))) d 4 : Nat) := by
+  have wd (d : Nat) : wv (envOf e) (.ld .rdx d) = (wordsVal s.mem (off T (64 * (gIdx true (gMag w) - 1))) d 4 : Nat) := by
     rw [wv_ld e .rdx rfl d, edx, kse.mem]
   obtain t9 : t.gpr .r9 = t.gpr .r10 +
       BitVec.ofNat 64 (32 * poolLit.idxOf (K4.lanes (if (!decide (w.toNat < 256)) = true then 3 else 0))) := by
