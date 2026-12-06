@@ -31,9 +31,14 @@ structure SvA (A : Area) (w : Nat) (v : Reg → BitVec 64) (m : M) : Prop where
   w27 : m.w (w + 1) = v .x27
   w28 : m.w (w + 2) = v .x28
 
+theorem SvA.kvW {V : List VReg} {A : Area} {w : Nat} {W : Nat → Prop} {v : Reg → BitVec 64} {m m' : M} (h : SvA A w v m)
+    (hB : ∀ j, W j → j < w ∨ w + 3 ≤ j) (l : m'.ln 1 = m.ln 1) (k : Kv tR V W m m') : SvA A w v m' :=
+  ⟨(k.g _ (by decide)).trans h.x0, l.trans h.l1, (k.w _ fun c => by have := hB _ c; omega).trans h.w26,
+    (k.w _ fun c => by have := hB _ c; omega).trans h.w27, (k.w _ fun c => by have := hB _ c; omega).trans h.w28⟩
+
 theorem SvA.kv {V : List VReg} {A : Area} {w B : Nat} {v : Reg → BitVec 64} {m m' : M} (h : SvA A w v m) (hB : B ≤ w) (l : m'.ln 1 = m.ln 1)
     (k : Kv tR V (fun j => j < B) m m') : SvA A w v m' :=
-  ⟨(k.g _ (by decide)).trans h.x0, l.trans h.l1, (k.w _ (by omega)).trans h.w26, (k.w _ (by omega)).trans h.w27, (k.w _ (by omega)).trans h.w28⟩
+  h.kvW (fun _ c => .inl (Nat.lt_of_lt_of_le c hB)) l k
 
 /-- The code on the area of 512 words at `b`. -/
 abbrev Sv (b : Addr) : (Reg → BitVec 64) → M → Prop := SvA b 495
@@ -47,7 +52,8 @@ theorem ix0A {A : Area} {m : M} (hm : m.g .x0 = A.base) {o : Nat} (i : Nat) (ho 
 theorem ix0 {b : Addr} {m : M} (hm : m.g .x0 = b) (i : Nat) (hi : i < 512) : m.ix b .x0 (8 * i) = some i := ix0A hm i rfl hi
 
 theorem enterA_ok (A : Area) (w : Nat) (hw : w + 2 < A.n) {m : M} (h0 : m.g .x0 + 4096#64 = A.base) :
-    T A (.block (enter w)) m fun m' => SvA A w m.g m' ∧ (∀ i < w, m'.w i = m.w i) ∧ (∀ r, r ≠ .x0 → m'.g r = m.g r) ∧ m'.e = m.e := by
+    T A (.block (enter w)) m fun m' => SvA A w m.g m' ∧ (∀ i < w, m'.w i = m.w i) ∧ (∀ r, r ≠ .x0 → m'.g r = m.g r) ∧ m'.e = m.e ∧
+      ∀ r, r ≠ .v30 → m'.v r = m.v r := by
   have hx : m.g .x0 + 2048#64 + 2048#64 = A.base := by rw [← h0, BitVec.add_assoc]; rfl
   let m1 := (m.set .x0 (m.g .x0 + 2048#64)).set .x0 (m.g .x0 + 2048#64 + 2048#64)
   have x1 : m1.g .x0 = A.base := hx
@@ -59,20 +65,21 @@ theorem enterA_ok (A : Area) (w : Nat) (hw : w + 2 < A.n) {m : M} (h0 : m.g .x0 
   have l3 : (m2.setV .v30 (setLane (m2.v .v30) 64 1 (m2.g .x20))).ln 1 = m.g .x20 := (ln_set _ (by decide) (by decide) _).trans rfl
   have w3 (i : Nat) : (m2.setV .v30 (setLane (m2.v .v30) 64 1 (m2.g .x20))).w i = if i = w + 2 then m.g .x28 else if i = w + 1 then m.g .x27 else if i = w then m.g .x26 else m.w i := rfl
   exact ⟨⟨hx, l3, by rw [w3, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl], by rw [w3, ite_eq_right (by omega), ite_eq_left rfl], by rw [w3, ite_eq_left rfl]⟩,
-    fun i hi => by rw [w3, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)], fun r hr => (ite_eq_right hr).trans (ite_eq_right hr), rfl⟩
+    fun i hi => by rw [w3, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)], fun r hr => (ite_eq_right hr).trans (ite_eq_right hr), rfl,
+    fun r hr => ite_eq_right hr⟩
 
 theorem enter_ok {b : Addr} {m : M} (h0 : m.g .x0 + 4096#64 = b) :
     T b (.block enter) m fun m' => Sv b m.g m' ∧ (∀ i < 495, m'.w i = m.w i) ∧ (∀ r, r ≠ .x0 → m'.g r = m.g r) ∧ m'.e = m.e :=
-  enterA_ok b 495 (show 495 + 2 < 512 by decide) h0
+  T.mono (enterA_ok b 495 (show 495 + 2 < 512 by decide) h0) fun _ ⟨a, b, c, d, _⟩ => ⟨a, b, c, d⟩
 
 theorem leaveA_ok (A : Area) (w : Nat) (hw : w + 2 < A.n) {v : Reg → BitVec 64} {m : M} (h : SvA A w v m) :
-    T A (.block (leave w)) m fun m' => m'.g .x0 + 4096#64 = A.base ∧ (∀ r ∈ [Reg.x20, .x26, .x27, .x28], m'.g r = v r) ∧ (∀ r ∉ [Reg.x0, .x20, .x26, .x27, .x28], m'.g r = m.g r) ∧ m'.w = m.w := by
+    T A (.block (leave w)) m fun m' => m'.g .x0 + 4096#64 = A.base ∧ (∀ r ∈ [Reg.x20, .x26, .x27, .x28], m'.g r = v r) ∧ (∀ r ∉ [Reg.x0, .x20, .x26, .x27, .x28], m'.g r = m.g r) ∧ m'.w = m.w ∧ m'.v = m.v := by
   have x4 := h.x0
   let a1 := m.set .x20 (m.ln 1)
   let a2 := a1.set .x26 (m.w w)
   let a3 := a2.set .x27 (m.w (w + 1))
   let a4 := a3.set .x28 (m.w (w + 2))
-  refine T.cons (m' := a1) rfl (T.cons (m' := a2) ?_ (T.cons (m' := a3) ?_ (T.cons (m' := a4) ?_ (T.cons (m' := a4.set .x0 (A.base - 2048#64)) ?_ (T.cons (m' := (a4.set .x0 (A.base - 2048#64)).set .x0 (A.base - 2048#64 - 2048#64)) rfl (T.nil ⟨?_, fun r hr => ?_, fun r hr => ?_, rfl⟩))))))
+  refine T.cons (m' := a1) rfl (T.cons (m' := a2) ?_ (T.cons (m' := a3) ?_ (T.cons (m' := a4) ?_ (T.cons (m' := a4.set .x0 (A.base - 2048#64)) ?_ (T.cons (m' := (a4.set .x0 (A.base - 2048#64)).set .x0 (A.base - 2048#64 - 2048#64)) rfl (T.nil ⟨?_, fun r hr => ?_, fun r hr => ?_, rfl, rfl⟩))))))
   · simp only [VG.Proof.Fe58.AArch64.ex, ix0A (m := a1) x4 w rfl (by omega)]; rfl
   · simp only [VG.Proof.Fe58.AArch64.ex, ix0A (m := a2) (o := 8 * w + 8) x4 (w + 1) (by omega) (by omega)]; rfl
   · simp only [VG.Proof.Fe58.AArch64.ex, ix0A (m := a3) (o := 8 * w + 16) x4 (w + 2) (by omega) (by omega)]; rfl
@@ -90,13 +97,14 @@ theorem leaveA_ok (A : Area) (w : Nat) (hw : w + 2 < A.n) {v : Reg → BitVec 64
 
 theorem leave_ok {b : Addr} {v : Reg → BitVec 64} {m : M} (h : Sv b v m) :
     T b (.block leave) m fun m' => m'.g .x0 + 4096#64 = b ∧ (∀ r ∈ [Reg.x20, .x26, .x27, .x28], m'.g r = v r) ∧ (∀ r ∉ [Reg.x0, .x20, .x26, .x27, .x28], m'.g r = m.g r) ∧ m'.w = m.w :=
-  leaveA_ok b 495 (show 495 + 2 < 512 by decide) h
+  T.mono (leaveA_ok b 495 (show 495 + 2 < 512 by decide) h) fun _ ⟨a, b, c, d, _⟩ => ⟨a, b, c, d⟩
 
-theorem nearA_ok {V : List VReg} (A : Area) (w : Nat) (hw : w + 2 < A.n) {B : Nat} (hB : B ≤ w) {Q : M → Prop} {c : Prog isa} {m : M} (h0 : m.g .x0 + 4096#64 = A.base)
-    (h : ∀ m1 : M, m1.g .x0 = A.base → (∀ i < w, m1.w i = m.w i) → m1.e = m.e → T A c m1 fun m2 => Q m2 ∧ m2.ln 1 = m1.ln 1 ∧ Kv tR V (fun j => j < B) m1 m2) :
-    T A (near c w) m fun m' => (∃ m2, Q m2 ∧ ∀ i < w, m'.w i = m2.w i) ∧ ∀ r ∉ nearR, m'.g r = m.g r := by
-  refine T.seq (T.mono (enterA_ok A w hw h0) fun m3 ⟨v3, w3, g3, e3⟩ => T.seq (T.mono (h m3 v3.x0 w3 e3) fun m4 ⟨q4, l4, k4⟩ =>
-    T.mono (leaveA_ok A w hw (v3.kv hB l4 k4)) fun m5 ⟨x5, r5, g5, w5⟩ => ⟨⟨m4, q4, fun _ _ => by rw [w5]⟩, fun r hr => ?_⟩))
+theorem nearA_okW {V : List VReg} (A : Area) (w : Nat) (hw : w + 2 < A.n) {W : Nat → Prop} (hB : ∀ j, W j → j < w ∨ w + 3 ≤ j) {Q : M → Prop} {c : Prog isa} {m : M} (h0 : m.g .x0 + 4096#64 = A.base)
+    (h : ∀ m1 : M, m1.g .x0 = A.base → (∀ i < w, m1.w i = m.w i) → m1.e = m.e → T A c m1 fun m2 => Q m2 ∧ m2.ln 1 = m1.ln 1 ∧ Kv tR V W m1 m2) :
+    T A (near c w) m fun m' => (∃ m2, Q m2 ∧ ∀ i < w, m'.w i = m2.w i) ∧ (∀ r ∉ nearR, m'.g r = m.g r) ∧ ∀ r, r ∉ V → r ≠ .v30 → m'.v r = m.v r := by
+  refine T.seq (T.mono (enterA_ok A w hw h0) fun m3 ⟨v3, w3, g3, e3, u3⟩ => T.seq (T.mono (h m3 v3.x0 w3 e3) fun m4 ⟨q4, l4, k4⟩ =>
+    T.mono (leaveA_ok A w hw (v3.kvW hB l4 k4)) fun m5 ⟨x5, r5, g5, w5, v5⟩ => ⟨⟨m4, q4, fun _ _ => by rw [w5]⟩, fun r hr => ?_,
+      fun r hv h30 => by rw [v5, k4.v r hv]; exact u3 r h30⟩))
   by_cases r0 : r = .x0
   · subst r0
     have := x5.trans h0.symm
@@ -104,6 +112,11 @@ theorem nearA_ok {V : List VReg} (A : Area) (w : Nat) (hw : w + 2 < A.n) {B : Na
   by_cases r1 : r ∈ [Reg.x20, .x26, .x27, .x28]
   · exact r5 r r1
   · exact (g5 r fun h => (List.mem_cons.mp h).elim r0 r1).trans ((k4.g r fun hm => hr (List.mem_filter.mpr ⟨hm, by simpa using r1⟩)).trans (g3 r r0))
+
+theorem nearA_ok {V : List VReg} (A : Area) (w : Nat) (hw : w + 2 < A.n) {B : Nat} (hB : B ≤ w) {Q : M → Prop} {c : Prog isa} {m : M} (h0 : m.g .x0 + 4096#64 = A.base)
+    (h : ∀ m1 : M, m1.g .x0 = A.base → (∀ i < w, m1.w i = m.w i) → m1.e = m.e → T A c m1 fun m2 => Q m2 ∧ m2.ln 1 = m1.ln 1 ∧ Kv tR V (fun j => j < B) m1 m2) :
+    T A (near c w) m fun m' => (∃ m2, Q m2 ∧ ∀ i < w, m'.w i = m2.w i) ∧ ∀ r ∉ nearR, m'.g r = m.g r :=
+  T.mono (nearA_okW A w hw (fun _ c => .inl (Nat.lt_of_lt_of_le c hB)) h0 h) fun _ ⟨a, b, _⟩ => ⟨a, b⟩
 
 theorem near_ok {V : List VReg} {b : Addr} {Q : M → Prop} {c : Prog isa} {m : M} (h0 : m.g .x0 + 4096#64 = b)
     (h : ∀ m1 : M, m1.g .x0 = b → (∀ i < 495, m1.w i = m.w i) → m1.e = m.e → T b c m1 fun m2 => Q m2 ∧ m2.ln 1 = m1.ln 1 ∧ Kv tR V (fun j => j < 450) m1 m2) :
@@ -179,12 +192,18 @@ theorem fr_mem {base : Addr} {s t : State} (f : Fr (base + 4096#64) s t) : Unch 
 
 theorem clob9 : ∀ r ∈ nearR, r ∈ tcombClob 9 := by decide +kernel
 
+theorem near_stAW {W : List (Nat × Nat)} {V : List VReg} {base : Addr} {s : State} (hs : Scr s base size) {A : Area} (hA : A.base = base + 4096#64) (hz : Scr s base (4096 + 8 * A.n))
+    {w : Nat} (hw : w + 2 < A.n) {B : Nat → Prop} (hB : ∀ j, B j → j < w ∨ w + 3 ≤ j) {q : Prog isa} {Q : M → Prop}
+    (h : ∀ m : M, m.g .x0 = A.base → (∀ i < w, m.w i = (look A s).w i) → m.e = (look A s).e → T A q m fun m' => Q m' ∧ m'.ln 1 = m.ln 1 ∧ Kv tR V B m m') (hW : (4096, 8 * A.n) ∈ W) :
+    WP isa (near q w) s fun t => ((∃ m, Q m ∧ ∀ i < w, (look A t).w i = m.w i) ∧ Part W base s t) ∧ ∀ r, r ∉ V → r ≠ .v30 → t.v r = s.v r := by
+  refine WP.mono (nearA_okW (m := look A s) A w hw hB ((congrArg (· + 4096#64) hs.x0).trans hA.symm) h s (ar_atA hA hz) rfl) fun t ⟨⟨q, g, u⟩, f⟩ =>
+    ⟨⟨q, ⟨fun r hr => g r fun h => hr (clob9 r h), f.rd, f.wr, f.sp, (fr_memA hA f).mono fun _ hw' => List.mem_singleton.mp hw' ▸ hW⟩⟩, u⟩
+
 theorem near_stA {W : List (Nat × Nat)} {V : List VReg} {base : Addr} {s : State} (hs : Scr s base size) {A : Area} (hA : A.base = base + 4096#64) (hz : Scr s base (4096 + 8 * A.n))
     {w : Nat} (hw : w + 2 < A.n) {B : Nat} (hB : B ≤ w) {q : Prog isa} {Q : M → Prop}
     (h : ∀ m : M, m.g .x0 = A.base → (∀ i < w, m.w i = (look A s).w i) → m.e = (look A s).e → T A q m fun m' => Q m' ∧ m'.ln 1 = m.ln 1 ∧ Kv tR V (fun j => j < B) m m') (hW : (4096, 8 * A.n) ∈ W) :
-    WP isa (near q w) s fun t => (∃ m, Q m ∧ ∀ i < w, (look A t).w i = m.w i) ∧ Part W base s t := by
-  refine WP.mono (nearA_ok (m := look A s) A w hw hB ((congrArg (· + 4096#64) hs.x0).trans hA.symm) h s (ar_atA hA hz) rfl) fun t ⟨⟨q, g⟩, f⟩ =>
-    ⟨q, ⟨fun r hr => g r fun h => hr (clob9 r h), f.rd, f.wr, f.sp, (fr_memA hA f).mono fun _ hw' => List.mem_singleton.mp hw' ▸ hW⟩⟩
+    WP isa (near q w) s fun t => (∃ m, Q m ∧ ∀ i < w, (look A t).w i = m.w i) ∧ Part W base s t :=
+  WP.mono (near_stAW hs hA hz hw (fun _ c => .inl (Nat.lt_of_lt_of_le c hB)) h hW) fun _ h => h.1
 
 theorem near_st {W : List (Nat × Nat)} {V : List VReg} {base : Addr} {s : State} (hs : Scr s base size) {q : Prog isa} {Q : M → Prop}
     (h : ∀ m : M, m.g .x0 = base + 4096#64 → (∀ i < 495, m.w i = (look (base + 4096#64) s).w i) → m.e = (look (base + 4096#64) s).e → T (base + 4096#64) q m fun m' => Q m' ∧ m'.ln 1 = m.ln 1 ∧ Kv tR V (fun j => j < 450) m m') (hW : (4096, 4096) ∈ W := by simp [mulW]) :
