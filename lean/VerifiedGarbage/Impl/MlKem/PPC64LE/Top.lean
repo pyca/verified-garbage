@@ -32,7 +32,7 @@ iterations. They save our caller's `r24`–`r31` and our return address in
   `G(d ‖ k)`; `1216`: `K̄`; `1248`: the seed `ρ ‖ j ‖ i` of `SampleNTT`;
 * `2048 + 1024 j` for `j < 3k + 5`: polynomials (`oPoly`), as on ARM, then
   the working space of `vg_mlkem_sample_ntt` (2048 bytes), that of the NTTs
-  and `vg_mlkem_multiply_ntts` (1024 bytes), then the ciphertext `c'` of
+  and `vg_mlkem_multiply_add_ntts` (1024 bytes), then the ciphertext `c'` of
   decapsulation's re-encryption; `24576`: a copy of the ciphertext `c` of
   decapsulation.
 
@@ -132,7 +132,7 @@ def zeroPoly (off : Nat) : Prog isa :=
 
 def callAdd : Prog isa := .call "vg_mlkem_add" add
 def callSub : Prog isa := .call "vg_mlkem_sub" sub
-def callMul : Prog isa := .call "vg_mlkem_multiply_ntts" multiplyNTTs
+def callMulAdd : Prog isa := .call "vg_mlkem_multiply_add_ntts" multiplyAddNTTs
 def callNtt : Prog isa := .call "vg_mlkem_ntt" ntt
 def callNttInv : Prog isa := .call "vg_mlkem_inv_ntt" nttInv
 def callCbd2 : Prog isa := .call "vg_mlkem_cbd2" cbd2
@@ -170,13 +170,12 @@ abbrev k : Nat := K.p.k
 abbrev du : Nat := K.p.du
 abbrev dv : Nat := K.p.dv
 
-/-- The sum of a row (polynomial `3k + 2`), a product (`3k + 3`) and a
-sampled entry of `Â` (`3k + 4`). -/
+/-- The sum of a row (polynomial `3k + 2`) and a sampled entry of `Â`
+(`3k + 4`). -/
 abbrev oAcc : Nat := oPoly (3 * K.k + 2)
-abbrev oTmp : Nat := oPoly (3 * K.k + 3)
 abbrev oAhat : Nat := oPoly (3 * K.k + 4)
 /-- The working space of `vg_mlkem_sample_ntt` (2048 bytes), of the NTTs and
-`vg_mlkem_multiply_ntts` (1024 bytes), and the ciphertext `c'` of
+`vg_mlkem_multiply_add_ntts` (1024 bytes), and the ciphertext `c'` of
 decapsulation's re-encryption. -/
 abbrev oSample : Nat := oPoly (3 * K.k + 5)
 abbrev oNtt : Nat := oPoly (3 * K.k + 7)
@@ -211,16 +210,15 @@ def prfLoop (withNtt : Bool) (N₀ N₁ : Nat) : Prog isa :=
   .seq (.block [.li .r26 N₀]) (.loop (K.prfBody withNtt N₁) (.nonzero .d .r0))
 
 /-- Entry `j` of row `i` (in `r25` and `r26`) of `Â` (or of `Â^⊺`) sampled,
-and its product with polynomial `k + j` added to the sum. -/
+and its product with polynomial `k + j` added to the sum
+(`vg_mlkem_multiply_add_ntts`). -/
 def rowBody (transpose : Bool) : Prog isa :=
   .seq (.block (seedBytes transpose ++ [.addi .r3 .r31 oSeed, .addi .r4 .r31 K.oAhat, .addi .r5 .r31 K.oSample])) <|
   .seq callSample <|
   .seq (.block [.logic .and .r24 .r24 .r3]) <|
   .seq (.ite (.zero .d .r3) (.block (slotAt .r4 .r25 (oPoly K.k))) (.block [.addi .r4 .r31 K.oAhat])) <|
-  .seq (.block (.addi .r3 .r31 K.oTmp :: slotAt .r5 .r25 (oPoly K.k) ++ [.addi .r6 .r31 K.oNtt])) <|
-  .seq callMul <|
-  .seq (.block [.addi .r3 .r31 K.oAcc, .addi .r4 .r31 K.oTmp]) <|
-  .seq callAdd (.block (count .r25 K.k))
+  .seq (.block (.addi .r3 .r31 K.oAcc :: slotAt .r5 .r25 (oPoly K.k) ++ [.addi .r6 .r31 K.oNtt])) <|
+  .seq callMulAdd (.block (count .r25 K.k))
 
 /-- Row `i` of `Â ∘ v̂` (or of `Â^⊺ ∘ v̂`), `v̂` polynomials `k` to `2k - 1`,
 into polynomial `3k + 2`. -/
@@ -228,11 +226,9 @@ def rowSum (transpose : Bool) : Prog isa :=
   .seq (zeroPoly K.oAcc) (.seq (.block [.li .r25 0]) (.loop (K.rowBody transpose) (.nonzero .d .r0)))
 
 def dotBody : Prog isa :=
-  .seq (.block (.addi .r3 .r31 K.oTmp :: slotAt .r4 .r25 (oPoly 0) ++ slotAt .r5 .r25 (oPoly K.k) ++
+  .seq (.block (.addi .r3 .r31 K.oAcc :: slotAt .r4 .r25 (oPoly 0) ++ slotAt .r5 .r25 (oPoly K.k) ++
     [.addi .r6 .r31 K.oNtt])) <|
-  .seq callMul <|
-  .seq (.block [.addi .r3 .r31 K.oAcc, .addi .r4 .r31 K.oTmp]) <|
-  .seq callAdd (.block (count .r25 K.k))
+  .seq callMulAdd (.block (count .r25 K.k))
 
 /-- The sum of the products of polynomials `j` and `k + j`, into polynomial
 `3k + 2`. -/

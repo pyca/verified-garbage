@@ -54,10 +54,8 @@ b 26f
 25:
 .base64 "ZFUkexQin3wAFIQ4"
 26:
-.base64 "ADh/OGRVJXsUKr98ABSlOABI3zg="
-bl {vg_mlkem_multiply_ntts}
-.base64 "ADR/OAA4nzg="
-bl {vg_mlkem_add}
+.base64 "ADR/OGRVJXsUKr98ABSlOABI3zg="
+bl {vg_mlkem_multiply_add_ntts}
 .base64 "AQA5O/3/GTgAACAo"
 bne %cr0, 24b
 .base64 "ADR/OGRVRHsUIp98ACCEOA=="
@@ -97,7 +95,7 @@ bne %cr0, 210b
         vg_mlkem_cbd2 = sym crate::mlkem1024::vg_mlkem_cbd2::vg_mlkem_cbd2,
         vg_mlkem_ntt = sym crate::mlkem1024::vg_mlkem_ntt::vg_mlkem_ntt,
         vg_mlkem_sample_ntt = sym crate::mlkem1024::vg_mlkem_sample_ntt::vg_mlkem_sample_ntt,
-        vg_mlkem_multiply_ntts = sym crate::mlkem1024::vg_mlkem_multiply_ntts::vg_mlkem_multiply_ntts,
+        vg_mlkem_multiply_add_ntts = sym crate::mlkem1024::vg_mlkem_multiply_add_ntts::vg_mlkem_multiply_add_ntts,
         vg_mlkem_add = sym crate::mlkem1024::vg_mlkem_add::vg_mlkem_add,
         vg_mlkem_encode12 = sym crate::mlkem1024::vg_mlkem_encode12::vg_mlkem_encode12,
     )
