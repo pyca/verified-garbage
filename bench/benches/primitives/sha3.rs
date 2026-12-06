@@ -110,6 +110,9 @@ pub fn bench(c: &mut Criterion) {
         g.bench_function("verified-garbage/x2-34f", |bn| {
             bn.iter(|| proto::x2_34f(black_box(&mut x)))
         });
+        g.bench_function("verified-garbage/x2-34m", |bn| {
+            bn.iter(|| proto::x2_34m(black_box(&mut x)))
+        });
         g.bench_function("verified-garbage/x2-20", |bn| {
             bn.iter(|| proto::x2_20(black_box(&mut x)))
         });
