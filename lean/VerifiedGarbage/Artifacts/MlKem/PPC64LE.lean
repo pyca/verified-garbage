@@ -5,6 +5,7 @@ public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.MlKem.Contract
 public import VerifiedGarbage.Spec.MlKem.EncapsH
 public import VerifiedGarbage.Spec.MlKem.Contract1024
+public import VerifiedGarbage.Spec.MlKem.Matrix
 import VerifiedGarbage.Proof.MlKem.PPC64LE.Scrub
 import VerifiedGarbage.Proof.MlKem.PPC64LE.SampleCT
 import VerifiedGarbage.Proof.MlKem.PPC64LE.Add
@@ -45,6 +46,14 @@ public def artifacts : List (Artifact PPC64LE.target) := [
     code := Impl.MlKem.PPC64LE.Fn.decaps
     verified := Proof.MlKem.PPC64LE.Scrub.decaps_scrubbed
     publicOutOk := Proof.MlKem.PPC64LE.Scrub.decaps_public },
+  Spec.MlKem.keyGenMatrixApi.artifact PPC64LE.target {
+    code := Impl.MlKem.PPC64LE.Fn.keyGen
+    verified := Proof.MlKem.PPC64LE.Scrub.keyGenMatrix_scrubbed
+    publicOutOk := Proof.MlKem.PPC64LE.Scrub.keyGenMatrix_public },
+  Spec.MlKem.decapsMatrixApi.artifact PPC64LE.target {
+    code := Impl.MlKem.PPC64LE.Fn.decaps
+    verified := Proof.MlKem.PPC64LE.Scrub.decapsMatrix_scrubbed
+    publicOutOk := Proof.MlKem.PPC64LE.Scrub.decapsMatrix_public },
   Spec.MlKem.checkEkApi.artifact PPC64LE.target {
     code := Impl.MlKem.PPC64LE.Fn.checkEk
     verified := Proof.MlKem.PPC64LE.Scrub.checkEk_scrubbed },
@@ -66,7 +75,15 @@ public def artifacts : List (Artifact PPC64LE.target) := [
   Spec.MlKem1024.decapsApi.artifact PPC64LE.target {
     code := Impl.MlKem.PPC64LE.Fn.decaps1024
     verified := Proof.MlKem.PPC64LE.Scrub.decaps1024_scrubbed
-    publicOutOk := Proof.MlKem.PPC64LE.Scrub.decaps1024_public }]
+    publicOutOk := Proof.MlKem.PPC64LE.Scrub.decaps1024_public },
+  Spec.MlKem1024.keyGenMatrixApi.artifact PPC64LE.target {
+    code := Impl.MlKem.PPC64LE.Fn.keyGen1024
+    verified := Proof.MlKem.PPC64LE.Scrub.keyGenMatrix1024_scrubbed
+    publicOutOk := Proof.MlKem.PPC64LE.Scrub.keyGenMatrix1024_public },
+  Spec.MlKem1024.decapsMatrixApi.artifact PPC64LE.target {
+    code := Impl.MlKem.PPC64LE.Fn.decaps1024
+    verified := Proof.MlKem.PPC64LE.Scrub.decapsMatrix1024_scrubbed
+    publicOutOk := Proof.MlKem.PPC64LE.Scrub.decapsMatrix1024_public }]
 
 spec_apis artifacts
 
