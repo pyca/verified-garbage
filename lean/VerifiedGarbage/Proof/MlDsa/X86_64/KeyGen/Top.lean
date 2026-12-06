@@ -92,16 +92,17 @@ abbrev KFin (p : Params) (σ s : State) : Prop :=
   ∃ A S R, KR p σ A S R (p.ℓ + p.k) p.ℓ p.k s ∧
     bytesAt s.mem (pa s (.r13, 64)) 64 = Spec.MlDsa.H (pkK p A S (rhoOf p σ)) 64
 
-theorem trHash_piece {p : Params} (hF : PFacts p) : Piece p (KRx p (p.ℓ + p.k) p.ℓ p.k) (KFin p) (trHash p) := by
+theorem trHash_piece {P : Prims} (hK : KeccakOk P) {p : Params} (hF : PFacts p) :
+    Piece p (KRx p (p.ℓ + p.k) p.ℓ p.k) (KFin p) (trHash P p) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   have hc : hashChk (kgB p) (kgW p) [((.r12, 0), p.pkLen)] 136 (.r13, 64) 64 = true := by
     layk [hF.pk, hF.sk]
-  refine ⟨fun σ s hp ⟨A, S, R, h⟩ => ?_, rel_of (Q := Two p) (RelCT.mono (hash_tr (kgB_bases p) hc (by decide))
+  refine ⟨fun σ s hp ⟨A, S, R, h⟩ => ?_, rel_of (Q := Two p) (RelCT.mono (hash_trC hK (kgB_bases p) hc (by decide))
     (fun _ _ h => h.lrel) fun _ _ h => h) fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩ =>
       kc_two hF p₁ p₂ pub h₁.kc h₂.kc⟩
   have L := h.kc.lay hF hp
   unfold trHash
-  refine WP.mono (hash_okM hc (by decide) L) fun s' ⟨⟨hP', ho⟩, hx⟩ => ⟨A, S, R, ?_, ?_⟩
+  refine WP.mono (hash_okM hK hc (by decide) L) fun s' ⟨⟨hP', ho⟩, hx⟩ => ⟨A, S, R, ?_, ?_⟩
   · have hc : KRChk p (p.ℓ + p.k) p.ℓ p.k [(sc 0, 200), (sc 200, 640), ((.r13, 64), 64)] :=
       (KRChk.rbx hF (Nat.le_refl _) (Nat.le_refl _) (.inl (by decide)) (.inl (by decide))
         (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords]; omega_using [])).append (ws₁ := [_])
@@ -152,7 +153,7 @@ theorem rest_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) :
     Piece p (fun σ s => KSamp p σ (p.k * p.ℓ) (p.ℓ + p.k) s) (KFin p) (rest P p) := by
   unfold rest
   refine (copies_piece hF).seq (Piece.seq (J := KRx p (p.ℓ + p.k) 0 0) ?_ (Piece.seq (J := KRx p (p.ℓ + p.k) p.ℓ 0) ?_
-    (Piece.seq (J := KRx p (p.ℓ + p.k) p.ℓ p.k) ?_ (trHash_piece hF))))
+    (Piece.seq (J := KRx p (p.ℓ + p.k) p.ℓ p.k) ?_ (trHash_piece hP.keccak hF))))
   · refine Piece.mono (Piece.seqR (I := fun r => KRx p r 0 0) (p.ℓ + p.k) 0 fun r _ hr => packS_piece hP hF (by omega_using [hr]))
       (fun _ _ _ h => h) fun _ _ _ h => ?_
     simpa using h
@@ -165,7 +166,7 @@ theorem rest_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) :
 
 theorem keyGen_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) :
     Piece p (fun σ s => s = σ) (fun σ s => abiPreserved σ s ∧ (kgK p).post σ s) (keyGen P p) :=
-  (pro_piece hF).seq ((seeds_piece hF).seq ((sampAll_piece hP hF).seq ((sampS_piece hP hF).seq
+  (pro_piece hF).seq ((seeds_piece hP.keccak hF).seq ((sampAll_piece hP hF).seq ((sampS_piece hP hF).seq
     ((rest_piece hP hF).seq (epi_piece hF)))))
 
 theorem keyGen_correct {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) (σ : State) (hp : (kgK p).pre σ) :

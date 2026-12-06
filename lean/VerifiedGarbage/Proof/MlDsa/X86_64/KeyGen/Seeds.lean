@@ -8,6 +8,7 @@ meta import VerifiedGarbage.Proof.MlDsa.DecideAt
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Lit
 import VerifiedGarbage.Proof.MlKem.X86_64.Bytes
 import VerifiedGarbage.Proof.MlKem.X86_64.SampleLoop
+import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
 meta import VerifiedGarbage.Proof.MlKem.KPke
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Bytes
 meta import VerifiedGarbage.Proof.MlKem.X86_64.FragHash
@@ -222,7 +223,7 @@ of `RejNTTPoly` and `ρ′ ‖ 0` to that of `RejBoundedPoly` (`seeds_piece`,
 namespace VG.Proof.MlDsa.X86_64.KeyGen
 
 open VG VG.X86_64 VG.Proof.MlKem.X86_64
-open VG.Impl.MlKem.X86_64 (Ptr sc setB copy hashAt topPro at_)
+open VG.Impl.MlKem.X86_64 (Ptr sc setB copy topPro at_)
 open VG.Impl.MlDsa.X86_64.KeyGen
 open VG.Spec.MlDsa (Params keyGenSeeds integerToBytes)
 open VG.Spec.Sha3 (bytesAt)
@@ -270,34 +271,71 @@ theorem copy_okM {dst src : Ptr} {n : Nat} (hsr : src.1 ≠ .rdi) (hc : copyChk 
 
 end
 
-theorem absorb_noLd : noLd Impl.Sha3.X86_64.Stream.absorb = true := by decide +kernel
-theorem pad_noLd : noLd Impl.Sha3.X86_64.Stream.pad = true := by decide +kernel
-theorem squeeze_noLd : noLd Impl.Sha3.X86_64.Stream.squeeze = true := by decide +kernel
-
 theorem noLd_seq {a b : Prog isa} (ha : noLd a = true) (hb : noLd b = true) : noLd (.seq a b) = true := by
   simp only [noLd, Code.allInstrs] at ha hb ⊢; rw [ha, hb]; rfl
 
 theorem noLd_call {n : String} {b : Prog isa} (hb : noLd b = true) : noLd (.call n b) = true := by
   simp only [noLd, Code.allInstrs] at hb ⊢; exact hb
 
-theorem absAll_noLd (rate : Nat) : ∀ (ps : List (Ptr × Nat)) (pos : Nat), noLd (VG.Impl.MlKem.X86_64.absAll rate ps pos) = true
+section
+open VG.Proof.Sha3.X86_64 (Permutation)
+open VG.Impl.Sha3.X86_64.Stream (absorbWith padWith squeezeWith)
+
+theorem absorb_noLd (Q : Permutation) : noLd (absorbWith Q.callee) = true :=
+  Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Absorb.absorb_fill _) Q.noMx (by decide +kernel)
+
+theorem pad_noLd (Q : Permutation) : noLd (padWith Q.callee) = true :=
+  Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Pad.pad_fill _) Q.noMx (by decide +kernel)
+
+theorem squeeze_noLd (Q : Permutation) : noLd (squeezeWith Q.callee) = true :=
+  Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Squeeze.squeeze_fill _) Q.noMx (by decide +kernel)
+
+theorem absAll_noLd (Q : Permutation) (rate : Nat) :
+    ∀ (ps : List (Ptr × Nat)) (pos : Nat), noLd (VG.Impl.MlKem.X86_64.absAllWith Q.callee rate ps pos) = true
   | [], _ => rfl
   | _ :: ps, pos => noLd_seq (noLd_seq (by
       rcases loadImm_cases .rdx (BitVec.ofNat 32 pos) with h | ⟨_, h⟩ <;> rw [h] <;> rfl)
-      (noLd_call absorb_noLd)) (absAll_noLd rate ps _)
+      (noLd_call (absorb_noLd Q))) (absAll_noLd Q rate ps _)
 
-theorem hash_noLd (ps : List (Ptr × Nat)) (rate suffix : Nat) (out : Ptr) (len : Nat) :
-    noLd (hashAt ps rate suffix out len) = true :=
-  noLd_seq (by rfl) (noLd_seq (absAll_noLd rate ps 0) (noLd_seq (noLd_seq (by rfl) (noLd_call pad_noLd))
-    (noLd_seq (by rfl) (noLd_call squeeze_noLd))))
+theorem hash_noLd (Q : Permutation) (ps : List (Ptr × Nat)) (rate suffix : Nat) (out : Ptr) (len : Nat) :
+    noLd (VG.Impl.MlKem.X86_64.hashAtWith Q.callee ps rate suffix out len) = true :=
+  noLd_seq (by rfl) (noLd_seq (absAll_noLd Q rate ps 0) (noLd_seq (noLd_seq (by rfl) (noLd_call (pad_noLd Q)))
+    (noLd_seq (by rfl) (noLd_call (squeeze_noLd Q)))))
 
-theorem hash_okM {p : Params} {ps : List (Ptr × Nat)} {rate suffix : Nat} {out : Ptr} {len : Nat}
-    (hc : hashChk (kgB p) (kgW p) ps rate out len = true) (hsuf : suffix < 256) {s : State} (L : Lay kgR (kgW p) s) :
-    WP isa (hashAt ps rate suffix out len) s fun s' => (PPost s s' [(sc 0, 200), (sc 200, 640), (out, len)] ∧
+theorem absAllC_eq {P : Prims} {K : VG.Impl.Sha3.X86_64.Stream.Callee} (ha : P.absorb = absorbWith K) (hx : P.ksfx = K.suffix) (rate : Nat) :
+    ∀ (ps : List (Ptr × Nat)) (pos : Nat), absAllC P direct rate ps pos = VG.Impl.MlKem.X86_64.absAllWith K rate ps pos
+  | [], _ => rfl
+  | (q, l) :: ps, pos => by
+    rw [absAllC, VG.Impl.MlKem.X86_64.absAllWith, absAllC_eq ha hx rate ps]
+    unfold kabsC; rw [ha, hx]; rfl
+
+/-- `P`'s hash, its sponge functions called by name, is `hashAtWith` with its permutation. -/
+theorem hashC_eq {P : Prims} {K : VG.Impl.Sha3.X86_64.Stream.Callee} (ha : P.absorb = absorbWith K) (hp : P.pad = padWith K)
+    (hs : P.squeeze = squeezeWith K) (hx : P.ksfx = K.suffix) (ps : List (Ptr × Nat)) (rate suffix : Nat)
+    (out : Ptr) (len : Nat) :
+    hashC P direct ps rate suffix out len = VG.Impl.MlKem.X86_64.hashAtWith K ps rate suffix out len := by
+  rw [hashC, VG.Impl.MlKem.X86_64.hashAtWith, absAllC_eq ha hx]
+  unfold kpadC ksqzC; rw [hp, hs, hx]; rfl
+
+theorem hash_okM {p : Params} {P : Prims} (hK : KeccakOk P) {ps : List (Ptr × Nat)} {rate suffix : Nat} {out : Ptr}
+    {len : Nat} (hc : hashChk (kgB p) (kgW p) ps rate out len = true) (hsuf : suffix < 256) {s : State}
+    (L : Lay kgR (kgW p) s) :
+    WP isa (hashC P direct ps rate suffix out len) s fun s' => (PPost s s' [(sc 0, 200), (sc 200, 640), (out, len)] ∧
       bytesAt s'.mem (pa s out) len =
         Spec.Sha3.squeezeFrom rate (Proof.MlKem.padded rate (BitVec.ofNat 8 suffix) (pieces s ps)) 0 len) ∧
-      MX s' = MX s :=
-  WP.mx (noLd_spec (hash_noLd ps rate suffix out len)) (hash_ok (kgB_bases p) hc hsuf L)
+      MX s' = MX s := by
+  obtain ⟨Q, ha, hp, hs, hx⟩ := hK
+  rw [hashC_eq ha hp hs hx]
+  exact WP.mx (noLd_spec (hash_noLd Q ps rate suffix out len)) (hashWith_ok Q (kgB_bases p) hc hsuf L)
+
+theorem hash_trC {P : Prims} (hK : KeccakOk P) {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
+    {ps : List (Ptr × Nat)} {rate suffix : Nat} {out : Ptr} {len : Nat}
+    (hc : hashChk (rbs ++ wbs) wbs ps rate out len = true) (hsuf : suffix < 256) :
+    RelCT isa (LRel rbs wbs) (hashC P direct ps rate suffix out len) fun _ _ => True := by
+  obtain ⟨Q, ha, hp, hs, hx⟩ := hK
+  rw [hashC_eq ha hp hs hx]
+  exact hashWith_tr Q hcs hc hsuf
+end
 
 /-! ## The prologue -/
 
@@ -426,8 +464,8 @@ theorem copyR_ok {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ)
   · rw [L.keepBytes hP.b (by layd)]; exact h.sa k hk'
   · rw [hP.pa rbx_cs, hb, ← Proof.MlKem.bytesAt_take s.mem (pa s (sc oHX)) (show 32 ≤ 128 by decide), h.hx, ← rho_eq]
 
-theorem seeds_ok {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ) {s : State} (h : KC p σ s)
-    (h15 : s.gpr .r15 = 1) : WP isa (seeds p) s fun s' => K1 p σ s' ∧ s'.gpr .r15 = 1 := by
+theorem seeds_ok {P : Prims} (hK : KeccakOk P) {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ) {s : State}
+    (h : KC p σ s) (h15 : s.gpr .r15 = 1) : WP isa (seeds P p) s fun s' => K1 p σ s' ∧ s'.gpr .r15 = 1 := by
   have hk := hF.k; have hl := hF.l
   have L := h.lay hF hp
   unfold seeds
@@ -435,7 +473,7 @@ theorem seeds_ok {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ)
   have h₁ := h.step hF hp hP₁.b hx₁ (by layd)
   have L₁ := h₁.lay hF hp
   have e₁ : ∀ o, pa s₁ (sc o) = pa s (sc o) := fun o => hP₁.pa rbx_cs
-  refine WP.seq (WP.mono (hash_okM (ps := [((.rbp, 0), 32), (sc oKL, 2)]) (rate := 136) (suffix := 31)
+  refine WP.seq (WP.mono (hash_okM hK (ps := [((.rbp, 0), 32), (sc oKL, 2)]) (rate := 136) (suffix := 31)
     (out := sc oHX) (len := 128) (by layd) (by decide) L₁) fun s₂ ⟨⟨hP₂, ho₂⟩, hx₂⟩ => ?_)
   have h₂ := h₁.step hF hp hP₂.b hx₂ (by layd)
   have L₂ := h₂.lay hF hp
@@ -466,23 +504,24 @@ theorem seeds_ok {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ)
 theorem setKL_taint : ∀ v < 16, ∀ w < 16, (taint.check (X86_64.Taint.ofRegs [.rbx])
     (.block (setB (sc oKL) v ++ setB (sc (oKL + 1)) w)) (.block [])).isSome = true := by decide +kernel
 
-theorem seeds_tr {p : Params} (hF : PFacts p) : RelCT isa (Two p) (seeds p) fun _ _ => True := by
+theorem seeds_tr {P : Prims} (hK : KeccakOk P) {p : Params} (hF : PFacts p) :
+    RelCT isa (Two p) (seeds P p) fun _ _ => True := by
   have hk := hF.k; have hl := hF.l
   unfold seeds
   refine RelCT.seq (Two.step (taintRel [.rbx] (fun x y h => two_rbx h) (setKL_taint p.k (by omega_arith) p.ℓ (by omega_arith)))
     fun x S => WP.mono (setKL_ok S.lay (a := p.k) (b := p.ℓ) (by omega_arith) (by omega_arith)) fun _ h => ⟨_, h.1.b⟩) ?_
-  refine RelCT.seq (Two.step (RelCT.mono (hash_tr (kgB_bases p) (ps := [((.rbp, 0), 32), (sc oKL, 2)]) (rate := 136)
+  refine RelCT.seq (Two.step (RelCT.mono (hash_trC hK (kgB_bases p) (ps := [((.rbp, 0), 32), (sc oKL, 2)]) (rate := 136)
       (suffix := 31) (out := sc oHX) (len := 128) (by layd) (by decide)) (fun _ _ h => h.lrel) fun _ _ h => h)
-    fun x S => WP.mono (hash_okM (ps := [((.rbp, 0), 32), (sc oKL, 2)]) (rate := 136) (suffix := 31)
+    fun x S => WP.mono (hash_okM hK (ps := [((.rbp, 0), 32), (sc oKL, 2)]) (rate := 136) (suffix := 31)
       (out := sc oHX) (len := 128) (by layd) (by decide) S.lay) fun _ h => ⟨_, h.1.1.b⟩) ?_
   refine RelCT.seq (Two.step (taintRel [.rbx] (fun x y h => two_rbx h) (by taint_decide))
     fun x S => WP.mono (copy_okM S.lay (dst := sc oSB) (src := sc (oHX + 32)) (n := 64) (by decide) (by layd))
       fun _ h => ⟨_, h.1.1.b⟩) ?_
   exact taintRel [.rbx] (fun x y h => two_rbx h) (by taint_decide)
 
-theorem seeds_piece {p : Params} (hF : PFacts p) :
-    Piece p (fun σ s => KC p σ s ∧ s.gpr .r15 = 1) (fun σ s => K1 p σ s ∧ s.gpr .r15 = 1) (seeds p) :=
-  ⟨fun _ _ hp h => seeds_ok hF hp h.1 h.2,
-    rel_of (seeds_tr hF) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.1 h₂.1⟩
+theorem seeds_piece {P : Prims} (hK : KeccakOk P) {p : Params} (hF : PFacts p) :
+    Piece p (fun σ s => KC p σ s ∧ s.gpr .r15 = 1) (fun σ s => K1 p σ s ∧ s.gpr .r15 = 1) (seeds P p) :=
+  ⟨fun _ _ hp h => seeds_ok hK hF hp h.1 h.2,
+    rel_of (seeds_tr hK hF) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.1 h₂.1⟩
 
 end VG.Proof.MlDsa.X86_64.KeyGen

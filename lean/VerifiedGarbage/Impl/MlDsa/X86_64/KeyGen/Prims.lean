@@ -1,5 +1,6 @@
 module
 public import VerifiedGarbage.TCB.X86_64.Isa
+public import VerifiedGarbage.Impl.Sha3.X86_64.Stream
 
 
 /-!
@@ -46,6 +47,13 @@ structure Prims where
   asfx : String := sfx
   /-- What those of the NTT, its inverse and the sums of products end with (`Arith.Backend.nsfx`). -/
   nsfx : String := asfx
+  /-- The sponge functions `vg_keccak_absorb_scratch`, `_pad_scratch` and
+  `_squeeze_scratch`, over an implementation of Keccak-f[1600], and what
+  their names end with. -/
+  absorb : Prog isa := Impl.Sha3.X86_64.Stream.absorb
+  pad : Prog isa := Impl.Sha3.X86_64.Stream.pad
+  squeeze : Prog isa := Impl.Sha3.X86_64.Stream.squeeze
+  ksfx : String := ""
 
 /-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
 abbrev Prims.dot (P : Prims) (c : Nat) : Prog isa :=

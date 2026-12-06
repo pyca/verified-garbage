@@ -26,12 +26,13 @@ namespace VG.Impl.MlDsa.X86_64.Fn
 open VG.X86_64
 open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 
-/-- `Spec.MlDsa.keyGenApi p`'s function as emitted, over the arithmetic `B`: it
-stores the addresses of `B`'s functions and calls the code every variant
-shares, `n`. Its frame (72 bytes), its call (8) and `n` (32) use 112 bytes of
-stack. -/
-def keyGen (n : String) (v : VecLevel) (B : Arith.Backend) (p : Spec.MlDsa.Params) : Prog isa :=
-  scrubAll v 32 112 (KeyGen.entry n (KeyGen.primsWith B) p)
+/-- `Spec.MlDsa.keyGenApi p`'s function as emitted, over the arithmetic `B`
+and the Keccak-f[1600] permutation `K`: it stores the addresses of their
+functions and calls the code every variant shares, `n`. Its frame (88
+bytes), its call (8) and `n` (32) use 128 bytes of stack. -/
+def keyGen (n : String) (v : VecLevel) (B : Arith.Backend) (K : Impl.Sha3.X86_64.Stream.Callee)
+    (p : Spec.MlDsa.Params) : Prog isa :=
+  scrubAll v 32 128 (KeyGen.entry n (KeyGen.primsWith B K) p)
 
 /-- `vg_mldsa*_pk_tr` with the permutation `c` as emitted, at the level of
 `c`'s vector instructions. -/

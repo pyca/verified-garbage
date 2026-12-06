@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Backend
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Same
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Call
 import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
+import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
 
 /-!
 # ML-DSA key generation on x86-64, with this library's primitives
@@ -34,7 +35,8 @@ open VG.Impl.MlDsa.X86_64.Arith (Backend)
 theorem calleeOf {k : Nat → Contract isa} {c : Prog isa} (h : FnOk k c) : Callee c k :=
   ⟨⟨0, by decide, h.ver⟩, h.nosp, h.mx, h.depth⟩
 
-theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
+theorem prims_okWith (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation := .scalar) :
+    PrimsOk (primsWith v.code Q.callee) where
   ntt := calleeOf v.ok.ntt
   rejBounded := ⟨⟨16, by decide, v.ok.rejBounded.ver⟩, v.ok.rejBounded.nosp, v.ok.rejBounded.mx, v.ok.rejBounded.depth⟩
   rowPack := calleeOf v.ok.rowPack
@@ -44,22 +46,30 @@ theorem prims_okWith (v : ArithImpl) : PrimsOk (primsWith v.code) where
   streams4 := v.ok.streams4.imp fun _ h => calleeOf h
   dot := fun c hc => calleeOf (v.ok.dot c hc)
   invNtt := calleeOf v.ok.invNtt
+  keccak := ⟨Q, rfl, rfl, rfl, rfl⟩
 
-/-! For any implementation of the polynomial arithmetic, that key
-generation never writes `rsp` is checked by evaluating it with every
-function of it empty (`keyGen_same`, as `sign_same`). -/
+/-! For any implementation of the polynomial arithmetic and of the
+permutation, that key generation never writes `rsp` is checked by evaluating
+it with every function of them empty (`keyGen_same`, as `sign_same`). -/
+
+/-- The primitives with every function's code empty. -/
+def primsEmpty : Prims :=
+  { primsWith .empty with absorb := .block [], pad := .block [], squeeze := .block [] }
 
 theorem keyGen_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h1 : mc B.ntt = true)
     (h5 : mc B.rowPack = true) (h6 : mc B.rej8 = true) (h7 : mc B.dot4 = true) (h8 : mc B.dot5 = true)
     (h9 : mc B.dot7 = true) (h10 : mc B.streams4 = true) (h11 : mc B.invNtt = true)
-    (h13 : mc B.bitPack = true) (h15 : mc B.rejBounded = true) (p : Spec.MlDsa.Params) : Same m (keyGen (primsWith B) p) (keyGen (primsWith .empty) p) := by
-  have hd : mc ((primsWith B).dot p.ℓ) = true := by
+    (h13 : mc B.bitPack = true) (h15 : mc B.rejBounded = true) {K : Impl.Sha3.X86_64.Stream.Callee}
+    (h16 : mc (Impl.Sha3.X86_64.Stream.absorbWith K) = true) (h17 : mc (Impl.Sha3.X86_64.Stream.padWith K) = true)
+    (h18 : mc (Impl.Sha3.X86_64.Stream.squeezeWith K) = true) (p : Spec.MlDsa.Params) :
+    Same m (keyGen (primsWith B K) p) (keyGen primsEmpty p) := by
+  have hd : mc ((primsWith B K).dot p.ℓ) = true := by
     unfold Prims.dot; split
     · exact h7
     · split
       · exact h8
       · exact h9
-  have he : (primsWith Backend.empty).dot p.ℓ = .block [] := by
+  have he : primsEmpty.dot p.ℓ = .block [] := by
     unfold Prims.dot; split
     · rfl
     · split <;> rfl
@@ -69,23 +79,32 @@ theorem keyGen_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h
 
 theorem keyGen0_sp {p : Spec.MlDsa.Params}
     (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
-    (keyGen (primsWith .empty) p).allInstrs (fun i => !isa.writesSp i) = true := by
+    (keyGen primsEmpty p).allInstrs (fun i => !isa.writesSp i) = true := by
   rcases hp with rfl | rfl | rfl <;> decide +kernel
 
-variable (v : ArithImpl) {p : Spec.MlDsa.Params}
+/-- The sponge's functions over `Q` never write `rsp`. -/
+theorem keccak_sp (Q : Proof.Sha3.X86_64.Permutation) :
+    (Impl.Sha3.X86_64.Stream.absorbWith Q.callee).allInstrs (fun i => !isa.writesSp i) = true ∧
+      (Impl.Sha3.X86_64.Stream.padWith Q.callee).allInstrs (fun i => !isa.writesSp i) = true ∧
+        (Impl.Sha3.X86_64.Stream.squeezeWith Q.callee).allInstrs (fun i => !isa.writesSp i) = true :=
+  ⟨Code.allInstrs_of_all (Code.all_of_fillDeep (Proof.Sha3.X86_64.Stream.Absorb.absorb_fill _) Q.spSafe (by decide +kernel)),
+    Code.allInstrs_of_all (Code.all_of_fillDeep (Proof.Sha3.X86_64.Stream.Pad.pad_fill _) Q.spSafe (by decide +kernel)),
+    Code.allInstrs_of_all (Code.all_of_fillDeep (Proof.Sha3.X86_64.Stream.Squeeze.squeeze_fill _) Q.spSafe (by decide +kernel))⟩
+
+variable (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Spec.MlDsa.Params}
   (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87)
 include hp
 
-theorem keyGen_spSafe : (keyGen (primsWith v.code) p).all (fun i => !isa.writesSp i) = true :=
+theorem keyGen_spSafe : (keyGen (primsWith v.code Q.callee) p).all (fun i => !isa.writesSp i) = true :=
   Code.all_of_allInstrs (Same.ok (keyGen_same (Comp.all _) (Code.allInstrs_of_all v.ok.ntt.sp)
     (Code.allInstrs_of_all v.ok.rowPack.sp) (Code.allInstrs_of_all v.ok.rej8.sp)
     (Code.allInstrs_of_all (v.ok.dot 4 (.inl rfl)).sp) (Code.allInstrs_of_all (v.ok.dot 5 (.inr (.inl rfl))).sp)
     (Code.allInstrs_of_all (v.ok.dot 7 (.inr (.inr rfl))).sp) (v.ok.streams4.elim fun _ h => Code.allInstrs_of_all h.sp)
     (Code.allInstrs_of_all v.ok.invNtt.sp) (Code.allInstrs_of_all v.ok.bitPack.sp)
-    (Code.allInstrs_of_all v.ok.rejBounded.sp) p) (keyGen0_sp hp))
+    (Code.allInstrs_of_all v.ok.rejBounded.sp) (keccak_sp Q).1 (keccak_sp Q).2.1 (keccak_sp Q).2.2 p) (keyGen0_sp hp))
 
 theorem keyGen_verifiedWith :
-    Verified X86_64.target (keyGen (primsWith v.code) p) (Spec.MlDsa.keyGenContract p X86_64.abi 32) :=
-  keyGen_verified (prims_okWith v) p hp
+    Verified X86_64.target (keyGen (primsWith v.code Q.callee) p) (Spec.MlDsa.keyGenContract p X86_64.abi 32) :=
+  keyGen_verified (prims_okWith v Q) p hp
 
 end VG.Proof.MlDsa.X86_64.KeyGen

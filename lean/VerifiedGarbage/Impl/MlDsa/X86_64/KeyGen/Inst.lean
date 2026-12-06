@@ -33,8 +33,9 @@ def prims : Prims where
   dot7 := Arith.dotSse2 7
   invNtt := Arith.nttInv
 
-/-- The primitives, with the polynomial arithmetic of `B`. -/
-def primsWith (B : Arith.Backend) : Prims :=
+/-- The primitives, with the polynomial arithmetic of `B` and the sponge's
+functions over the Keccak-f[1600] permutation `K`. -/
+def primsWith (B : Arith.Backend) (K : Impl.Sha3.X86_64.Stream.Callee := .scalar) : Prims :=
   { prims with
     ntt := B.ntt
     rej8 := B.rej8
@@ -49,6 +50,10 @@ def primsWith (B : Arith.Backend) : Prims :=
     montgomery := B.montgomery
     sfx := B.sfx
     asfx := B.asfx
-    nsfx := B.nsfx }
+    nsfx := B.nsfx
+    absorb := Impl.Sha3.X86_64.Stream.absorbWith K
+    pad := Impl.Sha3.X86_64.Stream.padWith K
+    squeeze := Impl.Sha3.X86_64.Stream.squeezeWith K
+    ksfx := K.suffix }
 
 end VG.Impl.MlDsa.X86_64.KeyGen

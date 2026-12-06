@@ -8,7 +8,7 @@ public import VerifiedGarbage.Proof.Variants.Keccak.X86_64
 /-! # The implementations of `MlDsaArith` on x86-64
 
 And the pairs of one of them and an implementation of Keccak-f[1600] that
-signing and verification are emitted for (`withKeccak`). -/
+key generation, signing and verification are emitted for (`withKeccak`). -/
 
 @[expose] public section
 
@@ -32,9 +32,10 @@ transforms, a small part of using a prepared key, for twice their code. -/
 def samplerFreeVariants : List Proof.MlDsa.X86_64.PreparedKey.Scrub.PrepImpl :=
   [Proof.MlDsa.X86_64.PreparedKey.Scrub.avx2, Proof.MlDsa.X86_64.PreparedKey.Scrub.sse2]
 
-/-- The pairs of an implementation and a Keccak-f[1600] permutation that
-signing and verification are emitted for, best first: each implementation with the
-permutation of its suffix, or the baseline permutation where there is none.
+/-- The pairs of an implementation and a Keccak-f[1600] permutation that key
+generation, signing and verification are emitted for, best first: each
+implementation with the permutation of its suffix, or the baseline permutation
+where there is none.
 The AVX-512 permutation needs only features the `_avx512` arithmetic needs
 too. -/
 def withKeccak : List (Proof.MlDsa.X86_64.ArithImpl × Proof.Sha3.X86_64.Scrub.Variant) :=
