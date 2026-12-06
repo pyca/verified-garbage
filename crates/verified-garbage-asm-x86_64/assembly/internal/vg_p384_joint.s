@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_p384_joint_adx.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_p384_joint.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_p384_joint_adx:
+vg_p384_joint:
 	mov rax, QWORD PTR [rdi+1888]
 	mov QWORD PTR [rdi+4096], rax
 	mov rax, QWORD PTR [rdi+1896]
@@ -46,25 +46,25 @@ vg_p384_joint_adx:
 	mov esi, 1168
 	mov edx, 1888
 	mov ecx, 1888
-	call {vg_p384_mul_mod_p_adx}
+	call {vg_p384_mul_mod_p}
 	mov rsi, r12
 	mov r12, rsi
 	mov esi, 1216
 	mov edx, 2128
 	mov ecx, 2128
-	call {vg_p384_mul_mod_p_adx}
+	call {vg_p384_mul_mod_p}
 	mov rsi, r12
 	mov r12, rsi
 	mov esi, 784
 	mov edx, 1216
 	mov ecx, 1216
-	call {vg_p384_mul_mod_p_adx}
+	call {vg_p384_mul_mod_p}
 	mov rsi, r12
 	mov r12, rsi
 	mov esi, 736
 	mov edx, 1888
 	mov ecx, 1216
-	call {vg_p384_mul_mod_p_adx}
+	call {vg_p384_mul_mod_p}
 	mov rsi, r12
 	mov r8, QWORD PTR [rdi+736]
 	mov r9, QWORD PTR [rdi+744]
@@ -256,7 +256,7 @@ vg_p384_joint_adx:
 	mov esi, 1024
 	mov edx, 1264
 	mov ecx, 1264
-	call {vg_p384_mul_mod_p_adx}
+	call {vg_p384_mul_mod_p}
 	mov rsi, r12
 	mov r8, QWORD PTR [rdi+1024]
 	mov r9, QWORD PTR [rdi+1032]
@@ -352,7 +352,7 @@ vg_p384_joint_adx:
 	mov esi, 1072
 	mov edx, 1264
 	mov ecx, 1312
-	call {vg_p384_mul_mod_p_adx}
+	call {vg_p384_mul_mod_p}
 	mov rsi, r12
 	mov r8, QWORD PTR [rdi+784]
 	mov r9, QWORD PTR [rdi+792]
@@ -575,25 +575,25 @@ vg_p384_joint_adx:
 	mov esi, 1216
 	mov edx, 1168
 	mov ecx, 1168
-	call {vg_p384_mul_mod_p_adx}
+	call {vg_p384_mul_mod_p}
 	mov rsi, r12
 	mov r12, rsi
 	mov esi, 832
 	mov edx, 832
 	mov ecx, 1168
-	call {vg_p384_mul_mod_p_adx}
+	call {vg_p384_mul_mod_p}
 	mov rsi, r12
 	mov r12, rsi
 	mov esi, 1024
 	mov edx, 1024
 	mov ecx, 1216
-	call {vg_p384_mul_mod_p_adx}
+	call {vg_p384_mul_mod_p}
 	mov rsi, r12
 	mov r12, rsi
 	mov esi, 1312
 	mov edx, 736
 	mov ecx, 1216
-	call {vg_p384_mul_mod_p_adx}
+	call {vg_p384_mul_mod_p}
 	mov rsi, r12
 	mov r8, QWORD PTR [rdi+1072]
 	mov r9, QWORD PTR [rdi+1080]
@@ -629,7 +629,7 @@ vg_p384_joint_adx:
 	mov esi, 1408
 	mov edx, 1360
 	mov ecx, 1360
-	call {vg_p384_mul_mod_p_adx}
+	call {vg_p384_mul_mod_p}
 	mov rsi, r12
 	mov r8, QWORD PTR [rdi+1024]
 	mov r9, QWORD PTR [rdi+1032]
@@ -665,7 +665,7 @@ vg_p384_joint_adx:
 	mov esi, 1072
 	mov edx, 1072
 	mov ecx, 1264
-	call {vg_p384_mul_mod_p_adx}
+	call {vg_p384_mul_mod_p}
 	mov rsi, r12
 	mov r8, QWORD PTR [rdi+1408]
 	mov r9, QWORD PTR [rdi+1416]
@@ -761,7 +761,7 @@ vg_p384_joint_adx:
 	mov esi, 784
 	mov edx, 1360
 	mov ecx, 784
-	call {vg_p384_mul_mod_p_adx}
+	call {vg_p384_mul_mod_p}
 	mov rsi, r12
 	mov r8, QWORD PTR [rdi+784]
 	mov r9, QWORD PTR [rdi+792]
@@ -874,13 +874,13 @@ vg_p384_joint_adx:
 	mov esi, 1024
 	mov edx, 1120
 	mov ecx, 1120
-	call {vg_p384_mul_mod_p_adx}
+	call {vg_p384_mul_mod_p}
 	mov rsi, r12
 	mov r12, rsi
 	mov esi, 1072
 	mov edx, 1024
 	mov ecx, 1120
-	call {vg_p384_mul_mod_p_adx}
+	call {vg_p384_mul_mod_p}
 	mov rsi, r12
 	mov rax, rbx
 	mov ecx, 96
@@ -932,7 +932,7 @@ vg_p384_joint_adx:
 	sub rbx, 1
 	cmp rbx, 384
 	je 23f
-	call {vg_p384_double_in_adx}
+	call {vg_p384_double_in}
 23:
 	movzx r8d, BYTE PTR [rdi+rbx*1+3568]
 	test r8, r8
@@ -1065,7 +1065,7 @@ vg_p384_joint_adx:
 	movdqu xmm5, XMMWORD PTR [rdx+80]
 	movdqu XMMWORD PTR [rdi+6240], xmm5
 26:
-	call {vg_p384_jac_add_cached_adx}
+	call {vg_p384_jac_add_cached}
 24:
 	movzx r8d, WORD PTR [rdi+rbx*2+6400]
 	test r8, r8
@@ -1164,7 +1164,7 @@ vg_p384_joint_adx:
 	mov QWORD PTR [rdi+1152], rax
 	mov QWORD PTR [rdi+1160], rax
 29:
-	call {vg_p384_jac_add_affine_adx}
+	call {vg_p384_jac_add_affine}
 27:
 	test rbx, rbx
 	jne 22b
