@@ -14,9 +14,12 @@ open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.Weierstrass.X86_64
 
 namespace Cfg
 
+/-- `R = [u]G + [v]Q` by the joint loop (`Joint.window`, with `double`,
+`fin` and `dc`). -/
 def jointPoints (c : Impl.Ecdsa.X86_64.Cfg) (j : Joint.Cfg) (double : Prog isa)
-    (fin : Prog isa := PointOps.tailBody j.K j.dbl) : Prog isa :=
-  .seq (Joint.prep j (c.sl U) (c.sl V)) (Joint.window j double fin)
+    (fin : Prog isa := PointOps.tailBody j.K j.dbl)
+    (dc : Prog isa := fprogB j.K.M (j.dbl j.K.S j.K.R j.K.D)) : Prog isa :=
+  .seq (Joint.prep j (c.sl U) (c.sl V)) (Joint.window j double fin dc)
 
 def jointTail (c : Impl.Ecdsa.X86_64.Cfg) : Prog isa :=
   .seq (ForwardField.programB c.MP' [.mul (c.sl RZ) (c.sl RZ) (c.sl RZ)]) (tail c)
@@ -51,8 +54,9 @@ def jointVerifyU (c : Impl.Ecdsa.X86_64.Cfg) (pts : Prog isa) : Prog isa :=
   .seq (scalars c) <| .seq c.nPow <| .seq (uv c) <| .seq pts (jointTail c)
 
 def jointVerify (c : Impl.Ecdsa.X86_64.Cfg) (j : Joint.Cfg) (double : Prog isa)
-    (fin : Prog isa := PointOps.tailBody j.K j.dbl) : Prog isa :=
-  jointVerifyWith c (jointPoints c j double fin)
+    (fin : Prog isa := PointOps.tailBody j.K j.dbl)
+    (dc : Prog isa := fprogB j.K.M (j.dbl j.K.S j.K.R j.K.D)) : Prog isa :=
+  jointVerifyWith c (jointPoints c j double fin dc)
 
 end Cfg
 end VG.Impl.Ecdsa.Verify.X86_64

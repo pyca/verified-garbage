@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.Weierstrass.X86_64.LazyP521
 /-! # ECDSA verification over P-521 on x86-64: nine-word field elements and scalars
 
 By the public joint method (`Cfg.jointVerify`), with the doubler of any
-number of words (`Joint.jacDouble`), or, with BMI2 and ADX, of lazy products
+number of words (`Joint.jacDouble`, its products a call), or, with BMI2 and ADX, of lazy products
 (`LazyP521.dblIn`). -/
 
 @[expose] public section
@@ -16,8 +16,24 @@ number of words (`Joint.jacDouble`), or, with BMI2 and ADX, of lazy products
 namespace VG.Impl.Ecdsa.Verify.X86_64
 open VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.P521.X86_64 VG.Impl.Weierstrass.X86_64
 
-/-- `vg_ecdsa_p521_verify`. -/
-def jointVerifyP521 : Prog isa := Cfg.jointVerify p521v publicJoint (Joint.jacDouble publicJoint.K)
+/-- The doubling `D = 2R`, a call of the function `vg_p521_jac_double_core`:
+that of equal points in the additions of the table and of the digits. -/
+def dblCoreP521 : Prog isa :=
+  .call "vg_p521_jac_double_core" (fprogB publicJoint.K.M (Impl.Weierstrass.dblJMul publicJoint.K.S publicJoint.K.R publicJoint.K.D))
+
+/-- `vg_ecdsa_p521_verify`: the loop's doubling written out (a call there
+costs 1-2% of the verification), the additions' doublings of equal points
+by `dblCoreP521`, and the end of the digits' two additions a call of
+`vg_p521_jac_add_tail`. Written out, the doubling's products were in the
+function four times, and the end of the additions twice. -/
+def jointVerifyP521 : Prog isa :=
+  Cfg.jointVerify p521v publicJoint
+    (Joint.jacDouble publicJoint.K)
+    (.call "vg_p521_jac_add_tail" (PointOps.tailBody publicJoint.K publicJoint.dbl dblCoreP521)) dblCoreP521
+
+/-- `jointVerifyP521` with its calls inlined at every depth (`Code.inlineAll`):
+the code its proofs run. -/
+def jointVerifyP521F : Prog isa := Cfg.jointVerify p521v publicJoint (Joint.jacDouble publicJoint.K)
 
 /-- The doubler with BMI2 and ADX. -/
 def jointDoubleP521Adx : Prog isa :=

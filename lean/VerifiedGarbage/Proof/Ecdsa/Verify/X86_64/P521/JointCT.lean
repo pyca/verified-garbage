@@ -177,17 +177,6 @@ def satState : State where
   wr := [⟨0x8000, 16384⟩]
   syms _ := 0x100000
 
-theorem sat_spec8 :
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521v.combConsts) 8
-      Spec.Ecdsa.P521.scratchWords).pre satState := by
-  have held : ∀ i < p521GW.length, satState.mem.readW (satState.syms "VG_P521_GTAB" +
-      BitVec.ofNat 64 (8 * i)) 64 = p521GW.getD i 0 := satMemG_held
-  sig_pre [Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
-    Spec.P521.curve, Spec.Ecdsa.P521.scratchWords, X86_64.abi, X86_64.argRegs, p521v_combConsts,
-    Abi.withConsts, p521G_constRegions, Abi.constsHeld, stackBelow]
-  sig_and_intros
-  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
-
 theorem sat_spec24 :
     (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521v.combConsts) 24
       Spec.Ecdsa.P521.scratchWords).pre satState := by
@@ -362,7 +351,7 @@ theorem jointVerify_p521_public_ct :
     joint_mul_checks (fun h => absurd h (by decide)) (pre_of ps) (pre_of pt) (wr16 ps) (wr16 pt) (fit16 ps) pub
 
 theorem jointVerify_ct :
-    ConstantTime isa verifyX86_64.pre verifyX86_64.pub Impl.Ecdsa.Verify.X86_64.jointVerifyP521.inline :=
+    ConstantTime isa verifyX86_64.pre verifyX86_64.pub Impl.Ecdsa.Verify.X86_64.jointVerifyP521F.inline :=
   fun _ _ _ _ _ _ pre₁ pre₂ pub e₁ e₂ =>
     jointVerify_p521_public_ct hL hT hI _ _ _ _ _ _ pre₁ pre₂ (jointPublic_of_spec pub) e₁ e₂
 
