@@ -110,7 +110,7 @@ theorem keyInit_asked :
   verifiedScrubbedAll (api := Proof.RsaKeyGen.keyInitAskedApi) {
       code := Impl.RsaKeyGen.PPC64LE.KeyInit.init
       verified := Proof.RsaKeyGen.PPC64LE.KeyInit.init_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     keyInitOut
     (by dsimp only; lit_decide)
 
@@ -130,11 +130,11 @@ theorem keySearchSide (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
     scrubSide (Proof.RsaKeyGen.PPC64LE.Generate.genCode v) 1088 (Spec.RsaKeyGen.keySearchSig.retBits 64)
       ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩ = true := by
+        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true := by
   have h : (Proof.Variants.MillerRabin.PPC64LE.variants.all fun v =>
       scrubSide (Proof.RsaKeyGen.PPC64LE.Generate.genCode v) 1088 (Spec.RsaKeyGen.keySearchSig.retBits 64)
         ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-          [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩) = true := by lit_decide
+          [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩) = true := by lit_decide
   exact List.all_eq_true.mp h v hv
 
 /-- `vg_rsa_generate_search` as emitted (`Impl.RsaKeyGen.PPC64LE.Fn.keySearch`),
@@ -149,7 +149,7 @@ theorem keySearch_asked (v : Proof.MillerRabin.PPC64LE.RoundImpl)
       code := Proof.RsaKeyGen.PPC64LE.Generate.genCode v
       verified := Proof.RsaKeyGen.PPC64LE.Generate.gen_verified v }
     1088 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (keySearchOut Proof.RsaKeyGen.PPC64LE.Generate.tables Proof.RsaKeyGen.PPC64LE.Generate.stackUse)
     (keySearchSide v hv)
 

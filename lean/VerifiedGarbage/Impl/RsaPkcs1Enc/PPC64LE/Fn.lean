@@ -22,7 +22,7 @@ open VG.Impl.Scrub.PPC64LE (scrubAll)
 
 /-- `vg_rsa_pkcs1_encrypt_random`, as emitted. -/
 def encryptRandom : Prog isa :=
-  scrubAll 32 3440 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+  scrubAll 32 3440 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (Impl.RsaPkcs1Enc.PPC64LE.Random.code)
 
 end VG.Impl.RsaPkcs1Enc.PPC64LE.Fn

@@ -163,7 +163,7 @@ theorem WipedShape.agree {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptr
     rcases (contract_pre_scrub hA h₁).1 with h0 | h0
     · have := sh.hs; omega_using [h0, this, sh.hB.1]
     · have := sh.hs; omega_using [h0, this]
-  obtain ⟨-, hwr, -, -, -, -, hsp, -, hm⟩ := ho
+  obtain ⟨-, hwr, -, -, -, -, -, hsp, -, hm⟩ := ho
   rw [sh.code_eq] at a₁ a₂
   obtain ⟨hU, hM⟩ := Exec.agreeWiped (R := s₁.rd ++ s₁.wr) sh.hB sh.hw sh.hic sh.hd a₁ a₂ hsp hwr hun
     (fun q hq => List.mem_append_right _ hq) hBs hm ht

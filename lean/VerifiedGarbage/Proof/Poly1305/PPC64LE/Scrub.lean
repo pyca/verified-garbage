@@ -89,7 +89,7 @@ theorem init_scrubbed :
   verifiedScrubbedAll (api := Spec.Poly1305.initApi) {
       code := Impl.Poly1305.PPC64LE.init
       verified := Proof.Poly1305.PPC64LE.Shared.init }
-    0 ⟨false, false, [.r5, .r6, .r7, .r8], false, []⟩
+    0 ⟨false, false, [.r5, .r6, .r7, .r8], false, [], []⟩
     (initOut _)
     (by dsimp only; lit_decide)
 
@@ -101,7 +101,7 @@ theorem update_scrubbed :
   verifiedScrubbedAll (api := Spec.Poly1305.updateApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 160 .r7 Impl.Poly1305.PPC64LE.update
       verified := Proof.Poly1305.PPC64LE.Shared.update }
-    160 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    160 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (updateOut _)
     (by dsimp only; lit_decide)
 
@@ -113,7 +113,7 @@ theorem finalize_scrubbed :
   verifiedScrubbedAll (api := Spec.Poly1305.finalizeApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 160 .r6 Impl.Poly1305.PPC64LE.finalize
       verified := Proof.Poly1305.PPC64LE.Shared.finalize }
-    160 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    160 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (finalizeOut _)
     (by dsimp only; lit_decide)
 

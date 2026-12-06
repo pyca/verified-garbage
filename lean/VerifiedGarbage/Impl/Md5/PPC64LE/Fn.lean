@@ -23,12 +23,12 @@ open VG.Impl.Scrub.PPC64LE (scrubAll)
 
 /-- `vg_md5_update`, as emitted. -/
 def update : Prog isa :=
-  scrubAll 0 192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+  scrubAll 0 192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (Impl.StackScratch.PPC64LE.withStackScratch 144 .r7 Impl.Md5.PPC64LE.Stream.update)
 
 /-- `vg_md5_finalize`, as emitted. -/
 def finalize : Prog isa :=
-  scrubAll 0 192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+  scrubAll 0 192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (Impl.StackScratch.PPC64LE.withStackScratch 144 .r6 Impl.Md5.PPC64LE.Stream.finalize)
 
 end VG.Impl.Md5.PPC64LE.Fn

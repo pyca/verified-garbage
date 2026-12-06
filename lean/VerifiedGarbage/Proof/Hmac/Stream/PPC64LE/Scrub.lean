@@ -76,7 +76,7 @@ theorem md5_init_scrubbed :
   verifiedScrubbedAll (api := Spec.Hmac.md5I.initAnyKeyApi) {
       code := initCode md5Hash Spec.Hmac.md5I 6
       verified := Md5.initAny }
-    512 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    512 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (hmacInitAnyOut Spec.Hmac.md5I Proof.Hmac.md5_local (by decide) _)
     (by dsimp only; lit_decide)
 
@@ -88,7 +88,7 @@ theorem md5_finalize_scrubbed :
   verifiedScrubbedAll (api := Spec.Hmac.md5I.finalizeApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch (hmacFrame Spec.Hmac.md5I) .r7 md5Hash.finalize
       verified := Md5.finalize }
-    512 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    512 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (hmacFinOut Spec.Hmac.md5I (by decide) _)
     (by dsimp only; lit_decide)
 
@@ -100,7 +100,7 @@ theorem sha1_init_scrubbed :
   verifiedScrubbedAll (api := Spec.Hmac.sha1I.initAnyKeyApi) {
       code := initCode sha1Hash Spec.Hmac.sha1I 6
       verified := Sha1.initAny }
-    576 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    576 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (hmacInitAnyOut Spec.Hmac.sha1I Proof.Hmac.sha1_local (by decide) _)
     (by dsimp only; lit_decide)
 
@@ -112,7 +112,7 @@ theorem sha1_finalize_scrubbed :
   verifiedScrubbedAll (api := Spec.Hmac.sha1I.finalizeApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch (hmacFrame Spec.Hmac.sha1I) .r7 sha1Hash.finalize
       verified := Sha1.finalize }
-    576 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    576 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (hmacFinOut Spec.Hmac.sha1I (by decide) _)
     (by dsimp only; lit_decide)
 
@@ -126,7 +126,7 @@ theorem sha224_init_scrubbed :
       verified := Sha224.initAny }
     960 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (hmacInitAnyOut Spec.Hmac.sha224I Proof.Hmac.sha224_local (by decide) _)
     (by dsimp only; lit_decide)
 
@@ -140,7 +140,7 @@ theorem sha224_finalize_scrubbed :
       verified := Sha224.finalize }
     960 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (hmacFinOut Spec.Hmac.sha224I (by decide) _)
     (by dsimp only; lit_decide)
 
@@ -154,7 +154,7 @@ theorem sha256_init_scrubbed :
       verified := Sha256.initAny }
     960 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (hmacInitAnyOut Spec.Hmac.sha256I Proof.Hmac.sha256_local (by decide) _)
     (by dsimp only; lit_decide)
 
@@ -168,7 +168,7 @@ theorem sha256_finalize_scrubbed :
       verified := Sha256.finalize }
     960 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (hmacFinOut Spec.Hmac.sha256I (by decide) _)
     (by dsimp only; lit_decide)
 
@@ -182,7 +182,7 @@ theorem sha384_init_scrubbed :
       verified := Sha384.initAny }
     1952 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (hmacInitAnyOut Spec.Hmac.sha384I Proof.Hmac.sha384_local (by decide) _)
     (by dsimp only; lit_decide)
 
@@ -196,7 +196,7 @@ theorem sha384_finalize_scrubbed :
       verified := Sha384.finalize }
     1952 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (hmacFinOut Spec.Hmac.sha384I (by decide) _)
     (by dsimp only; lit_decide)
 
@@ -210,7 +210,7 @@ theorem sha512_init_scrubbed :
       verified := Sha512.initAny }
     1952 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (hmacInitAnyOut Spec.Hmac.sha512I Proof.Hmac.sha512_local (by decide) _)
     (by dsimp only; lit_decide)
 
@@ -224,7 +224,7 @@ theorem sha512_finalize_scrubbed :
       verified := Sha512.finalize }
     1952 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (hmacFinOut Spec.Hmac.sha512I (by decide) _)
     (by dsimp only; lit_decide)
 
@@ -238,7 +238,7 @@ theorem sha512_224_init_scrubbed :
       verified := Sha512_224.initAny }
     1952 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (hmacInitAnyOut Spec.Hmac.sha512_224I Proof.Hmac.sha512_224_local (by decide) _)
     (by dsimp only; lit_decide)
 
@@ -252,7 +252,7 @@ theorem sha512_224_finalize_scrubbed :
       verified := Sha512_224.finalize }
     1952 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (hmacFinOut Spec.Hmac.sha512_224I (by decide) _)
     (by dsimp only; lit_decide)
 
@@ -266,7 +266,7 @@ theorem sha512_256_init_scrubbed :
       verified := Sha512_256.initAny }
     1952 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (hmacInitAnyOut Spec.Hmac.sha512_256I Proof.Hmac.sha512_256_local (by decide) _)
     (by dsimp only; lit_decide)
 
@@ -280,7 +280,7 @@ theorem sha512_256_finalize_scrubbed :
       verified := Sha512_256.finalize }
     1952 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (hmacFinOut Spec.Hmac.sha512_256I (by decide) _)
     (by dsimp only; lit_decide)
 

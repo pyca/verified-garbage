@@ -222,7 +222,7 @@ theorem expandKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Idea.PPC64LE.Fn.expandKey
       (Spec.Idea.expandKeyContract PPC64LE.abi) 0 :=
   verifiedScrubbedAll (api := Spec.Idea.expandKeyApi) { code := Impl.Idea.PPC64LE.expandKey, verified := Proof.Idea.PPC64LE.expandKey_verified }
-    0 ⟨false, false, [.r10, .r11, .r12], false, []⟩ (expandKeyOut _)
+    0 ⟨false, false, [.r10, .r11, .r12], false, [], []⟩ (expandKeyOut _)
     (by dsimp only; lit_decide)
 
 /-- `vg_idea_invert_key` as emitted (`Impl.Idea.PPC64LE.Fn.invertKey`) meets its
@@ -231,7 +231,7 @@ theorem invertKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Idea.PPC64LE.Fn.invertKey
       (Spec.Idea.invertKeyContract PPC64LE.abi) 0 :=
   verifiedScrubbedAll (api := Spec.Idea.invertKeyApi) { code := Impl.Idea.PPC64LE.invertKey, verified := Proof.Idea.PPC64LE.invertKey_verified }
-    0 ⟨true, false, [.r5, .r6, .r7, .r8, .r9, .r11, .r12], false, []⟩ (invertKeyOut _)
+    0 ⟨true, false, [.r5, .r6, .r7, .r8, .r9, .r11, .r12], false, [], []⟩ (invertKeyOut _)
     (by dsimp only; lit_decide)
 
 /-- `vg_idea_ecb` as emitted (`Impl.Idea.PPC64LE.Fn.ecb`) meets its contract in
@@ -240,7 +240,7 @@ theorem ecb_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Idea.PPC64LE.Fn.ecb
       (Spec.Idea.ecbContract PPC64LE.abi) 0 :=
   verifiedScrubbedAll (api := Spec.Idea.ecbApi) { code := Impl.Idea.PPC64LE.ecb, verified := Proof.Idea.PPC64LE.ecb_verified }
-    0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ (ecbOut _)
+    0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ (ecbOut _)
     (by dsimp only; lit_decide)
 
 /-- `vg_idea_cbc_encrypt_chained` as emitted
@@ -253,7 +253,7 @@ theorem cbcEncryptChained_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cbcEncryptChained
       verified := Proof.Idea.PPC64LE.cbcEnc_framed Proof.Idea.PPC64LE.Modes.cbcEncryptChained_verified }
     96 .r7 8 Impl.Idea.PPC64LE.cbcEncryptChained
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (cbcEncryptOut _) (by dsimp only; lit_decide)
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cbcEncryptOut _) (by dsimp only; lit_decide)
 
 /-- `vg_idea_cbc_decrypt_chained` as emitted
 (`Impl.Idea.PPC64LE.Fn.cbcDecryptChained`) meets its contract in constant time
@@ -265,7 +265,7 @@ theorem cbcDecryptChained_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cbcDecryptChained
       verified := Proof.Idea.PPC64LE.cbcDec_framed Proof.Idea.PPC64LE.Modes.cbcDecryptChained_verified }
     96 .r7 8 Impl.Idea.PPC64LE.cbcDecryptChained
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (cbcDecryptOut _) (by dsimp only; lit_decide)
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cbcDecryptOut _) (by dsimp only; lit_decide)
 
 /-- `vg_idea_cfb64_encrypt` as emitted (`Impl.Idea.PPC64LE.Fn.cfbEncrypt`) meets
 its contract in constant time and returns without secret residue. -/
@@ -276,7 +276,7 @@ theorem cfbEncrypt_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cfbEncrypt
       verified := Proof.Idea.PPC64LE.cfbEnc_framed Proof.Idea.PPC64LE.Modes.cfbEncrypt_verified }
     96 .r7 8 Impl.Idea.PPC64LE.cfbEncrypt
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (cfbEncryptOut _) (by dsimp only; lit_decide)
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cfbEncryptOut _) (by dsimp only; lit_decide)
 
 /-- `vg_idea_cfb64_decrypt` as emitted (`Impl.Idea.PPC64LE.Fn.cfbDecrypt`) meets
 its contract in constant time and returns without secret residue. -/
@@ -287,7 +287,7 @@ theorem cfbDecrypt_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cfbDecrypt
       verified := Proof.Idea.PPC64LE.cfbDec_framed Proof.Idea.PPC64LE.Modes.cfbDecrypt_verified }
     96 .r7 8 Impl.Idea.PPC64LE.cfbDecrypt
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (cfbDecryptOut _) (by dsimp only; lit_decide)
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cfbDecryptOut _) (by dsimp only; lit_decide)
 
 /-- `vg_idea_cfb64_encrypt_final` as emitted
 (`Impl.Idea.PPC64LE.Fn.cfbEncryptFinal`) meets its contract in constant time
@@ -299,7 +299,7 @@ theorem cfbEncryptFinal_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cfbEncryptFinal
       verified := Proof.Idea.PPC64LE.FbFinal.cfbEncryptFinal_framed }
     96 .r7 8 Impl.Idea.PPC64LE.cfbEncryptFinal
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
 
 /-- `vg_idea_cfb64_decrypt_final` as emitted
 (`Impl.Idea.PPC64LE.Fn.cfbDecryptFinal`) meets its contract in constant time
@@ -311,7 +311,7 @@ theorem cfbDecryptFinal_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cfbDecryptFinal
       verified := Proof.Idea.PPC64LE.FbFinal.cfbDecryptFinal_framed }
     96 .r7 8 Impl.Idea.PPC64LE.cfbDecryptFinal
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
 
 /-- `vg_idea_ofb` as emitted (`Impl.Idea.PPC64LE.Fn.ofb`) meets its contract in
 constant time and returns without secret residue. -/
@@ -322,7 +322,7 @@ theorem ofb_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.ofb
       verified := Proof.Idea.PPC64LE.ofb_framed Proof.Idea.PPC64LE.Modes.ofb_verified }
     96 .r7 8 Impl.Idea.PPC64LE.ofb
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (ofbOut _) (by dsimp only; lit_decide)
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (ofbOut _) (by dsimp only; lit_decide)
 
 /-- `vg_idea_ofb_final` as emitted (`Impl.Idea.PPC64LE.Fn.ofbFinal`) meets its
 contract in constant time and returns without secret residue. -/
@@ -333,6 +333,6 @@ theorem ofbFinal_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.ofbFinal
       verified := Proof.Idea.PPC64LE.FbFinal.ofbFinal_framed }
     96 .r7 8 Impl.Idea.PPC64LE.ofbFinal
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
 
 end VG.Proof.Idea.PPC64LE.Scrub

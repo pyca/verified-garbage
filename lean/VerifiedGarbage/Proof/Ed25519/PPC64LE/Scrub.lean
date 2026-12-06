@@ -82,7 +82,7 @@ theorem keyPair_scrubbed :
       verified := Proof.Ed25519.PPC64LE.KeyPair.verified }
     720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-        .v17, .v18, .v19]⟩
+        .v17, .v18, .v19], []⟩
     (keyPairOut Impl.Ed25519.PPC64LE.combConsts _)
     (by dsimp only; lit_decide)
 
@@ -96,7 +96,7 @@ theorem signExpanded_scrubbed :
       verified := Proof.Ed25519.PPC64LE.Whole.signExpanded_framed }
     320 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-        .v17, .v18, .v19]⟩
+        .v17, .v18, .v19], []⟩
     (signExpandedOut Impl.Ed25519.PPC64LE.combConsts _)
     (by dsimp only; lit_decide)
 
@@ -110,7 +110,7 @@ theorem verify_scrubbed :
       verified := Proof.Ed25519.PPC64LE.Whole.verify_framed }
     224 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-        .v17, .v18, .v19]⟩
+        .v17, .v18, .v19], []⟩
     (verifyOut Impl.Ed25519.PPC64LE.bConsts _)
     (by dsimp only; lit_decide)
 

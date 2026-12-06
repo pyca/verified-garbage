@@ -37,7 +37,7 @@ theorem update_scrubbed :
   verifiedScrubbedAll (api := Spec.Sha1.updateApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r7 Impl.Sha1.PPC64LE.Stream.update
       verified := Shared.update }
-    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha1.updatePostOut_local 64))
     (by dsimp only; lit_decide)
 
@@ -49,7 +49,7 @@ theorem finalize_scrubbed :
   verifiedScrubbedAll (api := Spec.Sha1.finalizeApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r6 Impl.Sha1.PPC64LE.Stream.finalize
       verified := Shared.finalize }
-    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha1.finalizePostOut_local 64))
     (by dsimp only; lit_decide)
 
@@ -62,7 +62,7 @@ theorem digest_scrubbed :
   verifiedScrubbedAll (api := Spec.Sha1.digestApi) {
       code := Impl.MdStream.PPC64LE.Digest.code Impl.Hmac.Stream.PPC64LE.sha1Hash
       verified := Proof.Hmac.Stream.PPC64LE.Sha1.digest }
-    496 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    496 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.MdStream.Digest.digestPostOut_local 20 Spec.Sha1.hash 64))
     (by dsimp only; lit_decide)
 

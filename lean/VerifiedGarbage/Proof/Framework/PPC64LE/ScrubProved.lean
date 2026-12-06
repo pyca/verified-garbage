@@ -32,6 +32,9 @@ namespace VG.PPC64LE.Scrub
 instance : RegIdx VReg := ⟨VReg.ctorIdx, fun {a b} h => by
   rw [← VReg.ofNat_ctorIdx a, h, VReg.ofNat_ctorIdx]⟩
 
+instance : RegIdx FReg := ⟨FReg.ctorIdx, fun {a b} h => by
+  rw [← FReg.ofNat_ctorIdx a, h, FReg.ofNat_ctorIdx]⟩
+
 /-- `Clear.WF`, as a Boolean. -/
 def wfB (cl : Clear) (cs : List Nat) : Bool :=
   ((cs.isEmpty && !cl.ca) || cl.r0) && (cs.isEmpty || cl.gs.contains .r12) &&
@@ -60,40 +63,53 @@ def keptG (cl : Clear) : List Reg :=
 /-- The vector registers the tail leaves as the code left them. -/
 def keptV (cl : Clear) : List VReg := vregs.filter fun v => !cl.vs.contains v
 
+/-- The vector-scalar registers the tail leaves as the code left them. -/
+def keptF (cl : Clear) : List FReg := fregs.filter fun f => !cl.fs.contains f
+
 /-- `VOp.dst`, with its cases closed (`inline_match%`). -/
 def vopDstK : VOp → VReg := inline_match% VG.PPC64LE.VOp.dst
 
 theorem vopDstK_eq (op : VOp) : vopDstK op = op.dst := by cases op <;> rfl
 
 /-- `sideI`, the instruction first: one match. -/
-def sideFn : Instr → RegSet Reg → RegSet VReg → Bool → Bool
-  | .addc d .. | .adde d .. | .addze d _ | .subc d .. | .sube d .. => fun g _ ca => !g.mem d && ca
-  | .vop op => fun _ v _ => !v.mem (vopDstK op)
-  | .lxvd2x d .. | .lxvd2xTbl d .. | .mtvsrd d _ => fun _ v _ => !v.mem d
+def sideFn : Instr → RegSet Reg → RegSet VReg → RegSet FReg → Bool → Bool
+  | .addc d .. | .adde d .. | .addze d _ | .subc d .. | .sube d .. => fun g _ _ ca => !g.mem d && ca
+  | .vop op => fun _ v _ _ => !v.mem (vopDstK op)
+  | .lxvd2x d .. | .lxvd2xTbl d .. | .mtvsrd d _ => fun _ v _ _ => !v.mem d
+  | .xxlogic _ (.v d) .. => fun _ v _ _ => !v.mem d
+  | .xxlogic _ (.f d) .. => fun _ _ f _ => !f.mem d
   | i => match dstOf i with
-    | some d => fun g _ _ => !g.mem d
-    | none => fun _ _ _ => true
+    | some d => fun g _ _ _ => !g.mem d
+    | none => fun _ _ _ _ => true
 
 /-- `sideFn`, with its cases closed (`inline_match%`). -/
-def sideFnK : Instr → RegSet Reg → RegSet VReg → Bool → Bool :=
+def sideFnK : Instr → RegSet Reg → RegSet VReg → RegSet FReg → Bool → Bool :=
   inline_match% VG.PPC64LE.Scrub.sideFn VG.PPC64LE.dstOf
 
-/-- Instruction `i` writes none of the registers `g` and `v`, nor CA unless
-`ca` (`sideI_eq`). The kernel evaluates it at every instruction of the code:
-it is one match, with its cases closed. -/
-def sideI (g : RegSet Reg) (v : RegSet VReg) (ca : Bool) (i : Instr) : Bool := sideFnK i g v ca
+/-- Instruction `i` writes none of the registers `g`, `v` and `f`, nor CA
+unless `ca` (`sideI_eq`). The kernel evaluates it at every instruction of the
+code: it is one match, with its cases closed. -/
+def sideI (g : RegSet Reg) (v : RegSet VReg) (f : RegSet FReg) (ca : Bool) (i : Instr) : Bool :=
+  sideFnK i g v f ca
 
-theorem sideI_eq (g : RegSet Reg) (v : RegSet VReg) (ca : Bool) (i : Instr) : sideI g v ca i =
+theorem sideI_eq (g : RegSet Reg) (v : RegSet VReg) (f : RegSet FReg) (ca : Bool) (i : Instr) :
+    sideI g v f ca i =
     ((match dstOf i with
       | none => true
       | some r => !g.mem r) &&
     (match vdstOf i with
       | none => true
       | some w => !v.mem w) &&
+    (match fdstOf i with
+      | none => true
+      | some w => !f.mem w) &&
     (ca || !writesCa i)) := by
-  cases i <;> first
-    | (rename_i op; show (!v.mem (vopDstK op)) = _; rw [vopDstK_eq]; cases ca <;> simp [dstOf, vdstOf, writesCa])
-    | (cases ca <;> simp [sideI, sideFnK, dstOf, vdstOf, writesCa])
+  cases i
+  case xxlogic op d n m => cases d <;> cases ca <;> simp [sideI, sideFnK, dstOf, vdstOf, fdstOf, writesCa]
+  all_goals first
+    | (rename_i op; show (!v.mem (vopDstK op)) = _; rw [vopDstK_eq]
+       cases ca <;> simp [dstOf, vdstOf, fdstOf, writesCa])
+    | (cases ca <;> simp [sideI, sideFnK, dstOf, vdstOf, fdstOf, writesCa])
 
 /-- `writesCa`, with its cases closed (`inline_match%`). -/
 def writesCaK : Instr → Bool := inline_match% VG.PPC64LE.writesCa
@@ -143,26 +159,28 @@ calls indirectly only functions of `N`. Only the kernel evaluates it
 (`Code.allInstrs`). When the tail clears every register, only writes to CA can
 matter. -/
 noncomputable def keepsB (c : Prog isa) (cl : Clear) (N : List String) : Bool :=
-  if keptG cl = [] ∧ keptV cl = [] then
+  if keptG cl = [] ∧ keptV cl = [] ∧ keptF cl = [] then
     Bool.rec (CodeWalk.sideAll (fun i => !writesCaK i) N c) (CodeWalk.namesIn N c) cl.ca
   else
-    CodeWalk.sideAll (sideI (RegSet.ofList (keptG cl)) (RegSet.ofList (keptV cl)) cl.ca) N c &&
+    CodeWalk.sideAll (sideI (RegSet.ofList (keptG cl)) (RegSet.ofList (keptV cl)) (RegSet.ofList (keptF cl))
+      cl.ca) N c &&
       (callFree c || linkRegs.all fun r => !(keptG cl).contains r)
 
 private theorem keepsB_eq (c : Prog isa) (cl : Clear) (N : List String) : keepsB c cl N =
-    ((c.allInstrs (sideI (RegSet.ofList (keptG cl)) (RegSet.ofList (keptV cl)) cl.ca) &&
+    ((c.allInstrs (sideI (RegSet.ofList (keptG cl)) (RegSet.ofList (keptV cl)) (RegSet.ofList (keptF cl))
+      cl.ca) &&
       (inames c).all fun f => decide (f ∈ N)) &&
       (callFree c || linkRegs.all fun r => !(keptG cl).contains r)) := by
   unfold keepsB
   split
   · rename_i h
-    obtain ⟨hg, hv⟩ := h
-    rw [hg, hv]
-    have empty : sideI (RegSet.ofList ([] : List Reg)) (RegSet.ofList ([] : List VReg)) cl.ca =
-        fun i => cl.ca || !writesCa i := by
+    obtain ⟨hg, hv, hf⟩ := h
+    rw [hg, hv, hf]
+    have empty : sideI (RegSet.ofList ([] : List Reg)) (RegSet.ofList ([] : List VReg))
+        (RegSet.ofList ([] : List FReg)) cl.ca = fun i => cl.ca || !writesCa i := by
       funext i
-      cases hd : dstOf i <;> cases hvec : vdstOf i <;>
-        simp [sideI_eq, hd, hvec, RegSet.ofList, RegSet.mem, RegSet.empty]
+      cases hd : dstOf i <;> cases hvec : vdstOf i <;> cases hfd : fdstOf i <;>
+        simp [sideI_eq, hd, hvec, hfd, RegSet.ofList, RegSet.mem, RegSet.empty]
     rw [empty]
     cases cl.ca
     · rw [show (Bool.rec (CodeWalk.sideAll (fun i => !writesCaK i) N c) (CodeWalk.namesIn N c) false : Bool) =
@@ -177,12 +195,12 @@ theorem keeps_of_keepsB {c : Prog isa} {cl : Clear} {N : List String} (h : keeps
   simp only [keepsB_eq, Bool.and_eq_true, Bool.or_eq_true] at h
   obtain ⟨⟨hi, -⟩, hl⟩ := h
   have hall : ∀ i ∈ instrs c, (∀ r ∈ keptG cl, dstOf i ≠ some r) ∧ (∀ w ∈ keptV cl, vdstOf i ≠ some w) ∧
-      (cl.ca = false → writesCa i = false) := by
+      (cl.ca = false → writesCa i = false) ∧ (∀ w ∈ keptF cl, fdstOf i ≠ some w) := by
     intro i hi'
     have h1 := List.all_eq_true.mp ((Code.allInstrs_eq _ c).symm.trans hi) i hi'
     simp only [sideI_eq, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h1
-    obtain ⟨⟨hg, hv⟩, hca⟩ := h1
-    refine ⟨fun r hr he => ?_, fun w hw he => ?_, fun hc => ?_⟩
+    obtain ⟨⟨⟨hg, hv⟩, hf⟩, hca⟩ := h1
+    refine ⟨fun r hr he => ?_, fun w hw he => ?_, fun hc => ?_, fun w hw he => ?_⟩
     · rw [he] at hg
       have hm : (RegSet.ofList (keptG cl)).mem r = true := RegSet.mem_ofList.mpr hr
       dsimp only at hg
@@ -194,6 +212,10 @@ theorem keeps_of_keepsB {c : Prog isa} {cl : Clear} {N : List String} (h : keeps
     · rcases hca with hca | hca
       · rw [hc] at hca; cases hca
       · exact hca
+    · rw [he] at hf
+      have hm : (RegSet.ofList (keptF cl)).mem w = true := RegSet.mem_ofList.mpr hw
+      dsimp only at hf
+      rw [hm] at hf; cases hf
   have hlink : ∀ r ∈ keptG cl, callFree c = true ∨ r ∉ linkRegs := by
     intro r hr
     rcases hl with hl | hl
@@ -208,7 +230,8 @@ theorem keeps_of_keepsB {c : Prog isa} {cl : Clear} {N : List String} (h : keeps
   refine ⟨fun r h3 hv hz => hgk r (List.mem_append_left _ (List.mem_filter.mpr ⟨?_, ?_⟩)) s t u he,
     fun h3 => hgk .r3 (List.mem_append_right _ (by rw [h3]; exact List.mem_singleton.mpr rfl)) s t u he,
     fun v hv => (Exec.vpr_ca he).1 v fun i hi' => (hall i hi').2.1 v (List.mem_filter.mpr ⟨?_, ?_⟩),
-    fun hc => (Exec.vpr_ca he).2 fun i hi' => (hall i hi').2.2 hc⟩
+    fun hc => (Exec.vpr_ca he).2 fun i hi' => (hall i hi').2.2.1 hc,
+    fun f hf => Exec.fsr (fun i hi' => (hall i hi').2.2.2 f (List.mem_filter.mpr ⟨?_, ?_⟩)) he⟩
   · rcases hv with rfl | hv
     · exact List.mem_cons_self
     · exact List.mem_cons_of_mem _ hv
@@ -218,6 +241,8 @@ theorem keeps_of_keepsB {c : Prog isa} {cl : Clear} {N : List String} (h : keeps
     exact hz hc
   · cases v <;> simp [vregs]
   · simpa using hv
+  · cases f <;> simp [fregs]
+  · simpa using hf
 
 theorem inames_of_keepsB {c : Prog isa} {cl : Clear} {N : List String} (h : keepsB c cl N = true) :
     ∀ n ∈ inames c, n ∈ N := by
@@ -251,7 +276,7 @@ theorem Verified.scrubWith {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.p
     · omega_using [h0, hd]
   have hL : (s₁.sp - BitVec.ofNat 64 c.ppc64leDepth).toNat = s₁.sp.toNat - c.ppc64leDepth :=
     toNat_sub_ofNat _ _ hD₁
-  obtain ⟨-, hwr, -, -, -, -, hsp, -, hm⟩ := ho
+  obtain ⟨-, hwr, -, -, -, -, -, hsp, -, hm⟩ := ho
   obtain ⟨-, hU, hA'⟩ := Exec.agreeS (R := s₁.rd ++ s₁.wr) (L := s₁.sp - BitVec.ofNat 64 c.ppc64leDepth)
     (T := s₁.sp) a₁ [] [] a₂ (hsy _ _ hp) hsp hwr hun (fun r hr => .inl (List.mem_append_right _ hr))
     (by rw [hL]; omega_using [hD₁]) (Nat.le_refl _) (fun x hx _ => hm x hx)

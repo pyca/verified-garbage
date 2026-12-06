@@ -42,7 +42,7 @@ theorem update_scrubbed :
       verified := Shared.update }
     688 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha256.updatePost_out 64))
     (by dsimp only; lit_decide)
 
@@ -56,7 +56,7 @@ theorem finalize_scrubbed :
       verified := Shared.finalize }
     688 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha256.finalizePost_out 64))
     (by dsimp only; lit_decide)
 
@@ -70,7 +70,7 @@ theorem finalize224_scrubbed :
       verified := Shared.finalize224 }
     688 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha256.finalize224Post_out 64))
     (by dsimp only; lit_decide)
 
@@ -84,7 +84,7 @@ theorem digest256_scrubbed :
       verified := Proof.Hmac.Stream.PPC64LE.Sha256.digest }
     512 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha256.digestPost_out 32 Spec.Sha256.hash 64 (by decide)))
     (by dsimp only; lit_decide)
@@ -99,7 +99,7 @@ theorem digest224_scrubbed :
       verified := Proof.Hmac.Stream.PPC64LE.Sha224.digest }
     512 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-       .v17, .v18, .v19]⟩
+       .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha256.digestPost_out 28 Spec.Sha256.sha224 64 (by decide)))
     (by dsimp only; lit_decide)

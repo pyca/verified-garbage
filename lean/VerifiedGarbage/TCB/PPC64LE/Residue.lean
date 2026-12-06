@@ -27,7 +27,8 @@ no choice of what to keep (zero, or the entry value) can carry a secret.
 may change. The ELFv2 ABI (OpenPOWER, Revision 1.5, §2.2.2.1, "Register
 Roles", Table 2.21) makes `r0` and `r3`–`r12` (the argument and result
 registers, and those of the function linkage), the vector registers
-`v0`–`v19` and `XER` (whose carry bit CA the model has) volatile: these are
+`v0`–`v19`, the vector-scalar registers VSR0–VSR13 (§2.2.2.1, Table 2.22
+and the text before it) and `XER` (whose carry bit CA the model has) volatile: these are
 where a secret can be left. The nonvolatile registers (`r14`–`r31`, `r1`,
 the stack pointer, and `r2`, the TOC pointer) and `LR`, which holds the
 return address, are what they were on entry (`abiPreserved`), so the two
@@ -60,7 +61,7 @@ into a register that holds one, must clear both doublewords of the target
 before it returns.
 
 Not covered, because the model does not have them: `r13`, the
-floating-point registers, `v20`–`v31`, `CTR` and `XER` but CA (which no
+nonvolatile floating-point registers (VSR14–VSR31), `v20`–`v31`, `CTR` and `XER` but CA (which no
 modelled instruction changes, see `TCB/PPC64LE/Target.lean`), the condition
 register (whose field 0 only the comparisons of branch conditions set, which
 constant time makes public), and microarchitectural state.
@@ -72,14 +73,14 @@ namespace VG.PPC64LE
 
 /-- Two states agree on everything outside the buffers: on which regions
 the code may read and write, every general-purpose register (but the low
-`retBits` bits of `r3`, the result), every vector register, the link
+`retBits` bits of `r3`, the result), every vector and vector-scalar register, the link
 register, the stack pointer, `XER`'s carry bit, and every byte of memory
 outside those regions. -/
 def Outside (retBits : Nat) (s₁ s₂ : State) : Prop :=
   s₁.rd = s₂.rd ∧ s₁.wr = s₂.wr ∧
   (∀ r, r ≠ .r3 → s₁.gpr r = s₂.gpr r) ∧
   s₁.gpr .r3 >>> retBits = s₂.gpr .r3 >>> retBits ∧
-  s₁.vpr = s₂.vpr ∧ s₁.lr = s₂.lr ∧ s₁.sp = s₂.sp ∧ s₁.ca = s₂.ca ∧
+  s₁.vpr = s₂.vpr ∧ s₁.fsr = s₂.fsr ∧ s₁.lr = s₂.lr ∧ s₁.sp = s₂.sp ∧ s₁.ca = s₂.ca ∧
   ∀ x, (∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1) → s₁.mem x = s₂.mem x
 
 /-- `c`, with contract `k` and a result of `retBits` bits, returns without

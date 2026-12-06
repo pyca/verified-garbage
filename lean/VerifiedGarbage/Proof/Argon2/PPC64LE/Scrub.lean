@@ -58,7 +58,7 @@ theorem derive_scrubbed :
   verifiedScrubbedAll (api := Spec.Argon2.deriveApi) {
       code := Impl.Argon2.PPC64LE.Derive.derive
       verified := Proof.Argon2.PPC64LE.Derive.deriveShared_verified }
-    384 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, []⟩
+    384 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (deriveOut _)
     (by dsimp only; lit_decide)
 

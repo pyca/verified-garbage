@@ -73,7 +73,7 @@ theorem encryptRandom_asked :
       code := Impl.RsaPkcs1Enc.PPC64LE.Random.code
       verified := Proof.RsaPkcs1Enc.PPC64LE.Rnd.code_verified }
     3440 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10]⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (encryptRandomOut _)
     (by dsimp only; lit_decide)
 

@@ -45,7 +45,7 @@ def Off (s₁ s₂ : State) : Prop :=
 theorem off_of_outside {s₁ s₂ : State} (h : Outside 0 s₁ s₂) (hu : s₁.unknowns = s₂.unknowns)
     (hf : s₁.undef = s₂.undef) :
     Off s₁ s₂ := by
-  obtain ⟨hrd, hwr, hg, hr3, hv, hl, hsp, hc, hm⟩ := h
+  obtain ⟨hrd, hwr, hg, hr3, hv, hfs, hl, hsp, hc, hm⟩ := h
   refine ⟨?_, hm⟩
   have hg' : s₂.gpr = s₁.gpr := by
     funext r
@@ -53,14 +53,14 @@ theorem off_of_outside {s₁ s₂ : State} (h : Outside 0 s₁ s₂) (hu : s₁.
     · subst hr; simpa using hr3.symm
     · exact (hg r hr).symm
   cases s₁; cases s₂
-  simp only at hrd hwr hv hl hsp hc hu hf hg' ⊢
-  subst hrd hwr hv hl hsp hc hu hf hg'
+  simp only at hrd hwr hv hfs hl hsp hc hu hf hg' ⊢
+  subst hrd hwr hv hfs hl hsp hc hu hf hg'
   rfl
 
 theorem outside_of_off {s₁ s₂ : State} (h : Off s₁ s₂) (r : Nat) : Outside r s₁ s₂ := by
   obtain ⟨he, hm⟩ := h
   rw [he]
-  exact ⟨rfl, rfl, fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, hm⟩
+  exact ⟨rfl, rfl, fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, rfl, hm⟩
 
 /-- The instructions whose run reads and writes only registers, `LR`, CA, the
 vector registers and `unknowns`, never memory or `syms`. -/
@@ -68,7 +68,7 @@ def regOnly : Instr → Bool
   | .add .. | .sub .. | .mul .. | .mulhu .. | .addc .. | .adde .. | .addze ..
   | .subc .. | .sube .. | .addi .. | .subi .. | .li .. | .lis .. | .ori .. | .oris .. | .xori .. | .xoris ..
   | .logic .. | .rotr .. | .lsr .. | .lsl .. | .mflr .. | .mtlr .. | .addSp ..
-  | .vop .. | .mtvsrd .. | .mfvsrd .. => true
+  | .vop .. | .mtvsrd .. | .mfvsrd .. | .xxlogic .. => true
   | _ => false
 
 /-- The stores, which write memory from registers. -/
@@ -89,11 +89,16 @@ theorem exec_withMS {i : Instr} (hi : regOnly i = true) (s : State) (m : Mem)
     | rfl
     | (simp only [reduceExec]; split <;> rfl)
     | (simp only [reduceExec]; cases VOp.eval s.vpr _ <;> rfl)
+    | (next _ d _ _ => cases d <;> rfl)
 
 /-- A register-only instruction changes neither the regions nor the memory. -/
 theorem exec_regOnly {i : Instr} (hi : regOnly i = true) {s t : State} (h : exec i s = some t) :
     t.rd = s.rd ∧ t.wr = s.wr ∧ t.mem = s.mem := by
   cases i <;> simp only [regOnly, Bool.false_eq_true] at hi
+  case xxlogic d _ _ =>
+    simp only [reduceExec] at h
+    obtain rfl := Option.some.inj h
+    cases d <;> exact ⟨rfl, rfl, rfl⟩
   all_goals
     simp only [reduceExec] at h
     first

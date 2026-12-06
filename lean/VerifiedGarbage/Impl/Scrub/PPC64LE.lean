@@ -31,8 +31,9 @@ where its Rust caller cannot clear it (`PPC64LE.NoResidue`), as
 * of the volatile registers (ELFv2 ABI §2.2.2.1, Table 2.21), those `cl`
   names (`Clear`): `r0` and others of `r4`–`r12` with `li r, 0`, the bits of
   `r3`, the result, above its `retBits` low ones, `XER`'s carry bit CA with
-  `addc r0, r0, r0` (of zeros, which carries nothing), and vector registers
-  of `v0`–`v19` with `vxor v, v, v`.
+  `addc r0, r0, r0` (of zeros, which carries nothing), vector registers
+  of `v0`–`v19` with `vxor v, v, v`, and vector-scalar registers of
+  `vs0`–`vs13` with `xxlxor vs, vs, vs`.
 
 A register the code never writes holds on return what it held on entry, so
 it needs no clearing: `Proof/Framework/PPC64LE/Writes.lean` computes, from
@@ -55,6 +56,9 @@ def zeroR (r : Reg) : Instr := .li r 0
 /-- `vxor v, v, v`. -/
 def zeroV (v : VReg) : Instr := .vop (.logic .xor v v v)
 
+/-- `xxlxor vs, vs, vs`. -/
+def zeroF (f : FReg) : Instr := .xxlogic .xor (.f f) (.f f) (.f f)
+
 /-- The volatile registers but `r0` and `r3`. -/
 def scratchRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12]
 
@@ -62,6 +66,10 @@ def scratchRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12]
 def vregs : List VReg :=
   [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9,
    .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19]
+
+/-- The vector-scalar registers `vs0`–`vs13`, all volatile. -/
+def fregs : List FReg :=
+  [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12, .vs13]
 
 /-- Clear the bits of `r3` above a result of `retBits` bits: all of them
 (`li`), or, for a narrower result, by a shift left then right of the same
@@ -119,25 +127,28 @@ def chunks (n : Nat) : List Nat := chunksAux (n / 3968 + 1) n
 the zero the wipe stores and `addc` adds; so it must be when there are
 levels or CA to clear), the bits of `r3` above the result's, the scratch
 registers `gs` (of `scratchRegs`; `r12` when there are levels, which the wipe
-writes), CA, and the vector registers `vs`. -/
+writes), CA, the vector registers `vs`, and the vector-scalar registers
+`fs` of `vs0`–`vs13`. -/
 structure Clear where
   r0 : Bool
   r3 : Bool
   gs : List Reg
   ca : Bool
   vs : List VReg
+  fs : List FReg
 
 /-- Every volatile register. -/
-def Clear.all : Clear := ⟨true, true, scratchRegs, true, vregs⟩
+def Clear.all : Clear := ⟨true, true, scratchRegs, true, vregs, fregs⟩
 
 /-- The clearing: `r0` zeroed, the stack in levels of the sizes `cs`, then
-the result's upper bits, the scratch registers, CA and the vector
-registers, as `cl` says. -/
+the result's upper bits, the scratch registers, CA, the vector registers
+and the vector-scalar registers, as `cl` says. -/
 def scrubTail (retBits : Nat) (cs : List Nat) (cl : Clear) : Prog isa :=
   .seq (.block (if cl.r0 then [zeroR .r0] else [])) (.seq (wipe cs) (.seq
     (.block (if cl.r3 then retFix retBits else []))
     (.seq (.block (cl.gs.map zeroR))
-      (.block ((if cl.ca then [.addc .r0 .r0 .r0] else []) ++ cl.vs.map zeroV)))))
+      (.seq (.block ((if cl.ca then [.addc .r0 .r0 .r0] else []) ++ cl.vs.map zeroV))
+        (.block (cl.fs.map zeroF))))))
 
 /-- `c`, then the clearing of the `depth` bytes of stack its frames use and
 of the registers `cl` names. -/

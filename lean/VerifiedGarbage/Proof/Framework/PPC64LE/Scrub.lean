@@ -200,6 +200,9 @@ theorem exec_unknowns {i : Instr} {s s' : State} (h : exec i s = some s') :
   case storeRev sz t a b =>
     cases sz <;> simp only [exec, Option.bind_eq_some_iff, State.store] at h <;>
       (obtain ⟨_, -, h⟩ := h; split at h <;> first | (cases h; rfl) | cases h)
+  case xxlogic op d n m =>
+    simp only [exec, Option.some.injEq] at h; subst h
+    cases d <;> rfl
   all_goals
     simp only [exec] at h
     first
@@ -862,6 +865,23 @@ theorem zeroVs_run : ∀ (vs : List VReg) (u : State),
       · subst h₂; simp
       · simp [h₁, h₂]
 
+theorem zeroFs_run : ∀ (fs : List FReg) (u : State),
+    execBlock isa (fs.map zeroF) u = some ({ u with fsr := fun f => if f ∈ fs then 0 else u.fsr f }, [])
+  | [], u => by simp only [List.map_nil, execBlock, List.not_mem_nil, ite_false]
+  | f :: fs, u => by
+    simp only [List.map_cons, execBlock, zeroF, isa, exec, State.readX, State.writeX]
+    rw [zeroFs_run fs]
+    simp only [Option.map_some, addrs, List.map_nil, List.nil_append, Option.some.injEq, Prod.mk.injEq,
+      and_true]
+    cases u
+    simp only [State.mk.injEq, and_true, true_and]
+    funext f'
+    by_cases h₁ : f' ∈ fs
+    · simp [h₁]
+    · by_cases h₂ : f' = f
+      · subst h₂; simp
+      · simp [h₁, h₂]
+
 theorem retFix_run {rb : Nat} (u : State) :
     execBlock isa (retFix rb) u =
       some ({ u with gpr := fun r => if r = .r3 then fixA rb (u.gpr .r3) else u.gpr r }, []) := by
@@ -915,11 +935,12 @@ theorem last_run (u : State) (ca : Bool) (vs : List VReg) (h0 : ca = true → u.
 def finState (rb : Nat) (cs : List Nat) (cl : Clear) (p : Addr) (u : State) : State :=
   { u with
     gpr := finG rb cl u.gpr, vpr := fun v => if v ∈ cl.vs then 0 else u.vpr v,
-    ca := if cl.ca then false else u.ca, mem := wipeM cs p u.unknowns u.mem,
+    ca := if cl.ca then false else u.ca, fsr := fun f => if f ∈ cl.fs then 0 else u.fsr f,
+    mem := wipeM cs p u.unknowns u.mem,
     unknowns := fun n => u.unknowns (n + wipeK cs) }
 
 /-- The trace of `scrubTail rb cs cl` from `r1 = p`: a function of `p`. -/
-def tailTr (cs : List Nat) (p : Addr) : List Leak := [] ++ (wipeTr cs p ++ ([] ++ ([] ++ [])))
+def tailTr (cs : List Nat) (p : Addr) : List Leak := [] ++ (wipeTr cs p ++ ([] ++ ([] ++ ([] ++ []))))
 
 theorem zeroR0_run (u : State) (b : Bool) :
     execBlock isa (if b then [zeroR .r0] else []) u =
@@ -972,13 +993,17 @@ theorem tail_run {rb : Nat} {cs : List Nat} {cl : Clear} (hv : ChunksOk cs) (hwf
     simp only [hr0gs, ite_false, show Reg.r0 ≠ .r3 by decide, false_and]
     exact (hg .r0 (.inl (by decide))).trans (h0₁ (hwf.r0 (.inr hc)))
   have h₅ := last_run u₄ cl.ca cl.vs h40
-  have e := Exec.seq (.block h₀) (.seq hw (.seq (.block h₃) (.seq (.block h₄) (.block h₅))))
-  have et : ([] ++ (wipeTr cs u₁.sp ++ ([] ++ ([] ++ [])))) = tailTr cs u.sp := by
+  have h₆ := zeroFs_run cl.fs { u₄ with
+      vpr := fun v => if v ∈ cl.vs then 0 else u₄.vpr v
+      ca := if cl.ca then false else u₄.ca }
+  have e := Exec.seq (.block h₀) (.seq hw (.seq (.block h₃) (.seq (.block h₄) (.seq (.block h₅) (.block h₆)))))
+  have et : ([] ++ (wipeTr cs u₁.sp ++ ([] ++ ([] ++ ([] ++ []))))) = tailTr cs u.sp := by
     simp only [hsp, tailTr]
   rw [et] at e
   have es : ({ u₄ with
       vpr := fun v => if v ∈ cl.vs then 0 else u₄.vpr v
-      ca := if cl.ca then false else u₄.ca } : State) = finState rb cs cl u.sp u := by
+      ca := if cl.ca then false else u₄.ca
+      fsr := fun f => if f ∈ cl.fs then 0 else u₄.fsr f } : State) = finState rb cs cl u.sp u := by
     subst hu₄ hu₃ hu₂ hu₁
     simp only [finState]
     congr 1
@@ -1183,10 +1208,15 @@ theorem scrubTail_r3 {rb : Nat} {cs : List Nat} {cl : Clear} (hcl : cl.r3 = true
   cases h₅ with | seq h₆ h₇ =>
   cases h₄ with | block b₄ =>
   cases h₆ with | block b₆ =>
+  cases h₇ with | seq h₇ h₈ =>
   cases h₇ with | block b₇ =>
+  cases h₈ with | block b₈ =>
   rw [retFixIf_run] at b₄
   rw [zeroRs_run] at b₆
-  simp only [Option.some.injEq, Prod.mk.injEq] at b₄ b₆
+  rw [zeroFs_run] at b₈
+  simp only [Option.some.injEq, Prod.mk.injEq] at b₄ b₆ b₈
+  obtain ⟨rfl, -⟩ := b₈
+  dsimp only
   rw [last_r3 b₇, ← b₆.1, ← b₄.1]
   simp only [hgs, ite_false, hcl, and_self, ite_true]
   exact ⟨_, rfl⟩
@@ -1467,14 +1497,14 @@ theorem Verified.scrubOf {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptr
     obtain ⟨ha₁, -, hsp₁⟩ := run s₁ _ _ h₁ a₁
     obtain ⟨ha₂, -, hsp₂⟩ := run s₂ _ _ h₂ a₂
     obtain ⟨hU, hA'⟩ := hag s₁ s₂ _ _ _ _ h₁ h₂ hp ho hun a₁ a₂
-    obtain ⟨hg₁, -, hv₁, hc₁⟩ := hk s₁ _ _ a₁
-    obtain ⟨hg₂, -, hv₂, hc₂⟩ := hk s₂ _ _ a₂
+    obtain ⟨hg₁, -, hv₁, hc₁, hf₁⟩ := hk s₁ _ _ a₁
+    obtain ⟨hg₂, -, hv₂, hc₂, hf₂⟩ := hk s₂ _ _ a₂
     have hk3 := fun h => And.intro ((hk s₁ _ _ a₁).2.1 h) ((hk s₂ _ _ a₂).2.1 h)
-    obtain ⟨hrd, hwr, hg, hr3, hvp, hlr, hsp, hca, -⟩ := ho
+    obtain ⟨hrd, hwr, hg, hr3, hvp, hfs, hlr, hsp, hca, -⟩ := ho
     obtain ⟨rd₁, wr₁, -⟩ := Exec.rdwr a₁
     obtain ⟨rd₂, wr₂, -⟩ := Exec.rdwr a₂
     refine ⟨show u₁.rd = u₂.rd by simp only [rd₁, rd₂, hrd], show u₁.wr = u₂.wr by simp only [wr₁, wr₂, hwr],
-      fun r hr => ?_, ?_, ?_, show u₁.lr = u₂.lr by rw [ha₁.2.2, ha₂.2.2, hlr],
+      fun r hr => ?_, ?_, ?_, ?_, show u₁.lr = u₂.lr by rw [ha₁.2.2, ha₂.2.2, hlr],
       show u₁.sp = u₂.sp by rw [hsp₁, hsp₂, hsp], ?_, fun x hx => ?_⟩
     · show finG _ cl u₁.gpr r = finG _ cl u₂.gpr r
       simp only [finG, hr, false_and, ite_false]
@@ -1499,6 +1529,11 @@ theorem Verified.scrubOf {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptr
       split
       · rfl
       · next hv => rw [hv₁ v hv, hv₂ v hv, hvp]
+    · show (fun f => if f ∈ cl.fs then 0 else u₁.fsr f) = fun f => if f ∈ cl.fs then 0 else u₂.fsr f
+      funext f
+      split
+      · rfl
+      · next hf => rw [hf₁ f hf, hf₂ f hf, hfs]
     · show (if cl.ca then false else u₁.ca) = if cl.ca then false else u₂.ca
       split
       · rfl
@@ -1544,7 +1579,7 @@ theorem Verified.scrubAll {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.pt
     · omega_using [h0, hd]
   have hL : (s₁.sp - BitVec.ofNat 64 c.ppc64leDepth).toNat = s₁.sp.toNat - c.ppc64leDepth :=
     toNat_sub_ofNat _ _ hD₁
-  obtain ⟨-, hwr, -, -, -, -, hsp, -, hm⟩ := ho
+  obtain ⟨-, hwr, -, -, -, -, -, hsp, -, hm⟩ := ho
   obtain ⟨-, hU, hA'⟩ := Exec.agreeS (R := s₁.rd ++ s₁.wr) (L := s₁.sp - BitVec.ofNat 64 c.ppc64leDepth)
     (T := s₁.sp) a₁ [] [] a₂ (hsy _ _ hp) hsp hwr hun (fun r hr => .inl (List.mem_append_right _ hr))
     (by rw [hL]; omega_using [hD₁]) (Nat.le_refl _) (fun x hx _ => hm x hx)

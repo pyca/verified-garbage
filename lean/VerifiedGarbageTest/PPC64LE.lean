@@ -295,6 +295,27 @@ def sRotD : State := { sVec with vpr := fun r =>
   some 0x00102030405060708090a0b0c0d0e0f
 #guard Instr.asm (.vop (.logic .andc .v19 .v0 .v17)) == ["vandc %v19, %v0, %v17"]
 #guard Instr.encode (.vop (.logic .andc .v19 .v0 .v17)) == some [0x12608c44]
+-- XXLAND, XXLOR, XXLXOR and XXLANDC (Book I chapter 7, XX3-form): the
+-- 128-bit AND, OR, XOR and AND with complement of any of the modelled
+-- vector-scalar registers, VSR0–VSR13 (`fsr`) or VSR32–VSR51 (`vpr`, v0–v19).
+def sVsx : State := { sVec with fsr := fun r => if r = .vs1 then 0x00112233445566778899aabbccddeeff else 0 }
+#guard (exec (.xxlogic .and (.f .vs3) (.f .vs1) (.v .v1)) sVsx).map (·.fsr .vs3) ==
+  some 0x00102030405060708090a0b0c0d0e0f0
+#guard (exec (.xxlogic .or (.v .v3) (.v .v1) (.f .vs1)) sVsx).map (·.vpr .v3) ==
+  some 0x0f1f2f3f4f5f6f7f8f9fafbfcfdfefff
+#guard (exec (.xxlogic .xor (.f .vs13) (.f .vs1) (.v .v1)) sVsx).map (·.fsr .vs13) ==
+  some 0x0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f
+#guard (exec (.xxlogic .andc (.v .v3) (.f .vs1) (.v .v1)) sVsx).map (·.vpr .v3) ==
+  some 0x00102030405060708090a0b0c0d0e0f
+#guard (exec (.xxlogic .xor (.f .vs1) (.f .vs1) (.f .vs1)) sVsx).map (·.fsr .vs1) == some 0
+#guard (exec (.xxlogic .xor (.f .vs1) (.f .vs1) (.f .vs1)) sVsx).map (·.vpr .v1) ==
+  some 0x0f1e2d3c4b5a69788796a5b4c3d2e1f0
+#guard Instr.asm (.xxlogic .or (.f .vs1) (.v .v19) (.f .vs13)) == ["xxlor 1, 51, 13"]
+-- The same words as LLVM 18's `llvm-mc -triple=powerpc64le -show-encoding`.
+#guard Instr.encode (.xxlogic .and (.f .vs0) (.f .vs1) (.f .vs2)) == some [0xf0011410]
+#guard Instr.encode (.xxlogic .andc (.f .vs13) (.v .v13) (.f .vs3)) == some [0xf1ad1c54]
+#guard Instr.encode (.xxlogic .or (.f .vs1) (.v .v19) (.f .vs13)) == some [0xf0336c94]
+#guard Instr.encode (.xxlogic .xor (.f .vs12) (.f .vs12) (.f .vs12)) == some [0xf18c64d0]
 -- The halfword and word arithmetic, multiplies and splats, each worked from
 -- its Book I RTL (§§6.8.4, 6.9.1.1–6.9.1.4, 6.9.2.2, 6.9.6) on halfwords
 -- A = 0001 0002 ffff 8000 1234 0000 7fff 00ff (words 00010002 ffff8000
