@@ -28,7 +28,7 @@ point is not either (`S_j < n`). The operands are equal only if
 which P-256's `n mod 64 = 17` is not. The top digit is 1 for
 `k ≤ 2 · 32^(J-1)` (`oe_top`), so the accumulator starts as `P`.
 
-The table's sums `[2m - 1]P + [2]P` for `1 ≤ m ≤ 15` are not exceptional for
+The table's sums `[2m - 1]P + [2]P` for `1 ≤ m ≤ 16` are not exceptional for
 `n > 33` (`tbl_noexc`). An even `k` is replaced by `n - k` (`oddK`), which
 for a point killed by `n` (`KilledByN`) gives the opposite point
 (`mul_oddK`), of the same `x`.
@@ -256,10 +256,10 @@ theorem loop_noexc (hC : Law C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve 
   · rw [hadd] at h
     exact Window5.mul_ne_infinity hO hP hP0 h0 hS.1 h
 
-/-- The table's co-Z addition `[2m - 1]P + [2]P`, `1 ≤ m ≤ 15`, for `n > 33`: the
+/-- The table's co-Z addition `[2m - 1]P + [2]P`, `1 ≤ m ≤ 16`, for `n > 33`: the
 points differ and are not opposite. -/
 theorem tbl_noexc (hC : Law C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve C P = true)
-    (hP0 : P ≠ .infinity) (hn : 34 ≤ C.n) {m : Nat} (h1 : 1 ≤ m) (h15 : m ≤ 15) :
+    (hP0 : P ≠ .infinity) (hn : 34 ≤ C.n) {m : Nat} (h1 : 1 ≤ m) (h16 : m ≤ 16) :
     mul (2 * m - 1) P ≠ mul 2 P ∧
       Spec.Weierstrass.add (mul (2 * m - 1) P) (mul 2 P) ≠ .infinity := by
   refine ⟨fun h => ?_, fun h => ?_⟩
@@ -340,14 +340,14 @@ open Spec.Weierstrass
 
 variable {C : Curve}
 
-/-- ZADDU is not exceptional: for `1 ≤ m ≤ 15`, triples of `2 P` and
+/-- ZADDU is not exceptional: for `1 ≤ m ≤ 16`, triples of `2 P` and
 `[2m - 1]P` sharing `Z ≠ 0` have different `X`. -/
 theorem zadduO_x (hC : Law C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve C P = true)
-    (hP0 : P ≠ .infinity) (hn : 34 ≤ C.n) {m : Nat} (h1 : 1 ≤ m) (h15 : m ≤ 15) {X1 Y1 X2 Y2 Z : Fe C}
+    (hP0 : P ≠ .infinity) (hn : 34 ≤ C.n) {m : Nat} (h1 : 1 ≤ m) (h16 : m ≤ 16) {X1 Y1 X2 Y2 Z : Fe C}
     (hd : InvJ C X1 Y1 Z (mul 2 P)) (hm : InvJ C X2 Y2 Z (mul (2 * m - 1) P)) (hz : Z ≠ 0) :
     X1 - X2 ≠ 0 := by
   intro hx
-  obtain ⟨ne1, ne2⟩ := OddWin.tbl_noexc hC hO hP hP0 hn h1 h15
+  obtain ⟨ne1, ne2⟩ := OddWin.tbl_noexc hC hO hP hP0 hn h1 h16
   obtain hx' : X1 * (Z * Z) - X2 * (Z * Z) = 0 := by
     obtain e : X1 * (Z * Z) - X2 * (Z * Z) = (X1 - X2) * (Z * Z) := by grind
     rw [e, hx]; grind

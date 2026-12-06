@@ -293,7 +293,7 @@ theorem jbuildStepO_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.
       (mul (2 * m - 1) P) := by
     rw [← tx, ← ty, ← tz]; exact hI.T.jac
   obtain hz : tmv C K.M.n base s K.E.z ≠ 0 := by rw [← tz]; exact hI.T.z
-  obtain hx := zadduO_x hC hO hP hP0 hn h1 h15 hI.d JT hz
+  obtain hx := zadduO_x hC hO hP hP0 hn h1 (Nat.le_succ_of_le h15) hI.d JT hz
   obtain ⟨JS, JD⟩ := InvJ.zaddu hC hM3 (hC.onCurve_mul hP 2) (hC.onCurve_mul hP _) hI.d JT hz hx
   rw [← hZ] at JS JD
   rw [hC.add_mul_mul hP, show 2 * m - 1 + 2 = 2 * (m + 1) - 1 by omega_arith] at JS

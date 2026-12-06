@@ -159,7 +159,7 @@ theorem At.now {p : In} {x t : State} (hc : CfgOk p521) (h : At p x t) : St p t 
 theorem At.then {p : In} {x s t : State} (h : At p x s) (k : Kp p.base s t) : At p x t := ⟨h.st, h.k.trans k⟩
 
 /-- The first half of the table, and the inverse that the second half takes. -/
-def Hf (p : In) (t : State) : Prop := ∃ w f, w * f = 1 ∧ wv C (look p.b t) 16 = w * R55 C ∧ Half p.P f (look p.b t)
+def Hf (p : In) (t : State) : Prop := ∃ w f, w * f = 1 ∧ wv C (look p.b t) 16 = w * R55 C ∧ Half 8 p.P f (look p.b t)
 
 theorem table_ct : FieldCT (table p521) := LaneTaint.constantTime (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
 
@@ -175,7 +175,7 @@ theorem table_D (hc : CfgOk p521) (H : Crv C) (p : In) (hP : onCurve C p.P = tru
 theorem Hf.of {p : In} {s t : State} (h : Hf p s) (k : ∀ i < 495, (look p.b t).w i = (look p.b s).w i) : Hf p t := by
   obtain ⟨w, f, hi, hw, hf⟩ := h
   have g (n : Nat) (hn : n < 50) : VG.Proof.Fe58.AArch64.Sm (look p.b t) n (look p.b s) n := fun i hi => k _ (by omega)
-  exact ⟨w, f, hi, (g 16 (by decide)).wv.trans hw, hf.sm fun n _ h => g n h⟩
+  exact ⟨w, f, hi, (g 16 (by decide)).wv.trans hw, hf.sm (by decide) fun n _ h => g n h⟩
 
 /-- Both scalars' digits. -/
 structure Dg (p : In) (t : State) : Prop where
@@ -269,7 +269,7 @@ theorem leave_ct : FieldCT (.block leave) := LaneTaint.constantTime (Taint.ofReg
 
 theorem near_D (hc : CfgOk p521) (H : Crv C) (p : In) :
     D (near (.seq tback jmult)) (fun x t => (At p x t ∧ Hf p t) ∧ Dg p t) fun x t => At p x t ∧ Out p t := by
-  refine D.seq (J := fun x t => ∃ y, Nr p x y t ∧ Hf p t) (fcD (a := p.base) (S := p.sp) enter_ct (fun x s h => ?_) fun x s h => ?_) (D.seq (D.seq (J := fun x t => ∃ y, Nr p x y t ∧ Tbl p.b p.P (look p.b t))
+  refine D.seq (J := fun x t => ∃ y, Nr p x y t ∧ Hf p t) (fcD (a := p.base) (S := p.sp) enter_ct (fun x s h => ?_) fun x s h => ?_) (D.seq (D.seq (J := fun x t => ∃ y, Nr p x y t ∧ Tbl p.b 8 p.P (look p.b t))
     (fcD (a := p.b) (S := p.sp) tback_ct (fun x s ⟨y, h, _⟩ => ⟨?_, h.v.x0⟩) fun x s ⟨y, n, h⟩ => ?_) ((VG.Proof.Fe58.AArch64.Joint.jmult_D (b := p.b) (τ := p.τ) (S := p.sp) (G := G C) (Q := p.P) (u := p.u) (v := p.v) H).ix fun x s ⟨y, n, h⟩ => ?_))
     (fcD (a := p.b) (S := p.sp) leave_ct (fun x t ⟨s, ⟨y, n, h⟩, ⟨j, f⟩, e⟩ => ⟨?_, ?_⟩) fun x t ⟨s, ⟨y, n, h⟩, ⟨j, f⟩, e⟩ => ?_))
   · have a := h.1.1.now hc
@@ -279,7 +279,7 @@ theorem near_D (hc : CfgOk p521) (H : Crv C) (p : In) :
   · exact h.f.sp.trans (h.k.now hc).sp
   · have a := n.k.now hc
     obtain ⟨w, f, hi, hw, hf⟩ := h
-    refine WP.mono_syms (VG.Proof.Fe58.AArch64.tback_ok H n.v.x0 (w := w) hw hi hf.c hf.tb hf.e s ((ar_at a.w.scr).of n.f) rfl) fun t ⟨⟨q, l, k⟩, g⟩ e => ⟨y, ⟨n.k, n.d, n.f.trans g, e.trans n.e, n.v.kv (V := lpV) l ?_⟩, q⟩
+    refine WP.mono_syms (VG.Proof.Fe58.AArch64.tback_ok H (show 2 ≤ 8 ∧ 8 ≤ 16 by decide) (show 9 * (26 + 3 * 8) ≤ 512 by decide) n.v.x0 (w := w) hw hi hf.c hf.tb hf.e s ((ar_at a.w.scr).of n.f) rfl) fun t ⟨⟨q, l, k⟩, g⟩ e => ⟨y, ⟨n.k, n.d, n.f.trans g, e.trans n.e, n.v.kv (V := lpV) l ?_⟩, q⟩
     exact (Kv.refl tR lpV (fun j => j < 450) _).trans k (by decide) (by decide) fun i h => by simp only [VG.Proof.Fe58.AArch64.tW] at h; omega
   · have a := n.k.now hc
     have u := fr_mem n.f

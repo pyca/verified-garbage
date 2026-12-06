@@ -178,7 +178,8 @@ theorem ldq_ok {m : M} {τ : Addr} {N : Nat} (H : Tn N b m.e τ) {n : Reg} {u o 
     have k' : 4096 ≤ (m.g n + BitVec.ofNat 64 o - b).toNat := k
     have e' : m.g n + BitVec.ofNat 64 o - b = (m.g n - b) + BitVec.ofNat 64 o := by grind
     rw [e', BitVec.toNat_add, BitVec.toNat_ofNat] at k'
-    omega_using [c, k']
+    have c2 : (m.g n - b).toNat + o < 4096 := c.2.2
+    omega_using [c2, k']
   have ht : m.tab b (τ + BitVec.ofNat 64 (u + o)) = some (m.e.o.read (τ + BitVec.ofNat 64 (u + o)) 16) :=
     ite_eq_left ⟨H.rd _ h, fun i => by rw [BitVec.add_assoc, ← BitVec.ofNat_add]; exact H.ap _ (by omega)⟩
   simp only [ex, ho.1, ite_true, hx, e, ht, ho.2, Option.map_some]

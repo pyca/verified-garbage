@@ -33,9 +33,10 @@ open VG.Spec.Weierstrass
 open VG.Impl.Ecdh.AArch64 (PX PY)
 
 theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096 ∨ 4096 + 8 * 117 ≤ w.1 ∧ w.1 + w.2 ≤ 4096 + 8 * 234)
-    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base size) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
+    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base size) {A : Area} (hA : A.base = base + 4096#64) (hAn : 666 + 2 < A.n) (hz : Scr s base (4096 + 8 * A.n))
+    {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
-    WP isa (multiply c) s fun t => Part (mulW c) base s t ∧ sv c base t RZ < c.C.p ∧ ∃ X Y Z, tmv c.C c.n base t (c.sl RX) = X ∧ tmv c.C c.n base t (c.sl RZ) = Z * Z ∧
+    WP isa (multiply c) s fun t => Part (mulWN c A.n) base s t ∧ sv c base t RZ < c.C.p ∧ ∃ X Y Z, tmv c.C c.n base t (c.sl RX) = X ∧ tmv c.C c.n base t (c.sl RZ) = Z * Z ∧
       (1 ≤ sv c base s K → sv c base s K < c.C.n → P ≠ .infinity ∧ InvJ c.C X Y Z (mul (OddWin.oddK c.C.n (sv c base s K)) P)) := by
   have hone : tmv c.C c.n base s (c.sl ONEP) = 1 := by
     show toM _ _ (wordsVal s.mem base (c.sl ONEP) c.n) = 1
@@ -45,37 +46,42 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.
   have hj := InvJ.of_rep01 hrep (.inl rfl)
   have t9 (t : State) (i : Nat) : toM c.C.p (2 ^ (64 * 9)) (sv c base t i) = tmv c.C c.n base t (c.sl i) := by
     show _ = toM _ (2 ^ (64 * c.n)) (wordsVal _ _ _ c.n); rw [sv, h9]
+  have hW : (4096, 8 * A.n) ∈ mulWN c A.n := List.mem_append_left _ (List.mem_cons_self ..)
+  have hL : 2 ≤ 16 ∧ 16 ≤ 16 := by decide
+  have hLn : 9 * (26 + 3 * 16) ≤ A.n := by omega
+  have hb : 666 ≤ A.n := by omega
   rw [multiply]
-  refine WP.seq (WP.mono (table_ok hc h9 hp hw H hs F hP hP0 hj) fun s6 ⟨q6, w, f, hi, v6, t3⟩ => ?_)
+  refine WP.seq (WP.mono (tableA_ok hc h9 hp hw H hs hA hz hL hLn hAn (show 234 + 27 * 16 ≤ 666 by decide) F hP hP0 hj) fun s6 ⟨q6, w, f, hi, v6, t3⟩ => ?_)
   -- The scalar and the order.
-  refine WP.seq (WP.block_append_iff.2 (WP.mono (cp_ok (W := mulW c) h9 (q6.scr hs) (n := 18) (i := K) (by decide) (by decide) (by decide)) fun s7 ⟨v7, k7, w7⟩ => ?_))
-  refine WP.mono (cp_ok (W := mulW c) h9 ((q6.trans k7).scr hs) (n := 19) (i := MN) (by decide) (by decide) (by decide)) fun s8 ⟨v8, k8, w8⟩ => ?_
+  refine WP.seq (WP.block_append_iff.2 (WP.mono (cp_okA (W := mulWN c A.n) h9 (q6.scr hs) hA (n := 18) (i := K) (by decide) (by decide) (by decide) hW) fun s7 ⟨v7, k7, w7⟩ => ?_))
+  refine WP.mono (cp_okA (W := mulWN c A.n) h9 ((q6.trans k7).scr hs) hA (n := 19) (i := MN) (by decide) (by decide) (by decide) hW) fun s8 ⟨v8, k8, w8⟩ => ?_
   have v7 := (sl_w (n := 18) (o := 18) fun i hi => w8 _ (by omega) (by omega)).trans v7
-  rw [q6.sv hc (Nat.le_of_eq h9) hs (by decide) (by decide)] at v7
-  rw [(q6.trans k7).sv hc (Nat.le_of_eq h9) hs (by decide) (by decide), show sv c base s MN = c.C.n from F.mn] at v8
+  rw [q6.svN hc (Nat.le_of_eq h9) hs (by decide) (by decide)] at v7
+  rw [(q6.trans k7).svN hc (Nat.le_of_eq h9) hs (by decide) (by decide), show sv c base s MN = c.C.n from F.mn] at v8
   have q8 := (q6.trans k7).trans k8
-  have g8 (n : Nat) (h : n < 50) (h1 : n ≠ 18) (h2 : n ≠ 19) : Sm (look (base + 4096#64) s8) n (look (base + 4096#64) s6) n := fun i hi => (w8 _ (by omega) (by omega)).trans (w7 _ (by omega) (by omega))
+  have g8 (n : Nat) (h : n < 74) (h1 : n ≠ 18) (h2 : n ≠ 19) : Sm (look A s8) n (look A s6) n := fun i hi => (w8 _ (by omega) (by omega)).trans (w7 _ (by omega) (by omega))
   have v6 := (g8 16 (by decide) (by decide) (by decide)).wv.trans v6
-  have t8 := t3.sm fun n h1 h2 => g8 n h2 (by omega) (by omega)
+  have t8 := t3.sm (by decide) fun n h1 h2 => g8 n h2 (by omega) (by omega)
   -- The multiplication.
-  refine WP.seq (WP.mono (near_st (W := mulW c) (V := lpV) (Q := fun m => ∃ X Y Z, Two c.C m 16 X ∧ Two c.C m 18 (Z * Z) ∧ (1 ≤ sv c base s K → sv c base s K < c.C.n → InvJ c.C X Y Z (mul (OddWin.oddK c.C.n (sv c base s K)) P))) (q8.scr hs) fun m hx hm _ => ?_)
+  have z8 : Scr s8 base (4096 + 8 * A.n) := ⟨(q8.gpr _ (by decide)).trans hz.x0, by rw [q8.wr]; exact hz.wr, hz.nowrap, hz.enc⟩
+  refine WP.seq (WP.mono (near_stA (W := mulWN c A.n) (V := lpV) (Q := fun m => ∃ X Y Z, Two c.C m 16 X ∧ Two c.C m 18 (Z * Z) ∧ (1 ≤ sv c base s K → sv c base s K < c.C.n → InvJ c.C X Y Z (mul (OddWin.oddK c.C.n (sv c base s K)) P))) (q8.scr hs) hA z8 hAn (Nat.le_refl 666) (fun m hx hm _ => ?_) hW)
     fun s9 ⟨⟨m, ⟨X, Y, Z, x9, z9, r9⟩, g9⟩, k9⟩ => ?_)
-  · have s8 (n : Nat) (h : n < 50) : Sm m n (look (base + 4096#64) s8) n := fun i hi => hm _ (by omega)
-    have t8 := t8.sm fun n _ h => s8 n h
-    refine T.seq (T.mono (tback_ok H hx (w := w) ((s8 16 (by decide)).wv.trans v6) hi t8.c t8.tb t8.e) fun m1 ⟨t1, l1, k1⟩ => T.mono (mult_ok H hP hP0 t1 ?_) fun m2 h2 => ⟨?_, h2.ln1.trans l1, ?_⟩)
+  · have s8 (n : Nat) (h : n < 74) : Sm m n (look A s8) n := fun i hi => hm _ (by omega)
+    have t8 := t8.sm (by decide) fun n _ h => s8 n h
+    refine T.seq (T.mono (tback_ok H hL hLn hx (w := w) ((s8 16 (by decide)).wv.trans v6) hi t8.c t8.tb t8.e) fun m1 ⟨t1, l1, k1⟩ => T.mono (mult_ok H hP hP0 hb t1 ?_) fun m2 h2 => ⟨?_, h2.ln1.trans l1, ?_⟩)
     · exact ((sl_w (k1.sm fun i hi => by simp only [tW]; omega)).trans (sl_w (s8 19 (by decide)))).trans v8
     · have h := h2.r
       rw [((sl_w (k1.sm fun i hi => by simp only [tW]; omega)).trans (sl_w (s8 18 (by decide)))).trans v7] at h
       exact h
     · exact ((Kv.refl _ _ _ _).trans k1 (fun _ h => h) (by decide) fun j hj => by simp only [tW] at hj; omega).trans h2.fr (fun _ h => h) (fun _ h => h) fun j hj => by simp only [mlW] at hj; omega
-  have x9 := x9.sm (m' := look (base + 4096#64) s9) (fun i hi => g9 _ (by omega)) (fun i hi => g9 _ (by omega))
-  have z9 := z9.sm (m' := look (base + 4096#64) s9) (fun i hi => g9 _ (by omega)) (fun i hi => g9 _ (by omega))
+  have x9 := x9.sm (m' := look A s9) (fun i hi => g9 _ (by omega)) (fun i hi => g9 _ (by omega))
+  have z9 := z9.sm (m' := look A s9) (fun i hi => g9 _ (by omega)) (fun i hi => g9 _ (by omega))
   have q9 := q8.trans k9
-  refine WP.block_append_iff.2 (WP.mono (two_ok (W := mulW c) h9 H hp (q9.scr hs) (by decide) (by simp) x9) fun s10 ⟨⟨_, v10⟩, k10, u10⟩ => ?_)
+  refine WP.block_append_iff.2 (WP.mono (two_okA (W := mulWN c A.n) h9 H hp (q9.scr hs) hA (by decide) (by simp) x9 (by simp [mulWN])) fun s10 ⟨⟨_, v10⟩, k10, u10⟩ => ?_)
   have hR := (sl9 (Nat.le_of_eq h9) (i := RX) (by decide) (by decide)).2
-  have g10 (n : Nat) (h : n < 56) : Sm (look (base + 4096#64) s10) n (look (base + 4096#64) s9) n := fun i hi => look_keep u10 (by omega) fun w hw => by
+  have g10 (n : Nat) (h : n < 56) : Sm (look A s10) n (look A s9) n := fun i hi => look_keepA hA u10 (by omega) fun w hw => by
     rw [List.mem_singleton.mp hw]; exact .inr (by dsimp only; omega)
-  refine WP.mono (two_ok (W := mulW c) h9 H hp ((q9.trans k10).scr hs) (by decide) (by simp) (z9.sm (g10 _ (by decide)) (g10 _ (by decide)))) fun t ⟨⟨lt, vt⟩, kt, ut⟩ =>
+  refine WP.mono (two_okA (W := mulWN c A.n) h9 H hp ((q9.trans k10).scr hs) hA (by decide) (by simp) (z9.sm (g10 _ (by decide)) (g10 _ (by decide))) (by simp [mulWN])) fun t ⟨⟨lt, vt⟩, kt, ut⟩ =>
     ⟨(q9.trans k10).trans kt, lt, X, Y, Z, ?_, vt, fun h1 h2 => ⟨hP0, r9 h1 h2⟩⟩
   refine Eq.trans ?_ v10
   show toM _ _ (sv c base t RX) = toM _ _ (sv c base s10 RX)
@@ -83,17 +89,19 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.
   rw [e]
 
 theorem multiply_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096 ∨ 4096 + 8 * 117 ≤ w.1 ∧ w.1 + w.2 ≤ 4096 + 8 * 234)
-    (H : Crv c.C) (hK : KilledByN c.C) : MulOk c (multiply c) := by
-  intro base s hs g F P hP _ _ hrep rest R h
-  refine WP.seq (WP.mono (main_ok hc h9 hp hw H hs F hP hrep) fun s1 ⟨k1, l1, X, Y, Z, x1, z1, r1⟩ => ?_)
-  have F1 := F.unch hc.n10 hs.nowrap (mulW_fixed hc (Nat.le_of_eq h9)) k1.mem
+    (H : Crv c.C) (hK : KilledByN c.C) : MulOkX c (multiply c) [16384] := by
+  intro base s hs hZ g F P hP _ _ hrep rest R h
+  obtain ⟨A, hA, hAn⟩ : ∃ A : Area, A.base = base + 4096#64 ∧ A.n = 1536 := ⟨⟨base + 4096#64, 1536, by decide, by decide⟩, rfl, rfl⟩
+  have hz : Scr s base (4096 + 8 * A.n) := by rw [hAn]; exact hZ 16384 (List.mem_singleton_self _)
+  refine WP.seq (WP.mono (main_ok hc h9 hp hw H hs hA (by omega) hz F hP hrep) fun s1 ⟨k1, l1, X, Y, Z, x1, z1, r1⟩ => ?_)
+  have F1 := F.unch hc.n10 hs.nowrap (mulWN_fixed hc (Nat.le_of_eq h9) A.n) k1.mem
   refine WP.seq (WP.mono (pPow_ok hc.toBaseCfgOk (k1.scr hs) (modP_of hc.toBaseCfgOk F1.mp) l1) fun t ⟨K, U, l, v⟩ => h t ?_)
   have k := k1.trans (Part.of K.gpr (by rw [h9]; decide) K.rd K.wr K.sp U fun w hw => ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩)
   have e {i : Nat} (hi : i < 45) (h : i ∉ [ACC, TMP]) : sv c base t i = sv c base s1 i := sv_unch U hc.n10 hs.nowrap hi (apart_chainWc hc.toBaseCfgOk hi h)
-  refine ⟨k.scr hs, F.unch hc.n10 hs.nowrap (mulW_fixed hc (Nat.le_of_eq h9)) k.mem, fun r hr => k.gpr r ((by decide : ∀ r ∈ [Reg.x26, .x27, .x28], r ∉ tcombClob 9) r hr), k.gpr _ (by decide), k.rd, k.wr, ?_,
-    k.sv hc (Nat.le_of_eq h9) hs (by decide) (by decide), ?_, l, ?_, ?_⟩
+  refine ⟨k.scr hs, F.unch hc.n10 hs.nowrap (mulWN_fixed hc (Nat.le_of_eq h9) A.n) k.mem, fun r hr => k.gpr r ((by decide : ∀ r ∈ [Reg.x26, .x27, .x28], r ∉ tcombClob 9) r hr), k.gpr _ (by decide), k.rd, k.wr, ?_,
+    k.svN hc (Nat.le_of_eq h9) hs (by decide) (by decide), ?_, l, ?_, ?_⟩
   · refine k.mem.word (fun w hw => ?_) (by have := (sl9 (Nat.le_of_eq h9) (i := FLAG) (by decide) (by decide)).2; omega)
-    have := mulW_apart hc (Nat.le_of_eq h9) (i := FLAG) (by decide) (by decide) w hw
+    have := mulWN_apart (N := A.n) hc (Nat.le_of_eq h9) (i := FLAG) (by decide) (by decide) w hw
     omega
   · by_cases hk : 1 ≤ sv c base s Impl.Ecdsa.AArch64.K ∧ sv c base s Impl.Ecdsa.AArch64.K < c.C.n
     · obtain ⟨hP0, h1⟩ := r1 hk.1 hk.2
@@ -129,9 +137,17 @@ attribute [local instance high] instPowNat
 open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdh.AArch64
 open VG.Proof.Ecdsa.AArch64 VG.Proof.Ecdsa.AArch64.P521
 
-theorem pre_of {s : State} (h : ecdhAArch64.pre s) : EPre p521 s := by
-  obtain ⟨h1, h2, h3, -, -, h6, h7, h8, h9⟩ := h
-  exact ⟨h1, h2, h3, h6, h7, h8, h9⟩
+/-- The state the proof runs from: `vg_ecdh_p521`'s working space as 8 KiB, which the exchange uses, and as
+16 KiB, which the multiplication's table extends into. -/
+abbrev nw (s : State) : State :=
+  s.withRegions s.rd [⟨s.gpr .x0, 66⟩, ⟨s.gpr .x3, 8192⟩, ⟨s.gpr .x3, 16384⟩]
+
+theorem preX_of {s : State} (h : ecdhAArch64W.pre s) : EPreX p521 [16384] (nw s) := by
+  obtain ⟨h1, -, h3, -, -, h6, h7, h8, h9⟩ := h
+  have hs : Region.Sub ⟨s.gpr .x3, 8192⟩ ⟨s.gpr .x3, 16384⟩ := Region.sub_prefix (by decide)
+  exact ⟨h1, rfl, h3.sub_right hs, h6.sub_right hs, h7.sub_right hs, h8,
+    show (s.gpr .x3).toNat + 8192 ≤ 2 ^ 64 by omega,
+    fun z hz => by rw [List.mem_singleton.mp hz]; exact h9, fun z hz => by rw [List.mem_singleton.mp hz]; decide⟩
 
 theorem post_of {s s' : State} (h : EPost p521 s s') : ecdhAArch64.post s s' := by
   unfold EPost at h
@@ -143,7 +159,7 @@ theorem post_of {s s' : State} (h : EPost p521 s s') : ecdhAArch64.post s s' := 
   rcases q with _ | z <;> exact id
 
 theorem ecdh_a64 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve)
-    (s : State) (hs : ecdhAArch64.pre s) : ∃ t s', Exec isa exchangeP521 s t s' ∧ abiPreserved s s' ∧ ecdhAArch64.post s s' := by
+    (s : State) (hs : ecdhAArch64W.pre s) : ∃ t s', Exec isa exchangeP521 s t s' ∧ abiPreserved s s' ∧ ecdhAArch64W.post s s' := by
   -- In steps: elaborated in one term, the unifier would compare P-521's
   -- terms before the literals' facts are known.
   have hv : exchangeP521.allInstrs keepsV = true := by lit_decide
@@ -152,14 +168,25 @@ theorem ecdh_a64 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch6
   have hmu : KeepsUntouched (Impl.Ecdh.AArch64.Cfg.middle p521) :=
     keepsUntouched_ofK (c := Impl.Ecdh.AArch64.Cfg.middle p521) (by lit_decide)
   have hc := p521_ok hI
-  have hm : Ecdh.AArch64.MulOk p521 (P521Window.multiply p521) := Window.multiply_ok hc rfl (by decide +kernel) (by decide +kernel) (crv hL hO hc.am3) hK
-  obtain ⟨t, s', he, hsv, hun, hpost⟩ := exchangeWith_ok' (c := p521) hc hL hm (by decide +kernel) hmc hmu (pre_of hs)
+  have hnf : exchangeP521.noFrames = true := by lit_decide
+  have hm : Ecdh.AArch64.MulOkX p521 (P521Window.multiply p521) [16384] := Window.multiply_ok hc rfl (by decide +kernel) (by decide +kernel) (crv hL hO hc.am3) hK
+  obtain ⟨hrd, hwr, hrest⟩ := hs
+  have hcv : Covers [⟨s.gpr .x0, 66⟩, ⟨s.gpr .x3, 8192⟩, ⟨s.gpr .x3, 16384⟩] s.wr := by
+    rw [hwr]
+    refine Covers.cons (Covers.of_mem (by simp)) (Covers.cons ?_ (Covers.of_mem (by simp)))
+    exact Covers.of_sub fun r hr => by
+      rw [List.mem_singleton.mp hr]; exact ⟨⟨s.gpr .x3, 16384⟩, by simp, 0, by simp, show 0 + 8192 ≤ 16384 by decide⟩
+  obtain ⟨t, s', he, hsv, hun, hpost⟩ := regionModel.wp_narrow (s := s) (r := s.rd)
+    (w := [⟨s.gpr .x0, 66⟩, ⟨s.gpr .x3, 8192⟩, ⟨s.gpr .x3, 16384⟩])
+    (Q := fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r) ∧ (∀ r ∈ untouched, s'.gpr r = s.gpr r) ∧ EPost p521 s s')
+    (exchangeWithX_ok' (c := p521) hc hL hm (by decide +kernel) hmc hmu (preX_of ⟨hrd, hwr, hrest⟩))
+    ((Covers.refl _).append hcv) hcv hnf (.inr callsKeepMem) fun _ _ _ _ _ _ hp => hp
   refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, Exec.preservedV he hv⟩, post_of hpost⟩
   by_cases h : r ∈ untouched
   · exact hun r h
   · exact hsv r (by revert h; revert r; decide)
 
-theorem ecdh_ct : ConstantTime isa ecdhAArch64.pre ecdhAArch64.pub exchangeP521 :=
+theorem ecdh_ct : ConstantTime isa ecdhAArch64W.pre ecdhAArch64W.pub exchangeP521 :=
   LaneTaint.constantTime (Taint.ofRegs [.x0, .x1, .x2, .x3])
     (fun _ _ _ _ ⟨h0, h1, h2, h3, hsp⟩ => ⟨hsp, fun r hr => by
       simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -173,7 +200,7 @@ theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.A
     (hK : Weierstrass.KilledByN Spec.P521.curve) :
     Verified AArch64.target exchangeP521
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi 0 Spec.Ecdh.P521.scratchWords) :=
-  verified_wide (Verified.of_correct (ecdh_a64 hL hI hO hK) ecdh_ct implies)
+  Verified.of_correct (ecdh_a64 hL hI hO hK) ecdh_ct impliesW
 
 /-- ECDH over P-521 as it is emitted, its cleanup included
 (`Impl.Ecdh.AArch64.Fn.exchangeP521`), meets its contract in constant time and

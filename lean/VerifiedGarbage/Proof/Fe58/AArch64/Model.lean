@@ -19,7 +19,8 @@ import VerifiedGarbage.Proof.Framework.AArch64.Syms
 /-!
 # AArch64: code that works in one area of words
 
-A state as such code sees it (`M`): the registers, the carry, and the 512 words from an address `b`, which `x0` holds. An
+A state as such code sees it (`M`): the registers, the carry, and the words of an area (`Area`: an address, which `x0`
+holds, and a number of words, 512 or more; an address is the area of its 512 words). An
 instruction on them is `ex`, which fails where the instruction is not one of those modelled or a load or store is not of
 words of the area. `T b c m Q` says that the code `c`, run from any machine state that looks like `m`, ends in one that looks
 like an `m'` with `Q m'`, and changes nothing else.
@@ -33,6 +34,16 @@ namespace VG.Proof.Fe58.AArch64
 open VG VG.AArch64
 open VG.Proof.Mont (off word ofs)
 open VG.Proof.Weierstrass (Unch)
+
+/-- The area: its address, and its number of words. -/
+structure Area where
+  base : Addr
+  n : Nat
+  le : 512 ≤ n
+  hi : n ≤ 4096
+
+/-- The 512 words from an address. -/
+instance : Coe Addr Area := ⟨fun b => ⟨b, 512, Nat.le_refl _, by decide⟩⟩
 
 /-- What such code does not change: the memory outside the area, where it can read, and the symbols' addresses. -/
 structure Env where
@@ -48,10 +59,10 @@ structure M where
   w : Nat → BitVec 64
   e : Env
 
-def env (b : Addr) (s : State) : Env := ⟨s.rd ++ s.wr, fun a => if ofs b a < 4096 then 0 else s.mem a, s.syms⟩
+def env (b : Area) (s : State) : Env := ⟨s.rd ++ s.wr, fun a => if ofs b.base a < 8 * b.n then 0 else s.mem a, s.syms⟩
 
 /-- The machine's state as the code sees it. -/
-def look (b : Addr) (s : State) : M := ⟨s.gpr, s.c, s.v, fun i => if i < 512 then word s.mem b (8 * i) else 0, env b s⟩
+def look (b : Area) (s : State) : M := ⟨s.gpr, s.c, s.v, fun i => if i < b.n then word s.mem b.base (8 * i) else 0, env b s⟩
 
 def M.set (m : M) (d : Reg) (x : BitVec 64) : M := { m with g := fun r => if r = d then x else m.g r }
 def M.setV (m : M) (d : VReg) (x : BitVec 128) : M := { m with v := fun r => if r = d then x else m.v r }
@@ -60,18 +71,18 @@ def M.awc (m : M) (d : Reg) (x y : BitVec 64) (c : Bool) : M :=
   { m.set d (x + y + BitVec.ofNat 64 c.toNat) with c := decide (2 ^ 64 ≤ x.toNat + y.toNat + c.toNat) }
 
 /-- The word at `[n, #o]`: its number in the area. -/
-def M.ix (b : Addr) (m : M) (n : Reg) (o : Nat) : Option Nat :=
-  if o % 8 = 0 ∧ o < 4096 ∧ (m.g n - b).toNat % 8 = 0 ∧ (m.g n - b).toNat + o < 4096 then some (((m.g n - b).toNat + o) / 8) else none
+def M.ix (b : Area) (m : M) (n : Reg) (o : Nat) : Option Nat :=
+  if o % 8 = 0 ∧ (m.g n - b.base).toNat % 8 = 0 ∧ (m.g n - b.base).toNat + o < 8 * b.n then some (((m.g n - b.base).toNat + o) / 8) else none
 
 /-- A state for the vector operations, which read only registers. -/
 def M.st (m : M) : State := { gpr := m.g, sp := 0, v := m.v, mem := fun _ => 0, rd := [], wr := [] }
 
 /-- The 16 bytes at `a`, outside the area. -/
-def M.tab (b : Addr) (m : M) (a : Addr) : Option (BitVec 128) :=
-  if InRegions m.e.rg a 16 ∧ (∀ i : Fin 16, 4096 ≤ ofs b (a + BitVec.ofNat 64 i)) then some (m.e.o.read a 16) else none
+def M.tab (b : Area) (m : M) (a : Addr) : Option (BitVec 128) :=
+  if InRegions m.e.rg a 16 ∧ (∀ i : Fin 16, 8 * b.n ≤ ofs b.base (a + BitVec.ofNat 64 i)) then some (m.e.o.read a 16) else none
 
 /-- An instruction. -/
-def ex (b : Addr) : Instr → M → Option M
+def ex (b : Area) : Instr → M → Option M
   | .add .x d n k, m => some (m.set d (m.g n + m.g k))
   | .sub .x d n k, m => some (m.set d (m.g n - m.g k))
   | .adds .x d n k, m => some (m.awc d (m.g n) (m.g k) false)
@@ -126,42 +137,47 @@ def ex (b : Addr) : Instr → M → Option M
   | _, _ => none
 
 /-- The area can be read and written, and `x0` points to it. -/
-structure Ar (b : Addr) (s : State) : Prop where
-  wr : ∀ d n, d + n ≤ 4096 → 0 < n → InRegions s.wr (off b d) n
-  nowrap : b.toNat + 4096 ≤ 2 ^ 64
+structure Ar (b : Area) (s : State) : Prop where
+  wrN : ∀ d n, d + n ≤ 8 * b.n → 0 < n → InRegions s.wr (off b.base d) n
+  nowrapN : b.base.toNat + 8 * b.n ≤ 2 ^ 64
 
 /-- What the code does not change. -/
-structure Fr (b : Addr) (s t : State) : Prop where
+structure Fr (b : Area) (s t : State) : Prop where
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   sp : t.sp = s.sp
-  mem : Unch b [(0, 4096)] s.mem t.mem
+  memN : Unch b.base [(0, 8 * b.n)] s.mem t.mem
 
-theorem Fr.refl (b : Addr) (s : State) : Fr b s s := ⟨rfl, rfl, rfl, Unch.refl _ _ _⟩
-theorem Fr.trans {b : Addr} {s t u : State} (h : Fr b s t) (k : Fr b t u) : Fr b s u :=
-  ⟨k.rd.trans h.rd, k.wr.trans h.wr, k.sp.trans h.sp, (h.mem.trans k.mem).mono (by simp)⟩
-theorem Ar.of {b : Addr} {s t : State} (h : Ar b s) (k : Fr b s t) : Ar b t := ⟨by rw [k.wr]; exact h.wr, h.nowrap⟩
+/-- For the 512 words from an address. -/
+theorem Ar.wr {b : Addr} {s : State} (h : Ar b s) : ∀ d n, d + n ≤ 4096 → 0 < n → InRegions s.wr (off b d) n := h.wrN
+theorem Ar.nowrap {b : Addr} {s : State} (h : Ar b s) : b.toNat + 4096 ≤ 2 ^ 64 := h.nowrapN
+theorem Fr.mem {b : Addr} {s t : State} (h : Fr b s t) : Unch b [(0, 4096)] s.mem t.mem := h.memN
 
-theorem env_eq {b : Addr} {s t : State} (f : Fr b s t) (h : t.syms = s.syms) : env b t = env b s := by
+theorem Fr.refl (b : Area) (s : State) : Fr b s s := ⟨rfl, rfl, rfl, Unch.refl _ _ _⟩
+theorem Fr.trans {b : Area} {s t u : State} (h : Fr b s t) (k : Fr b t u) : Fr b s u :=
+  ⟨k.rd.trans h.rd, k.wr.trans h.wr, k.sp.trans h.sp, (h.memN.trans k.memN).mono (by simp)⟩
+theorem Ar.of {b : Area} {s t : State} (h : Ar b s) (k : Fr b s t) : Ar b t := ⟨by rw [k.wr]; exact h.wrN, h.nowrapN⟩
+
+theorem env_eq {b : Area} {s t : State} (f : Fr b s t) (h : t.syms = s.syms) : env b t = env b s := by
   unfold env
   rw [f.rd, f.wr, h]
   refine congrArg (fun o => Env.mk _ o _) (funext fun a => ?_)
   split
   · rfl
-  · exact f.mem a fun w hw => by rw [List.mem_singleton.mp hw]; exact .inr (by omega_using [‹¬ _›])
+  · exact f.memN a fun w hw => by rw [List.mem_singleton.mp hw]; exact .inr (by omega_using [‹¬ _›])
 
-theorem look_set (b : Addr) (s : State) (d : Reg) (x : BitVec 64) : look b (s.write .x d x) = (look b s).set d x := by
+theorem look_set (b : Area) (s : State) (d : Reg) (x : BitVec 64) : look b (s.write .x d x) = (look b s).set d x := by
   simp only [look, env, M.set, State.write, BitVec.setWidth_eq]
 
-theorem look_awc (b : Addr) (s : State) (d : Reg) (x y : BitVec 64) (c : Bool) :
+theorem look_awc (b : Area) (s : State) (d : Reg) (x y : BitVec 64) (c : Bool) :
     look b (s.addWithCarry .x d x y c) = (look b s).awc d x y c := by
   simp only [look, env, M.awc, M.set, State.addWithCarry, State.write, BitVec.setWidth_eq]
 
-theorem look_put {b : Addr} {s : State} (h : Ar b s) {i : Nat} (hi : i < 512) (x : BitVec 64) :
-    look b { s with mem := s.mem.writeW (off b (8 * i)) x } = (look b s).put i x ∧
-      Fr b s { s with mem := s.mem.writeW (off b (8 * i)) x } := by
-  have hn := h.nowrap
-  have f : Fr b s { s with mem := s.mem.writeW (off b (8 * i)) x } := ⟨rfl, rfl, rfl, (Mont.writeW_outside s.mem b x (by omega_using [hi])).unch.cover fun w hw =>
+theorem look_put {b : Area} {s : State} (h : Ar b s) {i : Nat} (hi : i < b.n) (x : BitVec 64) :
+    look b { s with mem := s.mem.writeW (off b.base (8 * i)) x } = (look b s).put i x ∧
+      Fr b s { s with mem := s.mem.writeW (off b.base (8 * i)) x } := by
+  have hn := h.nowrapN
+  have f : Fr b s { s with mem := s.mem.writeW (off b.base (8 * i)) x } := ⟨rfl, rfl, rfl, (Mont.writeW_outside s.mem b.base x (by omega_using [hi, b.hi])).unch.cover fun w hw =>
     ⟨_, List.mem_singleton_self _, Nat.zero_le _, by rw [List.mem_singleton.mp hw]; dsimp only; omega_using [hi]⟩⟩
   refine ⟨?_, f⟩
   simp only [look, M.put, M.mk.injEq, true_and, env_eq f rfl, and_true]
@@ -172,40 +188,43 @@ theorem look_put {b : Addr} {s : State} (h : Ar b s) {i : Nat} (hi : i < 512) (x
     exact Mont.word_writeW_self ..
   · simp only [hj, ite_false]
     split
-    · exact (Mont.writeW_outside s.mem b x (by omega_using [hi])).word (by omega_using [hj]) (by omega_arith)
+    · exact (Mont.writeW_outside s.mem b.base x (by omega_using [hi, b.hi])).word (by omega_using [hj]) (by omega_arith)
     · rfl
 
-theorem ix_some {b : Addr} {s : State} (h : Ar b s) {n : Reg} {o i : Nat} (hx : (look b s).ix b n o = some i) :
-    i < 512 ∧ s.gpr n + BitVec.ofNat 64 o = off b (8 * i) ∧ o % 8 = 0 ∧ o < 32768 ∧
+theorem ix_some {b : Area} {s : State} (h : Ar b s) {n : Reg} {o i : Nat} (hx : (look b s).ix b n o = some i) :
+    i < b.n ∧ s.gpr n + BitVec.ofNat 64 o = off b.base (8 * i) ∧ o % 8 = 0 ∧ o < 32768 ∧
       InRegions s.wr (s.gpr n + BitVec.ofNat 64 o) 8 ∧ InRegions (s.rd ++ s.wr) (s.gpr n + BitVec.ofNat 64 o) 8 := by
   unfold M.ix at hx
   split at hx
   · rename_i hc
-    obtain ⟨h1, h2, h3, h4⟩ := hc
+    obtain ⟨h1, h3, h4⟩ := hc
     simp only [Option.some.injEq] at hx
-    have hl : 8 * i = ((look b s).g n - b).toNat + o := by omega_using [hx, h1, h3]
-    have he : s.gpr n + BitVec.ofNat 64 o = off b (8 * i) := by
+    have hl : 8 * i = ((look b s).g n - b.base).toNat + o := by omega_using [hx, h1, h3]
+    have he : s.gpr n + BitVec.ofNat 64 o = off b.base (8 * i) := by
       rw [hl]
-      show _ = b + BitVec.ofNat 64 ((s.gpr n - b).toNat + o)
+      show _ = b.base + BitVec.ofNat 64 ((s.gpr n - b.base).toNat + o)
       apply BitVec.eq_of_toNat_eq
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_sub]
-      have := b.isLt; have := (s.gpr n).isLt
+      have := b.base.isLt; have := (s.gpr n).isLt
       omega_arith
-    have hi : i < 512 := by omega_using [hl, h4]
-    have hr := h.wr (8 * i) 8 (by omega_using [hi]) (by decide)
-    refine ⟨hi, he, h1, by omega_using [h2], he ▸ hr, he ▸ ?_⟩
+    have hi : i < b.n := by omega_using [hl, h4]
+    have hr := h.wrN (8 * i) 8 (by omega_using [hi]) (by decide)
+    refine ⟨hi, he, h1, by omega_using [h4, b.hi], he ▸ hr, he ▸ ?_⟩
     obtain ⟨r, hr, hc⟩ := hr
     exact ⟨r, List.mem_append_right _ hr, hc⟩
   · exact absurd hx (by simp)
 
-theorem look_w {b : Addr} {s : State} {i : Nat} (hi : i < 512) : (look b s).w i = word s.mem b (8 * i) := by
+theorem look_wN {b : Area} {s : State} {i : Nat} (hi : i < b.n) : (look b s).w i = word s.mem b.base (8 * i) := by
   simp only [look, hi, ite_true]
 
-theorem eval_st (b : Addr) (s : State) (op : VOp) : op.eval s = op.eval (look b s).st := by
+theorem look_w {b : Area} {s : State} {i : Nat} (hi : i < 512) : (look b s).w i = word s.mem b.base (8 * i) :=
+  look_wN (Nat.lt_of_lt_of_le hi b.le)
+
+theorem eval_st (b : Area) (s : State) (op : VOp) : op.eval s = op.eval (look b s).st := by
   cases op <;> first | rfl | (rename_i a _ _; cases a <;> rfl) | (rename_i a _ _ _; cases a <;> rfl)
 
-theorem put2 {b : Addr} {s : State} (h : Ar b s) {i j : Nat} (hi : i < 512) (hj : j < 512) {p q : Addr} (hp : p = off b (8 * i))
-    (hq : q = off b (8 * j)) (x y : BitVec 64) :
+theorem put2 {b : Area} {s : State} (h : Ar b s) {i j : Nat} (hi : i < b.n) (hj : j < b.n) {p q : Addr} (hp : p = off b.base (8 * i))
+    (hq : q = off b.base (8 * j)) (x y : BitVec 64) :
     look b { s with mem := (s.mem.writeW p x).writeW q y } = ((look b s).put i x).put j y ∧
       Fr b s { s with mem := (s.mem.writeW p x).writeW q y } := by
   subst hp hq
@@ -213,7 +232,7 @@ theorem put2 {b : Addr} {s : State} (h : Ar b s) {i j : Nat} (hi : i < 512) (hj 
   obtain ⟨e2, f2⟩ := look_put (h.of f1) hj y
   exact ⟨e2.trans (congrArg (M.put · j y) e1), f1.trans f2⟩
 
-theorem in16 {b : Addr} {s : State} (h : Ar b s) {n : Reg} {o i j : Nat} (hi : (look b s).ix b n o = some i)
+theorem in16 {b : Area} {s : State} (h : Ar b s) {n : Reg} {o i j : Nat} (hi : (look b s).ix b n o = some i)
     (hj : (look b s).ix b n (o + 8) = some j) : InRegions s.wr (s.gpr n + BitVec.ofNat 64 o) 16 ∧
       InRegions (s.rd ++ s.wr) (s.gpr n + BitVec.ofNat 64 o) 16 := by
   obtain ⟨_, p2, _⟩ := ix_some h hi
@@ -226,7 +245,7 @@ theorem in16 {b : Addr} {s : State} (h : Ar b s) {n : Reg} {o i j : Nat} (hi : (
         omega_using [hi, hj]
       · exact absurd hj (by simp)
     · exact absurd hi (by simp)
-  have hr := h.wr (8 * i) 16 (by omega_using [e, q1]) (by decide)
+  have hr := h.wrN (8 * i) 16 (by omega_using [e, q1]) (by decide)
   rw [p2]
   refine ⟨hr, ?_⟩
   obtain ⟨r, hr, hc⟩ := hr
@@ -251,7 +270,7 @@ theorem exec_stp {s : State} {t1 t2 n : Reg} {off : Nat} (ho : off % 8 = 0 ∧ o
   simp only [exec, ite_eq_left_of_eq_true _ _ (eq_true ho), State.store, State.read, h1, h2, ite_true,
     Option.bind_some, Mem.writeW, Size.bits, BitVec.setWidth_eq]
 
-theorem tab_some {b : Addr} {s : State} {a : Addr} {x : BitVec 128} (h : (look b s).tab b a = some x) : InRegions (s.rd ++ s.wr) a 16 ∧ x = s.mem.read a 16 := by
+theorem tab_some {b : Area} {s : State} {a : Addr} {x : BitVec 128} (h : (look b s).tab b a = some x) : InRegions (s.rd ++ s.wr) a 16 ∧ x = s.mem.read a 16 := by
   unfold M.tab at h
   split at h
   · rename_i hc
@@ -259,7 +278,7 @@ theorem tab_some {b : Addr} {s : State} {a : Addr} {x : BitVec 128} (h : (look b
   · cases h
 
 /-- An instruction on the machine. -/
-theorem ex_ok {b : Addr} {s : State} (h : Ar b s) {i : Instr} {m : M} (hx : ex b i (look b s) = some m) :
+theorem ex_ok {b : Area} {s : State} (h : Ar b s) {i : Instr} {m : M} (hx : ex b i (look b s) = some m) :
     ∃ t, exec i s = some t ∧ look b t = m ∧ Fr b s t := by
   have wr (d : Reg) (x : BitVec 64) : look b (s.write .x d x) = (look b s).set d x ∧ Fr b s (s.write .x d x) :=
     ⟨look_set .., rfl, rfl, rfl, Unch.refl _ _ _⟩
@@ -304,7 +323,7 @@ theorem ex_ok {b : Addr} {s : State} (h : Ar b s) {i : Instr} {m : M} (hx : ex b
   · rename_i t n o _
     obtain ⟨k, hk, rfl⟩ := Option.map_eq_some_iff.mp hx
     obtain ⟨h1, h2, h3, h4, _, h6⟩ := ix_some h hk
-    exact ⟨_, exec_ldr_x ⟨h3, h4⟩ h6, by rw [h2, look_w h1]; exact wr ..⟩
+    exact ⟨_, exec_ldr_x ⟨h3, h4⟩ h6, by rw [h2, look_wN h1]; exact wr ..⟩
   · rename_i t n o _
     obtain ⟨k, hk, rfl⟩ := Option.map_eq_some_iff.mp hx
     obtain ⟨h1, h2, h3, h4, h5, _⟩ := ix_some h hk
@@ -320,7 +339,7 @@ theorem ex_ok {b : Addr} {s : State} (h : Ar b s) {i : Instr} {m : M} (hx : ex b
         rw [BitVec.ofNat_add, ← BitVec.add_assoc] at q2 q6
         refine ⟨_, exec_ldp hc.1 ⟨p3, hc.2⟩ p6 q6, ?_⟩
         rw [p2] at q2 ⊢
-        rw [look_w p1, look_w q1, show word s.mem b (8 * j) = s.mem.readW (off b (8 * i) + 8) 64 from
+        rw [look_wN p1, look_wN q1, show word s.mem b.base (8 * j) = s.mem.readW (off b.base (8 * i) + 8) 64 from
           congrArg (s.mem.readW · 64) q2.symm]
         exact ⟨(look_set ..).trans (congrArg (fun m => M.set m t' _) (look_set ..)), rfl, rfl, rfl, Unch.refl _ _ _⟩
       · cases hx
@@ -350,7 +369,7 @@ theorem ex_ok {b : Addr} {s : State} (h : Ar b s) {i : Instr} {m : M} (hx : ex b
         have hr := (in16 h hi hj).2
         refine ⟨s.setV t (s.mem.read (s.gpr n + BitVec.ofNat 64 o) 16), ?_, ?_⟩
         · simp only [exec, addr, hc, show o < 4096 * 16 by omega_using [p4], and_self, ite_true, Option.bind_some, State.load, hr, Option.map_some]
-        · rw [read16_dwords, q2, p2, look_w p1, look_w q1]
+        · rw [read16_dwords, q2, p2, look_wN p1, look_wN q1]
           exact ⟨rfl, rfl, rfl, rfl, Unch.refl _ _ _⟩
       · split at hx
         · rename_i ho
@@ -395,59 +414,59 @@ theorem ex_ok {b : Addr} {s : State} (h : Ar b s) {i : Instr} {m : M} (hx : ex b
 /-! ## Programs -/
 
 /-- From a state that looks like `m`, the code ends in one that looks like an `m'` with `Q m'`. -/
-def T (b : Addr) (c : Prog isa) (m : M) (Q : M → Prop) : Prop :=
+def T (b : Area) (c : Prog isa) (m : M) (Q : M → Prop) : Prop :=
   ∀ s, Ar b s → look b s = m → WP isa c s fun t => Q (look b t) ∧ Fr b s t
 
 /-- A list of instructions. -/
-def run (b : Addr) : List Instr → M → Option M
+def run (b : Area) : List Instr → M → Option M
   | [], m => some m
   | i :: is, m => (ex b i m).bind (run b is)
 
-theorem T.mono {b : Addr} {c : Prog isa} {m : M} {Q R : M → Prop} (h : T b c m Q) (k : ∀ m', Q m' → R m') : T b c m R :=
+theorem T.mono {b : Area} {c : Prog isa} {m : M} {Q R : M → Prop} (h : T b c m Q) (k : ∀ m', Q m' → R m') : T b c m R :=
   fun s hs hm => WP.mono (h s hs hm) fun _ ⟨q, f⟩ => ⟨k _ q, f⟩
 
-theorem T.seq {b : Addr} {c d : Prog isa} {m : M} {Q : M → Prop} (h : T b c m fun m' => T b d m' Q) : T b (.seq c d) m Q :=
+theorem T.seq {b : Area} {c d : Prog isa} {m : M} {Q : M → Prop} (h : T b c m fun m' => T b d m' Q) : T b (.seq c d) m Q :=
   fun s hs hm => WP.seq (WP.mono (h s hs hm) fun t ⟨q, f⟩ => WP.mono (q t (hs.of f) rfl) fun _ ⟨r, k⟩ => ⟨r, f.trans k⟩)
 
-theorem T.nil {b : Addr} {m : M} {Q : M → Prop} (h : Q m) : T b (.block []) m Q :=
+theorem T.nil {b : Area} {m : M} {Q : M → Prop} (h : Q m) : T b (.block []) m Q :=
   fun s _ hm => WP.block_nil ⟨hm ▸ h, Fr.refl b s⟩
 
-theorem T.cons {b : Addr} {i : Instr} {is : List Instr} {m m' : M} {Q : M → Prop} (h : ex b i m = some m')
+theorem T.cons {b : Area} {i : Instr} {is : List Instr} {m m' : M} {Q : M → Prop} (h : ex b i m = some m')
     (k : T b (.block is) m' Q) : T b (.block (i :: is)) m Q := fun s hs hm => by
   obtain ⟨t, ht, hl, hf⟩ := ex_ok hs (hm ▸ h)
   exact WP.block_cons_iff.mpr ⟨t, ht, WP.mono (k t (hs.of hf) hl) fun _ ⟨r, k⟩ => ⟨r, hf.trans k⟩⟩
 
-theorem T.run {b : Addr} : ∀ {is : List Instr} {m m' : M} {Q : M → Prop}, run b is m = some m' → Q m' → T b (.block is) m Q
+theorem T.run {b : Area} : ∀ {is : List Instr} {m m' : M} {Q : M → Prop}, run b is m = some m' → Q m' → T b (.block is) m Q
   | [], _, _, _, h, k => T.nil (Option.some.inj h ▸ k)
   | _ :: _, _, _, _, h, k => by
     obtain ⟨_, h1, h2⟩ := Option.bind_eq_some_iff.mp h
     exact T.cons h1 (T.run h2 k)
 
-theorem T.app {b : Addr} {is js : List Instr} {m : M} {Q : M → Prop} (h : T b (.block is) m fun m' => T b (.block js) m' Q) :
+theorem T.app {b : Area} {is js : List Instr} {m : M} {Q : M → Prop} (h : T b (.block is) m fun m' => T b (.block js) m' Q) :
     T b (.block (is ++ js)) m Q :=
   fun s hs hm => WP.block_append_iff.mpr (WP.mono (h s hs hm) fun t ⟨q, f⟩ => WP.mono (q t (hs.of f) rfl) fun _ ⟨r, k⟩ => ⟨r, f.trans k⟩)
 
 /-- No code changes what is outside the area. -/
-theorem T.env {b : Addr} {c : Prog isa} {m : M} {Q : M → Prop} (h : T b c m fun m' => m'.e = m.e → Q m') : T b c m Q :=
+theorem T.env {b : Area} {c : Prog isa} {m : M} {Q : M → Prop} (h : T b c m fun m' => m'.e = m.e → Q m') : T b c m Q :=
   fun s hs hm => WP.mono_syms (h s hs hm) fun _ ⟨q, f⟩ e => ⟨q ((env_eq f e).trans (congrArg M.e hm)), f⟩
 
 /-- A call, of code that returns with `x30` as it was entered. -/
-theorem T.callE {b : Addr} {name : String} {c : Prog isa} {m : M} {Q : M → Prop}
+theorem T.callE {b : Area} {name : String} {c : Prog isa} {m : M} {Q : M → Prop}
     (h : ∀ n : M, (∀ r, r ≠ .x30 → r ≠ .x16 → r ≠ .x17 → n.g r = m.g r) → n.v = m.v → n.w = m.w → n.e = m.e → T b c n fun m' => m'.g .x30 = n.g .x30 ∧ Q m') :
     T b (.call name c) m Q := fun s hs hm => by
   obtain ⟨tr, t, et, ⟨q30, q⟩, f⟩ := h (look b s.callEntry) (fun r h1 h2 h3 => by
       rw [← hm]; exact State.callEntry_gpr s (by simp [linkRegs, h1, h2, h3]))
-    (by rw [← hm]; rfl) (by rw [← hm]; rfl) (by rw [← hm]; rfl) s.callEntry ⟨hs.wr, hs.nowrap⟩ rfl
+    (by rw [← hm]; rfl) (by rw [← hm]; rfl) (by rw [← hm]; rfl) s.callEntry ⟨hs.wrN, hs.nowrapN⟩ rfl
   have ret : isa.ret s.callEntry t = some t := by
     simp only [isa, VG.AArch64.ret, show t.gpr .x30 = s.callEntry.gpr .x30 from q30, ite_true]
-  exact ⟨_, t, Exec.call (call_callEntry s) et ret, q, f.rd, f.wr, f.sp, f.mem⟩
+  exact ⟨_, t, Exec.call (call_callEntry s) et ret, q, f.rd, f.wr, f.sp, f.memN⟩
 
-theorem T.call {b : Addr} {name : String} {c : Prog isa} {m : M} {Q : M → Prop}
+theorem T.call {b : Area} {name : String} {c : Prog isa} {m : M} {Q : M → Prop}
     (h : ∀ n : M, (∀ r, r ≠ .x30 → r ≠ .x16 → r ≠ .x17 → n.g r = m.g r) → n.v = m.v → n.w = m.w → T b c n fun m' => m'.g .x30 = n.g .x30 ∧ Q m') :
     T b (.call name c) m Q := T.callE fun n g v w _ => h n g v w
 
 /-- A loop on a register, run `n + 1` times. -/
-theorem T.loop {b : Addr} {c : Prog isa} {r : Reg} (I : Nat → M → Prop) {Q : M → Prop}
+theorem T.loop {b : Area} {c : Prog isa} {r : Reg} (I : Nat → M → Prop) {Q : M → Prop}
     (h : ∀ i m, I (i + 1) m → T b c m fun m' => I i m' ∧ (m'.g r = 0 ↔ i = 0)) (hQ : ∀ m, I 0 m → Q m)
     {n : Nat} {m : M} (hi : I (n + 1) m) : T b (.loop c (.nonzero .x r)) m Q := fun s hs hm => by
   refine WP.loop (M := isa) (fun k t => ∃ i, k = i + 1 ∧ I (i + 1) (look b t) ∧ Fr b s t) (fun k t ⟨i, hk, ht, f⟩ => ?_) (n + 1) s
@@ -476,13 +495,20 @@ theorem Kp.mono {rs rs' : List Reg} {W W' : Nat → Prop} {m m' : M} (h : Kp rs 
   ⟨fun r hr => h.g r fun hc => hr (k r hc), h.v, fun i hi => h.w i fun c => hi (hW i c)⟩
 
 /-- The number of the word at `[n, #8 j]`, for `n` at word `u`. -/
-theorem ix_at {b : Addr} {m : M} {n : Reg} {u o : Nat} (h : m.g n = b + BitVec.ofNat 64 (8 * u)) (j : Nat) (ho : o = 8 * j) (hj : u + j < 512) :
+theorem ix_atN {b : Area} {m : M} {n : Reg} {u o : Nat} (h : m.g n = b.base + BitVec.ofNat 64 (8 * u)) (j : Nat) (ho : o = 8 * j) (hj : u + j < b.n) :
     m.ix b n o = some (u + j) := by
   unfold M.ix
-  have e : (m.g n - b).toNat = 8 * u := by
+  have e : (m.g n - b.base).toNat = 8 * u := by
     rw [h, BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat]
-    omega_using [hj]
+    omega_using [hj, b.hi]
   rw [e, ho, ite_eq_left_of_eq_true _ _ (eq_true (by omega_using [hj]))]
   exact congrArg some (by omega_using [])
+
+theorem ix_atA {b : Area} {m : M} {n : Reg} {u o : Nat} (h : m.g n = b.base + BitVec.ofNat 64 (8 * u)) (j : Nat) (ho : o = 8 * j) (hj : u + j < 512) :
+    m.ix b n o = some (u + j) := ix_atN h j ho (Nat.lt_of_lt_of_le hj b.le)
+
+/-- For the 512 words from an address. -/
+theorem ix_at {b : Addr} {m : M} {n : Reg} {u o : Nat} (h : m.g n = b + BitVec.ofNat 64 (8 * u)) (j : Nat) (ho : o = 8 * j) (hj : u + j < 512) :
+    m.ix b n o = some (u + j) := ix_atN (b := b) h j ho hj
 
 end VG.Proof.Fe58.AArch64

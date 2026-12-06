@@ -303,10 +303,10 @@ def dbl1 : Prog isa := stepsFn "vg_p521_dbl58" dblS
 /-- A loop's count, in lane 0 of `v30`. -/
 def cnt (n : Nat) : List Instr := [.movz .x T0 (BitVec.ofNat 16 n) 0, .vop (.ins .d2 .v30 0 T0)]
 
-/-- `T1` at the third slot of the entry that the count gives: entry `8 - T0` or entry `T0`. -/
-def tptr (up : Bool) : List Instr :=
-  [.umov .x T0 .v30 0, .movz .x T1 216 0, .mul .x T0 T0 T1] ++
-  (if up then [.addImm .x T1 .x0 (1872 + 8 * 216), .sub .x T1 T1 T0] else [.addImm .x T1 .x0 1872, .add .x T1 T1 T0])
+/-- `T1` at the third slot of the entry that the count gives: entry `L - T0` or entry `T0`. -/
+def tptr (L : Nat) (up : Bool) : List Instr :=
+  [.umov .x T0 .v30 0] ++ (if up then [.movz .x T1 (BitVec.ofNat 16 L) 0, .sub .x T0 T1 T0] else []) ++
+  [.movz .x T1 216 0, .mul .x T0 T0 T1, .addImm .x T1 .x0 1872, .add .x T1 T1 T0]
 
 /-- The count less one. -/
 def next : List Instr := [.umov .x T0 .v30 0, .subImm .x T0 T0 1, .vop (.ins .d2 .v30 0 T0)]
@@ -315,18 +315,18 @@ def next : List Instr := [.umov .x T0 .v30 0, .subImm .x T0 T0 1, .vop (.ins .d2
 def one (n : Nat) : List Instr :=
   [.movz .x T0 0 0, .movz .x T1 1 0, .str .x T1 .x0 (72 * n)] ++ (List.range 8).map fun i => .str .x T0 .x0 (72 * n + 8 * (i + 1))
 
-/-- The sums `3 P`, …, `15 P`, from `P` in slots 16 and 17. The last one's `Z (U - X)` is left in slots 16 and 17. -/
-def tfwd : Prog isa :=
+/-- The sums `3 P`, …, `(2 L - 1) P`, from `P` in slots 16 and 17. The last one's `Z (U - X)` is left in slots 16 and 17. -/
+def tfwd (L : Nat := 8) : Prog isa :=
   .seq (.block (mask ++ limbs 16 4 ++ limbs 17 5 ++ cp 4 26 ++ cp 5 27 ++ one 6)) <| .seq dbl1 <| .seq (steps dblu) <|
-  .seq (.block (cnt 7)) <|
-  .seq (.loop (.seq (steps zadduS) (.block (tptr true ++ cp 8 5 ++ toT 10 0 ++ toT 11 1 ++ toT 4 2 ++ next)))
+  .seq (.block (cnt (L - 1))) <|
+  .seq (.loop (.seq (steps zadduS) (.block (tptr L true ++ cp 8 5 ++ toT 10 0 ++ toT 11 1 ++ toT 4 2 ++ next)))
     (.nonzero .x T0)) (.block (words 6 16))
 
 /-- The sums in affine coordinates, from the inverse in slot 16. -/
-def tback : Prog isa :=
-  .seq (.block (mask ++ limbs 16 6 ++ cnt 7)) <|
-  .loop (.seq (.block (tptr false ++ ofT 0 10 ++ ofT 1 11 ++ ofT 2 4)) <| .seq (steps affS)
-    (.block (tptr false ++ toT 10 0 ++ toT 11 1 ++ next))) (.nonzero .x T0)
+def tback (L : Nat := 8) : Prog isa :=
+  .seq (.block (mask ++ limbs 16 6 ++ cnt (L - 1))) <|
+  .loop (.seq (.block (tptr L false ++ ofT 0 10 ++ ofT 1 11 ++ ofT 2 4)) <| .seq (steps affS)
+    (.block (tptr L false ++ toT 10 0 ++ toT 11 1 ++ next))) (.nonzero .x T0)
 
 /-! ## The loop -/
 
@@ -342,29 +342,30 @@ def digits (k n : Nat) (t : Nat := 55) (o : Nat := 15) : List Instr :=
 /-- The registers that a selection sums in. -/
 def Q (i : Nat) : VReg := [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16].getD i .v0
 
-/-- The next digit, `2 e - 15`: `e` in `B 0`, and the entry's number in `v24`. -/
+/-- The next digit, `2 e - 31`: the entry's number in `v24`, and `e / 2` in `B 0`, at least 8 for a positive digit. -/
 def digit : List Instr :=
-  lod A 15 ++ [.lsr .x (B 0) (A 8) 60] ++ shl 4 ++ sto 15 ++
-  [.lsr .x T1 (B 0) 3, .subImm .x T1 T1 1, .logic .eor .x T1 (B 0) T1, .movz .x T0 7 0, .logic .and .x T1 T1 T0, .vop (.dup .d2 .v24 T1)]
+  lod A 15 ++ [.lsr .x (B 0) (A 8) 59] ++ shl 5 ++ sto 15 ++
+  [.lsr .x T1 (B 0) 4, .subImm .x T1 T1 1, .logic .eor .x T1 (B 0) T1, .movz .x T0 15 0, .logic .and .x T1 T1 T0, .vop (.dup .d2 .v24 T1),
+    .lsr .x (B 0) (B 0) 1]
 
 /-- The entry into slots 13 and 14. -/
 def select : List Instr :=
   [.addImm .x T0 .x0 1872, .movz .x T1 1 0, .vop (.dup .d2 .v20 T1), .vop (.movi0 .v19)] ++ (List.range 9).map (fun i => .vop (.movi0 (Q i))) ++
-  ((List.range 8).flatMap fun _ => ([.vop (.cmeq .d2 .v18 .v19 .v24), .vop (.add .d2 .v19 .v19 .v20)] : List Instr) ++
+  ((List.range 16).flatMap fun _ => ([.vop (.cmeq .d2 .v18 .v19 .v24), .vop (.add .d2 .v19 .v19 .v20)] : List Instr) ++
     ((List.range 9).flatMap fun i => [.ldrq .v17 T0 (16 * i), .vop (.bsel .bit (Q i) .v17 .v18)]) ++ ([.addImm .x T0 T0 216] : List Instr)) ++
   [.addImm .x T0 .x0 936] ++ (List.range 9).map fun i => .strq (Q i) T0 (16 * i)
 
 /-- The entry's `y` negated if the digit is negative. -/
 def neg : List Instr := lod A 14 ++ bias 4 12 ++ [.movz .x T1 8 0, .subs .x T0 (B 0) T1] ++ (List.range 9).flatMap (fun i => [.sub .x T0 (biasR i) (A i), .csel .x (A i) (A i) T0]) ++ sto 14
 
-/-- Sixteen times the accumulator, and the next digit's multiple of `P`. -/
+/-- 32 times the accumulator, and the next digit's multiple of `P`. -/
 def body : Prog isa :=
   .seq (.block ([.umov .x .x14 .v30 0, .umov .x .x15 .v30 1] ++ digit ++ select ++ neg ++ ([.vop (.ins .d2 .v30 0 .x14), .vop (.ins .d2 .v30 1 .x15)] : List Instr))) <|
-  .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq (steps (maddS 13 14)) (.block next)
+  .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq (steps (maddS 13 14)) (.block next)
 
 /-- `k P` for the scalar in slot 18 and the order in slot 19, or its negative: its `X` as the sum of slots 16 and 17, and of slots 18 and 19 its `Z²`. -/
 def mult : Prog isa :=
-  .seq (.block (digits 18 19 ++ cp 26 4 ++ cp 27 5 ++ one 6 ++ cnt 130)) <| .seq (.loop body (.nonzero .x T0)) <|
+  .seq (.block (digits 18 19 ++ cp 26 4 ++ cp 27 5 ++ one 6 ++ cnt 104)) <| .seq (.loop body (.nonzero .x T0)) <|
   .seq (steps [⟨7, .sc 1 6, none, .no⟩]) (.block (words 4 16 ++ words 7 18))
 
 end VG.Impl.Fe58.AArch64
@@ -378,14 +379,16 @@ open VG VG.AArch64
 /-- Slot `n` of the area. -/
 def at_ (n : Nat) : Nat := 4096 + 72 * n
 
-/-- `x0` at the area, and the registers it writes that its callers need in the
-area's last slot, or in `v30`, where the output's address stays public. -/
-def enter : List Instr :=
-  [.addImm .x .x0 .x0 2048, .addImm .x .x0 .x0 2048, .str .x .x26 .x0 3960, .str .x .x27 .x0 3968, .str .x .x28 .x0 3976, .vop (.ins .d2 .v30 1 .x20)]
-def leave : List Instr :=
-  [.umov .x .x20 .v30 1, .ldr .x .x26 .x0 3960, .ldr .x .x27 .x0 3968, .ldr .x .x28 .x0 3976, .subImm .x .x0 .x0 2048, .subImm .x .x0 .x0 2048]
+/-- `x0` at the area, and the registers it writes that its callers need in its words from `w`, or in `v30`, where the output's
+address stays public. -/
+def enter (w : Nat := 495) : List Instr :=
+  [.addImm .x .x0 .x0 2048, .addImm .x .x0 .x0 2048, .str .x .x26 .x0 (8 * w), .str .x .x27 .x0 (8 * w + 8), .str .x .x28 .x0 (8 * w + 16),
+    .vop (.ins .d2 .v30 1 .x20)]
+def leave (w : Nat := 495) : List Instr :=
+  [.umov .x .x20 .v30 1, .ldr .x .x26 .x0 (8 * w), .ldr .x .x27 .x0 (8 * w + 8), .ldr .x .x28 .x0 (8 * w + 16), .subImm .x .x0 .x0 2048,
+    .subImm .x .x0 .x0 2048]
 
 /-- `q` on the area. -/
-def near (q : Prog isa) : Prog isa := .seq (.block enter) (.seq q (.block leave))
+def near (q : Prog isa) (w : Nat := 495) : Prog isa := .seq (.block (enter w)) (.seq q (.block (leave w)))
 
 end VG.Impl.Fe58.AArch64.Area
