@@ -15,67 +15,37 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_sign_with_cache() {
 20:
 .base64 "AADDiAAAxJgBAGM4AQCEOP//pTgAACUo"
 bne %cr0, 20b
-.base64 "AAAAOLgDH5gAAAA4uQMfmAAAYDyYA2NgFBp/fAAAgDwAxIRgFCKffAAAoDwADKVgFCq/fA=="
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8BAAA4uAMfmAAAADi5Ax+YAABgPJgDY2AUGn98AACAPADIhGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8CAAA4uAMfmAAAADi5Ax+YAABgPJgDY2AUGn98AACAPADMhGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8DAAA4uAMfmAAAADi5Ax+YAABgPJgDY2AUGn98AACAPADQhGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8EAAA4uAMfmAAAADi5Ax+YAABgPJgDY2AUGn98AACAPADUhGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8AAAA4uAMfmAEAADi5Ax+YAABgPJgDY2AUGn98AACAPADYhGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8BAAA4uAMfmAEAADi5Ax+YAABgPJgDY2AUGn98AACAPADchGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8CAAA4uAMfmAEAADi5Ax+YAABgPJgDY2AUGn98AACAPADghGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8DAAA4uAMfmAEAADi5Ax+YAABgPJgDY2AUGn98AACAPADkhGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8EAAA4uAMfmAEAADi5Ax+YAABgPJgDY2AUGn98AACAPADohGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8AAAA4uAMfmAIAADi5Ax+YAABgPJgDY2AUGn98AACAPADshGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8BAAA4uAMfmAIAADi5Ax+YAABgPJgDY2AUGn98AACAPADwhGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8CAAA4uAMfmAIAADi5Ax+YAABgPJgDY2AUGn98AACAPAD0hGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8DAAA4uAMfmAIAADi5Ax+YAABgPJgDY2AUGn98AACAPAD4hGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8EAAA4uAMfmAIAADi5Ax+YAABgPJgDY2AUGn98AACAPAD8hGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8AAAA4uAMfmAMAADi5Ax+YAABgPJgDY2AUGn98AQCAPAAAhGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8BAAA4uAMfmAMAADi5Ax+YAABgPJgDY2AUGn98AQCAPAAEhGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8CAAA4uAMfmAMAADi5Ax+YAABgPJgDY2AUGn98AQCAPAAIhGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8DAAA4uAMfmAMAADi5Ax+YAABgPJgDY2AUGn98AQCAPAAMhGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8EAAA4uAMfmAMAADi5Ax+YAABgPJgDY2AUGn98AQCAPAAQhGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8AAAA4uAMfmAQAADi5Ax+YAABgPJgDY2AUGn98AQCAPAAUhGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8BAAA4uAMfmAQAADi5Ax+YAABgPJgDY2AUGn98AQCAPAAYhGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8CAAA4uAMfmAQAADi5Ax+YAABgPJgDY2AUGn98AQCAPAAchGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8DAAA4uAMfmAQAADi5Ax+YAABgPJgDY2AUGn98AQCAPAAghGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8EAAA4uAMfmAQAADi5Ax+YAABgPJgDY2AUGn98AQCAPAAkhGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8AAAA4uAMfmAUAADi5Ax+YAABgPJgDY2AUGn98AQCAPAAohGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8BAAA4uAMfmAUAADi5Ax+YAABgPJgDY2AUGn98AQCAPAAshGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8CAAA4uAMfmAUAADi5Ax+YAABgPJgDY2AUGn98AQCAPAAwhGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8DAAA4uAMfmAUAADi5Ax+YAABgPJgDY2AUGn98AQCAPAA0hGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8EAAA4uAMfmAUAADi5Ax+YAABgPJgDY2AUGn98AQCAPAA4hGAUIp98AACgPAAMpWAUKr98"
-bl {vg_mldsa_rej_ntt_poly}
-.base64 "PgBjVDgYGH8AADgo"
+.base64 "AABgPJgDY2AUGn98AACAPADEhGAUIp98AACgPADIpWAUKr98AADAPAAUxmAUMt98AADgPAAA52AAAAA9AQAIYQ=="
+bl {vg_mldsa_rej_ntt_x2}
+.base64 "OBgYfzggGH8AAGA8mANjYBQaf3wAAIA8AMyEYBQin3wAAKA8ANClYBQqv3wAAMA8ABTGYBQy33wAAOA8AgDnYAAAAD0DAAhh"
+bl {vg_mldsa_rej_ntt_x2}
+.base64 "OBgYfzggGH8AAGA8mANjYBQaf3wAAIA8ANSEYBQin3wAAKA8ANilYBQqv3wAAMA8ABTGYBQy33wAAOA8BADnYAAAAD0AAQhh"
+bl {vg_mldsa_rej_ntt_x2}
+.base64 "OBgYfzggGH8AAGA8mANjYBQaf3wAAIA8ANyEYBQin3wAAKA8AOClYBQqv3wAAMA8ABTGYBQy33wAAOA8AQHnYAAAAD0CAQhh"
+bl {vg_mldsa_rej_ntt_x2}
+.base64 "OBgYfzggGH8AAGA8mANjYBQaf3wAAIA8AOSEYBQin3wAAKA8AOilYBQqv3wAAMA8ABTGYBQy33wAAOA8AwHnYAAAAD0EAQhh"
+bl {vg_mldsa_rej_ntt_x2}
+.base64 "OBgYfzggGH8AAGA8mANjYBQaf3wAAIA8AOyEYBQin3wAAKA8APClYBQqv3wAAMA8ABTGYBQy33wAAOA8AALnYAAAAD0BAghh"
+bl {vg_mldsa_rej_ntt_x2}
+.base64 "OBgYfzggGH8AAGA8mANjYBQaf3wAAIA8APSEYBQin3wAAKA8APilYBQqv3wAAMA8ABTGYBQy33wAAOA8AgLnYAAAAD0DAghh"
+bl {vg_mldsa_rej_ntt_x2}
+.base64 "OBgYfzggGH8AAGA8mANjYBQaf3wAAIA8APyEYBQin3wBAKA8AAClYBQqv3wAAMA8ABTGYBQy33wAAOA8BALnYAAAAD0AAwhh"
+bl {vg_mldsa_rej_ntt_x2}
+.base64 "OBgYfzggGH8AAGA8mANjYBQaf3wBAIA8AASEYBQin3wBAKA8AAilYBQqv3wAAMA8ABTGYBQy33wAAOA8AQPnYAAAAD0CAwhh"
+bl {vg_mldsa_rej_ntt_x2}
+.base64 "OBgYfzggGH8AAGA8mANjYBQaf3wBAIA8AAyEYBQin3wBAKA8ABClYBQqv3wAAMA8ABTGYBQy33wAAOA8AwPnYAAAAD0EAwhh"
+bl {vg_mldsa_rej_ntt_x2}
+.base64 "OBgYfzggGH8AAGA8mANjYBQaf3wBAIA8ABSEYBQin3wBAKA8ABilYBQqv3wAAMA8ABTGYBQy33wAAOA8AATnYAAAAD0BBAhh"
+bl {vg_mldsa_rej_ntt_x2}
+.base64 "OBgYfzggGH8AAGA8mANjYBQaf3wBAIA8AByEYBQin3wBAKA8ACClYBQqv3wAAMA8ABTGYBQy33wAAOA8AgTnYAAAAD0DBAhh"
+bl {vg_mldsa_rej_ntt_x2}
+.base64 "OBgYfzggGH8AAGA8mANjYBQaf3wBAIA8ACSEYBQin3wBAKA8ACilYBQqv3wAAMA8ABTGYBQy33wAAOA8BATnYAAAAD0ABQhh"
+bl {vg_mldsa_rej_ntt_x2}
+.base64 "OBgYfzggGH8AAGA8mANjYBQaf3wBAIA8ACyEYBQin3wBAKA8ADClYBQqv3wAAMA8ABTGYBQy33wAAOA8AQXnYAAAAD0CBQhh"
+bl {vg_mldsa_rej_ntt_x2}
+.base64 "OBgYfzggGH8AAGA8mANjYBQaf3wBAIA8ADSEYBQin3wBAKA8ADilYBQqv3wAAMA8ABTGYBQy33wAAOA8AwXnYAAAAD0EBQhh"
+bl {vg_mldsa_rej_ntt_x2}
+.base64 "OBgYfzggGH8AADgo"
 bne %cr0, 21f
 b 22f
 21:
@@ -694,7 +664,7 @@ bl {vg_mldsa_hint_bit_pack}
 265:
 22:
 .base64 "AAB4OIgDH+imAwh8SAMf61ADP+tYA1/rYAN/62gDn+twA7/reAPf64AD/+sgAOHpMAAhOCAAwekwACE4IACATg==""#,
-        vg_mldsa_rej_ntt_poly = sym crate::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
+        vg_mldsa_rej_ntt_x2 = sym crate::mldsa44::vg_mldsa_rej_ntt_x2::vg_mldsa_rej_ntt_x2,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,

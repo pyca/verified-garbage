@@ -22,7 +22,7 @@ bl {vg_mlkem_sample_ntt_from}
 .base64 "AACjOzgSfzgAAJw4AAi/OA=="
 bl {vg_mlkem_sample_ntt_from}
 .base64 "AACDOAAAfTiIEh/opgMIfGASf+toEp/rcBK/63gS3+uAEv/rIACATg==""#,
-        vg_keccak_f1600_x2 = sym crate::mlkem1024::vg_keccak_f1600_x2::vg_keccak_f1600_x2,
+        vg_keccak_f1600_x2 = sym crate::mldsa44::vg_keccak_f1600_x2::vg_keccak_f1600_x2,
         vg_mlkem_sample_ntt_from = sym crate::mlkem1024::vg_mlkem_sample_ntt_from::vg_mlkem_sample_ntt_from,
     )
 }

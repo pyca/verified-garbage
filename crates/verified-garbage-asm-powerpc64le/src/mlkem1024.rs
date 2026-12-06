@@ -147,10 +147,6 @@ bl {vg_zeroize}
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_keccak_f1600_x2.rs"]
-pub(crate) mod vg_keccak_f1600_x2;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_compress_encode.rs"]
 pub(crate) mod vg_mlkem1024_compress_encode;
 
