@@ -10,12 +10,15 @@ The butterflies of the NTT and its inverse are lazy, as ML-DSA's on RISC-V
 Barrett's method with `mulhu` and `m = ⌊2⁶⁴ / q⌋` in `a5` (`barrettM`, `x -
 ⌊x · m / 2⁶⁴⌋ · q`, less than `2q` and congruent to `x` for every `x`), and
 stores the sum and the difference as they are, the difference plus `2q` (in
-`t5`). Each of the seven layers of `ntt` thus adds less than `2q` to the
-coefficients, which stay less than `15 q`, and a last loop reduces them
-(`canonBody`). Those of `nttInv` add the two coefficients and reduce the
-product of the zeta and their difference plus `64 q` (in `t5`), so each
-layer at most doubles the bound, which stays less than `128 q`; the
-multiplication by 3303 reduces them (`reduceM`).
+`t5`). Each of the first six layers of `ntt` thus adds less than `2q` to the
+coefficients, which stay less than `13 q`, and the last layer (`len = 2`,
+`lastBody`) reduces both results of its butterflies before it stores them
+(`reduceM`). Those of `nttInv` add the two coefficients and reduce the
+product of the zeta and their difference plus `64 q` (in `t5`), so each of
+the first six layers at most doubles the bound, which stays less than
+`64 q`; the last layer (`len = 128`, `lastIBody`) multiplies the sum by
+`128⁻¹ = 3303` and its zeta by 3303 too (`zetaInvScaled`), and reduces
+both.
 
 `MultiplyNTTs` reduces the same way. The product `f[2i+1] g[2i+1]` is
 reduced lazily (`barrettM`, less than `2q`); its product by `γᵢ` plus
@@ -30,16 +33,19 @@ then a store, through `t2`), and read in order through a pointer. The
 functions use only registers the calling convention lets them clobber,
 make no calls and use no stack.
 
-* `vg_mlkem_ntt(f = a0, scratch = a1)`: the seven layers of Algorithm 9 as
-  three nested loops, with `a0 = f + 1024` (the end of `f`),
-  `a7 = 4 len` (from 512, halved, until it is 4), `a1` the next zeta of the
-  table (from `zetas[1]`); for each block, its zeta in `a4`, and `len`
-  butterflies on `a2 = f + 4j` and `a3 = f + 4(j + len)`, counted by `t1`;
-  the next block starts where the butterflies left `a3`, until `a2 = a0`;
-  then every coefficient reduced.
+* `vg_mlkem_ntt(f = a0, scratch = a1)`: the seven layers of Algorithm 9,
+  with `a0 = f + 1024` (the end of `f`) and `a1` the next zeta of the table
+  (from `zetas[1]`). Each of the first six is code of its own, with
+  `o = 4 len` an immediate (`nttLayerCode o`, `nttOffs`): for each block,
+  its zeta in `a4`, the end of its first half in `a3 = a2 + o`, and `len`
+  butterflies on `a2 = f + 4j` and `a2 + o`, until `a2 = a3`; the next
+  block starts `o` further, until `a2 = a0`. The last layer
+  (`lastBody`) does the two butterflies of a block of four coefficients in
+  one iteration, reduced.
 * `vg_mlkem_inv_ntt(f = a0, scratch = a1)`: the same for Algorithm 10, with
-  `a7` from 8 (doubled, until it is 1024), the zetas from `zetas[127]`
-  down, and the inverse butterflies; then every coefficient times 3303.
+  `len` from 2 (`nttInvOffs`), the zetas from `zetas[127]` down, and the
+  inverse butterflies; then the last layer (`lastIBody`), on `a2 = f + 4j`
+  and `a2 + 512` until `a2 = a3 = f + 512`, scaled.
 * `vg_mlkem_multiply_ntts(h = a0, f = a1, g = a2, scratch = a3)`: for each
   pair `i` (counted by `t1`), `h[2i] = f[2i] g[2i] + (f[2i+1] g[2i+1] mod q) γᵢ`
   and `h[2i+1] = f[2i] g[2i+1] + f[2i+1] g[2i]`, each reduced, with `γᵢ`
@@ -105,69 +111,92 @@ def table (T : List Nat) (b : Reg) : List Instr :=
 
 /-! ## `ntt` -/
 
-/-- The lazy butterfly on `[a2]` and `[a3]` with the zeta `a4`: `t = ζ·f[j + len]`
+/-- The lazy butterfly on `[a2]` and `[a2 + o]` with the zeta `a4`: `t = ζ·f[j + len]`
 less a multiple of `q`, in `[0, 2q)` (`barrettM`), in `t0`, then
 `f[j + len] = f[j] - t + 2q` (`2q` in `t5`) and `f[j] = f[j] + t`. -/
-def bflyBody : List Instr :=
-  [.load .w .t2 .a2 0, .load .w .t0 .a3 0, .mul .t0 .a4 .t0] ++ barrettM .t0 .t3 ++
-  [.sub .t3 .t2 .t0, .add .t3 .t3 .t5, .store .w .t3 .a3 0, .add .t2 .t2 .t0,
-    .store .w .t2 .a2 0, .addi .a2 .a2 4, .addi .a3 .a3 4, .addi .t1 .t1 (-1)]
+def bflyBody (o : Nat) : List Instr :=
+  [.load .w .t2 .a2 0, .load .w .t0 .a2 o, .mul .t0 .a4 .t0] ++ barrettM .t0 .t3 ++
+  [.sub .t3 .t2 .t0, .add .t3 .t3 .t5, .store .w .t3 .a2 o, .add .t2 .t2 .t0,
+    .store .w .t2 .a2 0, .addi .a2 .a2 4]
 
-/-- A block: its zeta, then `len` butterflies. -/
-def nttBlockCode : Prog isa :=
-  .seq (.block [.load .w .a4 .a1 0, .addi .a1 .a1 4, .add .a3 .a2 .a7, .shift .srl .d .t1 .a7 2])
-    (.seq (.loop (.block bflyBody) (.nonzero .t1))
-      (.block [.addi .a2 .a3 0, .sub .t0 .a2 .a0]))
+/-- A block, with `o = 4 len`: its zeta, the end of its first half in `a3`,
+then `len` butterflies, and the next block. -/
+def nttBlockCode (o : Nat) : Prog isa :=
+  .seq (.block [.load .w .a4 .a1 0, .addi .a1 .a1 4, .addi .a3 .a2 o])
+    (.seq (.loop (.block (bflyBody o)) (.ne .a2 .a3)) (.block [.addi .a2 .a2 o]))
 
-/-- A layer: its blocks. -/
-def nttLayerCode : Prog isa :=
-  .seq (.block [.addi .a2 .a0 (-1024)])
-    (.seq (.loop nttBlockCode (.nonzero .t0))
-      (.block [.shift .srl .d .a7 .a7 1, .addi .t0 .a7 (-4)]))
+/-- A layer, with `o = 4 len`: its blocks. -/
+def nttLayerCode (o : Nat) : Prog isa :=
+  .seq (.block [.addi .a2 .a0 (-1024)]) (.loop (nttBlockCode o) (.ne .a2 .a0))
 
-/-- `[a2] ← [a2] mod q`, and on to the next coefficient. -/
-def canonBody : List Instr :=
-  [.load .w .t2 .a2 0] ++ reduceM .t2 .t3 ++ [.store .w .t2 .a2 0, .addi .a2 .a2 4, .addi .t1 .t1 (-1)]
+/-- The offsets `4 len` of the layers of `ntt` but the last. -/
+def nttOffs : List Nat := [512, 256, 128, 64, 32, 16]
+
+/-- The offsets `4 len` of the layers of `nttInv` but the last. -/
+def nttInvOffs : List Nat := [8, 16, 32, 64, 128, 256]
+
+/-- Layers, one after the other. -/
+def layers (code : Nat → Prog isa) : List Nat → Prog isa
+  | [] => .block []
+  | o :: os => .seq (code o) (layers code os)
+
+/-- A butterfly of the last layer (`len = 2`) on `[a2 + d]` and `[a2 + d + 8]`:
+the lazy butterfly, then both coefficients reduced modulo `q` before they are
+stored. -/
+def lastBfly (d : Nat) : List Instr :=
+  [.load .w .t2 .a2 d, .load .w .t0 .a2 (d + 8), .mul .t0 .a4 .t0] ++ barrettM .t0 .t3 ++
+  [.sub .t3 .t2 .t0, .add .t3 .t3 .t5] ++ reduceM .t3 .t4 ++
+  [.store .w .t3 .a2 (d + 8), .add .t2 .t2 .t0] ++ reduceM .t2 .t4 ++ [.store .w .t2 .a2 d]
+
+/-- A block of the last layer: its zeta, its two butterflies, the next block. -/
+def lastBody : List Instr :=
+  [.load .w .a4 .a1 0, .addi .a1 .a1 4] ++ lastBfly 0 ++ lastBfly 4 ++ [.addi .a2 .a2 16]
 
 def ntt : Prog isa :=
   .seq (.block (table zetaTable .a1 ++ constsM ++
-      ([.add .t5 .a6 .a6, .addi .a0 .a0 1024, .addi .a1 .a1 4, .li .a7 512] : List Instr)))
-    (.seq (.loop nttLayerCode (.nonzero .t0))
-      (.seq (.block [.addi .a2 .a0 (-1024), .li .t1 256]) (.loop (.block canonBody) (.nonzero .t1))))
+      ([.add .t5 .a6 .a6, .addi .a0 .a0 1024, .addi .a1 .a1 4] : List Instr)))
+    (.seq (layers nttLayerCode nttOffs)
+      (.seq (.block [.addi .a2 .a0 (-1024)]) (.loop (.block lastBody) (.ne .a2 .a0))))
 
 /-! ## `nttInv` -/
 
-/-- The lazy inverse butterfly on `[a2]` and `[a3]` with the zeta `a4`:
+/-- The lazy inverse butterfly on `[a2]` and `[a2 + o]` with the zeta `a4`:
 `f[j] = f[j] + f[j + len]`, then `f[j + len] = ζ·(f[j + len] - f[j] + 64 q)`
 less a multiple of `q`, in `[0, 2q)` (`barrettM`; `64 q` in `t5`). -/
-def ibflyBody : List Instr :=
-  [.load .w .t2 .a2 0, .load .w .t0 .a3 0, .add .t3 .t2 .t0, .store .w .t3 .a2 0, .sub .t0 .t0 .t2,
+def ibflyBody (o : Nat) : List Instr :=
+  [.load .w .t2 .a2 0, .load .w .t0 .a2 o, .add .t3 .t2 .t0, .store .w .t3 .a2 0, .sub .t0 .t0 .t2,
     .add .t0 .t0 .t5, .mul .t0 .a4 .t0] ++ barrettM .t0 .t3 ++
-  [.store .w .t0 .a3 0, .addi .a2 .a2 4, .addi .a3 .a3 4, .addi .t1 .t1 (-1)]
+  [.store .w .t0 .a2 o, .addi .a2 .a2 4]
 
-/-- A block: its zeta, then `len` inverse butterflies. -/
-def nttInvBlockCode : Prog isa :=
-  .seq (.block [.load .w .a4 .a1 0, .addi .a1 .a1 (-4), .add .a3 .a2 .a7, .shift .srl .d .t1 .a7 2])
-    (.seq (.loop (.block ibflyBody) (.nonzero .t1))
-      (.block [.addi .a2 .a3 0, .sub .t0 .a2 .a0]))
+/-- A block, with `o = 4 len`: its zeta, the end of its first half in `a3`,
+then `len` inverse butterflies, and the next block. -/
+def nttInvBlockCode (o : Nat) : Prog isa :=
+  .seq (.block [.load .w .a4 .a1 0, .addi .a1 .a1 (-4), .addi .a3 .a2 o])
+    (.seq (.loop (.block (ibflyBody o)) (.ne .a2 .a3)) (.block [.addi .a2 .a2 o]))
 
-/-- A layer: its blocks. -/
-def nttInvLayerCode : Prog isa :=
-  .seq (.block [.addi .a2 .a0 (-1024)])
-    (.seq (.loop nttInvBlockCode (.nonzero .t0))
-      (.block [.shift .sll .d .a7 .a7 1, .addi .t0 .a7 (-1024)]))
+/-- A layer, with `o = 4 len`: its blocks. -/
+def nttInvLayerCode (o : Nat) : Prog isa :=
+  .seq (.block [.addi .a2 .a0 (-1024)]) (.loop (nttInvBlockCode o) (.ne .a2 .a0))
 
-/-- `[a2] ← [a2] · a4 mod q`, and on to the next coefficient. -/
-def scaleBody : List Instr :=
-  [.load .w .t2 .a2 0, .mul .t2 .t2 .a4] ++ reduceM .t2 .t3 ++
-  [.store .w .t2 .a2 0, .addi .a2 .a2 4, .addi .t1 .t1 (-1)]
+/-- `zetaInvScaled = ζ^BitRev7(1) · 3303 mod q`, the zeta of the last layer
+times `128⁻¹ = 3303`. -/
+def zetaInvScaled : Nat := 1652
+
+/-- The inverse butterfly of the last layer (`len = 128`), with the
+multiplication by `128⁻¹` (in `a7`): `f[j] = (f[j] + f[j + 128]) · 3303` and
+`f[j + 128] = zetaInvScaled · (f[j + 128] - f[j] + 64 q)` (in `a4`), each
+reduced modulo `q`. -/
+def lastIBody : List Instr :=
+  [.load .w .t2 .a2 0, .load .w .t0 .a2 512, .add .t3 .t2 .t0, .mul .t3 .t3 .a7] ++ reduceM .t3 .t4 ++
+  [.store .w .t3 .a2 0, .sub .t0 .t0 .t2, .add .t0 .t0 .t5, .mul .t0 .a4 .t0] ++ reduceM .t0 .t4 ++
+  [.store .w .t0 .a2 512, .addi .a2 .a2 4]
 
 def nttInv : Prog isa :=
   .seq (.block (table zetaTable .a1 ++ constsM ++ ([.lui .t5 0x34, .addi .t5 .t5 64] : List Instr) ++
-      ([.addi .a0 .a0 1024, .addi .a1 .a1 508, .li .a7 8] : List Instr)))
-    (.seq (.loop nttInvLayerCode (.nonzero .t0))
-    (.seq (.block (liq .a4 3303 ++ ([.addi .a2 .a0 (-1024), .li .t1 256] : List Instr)))
-      (.loop (.block scaleBody) (.nonzero .t1))))
+      ([.addi .a0 .a0 1024, .addi .a1 .a1 508] : List Instr)))
+    (.seq (layers nttInvLayerCode nttInvOffs)
+    (.seq (.block (liq .a4 zetaInvScaled ++ liq .a7 3303 ++ ([.addi .a2 .a0 (-1024), .addi .a3 .a0 (-512)] : List Instr)))
+      (.loop (.block lastIBody) (.ne .a2 .a3))))
 
 /-! ## `multiplyNTTs` -/
 
