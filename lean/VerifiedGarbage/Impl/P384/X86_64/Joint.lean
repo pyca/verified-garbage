@@ -35,8 +35,8 @@ def p384vx : Cfg := { p384x with pubVerify := true, comb := none, gtab := some p
 pair at `6160`, and the generator's digits at `6400`. The table of `Q`'s odd
 multiples by co-Z arithmetic (`coZ`): verification 1.3% faster on an Intel
 Xeon (Ice Lake). The generator's digits of width nine (`gw`), in sixteen bits
-each at `6400`, from the table `p384GTab`. The table's products are calls
-(`coldTable`): 23 KB smaller. -/
+each at `6400`, from the table `p384GTab`. The products of the table and
+its cache are calls (`coldTable`), as they run once. -/
 def publicJoint : Joint.Cfg :=
   { K := p384v.winCfg Impl.Ecdh.X86_64.PX Impl.Ecdh.X86_64.PY Impl.Ecdh.X86_64.BP,
     gBits := 6400, tsym := "VG_P384_GTAB", cache := 5392, selected := 6160,

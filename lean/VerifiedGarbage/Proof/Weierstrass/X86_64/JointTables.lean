@@ -66,7 +66,9 @@ theorem jointCache_ok {c : Joint.Cfg} {C : Curve} {base : Addr} {size : Nat} {a 
       · exact Or.inl ⟨x,List.mem_append_left _ hx,rfl⟩
       · exact Or.inr rfl
     · exact nafCacheStaged_current_ok hL.layout.lay hm hCL ii
-  · exact nafCacheTable_current_ok hL.layout.lay hm hCL ii
+  · exact WP.mono (nafCacheTable_current_ok (hL.layout.lay.inl (c.K.M.inl && !c.coldTable)) hm
+      (hCL.inl (c.K.M.inl && !c.coldTable)) (ii.inl (c.K.M.inl && !c.coldTable)))
+      fun _ ⟨kt,it,ht⟩ => ⟨kt.of_inl,it.of_inl,ht⟩
 
 /-- The table `Naf.table` or its co-Z form builds gives what the joint loop needs. -/
 theorem NafTableInv.post {c : Joint.Cfg} {C : Curve} {base : Addr} {size : Nat} {Q : Point C}

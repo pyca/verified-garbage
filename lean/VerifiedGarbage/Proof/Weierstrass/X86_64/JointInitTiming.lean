@@ -350,8 +350,9 @@ theorem jointTables_relCT {c : Joint.Cfg} {C : Curve} {base : Addr} {size : Nat}
             (fun _ _ h => h) (fun _ _ h => ⟨_,h⟩)
         · exact fun hc => (nafCacheStaged_relCT (E:=E') hL.layout.lay hm hCL hc).mono
             (fun _ _ h => h) (fun _ _ h => ⟨_,h⟩)
-      · exact fun hc => (nafCacheTable_relCT (E:=E') hL.layout.lay hm hCL hc).mono
-          (fun _ _ h => h) (fun _ _ h => ⟨_,h⟩)
+      · exact fun hc => (nafCacheTable_relCT (E:=E') (hL.layout.lay.inl (c.K.M.inl && !c.coldTable)) hm
+          (hCL.inl (c.K.M.inl && !c.coldTable)) hc).mono
+          (fun _ _ h => ⟨h.1.inl _,h.2.inl _⟩) (fun _ _ h => ⟨_,h.1.of_inl,h.2.of_inl⟩)
     exact code.mono
       (fun _ _ h => h) (fun _ _ ⟨_,h⟩ => ⟨_,h.sub (fun x hx => by
         rcases List.mem_append.mp hx with hx|hx
