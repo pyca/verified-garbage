@@ -167,54 +167,86 @@ theorem loop_ct {N : Nat} :
   · exact RelCT.of_false fun _ _ hab => ht hab.1
 
 /-- An iteration of the fast loop, in both runs alike. -/
-theorem fast_ct {N t : Nat} (ht : t + 1 < N) (hl : (Ls s₁ t).length ≤ 254) :
-    RelCT isa (fun a b => Inv N s₁ t a ∧ Inv N s₂ t b) fastBody fun a b =>
-      (Inv N s₁ (t + 1) a ∧ (a.gpr .r12 != 0) = decide ((Ls s₁ (t + 1)).length ≤ 254 ∧ t + 2 < N)) ∧
-      (Inv N s₂ (t + 1) b ∧ (b.gpr .r12 != 0) = decide ((Ls s₂ (t + 1)).length ≤ 254 ∧ t + 2 < N)) := by
+theorem fast_ct {N t : Nat} (ht : t + 3 ≤ N) (hl : (Ls s₁ t).length ≤ 252) :
+    RelCT isa (fun a b => FE N s₁ (Ls s₁ t) t a ∧ FE N s₂ (Ls s₂ t) t b) fastBody fun a b =>
+      (FE N s₁ (Ls s₁ (t + 2)) (t + 2) a ∧
+        (a.gpr .r12 != 0) = decide ((Ls s₁ (t + 2)).length ≤ 252 ∧ t + 5 ≤ N)) ∧
+      (FE N s₂ (Ls s₂ (t + 2)) (t + 2) b ∧
+        (b.gpr .r12 != 0) = decide ((Ls s₂ (t + 2)).length ≤ 252 ∧ t + 5 ≤ N)) := by
   have hp₁ := h.hp₁
   have hp₂ := h.hp₂
-  have hl₂ : (Ls s₂ t).length ≤ 254 := by rw [← Ls_eq h]; exact hl
-  have sp : ∀ {a b : State} {L₁ L₂ : List Zq}, LS N s₁ L₁ a → LS N s₂ L₂ b → a.sp = b.sp :=
-    fun l₁ l₂ => by rw [l₁.env.sp, l₂.env.sp, h.sp]
+  have hl₂ : (Ls s₂ t).length ≤ 252 := by rw [← Ls_eq h]; exact hl
+  have sp : ∀ {a b : State} {L₁ L₂ : List Zq} {c₁ c₂ : Nat}, FE N s₁ L₁ c₁ a → FE N s₂ L₂ c₂ b → a.sp = b.sp :=
+    fun f₁ f₂ => by rw [f₁.la.env.sp, f₂.la.env.sp, h.sp]
+  have r4 : ∀ {a b : State} {L : List Zq → List Zq} {c₁ c₂ : Nat} (_ : L (Ls s₁ t) = L (Ls s₂ t)),
+      FE N s₁ (L (Ls s₁ t)) c₁ a → FE N s₂ (L (Ls s₂ t)) c₂ b → ∀ r ∈ [Reg.r4], a.gpr r = b.gpr r :=
+    fun e f₁ f₂ r hr => by
+      rw [List.mem_singleton] at hr; subst hr; rw [f₁.la.r4, f₂.la.r4, A, A, h.a, e]
   refine relct_wp ?_ fun a b hab => ⟨fast_ok hp₁ ht hl hab.1, fast_ok hp₂ ht hl₂ hab.2⟩
-  refine RelCT.seq (R := fun (a b : State) => (Inv N s₁ t a ∧ a.gpr .r10 = D1 s₁ t ∧ a.gpr .r11 = D2 s₁ t) ∧
-      (Inv N s₂ t b ∧ b.gpr .r10 = D1 s₂ t ∧ b.gpr .r11 = D2 s₂ t)) (relct_wp ?_ fun a b hab =>
-    ⟨candW_ok hp₁ ht hab.1, candW_ok hp₂ ht hab.2⟩) ?_
-  · exact taint_block [.r3] (fun a b hab => sp hab.1.ls hab.2.ls) (fun a b hab r hr => by
+  refine RelCT.seq (R := fun a b => G1 N s₁ t a ∧ G1 N s₂ t b) (relct_wp ?_ fun a b hab =>
+    ⟨fpiece1 hp₁ ht hab.1, fpiece1 hp₂ ht hab.2⟩) ?_
+  · exact taint_block [.r3] (fun a b hab => sp hab.1 hab.2) (fun a b hab r hr => by
       rw [List.mem_singleton] at hr; subst hr; rw [hab.1.r3, hab.2.r3, S, S, h.scr]) (by taint_decide)
-  refine RelCT.seq (R := fun a b => F2 N s₁ t a ∧ F2 N s₂ t b) (relct_wp ?_ fun a b hab =>
+  refine RelCT.seq (R := fun a b => G2 N s₁ t a ∧ G2 N s₂ t b) (relct_wp ?_ fun a b hab =>
     ⟨fpiece2 hp₁ hl hab.1, fpiece2 hp₂ hl₂ hab.2⟩) ?_
-  · exact taint_block [.r4] (fun a b hab => sp hab.1.1.ls hab.2.1.ls) (fun a b hab r hr => by
-      rw [List.mem_singleton] at hr; subst hr
-      rw [hab.1.1.ls.r4, hab.2.1.ls.r4, A, A, h.a, Ls_eq h]) (by taint_decide)
-  refine RelCT.seq (R := fun a b => F3 N s₁ t a ∧ F3 N s₂ t b) (relct_wp ?_ fun a b hab =>
+  · exact taint_block [.r4] (fun a b hab => sp hab.1.1 hab.2.1)
+      (fun a b hab => r4 (L := id) (Ls_eq h t) hab.1.1 hab.2.1) (by taint_decide)
+  refine RelCT.seq (R := fun a b => G3 N s₁ t a ∧ G3 N s₂ t b) (relct_wp ?_ fun a b hab =>
     ⟨fpiece3 hp₁ hl hab.1, fpiece3 hp₂ hl₂ hab.2⟩) ?_
-  · exact taint_block [.r4] (fun a b hab => sp hab.1.ls hab.2.ls) (fun a b hab r hr => by
-      rw [List.mem_singleton] at hr; subst hr
-      rw [hab.1.ls.r4, hab.2.ls.r4, A, A, h.a, Ls_eq h, D1_eq h]) (by taint_decide)
-  · exact taint_block [] (fun a b hab => sp hab.1.ls hab.2.ls) (fun _ _ _ _ hr => absurd hr List.not_mem_nil)
+  · exact taint_block [.r4] (fun a b hab => sp hab.1.1 hab.2.1)
+      (fun a b hab => r4 (L := fun L => accD L (D1 s₁ t).toNat) (by rw [Ls_eq h])
+        hab.1.1 (by rw [D1_eq h]; exact hab.2.1)) (by taint_decide)
+  refine RelCT.seq (R := fun a b => G4 N s₁ t a ∧ G4 N s₂ t b) (relct_wp ?_ fun a b hab =>
+    ⟨fpiece4 hp₁ hab.1, fpiece4 hp₂ hab.2⟩) ?_
+  · exact taint_block [] (fun a b hab => sp hab.1.1 hab.2.1) (fun _ _ _ _ hr => absurd hr List.not_mem_nil)
+      (by taint_decide)
+  refine RelCT.seq (R := fun a b => G5 N s₁ t a ∧ G5 N s₂ t b) (relct_wp ?_ fun a b hab =>
+    ⟨fpiece5 hp₁ hl hab.1, fpiece5 hp₂ hl₂ hab.2⟩) ?_
+  · exact taint_block [.r4] (fun a b hab => sp hab.1.1 hab.2.1)
+      (fun a b hab => r4 (L := fun _ => Ls s₁ (t + 1)) rfl hab.1.1 (by rw [Ls_eq h]; exact hab.2.1))
+      (by taint_decide)
+  refine RelCT.seq (R := fun a b => FE N s₁ (Ls s₁ (t + 2)) t a ∧ FE N s₂ (Ls s₂ (t + 2)) t b)
+    (relct_wp ?_ fun a b hab => ⟨fpiece6 hp₁ hl hab.1, fpiece6 hp₂ hl₂ hab.2⟩) ?_
+  · exact taint_block [.r4] (fun a b hab => sp hab.1.1 hab.2.1)
+      (fun a b hab => r4 (L := fun _ => accD (Ls s₁ (t + 1)) (D1 s₁ (t + 1)).toNat) rfl hab.1.1
+        (by rw [Ls_eq h, D1_eq h]; exact hab.2.1)) (by taint_decide)
+  · exact taint_block [] (fun a b hab => sp hab.1 hab.2) (fun _ _ _ _ hr => absurd hr List.not_mem_nil)
       (by taint_decide)
 
 /-- The fast loop, leaving both runs at the same chunk. -/
-theorem fastLoop_ct {N : Nat} (h0 : 1 < N) :
-    RelCT isa (fun a b => Inv N s₁ 0 a ∧ Inv N s₂ 0 b) (.loop fastBody (.nonzero .d .r12)) fun a b =>
-      ∃ t < N, Inv N s₁ t a ∧ Inv N s₂ t b := by
+theorem fastLoop_ct {N : Nat} (h0 : 3 ≤ N) :
+    RelCT isa (fun a b => FE N s₁ (Ls s₁ 0) 0 a ∧ FE N s₂ (Ls s₂ 0) 0 b) (.loop fastBody (.nonzero .d .r12))
+      fun a b => ∃ t < N, FE N s₁ (Ls s₁ t) t a ∧ FE N s₂ (Ls s₂ t) t b := by
   refine RelCT.mono (RelCT.loop (M := isa) (body := fastBody) (c := .nonzero .d .r12)
-    (Q := fun a b => ∃ t < N, Inv N s₁ t a ∧ Inv N s₂ t b)
-    (fun n a b => ∃ t, n = N - t ∧ t + 1 < N ∧ (Ls s₁ t).length ≤ 254 ∧ Inv N s₁ t a ∧ Inv N s₂ t b)
+    (Q := fun a b => ∃ t < N, FE N s₁ (Ls s₁ t) t a ∧ FE N s₂ (Ls s₂ t) t b)
+    (fun n a b => ∃ t, n = N - t ∧ t + 3 ≤ N ∧ (Ls s₁ t).length ≤ 252 ∧
+      FE N s₁ (Ls s₁ t) t a ∧ FE N s₂ (Ls s₂ t) t b)
     (fun n => ?_) N)
     (fun a b hab => ⟨0, rfl, h0, by simp [Ls, sampleAfter], hab⟩) (fun _ _ h => h)
   refine RelCT.exists_ fun t => ?_
-  by_cases hc : n = N - t ∧ t + 1 < N ∧ (Ls s₁ t).length ≤ 254
-  · refine RelCT.mono (P := fun a b => Inv N s₁ t a ∧ Inv N s₂ t b) (fast_ct h hc.2.1 hc.2.2)
+  by_cases hc : n = N - t ∧ t + 3 ≤ N ∧ (Ls s₁ t).length ≤ 252
+  · refine RelCT.mono (P := fun a b => FE N s₁ (Ls s₁ t) t a ∧ FE N s₂ (Ls s₂ t) t b) (fast_ct h hc.2.1 hc.2.2)
       (fun _ _ hab => hab.2.2.2) fun a b ⟨⟨i₁, z₁⟩, ⟨i₂, z₂⟩⟩ => ⟨?_, fun e => ?_, fun e => ?_⟩
     · rw [eval_nonzero, eval_nonzero, z₁, z₂, Ls_eq h]
-    · exact ⟨t + 1, hc.2.1, i₁, i₂⟩
-    · have : (Ls s₁ (t + 1)).length ≤ 254 ∧ t + 2 < N := by
+    · exact ⟨t + 2, by omega_using [hc.2.1], i₁, i₂⟩
+    · have : (Ls s₁ (t + 2)).length ≤ 252 ∧ t + 5 ≤ N := by
         have e' : (a.gpr .r12 != 0) = true := by rw [eval_nonzero] at e; exact Option.some.inj e
         rw [z₁] at e'; simpa using e'
-      exact ⟨N - (t + 1), by omega_using [hc.1, hc.2.1], t + 1, rfl, by omega_using [this.2], this.1, i₁, i₂⟩
+      exact ⟨N - (t + 2), by omega_using [hc.1, hc.2.1], t + 2, rfl, by omega_using [this.2], this.1, i₁, i₂⟩
   · exact RelCT.of_false fun _ _ hab => hc ⟨hab.1, hab.2.1, hab.2.2.1⟩
+
+/-- After the fast loop, in both runs. -/
+theorem fastEnd_ct {N : Nat} :
+    RelCT isa (fun a b => ∃ t < N, FE N s₁ (Ls s₁ t) t a ∧ FE N s₂ (Ls s₂ t) t b) (.block fastEnd)
+      fun a b => ∃ t < N, Inv N s₁ t a ∧ Inv N s₂ t b := by
+  refine RelCT.exists_ fun t => ?_
+  by_cases ht : t < N
+  · refine RelCT.mono (P := fun a b => FE N s₁ (Ls s₁ t) t a ∧ FE N s₂ (Ls s₂ t) t b)
+      (relct_wp (taint_block [] (fun a b hab => by rw [hab.1.la.env.sp, hab.2.la.env.sp, h.sp])
+        (fun _ _ _ _ hr => absurd hr List.not_mem_nil) (by taint_decide))
+        fun a b hab => ⟨fastEnd_ok h.hp₁ hab.1, fastEnd_ok h.hp₂ hab.2⟩)
+      (fun _ _ hab => hab.2) fun a b hab => ⟨t, ht, hab⟩
+  · exact RelCT.of_false fun _ _ hab => ht hab.1
 
 end
 
@@ -320,13 +352,24 @@ abbrev E3 (s₀ s : State) : Prop :=
 abbrev E4 (len : Nat) (s₀ s : State) : Prop :=
   SEnv s₀ s ∧ Spec.Sha3.bytesAt s.mem (S s₀ + BitVec.ofNat 64 840) len = xof (B s₀) len
 
+/-- The loops over `N` chunks, in both runs. -/
+theorem loops_ct {N : Nat} (hN' : N = 168 ∨ N = 280) :
+    RelCT isa (fun a b => E4 (3 * N) s₁ a ∧ E4 (3 * N) s₂ b) (sampleLoops N)
+      fun a b => Inv N s₁ N a ∧ Inv N s₂ N b := by
+  have hN : N ≤ 280 := by omega_using [hN']
+  refine RelCT.seq (R := fun a b => FE N s₁ (Ls s₁ 0) 0 a ∧ FE N s₂ (Ls s₂ 0) 0 b) (relct_wp ?_ fun a b hab =>
+    ⟨init_ok h.hp₁ hN hab.1.1 hab.1.2, init_ok h.hp₂ hN hab.2.1 hab.2.2⟩)
+    (RelCT.seq (fastLoop_ct h (by omega_using [hN'])) (RelCT.seq (fastEnd_ct h) (loop_ct h)))
+  rcases hN' with rfl | rfl <;>
+    exact taint_block [] (fun a b hab => env_sp h hab.1.1 hab.2.1) (fun _ _ _ _ hr => absurd hr List.not_mem_nil)
+      (by taint_decide)
+
 /-- A try with `N` chunks, in both runs. -/
 theorem try_ct {N : Nat} (hN' : N = 168 ∨ N = 280) :
     RelCT isa (fun a b => SEnv s₁ a ∧ SEnv s₂ b) (sampleTry N) fun a b => Inv N s₁ N a ∧ Inv N s₂ N b := by
   have hp₁ := h.hp₁
   have hp₂ := h.hp₂
   have hN : N ≤ 280 := by omega_using [hN']
-  have h0 : 1 < N := by omega_using [hN']
   refine RelCT.seq (R := fun a b => E1 s₁ a ∧ E1 s₂ b) (relct_wp ?_ fun a b hab =>
     ⟨zero_ok hp₁ hab.1, zero_ok hp₂ hab.2⟩) ?_
   · exact taint_block [.r31] (fun a b hab => env_sp h hab.1 hab.2) (fun a b hab r hr => by
@@ -339,11 +382,7 @@ theorem try_ct {N : Nat} (hN' : N = 168 ∨ N = 280) :
     (relct_wp (squeezePhase_ct h (by omega_using [hN'])) fun a b hab =>
       ⟨squeeze_phase hp₁ (by omega_using [hN']) hab.1.1 hab.1.2,
         squeeze_phase hp₂ (by omega_using [hN']) hab.2.1 hab.2.2⟩) ?_
-  refine RelCT.seq (R := fun a b => Inv N s₁ 0 a ∧ Inv N s₂ 0 b) (relct_wp ?_ fun a b hab =>
-    ⟨init_ok hp₁ hN hab.1.1 hab.1.2, init_ok hp₂ hN hab.2.1 hab.2.2⟩) (RelCT.seq (fastLoop_ct h h0) (loop_ct h))
-  rcases hN' with rfl | rfl <;>
-    exact taint_block [] (fun a b hab => env_sp h hab.1.1 hab.2.1) (fun _ _ _ _ hr => absurd hr List.not_mem_nil)
-      (by taint_decide)
+  exact loops_ct h hN'
 
 theorem all_ct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) sampleNTT fun _ _ => True := by
   have hp₁ := h.hp₁
