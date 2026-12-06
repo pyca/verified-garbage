@@ -51,14 +51,6 @@ structure ArgRegions (T : Target) (A : Abi T.isa) where
   tret_with (s : T.isa.State) (r w : List Region) : T.abi.ret (R.withRegions s r w) = T.abi.ret s
   abi_with (s s₁ : T.isa.State) (r w : List Region) :
     T.abiPreserved (R.withRegions s r w) s₁ → T.abiPreserved s (R.withRegions s₁ (R.rd s) (R.wr s))
-  /-- An argument for each word. -/
-  args_length {ws : List Nat} {vals : T.isa.State → List (BitVec 64)} :
-    A.args ws = some vals → ∀ s, (vals s).length = ws.length
-  /-- Each argument has at most the bits of a pointer. -/
-  args_fit {ws : List Nat} {vals : T.isa.State → List (BitVec 64)} :
-    A.args ws = some vals → ∀ s, ∀ v ∈ vals s, v.toNat < 2 ^ A.ptrBits
-  /-- The arguments' area is where the public stack pointer says. -/
-  argArea_pub {s₁ s₂ : T.isa.State} (ws : List Nat) : A.pub s₁ s₂ → A.argArea ws s₁ = A.argArea ws s₂
 
 /-! ## The signatures -/
 
@@ -498,6 +490,46 @@ theorem post_narrowArg {s s₁ : T.isa.State}
   rw [G.vals_narrowArg hvals, G.mem_narrowArg] at h
   rw [G.mem_widenTo, G.ret_with]
   exact hpost vals hvals h
+
+
+/-- A run from the narrowed state that writes only its writable regions and
+the reserved area leaves the bytes of the longer array after its first `n`
+elements as they were. -/
+theorem tail_frame (h₁ : AllArrays ps₁) {s : T.isa.State}
+    (hs : ((arraySig ps₁ nm w e n' ps₂ ret).contract A pre' post' wa stack leak').pre s) {m' : Mem}
+    (hf : Frame (G.R.wr (G.narrowArg (arraySig ps₁ nm w e n ps₂ ret) wa s) ++ A.reserved stack s)
+      (A.mem s) m')
+    {vals : T.isa.State → List (BitVec 64)}
+    (hv : A.args (((arraySig ps₁ nm w e n ps₂ ret).words A.ptrBits).map (·.bits A.ptrBits)) = some vals)
+    (hl : ps₁.length < (vals s).length) {x : Addr}
+    (hx : (⟨(vals s).getD ps₁.length 0, n' * e.size⟩ : Region).Contains x 1)
+    (hxn : ¬ (⟨(vals s).getD ps₁.length 0, n * e.size⟩ : Region).Contains x 1) :
+    m' x = A.mem s x := by
+  apply hf x
+  dsimp only [Sig.contract] at hs
+  rw [widths_eq, hv] at hs
+  dsimp only at hs
+  obtain ⟨-, -, -, hpw, hres, -, -⟩ := hs
+  obtain ⟨B₁, B₂, hB⟩ := bufs_split (ps₂ := ps₂) (nm := nm) (w := w) (e := e) h₁ (vals s) hl
+  rw [hB n'] at hpw hres
+  simp only [List.append_assoc, List.cons_append] at hpw hres
+  intro r hr
+  rcases List.mem_append.mp hr with hr | hr
+  · rw [G.narrowArg_eq hv, G.R.wr_with] at hr
+    unfold allOf at hr
+    dsimp only at hr
+    rw [← lists_eq (n := n) (n' := n') _ _ h₁ (vals s), hB n] at hr
+    simp only [List.append_assoc, List.cons_append, List.mem_map, List.mem_filter] at hr
+    obtain ⟨a, ⟨ha, hw⟩, rfl⟩ := hr
+    rw [List.pairwise_append] at hpw
+    obtain ⟨-, hpw₂, hpw₁₂⟩ := hpw
+    rw [List.pairwise_cons] at hpw₂
+    rcases List.mem_append.mp ha with ha | ha
+    · exact fun hc => hpw₁₂ a ha _ (List.mem_cons_self ..) (by rw [hw]; rfl) x hc hx
+    rcases List.mem_cons.mp ha with rfl | ha
+    · exact hxn
+    · exact fun hc => hpw₂.1 a ha (by rw [hw, Bool.or_true]) x hx hc
+  · exact fun hc => hres r hr _ (List.mem_append_right _ (List.mem_cons_self ..)) x hc hx
 
 /-- What two states of the longer contract agree on that is public, their
 narrowed states agree on, if the leak of the longer contract gives that of
