@@ -14,69 +14,206 @@ pub(crate) unsafe extern "C" fn vg_mldsa_inv_ntt() {
         r#".option push
 .option arch, +m, +c
 .base64 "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"
-20:
-.base64 "A+cFAPEVkwZGAA=="
-21:
-.base64 "g2MGAINiRgAzjlMAIyDGAbOCU0D6krMCVwIzvvICMw4OA7OCwkEjIlYAEQY="
-bne a2, a3, 21b
-.base64 "EQY="
-bne a2, a0, 20b
-.base64 "EwYFwA=="
-22:
-.base64 "A+cFAPEVkwaGAA=="
-23:
-.base64 "g2MGAINihgAzjlMAIyDGAbOCU0D6krMCVwIzvvICMw4OA7OCwkEjJFYAEQY="
-bne a2, a3, 23b
-.base64 "IQY="
-bne a2, a0, 22b
-.base64 "EwYFwA=="
-24:
-.base64 "A+cFAPEVkwYGAQ=="
-25:
-.base64 "g2MGAINiBgEzjlMAIyDGAbOCU0D6krMCVwIzvvICMw4OA7OCwkEjKFYAEQY="
-bne a2, a3, 25b
-.base64 "QQY="
-bne a2, a0, 24b
-.base64 "EwYFwA=="
-26:
-.base64 "A+cFAPEVkwYGAg=="
-27:
-.base64 "g2MGAINiBgIzjlMAIyDGAbOCU0D6krMCVwIzvvICMw4OA7OCwkEjIFYCEQY="
-bne a2, a3, 27b
-.base64 "EwYGAg=="
-bne a2, a0, 26b
-.base64 "EwYFwA=="
-28:
-.base64 "A+cFAPEVkwYGBA=="
-29:
-.base64 "g2MGAINiBgQzjlMAIyDGAbOCU0D6krMCVwIzvvICMw4OA7OCwkEjIFYEEQY="
-bne a2, a3, 29b
-.base64 "EwYGBA=="
-bne a2, a0, 28b
-.base64 "EwYFwA=="
-210:
-.base64 "A+cFAPEVkwYGCA=="
-211:
-.base64 "g2MGAINiBggzjlMAIyDGAbOCU0D6krMCVwIzvvICMw4OA7OCwkEjIFYIEQY="
-bne a2, a3, 211b
-.base64 "EwYGCA=="
-bne a2, a0, 210b
-.base64 "EwYFwA=="
-212:
-.base64 "A+cFAPEVkwYGEA=="
-213:
-.base64 "g2MGAINiBhAzjlMAIyDGAbOCU0D6krMCVwIzvvICMw4OA7OCwkEjIFYQEQY="
-bne a2, a3, 213b
-.base64 "EwYGEA=="
-bne a2, a0, 212b
-.base64 "EwYFwA=="
-214:
-.base64 "A+cFAPEVkwYGIA=="
-215:
-.base64 "g2MGAINiBiAzjlMAIyDGAbOCU0D6krMCVwIzvvICMw4OA7OCwkEjIFYgEQY="
-bne a2, a3, 215b
-.base64 "EwYGIA=="
-bne a2, a0, 214b
+30:
+lwu a4, 0(a1)
+addi a1, a1, -4
+addi a3, a2, 4
+31:
+lwu t0, 0(a2)
+lwu t1, 4(a2)
+sub a7, t0, t1
+add t0, t0, t1
+add a7, a7, t5
+mul a7, a7, a4
+mulhu t1, a7, a5
+sub a7, a7, t1
+slli t1, t1, 13
+add a7, a7, t1
+slli t1, t1, 10
+sub a7, a7, t1
+addi t1, a7, 0
+sw t0, 0(a2)
+sw t1, 4(a2)
+addi a2, a2, 4
+bne a2, a3, 31b
+addi a2, a2, 4
+bne a2, a0, 30b
+addi a2, a0, -1024
+32:
+lwu a4, 0(a1)
+addi a1, a1, -4
+addi a3, a2, 8
+33:
+lwu t0, 0(a2)
+lwu t1, 8(a2)
+sub a7, t0, t1
+add t0, t0, t1
+add a7, a7, t5
+mul a7, a7, a4
+mulhu t1, a7, a5
+sub a7, a7, t1
+slli t1, t1, 13
+add a7, a7, t1
+slli t1, t1, 10
+sub a7, a7, t1
+addi t1, a7, 0
+sw t0, 0(a2)
+sw t1, 8(a2)
+addi a2, a2, 4
+bne a2, a3, 33b
+addi a2, a2, 8
+bne a2, a0, 32b
+addi a2, a0, -1024
+34:
+lwu a4, 0(a1)
+addi a1, a1, -4
+addi a3, a2, 16
+35:
+lwu t0, 0(a2)
+lwu t1, 16(a2)
+sub a7, t0, t1
+add t0, t0, t1
+add a7, a7, t5
+mul a7, a7, a4
+mulhu t1, a7, a5
+sub a7, a7, t1
+slli t1, t1, 13
+add a7, a7, t1
+slli t1, t1, 10
+sub a7, a7, t1
+addi t1, a7, 0
+sw t0, 0(a2)
+sw t1, 16(a2)
+addi a2, a2, 4
+bne a2, a3, 35b
+addi a2, a2, 16
+bne a2, a0, 34b
+addi a2, a0, -1024
+36:
+lwu a4, 0(a1)
+addi a1, a1, -4
+addi a3, a2, 32
+37:
+lwu t0, 0(a2)
+lwu t1, 32(a2)
+sub a7, t0, t1
+add t0, t0, t1
+add a7, a7, t5
+mul a7, a7, a4
+mulhu t1, a7, a5
+sub a7, a7, t1
+slli t1, t1, 13
+add a7, a7, t1
+slli t1, t1, 10
+sub a7, a7, t1
+addi t1, a7, 0
+sw t0, 0(a2)
+sw t1, 32(a2)
+addi a2, a2, 4
+bne a2, a3, 37b
+addi a2, a2, 32
+bne a2, a0, 36b
+addi a2, a0, -1024
+38:
+lwu a4, 0(a1)
+addi a1, a1, -4
+addi a3, a2, 64
+39:
+lwu t0, 0(a2)
+lwu t1, 64(a2)
+sub a7, t0, t1
+add t0, t0, t1
+add a7, a7, t5
+mul a7, a7, a4
+mulhu t1, a7, a5
+sub a7, a7, t1
+slli t1, t1, 13
+add a7, a7, t1
+slli t1, t1, 10
+sub a7, a7, t1
+addi t1, a7, 0
+sw t0, 0(a2)
+sw t1, 64(a2)
+addi a2, a2, 4
+bne a2, a3, 39b
+addi a2, a2, 64
+bne a2, a0, 38b
+addi a2, a0, -1024
+40:
+lwu a4, 0(a1)
+addi a1, a1, -4
+addi a3, a2, 128
+41:
+lwu t0, 0(a2)
+lwu t1, 128(a2)
+sub a7, t0, t1
+add t0, t0, t1
+add a7, a7, t5
+mul a7, a7, a4
+mulhu t1, a7, a5
+sub a7, a7, t1
+slli t1, t1, 13
+add a7, a7, t1
+slli t1, t1, 10
+sub a7, a7, t1
+addi t1, a7, 0
+sw t0, 0(a2)
+sw t1, 128(a2)
+addi a2, a2, 4
+bne a2, a3, 41b
+addi a2, a2, 128
+bne a2, a0, 40b
+addi a2, a0, -1024
+42:
+lwu a4, 0(a1)
+addi a1, a1, -4
+addi a3, a2, 256
+43:
+lwu t0, 0(a2)
+lwu t1, 256(a2)
+sub a7, t0, t1
+add t0, t0, t1
+add a7, a7, t5
+mul a7, a7, a4
+mulhu t1, a7, a5
+sub a7, a7, t1
+slli t1, t1, 13
+add a7, a7, t1
+slli t1, t1, 10
+sub a7, a7, t1
+addi t1, a7, 0
+sw t0, 0(a2)
+sw t1, 256(a2)
+addi a2, a2, 4
+bne a2, a3, 43b
+addi a2, a2, 256
+bne a2, a0, 42b
+addi a2, a0, -1024
+44:
+lwu a4, 0(a1)
+addi a1, a1, -4
+addi a3, a2, 512
+45:
+lwu t0, 0(a2)
+lwu t1, 512(a2)
+sub a7, t0, t1
+add t0, t0, t1
+add a7, a7, t5
+mul a7, a7, a4
+mulhu t1, a7, a5
+sub a7, a7, t1
+slli t1, t1, 13
+add a7, a7, t1
+slli t1, t1, 10
+sub a7, a7, t1
+addi t1, a7, 0
+sw t0, 0(a2)
+sw t1, 512(a2)
+addi a2, a2, 4
+bne a2, a3, 45b
+addi a2, a2, 512
+bne a2, a0, 44b
+addi a2, a0, -1024
 .base64 "N2d/ABMHFwITBgXAEwMAEA=="
 216:
 .base64 "g2MGALOD4wIzvvMCMw4OA7ODw0GzgwNBE97zQzN+DgHykyMgdgARBn0T"
