@@ -217,6 +217,27 @@ theorem r2_tr (m : R2Ok L Wb rho a0 a1 w x0 y0 x1 y1) {P : State → State → P
   · rw [bx0, by0]; simp only [seedOf, hl]
   · rw [bx1, by1]; simp only [seedOf, hl]
 
+/-- The result of a stream, a function of its seed. -/
+abbrev resOf (B : List Byte) : BitVec 64 := if (Sample.Pair.Lr B).length = 256 then 1 else 0
+
+/-- Two runs of the call with the same pointers and `ρ` give the same results. -/
+theorem r2_trR (m : R2Ok L Wb rho a0 a1 w x0 y0 x1 y1) {P : State → State → Prop}
+    (hP : ∀ x y, P x y → Site L Wb STK x ∧ Site L Wb STK y ∧ x.sp = y.sp ∧
+      bytesAt x.mem (lpa L rho) 32 = bytesAt y.mem (lpa L rho) 32) :
+    RelCT isa P (pairAt rho a0 a1 w x0 y0 x1 y1) fun x y => x.gpr .r3 = y.gpr .r3 ∧ x.gpr .r4 = y.gpr .r4 := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
+  obtain ⟨ht, -⟩ := r2_tr m hP _ _ _ _ _ _ hp e₁ e₂
+  obtain ⟨hx, hy, -, hl⟩ := hP _ _ hp
+  obtain ⟨_, u₁, f₁, g₁⟩ := r2_ok hx m (Q := fun s' => s'.gpr .r3 = resOf (seedOf s₁.mem (lpa L rho) x0 y0) ∧
+    s'.gpr .r4 = resOf (seedOf s₁.mem (lpa L rho) x1 y1)) fun _ _ a b => ⟨a.det, b.det⟩
+  obtain ⟨_, u₂, f₂, g₂⟩ := r2_ok hy m (Q := fun s' => s'.gpr .r3 = resOf (seedOf s₂.mem (lpa L rho) x0 y0) ∧
+    s'.gpr .r4 = resOf (seedOf s₂.mem (lpa L rho) x1 y1)) fun _ _ a b => ⟨a.det, b.det⟩
+  obtain ⟨-, rfl⟩ := Exec.det e₁ f₁
+  obtain ⟨-, rfl⟩ := Exec.det e₂ f₂
+  refine ⟨ht, ?_, ?_⟩
+  · rw [g₁.1, g₂.1, seedOf, seedOf, hl]
+  · rw [g₁.2, g₂.2, seedOf, seedOf, hl]
+
 end
 
 end VG.Proof.MlDsa.PPC64LE.KeyGen

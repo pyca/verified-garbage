@@ -57,11 +57,12 @@ structure SFacts (p : Params) : Prop where
   hip : (p.ω, p.k) ∈ hintParams
   zbp : (p.γ₁ - 1, p.γ₁) ∈ bitPackParams
   zl : zLen p = 32 * bitlen (p.γ₁ - 1 + p.γ₁)
+  kl2 : p.k * p.ℓ % 2 = 0
 
 theorem sfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : SFacts p := by
   rcases hp with rfl | rfl | rfl <;>
     exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide,
-      by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+      by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
 
 theorem SFacts.scr {p : Params} (hF : SFacts p) :
     5120 + 1024 * (5 + 4 * p.k + 3 * p.ℓ + p.k * p.ℓ) ≤ scrLen p ∧ 32768 ≤ scrLen p ∧ scrLen p < 2 ^ 31 := by
