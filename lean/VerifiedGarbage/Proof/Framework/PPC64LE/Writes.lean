@@ -29,7 +29,7 @@ open VG.Impl.Scrub.PPC64LE
 /-- The register a vector instruction writes. -/
 def VOp.dst : VOp → VReg
   | .cipher _ _ d .. | .sbox d _ | .sha256 d .. | .sha512 d .. | .pmsumd d .. | .logic _ d ..
-  | .sel d .. | .add _ d .. | .perm d .. | .sldoi d .. | .rlw d .. | .addh d .. | .sub _ d ..
+  | .sel d .. | .add _ d .. | .perm d .. | .sldoi d .. | .rlw d .. | .rld d .. | .addh d .. | .sub _ d ..
   | .minu _ d .. | .mulu _ _ d .. | .muluwm d .. | .mladduhm d .. | .shifth _ d .. | .splat _ d ..
   | .splatImm _ d _ => d
 

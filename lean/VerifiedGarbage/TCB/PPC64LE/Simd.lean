@@ -7,7 +7,7 @@ public import VerifiedGarbage.TCB.VectorCrypto
 
 **Trusted.** Power ISA v3.1C, Book I §§6.9.1.1 (modular adds), 6.9.1.2
 (modular subtracts), 6.9.1.3 (multiplies), 6.9.1.4 (multiply-low-add), 6.9.2.2
-(minimum), 6.9.4 (logical), 6.9.5.1 (rotate), 6.9.6 (halfword shifts), 6.8.4
+(minimum), 6.9.4 (logical), 6.9.5.1 (rotates), 6.9.6 (halfword shifts), 6.8.4
 (splats), 6.8.5/6.8.7 (permute/shift), 6.11.1 (AES), 6.11.2 (SHA sigma), 6.11.3
 (polynomial multiply). All were available on POWER8 / ISA 2.07.
 https://openpower.foundation/specifications/isa/
@@ -84,7 +84,9 @@ def sigma512 (st one : Bool) (x : BitVec 64) : BitVec 64 :=
     if one then x.rotateRight 19 ^^^ x.rotateRight 61 ^^^ (x >>> 6)
     else x.rotateRight 1 ^^^ x.rotateRight 8 ^^^ (x >>> 7)
 
-inductive VLogic | and | or | xor
+/-- `vand`, `vor`, `vxor` and `vandc` (§6.9.4, "Vector Logical Instructions"):
+`VA & VB`, `VA | VB`, `VA ^ VB` and `VA & ~VB`. Baseline AltiVec (v2.03). -/
+inductive VLogic | and | or | xor | andc
   deriving DecidableEq, Repr
 
 /-- Non-saturating vector instructions: none modifies VSCR or CR. -/
@@ -110,6 +112,10 @@ inductive VOp
   each word of VA rotated left by the low five bits of the same word of VB.
   Baseline AltiVec (Power ISA v2.03). -/
   | rlw (d n m : VReg)
+  /-- `vrld` (Book I §6.9.5.1, "Vector Rotate Left Doubleword VX-form"):
+  each doubleword of VA rotated left by the low six bits of the same
+  doubleword of VB. v2.07 (POWER8). -/
+  | rld (d n m : VReg)
   /-- `vadduhm` (§6.9.1.1, p. 315): add modulo 2^16 per halfword. Baseline
   AltiVec (v2.03). -/
   | addh (d n m : VReg)
@@ -162,7 +168,8 @@ def VOp.eval (v : VReg → BitVec 128) : VOp → Option (VReg × BitVec 128)
       VectorCrypto.polyMul (vdword (v n) 0) (vdword (v m) 0) ^^^
       VectorCrypto.polyMul (vdword (v n) 1) (vdword (v m) 1))
   | .logic op d n m => some (d, match op with
-      | .and => v n &&& v m | .or => v n ||| v m | .xor => v n ^^^ v m)
+      | .and => v n &&& v m | .or => v n ||| v m | .xor => v n ^^^ v m
+      | .andc => v n &&& ~~~v m)
   | .sel d n m mask => some (d, (v n &&& ~~~v mask) ||| (v m &&& v mask))
   | .add dw d n m => some (d, if dw then
       (vdword (v n) 0 + vdword (v m) 0) ++ (vdword (v n) 1 + vdword (v m) 1)
@@ -176,6 +183,9 @@ def VOp.eval (v : VReg → BitVec 128) : VOp → Option (VReg × BitVec 128)
     else none
   | .rlw d n m => some (d, (List.range 4).foldl (fun x i => x |||
       (((vword (v n) i).rotateLeft ((vword (v m) i).toNat % 32)).setWidth 128 <<< (32 * (3 - i)))) 0)
+  | .rld d n m => some (d,
+      (vdword (v n) 0).rotateLeft ((vdword (v m) 0).toNat % 64) ++
+      (vdword (v n) 1).rotateLeft ((vdword (v m) 1).toNat % 64))
   | .addh d n m => some (d, ofVHwords fun i => vhword (v n) i + vhword (v m) i)
   | .sub w d n m => some (d, if w then ofVWords fun i => vword (v n) i - vword (v m) i
       else ofVHwords fun i => vhword (v n) i - vhword (v m) i)
