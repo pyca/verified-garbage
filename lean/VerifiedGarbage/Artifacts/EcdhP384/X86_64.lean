@@ -60,10 +60,15 @@ public def artifacts : List (Artifact X86_64.target) := [
       verified := Proof.Ecdh.X86_64.P384.exchangeIfma_scrubbed hasLaw.law hasLaw.inv hasLaw.prime hasLaw.killed
       spSafe := Proof.Ecdh.X86_64.P384.exchangeIfma_spSafe },
   Spec.Ecdh.P384.exchangeApi.artifact X86_64.target
-    { suffix := "_avx2"
+    { suffix := "_avx2_adx"
       code := Impl.Ecdh.X86_64.Fn.exchangeP384Avx2
       verified := Proof.Ecdh.X86_64.P384.exchangeAvx2_scrubbed hasLaw.law hasLaw.inv hasLaw.prime hasLaw.killed
       spSafe := Proof.Ecdh.X86_64.P384.exchangeAvx2_spSafe },
+  Spec.Ecdh.P384.exchangeApi.artifact X86_64.target
+    { suffix := "_avx2"
+      code := Impl.Ecdh.X86_64.Fn.exchangeP384Avx2NoAdx
+      verified := Proof.Ecdh.X86_64.P384.NoAdx.exchangeAvx2_scrubbed hasLaw.law hasLaw.inv hasLaw.prime hasLaw.killed
+      spSafe := Proof.Ecdh.X86_64.P384.NoAdx.exchangeAvx2_spSafe },
   Spec.Ecdh.P384.exchangeApi.artifact X86_64.target
     { code := Impl.Ecdh.X86_64.Fn.exchangeP384
       verified := Proof.Ecdh.X86_64.P384.exchange_scrubbed hasLaw.law hasLaw.inv hasLaw.prime

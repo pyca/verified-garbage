@@ -975,7 +975,7 @@ theorem windowJ_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : W
   obtain pc : ∀ r ∈ powClob K.M.n, r ∈ invClob K.M.n := fun r h => List.mem_cons_of_mem _ h
   rw [WinCfg.windowJ]
   simp only [Code.inline]
-  refine WP.seq (WP.mono (build_ok hL hp hC hM3 hP hs hM hF₀) fun sb B => ?_)
+  refine WP.seq (WP.mono (build_ok hL hX hp hC hM3 hP hs hM hF₀) fun sb B => ?_)
   refine WP.seq (WP.mono (normTbl_ok hL hp hC hpn hone_lt hone hne hI B.scr B.mod B.tbl)
     fun s ⟨hs', Kn, Un, hM', T⟩ => ?_)
   obtain U₀ : Unch base (winW K ++ IW) s₀.mem s.mem := (B.unch.trans Un).mono fun w hw => by

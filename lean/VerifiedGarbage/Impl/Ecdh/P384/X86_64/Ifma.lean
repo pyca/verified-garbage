@@ -13,17 +13,25 @@ namespace VG.Impl.Ecdh.X86_64
 
 open VG.X86_64 VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_64
 
-/-- `[d]P` for P-384, with the loop in vectors. -/
-def mulQP384Vec (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
-  .seq (.block (Cfg.maskK p384x)) <| .seq (Cfg.jwinPrepO p384x (2 * p384x.C.n)) <|
-  .seq (Impl.Fe48.X86_64.P384.vwindow (Cfg.jwinCfgO p384x) (Cfg.invJAProg p384x) (2 * (p384x.R * p384x.R) % p384x.C.p) Impl.Fe48.X86_64.P384.rInv a f)
-    (.block (Cfg.fixSign p384x))
+/-- `p384x` without BMI2 and ADX (`Mod.adx`) in its scalar products: the AVX2 code
+for CPUs that have AVX2 but not ADX. -/
+def p384xNoAdx : Cfg := { p384x with adx := false }
+
+/-- `[d]P` for P-384, with the loop in vectors, its scalar products those of `c`. -/
+def mulQP384Vec (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa := fun _ c => c) (c : Cfg := p384x) : Prog isa :=
+  .seq (.block (Cfg.maskK c)) <| .seq (Cfg.jwinPrepO c (2 * c.C.n)) <|
+  .seq (Impl.Fe48.X86_64.P384.vwindow (Cfg.jwinCfgO c) (Cfg.invJAProg c) (2 * (c.R * c.R) % c.C.p) Impl.Fe48.X86_64.P384.rInv a f)
+    (.block (Cfg.fixSign c))
 
 /-- `vg_ecdh_p384_ifma`. -/
 def exchangeP384Ifma : Prog isa := Cfg.exchangeWith p384x (mulQP384Vec .ifma (Impl.Fe48.X86_64.P384.part .ifma))
 
 /-- `vg_ecdh_p384_avx2`. -/
 def exchangeP384Avx2 : Prog isa := Cfg.exchangeWith p384x (mulQP384Vec .avx2 (Impl.Fe48.X86_64.P384.part .avx2))
+
+/-- `vg_ecdh_p384_avx2` without ADX: its scalar products without BMI2 and ADX (`p384xNoAdx`). -/
+def exchangeP384Avx2NoAdx : Prog isa :=
+  Cfg.exchangeWith p384xNoAdx (mulQP384Vec .avx2 (Impl.Fe48.X86_64.P384.part .avx2) p384xNoAdx)
 
 end VG.Impl.Ecdh.X86_64
 
@@ -37,5 +45,8 @@ def exchangeP384Ifma : Prog isa := scrubAll .evex 32 16 _root_.VG.Impl.Ecdh.X86_
 
 /-- `vg_ecdh_p384_avx2` as emitted: its code, then its cleanup. -/
 def exchangeP384Avx2 : Prog isa := scrubAll .avx 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Avx2
+
+/-- `exchangeP384Avx2NoAdx` as emitted: its code, then its cleanup. -/
+def exchangeP384Avx2NoAdx : Prog isa := scrubAll .avx 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Avx2NoAdx
 
 end VG.Impl.Ecdh.X86_64.Fn

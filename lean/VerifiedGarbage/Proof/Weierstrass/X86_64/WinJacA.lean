@@ -581,43 +581,199 @@ theorem backJ_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (
 
 /-! ## Every `Z` one -/
 
-/-- Entries' `Z`, `Z²` and `Z³` set to `x`: the first `i` of the 48. -/
-theorem onesJ_ok (hL : JacWinLay K size) {base : Addr} {x : Nat} (hx : x < 2 ^ (64 * K.M.n)) :
-    ∀ i ≤ 48, ∀ s : State, Scr s base size →
-      WP isa (.block ((List.range i).flatMap fun j => setConst K.M.n (K.ent (j / 3 + 1) (2 + j % 3)) x)) s
-        fun t => Scr t base size ∧ KeepRegs [.rax] s t ∧ Unch base (jwW K) s.mem t.mem ∧
-        (∀ j < i, wordsVal t.mem base (K.ent (j / 3 + 1) (2 + j % 3)) K.M.n = x) ∧
-        ∀ y ∈ jwSlots K, (∀ j < i, y ≠ K.ent (j / 3 + 1) (2 + j % 3)) →
-          wordsVal t.mem base y K.M.n = wordsVal s.mem base y K.M.n := by
-  intro i hi s hs
-  refine block_range_ok (N := 48) (Inv := fun i t => Scr t base size ∧ KeepRegs [.rax] s t ∧
-      Unch base (jwW K) s.mem t.mem ∧ (∀ j < i, wordsVal t.mem base (K.ent (j / 3 + 1) (2 + j % 3)) K.M.n = x) ∧
-      ∀ y ∈ jwSlots K, (∀ j < i, y ≠ K.ent (j / 3 + 1) (2 + j % 3)) →
+private theorem ea_tblAtA (s : State) (d : Nat) : s.ea (tblAt d) = s.gpr .rdx + BitVec.ofNat 64 d := by
+  simp only [State.ea, tblAt, BitVec.ofInt_natCast]
+
+/-- `[rdx + d] = rax`, for `rdx = base + A`. -/
+theorem storeRaxAt_ok {s : State} {base : Addr} {size A d : Nat} (hs : Scr s base size)
+    (hx : s.gpr .rdx = off base A) (hd : A + d + 8 ≤ size) :
+    WP isa (.block [.store (tblAt d) .rax]) s fun s' =>
+      s'.mem = s.mem.writeW (off base (A + d)) (s.gpr .rax) ∧ s'.gpr = s.gpr ∧ KeepRegs [.rax] s s' := by
+  have hea : off base A + BitVec.ofNat 64 d = off base (A + d) := by unfold off; rw [Offset.add_add]
+  have hw : InRegions s.wr (off base (A + d)) 8 := st_sc hs (by omega_arith)
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.store64, ea_tblAtA, hx, hea, hw,
+    ite_true, Option.some.injEq, exists_eq_left']
+  exact ⟨trivial, trivial, ⟨fun _ _ => rfl, rfl, rfl⟩⟩
+
+/-- The words of `x` to `[rdx + d]`, for `rdx = base + A`: the first `k`. -/
+theorem setConstAt_ok {s : State} {base : Addr} {size A d x : Nat} (hs : Scr s base size)
+    (hx : s.gpr .rdx = off base A) : ∀ k, A + d + 8 * k ≤ size →
+    WP isa (.block ((List.range k).flatMap fun j =>
+      constLoad x j ++ ([.store (tblAt (d + 8 * j)) .rax] : List Instr))) s fun s' =>
+      ((∀ j < k, word s'.mem base (A + d + 8 * j) = BitVec.ofNat 64 (x >>> (64 * j))) ∧
+        (k ≠ 0 → s'.gpr .rax = BitVec.ofNat 64 (x >>> (64 * (k - 1))))) ∧
+      KeepRegs [.rax] s s' ∧ Outside base (A + d) (8 * k) s.mem s'.mem
+  | 0, _ => WP.block_nil ⟨⟨fun _ h => absurd h (Nat.not_lt_zero _), fun h => absurd rfl h⟩,
+      ⟨fun _ _ => rfl, rfl, rfl⟩, Outside.refl _ _ _ _⟩
+  | k + 1, hk => by
+    have hn := hs.nowrap
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
+    refine WP.mono (setConstAt_ok hs hx k (by omega_arith)) fun s₁ ⟨⟨e₁, r₁⟩, k₁, O₁⟩ => ?_
+    have hs₁ := hs.of_keepRegs k₁ (by decide)
+    rw [WP.block_append_iff]
+    refine WP.mono (constLoad_ok s₁ x k r₁) fun s₂ ⟨r₂, k₂⟩ => ?_
+    have hs₂ := hs₁.of_keeps k₂ (by decide)
+    have hx₂ : s₂.gpr .rdx = off base A := by rw [k₂.1 _ (by decide), k₁.gpr _ (by decide), hx]
+    refine WP.mono (storeRaxAt_ok hs₂ hx₂ (d := d + 8 * k) (by omega_arith)) fun s₃ ⟨m₃, g₃, k₃⟩ => ?_
+    rw [r₂, k₂.2.1, ← Nat.add_assoc] at m₃
+    have O₃ : Outside base (A + d + 8 * k) 8 s₁.mem s₃.mem := by
+      rw [m₃]; exact writeW_outside _ _ _ (by omega_arith)
+    refine ⟨⟨fun j hj => ?_, fun _ => ?_⟩, (k₁.trans (Keeps.regs k₂)).trans k₃,
+      (O₁.mono (Nat.le_refl _) (by omega_arith)).trans (O₃.mono (by omega_arith) (by omega_arith))⟩
+    · rcases Nat.lt_or_ge j k with h | h
+      · rw [O₃.word (by omega_arith) (by omega_arith), e₁ j h]
+      · obtain rfl : j = k := by omega_arith
+        rw [m₃, word_writeW_self]
+    · rw [g₃, r₂, Nat.add_sub_cancel]
+
+theorem ent_succ (K : JacWinCfg) (m c : Nat) : K.ent m (c + 1) = K.ent m c + 8 * K.M.n := by
+  simp only [JacWinCfg.ent, Nat.add_succ, Nat.mul_succ]; omega_arith
+
+theorem ent_next (K : JacWinCfg) {m : Nat} (h1 : 1 ≤ m) : K.ent (m + 1) 0 = K.ent m 0 + K.st := by
+  obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega_arith⟩
+  simp only [JacWinCfg.ent, JacWinCfg.st, Nat.add_sub_cancel, Nat.add_zero, Nat.mul_add, Nat.mul_one]
+  omega_arith
+
+/-- One entry's `Z`, `Z²` and `Z³` set to `one`, for `rdx` at entry `m`. -/
+theorem onesStep_ok (hL : JacWinLay K size) {base : Addr} {s : State} (hs : Scr s base size)
+    (hx1 : K.one < 2 ^ (64 * K.M.n)) {m j : Nat} (h1 : 1 ≤ m) (h16 : m ≤ 16)
+    (hx : s.gpr .rdx = off base (K.ent m 0)) (hc : s.gpr .rcx = BitVec.ofNat 64 j) (hj1 : 1 ≤ j)
+    (hj : j ≤ 16) :
+    WP isa (.block K.onesStep) s fun t =>
+      (∀ c, 2 ≤ c → c < 5 → wordsVal t.mem base (K.ent m c) K.M.n = K.one) ∧
+      Unch base [(K.ent m 2, 8 * K.M.n), (K.ent m 3, 8 * K.M.n), (K.ent m 4, 8 * K.M.n)] s.mem t.mem ∧
+      KeepRegs [.rax, .rcx, .rdx] s t ∧
+      t.gpr .rdx = off base (K.ent (m + 1) 0) ∧ t.gpr .rcx = BitVec.ofNat 64 (j - 1) ∧
+      t.zf = some (decide (j - 1 = 0)) := by
+  have hn := hs.nowrap
+  obtain h6 : K.M.n ≤ 6 := by rcases hL.n46 with h | h <;> omega_arith
+  obtain e1 : K.ent m 1 = K.ent m 0 + 8 * K.M.n := ent_succ K m 0
+  obtain e2 : K.ent m 2 = K.ent m 1 + 8 * K.M.n := ent_succ K m 1
+  obtain e3 : K.ent m 3 = K.ent m 2 + 8 * K.M.n := ent_succ K m 2
+  obtain e4 : K.ent m 4 = K.ent m 3 + 8 * K.M.n := ent_succ K m 3
+  obtain le4 : K.ent m 4 + 8 * K.M.n ≤ size :=
+    hL.lay.le _ (ent_slots (K := K) (c := 4) h1 h16 (by decide))
+  rw [JacWinCfg.onesStep, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
+  refine WP.mono (setConstAt_ok (A := K.ent m 0) (d := 16 * K.M.n) (x := K.one) hs hx K.M.n
+    (by omega_arith)) fun s₁ ⟨⟨w₁, _⟩, k₁, O₁⟩ => ?_
+  have hs₁ := hs.of_keepRegs k₁ (by decide)
+  have hx₁ : s₁.gpr .rdx = off base (K.ent m 0) := by rw [k₁.gpr _ (by decide), hx]
+  refine WP.mono (setConstAt_ok (A := K.ent m 0) (d := 24 * K.M.n) (x := K.one) hs₁ hx₁ K.M.n
+    (by omega_arith)) fun s₂ ⟨⟨w₂, _⟩, k₂, O₂⟩ => ?_
+  have hs₂ := hs₁.of_keepRegs k₂ (by decide)
+  have hx₂ : s₂.gpr .rdx = off base (K.ent m 0) := by rw [k₂.gpr _ (by decide), hx₁]
+  refine WP.mono (setConstAt_ok (A := K.ent m 0) (d := 32 * K.M.n) (x := K.one) hs₂ hx₂ K.M.n
+    (by omega_arith)) fun s₃ ⟨⟨w₃, _⟩, k₃, O₃⟩ => ?_
+  have hx₃ : s₃.gpr .rdx = off base (K.ent m 0) := by rw [k₃.gpr _ (by decide), hx₂]
+  have hc₃ : s₃.gpr .rcx = BitVec.ofNat 64 j := by
+    rw [k₃.gpr _ (by decide), k₂.gpr _ (by decide), k₁.gpr _ (by decide), hc]
+  have hst : K.st < 2 ^ 31 := by unfold JacWinCfg.st; omega_arith
+  obtain sx1 : (1 : BitVec 32).signExtend 64 = 1 := by decide
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu, imm32_sext hst, hx₃, hc₃,
+    RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.mem_setReg, RegUpd.mem_arithFlags,
+    Option.bind_some, ite_true, ite_false, reduceCtorEq,
+    Option.some.injEq, exists_eq_left', RegUpd.zf_setReg, RegUpd.zf_arithFlags, sx1]
+  obtain hj' : j < 2 ^ 64 := by omega_arith
+  obtain e : BitVec.ofNat 64 j - 1 = BitVec.ofNat 64 (j - 1) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, show (1 : BitVec 64).toNat = 1 from rfl]
+    rw [Nat.mod_eq_of_lt hj', Nat.mod_eq_of_lt (by omega_using [hj'] : j - 1 < 2 ^ 64)]
+    omega_using [hj1, hj']
+  refine ⟨fun c hc2 hc5 => wordsVal_of_shifts _ _ _ _ _ hx1 fun i hi => ?_,
+    by
+      rw [show K.ent m 0 + 16 * K.M.n = K.ent m 2 by omega_arith] at O₁
+      rw [show K.ent m 0 + 24 * K.M.n = K.ent m 3 by omega_arith] at O₂
+      rw [show K.ent m 0 + 32 * K.M.n = K.ent m 4 by omega_arith] at O₃
+      exact (O₁.unch.trans O₂.unch).trans O₃.unch,
+    (((k₁.trans k₂).trans k₃).mono (by decide)).trans ⟨fun r hr => ?_, rfl, rfl⟩,
+    by rw [ent_next K h1, off, off, Offset.add_add], e, ?_⟩
+  · obtain rfl | rfl | rfl : c = 2 ∨ c = 3 ∨ c = 4 := by omega_arith
+    · rw [show K.ent m 2 + 8 * i = K.ent m 0 + 16 * K.M.n + 8 * i by omega_arith,
+        O₃.word (by omega_arith) (by omega_arith), O₂.word (by omega_arith) (by omega_arith), w₁ i hi]
+    · rw [show K.ent m 3 + 8 * i = K.ent m 0 + 24 * K.M.n + 8 * i by omega_arith,
+        O₃.word (by omega_arith) (by omega_arith), w₂ i hi]
+    · rw [show K.ent m 4 + 8 * i = K.ent m 0 + 32 * K.M.n + 8 * i by omega_arith, w₃ i hi]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    obtain ⟨_, h2, h3⟩ := hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, h2, h3, ite_false]
+  · rw [e]
+    congr 1
+    by_cases h : j - 1 = 0
+    · rw [h]; simp
+    · rw [decide_eq_false h]
+      simp only [beq_eq_false_iff_ne, ne_eq]
+      intro he
+      have := congrArg BitVec.toNat he
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hj'])] at this
+      exact h this
+
+/-- `rdx` at entry `1`'s `X`, `rcx = 16`. -/
+theorem onesEntry_ok (K : JacWinCfg) (s : State) {base : Addr} (hb : s.gpr .rdi = base) (ht : K.tbl < 2 ^ 31) :
+    WP isa (.block [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 K.tbl)), .mov32 .rcx (.imm 16)])
+      s fun t => t.gpr .rdx = off base (K.ent 1 0) ∧ t.gpr .rcx = BitVec.ofNat 64 16 ∧ t.mem = s.mem ∧
+        KeepRegs [.rax, .rcx, .rdx] s t := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32, execAlu, State.setReg32,
+    imm32_sext ht, hb, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.mem_setReg, RegUpd.mem_arithFlags,
+    Option.map_some, Option.bind_some, ite_true, ite_false, reduceCtorEq, Option.some.injEq, exists_eq_left']
+  refine ⟨by simp only [JacWinCfg.ent, Nat.sub_self, Nat.mul_zero, Nat.add_zero, off], by decide, trivial,
+    fun r hr => ?_, rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.2.1, hr.2.2, ite_false]
+
+/-- Every entry's `Z`, `Z²` and `Z³` set to `one`, the other slots kept. -/
+theorem onesL_ok (hL : JacWinLay K size) {base : Addr} {s : State} (hs : Scr s base size)
+    (hx1 : K.one < 2 ^ (64 * K.M.n)) :
+    WP isa (.seq (.block [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 K.tbl)),
+        .mov32 .rcx (.imm 16)]) (.loop (.block K.onesStep) .ne)) s fun t =>
+      Scr t base size ∧ KeepRegs [.rax, .rcx, .rdx] s t ∧ Unch base (jwW K) s.mem t.mem ∧
+      (∀ m, 1 ≤ m → m ≤ 16 → ∀ c, 2 ≤ c → c < 5 → wordsVal t.mem base (K.ent m c) K.M.n = K.one) ∧
+      ∀ y ∈ jwSlots K, (∀ m, 1 ≤ m → m ≤ 16 → ∀ c, 2 ≤ c → c < 5 → y ≠ K.ent m c) →
+        wordsVal t.mem base y K.M.n = wordsVal s.mem base y K.M.n := by
+  have hn := hs.nowrap
+  rw [WP.seq_iff]
+  refine WP.mono (onesEntry_ok K s hs.rdi hL.tbl31) fun u ⟨xu, cu, mu, ku⟩ => ?_
+  refine countLoop_ok (n := 16) (Inv := fun j t => Scr t base size ∧ KeepRegs [.rax, .rcx, .rdx] s t ∧
+      Unch base (jwW K) s.mem t.mem ∧ t.gpr .rdx = off base (K.ent (17 - j) 0) ∧
+      t.gpr .rcx = BitVec.ofNat 64 j ∧
+      (∀ m, 1 ≤ m → m < 17 - j → ∀ c, 2 ≤ c → c < 5 → wordsVal t.mem base (K.ent m c) K.M.n = K.one) ∧
+      ∀ y ∈ jwSlots K, (∀ m, 1 ≤ m → m < 17 - j → ∀ c, 2 ≤ c → c < 5 → y ≠ K.ent m c) →
         wordsVal t.mem base y K.M.n = wordsVal s.mem base y K.M.n)
-    (fun i hi t ⟨st, kt, Ut, vt, et⟩ => ?_) i hi s
-    ⟨hs, ⟨fun _ _ => rfl, rfl, rfl⟩, Unch.refl _ _ _, fun j h0 => absurd h0 (by omega_arith), fun _ _ _ => rfl⟩
-  obtain zs := ent_slots (K := K) (m := i / 3 + 1) (c := 2 + i % 3) (by omega_arith) (by omega_arith) (by omega_arith)
-  obtain zw := ent_ws (K := K) (m := i / 3 + 1) (c := 2 + i % 3) (by omega_arith) (by omega_arith) (by omega_arith)
-  refine WP.mono (setConst_ok st (n := K.M.n) (o := K.ent (i / 3 + 1) (2 + i % 3)) (hL.lay.le _ zs) hx)
-    fun u ⟨eu, ku, Ou⟩ => ?_
-  have hn := st.nowrap
-  obtain same : ∀ y ∈ jwSlots K, y ≠ K.ent (i / 3 + 1) (2 + i % 3) →
-      wordsVal u.mem base y K.M.n = wordsVal t.mem base y K.M.n := fun y hy hne =>
-    Ou.unch.wordsVal (fun w hw => by
-      rw [List.mem_singleton.mp hw]; exact hL.lay.apart y _ hy zs hne) (by have := hL.lay.le y hy; omega_arith)
-  refine ⟨st.of_keepRegs ku (by decide), kt.trans ku, (Ut.trans Ou.unch).mono fun w hw => ?_,
-    fun j hj => ?_, fun y hy hne => ?_⟩
+    (fun j t hj1 hj ⟨st, kt, Ut, xt, ct, vt, et⟩ => ?_)
+    (fun t ⟨st, kt, Ut, _, _, vt, et⟩ =>
+      ⟨st, kt, Ut, fun m h1 h16 => vt m h1 (by omega_arith), fun y hy hne => et y hy fun m h1 h16 =>
+        hne m h1 (by omega_arith)⟩) (by decide)
+    ⟨hs.of_keepRegs ku (by decide), ku, by rw [mu]; exact Unch.refl _ _ _, xu, cu,
+      fun m h1 h2 => absurd h2 (by omega_arith), fun y _ _ => by rw [mu]⟩
+  obtain hm1 : 1 ≤ 17 - j := by omega_arith
+  obtain hm16 : 17 - j ≤ 16 := by omega_arith
+  refine WP.mono (onesStep_ok hL st hx1 hm1 hm16 xt ct hj1 hj) fun t' ⟨w', U', k', x', c', z'⟩ => ?_
+  obtain apart : ∀ y ∈ jwSlots K, (∀ c, 2 ≤ c → c < 5 → y ≠ K.ent (17 - j) c) →
+      wordsVal t'.mem base y K.M.n = wordsVal t.mem base y K.M.n := fun y hy hne =>
+    U'.wordsVal (fun w hw => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl | rfl
+      · exact hL.lay.apart y _ hy (ent_slots (K := K) hm1 hm16 (by decide)) (hne 2 (by decide) (by decide))
+      · exact hL.lay.apart y _ hy (ent_slots (K := K) hm1 hm16 (by decide)) (hne 3 (by decide) (by decide))
+      · exact hL.lay.apart y _ hy (ent_slots (K := K) hm1 hm16 (by decide)) (hne 4 (by decide) (by decide)))
+      (by have := hL.lay.le y hy; omega_arith)
+  refine ⟨⟨st.of_keepRegs k' (by decide), kt.trans k', (Ut.trans U').mono fun w hw => ?_,
+    by rw [x', show 17 - j + 1 = 17 - (j - 1) by omega_arith], c', fun m h1 h2 c hc2 hc5 => ?_,
+    fun y hy hne => ?_⟩, z'⟩
   · rcases List.mem_append.mp hw with hw | hw
     · exact hw
-    · rw [List.mem_singleton.mp hw]; exact mem_jwW_ws zw
-  · rcases Nat.lt_or_ge j i with hj' | hj'
-    · rw [same _ (ent_slots (K := K) (by omega_arith) (by omega_arith) (by omega_arith))
-        (ent_ne hL (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith))]
-      exact vt j hj'
-    · obtain rfl : j = i := by omega_arith
-      exact eu
-  · rw [same y hy (hne _ (by omega_arith))]
-    exact et y hy fun j hj => hne j (by omega_arith)
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl | rfl <;> exact mem_jwW_ws (ent_ws (K := K) hm1 hm16 (by decide))
+  · rcases Nat.lt_or_ge m (17 - j) with hm | hm
+    · rw [apart _ (ent_slots (K := K) h1 (by omega_arith) (by omega_arith)) fun c' _ hc' =>
+        ent_ne hL h1 hm1 (by omega_arith) hc' (Or.inl (by omega_arith))]
+      exact vt m h1 hm c hc2 hc5
+    · obtain rfl : m = 17 - j := by omega_arith
+      exact w' c hc2 hc5
+  · rw [apart y hy fun c hc2 hc5 => hne (17 - j) hm1 (by omega_arith) c hc2 hc5]
+    exact et y hy fun m h1 h2 c hc2 hc5 => hne m h1 (by omega_arith) c hc2 hc5
 
 /-! ## The table -/
 
@@ -749,23 +905,19 @@ theorem normA_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (
   rw [JacWinCfg.normA]
   simp only [Code.inline]
   refine normXY_ok hL hp hC hI hs hM hT fun v sv kv Uv Mv dv => ?_
-  refine WP.mono (onesJ_ok hL (x := K.one) (Nat.lt_trans hone_lt hpn) 48 (Nat.le_refl _) v sv)
-    fun w ⟨sw, kw, Uw, ow, ew⟩ => ?_
-  obtain c1 : ∀ r ∈ [Reg.rax], r ∈ invClob K.M.n := by
-    intro r hr; simp only [List.mem_singleton] at hr; subst hr; simp [invClob, powClob, clob]
+  rw [JacWinCfg.ones]
+  simp only [Code.inline]
+  refine WP.mono (onesL_ok hL sv (Nat.lt_trans hone_lt hpn)) fun w ⟨sw, kw, Uw, one3, ew⟩ => ?_
+  obtain c1 : ∀ r ∈ [Reg.rax, Reg.rcx, Reg.rdx], r ∈ invClob K.M.n := by
+    intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl <;> simp [invClob, powClob, clob]
   obtain U : Unch base (jwW K ++ IW) s.mem w.mem :=
     (Uv.trans Uw).mono fun x hx => by
       simp only [List.mem_append] at hx ⊢; rcases hx with (hx | hx) | hx <;> simp [hx]
-  -- `Z`, `Z²`, `Z³` one.
-  obtain one3 : ∀ m, 1 ≤ m → m ≤ 16 → ∀ c, 2 ≤ c → c < 5 → wordsVal w.mem base (K.ent m c) K.M.n = K.one :=
-    fun m h1 h16 c h2 h5 => by
-      obtain e := ow (3 * (m - 1) + (c - 2)) (by omega_arith)
-      rwa [show (3 * (m - 1) + (c - 2)) / 3 + 1 = m by omega_arith,
-        show 2 + (3 * (m - 1) + (c - 2)) % 3 = c by omega_arith] at e
   obtain xy : ∀ m, 1 ≤ m → m ≤ 16 → ∀ c < 2, wordsVal w.mem base (K.ent m c) K.M.n =
       wordsVal v.mem base (K.ent m c) K.M.n := fun m h1 h16 c hc =>
-    ew _ (ent_slots (K := K) h1 h16 (by omega_arith)) fun j hj =>
-      ent_ne hL h1 (by omega_arith) (by omega_arith) (by omega_arith) (Or.inr (by omega_arith))
+    ew _ (ent_slots (K := K) h1 h16 (by omega_arith)) fun _ h1' _ _ h2' h5' =>
+      ent_ne hL h1 h1' (by omega_arith) h5' (Or.inr (by omega_arith))
   refine ⟨sw, kv.trans (kw.mono c1), U,
     Mv.unch Uw (hL.w_mo Mv) hn, fun m h1 h16 => ?_, fun m h1 h16 => one3 m h1 h16 2 (by decide) (by decide)⟩
   obtain ⟨l0, l1, J⟩ := dv m h1 h16
