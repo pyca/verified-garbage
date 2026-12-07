@@ -411,7 +411,7 @@ theorem CT_eq (K : KemLay) (s₀ : State) : CT K s₀ = bytesAt s₀.mem (BitVec
 /-! ## ML-KEM-768 -/
 
 theorem pre_of {s : State} (h : (Proof.MlKem.Scrubbed.decapsBodyContract Arm.abi 8).pre s) : Pre kl768 s := by
-  sig_pre [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+  sig_pre [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val] at h
   obtain ⟨h0, h1, h2, h3, d1, d2, d3, d4, d5, b1, b2, b3, b4, f1, f2, f3, f4⟩ := h
   exact ⟨kl768_wf, kl768_calls, h0, h1, h2, h3, d1, d2, d3, d4, d5, b1, b2, b3, b4, f1, f2, f3, f4⟩
@@ -420,7 +420,7 @@ theorem post_of {s₀ s : State} (h0 : s.gpr .r0 = if okEnc kl768.k (ρD kl768 s
     (hkey : bytesAt s.mem (State.addr (pKey s₀)) 32 =
       if CT kl768 s₀ = C2 kl768 s₀ then K1 kl768 s₀ else KB kl768 s₀) :
     (Proof.MlKem.Scrubbed.decapsBodyContract Arm.abi 8).post s₀ s := by
-  sig_post [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+  sig_post [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val]
   have e0 : bytesAt s₀.mem (BitVec.setWidth 64 (s₀.gpr .r0)) 2400 = DK kl768 s₀ := (DK_eq kl768 s₀).symm
   have e1 : bytesAt s₀.mem (BitVec.setWidth 64 (s₀.gpr .r1)) 1088 = CT kl768 s₀ := (CT_eq kl768 s₀).symm
@@ -446,7 +446,7 @@ theorem verified : Verified Arm.target Impl.MlKem.Arm.decaps (Proof.MlKem.Scrubb
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
   · obtain ⟨t, s', he, hpres, hsp, h0, hkey⟩ := correct (pre_of hs)
     exact ⟨t, s', he, ⟨hpres, hsp⟩, post_of h0 hkey⟩
-  · sig_pub [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+  · sig_pub [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
     obtain ⟨hsp, hl, h0, h1, h2, h3⟩ := hpub
     have hr : ρD kl768 s₁ = ρD kl768 s₂ := by
@@ -455,7 +455,7 @@ theorem verified : Verified Arm.target Impl.MlKem.Arm.decaps (Proof.MlKem.Scrubb
       exact (List.map_inj_right (fun x y (e : x.toNat = y.toNat) => BitVec.eq_of_toNat_eq e)).mp hl
     exact (all_ct ⟨pre_of h₁, pre_of h₂, hsp, h0, h1, h2, h3, hr⟩ s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
   · refine ⟨satState, ?_⟩
-    sig_sat_check [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, Arm.abi, Arm.argRegs,
+    sig_sat_check [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, Arm.abi, Arm.argRegs,
       Arm.reduceClassify, Arm.Loc.val]
 
 end VG.Proof.MlKem.Arm.Decaps
@@ -700,7 +700,7 @@ theorem outcome {K : KemLay} (hK : K.WF) (s₀ : State) :
 /-! ## ML-KEM-768 -/
 
 theorem pre_of {s : State} (h : (Proof.MlKem.Scrubbed.keyGenBodyContract Arm.abi 8).pre s) : Pre kl768 s := by
-  sig_pre [Proof.MlKem.Scrubbed.keyGenBodyContract, Spec.MlKem.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+  sig_pre [Proof.MlKem.Scrubbed.keyGenBodyContract, Proof.MlKem.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val] at h
   obtain ⟨h0, -, h1, h2, d1, d2, d3, d4, d5, d6, b1, b2, b3, b4, f1, f2, f3, f4⟩ := h
   exact ⟨kl768_wf, kl768_calls, h0, h1, h2, d1, d2, d3, d4, d5, d6, b1, b2, b3, b4, f1, f2, f3, f4⟩
@@ -709,7 +709,7 @@ theorem post_of {s₀ s : State} (h0 : s.gpr .r0 = if okK kl768 s₀ kl768.k the
     (hek : bytesAt s.mem (State.addr (pEk s₀)) 1184 = EK kl768 s₀)
     (hdk : bytesAt s.mem (State.addr (pDk s₀)) 2400 = DK kl768 s₀) :
     (Proof.MlKem.Scrubbed.keyGenBodyContract Arm.abi 8).post s₀ s := by
-  sig_post [Proof.MlKem.Scrubbed.keyGenBodyContract, Spec.MlKem.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+  sig_post [Proof.MlKem.Scrubbed.keyGenBodyContract, Proof.MlKem.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val]
   rw [setWidth_append32, h0]
   have e1 : bytesAt s.mem (BitVec.setWidth 64 (s₀.gpr .r1)) 1184 = EK kl768 s₀ := hek
@@ -736,14 +736,14 @@ theorem verified : Verified Arm.target Impl.MlKem.Arm.keygen (Proof.MlKem.Scrubb
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
   · obtain ⟨t, s', he, hpres, hsp, h0, hek, hdk⟩ := correct (pre_of hs)
     exact ⟨t, s', he, ⟨hpres, hsp⟩, post_of h0 hek hdk⟩
-  · sig_pub [Proof.MlKem.Scrubbed.keyGenBodyContract, Spec.MlKem.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+  · sig_pub [Proof.MlKem.Scrubbed.keyGenBodyContract, Proof.MlKem.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
     obtain ⟨hsp, hl, h0, h1, h2, h3⟩ := hpub
     have hr : ρ₀ kl768 s₁ = ρ₀ kl768 s₂ :=
       (List.map_inj_right (fun x y (e : x.toNat = y.toNat) => BitVec.eq_of_toNat_eq e)).mp hl
     exact (all_ct ⟨pre_of h₁, pre_of h₂, hsp, h0, h1, h2, h3, hr⟩ s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
   · refine ⟨satState, ?_⟩
-    sig_sat_check [Proof.MlKem.Scrubbed.keyGenBodyContract, Spec.MlKem.keyGenSig, Arm.abi, Arm.argRegs,
+    sig_sat_check [Proof.MlKem.Scrubbed.keyGenBodyContract, Proof.MlKem.keyGenSig, Arm.abi, Arm.argRegs,
       Arm.reduceClassify, Arm.Loc.val]
 
 end VG.Proof.MlKem.Arm.KeyGen
@@ -1246,7 +1246,7 @@ open VG.Proof.MlKem.Arm.Enc
 open VG.Proof.MlKem.Arm.KeyGen hiding pre_of post_of satState verified
 
 theorem pre_of {s : State} (h : (Proof.MlKem.Scrubbed.keyGen1024BodyContract Arm.abi 8).pre s) : Pre kl1024 s := by
-  sig_pre [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Spec.MlKem1024.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+  sig_pre [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Proof.MlKem1024.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val] at h
   obtain ⟨h0, -, h1, h2, d1, d2, d3, d4, d5, d6, b1, b2, b3, b4, f1, f2, f3, f4⟩ := h
   exact ⟨kl1024_wf, kl1024_calls, h0, h1, h2, d1, d2, d3, d4, d5, d6, b1, b2, b3, b4, f1, f2, f3, f4⟩
@@ -1255,7 +1255,7 @@ theorem post_of {s₀ s : State} (h0 : s.gpr .r0 = if okK kl1024 s₀ kl1024.k t
     (hek : bytesAt s.mem (State.addr (pEk s₀)) 1568 = EK kl1024 s₀)
     (hdk : bytesAt s.mem (State.addr (pDk s₀)) 3168 = DK kl1024 s₀) :
     (Proof.MlKem.Scrubbed.keyGen1024BodyContract Arm.abi 8).post s₀ s := by
-  sig_post [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Spec.MlKem1024.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+  sig_post [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Proof.MlKem1024.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val]
   rw [setWidth_append32, h0]
   have e1 : bytesAt s.mem (BitVec.setWidth 64 (s₀.gpr .r1)) 1568 = EK kl1024 s₀ := hek
@@ -1283,14 +1283,14 @@ theorem verified :
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
   · obtain ⟨t, s', he, hpres, hsp, h0, hek, hdk⟩ := correct (pre_of hs)
     exact ⟨t, s', he, ⟨hpres, hsp⟩, post_of h0 hek hdk⟩
-  · sig_pub [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Spec.MlKem1024.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+  · sig_pub [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Proof.MlKem1024.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
     obtain ⟨hsp, hl, h0, h1, h2, h3⟩ := hpub
     have hr : ρ₀ kl1024 s₁ = ρ₀ kl1024 s₂ :=
       (List.map_inj_right (fun x y (e : x.toNat = y.toNat) => BitVec.eq_of_toNat_eq e)).mp hl
     exact (all_ct ⟨pre_of h₁, pre_of h₂, hsp, h0, h1, h2, h3, hr⟩ s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
   · refine ⟨satState, ?_⟩
-    sig_sat_check [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Spec.MlKem1024.keyGenSig, Arm.abi, Arm.argRegs,
+    sig_sat_check [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Proof.MlKem1024.keyGenSig, Arm.abi, Arm.argRegs,
       Arm.reduceClassify, Arm.Loc.val]
 
 end VG.Proof.MlKem1024.Arm.KeyGen
@@ -1474,7 +1474,7 @@ open VG.Proof.MlKem.Arm.Enc
 open VG.Proof.MlKem.Arm.Decaps hiding pre_of post_of satState verified
 
 theorem pre_of {s : State} (h : (Proof.MlKem.Scrubbed.decaps1024BodyContract Arm.abi 8).pre s) : Pre kl1024 s := by
-  sig_pre [Proof.MlKem.Scrubbed.decaps1024BodyContract, Spec.MlKem1024.decapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+  sig_pre [Proof.MlKem.Scrubbed.decaps1024BodyContract, Proof.MlKem1024.decapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val] at h
   obtain ⟨h0, h1, h2, h3, d1, d2, d3, d4, d5, b1, b2, b3, b4, f1, f2, f3, f4⟩ := h
   exact ⟨kl1024_wf, kl1024_calls, h0, h1, h2, h3, d1, d2, d3, d4, d5, b1, b2, b3, b4, f1, f2, f3, f4⟩
@@ -1483,7 +1483,7 @@ theorem post_of {s₀ s : State} (h0 : s.gpr .r0 = if okEnc kl1024.k (ρD kl1024
     (hkey : bytesAt s.mem (State.addr (pKey s₀)) 32 =
       if CT kl1024 s₀ = C2 kl1024 s₀ then K1 kl1024 s₀ else KB kl1024 s₀) :
     (Proof.MlKem.Scrubbed.decaps1024BodyContract Arm.abi 8).post s₀ s := by
-  sig_post [Proof.MlKem.Scrubbed.decaps1024BodyContract, Spec.MlKem1024.decapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+  sig_post [Proof.MlKem.Scrubbed.decaps1024BodyContract, Proof.MlKem1024.decapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val]
   have e0 : bytesAt s₀.mem (BitVec.setWidth 64 (s₀.gpr .r0)) 3168 = DK kl1024 s₀ := (DK_eq kl1024 s₀).symm
   have e1 : bytesAt s₀.mem (BitVec.setWidth 64 (s₀.gpr .r1)) 1568 = CT kl1024 s₀ := (CT_eq kl1024 s₀).symm
@@ -1510,7 +1510,7 @@ theorem verified :
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
   · obtain ⟨t, s', he, hpres, hsp, h0, hkey⟩ := correct (pre_of hs)
     exact ⟨t, s', he, ⟨hpres, hsp⟩, post_of h0 hkey⟩
-  · sig_pub [Proof.MlKem.Scrubbed.decaps1024BodyContract, Spec.MlKem1024.decapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+  · sig_pub [Proof.MlKem.Scrubbed.decaps1024BodyContract, Proof.MlKem1024.decapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
     obtain ⟨hsp, hl, h0, h1, h2, h3⟩ := hpub
     have hr : ρD kl1024 s₁ = ρD kl1024 s₂ := by
@@ -1519,7 +1519,7 @@ theorem verified :
       exact (List.map_inj_right (fun x y (e : x.toNat = y.toNat) => BitVec.eq_of_toNat_eq e)).mp hl
     exact (all_ct ⟨pre_of h₁, pre_of h₂, hsp, h0, h1, h2, h3, hr⟩ s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
   · refine ⟨satState, ?_⟩
-    sig_sat_check [Proof.MlKem.Scrubbed.decaps1024BodyContract, Spec.MlKem1024.decapsSig, Arm.abi, Arm.argRegs,
+    sig_sat_check [Proof.MlKem.Scrubbed.decaps1024BodyContract, Proof.MlKem1024.decapsSig, Arm.abi, Arm.argRegs,
       Arm.reduceClassify, Arm.Loc.val]
 
 end VG.Proof.MlKem1024.Arm.Decaps
@@ -1596,7 +1596,7 @@ theorem keyGen_wipe {body : Prog isa}
     (hd : armStack body ≤ 8)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenBodyContract abi 24).pre s) :
     Verified target (Impl.MlKem.Arm.Wipe.wiped .r3 32768 "vg_mlkem768_keygen" body) (Scrubbed.keyGenContract abi 24) :=
-  Verified.callWipe' (ps₁ := Spec.MlKem.keyGenSig.params.dropLast) (ps₂ := []) (i := 3) (stack := 8) h Proof.Zeroize.Arm.verified
+  Verified.callWipe' (ps₁ := Proof.MlKem.keyGenSig.params.dropLast) (ps₂ := []) (i := 3) (stack := 8) h Proof.Zeroize.Arm.verified
     (by decide) (by decide) (by decide) rfl rfl (by decide) (by decide) (by decide) hd zeroize_stack (Nat.zero_le _)
     (by
       intro vs m₁ m₂ _ _ h
@@ -1604,7 +1604,7 @@ theorem keyGen_wipe {body : Prog isa}
     (by
       intro vs m₁ m₂ m' x hlen hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Proof.MlKem.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₁ m' x at h
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₂ m' x
@@ -1616,7 +1616,7 @@ theorem keyGen_wipe {body : Prog isa}
     (by
       intro vs m m₁ m₂ x hlen hpw hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Proof.MlKem.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul, List.getD_cons_succ, List.getD_cons_zero] at hb
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₁ x at h
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₂ x
@@ -1631,7 +1631,7 @@ theorem keyGen_wipe {body : Prog isa}
     (by
       intro vs m₁ m₂ hlen hb
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Proof.MlKem.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₁ = Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₂
       dsimp only [Curry.apply, ArgWord.ofRaw]
@@ -1745,7 +1745,7 @@ theorem decaps_wipe {body : Prog isa}
     (hd : armStack body ≤ 8)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.decapsBodyContract abi 24).pre s) :
     Verified target (Impl.MlKem.Arm.Wipe.wiped .r3 32768 "vg_mlkem768_decaps" body) (Scrubbed.decapsContract abi 24) :=
-  Verified.callWipe' (ps₁ := Spec.MlKem.decapsSig.params.dropLast) (ps₂ := []) (i := 3) (stack := 8) h Proof.Zeroize.Arm.verified
+  Verified.callWipe' (ps₁ := Proof.MlKem.decapsSig.params.dropLast) (ps₂ := []) (i := 3) (stack := 8) h Proof.Zeroize.Arm.verified
     (by decide) (by decide) (by decide) rfl rfl (by decide) (by decide) (by decide) hd zeroize_stack (Nat.zero_le _)
     (by
       intro vs m₁ m₂ _ _ h
@@ -1753,7 +1753,7 @@ theorem decaps_wipe {body : Prog isa}
     (by
       intro vs m₁ m₂ m' x hlen hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Proof.MlKem.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₁ m' x at h
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₂ m' x
@@ -1764,7 +1764,7 @@ theorem decaps_wipe {body : Prog isa}
     (by
       intro vs m m₁ m₂ x hlen hpw hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Proof.MlKem.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul, List.getD_cons_succ, List.getD_cons_zero] at hb
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₁ x at h
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₂ x
@@ -1777,7 +1777,7 @@ theorem decaps_wipe {body : Prog isa}
     (by
       intro vs m₁ m₂ hlen hb
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Proof.MlKem.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₁ = Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₂
       dsimp only [Curry.apply, ArgWord.ofRaw]
@@ -1789,7 +1789,7 @@ theorem keyGen1024_wipe {body : Prog isa}
     (hd : armStack body ≤ 8)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGen1024BodyContract abi 24).pre s) :
     Verified target (Impl.MlKem.Arm.Wipe.wiped .r3 49152 "vg_mlkem1024_keygen" body) (Scrubbed.keyGen1024Contract abi 24) :=
-  Verified.callWipe' (ps₁ := Spec.MlKem1024.keyGenSig.params.dropLast) (ps₂ := []) (i := 3) (stack := 8) h Proof.Zeroize.Arm.verified
+  Verified.callWipe' (ps₁ := Proof.MlKem1024.keyGenSig.params.dropLast) (ps₂ := []) (i := 3) (stack := 8) h Proof.Zeroize.Arm.verified
     (by decide) (by decide) (by decide) rfl rfl (by decide) (by decide) (by decide) hd zeroize_stack (Nat.zero_le _)
     (by
       intro vs m₁ m₂ _ _ h
@@ -1797,7 +1797,7 @@ theorem keyGen1024_wipe {body : Prog isa}
     (by
       intro vs m₁ m₂ m' x hlen hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Proof.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₁ m' x at h
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₂ m' x
@@ -1809,7 +1809,7 @@ theorem keyGen1024_wipe {body : Prog isa}
     (by
       intro vs m m₁ m₂ x hlen hpw hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Proof.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul, List.getD_cons_succ, List.getD_cons_zero] at hb
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₁ x at h
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₂ x
@@ -1824,7 +1824,7 @@ theorem keyGen1024_wipe {body : Prog isa}
     (by
       intro vs m₁ m₂ hlen hb
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Proof.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₁ = Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₂
       dsimp only [Curry.apply, ArgWord.ofRaw]
@@ -1938,7 +1938,7 @@ theorem decaps1024_wipe {body : Prog isa}
     (hd : armStack body ≤ 8)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.decaps1024BodyContract abi 24).pre s) :
     Verified target (Impl.MlKem.Arm.Wipe.wiped .r3 49152 "vg_mlkem1024_decaps" body) (Scrubbed.decaps1024Contract abi 24) :=
-  Verified.callWipe' (ps₁ := Spec.MlKem1024.decapsSig.params.dropLast) (ps₂ := []) (i := 3) (stack := 8) h Proof.Zeroize.Arm.verified
+  Verified.callWipe' (ps₁ := Proof.MlKem1024.decapsSig.params.dropLast) (ps₂ := []) (i := 3) (stack := 8) h Proof.Zeroize.Arm.verified
     (by decide) (by decide) (by decide) rfl rfl (by decide) (by decide) (by decide) hd zeroize_stack (Nat.zero_le _)
     (by
       intro vs m₁ m₂ _ _ h
@@ -1946,7 +1946,7 @@ theorem decaps1024_wipe {body : Prog isa}
     (by
       intro vs m₁ m₂ m' x hlen hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Proof.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₁ m' x at h
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₂ m' x
@@ -1957,7 +1957,7 @@ theorem decaps1024_wipe {body : Prog isa}
     (by
       intro vs m m₁ m₂ x hlen hpw hb h
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Proof.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul, List.getD_cons_succ, List.getD_cons_zero] at hb
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₁ x at h
       change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₂ x
@@ -1970,7 +1970,7 @@ theorem decaps1024_wipe {body : Prog isa}
     (by
       intro vs m₁ m₂ hlen hb
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Proof.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₁ = Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₂
       dsimp only [Curry.apply, ArgWord.ofRaw]
@@ -1991,7 +1991,7 @@ theorem decaps1024_stack : armStack Impl.MlKem1024.Arm.decaps1024 ≤ 8 := by de
 
 theorem keyGen_sat : ∃ s, (Proof.MlKem.Scrubbed.keyGenBodyContract abi 24).pre s := by
   refine ⟨Proof.MlKem.Arm.KeyGen.satState, ?_⟩
-  sig_sat_check [Proof.MlKem.Scrubbed.keyGenBodyContract, Spec.MlKem.keyGenSig, Arm.abi, Arm.argRegs,
+  sig_sat_check [Proof.MlKem.Scrubbed.keyGenBodyContract, Proof.MlKem.keyGenSig, Arm.abi, Arm.argRegs,
     Arm.reduceClassify, Arm.Loc.val]
 
 theorem encaps_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsBodyContract abi 32).pre s := by
@@ -2020,12 +2020,12 @@ theorem encapsH_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract abi 32).p
 
 theorem decaps_sat : ∃ s, (Proof.MlKem.Scrubbed.decapsBodyContract abi 24).pre s := by
   refine ⟨Proof.MlKem.Arm.Decaps.satState, ?_⟩
-  sig_sat_check [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, Arm.abi, Arm.argRegs,
+  sig_sat_check [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, Arm.abi, Arm.argRegs,
     Arm.reduceClassify, Arm.Loc.val]
 
 theorem keyGen1024_sat : ∃ s, (Proof.MlKem.Scrubbed.keyGen1024BodyContract abi 24).pre s := by
   refine ⟨Proof.MlKem1024.Arm.KeyGen.satState, ?_⟩
-  sig_sat_check [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Spec.MlKem1024.keyGenSig, Arm.abi, Arm.argRegs,
+  sig_sat_check [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Proof.MlKem1024.keyGenSig, Arm.abi, Arm.argRegs,
     Arm.reduceClassify, Arm.Loc.val]
 
 theorem encaps1024_sat : ∃ s, (Proof.MlKem.Scrubbed.encaps1024BodyContract abi 32).pre s := by
@@ -2040,7 +2040,7 @@ theorem encapsH1024_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract a
 
 theorem decaps1024_sat : ∃ s, (Proof.MlKem.Scrubbed.decaps1024BodyContract abi 24).pre s := by
   refine ⟨Proof.MlKem1024.Arm.Decaps.satState, ?_⟩
-  sig_sat_check [Proof.MlKem.Scrubbed.decaps1024BodyContract, Spec.MlKem1024.decapsSig, Arm.abi, Arm.argRegs,
+  sig_sat_check [Proof.MlKem.Scrubbed.decaps1024BodyContract, Proof.MlKem1024.decapsSig, Arm.abi, Arm.argRegs,
     Arm.reduceClassify, Arm.Loc.val]
 
 /-! ## The functions -/

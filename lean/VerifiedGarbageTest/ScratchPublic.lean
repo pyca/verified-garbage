@@ -5,6 +5,7 @@ import VerifiedGarbage.Spec.AesEcb.Contract
 import VerifiedGarbage.Spec.Cbc.Contract
 import VerifiedGarbage.Spec.MlKem.Contract1024
 import VerifiedGarbage.Spec.MlKem.EncapsH
+import VerifiedGarbage.Spec.MlKem.Matrix
 
 /-!
 # Which bytes of scratch are wiped is public (#6404)
@@ -50,13 +51,13 @@ example : Spec.AesEcb.encryptApi.publicOut = some Spec.AesEcb.scratchOut := rfl
 example : Spec.AesEcb.decryptApi.publicOut = some Spec.AesEcb.scratchOut := rfl
 example : Spec.Cbc.aesEncryptApi.publicOut = some Spec.Cbc.aesScratchOut := rfl
 example : Spec.Cbc.aesDecryptApi.publicOut = some Spec.Cbc.aesScratchOut := rfl
-example : Spec.MlKem.keyGenApi.publicOut = some Spec.MlKem.keyGenOut := rfl
+example : Spec.MlKem.keyGenMatrixApi.publicOut = some Spec.MlKem.keyGenMatrixOut := rfl
 example : Spec.MlKem.encapsApi.publicOut = some Spec.MlKem.encapsOut := rfl
 example : Spec.MlKem.encapsHApi.publicOut = some Spec.MlKem.encapsHOut := rfl
-example : Spec.MlKem.decapsApi.publicOut = some Spec.MlKem.decapsOut := rfl
-example : Spec.MlKem1024.keyGenApi.publicOut = some Spec.MlKem1024.keyGenOut := rfl
+example : Spec.MlKem.decapsMatrixApi.publicOut = some Spec.MlKem.decapsMatrixOut := rfl
+example : Spec.MlKem1024.keyGenMatrixApi.publicOut = some Spec.MlKem1024.keyGenMatrixOut := rfl
 example : Spec.MlKem1024.encapsApi.publicOut = some Spec.MlKem1024.encapsOut := rfl
 example : Spec.MlKem1024.encapsHApi.publicOut = some Spec.MlKem1024.encapsHOut := rfl
-example : Spec.MlKem1024.decapsApi.publicOut = some Spec.MlKem1024.decapsOut := rfl
+example : Spec.MlKem1024.decapsMatrixApi.publicOut = some Spec.MlKem1024.decapsMatrixOut := rfl
 
 end VG.Test.ScratchPublic
