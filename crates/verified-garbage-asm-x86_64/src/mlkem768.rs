@@ -332,7 +332,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem768_decaps_matrix_avx512(dk: *const
     core::arch::naked_asm!(
         r#".base64 "SI1kJPBIiUwkCA=="
 call {vg_mlkem768_decaps_matrix_body_avx512}
-.base64 "SIkEJEiLfCQIvgCAAAA="
+.base64 "SIkEJEiLfCQIvgBIAAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiNZCQQxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSI1kJPhMiRwkSI1kJNDF/n9EJBDzD38EJEiNZCQwSI1kJAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
@@ -475,7 +475,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem768_decaps_matrix_avx2(dk: *const [
     core::arch::naked_asm!(
         r#".base64 "SI1kJPBIiUwkCA=="
 call {vg_mlkem768_decaps_matrix_body_avx2}
-.base64 "SIkEJEiLfCQIvgCAAAA="
+.base64 "SIkEJEiLfCQIvgBIAAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiNZCQQxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI1kJNDF/n9EJBDzD38EJEiNZCQwSI1kJAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
@@ -618,7 +618,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem768_decaps_matrix_avx(dk: *const [u
     core::arch::naked_asm!(
         r#".base64 "SI1kJPBIiUwkCA=="
 call {vg_mlkem768_decaps_body}
-.base64 "SIkEJEiLfCQIvgCAAAA="
+.base64 "SIkEJEiLfCQIvgBIAAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiNZCQQxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI1kJNDF/n9EJBDzD38EJEiNZCQwSI1kJAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
@@ -745,7 +745,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem768_decaps_matrix(dk: *const [u8; 7
     core::arch::naked_asm!(
         r#".base64 "SI1kJPBIiUwkCA=="
 call {vg_mlkem768_decaps_body}
-.base64 "SIkEJEiLfCQIvgCAAAA="
+.base64 "SIkEJEiLfCQIvgBIAAA="
 call {vg_zeroize_core}
 .base64 "SIsEJEiNZCQQZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSI1kJPhMiRwkSI1kJNDzD39EJCDzD39EJBDzD38EJEiNZCQwSI1kJAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
