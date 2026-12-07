@@ -26,10 +26,8 @@ pub unsafe fn vg_sha3_224_update_auto(_dit: verified_garbage_cpu::Dit<'_>, state
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
-        let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::sha3::VG_SHA3_224_UPDATE_AVX512_FEATURES) }
-            || cpu.contains(crate::sha3::VG_SHA3_224_UPDATE_AVX512_FEATURES)
-        {
+        let _cpu = verified_garbage_cpu::detected();
+        if false {
             return crate::sha3::vg_sha3_224_update_avx512;
         }
         crate::sha3::vg_sha3_224_update
@@ -78,10 +76,8 @@ pub unsafe fn vg_sha3_224_finalize_auto(_dit: verified_garbage_cpu::Dit<'_>, sta
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
-        let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::sha3::VG_SHA3_224_FINALIZE_AVX512_FEATURES) }
-            || cpu.contains(crate::sha3::VG_SHA3_224_FINALIZE_AVX512_FEATURES)
-        {
+        let _cpu = verified_garbage_cpu::detected();
+        if false {
             return crate::sha3::vg_sha3_224_finalize_avx512;
         }
         crate::sha3::vg_sha3_224_finalize
@@ -129,10 +125,8 @@ pub unsafe fn vg_sha3_256_update_auto(_dit: verified_garbage_cpu::Dit<'_>, state
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
-        let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::sha3::VG_SHA3_256_UPDATE_AVX512_FEATURES) }
-            || cpu.contains(crate::sha3::VG_SHA3_256_UPDATE_AVX512_FEATURES)
-        {
+        let _cpu = verified_garbage_cpu::detected();
+        if false {
             return crate::sha3::vg_sha3_256_update_avx512;
         }
         crate::sha3::vg_sha3_256_update
@@ -181,10 +175,8 @@ pub unsafe fn vg_sha3_256_finalize_auto(_dit: verified_garbage_cpu::Dit<'_>, sta
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
-        let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::sha3::VG_SHA3_256_FINALIZE_AVX512_FEATURES) }
-            || cpu.contains(crate::sha3::VG_SHA3_256_FINALIZE_AVX512_FEATURES)
-        {
+        let _cpu = verified_garbage_cpu::detected();
+        if false {
             return crate::sha3::vg_sha3_256_finalize_avx512;
         }
         crate::sha3::vg_sha3_256_finalize
@@ -232,10 +224,8 @@ pub unsafe fn vg_sha3_384_update_auto(_dit: verified_garbage_cpu::Dit<'_>, state
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
-        let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::sha3::VG_SHA3_384_UPDATE_AVX512_FEATURES) }
-            || cpu.contains(crate::sha3::VG_SHA3_384_UPDATE_AVX512_FEATURES)
-        {
+        let _cpu = verified_garbage_cpu::detected();
+        if false {
             return crate::sha3::vg_sha3_384_update_avx512;
         }
         crate::sha3::vg_sha3_384_update
@@ -284,10 +274,8 @@ pub unsafe fn vg_sha3_384_finalize_auto(_dit: verified_garbage_cpu::Dit<'_>, sta
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
-        let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::sha3::VG_SHA3_384_FINALIZE_AVX512_FEATURES) }
-            || cpu.contains(crate::sha3::VG_SHA3_384_FINALIZE_AVX512_FEATURES)
-        {
+        let _cpu = verified_garbage_cpu::detected();
+        if false {
             return crate::sha3::vg_sha3_384_finalize_avx512;
         }
         crate::sha3::vg_sha3_384_finalize
@@ -335,10 +323,8 @@ pub unsafe fn vg_sha3_512_update_auto(_dit: verified_garbage_cpu::Dit<'_>, state
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
-        let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::sha3::VG_SHA3_512_UPDATE_AVX512_FEATURES) }
-            || cpu.contains(crate::sha3::VG_SHA3_512_UPDATE_AVX512_FEATURES)
-        {
+        let _cpu = verified_garbage_cpu::detected();
+        if false {
             return crate::sha3::vg_sha3_512_update_avx512;
         }
         crate::sha3::vg_sha3_512_update
@@ -387,10 +373,8 @@ pub unsafe fn vg_sha3_512_finalize_auto(_dit: verified_garbage_cpu::Dit<'_>, sta
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
-        let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::sha3::VG_SHA3_512_FINALIZE_AVX512_FEATURES) }
-            || cpu.contains(crate::sha3::VG_SHA3_512_FINALIZE_AVX512_FEATURES)
-        {
+        let _cpu = verified_garbage_cpu::detected();
+        if false {
             return crate::sha3::vg_sha3_512_finalize_avx512;
         }
         crate::sha3::vg_sha3_512_finalize
@@ -438,10 +422,8 @@ pub unsafe fn vg_shake128_update_auto(_dit: verified_garbage_cpu::Dit<'_>, state
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
-        let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::sha3::VG_SHAKE128_UPDATE_AVX512_FEATURES) }
-            || cpu.contains(crate::sha3::VG_SHAKE128_UPDATE_AVX512_FEATURES)
-        {
+        let _cpu = verified_garbage_cpu::detected();
+        if false {
             return crate::sha3::vg_shake128_update_avx512;
         }
         crate::sha3::vg_shake128_update
@@ -487,10 +469,8 @@ pub unsafe fn vg_shake128_finalize_auto(_dit: verified_garbage_cpu::Dit<'_>, sta
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
-        let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::sha3::VG_SHAKE128_FINALIZE_AVX512_FEATURES) }
-            || cpu.contains(crate::sha3::VG_SHAKE128_FINALIZE_AVX512_FEATURES)
-        {
+        let _cpu = verified_garbage_cpu::detected();
+        if false {
             return crate::sha3::vg_shake128_finalize_avx512;
         }
         crate::sha3::vg_shake128_finalize
@@ -538,10 +518,8 @@ pub unsafe fn vg_shake128_squeeze_auto(_dit: verified_garbage_cpu::Dit<'_>, stat
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
-        let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::sha3::VG_SHAKE128_SQUEEZE_AVX512_FEATURES) }
-            || cpu.contains(crate::sha3::VG_SHAKE128_SQUEEZE_AVX512_FEATURES)
-        {
+        let _cpu = verified_garbage_cpu::detected();
+        if false {
             return crate::sha3::vg_shake128_squeeze_avx512;
         }
         crate::sha3::vg_shake128_squeeze
@@ -587,10 +565,8 @@ pub unsafe fn vg_shake256_finalize_auto(_dit: verified_garbage_cpu::Dit<'_>, sta
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
-        let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::sha3::VG_SHAKE256_FINALIZE_AVX512_FEATURES) }
-            || cpu.contains(crate::sha3::VG_SHAKE256_FINALIZE_AVX512_FEATURES)
-        {
+        let _cpu = verified_garbage_cpu::detected();
+        if false {
             return crate::sha3::vg_shake256_finalize_avx512;
         }
         crate::sha3::vg_shake256_finalize
@@ -638,10 +614,8 @@ pub unsafe fn vg_shake256_squeeze_auto(_dit: verified_garbage_cpu::Dit<'_>, stat
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
-        let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::sha3::VG_SHAKE256_SQUEEZE_AVX512_FEATURES) }
-            || cpu.contains(crate::sha3::VG_SHAKE256_SQUEEZE_AVX512_FEATURES)
-        {
+        let _cpu = verified_garbage_cpu::detected();
+        if false {
             return crate::sha3::vg_shake256_squeeze_avx512;
         }
         crate::sha3::vg_shake256_squeeze
