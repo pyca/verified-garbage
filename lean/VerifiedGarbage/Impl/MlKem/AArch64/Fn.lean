@@ -54,11 +54,11 @@ def keyGenM (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog i
 
 /-- `vg_mlkem768_encaps`. -/
 def encaps (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  scrubOfC 192 32 (Wipe.encaps sfx c.name (perms sha3) (Kem16P.encaps (via := true) sha3 (FixedHash.code c) (prf c) lay768))
+  scrubOfC 192 32 (Wipe.encaps sfx c.name (perms sha3) (Kem16P.encapsG (via := true) sha3 (prf c) lay768))
 
 /-- `vg_mlkem768_encaps_h`. -/
 def encapsH (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  scrubOfC 192 32 (Wipe.encapsH sfx c.name (perms sha3) (Kem16P.encapsH (via := true) sha3 (FixedHash.code c) (prf c) lay768))
+  scrubOfC 192 32 (Wipe.encapsH sfx c.name (perms sha3) (Kem16P.encapsHG (via := true) sha3 (prf c) lay768))
 
 /-- `vg_mlkem768_decaps`. -/
 def decaps (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=

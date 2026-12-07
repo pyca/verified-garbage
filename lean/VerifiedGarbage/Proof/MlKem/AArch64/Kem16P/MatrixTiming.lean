@@ -352,10 +352,10 @@ theorem apart_of {s₀ s : State} (hp : Pre P L s₀) {N₀ : Nat} (hN : N₀ + 
 
 /-- A pair computing PRF outputs `N₀`, …, `N₀ + m - 1`. -/
 theorem prfPair_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L τ)
-    (hk : Stk128 P L σ) (hk' : Stk128 P L τ) (sm : Same L M σ τ) {ρ : List Byte} {i N₀ m : Nat}
-    (he : 2 * i + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 12) (hm : m ≤ 3) :
-    RelCT isa (PRel P L σ τ ρ (2 * i) N₀) (Impl.MlKem.AArch64.Kem16P.pairP sha3 SB SS AH RB (TP P) P (2 * i) N₀ m)
-      (PRel P L σ τ ρ (2 * i + 2) (N₀ + m)) := by
+    (hk : Stk128 P L σ) (hk' : Stk128 P L τ) (sm : Same L M σ τ) {ρ : List Byte} {e N₀ m : Nat}
+    (he : e + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 12) (hm : m ≤ 3) :
+    RelCT isa (PRel P L σ τ ρ e N₀) (Impl.MlKem.AArch64.Kem16P.pairP sha3 SB SS AH RB (TP P) P e N₀ m)
+      (PRel P L σ τ ρ (e + 2) (N₀ + m)) := by
   intro s u tr ur t v h et eu
   obtain ⟨⟨mσ, h₁⟩, ⟨mτ, h₂⟩, t₁, t₂, sh⟩ := h
   have hw := hp.wf
@@ -365,23 +365,23 @@ theorem prfPair_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) 
     simp only [Impl.MlKem.AArch64.Kem16P.bufOff]; lom
   have hf := hw.facts
   have hkk : P.k * P.k ≤ 16 := hf.2.2.1
-  have hoa : AH + 1024 * (2 * i) < 65536 := by simp only [KEM.AH]; omega_using [he, hkk]
-  have hob : AH + 1024 * (2 * i + 1) < 65536 := by simp only [KEM.AH]; omega_using [he, hkk]
+  have hoa : AH + 1024 * e < 65536 := by simp only [KEM.AH]; omega_using [he, hkk]
+  have hob : AH + 1024 * (e + 1) < 65536 := by simp only [KEM.AH]; omega_using [he, hkk]
   have ps := pair_input hp he h₁.b.kb t₁.t
   have hs := prf_input hp hk he hN h₁.b.kb t₁
   have pu := pair_input hq he h₂.b.kb t₂.t
   have hu := prf_input hq hk' he hN h₂.b.kb t₂
   have ba : ∀ o, sA L σ o = sA L τ o := fun o => congrArg (fun b => b + BitVec.ofNat 64 o) sm.base
   have aa : ∀ i, aP L σ i = aP L τ i := fun i => ba _
-  rw [← ba SS, ← ba SB, ← aa (2 * i), ← aa (2 * i + 1), ← sh] at pu
-  rw [← aa (2 * i), ← aa (2 * i + 1), ← ba SS, ← ba RB, ← ba (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N₀), ← sh,
+  rw [← ba SS, ← ba SB, ← aa e, ← aa (e + 1), ← sh] at pu
+  rw [← aa e, ← aa (e + 1), ← ba SS, ← ba RB, ← ba (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N₀), ← sh,
     ← sm.base] at hu
   have seeds : ∀ j, Paired.seedState s.mem (sA L σ SB) j P.k = Paired.seedState u.mem (sA L σ SB) j P.k := by
     intro j
     rw [Paired.seedState_eq _ _ (by lom) (by lom), Paired.seedState_eq _ _ (by lom) (by lom)]
     unfold Paired.seedBytes
     rw [h₁.b.rho, ba SB, h₂.b.rho]
-  have ct := pairPCode_relCT (sha3 := sha3) (w16 := true) P RB (TP P) (a := 2 * i) (m := m) (by omega_arith) hbo h4 (by decide) (by decide) hoa hob ps hs pu hu rfl (by decide) rfl (by rw [h₁.b.kb.sp, h₂.b.kb.sp, sm.sp]) (seeds _) (seeds _)
+  have ct := pairPCode_relCT (sha3 := sha3) (w16 := true) P RB (TP P) (a := e) (m := m) (by omega_arith) hbo h4 (by decide) (by decide) hoa hob ps hs pu hu rfl (by decide) rfl (by rw [h₁.b.kb.sp, h₂.b.kb.sp, sm.sp]) (seeds _) (seeds _)
   have ht := exec_post (paired_stepP (sha3 := sha3) hp hk he hN hm h₁ t₁) et
   have hv := exec_post (paired_stepP (sha3 := sha3) hq hk' he hN hm h₂ t₂) eu
   exact ⟨(ct _ _ _ _ _ _ ⟨rfl, rfl⟩ (pairP_exec (sha3 := sha3) et) (pairP_exec (sha3 := sha3) eu)).1, ⟨_, ht.1⟩, ⟨_, hv.1⟩, ht.2, hv.2,
@@ -399,10 +399,10 @@ theorem call_exec {name : String} {body : Prog isa} {s t : State} {tr : List Lea
 
 /-- A pair computing PRF outputs `N₀`, …, `N₀ + m - 1`. -/
 theorem prfPair_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L τ)
-    (hk : Stk128 P L σ) (hk' : Stk128 P L τ) (sm : Same L M σ τ) {ρ : List Byte} {i N₀ m : Nat}
-    (he : 2 * i + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 12) (hm : m ≤ 3) :
-    RelCT isa (PRel P L σ τ ρ (2 * i) N₀) (Impl.MlKem.AArch64.Kem16P.pairPCall sha3 SB SS AH RB (TP P) P (2 * i) N₀ m)
-      (PRel P L σ τ ρ (2 * i + 2) (N₀ + m)) := by
+    (hk : Stk128 P L σ) (hk' : Stk128 P L τ) (sm : Same L M σ τ) {ρ : List Byte} {e N₀ m : Nat}
+    (he : e + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 12) (hm : m ≤ 3) :
+    RelCT isa (PRel P L σ τ ρ e N₀) (Impl.MlKem.AArch64.Kem16P.pairPCall sha3 SB SS AH RB (TP P) P e N₀ m)
+      (PRel P L σ τ ρ (e + 2) (N₀ + m)) := by
   intro s u tr ur t v h et eu
   obtain ⟨⟨mσ, hs⟩, ⟨mτ, hu⟩, ts, tu, sym⟩ := h
   exact prfPair_relCT_inline (sha3 := sha3) hp hq hk hk' sm he hN hm _ _ _ _ _ _
