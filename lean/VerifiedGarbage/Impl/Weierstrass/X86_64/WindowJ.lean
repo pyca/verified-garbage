@@ -55,16 +55,13 @@ def seqRange (f : Nat → Prog isa) : Nat → Prog isa
   | 0 => .block []
   | i + 1 => .seq (seqRange f i) (f i)
 
-/-- `o = a [b]` for `b` a slot of the table, copied into `D.y` first: the
-operands of every product lie below the table, so that a product of nine
-words calls `vg_p521_mul_mod_p` (whose operands lie below its own working
-space) rather than being written out. -/
-def mulTb (o a b : Nat) : Prog isa :=
-  .seq (.block (copy K.M.n K.D.y b)) (fprogB K.M [.mul o a K.D.y])
+/-- `o = a [b]` for `b` a slot of the table: a product of nine words calls
+`vg_p521_mul_mod_p`, whose operands may lie above its own working space, as
+the table does. -/
+def mulTb (o a b : Nat) : Prog isa := fprogB K.M [.mul o a b]
 
-/-- `[x] = [x] d` for `x` a slot of the table, through `D.y`. -/
-def mulTx (x d : Nat) : Prog isa :=
-  .seq (.block (copy K.M.n K.D.y x)) <| .seq (fprogB K.M [.mul K.D.y K.D.y d]) (.block (copy K.M.n x K.D.y))
+/-- `[x] = [x] d` for `x` a slot of the table. -/
+def mulTx (x d : Nat) : Prog isa := fprogB K.M [.mul x x d]
 
 /-- `c_{i+2} = c_{i+1} Z_{i+2}`. -/
 def prodStep (i : Nat) : Prog isa := mulTb K (prodSl K (i + 2)) (prodSl K (i + 1)) (K.tblPt (i + 2)).z

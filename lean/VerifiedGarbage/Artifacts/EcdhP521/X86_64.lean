@@ -50,10 +50,15 @@ public def artifacts : List (Artifact X86_64.target) := [
       verified := Proof.Ecdh.X86_64.P521.exchangeIfma_scrubbed hasLaw.law hasLaw.inv hasLaw.prime hasLaw.killed
       spSafe := Proof.Ecdh.X86_64.P521.exchangeIfma_spSafe },
   Spec.Ecdh.P521.exchangeApi.artifact X86_64.target
-    { suffix := "_avx2"
+    { suffix := "_avx2_adx"
       code := Impl.Ecdh.X86_64.Fn.exchangeP521Avx2
       verified := Proof.Ecdh.X86_64.P521.exchangeAvx2_scrubbed hasLaw.law hasLaw.inv hasLaw.prime hasLaw.killed
       spSafe := Proof.Ecdh.X86_64.P521.exchangeAvx2_spSafe },
+  Spec.Ecdh.P521.exchangeApi.artifact X86_64.target
+    { suffix := "_avx2"
+      code := Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx
+      verified := Proof.Ecdh.X86_64.P521.NoAdx.exchangeAvx2_scrubbed hasLaw.law hasLaw.inv hasLaw.prime hasLaw.killed
+      spSafe := Proof.Ecdh.X86_64.P521.NoAdx.exchangeAvx2_spSafe },
   Spec.Ecdh.P521.exchangeApi.artifact X86_64.target
     { code := Impl.Ecdh.X86_64.Fn.exchangeP521
       verified := Proof.Ecdh.X86_64.P521.exchange_scrubbed hasLaw.law hasLaw.inv hasLaw.prime
