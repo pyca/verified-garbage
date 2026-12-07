@@ -25,6 +25,11 @@ def TB : Nat := 5888
 /-- A part of the code as a function of its own, which ECDH and verification share. -/
 def part (n : String) (c : Prog isa) : Prog isa := .call ("vg_p521_" ++ n ++ "_avx2") c
 
+/-- `part` for code whose scalar products are without BMI2 and ADX (`Mod.adx`): the parts that run them,
+`to_w` and `table_inv`, under names of their own. -/
+def partNoAdx (n : String) (c : Prog isa) : Prog isa :=
+  if n == "to_w" || n == "table_inv" then .call ("vg_p521_" ++ n ++ "_avx2_noadx") c else part n c
+
 /-- `ymm0`–`ymm8` squared. -/
 def sqr4 : Prog isa := .call "vg_p521_sqr4_avx2" (.block (sqrSplit ++ sqrTiles))
 /-- `ymm0`–`ymm8` by the second factors. -/
