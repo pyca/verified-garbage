@@ -10,7 +10,6 @@ import VerifiedGarbage.Proof.Mont.X86_64.Ops
 import VerifiedGarbage.Proof.Weierstrass.WinJacMath
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
-import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJac
 import VerifiedGarbage.Proof.Weierstrass.X86_64.ForwardField
 import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJacStep
 import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombJDigit
@@ -1252,7 +1251,7 @@ end
 `JacWinCfg.windowA` (`Impl/Weierstrass/X86_64/WinJacA.lean`) leaves `R`
 representing `[k]P` in projective coordinates: the table by
 `jbuild_ok`, made affine by `normA_ok` (every entry's `Z` one, `JTblOne`),
-then the first digit by `jfirst_ok` and the iterations by `jstepA_ok`, which
+then the first digit by `jfirstA_ok` and the iterations by `jstepA_ok`, which
 selects the entry's `X` and `Y` (`jentryA_ok`) and adds it by the mixed addition (`madd_ok`, `jstepA_pt`): right
 unless `R = T` (excluded for `k < n` by `Window5.loop_noexc`, as the Jacobian
 addition's exceptions) or `R = O` (where `T` is kept, as before).
@@ -1367,6 +1366,139 @@ theorem jstepA_pt (hC : Law C) (hM3 : AM3 C) (hO : PrimeOrder C) {P : Point C} (
     exact absurd (by rw [← hQ1e hk]; exact hQW) (noexc hk he1)
   · refine ⟨_, hC.onCurve_add hQ1 hW, fun hk => by rw [← hadd, hQ1e hk], ?_⟩
     exact h1.madd hC hM3 hQ1 hW hz hQW
+
+/-! ## The first digit -/
+
+/-- The top digit's affine entry into `R` (`firstA`): `R = T` by `jentryA_ok`,
+then `R`'s `Z` zero for the digit zero, `R = O`. -/
+theorem jfirstA_ok (hL : JacWinLay K size) (hC : Law C) {base : Addr} {P : Point C}
+    (hP : onCurve C P = true) {s₀ s : State} {k : Nat} (hF : JacWinFixed K C base s₀ P k)
+    (hpn : C.p < 2 ^ (64 * K.M.n)) (hone_lt : K.one < C.p)
+    (hkJ : k + JacWinCfg.offset K.J < 32 ^ K.J) (hf : JFrame K C base size s₀ s) (hT : JTblOk K C base P 16 s)
+    (hO : JTblOne K base s) :
+    WP isa (.block K.firstA) s fun t => JInv K C base size P s₀ k (K.J - 1) t ∧
+      Unch base (jwLoopW K) s.mem t.mem := by
+  have hn := hf.scr.nowrap
+  have hJ := hL.J
+  have hbl := hL.bits
+  obtain ⟨tx, ty, tz, -, -⟩ := hL.TS_eq
+  obtain ⟨mx, my, mz, -, -⟩ := hL.T_mem
+  rw [show K.firstA = [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J - 1)))] ++
+      ((K.tc.digit ++ K.selectA) ++ (K.tc.negY ++ (copyPt K.M.n K.R K.E ++
+        (K.tc.digit ++ (eqMask 0 ++ sel K.M.n K.R.z K.R.z K.zero))))) by
+    simp only [JacWinCfg.firstA, List.append_assoc], WP.block_append_iff]
+  refine WP.mono (mov32Rbx_ok s (j := K.J - 1) (by omega_arith)) fun s₁ ⟨b₁, k₁⟩ => ?_
+  have hs₁ := hf.scr.of_keeps k₁ (by decide)
+  have m₁ : s₁.mem = s.mem := k₁.2.1
+  have F₁ := hf.next hL hs₁ ((Keeps.regs k₁).mono (sub_powClob (by decide))) (W := [])
+    (by rw [m₁]; exact Unch.refl _ _ _) (by simp)
+  have T₁ : JTblOk K C base P 16 s₁ := fun m h1 hm => (hT m h1 hm).congr fun c _ => by rw [m₁]
+  have O₁ : JTblOne K base s₁ := fun m h1 hm => by rw [m₁]; exact hO m h1 hm
+  rw [WP.block_append_iff]
+  refine WP.mono (jentryA_ok hL hF hpn hone_lt (j := K.J - 1) (by omega_arith) F₁ T₁ O₁ b₁) fun s₂ h₂ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono h₂ fun s₃ E₃ => ?_
+  -- `R = T`.
+  have hR : ∀ x ∈ [K.R.x, K.R.y, K.R.z], x ∈ jwOther K := by
+    intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl <;> jw_mem
+  have hRE : ∀ x ∈ [K.R.x, K.R.y, K.R.z, K.E.x, K.E.y, K.E.z], x ∈ jwSlots K := by
+    intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact other_mem (by jw_mem)
+    · exact other_mem (by jw_mem)
+    · exact other_mem (by jw_mem)
+    · exact mx
+    · exact my
+    · exact mz
+  have hne : ∀ x ∈ [K.R.x, K.R.y, K.R.z], x ∉ [K.E.x, K.E.y, K.E.z] := by
+    intro x hx hy
+    simp only [hL.Tx, hL.Ty, hL.Tz, List.mem_cons, List.not_mem_nil, or_false] at hy
+    rcases hy with h | h | h <;>
+      exact hL.jg_ne (List.mem_append_right _ (hR x hx)) (by decide) h
+  have o := fun i j hi hj h => hL.oth_ne (K := K) (i := i) (j := j) hi hj h
+  rw [WP.block_append_iff]
+  refine WP.mono (copyPt_ok E₃.fr.scr (n := K.M.n) (o := K.R) (a := K.E) (fun x hx => hL.le (hRE x hx))
+    (fun x hx y hy hxy => hL.ap (hRE x (List.mem_append_left [K.E.x, K.E.y, K.E.z] hx)) (hRE y hy) hxy) hne
+    ⟨o 0 1 (by decide) (by decide) (by decide), o 0 2 (by decide) (by decide) (by decide),
+      o 1 2 (by decide) (by decide) (by decide)⟩) fun s₄ ⟨ex, ey, ez, k₄, U₄⟩ => ?_
+  have hs₄ := E₃.fr.scr.of_keepRegs k₄ (by decide)
+  have UL : Unch base (jwLoopW K) s₃.mem s₄.mem := U₄.mono fun w hw => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl <;> exact other_loopW (hR _ (by simp))
+  have F₄ := E₃.fr.next hL hs₄ (k₄.mono (sub_powClob (by decide))) UL (jwLoopW_sub K)
+  obtain hb₄ : s₄.gpr .rbx = BitVec.ofNat 64 (K.J - 1) := by
+    rw [k₄.gpr _ (by decide), E₃.keep.gpr _ (rbx_not_clob _), b₁]
+  -- `R`'s `Z` zero for the digit zero.
+  rw [WP.block_append_iff]
+  obtain hwj : 5 * (K.J - 1) + 5 ≤ 5 * K.J := by omega_arith
+  refine WP.mono (digit_ok K.tc hs₄ (N := 5 * K.J) (by show 1 ≤ 5; decide) (by show 5 < 9; decide)
+    hwj (by show K.bits + 5 * K.J ≤ size; omega_arith) hb₄ (F₄.bits hL hF))
+    fun s₅ ⟨_, r₅, k₅⟩ => ?_
+  obtain hs₅ := hs₄.of_keeps k₅ (by decide)
+  rw [show K.tc.w = 5 from rfl, Window5.combWin_five, show K.tc.H = 16 from rfl] at r₅
+  generalize ha : magH 16 (Window5.nib (k + JacWinCfg.offset K.J) (K.J - 1)) = a at r₅
+  obtain ha16 : a ≤ 16 := by
+    rw [← ha]; exact magH_le (by have := Window5.nib_lt (k + JacWinCfg.offset K.J) (K.J - 1); omega_arith)
+  rw [WP.block_append_iff]
+  refine WP.mono (eqMask_ok s₅ (v := 0) (by decide) (by omega_arith) r₅) fun s₆ ⟨c₆, k₆, _⟩ => ?_
+  obtain hs₆ := hs₅.of_keeps k₆ (by decide)
+  obtain hzs : K.zero ∈ jwSlots K := by jw_mem
+  obtain hzR : K.R.z + 8 * K.M.n ≤ K.zero ∨ K.zero + 8 * K.M.n ≤ K.R.z :=
+    hL.ap (by jw_mem) hzs (fun e => hL.ro K.zero (by jw_mem) (by rw [← e]; jw_mem))
+  refine WP.mono (sel_ok (decide (a = 0)) K.M.n hs₆ (by rw [c₆]) (o := K.R.z) (a := K.R.z) (b := K.zero)
+    (hL.le (by jw_mem)) (hL.le (by jw_mem)) (hL.le hzs) (Or.inl (Nat.le_refl _))
+    (by omega_arith)) fun s₇ ⟨z₇, k₇, O₇⟩ => ?_
+  obtain m₆ : s₆.mem = s₄.mem := by rw [k₆.2.1, k₅.2.1]
+  rw [m₆] at z₇ O₇
+  obtain hs₇ := hs₆.of_keepRegs k₇ (by decide)
+  obtain UZ : Unch base [(K.R.z, 8 * K.M.n)] s₄.mem s₇.mem := O₇.unch
+  obtain F₇ := F₄.next hL hs₇ ((((Keeps.regs k₅).mono (sub_powClob (by decide))).trans
+    ((Keeps.regs k₆).mono (sub_powClob (by decide)))).trans (k₇.mono (sub_powClob (by decide)))) UZ (by
+      intro w hw; rw [List.mem_singleton.mp hw]; exact mem_jwW_ws (other_ws (by jw_mem)))
+  obtain UL₇ : Unch base (jwLoopW K) s₄.mem s₇.mem := UZ.mono fun w hw => by
+    rw [List.mem_singleton.mp hw]; exact other_loopW (by jw_mem)
+  obtain b64 : ∀ x ∈ jwSlots K, x + 8 * K.M.n ≤ 2 ^ 64 := fun x hx => by have := hL.le hx; omega_arith
+  obtain ex₇ : wordsVal s₇.mem base K.R.x K.M.n = wordsVal s₄.mem base K.R.x K.M.n :=
+    O₇.wordsVal (hL.ap_oth (i := 0) (j := 2) (by decide) (by decide) (by decide)) (b64 _ (by jw_mem))
+  obtain ey₇ : wordsVal s₇.mem base K.R.y K.M.n = wordsVal s₄.mem base K.R.y K.M.n :=
+    O₇.wordsVal (hL.ap_oth (i := 1) (j := 2) (by decide) (by decide) (by decide)) (b64 _ (by jw_mem))
+  obtain hz₄ : wordsVal s₄.mem base K.zero K.M.n = 0 := by rw [F₄.ro hL (by jw_mem)]; exact hF.zero
+  rw [hz₄] at z₇
+  -- The point.
+  have hk' : k + 16 * Window5.geom K.J < 32 ^ K.J := by rw [← offset_eq]; exact hkJ
+  have hadd := Window5.win_add hC hP (k := k + 16 * Window5.geom K.J) (J := K.J) (j := K.J - 1)
+    (Nat.le_add_left _ _) (by omega_arith)
+  rw [show K.J - 1 + 1 = K.J by omega_arith, Window5.winE_top hk', Nat.mul_zero, Window5.mul_zero_pt,
+    infinity_add'] at hadd
+  have ent := E₃.ent
+  rw [offset_eq] at ent ha
+  have tv : ∀ {x y : Nat}, wordsVal s₇.mem base x K.M.n = wordsVal s₃.mem base y K.M.n →
+      tmv C K.M.n base s₇ x = tmv C K.M.n base s₃ y := fun h => by show toM _ _ _ = toM _ _ _; rw [h]
+  refine ⟨⟨⟨Window5.winPt C P (k + 16 * Window5.geom K.J) (K.J - 1), Window5.onCurve_winPt hC hP _ _,
+    fun _ => hadd, F₇, ((T₁.loopW hL (E₃.unch.mono (jent_loopW K)) hn (by decide)).loopW hL UL hn
+      (by decide)).loopW hL UL₇ hn (by decide), fun x hx => ?_, ?_⟩, ?_⟩, by
+      rw [← m₁]; exact (((E₃.unch.mono (jent_loopW K)).trans UL).trans UL₇).mono fun w hw => by
+        simp only [List.mem_append] at hw; rcases hw with (hw | hw) | hw <;> exact hw⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl
+    · rw [ex₇, ex, ← tx]; exact E₃.lt 0 (by decide)
+    · rw [ey₇, ey, ← ty]; exact E₃.lt 1 (by decide)
+    · rw [z₇]; split
+      · exact Nat.lt_of_le_of_lt (Nat.zero_le _) hone_lt
+      · rw [ez, ← tz]; exact E₃.lt 2 (by decide)
+  · by_cases h0 : a = 0
+    · rw [Window5.winPt_zero (ha.trans h0)]
+      refine Or.inl ⟨rfl, ?_⟩
+      show toM _ _ _ = 0
+      rw [z₇]; simp only [h0, decide_true, ↓reduceIte]; exact toM_zero _ _
+    · have J := ent (by rw [ha]; omega_arith)
+      rw [tx, ty, tz] at J
+      obtain zz : wordsVal s₇.mem base K.R.z K.M.n = wordsVal s₃.mem base K.E.z K.M.n := by
+        rw [z₇]; simp only [h0, decide_false, Bool.false_eq_true, ↓reduceIte]; exact ez
+      rw [tv (ex₇.trans ex), tv (ey₇.trans ey), tv zz]
+      exact J
+  · rw [k₇.gpr _ (by decide), k₆.1 _ (by decide), k₅.1 _ (by decide), hb₄]
 
 /-! ## An iteration -/
 
@@ -1619,7 +1751,7 @@ theorem winJacA_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n)))
     simp only [List.mem_append] at hw ⊢; rcases hw with hw | hw | hw <;> simp [hw]
   obtain hF : JacWinFixed K C base s P k := hF₀.unchA hL hI U₀ hn
   obtain K₀ : KeepRegs (invClob K.M.n) s₀ s := (F₁.keep.mono pc).trans Kn
-  refine WP.seq (WP.mono (jfirst_ok hL hC hP hF hkJ (JFrame.refl hs hM) T₂) fun s₂ ⟨I₂, U₂⟩ => ?_)
+  refine WP.seq (WP.mono (jfirstA_ok hL hC hP hF hpn hone_lt hkJ (JFrame.refl hs hM) T₂ O₂) fun s₂ ⟨I₂, U₂⟩ => ?_)
   refine WP.seq (WP.mono (countLoop_ok (Q := fun t => JInvA K C base size P s k 0 t)
     (Inv := fun j t => JInvA K C base size P s k j t) (n := K.J - 1)
     (fun j t h1 h2 hi => jstepA_ok hL hp hC hM3 hO hD hP hP0 hn17 hn64 hpn hone_lt hone hF h1 (by omega_arith) hi)
