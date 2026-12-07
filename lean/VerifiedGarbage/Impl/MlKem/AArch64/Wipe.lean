@@ -48,6 +48,10 @@ def wipedH (n : Nat) (fn sfx p : String) (L : List String) (body : Prog isa) : P
 /-- `vg_mlkem768_keygen`. -/
 def keyGen (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wiped .x3 32768 "vg_mlkem768_keygen" sfx p L body
 
+/-- `vg_mlkem768_keygen_matrix`. -/
+def keyGenM (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
+  wiped .x3 32768 "vg_mlkem768_keygen_matrix" sfx p L body
+
 /-- `vg_mlkem768_encaps_h`. -/
 def encapsH (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wipedH 32768 "vg_mlkem768_encaps" sfx p L body
 
@@ -57,8 +61,16 @@ def encaps (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wi
 /-- `vg_mlkem768_decaps`. -/
 def decaps (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wiped .x3 32768 "vg_mlkem768_decaps" sfx p L body
 
+/-- `vg_mlkem768_decaps_matrix`. -/
+def decapsM (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
+  wiped .x3 32768 "vg_mlkem768_decaps_matrix" sfx p L body
+
 /-- `vg_mlkem1024_keygen`. -/
 def keyGen1024 (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wiped .x3 49152 "vg_mlkem1024_keygen" sfx p L body
+
+/-- `vg_mlkem1024_keygen_matrix`. -/
+def keyGenM1024 (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
+  wiped .x3 49152 "vg_mlkem1024_keygen_matrix" sfx p L body
 
 /-- `vg_mlkem1024_encaps_h`. -/
 def encapsH1024 (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
@@ -69,5 +81,9 @@ def encaps1024 (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :
 
 /-- `vg_mlkem1024_decaps`. -/
 def decaps1024 (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wiped .x3 49152 "vg_mlkem1024_decaps" sfx p L body
+
+/-- `vg_mlkem1024_decaps_matrix`. -/
+def decapsM1024 (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
+  wiped .x3 49152 "vg_mlkem1024_decaps_matrix" sfx p L body
 
 end VG.Impl.MlKem.AArch64.Wipe

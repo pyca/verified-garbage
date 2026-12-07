@@ -34,9 +34,32 @@ open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KEM
 open VG.Impl.MlKem.AArch64.Noise (noiseOff)
 open VG.Impl.MlKem.AArch64.Ntt16.Readonly (nttAtWithW nttInvAtWithW)
 
-/-- Row `i` of `u`: `NTT⁻¹(Σⱼ Âⱼᵢ ∘ ŷⱼ) + e₁[i]`, widened, compressed and encoded. -/
-def uRow (L : KemLay) (ct : Reg) (co i : Nat) : Prog isa :=
-  seqs [dotAt (TP L) ((List.range L.k).map fun j => (aOff L j i, yOff L j)),
+/-- Where the rows of `u` read `Â`: in the first halves of its slots of
+`scratch`, where the matrix samples it, or after the key (`key`), each entry
+512 bytes, from `ek`'s pointer, `x19`, which starts the key's last
+`384 k + 96` bytes. -/
+inductive MatAt where
+  | scratch
+  | key
+
+/-- The register `Â`'s offsets are from. -/
+def MatAt.base : MatAt → Reg
+  | .scratch => .x28
+  | .key => .x19
+
+/-- The offset of `Â[i, j]` from `base`. -/
+def MatAt.off (L : KemLay) : MatAt → Nat → Nat → Nat
+  | .scratch, i, j => aOff L i j
+  | .key, i, j => 384 * L.k + 96 + 512 * (L.k * i + j)
+
+/-- What the names of functions that read `Â` from `M` end in. -/
+def MatAt.tag : MatAt → String
+  | .scratch => ""
+  | .key => "_dk"
+
+/-- Row `i` of `u`: `NTT⁻¹(Σⱼ Âⱼᵢ ∘ ŷⱼ) + e₁[i]`, widened, compressed and encoded, `Â` read from `M`. -/
+def uRow (L : KemLay) (M : MatAt) (ct : Reg) (co i : Nat) : Prog isa :=
+  seqs [DotW.dotW .x28 M.base .x28 (TP L) ((List.range L.k).map fun j => (M.off L j i, yOff L j)),
     nttInvAtWithW (TP L) NS, addWAt (TP L) (noiseOff L i), widenAt (TP L) (PP L),
     L.ceLAt (PP L) L.du ct (co + 32 * L.du * i)]
 
@@ -86,15 +109,26 @@ def kgRows (L : KemLay) (a b : Nat) : List (Prog isa) := (List.range' a (b - a))
 def kgPerm (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
   .seq (.block (ptrTo .x0 .x28 KG.ST ++ ptrTo .x1 .x28 KG.WK)) c.viaD8
 
+/-- `H(ek)` and `z` into `dk`. -/
+def kgFin (L : KemLay) : List Instr :=
+  copy32 .x28 KG.ST .x27 (768 * L.k + 32) ++ copy32 .x25 32 .x27 (768 * L.k + 64)
+
+/-- The epilogue: the result from `x24`, and our caller's registers back. -/
+def kgEpi (L : KemLay) : List Instr :=
+  [mov .x0 .x24, .ldr .x .x30 .x28 (KG.SV L + 40), .ldr .x .x24 .x28 (KG.SV L),
+    .ldr .x .x25 .x28 (KG.SV L + 8), .ldr .x .x26 .x28 (KG.SV L + 16),
+    .ldr .x .x27 .x28 (KG.SV L + 24), .ldr .x .x28 .x28 (KG.SV L + 32)]
+
+/-- `ρ` into both keys, the blocks of `pad(ek)` the matrix did not absorb, each
+followed by the permutation `c`, then `fin`. -/
+def kgTailWith (c : Impl.Sha3.AArch64.Callee) (L : KemLay) (fin : List (Prog isa)) : Prog isa :=
+  seqs ([.block (copy32 .x28 KG.SB .x26 (384 * L.k) ++ copy32 .x28 KG.SB .x27 (768 * L.k))] ++
+    ((List.range' (hashedBy L (L.k * L.k / 2)) (Hybrid.blocks (kgSrc L) - hashedBy L (L.k * L.k / 2))).map
+      fun b => .seq (.block (Hybrid.absorbBlock (kgSrc L) b)) (kgPerm c)) ++ fin)
+
 /-- `ρ` into both keys, the blocks of `pad(ek)` the matrix did not absorb, each
 followed by the permutation `c`, `H(ek)` and `z` into `dk`, and the epilogue. -/
 def kgTail (c : Impl.Sha3.AArch64.Callee) (L : KemLay) : Prog isa :=
-  seqs ([.block (copy32 .x28 KG.SB .x26 (384 * L.k) ++ copy32 .x28 KG.SB .x27 (768 * L.k))] ++
-    ((List.range' (hashedBy L (L.k * L.k / 2)) (Hybrid.blocks (kgSrc L) - hashedBy L (L.k * L.k / 2))).map
-      fun b => .seq (.block (Hybrid.absorbBlock (kgSrc L) b)) (kgPerm c)) ++
-    [.block (copy32 .x28 KG.ST .x27 (768 * L.k + 32) ++ copy32 .x25 32 .x27 (768 * L.k + 64) ++
-      [mov .x0 .x24, .ldr .x .x30 .x28 (KG.SV L + 40), .ldr .x .x24 .x28 (KG.SV L),
-        .ldr .x .x25 .x28 (KG.SV L + 8), .ldr .x .x26 .x28 (KG.SV L + 16),
-        .ldr .x .x27 .x28 (KG.SV L + 24), .ldr .x .x28 .x28 (KG.SV L + 32)])])
+  kgTailWith c L [.block (kgFin L ++ kgEpi L)]
 
 end VG.Impl.MlKem.AArch64.Kem16

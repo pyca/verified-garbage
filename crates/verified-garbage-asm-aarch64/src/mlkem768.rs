@@ -190,6 +190,85 @@ bl {vg_clear_regs_hi}
     )
 }
 
+/// The CPU features `vg_mlkem768_keygen_matrix_x2_sha3_keccak_sha3` requires (`Artifact.features`).
+pub const VG_MLKEM768_KEYGEN_MATRIX_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+
+/// ML-KEM-768 key generation from a seed, `ML-KEM.KeyGen_internal(d, z)` (FIPS 203 Algorithm 16), as `vg_mlkem768_keygen`, which may also keep the matrix `Â` it samples for `vg_mlkem768_decaps_matrix`: with `d` in bytes 0–31 of `*seed` and `z` in bytes 32–63, writes the encapsulation key to `*ek` and the decapsulation key to the first 2400 bytes of `*dk`, and on success leaves the rest of `*dk` as it was or writes `Â` and the flag 1 to it. `*dk` is the decapsulation key (2400 bytes), then `Â` (its 9 entries row by row, each as 256 coefficients of 2 bytes, little-endian), then 8 bytes of flag, 1 if `Â` is there. Returns 1 on success. Returns 0 if a `SampleNTT` (FIPS 203 Algorithm 7) reaches the bound on its loop's iterations, which is at least 280 (FIPS 203 Appendix B; this happens with probability less than 2^-261): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlKem.keyGenMatrixContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the last 32 bytes of the encapsulation key), but not on anything else of the seed or the keys.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `seed` must be valid for reads of 64 bytes.
+/// * `ek` must be valid for reads and writes of 1184 bytes.
+/// * `dk` must be valid for reads and writes of 7016 bytes.
+/// * `scratch` must be valid for reads and writes of 32768 bytes.
+/// * `seed` must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed so generated before.
+/// * The last 8 bytes of `*dk` (its flag) must be zero.
+/// * `scratch` is working space: on return each of its bytes is unchanged or zero.
+/// * `ek`, `dk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
+/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `sha3` target feature.
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mlkem768_keygen_matrix_x2_sha3_keccak_sha3(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32 {
+    core::arch::naked_asm!(
+        r".inst 0xd10083ff,0xf90003fe,0xf90007e3
+bl {vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3}
+.inst 0xf9000be0,0xf94007e0,0xd2900001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
+bl {vg_clear_regs_hi}
+.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
+.inst 0x3d802d3f,0x910303ff,0xd65f03c0
+.p2align 6",
+        vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3 = sym super::mlkem768::vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3::vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
+        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+    )
+}
+
+/// The CPU features `vg_mlkem768_decaps_matrix_x2_sha3_keccak_sha3` requires (`Artifact.features`).
+pub const VG_MLKEM768_DECAPS_MATRIX_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+
+/// ML-KEM-768 decapsulation, `ML-KEM.Decaps_internal(dk, c)` (FIPS 203 Algorithm 18), as `vg_mlkem768_decaps`, with the matrix `Â` of the key, if `vg_mlkem768_keygen_matrix` kept it, after the key in `*dk`: with the decapsulation key in the first 2400 bytes of `*dk` and the ciphertext `*ct`, writes the shared secret key to `*key`, which is the implicit rejection key `J(z ‖ c)` if the ciphertext does not re-encrypt to itself. `*dk` is the decapsulation key (2400 bytes), then `Â` (its 9 entries row by row, each as 256 coefficients of 2 bytes, little-endian), then 8 bytes of flag, 1 if `Â` is there. Returns 1 on success. Returns 0 if a `SampleNTT` (FIPS 203 Algorithm 7) reaches the bound on its loop's iterations, which is at least 280 (FIPS 203 Appendix B; this happens with probability less than 2^-261): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlKem.decapsMatrixContract`. Constant time but for `ρ` and the matrix: timing may depend on the pointers, on `ρ` (bytes 2304–2335 of `*dk`) and on the bytes of `*dk` after the key (`Â`, a function of `ρ`, and the flag), but not on anything else of the key, on the ciphertext, or on whether it was rejected.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `dk` must be valid for reads of 7016 bytes.
+/// * `ct` must be valid for reads of 1088 bytes.
+/// * `key` must be valid for reads and writes of 32 bytes.
+/// * `scratch` must be valid for reads and writes of 32768 bytes.
+/// * `dk` must have been written by `vg_mlkem768_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
+/// * `scratch` is working space: on return each of its bytes is unchanged or zero.
+/// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
+/// * None of `dk`, `ct`, `key` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `sha3` target feature.
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mlkem768_decaps_matrix_x2_sha3_keccak_sha3(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 4096]) -> u32 {
+    core::arch::naked_asm!(
+        r".inst 0xd10083ff,0xf90003fe,0xf90007e3
+bl {vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3}
+.inst 0xf9000be0,0xf94007e0,0xd2900001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
+bl {vg_clear_regs_hi}
+.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
+.inst 0x3d802d3f,0x910303ff,0xd65f03c0
+.p2align 6",
+        vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3 = sym super::mlkem768::vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3::vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
+        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+    )
+}
+
 /// The CPU features `vg_mlkem768_keygen_x2_sha3` requires (`Artifact.features`).
 pub const VG_MLKEM768_KEYGEN_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
 
@@ -352,6 +431,85 @@ bl {vg_clear_regs_hi}
     )
 }
 
+/// The CPU features `vg_mlkem768_keygen_matrix_x2_sha3` requires (`Artifact.features`).
+pub const VG_MLKEM768_KEYGEN_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+
+/// ML-KEM-768 key generation from a seed, `ML-KEM.KeyGen_internal(d, z)` (FIPS 203 Algorithm 16), as `vg_mlkem768_keygen`, which may also keep the matrix `Â` it samples for `vg_mlkem768_decaps_matrix`: with `d` in bytes 0–31 of `*seed` and `z` in bytes 32–63, writes the encapsulation key to `*ek` and the decapsulation key to the first 2400 bytes of `*dk`, and on success leaves the rest of `*dk` as it was or writes `Â` and the flag 1 to it. `*dk` is the decapsulation key (2400 bytes), then `Â` (its 9 entries row by row, each as 256 coefficients of 2 bytes, little-endian), then 8 bytes of flag, 1 if `Â` is there. Returns 1 on success. Returns 0 if a `SampleNTT` (FIPS 203 Algorithm 7) reaches the bound on its loop's iterations, which is at least 280 (FIPS 203 Appendix B; this happens with probability less than 2^-261): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlKem.keyGenMatrixContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the last 32 bytes of the encapsulation key), but not on anything else of the seed or the keys.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `seed` must be valid for reads of 64 bytes.
+/// * `ek` must be valid for reads and writes of 1184 bytes.
+/// * `dk` must be valid for reads and writes of 7016 bytes.
+/// * `scratch` must be valid for reads and writes of 32768 bytes.
+/// * `seed` must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed so generated before.
+/// * The last 8 bytes of `*dk` (its flag) must be zero.
+/// * `scratch` is working space: on return each of its bytes is unchanged or zero.
+/// * `ek`, `dk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
+/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `sha3` target feature.
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mlkem768_keygen_matrix_x2_sha3(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32 {
+    core::arch::naked_asm!(
+        r".inst 0xd10083ff,0xf90003fe,0xf90007e3
+bl {vg_mlkem768_keygen_matrix_body_x2_sha3}
+.inst 0xf9000be0,0xf94007e0,0xd2900001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
+bl {vg_clear_regs_hi}
+.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
+.inst 0x3d802d3f,0x910303ff,0xd65f03c0
+.p2align 6",
+        vg_mlkem768_keygen_matrix_body_x2_sha3 = sym super::mlkem768::vg_mlkem768_keygen_matrix_body_x2_sha3::vg_mlkem768_keygen_matrix_body_x2_sha3,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
+        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+    )
+}
+
+/// The CPU features `vg_mlkem768_decaps_matrix_x2_sha3` requires (`Artifact.features`).
+pub const VG_MLKEM768_DECAPS_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+
+/// ML-KEM-768 decapsulation, `ML-KEM.Decaps_internal(dk, c)` (FIPS 203 Algorithm 18), as `vg_mlkem768_decaps`, with the matrix `Â` of the key, if `vg_mlkem768_keygen_matrix` kept it, after the key in `*dk`: with the decapsulation key in the first 2400 bytes of `*dk` and the ciphertext `*ct`, writes the shared secret key to `*key`, which is the implicit rejection key `J(z ‖ c)` if the ciphertext does not re-encrypt to itself. `*dk` is the decapsulation key (2400 bytes), then `Â` (its 9 entries row by row, each as 256 coefficients of 2 bytes, little-endian), then 8 bytes of flag, 1 if `Â` is there. Returns 1 on success. Returns 0 if a `SampleNTT` (FIPS 203 Algorithm 7) reaches the bound on its loop's iterations, which is at least 280 (FIPS 203 Appendix B; this happens with probability less than 2^-261): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlKem.decapsMatrixContract`. Constant time but for `ρ` and the matrix: timing may depend on the pointers, on `ρ` (bytes 2304–2335 of `*dk`) and on the bytes of `*dk` after the key (`Â`, a function of `ρ`, and the flag), but not on anything else of the key, on the ciphertext, or on whether it was rejected.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `dk` must be valid for reads of 7016 bytes.
+/// * `ct` must be valid for reads of 1088 bytes.
+/// * `key` must be valid for reads and writes of 32 bytes.
+/// * `scratch` must be valid for reads and writes of 32768 bytes.
+/// * `dk` must have been written by `vg_mlkem768_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
+/// * `scratch` is working space: on return each of its bytes is unchanged or zero.
+/// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
+/// * None of `dk`, `ct`, `key` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `sha3` target feature.
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mlkem768_decaps_matrix_x2_sha3(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 4096]) -> u32 {
+    core::arch::naked_asm!(
+        r".inst 0xd10083ff,0xf90003fe,0xf90007e3
+bl {vg_mlkem768_decaps_matrix_body_x2_sha3}
+.inst 0xf9000be0,0xf94007e0,0xd2900001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
+bl {vg_clear_regs_hi}
+.inst 0x9100013e,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
+.inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f
+.inst 0x3d802d3f,0x910303ff,0xd65f03c0
+.p2align 6",
+        vg_mlkem768_decaps_matrix_body_x2_sha3 = sym super::mlkem768::vg_mlkem768_decaps_matrix_body_x2_sha3::vg_mlkem768_decaps_matrix_body_x2_sha3,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
+        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+    )
+}
+
 /// ML-KEM-768 key generation from a seed, `ML-KEM.KeyGen_internal(d, z)` (FIPS 203 Algorithm 16): with `d` in bytes 0–31 of `*seed` and `z` in bytes 32–63, writes the encapsulation key to `*ek` and the decapsulation key to `*dk`. Returns 1 on success. Returns 0 if a `SampleNTT` (FIPS 203 Algorithm 7) reaches the bound on its loop's iterations, which is at least 280 (FIPS 203 Appendix B; this happens with probability less than 2^-261): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
 ///
 /// Contract: `VG.Spec.MlKem.keyGenContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the last 32 bytes of the encapsulation key), but not on anything else of the seed or the keys.
@@ -498,6 +656,77 @@ bl {vg_clear_regs}
     )
 }
 
+/// ML-KEM-768 key generation from a seed, `ML-KEM.KeyGen_internal(d, z)` (FIPS 203 Algorithm 16), as `vg_mlkem768_keygen`, which may also keep the matrix `Â` it samples for `vg_mlkem768_decaps_matrix`: with `d` in bytes 0–31 of `*seed` and `z` in bytes 32–63, writes the encapsulation key to `*ek` and the decapsulation key to the first 2400 bytes of `*dk`, and on success leaves the rest of `*dk` as it was or writes `Â` and the flag 1 to it. `*dk` is the decapsulation key (2400 bytes), then `Â` (its 9 entries row by row, each as 256 coefficients of 2 bytes, little-endian), then 8 bytes of flag, 1 if `Â` is there. Returns 1 on success. Returns 0 if a `SampleNTT` (FIPS 203 Algorithm 7) reaches the bound on its loop's iterations, which is at least 280 (FIPS 203 Appendix B; this happens with probability less than 2^-261): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlKem.keyGenMatrixContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the last 32 bytes of the encapsulation key), but not on anything else of the seed or the keys.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `seed` must be valid for reads of 64 bytes.
+/// * `ek` must be valid for reads and writes of 1184 bytes.
+/// * `dk` must be valid for reads and writes of 7016 bytes.
+/// * `scratch` must be valid for reads and writes of 32768 bytes.
+/// * `seed` must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed so generated before.
+/// * The last 8 bytes of `*dk` (its flag) must be zero.
+/// * `scratch` is working space: on return each of its bytes is unchanged or zero.
+/// * `ek`, `dk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
+/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mlkem768_keygen_matrix(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32 {
+    core::arch::naked_asm!(
+        r".inst 0xd10083ff,0xf90003fe,0xf90007e3
+bl {vg_mlkem768_keygen_matrix_body}
+.inst 0xf9000be0,0xf94007e0,0xd2900001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.p2align 6",
+        vg_mlkem768_keygen_matrix_body = sym super::mlkem768::vg_mlkem768_keygen_matrix_body::vg_mlkem768_keygen_matrix_body,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+    )
+}
+
+/// ML-KEM-768 decapsulation, `ML-KEM.Decaps_internal(dk, c)` (FIPS 203 Algorithm 18), as `vg_mlkem768_decaps`, with the matrix `Â` of the key, if `vg_mlkem768_keygen_matrix` kept it, after the key in `*dk`: with the decapsulation key in the first 2400 bytes of `*dk` and the ciphertext `*ct`, writes the shared secret key to `*key`, which is the implicit rejection key `J(z ‖ c)` if the ciphertext does not re-encrypt to itself. `*dk` is the decapsulation key (2400 bytes), then `Â` (its 9 entries row by row, each as 256 coefficients of 2 bytes, little-endian), then 8 bytes of flag, 1 if `Â` is there. Returns 1 on success. Returns 0 if a `SampleNTT` (FIPS 203 Algorithm 7) reaches the bound on its loop's iterations, which is at least 280 (FIPS 203 Appendix B; this happens with probability less than 2^-261): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlKem.decapsMatrixContract`. Constant time but for `ρ` and the matrix: timing may depend on the pointers, on `ρ` (bytes 2304–2335 of `*dk`) and on the bytes of `*dk` after the key (`Â`, a function of `ρ`, and the flag), but not on anything else of the key, on the ciphertext, or on whether it was rejected.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `dk` must be valid for reads of 7016 bytes.
+/// * `ct` must be valid for reads of 1088 bytes.
+/// * `key` must be valid for reads and writes of 32 bytes.
+/// * `scratch` must be valid for reads and writes of 32768 bytes.
+/// * `dk` must have been written by `vg_mlkem768_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
+/// * `scratch` is working space: on return each of its bytes is unchanged or zero.
+/// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
+/// * None of `dk`, `ct`, `key` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mlkem768_decaps_matrix(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 4096]) -> u32 {
+    core::arch::naked_asm!(
+        r".inst 0xd10083ff,0xf90003fe,0xf90007e3
+bl {vg_mlkem768_decaps_matrix_body}
+.inst 0xf9000be0,0xf94007e0,0xd2900001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10303ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.p2align 6",
+        vg_mlkem768_decaps_matrix_body = sym super::mlkem768::vg_mlkem768_decaps_matrix_body::vg_mlkem768_decaps_matrix_body,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+    )
+}
+
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem768_decaps_body.rs"]
 pub(crate) mod vg_mlkem768_decaps_body;
@@ -515,8 +744,32 @@ pub(crate) mod vg_mlkem768_decaps_body_x2_sha3_keccak_sha3;
 pub(crate) mod vg_mlkem768_decaps_core;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem768_decaps_matrix_body.rs"]
+pub(crate) mod vg_mlkem768_decaps_matrix_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_decaps_matrix_body_x2_sha3.rs"]
+pub(crate) mod vg_mlkem768_decaps_matrix_body_x2_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3.rs"]
+pub(crate) mod vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_decaps_matrix_core.rs"]
+pub(crate) mod vg_mlkem768_decaps_matrix_core;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem768_enc_rest_6.rs"]
 pub(crate) mod vg_mlkem768_enc_rest_6;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_enc_rest_7.rs"]
+pub(crate) mod vg_mlkem768_enc_rest_7;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_enc_rest_dk_6.rs"]
+pub(crate) mod vg_mlkem768_enc_rest_dk_6;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem768_encaps_body.rs"]
@@ -563,9 +816,33 @@ pub(crate) mod vg_mlkem768_keygen_body_x2_sha3_keccak_sha3;
 pub(crate) mod vg_mlkem768_keygen_core;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem768_keygen_matrix_body.rs"]
+pub(crate) mod vg_mlkem768_keygen_matrix_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_keygen_matrix_body_x2_sha3.rs"]
+pub(crate) mod vg_mlkem768_keygen_matrix_body_x2_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3.rs"]
+pub(crate) mod vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_keygen_matrix_core.rs"]
+pub(crate) mod vg_mlkem768_keygen_matrix_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_last_g_6_0.rs"]
+pub(crate) mod vg_mlkem768_last_g_6_0;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem768_last_prf_3.rs"]
 pub(crate) mod vg_mlkem768_last_prf_3;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3.rs"]
 pub(crate) mod vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3.rs"]
+pub(crate) mod vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3;

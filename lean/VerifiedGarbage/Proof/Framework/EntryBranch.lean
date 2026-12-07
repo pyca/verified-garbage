@@ -15,6 +15,10 @@ a trace `tr s` the public data determine), leaves `k₁`'s precondition (or
 `k₂`'s) and leads from its postcondition, and what `k₁` (or `k₂`) leaves of
 the calling convention, to `k`'s; and if two runs with the same public data
 take the same branch, from states with the same public data.
+`Verified.entryBranchC` asks of the two branches only their correctness and
+constant time, not that their preconditions can hold: a branch whose
+precondition a proof cannot exhibit a state of (one holding data sampled in
+a way the kernel cannot run) is still verified as part of the function.
 -/
 
 @[expose] public section
@@ -48,9 +52,12 @@ theorem execBlock_trace_nil {M : ISA} {b : List M.Instr} (h : ∀ i ∈ b, ∀ s
         rw [h i List.mem_cons_self s, ih (fun j hj => h j (List.mem_cons_of_mem _ hj)) e']
         rfl
 
-theorem Verified.entryBranch {b : List T.isa.Instr} {c : T.isa.Cond} {c₁ c₂ : Prog T.isa}
+theorem Verified.entryBranchC {b : List T.isa.Instr} {c : T.isa.Cond} {c₁ c₂ : Prog T.isa}
     {k k₁ k₂ : Contract T.isa} {p : T.isa.State → Bool} (tr : T.isa.State → List Leak)
-    (h₁ : Verified T c₁ k₁) (h₂ : Verified T c₂ k₂)
+    (h₁ : (∀ s, k₁.pre s → ∃ t s', Exec T.isa c₁ s t s' ∧ T.abiPreserved s s' ∧ k₁.post s s') ∧
+      ConstantTime T.isa k₁.pre k₁.pub c₁)
+    (h₂ : (∀ s, k₂.pre s → ∃ t s', Exec T.isa c₂ s t s' ∧ T.abiPreserved s s' ∧ k₂.post s s') ∧
+      ConstantTime T.isa k₂.pre k₂.pub c₂)
     (hb : ∀ s, k.pre s → ∃ u, execBlock T.isa b s = some (u, tr s) ∧ T.isa.eval c u = some (p s) ∧
       (p s = true → k₁.pre u ∧
         ∀ s', T.abiPreserved u s' → k₁.post u s' → T.abiPreserved s s' ∧ k.post s s') ∧
@@ -96,7 +103,7 @@ theorem Verified.entryBranch {b : List T.isa.Instr} {c : T.isa.Cond} {c₁ c₂ 
             cases i₂ with
             | iteT hc _ => rw [ec₂, hp'] at hc; cases hc
             | iteF _ r₂ =>
-              rw [h₂.2.1 _ _ _ _ _ _ (k12 hp).1 (k22 hp').1 (pb2 hp) r₁ r₂]
+              rw [h₂.2 _ _ _ _ _ _ (k12 hp).1 (k22 hp').1 (pb2 hp) r₁ r₂]
         · have hp' : p s₂ = true := ep ▸ hp
           cases i₁ with
           | iteF hc _ => rw [ec₁, hp] at hc; cases hc
@@ -104,6 +111,22 @@ theorem Verified.entryBranch {b : List T.isa.Instr} {c : T.isa.Cond} {c₁ c₂ 
             cases i₂ with
             | iteF hc _ => rw [ec₂, hp'] at hc; cases hc
             | iteT _ r₂ =>
-              rw [h₁.2.1 _ _ _ _ _ _ (k11 hp).1 (k21 hp').1 (pb1 hp) r₁ r₂]
+              rw [h₁.2 _ _ _ _ _ _ (k11 hp).1 (k21 hp').1 (pb1 hp) r₁ r₂]
+
+/-- `Verified.entryBranchC` of two verified functions. -/
+theorem Verified.entryBranch {b : List T.isa.Instr} {c : T.isa.Cond} {c₁ c₂ : Prog T.isa}
+    {k k₁ k₂ : Contract T.isa} {p : T.isa.State → Bool} (tr : T.isa.State → List Leak)
+    (h₁ : Verified T c₁ k₁) (h₂ : Verified T c₂ k₂)
+    (hb : ∀ s, k.pre s → ∃ u, execBlock T.isa b s = some (u, tr s) ∧ T.isa.eval c u = some (p s) ∧
+      (p s = true → k₁.pre u ∧
+        ∀ s', T.abiPreserved u s' → k₁.post u s' → T.abiPreserved s s' ∧ k.post s s') ∧
+      (p s = false → k₂.pre u ∧
+        ∀ s', T.abiPreserved u s' → k₂.post u s' → T.abiPreserved s s' ∧ k.post s s'))
+    (hpub : ∀ s s' u u', k.pre s → k.pre s' → k.pub s s' →
+      execBlock T.isa b s = some (u, tr s) → execBlock T.isa b s' = some (u', tr s') →
+      tr s = tr s' ∧ p s = p s' ∧ (p s = true → k₁.pub u u') ∧ (p s = false → k₂.pub u u'))
+    (hsat : ∃ s, k.pre s) :
+    Verified T (.seq (.block b) (Code.iteCold c c₁ c₂)) k :=
+  Verified.entryBranchC tr ⟨h₁.1, h₁.2.1⟩ ⟨h₂.1, h₂.2.1⟩ hb hpub hsat
 
 end VG

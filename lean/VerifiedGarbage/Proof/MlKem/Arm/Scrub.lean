@@ -5,7 +5,10 @@ public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.MlKem.Arm.CallWipe
 public import VerifiedGarbage.Proof.MlKem.Arm.CheckEk
 public import VerifiedGarbage.Proof.MlKem1024.Arm.CheckEk
+public import VerifiedGarbage.Proof.MlKem.MatrixWiden
 import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Arm.WidenArg
 
 /-!
 # ML-KEM-768 and ML-KEM-1024 on ARMv7, without secret residue
@@ -150,6 +153,136 @@ theorem decaps1024Out : PostOut (Scrubbed.decaps1024Contract abi 24) (Spec.MlKem
     simp only [Spec.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
     exact out_congr (by decide) hb.2.2.1 hb.2.2.2 h
+
+/-! ## Keeping the matrix
+
+`vg_mlkem768_keygen_matrix` and `vg_mlkem768_decaps_matrix` (and ML-KEM-1024's)
+are the code of `keygen` and `decaps`, which neither read nor write the bytes of
+`dk` after the key: their proofs moved to the longer `dk`
+(`Scrubbed.keyGenMatrix_verified`, `Scrubbed.decapsMatrix_verified`), under the
+same cleanup. -/
+
+theorem keyGenMatrixOut :
+    PostOut (Scrubbed.keyGenMatrixContract abi 24) (Spec.MlKem.keyGenMatrixSig.retBits 32) :=
+  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ x hlen hb h => by
+    obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
+    simp only [Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
+    obtain ⟨⟨h1, h3⟩, h2⟩ := h
+    refine ⟨⟨?_, ?_⟩, Scrubbed.wiped_congr hb.2.2.2 h2⟩
+    · exact (outs_congr (Q := Spec.MlKem.Outcome _ x) (P := 1184) (R := 2400) (by decide) (by decide) hb.2.1
+        (fun a ha => hb.2.2.1 a (Nat.le_trans ha (by decide : (2400 : Nat) ≤ 7016))) hb.2.2.2 ⟨h1, h2⟩).1
+    · rw [← h3]
+      exact (bytesAt_agree hb.2.2.1 (by decide) (o := 2400) (n := 4616) (by decide)).symm
+
+theorem keyGenMatrix1024Out :
+    PostOut (Scrubbed.keyGenMatrix1024Contract abi 24) (Spec.MlKem1024.keyGenMatrixSig.retBits 32) :=
+  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ x hlen hb h => by
+    obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
+    simp only [Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
+    obtain ⟨⟨h1, h3⟩, h2⟩ := h
+    refine ⟨⟨?_, ?_⟩, Scrubbed.wiped_congr hb.2.2.2 h2⟩
+    · exact (outs_congr (Q := Spec.MlKem.Outcome _ x) (P := 1568) (R := 3168) (by decide) (by decide) hb.2.1
+        (fun a ha => hb.2.2.1 a (Nat.le_trans ha (by decide : (3168 : Nat) ≤ 11368))) hb.2.2.2 ⟨h1, h2⟩).1
+    · rw [← h3]
+      exact (bytesAt_agree hb.2.2.1 (by decide) (o := 3168) (n := 8200) (by decide)).symm
+
+theorem decapsMatrixOut :
+    PostOut (Scrubbed.decapsMatrixContract abi 24) (Spec.MlKem.decapsMatrixSig.retBits 32) :=
+  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ x hlen hb h => by
+    obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
+    simp only [Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
+    exact out_congr (by decide) hb.2.2.1 hb.2.2.2 h
+
+theorem decapsMatrix1024Out :
+    PostOut (Scrubbed.decapsMatrix1024Contract abi 24) (Spec.MlKem1024.decapsMatrixSig.retBits 32) :=
+  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ x hlen hb h => by
+    obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
+    simp only [Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs_array, Sig.bufs_nil,
+      List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
+    exact out_congr (by decide) hb.2.2.1 hb.2.2.2 h
+
+/-- A state for key generation with the longer `dk` of `dkLen` bytes. -/
+def keyGenMatrixSat (ekLen dkLen scr : Nat) : State where
+  gpr r := match r with
+    | .r0 => 0x1000 | .r1 => 0x2000 | .r2 => 0x3000 | .r3 => 0x10000 | _ => 0
+  sp := 0x8000
+  n := false
+  z := false
+  c := false
+  v := false
+  mem _ := 0
+  rd := [⟨0x1000, 64⟩]
+  wr := [⟨0x2000, ekLen⟩, ⟨0x3000, dkLen⟩, ⟨0x10000, scr⟩]
+
+/-- A state for decapsulation with the longer `dk` of `dkLen` bytes. -/
+def decapsMatrixSat (dkLen ctLen scr : Nat) : State where
+  gpr r := match r with
+    | .r0 => 0x20000 | .r1 => 0x2000 | .r2 => 0x3000 | .r3 => 0x10000 | _ => 0
+  sp := 0x8000
+  n := false
+  z := false
+  c := false
+  v := false
+  mem _ := 0
+  rd := [⟨0x20000, dkLen⟩, ⟨0x2000, ctLen⟩]
+  wr := [⟨0x3000, 32⟩, ⟨0x10000, scr⟩]
+
+theorem keyGenMatrix_sat : ∃ s, (Scrubbed.keyGenMatrixContract abi 24).pre s := by
+  refine ⟨keyGenMatrixSat 1184 7016 32768, ?_⟩
+  sig_apply_check
+  · decide +kernel
+  · sig_reduce [Scrubbed.keyGenMatrixContract, Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    sig_and_intros
+    all_goals first | exact Scrubbed.flagZero_zeros _ _ _ rfl | trivial | decide +kernel
+
+theorem keyGenMatrix1024_sat : ∃ s, (Scrubbed.keyGenMatrix1024Contract abi 24).pre s := by
+  refine ⟨keyGenMatrixSat 1568 11368 49152, ?_⟩
+  sig_apply_check
+  · decide +kernel
+  · sig_reduce [Scrubbed.keyGenMatrix1024Contract, Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
+      Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    sig_and_intros
+    all_goals first | exact Scrubbed.flagZero_zeros _ _ _ rfl | trivial | decide +kernel
+
+theorem decapsMatrix_sat : ∃ s, (Scrubbed.decapsMatrixContract abi 24).pre s := by
+  refine ⟨decapsMatrixSat 7016 1088 32768, ?_⟩
+  sig_apply_check
+  · decide +kernel
+  · sig_reduce [Scrubbed.decapsMatrixContract, Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    sig_and_intros
+    all_goals first | exact .inl (Scrubbed.flagZero_zeros _ _ _ rfl) | trivial | decide +kernel
+
+theorem decapsMatrix1024_sat : ∃ s, (Scrubbed.decapsMatrix1024Contract abi 24).pre s := by
+  refine ⟨decapsMatrixSat 11368 1568 49152, ?_⟩
+  sig_apply_check
+  · decide +kernel
+  · sig_reduce [Scrubbed.decapsMatrix1024Contract, Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
+      Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    sig_and_intros
+    all_goals first | exact .inl (Scrubbed.flagZero_zeros _ _ _ rfl) | trivial | decide +kernel
+
+theorem keyGenMatrixW : Verified target Impl.MlKem.Arm.Wipe.keyGen (Scrubbed.keyGenMatrixContract abi 24) :=
+  Scrubbed.keyGenMatrix_verified argRegions keyGen_scrubbed (fun _ h s => by rw [abi_args_length h s]; decide)
+    (fun s _ _ hs he => frame_reserved keyGen_ok.1
+      (sp_of_pre (sig := Spec.MlKem.keyGenMatrixSig) hs (by decide) : 24 ≤ s.sp.toNat) he) keyGenMatrix_sat
+
+theorem keyGenMatrix1024W :
+    Verified target Impl.MlKem.Arm.Wipe.keyGen1024 (Scrubbed.keyGenMatrix1024Contract abi 24) :=
+  Scrubbed.keyGenMatrix1024_verified argRegions keyGen1024_scrubbed (fun _ h s => by rw [abi_args_length h s]; decide)
+    (fun s _ _ hs he => frame_reserved keyGen1024_ok.1
+      (sp_of_pre (sig := Spec.MlKem1024.keyGenMatrixSig) hs (by decide) : 24 ≤ s.sp.toNat) he) keyGenMatrix1024_sat
+
+theorem decapsMatrixW : Verified target Impl.MlKem.Arm.Wipe.decaps (Scrubbed.decapsMatrixContract abi 24) :=
+  Scrubbed.decapsMatrix_verified argRegions decaps_scrubbed decapsMatrix_sat
+
+theorem decapsMatrix1024W :
+    Verified target Impl.MlKem.Arm.Wipe.decaps1024 (Scrubbed.decapsMatrix1024Contract abi 24) :=
+  Scrubbed.decapsMatrix1024_verified argRegions decaps1024_scrubbed decapsMatrix1024_sat
 
 end VG.Proof.MlKem.Arm.Scrub
 
@@ -308,5 +441,81 @@ theorem checkEk1024 :
     VerifiedScrubbed target Impl.MlKem.Arm.Fn.checkEk1024 (Spec.MlKem1024.checkEkContract abi) 32 :=
   verifiedScrubbed (api := Spec.MlKem1024.checkEkApi)
     { code := Impl.MlKem1024.Arm.checkEk1024, verified := Proof.MlKem1024.Arm.CheckEk.verified } rfl
+
+/-! ## Keeping the matrix -/
+
+/-- `keyGen` with `dk` followed by the matrix, with the bytes of `scratch` it zeroes. -/
+theorem keyGenMatrix_wiped :
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.keyGen (Scrubbed.keyGenMatrixContract abi 24) 32 :=
+  verifiedScrubbedAll (api := Scrubbed.keyGenMatrixApi)
+    { code := Impl.MlKem.Arm.Wipe.keyGen, contract := Scrubbed.keyGenMatrixContract abi 24,
+      verified := Scrub.keyGenMatrixW }
+    Scrub.keyGenMatrixOut (scrubSideF_of Scrub.keyGen_ok (by decide) _)
+
+/-- `vg_mlkem768_keygen_matrix`. -/
+theorem keyGenMatrix :
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.keyGen (Spec.MlKem.keyGenMatrixContract abi 24) 32 :=
+  Scrubbed.keyGenMatrix_spec keyGenMatrix_wiped id
+
+/-- What it leaves in `scratch` is public. -/
+theorem keyGenMatrix_public :
+    Spec.MlKem.keyGenMatrixOut.Of abi Impl.MlKem.Arm.Fn.keyGen (Spec.MlKem.keyGenMatrixContract abi 24) :=
+  Scrubbed.keyGenMatrix_public keyGenMatrix_wiped
+
+/-- `decaps` with `dk` followed by the matrix, with the bytes of `scratch` it zeroes. -/
+theorem decapsMatrix_wiped :
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.decaps (Scrubbed.decapsMatrixContract abi 24) 32 :=
+  verifiedScrubbedAll (api := Scrubbed.decapsMatrixApi)
+    { code := Impl.MlKem.Arm.Wipe.decaps, contract := Scrubbed.decapsMatrixContract abi 24,
+      verified := Scrub.decapsMatrixW }
+    Scrub.decapsMatrixOut (scrubSideF_of Scrub.decaps_ok (by decide) _)
+
+/-- `vg_mlkem768_decaps_matrix`. -/
+theorem decapsMatrix :
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.decaps (Spec.MlKem.decapsMatrixContract abi 24) 32 :=
+  Scrubbed.decapsMatrix_spec decapsMatrix_wiped id
+
+/-- What it leaves in `scratch` is public. -/
+theorem decapsMatrix_public :
+    Spec.MlKem.decapsMatrixOut.Of abi Impl.MlKem.Arm.Fn.decaps (Spec.MlKem.decapsMatrixContract abi 24) :=
+  Scrubbed.decapsMatrix_public decapsMatrix_wiped
+
+/-- `keyGen1024` with `dk` followed by the matrix, with the bytes of `scratch` it zeroes. -/
+theorem keyGenMatrix1024_wiped :
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.keyGen1024 (Scrubbed.keyGenMatrix1024Contract abi 24) 32 :=
+  verifiedScrubbedAll (api := Scrubbed.keyGenMatrix1024Api)
+    { code := Impl.MlKem.Arm.Wipe.keyGen1024, contract := Scrubbed.keyGenMatrix1024Contract abi 24,
+      verified := Scrub.keyGenMatrix1024W }
+    Scrub.keyGenMatrix1024Out (scrubSideF_of Scrub.keyGen1024_ok (by decide) _)
+
+/-- `vg_mlkem1024_keygen_matrix`. -/
+theorem keyGenMatrix1024 :
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.keyGen1024 (Spec.MlKem1024.keyGenMatrixContract abi 24) 32 :=
+  Scrubbed.keyGenMatrix1024_spec keyGenMatrix1024_wiped id
+
+/-- What it leaves in `scratch` is public. -/
+theorem keyGenMatrix1024_public :
+    Spec.MlKem1024.keyGenMatrixOut.Of abi Impl.MlKem.Arm.Fn.keyGen1024
+      (Spec.MlKem1024.keyGenMatrixContract abi 24) :=
+  Scrubbed.keyGenMatrix1024_public keyGenMatrix1024_wiped
+
+/-- `decaps1024` with `dk` followed by the matrix, with the bytes of `scratch` it zeroes. -/
+theorem decapsMatrix1024_wiped :
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.decaps1024 (Scrubbed.decapsMatrix1024Contract abi 24) 32 :=
+  verifiedScrubbedAll (api := Scrubbed.decapsMatrix1024Api)
+    { code := Impl.MlKem.Arm.Wipe.decaps1024, contract := Scrubbed.decapsMatrix1024Contract abi 24,
+      verified := Scrub.decapsMatrix1024W }
+    Scrub.decapsMatrix1024Out (scrubSideF_of Scrub.decaps1024_ok (by decide) _)
+
+/-- `vg_mlkem1024_decaps_matrix`. -/
+theorem decapsMatrix1024 :
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.decaps1024 (Spec.MlKem1024.decapsMatrixContract abi 24) 32 :=
+  Scrubbed.decapsMatrix1024_spec decapsMatrix1024_wiped id
+
+/-- What it leaves in `scratch` is public. -/
+theorem decapsMatrix1024_public :
+    Spec.MlKem1024.decapsMatrixOut.Of abi Impl.MlKem.Arm.Fn.decaps1024
+      (Spec.MlKem1024.decapsMatrixContract abi 24) :=
+  Scrubbed.decapsMatrix1024_public decapsMatrix1024_wiped
 
 end VG.Proof.MlKem.Arm.Fn

@@ -98,11 +98,14 @@ def tail (kc : VG.Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
 
 /-- Row 0, with `PRF₂(σ, 0)` and `PRF₂(σ, 1)` (`frag0`), the sponge's
 state zeroed, the noise they give, `nttAt`, and the rows after, with the
-matrix's fragments `b`, and the tail. -/
-def rows (c : Callee4) (b : Nat → Prog isa) (p : Prog isa) : Prog isa :=
+matrix's fragments `b`, then `fin` after the last row. -/
+def rowsThen (c : Callee4) (b : Nat → Prog isa) (p : Prog isa) (fin : Prog isa) : Prog isa :=
   .seq (frag0 K c.prfName p) (.seq (.block (Encaps16.hzero K)) (.seq (cbdP K c.arith 0) (.seq (cbdP K c.arith 1) (.seq (nttAt K c.mul)
     (.seq (ifOk (rowAt K c.mul 0)) (.seq (frag K c b 1) (.seq (ifOk (rowAt K c.mul 1)) (.seq (frag K c b 2)
-      (ifOk (.seq (rowAt K c.mul 2) (tail K c.keccak)))))))))))
+      (ifOk (.seq (rowAt K c.mul 2) fin))))))))))
+
+/-- The rows, and the tail. -/
+abbrev rows (c : Callee4) (b : Nat → Prog isa) (p : Prog isa) : Prog isa := rowsThen K c b p (tail K c.keccak)
 
 end KeyGenH16
 
@@ -110,10 +113,15 @@ open KeyGen KeyGenH16 in
 /-- ML-KEM-768's key generation with 16-bit polynomials, hashing `ek` with
 the matrix's fragments `b` and computing two outputs of `PRF₂` with `p`,
 of the implementation `c`: `PRF₂(σ, 2)` to `PRF₂(σ, 5)` and their
-polynomials first (`c.prfs`, four at a time). -/
-def kemKeyGenH16 (K : Kem16) (c : Callee4) (b : Nat → Prog isa) (p : Prog isa) : Prog isa :=
+polynomials first (`c.prfs`, four at a time), then the rows, with `fin`
+after the last one. -/
+def kemKeyGenH16With (K : Kem16) (c : Callee4) (b : Nat → Prog isa) (p : Prog isa) (fin : Prog isa) : Prog isa :=
   .seq (.block pro) (.seq (gRho K.L c.keccak) (.seq (c.prfs 2 4 (K.oPR + 256) (K.oW / 32))
-    (.seq (seqR (Top16.cbdN K c.arith) 2 4) (.seq (rows K c b p) (.block topEpi)))))
+    (.seq (seqR (Top16.cbdN K c.arith) 2 4) (.seq (rowsThen K c b p fin) (.block topEpi)))))
+
+/-- `kemKeyGenH16With`, with the tail after the last row. -/
+abbrev kemKeyGenH16 (K : Kem16) (c : Callee4) (b : Nat → Prog isa) (p : Prog isa) : Prog isa :=
+  kemKeyGenH16With K c b p (KeyGenH16.tail K c.keccak)
 
 /-- ML-KEM-768's key generation of an implementation of `vg_mlkem_sample_ntt4`:
 hashing `ek` in the rows if it has the fragments (`Callee4.batchHM16`,

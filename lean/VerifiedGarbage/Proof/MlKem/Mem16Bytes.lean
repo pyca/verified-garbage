@@ -64,4 +64,24 @@ theorem polyIsW16_of_bytes {m : Mem} {p : Addr} {f : Poly}
   simp only [polyAtW, Vector.getElem_ofFn]
   rw [hc i hi, ofNat_val]
 
+/-- The bytes of a polynomial stored with 16 bits: byte `j` is `bytesW16` of its coefficients. -/
+theorem bytes_of_polyIsW16 {m : Mem} {p : Addr} {f : Poly} (h : PolyIsW 16 m p f) {j : Nat} (hj : j < 512) :
+    m (p + BitVec.ofNat 64 j) = bytesW16 (fun i => (f[i]!).val) j := by
+  have hc := polyIsW16_toNat h (i := j / 2) (by omega_using [hj])
+  rw [coeffAtW16_toNat] at hc
+  have hq : (f[j / 2]!).val < 3329 := Fin.isLt _
+  have h₀ := (m (p + BitVec.ofNat 64 (2 * (j / 2)))).isLt
+  have h₁ := (m (p + BitVec.ofNat 64 (2 * (j / 2) + 1))).isLt
+  apply BitVec.eq_of_toNat_eq
+  rw [bytesW16, BitVec.toNat_ofNat]
+  rcases Nat.mod_two_eq_zero_or_one j with e | e
+  · rw [show j = 2 * (j / 2) by omega_using [e]] at ⊢
+    rw [show 2 * (j / 2) / 2 = j / 2 by omega_using [], show 2 * (j / 2) % 2 = 0 by omega_using [], Nat.pow_zero,
+      Nat.div_one]
+    omega_using [hc, h₀, h₁]
+  · rw [show j = 2 * (j / 2) + 1 by omega_using [e]] at ⊢
+    rw [show (2 * (j / 2) + 1) / 2 = j / 2 by omega_using [], show (2 * (j / 2) + 1) % 2 = 1 by omega_using [],
+      Nat.pow_one]
+    omega_using [hc, h₀, h₁, hq]
+
 end VG.Proof.MlKem
