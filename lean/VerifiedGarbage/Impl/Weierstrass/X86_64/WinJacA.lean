@@ -62,15 +62,28 @@ def normOps : List FOp :=
     [.mul K.D.y K.E.x K.E.x, .mul (K.ent 1 0) (K.ent 1 0) K.D.y, .mul K.D.z K.D.y K.E.x,
       .mul (K.ent 1 1) (K.ent 1 1) K.D.z]
 
-/-- Every entry's `Z`, `Z²` and `Z³` set to Montgomery's one. -/
-def ones : List Instr :=
-  (List.range 48).flatMap fun i => setConst K.M.n (K.ent (i / 3 + 1) (2 + i % 3)) K.one
+/-- `[rdx + d] = x`, `n` words, through `rax`. -/
+def setConstAt (n d x : Nat) : List Instr :=
+  (List.range n).flatMap fun j => constLoad x j ++ ([.store (tblAt (d + 8 * j)) .rax] : List Instr)
+
+/-- The `Z`, `Z²` and `Z³` of the entry at `rdx` set to Montgomery's one;
+then `rdx` at the next entry, and the count `rcx` down by one. -/
+def onesStep : List Instr :=
+  setConstAt K.M.n (16 * K.M.n) K.one ++ setConstAt K.M.n (24 * K.M.n) K.one ++
+    setConstAt K.M.n (32 * K.M.n) K.one ++
+    ([.alu .add .rdx (.imm (BitVec.ofNat 32 K.st)), .alu .sub .rcx (.imm 1)] : List Instr)
+
+/-- Every entry's `Z`, `Z²` and `Z³` set to Montgomery's one: `onesStep`
+sixteen times, from `rdx = rdi + tbl`. -/
+def ones : Prog isa :=
+  .seq (.block [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 K.tbl)), .mov32 .rcx (.imm 16)])
+    (.loop (.block K.onesStep) .ne)
 
 /-- The table into affine coordinates, by one inversion: the prefix products,
 `inv` (`E.x = R.z^(p-2)`), the entries' `X` and `Y`, and the powers of `Z`
 one. -/
 def normA (inv : Prog isa) : Prog isa :=
-  .seq (fprogB K.M K.prodOps) <| .seq inv <| .seq (fprogB K.M K.normOps) (.block K.ones)
+  .seq (fprogB K.M K.prodOps) <| .seq inv <| .seq (fprogB K.M K.normOps) K.ones
 
 /-- An iteration's selection: `select`, but of the entry's `X` and `Y` alone
 (`2n` words, the first `n` 16-byte pieces), and `T`'s `Z` set to one, which
