@@ -52,7 +52,7 @@ def buildStepA (b3 : Nat) (fn : String) : Prog isa :=
   .seq (.block [.alu .sub .rbx (.imm 1)]) <|
   .seq (.block (setConst K.M.n K.neg b3 ++ copyPt K.M.n K.R K.P)) <|
   .seq (.call fn (fprogB (addMod K.M) (rcb { K.S with b3 := K.neg } K.R K.E K.D))) <|
-  .seq (.block (copyPt K.M.n K.E K.D)) <| .seq (storeEntry K 6) (.block [.alu .test .rbx (.reg .rbx)])
+  .seq (.block (copyPt K.M.n K.E K.D)) <| .seq (storeEntry K) (.block [.alu .test .rbx (.reg .rbx)])
 
 /-- The table, as `build`, by `buildStepA`. -/
 def buildA (b3 : Nat) (fn : String) : Prog isa :=

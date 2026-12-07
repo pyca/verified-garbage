@@ -205,7 +205,7 @@ theorem sumStepN_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : 
 /-- An entry of the table: `D = E + P` (`[m + 1]P`), `E = D`, and `D` into
 entry `m + 1`. -/
 theorem buildStepA_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : WinLay K size)
-    (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {P : Point C}
+    (hX : WinX K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {P : Point C}
     (hP : onCurve C P = true) (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State}
     (hF : WinFixedA K C base s₀ P k) {m : Nat} (h1 : 1 ≤ m)
     (h7 : m ≤ 7) {s : State} (hI : BuildInvE K C base size P s₀ m s) {b3 : Nat} (hb : b3 < C.p)
@@ -412,7 +412,7 @@ theorem buildStepA_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL 
     rw [k₃.gpr _ (by decide), k₂.gpr _ (rbx_not_clob _), kb.gpr _ (by decide), ka.gpr _ (by decide), x₁]
     congr 1; omega_using [h1, h7]
   -- `D` into entry `m + 1`.
-  refine WP.seq (WP.mono (storeEntry_ok hL (i := 7 - m) 6 (by omega_using [h1, h7]) (Nat.le_refl _) hs₃ x₃)
+  refine WP.seq (WP.mono (storeEntry_ok hL hX (i := 7 - m) (by omega_using [h1, h7]) hs₃ x₃)
     fun s₄ ⟨f1, f2, f3, k₄, U₄⟩ => ?_)
   rw [show 8 - (7 - m) = m + 1 by omega_using [h1, h7]] at f1 f2 f3 U₄
   obtain hs₄ := hs₃.of_keepRegs k₄ (by decide)
@@ -511,10 +511,12 @@ theorem buildStepA_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL 
       (fun y hy => by simp only [winW, List.mem_append, List.mem_map]; exact Or.inl ⟨y, (sT y hy).2, rfl⟩)
   obtain keep : KeepRegs (powClob K.M.n) s s₅ := by
     obtain c1 : ∀ r ∈ [Reg.rax], r ∈ powClob K.M.n := by intro r hr; simp at hr; subst hr; simp [powClob, clob]
+    obtain c3 : ∀ r ∈ [Reg.rax, .rcx, .rdx], r ∈ powClob K.M.n := by
+      intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> simp [powClob, clob]
     exact (((Keeps.regs k₁).mono fun r hr => by simp at hr; simp [hr, powClob]).trans
       ((ka.mono c1).trans ((kb.mono c1).trans
       ((⟨fun r hr => k₂.gpr r fun h => hr (mem_powClob_of_clob h), k₂.rd, k₂.wr⟩ :
-        KeepRegs (powClob K.M.n) s₁' s₂).trans ((k₃.mono c1).trans ((k₄.mono c1).trans
+        KeepRegs (powClob K.M.n) s₁' s₂).trans ((k₃.mono c1).trans ((k₄.mono c3).trans
           ((Keeps.regs k₅).mono fun r hr => by simp at hr)))))))
   refine ⟨⟨⟨hs₄.of_keeps k₅ (by decide), hI.inv.keep.trans keep,
     (hI.inv.unch.trans U).mono fun w hw => by rcases List.mem_append.mp hw with h | h <;> exact h,
@@ -563,7 +565,7 @@ theorem buildStepA_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL 
 
 /-- The table `[1 … 8]P`. -/
 theorem buildA_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : WinLay K size)
-    (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {P : Point C}
+    (hX : WinX K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {P : Point C}
     (hP : onCurve C P = true) {s : State} (hs : Scr s base size) (hM : ModOkW K.M size C.p s.mem base)
     (hF : WinFixedA K C base s P k) (hpn : C.p < 2 ^ (64 * K.M.n)) {b3 : Nat} (hb : b3 < C.p)
     (hbm : toM C.p (2 ^ (64 * K.M.n)) b3 = Fin.ofNat C.p (3 * C.b)) {fn : String}
@@ -685,7 +687,7 @@ theorem buildA_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : Wi
       rw [m₃, c1, c2, c3, kP _ (by simp), kP _ (by simp), kP _ (by simp), mul_one_pt]
       exact hF.pt
   exact countLoop_ok (Inv := fun j t => BuildInvE K C base size P s (8 - j) t) (n := 7)
-    (fun j t h1 h2 hi => WP.mono (buildStepA_ok hL hp hC hP hpn hF (m := 8 - j) (by omega_arith) (by omega_arith) hi hb hbm hf hnc)
+    (fun j t h1 h2 hi => WP.mono (buildStepA_ok hL hX hp hC hP hpn hF (m := 8 - j) (by omega_arith) (by omega_arith) hi hb hbm hf hnc)
       fun u ⟨I, z⟩ => ⟨by rw [show 8 - (j - 1) = 8 - j + 1 by omega_arith]; exact I,
         by rw [z]; congr 1; simp only [decide_eq_decide]; omega_arith⟩)
     (fun t hi => hi.inv) (by decide) I₁
@@ -1001,7 +1003,7 @@ theorem windowA_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : W
   have hJ := hL.J
   rw [WinCfg.windowA]
   simp only [Code.inline]
-  refine WP.seq (WP.mono (buildA_ok hL hp hC hP hs hM hF hpn hb hbm hf hnc) fun s₁ B => ?_)
+  refine WP.seq (WP.mono (buildA_ok hL hX hp hC hP hs hM hF hpn hb hbm hf hnc) fun s₁ B => ?_)
   obtain S₁ : WinSt K C base size P s s₁ :=
     ⟨B.scr, B.keep, B.unch, B.mod, B.tbl⟩
   obtain ⟨rxy, rxz, ryz, -⟩ := hL.other_ne
