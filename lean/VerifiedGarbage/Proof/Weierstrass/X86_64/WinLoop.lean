@@ -907,7 +907,7 @@ theorem window_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : Wi
   have hJ := hL.J
   rw [WinCfg.window]
   simp only [Code.inline]
-  refine WP.seq (WP.mono (buildF_ok hL hp hC hM3 hP hs hM hF fn) fun s₁ B => ?_)
+  refine WP.seq (WP.mono (buildF_ok hL hX hp hC hM3 hP hs hM hF fn) fun s₁ B => ?_)
   obtain S₁ : WinSt K C base size P s s₁ :=
     ⟨B.scr, B.keep, B.unch, B.mod, B.tbl⟩
   obtain ⟨rxy, rxz, ryz, -⟩ := hL.other_ne
