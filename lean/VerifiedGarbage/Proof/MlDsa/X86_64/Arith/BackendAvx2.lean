@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.LazyNtt
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YDot
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Avx512
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.WindowsZ
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.ZRound
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YBits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YHint
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Rej8
@@ -761,13 +762,16 @@ abbrev avx512Backend : Backend := { Backend.avx2Combined with
     dot7 := Avx512.dot 7
     dot8 := Avx512.dot 8
     addWin := Impl.MlDsa.X86_64.Arith.WindowsZ.addWindows
+    lowBits := Impl.MlDsa.X86_64.Round.lowBitsAvx512
+    normLt := Impl.MlDsa.X86_64.Round.normLtAvx512
+    makeHint := Impl.MlDsa.X86_64.Round.makeHintAvx512
     sfx := "_avx512"
     nsfx := "_avx512" }
 
 theorem avx512_sides : ArithSides avx512Backend Impl.Scrub.X86_64.VecLevel.evex.level :=
   ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
-/-- AVX2 arithmetic with AVX-512 transforms, sums of products and sums of windows, and the AVX-512VL four-state
+/-- AVX2 arithmetic with AVX-512 transforms, sums of products and of windows, and rounding checks, and the AVX-512VL four-state
 permutation in the samplers: its other functions are the AVX2 code's, which it calls by their names (`asfx`,
 `_avx2`), so that they are emitted once. -/
 def ArithImpl.avx512 : ArithImpl where
@@ -796,6 +800,9 @@ def ArithImpl.avx512 : ArithImpl where
       · exact FnOk.of Arith.ZDot.sum_verified6 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
       · exact FnOk.of Arith.ZDot.sum_verified8 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     addWin := FnOk.of Arith.WindowsZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    lowBits := FnOk.of Round.lowBitsZ_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    normLt := FnOk.of Round.normLtZ_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    makeHint := FnOk.of Round.makeHintZ_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     expandMask8 :=
       have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Mask8.expandMask8 (some true)) (by lit_decide)
       ⟨Mask8.expandMask8_verified, h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩ }

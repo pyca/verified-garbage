@@ -74,8 +74,9 @@ structure Backend where
   /-- What the names of its functions but those that hash several messages at once (`rej8`,
   `expandMask4`, `streams4`) end with: `sfx` but for an implementation that shares another's functions, under that other's names. -/
   asfx : String
-  /-- What the names of `vg_mldsa_ntt`, `vg_mldsa_inv_ntt`, `vg_mldsa_add_windows` and `vg_mldsa_dot4` to `8` end
-  with: `asfx`, but for an implementation that shares the other functions of `asfx` and not these. -/
+  /-- What the names of `vg_mldsa_ntt`, `vg_mldsa_inv_ntt`, `vg_mldsa_add_windows`, `vg_mldsa_low_bits`,
+  `vg_mldsa_norm_lt`, `vg_mldsa_make_hint` and `vg_mldsa_dot4` to `8` end with: `asfx`, but for an implementation
+  that shares the other functions of `asfx` and not these. -/
   nsfx : String
   /-- `vg_mldsa_expand_mask_poly8`: eight polynomials of `ExpandMask` (named with `sfx`). -/
   expandMask8 : Prog isa

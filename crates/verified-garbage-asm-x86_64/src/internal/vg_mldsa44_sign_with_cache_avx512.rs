@@ -30,11 +30,11 @@ lea rax, [rip + {vg_mldsa_expand_mask_poly4_avx512}]
 .base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_high_pack_avx2}]
 .base64 "SIlEJEA="
-lea rax, [rip + {vg_mldsa_low_bits_avx2}]
+lea rax, [rip + {vg_mldsa_low_bits_avx512}]
 .base64 "SIlEJEg="
-lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
+lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
 .base64 "SIlEJFA="
-lea rax, [rip + {vg_mldsa_make_hint_avx2}]
+lea rax, [rip + {vg_mldsa_make_hint_avx512}]
 .base64 "SIlEJFg="
 lea rax, [rip + {vg_mldsa_add_windows_avx512}]
 .base64 "SIlEJGA="
@@ -61,9 +61,9 @@ call {vg_mldsa44_sign_with_cache_body}
         vg_mldsa_rej_ntt_poly8_avx512 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_expand_mask_poly4_avx512 = sym crate::mldsa44::vg_mldsa_expand_mask_poly4_avx512::vg_mldsa_expand_mask_poly4_avx512,
         vg_mldsa_high_pack_avx2 = sym crate::mldsa44::vg_mldsa_high_pack_avx2::vg_mldsa_high_pack_avx2,
-        vg_mldsa_low_bits_avx2 = sym crate::mldsa44::vg_mldsa_low_bits_avx2::vg_mldsa_low_bits_avx2,
-        vg_mldsa_norm_lt_avx2 = sym crate::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
-        vg_mldsa_make_hint_avx2 = sym crate::mldsa44::vg_mldsa_make_hint_avx2::vg_mldsa_make_hint_avx2,
+        vg_mldsa_low_bits_avx512 = sym crate::mldsa44::vg_mldsa_low_bits_avx512::vg_mldsa_low_bits_avx512,
+        vg_mldsa_norm_lt_avx512 = sym crate::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
+        vg_mldsa_make_hint_avx512 = sym crate::mldsa44::vg_mldsa_make_hint_avx512::vg_mldsa_make_hint_avx512,
         vg_mldsa_add_windows_avx512 = sym crate::mldsa44::vg_mldsa_add_windows_avx512::vg_mldsa_add_windows_avx512,
         vg_mldsa_bit_unpack_avx2 = sym crate::mldsa44::vg_mldsa_bit_unpack_avx2::vg_mldsa_bit_unpack_avx2,
         vg_mldsa_bit_pack_avx2 = sym crate::mldsa44::vg_mldsa_bit_pack_avx2::vg_mldsa_bit_pack_avx2,

@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 # x86-64: AVX-512 blocks as SSE blocks on each lane
 
 As `LaneSse.lean` for VEX.256: EVEX.512 `vop zmm, zmm, zmm` instructions of
-`ZBinOp`, quadword shifts, `vpclmulqdq` and `vpshufd` act on each 128-bit
+`ZBinOp`, shifts, `vpclmulqdq`, `vpshufd` and `vmovdqa64` act on each 128-bit
 lane as an SSE instruction does on a register, and `vpternlogd` with the immediate `0x96`
 (the XOR of its three operands, `ternlog_96`) as two `pxor`s. For a block of them (`zlaneSseBlock`), what it leaves in lane
 `l` (of four) of the vector registers is what the corresponding SSE block
@@ -49,7 +49,7 @@ theorem ternlog_96 (a b c : BitVec 128) : ternlog a b c 0x96 = a ^^^ b ^^^ c := 
 instruction does to each, if it is one: `vop d, a, b` is `movdqa d, a` then
 `op d, b` (just `op d, b` if `a` is `d`; not if only `b` is); `vpshufd d, r`
 is `pshufd d, r`; a shift of `a` to `d` is `movdqa d, a` and a shift of `d`
-(just that if `a` is `d`); and `vpternlogd d, a, b, 0x96` is `pxor d, a` then `pxor d,
+(just that if `a` is `d`); `vmovdqa64 d, a` is `movdqa d, a`; and `vpternlogd d, a, b, 0x96` is `pxor d, a` then `pxor d,
 b`, if neither `a` nor `b` is `d`. -/
 def zlaneSseZ : ZOp → Option (List Instr)
   | .zbin op d a b =>
@@ -63,6 +63,7 @@ def zlaneSseZ : ZOp → Option (List Instr)
     if a = d then some [.xop (.shift op.sse d n)] else some [.xop (.bin .movdqa d a), .xop (.shift op.sse d n)]
   | .vpternlogd d a b n =>
     if n = 0x96 ∧ a ≠ d ∧ b ≠ d then some [.xop (.bin .pxor d a), .xop (.bin .pxor d b)] else none
+  | .vmovdqa64 d a => some [.xop (.bin .movdqa d a)]
   | _ => none
 
 @[inherit_doc zlaneSseZ]
@@ -153,6 +154,12 @@ theorem zlaneSse_ok {i : Instr} {ss : List Instr} (h : zlaneSse i = some ss) (s 
       simp only [runBlock, reduceExec, XOp.exec, Option.bind_some, State.zproj_xmm]
       rw [RegUpd.xmm_setXmm_self, RegUpd.xmm_setXmm_of_ne _ _ hb, setXmm_setXmm, ternlog_96]; rfl
     · cases h
+  case vmovdqa64 d a =>
+    cases h
+    refine ⟨_, rfl, VKeep.setZ .., fun l hl => ?_⟩
+    rw [show (ZOp.vmovdqa64 d a).exec s = s.setZ d (s.zlane a 0) (s.zlane a 1) (s.zlane a 2) (s.zlane a 3) from rfl,
+      zproj_setZ _ _ (fun i => s.zlane a i) hl]
+    simp only [runBlock, reduceExec, XOp.exec, Option.bind_some, State.zproj_xmm, eval_movdqa]
 
 theorem zlaneSseBlock_ok {vs ss : List Instr} (h : zlaneSseBlock vs = some ss) (s : State) :
     ∃ s', runBlock isa vs s = some s' ∧ VKeep s s' ∧

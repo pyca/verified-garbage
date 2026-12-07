@@ -24,11 +24,11 @@ vg_mldsa65_sign_with_cache_avx512:
 	mov QWORD PTR [rsp+56], rax
 	lea rax, {vg_mldsa_high_pack_avx2}
 	mov QWORD PTR [rsp+64], rax
-	lea rax, {vg_mldsa_low_bits_avx2}
+	lea rax, {vg_mldsa_low_bits_avx512}
 	mov QWORD PTR [rsp+72], rax
-	lea rax, {vg_mldsa_norm_lt_avx2}
+	lea rax, {vg_mldsa_norm_lt_avx512}
 	mov QWORD PTR [rsp+80], rax
-	lea rax, {vg_mldsa_make_hint_avx2}
+	lea rax, {vg_mldsa_make_hint_avx512}
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_mldsa_add_windows_avx512}
 	mov QWORD PTR [rsp+96], rax

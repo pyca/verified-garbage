@@ -134,7 +134,8 @@ structure Prims where
   /-- What the names of the polynomial arithmetic\'s functions but the samplers end with
   (`Arith.Backend.asfx`). -/
   asfx : String := sfx
-  /-- What those of the NTT, its inverse and the sums of products end with (`Arith.Backend.nsfx`). -/
+  /-- What those of the NTT, its inverse, the sums of products and of windows, `low_bits`, `norm_lt` and
+  `make_hint` end with (`Arith.Backend.nsfx`). -/
   nsfx : String := asfx
   montgomery : Bool := false
   /-- The sponge functions `vg_keccak_absorb_scratch`, `_pad_scratch` and
@@ -213,7 +214,7 @@ def hintUnpackAt (y : Ptr) (len omega : Nat) (h : Ptr) (hlen : Nat) : Prog isa :
     [(.rdi, .ptr y), (.rsi, .imm len), (.rdx, .imm omega), (.rcx, .ptr h), (.r8, .imm hlen)]
 
 def normLtAt (f : Ptr) (bound : Nat) (cl : Caller := direct) : Prog isa :=
-  callAt ("vg_mldsa_norm_lt" ++ P.asfx) P.normLt [(.rdi, .ptr f), (.rsi, .imm bound)] (cl 5)
+  callAt ("vg_mldsa_norm_lt" ++ P.nsfx) P.normLt [(.rdi, .ptr f), (.rsi, .imm bound)] (cl 5)
 
 end
 

@@ -57,7 +57,8 @@ structure Prims where
   /-- What the names of the polynomial arithmetic\'s functions but the samplers end with
   (`Arith.Backend.asfx`). -/
   asfx : String := sfx
-  /-- What those of the NTT, its inverse and the sums of products end with (`Arith.Backend.nsfx`). -/
+  /-- What those of the NTT, its inverse, the sums of products and of windows, `low_bits`, `norm_lt` and
+  `make_hint` end with (`Arith.Backend.nsfx`). -/
   nsfx : String := asfx
   montgomery : Bool := false
   /-- `vg_mldsa_dot4`, `5` and `7` -/
@@ -272,15 +273,15 @@ def highPackAt (r : Ptr) (gamma2 : Nat) (out : Ptr) (len : Nat) : Prog isa :=
   callV P.viaSlots 8 ("vg_mldsa_high_pack" ++ P.asfx) P.highPack [.ptr r, .imm gamma2, .ptr out, .imm len]
 
 def lowBitsAt (r : Ptr) (gamma2 : Nat) (out : Ptr) : Prog isa :=
-  callV P.viaSlots 9 ("vg_mldsa_low_bits" ++ P.asfx) P.lowBits [.ptr r, .imm gamma2, .ptr out]
+  callV P.viaSlots 9 ("vg_mldsa_low_bits" ++ P.nsfx) P.lowBits [.ptr r, .imm gamma2, .ptr out]
 
 /-- `‖f‖∞ < bound`, and `r15 ← r15 ∧ result`. -/
 def normAt (f : Ptr) (bound : Nat) : Prog isa :=
-  .seq (callV P.viaSlots 10 ("vg_mldsa_norm_lt" ++ P.asfx) P.normLt [.ptr f, .imm bound]) (.block [.alu32 .and .r15 (.reg .rax)])
+  .seq (callV P.viaSlots 10 ("vg_mldsa_norm_lt" ++ P.nsfx) P.normLt [.ptr f, .imm bound]) (.block [.alu32 .and .r15 (.reg .rax)])
 
 /-- `MakeHint` of `z` and `r` to `h`, and the number of 1s added to `ONES`. -/
 def makeHintAt (z r : Ptr) (gamma2 : Nat) (h : Ptr) : Prog isa :=
-  .seq (callV P.viaSlots 11 ("vg_mldsa_make_hint" ++ P.asfx) P.makeHint [.ptr z, .ptr r, .imm gamma2, .ptr h])
+  .seq (callV P.viaSlots 11 ("vg_mldsa_make_hint" ++ P.nsfx) P.makeHint [.ptr z, .ptr r, .imm gamma2, .ptr h])
     (.block [.mov32 .rcx (.mem (at_ .rbx oONES)), .alu32 .add .rcx (.reg .rax), .store (at_ .rbx oONES) .rcx])
 
 def bitPackAt (f : Ptr) (a b : Nat) (out : Ptr) (len : Nat) : Prog isa :=
@@ -323,8 +324,8 @@ def slotNames (ℓ : Nat) : List String :=
     (if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx,
     "vg_mldsa_add" ++ P.asfx, "vg_mldsa_sub" ++ P.asfx,
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, maskName ℓ ++ P.sfx,
-    "vg_mldsa_high_pack" ++ P.asfx, "vg_mldsa_low_bits" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
-    "vg_mldsa_make_hint" ++ P.asfx, "vg_mldsa_add_windows" ++ P.nsfx, "vg_mldsa_bit_unpack" ++ P.asfx,
+    "vg_mldsa_high_pack" ++ P.asfx, "vg_mldsa_low_bits" ++ P.nsfx, "vg_mldsa_norm_lt" ++ P.nsfx,
+    "vg_mldsa_make_hint" ++ P.nsfx, "vg_mldsa_add_windows" ++ P.nsfx, "vg_mldsa_bit_unpack" ++ P.asfx,
     "vg_mldsa_bit_pack" ++ P.asfx, "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx,
     "vg_keccak_squeeze_scratch" ++ P.ksfx]
 
