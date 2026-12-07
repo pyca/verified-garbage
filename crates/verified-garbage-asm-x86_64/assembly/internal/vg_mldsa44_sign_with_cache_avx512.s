@@ -30,7 +30,7 @@ vg_mldsa44_sign_with_cache_avx512:
 	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_mldsa_make_hint_avx2}
 	mov QWORD PTR [rsp+88], rax
-	lea rax, {vg_mldsa_add_windows_avx2}
+	lea rax, {vg_mldsa_add_windows_avx512}
 	mov QWORD PTR [rsp+96], rax
 	lea rax, {vg_mldsa_bit_unpack_avx2}
 	mov QWORD PTR [rsp+104], rax

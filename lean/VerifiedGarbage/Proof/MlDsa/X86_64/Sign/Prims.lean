@@ -80,7 +80,7 @@ theorem SlotsOk.normLt : P.viaSlots = true → SL[10]? = some ("vg_mldsa_norm_lt
 theorem SlotsOk.makeHint : P.viaSlots = true → SL[11]? = some ("vg_mldsa_make_hint" ++ P.asfx) :=
   fun hv => (h 11 (by decide) (by decide) hv).trans rfl
 
-theorem SlotsOk.addWin : P.viaSlots = true → SL[12]? = some ("vg_mldsa_add_windows" ++ P.asfx) :=
+theorem SlotsOk.addWin : P.viaSlots = true → SL[12]? = some ("vg_mldsa_add_windows" ++ P.nsfx) :=
   fun hv => (h 12 (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.bitUnpack : P.viaSlots = true → SL[13]? = some ("vg_mldsa_bit_unpack" ++ P.asfx) :=

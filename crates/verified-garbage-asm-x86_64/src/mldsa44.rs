@@ -1904,6 +1904,10 @@ pub(crate) mod vg_mldsa_add_windows;
 pub(crate) mod vg_mldsa_add_windows_avx2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_add_windows_avx512.rs"]
+pub(crate) mod vg_mldsa_add_windows_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_bit_pack.rs"]
 pub(crate) mod vg_mldsa_bit_pack;
 
