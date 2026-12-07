@@ -5,6 +5,7 @@ public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.MlKem.Contract
 public import VerifiedGarbage.Spec.MlKem.EncapsH
 public import VerifiedGarbage.Spec.MlKem.Contract1024
+public import VerifiedGarbage.Spec.MlKem.Matrix
 import VerifiedGarbage.Proof.MlKem.AArch64.Scrub
 import VerifiedGarbage.Proof.MlKem.AArch64.Residue
 import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.Inst
@@ -51,6 +52,18 @@ public def artifacts : List (Artifact AArch64.target) :=
       code := Impl.MlKem.AArch64.Fn.decaps (qualifiedName "" (parts x2 v)) x2.sha3 v.callee
       verified := Proof.MlKem.AArch64.Scrub.decaps_scrubbed x2 v
       publicOutOk := Proof.MlKem.AArch64.Scrub.decaps_public x2 v },
+    Spec.MlKem.keyGenMatrixApi.artifact AArch64.target {
+      suffix := qualifiedName "" (parts x2 v)
+      vendor := v.vendor
+      code := Impl.MlKem.AArch64.Fn.keyGenM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee
+      verified := Proof.MlKem.AArch64.Scrub.keyGenMatrix_scrubbed x2 v
+      publicOutOk := Proof.MlKem.AArch64.Scrub.keyGenMatrix_public x2 v },
+    Spec.MlKem.decapsMatrixApi.artifact AArch64.target {
+      suffix := qualifiedName "" (parts x2 v)
+      vendor := v.vendor
+      code := Impl.MlKem.AArch64.Fn.decapsM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee
+      verified := Proof.MlKem.AArch64.Scrub.decapsMatrix_scrubbed x2 v
+      publicOutOk := Proof.MlKem.AArch64.Scrub.decapsMatrix_public x2 v },
     Spec.MlKem1024.keyGenApi.artifact AArch64.target {
       suffix := qualifiedName "" (parts x2 v)
       vendor := v.vendor
@@ -74,7 +87,19 @@ public def artifacts : List (Artifact AArch64.target) :=
       vendor := v.vendor
       code := Impl.MlKem.AArch64.Fn.decaps1024 (qualifiedName "" (parts x2 v)) x2.sha3 v.callee
       verified := Proof.MlKem.AArch64.Scrub.decaps1024_scrubbed x2 v
-      publicOutOk := Proof.MlKem.AArch64.Scrub.decaps1024_public x2 v }]) ++
+      publicOutOk := Proof.MlKem.AArch64.Scrub.decaps1024_public x2 v },
+    Spec.MlKem1024.keyGenMatrixApi.artifact AArch64.target {
+      suffix := qualifiedName "" (parts x2 v)
+      vendor := v.vendor
+      code := Impl.MlKem.AArch64.Fn.keyGenM1024 (qualifiedName "" (parts x2 v)) x2.sha3 v.callee
+      verified := Proof.MlKem.AArch64.Scrub.keyGenMatrix1024_scrubbed x2 v
+      publicOutOk := Proof.MlKem.AArch64.Scrub.keyGenMatrix1024_public x2 v },
+    Spec.MlKem1024.decapsMatrixApi.artifact AArch64.target {
+      suffix := qualifiedName "" (parts x2 v)
+      vendor := v.vendor
+      code := Impl.MlKem.AArch64.Fn.decapsM1024 (qualifiedName "" (parts x2 v)) x2.sha3 v.callee
+      verified := Proof.MlKem.AArch64.Scrub.decapsMatrix1024_scrubbed x2 v
+      publicOutOk := Proof.MlKem.AArch64.Scrub.decapsMatrix1024_public x2 v }]) ++
   [Spec.MlKem1024.checkEkApi.artifact AArch64.target {
     code := Impl.MlKem.AArch64.Fn.checkEk1024
     verified := Proof.MlKem.AArch64.Residue.checkEk1024_scrubbed }]

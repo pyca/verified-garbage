@@ -1374,13 +1374,19 @@ theorem blocks_ok (v : Proof.Sha3.AArch64.Permutation) {s₀ : State} (hp : Pre 
     obtain r := blocks_ok v hp d (b + 1) (by omega_using [hd]) ht.1 ht.2
     rwa [show b + 1 + d = b + (d + 1) by omega_using []] at r
 
-/-- `H(ek)` and `z` into `dk`, and the epilogue. -/
-theorem final_ok {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {vv : BitVec 64}
+/-- After `H(ek)` and `z` into `dk`, before the epilogue: both keys written,
+and `Â` in `scratch` as it was at `mB`. -/
+structure Copied (P : KemLay) (s₀ : State) (mB : Mem) (v : BitVec 64) (s : State) : Prop where
+  kb : KB P s₀ s
+  tl : TLW P s₀ mB v (P.k * P.k) P.k s
+  ek : bytesAt s.mem (kA s₀ 1) P.ekLen = ekK P s₀ mB
+  dk : bytesAt s.mem (kA s₀ 2) P.dkLen = KPke.dkPKE P.params (dB s₀) ++
+      ekK P s₀ mB ++ H (ekK P s₀ mB) ++ zB s₀
+
+/-- `H(ek)` and `z` into `dk`. -/
+theorem fin_ok {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {vv : BitVec 64}
     (HT : TT P s₀ mB vv (Hybrid.blocks (Kem16.kgSrc P)) s) :
-    WP isa (.block (copy32 .x28 KG.ST .x27 (768 * P.k + 32) ++ copy32 .x25 32 .x27 (768 * P.k + 64) ++
-      [mov .x0 .x24, .ldr .x .x30 .x28 (KG.SV P + 40), .ldr .x .x24 .x28 (KG.SV P),
-        .ldr .x .x25 .x28 (KG.SV P + 8), .ldr .x .x26 .x28 (KG.SV P + 16),
-        .ldr .x .x27 .x28 (KG.SV P + 24), .ldr .x .x28 .x28 (KG.SV P + 32)])) s (DoneW P s₀ mB vv) := by
+    WP isa (.block (Kem16.kgFin P)) s (Copied P s₀ mB vv) := by
   have hw := hp.wf
   have kb := HT.kb
   obtain hfull : stateAt s.mem (kA s₀ 3) = Spec.Sha3.absorb 136 (Spec.Sha3.pad 136 (BitVec.ofNat 8 6) (ekK P s₀ mB)) := by
@@ -1389,7 +1395,8 @@ theorem final_ok {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {vv : BitVec 64}
     rw [← HT.ek, VG.Proof.MlKem.bytesAt_length]
     simp only [Hybrid.blocks, Kem16.kgSrc]
     omega_using []
-  rw [WP.block_append_iff, WP.block_append_iff]
+  unfold Kem16.kgFin
+  rw [WP.block_append_iff]
   refine WP.mono (copy_ok (S := kA s₀ 3) (D := kA s₀ 2) (so := KG.ST) (dO := 768 * P.k + 32) (by decide) (by decide)
     (by decide) (by lom) (hp.args.rdisj (by decide) (by decide) (by kl) (by kl) (by kl))
     kb.x28 kb.x27 (cov_r hp kb (b := 3) (by decide) (by kl))
@@ -1426,14 +1433,28 @@ theorem final_ok {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {vv : BitVec 64}
     dk_at (cat_at (T := KPke.kgS P.params (dB s₀)) fun j hj => h₃.tl.dk j hj)
       (ek_at (T := tVW P s₀ mB) (ρ := rhoK P s₀) (fun i hi => by rw [ptr_add]; exact (h₃.tl.ek i hi).2)
         (by rw [ptr_add, show 384 * P.k + 384 * P.k = 768 * P.k by omega_using []]; exact h₃.rdk)) hh₃ z₃
-  refine WP.mono (restore_ok hp kb₃) fun s' ⟨abi, x0, hm⟩ => ⟨abi, by rw [x0, h₃.tl.c.x24], ?_, ?_⟩
-  · rw [hm]; exact ek₃
-  · rw [hm]; exact dk₃
+  exact ⟨kb₃, h₃.tl, ek₃, dk₃⟩
 
-/-- **The tail**, once every row is encoded and the matrix has absorbed its blocks of `ek`. -/
-theorem tail_ok (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre P s₀)
-    (H : IL P s₀ (P.k * P.k) P.k (Kem16.hashedBy P (P.k * P.k / 2)) s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s) :
-    WP isa (Kem16.kgTail v.callee P) s (DoneW P s₀ s.mem (s.gpr .x24)) := by
+/-- The epilogue, after `fin_ok`. -/
+theorem epi_ok {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {vv : BitVec 64} (H : Copied P s₀ mB vv s) :
+    WP isa (.block (Kem16.kgEpi P)) s (DoneW P s₀ mB vv) :=
+  WP.mono (restore_ok hp H.kb) fun s' ⟨abi, x0, hm⟩ =>
+    ⟨abi, by rw [x0, H.tl.c.x24], by rw [hm]; exact H.ek, by rw [hm]; exact H.dk⟩
+
+/-- `H(ek)` and `z` into `dk`, and the epilogue. -/
+theorem final_ok {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {vv : BitVec 64}
+    (HT : TT P s₀ mB vv (Hybrid.blocks (Kem16.kgSrc P)) s) :
+    WP isa (.block (Kem16.kgFin P ++ Kem16.kgEpi P)) s (DoneW P s₀ mB vv) := by
+  rw [WP.block_append_iff]
+  exact WP.mono (fin_ok hp HT) fun _ h => epi_ok hp h
+
+/-- **The tail** up to `fin`, once every row is encoded and the matrix has
+absorbed its blocks of `ek`: `fin` runs once `ek` is hashed. -/
+theorem tail_okWith (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre P s₀)
+    (H : IL P s₀ (P.k * P.k) P.k (Kem16.hashedBy P (P.k * P.k / 2)) s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s)
+    {fin : List (Prog isa)} {Q : State → Prop}
+    (hfin : ∀ u, TT P s₀ s.mem (s.gpr .x24) (Hybrid.blocks (Kem16.kgSrc P)) u → WPs fin u Q) :
+    WP isa (Kem16.kgTailWith v.callee P fin) s Q := by
   have hw := hp.wf
   have hf := hw.facts
   have kb := H.b.kb
@@ -1442,7 +1463,7 @@ theorem tail_ok (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre 
     simp only [KemLay.ekLen]; omega_using [hh]
   obtain tl : TLW P s₀ s.mem (s.gpr .x24) (P.k * P.k) P.k s :=
     ⟨⟨kb, H.b.rho, H.b.sig, rfl, Nat.le_refl _, fun e he => ⟨H.b.red e he, rfl⟩⟩, H.sp, H.dk, H.rows⟩
-  unfold Kem16.kgTail
+  unfold Kem16.kgTailWith
   refine WPs.seqs (by simp) (WPs.append (WPs.append ?_))
   refine WPs.cons (WP.mono_syms (rho_okW hp tl) fun s₁ ⟨kb₁, e₁, f₁⟩ y₁ => ?_)
   simp only [WPs]
@@ -1474,7 +1495,13 @@ theorem tail_ok (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre 
     (Kem16.hashedBy P (P.k * P.k / 2)) (by omega_using [hb]) (s := s₁) ⟨kb₁, e₁, hs₁⟩
     (hd.of (fun r hr => by rw [kb₁.vcs r hr, kb.vcs r hr]) y₁)
   rw [Nat.add_sub_cancel' hb] at r
-  exact WPs.mono r fun u hu => WPs.single (final_ok hp hu.1)
+  exact WPs.mono r fun u hu => hfin u hu.1
+
+/-- **The tail**, once every row is encoded and the matrix has absorbed its blocks of `ek`. -/
+theorem tail_ok (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre P s₀)
+    (H : IL P s₀ (P.k * P.k) P.k (Kem16.hashedBy P (P.k * P.k / 2)) s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s) :
+    WP isa (Kem16.kgTail v.callee P) s (DoneW P s₀ s.mem (s.gpr .x24)) :=
+  tail_okWith v hp H hd fun _ hu => WPs.single (final_ok hp hu)
 
 end VG.Proof.MlKem.AArch64.KeyGen
 
@@ -1510,16 +1537,19 @@ theorem matrixRows_ne_nil (P : KemLay) (hk3 : 3 ≤ P.k) : Impl.MlKem.AArch64.Ke
     omega_using [this]
   exact List.cons_ne_nil _ _ (List.flatMap_eq_nil_iff.mp h2 0 (List.mem_range.mpr hp))
 
-/-- **The key generation computing the first PRF outputs in the matrix is correct.** -/
-theorem using_correctP (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
+/-- **The key generation up to its tail**, which runs once every row is
+encoded and the matrix has absorbed its blocks of `ek`. -/
+theorem using_correctWith (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
     (hG : FixedHash.HashCorrect hash v.callee.name .x28 ST WK 72 6
       [⟨.x25,0,32⟩,⟨.x28,BK,1⟩] [⟨.x28,SB,32⟩,⟨.x28,SG,32⟩])
     {s₀ : State} (hp : Pre P s₀) (hk : Stk128K P s₀) (hr : Noise.Room P) (hk3 : 3 ≤ P.k) (tables : Tables s₀)
     (ts : TStk s₀) (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
-    (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 1) (hd : Proof.Sha3.AArch64.D8 v.callee.name s₀) :
-    WP isa (Impl.MlKem.AArch64.Kem16P.keyGen sha3 hash v.callee P) s₀ fun t =>
-      abiPreserved s₀ t ∧ (keyGenAArch64 P).post s₀ t := by
-  unfold Impl.MlKem.AArch64.Kem16P.keyGen
+    (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 1) (hd : Proof.Sha3.AArch64.D8 v.callee.name s₀)
+    {tl : Prog isa} {Q : State → Prop}
+    (htl : ∀ s, IL P s₀ (P.k * P.k) P.k (Kem16.hashedBy P (P.k * P.k / 2)) s →
+      Proof.Sha3.AArch64.D8 v.callee.name s → WP isa tl s Q) :
+    WP isa (Impl.MlKem.AArch64.Kem16P.keyGenWith sha3 hash P tl) s₀ Q := by
+  unfold Impl.MlKem.AArch64.Kem16P.keyGenWith
   refine WPs.seqs (by simp) ?_
   refine WPs.cons (WP.mono_syms (WP.tablesDepth (a_using_ok hash hG hp hd) tables depthA) fun sA ⟨hA, ta⟩ hs => ?_)
   refine WPs.cons (WP.mono_syms (first_step (sha3 := sha3) hp hk (p := 0) (by decide) hk3
@@ -1528,7 +1558,18 @@ theorem using_correctP (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.Ha
   refine WPs.cons (WP.mono_syms (pre_ok (sha3 := sha3) hp hr hk3 h₂ depthP) fun s₃ h₃ y₃ => ?_)
   refine WPs.cons (WP.mono_syms (WPs.seqs (matrixRows_ne_nil (sha3 := sha3) P hk3) (matrixRows_ok (sha3 := sha3) hp hk hr hk3 h₃))
     fun s₄ h₄ y₄ => ?_)
-  exact WPs.single (WP.mono (tail_ok v hp h₄ (hd.of h₄.b.kb.vcs (y₄.trans (y₃.trans (y₂.trans (y₁.trans hs))))))
-    fun t ht => ⟨ht.abi, post_ofW h₄.b ht⟩)
+  exact WPs.single (htl s₄ h₄ (hd.of h₄.b.kb.vcs (y₄.trans (y₃.trans (y₂.trans (y₁.trans hs))))))
+
+/-- **The key generation computing the first PRF outputs in the matrix is correct.** -/
+theorem using_correctP (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
+    (hG : FixedHash.HashCorrect hash v.callee.name .x28 ST WK 72 6
+      [⟨.x25,0,32⟩,⟨.x28,BK,1⟩] [⟨.x28,SB,32⟩,⟨.x28,SG,32⟩])
+    {s₀ : State} (hp : Pre P s₀) (hk : Stk128K P s₀) (hr : Noise.Room P) (hk3 : 3 ≤ P.k) (tables : Tables s₀)
+    (ts : TStk s₀) (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
+    (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 1) (hd : Proof.Sha3.AArch64.D8 v.callee.name s₀) :
+    WP isa (Impl.MlKem.AArch64.Kem16P.keyGen sha3 hash v.callee P) s₀ fun t =>
+      abiPreserved s₀ t ∧ (keyGenAArch64 P).post s₀ t :=
+  using_correctWith v hash hG hp hk hr hk3 tables ts depthA depthP hd fun _ h₄ d =>
+    WP.mono (tail_ok v hp h₄ d) fun _ ht => ⟨ht.abi, post_ofW h₄.b ht⟩
 
 end VG.Proof.MlKem.AArch64.KeyGen

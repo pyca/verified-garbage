@@ -406,17 +406,17 @@ theorem preKS {s : State} (h : (keyGenAArch64S P).pre s) :
   · exact k2
   · exact k3
 
-theorem keyGenP_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
+theorem keyGenWith_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
     (hG : FixedHash.HashCorrect hash v.callee.name .x28 ST WK 72 6
       [⟨.x25,0,32⟩,⟨.x28,BK,1⟩] [⟨.x28,SB,32⟩,⟨.x28,SG,32⟩])
     {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128K P σ) (hk' : Stk128K P τ) (hr : Noise.Room P)
-    (hk3 : 3 ≤ P.k)
+    (hk3 : 3 ≤ P.k) {tl : Prog isa}
     (taσ : Tables σ) (taτ : Tables τ) (tsσ : TStk σ) (tsτ : TStk τ) (sm : SameK P σ τ)
     (shuffle : σ.syms "VG_MLKEM_REJ_SHUFFLE" = τ.syms "VG_MLKEM_REJ_SHUFFLE")
     (symbols : ∀ name ∈ restSymbols, σ.syms name = τ.syms name)
     (dσ : Proof.Sha3.AArch64.D8 v.callee.name σ) (dτ : Proof.Sha3.AArch64.D8 v.callee.name τ) (called : σ.syms v.callee.name = τ.syms v.callee.name)
     (qa : Code.IcallsP (· = v.callee.name) (FixedHashCallers.kgAUsing hash P))
-    (qt : Code.IcallsP (· = v.callee.name) (Kem16.kgTail v.callee P))
+    (qt : Code.IcallsP (· = v.callee.name) tl)
     (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
     (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 1)
     (ha : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3])
@@ -428,16 +428,16 @@ theorem keyGenP_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.Has
     (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x28])
       (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true)
     (htail : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Code.eraseI (Kem16.kgTail v.callee P)) h).isSome = true) :
-    RelCT isa (fun s u => s = σ ∧ u = τ) (Kem16P.keyGen sha3 hash v.callee P) (fun _ _ => True) := by
+      (Code.eraseI tl) h).isSome = true) :
+    RelCT isa (fun s u => s = σ ∧ u = τ) (Kem16P.keyGenWith sha3 hash P tl) (fun _ _ => True) := by
   intro s u tr ur t w h et eu
   rcases h with ⟨hs, hu⟩; subst s; subst u
   have et' : Exec isa (.seq (FixedHashCallers.kgAUsing hash P) (.seq (Kem16P.kgPairP sha3 P 0)
       (.seq (Kem16P.kgPairP sha3 P 1) (.seq (Kem16P.kgPre sha3 P)
-      (.seq (seqs (Kem16P.kgMatrixRows sha3 P)) (Kem16.kgTail v.callee P)))))) σ tr t := et
+      (.seq (seqs (Kem16P.kgMatrixRows sha3 P)) tl))))) σ tr t := et
   have eu' : Exec isa (.seq (FixedHashCallers.kgAUsing hash P) (.seq (Kem16P.kgPairP sha3 P 0)
       (.seq (Kem16P.kgPairP sha3 P 1) (.seq (Kem16P.kgPre sha3 P)
-      (.seq (seqs (Kem16P.kgMatrixRows sha3 P)) (Kem16.kgTail v.callee P)))))) τ ur w := eu
+      (.seq (seqs (Kem16P.kgMatrixRows sha3 P)) tl))))) τ ur w := eu
   obtain ⟨sA, ta, tb, rfl, ea, eb⟩ := Paired.seq_parts et'
   obtain ⟨uA, ua, ub, rfl, fa, fb⟩ := Paired.seq_parts eu'
   have aeq := (VectorTaint.relRegsI [.x0,.x1,.x2,.x3] (Q := (· = v.callee.name))
@@ -497,6 +497,33 @@ theorem keyGenP_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.Has
         Exec.syms fi, Exec.syms fg, Exec.syms fe, Exec.syms fc, Exec.syms fa]; exact called)
     qt htail ej fj
   exact ⟨by rw [aeq, r0.1, r1.1, beq, mr.1, deq], trivial⟩
+
+theorem keyGenP_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
+    (hG : FixedHash.HashCorrect hash v.callee.name .x28 ST WK 72 6
+      [⟨.x25,0,32⟩,⟨.x28,BK,1⟩] [⟨.x28,SB,32⟩,⟨.x28,SG,32⟩])
+    {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128K P σ) (hk' : Stk128K P τ) (hr : Noise.Room P)
+    (hk3 : 3 ≤ P.k)
+    (taσ : Tables σ) (taτ : Tables τ) (tsσ : TStk σ) (tsτ : TStk τ) (sm : SameK P σ τ)
+    (shuffle : σ.syms "VG_MLKEM_REJ_SHUFFLE" = τ.syms "VG_MLKEM_REJ_SHUFFLE")
+    (symbols : ∀ name ∈ restSymbols, σ.syms name = τ.syms name)
+    (dσ : Proof.Sha3.AArch64.D8 v.callee.name σ) (dτ : Proof.Sha3.AArch64.D8 v.callee.name τ) (called : σ.syms v.callee.name = τ.syms v.callee.name)
+    (qa : Code.IcallsP (· = v.callee.name) (FixedHashCallers.kgAUsing hash P))
+    (qt : Code.IcallsP (· = v.callee.name) (Kem16.kgTail v.callee P))
+    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
+    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 1)
+    (ha : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3])
+      (Code.eraseI (FixedHashCallers.kgAUsing hash P)) h).isSome = true)
+    (hpre : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
+      (Kem16P.kgPre sha3 P) h).isSome = true)
+    (hrow : ∀ i < P.k, ∃ h, ((VectorSymbols.analysis restSymbols).check
+      (VectorTaint.ofRegs [.x25,.x26,.x27,.x28]) (Kem16.kgRow P i) h).isSome = true)
+    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x28])
+      (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true)
+    (htail : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
+      (Code.eraseI (Kem16.kgTail v.callee P)) h).isSome = true) :
+    RelCT isa (fun s u => s = σ ∧ u = τ) (Kem16P.keyGen sha3 hash v.callee P) (fun _ _ => True) :=
+  keyGenWith_relCT v hash hG hp hq hk hk' hr hk3 taσ taτ tsσ tsτ sm shuffle symbols dσ dτ called qa qt depthA depthP
+    ha hpre hrow habs htail
 
 theorem keyGenP_ct (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
     (hG : FixedHash.HashCorrect hash v.callee.name .x28 ST WK 72 6

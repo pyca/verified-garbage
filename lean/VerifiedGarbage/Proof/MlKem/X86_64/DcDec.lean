@@ -5,6 +5,7 @@ import VerifiedGarbage.Proof.MlKem.X86_64.FragC
 public import VerifiedGarbage.Proof.MlKem.X86_64.EncBase
 public import VerifiedGarbage.Impl.MlKem.X86_64.Decaps
 import VerifiedGarbage.Proof.MlKem.X86_64.Bytes
+import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.MlKem.X86_64.FragPrim
 
 /-! ### `MlKem.X86_64.InlinePrim`, which the modules that import this one used -/
@@ -215,25 +216,27 @@ open VG VG.X86_64 VG.Impl.MlKem.X86_64
 open VG.Spec.MlKem
 open VG.Spec.Sha3 (bytesAt)
 
-/-- `kemDecaps L (dk = rdi, ct = rsi, key = rdx, scratch = rcx) -> eax`, with 32 bytes of stack. -/
+/-- `kemDecaps L (dk = rdi, ct = rsi, key = rdx, scratch = rcx) -> eax`, with 32 bytes of stack, `dk`
+followed by `L.dkX` bytes it may read, which are public. -/
 def decapsK (L : Kem) : Contract isa where
   pre s :=
-    s.rd = [⟨s.gpr .rdi, L.dkLen⟩, ⟨s.gpr .rsi, L.ctLen⟩] ∧ s.wr = [⟨s.gpr .rdx, 32⟩, ⟨s.gpr .rcx, L.scr⟩] ∧
-    Region.Disjoint ⟨s.gpr .rdi, L.dkLen⟩ ⟨s.gpr .rdx, 32⟩ ∧ Region.Disjoint ⟨s.gpr .rdi, L.dkLen⟩ ⟨s.gpr .rcx, L.scr⟩ ∧
+    s.rd = [⟨s.gpr .rdi, L.dkLen + L.dkX⟩, ⟨s.gpr .rsi, L.ctLen⟩] ∧ s.wr = [⟨s.gpr .rdx, 32⟩, ⟨s.gpr .rcx, L.scr⟩] ∧
+    Region.Disjoint ⟨s.gpr .rdi, L.dkLen + L.dkX⟩ ⟨s.gpr .rdx, 32⟩ ∧ Region.Disjoint ⟨s.gpr .rdi, L.dkLen + L.dkX⟩ ⟨s.gpr .rcx, L.scr⟩ ∧
     Region.Disjoint ⟨s.gpr .rsi, L.ctLen⟩ ⟨s.gpr .rdx, 32⟩ ∧ Region.Disjoint ⟨s.gpr .rsi, L.ctLen⟩ ⟨s.gpr .rcx, L.scr⟩ ∧
     Region.Disjoint ⟨s.gpr .rdx, 32⟩ ⟨s.gpr .rcx, L.scr⟩ ∧
-    (retR s).Disjoint ⟨s.gpr .rdi, L.dkLen⟩ ∧ (retR s).Disjoint ⟨s.gpr .rsi, L.ctLen⟩ ∧
+    (retR s).Disjoint ⟨s.gpr .rdi, L.dkLen + L.dkX⟩ ∧ (retR s).Disjoint ⟨s.gpr .rsi, L.ctLen⟩ ∧
     (retR s).Disjoint ⟨s.gpr .rdx, 32⟩ ∧ (retR s).Disjoint ⟨s.gpr .rcx, L.scr⟩ ∧
-    (below (s.gpr .rsp) 32).Disjoint ⟨s.gpr .rdi, L.dkLen⟩ ∧ (below (s.gpr .rsp) 32).Disjoint ⟨s.gpr .rsi, L.ctLen⟩ ∧
+    (below (s.gpr .rsp) 32).Disjoint ⟨s.gpr .rdi, L.dkLen + L.dkX⟩ ∧ (below (s.gpr .rsp) 32).Disjoint ⟨s.gpr .rsi, L.ctLen⟩ ∧
     (below (s.gpr .rsp) 32).Disjoint ⟨s.gpr .rdx, 32⟩ ∧ (below (s.gpr .rsp) 32).Disjoint ⟨s.gpr .rcx, L.scr⟩ ∧
-    (s.gpr .rdi).toNat + L.dkLen ≤ 2 ^ 64 ∧ (s.gpr .rsi).toNat + L.ctLen ≤ 2 ^ 64 ∧
+    (s.gpr .rdi).toNat + (L.dkLen + L.dkX) ≤ 2 ^ 64 ∧ (s.gpr .rsi).toNat + L.ctLen ≤ 2 ^ 64 ∧
     (s.gpr .rdx).toNat + 32 ≤ 2 ^ 64 ∧ (s.gpr .rcx).toNat + L.scr ≤ 2 ^ 64
   post s s' :=
     Outcome (fun iters => decapsInternal L.p iters (bytesAt s.mem (s.gpr .rdi) L.dkLen)
       (bytesAt s.mem (s.gpr .rsi) L.ctLen)) ((s'.gpr .rax).setWidth 32) (bytesAt s'.mem (s.gpr .rdx) 32)
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
     s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .rsp = s₂.gpr .rsp ∧
-    dkRho L.p (bytesAt s₁.mem (s₁.gpr .rdi) L.dkLen) = dkRho L.p (bytesAt s₂.mem (s₂.gpr .rdi) L.dkLen)
+    dkRho L.p (bytesAt s₁.mem (s₁.gpr .rdi) L.dkLen) = dkRho L.p (bytesAt s₂.mem (s₂.gpr .rdi) L.dkLen) ∧
+    bytesAt s₁.mem (s₁.gpr .rdi + BitVec.ofNat 64 L.dkLen) L.dkX = bytesAt s₂.mem (s₂.gpr .rdi + BitVec.ofNat 64 L.dkLen) L.dkX
 
 namespace Decaps
 
@@ -244,7 +247,7 @@ variable (L : Kem)
 /-- The pointers the function keeps. -/
 abbrev dcM : List (Reg × Reg) := [(.rbx, .rcx), (.rbp, .rdi), (.r14, .rsi), (.r12, .rdx)]
 /-- `dk` and `c`. -/
-abbrev dcR : List (Reg × Nat) := [(.rbp, L.dkLen), (.r14, L.ctLen)]
+abbrev dcR : List (Reg × Nat) := [(.rbp, L.dkLen + L.dkX), (.r14, L.ctLen)]
 /-- `scratch` and `key`. -/
 abbrev dcW : List (Reg × Nat) := [(.rbx, L.scr), (.r12, 32)]
 abbrev dcB : List (Reg × Nat) := dcR L ++ dcW L
@@ -257,7 +260,8 @@ theorem dcM_bases : ∀ p ∈ dcM, p.1 ∈ bases := by decide
 
 /-- A piece that writes `ws` keeps `DC`. -/
 def dcChk (ws : List (Ptr × Nat)) : Bool :=
-  topChk (dcB L) ws && keepB (dcB L) ws (.rbp, 0) L.dkLen && keepB (dcB L) ws (.r14, 0) L.ctLen
+  topChk (dcB L) ws && keepB (dcB L) ws (.rbp, 0) L.dkLen && keepB (dcB L) ws (.r14, 0) L.ctLen &&
+    keepB (dcB L) ws (.rbp, L.dkLen) L.dkX
 
 /-- A piece that writes `ws` keeps `DR nu ns`. -/
 def drChk (nu ns : Nat) (ws : List (Ptr × Nat)) : Bool :=
@@ -348,7 +352,7 @@ theorem dcLay {s : State} (h : Top dcM σ s) : Lay (dcR L) (dcW L) s := by
   · exact fun _ => d3
   · exact fun _ => d5.symm
   exacts [k1, k2, k4, k3, n1, n2, n4, n3,
-    mem ⟨σ.gpr .rdi, L.dkLen⟩ (by rw [hrd]; simp), mem ⟨σ.gpr .rsi, L.ctLen⟩ (by rw [hrd]; simp),
+    mem ⟨σ.gpr .rdi, L.dkLen + L.dkX⟩ (by rw [hrd]; simp), mem ⟨σ.gpr .rsi, L.ctLen⟩ (by rw [hrd]; simp),
     mem ⟨σ.gpr .rcx, L.scr⟩ (by rw [hwr]; simp), mem ⟨σ.gpr .rdx, 32⟩ (by rw [hwr]; simp),
     ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩, ⟨_, by rw [h.wr, hwr]; simp, Region.contains_self _ _⟩,
     r1, r2, r4, r3]
@@ -358,12 +362,15 @@ end
 /-- `dk` and `c`. -/
 abbrev dcDk (L : Kem) (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .rdi) L.dkLen
 abbrev dcC (L : Kem) (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .rsi) L.ctLen
+/-- The `L.dkX` bytes after the key in `dk`. -/
+abbrev dcTail (L : Kem) (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .rdi + BitVec.ofNat 64 L.dkLen) L.dkX
 
 /-- What holds throughout. -/
 structure DC (L : Kem) (σ s : State) : Prop where
   top : Top dcM σ s
   dk : bytesAt s.mem (pa s (.rbp, 0)) L.dkLen = dcDk L σ
   c : bytesAt s.mem (pa s (.r14, 0)) L.ctLen = dcC L σ
+  x : bytesAt s.mem (pa s (.rbp, L.dkLen)) L.dkX = dcTail L σ
 
 section
 variable {L : Kem} {oc : Nat} (W : DcWfB L oc) {σ : State} (hp : (decapsK L).pre σ)
@@ -375,8 +382,8 @@ theorem DC.step {s s' : State} (h : DC L σ s) {ws : List (Ptr × Nat)} (hP : PP
     (hc : dcChk L ws = true) : DC L σ s' := by
   simp only [dcChk, Bool.and_eq_true] at hc
   have L₀ := h.lay W hp
-  exact ⟨h.top.step L₀ hP dcM_bases hc.1.1, by rw [L₀.keepBytes hP hc.1.2]; exact h.dk,
-    by rw [L₀.keepBytes hP hc.2]; exact h.c⟩
+  exact ⟨h.top.step L₀ hP dcM_bases hc.1.1.1, by rw [L₀.keepBytes hP hc.1.1.2]; exact h.dk,
+    by rw [L₀.keepBytes hP hc.1.2]; exact h.c, by rw [L₀.keepBytes hP hc.2]; exact h.x⟩
 
 end
 
@@ -416,16 +423,20 @@ theorem pro_ok {L : Kem} {oc : Nat} (W : DcWfB L oc) {σ : State} (hp : (decapsK
       (List.mem_singleton_self _) _ (c 864 (by omega_using [hsc]))).writeW (List.mem_singleton_self _) _ (c 872 (by omega_using [hsc]))).writeW
       (List.mem_singleton_self _) _ (c 880 (by omega_using [hsc])))
   have hsp : s.gpr .rsp = σ.gpr .rsp := k.gpr (by decide)
-  have hdk := W.small (.rbp, L.dkLen) (by simp)
+  have hdk := W.small (.rbp, L.dkLen + L.dkX) (by simp)
   have hct := W.small (.r14, L.ctLen) (by simp)
-  refine ⟨⟨k.2.1, k.2.2, hsp, fa4 hbx hbp h14 h12, fun j hj => ?_, ?_⟩, ?_, ?_⟩
+  refine ⟨⟨k.2.1, k.2.2, hsp, fa4 hbx hbp h14 h12, fun j hj => ?_, ?_⟩, ?_, ?_, ?_⟩
   · simp only [pa, hbx, hm]
     exact stores_read σ.mem (σ.gpr .rcx) (fun j => σ.gpr (savedReg j)) j hj
   · exact hf.readW (Region.contains_self _ _) (by simpa using r4) (by decide)
   · rw [pa, hbp, add_ofNat_zero]
-    exact bytesAt_frame hf (by simpa using d2) (by simp only at hdk; omega_using [n1])
+    exact bytesAt_frame hf (by simpa using d2.sub_left (Region.sub_prefix (Nat.le_add_right _ _)))
+      (by simp only at hdk; omega_using [n1])
   · rw [pa, h14, add_ofNat_zero]
     exact bytesAt_frame hf (by simpa using d4) (by simp only at hct; omega_using [n2])
+  · rw [pa, hbp]
+    exact bytesAt_frame hf (by simpa using d2.sub_left (Offset.sub_base _ (Nat.le_refl _)))
+      (by simp only at hdk; omega_using [n1])
 
 end Decaps
 

@@ -173,7 +173,8 @@ elab "closedH_in " v:ident b:ident p:ident : tactic => withMainContext do
   for x in [v, b, p] do
     let e ← elabTerm x none
     if g.containsFVar e.fvarId! then throwError "the goal mentions {e}"
-  let calls := [``Impl.MlKem.X86_64.kemKeyGenH16, ``Impl.MlKem.X86_64.KeyGenH16.rows,
+  let calls := [``Impl.MlKem.X86_64.kemKeyGenH16, ``Impl.MlKem.X86_64.kemKeyGenH16With,
+    ``Impl.MlKem.X86_64.KeyGenH16.rows, ``Impl.MlKem.X86_64.KeyGenH16.rowsThen,
     ``Impl.MlKem.X86_64.KeyGenH16.nttAt, ``Impl.MlKem.X86_64.KeyGenH16.rowAt,
     ``Impl.MlKem.X86_64.Kem.kgNttAt, ``Impl.MlKem.X86_64.Kem.kgRowAt,
     ``Impl.MlKem.X86_64.KpkeKgRows.kgNtt, ``Impl.MlKem.X86_64.KpkeKgRows.kgRow,
@@ -1496,7 +1497,7 @@ theorem decapsImp768 : (decapsK kem768).Implies (Proof.MlKem.Scrubbed.decapsBody
         intro s₁ s₂ _ _ h
         sig_pub [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, decapsK, X86_64.abi, VG.X86_64.argRegs] at h
         obtain ⟨hsp, hb, hdi, hsi, hdx, hcx⟩ := h
-        exact ⟨hdi, hsi, hdx, hcx, hsp, map_toNat_inj hb⟩
+        exact ⟨hdi, hsi, hdx, hcx, hsp, map_toNat_inj hb, rfl⟩
       sat := by sig_implies_sat [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, decapsK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768] [decapsSat]
         using decapsSat }
 

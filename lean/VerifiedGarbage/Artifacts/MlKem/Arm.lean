@@ -5,6 +5,7 @@ public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.MlKem.Contract
 public import VerifiedGarbage.Spec.MlKem.EncapsH
 public import VerifiedGarbage.Spec.MlKem.Contract1024
+public import VerifiedGarbage.Spec.MlKem.Matrix
 import VerifiedGarbage.Proof.MlKem.Arm.Scrub
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Framework.SpecApis
@@ -30,6 +31,14 @@ public def artifacts : List (Artifact Arm.target) := [
     code := Impl.MlKem.Arm.Fn.decaps
     verified := Proof.MlKem.Arm.Fn.decaps
     publicOutOk := Proof.MlKem.Arm.Fn.decaps_public },
+  Spec.MlKem.keyGenMatrixApi.artifact Arm.target {
+    code := Impl.MlKem.Arm.Fn.keyGen
+    verified := Proof.MlKem.Arm.Fn.keyGenMatrix
+    publicOutOk := Proof.MlKem.Arm.Fn.keyGenMatrix_public },
+  Spec.MlKem.decapsMatrixApi.artifact Arm.target {
+    code := Impl.MlKem.Arm.Fn.decaps
+    verified := Proof.MlKem.Arm.Fn.decapsMatrix
+    publicOutOk := Proof.MlKem.Arm.Fn.decapsMatrix_public },
   Spec.MlKem.checkEkApi.artifact Arm.target {
     code := Impl.MlKem.Arm.Fn.checkEk
     verified := Proof.MlKem.Arm.Fn.checkEk },
@@ -51,7 +60,15 @@ public def artifacts : List (Artifact Arm.target) := [
   Spec.MlKem1024.decapsApi.artifact Arm.target {
     code := Impl.MlKem.Arm.Fn.decaps1024
     verified := Proof.MlKem.Arm.Fn.decaps1024
-    publicOutOk := Proof.MlKem.Arm.Fn.decaps1024_public }]
+    publicOutOk := Proof.MlKem.Arm.Fn.decaps1024_public },
+  Spec.MlKem1024.keyGenMatrixApi.artifact Arm.target {
+    code := Impl.MlKem.Arm.Fn.keyGen1024
+    verified := Proof.MlKem.Arm.Fn.keyGenMatrix1024
+    publicOutOk := Proof.MlKem.Arm.Fn.keyGenMatrix1024_public },
+  Spec.MlKem1024.decapsMatrixApi.artifact Arm.target {
+    code := Impl.MlKem.Arm.Fn.decaps1024
+    verified := Proof.MlKem.Arm.Fn.decapsMatrix1024
+    publicOutOk := Proof.MlKem.Arm.Fn.decapsMatrix1024_public }]
 
 spec_apis artifacts
 

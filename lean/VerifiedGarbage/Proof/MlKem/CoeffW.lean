@@ -147,6 +147,34 @@ theorem polyIsW_frame_poly {w16 : Bool} {rs : List Region} {m m' : Mem} (hf : Fr
     PolyIsW (cw w16) m' p f :=
   ⟨reducedW_frame hf hd h.1, by rw [polyAtW_frame hf hd]; exact h.2⟩
 
+/-- The bytes a polynomial's coefficients take at `p`: 512 with 16 bits, 1024 with 32. -/
+abbrev coeffRegion (w16 : Bool) (p : Addr) : Region := ⟨p, if w16 then 512 else 1024⟩
+
+/-- A coefficient of a polynomial whose coefficients' bytes the frame does not write. -/
+theorem coeffAtW_frameC {w16 : Bool} {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr}
+    (hd : ∀ r ∈ rs, (coeffRegion w16 p).Disjoint r) {i : Nat} (hi : i < 256) :
+    coeffAtW (cw w16) m' p i = coeffAtW (cw w16) m p i := by
+  cases w16
+  · show coeffAtW 32 m' p i = coeffAtW 32 m p i
+    exact hf.readW (r := ⟨p, 1024⟩) (Offset.contains_base p (by omega_using [hi]) (by omega_using [hi])) hd (by decide)
+  · show coeffAtW 16 m' p i = coeffAtW 16 m p i
+    exact hf.readW (r := ⟨p, 512⟩) (Offset.contains_base p (by omega_using [hi]) (by omega_using [hi])) hd (by decide)
+
+theorem polyAtW_frameC {w16 : Bool} {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr}
+    (hd : ∀ r ∈ rs, (coeffRegion w16 p).Disjoint r) : polyAtW (cw w16) m' p = polyAtW (cw w16) m p := by
+  simp only [polyAtW]
+  exact Vector.ext fun i hi => by simp only [Vector.getElem_ofFn, coeffAtW_frameC hf hd hi]
+
+theorem reducedW_frameC {w16 : Bool} {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr}
+    (hd : ∀ r ∈ rs, (coeffRegion w16 p).Disjoint r) (hr : ReducedW (cw w16) m p) : ReducedW (cw w16) m' p :=
+  fun i hi => by rw [coeffAtW_frameC hf hd hi]; exact hr i hi
+
+/-- The coefficients' bytes are within the polynomial's 1024. -/
+theorem coeffRegion_sub (w16 : Bool) (p : Addr) : Region.Sub (coeffRegion w16 p) (polyRegion p) := by
+  cases w16
+  · exact fun _ h => h
+  · exact Region.sub_prefix (by decide)
+
 /-- The coefficients at `p`: the first `t` of them are `G`'s, the others `old`'s. -/
 def CoeffsUpToW (w16 : Bool) (m : Mem) (p : Addr) (t : Nat) (G old : Nat → BitVec (cw w16)) : Prop :=
   ∀ i < 256, coeffAtW (cw w16) m p i = if i < t then G i else old i

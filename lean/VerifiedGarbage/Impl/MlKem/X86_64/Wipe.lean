@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.CallWipe.X86_64
 public import VerifiedGarbage.Impl.MlKem.X86_64.KeyGenH16
 public import VerifiedGarbage.Impl.MlKem.X86_64.EncapsHP16
 public import VerifiedGarbage.Impl.MlKem1024.X86_64.Kem
+public import VerifiedGarbage.Impl.MlKem.X86_64.Matrix
 
 /-!
 # ML-KEM on x86-64: the functions that wipe their working space
@@ -46,6 +47,14 @@ def encapsW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
 def decapsW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
   callWipe .rcx 32768 ("vg_mlkem768_decaps_body" ++ sfx) (decaps c) zname zcode
 
+/-- `vg_mlkem768_decaps_matrix`. -/
+def decapsMW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
+  callWipe .rcx 32768 (matrixName 3 "decaps" c.s16.isSome ++ sfx) (decapsM c) zname zcode
+
+/-- `vg_mlkem768_keygen_matrix`. -/
+def keyGenMW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
+  callWipe .rcx 32768 (matrixName 3 "keygen" (keyGenKeeps c) ++ sfx) (keyGenM c) zname zcode
+
 /-- `vg_mlkem1024_keygen`. -/
 def keyGen1024W (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
   callWipe .rcx (wiped1024 c) ("vg_mlkem1024_keygen_body" ++ sfx) (keyGen1024 c) zname zcode
@@ -61,5 +70,13 @@ def encaps1024W (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa
 /-- `vg_mlkem1024_decaps`. -/
 def decaps1024W (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
   callWipe .rcx (wipedEnc1024 c) ("vg_mlkem1024_decaps_body" ++ sfx) (decaps1024 c) zname zcode
+
+/-- `vg_mlkem1024_keygen_matrix`. -/
+def keyGen1024MW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
+  callWipe .rcx (wiped1024 c) (matrixName 4 "keygen" c.s16.isSome ++ sfx) (keyGen1024M c) zname zcode
+
+/-- `vg_mlkem1024_decaps_matrix`. -/
+def decaps1024MW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
+  callWipe .rcx (wipedEnc1024 c) (matrixName 4 "decaps" c.s16.isSome ++ sfx) (decaps1024M c) zname zcode
 
 end VG.Impl.MlKem.X86_64

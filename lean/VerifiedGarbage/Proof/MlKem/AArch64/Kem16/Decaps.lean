@@ -648,28 +648,28 @@ variable {P : KemLay}
 variable {prf : Nat→Nat→Prog isa}
 
 /-- `c'`, with `Â` stored with 16 bits. -/
-abbrev cprW (P : KemLay) (s₀ : State) (mB : Mem) : List Byte :=
-  KPke.ct P.params (aMW true P (deL P) s₀ mB) (KPke.dkEk P.params (dkD P s₀)) (mD P s₀) (gD P s₀).2
+abbrev cprW (P : KemLay) (s₀ : State) (M : MatLoc) (mB : Mem) : List Byte :=
+  KPke.ct P.params (aMW true M mB) (KPke.dkEk P.params (dkD P s₀)) (mD P s₀) (gD P s₀).2
 
 /-- What the function leaves, with `Â` stored with 16 bits. -/
-structure DoneW (P : KemLay) (s₀ : State) (mB : Mem) (v : BitVec 64) (s : State) : Prop where
+structure DoneW (P : KemLay) (s₀ : State) (M : MatLoc) (mB : Mem) (v : BitVec 64) (s : State) : Prop where
   abi : abiPreserved s₀ s
   x0 : s.gpr .x0 = v
-  key : bytesAt s.mem (kA s₀ 2) 32 = if cD P s₀ = cprW P s₀ mB then (gD P s₀).1 else jD P s₀
+  key : bytesAt s.mem (kA s₀ 2) 32 = if cD P s₀ = cprW P s₀ M mB then (gD P s₀).1 else jD P s₀
 
 theorem post_ofW {s₀ sB s' : State} {mA : Mem} (hB : BInvW true P (deL P) s₀ mA (rhoD P s₀) (P.k * P.k) sB)
-    (hD : DoneW P s₀ sB.mem (sB.gpr .x24) s') : (decapsAArch64 P).post s₀ s' := by
+    (hD : DoneW P s₀ (sM P (deL P) s₀) sB.mem (sB.gpr .x24) s') : (decapsAArch64 P).post s₀ s' := by
   show Outcome (fun iters => decapsInternal P.params iters (bytesAt s₀.mem (s₀.gpr .x0) P.dkLen)
     (bytesAt s₀.mem (s₀.gpr .x1) P.ctLen)) ((s'.gpr .x0).setWidth 32) (bytesAt s'.mem (s₀.gpr .x2) 32)
   have key : bytesAt s'.mem (s₀.gpr .x2) 32 =
-      if cD P s₀ = cprW P s₀ sB.mem then (gD P s₀).1 else jD P s₀ := hD.key
+      if cD P s₀ = cprW P s₀ (sM P (deL P) s₀) sB.mem then (gD P s₀).1 else jD P s₀ := hD.key
   rw [key, hD.x0]
   rcases hB.outcome with ⟨h1, hs⟩ | ⟨h0, i, hi, j, hj, hn⟩
   · rw [h1]
     refine .inl ⟨rfl, 280, ?_⟩
     show decapsInternal P.params 280 (dkD P s₀) (cD P s₀) = _
     rw [KPke.decapsInternal_eq, KPke.kpkeEncrypt_some (p := P.params) ⟨rfl, rfl⟩
-      (a := aMW true P (deL P) s₀ sB.mem) fun i hi j hj => by rw [KPke.ekRho_dkEk]; exact hs i hi j hj]
+      (a := aMW true (sM P (deL P) s₀) sB.mem) fun i hi j hj => by rw [KPke.ekRho_dkEk]; exact hs i hi j hj]
     rfl
   · rw [h0]
     refine .inr ⟨rfl, ?_⟩

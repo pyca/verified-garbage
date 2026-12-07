@@ -840,7 +840,7 @@ instance : CoeOut (Kg16Wf K) (KgWfB K.L) := ⟨Kg16Wf.toKgWfB⟩
 
 /-- After the outputs of `PRF₂` and the first `n` of `s ‖ e`, as `u16`s. -/
 structure KRest16 (n : Nat) (σ s : State) : Prop where
-  kc : KC σ s
+  kc : KC K.L σ s
   rho : bytesAt s.mem (pa s (sc oG)) 32 = rhoK K.L σ
   sig : bytesAt s.mem (pa s sigP) 32 = KPke.kgSigma K.L.p (kgD σ)
   r15 : s.gpr .r15 = 1
@@ -872,9 +872,10 @@ theorem KRest16.redS {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
     VecReducedW 16 s.mem (pa s (sc K.oR)) (2 * K.L.k) := fun N hN => by
   rw [sc_w16]; exact (h.se N hN).1
 
-/-- `t̂` and `ŝ`, encoded to the keys. -/
-theorem core_ok (hK : KpkeOk K.L) {M : KMul} {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
-    WP isa (K.L.kpkeKgAt M (.r12, 0) (.r13, 0) (sc K.oA) (sc K.oR) (sc K.oZ)) s (KFinPre K.L σ) := by
+/-- `t̂` and `ŝ`, encoded to the keys, with what the code writes. -/
+theorem core_okP (hK : KpkeOk K.L) {M : KMul} {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
+    WP isa (K.L.kpkeKgAt M (.r12, 0) (.r13, 0) (sc K.oA) (sc K.oR) (sc K.oZ)) s
+      fun s' => KFinPre K.L σ s' ∧ PPost s s' (kpW K) := by
   have L₀ := h.kc.lay W hp
   refine WP.mono (kpkeKgAt_okL hK L₀ r13_na rbx_na rbx_na rbx_na W.kp h.redA h.redS)
     fun s' ⟨hP, hek, hdk⟩ => ?_
@@ -884,15 +885,26 @@ theorem core_ok (hK : KpkeOk K.L) {M : KMul} {s : State} (h : KRest16 K (2 * K.L
       have := (h.mat (K.L.k * i + j) (ij_lt hi hj)).2
       rwa [(divmod_ij hj).1, (divmod_ij hj).2, aP, ← sc_512] at this)
     (fun N hN => by have := (h.se N hN).2; rwa [rP, ← sc_512] at this)
-  refine ⟨h.kc.step W hp hP.b W.kpK, by rw [L₀.keepBytes hP.b W.kpG]; exact h.rho,
-    by rw [hP.cs .r15 (by decide)]; exact h.r15, ?_, ?_⟩
+  refine ⟨⟨h.kc.step W hp hP.b W.kpK, by rw [L₀.keepBytes hP.b W.kpG]; exact h.rho,
+    by rw [hP.cs .r15 (by decide)]; exact h.r15, ?_, ?_⟩, hP⟩
   · rw [hP.pa r12_cs, hek, hc.1]
   · rw [hP.pa r13_cs, hdk, hc.2]
+
+/-- `t̂` and `ŝ`, encoded to the keys. -/
+theorem core_ok (hK : KpkeOk K.L) {M : KMul} {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
+    WP isa (K.L.kpkeKgAt M (.r12, 0) (.r13, 0) (sc K.oA) (sc K.oR) (sc K.oZ)) s (KFinPre K.L σ) :=
+  WP.mono (core_okP W hp hK h) fun _ h => h.1
 
 /-- `ŝ`, `t̂` encoded to the keys, and the keys' last pieces. -/
 theorem tail_ok (hK : KpkeOk K.L) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) {M : KMul} {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
     WP isa (kgTail K M kc) s (KFin K.L σ) :=
   WP.seq (WP.mono (core_ok W hp hK h) fun _ h' => fin_ok P hP W hp h')
+
+/-- `tail_ok`, with what the code writes. -/
+theorem tail_okP (hK : KpkeOk K.L) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) {M : KMul} {s : State} (h : KRest16 K (2 * K.L.k) σ s) :
+    WP isa (kgTail K M kc) s fun s' => KFin K.L σ s' ∧ PPost s s' (kpW K ++ finWs K.L) :=
+  WP.seq (WP.mono (core_okP W hp hK h) fun _ ⟨h', p₁⟩ =>
+    WP.mono (fin_okP P hP W hp h') fun _ ⟨h'', p₂⟩ => ⟨h'', PPost.app p₁ p₂ (by simp [calleeSaved])⟩)
 
 end
 
@@ -1620,7 +1632,7 @@ structure KB16 (K : Kem16) (e : Nat) (σ s : State) : Prop where
 
 /-- After the matrix, when every `SampleNTT` succeeded. -/
 structure KR0 (K : Kem16) (σ s : State) : Prop where
-  kc : KC σ s
+  kc : KC K.L σ s
   rho : bytesAt s.mem (pa s (sc oG)) 32 = rhoK K.L σ
   sig : bytesAt s.mem (pa s sigP) 32 = KPke.kgSigma K.L.p (kgD σ)
   r15 : s.gpr .r15 = 1
