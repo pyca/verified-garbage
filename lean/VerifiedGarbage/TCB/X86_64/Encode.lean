@@ -401,7 +401,8 @@ VPADDQ, `0F.W1 F4` VPMULUDQ, `0F.W1 DB` VPANDQ, `0F.W1 EB` VPORQ, `0F.W1
 DF` VPANDNQ, `0F38.WIG DC`–`DF` VAESENC, VAESENCLAST, VAESDEC,
 VAESDECLAST, `0F38.WIG 00` VPSHUFB, `0F.W1 FB` VPSUBQ, `0F38.W1 28` VPMULDQ,
 `0F.W0 FA` VPSUBD, `0F38.W0 3B` VPMINUD, `0F.WIG FD` VPADDW, `0F.WIG F9`
-VPSUBW, `0F.WIG D5` VPMULLW, `0F.WIG E5` VPMULHW, `0F.WIG F5` VPMADDWD). -/
+VPSUBW, `0F.WIG D5` VPMULLW, `0F.WIG E5` VPMULHW, `0F.WIG F5` VPMADDWD,
+`0F.WIG 61`/`69` VPUNPCKLWD/VPUNPCKHWD). -/
 def ZBinOp.opc : ZBinOp → Nat × Nat × Bool
   | .vpaddd => (1, 0xFE, false) | .vpxord => (1, 0xEF, false)
   | .vpunpckldq => (1, 0x62, false) | .vpunpckhdq => (1, 0x6A, false)
@@ -414,6 +415,7 @@ def ZBinOp.opc : ZBinOp → Nat × Nat × Bool
   | .vpmuldq => (2, 0x28, true) | .vpsubd => (1, 0xFA, false) | .vpminud => (2, 0x3B, false)
   | .vpaddw => (1, 0xFD, false) | .vpsubw => (1, 0xF9, false) | .vpmullw => (1, 0xD5, false)
   | .vpmulhw => (1, 0xE5, false) | .vpmaddwd => (1, 0xF5, false)
+  | .vpunpcklwd => (1, 0x61, false) | .vpunpckhwd => (1, 0x69, false)
 
 /-- The bytes of an `EVEX.512` instruction between registers. -/
 def ZOp.encode : ZOp → Option (List Nat)
@@ -456,6 +458,7 @@ def ZOp.encode : ZOp → Option (List Nat)
   | .vpsrlvw d a b => evex 1 2 true 2 (xreg a) 0x10 (xreg d) (.reg (xreg b))
   | .vpermqv d a b => evex 1 2 true 2 (xreg a) 0x36 (xreg d) (.reg (xreg b))
   | .vprolvq d a b => evex 1 2 true 2 (xreg a) 0x15 (xreg d) (.reg (xreg b))
+  | .vpsrlw d s n => evex 1 1 false 2 (xreg d) 0x71 2 (.reg (xreg s)) (imm := [n.toNat])
   -- "VPERMT2W/VPERMT2D/…" (`EVEX.512.66.0F38.W0 7E /r`: `zmm1` in `reg`, the
   -- indices `zmm2` in `vvvv`, `zmm3` in `r/m`).
   | .vpermt2d d a b => evex 1 2 false 2 (xreg a) 0x7E (xreg d) (.reg (xreg b))

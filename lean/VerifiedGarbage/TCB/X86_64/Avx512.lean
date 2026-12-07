@@ -26,6 +26,7 @@ inductive ZBinOp
   | vpsubq
   | vpmuldq | vpsubd | vpminud
   | vpaddw | vpsubw | vpmullw | vpmulhw | vpmaddwd
+  | vpunpcklwd | vpunpckhwd
   deriving DecidableEq, Repr
 
 /-- EVEX-encoded shifts of each quadword by an immediate count,
@@ -117,6 +118,10 @@ inductive ZOp
   each quadword of `zmm2` rotated left by the same quadword of `zmm3` modulo
   64 (see `rolvQword`). -/
   | vprolvq (dst src cnt : XReg)
+  /-- `vpsrlw zmm1, zmm2, imm8` (`EVEX.512.66.0F.WIG 71 /2 ib`), AVX512BW:
+  each word of `zmm2` shifted right by `imm8`, zero for a count above 15
+  (see `ZOp.exec`). -/
+  | vpsrlw (dst src : XReg) (count : BitVec 8)
   deriving DecidableEq, Repr
 
 /-- Word `j` (bits `16j+15:16j`, for `j` from 0 to 31) of `zmm r`: word
@@ -203,7 +208,14 @@ SRC1[i+15:i] - SRC2[i+15:i]`), VPMULLW ("PMULLW", `temp[31:0] := SRC1[i+15:i] *
 SRC2[i+15:i]; DEST[i+15:i] := temp[15:0]`) and VPMULHW ("PMULHW", signed,
 `DEST[i+15:i] := tmp[31:16]`) PADDW, PSUBW, PMULLW and PMULHW, and for each
 doubleword VPMADDWD ("PMADDWD", `DEST[i+31:i] := (SRC2[i+31:i+16] *
-SRC1[i+31:i+16]) + (SRC2[i+15:i] * SRC1[i+15:i])`) PMADDWD. -/
+SRC1[i+31:i+16]) + (SRC2[i+15:i] * SRC1[i+15:i])`) PMADDWD. So are the AVX512BW
+VPUNPCKLWD and VPUNPCKHWD ("PUNPCKLBW/PUNPCKLWD/PUNPCKLDQ/PUNPCKLQDQ" and its
+"PUNPCKH" twin, `EVEX.512.66.0F.WIG 61 /r` and `69 /r`: `TMP_DEST[255:0] :=
+INTERLEAVE_WORDS_256b(SRC1[255:0], SRC2[255:0]); TMP_DEST[511:256] :=
+INTERLEAVE_WORDS_256b(SRC1[511:256], SRC2[511:256])`, where each 256-bit half
+is `INTERLEAVE_WORDS` of its two 128-bit lanes) PUNPCKLWD and PUNPCKHWD: each
+interleaves the low (or high) four words of a lane of `SRC1` with those of the
+same lane of `SRC2`, starting with `SRC1`'s. -/
 def ZBinOp.sse : ZBinOp → XBinOp
   | .vpaddd => .paddd | .vpxord => .pxor
   | .vpunpckldq => .punpckldq | .vpunpckhdq => .punpckhdq
@@ -214,7 +226,7 @@ def ZBinOp.sse : ZBinOp → XBinOp
   | .vaesdeclast => .aesdeclast | .vpshufb => .pshufb
   | .vpsubq => .psubq | .vpmuldq => .pmuldq | .vpsubd => .psubd | .vpminud => .pminud
   | .vpaddw => .paddw | .vpsubw => .psubw | .vpmullw => .pmullw | .vpmulhw => .pmulhw
-  | .vpmaddwd => .pmaddwd
+  | .vpmaddwd => .pmaddwd | .vpunpcklwd => .punpcklwd | .vpunpckhwd => .punpckhwd
 
 /-! Intel SDM Vol. 2, "AESENC", "AESENCLAST", "AESDEC", "AESDECLAST" and
 "PCLMULQDQ": EVEX.512 VAESENC/VAESENCLAST, VAESDEC/VAESDECLAST
@@ -335,6 +347,10 @@ SDM Vol. 2 (no flags are affected; with 512-bit operands the whole of
 * VPERMQ with the indices in a register and VPROLVQ: see `permQword` and
   `rolvQword`, each quadword of the destination (quadword `2i + k` is
   quadword `k` of lane `i`).
+* VPSRLW ("PSRLW/PSRLD/PSRLQ", "VPSRLW (EVEX versions, imm8)" with `(KL, VL)
+  = (32, 512)`, a register source and no write mask: `IF COUNT > 15 THEN
+  DEST := 0 ELSE FOR j := 0 TO KL-1: i := j * 16; DEST[i+15:i] :=
+  ZeroExtend(SRC1[i+15:i] >> COUNT)`): on each lane what PSRLW computes.
 * VEXTRACTI32X4 ("VEXTRACTI32x4 (EVEX encoded versions) when destination
   is a register", `VL = 512`, no write mask): `CASE (imm8[1:0]) OF 00:
   TMP_DEST[127:0] := SRC1[127:0]; 01: TMP_DEST[127:0] := SRC1[255:128]; 10:
@@ -407,6 +423,9 @@ def ZOp.exec : ZOp → State → State
     s.setZ d (f 0) (f 1) (f 2) (f 3)
   | .vprolvq d a b, s =>
     let f (i : Nat) := s.rolvQword a b (2 * i + 1) ++ s.rolvQword a b (2 * i)
+    s.setZ d (f 0) (f 1) (f 2) (f 3)
+  | .vpsrlw d r n, s =>
+    let f (i : Nat) := XShiftOp.psrlw.eval (s.zlane r i) n
     s.setZ d (f 0) (f 1) (f 2) (f 3)
   | .vextracti32x4 d r n, s => s.setZ d (s.zlane r (n.toNat % 4)) 0 0 0
 

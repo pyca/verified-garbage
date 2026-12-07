@@ -182,7 +182,7 @@ def ZBinOp.name : ZBinOp → String
   | .vaesdeclast => "vaesdeclast" | .vpshufb => "vpshufb"
   | .vpsubq => "vpsubq" | .vpmuldq => "vpmuldq" | .vpsubd => "vpsubd" | .vpminud => "vpminud"
   | .vpaddw => "vpaddw" | .vpsubw => "vpsubw" | .vpmullw => "vpmullw" | .vpmulhw => "vpmulhw"
-  | .vpmaddwd => "vpmaddwd"
+  | .vpmaddwd => "vpmaddwd" | .vpunpcklwd => "vpunpcklwd" | .vpunpckhwd => "vpunpckhwd"
 
 def ZShiftOp.name : ZShiftOp → String
   | .vpsllq => "vpsllq" | .vpsrlq => "vpsrlq"
@@ -227,6 +227,7 @@ def ZOp.asm : ZOp → String
   | .vpsrlvw d a b => s!"vpsrlvw {d.zname}, {a.zname}, {b.zname}"
   | .vpermqv d a b => s!"vpermq {d.zname}, {a.zname}, {b.zname}"
   | .vprolvq d a b => s!"vprolvq {d.zname}, {a.zname}, {b.zname}"
+  | .vpsrlw d r n => s!"vpsrlw {d.zname}, {r.zname}, {n.toNat}"
   | .vextracti32x4 d r n => s!"vextracti32x4 {d.name}, {r.zname}, {n.toNat}"
 
 /-- The name of the `xmm` register of a `VReg`. -/

@@ -990,4 +990,42 @@ encoding are GNU as's (Binutils 2.42) for the printed text. -/
 #guard [ZBinOp.vpaddw, .vpsubw, .vpmullw, .vpmulhw, .vpmaddwd].all fun o =>
   isa.requires (.zop (.zbin o .xmm5 .xmm0 .xmm1)) == ["avx512bw"]
 
+/-! ## VPUNPCKLWD and VPUNPCKHWD
+
+Each expected value was computed by the instruction, in C inline assembly, on an
+Intel Xeon with AVX512BW, on `A` and `B`. The bytes of each encoding are GNU
+as's (Binutils 2.42) for the printed text. -/
+
+#guard bin .vpunpcklwd == 0x5555deadaaaabeef333300c0ccccffee135700119bdf223324684455ace06677deadc3d2beefe1f0cafe8796babea5b47ffffedcffffba981234765456783210#512
+#guard bin .vpunpckhwd == 0x0f0f0bad0f0ff00df0f0feedf0f0facef0e18899d2c3aabbb4a5ccdd9687eeff01230f1e45672d3c89ab4b5acdef6978ffff89abffffcdef8000012300004567#512
+
+#guard Instr.asm (.zop (.zbin .vpunpcklwd .xmm3 .xmm12 .xmm9)) == ["vpunpcklwd zmm3, zmm12, zmm9"]
+#guard Instr.asm (.zop (.zbin .vpunpckhwd .xmm3 .xmm12 .xmm9)) == ["vpunpckhwd zmm3, zmm12, zmm9"]
+#guard Instr.encode (.zop (.zbin .vpunpcklwd .xmm5 .xmm0 .xmm1)) == some [[0x62, 0xf1, 0x7d, 0x48, 0x61, 0xe9]]
+#guard Instr.encode (.zop (.zbin .vpunpcklwd .xmm3 .xmm12 .xmm9)) == some [[0x62, 0xd1, 0x1d, 0x48, 0x61, 0xd9]]
+#guard Instr.encode (.zop (.zbin .vpunpckhwd .xmm5 .xmm0 .xmm1)) == some [[0x62, 0xf1, 0x7d, 0x48, 0x69, 0xe9]]
+#guard Instr.encode (.zop (.zbin .vpunpckhwd .xmm3 .xmm12 .xmm9)) == some [[0x62, 0xd1, 0x1d, 0x48, 0x69, 0xd9]]
+#guard [ZBinOp.vpunpcklwd, .vpunpckhwd].all fun o =>
+  isa.requires (.zop (.zbin o .xmm5 .xmm0 .xmm1)) == ["avx512bw"]
+
+/-! ## VPSRLW
+
+Each expected value was computed by the instruction, in C inline assembly, on an
+Intel Xeon with AVX512BW, on `A`. The bytes of each encoding are GNU as's
+(Binutils 2.42) for the printed text. -/
+
+/-- `zmm5` after `vpsrlw zmm5, zmm0, n`. -/
+def srlw (n : BitVec 8) : BitVec 512 := run (.vpsrlw .xmm5 .xmm0 n)
+
+#guard srlw 3 == 0x01751e011fdd1f591bd517dd00181ffd11131557199b1ddf00020446088a0cce01e305a7096b0d2f187a1c3e10f214b6113519bd002408ac1fdb17530eca0642#512
+#guard srlw 8 == 0x000b00f000fe00fa00de00be000000ff008800aa00cc00ee0000002200440066000f002d004b006900c300e1008700a5008900cd0001004500fe00ba00760032#512
+#guard srlw 15 == 0x00000001000100010001000100000001000100010001000100000000000000000000000000000000000100010001000100010001000000000001000100000000#512
+#guard srlw 16 == 0
+
+#guard Instr.asm (.zop (.vpsrlw .xmm3 .xmm12 3)) == ["vpsrlw zmm3, zmm12, 3"]
+#guard Instr.encode (.zop (.vpsrlw .xmm5 .xmm0 8)) == some [[0x62, 0xf1, 0x55, 0x48, 0x71, 0xd0, 0x08]]
+#guard Instr.encode (.zop (.vpsrlw .xmm3 .xmm12 3)) == some [[0x62, 0xd1, 0x65, 0x48, 0x71, 0xd4, 0x03]]
+#guard Instr.encode (.zop (.vpsrlw .xmm10 .xmm11 15)) == some [[0x62, 0xd1, 0x2d, 0x48, 0x71, 0xd3, 0x0f]]
+#guard isa.requires (.zop (.vpsrlw .xmm5 .xmm0 8)) == ["avx512bw"]
+
 end VG.Test.Avx512
