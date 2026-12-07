@@ -71,7 +71,7 @@ pub unsafe fn vg_ecdsa_p384_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pub
 ///
 /// Contract: `VG.Spec.Ecdsa.Rfc6979.TableInstance.signContract`. Constant time but for the number of candidates for `k` tried (almost always 1) and which table `hmac` is: timing may depend on the pointers, that number and the table, not otherwise on the key or the hash.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_ecdsa_p384_sign_ifma` if the CPU supports its features (`VG_ECDSA_P384_SIGN_IFMA_FEATURES`); `vg_ecdsa_p384_sign_avx2` if the CPU supports its features (`VG_ECDSA_P384_SIGN_AVX2_FEATURES`); or else `vg_ecdsa_p384_sign`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_ecdsa_p384_sign_ifma` if the CPU supports its features (`VG_ECDSA_P384_SIGN_IFMA_FEATURES`); `vg_ecdsa_p384_sign_avx2_adx` if the CPU supports its features (`VG_ECDSA_P384_SIGN_AVX2_ADX_FEATURES`); `vg_ecdsa_p384_sign_avx2` if the CPU supports its features (`VG_ECDSA_P384_SIGN_AVX2_FEATURES`); or else `vg_ecdsa_p384_sign`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -104,6 +104,11 @@ pub unsafe fn vg_ecdsa_p384_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, out: 
             || cpu.contains(crate::ecdsa_p384::VG_ECDSA_P384_SIGN_IFMA_FEATURES)
         {
             return crate::ecdsa_p384::vg_ecdsa_p384_sign_ifma;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::ecdsa_p384::VG_ECDSA_P384_SIGN_AVX2_ADX_FEATURES) }
+            || cpu.contains(crate::ecdsa_p384::VG_ECDSA_P384_SIGN_AVX2_ADX_FEATURES)
+        {
+            return crate::ecdsa_p384::vg_ecdsa_p384_sign_avx2_adx;
         }
         if const { verified_garbage_cpu::target_contains(crate::ecdsa_p384::VG_ECDSA_P384_SIGN_AVX2_FEATURES) }
             || cpu.contains(crate::ecdsa_p384::VG_ECDSA_P384_SIGN_AVX2_FEATURES)
