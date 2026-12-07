@@ -294,7 +294,7 @@ def hintBitPackAt (h : Ptr) (hlen omega : Nat) (y : Ptr) (len : Nat) : Prog isa 
 
 /-- The sum of `f` and the windows at the offsets at `WN` of the table at `e`, less `bias`, to `f`. -/
 def addWinAt (f e : Ptr) (tau group bias : Nat) : Prog isa :=
-  callV P.viaSlots 12 ("vg_mldsa_add_windows" ++ P.asfx) P.addWin
+  callV P.viaSlots 12 ("vg_mldsa_add_windows" ++ P.nsfx) P.addWin
     [.ptr f, .ptr (sc oWN), .ptr e, .imm tau, .imm group, .imm bias]
 
 /-- The windows of the challenge `c` to `WN`. -/
@@ -324,7 +324,7 @@ def slotNames (ℓ : Nat) : List String :=
     "vg_mldsa_add" ++ P.asfx, "vg_mldsa_sub" ++ P.asfx,
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, maskName ℓ ++ P.sfx,
     "vg_mldsa_high_pack" ++ P.asfx, "vg_mldsa_low_bits" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
-    "vg_mldsa_make_hint" ++ P.asfx, "vg_mldsa_add_windows" ++ P.asfx, "vg_mldsa_bit_unpack" ++ P.asfx,
+    "vg_mldsa_make_hint" ++ P.asfx, "vg_mldsa_add_windows" ++ P.nsfx, "vg_mldsa_bit_unpack" ++ P.asfx,
     "vg_mldsa_bit_pack" ++ P.asfx, "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx,
     "vg_keccak_squeeze_scratch" ++ P.ksfx]
 

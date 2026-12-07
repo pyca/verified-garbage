@@ -55,6 +55,10 @@ mod vg_keccak_zmm_tbl;
 pub use vg_keccak_zmm_tbl::VG_KECCAK_ZMM_TBL;
 
 #[rustfmt::skip]
+mod vg_mldsa_add_windows_avx512;
+pub use vg_mldsa_add_windows_avx512::VG_MLDSA_ADD_WINDOWS_AVX512;
+
+#[rustfmt::skip]
 mod vg_mldsa_bounded_tbl;
 pub use vg_mldsa_bounded_tbl::VG_MLDSA_BOUNDED_TBL;
 
