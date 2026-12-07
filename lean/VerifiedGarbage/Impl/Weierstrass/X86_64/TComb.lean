@@ -156,6 +156,18 @@ def selEntryY (st np : Nat) (q : Nat → Nat) (m : Nat) : List Instr :=
     [.vbinLoad .vpand .l256 .xmm11 .xmm15 (tblAt (st * (m - 1) + 16 * q c)),
       .vop (.vbin .vpor .l256 (selAcc c) (selAcc c) .xmm11)]
 
+/-- Entry `m` (from 1) of a table at `rdx` whose entries are `st` bytes
+apart, with SSE2: the mask of `xmm11 = xmm13` (both broadcasts of a
+doubleword: `m` and the magnitude) in `xmm15`, `xmm11` incremented by
+`xmm12` (one in every doubleword), and the entry's `np` 16-byte pieces kept
+in the accumulators under the mask, through `xmm14`, as `selEntryAt` keeps
+them. -/
+def selEntryX (st np : Nat) (m : Nat) : List Instr :=
+  [.xop (.bin .movdqa .xmm15 .xmm11), .xop (.bin .pcmpeqd .xmm15 .xmm13), .xop (.bin .paddd .xmm11 .xmm12)] ++
+  (List.range np).flatMap fun c =>
+    [.movdquLoad .xmm14 (tblAt (st * (m - 1) + 16 * c)), .xop (.bin .pand .xmm14 .xmm15),
+      .xop (.bin .por (selAcc c) .xmm14)]
+
 /-- `selPassAt` with AVX2, for entries of `np` 32-byte pieces, piece `c` at
 `16 q c` bytes into the entry: the magnitude in `r8` and the counter (from
 1) broadcast, the 256-bit accumulators cleared, every entry kept under its
@@ -206,6 +218,25 @@ def selOne : List Instr :=
 
 /-- The entry of table `rbx` for the magnitude in `r8` into `E`. -/
 def select : List Instr := K.selSetup ++ K.selPassV ++ K.selOne
+
+/-- The magnitude in `r8` broadcast to `xmm13`, one to `xmm12` and the counter
+`xmm11`, the accumulators cleared, and `rcx` the entries to go through. -/
+def selInitL : List Instr :=
+  [.xop (.movq .xmm13 .r8), .xop (.pshufd .xmm13 .xmm13 0), .mov32 .rcx (.imm 1),
+    .xop (.movq .xmm12 .rcx), .xop (.pshufd .xmm12 .xmm12 0), .xop (.bin .movdqa .xmm11 .xmm12)] ++
+  ((List.range K.M.n).map (fun c => .xop (.bin .pxor (selAcc c) (selAcc c)))) ++
+  [.mov32 .rcx (.imm (BitVec.ofNat 32 K.H))]
+
+/-- The entry at `rdx` kept in the accumulators under its mask (`selEntryX`),
+and `rdx` at the next. -/
+def selBodyL : List Instr :=
+  selEntryX (16 * K.M.n) K.M.n 1 ++
+    [.alu .add .rdx (.imm (BitVec.ofNat 32 (16 * K.M.n))), .alu .sub .rcx (.imm 1)]
+
+/-- `select` with a loop over the table's entries. -/
+def selectL : Prog isa :=
+  .seq (.block (K.selSetup ++ K.selInitL)) <| .seq (.loop (.block K.selBodyL) .ne) <|
+  .block ((List.range K.M.n).map (fun c => .movdquStore (sc (K.E.x + 16 * c)) (selAcc c)) ++ K.selOne)
 
 /-- Address of the public digit's entry. A zero magnitude safely reads the
 first entry, which the mask subsequently clears. -/

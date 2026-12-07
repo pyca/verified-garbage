@@ -66,12 +66,16 @@ words). -/
 def clearBits : List Instr :=
   .alu32 .xor .rax (.reg .rax) :: (List.range K.zw).map (fun i => .store (sc (K.bits + K.kbytes + 8 * i)) .rax)
 
-/-- `pre`, then the selection of the entry (`select`): a call of `selFn` if
-there is one, else written out. -/
+/-- The selection a call of `selFn` runs: the loop over the table's entries
+(`selectL`) where its accumulators fit, else `select`. -/
+def selCode : Prog isa := if K.M.n ≤ 10 then K.selectL else .block K.select
+
+/-- `pre`, then the selection of the entry: a call of `selFn` (`selCode`) if
+there is one, else written out (`select`). -/
 def withSel (pre : List Instr) : Prog isa :=
   match K.selFn with
   | none => .block (pre ++ K.select)
-  | some f => .seq (.block pre) (.call f (.block K.select))
+  | some f => .seq (.block pre) (.call f K.selCode)
 
 /-- Window `0`: its signed entry into `A` (the accumulator being `O`), and
 `rbx = 1`. -/

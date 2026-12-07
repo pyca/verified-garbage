@@ -35,18 +35,6 @@ namespace VG.Impl.Weierstrass.X86_64
 
 open VG.X86_64 VG.Impl.Mont VG.Impl.Mont.X86_64 VG.Impl.Weierstrass
 
-/-- Entry `m` (from 1) of a table at `rdx` whose entries are `st` bytes
-apart, with SSE2: the mask of `xmm11 = xmm13` (both broadcasts of a
-doubleword: `m` and the magnitude) in `xmm15`, `xmm11` incremented by
-`xmm12` (one in every doubleword), and the entry's `np` 16-byte pieces kept
-in the accumulators under the mask, through `xmm14`, as `selEntryAt` keeps
-them. -/
-def selEntryX (st np : Nat) (m : Nat) : List Instr :=
-  [.xop (.bin .movdqa .xmm15 .xmm11), .xop (.bin .pcmpeqd .xmm15 .xmm13), .xop (.bin .paddd .xmm11 .xmm12)] ++
-  (List.range np).flatMap fun c =>
-    [.movdquLoad .xmm14 (tblAt (st * (m - 1) + 16 * c)), .xop (.bin .pand .xmm14 .xmm15),
-      .xop (.bin .por (selAcc c) .xmm14)]
-
 namespace JacWinCfg
 
 variable (K : JacWinCfg)
