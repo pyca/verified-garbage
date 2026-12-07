@@ -28,4 +28,17 @@ def points384Vec (a : Vec) : Prog isa :=
 def jointVerifyP384Ifma : Prog isa := Cfg.jointVerifyWith p384vx (points384Vec .ifma)
 def jointVerifyP384Avx2 : Prog isa := Cfg.jointVerifyWith p384vx (points384Vec .avx2)
 
+/-- `points384Vec .avx2` for CPUs with AVX2 but not ADX: its scalar products without BMI2 and ADX, those of ECDH's
+(`p384xNoAdx`) and of the baseline's verifier (`p384v`, `publicJoint`). -/
+def points384Avx2NoAdx : Prog isa :=
+  Impl.Fe48.X86_64.P384.jwindow (Impl.Ecdh.X86_64.Cfg.jwinCfgO Impl.Ecdh.X86_64.p384xNoAdx) publicJoint
+    (Impl.Ecdh.X86_64.Cfg.invJAProg Impl.Ecdh.X86_64.p384xNoAdx)
+    (2 * (Impl.Ecdh.X86_64.p384xNoAdx.R * Impl.Ecdh.X86_64.p384xNoAdx.R) % Impl.Ecdh.X86_64.p384xNoAdx.C.p) Impl.Fe48.X86_64.P384.rInv
+    (p384v.sl U) (p384v.sl V) windowP384 .avx2
+    (Impl.Fe48.X86_64.P384.part .avx2 "add_or_set" (Impl.Fe48.X86_64.P384.addOrSet .avx2 (Impl.Fe48.X86_64.P384.part .avx2)))
+    (Impl.Fe48.X86_64.P384.part .avx2)
+
+/-- The verifier in vectors without ADX: the baseline's (`p384v`) with `points384Avx2NoAdx` for its points. -/
+def jointVerifyP384Avx2NoAdx : Prog isa := Cfg.jointVerifyWith p384v points384Avx2NoAdx
+
 end VG.Impl.Ecdsa.Verify.X86_64

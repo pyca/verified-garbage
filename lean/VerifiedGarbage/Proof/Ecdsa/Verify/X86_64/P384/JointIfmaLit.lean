@@ -26,5 +26,6 @@ namespace VG
 
 materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP384Ifma
 materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP384Avx2
+materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP384Avx2NoAdx
 
 end VG
