@@ -78,10 +78,6 @@ structure TCombCfg where
   /-- The function of the products of what the comb with Jacobian additions
   runs once, after its loop (`coldMod`), if any. -/
   coldFn : Option String := none
-  /-- The function the comb with Jacobian additions calls to select an
-  entry (`TCombCfg.withSel`), if any, so that its code is there once: else
-  each selection is written out. -/
-  selFn : Option String := none
 
 /-- The accumulators of the selection: `xmm0`, `xmm1`, …, sixteen bytes of the
 entry each. -/
