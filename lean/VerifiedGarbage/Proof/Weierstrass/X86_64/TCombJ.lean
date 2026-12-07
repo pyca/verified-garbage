@@ -779,16 +779,6 @@ theorem stepJTail_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T 
         (fun w hw => tcombW_size hL I₉.mod w (List.mem_append_left _ hw)) hF.out,
       by rw [sy₁₀]; exact I₉.tsym⟩, z₁₀⟩
 
-/-- The selection as a call of `selFn` runs, inlined, as written out. -/
-theorem withSel_wp {K : TCombCfg} {pre : List Instr} {s : State} {Q : State → Prop}
-    (h : WP isa (.block (pre ++ K.select)) s Q) : WP isa (K.withSel pre).inline s Q := by
-  unfold TCombCfg.withSel
-  cases K.selFn with
-  | none => exact h
-  | some f =>
-    simp only [Code.inline]
-    exact WP.seq_iff.mpr (WP.block_append_iff.mp h)
-
 /-- An iteration, `1 ≤ j < J`. -/
 theorem stepJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hM3 : AM3 C)
@@ -804,7 +794,7 @@ theorem stepJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
   obtain hle : ∀ x, x ∈ combSlots K.toComb → x + 8 * K.M.n ≤ size := fun x hx => hL.comb.lay.le x hx
   unfold TCombCfg.stepJ
   simp only [Code.inline]
-  refine WP.seq (withSel_wp ?_)
+  refine WP.seq ?_
   obtain hz : wordsVal s.mem base K.zero K.M.n = 0 := by
     rw [hI.unch.wordsVal (tcombW_ro hL (x := K.zero) (by simp [combRo, TCombCfg.toComb]))
       (by have := hle K.zero (by tcomb_mem); omega_using [hn, this]), hF.zero]
@@ -842,7 +832,7 @@ theorem firstJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
   refine WP.of_syms ?_
   unfold TCombCfg.first
   simp only [Code.inline]
-  refine WP.seq (withSel_wp ?_)
+  refine WP.seq ?_
   obtain e : K.clearBits ++ [.alu32 .xor .rbx (.reg .rbx)] ++ K.bdigit false ++ K.select = [.alu32 .xor .rax (.reg .rax)] ++
       ((List.range K.zw).map (fun i => .store (sc (K.bits + K.kbytes + 8 * i)) .rax) ++
         ([.alu32 .xor .rbx (.reg .rbx)] ++ (K.bdigit false ++ K.select))) := by

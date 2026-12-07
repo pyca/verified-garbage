@@ -48,19 +48,28 @@ def addConst (n src dst c : Nat) : List Instr :=
   setConst (n + 1) dst c ++ chainW .add .adc n dst dst src ++
     [.mov .r8 (.mem (sc (dst + 8 * n))), .alu .adc .r8 (.imm 0), .store (sc (dst + 8 * n)) .r8]
 
-/-- `D` into entry `8 - rbx` of the table, for `rbx ≤ j`: a chain of
-`cmp rbx, i` and `je` for `i = j, …, 1`, and entry `8` for `rbx = 0`. -/
-def storeEntry : Nat → Prog isa
-  | 0 => .block (copyPt K.M.n (K.tblPt 8) K.D)
-  | j + 1 => .seq (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 (j + 1)))])
-      (.ite .e (.block (copyPt K.M.n (K.tblPt (7 - j)) K.D)) (storeEntry j))
+/-- `rdx = rdi + tbl + 24 n (7 - rbx)`: entry `8 - rbx`'s address, through
+`rax` and `rcx`. -/
+def entryAddr : List Instr :=
+  [.mov32 .rax (.imm 7), .alu .sub .rax (.reg .rbx), .mov32 .rcx (.imm (BitVec.ofNat 32 (24 * K.M.n))),
+    .mul .rcx, .mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 K.tbl)), .alu .add .rdx (.reg .rax)]
+
+/-- `[src]`'s `n` words to `rdx + d`, through `rax`. -/
+def storeWordsAt (n d src : Nat) : List Instr :=
+  (List.range n).flatMap fun i => [.mov .rax (.mem (sc (src + 8 * i))), .store (tblAt (d + 8 * i)) .rax]
+
+/-- `D` into entry `8 - rbx` of the table (`rbx ≤ 7`), at the address
+`entryAddr` forms. -/
+def storeEntry : Prog isa :=
+  .block (entryAddr K ++ storeWordsAt K.M.n 0 K.D.x ++ storeWordsAt K.M.n (8 * K.M.n) K.D.y ++
+    storeWordsAt K.M.n (16 * K.M.n) K.D.z)
 
 /-- An entry of the table, with `E = [m]P` and `rbx = 8 - m`: `D = E + P`
 (`[m + 1]P`, by `add`, the complete addition written out unless a caller
 calls part of it), then `E = D`, and `D` into entry `m + 1`. -/
 def buildStep (add : Prog isa := fprogB K.M (rcb3 K.S K.E K.P K.D)) : Prog isa :=
   .seq (.block [.alu .sub .rbx (.imm 1)]) <| .seq add <|
-  .seq (.block (copyPt K.M.n K.E K.D)) <| .seq (storeEntry K 6) (.block [.alu .test .rbx (.reg .rbx)])
+  .seq (.block (copyPt K.M.n K.E K.D)) <| .seq (storeEntry K) (.block [.alu .test .rbx (.reg .rbx)])
 
 /-- The table: `[1]P = P`, then `[m + 1]P = [m]P + P` by a loop of seven
 additions into `D` (`add`, as `buildStep`), each copied into its entry
@@ -81,7 +90,7 @@ def addRE (fn : String) : Prog isa :=
 def buildStepF (fn : String) : Prog isa :=
   .seq (.block [.alu .sub .rbx (.imm 1)]) <| .seq (.block (copyPt K.M.n K.R K.P)) <|
   .seq (addRE K fn) <|
-  .seq (.block (copyPt K.M.n K.E K.D)) <| .seq (storeEntry K 6) (.block [.alu .test .rbx (.reg .rbx)])
+  .seq (.block (copyPt K.M.n K.E K.D)) <| .seq (storeEntry K) (.block [.alu .test .rbx (.reg .rbx)])
 
 /-- `window`'s table, as `build`, by `buildStepF`. -/
 def buildF (fn : String) : Prog isa :=
