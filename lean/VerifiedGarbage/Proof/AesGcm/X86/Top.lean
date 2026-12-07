@@ -216,40 +216,6 @@ def streamVerifyX86 (N : Nat) : Contract isa where
       else (s'.gpr .edx ++ s'.gpr .eax).setWidth 32 = 0
   pub := pubN 10
 
-/-- `vg_aes_gcm_seal(ctx, rounds, nonce, nonce_len, aad, aad_len, data, len, tag, work)`. -/
-def sealPre (N : Nat) (s : State) : Prop :=
-  let ctx : Region := ⟨(arg s 0).setWidth 64, 256⟩
-  let nonce : Region := ⟨(arg s 2).setWidth 64, (arg s 3).toNat⟩
-  let aad : Region := ⟨(arg s 4).setWidth 64, (arg s 5).toNat⟩
-  let data : Region := ⟨(arg s 6).setWidth 64, (arg s 7).toNat⟩
-  let tag : Region := ⟨(arg s 8).setWidth 64, 16⟩
-  let scr : Region := ⟨(arg s 9).setWidth 64, N⟩
-  let args : Region := ⟨argAddr s 0, 40⟩
-  let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
-  let stack : Region := ⟨(s.gpr .esp).setWidth 64 - 32, 32⟩
-  s.rd = [ctx, nonce, aad] ∧ s.wr = [data, tag, scr, args] ∧
-  ctx.Disjoint data ∧ ctx.Disjoint tag ∧ ctx.Disjoint scr ∧ ctx.Disjoint args ∧ nonce.Disjoint data ∧
-  nonce.Disjoint tag ∧ nonce.Disjoint scr ∧ nonce.Disjoint args ∧ aad.Disjoint data ∧ aad.Disjoint tag ∧
-  aad.Disjoint scr ∧ aad.Disjoint args ∧ data.Disjoint tag ∧ data.Disjoint scr ∧ data.Disjoint args ∧
-  tag.Disjoint scr ∧ tag.Disjoint args ∧ scr.Disjoint args ∧
-  ret.Disjoint ctx ∧ ret.Disjoint nonce ∧ ret.Disjoint aad ∧ ret.Disjoint data ∧ ret.Disjoint tag ∧
-  ret.Disjoint scr ∧ ret.Disjoint args ∧
-  stack.Disjoint ctx ∧ stack.Disjoint nonce ∧ stack.Disjoint aad ∧ stack.Disjoint data ∧
-  stack.Disjoint tag ∧ stack.Disjoint scr ∧ stack.Disjoint args ∧
-  (arg s 0).toNat + 256 ≤ 2 ^ 32 ∧ (arg s 2).toNat + (arg s 3).toNat ≤ 2 ^ 32 ∧
-  (arg s 4).toNat + (arg s 5).toNat ≤ 2 ^ 32 ∧ (arg s 6).toNat + (arg s 7).toNat ≤ 2 ^ 32 ∧
-  (arg s 8).toNat + 16 ≤ 2 ^ 32 ∧ (arg s 9).toNat + N ≤ 2 ^ 32 ∧ 32 ≤ (s.gpr .esp).toNat ∧
-  (s.gpr .esp).toNat + 44 ≤ 2 ^ 32 ∧ roundsOk s 1
-
-def sealX86 (N : Nat) : Contract isa where
-  pre := sealPre N
-  post s s' :=
-    encryptWith (ctxCiph s.mem ((arg s 0).setWidth 64) (arg s 1).toNat) (ctxH s.mem ((arg s 0).setWidth 64)) 16
-        (bytesAt s.mem ((arg s 2).setWidth 64) (arg s 3).toNat) (bytesAt s.mem ((arg s 6).setWidth 64) (arg s 7).toNat)
-        (bytesAt s.mem ((arg s 4).setWidth 64) (arg s 5).toNat) =
-      (bytesAt s'.mem ((arg s 6).setWidth 64) (arg s 7).toNat, bytesAt s'.mem ((arg s 8).setWidth 64) 16)
-  pub := pubN 10
-
 /-- `vg_aes_gcm_open(ctx, rounds, nonce, nonce_len, aad, aad_len, data, len, tag, tag_len, work)`. -/
 def openPre (N : Nat) (s : State) : Prop :=
   let ctx : Region := ⟨(arg s 0).setWidth 64, 256⟩

@@ -905,9 +905,9 @@ theorem blocks_cases {α : Type} {dec : Bool} (st : Option α) (f fs : α → Pr
 
 end StitchImpl
 
-/-- A loop that takes `seal_split`'s whole groups at `src` and at `dst` in one
-pass (`SealSplit.prefixN`), inline: on 256-bit registers (`StitchR.encN`) or
-512-bit ones (`StitchZHTo.encN`). -/
+/-- A loop that takes the whole groups at `src` and at `dst` in one pass,
+inline: on 256-bit registers (`StitchR.encN`) or 512-bit ones
+(`StitchZHTo.encN`). -/
 inductive OnePassName where
   | r
   | z
@@ -928,12 +928,11 @@ structure GcmImpl where
   (`Impl/AesGcm/X86_64/Short.lean`), which needs the CPU features of the
   loops on 512-bit registers. -/
   short : Bool := false
-  /-- Whether `seal` (when not `short`) ends without calls
-  (`Impl/AesGcm/X86_64/SealFin.lean`), which needs AES-NI, PCLMULQDQ and
-  AVX. -/
+  /-- Whether the variant's CPUs have AES-NI, PCLMULQDQ and AVX, for an end
+  without calls. -/
   fin : Bool := false
-  /-- The loop with which `seal_split`'s path for TLS records takes the whole
-  groups at `src` and at `dst` in one pass (`SealSplit.prefixN`), if any. -/
+  /-- The loop that takes the whole groups at `src` and at `dst` in one pass,
+  if any. -/
   onePass : Option OnePassName := none
 
 namespace GcmImpl

@@ -1763,9 +1763,6 @@ theorem aes8_ok (base : State) (nr : Nat) (w : List Byte) (cfg : RawCfg base nr 
     exact hoff i hi
 
 
-def ciphertextValue (base : State) (i : Nat) : BitVec 128 :=
-  cipherAt base i ^^^ rev128 (base.mem.read (base.gpr .r6+BitVec.ofNat 64 (16*i)) 16)
-
 structure StoreBatchResultWith (base : State) (m₀ : Mem) (D : Addr) (n k : Nat)
     (F : Nat → Spec.Aes.State) (C : Nat → BitVec 128) (s : State) : Prop where
   keep : Keep [.r6,.r7] base s
@@ -1775,9 +1772,6 @@ structure StoreBatchResultWith (base : State) (m₀ : Mem) (D : Addr) (n k : Nat
   values : ∀ i < 8, cipherAt s i=C i
   ptr : s.gpr .r6=base.gpr .r6+128
   left : s.gpr .r7=base.gpr .r7-8
-
-abbrev StoreBatchResult (base : State) (m₀ : Mem) (D : Addr) (n k : Nat)
-    (F : Nat → Spec.Aes.State) := StoreBatchResultWith base m₀ D n k F (ciphertextValue base)
 
 theorem storesAdvance_ok (s : State) :
     WP isa (.block ([.addi .r6 .r6 128,.subi .r7 .r7 8] : List Instr)) s
@@ -1841,48 +1835,6 @@ theorem storesFinish_ok (base : State) (m₀ : Mem) (D : Addr) (n k : Nat) (F : 
     simpa only [cipherAt,vpr_write,hv.v _ (hfree ⟨i,hi⟩)] using hvals i hi
   · simp only [RegUpd.gpr_write,reduceCtorEq,ite_true,ite_false,hvgp]
   · simp only [RegUpd.gpr_write_self,hvgp]
-
-
-theorem stores_ok (base : State) (m₀ : Mem) (D : Addr) (n k : Nat) (F : Nat → Spec.Aes.State)
-    (hkn : k+8 ≤ n) (hsize : 16*n ≤ 2^64)
-    (hm : base.vpr .v19=Impl.Aes.PPC64LE.Crypto.byteMask)
-    (ptr : base.gpr .r6=D+BitVec.ofNat 64 (16*k))
-    (offsets : ∀ i < 8, base.gpr (Impl.AesGcm.PPC64LE.Blocks.dataOffset i)=BitVec.ofNat 64 (16*i))
-    (reads : ∀ i < 8, InRegions (base.rd++base.wr) (base.gpr .r6+BitVec.ofNat 64 (16*i)) 16)
-    (writes : ∀ i < 8, InRegions base.wr (D+BitVec.ofNat 64 (16*(k+i))) 16)
-    (values : ∀ i < 8, aesState (ciphertextValue base i)=F (k+i))
-    (processed : VG.Proof.Aes.Memory.Processed m₀ base.mem D n k F) :
-    WP isa (.block Impl.AesGcm.PPC64LE.Blocks.stores) base (StoreBatchResult base m₀ D n k F) := by
-  rw [Impl.AesGcm.PPC64LE.Blocks.stores,WP.block_append_iff]
-  refine WP.mono (dataLoad_ok base offsets reads) fun s hs => ?_
-  obtain hvals : ∀ i < 8, mixValue s i=ciphertextValue base i := by
-    intro i hi
-    obtain free : ∀ i : Fin 8, Impl.AesGcm.PPC64LE.Blocks.reg i ∉ Impl.AesGcm.PPC64LE.Blocks.dataRegs := by decide
-    rw [mixValue,hs.val i hi,VG.Proof.Aes.PPC64LE.Crypto.flip_load,
-      cipherAt,hs.effects.v _ (free ⟨i,hi⟩)]
-    rfl
-  obtain hmask := (hs.effects.v .v19 (by decide)).trans hm
-  obtain ptrs : s.gpr .r6=D+BitVec.ofNat 64 (16*k) := by rw [hs.effects.gpr]; exact ptr
-  obtain offs : ∀ i < 8, s.gpr (Impl.AesGcm.PPC64LE.Blocks.dataOffset i)=BitVec.ofNat 64 (16*i) := by
-    intro i hi; rw [hs.effects.gpr]; exact offsets i hi
-  obtain wrs : ∀ i < 8, InRegions s.wr (D+BitVec.ofNat 64 (16*(k+i))) 16 := by
-    intro i hi; rw [hs.effects.wr]; exact writes i hi
-  obtain vals : ∀ i < 8, aesState (mixValue s i)=F (k+i) := by
-    intro i hi; rw [hvals i hi]; exact values i hi
-  obtain proc : VG.Proof.Aes.Memory.Processed m₀ s.mem D n k F := by
-    rw [hs.effects.mem]; exact processed
-  refine WP.mono (storesFinish_ok s m₀ D n k F hkn hsize hmask ptrs offs wrs vals proc) fun t ht => ?_
-  refine ⟨?_,?_,ht.processed,?_,?_,?_,?_⟩
-  · exact ⟨fun r hr => (ht.keep.gpr hr).trans (congrFun hs.effects.gpr r),
-      ht.keep.2.1.trans hs.effects.rd,ht.keep.2.2.trans hs.effects.wr⟩
-  · intro r hr
-    obtain free : r ∉ Impl.AesGcm.PPC64LE.Blocks.dataRegs :=
-      fun hx => hr (List.mem_append_left _ hx)
-    exact (ht.v r hr).trans (hs.effects.v r free)
-  · simpa only [hs.effects.mem] using ht.frame
-  · intro i hi; exact (ht.values i hi).trans (hvals i hi)
-  · rw [ht.ptr,hs.effects.gpr]
-  · rw [ht.left,hs.effects.gpr]
 
 
 theorem cachedKey_isKey {base s : State} {count j : Nat} {w : List Byte}
@@ -3334,12 +3286,8 @@ def cipherBlockWith (base : State) (nr : Nat) (plaintext : Nat → Spec.Gcm.Bloc
   plaintext i ^^^ Spec.Gcm.ctxCiph base.mem (base.gpr .r3) nr
     (Nat.repeat Spec.Gcm.inc32 i (Spec.Gcm.blockAt base.mem (base.gpr .r5)))
 
-abbrev cipherBlock (base : State) (nr : Nat) := cipherBlockWith base nr (defaultPlaintext base)
-
 def cipherStateWith (base : State) (nr : Nat) (plaintext : Nat → Spec.Gcm.Block) (i : Nat) : Spec.Aes.State :=
   aesState (cipherBlockWith base nr plaintext i)
-
-abbrev cipherState (base : State) (nr : Nat) := cipherStateWith base nr (defaultPlaintext base)
 
 /-- The block a batch hashes, the ciphertext: what it writes when it
 encrypts (`hashIn = false`), and the block it reads when it decrypts. -/
@@ -3373,45 +3321,6 @@ theorem processed_original_block {m₀ m : Mem} {D : Addr} {n k j : Nat} {F : Na
   apply VG.Proof.Aes.PPC64LE.Crypto.aesState_inj
   rw [VG.Proof.Aes.PPC64LE.Crypto.aesState_blockAt,VG.Proof.Aes.PPC64LE.Crypto.aesState_blockAt]
   exact hp.original hj hjn
-
-
-theorem stores_fixed (base start : State) (n nr k : Nat) (lay : CoreLayout base n)
-    (fx : LoopFixed base nr start) (hmax : nr<15) (hk : k+8≤n)
-    (ptr : start.gpr .r6=base.gpr .r6+BitVec.ofNat 64 (16*k)) (offsets : DataOffsets start)
-    (hp : VG.Proof.Aes.Memory.Processed base.mem start.mem (base.gpr .r6) n k (cipherState base nr))
-    (values : ∀ i < 8, cipherAt start i=Spec.Gcm.ctxCiph base.mem (base.gpr .r3) nr
-      (Nat.repeat Spec.Gcm.inc32 (k+i) (Spec.Gcm.blockAt base.mem (base.gpr .r5)))) :
-    WP isa (.block Impl.AesGcm.PPC64LE.Blocks.stores) start fun t =>
-      StoreBatchResult start base.mem (base.gpr .r6) n k (cipherState base nr) t ∧ LoopFixed base nr t ∧
-      (∀ i < 8, cipherAt t i=cipherBlock base nr (k+i)) := by
-  obtain hvalues : ∀ i < 8, ciphertextValue start i=cipherBlock base nr (k+i) := by
-    intro i hi
-    rw [ciphertextValue,values i hi,VG.Proof.Aes.PPC64LE.Crypto.read_blockAt,ptr,Offset.add_add,
-      show 16*k+16*i=16*(k+i) by omega_using [],
-      processed_original_block hp (show k≤k+i by omega_using []) (show k+i<n by omega_using [hk, hi]),BitVec.xor_comm]
-    rfl
-  obtain writes : ∀ i < 8, InRegions start.wr (base.gpr .r6+BitVec.ofNat 64 (16*(k+i))) 16 := by
-    intro i hi
-    rw [fx.wr]
-    exact lay.writes _ _ ⟨coreData base n,by simp,
-      Offset.contains_base _ (d := 16*(k+i)) (n := 16) (k := 16*n) (by omega_using [hk, hi]) (by have := lay.size; omega_using [hk, hi, this])⟩
-  obtain reads : ∀ i < 8, InRegions (start.rd++start.wr) (start.gpr .r6+BitVec.ofNat 64 (16*i)) 16 := by
-    intro i hi
-    rw [ptr,Offset.add_add,show 16*k+16*i=16*(k+i) by omega_using []]
-    obtain ⟨r,hr,hp⟩ := writes i hi
-    exact ⟨r,List.mem_append_right _ hr,hp⟩
-  obtain hstates : ∀ i < 8, aesState (ciphertextValue start i)=cipherState base nr (k+i) := by
-    intro i hi; rw [hvalues i hi]; rfl
-  refine WP.mono (stores_ok start base.mem (base.gpr .r6) n k (cipherState base nr) hk lay.size
-    fx.mask ptr offsets reads writes hstates hp) fun t ht => ?_
-  obtain hdis : (⟨base.gpr .r10+128,512⟩ : Region).Disjoint (coreData base n) :=
-    (lay.scratch (coreData base n) (by simp)).symm.sub_left
-      (Offset.sub_base _ (d := 128) (n := 512) (k := 640) (by decide))
-  refine ⟨ht,?_,?_⟩
-  · exact fx.update (ht.keep.mono (by simp [loopGprs])) (ht.v .v19 (by decide)) (ht.v .v13 (by decide))
-      (fx.tables.frame hmax ht.frame (by simpa only [List.mem_singleton,forall_eq,coreData] using hdis))
-  · intro i hi
-    exact (ht.values i hi).trans (hvalues i hi)
 
 
 theorem ghOffsets_ok (base : State) :
@@ -3534,15 +3443,6 @@ def StoreCorrect (base : State) (n nr : Nat) (plaintext : Nat → Spec.Gcm.Block
     input k (start.gpr .r17) (start.gpr .r19) →
     WP isa store start (BatchStoreResult base n nr plaintext hashIn input k start)
 
-theorem stores_correct (base : State) (n nr : Nat) (lay : CoreLayout base n) (hmax : nr<15) :
-    StoreCorrect base n nr (defaultPlaintext base) false (fun _ _ _ => True)
-      (.block Impl.AesGcm.PPC64LE.Blocks.stores) := by
-  intro k start hk fx _frame ptr offsets proc vals _input
-  refine WP.mono (stores_fixed base start n nr k lay fx hmax hk ptr offsets proc vals)
-    fun t ⟨ht,fx',hvals⟩ => ?_
-  exact ⟨fx',ht.keep.mono (by simp [storeGprs]),ht.frame,ht.processed,hvals,ht.ptr,ht.left,
-    ht.v .v10 (by decide),trivial⟩
-
 structure LoopInvWith (base ready : State) (n nr : Nat) (plaintext : Nat → Spec.Gcm.Block) (hashIn : Bool)
     (input : Nat → BitVec 64 → BitVec 64 → Prop) (k : Nat) (s : State) : Prop where
   bound : k≤n
@@ -3559,9 +3459,6 @@ structure LoopInvWith (base ready : State) (n nr : Nat) (plaintext : Nat → Spe
 
   baseFrame : Frame [coreWork base,coreData base n] base.mem s.mem
   input : input k (s.gpr .r17) (s.gpr .r19)
-
-abbrev LoopInv (base ready : State) (n nr k : Nat) :=
-  LoopInvWith base ready n nr (defaultPlaintext base) false (fun _ _ _ => True) k
 
 theorem LoopInvWith.initial {base entry ready : State} {n nr : Nat} {plaintext : Nat → Spec.Gcm.Block} {hashIn : Bool}
     {input : Nat → BitVec 64 → BitVec 64 → Prop} (lay : CoreLayout base n)
@@ -3658,14 +3555,6 @@ theorem batchWithStore_ok [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw]
       (coreFrame_toWork base n (hctrFrame.trans hstoreFrame))
   · rw [hg.keep.gpr (r := .r17) (by decide),hg.keep.gpr (r := .r19) (by decide)]
     exact hd.input
-
-
-theorem batch_ok [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw]
-    {base ready s : State} {n nr k : Nat} (lay : CoreLayout base n)
-    (hmin : 9<nr) (hmax : nr<15) (hk : k+8≤n) (hs : LoopInv base ready n nr k s) :
-    WP isa Impl.AesGcm.PPC64LE.Blocks.batch s (LoopInv base ready n nr (k+8)) :=
-  batchWithStore_ok lay (.block Impl.AesGcm.PPC64LE.Blocks.stores) (stores_correct base n nr lay hmax)
-    hmin hmax hk hs
 
 
 theorem batchesWith_ok
@@ -3903,8 +3792,6 @@ structure CoreResultWith (base : State) (n nr : Nat) (plaintext : Nat → Spec.G
   narrow : Frame [coreSpills base,coreBody base,coreData base n,coreCounter base,coreY base] base.mem s.mem
 
 
-abbrev CoreResult (base : State) (n nr : Nat) := CoreResultWith base n nr (defaultPlaintext base) false (fun _ _ _ => True)
-
 theorem finish_ok {base entry ready s : State} {n nr : Nat} {plaintext : Nat → Spec.Gcm.Block} {hashIn : Bool}
     {input : Nat → BitVec 64 → BitVec 64 → Prop} (lay : CoreLayout base n)
     (hc : CacheResult base entry nr ready) (hs : LoopInvWith base ready n nr plaintext hashIn input n s) :
@@ -3971,42 +3858,7 @@ theorem core_nonemptyWith_ok
     fun t ht => finish_ok lay hc ht
 
 
-theorem core_nonempty_ok [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw]
-    (base : State) (n nr : Nat) (lay : CoreLayout base n) (hn : base.gpr .r7=BitVec.ofNat 64 n)
-    (hpos : 0<n) (hm : n%8=0) (hmin : 9<nr) (hmax : nr<15)
-    (hr : base.gpr .r4=BitVec.ofNat 64 nr) (hH : base.gpr .r8=base.gpr .r3+240#64) :
-    WP isa Impl.AesGcm.PPC64LE.Blocks.code base (CoreResult base n nr) :=
-  core_nonemptyWith_ok base n nr (defaultPlaintext base) false (fun _ _ _ => True)
-    Impl.AesGcm.PPC64LE.Blocks.batch (fun hj hs => batch_ok lay hmin hmax hj hs)
-    trivial lay hn hpos hm hmax hr hH
-
-
 def coreVolatile : List Reg := [.r0,.r3,.r4,.r5,.r6,.r7,.r8,.r9,.r10,.r11,.r12]
-
-theorem core_ok [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw]
-    (base : State) (n nr : Nat) (lay : CoreLayout base n) (hn : base.gpr .r7=BitVec.ofNat 64 n)
-    (hm : n%8=0) (hmin : 9<nr) (hmax : nr<15)
-    (hr : base.gpr .r4=BitVec.ofNat 64 nr) (hH : base.gpr .r8=base.gpr .r3+240#64) :
-    WP isa Impl.AesGcm.PPC64LE.Blocks.code base fun t => CoreResult base n nr t ∧ Keep coreVolatile base t := by
-  obtain hfunc : WP isa Impl.AesGcm.PPC64LE.Blocks.code base (CoreResult base n nr) := by
-    by_cases hz : n=0
-    · subst n
-      rw [Impl.AesGcm.PPC64LE.Blocks.code,Impl.AesGcm.PPC64LE.Blocks.codeWith]
-      refine WP.ite true (by simp only [eval,State.read,Size.bits,BitVec.setWidth_eq,hn]; rfl)
-        (fun _ => WP.block_nil ?_) (by simp)
-      refine ⟨Frame.refl _ _,?_,rfl,?_,fun _ _ => rfl,trivial,Frame.refl _ _⟩
-      · simp only [Spec.Gcm.blocksAt,List.range_zero,List.map_nil,Spec.Gcm.ctr32,Spec.Gcm.keystream,
-          List.length_nil,List.zipWith_nil_left]
-      · rfl
-    · exact core_nonempty_ok base n nr lay hn (by omega_using [hz]) hm hmin hmax hr hH
-  refine WP.mono (WP.keep (coreVolatile++Impl.AesGcm.PPC64LE.Blocks.saved.map Prod.fst) hfunc
-    (by lit_decide) (by lit_decide)) fun t ⟨ht,hk⟩ => ⟨ht,?_,hk.2⟩
-  intro r hr
-  by_cases hs : r ∈ Impl.AesGcm.PPC64LE.Blocks.saved.map Prod.fst
-  · obtain ⟨p,hp,rfl⟩ := List.mem_map.mp hs
-    exact ht.restored p hp
-  · exact hk.gpr (by simpa only [List.mem_append,not_or] using And.intro hr hs)
-
 
 def wrapperConfigState (s : State) : State :=
   (((((((s.write .r29 (s.gpr .r3)).write .r28 (s.gpr .r4)).write .r27 (s.gpr .r5)).write
@@ -4623,20 +4475,6 @@ theorem bulkRest_pointer (s : State) (n : Nat) (hn : s.gpr .r25=BitVec.ofNat 64 
     hn,mask_tail,Offset.ofNat_sub_ofNat (Nat.mod_le _ _),ho]
 
 
-theorem split_ciphertext (m : Mem) (D : Addr) (n k : Nat) (hk : k≤n)
-    (ciph : Spec.Gcm.Block → Spec.Gcm.Block) (cb : Spec.Gcm.Block) :
-    Spec.Gcm.ctr32 ciph cb (Spec.Gcm.blocksAt m D n)=
-      Spec.Gcm.ctr32 ciph cb (Spec.Gcm.blocksAt m D k) ++
-      Spec.Gcm.ctr32 ciph (Nat.repeat Spec.Gcm.inc32 k cb)
-        (Spec.Gcm.blocksAt m (D+BitVec.ofNat 64 (16*k)) (n-k)) := by
-  obtain he : n=k+(n-k) := by omega_using [hk]
-  obtain hb := VG.Proof.Gcm.blocksAt_add m D k (n-k)
-  rw [← he] at hb
-  rw [hb,VG.Proof.Gcm.ctr32_append]
-  simp only [Spec.Gcm.blocksAt,List.length_map,List.length_range]
-
-
-
 private theorem TailConfig.ctrAt {s u : State} {n nr : Nat} (hc : TailConfig s n nr)
     (hp : ∀ r ∈ preserved, u.gpr r=s.gpr r) (hurd : u.rd=s.rd) (huwr : u.wr=s.wr) :
     VG.Proof.AesGcm.PPC64LE.CtrCallF (tailCtrState u) (s.gpr .r29) (s.gpr .r27)
@@ -4836,16 +4674,6 @@ theorem wrapperMid_initial (s : State) (n nr : Nat) (lay : WrapperLayout s n)
       Spec.Gcm.keystream,List.length_nil,List.zipWith_nil_left,Spec.Gcm.ghashFrom,List.foldl_nil,wrapperEntry_mem] using header_y lay
 
 
-theorem header_data_prefix {s : State} {n k : Nat} (lay : WrapperLayout s n) (hk : k≤n) :
-    Spec.Gcm.blocksAt (wrapperHeaderMem s) (s.gpr .r7) k=Spec.Gcm.blocksAt s.mem (s.gpr .r7) k := by
-  apply blocks_frame (wrapperHeader_frame s)
-  intro r hr
-  rw [List.mem_singleton] at hr
-  subst r
-  exact (lay.header_disjoint (r := coreData (wrapperView s) n) (by simp)).sub_left
-    (Region.sub_prefix (by change 16*k≤16*n; omega_using [hk]))
-
-
 theorem header_data_suffix {s : State} {n k : Nat} (lay : WrapperLayout s n) (hk : k≤n) :
     Spec.Gcm.blocksAt (wrapperHeaderMem s) (s.gpr .r7+BitVec.ofNat 64 (16*k)) (n-k)=
       Spec.Gcm.blocksAt s.mem (s.gpr .r7+BitVec.ofNat 64 (16*k)) (n-k) := by
@@ -4855,27 +4683,6 @@ theorem header_data_suffix {s : State} {n k : Nat} (lay : WrapperLayout s n) (hk
   subst r
   exact (lay.header_disjoint (r := coreData (wrapperView s) n) (by simp)).sub_left
     (Offset.sub_base _ (d := 16*k) (n := 16*(n-k)) (k := 16*n) (by omega_using [hk]))
-
-
-theorem bulk_output {s u : State} {n nr : Nat} (lay : WrapperLayout s n) (hnr : nr<15)
-    (hc : CoreResult (bulkArgsState (wrapperEntryState s)) (n-n%8) nr u) :
-    Spec.Gcm.blocksAt u.mem (s.gpr .r7) (n-n%8)=wrapperCiphertext s nr (n-n%8) ∧
-    Spec.Gcm.blockAt u.mem (s.gpr .r5)=Nat.repeat Spec.Gcm.inc32 (n-n%8) (Spec.Gcm.blockAt s.mem (s.gpr .r5)) ∧
-    Spec.Gcm.blockAt u.mem (s.gpr .r6)=Spec.Gcm.ghashFrom (Spec.Gcm.ctxH s.mem (s.gpr .r3))
-      (Spec.Gcm.blockAt s.mem (s.gpr .r6)) (wrapperCiphertext s nr (n-n%8)) := by
-  have hd : Spec.Gcm.blocksAt u.mem (s.gpr .r7) (n-n%8)=Spec.Gcm.ctr32
-      (Spec.Gcm.ctxCiph (wrapperHeaderMem s) (s.gpr .r3) nr)
-      (Spec.Gcm.blockAt (wrapperHeaderMem s) (s.gpr .r5))
-      (Spec.Gcm.blocksAt (wrapperHeaderMem s) (s.gpr .r7) (n-n%8)) := hc.ciphertext
-  rw [header_ctxCipher lay hnr,header_counter lay,header_data_prefix lay (by omega_using [])] at hd
-  have hctr : Spec.Gcm.blockAt u.mem (s.gpr .r5)=Nat.repeat Spec.Gcm.inc32 (n-n%8)
-      (Spec.Gcm.blockAt (wrapperHeaderMem s) (s.gpr .r5)) := hc.counter
-  rw [header_counter lay] at hctr
-  have hy : Spec.Gcm.blockAt u.mem (s.gpr .r6)=Spec.Gcm.ghashFrom
-      (Spec.Gcm.ctxH (wrapperHeaderMem s) (s.gpr .r3)) (Spec.Gcm.blockAt (wrapperHeaderMem s) (s.gpr .r6))
-      (Spec.Gcm.blocksAt u.mem (s.gpr .r7) (n-n%8)) := hc.y
-  rw [header_h lay,header_y lay,hd] at hy
-  exact ⟨hd,hctr,hy⟩
 
 
 theorem bulk_pending {s u : State} {n nr : Nat} {plaintext : Nat → Spec.Gcm.Block} {hashIn : Bool} {input : Nat → BitVec 64 → BitVec 64 → Prop} (lay : WrapperLayout s n)
@@ -4932,51 +4739,6 @@ theorem bulk_frame {s u : State} {n nr : Nat} {plaintext : Nat → Spec.Gcm.Bloc
   · exact ⟨coreY (wrapperView s),by simp [wrapperWrites],fun _ h => h⟩
 
 
-theorem wrapper_bulk_ok [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw]
-    (s : State) (n nr : Nat) (lay : WrapperLayout s n) (hn : s.gpr .r8=BitVec.ofNat 64 n)
-    (hr : s.gpr .r4=BitVec.ofNat 64 nr) (hmin : 9<nr) (hmax : nr<15) :
-    WP isa (.seq (.block Impl.AesGcm.PPC64LE.Blocks.bulkArgs)
-      (.seq Impl.AesGcm.PPC64LE.Blocks.code (.block Impl.AesGcm.PPC64LE.Blocks.bulkRest)))
-      (wrapperEntryState s) (WrapperMid s n nr (n-n%8)) := by
-  apply WP.seq
-  refine WP.mono (bulkArgs_ok (wrapperEntryState s)) fun args hargs => ?_
-  subst args
-  obtain ha := bulkArgs_result (wrapperEntry_fixed s) ((wrapperEntry_count s).trans hn)
-  obtain hH : (bulkArgsState (wrapperEntryState s)).gpr .r8=
-      (bulkArgsState (wrapperEntryState s)).gpr .r3+240#64 := by
-    rw [ha.h,ha.ctx]
-    rfl
-  obtain hnr : (bulkArgsState (wrapperEntryState s)).gpr .r4=BitVec.ofNat 64 nr := ha.rounds.trans hr
-  apply WP.seq
-  refine WP.mono (core_ok _ (n-n%8) nr (bulkEntry_layout lay) ha.left (by omega_using []) hmin hmax hnr hH)
-    fun u ⟨hu,hku⟩ => ?_
-  refine WP.mono (bulkRest_ok u) fun t ht => ?_
-  subst t
-  obtain h25 : u.gpr .r25=BitVec.ofNat 64 n :=
-    (hku.gpr (by decide)).trans (((bulkArgs_keep _).gpr (by decide)).trans ((wrapperEntry_count s).trans hn))
-  obtain h30 : u.gpr .r30=s.gpr .r7 :=
-    (hku.gpr (by decide)).trans (((bulkArgs_keep _).gpr (by decide)).trans (wrapperEntry_data s))
-  obtain hp := bulkRest_pointer u n h25
-  obtain hout := bulk_output lay hmax hu
-  obtain hkeep := ((((wrapperEntry_keep s lay).trans (bulkArgs_keep _)).trans hku).trans (bulkRest_keep u))
-  refine ⟨by omega_using [],bulkRest_fixed (ha.fixed.keep hku),?_,?_,?_,?_,?_,?_,?_,?_⟩
-  · exact hp.1.trans (congrArg (fun p => p+BitVec.ofNat 64 (16*(n-n%8))) h30)
-  · simpa only [show n-(n-n%8)=n%8 by omega_using []] using hp.2
-  · intro r hr hs
-    obtain hpres : ∀ r ∈ preserved, r ∉ coreVolatile := by decide
-    obtain hv := hpres r hr
-    obtain h25 : r≠.r25 := fun he => hs (by simp [Impl.AesGcm.PPC64LE.Blocks.wrapperSaved,he])
-    obtain h30 : r≠.r30 := fun he => hs (by simp [Impl.AesGcm.PPC64LE.Blocks.wrapperSaved,he])
-    exact hkeep.gpr (by
-      simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false,not_or]
-      exact ⟨⟨⟨⟨hv,hs⟩,hv⟩,hv⟩,hv,h25,h30⟩)
-  · simpa only [bulkRest_mem] using bulk_frame hu
-  · simpa only [bulkRest_mem] using hout.1
-  · simpa only [bulkRest_mem] using bulk_pending lay hu
-  · simpa only [bulkRest_mem] using hout.2.1
-  · simpa only [bulkRest_mem] using hout.2.2
-
-
 theorem wrapper_bulk_test (s : State) {n : Nat} (hn : s.gpr .r8=BitVec.ofNat 64 n) (hlt : n<2^64) :
     (wrapperEntryState s).gpr .r12=0 ↔ n<32 := by
   obtain he : (wrapperEntryState s).gpr .r12=BitVec.ofNat 64 n >>> 5 := by
@@ -4994,23 +4756,6 @@ theorem wrapper_bulk_test (s : State) {n : Nat} (hn : s.gpr .r8=BitVec.ofNat 64 
     simp only [BitVec.toNat_ushiftRight,BitVec.toNat_ofNat,Nat.mod_eq_of_lt hlt,Nat.shiftRight_eq_div_pow]
     change n/32=0
     exact Nat.div_eq_of_lt hz
-
-
-theorem wrapper_optional_bulk_ok [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw]
-    (s : State) (n nr : Nat) (lay : WrapperLayout s n) (hn : s.gpr .r8=BitVec.ofNat 64 n)
-    (hr : s.gpr .r4=BitVec.ofNat 64 nr) (hmin : 9<nr) (hmax : nr<15) :
-    WP isa Impl.AesGcm.PPC64LE.Blocks.maybeBulk (wrapperEntryState s)
-      fun t => ∃ k, k≤n ∧ n-k<32 ∧ WrapperMid s n nr k t := by
-  rw [Impl.AesGcm.PPC64LE.Blocks.maybeBulk]
-  obtain ht := wrapper_bulk_test s hn (by have := lay.core.size; omega_using [this])
-  by_cases hsmall : n<32
-  · refine WP.ite true (by simp only [eval,State.read,Size.bits,BitVec.setWidth_eq,ht.mpr hsmall]; rfl)
-      (fun _ => WP.block_nil ⟨0,by omega_using [],by omega_using [hsmall],wrapperMid_initial s n nr lay hn⟩) (by simp)
-  · have hne : (wrapperEntryState s).gpr .r12≠0 := fun he => hsmall (ht.mp he)
-    refine WP.ite false (by simpa only [eval,State.read,Size.bits,BitVec.setWidth_eq,
-      Option.some.injEq,beq_eq_false_iff_ne] using hne) (by simp) (fun _ => ?_)
-    exact WP.mono (wrapper_bulk_ok s n nr lay hn hr hmin hmax) fun t hh =>
-      ⟨n-n%8,by omega_using [],by omega_using [],hh⟩
 
 
 theorem CoreLayout.slice {s : State} {n k j : Nat} (lay : CoreLayout s n) (hk : k+j≤n) :
@@ -5123,10 +4868,6 @@ structure WrapperDoneH (base : State) (n nr : Nat) (ciphertext hashed : List Spe
 
 abbrev WrapperDoneWith (base : State) (n nr : Nat) (ciphertext : List Spec.Gcm.Block) : State → Prop :=
   WrapperDoneH base n nr ciphertext ciphertext
-
-
-abbrev WrapperDone (base : State) (n nr : Nat) : State → Prop :=
-  WrapperDoneWith base n nr (wrapperCiphertext base nr n)
 
 
 theorem wrapper_tailWith_ok [VG.Proof.Gcm.PPC64LE.GhashLaw]
@@ -5251,13 +4992,6 @@ theorem wrapper_decTailWith_ok [VG.Proof.Gcm.PPC64LE.GhashLaw]
     simpa only [Spec.Gcm.ghashFrom,List.foldl_append] using hy
 
 
-theorem wrapper_tail_ok [VG.Proof.Gcm.PPC64LE.GhashLaw]
-    {base s : State} {n nr k : Nat} (lay : WrapperLayout base n) (hs : WrapperMid base n nr k s)
-    (hnr : base.gpr .r4=BitVec.ofNat 64 nr) (hv : nr=10 ∨ nr=12 ∨ nr=14) :
-    WP isa Impl.AesGcm.PPC64LE.Blocks.tail s (WrapperDone base n nr) :=
-  wrapper_tailWith_ok lay hs hnr hv (split_ciphertext _ _ n k hs.bound _ _)
-
-
 def wrapperFullWrites (s : State) (n : Nat) : List Region :=
   [⟨s.gpr .r9,704⟩,coreData (wrapperView s) n,coreCounter (wrapperView s),coreY (wrapperView s)]
 
@@ -5294,14 +5028,6 @@ structure WrapperResultH (base : State) (n nr : Nat) (output hashed : List Spec.
   y : Spec.Gcm.blockAt s.mem (base.gpr .r6)=Spec.Gcm.ghashFrom
     (Spec.Gcm.ctxH base.mem (base.gpr .r3)) (Spec.Gcm.blockAt base.mem (base.gpr .r6)) hashed
 
-abbrev WrapperResultWith (base : State) (n nr : Nat) (output : List Spec.Gcm.Block) : State → Prop :=
-  WrapperResultH base n nr output output
-
-
-abbrev WrapperResult (base : State) (n nr : Nat) : State → Prop :=
-  WrapperResultWith base n nr (wrapperCiphertext base nr n)
-
-
 theorem wrapper_finish {base s : State} {n nr : Nat} {ciphertext hashed : List Spec.Gcm.Block} (lay : WrapperLayout base n)
     (hs : WrapperDoneH base n nr ciphertext hashed s) :
     WP isa (.block Impl.AesGcm.PPC64LE.Blocks.wrapperExit) s (WrapperResultH base n nr ciphertext hashed) := by
@@ -5324,89 +5050,5 @@ theorem wrapper_finish {base s : State} {n nr : Nat} {ciphertext hashed : List S
   · simpa only [ht.mem] using hs.counter
   · simpa only [ht.mem,hs.ciphertext] using hs.y
 
-
-theorem wrapper_ok [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw]
-    (s : State) (n nr : Nat) (lay : WrapperLayout s n) (hn : s.gpr .r8=BitVec.ofNat 64 n)
-    (hr : s.gpr .r4=BitVec.ofNat 64 nr) (hv : nr=10 ∨ nr=12 ∨ nr=14) :
-    WP isa Impl.AesGcm.PPC64LE.Blocks.encrypt s (WrapperResult s n nr) := by
-  rw [Impl.AesGcm.PPC64LE.Blocks.encrypt]
-  by_cases hz : n=0
-  · subst n
-    refine WP.ite true (by simp only [eval,State.read,Size.bits,BitVec.setWidth_eq,hn]; rfl)
-      (fun _ => WP.block_nil ?_) (by simp)
-    refine ⟨rfl,rfl,fun _ _ => rfl,rfl,Frame.refl _ _,?_,rfl,?_⟩
-    · simp only [wrapperCiphertext,Spec.Gcm.blocksAt,List.range_zero,List.map_nil,Spec.Gcm.ctr32,
-        Spec.Gcm.keystream,List.length_nil,List.zipWith_nil_left]
-    · rfl
-  · have hne : s.gpr .r8≠0 := by
-      intro he
-      obtain hh := congrArg BitVec.toNat he
-      rw [hn,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by have := lay.core.size; omega_using [this])] at hh
-      exact hz hh
-    refine WP.ite false (by simpa only [eval,State.read,Size.bits,BitVec.setWidth_eq,
-      Option.some.injEq,beq_eq_false_iff_ne] using hne) (by simp) (fun _ => ?_)
-    apply WP.seq
-    refine WP.mono (wrapperEntry_ok s (fun off ho => lay.header _ _
-      ⟨⟨s.gpr .r9,64⟩,by simp,Offset.contains_base _ ho (by omega_using [ho])⟩)) fun entry he => ?_
-    subst entry
-    apply WP.seq
-    refine WP.mono (wrapper_optional_bulk_ok s n nr lay hn hr
-      (by rcases hv with h | h | h <;> omega_using [h]) (by rcases hv with h | h | h <;> omega_using [h])) fun mid hm => ?_
-    obtain ⟨k,_,_,hm⟩ := hm
-    apply WP.seq
-    refine WP.mono (wrapper_tail_ok lay hm hr hv) fun done hd => ?_
-    exact wrapper_finish lay hd
-
-
-theorem shared_pre (s : State) (hs : (Proof.Gcm.encryptBlocksContractOf PPC64LE.abi 88).pre s) :
-    WrapperLayout s (s.gpr .r8).toNat ∧
-      ((s.gpr .r4).toNat=10 ∨ (s.gpr .r4).toNat=12 ∨ (s.gpr .r4).toNat=14) := by
-  sig_eval [Proof.Gcm.encryptBlocksContractOf,Proof.Gcm.cryptBlocksSigOf,PPC64LE.abi,PPC64LE.argRegs] at hs
-  obtain ⟨hrd,hwr,hkc,hky,hkd,hks,hcy,hcd,hcs,hyd,hys,hds,hK,hC,hY,hD,hS,hnr⟩ := hs
-  rw [Nat.mul_comm (s.gpr .r8).toNat 16] at hwr hkd hcd hyd hds hD
-  obtain hsub : Region.Sub (coreWork (wrapperView s)) (⟨s.gpr .r9,704⟩ : Region) :=
-    Offset.sub_base _ (d := 64) (n := 640) (k := 704) (by decide)
-  refine ⟨⟨?_,?_,?_,hD⟩,hnr⟩
-  · refine ⟨?_,?_,?_,?_,hkc,hky,hcy,by omega_using [hD]⟩
-    · change Covers [⟨s.gpr .r3,256⟩] (s.rd++s.wr)
-      rw [hrd]
-      exact Covers.of_mem (by simp)
-    · change Covers [⟨s.gpr .r5,16⟩,⟨s.gpr .r6,16⟩,⟨s.gpr .r7,16*(s.gpr .r8).toNat⟩,
-        ⟨s.gpr .r9+64,640⟩] s.wr
-      rw [hwr]
-      apply Covers.of_sub
-      intro r hr
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
-      · exact ⟨⟨s.gpr .r5,16⟩,by simp,0,by exact (BitVec.add_zero _).symm,by change 0+16≤16; decide⟩
-      · exact ⟨⟨s.gpr .r6,16⟩,by simp,0,by exact (BitVec.add_zero _).symm,by change 0+16≤16; decide⟩
-      · exact ⟨⟨s.gpr .r7,16*(s.gpr .r8).toNat⟩,by simp,0,by exact (BitVec.add_zero _).symm,by omega_using []⟩
-      · exact ⟨⟨s.gpr .r9,704⟩,by simp,64,rfl,by change 64+640≤704; decide⟩
-    · intro r hr
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
-      · exact hks.sub_right hsub
-      · exact hcs.sub_right hsub
-      · exact hys.sub_right hsub
-      · exact hds.sub_right hsub
-    · intro r hr
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-      rcases hr with rfl | rfl | rfl
-      exacts [hkd,hcd,hyd]
-  · rw [hwr]
-    apply Covers.of_sub
-    intro r hr
-    rw [List.mem_singleton] at hr
-    subst r
-    exact ⟨⟨s.gpr .r9,704⟩,by simp,0,by exact (BitVec.add_zero _).symm,by change 0+64≤704; decide⟩
-  · intro r hr
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
-    exacts [hks,hcs,hys,hds]
-
-
-theorem encrypt_taint : ∃ h, (VG.Taint.check vectorTaint
-    (Taint.ofRegs [.r3, .r4, .r5, .r6, .r7, .r8, .r9])
-    Impl.AesGcm.PPC64LE.Blocks.encrypt h).isSome = true := ⟨_, by taint_decide⟩
 
 end VG.Proof.AesGcm.PPC64LE.Blocks

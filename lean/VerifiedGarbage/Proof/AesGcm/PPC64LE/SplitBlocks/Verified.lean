@@ -81,50 +81,6 @@ theorem rest_wp [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.Fol
   exact ⟨fun r hr => (hu.saved r hr).trans (Contract.prep_preserved t r hr),hu.lr,hc,hctr,hy⟩
 
 
-theorem crypt_wp [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] (dec : Bool)
-    (s : State) (hs : (Proof.Gcm.encryptBlocksSplitContract PPC64LE.abi).pre s) :
-    WP isa (Impl.AesGcm.PPC64LE.SplitBlocks.cryptOf dec) s (CryptPost dec s) := by
-  obtain ⟨lay,hv,hread,hwork⟩ := Contract.shared_pre s hs
-  rw [Impl.AesGcm.PPC64LE.SplitBlocks.cryptOf]
-  by_cases hz : s.gpr .r10=0
-  · have hn0 : (s.gpr .r10).toNat=0 := by rw [hz]; rfl
-    have hcount : (s.gpr .r8).toNat=0 := by
-      have hb := lay.bound
-      change (s.gpr .r8).toNat≤(s.gpr .r10).toNat at hb
-      rw [hz] at hb
-      exact Nat.eq_zero_of_le_zero hb
-    have hi : inBlocks s=[] := by
-      simp only [inBlocks,hn0,hcount,Spec.Gcm.blocksAt,List.range_zero,List.map_nil,List.drop_nil,
-        List.nil_append]
-    have ho : outBlocks s=[] := by
-      simp only [outBlocks,hi,Spec.Gcm.ctr32,Spec.Gcm.keystream,List.length_nil,List.zipWith_nil_left]
-    refine WP.ite true (by simp only [eval,State.read,Size.bits,BitVec.setWidth_eq,hz]; rfl)
-      (fun _ => WP.block_nil ⟨fun _ _ => rfl,rfl,?_,?_,?_⟩) (by simp)
-    · simp only [ho,hn0,Spec.Gcm.blocksAt,List.range_zero,List.map_nil]
-    · simp only [hn0]; rfl
-    · cases dec <;> simp only [hi,ho,Bool.cond_true,Bool.cond_false,Spec.Gcm.ghashFrom,List.foldl_nil]
-  · refine WP.ite false (by simpa only [eval,State.read,Size.bits,BitVec.setWidth_eq,
-      Option.some.injEq,beq_eq_false_iff_ne] using hz) (by simp) (fun _ => ?_)
-    apply WP.seq
-    refine WP.mono (Wrapper.head_ok s hread) fun headState hh => ?_
-    subst headState
-    refine WP.mono (rest_wp dec (Wrapper.headState s) lay hv hwork) fun u ⟨hsv,hl,ho,hc,hy⟩ => ?_
-    have hf : ∀ r ∈ preserved, r≠.r11 ∧ r≠.r12 := by decide
-    refine ⟨fun r hr => (hsv r hr).trans ?_,hl,ho,hc,hy⟩
-    simp only [Wrapper.headState,RegUpd.gpr_write,(hf r hr).1,(hf r hr).2,ite_false]
-
-
-theorem encrypt_correct [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw]
-    (s : State) (hs : (Proof.Gcm.encryptBlocksSplitContract PPC64LE.abi).pre s) :
-    ∃ tr t, Exec isa Impl.AesGcm.PPC64LE.SplitBlocks.encrypt s tr t ∧ abiPreserved s t ∧
-      (Proof.Gcm.encryptBlocksSplitContract PPC64LE.abi).post s t := by
-  obtain ⟨tr,t,he,hp⟩ := crypt_wp false s hs
-  refine ⟨tr,t,he,⟨hp.saved,Exec.sp he,hp.lr⟩,?_⟩
-  sig_eval [Proof.Gcm.encryptBlocksSplitContract,Proof.Gcm.encryptBlocksSplitSig,Proof.Gcm.encryptBlocksSplitPost,
-    PPC64LE.abi,PPC64LE.argRegs,stackArg,stackArgAddr,List.getD,List.range,List.range.loop]
-  exact ⟨hp.out,hp.counter,hp.y⟩
-
-
 theorem toArgs_ok (s : State) :
     WP isa (.block Impl.AesGcm.PPC64LE.SplitBlocks.toArgs) s (· = Contract.toArgsState s) := by
   apply WP.of_runBlock

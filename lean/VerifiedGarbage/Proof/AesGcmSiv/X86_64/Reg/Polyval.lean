@@ -300,10 +300,6 @@ theorem ldAccY_ok (s : State) (hin : InRegions (s.rd ++ s.wr) (s.gpr .r12 + BitV
   rw [p', o₂.prod (by decide) (by decide) (by decide), o₁.prod (by decide) (by decide) (by decide), e₂, x7,
     o₁.xmm .xmm2 (by decide), o₂.xmm .xmm6 (by decide), o₁.xmm .xmm6 (by decide)]
 
-theorem PW.keep {H : Spec.Gcm.Block} {rs : List XReg} {t t' : State} (p : PW F H t) (o : Only rs t t')
-    (h4 : .xmm4 ∉ rs) (h5 : .xmm5 ∉ rs) (h6 : .xmm6 ∉ rs) : PW F H t' :=
-  ⟨by rw [o.xmm _ h4]; exact p.p2, by rw [o.xmm _ h5]; exact p.p3, by rw [o.xmm _ h6]; exact p.p4⟩
-
 theorem ghashFrom_snoc4 (H Y : Spec.Gcm.Block) (f : Nat → Spec.Gcm.Block) (j : Nat) :
     ghashFrom H Y ((List.range (j + 4)).map f) =
       Spec.Gcm.mul (Spec.Gcm.mul (Spec.Gcm.mul (Spec.Gcm.mul (ghashFrom H Y ((List.range j).map f) ^^^ f j) H ^^^

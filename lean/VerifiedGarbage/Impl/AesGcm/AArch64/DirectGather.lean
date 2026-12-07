@@ -157,10 +157,6 @@ def shortPieceWith (input : List Instr) : Prog isa :=
   .seq (.ite (.zero .x .x13) (.block []) (.loop (.block blocks) (.nonzero .x .x13))) <|
     .ite (.zero .x .x12) (.block []) tail
 
-/-- The next descriptor supplies the source pointer and length. -/
-def shortPiece : Prog isa :=
-  shortPieceWith [.ldr .x .x0 .x6 0, .ldr .x .x12 .x6 8, ptr .x6 .x6 16]
-
 open Gcm.AArch64.Pmull in
 /-- Hash exactly eight blocks with the ordinary GHASH register convention. -/
 def hashEight : List Instr := prologueT ++ powersS ++ body 8
@@ -216,10 +212,6 @@ def shortZero : List Instr :=
 
 def shortAad : Prog isa :=
   .seq (.block (Stitch.atP .x11 authO 0 ++ [mov .x12 .x4, mov .x13 .x24])) copy
-
-def shortLoop : Prog isa :=
-  .ite (.zero .x .x7) (.block []) (.loop (.seq shortPiece
-    (.block [.subImm .x .x7 .x7 1])) (.nonzero .x .x7))
 
 def shortLengths := Stitch.lengthsAt (authO + 112)
 

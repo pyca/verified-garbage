@@ -561,9 +561,6 @@ def sealRest : Prog isa :=
   (.seq (.block tagOut)
     (.block restore))))))))
 
-/-- `vg_aes_gcm_seal`, with `tag = [sp]` (kept at `W + 248`) and `work = [sp + 8]`. -/
-def «seal» : Prog isa := .seq (.block (oneEntry 8 ++ stashArg 0)) (sealRest c)
-
 /-- The text decrypted, from the first counter block. -/
 def oneCrypt : Prog isa :=
   .seq (.block [.ldr .x .x23 .x19 dataO, .ldr .x .x24 .x19 lenO, imm .x25 0]) (cryptAl c)

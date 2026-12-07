@@ -251,11 +251,6 @@ theorem OneIP.keep (hP : DPOk DP) {s s' : State} (h : OneIP DP c W sp R Np n Ad 
   · rw [q _ (by decide), j]
   · rw [q _ (by decide), k]
 
-theorem OneI.keep {s s' : State} (h : OneI c W sp R Np n Ad A D Ln s) {V : Reg → BitVec 64}
-    (hV : ∀ r ∈ frozen, V r = s.gpr r) (he : Env V sp s') (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
-    OneI c W sp R Np n Ad A D Ln s' :=
-  OneIP.keep dataW_ok h hV he hrd hwr
-
 variable (L : Lay c (W + BitVec.ofNat 64 16) W)
 include L
 
@@ -329,10 +324,6 @@ theorem oneAad_ctP [VG.Proof.Gcm.PPC64LE.GhashLaw] (hP : DPOk DP) :
     exact WP.mono h₅ fun s₅ ⟨a26, g₅, k₅⟩ => ⟨⟨V, a, b, d, e, f, g, i, j, k,
       he.keep (fun r hr => g₅ r (by revert r; decide) (by revert r; decide)) k₅.sp k₅.rd k₅.wr,
       hN.of_eq k₅.rd k₅.wr, hA.of_eq k₅.rd k₅.wr, hP.of_eq hD k₅.rd k₅.wr⟩, by rw [a26, i]⟩
-
-theorem oneAad_ct [VG.Proof.Gcm.PPC64LE.GhashLaw] : CT (fun s => OneI c W sp R Np n Ad A D Ln s ∧ s.gpr .r24 = Np ∧
-    s.gpr .r25 = BitVec.ofNat 64 n) oneAad :=
-  oneAad_ctP L dataW_ok
 
 omit L in
 theorem dataArgs_ct : CT (OneIP DP c W sp R Np n Ad A D Ln) (.block dataArgs) := by
@@ -422,10 +413,6 @@ theorem oneTag_ctP [VG.Proof.Gcm.PPC64LE.GhashLaw] (hP : DPOk DP) {o : Nat} (ho 
       exact ⟨fun r a b => by simp [a, b], ⟨rfl, rfl, rfl, rfl, rfl⟩⟩
     exact WP.mono h₅ fun s₅ ⟨hg, hk⟩ => ⟨V, a, b, d, e, he.keep (fun r hr => hg r (by revert r; decide)
       (by revert r; decide)) hk.sp hk.rd hk.wr⟩
-
-theorem oneTag_ct [VG.Proof.Gcm.PPC64LE.GhashLaw] {o : Nat} (ho : o = 0 ∨ o = 112) (hR : R = 10 ∨ R = 12 ∨ R = 14) :
-    CT (OneI c W sp R Np n Ad A D Ln) (oneTag o) :=
-  oneTag_ctP L dataW_ok ho hR
 
 end
 

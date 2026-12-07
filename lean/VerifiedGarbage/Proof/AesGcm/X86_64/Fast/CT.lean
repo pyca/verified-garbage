@@ -193,12 +193,11 @@ end
 /-!
 # AES-GCM `seal_split`'s path for TLS records: after the entry
 
-Untrusted: everything here is checked by Lean. With a prepared key context
-(`CtxMode.prepared`), whose `H'` at `ctx + 272` multiplies as `H`
-(`ShortFacts.pp1`), `Fast.aad` leaves what `oneAad` does (`aad_mid`), so
-`Fast.run`, with `Fast.tail` for at most 16 bytes left (`fbody_ok`), meets
-`MidOk` as `SealSplit.run` does (`splitRun_of_midB`), and
-`Fast.sel` too, with `other` for the inputs `cond` turns away (`sel_ok`).
+Untrusted: everything here is checked by Lean. The static facts of
+`Fast.cond` and `Fast.aad` (`fastCond_mx` … `fastAad_xdepth`); with a
+prepared key context (`CtxMode.preparedN`), `Fast.aad` leaves what `oneAad`
+does (`aad_mid`); and `cond` after the entry clears ZF exactly when the path
+applies (`condE_ok`).
 -/
 
 @[expose] public section
@@ -307,11 +306,9 @@ end
 # AES-GCM `seal_split`'s path for TLS records, in two runs
 
 Untrusted: everything here is checked by Lean. Two runs test the same public
-lengths (`cond_rel`), so take the same path: `other`, or `Fast.run`, whose
-additional data `aad` addresses memory from the environment's registers, the
-nonce's pointer and, once they are loaded, the additional data's pointer and
-length, which are public (`aad_rel`), and whose end takes the same branch in
-both (`fbody_rel`): `sel_rel`.
+lengths (`cond_rel`). The additional data `aad` addresses memory from the
+environment's registers, the nonce's pointer and, once they are loaded, the
+additional data's pointer and length, which are public (`aad_rel`).
 -/
 
 @[expose] public section

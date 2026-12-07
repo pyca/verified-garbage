@@ -1922,10 +1922,6 @@ namespace VG.Proof.AesGcm.X86
 
 variable {N : Nat}
 
-/-- The CPU features of the functions calling both (here, not in
-`Callee.lean`, to keep `List.dedup`'s imports out of the proofs). -/
-def GcmImpl.features (v : GcmImpl) : List String := (v.ctr.features ++ v.gh.features).dedup
-
 variable {vg : GcmImpl}
 
 open VG VG.X86 VG.Impl.AesGcm.X86
@@ -2100,47 +2096,8 @@ theorem streamVerify_verified :
       roundsOk, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
       [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, e, esp] using verSat)
 
-/-- A state satisfying `vg_aes_gcm_seal`'s precondition (with no nonce,
-additional data or data): the context at `0x1000`, 10 rounds, the nonce at
-`0x2000`, the additional data at `0x2100`, the data at `0x3000`, the tag at
-`0x5000` and `work` at `0x4000`. -/
-def sealSat (N : Nat := 2560) : State where
-  gpr r := match r with | .esp => 0x8000 | _ => 0
-  cf := none
-  zf := none
-  sf := none
-  of := none
-  mem a := if a = 0x8005 then 0x10 else if a = 0x8008 then 10 else if a = 0x800d then 0x20
-    else if a = 0x8015 then 0x21 else if a = 0x801d then 0x30 else if a = 0x8025 then 0x50
-    else if a = 0x8029 then 0x40 else 0
-  rd := [⟨0x1000, 256⟩, ⟨0x2000, 0⟩, ⟨0x2100, 0⟩]
-  wr := [⟨0x3000, 0⟩, ⟨0x5000, 16⟩, ⟨0x4000, N⟩, ⟨0x8004, 40⟩]
-
-/-- `seal` with a working space of `N` bytes, `n` words. -/
-local macro "seal_verified_at" N:num : tactic => `(tactic| exact
-  Verified.of_correct (seal_correct (N := $N)) (seal_ct (N := $N)) (by
-    have a0 : arg (sealSat $N) 0 = 0x1000 := by decide
-    have a1 : arg (sealSat $N) 1 = 10 := by decide
-    have a2 : arg (sealSat $N) 2 = 0x2000 := by decide
-    have a3 : arg (sealSat $N) 3 = 0 := by decide
-    have a4 : arg (sealSat $N) 4 = 0x2100 := by decide
-    have a5 : arg (sealSat $N) 5 = 0 := by decide
-    have a6 : arg (sealSat $N) 6 = 0x3000 := by decide
-    have a7 : arg (sealSat $N) 7 = 0 := by decide
-    have a8 : arg (sealSat $N) 8 = 0x5000 := by decide
-    have a9 : arg (sealSat $N) 9 = 0x4000 := by decide
-    have e : argAddr (sealSat $N) 0 = 0x8004 := by decide
-    have esp : (sealSat $N).gpr .esp = 0x8000 := rfl
-    sig_implies [Proof.AesGcm.sealScratchContract, Proof.AesGcm.sealScratchSig, Spec.Gcm.sealPre,
-      Proof.AesGcm.sealRoundsPost, sealX86, sealPre, pubN, roundsOk,
-      X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
-      [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, e, esp] using (sealSat $N)))
-
-theorem seal_verified : Verified X86.target («seal» vg.callees) (Proof.AesGcm.sealScratchContract X86.abi 32) := by
-  seal_verified_at 2560
-
-/-- A state satisfying `vg_aes_gcm_open`'s precondition: as `sealSat`, with
-a received tag of no bytes at `0x5000`. -/
+/-- A state satisfying `vg_aes_gcm_open`'s precondition, with a working space
+of `N` bytes and a received tag of no bytes at `0x5000`. -/
 def openSat (N : Nat := 2560) : State where
   gpr r := match r with | .esp => 0x8000 | _ => 0
   cf := none

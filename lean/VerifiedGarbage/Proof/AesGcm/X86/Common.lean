@@ -80,8 +80,6 @@ theorem st_ws {a n : Nat} (ha : a + n ≤ 80) :
     (⟨w64 St + BitVec.ofNat 64 a, n⟩ : Region).Disjoint (wsR N W) :=
   (L.sb.sub_left (stSub ha)).sub_right (Offset.sub _ (by decide) (by have h₁ := L.big; omega_using [h₁]))
 
-theorem stk_ws : (below SP K).Disjoint (wsR N W) := L.kw.sub_right (wsSub L.big)
-
 end Lay
 
 /-- A word written to one of the pieces' slots. -/

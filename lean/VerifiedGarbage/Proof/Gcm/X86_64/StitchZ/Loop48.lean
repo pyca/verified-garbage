@@ -968,16 +968,6 @@ structure DInv3M (ix : Bool) (s₀ : State) (T : Nat → Nat → Nat → Block) 
   y : s.zlane .xmm2 0 = ghashFrom (hk s₀) (y₀ s₀) ((List.range (16 * e)).map (blk s₀))
   y1 : ∀ l, 1 ≤ l → l < 4 → s.zlane .xmm2 l = 0
 
-theorem DInv3.toM {s₀ : State} {T : Nat → Nat → Nat → Block} {e : Nat} {s : State} (h : DInv3 s₀ T e s) :
-    DInv3M false s₀ T e s :=
-  ⟨h.a.toM, h.rdx, h.r9, h.rax, fun h' => absurd h' (by decide), fun r h1 h2 _ h4 h5 => h.gpr r h1 h2 h4 h5, h.pv,
-    h.pm, h.y, h.y1⟩
-
-theorem DInv3M.toDInv3 {s₀ : State} {T : Nat → Nat → Nat → Block} {e : Nat} {s : State}
-    (h : DInv3M false s₀ T e s) : DInv3 s₀ T e s :=
-  ⟨h.a.toAInv, h.rdx, h.r9, h.rax, fun r h1 h2 h4 h5 => h.gpr r h1 h2 (fun h' => absurd h' (by decide)) h4 h5,
-    h.pv, h.pm, h.y, h.y1⟩
-
 /-- Which of the 48 blocks the GHASH loads to come still read during group
 `b`: from group `b` on until its loads are done, after round 3. -/
 abbrev loD48 (b j : Nat) : Nat := if j < 4 then 16 * b else 16 * (b + 1)

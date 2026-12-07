@@ -9,12 +9,11 @@ import VerifiedGarbage.Proof.Framework.InstancePriority
 import VerifiedGarbage.Proof.Framework.GetElem
 
 /-!
-# AES-GCM: the key context under frames, and bytes written
+# AES-GCM: the key context under frames
 
-Untrusted: everything here is checked by Lean. Facts the functions that call
-`vg_aes_gcm_seal` on every target share: the key context is what it was
-through writes apart from it (`ctx_frame`), and the bytes written at an
-address are there (`bytesAt_writeBytes_self`).
+Untrusted: everything here is checked by Lean. A fact the proofs of every
+target share: the key context is what it was through writes apart from it
+(`ctx_frame`).
 -/
 
 @[expose] public section
@@ -36,15 +35,5 @@ theorem ctx_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {K : Addr
   · simp only [ctxH, Spec.Gcm.blockAt]
     exact congrArg _ (Proof.Cmac.bytesAt_frame hf (p := K + BitVec.ofNat 64 240) (fun r hr => (hd r hr).sub_left
       (Offset.sub_base K (show 240 + 16 ≤ 256 by decide))) (by decide))
-
-/-- The bytes written at `q` are there. -/
-theorem bytesAt_writeBytes_self (m : Mem) (q : Addr) (xs : List Byte) (h : xs.length < 2 ^ 64) :
-    bytesAt (writeBytes m q xs) q xs.length = xs := by
-  apply List.ext_getElem
-  · simp [bytesAt]
-  · intro i h₁ h₂
-    simp only [bytesAt, List.getElem_map, List.getElem_range, writeBytes, Offset.add_sub_cancel_left,
-      BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show i < 2 ^ 64 by omega_using [h, h₂]), h₂, ite_true]
-    simp [List.getD_eq_getElem?_getD, h₂]
 
 end VG.Proof.AesGcm

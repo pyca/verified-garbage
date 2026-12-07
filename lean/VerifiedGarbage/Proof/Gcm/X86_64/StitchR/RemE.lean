@@ -336,8 +336,8 @@ computes the keystream of eight or sixteen blocks to `scratch + 256`
 (`ksSel_ok`), then encrypts each block and hashes its ciphertext, the first
 alone if their number is odd and the rest two at a time (`remMidC_ok`,
 `RemPairE.lean`), adds the products of the two lanes, reduces them into `Y`,
-clears the keystream (`zeroKs_ok`) and stores `Y`. `encTailR_ok` is `encR`
-after its setup.
+clears the keystream (`zeroKs_ok`) and stores `Y`. `loopER_ok` is `encR`'s
+loop, and `tailER_ok` is `tailE` once it has stopped.
 
 `remD_okF` does the same for decryption, from the state the decryption loop
 stops in with `r9` raised by 16 (`DInvR`), hashing the blocks as read
@@ -1450,12 +1450,6 @@ theorem remD_okF {s₀ : State} {lo : Nat} (hp : SPre s₀ lo) (hc : CtxPow s₀
         exact hp.d_p _ (Offset.sub_base (dp s₀) (d := 16 * (16 * e)) (n := 16 * r) (k := 16 * nb s₀)
           (by omega_arith) _ hc') hxP
 
-theorem remD_ok {s₀ : State} {lo : Nat} (hp : SPre s₀ lo) (hc : CtxPow s₀ (dR s₀)) (hr : RemLaw (hk s₀) (powC s₀))
-    {P : Nat → Nat → Block} {e : Nat}
-    {s : State} (hI : DInvR s₀ P e s) (hlt : nb s₀ - 16 * e < 16) (hne : nb s₀ ≠ 16 * e) :
-    WP isa remD s (DPost s₀) :=
-  WP.mono (remD_okF hp hc hr hI hlt hne) fun _ h => h.1
-
 /-- `add r9, 16` after the decryption loop. -/
 theorem add9D_ok {s₀ : State} {P : Nat → Nat → Block} {e : Nat} {s : State} (hI : DInv s₀ P e s) :
     WP isa (.block [.alu .add .r9 (.imm 16)]) s fun s' => DInvR s₀ P e s' ∧ s'.mem = s.mem := by
@@ -1533,31 +1527,6 @@ theorem dtailR_okF {s₀ : State} (hp : SPre s₀) (hc : CtxPow s₀ (dR s₀)) 
     simp only [ne_eq, hne, not_false_eq_true, true_and]
     rw [b' i hi, m₇, m₆]
 
-/-- `loopER_ok`, and what the loop writes: the data. -/
-theorem loopER_okF {s₀ : State} (hp : SPre s₀) {P : Nat → Nat → Block} (hf : FinOk ordE (hk s₀) P) {s : State}
-    (hI : EInv s₀ P 1 s) (hcf : s.cf = some (decide (nb s₀ - 16 * (1 - 1) < 32))) :
-    WP isa (.ite .b (.block []) (.loop body .ae)) s fun s' =>
-      (∃ e, nb s₀ - 16 * (e - 1) < 32 ∧ EInv s₀ P e s') ∧ Frame [dR s₀] s.mem s'.mem := by
-  obtain fin : ∀ e, nb s₀ - 16 * (e - 1) < 32 → ∀ t, EInv s₀ P e t → Frame [dR s₀] s.mem t.mem →
-      (∃ e, nb s₀ - 16 * (e - 1) < 32 ∧ EInv s₀ P e t) ∧ Frame [dR s₀] s.mem t.mem :=
-    fun e he t hI hF => ⟨⟨e, he, hI⟩, hF⟩
-  refine WP.ite (decide (nb s₀ - 16 * (1 - 1) < 32)) (by simp only [eval, hcf]) (fun h => ?_) (fun h => ?_)
-  · exact WP.block_nil (fin 1 (by simpa using h) s hI (Frame.refl _ _))
-  · let I : Nat → State → Prop := fun m t => ∃ e, m = nb s₀ - 16 * e ∧ 16 * (e + 1) ≤ nb s₀ ∧ EInv s₀ P e t ∧
-      Frame [dR s₀] s.mem t.mem
-    obtain hstep : ∀ m t, I m t → WP isa body t (fun s' =>
-        (eval .ae s' = some false ∧ ((∃ e, nb s₀ - 16 * (e - 1) < 32 ∧ EInv s₀ P e s') ∧ Frame [dR s₀] s.mem s'.mem)) ∨
-        (eval .ae s' = some true ∧ ∃ m' < m, I m' s')) := by
-      rintro m t ⟨e, rfl, he, hI, hF⟩
-      refine WP.mono (Stitch.body_okF hp hf he hI) fun s' ⟨⟨hI', hcf'⟩, hF'⟩ => ?_
-      by_cases hlt : nb s₀ - 16 * e < 32
-      · exact .inl ⟨by simp only [eval, hcf', hlt, decide_true, Option.map_some, Bool.not_true],
-          fin (e + 1) (by simpa using hlt) s' hI' (hF.trans hF')⟩
-      · exact .inr ⟨by simp only [eval, hcf', hlt, decide_false, Option.map_some, Bool.not_false],
-          nb s₀ - 16 * (e + 1), by have := hI.one; omega_arith, e + 1, rfl, by omega_arith, hI', hF.trans hF'⟩
-    have := hI.a.le
-    exact WP.loop (M := isa) I hstep (nb s₀ - 16 * 1) s ⟨1, rfl, by simp at h; omega_arith, hI, Frame.refl _ _⟩
-
 /-- The encryption loop, for any number of blocks from 16 on: it stops with
 `16 + r` blocks left, `r < 16`. -/
 theorem loopER_ok {s₀ : State} (hp : SPre s₀) {P : Nat → Nat → Block} (hf : FinOk ordE (hk s₀) P) {s : State}
@@ -1606,40 +1575,6 @@ theorem cmpE16_ok {s₀ : State} {P : Nat → Nat → Block} {e : Nat} {s : Stat
       EInv s₀ P e s' ∧ s'.zf = some (decide (nb s₀ = 16 * e)) :=
   WP.mono (cmpE16_okF hI hlt) fun _ h => h.1
 
-/-- `tailE`, and what it leaves at `scratch + 256`: `remE`'s keystream
-cleared, if there were blocks after the last group. -/
-theorem tailER_okF {s₀ : State} (hp : SPre s₀) (hc : CtxPow s₀ (dR s₀)) {P : Nat → Nat → Block}
-    (hf : FinOk ordE (hk s₀) P) (hr : RemLaw (hk s₀) (powC s₀)) {e : Nat} {s : State} (hlt : nb s₀ - 16 * (e - 1) < 32) (hI : EInv s₀ P e s) :
-    WP isa (tailE [] .rdx) s fun s' => EPost s₀ s' ∧
-      Frame [cR s₀, yR s₀, dR s₀, ⟨pp s₀ + BitVec.ofNat 64 256, 256⟩] s.mem s'.mem ∧
-      ∀ i < 256, s'.mem (pp s₀ + BitVec.ofNat 64 (256 + i)) =
-        if nb s₀ ≠ 16 * e ∧ (i < 128 ∨ 8 < nb s₀ - 16 * e) then 0 else s.mem (pp s₀ + BitVec.ofNat 64 (256 + i)) := by
-  have h1 := hI.one
-  have hle := hI.a.le
-  have hwp := hp.wrap_p
-  refine WP.seq (WP.mono (cmpE16_okF hI hlt) fun s₁ ⟨⟨hI₁, z₁⟩, m₁⟩ => ?_)
-  refine WP.ite (decide (nb s₀ = 16 * e)) (by simp only [eval, z₁]) (fun h => ?_) (fun h => ?_)
-  · have he : nb s₀ = 16 * e := by simpa using h
-    refine WP.mono (Stitch.final_okF hp hf he hI₁) fun s' ⟨h', f'⟩ => ⟨h', ?_, fun i hi => ?_⟩
-    · rw [m₁] at f'
-      exact f'.mono fun r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> simp
-    · simp only [he, ne_eq, not_true_eq_false, false_and, ↓reduceIte]
-      rw [f' _ fun r hr hc' => ?_, m₁]
-      obtain hxP : (pR s₀).Contains (pp s₀ + BitVec.ofNat 64 (256 + i)) 1 :=
-        Offset.contains_base _ (by omega_arith) (by omega_arith)
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact hp.p_c _ hxP hc'
-      · exact hp.p_y _ hxP hc'
-  · have hne : nb s₀ ≠ 16 * e := by simpa using h
-    rw [List.append_nil]
-    refine WP.seq (WP.mono (lastGR_okF hp hf (by omega_arith) hI₁) fun s₂ ⟨hI₂, m₂⟩ => ?_)
-    refine WP.mono (remE_okF hp hc hr hI₂ (by omega_arith) hne) fun s' ⟨h', f', b'⟩ =>
-      ⟨h', by rw [m₂, m₁] at f'; exact f', fun i hi => ?_⟩
-    simp only [ne_eq, hne, not_false_eq_true, true_and]
-    rw [b' i hi, m₂, m₁]
-
 /-- `tailE`, in place, once the loop has stopped. -/
 theorem tailER_ok {s₀ : State} (hp : SPre s₀) (hc : CtxPow s₀ (dR s₀)) {P : Nat → Nat → Block}
     (hf : FinOk ordE (hk s₀) P) (hr : RemLaw (hk s₀) (powC s₀)) {e : Nat} {s : State} (hlt : nb s₀ - 16 * (e - 1) < 32) (hI : EInv s₀ P e s) :
@@ -1653,14 +1588,5 @@ theorem tailER_ok {s₀ : State} (hp : SPre s₀) (hc : CtxPow s₀ (dR s₀)) {
     rw [List.append_nil]
     exact WP.seq (WP.mono (lastGR_ok hp hf (by omega_arith) hI₁) fun s₂ hI₂ =>
       remE_ok hp hc hr hI₂ (by omega_arith) hne)
-
-/-- `encR` after the setup, for any number of blocks from 16 on. -/
-theorem encTailR_ok {s₀ : State} (hp : SPre s₀) (hc : CtxPow s₀ (dR s₀)) {P : Nat → Nat → Block}
-    (hf : FinOk ordE (hk s₀) P) (hr : RemLaw (hk s₀) (powC s₀)) {s : State} (hR : Ready s₀ P s) :
-    WP isa (.seq first (.seq (.block [.alu .cmp .r9 (.imm 32)])
-      (.seq (.ite .b (.block []) (.loop body .ae)) (tailE [] .rdx)))) s (EPost s₀) := by
-  refine WP.seq (WP.mono (first_ok hp hR) fun s₂ hI₂ => ?_)
-  refine WP.seq (WP.mono (cmpE_ok hI₂) fun s₃ ⟨hI₃, hcf⟩ => ?_)
-  exact WP.seq (WP.mono (loopER_ok hp hf hI₃ hcf) fun s₄ ⟨e, hlt, hI₄⟩ => tailER_ok hp hc hf hr hlt hI₄)
 
 end VG.Proof.Gcm.X86_64.StitchR

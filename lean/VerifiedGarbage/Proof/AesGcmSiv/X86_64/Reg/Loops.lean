@@ -425,9 +425,6 @@ theorem ZeroR.frame {r : Region} {m m' : Mem} {rs : List Region} (h : ZeroR r m)
     (hd : ∀ q ∈ rs, r.Disjoint q) : ZeroR r m' :=
   fun x hx => by rw [f x fun q hq => hd q hq x hx]; exact h x hx
 
-theorem ZeroR.sub {r r' : Region} {m : Mem} (h : ZeroR r m) (hs : Region.Sub r' r) : ZeroR r' m :=
-  fun x hx => h x (hs x hx)
-
 /-- `m` after 16-byte stores of zero at the offsets `os` of `W`. -/
 def zm (W : Addr) (m : Mem) : List Nat → Mem
   | [] => m

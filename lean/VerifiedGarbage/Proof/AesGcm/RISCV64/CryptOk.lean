@@ -272,9 +272,6 @@ theorem ctrWholeTo_mk {R : Nat} {D X : Addr} {j nb : Nat} {s : State} (he : Env 
       (Covers.cons (covers_left (he.perm.wC (by decide))) Covers.nil))))
 
 omit L in
-theorem keyReg_frozen (bs : Bool) : keyReg bs ∈ frozen := by cases bs <;> decide
-
-omit L in
 /-- The arguments of `vg_aes_ctr32` (or `vg_aes_ctr32_bs`) but the data and their number. -/
 theorem ctrArgsB_ok {bs : Bool} {s : State} (he : Env V sp s) {R : Nat} (hR : V .s3 = BitVec.ofNat 64 R) :
     WP isa (.block (ctrArgsB bs 48)) s fun s' =>

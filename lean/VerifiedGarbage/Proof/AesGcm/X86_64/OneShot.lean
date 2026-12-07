@@ -113,30 +113,6 @@ theorem OneCtx.of {cl w k : Nat} {s : State} (hp : Proof.AesGcm.oneLay cl w k s)
       (s.gpr .rcx).toNat (s.gpr .r9).toNat (stackArg s 1).toNat :=
   OneCtx.ofAt (id := 0) (il := 1) hp hcl pc pn pa pm pd pW
 
-/-- What `seal`'s precondition gives: `OneCtx`, and `tag`, 16 bytes to write
-at `T` (the third argument on the stack). -/
-theorem OneCtx.ofSeal {cl : Nat} {s : State} (hp : Proof.AesGcm.sealPre cl s) (hcl : 256 ≤ cl) :
-    OneCtx s 4 (s.gpr .rdi) (stackArg s 3) (s.gpr .rsp) (s.gpr .rdx) (s.gpr .r8) (stackArg s 0)
-      (s.gpr .rcx).toNat (s.gpr .r9).toNat (stackArg s 1).toNat ∧ Covers [⟨stackArg s 2, 16⟩] s.wr ∧
-      (⟨stackArg s 2, 16⟩ : Region).Disjoint ⟨stackArg s 0, (stackArg s 1).toNat⟩ ∧
-      (⟨stackArg s 2, 16⟩ : Region).Disjoint ⟨stackArg s 3, 2560⟩ ∧
-      (⟨s.gpr .rsp, 8⟩ : Region).Disjoint ⟨stackArg s 2, 16⟩ := by
-  have hp' := hp
-  simp only [Proof.AesGcm.sealPre, Proof.AesGcm.ret, Proof.AesGcm.args, Proof.AesGcm.arg] at hp'
-  obtain ⟨hrd, hwr, hl, d_td, d_tw, r_t, -⟩ := hp'
-  obtain hA : stackArgAddr s 0 = s.gpr .rsp + BitVec.ofNat 64 8 := by simp [stackArgAddr]
-  rw [hA] at hrd
-  refine ⟨OneCtx.of (w := 3) hl hcl ?_ ?_ ?_ ?_ ?_ ?_, ?_, d_td, d_tw, r_t⟩
-  · rw [hrd]; exact covers_of_mem (List.mem_append_left _ (List.mem_cons_self ..))
-  · rw [hrd]; exact covers_of_mem (List.mem_append_left _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
-  · rw [hrd]; exact covers_of_mem (List.mem_append_left _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_self ..))))
-  · rw [hrd]; exact covers_of_mem (List.mem_append_left _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_singleton_self _)))))
-  · rw [hwr]; exact covers_of_mem (List.mem_cons_self ..)
-  · rw [hwr]; exact covers_of_mem (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
-  · rw [hwr]; exact covers_of_mem (List.mem_cons_of_mem _ (List.mem_cons_self ..))
-
 /-- What `open`'s precondition gives: `OneCtx`, and the received tag, the
 `tag_len` (fourth argument on the stack) bytes to read at `T` (the third). -/
 theorem OneCtx.ofOpen {cl : Nat} {s : State} (hp : Proof.AesGcm.openPre cl s) (hcl : 256 ≤ cl) :

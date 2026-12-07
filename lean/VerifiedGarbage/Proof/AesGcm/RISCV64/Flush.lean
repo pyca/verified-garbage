@@ -37,7 +37,7 @@ section
 /-!
 # AES-GCM on RISC-V: GHASH over blocks of the state, `T` or the data
 
-Untrusted: everything here is checked by Lean. As on PPC64LE: `ghCall_ok`
+Untrusted: everything here is checked by Lean. As on PPC64LE: `ghCall_ok_with`
 is a call of `vg_ghash` from a state whose registers are its arguments (the
 hash subkey at `ctx + 240`, the accumulator at `st + yo`, the working space
 at `W + 512`), and `ghash1 yo b o` continues the accumulator over the block
@@ -162,18 +162,6 @@ theorem ghCall_ok_with {invoke : Prog isa} {V : Reg → BitVec 64} {sp : Addr} (
     WP isa invoke s (GhOut s (V .s2) (V .s0) (V .s1 + BitVec.ofNat 64 yo) (blocksAt s.mem P n)) :=
   WP.mono (exec (ghCall_mk L hyo he h3 h4 h5 h6 h7 hn hpy hpw hpk hpf hpr)) fun _ h =>
     ⟨h.rd, h.wr, h.sp, h.saved, h.frame, h.out⟩
-
-theorem ghCall_ok [VG.Proof.Gcm.RISCV64.GhashLaw] {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s0)) {yo : Nat}
-    (hyo : yo = 0 ∨ yo = 16) {s : State} (he : Env V sp s) {P : Addr} {n : Nat}
-    (h3 : s.gpr .a0 = V .s2 + BitVec.ofNat 64 240) (h4 : s.gpr .a1 = V .s1 + BitVec.ofNat 64 yo)
-    (h5 : s.gpr .a2 = P) (h6 : s.gpr .a3 = BitVec.ofNat 64 n) (h7 : s.gpr .a4 = V .s0 + BitVec.ofNat 64 512)
-    (hn : n < 2 ^ 64)
-    (hpy : (⟨V .s1 + BitVec.ofNat 64 yo, 16⟩ : Region).Disjoint ⟨P, 16 * n⟩)
-    (hpw : (⟨P, 16 * n⟩ : Region).Disjoint ⟨V .s0 + BitVec.ofNat 64 512, 256⟩)
-    (hpk : (⟨P, 16 * n⟩ : Region).Disjoint (below s.sp 2048)) (hpf : P.toNat + 16 * n ≤ 2 ^ 64)
-    (hpr : Covers [⟨P, 16 * n⟩] (s.rd ++ s.wr)) :
-    WP isa ghCall s (GhOut s (V .s2) (V .s0) (V .s1 + BitVec.ofNat 64 yo) (blocksAt s.mem P n)) :=
-  ghCall_ok_with L hyo he h3 h4 h5 h6 h7 hn hpy hpw hpk hpf hpr gh_call
 
 /-- `ghash1`'s arguments, for the block at `P = b + o`. -/
 theorem ghArgs_ok {V : Reg → BitVec 64} {sp : Addr} {yo : Nat}
@@ -919,11 +907,6 @@ theorem flushGh_ok_with {invoke : Prog isa} {H : Block} {x : List Byte} {m₀ : 
     refine Proof.Gcm.absorb_pad ha h0 (B := bytesAt s.mem (V .s0 + BitVec.ofNat 64 96) 16) h.hT ?_
     rw [g.out, h.hY, h.hH]; rfl
   · exact (tFrame_T h.frame).trans (gh_tFrame (he.sp ▸ g.frame))
-
-theorem flushGh_ok [VG.Proof.Gcm.RISCV64.GhashLaw] {H : Block} {x : List Byte} {m₀ : Mem} {s : State}
-    (h : FlMid V sp yo H (x.length % 16) m₀ s) (h0 : x.length % 16 ≠ 0) :
-    WP isa (ghash1 yo .s0 tO) s (FlOut V sp yo H x (x ++ zeros (padLen x.length)) m₀) :=
-  flushGh_ok_with L hyo h h0 (ordinaryHashAction _ _)
 
 /-- `flush yo`. -/
 theorem flush_ok_with {invoke : Prog isa} {H : Block} {x : List Byte} {s : State} (h : FlIn V sp H s)

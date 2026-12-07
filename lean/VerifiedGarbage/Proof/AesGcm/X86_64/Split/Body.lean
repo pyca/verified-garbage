@@ -21,8 +21,8 @@ Untrusted: everything here is checked by Lean. After `oneBlocks` and the
 total length `N` put back where it keeps the length of what it encrypted,
 `seal_split` ends as its instance's `seal` does: `FinOk` states what that
 end must do, as `Short.finishF_ok` proves of `Short.finishWith` (the
-instances ending without calls), and `finCalls_ok` of `oneCrypt` and
-`oneTag 0` (`SealSplit.finCalls`, the others), as `sealBody_ok` uses them.
+instances ending without calls), and `finCallsFrom_ok` of `oneCrypt` and
+`oneTag 0` (the others), as `body_ok` uses them.
 -/
 
 @[expose] public section

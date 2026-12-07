@@ -23,8 +23,9 @@ the stores of pairs 0–7 are `Prepare.prepare`'s (`Prepare.stored`); each
 table (`StitchZ.table_ok`, with `r11` at pair 0) multiplies pairs 0–7, lane
 by lane, by the power it broadcasts (`H'¹⁶`, then `H'³²`, which the first
 table stored), and a reduced product of two prepared powers is the prepared
-power of their sum (`prod_prepared`). `prepare_verified`:
-`Proof.Gcm.preparePowersContract`, with the constant time of `PrepareCT.lean`.
+power of their sum (`prod_prepared`). `prepareFlagged_verified`: `prepare`
+after setting the count to 48, by `Spec.Gcm.prepareContract`, with the
+constant time of `PrepareCT.lean`.
 -/
 
 @[expose] public section
@@ -197,9 +198,6 @@ theorem prepare_ok {s₀ : State} (hw : InRegions s₀.wr (s₀.gpr .rdi) 1024)
   · rw [g, g₆, g₅, g₄ r h11, f₃.gpr, g₂, g₁ r hr]
   · rw [rd, rd₆, rd₅, rd₄, f₃.rd, rd₂, rd₁]
   · rw [wr, wr₆, wr₅, wr₄']
-
-theorem prepare_verified : Verified X86_64.target prepare (Proof.Gcm.preparePowersContract X86_64.abi) :=
-  verified_of prepare (fun _ hw hwrap => prepare_ok hw hwrap) (by decide +kernel) Prepare.prepareZ_ct
 
 /-- `prepare` after setting the count to 48, on the prepared key context. -/
 theorem prepareFlagged_verified :

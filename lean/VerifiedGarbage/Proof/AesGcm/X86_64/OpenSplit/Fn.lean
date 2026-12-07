@@ -75,11 +75,10 @@ section
 /-!
 # AES-GCM `open_split` on x86-64: `prefix` in constant time
 
-Untrusted: everything here is checked by Lean. `OpenSplit.prefix`, as
-`Split.prefix_ct` for `seal_split`'s, with the call of
-`vg_aes_gcm_decrypt_blocks_to` and no copy (`prefixD_ct`): the same blocks,
-checked by the taint analysis, and the same branch on the public length,
-with `Mid2D` in place of `Mid2` after the call, which gets the same public
+Untrusted: everything here is checked by Lean. `OpenSplit.prefix`, with its
+call of a whole-blocks function (`BlkToDecFn`) (`prefixD_ct`): the blocks of
+`SealSplit` around it, checked by the taint analysis, and the branch on the
+public length, with `Mid2D` after the call, which gets the same public
 arguments in both runs (`callD_rel`).
 -/
 
@@ -1026,22 +1025,6 @@ section
 variable (v : GcmImpl) {Ctx W SP : Addr} (L : Lay Ctx (W + BitVec.ofNat 64 16) W SP)
   {M : CtxMode} (B : BlkFn M) (T : BlkToDecFn M)
 include L
-
-/-- `OneS`, after code that writes only the tag length's slot. -/
-theorem OneS.keep224 {R : Nat} {A : Addr} {al : Nat} {D : Addr} {n : Nat} {Tn : Option Nat} {s s' : State}
-    (h : OneS M Ctx W SP R A al D n Tn s) (hg : ∀ r ∈ [Reg.r13, .r14, .r15, .rsp], s'.gpr r = s.gpr r)
-    (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hf : Frame [⟨W + BitVec.ofNat 64 224, 8⟩] s.mem s'.mem) :
-    OneS M Ctx W SP R A al D n Tn s' := by
-  have kp : ∀ d, d + 8 ≤ 224 ∨ 232 ≤ d → d + 8 ≤ 2560 →
-      s'.mem.readW (W + BitVec.ofNat 64 d) 64 = s.mem.readW (W + BitVec.ofNat 64 d) 64 := fun d hd hd' =>
-    hf.readW (r := ⟨W + BitVec.ofNat 64 d, 8⟩) (Region.contains_self _ _) (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact L.w_w (by omega_arith) hd' (by decide)) (by decide)
-  exact ⟨h.env.keep hg hrd hwr, ⟨by rw [kp 176 (.inl (by decide)) (by decide)]; exact h.rounds.1, h.rounds.2⟩,
-    by rw [kp 232 (.inr (by decide)) (by decide)]; exact h.aad, by rw [kp 184 (.inl (by decide)) (by decide)]; exact h.alen,
-    by rw [kp 200 (.inl (by decide)) (by decide)]; exact h.dat, by rw [kp 208 (.inl (by decide)) (by decide)]; exact h.len,
-    h.dA.of_eq hrd hwr, h.dD.of_eq hrd hwr, fun N hN => by rw [kp 192 (.inl (by decide)) (by decide)]; exact h.tlen N hN,
-    h.ext.keep hrd hwr hf (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact h.ext.cw.sub_right (Lay.wSub (by decide)))⟩
 
 /-- `J₀` and the additional data, in each run: `OneS`, what `prefix` needs,
 and the arguments it keeps. -/

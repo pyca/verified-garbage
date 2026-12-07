@@ -56,8 +56,6 @@ def batchOf (dec : Bool) : Prog isa := batchWithStore (.seq load (.block (finish
 
 def codeOf (dec : Bool) : Prog isa := codeWith (batchOf dec)
 
-def batch : Prog isa := batchOf false
-
 def code : Prog isa := codeOf false
 
 def decCode : Prog isa := codeOf true
@@ -75,8 +73,6 @@ def argsRest : List Instr := extraSaved.map (fun (r,o) => .store .d r .r11 o) ++
 
 def bulkOf (dec : Bool) : Prog isa := .seq (.block bulkArgs) (.seq (codeOf dec) (.block bulkRest))
 
-def bulk : Prog isa := bulkOf false
-
 -- Only short inputs, or at most seven blocks after the bulk loop, need
 -- their external prefix copied before the existing CTR/GHASH tail.
 def copyStep : List Instr := [.lxvd2x U .r17 .r0,.stxvd2x U .r11 .r0,
@@ -90,14 +86,10 @@ def restoreExtra : List Instr := extraSaved.map (fun (r,o) => .load .d r .r31 o)
 
 def maybeBulkOf (dec : Bool) : Prog isa := .ite (.zero .d .r12) (.block []) (bulkOf dec)
 
-def maybeBulk : Prog isa := maybeBulkOf false
-
 def tailOf (dec : Bool) : Prog isa := bif dec then decTail else tail
 
 def bodyOf (dec : Bool) : Prog isa := .seq (.block wrapperEntry) (.seq (maybeBulkOf dec)
  (.seq copyPrefix (.seq (.block restoreExtra) (.seq (tailOf dec) (.block wrapperExit)))))
-
-def body : Prog isa := bodyOf false
 
 def head : Prog isa := .block argsHead
 
