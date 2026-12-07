@@ -54,13 +54,13 @@ def writtenEnc (v : Sample4Impl) : List (String × Nat) :=
 
 theorem keyGen1024_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : State)
     (hs : (Proof.MlKem.Scrubbed.keyGen1024BodyContract X86_64.abi 32).pre s) (he : Exec isa (keyGen1024 v.callee) s t s') :
-    Sig.writtenWithin (X86_64.abi.withConsts []) Spec.MlKem1024.keyGenSig (written v) s s' := by
+    Sig.writtenWithin (X86_64.abi.withConsts []) Proof.MlKem1024.keyGenSig (written v) s s' := by
   unfold written
   match hm : v.callee.s16 with
   | none => simp [Sig.writtenWithin]
   | some (m, c) =>
     have hS := v.s16 m c hm
-    simp [Sig.writtenWithin, X86_64.abi, VG.X86_64.argRegs, Abi.withConsts, Spec.MlKem1024.keyGenSig, Sig.words,
+    simp [Sig.writtenWithin, X86_64.abi, VG.X86_64.argRegs, Abi.withConsts, Proof.MlKem1024.keyGenSig, Sig.words,
       Param.words, ArgWord.bits, Sig.arrays]
     intro i h1 h2
     exact keyGenSel_keep (K := kem1024w) (n := scr16) (by decide) kpke1024 v kg16Wf1024 hm
@@ -104,7 +104,7 @@ theorem encaps1024_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : S
 
 theorem decaps1024_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : State)
     (hs : (Proof.MlKem.Scrubbed.decaps1024BodyContract X86_64.abi 32).pre s) (he : Exec isa (decaps1024 v.callee) s t s') :
-    Sig.writtenWithin (X86_64.abi.withConsts []) Spec.MlKem1024.decapsSig (writtenEnc v) s s' := by
+    Sig.writtenWithin (X86_64.abi.withConsts []) Proof.MlKem1024.decapsSig (writtenEnc v) s s' := by
   unfold writtenEnc
   match hm : v.callee.s16, hb : v.callee.batchH16 with
   | none, _ => simp [Sig.writtenWithin]
@@ -112,7 +112,7 @@ theorem decaps1024_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : S
   | some (m, c), some b =>
     have hS := v.s16 m c hm
     have hB := v.batchH16 b hb
-    simp [Sig.writtenWithin, X86_64.abi, VG.X86_64.argRegs, Abi.withConsts, Spec.MlKem1024.decapsSig, Sig.words,
+    simp [Sig.writtenWithin, X86_64.abi, VG.X86_64.argRegs, Abi.withConsts, Proof.MlKem1024.decapsSig, Sig.words,
       Param.words, ArgWord.bits, Sig.arrays]
     intro i h1 h2
     exact decapsSel_keep (K := kem1024w) (n := scr16) (by decide) kpke1024 v djHWf1024 djtWf1024 d8Ok1024 hm hb
@@ -263,22 +263,7 @@ theorem encapsHSel_of {K : Kem16} (v : Sample4Impl) {P : Prog isa → Prop}
   | some (n, c) => exact h16 n c (v.s16 n c hs)
   | none => exact h
 
-theorem keyGenHSel_of (v : Sample4Impl) {P : Prog isa → Prop}
-    (hH : ∀ (b : Nat → Prog isa) (p : Prog isa), (∀ m ≤ 3, BatchHMOk16 m (b m)) →
-      BatchPOk16 p →
-      P (kemKeyGenH16 kem768w v.callee b p))
-    (h : P (kemKeyGenSel kem768w v.callee)) : P (kemKeyGenHSel v.callee) := by
-  unfold kemKeyGenHSel
-  match hb : v.callee.batchHM16, hpb : v.callee.batchP16 with
-  | some b, some p => exact hH b p (v.batchHM16 b hb) (v.batchP16 p hpb)
-  | none, _ => exact h
-  | some _, none => exact h
-
 /-! The calls and frames of each function use at most 32 bytes of stack. -/
-
-theorem keyGen_xd (v : Sample4Impl) : (keyGen v.callee).x86_64Depth ≤ 32 :=
-  xdLe_spec (keyGenHSel_of (P := fun c => xdLe 32 c = true) v (fun b p B P => by kgh_xd v b p B P kgRows768)
-    (keyGenSel_of (P := fun c => xdLe 32 c = true) v (fun _ c S => by s16_xd v c S kpke768) (by s4_xd v)))
 
 theorem encapsH_xd (v : Sample4Impl) : (encapsH v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (encapsHPSel_of (P := fun c => xdLe 32 c = true) v (fun g p G P => by ecp_xd v g p G P kpke768)
@@ -287,10 +272,6 @@ theorem encapsH_xd (v : Sample4Impl) : (encapsH v.callee).x86_64Depth ≤ 32 :=
 theorem encaps_xd (v : Sample4Impl) : (encaps v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (encapsSel_of (P := fun c => xdLe 32 c = true) v
     (fun h => absurd h (by decide)) (fun _ c b S B => by ek16_xd v c b S B kpke768) (by s4_xd v))
-
-theorem decaps_xd (v : Sample4Impl) : (decaps v.callee).x86_64Depth ≤ 32 :=
-  xdLe_spec (decapsSel_of (P := fun c => xdLe 32 c = true) v
-    (fun b B => by ek16_xd v b b B B kpke768) (fun _ c b S B => by ek16_xd v c b S B kpke768) (by s4_xd v))
 
 theorem keyGen1024_xd (v : Sample4Impl) : (keyGen1024 v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (keyGenSel_of (P := fun c => xdLe 32 c = true) v
@@ -608,13 +589,13 @@ theorem wipedEnc1024_le (c : Callee4) : wipedEnc1024 c ≤ 49152 := by unfold wi
 /-! ### ML-KEM-1024's code, with the bytes of `scratch` it does not write unchanged -/
 
 theorem keyGen1024_tail (v : Sample4Impl) :
-    Verified X86_64.target (keyGen1024 v.callee) (Spec.MlKem1024.keyGenSig.contract abi
+    Verified X86_64.target (keyGen1024 v.callee) (Proof.MlKem1024.keyGenSig.contract abi
       (post := tail4 (wiped1024 v.callee) 49152 (Scrubbed.keyGen1024Post abi.ptrBits)) (writeArgs := true)
       (stack := 32) (leak := some fun seed _ek _dk _scratch m =>
         Spec.MlKem.leakRho (Spec.MlKem.keyGenRho Spec.MlKem.mlKem1024 (Spec.Sha3.bytesAt m seed 32)))) :=
   Verified.tail_of_written (Proof.MlKem1024.X86_64.keyGen1024_verified v) (by decide)
     (Proof.MlKem1024.X86_64.keyGen1024_written v)
-    (tail4_of _ (fun _ _ _ _ => by simp [Spec.MlKem1024.keyGenSig, Sig.arrays, Elem.size])
+    (tail4_of _ (fun _ _ _ _ => by simp [Proof.MlKem1024.keyGenSig, Sig.arrays, Elem.size])
       (by
         by_cases hc : v.callee.s16.isSome <;>
           simp [wiped1024, Proof.MlKem1024.X86_64.written, hc]))
@@ -648,66 +629,19 @@ theorem encaps1024_tail (v : Sample4Impl) :
             List.mem_singleton, List.not_mem_nil, or_true, or_false, Bool.false_eq_true]))
 
 theorem decaps1024_tail (v : Sample4Impl) :
-    Verified X86_64.target (decaps1024 v.callee) (Spec.MlKem1024.decapsSig.contract abi
+    Verified X86_64.target (decaps1024 v.callee) (Proof.MlKem1024.decapsSig.contract abi
       (post := tail4 (wipedEnc1024 v.callee) 49152 (Scrubbed.decaps1024Post abi.ptrBits)) (writeArgs := true)
       (stack := 32) (leak := some fun dk _ct _key _scratch m =>
         Spec.MlKem.leakRho (Spec.MlKem.dkRho Spec.MlKem.mlKem1024 (Spec.Sha3.bytesAt m dk 3168)))) :=
   Verified.tail_of_written (Proof.MlKem1024.X86_64.decaps1024_verified v) (by decide)
     (Proof.MlKem1024.X86_64.decaps1024_written v)
-    (tail4_of _ (fun _ _ _ _ => by simp [Spec.MlKem1024.decapsSig, Sig.arrays, Elem.size])
+    (tail4_of _ (fun _ _ _ _ => by simp [Proof.MlKem1024.decapsSig, Sig.arrays, Elem.size])
       (by
         by_cases hc : (v.callee.s16.isSome && v.callee.batchH16.isSome) = true <;>
           simp only [wipedEnc1024, Proof.MlKem1024.X86_64.writtenEnc, hc, ite_true, ite_false,
             List.mem_singleton, List.not_mem_nil, or_true, or_false, Bool.false_eq_true]))
 
 /-! ## The functions -/
-
-/-- `vg_mlkem768_keygen`. -/
-theorem keyGenW_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl) :
-    Verified X86_64.target (keyGenW v.callee v.suffix z.name z.code) (Scrubbed.keyGenContract X86_64.abi 56) :=
-  Verified.callWipe' (ps₁ := Spec.MlKem.keyGenSig.params.dropLast) (ps₂ := []) (i := 3) (keyGen_verified v) z.verified
-    (by decide) (by decide) rfl rfl (by decide) (by decide) (by decide) (keyGen_spSafe v) (keyGen_xd v)
-    z.spSafe z.noMx (by rw [z.xd]) (by decide)
-    (by
-      intro vs m₁ m₂ _ _ h
-      rw [Curry.apply_const] at h ⊢; exact h)
-    (by
-      intro vs m₁ m₂ m' x hlen hb h
-      obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
-      change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₁ m' x at h
-      change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₂ m' x
-      dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
-      rw [← bytesAt_agree0 hb.1 (by decide) (n := 32) (by decide),
-        show a + 32 = a + BitVec.ofNat 64 32 from rfl,
-        ← bytesAt_agree hb.1 (by decide) (o := 32) (n := 32) (by decide)]
-      exact h)
-    (by
-      intro vs m m₁ m₂ x hlen hpw hb h
-      obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul, List.getD_cons_succ, List.getD_cons_zero] at hb
-      change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₁ x at h
-      change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₂ x
-      dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
-      rw [← bytesAt_agree0 (hb.2.1 (pw_disj hpw (i := 1) (j := 3) (by decide) (Nat.lt_succ_self _) rfl)) (by decide) (n := 1184) (by decide),
-        ← bytesAt_agree0 (hb.2.2.1 (pw_disj hpw (i := 2) (j := 3) (by decide) (Nat.lt_succ_self _) rfl)) (by decide) (n := 2400) (by decide)]
-      exact h)
-    (Scrubbed.keyGen_wiped _)
-    ⟨keyGenSat, by
-      sig_pre [Spec.MlKem.keyGenSig, X86_64.abi, VG.X86_64.argRegs]
-      sig_and_intros
-      all_goals first | rfl | decide | exact Region.disjoint_of_sep (by decide)⟩
-    (by
-      intro vs m₁ m₂ hlen hb
-      obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
-      change Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₁ =
-        Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₂
-      dsimp only [Curry.apply, ArgWord.ofRaw]
-      rw [bytesAt_agree0 hb.1 (by decide) (n := 32) (by decide)])
 
 /-- `vg_mlkem768_encaps_h`. -/
 theorem encapsHW_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl) :
@@ -809,65 +743,20 @@ theorem encapsW_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl
       dsimp only [Curry.apply, ArgWord.ofRaw]
       rw [bytesAt_agree0 hb.1 (by decide) (n := 1184) (by decide)])
 
-/-- `vg_mlkem768_decaps`. -/
-theorem decapsW_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl) :
-    Verified X86_64.target (decapsW v.callee v.suffix z.name z.code) (Scrubbed.decapsContract X86_64.abi 56) :=
-  Verified.callWipe' (ps₁ := Spec.MlKem.decapsSig.params.dropLast) (ps₂ := []) (i := 3) (decaps_verified v) z.verified
-    (by decide) (by decide) rfl rfl (by decide) (by decide) (by decide) (decaps_spSafe v) (decaps_xd v)
-    z.spSafe z.noMx (by rw [z.xd]) (by decide)
-    (by
-      intro vs m₁ m₂ _ _ h
-      rw [Curry.apply_const] at h ⊢; exact h)
-    (by
-      intro vs m₁ m₂ m' x hlen hb h
-      obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
-      change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₁ m' x at h
-      change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₂ m' x
-      dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
-      rw [← bytesAt_agree0 hb.1 (by decide) (n := 2400) (by decide),
-        ← bytesAt_agree0 hb.2.1 (by decide) (n := 1088) (by decide)]
-      exact h)
-    (by
-      intro vs m m₁ m₂ x hlen hpw hb h
-      obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul, List.getD_cons_succ, List.getD_cons_zero] at hb
-      change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₁ x at h
-      change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₂ x
-      dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
-      rw [← bytesAt_agree0 (hb.2.2.1 (pw_disj hpw (i := 2) (j := 3) (by decide) (Nat.lt_succ_self _) rfl)) (by decide) (n := 32) (by decide)]
-      exact h)
-    (Scrubbed.decaps_wiped _)
-    ⟨decapsSat, by
-      sig_pre [Spec.MlKem.decapsSig, X86_64.abi, VG.X86_64.argRegs]
-      sig_and_intros
-      all_goals first | rfl | decide | exact Region.disjoint_of_sep (by decide)⟩
-    (by
-      intro vs m₁ m₂ hlen hb
-      obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
-      change Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₁ =
-        Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₂
-      dsimp only [Curry.apply, ArgWord.ofRaw]
-      rw [bytesAt_agree0 hb.1 (by decide) (n := 2400) (by decide)])
-
 /-- `vg_mlkem1024_keygen`. -/
 theorem keyGen1024W_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl) :
     Verified X86_64.target (keyGen1024W v.callee v.suffix z.name z.code) (Scrubbed.keyGen1024Contract X86_64.abi 56 (wiped1024 v.callee)) :=
-  Verified.callWipeTail' (ps₁ := Spec.MlKem1024.keyGenSig.params.dropLast) (ps₂ := []) (i := 3) (keyGen1024_tail v) z.verified
+  Verified.callWipeTail' (ps₁ := Proof.MlKem1024.keyGenSig.params.dropLast) (ps₂ := []) (i := 3) (keyGen1024_tail v) z.verified
     (by decide) (by decide) rfl rfl (by unfold wiped1024; split <;> decide) (by unfold wiped1024; split <;> decide) (by decide) (keyGen1024_spSafe v) (keyGen1024_xd v)
     z.spSafe z.noMx (by rw [z.xd]) (by decide)
     (by
       intro vs m₁ m₂ _ _ h
       rw [Curry.apply_const] at h ⊢; exact h)
-    (tail4_local _ (fun _ _ _ _ => by simp [Spec.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, Elem.size]) (by decide)
+    (tail4_local _ (fun _ _ _ _ => by simp [Proof.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, Elem.size]) (by decide)
       (by
         intro vs m₁ m₂ m' x hlen hb h
         obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-        simp only [Spec.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+        simp only [Proof.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
         change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₁ m' x at h
         change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₂ m' x
@@ -876,11 +765,11 @@ theorem keyGen1024W_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.Zeroize
           show a + 32 = a + BitVec.ofNat 64 32 from rfl,
           ← bytesAt_agree hb.1 (by decide) (o := 32) (n := 32) (by decide)]
         exact h))
-    (tail4_out _ (fun _ _ _ _ => by simp [Spec.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, Elem.size]) (wiped1024_le _) (by decide)
+    (tail4_out _ (fun _ _ _ _ => by simp [Proof.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, Elem.size]) (wiped1024_le _) (by decide)
       (by
         intro vs m m₁ m₂ x hlen hpw hb h
         obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-        simp only [Spec.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+        simp only [Proof.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul, List.getD_cons_succ, List.getD_cons_zero] at hb
         change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₁ x at h
         change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₂ x
@@ -890,13 +779,13 @@ theorem keyGen1024W_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.Zeroize
         exact h))
     (wipedTail4 _ _ _)
     ⟨MlKem1024.X86_64.keyGen1024Sat, by
-      sig_pre [Spec.MlKem1024.keyGenSig, X86_64.abi, VG.X86_64.argRegs]
+      sig_pre [Proof.MlKem1024.keyGenSig, X86_64.abi, VG.X86_64.argRegs]
       sig_and_intros
       all_goals first | rfl | decide | exact Region.disjoint_of_sep (by decide)⟩
     (by
       intro vs m₁ m₂ hlen hb
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Proof.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₁ =
         Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₂
@@ -1010,17 +899,17 @@ theorem encaps1024W_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.Zeroize
 /-- `vg_mlkem1024_decaps`. -/
 theorem decaps1024W_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl) :
     Verified X86_64.target (decaps1024W v.callee v.suffix z.name z.code) (Scrubbed.decaps1024Contract X86_64.abi 56 (wipedEnc1024 v.callee)) :=
-  Verified.callWipeTail' (ps₁ := Spec.MlKem1024.decapsSig.params.dropLast) (ps₂ := []) (i := 3) (decaps1024_tail v) z.verified
+  Verified.callWipeTail' (ps₁ := Proof.MlKem1024.decapsSig.params.dropLast) (ps₂ := []) (i := 3) (decaps1024_tail v) z.verified
     (by decide) (by decide) rfl rfl (by unfold wipedEnc1024; split <;> decide) (by unfold wipedEnc1024; split <;> decide) (by decide) (decaps1024_spSafe v) (decaps1024_xd v)
     z.spSafe z.noMx (by rw [z.xd]) (by decide)
     (by
       intro vs m₁ m₂ _ _ h
       rw [Curry.apply_const] at h ⊢; exact h)
-    (tail4_local _ (fun _ _ _ _ => by simp [Spec.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, Elem.size]) (by decide)
+    (tail4_local _ (fun _ _ _ _ => by simp [Proof.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, Elem.size]) (by decide)
       (by
         intro vs m₁ m₂ m' x hlen hb h
         obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-        simp only [Spec.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+        simp only [Proof.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
         change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₁ m' x at h
         change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m₂ m' x
@@ -1028,11 +917,11 @@ theorem decaps1024W_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.Zeroize
         rw [← bytesAt_agree0 hb.1 (by decide) (n := 3168) (by decide),
           ← bytesAt_agree0 hb.2.1 (by decide) (n := 1568) (by decide)]
         exact h))
-    (tail4_out _ (fun _ _ _ _ => by simp [Spec.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, Elem.size]) (wipedEnc1024_le _) (by decide)
+    (tail4_out _ (fun _ _ _ _ => by simp [Proof.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, Elem.size]) (wipedEnc1024_le _) (by decide)
       (by
         intro vs m m₁ m₂ x hlen hpw hb h
         obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-        simp only [Spec.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+        simp only [Proof.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul, List.getD_cons_succ, List.getD_cons_zero] at hb
         change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₁ x at h
         change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₂ x
@@ -1041,25 +930,20 @@ theorem decaps1024W_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.Zeroize
         exact h))
     (wipedTail4 _ _ _)
     ⟨MlKem1024.X86_64.decaps1024Sat, by
-      sig_pre [Spec.MlKem1024.decapsSig, X86_64.abi, VG.X86_64.argRegs]
+      sig_pre [Proof.MlKem1024.decapsSig, X86_64.abi, VG.X86_64.argRegs]
       sig_and_intros
       all_goals first | rfl | decide | exact Region.disjoint_of_sep (by decide)⟩
     (by
       intro vs m₁ m₂ hlen hb
       obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-      simp only [Spec.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [Proof.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
       change Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₁ =
         Curry.apply (α := Mem → List Nat) [.addr, .addr, .addr, .addr] _ _ m₂
       dsimp only [Curry.apply, ArgWord.ofRaw]
       rw [bytesAt_agree0 hb.1 (by decide) (n := 3168) (by decide)])
 
-
 /-! ## The stack pointer -/
-
-theorem keyGenW_spSafe (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl) :
-    (keyGenW v.callee v.suffix z.name z.code).all (fun i => !X86_64.isa.writesSp i) = true :=
-  callWipe_spSafe (keyGen_spSafe v) z.spSafe
 
 theorem encapsHW_spSafe (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl) :
     (encapsHW v.callee v.suffix z.name z.code).all (fun i => !X86_64.isa.writesSp i) = true :=
@@ -1068,10 +952,6 @@ theorem encapsHW_spSafe (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl)
 theorem encapsW_spSafe (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl) :
     (encapsW v.callee v.suffix z.name z.code).all (fun i => !X86_64.isa.writesSp i) = true :=
   callWipe_spSafe (encaps_spSafe v) z.spSafe
-
-theorem decapsW_spSafe (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl) :
-    (decapsW v.callee v.suffix z.name z.code).all (fun i => !X86_64.isa.writesSp i) = true :=
-  callWipe_spSafe (decaps_spSafe v) z.spSafe
 
 theorem keyGen1024W_spSafe (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl) :
     (keyGen1024W v.callee v.suffix z.name z.code).all (fun i => !X86_64.isa.writesSp i) = true :=
@@ -1113,21 +993,6 @@ The postconditions of the functions read the memory on return only within
 their buffers (`X86_64.Scrub.PostOut`), so that each returns with its whole
 stack, 56 bytes, wiped (`Impl.Scrub.X86_64.scrubAll`). -/
 
-theorem keyGenOut (stack : Nat) :
-    Scrub.PostOut (Scrubbed.keyGenContract X86_64.abi stack) (Spec.MlKem.keyGenSig.retBits 64) :=
-  Scrub.postOut_of_local Scrub.ScrubAbi.plain fun vs m m₁ m₂ x hlen hb h => by
-    obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-    simp only [Spec.MlKem.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
-      forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
-    change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₁ x at h
-    change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₂ x
-    dsimp only [Curry.apply, ArgWord.ofRaw, Scrubbed.wipe4, Scrubbed.keyGenPost] at h ⊢
-    obtain ⟨h1, h2⟩ := h
-    refine ⟨?_, Scrubbed.wiped_congr hb.2.2.2 h2⟩
-    rw [← bytesAt_agree0 hb.2.1 (by decide) (n := 1184) (by decide),
-      ← bytesAt_agree0 hb.2.2.1 (by decide) (n := 2400) (by decide)]
-    exact h1
-
 theorem encapsHOut (stack : Nat) :
     Scrub.PostOut (Scrubbed.encapsHContract X86_64.abi stack) (Spec.MlKem.encapsHSig.retBits 64) :=
   Scrub.postOut_of_local Scrub.ScrubAbi.plain fun vs m m₁ m₂ x hlen hb h => by
@@ -1158,35 +1023,6 @@ theorem encapsOut (stack : Nat) :
       ← bytesAt_agree0 hb.2.2.2.1 (by decide) (n := 1088) (by decide)]
     exact h1
 
-theorem decapsOut (stack : Nat) :
-    Scrub.PostOut (Scrubbed.decapsContract X86_64.abi stack) (Spec.MlKem.decapsSig.retBits 64) :=
-  Scrub.postOut_of_local Scrub.ScrubAbi.plain fun vs m m₁ m₂ x hlen hb h => by
-    obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-    simp only [Spec.MlKem.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
-      forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
-    change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₁ x at h
-    change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₂ x
-    dsimp only [Curry.apply, ArgWord.ofRaw, Scrubbed.wipe4, Scrubbed.decapsPost] at h ⊢
-    obtain ⟨h1, h2⟩ := h
-    refine ⟨?_, Scrubbed.wiped_congr hb.2.2.2 h2⟩
-    rw [← bytesAt_agree0 hb.2.2.1 (by decide) (n := 32) (by decide)]
-    exact h1
-
-theorem keyGen1024Out (stack w : Nat) :
-    Scrub.PostOut (Scrubbed.keyGen1024Contract X86_64.abi stack w) (Spec.MlKem1024.keyGenSig.retBits 64) :=
-  Scrub.postOut_of_local Scrub.ScrubAbi.plain fun vs m m₁ m₂ x hlen hb h => by
-    obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-    simp only [Spec.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
-      forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
-    change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₁ x at h
-    change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₂ x
-    dsimp only [Curry.apply, ArgWord.ofRaw, Scrubbed.wipe4, Scrubbed.keyGen1024Post] at h ⊢
-    obtain ⟨h1, h2⟩ := h
-    refine ⟨?_, Scrubbed.wiped_congr hb.2.2.2 h2⟩
-    rw [← bytesAt_agree0 hb.2.1 (by decide) (n := 1568) (by decide),
-      ← bytesAt_agree0 hb.2.2.1 (by decide) (n := 3168) (by decide)]
-    exact h1
-
 theorem encapsH1024Out (stack w : Nat) :
     Scrub.PostOut (Scrubbed.encapsH1024Contract X86_64.abi stack w) (Spec.MlKem1024.encapsHSig.retBits 64) :=
   Scrub.postOut_of_local Scrub.ScrubAbi.plain fun vs m m₁ m₂ x hlen hb h => by
@@ -1215,20 +1051,6 @@ theorem encaps1024Out (stack w : Nat) :
     refine ⟨?_, Scrubbed.wiped_congr hb.2.2.2.2 h2⟩
     rw [← bytesAt_agree0 hb.2.2.1 (by decide) (n := 32) (by decide),
       ← bytesAt_agree0 hb.2.2.2.1 (by decide) (n := 1568) (by decide)]
-    exact h1
-
-theorem decaps1024Out (stack w : Nat) :
-    Scrub.PostOut (Scrubbed.decaps1024Contract X86_64.abi stack w) (Spec.MlKem1024.decapsSig.retBits 64) :=
-  Scrub.postOut_of_local Scrub.ScrubAbi.plain fun vs m m₁ m₂ x hlen hb h => by
-    obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-    simp only [Spec.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
-      forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
-    change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₁ x at h
-    change Curry.apply (α := Mem → Mem → BitVec 32 → Prop) [.addr, .addr, .addr, .addr] _ _ m m₂ x
-    dsimp only [Curry.apply, ArgWord.ofRaw, Scrubbed.wipe4, Scrubbed.decaps1024Post] at h ⊢
-    obtain ⟨h1, h2⟩ := h
-    refine ⟨?_, Scrubbed.wiped_congr hb.2.2.2 h2⟩
-    rw [← bytesAt_agree0 hb.2.2.1 (by decide) (n := 32) (by decide)]
     exact h1
 
 end VG.Proof.MlKem.X86_64

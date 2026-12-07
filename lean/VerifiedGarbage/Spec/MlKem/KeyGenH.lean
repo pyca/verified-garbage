@@ -8,12 +8,12 @@ public import VerifiedGarbage.Spec.Sha3.Length
 
 **Trusted** (as every file in `Spec/`), though it defines nothing.
 `vg_mlkem*_encaps_h` (`EncapsH.lean`) requires its 32 bytes `h` to be
-`H(ek)`. After `vg_mlkem*_keygen`, the Rust takes `h` from the decapsulation
+`H(ek)`. After `vg_mlkem*_keygen_matrix`, the Rust takes `h` from the decapsulation
 key `dk = dk_PKE ‖ ek ‖ H(ek) ‖ z` (FIPS 203 Algorithm 16), as its bytes
 `dk.len() - 64 … dk.len() - 32`, rather than hashing `ek` again:
 `keyGenInternal_h` states that those bytes are `H(ek)` for every key that
 `ML-KEM.KeyGen_internal(d, z)` gives with a 32-byte `z`, which the seed
-`d ‖ z` of `keyGenContract` has.
+`d ‖ z` of `keyGenMatrixContract` has.
 -/
 
 @[expose] public section
