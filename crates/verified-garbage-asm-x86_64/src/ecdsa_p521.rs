@@ -499,8 +499,8 @@ jne 22b
     )
 }
 
-/// The CPU features `vg_ecdsa_p521_sign_avx2` requires (`Artifact.features`).
-pub const VG_ECDSA_P521_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX | verified_garbage_cpu::feature::AVX2);
+/// The CPU features `vg_ecdsa_p521_sign_avx2_adx` requires (`Artifact.features`).
+pub const VG_ECDSA_P521_SIGN_AVX2_ADX_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX | verified_garbage_cpu::feature::AVX2);
 
 /// Deterministic ECDSA signature generation over P-521 with HMAC over the hash function of the table `hmac` (RFC 6979 §3.2; FIPS 186-5 §6.4.1): with the private key `d` (66 bytes, most significant first), signs the hash at `digest` (`digest_len` bytes, the hash function's output), deriving the per-message secret number `k` from the key and the hash. Returns 1 and writes `r` then `s` (66 bytes each, most significant first) to `*out`; or returns 0 and writes zeros to `*out` if `d` is not in `[1, n-1]`, or if none of the first 8 candidates for `k` is suitable (which does not happen in practice).
 ///
@@ -523,7 +523,7 @@ pub const VG_ECDSA_P521_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = ver
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * The CPU must support the `avx`, `bmi2`, `adx` and `avx2` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign_avx2(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign_avx2_adx(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "TInBTYtRIE2LWShBUVBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBBU0FSV1ZSUVBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQMcBIiYQkQAEAADHASImEJEgBAAAxwEiJhCRQAQAAMcBIiYQkWAEAADHASImEJGABAAAxwEiJhCRoAQAAMcBIiYQkcAEAADHASImEJHgBAAAxwEiJhCSAAQAASIuMJNgAAAC4QgAAAEg5wUgPQ8hIiedIgceCAQAASCnPSIu0JMAAAABFMcA="
 20:
@@ -568,6 +568,78 @@ jne 22b
         vg_rfc6979_save = sym super::ecdsa_brainpoolp224r1::vg_rfc6979_save::vg_rfc6979_save,
         vg_rfc6979_restore = sym super::ecdsa_brainpoolp224r1::vg_rfc6979_restore::vg_rfc6979_restore,
         vg_ecdsa_p521_sign_k_avx2 = sym super::ecdsa_p521::vg_ecdsa_p521_sign_k_avx2::vg_ecdsa_p521_sign_k_avx2,
+    )
+}
+
+/// The CPU features `vg_ecdsa_p521_sign_avx2` requires (`Artifact.features`).
+pub const VG_ECDSA_P521_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
+
+/// Deterministic ECDSA signature generation over P-521 with HMAC over the hash function of the table `hmac` (RFC 6979 §3.2; FIPS 186-5 §6.4.1): with the private key `d` (66 bytes, most significant first), signs the hash at `digest` (`digest_len` bytes, the hash function's output), deriving the per-message secret number `k` from the key and the hash. Returns 1 and writes `r` then `s` (66 bytes each, most significant first) to `*out`; or returns 0 and writes zeros to `*out` if `d` is not in `[1, n-1]`, or if none of the first 8 candidates for `k` is suitable (which does not happen in practice).
+///
+/// Contract: `VG.Spec.Ecdsa.Rfc6979.TableInstance.signContract`. Constant time but for the number of candidates for `k` tried (almost always 1) and which table `hmac` is: timing may depend on the pointers, that number and the table, not otherwise on the key or the hash.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `out` must be valid for reads and writes of 132 bytes.
+/// * `d` must be valid for reads of 66 bytes.
+/// * `digest` must be valid for reads of `digest_len` bytes.
+/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `hmac` must be valid for reads of `6 * size_of::<usize>()` bytes.
+/// * `digest_len` must be the digest length of the hash function `hmac` names.
+/// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
+/// * `hmac` is a table of HMAC over the hash function of the digest, which RFC 6979 uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
+/// * `out` and `scratch` must not overlap each other, `d`, `digest` or `hmac` (distinct Rust objects never do).
+/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the return address on the stack or the 640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
+/// * The CPU must support the `avx` and `avx2` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign_avx2(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "TInBTYtRIE2LWShBUVBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBBU0FSV1ZSUVBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQMcBIiYQkQAEAADHASImEJEgBAAAxwEiJhCRQAQAAMcBIiYQkWAEAADHASImEJGABAAAxwEiJhCRoAQAAMcBIiYQkcAEAADHASImEJHgBAAAxwEiJhCSAAQAASIuMJNgAAAC4QgAAAEg5wUgPQ8hIiedIgceCAQAASCnPSIu0JMAAAABFMcA="
+20:
+.base64 "Qg+2BAZCiAQHSYPAAUk5yA=="
+jne 20b
+.base64 "McBIiYQkiAEAADHASImEJJABAAAxwEiJhCSYAQAAMcBIiYQkoAEAADHASImEJKgBAAAxwEiJhCSwAQAAMcBIiYQkuAEAADHASImEJMABAAAxwEiJhCTIAQAASIuMJNgAAABIiedIgcfJAQAASCnPSIu0JMAAAABFMcA="
+21:
+.base64 "Qg+2BAZCiAQHSYPAAUk5yA=="
+jne 21b
+.base64 "SIu8JLgAAABIieZIgcaIAQAASItGOkgPyEiJh9AOAABIi0YySA/ISImH2A4AAEiLRipID8hIiYfgDgAASItGIkgPyEiJh+gOAABIi0YaSA/ISImH8A4AAEiLRhJID8hIiYf4DgAASItGCkgPyEiJhwAPAABIi0YCSA/ISImHCA8AAEiLBkgPyEjB6DBIiYcQDwAASIuH0A4AAEjR6EiLl9gOAABIg+IBSNHKSAnQSImH0A4AAEiLh9gOAABI0ehIi5fgDgAASIPiAUjRykgJ0EiJh9gOAABIi4fgDgAASNHoSIuX6A4AAEiD4gFI0cpICdBIiYfgDgAASIuH6A4AAEjR6EiLl/AOAABIg+IBSNHKSAnQSImH6A4AAEiLh/AOAABI0ehIi5f4DgAASIPiAUjRykgJ0EiJh/AOAABIi4f4DgAASNHoSIuXAA8AAEiD4gFI0cpICdBIiYf4DgAASIuHAA8AAEjR6EiLlwgPAABIg+IBSNHKSAnQSImHAA8AAEiLhwgPAABI0ehIi5cQDwAASIPiAUjRykgJ0EiJhwgPAABIi4cQDwAASNHoSImHEA8AAEjHwf////9Ii4fQDgAASCHISA/ISImEJMIBAABIi4fYDgAASCHISA/ISImEJLoBAABIi4fgDgAASCHISA/ISImEJLIBAABIi4foDgAASCHISA/ISImEJKoBAABIi4fwDgAASCHISA/ISImEJKIBAABIi4f4DgAASCHISA/ISImEJJoBAABIi4cADwAASCHISA/ISImEJJIBAABIi4cIDwAASCHISA/ISImEJIoBAABIi4cQDwAASCHISInCSMHqCIiUJIgBAABIicKIlCSJAQAASLgBAQEBAQEBATHJSIlEJEBIiQwkSIlEJEhIiUwkCEiJRCRQSIlMJBBIiUQkWEiJTCQYSIlEJGBIiUwkIEiJRCRoSIlMJChIiUQkcEiJTCQwSIlEJHhIiUwkOEiLvCS4AAAASIu0JMgAAAC4AAAAAIiHoA0AAEiLBkiJh6ENAABIi0YISImHqQ0AAEiLRhBIiYexDQAASItGGEiJh7kNAABIi0YgSImHwQ0AAEiLRihIiYfJDQAASItGMEiJh9ENAABIi0Y4SImH2Q0AAEiLRjpIiYfbDQAASIuEJEABAABIiYfjDQAASIuEJEgBAABIiYfrDQAASIuEJFABAABIiYfzDQAASIuEJFgBAABIiYf7DQAASIuEJGABAABIiYcDDgAASIuEJGgBAABIiYcLDgAASIuEJHABAABIiYcTDgAASIuEJHgBAABIiYcbDgAASIuEJHoBAABIiYcdDgAASIu8JLgAAABIg8cASIu0JLgAAABIgcbAAAAASIniSIPCAEiLjCTYAAAATIuEJLgAAABJgcCAAQAATIucJFgCAABNixtB/9NIi7wkuAAAAEiDxwBIi7Qk4AAAAEiJ4kiDwkBIi4wk2AAAAEyLhCS4AAAASYHAgAEAAEyLnCRYAgAATYtbCEH/00iLvCS4AAAASIPHAEiLtCTgAAAASAO0JNgAAABIi5QkuAAAAEiBwqANAAC5hQAAAEyLhCS4AAAASYHAgAEAAEyLnCRYAgAATYtbCEH/00iLvCS4AAAASIPHAEiLtCS4AAAASIHGwAAAAEiLlCTgAAAASAOUJNgAAABIgcKFAAAASInhSIPBAEyLhCS4AAAASYHAgAEAAEyLnCRYAgAATYtbEEH/00iLvCS4AAAASIPHAEiLtCS4AAAASIHGwAAAAEiJ4kiDwgBIi4wk2AAAAEyLhCS4AAAASYHAgAEAAEyLnCRYAgAATYsbQf/TSIu8JLgAAAA="
+call {vg_rfc6979_save}
+.base64 "SIu8JLgAAABIg8cASIu0JOAAAABIieJIg8JASIuMJNgAAABMi4QkuAAAAEmBwIABAABMi5wkWAIAAE2LWwhB/9NIi7wkuAAAAEiDxwBIi7QkuAAAAEiBxsAAAABIi5Qk4AAAAEgDlCTYAAAASIPCAEiJ4UiDwUBMi4QkuAAAAEmBwIABAABMi5wkWAIAAE2LWxBB/9NIi7wkuAAAAEiLtCTIAAAAuAEAAACIh6ANAABIiwZIiYehDQAASItGCEiJh6kNAABIi0YQSImHsQ0AAEiLRhhIiYe5DQAASItGIEiJh8ENAABIi0YoSImHyQ0AAEiLRjBIiYfRDQAASItGOEiJh9kNAABIi0Y6SImH2w0AAEiLhCRAAQAASImH4w0AAEiLhCRIAQAASImH6w0AAEiLhCRQAQAASImH8w0AAEiLhCRYAQAASImH+w0AAEiLhCRgAQAASImHAw4AAEiLhCRoAQAASImHCw4AAEiLhCRwAQAASImHEw4AAEiLhCR4AQAASImHGw4AAEiLhCR6AQAASImHHQ4AAEiLvCS4AAAA"
+call {vg_rfc6979_restore}
+.base64 "SIu8JLgAAABIg8cASIu0JOAAAABIieJIg8JASIuMJNgAAABMi4QkuAAAAEmBwIABAABMi5wkWAIAAE2LWwhB/9NIi7wkuAAAAEiDxwBIi7Qk4AAAAEgDtCTYAAAASIuUJLgAAABIgcKgDQAAuYUAAABMi4QkuAAAAEmBwIABAABMi5wkWAIAAE2LWwhB/9NIi7wkuAAAAEiDxwBIi7QkuAAAAEiBxsAAAABIi5Qk4AAAAEgDlCTYAAAASIHChQAAAEiJ4UiDwQBMi4QkuAAAAEmBwIABAABMi5wkWAIAAE2LWxBB/9NIi7wkuAAAAEiDxwBIi7QkuAAAAEiBxsAAAABIieJIg8IASIuMJNgAAABMi4QkuAAAAEmBwIABAABMi5wkWAIAAE2LG0H/00iLvCS4AAAA"
+call {vg_rfc6979_save}
+.base64 "SIu8JLgAAABIg8cASIu0JOAAAABIieJIg8JASIuMJNgAAABMi4QkuAAAAEmBwIABAABMi5wkWAIAAE2LWwhB/9NIi7wkuAAAAEiDxwBIi7QkuAAAAEiBxsAAAABIi5Qk4AAAAEgDlCTYAAAASIPCAEiJ4UiDwUBMi4QkuAAAAEmBwIABAABMi5wkWAIAAE2LWxBB/9O4CAAAAEiJhCSwAAAA"
+22:
+.base64 "McBIiYQkgAAAAA=="
+23:
+.base64 "SIu8JLgAAAA="
+call {vg_rfc6979_restore}
+.base64 "SIu8JLgAAABIg8cASIu0JOAAAABIieJIg8JASIuMJNgAAABMi4QkuAAAAEmBwIABAABMi5wkWAIAAE2LWwhB/9NIi7wkuAAAAEiDxwBIi7QkuAAAAEiBxsAAAABIi5Qk4AAAAEgDlCTYAAAASIPCAEiJ4UiDwUBMi4QkuAAAAEmBwIABAABMi5wkWAIAAE2LWxBB/9NIieZIg8ZASInnSIHH0AEAAEgDvCSAAAAASIuMJNgAAABFMcA="
+24:
+.base64 "Qg+2BAZCiAQHSYPAAUk5yA=="
+jne 24b
+.base64 "SIuEJIAAAABIA4Qk2AAAAEiJhCSAAAAASIP4Qg=="
+jb 23b
+.base64 "SIu8JLgAAABIieZIgcbQAQAASItGOkgPyEiJh9AOAABIi0YySA/ISImH2A4AAEiLRipID8hIiYfgDgAASItGIkgPyEiJh+gOAABIi0YaSA/ISImH8A4AAEiLRhJID8hIiYf4DgAASItGCkgPyEiJhwAPAABIi0YCSA/ISImHCA8AAEiLBkgPyEjB6DBIiYcQDwAASIuH0A4AAEjB6AdIi5fYDgAASIPif0jBygdICdBIiYfQDgAASIuH2A4AAEjB6AdIi5fgDgAASIPif0jBygdICdBIiYfYDgAASIuH4A4AAEjB6AdIi5foDgAASIPif0jBygdICdBIiYfgDgAASIuH6A4AAEjB6AdIi5fwDgAASIPif0jBygdICdBIiYfoDgAASIuH8A4AAEjB6AdIi5f4DgAASIPif0jBygdICdBIiYfwDgAASIuH+A4AAEjB6AdIi5cADwAASIPif0jBygdICdBIiYf4DgAASIuHAA8AAEjB6AdIi5cIDwAASIPif0jBygdICdBIiYcADwAASIuHCA8AAEjB6AdIi5cQDwAASIPif0jBygdICdBIiYcIDwAASIuHEA8AAEjB6AdIiYcQDwAASMfB/////0iLh9AOAABIIchID8hIiYQkCgIAAEiLh9gOAABIIchID8hIiYQkAgIAAEiLh+AOAABIIchID8hIiYQk+gEAAEiLh+gOAABIIchID8hIiYQk8gEAAEiLh/AOAABIIchID8hIiYQk6gEAAEiLh/gOAABIIchID8hIiYQk4gEAAEiLhwAPAABIIchID8hIiYQk2gEAAEiLhwgPAABIIchID8hIiYQk0gEAAEiLhxAPAABIIchIicJIweoIiJQk0AEAAEiJwoiUJNEBAABIi7wk0AAAAEiLtCTIAAAASIniSIHCiAEAAEiJ4UiBwdABAABMi4QkuAAAAA=="
+call {vg_ecdsa_p521_sign_k_avx2_noadx}
+.base64 "SIuMJLAAAABIg+kBSImMJLAAAACD+AFIGdJIIcpIhdI="
+jne 25f
+.base64 "MdI="
+jmp 26f
+25:
+.base64 "SIu8JLgAAABIi7QkyAAAALgAAAAAiIegDQAASIu8JLgAAABIg8cASIu0JLgAAABIgcbAAAAASIniSIPCAEiLjCTYAAAATIuEJLgAAABJgcCAAQAATIucJFgCAABNixtB/9NIi7wkuAAAAEiDxwBIi7Qk4AAAAEiJ4kiDwkBIi4wk2AAAAEyLhCS4AAAASYHAgAEAAEyLnCRYAgAATYtbCEH/00iLvCS4AAAASIPHAEiLtCTgAAAASAO0JNgAAABIi5QkuAAAAEiBwqANAAC5AQAAAEyLhCS4AAAASYHAgAEAAEyLnCRYAgAATYtbCEH/00iLvCS4AAAASIPHAEiLtCS4AAAASIHGwAAAAEiLlCTgAAAASAOUJNgAAABIg8IBSInhSIPBAEyLhCS4AAAASYHAgAEAAEyLnCRYAgAATYtbEEH/00iLvCS4AAAASIPHAEiLtCS4AAAASIHGwAAAAEiJ4kiDwgBIi4wk2AAAAEyLhCS4AAAASYHAgAEAAEyLnCRYAgAATYsbQf/TSIu8JLgAAAA="
+call {vg_rfc6979_save}
+.base64 "SIu8JLgAAABIg8cASIu0JOAAAABIieJIg8JASIuMJNgAAABMi4QkuAAAAEmBwIABAABMi5wkWAIAAE2LWwhB/9NIi7wkuAAAAEiDxwBIi7QkuAAAAEiBxsAAAABIi5Qk4AAAAEgDlCTYAAAASIPCAEiJ4UiDwUBMi4QkuAAAAEmBwIABAABMi5wkWAIAAE2LWxBB/9O6AQAAAEiF0g=="
+26:
+jne 22b
+.base64 "MclIiQwkSIlMJAhIiUwkEEiJTCQYSIlMJCBIiUwkKEiJTCQwSIlMJDhIiUwkQEiJTCRISIlMJFBIiUwkWEiJTCRgSIlMJGhIiUwkcEiJTCR4SImMJOgAAABIiYwk8AAAAEiJjCT4AAAASImMJAABAABIiYwkCAEAAEiJjCQQAQAASImMJBgBAABIiYwkIAEAAEiJjCQoAQAASImMJDABAABIiYwkOAEAAEiJjCRAAQAASImMJEgBAABIiYwkUAEAAEiJjCRYAQAASImMJGABAABIiYwkaAEAAEiJjCRwAQAASImMJHgBAABIiYwkgAEAAEiJjCSIAQAASImMJJABAABIiYwkmAEAAEiJjCSgAQAASImMJKgBAABIiYwksAEAAEiJjCS4AQAASImMJMABAABIiYwkyAEAAEiJjCTQAQAASImMJNgBAABIiYwk4AEAAEiJjCToAQAASImMJPABAABIiYwk+AEAAEiJjCQAAgAASImMJAgCAABIiYwkEAIAAEiJjCQYAgAASImMJCACAABIiYwkKAIAAEiJjCQwAgAASImMJDgCAABIiYwkQAIAAEiJjCRIAgAASImMJFACAABZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSI1kJPhMiRwkSI2kJIj9///F/n+EJFgCAADF/n+EJDgCAADF/n+EJBgCAADF/n+EJPgBAADF/n+EJNgBAADF/n+EJLgBAADF/n+EJJgBAADF/n+EJHgBAADF/n+EJFgBAADF/n+EJDgBAADF/n+EJBgBAADF/n+EJPgAAADF/n+EJNgAAADF/n+EJLgAAADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSI2kJHgCAABIjWQkCInAMckx0jH2Mf9FMcBFMclFMdLD"
+.p2align 6"#,
+        vg_rfc6979_save = sym super::ecdsa_brainpoolp224r1::vg_rfc6979_save::vg_rfc6979_save,
+        vg_rfc6979_restore = sym super::ecdsa_brainpoolp224r1::vg_rfc6979_restore::vg_rfc6979_restore,
+        vg_ecdsa_p521_sign_k_avx2_noadx = sym super::ecdsa_p521::vg_ecdsa_p521_sign_k_avx2_noadx::vg_ecdsa_p521_sign_k_avx2_noadx,
     )
 }
 
@@ -646,6 +718,10 @@ pub(crate) mod vg_ecdsa_p521_sign_k;
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_p521_sign_k_avx2.rs"]
 pub(crate) mod vg_ecdsa_p521_sign_k_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ecdsa_p521_sign_k_avx2_noadx.rs"]
+pub(crate) mod vg_ecdsa_p521_sign_k_avx2_noadx;
 
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_p521_sign_k_ifma.rs"]

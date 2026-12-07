@@ -39,8 +39,8 @@ call {vg_ec_p521_public_key_out_adx}
     )
 }
 
-/// The CPU features `vg_ec_p521_public_key_avx2` requires (`Artifact.features`).
-pub const VG_EC_P521_PUBLIC_KEY_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX);
+/// The CPU features `vg_ec_p521_public_key_avx2_adx` requires (`Artifact.features`).
+pub const VG_EC_P521_PUBLIC_KEY_AVX2_ADX_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX);
 
 /// P-521 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (66 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
 ///
@@ -58,7 +58,7 @@ pub const VG_EC_P521_PUBLIC_KEY_AVX2_FEATURES: verified_garbage_cpu::Features = 
 /// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ec_p521_public_key_avx2(out: *mut [u8; 133], d: *const [u8; 66], scratch: *mut [u64; 1024]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ec_p521_public_key_avx2_adx(out: *mut [u8; 133], d: *const [u8; 66], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "SYnQSInxSIny"
 call {vg_p521_setup}
@@ -72,6 +72,49 @@ call {vg_ec_p521_public_key_out_adx}
         vg_p521_mul_base_avx2 = sym super::ec_p521::vg_p521_mul_base_avx2::vg_p521_mul_base_avx2,
         vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
         vg_ec_p521_public_key_out_adx = sym super::ec_p521::vg_ec_p521_public_key_out_adx::vg_ec_p521_public_key_out_adx,
+    )
+}
+
+/// The CPU features `vg_ec_p521_public_key_avx2` requires (`Artifact.features`).
+pub const VG_EC_P521_PUBLIC_KEY_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
+
+/// P-521 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (66 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
+///
+/// Contract: `VG.Spec.EcKey.Instance.publicKeyContract`. Constant time: only the pointers may affect timing, not the private key.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `out` must be valid for reads and writes of 133 bytes.
+/// * `d` must be valid for reads of 66 bytes.
+/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
+/// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
+/// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx` and `avx2` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_ec_p521_public_key_avx2(out: *mut [u8; 133], d: *const [u8; 66], scratch: *mut [u64; 1024]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "SYnQSInxSIny"
+call {vg_p521_setup}
+call {vg_p521_mul_base_avx2_noadx}
+.base64 "SItHQEiJhwgFAABIi0dISImHEAUAAEiLR1BIiYcYBQAASItHWEiJhyAFAABIi0dgSImHKAUAAEiLR2hIiYcwBQAASItHcEiJhzgFAABIi0d4SImHQAUAAEiLh4AAAABIiYdIBQAASIuHwAQAAEiJh1AFAABIi4fIBAAASImHWAUAAEiLh9AEAABIiYdgBQAASIuH2AQAAEiJh2gFAABIi4fgBAAASImHcAUAAEiLh+gEAABIiYd4BQAASIuH8AQAAEiJh4AFAABIi4f4BAAASImHiAUAAEiLhwAFAABIiYeQBQAAuAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAAMcBIiYfACAAAuAAAgABIiYfICAAAMcBIiYfQCAAAMcBIiYfYCAAAMcBIiYfgCAAAMcBIiYfoCAAAMcBIiYfwCAAA"
+call {vg_inv9}
+.base64 "SYn0vtAJAAC6MAQAALloCAAA"
+call {vg_p521_mul_mod_p}
+.base64 "TInmSYn0vhgKAAC60AkAALlgAQAA"
+call {vg_p521_mul_mod_p}
+.base64 "TInmSYn0vvAKAAC6eAQAALloCAAA"
+call {vg_p521_mul_mod_p}
+.base64 "TInmSYn0vlgMAAC68AoAALlgAQAA"
+call {vg_p521_mul_mod_p}
+.base64 "TInmSIuXQAkAAEgrl4gAAABIi5dICQAASBuXkAAAAEiLl1AJAABIG5eYAAAASIuXWAkAAEgbl6AAAABIi5dgCQAASBuXqAAAAEiLl2gJAABIG5ewAAAASIuXcAkAAEgbl7gAAABIi5d4CQAASBuXwAAAAEiLl4AJAABIG5fIAAAASBnASInFSIuXQAkAAEgLl0gJAABIC5dQCQAASAuXWAkAAEgLl2AJAABIC5doCQAASAuXcAkAAEgLl3gJAABIC5eACQAAMclIKdFIGdJIIepIi4egDAAASCHQSImHoAwAAEiLl8AEAABIC5fIBAAASAuX0AQAAEgLl9gEAABIC5fgBAAASAuX6AQAAEgLl/AEAABIC5f4BAAASAuXAAUAADHJSCnRSBnSSIuHoAwAAEgh0EiJh6AMAABIi4+gDAAAuAQAAABIIciIBkiLhxgKAABIIchID8hIiUY7SIuHIAoAAEghyEgPyEiJRjNIi4coCgAASCHISA/ISIlGK0iLhzAKAABIIchID8hIiUYjSIuHOAoAAEghyEgPyEiJRhtIi4dACgAASCHISA/ISIlGE0iLh0gKAABIIchID8hIiUYLSIuHUAoAAEghyEgPyEiJRgNIi4dYCgAASCHISInCSMHqCIhWAUiJwohWAkiLh1gMAABIIchID8hIiUZ9SIuHYAwAAEghyEgPyEiJRnVIi4doDAAASCHISA/ISIlGbUiLh3AMAABIIchID8hIiUZlSIuHeAwAAEghyEgPyEiJRl1Ii4eADAAASCHISA/ISIlGVUiLh4gMAABIIchID8hIiUZNSIuHkAwAAEghyEgPyEiJRkVIi4eYDAAASCHISInCSMHqCIhWQ0iJwohWREiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iNZCT4TIkcJEiNZCT4TIkcJEiNZCQISI1kJAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.p2align 6"#,
+        vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
+        vg_p521_mul_base_avx2_noadx = sym super::ec_p521::vg_p521_mul_base_avx2_noadx::vg_p521_mul_base_avx2_noadx,
+        vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
+        vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
     )
 }
 
@@ -153,6 +196,10 @@ pub(crate) mod vg_p521_mul_base;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_base_avx2.rs"]
 pub(crate) mod vg_p521_mul_base_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul_base_avx2_noadx.rs"]
+pub(crate) mod vg_p521_mul_base_avx2_noadx;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_base_ifma.rs"]
