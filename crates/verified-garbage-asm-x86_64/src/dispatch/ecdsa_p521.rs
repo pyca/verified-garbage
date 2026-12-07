@@ -6,7 +6,7 @@
 ///
 /// Contract: `VG.Spec.Ecdsa.Instance.verifyHashContract`. Every input is public: timing may depend on the pointers, `digest_len` and the contents of `public`, `digest` and `sig`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_ecdsa_p521_verify_ifma` if the CPU supports its features (`VG_ECDSA_P521_VERIFY_IFMA_FEATURES`); `vg_ecdsa_p521_verify_avx2` if the CPU supports its features (`VG_ECDSA_P521_VERIFY_AVX2_FEATURES`); or else `vg_ecdsa_p521_verify`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_ecdsa_p521_verify_ifma` if the CPU supports its features (`VG_ECDSA_P521_VERIFY_IFMA_FEATURES`); `vg_ecdsa_p521_verify_avx2_adx` if the CPU supports its features (`VG_ECDSA_P521_VERIFY_AVX2_ADX_FEATURES`); `vg_ecdsa_p521_verify_avx2` if the CPU supports its features (`VG_ECDSA_P521_VERIFY_AVX2_FEATURES`); or else `vg_ecdsa_p521_verify`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -35,6 +35,11 @@ pub unsafe fn vg_ecdsa_p521_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pub
             || cpu.contains(crate::ecdsa_p521::VG_ECDSA_P521_VERIFY_IFMA_FEATURES)
         {
             return crate::ecdsa_p521::vg_ecdsa_p521_verify_ifma;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::ecdsa_p521::VG_ECDSA_P521_VERIFY_AVX2_ADX_FEATURES) }
+            || cpu.contains(crate::ecdsa_p521::VG_ECDSA_P521_VERIFY_AVX2_ADX_FEATURES)
+        {
+            return crate::ecdsa_p521::vg_ecdsa_p521_verify_avx2_adx;
         }
         if const { verified_garbage_cpu::target_contains(crate::ecdsa_p521::VG_ECDSA_P521_VERIFY_AVX2_FEATURES) }
             || cpu.contains(crate::ecdsa_p521::VG_ECDSA_P521_VERIFY_AVX2_FEATURES)

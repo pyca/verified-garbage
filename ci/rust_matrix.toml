@@ -192,7 +192,9 @@ arch = "x86_64"
 # scalar BlockMix: the base (`none`), and with SHA-256's SHA extensions and
 # AVX2 code on Zen 5, which never chooses the SSE2 BlockMix's instances
 # (`sha,ssse3,zen5`, `avx,avx2,bmi1,bmi2,zen5`); and the SSE2 BlockMix with
-# SHA-256's baseline code (`aes,ssse3`).
+# SHA-256's baseline code (`aes,ssse3`). And P-384's and P-521's baseline
+# code (`none`), which every runner and SDE chip with AVX2 chooses against
+# no longer, once their AVX2 implementations without ADX are listed.
 # No line is unrestricted: the `rust` job's x86-64 Linux entry runs every
 # test on a runner of the same pool, with the same detection (CPUID, which
 # needs no `std`). The pool's CPUs differ (with AVX-512 and AVX512_IFMA or
@@ -203,7 +205,7 @@ arch = "x86_64"
 chip = "native"
 arch = "x86_64"
 runs = """
-none | sm4_gcm scrypt
+none | sm4_gcm scrypt p384 p521
 aes,ssse3 | aes_gcm cmac aes_ccm aes_siv aes_ocb aes_ecb aes_cbc aes_ofb aes_cfb aes_cfb8 aes_ctr aes_xts zeroize scrypt cpu
 pclmulqdq,ssse3 | aes_gcm sm4_gcm cpu
 aes,pclmulqdq,ssse3 | aes_gcm aes_xts chacha20 cpu
@@ -281,8 +283,10 @@ avx,avx2,avx512bw,avx512f,avx512vl | mldsa cpu
 # AVX2, but not AVX-512F or ADX (SHA-3, SHAKE and ML-DSA's `pk_tr`
 # with the scalar Keccak-f[1600]); AES-NI and PCLMULQDQ with AVX, but
 # not VAES or VPCLMULQDQ (RSAES-PKCS1-v1_5 decryption and RSASSA-PSS
-# with the hash functions' AVX2 code and RSA's baseline code, and
-# P-256, P-384 and P-521 with their baseline multiplications). RSA's
+# with the hash functions' AVX2 code and RSA's baseline code, P-256
+# and P-384 with their baseline multiplications, and P-521's ECDH and
+# verification with AVX2 without ADX, `vg_ecdh_p521_avx2` and
+# `vg_ecdsa_p521_verify_avx2`). RSA's
 # baseline arithmetic runs in full on p4p, so the small RSA groups that
 # reach each hash's implementation run here.
 [[cpu]]
