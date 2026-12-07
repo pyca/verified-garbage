@@ -11,15 +11,39 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_norm_lt_avx2() {
     core::arch::naked_asm!(
-        r#".base64 "ifaB/gHgfwA="
+        r#"mov esi, esi
+cmp esi, 8380417
 jb 20f
-.base64 "vgHgfwA="
+mov esi, 8380417
 20:
-.base64 "ifDEYfluwMRCfVjAuAHgfwAp8MRh+W7IxEJ9WMm4/////8Rh+W7QxEJ9WNK5IAAAAA=="
+mov eax, esi
+vmovq xmm8, rax
+vpbroadcastd zmm8, xmm8
+mov eax, 8380417
+sub eax, esi
+vmovq xmm9, rax
+vpbroadcastd zmm9, xmm9
+mov eax, -1
+vmovq xmm10, rax
+vpbroadcastd zmm10, xmm10
+mov ecx, 16
 21:
-.base64 "xf5vB8TBffrIxbX60MX168rFLdvRSIPHIEiD6QE="
+vmovdqu32 zmm0, ZMMWORD PTR [rdi]
+vpsubd zmm1, zmm0, zmm8
+vpsubd zmm2, zmm9, zmm0
+vpord zmm1, zmm1, zmm2
+vpandd zmm10, zmm10, zmm1
+add rdi, 64
+sub rcx, 1
 jne 21b
-.base64 "xMEtcuIfxMF918LF+HdIg8ABSMHoIMM="
+vextracti64x4 ymm1, zmm10, 1
+vpand ymm10, ymm10, ymm1
+vpsrad ymm10, ymm10, 31
+vpmovmskb eax, ymm10
+vzeroupper
+add rax, 1
+shr rax, 32
+ret
 .p2align 6"#,
     )
 }
