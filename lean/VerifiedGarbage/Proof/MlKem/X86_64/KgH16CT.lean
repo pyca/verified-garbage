@@ -999,7 +999,7 @@ theorem pa_off (s : State) (o d : Nat) : pa s (sc o) + BitVec.ofNat 64 d = pa s 
 /-- After `G(d ‖ k)`, the outputs of `PRF₂` from `PRF₂(σ, 2)` on, and the
 polynomials of `s ‖ e` from 2 to `n`. -/
 structure KN (K : Kem16) (n : Nat) (σ s : State) : Prop where
-  kc : KC σ s
+  kc : KC K.L σ s
   rho : bytesAt s.mem (pa s (sc oG)) 32 = rhoK K.L σ
   sig : bytesAt s.mem (pa s sigP) 32 = KPke.kgSigma K.L.p (kgD σ)
   sb : bytesAt s.mem (pa s (sc oSB)) 32 = rhoK K.L σ
@@ -1021,7 +1021,7 @@ def hAbs : Nat → Nat
 
 /-- Before row `i` of `t̂`, with the first `e` entries of `Â` sampled. -/
 structure KH (K : Kem16) (V : KgRep) (σ : State) (i e : Nat) (s : State) : Prop where
-  kc : KC σ s
+  kc : KC K.L σ s
   rho : bytesAt s.mem (pa s (sc oG)) 32 = rhoK K.L σ
   sb : bytesAt s.mem (pa s (sc oSB)) 32 = rhoK K.L σ
   sh : ∀ j < 3, V.S s.mem (pa s (shP j)) (KPke.kgS K.L.p (kgD σ) j)
@@ -1043,7 +1043,7 @@ theorem KgRep.keepE (V : KgRep) {rbs wbs : List (Reg × Nat)} {us : List (Ptr ×
 
 /-- What holds of the regions besides `Â`, `ek` and the sponge, from `ê[i]` on. -/
 structure KS (K : Kem16) (V : KgRep) (σ : State) (i : Nat) (s : State) : Prop where
-  kc : KC σ s
+  kc : KC K.L σ s
   rho : bytesAt s.mem (pa s (sc oG)) 32 = rhoK K.L σ
   sb : bytesAt s.mem (pa s (sc oSB)) 32 = rhoK K.L σ
   sh : ∀ j < 3, V.S s.mem (pa s (shP j)) (KPke.kgS K.L.p (kgD σ) j)
@@ -1530,13 +1530,19 @@ theorem stateAt_of_bytes {m m' : Mem} {p q : Addr} (h : bytesAt m p 200 = bytesA
     have := congrArg (fun l => l[i]?) h
     simpa [bytesAt, List.getElem?_map, List.getElem?_range hi] using this
 
+/-- What the tail writes: `ρ` to `ek`, `ek` to `dk`, the sponge's state,
+`H(ek)` and `z`. -/
+abbrev tailWs (L : Kem) : List (Ptr × Nat) :=
+  [((.r12, 384 * L.k), 32)] ++ ([((.r13, 384 * L.k), L.ekLen)] ++ ([(sc 0, 200)] ++ (finW₃ L ++ finW₄ L)))
+
 section
 variable {K : Kem16} {V : KgRep} {M : KMul} (W : KgH16Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
 include W hp
 
-/-- `ρ` to `ek`, `ek` to `dk`, `H(ek)` from the sponge's state, and `z`. -/
-theorem tail_ok {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) {s : State} (h : KH K V σ 3 9 s) (ho : allOk K.L.k (rhoK K.L σ) 9) :
-    WP isa (tail K kc) s (KFin K.L σ) := by
+/-- `ρ` to `ek`, `ek` to `dk`, `H(ek)` from the sponge's state, and `z`,
+writing `tailWs`. -/
+theorem tail_okP {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) {s : State} (h : KH K V σ 3 9 s) (ho : allOk K.L.k (rhoK K.L σ) 9) :
+    WP isa (tail K kc) s fun s' => KFin K.L σ s' ∧ PPost s s' (tailWs K.L) := by
   subst hP
   have k3 := W.k3
   have hek := W.ek
@@ -1622,7 +1628,8 @@ theorem tail_ok {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Per
     Wb.f₄) fun s₇ ⟨hP₇, hb₇⟩ => ?_
   obtain k₇ := k₆.step Wb hp hP₇.b Wb.f₄K
   rw [k₆.z] at hb₇
-  refine ⟨k₇, ?_, ?_, ?_⟩
+  refine ⟨⟨k₇, ?_, ?_, ?_⟩, PPost.app hP₁ (PPost.app hP₂ (PPost.app hP₃ (PPost.app hP₃₆ hP₇ (by simp [calleeSaved]))
+    (by simp [calleeSaved])) (by simp [calleeSaved])) (by simp [calleeSaved])⟩
   · rw [hP₇.cs .r15 (by decide), hP₃₆.cs .r15 (by decide), hP₃.cs .r15 (by decide), hP₂.cs .r15 (by decide),
       hP₁.cs .r15 (by decide), h15]
   · rw [L₆.keepBytes hP₇.b Wb.f₄E, L₃.keepBytes hP₃₆.b Wb.f₃E, hek]; exact ek₃
@@ -1646,6 +1653,10 @@ theorem tail_ok {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Per
         List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ hw)))]
     obtain hdk : bytesAt s.mem (pa s (.r13, 0)) (384 * K.L.k) = KPke.dkPKE K.L.p (kgD σ) := by rw [k3]; exact h.dk
     rw [hdk]
+
+theorem tail_ok {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) {s : State} (h : KH K V σ 3 9 s) (ho : allOk K.L.k (rhoK K.L σ) 9) :
+    WP isa (tail K kc) s (KFin K.L σ) :=
+  WP.mono (tail_okP W hp P hP h ho) fun _ h => h.1
 
 end
 
@@ -1677,7 +1688,7 @@ end
 /-- From the noise on, before the transforms: `ρ`, `σ` and the polynomials
 of `s ‖ e` from 2 on. -/
 structure KM (K : Kem16) (σ s : State) : Prop where
-  kc : KC σ s
+  kc : KC K.L σ s
   rho : bytesAt s.mem (pa s (sc oG)) 32 = rhoK K.L σ
   sig : bytesAt s.mem (pa s sigP) 32 = KPke.kgSigma K.L.p (kgD σ)
   sb : bytesAt s.mem (pa s (sc oSB)) 32 = rhoK K.L σ
@@ -1856,11 +1867,12 @@ theorem nttG_ok (hK : KgRowsOk V K.L M) {s : State} (h : KG K σ 2 true s) : WP 
   · rw [EkF.stateAt_keep L₀ hP.b (by rw [k3]; exact hr (hsP K, 200) (List.mem_append_right _ (List.mem_singleton_self _)))]
     exact h.hs rfl
 
-/-- The rows, and the tail if every `SampleNTT` succeeded. -/
-theorem rows_ok (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b)
-    {p : Prog isa} (hpb : v.callee.batchP16 = some p) {s : State} (h : KN K 6 σ s) :
-    WP isa (rows K v.callee b p) s (KEnd K.L σ) := by
-  unfold rows
+/-- The rows, and `fin` after the last one (`hl`). -/
+theorem rowsThen_ok (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b)
+    {p : Prog isa} (hpb : v.callee.batchP16 = some p) {fin : Prog isa} {Q : State → Prop}
+    (hl : ∀ s, KH K V σ 2 9 s → WP isa (ifOk (.seq (rowAt K v.callee.mul 2) fin)) s Q) {s : State} (h : KN K 6 σ s) :
+    WP isa (rowsThen K v.callee b p fin) s Q := by
+  unfold rowsThen
   refine WP.seq (WP.mono (frag0_ok W hp v hpb h) fun s₁ h₁ => ?_)
   refine WP.seq (WP.mono (hzG_ok W hp h₁) fun s₂ h₂ => ?_)
   refine WP.seq (WP.mono (cbdP_ok W hp v.arith (N := 0) (by decide) h₂) fun s₃ h₃ => ?_)
@@ -1869,7 +1881,13 @@ theorem rows_ok (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul) {b : Nat �
   refine WP.seq (WP.mono (rowIf_ok W hp hK (i := 0) (by decide) h₅) fun s₆ h₆ => ?_)
   refine WP.seq (WP.mono (frag_ok W hp v hb (i := 1) (by decide) h₆) fun s₇ h₇ => ?_)
   refine WP.seq (WP.mono (rowIf_ok W hp hK (i := 1) (by decide) h₇) fun s₈ h₈ => ?_)
-  exact WP.seq (WP.mono (frag_ok W hp v hb (i := 2) (by decide) h₈) fun s₉ h₉ => last_ok W hp hK v.keccak v.hkeccak h₉)
+  exact WP.seq (WP.mono (frag_ok W hp v hb (i := 2) (by decide) h₈) fun s₉ h₉ => hl s₉ h₉)
+
+/-- The rows, and the tail if every `SampleNTT` succeeded. -/
+theorem rows_ok (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b)
+    {p : Prog isa} (hpb : v.callee.batchP16 = some p) {s : State} (h : KN K 6 σ s) :
+    WP isa (rows K v.callee b p) s (KEnd K.L σ) :=
+  rowsThen_ok W hp v hK hb hpb (fun _ h₉ => last_ok W hp hK v.keccak v.hkeccak h₉) h
 
 end
 
@@ -2172,7 +2190,7 @@ theorem KH.redRow {σ s : State} {i : Nat} (hi : i < 3) (h : KH K V σ i (3 * i 
   · rw [pa_off]; exact h.sh j (by omega_using [k3, hj])
 
 /-- The last 504 bytes of `ek` absorbed, `H(ek)` and the rest of the keys, from the pointers. -/
-theorem tail_trL (T : KgH16T K) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) : RelCT isa (LRel kgR (kgW K.L)) (tail K kc) fun _ _ => True := by
+theorem tail_trLR (T : KgH16T K) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) : RelCT isa (LRel kgR (kgW K.L)) (tail K kc) (LRel kgR (kgW K.L)) := by
   subst hP
   have Wb := W.toKgWfB
   have hek := W.ek
@@ -2205,7 +2223,12 @@ theorem tail_trL (T : KgH16T K) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof
   refine RelCT.seq (LRel.step (kgB_bases K.L) (RelCT.mono (ksqzWith_tr P hna) (fun x y h =>
       ⟨KSqzH.of h.1 hsq hrate, KSqzH.of h.2.1 hsq hrate, h.eq (kChk_in hk), h.eq hin, h.2.2.2⟩) fun _ _ _ => trivial)
     fun x Lx => WP.mono (ksqzWith_ok P hna (KSqzH.of Lx hsq hrate)) fun _ h => ⟨_, h.1⟩) ?_
-  exact trK W t₄
+  exact LRel.step (kgB_bases K.L) (trK W t₄) fun x Lx =>
+    WP.mono (copy_okL Lx (dst := (.r13, 384 * K.L.k + K.L.ekLen + 32)) (src := (.rbp, 32)) (n := 32) (by decide) Wb.f₄)
+      fun _ h => ⟨_, h.1⟩
+
+theorem tail_trL (T : KgH16T K) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) : RelCT isa (LRel kgR (kgW K.L)) (tail K kc) fun _ _ => True :=
+  RelCT.mono (tail_trLR W T P hP) (fun _ _ h => h) fun _ _ _ => trivial
 
 end
 
@@ -2263,10 +2286,14 @@ theorem lastIf_tr (hK : KgRowsOk V K.L M) (T : KgH16T K) {kc : Impl.Sha3.X86_64.
   ifOk_tr (fun _ _ h => r15_eq (i := 2) h) (RelCT.seq (rowL_tr W hK (i := 2) (by decide)) (tail_trL W T P hP))
     fun _ _ _ => trivial
 
-theorem rows_tr (T : KgH16T K) (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul) {b : Nat → Prog isa}
-    (hb : v.callee.batchHM16 = some b) {p : Prog isa} (hpb : v.callee.batchP16 = some p) :
-    RelCT isa (R K.L (KN K 6)) (KeyGenH16.rows K v.callee b p) (R K.L (KEnd K.L)) := by
-  unfold KeyGenH16.rows
+/-- The rows, and `fin` after the last one (`hl`, `ht`). -/
+theorem rowsThen_tr (T : KgH16T K) (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul) {b : Nat → Prog isa}
+    (hb : v.callee.batchHM16 = some b) {p : Prog isa} (hpb : v.callee.batchP16 = some p) {fin : Prog isa}
+    {Q : State → State → Prop}
+    (hl : ∀ σ s, (keyGenK K.L).pre σ → KH K V σ 2 9 s → WP isa (ifOk (.seq (rowAt K v.callee.mul 2) fin)) s (Q σ))
+    (ht : RelCT isa (R K.L fun σ s => KH K V σ 2 9 s) (ifOk (.seq (rowAt K v.callee.mul 2) fin)) fun _ _ => True) :
+    RelCT isa (R K.L (KN K 6)) (KeyGenH16.rowsThen K v.callee b p fin) (R K.L Q) := by
+  unfold KeyGenH16.rowsThen
   refine RelCT.seq (relInv (I' := fun σ s => KG K σ 0 false s)
     (fun σ s hp hs => frag0_ok W hp v hpb hs) (frag0_tr W T v hpb)) ?_
   refine RelCT.seq (relInv (I' := fun σ s => KG K σ 0 true s) (fun σ s hp hs => hzG_ok W hp hs) (hzG_tr W T)) ?_
@@ -2284,7 +2311,12 @@ theorem rows_tr (T : KgH16T K) (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.m
     (fun σ s hp hs => rowIf_ok W hp hK (i := 1) (by decide) hs) (rowIf_tr W hK (i := 1) (by decide))) ?_
   refine RelCT.seq (relInv (I' := fun σ s => KH K V σ 2 9 s)
     (fun σ s hp hs => frag_ok W hp v hb (i := 2) (by decide) hs) (frag_tr W T v hb (i := 2) (by decide))) ?_
-  exact relInv (I' := KEnd K.L) (fun σ s hp hs => last_ok W hp hK v.keccak v.hkeccak hs) (lastIf_tr W hK T v.keccak v.hkeccak)
+  exact relInv (I' := Q) hl ht
+
+theorem rows_tr (T : KgH16T K) (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul) {b : Nat → Prog isa}
+    (hb : v.callee.batchHM16 = some b) {p : Prog isa} (hpb : v.callee.batchP16 = some p) :
+    RelCT isa (R K.L (KN K 6)) (KeyGenH16.rows K v.callee b p) (R K.L (KEnd K.L)) :=
+  rowsThen_tr W T v hK hb hpb (fun _ _ hp hs => last_ok W hp hK v.keccak v.hkeccak hs) (lastIf_tr W hK T v.keccak v.hkeccak)
 
 end
 
@@ -2298,7 +2330,7 @@ theorem kemKeyGenH16_ct {K : Kem16} {V : KgRep} (v : Sample4Impl) (hK : KgRowsOk
   have Wb := W.toKgWfB
   refine relStart (Q := fun _ _ => True) ?_
   unfold kemKeyGenH16
-  refine RelCT.seq (relInv (I' := fun σ s => KC σ s ∧ s.gpr .r15 = 1)
+  refine RelCT.seq (relInv (I' := fun σ s => KC K.L σ s ∧ s.gpr .r15 = 1)
     (fun σ s hp hs => by subst hs; exact pro_ok Wb hp) pro_tr) ?_
   refine RelCT.seq (relInv (I' := fun σ s => KA K.L σ s ∧ s.gpr .r15 = 1)
     (fun σ s hp hs => gRho_ok v.keccak v.hkeccak Wb hp hs.1 hs.2) (gRho_tr Wb v.keccak v.hkeccak)) ?_

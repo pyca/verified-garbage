@@ -162,7 +162,7 @@ end
 /-!
 # ML-KEM-768 on x86-64: byte stores, copies, and the calls of `SampleNTT`
 
-In a layout: a byte store (`setB_okL`), a copy (`copy_okL`), and the entry
+In a layout: a byte store (`setB_okL`), a word store (`setW_okL`), a copy (`copy_okL`), and the entry
 `Â[i, j]` of the matrix, `SampleNTT(ρ ‖ j ‖ i)` with `ρ` at `SB`
 (`sampleIJ_ok`, `sampleIJ_tr`), which changes `r15` (so what it leaves is
 `PostB`, not `Post`).
@@ -215,6 +215,27 @@ theorem setB_okL {s : State} (L : Lay rbs wbs s) {p : Ptr} {v : Nat} (hr : p.1 �
   refine WP.mono (setB_ok p v hr hv s hw) fun s' ⟨hm, k⟩ => ⟨post_of_keep k (by decide) ?_, ?_⟩
   · rw [hm]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
   · rw [hm, bytesAt_one, writeW8_apply, ifp rfl]
+
+/-! ## A word -/
+
+/-- The 8 bytes of the word 1, least significant first. -/
+theorem bytesAt_writeW_one (m : Mem) (a : Addr) :
+    bytesAt (m.writeW a (BitVec.ofNat 64 1)) a 8 = [1, 0, 0, 0, 0, 0, 0, 0] := by
+  refine List.ext_getElem? fun i => ?_
+  by_cases hi : i < 8
+  · rw [bytesAt, List.getElem?_map, List.getElem?_range hi, Option.map_some, Mem.writeW, Mem.write,
+      BitVec.add_comm a, BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hi]), ite_eq_left hi]
+    exact (by decide : ∀ i < 8, some ((BitVec.setWidth (8 * (64 / 8)) (BitVec.ofNat 64 1)).extractLsb' (8 * i) 8) =
+      ([1, 0, 0, 0, 0, 0, 0, 0] : List Byte)[i]?) i hi
+  · rw [List.getElem?_eq_none (by simp only [bytesAt, List.length_map, List.length_range]; omega_using [hi]),
+      List.getElem?_eq_none (by simp only [List.length_cons, List.length_nil]; omega_using [hi])]
+
+theorem setW_okL {s : State} (L : Lay rbs wbs s) {p : Ptr} (hr : p.1 ≠ .rax) (hc : inB wbs p 8 = true) :
+    WP isa (.block (setW p 1)) s fun s' => PPost s s' [(p, 8)] ∧ bytesAt s'.mem (pa s p) 8 = [1, 0, 0, 0, 0, 0, 0, 0] := by
+  have hw : InRegions s.wr (pa s p) 8 := L.cW hc _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
+  refine WP.mono (setW_ok p 1 hr (by decide) s hw) fun s' ⟨hm, k⟩ => ⟨post_of_keep k (by decide) ?_, ?_⟩
+  · rw [hm]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  · rw [hm, bytesAt_writeW_one]
 
 /-! ## A copy -/
 

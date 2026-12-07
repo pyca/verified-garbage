@@ -209,29 +209,29 @@ theorem _root_.VG.Proof.MlKem.AArch64.Hybrid.MT3.callEntry {s₀ s : State} (h :
 
 /-- **A pair computing PRF outputs** `N₀`, …, `N₀ + m - 1`. -/
 theorem paired_stepP_link {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L s₀) {mA : Mem} {ρ : List Byte}
-    {i N₀ m : Nat} (he : 2 * i + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 12) (hm : m ≤ 3)
-    (h : PInvW true P L s₀ mA ρ (2 * i) N₀ s) (tb : MT3 P L s₀ s) :
-    WP isa (Impl.MlKem.AArch64.Kem16P.pairP sha3 SB SS AH RB (TP P) P (2 * i) N₀ m) s fun t =>
-      PInvW true P L s₀ mA ρ (2 * i + 2) (N₀ + m) t ∧ MT3 P L s₀ t ∧ t.gpr .x30 = s.gpr .x30 := by
+    {e N₀ m : Nat} (he : e + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 12) (hm : m ≤ 3)
+    (h : PInvW true P L s₀ mA ρ e N₀ s) (tb : MT3 P L s₀ s) :
+    WP isa (Impl.MlKem.AArch64.Kem16P.pairP sha3 SB SS AH RB (TP P) P e N₀ m) s fun t =>
+      PInvW true P L s₀ mA ρ (e + 2) (N₀ + m) t ∧ MT3 P L s₀ t ∧ t.gpr .x30 = s.gpr .x30 := by
   have hw := hp.wf
   obtain hbo : Impl.MlKem.AArch64.Kem16P.bufOff (TP P) (N₀ + 2) < 65536 := by
     simp only [Impl.MlKem.AArch64.Kem16P.bufOff]; lom
   rw [pairP_iff]
   have hf := hw.facts
   have hkk : P.k * P.k ≤ 16 := hf.2.2.1
-  obtain hoa : AH + 1024 * (2 * i) < 65536 := by simp only [KEM.AH]; omega_using [he, hkk]
-  obtain hob : AH + 1024 * (2 * i + 1) < 65536 := by simp only [KEM.AH]; omega_using [he, hkk]
+  obtain hoa : AH + 1024 * e < 65536 := by simp only [KEM.AH]; omega_using [he, hkk]
+  obtain hob : AH + 1024 * (e + 1) < 65536 := by simp only [KEM.AH]; omega_using [he, hkk]
   have hk1 : 0 < P.k := hf.1
   obtain hk2 : P.k ≤ 256 := by omega_using [hf.2.1]
   obtain pin := pair_input (L := L) hp he h.b.kb tb.t
   obtain hin := prf_input hp hk he hN h.b.kb tb
-  refine WP.mono_syms (pairPCode_ok (sha3 := sha3) P RB (TP P) (a := 2 * i) (m := m) (by omega_arith) hbo (by decide) (by decide)
+  refine WP.mono_syms (pairPCode_ok (sha3 := sha3) P RB (TP P) (a := e) (m := m) (by omega_arith) hbo (by decide) (by decide)
     hoa hob pin hin rfl (by decide) rfl (Hybrid.x24_bit h.b)) fun t ht sy => ?_
   obtain post := ht.outcome hk1 hk2
   have seed {j : Nat} : Paired.seedBytes s.mem (sA L s₀ SB) j P.k = matSeed ρ (j / P.k) (j % P.k) := by
     simp only [Paired.seedBytes, h.b.rho, matSeed]
   rw [seed, seed] at post
-  obtain fr : Frame (pairWritesM P L s₀ (2 * i) N₀) s.mem t.mem := by
+  obtain fr : Frame (pairWritesM P L s₀ e N₀) s.mem t.mem := by
     obtain f := post.frame; rw [h.b.kb.sp] at f; exact f
   refine ⟨⟨BInvW.pairedP hp hk he hN h.b post, h.fr.trans (fr.sub (pairM_sub he hN)), fun N hN' => ?_⟩, ?_, post.keep.get .x30⟩
   · by_cases hlt : N < N₀
@@ -258,18 +258,18 @@ theorem paired_stepP_link {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L 
 
 /-- **A pair computing PRF outputs** `N₀`, …, `N₀ + m - 1`. -/
 theorem paired_stepP {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L s₀) {mA : Mem} {ρ : List Byte}
-    {i N₀ m : Nat} (he : 2 * i + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 12) (hm : m ≤ 3)
-    (h : PInvW true P L s₀ mA ρ (2 * i) N₀ s) (tb : MT3 P L s₀ s) :
-    WP isa (Impl.MlKem.AArch64.Kem16P.pairP sha3 SB SS AH RB (TP P) P (2 * i) N₀ m) s fun t =>
-      PInvW true P L s₀ mA ρ (2 * i + 2) (N₀ + m) t ∧ MT3 P L s₀ t :=
+    {e N₀ m : Nat} (he : e + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 12) (hm : m ≤ 3)
+    (h : PInvW true P L s₀ mA ρ e N₀ s) (tb : MT3 P L s₀ s) :
+    WP isa (Impl.MlKem.AArch64.Kem16P.pairP sha3 SB SS AH RB (TP P) P e N₀ m) s fun t =>
+      PInvW true P L s₀ mA ρ (e + 2) (N₀ + m) t ∧ MT3 P L s₀ t :=
   WP.mono (paired_stepP_link (sha3 := sha3) hp hk he hN hm h tb) fun _ ht => ⟨ht.1, ht.2.1⟩
 
 /-- **A pair computing PRF outputs** `N₀`, …, `N₀ + m - 1`. -/
 theorem paired_stepP_call {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L s₀) {mA : Mem} {ρ : List Byte}
-    {i N₀ m : Nat} (he : 2 * i + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 12) (hm : m ≤ 3)
-    (h : PInvW true P L s₀ mA ρ (2 * i) N₀ s) (tb : MT3 P L s₀ s) :
-    WP isa (Impl.MlKem.AArch64.Kem16P.pairPCall sha3 SB SS AH RB (TP P) P (2 * i) N₀ m) s fun t =>
-      PInvW true P L s₀ mA ρ (2 * i + 2) (N₀ + m) t ∧ MT3 P L s₀ t := by
+    {e N₀ m : Nat} (he : e + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 12) (hm : m ≤ 3)
+    (h : PInvW true P L s₀ mA ρ e N₀ s) (tb : MT3 P L s₀ s) :
+    WP isa (Impl.MlKem.AArch64.Kem16P.pairPCall sha3 SB SS AH RB (TP P) P e N₀ m) s fun t =>
+      PInvW true P L s₀ mA ρ (e + 2) (N₀ + m) t ∧ MT3 P L s₀ t := by
   obtain ⟨tr, t, he, hi, ht, h30⟩ := paired_stepP_link (sha3 := sha3) hp hk he hN hm h.callEntry tb.callEntry
   obtain hr : isa.ret s.callEntry t = some t := by
     simp only [isa, ret, h30, ite_true]

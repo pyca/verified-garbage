@@ -46,10 +46,6 @@ structure EncPtr (L : Layout) (s₀ : State) (kE eo kC co : Nat) (v : BitVec 64)
   x19 : s₀.gpr .x19 = kA s₀ (L.slot kE) + BitVec.ofNat 64 eo
   x24 : v = kA s₀ (L.slot kC) + BitVec.ofNat 64 co
 
-/-- `Â` as the matrix left it in `mB`, with 16-bit coefficients (`w16`) or 32-bit ones. -/
-abbrev aMW (w16 : Bool) (P : KemLay) (L : Layout) (s₀ : State) (mB : Mem) (i j : Nat) : Poly :=
-  polyAtW (cw w16) mB (sA L s₀ (aOff P i j))
-
 /-- All that `K-PKE.Encrypt` writes: the Keccak state and working space,
 `N`, `scratch` past `r ‖ N` and `K'` and `K̄`, the stack below the stack
 pointer, and the ciphertext. -/
@@ -57,19 +53,41 @@ abbrev encW (P : KemLay) (L : Layout) (s₀ : State) (kC co : Nat) : List Region
   [R (kA s₀) L.sc 0 840, R (kA s₀) L.sc (RB + 32) 1, R (kA s₀) L.sc PB (SV P - PB), below s₀.sp 16,
     R (kA s₀) (L.slot kC) co P.ctLen]
 
-/-- After `ŷ[j]` for `j < nY` and `u[i]` for `i < nU`, from memory `mE`, with `Â` and `ŷ`
+/-- Where `Â` is: entry `(i, j)` at `pos i j`, every entry within `reg`. -/
+structure MatLoc where
+  pos : Nat → Nat → Addr
+  reg : Region
+
+/-- `Â` in its slots of `scratch`, where the matrix samples it. -/
+abbrev sM (P : KemLay) (L : Layout) (s₀ : State) : MatLoc :=
+  ⟨fun i j => sA L s₀ (aOff P i j), R (kA s₀) L.sc AH (1024 * (P.k * P.k))⟩
+
+/-- `Â` at `M`, with 16-bit coefficients (`w16`) or 32-bit ones: every entry's
+coefficients within `M.reg`, which the function may read, and `M` either
+`Â`'s slots of `scratch` or apart from all that the encryption and the
+function may write. -/
+structure MatOk (w16 : Bool) (P : KemLay) (L : Layout) (s₀ : State) (kC co : Nat) (M : MatLoc) : Prop where
+  sub : ∀ i < P.k, ∀ j < P.k, Region.Sub (coeffRegion w16 (M.pos i j)) M.reg
+  cov : ∀ i < P.k, ∀ j < P.k, Covers [coeffRegion w16 (M.pos i j)] (s₀.rd ++ s₀.wr)
+  apart : M = sM P L s₀ ∨ (∀ r ∈ encW P L s₀ kC co, M.reg.Disjoint r) ∧ ∀ r ∈ s₀.wr, M.reg.Disjoint r
+
+/-- `Â` as `mB` holds it at `M`, with 16-bit coefficients (`w16`) or 32-bit ones. -/
+abbrev aMW (w16 : Bool) (M : MatLoc) (mB : Mem) (i j : Nat) : Poly := polyAtW (cw w16) mB (M.pos i j)
+
+/-- After `ŷ[j]` for `j < nY` and `u[i]` for `i < nU`, from memory `mE`, with `Â` at `M` and `ŷ`
 stored with 16-bit coefficients (`w16`) or 32-bit ones. -/
-structure EInvW (w16 : Bool) (P : KemLay) (L : Layout) (s₀ : State) (kC co : Nat) (mE mB : Mem)
+structure EInvW (w16 : Bool) (P : KemLay) (L : Layout) (s₀ : State) (M : MatLoc) (kC co : Nat) (mE mB : Mem)
     (v : BitVec 64) (rv mv : List Byte) (nY nU : Nat) (s : State) : Prop where
   kb : KB P L s₀ s
   x24 : s.gpr .x24 = v
   r : bytesAt s.mem (sA L s₀ RB) 32 = rv
   m : bytesAt s.mem (sA L s₀ MB) 32 = mv
-  a : ∀ i < P.k, ∀ j < P.k, ReducedW (cw w16) s.mem (sA L s₀ (aOff P i j)) ∧
-    polyAtW (cw w16) s.mem (sA L s₀ (aOff P i j)) = aMW w16 P L s₀ mB i j
+  ok : MatOk w16 P L s₀ kC co M
+  a : ∀ i < P.k, ∀ j < P.k, ReducedW (cw w16) s.mem (M.pos i j) ∧
+    polyAtW (cw w16) s.mem (M.pos i j) = aMW w16 M mB i j
   y : ∀ j < nY, PolyIsW (cw w16) s.mem (sA L s₀ (yOff P j)) (encY rv j)
   u : ∀ i < nU, bytesAt s.mem (kA s₀ (L.slot kC) + BitVec.ofNat 64 (co + 32 * P.du * i)) (32 * P.du) =
-    compressEncode P.du (KPke.encU P.params (aMW w16 P L s₀ mB) rv i)
+    compressEncode P.du (KPke.encU P.params (aMW w16 M mB) rv i)
   fr : Frame (encW P L s₀ kC co) mE s.mem
 
 /-- A region apart from what `EInvW` describes. -/
@@ -78,19 +96,48 @@ def Far (P : KemLay) (L : Layout) (s₀ : State) (kC co nY nU : Nat) (r : Region
     (R (kA s₀) L.sc AH (1024 * (P.k * P.k))).Disjoint r ∧ (R (kA s₀) L.sc (YH P) (1024 * nY)).Disjoint r ∧
     (R (kA s₀) (L.slot kC) co (32 * P.du * nU)).Disjoint r ∧ ∃ r' ∈ encW P L s₀ kC co, Region.Sub r r'
 
-theorem EInvW.frame {w16 : Bool} {s₀ : State} (hp : Pre P L s₀) {kC co : Nat} {mE mB : Mem} {v : BitVec 64}
-    {rv mv : List Byte} {nY nU : Nat} {s s' : State} (h : EInvW w16 P L s₀ kC co mE mB v rv mv nY nU s)
-    (hk : KB P L s₀ s') (hx : s'.gpr .x24 = s.gpr .x24) {W : List Region} (hf : Frame W s.mem s'.mem)
-    (hW : ∀ r ∈ W, Far P L s₀ kC co nY nU r) : EInvW w16 P L s₀ kC co mE mB v rv mv nY nU s' := by
+/-- `Â` at `M` is apart from what is `Far`. -/
+theorem MatOk.far {w16 : Bool} {s₀ : State} {kC co : Nat} {M : MatLoc} (h : MatOk w16 P L s₀ kC co M)
+    {nY nU : Nat} {r : Region} (hr : Far P L s₀ kC co nY nU r) {i j : Nat} (hi : i < P.k) (hj : j < P.k) :
+    (coeffRegion w16 (M.pos i j)).Disjoint r := by
+  rcases h.apart with e | e
+  · subst e; exact hr.2.2.1.sub_left (h.sub i hi j hj)
+  · obtain ⟨r', hr', hs⟩ := hr.2.2.2.2.2
+    exact ((e.1 r' hr').sub_right hs).sub_left (h.sub i hi j hj)
+
+/-- `Â` at `M` is apart from what the function may write, but `Â`'s slots of `scratch`. -/
+theorem MatOk.wr {w16 : Bool} {s₀ : State} {kC co : Nat} {M : MatLoc} (h : MatOk w16 P L s₀ kC co M)
+    {r : Region} (hc : Covers [r] s₀.wr) (hs : (R (kA s₀) L.sc AH (1024 * (P.k * P.k))).Disjoint r)
+    {i j : Nat} (hi : i < P.k) (hj : j < P.k) : (coeffRegion w16 (M.pos i j)).Disjoint r := by
+  rcases h.apart with e | e
+  · subst e; exact hs.sub_left (h.sub i hi j hj)
+  · intro a ha hb
+    obtain ⟨p, hp, hb'⟩ := hc a 1 ⟨r, List.mem_singleton_self _, hb⟩
+    exact e.2 p hp a (h.sub i hi j hj a ha) hb'
+
+/-- `Â` in its slots of `scratch` is at `sM`. -/
+theorem matOk_sM {w16 : Bool} {s₀ : State} (hp : Pre P L s₀) {kC co : Nat} :
+    MatOk w16 P L s₀ kC co (sM P L s₀) := by
   have hw := hp.wf
-  refine ⟨hk, by rw [hx, h.x24], ?_, ?_, fun i hi j hj => ?_, fun j hj => ?_, fun i hi => ?_,
+  refine ⟨fun i hi j hj => ?_, fun i hi j hj => ?_, .inl rfl⟩
+  · have := ij_lt hi hj
+    exact fun a ha => R.sub2 (A := kA s₀) (b := L.sc) (o := aOff P i j) (l := 1024) (by lom) (by lom) a
+      (coeffRegion_sub w16 _ a ha)
+  · have := ij_lt hi hj
+    exact (cov_w₀ hp ⟨hp.scw, hp.scb⟩ (o := aOff P i j) (l := if w16 then 512 else 1024)
+      (hp.fs (by cases w16 <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> lom))).right
+
+theorem EInvW.frame {w16 : Bool} {s₀ : State} (hp : Pre P L s₀) {M : MatLoc} {kC co : Nat} {mE mB : Mem} {v : BitVec 64}
+    {rv mv : List Byte} {nY nU : Nat} {s s' : State} (h : EInvW w16 P L s₀ M kC co mE mB v rv mv nY nU s)
+    (hk : KB P L s₀ s') (hx : s'.gpr .x24 = s.gpr .x24) {W : List Region} (hf : Frame W s.mem s'.mem)
+    (hW : ∀ r ∈ W, Far P L s₀ kC co nY nU r) : EInvW w16 P L s₀ M kC co mE mB v rv mv nY nU s' := by
+  have hw := hp.wf
+  refine ⟨hk, by rw [hx, h.x24], ?_, ?_, h.ok, fun i hi j hj => ?_, fun j hj => ?_, fun i hi => ?_,
     h.fr.trans (hf.sub fun r hr => (hW r hr).2.2.2.2.2)⟩
   · rw [bytesAt_frame hf (fun r hr => (hW r hr).1) (by decide)]; exact h.r
   · rw [bytesAt_frame hf (fun r hr => (hW r hr).2.1) (by decide)]; exact h.m
-  · have hij := ij_lt hi hj
-    have hd : ∀ r ∈ W, (polyRegion (sA L s₀ (aOff P i j))).Disjoint r := fun r hr =>
-      (hW r hr).2.2.1.sub_left (R.sub2 (by lom) (by lom))
-    exact ⟨reducedW_frame hf hd (h.a i hi j hj).1, by rw [polyAtW_frame hf hd]; exact (h.a i hi j hj).2⟩
+  · have hd : ∀ r ∈ W, (coeffRegion w16 (M.pos i j)).Disjoint r := fun r hr => h.ok.far (hW r hr) hi hj
+    exact ⟨reducedW_frameC hf hd (h.a i hi j hj).1, by rw [polyAtW_frameC hf hd]; exact (h.a i hi j hj).2⟩
   · exact polyIsW_frame_poly hf (fun r hr => (hW r hr).2.2.2.1.sub_left
       (R.sub2 (by simp only [yOff]; omega_using []) (by simp only [yOff]; omega_using [hj]))) (h.y j hj)
   · rw [bytesAt_frame hf (fun r hr => (hW r hr).2.2.2.2.1.sub_left

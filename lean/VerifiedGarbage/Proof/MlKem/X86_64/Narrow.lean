@@ -54,7 +54,7 @@ bound of the longer `scratch`. -/
 
 theorem keyGenK_pre {L : Kem} {n : Nat} (hn : n ≤ L.scr) {s : State} (hs : (keyGenK L).pre s) :
     (keyGenK (narrowL L n)).pre
-      (s.withRegions s.rd [⟨s.gpr .rsi, L.ekLen⟩, ⟨s.gpr .rdx, L.dkLen⟩, ⟨s.gpr .rcx, n⟩]) := by
+      (s.withRegions s.rd [⟨s.gpr .rsi, L.ekLen⟩, ⟨s.gpr .rdx, L.dkLen + L.dkX⟩, ⟨s.gpr .rcx, n⟩]) := by
   obtain ⟨hrd, -, hs⟩ := hs
   refine ⟨hrd, rfl, ?_⟩
   simp only [State.withRegions_gpr]
@@ -130,7 +130,7 @@ theorem prefix2 {a c : Addr} {x n m : Nat} (hn : n ≤ m) :
 theorem keyGenK_widen {L : Kem} {n : Nat} (hn : n ≤ L.scr) {c : Prog isa}
     (h : Verified target c (keyGenK (narrowL L n))) (hsat : ∃ s, (keyGenK L).pre s) :
     Verified target c (keyGenK L) :=
-  X86_64.Verified.widen h (fun s => [⟨s.gpr .rsi, L.ekLen⟩, ⟨s.gpr .rdx, L.dkLen⟩, ⟨s.gpr .rcx, n⟩])
+  X86_64.Verified.widen h (fun s => [⟨s.gpr .rsi, L.ekLen⟩, ⟨s.gpr .rdx, L.dkLen + L.dkX⟩, ⟨s.gpr .rcx, n⟩])
     (fun _ hs => keyGenK_pre hn hs) (fun _ hs => by rw [hs.2.1]; exact prefix3 hn)
     (fun _ _ _ h => h) (fun _ _ _ _ h => h) hsat
 
