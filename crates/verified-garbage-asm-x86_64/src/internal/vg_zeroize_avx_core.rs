@@ -14,7 +14,7 @@ pub(crate) unsafe extern "sysv64" fn vg_zeroize_avx_core() {
         r#".base64 "xfnvwEjHwAAAAABIifJIweoGSIP6AA=="
 je 20f
 21:
-.base64 "xf5/B8X+f0cgSIPHQEiD6gE="
+.base64 "YvH+SH8HSIPHQEiD6gE="
 jne 21b
 20:
 .base64 "SInySMHqA0iD4gdIg/oA"
