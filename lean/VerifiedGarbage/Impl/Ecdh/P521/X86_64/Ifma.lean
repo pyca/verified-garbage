@@ -14,22 +14,29 @@ namespace VG.Impl.Ecdh.X86_64
 
 open VG.X86_64 VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_64
 
-/-- The window method for P-521, in vectors. -/
-def winP521 (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
-  match a with
-  | .ifma => Impl.Fe48.X86_64.P521.vwindow p521x.MP' p521x.pPow f
-  | .avx2 => Impl.Fe48.X86_64.P521.Avx2.vwindow p521x.MP' p521x.pPow f
+/-- `p521x` without BMI2 and ADX (`Mod.adx`) in its scalar products: the AVX2 code
+for CPUs that have AVX2 and BMI2 but not ADX. -/
+def p521xNoAdx : Cfg := { p521x with adx := false }
 
-/-- `[d]P` for P-521, in vectors. -/
-def mulQP521Vec (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
-  .seq (.block (Cfg.maskK p521x ++ oddScalar 9 p521x.C.n (p521x.sl K) Impl.Fe48.X86_64.P521.S1)) <|
-  .seq (winP521 a f) (.block (Cfg.fixSign p521x))
+/-- The window method for P-521, in vectors, its scalar products those of `c`. -/
+def winP521 (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa := fun _ c => c) (c : Cfg := p521x) : Prog isa :=
+  match a with
+  | .ifma => Impl.Fe48.X86_64.P521.vwindow c.MP' c.pPow f
+  | .avx2 => Impl.Fe48.X86_64.P521.Avx2.vwindow c.MP' c.pPow f
+
+/-- `[d]P` for P-521, in vectors, its scalar products those of `c`. -/
+def mulQP521Vec (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa := fun _ c => c) (c : Cfg := p521x) : Prog isa :=
+  .seq (.block (Cfg.maskK c ++ oddScalar 9 c.C.n (c.sl K) Impl.Fe48.X86_64.P521.S1)) <|
+  .seq (winP521 a f c) (.block (Cfg.fixSign c))
 
 /-- `vg_ecdh_p521_ifma`. -/
 def exchangeP521Ifma : Prog isa := Cfg.exchangeWith p521x (mulQP521Vec .ifma Impl.Fe48.X86_64.P521.part)
 
 /-- `vg_ecdh_p521_avx2`. -/
 def exchangeP521Avx2 : Prog isa := Cfg.exchangeWith p521x (mulQP521Vec .avx2 Impl.Fe48.X86_64.P521.Avx2.part)
+
+/-- `vg_ecdh_p521_avx2` without ADX: its scalar products without BMI2 and ADX (`p521xNoAdx`). -/
+def exchangeP521Avx2NoAdx : Prog isa := Cfg.exchangeWith p521xNoAdx (mulQP521Vec .avx2 Impl.Fe48.X86_64.P521.Avx2.partNoAdx p521xNoAdx)
 
 end VG.Impl.Ecdh.X86_64
 
@@ -43,5 +50,8 @@ def exchangeP521Ifma : Prog isa := scrubAll .evex 32 16 _root_.VG.Impl.Ecdh.X86_
 
 /-- `vg_ecdh_p521_avx2` as emitted: its code, then its cleanup. -/
 def exchangeP521Avx2 : Prog isa := scrubAll .avx 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP521Avx2
+
+/-- `exchangeP521Avx2NoAdx` as emitted: its code, then its cleanup. -/
+def exchangeP521Avx2NoAdx : Prog isa := scrubAll .avx 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP521Avx2NoAdx
 
 end VG.Impl.Ecdh.X86_64.Fn

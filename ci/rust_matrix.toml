@@ -281,8 +281,10 @@ avx,avx2,avx512bw,avx512f,avx512vl | mldsa cpu
 # AVX2, but not AVX-512F or ADX (SHA-3, SHAKE and ML-DSA's `pk_tr`
 # with the scalar Keccak-f[1600]); AES-NI and PCLMULQDQ with AVX, but
 # not VAES or VPCLMULQDQ (RSAES-PKCS1-v1_5 decryption and RSASSA-PSS
-# with the hash functions' AVX2 code and RSA's baseline code, and
-# P-256, P-384 and P-521 with their baseline multiplications). RSA's
+# with the hash functions' AVX2 code and RSA's baseline code, P-256
+# and P-384 with their baseline multiplications, and P-521's ECDH and
+# verification with AVX2 without ADX, `vg_ecdh_p521_avx2` and
+# `vg_ecdsa_p521_verify_avx2`). RSA's
 # baseline arithmetic runs in full on p4p, so the small RSA groups that
 # reach each hash's implementation run here.
 [[cpu]]
