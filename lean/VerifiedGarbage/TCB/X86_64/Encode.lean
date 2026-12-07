@@ -283,6 +283,13 @@ def XShiftOp.opc : XShiftOp → Nat × Nat
   | .pslld => (0x72, 6) | .psrld => (0x72, 2) | .psrad => (0x72, 4)
   | .psllq => (0x73, 6) | .psrlq => (0x73, 2) | .pslldq => (0x73, 7) | .psrldq => (0x73, 3)
 
+/-- `EVEX.W` of an EVEX shift: `W1` for the quadword shifts, `W0` for the
+doubleword shifts ("VPSLLQ/VPSRLQ (EVEX versions, imm8)" `66.0F.W1 73`,
+"VPSLLD/VPSRLD/VPSRAD (EVEX versions, imm8)" `66.0F.W0 72`); its opcode and
+`/digit` are those of the SSE shift it applies (`ZShiftOp.sse`). -/
+def ZShiftOp.w : ZShiftOp → Bool
+  | .vpsllq | .vpsrlq => true | .vpslld | .vpsrld | .vpsrad => false
+
 /-- The bytes of a legacy SSE instruction. -/
 def XOp.encode : XOp → Option (List Nat)
   | .bin op d s => let (pp, map, o) := op.opc; sse pp map o (xreg d) (.reg (xreg s))
@@ -427,7 +434,8 @@ def ZOp.encode : ZOp → Option (List Nat)
     evex 1 map false 2 (xreg a) o (xreg d) (.reg (hreg b))
   -- "PCLMULQDQ" (`EVEX.512.66.0F3A.WIG 44 /r ib`), "VPROLD" (`0F.W0 72 /1
   -- ib`), "PSHUFD" (`0F.W0 70 /r ib`), "VSHUFI32X4" (`0F3A.W0 43 /r ib`),
-  -- "PSLLQ"/"PSRLQ" (`0F.W1 73 /6`, `/2 ib`), "PSLLDQ"/"PSRLDQ" (`0F.WIG 73
+  -- "PSLLQ"/"PSRLQ" (`0F.W1 73 /6`, `/2 ib`), "PSLLD"/"PSRLD"/"PSRAD" (`0F.W0 72
+  -- /6`, `/2`, `/4 ib`), "PSLLDQ"/"PSRLDQ" (`0F.WIG 73
   -- /7`, `/3 ib`), "VPBROADCASTQ" (`0F38.W1 59 /r`), "VMOVDQA64" (`0F.W1 6F
   -- /r`), "VPTERNLOGD" (`0F3A.W0 25 /r ib`), "VPRORQ" (`0F.W1 72 /0 ib`),
   -- "VPERMQ" (`0F3A.W1 00 /r ib`), "VPMADD52LUQ"/"VPMADD52HUQ" (`0F38.W1
@@ -437,8 +445,8 @@ def ZOp.encode : ZOp → Option (List Nat)
   | .vpshufd d s o => evex 1 1 false 2 0 0x70 (xreg d) (.reg (xreg s)) (imm := [o.toNat])
   | .vshufi32x4 d a b n => evex 1 3 false 2 (xreg a) 0x43 (xreg d) (.reg (xreg b)) (imm := [n.toNat])
   | .vshift op d s n =>
-    let digit := match op with | .vpsllq => 6 | .vpsrlq => 2
-    evex 1 1 true 2 (xreg d) 0x73 digit (.reg (xreg s)) (imm := [n.toNat])
+    let (o, digit) := op.sse.opc
+    evex 1 1 op.w 2 (xreg d) o digit (.reg (xreg s)) (imm := [n.toNat])
   | .vpslldq d s n => evex 1 1 false 2 (xreg d) 0x73 7 (.reg (xreg s)) (imm := [n.toNat])
   | .vpsrldq d s n => evex 1 1 false 2 (xreg d) 0x73 3 (.reg (xreg s)) (imm := [n.toNat])
   | .vpbroadcastq d s => evex 1 2 true 2 0 0x59 (xreg d) (.reg (xreg s))
@@ -489,11 +497,12 @@ def EOp.encode : EOp → Option (List Nat)
     | .vpshufb =>
       if d.isLo && a.isLo && b.isLo then vexBin 1 2 0x00 false 1 (vreg d) (vreg a) (vreg b)
       else evex 1 2 false 1 (vreg a) 0x00 (vreg d) (.reg (vreg b))
-  -- "PSLLQ"/"PSRLQ" (`VEX.256.66.0F.WIG 73 /6`, `/2 ib`; `EVEX.256.66.0F.W1`).
+  -- "PSLLQ"/"PSRLQ" (`VEX.256.66.0F.WIG 73 /6`, `/2 ib`; `EVEX.256.66.0F.W1`),
+  -- "PSLLD"/"PSRLD"/"PSRAD" (`VEX.256.66.0F.WIG 72 /6`, `/2`, `/4 ib`; `EVEX.256.66.0F.W0`).
   | .shift op d s n =>
-    let digit := match op with | .vpsllq => 6 | .vpsrlq => 2
-    if d.isLo && s.isLo then vex 1 1 false 1 (vreg d) 0x73 digit (.reg (vreg s)) [n.toNat]
-    else evex 1 1 true 1 (vreg d) 0x73 digit (.reg (vreg s)) (imm := [n.toNat])
+    let (o, digit) := op.sse.opc
+    if d.isLo && s.isLo then vex 1 1 false 1 (vreg d) o digit (.reg (vreg s)) [n.toNat]
+    else evex 1 1 op.w 1 (vreg d) o digit (.reg (vreg s)) (imm := [n.toNat])
   -- "VPERMQ" (`VEX.256.66.0F3A.W1 00 /r ib`, `EVEX.256.66.0F3A.W1`).
   | .vpermq d s o =>
     if d.isLo && s.isLo then vex 1 3 true 1 0 0x00 (vreg d) (.reg (vreg s)) [o.toNat]
@@ -534,10 +543,11 @@ def E5Op.encode : E5Op → Option (List Nat)
       | .vpaddq => (1, 0xD4, true) | .vpsubq => (1, 0xFB, true) | .vpxorq => (1, 0xEF, true)
       | .vpandq => (1, 0xDB, true) | .vporq => (1, 0xEB, true) | .vpshufb => (2, 0x00, false)
     evex 1 mm w 2 (vreg a) o (vreg d) (.reg (vreg b))
-  -- "PSLLQ"/"PSRLQ" (`EVEX.512.66.0F.W1 73 /6`, `/2 ib`).
+  -- "PSLLQ"/"PSRLQ" (`EVEX.512.66.0F.W1 73 /6`, `/2 ib`), "PSLLD"/"PSRLD"/"PSRAD"
+  -- (`EVEX.512.66.0F.W0 72 /6`, `/2`, `/4 ib`).
   | .shift op d s n =>
-    let digit := match op with | .vpsllq => 6 | .vpsrlq => 2
-    evex 1 1 true 2 (vreg d) 0x73 digit (.reg (vreg s)) (imm := [n.toNat])
+    let (o, digit) := op.sse.opc
+    evex 1 1 op.w 2 (vreg d) o digit (.reg (vreg s)) (imm := [n.toNat])
   -- "VPERMQ" (`EVEX.512.66.0F3A.W1 00 /r ib`).
   | .vpermq d s o => evex 1 3 true 2 0 0x00 (vreg d) (.reg (vreg s)) (imm := [o.toNat])
   -- "VPMADD52LUQ"/"VPMADD52HUQ" (`EVEX.512.66.0F38.W1 B4`/`B5 /r`).

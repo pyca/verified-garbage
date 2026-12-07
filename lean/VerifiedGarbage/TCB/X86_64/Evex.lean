@@ -100,8 +100,9 @@ def alignQwords (a b : BitVec 256) (imm : BitVec 8) : BitVec 256 :=
 inductive EOp
   /-- `vop ymm1, ymm2, ymm3` -/
   | bin (op : EBinOp) (dst src1 src2 : VReg)
-  /-- `vpsllq ymm1, ymm2, imm8` (`EVEX.256.66.0F.W1 73 /6 ib`) or `vpsrlq
-  ymm1, ymm2, imm8` (`EVEX.256.66.0F.W1 73 /2 ib`) -/
+  /-- `vpsllq ymm1, ymm2, imm8` (`EVEX.256.66.0F.W1 73 /6 ib`), `vpsrlq
+  ymm1, ymm2, imm8` (`EVEX.256.66.0F.W1 73 /2 ib`), or `vpslld`, `vpsrld` and
+  `vpsrad` (`EVEX.256.66.0F.W0 72 /6`, `/2` and `/4 ib`) -/
   | shift (op : ZShiftOp) (dst src : VReg) (count : BitVec 8)
   /-- `vpermq ymm1, ymm2, imm8` (`EVEX.256.66.0F3A.W1 00 /r ib`) -/
   | vpermq (dst src : VReg) (order : BitVec 8)
@@ -237,8 +238,9 @@ inductive E5Op
   (`EF /r`), `vpandq` (`DB /r`), `vporq` (`EB /r`) or `vpshufb`
   (`EVEX.512.66.0F38.WIG 00 /r`) -/
   | bin (op : EBinOp) (dst src1 src2 : VReg)
-  /-- `vpsllq zmm1, zmm2, imm8` (`EVEX.512.66.0F.W1 73 /6 ib`) or `vpsrlq
-  zmm1, zmm2, imm8` (`EVEX.512.66.0F.W1 73 /2 ib`) -/
+  /-- `vpsllq zmm1, zmm2, imm8` (`EVEX.512.66.0F.W1 73 /6 ib`), `vpsrlq
+  zmm1, zmm2, imm8` (`EVEX.512.66.0F.W1 73 /2 ib`), or `vpslld`, `vpsrld` and
+  `vpsrad` (`EVEX.512.66.0F.W0 72 /6`, `/2` and `/4 ib`) -/
   | shift (op : ZShiftOp) (dst src : VReg) (count : BitVec 8)
   /-- `vpermq zmm1, zmm2, imm8` (`EVEX.512.66.0F3A.W1 00 /r ib`) -/
   | vpermq (dst src : VReg) (order : BitVec 8)
@@ -270,7 +272,8 @@ Vol. 2 (no flags are affected, there is no write mask, and all of
   versions, imm8)" and "VPSRLQ (EVEX versions, imm8)" with `(KL, VL) = (8,
   512)` and a register source: each quadword shifted by `imm8` (a count above
   63 gives zero), which on each lane is what PSLLQ and PSRLQ compute
-  (`ZShiftOp.sse`).
+  (`ZShiftOp.sse`); likewise each doubleword for VPSLLD, VPSRLD and VPSRAD
+  (`(KL, VL) = (16, 512)`), what PSLLD, PSRLD and PSRAD compute.
 * `vpermq`: "VPERMQ—Qwords Element Permutation", "VPERMQ (EVEX - imm8 control
   forms)" with `VL = 512` (quoted at `ZOp.exec`): each 256-bit half of `DEST`
   is the same half of `SRC` permuted as the VEX.256 form permutes a register

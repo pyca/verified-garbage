@@ -203,6 +203,7 @@ def Sym.zop (σ : Sym) : ZOp → Option Sym
       match op with
       | .vpsllq => some (σ.set d (.shl (σ.reg (xi a)) n.toNat))
       | .vpsrlq => some (σ.set d (.shr (σ.reg (xi a)) n.toNat))
+      | _ => none
     else none
   | .vmovdqa64 d a => some (σ.set d (σ.reg (xi a)))
   | .vpbroadcastq d a => some (σ.set d (.bc (σ.reg (xi a))))

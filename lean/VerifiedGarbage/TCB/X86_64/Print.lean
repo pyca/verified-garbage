@@ -185,7 +185,7 @@ def ZBinOp.name : ZBinOp → String
   | .vpmaddwd => "vpmaddwd"
 
 def ZShiftOp.name : ZShiftOp → String
-  | .vpsllq => "vpsllq" | .vpsrlq => "vpsrlq"
+  | .vpsllq => "vpsllq" | .vpsrlq => "vpsrlq" | .vpslld => "vpslld" | .vpsrld => "vpsrld" | .vpsrad => "vpsrad"
 
 def ZBcstOp.name : ZBcstOp → String
   | .vpmuludq => "vpmuludq" | .vpandq => "vpandq" | .vporq => "vporq"
