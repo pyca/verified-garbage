@@ -30,10 +30,6 @@ import VerifiedGarbage.Proof.Framework.SpecApis
 namespace VG.Artifacts.MlKem.PPC64LE
 
 public def artifacts : List (Artifact PPC64LE.target) := [
-  Spec.MlKem.keyGenApi.artifact PPC64LE.target {
-    code := Impl.MlKem.PPC64LE.Fn.keyGen
-    verified := Proof.MlKem.PPC64LE.Scrub.keyGen_scrubbed
-    publicOutOk := Proof.MlKem.PPC64LE.Scrub.keyGen_public },
   Spec.MlKem.encapsApi.artifact PPC64LE.target {
     code := Impl.MlKem.PPC64LE.Fn.encaps
     verified := Proof.MlKem.PPC64LE.Scrub.encaps_scrubbed
@@ -42,10 +38,6 @@ public def artifacts : List (Artifact PPC64LE.target) := [
     code := Impl.MlKem.PPC64LE.Fn.encapsH
     verified := Proof.MlKem.PPC64LE.Scrub.encapsH_scrubbed
     publicOutOk := Proof.MlKem.PPC64LE.Scrub.encapsH_public },
-  Spec.MlKem.decapsApi.artifact PPC64LE.target {
-    code := Impl.MlKem.PPC64LE.Fn.decaps
-    verified := Proof.MlKem.PPC64LE.Scrub.decaps_scrubbed
-    publicOutOk := Proof.MlKem.PPC64LE.Scrub.decaps_public },
   Spec.MlKem.keyGenMatrixApi.artifact PPC64LE.target {
     code := Impl.MlKem.PPC64LE.Fn.keyGen
     verified := Proof.MlKem.PPC64LE.Scrub.keyGenMatrix_scrubbed
@@ -60,10 +52,6 @@ public def artifacts : List (Artifact PPC64LE.target) := [
   Spec.MlKem1024.checkEkApi.artifact PPC64LE.target {
     code := Impl.MlKem.PPC64LE.Fn.checkEk1024
     verified := Proof.MlKem.PPC64LE.Scrub.checkEk1024_scrubbed },
-  Spec.MlKem1024.keyGenApi.artifact PPC64LE.target {
-    code := Impl.MlKem.PPC64LE.Fn.keyGen1024
-    verified := Proof.MlKem.PPC64LE.Scrub.keyGen1024_scrubbed
-    publicOutOk := Proof.MlKem.PPC64LE.Scrub.keyGen1024_public },
   Spec.MlKem1024.encapsApi.artifact PPC64LE.target {
     code := Impl.MlKem.PPC64LE.Fn.encaps1024
     verified := Proof.MlKem.PPC64LE.Scrub.encaps1024_scrubbed
@@ -72,10 +60,6 @@ public def artifacts : List (Artifact PPC64LE.target) := [
     code := Impl.MlKem.PPC64LE.Fn.encapsH1024
     verified := Proof.MlKem.PPC64LE.Scrub.encapsH1024_scrubbed
     publicOutOk := Proof.MlKem.PPC64LE.Scrub.encapsH1024_public },
-  Spec.MlKem1024.decapsApi.artifact PPC64LE.target {
-    code := Impl.MlKem.PPC64LE.Fn.decaps1024
-    verified := Proof.MlKem.PPC64LE.Scrub.decaps1024_scrubbed
-    publicOutOk := Proof.MlKem.PPC64LE.Scrub.decaps1024_public },
   Spec.MlKem1024.keyGenMatrixApi.artifact PPC64LE.target {
     code := Impl.MlKem.PPC64LE.Fn.keyGen1024
     verified := Proof.MlKem.PPC64LE.Scrub.keyGenMatrix1024_scrubbed

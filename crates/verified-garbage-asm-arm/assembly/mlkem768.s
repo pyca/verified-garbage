@@ -4,39 +4,6 @@
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_mlkem768_keygen:
-	push {r4, r5, r6, lr}
-	mov r4, r3
-	bl {vg_mlkem768_keygen_body}
-	mov r5, r0
-	mov r6, r1
-	mov r0, r4
-	movw r1, #32768
-	movt r1, #0
-	bl {vg_zeroize_core}
-	mov r0, r5
-	mov r1, r6
-	ldr r5, [sp, #4]
-	ldr r6, [sp, #8]
-	ldr lr, [sp, #12]
-	ldr r4, [sp], #16
-	sub sp, sp, #24
-	add r12, sp, #0
-	mov r2, #0
-	str r2, [r12, #0]
-	str r2, [r12, #4]
-	str r2, [r12, #8]
-	str r2, [r12, #12]
-	str r2, [r12, #16]
-	str r2, [r12, #20]
-	add sp, sp, #24
-	mov r1, #0
-	mov r2, #0
-	mov r3, #0
-	mov r12, #0
-	cmp r2, r2
-	bx lr
-
 vg_mlkem768_encaps:
 	push {r4, r5, r6, lr}
 	sub sp, sp, #8
@@ -112,39 +79,6 @@ vg_mlkem768_encaps_h:
 	str r2, [r12, #24]
 	str r2, [r12, #28]
 	add sp, sp, #32
-	mov r1, #0
-	mov r2, #0
-	mov r3, #0
-	mov r12, #0
-	cmp r2, r2
-	bx lr
-
-vg_mlkem768_decaps:
-	push {r4, r5, r6, lr}
-	mov r4, r3
-	bl {vg_mlkem768_decaps_body}
-	mov r5, r0
-	mov r6, r1
-	mov r0, r4
-	movw r1, #32768
-	movt r1, #0
-	bl {vg_zeroize_core}
-	mov r0, r5
-	mov r1, r6
-	ldr r5, [sp, #4]
-	ldr r6, [sp, #8]
-	ldr lr, [sp, #12]
-	ldr r4, [sp], #16
-	sub sp, sp, #24
-	add r12, sp, #0
-	mov r2, #0
-	str r2, [r12, #0]
-	str r2, [r12, #4]
-	str r2, [r12, #8]
-	str r2, [r12, #12]
-	str r2, [r12, #16]
-	str r2, [r12, #20]
-	add sp, sp, #24
 	mov r1, #0
 	mov r2, #0
 	mov r3, #0

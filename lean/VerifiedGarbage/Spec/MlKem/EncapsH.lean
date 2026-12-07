@@ -22,7 +22,7 @@ unchanged or zero, and which bytes are zeroed reveals nothing
 (`Zeroize.left`; `encapsHOut`).
 
 The caller computes `h` from `ek` once, with SHA3-256 (or takes it from the
-decapsulation key, where `vg_mlkem*_keygen` writes it), and passes it with
+decapsulation key, where `vg_mlkem*_keygen_matrix` writes it), and passes it with
 `ek` to each encapsulation.
 -/
 

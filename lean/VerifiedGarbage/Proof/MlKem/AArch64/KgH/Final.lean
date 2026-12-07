@@ -677,7 +677,7 @@ theorem kgPre1024_depth : (Kem16P.kgPre sha3 Impl.MlKem1024.AArch64.lay1024).aar
 /-! ## ML-KEM-768 -/
 
 theorem keyGenS768_base : (keyGenAArch64S lay768).Implies (Proof.MlKem.Scrubbed.keyGenBodyContract abi 128) := by
-  mlkem_implies [Proof.MlKem.Scrubbed.keyGenBodyContract, Spec.MlKem.keyGenSig, keyGenAArch64S, keyGenAArch64, lay768,
+  mlkem_implies [Proof.MlKem.Scrubbed.keyGenBodyContract, Proof.MlKem.keyGenSig, keyGenAArch64S, keyGenAArch64, lay768,
       KemLay.params, Spec.MlKem.mlKem768, KemLay.ekLen, KemLay.dkLen, AArch64.abi, AArch64.argRegs]
       [VG.Proof.MlKem.AArch64.KeyGen.sat] using VG.Proof.MlKem.AArch64.KeyGen.sat
 
@@ -714,7 +714,7 @@ theorem keyGenH768_baseSat : keyGenH768Base.pre (addTables VG.Proof.MlKem.AArch6
   · change (Proof.MlKem.Scrubbed.keyGenBodyContract abi 128).pre
       (stripConsts constants (addTables VG.Proof.MlKem.AArch64.KeyGen.sat))
     rw [strip_addTables]
-    sig_pre [Spec.MlKem.keyGenSig, abi, argRegs]
+    sig_pre [Proof.MlKem.keyGenSig, abi, argRegs]
     and_intros
     all_goals first
      | rfl
@@ -763,7 +763,7 @@ theorem keyGenP768_verified (v : Proof.Sha3.AArch64.Permutation) :
 /-! ## ML-KEM-1024 -/
 
 theorem keyGenS1024_base : (keyGenAArch64S Impl.MlKem1024.AArch64.lay1024).Implies (Proof.MlKem.Scrubbed.keyGen1024BodyContract abi 128) := by
-  mlkem_implies [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Spec.MlKem1024.keyGenSig, keyGenAArch64S, keyGenAArch64, Impl.MlKem1024.AArch64.lay1024,
+  mlkem_implies [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Proof.MlKem1024.keyGenSig, keyGenAArch64S, keyGenAArch64, Impl.MlKem1024.AArch64.lay1024,
       KemLay.params, Spec.MlKem.mlKem1024, KemLay.ekLen, KemLay.dkLen, AArch64.abi, AArch64.argRegs]
       [VG.Proof.MlKem1024.AArch64.KeyGen.sat] using VG.Proof.MlKem1024.AArch64.KeyGen.sat
 
@@ -800,7 +800,7 @@ theorem keyGenH1024_baseSat : keyGenH1024Base.pre (addTables VG.Proof.MlKem1024.
   · change (Proof.MlKem.Scrubbed.keyGen1024BodyContract abi 128).pre
       (stripConsts constants (addTables VG.Proof.MlKem1024.AArch64.KeyGen.sat))
     rw [strip_addTables]
-    sig_pre [Spec.MlKem1024.keyGenSig, abi, argRegs]
+    sig_pre [Proof.MlKem1024.keyGenSig, abi, argRegs]
     and_intros
     all_goals first
      | rfl

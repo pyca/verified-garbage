@@ -1662,7 +1662,7 @@ theorem CT_eq (K : KemLay) (s₀ : State) : CT K s₀ = bytesAt s₀.mem (s₀.g
 /-! ## ML-KEM-768 -/
 
 theorem pre_of {s : State} (h : (Proof.MlKem.Scrubbed.decapsBodyContract RISCV64.abi 1168).pre s) : Pre kl768 s := by
-  sig_pre [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, RISCV64.abi, RISCV64.argRegs] at h
+  sig_pre [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, RISCV64.abi, RISCV64.argRegs] at h
   obtain ⟨al, h0, h1, h2, d1, d2, d3, d4, d5, b1, b2, b3, b4, f1, f2, f3, f4, alS⟩ := h
   exact ⟨kl768_wf, kl768_calls, al, h0, h1, h2, d1, d2, d3, d4, d5, b1, b2, b3, b4, f1, f2, f3, f4, alS⟩
 
@@ -1671,7 +1671,7 @@ theorem post_of {s₀ s : State}
     (hkey : bytesAt s.mem (pKey s₀) 32 =
       if CT kl768 s₀ = C2 kl768 s₀ then K1 kl768 s₀ else KB kl768 s₀) :
     (Proof.MlKem.Scrubbed.decapsBodyContract RISCV64.abi 1168).post s₀ s := by
-  sig_post [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, RISCV64.abi, RISCV64.argRegs]
+  sig_post [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, RISCV64.abi, RISCV64.argRegs]
   have e : BitVec.setWidth 32
       (if okEnc kl768.k (ρD kl768 s₀) kl768.k then (1 : BitVec 64) else 0) =
       if okEnc kl768.k (ρD kl768 s₀) kl768.k then 1 else 0 := by
@@ -1697,7 +1697,7 @@ theorem verified :
     exact ⟨t, s', he, ⟨hpres, hsp, hlr⟩, post_of h3 hkey⟩
   · have hp₁ := pre_of h₁
     have hp₂ := pre_of h₂
-    sig_pub [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, RISCV64.abi, RISCV64.argRegs] at hpub
+    sig_pub [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, RISCV64.abi, RISCV64.argRegs] at hpub
     obtain ⟨hsp, hl, g3, g4, g5, g6⟩ := hpub
     have hr : ρD kl768 s₁ = ρD kl768 s₂ := by
       rw [rhoD_eq, rhoD_eq, DK_eq, DK_eq]
@@ -1707,7 +1707,7 @@ theorem verified :
   · refine ⟨satState, ?_⟩
     sig_apply_check
     · decide +kernel
-    · sig_reduce [Proof.MlKem.Scrubbed.decapsBodyContract, Spec.MlKem.decapsSig, RISCV64.abi, RISCV64.argRegs]
+    · sig_reduce [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, RISCV64.abi, RISCV64.argRegs]
       sig_and_intros
       all_goals first
         | trivial
