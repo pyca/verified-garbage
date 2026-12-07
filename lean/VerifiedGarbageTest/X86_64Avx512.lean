@@ -96,7 +96,7 @@ def tern (imm : BitVec 8) : BitVec 512 := ((ZOp.vpternlogd .xmm0 .xmm1 .xmm2 imm
 #guard bin .vporq == 0x0fafff0ffefdfafedffdbeef33f3ffeef8f9fafbfcfdfeff1357bbff647deef70f3f6d7fcbfbedffdfffffffcffebfbeffffffff81234567ffffffff76747678#512
 #guard bin .vpandnq == 0x04020f020010003001500000333300007060504030201000134699cc202888800021404380a184871c2d1e0f48681a0a76543210800000000123456700204468#512
 
-/-- `zmm5` after `op zmm5, zmm0, n` (`vpsllq`, `vpsrlq`). -/
+/-- `zmm5` after `op zmm5, zmm0, n` (`vpsllq`, `vpsrlq`, `vpslld`, `vpsrld`, `vpsrad`). -/
 def shift (op : ZShiftOp) (n : BitVec 8) : BitVec 512 := run (.vshift op .xmm5 .xmm0 n)
 
 #guard shift .vpsllq 0 == 0x0badf00dfeedfacedeadbeef00c0ffee8899aabbccddeeff00112233445566770f1e2d3c4b5a6978c3d2e1f08796a5b489abcdef01234567fedcba9876543210#512
@@ -111,6 +111,13 @@ def shift (op : ZShiftOp) (n : BitVec 8) : BitVec 512 := run (.vshift op .xmm5 .
 #guard shift .vpsrlq 63 == 0x00000000000000000000000000000001000000000000000100000000000000000000000000000000000000000000000100000000000000010000000000000001#512
 #guard shift .vpsrlq 64 == 0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000#512
 #guard shift .vpsrlq 255 == 0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000#512
+#guard shift .vpslld 7 == 0xd6f8068076fd670056df7780607ff7004cd55d806ef77f80089119802ab33b808f169e00ad34bc00e970f800cb52da00d5e6f78091a2b3806e5d4c002a190800#512
+#guard shift .vpslld 32 == 0
+#guard shift .vpsrld 24 == 0x0000000b000000fe000000de0000000000000088000000cc00000000000000440000000f0000004b000000c3000000870000008900000001000000fe00000076#512
+#guard shift .vpsrld 32 == 0
+#guard shift .vpsrad 5 == 0x005d6f80fff76fd6fef56df7000607fffc44cd55fe66ef77000089110222ab330078f169025ad34bfe1e970ffc3cb52dfc4d5e6f00091a2bfff6e5d403b2a190#512
+#guard shift .vpsrad 31 == 0x00000000ffffffffffffffff00000000ffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffff00000000ffffffff00000000#512
+#guard shift .vpsrad 200 == 0x00000000ffffffffffffffff00000000ffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffff00000000ffffffff00000000#512
 
 -- `vmovdqa64 zmm5, zmm0`.
 #guard run (.vmovdqa64 .xmm5 .xmm0) == A
@@ -348,6 +355,12 @@ def bcstAdd (disp : Int) : Option (BitVec 512) :=
 #guard Instr.asm (.zop (.zbin .vpandnq .xmm0 .xmm1 .xmm2)) == ["vpandnq zmm0, zmm1, zmm2"]
 #guard Instr.asm (.zop (.vshift .vpsllq .xmm3 .xmm4 38)) == ["vpsllq zmm3, zmm4, 38"]
 #guard Instr.asm (.zop (.vshift .vpsrlq .xmm10 .xmm11 26)) == ["vpsrlq zmm10, zmm11, 26"]
+#guard Instr.asm (.zop (.vshift .vpslld .xmm5 .xmm0 7)) == ["vpslld zmm5, zmm0, 7"]
+#guard Instr.asm (.zop (.vshift .vpsrld .xmm10 .xmm11 24)) == ["vpsrld zmm10, zmm11, 24"]
+#guard Instr.asm (.zop (.vshift .vpsrad .xmm3 .xmm12 31)) == ["vpsrad zmm3, zmm12, 31"]
+#guard Instr.encode (.zop (.vshift .vpslld .xmm5 .xmm0 7)) == some [[0x62, 0xf1, 0x55, 0x48, 0x72, 0xf0, 0x07]]
+#guard Instr.encode (.zop (.vshift .vpsrld .xmm10 .xmm11 24)) == some [[0x62, 0xd1, 0x2d, 0x48, 0x72, 0xd3, 0x18]]
+#guard Instr.encode (.zop (.vshift .vpsrad .xmm3 .xmm12 31)) == some [[0x62, 0xd1, 0x65, 0x48, 0x72, 0xe4, 0x1f]]
 #guard Instr.asm (.zop (.vpbroadcastq .xmm12 .xmm13)) == ["vpbroadcastq zmm12, xmm13"]
 #guard Instr.asm (.zop (.vmovdqa64 .xmm14 .xmm15)) == ["vmovdqa64 zmm14, zmm15"]
 #guard Instr.asm (.zop (.vprorq .xmm1 .xmm14 63)) == ["vprorq zmm1, zmm14, 63"]
@@ -392,6 +405,7 @@ def bcstAdd (disp : Int) : Option (BitVec 512) :=
 #guard isa.requires (.zop (.vshufi32x4 .xmm0 .xmm1 .xmm2 0)) == ["avx512f"]
 #guard isa.requires (.zop (.zbin .vpmuludq .xmm0 .xmm1 .xmm2)) == ["avx512f"]
 #guard isa.requires (.zop (.vshift .vpsrlq .xmm0 .xmm1 26)) == ["avx512f"]
+#guard isa.requires (.zop (.vshift .vpsrad .xmm0 .xmm1 26)) == ["avx512f"]
 #guard isa.requires (.zop (.vpbroadcastq .xmm0 .xmm1)) == ["avx512f"]
 #guard isa.requires (.zop (.vmovdqa64 .xmm0 .xmm1)) == ["avx512f"]
 #guard isa.requires (.vmovdqu32Load .xmm0 { base := .rdi }) == ["avx512f"]
@@ -662,6 +676,12 @@ def e5 (op : E5Op) (r : VReg) : BitVec 512 := z5 (op.exec sE) r
 #guard e5 (.shift .vpsrlq h20 h16 63) h20 == 0x00000000000000000000000000000001000000000000000100000000000000000000000000000000000000000000000100000000000000010000000000000001#512
 #guard e5 (.shift .vpsrlq h20 h16 200) h20 == 0
 #guard e5 (.shift .vpsrlq (.lo .xmm5) (.lo .xmm0) 52) (.lo .xmm5) == 0x00000000000000ba0000000000000dea0000000000000889000000000000000100000000000000f10000000000000c3d000000000000089a0000000000000fed#512
+#guard e5 (.shift .vpslld h20 h16 7) h20 == 0xd6f8068076fd670056df7780607ff7004cd55d806ef77f80089119802ab33b808f169e00ad34bc00e970f800cb52da00d5e6f78091a2b3806e5d4c002a190800#512
+#guard e5 (.shift .vpsrld h20 h16 24) h20 == 0x0000000b000000fe000000de0000000000000088000000cc00000000000000440000000f0000004b000000c3000000870000008900000001000000fe00000076#512
+#guard e5 (.shift .vpsrld h20 h16 32) h20 == 0
+#guard e5 (.shift .vpsrad h20 h16 5) h20 == 0x005d6f80fff76fd6fef56df7000607fffc44cd55fe66ef77000089110222ab330078f169025ad34bfe1e970ffc3cb52dfc4d5e6f00091a2bfff6e5d403b2a190#512
+#guard e5 (.shift .vpsrad h20 h16 31) h20 == 0x00000000ffffffffffffffff00000000ffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffff00000000ffffffff00000000#512
+#guard e5 (.shift .vpsrad h20 h16 200) h20 == 0x00000000ffffffffffffffff00000000ffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffff00000000ffffffff00000000#512
 #guard e5 (.vpermq h20 h16 0x1b) h20 == 0x00112233445566778899aabbccddeeffdeadbeef00c0ffee0badf00dfeedfacefedcba987654321089abcdef01234567c3d2e1f08796a5b40f1e2d3c4b5a6978#512
 #guard e5 (.vpermq h20 h16 0xf9) h20 == 0x0badf00dfeedface0badf00dfeedfacedeadbeef00c0ffee8899aabbccddeeff0f1e2d3c4b5a69780f1e2d3c4b5a6978c3d2e1f08796a5b489abcdef01234567#512
 #guard e5 (.vpermq h20 h16 0x00) h20 == 0x0011223344556677001122334455667700112233445566770011223344556677fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210#512
@@ -759,6 +779,7 @@ def x5 (r : VReg) (imm : BitVec 8) : Option (BitVec 256) :=
 #guard Instr.asm (.e5op (.bin .vpshufb (.lo .xmm9) (.hi .xmm25) (.lo .xmm14))) == ["vpshufb zmm9, zmm25, zmm14"]
 #guard Instr.asm (.e5op (.shift .vpsllq h20 h16 13)) == ["vpsllq zmm20, zmm16, 13"]
 #guard Instr.asm (.e5op (.shift .vpsrlq (.lo .xmm5) (.hi .xmm31) 52)) == ["vpsrlq zmm5, zmm31, 52"]
+#guard Instr.asm (.e5op (.shift .vpsrad (.hi .xmm17) (.hi .xmm25) 3)) == ["vpsrad zmm17, zmm25, 3"]
 #guard Instr.asm (.e5op (.vpermq h20 h16 249)) == ["vpermq zmm20, zmm16, 249"]
 #guard Instr.asm (.e5op (.vpmadd52 false h18 h16 h17)) == ["vpmadd52luq zmm18, zmm16, zmm17"]
 #guard Instr.asm (.e5op (.vpmadd52 true (.hi .xmm31) (.lo .xmm5) (.lo .xmm9))) == ["vpmadd52huq zmm31, zmm5, zmm9"]
@@ -800,6 +821,9 @@ def x5 (r : VReg) (imm : BitVec 8) : Option (BitVec 256) :=
 #guard Instr.encode (.e5op (.shift .vpsrlq (.lo .xmm5) (.hi .xmm31) 52)) ==
   some [[0x62, 0x91, 0xd5, 0x48, 0x73, 0xd7, 0x34]]
 #guard Instr.encode (.e5op (.shift .vpsrlq h16 (.lo .xmm0) 52)) == some [[0x62, 0xf1, 0xfd, 0x40, 0x73, 0xd0, 0x34]]
+#guard Instr.encode (.e5op (.shift .vpsrad (.hi .xmm17) (.hi .xmm25) 3)) ==
+  some [[0x62, 0x91, 0x75, 0x40, 0x72, 0xe1, 0x03]]
+#guard Instr.encode (.e5op (.shift .vpslld (.lo .xmm5) (.lo .xmm0) 7)) == some [[0x62, 0xf1, 0x55, 0x48, 0x72, 0xf0, 0x07]]
 #guard Instr.encode (.e5op (.vpermq h20 h16 249)) == some [[0x62, 0xa3, 0xfd, 0x48, 0x00, 0xe0, 0xf9]]
 #guard Instr.encode (.e5op (.vpermq (.lo .xmm3) (.lo .xmm12) 27)) ==
   some [[0x62, 0xd3, 0xfd, 0x48, 0x00, 0xdc, 0x1b]]

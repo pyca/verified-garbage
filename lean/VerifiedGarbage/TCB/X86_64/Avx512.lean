@@ -28,9 +28,9 @@ inductive ZBinOp
   | vpaddw | vpsubw | vpmullw | vpmulhw | vpmaddwd
   deriving DecidableEq, Repr
 
-/-- EVEX-encoded shifts of each quadword by an immediate count,
+/-- EVEX-encoded shifts of each quadword or doubleword by an immediate count,
 `vop zmm1, zmm2, imm8`. -/
-inductive ZShiftOp | vpsllq | vpsrlq
+inductive ZShiftOp | vpsllq | vpsrlq | vpslld | vpsrld | vpsrad
   deriving DecidableEq, Repr
 
 /-- The EVEX.512 operations with their second source in `zmm16`–`zmm31`, as
@@ -65,8 +65,11 @@ inductive ZOp
   | vpshufd (dst src : XReg) (order : BitVec 8)
   /-- `vshufi32x4 zmm1, zmm2, zmm3, imm8` (`EVEX.512.66.0F3A.W0 43 /r ib`) -/
   | vshufi32x4 (dst src1 src2 : XReg) (sel : BitVec 8)
-  /-- `vpsllq zmm1, zmm2, imm8` (`EVEX.512.66.0F.W1 73 /6 ib`) or `vpsrlq zmm1,
-  zmm2, imm8` (`EVEX.512.66.0F.W1 73 /2 ib`) -/
+  /-- `vpsllq zmm1, zmm2, imm8` (`EVEX.512.66.0F.W1 73 /6 ib`), `vpsrlq zmm1,
+  zmm2, imm8` (`EVEX.512.66.0F.W1 73 /2 ib`), `vpslld zmm1, zmm2, imm8`
+  (`EVEX.512.66.0F.W0 72 /6 ib`), `vpsrld zmm1, zmm2, imm8`
+  (`EVEX.512.66.0F.W0 72 /2 ib`) or `vpsrad zmm1, zmm2, imm8`
+  (`EVEX.512.66.0F.W0 72 /4 ib`) -/
   | vshift (op : ZShiftOp) (dst src : XReg) (count : BitVec 8)
   /-- `vpslldq zmm1, zmm2, imm8` (EVEX.512, lane-wise). -/
   | vpslldq (dst src : XReg) (count : BitVec 8)
@@ -232,9 +235,14 @@ These byte operations require AVX512BW, unlike the quadword shifts. -/
 imm8)": `DEST[i+63:i] := LOGICAL_LEFT_SHIFT_QWORDS(SRC1[i+63:i], imm8)` for
 each quadword (no write mask, a register source), and VPSRLQ likewise with
 `LOGICAL_RIGHT_SHIFT_QWORDS`: on each 128-bit lane what PSLLQ and PSRLQ
-compute (a count above 63 gives zero). -/
+compute (a count above 63 gives zero). "VPSLLD (EVEX versions, imm8)":
+`DEST[i+31:i] := LOGICAL_LEFT_SHIFT_DWORDS(SRC1[i+31:i], imm8)` for each
+doubleword, VPSRLD likewise with `LOGICAL_RIGHT_SHIFT_DWORDS`, and "VPSRAD
+(EVEX versions, imm8)" with `ARITHMETIC_RIGHT_SHIFT_DWORDS`: on each lane
+what PSLLD, PSRLD and PSRAD compute (a count above 31 gives zero, or for
+PSRAD the sign of each doubleword in all its bits). -/
 def ZShiftOp.sse : ZShiftOp → XShiftOp
-  | .vpsllq => .psllq | .vpsrlq => .psrlq
+  | .vpsllq => .psllq | .vpsrlq => .psrlq | .vpslld => .pslld | .vpsrld => .psrld | .vpsrad => .psrad
 
 /-- EVEX-encoded three-operand instructions `vop zmm, zmm, m64bcst` whose
 second source is a quadword in memory broadcast to every element
@@ -309,7 +317,7 @@ SDM Vol. 2 (no flags are affected; with 512-bit operands the whole of
 * VAESENC/VAESENCLAST, VPCLMULQDQ, VPSHUFB, VPSLLDQ and VPSRLDQ:
   see the vector AES/GCM description above.
 * VSHUFI32X4: see `shuf4Lanes`.
-* VPSLLQ and VPSRLQ: see `ZShiftOp.sse`.
+* VPSLLQ, VPSRLQ, VPSLLD, VPSRLD and VPSRAD: see `ZShiftOp.sse`.
 * VPBROADCASTQ (EVEX.512 encoded version, register source, no write mask):
   every quadword of `DEST` is `SRC[63:0]`.
 * VMOVDQA64 (EVEX.512 encoded version, register to register, no write
