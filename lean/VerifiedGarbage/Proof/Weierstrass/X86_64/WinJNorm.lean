@@ -315,50 +315,33 @@ theorem slotMul1_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : Wi
       ∀ x ∈ winSlots K, x ≠ o → wordsVal s'.mem base x K.M.n = wordsVal s.mem base x K.M.n :=
   fprogB_cons_iff.mpr (WP.mono (slotMul_ok hL hp hs hM ho ha hb hla hlb) fun _ h => WP.block_nil h)
 
-/-- `o = a [b]` through `D.y` (`mulTb`): the slots but `o` and `D.y` keep
-their numbers. -/
+/-- `o = a [b]` (`mulTb`): the slots but `o` keep their numbers. -/
 theorem mulTb_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay K size)
     (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {s : State} (hs : Scr s base size)
     (hM : ModOkW K.M size C.p s.mem base) {o a b : Nat} (ho : o ∈ winWs K) (ha : a ∈ winSlots K)
-    (hb : b ∈ winSlots K) (hay : a ≠ K.D.y) (hby : b ≠ K.D.y) (hla : wordsVal s.mem base a K.M.n < C.p)
+    (hb : b ∈ winSlots K) (_hay : a ≠ K.D.y) (_hby : b ≠ K.D.y) (hla : wordsVal s.mem base a K.M.n < C.p)
     (hlb : wordsVal s.mem base b K.M.n < C.p) :
     WP isa (WinCfg.mulTb K o a b).inline s fun s' => Scr s' base size ∧
       KeepRegs (clob K.M.n) s s' ∧ Unch base (winW K) s.mem s'.mem ∧
       ModOkW K.M size C.p s'.mem base ∧ wordsVal s'.mem base o K.M.n < C.p ∧
       tmv C K.M.n base s' o = tmv C K.M.n base s a * tmv C K.M.n base s b ∧
-      ∀ x ∈ winSlots K, x ≠ o → x ≠ K.D.y → wordsVal s'.mem base x K.M.n = wordsVal s.mem base x K.M.n := by
-  obtain Dy : K.D.y ∈ winWs K := winOther_ws K _ (by win_mem)
-  refine WP.seq (WP.mono (slotCopy_ok hL hs hM Dy hb hby.symm) fun s₁ ⟨s₁s, k₁, U₁, M₁, v₁, e₁⟩ => ?_)
-  refine WP.mono (slotMul1_ok hL hp s₁s M₁ ho ha (winWs_slots K _ Dy) (by rw [e₁ a ha hay]; exact hla)
-    (by rw [v₁]; exact hlb)) fun s₂ ⟨s₂s, k₂, U₂, M₂, l₂, v₂, e₂⟩ => ?_
-  refine ⟨s₂s, k₁.trans k₂, (U₁.trans U₂).mono winW_append, M₂, l₂, ?_, fun x hx hxo hxy => ?_⟩
-  · rw [v₂, tmv_congr (e₁ a ha hay), tmv_eq v₁]
-  · rw [e₂ x hx hxo, e₁ x hx hxy]
+      ∀ x ∈ winSlots K, x ≠ o → x ≠ K.D.y → wordsVal s'.mem base x K.M.n = wordsVal s.mem base x K.M.n :=
+  WP.mono (slotMul1_ok hL hp hs hM ho ha hb hla hlb) fun _ ⟨a1, a2, a3, a4, a5, a6, a7⟩ =>
+    ⟨a1, a2, a3, a4, a5, a6, fun x hx hxo _ => a7 x hx hxo⟩
 
-/-- `[x] = [x] d` through `D.y` (`mulTx`): the slots but `x` and `D.y` keep
-their numbers. -/
+/-- `[x] = [x] d` (`mulTx`): the slots but `x` keep their numbers. -/
 theorem mulTx_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay K size)
     (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {s : State} (hs : Scr s base size)
     (hM : ModOkW K.M size C.p s.mem base) {x d : Nat} (hx : x ∈ winWs K) (hd : d ∈ winSlots K)
-    (hxy : x ≠ K.D.y) (hdy : d ≠ K.D.y) (hlx : wordsVal s.mem base x K.M.n < C.p)
+    (_hxy : x ≠ K.D.y) (_hdy : d ≠ K.D.y) (hlx : wordsVal s.mem base x K.M.n < C.p)
     (hld : wordsVal s.mem base d K.M.n < C.p) :
     WP isa (WinCfg.mulTx K x d).inline s fun s' => Scr s' base size ∧
       KeepRegs (clob K.M.n) s s' ∧ Unch base (winW K) s.mem s'.mem ∧
       ModOkW K.M size C.p s'.mem base ∧ wordsVal s'.mem base x K.M.n < C.p ∧
       tmv C K.M.n base s' x = tmv C K.M.n base s x * tmv C K.M.n base s d ∧
-      ∀ y ∈ winSlots K, y ≠ x → y ≠ K.D.y → wordsVal s'.mem base y K.M.n = wordsVal s.mem base y K.M.n := by
-  obtain Dy : K.D.y ∈ winWs K := winOther_ws K _ (by win_mem)
-  obtain DyS := winWs_slots K _ Dy
-  obtain xS := winWs_slots K _ hx
-  refine WP.seq (WP.mono (slotCopy_ok hL hs hM Dy xS hxy.symm) fun s₁ ⟨s₁s, k₁, U₁, M₁, v₁, e₁⟩ => ?_)
-  refine WP.seq (WP.mono (slotMul1_ok hL hp s₁s M₁ Dy DyS hd (by rw [v₁]; exact hlx)
-    (by rw [e₁ d hd hdy]; exact hld)) fun s₂ ⟨s₂s, k₂, U₂, M₂, l₂, v₂, e₂⟩ => ?_)
-  refine WP.mono (slotCopy_ok hL s₂s M₂ hx DyS hxy) fun s₃ ⟨s₃s, k₃, U₃, M₃, v₃, e₃⟩ => ?_
-  refine ⟨s₃s, k₁.trans (k₂.trans k₃), (U₁.trans (U₂.trans U₃)).mono fun w hw => ?_, M₃,
-    by rw [v₃]; exact l₂, ?_, fun y hy hyx hyy => ?_⟩
-  · simp only [List.mem_append] at hw; rcases hw with hw | hw | hw <;> exact hw
-  · rw [tmv_eq v₃, v₂, tmv_eq v₁, tmv_congr (e₁ d hd hdy)]
-  · rw [e₃ y hy hyx, e₂ y hy hyy, e₁ y hy hyy]
+      ∀ y ∈ winSlots K, y ≠ x → y ≠ K.D.y → wordsVal s'.mem base y K.M.n = wordsVal s.mem base y K.M.n :=
+  WP.mono (slotMul1_ok hL hp hs hM hx (winWs_slots K _ hx) hd hlx hld) fun _ ⟨a1, a2, a3, a4, a5, a6, a7⟩ =>
+    ⟨a1, a2, a3, a4, a5, a6, fun y hy hyx _ => a7 y hy hyx⟩
 
 /-! ## The prefix products -/
 
