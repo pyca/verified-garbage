@@ -19,11 +19,11 @@ reads) and `c_16` in `R.z`; then `inv` leaves `c_16^(p-2)` in `E.x`, from
 which, for `m = 16` down to `2`, `D.x = c_m^(p-2) c_{m-1} = Z_m^(p-2)`,
 `E.x = c_m^(p-2) Z_m = c_{m-1}^(p-2)`, and entry `m`'s `X`, `Y` are
 multiplied by `D.x²` and `D.x³`; entry `1`'s by `E.x`'s. Then every entry's `Z`, `Z²` and `Z³` is set to Montgomery's one
-(`ones`), so that the table still holds Jacobian triples with their powers,
-which the first digit's entry reads as before.
+(`ones`), so that the table still holds Jacobian triples with their powers.
 
-The iterations (`stepA`) are those of `WinJac.lean`, but selecting only the
-entry's `X` and `Y` (`selectA`, `T`'s `Z` set to one), with `D = R + T` by
+The first digit (`firstA`) and the iterations (`stepA`) are those of
+`WinJac.lean`, but selecting only the entry's `X` and `Y` (`selectA`, `T`'s
+`Z` set to one), with `D = R + T` by
 the mixed addition: it is right unless `R = T` (the Jacobian addition's
 exception, which the recoding rules out) or `R = O` (where `D = T`, as
 before).
@@ -82,6 +82,14 @@ def selectA : List Instr :=
   else selPassAt K.T 16 K.st K.M.n (16 * ·)) ++
   setConst K.M.n K.E.z K.one
 
+/-- `rbx = J - 1` and the top digit's affine entry into `R`: `selectA` and
+`negY`, `R = T`, then `R`'s `Z` zero (`O`) for the digit zero, whose `T` is
+`(0, 0, 1)`. The selection of `X` and `Y` alone is shorter code than `first`'s
+of the entry's five coordinates. -/
+def firstA : List Instr :=
+  [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J - 1)))] ++ K.tc.digit ++ K.selectA ++ K.tc.negY ++
+    copyPt K.M.n K.R K.E ++ K.tc.digit ++ eqMask 0 ++ sel K.M.n K.R.z K.R.z K.zero
+
 /-- Iteration `j = rbx - 1` (with `rbx` counting down from `J - 1`):
 `R = 32 R + [d_j]P`, adding the affine entry by the mixed addition, whose
 products are calls where `opProg` makes them (`fprogB`): written out, they
@@ -98,7 +106,7 @@ def stepA (dbl : Pt → Prog isa) : Prog isa :=
 /-- `[k]P` into `R`, in projective coordinates, for the table of the bits of
 `k + offset J` at `K.bits`, with `inv` leaving `R.z^(p-2)` in `E.x`. -/
 def windowA (inv : Prog isa) (dbl : Pt → Prog isa) : Prog isa :=
-  .seq K.build <| .seq (K.normA inv) <| .seq (.block K.first) <| .seq (.loop (K.stepA dbl) .ne) <|
+  .seq K.build <| .seq (K.normA inv) <| .seq (.block K.firstA) <| .seq (.loop (K.stepA dbl) .ne) <|
   .seq (.block K.tc.outFix) (ForwardField.programB K.M K.tc.outOps)
 
 end JacWinCfg
