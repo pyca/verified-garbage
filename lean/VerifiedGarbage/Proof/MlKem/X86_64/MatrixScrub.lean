@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.MlKem.X86_64.DecapsMat
 public import VerifiedGarbage.Proof.MlKem.X86_64.KeyGenMat
 public import VerifiedGarbage.Proof.Framework.X86_64.WidenArg
 import VerifiedGarbage.Proof.MlKem.X86_64.Narrow
+import VerifiedGarbage.Proof.MlKem.Scrubbed
 import VerifiedGarbage.Proof.Framework.EntryBranch
 import VerifiedGarbage.Proof.Framework.Cold
 import VerifiedGarbage.Proof.Framework.X86_64.CallInline
@@ -426,7 +427,7 @@ theorem decaps1024M_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : 
         have hp : ∀ vs m, Curry.apply (Spec.MlKem1024.decapsMatrixSig.words 64)
             (fun dk _ct _key _scratch m =>
               MatrixGiven mlKem1024 (dkRho mlKem1024 (bytesAt m dk 3168)) (bytesAt m (dk + 3168) 8200)) vs m →
-            Curry.apply (Spec.MlKem1024.decapsSig.words 64) (fun _ _ _ _ _ => True) vs m :=
+            Curry.apply (Proof.MlKem1024.decapsSig.words 64) (fun _ _ _ _ _ => True) vs m :=
           fun vs m _ => (congrFun (Curry.apply_const (α := Mem → Prop) (fun _ => True) _ vs) m).mpr trivial
         obtain ⟨s₁, f, rfl, -⟩ := argRegions.run_narrowArg (ps₁ := []) (nm := "dk") (w := false) (e := .u8)
           (n := 3168) (n' := 11368)
@@ -436,7 +437,7 @@ theorem decaps1024M_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : 
           (by decide) Scrubbed.allArrays_nil hp hu) f
         unfold writtenEnc at hW
         simp only [hm, hb, Option.isSome_some, Bool.and_self, ite_true] at hW
-        simp [Sig.writtenWithin, X86_64.abi, VG.X86_64.argRegs, Abi.withConsts, Spec.MlKem1024.decapsSig,
+        simp [Sig.writtenWithin, X86_64.abi, VG.X86_64.argRegs, Abi.withConsts, Proof.MlKem1024.decapsSig,
           Sig.words, Param.words, ArgWord.bits, Sig.arrays] at hW
         have := hW i h1 (by simpa only [Elem.size] using h2)
         exact this

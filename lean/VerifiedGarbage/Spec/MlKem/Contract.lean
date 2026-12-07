@@ -8,9 +8,10 @@ public import VerifiedGarbage.TCB.Artifact
 # ML-KEM-768: the contracts, on every target
 
 **Trusted** (as every file in `Spec/`). The contracts of ML-KEM-768's
-key generation, encapsulation key check, encapsulation and decapsulation,
-in terms of `Spec/MlKem.lean`, for any target: `A` is the target's calling
-convention. The signatures fix where the arguments are, the memory each
+encapsulation key check and encapsulation, in terms of `Spec/MlKem.lean`,
+for any target: `A` is the target's calling convention. Those of key
+generation and decapsulation, which keep the matrix `Â` after the key, are
+in `Matrix.lean`, and what is said here holds of them too. The signatures fix where the arguments are, the memory each
 function may access, disjointness, and that the pointers are public (see
 `TCB/Sig.lean`); the contracts add the postconditions and what the functions
 may leak.
@@ -19,8 +20,9 @@ The functions are the internal algorithms of §6, on randomness that the
 caller generates (§7.1, §7.2: `ML-KEM.KeyGen` and `ML-KEM.Encaps` are these
 on fresh random bytes from an approved RBG), and the input check of §7.2.
 A decapsulation key is kept as the 64-byte seed `d ‖ z` it is generated
-from (§3.3): `vg_mlkem768_keygen` expands it into the encapsulation key and
-the decapsulation key, which is only ever passed to `vg_mlkem768_decaps`.
+from (§3.3): `vg_mlkem768_keygen_matrix` expands it into the encapsulation
+key and the decapsulation key, which is only ever passed to
+`vg_mlkem768_decaps_matrix`.
 So the decapsulation keys it is given pass the checks of §7.3 by
 construction, and there is no function for them. An encapsulation key from
 elsewhere must pass `vg_mlkem768_check_ek` before it is used (§7.2).
@@ -43,7 +45,7 @@ working space `scratch` is unchanged or zero (`Zeroize.scrubbed`), so that
 none of the intermediate values the function computed is left there (§3.3),
 and which of its bytes are zeroed depends on nothing secret: two runs that
 agree on what is public and find the same bytes in `scratch` leave the same
-bytes there (`Zeroize.left`; `keyGenOut`, …). It is 32 KiB: room for 28
+bytes there (`Zeroize.left`; `encapsOut`, …). It is 32 KiB: room for 28
 polynomials of 32-bit coefficients (1 KiB each), the state of a Keccak
 computation and its working space.
 
@@ -53,7 +55,7 @@ functions they call, and take the number of bytes of stack below the stack
 pointer that their calls and frames use (`stack`, see `Sig.contract`),
 which depends on the target.
 
-The documentation of the functions (`Params.keyGenApi`, …) is written once,
+The documentation of the functions (`Params.encapsApi`, …) is written once,
 for any parameter set, and instantiated here for ML-KEM-768 and in
 `Contract1024.lean` for ML-KEM-1024.
 -/
@@ -75,35 +77,6 @@ def Outcome {α : Type} (f : Nat → Option α) (r : BitVec 32) (out : α) : Pro
 /-- The bytes of `ρ`, as the numbers a contract declares that a function may
 leak. -/
 def leakRho (ρ : List Byte) : List Nat := ρ.map (·.toNat)
-
-/-- `vg_mlkem768_keygen(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 2400], scratch: *mut [u64; 4096]) -> u32`.
-`seed` holds `d ‖ z`; `scratch` is working space. -/
-def keyGenSig : Sig where
-  params := [("seed", .array false .u8 64), ("ek", .array true .u8 1184),
-    ("dk", .array true .u8 2400), ("scratch", .array true .u64 4096)]
-  ret := some .u32
-
-/-- With the 64 bytes `d ‖ z` at `seed`: writes
-`ML-KEM.KeyGen_internal(d, z)` (Algorithm 16) of ML-KEM-768 to `ek` and
-`dk`, and returns 1; or returns 0 (see `Outcome`); and leaves each byte of
-`scratch` unchanged or zero. May leak `ρ`, the seed of `Â` in the
-encapsulation key. -/
-def keyGenContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  keyGenSig.contract A
-    (post := fun seed ek dk scratch m m' r =>
-      Outcome (fun iters => keyGenInternal mlKem768 iters (bytesAt m seed 32)
-          (bytesAt m (seed + 32) 32)) r
-        (bytesAt m' ek 1184, bytesAt m' dk 2400) ∧
-      Zeroize.scrubbed m m' scratch 32768)
-    (writeArgs := true)
-    (stack := stack)
-    (leak := some fun seed _ek _dk _scratch m => leakRho (keyGenRho mlKem768 (bytesAt m seed 32)))
-
-/-- Two runs of `vg_mlkem768_keygen` that agree on what is public and on the bytes
-of `scratch` on entry leave the same bytes in it. -/
-def keyGenOut : PublicOut keyGenSig where
-  given _ := fun _seed _ek _dk scratch m => Zeroize.left m scratch 32768
-  out _ := fun _seed _ek _dk scratch _m m' _r => Zeroize.left m' scratch 32768
 
 /-- `vg_mlkem768_check_ek(ek: *const [u8; 1184]) -> u32`. -/
 def checkEkSig : Sig where
@@ -149,35 +122,6 @@ def encapsOut : PublicOut encapsSig where
   given _ := fun _ek _msg _key _ct scratch m => Zeroize.left m scratch 32768
   out _ := fun _ek _msg _key _ct scratch _m m' _r => Zeroize.left m' scratch 32768
 
-/-- `vg_mlkem768_decaps(dk: *const [u8; 2400], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 4096]) -> u32`.
-`scratch` is working space. -/
-def decapsSig : Sig where
-  params := [("dk", .array false .u8 2400), ("ct", .array false .u8 1088),
-    ("key", .array true .u8 32), ("scratch", .array true .u64 4096)]
-  ret := some .u32
-
-/-- With the decapsulation key at `dk` and the ciphertext at `ct`: writes
-the shared secret key `ML-KEM.Decaps_internal(dk, c)` (Algorithm 18) of
-ML-KEM-768 to `key`, and returns 1; or returns 0 (see `Outcome`); and leaves
-each byte of `scratch` unchanged or zero. May leak `ρ`, the seed of `Â` in
-the encapsulation key in `dk`, and nothing else: in particular, not whether
-the ciphertext was rejected implicitly. -/
-def decapsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  decapsSig.contract A
-    (post := fun dk ct key scratch m m' r =>
-      Outcome (fun iters => decapsInternal mlKem768 iters (bytesAt m dk 2400) (bytesAt m ct 1088))
-        r (bytesAt m' key 32) ∧
-      Zeroize.scrubbed m m' scratch 32768)
-    (writeArgs := true)
-    (stack := stack)
-    (leak := some fun dk _ct _key _scratch m => leakRho (dkRho mlKem768 (bytesAt m dk 2400)))
-
-/-- Two runs of `vg_mlkem768_decaps` that agree on what is public and on the bytes
-of `scratch` on entry leave the same bytes in it. -/
-def decapsOut : PublicOut decapsSig where
-  given _ := fun _dk _ct _key scratch m => Zeroize.left m scratch 32768
-  out _ := fun _dk _ct _key scratch _m m' _r => Zeroize.left m' scratch 32768
-
 /-! ## The functions on every target, for any parameter set -/
 
 /-- The name of the parameter set `p` (`ML-KEM-768`, §8). -/
@@ -187,7 +131,7 @@ def Params.name (p : Params) : String := s!"ML-KEM-{256 * p.k}"
 def Params.module (p : Params) : String := s!"mlkem{256 * p.k}"
 
 /-- The name of the function `f` of the parameter set `p`
-(`vg_mlkem768_keygen`). -/
+(`vg_mlkem768_encaps`). -/
 def Params.fn (p : Params) (f : String) : String := s!"vg_{p.module}_{f}"
 
 /-- What the documentation says of the return value of a function whose
@@ -201,28 +145,6 @@ def outcomeDoc : String :=
 /-- What the documentation says of the working space. -/
 def scratchSafetyDoc : String :=
   "`scratch` is working space: on return each of its bytes is unchanged or zero."
-
-/-- `vg_mlkem*_keygen` of the parameter set `p` on every target, with the
-signature `sig`, the contracts `contracts`, `keyGenContract` of the
-namespace `ns`, and the public outputs `publicOut`. -/
-def Params.keyGenApi (p : Params) (ns : String) (sig : Sig) (contracts : Contracts)
-    (publicOut : PublicOut sig) : Api where
-  module := p.module
-  name := p.fn "keygen"
-  sig := sig
-  writeArgs := true
-  contracts := some contracts
-  publicOut := some publicOut
-  summary := s!"{p.name} key generation from a seed, `ML-KEM.KeyGen_internal(d, z)` (FIPS 203 \
-    Algorithm 16): with `d` in bytes 0–31 of `*seed` and `z` in bytes 32–63, writes the \
-    encapsulation key to `*ek` and the decapsulation key to `*dk`. " ++ outcomeDoc ++ s!"\n\n\
-    Contract: `{ns}.keyGenContract`. Constant time but for `ρ`: timing may depend on the \
-    pointers and on `ρ` (the last 32 bytes of the encapsulation key), but not on anything else \
-    of the seed or the keys."
-  safety := [
-    "`seed` must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed so generated \
-      before.",
-    scratchSafetyDoc]
 
 /-- `vg_mlkem*_check_ek` of the parameter set `p` on every target, with the
 signature `sig` and the contracts `contracts`, `checkEkContract` of the
@@ -261,34 +183,7 @@ def Params.encapsApi (p : Params) (ns : String) (sig : Sig) (contracts : Contrac
     "`m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).",
     scratchSafetyDoc]
 
-/-- `vg_mlkem*_decaps` of the parameter set `p` on every target, with the
-signature `sig`, the contracts `contracts`, `decapsContract` of the
-namespace `ns`, and the public outputs `publicOut`. -/
-def Params.decapsApi (p : Params) (ns : String) (sig : Sig) (contracts : Contracts)
-    (publicOut : PublicOut sig) : Api where
-  module := p.module
-  name := p.fn "decaps"
-  sig := sig
-  writeArgs := true
-  contracts := some contracts
-  publicOut := some publicOut
-  summary := s!"{p.name} decapsulation, `ML-KEM.Decaps_internal(dk, c)` (FIPS 203 Algorithm \
-    18): with the decapsulation key `*dk` and the ciphertext `*ct`, writes the shared secret key \
-    to `*key`, which is the implicit rejection key `J(z ‖ c)` if the ciphertext does not \
-    re-encrypt to itself. " ++ outcomeDoc ++ s!"\n\n\
-    Contract: `{ns}.decapsContract`. Constant time but for `ρ`: timing may depend on the \
-    pointers and on `ρ` (bytes {768 * p.k}–{768 * p.k + 31} of `*dk`), but not on anything \
-    else of the key, on the ciphertext, or on whether it was rejected."
-  safety := [
-    s!"`dk` must have been written by `{p.fn "keygen"}` (so that it passes the checks of \
-      FIPS 203 §7.3).",
-    scratchSafetyDoc]
-
 /-! ## ML-KEM-768 on every target -/
-
-/-- `vg_mlkem768_keygen` on every target. -/
-def keyGenApi : Api :=
-  mlKem768.keyGenApi "VG.Spec.MlKem" keyGenSig (fun A stack => keyGenContract A stack) keyGenOut
 
 /-- `vg_mlkem768_check_ek` on every target. -/
 def checkEkApi : Api :=
@@ -297,9 +192,5 @@ def checkEkApi : Api :=
 /-- `vg_mlkem768_encaps` on every target. -/
 def encapsApi : Api :=
   mlKem768.encapsApi "VG.Spec.MlKem" encapsSig (fun A stack => encapsContract A stack) encapsOut
-
-/-- `vg_mlkem768_decaps` on every target. -/
-def decapsApi : Api :=
-  mlKem768.decapsApi "VG.Spec.MlKem" decapsSig (fun A stack => decapsContract A stack) decapsOut
 
 end VG.Spec.MlKem

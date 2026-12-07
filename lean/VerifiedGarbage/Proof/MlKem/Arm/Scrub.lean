@@ -97,20 +97,6 @@ theorem out_congr {w : Nat} {Q : List Byte → Prop} {m m₁ m₂ : Mem} {p s : 
   rw [← bytesAt_agree0 hp hP (Nat.le_refl P)]
   exact ⟨h.1, Scrubbed.wiped_congr hs h.2⟩
 
-theorem keyGenOut : PostOut (Scrubbed.keyGenContract abi 24) (Spec.MlKem.keyGenSig.retBits 32) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ x hlen hb h => by
-    obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-    simp only [Spec.MlKem.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
-      forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
-    exact outs_congr (by decide) (by decide) hb.2.1 hb.2.2.1 hb.2.2.2 h
-
-theorem keyGen1024Out : PostOut (Scrubbed.keyGen1024Contract abi 24) (Spec.MlKem1024.keyGenSig.retBits 32) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ x hlen hb h => by
-    obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-    simp only [Spec.MlKem1024.keyGenSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
-      forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
-    exact outs_congr (by decide) (by decide) hb.2.1 hb.2.2.1 hb.2.2.2 h
-
 theorem encapsOut : PostOut (Scrubbed.encapsContract abi 32) (Spec.MlKem.encapsSig.retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ x hlen hb h => by
     obtain ⟨a, b, c, d, e, rfl⟩ := vs5 hlen
@@ -139,20 +125,6 @@ theorem encapsH1024Out :
     simp only [Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, Sig.bufs_array, Sig.bufs_nil, List.mem_cons,
       List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
     exact outs_congr (by decide) (by decide) hb.2.2.2.1 hb.2.2.2.2.1 hb.2.2.2.2.2 h
-
-theorem decapsOut : PostOut (Scrubbed.decapsContract abi 24) (Spec.MlKem.decapsSig.retBits 32) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ x hlen hb h => by
-    obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-    simp only [Spec.MlKem.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
-      forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
-    exact out_congr (by decide) hb.2.2.1 hb.2.2.2 h
-
-theorem decaps1024Out : PostOut (Scrubbed.decaps1024Contract abi 24) (Spec.MlKem1024.decapsSig.retBits 32) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ x hlen hb h => by
-    obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
-    simp only [Spec.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, List.mem_cons, List.not_mem_nil, or_false,
-      forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
-    exact out_congr (by decide) hb.2.2.1 hb.2.2.2 h
 
 /-! ## Keeping the matrix
 
@@ -290,22 +262,6 @@ namespace VG.Proof.MlKem.Arm.Fn
 
 open VG VG.Arm VG.Arm.Scrub VG.Proof.MlKem.Arm.Wipe
 
-/-- `keyGen`, with the bytes of `scratch` it zeroes (`Scrubbed.keyGenContract`). -/
-theorem keyGen_wiped : VerifiedScrubbed target Impl.MlKem.Arm.Fn.keyGen (Scrubbed.keyGenContract abi 24) 32 :=
-  verifiedScrubbedAll (api := Scrubbed.keyGenApi)
-    { code := Impl.MlKem.Arm.Wipe.keyGen, contract := Scrubbed.keyGenContract abi 24, verified := keyGen_scrubbed }
-    Scrub.keyGenOut (scrubSideF_of Scrub.keyGen_ok (by decide) _)
-
-/-- `vg_mlkem768_keygen`. -/
-theorem keyGen : VerifiedScrubbed target Impl.MlKem.Arm.Fn.keyGen (Spec.MlKem.keyGenContract abi 24) 32 :=
-  Scrubbed.keyGen_spec keyGen_wiped id
-
-/-- What it leaves in `scratch` is public. -/
-theorem keyGen_public :
-    Spec.MlKem.keyGenOut.Of abi Impl.MlKem.Arm.Fn.keyGen
-      (Spec.MlKem.keyGenContract abi 24) :=
-  Scrubbed.keyGen_public keyGen_wiped
-
 /-- `encapsH`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsHContract`). -/
 theorem encapsH_wiped : VerifiedScrubbed target Impl.MlKem.Arm.Fn.encapsH (Scrubbed.encapsHContract abi 32) 32 :=
   verifiedScrubbedAll (api := Scrubbed.encapsHApi)
@@ -339,45 +295,10 @@ theorem encaps_public :
       (Spec.MlKem.encapsContract abi 32) :=
   Scrubbed.encaps_public encaps_wiped
 
-/-- `decaps`, with the bytes of `scratch` it zeroes (`Scrubbed.decapsContract`). -/
-theorem decaps_wiped : VerifiedScrubbed target Impl.MlKem.Arm.Fn.decaps (Scrubbed.decapsContract abi 24) 32 :=
-  verifiedScrubbedAll (api := Scrubbed.decapsApi)
-    { code := Impl.MlKem.Arm.Wipe.decaps, contract := Scrubbed.decapsContract abi 24, verified := decaps_scrubbed }
-    Scrub.decapsOut (scrubSideF_of Scrub.decaps_ok (by decide) _)
-
-/-- `vg_mlkem768_decaps`. -/
-theorem decaps : VerifiedScrubbed target Impl.MlKem.Arm.Fn.decaps (Spec.MlKem.decapsContract abi 24) 32 :=
-  Scrubbed.decaps_spec decaps_wiped id
-
-/-- What it leaves in `scratch` is public. -/
-theorem decaps_public :
-    Spec.MlKem.decapsOut.Of abi Impl.MlKem.Arm.Fn.decaps
-      (Spec.MlKem.decapsContract abi 24) :=
-  Scrubbed.decaps_public decaps_wiped
-
 /-- `vg_mlkem768_check_ek`. -/
 theorem checkEk : VerifiedScrubbed target Impl.MlKem.Arm.Fn.checkEk (Spec.MlKem.checkEkContract abi) 32 :=
   verifiedScrubbed (api := Spec.MlKem.checkEkApi)
     { code := Impl.MlKem.Arm.checkEk, verified := Proof.MlKem.Arm.CheckEk.verified } rfl
-
-/-- `keyGen1024`, with the bytes of `scratch` it zeroes (`Scrubbed.keyGen1024Contract`). -/
-theorem keyGen1024_wiped :
-    VerifiedScrubbed target Impl.MlKem.Arm.Fn.keyGen1024 (Scrubbed.keyGen1024Contract abi 24) 32 :=
-  verifiedScrubbedAll (api := Scrubbed.keyGen1024Api)
-    { code := Impl.MlKem.Arm.Wipe.keyGen1024, contract := Scrubbed.keyGen1024Contract abi 24,
-      verified := keyGen1024_scrubbed }
-    Scrub.keyGen1024Out (scrubSideF_of Scrub.keyGen1024_ok (by decide) _)
-
-/-- `vg_mlkem1024_keygen`. -/
-theorem keyGen1024 :
-    VerifiedScrubbed target Impl.MlKem.Arm.Fn.keyGen1024 (Spec.MlKem1024.keyGenContract abi 24) 32 :=
-  Scrubbed.keyGen1024_spec keyGen1024_wiped id
-
-/-- What it leaves in `scratch` is public. -/
-theorem keyGen1024_public :
-    Spec.MlKem1024.keyGenOut.Of abi Impl.MlKem.Arm.Fn.keyGen1024
-      (Spec.MlKem1024.keyGenContract abi 24) :=
-  Scrubbed.keyGen1024_public keyGen1024_wiped
 
 /-- `encapsH1024`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsH1024Contract`). -/
 theorem encapsH1024_wiped :
@@ -416,25 +337,6 @@ theorem encaps1024_public :
     Spec.MlKem1024.encapsOut.Of abi Impl.MlKem.Arm.Fn.encaps1024
       (Spec.MlKem1024.encapsContract abi 32) :=
   Scrubbed.encaps1024_public encaps1024_wiped
-
-/-- `decaps1024`, with the bytes of `scratch` it zeroes (`Scrubbed.decaps1024Contract`). -/
-theorem decaps1024_wiped :
-    VerifiedScrubbed target Impl.MlKem.Arm.Fn.decaps1024 (Scrubbed.decaps1024Contract abi 24) 32 :=
-  verifiedScrubbedAll (api := Scrubbed.decaps1024Api)
-    { code := Impl.MlKem.Arm.Wipe.decaps1024, contract := Scrubbed.decaps1024Contract abi 24,
-      verified := decaps1024_scrubbed }
-    Scrub.decaps1024Out (scrubSideF_of Scrub.decaps1024_ok (by decide) _)
-
-/-- `vg_mlkem1024_decaps`. -/
-theorem decaps1024 :
-    VerifiedScrubbed target Impl.MlKem.Arm.Fn.decaps1024 (Spec.MlKem1024.decapsContract abi 24) 32 :=
-  Scrubbed.decaps1024_spec decaps1024_wiped id
-
-/-- What it leaves in `scratch` is public. -/
-theorem decaps1024_public :
-    Spec.MlKem1024.decapsOut.Of abi Impl.MlKem.Arm.Fn.decaps1024
-      (Spec.MlKem1024.decapsContract abi 24) :=
-  Scrubbed.decaps1024_public decaps1024_wiped
 
 /-- `vg_mlkem1024_check_ek`. -/
 theorem checkEk1024 :

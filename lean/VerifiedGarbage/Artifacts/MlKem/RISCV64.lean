@@ -30,10 +30,6 @@ import VerifiedGarbage.Proof.Framework.SpecApis
 namespace VG.Artifacts.MlKem.RISCV64
 
 public def artifacts : List (Artifact RISCV64.target) := [
-  Spec.MlKem.keyGenApi.artifact RISCV64.target {
-    code := Impl.MlKem.RISCV64.Fn.keyGen
-    verified := Proof.MlKem.RISCV64.Scrub.keyGen_scrubbed
-    publicOutOk := Proof.MlKem.RISCV64.Scrub.keyGen_public },
   Spec.MlKem.encapsApi.artifact RISCV64.target {
     code := Impl.MlKem.RISCV64.Fn.encaps
     verified := Proof.MlKem.RISCV64.Scrub.encaps_scrubbed
@@ -42,10 +38,6 @@ public def artifacts : List (Artifact RISCV64.target) := [
     code := Impl.MlKem.RISCV64.Fn.encapsH
     verified := Proof.MlKem.RISCV64.Scrub.encapsH_scrubbed
     publicOutOk := Proof.MlKem.RISCV64.Scrub.encapsH_public },
-  Spec.MlKem.decapsApi.artifact RISCV64.target {
-    code := Impl.MlKem.RISCV64.Fn.decaps
-    verified := Proof.MlKem.RISCV64.Scrub.decaps_scrubbed
-    publicOutOk := Proof.MlKem.RISCV64.Scrub.decaps_public },
   Spec.MlKem.keyGenMatrixApi.artifact RISCV64.target {
     code := Impl.MlKem.RISCV64.Fn.keyGen
     verified := Proof.MlKem.RISCV64.Scrub.keyGenMatrix_scrubbed
@@ -60,10 +52,6 @@ public def artifacts : List (Artifact RISCV64.target) := [
   Spec.MlKem1024.checkEkApi.artifact RISCV64.target {
     code := Impl.MlKem.RISCV64.Fn.checkEk1024
     verified := Proof.MlKem.RISCV64.Scrub.checkEk1024_scrubbed },
-  Spec.MlKem1024.keyGenApi.artifact RISCV64.target {
-    code := Impl.MlKem.RISCV64.Fn.keyGen1024
-    verified := Proof.MlKem.RISCV64.Scrub.keyGen1024_scrubbed
-    publicOutOk := Proof.MlKem.RISCV64.Scrub.keyGen1024_public },
   Spec.MlKem1024.encapsApi.artifact RISCV64.target {
     code := Impl.MlKem.RISCV64.Fn.encaps1024
     verified := Proof.MlKem.RISCV64.Scrub.encaps1024_scrubbed
@@ -72,10 +60,6 @@ public def artifacts : List (Artifact RISCV64.target) := [
     code := Impl.MlKem.RISCV64.Fn.encapsH1024
     verified := Proof.MlKem.RISCV64.Scrub.encapsH1024_scrubbed
     publicOutOk := Proof.MlKem.RISCV64.Scrub.encapsH1024_public },
-  Spec.MlKem1024.decapsApi.artifact RISCV64.target {
-    code := Impl.MlKem.RISCV64.Fn.decaps1024
-    verified := Proof.MlKem.RISCV64.Scrub.decaps1024_scrubbed
-    publicOutOk := Proof.MlKem.RISCV64.Scrub.decaps1024_public },
   Spec.MlKem1024.keyGenMatrixApi.artifact RISCV64.target {
     code := Impl.MlKem.RISCV64.Fn.keyGen1024
     verified := Proof.MlKem.RISCV64.Scrub.keyGenMatrix1024_scrubbed
