@@ -97,7 +97,7 @@ def fp (xb : Reg) : Instr → Option Fp
   | .adc _ d n m | .sbc _ d n m | .csel _ d n m =>
     some ⟨gbit n ||| gbit m, gbit d, 0, 0, true, false, 0, 0, false⟩
   | .logicRor _ _ d n m _ | .bicRor _ d n m _ => some (regFp (gbit n ||| gbit m) (gbit d))
-  | .addImm _ d n _ | .subImm _ d n _ | .lsr _ d n _ | .lsl _ d n _ | .ror _ d n _
+  | .addImm _ d n _ | .subImm _ d n _ | .andImm d n _ _ _ | .lsr _ d n _ | .lsl _ d n _ | .ror _ d n _
   | .rev32 d n | .rev d n => some (regFp (gbit n) (gbit d))
   | .madd _ d n m a => some (regFp (gbit n ||| gbit m ||| gbit a) (gbit d))
   | .movz _ d _ _ | .movn _ d _ _ => some (regFp 0 (gbit d))
@@ -692,6 +692,21 @@ theorem det_addImm {sz : Size} {d : Reg} {n : Reg} {imm : Nat} {F : Fp} (hf : fp
     simp only [exec, State.read, hcond, ite_true]
   · cases he
 
+theorem det_andImm {d : Reg} {n : Reg} {bitN immr imms : Nat} {F : Fp}
+    (hf : fp xb (.andImm d n bitN immr imms) = some F) : Det xb (.andImm d n bitN immr imms) F := by
+  intro s t h s' he
+  have hg := h.gpr
+  simp only [fp, Option.some.injEq] at hf
+  subst hf
+  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg] at he
+  split at he
+  · rename_i hcond
+    simp only [Option.some.injEq] at he
+    subst he
+    refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
+    simp only [exec, State.read, hcond, ite_true]
+  · cases he
+
 theorem det_subImm {sz : Size} {d : Reg} {n : Reg} {imm : Nat} {F : Fp} (hf : fp xb (.subImm sz d n imm) = some F) :
     Det xb (.subImm sz d n imm) F := by
   intro s t h s' he
@@ -1110,6 +1125,7 @@ theorem det {i : Instr} {F : Fp} (hf : fp xb i = some F) : Det xb i F := by
   case adcs => exact det_adcs hf
   case sbcs => exact det_sbcs hf
   case addImm => exact det_addImm hf
+  case andImm => exact det_andImm hf
   case subImm => exact det_subImm hf
   case lsr => exact det_lsr hf
   case lsl => exact det_lsl hf

@@ -729,7 +729,7 @@ def stepGFn : Instr → Fn
   | .addImm sz d n k => addK d n k sz
   | .subImm sz d n k => subK d n k sz
   | .lsr sz d n sh => lsrK d n sh sz
-  | .ror _ d n _ | .lsl _ d n _ | .rev32 d n | .rev d n | .clz _ d n | .rbit _ d n => wr d (p1 n) 64
+  | .ror _ d n _ | .lsl _ d n _ | .rev32 d n | .rev d n | .clz _ d n | .rbit _ d n | .andImm d n _ _ _ => wr d (p1 n) 64
   | .addSp d imm => wrP d (p0 true) fun W d₀ _ => some (Nat.add (Nat.sub W d₀) imm)
   | .movz sz d imm hw => movzK d imm hw sz
   | .movn _ d _ _ => wr d (p0 true) 64
@@ -749,7 +749,7 @@ def stepGFn : Instr → Fn
   | .umov _ d n _ => wr d (pv n) 64
   | .vop op => vopFnK op
   | .align _ | .msrDitImm _ | .barrier _ => same
-  | .blr _ | .push .. | .pop .. | .alloc _ | .free _ => fun _ _ _ _ _ _ _ _ _ => none
+  | .blr _ | .push .. | .pop .. | .pushPair .. | .popPair .. | .alloc _ | .free _ => fun _ _ _ _ _ _ _ _ _ => none
 
 /-- `stepGFn`, with its cases closed (`inline_match%`). -/
 def stepGFnK : Instr → Fn := inline_match% stepGFn
@@ -1020,7 +1020,8 @@ theorem stepGFn_eq (W : Nat) (g : RegSet Reg) (v : RegSet VReg) (f : Bool) (h : 
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; cases sz <;> rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
   case adc d _ _ | sbc d _ _ | csel d _ _ | cselc d _ _ _ | csneg d _ _ _ | adrSym d _ | mrsDit d | ldrSp d _
     | bicRor _ d _ _ _ | extr _ d _ _ _ | mul _ d _ _ | umulh d _ _ | umull d _ _ | madd _ d _ _ _ | umaddl d _ _ _ | ror _ d _ _
-    | lsl _ d _ _ | rev32 d _ | rev d _ | clz _ d _ | rbit _ d _ | movn _ d _ _ | movk _ d _ _ | umov _ d _ _ =>
+    | lsl _ d _ _ | rev32 d _ | rev d _ | clz _ d _ | rbit _ d _ | movn _ d _ _ | movk _ d _ _ | umov _ d _ _
+    | andImm d _ _ _ _ =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
   case logicRor _ _ d _ _ _ | ldrTbl _ d _ _ _ _ =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
@@ -1080,7 +1081,7 @@ theorem stepGFn_eq (W : Nat) (g : RegSet Reg) (v : RegSet VReg) (f : Bool) (h : 
     exact same_eq₀ rfl rfl rfl (fun _ _ => rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
   case align | msrDitImm | barrier =>
     exact same_eq₀ rfl rfl rfl (fun _ _ => rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
-  case blr | push | pop | alloc | free => rfl
+  case blr | push | pop | pushPair | popPair | alloc | free => rfl
   case str sz t n off =>
     refine (st_eq n off sz.bytes (p1 t) (.gpr t) rfl).trans ?_
     exact same_eq (i := .str sz t n off) rfl (vstep_ins rfl) rfl (fun _ _ => rfl) rfl rfl (fun _ _ _ => rfl) (fun _ => rfl) rfl

@@ -109,6 +109,10 @@ theorem exec_addImm_x {s : State} {d n : Reg} {imm : Nat} (h : imm < 4096) :
     exec (.addImm .x d n imm) s = some (s.write .x d (s.read .x n + BitVec.ofNat _ imm)) := by
   simp [reduceExec, h]
 
+theorem exec_andImm {s : State} {d n : Reg} {bitN immr imms : Nat} (h : decodeBitMaskValid bitN immr imms) :
+    exec (.andImm d n bitN immr imms) s = some (s.write .x d (s.read .x n &&& decodeBitMask bitN immr imms)) := by
+  simp [reduceExec, h]
+
 theorem exec_subImm_x {s : State} {d n : Reg} {imm : Nat} (h : imm < 4096) :
     exec (.subImm .x d n imm) s = some (s.write .x d (s.read .x n - BitVec.ofNat _ imm)) := by
   simp [reduceExec, h]
@@ -219,8 +223,8 @@ theorem exec_sp {i : Instr} {s s' : State} (h : exec i s = some s') : s'.sp = s.
   | ccmp sz n imm nzcv cond =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h
     split <;> rfl
-  | push _ | pop _ | alloc _ | free _ | blr _ => simp only [reduceExec, reduceCtorEq] at h
-  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _
+  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | blr _ => simp only [reduceExec, reduceCtorEq] at h
+  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h; rfl
@@ -261,6 +265,10 @@ theorem pop_sp {j : Instr} {s₁ s₂ s' : State} (h : pop j s₁ s₂ = some s'
   case free bytes hc =>
     refine ⟨hc.2.2.2.1, fun n hn => ?_⟩
     have hn' : n = bytes := congrArg Region.len (Option.some.inj (hn.symm.trans hc.2.2.2.2.2))
+    rw [hn']
+  case popPair bytes hc =>
+    refine ⟨hc.2.2.2.2.1, fun n hn => ?_⟩
+    have hn' : n = bytes := congrArg Region.len (Option.some.inj (hn.symm.trans hc.2.2.2.2.2.2))
     rw [hn']
 
 theorem Exec.sp {c : Prog isa} {s s' : State} {t : List Leak} (h : VG.Exec isa c s t s') :

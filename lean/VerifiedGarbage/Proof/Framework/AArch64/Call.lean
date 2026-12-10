@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.Depth
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.Offset
 
 /-!
 # Calls and frames (AArch64)
@@ -255,8 +256,17 @@ theorem pop_mem {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = so
     ∃ n, s₁.wr.head? = some ⟨s₁.sp, n⟩ ∧ Frame [⟨s₁.sp, n⟩] s₂.mem s'.mem := by
   cases j <;> simp only [isa, pop, reduceCtorEq] at h
   all_goals split at h <;> cases h
-  · next hc => exact ⟨16, hc.2.2, hc.1 ▸ lose_frame _ _ _ _⟩
-  · next hc => exact ⟨_, hc.2.2.2.2.2, hc.2.2.2.1 ▸ lose_frame _ _ _ _⟩
+  case pop hc => exact ⟨16, hc.2.2, hc.1 ▸ lose_frame _ _ _ _⟩
+  case popPair hc => exact ⟨_, hc.2.2.2.2.2.2, hc.2.2.2.2.1 ▸ lose_frame _ _ _ _⟩
+  case free hc => exact ⟨_, hc.2.2.2.2.2, hc.2.2.2.1 ▸ lose_frame _ _ _ _⟩
+
+/-- A word at offset `d` of a pair frame's `bytes` bytes is in the
+`n + bytes` bytes below the stack pointer. -/
+theorem below_pair_contains (sp : Addr) {n bytes d : Nat} (hd : d + 8 ≤ bytes)
+    (hn : n + bytes < 2 ^ 64) :
+    (below sp (n + bytes)).Contains (sp - BitVec.ofNat 64 bytes + BitVec.ofNat 64 d) 8 := by
+  rw [Offset.sub_ofNat_eq sp (Nat.le_add_left bytes n), BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+  exact Offset.contains_base _ (by omega_using [hd]) (by omega_using [hn, hd])
 
 /-- Code changes memory only within the regions it may write and within
 `16 * aarch64Depth` bytes below the stack pointer (its frames). -/
@@ -326,6 +336,40 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
         · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_body s₀.sp _⟩
       · simp only [List.mem_singleton] at hr; subst hr
         exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_frame s₀.sp _ hd⟩
+
+    case pushPair t1 t2 bytes =>
+      simp only [isa, push] at hp
+      split at hp <;> [skip; cases hp]
+      rename_i hc
+      cases hp
+      have heq : 16 * (bytes / 16) = bytes := by omega_using [hc]
+      simp only [Code.aarch64Depth, Instr.frameUnits, Nat.mul_add, heq] at hd ⊢
+      obtain ⟨n, hn, f₂⟩ := pop_mem hq
+      simp only [List.head?_cons, Option.some.injEq, Region.mk.injEq] at hn
+      rw [← hn.2] at f₂
+      have f₁ := ih (by omega_using [hd])
+      have h₀ := below_pair_contains s₀.sp (d := 0) (by omega_using [hc]) hd
+      rw [show s₀.sp - BitVec.ofNat 64 bytes + BitVec.ofNat 64 0 = s₀.sp - BitVec.ofNat 64 bytes from
+        BitVec.add_zero _] at h₀
+      have f₀ := Frame.write (Frame.write (Frame.refl (s₀.wr ++ [below s₀.sp (16 * b.aarch64Depth + bytes)]) s₀.mem)
+        (List.mem_append_right _ (List.mem_singleton_self _)) (s₀.gpr t1) h₀)
+        (List.mem_append_right _ (List.mem_singleton_self _)) (s₀.gpr t2)
+        (below_pair_contains s₀.sp (d := 8) (by omega_using [hc]) hd)
+      refine Frame.trans (Frame.trans f₀ (Frame.sub f₁ fun r hr => ?_)) (Frame.sub f₂ fun r hr => ?_)
+      · simp only [List.cons_append, List.mem_cons, List.mem_append,
+          List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | hr | rfl
+        · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
+            below_sub (by omega_using []) hd⟩
+        · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
+        · refine ⟨_, List.mem_append_right _ (List.mem_singleton_self _), ?_⟩
+          intro x hx
+          simp only [Region.Contains] at hx ⊢
+          rw [BitVec.sub_sub, ← BitVec.ofNat_add, Nat.add_comm bytes] at hx
+          omega_using [hx]
+      · simp only [List.mem_singleton] at hr; subst hr
+        exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
+          below_sub (by omega_using []) hd⟩
 
     case alloc bytes =>
       simp only [isa, push] at hp

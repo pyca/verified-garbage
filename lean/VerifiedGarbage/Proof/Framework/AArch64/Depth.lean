@@ -10,7 +10,7 @@ import VerifiedGarbage.Proof.Framework.GetElem
 namespace VG
 
 def AArch64.Instr.frameUnits : AArch64.Instr → Nat
-  | .alloc bytes => bytes / 16
+  | .alloc bytes | .pushPair _ _ bytes => bytes / 16
   | _ => 1
 
 /-- Maximum simultaneous stack consumption in 16-byte units. For ordinary
