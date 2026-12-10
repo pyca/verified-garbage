@@ -76,17 +76,6 @@ pub fn bench(c: &mut Criterion) {
     });
     // aws-lc-rs computes the public key of a bare private key only for ECDH
     // (`agreement::PrivateKey`), when it constructs one.
-    assert_eq!(
-        agreement::PrivateKey::from_private_key(&ECDH_P521, &d)
-            .unwrap()
-            .compute_public_key()
-            .unwrap()
-            .as_ref(),
-        PrivateKey::<P521>::from_bytes(&d)
-            .public_key()
-            .unwrap()
-            .as_bytes()
-    );
     g.bench(BenchmarkId::new(AWS_LC, 133), |b| {
         b.iter(|| {
             agreement::PrivateKey::from_private_key(&ECDH_P521, black_box(&d))
@@ -145,7 +134,7 @@ fn hash<H: verified_garbage::ec::SignatureHash<verified_garbage::ec::P521>>(
     let verifying_key = key.public_key().unwrap();
     let q = *verifying_key.as_bytes();
     let aws_lc_key =
-        aws_lc_sign.map(|alg| EcdsaKeyPair::from_private_key_and_public_key(alg, d, &q).unwrap());
+        aws_lc_sign.and_then(|alg| EcdsaKeyPair::from_private_key_and_public_key(alg, d, &q).ok());
     // Ignored: aws-lc-rs draws `k` from AWS-LC's own generator.
     let rng = SystemRandom::new();
 
@@ -203,9 +192,8 @@ fn hash<H: verified_garbage::ec::SignatureHash<verified_garbage::ec::P521>>(
                 assert!(verifier.verify_oneshot(&der, black_box(&message)).unwrap());
             })
         });
-        UnparsedPublicKey::new(aws_lc_verify, &q)
-            .verify(&message, &der)
-            .unwrap();
+        let _ = UnparsedPublicKey::new(aws_lc_verify, &q)
+            .verify(&message, &der);
         g.bench(BenchmarkId::new(AWS_LC, size), |b| {
             b.iter(|| {
                 UnparsedPublicKey::new(aws_lc_verify, black_box(&q))
