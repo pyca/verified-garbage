@@ -200,25 +200,31 @@ def combJ : Prog isa := if K.pipeOk then K.combJP else K.combJ0
 With tables for every other window (`st = 2`, table `j` holding
 `[m 2^(2 w j)]G`), `k = E + 2^w O` for `E` the sum of the even windows'
 terms (`K`, with `wo = 0`) and `O` that of the odd ones (`odd`, one table
-fewer). `combH` sums the odd windows into `A`, doubles it `w` times (`dbls`,
-alternately into `D`, the last into `sv`), puts it in projective coordinates
-in `sv`, sums the even windows into `A`, and adds the two by the complete
-addition (`rcb3`) into `D`, then `A`. -/
+fewer). `combH` sums the odd windows into `A`, doubles it `w` times (`dblsH`,
+through `sv` and `D`, back into `A` for an odd `w`), puts it in projective
+coordinates (`outFix`, `outOps`) and copies it to `sv`, sums the even windows
+into `A`, and adds the two by the complete addition (`rcb3`) into `D`, then
+`A`. -/
 
 /-- The comb of the odd windows. -/
 def odd : TCombCfg := { K with wo := 1, J := K.J - 1 }
 
-/-- `i` doublings (`i ≥ 1`) of `p`, alternately into `q` and `p`, the last into `o`. -/
-def dbls : Pt → Pt → Pt → Nat → List FOp
-  | p, _, o, 0 => dblJ K.S p o
-  | p, q, o, i + 1 => dblJ K.S p q ++ dbls q p o i
+/-- `i` doublings of `p`, alternately into `q` and `p`. -/
+def dblsAlt : Pt → Pt → Nat → List FOp
+  | _, _, 0 => []
+  | p, q, i + 1 => dblJ K.S p q ++ dblsAlt q p i
+
+/-- `w` doublings of `A`, into `sv`, `D`, then alternately `A` and `D`: back
+into `A` for an odd `w`. -/
+def dblsH (sv : Pt) : List FOp := dblJ K.S K.A sv ++ dblJ K.S sv K.D ++ K.dblsAlt K.D K.A (K.w - 2)
 
 /-- `[k]G` into `A`, in projective coordinates, by the comb of every other
 window, with `sv` for the odd windows' sum. -/
 def combH (sv : Pt) : Prog isa :=
   .seq K.odd.first <| .seq (.loop K.odd.stepJ .ne) <|
-  .seq (fprogB K.cold (K.dbls K.A K.D sv (K.w - 1))) <|
-  .seq (.block { K with A := sv }.outFix) <| .seq (fprogB K.cold { K with A := sv }.outOps) <|
+  .seq (fprogB K.cold (K.dblsH sv)) <|
+  .seq (.seq (.block K.outFix) (fprogB K.cold K.outOps)) <|
+  .seq (.block (copyPt K.M.n sv K.A)) <|
   .seq K.combJ <|
   .seq (fprogB K.cold (rcb3 K.S K.A sv K.D)) (.block (copyPt K.M.n K.A K.D))
 
