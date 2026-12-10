@@ -134,6 +134,31 @@ def selPassAt (o H st np : Nat) (po : Nat → Nat) : List Instr :=
   (List.range H).flatMap (fun m => selEntryAt st np po (m + 1)) ++
   (List.range np).map fun c => .movdquStore (sc (o + po c)) (selAcc c)
 
+/-- An iteration of `selPassLoop`: entry `m = rax` (from 1) of the table, at
+`rdx`, its `np` 16-byte pieces (piece `c` at `po c` bytes into the entry)
+kept in the accumulators under the mask of `r8 = m`, then `rdx` the next
+entry's address, `st` bytes on, `rax = m + 1`, and `ZF` for `m + 1 = H + 1`. -/
+def selLoopBody (H st np : Nat) (po : Nat → Nat) : List Instr :=
+  ([.mov .rcx (.reg .rax), .alu .xor .rcx (.reg .r8), .alu .cmp .rcx (.imm 1), .alu .sbb .rcx (.reg .rcx),
+    .xop (.movq .xmm15 .rcx), .xop (.bin .punpcklqdq .xmm15 .xmm15)] : List Instr) ++
+  ((List.range np).flatMap fun c =>
+    [.movdquLoad .xmm14 (tblAt (po c)), .xop (.bin .pand .xmm14 .xmm15),
+      .xop (.bin .por (selAcc c) .xmm14)] : List Instr) ++
+  ([.alu .add .rdx (.imm (BitVec.ofNat 32 st)), .alu .add .rax (.imm 1),
+    .alu .cmp .rax (.imm (BitVec.ofNat 32 (H + 1)))] : List Instr)
+
+/-- `selPassAt` as a loop over the `H` entries (`selLoopBody`), in place of
+one copy of the code for each: the accumulators cleared and `rax = 1`, every
+entry kept under its mask, the table's address `rdx` stepping an entry at a
+time, and the accumulators stored, through `rax`, `rcx` and `rdx`. The loop
+runs `H` times whatever the magnitude, and its addresses depend on the
+table's alone. -/
+def selPassLoop (o H st np : Nat) (po : Nat → Nat) : Prog isa :=
+  .seq (.block ((List.range np).map (fun c => .xop (.bin .pxor (selAcc c) (selAcc c))) ++
+    ([.mov32 .rax (.imm 1)] : List Instr))) <|
+  .seq (.loop (.block (selLoopBody H st np po)) .ne) <|
+  .block ((List.range np).map fun c => .movdquStore (sc (o + po c)) (selAcc c))
+
 /-- The 16-byte piece where 32-byte piece `c` of an entry of `n` 16-byte
 pieces starts: `2 c`, and for the last of the `(n + 1) / 2`, `n - 2`, so
 that for an odd `n` it overlaps the one before rather than reading past the
@@ -203,6 +228,22 @@ def selOne : List Instr :=
 /-- The entry of table `rbx` for the magnitude in `r8` into `E`. -/
 def select : List Instr := K.selSetup ++ K.selPassV ++ K.selOne
 
+/-- Whether the selection is a loop over the table's entries (`selectL`):
+where it is not with AVX2 (`selPassV`). Written out, the selection was
+most of the code of the comb without vectors (two copies of 64 entries in
+`vg_p384_mul_base`, 40 KB), and as a loop it is no slower. -/
+def loopSel : Bool := !(K.avx2 && decide (2 ≤ K.M.n))
+
+/-- `select` with the entries' pass a loop (`selPassLoop`). -/
+def selectL : Prog isa :=
+  .seq (.block K.selSetup) <| .seq (selPassLoop K.E.x K.H (16 * K.M.n) K.M.n (16 * ·)) (.block K.selOne)
+
+/-- `pre`, then the entry of table `rbx` for the magnitude in `r8` into `E`:
+`selectL` after it where the selection is a loop (`loopSel`), else
+`select` in the same block. -/
+def withSel (pre : List Instr) : Prog isa :=
+  if K.loopSel then .seq (.block pre) K.selectL else .block (pre ++ K.select)
+
 /-- Address of the public digit's entry. A zero magnitude safely reads the
 first entry, which the mask subsequently clears. -/
 def publicAddress : List Instr :=
@@ -242,7 +283,8 @@ def negY : List Instr := Mont.X86_64.sub K.M K.neg K.zero K.E.y ++ K.signMask ++
 /-- Iteration `j = rbx - 1` (with `rbx` counting down from `J`): the entry,
 negated for a negative digit, added to `A`. -/
 def step (publicLookup : Bool := false) : Prog isa :=
-  .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.digit ++ (if publicLookup then K.selectPublic else K.select))) <|
+  .seq (.block [.alu .sub .rbx (.imm 1)]) <|
+  .seq (if publicLookup then .block (K.digit ++ K.selectPublic) else K.withSel K.digit) <|
   .seq (.block K.negY) <|
   .seq (fprogB K.M (rcb3m K.S K.A K.E K.D)) <|
   .block (K.digit ++ eqMask 0 ++ selPt K.M.n K.A K.D K.A ++ [.alu .test .rbx (.reg .rbx)])

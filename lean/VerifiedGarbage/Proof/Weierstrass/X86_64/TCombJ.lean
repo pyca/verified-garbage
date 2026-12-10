@@ -282,7 +282,8 @@ theorem tentryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T 
     (hbits : ∀ t < K.w * K.J, s.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0)
     (hz : wordsVal s.mem base K.zero K.M.n = 0) (hT : s.syms K.tsym = T)
     (hTM : TblMem s T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)) :
-    WP isa (.block (K.bdigit c ++ K.select)) s fun s₂ =>
+    WP isa (.block (K.bdigit c)) s fun s₁ =>
+      WP isa (if K.loopSel then K.selectL else .block K.select) s₁ fun s₂ =>
       WP isa (.block K.bnegY) s₂ (TEntryPostJ K C base size k i s) := by
   have hn := hs.nowrap
   have hJ := hL.comb.J
@@ -315,7 +316,6 @@ theorem tentryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T 
   obtain hzl := hle K.zero (by tcomb_mem)
   obtain hwi : K.w * i + K.w ≤ K.w * K.J := by
     have := Nat.mul_le_mul_left K.w (show i + 1 ≤ K.J from hi); rwa [Nat.mul_succ] at this
-  rw [WP.block_append_iff]
   refine WP.mono_syms (bdigit_ok K hs (k := k) (j := i) (N := K.w * K.J) hw.1 hw.2 hwi (by omega_using [hzw, hbits']) hb1 hx
     hbits hc) fun s₁ ⟨a₁, m₁, k₁⟩ sy₁ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
@@ -332,7 +332,7 @@ theorem tentryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T 
       rw [Nat.mul_comm K.H, ← Nat.mul_assoc, ← Nat.mul_assoc]
     rw [Nat.mul_left_comm 8 K.J, ← e]
     omega_using [h2]
-  refine WP.mono (select_ok K hs₁ hnn (by omega_using [hHle]) hL.tbl hexy hEy hEz (by
+  refine WP.mono (selectV_ok K hs₁ hnn (by omega_using [hHle]) hL.tbl hexy hEy hEz (by
       have := ap (x := K.E.x) (y := K.E.z) (by tcomb_mem) (by tcomb_mem) (by nd_ne hnd)
       have := ap (x := K.E.y) (y := K.E.z) (by tcomb_mem) (by tcomb_mem) (by nd_ne hnd); omega_arith)
     (Nat.lt_trans hV.one_lt hpn) hx₁ m₁ hmag (by rw [sy₁]; exact hT) hreg) fun s₂ S₂ => ?_
@@ -798,8 +798,9 @@ theorem stepJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
   obtain hz : wordsVal s.mem base K.zero K.M.n = 0 := by
     rw [hI.unch.wordsVal (tcombW_ro hL (x := K.zero) (by simp [combRo, TCombCfg.toComb]))
       (by have := hle K.zero (by tcomb_mem); omega_using [hn, this]), hF.zero]
-  exact WP.mono_syms (tentryJ_ok hL hC hV hpn hI.scr hI.mod hjn hI.rbx hb1 (c := true) (Or.inl ⟨rfl, hj⟩)
-    hI.bits hz hI.tsym hI.tbl) fun s₂ h₂ sy₂ => WP.seq (WP.mono_syms h₂ fun s₃ E₃ sy₃ =>
+  rw [inline_withSel]
+  exact WP.mono_syms (WP.withSel (tentryJ_ok hL hC hV hpn hI.scr hI.mod hjn hI.rbx hb1 (c := true) (Or.inl ⟨rfl, hj⟩)
+    hI.bits hz hI.tsym hI.tbl)) fun s₂ h₂ sy₂ => WP.seq (WP.mono_syms h₂ fun s₃ E₃ sy₃ =>
       stepJTail_ok hL hC hM3 hG hV hb1 hB hk hF hj hjn hI E₃ (by rw [sy₃, sy₂])
         fun hSl hI₃ hV₃ => maddJ_ok hL.comb.lay hV.unit hL.comb.add hSl hI₃ hV₃)
 
@@ -833,9 +834,11 @@ theorem firstJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
   unfold TCombCfg.first
   simp only [Code.inline]
   refine WP.seq ?_
-  obtain e : K.clearBits ++ [.alu32 .xor .rbx (.reg .rbx)] ++ K.bdigit false ++ K.select = [.alu32 .xor .rax (.reg .rax)] ++
+  rw [inline_withSel]
+  refine WP.withSel ?_
+  obtain e : K.clearBits ++ [.alu32 .xor .rbx (.reg .rbx)] ++ K.bdigit false = [.alu32 .xor .rax (.reg .rax)] ++
       ((List.range K.zw).map (fun i => .store (sc (K.bits + K.kbytes + 8 * i)) .rax) ++
-        ([.alu32 .xor .rbx (.reg .rbx)] ++ (K.bdigit false ++ K.select))) := by
+        ([.alu32 .xor .rbx (.reg .rbx)] ++ K.bdigit false)) := by
     unfold TCombCfg.clearBits
     simp only [List.append_assoc, List.cons_append, List.nil_append]
   rw [e, WP.block_append_iff]
@@ -872,7 +875,8 @@ theorem firstJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
     TblMem.of_unch hF.tbl (by rw [k₃.2.2.1, k₃.2.2.2, k₂.rd, k₂.wr, k₁.2.2.1, k₁.2.2.2]) U₃'
       (tcombW_size hL hM) hF.out
   refine WP.mono (tentryJ_ok hL hC hV hpn hs₃ hM₃ (i := 0) (by omega_using [hJ]) b₃ hb1 (c := false)
-    (Or.inr ⟨rfl, rfl⟩) hbits₃ hz₃ hT₃ hTM₃) fun s₄ h₄ => WP.seq (WP.mono h₄ fun s₅ E₅ => ?_)
+    (Or.inr ⟨rfl, rfl⟩) hbits₃ hz₃ hT₃ hTM₃) fun _ h₄ => WP.mono h₄ fun s₄ h₄' =>
+      WP.seq (WP.mono h₄' fun s₅ E₅ => ?_)
   rw [WP.block_append_iff]
   obtain hAE : ∀ x ∈ [K.A.x, K.A.y, K.A.z, K.E.x, K.E.y, K.E.z], x ∈ combWs K.toComb := by
     intro x hx

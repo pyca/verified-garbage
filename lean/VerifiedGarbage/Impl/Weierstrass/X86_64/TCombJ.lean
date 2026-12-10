@@ -69,7 +69,7 @@ def clearBits : List Instr :=
 /-- Window `0`: its signed entry into `A` (the accumulator being `O`), and
 `rbx = 1`. -/
 def first : Prog isa :=
-  .seq (.block (K.clearBits ++ [.alu32 .xor .rbx (.reg .rbx)] ++ K.bdigit false ++ K.select)) <|
+  .seq (K.withSel (K.clearBits ++ [.alu32 .xor .rbx (.reg .rbx)] ++ K.bdigit false)) <|
   .seq (.block K.bnegY) <|
   .block (copyPt K.M.n K.A K.E ++ [.mov32 .rbx (.imm 1)])
 
@@ -86,7 +86,7 @@ def incCmp (J : Nat) : List Instr := [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.
 
 /-- Window `j = rbx` (`1 ≤ j < J`), then `rbx = j + 1` and `ZF` for `j + 1 = J`. -/
 def stepJ : Prog isa :=
-  .seq (.block (K.bdigit true ++ K.select)) <|
+  .seq (K.withSel (K.bdigit true)) <|
   .seq (.block K.bnegY) <|
   K.tailJ (fprogB K.M (maddJ K.S K.A K.E K.D)) (incCmp K.J)
 
@@ -181,7 +181,7 @@ def cold : Mod :=
 /-- `[k]G` into `A`, in projective coordinates, by the pipelined comb. -/
 def combJP : Prog isa :=
   .seq K.first <|
-  .seq (.block (K.bdigit true ++ K.select)) <| .seq (.block K.bnegY) <|
+  .seq (K.withSel (K.bdigit true)) <| .seq (.block K.bnegY) <|
   .seq (.loop K.stepJP .ne) <|
   .seq (K.tailJ (fprogB K.cold (maddJ K.S K.A K.E K.D)) (incCmp K.J)) <|
   .seq (.block K.outFix) (fprogB K.cold K.outOps)

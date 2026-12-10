@@ -609,12 +609,18 @@ theorem tentry_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T :
     (hz : wordsVal s.mem base K.zero K.M.n = 0) (hT : s.syms K.tsym = T)
     (hTM : TblMem s T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (publicLookup : Bool := false) :
-    WP isa (.block (K.digit ++ (if publicLookup then K.selectPublic else K.select))) s fun s₂ =>
+    WP isa (if publicLookup then .block (K.digit ++ K.selectPublic) else K.withSel K.digit) s fun s₂ =>
       WP isa (.block K.negY) s₂ (TEntryPost K C base size k i s) := by
-  rw [WP.block_append_iff]
-  exact tentrySel_ok hL hC hV hpn hs hM hi hx hbits hz hT hTM
-    fun hs hn hH htb hexy hy hz hxz hone _ _ _ hb h8 ha hT hreg =>
-      selectChoice_ok publicLookup K hs hn hH htb hexy hy hz hxz hone hb h8 ha hT hreg
+  cases publicLookup
+  · show WP isa (K.withSel K.digit) s _
+    exact WP.withSel (tentrySel_ok hL hC hV hpn hs hM hi hx hbits hz hT hTM
+      fun hs hn hH htb hexy hy hz hxz hone _ _ _ hb h8 ha hT hreg =>
+        selectV_ok K hs hn hH htb hexy hy hz hxz hone hb h8 ha hT hreg)
+  · show WP isa (.block (K.digit ++ K.selectPublic)) s _
+    rw [WP.block_append_iff]
+    exact tentrySel_ok hL hC hV hpn hs hM hi hx hbits hz hT hTM
+      fun hs hn hH htb hexy hy hz hxz hone _ _ _ hb h8 ha hT hreg =>
+        selectPublic_ok K hs hn hH hexy hy hz hxz hone hb h8 ha hT hreg
 
 /-! ## The loop -/
 
@@ -749,8 +755,8 @@ theorem tstep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
   unfold TCombCfg.step
   simp only [Code.inline]
   refine WP.seq ?_
-  rw [List.append_assoc, WP.block_append_iff]
   refine WP.mono_syms (decRbx_ok s hj (by omega_using [hjn, hJ]) hI.rbx) fun s₁ ⟨b₁, k₁⟩ sy₁ => ?_
+  refine WP.seq ?_
   obtain hs₁ := hI.scr.of_keeps k₁ (by decide)
   have hm₁ : s₁.mem = s.mem := k₁.2.1
   obtain hM₁ : ModOkW K.M size C.p s₁.mem base := by rw [hm₁]; exact hI.mod
@@ -762,6 +768,7 @@ theorem tstep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
   obtain hT : s₁.syms K.tsym = T := by rw [sy₁]; exact hI.tsym
   obtain hTM : TblMem s₁ T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) :=
     hI.tbl.unch (by rw [k₁.2.2.1, k₁.2.2.2]) fun _ _ _ _ => by rw [hm₁]
+  rw [inline_selChoice]
   refine WP.mono (tentry_ok hL hC hV hpn hs₁ hM₁ (i := j - 1) (by omega_using [hjn, hJ]) b₁ hbits₁ hz hT hTM publicLookup)
     fun s₂ h₂ => WP.seq (WP.mono h₂ fun s₃ E₃ => ?_)
   obtain hEW : ∀ w ∈ [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n), (K.neg, 8 * K.M.n),
