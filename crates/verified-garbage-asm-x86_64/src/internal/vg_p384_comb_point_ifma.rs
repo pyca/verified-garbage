@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p384_comb_point_ifma() {
     core::arch::naked_asm!(
-        r#".base64 "SInZSMHhA0gp2UiDwT9IicpIweoDSAH6SIuCgA8AAEiD4QdI0+hIJf8AAABIicJIweoHRTHJSSnRTDHISCX/AAAASIPAAUjR6EmJwEmD6AFNGeRIidi5ABgAAEj34Q=="
+        r#".base64 "SInZSMHhA0gp2UiDwT9IicpIweoDSAH6SIuCgA8AAEiD4QdI0+hIJf8AAABIicJIweoHRTHJSSnRTDHISCX/AAAASIPAAUjR6EmJwEmD6AFNGeRIidhIwegCuQAYAABI9+E="
 lea rdx, [rip + {VG_P384_COMB}]
 .base64 "SAHCTInASMHgP0jB6D8xyUgpwcRh+W7RYlL9SFnSTInASMHgPkjB6D8xyUgpwcRh+W7ZYlL9SFnbTInASMHgPUjB6D8xyUgpwcRh+W7hYlL9SFnkTInASMHgPEjB6D8xyUgpwcRh+W7pYlL9SFntTInASMHgO0jB6D8xyUgpwcRh+W7xYlL9SFn2TInASMHgOkjB6D8xyUgpwcRh+W75YlL9SFn/SYn7SYHDwA4AALkDAAAA"
 20:
