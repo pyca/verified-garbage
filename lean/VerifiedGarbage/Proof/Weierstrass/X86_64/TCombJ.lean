@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Weierstrass.X86_64.TComb
 public import VerifiedGarbage.Proof.Weierstrass.Jac
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombJ
 public import VerifiedGarbage.Proof.Weierstrass.Booth
+public import VerifiedGarbage.Proof.Weierstrass.BoothSpaced
 import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombJDigit
 import VerifiedGarbage.Proof.Weierstrass.X86_64.FprogJ
 import VerifiedGarbage.Proof.Weierstrass.CombFrame
@@ -43,6 +44,40 @@ open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass
 open VG.Proof.X25519.X86_64 (Keeps Keeps.trans Keeps.mono)
 open Spec.Weierstrass
 
+/-- What the comb with Booth's digits needs of its tables `tbl` and
+constants: `J ≥ 2` tables of `H` entries, entry `m` of table `j` the point
+`[(m + 1) 2^(w st j)]G`, `R mod p` one, and the digits' bits in the table of
+bits (`nb` bytes), the spacing at least `1`. -/
+structure TCombValsJ (K : TCombCfg) (C : Curve) (tbl : List (List (Nat × Nat))) : Prop where
+  len : tbl.length = K.J
+  lenH : ∀ j < K.J, (tbl.getD j []).length = K.H
+  unit : UnitMod C.p (2 ^ (64 * K.M.n))
+  one_lt : K.one < C.p
+  one : toM C.p (2 ^ (64 * K.M.n)) K.one = 1
+  entry : ∀ j < K.J, ∀ m < K.H, Rep C (Fin.ofNat C.p (combAt tbl j m).1)
+    (Fin.ofNat C.p (combAt tbl j m).2) 1 (combPtW C (K.w * K.st) j (m + 1))
+  J2 : 2 ≤ K.J
+  st1 : 1 ≤ K.st
+  st31 : K.w * K.st < 2 ^ 31
+  nbs : ∀ i < K.J, K.w * (K.st * i + K.wo) + K.w ≤ K.nb
+
+/-- The comb of one window per table (`st = 1`, `wo = 0`, `nb = w J`). -/
+theorem TCombVals.toJ {K : TCombCfg} {C : Curve} {tbl : List (List (Nat × Nat))} (hV : TCombVals K C tbl)
+    (hw : K.w < 9) (hJ2 : 2 ≤ K.J) (hst : K.st = 1) (hwo : K.wo = 0) (hnb : K.nb = K.w * K.J) :
+    TCombValsJ K C tbl where
+  len := hV.len
+  lenH := hV.lenH
+  unit := hV.unit
+  one_lt := hV.one_lt
+  one := hV.one
+  entry j hj m hm := by rw [hst, Nat.mul_one]; exact hV.entry j hj m hm
+  J2 := hJ2
+  st1 := by rw [hst]
+  st31 := by rw [hst, Nat.mul_one]; omega_arith
+  nbs i hi := by
+    rw [hst, hwo, hnb, Nat.one_mul, Nat.add_zero]
+    have := Nat.mul_le_mul_left K.w (show i + 1 ≤ K.J from hi); rwa [Nat.mul_succ] at this
+
 /-- After the selection and negation: `E` represents Booth's entry `i`, and
 only `E`, `-y` and the temporary area changed. -/
 structure TEntryPostJ (K : TCombCfg) (C : Curve) (base : Addr) (size k i : Nat) (s s' : State) : Prop where
@@ -52,9 +87,9 @@ structure TEntryPostJ (K : TCombCfg) (C : Curve) (base : Addr) (size k i : Nat) 
     (K.neg, 8 * K.M.n), (K.M.tmp, 8 * K.M.n)] s.mem s'.mem
   lt : ∀ x ∈ [K.E.x, K.E.y, K.E.z], wordsVal s'.mem base x K.M.n < C.p
   rep : Rep C (tmv C K.M.n base s' K.E.x) (tmv C K.M.n base s' K.E.y) (tmv C K.M.n base s' K.E.z)
-    (bentry C K.w k i)
+    (sentry C K.w K.st K.wo k i)
   /-- The entry is affine (`Z = 1`) unless the digit is zero. -/
-  z : tmv C K.M.n base s' K.E.z = if 1 ≤ bmag K.w k i then 1 else 0
+  z : tmv C K.M.n base s' K.E.z = if 1 ≤ bmag K.w k (K.st * i + K.wo) then 1 else 0
 
 /-! ### Scalar code -/
 
@@ -89,17 +124,17 @@ theorem eqMask_scal (v : Nat) : (eqMask v).all scalarI = true := by
 the temporary area changed. -/
 theorem negEntryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C)
-    (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {sp s₂ : State}
+    (hV : TCombValsJ K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {sp s₂ : State}
     (hTM : TblMem sp T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)) (hi : i < K.J)
     (hs₂ : Scr s₂ base size) (hM₂ : ModOkW K.M size C.p s₂.mem base) (hz₂ : wordsVal s₂.mem base K.zero K.M.n = 0)
     (hx₂ : s₂.gpr .rbx = BitVec.ofNat 64 i)
-    (hbits₂ : ∀ t < K.w * K.J, s₂.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0)
-    (ex₂ : wordsVal s₂.mem base K.E.x K.M.n = if 1 ≤ bmag K.w k i then
-      wordsVal sp.mem (T + BitVec.ofNat 64 (i * K.tblBytes)) (16 * K.M.n * (bmag K.w k i - 1)) K.M.n else 0)
-    (ey₂ : wordsVal s₂.mem base K.E.y K.M.n = if 1 ≤ bmag K.w k i then
-      wordsVal sp.mem (T + BitVec.ofNat 64 (i * K.tblBytes)) (16 * K.M.n * (bmag K.w k i - 1) + 8 * K.M.n) K.M.n
+    (hbits₂ : ∀ t < K.nb, s₂.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0)
+    (ex₂ : wordsVal s₂.mem base K.E.x K.M.n = if 1 ≤ bmag K.w k (K.st * i + K.wo) then
+      wordsVal sp.mem (T + BitVec.ofNat 64 (i * K.tblBytes)) (16 * K.M.n * (bmag K.w k (K.st * i + K.wo) - 1)) K.M.n else 0)
+    (ey₂ : wordsVal s₂.mem base K.E.y K.M.n = if 1 ≤ bmag K.w k (K.st * i + K.wo) then
+      wordsVal sp.mem (T + BitVec.ofNat 64 (i * K.tblBytes)) (16 * K.M.n * (bmag K.w k (K.st * i + K.wo) - 1) + 8 * K.M.n) K.M.n
       else K.one)
-    (ez₂ : wordsVal s₂.mem base K.E.z K.M.n = if 1 ≤ bmag K.w k i then K.one else 0) :
+    (ez₂ : wordsVal s₂.mem base K.E.z K.M.n = if 1 ≤ bmag K.w k (K.st * i + K.wo) then K.one else 0) :
     WP isa (.block K.bnegY) s₂ (TEntryPostJ K C base size k i s₂) := by
   have hs := hs₂
   have hn := hs.nowrap
@@ -107,7 +142,7 @@ theorem negEntryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {
   rw [TCombCfg.toComb_J] at hJ
   have hw := hL.w
   have hnn := hL.n
-  obtain hzw : K.w * K.J ≤ K.kbytes + 8 * K.zw := by unfold TCombCfg.zw; have := hL.kbytes; omega_using []
+  obtain hzw : K.nb ≤ K.kbytes + 8 * K.zw := by unfold TCombCfg.zw; have := hL.kbytes; omega_using []
   have hbits' := hL.bits
   obtain hHle : K.H ≤ 128 := by
     unfold TCombCfg.H; exact Nat.le_trans (Nat.pow_le_pow_right (by decide) (show K.w - 1 ≤ 7 by omega_using [hw]))
@@ -131,10 +166,9 @@ theorem negEntryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {
   obtain hEz := hle K.E.z (by tcomb_mem)
   obtain hneg := hle K.neg (by tcomb_mem)
   obtain hzl := hle K.zero (by tcomb_mem)
-  obtain hwi : K.w * i + K.w ≤ K.w * K.J := by
-    have := Nat.mul_le_mul_left K.w (show i + 1 ≤ K.J from hi); rwa [Nat.mul_succ] at this
-  obtain hmag : bmag K.w k i ≤ K.H := bmag_le hw.1 k i
-  generalize ha : bmag K.w k i = a at ex₂ ey₂ ez₂ hmag
+  obtain hwi := hV.nbs i hi
+  obtain hmag : bmag K.w k (K.st * i + K.wo) ≤ K.H := bmag_le hw.1 k _
+  generalize ha : bmag K.w k (K.st * i + K.wo) = a at ex₂ ey₂ ez₂ hmag
   obtain hp0 : 0 < C.p := Nat.lt_of_le_of_lt (Nat.zero_le _) hV.one_lt
   -- The selected coordinates.
   obtain hent : 1 ≤ a → wordsVal sp.mem (T + BitVec.ofNat 64 (i * K.tblBytes)) (16 * K.M.n * (a - 1)) K.M.n =
@@ -156,7 +190,7 @@ theorem negEntryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {
   have U₃ := k₃.unch
   obtain hx₃ : s₃.gpr .rbx = BitVec.ofNat 64 i := by
     rw [k₃.gpr _ (rbx_not_clob _), hx₂]
-  obtain hbits₃ : ∀ t < K.w * K.J, s₃.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0 := by
+  obtain hbits₃ : ∀ t < K.nb, s₃.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0 := by
     intro t ht
     have hbw := hL.bits_w
     rw [U₃.byte (fun w hw => by
@@ -168,10 +202,10 @@ theorem negEntryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {
           omega_using [hzw, ht, this]) (by omega_using [hn, hzw, hbits', ht])]
     exact hbits₂ t ht
   rw [WP.block_append_iff]
-  refine WP.mono (bsignMask_ok K hs₃ (k := k) (j := i) (N := K.w * K.J) hw.1 (by omega_using [hw]) hwi (by omega_using [hzw, hbits'])
+  refine WP.mono (bsignMask_ok K hs₃ (k := k) (j := i) (N := K.nb) hw.1 hV.st1 hV.st31 hwi (by omega_using [hzw, hbits'])
     hx₃ hbits₃) fun s₄ ⟨x₄, k₄⟩ => ?_
   obtain hs₄ := hs₃.of_keeps k₄ (by decide)
-  refine WP.mono (sel_ok (decide (bcar K.w k (i + 1) = 1)) K.M.n hs₄ x₄ (o := K.E.y)
+  refine WP.mono (sel_ok (decide (bcar K.w k (K.st * i + K.wo + 1) = 1)) K.M.n hs₄ x₄ (o := K.E.y)
     (a := K.E.y) (b := K.neg) hEy hEy hneg (Or.inl (Nat.le_refl _)) 
       (by have := ap (x := K.E.y) (y := K.neg) (by tcomb_mem) (by tcomb_mem) (by nd_ne hnd); omega_using [this])) fun s₅ ⟨e₅, k₅, O₅⟩ => ?_
   -- The values.
@@ -194,12 +228,12 @@ theorem negEntryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {
       rcases hw with rfl | rfl
       · have := ap (x := K.E.y) (y := K.neg) (by tcomb_mem) (by tcomb_mem) (by nd_ne hnd); dsimp only; omega_using [this]
       · have := htmp K.E.y (by tcomb_mem); dsimp only; omega_using [this]) (by omega_using [hn, hEy])
-  obtain vy : wordsVal s₅.mem base K.E.y K.M.n = if decide (bcar K.w k (i + 1) = 1) then
+  obtain vy : wordsVal s₅.mem base K.E.y K.M.n = if decide (bcar K.w k (K.st * i + K.wo + 1) = 1) then
       (0 + C.p - wordsVal s₂.mem base K.E.y K.M.n) % C.p else wordsVal s₂.mem base K.E.y K.M.n := by
     rw [e₅, m₄, e₃, hz₂, vy₃]
   -- The point the selected entry represents.
   obtain hR : Rep C (tmv C K.M.n base s₂ K.E.x) (tmv C K.M.n base s₂ K.E.y) (tmv C K.M.n base s₂ K.E.z)
-      (combPtW C K.w i a) := by
+      (combPtW C (K.w * K.st) i a) := by
     show Rep C (toM _ _ _) (toM _ _ _) (toM _ _ _) _
     rw [ex₂, ey₂, ez₂]
     by_cases h1 : 1 ≤ a
@@ -210,7 +244,7 @@ theorem negEntryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {
     · have h0 : a = 0 := by omega_using [h1]
       subst h0
       simp only [show ¬ 1 ≤ 0 by omega_using [], ↓reduceIte, toM_zero, hV.one]
-      rw [show combPtW C K.w i 0 = .infinity by simp [combPtW, Spec.Weierstrass.mul]]
+      rw [show combPtW C (K.w * K.st) i 0 = .infinity by simp [combPtW, Spec.Weierstrass.mul]]
       exact rep_infinity' hC
   obtain hcl : ∀ r ∈ [Reg.rax, .rcx, .rdx, .r8], r ∈ clob K.M.n := by
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -245,9 +279,9 @@ theorem negEntryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {
     obtain ez : tmv C K.M.n base s₅ K.E.z = tmv C K.M.n base s₂ K.E.z := by
       show toM _ _ _ = toM _ _ _; rw [vz]
     rw [ex, ez]
-    unfold bentry
+    unfold sentry
     rw [ha]
-    by_cases h1 : bcar K.w k (i + 1) = 1
+    by_cases h1 : bcar K.w k (K.st * i + K.wo + 1) = 1
     · have hy : tmv C K.M.n base s₅ K.E.y = -tmv C K.M.n base s₂ K.E.y := by
         show toM _ _ _ = -toM _ _ _
         rw [vy, decide_eq_true h1]
@@ -276,10 +310,11 @@ theorem negEntryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {
 digit; `c` for `i ≥ 1`. -/
 theorem tentryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C)
-    (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
+    (hV : TCombValsJ K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
     (hM : ModOkW K.M size C.p s.mem base) (hi : i < K.J) (hx : s.gpr .rbx = BitVec.ofNat 64 i)
-    (hb1 : 1 ≤ K.bits) {c : Bool} (hc : (c = true ∧ 1 ≤ i) ∨ (c = false ∧ i = 0))
-    (hbits : ∀ t < K.w * K.J, s.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0)
+    (hb1 : 1 ≤ K.bits) {c : Bool}
+    (hc : (c = true ∧ 1 ≤ K.st * i + K.wo) ∨ (c = false ∧ K.st * i + K.wo = 0))
+    (hbits : ∀ t < K.nb, s.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0)
     (hz : wordsVal s.mem base K.zero K.M.n = 0) (hT : s.syms K.tsym = T)
     (hTM : TblMem s T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)) :
     WP isa (.block (K.bdigit c)) s fun s₁ =>
@@ -290,7 +325,7 @@ theorem tentryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T 
   rw [TCombCfg.toComb_J] at hJ
   have hw := hL.w
   have hnn := hL.n
-  obtain hzw : K.w * K.J ≤ K.kbytes + 8 * K.zw := by unfold TCombCfg.zw; have := hL.kbytes; omega_using []
+  obtain hzw : K.nb ≤ K.kbytes + 8 * K.zw := by unfold TCombCfg.zw; have := hL.kbytes; omega_using []
   have hbits' := hL.bits
   obtain hHle : K.H ≤ 128 := by
     unfold TCombCfg.H; exact Nat.le_trans (Nat.pow_le_pow_right (by decide) (show K.w - 1 ≤ 7 by omega_using [hw]))
@@ -314,13 +349,12 @@ theorem tentryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T 
   obtain hEz := hle K.E.z (by tcomb_mem)
   obtain hneg := hle K.neg (by tcomb_mem)
   obtain hzl := hle K.zero (by tcomb_mem)
-  obtain hwi : K.w * i + K.w ≤ K.w * K.J := by
-    have := Nat.mul_le_mul_left K.w (show i + 1 ≤ K.J from hi); rwa [Nat.mul_succ] at this
-  refine WP.mono_syms (bdigit_ok K hs (k := k) (j := i) (N := K.w * K.J) hw.1 hw.2 hwi (by omega_using [hzw, hbits']) hb1 hx
+  obtain hwi := hV.nbs i hi
+  refine WP.mono_syms (bdigit_ok K hs (k := k) (j := i) (N := K.nb) hw.1 hw.2 hV.st1 hV.st31 hwi (by omega_using [hzw, hbits']) hb1 hx
     hbits hc) fun s₁ ⟨a₁, m₁, k₁⟩ sy₁ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
   obtain hx₁ : s₁.gpr .rbx = BitVec.ofNat 64 i := by rw [k₁.1 _ (by decide), hx]
-  obtain hmag : bmag K.w k i ≤ K.H := bmag_le hw.1 k i
+  obtain hmag : bmag K.w k (K.st * i + K.wo) ≤ K.H := bmag_le hw.1 k _
   obtain hlen := tcombWords_length (n := K.M.n) (R := 2 ^ (64 * K.M.n)) (p := C.p) hV.len hV.lenH
   obtain hreg : InRegions (s₁.rd ++ s₁.wr) (T + BitVec.ofNat 64 (i * K.tblBytes)) K.tblBytes := by
     obtain ⟨r, hr, hc⟩ := hTM.rd
@@ -354,7 +388,7 @@ theorem tentryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T 
       rcases hw with rfl | rfl | rfl <;>
         exact hzW _ (by simp [combW, combWs, TCombCfg.toComb])) (by omega_using [hn, hzl]), hz]
   obtain hx₂ : s₂.gpr .rbx = BitVec.ofNat 64 i := by rw [k₂.gpr _ (by decide), hx₁]
-  obtain hbits₂ : ∀ t < K.w * K.J, s₂.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0 := by
+  obtain hbits₂ : ∀ t < K.nb, s₂.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0 := by
     intro t ht
     have hbw := hL.bits_w
     rw [U₂.byte (fun w hw => by
@@ -409,8 +443,8 @@ structure TCombJAt (K : TCombCfg) (C : Curve) (base : Addr) (size k : Nat) (T : 
   mod : ModOkW K.M size C.p s.mem base
   lt : ∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s.mem base x K.M.n < C.p
   rep : InvJ C (tmv C K.M.n base s K.A.x) (tmv C K.M.n base s K.A.y) (tmv C K.M.n base s K.A.z)
-    (zmul (bpart K.w k j) (G C))
-  bits : ∀ t < K.w * K.J, s.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0
+    (zmul (spart K.w K.st K.wo k j) (G C))
+  bits : ∀ t < K.nb, s.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0
   tbl : TblMem s T ws
   tsym : s.syms K.tsym = T
 
@@ -433,8 +467,8 @@ what `X` says (as code that keeps the vector registers, the registers but
 from the invariant at `j + 1` with `rbx = j`. -/
 theorem tailJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hM3 : AM3 C)
-    (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl)
-    (hb1 : 1 ≤ K.bits) {kmax : Nat} (hB : BoothOk C K.w K.J kmax) (hk : k < kmax) {s₀ : State}
+    (hG : onCurve C (G C) = true) (hV : TCombValsJ K C tbl)
+    (hb1 : 1 ≤ K.bits) (hN : SNe C K.w K.st K.wo K.J k) {s₀ : State}
     (hF : TCombFixed K C base size s₀ k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     {j : Nat} {s s₃ : State} (hj : 1 ≤ j) (hjn : j < K.J)
     (hI : TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s j)
@@ -514,7 +548,7 @@ theorem tailJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
   obtain hAE₄ : ∀ x ∈ [K.A.x, K.A.y, K.A.z, K.E.x, K.E.y, K.E.z],
       wordsVal s₄.mem base x K.M.n = wordsVal s₃.mem base x K.M.n := hL.comb.wordsVal_add hsz P₄.unch
   have hbl := hL.bits
-  obtain hz' : K.w * K.J ≤ K.kbytes + 8 * K.zw := by unfold TCombCfg.zw; have := hL.kbytes; omega_using []
+  obtain hz' : K.nb ≤ K.kbytes + 8 * K.zw := by unfold TCombCfg.zw; have := hL.kbytes; omega_using []
   have hw := hL.w
   have hnn := hL.n
   -- `D = E` where `A` is `O`.
@@ -544,33 +578,31 @@ theorem tailJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
       (hAx x hx)
   obtain hb₆ : s₆.gpr .rbx = BitVec.ofNat 64 j := by
     rw [k₆.gpr _ (by decide), k₅.1 _ (by decide), hb₄]
-  obtain hbits₆ : ∀ t < K.w * K.J, s₆.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0 := by
+  obtain hbits₆ : ∀ t < K.nb, s₆.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0 := by
     intro t ht
     rw [(U₁₃.trans (U₄.trans U₆)).byte (fun w hw => by
       simp only [List.mem_append] at hw
-      rcases hw with h | h | h <;> exact combW_bits hL ht w h)
+      rcases hw with h | h | h <;> exact combW_bitsNb hL ht w h)
       (by omega_using [hbl, hz', ht, hn])]
     exact hI.bits t ht
-  obtain hwi : K.w * j + K.w ≤ K.w * K.J := by
-    have := Nat.mul_le_mul_left K.w (show j + 1 ≤ K.J by omega_using [hjn]); rwa [Nat.mul_succ] at this
+  obtain hwi := hV.nbs j hjn
   -- The digit again, and `A = D` unless it is zero.
   rw [List.append_assoc, List.append_assoc, WP.block_append_iff]
   refine WP.mono_syms (WP.vecKeep (by simp only [scalCode]; exact bdigit_scal _ _)
-    (bdigit_ok K hs₆ (k := k) (j := j) (N := K.w * K.J) hw.1 hw.2 hwi
-    (by omega_using [hbl, hz', hn]) hb1 hb₆ hbits₆ (Or.inl ⟨rfl, hj⟩))) fun s₇ ⟨⟨_, r₇, k₇⟩, x₇, y₇⟩ sy₇ => ?_
+    (bdigit_ok K hs₆ (k := k) (j := j) (N := K.nb) hw.1 hw.2 hV.st1 hV.st31 hwi
+    (by omega_using [hbl, hz', hn]) hb1 hb₆ hbits₆ (Or.inl ⟨rfl, by have h1 := hV.st1; have h2 : K.st ≤ K.st * j := Nat.le_mul_of_pos_right _ (by omega_arith); omega_arith⟩))) fun s₇ ⟨⟨_, r₇, k₇⟩, x₇, y₇⟩ sy₇ => ?_
   obtain hs₇ := hs₆.of_keeps k₇ (by decide)
-  obtain hmag : bmag K.w k j ≤ 128 := by
-    have := bmag_le hw.1 k j
-    exact Nat.le_trans this (Nat.le_trans (Nat.pow_le_pow_right (by decide) (show K.w - 1 ≤ 7 by omega_using [hw]))
+  obtain hmag : bmag K.w k (K.st * j + K.wo) ≤ 128 := by
+    exact Nat.le_trans (bmag_le hw.1 k _) (Nat.le_trans (Nat.pow_le_pow_right (by decide) (show K.w - 1 ≤ 7 by omega_using [hw]))
       (by decide))
   rw [WP.block_append_iff]
   refine WP.mono_syms (WP.vecKeep (by simp only [scalCode]; exact eqMask_scal _)
-    (eqMask_ok s₇ (v := 0) (a := bmag K.w k j) (by decide) (by omega_using [hmag]) r₇))
+    (eqMask_ok s₇ (v := 0) (a := bmag K.w k (K.st * j + K.wo)) (by decide) (by omega_using [hmag]) r₇))
     fun s₈ ⟨⟨c₈, k₈, _⟩, x₈, y₈⟩ sy₈ => ?_
   obtain hs₈ := hs₇.of_keeps k₈ (by decide)
   rw [WP.block_append_iff]
   refine WP.mono_syms (WP.vecKeep (by simp only [scalCode]; exact selPt_scal _ _ _ _)
-    (selPtKeep_ok hs₈ (decide (bmag K.w k j = 0)) (by rw [c₈]) (n := K.M.n) (o := K.A) (a := K.D)
+    (selPtKeep_ok hs₈ (decide (bmag K.w k (K.st * j + K.wo) = 0)) (by rw [c₈]) (n := K.M.n) (o := K.A) (a := K.D)
     (fun x hx => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> exact hle _ (by tcomb_mem))
@@ -657,20 +689,20 @@ theorem tailJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
         show toM _ _ _ = toM _ _ _
         rw [hAE₄ x (by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢; rcases hx with h | h | h <;> simp [h])]
-    rw [bpart_succ_pt hC hG hw.1]
+    rw [spart_succ_pt hC hG hw.1]
     have hErep := E₃.rep
     have hEz := E₃.z
-    by_cases h0 : bmag K.w k j = 0
+    by_cases h0 : bmag K.w k (K.st * j + K.wo) = 0
     · simp only [decide_eq_true h0, ↓reduceIte] at ex₉ ey₉ ez₉
       rw [e (t := s) (by rw [ex₉, hA₆ _ (by simp)]), e (t := s) (by rw [ey₉, hA₆ _ (by simp)]),
         e (t := s) (by rw [ez₉, hA₆ _ (by simp)])]
-      obtain hQ : bentry C K.w k j = .infinity := by
-        unfold bentry
-        rw [h0, show combPtW C K.w j 0 = .infinity by simp [combPtW, Spec.Weierstrass.mul]]
+      obtain hQ : sentry C K.w K.st K.wo k j = .infinity := by
+        unfold sentry
+        rw [h0, show combPtW C (K.w * K.st) j 0 = .infinity by simp [combPtW, Spec.Weierstrass.mul]]
         split <;> rfl
       rw [hQ, add_infinity]
       exact hI.rep
-    · have h1 : 1 ≤ bmag K.w k j := by omega_using [h0]
+    · have h1 : 1 ≤ bmag K.w k (K.st * j + K.wo) := by omega_using [h0]
       simp only [decide_eq_false h0, Bool.false_eq_true, ↓reduceIte] at ex₉ ey₉ ez₉
       simp only [h1, ↓reduceIte] at hEz
       rw [hEz] at hErep
@@ -683,7 +715,7 @@ theorem tailJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
           at dx₆ dy₆ dz₆
         rw [e (t := s₄) (by rw [ex₉, dx₆]), e (t := s₄) (by rw [ey₉, dy₆]),
           e (t := s₄) (by rw [ez₉, dz₆]), eE _ (by simp), eE _ (by simp), eE _ (by simp)]
-        obtain hP : zmul (bpart K.w k j) (G C) = .infinity := by
+        obtain hP : zmul (spart K.w K.st K.wo k j) (G C) = .infinity := by
           have h := hI.rep
           rw [hZiff.mp hz0] at h
           exact InvJ.eq_infinity h
@@ -700,21 +732,21 @@ theorem tailJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
           show (toM _ _ _, toM _ _ _, toM _ _ _) = _
           rw [I₄.val _ (hDv _ (by simp)), I₄.val _ (hDv _ (by simp)), I₄.val _ (hDv _ (by simp))]
         obtain hrepA : InvJ C (tmv C K.M.n base s₃ K.A.x) (tmv C K.M.n base s₃ K.A.y)
-            (tmv C K.M.n base s₃ K.A.z) (zmul (bpart K.w k j) (G C)) := by
+            (tmv C K.M.n base s₃ K.A.z) (zmul (spart K.w K.st K.wo k j) (G C)) := by
           rw [eA _ (by simp), eA _ (by simp), eA _ (by simp)]; exact hI.rep
         obtain hZ : tmv C K.M.n base s₃ K.A.z ≠ 0 := by
           rw [eA _ (by simp)]; exact fun h => hz0 (hZiff.mpr h)
-        obtain hon : onCurve C (bentry C K.w k j) = true := by
-          rw [bentry_eq hw.1]; exact hC.onCurve_zmul hG _
-        obtain hne : zmul (bpart K.w k j) (G C) ≠ bentry C K.w k j := by
-          rw [bentry_eq hw.1]
-          exact booth_ne hC hG hB.n hB.n0 hB.cop hB.safe hw.1 hB.J2 hB.kmax hk hj hjn h0
+        obtain hon : onCurve C (sentry C K.w K.st K.wo k j) = true := by
+          rw [sentry_eq hw.1]; exact hC.onCurve_zmul hG _
+        obtain hne : zmul (spart K.w K.st K.wo k j) (G C) ≠ sentry C K.w K.st K.wo k j := by
+          rw [sentry_eq hw.1]
+          exact hN j hj hjn h0
         rw [hQa] at hon hne ⊢
         obtain h := InvJ.madd hC hM3 (hC.onCurve_zmul hG _) hon hrepA hZ hne
         rw [← hD] at h
         exact h
   · intro t ht
-    rw [U.byte (combW_bits hL ht) (by omega_using [hbl, hz', ht, hn])]
+    rw [U.byte (combW_bitsNb hL ht) (by omega_using [hbl, hz', ht, hn])]
     exact hI.bits t ht
   · exact TblMem.of_unch hI.tbl (by rw [k₉.rd, k₉.wr, k₈.2.2.1, k₈.2.2.2, k₇.2.2.1,
       k₇.2.2.2, k₆.rd, k₆.wr, k₅.2.2.1, k₅.2.2.2, P₄.rd, P₄.wr, E₃.keep.rd, E₃.keep.wr]) U
@@ -741,8 +773,8 @@ theorem coldMaddJ_ok {K : TCombCfg} {base : Addr} {size m : Nat} [NeZero m] {Sl 
 and `ZF` for `j + 1 = J`. -/
 theorem stepJTail_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hM3 : AM3 C)
-    (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl)
-    (hb1 : 1 ≤ K.bits) {kmax : Nat} (hB : BoothOk C K.w K.J kmax) (hk : k < kmax) {s₀ : State}
+    (hG : onCurve C (G C) = true) (hV : TCombValsJ K C tbl)
+    (hb1 : 1 ≤ K.bits) (hN : SNe C K.w K.st K.wo K.J k) {s₀ : State}
     (hF : TCombFixed K C base size s₀ k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     {j : Nat} {s s₃ : State} (hj : 1 ≤ j) (hjn : j < K.J)
     (hI : TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s j)
@@ -766,7 +798,7 @@ theorem stepJTail_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T 
     · simp only [combSlots, List.mem_append, TCombCfg.toComb]; exact Or.inr hx
     · simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> tcomb_mem
-  refine tailJ_ok hL hC hM3 hG hV hb1 hB hk hF hj hjn hI E₃ hsy (X := fun _ => True)
+  refine tailJ_ok hL hC hM3 hG hV hb1 hN hF hj hjn hI E₃ hsy (X := fun _ => True)
     (fun hI₃ hV₃ => WP.mono (hmadd hSl hI₃ hV₃) fun s' ⟨P, I, t⟩ => ⟨P, I, t, trivial⟩)
     (fun _ _ _ _ _ _ _ => trivial) fun s₉ I₉ _ => ?_
   refine WP.mono_syms (incCmpRbx_ok s₉ (j := j) (J := K.J) (by omega_using [hjn]) (by omega_using [hJ]) I₉.rbx)
@@ -782,8 +814,8 @@ theorem stepJTail_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T 
 /-- An iteration, `1 ≤ j < J`. -/
 theorem stepJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hM3 : AM3 C)
-    (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n))
-    (hb1 : 1 ≤ K.bits) {kmax : Nat} (hB : BoothOk C K.w K.J kmax) (hk : k < kmax) {s₀ : State}
+    (hG : onCurve C (G C) = true) (hV : TCombValsJ K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n))
+    (hb1 : 1 ≤ K.bits) (hN : SNe C K.w K.st K.wo K.J k) {s₀ : State}
     (hF : TCombFixed K C base size s₀ k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     {j : Nat} {s : State} (hj : 1 ≤ j) (hjn : j < K.J)
     (hI : TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s j) :
@@ -799,15 +831,15 @@ theorem stepJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
     rw [hI.unch.wordsVal (tcombW_ro hL (x := K.zero) (by simp [combRo, TCombCfg.toComb]))
       (by have := hle K.zero (by tcomb_mem); omega_using [hn, this]), hF.zero]
   rw [inline_withSel]
-  exact WP.mono_syms (WP.withSel (tentryJ_ok hL hC hV hpn hI.scr hI.mod hjn hI.rbx hb1 (c := true) (Or.inl ⟨rfl, hj⟩)
+  exact WP.mono_syms (WP.withSel (tentryJ_ok hL hC hV hpn hI.scr hI.mod hjn hI.rbx hb1 (c := true) (Or.inl ⟨rfl, by have h1 := hV.st1; have h2 : K.st ≤ K.st * j := Nat.le_mul_of_pos_right _ (by omega_arith); omega_arith⟩)
     hI.bits hz hI.tsym hI.tbl)) fun s₂ h₂ sy₂ => WP.seq (WP.mono_syms h₂ fun s₃ E₃ sy₃ =>
-      stepJTail_ok hL hC hM3 hG hV hb1 hB hk hF hj hjn hI E₃ (by rw [sy₃, sy₂])
+      stepJTail_ok hL hC hM3 hG hV hb1 hN hF hj hjn hI E₃ (by rw [sy₃, sy₂])
         fun hSl hI₃ hV₃ => maddJ_ok hL.comb.lay hV.unit hL.comb.add hSl hI₃ hV₃)
 
 /-- Window `0`: the table of bits cleared past the scalar, and `A` its entry. -/
 theorem firstJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C)
-    (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n))
+    (hG : onCurve C (G C) = true) (hV : TCombValsJ K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n))
     (hb1 : 1 ≤ K.bits) {s : State} (hs : Scr s base size) (hM : ModOkW K.M size C.p s.mem base)
     (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)) :
     WP isa K.first.inline s fun s' =>
@@ -826,9 +858,7 @@ theorem firstJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
   obtain hsl : ∀ x ∈ combSlots K.toComb, K.bits + K.kbytes + 8 * K.zw ≤ x ∨ x + 8 * K.M.n ≤ K.bits + K.kbytes :=
     fun x hx => hL.bits_sl x (List.mem_cons_of_mem _ hx)
   have hbz := hL.bits
-  obtain hzw : K.w * K.J ≤ K.kbytes + 8 * K.zw := by unfold TCombCfg.zw; have := hL.kbytes; omega_using []
-  obtain hk : k < 2 ^ (K.w * K.J) :=
-    Nat.lt_of_lt_of_le hF.k_lt (Nat.pow_le_pow_right (by decide) hL.kbytes)
+  obtain hzw : K.nb ≤ K.kbytes + 8 * K.zw := by unfold TCombCfg.zw; have := hL.kbytes; omega_using []
   obtain hmo := tcombW_mo hL hM
   refine WP.of_syms ?_
   unfold TCombCfg.first
@@ -836,9 +866,9 @@ theorem firstJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
   refine WP.seq ?_
   rw [inline_withSel]
   refine WP.withSel ?_
-  obtain e : K.clearBits ++ [.alu32 .xor .rbx (.reg .rbx)] ++ K.bdigit false = [.alu32 .xor .rax (.reg .rax)] ++
+  obtain e : K.clearBits ++ [.alu32 .xor .rbx (.reg .rbx)] ++ K.bdigit (K.wo != 0) = [.alu32 .xor .rax (.reg .rax)] ++
       ((List.range K.zw).map (fun i => .store (sc (K.bits + K.kbytes + 8 * i)) .rax) ++
-        ([.alu32 .xor .rbx (.reg .rbx)] ++ K.bdigit false)) := by
+        ([.alu32 .xor .rbx (.reg .rbx)] ++ K.bdigit (K.wo != 0))) := by
     unfold TCombCfg.clearBits
     simp only [List.append_assoc, List.cons_append, List.nil_append]
   rw [e, WP.block_append_iff]
@@ -858,7 +888,7 @@ theorem firstJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
     fun x hx => by rw [m₃, O₂.wordsVal (by have := hsl x hx; omega_using [this]) (b64 x hx), k₁.2.1]
   obtain hM₃ : ModOkW K.M size C.p s₃.mem base := hM.unch U₃' hmo hn
   obtain hz₃ : wordsVal s₃.mem base K.zero K.M.n = 0 := by rw [hro _ (by tcomb_mem)]; exact hF.zero
-  obtain hbits₃ : ∀ t < K.w * K.J, s₃.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0 := by
+  obtain hbits₃ : ∀ t < K.nb, s₃.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0 := by
     intro t ht
     by_cases htk : t < K.kbytes
     · rw [U₃.byte (fun w hw => by
@@ -874,8 +904,8 @@ theorem firstJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
   obtain hTM₃ : TblMem s₃ T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) :=
     TblMem.of_unch hF.tbl (by rw [k₃.2.2.1, k₃.2.2.2, k₂.rd, k₂.wr, k₁.2.2.1, k₁.2.2.2]) U₃'
       (tcombW_size hL hM) hF.out
-  refine WP.mono (tentryJ_ok hL hC hV hpn hs₃ hM₃ (i := 0) (by omega_using [hJ]) b₃ hb1 (c := false)
-    (Or.inr ⟨rfl, rfl⟩) hbits₃ hz₃ hT₃ hTM₃) fun _ h₄ => WP.mono h₄ fun s₄ h₄' =>
+  refine WP.mono (tentryJ_ok hL hC hV hpn hs₃ hM₃ (i := 0) (by omega_using [hJ]) b₃ hb1 (c := K.wo != 0)
+    (by rw [Nat.mul_zero, Nat.zero_add]; by_cases h : K.wo = 0 <;> simp [h]; omega_arith) hbits₃ hz₃ hT₃ hTM₃) fun _ h₄ => WP.mono h₄ fun s₄ h₄' =>
       WP.seq (WP.mono h₄' fun s₅ E₅ => ?_)
   rw [WP.block_append_iff]
   obtain hAE : ∀ x ∈ [K.A.x, K.A.y, K.A.z, K.E.x, K.E.y, K.E.z], x ∈ combWs K.toComb := by
@@ -933,13 +963,13 @@ theorem firstJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
   · have e : ∀ {x y : Nat}, wordsVal s₇.mem base x K.M.n = wordsVal s₅.mem base y K.M.n →
         tmv C K.M.n base s₇ x = tmv C K.M.n base s₅ y := fun h => by show toM _ _ _ = toM _ _ _; rw [h]
     rw [e (by rw [m₇, ex₆]), e (by rw [m₇, ey₆]), e (by rw [m₇, ez₆])]
-    rw [show (1 : Nat) = 0 + 1 from rfl, bpart_succ_pt hC hG hw.1, bpart_zero,
+    rw [show (1 : Nat) = 0 + 1 from rfl, spart_succ_pt hC hG hw.1, spart_zero,
       show zmul (0 : Int) (G C) = .infinity by simp [zmul, Spec.Weierstrass.mul], infinity_add']
     refine InvJ.of_rep01 E₅.rep ?_
     rw [E₅.z]; split
     · exact Or.inl rfl
     · exact Or.inr rfl
-  · rw [U.byte (combW_bits hL ht) (by omega_using [hbz, hzw, ht, hn])]
+  · rw [U.byte (combW_bitsNb hL ht) (by omega_using [hbz, hzw, ht, hn])]
     exact hbits₃ t ht
   · exact TblMem.of_unch hF.tbl (by rw [k₇.2.2.1, k₇.2.2.2, k₆.rd, k₆.wr, E₅.keep.rd, E₅.keep.wr,
       k₃.2.2.1, k₃.2.2.2, k₂.rd, k₂.wr, k₁.2.2.1, k₁.2.2.2]) UT (tcombW_size hL hM) hF.out
@@ -948,8 +978,7 @@ theorem firstJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
 in projective coordinates. -/
 theorem outJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C)
-    (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n))
-    {kmax : Nat} (hB : BoothOk C K.w K.J kmax) (hk : k < kmax) {s s₂ : State}
+    (hV : TCombValsJ K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s s₂ : State}
     (hs : Scr s base size) (hM : ModOkW K.M size C.p s.mem base)
     (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (I₂ : TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s s₂ K.J) :
@@ -957,11 +986,11 @@ theorem outJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Add
       ModOkW K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
       Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z)
-        (mul k (G C)) := by
+        (zmul (spart K.w K.st K.wo k K.J) (G C)) := by
   have hn := hs.nowrap
   have hJ := hL.comb.J
   rw [TCombCfg.toComb_J] at hJ
-  have hJ2 := hB.J2
+  have hJ2 := hV.J2
   have hw := hL.w
   have hnn := hL.n
   have hnd := hL.comb.nodup
@@ -1082,26 +1111,26 @@ theorem outJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Add
       show toM _ _ _ = toM _ _ _; rw [ez₃]
     rw [hy, ex, ez]
     obtain h := InvJ.out hC I₂.rep
-    rwa [bpart_top (by omega_using [hJ2]) (Nat.lt_of_lt_of_le hk hB.kmax), zmul_natCast] at h
+    exact h
 
 
 /-- `combJ0`: `[k]G` into `A`, in projective coordinates, for `k < kmax` (`BoothOk`)
 whose bits are the table at `K.bits`; only `powClob` and `tcombW` change. -/
 theorem combJ0_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hM3 : AM3 C)
-    (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n))
-    (hb1 : 1 ≤ K.bits) {kmax : Nat} (hB : BoothOk C K.w K.J kmax) (hk : k < kmax) {s : State}
+    (hG : onCurve C (G C) = true) (hV : TCombValsJ K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n))
+    (hb1 : 1 ≤ K.bits) (hN : SNe C K.w K.st K.wo K.J k) {s : State}
     (hs : Scr s base size) (hM : ModOkW K.M size C.p s.mem base)
     (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)) :
     WP isa K.combJ0.inline s fun s' => KeepRegs (powClob K.M.n) s s' ∧ Unch base (tcombW K) s.mem s'.mem ∧
       ModOkW K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
       Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z)
-        (mul k (G C)) := by
+        (zmul (spart K.w K.st K.wo k K.J) (G C)) := by
   have hn := hs.nowrap
   have hJ := hL.comb.J
   rw [TCombCfg.toComb_J] at hJ
-  have hJ2 := hB.J2
+  have hJ2 := hV.J2
   have hw := hL.w
   have hnn := hL.n
   have hnd := hL.comb.nodup
@@ -1117,12 +1146,12 @@ theorem combJ0_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
       TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s s' K.J)
     (Inv := fun r s' => TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s s'
       (K.J - r)) (n := K.J - 1)
-    (fun r s' h1 h2 hi => WP.mono (stepJ_ok hL hC hM3 hG hV hpn hb1 hB hk hF (j := K.J - r) (by omega_using [h1, h2])
+    (fun r s' h1 h2 hi => WP.mono (stepJ_ok hL hC hM3 hG hV hpn hb1 hN hF (j := K.J - r) (by omega_using [h1, h2])
       (by omega_using [h1, h2]) hi) fun s'' ⟨h, z⟩ => ⟨by rw [show K.J - (r - 1) = K.J - r + 1 by omega_using [h1, h2]]; exact h, by
         rw [z]; congr 1; exact decide_eq_decide.mpr (by omega_using [h1, h2])⟩)
     (fun s' hi => by rw [Nat.sub_zero] at hi; exact hi) (by omega_using [hJ2])
     (by rw [show K.J - (K.J - 1) = 1 by omega_using [hJ2]]; exact I₁)) fun s₂ I₂ => ?_)
-  exact outJ_ok hL hC hV hpn hB hk hs hM hF I₂
+  exact outJ_ok hL hC hV hpn hs hM hF I₂
 
 
 end VG.Proof.Weierstrass.X86_64

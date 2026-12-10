@@ -256,7 +256,7 @@ theorem gMul_ok' (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {base : Add
   | some d =>
     obtain ⟨hTM, hout⟩ := hTb d hcd
     exact gMulComb_ok' hc hcd hs F.mp F.zero ht₀ hTM hout fun s₁ hs₁ hM₁ hF =>
-      tcomb_ok (tcombLay hc (hc.comb d hcd)) hC (hc.comb_am3 d hcd) hc.onG (tcombVals hc hC (hT d hcd).1) hc.p_lt hs₁
+      tcomb_ok (tcombLay hc (hc.comb d hcd)) hC (hc.comb_am3 d hcd) hc.onG (tcombVals hc hC (hT d hcd).1) hc.p_lt (hc.comb d hcd).cover.1 hs₁
         hM₁ hF publicLookup
 
 /-- `R = [k]G` for a secret `k` (`gMulK`): by the comb with Booth's digits for
@@ -382,7 +382,7 @@ theorem mulBaseBody_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : 
       exact gMulComb_ok' hc hcd hs₁ hmp₁ hz₁ b₁ (by rw [sy₁]; exact hTM₁)
         (by rw [sy₁]; exact hout) fun s₂ hs₂ hM₂ hF =>
           tcomb_ok (tcombLay hc (hc.comb d hcd)) hC (hc.comb_am3 d hcd) hc.onG (tcombVals hc hC (hT d hcd).1)
-            hc.p_lt hs₂ hM₂ hF false
+            hc.p_lt (hc.comb d hcd).cover.1 hs₂ hM₂ hF false
   refine WP.mono hG fun s' ⟨K', U', M', L', R'⟩ => ⟨?_, ?_, M', L', R'⟩
   · refine (k₁.mono fun r hr => ?_).trans K'
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

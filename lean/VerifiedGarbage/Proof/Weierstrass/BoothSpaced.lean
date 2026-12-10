@@ -77,6 +77,16 @@ theorem sentry_eq {w : Nat} (hw : 1 ≤ w) (st wo k j : Nat) :
   rw [← bentryAt_eq hw k _ _ (Nat.two_pow_pos _)]
   rfl
 
+theorem spart_zero (w st wo k : Nat) : spart w st wo k 0 = 0 := rfl
+
+/-- `[spart (j + 1)]G` from the sum below `j` and the entry `j`. -/
+theorem spart_succ_pt (hC : Law C) (hG : onCurve C (G C) = true) {w : Nat} (hw : 1 ≤ w)
+    (st wo k j : Nat) :
+    zmul (spart w st wo k (j + 1)) (G C) =
+      Spec.Weierstrass.add (zmul (spart w st wo k j) (G C)) (sentry C w st wo k j) := by
+  rw [sentry_eq hw, hC.add_zmul hG]
+  rfl
+
 theorem spart_succ (w st wo k j : Nat) :
     spart w st wo k (j + 1) = spart w st wo k j + bdig w k (st * j + wo) * ((2 ^ (w * st * j) : Nat) : Int) :=
   rfl

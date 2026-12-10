@@ -429,7 +429,7 @@ theorem generalStep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
     · exact Or.inl ⟨y, by simp only [combWs, List.mem_append, TCombCfg.toComb]; exact Or.inr hy, rfl⟩
     · exact Or.inr (by rw [h]; rfl)
   have hbl := hL.bits
-  obtain hz' : K.w * K.J ≤ K.kbytes + 8 * K.zw := by unfold TCombCfg.zw; have := hL.kbytes; have := hL.nbw; omega_using []
+  obtain hz' : K.w * K.J ≤ K.kbytes + 8 * K.zw := by unfold TCombCfg.zw; have h1 := hL.kbytes; have h2 := hL.nbw; omega_using [h1, h2]
   obtain hbits₄ : ∀ t < K.w * K.J, s₄.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0 := by
     intro t ht
     rw [(U₁₃.trans U₄).byte (fun w hw => by
@@ -555,7 +555,7 @@ theorem generalComb_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C)
     (b3 : Nat) (hb : b3 < C.p) (hbm : toM C.p (2 ^ (64 * K.M.n)) b3 = Fin.ofNat C.p (3 * C.b))
     (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl)
-    (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
+    (hpn : C.p < 2 ^ (64 * K.M.n)) (hkJ : K.kbytes ≤ K.w * K.J) {s : State} (hs : Scr s base size)
     (hM : ModOkW K.M size C.p s.mem base)
     (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (haS : tmv C K.M.n base s K.S.a = Fin.ofNat C.p C.a) {fn : String} (hf : K.M.fn = none) (hnc : Mont.callOf K.M = none)
@@ -566,7 +566,7 @@ theorem generalComb_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
       Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z)
         (mul k (G C)) := by
   obtain hk : k < 2 ^ (K.w * K.J) :=
-    Nat.lt_of_lt_of_le hF.k_lt (Nat.pow_le_pow_right (by decide) (Nat.le_trans hL.kbytes hL.nbw))
+    Nat.lt_of_lt_of_le hF.k_lt (Nat.pow_le_pow_right (by decide) hkJ)
   have hJ := hL.comb.J
   rw [TCombCfg.toComb_J] at hJ
   unfold TCombCfg.generalComb
@@ -706,7 +706,7 @@ theorem gMulG_ok' (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hd : CombOk 
     show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₁.mem _ (c.sl AP) c.n) = _
     rw [hap₁]; exact toM_cmont hc _
   refine WP.mono (generalComb_ok (tcombLayG hc hd) hC (c.mont (3 * c.C.b)) (hmont _) (toM_cmont hc _)
-      hc.onG (tcombValsG hc hC hW) hc.p_lt hs₁ (modP_of hc hmp₁) hF haS hc.mp_fn hnc
+      hc.onG (tcombValsG hc hC hW) hc.p_lt hd.cover.1 hs₁ (modP_of hc hmp₁) hF haS hc.mp_fn hnc
       (show c.n ≤ 10 by omega_using [h7]))
     fun s' ⟨K', U', M', L', R'⟩ =>
       ⟨(k₁.mono fun r hr => by rw [List.mem_singleton.mp hr]; simp [powClob, clob]).trans K', ?_, M', L',
