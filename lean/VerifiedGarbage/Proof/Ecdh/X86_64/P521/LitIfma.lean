@@ -30,7 +30,6 @@ As `Lit.lean`, for the code whose window method is in vectors, and, as
 namespace VG
 
 materialize_code Impl.Ecdh.X86_64.exchangeP521Ifma
-materialize_code Impl.Ecdh.X86_64.exchangeP521Avx2
 materialize_code Impl.Ecdh.X86_64.exchangeP521Avx2NoAdx
 
 end VG
@@ -41,10 +40,6 @@ namespace VG.Proof.Ecdh.X86_64.P521
 def exchangeErasedIfma : Prog VG.X86_64.isa := VG.X86_64.Code.erase Impl.Ecdh.X86_64.exchangeP521Ifma
 
 materialize_shared exchangeErasedIfma
-
-def exchangeErasedAvx2 : Prog VG.X86_64.isa := VG.X86_64.Code.erase Impl.Ecdh.X86_64.exchangeP521Avx2
-
-materialize_shared exchangeErasedAvx2
 
 def exchangeErasedAvx2NoAdx : Prog VG.X86_64.isa := VG.X86_64.Code.erase Impl.Ecdh.X86_64.exchangeP521Avx2NoAdx
 

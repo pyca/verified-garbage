@@ -26,8 +26,6 @@ def points384Vec (a : Vec) : Prog isa :=
     (Impl.Fe48.X86_64.P384.part a "add_or_set" (Impl.Fe48.X86_64.P384.addOrSet a (Impl.Fe48.X86_64.P384.part a))) (Impl.Fe48.X86_64.P384.part a)
 
 def jointVerifyP384Ifma : Prog isa := Cfg.jointVerifyWith p384vx (points384Vec .ifma)
-def jointVerifyP384Avx2 : Prog isa := Cfg.jointVerifyWith p384vx (points384Vec .avx2)
-
 /-- `points384Vec .avx2` for CPUs with AVX2 but not ADX: its scalar products without BMI2 and ADX, those of ECDH's
 (`p384xNoAdx`) and of the baseline's verifier (`p384v`, `publicJoint`). -/
 def points384Avx2NoAdx : Prog isa :=

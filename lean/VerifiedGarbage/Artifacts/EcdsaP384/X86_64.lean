@@ -92,7 +92,7 @@ import VerifiedGarbage.Proof.Framework.SpecApis
 namespace VG.Artifacts.EcdsaP384.X86_64.Rfc6979
 
 open VG.Proof.P384.X86_64 (hasLaw)
-open VG.Proof.Ecdsa.Rfc6979.X86_64 (signCodeT OK p384Of p384i p384a p384aN p384T_verified signCode_sp)
+open VG.Proof.Ecdsa.Rfc6979.X86_64 (signCodeT OK p384Of p384i p384aN p384T_verified signCode_sp)
 open VG.Proof.HmacTable.X86_64 (tables names)
 open VG.Proof.Variants.MdHash.X86_64 (variants)
 
@@ -104,12 +104,6 @@ def artifacts : List (Artifact X86_64.target) :=
         code := Impl.Ecdsa.Rfc6979.X86_64.Fn.signEvex (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p384i hasLaw.law (Proof.P384.combOk7 hasLaw.law) hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p384.tries variants)
         verified := Proof.Ecdsa.Rfc6979.X86_64.p384Ti_scrubbed hasLaw.law (Proof.P384.combOk7 hasLaw.law) hasLaw.inv variants hv Proof.HmacTable.X86_64.variants_up
         spSafe := Proof.Ecdsa.Rfc6979.X86_64.p384Ti_spSafe hasLaw.law (Proof.P384.combOk7 hasLaw.law) hasLaw.inv variants },
-    Spec.Ecdsa.Rfc6979.Curves.p384SignApi.artifact X86_64.target
-      { suffix := "_avx2_adx"
-        tables := [("hmac", tables variants)]
-        code := Impl.Ecdsa.Rfc6979.X86_64.Fn.signAvx (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p384a hasLaw.law (Proof.P384.combOk7 hasLaw.law) hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p384.tries variants)
-        verified := Proof.Ecdsa.Rfc6979.X86_64.p384Ta_scrubbed hasLaw.law (Proof.P384.combOk7 hasLaw.law) hasLaw.inv variants hv Proof.HmacTable.X86_64.variants_up
-        spSafe := Proof.Ecdsa.Rfc6979.X86_64.p384Ta_spSafe hasLaw.law (Proof.P384.combOk7 hasLaw.law) hasLaw.inv variants },
     Spec.Ecdsa.Rfc6979.Curves.p384SignApi.artifact X86_64.target
       { suffix := "_avx2"
         tables := [("hmac", tables variants)]
@@ -135,11 +129,6 @@ public def artifacts : List (Artifact X86_64.target) := [
       code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Ifma 120
       verified := Proof.Ecdsa.Verify.X86_64.P384.verifyHashIfma_scrubbed hasLaw.law (Proof.P384.gtabOk9 hasLaw.law) hasLaw.inv hasLaw.prime
       spSafe := Proof.Ecdsa.Verify.X86_64.P384.verifyHashIfma_spSafe },
-  Spec.Ecdsa.P384.verifyHashApi.artifact X86_64.target
-    { suffix := "_avx2_adx"
-      code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Avx2 120
-      verified := Proof.Ecdsa.Verify.X86_64.P384.verifyHashAvx2_scrubbed hasLaw.law (Proof.P384.gtabOk9 hasLaw.law) hasLaw.inv hasLaw.prime
-      spSafe := Proof.Ecdsa.Verify.X86_64.P384.verifyHashAvx2_spSafe },
   Spec.Ecdsa.P384.verifyHashApi.artifact X86_64.target
     { suffix := "_avx2"
       code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Avx2NoAdx 120

@@ -171,30 +171,11 @@ theorem ecdh_ct_ifma : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP3
   · exact h4
   · exact h0
 
-theorem ecdh_ct_avx2 : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP384Avx2 := by
-  refine VG.Taint.constantTime_mapBlocks (c' := exchangeErasedAvx2) taintS_eraseInv
-    (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]) rfl ?_ rfl (by taint_decide)
-  intro s₁ s₂ _ _ ⟨h0, h1, h2, h3, h4⟩
-  refine Taint.agree_ofRegs fun r hr => ?_
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl
-  · exact h1
-  · exact h2
-  · exact h3
-  · exact h4
-  · exact h0
-
 theorem vecCode_ifma : VecCode .ifma exchangeP384Ifma where
   ok := by lit_decide
   all := by kernel_rfl
   mxcsr := by lit_decide
   ct := ecdh_ct_ifma
-
-theorem vecCode_avx2 : VecCode .avx2 exchangeP384Avx2 where
-  ok := by lit_decide
-  all := by kernel_rfl
-  mxcsr := by lit_decide
-  ct := ecdh_ct_avx2
 
 theorem implies16 :
     ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16) :=
@@ -240,24 +221,6 @@ theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weier
 theorem exchangeIfma_spSafe :
     Impl.Ecdh.X86_64.Fn.exchangeP384Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
-
-theorem exchangeAvx2_codeSp : exchangeP384Avx2.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
-
-/-- `vg_ecdh_p384_avx2` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP384Avx2`), its cleanup included,
-meets its contract in constant time and returns without secret residue. -/
-theorem exchangeAvx2_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
-    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384Avx2 (Spec.Ecdh.P384.exchangeApi.contract X86_64.abi 16) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi)
-    { code := exchangeP384Avx2
-      stack := 16
-      verified := ecdh_verified_vec vecCode_avx2 hL hI hO hK
-      spSafe := exchangeAvx2_codeSp } .avx (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
-
-theorem exchangeAvx2_spSafe :
-    Impl.Ecdh.X86_64.Fn.exchangeP384Avx2.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchangeAvx2_codeSp
 
 /-! ## Without BMI2 and ADX in the scalar products (`p384xNoAdx`)
 
