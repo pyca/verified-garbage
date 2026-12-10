@@ -65,12 +65,12 @@ def opLin (F : LinFns) (M : Mod) : FOp → Prog isa
   | .sub o a b => if linFits M o a b then linCall F.sub M true o a b else .block (opCode M (.sub o a b))
   | op => opProg M op
 
-/-- The operations `ops`: for `F`, their sums and differences are calls, the link kept in `v30`
-around them all. -/
-def linProg (F : Option LinFns) (M : Mod) (ops : List FOp) : Prog isa :=
+/-- The operations `ops`: for `F`, their sums and differences are calls, the link kept in lane `l`
+of `v` (`v30`'s lane 0, by default) around them all. -/
+def linProg (F : Option LinFns) (M : Mod) (ops : List FOp) (v : VReg := .v30) (l : Nat := 0) : Prog isa :=
   match F with
-  | some F => .seq (.block [.vop (.ins .d2 .v30 0 .x30)])
-      (.seq (progs (ops.map (opLin F M))) (.block [.umov .x .x30 .v30 0]))
+  | some F => .seq (.block [.vop (.ins .d2 v l .x30)])
+      (.seq (progs (ops.map (opLin F M))) (.block [.umov .x .x30 v l]))
   | none => fprogB M ops
 
 end WinCfg

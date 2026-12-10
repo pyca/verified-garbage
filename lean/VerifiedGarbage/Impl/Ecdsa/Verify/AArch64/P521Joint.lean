@@ -41,8 +41,11 @@ def fixedLoad : List Instr :=
 def fixedEntry : Prog isa := .seq (.block fixedLoad) <|
  .seq (.block (Naf.signRead KG)) <|
  .ite (.nonzero .x .x3) (.block (VG.Impl.Mont.AArch64.sub K.M K.E.y K.zero K.E.y)) (.block [])
-/-- The body of `R = 2R`. -/
-def doubleBody : Prog isa := P521.double K.M K.S K.R K.R
+/-- The functions of the table's sums and differences. -/
+def lin : WinCfg.LinFns := ⟨"vg_p521_add_mod_p", "vg_p521_sub_mod_p"⟩
+/-- The body of `R = 2R`, its field operations calls (`linProg`, the link in lane 0 of `v28`): the doubling of
+a fallback that is almost never run. -/
+def doubleBody : Prog isa := WinCfg.linProg (some lin) K.M (P521.doubleOps K.S K.R K.R) .v28 0
 /-- `R = 2R`. -/
 def double : Prog isa := P521.callDouble "vg_p521_window_double" doubleBody
 def fixedDigit : Prog isa := .seq (.block (Naf.digitRead KG)) <|
@@ -50,8 +53,6 @@ def fixedDigit : Prog isa := .seq (.block (Naf.digitRead KG)) <|
   (.seq fixedEntry <| .seq (.block (copyPt 9 K.D K.R)) (jacMixedAdd K double K.D K.E K.R)) (.block [])
 def digitsBody : Prog isa := .seq (PubNaf.digitR K double) fixedDigit
 def digits : Prog isa := callDigits "vg_ecdsa_p521_verify_digits" digitsBody
-/-- The functions of the table's sums and differences. -/
-def lin : WinCfg.LinFns := ⟨"vg_p521_add_mod_p", "vg_p521_sub_mod_p"⟩
 def step : Prog isa := .seq (.block [decCounter]) <|
  .seq double digits
 def window : Prog isa :=

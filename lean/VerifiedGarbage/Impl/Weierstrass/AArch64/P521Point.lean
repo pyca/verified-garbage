@@ -52,6 +52,9 @@ def doubleSteps (S : RcbSlots) (p o : Pt) : List Step :=
 /-- `o = 2 p`. -/
 def double (M : Mod) (S : RcbSlots) (p o : Pt) : Prog isa := program M (doubleSteps S p o)
 
+/-- The field operations of the doubling, its multiples by `2^k` as sums. -/
+def doubleOps (S : RcbSlots) (p o : Pt) : List FOp := (doubleSteps S p o).flatMap Step.ops
+
 /-- Preserve the caller's link in an unused vector lane while calling a straight-line doubling. -/
 def callDouble (name : String) (body : Prog isa) : Prog isa :=
   .seq (.block [.vop (.ins .d2 .v31 1 .x30)])
