@@ -6,7 +6,7 @@
 ///
 /// Contract: `VG.Spec.Ecdh.Instance.exchangeContract`. Constant time but for the peer's public key: timing may depend on the pointers and the contents of `peer`, not on the private key.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_ecdh_p521_ifma` if the CPU supports its features (`VG_ECDH_P521_IFMA_FEATURES`); `vg_ecdh_p521_avx2_adx` if the CPU supports its features (`VG_ECDH_P521_AVX2_ADX_FEATURES`); `vg_ecdh_p521_avx2` if the CPU supports its features (`VG_ECDH_P521_AVX2_FEATURES`); or else `vg_ecdh_p521`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_ecdh_p521_ifma` if the CPU supports its features (`VG_ECDH_P521_IFMA_FEATURES`); `vg_ecdh_p521_avx2` if the CPU supports its features (`VG_ECDH_P521_AVX2_FEATURES`); or else `vg_ecdh_p521`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -35,11 +35,6 @@ pub unsafe fn vg_ecdh_p521_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [
             || cpu.contains(crate::ecdh_p521::VG_ECDH_P521_IFMA_FEATURES)
         {
             return crate::ecdh_p521::vg_ecdh_p521_ifma;
-        }
-        if const { verified_garbage_cpu::target_contains(crate::ecdh_p521::VG_ECDH_P521_AVX2_ADX_FEATURES) }
-            || cpu.contains(crate::ecdh_p521::VG_ECDH_P521_AVX2_ADX_FEATURES)
-        {
-            return crate::ecdh_p521::vg_ecdh_p521_avx2_adx;
         }
         if const { verified_garbage_cpu::target_contains(crate::ecdh_p521::VG_ECDH_P521_AVX2_FEATURES) }
             || cpu.contains(crate::ecdh_p521::VG_ECDH_P521_AVX2_FEATURES)

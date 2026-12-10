@@ -25,7 +25,6 @@ As `Lit.lean`, for the code whose comb is in vectors.
 
 namespace VG
 
-materialize_code Impl.Ecdsa.X86_64.signP521Avx2
 materialize_code Impl.Ecdsa.X86_64.signP521Avx2NoAdx
 
 end VG

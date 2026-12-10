@@ -24,7 +24,6 @@ As `Lit.lean`, for the code whose comb is in vectors.
 
 namespace VG
 
-materialize_code Impl.EcKey.X86_64.publicKeyP384Avx2
 materialize_code Impl.EcKey.X86_64.publicKeyP384Avx2NoAdx
 
 end VG

@@ -361,17 +361,12 @@ end
 
 /-! ## `Verified` -/
 
-open VG.Impl.Ecdsa.Verify.X86_64 (jointVerifyP521Ifma jointVerifyP521Avx2)
+open VG.Impl.Ecdsa.Verify.X86_64 (jointVerifyP521Ifma)
 
 /-- `jointVerifyP521Ifma` without its displacements, as a literal of shared blocks. -/
 def jointVerifyP521IfmaErased : Prog isa := Code.erase jointVerifyP521Ifma
 
 materialize_shared jointVerifyP521IfmaErased
-
-/-- `jointVerifyP521Avx2` without its displacements, as a literal of shared blocks. -/
-def jointVerifyP521Avx2Erased : Prog isa := Code.erase jointVerifyP521Avx2
-
-materialize_shared jointVerifyP521Avx2Erased
 
 /-- The code the proofs run, with every call inlined. -/
 abbrev jointVerifyP521VecF (A : Impl.Fe48.X86_64.Vec) : Prog isa := Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p521vx (points521VecI A) true
@@ -386,11 +381,6 @@ theorem vecCode_ifma : VecCode .ifma jointVerifyP521Ifma where
   ok := Code.inlineOkN_of_erase (show jointVerifyP521IfmaErased.InlineOkN 4 = true by lit_decide)
   all := by kernel_rfl
   rsp := Code.rspMxcsr_of_erase (show jointVerifyP521IfmaErased.allInstrs _ = true by lit_decide)
-
-theorem vecCode_avx2 : VecCode .avx2 jointVerifyP521Avx2 where
-  ok := Code.inlineOkN_of_erase (show jointVerifyP521Avx2Erased.InlineOkN 4 = true by lit_decide)
-  all := by kernel_rfl
-  rsp := Code.rspMxcsr_of_erase (show jointVerifyP521Avx2Erased.allInstrs _ = true by lit_decide)
 
 section
 variable (hL : Law Spec.P521.curve)
@@ -442,34 +432,6 @@ theorem verifyHashIfma_scrubbed :
 omit hL hT hI hO in
 theorem verifyHashIfma_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Ifma 120).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe verifyHashIfma_codeSp
-
-/-- `vg_ecdsa_p521_verify_avx2`, taking the hash function's output: `jointVerify_verified_vec`,
-run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
-theorem verifyHash_verified_avx2 : Verified X86_64.target
-    (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521Avx2)
-    (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521v.combConsts) 120
-      Spec.Ecdsa.P521.scratchWords) :=
-  Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (jointVerify_verified_vec hL hT hI hO vecCode_avx2)
-    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide) ⟨_, sat_hash32⟩
-
-omit hL hT hI hO in
-theorem verifyHashAvx2_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521Avx2).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
-
-/-- `vg_ecdsa_p521_verify_avx2` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx`), its cleanup included,
-meets its contract in constant time and returns without secret residue. -/
-theorem verifyHashAvx2_scrubbed :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Avx2 120)
-      (Spec.Ecdsa.P521.verifyHashApi.contract (X86_64.abi.withConsts Impl.P521.X86_64.p521v.combConsts) 120) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P521.verifyHashApi)
-    { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521Avx2
-      stack := 120
-      verified := verifyHash_verified_avx2 hL hT hI hO
-      spSafe := verifyHashAvx2_codeSp } .avx (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 120 Spec.Ecdsa.P521.inst Impl.P521.X86_64.p521v.combConsts Spec.Ecdsa.P521.scratchWords)
-
-omit hL hT hI hO in
-theorem verifyHashAvx2_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Avx2 120).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe verifyHashAvx2_codeSp
 
 end
 

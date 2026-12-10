@@ -133,11 +133,6 @@ public def artifacts : List (Artifact X86_64.target) :=
       verified := Proof.EcKey.X86_64.P521.publicKeyIfma_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv
       spSafe := Proof.EcKey.X86_64.P521.publicKeyIfma_spSafe },
   Spec.EcKey.P521.publicKeyApi.artifact X86_64.target
-    { suffix := "_avx2_adx"
-      code := Impl.EcKey.X86_64.Fn.publicKeyP521Avx2
-      verified := Proof.EcKey.X86_64.P521.publicKeyAvx2_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv
-      spSafe := Proof.EcKey.X86_64.P521.publicKeyAvx2_spSafe },
-  Spec.EcKey.P521.publicKeyApi.artifact X86_64.target
     { suffix := "_avx2"
       code := Impl.EcKey.X86_64.Fn.publicKeyP521Avx2NoAdx
       verified := Proof.EcKey.X86_64.P521.NoAdx.publicKeyAvx2_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv

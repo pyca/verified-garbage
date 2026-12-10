@@ -26,9 +26,6 @@ def mulQP384Vec (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa
 /-- `vg_ecdh_p384_ifma`. -/
 def exchangeP384Ifma : Prog isa := Cfg.exchangeWith p384x (mulQP384Vec .ifma (Impl.Fe48.X86_64.P384.part .ifma))
 
-/-- `vg_ecdh_p384_avx2`. -/
-def exchangeP384Avx2 : Prog isa := Cfg.exchangeWith p384x (mulQP384Vec .avx2 (Impl.Fe48.X86_64.P384.part .avx2))
-
 /-- `vg_ecdh_p384_avx2` without ADX: its scalar products without BMI2 and ADX (`p384xNoAdx`). -/
 def exchangeP384Avx2NoAdx : Prog isa :=
   Cfg.exchangeWith p384xNoAdx (mulQP384Vec .avx2 (Impl.Fe48.X86_64.P384.part .avx2) p384xNoAdx)
@@ -42,9 +39,6 @@ open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ecdh_p384_ifma` as emitted: its code, then its cleanup. -/
 def exchangeP384Ifma : Prog isa := scrubAll .evex 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Ifma
-
-/-- `vg_ecdh_p384_avx2` as emitted: its code, then its cleanup. -/
-def exchangeP384Avx2 : Prog isa := scrubAll .avx 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Avx2
 
 /-- `exchangeP384Avx2NoAdx` as emitted: its code, then its cleanup. -/
 def exchangeP384Avx2NoAdx : Prog isa := scrubAll .avx 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Avx2NoAdx

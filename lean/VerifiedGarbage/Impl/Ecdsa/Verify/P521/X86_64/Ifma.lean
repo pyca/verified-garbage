@@ -29,8 +29,6 @@ def points521Vec (a : Vec) : Prog isa :=
     (Impl.Fe48.X86_64.P521.Avx2.part "add_or_set" (Impl.Fe48.X86_64.P521.Avx2.addOrSet Impl.Fe48.X86_64.P521.Avx2.part)) Impl.Fe48.X86_64.P521.Avx2.part
 
 def jointVerifyP521Ifma : Prog isa := Cfg.jointVerifyWith p521vx (points521Vec .ifma)
-def jointVerifyP521Avx2 : Prog isa := Cfg.jointVerifyWith p521vx (points521Vec .avx2)
-
 /-- `points521Vec .avx2` for CPUs with AVX2 and BMI2 but not ADX: its scalar products those of the baseline's
 verifier (`p521v`, `publicJoint`), the parts that run them under names of their own (`partNoAdx`). -/
 def points521Avx2NoAdx : Prog isa :=
