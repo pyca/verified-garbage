@@ -160,9 +160,11 @@ structure Cfg where
   row: a comb of one window (`d.tbl` its one row), in the tables of constants
   (`combConsts`). -/
   gtab : Option CombData := none
-  /-- Whether the loops that run the most products modulo `p`, the comb's
-  and the joint verifier's, write them out (`Mod.inl`, `MH`) where the
-  others call the function computing them. -/
+  /-- Whether the joint verifier's loop, which runs the most products modulo
+  `p` of verification, writes them out (`Mod.inl`, `MH`) where the others
+  call the function computing them. (The comb calls it: written out, its
+  products made `vg_p384_mul_base` 17 KB longer, for 4.5% of the public
+  key's time on processors without AVX2, the only ones that run it.) -/
   hot : Bool := false
   /-- The curve whose function `vg_<curve>_mul_base`
   (`Proof/Weierstrass/MulBaseContract.lean`) computes `[k]G` (`mulBaseFn`), which the
@@ -296,7 +298,7 @@ curve's tables of constants, the `static` `d.tsym` (`Artifact.consts`), with
 not read `a`, whose slot is `EM`'s too, so that the comb reads only `p`,
 zero and what it writes itself (`vg_<curve>_mul_base`). -/
 def combCfg (d : CombData) : TCombCfg where
-  M := c.MH
+  M := c.MP'
   S := { c.rcbSlots with a := c.sl EM, b3 := c.sl EM }
   A := c.pt RX RY RZ
   E := c.pt TX TY TZ

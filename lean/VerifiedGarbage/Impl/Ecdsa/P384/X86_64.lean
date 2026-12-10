@@ -11,8 +11,8 @@ namespace VG.Impl.Ecdsa.X86_64
 
 open VG.X86_64
 
-/-- P-384 as the code has it, the products of its hottest loops written out
-(`Cfg.hot`): calls of them there slow it down. `[k]G` for the signature and
+/-- P-384 as the code has it, the products of the joint verifier's loop
+written out (`Cfg.hot`): calls of them there slow it down. `[k]G` for the signature and
 the public key is a call of `vg_p384_mul_base` (`Cfg.mulBase`), and `Z^(p-2)`
 and `k^(n-2)` calls of `vg_p384_inv_mod_p` and `_n` (`Cfg.inverse`). -/
 def p384 : Cfg where

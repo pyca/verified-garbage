@@ -660,7 +660,7 @@ theorem gMulG_ok' (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hd : CombOk 
     (hTM : TblMem s (s.syms d.tsym) (c.combWords d))
     (hout : ∀ i < (c.combWords d).length, ∀ b < 8,
       size ≤ ofs base (s.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
-    (hnc : Mont.callOf c.MH = none) :
+    (hnc : Mont.callOf c.MP' = none) :
     WP isa (c.gMulG d).inline s fun s' => KeepRegs (powClob c.n) s s' ∧ Unch base (gW c) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
@@ -706,10 +706,10 @@ theorem gMulG_ok' (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hd : CombOk 
     show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₁.mem _ (c.sl AP) c.n) = _
     rw [hap₁]; exact toM_cmont hc _
   refine WP.mono (generalComb_ok (tcombLayG hc hd) hC (c.mont (3 * c.C.b)) (hmont _) (toM_cmont hc _)
-      hc.onG (tcombValsG hc hC hW) hc.p_lt hs₁ ((modP_of hc hmp₁).inl c.hot) hF haS hc.mh_fn hnc
+      hc.onG (tcombValsG hc hC hW) hc.p_lt hs₁ (modP_of hc hmp₁) hF haS hc.mp_fn hnc
       (show c.n ≤ 10 by omega_using [h7]))
     fun s' ⟨K', U', M', L', R'⟩ =>
-      ⟨(k₁.mono fun r hr => by rw [List.mem_singleton.mp hr]; simp [powClob, clob]).trans K', ?_, M'.of_inl, L',
+      ⟨(k₁.mono fun r hr => by rw [List.mem_singleton.mp hr]; simp [powClob, clob]).trans K', ?_, M', L',
         fun h => by rw [combBits_mod hd h] at R'; exact R'⟩
   rw [show tcombW (c.combCfgG d) = tcombW (c.combCfg d) from rfl, tcombW_eq] at U'
   obtain hz := zw_le hd
@@ -729,7 +729,7 @@ theorem gMulG_ok' (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hd : CombOk 
 
 /-- `R = [k]G` by `gMulG d`, after the setup and the tables. -/
 theorem gMulG_gMul (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hd : CombOk c d)
-    (hW : CombOkW c.C d.w (c.combJ d.w) d.tbl d.start) (hcd : c.gtab = some d) (hnc : Mont.callOf c.MH = none) :
+    (hW : CombOkW c.C d.w (c.combJ d.w) d.tbl d.start) (hcd : c.gtab = some d) (hnc : Mont.callOf c.MP' = none) :
     GMul c false (c.gMulG d).inline (gWA c) :=
   ⟨fixedOk_gWA, apart_gWA4, fun hp s hS => by
     obtain ⟨hTM, hout⟩ := tbl_of_gtab hcd hp hS.rd hS.unch
@@ -747,7 +747,7 @@ theorem signG_inline (c : Cfg) (d : CombData) : (c.signGW (c.gMulG d)).inline = 
 /-- `sign_ok` for `signG d`. -/
 theorem signG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hd : CombOk c d)
     (hW : CombOkW c.C d.w (c.combJ d.w) d.tbl d.start) (hcd : c.gtab = some d) {s₀ : State} (hp : Pre c s₀)
-    (hnc : Mont.callOf c.MH = none) :
+    (hnc : Mont.callOf c.MP' = none) :
     WP isa (c.signGW (c.gMulG d)).inline s₀ fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ SignPost c s₀ s' := by
   rw [signG_inline]
   exact stage₁ hc (Or.inr (Or.inr rfl)) hp.setup fun _ S₁ => stage₂ hc (gMulG_gMul hc hC hd hW hcd hnc) hp rfl S₁ fun _ S₂ =>

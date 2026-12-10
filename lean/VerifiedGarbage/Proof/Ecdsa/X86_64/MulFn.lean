@@ -171,8 +171,8 @@ theorem gMulComb_ok' (hc : BaseCfgOk c) {d : CombData} (hcd : c.comb = some d) {
       · exact lt_of_eq_of_lt e₁ (hmont _)
       · exact lt_of_eq_of_lt e₁ (hmont _)
       · exact lt_of_eq_of_lt hz₁ (by omega_using [hp3])
-  refine WP.mono (hP s₁ hs₁ ((modP_of hc hmp₁).inl c.hot) hF) fun s' ⟨K', U', M', L', R'⟩ =>
-      ⟨(k₁.mono fun r hr => by rw [List.mem_singleton.mp hr]; simp [powClob, clob]).trans K', ?_, M'.of_inl, L',
+  refine WP.mono (hP s₁ hs₁ (modP_of hc hmp₁) hF) fun s' ⟨K', U', M', L', R'⟩ =>
+      ⟨(k₁.mono fun r hr => by rw [List.mem_singleton.mp hr]; simp [powClob, clob]).trans K', ?_, M', L',
         fun h => by rw [combBits_mod hd h] at R'; exact R'⟩
   rw [tcombW_eq] at U'
   have hz := zw_le hd
