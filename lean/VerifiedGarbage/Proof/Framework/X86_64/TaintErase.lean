@@ -234,6 +234,7 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | pop _ _ => cases hs
   | alloc _ => cases hs
   | free _ => cases hs
+  | subRsp _ | addRsp _ => cases hs
 
 theorem leK_nil (h : τ.bases = []) {m : T} (hl : leK m τ = true) : m.bases = [] := by
   rw [leK_eq] at hl
