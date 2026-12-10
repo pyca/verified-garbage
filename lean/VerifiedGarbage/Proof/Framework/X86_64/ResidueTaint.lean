@@ -637,7 +637,7 @@ theorem testBit_secFree (sec p a b j : Nat) :
   cases decide (j - a < b) <;> cases p.testBit (j - a) <;> rfl
 
 def pushF (τ : FT) : Instr → Option FT
-  | .alloc b =>
+  | .alloc b | .subRsp b =>
     if τ.ok && 0 < b && b < 4096 && b % 8 == 0 && b ≤ τ.room then
       some ⟨true, shiftIn τ.t b, τ.nfr + 1, τ.depth + b, τ.room - b, τ.sec,
         τ.ras, τ.ub.filter (·.1 != .rsp), none, τ.mb.map fun e => (e.1 + 1, e.2.1, e.2.2.1 + 1, e.2.2.2),
@@ -647,7 +647,7 @@ def pushF (τ : FT) : Instr → Option FT
   | _ => none
 
 def popF (τ : FT) : Instr → Option FT
-  | .free b =>
+  | .free b | .addRsp b =>
     if τ.ok && 1 ≤ τ.nfr && τ.t.lens.head? == some b && b ≤ τ.depth && τ.ras.all (τ.room + b ≤ ·) then
       let sec' := secFree τ.sec (pbGet τ.pb 0) τ.room b
       let mb' := τ.mb.filterMap fun e =>
