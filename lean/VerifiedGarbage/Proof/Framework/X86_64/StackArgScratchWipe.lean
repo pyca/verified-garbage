@@ -281,7 +281,7 @@ theorem Verified.stackArgScratchWipedByPre (w : Wiper) {c : Prog isa}
     refine hpostOut _ _ _ _ _ (allArgs_length sig s hk) ((pre_args hk).mp hs).2.2.2.2.2.2
       (fun b hb' a ha' => ?_) h₄
     -- The memory on return: after the wipe, which writes only the buffer,
-    -- and the `free`, which loses only the frame.
+    -- and the `addRsp`, which loses only the frame.
     exact ((hm a fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact frameArg_disjoint hk (by omega_using [hb0]) hs b (List.mem_append_left _ hb') a ha').trans

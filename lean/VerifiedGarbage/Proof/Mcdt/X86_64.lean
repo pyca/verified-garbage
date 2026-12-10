@@ -209,7 +209,7 @@ theorem enter_wp (s : State) (hS : 8 ≤ (s.gpr .rsp).toNat) :
 
 /-- No instruction of the release of a frame. -/
 def notRelease : Instr → Bool
-  | .pop .. | .free _ | .addRsp _ => false
+  | .pop .. | .addRsp _ => false
   | _ => true
 
 theorem pop_release {j : Instr} {s₁ s₂ s' : State} (hj : notRelease j = true)

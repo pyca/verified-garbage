@@ -207,7 +207,7 @@ theorem Verified.stackScratchWiped {c : Prog isa}
       post _ _ (hlen s (by omega_using [hk]))) s.mem) s₃.mem) _) hq'
     refine hpost _ _ _ _ _ (hlen s (by omega_using [hk])) (fun b hb' a ha' => ?_) h₃
     -- The memory on return: after the wipe, which writes only the buffer,
-    -- and the `free`, which loses only the frame.
+    -- and the `addRsp`, which loses only the frame.
     exact ((hm a fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact frame_disjoint (post := post) hk hb.1 hl hs b hb' a ha').trans (hfr a fun r hr => by

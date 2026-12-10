@@ -389,8 +389,6 @@ def Instr.asm : Instr → List String
   | .cmov c d s => [s!"cmov{c.name} {d.name}, {s.str}"]
   | .push rs => rs.map fun r => s!"push {r.name}"
   | .pop r k => List.replicate k s!"pop {r.name}"
-  | .alloc bytes => [s!"lea rsp, [rsp-{bytes}]"]
-  | .free bytes => [s!"lea rsp, [rsp+{bytes}]"]
   | .subRsp bytes => [if bytes = 128 then "add rsp, -128" else s!"sub rsp, {bytes}"]
   | .addRsp bytes => [if bytes = 128 then "sub rsp, -128" else s!"add rsp, {bytes}"]
 
@@ -428,7 +426,7 @@ def Instr.memOps : Instr → List MemOp
   | .shift .. | .shiftCl .. | .shiftx .. | .movImm64 .. | .leaSym .. | .movqR .. | .xop _ | .vop _
   | .vpmovmskb .. | .zop _ | .eop _ | .e5op _ | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq .. | .evMaskAddQ ..
   | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr .. | .popcnt ..
-  | .push _ | .pop .. | .alloc _ | .free _ | .subRsp _ | .addRsp _ | .callr _ => []
+  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .callr _ => []
 
 /-- The lines of an instruction: each of its instructions' text (`asm`) with
 that instruction's bytes (`encode`), a `Line.code`; its text if it has no
@@ -520,7 +518,7 @@ def emitter : Emitter isa where
   callBytes := 8
   frameBytes
     | .push rs => 8 * rs.length
-    | .alloc bytes | .subRsp bytes => bytes
+    | .subRsp bytes => bytes
     | _ => 0
 
 end VG.X86_64

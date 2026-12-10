@@ -67,7 +67,6 @@ theorem x86_64_push {i : X86_64.Instr} {s s' : X86_64.State} (h : X86_64.push i 
     split at h <;> cases h
   · exact regs _ _
   · rfl
-  · rfl
 
 theorem x86_push {i : X86.Instr} {s s' : X86.State} (h : X86.push i s = some s') :
     s'.gpr .esp = s.gpr .esp - BitVec.ofNat 32 (X86.emitter.frameBytes i) := by
@@ -150,12 +149,12 @@ def f24 : Prog X86_64.isa := .frame (.push [.rbx, .rbp, .r12]) (.block []) (.pop
 -- function takes, of a sequence or a choice the most of either.
 #guard Rust.stackSeen x64 (.block []) [] == (0, [])
 #guard Rust.stackSeen x64 f24 [] == (24, [])
-#guard Rust.stackSeen x64 (.frame (.alloc 40) f24 (.free 40)) [] == (64, [])
+#guard Rust.stackSeen x64 (.frame (.subRsp 40) f24 (.addRsp 40)) [] == (64, [])
 #guard Rust.stackSeen x64 (.call "f" f24) [] == (32, [("f", 24)])
 #guard Rust.stackSeen x64 (.seq (.call "f" f24) (.loop (.call "g" (.call "f" f24)) .e)) [] ==
   (40, [("g", 32), ("f", 24)])
-#guard (Rust.stackSeen x64 (.ite .e (.block []) (.frame (.alloc 8) (.call "f" f24) (.free 8))) []).1 == 40
-#guard (Rust.stackSeen x64 (.ite .e (.frame (.alloc 8) (.call "f" f24) (.free 8)) (.block [])) []).1 == 40
+#guard (Rust.stackSeen x64 (.ite .e (.block []) (.frame (.subRsp 8) (.call "f" f24) (.addRsp 8))) []).1 == 40
+#guard (Rust.stackSeen x64 (.ite .e (.frame (.subRsp 8) (.call "f" f24) (.addRsp 8)) (.block [])) []).1 == 40
 -- An indirect call takes what the function of its candidates that takes the most does.
 #guard (Rust.stackSeen x64 (.icall (.callr .r11) "e" (.block []) (.icall (.callr .r11) "f" f24 (.block []))) []) ==
   (32, [("f", 24), ("e", 0)])
