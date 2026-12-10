@@ -226,7 +226,7 @@ def jwinCfg : JacWinCfg where
   tbl := c.winTbl
   J := jwinJ c
   one := c.mont 1
-  avx2 := c.MP'.adx
+  avx2 := c.avx2
   coldFn := c.coldFn
 
 /-- `d + offset J` and its bits, from the slot of `d`. -/
