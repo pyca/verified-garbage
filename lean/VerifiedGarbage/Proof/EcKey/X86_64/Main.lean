@@ -214,10 +214,8 @@ theorem middle_eq (hc : BaseCfgOk c) {s : State} {Q : State → Prop} : WP isa (
   unfold Impl.EcKey.X86_64.Cfg.middle
   split
   · next h =>
-    have h9 : c.n ≠ 9 := by
-      simp only [Cfg.affineOn, Bool.and_eq_true, bne_iff_ne, ne_eq] at h; exact h.1.2
     have e : ∀ o a b, c.mulPK o a b = c.mulPF o a b := fun o a b => by
-      simp only [Cfg.mulPK, Cfg.mulPF, h9, ite_false]
+      simp only [Cfg.mulPK, Cfg.mulPF]
     simp only [e]
     exact affineX_wp hc h
   · exact Iff.rfl

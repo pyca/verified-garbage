@@ -270,8 +270,9 @@ def MN' : Mod :=
     fnN := fnNOk c.n c.C.n, fn := c.fns.map (s!"vg_{·}_mul_n") }
 
 
-/-- Field products after inversion, inline but for the functions of `mulPtr`. -/
-def mulPS (o a b : Nat) : Prog isa := opProgI c.MP' (.mul o a b)
+/-- Field products after inversion: calls of `vg_<curve>_mul_mod_p` where
+`opProg` makes them. -/
+def mulPS (o a b : Nat) : Prog isa := opProg c.MP' (.mul o a b)
 
 def pt (x y z : Nat) : Pt := ⟨c.sl x, c.sl y, c.sl z⟩
 
@@ -559,10 +560,8 @@ def checkRange (a : Nat) : List Instr :=
 def checkNonzero (a : Nat) : List Instr := c.nonzero a ++ c.andFlag
 
 /-- A product modulo `p` of the signature's finish: a call of
-`vg_<curve>_mul_mod_p` where `opProg` makes one, but inline for P-521, whose
-signature measured slower with the calls. -/
-def mulPF (o a b : Nat) : Prog isa :=
-  if c.n = 9 then .block (Mont.X86_64.mul c.MP' o a b) else opProg c.MP' (.mul o a b)
+`vg_<curve>_mul_mod_p` where `opProg` makes one. -/
+def mulPF (o a b : Nat) : Prog isa := opProg c.MP' (.mul o a b)
 
 /-- A product modulo `p` of the public key's finish: a call of `vg_<curve>_mul_mod_p`
 where `opProg` makes one, for P-521 too, whose public key runs its four products once. -/
