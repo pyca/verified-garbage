@@ -1040,7 +1040,7 @@ vg_ffdh_generate_key_search_cached_adx:
 	mov rax, QWORD PTR [r12+80]
 	cmp rax, QWORD PTR [r12+16]
 	jb 25f
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rdi, QWORD PTR [r12+40]
 	mov rsi, QWORD PTR [r12+16]
 	mov rdx, QWORD PTR [r12+48]
@@ -1060,7 +1060,7 @@ vg_ffdh_generate_key_search_cached_adx:
 	mov rax, QWORD PTR [rsp+128]
 	mov QWORD PTR [rsp+48], rax
 	call {vg_ffdh_generate_key_cached_adx}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	mov eax, eax
 	mov rcx, QWORD PTR [r12+16]
 	mov rdx, QWORD PTR [r12+72]
@@ -2204,7 +2204,7 @@ vg_ffdh_generate_key_search_cached:
 	mov rax, QWORD PTR [r12+80]
 	cmp rax, QWORD PTR [r12+16]
 	jb 25f
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rdi, QWORD PTR [r12+40]
 	mov rsi, QWORD PTR [r12+16]
 	mov rdx, QWORD PTR [r12+48]
@@ -2224,7 +2224,7 @@ vg_ffdh_generate_key_search_cached:
 	mov rax, QWORD PTR [rsp+128]
 	mov QWORD PTR [rsp+48], rax
 	call {vg_ffdh_generate_key_cached}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	mov eax, eax
 	mov rcx, QWORD PTR [r12+16]
 	mov rdx, QWORD PTR [r12+72]
@@ -14649,7 +14649,7 @@ vg_ffdh_check_domain:
 	.p2align 6
 
 vg_ffdh_generate_parameters_ifma:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -14665,7 +14665,7 @@ vg_ffdh_generate_parameters_ifma:
 	lea rax, {vg_miller_rabin_round_ifma}
 	mov QWORD PTR [rsp+48], rax
 	call {vg_ffdh_generate_parameters_shared}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -14724,7 +14724,7 @@ vg_ffdh_generate_parameters_ifma:
 	.p2align 6
 
 vg_ffdh_generate_parameters_adx:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -14740,7 +14740,7 @@ vg_ffdh_generate_parameters_adx:
 	lea rax, {vg_miller_rabin_round_adx}
 	mov QWORD PTR [rsp+48], rax
 	call {vg_ffdh_generate_parameters_shared}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -14789,7 +14789,7 @@ vg_ffdh_generate_parameters_adx:
 	.p2align 6
 
 vg_ffdh_generate_parameters:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -14805,7 +14805,7 @@ vg_ffdh_generate_parameters:
 	lea rax, {vg_miller_rabin_round}
 	mov QWORD PTR [rsp+48], rax
 	call {vg_ffdh_generate_parameters_shared}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

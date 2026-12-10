@@ -5,7 +5,7 @@
 // gives.
 
 vg_dsa_derive_key_checked:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -17,6 +17,6 @@ vg_dsa_derive_key_checked:
 	lea rax, {vg_rsa_lazy_mont_mul}
 	mov QWORD PTR [rsp+32], rax
 	call {vg_dsa_derive_key_checked_shared}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	ret
 	.p2align 6

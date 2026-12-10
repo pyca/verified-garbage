@@ -5,7 +5,7 @@
 // gives.
 
 vg_blowfish_expand_key:
-	lea rsp, [rsp-40]
+	sub rsp, 40
 	mov rcx, rsp
 	add rcx, 8
 	movabs r11, -7402344464777499482
@@ -2005,7 +2005,7 @@ vg_blowfish_expand_key:
 	mov r11d, 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
-	lea rsp, [rsp+40]
+	add rsp, 40
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2040,7 +2040,7 @@ vg_blowfish_expand_key:
 	.p2align 6
 
 vg_blowfish_ecb_encrypt:
-	lea rsp, [rsp-264]
+	sub rsp, 264
 	mov rcx, rsp
 	add rcx, 8
 	movabs r11, 281479271743489
@@ -2501,7 +2501,7 @@ vg_blowfish_ecb_encrypt:
 	pxor xmm0, xmm0
 	mov r11d, 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+264]
+	add rsp, 264
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2552,7 +2552,7 @@ vg_blowfish_ecb_encrypt:
 	.p2align 6
 
 vg_blowfish_ecb_decrypt:
-	lea rsp, [rsp-264]
+	sub rsp, 264
 	mov rcx, rsp
 	add rcx, 8
 	movabs r11, 281479271743489
@@ -3013,7 +3013,7 @@ vg_blowfish_ecb_decrypt:
 	pxor xmm0, xmm0
 	mov r11d, 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+264]
+	add rsp, 264
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

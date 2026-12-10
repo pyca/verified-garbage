@@ -5,7 +5,7 @@
 // gives.
 
 vg_ecdsa_p521_verify_ifma:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 66
@@ -1509,7 +1509,7 @@ vg_ecdsa_p521_verify_ifma:
 	call {vg_p521_joint}
 221:
 	call {vg_ecdsa_p521_verify_tail_adx}
-	lea rsp, [rsp+88]
+	add rsp, 88
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1564,7 +1564,7 @@ vg_ecdsa_p521_verify_ifma:
 	.p2align 6
 
 vg_ecdsa_p521_verify_avx2:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 66
@@ -2980,7 +2980,7 @@ vg_ecdsa_p521_verify_avx2:
 	call {vg_p521_joint}
 221:
 	call {vg_ecdsa_p521_verify_tail}
-	lea rsp, [rsp+88]
+	add rsp, 88
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -3019,7 +3019,7 @@ vg_ecdsa_p521_verify_avx2:
 	.p2align 6
 
 vg_ecdsa_p521_verify:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 66
@@ -3169,7 +3169,7 @@ vg_ecdsa_p521_verify:
 	call {vg_ecdsa_p521_verify_uv}
 	call {vg_p521_joint}
 	call {vg_ecdsa_p521_verify_tail}
-	lea rsp, [rsp+88]
+	add rsp, 88
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

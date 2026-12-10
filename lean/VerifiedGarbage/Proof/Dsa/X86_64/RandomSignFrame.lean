@@ -94,7 +94,8 @@ open VG.Impl.Dsa.X86_64
 def randomBase (s : State) : Addr := s.gpr .rsp - BitVec.ofNat 64 Random.frameBytes
 
 def randomFreed (s : State) : State :=
-  { s.setReg .rsp (s.gpr .rsp + BitVec.ofNat 64 Random.frameBytes) with wr := s.wr.tail }
+  { (s.setFlags none none none none).setReg .rsp (s.gpr .rsp + BitVec.ofNat 64 Random.frameBytes) with
+    wr := s.wr.tail }
 
 theorem randomBase_toNat {extra : Nat} {s : State} (h : RandomSignABI extra s) :
     (randomBase s).toNat = (s.gpr .rsp).toNat - Random.frameBytes := by
@@ -150,7 +151,7 @@ theorem random_incoming_read {extra : Nat} {s : State} (h : RandomSignABI extra 
   · exact hj 5 (by decide)
   · exact hj 6 (by decide)
 
-/-- The frame (`alloc_frame_ok`): the postcondition holds whatever the
+/-- The frame (`sub_frame_ok`): the postcondition holds whatever the
 frame's bytes hold once released, and whatever the unknowns. -/
 theorem random_frame_ok {extra : Nat} {s : State} (h : RandomSignABI extra s)
     {body : Prog isa} {Q : State → Prop}
@@ -158,8 +159,8 @@ theorem random_frame_ok {extra : Nat} {s : State} (h : RandomSignABI extra s)
       t.gpr .rsp = randomBase s ∧ t.wr = (allocState Random.frameBytes s).wr ∧ ∀ m u,
         Frame [⟨s.gpr .rsp - BitVec.ofNat 64 Random.frameBytes, Random.frameBytes⟩] t.mem m →
         Q { randomFreed t with mem := m, unknowns := u }) :
-    WP isa (.frame (.alloc Random.frameBytes) body (.free Random.frameBytes)) s Q := by
+    WP isa (.frame (.subRsp Random.frameBytes) body (.addRsp Random.frameBytes)) s Q := by
   have hl := h.stackLower
-  exact alloc_frame_ok (by decide) (by unfold Random.frameBytes; omega_using [hl]) hb
+  exact sub_frame_ok (by decide) (by unfold Random.frameBytes; omega_using [hl]) hb
 
 end VG.Proof.Dsa.X86_64

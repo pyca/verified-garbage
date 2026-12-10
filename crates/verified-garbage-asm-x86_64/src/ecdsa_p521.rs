@@ -25,7 +25,7 @@ pub const VG_ECDSA_P521_VERIFY_IFMA_FEATURES: verified_garbage_cpu::Features = v
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_verify_ifma(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJKhJieFJg8EISIP6Qg=="
+        r#".base64 "SIPsWEmJ4UmDwQhIg/pC"
 jb 20f
 .base64 "TYnLukIAAAA="
 22:
@@ -150,7 +150,7 @@ jmp 221f
 call {vg_p521_joint}
 221:
 call {vg_ecdsa_p521_verify_tail_adx}
-.base64 "SI1kJFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wITIkcJEiD7HDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiDxHBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIPEWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIPscMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIPEcEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_p521_setup_d = sym super::ecdsa_p521::vg_p521_setup_d::vg_p521_setup_d,
         vg_p521_peer = sym super::ec_p521_compressed::vg_p521_peer::vg_p521_peer,
@@ -196,7 +196,7 @@ pub const VG_ECDSA_P521_VERIFY_AVX2_FEATURES: verified_garbage_cpu::Features = v
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_verify_avx2(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJKhJieFJg8EISIP6Qg=="
+        r#".base64 "SIPsWEmJ4UmDwQhIg/pC"
 jb 20f
 .base64 "TYnLukIAAAA="
 22:
@@ -321,7 +321,7 @@ jmp 221f
 call {vg_p521_joint}
 221:
 call {vg_ecdsa_p521_verify_tail}
-.base64 "SI1kJFjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiD7HDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiDxHBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIPEWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIPscMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIPEcEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_p521_setup_d = sym super::ecdsa_p521::vg_p521_setup_d::vg_p521_setup_d,
         vg_p521_peer = sym super::ec_p521_compressed::vg_p521_peer::vg_p521_peer,
@@ -363,7 +363,7 @@ call {vg_ecdsa_p521_verify_tail}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_verify(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJKhJieFJg8EISIP6Qg=="
+        r#".base64 "SIPsWEmJ4UmDwQhIg/pC"
 jb 20f
 .base64 "TYnLukIAAAA="
 22:
@@ -397,7 +397,7 @@ call {vg_inv9}
 call {vg_ecdsa_p521_verify_uv}
 call {vg_p521_joint}
 call {vg_ecdsa_p521_verify_tail}
-.base64 "SI1kJFhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7HDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiDxHBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIPEWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPscPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIPEcEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_p521_setup_d = sym super::ecdsa_p521::vg_p521_setup_d::vg_p521_setup_d,
         vg_p521_peer = sym super::ec_p521_compressed::vg_p521_peer::vg_p521_peer,

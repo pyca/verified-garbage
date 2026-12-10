@@ -87,7 +87,7 @@ vg_dsa_parameter_search_init:
 	.p2align 6
 
 vg_dsa_sign_random_prevalidated_adx:
-	lea rsp, [rsp-248]
+	sub rsp, 248
 	mov QWORD PTR [rsp+40], rdi
 	mov QWORD PTR [rsp+48], rsi
 	mov QWORD PTR [rsp+56], rdx
@@ -333,7 +333,7 @@ vg_dsa_sign_random_prevalidated_adx:
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rdx], rax
 	mov rax, QWORD PTR [rsp+192]
-	lea rsp, [rsp+248]
+	add rsp, 248
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -388,13 +388,13 @@ vg_dsa_sign_random_prevalidated_adx:
 	.p2align 6
 
 vg_dsa_validate_private_key_adx:
-	lea rsp, [rsp-24]
+	sub rsp, 24
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_rsa_lazy_mont_mul_adx}
 	mov QWORD PTR [rsp+8], rax
 	call {vg_dsa_validate_private_key_shared}
-	lea rsp, [rsp+24]
+	add rsp, 24
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -431,13 +431,13 @@ vg_dsa_validate_private_key_adx:
 	.p2align 6
 
 vg_dsa_validate_public_key_adx:
-	lea rsp, [rsp-24]
+	sub rsp, 24
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_rsa_lazy_mont_mul_adx}
 	mov QWORD PTR [rsp+8], rax
 	call {vg_dsa_validate_public_key_shared}
-	lea rsp, [rsp+24]
+	add rsp, 24
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -474,7 +474,7 @@ vg_dsa_validate_public_key_adx:
 	.p2align 6
 
 vg_dsa_verify_prevalidated_adx:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -488,7 +488,7 @@ vg_dsa_verify_prevalidated_adx:
 	lea rax, {vg_rsa_lazy_mont_mul_adx}
 	mov QWORD PTR [rsp+40], rax
 	call {vg_dsa_verify_prevalidated_shared}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -527,7 +527,7 @@ vg_dsa_verify_prevalidated_adx:
 	.p2align 6
 
 vg_dsa_generate_key_adx:
-	lea rsp, [rsp-248]
+	sub rsp, 248
 	mov QWORD PTR [rsp+40], rdi
 	mov QWORD PTR [rsp+48], rsi
 	mov QWORD PTR [rsp+56], rdx
@@ -758,7 +758,7 @@ vg_dsa_generate_key_adx:
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rdx], rax
 	mov rax, QWORD PTR [rsp+192]
-	lea rsp, [rsp+248]
+	add rsp, 248
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -813,7 +813,7 @@ vg_dsa_generate_key_adx:
 	.p2align 6
 
 vg_dsa_derive_key_adx:
-	lea rsp, [rsp-40]
+	sub rsp, 40
 	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+56]
@@ -825,7 +825,7 @@ vg_dsa_derive_key_adx:
 	lea rax, {vg_rsa_lazy_mont_mul_adx}
 	mov QWORD PTR [rsp+32], rax
 	call {vg_dsa_derive_key_shared}
-	lea rsp, [rsp+40]
+	add rsp, 40
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -863,7 +863,7 @@ vg_dsa_derive_key_adx:
 	.p2align 6
 
 vg_dsa_sign_random_prevalidated:
-	lea rsp, [rsp-248]
+	sub rsp, 248
 	mov QWORD PTR [rsp+40], rdi
 	mov QWORD PTR [rsp+48], rsi
 	mov QWORD PTR [rsp+56], rdx
@@ -1109,7 +1109,7 @@ vg_dsa_sign_random_prevalidated:
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rdx], rax
 	mov rax, QWORD PTR [rsp+192]
-	lea rsp, [rsp+248]
+	add rsp, 248
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1164,13 +1164,13 @@ vg_dsa_sign_random_prevalidated:
 	.p2align 6
 
 vg_dsa_validate_private_key:
-	lea rsp, [rsp-24]
+	sub rsp, 24
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_rsa_lazy_mont_mul}
 	mov QWORD PTR [rsp+8], rax
 	call {vg_dsa_validate_private_key_shared}
-	lea rsp, [rsp+24]
+	add rsp, 24
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1207,13 +1207,13 @@ vg_dsa_validate_private_key:
 	.p2align 6
 
 vg_dsa_validate_public_key:
-	lea rsp, [rsp-24]
+	sub rsp, 24
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_rsa_lazy_mont_mul}
 	mov QWORD PTR [rsp+8], rax
 	call {vg_dsa_validate_public_key_shared}
-	lea rsp, [rsp+24]
+	add rsp, 24
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1250,7 +1250,7 @@ vg_dsa_validate_public_key:
 	.p2align 6
 
 vg_dsa_verify_prevalidated:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1264,7 +1264,7 @@ vg_dsa_verify_prevalidated:
 	lea rax, {vg_rsa_lazy_mont_mul}
 	mov QWORD PTR [rsp+40], rax
 	call {vg_dsa_verify_prevalidated_shared}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1303,7 +1303,7 @@ vg_dsa_verify_prevalidated:
 	.p2align 6
 
 vg_dsa_generate_key:
-	lea rsp, [rsp-248]
+	sub rsp, 248
 	mov QWORD PTR [rsp+40], rdi
 	mov QWORD PTR [rsp+48], rsi
 	mov QWORD PTR [rsp+56], rdx
@@ -1534,7 +1534,7 @@ vg_dsa_generate_key:
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rdx], rax
 	mov rax, QWORD PTR [rsp+192]
-	lea rsp, [rsp+248]
+	add rsp, 248
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1589,7 +1589,7 @@ vg_dsa_generate_key:
 	.p2align 6
 
 vg_dsa_derive_key:
-	lea rsp, [rsp-40]
+	sub rsp, 40
 	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+56]
@@ -1601,7 +1601,7 @@ vg_dsa_derive_key:
 	lea rax, {vg_rsa_lazy_mont_mul}
 	mov QWORD PTR [rsp+32], rax
 	call {vg_dsa_derive_key_shared}
-	lea rsp, [rsp+40]
+	add rsp, 40
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1645,7 +1645,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma:
 	je 20f
 	cmp rax, 256
 	je 22f
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1654,7 +1654,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma:
 	lea r10, {vg_sha256_finalize_scratch_shani}
 	lea r11, {vg_dsa_probable_prime_ifma}
 	call {vg_dsa_parameter_search_3072}
-	lea rsp, [rsp+56]
+	add rsp, 56
 23:
 21:
 	vpxor xmm0, xmm0, xmm0
@@ -1725,7 +1725,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma:
 	xor r10d, r10d
 	ret
 22:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1734,10 +1734,10 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma:
 	lea r10, {vg_sha256_finalize_scratch_shani}
 	lea r11, {vg_dsa_probable_prime_ifma}
 	call {vg_dsa_parameter_search_2048}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 23b
 20:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1746,7 +1746,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma:
 	lea r10, {vg_sha1_finalize_scratch_shani}
 	lea r11, {vg_dsa_probable_prime_ifma}
 	call {vg_dsa_parameter_search_1024}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 21b
 	.p2align 6
 
@@ -1757,7 +1757,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_adx:
 	je 20f
 	cmp rax, 256
 	je 22f
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1766,7 +1766,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_adx:
 	lea r10, {vg_sha256_finalize_scratch_shani}
 	lea r11, {vg_dsa_probable_prime_adx}
 	call {vg_dsa_parameter_search_3072}
-	lea rsp, [rsp+56]
+	add rsp, 56
 23:
 21:
 	pxor xmm0, xmm0
@@ -1840,7 +1840,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_adx:
 	xor r10d, r10d
 	ret
 22:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1849,10 +1849,10 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_adx:
 	lea r10, {vg_sha256_finalize_scratch_shani}
 	lea r11, {vg_dsa_probable_prime_adx}
 	call {vg_dsa_parameter_search_2048}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 23b
 20:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1861,7 +1861,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_adx:
 	lea r10, {vg_sha1_finalize_scratch_shani}
 	lea r11, {vg_dsa_probable_prime_adx}
 	call {vg_dsa_parameter_search_1024}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 21b
 	.p2align 6
 
@@ -1872,7 +1872,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	je 20f
 	cmp rax, 256
 	je 22f
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1881,7 +1881,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	lea r10, {vg_sha256_finalize_scratch_shani}
 	lea r11, {vg_dsa_probable_prime}
 	call {vg_dsa_parameter_search_3072}
-	lea rsp, [rsp+56]
+	add rsp, 56
 23:
 21:
 	pxor xmm0, xmm0
@@ -1955,7 +1955,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	xor r10d, r10d
 	ret
 22:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1964,10 +1964,10 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	lea r10, {vg_sha256_finalize_scratch_shani}
 	lea r11, {vg_dsa_probable_prime}
 	call {vg_dsa_parameter_search_2048}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 23b
 20:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1976,7 +1976,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	lea r10, {vg_sha1_finalize_scratch_shani}
 	lea r11, {vg_dsa_probable_prime}
 	call {vg_dsa_parameter_search_1024}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 21b
 	.p2align 6
 
@@ -1987,7 +1987,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma:
 	je 20f
 	cmp rax, 256
 	je 22f
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -1996,7 +1996,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma:
 	lea r10, {vg_sha256_finalize_scratch_avx2}
 	lea r11, {vg_dsa_probable_prime_ifma}
 	call {vg_dsa_parameter_search_3072}
-	lea rsp, [rsp+56]
+	add rsp, 56
 23:
 21:
 	vpxor xmm0, xmm0, xmm0
@@ -2067,7 +2067,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma:
 	xor r10d, r10d
 	ret
 22:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2076,10 +2076,10 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma:
 	lea r10, {vg_sha256_finalize_scratch_avx2}
 	lea r11, {vg_dsa_probable_prime_ifma}
 	call {vg_dsa_parameter_search_2048}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 23b
 20:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2088,7 +2088,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma:
 	lea r10, {vg_sha1_finalize_scratch_avx_bmi}
 	lea r11, {vg_dsa_probable_prime_ifma}
 	call {vg_dsa_parameter_search_1024}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 21b
 	.p2align 6
 
@@ -2099,7 +2099,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_adx:
 	je 20f
 	cmp rax, 256
 	je 22f
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2108,7 +2108,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_adx:
 	lea r10, {vg_sha256_finalize_scratch_avx2}
 	lea r11, {vg_dsa_probable_prime_adx}
 	call {vg_dsa_parameter_search_3072}
-	lea rsp, [rsp+56]
+	add rsp, 56
 23:
 21:
 	vpxor xmm0, xmm0, xmm0
@@ -2163,7 +2163,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_adx:
 	xor r10d, r10d
 	ret
 22:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2172,10 +2172,10 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_adx:
 	lea r10, {vg_sha256_finalize_scratch_avx2}
 	lea r11, {vg_dsa_probable_prime_adx}
 	call {vg_dsa_parameter_search_2048}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 23b
 20:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2184,7 +2184,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_adx:
 	lea r10, {vg_sha1_finalize_scratch_avx_bmi}
 	lea r11, {vg_dsa_probable_prime_adx}
 	call {vg_dsa_parameter_search_1024}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 21b
 	.p2align 6
 
@@ -2195,7 +2195,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2:
 	je 20f
 	cmp rax, 256
 	je 22f
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2204,7 +2204,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2:
 	lea r10, {vg_sha256_finalize_scratch_avx2}
 	lea r11, {vg_dsa_probable_prime}
 	call {vg_dsa_parameter_search_3072}
-	lea rsp, [rsp+56]
+	add rsp, 56
 23:
 21:
 	vpxor xmm0, xmm0, xmm0
@@ -2259,7 +2259,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2:
 	xor r10d, r10d
 	ret
 22:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2268,10 +2268,10 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2:
 	lea r10, {vg_sha256_finalize_scratch_avx2}
 	lea r11, {vg_dsa_probable_prime}
 	call {vg_dsa_parameter_search_2048}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 23b
 20:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2280,7 +2280,7 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2:
 	lea r10, {vg_sha1_finalize_scratch_avx_bmi}
 	lea r11, {vg_dsa_probable_prime}
 	call {vg_dsa_parameter_search_1024}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 21b
 	.p2align 6
 
@@ -2291,7 +2291,7 @@ vg_dsa_parameter_search_mr_ifma:
 	je 20f
 	cmp rax, 256
 	je 22f
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2300,7 +2300,7 @@ vg_dsa_parameter_search_mr_ifma:
 	lea r10, {vg_sha256_finalize_scratch}
 	lea r11, {vg_dsa_probable_prime_ifma}
 	call {vg_dsa_parameter_search_3072}
-	lea rsp, [rsp+56]
+	add rsp, 56
 23:
 21:
 	vpxor xmm0, xmm0, xmm0
@@ -2371,7 +2371,7 @@ vg_dsa_parameter_search_mr_ifma:
 	xor r10d, r10d
 	ret
 22:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2380,10 +2380,10 @@ vg_dsa_parameter_search_mr_ifma:
 	lea r10, {vg_sha256_finalize_scratch}
 	lea r11, {vg_dsa_probable_prime_ifma}
 	call {vg_dsa_parameter_search_2048}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 23b
 20:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2392,7 +2392,7 @@ vg_dsa_parameter_search_mr_ifma:
 	lea r10, {vg_sha1_finalize_scratch}
 	lea r11, {vg_dsa_probable_prime_ifma}
 	call {vg_dsa_parameter_search_1024}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 21b
 	.p2align 6
 
@@ -2403,7 +2403,7 @@ vg_dsa_parameter_search_mr_adx:
 	je 20f
 	cmp rax, 256
 	je 22f
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2412,7 +2412,7 @@ vg_dsa_parameter_search_mr_adx:
 	lea r10, {vg_sha256_finalize_scratch}
 	lea r11, {vg_dsa_probable_prime_adx}
 	call {vg_dsa_parameter_search_3072}
-	lea rsp, [rsp+56]
+	add rsp, 56
 23:
 21:
 	pxor xmm0, xmm0
@@ -2486,7 +2486,7 @@ vg_dsa_parameter_search_mr_adx:
 	xor r10d, r10d
 	ret
 22:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2495,10 +2495,10 @@ vg_dsa_parameter_search_mr_adx:
 	lea r10, {vg_sha256_finalize_scratch}
 	lea r11, {vg_dsa_probable_prime_adx}
 	call {vg_dsa_parameter_search_2048}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 23b
 20:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2507,7 +2507,7 @@ vg_dsa_parameter_search_mr_adx:
 	lea r10, {vg_sha1_finalize_scratch}
 	lea r11, {vg_dsa_probable_prime_adx}
 	call {vg_dsa_parameter_search_1024}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 21b
 	.p2align 6
 
@@ -2518,7 +2518,7 @@ vg_dsa_parameter_search:
 	je 20f
 	cmp rax, 256
 	je 22f
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2527,7 +2527,7 @@ vg_dsa_parameter_search:
 	lea r10, {vg_sha256_finalize_scratch}
 	lea r11, {vg_dsa_probable_prime}
 	call {vg_dsa_parameter_search_3072}
-	lea rsp, [rsp+56]
+	add rsp, 56
 23:
 21:
 	pxor xmm0, xmm0
@@ -2601,7 +2601,7 @@ vg_dsa_parameter_search:
 	xor r10d, r10d
 	ret
 22:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2610,10 +2610,10 @@ vg_dsa_parameter_search:
 	lea r10, {vg_sha256_finalize_scratch}
 	lea r11, {vg_dsa_probable_prime}
 	call {vg_dsa_parameter_search_2048}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 23b
 20:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -2622,6 +2622,6 @@ vg_dsa_parameter_search:
 	lea r10, {vg_sha1_finalize_scratch}
 	lea r11, {vg_dsa_probable_prime}
 	call {vg_dsa_parameter_search_1024}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	jmp 21b
 	.p2align 6

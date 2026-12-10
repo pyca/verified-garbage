@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_encrypt_precomputed_ifma() {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJKj7//9Mi5QkgAQAAEyLnCSIBAAASIu0JHAEAABIi4QkeAQAAEiJfCQgSIlUJChIiUwkMEyJRCQ4TIlMJEBIiedIg8dQSIk8JEiJTCQITIlUJBBMiVwkGEiJwTHAiEQkULgCAAAAiEQkUUUx0jHS"
+        r#".base64 "SIHsWAQAAEyLlCSABAAATIucJIgEAABIi7QkcAQAAEiLhCR4BAAASIl8JCBIiVQkKEiJTCQwTIlEJDhMiUwkQEiJ50iDx1BIiTwkSIlMJAhMiVQkEEyJXCQYSInBMcCIRCRQuAIAAACIRCRRRTHSMdI="
 20:
 .base64 "Qg+2BBZCiEQUUkiD+AFNGdtMCdpJg8IBSTnK"
 jne 20b
@@ -29,7 +29,7 @@ call {vg_rsa_public_precomputed_checked_ifma}
 24:
 .base64 "Qg+2BBdIIdBCiAQXMcBCiEQUUEmDwgFJOco="
 jne 24b
-.base64 "TInYSI2kJFgEAADD"
+.base64 "TInYSIHEWAQAAMM="
 .p2align 6"#,
         vg_rsa_public_precomputed_checked_ifma = sym crate::rsa::vg_rsa_public_precomputed_checked_ifma::vg_rsa_public_precomputed_checked_ifma,
     )

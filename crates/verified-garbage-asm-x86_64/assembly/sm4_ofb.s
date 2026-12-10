@@ -5,7 +5,7 @@
 // gives.
 
 vg_sm4_ofb:
-	lea rsp, [rsp-3208]
+	sub rsp, 3208
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -57,7 +57,7 @@ vg_sm4_ofb:
 	mov r13, QWORD PTR [r9+3160]
 	mov r14, QWORD PTR [r9+3168]
 	mov r15, QWORD PTR [r9+3176]
-	lea rsp, [rsp+3208]
+	add rsp, 3208
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -101,7 +101,7 @@ vg_sm4_ofb:
 	.p2align 6
 
 vg_sm4_ofb_final:
-	lea rsp, [rsp-3208]
+	sub rsp, 3208
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -169,7 +169,7 @@ vg_sm4_ofb_final:
 	mov r13, QWORD PTR [r9+3160]
 	mov r14, QWORD PTR [r9+3168]
 	mov r15, QWORD PTR [r9+3176]
-	lea rsp, [rsp+3208]
+	add rsp, 3208
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

@@ -5,7 +5,7 @@
 // gives.
 
 vg_pbkdf2_hmac_sha224_shani:
-	lea rsp, [rsp-936]
+	sub rsp, 936
 	mov rax, QWORD PTR [rsp+944]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -152,7 +152,7 @@ vg_pbkdf2_hmac_sha224_shani:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+936]
+	add rsp, 936
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -247,7 +247,7 @@ vg_pbkdf2_hmac_sha224_shani:
 	.p2align 6
 
 vg_pbkdf2_hmac_sha224_avx2:
-	lea rsp, [rsp-1496]
+	sub rsp, 1496
 	mov rax, QWORD PTR [rsp+1504]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -394,7 +394,7 @@ vg_pbkdf2_hmac_sha224_avx2:
 	mov r13, QWORD PTR [r15+728]
 	mov r14, QWORD PTR [r15+736]
 	mov r15, QWORD PTR [r15+744]
-	lea rsp, [rsp+1496]
+	add rsp, 1496
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -441,7 +441,7 @@ vg_pbkdf2_hmac_sha224_avx2:
 	.p2align 6
 
 vg_pbkdf2_hmac_sha224:
-	lea rsp, [rsp-1048]
+	sub rsp, 1048
 	mov rax, QWORD PTR [rsp+1056]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -588,7 +588,7 @@ vg_pbkdf2_hmac_sha224:
 	mov r13, QWORD PTR [r15+280]
 	mov r14, QWORD PTR [r15+288]
 	mov r15, QWORD PTR [r15+296]
-	lea rsp, [rsp+1048]
+	add rsp, 1048
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

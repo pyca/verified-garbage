@@ -304,7 +304,7 @@ theorem random_saved_entry (s : State) :
     intro p hp
     simp only [randomSavedValues, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp [randomEntryValues, allocState, State.setReg, random_entry_stackWord s 0,
+      simp [randomEntryValues, allocState, State.setReg, State.setFlags, random_entry_stackWord s 0,
         random_entry_stackWord s 1, random_entry_stackWord s 2, random_entry_stackWord s 3,
         random_entry_stackWord s 4, random_entry_stackWord s 5, random_entry_stackWord s 6]
   exact fun p hp => hv p (hs p hp)

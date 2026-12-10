@@ -14,7 +14,7 @@ vg_chacha20_poly1305_seal_avx512vl_core:
 	cmovb rax, r10
 	cmp rax, 768
 	jb 20f
-	lea rsp, [rsp-1728]
+	sub rsp, 1728
 	mov rax, QWORD PTR [rsp+1736]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -338,7 +338,7 @@ vg_chacha20_poly1305_seal_avx512vl_core:
 	mov r14, QWORD PTR [r15+24]
 	mov r12, QWORD PTR [r15+40]
 	mov r15, QWORD PTR [r15+32]
-	lea rsp, [rsp+1728]
+	add rsp, 1728
 21:
 	ret
 27:
@@ -431,10 +431,10 @@ vg_chacha20_poly1305_seal_avx512vl_core:
 	sub r15, 448
 	jmp 243b
 20:
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rsp], rax
 	call {vg_chacha20_poly1305_seal_body_avx512vl}
-	lea rsp, [rsp+8]
+	add rsp, 8
 	jmp 21b
 	.p2align 6

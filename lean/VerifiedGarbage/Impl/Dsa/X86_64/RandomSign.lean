@@ -77,6 +77,6 @@ def body (name : String) (signer : Prog isa) : Prog isa :=
 
 /-- The frame preserves stack alignment and all loop state across the call. -/
 def code (name : String) (signer : Prog isa) : Prog isa :=
-  .frame (.alloc frameBytes) (body name signer) (.free frameBytes)
+  .frame (.subRsp frameBytes) (body name signer) (.addRsp frameBytes)
 
 end VG.Impl.Dsa.X86_64.RandomSign

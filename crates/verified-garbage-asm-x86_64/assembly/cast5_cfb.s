@@ -5,7 +5,7 @@
 // gives.
 
 vg_cast5_cfb64_encrypt:
-	lea rsp, [rsp-240]
+	sub rsp, 240
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -46,7 +46,7 @@ vg_cast5_cfb64_encrypt:
 	mov r15, QWORD PTR [r9+208]
 	pxor xmm0, xmm0
 	mov r11d, 0
-	lea rsp, [rsp+240]
+	add rsp, 240
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -96,7 +96,7 @@ vg_cast5_cfb64_encrypt:
 	.p2align 6
 
 vg_cast5_cfb64_decrypt:
-	lea rsp, [rsp-240]
+	sub rsp, 240
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -138,7 +138,7 @@ vg_cast5_cfb64_decrypt:
 	mov r15, QWORD PTR [r9+208]
 	pxor xmm0, xmm0
 	mov r11d, 0
-	lea rsp, [rsp+240]
+	add rsp, 240
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -188,7 +188,7 @@ vg_cast5_cfb64_decrypt:
 	.p2align 6
 
 vg_cast5_cfb64_encrypt_final:
-	lea rsp, [rsp-240]
+	sub rsp, 240
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -245,7 +245,7 @@ vg_cast5_cfb64_encrypt_final:
 	mov r15, QWORD PTR [r9+208]
 	pxor xmm0, xmm0
 	mov r11d, 0
-	lea rsp, [rsp+240]
+	add rsp, 240
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -295,7 +295,7 @@ vg_cast5_cfb64_encrypt_final:
 	.p2align 6
 
 vg_cast5_cfb64_decrypt_final:
-	lea rsp, [rsp-240]
+	sub rsp, 240
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -353,7 +353,7 @@ vg_cast5_cfb64_decrypt_final:
 	mov r15, QWORD PTR [r9+208]
 	pxor xmm0, xmm0
 	mov r11d, 0
-	lea rsp, [rsp+240]
+	add rsp, 240
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

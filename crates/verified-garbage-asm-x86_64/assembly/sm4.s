@@ -5,9 +5,9 @@
 // gives.
 
 vg_sm4_expand_key:
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	call {vg_sm4_expand_key_core}
-	lea rsp, [rsp+8]
+	add rsp, 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -51,7 +51,7 @@ vg_sm4_expand_key:
 	.p2align 6
 
 vg_sm4_ecb_encrypt:
-	lea rsp, [rsp-3128]
+	sub rsp, 3128
 	mov rcx, rsp
 	add rcx, 8
 	mov r9, rcx
@@ -138,7 +138,7 @@ vg_sm4_ecb_encrypt:
 	mov r13, QWORD PTR [r9+3096]
 	mov r14, QWORD PTR [r9+3104]
 	mov r15, QWORD PTR [r9+3112]
-	lea rsp, [rsp+3128]
+	add rsp, 3128
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -181,7 +181,7 @@ vg_sm4_ecb_encrypt:
 	.p2align 6
 
 vg_sm4_ecb_decrypt:
-	lea rsp, [rsp-3128]
+	sub rsp, 3128
 	mov rcx, rsp
 	add rcx, 8
 	mov r9, rcx
@@ -268,7 +268,7 @@ vg_sm4_ecb_decrypt:
 	mov r13, QWORD PTR [r9+3096]
 	mov r14, QWORD PTR [r9+3104]
 	mov r15, QWORD PTR [r9+3112]
-	lea rsp, [rsp+3128]
+	add rsp, 3128
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

@@ -8,7 +8,7 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_core:
 	mov rax, QWORD PTR [rdi+1024]
 	cmp rax, 16
 	jae 20f
-	lea rsp, [rsp-2608]
+	sub rsp, 2608
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -450,11 +450,11 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_core:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+2608]
+	add rsp, 2608
 21:
 	ret
 20:
-	lea rsp, [rsp-2608]
+	sub rsp, 2608
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -1415,6 +1415,6 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_core:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+2608]
+	add rsp, 2608
 	jmp 21b
 	.p2align 6

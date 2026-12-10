@@ -5,7 +5,7 @@
 // gives.
 
 vg_sm4_ctr:
-	lea rsp, [rsp-3208]
+	sub rsp, 3208
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -206,7 +206,7 @@ vg_sm4_ctr:
 	mov r13, QWORD PTR [r9+3160]
 	mov r14, QWORD PTR [r9+3168]
 	mov r15, QWORD PTR [r9+3176]
-	lea rsp, [rsp+3208]
+	add rsp, 3208
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -250,7 +250,7 @@ vg_sm4_ctr:
 	.p2align 6
 
 vg_sm4_ctr_final:
-	lea rsp, [rsp-72]
+	sub rsp, 72
 	mov r8, rsp
 	add r8, 8
 	mov rax, r8
@@ -301,7 +301,7 @@ vg_sm4_ctr_final:
 	mov r13, QWORD PTR [rax+24]
 	mov r14, QWORD PTR [rax+32]
 	mov r15, QWORD PTR [rax+40]
-	lea rsp, [rsp+72]
+	add rsp, 72
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

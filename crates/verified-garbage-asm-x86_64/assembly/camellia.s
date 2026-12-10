@@ -5,7 +5,7 @@
 // gives.
 
 vg_camellia_expand_key:
-	lea rsp, [rsp-3216]
+	sub rsp, 3216
 	mov rcx, rsp
 	add rcx, 8
 	mov r9, rcx
@@ -2633,7 +2633,7 @@ vg_camellia_expand_key:
 	mov r13, QWORD PTR [r9+2992]
 	mov r14, QWORD PTR [r9+3000]
 	mov r15, QWORD PTR [r9+3008]
-	lea rsp, [rsp+3216]
+	add rsp, 3216
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2677,7 +2677,7 @@ vg_camellia_expand_key:
 	.p2align 6
 
 vg_camellia_ecb_encrypt:
-	lea rsp, [rsp-3216]
+	sub rsp, 3216
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -2771,7 +2771,7 @@ vg_camellia_ecb_encrypt:
 	mov r13, QWORD PTR [r9+2992]
 	mov r14, QWORD PTR [r9+3000]
 	mov r15, QWORD PTR [r9+3008]
-	lea rsp, [rsp+3216]
+	add rsp, 3216
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2815,7 +2815,7 @@ vg_camellia_ecb_encrypt:
 	.p2align 6
 
 vg_camellia_ecb_decrypt:
-	lea rsp, [rsp-3216]
+	sub rsp, 3216
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -2909,7 +2909,7 @@ vg_camellia_ecb_decrypt:
 	mov r13, QWORD PTR [r9+2992]
 	mov r14, QWORD PTR [r9+3000]
 	mov r15, QWORD PTR [r9+3008]
-	lea rsp, [rsp+3216]
+	add rsp, 3216
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

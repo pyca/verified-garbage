@@ -15,7 +15,7 @@ namespace VG.Proof.RsaPkcs1Enc.X86_64
 
 open VG VG.X86_64
 
-theorem alloc_push {bytes : Nat} {s s₁ : State} (h : isa.push (.alloc bytes) s = some s₁) :
+theorem alloc_push {bytes : Nat} {s s₁ : State} (h : isa.push (.subRsp bytes) s = some s₁) :
     s₁ = allocState bytes s := by
   simp only [isa, push] at h
   split at h
@@ -26,7 +26,7 @@ theorem alloc_push {bytes : Nat} {s s₁ : State} (h : isa.push (.alloc bytes) s
 theorem relCT_alloc {bytes : Nat} {body : Prog isa} {P R : State → State → Prop}
     (hb : RelCT isa (fun a b => ∃ s₁ s₂, P s₁ s₂ ∧ a = allocState bytes s₁ ∧ b = allocState bytes s₂)
       body R) :
-    RelCT isa P (.frame (.alloc bytes) body (.free bytes)) fun _ _ => True := by
+    RelCT isa P (.frame (.subRsp bytes) body (.addRsp bytes)) fun _ _ => True := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
   cases e₁ with
   | frame p₁ b₁ q₁ =>

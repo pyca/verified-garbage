@@ -40,7 +40,7 @@ open VG.X86_64
 /-- `c`, with its scratch buffer (passed in `r`) in a frame of `bytes` bytes
 on the stack, at `rsp + 8`. -/
 def withStackScratch (bytes : Nat) (r : Reg) (c : Prog isa) : Prog isa :=
-  .frame (.alloc bytes) (.seq (.block [.mov r (.reg .rsp), .alu .add r (.imm 8)]) c) (.free bytes)
+  .frame (.subRsp bytes) (.seq (.block [.mov r (.reg .rsp), .alu .add r (.imm 8)]) c) (.addRsp bytes)
 
 /-- `movdqu xmmword [rsp + 8 + 16k], xmm0` for each `k < n`. -/
 def wipeStores16 (n : Nat) : List Instr :=
@@ -78,7 +78,7 @@ def setArgs (bytes m : Nat) : List Instr :=
 /-- `c`, whose scratch buffer is passed on the stack after `m` other stack
 arguments, with the buffer in a frame of `bytes` bytes on the stack. -/
 def withStackArgScratch (bytes m : Nat) (c : Prog isa) : Prog isa :=
-  .frame (.alloc bytes) (.seq (.block (setArgs bytes m)) c) (.free bytes)
+  .frame (.subRsp bytes) (.seq (.block (setArgs bytes m)) c) (.addRsp bytes)
 
 /-- Zeroes the `words` quadwords at `rsp + off`, through `r11`. -/
 def wipeAt (off words : Nat) : List Instr := .mov32 .r11 (.imm 0) :: wipeStoresAt off words

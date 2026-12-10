@@ -5,7 +5,7 @@
 // gives.
 
 vg_ecdsa_brainpoolp256r1_verify:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 32
@@ -2044,7 +2044,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
-	lea rsp, [rsp+88]
+	add rsp, 88
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

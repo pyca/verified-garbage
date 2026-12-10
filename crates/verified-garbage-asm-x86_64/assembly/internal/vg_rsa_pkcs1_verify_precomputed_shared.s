@@ -8,7 +8,7 @@ vg_rsa_pkcs1_verify_precomputed_shared:
 	mov rax, QWORD PTR [rsp+24]
 	cmp rax, rsi
 	jne 20f
-	lea rsp, [rsp-2136]
+	sub rsp, 2136
 	mov QWORD PTR [rsp+32], rdi
 	mov QWORD PTR [rsp+40], rsi
 	mov QWORD PTR [rsp+48], rdx
@@ -458,7 +458,7 @@ vg_rsa_pkcs1_verify_precomputed_shared:
 23:
 	mov rcx, QWORD PTR [rsp]
 	and eax, ecx
-	lea rsp, [rsp+2136]
+	add rsp, 2136
 	jmp 21f
 20:
 	xor eax, eax

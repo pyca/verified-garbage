@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_camellia_ctr_core() {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJDDz//9JieFJg8EITYnJSYmZiAwAAEmJqZAMAABNiaGYDAAATYmpoAwAAE2JsagMAABNibmwDAAASIsCSA/ISItaCEgPy0mJgbgMAABJiZnADAAATAHDSIPQAEgPyEgPy0iJWghIiQJIicpNicBJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb4AAAAAAP//AE2JsZABAABJx8YA//8ATYmxmAEAAEm+AAAA//8AAABNibGgAQAASIP+Eg=="
+        r#".base64 "SIHs0AwAAEmJ4UmDwQhNiclJiZmIDAAASYmpkAwAAE2JoZgMAABNiamgDAAATYmxqAwAAE2JubAMAABIiwJID8hIi1oISA/LSYmBuAwAAEmJmcAMAABMAcNIg9AASA/ISA/LSIlaCEiJAkiJyk2JwEm+/wD/AP8A/wBNibGAAQAASb4A/wD/AP8A/02JsYgBAABJvgAAAAAA//8ATYmxkAEAAEnHxgD//wBNibGYAQAASb4AAAD//wAAAE2JsaABAABIg/4S"
 je 20f
 call {vg_camellia_table_encrypt_24}
 .base64 "SMfHGAAAAA=="
@@ -38,7 +38,7 @@ jne 26b
 .base64 "SInaTSnQ"
 jne 23b
 22:
-.base64 "SYuZiAwAAEmLqZAMAABNi6GYDAAATYupoAwAAE2LsagMAABNi7mwDAAASI2kJNAMAADD"
+.base64 "SYuZiAwAAEmLqZAMAABNi6GYDAAATYupoAwAAE2LsagMAABNi7mwDAAASIHE0AwAAMM="
 .p2align 6"#,
         vg_camellia_table_encrypt_24 = sym crate::camellia::vg_camellia_table_encrypt_24::vg_camellia_table_encrypt_24,
         vg_camellia_table_encrypt_18 = sym crate::camellia::vg_camellia_table_encrypt_18::vg_camellia_table_encrypt_18,

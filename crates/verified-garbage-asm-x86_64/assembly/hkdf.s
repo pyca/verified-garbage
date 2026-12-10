@@ -5,7 +5,7 @@
 // gives.
 
 vg_hkdf_key:
-	lea rsp, [rsp-3104]
+	sub rsp, 3104
 	mov r11, rcx
 	mov rcx, rsi
 	mov rsi, rdx
@@ -16,7 +16,7 @@ vg_hkdf_key:
 	mov r8, rsp
 	mov r11, QWORD PTR [r11]
 	call r11
-	lea rsp, [rsp+3104]
+	add rsp, 3104
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -63,7 +63,7 @@ vg_hkdf_key:
 	.p2align 6
 
 vg_hkdf_extract:
-	lea rsp, [rsp-3520]
+	sub rsp, 3520
 	mov QWORD PTR [rsp], rbx
 	mov QWORD PTR [rsp+8], rbp
 	mov QWORD PTR [rsp+16], r12
@@ -106,7 +106,7 @@ vg_hkdf_extract:
 	mov rbp, QWORD PTR [rsp+8]
 	mov r12, QWORD PTR [rsp+16]
 	mov r13, QWORD PTR [rsp+24]
-	lea rsp, [rsp+3520]
+	add rsp, 3520
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -151,7 +151,7 @@ vg_hkdf_extract:
 	.p2align 6
 
 vg_hkdf_expand:
-	lea rsp, [rsp-2200]
+	sub rsp, 2200
 	mov QWORD PTR [rsp], rbx
 	mov QWORD PTR [rsp+8], rbp
 	mov QWORD PTR [rsp+16], r12
@@ -261,7 +261,7 @@ vg_hkdf_expand:
 	mov r13, QWORD PTR [rsp+24]
 	mov r14, QWORD PTR [rsp+32]
 	mov r15, QWORD PTR [rsp+40]
-	lea rsp, [rsp+2200]
+	add rsp, 2200
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

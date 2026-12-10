@@ -5,7 +5,7 @@
 // gives.
 
 vg_chacha20_poly1305_seal_split_ifma:
-	lea rsp, [rsp-1736]
+	sub rsp, 1736
 	mov rax, QWORD PTR [rsp+1744]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+1752]
@@ -467,7 +467,7 @@ vg_chacha20_poly1305_seal_split_ifma:
 	pop rax
 	pop rax
 	pop rax
-	lea rsp, [rsp+1736]
+	add rsp, 1736
 	ret
 221:
 	jne 224f

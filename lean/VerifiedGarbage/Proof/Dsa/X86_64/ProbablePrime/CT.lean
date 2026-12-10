@@ -594,7 +594,7 @@ theorem prep_ok {bits : Nat} (hb : Supported bits) {s : State} (A : PrimeABI bit
     simp only [BitVec.toNat_ofNat]
     omega_using []
   obtain hg0 : ∀ r, r ≠ .rsp → (allocState 56 s).gpr r = s.gpr r := fun r h => by
-    simp [allocState, State.setReg, h]
+    simp [allocState, State.setReg, State.setFlags, h]
   -- Regions of the frame and of `ws` are disjoint.
   obtain fws : ∀ {d n e k : Nat}, d + n ≤ 56 → e + k ≤ domainCheck →
       Region.Disjoint ⟨off (frameSp s) d, n⟩ ⟨off (s.gpr .rdi) e, k⟩ := fun h h' =>
@@ -2456,9 +2456,9 @@ theorem setup_ct : RelCT isa (Two Entered) setup (Two ReadyAt) := by
     have h := h₁.trans h₂.symm
     simp only [view, View.mk.injEq] at h
     rcases hr with rfl | rfl | rfl
-    · simp [allocState, State.setReg, h.1]
-    · simp [allocState, State.setReg, h.2.2.2.2.2.2.1]
-    · simp [allocState, State.setReg, h.2.2.2.2.2.1]
+    · simp [allocState, State.setReg, State.setFlags, h.1]
+    · simp [allocState, State.setReg, State.setFlags, h.2.2.2.2.2.2.1]
+    · simp [allocState, State.setReg, State.setFlags, h.2.2.2.2.2.1]
   refine two_post (two_taint [.rdi, .rsp, .r9] pins (by taint_decide))
     fun v u ⟨s, hb, A, hv, hu⟩ => hu ▸ WP.mono (prep_ok hb A) fun t R => ⟨s, hb, A, hv, R⟩
 
@@ -2529,7 +2529,7 @@ theorem finish_ct :
 
 theorem code_ct (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) (S : VG.Proof.Dsa.X86_64.Generation.TimedPreparation) :
     ConstantTime isa contract.pre contract.pub (code U.mm K.run S.code) := by
-  refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.alloc (R := fun _ _ => True) ?_)
+  refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.subRsp (R := fun _ _ => True) ?_)
   refine RelCT.mono (RelCT.seq setup_ct (RelCT.seq (test_ct U K S) finish_ct)) ?_ fun _ _ h => h
   rintro a b ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, rfl, rfl⟩
   have hv := view_of_pub hp

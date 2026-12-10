@@ -257,7 +257,7 @@ def cachedArguments : List Instr := KeyGeneration.Search.arguments ++
 variable (attempt : Prog isa)
 
 /-- The attempt in a frame of its seven stack arguments. -/
-def attemptRun : Prog isa := .frame (.alloc 56) (.seq (.block cachedArguments) attempt) (.free 56)
+def attemptRun : Prog isa := .frame (.subRsp 56) (.seq (.block cachedArguments) attempt) (.addRsp 56)
 
 def attemptOrRequest : Prog isa := .seq
   (.block [.mov .rax (.mem (field 10)), .alu .cmp .rax (.mem (field 2))])

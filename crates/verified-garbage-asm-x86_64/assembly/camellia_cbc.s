@@ -5,7 +5,7 @@
 // gives.
 
 vg_camellia_cbc_encrypt_chained:
-	lea rsp, [rsp-3280]
+	sub rsp, 3280
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -90,7 +90,7 @@ vg_camellia_cbc_encrypt_chained:
 	mov r13, QWORD PTR [r9+3232]
 	mov r14, QWORD PTR [r9+3240]
 	mov r15, QWORD PTR [r9+3248]
-	lea rsp, [rsp+3280]
+	add rsp, 3280
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -134,7 +134,7 @@ vg_camellia_cbc_encrypt_chained:
 	.p2align 6
 
 vg_camellia_cbc_decrypt_chained:
-	lea rsp, [rsp-3280]
+	sub rsp, 3280
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -252,7 +252,7 @@ vg_camellia_cbc_decrypt_chained:
 	mov r13, QWORD PTR [r9+3232]
 	mov r14, QWORD PTR [r9+3240]
 	mov r15, QWORD PTR [r9+3248]
-	lea rsp, [rsp+3280]
+	add rsp, 3280
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

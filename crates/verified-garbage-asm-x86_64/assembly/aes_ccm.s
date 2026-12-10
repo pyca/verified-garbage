@@ -5,7 +5,7 @@
 // gives.
 
 vg_aes_ccm_seal_aesni:
-	lea rsp, [rsp-2608]
+	sub rsp, 2608
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -365,7 +365,7 @@ vg_aes_ccm_seal_aesni:
 	mov r13, QWORD PTR [r15+136]
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
-	lea rsp, [rsp+2608]
+	add rsp, 2608
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -412,7 +412,7 @@ vg_aes_ccm_seal_aesni:
 	.p2align 6
 
 vg_aes_ccm_open_aesni:
-	lea rsp, [rsp-2608]
+	sub rsp, 2608
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -840,7 +840,7 @@ vg_aes_ccm_open_aesni:
 	mov r13, QWORD PTR [r15+136]
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
-	lea rsp, [rsp+2608]
+	add rsp, 2608
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -887,7 +887,7 @@ vg_aes_ccm_open_aesni:
 	.p2align 6
 
 vg_aes_ccm_seal:
-	lea rsp, [rsp-2608]
+	sub rsp, 2608
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -1247,7 +1247,7 @@ vg_aes_ccm_seal:
 	mov r13, QWORD PTR [r15+136]
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
-	lea rsp, [rsp+2608]
+	add rsp, 2608
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1294,7 +1294,7 @@ vg_aes_ccm_seal:
 	.p2align 6
 
 vg_aes_ccm_open:
-	lea rsp, [rsp-2608]
+	sub rsp, 2608
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -1722,7 +1722,7 @@ vg_aes_ccm_open:
 	mov r13, QWORD PTR [r15+136]
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
-	lea rsp, [rsp+2608]
+	add rsp, 2608
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

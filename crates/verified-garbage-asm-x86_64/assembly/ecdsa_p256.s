@@ -5,7 +5,7 @@
 // gives.
 
 vg_ecdsa_p256_verify_ifma:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 32
@@ -3769,7 +3769,7 @@ vg_ecdsa_p256_verify_ifma:
 	call {vg_p256_joint_adx}
 220:
 	call {vg_ecdsa_p256_verify_tail_adx}
-	lea rsp, [rsp+88]
+	add rsp, 88
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -3824,7 +3824,7 @@ vg_ecdsa_p256_verify_ifma:
 	.p2align 6
 
 vg_ecdsa_p256_verify:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 32
@@ -11775,7 +11775,7 @@ vg_ecdsa_p256_verify:
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
-	lea rsp, [rsp+88]
+	add rsp, 88
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -11816,7 +11816,7 @@ vg_ecdsa_p256_verify:
 	.p2align 6
 
 vg_ecdsa_p256_verify_adx:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 32
@@ -12104,7 +12104,7 @@ vg_ecdsa_p256_verify_adx:
 	jb 27b
 	call {vg_p256_joint_adx}
 	call {vg_ecdsa_p256_verify_tail_adx}
-	lea rsp, [rsp+88]
+	add rsp, 88
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

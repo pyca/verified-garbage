@@ -5,7 +5,7 @@
 // gives.
 
 vg_rc2_cbc_init:
-	lea rsp, [rsp-592]
+	sub rsp, 592
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -108,7 +108,7 @@ vg_rc2_cbc_init:
 	mov QWORD PTR [rsp+568], r11
 	mov QWORD PTR [rsp+576], r11
 	mov QWORD PTR [rsp+584], r11
-	lea rsp, [rsp+592]
+	add rsp, 592
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

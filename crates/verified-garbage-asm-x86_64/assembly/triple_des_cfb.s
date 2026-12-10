@@ -5,7 +5,7 @@
 // gives.
 
 vg_triple_des_cfb64_encrypt:
-	lea rsp, [rsp-976]
+	sub rsp, 976
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -208,7 +208,7 @@ vg_triple_des_cfb64_encrypt:
 	movdqu XMMWORD PTR [rsp+936], xmm0
 	movdqu XMMWORD PTR [rsp+952], xmm0
 	mov QWORD PTR [rsp+968], r11
-	lea rsp, [rsp+976]
+	add rsp, 976
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -243,7 +243,7 @@ vg_triple_des_cfb64_encrypt:
 	.p2align 6
 
 vg_triple_des_cfb64_encrypt_final:
-	lea rsp, [rsp-976]
+	sub rsp, 976
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -462,7 +462,7 @@ vg_triple_des_cfb64_encrypt_final:
 	movdqu XMMWORD PTR [rsp+936], xmm0
 	movdqu XMMWORD PTR [rsp+952], xmm0
 	mov QWORD PTR [rsp+968], r11
-	lea rsp, [rsp+976]
+	add rsp, 976
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -497,7 +497,7 @@ vg_triple_des_cfb64_encrypt_final:
 	.p2align 6
 
 vg_triple_des_cfb64_decrypt_final:
-	lea rsp, [rsp-976]
+	sub rsp, 976
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -717,7 +717,7 @@ vg_triple_des_cfb64_decrypt_final:
 	movdqu XMMWORD PTR [rsp+936], xmm0
 	movdqu XMMWORD PTR [rsp+952], xmm0
 	mov QWORD PTR [rsp+968], r11
-	lea rsp, [rsp+976]
+	add rsp, 976
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -752,7 +752,7 @@ vg_triple_des_cfb64_decrypt_final:
 	.p2align 6
 
 vg_triple_des_cfb64_decrypt_avx512:
-	lea rsp, [rsp-2128]
+	sub rsp, 2128
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -847,7 +847,7 @@ vg_triple_des_cfb64_decrypt_avx512:
 	mov r13, QWORD PTR [r9+2080]
 	mov r14, QWORD PTR [r9+2088]
 	mov r15, QWORD PTR [r9+2096]
-	lea rsp, [rsp+2128]
+	add rsp, 2128
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -894,7 +894,7 @@ vg_triple_des_cfb64_decrypt_avx512:
 	.p2align 6
 
 vg_triple_des_cfb64_decrypt_avx2:
-	lea rsp, [rsp-2128]
+	sub rsp, 2128
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -989,7 +989,7 @@ vg_triple_des_cfb64_decrypt_avx2:
 	mov r13, QWORD PTR [r9+2080]
 	mov r14, QWORD PTR [r9+2088]
 	mov r15, QWORD PTR [r9+2096]
-	lea rsp, [rsp+2128]
+	add rsp, 2128
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1036,7 +1036,7 @@ vg_triple_des_cfb64_decrypt_avx2:
 	.p2align 6
 
 vg_triple_des_cfb64_decrypt:
-	lea rsp, [rsp-2128]
+	sub rsp, 2128
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -1131,7 +1131,7 @@ vg_triple_des_cfb64_decrypt:
 	mov r13, QWORD PTR [r9+2080]
 	mov r14, QWORD PTR [r9+2088]
 	mov r15, QWORD PTR [r9+2096]
-	lea rsp, [rsp+2128]
+	add rsp, 2128
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

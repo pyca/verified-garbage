@@ -1196,7 +1196,7 @@ theorem encBodyWith_ct {f : Impl.Mgf1.X86_64.Table.Fns} {main : Prog isa}
 /-! ## The frame -/
 
 omit hH KH hG KG mH mG in
-theorem alloc_push {s s₁ : State} (h : isa.push (.alloc frameBytes) s = some s₁) :
+theorem alloc_push {s s₁ : State} (h : isa.push (.subRsp frameBytes) s = some s₁) :
     s₁ = allocState frameBytes s := by
   simp only [isa, push] at h
   split at h
@@ -1208,7 +1208,7 @@ omit hH KH hG KG mH mG in
 theorem relCT_alloc {body : Prog isa} {P R : State → State → Prop}
     (hb : RelCT isa (fun a b => ∃ s₁ s₂, P s₁ s₂ ∧ a = allocState frameBytes s₁ ∧ b = allocState frameBytes s₂)
       body R) :
-    RelCT isa P (.frame (.alloc frameBytes) body (.free frameBytes)) fun _ _ => True := by
+    RelCT isa P (.frame (.subRsp frameBytes) body (.addRsp frameBytes)) fun _ _ => True := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
   cases e₁ with
   | frame p₁ b₁ q₁ =>

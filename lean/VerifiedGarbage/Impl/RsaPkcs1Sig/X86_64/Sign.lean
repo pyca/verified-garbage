@@ -104,6 +104,6 @@ def bodyP (privName : String) (priv : Prog isa) (sc : String → Prog isa → Pr
 `vg_rsa_private_checked_precomputed` (`priv`) by its name with the key's
 precomputed values `pre`. -/
 def codeP (privName : String) (priv : Prog isa) (sc : String → Prog isa → Prog isa := .call) : Prog isa :=
-  .frame (.alloc frameBytes) (bodyP privName priv sc) (.free frameBytes)
+  .frame (.subRsp frameBytes) (bodyP privName priv sc) (.addRsp frameBytes)
 
 end VG.Impl.RsaPkcs1Sig.X86_64.Sign

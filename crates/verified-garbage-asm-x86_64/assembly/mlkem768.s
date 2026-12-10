@@ -118,7 +118,7 @@ vg_mlkem768_check_ek_avx2:
 	.p2align 6
 
 vg_mlkem768_encaps_h_vbmi2:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r9
 	call {vg_mlkem768_encaps_h_body_vbmi2}
 	mov QWORD PTR [rsp], rax
@@ -126,7 +126,7 @@ vg_mlkem768_encaps_h_vbmi2:
 	mov esi, 32768
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -179,7 +179,7 @@ vg_mlkem768_encaps_h_vbmi2:
 	.p2align 6
 
 vg_mlkem768_encaps_vbmi2:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r8
 	call {vg_mlkem768_encaps_body_vbmi2}
 	mov QWORD PTR [rsp], rax
@@ -187,7 +187,7 @@ vg_mlkem768_encaps_vbmi2:
 	mov esi, 32768
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -240,7 +240,7 @@ vg_mlkem768_encaps_vbmi2:
 	.p2align 6
 
 vg_mlkem768_keygen_matrix_vbmi2:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_keygen_matrix_body_vbmi2}
 	mov QWORD PTR [rsp], rax
@@ -248,7 +248,7 @@ vg_mlkem768_keygen_matrix_vbmi2:
 	mov esi, 32768
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -301,7 +301,7 @@ vg_mlkem768_keygen_matrix_vbmi2:
 	.p2align 6
 
 vg_mlkem768_decaps_matrix_vbmi2:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_decaps_matrix_body_vbmi2}
 	mov QWORD PTR [rsp], rax
@@ -309,7 +309,7 @@ vg_mlkem768_decaps_matrix_vbmi2:
 	mov esi, 32768
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -362,7 +362,7 @@ vg_mlkem768_decaps_matrix_vbmi2:
 	.p2align 6
 
 vg_mlkem768_encaps_h_avx512:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r9
 	call {vg_mlkem768_encaps_h_body_avx512}
 	mov QWORD PTR [rsp], rax
@@ -370,7 +370,7 @@ vg_mlkem768_encaps_h_avx512:
 	mov esi, 32768
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -423,7 +423,7 @@ vg_mlkem768_encaps_h_avx512:
 	.p2align 6
 
 vg_mlkem768_encaps_avx512:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r8
 	call {vg_mlkem768_encaps_body_avx512}
 	mov QWORD PTR [rsp], rax
@@ -431,7 +431,7 @@ vg_mlkem768_encaps_avx512:
 	mov esi, 32768
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -484,7 +484,7 @@ vg_mlkem768_encaps_avx512:
 	.p2align 6
 
 vg_mlkem768_keygen_matrix_avx512:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_keygen_matrix_body_avx512}
 	mov QWORD PTR [rsp], rax
@@ -492,7 +492,7 @@ vg_mlkem768_keygen_matrix_avx512:
 	mov esi, 32768
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -545,7 +545,7 @@ vg_mlkem768_keygen_matrix_avx512:
 	.p2align 6
 
 vg_mlkem768_decaps_matrix_avx512:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_decaps_matrix_body_avx512}
 	mov QWORD PTR [rsp], rax
@@ -553,7 +553,7 @@ vg_mlkem768_decaps_matrix_avx512:
 	mov esi, 32768
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -606,7 +606,7 @@ vg_mlkem768_decaps_matrix_avx512:
 	.p2align 6
 
 vg_mlkem768_encaps_h_avx2:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r9
 	call {vg_mlkem768_encaps_h_body_avx2}
 	mov QWORD PTR [rsp], rax
@@ -614,7 +614,7 @@ vg_mlkem768_encaps_h_avx2:
 	mov esi, 32768
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -651,7 +651,7 @@ vg_mlkem768_encaps_h_avx2:
 	.p2align 6
 
 vg_mlkem768_encaps_avx2:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r8
 	call {vg_mlkem768_encaps_body_avx2}
 	mov QWORD PTR [rsp], rax
@@ -659,7 +659,7 @@ vg_mlkem768_encaps_avx2:
 	mov esi, 32768
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -696,7 +696,7 @@ vg_mlkem768_encaps_avx2:
 	.p2align 6
 
 vg_mlkem768_keygen_matrix_avx2:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_keygen_matrix_body_avx2}
 	mov QWORD PTR [rsp], rax
@@ -704,7 +704,7 @@ vg_mlkem768_keygen_matrix_avx2:
 	mov esi, 32768
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -741,7 +741,7 @@ vg_mlkem768_keygen_matrix_avx2:
 	.p2align 6
 
 vg_mlkem768_decaps_matrix_avx2:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_decaps_matrix_body_avx2}
 	mov QWORD PTR [rsp], rax
@@ -749,7 +749,7 @@ vg_mlkem768_decaps_matrix_avx2:
 	mov esi, 32768
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -786,7 +786,7 @@ vg_mlkem768_decaps_matrix_avx2:
 	.p2align 6
 
 vg_mlkem768_encaps_h_avx:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r9
 	call {vg_mlkem768_encaps_h_body}
 	mov QWORD PTR [rsp], rax
@@ -794,7 +794,7 @@ vg_mlkem768_encaps_h_avx:
 	mov esi, 32768
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -831,7 +831,7 @@ vg_mlkem768_encaps_h_avx:
 	.p2align 6
 
 vg_mlkem768_encaps_avx:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r8
 	call {vg_mlkem768_encaps_body}
 	mov QWORD PTR [rsp], rax
@@ -839,7 +839,7 @@ vg_mlkem768_encaps_avx:
 	mov esi, 32768
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -876,7 +876,7 @@ vg_mlkem768_encaps_avx:
 	.p2align 6
 
 vg_mlkem768_keygen_matrix_avx:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_keygen_body}
 	mov QWORD PTR [rsp], rax
@@ -884,7 +884,7 @@ vg_mlkem768_keygen_matrix_avx:
 	mov esi, 32768
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -921,7 +921,7 @@ vg_mlkem768_keygen_matrix_avx:
 	.p2align 6
 
 vg_mlkem768_decaps_matrix_avx:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_decaps_body}
 	mov QWORD PTR [rsp], rax
@@ -929,7 +929,7 @@ vg_mlkem768_decaps_matrix_avx:
 	mov esi, 32768
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -966,7 +966,7 @@ vg_mlkem768_decaps_matrix_avx:
 	.p2align 6
 
 vg_mlkem768_encaps_h:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r9
 	call {vg_mlkem768_encaps_h_body}
 	mov QWORD PTR [rsp], rax
@@ -974,7 +974,7 @@ vg_mlkem768_encaps_h:
 	mov esi, 32768
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1012,7 +1012,7 @@ vg_mlkem768_encaps_h:
 	.p2align 6
 
 vg_mlkem768_encaps:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r8
 	call {vg_mlkem768_encaps_body}
 	mov QWORD PTR [rsp], rax
@@ -1020,7 +1020,7 @@ vg_mlkem768_encaps:
 	mov esi, 32768
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1058,7 +1058,7 @@ vg_mlkem768_encaps:
 	.p2align 6
 
 vg_mlkem768_keygen_matrix:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_keygen_body}
 	mov QWORD PTR [rsp], rax
@@ -1066,7 +1066,7 @@ vg_mlkem768_keygen_matrix:
 	mov esi, 32768
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1104,7 +1104,7 @@ vg_mlkem768_keygen_matrix:
 	.p2align 6
 
 vg_mlkem768_decaps_matrix:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_decaps_body}
 	mov QWORD PTR [rsp], rax
@@ -1112,7 +1112,7 @@ vg_mlkem768_decaps_matrix:
 	mov esi, 32768
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

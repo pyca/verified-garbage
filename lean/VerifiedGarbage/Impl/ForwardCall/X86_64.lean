@@ -31,6 +31,6 @@ def copies (bytes m : Nat) : List Instr := (List.range m).flatMap (copyDown byte
 /-- A call of `name`, whose code is `body`, with this function's `m` stack
 arguments copied into a frame of `bytes` bytes. -/
 def forward (bytes m : Nat) (name : String) (body : Prog isa) : Prog isa :=
-  .frame (.alloc bytes) (.seq (.block (copies bytes m)) (.call name body)) (.free bytes)
+  .frame (.subRsp bytes) (.seq (.block (copies bytes m)) (.call name body)) (.addRsp bytes)
 
 end VG.Impl.ForwardCall.X86_64

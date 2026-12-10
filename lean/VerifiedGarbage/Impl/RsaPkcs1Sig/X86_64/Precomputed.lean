@@ -29,6 +29,6 @@ def body (pubName : String) (pub : Prog isa) (sc : String → Prog isa → Prog 
 
 def code (pubName : String) (pub : Prog isa) (sc : String → Prog isa → Prog isa := .call) : Prog isa :=
   .seq (.block lenCheck)
-    (.ite .ne ret0 (.frame (.alloc frameBytes) (body pubName pub sc) (.free frameBytes)))
+    (.ite .ne ret0 (.frame (.subRsp frameBytes) (body pubName pub sc) (.addRsp frameBytes)))
 
 end VG.Impl.RsaPkcs1Sig.X86_64.Precomputed

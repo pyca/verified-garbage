@@ -5,7 +5,7 @@
 // gives.
 
 vg_sm4_gcm_init:
-	lea rsp, [rsp-2568]
+	sub rsp, 2568
 	mov rdx, rsp
 	add rdx, 8
 	mov QWORD PTR [rdx+128], rbx
@@ -35,7 +35,7 @@ vg_sm4_gcm_init:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+2568]
+	add rsp, 2568
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -94,7 +94,7 @@ vg_sm4_gcm_init:
 	.p2align 6
 
 vg_sm4_gcm_seal_vpclmul:
-	lea rsp, [rsp-2592]
+	sub rsp, 2592
 	mov rax, QWORD PTR [rsp+2600]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2608]
@@ -403,7 +403,7 @@ vg_sm4_gcm_seal_vpclmul:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+2592]
+	add rsp, 2592
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -462,7 +462,7 @@ vg_sm4_gcm_seal_vpclmul:
 	.p2align 6
 
 vg_sm4_gcm_open_vpclmul:
-	lea rsp, [rsp-2600]
+	sub rsp, 2600
 	mov rax, QWORD PTR [rsp+2608]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2616]
@@ -847,7 +847,7 @@ vg_sm4_gcm_open_vpclmul:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+2600]
+	add rsp, 2600
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -907,7 +907,7 @@ vg_sm4_gcm_open_vpclmul:
 	.p2align 6
 
 vg_sm4_gcm_stream_init_vpclmul:
-	lea rsp, [rsp-232]
+	sub rsp, 232
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+128], rbx
@@ -1027,7 +1027,7 @@ vg_sm4_gcm_stream_init_vpclmul:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+232]
+	add rsp, 232
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1070,7 +1070,7 @@ vg_sm4_gcm_stream_init_vpclmul:
 	.p2align 6
 
 vg_sm4_gcm_stream_aad_vpclmul:
-	lea rsp, [rsp-184]
+	sub rsp, 184
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
@@ -1166,7 +1166,7 @@ vg_sm4_gcm_stream_aad_vpclmul:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+184]
+	add rsp, 184
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1208,7 +1208,7 @@ vg_sm4_gcm_stream_aad_vpclmul:
 	.p2align 6
 
 vg_sm4_gcm_stream_encrypt_vpclmul:
-	lea rsp, [rsp-784]
+	sub rsp, 784
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -1426,7 +1426,7 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+784]
+	add rsp, 784
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1470,7 +1470,7 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 	.p2align 6
 
 vg_sm4_gcm_stream_decrypt_vpclmul:
-	lea rsp, [rsp-784]
+	sub rsp, 784
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -1688,7 +1688,7 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+784]
+	add rsp, 784
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1732,7 +1732,7 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	.p2align 6
 
 vg_sm4_gcm_stream_finish_vpclmul:
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
@@ -1829,7 +1829,7 @@ vg_sm4_gcm_stream_finish_vpclmul:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+776]
+	add rsp, 776
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1874,7 +1874,7 @@ vg_sm4_gcm_stream_finish_vpclmul:
 	.p2align 6
 
 vg_sm4_gcm_stream_verify_vpclmul:
-	lea rsp, [rsp-784]
+	sub rsp, 784
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -2041,7 +2041,7 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+784]
+	add rsp, 784
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2085,7 +2085,7 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	.p2align 6
 
 vg_sm4_gcm_seal_pclmul:
-	lea rsp, [rsp-2592]
+	sub rsp, 2592
 	mov rax, QWORD PTR [rsp+2600]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2608]
@@ -2394,7 +2394,7 @@ vg_sm4_gcm_seal_pclmul:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+2592]
+	add rsp, 2592
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2450,7 +2450,7 @@ vg_sm4_gcm_seal_pclmul:
 	.p2align 6
 
 vg_sm4_gcm_open_pclmul:
-	lea rsp, [rsp-2600]
+	sub rsp, 2600
 	mov rax, QWORD PTR [rsp+2608]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2616]
@@ -2835,7 +2835,7 @@ vg_sm4_gcm_open_pclmul:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+2600]
+	add rsp, 2600
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2892,7 +2892,7 @@ vg_sm4_gcm_open_pclmul:
 	.p2align 6
 
 vg_sm4_gcm_stream_init_pclmul:
-	lea rsp, [rsp-232]
+	sub rsp, 232
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+128], rbx
@@ -3012,7 +3012,7 @@ vg_sm4_gcm_stream_init_pclmul:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+232]
+	add rsp, 232
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3062,7 +3062,7 @@ vg_sm4_gcm_stream_init_pclmul:
 	.p2align 6
 
 vg_sm4_gcm_stream_aad_pclmul:
-	lea rsp, [rsp-184]
+	sub rsp, 184
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
@@ -3158,7 +3158,7 @@ vg_sm4_gcm_stream_aad_pclmul:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+184]
+	add rsp, 184
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3205,7 +3205,7 @@ vg_sm4_gcm_stream_aad_pclmul:
 	.p2align 6
 
 vg_sm4_gcm_stream_encrypt_pclmul:
-	lea rsp, [rsp-784]
+	sub rsp, 784
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -3423,7 +3423,7 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+784]
+	add rsp, 784
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3468,7 +3468,7 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	.p2align 6
 
 vg_sm4_gcm_stream_decrypt_pclmul:
-	lea rsp, [rsp-784]
+	sub rsp, 784
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -3686,7 +3686,7 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+784]
+	add rsp, 784
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3731,7 +3731,7 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	.p2align 6
 
 vg_sm4_gcm_stream_finish_pclmul:
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
@@ -3828,7 +3828,7 @@ vg_sm4_gcm_stream_finish_pclmul:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+776]
+	add rsp, 776
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3873,7 +3873,7 @@ vg_sm4_gcm_stream_finish_pclmul:
 	.p2align 6
 
 vg_sm4_gcm_stream_verify_pclmul:
-	lea rsp, [rsp-784]
+	sub rsp, 784
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -4040,7 +4040,7 @@ vg_sm4_gcm_stream_verify_pclmul:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+784]
+	add rsp, 784
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -4085,7 +4085,7 @@ vg_sm4_gcm_stream_verify_pclmul:
 	.p2align 6
 
 vg_sm4_gcm_seal:
-	lea rsp, [rsp-2592]
+	sub rsp, 2592
 	mov rax, QWORD PTR [rsp+2600]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2608]
@@ -4394,7 +4394,7 @@ vg_sm4_gcm_seal:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+2592]
+	add rsp, 2592
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -4450,7 +4450,7 @@ vg_sm4_gcm_seal:
 	.p2align 6
 
 vg_sm4_gcm_open:
-	lea rsp, [rsp-2600]
+	sub rsp, 2600
 	mov rax, QWORD PTR [rsp+2608]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2616]
@@ -4835,7 +4835,7 @@ vg_sm4_gcm_open:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+2600]
+	add rsp, 2600
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -4892,7 +4892,7 @@ vg_sm4_gcm_open:
 	.p2align 6
 
 vg_sm4_gcm_stream_init:
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+128], rbx
@@ -5012,7 +5012,7 @@ vg_sm4_gcm_stream_init:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+776]
+	add rsp, 776
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -5096,7 +5096,7 @@ vg_sm4_gcm_stream_init:
 	.p2align 6
 
 vg_sm4_gcm_stream_aad:
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
@@ -5192,7 +5192,7 @@ vg_sm4_gcm_stream_aad:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+776]
+	add rsp, 776
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -5276,7 +5276,7 @@ vg_sm4_gcm_stream_aad:
 	.p2align 6
 
 vg_sm4_gcm_stream_encrypt:
-	lea rsp, [rsp-784]
+	sub rsp, 784
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -5494,7 +5494,7 @@ vg_sm4_gcm_stream_encrypt:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+784]
+	add rsp, 784
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -5539,7 +5539,7 @@ vg_sm4_gcm_stream_encrypt:
 	.p2align 6
 
 vg_sm4_gcm_stream_decrypt:
-	lea rsp, [rsp-784]
+	sub rsp, 784
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -5757,7 +5757,7 @@ vg_sm4_gcm_stream_decrypt:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+784]
+	add rsp, 784
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -5802,7 +5802,7 @@ vg_sm4_gcm_stream_decrypt:
 	.p2align 6
 
 vg_sm4_gcm_stream_finish:
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
@@ -5899,7 +5899,7 @@ vg_sm4_gcm_stream_finish:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+776]
+	add rsp, 776
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -5944,7 +5944,7 @@ vg_sm4_gcm_stream_finish:
 	.p2align 6
 
 vg_sm4_gcm_stream_verify:
-	lea rsp, [rsp-784]
+	sub rsp, 784
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -6111,7 +6111,7 @@ vg_sm4_gcm_stream_verify:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+784]
+	add rsp, 784
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

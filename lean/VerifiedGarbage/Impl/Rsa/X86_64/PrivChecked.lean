@@ -144,6 +144,6 @@ def bodyP (crtName : String) (crt : Prog isa) (pdName : String) (pd : Prog isa) 
 /-- `vg_rsa_private_checked_precomputed`, calling the CRT given the key's
 precomputed values `crt` and the public operation's `pd`, by their names. -/
 def codeP (crtName : String) (crt : Prog isa) (pdName : String) (pd : Prog isa) : Prog isa :=
-  .frame (.alloc frameBytes) (bodyP crtName crt pdName pd) (.free frameBytes)
+  .frame (.subRsp frameBytes) (bodyP crtName crt pdName pd) (.addRsp frameBytes)
 
 end VG.Impl.Rsa.X86_64.PrivChecked

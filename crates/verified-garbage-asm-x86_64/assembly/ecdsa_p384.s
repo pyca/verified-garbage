@@ -5,7 +5,7 @@
 // gives.
 
 vg_ecdsa_p384_verify_ifma:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 48
@@ -1182,7 +1182,7 @@ vg_ecdsa_p384_verify_ifma:
 	call {vg_p384_joint}
 220:
 	call {vg_ecdsa_p384_verify_tail_adx}
-	lea rsp, [rsp+88]
+	add rsp, 88
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1237,7 +1237,7 @@ vg_ecdsa_p384_verify_ifma:
 	.p2align 6
 
 vg_ecdsa_p384_verify_avx2:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 48
@@ -2444,7 +2444,7 @@ vg_ecdsa_p384_verify_avx2:
 	call {vg_p384_joint}
 220:
 	call {vg_ecdsa_p384_verify_tail}
-	lea rsp, [rsp+88]
+	add rsp, 88
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2483,7 +2483,7 @@ vg_ecdsa_p384_verify_avx2:
 	.p2align 6
 
 vg_ecdsa_p384_verify:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 48
@@ -2917,7 +2917,7 @@ vg_ecdsa_p384_verify:
 	jb 210b
 	call {vg_p384_joint}
 	call {vg_ecdsa_p384_verify_tail}
-	lea rsp, [rsp+88]
+	add rsp, 88
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

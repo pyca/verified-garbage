@@ -33,7 +33,7 @@ def keyCore : Prog isa :=
 
 /-- Call the shared core with the System V stack alignment. -/
 def keyCall : Prog isa :=
-  .frame (.alloc 8) (.call "vg_sm4_expand_key_core" keyCore) (.free 8)
+  .frame (.subRsp 8) (.call "vg_sm4_expand_key_core" keyCore) (.addRsp 8)
 
 /-- `Spec.Sm4.expandKeyApi`'s function as emitted, clearing the core's
 frame, return-address slot and alignment slot. -/
