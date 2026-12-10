@@ -284,7 +284,7 @@ theorem gMulK_ok' (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {base : Ad
       obtain ⟨hTM, hout⟩ := hTb d hcd
       exact gMulComb_ok' hc hcd hs F.mp F.zero ht₀ hTM hout fun s₁ hs₁ hM₁ hF =>
         tcombJ_ok (tcombLay hc (hc.comb d hcd)) hC (hc.comb_am3 d hcd) hc.onG (tcombVals hc hC (hT d hcd).1) hc.p_lt
-          (by show 1 ≤ bitsAt c.n 0; rw [bitsAt_eq]; omega_using []) ((hT d hcd).2 hj)
+          (by show 1 ≤ bitsAt c.n 0; rw [bitsAt_eq]; omega_using []) rfl rfl rfl ((hT d hcd).2 hj)
           (Nat.mod_lt _ (Nat.two_pow_pos _)) hs₁ hM₁ hF
 
 /-- `R = [k]G` for a secret `k`, after the setup and the tables. -/
@@ -375,7 +375,7 @@ theorem mulBaseBody_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : 
       exact gMulComb_ok' hc hcd hs₁ hmp₁ hz₁ b₁ (by rw [sy₁]; exact hTM₁)
         (by rw [sy₁]; exact hout) fun s₂ hs₂ hM₂ hF =>
           tcombJ_ok (tcombLay hc (hc.comb d hcd)) hC (hc.comb_am3 d hcd) hc.onG (tcombVals hc hC (hT d hcd).1)
-            hc.p_lt (by show 1 ≤ bitsAt c.n 0; rw [bitsAt_eq]; omega_using []) ((hT d hcd).2 hj)
+            hc.p_lt (by show 1 ≤ bitsAt c.n 0; rw [bitsAt_eq]; omega_using []) rfl rfl rfl ((hT d hcd).2 hj)
             (Nat.mod_lt _ (Nat.two_pow_pos _)) hs₂ hM₂ hF
     · unfold Cfg.gMul
       rw [hcd]

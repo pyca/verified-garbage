@@ -339,7 +339,7 @@ theorem prepNext_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T :
   rw [WP.block_append_iff]
   refine WP.mono_syms (bdigit_ok K hs₁ (k := k) (j := j + 1) (N := K.nb) hw.1 hw.2 hV.st1 hV.st31 hwi
     (by omega_using [hbl, hz', hn]) hb1 b₁ (fun t ht => by rw [k₁.2.1]; exact hI.bits t ht)
-    (Or.inl ⟨rfl, by omega_arith⟩)) fun s₂ ⟨_, r₂, k₂⟩ sy₂ => ?_
+    (Or.inl ⟨rfl, by have h1 := hV.st1; have h2 : K.st ≤ K.st * (j + 1) := Nat.le_mul_of_pos_right _ (by omega_arith); omega_arith⟩)) fun s₂ ⟨_, r₂, k₂⟩ sy₂ => ?_
   rw [WP.block_append_iff]
   refine WP.mono_syms (decRbxJ_ok (j := j) s₂ (by rw [k₂.1 _ (by decide), b₁])) fun s₃ ⟨b₃, k₃, _, _⟩ sy₃ => ?_
   rw [WP.block_append_iff]
@@ -469,7 +469,7 @@ theorem finNext_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : 
     exact I.bits t ht
   rw [WP.block_append_iff]
   refine WP.mono_syms (bdigit_ok K hs₃ (k := k) (j := j + 1) (N := K.nb) hw.1 hw.2 hV.st1 hV.st31 hwi
-    (by omega_using [hbl, hz', hn]) hb1 (by rw [g₃, g₂]; exact b₁) hbits₃ (Or.inl ⟨rfl, by omega_arith⟩))
+    (by omega_using [hbl, hz', hn]) hb1 (by rw [g₃, g₂]; exact b₁) hbits₃ (Or.inl ⟨rfl, by have h1 := hV.st1; have h2 : K.st ≤ K.st * (j + 1) := Nat.le_mul_of_pos_right _ (by omega_arith); omega_arith⟩))
     fun s₄ ⟨_, r₄, k₄⟩ sy₄ => ?_
   obtain hs₄ := hs₃.of_keeps k₄ (by decide)
   rw [WP.block_append_iff]
@@ -625,7 +625,7 @@ theorem combJP_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
       (by have := hle K.zero (by tcomb_mem); omega_using [hn₁, this]), hF.zero]
   rw [inline_withSel]
   refine WP.seq (WP.mono_syms (WP.withSel <| tentryJ_ok hL hC hV hpn I₁.scr I₁.mod (i := 1) (by omega_arith) I₁.rbx hb1 (c := true)
-    (Or.inl ⟨rfl, Nat.le_refl 1⟩) I₁.bits hz I₁.tsym I₁.tbl) fun s₂ h₂ sy₂ =>
+    (Or.inl ⟨rfl, by have h1 := hV.st1; rw [Nat.mul_one]; omega_arith⟩) I₁.bits hz I₁.tsym I₁.tbl) fun s₂ h₂ sy₂ =>
       WP.seq (WP.mono_syms h₂ fun s₃ E₃ sy₃ => ?_))
   obtain I₃ : TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s s₃ 1 :=
     TCombJAt.after_entry hL hF I₁ E₃.unch (E₃.keep.mono clob_powClob) E₃.scr
