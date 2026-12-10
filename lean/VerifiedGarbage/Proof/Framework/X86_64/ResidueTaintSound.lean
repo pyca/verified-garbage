@@ -1647,18 +1647,32 @@ theorem ret_sound {τ τ' : FT} {a₁ a₂ b₁ b₂ c₁ c₂ : State} (ha : Ag
 
 /-! ## Soundness: frames -/
 
-/-- What the allocation of a frame of `b` bytes does to the state. -/
-structure AllocFx (b : Nat) (s s' : State) : Prop where
+/-- A flag after a frame's push or pop: kept (`alloc`, `free`: `lea`), or
+undefined (`subRsp`, `addRsp`: `sub`, `add`). -/
+def keepFlag (k : Bool) (f : Option Bool) : Option Bool := if k then f else none
+
+/-- What the allocation of a frame of `b` bytes does to the state; `k`, whether
+it keeps the flags. -/
+structure AllocFx (k : Bool) (b : Nat) (s s' : State) : Prop where
   sp : s'.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 b
   gpr : ∀ r, r ≠ .rsp → s'.gpr r = s.gpr r
-  flags : s'.cf = s.cf ∧ s'.zf = s.zf ∧ s'.sf = s.sf ∧ s'.of = s.of
+  flags : s'.cf = keepFlag k s.cf ∧ s'.zf = keepFlag k s.zf ∧ s'.sf = keepFlag k s.sf ∧
+    s'.of = keepFlag k s.of
   xmm : s'.xmm = s.xmm
   wr : s'.wr = ⟨s.gpr .rsp - BitVec.ofNat 64 b, b⟩ :: s.wr
   unk : s'.unknowns = s.unknowns
   mem : s'.mem = s.mem
   lt : b < 4096
 
-theorem allocFx {b : Nat} {s s' : State} (h : isa.push (.alloc b) s = some s') : AllocFx b s s' := by
+theorem allocFx {b : Nat} {s s' : State} (h : isa.push (.alloc b) s = some s') : AllocFx true b s s' := by
+  simp only [isa, push] at h
+  split at h <;> [rename_i hc; cases h]
+  cases h
+  exact ⟨by simp only [State.setReg, ↓reduceIte], fun _ h => setReg_ne h, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl,
+    rfl, hc.2.1⟩
+
+theorem subRspFx {b : Nat} {s s' : State} (h : isa.push (.subRsp b) s = some s') :
+    AllocFx false b s s' := by
   simp only [isa, push] at h
   split at h <;> [rename_i hc; cases h]
   cases h
@@ -1684,17 +1698,20 @@ theorem wr_facts {τ : FT} {s₁ s₂ : State} (inv : RInv τ s₁ s₂) :
 theorem push_sound {τ τ' : FT} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha : Agree τ s₁ s₂)
     (hs : pushF τ i = some τ') (e₁ : isa.push i s₁ = some s₁') (e₂ : isa.push i s₂ = some s₂') :
     isa.addrs i s₁ = isa.addrs i s₂ ∧ Agree τ' s₁' s₂' := by
-  cases i <;> first | (cases hs; done) | skip
+  -- `alloc` and `subRsp` push the same frame; only the flags differ (`k`).
+  obtain ⟨b, kf, hs, c₁, c₂, hadr⟩ : ∃ b kf, pushF τ (.alloc b) = some τ' ∧ AllocFx kf b s₁ s₁' ∧
+      AllocFx kf b s₂ s₂' ∧ isa.addrs i s₁ = isa.addrs i s₂ := by
+    cases i <;> first | (cases hs; done) | skip
+    · exact ⟨_, true, hs, allocFx e₁, allocFx e₂, rfl⟩
+    · exact ⟨_, false, hs, subRspFx e₁, subRspFx e₂, rfl⟩
+  refine ⟨hadr, ?_⟩
   simp only [pushF] at hs
-  rename_i b
   split at hs <;> [rename_i hc; cases hs]
   simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hc
   obtain ⟨⟨⟨⟨hok, hb0⟩, hb4⟩, hb8⟩, hbr⟩ := hc
   cases hs
   have inv := ha hok
-  have c₁ := allocFx e₁
-  have c₂ := allocFx e₂
-  refine ⟨rfl, fun _ => ?_⟩
+  refine fun _ => ?_
   have hroom := inv.room
   have htop := inv.top
   have hsh₁ : s₁'.gpr .rsp - BitVec.ofNat 64 (τ.room - b) = s₁.gpr .rsp - BitVec.ofNat 64 τ.room := by
@@ -1718,7 +1735,7 @@ theorem push_sound {τ τ' : FT} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha
     exact hfree a (by simp only [Region.Contains] at ha; omega_using [ha]) r hr hc
   have hwr₂ : s₂'.wr = s₁'.wr := by rw [c₁.wr, c₂.wr, inv.rsp, inv.wr]
   have hbase : Taint.Agree (shiftIn τ.t b) s₁' s₂' := by
-    have wf : ∀ {s s' : State}, AllocFx b s s' → s.gpr .rsp = s₁.gpr .rsp → s.wr = s₁.wr → Wf τ.t s →
+    have wf : ∀ {s s' : State}, AllocFx kf b s s' → s.gpr .rsp = s₁.gpr .rsp → s.wr = s₁.wr → Wf τ.t s →
         Wf (shiftIn τ.t b) s' := by
       intro s s' c hsp hwr hw
       refine ⟨fun _ => ?_, fun p hp => ?_⟩
@@ -1742,7 +1759,8 @@ theorem push_sound {τ τ' : FT} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha
     · obtain ⟨a, b', c, d⟩ := inv.base.rf.2 hf
       rw [c₁.flags.1, c₂.flags.1, c₁.flags.2.1, c₂.flags.2.1, c₁.flags.2.2.1, c₂.flags.2.2.1,
         c₁.flags.2.2.2, c₂.flags.2.2.2]
-      exact ⟨a, b', c, d⟩
+      exact ⟨congrArg (keepFlag kf) a, congrArg (keepFlag kf) b', congrArg (keepFlag kf) c,
+        congrArg (keepFlag kf) d⟩
     · intro sl hsl
       simp only [shiftIn, List.mem_map] at hsl
       obtain ⟨q, hq, rfl⟩ := hsl
@@ -1876,16 +1894,29 @@ theorem push_sound {τ τ' : FT} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha
 
 /-- What the free of a frame of `b` bytes does to the state: the frame's
 bytes are `lose`'s, as the unknowns say. -/
-structure FreeFx (b : Nat) (s s' : State) : Prop where
+structure FreeFx (k : Bool) (b : Nat) (s s' : State) : Prop where
   head : s.wr = ⟨s.gpr .rsp, b⟩ :: s'.wr
   sp : s'.gpr .rsp = s.gpr .rsp + BitVec.ofNat 64 b
   gpr : ∀ r, r ≠ .rsp → s'.gpr r = s.gpr r
-  flags : s'.cf = s.cf ∧ s'.zf = s.zf ∧ s'.sf = s.sf ∧ s'.of = s.of
+  flags : s'.cf = keepFlag k s.cf ∧ s'.zf = keepFlag k s.zf ∧ s'.sf = keepFlag k s.sf ∧
+    s'.of = keepFlag k s.of
   xmm : s'.xmm = s.xmm
   unk : s'.unknowns = fun n => s.unknowns (n + b / 4)
   mem : s'.mem = lose s.mem (s.gpr .rsp) b s.unknowns
 
-theorem freeFx {b : Nat} {a s s' : State} (h : isa.pop (.free b) a s = some s') : FreeFx b s s' := by
+theorem freeFx {b : Nat} {a s s' : State} (h : isa.pop (.free b) a s = some s') : FreeFx true b s s' := by
+  simp only [isa, pop] at h
+  split at h <;> [rename_i hc; cases h]
+  cases h
+  obtain ⟨-, -, -, hsp, hwr, hhd⟩ := hc
+  refine ⟨?_, by simp only [State.setReg, ↓reduceIte], fun _ h => setReg_ne h, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl⟩
+  rw [hwr]
+  cases hw : a.wr with
+  | nil => rw [hw] at hhd; cases hhd
+  | cons r l => rw [hw] at hhd; cases hhd; rw [hsp]; rfl
+
+theorem addRspFx {b : Nat} {a s s' : State} (h : isa.pop (.addRsp b) a s = some s') :
+    FreeFx false b s s' := by
   simp only [isa, pop] at h
   split at h <;> [rename_i hc; cases h]
   cases h
@@ -1903,17 +1934,20 @@ theorem region_tail {s s' : State} {r : Region} (h : s.wr = r :: s'.wr) (i : Nat
 theorem pop_sound {τ τ' : FT} {j : Instr} {a₁ a₂ b₁ b₂ c₁ c₂ : State} (ha : Agree τ b₁ b₂)
     (hs : popF τ j = some τ') (e₁ : isa.pop j a₁ b₁ = some c₁) (e₂ : isa.pop j a₂ b₂ = some c₂) :
     isa.addrs j b₁ = isa.addrs j b₂ ∧ Agree τ' c₁ c₂ := by
-  cases j <;> first | (cases hs; done) | skip
+  -- `free` and `addRsp` pop the same frame; only the flags differ (`k`).
+  obtain ⟨b, kf, hs, c₁', c₂', hadr⟩ : ∃ b kf, popF τ (.free b) = some τ' ∧ FreeFx kf b b₁ c₁ ∧
+      FreeFx kf b b₂ c₂ ∧ isa.addrs j b₁ = isa.addrs j b₂ := by
+    cases j <;> first | (cases hs; done) | skip
+    · exact ⟨_, true, hs, freeFx e₁, freeFx e₂, rfl⟩
+    · exact ⟨_, false, hs, addRspFx e₁, addRspFx e₂, rfl⟩
+  refine ⟨hadr, ?_⟩
   simp only [popF] at hs
-  rename_i b
   split at hs <;> [rename_i hc; cases hs]
   simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true] at hc
   obtain ⟨⟨⟨⟨hok, hn1⟩, hhd⟩, hbd⟩, hras⟩ := hc
   cases hs
   have inv := ha hok
-  have c₁' := freeFx e₁
-  have c₂' := freeFx e₂
-  refine ⟨rfl, fun _ => ?_⟩
+  refine fun _ => ?_
   have hroom := inv.room
   have htop := inv.top
   have hne : τ.t.lens ≠ [] := by intro h; rw [h] at hhd; cases hhd
@@ -2011,7 +2045,7 @@ theorem pop_sound {τ τ' : FT} {j : Instr} {a₁ a₂ b₁ b₂ c₁ c₂ : Sta
     rw [hi] at h2 ⊢
     exact hout₂ _ fun hc => hdis i _ h2 hc
   have hbase : Taint.Agree (shiftOut τ.t) c₁ c₂ := by
-    have wf : ∀ {s s' : State}, FreeFx b s s' → Wf τ.t s → Wf (shiftOut τ.t) s' := by
+    have wf : ∀ {s s' : State}, FreeFx kf b s s' → Wf τ.t s → Wf (shiftOut τ.t) s' := by
       intro s s' c hw
       refine ⟨fun _ => ?_, fun p hp => ?_⟩
       · obtain ⟨hF, hP, hB⟩ := hw.1 hne
@@ -2034,7 +2068,8 @@ theorem pop_sound {τ τ' : FT} {j : Instr} {a₁ a₂ b₁ b₂ c₁ c₂ : Sta
     · obtain ⟨a, b', c, d⟩ := inv.base.rf.2 hf
       rw [c₁'.flags.1, c₂'.flags.1, c₁'.flags.2.1, c₂'.flags.2.1, c₁'.flags.2.2.1, c₂'.flags.2.2.1,
         c₁'.flags.2.2.2, c₂'.flags.2.2.2]
-      exact ⟨a, b', c, d⟩
+      exact ⟨congrArg (keepFlag kf) a, congrArg (keepFlag kf) b', congrArg (keepFlag kf) c,
+        congrArg (keepFlag kf) d⟩
     · intro sl hsl
       simp only [shiftOut, List.mem_filterMap] at hsl
       obtain ⟨q, hq, hq'⟩ := hsl
