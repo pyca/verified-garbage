@@ -102,8 +102,8 @@ variable (hL : Law Spec.P384.curve)
 include hL hT hI hO
 
 theorem jointVerify_p384_ok {s : State} (hp : VPre p384v s) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify p384v publicJointF (jointDouble publicJointF.K)
-      (flat := true)).inline s
+    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384v
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints p384v publicJointF (jointDouble publicJointF.K)) true).inline s
       fun t => (∀ r∈Cfg.saved.map Prod.fst,t.gpr r=s.gpr r) ∧ VPost p384v s t := by
   have hc := p384v_ok hI
   refine jointVerify_ok hc.toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) hp ?_ true

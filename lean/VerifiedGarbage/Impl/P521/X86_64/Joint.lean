@@ -20,9 +20,11 @@ def p521GTab : CombData :=
   { w := 9, tbl := oddRows Impl.P521.p521G9, start := Impl.P521.p521G9Start, tsym := "VG_P521_GTAB" }
 
 /-- P-521 for verification: `p521` with the table of its generator digits
-(`gtab`) in place of the comb, which only signing and key generation run.
-`p521` already has `pubVerify`. -/
-def p521v : Cfg := { p521 with comb := none, gtab := some p521GTab }
+(`gtab`) in place of the comb, which only signing and key generation run, and
+with the parts of the verification that do not compute the points calls of
+functions its AVX2 variant shares (`verifyShared`). `p521` already has
+`pubVerify`. -/
+def p521v : Cfg := { p521 with comb := none, gtab := some p521GTab, verifyShared := true }
 
 /-- `p521v` multiplying with BMI2 and ADX, with the parts of the verification that do not
 compute the points calls of functions its vector variants share (`verifyShared`). -/
