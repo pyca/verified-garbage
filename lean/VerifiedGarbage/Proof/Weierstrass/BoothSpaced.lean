@@ -180,4 +180,10 @@ theorem spart_dvd (w st wo k : Nat) : ∀ j, 1 ≤ j →
       Nat.pow_add, Int.natCast_mul]
     grind
 
+/-- The two combs of every other window (`st = 2`) never meet equal points, for
+every `k < kmax`: that of the even windows, of `J` tables, and that of the odd
+ones, of one fewer. -/
+def HalfOk (C : Curve) (w J kmax : Nat) : Prop :=
+  ∀ k < kmax, SNe C w 2 0 J k ∧ SNe C w 2 1 (J - 1) k
+
 end VG.Proof.Weierstrass

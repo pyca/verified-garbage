@@ -195,6 +195,33 @@ def combJ0 : Prog isa :=
 (`pipeOk`). -/
 def combJ : Prog isa := if K.pipeOk then K.combJP else K.combJ0
 
+/-! ### The comb of every other window
+
+With tables for every other window (`st = 2`, table `j` holding
+`[m 2^(2 w j)]G`), `k = E + 2^w O` for `E` the sum of the even windows'
+terms (`K`, with `wo = 0`) and `O` that of the odd ones (`odd`, one table
+fewer). `combH` sums the odd windows into `A`, doubles it `w` times (`dbls`,
+alternately into `D`, the last into `sv`), puts it in projective coordinates
+in `sv`, sums the even windows into `A`, and adds the two by the complete
+addition (`rcb3`) into `D`, then `A`. -/
+
+/-- The comb of the odd windows. -/
+def odd : TCombCfg := { K with wo := 1, J := K.J - 1 }
+
+/-- `i` doublings (`i ≥ 1`) of `p`, alternately into `q` and `p`, the last into `o`. -/
+def dbls : Pt → Pt → Pt → Nat → List FOp
+  | p, _, o, 0 => dblJ K.S p o
+  | p, q, o, i + 1 => dblJ K.S p q ++ dbls q p o i
+
+/-- `[k]G` into `A`, in projective coordinates, by the comb of every other
+window, with `sv` for the odd windows' sum. -/
+def combH (sv : Pt) : Prog isa :=
+  .seq K.odd.first <| .seq (.loop K.odd.stepJ .ne) <|
+  .seq (fprogB K.cold (K.dbls K.A K.D sv (K.w - 1))) <|
+  .seq (.block { K with A := sv }.outFix) <| .seq (fprogB K.cold { K with A := sv }.outOps) <|
+  .seq K.combJ <|
+  .seq (fprogB K.cold (rcb3 K.S K.A sv K.D)) (.block (copyPt K.M.n K.A K.D))
+
 end TCombCfg
 
 end VG.Impl.Weierstrass.X86_64

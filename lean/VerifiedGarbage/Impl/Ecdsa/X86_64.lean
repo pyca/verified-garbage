@@ -136,6 +136,14 @@ structure CombData where
   /-- Whether that comb selects each window's entry during the previous
   window's addition, where it selects with AVX2 (`TCombCfg.pipe`). -/
   pipe : Bool := false
+  /-- Whether the tables are for every other window (`TCombCfg.combH`):
+  table `j` holds `[m 2^(2 w j)]G`. -/
+  half : Bool := false
+
+/-- The tables the code reads: every other one of `tbl` (`2 j` for table `j`)
+where they are for every other window (`half`). -/
+def CombData.rows (d : CombData) : List (List (Nat × Nat)) :=
+  if d.half then (List.range ((d.tbl.length + 1) / 2)).map fun j => d.tbl.getD (2 * j) [] else d.tbl
 
 /-- A curve as the code has it: `n` words, its parameters, and the comb for
 `G`, if it has one (else `[k]G` is by the ladder). -/
@@ -316,8 +324,26 @@ def combCfg (d : CombData) : TCombCfg where
   pipe := d.pipe && c.avx2
   coldFn := c.coldFn
 
+/-- The comb of every other window (`TCombCfg.combH`), with half as many
+tables: `combJ (2 w)` for the even windows, and its table of bits read to
+`2 w` bits a table. -/
+def combCfgH (d : CombData) : TCombCfg :=
+  { c.combCfg d with st := 2, J := c.combJ (2 * d.w), nb := 2 * d.w * c.combJ (2 * d.w) }
+
+/-- Where the comb of every other window keeps the odd windows' sum
+(`TCombCfg.combH`): the third table of bits, free in `[k]G`. -/
+def svPt : Pt := ⟨bitsAt c.n 2, bitsAt c.n 2 + 8 * c.n, bitsAt c.n 2 + 16 * c.n⟩
+
+/-- What the comb of every other window writes past the slots and the table
+of bits: `svPt`, for a comb with Booth's digits whose tables are for every
+other window. -/
+def halfW : List (Nat × Nat) :=
+  match c.comb with
+  | some d => if d.jac && d.half then [(bitsAt c.n 2, 24 * c.n)] else []
+  | none => []
+
 /-- The comb's tables, in memory (`Artifact.consts`). -/
-def combWords (d : CombData) : List (BitVec 64) := tcombWords c.n c.R c.C.p d.tbl
+def combWords (d : CombData) : List (BitVec 64) := tcombWords c.n c.R c.C.p d.rows
 
 /-- The tables of constants of the functions that run the comb
 (`Artifact.consts`): none without one. -/
@@ -338,10 +364,13 @@ def gMul (publicLookup : Bool := false) : Prog isa :=
 
 /-- `R = [k]G` for a secret `k`: as `gMul`, but by the comb with Booth's digits
 and Jacobian mixed additions (`TCombCfg.combJ`) for a curve whose comb has
-them (`jac`). -/
+them (`jac`), of every other window (`TCombCfg.combH`) where its tables are
+(`half`). -/
 def gMulK : Prog isa :=
   match c.comb with
-  | some d => if d.jac then .seq (.block (setConst c.n (c.sl EM) (c.mont c.C.b))) (TCombCfg.combJ (c.combCfg d))
+  | some d => if d.jac then
+        if d.half then .seq (.block (setConst c.n (c.sl EM) (c.mont c.C.b))) ((c.combCfgH d).combH c.svPt)
+        else .seq (.block (setConst c.n (c.sl EM) (c.mont c.C.b))) (TCombCfg.combJ (c.combCfg d))
       else c.gMul
   | none => c.gMul
 

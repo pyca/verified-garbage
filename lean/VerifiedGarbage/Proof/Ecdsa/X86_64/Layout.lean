@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Weierstrass.CombW
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvSpec
 public import VerifiedGarbage.Proof.Weierstrass.Law3
 public import VerifiedGarbage.Proof.Weierstrass.Booth
+public import VerifiedGarbage.Proof.Weierstrass.BoothSpaced
 import VerifiedGarbage.Proof.Mont.X86_64.Wide
 import VerifiedGarbage.Proof.X25519.X86_64.Adx.MulProd
 import VerifiedGarbage.Proof.X25519.X86_64.Adx.SqrProd
@@ -63,10 +64,13 @@ structure CombOk (c : Cfg) (d : CombData) : Prop where
 
 /-- The comb's tables, if the curve has one, are right (`CombOkW`, which a
 curve's own facts prove, with its group law), and for the comb with Booth's
-digits (`jac`) the curve's order is what it needs (`BoothOk`). -/
+digits (`jac`) the curve's order is what it needs (`BoothOk`), and for a
+comb of every other window (`half`, with Booth's digits) what its two combs
+need (`HalfOk`). -/
 def CombTbls (c : Cfg) : Prop :=
   ∀ d, c.comb = some d → CombOkW c.C d.w (c.combJ d.w) d.tbl d.start ∧
-    (d.jac = true → BoothOk c.C d.w (c.combJ d.w) (2 ^ c.combBits))
+    (d.jac = true → BoothOk c.C d.w (c.combJ d.w) (2 ^ c.combBits)) ∧
+    (d.half = true → d.jac = true ∧ HalfOk c.C d.w (c.combJ (2 * d.w)) (2 ^ c.combBits))
 
 /-- What the proof of the code needs of a curve: its field and order are odd
 and fit in `n` words (`n < 10`, so that the slots and tables fit in the

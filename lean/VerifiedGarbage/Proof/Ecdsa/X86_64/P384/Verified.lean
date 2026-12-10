@@ -247,7 +247,7 @@ theorem p384_tbls (hL : Law Spec.P384.curve)
   cases h
   have hb := Proof.P384.booth (J := 55) (k := p384.n) hL rfl rfl
   rw [show 64 * p384.n = p384.combBits from rfl] at hb
-  exact ⟨hT, fun _ => hb⟩
+  exact ⟨hT, fun _ => hb, fun h => absurd h (by decide)⟩
 
 theorem pre_of {s : State} (h : signX86_64.pre s) : Pre p384 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit, hdw⟩ := h

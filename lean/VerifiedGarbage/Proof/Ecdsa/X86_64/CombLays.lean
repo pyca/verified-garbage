@@ -33,6 +33,10 @@ theorem combW_eq (c : Cfg) (d : CombData) : combW (c.combCfg d).toComb = slW c [
 theorem combSlots_eq (c : Cfg) (d : CombData) : combSlots (c.combCfg d).toComb = [EM, EM, ZERO, RX, RY,
     RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ].map c.sl := rfl
 
+/-- A comb of one window per table reads all of its tables. -/
+theorem CombData.rows_of {d : CombData} (h : d.half = false) : d.rows = d.tbl := by
+  simp only [CombData.rows, h, Bool.false_eq_true, ↓reduceIte]
+
 theorem tcombW_eq (c : Cfg) (d : CombData) : tcombW (c.combCfg d) = slW c [RX, RY, RZ, TX, TY, TZ, PT,
     T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] ++ [(bitsAt c.n 0 + c.combBits, 8 * (c.combCfg d).zw)] := rfl
 
