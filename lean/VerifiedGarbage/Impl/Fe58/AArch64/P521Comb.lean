@@ -114,12 +114,21 @@ def body : Prog isa :=
   .seq (.block (digit ++ index ++ table ++ start)) <| .seq (stepsS maddS) <|
   .block (take ++ ([.ldr .x (B 0) .x0 1520] : List Instr) ++ index ++ zero ++ finish ++ next)
 
-/-- A pass: the 38 digits of the stream in slot 20 added, for the count 39 in lane 0 of `v30`. -/
+/-- A pass: the digits of the stream in slot 20 added, those of tables `39 - c` to 37 for the count `c` in lane 0 of `v30`. -/
 def pass : Prog isa :=
   .call "vg_p521_comb_pass" <|
   .seq (.block [.str .x .x30 .x0 1664]) <| .seq point <|
   .seq (.block (([.ldr .x (B 0) .x0 1520] : List Instr) ++ index ++ zero ++ next)) <|
   .seq (.loop body (.nonzero .x T0)) (.block [.ldr .x .x30 .x0 1664])
+
+/-- Word 207, `inf`'s mask, the complement of word 191's. -/
+def inv : List Instr := [.ldr .x T0 .x0 1528, .movn .x T1 0 0, .logic .eor .x T0 T0 T1, .str .x T0 .x0 1656]
+
+/-- The first digit's entry as the accumulator, `(x, y, 1, 1)`: the point at infinity if the digit is zero. Then the count
+for the next digit. -/
+def init : Prog isa :=
+  .seq point <| .seq (.block (cp 13 4 ++ (one 6 ++ one 7))) <| .seq (steps [⟨5, .sc 1 14, some (.sc 1 6), .no⟩]) <|
+  .block (([.ldr .x (B 0) .x0 1520] : List Instr) ++ (index ++ (zero ++ (inv ++ next))))
 
 /-- The accumulator doubled, `(X, Y, ZZ, ZZZ)` with `a = -3`. -/
 def dblZ : List Step := [
@@ -143,8 +152,7 @@ def proj : List Step := [⟨8, .sc 1 4, some (.sc 1 7), .no⟩, ⟨9, .sc 1 14, 
 
 /-- `k G` for the scalar in slot 18 and the order in slot 19: `X`, `Y` and `Z` as the sums of slots 22 and 23, 24 and 25, and 26 and 27. -/
 def mult : Prog isa :=
-  .seq (.block (mask ++ odd 18 19 ++ cp 20 22 ++ lod A 20 ++ shr 7 ++ sto 20 ++ one 4 ++ one 5 ++ one 6 ++ one 7 ++
-    ([.movz .x T0 0 0, .str .x T0 .x0 1656] : List Instr) ++ cnt 39)) <| .seq pass <| .seq dbl7 <|
+  .seq (.block (mask ++ odd 18 19 ++ cp 20 22 ++ lod A 20 ++ shr 7 ++ sto 20 ++ cnt 39)) <| .seq init <| .seq pass <| .seq dbl7 <|
   .seq (.block (cp 22 20 ++ cnt 39)) <| .seq pass <|
   .seq (.block (cp 5 14 ++ ([.ldr .x T0 .x0 1512, .lsl .x (B 0) T0 3] : List Instr) ++ neg)) <|
   .seq (steps proj) (.block (words 8 22 ++ words 9 24 ++ words 10 26))

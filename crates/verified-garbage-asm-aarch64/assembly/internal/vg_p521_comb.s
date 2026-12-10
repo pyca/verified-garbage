@@ -135,28 +135,21 @@ vg_p521_comb:
 	stp x5, x6, [x27, #32]
 	stp x7, x8, [x27, #48]
 	str x9, [x27, #64]
-	movz x16, #0, lsl #0
-	movz x17, #1, lsl #0
-	str x17, [x0, #288]
-	str x16, [x0, #296]
-	str x16, [x0, #304]
-	str x16, [x0, #312]
-	str x16, [x0, #320]
-	str x16, [x0, #328]
-	str x16, [x0, #336]
-	str x16, [x0, #344]
-	str x16, [x0, #352]
-	movz x16, #0, lsl #0
-	movz x17, #1, lsl #0
-	str x17, [x0, #360]
-	str x16, [x0, #368]
-	str x16, [x0, #376]
-	str x16, [x0, #384]
-	str x16, [x0, #392]
-	str x16, [x0, #400]
-	str x16, [x0, #408]
-	str x16, [x0, #416]
-	str x16, [x0, #424]
+	movz x16, #39, lsl #0
+	mov v30.d[0], x16
+	bl {vg_p521_comb_point}
+	add x27, x0, #936
+	ldp x1, x2, [x27, #0]
+	ldp x3, x4, [x27, #16]
+	ldp x5, x6, [x27, #32]
+	ldp x7, x8, [x27, #48]
+	ldr x9, [x27, #64]
+	add x27, x0, #288
+	stp x1, x2, [x27, #0]
+	stp x3, x4, [x27, #16]
+	stp x5, x6, [x27, #32]
+	stp x7, x8, [x27, #48]
+	str x9, [x27, #64]
 	movz x16, #0, lsl #0
 	movz x17, #1, lsl #0
 	str x17, [x0, #432]
@@ -179,9 +172,40 @@ vg_p521_comb:
 	str x16, [x0, #552]
 	str x16, [x0, #560]
 	str x16, [x0, #568]
-	movz x16, #0, lsl #0
+	add x27, x0, #432
+	ldp x10, x11, [x27, #0]
+	ldp x12, x13, [x27, #16]
+	ldp x14, x15, [x27, #32]
+	ldp x19, x20, [x27, #48]
+	ldr x21, [x27, #64]
+	add x27, x0, #1008
+	ldp x1, x2, [x27, #0]
+	ldp x3, x4, [x27, #16]
+	ldp x5, x6, [x27, #32]
+	ldp x7, x8, [x27, #48]
+	ldr x9, [x27, #64]
+	add x27, x0, #360
+	bl {vg_p521_mul58}
+	ldr x10, [x0, #1520]
+	lsr x16, x10, #7
+	movz x17, #0, lsl #0
+	sub x17, x17, x16
+	eor x11, x10, x17
+	movz x17, #255, lsl #0
+	and x11, x11, x17
+	add x11, x11, #1
+	lsr x11, x11, #1
+	sub x11, x11, #1
+	lsr x16, x11, #63
+	movz x17, #0, lsl #0
+	sub x16, x17, x16
+	str x16, [x0, #1528]
+	ldr x16, [x0, #1528]
+	movn x17, #0, lsl #0
+	eor x16, x16, x17
 	str x16, [x0, #1656]
-	movz x16, #39, lsl #0
+	umov x16, v30.d[0]
+	sub x16, x16, #1
 	mov v30.d[0], x16
 	bl {vg_p521_comb_pass}
 	movz x16, #7, lsl #0
