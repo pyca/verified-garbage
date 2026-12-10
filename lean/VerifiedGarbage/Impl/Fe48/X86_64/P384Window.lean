@@ -103,9 +103,10 @@ def first (K : JacWinCfg) (a : Vec := .ifma) : Prog isa :=
   .block (set1 8 SLOTS a ++ [.alu32 .xor .rax (.reg .rax), .store (sc (la SE 3 0)) .rax, .mov32 .rbx (.imm (BitVec.ofNat 32 (K.J - 1)))])
 
 /-- Iteration `j = rbx - 1`: `R = 32 R + [d_j]P`. The entry is made first, so that its words are in memory when the
-addition loads them. -/
+addition loads them. Its digit and selection, which no product or vector instruction of `a` is in, a call of one
+function, `vg_p384_win_select`, that the code with AVX2 and with AVX512_IFMA share. -/
 def step (K : JacWinCfg) (a : Vec := .ifma) (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
-  .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.digitO ++ K.selectA)) <|
+  .seq (.call "vg_p384_win_select" (.block ([.alu .sub .rbx (.imm 1)] ++ K.digitO ++ K.selectA))) <|
   .seq (.block K.tc.negY) <|
   .seq (.block (entry K.E.x ++ ptr ++ load 8 SLOTS ++ [.mov32 .r11 (.imm 5)])) <|
   .seq (.loop (.seq (f "double" (dbl a)) (.block [.alu .sub .r11 (.imm 1)])) .ne) <|
