@@ -379,7 +379,7 @@ def step (τ : T) : Instr → Option T
   | .adcx d src | .adox d src => adxStep τ d src
   | .cmov _ d src => cmovStep τ d src
   -- Frames are not analysed.
-  | .push _ | .pop .. | .alloc _ | .free _ | .callr _ | .callm _ => none
+  | .push _ | .pop .. | .alloc _ | .free _ | .subRsp _ | .addRsp _ | .callr _ | .callm _ => none
 
 /-- `step` unfolded on a constructor (see `unfoldStep?`). -/
 dsimproc reduceStep (step _ _) := fun e => do
@@ -1337,7 +1337,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     (hs : step τ i = some τ') (e₁ : exec i s₁ = some s₁') (e₂ : exec i s₂ = some s₂') :
     addrs i s₁ = addrs i s₂ ∧ Agree τ' s₁' s₂' := by
   cases i with
-  | push | pop | alloc | free | callr | callm => simp only [reduceStep, reduceCtorEq] at hs
+  | push | pop | alloc | free | subRsp | addRsp | callr | callm => simp only [reduceStep, reduceCtorEq] at hs
   | mov d src =>
     simp only [reduceStep] at hs
     split at hs <;> [skip; cases hs]
@@ -2578,7 +2578,7 @@ def stepK (τ : T) : Instr → Option T
   | .mulx hi lo src => bif srcOkK τ src then some (mulxStepK τ hi lo src) else none
   | .adcx d src | .adox d src => adxStepK τ d src
   | .cmov _ d src => cmovStepK τ d src
-  | .push _ | .pop .. | .alloc _ | .free _ | .callr _ | .callm _ => none
+  | .push _ | .pop .. | .alloc _ | .free _ | .subRsp _ | .addRsp _ | .callr _ | .callm _ => none
 
 /-- `stepK` unfolded on a constructor (see `unfoldStep?`). -/
 dsimproc reduceStepK (stepK _ _) := fun e => do
@@ -2879,7 +2879,7 @@ def stepKDFn : Instr → Step
   | .mulx hi lo src => ⟨fun τ => bif srcOkK τ src then some (mulxStepK τ hi lo src) else none⟩
   | .adcx d src | .adox d src => ⟨fun τ => adxStepK τ d src⟩
   | .cmov _ d src => ⟨fun τ => cmovStepK τ d src⟩
-  | .push _ | .pop .. | .alloc _ | .free _ | .callr _ | .callm _ => ⟨fun _ => none⟩
+  | .push _ | .pop .. | .alloc _ | .free _ | .subRsp _ | .addRsp _ | .callr _ | .callm _ => ⟨fun _ => none⟩
 
 /-- `stepKDFn` unfolded on a constructor (see `unfoldStep?`). -/
 dsimproc reduceStepKDFn (stepKDFn _) := fun e => do

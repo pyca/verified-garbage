@@ -108,6 +108,12 @@ Modelling choices:
   flags or memory. `bytes` is positive, a multiple of 8 and less than 4096,
   as for the frames of the AArch64 model: less than a page, so that the
   allocation does not move `rsp` past a guard page below the stack.
+  `subRsp` and `addRsp` are the same push and pop, of the same frames, made
+  with `sub rsp, bytes` and `add rsp, bytes` instead (for 128 bytes, whose
+  `sub` would take a 32-bit immediate, `add rsp, -128` and `sub rsp, -128`,
+  as Go's assembler encodes its `ADJSP`, which records how they move the
+  stack pointer where it does not for `lea`). They write the flags, which
+  the model leaves undefined (`none`), whichever of the two forms it is.
 * The SSE registers `xmm0`–`xmm15` are modelled as 128 bits each (SDM Vol. 1
   §10.2.2), and separately the upper halves (bits 255:128) of the AVX
   registers `ymm0`–`ymm15` that alias them (SDM Vol. 1 §14.1.1) and bits
@@ -523,6 +529,14 @@ inductive Instr
   /-- `lea rsp, [rsp + bytes]` (REX.W + 8D /r): the pop of a frame of `bytes`
   bytes (see `pop`) -/
   | free (bytes : Nat)
+  /-- `sub rsp, bytes` (REX.W + 83 /5 ib or REX.W + 81 /5 id; for 128 bytes
+  `add rsp, -128`, REX.W + 83 /0 ib): the push of a frame of `bytes` bytes,
+  as `alloc`, but for the flags it leaves undefined (see `push`) -/
+  | subRsp (bytes : Nat)
+  /-- `add rsp, bytes` (REX.W + 83 /0 ib or REX.W + 81 /0 id; for 128 bytes
+  `sub rsp, -128`, REX.W + 83 /5 ib): the pop of a frame of `bytes` bytes,
+  as `free`, but for the flags it leaves undefined (see `pop`) -/
+  | addRsp (bytes : Nat)
   deriving DecidableEq, Repr
 
 /-- The CPU features an instruction needs beyond the x86-64 baseline
@@ -1037,7 +1051,8 @@ def exec : Instr → State → Option State
   | .cmov cc d src, s => execCmov cc d src s
   -- Only the push and pop of a frame (`push`, `pop`), and the instruction
   -- of an indirect call (`icall`).
-  | .push _, _ | .pop .., _ | .alloc _, _ | .free _, _ | .callr _, _ | .callm _, _ => none
+  | .push _, _ | .pop .., _ | .alloc _, _ | .free _, _ | .subRsp _, _ | .addRsp _, _
+  | .callr _, _ | .callm _, _ => none
 
 def addrs : Instr → State → List Addr
   | .mov _ src, s => srcAddrs s src
@@ -1121,7 +1136,7 @@ def addrs : Instr → State → List Addr
   | .cmov _ _ src, s => srcAddrs s src
   | .push rs, s => (List.range rs.length).map fun i => s.gpr .rsp - BitVec.ofNat 64 (8 * (i + 1))
   | .pop _ k, s => (List.range k).map fun i => s.gpr .rsp + BitVec.ofNat 64 (8 * i)
-  | .alloc _, _ | .free _, _ => []
+  | .alloc _, _ | .free _, _ | .subRsp _, _ | .addRsp _, _ => []
   -- The address it calls is observed as the indirect call's (`Code.icall`).
   | .callr _, _ => []
   -- The 8 bytes it reads the address from; the address it calls is observed
@@ -1180,12 +1195,24 @@ bytes a call or a push stores below `rsp` before it does: bytes in the stack
 below the caller's stack pointer, of which a contract says nothing
 (`Abi.reserved`), or those of a frame the function released, which are
 `lose`'s, so a proof cannot know them either. Faults unless `0 < bytes < 4096` and `bytes` is a
-multiple of 8, or if the frame would wrap around the address space. -/
+multiple of 8, or if the frame would wrap around the address space.
+
+Or `sub rsp, bytes` (`subRsp`): SDM Vol. 2, "SUB—Subtract", `DEST := (DEST −
+SRC)`, the immediate sign-extended to 64 bits; for 128 bytes `add rsp,
+-128`, "ADD—Add", `DEST := DEST + SRC`, which leaves the same `rsp`
+(modulo 2⁶⁴). Either way the frame is `alloc`'s, with the same conditions on
+`bytes`; "The OF, SF, ZF, AF, CF, and PF flags are set according to the
+result", which the model leaves undefined (AF and PF are not modelled). -/
 def push : Instr → State → Option State
   | .alloc bytes, s =>
     if 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 ∧ bytes ≤ (s.gpr .rsp).toNat then
       let sp := s.gpr .rsp - BitVec.ofNat 64 bytes
       some { s.setReg .rsp sp with wr := ⟨sp, bytes⟩ :: s.wr }
+    else none
+  | .subRsp bytes, s =>
+    if 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 ∧ bytes ≤ (s.gpr .rsp).toNat then
+      let sp := s.gpr .rsp - BitVec.ofNat 64 bytes
+      some { (s.setFlags none none none none).setReg .rsp sp with wr := ⟨sp, bytes⟩ :: s.wr }
     else none
   | .push rs, s =>
     let n := 8 * rs.length
@@ -1230,6 +1257,9 @@ Or `lea rsp, [rsp + bytes]` (`free`, "LEA" as for `alloc`), with the same
 conditions on `bytes` as `alloc` and on `rsp` and the writable regions as
 `pop`, the frame having `bytes` bytes; it changes no other register.
 
+Or `add rsp, bytes` (`addRsp`; for 128 bytes `sub rsp, -128`, "SUB" and
+"ADD" as for `subRsp`), the pop of `free`, which leaves the flags undefined.
+
 The released frame's bytes are then below the stack pointer, and are
 `lose`'s: the next of the state's `unknowns`, two for each quadword of the
 frame, say what each holds. -/
@@ -1238,6 +1268,13 @@ def pop : Instr → State → State → Option State
     if 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 ∧ s₂.gpr .rsp = s₁.gpr .rsp ∧ s₂.wr = s₁.wr ∧
         s₁.wr.head? = some ⟨s₁.gpr .rsp, bytes⟩ then
       some { s₂.setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with
+        wr := s₂.wr.tail, mem := lose s₂.mem (s₂.gpr .rsp) bytes s₂.unknowns,
+        unknowns := fun n => s₂.unknowns (n + bytes / 4) }
+    else none
+  | .addRsp bytes, s₁, s₂ =>
+    if 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 ∧ s₂.gpr .rsp = s₁.gpr .rsp ∧ s₂.wr = s₁.wr ∧
+        s₁.wr.head? = some ⟨s₁.gpr .rsp, bytes⟩ then
+      some { (s₂.setFlags none none none none).setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with
         wr := s₂.wr.tail, mem := lose s₂.mem (s₂.gpr .rsp) bytes s₂.unknowns,
         unknowns := fun n => s₂.unknowns (n + bytes / 4) }
     else none
@@ -1266,7 +1303,8 @@ def Instr.dst : Instr → Option Reg
   | .vmovqLoad .. | .vpbroadcastqLoad ..
   | .vpbroadcastdZ .. | .zbcstd .. | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 ..
   | .e5op _ | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. | .e5Broadcast .. | .evMaskAddQ ..
-  | .vpcompressw .. | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .alloc _ | .free _ | .callr _ | .callm _ => none
+  | .vpcompressw .. | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .alloc _ | .free _ | .subRsp _ | .addRsp _
+  | .callr _ | .callm _ => none
 
 /-- The address an indirect call instruction calls: SDM Vol. 2, "CALL—Call
 Procedure", `FF /2`, "CALL r/m64": "Call near, absolute indirect, address

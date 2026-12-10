@@ -73,7 +73,7 @@ theorem exec_rsp {i : Instr} {s s' : State} (hw : isa.writesSp i = false) (h : e
     simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hw
     simp only [Taint.clobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
     exact ⟨fun h => hw.1 h.symm, fun h => hw.2 h.symm⟩
-  case push | pop | alloc | free | callr | callm => simp only [reduceExec, reduceCtorEq] at h
+  case push | pop | alloc | free | subRsp | addRsp | callr | callm => simp only [reduceExec, reduceCtorEq] at h
   all_goals first | exact hw | decide
 
 /-- A frame restores `rsp`. -/
@@ -110,6 +110,10 @@ theorem push_frame {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     split at h <;> cases h
     rename_i hc
     refine ⟨?_, ?_, hc.2.2.2, Frame.refl _ _⟩ <;> simp [State.setReg, Instr.frameBytes]
+  case subRsp bytes =>
+    split at h <;> cases h
+    rename_i hc
+    refine ⟨?_, ?_, hc.2.2.2, Frame.refl _ _⟩ <;> simp [State.setReg, State.setFlags, Instr.frameBytes]
 
 /-- A frame's pop changes memory only in the frame it releases, the head of
 the push's writable regions (`lose`). -/
@@ -124,6 +128,13 @@ theorem pop_frame {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = 
     rw [hc.2.2.1]
     exact List.mem_of_mem_head? hc.2.2.2.2
   case free bytes =>
+    split at h <;> cases h
+    rename_i hc
+    refine (lose_frame _ _ _ _).mono fun x hx => ?_
+    simp only [List.mem_singleton] at hx; subst hx
+    rw [hc.2.2.2.1]
+    exact List.mem_of_mem_head? hc.2.2.2.2.2
+  case addRsp bytes =>
     split at h <;> cases h
     rename_i hc
     refine (lose_frame _ _ _ _).mono fun x hx => ?_

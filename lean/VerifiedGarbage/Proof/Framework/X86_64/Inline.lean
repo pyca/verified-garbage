@@ -460,7 +460,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
       obtain ⟨b, hb, c, hc', rfl⟩ := h
       exact ⟨b, readSrc_widen hc hb, c, by cases cc <;> exact hc', by cases c <;> rfl⟩
-  | push | pop | alloc | free | callr | callm => simp only [reduceExec, reduceCtorEq] at h
+  | push | pop | alloc | free | subRsp | addRsp | callr | callm => simp only [reduceExec, reduceCtorEq] at h
 
 theorem addrs_withRegions (i : Instr) (s : State) (rd wr : List Region) :
     addrs i (s.withRegions rd wr) = addrs i s := by
@@ -544,7 +544,7 @@ theorem exec_frame {i : Instr} (h : exec i s = some s') : Frame s.wr s.mem s'.me
     simp only [reduceExec, execMulx] at h; split at h
     · cases h
     · simp only [Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; exact Frame.refl _ _
-  | push | pop | alloc | free | callr | callm => simp only [reduceExec, reduceCtorEq] at h
+  | push | pop | alloc | free | subRsp | addRsp | callr | callm => simp only [reduceExec, reduceCtorEq] at h
   | _ => rw [(Taint.exec_nonstore rfl h).2.2.1]; exact Frame.refl _ _
 
 theorem eval_withRegions (c : Cond) (s : State) (rd wr : List Region) :
@@ -631,6 +631,14 @@ theorem push_eq {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     · simp only [State.setReg, ite_true, e]
     · simp only [State.setReg, hr, ite_false]
     · simp only [State.setReg, ite_true, e]
+  case subRsp bytes =>
+    split at h <;> cases h
+    rename_i hc
+    have e : 8 * (bytes / 8) = bytes := Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hc.2.2.1)
+    refine ⟨bytes / 8, rfl, ?_, fun r hr => ?_, ?_⟩
+    · simp only [State.setReg, State.setFlags, ite_true, e]
+    · simp only [State.setReg, State.setFlags, hr, ite_false]
+    · simp only [State.setReg, State.setFlags, ite_true, e]
 
 /-- A frame's pop removes the region at the head of `wr`, and changes only
 its register and `rsp`. -/
@@ -655,6 +663,14 @@ theorem pop_eq {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = som
       ?_⟩
     · simp only [State.setReg, hr, ite_false]
     · simp only [State.setReg, ite_true, e]
+  case addRsp bytes =>
+    split at h <;> cases h
+    rename_i hc
+    have e : 8 * (bytes / 8) = bytes := Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hc.2.2.1)
+    refine ⟨hc.2.2.2.2.1, rfl, rfl, fun r hr _ => ?_, hc.2.2.2.1, bytes / 8, by rw [e]; exact hc.2.2.2.2.2,
+      ?_⟩
+    · simp only [State.setReg, State.setFlags, hr, ite_false]
+    · simp only [State.setReg, State.setFlags, ite_true, e]
 
 theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     ∃ f, s₁.rd = s.rd ∧ s₁.wr = f :: s.wr ∧ ∀ rd wr,
@@ -673,6 +689,12 @@ theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     refine ⟨_, rfl, rfl, fun rd wr => ?_⟩
     simp only [isa, push, State.withRegions_gpr, hc.1, hc.2.1, hc.2.2.1, hc.2.2.2, and_self, ite_true]
     rfl
+  case subRsp bytes =>
+    split at h <;> cases h
+    rename_i hc
+    refine ⟨_, rfl, rfl, fun rd wr => ?_⟩
+    simp only [isa, push, State.withRegions_gpr, hc.1, hc.2.1, hc.2.2.1, hc.2.2.2, and_self, ite_true]
+    rfl
 
 theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') (rd : List Region)
     {wr : List Region} (hw : wr.head? = s₁.wr.head?) :
@@ -685,6 +707,12 @@ theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = 
       hc.2.2.1, hc.2.2.2.2, and_self, ite_true, not_false_eq_true, popReg_withRegions]
     rfl
   case free =>
+    split at h <;> cases h
+    rename_i hc
+    simp only [isa, pop, State.withRegions_gpr, State.withRegions_wr, hw, hc.1, hc.2.1, hc.2.2.1,
+      hc.2.2.2.1, hc.2.2.2.2.2, and_self, ite_true]
+    rfl
+  case addRsp =>
     split at h <;> cases h
     rename_i hc
     simp only [isa, pop, State.withRegions_gpr, State.withRegions_wr, hw, hc.1, hc.2.1, hc.2.2.1,
@@ -773,6 +801,8 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : Taint.clobbers i r = false) {s s' :
       · cases h
       · simp only [Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h
         exact Taint.mulx_gpr s _ _ hi.1 hi.2
+    · simp only [reduceExec, reduceCtorEq] at h
+    · simp only [reduceExec, reduceCtorEq] at h
     · simp only [reduceExec, reduceCtorEq] at h
     · simp only [reduceExec, reduceCtorEq] at h
     · simp only [reduceExec, reduceCtorEq] at h
