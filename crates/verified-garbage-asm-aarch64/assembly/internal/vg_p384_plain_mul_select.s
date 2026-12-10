@@ -36,348 +36,349 @@ vg_p384_plain_mul_select:
 	adcs x11, x11, x2
 	ldr q17, [x30, #64]
 	umulh x2, x1, x16
-	adcs x12, x12, x2
 	bit v4.16b, v17.16b, v18.16b
+	adcs x12, x12, x2
 	umulh x2, x1, x24
 	ldr q17, [x30, #80]
 	adcs x13, x13, x2
 	umulh x2, x1, x25
 	bit v5.16b, v17.16b, v18.16b
 	adc x14, x2, x7
-	ldr x1, [x26, #8]
 	cmeq v18.2d, v19.2d, v24.2d
+	ldr x1, [x26, #8]
 	mul x2, x1, x8
 	add v19.2d, v19.2d, v20.2d
 	adds x22, x22, x2
 	mul x2, x1, x9
 	ldr q17, [x30, #96]
 	adcs x23, x23, x2
-	mul x2, x1, x10
 	bit v0.16b, v17.16b, v18.16b
+	mul x2, x1, x10
 	adcs x11, x11, x2
 	ldr q17, [x30, #112]
 	mul x2, x1, x16
-	adcs x12, x12, x2
 	bit v1.16b, v17.16b, v18.16b
+	adcs x12, x12, x2
 	mul x2, x1, x24
-	adcs x13, x13, x2
 	ldr q17, [x30, #128]
+	adcs x13, x13, x2
 	mul x2, x1, x25
 	bit v2.16b, v17.16b, v18.16b
 	adcs x14, x14, x2
-	adc x15, x7, x7
 	ldr q17, [x30, #144]
+	adc x15, x7, x7
 	umulh x2, x1, x8
 	bit v3.16b, v17.16b, v18.16b
 	adds x23, x23, x2
 	umulh x2, x1, x9
 	ldr q17, [x30, #160]
 	adcs x11, x11, x2
-	umulh x2, x1, x10
 	bit v4.16b, v17.16b, v18.16b
+	umulh x2, x1, x10
 	adcs x12, x12, x2
 	ldr q17, [x30, #176]
 	umulh x2, x1, x16
-	adcs x13, x13, x2
 	bit v5.16b, v17.16b, v18.16b
+	adcs x13, x13, x2
 	umulh x2, x1, x24
-	adcs x14, x14, x2
 	cmeq v18.2d, v19.2d, v24.2d
+	adcs x14, x14, x2
 	umulh x2, x1, x25
 	add v19.2d, v19.2d, v20.2d
 	adc x15, x15, x2
-	ldr x1, [x26, #16]
 	ldr q17, [x30, #192]
+	ldr x1, [x26, #16]
 	mul x2, x1, x8
-	adds x23, x23, x2
 	bit v0.16b, v17.16b, v18.16b
+	adds x23, x23, x2
 	mul x2, x1, x9
 	ldr q17, [x30, #208]
 	adcs x11, x11, x2
-	mul x2, x1, x10
 	bit v1.16b, v17.16b, v18.16b
+	mul x2, x1, x10
 	adcs x12, x12, x2
-	mul x2, x1, x16
 	ldr q17, [x30, #224]
+	mul x2, x1, x16
 	adcs x13, x13, x2
 	bit v2.16b, v17.16b, v18.16b
 	mul x2, x1, x24
-	adcs x14, x14, x2
 	ldr q17, [x30, #240]
+	adcs x14, x14, x2
 	mul x2, x1, x25
-	adcs x15, x15, x2
 	bit v3.16b, v17.16b, v18.16b
-	adc x21, x7, x7
+	adcs x15, x15, x2
 	ldr q17, [x30, #256]
+	adc x21, x7, x7
 	umulh x2, x1, x8
-	adds x11, x11, x2
 	bit v4.16b, v17.16b, v18.16b
+	adds x11, x11, x2
 	umulh x2, x1, x9
-	adcs x12, x12, x2
 	ldr q17, [x30, #272]
-	umulh x2, x1, x10
+	adcs x12, x12, x2
 	bit v5.16b, v17.16b, v18.16b
+	umulh x2, x1, x10
 	adcs x13, x13, x2
-	umulh x2, x1, x16
 	cmeq v18.2d, v19.2d, v24.2d
+	umulh x2, x1, x16
 	adcs x14, x14, x2
 	add v19.2d, v19.2d, v20.2d
 	umulh x2, x1, x24
-	adcs x15, x15, x2
 	ldr q17, [x30, #288]
-	umulh x2, x1, x25
-	adc x21, x21, x2
-	bit v0.16b, v17.16b, v18.16b
-	ldr x1, [x26, #24]
-	ldr q17, [x30, #304]
-	mul x2, x1, x8
-	adds x11, x11, x2
-	bit v1.16b, v17.16b, v18.16b
-	mul x2, x1, x9
-	adcs x12, x12, x2
-	ldr q17, [x30, #320]
-	mul x2, x1, x10
-	bit v2.16b, v17.16b, v18.16b
-	adcs x13, x13, x2
-	mul x2, x1, x16
-	ldr q17, [x30, #336]
-	adcs x14, x14, x2
-	mul x2, x1, x24
-	bit v3.16b, v17.16b, v18.16b
 	adcs x15, x15, x2
+	umulh x2, x1, x25
+	bit v0.16b, v17.16b, v18.16b
+	adc x21, x21, x2
+	ldr q17, [x30, #304]
+	ldr x1, [x26, #24]
+	mul x2, x1, x8
+	bit v1.16b, v17.16b, v18.16b
+	adds x11, x11, x2
+	mul x2, x1, x9
+	ldr q17, [x30, #320]
+	adcs x12, x12, x2
+	bit v2.16b, v17.16b, v18.16b
+	mul x2, x1, x10
+	adcs x13, x13, x2
+	ldr q17, [x30, #336]
+	mul x2, x1, x16
+	adcs x14, x14, x2
+	bit v3.16b, v17.16b, v18.16b
+	mul x2, x1, x24
 	ldr q17, [x30, #352]
+	adcs x15, x15, x2
 	mul x2, x1, x25
-	adcs x21, x21, x2
 	bit v4.16b, v17.16b, v18.16b
+	adcs x21, x21, x2
+	ldr q17, [x30, #368]
 	adc x4, x7, x7
 	umulh x2, x1, x8
-	ldr q17, [x30, #368]
-	adds x12, x12, x2
 	bit v5.16b, v17.16b, v18.16b
+	adds x12, x12, x2
 	umulh x2, x1, x9
-	adcs x13, x13, x2
 	cmeq v18.2d, v19.2d, v24.2d
+	adcs x13, x13, x2
+	add v19.2d, v19.2d, v20.2d
 	umulh x2, x1, x10
 	adcs x14, x14, x2
-	add v19.2d, v19.2d, v20.2d
-	umulh x2, x1, x16
 	ldr q17, [x30, #384]
+	umulh x2, x1, x16
 	adcs x15, x15, x2
-	umulh x2, x1, x24
 	bit v0.16b, v17.16b, v18.16b
+	umulh x2, x1, x24
+	ldr q17, [x30, #400]
 	adcs x21, x21, x2
 	umulh x2, x1, x25
-	ldr q17, [x30, #400]
-	adc x4, x4, x2
 	bit v1.16b, v17.16b, v18.16b
+	adc x4, x4, x2
+	ldr q17, [x30, #416]
 	ldr x1, [x26, #32]
 	mul x2, x1, x8
-	ldr q17, [x30, #416]
-	adds x12, x12, x2
 	bit v2.16b, v17.16b, v18.16b
+	adds x12, x12, x2
 	mul x2, x1, x9
-	adcs x13, x13, x2
 	ldr q17, [x30, #432]
+	adcs x13, x13, x2
+	bit v3.16b, v17.16b, v18.16b
 	mul x2, x1, x10
 	adcs x14, x14, x2
-	bit v3.16b, v17.16b, v18.16b
-	mul x2, x1, x16
 	ldr q17, [x30, #448]
+	mul x2, x1, x16
 	adcs x15, x15, x2
-	mul x2, x1, x24
 	bit v4.16b, v17.16b, v18.16b
+	mul x2, x1, x24
+	ldr q17, [x30, #464]
 	adcs x21, x21, x2
 	mul x2, x1, x25
-	ldr q17, [x30, #464]
-	adcs x4, x4, x2
 	bit v5.16b, v17.16b, v18.16b
+	adcs x4, x4, x2
 	adc x5, x7, x7
-	umulh x2, x1, x8
 	cmeq v18.2d, v19.2d, v24.2d
+	umulh x2, x1, x8
+	add v19.2d, v19.2d, v20.2d
 	adds x13, x13, x2
 	umulh x2, x1, x9
-	add v19.2d, v19.2d, v20.2d
-	adcs x14, x14, x2
 	ldr q17, [x30, #480]
+	adcs x14, x14, x2
+	bit v0.16b, v17.16b, v18.16b
 	umulh x2, x1, x10
 	adcs x15, x15, x2
-	bit v0.16b, v17.16b, v18.16b
+	ldr q17, [x30, #496]
 	umulh x2, x1, x16
 	adcs x21, x21, x2
-	ldr q17, [x30, #496]
-	umulh x2, x1, x24
 	bit v1.16b, v17.16b, v18.16b
+	umulh x2, x1, x24
+	ldr q17, [x30, #512]
 	adcs x4, x4, x2
 	umulh x2, x1, x25
-	ldr q17, [x30, #512]
+	bit v2.16b, v17.16b, v18.16b
 	adc x5, x5, x2
 	ldr x1, [x26, #40]
-	bit v2.16b, v17.16b, v18.16b
-	mul x2, x1, x8
 	ldr q17, [x30, #528]
+	mul x2, x1, x8
+	bit v3.16b, v17.16b, v18.16b
 	adds x13, x13, x2
 	mul x2, x1, x9
-	bit v3.16b, v17.16b, v18.16b
-	adcs x14, x14, x2
-	mul x2, x1, x10
 	ldr q17, [x30, #544]
-	adcs x15, x15, x2
+	adcs x14, x14, x2
 	bit v4.16b, v17.16b, v18.16b
+	mul x2, x1, x10
+	adcs x15, x15, x2
+	ldr q17, [x30, #560]
 	mul x2, x1, x16
 	adcs x21, x21, x2
-	ldr q17, [x30, #560]
-	mul x2, x1, x24
 	bit v5.16b, v17.16b, v18.16b
+	mul x2, x1, x24
+	cmeq v18.2d, v19.2d, v24.2d
 	adcs x4, x4, x2
 	mul x2, x1, x25
-	cmeq v18.2d, v19.2d, v24.2d
+	add v19.2d, v19.2d, v20.2d
 	adcs x5, x5, x2
 	adc x6, x7, x7
-	add v19.2d, v19.2d, v20.2d
-	umulh x2, x1, x8
 	ldr q17, [x30, #576]
+	umulh x2, x1, x8
+	bit v0.16b, v17.16b, v18.16b
 	adds x14, x14, x2
 	umulh x2, x1, x9
-	bit v0.16b, v17.16b, v18.16b
-	adcs x15, x15, x2
-	umulh x2, x1, x10
 	ldr q17, [x30, #592]
-	adcs x21, x21, x2
+	adcs x15, x15, x2
 	bit v1.16b, v17.16b, v18.16b
+	umulh x2, x1, x10
+	adcs x21, x21, x2
+	ldr q17, [x30, #608]
 	umulh x2, x1, x16
 	adcs x4, x4, x2
-	ldr q17, [x30, #608]
-	umulh x2, x1, x24
-	adcs x5, x5, x2
 	bit v2.16b, v17.16b, v18.16b
-	umulh x2, x1, x25
+	umulh x2, x1, x24
 	ldr q17, [x30, #624]
+	adcs x5, x5, x2
+	umulh x2, x1, x25
+	bit v3.16b, v17.16b, v18.16b
 	adc x6, x6, x2
 	extr x24, x7, x6, #32
-	bit v3.16b, v17.16b, v18.16b
-	extr x16, x6, x5, #32
-	extr x10, x5, x4, #32
 	ldr q17, [x30, #640]
-	extr x9, x4, x21, #32
+	extr x16, x6, x5, #32
 	bit v4.16b, v17.16b, v18.16b
-	extr x8, x21, x15, #32
-	extr x2, x15, x14, #32
+	extr x10, x5, x4, #32
+	extr x9, x4, x21, #32
 	ldr q17, [x30, #656]
-	lsl x1, x14, #32
-	adds x17, x17, x14
+	extr x8, x21, x15, #32
 	bit v5.16b, v17.16b, v18.16b
-	adcs x22, x22, x15
+	extr x2, x15, x14, #32
+	lsl x1, x14, #32
 	cmeq v18.2d, v19.2d, v24.2d
-	adcs x23, x23, x21
-	adcs x11, x11, x4
+	adds x17, x17, x14
+	adcs x22, x22, x15
 	add v19.2d, v19.2d, v20.2d
-	adcs x12, x12, x5
-	adcs x13, x13, x6
+	adcs x23, x23, x21
 	ldr q17, [x30, #672]
-	adc x25, x7, x7
+	adcs x11, x11, x4
+	adcs x12, x12, x5
 	bit v0.16b, v17.16b, v18.16b
-	adds x14, x2, x14
-	adcs x15, x8, x15
+	adcs x13, x13, x6
+	adc x25, x7, x7
 	ldr q17, [x30, #688]
-	adcs x21, x9, x21
+	adds x14, x2, x14
 	bit v1.16b, v17.16b, v18.16b
+	adcs x15, x8, x15
+	adcs x21, x9, x21
+	ldr q17, [x30, #704]
 	adcs x4, x10, x4
 	adcs x5, x16, x5
-	ldr q17, [x30, #704]
+	bit v2.16b, v17.16b, v18.16b
 	adcs x6, x24, x6
-	adc x3, x7, x7
-	bit v2.16b, v17.16b, v18.16b
-	adds x22, x22, x1
 	ldr q17, [x30, #720]
+	adc x3, x7, x7
+	adds x22, x22, x1
+	bit v3.16b, v17.16b, v18.16b
 	adcs x23, x23, x14
-	adcs x11, x11, x15
-	bit v3.16b, v17.16b, v18.16b
-	adcs x12, x12, x21
-	adcs x13, x13, x4
 	ldr q17, [x30, #736]
+	adcs x11, x11, x15
+	adcs x12, x12, x21
+	bit v4.16b, v17.16b, v18.16b
+	adcs x13, x13, x4
 	adcs x25, x25, x5
-	bit v4.16b, v17.16b, v18.16b
-	adcs x6, x6, x7
-	adcs x3, x3, x7
 	ldr q17, [x30, #752]
+	adcs x6, x6, x7
+	bit v5.16b, v17.16b, v18.16b
+	adcs x3, x3, x7
 	subs x17, x17, x1
+	cmeq v18.2d, v19.2d, v24.2d
 	sbcs x22, x22, x2
-	bit v5.16b, v17.16b, v18.16b
 	sbcs x23, x23, x8
-	cmeq v18.2d, v19.2d, v24.2d
+	add v19.2d, v19.2d, v20.2d
 	sbcs x11, x11, x9
-	sbcs x12, x12, x10
-	add v19.2d, v19.2d, v20.2d
-	sbcs x13, x13, x16
-	sbcs x25, x25, x24
 	ldr q17, [x30, #768]
-	sbcs x6, x6, x7
+	sbcs x12, x12, x10
+	sbcs x13, x13, x16
 	bit v0.16b, v17.16b, v18.16b
-	sbcs x3, x3, x7
-	extr x8, x3, x6, #32
+	sbcs x25, x25, x24
 	ldr q17, [x30, #784]
-	extr x2, x6, x25, #32
-	lsl x1, x25, #32
+	sbcs x6, x6, x7
+	sbcs x3, x3, x7
 	bit v1.16b, v17.16b, v18.16b
-	adds x9, x6, x1
+	extr x8, x3, x6, #32
+	extr x2, x6, x25, #32
 	ldr q17, [x30, #800]
-	adcs x10, x25, x2
-	adcs x16, x6, x8
+	lsl x1, x25, #32
 	bit v2.16b, v17.16b, v18.16b
-	adcs x24, x3, x7
-	sub x8, x8, x3
+	adds x9, x6, x1
+	adcs x10, x25, x2
 	ldr q17, [x30, #816]
-	subs x25, x25, x1
+	adcs x16, x6, x8
+	adcs x24, x3, x7
 	bit v3.16b, v17.16b, v18.16b
-	sbcs x9, x9, x2
-	sbcs x10, x10, x8
+	sub x8, x8, x3
 	ldr q17, [x30, #832]
-	sbcs x16, x16, x7
+	subs x25, x25, x1
+	sbcs x9, x9, x2
 	bit v4.16b, v17.16b, v18.16b
-	sbcs x24, x24, x7
-	adds x17, x17, x25
+	sbcs x10, x10, x8
 	ldr q17, [x30, #848]
-	adcs x22, x22, x9
-	adcs x23, x23, x10
+	sbcs x16, x16, x7
+	sbcs x24, x24, x7
 	bit v5.16b, v17.16b, v18.16b
-	adcs x11, x11, x16
+	adds x17, x17, x25
+	adcs x22, x22, x9
 	cmeq v18.2d, v19.2d, v24.2d
-	adcs x12, x12, x24
-	adcs x13, x13, x7
+	adcs x23, x23, x10
 	add v19.2d, v19.2d, v20.2d
-	adc x6, x7, x7
-	movn x24, #0, lsl #0
+	adcs x11, x11, x16
+	adcs x12, x12, x24
 	ldr q17, [x30, #864]
-	lsr x14, x24, #32
+	adcs x13, x13, x7
+	adc x6, x7, x7
 	bit v0.16b, v17.16b, v18.16b
-	lsl x15, x24, #32
-	add x21, x24, x24
+	movn x24, #0, lsl #0
 	ldr q17, [x30, #880]
+	lsr x14, x24, #32
+	lsl x15, x24, #32
+	bit v1.16b, v17.16b, v18.16b
+	add x21, x24, x24
+	ldr q17, [x30, #896]
 	subs x1, x17, x14
 	sbcs x2, x22, x15
-	bit v1.16b, v17.16b, v18.16b
-	sbcs x8, x23, x21
-	ldr q17, [x30, #896]
-	sbcs x9, x11, x24
-	sbcs x10, x12, x24
 	bit v2.16b, v17.16b, v18.16b
+	sbcs x8, x23, x21
+	sbcs x9, x11, x24
+	ldr q17, [x30, #912]
+	sbcs x10, x12, x24
+	bit v3.16b, v17.16b, v18.16b
 	sbcs x16, x13, x24
 	sbcs x6, x6, x7
-	ldr q17, [x30, #912]
-	csel x17, x1, x17, hs
-	bit v3.16b, v17.16b, v18.16b
-	csel x22, x2, x22, hs
-	csel x23, x8, x23, hs
 	ldr q17, [x30, #928]
+	csel x17, x1, x17, hs
+	csel x22, x2, x22, hs
+	bit v4.16b, v17.16b, v18.16b
+	csel x23, x8, x23, hs
+	ldr q17, [x30, #944]
 	csel x11, x9, x11, hs
 	csel x12, x10, x12, hs
-	bit v4.16b, v17.16b, v18.16b
-	csel x13, x16, x13, hs
-	ldr q17, [x30, #944]
-	stp x17, x22, [x28, #0]
-	stp x23, x11, [x28, #16]
 	bit v5.16b, v17.16b, v18.16b
-	stp x12, x13, [x28, #32]
+	csel x13, x16, x13, hs
+	umov x26, v22.d[0]
+	stp x17, x22, [x26, #0]
+	stp x23, x11, [x26, #16]
+	stp x12, x13, [x26, #32]
 	add x30, x30, #960
 	mov v29.d[1], x30
 	umov x30, v29.d[0]

@@ -236,8 +236,9 @@ vg_p384_plain_mul_neg:
 	adcs x11, x11, x24
 	adcs x12, x12, x24
 	adcs x13, x13, x24
-	stp x17, x22, [x28, #0]
-	stp x23, x11, [x28, #16]
-	stp x12, x13, [x28, #32]
+	umov x26, v22.d[0]
+	stp x17, x22, [x26, #0]
+	stp x23, x11, [x26, #16]
+	stp x12, x13, [x26, #32]
 	ret
 	.p2align 6

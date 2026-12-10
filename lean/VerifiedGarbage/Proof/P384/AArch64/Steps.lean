@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Framework.PowLit
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
+import VerifiedGarbage.Proof.Framework.AArch64.LaneRestore
 
 /-!
 # P-384's field on AArch64, not in Montgomery's form, and steps of its operations
@@ -889,12 +890,16 @@ theorem mulw_ok {s : State} {a b w : Addr} (hA : Ptr s PA a 48) (hB : Ptr s PB b
 
 /-! ## The area -/
 
-open VG.Proof.Fe58.AArch64 (T M Ar Fr look Kp ex ix_at nW)
+open VG.Proof.Fe58.AArch64 (T M Ar Fr look Kp Kv ins_ex ex ix_at nW)
 
 /-- A number in registers. -/
 def rv (g : Reg → BitVec 64) : List Reg → Nat
   | [] => 0
   | r :: rs => (g r).toNat + 2 ^ 64 * rv g rs
+
+theorem rv_congr {g g' : Reg → BitVec 64} : ∀ {rs : List Reg}, (∀ r ∈ rs, g' r = g r) → rv g' rs = rv g rs
+  | [], _ => rfl
+  | r :: rs, h => by rw [rv, rv, h r List.mem_cons_self, rv_congr fun q hq => h q (List.mem_cons_of_mem _ hq)]
 
 theorem regsVal_rv (s : State) : ∀ rs, regsVal s rs = rv s.gpr rs
   | [] => rfl
@@ -1064,8 +1069,9 @@ structure Sv (E : Nat → Fin q) (V : List Nat) (m : M) : Prop where
 /-- The words a step writes. -/
 def wrS (o : Nat) : Nat → Prop := fun i => 6 * o ≤ i ∧ i < 6 * o + if o = 8 then 12 else 6
 
-/-- The registers steps change. -/
-def stepR : List Reg := [PO, PA, PB, .x30, .x16, .x17] ++ oR
+/-- The registers steps change; they also change lane 0 of `OV`, where the result's address goes. `x28`: the
+doubling's block (`DblCode.double`), which `stepR` also bounds, still writes it. -/
+def stepR : List Reg := [PA, PB, .x30, .x16, .x17] ++ (.x28 :: oR)
 
 theorem Sv.out {E : Nat → Fin q} {V : List Nat} {m m' : M} (h : Sv E V m) {o : Nat} {x : Fin q} (ho : o = 8 ∨ okN o = true) (k : ∀ i, ¬ wrS o i → m'.w i = m.w i)
     (hl : o ≠ 8 → sl m' o ≤ p) (hx : Fin.ofNat q (sl m' o) = x) : Sv (upd E o x) (o :: V) m' := by
@@ -1113,10 +1119,15 @@ theorem rel_ev (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {E : Nat → Fin q} {s 
     rw [fa, ha, hb rfl] at e
     grind
 
-theorem kp_st {R : List Reg} {X Y : Nat → Prop} {m n m1 m2 : M} (kn : Kp [PO, PA, PB, .x30, .x16, .x17] nW m n) (k1 : Kp oR nW n m1) (k2 : Kp [] X m1 m2)
-    (hR : ∀ r ∈ [PO, PA, PB, .x30, .x16, .x17] ++ oR, r ∈ R) (hX : ∀ i, X i → Y i) : Kp R Y m m2 :=
-  ((kn.mono (fun r h => hR r (List.mem_append_left _ h)) fun _ h => absurd h id).trans k1 (fun r h => hR r (List.mem_append_right _ h)) fun _ h => absurd h id).trans k2
-    (fun _ h => absurd h List.not_mem_nil) hX
+theorem kv_st {X Y : Nat → Prop} {m n m1 m2 : M} (kn : Kv [PA, PB, .x30, .x16, .x17] [OV] nW m n) (k1 : Kp stepR nW n m1)
+    (k2 : Kp [] X m1 m2) (hX : ∀ i, X i → Y i) : Kv stepR [OV] Y m m2 :=
+  (((⟨fun r h => kn.g r fun c => h (List.mem_append_left _ c), kn.v, fun i _ => kn.w i id⟩ : Kv stepR [OV] Y m n).trans
+    (k1.kv [OV]) (fun _ h => h) (fun _ h => h) fun _ h => absurd h id).trans (k2.kv [OV]) (fun _ h => absurd h List.not_mem_nil)
+    (fun _ h => h) hX)
+
+theorem kp_setPA (m : M) (x : BitVec 64) : Kp [PA] nW m (m.set PA x) := ⟨fun r' hr => by
+  simp only [List.mem_singleton] at hr
+  simp only [M.set, hr, ite_false], rfl, fun _ _ => rfl⟩
 
 theorem okS_lt {s : Step} (hs : okS s = true) : s.o < 85 ∧ s.a < 85 ∧ s.b < 85 := by
   simp only [okS, Bool.and_eq_true] at hs
@@ -1131,10 +1142,12 @@ theorem okS_lt {s : Step} (hs : okS s = true) : s.o < 85 ∧ s.a < 85 ∧ s.b < 
 /-- A step's operation, from where its pointers point: in a function (returning with `x30` as it was) or inline. -/
 theorem stepCore (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {E : Nat → Fin q} {V : List Nat} {m n : M}
     (hV : Sv E V m) {s : Step} (hs : okS s = true) (hr : ∀ n ∈ rdS s, n ∈ V)
-    (kn : Kp [PO, PA, PB, .x30, .x16, .x17] nW m n) (gO : n.g PO = b + BitVec.ofNat 64 (8 * (6 * s.o)))
-    (gA : Args b n (6 * s.a) (6 * s.b)) (wn : n.w = m.w) :
-    T b (.block s.k.code) n fun m' => m'.g .x30 = n.g .x30 ∧
-      (Sv (upd E s.o (evS h E s)) (s.o :: V) m' ∧ Kp stepR (wrS s.o) m m' ∧ (s.k = .mul ∨ s.k = .sqr → sl m' s.o < p)) := by
+    (kn : Kv [PA, PB, .x30, .x16, .x17] [OV] nW m n) (gA : Args b n (6 * s.a) (6 * s.b)) (wn : n.w = m.w) {tail : List Instr}
+    (tw : s.k.wide = true → tail = st2 .x0 (tl ++ th) WIDE)
+    (tn : s.k.wide = false → ∃ i0, tail = i0 :: st2 PA tl 0 ∧ ∀ m1 : M, m1.g .x0 = b → Kp oR (fun _ => False) n m1 →
+      ex b i0 m1 = some (m1.set PA (b + BitVec.ofNat 64 (8 * (6 * s.o))))) :
+    T b (.block (s.k.body ++ tail)) n fun m' => m'.g .x30 = n.g .x30 ∧
+      (Sv (upd E s.o (evS h E s)) (s.o :: V) m' ∧ Kv stepR [OV] (wrS s.o) m m' ∧ (s.k = .mul ∨ s.k = .sqr → sl m' s.o < p)) := by
   simp only [okS, Bool.and_eq_true] at hs
   obtain ⟨⟨ho, ha⟩, hb⟩ := hs
   have nN : ∀ {n}, okN n = true → n < 85 ∧ n ≠ 8 ∧ n ≠ 9 := fun {n} h => by
@@ -1155,11 +1168,20 @@ theorem stepCore (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {E : Nat → Fin q} {
     rw [hk] at ho
     have h8 := nN ho
     refine T.mono (body_ok hk gA (by rw [wn, ← s6 hA.2.1]; exact hV.le _ ma hA.2.1) fun h => by rw [wn, ← s6 hB.2.1]; exact hV.le _ (mb h) hB.2.1) fun m1 ⟨⟨l1, r1⟩, k1⟩ => ?_
-    rw [ite_eq_right Bool.false_ne_true]
-    refine T.mono (st2_ok (u := 6 * s.o) tl (k := 0) rfl ((k1.g _ (by decide)).trans gO) rfl (by have : tl.length = 6 := rfl; omega) (by decide)) fun m2 ⟨e2, k2⟩ => ⟨?_, ?_⟩
-    · rw [k2.g _ (by decide), k1.g _ (by decide)]
-    have e2 : sl m2 s.o = rv m1.g tl := (s6 h8.2.1 m2).trans e2
-    have K : Kp stepR (wrS s.o) m m2 := kp_st kn k1 k2 (by decide) fun i hi => by
+    obtain ⟨i0, rfl, hi0⟩ := tn hk
+    have gO1 : (m1.set PA (b + BitVec.ofNat 64 (8 * (6 * s.o)))).g PA = b + BitVec.ofNat 64 (8 * (6 * s.o)) := by
+      simp only [M.set, ite_true]
+    refine T.cons (hi0 m1 ((k1.g _ (by decide)).trans gA.x0) k1)
+      (T.mono (st2_ok (u := 6 * s.o) tl (k := 0) rfl gO1 rfl (by have : tl.length = 6 := rfl; omega) (by decide)) fun m2 ⟨e2, k2⟩ => ⟨?_, ?_⟩)
+    · rw [k2.g _ (by decide), (kp_setPA m1 _).g _ (by decide), k1.g _ (by decide)]
+    have k1' : Kp stepR nW n (m1.set PA (b + BitVec.ofNat 64 (8 * (6 * s.o)))) :=
+      (k1.mono (fun r h => List.mem_append_right _ (List.mem_cons_of_mem _ h)) fun _ h => h).trans (kp_setPA m1 _) (by decide) fun _ h => h
+    have e2 : sl m2 s.o = rv m1.g tl := by
+      rw [Nat.add_zero, show tl.length = 6 from rfl] at e2
+      rw [s6 h8.2.1 m2, e2]
+      exact rv_congr fun r hr => (kp_setPA m1 _).g r fun c => by
+        simp only [List.mem_singleton] at c; subst c; exact absurd hr (by decide)
+    have K : Kv stepR [OV] (wrS s.o) m m2 := kv_st kn k1' k2 fun i hi => by
       have : tl.length = 6 := rfl
       simp only [wrS, h8.2.1, ite_false]
       omega
@@ -1171,11 +1193,11 @@ theorem stepCore (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {E : Nat → Fin q} {
     rw [hk] at ho
     have ho : s.o = 8 := eq_of_beq ho
     refine T.mono (wbody_ok hk gA) fun m1 ⟨r1, k1⟩ => ?_
-    rw [ite_eq_left rfl]
+    rw [tw hk]
     refine T.mono (st2_ok (u := 0) (tl ++ th) (k := 48) rfl ((k1.g _ (by decide)).trans (gA.x0.trans (BitVec.add_zero b).symm)) rfl (by decide) (by decide)) fun m2 ⟨e2, k2⟩ => ⟨?_, ?_⟩
     · rw [k2.g _ (by decide), k1.g _ (by decide)]
     have e2 : sl m2 s.o = rv m1.g (tl ++ th) := by rw [ho]; exact e2
-    have K : Kp stepR (wrS s.o) m m2 := kp_st kn k1 k2 (by decide) fun i hi => by
+    have K : Kv stepR [OV] (wrS s.o) m m2 := kv_st kn (k1.mono (fun r h => List.mem_append_right _ (List.mem_cons_of_mem _ h)) fun _ h => h) k2 fun i hi => by
       have : (tl ++ th).length = 12 := rfl
       simp only [wrS, ho, ite_true]
       omega
@@ -1187,38 +1209,53 @@ theorem stepCore (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {E : Nat → Fin q} {
 
 theorem step_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {E : Nat → Fin q} {V : List Nat} {m : M} (h0 : m.g .x0 = b)
     (hV : Sv E V m) {s : Step} (hs : okS s = true) (hr : ∀ n ∈ rdS s, n ∈ V) :
-    T b (Impl.P384.AArch64.step s) m fun m' => Sv (upd E s.o (evS h E s)) (s.o :: V) m' ∧ Kp stepR (wrS s.o) m m' ∧ (s.k = .mul ∨ s.k = .sqr → sl m' s.o < p) := by
+    T b (Impl.P384.AArch64.step s) m fun m' => Sv (upd E s.o (evS h E s)) (s.o :: V) m' ∧ Kv stepR [OV] (wrS s.o) m m' ∧ (s.k = .mul ∨ s.k = .sqr → sl m' s.o < p) := by
   obtain ⟨hO, hA, hB⟩ := okS_lt hs
   have e48 : ∀ n, b + BitVec.ofNat 64 (48 * n) = b + BitVec.ofNat 64 (8 * (6 * n)) := fun n => by rw [show 48 * n = 8 * (6 * n) by omega]
-  refine T.seq (T.cons (by simp only [ex, show 48 * s.o < 4096 by omega, ite_true]; rfl) <| T.cons (by simp only [ex, show 48 * s.a < 4096 by omega, ite_true]; rfl) <|
+  refine T.seq (T.cons (by simp only [ex, show 48 * s.o < 4096 by omega, ite_true]; rfl) <| T.cons (ins_ex (by decide)) <|
+    T.cons (by simp only [ex, show 48 * s.a < 4096 by omega, ite_true]; rfl) <|
     T.cons (by simp only [ex, show 48 * s.b < 4096 by omega, ite_true]; rfl) <| T.nil <| T.call fun n g2 v2 w2 => ?_)
-  have kn : Kp [PO, PA, PB, .x30, .x16, .x17] nW m n := ⟨fun r hr => by
+  have kn : Kv [PA, PB, .x30, .x16, .x17] [OV] nW m n := ⟨fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    rw [g2 r hr.2.2.2.1 hr.2.2.2.2.1 hr.2.2.2.2.2]
-    simp only [M.set, hr.1, hr.2.1, hr.2.2.1, ite_false], v2, fun i _ => congrFun w2 i⟩
-  have gp : n.g PO = b + BitVec.ofNat 64 (8 * (6 * s.o)) ∧ Args b n (6 * s.a) (6 * s.b) := by
-    refine ⟨?_, ?_, ?_, (kn.g _ (by decide)).trans h0, by omega, by omega⟩
-    · rw [g2 _ (by decide) (by decide) (by decide), ← e48, ← h0]; rfl
+    rw [g2 r hr.2.2.1 hr.2.2.2.1 hr.2.2.2.2]
+    simp only [M.set, M.setV, hr.1, hr.2.1, ite_false], fun r hr => by
+    rw [v2]; simp only [List.mem_singleton] at hr; simp only [M.set, M.setV, hr, ite_false], fun i _ => congrFun w2 i⟩
+  have gO : (n.v OV).extractLsb' (64 * 0) 64 = b + BitVec.ofNat 64 (8 * (6 * s.o)) := by
+    rw [v2]; simp only [M.set, M.setV, ite_true]
+    rw [extract_setLane64 _ _ (by decide) (by decide), ite_eq_left rfl, ← e48, ← h0]
+  have gA : Args b n (6 * s.a) (6 * s.b) := by
+    refine ⟨?_, ?_, (kn.g _ (by decide)).trans h0, by omega, by omega⟩
     · rw [g2 _ (by decide) (by decide) (by decide), ← e48, ← h0]; rfl
     · rw [g2 _ (by decide) (by decide) (by decide), ← e48, ← h0]; rfl
   have wn : n.w = m.w := w2
   clear g2 v2 w2
-  obtain ⟨gO, gA⟩ := gp
-  exact stepCore hq hh hV hs hr kn gO gA wn
+  refine stepCore hq hh hV hs hr kn gA wn (tail := s.k.tail) (fun hk => by rw [Op.tail, hk]; rfl)
+    fun hk => ⟨.umov .x PA OV 0, by rw [Op.tail, hk]; rfl, fun m1 _ k1 => ?_⟩
+  rw [← gO, ← k1.v]
+  simp only [ex, show 0 < 2 by decide, ite_true]
 
-/-- A step inline: its pointers, then its operation. -/
+/-- A step inline, the reference the doubling's block is checked against (`Double.lean`): its operands'
+addresses, its operation, and its result's address from `x0` again. -/
+def stepIC (s : Step) : List Instr :=
+  [.addImm .x PA .x0 (48 * s.a), .addImm .x PB .x0 (48 * s.b)] ++
+    (s.k.body ++ if s.k.wide then st2 .x0 (tl ++ th) WIDE else .addImm .x PA .x0 (48 * s.o) :: st2 PA tl 0)
+
 theorem stepI_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {E : Nat → Fin q} {V : List Nat} {m : M} (h0 : m.g .x0 = b)
     (hV : Sv E V m) {s : Step} (hs : okS s = true) (hr : ∀ n ∈ rdS s, n ∈ V) :
-    T b (.block (s.ptrs ++ s.k.code)) m fun m' => Sv (upd E s.o (evS h E s)) (s.o :: V) m' ∧ Kp stepR (wrS s.o) m m' ∧ (s.k = .mul ∨ s.k = .sqr → sl m' s.o < p) := by
+    T b (.block (stepIC s)) m fun m' => Sv (upd E s.o (evS h E s)) (s.o :: V) m' ∧ Kv stepR [OV] (wrS s.o) m m' ∧ (s.k = .mul ∨ s.k = .sqr → sl m' s.o < p) := by
   obtain ⟨hO, hA, hB⟩ := okS_lt hs
   have e48 : ∀ n, b + BitVec.ofNat 64 (48 * n) = b + BitVec.ofNat 64 (8 * (6 * n)) := fun n => by rw [show 48 * n = 8 * (6 * n) by omega]
-  refine T.cons (by simp only [ex, show 48 * s.o < 4096 by omega, ite_true]; rfl) <| T.cons (by simp only [ex, show 48 * s.a < 4096 by omega, ite_true]; rfl) <|
+  refine T.cons (by simp only [ex, show 48 * s.a < 4096 by omega, ite_true]; rfl) <|
     T.cons (by simp only [ex, show 48 * s.b < 4096 by omega, ite_true]; rfl) ?_
-  refine T.mono (stepCore hq hh hV hs hr ⟨fun r hr => ?_, rfl, fun _ _ => rfl⟩ ?_ ⟨?_, ?_, by rw [← h0]; rfl, by omega, by omega⟩ rfl) fun _ q => q.2
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [M.set, hr.1, hr.2.1, hr.2.2.1, ite_false]
-  all_goals first
-    | (rw [← e48, ← h0]; rfl)
+  refine T.mono (stepCore (tail := if s.k.wide then st2 .x0 (tl ++ th) WIDE else .addImm .x PA .x0 (48 * s.o) :: st2 PA tl 0)
+    hq hh hV hs hr ?_ ?_ ?_ (fun hk => by rw [hk]; rfl) fun hk => ⟨.addImm .x PA .x0 (48 * s.o), by rw [hk]; rfl, fun m1 g0 _ => ?_⟩) fun _ q => q.2
+  · refine ⟨fun r hr => ?_, fun _ _ => rfl, fun _ _ => rfl⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [M.set, hr.1, hr.2.1, ite_false]
+  · refine ⟨?_, ?_, by rw [← h0]; rfl, by omega, by omega⟩ <;> (rw [← e48, ← h0]; rfl)
+  · rfl
+  · rw [← e48, ← g0]
+    simp only [ex, show 48 * s.o < 4096 by omega, ite_true]
 
 /-! ## Lists of steps -/
 
@@ -1271,33 +1308,34 @@ theorem Lt.step {L : List Nat} {m m' : M} {s : Step} (h : Lt L m) (hs : okS s = 
     exact old n h1 (of_decide_eq_true h2)
 
 theorem steps_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) : ∀ (ss : List Step) {E : Nat → Fin q} {V L : List Nat} {m : M}, m.g .x0 = b → Sv E V m → Lt L m → okSs V ss = true →
-    T b (steps ss) m fun m' => Sv (evs h E ss) (outV V ss) m' ∧ Lt (ltV L ss) m' ∧ Kp stepR (wrSs ss) m m'
-  | [], _, _, _, _, _, hV, hL, _ => T.nil ⟨hV, hL, Kp.refl _ _ _⟩
+    T b (steps ss) m fun m' => Sv (evs h E ss) (outV V ss) m' ∧ Lt (ltV L ss) m' ∧ Kv stepR [OV] (wrSs ss) m m'
+  | [], _, _, _, _, _, hV, hL, _ => T.nil ⟨hV, hL, Kv.refl _ _ _ _⟩
   | s :: ss, E, V, L, m, h0, hV, hL, hs => by
     simp only [okSs, Bool.and_eq_true] at hs
     obtain ⟨⟨h1, h3⟩, h4⟩ := hs
-    have one : T b (Impl.P384.AArch64.step s) m fun m' => Sv (upd E s.o (evS h E s)) (s.o :: V) m' ∧ Lt (if s.k = .mul ∨ s.k = .sqr then s.o :: L else L.filter (· ≠ s.o)) m' ∧ Kp stepR (wrSs (s :: ss)) m m' :=
+    have one : T b (Impl.P384.AArch64.step s) m fun m' => Sv (upd E s.o (evS h E s)) (s.o :: V) m' ∧ Lt (if s.k = .mul ∨ s.k = .sqr then s.o :: L else L.filter (· ≠ s.o)) m' ∧ Kv stepR [OV] (wrSs (s :: ss)) m m' :=
       T.mono (step_ok hq hh h0 hV h1 fun n hn => by simpa using List.all_eq_true.mp h3 n hn) fun m' ⟨q, k, l⟩ =>
-        ⟨q, hL.step h1 k.w l, k.mono (fun _ h => h) fun j hj => ⟨s, List.mem_cons_self, hj⟩⟩
+        ⟨q, hL.step h1 k.w l, ⟨k.g, k.v, fun j hj => k.w j fun c => hj ⟨s, List.mem_cons_self, c⟩⟩⟩
     match ss, h4 with
     | [], _ => exact one
     | s' :: ss, h4 =>
       refine T.seq (T.mono one fun m₁ ⟨q, l, k⟩ => T.mono (steps_ok hq hh (s' :: ss) ((k.g _ (by decide)).trans h0) q l h4) fun m₂ ⟨q', l', k'⟩ =>
-        ⟨q', l', k.trans k' (fun _ h => h) fun j ⟨x, hx, hj⟩ => ⟨x, List.mem_cons_of_mem _ hx, hj⟩⟩)
+        ⟨q', l', k.trans k' (fun _ h => h) (fun _ h => h) fun j ⟨x, hx, hj⟩ => ⟨x, List.mem_cons_of_mem _ hx, hj⟩⟩)
 
 /-- Steps inline, one after the other. -/
-def stepsI (ss : List Step) : List Instr := ss.flatMap fun s => s.ptrs ++ s.k.code
+def stepsI (ss : List Step) : List Instr := ss.flatMap stepIC
 
 theorem stepsI_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) : ∀ (ss : List Step) {E : Nat → Fin q} {V L : List Nat} {m : M}, m.g .x0 = b → Sv E V m → Lt L m → okSs V ss = true →
-    T b (.block (stepsI ss)) m fun m' => Sv (evs h E ss) (outV V ss) m' ∧ Lt (ltV L ss) m' ∧ Kp stepR (wrSs ss) m m'
-  | [], _, _, _, _, _, hV, hL, _ => T.nil ⟨hV, hL, Kp.refl _ _ _⟩
+    T b (.block (stepsI ss)) m fun m' => Sv (evs h E ss) (outV V ss) m' ∧ Lt (ltV L ss) m' ∧ Kv stepR [OV] (wrSs ss) m m'
+  | [], _, _, _, _, _, hV, hL, _ => T.nil ⟨hV, hL, Kv.refl _ _ _ _⟩
   | s :: ss, E, V, L, m, h0, hV, hL, hs => by
     simp only [okSs, Bool.and_eq_true] at hs
     obtain ⟨⟨h1, h3⟩, h4⟩ := hs
-    show T b (.block ((s.ptrs ++ s.k.code) ++ stepsI ss)) m _
+    show T b (.block (stepIC s ++ stepsI ss)) m _
     exact T.app (T.mono (stepI_ok hq hh h0 hV h1 fun n hn => by simpa using List.all_eq_true.mp h3 n hn) fun m₁ ⟨q, k, l⟩ =>
       T.mono (stepsI_ok hq hh ss ((k.g _ (by decide)).trans h0) q (hL.step h1 k.w l) h4) fun m₂ ⟨q', l', k'⟩ =>
-        ⟨q', l', (k.mono (fun _ h => h) fun j hj => ⟨s, List.mem_cons_self, hj⟩).trans k' (fun _ h => h) fun j ⟨x, hx, hj⟩ => ⟨x, List.mem_cons_of_mem _ hx, hj⟩⟩)
+        ⟨q', l', (⟨k.g, k.v, fun j hj => k.w j fun c => hj ⟨s, List.mem_cons_self, c⟩⟩ : Kv stepR [OV] (wrSs (s :: ss)) m m₁).trans k'
+          (fun _ h => h) (fun _ h => h) fun j ⟨x, hx, hj⟩ => ⟨x, List.mem_cons_of_mem _ hx, hj⟩⟩)
 
 /-- The element in slot `n`. -/
 abbrev ev (q : Nat) [NeZero q] (m : M) (n : Nat) : Fin q := Fin.ofNat q (sl m n)
@@ -1307,19 +1345,19 @@ def Bd (V : List Nat) (m : M) : Prop := ∀ n ∈ V, n ≠ 8 → sl m n ≤ p
 
 theorem steps_lt (hq : q = p) {h : Fin q} (hh : 2 * h = 1) (ss : List Step) {V : List Nat} {m : M} (h0 : m.g .x0 = b) (hB : Bd V m)
     (hs : (V.all okN && okSs V ss) = true) :
-    T b (steps ss) m fun m' => Bd (outV V ss) m' ∧ (∀ n ∈ outV V ss, ev q m' n = evs h (ev q m) ss n) ∧ (∀ n ∈ ltV [] ss, sl m' n < p) ∧ Kp stepR (wrSs ss) m m' := by
+    T b (steps ss) m fun m' => Bd (outV V ss) m' ∧ (∀ n ∈ outV V ss, ev q m' n = evs h (ev q m) ss n) ∧ (∀ n ∈ ltV [] ss, sl m' n < p) ∧ Kv stepR [OV] (wrSs ss) m m' := by
   rw [Bool.and_eq_true] at hs
   exact T.mono (steps_ok hq hh ss h0 ⟨fun n hn => .inr (List.all_eq_true.mp hs.1 n hn), hB, fun _ _ => rfl⟩ (fun _ h => absurd h (by simp)) hs.2)
     fun m' ⟨q, l, k⟩ => ⟨q.le, q.el, fun n hn => (l n hn).2, k⟩
 
 theorem steps_ev (hq : q = p) {h : Fin q} (hh : 2 * h = 1) (ss : List Step) {V : List Nat} {m : M} (h0 : m.g .x0 = b) (hB : Bd V m)
     (hs : (V.all okN && okSs V ss) = true) :
-    T b (steps ss) m fun m' => Bd (outV V ss) m' ∧ (∀ n ∈ outV V ss, ev q m' n = evs h (ev q m) ss n) ∧ Kp stepR (wrSs ss) m m' :=
+    T b (steps ss) m fun m' => Bd (outV V ss) m' ∧ (∀ n ∈ outV V ss, ev q m' n = evs h (ev q m) ss n) ∧ Kv stepR [OV] (wrSs ss) m m' :=
   T.mono (steps_lt hq hh ss h0 hB hs) fun _ ⟨q, e, _, k⟩ => ⟨q, e, k⟩
 
 theorem stepsI_ev (hq : q = p) {h : Fin q} (hh : 2 * h = 1) (ss : List Step) {V : List Nat} {m : M} (h0 : m.g .x0 = b) (hB : Bd V m)
     (hs : (V.all okN && okSs V ss) = true) :
-    T b (.block (stepsI ss)) m fun m' => Bd (outV V ss) m' ∧ (∀ n ∈ outV V ss, ev q m' n = evs h (ev q m) ss n) ∧ Kp stepR (wrSs ss) m m' := by
+    T b (.block (stepsI ss)) m fun m' => Bd (outV V ss) m' ∧ (∀ n ∈ outV V ss, ev q m' n = evs h (ev q m) ss n) ∧ Kv stepR [OV] (wrSs ss) m m' := by
   rw [Bool.and_eq_true] at hs
   exact T.mono (stepsI_ok hq hh ss (L := []) h0 ⟨fun n hn => .inr (List.all_eq_true.mp hs.1 n hn), hB, fun _ _ => rfl⟩ (fun _ h => absurd h (by simp)) hs.2)
     fun m' ⟨q, _, k⟩ => ⟨q.le, q.el, k⟩
