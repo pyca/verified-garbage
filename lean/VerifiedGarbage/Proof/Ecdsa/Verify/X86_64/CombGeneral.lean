@@ -298,7 +298,7 @@ theorem pointsG_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {d : Comb
       · exact ⟨_, List.mem_singleton_self _, Nat.le_refl _, Nat.le_refl _⟩
       · exact ⟨_, List.mem_singleton_self _, Nat.zero_le _, by dsimp only; omega_arith⟩
   refine WP.seq (WP.mono (gMulG_ok' hc hC hd hW hs₁ F₁ (k := sv c base s U)
-    (fun t ht => b₁ t ht) hTb.1 hTb.2 hnc)
+    (fun t ht => b₁ t ht) hTb.1 hTb.2 hncP)
     fun s₂ ⟨K₂, U₂, M₂, L₂, q₂⟩ => ?_)
   obtain hs₂ := hs₁.of_keepRegs K₂ (rdi_not_powClob _)
   obtain F₂ := F₁.unch h7 hn fixedOk_gW U₂
