@@ -5,7 +5,7 @@
 // gives.
 
 vg_rsa_pkcs1_sign_precomputed_ifma512:
-	lea rsp, [rsp-152]
+	sub rsp, 152
 	mov rax, QWORD PTR [rsp+160]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+168]
@@ -43,7 +43,7 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 	lea rax, {vg_rsa_private_checked_precomputed_ifma512}
 	mov QWORD PTR [rsp+136], rax
 	call {vg_rsa_pkcs1_sign_precomputed_shared}
-	lea rsp, [rsp+152]
+	add rsp, 152
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -125,7 +125,7 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 	.p2align 6
 
 vg_rsa_pkcs1_sign_precomputed_ifma:
-	lea rsp, [rsp-152]
+	sub rsp, 152
 	mov rax, QWORD PTR [rsp+160]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+168]
@@ -163,7 +163,7 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 	lea rax, {vg_rsa_private_checked_precomputed_ifma}
 	mov QWORD PTR [rsp+136], rax
 	call {vg_rsa_pkcs1_sign_precomputed_shared}
-	lea rsp, [rsp+152]
+	add rsp, 152
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -245,7 +245,7 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 	.p2align 6
 
 vg_rsa_pkcs1_sign_precomputed_adx:
-	lea rsp, [rsp-152]
+	sub rsp, 152
 	mov rax, QWORD PTR [rsp+160]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+168]
@@ -283,7 +283,7 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 	lea rax, {vg_rsa_private_checked_precomputed_adx}
 	mov QWORD PTR [rsp+136], rax
 	call {vg_rsa_pkcs1_sign_precomputed_shared}
-	lea rsp, [rsp+152]
+	add rsp, 152
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -349,7 +349,7 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 	.p2align 6
 
 vg_rsa_pkcs1_sign_precomputed:
-	lea rsp, [rsp-152]
+	sub rsp, 152
 	mov rax, QWORD PTR [rsp+160]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+168]
@@ -387,7 +387,7 @@ vg_rsa_pkcs1_sign_precomputed:
 	lea rax, {vg_rsa_private_checked_precomputed}
 	mov QWORD PTR [rsp+136], rax
 	call {vg_rsa_pkcs1_sign_precomputed_shared}
-	lea rsp, [rsp+152]
+	add rsp, 152
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -468,7 +468,7 @@ vg_rsa_pkcs1_sign_precomputed:
 	.p2align 6
 
 vg_rsa_pkcs1_verify_precomputed_ifma:
-	lea rsp, [rsp-72]
+	sub rsp, 72
 	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+88]
@@ -486,7 +486,7 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 	lea rax, {vg_rsa_public_precomputed_checked_ifma}
 	mov QWORD PTR [rsp+56], rax
 	call {vg_rsa_pkcs1_verify_precomputed_shared}
-	lea rsp, [rsp+72]
+	add rsp, 72
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -547,7 +547,7 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 	.p2align 6
 
 vg_rsa_pkcs1_recover_precomputed_ifma:
-	lea rsp, [rsp-72]
+	sub rsp, 72
 	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+88]
@@ -565,7 +565,7 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 	lea rax, {vg_rsa_public_precomputed_checked_ifma}
 	mov QWORD PTR [rsp+56], rax
 	call {vg_rsa_pkcs1_recover_precomputed_shared}
-	lea rsp, [rsp+72]
+	add rsp, 72
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -626,7 +626,7 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 	.p2align 6
 
 vg_rsa_pkcs1_verify_precomputed_adx:
-	lea rsp, [rsp-72]
+	sub rsp, 72
 	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+88]
@@ -644,7 +644,7 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 	lea rax, {vg_rsa_public_precomputed_checked_adx}
 	mov QWORD PTR [rsp+56], rax
 	call {vg_rsa_pkcs1_verify_precomputed_shared}
-	lea rsp, [rsp+72]
+	add rsp, 72
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -690,7 +690,7 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 	.p2align 6
 
 vg_rsa_pkcs1_recover_precomputed_adx:
-	lea rsp, [rsp-72]
+	sub rsp, 72
 	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+88]
@@ -708,7 +708,7 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 	lea rax, {vg_rsa_public_precomputed_checked_adx}
 	mov QWORD PTR [rsp+56], rax
 	call {vg_rsa_pkcs1_recover_precomputed_shared}
-	lea rsp, [rsp+72]
+	add rsp, 72
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -754,7 +754,7 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 	.p2align 6
 
 vg_rsa_pkcs1_verify_precomputed:
-	lea rsp, [rsp-72]
+	sub rsp, 72
 	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+88]
@@ -772,7 +772,7 @@ vg_rsa_pkcs1_verify_precomputed:
 	lea rax, {vg_rsa_public_precomputed_checked}
 	mov QWORD PTR [rsp+56], rax
 	call {vg_rsa_pkcs1_verify_precomputed_shared}
-	lea rsp, [rsp+72]
+	add rsp, 72
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -818,7 +818,7 @@ vg_rsa_pkcs1_verify_precomputed:
 	.p2align 6
 
 vg_rsa_pkcs1_recover_precomputed:
-	lea rsp, [rsp-72]
+	sub rsp, 72
 	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+88]
@@ -836,7 +836,7 @@ vg_rsa_pkcs1_recover_precomputed:
 	lea rax, {vg_rsa_public_precomputed_checked}
 	mov QWORD PTR [rsp+56], rax
 	call {vg_rsa_pkcs1_recover_precomputed_shared}
-	lea rsp, [rsp+72]
+	add rsp, 72
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

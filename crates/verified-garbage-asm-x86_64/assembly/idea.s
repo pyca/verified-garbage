@@ -635,7 +635,7 @@ vg_idea_invert_key:
 	.p2align 6
 
 vg_idea_ecb:
-	lea rsp, [rsp-24]
+	sub rsp, 24
 	mov rcx, rsp
 	add rcx, 8
 	test rdx, rdx
@@ -1507,7 +1507,7 @@ vg_idea_ecb:
 	mov rbx, QWORD PTR [rcx]
 	mov rbp, QWORD PTR [rcx+8]
 20:
-	lea rsp, [rsp+24]
+	add rsp, 24
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

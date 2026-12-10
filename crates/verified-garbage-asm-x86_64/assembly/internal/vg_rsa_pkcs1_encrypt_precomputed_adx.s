@@ -5,7 +5,7 @@
 // gives.
 
 vg_rsa_pkcs1_encrypt_precomputed_adx:
-	lea rsp, [rsp-1112]
+	sub rsp, 1112
 	mov r10, QWORD PTR [rsp+1152]
 	mov r11, QWORD PTR [rsp+1160]
 	mov rsi, QWORD PTR [rsp+1136]
@@ -84,6 +84,6 @@ vg_rsa_pkcs1_encrypt_precomputed_adx:
 	cmp r10, rcx
 	jne 24b
 	mov rax, r11
-	lea rsp, [rsp+1112]
+	add rsp, 1112
 	ret
 	.p2align 6

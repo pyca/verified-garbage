@@ -5,7 +5,7 @@
 // gives.
 
 vg_cmac_triple_des_stream_init:
-	lea rsp, [rsp-128]
+	add rsp, -128
 	mov rcx, rsp
 	add rcx, 8
 	xor eax, eax
@@ -2980,7 +2980,7 @@ vg_cmac_triple_des_stream_init:
 	mov r13, QWORD PTR [r15+72]
 	mov r14, QWORD PTR [r15+80]
 	mov r15, QWORD PTR [r15+88]
-	lea rsp, [rsp+128]
+	sub rsp, -128
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3023,7 +3023,7 @@ vg_cmac_triple_des_stream_init:
 	.p2align 6
 
 vg_cmac_triple_des_absorb:
-	lea rsp, [rsp-168]
+	sub rsp, 168
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+120], rbx
@@ -3184,7 +3184,7 @@ vg_cmac_triple_des_absorb:
 	mov r13, QWORD PTR [r15+136]
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
-	lea rsp, [rsp+168]
+	add rsp, 168
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3229,7 +3229,7 @@ vg_cmac_triple_des_absorb:
 	.p2align 6
 
 vg_cmac_triple_des_finish:
-	lea rsp, [rsp-128]
+	add rsp, -128
 	mov rcx, rsp
 	add rcx, 8
 	mov rax, QWORD PTR [rdi+400]
@@ -3288,7 +3288,7 @@ vg_cmac_triple_des_finish:
 	mov r13, QWORD PTR [r15+72]
 	mov r14, QWORD PTR [r15+80]
 	mov r15, QWORD PTR [r15+88]
-	lea rsp, [rsp+128]
+	sub rsp, -128
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

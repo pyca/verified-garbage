@@ -5,7 +5,7 @@
 // gives.
 
 vg_sha3_224_update_avx512:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -75,7 +75,7 @@ vg_sha3_224_update_avx512:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+648]
+	add rsp, 648
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -129,7 +129,7 @@ vg_sha3_224_update_avx512:
 	.p2align 6
 
 vg_sha3_224_finalize_avx512:
-	lea rsp, [rsp-664]
+	sub rsp, 664
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+640], r12
@@ -151,7 +151,7 @@ vg_sha3_224_finalize_avx512:
 	mov DWORD PTR [rbp+24], eax
 	mov rbp, QWORD PTR [r12+648]
 	mov r12, QWORD PTR [r12+640]
-	lea rsp, [rsp+664]
+	add rsp, 664
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -207,7 +207,7 @@ vg_sha3_224_finalize_avx512:
 	.p2align 6
 
 vg_sha3_256_update_avx512:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -277,7 +277,7 @@ vg_sha3_256_update_avx512:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+648]
+	add rsp, 648
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -331,7 +331,7 @@ vg_sha3_256_update_avx512:
 	.p2align 6
 
 vg_sha3_256_finalize_avx512:
-	lea rsp, [rsp-664]
+	sub rsp, 664
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+640], r12
@@ -353,7 +353,7 @@ vg_sha3_256_finalize_avx512:
 	mov QWORD PTR [rbp+24], rax
 	mov rbp, QWORD PTR [r12+648]
 	mov r12, QWORD PTR [r12+640]
-	lea rsp, [rsp+664]
+	add rsp, 664
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -409,7 +409,7 @@ vg_sha3_256_finalize_avx512:
 	.p2align 6
 
 vg_sha3_384_update_avx512:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -479,7 +479,7 @@ vg_sha3_384_update_avx512:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+648]
+	add rsp, 648
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -533,7 +533,7 @@ vg_sha3_384_update_avx512:
 	.p2align 6
 
 vg_sha3_384_finalize_avx512:
-	lea rsp, [rsp-664]
+	sub rsp, 664
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+640], r12
@@ -559,7 +559,7 @@ vg_sha3_384_finalize_avx512:
 	mov QWORD PTR [rbp+40], rax
 	mov rbp, QWORD PTR [r12+648]
 	mov r12, QWORD PTR [r12+640]
-	lea rsp, [rsp+664]
+	add rsp, 664
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -615,7 +615,7 @@ vg_sha3_384_finalize_avx512:
 	.p2align 6
 
 vg_sha3_512_update_avx512:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -685,7 +685,7 @@ vg_sha3_512_update_avx512:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+648]
+	add rsp, 648
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -739,7 +739,7 @@ vg_sha3_512_update_avx512:
 	.p2align 6
 
 vg_sha3_512_finalize_avx512:
-	lea rsp, [rsp-664]
+	sub rsp, 664
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+640], r12
@@ -769,7 +769,7 @@ vg_sha3_512_finalize_avx512:
 	mov QWORD PTR [rbp+56], rax
 	mov rbp, QWORD PTR [r12+648]
 	mov r12, QWORD PTR [r12+640]
-	lea rsp, [rsp+664]
+	add rsp, 664
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -825,7 +825,7 @@ vg_sha3_512_finalize_avx512:
 	.p2align 6
 
 vg_shake128_update_avx512:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -895,7 +895,7 @@ vg_shake128_update_avx512:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+648]
+	add rsp, 648
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -949,7 +949,7 @@ vg_shake128_update_avx512:
 	.p2align 6
 
 vg_shake128_finalize_avx512:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov rdx, rsp
 	add rdx, 8
 	mov r8, rdx
@@ -964,7 +964,7 @@ vg_shake128_finalize_avx512:
 	mov BYTE PTR [rdi+rsi*1-1], al
 	mov rsi, r8
 	call {vg_keccak_f1600_avx512}
-	lea rsp, [rsp+648]
+	add rsp, 648
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1019,7 +1019,7 @@ vg_shake128_finalize_avx512:
 	.p2align 6
 
 vg_shake128_squeeze_avx512:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -1084,7 +1084,7 @@ vg_shake128_squeeze_avx512:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+648]
+	add rsp, 648
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1138,7 +1138,7 @@ vg_shake128_squeeze_avx512:
 	.p2align 6
 
 vg_shake256_finalize_avx512:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov rdx, rsp
 	add rdx, 8
 	mov r8, rdx
@@ -1153,7 +1153,7 @@ vg_shake256_finalize_avx512:
 	mov BYTE PTR [rdi+rsi*1-1], al
 	mov rsi, r8
 	call {vg_keccak_f1600_avx512}
-	lea rsp, [rsp+648]
+	add rsp, 648
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1208,7 +1208,7 @@ vg_shake256_finalize_avx512:
 	.p2align 6
 
 vg_shake256_squeeze_avx512:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -1273,7 +1273,7 @@ vg_shake256_squeeze_avx512:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+648]
+	add rsp, 648
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1327,7 +1327,7 @@ vg_shake256_squeeze_avx512:
 	.p2align 6
 
 vg_sha3_224_update:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -1397,7 +1397,7 @@ vg_sha3_224_update:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+648]
+	add rsp, 648
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1471,7 +1471,7 @@ vg_sha3_224_update:
 	.p2align 6
 
 vg_sha3_224_finalize:
-	lea rsp, [rsp-664]
+	sub rsp, 664
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+640], r12
@@ -1493,7 +1493,7 @@ vg_sha3_224_finalize:
 	mov DWORD PTR [rbp+24], eax
 	mov rbp, QWORD PTR [r12+648]
 	mov r12, QWORD PTR [r12+640]
-	lea rsp, [rsp+664]
+	add rsp, 664
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1570,7 +1570,7 @@ vg_sha3_224_finalize:
 	.p2align 6
 
 vg_sha3_256_update:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -1640,7 +1640,7 @@ vg_sha3_256_update:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+648]
+	add rsp, 648
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1714,7 +1714,7 @@ vg_sha3_256_update:
 	.p2align 6
 
 vg_sha3_256_finalize:
-	lea rsp, [rsp-664]
+	sub rsp, 664
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+640], r12
@@ -1736,7 +1736,7 @@ vg_sha3_256_finalize:
 	mov QWORD PTR [rbp+24], rax
 	mov rbp, QWORD PTR [r12+648]
 	mov r12, QWORD PTR [r12+640]
-	lea rsp, [rsp+664]
+	add rsp, 664
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1813,7 +1813,7 @@ vg_sha3_256_finalize:
 	.p2align 6
 
 vg_sha3_384_update:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -1883,7 +1883,7 @@ vg_sha3_384_update:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+648]
+	add rsp, 648
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1957,7 +1957,7 @@ vg_sha3_384_update:
 	.p2align 6
 
 vg_sha3_384_finalize:
-	lea rsp, [rsp-664]
+	sub rsp, 664
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+640], r12
@@ -1983,7 +1983,7 @@ vg_sha3_384_finalize:
 	mov QWORD PTR [rbp+40], rax
 	mov rbp, QWORD PTR [r12+648]
 	mov r12, QWORD PTR [r12+640]
-	lea rsp, [rsp+664]
+	add rsp, 664
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2060,7 +2060,7 @@ vg_sha3_384_finalize:
 	.p2align 6
 
 vg_sha3_512_update:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -2130,7 +2130,7 @@ vg_sha3_512_update:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+648]
+	add rsp, 648
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2204,7 +2204,7 @@ vg_sha3_512_update:
 	.p2align 6
 
 vg_sha3_512_finalize:
-	lea rsp, [rsp-664]
+	sub rsp, 664
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+640], r12
@@ -2234,7 +2234,7 @@ vg_sha3_512_finalize:
 	mov QWORD PTR [rbp+56], rax
 	mov rbp, QWORD PTR [r12+648]
 	mov r12, QWORD PTR [r12+640]
-	lea rsp, [rsp+664]
+	add rsp, 664
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2311,7 +2311,7 @@ vg_sha3_512_finalize:
 	.p2align 6
 
 vg_shake128_update:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -2381,7 +2381,7 @@ vg_shake128_update:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+648]
+	add rsp, 648
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2455,7 +2455,7 @@ vg_shake128_update:
 	.p2align 6
 
 vg_shake128_finalize:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov rdx, rsp
 	add rdx, 8
 	mov r8, rdx
@@ -2470,7 +2470,7 @@ vg_shake128_finalize:
 	mov BYTE PTR [rdi+rsi*1-1], al
 	mov rsi, r8
 	call {vg_keccak_f1600}
-	lea rsp, [rsp+648]
+	add rsp, 648
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2530,7 +2530,7 @@ vg_shake128_finalize:
 	.p2align 6
 
 vg_shake128_squeeze:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -2595,7 +2595,7 @@ vg_shake128_squeeze:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+648]
+	add rsp, 648
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2669,7 +2669,7 @@ vg_shake128_squeeze:
 	.p2align 6
 
 vg_shake256_finalize:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov rdx, rsp
 	add rdx, 8
 	mov r8, rdx
@@ -2684,7 +2684,7 @@ vg_shake256_finalize:
 	mov BYTE PTR [rdi+rsi*1-1], al
 	mov rsi, r8
 	call {vg_keccak_f1600}
-	lea rsp, [rsp+648]
+	add rsp, 648
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2744,7 +2744,7 @@ vg_shake256_finalize:
 	.p2align 6
 
 vg_shake256_squeeze:
-	lea rsp, [rsp-648]
+	sub rsp, 648
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -2809,7 +2809,7 @@ vg_shake256_squeeze:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+648]
+	add rsp, 648
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

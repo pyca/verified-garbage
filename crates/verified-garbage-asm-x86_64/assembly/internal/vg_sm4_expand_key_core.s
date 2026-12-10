@@ -5,7 +5,7 @@
 // gives.
 
 vg_sm4_expand_key_core:
-	lea rsp, [rsp-3144]
+	sub rsp, 3144
 	mov rdx, rsp
 	add rdx, 8
 	mov r9, rdx
@@ -4093,6 +4093,6 @@ vg_sm4_expand_key_core:
 	mov r13, QWORD PTR [r9+3096]
 	mov r14, QWORD PTR [r9+3104]
 	mov r15, QWORD PTR [r9+3112]
-	lea rsp, [rsp+3144]
+	add rsp, 3144
 	ret
 	.p2align 6

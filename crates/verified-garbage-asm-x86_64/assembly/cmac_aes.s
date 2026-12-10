@@ -5,7 +5,7 @@
 // gives.
 
 vg_cmac_aes_absorb_aesni:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov r9, rsp
 	add r9, 8
 	sub r9, 2176
@@ -104,7 +104,7 @@ vg_cmac_aes_absorb_aesni:
 	mov r13, QWORD PTR [r15+2200]
 	mov r14, QWORD PTR [r15+2208]
 	mov r15, QWORD PTR [r15+2216]
-	lea rsp, [rsp+56]
+	add rsp, 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -143,7 +143,7 @@ vg_cmac_aes_absorb_aesni:
 	.p2align 6
 
 vg_cmac_aes_absorb:
-	lea rsp, [rsp-1800]
+	sub rsp, 1800
 	mov r9, rsp
 	add r9, 8
 	sub r9, 512
@@ -242,7 +242,7 @@ vg_cmac_aes_absorb:
 	mov r13, QWORD PTR [r15+2200]
 	mov r14, QWORD PTR [r15+2208]
 	mov r15, QWORD PTR [r15+2216]
-	lea rsp, [rsp+1800]
+	add rsp, 1800
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -286,7 +286,7 @@ vg_cmac_aes_absorb:
 	.p2align 6
 
 vg_cmac_aes_init_vaes:
-	lea rsp, [rsp-168]
+	sub rsp, 168
 	mov rcx, rsp
 	add rcx, 8
 	sub rcx, 2048
@@ -314,7 +314,7 @@ vg_cmac_aes_init_vaes:
 	mov rbx, QWORD PTR [rbp+2176]
 	mov r12, QWORD PTR [rbp+2192]
 	mov rbp, QWORD PTR [rbp+2184]
-	lea rsp, [rsp+168]
+	add rsp, 168
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -355,7 +355,7 @@ vg_cmac_aes_init_vaes:
 	.p2align 6
 
 vg_cmac_aes_finish_vaes:
-	lea rsp, [rsp-24]
+	sub rsp, 24
 	mov r8, rsp
 	add r8, 8
 	mov rax, QWORD PTR [rdi+272]
@@ -375,7 +375,7 @@ vg_cmac_aes_finish_vaes:
 	add r8, 1
 20:
 	call {vg_cmac_aes_finalize_vaes}
-	lea rsp, [rsp+24]
+	add rsp, 24
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -411,7 +411,7 @@ vg_cmac_aes_finish_vaes:
 	.p2align 6
 
 vg_cmac_aes_init_aesni:
-	lea rsp, [rsp-168]
+	sub rsp, 168
 	mov rcx, rsp
 	add rcx, 8
 	sub rcx, 2048
@@ -439,7 +439,7 @@ vg_cmac_aes_init_aesni:
 	mov rbx, QWORD PTR [rbp+2176]
 	mov r12, QWORD PTR [rbp+2192]
 	mov rbp, QWORD PTR [rbp+2184]
-	lea rsp, [rsp+168]
+	add rsp, 168
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -485,7 +485,7 @@ vg_cmac_aes_init_aesni:
 	.p2align 6
 
 vg_cmac_aes_finish_aesni:
-	lea rsp, [rsp-24]
+	sub rsp, 24
 	mov r8, rsp
 	add r8, 8
 	mov rax, QWORD PTR [rdi+272]
@@ -505,7 +505,7 @@ vg_cmac_aes_finish_aesni:
 	add r8, 1
 20:
 	call {vg_cmac_aes_finalize_aesni}
-	lea rsp, [rsp+24]
+	add rsp, 24
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -542,7 +542,7 @@ vg_cmac_aes_finish_aesni:
 	.p2align 6
 
 vg_cmac_aes_init:
-	lea rsp, [rsp-1800]
+	sub rsp, 1800
 	mov rcx, rsp
 	add rcx, 8
 	sub rcx, 512
@@ -571,7 +571,7 @@ vg_cmac_aes_init:
 	mov rbx, QWORD PTR [rbp+2176]
 	mov r12, QWORD PTR [rbp+2192]
 	mov rbp, QWORD PTR [rbp+2184]
-	lea rsp, [rsp+1800]
+	add rsp, 1800
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -615,7 +615,7 @@ vg_cmac_aes_init:
 	.p2align 6
 
 vg_cmac_aes_finish:
-	lea rsp, [rsp-1800]
+	sub rsp, 1800
 	mov r8, rsp
 	add r8, 8
 	sub r8, 512
@@ -635,7 +635,7 @@ vg_cmac_aes_finish:
 	add r8, 1
 20:
 	call {vg_cmac_aes_finalize}
-	lea rsp, [rsp+1800]
+	add rsp, 1800
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

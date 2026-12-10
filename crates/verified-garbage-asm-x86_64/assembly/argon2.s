@@ -5,7 +5,7 @@
 // gives.
 
 vg_argon2_blake2b_avx512_g_avx512:
-	lea rsp, [rsp-136]
+	sub rsp, 136
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+152]
@@ -39,7 +39,7 @@ vg_argon2_blake2b_avx512_g_avx512:
 	lea rax, {vg_blake2b_finalize_scratch_avx512}
 	mov QWORD PTR [rsp+120], rax
 	call {vg_argon2_shared}
-	lea rsp, [rsp+136]
+	add rsp, 136
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -89,7 +89,7 @@ vg_argon2_blake2b_avx512_g_avx512:
 	.p2align 6
 
 vg_argon2_blake2b_avx2_g_avx512:
-	lea rsp, [rsp-136]
+	sub rsp, 136
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+152]
@@ -123,7 +123,7 @@ vg_argon2_blake2b_avx2_g_avx512:
 	lea rax, {vg_blake2b_finalize_scratch_avx2}
 	mov QWORD PTR [rsp+120], rax
 	call {vg_argon2_shared}
-	lea rsp, [rsp+136]
+	add rsp, 136
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -173,7 +173,7 @@ vg_argon2_blake2b_avx2_g_avx512:
 	.p2align 6
 
 vg_argon2_blake2b_avx2_g_avx2:
-	lea rsp, [rsp-136]
+	sub rsp, 136
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+152]
@@ -207,7 +207,7 @@ vg_argon2_blake2b_avx2_g_avx2:
 	lea rax, {vg_blake2b_finalize_scratch_avx2}
 	mov QWORD PTR [rsp+120], rax
 	call {vg_argon2_shared}
-	lea rsp, [rsp+136]
+	add rsp, 136
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -257,7 +257,7 @@ vg_argon2_blake2b_avx2_g_avx2:
 	.p2align 6
 
 vg_argon2:
-	lea rsp, [rsp-136]
+	sub rsp, 136
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+152]
@@ -291,7 +291,7 @@ vg_argon2:
 	lea rax, {vg_blake2b_finalize_scratch}
 	mov QWORD PTR [rsp+120], rax
 	call {vg_argon2_shared}
-	lea rsp, [rsp+136]
+	add rsp, 136
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

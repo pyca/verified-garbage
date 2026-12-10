@@ -5,7 +5,7 @@
 // gives.
 
 vg_dsa_sign_prevalidated_adx:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -21,6 +21,6 @@ vg_dsa_sign_prevalidated_adx:
 	lea rax, {vg_rsa_lazy_mont_mul_adx}
 	mov QWORD PTR [rsp+48], rax
 	call {vg_dsa_sign_prevalidated_shared}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	ret
 	.p2align 6

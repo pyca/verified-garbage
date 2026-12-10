@@ -5,7 +5,7 @@
 // gives.
 
 vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	mov rax, QWORD PTR [rsp+784]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+792]
@@ -1029,7 +1029,7 @@ vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+776]
+	add rsp, 776
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1089,7 +1089,7 @@ vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
 	.p2align 6
 
 vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	mov rax, QWORD PTR [rsp+784]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+792]
@@ -2497,7 +2497,7 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+776]
+	add rsp, 776
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2588,7 +2588,7 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 	.p2align 6
 
 vg_aes_gcm_siv_seal_aesni_pclmul_avx:
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	mov rax, QWORD PTR [rsp+784]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+792]
@@ -3744,7 +3744,7 @@ vg_aes_gcm_siv_seal_aesni_pclmul_avx:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+776]
+	add rsp, 776
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -3804,7 +3804,7 @@ vg_aes_gcm_siv_seal_aesni_pclmul_avx:
 	.p2align 6
 
 vg_aes_gcm_siv_open_aesni_pclmul_avx:
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	mov rax, QWORD PTR [rsp+784]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+792]
@@ -5575,7 +5575,7 @@ vg_aes_gcm_siv_open_aesni_pclmul_avx:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+776]
+	add rsp, 776
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -5666,7 +5666,7 @@ vg_aes_gcm_siv_open_aesni_pclmul_avx:
 	.p2align 6
 
 vg_aes_gcm_siv_seal_aesni_pclmul:
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	mov rax, QWORD PTR [rsp+784]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+792]
@@ -5814,7 +5814,7 @@ vg_aes_gcm_siv_seal_aesni_pclmul:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+776]
+	add rsp, 776
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -5898,7 +5898,7 @@ vg_aes_gcm_siv_seal_aesni_pclmul:
 	.p2align 6
 
 vg_aes_gcm_siv_open_aesni_pclmul:
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	mov rax, QWORD PTR [rsp+784]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+792]
@@ -6060,7 +6060,7 @@ vg_aes_gcm_siv_open_aesni_pclmul:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+776]
+	add rsp, 776
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -6179,7 +6179,7 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	or rax, r8
 	cmp rax, 128
 	jae 20f
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -6757,7 +6757,7 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 21:
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -6800,7 +6800,7 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	xor r10d, r10d
 	ret
 20:
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -7558,7 +7558,7 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 	jmp 21b
 	.p2align 6
 
@@ -7567,7 +7567,7 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	or rax, r8
 	cmp rax, 128
 	jae 20f
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -8184,7 +8184,7 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 21:
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -8227,7 +8227,7 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	xor r10d, r10d
 	ret
 20:
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -9024,12 +9024,12 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 	jmp 21b
 	.p2align 6
 
 vg_aes_gcm_siv_seal_aesni:
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -9607,7 +9607,7 @@ vg_aes_gcm_siv_seal_aesni:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -9651,7 +9651,7 @@ vg_aes_gcm_siv_seal_aesni:
 	.p2align 6
 
 vg_aes_gcm_siv_open_aesni:
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -10268,7 +10268,7 @@ vg_aes_gcm_siv_open_aesni:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -10316,7 +10316,7 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	or rax, r8
 	cmp rax, 128
 	jae 20f
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -10894,7 +10894,7 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 21:
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -10937,7 +10937,7 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	xor r10d, r10d
 	ret
 20:
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -11695,7 +11695,7 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 	jmp 21b
 	.p2align 6
 
@@ -11704,7 +11704,7 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	or rax, r8
 	cmp rax, 128
 	jae 20f
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -12321,7 +12321,7 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 21:
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -12364,7 +12364,7 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	xor r10d, r10d
 	ret
 20:
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -13161,12 +13161,12 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 	jmp 21b
 	.p2align 6
 
 vg_aes_gcm_siv_seal_pclmul:
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -13744,7 +13744,7 @@ vg_aes_gcm_siv_seal_pclmul:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -13788,7 +13788,7 @@ vg_aes_gcm_siv_seal_pclmul:
 	.p2align 6
 
 vg_aes_gcm_siv_open_pclmul:
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -14405,7 +14405,7 @@ vg_aes_gcm_siv_open_pclmul:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -14453,7 +14453,7 @@ vg_aes_gcm_siv_seal_avx2:
 	or rax, r8
 	cmp rax, 128
 	jae 20f
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -15031,7 +15031,7 @@ vg_aes_gcm_siv_seal_avx2:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 21:
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -15074,7 +15074,7 @@ vg_aes_gcm_siv_seal_avx2:
 	xor r10d, r10d
 	ret
 20:
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -15832,7 +15832,7 @@ vg_aes_gcm_siv_seal_avx2:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 	jmp 21b
 	.p2align 6
 
@@ -15841,7 +15841,7 @@ vg_aes_gcm_siv_open_avx2:
 	or rax, r8
 	cmp rax, 128
 	jae 20f
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -16458,7 +16458,7 @@ vg_aes_gcm_siv_open_avx2:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 21:
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -16501,7 +16501,7 @@ vg_aes_gcm_siv_open_avx2:
 	xor r10d, r10d
 	ret
 20:
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -17298,12 +17298,12 @@ vg_aes_gcm_siv_open_avx2:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 	jmp 21b
 	.p2align 6
 
 vg_aes_gcm_siv_seal:
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -17881,7 +17881,7 @@ vg_aes_gcm_siv_seal:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -17925,7 +17925,7 @@ vg_aes_gcm_siv_seal:
 	.p2align 6
 
 vg_aes_gcm_siv_open:
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+3864]
@@ -18542,7 +18542,7 @@ vg_aes_gcm_siv_open:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+3848]
+	add rsp, 3848
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

@@ -5,7 +5,7 @@
 // gives.
 
 vg_pbkdf2_hmac_md5:
-	lea rsp, [rsp-792]
+	sub rsp, 792
 	mov rax, QWORD PTR [rsp+800]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -152,7 +152,7 @@ vg_pbkdf2_hmac_md5:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+792]
+	add rsp, 792
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

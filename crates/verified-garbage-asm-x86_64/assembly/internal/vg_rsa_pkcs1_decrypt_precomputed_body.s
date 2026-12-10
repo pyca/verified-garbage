@@ -5,7 +5,7 @@
 // gives.
 
 vg_rsa_pkcs1_decrypt_precomputed_body:
-	lea rsp, [rsp-216]
+	sub rsp, 216
 	mov QWORD PTR [rsp+112], rdi
 	mov QWORD PTR [rsp+120], rdx
 	mov QWORD PTR [rsp+128], rcx
@@ -371,6 +371,6 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	cmp rcx, r9
 	jne 27b
 	mov rax, QWORD PTR [rsp+192]
-	lea rsp, [rsp+216]
+	add rsp, 216
 	ret
 	.p2align 6

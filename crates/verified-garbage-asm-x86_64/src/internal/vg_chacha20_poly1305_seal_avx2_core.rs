@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_seal_avx2_core() {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJPhIi0QkEEiJBCQ="
+        r#".base64 "SIPsCEiLRCQQSIkEJA=="
 call {vg_chacha20_poly1305_seal_body_avx2}
-.base64 "SI1kJAjD"
+.base64 "SIPECMM="
 .p2align 6"#,
         vg_chacha20_poly1305_seal_body_avx2 = sym crate::chacha20::vg_chacha20_poly1305_seal_body_avx2::vg_chacha20_poly1305_seal_body_avx2,
     )

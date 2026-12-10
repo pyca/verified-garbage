@@ -7,7 +7,7 @@
 vg_hmac_sha224_init_shani:
 	cmp rcx, 65
 	jae 20f
-	lea rsp, [rsp-104]
+	sub rsp, 104
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+48], rbx
@@ -97,7 +97,7 @@ vg_hmac_sha224_init_shani:
 	mov r13, QWORD PTR [r15+72]
 	mov r14, QWORD PTR [r15+80]
 	mov r15, QWORD PTR [r15+88]
-	lea rsp, [rsp+104]
+	add rsp, 104
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -138,7 +138,7 @@ vg_hmac_sha224_init_shani:
 21:
 	ret
 20:
-	lea rsp, [rsp-920]
+	sub rsp, 920
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+144], rbx
@@ -189,7 +189,7 @@ vg_hmac_sha224_init_shani:
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
-	lea rsp, [rsp+920]
+	add rsp, 920
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -285,7 +285,7 @@ vg_hmac_sha224_init_shani:
 vg_hmac_sha224_init_avx2:
 	cmp rcx, 65
 	jae 20f
-	lea rsp, [rsp-664]
+	sub rsp, 664
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+608], rbx
@@ -375,7 +375,7 @@ vg_hmac_sha224_init_avx2:
 	mov r13, QWORD PTR [r15+632]
 	mov r14, QWORD PTR [r15+640]
 	mov r15, QWORD PTR [r15+648]
-	lea rsp, [rsp+664]
+	add rsp, 664
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -430,7 +430,7 @@ vg_hmac_sha224_init_avx2:
 21:
 	ret
 20:
-	lea rsp, [rsp-1480]
+	sub rsp, 1480
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+704], rbx
@@ -481,7 +481,7 @@ vg_hmac_sha224_init_avx2:
 	mov r13, QWORD PTR [r15+728]
 	mov r14, QWORD PTR [r15+736]
 	mov r15, QWORD PTR [r15+744]
-	lea rsp, [rsp+1480]
+	add rsp, 1480
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -530,7 +530,7 @@ vg_hmac_sha224_init_avx2:
 vg_hmac_sha224_init:
 	cmp rcx, 65
 	jae 20f
-	lea rsp, [rsp-216]
+	sub rsp, 216
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+160], rbx
@@ -620,7 +620,7 @@ vg_hmac_sha224_init:
 	mov r13, QWORD PTR [r15+184]
 	mov r14, QWORD PTR [r15+192]
 	mov r15, QWORD PTR [r15+200]
-	lea rsp, [rsp+216]
+	add rsp, 216
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -668,7 +668,7 @@ vg_hmac_sha224_init:
 21:
 	ret
 20:
-	lea rsp, [rsp-1032]
+	sub rsp, 1032
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+256], rbx
@@ -719,7 +719,7 @@ vg_hmac_sha224_init:
 	mov r13, QWORD PTR [r15+280]
 	mov r14, QWORD PTR [r15+288]
 	mov r15, QWORD PTR [r15+296]
-	lea rsp, [rsp+1032]
+	add rsp, 1032
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -764,7 +764,7 @@ vg_hmac_sha224_init:
 	.p2align 6
 
 vg_hmac_sha224_finalize_shani:
-	lea rsp, [rsp-152]
+	sub rsp, 152
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+48], rbx
@@ -881,7 +881,7 @@ vg_hmac_sha224_finalize_shani:
 	mov r13, QWORD PTR [r15+72]
 	mov r14, QWORD PTR [r15+80]
 	mov r15, QWORD PTR [r15+88]
-	lea rsp, [rsp+152]
+	add rsp, 152
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -918,7 +918,7 @@ vg_hmac_sha224_finalize_shani:
 	.p2align 6
 
 vg_hmac_sha224_finalize_avx2:
-	lea rsp, [rsp-712]
+	sub rsp, 712
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+608], rbx
@@ -1035,7 +1035,7 @@ vg_hmac_sha224_finalize_avx2:
 	mov r13, QWORD PTR [r15+632]
 	mov r14, QWORD PTR [r15+640]
 	mov r15, QWORD PTR [r15+648]
-	lea rsp, [rsp+712]
+	add rsp, 712
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1088,7 +1088,7 @@ vg_hmac_sha224_finalize_avx2:
 	.p2align 6
 
 vg_hmac_sha224_finalize:
-	lea rsp, [rsp-264]
+	sub rsp, 264
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+160], rbx
@@ -1205,7 +1205,7 @@ vg_hmac_sha224_finalize:
 	mov r13, QWORD PTR [r15+184]
 	mov r14, QWORD PTR [r15+192]
 	mov r15, QWORD PTR [r15+200]
-	lea rsp, [rsp+264]
+	add rsp, 264
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

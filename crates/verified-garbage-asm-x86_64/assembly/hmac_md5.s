@@ -7,7 +7,7 @@
 vg_hmac_md5_init:
 	cmp rcx, 65
 	jae 20f
-	lea rsp, [rsp-104]
+	sub rsp, 104
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+48], rbx
@@ -97,7 +97,7 @@ vg_hmac_md5_init:
 	mov r13, QWORD PTR [r15+72]
 	mov r14, QWORD PTR [r15+80]
 	mov r15, QWORD PTR [r15+88]
-	lea rsp, [rsp+104]
+	add rsp, 104
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -138,7 +138,7 @@ vg_hmac_md5_init:
 21:
 	ret
 20:
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+128], rbx
@@ -189,7 +189,7 @@ vg_hmac_md5_init:
 	mov r13, QWORD PTR [r15+152]
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
-	lea rsp, [rsp+776]
+	add rsp, 776
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -274,7 +274,7 @@ vg_hmac_md5_init:
 	.p2align 6
 
 vg_hmac_md5_finalize:
-	lea rsp, [rsp-136]
+	sub rsp, 136
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+48], rbx
@@ -350,7 +350,7 @@ vg_hmac_md5_finalize:
 	mov r13, QWORD PTR [r15+72]
 	mov r14, QWORD PTR [r15+80]
 	mov r15, QWORD PTR [r15+88]
-	lea rsp, [rsp+136]
+	add rsp, 136
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

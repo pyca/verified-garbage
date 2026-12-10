@@ -5,7 +5,7 @@
 // gives.
 
 vg_camellia_ctr:
-	lea rsp, [rsp-3280]
+	sub rsp, 3280
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -160,7 +160,7 @@ vg_camellia_ctr:
 	mov r13, QWORD PTR [r9+3232]
 	mov r14, QWORD PTR [r9+3240]
 	mov r15, QWORD PTR [r9+3248]
-	lea rsp, [rsp+3280]
+	add rsp, 3280
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -204,7 +204,7 @@ vg_camellia_ctr:
 	.p2align 6
 
 vg_camellia_ctr_final:
-	lea rsp, [rsp-72]
+	sub rsp, 72
 	mov r9, rsp
 	add r9, 8
 	mov rax, r9
@@ -257,7 +257,7 @@ vg_camellia_ctr_final:
 	mov r13, QWORD PTR [rax+24]
 	mov r14, QWORD PTR [rax+32]
 	mov r15, QWORD PTR [rax+40]
-	lea rsp, [rsp+72]
+	add rsp, 72
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

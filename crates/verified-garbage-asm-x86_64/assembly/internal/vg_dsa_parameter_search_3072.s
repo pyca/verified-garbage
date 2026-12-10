@@ -5,15 +5,15 @@
 // gives.
 
 vg_dsa_parameter_search_3072:
-	lea rsp, [rsp-48]
+	sub rsp, 48
 	mov QWORD PTR [rsp], rbx
 	mov QWORD PTR [rsp+8], rbp
 	mov QWORD PTR [rsp+16], r12
 	mov QWORD PTR [rsp+24], r13
 	mov QWORD PTR [rsp+32], r14
 	mov QWORD PTR [rsp+40], r15
-	lea rsp, [rsp-32]
-	lea rsp, [rsp-296]
+	sub rsp, 32
+	sub rsp, 296
 	mov QWORD PTR [rsp+232], rax
 	mov QWORD PTR [rsp+240], r10
 	mov QWORD PTR [rsp+248], r11
@@ -2770,14 +2770,14 @@ vg_dsa_parameter_search_3072:
 2128:
 	mov eax, 3
 2129:
-	lea rsp, [rsp+296]
-	lea rsp, [rsp+32]
+	add rsp, 296
+	add rsp, 32
 	mov rbx, QWORD PTR [rsp]
 	mov rbp, QWORD PTR [rsp+8]
 	mov r12, QWORD PTR [rsp+16]
 	mov r13, QWORD PTR [rsp+24]
 	mov r14, QWORD PTR [rsp+32]
 	mov r15, QWORD PTR [rsp+40]
-	lea rsp, [rsp+48]
+	add rsp, 48
 	ret
 	.p2align 6

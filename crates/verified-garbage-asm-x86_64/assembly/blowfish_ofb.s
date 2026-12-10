@@ -5,7 +5,7 @@
 // gives.
 
 vg_blowfish_ofb:
-	lea rsp, [rsp-96]
+	sub rsp, 96
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -49,7 +49,7 @@ vg_blowfish_ofb:
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	mov QWORD PTR [rsp+88], r11
-	lea rsp, [rsp+96]
+	add rsp, 96
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -84,7 +84,7 @@ vg_blowfish_ofb:
 	.p2align 6
 
 vg_blowfish_ofb_final:
-	lea rsp, [rsp-96]
+	sub rsp, 96
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -144,7 +144,7 @@ vg_blowfish_ofb_final:
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	mov QWORD PTR [rsp+88], r11
-	lea rsp, [rsp+96]
+	add rsp, 96
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

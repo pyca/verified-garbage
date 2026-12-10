@@ -5,7 +5,7 @@
 // gives.
 
 vg_triple_des_ofb:
-	lea rsp, [rsp-976]
+	sub rsp, 976
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -206,7 +206,7 @@ vg_triple_des_ofb:
 	movdqu XMMWORD PTR [rsp+936], xmm0
 	movdqu XMMWORD PTR [rsp+952], xmm0
 	mov QWORD PTR [rsp+968], r11
-	lea rsp, [rsp+976]
+	add rsp, 976
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -241,7 +241,7 @@ vg_triple_des_ofb:
 	.p2align 6
 
 vg_triple_des_ofb_final:
-	lea rsp, [rsp-976]
+	sub rsp, 976
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -458,7 +458,7 @@ vg_triple_des_ofb_final:
 	movdqu XMMWORD PTR [rsp+936], xmm0
 	movdqu XMMWORD PTR [rsp+952], xmm0
 	mov QWORD PTR [rsp+968], r11
-	lea rsp, [rsp+976]
+	add rsp, 976
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

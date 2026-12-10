@@ -5,7 +5,7 @@
 // gives.
 
 vg_idea_cbc_encrypt_chained:
-	lea rsp, [rsp-184]
+	sub rsp, 184
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -65,7 +65,7 @@ vg_idea_cbc_encrypt_chained:
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+168], xmm0
-	lea rsp, [rsp+184]
+	add rsp, 184
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -100,7 +100,7 @@ vg_idea_cbc_encrypt_chained:
 	.p2align 6
 
 vg_idea_cbc_decrypt_chained:
-	lea rsp, [rsp-184]
+	sub rsp, 184
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -192,7 +192,7 @@ vg_idea_cbc_decrypt_chained:
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+168], xmm0
-	lea rsp, [rsp+184]
+	add rsp, 184
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

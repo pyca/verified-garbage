@@ -5,7 +5,7 @@
 // gives.
 
 vg_aes_siv_init_vaes:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov rcx, rsp
 	add rcx, 8
 	sub rcx, 160
@@ -45,7 +45,7 @@ vg_aes_siv_init_vaes:
 	mov r12, QWORD PTR [r13+176]
 	mov r14, QWORD PTR [r13+192]
 	mov r13, QWORD PTR [r13+184]
-	lea rsp, [rsp+88]
+	add rsp, 88
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -83,7 +83,7 @@ vg_aes_siv_init_vaes:
 	.p2align 6
 
 vg_aes_siv_init_aesni:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov rcx, rsp
 	add rcx, 8
 	sub rcx, 160
@@ -123,7 +123,7 @@ vg_aes_siv_init_aesni:
 	mov r12, QWORD PTR [r13+176]
 	mov r14, QWORD PTR [r13+192]
 	mov r13, QWORD PTR [r13+184]
-	lea rsp, [rsp+88]
+	add rsp, 88
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -164,7 +164,7 @@ vg_aes_siv_init_aesni:
 	.p2align 6
 
 vg_aes_siv_init:
-	lea rsp, [rsp-1928]
+	sub rsp, 1928
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+160], rbx
@@ -203,7 +203,7 @@ vg_aes_siv_init:
 	mov r12, QWORD PTR [r13+176]
 	mov r14, QWORD PTR [r13+192]
 	mov r13, QWORD PTR [r13+184]
-	lea rsp, [rsp+1928]
+	add rsp, 1928
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -247,7 +247,7 @@ vg_aes_siv_init:
 	.p2align 6
 
 vg_aes_siv_encrypt_aesni:
-	lea rsp, [rsp-312]
+	sub rsp, 312
 	mov rax, QWORD PTR [rsp+320]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -625,7 +625,7 @@ vg_aes_siv_encrypt_aesni:
 	mov QWORD PTR [rax], r11
 	mov r11, QWORD PTR [r10+8]
 	mov QWORD PTR [rax+8], r11
-	lea rsp, [rsp+312]
+	add rsp, 312
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -680,7 +680,7 @@ vg_aes_siv_encrypt_aesni:
 	.p2align 6
 
 vg_aes_siv_decrypt_aesni:
-	lea rsp, [rsp-312]
+	sub rsp, 312
 	mov rax, QWORD PTR [rsp+320]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -1096,7 +1096,7 @@ vg_aes_siv_decrypt_aesni:
 	mov r13, QWORD PTR [r15+184]
 	mov r14, QWORD PTR [r15+192]
 	mov r15, QWORD PTR [r15+200]
-	lea rsp, [rsp+312]
+	add rsp, 312
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1151,7 +1151,7 @@ vg_aes_siv_decrypt_aesni:
 	.p2align 6
 
 vg_aes_siv_encrypt:
-	lea rsp, [rsp-1960]
+	sub rsp, 1960
 	mov rax, QWORD PTR [rsp+1968]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -1531,7 +1531,7 @@ vg_aes_siv_encrypt:
 	mov QWORD PTR [rax], r11
 	mov r11, QWORD PTR [r10+8]
 	mov QWORD PTR [rax+8], r11
-	lea rsp, [rsp+1960]
+	add rsp, 1960
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1577,7 +1577,7 @@ vg_aes_siv_encrypt:
 	.p2align 6
 
 vg_aes_siv_decrypt:
-	lea rsp, [rsp-1960]
+	sub rsp, 1960
 	mov rax, QWORD PTR [rsp+1968]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -1995,7 +1995,7 @@ vg_aes_siv_decrypt:
 	mov r13, QWORD PTR [r15+184]
 	mov r14, QWORD PTR [r15+192]
 	mov r15, QWORD PTR [r15+200]
-	lea rsp, [rsp+1960]
+	add rsp, 1960
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

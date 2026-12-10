@@ -11,13 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_derive_key_checked_adx() {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJMhIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEA=="
+        r#".base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAhIi0QkUEiJRCQQ"
 lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_rsa_lazy_mont_mul_adx}]
 .base64 "SIlEJCA="
 call {vg_dsa_derive_key_checked_shared}
-.base64 "SI1kJDjD"
+.base64 "SIPEOMM="
 .p2align 6"#,
         vg_dsa_derive_key_checked_shared = sym crate::dsa::vg_dsa_derive_key_checked_shared::vg_dsa_derive_key_checked_shared,
         vg_rsa_mont_mul_adx = sym crate::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,

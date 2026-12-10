@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_ctr32() {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJHjz//9JieBJg8AITYnBSYmZQAwAAEmJqUgMAABNiaFQDAAATYmpWAwAAE2JsWAMAABNibloDAAASIsGSA/ISIteCEgPy0mJgXAMAABJiZl4DAAAidgByEjB6yBIweMgSAHDSYuBcAwAAEgPyEgPy0iJXghIiQZIidJJichJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb7//wAA//8AAE2JsZABAAA="
+        r#".base64 "SIHsiAwAAEmJ4EmDwAhNicFJiZlADAAASYmpSAwAAE2JoVAMAABNialYDAAATYmxYAwAAE2JuWgMAABIiwZID8hIi14ISA/LSYmBcAwAAEmJmXgMAACJ2AHISMHrIEjB4yBIAcNJi4FwDAAASA/ISA/LSIleCEiJBkiJ0kmJyEm+/wD/AP8A/wBNibGAAQAASb4A/wD/AP8A/02JsYgBAABJvv//AAD//wAATYmxkAEAAA=="
 call {vg_sm4_table_encrypt}
 .base64 "TYXA"
 je 20f
@@ -31,7 +31,7 @@ jne 24b
 .base64 "SInaTSnQ"
 jne 21b
 20:
-.base64 "SYuZQAwAAEmLqUgMAABNi6FQDAAATYupWAwAAE2LsWAMAABNi7loDAAASI2kJIgMAADD"
+.base64 "SYuZQAwAAEmLqUgMAABNi6FQDAAATYupWAwAAE2LsWAMAABNi7loDAAASIHEiAwAAMM="
 .p2align 6"#,
         vg_sm4_table_encrypt = sym crate::sm4::vg_sm4_table_encrypt::vg_sm4_table_encrypt,
         vg_sm4_crypt_prepared = sym crate::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,

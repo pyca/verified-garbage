@@ -5,7 +5,7 @@
 // gives.
 
 vg_triple_des_expand_key:
-	lea rsp, [rsp-520]
+	sub rsp, 520
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx], rbx
@@ -1336,7 +1336,7 @@ vg_triple_des_expand_key:
 	movdqu XMMWORD PTR [rsp+472], xmm0
 	movdqu XMMWORD PTR [rsp+488], xmm0
 	movdqu XMMWORD PTR [rsp+504], xmm0
-	lea rsp, [rsp+520]
+	add rsp, 520
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1371,7 +1371,7 @@ vg_triple_des_expand_key:
 	.p2align 6
 
 vg_triple_des_ecb_encrypt_avx512:
-	lea rsp, [rsp-1032]
+	sub rsp, 1032
 	mov rcx, rsp
 	add rcx, 8
 	cmp rdx, 512
@@ -1532,7 +1532,7 @@ vg_triple_des_ecb_encrypt_avx512:
 	movdqu XMMWORD PTR [rsp+984], xmm0
 	movdqu XMMWORD PTR [rsp+1000], xmm0
 	movdqu XMMWORD PTR [rsp+1016], xmm0
-	lea rsp, [rsp+1032]
+	add rsp, 1032
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1567,7 +1567,7 @@ vg_triple_des_ecb_encrypt_avx512:
 	.p2align 6
 
 vg_triple_des_ecb_encrypt_avx2:
-	lea rsp, [rsp-1032]
+	sub rsp, 1032
 	mov rcx, rsp
 	add rcx, 8
 	cmp rdx, 256
@@ -1684,7 +1684,7 @@ vg_triple_des_ecb_encrypt_avx2:
 	movdqu XMMWORD PTR [rsp+984], xmm0
 	movdqu XMMWORD PTR [rsp+1000], xmm0
 	movdqu XMMWORD PTR [rsp+1016], xmm0
-	lea rsp, [rsp+1032]
+	add rsp, 1032
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1719,7 +1719,7 @@ vg_triple_des_ecb_encrypt_avx2:
 	.p2align 6
 
 vg_triple_des_ecb_encrypt:
-	lea rsp, [rsp-1032]
+	sub rsp, 1032
 	mov rcx, rsp
 	add rcx, 8
 	call {vg_triple_des_ecb_encrypt_scratch}
@@ -1789,7 +1789,7 @@ vg_triple_des_ecb_encrypt:
 	movdqu XMMWORD PTR [rsp+984], xmm0
 	movdqu XMMWORD PTR [rsp+1000], xmm0
 	movdqu XMMWORD PTR [rsp+1016], xmm0
-	lea rsp, [rsp+1032]
+	add rsp, 1032
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1824,7 +1824,7 @@ vg_triple_des_ecb_encrypt:
 	.p2align 6
 
 vg_triple_des_ecb_decrypt_avx512:
-	lea rsp, [rsp-1032]
+	sub rsp, 1032
 	mov rcx, rsp
 	add rcx, 8
 	cmp rdx, 512
@@ -1985,7 +1985,7 @@ vg_triple_des_ecb_decrypt_avx512:
 	movdqu XMMWORD PTR [rsp+984], xmm0
 	movdqu XMMWORD PTR [rsp+1000], xmm0
 	movdqu XMMWORD PTR [rsp+1016], xmm0
-	lea rsp, [rsp+1032]
+	add rsp, 1032
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2020,7 +2020,7 @@ vg_triple_des_ecb_decrypt_avx512:
 	.p2align 6
 
 vg_triple_des_ecb_decrypt_avx2:
-	lea rsp, [rsp-1032]
+	sub rsp, 1032
 	mov rcx, rsp
 	add rcx, 8
 	cmp rdx, 256
@@ -2137,7 +2137,7 @@ vg_triple_des_ecb_decrypt_avx2:
 	movdqu XMMWORD PTR [rsp+984], xmm0
 	movdqu XMMWORD PTR [rsp+1000], xmm0
 	movdqu XMMWORD PTR [rsp+1016], xmm0
-	lea rsp, [rsp+1032]
+	add rsp, 1032
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2172,7 +2172,7 @@ vg_triple_des_ecb_decrypt_avx2:
 	.p2align 6
 
 vg_triple_des_ecb_decrypt:
-	lea rsp, [rsp-1032]
+	sub rsp, 1032
 	mov rcx, rsp
 	add rcx, 8
 	call {vg_triple_des_ecb_decrypt_scratch}
@@ -2242,7 +2242,7 @@ vg_triple_des_ecb_decrypt:
 	movdqu XMMWORD PTR [rsp+984], xmm0
 	movdqu XMMWORD PTR [rsp+1000], xmm0
 	movdqu XMMWORD PTR [rsp+1016], xmm0
-	lea rsp, [rsp+1032]
+	add rsp, 1032
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

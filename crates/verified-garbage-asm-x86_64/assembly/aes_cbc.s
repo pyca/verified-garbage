@@ -5,7 +5,7 @@
 // gives.
 
 vg_aes_cbc_decrypt_vaes_avx512:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r9
 	call {vg_aes_cbc_decrypt_unwiped_vaes_avx512}
 	mov QWORD PTR [rsp], rax
@@ -13,7 +13,7 @@ vg_aes_cbc_decrypt_vaes_avx512:
 	mov esi, 224
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -50,7 +50,7 @@ vg_aes_cbc_decrypt_vaes_avx512:
 	.p2align 6
 
 vg_aes_cbc_decrypt_vaes:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r9
 	call {vg_aes_cbc_decrypt_unwiped_vaes}
 	mov QWORD PTR [rsp], rax
@@ -58,7 +58,7 @@ vg_aes_cbc_decrypt_vaes:
 	mov esi, 224
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -95,7 +95,7 @@ vg_aes_cbc_decrypt_vaes:
 	.p2align 6
 
 vg_aes_cbc_decrypt_aesni_avx:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r9
 	call {vg_aes_cbc_decrypt_unwiped_aesni}
 	mov QWORD PTR [rsp], rax
@@ -103,7 +103,7 @@ vg_aes_cbc_decrypt_aesni_avx:
 	mov esi, 224
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -283,7 +283,7 @@ vg_aes_cbc_encrypt_aesni:
 	.p2align 6
 
 vg_aes_cbc_decrypt_aesni:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r9
 	call {vg_aes_cbc_decrypt_unwiped_aesni}
 	mov QWORD PTR [rsp], rax
@@ -291,7 +291,7 @@ vg_aes_cbc_decrypt_aesni:
 	mov esi, 224
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -328,7 +328,7 @@ vg_aes_cbc_decrypt_aesni:
 	.p2align 6
 
 vg_aes_cbc_encrypt_avx:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r9
 	call {vg_aes_cbc_encrypt_unwiped}
 	mov QWORD PTR [rsp], rax
@@ -336,7 +336,7 @@ vg_aes_cbc_encrypt_avx:
 	mov esi, 2176
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -373,7 +373,7 @@ vg_aes_cbc_encrypt_avx:
 	.p2align 6
 
 vg_aes_cbc_decrypt_avx:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r9
 	call {vg_aes_cbc_decrypt_unwiped}
 	mov QWORD PTR [rsp], rax
@@ -381,7 +381,7 @@ vg_aes_cbc_decrypt_avx:
 	mov esi, 2176
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -418,7 +418,7 @@ vg_aes_cbc_decrypt_avx:
 	.p2align 6
 
 vg_aes_cbc_encrypt:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r9
 	call {vg_aes_cbc_encrypt_unwiped}
 	mov QWORD PTR [rsp], rax
@@ -426,7 +426,7 @@ vg_aes_cbc_encrypt:
 	mov esi, 2176
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -463,7 +463,7 @@ vg_aes_cbc_encrypt:
 	.p2align 6
 
 vg_aes_cbc_decrypt:
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	mov QWORD PTR [rsp+8], r9
 	call {vg_aes_cbc_decrypt_unwiped}
 	mov QWORD PTR [rsp], rax
@@ -471,7 +471,7 @@ vg_aes_cbc_decrypt:
 	mov esi, 2176
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
-	lea rsp, [rsp+16]
+	add rsp, 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
