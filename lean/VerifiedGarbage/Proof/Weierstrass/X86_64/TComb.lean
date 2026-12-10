@@ -265,18 +265,6 @@ theorem selectPublic_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (h
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
       rcases hw with h | h | h | h <;> simp [h]
 
-theorem selectChoice_ok (publicLookup : Bool) (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
-    (hn : 1 ≤ K.M.n ∧ K.M.n ≤ 14) (hH : K.H < 2 ^ 31) (htb : K.tblBytes < 2 ^ 31)
-    (hexy : K.E.y = K.E.x + 8 * K.M.n) (hy : K.E.y + 8 * K.M.n ≤ size) (hz : K.E.z + 8 * K.M.n ≤ size)
-    (hxz : K.E.x + 16 * K.M.n ≤ K.E.z ∨ K.E.z + 8 * K.M.n ≤ K.E.x) (hone : K.one < 2 ^ (64 * K.M.n))
-    {j a : Nat} {T : Addr} (hb : s.gpr .rbx = BitVec.ofNat 64 j) (h8 : s.gpr .r8 = BitVec.ofNat 64 a)
-    (ha : a ≤ K.H) (hT : s.syms K.tsym = T)
-    (hreg : InRegions (s.rd ++ s.wr) (T + BitVec.ofNat 64 (j * K.tblBytes)) K.tblBytes) :
-    WP isa (.block (if publicLookup then K.selectPublic else K.select)) s (SelPost K base s a (T + BitVec.ofNat 64 (j * K.tblBytes))) := by
-  cases publicLookup
-  · exact select_ok K hs hn hH htb hexy hy hz hxz hone hb h8 ha hT hreg
-  · exact selectPublic_ok K hs hn hH hexy hy hz hxz hone hb h8 ha hT hreg
-
 end VG.Proof.Weierstrass.X86_64
 
 end

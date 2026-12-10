@@ -228,21 +228,21 @@ def selOne : List Instr :=
 /-- The entry of table `rbx` for the magnitude in `r8` into `E`. -/
 def select : List Instr := K.selSetup ++ K.selPassV ++ K.selOne
 
-/-- Whether the selection is a loop over the table's entries (`selectL`):
+/-- Whether the selection is a loop over the table's entries (`selectLoop`):
 where it is not with AVX2 (`selPassV`). Written out, the selection was
 most of the code of the comb without vectors (two copies of 64 entries in
 `vg_p384_mul_base`, 40 KB), and as a loop it is no slower. -/
 def loopSel : Bool := !(K.avx2 && decide (2 ≤ K.M.n))
 
 /-- `select` with the entries' pass a loop (`selPassLoop`). -/
-def selectL : Prog isa :=
+def selectLoop : Prog isa :=
   .seq (.block K.selSetup) <| .seq (selPassLoop K.E.x K.H (16 * K.M.n) K.M.n (16 * ·)) (.block K.selOne)
 
 /-- `pre`, then the entry of table `rbx` for the magnitude in `r8` into `E`:
-`selectL` after it where the selection is a loop (`loopSel`), else
+`selectLoop` after it where the selection is a loop (`loopSel`), else
 `select` in the same block. -/
 def withSel (pre : List Instr) : Prog isa :=
-  if K.loopSel then .seq (.block pre) K.selectL else .block (pre ++ K.select)
+  if K.loopSel then .seq (.block pre) K.selectLoop else .block (pre ++ K.select)
 
 /-- Address of the public digit's entry. A zero magnitude safely reads the
 first entry, which the mask subsequently clears. -/

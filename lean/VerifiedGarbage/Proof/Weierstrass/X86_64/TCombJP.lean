@@ -625,7 +625,8 @@ theorem combJP_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
   obtain hz : wordsVal s₁.mem base K.zero K.M.n = 0 := by
     rw [I₁.unch.wordsVal (tcombW_ro hL (x := K.zero) (by simp [combRo, TCombCfg.toComb]))
       (by have := hle K.zero (by tcomb_mem); omega_using [hn₁, this]), hF.zero]
-  refine WP.seq (WP.mono_syms (tentryJ_ok hL hC hV hpn I₁.scr I₁.mod (i := 1) (by omega_arith) I₁.rbx hb1 (c := true)
+  rw [inline_withSel]
+  refine WP.seq (WP.mono_syms (WP.withSel <| tentryJ_ok hL hC hV hpn I₁.scr I₁.mod (i := 1) (by omega_arith) I₁.rbx hb1 (c := true)
     (Or.inl ⟨rfl, Nat.le_refl 1⟩) I₁.bits hz I₁.tsym I₁.tbl) fun s₂ h₂ sy₂ =>
       WP.seq (WP.mono_syms h₂ fun s₃ E₃ sy₃ => ?_))
   obtain I₃ : TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s s₃ 1 :=

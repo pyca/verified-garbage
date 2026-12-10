@@ -283,7 +283,7 @@ theorem tentryJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T 
     (hz : wordsVal s.mem base K.zero K.M.n = 0) (hT : s.syms K.tsym = T)
     (hTM : TblMem s T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)) :
     WP isa (.block (K.bdigit c)) s fun s₁ =>
-      WP isa (if K.loopSel then K.selectL else .block K.select) s₁ fun s₂ =>
+      WP isa (if K.loopSel then K.selectLoop else .block K.select) s₁ fun s₂ =>
       WP isa (.block K.bnegY) s₂ (TEntryPostJ K C base size k i s) := by
   have hn := hs.nowrap
   have hJ := hL.comb.J

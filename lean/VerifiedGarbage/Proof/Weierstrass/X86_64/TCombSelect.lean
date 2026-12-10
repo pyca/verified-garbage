@@ -524,22 +524,22 @@ theorem select_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Sc
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
       rcases hw with h | h | h | h | h <;> simp [h]
 
-/-- `select_ok` for the selection as a loop (`selectL`, `selPassLoop_ok`). -/
-theorem selectL_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+/-- `select_ok` for the selection as a loop (`selectLoop`, `selPassLoop_ok`). -/
+theorem selectLoop_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     (hn : 1 ≤ K.M.n ∧ K.M.n ≤ 14) (hH : K.H < 2 ^ 31) (htb : K.tblBytes < 2 ^ 31)
     (hexy : K.E.y = K.E.x + 8 * K.M.n) (hy : K.E.y + 8 * K.M.n ≤ size) (hz : K.E.z + 8 * K.M.n ≤ size)
     (hxz : K.E.x + 16 * K.M.n ≤ K.E.z ∨ K.E.z + 8 * K.M.n ≤ K.E.x) (hone : K.one < 2 ^ (64 * K.M.n))
     {j a : Nat} {T : Addr} (hb : s.gpr .rbx = BitVec.ofNat 64 j) (h8 : s.gpr .r8 = BitVec.ofNat 64 a)
     (ha : a ≤ K.H) (hT : s.syms K.tsym = T)
     (hreg : InRegions (s.rd ++ s.wr) (T + BitVec.ofNat 64 (j * K.tblBytes)) K.tblBytes) :
-    WP isa K.selectL s (SelPost K base s a (T + BitVec.ofNat 64 (j * K.tblBytes))) := by
+    WP isa K.selectLoop s (SelPost K base s a (T + BitVec.ofNat 64 (j * K.tblBytes))) := by
   have hnw := hs.nowrap
   have htbe : K.tblBytes = 16 * K.M.n * K.H := rfl
   obtain hH1 : 1 ≤ K.H := Nat.one_le_two_pow
   obtain hH2 : K.H + 1 < 2 ^ 31 := by
     have : 16 * K.M.n * K.H ≥ 16 * K.H := Nat.mul_le_mul_right K.H (Nat.mul_le_mul_left 16 hn.1)
     omega_arith
-  unfold TCombCfg.selectL
+  unfold TCombCfg.selectLoop
   refine WP.seq (WP.mono (selSetup_ok K s hb hT htb) fun s₁ ⟨x₁, k₁, _, _⟩ => ?_)
   have hs₁ := hs.of_keeps k₁ (by decide)
   have h8₁ : s₁.gpr .r8 = BitVec.ofNat 64 a := by rw [k₁.1 _ (by decide), h8]
@@ -566,7 +566,7 @@ theorem selectL_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : S
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
       rcases hw with h | h | h | h | h <;> simp [h]
 
-/-- The selection the comb runs (`withSel`): the loop (`selectL_ok`) or
+/-- The selection the comb runs (`withSel`): the loop (`selectLoop_ok`) or
 the code written out (`select_ok`). -/
 theorem selectV_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     (hn : 1 ≤ K.M.n ∧ K.M.n ≤ 14) (hH : K.H < 2 ^ 31) (htb : K.tblBytes < 2 ^ 31)
@@ -575,15 +575,15 @@ theorem selectV_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : S
     {j a : Nat} {T : Addr} (hb : s.gpr .rbx = BitVec.ofNat 64 j) (h8 : s.gpr .r8 = BitVec.ofNat 64 a)
     (ha : a ≤ K.H) (hT : s.syms K.tsym = T)
     (hreg : InRegions (s.rd ++ s.wr) (T + BitVec.ofNat 64 (j * K.tblBytes)) K.tblBytes) :
-    WP isa (if K.loopSel then K.selectL else .block K.select) s
+    WP isa (if K.loopSel then K.selectLoop else .block K.select) s
       (SelPost K base s a (T + BitVec.ofNat 64 (j * K.tblBytes))) := by
   split
-  · exact selectL_ok K hs hn hH htb hexy hy hz hxz hone hb h8 ha hT hreg
+  · exact selectLoop_ok K hs hn hH htb hexy hy hz hxz hone hb h8 ha hT hreg
   · exact select_ok K hs hn hH htb hexy hy hz hxz hone hb h8 ha hT hreg
 
 /-- `pre`, then the comb's selection (`withSel`), from what `pre` leaves. -/
 theorem WP.withSel {K : TCombCfg} {pre : List Instr} {s : State} {Q : State → Prop}
-    (h : WP isa (.block pre) s fun s₁ => WP isa (if K.loopSel then K.selectL else .block K.select) s₁ Q) :
+    (h : WP isa (.block pre) s fun s₁ => WP isa (if K.loopSel then K.selectLoop else .block K.select) s₁ Q) :
     WP isa (K.withSel pre) s Q := by
   unfold TCombCfg.withSel
   split
@@ -594,7 +594,7 @@ theorem WP.withSel {K : TCombCfg} {pre : List Instr} {s : State} {Q : State → 
 
 /-- The selection calls nothing: inlining leaves it. -/
 theorem inline_withSel (K : TCombCfg) (pre : List Instr) : (K.withSel pre).inline = K.withSel pre := by
-  unfold TCombCfg.withSel TCombCfg.selectL selPassLoop
+  unfold TCombCfg.withSel TCombCfg.selectLoop selPassLoop
   split <;> rfl
 
 /-- `inline_withSel` under the choice of the comb's step. -/
