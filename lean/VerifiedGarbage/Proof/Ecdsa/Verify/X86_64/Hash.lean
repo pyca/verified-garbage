@@ -1307,7 +1307,7 @@ theorem stackScratchL {c : Prog isa} {leak : Option (Curry (sig.words abi.ptrBit
     rw [hrax]
     obtain h₃ := Eq.mp (congrFun (congrFun (congrFun (Curry.apply_withScratch abi.ptrBits nm e n sig.params post
       _ _ (hlen s (by omega_using [hk]))) s.mem) s₃.mem) _) hq'
-    -- The memory on return: after the `free`, which loses only the frame.
+    -- The memory on return: after the `addRsp`, which loses only the frame.
     refine hpostOut _ _ _ _ _ (hlen s (by omega_using [hk])) (fun b hb' a ha' => ?_) h₃
     exact (hm a fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
@@ -1368,7 +1368,7 @@ theorem stackScratchLC {c₀ : String × List (BitVec 64)} {cs : List (String ×
     rw [hrax]
     obtain h₃ := Eq.mp (congrFun (congrFun (congrFun (Curry.apply_withScratch abi.ptrBits nm e n sig.params post
       _ _ (hlen s (by omega_using [hk]))) s.mem) s₃.mem) _) hq'
-    -- The memory on return: after the `free`, which loses only the frame, below
+    -- The memory on return: after the `addRsp`, which loses only the frame, below
     -- the stack the contract reserves, so apart from the buffers.
     obtain hs' := (pre_regs (by omega_using [hk]) hl).mp (pre_consts.mp hs).1
     obtain ⟨-, -, -, -, hres, -, -⟩ := hs'

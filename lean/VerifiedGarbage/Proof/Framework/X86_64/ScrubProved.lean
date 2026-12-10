@@ -379,7 +379,7 @@ theorem verifiedScrubbedAll {api : Api} (r : Unscrubbed api target) (v : VecLeve
 
 /-- No instruction of `scrubKs v rb n ks c` writes the stack pointer if none
 of `c`'s does: the clearing's own instructions do not (its frames are
-`alloc` and `free`), so the registration's `spSafe` follows from its code's,
+`subRsp` and `addRsp`), so the registration's `spSafe` follows from its code's,
 without evaluating the clearing with the code. -/
 theorem scrubKs_spSafe {v : VecLevel} {rb n : Nat} {ks : List Nat} {c : Prog isa}
     (h : c.all (fun i => !isa.writesSp i) = true) :
