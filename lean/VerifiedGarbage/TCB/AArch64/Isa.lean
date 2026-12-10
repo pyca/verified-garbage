@@ -536,6 +536,10 @@ inductive Instr
   | logicRor (op : LogicOp) (sz : Size) (d n m : Reg) (sh : Nat)
   /-- `bic d, n, m, ror #sh`, `sh < size` (shifted register). -/
   | bicRor (sz : Size) (d n m : Reg) (sh : Nat)
+  /-- `and xd, xn, #imm` (AND (immediate), 64-bit): `n` AND the bitmask
+  immediate that the fields `N`, `immr`, `imms` encode (`decodeBitMask`), which
+  must be a valid one (`decodeBitMaskValid`) -/
+  | andImm (d n : Reg) (bitN immr imms : Nat)
   /-- `ror d, n, #sh` (alias of EXTR d, n, n, #sh), `sh < size` -/
   | ror (sz : Size) (d n : Reg) (sh : Nat)
   /-- `extr d, n, m, #lsb` (EXTR), `lsb < size`: bits `lsb + size - 1 : lsb`
@@ -1168,6 +1172,47 @@ def VOp.eval (s : State) : VOp → Option (VReg × BitVec 128)
       some (d, VArr.s4.map2 (fun _ x y => (x ^^^ y).rotateRight rot) (s.v d) (s.v m))
     else none
 
+/-! ### Bitmask immediates
+
+DDI 0487 J1.1 (shared pseudocode), `DecodeBitMasks(immN, imms, immr,
+immediate, M)`, with `immediate = TRUE` (as "AND (immediate)" calls it) and
+`M = 64`, of which only `wmask` is used:
+
+```
+len = HighestSetBit(immN:NOT(imms));
+if len < 1 then UNDEFINED;
+assert M >= (1 << len);
+levels = ZeroExtend(Ones(len), 6);
+if immediate && (imms AND levels) == levels then UNDEFINED;
+S = UInt(imms AND levels);
+R = UInt(immr AND levels);
+esize = 1 << len;
+welem = ZeroExtend(Ones(S + 1), esize);
+wmask = Replicate(ROR(welem, R), M DIV esize);
+```
+
+`immN:NOT(imms)` is the 7-bit number `immN * 64 + (63 - imms)`;
+`HighestSetBit` of it is `Nat.log2`, and `len < 1` is that number below 2.
+`ROR(welem, R)` rotates within `esize` bits (`R < esize`, since `R ≤
+levels`). Fields out of range (`immN` not a bit, `immr` or `imms` not six
+bits) are not an encoding. -/
+
+/-- Whether `N`, `immr`, `imms` encode a 64-bit bitmask immediate. -/
+def decodeBitMaskValid (bitN immr imms : Nat) : Bool :=
+  let v := bitN * 64 + (63 - imms)
+  let levels := 2 ^ Nat.log2 v - 1
+  bitN < 2 && immr < 64 && imms < 64 && 2 ≤ v && imms &&& levels != levels
+
+/-- `DecodeBitMasks`' `wmask` for `M = 64` (meaningful when `decodeBitMaskValid`). -/
+def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
+  let len := Nat.log2 (bitN * 64 + (63 - imms))
+  let levels := 2 ^ len - 1
+  let esize := 2 ^ len
+  let welem := 2 ^ ((imms &&& levels) + 1) - 1
+  let r := immr &&& levels
+  let elem := (welem >>> r ||| welem <<< (esize - r)) % 2 ^ esize
+  BitVec.ofNat 64 ((List.range (64 / esize)).foldl (fun acc k => acc ||| elem <<< (k * esize)) 0)
+
 /-- Semantics, transcribing DDI 0487 C6.2:
 * "ADD (shifted register)", "ADD (immediate)", "SUB (immediate)": the
   result of `AddWithCarry` (the flags are not set by these forms);
@@ -1217,6 +1262,14 @@ def VOp.eval (s : State) : VOp → Option (VReg × BitVec 128)
   instructions do not set flags. See Arm DDI 0487 C6.2 and DDI 0596:
   https://developer.arm.com/documentation/ddi0596/2020-12/Base-Instructions/EOR--shifted-register---Bitwise-Exclusive-OR--shifted-register--
   https://developer.arm.com/documentation/ddi0596/2020-12/Base-Instructions/BIC--shifted-register---Bitwise-Bit-Clear--shifted-register--;
+* "AND (immediate)", 64-bit (`sf = 1`, `opc = '00'`): `(imm, -) =
+  DecodeBitMasks(N, imms, immr, TRUE, 64); operand1 = X[n, 64]; result =
+  operand1 AND imm; X[d, 64] = result` (`decodeBitMask`, above); an encoding for
+  which `DecodeBitMasks` is UNDEFINED faults. `d` is never SP (the model has
+  no register 31). The flags are not set (that is ANDS). A baseline A64
+  instruction. See Arm DDI 0487 C6.2 and
+  https://developer.arm.com/documentation/ddi0602/2025-09/Base-Instructions/AND--immediate---Bitwise-AND--immediate--
+  https://developer.arm.com/documentation/ddi0602/2025-09/Shared-Pseudocode/aarch64-functions-bitmasks?lang=en#impl-aarch64.DecodeBitMasks.5;
 * "ROR (immediate)" = "EXTR" with both sources `n`: `(n:n)<sh+size-1:sh>`,
   a rotation right by `sh`;
 * "EXTR": `result = concat<lsb+datasize-1:lsb>` for `concat = X[n]:X[m]`,
@@ -1310,6 +1363,10 @@ def exec : Instr → State → Option State
   | .bicRor sz d n m sh, s =>
     if sh < sz.bits then
       some (s.write sz d (s.read sz n &&& ~~~((s.read sz m).rotateRight sh)))
+    else none
+  | .andImm d n bitN immr imms, s =>
+    if decodeBitMaskValid bitN immr imms then
+      some (s.write .x d (s.read .x n &&& decodeBitMask bitN immr imms))
     else none
   | .ror sz d n sh, s =>
     if sh < sz.bits then some (s.write sz d ((s.read sz n).rotateRight sh)) else none

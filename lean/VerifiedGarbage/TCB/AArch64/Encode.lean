@@ -317,6 +317,11 @@ def Instr.encode : Instr → Option (List Nat)
     if sh < sz.bits then
       some [0x0A200000 ||| sf sz ||| 3 * 2 ^ 22 ||| sh * 2 ^ 10 ||| rdnm d.index n.index m.index]
     else none
+  -- "AND (immediate)", 64-bit: `1 00 100100 N immr imms Rn Rd`.
+  | .andImm d n bitN immr imms =>
+    if decodeBitMaskValid bitN immr imms then
+      some [0x92000000 ||| bitN * 2 ^ 22 ||| immr * 2 ^ 16 ||| imms * 2 ^ 10 ||| n.index * 2 ^ 5 ||| d.index]
+    else none
   -- "EXTR": `sf 00 100111 N 0 Rm imms Rn Rd`; "ROR (immediate)" is EXTR with
   -- `Rm = Rn`.
   | .extr sz d n m lsb =>

@@ -101,7 +101,7 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
     simp only [vclobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hcl
     simp only [State.setV, hcl.1, hcl.2, ite_false]
   | stpq t1 t2 n off => obtain ⟨_, rfl⟩ := exec_stpq_eq h; rfl
-  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _
+  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h; rfl

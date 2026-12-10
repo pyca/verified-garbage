@@ -64,7 +64,7 @@ def stepFn : Instr → Step
   | .adrSym d _ => ⟨fun τ => some (set τ d false)⟩
   | .madd _ d n m a => ⟨fun τ => some (set τ d (pub τ n && pub τ m && pub τ a))⟩
   | .umaddl d n m a => ⟨fun τ => some (set τ d (pub τ n && pub τ m && pub τ a))⟩
-  | .addImm _ d n _ | .subImm _ d n _ | .ror _ d n _ | .lsr _ d n _ | .lsl _ d n _ | .rev32 d n
+  | .addImm _ d n _ | .subImm _ d n _ | .andImm d n _ _ _ | .ror _ d n _ | .lsr _ d n _ | .lsl _ d n _ | .rev32 d n
   | .rev d n | .clz _ d n | .rbit _ d n => ⟨fun τ => some (set τ d (pub τ n))⟩
   | .addSp d _ | .movz _ d _ _ | .movn _ d _ _ => ⟨fun τ => some (set τ d true)⟩
   | .movk _ d _ _ => ⟨fun τ => some (set τ d (pub τ d))⟩
@@ -261,6 +261,12 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write sz d fun hp => by rw [ha.read hp]⟩
+  | andImm d n bitN immr imms =>
+    obtain rfl := Option.some.inj hs
+    obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
+    obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
+    obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
+    exact ⟨rfl, ha.write .x d fun hp => by rw [ha.read hp]⟩
   | subImm sz d n imm =>
     obtain rfl := Option.some.inj hs
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁

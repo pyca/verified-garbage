@@ -210,6 +210,8 @@ def Instr.asm : Instr → List String
     [s!"{op.name} {d.name sz}, {n.name sz}, {m.name sz}, ror #{sh}"]
   | .bicRor sz d n m sh =>
     [s!"bic {d.name sz}, {n.name sz}, {m.name sz}, ror #{sh}"]
+  | .andImm d n bitN immr imms =>
+    [s!"and {d.name .x}, {n.name .x}, #0x{String.ofList (Nat.toDigits 16 (decodeBitMask bitN immr imms).toNat)}"]
   | .ror sz d n sh => [s!"ror {d.name sz}, {n.name sz}, #{sh}"]
   | .extr sz d n m lsb => [s!"extr {d.name sz}, {n.name sz}, {m.name sz}, #{lsb}"]
   | .lsr sz d n sh => [s!"lsr {d.name sz}, {n.name sz}, #{sh}"]

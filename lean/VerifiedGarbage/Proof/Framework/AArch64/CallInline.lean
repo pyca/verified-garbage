@@ -94,7 +94,7 @@ def uses : Instr → Nat
   | .adcs _ _ n m | .sbcs _ _ n m | .adc _ _ n m | .sbc _ _ n m | .csel _ _ n m | .cselc _ _ n m _
   | .csneg _ _ n m _ => Nat.lor FL (g2 n m)
   | .ccmp _ n _ _ _ => Nat.lor FL (gb n)
-  | .addImm _ _ n _ | .subImm _ _ n _ | .ror _ _ n _ | .lsr _ _ n _ | .lsl _ _ n _ | .clz _ _ n | .rbit _ _ n
+  | .addImm _ _ n _ | .subImm _ _ n _ | .andImm _ n _ _ _ | .ror _ _ n _ | .lsr _ _ n _ | .lsl _ _ n _ | .clz _ _ n | .rbit _ _ n
   | .rev32 _ n | .rev _ n | .ldr _ _ n _ | .ldrb _ n _ | .ldp _ _ n _ | .ldrTbl _ _ n _ _ _ => g1 n
   | .madd _ _ n m a | .umaddl _ n m a => g3 n m a
   | .movk _ d _ _ => g1 d
@@ -114,7 +114,7 @@ def defs : Instr → Nat
   | .adds _ d _ _ | .adcs _ d _ _ | .subs _ d _ _ | .sbcs _ d _ _ => Nat.lor FL (gb d)
   | .tst .. | .ccmp .. => FL
   | .add _ d _ _ | .sub _ d _ _ | .adc _ d _ _ | .sbc _ d _ _ | .csel _ d _ _ | .cselc _ d _ _ _
-  | .csneg _ d _ _ _ | .adrSym d _ | .addImm _ d _ _ | .subImm _ d _ _ | .logic _ _ d _ _ | .logicRor _ _ d _ _ _
+  | .csneg _ d _ _ _ | .adrSym d _ | .addImm _ d _ _ | .subImm _ d _ _ | .andImm d _ _ _ _ | .logic _ _ d _ _ | .logicRor _ _ d _ _ _
   | .bicRor _ d _ _ _ | .ror _ d _ _ | .extr _ d _ _ _ | .lsr _ d _ _ | .lsl _ d _ _ | .madd _ d _ _ _ | .mul _ d _ _
   | .umulh d _ _ | .umaddl d _ _ _ | .umull d _ _ | .clz _ d _ | .rbit _ d _ | .rev32 d _ | .rev d _ | .movz _ d _ _ | .movn _ d _ _
   | .movk _ d _ _ | .ldr _ d _ _ | .ldrb d _ _ | .ldrSp d _ | .addSp d _ | .ldrTbl _ d _ _ _ _ | .umov _ d _ _
@@ -874,6 +874,13 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     cases he
     exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
   case addImm sz d n k | subImm sz d n k | ror sz d n k | lsr sz d n k | lsl sz d n k =>
+    simp only [reduceExec, State.read, h.g hc] at he ⊢
+    split at he <;> [skip; cases he]
+    rename_i hif
+    simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]
+    cases he
+    exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
+  case andImm d n bitN immr imms =>
     simp only [reduceExec, State.read, h.g hc] at he ⊢
     split at he <;> [skip; cases he]
     rename_i hif
