@@ -204,10 +204,10 @@ vg_md5_update:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-56]
-	lea rsp, [rsp+56]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 56
+	add rsp, 56
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -367,10 +367,10 @@ vg_md5_finalize:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-56]
-	lea rsp, [rsp+56]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 56
+	add rsp, 56
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

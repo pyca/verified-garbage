@@ -351,9 +351,9 @@ vg_dsa_sign_random_prevalidated_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-320]
+	sub rsp, 320
 	movdqu XMMWORD PTR [rsp+304], xmm0
 	movdqu XMMWORD PTR [rsp+288], xmm0
 	movdqu XMMWORD PTR [rsp+272], xmm0
@@ -374,8 +374,8 @@ vg_dsa_sign_random_prevalidated_adx:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+320]
-	lea rsp, [rsp+8]
+	add rsp, 320
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -412,13 +412,13 @@ vg_dsa_validate_private_key_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-32]
+	sub rsp, 32
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+32]
-	lea rsp, [rsp+8]
+	add rsp, 32
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -455,13 +455,13 @@ vg_dsa_validate_public_key_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-32]
+	sub rsp, 32
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+32]
-	lea rsp, [rsp+8]
+	add rsp, 32
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -506,15 +506,15 @@ vg_dsa_verify_prevalidated_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-64]
+	sub rsp, 64
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+64]
-	lea rsp, [rsp+8]
+	add rsp, 64
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -776,9 +776,9 @@ vg_dsa_generate_key_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-320]
+	sub rsp, 320
 	movdqu XMMWORD PTR [rsp+304], xmm0
 	movdqu XMMWORD PTR [rsp+288], xmm0
 	movdqu XMMWORD PTR [rsp+272], xmm0
@@ -799,8 +799,8 @@ vg_dsa_generate_key_adx:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+320]
-	lea rsp, [rsp+8]
+	add rsp, 320
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -843,14 +843,14 @@ vg_dsa_derive_key_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-48]
+	sub rsp, 48
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+48]
-	lea rsp, [rsp+8]
+	add rsp, 48
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1127,9 +1127,9 @@ vg_dsa_sign_random_prevalidated:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-320]
+	sub rsp, 320
 	movdqu XMMWORD PTR [rsp+304], xmm0
 	movdqu XMMWORD PTR [rsp+288], xmm0
 	movdqu XMMWORD PTR [rsp+272], xmm0
@@ -1150,8 +1150,8 @@ vg_dsa_sign_random_prevalidated:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+320]
-	lea rsp, [rsp+8]
+	add rsp, 320
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1188,13 +1188,13 @@ vg_dsa_validate_private_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-32]
+	sub rsp, 32
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+32]
-	lea rsp, [rsp+8]
+	add rsp, 32
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1231,13 +1231,13 @@ vg_dsa_validate_public_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-32]
+	sub rsp, 32
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+32]
-	lea rsp, [rsp+8]
+	add rsp, 32
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1282,15 +1282,15 @@ vg_dsa_verify_prevalidated:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-64]
+	sub rsp, 64
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+64]
-	lea rsp, [rsp+8]
+	add rsp, 64
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1552,9 +1552,9 @@ vg_dsa_generate_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-320]
+	sub rsp, 320
 	movdqu XMMWORD PTR [rsp+304], xmm0
 	movdqu XMMWORD PTR [rsp+288], xmm0
 	movdqu XMMWORD PTR [rsp+272], xmm0
@@ -1575,8 +1575,8 @@ vg_dsa_generate_key:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+320]
-	lea rsp, [rsp+8]
+	add rsp, 320
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1619,14 +1619,14 @@ vg_dsa_derive_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-48]
+	sub rsp, 48
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+48]
-	lea rsp, [rsp+8]
+	add rsp, 48
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1690,9 +1690,9 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-624]
+	sub rsp, 624
 	vmovdqu YMMWORD PTR [rsp+592], ymm0
 	vmovdqu YMMWORD PTR [rsp+560], ymm0
 	vmovdqu YMMWORD PTR [rsp+528], ymm0
@@ -1713,8 +1713,8 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma:
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+624]
-	lea rsp, [rsp+8]
+	add rsp, 624
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1786,9 +1786,9 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-624]
+	sub rsp, 624
 	movdqu XMMWORD PTR [rsp+608], xmm0
 	movdqu XMMWORD PTR [rsp+592], xmm0
 	movdqu XMMWORD PTR [rsp+576], xmm0
@@ -1828,8 +1828,8 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_adx:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+624]
-	lea rsp, [rsp+8]
+	add rsp, 624
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1901,9 +1901,9 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-624]
+	sub rsp, 624
 	movdqu XMMWORD PTR [rsp+608], xmm0
 	movdqu XMMWORD PTR [rsp+592], xmm0
 	movdqu XMMWORD PTR [rsp+576], xmm0
@@ -1943,8 +1943,8 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+624]
-	lea rsp, [rsp+8]
+	add rsp, 624
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2032,9 +2032,9 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-624]
+	sub rsp, 624
 	vmovdqu YMMWORD PTR [rsp+592], ymm0
 	vmovdqu YMMWORD PTR [rsp+560], ymm0
 	vmovdqu YMMWORD PTR [rsp+528], ymm0
@@ -2055,8 +2055,8 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma:
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+624]
-	lea rsp, [rsp+8]
+	add rsp, 624
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2128,9 +2128,9 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_adx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-624]
+	sub rsp, 624
 	vmovdqu YMMWORD PTR [rsp+592], ymm0
 	vmovdqu YMMWORD PTR [rsp+560], ymm0
 	vmovdqu YMMWORD PTR [rsp+528], ymm0
@@ -2151,8 +2151,8 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_adx:
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+624]
-	lea rsp, [rsp+8]
+	add rsp, 624
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2224,9 +2224,9 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-624]
+	sub rsp, 624
 	vmovdqu YMMWORD PTR [rsp+592], ymm0
 	vmovdqu YMMWORD PTR [rsp+560], ymm0
 	vmovdqu YMMWORD PTR [rsp+528], ymm0
@@ -2247,8 +2247,8 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2:
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+624]
-	lea rsp, [rsp+8]
+	add rsp, 624
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2336,9 +2336,9 @@ vg_dsa_parameter_search_mr_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-624]
+	sub rsp, 624
 	vmovdqu YMMWORD PTR [rsp+592], ymm0
 	vmovdqu YMMWORD PTR [rsp+560], ymm0
 	vmovdqu YMMWORD PTR [rsp+528], ymm0
@@ -2359,8 +2359,8 @@ vg_dsa_parameter_search_mr_ifma:
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+624]
-	lea rsp, [rsp+8]
+	add rsp, 624
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2432,9 +2432,9 @@ vg_dsa_parameter_search_mr_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-624]
+	sub rsp, 624
 	movdqu XMMWORD PTR [rsp+608], xmm0
 	movdqu XMMWORD PTR [rsp+592], xmm0
 	movdqu XMMWORD PTR [rsp+576], xmm0
@@ -2474,8 +2474,8 @@ vg_dsa_parameter_search_mr_adx:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+624]
-	lea rsp, [rsp+8]
+	add rsp, 624
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2547,9 +2547,9 @@ vg_dsa_parameter_search:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-624]
+	sub rsp, 624
 	movdqu XMMWORD PTR [rsp+608], xmm0
 	movdqu XMMWORD PTR [rsp+592], xmm0
 	movdqu XMMWORD PTR [rsp+576], xmm0
@@ -2589,8 +2589,8 @@ vg_dsa_parameter_search:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+624]
-	lea rsp, [rsp+8]
+	add rsp, 624
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

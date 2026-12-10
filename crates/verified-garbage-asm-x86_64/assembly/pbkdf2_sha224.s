@@ -170,9 +170,9 @@ vg_pbkdf2_hmac_sha224_shani:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-952]
+	sub rsp, 952
 	movdqu XMMWORD PTR [rsp+936], xmm0
 	movdqu XMMWORD PTR [rsp+920], xmm0
 	movdqu XMMWORD PTR [rsp+904], xmm0
@@ -233,8 +233,8 @@ vg_pbkdf2_hmac_sha224_shani:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+952]
-	lea rsp, [rsp+8]
+	add rsp, 952
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -412,9 +412,9 @@ vg_pbkdf2_hmac_sha224_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1512]
+	sub rsp, 1512
 	mov ecx, 1408
 210:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+72], ymm0
@@ -427,8 +427,8 @@ vg_pbkdf2_hmac_sha224_avx2:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+1512]
-	lea rsp, [rsp+8]
+	add rsp, 1512
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -606,9 +606,9 @@ vg_pbkdf2_hmac_sha224:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1064]
+	sub rsp, 1064
 	mov ecx, 1024
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -620,8 +620,8 @@ vg_pbkdf2_hmac_sha224:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+1064]
-	lea rsp, [rsp+8]
+	add rsp, 1064
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

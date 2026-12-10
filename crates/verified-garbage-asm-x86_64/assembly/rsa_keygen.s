@@ -410,9 +410,9 @@ vg_rsa_generate_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-544]
+	sub rsp, 544
 	vmovdqu YMMWORD PTR [rsp+512], ymm0
 	vmovdqu YMMWORD PTR [rsp+480], ymm0
 	vmovdqu YMMWORD PTR [rsp+448], ymm0
@@ -430,8 +430,8 @@ vg_rsa_generate_ifma:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+544]
-	lea rsp, [rsp+8]
+	add rsp, 544
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -740,9 +740,9 @@ vg_rsa_generate_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-544]
+	sub rsp, 544
 	movdqu XMMWORD PTR [rsp+528], xmm0
 	movdqu XMMWORD PTR [rsp+512], xmm0
 	movdqu XMMWORD PTR [rsp+496], xmm0
@@ -777,8 +777,8 @@ vg_rsa_generate_adx:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+544]
-	lea rsp, [rsp+8]
+	add rsp, 544
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1087,9 +1087,9 @@ vg_rsa_generate:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-544]
+	sub rsp, 544
 	movdqu XMMWORD PTR [rsp+528], xmm0
 	movdqu XMMWORD PTR [rsp+512], xmm0
 	movdqu XMMWORD PTR [rsp+496], xmm0
@@ -1124,8 +1124,8 @@ vg_rsa_generate:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+544]
-	lea rsp, [rsp+8]
+	add rsp, 544
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

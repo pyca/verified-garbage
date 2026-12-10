@@ -25,9 +25,9 @@ vg_sm4_expand_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3152]
+	sub rsp, 3152
 	mov ecx, 3136
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -37,8 +37,8 @@ vg_sm4_expand_key:
 	sub ecx, 64
 	jne 20b
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+3152]
-	lea rsp, [rsp+8]
+	add rsp, 3152
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -156,9 +156,9 @@ vg_sm4_ecb_encrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3136]
+	sub rsp, 3136
 	mov ecx, 3136
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -167,8 +167,8 @@ vg_sm4_ecb_encrypt:
 	movdqu XMMWORD PTR [rsp+rcx*1-64], xmm0
 	sub ecx, 64
 	jne 210b
-	lea rsp, [rsp+3136]
-	lea rsp, [rsp+8]
+	add rsp, 3136
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -286,9 +286,9 @@ vg_sm4_ecb_decrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3136]
+	sub rsp, 3136
 	mov ecx, 3136
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -297,8 +297,8 @@ vg_sm4_ecb_decrypt:
 	movdqu XMMWORD PTR [rsp+rcx*1-64], xmm0
 	sub ecx, 64
 	jne 210b
-	lea rsp, [rsp+3136]
-	lea rsp, [rsp+8]
+	add rsp, 3136
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

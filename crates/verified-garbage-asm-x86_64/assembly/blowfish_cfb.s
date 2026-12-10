@@ -69,11 +69,11 @@ vg_blowfish_cfb64_encrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-96]
+	sub rsp, 8
+	sub rsp, 96
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+96]
-	lea rsp, [rsp+8]
+	add rsp, 96
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -151,11 +151,11 @@ vg_blowfish_cfb64_decrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-96]
+	sub rsp, 8
+	sub rsp, 96
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+96]
-	lea rsp, [rsp+8]
+	add rsp, 96
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -248,11 +248,11 @@ vg_blowfish_cfb64_encrypt_final:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-96]
+	sub rsp, 8
+	sub rsp, 96
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+96]
-	lea rsp, [rsp+8]
+	add rsp, 96
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -346,11 +346,11 @@ vg_blowfish_cfb64_decrypt_final:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-96]
+	sub rsp, 8
+	sub rsp, 96
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+96]
-	lea rsp, [rsp+8]
+	add rsp, 96
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

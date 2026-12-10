@@ -170,9 +170,9 @@ vg_pbkdf2_hmac_md5:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-808]
+	sub rsp, 808
 	movdqu XMMWORD PTR [rsp+792], xmm0
 	movdqu XMMWORD PTR [rsp+776], xmm0
 	movdqu XMMWORD PTR [rsp+760], xmm0
@@ -224,8 +224,8 @@ vg_pbkdf2_hmac_md5:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+808]
-	lea rsp, [rsp+8]
+	add rsp, 808
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

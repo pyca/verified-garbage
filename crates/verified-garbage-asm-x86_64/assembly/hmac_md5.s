@@ -115,9 +115,9 @@ vg_hmac_md5_init:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-112]
+	sub rsp, 112
 	movdqu XMMWORD PTR [rsp+96], xmm0
 	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
@@ -125,8 +125,8 @@ vg_hmac_md5_init:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+112]
-	lea rsp, [rsp+8]
+	add rsp, 112
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -207,9 +207,9 @@ vg_hmac_md5_init:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-792]
+	sub rsp, 792
 	movdqu XMMWORD PTR [rsp+776], xmm0
 	movdqu XMMWORD PTR [rsp+760], xmm0
 	movdqu XMMWORD PTR [rsp+744], xmm0
@@ -260,8 +260,8 @@ vg_hmac_md5_init:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+792]
-	lea rsp, [rsp+8]
+	add rsp, 792
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -368,12 +368,12 @@ vg_hmac_md5_finalize:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-144]
+	sub rsp, 8
+	sub rsp, 144
 	movdqu XMMWORD PTR [rsp+128], xmm0
 	movdqu XMMWORD PTR [rsp+112], xmm0
-	lea rsp, [rsp+144]
-	lea rsp, [rsp+8]
+	add rsp, 144
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

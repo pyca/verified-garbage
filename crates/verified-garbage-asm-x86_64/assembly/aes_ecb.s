@@ -31,12 +31,12 @@ vg_aes_ecb_decrypt_vaes:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+16]
-	lea rsp, [rsp+8]
+	add rsp, 16
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -486,12 +486,12 @@ vg_aes_ecb_decrypt_aesni_avx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+16]
-	lea rsp, [rsp+8]
+	add rsp, 16
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -775,12 +775,12 @@ vg_aes_ecb_decrypt_aesni:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+16]
-	lea rsp, [rsp+8]
+	add rsp, 16
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -819,12 +819,12 @@ vg_aes_ecb_encrypt_avx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+16]
-	lea rsp, [rsp+8]
+	add rsp, 16
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -863,12 +863,12 @@ vg_aes_ecb_decrypt_avx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+16]
-	lea rsp, [rsp+8]
+	add rsp, 16
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -907,12 +907,12 @@ vg_aes_ecb_encrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+16]
-	lea rsp, [rsp+8]
+	add rsp, 16
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -951,12 +951,12 @@ vg_aes_ecb_decrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+16]
-	lea rsp, [rsp+8]
+	add rsp, 16
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

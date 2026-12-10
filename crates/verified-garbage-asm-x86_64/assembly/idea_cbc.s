@@ -83,11 +83,11 @@ vg_idea_cbc_encrypt_chained:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-184]
+	sub rsp, 8
+	sub rsp, 184
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+184]
-	lea rsp, [rsp+8]
+	add rsp, 184
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -210,11 +210,11 @@ vg_idea_cbc_decrypt_chained:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-184]
+	sub rsp, 8
+	sub rsp, 184
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+184]
-	lea rsp, [rsp+8]
+	add rsp, 184
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

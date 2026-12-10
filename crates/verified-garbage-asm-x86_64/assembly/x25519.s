@@ -110,12 +110,12 @@ vg_x25519_exchange_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+16]
-	lea rsp, [rsp+8]
+	add rsp, 16
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -217,12 +217,12 @@ vg_x25519_exchange_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+16]
-	lea rsp, [rsp+8]
+	add rsp, 16
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -324,12 +324,12 @@ vg_x25519_exchange:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+16]
-	lea rsp, [rsp+8]
+	add rsp, 16
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3546,9 +3546,9 @@ vg_x25519_base_ifma:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -4371,9 +4371,9 @@ vg_x25519_base_adx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -5504,9 +5504,9 @@ vg_x25519_base:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

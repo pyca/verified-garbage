@@ -90,9 +90,9 @@ vg_sm4_cbc_encrypt_chained:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3208]
+	sub rsp, 3208
 	mov ecx, 3200
 24:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -102,8 +102,8 @@ vg_sm4_cbc_encrypt_chained:
 	sub ecx, 64
 	jne 24b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3208]
-	lea rsp, [rsp+8]
+	add rsp, 3208
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -234,9 +234,9 @@ vg_sm4_cbc_decrypt_chained:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3208]
+	sub rsp, 3208
 	mov ecx, 3200
 29:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -246,8 +246,8 @@ vg_sm4_cbc_decrypt_chained:
 	sub ecx, 64
 	jne 29b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3208]
-	lea rsp, [rsp+8]
+	add rsp, 3208
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

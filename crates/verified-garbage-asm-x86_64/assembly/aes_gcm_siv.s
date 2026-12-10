@@ -1047,9 +1047,9 @@ vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	vmovdqu YMMWORD PTR [rsp+744], ymm0
 	vmovdqu YMMWORD PTR [rsp+712], ymm0
 	vmovdqu YMMWORD PTR [rsp+680], ymm0
@@ -1075,8 +1075,8 @@ vg_aes_gcm_siv_seal_vaes_vpclmul_avx512:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+776]
-	lea rsp, [rsp+8]
+	add rsp, 776
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2515,9 +2515,9 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	vmovdqu YMMWORD PTR [rsp+744], ymm0
 	vmovdqu YMMWORD PTR [rsp+712], ymm0
 	vmovdqu YMMWORD PTR [rsp+680], ymm0
@@ -2543,8 +2543,8 @@ vg_aes_gcm_siv_open_vaes_vpclmul_avx512:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+776]
-	lea rsp, [rsp+8]
+	add rsp, 776
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3762,9 +3762,9 @@ vg_aes_gcm_siv_seal_aesni_pclmul_avx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	vmovdqu YMMWORD PTR [rsp+744], ymm0
 	vmovdqu YMMWORD PTR [rsp+712], ymm0
 	vmovdqu YMMWORD PTR [rsp+680], ymm0
@@ -3790,8 +3790,8 @@ vg_aes_gcm_siv_seal_aesni_pclmul_avx:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+776]
-	lea rsp, [rsp+8]
+	add rsp, 776
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -5593,9 +5593,9 @@ vg_aes_gcm_siv_open_aesni_pclmul_avx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	vmovdqu YMMWORD PTR [rsp+744], ymm0
 	vmovdqu YMMWORD PTR [rsp+712], ymm0
 	vmovdqu YMMWORD PTR [rsp+680], ymm0
@@ -5621,8 +5621,8 @@ vg_aes_gcm_siv_open_aesni_pclmul_avx:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+776]
-	lea rsp, [rsp+8]
+	add rsp, 776
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -5832,9 +5832,9 @@ vg_aes_gcm_siv_seal_aesni_pclmul:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	movdqu XMMWORD PTR [rsp+760], xmm0
 	movdqu XMMWORD PTR [rsp+744], xmm0
 	movdqu XMMWORD PTR [rsp+728], xmm0
@@ -5884,8 +5884,8 @@ vg_aes_gcm_siv_seal_aesni_pclmul:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+776]
-	lea rsp, [rsp+8]
+	add rsp, 776
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -6078,9 +6078,9 @@ vg_aes_gcm_siv_open_aesni_pclmul:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-776]
+	sub rsp, 776
 	movdqu XMMWORD PTR [rsp+760], xmm0
 	movdqu XMMWORD PTR [rsp+744], xmm0
 	movdqu XMMWORD PTR [rsp+728], xmm0
@@ -6130,8 +6130,8 @@ vg_aes_gcm_siv_open_aesni_pclmul:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+776]
-	lea rsp, [rsp+8]
+	add rsp, 776
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -6776,9 +6776,9 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov ecx, 3840
 295:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
@@ -6788,8 +6788,8 @@ vg_aes_gcm_siv_seal_aesni_avx2:
 	add ecx, -128
 	jne 295b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3848]
-	lea rsp, [rsp+8]
+	add rsp, 3848
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -8203,9 +8203,9 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov ecx, 3840
 2103:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
@@ -8215,8 +8215,8 @@ vg_aes_gcm_siv_open_aesni_avx2:
 	add ecx, -128
 	jne 2103b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3848]
-	lea rsp, [rsp+8]
+	add rsp, 3848
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -9625,9 +9625,9 @@ vg_aes_gcm_siv_seal_aesni:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov ecx, 3840
 234:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -9637,8 +9637,8 @@ vg_aes_gcm_siv_seal_aesni:
 	sub ecx, 64
 	jne 234b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3848]
-	lea rsp, [rsp+8]
+	add rsp, 3848
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -10286,9 +10286,9 @@ vg_aes_gcm_siv_open_aesni:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov ecx, 3840
 238:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -10298,8 +10298,8 @@ vg_aes_gcm_siv_open_aesni:
 	sub ecx, 64
 	jne 238b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3848]
-	lea rsp, [rsp+8]
+	add rsp, 3848
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -10913,9 +10913,9 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov ecx, 3840
 295:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
@@ -10925,8 +10925,8 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	add ecx, -128
 	jne 295b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3848]
-	lea rsp, [rsp+8]
+	add rsp, 3848
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -12340,9 +12340,9 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov ecx, 3840
 2103:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
@@ -12352,8 +12352,8 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	add ecx, -128
 	jne 2103b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3848]
-	lea rsp, [rsp+8]
+	add rsp, 3848
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -13762,9 +13762,9 @@ vg_aes_gcm_siv_seal_pclmul:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov ecx, 3840
 234:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -13774,8 +13774,8 @@ vg_aes_gcm_siv_seal_pclmul:
 	sub ecx, 64
 	jne 234b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3848]
-	lea rsp, [rsp+8]
+	add rsp, 3848
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -14423,9 +14423,9 @@ vg_aes_gcm_siv_open_pclmul:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov ecx, 3840
 238:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -14435,8 +14435,8 @@ vg_aes_gcm_siv_open_pclmul:
 	sub ecx, 64
 	jne 238b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3848]
-	lea rsp, [rsp+8]
+	add rsp, 3848
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -15050,9 +15050,9 @@ vg_aes_gcm_siv_seal_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov ecx, 3840
 295:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
@@ -15062,8 +15062,8 @@ vg_aes_gcm_siv_seal_avx2:
 	add ecx, -128
 	jne 295b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3848]
-	lea rsp, [rsp+8]
+	add rsp, 3848
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -16477,9 +16477,9 @@ vg_aes_gcm_siv_open_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov ecx, 3840
 2103:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
@@ -16489,8 +16489,8 @@ vg_aes_gcm_siv_open_avx2:
 	add ecx, -128
 	jne 2103b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3848]
-	lea rsp, [rsp+8]
+	add rsp, 3848
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -17899,9 +17899,9 @@ vg_aes_gcm_siv_seal:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov ecx, 3840
 234:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -17911,8 +17911,8 @@ vg_aes_gcm_siv_seal:
 	sub ecx, 64
 	jne 234b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3848]
-	lea rsp, [rsp+8]
+	add rsp, 3848
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -18560,9 +18560,9 @@ vg_aes_gcm_siv_open:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3848]
+	sub rsp, 3848
 	mov ecx, 3840
 238:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -18572,8 +18572,8 @@ vg_aes_gcm_siv_open:
 	sub ecx, 64
 	jne 238b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3848]
-	lea rsp, [rsp+8]
+	add rsp, 3848
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

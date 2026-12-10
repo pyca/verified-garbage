@@ -75,9 +75,9 @@ vg_sm4_ofb:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3208]
+	sub rsp, 3208
 	mov ecx, 3200
 22:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -87,8 +87,8 @@ vg_sm4_ofb:
 	sub ecx, 64
 	jne 22b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3208]
-	lea rsp, [rsp+8]
+	add rsp, 3208
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -187,9 +187,9 @@ vg_sm4_ofb_final:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3208]
+	sub rsp, 3208
 	mov ecx, 3200
 25:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -199,8 +199,8 @@ vg_sm4_ofb_final:
 	sub ecx, 64
 	jne 25b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3208]
-	lea rsp, [rsp+8]
+	add rsp, 3208
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

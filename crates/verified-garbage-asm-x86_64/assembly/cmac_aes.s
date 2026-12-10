@@ -122,15 +122,15 @@ vg_cmac_aes_absorb_aesni:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-64]
+	sub rsp, 64
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+64]
-	lea rsp, [rsp+8]
+	add rsp, 64
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -260,9 +260,9 @@ vg_cmac_aes_absorb:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1808]
+	sub rsp, 1808
 	mov ecx, 1792
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -272,8 +272,8 @@ vg_cmac_aes_absorb:
 	sub ecx, 64
 	jne 210b
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+1808]
-	lea rsp, [rsp+8]
+	add rsp, 1808
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -332,17 +332,17 @@ vg_cmac_aes_init_vaes:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-176]
+	sub rsp, 176
 	vmovdqu YMMWORD PTR [rsp+144], ymm0
 	vmovdqu YMMWORD PTR [rsp+112], ymm0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+176]
-	lea rsp, [rsp+8]
+	add rsp, 176
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -393,12 +393,12 @@ vg_cmac_aes_finish_vaes:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-32]
+	sub rsp, 32
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+32]
-	lea rsp, [rsp+8]
+	add rsp, 32
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -457,9 +457,9 @@ vg_cmac_aes_init_aesni:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-176]
+	sub rsp, 176
 	movdqu XMMWORD PTR [rsp+160], xmm0
 	movdqu XMMWORD PTR [rsp+144], xmm0
 	movdqu XMMWORD PTR [rsp+128], xmm0
@@ -471,8 +471,8 @@ vg_cmac_aes_init_aesni:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+176]
-	lea rsp, [rsp+8]
+	add rsp, 176
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -523,13 +523,13 @@ vg_cmac_aes_finish_aesni:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-32]
+	sub rsp, 32
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+32]
-	lea rsp, [rsp+8]
+	add rsp, 32
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -589,9 +589,9 @@ vg_cmac_aes_init:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1808]
+	sub rsp, 1808
 	mov ecx, 1792
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -601,8 +601,8 @@ vg_cmac_aes_init:
 	sub ecx, 64
 	jne 20b
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+1808]
-	lea rsp, [rsp+8]
+	add rsp, 1808
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -653,9 +653,9 @@ vg_cmac_aes_finish:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1808]
+	sub rsp, 1808
 	mov ecx, 1792
 21:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -665,8 +665,8 @@ vg_cmac_aes_finish:
 	sub ecx, 64
 	jne 21b
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+1808]
-	lea rsp, [rsp+8]
+	add rsp, 1808
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

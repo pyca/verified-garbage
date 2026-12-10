@@ -30,7 +30,7 @@ def setup : List Instr :=
 def code (f : Frame) := setup ++ (locs f).map emitStore ++ [zeroR .r11]
 def save8 : List Instr := [.store {base := .rsp} .r11]
 def wipeWhole (f : Frame) : Prog isa :=
-  .frame (.alloc 8) (.seq (.block save8) (.frame (.alloc f.inner) (.block (code f)) (.free f.inner))) (.free 8)
+  .frame (.subRsp 8) (.seq (.block save8) (.frame (.subRsp f.inner) (.block (code f)) (.addRsp f.inner))) (.addRsp 8)
 abbrev preCode := xregs.map (zeroX .evex) ++ clearHigh .evex ++ [Reg.r11].map zeroR
 abbrev postRegs := scratchRegs.erase .r11
 abbrev postCode := retFix 0 ++ postRegs.map zeroR

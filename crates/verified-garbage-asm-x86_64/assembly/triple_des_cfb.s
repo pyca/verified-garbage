@@ -226,11 +226,11 @@ vg_triple_des_cfb64_encrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-976]
+	sub rsp, 8
+	sub rsp, 976
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+976]
-	lea rsp, [rsp+8]
+	add rsp, 976
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -480,11 +480,11 @@ vg_triple_des_cfb64_encrypt_final:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-976]
+	sub rsp, 8
+	sub rsp, 976
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+976]
-	lea rsp, [rsp+8]
+	add rsp, 976
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -735,11 +735,11 @@ vg_triple_des_cfb64_decrypt_final:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-976]
+	sub rsp, 8
+	sub rsp, 976
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+976]
-	lea rsp, [rsp+8]
+	add rsp, 976
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -865,9 +865,9 @@ vg_triple_des_cfb64_decrypt_avx512:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3176]
+	sub rsp, 3176
 	mov ecx, 3072
 210:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+72], ymm0
@@ -880,8 +880,8 @@ vg_triple_des_cfb64_decrypt_avx512:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3176]
-	lea rsp, [rsp+8]
+	add rsp, 3176
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1007,9 +1007,9 @@ vg_triple_des_cfb64_decrypt_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3176]
+	sub rsp, 3176
 	mov ecx, 3072
 210:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+72], ymm0
@@ -1022,8 +1022,8 @@ vg_triple_des_cfb64_decrypt_avx2:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3176]
-	lea rsp, [rsp+8]
+	add rsp, 3176
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1149,9 +1149,9 @@ vg_triple_des_cfb64_decrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3176]
+	sub rsp, 3176
 	mov ecx, 3136
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -1163,8 +1163,8 @@ vg_triple_des_cfb64_decrypt:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3176]
-	lea rsp, [rsp+8]
+	add rsp, 3176
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

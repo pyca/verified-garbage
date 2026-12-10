@@ -2651,9 +2651,9 @@ vg_camellia_expand_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3208]
+	sub rsp, 3208
 	mov ecx, 3200
 211:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -2663,8 +2663,8 @@ vg_camellia_expand_key:
 	sub ecx, 64
 	jne 211b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3208]
-	lea rsp, [rsp+8]
+	add rsp, 3208
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2789,9 +2789,9 @@ vg_camellia_ecb_encrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3216]
+	sub rsp, 3216
 	mov ecx, 3200
 212:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -2801,8 +2801,8 @@ vg_camellia_ecb_encrypt:
 	sub ecx, 64
 	jne 212b
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+3216]
-	lea rsp, [rsp+8]
+	add rsp, 3216
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2927,9 +2927,9 @@ vg_camellia_ecb_decrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3216]
+	sub rsp, 3216
 	mov ecx, 3200
 212:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -2939,8 +2939,8 @@ vg_camellia_ecb_decrypt:
 	sub ecx, 64
 	jne 212b
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+3216]
-	lea rsp, [rsp+8]
+	add rsp, 3216
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

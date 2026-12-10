@@ -108,9 +108,9 @@ vg_camellia_cbc_encrypt_chained:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3280]
+	sub rsp, 3280
 	mov ecx, 3264
 26:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -120,8 +120,8 @@ vg_camellia_cbc_encrypt_chained:
 	sub ecx, 64
 	jne 26b
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+3280]
-	lea rsp, [rsp+8]
+	add rsp, 3280
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -270,9 +270,9 @@ vg_camellia_cbc_decrypt_chained:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3280]
+	sub rsp, 3280
 	mov ecx, 3264
 211:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -282,8 +282,8 @@ vg_camellia_cbc_decrypt_chained:
 	sub ecx, 64
 	jne 211b
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+3280]
-	lea rsp, [rsp+8]
+	add rsp, 3280
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
