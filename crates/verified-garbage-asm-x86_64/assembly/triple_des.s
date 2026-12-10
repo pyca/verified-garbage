@@ -1354,11 +1354,11 @@ vg_triple_des_expand_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-512]
+	sub rsp, 8
+	sub rsp, 512
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+512]
-	lea rsp, [rsp+8]
+	add rsp, 512
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1550,11 +1550,11 @@ vg_triple_des_ecb_encrypt_avx512:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-1040]
+	sub rsp, 8
+	sub rsp, 1040
 	movdqu XMMWORD PTR [rsp+16], xmm0
-	lea rsp, [rsp+1040]
-	lea rsp, [rsp+8]
+	add rsp, 1040
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1702,11 +1702,11 @@ vg_triple_des_ecb_encrypt_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-1040]
+	sub rsp, 8
+	sub rsp, 1040
 	movdqu XMMWORD PTR [rsp+16], xmm0
-	lea rsp, [rsp+1040]
-	lea rsp, [rsp+8]
+	add rsp, 1040
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1807,11 +1807,11 @@ vg_triple_des_ecb_encrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-1040]
+	sub rsp, 8
+	sub rsp, 1040
 	movdqu XMMWORD PTR [rsp+16], xmm0
-	lea rsp, [rsp+1040]
-	lea rsp, [rsp+8]
+	add rsp, 1040
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2003,11 +2003,11 @@ vg_triple_des_ecb_decrypt_avx512:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-1040]
+	sub rsp, 8
+	sub rsp, 1040
 	movdqu XMMWORD PTR [rsp+16], xmm0
-	lea rsp, [rsp+1040]
-	lea rsp, [rsp+8]
+	add rsp, 1040
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2155,11 +2155,11 @@ vg_triple_des_ecb_decrypt_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-1040]
+	sub rsp, 8
+	sub rsp, 1040
 	movdqu XMMWORD PTR [rsp+16], xmm0
-	lea rsp, [rsp+1040]
-	lea rsp, [rsp+8]
+	add rsp, 1040
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2260,11 +2260,11 @@ vg_triple_des_ecb_decrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-1040]
+	sub rsp, 8
+	sub rsp, 1040
 	movdqu XMMWORD PTR [rsp+16], xmm0
-	lea rsp, [rsp+1040]
-	lea rsp, [rsp+8]
+	add rsp, 1040
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

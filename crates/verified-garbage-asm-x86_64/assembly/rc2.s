@@ -126,12 +126,12 @@ vg_rc2_cbc_init:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-592]
+	sub rsp, 8
+	sub rsp, 592
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+592]
-	lea rsp, [rsp+8]
+	add rsp, 592
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

@@ -63,14 +63,14 @@ vg_aes_siv_init_vaes:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-96]
+	sub rsp, 96
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+96]
-	lea rsp, [rsp+8]
+	add rsp, 96
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -141,17 +141,17 @@ vg_aes_siv_init_aesni:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-96]
+	sub rsp, 96
 	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+96]
-	lea rsp, [rsp+8]
+	add rsp, 96
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -221,9 +221,9 @@ vg_aes_siv_init:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1936]
+	sub rsp, 1936
 	mov ecx, 1920
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -233,8 +233,8 @@ vg_aes_siv_init:
 	sub ecx, 64
 	jne 20b
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+1936]
-	lea rsp, [rsp+8]
+	add rsp, 1936
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -643,9 +643,9 @@ vg_aes_siv_encrypt_aesni:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-320]
+	sub rsp, 320
 	movdqu XMMWORD PTR [rsp+304], xmm0
 	movdqu XMMWORD PTR [rsp+288], xmm0
 	movdqu XMMWORD PTR [rsp+272], xmm0
@@ -666,8 +666,8 @@ vg_aes_siv_encrypt_aesni:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+320]
-	lea rsp, [rsp+8]
+	add rsp, 320
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1114,9 +1114,9 @@ vg_aes_siv_decrypt_aesni:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-320]
+	sub rsp, 320
 	movdqu XMMWORD PTR [rsp+304], xmm0
 	movdqu XMMWORD PTR [rsp+288], xmm0
 	movdqu XMMWORD PTR [rsp+272], xmm0
@@ -1137,8 +1137,8 @@ vg_aes_siv_decrypt_aesni:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+320]
-	lea rsp, [rsp+8]
+	add rsp, 320
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1549,9 +1549,9 @@ vg_aes_siv_encrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1968]
+	sub rsp, 1968
 	mov ecx, 1920
 217:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -1563,8 +1563,8 @@ vg_aes_siv_encrypt:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+1968]
-	lea rsp, [rsp+8]
+	add rsp, 1968
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2013,9 +2013,9 @@ vg_aes_siv_decrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1968]
+	sub rsp, 1968
 	mov ecx, 1920
 221:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -2027,8 +2027,8 @@ vg_aes_siv_decrypt:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+1968]
-	lea rsp, [rsp+8]
+	add rsp, 1968
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

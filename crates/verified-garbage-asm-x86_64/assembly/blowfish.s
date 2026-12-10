@@ -2023,11 +2023,11 @@ vg_blowfish_expand_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-32]
+	sub rsp, 8
+	sub rsp, 32
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+32]
-	lea rsp, [rsp+8]
+	add rsp, 32
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2519,9 +2519,9 @@ vg_blowfish_ecb_encrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-256]
+	sub rsp, 256
 	movdqu XMMWORD PTR [rsp+240], xmm0
 	movdqu XMMWORD PTR [rsp+224], xmm0
 	movdqu XMMWORD PTR [rsp+208], xmm0
@@ -2538,8 +2538,8 @@ vg_blowfish_ecb_encrypt:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+256]
-	lea rsp, [rsp+8]
+	add rsp, 256
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3031,9 +3031,9 @@ vg_blowfish_ecb_decrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-256]
+	sub rsp, 256
 	movdqu XMMWORD PTR [rsp+240], xmm0
 	movdqu XMMWORD PTR [rsp+224], xmm0
 	movdqu XMMWORD PTR [rsp+208], xmm0
@@ -3050,8 +3050,8 @@ vg_blowfish_ecb_decrypt:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+256]
-	lea rsp, [rsp+8]
+	add rsp, 256
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

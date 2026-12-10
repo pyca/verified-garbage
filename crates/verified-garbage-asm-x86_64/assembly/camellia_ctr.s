@@ -178,9 +178,9 @@ vg_camellia_ctr:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3280]
+	sub rsp, 3280
 	mov ecx, 3264
 27:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -190,8 +190,8 @@ vg_camellia_ctr:
 	sub ecx, 64
 	jne 27b
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+3280]
-	lea rsp, [rsp+8]
+	add rsp, 3280
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -275,9 +275,9 @@ vg_camellia_ctr_final:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3360]
+	sub rsp, 3360
 	mov ecx, 3328
 22:
 	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
@@ -288,8 +288,8 @@ vg_camellia_ctr_final:
 	jne 22b
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+3360]
-	lea rsp, [rsp+8]
+	add rsp, 3360
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

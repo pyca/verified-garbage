@@ -115,9 +115,9 @@ vg_hmac_sha1_init_shani:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-112]
+	sub rsp, 112
 	movdqu XMMWORD PTR [rsp+96], xmm0
 	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
@@ -125,8 +125,8 @@ vg_hmac_sha1_init_shani:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+112]
-	lea rsp, [rsp+8]
+	add rsp, 112
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -207,9 +207,9 @@ vg_hmac_sha1_init_shani:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-832]
+	sub rsp, 832
 	movdqu XMMWORD PTR [rsp+816], xmm0
 	movdqu XMMWORD PTR [rsp+800], xmm0
 	movdqu XMMWORD PTR [rsp+784], xmm0
@@ -262,8 +262,8 @@ vg_hmac_sha1_init_shani:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+832]
-	lea rsp, [rsp+8]
+	add rsp, 832
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -386,9 +386,9 @@ vg_hmac_sha1_init_avx_bmi:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-224]
+	sub rsp, 224
 	vmovdqu YMMWORD PTR [rsp+192], ymm0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
 	vmovdqu YMMWORD PTR [rsp+128], ymm0
@@ -396,8 +396,8 @@ vg_hmac_sha1_init_avx_bmi:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+224]
-	lea rsp, [rsp+8]
+	add rsp, 224
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -478,9 +478,9 @@ vg_hmac_sha1_init_avx_bmi:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-944]
+	sub rsp, 944
 	vmovdqu YMMWORD PTR [rsp+912], ymm0
 	vmovdqu YMMWORD PTR [rsp+880], ymm0
 	vmovdqu YMMWORD PTR [rsp+848], ymm0
@@ -511,8 +511,8 @@ vg_hmac_sha1_init_avx_bmi:
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+944]
-	lea rsp, [rsp+8]
+	add rsp, 944
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -635,9 +635,9 @@ vg_hmac_sha1_init:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-224]
+	sub rsp, 224
 	movdqu XMMWORD PTR [rsp+208], xmm0
 	movdqu XMMWORD PTR [rsp+192], xmm0
 	movdqu XMMWORD PTR [rsp+176], xmm0
@@ -652,8 +652,8 @@ vg_hmac_sha1_init:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+224]
-	lea rsp, [rsp+8]
+	add rsp, 224
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -734,9 +734,9 @@ vg_hmac_sha1_init:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-944]
+	sub rsp, 944
 	movdqu XMMWORD PTR [rsp+928], xmm0
 	movdqu XMMWORD PTR [rsp+912], xmm0
 	movdqu XMMWORD PTR [rsp+896], xmm0
@@ -796,8 +796,8 @@ vg_hmac_sha1_init:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+944]
-	lea rsp, [rsp+8]
+	add rsp, 944
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -915,12 +915,12 @@ vg_hmac_sha1_finalize_shani:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-152]
+	sub rsp, 8
+	sub rsp, 152
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+120], xmm0
-	lea rsp, [rsp+152]
-	lea rsp, [rsp+8]
+	add rsp, 152
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1038,13 +1038,13 @@ vg_hmac_sha1_finalize_avx_bmi:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-264]
+	sub rsp, 8
+	sub rsp, 264
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+56], ymm0
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	lea rsp, [rsp+264]
-	lea rsp, [rsp+8]
+	add rsp, 264
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1162,16 +1162,16 @@ vg_hmac_sha1_finalize:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-264]
+	sub rsp, 8
+	sub rsp, 264
 	movdqu XMMWORD PTR [rsp+248], xmm0
 	movdqu XMMWORD PTR [rsp+232], xmm0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
-	lea rsp, [rsp+264]
-	lea rsp, [rsp+8]
+	add rsp, 264
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

@@ -110,17 +110,17 @@ vg_ed25519_verify_shani_ifma:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-176]
+	sub rsp, 176
 	vmovdqu YMMWORD PTR [rsp+144], ymm0
 	vmovdqu YMMWORD PTR [rsp+112], ymm0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+176]
-	lea rsp, [rsp+8]
+	add rsp, 176
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -358,9 +358,9 @@ vg_ed25519_sign_expanded_shani_ifma:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-256]
+	sub rsp, 256
 	vmovdqu YMMWORD PTR [rsp+224], ymm0
 	vmovdqu YMMWORD PTR [rsp+192], ymm0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
@@ -369,8 +369,8 @@ vg_ed25519_sign_expanded_shani_ifma:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+256]
-	lea rsp, [rsp+8]
+	add rsp, 256
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -414,9 +414,9 @@ vg_ed25519_key_pair_shani_ifma:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1624]
+	sub rsp, 1624
 	mov ecx, 1536
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
@@ -429,8 +429,8 @@ vg_ed25519_key_pair_shani_ifma:
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+1624]
-	lea rsp, [rsp+8]
+	add rsp, 1624
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -548,17 +548,17 @@ vg_ed25519_verify_shani_adx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-176]
+	sub rsp, 176
 	vmovdqu YMMWORD PTR [rsp+144], ymm0
 	vmovdqu YMMWORD PTR [rsp+112], ymm0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+176]
-	lea rsp, [rsp+8]
+	add rsp, 176
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -796,9 +796,9 @@ vg_ed25519_sign_expanded_shani_adx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-256]
+	sub rsp, 256
 	vmovdqu YMMWORD PTR [rsp+224], ymm0
 	vmovdqu YMMWORD PTR [rsp+192], ymm0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
@@ -807,8 +807,8 @@ vg_ed25519_sign_expanded_shani_adx:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+256]
-	lea rsp, [rsp+8]
+	add rsp, 256
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -852,9 +852,9 @@ vg_ed25519_key_pair_shani_adx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1624]
+	sub rsp, 1624
 	mov ecx, 1536
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
@@ -867,8 +867,8 @@ vg_ed25519_key_pair_shani_adx:
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+1624]
-	lea rsp, [rsp+8]
+	add rsp, 1624
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -986,17 +986,17 @@ vg_ed25519_verify_shani:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-176]
+	sub rsp, 176
 	vmovdqu YMMWORD PTR [rsp+144], ymm0
 	vmovdqu YMMWORD PTR [rsp+112], ymm0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+176]
-	lea rsp, [rsp+8]
+	add rsp, 176
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1234,9 +1234,9 @@ vg_ed25519_sign_expanded_shani:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-256]
+	sub rsp, 256
 	vmovdqu YMMWORD PTR [rsp+224], ymm0
 	vmovdqu YMMWORD PTR [rsp+192], ymm0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
@@ -1245,8 +1245,8 @@ vg_ed25519_sign_expanded_shani:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+256]
-	lea rsp, [rsp+8]
+	add rsp, 256
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1290,9 +1290,9 @@ vg_ed25519_key_pair_shani:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1624]
+	sub rsp, 1624
 	mov ecx, 1536
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
@@ -1305,8 +1305,8 @@ vg_ed25519_key_pair_shani:
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+1624]
-	lea rsp, [rsp+8]
+	add rsp, 1624
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1424,17 +1424,17 @@ vg_ed25519_verify_avx2_ifma:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-176]
+	sub rsp, 176
 	vmovdqu YMMWORD PTR [rsp+144], ymm0
 	vmovdqu YMMWORD PTR [rsp+112], ymm0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+176]
-	lea rsp, [rsp+8]
+	add rsp, 176
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1672,9 +1672,9 @@ vg_ed25519_sign_expanded_avx2_ifma:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-256]
+	sub rsp, 256
 	vmovdqu YMMWORD PTR [rsp+224], ymm0
 	vmovdqu YMMWORD PTR [rsp+192], ymm0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
@@ -1683,8 +1683,8 @@ vg_ed25519_sign_expanded_avx2_ifma:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+256]
-	lea rsp, [rsp+8]
+	add rsp, 256
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1728,9 +1728,9 @@ vg_ed25519_key_pair_avx2_ifma:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1624]
+	sub rsp, 1624
 	mov ecx, 1536
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
@@ -1743,8 +1743,8 @@ vg_ed25519_key_pair_avx2_ifma:
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+1624]
-	lea rsp, [rsp+8]
+	add rsp, 1624
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1862,17 +1862,17 @@ vg_ed25519_verify_avx2_adx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-176]
+	sub rsp, 176
 	vmovdqu YMMWORD PTR [rsp+144], ymm0
 	vmovdqu YMMWORD PTR [rsp+112], ymm0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+176]
-	lea rsp, [rsp+8]
+	add rsp, 176
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2110,9 +2110,9 @@ vg_ed25519_sign_expanded_avx2_adx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-256]
+	sub rsp, 256
 	vmovdqu YMMWORD PTR [rsp+224], ymm0
 	vmovdqu YMMWORD PTR [rsp+192], ymm0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
@@ -2121,8 +2121,8 @@ vg_ed25519_sign_expanded_avx2_adx:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+256]
-	lea rsp, [rsp+8]
+	add rsp, 256
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2166,9 +2166,9 @@ vg_ed25519_key_pair_avx2_adx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1624]
+	sub rsp, 1624
 	mov ecx, 1536
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
@@ -2181,8 +2181,8 @@ vg_ed25519_key_pair_avx2_adx:
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+1624]
-	lea rsp, [rsp+8]
+	add rsp, 1624
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2300,17 +2300,17 @@ vg_ed25519_verify_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-176]
+	sub rsp, 176
 	vmovdqu YMMWORD PTR [rsp+144], ymm0
 	vmovdqu YMMWORD PTR [rsp+112], ymm0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+176]
-	lea rsp, [rsp+8]
+	add rsp, 176
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2548,9 +2548,9 @@ vg_ed25519_sign_expanded_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-256]
+	sub rsp, 256
 	vmovdqu YMMWORD PTR [rsp+224], ymm0
 	vmovdqu YMMWORD PTR [rsp+192], ymm0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
@@ -2559,8 +2559,8 @@ vg_ed25519_sign_expanded_avx2:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+256]
-	lea rsp, [rsp+8]
+	add rsp, 256
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2604,9 +2604,9 @@ vg_ed25519_key_pair_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1624]
+	sub rsp, 1624
 	mov ecx, 1536
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
@@ -2619,8 +2619,8 @@ vg_ed25519_key_pair_avx2:
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+1624]
-	lea rsp, [rsp+8]
+	add rsp, 1624
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2738,17 +2738,17 @@ vg_ed25519_verify_ifma:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-176]
+	sub rsp, 176
 	vmovdqu YMMWORD PTR [rsp+144], ymm0
 	vmovdqu YMMWORD PTR [rsp+112], ymm0
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+176]
-	lea rsp, [rsp+8]
+	add rsp, 176
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2986,9 +2986,9 @@ vg_ed25519_sign_expanded_ifma:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-256]
+	sub rsp, 256
 	vmovdqu YMMWORD PTR [rsp+224], ymm0
 	vmovdqu YMMWORD PTR [rsp+192], ymm0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
@@ -2997,8 +2997,8 @@ vg_ed25519_sign_expanded_ifma:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+256]
-	lea rsp, [rsp+8]
+	add rsp, 256
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3042,9 +3042,9 @@ vg_ed25519_key_pair_ifma:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1624]
+	sub rsp, 1624
 	mov ecx, 1536
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
@@ -3057,8 +3057,8 @@ vg_ed25519_key_pair_ifma:
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+1624]
-	lea rsp, [rsp+8]
+	add rsp, 1624
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3176,9 +3176,9 @@ vg_ed25519_verify_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-176]
+	sub rsp, 176
 	movdqu XMMWORD PTR [rsp+160], xmm0
 	movdqu XMMWORD PTR [rsp+144], xmm0
 	movdqu XMMWORD PTR [rsp+128], xmm0
@@ -3190,8 +3190,8 @@ vg_ed25519_verify_adx:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+176]
-	lea rsp, [rsp+8]
+	add rsp, 176
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3429,9 +3429,9 @@ vg_ed25519_sign_expanded_adx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-256]
+	sub rsp, 256
 	vmovdqu YMMWORD PTR [rsp+224], ymm0
 	vmovdqu YMMWORD PTR [rsp+192], ymm0
 	vmovdqu YMMWORD PTR [rsp+160], ymm0
@@ -3440,8 +3440,8 @@ vg_ed25519_sign_expanded_adx:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+256]
-	lea rsp, [rsp+8]
+	add rsp, 256
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3485,9 +3485,9 @@ vg_ed25519_key_pair_adx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1624]
+	sub rsp, 1624
 	mov ecx, 1536
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
@@ -3500,8 +3500,8 @@ vg_ed25519_key_pair_adx:
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+1624]
-	lea rsp, [rsp+8]
+	add rsp, 1624
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3619,9 +3619,9 @@ vg_ed25519_verify:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-176]
+	sub rsp, 176
 	movdqu XMMWORD PTR [rsp+160], xmm0
 	movdqu XMMWORD PTR [rsp+144], xmm0
 	movdqu XMMWORD PTR [rsp+128], xmm0
@@ -3633,8 +3633,8 @@ vg_ed25519_verify:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+176]
-	lea rsp, [rsp+8]
+	add rsp, 176
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3872,9 +3872,9 @@ vg_ed25519_sign_expanded:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-256]
+	sub rsp, 256
 	movdqu XMMWORD PTR [rsp+240], xmm0
 	movdqu XMMWORD PTR [rsp+224], xmm0
 	movdqu XMMWORD PTR [rsp+208], xmm0
@@ -3891,8 +3891,8 @@ vg_ed25519_sign_expanded:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+256]
-	lea rsp, [rsp+8]
+	add rsp, 256
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3936,9 +3936,9 @@ vg_ed25519_key_pair:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1624]
+	sub rsp, 1624
 	mov ecx, 1600
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
@@ -3949,8 +3949,8 @@ vg_ed25519_key_pair:
 	jne 20b
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+1624]
-	lea rsp, [rsp+8]
+	add rsp, 1624
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

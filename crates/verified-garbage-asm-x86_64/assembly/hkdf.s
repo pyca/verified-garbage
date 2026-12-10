@@ -34,9 +34,9 @@ vg_hkdf_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3128]
+	sub rsp, 3128
 	mov ecx, 3072
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+40], xmm0
@@ -49,8 +49,8 @@ vg_hkdf_key:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3128]
-	lea rsp, [rsp+8]
+	add rsp, 3128
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -124,9 +124,9 @@ vg_hkdf_extract:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3544]
+	sub rsp, 3544
 	mov ecx, 3520
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
@@ -137,8 +137,8 @@ vg_hkdf_extract:
 	jne 20b
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3544]
-	lea rsp, [rsp+8]
+	add rsp, 3544
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -279,9 +279,9 @@ vg_hkdf_expand:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-2224]
+	sub rsp, 2224
 	mov ecx, 2176
 26:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -293,8 +293,8 @@ vg_hkdf_expand:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+2224]
-	lea rsp, [rsp+8]
+	add rsp, 2224
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

@@ -238,11 +238,11 @@ vg_triple_des_cfb8_encrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-976]
+	sub rsp, 8
+	sub rsp, 976
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+976]
-	lea rsp, [rsp+8]
+	add rsp, 976
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -488,11 +488,11 @@ vg_triple_des_cfb8_decrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-976]
+	sub rsp, 8
+	sub rsp, 976
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+976]
-	lea rsp, [rsp+8]
+	add rsp, 976
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

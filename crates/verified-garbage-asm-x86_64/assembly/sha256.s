@@ -248,10 +248,10 @@ vg_sha224_finalize_shani:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-56]
-	lea rsp, [rsp+56]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 56
+	add rsp, 56
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -493,10 +493,10 @@ vg_sha224_digest_shani:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-168]
-	lea rsp, [rsp+168]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 168
+	add rsp, 168
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -672,8 +672,8 @@ vg_sha224_finalize_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-616]
+	sub rsp, 8
+	sub rsp, 616
 	vmovdqu YMMWORD PTR [rsp+504], ymm0
 	vmovdqu YMMWORD PTR [rsp+472], ymm0
 	vmovdqu YMMWORD PTR [rsp+440], ymm0
@@ -691,8 +691,8 @@ vg_sha224_finalize_avx2:
 	vmovdqu YMMWORD PTR [rsp+56], ymm0
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+616]
-	lea rsp, [rsp+8]
+	add rsp, 616
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -934,8 +934,8 @@ vg_sha224_digest_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-728]
+	sub rsp, 8
+	sub rsp, 728
 	vmovdqu YMMWORD PTR [rsp+600], ymm0
 	vmovdqu YMMWORD PTR [rsp+568], ymm0
 	vmovdqu YMMWORD PTR [rsp+536], ymm0
@@ -953,8 +953,8 @@ vg_sha224_digest_avx2:
 	vmovdqu YMMWORD PTR [rsp+152], ymm0
 	vmovdqu YMMWORD PTR [rsp+120], ymm0
 	movdqu XMMWORD PTR [rsp+104], xmm0
-	lea rsp, [rsp+728]
-	lea rsp, [rsp+8]
+	add rsp, 728
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1129,15 +1129,15 @@ vg_sha224_finalize:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-168]
+	sub rsp, 8
+	sub rsp, 168
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+168]
-	lea rsp, [rsp+8]
+	add rsp, 168
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1379,15 +1379,15 @@ vg_sha224_digest:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-280]
+	sub rsp, 8
+	sub rsp, 280
 	movdqu XMMWORD PTR [rsp+168], xmm0
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+120], xmm0
 	movdqu XMMWORD PTR [rsp+104], xmm0
-	lea rsp, [rsp+280]
-	lea rsp, [rsp+8]
+	add rsp, 280
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1562,10 +1562,10 @@ vg_sha256_update_shani:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-56]
-	lea rsp, [rsp+56]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 56
+	add rsp, 56
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1743,10 +1743,10 @@ vg_sha256_finalize_shani:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-56]
-	lea rsp, [rsp+56]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 56
+	add rsp, 56
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1991,10 +1991,10 @@ vg_sha256_digest_shani:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-168]
-	lea rsp, [rsp+168]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 168
+	add rsp, 168
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2171,8 +2171,8 @@ vg_sha256_update_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-616]
+	sub rsp, 8
+	sub rsp, 616
 	vmovdqu YMMWORD PTR [rsp+504], ymm0
 	vmovdqu YMMWORD PTR [rsp+472], ymm0
 	vmovdqu YMMWORD PTR [rsp+440], ymm0
@@ -2190,8 +2190,8 @@ vg_sha256_update_avx2:
 	vmovdqu YMMWORD PTR [rsp+56], ymm0
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+616]
-	lea rsp, [rsp+8]
+	add rsp, 616
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2369,8 +2369,8 @@ vg_sha256_finalize_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-616]
+	sub rsp, 8
+	sub rsp, 616
 	vmovdqu YMMWORD PTR [rsp+504], ymm0
 	vmovdqu YMMWORD PTR [rsp+472], ymm0
 	vmovdqu YMMWORD PTR [rsp+440], ymm0
@@ -2388,8 +2388,8 @@ vg_sha256_finalize_avx2:
 	vmovdqu YMMWORD PTR [rsp+56], ymm0
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+616]
-	lea rsp, [rsp+8]
+	add rsp, 616
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2634,8 +2634,8 @@ vg_sha256_digest_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-728]
+	sub rsp, 8
+	sub rsp, 728
 	vmovdqu YMMWORD PTR [rsp+600], ymm0
 	vmovdqu YMMWORD PTR [rsp+568], ymm0
 	vmovdqu YMMWORD PTR [rsp+536], ymm0
@@ -2653,8 +2653,8 @@ vg_sha256_digest_avx2:
 	vmovdqu YMMWORD PTR [rsp+152], ymm0
 	vmovdqu YMMWORD PTR [rsp+120], ymm0
 	movdqu XMMWORD PTR [rsp+104], xmm0
-	lea rsp, [rsp+728]
-	lea rsp, [rsp+8]
+	add rsp, 728
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2830,15 +2830,15 @@ vg_sha256_update:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-168]
+	sub rsp, 8
+	sub rsp, 168
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+168]
-	lea rsp, [rsp+8]
+	add rsp, 168
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3016,15 +3016,15 @@ vg_sha256_finalize:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-168]
+	sub rsp, 8
+	sub rsp, 168
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+168]
-	lea rsp, [rsp+8]
+	add rsp, 168
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3269,15 +3269,15 @@ vg_sha256_digest:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-280]
+	sub rsp, 8
+	sub rsp, 280
 	movdqu XMMWORD PTR [rsp+168], xmm0
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+120], xmm0
 	movdqu XMMWORD PTR [rsp+104], xmm0
-	lea rsp, [rsp+280]
-	lea rsp, [rsp+8]
+	add rsp, 280
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

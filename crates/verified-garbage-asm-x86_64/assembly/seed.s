@@ -1050,11 +1050,11 @@ vg_seed_expand_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-1056]
+	sub rsp, 8
+	sub rsp, 1056
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+1056]
-	lea rsp, [rsp+8]
+	add rsp, 1056
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1159,11 +1159,11 @@ vg_seed_ecb_encrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-1104]
+	sub rsp, 8
+	sub rsp, 1104
 	movdqu XMMWORD PTR [rsp+16], xmm0
-	lea rsp, [rsp+1104]
-	lea rsp, [rsp+8]
+	add rsp, 1104
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1268,11 +1268,11 @@ vg_seed_ecb_decrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-1104]
+	sub rsp, 8
+	sub rsp, 1104
 	movdqu XMMWORD PTR [rsp+16], xmm0
-	lea rsp, [rsp+1104]
-	lea rsp, [rsp+8]
+	add rsp, 1104
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

@@ -57,9 +57,9 @@ vg_argon2_blake2b_avx512_g_avx512:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-480]
+	sub rsp, 480
 	vmovdqu YMMWORD PTR [rsp+448], ymm0
 	vmovdqu YMMWORD PTR [rsp+416], ymm0
 	vmovdqu YMMWORD PTR [rsp+384], ymm0
@@ -75,8 +75,8 @@ vg_argon2_blake2b_avx512_g_avx512:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+480]
-	lea rsp, [rsp+8]
+	add rsp, 480
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -141,9 +141,9 @@ vg_argon2_blake2b_avx2_g_avx512:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-480]
+	sub rsp, 480
 	vmovdqu YMMWORD PTR [rsp+448], ymm0
 	vmovdqu YMMWORD PTR [rsp+416], ymm0
 	vmovdqu YMMWORD PTR [rsp+384], ymm0
@@ -159,8 +159,8 @@ vg_argon2_blake2b_avx2_g_avx512:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+480]
-	lea rsp, [rsp+8]
+	add rsp, 480
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -225,9 +225,9 @@ vg_argon2_blake2b_avx2_g_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-480]
+	sub rsp, 480
 	vmovdqu YMMWORD PTR [rsp+448], ymm0
 	vmovdqu YMMWORD PTR [rsp+416], ymm0
 	vmovdqu YMMWORD PTR [rsp+384], ymm0
@@ -243,8 +243,8 @@ vg_argon2_blake2b_avx2_g_avx2:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+480]
-	lea rsp, [rsp+8]
+	add rsp, 480
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -309,9 +309,9 @@ vg_argon2:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-480]
+	sub rsp, 480
 	movdqu XMMWORD PTR [rsp+464], xmm0
 	movdqu XMMWORD PTR [rsp+448], xmm0
 	movdqu XMMWORD PTR [rsp+432], xmm0
@@ -342,8 +342,8 @@ vg_argon2:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+480]
-	lea rsp, [rsp+8]
+	add rsp, 480
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
