@@ -8,6 +8,8 @@ import VerifiedGarbage.Proof.Framework.AArch64.Call
 meta import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.AArch64.ResidueWin
 meta import VerifiedGarbage.Proof.Framework.AArch64.ResidueWin
+import VerifiedGarbage.Proof.Framework.AArch64.Steps
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 
 /-! Golden tests for contiguous stack buffers and SP-relative addresses. -/
 namespace VG.Test.AArch64Stack
@@ -156,5 +158,18 @@ private def paired := push (.pushPair .x19 .x30 32) pairInit
 #guard (((RTaintG.pushG 64 (RTaintB.init, some (0, 0, [])) (.pushPair .x19 .x30 32)).bind
   (RTaintG.popG · (.popPair .x19 .x30 32))).bind
   (RTaintG.pushG 64 · (.pushPair .x19 .x30 32))).map (·.2) == some (some (32, 0, []))
+
+-- `WP.frameRegPair` as code uses it: a pair frame saving `x30` and `x19`
+-- around a body that overwrites `x19` gives both back, and the stack pointer.
+example (s : State) (hsp : 16 ≤ s.sp.toNat)
+    (hd : ∀ R ∈ s.wr, Region.Disjoint ⟨s.sp - 16, 16⟩ R) :
+    WP isa (.frame (.pushPair .x30 .x19 16) (.block [.movz .x .x19 7 0]) (.popPair .x30 .x19 16)) s
+      fun s' => s'.gpr .x19 = s.gpr .x19 ∧ s'.gpr .x30 = s.gpr .x30 ∧ s'.sp = s.sp := by
+  refine WP.frameRegPair (by decide) hsp hd ?_
+  refine Steps.wp_movz fun s' _ => WP.block_nil_iff.mpr fun m u _ => ⟨?_, ?_, rfl⟩
+  · show ((s'.write .x .x30 (s.gpr .x30)).write .x .x19 (s.gpr .x19)).gpr .x19 = s.gpr .x19
+    rw [RegUpd.gpr_write_self]; exact BitVec.setWidth_eq _
+  · show ((s'.write .x .x30 (s.gpr .x30)).write .x .x19 (s.gpr .x19)).gpr .x30 = s.gpr .x30
+    rw [RegUpd.gpr_write_of_ne _ _ _ (by decide), RegUpd.gpr_write_self]; exact BitVec.setWidth_eq _
 
 end VG.Test.AArch64Stack
