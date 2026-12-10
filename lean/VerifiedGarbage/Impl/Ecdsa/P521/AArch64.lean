@@ -15,8 +15,12 @@ namespace VG.Impl.Ecdsa.AArch64
 open VG.AArch64 VG.Impl.Mont VG.Impl.Mont.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 open VG.Impl.Fe58.AArch64.Area (at_ near)
 
+/-- The comb's tables: table `l` is table `2 l` of `p521Comb75`, the multiples of `2^(14 l) G`, for the digits `2 l` and `2 l + 1`
+(`Impl/Fe58/AArch64/P521Comb.lean`). -/
+def p521Comb38 : List (List (Nat × Nat)) := (List.range 38).map fun l => Impl.P521.p521Comb75.getD (2 * l) []
+
 /-- P-521 as the code has it. -/
-def p521 : Cfg := ⟨9, Spec.P521.curve, Impl.P521.p521Comb75, Impl.P521.p521Comb75Start, "VG_P521_COMB", true,
+def p521 : Cfg := ⟨9, Spec.P521.curve, p521Comb38, Impl.P521.p521Comb75Start, "VG_P521_COMB", true,
   some Impl.Weierstrass.Inverse.p521, none⟩
 
 /-- `[k]G` for `k` from 1 to `n - 1`, in 58-bit limbs in the second half of the working space

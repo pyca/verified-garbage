@@ -117,17 +117,17 @@ theorem words_num (m : Mem) (T : Addr) (a : Nat) : (wnum fun i => (m.readW (T + 
   simp only [wnum, sumN, wordsVal, Mont.word, off, Nat.add_assoc, Nat.reduceMul, Nat.reduceAdd, Nat.add_zero]
   omega
 
-theorem tbs_of {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hs : c.tsym = "VG_P521_COMB") (hJ : c.tbl.length = 75) (hH : ∀ j < 75, (c.tbl.getD j []).length = 64) {base τ : Addr} {s : State}
+theorem tbs_of {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hs : c.tsym = "VG_P521_COMB") (hJ : c.tbl.length = 38) (hH : ∀ j < 38, (c.tbl.getD j []).length = 64) {base τ : Addr} {s : State}
     (hy : s.syms c.tsym = τ) (hT : TblMem s τ c.combWords) (ho : ∀ i < c.combWords.length, ∀ b < 8, size ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
     Tbs (base + 4096#64) c.C (xy c) (env (base + 4096#64) s) := by
-  have hl : c.combWords.length = 86400 := by rw [Cfg.combWords, tcombWords_length hJ hH, h9]
+  have hl : c.combWords.length = 43776 := by rw [Cfg.combWords, tcombWords_length hJ hH, h9]
   rw [hl] at ho
   have hr := hT.rd
   rw [hl] at hr
   have hb {j u : Nat} : tau (env (base + 4096#64) s) j + BitVec.ofNat 64 u = τ + BitVec.ofNat 64 (9216 * j + u) := by
     show s.syms "VG_P521_COMB" + BitVec.ofNat 64 (9216 * j) + BitVec.ofNat 64 u = _
     rw [← hs, hy, Offset.add_add]
-  have out {j u : Nat} (hj : j < 75) (hu : u < 9216) : 4096 ≤ ofs (base + 4096#64) (τ + BitVec.ofNat 64 (9216 * j + u)) := by
+  have out {j u : Nat} (hj : j < 38) (hu : u < 9216) : 4096 ≤ ofs (base + 4096#64) (τ + BitVec.ofNat 64 (9216 * j + u)) := by
     have := ho ((9216 * j + u) / 8) (by omega) ((9216 * j + u) % 8) (by omega)
     rw [Offset.add_add, Nat.div_add_mod] at this
     generalize τ + BitVec.ofNat 64 (9216 * j + u) = x at *
@@ -135,7 +135,7 @@ theorem tbs_of {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hs : c.tsym = "VG_P521_CO
     rw [VG.Proof.Ecdh.AArch64.Area.sub_sub]
     generalize x - base = y at *
     bv_omega
-  have rd {j u : Nat} (hj : j < 75) (hu : u + 72 ≤ 9216) : (wnum fun i => ((env (base + 4096#64) s).o.readW (tau (env (base + 4096#64) s) j + BitVec.ofNat 64 (u + 8 * i)) 64).toNat) = wordsVal s.mem τ (9216 * j + u) 9 := by
+  have rd {j u : Nat} (hj : j < 38) (hu : u + 72 ≤ 9216) : (wnum fun i => ((env (base + 4096#64) s).o.readW (tau (env (base + 4096#64) s) j + BitVec.ofNat 64 (u + 8 * i)) 64).toNat) = wordsVal s.mem τ (9216 * j + u) 9 := by
     rw [← words_num]
     refine wnum_congr fun i hi => congrArg BitVec.toNat ?_
     rw [hb, ← Nat.add_assoc]
@@ -143,7 +143,7 @@ theorem tbs_of {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hs : c.tsym = "VG_P521_CO
     show (if _ then _ else _) = _
     rw [Offset.add_add, Nat.add_assoc, Nat.add_assoc]
     exact ite_eq_right (Nat.not_lt.2 (out hj (by omega)))
-  have ent {j e : Nat} (hj : j < 75) (he : e < 64) : wordsVal s.mem τ (9216 * j + 144 * e) 9 = (combAt c.tbl j e).1 * c.R % c.C.p ∧ wordsVal s.mem τ (9216 * j + (144 * e + 72)) 9 = (combAt c.tbl j e).2 * c.R % c.C.p := by
+  have ent {j e : Nat} (hj : j < 38) (he : e < 64) : wordsVal s.mem τ (9216 * j + 144 * e) 9 = (combAt c.tbl j e).1 * c.R % c.C.p ∧ wordsVal s.mem τ (9216 * j + (144 * e + 72)) 9 = (combAt c.tbl j e).2 * c.R % c.C.p := by
     have hp := H.p
     have hx (x : Nat) : x * c.R % c.C.p < 2 ^ (64 * c.n) := Nat.lt_trans (Nat.mod_lt _ (by omega)) (by rw [h9]; omega)
     have := tbl_entry hT hJ hH hj he (hx _) (hx _)
@@ -162,8 +162,8 @@ theorem tbs_of {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hs : c.tsym = "VG_P521_CO
   · exact (congrArg (Fin.ofNat c.C.p) ((rd hj (by omega)).trans (ent hj he).2)).trans (val _)
 
 /-- The comb computes `[k]G`. -/
-theorem comb58_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (H : Crv c.C) (hy : c.tsym = "VG_P521_COMB") (hJ : c.tbl.length = 75)
-    (hH : ∀ j < 75, (c.tbl.getD j []).length = 64) {kmax : Nat} (hh : ∀ k, k % 2 = 1 → k < c.C.n → OddComb.Hyp c.C 75 kmax (xy c) k) : CombCorrect c c.comb58 := by
+theorem comb58_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (H : Crv c.C) (hy : c.tsym = "VG_P521_COMB") (hJ : c.tbl.length = 38)
+    (hH : ∀ j < 38, (c.tbl.getD j []).length = 64) {kmax : Nat} (hh : ∀ k, k % 2 = 1 → k < c.C.n → OddComb.HypP c.C kmax (xy c) k) : CombCorrect c c.comb58 := by
   intro base k τ s hs hm hf ⟨hk, hn⟩
   have h7 := hc.n10
   have hW : (4096, 4096) ∈ combPW c := List.mem_append_right _ (by simp)
@@ -223,18 +223,18 @@ theorem comb58_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AA
 
 /-- What the multiplication needs of P-521 and its table. -/
 theorem hyp_of (hL : Law Spec.P521.curve) (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
-    (ha : AM3 Spec.P521.curve) {k m : Nat} (hm : m = 521) (h : k % 2 = 1) (hk : k < 2 ^ m) : OddComb.Hyp Spec.P521.curve 75 (2 ^ m) (xy p521) k where
+    (ha : AM3 Spec.P521.curve) {k m : Nat} (hm : m = 521) (h : k % 2 = 1) (hk : k < 2 ^ m) : OddComb.HypP Spec.P521.curve (2 ^ m) (xy p521) k where
   law := hL
   am3 := ha
   gen := Proof.P521.onCurve_G
   booth := Proof.P521.booth (J := 75) hL rfl hm
-  ord := ⟨520, by decide, by decide +kernel⟩
+  ord := by decide +kernel
   odd := h
   lt := hk
-  rep j hj e he := by
-    have := hT.entry j hj e he
+  rep l hl e he := by
+    have := hT.entry (2 * l) (by omega) e he
     unfold xy
-    rw [combPtW, show combAt p521.tbl j e = combAt Impl.P521.p521Comb75 j e from rfl, this]
+    rw [combPtW, show combAt p521.tbl l e = combAt Impl.P521.p521Comb75 (2 * l) e by unfold combAt; rw [p521_tbl_getD hl], this]
     exact rep_affine' hL _ _
 
 theorem combP521_correct (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
@@ -243,7 +243,7 @@ theorem combP521_correct (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.c
   obtain ⟨m, hm⟩ : ∃ m, m = 521 := ⟨_, rfl⟩
   show CombCorrect p521 p521.comb58
   exact comb58_ok hc.toBaseCfgOk rfl (by decide +kernel) (VG.Proof.Ecdh.AArch64.P521.crv hL hO hc.am3) rfl
-    Proof.P521.p521Comb75_length Proof.P521.p521Comb75_rows
+    p521_tbl_len p521_tbl_lenH
     (fun k h hk => hyp_of hL hT hc.am3 hm h (Nat.lt_trans hk (by rw [hm]; decide +kernel)))
 
 end Comb

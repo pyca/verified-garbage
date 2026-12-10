@@ -40,14 +40,21 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
 
 theorem p521_combConsts : p521.combConsts = [(p521.tsym, p521.combWords)] := rfl
 
-theorem p521_tbl_len : Impl.P521.p521Comb75.length = 75 :=
-  Proof.P521.p521Comb75_length
+theorem p521_tbl_len : p521.tbl.length = 38 := by
+  show Impl.Ecdsa.AArch64.p521Comb38.length = 38
+  rw [Impl.Ecdsa.AArch64.p521Comb38, List.length_map, List.length_range]
 
-theorem p521_tbl_lenH : ∀ j < 75, (Impl.P521.p521Comb75.getD j []).length = 64 :=
-  Proof.P521.p521Comb75_rows
+/-- Table `l` is table `2 l` of the comb's 75. -/
+theorem p521_tbl_getD {l : Nat} (hl : l < 38) : p521.tbl.getD l [] = Impl.P521.p521Comb75.getD (2 * l) [] := by
+  show Impl.Ecdsa.AArch64.p521Comb38.getD l [] = _
+  rw [Impl.Ecdsa.AArch64.p521Comb38, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hl]
+  rfl
 
-/-- `p521.combWords` has `75 · 64 · 18` words. -/
-theorem p521_combWords_length : p521.combWords.length = 86400 :=
+theorem p521_tbl_lenH : ∀ j < 38, (p521.tbl.getD j []).length = 64 := fun j hj => by
+  rw [p521_tbl_getD hj]; exact Proof.P521.p521Comb75_rows (2 * j) (by omega)
+
+/-- `p521.combWords` has `38 · 64 · 18` words. -/
+theorem p521_combWords_length : p521.combWords.length = 43776 :=
   (Proof.Weierstrass.tcombWords_length (n := p521.n) (R := p521.R) (p := p521.C.p)
     (H := 64) (tbl := p521.tbl) p521_tbl_len p521_tbl_lenH).trans rfl
 

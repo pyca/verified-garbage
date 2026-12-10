@@ -141,6 +141,10 @@ pub(crate) mod vg_inv9;
 pub(crate) mod vg_p521_comb;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_comb_pass.rs"]
+pub(crate) mod vg_p521_comb_pass;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_comb_point.rs"]
 pub(crate) mod vg_p521_comb_point;
 

@@ -14,15 +14,15 @@ vg_p521_comb_point:
 	movz x17, #255, lsl #0
 	and x10, x1, x17
 	str x10, [x0, #1520]
-	extr x1, x2, x1, #7
-	extr x2, x3, x2, #7
-	extr x3, x4, x3, #7
-	extr x4, x5, x4, #7
-	extr x5, x6, x5, #7
-	extr x6, x7, x6, #7
-	extr x7, x8, x7, #7
-	extr x8, x9, x8, #7
-	lsr x9, x9, #7
+	extr x1, x2, x1, #14
+	extr x2, x3, x2, #14
+	extr x3, x4, x3, #14
+	extr x4, x5, x4, #14
+	extr x5, x6, x5, #14
+	extr x6, x7, x6, #14
+	extr x7, x8, x7, #14
+	extr x8, x9, x8, #14
+	lsr x9, x9, #14
 	add x27, x0, #1440
 	stp x1, x2, [x27, #0]
 	stp x3, x4, [x27, #16]
@@ -42,7 +42,7 @@ vg_p521_comb_point:
 	sub x17, x16, #2
 	lsr x17, x17, #63
 	add x16, x16, x17
-	movz x17, #76, lsl #0
+	movz x17, #39, lsl #0
 	sub x16, x17, x16
 	movz x17, #9216, lsl #0
 	mul x16, x16, x17
