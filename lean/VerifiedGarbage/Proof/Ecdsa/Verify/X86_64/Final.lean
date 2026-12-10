@@ -1054,7 +1054,8 @@ theorem slSub_ok {M : Mod} {m : Nat} (hMn : M.n = c.n) (hMt : M.tmp = c.sl TMP) 
   rw [hMn] at this
   exact this
 
-theorem mulPS_eq (o a b : Nat) : c.mulPS o a b = opProg c.MP' (.mul o a b) := rfl
+theorem mulPS_eq (hc : BaseCfgOk c) (o a b : Nat) : c.mulPS o a b = .block (Impl.Mont.X86_64.mul c.MP' o a b) :=
+  opProgI_eq hc.mp_fn _
 
 theorem final_eq (c : Cfg) : (Impl.Ecdsa.Verify.X86_64.Cfg.final c).inline =
     .seq ((c.mulPS (c.sl XM) (c.sl RX) (c.sl ACC)).inline)
@@ -1089,10 +1090,10 @@ theorem tail_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → Bit
   obtain F₁ := F.unch h7 hn fixedOk_pwW U₁
   obtain e₁ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₁ i = sv c base s i := fun hi hl =>
     sv_unch U₁ h7 hn hi (apart_pwW hi hl)
-  rw [final_eq, mulPS_eq, mulPS_eq, List.append_assoc]
+  rw [final_eq, mulPS_eq hc, mulPS_eq hc, List.append_assoc]
   -- `XM = X · ACC`.
   obtain hM₁ := modP_of hc F₁.mp
-  refine WP.seq (WP.mono (slMulP_ok h7 hs₁ hM₁ (o := XM) (a := RX) (b := ACC) (by decide)
+  refine WP.seq (WP.mono (slMul_ok (MP'_n c) (MP'_tmp c) (MP'_mo c) h7 hs₁ hM₁ (o := XM) (a := RX) (b := ACC) (by decide)
     (by decide) (by decide) (by decide) lt₁) fun s₂ ⟨k₂, _, e₂⟩ => ?_)
   obtain hs₂ := k₂.scr hs₁
   obtain M₂ := hM₁.keep (j := MP) (by decide) rfl rfl rfl rfl h7 hn k₂ (by decide) (by decide)
@@ -1100,7 +1101,7 @@ theorem tail_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → Bit
     sv_keep (MP'_n c) rfl h7 hn k₂ hi h₁ h₂
   -- `X = XM · 1`.
   obtain one₂ : sv c base s₂ ONE = 1 := (v₂ (by decide) (by decide) (by decide)).trans F₁.one
-  refine WP.seq (WP.mono (slMulP_ok h7 hs₂ M₂ (o := X) (a := XM) (b := ONE) (by decide)
+  refine WP.seq (WP.mono (slMul_ok (MP'_n c) (MP'_tmp c) (MP'_mo c) h7 hs₂ M₂ (o := X) (a := XM) (b := ONE) (by decide)
     (by decide) (by decide) (by decide) (by rw [one₂]; omega_arith)) fun s₃ ⟨k₃, lt₃, e₃⟩ => ?_)
   obtain hs₃ := k₃.scr hs₂
   obtain v₃ : ∀ {i}, i < 45 → i ≠ X → i ≠ TMP → sv c base s₃ i = sv c base s₂ i := fun hi h₁ h₂ =>

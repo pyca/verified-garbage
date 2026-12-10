@@ -270,9 +270,8 @@ def MN' : Mod :=
     fnN := fnNOk c.n c.C.n, fn := c.fns.map (s!"vg_{·}_mul_n") }
 
 
-/-- Field products after inversion: calls of `vg_<curve>_mul_mod_p` where
-`opProg` makes them. -/
-def mulPS (o a b : Nat) : Prog isa := opProg c.MP' (.mul o a b)
+/-- Field products after inversion, inline but for the functions of `mulPtr`. -/
+def mulPS (o a b : Nat) : Prog isa := opProgI c.MP' (.mul o a b)
 
 def pt (x y z : Nat) : Pt := ⟨c.sl x, c.sl y, c.sl z⟩
 
