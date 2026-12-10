@@ -561,10 +561,8 @@ def checkRange (a : Nat) : List Instr :=
 def checkNonzero (a : Nat) : List Instr := c.nonzero a ++ c.andFlag
 
 /-- A product modulo `p` of the signature's finish: a call of
-`vg_<curve>_mul_mod_p` where `opProg` makes one, but inline for P-521, whose
-signature measured slower with the calls. -/
-def mulPF (o a b : Nat) : Prog isa :=
-  if c.n = 9 then .block (Mont.X86_64.mul c.MP' o a b) else opProg c.MP' (.mul o a b)
+`vg_<curve>_mul_mod_p` where `opProg` makes one. -/
+def mulPF (o a b : Nat) : Prog isa := opProg c.MP' (.mul o a b)
 
 /-- A product modulo `p` of the public key's finish: a call of `vg_<curve>_mul_mod_p`
 where `opProg` makes one, for P-521 too, whose public key runs its four products once. -/
