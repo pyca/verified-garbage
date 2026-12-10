@@ -159,11 +159,12 @@ theorem setup_ok (s : State) : execBlock isa setup s = some (afterSetup s, []) :
     arithFlags,State.setFlags,afterSetup,ptr] <;> funext i <;> by_cases hi : i = .r11 <;> simp [hi]
 
 def alignedTr (f : AlignedWipe.Frame) (sp : Addr) := locTrace sp (delta sp 32) (locs f)
-def zeroFlags (s : State) := s.cf=some false ∧ s.of=some false ∧ s.zf=some true ∧ s.sf=some false
+/-- `s` with the flags `xor r11d, r11d` leaves. -/
+def zeroed (s : State) : State := {s with cf := some false, of := some false, zf := some true, sf := some false}
 
 theorem chunk_ok (f : AlignedWipe.Frame) (s : State) (frame : ⟨s.gpr .rsp,f.inner⟩ ∈ s.wr)
-    (hy : s.ymm .xmm0=0) (hr : s.gpr .r11=0) (hf : zeroFlags s) :
-     ∃ m, execBlock isa (code f) s = some ({s with mem:=m}, alignedTr f (s.gpr .rsp)) ∧
+    (hy : s.ymm .xmm0=0) (hr : s.gpr .r11=0) :
+     ∃ m, execBlock isa (code f) s = some (zeroed {s with mem:=m}, alignedTr f (s.gpr .rsp)) ∧
        ∀ x, m x = if (x-s.gpr .rsp).toNat < f.inner then 0 else s.mem x := by
   let d := delta (s.gpr .rsp) 32
   let t := afterSetup s
@@ -177,10 +178,9 @@ theorem chunk_ok (f : AlignedWipe.Frame) (s : State) (frame : ⟨s.gpr .rsp,f.in
   obtain ⟨m,run,read⟩ := stores_ok f d (locs f) t frame r hy bounds
   refine ⟨m,?_,?_⟩
   · have restore := execBlock_gprs [.r11] (by decide) ({t with mem:=m})
-    have eq : clearedG [.r11] {t with mem:=m} = {s with mem:=m} := by
-      rcases hf with ⟨hc,ho,hz,hs⟩
-      simp only [clearedG,t, afterSetup,State.setReg,arithFlags,State.setFlags,List.mem_singleton,State.mk.injEq,
-        hc,ho,hz,hs,and_true]
+    have eq : clearedG [.r11] {t with mem:=m} = zeroed {s with mem:=m} := by
+      simp only [clearedG,t, afterSetup,zeroed,State.setReg,arithFlags,State.setFlags,List.mem_singleton,State.mk.injEq,
+        and_true]
       funext i; by_cases hi : i = .r11 <;> simp [hi,hr]
     rw [eq] at restore
     change execBlock isa [zeroR .r11] _ = _ at restore
@@ -208,11 +208,12 @@ theorem inner_covered (f : AlignedWipe.Frame) {i : Nat} (hi : i<f.inner) : CCov 
   simpa only [hi,↓reduceIte,Nat.not_lt_zero,Nat.sub_zero,decide_true,Bool.true_and] using c
 
 def pushed (s : State) (n : Nat) : State :=
- {s.setReg .rsp (s.gpr .rsp-BitVec.ofNat 64 n) with wr := ⟨s.gpr .rsp-BitVec.ofNat 64 n,n⟩ :: s.wr}
-theorem push_view {n : Nat} {s u : State} (h : isa.push (.alloc n) s = some u) :
-    u = {s.setReg .rsp (s.gpr .rsp-BitVec.ofNat 64 n) with
+ {(s.setFlags none none none none).setReg .rsp (s.gpr .rsp-BitVec.ofNat 64 n) with
+   wr := ⟨s.gpr .rsp-BitVec.ofNat 64 n,n⟩ :: s.wr}
+theorem push_view {n : Nat} {s u : State} (h : isa.push (.subRsp n) s = some u) :
+    u = {(s.setFlags none none none none).setReg .rsp (s.gpr .rsp-BitVec.ofNat 64 n) with
       wr := ⟨s.gpr .rsp-BitVec.ofNat 64 n,n⟩ :: s.wr} := by
-  change push (.alloc n) s = some u at h; simp only [push] at h
+  change push (.subRsp n) s = some u at h; simp only [push] at h
   split at h <;> simp_all
 theorem top_run {s : State} (hr : ⟨s.gpr .rsp,8⟩ ∈ s.wr) :
   execBlock isa save8 s = some ({s with mem:=s.mem.writeW (s.gpr .rsp) (s.gpr .r11)},[.addr (s.gpr .rsp)]) := by
@@ -225,14 +226,18 @@ theorem enterWipe (s : State) : execBlock isa preCode s = some (start s,[]) := b
   simp only [Option.bind_some,execBlock_high,Option.map_some,List.nil_append]
   rw [execBlock_gprs _ (by decide)]
   rfl
+/-- The pop of a frame by `add rsp` leaves the same state whatever the flags. -/
+theorem pop_zeroed (n : Nat) (s t : State) : isa.pop (.addRsp n) s (zeroed t) = isa.pop (.addRsp n) s t := by
+  simp only [isa, pop, zeroed, State.setFlags]; rfl
+
 theorem chunk_agrees (f : AlignedWipe.Frame) (s : State) (hr : ⟨s.gpr .rsp,f.inner⟩ ∈ s.wr)
-    (hx : s.xmm .xmm0=0) (hh : s.ymmHi .xmm0=0) (hg : s.gpr .r11=0) (hf : zeroFlags s) :
+    (hx : s.xmm .xmm0=0) (hh : s.ymmHi .xmm0=0) (hg : s.gpr .r11=0) :
     ∃ t, execBlock isa (chunkStores true (ks f) 0 f.inner) s = some (t,storesChunkTr true (ks f) 0 (s.gpr .rsp) f.inner) ∧
-      execBlock isa (code f) s = some (t,alignedTr f (s.gpr .rsp)) := by
+      execBlock isa (code f) s = some (zeroed t,alignedTr f (s.gpr .rsp)) := by
   obtain ⟨m,hn,hzero,hrest⟩ := chunkStores_run true (ks f) 0 f.inner (by cases f <;> decide) (by cases f <;> decide) s hr
     (fun _ => hx) (fun _ _ => hh) (fun _ => hg)
   have hy : s.ymm .xmm0=0 := by simp [State.ymm,hx,hh]
-  obtain ⟨m',hw,hread⟩ := chunk_ok f s hr hy hg hf
+  obtain ⟨m',hw,hread⟩ := chunk_ok f s hr hy hg
   have eq : m' = m := by
     funext x
     rw [hread]
@@ -244,14 +249,14 @@ theorem chunk_agrees (f : AlignedWipe.Frame) (s : State) (hr : ⟨s.gpr .rsp,f.i
 def wipeTrace (f : AlignedWipe.Frame) (sp : Addr) := [.addr (sp-8)] ++ alignedTr f (sp-8-f.inner)
 theorem wipe_refines (f : AlignedWipe.Frame) {s t : State} {oldTr : List Leak}
     (run : Exec isa (wipe false true (ks f) [8,f.inner]) s oldTr t) (hx : s.xmm .xmm0=0)
-    (hh : s.ymmHi .xmm0=0) (hg : s.gpr .r11=0) (hf : zeroFlags s) :
+    (hh : s.ymmHi .xmm0=0) (hg : s.gpr .r11=0) :
     Exec isa (wipeWhole f) s (wipeTrace f (s.gpr .rsp)) t := by
   have structureEq : wipe false true (ks f) [8,f.inner] =
-    .frame (.alloc 8) (.seq (.block save8) (.frame (.alloc f.inner)
-      (.seq (.block (chunkStores true (ks f) 0 f.inner)) (.block [])) (.free f.inner))) (.free 8) := by cases f <;> rfl
+    .frame (.subRsp 8) (.seq (.block save8) (.frame (.subRsp f.inner)
+      (.seq (.block (chunkStores true (ks f) 0 f.inner)) (.block [])) (.addRsp f.inner))) (.addRsp 8) := by cases f <;> rfl
   rw [structureEq] at run
-  change Exec isa (.frame (.alloc 8) (.seq (.block save8)
-    (.frame (.alloc f.inner) (.seq (.block (chunkStores true (ks f) 0 f.inner)) (.block [])) (.free f.inner))) (.free 8)) s oldTr t at run
+  change Exec isa (.frame (.subRsp 8) (.seq (.block save8)
+    (.frame (.subRsp f.inner) (.seq (.block (chunkStores true (ks f) 0 f.inner)) (.block [])) (.addRsp f.inner))) (.addRsp 8)) s oldTr t at run
   cases run with
   | @frame _ _ _ _ outer _ _ _ hp body hpop =>
    cases body with
@@ -278,11 +283,11 @@ theorem wipe_refines (f : AlignedWipe.Frame) {s t : State} {oldTr : List Leak}
          have hx' : inner.xmm .xmm0=0 := by rw [vi,←hAfter,view]; exact hx
          have hh' : inner.ymmHi .xmm0=0 := by rw [vi,←hAfter,view]; exact hh
          have hg' : inner.gpr .r11=0 := by rw [vi,←hAfter,view]; exact hg
-         have hf' : zeroFlags inner := by rw [vi,←hAfter,view]; exact hf
-         obtain ⟨_,orig,repl⟩ := chunk_agrees f inner (by rw [vi]; simp [GatherWipe.pushed,State.setReg]) hx' hh' hg' hf'
+         obtain ⟨_,orig,repl⟩ := chunk_agrees f inner (by rw [vi]; simp [GatherWipe.pushed,State.setReg]) hx' hh' hg'
          rw [orig,Option.some.injEq,Prod.mk.injEq] at stored
          obtain ⟨rfl,rfl⟩ := stored
          rw [hAfter] at topmem
+         rw [← pop_zeroed] at hpop2
          have out := Exec.frame hp (Exec.seq (Exec.block topmem)
            (Exec.frame hp2 (Exec.block repl) hpop2)) hpop
          simpa only [wipeWhole,wipeTrace,isa,addrs,List.map_nil,List.nil_append,List.append_nil,
@@ -315,7 +320,7 @@ theorem tail_refinesL (f : AlignedWipe.Frame) {s t : State} {l : List Leak}
         change execBlock isa postCode u = _ at clear
         rw [clear,Option.some.injEq,Prod.mk.injEq] at post
         obtain ⟨rfl,rfl⟩ := post
-        have wiped :=  wipe_refines f wipe (hx:=by rfl) (hh:=by rfl) (hg:=by rfl) (hf:=by exact ⟨rfl,rfl,rfl,rfl⟩)
+        have wiped :=  wipe_refines f wipe (hx:=by rfl) (hh:=by rfl) (hg:=by rfl)
         have ee : Exec isa (.block []) (start s) [] (start s) := .block rfl
         have run' := Exec.seq (Exec.block (enterWipe s)) (Exec.seq ee (Exec.seq wiped (Exec.block clear)))
         simpa only [AlignedWipe.tail,mxFix,List.nil_append,List.append_nil,show (start s).gpr .rsp=s.gpr .rsp by rfl] using run'
@@ -324,8 +329,8 @@ theorem tail_bound (f : AlignedWipe.Frame) {s t : State} {l : List Leak}
     (run : Exec isa (scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx) s l t) :
     [8,f.inner].sum ≤ (s.gpr .rsp).toNat := by
   have same : scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx =
-      .seq (.block preCode) (.seq (.block []) (.seq (.frame (.alloc 8) (.seq (.block save8)
-        (.frame (.alloc f.inner) (.seq (chunk true true (ks f) 0 f.inner) (.block [])) (.free f.inner))) (.free 8))
+      .seq (.block preCode) (.seq (.block []) (.seq (.frame (.subRsp 8) (.seq (.block save8)
+        (.frame (.subRsp f.inner) (.seq (chunk true true (ks f) 0 f.inner) (.block [])) (.addRsp f.inner))) (.addRsp 8))
         (.block postCode))) := by cases f <;> rfl
   rw [same] at run
   cases run with
@@ -356,8 +361,8 @@ theorem tail_bound (f : AlignedWipe.Frame) {s t : State} {l : List Leak}
            rw [top_run (s := outer) (by rw [view]; simp [GatherWipe.pushed,State.setReg]),
              Option.some.injEq,Prod.mk.injEq] at top
            obtain ⟨rfl,-⟩ := top
-           change push (.alloc f.inner) _ = some _ at hp2
-           change push (.alloc 8) _ = some _ at hp
+           change push (.subRsp f.inner) _ = some _ at hp2
+           change push (.subRsp 8) _ = some _ at hp
            simp only [push] at hp hp2
            split at hp
            · rename_i h1
