@@ -578,7 +578,7 @@ theorem combH_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Ad
     rcases hx with h | h | h | h | h | h | h | h <;> subst h
     · exact hF₂.ro_lt _ (by tcomb_mem)
     · exact hF₂.ro_lt _ (by tcomb_mem)
-    all_goals exact I₂.lt _ (by simp)
+    all_goals exact I₂.lt _ (by show _ ∈ [K.A.x, K.A.y, K.A.z]; simp)
   -- The doublings.
   refine WP.seq (WP.mono_syms (dblsHC_ok K hH.lay hV.unit hC hM3 hG (hS _ (by simp)) (hS _ (by simp)) hw hw3
     hH.a1 hH.a2 hH.a3 hH.a4 (fun x hx => hS x (by simp [hx])) (fun x hx => hS x (by simp [hx]))
