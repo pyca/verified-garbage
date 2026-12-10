@@ -78,6 +78,17 @@ structure TCombCfg where
   /-- The function of the products of what the comb with Jacobian additions
   runs once, after its loop (`coldMod`), if any. -/
   coldFn : Option String := none
+  /-- For the comb with Booth's digits (`TCombCfg.combJ`): the windows of
+  `w` bits of `k` between its tables, whose table `j` then holds
+  `[m 2^(w st j)]G`, and whose digit `j` is Booth's digit `st j + wo` of `k`
+  (window `wo` its first). A comb of every other window of the scalar
+  (`st = 2`) needs tables only half as many as its windows; two of them
+  (`wo = 0` and `wo = 1`) make up the scalar. -/
+  st : Nat := 1
+  wo : Nat := 0
+  /-- The bytes of the table of bits that the digits read, which the code
+  clears past the scalar's `kbytes`. -/
+  nb : Nat := w * J
 
 /-- The accumulators of the selection: `xmm0`, `xmm1`, …, sixteen bytes of the
 entry each. -/
@@ -290,8 +301,8 @@ def step (publicLookup : Bool := false) : Prog isa :=
   .block (K.digit ++ eqMask 0 ++ selPt K.M.n K.A K.D K.A ++ [.alu .test .rbx (.reg .rbx)])
 
 /-- The words of the table of bits the comb clears, past the scalar's
-`kbytes`, up to `w J`. -/
-def zw : Nat := (K.w * K.J - K.kbytes + 7) / 8
+`kbytes`, up to `nb` (`w J` but for a comb of spaced tables). -/
+def zw : Nat := (K.nb - K.kbytes + 7) / 8
 
 /-- `A = [c]G`, the bytes of the table of bits past the scalar's cleared (to
 `w J`, in words), and the counter. -/

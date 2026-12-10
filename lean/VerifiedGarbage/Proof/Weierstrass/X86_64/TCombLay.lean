@@ -47,15 +47,15 @@ theorem _root_.VG.Impl.Weierstrass.X86_64.TCombCfg.toComb_J (K : TCombCfg) : K.t
 bits. -/
 def tcombW (K : TCombCfg) : List (Nat × Nat) := combW K.toComb ++ [(K.bits + K.kbytes, 8 * K.zw)]
 
-/-- The comb's layout (`CombLay` of `toComb`); the table of bits of `w J`
-bytes (and its cleared words) in the working space, apart from what the loop
+/-- The comb's layout (`CombLay` of `toComb`); the table of bits of `nb`
+bytes, at least `w J` (and its cleared words) in the working space, apart from what the loop
 writes and its cleared words apart from the slots and the modulus; `E`'s `y`
 right after its `x`; and the digits' width and number, the field's words and
 the tables' size in range. -/
 structure TCombLay (K : TCombCfg) (size : Nat) : Prop where
   comb : CombLay K.toComb size
   w : 1 ≤ K.w ∧ K.w < 9
-  kbytes : K.kbytes ≤ K.w * K.J
+  kbytes : K.kbytes ≤ K.nb
   bits : K.bits + K.kbytes + 8 * K.zw ≤ size
   bits_w : ∀ w ∈ combW K.toComb, K.bits + K.kbytes + 8 * K.zw ≤ w.1 ∨ w.1 + w.2 ≤ K.bits
   bits_sl : ∀ x ∈ K.M.mo :: combSlots K.toComb,
@@ -63,6 +63,7 @@ structure TCombLay (K : TCombCfg) (size : Nat) : Prop where
   n : 1 ≤ K.M.n ∧ K.M.n ≤ 14
   exy : K.E.y = K.E.x + 8 * K.M.n
   tbl : K.tblBytes < 2 ^ 31
+  nbw : K.w * K.J ≤ K.nb
 
 /-- The words `ws` at `T`, readable (in one region). -/
 structure TblMem (s : State) (T : Addr) (ws : List (BitVec 64)) : Prop where

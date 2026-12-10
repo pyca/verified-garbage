@@ -40,20 +40,21 @@ namespace TCombCfg
 
 variable (K : TCombCfg)
 
-/-- Booth's digit `rbx`'s magnitude into `rax` and `r8`: `m = W + c` (the
-window, from `rcx = w rbx`, and, for `c`, bit `w rbx - 1`), the window's top
-bit `s`, and `s ? 2^w - m : m`, through `rdx`. -/
+/-- Booth's digit `i = st rbx + wo`'s magnitude into `rax` and `r8`:
+`m = W + c` (window `i`, from `rcx = w st rbx` past byte `w wo` of the
+table of bits, and, for `c`, bit `w i - 1`), the window's top bit `s`, and
+`s ? 2^w - m : m`, through `rdx`. -/
 def bdigit (c : Bool) : List Instr :=
-  winIndex K.w ++ hornerBits K.bits K.w ++
-  (if c then [.movzx8 .rdx (winByte (K.bits - 1)), .alu .add .rax (.reg .rdx)] else []) ++
-  [.movzx8 .rdx (winByte (K.bits + K.w - 1)), .alu32 .xor .r8 (.reg .r8), .alu .sub .r8 (.reg .rdx),
+  winIndex (K.w * K.st) ++ hornerBits (K.bits + K.w * K.wo) K.w ++
+  (if c then [.movzx8 .rdx (winByte (K.bits + K.w * K.wo - 1)), .alu .add .rax (.reg .rdx)] else []) ++
+  [.movzx8 .rdx (winByte (K.bits + K.w * K.wo + K.w - 1)), .alu32 .xor .r8 (.reg .r8), .alu .sub .r8 (.reg .rdx),
     .alu .xor .rax (.reg .r8), .alu .sub .rax (.reg .r8),
     .alu .and .r8 (.imm (BitVec.ofNat 32 (2 ^ K.w))), .alu .add .rax (.reg .r8), .mov .r8 (.reg .rax)]
 
 /-- `rcx` all ones if Booth's digit `rbx` is negative: minus its window's top
 bit, through `rax`. -/
 def bsignMask : List Instr :=
-  winIndex K.w ++ [.movzx8 .rax (winByte (K.bits + K.w - 1)), .alu32 .xor .rcx (.reg .rcx),
+  winIndex (K.w * K.st) ++ [.movzx8 .rax (winByte (K.bits + K.w * K.wo + K.w - 1)), .alu32 .xor .rcx (.reg .rcx),
     .alu .sub .rcx (.reg .rax)]
 
 /-- `[y] = -[y]` (through `[neg]`, with zero at `zero`) if Booth's digit
@@ -67,9 +68,9 @@ def clearBits : List Instr :=
   .alu32 .xor .rax (.reg .rax) :: (List.range K.zw).map (fun i => .store (sc (K.bits + K.kbytes + 8 * i)) .rax)
 
 /-- Window `0`: its signed entry into `A` (the accumulator being `O`), and
-`rbx = 1`. -/
+`rbx = 1`; its digit has the bit below it but for Booth's window `0`. -/
 def first : Prog isa :=
-  .seq (K.withSel (K.clearBits ++ [.alu32 .xor .rbx (.reg .rbx)] ++ K.bdigit false)) <|
+  .seq (K.withSel (K.clearBits ++ [.alu32 .xor .rbx (.reg .rbx)] ++ K.bdigit (K.wo != 0))) <|
   .seq (.block K.bnegY) <|
   .block (copyPt K.M.n K.A K.E ++ [.mov32 .rbx (.imm 1)])
 

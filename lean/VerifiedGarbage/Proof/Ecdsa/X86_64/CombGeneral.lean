@@ -429,7 +429,7 @@ theorem generalStep_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
     · exact Or.inl ⟨y, by simp only [combWs, List.mem_append, TCombCfg.toComb]; exact Or.inr hy, rfl⟩
     · exact Or.inr (by rw [h]; rfl)
   have hbl := hL.bits
-  obtain hz' : K.w * K.J ≤ K.kbytes + 8 * K.zw := by unfold TCombCfg.zw; have := hL.kbytes; omega_using []
+  obtain hz' : K.w * K.J ≤ K.kbytes + 8 * K.zw := by unfold TCombCfg.zw; have := hL.kbytes; have := hL.nbw; omega_using []
   obtain hbits₄ : ∀ t < K.w * K.J, s₄.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0 := by
     intro t ht
     rw [(U₁₃.trans U₄).byte (fun w hw => by
@@ -566,7 +566,7 @@ theorem generalComb_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {
       Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z)
         (mul k (G C)) := by
   obtain hk : k < 2 ^ (K.w * K.J) :=
-    Nat.lt_of_lt_of_le hF.k_lt (Nat.pow_le_pow_right (by decide) hL.kbytes)
+    Nat.lt_of_lt_of_le hF.k_lt (Nat.pow_le_pow_right (by decide) (Nat.le_trans hL.kbytes hL.nbw))
   have hJ := hL.comb.J
   rw [TCombCfg.toComb_J] at hJ
   unfold TCombCfg.generalComb
@@ -617,7 +617,7 @@ theorem combLayG {d : CombData} (hc : BaseCfgOk c) (hd : CombOk c d) :
 
 theorem tcombLayG {d : CombData} (hc : BaseCfgOk c) (hd : CombOk c d) : TCombLay (c.combCfgG d) size := by
   obtain hL := tcombLay hc hd
-  refine ⟨combLayG hc hd, hL.w, hL.kbytes, hL.bits, hL.bits_w, ?_, hL.n, hL.exy, hL.tbl⟩
+  refine ⟨combLayG hc hd, hL.w, hL.kbytes, hL.bits, hL.bits_w, ?_, hL.n, hL.exy, hL.tbl, hL.nbw⟩
   have hn := hc.n0
   have h7 := hc.n10
   obtain hb := bitsAt_le_pad c h7 (j := 0) (by decide)

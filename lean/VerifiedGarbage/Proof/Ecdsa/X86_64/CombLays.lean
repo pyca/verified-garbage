@@ -107,7 +107,7 @@ theorem tcombLay {d : CombData} (hc : BaseCfgOk c) (hd : CombOk c d) : TCombLay 
   have hw := hd.w
   have hcov := hd.cover
   have hB := hd.bits
-  refine ⟨combLay hc hd, hw, hcov.1, ?_, ?_, ?_, ⟨hn, by show c.n ≤ 14; omega_using [h7]⟩, ?_, ?_⟩
+  refine ⟨combLay hc hd, hw, hcov.1, ?_, ?_, ?_, ⟨hn, by show c.n ≤ 14; omega_using [h7]⟩, ?_, ?_, ?_⟩
   · rw [hbits, hk]; omega_using [hb, hz, hB]
   · intro w hw
     rw [combW_eq] at hw
@@ -135,6 +135,7 @@ theorem tcombLay {d : CombData} (hc : BaseCfgOk c) (hd : CombOk c d) : TCombLay 
     have : 2 ^ (d.w - 1) ≤ 2 ^ 7 := Nat.pow_le_pow_right (by decide) (by omega_using [hw])
     have : 16 * c.n * 2 ^ (d.w - 1) ≤ 16 * 9 * 2 ^ 7 := Nat.mul_le_mul (by omega_using [h7]) this
     omega_using [this]
+  · exact Nat.le_refl _
 
 /-- The bits the comb reads of `k` are those of `k mod 2^combBits`. -/
 theorem combBits_table {d : CombData} (hd : CombOk c d) {f : Nat → Byte} {k : Nat}
