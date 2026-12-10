@@ -1069,9 +1069,9 @@ structure Sv (E : Nat → Fin q) (V : List Nat) (m : M) : Prop where
 /-- The words a step writes. -/
 def wrS (o : Nat) : Nat → Prop := fun i => 6 * o ≤ i ∧ i < 6 * o + if o = 8 then 12 else 6
 
-/-- The registers steps change; they also change lane 0 of `OV`, where the result's address goes. `x28`: the
-doubling's block (`DblCode.double`), which `stepR` also bounds, still writes it. -/
-def stepR : List Reg := [PA, PB, .x30, .x16, .x17] ++ (.x28 :: oR)
+/-- The registers steps change; they also change lane 0 of `OV`, where the result's address goes. Not `x28`,
+the goroutine's register under Go's ABI. -/
+def stepR : List Reg := [PA, PB, .x30, .x16, .x17] ++ oR
 
 theorem Sv.out {E : Nat → Fin q} {V : List Nat} {m m' : M} (h : Sv E V m) {o : Nat} {x : Fin q} (ho : o = 8 ∨ okN o = true) (k : ∀ i, ¬ wrS o i → m'.w i = m.w i)
     (hl : o ≠ 8 → sl m' o ≤ p) (hx : Fin.ofNat q (sl m' o) = x) : Sv (upd E o x) (o :: V) m' := by
@@ -1175,7 +1175,7 @@ theorem stepCore (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {E : Nat → Fin q} {
       (T.mono (st2_ok (u := 6 * s.o) tl (k := 0) rfl gO1 rfl (by have : tl.length = 6 := rfl; omega) (by decide)) fun m2 ⟨e2, k2⟩ => ⟨?_, ?_⟩)
     · rw [k2.g _ (by decide), (kp_setPA m1 _).g _ (by decide), k1.g _ (by decide)]
     have k1' : Kp stepR nW n (m1.set PA (b + BitVec.ofNat 64 (8 * (6 * s.o)))) :=
-      (k1.mono (fun r h => List.mem_append_right _ (List.mem_cons_of_mem _ h)) fun _ h => h).trans (kp_setPA m1 _) (by decide) fun _ h => h
+      (k1.mono (fun r h => List.mem_append_right _ h) fun _ h => h).trans (kp_setPA m1 _) (by decide) fun _ h => h
     have e2 : sl m2 s.o = rv m1.g tl := by
       rw [Nat.add_zero, show tl.length = 6 from rfl] at e2
       rw [s6 h8.2.1 m2, e2]
@@ -1197,7 +1197,7 @@ theorem stepCore (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {E : Nat → Fin q} {
     refine T.mono (st2_ok (u := 0) (tl ++ th) (k := 48) rfl ((k1.g _ (by decide)).trans (gA.x0.trans (BitVec.add_zero b).symm)) rfl (by decide) (by decide)) fun m2 ⟨e2, k2⟩ => ⟨?_, ?_⟩
     · rw [k2.g _ (by decide), k1.g _ (by decide)]
     have e2 : sl m2 s.o = rv m1.g (tl ++ th) := by rw [ho]; exact e2
-    have K : Kv stepR [OV] (wrS s.o) m m2 := kv_st kn (k1.mono (fun r h => List.mem_append_right _ (List.mem_cons_of_mem _ h)) fun _ h => h) k2 fun i hi => by
+    have K : Kv stepR [OV] (wrS s.o) m m2 := kv_st kn (k1.mono (fun r h => List.mem_append_right _ h) fun _ h => h) k2 fun i hi => by
       have : (tl ++ th).length = 12 := rfl
       simp only [wrS, ho, ite_true]
       omega
