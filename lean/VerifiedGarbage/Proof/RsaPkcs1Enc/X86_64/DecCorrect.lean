@@ -156,7 +156,7 @@ theorem decWith_ok (v : Compress) {A : List Instr} {B : Prog isa} {s : State} (h
     (hfront : WP isa (.block A) (allocState frameBytes s) fun t₁ => WP isa B t₁ fun t₂ =>
       PostPriv s t₂ ∧ (∀ r ∈ calleeSaved, r ≠ .rsp → t₂.gpr r = s.gpr r) ∧
       t₂.mxcsr.extractLsb' 6 10 = (allocState frameBytes s).mxcsr.extractLsb' 6 10) :
-    WP isa (.frame (.alloc frameBytes) (.seq (.block A) (.seq B (rest (HH v)))) (.free frameBytes)) s
+    WP isa (.frame (.subRsp frameBytes) (.seq (.block A) (.seq B (rest (HH v)))) (.addRsp frameBytes)) s
       fun s' => abiPreserved s s' ∧ decK.post s s' := by
   refine wp_alloc (by decide) (by decide) (by decide) (by have := hp.sp1; unfold decStack at this; omega_using [this]) ?_
   refine WP.seq (WP.mono hfront fun t₁ h₁ => WP.seq (WP.mono h₁ fun t₂ ⟨hpost, hcs, hmx₂⟩ => ?_))

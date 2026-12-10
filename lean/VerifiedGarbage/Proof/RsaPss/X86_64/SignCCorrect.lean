@@ -880,7 +880,7 @@ theorem signCWith_ok {f : MdFns} {g : Impl.Mgf1.X86_64.Table.Fns} {privN : Strin
     (hspE : ∀ i ∈ idxs, SpSafe (encode f (ofIdx i) g)) (hdE : ∀ i ∈ idxs, (encode f (ofIdx i) g).x86_64Depth ≤ encStack)
     {s : State} (hp : SPre tsH tsG s) (hstep : PStep args privN privC s)
     {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash} (E : ESel f g s i T Hs Gs) :
-    WP isa (.frame (.alloc frameBytes) (signCBodyWith f g privN privC args) (.free frameBytes)) s fun s' =>
+    WP isa (.frame (.subRsp frameBytes) (signCBodyWith f g privN privC args) (.addRsp frameBytes)) s fun s' =>
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       (signK tsH tsG).post s s' ∧ s'.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10 := by
   obtain hF := fb_toNat hp

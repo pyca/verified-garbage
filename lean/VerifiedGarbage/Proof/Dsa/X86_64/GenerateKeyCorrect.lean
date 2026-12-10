@@ -185,7 +185,7 @@ theorem keygen_incoming_read {extra : Nat} {s : State} (h : GenerateKeyABI extra
   · exact hj 3 (by decide)
   · exact hj 4 (by decide)
 
-/-- The frame (`alloc_frame_ok`): the postcondition holds whatever the
+/-- The frame (`sub_frame_ok`): the postcondition holds whatever the
 frame's bytes hold once released, and whatever the unknowns. -/
 theorem keygen_frame_ok {extra : Nat} {s : State} (h : GenerateKeyABI extra s)
     {body : Prog isa} {Q : State → Prop}
@@ -193,9 +193,9 @@ theorem keygen_frame_ok {extra : Nat} {s : State} (h : GenerateKeyABI extra s)
       t.gpr .rsp = randomBase s ∧ t.wr = (allocState Random.frameBytes s).wr ∧ ∀ m u,
         Frame [⟨s.gpr .rsp - BitVec.ofNat 64 Random.frameBytes, Random.frameBytes⟩] t.mem m →
         Q { randomFreed t with mem := m, unknowns := u }) :
-    WP isa (.frame (.alloc Random.frameBytes) body (.free Random.frameBytes)) s Q := by
+    WP isa (.frame (.subRsp Random.frameBytes) body (.addRsp Random.frameBytes)) s Q := by
   have hl := h.stackLower
-  exact alloc_frame_ok (by decide) (by unfold Random.frameBytes; omega_using [hl]) hb
+  exact sub_frame_ok (by decide) (by unfold Random.frameBytes; omega_using [hl]) hb
 
 theorem keygen_initial_source {extra : Nat} {s : State} (h : GenerateKeyABI extra s)
     {p : Addr} {n : Nat} (hr : (⟨p, n⟩ : Region) ∈ s.rd)
@@ -346,7 +346,7 @@ theorem keygen_saved_entry (s : State) :
     intro p hp
     simp only [keygenSavedValues, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp [keygenEntryValues, allocState, State.setReg, random_entry_stackWord s 0,
+      simp [keygenEntryValues, allocState, State.setReg, State.setFlags, random_entry_stackWord s 0,
         random_entry_stackWord s 1, random_entry_stackWord s 2, random_entry_stackWord s 3,
         random_entry_stackWord s 4]
   exact fun p hp => hv p (hs p hp)
@@ -598,7 +598,7 @@ theorem keygen_head {extra : Nat} {s : State} (h : GenerateKeyABI extra s) :
       word t.mem (randomBase s) Random.oQ = s.gpr .rcx + s.gpr .r9 ∧ t.gpr .rdi = s.gpr .rcx ∧ t.gpr .rsi = s.gpr .r8 ∧ t.gpr .rdx = s.gpr .r9 ∧
       t.gpr .rcx = stackArg s 0 ∧ t.gpr .r8 = stackArg s 3 ∧ t.gpr .r9 = stackArg s 4 := by
   have hsp : (allocState Random.frameBytes s).gpr .rsp = randomBase s := by
-    simp only [allocState, State.setReg, ite_true]; rfl
+    simp only [allocState, State.setReg, State.setFlags, ite_true]; rfl
   rw [WP.block_append_iff]
   refine WP.mono_mx (by decide) (keygen_entry_ok (keygen_alloc_scr h) hsp (keygen_incoming_read h))
     fun u ⟨hum, hku⟩ hmxu => ?_
@@ -621,10 +621,10 @@ theorem keygen_head {extra : Nat} {s : State} (h : GenerateKeyABI extra s) :
     ((keygen_initial_rand h).congrK hframe hku).congrK (by rw [htm]; exact InScr.refl _ _ _) hkt,
     fun r hr hne => by
       rw [hkv.gpr (random_saved_not_volatile hr)]
-      simp only [allocState, State.setReg, ite_eq_right hne],
+      simp only [allocState, State.setReg, State.setFlags, ite_eq_right hne],
     by rw [hmxt, hmxu]; rfl⟩,
     by rw [htm]; exact hv (192, 0) (by simp [keygenEntryValues]),
-    by rw [htm]; exact hv (168, _) (by simp [keygenEntryValues, allocState, State.setReg]), h1, h2, h3, h4, h5, h6⟩
+    by rw [htm]; exact hv (168, _) (by simp [keygenEntryValues, allocState, State.setReg, State.setFlags]), h1, h2, h3, h4, h5, h6⟩
 
 end VG.Proof.Dsa.X86_64
 

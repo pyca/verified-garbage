@@ -291,7 +291,7 @@ theorem forwardR_run {name : String} {body : Prog isa} (hk : (sig.words abi.ptrB
   have hzrsp' : z.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 bytes := by
     show (storedS (allocState bytes s) j fns).gpr .rsp = _
     rw [storedS_rsp, allocState_rsp']
-  have hpush : isa.push (.alloc bytes) s = some (allocState bytes s) := by
+  have hpush : isa.push (.subRsp bytes) s = some (allocState bytes s) := by
     simp only [isa, push, allocState]
     exact ite_eq_left ⟨hb0, hb1, hb2, by omega_using [hsb]⟩
   have hblock : execBlock isa (storeAddrs j fns) (allocState bytes s) =
@@ -318,7 +318,7 @@ theorem forwardR_run {name : String} {body : Prog isa} (hk : (sig.words abi.ptrB
     rw [E.rsp] at this
     rw [hzrsp]
     exact this
-  have hpop : isa.pop (.free bytes) (allocState bytes s)
+  have hpop : isa.pop (.addRsp bytes) (allocState bytes s)
       (((s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)).setReg .rsp (s₃.gpr .rsp + 8))) = some (fwdFinal bytes s s₃) := by
     have h4 : ((s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)).setReg .rsp (s₃.gpr .rsp + 8)).gpr .rsp =
         (allocState bytes s).gpr .rsp := by
@@ -326,10 +326,10 @@ theorem forwardR_run {name : String} {body : Prog isa} (hk : (sig.words abi.ptrB
     have h5 : ((s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)).setReg .rsp (s₃.gpr .rsp + 8)).wr = (allocState bytes s).wr := by
       rfl
     have h6 : (allocState bytes s).wr.head? = some ⟨(allocState bytes s).gpr .rsp, bytes⟩ := by
-      simp [allocState, State.setReg]
+      simp [allocState, State.setReg, State.setFlags]
     simp only [isa, pop]
     rw [ite_eq_left ⟨hb0, hb1, hb2, h4, h5, h6⟩]
-    simp only [fwdFinal, State.setReg, State.withRegions, ite_true]
+    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions, ite_true]
     rfl
   have hex : Exec isa (forwardAt bytes j fns name body) s _ _ :=
     Exec.frame hpush (Exec.seq (Exec.block hblock) (Exec.call (name := name) (call_callEntry z) hw hret)) hpop
@@ -339,7 +339,7 @@ theorem forwardR_run {name : String} {body : Prog isa} (hk : (sig.words abi.ptrB
     rw [hrsp₃, BitVec.sub_add_cancel]
   refine ⟨?_, ⟨fun q hq => ?_, ?_, ?_⟩, by show lose _ (s₃.gpr .rsp + 8) _ _ = _; rw [h8], ?_⟩
   · simpa only [fwdTraceR, List.append_assoc] using hex
-  · simp only [fwdFinal, State.setReg, State.withRegions_gpr]
+  · simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions_gpr]
     by_cases hqs : q = .rsp
     · subst hqs; simp only [ite_true, hrsp₃]
       rw [BitVec.sub_add_cancel, BitVec.sub_add_cancel]
@@ -373,7 +373,7 @@ theorem forwardR_run {name : String} {body : Prog isa} (hk : (sig.words abi.ptrB
         exact hR (by omega_using [hd]) (by omega_using [hd])
   · show s₃.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10
     rw [ha.2.2, E.mxcsr]
-  · simp [fwdFinal, State.setReg]
+  · simp [fwdFinal, State.setReg, State.setFlags]
 
 /-- What the entry holds of a buffer is what the caller's memory does. -/
 theorem entryR_buf (hk : (sig.words abi.ptrBits).length ≤ 6) (hl : Sig.noLists sig.params = true)

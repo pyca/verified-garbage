@@ -353,6 +353,6 @@ def bodyP (privN : String) (priv : Prog isa)
 `vg_rsa_private_checked_precomputed` (`priv`) by its name. -/
 def codeP (privN : String) (priv : Prog isa)
     (sc : Nat → String → Prog isa → Prog isa := fun _ => .call) : Prog isa :=
-  .frame (.alloc frameBytes) (bodyP H privN priv sc) (.free frameBytes)
+  .frame (.subRsp frameBytes) (bodyP H privN priv sc) (.addRsp frameBytes)
 
 end VG.Impl.RsaPkcs1Enc.X86_64.Decrypt

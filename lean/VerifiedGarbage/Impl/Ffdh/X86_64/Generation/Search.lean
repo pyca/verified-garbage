@@ -84,8 +84,8 @@ def classify : Prog isa := .seq (.block [.mov32 .rax (.reg .rax), .alu .cmp .rax
 
 variable (candidate : Prog isa)
 
-def candidateRun : Prog isa := .frame (.alloc 32)
-  (.seq (.block arguments) candidate) (.free 32)
+def candidateRun : Prog isa := .frame (.subRsp 32)
+  (.seq (.block arguments) candidate) (.addRsp 32)
 
 def iteration : Prog isa := seqs [
   .block [.mov .rax (.mem (field 0)), .alu .test .rax (.reg .rax)],

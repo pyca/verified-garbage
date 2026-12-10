@@ -183,9 +183,9 @@ theorem le2 (a b c : VecLevel) : (b.join c).level ≤ ((a.join b).join c).level 
 theorem width_ins {k : Nat} {u f q n : String} {c : Prog isa} (hc : c.allInstrs (Ins k) = true) :
     (Impl.Dsa.X86_64.ParameterSearch.width (Impl.Dsa.X86_64.ParameterSearch.fnAddrs u f q) n c).allInstrs
       (Ins k) = true := by
-  change (Ins k (.alloc 56) && (Code.allInstrs (Ins k)
+  change (Ins k (.subRsp 56) && (Code.allInstrs (Ins k)
     (.block (Impl.ForwardCall.X86_64.copies 56 2 ++ Impl.Dsa.X86_64.ParameterSearch.fnAddrs u f q)) &&
-      c.allInstrs (Ins k)) && Ins k (.free 56)) = true
+      c.allInstrs (Ins k)) && Ins k (.addRsp 56)) = true
   rw [hc]; rfl
 
 theorem widths_ins {k : Nat} {u₁ f₁ q₁ u₂ f₂ q₂ u₃ f₃ q₃ n₁ n₂ n₃ : String} {c₁ c₂ c₃ : Prog isa}

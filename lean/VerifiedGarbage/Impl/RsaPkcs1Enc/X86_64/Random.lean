@@ -175,6 +175,6 @@ def body (encName : String) (enc : Prog isa) : Prog isa :=
 /-- `vg_rsa_pkcs1_encrypt_random`, calling an implementation of
 `vg_rsa_pkcs1_encrypt_precomputed`'s code `enc` by its name. -/
 def code (encName : String) (enc : Prog isa) : Prog isa :=
-  .frame (.alloc frameBytes) (body encName enc) (.free frameBytes)
+  .frame (.subRsp frameBytes) (body encName enc) (.addRsp frameBytes)
 
 end VG.Impl.RsaPkcs1Enc.X86_64.Random

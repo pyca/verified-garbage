@@ -1435,7 +1435,7 @@ theorem front_ok {name : String} {callee : Prog isa}
   have hsp1 := hp.sp1; have hsp2 := hp.sp2; have hsi := hp.hsi
   have hds : decStack = 3480 := rfl
   rw [hds] at hsp1
-  refine alloc_frame_ok (by decide) (by unfold Impl.RsaOaep.X86_64.frameBytes; omega_arith) ?_
+  refine sub_frame_ok (by decide) (by unfold Impl.RsaOaep.X86_64.frameBytes; omega_arith) ?_
   refine WP.seq (WP.mono (setup_ok hs) fun t1 ht1 => ?_)
   subst ht1
   refine WP.seq (WP.mono (call_ok (name := name) hv hsafe hd hs hp) fun t2 hc2 => ?_)
@@ -1684,7 +1684,7 @@ theorem front_ct {name : String} {callee : Prog isa}
     (hct : ConstantTime isa (C postP 3480).pre (C postP 3480).pub callee)
     (hsafe : SpSafe callee) (hd : callee.x86_64Depth ≤ 3480) :
     ConstantTime isa (C postFP 3784).pre (C postFP 3784).pub (Impl.RsaPkcs1Enc.X86_64.Front.code name callee) := by
-  refine RelCT.constantTime (RelCT.alloc ((?_ : RelCT isa (Rel fun s t => t = allocState 296 s) _ fun _ _ => True).mono
+  refine RelCT.constantTime (RelCT.subRsp ((?_ : RelCT isa (Rel fun s t => t = allocState 296 s) _ fun _ _ => True).mono
     (fun a b ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, e₁, e₂⟩ => ⟨s₁, s₂, h₁, h₂, hp, e₁, e₂⟩) fun _ _ _ => trivial))
   rw [show Impl.RsaPkcs1Enc.X86_64.Front.body name callee = .seq (.block Impl.RsaPkcs1Enc.X86_64.Front.setup)
     (.seq (.call name callee) (.seq (.block Impl.RsaPkcs1Enc.X86_64.Front.after)

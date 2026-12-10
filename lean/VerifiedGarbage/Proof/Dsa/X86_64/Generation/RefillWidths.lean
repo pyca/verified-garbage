@@ -220,7 +220,7 @@ theorem copiedD_syms (bytes : Nat) (u : State) : ∀ m, (copiedD bytes u m).syms
 
 /-- The forwarding frame, the copies, then the code `fns`, then the call. -/
 def forwardFns (bytes m : Nat) (fns : List Instr) (name : String) (body : Prog isa) : Prog isa :=
-  .frame (.alloc bytes) (.seq (.block (copies bytes m ++ fns)) (.call name body)) (.free bytes)
+  .frame (.subRsp bytes) (.seq (.block (copies bytes m ++ fns)) (.call name body)) (.addRsp bytes)
 
 /-- The state the callee runs from: `narrowF`'s, with the addresses. -/
 def narrowFF (sig : Sig) (bytes : Nat) (u f p : String) (s : State) : State :=
@@ -299,7 +299,7 @@ theorem forwardFns_run {name u f p : String} {body : Prog isa} (hk : 6 ≤ (sig.
     rw [execBlock_append, hrun]
     rfl
   -- The frame's push.
-  have hpush : isa.push (.alloc bytes) s = some (allocState bytes s) := by
+  have hpush : isa.push (.subRsp bytes) s = some (allocState bytes s) := by
     simp only [isa, push, allocState]
     exact ite_eq_left ⟨by omega_using [hb, hm], hb1, hb2, by omega_using [hsb]⟩
   -- The callee's regions are within the caller's and the frame.
@@ -358,7 +358,7 @@ theorem forwardFns_run {name u f p : String} {body : Prog isa} (hk : 6 ≤ (sig.
     rw [hw'rsp] at this
     exact this
   -- The pop.
-  have hpop : isa.pop (.free bytes) (allocState bytes s)
+  have hpop : isa.pop (.addRsp bytes) (allocState bytes s)
       (((s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)).setReg .rsp (s₃.gpr .rsp + 8))) = some (fwdFinal bytes s s₃) := by
     have h4 : ((s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)).setReg .rsp (s₃.gpr .rsp + 8)).gpr .rsp =
         (allocState bytes s).gpr .rsp := by
@@ -366,10 +366,10 @@ theorem forwardFns_run {name u f p : String} {body : Prog isa} (hk : 6 ≤ (sig.
     have h5 : ((s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)).setReg .rsp (s₃.gpr .rsp + 8)).wr = (allocState bytes s).wr := by
       rfl
     have h6 : (allocState bytes s).wr.head? = some ⟨(allocState bytes s).gpr .rsp, bytes⟩ := by
-      simp [allocState, State.setReg]
+      simp [allocState, State.setReg, State.setFlags]
     simp only [isa, pop]
     rw [ite_eq_left ⟨by omega_using [hb, hm], hb1, hb2, h4, h5, h6⟩]
-    simp only [fwdFinal, State.setReg, State.withRegions, ite_true]
+    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions, ite_true]
     rfl
   have hex : Exec isa (forwardFns bytes (nStack sig) (Impl.Dsa.X86_64.ParameterSearch.fnAddrs u f p) name body)
       s _ _ :=
@@ -380,7 +380,7 @@ theorem forwardFns_run {name u f p : String} {body : Prog isa} (hk : 6 ≤ (sig.
     rw [hrsp₃, BitVec.sub_add_cancel]
   refine ⟨hex, ⟨fun q hq => ?_, ?_, ?_⟩, by show lose _ (s₃.gpr .rsp + 8) _ _ = _; rw [h8], ?_⟩
   · -- The callee-saved registers.
-    simp only [fwdFinal, State.setReg, State.withRegions_gpr]
+    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions_gpr]
     by_cases hqs : q = .rsp
     · subst hqs; simp only [ite_true, hrsp₃]
       rw [BitVec.sub_add_cancel, BitVec.sub_add_cancel]
@@ -420,7 +420,7 @@ theorem forwardFns_run {name u f p : String} {body : Prog isa} (hk : 6 ≤ (sig.
   · -- MXCSR.
     show s₃.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10
     rw [ha.2.2, hmx]
-  · simp [fwdFinal, State.setReg]
+  · simp [fwdFinal, State.setReg, State.setFlags]
 
 /-- `Verified.forward` for `forwardFns` with the three `lea`s: the callee's
 contract `K` is the forwarded one with the addresses in `rax`, `r10` and

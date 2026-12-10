@@ -105,7 +105,7 @@ def body (name : String) (callee : Prog isa) : Prog isa :=
 
 /-- `vg_rsa_pkcs1_decrypt_precomputed`, calling `callee` by `name`. -/
 def code (name : String) (callee : Prog isa) : Prog isa :=
-  .frame (.alloc frameBytes) (body name callee) (.free frameBytes)
+  .frame (.subRsp frameBytes) (body name callee) (.addRsp frameBytes)
 
 end VG.Impl.RsaPkcs1Enc.X86_64.Front
 

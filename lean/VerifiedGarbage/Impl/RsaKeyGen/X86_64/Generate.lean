@@ -115,10 +115,10 @@ def keyArgs : List Instr := [
 variable (search key : Prog isa)
 
 /-- The prime search, in a frame of its stack arguments. -/
-def searchRun : Prog isa := .frame (.alloc 48) (.seq (.block searchArgs) search) (.free 48)
+def searchRun : Prog isa := .frame (.subRsp 48) (.seq (.block searchArgs) search) (.addRsp 48)
 
 /-- The key from the primes, in a frame of its stack arguments. -/
-def keyRun : Prog isa := .frame (.alloc 96) (.seq (.block keyArgs) key) (.free 96)
+def keyRun : Prog isa := .frame (.subRsp 96) (.seq (.block keyArgs) key) (.addRsp 96)
 
 /-- The next prime's search, from all its counted candidates, in `phase`. -/
 def nextPrime (phase : Nat) : List Instr := [
@@ -166,8 +166,8 @@ def finish : List Instr := [
   .mov .rax (.mem (field 2)), .mov .rcx (.mem (field 8)), .store { base := .rax } .rcx,
   .mov .rax (.mem (field 10)), .mov .r12 (.mem (field 9))]
 
-def code : Prog isa := .frame (.alloc frameBytes)
+def code : Prog isa := .frame (.subRsp frameBytes)
   (seqs [.block (entryHead ++ entryWords), clearAround, .loop (iteration search key) .e, .block finish])
-  (.free frameBytes)
+  (.addRsp frameBytes)
 
 end VG.Impl.RsaKeyGen.X86_64.Generate

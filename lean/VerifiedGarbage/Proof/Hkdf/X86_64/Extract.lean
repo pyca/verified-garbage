@@ -847,7 +847,7 @@ theorem extract_correct {w : MdHash} {f : Fns} {ns : List String} {s : State} (h
   have hsp : xStack ≤ (s.gpr .rsp).toNat := hp.1
   have p := pre_alloc hw hp
   unfold extract
-  refine alloc_frame_ok (by decide) (by rw [xStack_eq] at hsp; rw [xFr_eq]; omega_using [hsp])
+  refine sub_frame_ok (by decide) (by rw [xStack_eq] at hsp; rw [xFr_eq]; omega_using [hsp])
     (WP.mono (main_ok p) fun v ⟨hcs, hvwr, hret, hP⟩ => ⟨hcs _ (by decide), hvwr, fun m u hm => ?_⟩)
   have hfrm : ∀ {R : Region}, Region.Disjoint R (frR (allocState xFr s)) → R.len ≤ 2 ^ 64 →
       ∀ i < R.len, m (R.base + BitVec.ofNat 64 i) = v.mem (R.base + BitVec.ofNat 64 i) := by
@@ -1053,7 +1053,7 @@ theorem extract_ct {w : MdHash} {f : Fns} {ns : List String} (hw : HOk w)
     intro e₁ e₂; exact hr _ _ _ _ _ _ (hP ▸ ⟨rfl, rfl⟩) e₁ e₂
   subst hP
   unfold extract
-  refine RelCT.alloc (R := fun _ _ => True) ((main_rel hp hp' hq).mono ?_ fun _ _ h => h)
+  refine RelCT.subRsp (R := fun _ _ => True) ((main_rel hp hp' hq).mono ?_ fun _ _ h => h)
   rintro x y ⟨u, v, ⟨rfl, rfl⟩, rfl, rfl⟩
   exact ⟨rfl, rfl⟩
 

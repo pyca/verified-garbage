@@ -205,7 +205,7 @@ theorem correct (U : VG.Proof.Ffdh.X86_64.ParameterCandidate.Muls) (K : Kernel) 
   have hl : 56 ≤ (s.gpr .rsp).toNat := by have : 184 ≤ (s.gpr .rsp).toNat := A.stackLower; omega_using [this]
   have hs := frame_stack_sub s (d := 0) (n := 56) (by decide)
   simp only [off, BitVec.add_zero] at hs
-  obtain ⟨trace, f, he, hsp, hpost⟩ := alloc_frame_ok (bytes := 56) (by decide) hl
+  obtain ⟨trace, f, he, hsp, hpost⟩ := sub_frame_ok (bytes := 56) (by decide) hl
     (Q := fun f => f.gpr .rsp = s.gpr .rsp ∧ BodyPost (s.gpr .r9).toNat s f)
     (WP.mono (body_ok U K S hb A) fun t ⟨h1, h2, _, hp⟩ => ⟨h1, h2, fun m u fm => ⟨freeState_rsp h1, by
       obtain ⟨hr, hu, hm, hg⟩ := hp
@@ -1254,7 +1254,7 @@ theorem code_depth {H1 H256 : Stream} (h1 : HashDepth H1) (h256 : HashDepth H256
 /-! ## Instructions -/
 
 theorem safe_frame {body : Prog isa} (h : generationSafe body) (bytes : Nat) :
-    generationSafe (.frame (.alloc bytes) body (.free bytes)) := by
+    generationSafe (.frame (.subRsp bytes) body (.addRsp bytes)) := by
   change ((true && _) && true) = true
   rw [h]; rfl
 

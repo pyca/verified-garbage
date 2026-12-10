@@ -37,11 +37,11 @@ def restoreRet : List Instr := [.mov .rax (.mem { base := .rsp })]
 address is in `r` on entry, returning `name`'s result. -/
 def callWipe (r : Reg) (n : Nat) (name : String) (body : Prog isa) (zname : String)
     (zcode : Prog isa) : Prog isa :=
-  .frame (.alloc 16)
+  .frame (.subRsp 16)
     (.seq (.block (saveArg r))
       (.seq (.call name body)
         (.seq (.block (zeroArgs n))
           (.seq (.call zname zcode) (.block restoreRet)))))
-    (.free 16)
+    (.addRsp 16)
 
 end VG.Impl.CallWipe.X86_64
