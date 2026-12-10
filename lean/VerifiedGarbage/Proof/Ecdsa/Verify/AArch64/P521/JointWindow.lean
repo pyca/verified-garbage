@@ -37,7 +37,8 @@ open Spec.Weierstrass
 theorem dbl_spec {C : Curve} {base : Addr} (hL : NafLay P521Joint.K 8192)
  (hp : UnitMod C.p (2^(64*P521Joint.K.M.n))) :
  DblSpec P521Joint.K C base 8192 P521Joint.double P521Joint.K.R P521Joint.K.R (dblVR P521Joint.K) :=
- P521.callDouble_ok _ rfl (P521.double_spec (by decide +kernel) hL.win hL.al hp (by simp [dblVR])) (by
+ P521.callDouble_ok _ rfl (P521.doubleLin_spec hL.win hL.al hp (by simp [dblVR]) _ _ _ (by decide) (by
+  intro G hG; cases hG; lit_decide)) (by
   intro i hi
   have h : P521Joint.doubleBody.allInstrs (fun i => !vclobbers i .v31) = true := by decide +kernel
   rw [Code.allInstrs_eq] at h

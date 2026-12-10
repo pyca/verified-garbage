@@ -90,6 +90,58 @@ theorem double_spec {K : WinCfg} {C : Curve} {base : Addr} {size : Nat}
     refine Eq.trans ?_ (inN_run fun y => E (inσ K.S K.R y))
     exact congr (congrArg Prod.mk (congrFun key 6)) (congr (congrArg Prod.mk (congrFun key 7)) (congrFun key 8))
 
+/-- The doubling's field operations by `linProg`, the link in lane `l` of `v`, meet the doubling's specification. -/
+theorem doubleLin_spec {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hL : WinLay K size)
+    (hA : WinA K) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {V : List Nat} (hV : ∀ x ∈ [K.R.x, K.R.y, K.R.z], x ∈ V)
+    (F : Option WinCfg.LinFns) (v : VReg) (l : Nat) (hl : l < 2)
+    (hf : ∀ G, F = some G → (progs ((Impl.Weierstrass.AArch64.P521.doubleOps K.S K.R K.R).map (WinCfg.opLin G K.M))).allInstrs
+      (fun i => !vclobbers i v) = true) :
+    DblSpec K C base size (WinCfg.linProg F K.M (Impl.Weierstrass.AArch64.P521.doubleOps K.S K.R K.R) v l) K.R K.R V := by
+  intro E s hI
+  obtain ⟨-, aDR, -⟩ := hL.rcbApart_winJ
+  have hn : (rcbW K.S K.R).Nodup := aDR.nodup
+  have ha : K.S.a ∉ rcbW K.S K.R := aDR.apart _ (List.mem_cons_self ..)
+  have hinj : ∀ op ∈ inN, ∀ y, inσ K.S K.R y = inσ K.S K.R op.out → y = op.out := fun op hop y hy =>
+    getD_append_inj (W := rcbW K.S K.R) (R := []) (d := K.S.a) hn (by simp) ha
+      ((by decide : ∀ op ∈ inN, op.out < 9) op hop) y (by simpa [inσ] using hy)
+  have he : Impl.Weierstrass.AArch64.P521.doubleOps K.S K.R K.R = inN.map (FOp.rename (inσ K.S K.R)) := rfl
+  have hmem : ∀ op ∈ inN, ∀ i ∈ op.out :: op.ins, i < 9 := by decide
+  have hw : ∀ i, i < 9 → inσ K.S K.R i ∈ rcbW K.S K.R := fun i hi => by
+    have h := getD_append_left (W := rcbW K.S K.R) (R := []) (d := K.S.a) (show i < (rcbW K.S K.R).length from hi)
+    rw [List.append_nil] at h
+    unfold inσ
+    rw [h]
+    exact List.getElem_mem _
+  have hoth : ∀ x ∈ rcbW K.S K.R, x ∈ winOther K := (winJ_sl (o := K.R) (p := K.R) (q := K.R)
+    (pt_other (K := K) (p := K.R) (.inl rfl)) (fun x h => List.mem_append_right _ (pt_other (K := K) (p := K.R) (.inl rfl) x h))
+    (fun x h => List.mem_append_right _ (pt_other (K := K) (p := K.R) (.inl rfl) x h))).2.1
+  have hops : ∀ op ∈ Impl.Weierstrass.AArch64.P521.doubleOps K.S K.R K.R, ∀ x ∈ op.out :: op.ins, x ∈ rcbW K.S K.R :=
+    fun op hop x hx => by
+      rw [he] at hop
+      obtain ⟨o, ho, rfl⟩ := List.mem_map.mp hop
+      have hx' : x ∈ (o.out :: o.ins).map (inσ K.S K.R) := by cases o <;> exact hx
+      obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx'
+      exact hw i (hmem o ho i hi)
+  refine WP.mono (linProg_ok hL.lay hA.al hp _ hf hI
+    (fun op hop x hx => winOther_mem (hoth x (hops op hop x hx)))
+    (fun op hop => hA.low fun x hx => List.mem_append_right _ (hoth x (hops op hop x hx)))
+    (readsOk_mono (show readsOk (Impl.Weierstrass.AArch64.P521.doubleOps K.S K.R K.R) [K.R.x, K.R.y, K.R.z] = true by
+      simp [Impl.Weierstrass.AArch64.P521.doubleOps, Impl.Weierstrass.AArch64.P521.doubleSteps,
+        Impl.Weierstrass.AArch64.P521.Step.ops, readsOk, FOp.ins, FOp.out, List.replicate]) hV) hl) fun t ⟨k, I⟩ => ?_
+  refine ⟨⟨fun r hr => k.gpr r fun h => hr (List.mem_append_left _ h), k.rd, k.wr, k.sp⟩,
+    unch_of_keep (k.mono fun w hw' => ?_) hoth, _, I.sub fun x hx => ?_, ?_⟩
+  · obtain ⟨op, hop, rfl⟩ := List.mem_map.mp hw'
+    exact hops op hop _ (List.mem_cons_self ..)
+  · rw [mem_validAfter]
+    rcases List.mem_append.mp hx with hx | hx
+    · exact Or.inl (hV x hx)
+    · exact Or.inl hx
+  · rw [dblJChoiceN_run]
+    have key := runOps_rename (inσ K.S K.R) inN E hinj
+    rw [he]
+    refine Eq.trans ?_ (inN_run fun y => E (inσ K.S K.R y))
+    exact congr (congrArg Prod.mk (congrFun key 6)) (congr (congrArg Prod.mk (congrFun key 7)) (congrFun key 8))
+
 /-- A doubling called with its link saved meets the doubling's specification. -/
 theorem callDouble_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat}
     {body : Prog isa} {p o : Pt} {V : List Nat} (name : String) (hn : K.M.n = 9)

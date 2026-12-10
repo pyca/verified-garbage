@@ -265,12 +265,13 @@ theorem progsLin_ok {F : WinCfg.LinFns} {M : Mod} {base : Addr} {size m : Nat} [
 
 /-- The operations, the link kept around them. -/
 theorem linProg_ok {F : Option WinCfg.LinFns} {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop}
+    {v : VReg} {l : Nat}
     (hL : Lay M size Sl) (hAl : Aligned M Sl) (hm : UnitMod m (2 ^ (64 * M.n))) (ops : List FOp)
-    (hf : ∀ G, F = some G → (progs (ops.map (WinCfg.opLin G M))).allInstrs (fun i => !vclobbers i .v30) = true)
+    (hf : ∀ G, F = some G → (progs (ops.map (WinCfg.opLin G M))).allInstrs (fun i => !vclobbers i v) = true)
     {V : List Nat} {E : Nat → Fin m} {s : State}
     (hI : Inv M base size m Sl V E s) (hS : ∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, Sl x)
-    (hLow : ∀ op ∈ ops, Low M (op.out :: op.ins)) (hR : readsOk ops V = true) :
-    WP isa (WinCfg.linProg F M ops) s fun s' => ProgKeep M base (ops.map FOp.out) s s' ∧
+    (hLow : ∀ op ∈ ops, Low M (op.out :: op.ins)) (hR : readsOk ops V = true) (hl : l < 2 := by decide) :
+    WP isa (WinCfg.linProg F M ops v l) s fun s' => ProgKeep M base (ops.map FOp.out) s s' ∧
       Inv M base size m Sl (validAfter ops V) (runOps ops E) s' := by
   cases F with
   | none => exact fprogB_ok (share := false) hL hAl hm ops hI hS hLow hR
@@ -278,18 +279,18 @@ theorem linProg_ok {F : Option WinCfg.LinFns} {M : Mod} {base : Addr} {size m : 
     have hv := hf G rfl
     rw [Code.allInstrs_eq] at hv
     unfold WinCfg.linProg
-    refine WP.seq (WP.mono (insOf_ok [(.x30, .v30, 0)] s (by simp) (by decide)) fun a ⟨ag, am, ard, awr, asp, al, _⟩ => ?_)
+    refine WP.seq (WP.mono (insOf_ok [(.x30, v, l)] s (by simpa using hl) (by simp)) fun a ⟨ag, am, ard, awr, asp, al, _⟩ => ?_)
     have ka : KeepRegs [] s a := ⟨fun r _ => congrFun ag r, ard, awr, asp⟩
     have Ia := hI.of_mem (hI.scr.of_keepRegs ka (by decide)) am
     obtain ⟨tr, t, et, kt, It⟩ := progsLin_ok (F := G) hL hAl hm ops Ia hS hLow hR
-    have keep : t.v .v30 = a.v .v30 := Exec.vec (fun i hi => by simpa only [Bool.not_eq_true'] using List.all_eq_true.mp hv i hi) et
+    have keep : t.v v = a.v v := Exec.vec (fun i hi => by simpa only [Bool.not_eq_true'] using List.all_eq_true.mp hv i hi) et
     refine WP.seq ⟨tr, t, et, ?_⟩
-    refine WP.mono (umovOf_ok [(.x30, .v30, 0)] t (by simp) (by decide)) fun z ⟨zm, zrd, zwr, zsp, zl, zg⟩ => ?_
+    refine WP.mono (umovOf_ok [(.x30, v, l)] t (by simpa using hl) (by simp)) fun z ⟨zm, zrd, zwr, zsp, zl, zg⟩ => ?_
     have h30 : z.gpr .x30 = s.gpr .x30 := by
-      rw [zl (.x30, .v30, 0) (by simp)]
-      show laneOf t .v30 0 = _
+      rw [zl (.x30, v, l) (by simp)]
+      show laneOf t v l = _
       rw [laneOf, keep]
-      exact al (.x30, .v30, 0) (by simp)
+      exact al (.x30, v, l) (by simp)
     have Iz := It.of_mem (It.scr.of_keepRegs (rs := [.x30])
       ⟨fun r hr => zg r (by simpa using hr), zrd, zwr, zsp⟩ (by decide)) zm
     refine ⟨⟨fun r hr => ?_, zrd.trans (kt.rd.trans ard), zwr.trans (kt.wr.trans awr), zsp.trans (kt.sp.trans asp),
