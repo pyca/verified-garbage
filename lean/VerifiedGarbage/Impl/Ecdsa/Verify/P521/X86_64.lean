@@ -37,6 +37,6 @@ def jointVerifyP521 : Prog isa := Cfg.jointVerifyWith p521v pointsP521
 the code its proofs run, with the products of the check of the point written
 out (`flat`). -/
 def jointVerifyP521F : Prog isa :=
-  Cfg.jointVerify p521v publicJoint (Joint.jacDouble publicJoint.K) (flat := true)
+  Cfg.jointVerifyU p521v (Cfg.jointPoints p521v publicJoint (Joint.jacDouble publicJoint.K)) true
 
 end VG.Impl.Ecdsa.Verify.X86_64

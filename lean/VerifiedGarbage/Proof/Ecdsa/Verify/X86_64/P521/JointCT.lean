@@ -239,7 +239,7 @@ open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.P521.X86_64
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.P521 VG.Proof.Weierstrass VG.Proof.Ecdh.X86_64
 open VG.Proof.Weierstrass.X86_64 (InvSounds)
 
-theorem p521v_ok (hI : InvSounds) : CfgOk p521v := cfgOk_gtab (p521_ok hI) _
+theorem p521v_ok (hI : InvSounds) : CfgOk p521v := cfgOk_gtab (p521_ok hI) _ true
 
 theorem p521vx_ok (hI : InvSounds) : CfgOk p521vx := cfgOk_gtab (p521x_ok hI) _
 
@@ -342,8 +342,8 @@ include hL hT hI
 
 theorem jointVerify_p521_public_ct :
     ConstantTime isa verifyX86_64.pre (JointPublic p521v p521GTab)
-      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerify p521v publicJoint (Joint.jacDouble publicJoint.K)
-        (flat := true)).inline := by
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p521v
+        (Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints p521v publicJoint (Joint.jacDouble publicJoint.K)) true).inline := by
   have hc := p521v_ok hI
   refine jointVerify_ct_of_pointsP pre_of hc.toBaseCfgOk joint_before_ct ?_ joint_after_ct
   intro s₀ t₀ ps pt pub

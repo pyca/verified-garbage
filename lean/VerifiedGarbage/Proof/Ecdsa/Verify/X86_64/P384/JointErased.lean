@@ -49,8 +49,8 @@ theorem jointVerifyP384_inlineOk : jointVerifyP384.InlineOkN 4 = true :=
 /-- The code the proofs run: `jointVerifyP384` with the additions' end inline
 (`publicJointF`), which is `jointVerifyP384` inlined at every depth. -/
 abbrev jointVerifyP384F : Prog isa :=
-  Cfg.jointVerify Impl.P384.X86_64.p384v Impl.P384.X86_64.publicJointF
-    (Impl.P384.X86_64.jointDouble Impl.P384.X86_64.publicJointF.K) (flat := true)
+  Cfg.jointVerifyU Impl.P384.X86_64.p384v (Cfg.jointPoints Impl.P384.X86_64.p384v Impl.P384.X86_64.publicJointF
+    (Impl.P384.X86_64.jointDouble Impl.P384.X86_64.publicJointF.K)) true
 
 theorem jointVerifyP384_inlineAll : jointVerifyP384.inlineAll = jointVerifyP384F.inline := by kernel_rfl
 

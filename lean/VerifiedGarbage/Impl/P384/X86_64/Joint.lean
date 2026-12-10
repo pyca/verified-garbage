@@ -23,8 +23,10 @@ def p384GTab : CombData :=
 /-- P-384 for verification: `p384` with `pubVerify` (`n < p ≤ 2n`), whose
 final check compares `x mod n` with `r` in projective coordinates, and with
 the table of its generator digits (`gtab`) in place of the comb, which only
-signing and key generation run. Signing and ECDH keep `p384`. -/
-def p384v : Cfg := { p384 with pubVerify := true, comb := none, gtab := some p384GTab }
+signing and key generation run, and with the parts of the verification that do
+not compute the points calls of functions its AVX2 variant shares
+(`verifyShared`). Signing and ECDH keep `p384`. -/
+def p384v : Cfg := { p384 with pubVerify := true, comb := none, gtab := some p384GTab, verifyShared := true }
 
 /-- `p384v` multiplying with BMI2 and ADX, with the parts of the verification that do not
 compute the points calls of functions its AVX512_IFMA variant shares (`verifyShared`). -/
