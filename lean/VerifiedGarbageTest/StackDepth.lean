@@ -67,6 +67,7 @@ theorem x86_64_push {i : X86_64.Instr} {s s' : X86_64.State} (h : X86_64.push i 
     split at h <;> cases h
   · exact regs _ _
   · rfl
+  · rfl
 
 theorem x86_push {i : X86.Instr} {s s' : X86.State} (h : X86.push i s = some s') :
     s'.gpr .esp = s.gpr .esp - BitVec.ofNat 32 (X86.emitter.frameBytes i) := by
