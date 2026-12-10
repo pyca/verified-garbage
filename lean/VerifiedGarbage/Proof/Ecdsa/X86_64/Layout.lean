@@ -62,6 +62,19 @@ structure CombOk (c : Cfg) (d : CombData) : Prop where
   /-- For nine words, the comb's bits end below the temporary area (`tmp_apart_comb`). -/
   w9 : c.n = 9 → 4 ≤ d.w
 
+/-- What a comb of every other window needs of its numbers (`combHG_ok`):
+odd windows of at least three bits, at least three tables, of two windows
+each, one window more than the comb of one window a table, whose top window
+is past the scalar's bits, and its table of bits, read to two windows a
+table, at most two words past the scalar's, within the first table of bits. -/
+structure HalfNums (c : Cfg) (d : CombData) : Prop where
+  w : d.w % 2 = 1 ∧ 3 ≤ d.w
+  J3 : 3 ≤ c.combJ (2 * d.w)
+  J2 : 2 * c.combJ (2 * d.w) = c.combJ d.w + 1
+  top : c.combBits + 1 ≤ d.w * c.combJ d.w
+  nb : 2 * d.w * c.combJ (2 * d.w) ≤ c.combBits + 16
+  pad : c.combBits + 16 ≤ 64 * c.n + 8
+
 /-- The comb's tables, if the curve has one, are right (`CombOkW`, which a
 curve's own facts prove, with its group law), and for the comb with Booth's
 digits (`jac`) the curve's order is what it needs (`BoothOk`), and for a
@@ -70,7 +83,7 @@ need (`HalfOk`). -/
 def CombTbls (c : Cfg) : Prop :=
   ∀ d, c.comb = some d → CombOkW c.C d.w (c.combJ d.w) d.tbl d.start ∧
     (d.jac = true → BoothOk c.C d.w (c.combJ d.w) (2 ^ c.combBits)) ∧
-    (d.half = true → d.jac = true ∧ HalfOk c.C d.w (c.combJ (2 * d.w)) (2 ^ c.combBits))
+    (d.half = true → d.jac = true ∧ HalfOk c.C d.w (c.combJ (2 * d.w)) (2 ^ c.combBits) ∧ HalfNums c d)
 
 /-- What the proof of the code needs of a curve: its field and order are odd
 and fit in `n` words (`n < 10`, so that the slots and tables fit in the

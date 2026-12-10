@@ -286,7 +286,7 @@ theorem gMul_ok' (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) (hh : ∀ d
 
 theorem combHG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hcd : c.comb = some d)
     (hT : CombOkW c.C d.w (c.combJ d.w) d.tbl d.start ∧ (d.jac = true → BoothOk c.C d.w (c.combJ d.w) (2 ^ c.combBits)) ∧
-      (d.half = true → d.jac = true ∧ HalfOk c.C d.w (c.combJ (2 * d.w)) (2 ^ c.combBits)))
+      (d.half = true → d.jac = true ∧ HalfOk c.C d.w (c.combJ (2 * d.w)) (2 ^ c.combBits) ∧ HalfNums c d))
     (hh : d.half = true) {base : Addr} {k : Nat} {s₁ : State} (hs₁ : Scr s₁ base size)
     (hM : ModOkW (c.combCfg d).M size c.C.p s₁.mem base)
     (hF : TCombFixed (c.combCfg d) c.C base size s₁ (k % 2 ^ c.combBits) (s₁.syms d.tsym)
@@ -298,7 +298,52 @@ theorem combHG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} (hcd : c.comb
         Rep c.C (tmv c.C (c.combCfg d).M.n base s' (c.combCfg d).A.x)
           (tmv c.C (c.combCfg d).M.n base s' (c.combCfg d).A.y)
           (tmv c.C (c.combCfg d).M.n base s' (c.combCfg d).A.z) (mul (k % 2 ^ c.combBits) (G c.C)) := by
-  sorry
+  obtain ⟨-, hHO, hn⟩ := hT.2.2 hh
+  have hd := hc.comb d hcd
+  have h0 := hc.n0
+  obtain hk : k % 2 ^ c.combBits < 2 ^ c.combBits := Nat.mod_lt _ (Nat.two_pow_pos _)
+  obtain ⟨hN, hNo⟩ := hHO _ hk
+  obtain hF' : TCombFixed (c.combCfgH d) c.C base size s₁ (k % 2 ^ c.combBits) (s₁.syms d.tsym)
+      (tcombWords (c.combCfgH d).M.n (2 ^ (64 * (c.combCfgH d).M.n)) c.C.p d.rows) :=
+    ⟨hF.b, hF.ro_lt, hF.zero, hF.bits, hF.k_lt, hF.tsym, hF.tbl, hF.out⟩
+  refine WP.mono (combH_ok (tcombLayH hc hd hn) hC (hc.comb_am3 d hcd) hc.onG
+    (tcombValsH hc hC hh hn hd.w.2 hT.1) hc.p_lt (by show 1 ≤ bitsAt c.n 0; rw [bitsAt_eq]; omega_using [])
+    hn.J3 hn.w.1 hn.w.2 hN hNo (hLayH hc hn) hs₁ hM hF') fun s' ⟨K', U', M', L', R'⟩ => ⟨K', ?_, M', L', ?_⟩
+  · have hz := zwH_le hn
+    have hB := hd.bits
+    have e1 : (c.combCfgH d).bits = bitsAt c.n 0 := rfl
+    have e2 : (c.combCfgH d).kbytes = c.combBits := rfl
+    have e3 : (c.combCfgH d).M.n = c.n := rfl
+    have hW : c.halfW = [(bitsAt c.n 2, 24 * c.n)] := by
+      unfold Cfg.halfW; rw [hcd]; dsimp only; rw [hT.2.2 hh |>.1, hh]; rfl
+    refine Unch.cover U' fun w hw => ?_
+    rcases List.mem_append.mp hw with hw | hw
+    · rcases List.mem_append.mp hw with hw | hw
+      · have sub : ∀ i ∈ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP],
+            i ∈ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM] := by decide
+        rw [combWH_eq] at hw
+        exact ⟨w, List.mem_append_left _ (List.map_subset _ sub hw), Nat.le_refl _, Nat.le_refl _⟩
+      · rw [List.mem_singleton.mp hw]
+        exact ⟨_, List.mem_append_right _ (List.mem_cons_self ..), by dsimp only; omega_using [e1, e2],
+          by dsimp only; omega_using [hz, hB, e1, e2]⟩
+    · refine ⟨(bitsAt c.n 2, 24 * c.n), List.mem_append_right _ (List.mem_cons_of_mem _ (by rw [hW]; simp)), ?_⟩
+      simp only [svW, Cfg.svPt, List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl | rfl <;> exact ⟨by dsimp only; omega_using [e3], by dsimp only; omega_using [e3]⟩
+  · have hJ3 := hn.J3
+    have hJ2 := hn.J2
+    have htop := hn.top
+    obtain hJ1 : c.combJ (2 * d.w) - 1 + 1 = c.combJ (2 * d.w) := by omega_using [hJ3]
+    obtain hJw : 2 * (c.combJ (2 * d.w) - 1) + 1 = c.combJ d.w := by omega_using [hJ3, hJ2]
+    have hk' : k % 2 ^ c.combBits < 2 ^ (d.w * c.combJ d.w - 1) :=
+      Nat.lt_of_lt_of_le hk (Nat.pow_le_pow_right (by decide) (by omega_using [htop]))
+    have hb := bpart_halves d.w (k % 2 ^ c.combBits) (c.combJ (2 * d.w) - 1)
+    rw [hJ1, hJw, bpart_top (by omega_using [hJ3, hJ2]) hk'] at hb
+    have e : spart (c.combCfgH d).w (c.combCfgH d).st (c.combCfgH d).wo (k % 2 ^ c.combBits) (c.combCfgH d).J +
+        2 ^ (c.combCfgH d).w * spart (c.combCfgH d).w (c.combCfgH d).st 1 (k % 2 ^ c.combBits)
+          ((c.combCfgH d).J - 1) = ((k % 2 ^ c.combBits : Nat) : Int) := by
+      rw [hb]; push_cast; rfl
+    rw [e, zmul_natCast] at R'
+    exact R'
 
 /-- `R = [k]G` for a secret `k` (`gMulK`): by the comb with Booth's digits for
 a curve whose comb has them, else as `gMul`. -/
