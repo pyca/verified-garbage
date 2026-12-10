@@ -494,6 +494,33 @@ theorem Kp.trans {rs rs' : List Reg} {W W' : Nat → Prop} {m m' m'' : M} (h : K
 theorem Kp.mono {rs rs' : List Reg} {W W' : Nat → Prop} {m m' : M} (h : Kp rs W m m') (k : ∀ r ∈ rs, r ∈ rs') (hW : ∀ i, W i → W' i) : Kp rs' W' m m' :=
   ⟨fun r hr => h.g r fun hc => hr (k r hc), h.v, fun i hi => h.w i fun c => hi (hW i c)⟩
 
+/-- What code leaves as it was: all but the registers `rs` and `vs` and the words `W`. -/
+structure Kv (rs : List Reg) (vs : List VReg) (W : Nat → Prop) (m m' : M) : Prop where
+  g : ∀ r, r ∉ rs → m'.g r = m.g r
+  v : ∀ r, r ∉ vs → m'.v r = m.v r
+  w : ∀ i, ¬ W i → m'.w i = m.w i
+
+theorem Kp.kv {rs : List Reg} {W : Nat → Prop} {m m' : M} (h : Kp rs W m m') (vs : List VReg) : Kv rs vs W m m' := ⟨h.g, fun r _ => by rw [h.v], h.w⟩
+theorem Kv.refl (rs : List Reg) (vs : List VReg) (W : Nat → Prop) (m : M) : Kv rs vs W m m := ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩
+theorem Kv.trans {rs rs' : List Reg} {vs vs' : List VReg} {W W' : Nat → Prop} {m m' m'' : M} (h : Kv rs vs W m m') (k : Kv rs' vs' W' m' m'')
+    (hr : ∀ r ∈ rs', r ∈ rs) (hv : ∀ r ∈ vs', r ∈ vs) (hW : ∀ i, W' i → W i) : Kv rs vs W m m'' :=
+  ⟨fun r h' => (k.g r fun c => h' (hr r c)).trans (h.g r h'), fun r h' => (k.v r fun c => h' (hv r c)).trans (h.v r h'),
+    fun i hi => (k.w i fun c => hi (hW i c)).trans (h.w i hi)⟩
+
+theorem Kv.mono {rs : List Reg} {vs vs' : List VReg} {W : Nat → Prop} {m m' : M} (h : Kv rs vs W m m') (hv : ∀ r ∈ vs, r ∈ vs') : Kv rs vs' W m m' :=
+  ⟨h.g, fun r hr => h.v r fun c => hr (hv r c), h.w⟩
+
+theorem Kv.mono' {rs rs' : List Reg} {vs : List VReg} {W W' : Nat → Prop} {m m' : M} (h : Kv rs vs W m m') (hr : ∀ r ∈ rs, r ∈ rs')
+    (hW : ∀ i, W i → W' i) : Kv rs' vs W' m m' :=
+  ⟨fun r h' => h.g r fun c => h' (hr r c), h.v, fun i hi => h.w i fun c => hi (hW i c)⟩
+
+theorem ins_ex {b : Area} {m : M} {d : VReg} {i : Nat} {r : Reg} (hi : i < 2) :
+    ex b (.vop (.ins .d2 d i r)) m = some (m.setV d (setLane (m.v d) 64 i (m.g r))) := by
+  simp only [ex, VOp.eval, hi, ite_true, Option.map_some, M.st]
+
+theorem kv_setV (m : M) (d : VReg) (x : BitVec 128) : Kv [] [d] nW m (m.setV d x) :=
+  ⟨fun _ _ => rfl, fun _ hr => ite_eq_right fun e => hr (List.mem_singleton.mpr e), fun _ _ => rfl⟩
+
 /-- The number of the word at `[n, #8 j]`, for `n` at word `u`. -/
 theorem ix_atN {b : Area} {m : M} {n : Reg} {u o : Nat} (h : m.g n = b.base + BitVec.ofNat 64 (8 * u)) (j : Nat) (ho : o = 8 * j) (hj : u + j < b.n) :
     m.ix b n o = some (u + j) := by

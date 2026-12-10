@@ -59,7 +59,7 @@ def at_ (r : Reg) (n : Nat) : Instr := .addImm .x r .x0 (48 * n)
 
 /-- Slot `n` in registers, and back. -/
 def lod (rs : List Reg) (n : Nat) : List Instr := at_ PA n :: ld2 PA rs 0
-def sto (rs : List Reg) (n : Nat) : List Instr := at_ PO n :: st2 PO rs 0
+def sto (rs : List Reg) (n : Nat) : List Instr := at_ PA n :: st2 PA rs 0
 
 /-- The point `P`: the two coordinates in slots 14 and 15 are in Montgomery's form, `R x` and `R y` for the number `R` in slot 13,
 which is the accumulator's `Z`. -/

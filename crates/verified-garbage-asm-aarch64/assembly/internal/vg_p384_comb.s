@@ -69,10 +69,10 @@ vg_p384_comb:
 	extr x8, x23, x22, #63
 	extr x2, x22, x17, #63
 	lsl x1, x17, #1
-	add x28, x0, #672
-	stp x1, x2, [x28, #0]
-	stp x8, x9, [x28, #16]
-	stp x10, x16, [x28, #32]
+	add x26, x0, #672
+	stp x1, x2, [x26, #0]
+	stp x8, x9, [x26, #16]
+	stp x10, x16, [x26, #32]
 	str x24, [x0, #720]
 	movz x16, #56, lsl #0
 	mov v30.d[0], x16
@@ -81,27 +81,27 @@ vg_p384_comb:
 	ldp x17, x22, [x26, #0]
 	ldp x23, x11, [x26, #16]
 	ldp x12, x13, [x26, #32]
-	add x28, x0, #0
-	stp x17, x22, [x28, #0]
-	stp x23, x11, [x28, #16]
-	stp x12, x13, [x28, #32]
+	add x26, x0, #0
+	stp x17, x22, [x26, #0]
+	stp x23, x11, [x26, #16]
+	stp x12, x13, [x26, #32]
 	add x26, x0, #528
 	ldp x17, x22, [x26, #0]
 	ldp x23, x11, [x26, #16]
 	ldp x12, x13, [x26, #32]
-	add x28, x0, #48
-	stp x17, x22, [x28, #0]
-	stp x23, x11, [x28, #16]
-	stp x12, x13, [x28, #32]
+	add x26, x0, #48
+	stp x17, x22, [x26, #0]
+	stp x23, x11, [x26, #16]
+	stp x12, x13, [x26, #32]
 	movz x1, #1, lsl #0
 	movz x2, #0, lsl #0
-	add x28, x0, #96
-	stp x1, x2, [x28, #0]
-	stp x2, x2, [x28, #16]
-	stp x2, x2, [x28, #32]
-	stp x1, x2, [x28, #48]
-	stp x2, x2, [x28, #64]
-	stp x2, x2, [x28, #80]
+	add x26, x0, #96
+	stp x1, x2, [x26, #0]
+	stp x2, x2, [x26, #16]
+	stp x2, x2, [x26, #32]
+	stp x1, x2, [x26, #48]
+	stp x2, x2, [x26, #64]
+	stp x2, x2, [x26, #80]
 	umov x16, v30.d[0]
 	sub x16, x16, #1
 	mov v30.d[0], x16
@@ -140,10 +140,10 @@ vg_p384_comb:
 	extr x13, x6, x13, #7
 	lsr x6, x6, #7
 	str x6, [x0, #720]
-	add x28, x0, #672
-	stp x17, x22, [x28, #0]
-	stp x23, x11, [x28, #16]
-	stp x12, x13, [x28, #32]
+	add x26, x0, #672
+	stp x17, x22, [x26, #0]
+	stp x23, x11, [x26, #16]
+	stp x12, x13, [x26, #32]
 	lsr x2, x3, #7
 	movz x1, #0, lsl #0
 	sub x2, x1, x2
@@ -232,59 +232,73 @@ vg_p384_comb:
 	bit v5.16b, v17.16b, v18.16b
 	add x16, x16, #384
 	mov v29.d[1], x16
-	add x28, x0, #576
+	add x26, x0, #576
+	mov v22.d[0], x26
 	add x26, x0, #480
 	add x27, x0, #96
 	bl {vg_p384_plain_mul_select}
-	add x28, x0, #624
+	add x26, x0, #624
+	mov v22.d[0], x26
 	add x26, x0, #528
 	add x27, x0, #144
 	bl {vg_p384_plain_mul_select}
-	add x28, x0, #576
+	add x26, x0, #576
+	mov v22.d[0], x26
 	add x26, x0, #576
 	add x27, x0, #0
 	bl {vg_p384_plain_sub}
-	add x28, x0, #624
+	add x26, x0, #624
+	mov v22.d[0], x26
 	add x26, x0, #48
 	add x27, x0, #624
 	bl {vg_p384_plain_sub}
-	add x28, x0, #288
+	add x26, x0, #288
+	mov v22.d[0], x26
 	add x26, x0, #576
 	add x27, x0, #0
 	bl {vg_p384_plain_sqr}
-	add x28, x0, #576
+	add x26, x0, #576
+	mov v22.d[0], x26
 	add x26, x0, #576
 	add x27, x0, #288
 	bl {vg_p384_plain_mul_neg_select}
-	add x28, x0, #240
+	add x26, x0, #240
+	mov v22.d[0], x26
 	add x26, x0, #0
 	add x27, x0, #288
 	bl {vg_p384_plain_mul_neg_select}
-	add x28, x0, #288
+	add x26, x0, #288
+	mov v22.d[0], x26
 	add x26, x0, #96
 	add x27, x0, #288
 	bl {vg_p384_plain_mul_select}
-	add x28, x0, #336
+	add x26, x0, #336
+	mov v22.d[0], x26
 	add x26, x0, #144
 	add x27, x0, #576
 	bl {vg_p384_plain_mul_neg_select}
-	add x28, x0, #192
+	add x26, x0, #192
+	mov v22.d[0], x26
 	add x26, x0, #624
 	add x27, x0, #240
 	bl {vg_p384_plain_sqr_add}
-	add x28, x0, #192
+	add x26, x0, #192
+	mov v22.d[0], x26
 	add x26, x0, #192
 	add x27, x0, #576
 	bl {vg_p384_plain_add}
-	add x28, x0, #240
+	add x26, x0, #240
+	mov v22.d[0], x26
 	add x26, x0, #192
 	add x27, x0, #240
 	bl {vg_p384_plain_add}
-	add x28, x0, #384
+	add x26, x0, #384
+	mov v22.d[0], x26
 	add x26, x0, #48
 	add x27, x0, #576
 	bl {vg_p384_plain_mul_wide}
-	add x28, x0, #240
+	add x26, x0, #240
+	mov v22.d[0], x26
 	add x26, x0, #624
 	add x27, x0, #240
 	bl {vg_p384_plain_mul_add}
@@ -384,10 +398,10 @@ vg_p384_comb:
 	csel x11, x9, x11, hs
 	csel x12, x10, x12, hs
 	csel x13, x16, x13, hs
-	add x28, x0, #528
-	stp x17, x22, [x28, #0]
-	stp x23, x11, [x28, #16]
-	stp x12, x13, [x28, #32]
+	add x26, x0, #528
+	stp x17, x22, [x26, #0]
+	stp x23, x11, [x26, #16]
+	stp x12, x13, [x26, #32]
 	umov x16, v30.d[0]
 	sub x16, x16, #1
 	mov v30.d[0], x16
@@ -396,10 +410,10 @@ vg_p384_comb:
 	ldp x17, x22, [x26, #0]
 	ldp x23, x11, [x26, #16]
 	ldp x12, x13, [x26, #32]
-	add x28, x0, #528
-	stp x17, x22, [x28, #0]
-	stp x23, x11, [x28, #16]
-	stp x12, x13, [x28, #32]
+	add x26, x0, #528
+	stp x17, x22, [x26, #0]
+	stp x23, x11, [x26, #16]
+	stp x12, x13, [x26, #32]
 	ldr x3, [x0, #784]
 	add x26, x0, #528
 	ldp x17, x22, [x26, #0]
@@ -423,19 +437,22 @@ vg_p384_comb:
 	csel x11, x9, x11, hs
 	csel x12, x10, x12, hs
 	csel x13, x16, x13, hs
-	add x28, x0, #528
-	stp x17, x22, [x28, #0]
-	stp x23, x11, [x28, #16]
-	stp x12, x13, [x28, #32]
-	add x28, x0, #0
+	add x26, x0, #528
+	stp x17, x22, [x26, #0]
+	stp x23, x11, [x26, #16]
+	stp x12, x13, [x26, #32]
+	add x26, x0, #0
+	mov v22.d[0], x26
 	add x26, x0, #0
 	add x27, x0, #144
 	bl {vg_p384_plain_mul}
-	add x28, x0, #48
+	add x26, x0, #48
+	mov v22.d[0], x26
 	add x26, x0, #528
 	add x27, x0, #96
 	bl {vg_p384_plain_mul}
-	add x28, x0, #96
+	add x26, x0, #96
+	mov v22.d[0], x26
 	add x26, x0, #96
 	add x27, x0, #144
 	bl {vg_p384_plain_mul}

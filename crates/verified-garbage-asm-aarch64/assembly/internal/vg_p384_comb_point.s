@@ -21,10 +21,10 @@ vg_p384_comb_point:
 	extr x13, x6, x13, #7
 	lsr x6, x6, #7
 	str x6, [x0, #720]
-	add x28, x0, #672
-	stp x17, x22, [x28, #0]
-	stp x23, x11, [x28, #16]
-	stp x12, x13, [x28, #32]
+	add x26, x0, #672
+	stp x17, x22, [x26, #0]
+	stp x23, x11, [x26, #16]
+	stp x12, x13, [x26, #32]
 	lsr x2, x3, #7
 	movz x1, #0, lsl #0
 	sub x2, x1, x2
@@ -289,9 +289,9 @@ vg_p384_comb_point:
 	csel x11, x9, x11, hs
 	csel x12, x10, x12, hs
 	csel x13, x16, x13, hs
-	add x28, x0, #528
-	stp x17, x22, [x28, #0]
-	stp x23, x11, [x28, #16]
-	stp x12, x13, [x28, #32]
+	add x26, x0, #528
+	stp x17, x22, [x26, #0]
+	stp x23, x11, [x26, #16]
+	stp x12, x13, [x26, #32]
 	ret
 	.p2align 6

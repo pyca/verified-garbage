@@ -23,19 +23,6 @@ open VG VG.AArch64 VG.Impl.Fe58.AArch64
 
 variable {b : Area}
 
-/-- What code leaves as it was: all but the registers `rs` and `vs` and the words `W`. -/
-structure Kv (rs : List Reg) (vs : List VReg) (W : Nat → Prop) (m m' : M) : Prop where
-  g : ∀ r, r ∉ rs → m'.g r = m.g r
-  v : ∀ r, r ∉ vs → m'.v r = m.v r
-  w : ∀ i, ¬ W i → m'.w i = m.w i
-
-theorem Kp.kv {rs : List Reg} {W : Nat → Prop} {m m' : M} (h : Kp rs W m m') (vs : List VReg) : Kv rs vs W m m' := ⟨h.g, fun r _ => by rw [h.v], h.w⟩
-theorem Kv.refl (rs : List Reg) (vs : List VReg) (W : Nat → Prop) (m : M) : Kv rs vs W m m := ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩
-theorem Kv.trans {rs rs' : List Reg} {vs vs' : List VReg} {W W' : Nat → Prop} {m m' m'' : M} (h : Kv rs vs W m m') (k : Kv rs' vs' W' m' m'')
-    (hr : ∀ r ∈ rs', r ∈ rs) (hv : ∀ r ∈ vs', r ∈ vs) (hW : ∀ i, W' i → W i) : Kv rs vs W m m'' :=
-  ⟨fun r h' => (k.g r fun c => h' (hr r c)).trans (h.g r h'), fun r h' => (k.v r fun c => h' (hv r c)).trans (h.v r h'),
-    fun i hi => (k.w i fun c => hi (hW i c)).trans (h.w i hi)⟩
-
 theorem Kp.tr {rs rs' : List Reg} {W : Nat → Prop} {m m' m'' : M} (h : Kp rs nW m m') (k : Kp rs' W m' m'') (hr : ∀ r ∈ rs', r ∈ rs) : Kp rs W m m'' :=
   (h.mono (W' := W) (fun _ h => h) fun _ h => absurd h id).trans k hr fun _ h => h
 
@@ -282,12 +269,6 @@ def M.ln (m : M) (i : Nat) : BitVec 64 := (m.v .v30).extractLsb' (64 * i) 64
 
 /-- Lane 0 of `v26`: the count of a table's sums. -/
 def M.lw (m : M) : BitVec 64 := (m.v .v26).extractLsb' (64 * 0) 64
-
-theorem ins_ex {m : M} {d : VReg} {i : Nat} {r : Reg} (hi : i < 2) : ex b (.vop (.ins .d2 d i r)) m = some (m.setV d (setLane (m.v d) 64 i (m.g r))) := by
-  simp only [ex, VOp.eval, hi, ite_true, Option.map_some, M.st]
-
-theorem kv_setV (m : M) (d : VReg) (x : BitVec 128) : Kv [] [d] nW m (m.setV d x) :=
-  ⟨fun _ _ => rfl, fun _ hr => ite_eq_right fun e => hr (List.mem_singleton.mpr e), fun _ _ => rfl⟩
 
 theorem ln_set (m : M) {i j : Nat} (hi : i < 2) (hj : j < 2) (x : BitVec 64) : (m.setV .v30 (setLane (m.v .v30) 64 i x)).ln j = if i = j then x else m.ln j := by
   simp only [M.ln, M.setV, ite_true, extract_setLane64 _ _ hi hj]

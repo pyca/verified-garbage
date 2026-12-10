@@ -163,7 +163,7 @@ theorem tableW_ok {w : Nat} (hT : TOk w) {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6)
       refine ⟨x, y, rfl, ?_, ?_⟩
       · rw [e13]; exact (congrArg (Fin.ofNat c.C.p) v2).trans ((fe s PX).trans (by rw [hrep.2.1]; grind))
       · rw [e13]; exact (congrArg (Fin.ofNat c.C.p) v3).trans ((fe s PY).trans (by rw [hrep.2.2]; grind))⟩
-  refine WP.seq (WP.mono (near_st (W := mulW c) (V := [.v31]) (Q := fun m => Pt P m ∧ ∃ f, FwdW w P f m ∧ sl m 12 < p ∧ ev c.C.p m 12 = f * r6 c.C * r6 c.C) (q3.scr hs) fun m hx hm _ => ?_)
+  refine WP.seq (WP.mono (near_st (W := mulW c) (V := [.v31, VG.Impl.P384.AArch64.OV]) (Q := fun m => Pt P m ∧ ∃ f, FwdW w P f m ∧ sl m 12 < p ∧ ev c.C.p m 12 = f * r6 c.C * r6 c.C) (q3.scr hs) fun m hx hm _ => ?_)
     fun s4 ⟨⟨m, ⟨p4, f, f4, l4, e4⟩, g4⟩, k4⟩ => ?_)
   · have sm (n : Nat) (h : n < 48) (h8 : n ≠ 8) : sl m n = sl (look (base + 4096#64) s3) n := sl_w h8 fun i h1 h2 => hm i (by omega)
     have pm := pt_w P3 fun n h1 h2 => sm n (by omega) (by omega)

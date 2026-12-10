@@ -29,13 +29,6 @@ open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.OddComb
 
 variable {b : Addr}
 
-theorem _root_.VG.Proof.Fe58.AArch64.Kv.mono {rs : List Reg} {vs vs' : List VReg} {W : Nat → Prop} {m m' : M} (h : Kv rs vs W m m') (hv : ∀ r ∈ vs, r ∈ vs') : Kv rs vs' W m m' :=
-  ⟨h.g, fun r hr => h.v r fun c => hr (hv r c), h.w⟩
-
-theorem _root_.VG.Proof.Fe58.AArch64.Kv.mono' {rs rs' : List Reg} {vs : List VReg} {W W' : Nat → Prop} {m m' : M} (h : Kv rs vs W m m') (hr : ∀ r ∈ rs, r ∈ rs')
-    (hW : ∀ i, W i → W' i) : Kv rs' vs W' m m' :=
-  ⟨fun r h' => h.g r fun c => h' (hr r c), h.v, fun i hi => h.w i fun c => hi (hW i c)⟩
-
 theorem _root_.VG.Proof.Fe58.AArch64.T.env' {c : Prog isa} {m : M} {Q : M → Prop} (h : T b c m Q) : T b c m fun m' => Q m' ∧ m'.e = m.e :=
   T.env (T.mono h fun _ q e => ⟨q, e⟩)
 

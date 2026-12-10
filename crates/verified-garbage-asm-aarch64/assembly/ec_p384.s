@@ -554,6 +554,7 @@ vg_ec_p384_public_key:
 	movi v19.2d, #0
 	movi v20.2d, #0
 	movi v21.2d, #0
+	movi v22.2d, #0
 	movi v24.2d, #0
 	movi v27.2d, #0
 	movi v29.2d, #0
