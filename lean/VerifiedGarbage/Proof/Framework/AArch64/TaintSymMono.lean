@@ -48,6 +48,8 @@ theorem pop_keeps {F Φ σ σ' : T} (i : Instr) (hk : keepsI F i = true) (hΦF :
   cases i <;> simp only [pop, reduceCtorEq, Option.some.injEq] at hs <;> subst hs
   · simp only [keepsI, gprDst, Bool.not_eq_true'] at hk
     exact RegSet.subset_erase_of hΦF hΦ hk
+  · simp only [keepsI, Bool.and_eq_true, Bool.not_eq_true'] at hk
+    exact RegSet.subset_erase_of hΦF (RegSet.subset_erase_of hΦF hΦ hk.1) hk.2
   · exact hΦ
 
 theorem push_keeps {Φ σ σ' : T} (i : Instr) (hΦ : Φ.subset σ = true) (hs : push σ i = some σ') :
@@ -62,6 +64,7 @@ theorem keepsI_empty (i : Instr) : keepsI RegSet.empty i = true := by
     simp [RegSet.mem, RegSet.empty]
   simp only [keepsI]
   split
+  · rw [h, h]; rfl
   · rw [h, h]; rfl
   · split
     · rw [h]; rfl

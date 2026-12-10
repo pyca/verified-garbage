@@ -286,12 +286,14 @@ def pushF (W : Nat) (τ : T) (i : Instr) : Option T :=
   match τ.2, i with
   | some d, .alloc b => if d + b ≤ W then some (τ.1, some (d + b)) else none
   | some d, .push _ => if d + 16 ≤ W then some (τ.1, some (d + 16)) else none
+  | some d, .pushPair _ _ b => if d + b ≤ W then some (τ.1, some (d + b)) else none
   | _, _ => none
 
 def popF (τ : T) (j : Instr) : Option T :=
   match τ.2, j with
   | some d, .free b => if b ≤ d then some (τ.1, some (d - b)) else none
   | some d, .pop r => if 16 ≤ d then some (eraseT τ.1 r, some (d - 16)) else none
+  | some d, .popPair t1 t2 b => if b ≤ d then some (eraseT (eraseT τ.1 t1) t2, some (d - b)) else none
   | _, _ => none
 
 def meetF (τ σ : T) : T := (rtaintB.meet τ.1 σ.1, if τ.2 = σ.2 then τ.2 else none)
@@ -348,6 +350,25 @@ theorem callF_sound {W : Nat} {τ : T} {s₁ s₂ s₁' s₂' : State} (ha : Agr
   · simp only [call, Option.some.injEq] at e₁ e₂
     subst e₁ e₂
     exact hout
+
+theorem pushF_pair_out {s₁ s₂ : State} {b : Nat} {t₁ t₂ u₁ u₂ : BitVec 64} (hb : 16 ≤ b)
+    (hsp : s₁.sp = s₂.sp) {x : Addr}
+    (hfr : ¬ (⟨s₂.sp - BitVec.ofNat 64 b, b⟩ : Region).Contains x 1) (hm : s₁.mem x = s₂.mem x) :
+    ((s₁.mem.write (s₁.sp - BitVec.ofNat 64 b) 8 t₁).write (s₁.sp - BitVec.ofNat 64 b + 8) 8 u₁) x =
+      ((s₂.mem.write (s₂.sp - BitVec.ofNat 64 b) 8 t₂).write (s₂.sp - BitVec.ofNat 64 b + 8) 8 u₂) x := by
+  have hnot : ∀ r ∈ [(⟨s₂.sp - BitVec.ofNat 64 b, b⟩ : Region)], ¬ r.Contains x 1 := by
+    intro r hr; rw [List.mem_singleton] at hr; subst hr; exact hfr
+  have hin0 : InRegions [⟨s₂.sp - BitVec.ofNat 64 b, b⟩] (s₂.sp - BitVec.ofNat 64 b) 8 :=
+    ⟨_, List.mem_singleton_self _, by simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega⟩
+  have hin8 : InRegions [⟨s₂.sp - BitVec.ofNat 64 b, b⟩] (s₂.sp - BitVec.ofNat 64 b + 8) 8 :=
+    ⟨_, List.mem_singleton_self _, by
+      unfold Region.Contains; rw [BitVec.add_comm, BitVec.add_sub_cancel]
+      show (8 : BitVec 64).toNat + 8 ≤ b
+      have h8 : (8 : BitVec 64).toNat = 8 := rfl
+      omega⟩
+  rw [hsp, ← memOff_write_in hin8 _ _ x hnot, ← memOff_write_in hin0 s₁.mem _ x hnot,
+    ← memOff_write_in hin8 _ _ x hnot, ← memOff_write_in hin0 s₂.mem _ x hnot]
+  exact hm
 
 theorem pushF_sound {W : Nat} {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State}
     (ha : Agree W τ s₁ s₂) (hs : pushF W τ i = some τ') (e₁ : push i s₁ = some s₁')
@@ -410,6 +431,25 @@ theorem pushF_sound {W : Nat} {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : 
           rcases hr with hr | hr
           · exact Or.inl hr
           · exact Or.inr (Or.inr hr))) hw
+    case pushPair t1 t2 b =>
+      split at hs <;> [rename_i hle; cases hs]
+      obtain rfl := Option.some.inj hs
+      simp only [push] at e₁ e₂
+      split at e₁ <;> [skip; cases e₁]
+      split at e₂ <;> [rename_i hc₂; cases e₂]
+      obtain rfl := Option.some.inj e₁
+      obtain rfl := Option.some.inj e₂
+      refine ⟨d₀ + b, Or.inl rfl, ?_, hle, hW, fun x hx hw => ?_⟩
+      · exact agree_of hb rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl (by simp only [ghost, hsp])
+          (by simp only [ghost, hrd]) (by simp only [ghost, hsp, hwr]) hdi hu
+          (ghost_off (by simp only [hrd]) (by simp only [hsp, hwr]))
+      · simp only [sp_sub_add] at hw
+        exact pushF_pair_out hc₂.1 hsp (hx _ (List.mem_append_right _ (List.mem_cons_self ..)))
+          (hout x (fun r hr => hx r (by
+            simp only [List.mem_append, List.mem_cons] at hr ⊢
+            rcases hr with hr | hr
+            · exact Or.inl hr
+            · exact Or.inr (Or.inr hr))) hw)
 
 theorem popF_sound {W : Nat} {τ τ' : T} {j : Instr} {a₁ a₂ b₁ b₂ c₁ c₂ : State}
     (ha : Agree W τ b₁ b₂) (hs : popF τ j = some τ') (e₁ : pop j a₁ b₁ = some c₁)
@@ -480,6 +520,28 @@ theorem popF_sound {W : Nat} {τ τ' : T} {j : Instr} {a₁ a₂ b₁ b₂ c₁ 
           (ghost_off (by simp only [State.write, hrd]) (by simp only [hwr]))
       · obtain ⟨hnx, hm⟩ := outFrame 16 hle hh x hx (by simpa [State.write] using hw)
         show lose b₁.mem b₁.sp 16 b₁.unknowns x = lose b₂.mem b₂.sp 16 b₂.unknowns x
+        rw [lose_out (by rw [hsp]; exact hnx), lose_out hnx]
+        exact hm
+    case popPair t1 t2 n =>
+      split at hs <;> [rename_i hle; cases hs]
+      obtain rfl := Option.some.inj hs
+      simp only [pop] at e₁ e₂
+      split at e₁ <;> [rename_i h₁; cases e₁]
+      split at e₂ <;> [rename_i h₂; cases e₂]
+      obtain rfl := Option.some.inj e₁
+      obtain rfl := Option.some.inj e₂
+      have hh : b₂.wr.head? = some ⟨b₂.sp, n⟩ := by
+        rw [h₂.2.2.2.2.2.1, h₂.2.2.2.2.1]; exact h₂.2.2.2.2.2.2
+      have hw' := agree_write_erase (agree_write_erase hb t1 (b₁.mem.read b₁.sp 8) (b₂.mem.read b₂.sp 8))
+        t2 (b₁.mem.read (b₁.sp + 8) 8) (b₂.mem.read (b₂.sp + 8) 8)
+      refine ⟨d₀ - n, Or.inl rfl, ?_, Nat.le_trans (Nat.sub_le _ _) hdW, hW, fun x hx hw => ?_⟩
+      · exact agree_of hw' rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
+          (by simp only [ghost, State.write, hsp]) (by simp only [ghost, State.write, hrd])
+          (by simp only [ghost, State.write, hwr]) (by simp only [ghost, State.write, hdi])
+          (by simp only [ghost, State.write, hu])
+          (ghost_off (by simp only [State.write, hrd]) (by simp only [hwr]))
+      · obtain ⟨hnx, hm⟩ := outFrame n hle hh x hx (by simpa [State.write] using hw)
+        show lose b₁.mem b₁.sp n b₁.unknowns x = lose b₂.mem b₂.sp n b₂.unknowns x
         rw [lose_out (by rw [hsp]; exact hnx), lose_out hnx]
         exact hm
 

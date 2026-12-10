@@ -482,12 +482,13 @@ theorem cond_sound {τ : T} {c : Cond} {s₁ s₂ : State} (ha : Agree τ s₁ s
 
 /-- A frame's push stores to memory, which is secret. -/
 def push (τ : T) : Instr → Option T
-  | .push _ | .alloc _ => some τ
+  | .push _ | .pushPair .. | .alloc _ => some τ
   | _ => none
 
 /-- A frame's pop loads a secret. -/
 def pop (τ : T) : Instr → Option T
   | .pop r => some (τ.erase r)
+  | .popPair t1 t2 _ => some ((τ.erase t1).erase t2)
   | .free _ => some τ
   | _ => none
 
@@ -502,6 +503,7 @@ theorem push_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (h :
     split at e₂ <;> [skip; cases e₂]
     cases e₁; cases e₂
   case push => exact ⟨by simp [addrs, h.1], by simp [h.1], h.2⟩
+  case pushPair => exact ⟨by simp [addrs, h.1], by simp [h.1], h.2⟩
   case alloc => exact ⟨rfl, by simp [h.1], h.2⟩
 
 theorem pop_sound {τ τ' : T} {j : Instr} {a₁ a₂ b₁ b₂ c₁ c₂ : State} (h : Agree τ b₁ b₂)
@@ -518,6 +520,10 @@ theorem pop_sound {τ τ' : T} {j : Instr} {a₁ a₂ b₁ b₂ c₁ c₂ : Stat
     refine ⟨by simp [addrs, h.1], by simp [h.1], fun r' hr' => ?_⟩
     simp only [RegSet.mem_erase] at hr'
     simp [State.write, hr'.1, h.2 r' hr'.2]
+  case popPair t1 t2 bytes =>
+    refine ⟨by simp [addrs, h.1], by simp [h.1], fun r' hr' => ?_⟩
+    simp only [RegSet.mem_erase] at hr'
+    simp [State.write, hr'.1, hr'.2.1, h.2 r' hr'.2.2]
   case free bytes => exact ⟨rfl, by simp [h.1], h.2⟩
 
 end VG.AArch64.Taint
