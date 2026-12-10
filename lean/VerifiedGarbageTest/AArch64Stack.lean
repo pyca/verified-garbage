@@ -6,6 +6,8 @@ import VerifiedGarbage.TCB.AArch64.Print
 meta import VerifiedGarbage.TCB.AArch64.Print
 import VerifiedGarbage.Proof.Framework.AArch64.Call
 meta import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Framework.AArch64.ResidueWin
+meta import VerifiedGarbage.Proof.Framework.AArch64.ResidueWin
 
 /-! Golden tests for contiguous stack buffers and SP-relative addresses. -/
 namespace VG.Test.AArch64Stack
@@ -120,11 +122,39 @@ private def paired := push (.pushPair .x19 .x30 32) pairInit
 #guard Instr.asm (.popPair .x19 .x30 16) == ["ldp x19, x30, [sp], #16"]
 #guard ([Instr.pushPair .x19 .x30 16, .popPair .x19 .x30 16].all (·.requires.isEmpty))
 
--- The taint analysis does not accept them yet: code that uses them is
--- rejected, not analysed wrongly.
-#guard (AArch64.Taint.push (AArch64.Taint.ofRegs [.x0]) (.pushPair .x19 .x30 32)).isNone
-#guard (AArch64.Taint.pop (AArch64.Taint.ofRegs [.x0]) (.popPair .x19 .x30 32)).isNone
+-- A pair push keeps the taint (it stores to the frame, which is secret); a
+-- pair pop makes both loaded registers secret and keeps the others.
+#guard ((AArch64.Taint.push (AArch64.Taint.ofRegs [.x0, .x19]) (.pushPair .x19 .x30 32)).map
+  (fun τ => (AArch64.Taint.pub τ .x0, AArch64.Taint.pub τ .x19))) == some (true, true)
+#guard ((AArch64.Taint.pop (AArch64.Taint.ofRegs [.x0, .x19, .x30]) (.popPair .x19 .x30 32)).map
+  (fun τ => (AArch64.Taint.pub τ .x0, AArch64.Taint.pub τ .x19, AArch64.Taint.pub τ .x30))) ==
+  some (true, false, false)
+-- The whole analysis of a pair frame around a block.
+#guard ((VG.Taint.check AArch64.taint (AArch64.Taint.ofRegs [.x0, .x19, .x30])
+  (.frame (Instr.pushPair .x19 .x30 16) (.block [Instr.addImm .x .x0 .x0 1]) (.popPair .x19 .x30 16))
+  (.frame (.block [] 256))).map
+  (fun τ => (AArch64.Taint.pub τ .x0, AArch64.Taint.pub τ .x19))) == some (true, false)
 
 #guard (Code.frame (Instr.pushPair .x19 .x30 48) (.block []) (.popPair .x19 .x30 48)).aarch64Depth == 3
+
+-- The residue analyses: a pair frame counts `bytes` into the window, and
+-- must fit in it; its push marks each stored slot public iff its register
+-- is (bits 32 to 47 of the window's mask, for a frame of 32 bytes at the
+-- top of a 64-byte window); its pop makes both registers secret.
+#guard (RTaintF.pushF 64 (RTaintB.init, some 0) (.pushPair .x19 .x30 32)).map (·.2) == some (some 32)
+#guard (RTaintF.pushF 16 (RTaintB.init, some 0) (.pushPair .x19 .x30 32)).isNone
+#guard ((RTaintF.pushF 64 (RTaintB.init, some 0) (.pushPair .x19 .x30 32)).bind
+  (RTaintF.popF · (.popPair .x19 .x30 32))).map (fun τ => (τ.2, τ.1.1.1.1.1.mem .x19)) ==
+  some (some 0, false)
+#guard (RTaintG.pushG 64 (RTaintB.init, some (0, 0, [])) (.pushPair .x19 .x30 32)).map (·.2) ==
+  some (some (32, 0xFFFF00000000, []))
+#guard ((RTaintG.pushG 64 (RTaintB.init, some (0, 0, [])) (.pushPair .x19 .x30 32)).bind
+  (RTaintG.popG · (.popPair .x19 .x30 32))).map
+  (fun τ => (τ.2, τ.1.1.1.1.1.mem .x19, τ.1.1.1.1.1.mem .x30, τ.1.1.1.1.1.mem .x0)) ==
+  some (some (0, 0xFFFF00000000, []), false, false, true)
+-- Pushing the now secret `x19` and `x30` again clears their slots.
+#guard (((RTaintG.pushG 64 (RTaintB.init, some (0, 0, [])) (.pushPair .x19 .x30 32)).bind
+  (RTaintG.popG · (.popPair .x19 .x30 32))).bind
+  (RTaintG.pushG 64 · (.pushPair .x19 .x30 32))).map (·.2) == some (some (32, 0, []))
 
 end VG.Test.AArch64Stack
