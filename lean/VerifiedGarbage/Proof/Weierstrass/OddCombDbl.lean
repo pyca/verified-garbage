@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.OddComb
 import VerifiedGarbage.Proof.Weierstrass.JacAdd
+import VerifiedGarbage.Proof.Weierstrass.JacCoZ
 import VerifiedGarbage.Proof.Framework.PowLit
 
 -- separate module: the curve's mathematics, which no code depends on (as `OddComb.lean`): editing the comb's code does not rebuild it
@@ -213,6 +214,16 @@ theorem Inv.step (hC : Law C) (ha : AM3 C) (hG : onCurve C (G C) = true) {a b : 
 
 /-- Seven doublings, of `2^7 a`, or while `inf` of anything. -/
 def J3.dbl (B : J3 C.p) : J3 C.p := ⟨(dblJF B.X B.Y B.Z).1, (dblJF B.X B.Y B.Z).2.1, (dblJF B.X B.Y B.Z).2.2⟩
+
+/-- The accumulator `(X, Y, Z², Z³)` as Jacobian coordinates `(X Z⁴, Y Z⁶, Z³)`: the same point, scaled by `Z²`. -/
+theorem Inv.toJ (hC : Law C) {a : Int} {inf : Bool} {A : J3 C.p} (h : Inv C a inf A) :
+    Inv C a inf ⟨A.X * (A.Z * A.Z * (A.Z * A.Z)), A.Y * (A.Z * A.Z * A.Z * (A.Z * A.Z * A.Z)), A.Z * A.Z * A.Z⟩ := by
+  refine ⟨h.1, fun c => ?_⟩
+  obtain ⟨a0, hJ⟩ := h.2 c
+  refine ⟨a0, ?_⟩
+  by_cases hZ : A.Z = 0
+  · exact Or.inl ⟨(hJ.z_zero_iff hC).mp hZ, by rw [hZ]; grind⟩
+  · exact hJ.rescale hC (l := A.Z * A.Z) (m := 1) (hC.mul_ne_zero hZ hZ) hC.one_ne_zero (by grind) (by grind) (by grind)
 
 theorem Inv.dbl (hC : Law C) (ha : AM3 C) (hG : onCurve C (G C) = true) {a : Int} {inf : Bool} {B : J3 C.p} (h : Inv C a inf B) :
     Inv C (2 * a) inf B.dbl := by

@@ -130,22 +130,22 @@ def init : Prog isa :=
   .seq point <| .seq (.block (cp 13 4 ++ (one 6 ++ one 7))) <| .seq (steps [⟨5, .sc 1 14, some (.sc 1 6), .no⟩]) <|
   .block (([.ldr .x (B 0) .x0 1520] : List Instr) ++ (index ++ (zero ++ (inv ++ next))))
 
-/-- The accumulator doubled, `(X, Y, ZZ, ZZZ)` with `a = -3`. -/
-def dblZ : List Step := [
-  ⟨8, .sc 2 5, none, .no⟩,                       -- V = (2 Y)²
-  ⟨9, .sc 2 5, some (.sc 1 8), .no⟩,             -- W = 2 Y V
-  ⟨10, .sc 1 4, some (.sc 1 8), .no⟩,            -- S = X V
-  ⟨11, .diff 4 6, some (.sum 4 6), .no⟩,         -- M / 3 = (X - ZZ) (X + ZZ)
-  ⟨4, .sc 3 11, none, .one 2 10⟩,                -- X = M² - 2 S
-  ⟨6, .sc 1 6, some (.sc 1 8), .no⟩,             -- ZZ = ZZ V
-  ⟨7, .sc 1 7, some (.sc 1 9), .no⟩,             -- ZZZ = ZZZ W
-  ⟨8, .sc 1 9, some (.sc 1 5), .no⟩,             -- t = W Y
-  ⟨5, .sc 3 11, some (.diff 10 4), .one 1 8⟩]    -- Y = M (S - X) - t
+/-- The accumulator `(X, Y, Z², Z³)` as Jacobian coordinates of the same point, `(X Z⁴, Y Z⁶, Z³)`, with `Z³` in slot 7. -/
+def toJ : List Step := [
+  ⟨8, .sc 1 6, none, .no⟩,                       -- Z⁴
+  ⟨4, .sc 1 4, some (.sc 1 8), .no⟩,             -- X Z⁴
+  ⟨9, .sc 1 7, none, .no⟩,                       -- Z⁶
+  ⟨5, .sc 1 5, some (.sc 1 9), .no⟩]             -- Y Z⁶
 
-/-- The accumulator doubled seven times, with `ZZ` and `ZZZ` 1 again for the point at infinity. -/
+/-- Back from Jacobian coordinates: `Z²` in slot 8 and `Z³` in slot 7. -/
+def ofJ : List Step := [⟨8, .sc 1 6, none, .no⟩, ⟨7, .sc 1 6, some (.sc 1 8), .no⟩]
+
+/-- The accumulator doubled seven times, in Jacobian coordinates (`dblS`, `a = -3`), with `ZZ` and `ZZZ` 1 again for the
+point at infinity. -/
 def dbl7 : Prog isa :=
-  .seq (.block (cnt 7)) <| .seq (.loop (.seq (steps dblZ) (.block next)) (.nonzero .x T0)) <|
-  .block (one 10 ++ one 11 ++ selw 207 54 90 9)
+  .seq (.block (cnt 7)) <| .seq (steps toJ) <| .seq (.block (cp 7 6)) <|
+  .seq (.loop (.seq (steps dblS) (.block next)) (.nonzero .x T0)) <| .seq (steps ofJ) <|
+  .block (cp 8 6 ++ one 10 ++ one 11 ++ selw 207 54 90 9)
 
 /-- The coordinates as projective ones, with the `Y` in slot 14. -/
 def proj : List Step := [⟨8, .sc 1 4, some (.sc 1 7), .no⟩, ⟨9, .sc 1 14, some (.sc 1 6), .no⟩, ⟨10, .sc 1 6, some (.sc 1 7), .no⟩]

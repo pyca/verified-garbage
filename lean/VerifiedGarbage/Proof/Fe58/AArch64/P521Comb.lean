@@ -1194,14 +1194,17 @@ theorem init_ok (H : Crv C) {kmax S k : Nat} {xy : Nat → Nat → Fe C × Fe C}
 section
 variable {p : Nat} [NeZero p]
 
-theorem dblZ_ev (E : Nat → Fin p) {X Y Z : Fin p} (h4 : E 4 = X) (h5 : E 5 = Y) (h6 : E 6 = Z * Z) (h7 : E 7 = Z * Z * Z) :
-    evs E dblZ 4 = (dblJF X Y Z).1 ∧ evs E dblZ 5 = (dblJF X Y Z).2.1 ∧ evs E dblZ 6 = (dblJF X Y Z).2.2 * (dblJF X Y Z).2.2 ∧
-      evs E dblZ 7 = (dblJF X Y Z).2.2 * (dblJF X Y Z).2.2 * (dblJF X Y Z).2.2 := by
+theorem toJ_ev (E : Nat → Fin p) {X Y Z : Fin p} (h4 : E 4 = X) (h5 : E 5 = Y) (h6 : E 6 = Z * Z) (h7 : E 7 = Z * Z * Z) :
+    evs E toJ 4 = X * (Z * Z * (Z * Z)) ∧ evs E toJ 5 = Y * (Z * Z * Z * (Z * Z * Z)) ∧ evs E toJ 7 = Z * Z * Z := by
   have o1 : Fin.ofNat p 1 = 1 := rfl
-  have o2 : Fin.ofNat p 2 = 2 := rfl
-  have o3 : Fin.ofNat p 3 = 3 := rfl
-  simp only [evs, Comb.dblZ, upd, Step.ev, Fo.ev, Ad.ev, dblJF, Nat.reduceEqDiff, ite_true, ite_false, o1, o2, o3, h4, h5, h6, h7]
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> grind
+  simp only [evs, Comb.toJ, upd, Step.ev, Fo.ev, Ad.ev, Nat.reduceEqDiff, ite_true, ite_false, o1, h4, h5, h6, h7]
+  refine ⟨?_, ?_, ?_⟩ <;> grind
+
+theorem ofJ_ev (E : Nat → Fin p) : evs E ofJ 4 = E 4 ∧ evs E ofJ 5 = E 5 ∧ evs E ofJ 6 = E 6 ∧ evs E ofJ 8 = E 6 * E 6 ∧
+    evs E ofJ 7 = E 6 * E 6 * E 6 := by
+  have o1 : Fin.ofNat p 1 = 1 := rfl
+  simp only [evs, Comb.ofJ, upd, Step.ev, Fo.ev, Ad.ev, Nat.reduceEqDiff, ite_true, ite_false, o1]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> grind
 
 end
 
@@ -1213,45 +1216,85 @@ theorem one_ev {m : M} {n : Nat} (h : ∀ i < 9, m.sl n i = if i = 0 then 1 else
   ⟨(congrArg (Fin.ofNat C.p) (num_congr h)).trans (by rw [show num (fun i => if i = 0 then 1 else 0) = 1 by decide]; rfl), fun i hi => by rw [h i hi]; split <;> decide⟩
 
 /-- Seven doublings; for the point at infinity, `ZZ` and `ZZZ` 1 again. -/
+
 theorem dbl7_ok (H : Crv C) {V : Prop} (hG : V → onCurve C (G C) = true) {a : Int} {m : M} (cx : Cx b m) {A : J3 C.p} {inf : Bool} (hA : Acc 4 A m)
     (hw : m.w 207 = if inf = true then 0 else BitVec.allOnes 64) (hP : V → Inv C a inf A) :
     T b dbl7 m fun m' => ∃ A' : J3 C.p, Acc 4 A' m' ∧ (inf = true → A'.Z = 1) ∧ (V → Inv C (2 * (2 * (2 * (2 * (2 * (2 * (2 * a))))))) inf A') ∧
       m'.ln 1 = m.ln 1 ∧ m'.e = m.e ∧ Kv stepR [.v30, .v17, .v18, .v21] dbW m m' := by
   refine T.seq (T.mono (T.env' (cnt_ok m (n := 7) (by decide))) fun m1 ⟨⟨n0, n1, k1⟩, e1⟩ => ?_)
   have c1 := cx.kv k1 (by decide) (by decide)
+  have hA1 : Acc 4 A m1 := hA.sm fun t ht => k1.sm fun i hi => id
+  -- As Jacobian coordinates.
+  refine T.seq (T.mono (T.env' (steps_ev H.z rfl toJ (V := [4, 5, 6, 7]) c1.x0 c1.msk (fun n hn i hi => ?_) (by decide))) fun ma ⟨⟨ba, va, ka⟩, ea⟩ => ?_)
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+    rcases hn with rfl | rfl | rfl | rfl
+    · exact hA1.lt 0 (by decide) i hi
+    · exact hA1.lt 1 (by decide) i hi
+    · exact hA1.lt 2 (by decide) i hi
+    · exact hA1.lt 3 (by decide) i hi
+  have ca := c1.kp ka (by decide) (by decide)
+  refine T.seq (T.mono (T.env' (cp_ok ca.x0 (n := 7) (o := 6) (by decide) (by decide))) fun mb ⟨⟨sb, kb⟩, eb⟩ => ?_)
+  have cb := ca.kp kb (by decide) (by decide)
+  have oa (n : Nat) (hn : n ∈ [4, 5, 7]) : n ∈ outV [4, 5, 6, 7] toJ := by revert n; decide
+  have dj := toJ_ev (ev C.p m1) hA1.x hA1.y hA1.zz hA1.zzz
+  have s4 : Sm mb 4 ma 4 := kb.sm (by intro i hi; simp only [slW]; omega)
+  have s5 : Sm mb 5 ma 5 := kb.sm (by intro i hi; simp only [slW]; omega)
   refine T.seq (T.mono (T.loop (fun j m' => j ≤ 7 ∧ Cx b m' ∧ m'.ln 0 = BitVec.ofNat 64 j ∧ m'.ln 1 = m.ln 1 ∧ m'.e = m.e ∧
-      (∃ B : J3 C.p, Acc 4 B m' ∧ (V → Inv C (2 ^ (7 - j) * a) inf B)) ∧ Kv stepR [.v30] dbW m m')
-    (fun j m' ⟨hj, c, l0, l1, e, ⟨B, hB, hI⟩, k⟩ => ?_) (fun _ h => h) (n := 6)
-    ⟨by decide, c1, n0, n1, e1, ⟨A, hA.sm fun t ht => k1.sm fun i hi => id, fun v => by simpa using hP v⟩, k1.mono' (by decide) fun _ h => absurd h id⟩)
-    fun m2 ⟨_, c2, _, l2, e2, ⟨B, hB, hI⟩, k2⟩ => ?_)
-  · refine T.seq (T.mono (T.env' (steps_ev H.z rfl dblZ (V := [4, 5, 6, 7]) c.x0 c.msk (fun n hn i hi => ?_) (by decide))) fun m3 ⟨⟨b3, v3, k3⟩, e3⟩ => ?_)
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
-      rcases hn with rfl | rfl | rfl | rfl
-      · exact hB.lt 0 (by decide) i hi
-      · exact hB.lt 1 (by decide) i hi
-      · exact hB.lt 2 (by decide) i hi
-      · exact hB.lt 3 (by decide) i hi
-    have d := dblZ_ev (ev C.p m') hB.x hB.y hB.zz hB.zzz
+      (∃ B : J3 C.p, ev C.p m' 4 = B.X ∧ ev C.p m' 5 = B.Y ∧ ev C.p m' 6 = B.Z ∧ Bd [4, 5, 6] m' ∧ (V → Inv C (2 ^ (7 - j) * a) inf B)) ∧ Kv stepR [.v30] dbW m m')
+    (fun j m' ⟨hj, c, l0, l1, e, ⟨B, bx, by_, bz, hB, hI⟩, k⟩ => ?_) (fun _ h => h) (n := 6)
+    ⟨by decide, cb, (congrArg (BitVec.extractLsb' (64 * 0) 64) ((congrFun kb.v _).trans (congrFun ka.v _))).trans n0,
+      (congrArg (BitVec.extractLsb' (64 * 1) 64) ((congrFun kb.v _).trans (congrFun ka.v _))).trans n1, eb.trans (ea.trans e1),
+      ⟨_, s4.ev.trans ((va 4 (oa 4 (by decide))).trans dj.1), s5.ev.trans ((va 5 (oa 5 (by decide))).trans dj.2.1),
+        sb.ev.trans ((va 7 (oa 7 (by decide))).trans dj.2.2), fun n hn i hi => ?_, fun v => by simpa using Inv.toJ H.law (hP v)⟩,
+      ((k1.mono' (by decide) fun _ h => absurd h id).trans (ka.kv []) (by decide) (by simp) fun _ h => h).trans (kb.kv []) (by decide) (by simp)
+        fun j h => by simp only [slW] at h; omega⟩)
+    fun mL ⟨_, cL, _, lL, eL, ⟨B, bx, by_, bz, hB, hI⟩, kL⟩ => ?_)
+  · refine T.seq (T.mono (T.env' (steps_ev H.z rfl dblS (V := [4, 5, 6]) c.x0 c.msk hB (by decide))) fun m3 ⟨⟨b3, v3, k3⟩, e3⟩ => ?_)
+    have d := (dblS_ev (ev C.p m')).1
+    rw [bx, by_, bz] at d
     have l3 : m3.ln 0 = BitVec.ofNat 64 (j + 1) := (congrArg (BitVec.extractLsb' (64 * 0) 64) (congrFun k3.v _)).trans l0
     refine T.mono (T.env' (next_ok m3 l3 (by omega))) fun m4 ⟨⟨o0, o1, oz, k4⟩, e4⟩ => ⟨⟨by omega, (c.kp k3 (by decide) (by decide)).kv k4 (by decide) (by decide), o0,
-      o1.trans ((congrArg (BitVec.extractLsb' (64 * 1) 64) (congrFun k3.v _)).trans l1), e4.trans (e3.trans e), ⟨B.dbl, ?_, fun v => ?_⟩, ?_⟩, oz⟩
-    · have s4 (n : Nat) : Sm m4 n m3 n := fun i _ => k4.w _ id
-      have o (n : Nat) (hn : n ∈ [4, 5, 6, 7]) : n ∈ outV [4, 5, 6, 7] dblZ := by revert n; decide
-      refine ⟨(s4 4).ev.trans ((v3 4 (o 4 (by decide))).trans d.1), (s4 5).ev.trans ((v3 5 (o 5 (by decide))).trans d.2.1),
-        (s4 6).ev.trans ((v3 6 (o 6 (by decide))).trans d.2.2.1), (s4 7).ev.trans ((v3 7 (o 7 (by decide))).trans d.2.2.2), fun t ht i hi => ?_⟩
-      rcases (by omega : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3) with rfl | rfl | rfl | rfl
-      · exact (s4 4).lt (b3 4 (o 4 (by decide))) i hi
-      · exact (s4 5).lt (b3 5 (o 5 (by decide))) i hi
-      · exact (s4 6).lt (b3 6 (o 6 (by decide))) i hi
-      · exact (s4 7).lt (b3 7 (o 7 (by decide))) i hi
+      o1.trans ((congrArg (BitVec.extractLsb' (64 * 1) 64) (congrFun k3.v _)).trans l1), e4.trans (e3.trans e), ⟨B.dbl, ?_, ?_, ?_, ?_, fun v => ?_⟩, ?_⟩, oz⟩
+    · exact (Sm.ev fun i _ => k4.w _ id).trans ((v3 4 (by decide)).trans (congrArg Prod.fst d))
+    · exact (Sm.ev fun i _ => k4.w _ id).trans ((v3 5 (by decide)).trans (congrArg (·.2.1) d))
+    · exact (Sm.ev fun i _ => k4.w _ id).trans ((v3 6 (by decide)).trans (congrArg (·.2.2) d))
+    · intro n hn i hi
+      rw [show m4.sl n i = m3.sl n i from congrArg BitVec.toNat (k4.w _ id)]
+      exact b3 n ((by decide : ∀ n ∈ [4, 5, 6], n ∈ outV [4, 5, 6] dblS) n hn) i hi
     · have := Inv.dbl H.law H.am3 (hG v) (hI v)
       have e2 : (2 : Int) ^ (7 - j) * a = 2 * (2 ^ (7 - (j + 1)) * a) := by
         rw [show 7 - j = 7 - (j + 1) + 1 by omega, Int.pow_succ, Int.mul_comm ((2 : Int) ^ (7 - (j + 1))) 2, Int.mul_assoc]
       rw [e2]
       exact this
     · exact (k.trans (k3.kv []) (by decide) (by simp) fun _ h => h).trans (k4) (by decide) (by simp) fun _ h => absurd h id
-  -- `ZZ` and `ZZZ` 1 for the point at infinity.
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+    rcases hn with rfl | rfl | rfl
+    · exact s4.lt (ba 4 (oa 4 (by decide))) i hi
+    · exact s5.lt (ba 5 (oa 5 (by decide))) i hi
+    · exact sb.lt (ba 7 (oa 7 (by decide))) i hi
+  -- Back to `(X, Y, Z², Z³)`.
+  refine T.seq (T.mono (T.env' (steps_ev H.z rfl ofJ (V := [4, 5, 6]) cL.x0 cL.msk hB (by decide))) fun mo ⟨⟨bo, vo, ko⟩, eo⟩ => ?_)
+  have co := cL.kp ko (by decide) (by decide)
+  have dj := ofJ_ev (ev C.p mL)
   simp only [List.append_assoc]
+  refine T.app (T.mono (T.env' (cp_ok co.x0 (n := 8) (o := 6) (by decide) (by decide))) fun m2 ⟨⟨s2, kc⟩, ec⟩ => ?_)
+  have c2 := co.kp kc (by decide) (by decide)
+  have oo (n : Nat) (hn : n ∈ [4, 5, 7, 8]) : n ∈ outV [4, 5, 6] ofJ := by revert n; decide
+  have t2 (n : Nat) (hn : n ≠ 6) : Sm m2 n mo n := kc.sm (by intro i hi; simp only [slW]; omega)
+  have hB : Acc 4 B m2 := by
+    refine ⟨(t2 4 (by decide)).ev.trans ((vo 4 (oo 4 (by decide))).trans (dj.1.trans bx)), (t2 5 (by decide)).ev.trans ((vo 5 (oo 5 (by decide))).trans (dj.2.1.trans by_)),
+      s2.ev.trans ((vo 8 (oo 8 (by decide))).trans (by rw [dj.2.2.2.1, bz])), (t2 7 (by decide)).ev.trans ((vo 7 (oo 7 (by decide))).trans (by rw [dj.2.2.2.2, bz])),
+      fun t ht i hi => ?_⟩
+    rcases (by omega : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3) with rfl | rfl | rfl | rfl
+    · exact (t2 4 (by decide)).lt (bo 4 (oo 4 (by decide))) i hi
+    · exact (t2 5 (by decide)).lt (bo 5 (oo 5 (by decide))) i hi
+    · exact s2.lt (bo 8 (oo 8 (by decide))) i hi
+    · exact (t2 7 (by decide)).lt (bo 7 (oo 7 (by decide))) i hi
+  have k2 : Kv stepR [.v30] dbW m m2 :=
+    (kL.trans (ko.kv []) (by decide) (by simp) fun _ h => h).trans (kc.kv []) (by decide) (by simp) fun j h => by simp only [slW] at h; omega
+  have l2 : m2.ln 1 = m.ln 1 := (congrArg (BitVec.extractLsb' (64 * 1) 64) ((congrFun kc.v _).trans (congrFun ko.v _))).trans lL
+  have e2 : m2.e = m.e := ec.trans (eo.trans eL)
+  -- `ZZ` and `ZZZ` 1 for the point at infinity.
   refine T.app (T.mono (T.env' (one_ok c2.x0 (n := 10) (by decide))) fun m3 ⟨⟨s3, k3⟩, e3⟩ => ?_)
   have c3 := c2.kp k3 (by decide) (by decide)
   refine T.app (T.mono (T.env' (one_ok c3.x0 (n := 11) (by decide))) fun m4 ⟨⟨s4, k4⟩, e4⟩ => ?_)
