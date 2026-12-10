@@ -32,8 +32,8 @@ Modelling choices:
   specific CPU registers"). Saving and restoring an arbitrary temporary in
   `x29` would not satisfy that requirement.
   https://developer.apple.com/documentation/xcode/writing-arm64-code-for-apple-platforms
-* The stack pointer is separate. Only frame delimiters (`push`/`pop` and
-  `alloc`/`free`) write it. `addSp` computes a stack-relative pointer, and
+* The stack pointer is separate. Only frame delimiters (`push`/`pop`,
+  `pushPair`/`popPair` and `alloc`/`free`) write it. `addSp` computes a stack-relative pointer, and
   `ldrSp` loads a 64-bit word from `[sp, #off]` (including arguments passed
   on the stack), and `strSp` stores one there (into a frame). Register number 31, SP or the zero register, is otherwise
   never an operand.
@@ -127,7 +127,7 @@ Modelling choices:
   base register points, so the model faults unless that register holds
   `State.syms name`: an instruction that executes reads the static.
 * The stack pointer is always 16-byte aligned (AAPCS64 §6.4.5.1, "SP mod 16
-  = 0"), and a frame moves it by 16 bytes, so the model does not check the
+  = 0"), and a frame moves it by a multiple of 16 bytes, so the model does not check the
   stack alignment that the push and pop of a frame require.
 * The SIMD and floating-point registers are `v0`–`v31`, 128 bits each
   (DDI 0487 B1.2.1). The low 64 bits of `v8`–`v15` are callee-saved
@@ -609,6 +609,14 @@ inductive Instr
   | strSp (t : Reg) (off : Nat)
   /-- `add xd, sp, #imm`, 64-bit ADD (immediate), without shifting. -/
   | addSp (d : Reg) (imm : Nat)
+  /-- `stp xt1, xt2, [sp, #-bytes]!` (STP, 64-bit, pre-index): the push of a
+  frame of `bytes` bytes, a multiple of 16 from 16 to 496, that holds `t1`
+  and then `t2` at its bottom (see `push`) -/
+  | pushPair (t1 t2 : Reg) (bytes : Nat)
+  /-- `ldp xt1, xt2, [sp], #bytes` (LDP, 64-bit, post-index): the pop of a
+  frame of `bytes` bytes (as for `pushPair`), which loads `t1` and `t2`,
+  which must differ, from its bottom (see `pop`) -/
+  | popPair (t1 t2 : Reg) (bytes : Nat)
   /-- `sub sp, sp, #bytes`, opening an aligned frame (only `push`). -/
   | alloc (bytes : Nat)
   /-- `add sp, sp, #bytes`, closing that frame (only `pop`). -/
@@ -1449,7 +1457,8 @@ def exec : Instr → State → Option State
   | .barrier _, s => some s
   -- Frame delimiters execute only through `push` and `pop`, and the
   -- instruction of an indirect call only through `icall`.
-  | .push _, _ | .pop _, _ | .alloc _, _ | .free _, _ | .blr _, _ => none
+  | .push _, _ | .pop _, _ | .pushPair .., _ | .popPair .., _ | .alloc _, _ | .free _, _
+  | .blr _, _ => none
 
 def addrs : Instr → State → List Addr
   | .ldr _ _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
@@ -1469,6 +1478,8 @@ def addrs : Instr → State → List Addr
   | .ldrSp _ off, s | .strSp _ off, s => [s.sp + BitVec.ofNat 64 off]
   | .push _, s => [s.sp - 16]
   | .pop _, s => [s.sp]
+  | .pushPair _ _ bytes, s => [s.sp - BitVec.ofNat 64 bytes, s.sp - BitVec.ofNat 64 bytes + 8]
+  | .popPair .., s => [s.sp, s.sp + 8]
   | _, _ => []
 
 /-- DDI 0487 C6.2, "CBZ"/"CBNZ": the branch is taken iff the operand is (not) zero. -/
@@ -1535,6 +1546,19 @@ Allocation grants one contiguous region without initializing it, exactly
 as the unwritten half of the existing `push` frame. The size is a positive,
 16-byte-aligned unshifted immediate; allocation cannot underflow. Release
 requires the matching region and unchanged SP and permissions.
+
+`pushPair t1 t2 bytes` (`stp xt1, xt2, [sp, #-bytes]!`): DDI 0487 C6.2
+"STP", 64-bit, pre-index: `address = SP[] + offset` with `offset = -bytes`
+(`imm7` scaled by 8, so `-512 ≤ offset ≤ 504`); `Mem[address, 8] = X[t]`;
+`Mem[address + 8, 8] = X[t2]`; `SP[] = address`. The frame is the `bytes`
+bytes from the new stack pointer, the two registers at its bottom and above
+them bytes it does not write, as `alloc`'s; `bytes` is a multiple of 16
+(the stack pointer stays aligned) from 16 to 496, the largest that
+`popPair`'s post-index offset (at most 504) can release. Faults if the
+frame would wrap around the address space. This is the shape of a frame
+whose return address (`x30`) is its lowest word, as Go's arm64 unwinder
+reads it, and Go's assembler records how it moves the stack pointer
+(as it does for `alloc`/`free`, but not for `push`/`pop`).
 -/
 def push : Instr → State → Option State
   | .alloc bytes, s =>
@@ -1546,6 +1570,12 @@ def push : Instr → State → Option State
     if 16 ≤ s.sp.toNat then
       let sp := s.sp - 16
       some { s with sp := sp, mem := s.mem.write sp 8 (s.gpr r), wr := ⟨sp, 16⟩ :: s.wr }
+    else none
+  | .pushPair t1 t2 bytes, s =>
+    if 16 ≤ bytes ∧ bytes ≤ 496 ∧ bytes % 16 = 0 ∧ bytes ≤ s.sp.toNat then
+      let sp := s.sp - BitVec.ofNat 64 bytes
+      let mem := (s.mem.write sp 8 (s.gpr t1)).write (sp + 8) 8 (s.gpr t2)
+      some { s with sp := sp, mem := mem, wr := ⟨sp, bytes⟩ :: s.wr }
     else none
   | _, _ => none
 
@@ -1582,7 +1612,13 @@ def lose (m : Mem) (a : Addr) (n : Nat) (u : Nat → BitVec 64) : Mem :=
 address + 16`; `X[t] = data`. Faults unless the stack pointer and the
 writable regions are those the push left (`s₁`), whose head is the frame;
 it removes the frame. `free bytes` is `add sp, sp, #bytes` alone, likewise
-for the frame of `alloc bytes`. The released frame's bytes are then below
+for the frame of `alloc bytes`. `popPair t1 t2 bytes` (`ldp xt1, xt2,
+[sp], #bytes`), DDI 0487 C6.2 "LDP", 64-bit, post-index: `address = SP[]`;
+`data1 = Mem[address, 8]`; `data2 = Mem[address + 8, 8]`; `X[t] = data1`;
+`X[t2] = data2`; `SP[] = address + offset`, under the conditions on `bytes`
+of `pushPair` and on the frame of `pop`; `t1 = t2` is CONSTRAINED
+UNPREDICTABLE ("LDP", "if t == t2 … CONSTRAINED UNPREDICTABLE"), so it
+faults. The released frame's bytes are then below
 the stack pointer, and are `lose`'s: the next of the state's `unknowns`,
 two for each doubleword of the frame, say what each holds. -/
 def pop : Instr → State → State → Option State
@@ -1599,6 +1635,15 @@ def pop : Instr → State → State → Option State
       some { s₂.write .x r (s₂.mem.read s₂.sp 8) with
         sp := s₂.sp + 16, wr := s₂.wr.tail, mem := lose s₂.mem s₂.sp 16 s₂.unknowns,
         unknowns := fun n => s₂.unknowns (n + 4) }
+    else none
+  | .popPair t1 t2 bytes, s₁, s₂ =>
+    if t1 ≠ t2 ∧ 16 ≤ bytes ∧ bytes ≤ 496 ∧ bytes % 16 = 0 ∧
+        s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨s₁.sp, bytes⟩ then
+      let s₃ := (s₂.write .x t1 (s₂.mem.read s₂.sp 8)).write .x t2 (s₂.mem.read (s₂.sp + 8) 8)
+      some { s₃ with
+        sp := s₂.sp + BitVec.ofNat 64 bytes, wr := s₂.wr.tail,
+        mem := lose s₂.mem s₂.sp bytes s₂.unknowns,
+        unknowns := fun n => s₂.unknowns (n + bytes / 4) }
     else none
   | _, _, _ => none
 

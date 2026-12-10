@@ -107,7 +107,7 @@ def uses : Instr → Nat
   | .umov .x _ n l => hb n l
   | .umov .w _ n _ => v1 n
   | .adrSym .. | .movz .. | .movn .. | .ldrSp .. | .addSp .. | .align _ | .mrsDit _ | .msrDitImm _ | .barrier _ => 0
-  | .blr _ | .push _ | .pop _ | .alloc _ | .free _ => BAD
+  | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .alloc _ | .free _ => BAD
 
 /-- What an instruction writes, whatever it was. -/
 def defs : Instr → Nat
@@ -121,7 +121,7 @@ def defs : Instr → Nat
   | .mrsDit d => g1 d
   | .ldp d1 d2 _ _ => g2 d1 d2
   | .str .. | .strb .. | .stp .. | .strSp .. | .vop _ | .ldrq .. | .strq .. | .ldpq .. | .stpq .. | .ldrqTbl .. | .align _ | .msrDitImm _
-  | .barrier _ | .blr _ | .push _ | .pop _ | .alloc _ | .free _ => 0
+  | .barrier _ | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .alloc _ | .free _ => 0
 
 /-- `D` without `d`. -/
 def dif (D d : Nat) : Nat := Nat.xor D (Nat.land D d)
@@ -618,7 +618,7 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     rw [Clean, show Nat.land D BAD = BAD &&& D from Nat.and_comm _ _, hx] at hc; cases hc
   have dl : ∀ {a b}, Nat.land m (Nat.lor a b) = 0 → Nat.land m a = 0 ∧ Nat.land m b = 0 := Clean.lor
   cases i <;> simp only [uses, defs, g1, g2, g3, v1] at hc hd ⊢
-  case blr | push | pop | alloc | free => exact absurd hc nope
+  case blr | push | pop | pushPair | popPair | alloc | free => exact absurd hc nope
   case vop op =>
     simp only [reduceExec, Option.map_eq_some_iff] at he ⊢
     obtain ⟨⟨d, x⟩, hp, rfl⟩ := he

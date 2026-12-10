@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.TCB.AArch64.Encode
+meta import VerifiedGarbage.TCB.AArch64.Encode
 import VerifiedGarbage.TCB.AArch64.Print
 meta import VerifiedGarbage.TCB.AArch64.Print
 import VerifiedGarbage.Proof.Framework.AArch64.Call
@@ -66,5 +68,63 @@ private def reserved := push (.alloc 256) initial
 -- The old frame-depth bound would wrongly report 32 bytes here.
 #guard (Code.frame (Instr.push .x30)
   (.frame (.alloc 256) (.block []) (.free 256)) (.pop .x30)).aarch64Depth == 17
+
+/-! Pair frames: `stp xt1, xt2, [sp, #-bytes]!` opens a frame of `bytes`
+bytes and saves two registers at its bottom; `ldp xt1, xt2, [sp], #bytes`
+restores them and closes it. The words are LLVM 18's (`llvm-mc
+-triple=aarch64 -show-encoding`), which Go's assembler (`STP.W (R19, R30),
+-16(RSP)`, `LDP.P 16(RSP), (R19, R30)`) also gives. -/
+
+private def pairInit : State := { initial with gpr := fun r => BitVec.ofNat 64 (r.index + 1) }
+
+private def paired := push (.pushPair .x19 .x30 32) pairInit
+
+-- The push moves SP by the frame's size, stores the two registers at the
+-- new SP (`t1` at the lower address), and makes the frame writable.
+#guard (paired.map fun s =>
+  (s.sp, s.wr, s.mem.read 0xfe0 8, s.mem.read 0xfe8 8, s.mem 0xff0, s.c, s.gpr .x19)) ==
+    some (0xfe0, [⟨0xfe0, 32⟩, ⟨0x9000, 64⟩], 20, 31, 0xa5, true, 20)
+#guard (paired.bind fun s => s.store 0xff0 16 0).isSome
+#guard (paired.bind fun s => s.store 0xff8 16 0).isNone
+
+-- The pop loads the two words at SP, then closes the frame.
+#guard (paired.bind fun s => (pop (.popPair .x1 .x2 32) s s).map fun t =>
+  (t.sp, t.wr, t.rd, t.gpr .x1, t.gpr .x2, t.gpr .x3, t.c)) ==
+    some (0x1000, initial.wr, initial.rd, 20, 31, 4, true)
+#guard (paired.bind fun s => pop (.popPair .x1 .x1 32) s s).isNone
+#guard (paired.bind fun s => pop (.popPair .x1 .x2 16) s s).isNone
+#guard (paired.bind fun s => pop (.free 32) s s).isSome
+#guard (reserved.bind fun s => pop (.popPair .x1 .x2 256) s s).isSome
+#guard (paired.bind fun s => pop (.popPair .x1 .x2 32) s { s with sp := s.sp + 16 }).isNone
+#guard (pop (.popPair .x1 .x2 32) pairInit pairInit).isNone
+
+-- The size is a multiple of 16 that `imm7` encodes, and SP does not underflow.
+#guard (push (.pushPair .x19 .x30 0) pairInit).isNone
+#guard (push (.pushPair .x19 .x30 8) pairInit).isNone
+#guard (push (.pushPair .x19 .x30 24) pairInit).isNone
+#guard (push (.pushPair .x19 .x30 512) pairInit).isNone
+#guard (push (.pushPair .x19 .x30 496) pairInit).isSome
+#guard (push (.pushPair .x19 .x30 32) { pairInit with sp := 16 }).isNone
+#guard (exec (.pushPair .x19 .x30 32) pairInit).isNone
+#guard (exec (.popPair .x19 .x30 32) pairInit).isNone
+
+#guard Instr.encode (.pushPair .x19 .x30 16) == some [0xA9BF7BF3]
+#guard Instr.encode (.pushPair .x19 .x20 496) == some [0xA9A153F3]
+#guard Instr.encode (.pushPair .x1 .x2 32) == some [0xA9BE0BE1]
+#guard Instr.encode (.popPair .x19 .x30 16) == some [0xA8C17BF3]
+#guard Instr.encode (.popPair .x19 .x20 496) == some [0xA8DF53F3]
+#guard Instr.encode (.popPair .x1 .x2 32) == some [0xA8C20BE1]
+#guard Instr.encode (.pushPair .x1 .x2 512) == none
+#guard Instr.encode (.popPair .x1 .x2 24) == none
+#guard Instr.asm (.pushPair .x19 .x30 16) == ["stp x19, x30, [sp, #-16]!"]
+#guard Instr.asm (.popPair .x19 .x30 16) == ["ldp x19, x30, [sp], #16"]
+#guard ([Instr.pushPair .x19 .x30 16, .popPair .x19 .x30 16].all (·.requires.isEmpty))
+
+-- The taint analysis does not accept them yet: code that uses them is
+-- rejected, not analysed wrongly.
+#guard (AArch64.Taint.push (AArch64.Taint.ofRegs [.x0]) (.pushPair .x19 .x30 32)).isNone
+#guard (AArch64.Taint.pop (AArch64.Taint.ofRegs [.x0]) (.popPair .x19 .x30 32)).isNone
+
+#guard (Code.frame (Instr.pushPair .x19 .x30 48) (.block []) (.popPair .x19 .x30 48)).aarch64Depth == 3
 
 end VG.Test.AArch64Stack

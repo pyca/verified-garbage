@@ -235,6 +235,8 @@ def Instr.asm : Instr → List String
   | .blr n => [s!"blr {n.name .x}"]
   | .push r => [s!"str {r.name .x}, [sp, #-16]!"]
   | .pop r => [s!"ldr {r.name .x}, [sp], #16"]
+  | .pushPair t1 t2 bytes => [s!"stp {t1.name .x}, {t2.name .x}, [sp, #-{bytes}]!"]
+  | .popPair t1 t2 bytes => [s!"ldp {t1.name .x}, {t2.name .x}, [sp], #{bytes}"]
   | .addSp d imm => [s!"add {d.name .x}, sp, #{imm}"]
   | .alloc bytes => [s!"sub sp, sp, #{bytes}"]
   | .free bytes => [s!"add sp, sp, #{bytes}"]
@@ -315,7 +317,7 @@ def emitter : Emitter isa where
   callBytes := 0
   frameBytes
     | .push _ => 16
-    | .alloc bytes => bytes
+    | .pushPair _ _ bytes | .alloc bytes => bytes
     | _ => 0
 
 end VG.AArch64

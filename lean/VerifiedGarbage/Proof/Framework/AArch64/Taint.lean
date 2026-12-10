@@ -94,7 +94,7 @@ def stepFn : Instr → Step
   | .barrier _ => ⟨fun τ => some τ⟩
   -- Frames are analysed by the `push` and `pop` hooks (`Taint.push`,
   -- `Taint.pop`), not here.
-  | .push .. | .pop .. | .alloc _ | .free _ => ⟨fun _ => none⟩
+  | .push .. | .pop .. | .pushPair .. | .popPair .. | .alloc _ | .free _ => ⟨fun _ => none⟩
 
 /-- Apply the preclassified instruction to the incoming taint. -/
 def step (τ : T) (i : Instr) : Option T := (stepFn i).run τ
@@ -170,7 +170,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     (hs : step τ i = some τ') (e₁ : exec i s₁ = some s₁') (e₂ : exec i s₂ = some s₂') :
     addrs i s₁ = addrs i s₂ ∧ Agree τ' s₁' s₂' := by
   cases i with
-  | push | pop | alloc | free | blr => simp only [step, stepFn, reduceCtorEq] at hs
+  | push | pop | pushPair | popPair | alloc | free | blr => simp only [step, stepFn, reduceCtorEq] at hs
   | add sz d n m =>
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂

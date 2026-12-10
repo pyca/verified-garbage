@@ -162,7 +162,7 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     cases h
     have e₂ : (s.withMem m).syms = s.syms := rfl
     exact ⟨m, by simp only [State.withMem_gpr, e₂, ite_eq_left hk]; rfl, hm⟩
-  | push _ | pop _ | alloc _ | free _ | blr _ => simp only [exec, reduceCtorEq] at h
+  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | blr _ => simp only [exec, reduceCtorEq] at h
   | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
@@ -205,6 +205,33 @@ theorem push_unreached {D : Nat} {s s₁ : State} {i : Instr} (hA : Unreached X 
       simp only [Instr.frameUnits]; omega_using [hc]
     rw [hb] at hd ⊢
     refine ⟨m, by simp only [State.withMem_sp, hc, and_self, ite_true]; rfl, hm, ⟨?_, ?_, ?_⟩⟩
+    · intro r hr x hx
+      simp only [List.mem_append, List.mem_cons] at hr
+      rcases hr with hr | rfl | hr
+      · exact hA.regions r (List.mem_append_left _ hr) x hx
+      · refine hA.stack x (below_sub hd hlt x ?_)
+        exact hx
+      · exact hA.regions r (List.mem_append_right _ hr) x hx
+    · change D - bytes ≤ (s.sp - BitVec.ofNat 64 bytes).toNat
+      have hb64 : (BitVec.ofNat 64 bytes).toNat = bytes :=
+        by rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt hc.2.2.2 s.sp.isLt)
+      rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def, hb64]; exact hc.2.2.2), hb64]
+      omega_using [hA.room, hd]
+    · intro x hx
+      refine hA.stack x ?_
+      have := below_body' s.sp (D - bytes) bytes x hx
+      rwa [Nat.sub_add_cancel hd] at this
+  | pushPair t1 t2 bytes =>
+    simp only [push] at h ⊢
+    split at h <;> [rename_i hc; cases h]
+    cases h
+    have hb : 16 * Instr.frameUnits (.pushPair t1 t2 bytes) = bytes := by
+      simp only [Instr.frameUnits]; omega_using [hc]
+    rw [hb] at hd ⊢
+    refine ⟨(m.write (s.sp - BitVec.ofNat 64 bytes) 8 (s.gpr t1)).write
+        (s.sp - BitVec.ofNat 64 bytes + 8) 8 (s.gpr t2),
+      by simp only [State.withMem_sp, hc, and_self, ite_true]; rfl,
+      (hm.write _ _ _).write _ _ _, ⟨?_, ?_, ?_⟩⟩
     · intro r hr x hx
       simp only [List.mem_append, List.mem_cons] at hr
       rcases hr with hr | rfl | hr
@@ -267,6 +294,28 @@ theorem pop_unreached {D : Nat} {j : Instr} {s₁ s₂ s' : State} (hA : Unreach
     rw [hc.1] at hread
     refine ⟨_, ?_, hm.lose _ _ _⟩
     simp only [State.withMem_sp, State.withMem_wr, hc, and_self, ite_true, State.withMem_mem, ← hread]
+    rfl
+  | popPair t1 t2 bytes =>
+    simp only [pop] at h ⊢
+    split at h <;> [rename_i hc; cases h]
+    cases h
+    have hw : (⟨s₁.sp, bytes⟩ : Region) ∈ s₂.rd ++ s₂.wr := by
+      rw [hc.2.2.2.2.2.1]
+      exact List.mem_append_right _ (List.mem_of_mem_head? hc.2.2.2.2.2.2)
+    have hread₁ : s₂.mem.read s₂.sp 8 = m₂.read s₂.sp 8 := by
+      refine read_unreached hA hm ⟨⟨s₁.sp, bytes⟩, hw, ?_⟩
+      rw [hc.2.2.2.2.1]; simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]
+      omega_using [hc.2.1]
+    have hread₂ : s₂.mem.read (s₂.sp + 8) 8 = m₂.read (s₂.sp + 8) 8 := by
+      refine read_unreached hA hm ⟨⟨s₁.sp, bytes⟩, hw, ?_⟩
+      rw [hc.2.2.2.2.1]; simp only [Region.Contains]
+      rw [show s₁.sp + 8 - s₁.sp = 8 by rw [BitVec.add_comm, BitVec.add_sub_cancel],
+        show (8 : Addr).toNat = 8 from rfl]
+      omega_using [hc.2.1]
+    rw [hc.2.2.2.2.1] at hread₁ hread₂
+    refine ⟨_, ?_, hm.lose _ _ _⟩
+    simp only [State.withMem_sp, State.withMem_wr, hc, ne_eq, not_false_eq_true, and_self, ite_true,
+      State.withMem_mem, ← hread₁, ← hread₂]
     rfl
   | _ => simp only [pop, reduceCtorEq] at h
 

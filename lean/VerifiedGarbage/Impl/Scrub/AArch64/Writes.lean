@@ -20,7 +20,8 @@ code keeps every other register is `Clear.of_keeps`
 namespace VG.AArch64
 
 /-- The register an instruction writes, if it writes exactly one (a frame's
-pop writes its register); none for `ldp`, which writes two (`dsts`). -/
+pop writes its register); none for `ldp` and a pair frame's pop
+(`popPair`), which write two (`dsts`). -/
 def dstOf : Instr → Option Reg
   | .adds _ d .. | .adcs _ d .. | .subs _ d .. | .sbcs _ d .. | .adc _ d .. | .sbc _ d .. | .csel _ d .. | .umulh d .. | .umaddl d .. | .umull d .. | .adrSym d _ => some d
   | .add _ d .. | .sub _ d .. | .addImm _ d .. | .subImm _ d .. | .logic _ _ d .. | .logicRor _ _ d .. | .bicRor _ d .. | .ror _ d .. | .extr _ d ..
@@ -29,12 +30,12 @@ def dstOf : Instr → Option Reg
   | .ldrTbl _ d .. => some d
   | .cselc _ d .. | .csneg _ d .. => some d
   | .str .. | .strb .. | .strSp .. | .alloc _ | .free _ | .push _ | .vop _ | .ldrq .. | .ldrqTbl .. | .strq .. | .ldpq .. | .stpq .. | .tst .. | .ccmp ..
-  | .ldp .. | .stp .. | .align _ | .blr _ | .msrDitImm _ | .barrier _ => none
+  | .ldp .. | .stp .. | .pushPair .. | .popPair .. | .align _ | .blr _ | .msrDitImm _ | .barrier _ => none
 
 /-- The general-purpose registers instruction `i` writes. -/
 def dsts (i : Instr) : List Reg :=
   match i with
-  | .ldp t1 t2 _ _ => [t1, t2]
+  | .ldp t1 t2 _ _ | .popPair t1 t2 _ => [t1, t2]
   | _ => (dstOf i).toList
 
 /-- Whether instruction `i` writes the general-purpose register `r`, one of
@@ -43,7 +44,7 @@ def dsts (i : Instr) : List Reg :=
 destination. -/
 def clobbers (i : Instr) (r : Reg) : Bool :=
   match i with
-  | .ldp t1 t2 _ _ => r == t1 || r == t2
+  | .ldp t1 t2 _ _ | .popPair t1 t2 _ => r == t1 || r == t2
   | _ => dstOf i == some r
 
 /-- The registers a call changes: the link register, and the
