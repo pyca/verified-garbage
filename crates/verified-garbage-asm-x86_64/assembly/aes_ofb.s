@@ -59,9 +59,9 @@ vg_aes_ofb_vaes:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -74,7 +74,7 @@ vg_aes_ofb_vaes:
 	.p2align 6
 
 vg_aes_ofb_final_vaes:
-	lea rsp, [rsp-64]
+	sub rsp, 64
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -122,7 +122,7 @@ vg_aes_ofb_final_vaes:
 	mov r13, QWORD PTR [rax+24]
 	mov r14, QWORD PTR [rax+32]
 	mov r15, QWORD PTR [rax+40]
-	lea rsp, [rsp+64]
+	add rsp, 64
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -140,14 +140,14 @@ vg_aes_ofb_final_vaes:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-72]
+	sub rsp, 72
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+72]
-	lea rsp, [rsp+8]
+	add rsp, 72
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -214,9 +214,9 @@ vg_aes_ofb_aesni:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -229,7 +229,7 @@ vg_aes_ofb_aesni:
 	.p2align 6
 
 vg_aes_ofb_final_aesni:
-	lea rsp, [rsp-64]
+	sub rsp, 64
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -277,7 +277,7 @@ vg_aes_ofb_final_aesni:
 	mov r13, QWORD PTR [rax+24]
 	mov r14, QWORD PTR [rax+32]
 	mov r15, QWORD PTR [rax+40]
-	lea rsp, [rsp+64]
+	add rsp, 64
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -295,16 +295,16 @@ vg_aes_ofb_final_aesni:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-72]
+	sub rsp, 72
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+72]
-	lea rsp, [rsp+8]
+	add rsp, 72
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -371,9 +371,9 @@ vg_aes_ofb:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -386,7 +386,7 @@ vg_aes_ofb:
 	.p2align 6
 
 vg_aes_ofb_final:
-	lea rsp, [rsp-64]
+	sub rsp, 64
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -434,7 +434,7 @@ vg_aes_ofb_final:
 	mov r13, QWORD PTR [rax+24]
 	mov r14, QWORD PTR [rax+32]
 	mov r15, QWORD PTR [rax+40]
-	lea rsp, [rsp+64]
+	add rsp, 64
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -452,16 +452,16 @@ vg_aes_ofb_final:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-72]
+	sub rsp, 72
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+72]
-	lea rsp, [rsp+8]
+	add rsp, 72
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

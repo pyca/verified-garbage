@@ -87,7 +87,7 @@ def encBody : Prog isa :=
     .block restoreRegs]
 
 /-- `vg_rsa_pss_encode_<H>`. -/
-def encode : Prog isa := .frame (.alloc frameBytes) (encBody f H g) (.free frameBytes)
+def encode : Prog isa := .frame (.subRsp frameBytes) (encBody f H g) (.addRsp frameBytes)
 
 /-! ## `checkEncoding`
 
@@ -128,7 +128,7 @@ def chkBody : Prog isa :=
     .block restoreRegs]
 
 /-- `vg_rsa_pss_check_encoding_<H>`. -/
-def checkEncoding : Prog isa := .frame (.alloc frameBytes) (chkBody f H g) (.free frameBytes)
+def checkEncoding : Prog isa := .frame (.subRsp frameBytes) (chkBody f H g) (.addRsp frameBytes)
 
 /-! ## The callers -/
 
@@ -221,7 +221,7 @@ def signCBody : Prog isa := signCBodyWith f g privN privC privArgs
 
 /-- `vg_rsa_pss_sign`, calling `encode` for the hash function of the table
 `hash`. -/
-def signC : Prog isa := .frame (.alloc frameBytes) (signCBody f g privN privC) (.free frameBytes)
+def signC : Prog isa := .frame (.subRsp frameBytes) (signCBody f g privN privC) (.addRsp frameBytes)
 
 /-- The arguments of `vg_rsa_private_checked_precomputed`: `privArgs`, and
 the key's precomputed values `pre` and `pre_len` (our stack arguments 18
@@ -235,7 +235,7 @@ def privArgsP : List Instr :=
 /-- `vg_rsa_pss_sign_precomputed`: `signC`, calling
 `vg_rsa_private_checked_precomputed` (`privC`) with the key's precomputed
 values. -/
-def signCP : Prog isa := .frame (.alloc frameBytes) (signCBodyWith f g privN privC privArgsP) (.free frameBytes)
+def signCP : Prog isa := .frame (.subRsp frameBytes) (signCBodyWith f g privN privC privArgsP) (.addRsp frameBytes)
 
 /-- The arguments of the public-key operation, with the caller's cached
 modulus: its output (`k` bytes) at `scratch`, the signature, and the rest
@@ -272,6 +272,6 @@ def verifyCBody : Prog isa :=
 
 /-- `vg_rsa_pss_verify_precomputed`, calling `checkEncoding` for the hash
 function of the table `hash`. -/
-def verifyC : Prog isa := .frame (.alloc frameBytes) (verifyCBody f g pubN pubC) (.free frameBytes)
+def verifyC : Prog isa := .frame (.subRsp frameBytes) (verifyCBody f g pubN pubC) (.addRsp frameBytes)
 
 end VG.Impl.RsaPss.X86_64

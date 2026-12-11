@@ -42,7 +42,7 @@ vg_md5_init:
 	.p2align 6
 
 vg_md5_update:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8], rbx
@@ -187,7 +187,7 @@ vg_md5_update:
 	mov r13, QWORD PTR [r15+24]
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
-	lea rsp, [rsp+56]
+	add rsp, 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -204,10 +204,10 @@ vg_md5_update:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-56]
-	lea rsp, [rsp+56]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 56
+	add rsp, 56
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -221,7 +221,7 @@ vg_md5_update:
 	.p2align 6
 
 vg_md5_finalize:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx], rbx
@@ -350,7 +350,7 @@ vg_md5_finalize:
 	mov r13, QWORD PTR [r15+24]
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
-	lea rsp, [rsp+56]
+	add rsp, 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -367,10 +367,10 @@ vg_md5_finalize:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-56]
-	lea rsp, [rsp+56]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 56
+	add rsp, 56
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

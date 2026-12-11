@@ -48,8 +48,6 @@ vg_p521_comb:
 	str x27, [x0, #3968]
 	str x28, [x0, #3976]
 	mov v30.d[1], x20
-	movn x28, #0, lsl #0
-	lsr x28, x28, #6
 	ldr x16, [x0, #1296]
 	movz x17, #1, lsl #0
 	and x16, x16, x17

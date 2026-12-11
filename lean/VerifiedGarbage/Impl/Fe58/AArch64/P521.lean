@@ -35,8 +35,9 @@ abbrev T1 : Reg := .x17
 abbrev T2 : Reg := .x24
 /-- Where the result goes. -/
 abbrev OP : Reg := .x27
-/-- `2^58 - 1`. -/
-abbrev MK : Reg := .x28
+/-- `d = n & (2^58 - 1)`: AND (immediate), the mask encoded as 58 ones (`N = 1`, `immr = 0`, `imms = 57`), so that
+no register (`x28` until now, the goroutine's register under Go's ABI) holds it. -/
+abbrev and58 (d n : Reg) : Instr := .andImm d n 1 0 57
 
 /-! ## The area -/
 
@@ -90,11 +91,11 @@ def colS (k : Nat) : List (Reg × Reg) :=
 def carry (ad : Bool) (k : Nat) (P : Reg := OP) (o : Nat := 0) : List Instr :=
   (if ad then [.ldr .x T0 .x0 (VAD + 8 * k), .movz .x T1 0 0, .adds .x AL AL T0, .adc .x AH AH T1] else []) ++
   (if k = 0 then [] else [.adds .x AL AL PE, .adc .x AH AH HP]) ++
-  [.logic .and .x T0 AL MK, .extr .x PE AH AL 58, .str .x T0 P (o + 8 * k), .lsr .x HP AH 58]
+  [and58 T0 AL, .extr .x PE AH AL 58, .str .x T0 P (o + 8 * k), .lsr .x HP AH 58]
 
 /-- Twice what the last column leaves, into limbs 0 and 1. -/
 def wrap (P : Reg := OP) (o : Nat := 0) : List Instr :=
-  [.ldp T0 T1 P o, .extr .x HP HP PE 57, .lsl .x PE PE 1, .logic .and .x PE PE MK, .add .x T0 T0 PE, .add .x T1 T1 HP, .stp T0 T1 P o]
+  [.ldp T0 T1 P o, .extr .x HP HP PE 57, .lsl .x PE PE 1, and58 PE PE, .add .x T0 T0 PE, .add .x T1 T1 HP, .stp T0 T1 P o]
 
 /-- The product of `A` and `B`, and for `ad` the number at `VAD`, to `[P, #o]`: where `OP` is, by default. -/
 def mulC (ad : Bool) (P : Reg := OP) (o : Nat := 0) : List Instr :=
@@ -261,13 +262,10 @@ def affS : List Step := [
 
 Montgomery's form is a number times `2^576`, which is `2^55`: its bits rotated by 55 places. -/
 
-/-- The mask in `MK`. -/
-def mask : List Instr := [.movn .x MK 0 0, .lsr .x MK MK 6]
-
 /-- The registers `A`, nine words of a number below the prime in Montgomery's form, as its limbs. -/
 def limbsA : List Instr :=
   [.lsl .x T0 (A 0) 9, .lsr .x T0 T0 7] ++
-  (List.range 8).flatMap (fun i => [.extr .x (A i) (A (i + 1)) (A i) (55 - 6 * i), .logic .and .x (A i) (A i) MK]) ++
+  (List.range 8).flatMap (fun i => [.extr .x (A i) (A (i + 1)) (A i) (55 - 6 * i), and58 (A i) (A i)]) ++
   [.lsr .x (A 8) (A 8) 7, .add .x (A 8) (A 8) T0]
 
 /-- Slot `n`'s number as limbs in slot `o`. -/
@@ -327,14 +325,14 @@ def one (n : Nat) : List Instr :=
 /-- The sums `3 P`, …, `(2 L - 1) P`, from `P` in slots 16 and 17, for the `L` in lane 0 of `v26`. The last one's `Z (U - X)`
 is left in slots 16 and 17. -/
 def tfwd : Prog isa :=
-  .seq (.block (mask ++ limbs 16 4 ++ limbs 17 5 ++ cp 4 26 ++ cp 5 27 ++ one 6)) <| .seq dbl1 <| .seq (steps dblu) <|
+  .seq (.block (limbs 16 4 ++ limbs 17 5 ++ cp 4 26 ++ cp 5 27 ++ one 6)) <| .seq dbl1 <| .seq (steps dblu) <|
   .seq (.block cntL) <|
   .seq (.loop (.seq (steps zadduS) (.block (tptr true ++ cp 8 5 ++ toT 10 0 ++ toT 11 1 ++ toT 4 2 ++ next)))
     (.nonzero .x T0)) (.block (words 6 16))
 
 /-- The sums in affine coordinates, from the inverse in slot 16, for the `L` in lane 0 of `v26`. -/
 def tback : Prog isa :=
-  .seq (.block (mask ++ limbs 16 6 ++ cntL)) <|
+  .seq (.block (limbs 16 6 ++ cntL)) <|
   .loop (.seq (.block (tptr false ++ ofT 0 10 ++ ofT 1 11 ++ ofT 2 4)) <| .seq (steps affS)
     (.block (tptr false ++ toT 10 0 ++ toT 11 1 ++ next))) (.nonzero .x T0)
 

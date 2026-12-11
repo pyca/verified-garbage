@@ -5,7 +5,7 @@
 // gives.
 
 vg_camellia_ofb:
-	lea rsp, [rsp-3280]
+	sub rsp, 3280
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -75,7 +75,7 @@ vg_camellia_ofb:
 	mov r13, QWORD PTR [r9+3232]
 	mov r14, QWORD PTR [r9+3240]
 	mov r15, QWORD PTR [r9+3248]
-	lea rsp, [rsp+3280]
+	add rsp, 3280
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -93,9 +93,9 @@ vg_camellia_ofb:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3280]
+	sub rsp, 3280
 	mov ecx, 3264
 24:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -105,8 +105,8 @@ vg_camellia_ofb:
 	sub ecx, 64
 	jne 24b
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+3280]
-	lea rsp, [rsp+8]
+	add rsp, 3280
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -119,7 +119,7 @@ vg_camellia_ofb:
 	.p2align 6
 
 vg_camellia_ofb_final:
-	lea rsp, [rsp-3280]
+	sub rsp, 3280
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -205,7 +205,7 @@ vg_camellia_ofb_final:
 	mov r13, QWORD PTR [r9+3232]
 	mov r14, QWORD PTR [r9+3240]
 	mov r15, QWORD PTR [r9+3248]
-	lea rsp, [rsp+3280]
+	add rsp, 3280
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -223,9 +223,9 @@ vg_camellia_ofb_final:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3280]
+	sub rsp, 3280
 	mov ecx, 3264
 27:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -235,8 +235,8 @@ vg_camellia_ofb_final:
 	sub ecx, 64
 	jne 27b
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+3280]
-	lea rsp, [rsp+8]
+	add rsp, 3280
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

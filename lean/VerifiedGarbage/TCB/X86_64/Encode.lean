@@ -745,13 +745,18 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .cmov c d s => do
     let cc := match c with | .b => 2 | .ae => 3 | .e => 4 | .ne => 5
     return [← legacy [] true [0x0F, 0x40 + cc] (reg d) (← src s)]
-  -- "PUSH" (`50+rd`), "POP" (`58+rd`), "LEA" (`REX.W 8D /r`) of `[rsp -
-  -- bytes]`, `[rsp + bytes]`.
+  -- "PUSH" (`50+rd`), "POP" (`58+rd`).
   | .push rs => some (rs.map fun r => plusReg false [] 0x50 (reg r))
   | .pop r k => some (List.replicate k (plusReg false [] 0x58 (reg r)))
-  | .alloc bytes =>
-    (legacy [] true [0x8D] (reg .rsp) (.mem { base := .rsp, disp := -(bytes : Int) })).map ([·])
-  | .free bytes => (legacy [] true [0x8D] (reg .rsp) (.mem { base := .rsp, disp := bytes })).map ([·])
+  -- "SUB" (`REX.W 83 /5 ib`, `REX.W 81 /5 id`) of `rsp` and `bytes`, and "ADD"
+  -- (`REX.W 83 /0 ib`, `REX.W 81 /0 id`); for 128 bytes, `add rsp, -128` and
+  -- `sub rsp, -128`, whose immediates fit in a byte (see `Instr.subRsp`).
+  | .subRsp bytes =>
+    (if bytes = 128 then Enc.alu true .add .rsp (.imm (BitVec.ofInt 32 (-128)))
+    else Enc.alu true .sub .rsp (.imm (BitVec.ofNat 32 bytes))).map ([·])
+  | .addRsp bytes =>
+    (if bytes = 128 then Enc.alu true .sub .rsp (.imm (BitVec.ofInt 32 (-128)))
+    else Enc.alu true .add .rsp (.imm (BitVec.ofNat 32 bytes))).map ([·])
 
 /-- `ret` ("RET", `C3`). -/
 def retBytes : List Nat := [0xC3]

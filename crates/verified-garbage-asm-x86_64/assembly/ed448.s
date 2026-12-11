@@ -135,9 +135,9 @@ vg_ed448_public_key_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-104]
+	sub rsp, 104
 	movdqu XMMWORD PTR [rsp+88], xmm0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
@@ -145,8 +145,8 @@ vg_ed448_public_key_adx:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+104]
-	lea rsp, [rsp+8]
+	add rsp, 104
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -289,9 +289,9 @@ vg_ed448_public_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-104]
+	sub rsp, 104
 	movdqu XMMWORD PTR [rsp+88], xmm0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
@@ -299,8 +299,8 @@ vg_ed448_public_key:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+104]
-	lea rsp, [rsp+8]
+	add rsp, 104
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -732,9 +732,9 @@ vg_ed448_sign_cached_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-464]
+	sub rsp, 464
 	movdqu XMMWORD PTR [rsp+448], xmm0
 	movdqu XMMWORD PTR [rsp+432], xmm0
 	movdqu XMMWORD PTR [rsp+416], xmm0
@@ -764,8 +764,8 @@ vg_ed448_sign_cached_adx:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+464]
-	lea rsp, [rsp+8]
+	add rsp, 464
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1197,9 +1197,9 @@ vg_ed448_sign_cached:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-464]
+	sub rsp, 464
 	movdqu XMMWORD PTR [rsp+448], xmm0
 	movdqu XMMWORD PTR [rsp+432], xmm0
 	movdqu XMMWORD PTR [rsp+416], xmm0
@@ -1229,8 +1229,8 @@ vg_ed448_sign_cached:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+464]
-	lea rsp, [rsp+8]
+	add rsp, 464
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1440,9 +1440,9 @@ vg_ed448_verify_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-272]
+	sub rsp, 272
 	movdqu XMMWORD PTR [rsp+256], xmm0
 	movdqu XMMWORD PTR [rsp+240], xmm0
 	movdqu XMMWORD PTR [rsp+224], xmm0
@@ -1460,8 +1460,8 @@ vg_ed448_verify_adx:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+272]
-	lea rsp, [rsp+8]
+	add rsp, 272
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1671,9 +1671,9 @@ vg_ed448_verify:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-272]
+	sub rsp, 272
 	movdqu XMMWORD PTR [rsp+256], xmm0
 	movdqu XMMWORD PTR [rsp+240], xmm0
 	movdqu XMMWORD PTR [rsp+224], xmm0
@@ -1691,8 +1691,8 @@ vg_ed448_verify:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+272]
-	lea rsp, [rsp+8]
+	add rsp, 272
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

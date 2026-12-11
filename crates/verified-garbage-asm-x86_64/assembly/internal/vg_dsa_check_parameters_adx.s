@@ -5,12 +5,12 @@
 // gives.
 
 vg_dsa_check_parameters_adx:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_rsa_lazy_mont_mul_adx}
 	mov QWORD PTR [rsp+8], rax
 	call {vg_dsa_check_parameters_shared}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	ret
 	.p2align 6

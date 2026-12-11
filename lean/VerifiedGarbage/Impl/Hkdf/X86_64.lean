@@ -33,7 +33,7 @@ function but those two words and the table's functions.
   `min(D, rem)` bytes, `rem` the bytes of `out` still to write (in `r12`),
   copied to `out` (in `rbp`) a byte at a time. `key` is only read.
 
-Each runs in a frame (`alloc`) holding our caller's registers it uses, at
+Each runs in a frame (`subRsp`) holding our caller's registers it uses, at
 its start, and the working space of the functions it calls (`8 W` bytes for
 `update` and `finalize`, `8 (W + S)` for `init`); our variables live in
 callee-saved registers, which the functions we call keep. Every address
@@ -82,7 +82,7 @@ def keyArgs : List Instr :=
 def keyMain (f : Fns) : Prog isa := .seq (.block keyArgs) (Code.icalls (.callr .r11) f.init)
 
 /-- `vg_hkdf_key`. -/
-def key (f : Fns) : Prog isa := .frame (.alloc kFr) (keyMain f) (.free kFr)
+def key (f : Fns) : Prog isa := .frame (.subRsp kFr) (keyMain f) (.addRsp kFr)
 
 /-! ## HKDF-Extract -/
 
@@ -126,7 +126,7 @@ def extractMain (f : Fns) : Prog isa :=
     tcall .r13 2 f.fin, .block extractEpi]
 
 /-- `vg_hkdf_extract`. -/
-def extract (f : Fns) : Prog isa := .frame (.alloc xFr) (extractMain f) (.free xFr)
+def extract (f : Fns) : Prog isa := .frame (.subRsp xFr) (extractMain f) (.addRsp xFr)
 
 /-! ## HKDF-Expand -/
 
@@ -219,6 +219,6 @@ def expandMain (f : Fns) : Prog isa :=
   seqs [.block expandPro, .ite .ne (.loop (block f) .ne) (.block []), .block expandEpi]
 
 /-- `vg_hkdf_expand`. -/
-def expand (f : Fns) : Prog isa := .frame (.alloc eFr) (expandMain f) (.free eFr)
+def expand (f : Fns) : Prog isa := .frame (.subRsp eFr) (expandMain f) (.addRsp eFr)
 
 end VG.Impl.Hkdf.X86_64

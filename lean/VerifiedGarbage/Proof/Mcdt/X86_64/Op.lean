@@ -109,12 +109,12 @@ theorem tail₃_ok (u : State) :
     v.mem = u.mem ∧ v.mxcsr = u.mxcsr ∧ v.unknowns = u.unknowns) (by xrun []; exact ⟨rfl, rfl⟩) rfl
 
 theorem tail₂_ok (u : State) (hS : 8 ≤ (u.gpr .rsp).toNat) :
-    WP isa (.frame (.alloc 8) (.seq (.block [.store slot .r11]) (.block [])) (.free 8)) u fun v =>
+    WP isa (.frame (.subRsp 8) (.seq (.block [.store slot .r11]) (.block [])) (.addRsp 8)) u fun v =>
       v.gpr = u.gpr ∧
       v.mem = lose (u.mem.writeW (u.gpr .rsp - BitVec.ofNat 64 8) (u.gpr .r11)) (u.gpr .rsp - BitVec.ofNat 64 8) 8
         u.unknowns ∧ v.mxcsr = u.mxcsr ∧
       v.unknowns = (fun n => u.unknowns (n + 2)) ∧ v.rd = u.rd ∧ v.wr = u.wr := by
-  refine alloc_frame_okMem (by decide) hS ?_
+  refine sub_frame_okMem (by decide) hS ?_
   have hw : InRegions (allocState 8 u).wr ((allocState 8 u).gpr .rsp) 8 :=
     ⟨_, List.mem_cons_self, by simp [allocState, Region.Contains, RegUpd.gpr_setReg_self]⟩
   have hr11 : (allocState 8 u).gpr .r11 = u.gpr .r11 := by
@@ -181,16 +181,16 @@ theorem tail_rel :
         simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at b₁ b₂
         obtain ⟨rfl, rfl⟩ := b₁; obtain ⟨rfl, rfl⟩ := b₂
         exact ⟨rfl, hp⟩
-  have hfr : RelCT isa P (.frame (.alloc 8) (.seq (.block [.store slot .r11]) (.block [])) (.free 8))
+  have hfr : RelCT isa P (.frame (.subRsp 8) (.seq (.block [.store slot .r11]) (.block [])) (.addRsp 8))
       fun _ _ => True := by
-    refine RelCT.alloc (R := fun _ _ => True) (fun x y t₁ t₂ x' y' ⟨σ₁, σ₂, ⟨e, _⟩, hx, hy⟩ e₁ e₂ => ?_)
+    refine RelCT.subRsp (R := fun _ _ => True) (fun x y t₁ t₂ x' y' ⟨σ₁, σ₂, ⟨e, _⟩, hx, hy⟩ e₁ e₂ => ?_)
     subst hx hy
     exact RelCT.taint (A := taint) (P := fun a b => a.gpr .rsp = b.gpr .rsp) (Taint.ofRegs [.rsp])
       (fun _ _ h => Taint.agree_ofRegs fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst hr; exact h)
       (c := .seq (.block [.store slot .r11]) (.block [])) (by taint_decide) _ _ _ _ _ _
       (by simp only [allocState, RegUpd.gpr_setReg_self, e]) e₁ e₂
-  have hfr' : RelCT isa P (.frame (.alloc 8) (.seq (.block [.store slot .r11]) (.block [])) (.free 8)) P :=
+  have hfr' : RelCT isa P (.frame (.subRsp 8) (.seq (.block [.store slot .r11]) (.block [])) (.addRsp 8)) P :=
     (hfr.wpDep (F := fun (σ t : State) => t.gpr .rsp = σ.gpr .rsp) fun a b h =>
       ⟨WP.mono (tail₂_ok a h.2) fun _ q => by rw [q.1], WP.mono (tail₂_ok b (by rw [← h.1]; exact h.2))
         fun _ q => by rw [q.1]⟩).mono (fun _ _ h => h) fun x y h => by

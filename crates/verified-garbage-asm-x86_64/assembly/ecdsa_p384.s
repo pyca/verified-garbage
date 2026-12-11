@@ -5,7 +5,7 @@
 // gives.
 
 vg_ecdsa_p384_verify_ifma:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 48
@@ -1182,7 +1182,7 @@ vg_ecdsa_p384_verify_ifma:
 	call {vg_p384_joint}
 220:
 	call {vg_ecdsa_p384_verify_tail_adx}
-	lea rsp, [rsp+88]
+	add rsp, 88
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1216,15 +1216,15 @@ vg_ecdsa_p384_verify_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-112]
+	sub rsp, 112
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+112]
-	lea rsp, [rsp+8]
+	add rsp, 112
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1237,7 +1237,7 @@ vg_ecdsa_p384_verify_ifma:
 	.p2align 6
 
 vg_ecdsa_p384_verify_avx2:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 48
@@ -2444,7 +2444,7 @@ vg_ecdsa_p384_verify_avx2:
 	call {vg_p384_joint}
 220:
 	call {vg_ecdsa_p384_verify_tail}
-	lea rsp, [rsp+88]
+	add rsp, 88
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2462,15 +2462,15 @@ vg_ecdsa_p384_verify_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-112]
+	sub rsp, 112
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+112]
-	lea rsp, [rsp+8]
+	add rsp, 112
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2483,7 +2483,7 @@ vg_ecdsa_p384_verify_avx2:
 	.p2align 6
 
 vg_ecdsa_p384_verify:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 48
@@ -2917,7 +2917,7 @@ vg_ecdsa_p384_verify:
 	jb 210b
 	call {vg_p384_joint}
 	call {vg_ecdsa_p384_verify_tail}
-	lea rsp, [rsp+88]
+	add rsp, 88
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2935,9 +2935,9 @@ vg_ecdsa_p384_verify:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-112]
+	sub rsp, 112
 	movdqu XMMWORD PTR [rsp+96], xmm0
 	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
@@ -2945,8 +2945,8 @@ vg_ecdsa_p384_verify:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+112]
-	lea rsp, [rsp+8]
+	add rsp, 112
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3730,9 +3730,9 @@ vg_ecdsa_p384_sign_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-632]
+	sub rsp, 632
 	vmovdqu YMMWORD PTR [rsp+600], ymm0
 	vmovdqu YMMWORD PTR [rsp+568], ymm0
 	vmovdqu YMMWORD PTR [rsp+536], ymm0
@@ -3754,8 +3754,8 @@ vg_ecdsa_p384_sign_ifma:
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+632]
-	lea rsp, [rsp+8]
+	add rsp, 632
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -4523,9 +4523,9 @@ vg_ecdsa_p384_sign_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-632]
+	sub rsp, 632
 	vmovdqu YMMWORD PTR [rsp+600], ymm0
 	vmovdqu YMMWORD PTR [rsp+568], ymm0
 	vmovdqu YMMWORD PTR [rsp+536], ymm0
@@ -4547,8 +4547,8 @@ vg_ecdsa_p384_sign_avx2:
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+632]
-	lea rsp, [rsp+8]
+	add rsp, 632
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -5316,9 +5316,9 @@ vg_ecdsa_p384_sign:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-632]
+	sub rsp, 632
 	movdqu XMMWORD PTR [rsp+616], xmm0
 	movdqu XMMWORD PTR [rsp+600], xmm0
 	movdqu XMMWORD PTR [rsp+584], xmm0
@@ -5359,8 +5359,8 @@ vg_ecdsa_p384_sign:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+632]
-	lea rsp, [rsp+8]
+	add rsp, 632
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

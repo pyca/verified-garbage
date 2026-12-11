@@ -404,11 +404,11 @@ variable {sig : Sig} {nm : String} {e : Elem} {n : Nat}
 
 @[simp] theorem allocState_rsp' (bytes : Nat) (s : State) :
     (allocState bytes s).gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 bytes := by
-  simp [allocState, State.setReg]
+  simp [allocState, State.setReg, State.setFlags]
 
 theorem allocState_gpr' (bytes : Nat) (s : State) {q : Reg} (h : q ≠ .rsp) :
     (allocState bytes s).gpr q = s.gpr q := by
-  simp [allocState, State.setReg, h]
+  simp [allocState, State.setReg, State.setFlags, h]
 
 /-- What `setArgs` gives, from a state satisfying the contract without the
 buffer. -/
@@ -783,7 +783,7 @@ theorem narrowS_pub (hk : 6 ≤ (sig.words abi.ptrBits).length)
 /-- A run of the code from `narrowS s` is a run of `withStackArgScratch`
 from `s`, after `setArgs`'s accesses, which keeps what the calling convention
 requires, and whose memory and `rax` are those of the code's run. The
-`free` leaves memory alone in the model as it is; only residue lemmas,
+`addRsp` leaves memory alone in the model as it is; only residue lemmas,
 which say what each run leaves in the frame, rely on that (correctness
 proofs use `withStackArgScratch_run`). -/
 theorem withStackArgScratch_runMem {c : Prog isa} (hk : 6 ≤ (sig.words abi.ptrBits).length)
@@ -804,7 +804,7 @@ theorem withStackArgScratch_runMem {c : Prog isa} (hk : 6 ≤ (sig.words abi.ptr
   obtain ⟨⟨hwf, -⟩, hrd, hwr, -, hres, -, -⟩ := hs
   have hsb : stack + bytes ≤ (s.gpr .rsp).toNat := by rcases hwf with h | h <;> omega_using [h]
   -- The frame's push and `setArgs`.
-  have hpush : isa.push (.alloc bytes) s = some (allocState bytes s) := by
+  have hpush : isa.push (.subRsp bytes) s = some (allocState bytes s) := by
     simp only [isa, push, allocState]
     exact ite_eq_left ⟨by omega_using [hb], hb1, hb2, by omega_using [hsb]⟩
   -- The regions of `narrowS`: the buffers, and the frame's buffer and copies.
@@ -866,18 +866,18 @@ theorem withStackArgScratch_runMem {c : Prog isa} (hk : 6 ≤ (sig.words abi.ptr
   -- The pop.
   have hrsp₃ : s₃.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 bytes :=
     (ha.1 .rsp (by simp [calleeSaved])).trans hrsp
-  have hpop : isa.pop (.free bytes) (allocState bytes s)
+  have hpop : isa.pop (.addRsp bytes) (allocState bytes s)
       (s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)) =
       some (popState bytes s s₃) := by
     simp only [isa, pop, State.withRegions_gpr, State.withRegions_wr]
     refine ite_eq_left ⟨by omega_using [hb], hb1, hb2, ?_, rfl, ?_⟩
-    · rw [hrsp₃]; simp [allocState, State.setReg]
-    · simp [allocState, State.setReg]
+    · rw [hrsp₃]; simp [allocState, State.setReg, State.setFlags]
+    · simp [allocState, State.setReg, State.setFlags]
   have hex := Exec.frame hpush (Exec.seq (Exec.block hrun) hw) hpop
   simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil, allocState_rsp'] at hex
   refine ⟨hex, ⟨fun q hq => ?_, ?_, ?_⟩, by show lose _ (s₃.gpr .rsp) _ _ = _; rw [hrsp₃], ?_⟩
   · -- The callee-saved registers.
-    simp only [popState, State.setReg, State.withRegions_gpr]
+    simp only [popState, State.setReg, State.setFlags, State.withRegions_gpr]
     by_cases hqs : q = .rsp
     · subst hqs; simp only [ite_true, hrsp₃, BitVec.sub_add_cancel]
     · simp only [hqs, ite_false]
@@ -916,12 +916,12 @@ theorem withStackArgScratch_runMem {c : Prog isa} (hk : 6 ≤ (sig.words abi.ptr
   · -- MXCSR.
     show s₃.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10
     rw [ha.2.2, hmx]
-  · simp [popState, State.setReg]
+  · simp [popState, State.setReg, State.setFlags]
 
 /-- A run of the code from `narrowS s` is a run of `withStackArgScratch`
 from `s`, after `setArgs`'s accesses, which keeps what the calling convention
 requires, whose memory is that of the code's run but in the frame, whose
-bytes the `free` loses, and whose `rax` is that of the code's run. -/
+bytes the `addRsp` loses, and whose `rax` is that of the code's run. -/
 theorem withStackArgScratch_run {c : Prog isa} (hk : 6 ≤ (sig.words abi.ptrBits).length)
     (hb : 16 + 8 * nStack sig + n * e.size ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0)
     (hst : stack + bytes + 8 ≤ 2 ^ 64) (hsafe : SpSafe c) (hd : c.x86_64Depth ≤ stack) {s : State}
@@ -959,7 +959,7 @@ for the function without it, which allocates the buffer in a frame of
 postcondition and leak read memory on entry only within the function's
 buffers and its lists of slices (`hpre`, `hpost`, `hleak`, which holds of no
 leak), and its postcondition reads the memory on return only within them
-(`hpostOut`): the frame's `free` loses only the frame's bytes. -/
+(`hpostOut`): the frame's `addRsp` loses only the frame's bytes. -/
 theorem Verified.stackArgScratchL {c : Prog isa}
     (h : Verified target c (Sig.scratchContract abi sig nm e n pre post wa stack leak))
     (hk : 6 ≤ (sig.words abi.ptrBits).length)
@@ -1016,7 +1016,7 @@ theorem Verified.stackArgScratchL {c : Prog isa}
       sig.params post _ _ (allArgs_length sig s hk)) _) s₃.mem) _) hq'
     have h₄ := hpost _ _ _ _ _ (allArgs_length sig s hk) (narrowS_agree hk hb.1 hb.2.1 hs)
       (fun r hr x hx => narrowS_agreeLists hk hb.1 hb.2.1 hs r ((narrowS_lists hk hb.1 hb.2.1 hs) ▸ hr) x hx) hq''
-    -- The memory on return: after the `free`, which loses only the frame.
+    -- The memory on return: after the `addRsp`, which loses only the frame.
     have hF := frameArg_disjoint hk (by omega_using [hb]) hs
     refine hpostOut _ _ _ _ _ (allArgs_length sig s hk) ((pre_args hk).mp hs).2.2.2.2.2.2
       (fun b hb' a ha' => ?_) (fun r hr a ha' => ?_) h₄

@@ -106,10 +106,10 @@ theorem sub16_sub8 (sp : Addr) : sp - BitVec.ofNat 64 16 - 8 = sp - BitVec.ofNat
   rw [BitVec.sub_sub]; rfl
 
 theorem allocState16_rsp (s : State) : (allocState 16 s).gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 16 := by
-  simp [allocState, State.setReg]
+  simp [allocState, State.setReg, State.setFlags]
 
 theorem allocState16_gpr (s : State) {q : Reg} (h : q ≠ .rsp) : (allocState 16 s).gpr q = s.gpr q := by
-  simp [allocState, State.setReg, h]
+  simp [allocState, State.setReg, State.setFlags, h]
 
 /-- The state after the frame's push and `saveArg r`: the address in `r` at
 `rsp - 8` on entry. -/
@@ -596,7 +596,7 @@ theorem cw_wp {name zname : String} {body zcode : Prog isa} {zst : Nat}
   have hsb := cw_sp hk hl hs
   have hret := cw_ret hk hl hs
   have hout' := cw_out hk hl hs
-  refine alloc_frame_ok (by decide) (by omega_using [hsb]) ?_
+  refine sub_frame_ok (by decide) (by omega_using [hsb]) ?_
   refine WP.seq (WP.block ⟨_, saveArg_run hr s, ?_⟩)
   refine WP.seq (WP.mono (cw_body_wp h hk hl hsp hd hst hpre hpost hs) fun c hc => ?_)
   have hcrsp : c.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 16 := by
@@ -608,15 +608,17 @@ theorem cw_wp {name zname : String} {body zcode : Prog isa} {zst : Nat}
     rw [hcs .rsp (by decide), allocState16_rsp]
   refine WP.block ⟨_, restoreRet_run ⟨_, List.mem_append_right _ (by rw [hwr]; exact List.mem_cons_self ..),
     by rw [hgrsp]; simp [Region.Contains]⟩, ?_⟩
+  dsimp only [State.undefFlags]
   refine ⟨by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), hgrsp, allocState16_rsp],
     by rw [RegUpd.wr_setReg, hwr]; rfl,
     fun m u fm => ⟨⟨fun q hq => ?_, ?_, ?_⟩, ?_, ?_⟩⟩
   · -- The callee-saved registers.
     by_cases hq' : q = .rsp
     · subst hq'
-      exact freeState_rsp (by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), hgrsp, allocState16_rsp])
+      exact freeState_rsp (by rw [RegUpd.gpr_setFlags, RegUpd.gpr_setReg_of_ne _ _ (by decide), hgrsp,
+        allocState16_rsp])
     · have hqa : q ≠ .rax := (calleeSaved_args q hq).2.2
-      simp only [freeState, State.setReg, hq', hqa, ite_false]
+      simp only [freeState, State.setReg, State.setFlags, hq', hqa, ite_false]
       rw [hcs q hq, allocState16_gpr s hq']
   · -- The return address: memory changes only within the writable regions and below `rsp`.
     show m.readW (s.gpr .rsp) 64 = s.mem.readW (s.gpr .rsp) 64
@@ -631,8 +633,9 @@ theorem cw_wp {name zname : String} {body zcode : Prog isa} {zst : Nat}
   · exact hmx
   · -- The postcondition, which reads the memory on return only within the buffers apart from the array.
     rw [post_regs hk]
-    have hrax : (freeState 16 (g.setReg .rax (g.mem.readW (g.gpr .rsp) 64))).gpr .rax = c'.gpr .rax := by
-      simp only [freeState, State.setReg, show Reg.rax ≠ .rsp by decide, ite_false, ite_true]
+    have hrax : (freeState 16 ((g.setReg .rax (g.mem.readW (g.gpr .rsp) 64)).setFlags none none none none)).gpr
+        .rax = c'.gpr .rax := by
+      simp only [freeState, State.setReg, State.setFlags, show Reg.rax ≠ .rsp by decide, ite_false, ite_true]
       rw [hgrsp, hrax']
     rw [hrax]
     refine hout c'.mem _ _ (fun b hb x hx hnx => ?_) hc'.2.2.2.2.2.1
@@ -757,7 +760,7 @@ theorem Verified.callWipeTail' {post' : sig.Post abi.ptrBits} {name zname : Stri
     refine ⟨t, g, he, habi, ?_⟩
     rw [post_regs hk] at hq ⊢
     exact hwiped _ _ _ _ (regArgs_length sig s hk) hq (by rw [hget]; exact hz0)
-  · refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.alloc (R := fun _ _ => True) ?_)
+  · refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.subRsp (R := fun _ _ => True) ?_)
     refine RelCT.exists_ fun σ₁ => RelCT.exists_ fun σ₂ => ?_
     by_cases hP0 : (sig.contract abi pre post' wa (stack + 24) leak).pre σ₁ ∧
         (sig.contract abi pre post' wa (stack + 24) leak).pre σ₂ ∧

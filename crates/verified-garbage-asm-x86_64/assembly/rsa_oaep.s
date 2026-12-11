@@ -5,7 +5,7 @@
 // gives.
 
 vg_rsa_oaep_decrypt_precomputed_crt_ifma512:
-	lea rsp, [rsp-296]
+	sub rsp, 296
 	mov QWORD PTR [rsp+168], rdi
 	mov QWORD PTR [rsp+232], rdx
 	mov QWORD PTR [rsp+176], rcx
@@ -468,7 +468,7 @@ vg_rsa_oaep_decrypt_precomputed_crt_ifma512:
 	sbb rax, rax
 	and rax, 2
 21:
-	lea rsp, [rsp+296]
+	add rsp, 296
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -502,9 +502,9 @@ vg_rsa_oaep_decrypt_precomputed_crt_ifma512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3552]
+	sub rsp, 3552
 	mov ecx, 3456
 218:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+64], ymm0
@@ -516,8 +516,8 @@ vg_rsa_oaep_decrypt_precomputed_crt_ifma512:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+3552]
-	lea rsp, [rsp+8]
+	add rsp, 3552
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -530,7 +530,7 @@ vg_rsa_oaep_decrypt_precomputed_crt_ifma512:
 	.p2align 6
 
 vg_rsa_oaep_decrypt_precomputed_crt_ifma:
-	lea rsp, [rsp-296]
+	sub rsp, 296
 	mov QWORD PTR [rsp+168], rdi
 	mov QWORD PTR [rsp+232], rdx
 	mov QWORD PTR [rsp+176], rcx
@@ -993,7 +993,7 @@ vg_rsa_oaep_decrypt_precomputed_crt_ifma:
 	sbb rax, rax
 	and rax, 2
 21:
-	lea rsp, [rsp+296]
+	add rsp, 296
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1027,9 +1027,9 @@ vg_rsa_oaep_decrypt_precomputed_crt_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3552]
+	sub rsp, 3552
 	mov ecx, 3456
 218:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+64], ymm0
@@ -1041,8 +1041,8 @@ vg_rsa_oaep_decrypt_precomputed_crt_ifma:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+3552]
-	lea rsp, [rsp+8]
+	add rsp, 3552
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1055,7 +1055,7 @@ vg_rsa_oaep_decrypt_precomputed_crt_ifma:
 	.p2align 6
 
 vg_rsa_oaep_decrypt_precomputed_crt_adx:
-	lea rsp, [rsp-296]
+	sub rsp, 296
 	mov QWORD PTR [rsp+168], rdi
 	mov QWORD PTR [rsp+232], rdx
 	mov QWORD PTR [rsp+176], rcx
@@ -1518,7 +1518,7 @@ vg_rsa_oaep_decrypt_precomputed_crt_adx:
 	sbb rax, rax
 	and rax, 2
 21:
-	lea rsp, [rsp+296]
+	add rsp, 296
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1536,9 +1536,9 @@ vg_rsa_oaep_decrypt_precomputed_crt_adx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3552]
+	sub rsp, 3552
 	mov ecx, 3456
 218:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+64], ymm0
@@ -1550,8 +1550,8 @@ vg_rsa_oaep_decrypt_precomputed_crt_adx:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+3552]
-	lea rsp, [rsp+8]
+	add rsp, 3552
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1564,7 +1564,7 @@ vg_rsa_oaep_decrypt_precomputed_crt_adx:
 	.p2align 6
 
 vg_rsa_oaep_decrypt_precomputed:
-	lea rsp, [rsp-296]
+	sub rsp, 296
 	mov QWORD PTR [rsp+168], rdi
 	mov QWORD PTR [rsp+232], rdx
 	mov QWORD PTR [rsp+176], rcx
@@ -2027,7 +2027,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	sbb rax, rax
 	and rax, 2
 21:
-	lea rsp, [rsp+296]
+	add rsp, 296
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2045,9 +2045,9 @@ vg_rsa_oaep_decrypt_precomputed:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3552]
+	sub rsp, 3552
 	mov ecx, 3520
 218:
 	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
@@ -2058,8 +2058,8 @@ vg_rsa_oaep_decrypt_precomputed:
 	jne 218b
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+3552]
-	lea rsp, [rsp+8]
+	add rsp, 3552
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2072,7 +2072,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	.p2align 6
 
 vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
-	lea rsp, [rsp-296]
+	sub rsp, 296
 	mov QWORD PTR [rsp+168], rdi
 	mov QWORD PTR [rsp+176], rdx
 	mov QWORD PTR [rsp+184], rcx
@@ -2430,7 +2430,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	cmp r8, r10
 	jne 218b
 21:
-	lea rsp, [rsp+296]
+	add rsp, 296
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2464,9 +2464,9 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-304]
+	sub rsp, 304
 	vmovdqu YMMWORD PTR [rsp+272], ymm0
 	vmovdqu YMMWORD PTR [rsp+240], ymm0
 	vmovdqu YMMWORD PTR [rsp+208], ymm0
@@ -2477,8 +2477,8 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+304]
-	lea rsp, [rsp+8]
+	add rsp, 304
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2491,7 +2491,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_ifma:
 	.p2align 6
 
 vg_rsa_oaep_encrypt_precomputed_rsa_adx:
-	lea rsp, [rsp-296]
+	sub rsp, 296
 	mov QWORD PTR [rsp+168], rdi
 	mov QWORD PTR [rsp+176], rdx
 	mov QWORD PTR [rsp+184], rcx
@@ -2849,7 +2849,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	cmp r8, r10
 	jne 218b
 21:
-	lea rsp, [rsp+296]
+	add rsp, 296
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2867,9 +2867,9 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-304]
+	sub rsp, 304
 	movdqu XMMWORD PTR [rsp+288], xmm0
 	movdqu XMMWORD PTR [rsp+272], xmm0
 	movdqu XMMWORD PTR [rsp+256], xmm0
@@ -2889,8 +2889,8 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+304]
-	lea rsp, [rsp+8]
+	add rsp, 304
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2903,7 +2903,7 @@ vg_rsa_oaep_encrypt_precomputed_rsa_adx:
 	.p2align 6
 
 vg_rsa_oaep_encrypt_precomputed:
-	lea rsp, [rsp-296]
+	sub rsp, 296
 	mov QWORD PTR [rsp+168], rdi
 	mov QWORD PTR [rsp+176], rdx
 	mov QWORD PTR [rsp+184], rcx
@@ -3261,7 +3261,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	cmp r8, r10
 	jne 218b
 21:
-	lea rsp, [rsp+296]
+	add rsp, 296
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3279,9 +3279,9 @@ vg_rsa_oaep_encrypt_precomputed:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-304]
+	sub rsp, 304
 	movdqu XMMWORD PTR [rsp+288], xmm0
 	movdqu XMMWORD PTR [rsp+272], xmm0
 	movdqu XMMWORD PTR [rsp+256], xmm0
@@ -3301,8 +3301,8 @@ vg_rsa_oaep_encrypt_precomputed:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+304]
-	lea rsp, [rsp+8]
+	add rsp, 304
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

@@ -76,7 +76,7 @@ theorem ret0_ct {Φ : State → State → Prop} : RelCT isa (Two Φ) ret0 fun _ 
 
 /-! ## The frame -/
 
-theorem alloc_push {s s₁ : State} (h : isa.push (.alloc frameBytes) s = some s₁) : s₁ = allocState frameBytes s := by
+theorem alloc_push {s s₁ : State} (h : isa.push (.subRsp frameBytes) s = some s₁) : s₁ = allocState frameBytes s := by
   simp only [isa, push] at h
   split at h
   · cases h; rfl
@@ -86,7 +86,7 @@ theorem alloc_push {s s₁ : State} (h : isa.push (.alloc frameBytes) s = some s
 theorem relCT_alloc {body : Prog isa} {P R : State → State → Prop}
     (hb : RelCT isa (fun a b => ∃ s₁ s₂, P s₁ s₂ ∧ a = allocState frameBytes s₁ ∧ b = allocState frameBytes s₂)
       body R) :
-    RelCT isa P (.frame (.alloc frameBytes) body (.free frameBytes)) fun _ _ => True := by
+    RelCT isa P (.frame (.subRsp frameBytes) body (.addRsp frameBytes)) fun _ _ => True := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
   cases e₁ with
   | frame p₁ b₁ q₁ =>

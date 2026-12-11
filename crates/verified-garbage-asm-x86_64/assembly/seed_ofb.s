@@ -5,7 +5,7 @@
 // gives.
 
 vg_seed_ofb:
-	lea rsp, [rsp-1544]
+	sub rsp, 1544
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -190,7 +190,7 @@ vg_seed_ofb:
 	movdqu XMMWORD PTR [rsp+1496], xmm0
 	movdqu XMMWORD PTR [rsp+1512], xmm0
 	movdqu XMMWORD PTR [rsp+1528], xmm0
-	lea rsp, [rsp+1544]
+	add rsp, 1544
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -208,11 +208,11 @@ vg_seed_ofb:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-1552]
+	sub rsp, 8
+	sub rsp, 1552
 	movdqu XMMWORD PTR [rsp+16], xmm0
-	lea rsp, [rsp+1552]
-	lea rsp, [rsp+8]
+	add rsp, 1552
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -225,7 +225,7 @@ vg_seed_ofb:
 	.p2align 6
 
 vg_seed_ofb_final:
-	lea rsp, [rsp-1544]
+	sub rsp, 1544
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -426,7 +426,7 @@ vg_seed_ofb_final:
 	movdqu XMMWORD PTR [rsp+1496], xmm0
 	movdqu XMMWORD PTR [rsp+1512], xmm0
 	movdqu XMMWORD PTR [rsp+1528], xmm0
-	lea rsp, [rsp+1544]
+	add rsp, 1544
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -444,11 +444,11 @@ vg_seed_ofb_final:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-1552]
+	sub rsp, 8
+	sub rsp, 1552
 	movdqu XMMWORD PTR [rsp+16], xmm0
-	lea rsp, [rsp+1552]
-	lea rsp, [rsp+8]
+	add rsp, 1552
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

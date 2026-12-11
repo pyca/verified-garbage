@@ -1278,12 +1278,12 @@ open VG.Proof.MillerRabin.X86_64 VG.Impl.Dsa.X86_64.Generation
 
 theorem generation_alloc {s : State} {bytes : Nat}
     (hb : 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0) (hl : bytes ≤ (s.gpr .rsp).toNat) :
-    isa.push (.alloc bytes) s = some (allocState bytes s) := by
+    isa.push (.subRsp bytes) s = some (allocState bytes s) := by
   simp only [isa, push, allocState]
   exact ite_eq_left ⟨hb.1, hb.2.1, hb.2.2, hl⟩
 
 theorem generation_free_rsp {s u v : State} {bytes : Nat}
-    (h : isa.pop (.free bytes) (allocState bytes s) u = some v) : v.gpr .rsp = s.gpr .rsp := by
+    (h : isa.pop (.addRsp bytes) (allocState bytes s) u = some v) : v.gpr .rsp = s.gpr .rsp := by
   simp only [isa, pop] at h
   split at h
   · rename_i hc
@@ -1447,7 +1447,7 @@ theorem refill_init {N : FnNames} {pBytes : Nat} {s₀ u : State} (h : RefillABI
       ctl := by rw [wr]; exact List.mem_cons_of_mem _ (List.mem_cons_self ..)
       wr := fun r hr => by rw [wr]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr))
       rd := hr
-      regs := fun r hne => by simp only [allocState, State.setReg, hne, ↓reduceIte, hg]
+      regs := fun r hne => by simp only [allocState, State.setReg, State.setFlags, hne, ↓reduceIte, hg]
       mem := by
         change Frame _ s₀.mem u.mem
         rw [show off (low s₀) 520 = (allocState 48 s₀).gpr .rsp from (Refill.saved_alloc _).symm]; exact hf }
@@ -1470,12 +1470,12 @@ theorem refillInner_ct (H : GenerationHashes) (A : SearchArith) (T : PrimeTest) 
     (fa : Frame [⟨(allocState 48 s).gpr .rsp, 48⟩] s.mem a.mem)
     (gb : b.gpr = (allocState 48 t).gpr) (rb : b.rd = t.rd) (wb : b.wr = (allocState 48 t).wr)
     (fb : Frame [⟨(allocState 48 t).gpr .rsp, 48⟩] t.mem b.mem) {tsa tsb : List Leak}
-    (ea : Exec isa (.frame (.alloc 32) (.frame (.alloc Impl.Dsa.X86_64.Generation.Refill.frameBytes)
+    (ea : Exec isa (.frame (.subRsp 32) (.frame (.subRsp Impl.Dsa.X86_64.Generation.Refill.frameBytes)
         (Impl.Dsa.X86_64.Generation.Refill.body H.sha1 H.sha256 A.check A.power T.run pBytes qBytes)
-        (.free Impl.Dsa.X86_64.Generation.Refill.frameBytes)) (.free 32)) a tsa u)
-    (eb : Exec isa (.frame (.alloc 32) (.frame (.alloc Impl.Dsa.X86_64.Generation.Refill.frameBytes)
+        (.addRsp Impl.Dsa.X86_64.Generation.Refill.frameBytes)) (.addRsp 32)) a tsa u)
+    (eb : Exec isa (.frame (.subRsp 32) (.frame (.subRsp Impl.Dsa.X86_64.Generation.Refill.frameBytes)
         (Impl.Dsa.X86_64.Generation.Refill.body H.sha1 H.sha256 A.check A.power T.run pBytes qBytes)
-        (.free Impl.Dsa.X86_64.Generation.Refill.frameBytes)) (.free 32)) b tsb v) :
+        (.addRsp Impl.Dsa.X86_64.Generation.Refill.frameBytes)) (.addRsp 32)) b tsb v) :
     tsa = tsb ∧ u.gpr .rsp = v.gpr .rsp := by
   have la : 568 ≤ (s.gpr .rsp).toNat := hs.stackLower
   have lb : 568 ≤ (t.gpr .rsp).toNat := ht.stackLower

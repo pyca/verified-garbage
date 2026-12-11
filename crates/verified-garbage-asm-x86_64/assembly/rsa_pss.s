@@ -5,7 +5,7 @@
 // gives.
 
 vg_rsa_pss_sign_precomputed_crt_ifma512:
-	lea rsp, [rsp-392]
+	sub rsp, 392
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -191,7 +191,7 @@ vg_rsa_pss_sign_precomputed_crt_ifma512:
 	mov rbx, QWORD PTR [rsp+328]
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
-	lea rsp, [rsp+392]
+	add rsp, 392
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -225,9 +225,9 @@ vg_rsa_pss_sign_precomputed_crt_ifma512:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3648]
+	sub rsp, 3648
 	mov ecx, 3584
 220:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
@@ -238,8 +238,8 @@ vg_rsa_pss_sign_precomputed_crt_ifma512:
 	jne 220b
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+3648]
-	lea rsp, [rsp+8]
+	add rsp, 3648
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -252,7 +252,7 @@ vg_rsa_pss_sign_precomputed_crt_ifma512:
 	.p2align 6
 
 vg_rsa_pss_sign_precomputed_crt_ifma:
-	lea rsp, [rsp-392]
+	sub rsp, 392
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -438,7 +438,7 @@ vg_rsa_pss_sign_precomputed_crt_ifma:
 	mov rbx, QWORD PTR [rsp+328]
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
-	lea rsp, [rsp+392]
+	add rsp, 392
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -472,9 +472,9 @@ vg_rsa_pss_sign_precomputed_crt_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3648]
+	sub rsp, 3648
 	mov ecx, 3584
 220:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
@@ -485,8 +485,8 @@ vg_rsa_pss_sign_precomputed_crt_ifma:
 	jne 220b
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+3648]
-	lea rsp, [rsp+8]
+	add rsp, 3648
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -499,7 +499,7 @@ vg_rsa_pss_sign_precomputed_crt_ifma:
 	.p2align 6
 
 vg_rsa_pss_sign_precomputed_crt_adx:
-	lea rsp, [rsp-392]
+	sub rsp, 392
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -685,7 +685,7 @@ vg_rsa_pss_sign_precomputed_crt_adx:
 	mov rbx, QWORD PTR [rsp+328]
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
-	lea rsp, [rsp+392]
+	add rsp, 392
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -703,9 +703,9 @@ vg_rsa_pss_sign_precomputed_crt_adx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3648]
+	sub rsp, 3648
 	mov ecx, 3584
 220:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
@@ -716,8 +716,8 @@ vg_rsa_pss_sign_precomputed_crt_adx:
 	jne 220b
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+3648]
-	lea rsp, [rsp+8]
+	add rsp, 3648
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -730,7 +730,7 @@ vg_rsa_pss_sign_precomputed_crt_adx:
 	.p2align 6
 
 vg_rsa_pss_sign_precomputed:
-	lea rsp, [rsp-392]
+	sub rsp, 392
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -916,7 +916,7 @@ vg_rsa_pss_sign_precomputed:
 	mov rbx, QWORD PTR [rsp+328]
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
-	lea rsp, [rsp+392]
+	add rsp, 392
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -934,9 +934,9 @@ vg_rsa_pss_sign_precomputed:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3648]
+	sub rsp, 3648
 	mov ecx, 3648
 220:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -945,8 +945,8 @@ vg_rsa_pss_sign_precomputed:
 	movdqu XMMWORD PTR [rsp+rcx*1-64], xmm0
 	sub ecx, 64
 	jne 220b
-	lea rsp, [rsp+3648]
-	lea rsp, [rsp+8]
+	add rsp, 3648
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -959,7 +959,7 @@ vg_rsa_pss_sign_precomputed:
 	.p2align 6
 
 vg_rsa_pss_verify_precomputed_rsa_ifma:
-	lea rsp, [rsp-392]
+	sub rsp, 392
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -1104,7 +1104,7 @@ vg_rsa_pss_verify_precomputed_rsa_ifma:
 	mov rbx, QWORD PTR [rsp+328]
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
-	lea rsp, [rsp+392]
+	add rsp, 392
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1138,9 +1138,9 @@ vg_rsa_pss_verify_precomputed_rsa_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-800]
+	sub rsp, 800
 	vmovdqu YMMWORD PTR [rsp+768], ymm0
 	vmovdqu YMMWORD PTR [rsp+736], ymm0
 	vmovdqu YMMWORD PTR [rsp+704], ymm0
@@ -1166,8 +1166,8 @@ vg_rsa_pss_verify_precomputed_rsa_ifma:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+800]
-	lea rsp, [rsp+8]
+	add rsp, 800
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1180,7 +1180,7 @@ vg_rsa_pss_verify_precomputed_rsa_ifma:
 	.p2align 6
 
 vg_rsa_pss_verify_precomputed_rsa_adx:
-	lea rsp, [rsp-392]
+	sub rsp, 392
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -1325,7 +1325,7 @@ vg_rsa_pss_verify_precomputed_rsa_adx:
 	mov rbx, QWORD PTR [rsp+328]
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
-	lea rsp, [rsp+392]
+	add rsp, 392
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1343,9 +1343,9 @@ vg_rsa_pss_verify_precomputed_rsa_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-800]
+	sub rsp, 800
 	movdqu XMMWORD PTR [rsp+784], xmm0
 	movdqu XMMWORD PTR [rsp+768], xmm0
 	movdqu XMMWORD PTR [rsp+752], xmm0
@@ -1396,8 +1396,8 @@ vg_rsa_pss_verify_precomputed_rsa_adx:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+800]
-	lea rsp, [rsp+8]
+	add rsp, 800
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1410,7 +1410,7 @@ vg_rsa_pss_verify_precomputed_rsa_adx:
 	.p2align 6
 
 vg_rsa_pss_verify_precomputed:
-	lea rsp, [rsp-392]
+	sub rsp, 392
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -1555,7 +1555,7 @@ vg_rsa_pss_verify_precomputed:
 	mov rbx, QWORD PTR [rsp+328]
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
-	lea rsp, [rsp+392]
+	add rsp, 392
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1573,9 +1573,9 @@ vg_rsa_pss_verify_precomputed:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-800]
+	sub rsp, 800
 	movdqu XMMWORD PTR [rsp+784], xmm0
 	movdqu XMMWORD PTR [rsp+768], xmm0
 	movdqu XMMWORD PTR [rsp+752], xmm0
@@ -1626,8 +1626,8 @@ vg_rsa_pss_verify_precomputed:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+800]
-	lea rsp, [rsp+8]
+	add rsp, 800
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

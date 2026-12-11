@@ -69,6 +69,6 @@ def body (pubName : String) (pub : Prog isa) (sc : String → Prog isa → Prog 
 `vg_rsa_public_precomputed_checked` (`pub`) by its name. -/
 def code (pubName : String) (pub : Prog isa) (sc : String → Prog isa → Prog isa := .call) : Prog isa :=
   .seq (.block lenCheck)
-    (.ite .ne zeroOut (.frame (.alloc frameBytes) (body pubName pub sc) (.free frameBytes)))
+    (.ite .ne zeroOut (.frame (.subRsp frameBytes) (body pubName pub sc) (.addRsp frameBytes)))
 
 end VG.Impl.RsaPkcs1Sig.X86_64.RecoverPrecomputed

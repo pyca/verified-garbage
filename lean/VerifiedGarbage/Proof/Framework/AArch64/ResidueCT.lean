@@ -107,6 +107,7 @@ instruction. -/
 /-- `clobbers i r`, as a function of the instruction last. -/
 def clobbersI (r : Reg) : Instr → Bool
   | .ldp t1 t2 _ _ => r == t1 || r == t2
+  | .popPair t1 t2 _ => r == t1 || r == t2
   | i => dstOf i == some r
 
 theorem clobbersI_eq (r : Reg) (i : Instr) : clobbersI r i = clobbers i r := by

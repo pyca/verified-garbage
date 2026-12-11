@@ -209,7 +209,7 @@ theorem enter_wp (s : State) (hS : 8 ≤ (s.gpr .rsp).toNat) :
 
 /-- No instruction of the release of a frame. -/
 def notRelease : Instr → Bool
-  | .pop .. | .free _ => false
+  | .pop .. | .addRsp _ => false
   | _ => true
 
 theorem pop_release {j : Instr} {s₁ s₂ s' : State} (hj : notRelease j = true)
@@ -420,8 +420,8 @@ theorem scrubTail_keep {s s' : State} {t : List Leak}
     cases h with | seq a b => exact ⟨_, _, a, _, b⟩
   obtain ⟨s₂, t₂, h₂, t₃, h⟩ : ∃ s₂ t₂, Exec isa (.block []) s₁ t₂ s₂ ∧ ∃ t₃, Exec isa _ s₂ t₃ s' := by
     cases h with | seq a b => exact ⟨_, _, a, _, b⟩
-  obtain ⟨s₃, t₃, h₃, t₄, h₄⟩ : ∃ s₃ t₃, Exec isa (.frame (.alloc 8) (.seq (.block
-      [.store Impl.Mcdt.X86_64.slot .r11]) (.block [])) (.free 8)) s₂ t₃ s₃ ∧
+  obtain ⟨s₃, t₃, h₃, t₄, h₄⟩ : ∃ s₃ t₃, Exec isa (.frame (.subRsp 8) (.seq (.block
+      [.store Impl.Mcdt.X86_64.slot .r11]) (.block [])) (.addRsp 8)) s₂ t₃ s₃ ∧
       ∃ t₄, Exec isa (.block [.mov32 .rax (.reg .rax), .alu32 .xor .rcx (.reg .rcx),
         .alu32 .xor .rdx (.reg .rdx)]) s₃ t₄ s' := by
     cases h with | seq a b => exact ⟨_, _, a, _, b⟩

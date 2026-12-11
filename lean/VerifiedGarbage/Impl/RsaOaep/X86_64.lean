@@ -410,6 +410,6 @@ def decBodyP : Prog isa :=
 
 /-- `vg_rsa_oaep_decrypt_precomputed`: `decrypt`, calling
 `vg_rsa_private_checked_precomputed` with the key's precomputed values. -/
-def decryptP : Prog isa := .frame (.alloc frameBytes) (decBodyP f privN privC) (.free frameBytes)
+def decryptP : Prog isa := .frame (.subRsp frameBytes) (decBodyP f privN privC) (.addRsp frameBytes)
 
 end VG.Impl.RsaOaep.X86_64

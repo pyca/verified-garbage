@@ -50,7 +50,7 @@ vg_sm3_init:
 	.p2align 6
 
 vg_sm3_update:
-	lea rsp, [rsp-168]
+	sub rsp, 168
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+112], rbx
@@ -195,7 +195,7 @@ vg_sm3_update:
 	mov r13, QWORD PTR [r15+136]
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
-	lea rsp, [rsp+168]
+	add rsp, 168
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -213,15 +213,15 @@ vg_sm3_update:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-168]
+	sub rsp, 8
+	sub rsp, 168
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+168]
-	lea rsp, [rsp+8]
+	add rsp, 168
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -234,7 +234,7 @@ vg_sm3_update:
 	.p2align 6
 
 vg_sm3_finalize:
-	lea rsp, [rsp-168]
+	sub rsp, 168
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+112], rbx
@@ -381,7 +381,7 @@ vg_sm3_finalize:
 	mov r13, QWORD PTR [r15+136]
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
-	lea rsp, [rsp+168]
+	add rsp, 168
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -399,15 +399,15 @@ vg_sm3_finalize:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-168]
+	sub rsp, 8
+	sub rsp, 168
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+168]
-	lea rsp, [rsp+8]
+	add rsp, 168
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

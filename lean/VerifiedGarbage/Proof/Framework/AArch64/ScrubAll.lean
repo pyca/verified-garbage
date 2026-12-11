@@ -112,7 +112,7 @@ theorem push_unknowns {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁
 /-- The unknowns a frame's release uses. -/
 def popK : Instr → Nat
   | .pop _ => 4
-  | .free b => b / 4
+  | .free b | .popPair _ _ b => b / 4
   | _ => 0
 
 theorem pop_unknowns {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :

@@ -177,7 +177,7 @@ theorem narrowK_pre (hk : (sig.words abi.ptrBits).length < 6)
 /-- `withStackScratch_run`, from the facts about the entry state it needs: the
 stack the contract reserves, and the return address outside the writable
 regions. The memory on return is the code's but in the frame, whose bytes
-the `free` loses. -/
+the `addRsp` loses. -/
 theorem withStackScratchK_run {c : Prog isa} (hk : (sig.words abi.ptrBits).length < 6)
     (hb : 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 ∧ 8 + n * e.size ≤ bytes)
     (hst : stack + bytes + 8 ≤ 2 ^ 64) (hsafe : SpSafe c) (hd : c.x86_64Depth ≤ stack) {s : State}
@@ -192,7 +192,7 @@ theorem withStackScratchK_run {c : Prog isa} (hk : (sig.words abi.ptrBits).lengt
   obtain ⟨hb0, hb1, hb2, hb3⟩ := hb
   obtain ⟨hr1, hr2, -⟩ := argRegs_scratch _ hk
   -- The frame's push, then `setScratch`.
-  have hpush : isa.push (.alloc bytes) s = some (allocState bytes s) := by
+  have hpush : isa.push (.subRsp bytes) s = some (allocState bytes s) := by
     simp only [isa, push, allocState]
     exact ite_eq_left ⟨hb0, hb1, hb2, by omega_arith⟩
   have hblk := Exec.block (M := isa) (setScratch_run (argRegs.getD (sig.words abi.ptrBits).length .rax)
@@ -209,18 +209,18 @@ theorem withStackScratchK_run {c : Prog isa} (hk : (sig.words abi.ptrBits).lengt
   -- The pop.
   have hrsp₃ : s₃.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 bytes :=
     (ha.1 .rsp (by simp [calleeSaved])).trans (narrow_rsp hk s)
-  have hpop : isa.pop (.free bytes) (allocState bytes s)
+  have hpop : isa.pop (.addRsp bytes) (allocState bytes s)
       (s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)) =
       some (popState bytes s s₃) := by
     simp only [isa, pop, State.withRegions_gpr, State.withRegions_wr]
     refine ite_eq_left ⟨hb0, hb1, hb2, ?_, rfl, ?_⟩
-    · rw [hrsp₃]; simp [allocState, State.setReg]
-    · simp [allocState, State.setReg]
+    · rw [hrsp₃]; simp [allocState, State.setReg, State.setFlags]
+    · simp [allocState, State.setReg, State.setFlags]
   have hex := Exec.frame hpush (Exec.seq hblk hw) hpop
   simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] at hex
   refine ⟨hex, ⟨fun q hq => ?_, ?_, ?_⟩, by show Frame _ _ (lose _ _ _ _); rw [hrsp₃]; exact lose_frame _ _ _ _, ?_⟩
   · -- The callee-saved registers.
-    simp only [popState, State.setReg, State.withRegions_gpr]
+    simp only [popState, State.setReg, State.setFlags, State.withRegions_gpr]
     by_cases hqs : q = .rsp
     · subst hqs; simp only [ite_true, hrsp₃, BitVec.sub_add_cancel]
     · simp only [hqs, ite_false]
@@ -248,7 +248,7 @@ theorem withStackScratchK_run {c : Prog isa} (hk : (sig.words abi.ptrBits).lengt
       rwa [BitVec.sub_add_cancel] at this
   · -- MXCSR.
     exact ha.2.2
-  · simp [popState, State.setReg]
+  · simp [popState, State.setReg, State.setFlags]
 
 /-- Code verified for a function whose last argument, in a register, is a
 scratch buffer, and which reads the tables `c₀ :: cs`, is verified for the
@@ -361,7 +361,7 @@ theorem Verified.stackScratchWipedC {c : Prog isa}
       post _ _ (hlen s (by omega_arith))) s.mem) s₃.mem) _) hq'
     refine hpost _ _ _ _ _ (hlen s (by omega_arith)) (fun b hb' a ha' => ?_) h₃
     -- The memory on return: after the wipe, which writes only the buffer,
-    -- and the `free`, which loses only the frame.
+    -- and the `addRsp`, which loses only the frame.
     exact ((hm a fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact hdisjF b hb' a ha').trans (hfr a fun r hr => by

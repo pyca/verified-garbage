@@ -369,7 +369,7 @@ theorem signVia_ok (hns : ns ≠ []) (hB : viaBytes ns < 4096) {n : String} {c :
   obtain ⟨hrd, hwr, _, _, _, _, _, _, _, _, _, _, r4, r5, k1', k2, k3, k4, k5, n1, n2, n3, n4, n5, hsp0, -⟩ := hp'
   have hlen : 8 * ns.length ≤ viaBytes ns ∧ viaBytes ns % 8 = 0 := by unfold viaBytes; omega_using []
   unfold signVia
-  refine alloc_frame_ok ⟨Nat.mul_pos (by decide) (Nat.succ_pos _), hB, by omega_using [hlen]⟩ (by omega_using [hsp0, hlen]) ?_
+  refine sub_frame_ok ⟨Nat.mul_pos (by decide) (Nat.succ_pos _), hB, by omega_using [hlen]⟩ (by omega_using [hsp0, hlen]) ?_
   refine WP.seq (WP.mono_syms (fillSlots_ok ns 0 _ (via_w0 hB)) fun s1 ⟨⟨hm1, hx1⟩, k1⟩ hy1 => ?_)
   have hm1' : s1.mem = fillMem σ.mem (σ.gpr .rsp - BitVec.ofNat 64 (viaBytes ns)) 0 (ns.map σ.syms) := by
     rw [hm1, allocState_rsp']; rfl
@@ -449,7 +449,7 @@ theorem signVia_ct (hns : ns ≠ []) (hB : viaBytes ns < 4096) {n : String} {c :
       (signVia ns n c) := by
   refine relStart (Q := fun _ _ => True) ?_
   unfold signVia
-  refine RelCT.mono (RelCT.alloc (R := fun _ _ => True) ?_) (fun x y h => h) fun _ _ _ => trivial
+  refine RelCT.mono (RelCT.subRsp (R := fun _ _ => True) ?_) (fun x y h => h) fun _ _ _ => trivial
   refine RelCT.mono (P := Rel2 (signK p (D + viaBytes ns + 8)).pre
     (fun s₁ s₂ => (signK p (D + viaBytes ns + 8)).pub s₁ s₂ ∧ ∀ f ∈ ns, s₁.syms f = s₂.syms f)
     (fun σ s => s = allocState (viaBytes ns) σ)) ?_

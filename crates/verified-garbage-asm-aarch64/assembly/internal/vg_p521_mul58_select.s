@@ -166,7 +166,7 @@ vg_p521_mul58_select:
 	subs x22, x22, x16
 	bit v2.16b, v17.16b, v18.16b
 	sbc x23, x23, x17
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	ldr q17, [x30, #336]
 	extr x25, x23, x22, #58
 	str x16, [x27, #0]
@@ -221,7 +221,7 @@ vg_p521_mul58_select:
 	adds x22, x22, x25
 	adc x23, x23, x26
 	ldr q17, [x30, #448]
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	extr x25, x23, x22, #58
 	bit v1.16b, v17.16b, v18.16b
 	str x16, [x27, #8]
@@ -272,7 +272,7 @@ vg_p521_mul58_select:
 	adds x22, x22, x25
 	bit v16.16b, v17.16b, v18.16b
 	adc x23, x23, x26
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	cmeq v18.2d, v19.2d, v24.2d
 	extr x25, x23, x22, #58
 	str x16, [x27, #16]
@@ -327,7 +327,7 @@ vg_p521_mul58_select:
 	adds x22, x22, x25
 	adc x23, x23, x26
 	ldr q17, [x30, #688]
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	extr x25, x23, x22, #58
 	str x16, [x27, #24]
 	bit v7.16b, v17.16b, v18.16b
@@ -378,7 +378,7 @@ vg_p521_mul58_select:
 	adds x22, x22, x25
 	bit v4.16b, v17.16b, v18.16b
 	adc x23, x23, x26
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	extr x25, x23, x22, #58
 	ldr q17, [x30, #800]
 	str x16, [x27, #32]
@@ -432,7 +432,7 @@ vg_p521_mul58_select:
 	bit v2.16b, v17.16b, v18.16b
 	adds x22, x22, x25
 	adc x23, x23, x26
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	ldr q17, [x30, #912]
 	extr x25, x23, x22, #58
 	str x16, [x27, #40]
@@ -484,7 +484,7 @@ vg_p521_mul58_select:
 	adds x22, x22, x25
 	adc x23, x23, x26
 	bit v0.16b, v17.16b, v18.16b
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	extr x25, x23, x22, #58
 	ldr q17, [x30, #1024]
 	str x16, [x27, #48]
@@ -538,7 +538,7 @@ vg_p521_mul58_select:
 	adds x22, x22, x25
 	bit v16.16b, v17.16b, v18.16b
 	adc x23, x23, x26
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	cmeq v18.2d, v19.2d, v24.2d
 	extr x25, x23, x22, #58
 	str x16, [x27, #56]
@@ -590,7 +590,7 @@ vg_p521_mul58_select:
 	adds x22, x22, x25
 	adc x23, x23, x26
 	bit v6.16b, v17.16b, v18.16b
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	extr x25, x23, x22, #58
 	ldr q17, [x30, #1264]
 	str x16, [x27, #64]
@@ -600,7 +600,7 @@ vg_p521_mul58_select:
 	extr x26, x26, x25, #57
 	lsl x25, x25, #1
 	ldr q17, [x30, #1280]
-	and x25, x25, x28
+	and x25, x25, #0x3ffffffffffffff
 	add x16, x16, x25
 	bit v16.16b, v17.16b, v18.16b
 	add x17, x17, x26

@@ -5,7 +5,7 @@
 // gives.
 
 vg_ecdsa_p192_verify:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 24
@@ -1351,7 +1351,7 @@ vg_ecdsa_p192_verify:
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
-	lea rsp, [rsp+88]
+	add rsp, 88
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1369,17 +1369,17 @@ vg_ecdsa_p192_verify:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+88]
-	lea rsp, [rsp+8]
+	add rsp, 88
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2096,9 +2096,9 @@ vg_ecdsa_p192_sign:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-632]
+	sub rsp, 632
 	movdqu XMMWORD PTR [rsp+616], xmm0
 	movdqu XMMWORD PTR [rsp+600], xmm0
 	movdqu XMMWORD PTR [rsp+584], xmm0
@@ -2139,8 +2139,8 @@ vg_ecdsa_p192_sign:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+632]
-	lea rsp, [rsp+8]
+	add rsp, 632
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

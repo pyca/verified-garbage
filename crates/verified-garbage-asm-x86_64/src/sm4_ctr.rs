@@ -19,7 +19,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_ctr(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SI2kJHjz//9JieBJg8AITYnBSYmZQAwAAEmJqUgMAABNiaFQDAAATYmpWAwAAE2JsWAMAABNibloDAAASIsGSA/ISIteCEgPy0mJgXAMAABJiZl4DAAASAHLSIPQAEgPyEgPy0iJXghIiQZIidJJichJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb7//wAA//8AAE2JsZABAAA="
+        r#".base64 "SIHsiAwAAEmJ4EmDwAhNicFJiZlADAAASYmpSAwAAE2JoVAMAABNialYDAAATYmxYAwAAE2JuWgMAABIiwZID8hIi14ISA/LSYmBcAwAAEmJmXgMAABIActIg9AASA/ISA/LSIleCEiJBkiJ0kmJyEm+/wD/AP8A/wBNibGAAQAASb4A/wD/AP8A/02JsYgBAABJvv//AAD//wAATYmxkAEAAA=="
 call {vg_sm4_table_encrypt}
 .base64 "TYXA"
 je 20f
@@ -39,11 +39,11 @@ jne 24b
 .base64 "SInaTSnQ"
 jne 21b
 20:
-.base64 "SYuZQAwAAEmLqUgMAABNi6FQDAAATYupWAwAAE2LsWAMAABNi7loDAAASI2kJIgMAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjaQkePP//7mADAAA"
+.base64 "SYuZQAwAAEmLqUgMAABNi6FQDAAATYupWAwAAE2LsWAMAABNi7loDAAASIHEiAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsiAwAALmADAAA"
 25:
 .base64 "8w9/RAz48w9/RAzo8w9/RAzY8w9/RAzIg+lA"
 jne 25b
-.base64 "TIkcJEiNpCSIDAAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "TIkcJEiBxIgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sm4_table_encrypt = sym super::sm4::vg_sm4_table_encrypt::vg_sm4_table_encrypt,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
@@ -66,7 +66,7 @@ jne 25b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_ctr_final(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJLhJieBJg8AITInASIkYSIloCEyJYBBMiWgYTIlwIEyJeChIiftJifRJicdJic5Jg+YPSYnNTSn1SQHVSMHpBA=="
+        r#".base64 "SIPsSEmJ4EmDwAhMicBIiRhIiWgITIlgEEyJaBhMiXAgTIl4KEiJ+0mJ9EmJx0mJzkmD5g9Jic1NKfVJAdVIwekE"
 call {vg_sm4_ctr_core}
 .base64 "TYX2"
 je 20f
@@ -77,11 +77,11 @@ call {vg_sm4_ctr_core}
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "TIn4SIsYSItoCEyLYBBMi2gYTItwIEyLeChIjWQkSGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iNZCT4TIkcJEiNpCQo8///ucAMAAA="
+.base64 "TIn4SIsYSItoCEyLYBBMi2gYTItwIEyLeChIg8RIZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgezYDAAAucAMAAA="
 22:
 .base64 "8w9/RAwI8w9/RAz48w9/RAzo8w9/RAzYg+lA"
 jne 22b
-.base64 "8w9/RCQITIkcJEiNpCTYDAAASI1kJAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "8w9/RCQITIkcJEiBxNgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_sm4_ctr_core = sym super::sm4_ctr::vg_sm4_ctr_core::vg_sm4_ctr_core,
     )

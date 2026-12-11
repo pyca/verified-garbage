@@ -653,21 +653,21 @@ vg_p521_comb_pass:
 	lsl x16, x1, #9
 	lsr x16, x16, #7
 	extr x1, x2, x1, #55
-	and x1, x1, x28
+	and x1, x1, #0x3ffffffffffffff
 	extr x2, x3, x2, #49
-	and x2, x2, x28
+	and x2, x2, #0x3ffffffffffffff
 	extr x3, x4, x3, #43
-	and x3, x3, x28
+	and x3, x3, #0x3ffffffffffffff
 	extr x4, x5, x4, #37
-	and x4, x4, x28
+	and x4, x4, #0x3ffffffffffffff
 	extr x5, x6, x5, #31
-	and x5, x5, x28
+	and x5, x5, #0x3ffffffffffffff
 	extr x6, x7, x6, #25
-	and x6, x6, x28
+	and x6, x6, #0x3ffffffffffffff
 	extr x7, x8, x7, #19
-	and x7, x7, x28
+	and x7, x7, #0x3ffffffffffffff
 	extr x8, x9, x8, #13
-	and x8, x8, x28
+	and x8, x8, #0x3ffffffffffffff
 	lsr x9, x9, #7
 	add x9, x9, x16
 	add x27, x0, #936
@@ -685,21 +685,21 @@ vg_p521_comb_pass:
 	lsl x16, x1, #9
 	lsr x16, x16, #7
 	extr x1, x2, x1, #55
-	and x1, x1, x28
+	and x1, x1, #0x3ffffffffffffff
 	extr x2, x3, x2, #49
-	and x2, x2, x28
+	and x2, x2, #0x3ffffffffffffff
 	extr x3, x4, x3, #43
-	and x3, x3, x28
+	and x3, x3, #0x3ffffffffffffff
 	extr x4, x5, x4, #37
-	and x4, x4, x28
+	and x4, x4, #0x3ffffffffffffff
 	extr x5, x6, x5, #31
-	and x5, x5, x28
+	and x5, x5, #0x3ffffffffffffff
 	extr x6, x7, x6, #25
-	and x6, x6, x28
+	and x6, x6, #0x3ffffffffffffff
 	extr x7, x8, x7, #19
-	and x7, x7, x28
+	and x7, x7, #0x3ffffffffffffff
 	extr x8, x9, x8, #13
-	and x8, x8, x28
+	and x8, x8, #0x3ffffffffffffff
 	lsr x9, x9, #7
 	add x9, x9, x16
 	add x27, x0, #1008

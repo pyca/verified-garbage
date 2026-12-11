@@ -254,7 +254,7 @@ theorem key_correct {s : State} (hw : HOk w) (hp : (keyR w f ns kStack).pre s) :
   have hS := hw.hS
   have hwr0 : s.wr = [⟨s.gpr .rdx, 384⟩] := hp.2.2.1
   unfold key
-  refine alloc_frame_ok (by decide) (by rw [kStack_eq] at hsp; rw [kFr_eq]; omega_using [hsp]) ?_
+  refine sub_frame_ok (by decide) (by rw [kStack_eq] at hsp; rw [kFr_eq]; omega_using [hsp]) ?_
   unfold keyMain
   refine WP.seq (WP.mono (args_ok k) fun t ka => ?_)
   refine WP.icalls_of_call (a := t.gpr .r11) rfl ?_
@@ -338,7 +338,7 @@ theorem key_ct (hw : HOk w) (hns : w.H.hmacInitAnyN ∈ ns) :
     intro e₁ e₂; exact hr _ _ _ _ _ _ (hP ▸ ⟨rfl, rfl⟩) e₁ e₂
   subst hP
   unfold key keyMain
-  refine RelCT.alloc (R := fun _ _ => True) ?_
+  refine RelCT.subRsp (R := fun _ _ => True) ?_
   have r1 := rel_agree (P₁ := fun x => x = allocState kFr e) (P₂ := fun x => x = allocState kFr e')
     (G₁ := KA (w := w) e) (G₂ := KA (w := w) e') (rs := [.rdi, .rsi, .rdx, .rcx, .rsp])
     (fun x y hx hy r hr => by

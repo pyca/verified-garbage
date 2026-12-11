@@ -28,7 +28,7 @@ namespace VG
 /-- The bytes of stack a frame's push takes. -/
 def X86_64.Instr.frameBytes : X86_64.Instr → Nat
   | .push rs => 8 * rs.length
-  | .alloc bytes => bytes
+  | .subRsp bytes => bytes
   | _ => 0
 
 /-- The most stack below `rsp` that `c` uses at once, in bytes. -/
@@ -68,7 +68,7 @@ def dstOf : Instr → Option Reg
   | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 .. | .lfence
   | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore ..
   | .e5Load .. | .e5Store .. | .e5Broadcast .. | .vpcompressw ..
-  | .mul _ | .mulx .. | .push _ | .pop .. | .alloc _ | .free _ | .callr _ | .callm _ => none
+  | .mul _ | .mulx .. | .push _ | .pop .. | .subRsp _ | .addRsp _ | .callr _ | .callm _ => none
 
 /-- Whether an instruction may write the general-purpose register `r`. -/
 def clobbers (i : Instr) (r : Reg) : Bool :=
@@ -76,7 +76,7 @@ def clobbers (i : Instr) (r : Reg) : Bool :=
   | .mul _ => r == .rax || r == .rdx
   | .mulx hi lo _ => r == hi || r == lo
   -- The push and pop of a frame move `rsp`, and the pop loads `d`.
-  | .push _ | .alloc _ | .free _ => r == .rsp
+  | .push _ | .subRsp _ | .addRsp _ => r == .rsp
   | .pop d _ => r == .rsp || r == d
   | _ => dstOf i == some r
 

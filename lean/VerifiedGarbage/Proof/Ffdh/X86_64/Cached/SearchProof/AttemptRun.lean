@@ -201,7 +201,7 @@ theorem key_arguments_ok {p : KeyPublic} {original s : State} {used keys scalars
         (n := 8) (d := d) (k := 56) hd (by omega_using [hd])⟩
   have hw0 : InRegions (allocated 56 s).wr (s.gpr .rsp - BitVec.ofNat 64 56) 8 := by
     simpa only [BitVec.add_zero] using hw 0 (by decide)
-  simp only [allocated, State.setReg] at hs hw hw0
+  simp only [allocated, State.setReg, State.setFlags] at hs hw hw0
   have hv2 := h.header (j := 2) (v := BitVec.ofNat 64 p.len) (by simp [KeyPublic.headers])
   have hv5 := h.header (j := 5) (v := p.xp) (by simp [KeyPublic.headers])
   have hv6 := h.header (j := 6) (v := p.yp) (by simp [KeyPublic.headers])
@@ -241,13 +241,13 @@ theorem key_arguments_ok {p : KeyPublic} {original s : State} {used keys scalars
   have hc8 : s.mem.readW ((s.gpr .rsp - BitVec.ofNat 64 56) + BitVec.ofNat 64 128) 64 =
       BitVec.ofNat 64 p.ctxLen := by
     rw [ha8, h.args 8 (by decide), ← h.input.2]; simp only [keyOfState, BitVec.ofNat_toNat, BitVec.setWidth_eq]; rfl
-  simp only [allocated, State.setReg] at hr7 hr8
+  simp only [allocated, State.setReg, State.setFlags] at hr7 hr8
   refine WP.mono (WP.keep [.rax, .rdi, .rsi, .rdx, .rcx, .r8, .r9, .r10, .r11] (Q := fun t =>
     KeyArgs p t ∧ t.mem = writeController s.mem (s.gpr .rsp - 56) (callValues p used)) ?_ rfl)
     fun _ ⟨⟨ha, hm⟩, k⟩ => ⟨ha, hm, k⟩
   unfold VG.Impl.Ffdh.X86_64.Cached.Search.cachedArguments arguments KeyArgs writeController callValues
   simp only [List.foldl_cons, List.foldl_nil, List.cons_append, List.nil_append]
-  xrun [State.ea, field, off, allocated, State.setReg, BitVec.ofInt_ofNat, BitVec.ofInt_natCast,
+  xrun [State.ea, field, off, allocated, State.setReg, State.setFlags, BitVec.ofInt_ofNat, BitVec.ofInt_natCast,
     Nat.reduceMul, BitVec.add_zero, h.r12, hs 16 (by decide), hs 40 (by decide), hs 48 (by decide),
     hs 56 (by decide), hs 64 (by decide), hs 72 (by decide), hs 96 (by decide), hs 104 (by decide),
     hw0, hw 8 (by decide), hw 16 (by decide), hw 24 (by decide), hw 32 (by decide),

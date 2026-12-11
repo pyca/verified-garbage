@@ -1105,13 +1105,13 @@ theorem afterEncWith_ok {args : List Instr} {privName : String} {priv : Prog isa
 
 /-- The frame: its body runs from `allocState frameBytes s` and ends with
 `rsp` and the writable regions as the push left them; the frame's bytes
-then hold whatever they hold once released (`alloc_frame_ok`). -/
+then hold whatever they hold once released (`sub_frame_ok`). -/
 theorem wp_alloc {body : Prog isa} {s : State} {Q : State → Prop} (hsp : frameBytes ≤ (s.gpr .rsp).toNat)
     (hb : WP isa body (allocState frameBytes s) fun s₂ => s₂.gpr .rsp = fb s ∧
       s₂.wr = (allocState frameBytes s).wr ∧ ∀ m u, Frame [⟨fb s, frameBytes⟩] s₂.mem m →
         Q { freed frameBytes s₂ with mem := m, unknowns := u }) :
-    WP isa (.frame (.alloc frameBytes) body (.free frameBytes)) s Q :=
-  alloc_frame_ok (by decide) hsp hb
+    WP isa (.frame (.subRsp frameBytes) body (.addRsp frameBytes)) s Q :=
+  sub_frame_ok (by decide) hsp hb
 
 /-- The return address is outside everything the function writes. -/
 theorem ret_frame {s : State} (hp : PreS s) {m : Mem} (h : Frame [stkR s, outR s, scrR s] s.mem m) :
@@ -1149,7 +1149,7 @@ theorem codeWith_ok {ae : Prog isa} {s : State} (hp : PreS s)
       WP isa ae t₂ fun u => EnvC s u ∧
         Spec.Rsa.writtenOutcome u.mem (s.gpr .rdi) (s.gpr .rcx).toNat ((u.gpr .rax).setWidth 32) (privOut s o) ∧
         (∀ r ∈ calleeSaved, u.gpr r = t₂.gpr r) ∧ u.mxcsr.extractLsb' 6 10 = t₂.mxcsr.extractLsb' 6 10) :
-    WP isa (.frame (.alloc frameBytes) (.seq (.block (slotStores ++ encArgs)) (.seq encode ae)) (.free frameBytes)) s
+    WP isa (.frame (.subRsp frameBytes) (.seq (.block (slotStores ++ encArgs)) (.seq encode ae)) (.addRsp frameBytes)) s
       fun s' => abiPreserved s s' ∧ sigContract.post s s' := by
   have hk2 := hp.k2
   refine wp_alloc (by have := hp.sp1; unfold sigStack at this; unfold frameBytes; omega_using [this]) ?_

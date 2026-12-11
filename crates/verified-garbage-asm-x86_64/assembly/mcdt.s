@@ -29,9 +29,9 @@ vg_mcdt_enter:
 	pop rcx
 	pxor xmm0, xmm0
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

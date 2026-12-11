@@ -121,8 +121,8 @@ variable (candidate : Prog isa)
 
 /-- The candidate, a call of `vg_rsa_keygen_candidate`, in a frame of its
 stack arguments. -/
-def candidateRun : Prog isa := .frame (.alloc 40)
-  (.seq (.block arguments) candidate) (.free 40)
+def candidateRun : Prog isa := .frame (.subRsp 40)
+  (.seq (.block arguments) candidate) (.addRsp 40)
 
 def iteration : Prog isa := seqs [
   .block [.mov .rax (.mem (field 0)), .alu .test .rax (.reg .rax)],
@@ -139,7 +139,7 @@ def finish : List Instr := [
   .store { base := .rax, disp := 16 } .rsi, .store { base := .rax, disp := 24 } .rdi,
   .store { base := .r8 } .r9, .mov .rax (.reg .r10), .mov .r12 (.reg .r11)]
 
-def code : Prog isa := .frame (.alloc frameBytes)
-  (seqs [.block entry, .loop (iteration candidate) .e, .block finish]) (.free frameBytes)
+def code : Prog isa := .frame (.subRsp frameBytes)
+  (seqs [.block entry, .loop (iteration candidate) .e, .block finish]) (.addRsp frameBytes)
 
 end VG.Impl.RsaKeyGen.X86_64.Search

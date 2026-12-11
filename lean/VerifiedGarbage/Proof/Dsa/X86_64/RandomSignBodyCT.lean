@@ -145,7 +145,7 @@ private theorem entry_prepare {p : RandomPreparePublic} {t : State} (hp : Random
       word u.mem (randomBase s) p.1 = p.2 := by
     rw [hum]; exact random_entry_values _ _ p hp
   have hqu : word u.mem (randomBase s) Random.oQ = s.gpr .rcx + s.gpr .r9 :=
-    hv (168, s.gpr .rcx + s.gpr .r9) (by simp [randomEntryValues, allocState, State.setReg])
+    hv (168, s.gpr .rcx + s.gpr .r9) (by simp [randomEntryValues, allocState, State.setReg, State.setFlags])
   have hql : word u.mem (randomBase s) Random.oQLen = BitVec.ofNat 64 (randomQBytes s).length := by
     simpa only [Random.oQLen, random_q_length h, ofNat_toNat64] using
       hsaved (88, stackArg s 0) (by simp [randomSavedValues])

@@ -5,7 +5,7 @@
 // gives.
 
 vg_triple_des_ecb_decrypt_core:
-	lea rsp, [rsp-1032]
+	sub rsp, 1032
 	mov rcx, rsp
 	add rcx, 8
 	call {vg_triple_des_ecb_decrypt_scratch}
@@ -75,6 +75,6 @@ vg_triple_des_ecb_decrypt_core:
 	movdqu XMMWORD PTR [rsp+984], xmm0
 	movdqu XMMWORD PTR [rsp+1000], xmm0
 	movdqu XMMWORD PTR [rsp+1016], xmm0
-	lea rsp, [rsp+1032]
+	add rsp, 1032
 	ret
 	.p2align 6

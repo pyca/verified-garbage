@@ -5,7 +5,7 @@
 // gives.
 
 vg_ecdsa_p256_verify_ifma:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 32
@@ -3769,7 +3769,7 @@ vg_ecdsa_p256_verify_ifma:
 	call {vg_p256_joint_adx}
 220:
 	call {vg_ecdsa_p256_verify_tail_adx}
-	lea rsp, [rsp+88]
+	add rsp, 88
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -3803,15 +3803,15 @@ vg_ecdsa_p256_verify_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-104]
+	sub rsp, 104
 	vmovdqu YMMWORD PTR [rsp+72], ymm0
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+104]
-	lea rsp, [rsp+8]
+	add rsp, 104
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3824,7 +3824,7 @@ vg_ecdsa_p256_verify_ifma:
 	.p2align 6
 
 vg_ecdsa_p256_verify:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 32
@@ -11775,7 +11775,7 @@ vg_ecdsa_p256_verify:
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
-	lea rsp, [rsp+88]
+	add rsp, 88
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -11793,17 +11793,17 @@ vg_ecdsa_p256_verify:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-96]
+	sub rsp, 96
 	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+96]
-	lea rsp, [rsp+8]
+	add rsp, 96
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -11816,7 +11816,7 @@ vg_ecdsa_p256_verify:
 	.p2align 6
 
 vg_ecdsa_p256_verify_adx:
-	lea rsp, [rsp-88]
+	sub rsp, 88
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 32
@@ -12104,7 +12104,7 @@ vg_ecdsa_p256_verify_adx:
 	jb 27b
 	call {vg_p256_joint_adx}
 	call {vg_ecdsa_p256_verify_tail_adx}
-	lea rsp, [rsp+88]
+	add rsp, 88
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -12122,9 +12122,9 @@ vg_ecdsa_p256_verify_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-104]
+	sub rsp, 104
 	movdqu XMMWORD PTR [rsp+88], xmm0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
@@ -12132,8 +12132,8 @@ vg_ecdsa_p256_verify_adx:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+104]
-	lea rsp, [rsp+8]
+	add rsp, 104
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -12859,9 +12859,9 @@ vg_ecdsa_p256_sign:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-632]
+	sub rsp, 632
 	movdqu XMMWORD PTR [rsp+616], xmm0
 	movdqu XMMWORD PTR [rsp+600], xmm0
 	movdqu XMMWORD PTR [rsp+584], xmm0
@@ -12902,8 +12902,8 @@ vg_ecdsa_p256_sign:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+632]
-	lea rsp, [rsp+8]
+	add rsp, 632
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -13629,9 +13629,9 @@ vg_ecdsa_p256_sign_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-632]
+	sub rsp, 632
 	movdqu XMMWORD PTR [rsp+616], xmm0
 	movdqu XMMWORD PTR [rsp+600], xmm0
 	movdqu XMMWORD PTR [rsp+584], xmm0
@@ -13672,8 +13672,8 @@ vg_ecdsa_p256_sign_adx:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+632]
-	lea rsp, [rsp+8]
+	add rsp, 632
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

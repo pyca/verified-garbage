@@ -5,9 +5,9 @@
 // gives.
 
 vg_sm4_expand_key:
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	call {vg_sm4_expand_key_core}
-	lea rsp, [rsp+8]
+	add rsp, 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -25,9 +25,9 @@ vg_sm4_expand_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3152]
+	sub rsp, 3152
 	mov ecx, 3136
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -37,8 +37,8 @@ vg_sm4_expand_key:
 	sub ecx, 64
 	jne 20b
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+3152]
-	lea rsp, [rsp+8]
+	add rsp, 3152
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -51,7 +51,7 @@ vg_sm4_expand_key:
 	.p2align 6
 
 vg_sm4_ecb_encrypt:
-	lea rsp, [rsp-3128]
+	sub rsp, 3128
 	mov rcx, rsp
 	add rcx, 8
 	mov r9, rcx
@@ -138,7 +138,7 @@ vg_sm4_ecb_encrypt:
 	mov r13, QWORD PTR [r9+3096]
 	mov r14, QWORD PTR [r9+3104]
 	mov r15, QWORD PTR [r9+3112]
-	lea rsp, [rsp+3128]
+	add rsp, 3128
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -156,9 +156,9 @@ vg_sm4_ecb_encrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3136]
+	sub rsp, 3136
 	mov ecx, 3136
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -167,8 +167,8 @@ vg_sm4_ecb_encrypt:
 	movdqu XMMWORD PTR [rsp+rcx*1-64], xmm0
 	sub ecx, 64
 	jne 210b
-	lea rsp, [rsp+3136]
-	lea rsp, [rsp+8]
+	add rsp, 3136
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -181,7 +181,7 @@ vg_sm4_ecb_encrypt:
 	.p2align 6
 
 vg_sm4_ecb_decrypt:
-	lea rsp, [rsp-3128]
+	sub rsp, 3128
 	mov rcx, rsp
 	add rcx, 8
 	mov r9, rcx
@@ -268,7 +268,7 @@ vg_sm4_ecb_decrypt:
 	mov r13, QWORD PTR [r9+3096]
 	mov r14, QWORD PTR [r9+3104]
 	mov r15, QWORD PTR [r9+3112]
-	lea rsp, [rsp+3128]
+	add rsp, 3128
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -286,9 +286,9 @@ vg_sm4_ecb_decrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3136]
+	sub rsp, 3136
 	mov ecx, 3136
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -297,8 +297,8 @@ vg_sm4_ecb_decrypt:
 	movdqu XMMWORD PTR [rsp+rcx*1-64], xmm0
 	sub ecx, 64
 	jne 210b
-	lea rsp, [rsp+3136]
-	lea rsp, [rsp+8]
+	add rsp, 3136
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

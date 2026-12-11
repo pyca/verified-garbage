@@ -13,7 +13,7 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_recover_precomputed_shared() {
     core::arch::naked_asm!(
         r#".base64 "SItEJBhIOcg="
 jne 20f
-.base64 "SI2kJKj3//9IiXwkIEiJdCQoSIlUJDBIiUwkOEyJRCRATIlMJEhIi4QkaAgAAEyLlCR4CAAATIucJIAIAABIiQQkSIlMJAhMiVQkEEyJXCQYSInOSInnSIPHUEiLlCSICAAASIuMJJAIAAD/lCSYCAAASIkEJEmJ4EmBwFAEAABIi0wkOEiLlCRgCAAAidJMi0wkKEiJ5kiDxlBIAc5MKc6D+gA="
+.base64 "SIHsWAgAAEiJfCQgSIl0JChIiVQkMEiJTCQ4TIlEJEBMiUwkSEiLhCRoCAAATIuUJHgIAABMi5wkgAgAAEiJBCRIiUwkCEyJVCQQTIlcJBhIic5IiedIg8dQSIuUJIgIAABIi4wkkAgAAP+UJJgIAABIiQQkSYngSYHAUAQAAEiLTCQ4SIuUJGAIAACJ0kyLTCQoSInmSIPGUEgBzkwpzoP6AA=="
 je 22f
 .base64 "g/oB"
 je 24f
@@ -207,7 +207,7 @@ jmp 257f
 .base64 "iAdIg8cBSYPqAQ=="
 jne 264b
 257:
-.base64 "SI2kJFgIAAA="
+.base64 "SIHEWAgAAA=="
 jmp 21f
 20:
 .base64 "SYn4SYnyMcA="

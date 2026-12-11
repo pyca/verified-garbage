@@ -74,7 +74,7 @@ call {vg_idea_inverse}
 call {vg_idea_inverse}
 .base64 "SYnSTItfAjHSTCnaSIHi//8AAEjB4hBJCdJMi18EMdJMKdpIgeL//wAASMHiIEkJ0kiLVwY="
 call {vg_idea_inverse}
-.base64 "SMHiMEkJ0kyJVmBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9IjWQk+EiNZCQIMcAxyTHSMfYx/0UxwEUxyUUx0kUx28M="
+.base64 "SMHiMEkJ0kyJVmBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9Ig+wISIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
 .p2align 6"#,
         vg_idea_inverse = sym super::idea::vg_idea_inverse::vg_idea_inverse,
     )
@@ -95,7 +95,7 @@ call {vg_idea_inverse}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_idea_ecb(schedule: *const [u8; 104], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJOhIieFIg8EISIXS"
+        r#".base64 "SIPsGEiJ4UiDwQhIhdI="
 je 20f
 .base64 "SIkZSIlpCEiJ1Q=="
 21:
@@ -103,7 +103,7 @@ je 20f
 jne 21b
 .base64 "SIsZSItpCA=="
 20:
-.base64 "SI1kJBhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EyJHCRIjWQk8PMPfwQkSI1kJBBIjWQkCDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsEPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
     )
 }

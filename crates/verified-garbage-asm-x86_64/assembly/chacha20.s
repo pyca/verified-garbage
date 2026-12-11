@@ -256,12 +256,12 @@ vg_chacha20_apply_avx512vl:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+16]
-	lea rsp, [rsp+8]
+	add rsp, 16
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -422,12 +422,12 @@ vg_chacha20_apply_avx512:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+16]
-	lea rsp, [rsp+8]
+	add rsp, 16
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -588,12 +588,12 @@ vg_chacha20_apply_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+16]
-	lea rsp, [rsp+8]
+	add rsp, 16
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -754,12 +754,12 @@ vg_chacha20_apply_ssse3:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+16]
-	lea rsp, [rsp+8]
+	add rsp, 16
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -920,12 +920,12 @@ vg_chacha20_apply:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-16]
+	sub rsp, 16
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+16]
-	lea rsp, [rsp+8]
+	add rsp, 16
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

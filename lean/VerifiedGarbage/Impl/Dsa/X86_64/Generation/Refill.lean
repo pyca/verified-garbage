@@ -172,10 +172,10 @@ def body (G1 G256 : Stream) (check power : Prog isa)
 controller's frame and the attempts'. -/
 def code (G1 G256 : Stream) (check power : Prog isa)
     (prime : Prog isa) (pLen qLen : Nat) : Prog isa :=
-  .frame (.alloc 48)
+  .frame (.subRsp 48)
     (.seq (.block saveRegisters)
-      (.seq (.frame (.alloc 32) (.frame (.alloc frameBytes)
-          (body G1 G256 check power prime pLen qLen) (.free frameBytes)) (.free 32))
-        (.block restoreRegisters))) (.free 48)
+      (.seq (.frame (.subRsp 32) (.frame (.subRsp frameBytes)
+          (body G1 G256 check power prime pLen qLen) (.addRsp frameBytes)) (.addRsp 32))
+        (.block restoreRegisters))) (.addRsp 48)
 
 end VG.Impl.Dsa.X86_64.Generation.Refill

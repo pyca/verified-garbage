@@ -5,7 +5,7 @@
 // gives.
 
 vg_cast5_cbc_encrypt_chained:
-	lea rsp, [rsp-240]
+	sub rsp, 240
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -54,7 +54,7 @@ vg_cast5_cbc_encrypt_chained:
 	mov r15, QWORD PTR [r9+208]
 	pxor xmm0, xmm0
 	mov r11d, 0
-	lea rsp, [rsp+240]
+	add rsp, 240
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -72,9 +72,9 @@ vg_cast5_cbc_encrypt_chained:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-240]
+	sub rsp, 240
 	movdqu XMMWORD PTR [rsp+224], xmm0
 	movdqu XMMWORD PTR [rsp+208], xmm0
 	movdqu XMMWORD PTR [rsp+192], xmm0
@@ -90,8 +90,8 @@ vg_cast5_cbc_encrypt_chained:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+240]
-	lea rsp, [rsp+8]
+	add rsp, 240
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -104,7 +104,7 @@ vg_cast5_cbc_encrypt_chained:
 	.p2align 6
 
 vg_cast5_cbc_decrypt_chained:
-	lea rsp, [rsp-240]
+	sub rsp, 240
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -185,7 +185,7 @@ vg_cast5_cbc_decrypt_chained:
 	mov r15, QWORD PTR [r9+208]
 	pxor xmm0, xmm0
 	mov r11d, 0
-	lea rsp, [rsp+240]
+	add rsp, 240
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -203,9 +203,9 @@ vg_cast5_cbc_decrypt_chained:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-240]
+	sub rsp, 240
 	movdqu XMMWORD PTR [rsp+224], xmm0
 	movdqu XMMWORD PTR [rsp+208], xmm0
 	movdqu XMMWORD PTR [rsp+192], xmm0
@@ -221,8 +221,8 @@ vg_cast5_cbc_decrypt_chained:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+240]
-	lea rsp, [rsp+8]
+	add rsp, 240
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

@@ -72,6 +72,7 @@ theorem pop_mono {τ σ τ' : T} (i : Instr) (h : τ.subset σ = true) (hs : Tai
     ∃ σ', Taint.pop σ i = some σ' ∧ τ'.subset σ' = true := by
   cases i <;> simp only [pop, reduceCtorEq] at hs ⊢ <;> cases hs
   · exact ⟨_, rfl, RegSet.erase_mono h _⟩
+  · exact ⟨_, rfl, RegSet.erase_mono (RegSet.erase_mono h _) _⟩
   · exact ⟨_, rfl, h⟩
 
 /-- The general-purpose register an instruction writes, if any. -/
@@ -79,7 +80,7 @@ def gprDst : Instr → Option Reg
   | .add _ d .. | .sub _ d .. | .adds _ d .. | .subs _ d .. | .logic _ _ d .. | .logicRor _ _ d ..
   | .bicRor _ d .. | .extr _ d .. | .mul _ d .. | .umulh d .. | .umaddl d .. | .umull d .. | .adcs _ d .. | .sbcs _ d ..
   | .adc _ d .. | .sbc _ d .. | .csel _ d .. | .cselc _ d .. | .csneg _ d .. | .adrSym d _
-  | .madd _ d .. | .addImm _ d .. | .subImm _ d .. | .ror _ d .. | .lsr _ d .. | .lsl _ d ..
+  | .madd _ d .. | .addImm _ d .. | .subImm _ d .. | .andImm d .. | .ror _ d .. | .lsr _ d .. | .lsl _ d ..
   | .rev32 d _ | .rev d _ | .clz _ d _ | .rbit _ d _ | .addSp d _ | .movz _ d .. | .movn _ d .. | .movk _ d .. | .ldr _ d .. | .ldrb d ..
   | .ldrSp d _ | .umov _ d .. | .pop d | .mrsDit d | .ldrTbl _ d .. => some d
   | _ => none
@@ -87,7 +88,7 @@ def gprDst : Instr → Option Reg
 /-- `i` writes no register of `F`. -/
 def keepsI (F : T) (i : Instr) : Bool :=
   match i with
-  | .ldp t1 t2 _ _ => !F.mem t1 && !F.mem t2
+  | .ldp t1 t2 _ _ | .popPair t1 t2 _ => !F.mem t1 && !F.mem t2
   | _ =>
     match gprDst i with
     | some d => !F.mem d
@@ -335,6 +336,7 @@ instance : VG.Taint.LeFrame taint where
     simp only [keeps, Taint.keepsI]
     split
     · rw [h, h]; rfl
+    · rw [h, h]; rfl
     · split
       · rw [h]; rfl
       · rfl
@@ -364,6 +366,9 @@ instance : VG.Taint.LeFrame taint where
     · simp only [Taint.keepsI, Taint.gprDst, Bool.not_eq_true'] at hg'
       exact le_iff.mpr ⟨RegSet.subset_erase_of (le_iff.mp hΦF).1 (le_iff.mp hΦ).1 hg',
         (le_iff.mp hΦ).2⟩
+    · simp only [Taint.keepsI, Bool.and_eq_true, Bool.not_eq_true'] at hg'
+      exact le_iff.mpr ⟨RegSet.subset_erase_of (le_iff.mp hΦF).1
+        (RegSet.subset_erase_of (le_iff.mp hΦF).1 (le_iff.mp hΦ).1 hg'.1) hg'.2, (le_iff.mp hΦ).2⟩
     · exact hΦ
 
 kernel_fn VG.Taint.checkSum taint, VG.Taint.checkSumLe taint, VG.Taint.keepsSum taint

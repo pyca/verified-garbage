@@ -5,7 +5,7 @@
 // gives.
 
 vg_rsa_private_checked_precomputed_adx:
-	lea rsp, [rsp-3224]
+	sub rsp, 3224
 	mov QWORD PTR [rsp+112], rdi
 	mov QWORD PTR [rsp+120], rdx
 	mov QWORD PTR [rsp+128], rcx
@@ -106,6 +106,6 @@ vg_rsa_private_checked_precomputed_adx:
 	cmp r10, rcx
 	jne 21b
 	mov rax, r11
-	lea rsp, [rsp+3224]
+	add rsp, 3224
 	ret
 	.p2align 6

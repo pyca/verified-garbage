@@ -97,7 +97,7 @@ edition = "2024"
 # (naked functions, `#[unsafe(naked)]` and `naked_asm!`, were stabilized in
 # 1.88).
 rust-version = "1.95"
-license = "Apache-2.0 OR BSD-3-Clause"
+license = "Apache-2.0 OR BSD-3-Clause OR BSD-1-Clause"
 repository = "https://github.com/pyca/verified-garbage"
 publish = ["crates-io"]
 

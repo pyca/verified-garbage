@@ -26,7 +26,7 @@ def fnAddrs (u f p : String) : List Instr := [.leaSym .rax u, .leaSym .r10 f, .l
 /-- The call of `name` for one width, with the two stack arguments copied
 (`forward`) and then the addresses `fns` in their registers. -/
 def width (fns : List Instr) (name : String) (body : Prog isa) : Prog isa :=
-  .frame (.alloc 56) (.seq (.block (copies 56 2 ++ fns)) (.call name body)) (.free 56)
+  .frame (.subRsp 56) (.seq (.block (copies 56 2 ++ fns)) (.call name body)) (.addRsp 56)
 
 /-- `state[1]` into `rax`, compared with `n`. -/
 def widthOf (n : Nat) : List Instr :=

@@ -5,7 +5,7 @@
 // gives.
 
 vg_sm4_cfb128_encrypt:
-	lea rsp, [rsp-3208]
+	sub rsp, 3208
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -61,7 +61,7 @@ vg_sm4_cfb128_encrypt:
 	mov r13, QWORD PTR [r9+3160]
 	mov r14, QWORD PTR [r9+3168]
 	mov r15, QWORD PTR [r9+3176]
-	lea rsp, [rsp+3208]
+	add rsp, 3208
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -79,9 +79,9 @@ vg_sm4_cfb128_encrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3208]
+	sub rsp, 3208
 	mov ecx, 3200
 22:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -91,8 +91,8 @@ vg_sm4_cfb128_encrypt:
 	sub ecx, 64
 	jne 22b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3208]
-	lea rsp, [rsp+8]
+	add rsp, 3208
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -105,7 +105,7 @@ vg_sm4_cfb128_encrypt:
 	.p2align 6
 
 vg_sm4_cfb128_decrypt:
-	lea rsp, [rsp-3208]
+	sub rsp, 3208
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -207,7 +207,7 @@ vg_sm4_cfb128_decrypt:
 	mov r13, QWORD PTR [r9+3160]
 	mov r14, QWORD PTR [r9+3168]
 	mov r15, QWORD PTR [r9+3176]
-	lea rsp, [rsp+3208]
+	add rsp, 3208
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -225,9 +225,9 @@ vg_sm4_cfb128_decrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3208]
+	sub rsp, 3208
 	mov ecx, 3200
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -237,8 +237,8 @@ vg_sm4_cfb128_decrypt:
 	sub ecx, 64
 	jne 210b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3208]
-	lea rsp, [rsp+8]
+	add rsp, 3208
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -251,7 +251,7 @@ vg_sm4_cfb128_decrypt:
 	.p2align 6
 
 vg_sm4_cfb128_encrypt_final:
-	lea rsp, [rsp-3208]
+	sub rsp, 3208
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -323,7 +323,7 @@ vg_sm4_cfb128_encrypt_final:
 	mov r13, QWORD PTR [r9+3160]
 	mov r14, QWORD PTR [r9+3168]
 	mov r15, QWORD PTR [r9+3176]
-	lea rsp, [rsp+3208]
+	add rsp, 3208
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -341,9 +341,9 @@ vg_sm4_cfb128_encrypt_final:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3208]
+	sub rsp, 3208
 	mov ecx, 3200
 25:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -353,8 +353,8 @@ vg_sm4_cfb128_encrypt_final:
 	sub ecx, 64
 	jne 25b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3208]
-	lea rsp, [rsp+8]
+	add rsp, 3208
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -367,7 +367,7 @@ vg_sm4_cfb128_encrypt_final:
 	.p2align 6
 
 vg_sm4_cfb128_decrypt_final:
-	lea rsp, [rsp-3208]
+	sub rsp, 3208
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -441,7 +441,7 @@ vg_sm4_cfb128_decrypt_final:
 	mov r13, QWORD PTR [r9+3160]
 	mov r14, QWORD PTR [r9+3168]
 	mov r15, QWORD PTR [r9+3176]
-	lea rsp, [rsp+3208]
+	add rsp, 3208
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -459,9 +459,9 @@ vg_sm4_cfb128_decrypt_final:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3208]
+	sub rsp, 3208
 	mov ecx, 3200
 25:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -471,8 +471,8 @@ vg_sm4_cfb128_decrypt_final:
 	sub ecx, 64
 	jne 25b
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3208]
-	lea rsp, [rsp+8]
+	add rsp, 3208
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

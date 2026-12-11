@@ -840,7 +840,7 @@ structure Regs (n : Nat) : Prop where
   snd : (saved n).Nodup
   spres : ∀ r ∈ saved n, r ∈ preserved
   pres : ∀ r ∈ preserved, r ∉ saved n → r ∉ bodyW n ∧ r ≠ roF n ∧ r ≠ raF n
-  keep0 : ∀ r ∈ [Reg.x0, .x19, .x20], r ∉ bodyW n ∧ r ∉ saved n ∧ r ≠ roF n ∧ r ≠ raF n
+  keep0 : ∀ r ∈ [Reg.x0, .x20], r ∉ bodyW n ∧ r ∉ saved n ∧ r ≠ roF n ∧ r ≠ raF n
   nro : roF n ∉ bodyW n
 
 theorem regs_ok : ∀ n, (n = 6 ∨ n = 9) → Regs n := by

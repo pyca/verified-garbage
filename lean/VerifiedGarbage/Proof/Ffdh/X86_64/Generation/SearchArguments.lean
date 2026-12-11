@@ -41,7 +41,7 @@ theorem search_arguments_ok {p : SearchPublic} {original s : State} {used remain
     ⟨⟨s.gpr .rsp - BitVec.ofNat 64 32, 32⟩, List.mem_cons_self ..,
       Offset.contains_base (s.gpr .rsp - BitVec.ofNat 64 32)
         (n := 8) (d := d) (k := 32) hd (by omega_using [hd])⟩
-  simp only [allocated, State.setReg] at hs hw
+  simp only [allocated, State.setReg, State.setFlags] at hs hw
   have hv (j : Nat) (v : BitVec 64) (hj : (j, v) ∈ p.headers used remaining) :
       s.mem.readW (p.control + BitVec.ofNat 64 (8 * j)) 64 = v := h.headers (j, v) hj
   have hv5 := hv 5 p.c.op (by simp [SearchPublic.headers])
@@ -58,7 +58,7 @@ theorem search_arguments_ok {p : SearchPublic} {original s : State} {used remain
     fun _ ⟨⟨ha, hm⟩, k⟩ => ⟨ha, hm, k⟩
   unfold arguments SearchArgs writeController searchCallValues
   simp only [List.foldl_cons, List.foldl_nil]
-  xrun [State.ea, field, off, allocated, State.setReg, BitVec.ofInt_ofNat, BitVec.ofInt_natCast,
+  xrun [State.ea, field, off, allocated, State.setReg, State.setFlags, BitVec.ofInt_ofNat, BitVec.ofInt_natCast,
     Nat.reduceMul, h.r12, hs 40 (by decide), hs 48 (by decide), hs 56 (by decide),
     hs 64 (by decide), hs 72 (by decide), hs 80 (by decide), hs 88 (by decide),
     hs 104 (by decide), hs 120 (by decide), hw 8 (by decide), hw 16 (by decide), hw 24 (by decide),

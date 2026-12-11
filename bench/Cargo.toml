@@ -3,7 +3,7 @@ name = "verified-garbage-bench"
 version = "0.0.0"
 edition = "2024"
 description = "Benchmarks of verified-garbage, against OpenSSL (through rust-openssl) and aws-lc-rs"
-license = "Apache-2.0 OR BSD-3-Clause"
+license = "Apache-2.0 OR BSD-3-Clause OR BSD-1-Clause"
 publish = false
 
 # A package of its own, outside the library's, so that the library's tests,

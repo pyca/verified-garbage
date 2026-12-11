@@ -10,8 +10,10 @@ A product's twelve words `L + 2^384 H` are reduced from the top: `2^384 = c` mod
 words above the low six, which are reduced the same way (`fold3`), and then less than `2 p`.
 
 A product's result can be negated, multiplied by `3 / 2`, or have numbers added to it before its reduction, so that the points'
-formulas need few other operations. The operands are where `PA` and `PB` point to and the result goes to where `PO` does, but
-for a number of twelve words, which is in the area that `x0` points to, at `WIDE`.
+formulas need few other operations. The operands are where `PA` and `PB` point to and the result goes to where lane 0 of
+`OV` does, but for a number of twelve words, which is in the area that `x0` points to, at `WIDE`. The result's address is in a
+vector register because no general-purpose register is free for it in every operation and its callers but `x28`, which code run
+from Go must not write: Go keeps its goroutine there.
 -/
 
 @[expose] public section
@@ -24,7 +26,8 @@ open VG.Impl.Mont.AArch64.P384Field (adds subs shl rows square bs tl th)
 /-- The operands and the result. -/
 abbrev PA : Reg := .x26
 abbrev PB : Reg := .x27
-abbrev PO : Reg := .x28
+/-- The result's address, in lane 0, which no P-384 code uses otherwise. -/
+abbrev OV : VReg := .v22
 
 /-- Where a number of twelve words is. -/
 def WIDE : Nat := 384
@@ -143,7 +146,10 @@ def Op.body : Op → List Instr
 /-- Whether the result is the twelve words at `WIDE`. -/
 def Op.wide (k : Op) : Bool := k == .wmul || k == .wsqr
 
-def Op.code (k : Op) : List Instr := k.body ++ if k.wide then st2 .x0 (tl ++ th) WIDE else st2 PO tl 0
+/-- The result stored: at `WIDE`, or where lane 0 of `OV` points to, through `PA`, which the body no longer needs. -/
+def Op.tail (k : Op) : List Instr := if k.wide then st2 .x0 (tl ++ th) WIDE else .umov .x PA OV 0 :: st2 PA tl 0
+
+def Op.code (k : Op) : List Instr := k.body ++ k.tail
 
 /-- The function's name. -/
 def Op.name : Op → String
@@ -170,7 +176,8 @@ structure Step where
   b : Nat := 0
   deriving DecidableEq, Repr
 
-def Step.ptrs (s : Step) : List Instr := [.addImm .x PO .x0 (48 * s.o), .addImm .x PA .x0 (48 * s.a), .addImm .x PB .x0 (48 * s.b)]
+def Step.ptrs (s : Step) : List Instr :=
+  [.addImm .x PA .x0 (48 * s.o), .vop (.ins .d2 OV 0 PA), .addImm .x PA .x0 (48 * s.a), .addImm .x PB .x0 (48 * s.b)]
 
 def step (s : Step) : Prog isa := .seq (.block s.ptrs) (.call s.k.name (.block s.k.code))
 

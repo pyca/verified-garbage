@@ -34,7 +34,7 @@ open VG VG.AArch64 VG.AArch64.Residue VG.Impl.Sha3.AArch64
 
 /-- The bytes of stack a push takes. -/
 def pushBytes : Instr → Nat
-  | .alloc bytes => bytes
+  | .alloc bytes | .pushPair _ _ bytes => bytes
   | _ => 16
 
 /-- `Via L d c c'`: the two forms of a generator's code (`callAs`): `c'` is
@@ -124,6 +124,21 @@ theorem push_spec {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     refine ⟨hb, rfl, rfl, rfl, rfl, ?_⟩
     exact memOff_write_in ⟨_, List.mem_singleton_self _, by
       simp [Region.Contains, pushBytes]⟩ _ _
+  case pushPair t1 t2 b =>
+    split at h <;> cases h
+    rename_i hb
+    refine ⟨hb.2.2.2, rfl, rfl, rfl, rfl, ?_⟩
+    have hw₁ : InRegions [⟨s.sp - BitVec.ofNat 64 b, b⟩] (s.sp - BitVec.ofNat 64 b) 8 :=
+      ⟨_, List.mem_singleton_self _, by
+        simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega⟩
+    have hw₂ : InRegions [⟨s.sp - BitVec.ofNat 64 b, b⟩] (s.sp - BitVec.ofNat 64 b + 8) 8 :=
+      ⟨_, List.mem_singleton_self _, by
+        simp only [Region.Contains]
+        rw [show s.sp - BitVec.ofNat 64 b + 8 - (s.sp - BitVec.ofNat 64 b) = 8 by
+          rw [BitVec.add_comm, BitVec.add_sub_cancel], show (8 : Addr).toNat = 8 from rfl]
+        omega⟩
+    intro x hx
+    exact (memOff_write_in hw₁ _ _ x hx).trans (memOff_write_in hw₂ _ _ x hx)
 
 theorem push_units {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) : pushBytes i = 16 * i.frameUnits := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
@@ -133,6 +148,11 @@ theorem push_units {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     simp only [pushBytes, Instr.frameUnits]
     omega
   case push r => rfl
+  case pushPair t1 t2 b =>
+    split at h <;> cases h
+    rename_i hb
+    simp only [pushBytes, Instr.frameUnits]
+    omega
 
 theorem lose_off {m : Mem} {a : Addr} {n : Nat} {u : Nat → BitVec 64} : MemOff [⟨a, n⟩] m (lose m a n u) := by
   intro x hx
@@ -155,6 +175,12 @@ theorem pop_spec {j : Instr} {s₁ s₂ s' : State} {n : Nat} (h : isa.pop j s�
       simpa using this
     subst this
     rw [← hb.2.2.2.1]; exact lose_off
+  case popPair t1 t2 b =>
+    have : b = n := by
+      have := hb.2.2.2.2.2.2.symm.trans hw
+      simpa using this
+    subst this
+    rw [← hb.2.2.2.2.1]; exact lose_off
   case pop r =>
     have : 16 = n := by
       have := hb.2.2.symm.trans hw

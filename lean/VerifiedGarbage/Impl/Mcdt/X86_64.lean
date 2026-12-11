@@ -74,7 +74,7 @@ upper half of `rax` cleared, and its 8 bytes of stack wiped. -/
 def scrubTail : Prog isa :=
   .seq (.block [.xop (.bin .pxor .xmm0 .xmm0), .alu32 .xor .r11 (.reg .r11)])
     (.seq (.block [])
-      (.seq (.frame (.alloc 8) (.seq (.block [.store slot .r11]) (.block [])) (.free 8))
+      (.seq (.frame (.subRsp 8) (.seq (.block [.store slot .r11]) (.block [])) (.addRsp 8))
         (.block [.mov32 .rax (.reg .rax), .alu32 .xor .rcx (.reg .rcx), .alu32 .xor .rdx (.reg .rdx)])))
 
 /-- The code a call of `vg_mcdt_enter` runs: that of its artifact, `enter`

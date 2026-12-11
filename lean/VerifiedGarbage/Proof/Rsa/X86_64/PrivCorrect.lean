@@ -28,17 +28,18 @@ open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 
 /-- The state after the frame's pop, from the state `s₂` its body ends in. -/
 def freed (bytes : Nat) (s₂ : State) : State :=
-  { s₂.setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with wr := s₂.wr.tail }
+  { (s₂.setFlags none none none none).setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with
+    wr := s₂.wr.tail }
 
 /-- The frame: its body runs from `allocState frameBytes s` and ends with
 `rsp` and the writable regions as the push left them; the frame's bytes then
-hold whatever they hold once released (`alloc_frame_ok`). -/
+hold whatever they hold once released (`sub_frame_ok`). -/
 theorem wp_alloc {body : Prog isa} {s : State} {Q : State → Prop} (hsp : frameBytes ≤ (s.gpr .rsp).toNat)
     (hb : WP isa body (allocState frameBytes s) fun s₂ => s₂.gpr .rsp = fb s ∧
       s₂.wr = (allocState frameBytes s).wr ∧ ∀ m u, Frame [⟨fb s, frameBytes⟩] s₂.mem m →
         Q { freed frameBytes s₂ with mem := m, unknowns := u }) :
-    WP isa (.frame (.alloc frameBytes) body (.free frameBytes)) s Q :=
-  alloc_frame_ok (by decide) hsp hb
+    WP isa (.frame (.subRsp frameBytes) body (.addRsp frameBytes)) s Q :=
+  sub_frame_ok (by decide) hsp hb
 
 /-- The frame lies in the stack the function uses. -/
 theorem frame_stk (s : State) : Region.Sub ⟨fb s, frameBytes⟩ (stkR s) := by

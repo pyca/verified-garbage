@@ -148,7 +148,7 @@ theorem sat_regs {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)
 
 /-- The state after the push of `withStackScratch`'s frame. -/
 def allocState (bytes : Nat) (s : State) : State :=
-  { s.setReg .rsp (s.gpr .rsp - BitVec.ofNat 64 bytes) with
+  { (s.setFlags none none none none).setReg .rsp (s.gpr .rsp - BitVec.ofNat 64 bytes) with
     wr := ⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr }
 
 /-- The block passing the buffer's address in `r`. -/
@@ -197,7 +197,7 @@ theorem narrow_gpr (hk : (sig.words abi.ptrBits).length < 6) (s : State) (q : Re
       if q = argRegs.getD (sig.words abi.ptrBits).length .rax then s.gpr .rsp - BitVec.ofNat 64 bytes + 8
       else if q = .rsp then s.gpr .rsp - BitVec.ofNat 64 bytes else s.gpr q := by
   obtain ⟨hr1, -, -⟩ := argRegs_scratch _ hk
-  simp only [narrow, State.withRegions_gpr, scratchState_gpr hr1, allocState, State.setReg,
+  simp only [narrow, State.withRegions_gpr, scratchState_gpr hr1, allocState, State.setReg, State.setFlags,
     ite_true]
 
 @[simp] theorem narrow_mem (s : State) : (narrow sig e n bytes s).mem = s.mem := rfl
@@ -334,7 +334,8 @@ theorem narrow_pub (hk : (sig.words abi.ptrBits).length < 6) {s₁ s₂ : State}
 `s₃` its code ends in (with the permissions of `narrow`) when it starts in
 `s`: the frame's bytes are `lose`'s. -/
 def popState (bytes : Nat) (s s₃ : State) : State :=
-  { (s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)).setReg .rsp
+  { ((s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)).setFlags none none none
+      none).setReg .rsp
       (s₃.gpr .rsp + BitVec.ofNat 64 bytes) with
     wr := s.wr
     mem := lose s₃.mem (s₃.gpr .rsp) bytes s₃.unknowns
@@ -362,7 +363,7 @@ theorem withStackScratch_runMem {c : Prog isa} (hk : (sig.words abi.ptrBits).len
   obtain ⟨hwf, -, hwr, -, hres, -, -⟩ := hs
   have hsb : stack + bytes ≤ (s.gpr .rsp).toNat := by rcases hwf with h | h <;> omega_using [h]
   -- The frame's push, then `setScratch`.
-  have hpush : isa.push (.alloc bytes) s = some (allocState bytes s) := by
+  have hpush : isa.push (.subRsp bytes) s = some (allocState bytes s) := by
     simp only [isa, push, allocState]
     exact ite_eq_left ⟨hb0, hb1, hb2, by omega_using [hsb]⟩
   have hblk := Exec.block (M := isa) (setScratch_run (argRegs.getD (sig.words abi.ptrBits).length .rax)
@@ -379,18 +380,18 @@ theorem withStackScratch_runMem {c : Prog isa} (hk : (sig.words abi.ptrBits).len
   -- The pop.
   have hrsp₃ : s₃.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 bytes :=
     (ha.1 .rsp (by simp [calleeSaved])).trans (narrow_rsp hk s)
-  have hpop : isa.pop (.free bytes) (allocState bytes s)
+  have hpop : isa.pop (.addRsp bytes) (allocState bytes s)
       (s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)) =
       some (popState bytes s s₃) := by
     simp only [isa, pop, State.withRegions_gpr, State.withRegions_wr]
     refine ite_eq_left ⟨hb0, hb1, hb2, ?_, rfl, ?_⟩
-    · rw [hrsp₃]; simp [allocState, State.setReg]
-    · simp [allocState, State.setReg]
+    · rw [hrsp₃]; simp [allocState, State.setReg, State.setFlags]
+    · simp [allocState, State.setReg, State.setFlags]
   have hex := Exec.frame hpush (Exec.seq hblk hw) hpop
   simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] at hex
   refine ⟨hex, ⟨fun q hq => ?_, ?_, ?_⟩, rfl, ?_⟩
   · -- The callee-saved registers.
-    simp only [popState, State.setReg, State.withRegions_gpr]
+    simp only [popState, State.setReg, State.setFlags, State.withRegions_gpr]
     by_cases hqs : q = .rsp
     · subst hqs; simp only [ite_true, hrsp₃, BitVec.sub_add_cancel]
     · simp only [hqs, ite_false]
@@ -422,7 +423,7 @@ theorem withStackScratch_runMem {c : Prog isa} (hk : (sig.words abi.ptrBits).len
       rwa [BitVec.sub_add_cancel] at this
   · -- MXCSR.
     exact ha.2.2
-  · simp [popState, State.setReg]
+  · simp [popState, State.setReg, State.setFlags]
 
 /-- The frame is within the stack below `rsp` that the contract without the
 buffer gives. -/
@@ -433,7 +434,7 @@ theorem frame_sub (s : State) :
 /-- A run of the code from `narrow s` is a run of `withStackScratch` from
 `s`, with the same trace, which keeps what the calling convention requires,
 and whose memory is that of the code's run but in the frame, whose bytes the
-`free` loses, and whose `rax` is that of the code's run. -/
+`addRsp` loses, and whose `rax` is that of the code's run. -/
 theorem withStackScratch_run {c : Prog isa} (hk : (sig.words abi.ptrBits).length < 6)
     (hb : 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 ∧ 8 + n * e.size ≤ bytes)
     (hst : stack + bytes + 8 ≤ 2 ^ 64) (hsafe : SpSafe c) (hd : c.x86_64Depth ≤ stack) {s : State}
@@ -471,7 +472,7 @@ for the function without it, which allocates the buffer in a frame of
 `bytes` more bytes of stack (`withStackScratch`), if its postcondition reads
 the memory on return only within the function's buffers where the
 precondition holds (`hpostOut`): the
-frame's `alloc` writes no memory, and its `free` loses only the frame's
+frame's `subRsp` writes no memory, and its `addRsp` loses only the frame's
 bytes. -/
 theorem Verified.stackScratchPre {c : Prog isa}
     (h : Verified target c (Sig.scratchContract abi sig nm e n pre post wa stack))
@@ -515,7 +516,7 @@ theorem Verified.stackScratchPre {c : Prog isa}
     rw [hrax]
     have h₃ := Eq.mp (congrFun (congrFun (congrFun (Curry.apply_withScratch abi.ptrBits nm e n sig.params post
       _ _ (hlen s (by omega_using [hk]))) s.mem) s₃.mem) _) hq'
-    -- The memory on return: after the `free`, which loses only the frame.
+    -- The memory on return: after the `addRsp`, which loses only the frame.
     have hpr : Curry.apply (sig.words abi.ptrBits) pre (regArgs sig s) s.mem := by
       have hs' : (sig.contract abi pre post wa (stack + bytes)).pre s := hs
       rw [pre_regs (by omega_using [hk]) hl] at hs'
