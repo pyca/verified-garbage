@@ -2149,7 +2149,7 @@ def choice (ind : String) (b : EmitArtifact) (arms : List Arm) : String :=
 
 /-- The dispatcher of the function `g` of the module `m` (see above), given
 its implementations' `arms`, and whether each needs Intel's mitigation of
-MCDT (`needs`: `needsMcdt`, as `files` computed it). -/
+MCDT (`needs`: `needsMcdt`, as `Checked.of` computed it). -/
 def dispatcher (needs : EmitArtifact → Bool) (g : Group) (arms : List Arm) : String :=
   let b := g.base
   let auto := autoName b.name
@@ -2262,7 +2262,7 @@ def checkChoice (a : EmitArtifact) : Except String Unit := do
 Intel's mitigation of MCDT (`needsMcdt`) has a dispatcher, which runs
 it: its base needs no CPU feature, and the target has `vg_mcdt_enter`, of
 the module `mcdt` (`names`: the names of the target's artifacts; `needs`:
-`needsMcdt`, as `files` computed it). -/
+`needsMcdt`, as `Checked.of` computed it). -/
 def checkMcdt (needs : EmitArtifact → Bool) (names : List String) (as : List EmitArtifact) :
     Except String Unit :=
   (groupsOf as).forM fun g => do
@@ -2274,24 +2274,40 @@ def checkMcdt (needs : EmitArtifact → Bool) (names : List String) (as : List E
         throw s!"{a.target.name}: {a.name} has an instruction that MCDT affects, and the target \
           has no {mcdtEnter}"
 
-/-- The dispatchers of the artifacts `as` of a module of a target (see
-above), as the text that follows its functions in its file; `names` are the
-names of every artifact of the target, none of which may be a
-dispatcher's; `needs` is `needsMcdt`, as `files` computed it. -/
-def dispatchers (needs : EmitArtifact → Bool) (names : List String) (as : List EmitArtifact) :
-    Except String String := do
+/-- The functions of the artifacts `as` of a module of a target (`groupsOf`)
+that have a dispatcher: those whose base needs no CPU feature (see above). -/
+def dispatched (as : List EmitArtifact) : List Group :=
+  (groupsOf as).filter (·.base.features.isEmpty)
+
+/-- The implementations of `g`, but its base, that its dispatcher tries, in
+their order (see above; `checkDispatched` checks that it may choose each). -/
+def Group.arms (g : Group) : List Arm :=
+  g.members.map fun a => let i := Impl.ofArtifact a; ⟨i, i.extra, i.vendor.toList, i.notWith⟩
+
+/-- That the dispatchers of the artifacts `as` of a module of a target are as
+above: no base is kept from a CPU (`notWith`), the functions that need
+Intel's mitigation of MCDT have a dispatcher (`checkMcdt`), no dispatcher is
+named as an artifact (`names`, the names of every artifact of the target),
+and each may choose each of its implementations (`armsOf`); `needs` is
+`needsMcdt`, as `Checked.of` computed it. -/
+def checkDispatched (needs : EmitArtifact → Bool) (names : List String) (as : List EmitArtifact) :
+    Except String Unit := do
   if let some g := (groupsOf as).find? (!·.base.notWith.isEmpty) then
     throw s!"{g.base.target.name}: {g.base.name} is a base, which its dispatcher falls back on: \
       `notWith` means nothing for it"
   checkMcdt needs names as
-  let gs := (groupsOf as).filter (·.base.features.isEmpty)
-  let texts ← gs.mapM fun g => do
+  for g in dispatched as do
     let auto := autoName g.base.name
     if names.contains auto then
       throw s!"{g.base.target.name}: {auto} is both an artifact and the dispatcher of {g.base.name}"
-    let arms ← armsOf g.base.target.name (g.members.map Impl.ofArtifact)
-    return if g.members.isEmpty then soleDispatcher needs g else dispatcher needs g arms
-  return String.join (texts.map ("\n" ++ ·))
+    let _ ← armsOf g.base.target.name (g.members.map Impl.ofArtifact)
+
+/-- The Rust dispatchers of the artifacts `as` of a module (`dispatched`,
+after `checkDispatched`), as the text that follows its functions in its
+file. -/
+def dispatchers (needs : EmitArtifact → Bool) (as : List EmitArtifact) : String :=
+  String.join ((dispatched as).map fun g =>
+    "\n" ++ if g.members.isEmpty then soleDispatcher needs g else dispatcher needs g g.arms)
 
 /-- The tables of functions `ts` of a target, with their implementations: a
 table is an implementation of the shortest other table of its interface and
@@ -2442,16 +2458,82 @@ def render {T : EmitTarget} (l : Linked T) (moduleOf : String → String) (disp 
      (s!"{crateDir t}/{assemblyFile m}", assemblyHeader t m ++ moduleAssembly items)]).map
     Task.get).flatten
 
-/-- The generated files of the target `T`, whose artifacts are `as`, as `files` says. -/
-def targetFiles (T : EmitTarget) (as : List (Artifact T.toTarget)) :
-    Except String (List (String × String)) := do
+/-- Who sets the mode the timing of a target's code rests on (`Abi.mode`: on
+x86-64, MXCSR, for Intel's mitigation of MCDT; on AArch64, PSTATE.DIT), in the
+environment the code is emitted for: what its calling convention says of the
+mode, beyond what `Target.abiPreserved` requires of the code. The verified
+functions that change it are those whose `Api` has a `mode` (`vg_mcdt_enter`,
+`vg_dit_enter`, `vg_dit_clear`): whether an emitter writes them, and for whom,
+follows from this, and from nothing else.
+
+Each emitter states its environment's (`Checked.of`), citing the convention. -/
+inductive ModeOwner
+  /-- The library that calls the code: those functions are emitted for it as
+  any other, and it runs them, or the dispatchers do, before the code that
+  needs the mode, which stays as they leave it. The Rust crates', on every
+  target: the System V and AAPCS64 conventions leave what those functions
+  change to the caller (MXCSR's status flags are caller-saved; nothing
+  preserves PSTATE.DIT). -/
+  | library
+  /-- The generated code that calls each function (its stub): the convention
+  makes the mode callee-saved, so the stub saves it, runs those functions
+  before the code that needs the mode, and restores it. They are emitted, but
+  only the stubs call them: the environment's own code has none to call
+  (`Checked.callable`). Go's ABI0 on amd64. -/
+  | stub
+  /-- The environment's runtime, which sets the mode for the code and keeps
+  track of it: none of those functions is emitted (`Checked.of`), and no code
+  that needs one of them to have run (`checkMcdt`). Go's ABI0 on arm64. -/
+  | runtime
+  deriving DecidableEq, Repr
+
+/-- A target's artifacts, with what their emitters read of them: of each
+artifact (`Prepared`), the functions they call (`Linked`), which of them
+need Intel's mitigation of MCDT (`needsMcdt`), and who sets the mode in the
+environment they are emitted for (`ModeOwner`). What every emitter checks of
+them is `Checked.check`. -/
+structure Checked (T : EmitTarget) where
+  ps : List (Prepared T)
+  l : Linked T
+  needs : EmitArtifact → Bool
+  mode : ModeOwner
+
+/-- The artifacts `as` of the target `T`, prepared, for an environment where
+`mode` sets the mode: but the functions that change it (`Api.mode`), where
+its runtime does (`ModeOwner.runtime`). -/
+def Checked.of (T : EmitTarget) (as : List (Artifact T.toTarget)) (mode : ModeOwner := .library) :
+    Checked T :=
+  let ps := prepareAll (if mode = .runtime then as.filter (·.api.mode.isNone) else as)
+  let l := Linked.of ps (internalsOf ps)
+  { ps, l, needs := needsMcdtIn (needsMcdtAll l), mode }
+
+/-- The artifacts of `c`, in order. -/
+def Checked.arts {T : EmitTarget} (c : Checked T) : List EmitArtifact := c.ps.map (·.art)
+
+/-- The artifacts of `c` that the environment's own code may call: all of
+them, but the functions that change the mode (`Api.mode`) where only the
+generated stubs run them (`ModeOwner.stub`). -/
+def Checked.callable {T : EmitTarget} (c : Checked T) : List EmitArtifact :=
+  if c.mode = .stub then c.arts.filter (·.api.mode.isNone) else c.arts
+
+/-- The modules of `c`'s artifacts, in order. -/
+def Checked.modules {T : EmitTarget} (c : Checked T) : List String := distinct c.arts (·.module)
+
+/-- The artifacts of `c` of the module `m`. -/
+def Checked.inModule {T : EmitTarget} (c : Checked T) (m : String) : List EmitArtifact :=
+  c.arts.filter (·.module == m)
+
+/-- What every emitter of a target's code checks of its artifacts, as
+`files` says, but its tables of functions' dispatchers (`tableDispatchers`),
+which only the Rust crate has. -/
+def Checked.check {T : EmitTarget} (c : Checked T) : Except String Unit := do
   let t := T.name
-  let ps := prepareAll as
-  let as := ps.map (·.art)
+  let ps := c.ps
+  let l := c.l
+  let as := c.arts
   forMPar as checkApi
   forMPar as checkName
   checkUnique as
-  let l := Linked.of ps (internalsOf ps)
   checkCalls l
   checkTables t (ps.map (fun p => (p.own.name, p.tables)) ++
     l.hs.map fun h => (s!"the internal function {h.name}", h.tables))
@@ -2468,13 +2550,20 @@ def targetFiles (T : EmitTarget) (as : List (Artifact T.toTarget)) :
   forMPar as checkLayout
   forMPar as checkWritten
   forMPar as checkChoice
-  let needs := needsMcdtIn (needsMcdtAll l)
   let names := as.map (·.name)
-  let fns ← (distinct as (·.module)).mapM fun m => do
-    let ms := as.filter (·.module == m)
+  for m in c.modules do
+    let ms := c.inModule m
     checkGroups ms
-    return (m, ← dispatchers needs names ms)
-  let tabs ← tableDispatchers t names (fnTables as) (fnTableFeatures l)
+    checkDispatched c.needs names ms
+
+/-- The generated files of the target `T`, whose artifacts are `as`, as `files` says. -/
+def targetFiles (T : EmitTarget) (as : List (Artifact T.toTarget)) :
+    Except String (List (String × String)) := do
+  let c := Checked.of T as
+  c.check
+  let l := c.l
+  let fns := c.modules.map fun m => (m, dispatchers c.needs (c.inModule m))
+  let tabs ← tableDispatchers T.name (c.arts.map (·.name)) (fnTables c.arts) (fnTableFeatures l)
     (·.filterMap T.printer.featureCfg)
   let disp := fns ++ (if tabs.isEmpty then [] else [("fn_tables", tabs)])
   return render l (fun n =>
@@ -2503,7 +2592,7 @@ writable array parameter, at most its size (`checkWritten`), or its vendor
 or `extra` features are not names (`checkChoice`), an implementation of a
 function has another signature or documentation than its base's
 (`checkGroups`), or a dispatcher would never choose one of its
-implementations (`armsOf`); with each module's dispatchers after its
+implementations (`armsOf`): `Checked.check`, which every emitter runs; with each module's dispatchers after its
 functions. Most checks of
 every artifact run on `tasks` tasks (`forMPar`), one check after the other,
 so the error is the
