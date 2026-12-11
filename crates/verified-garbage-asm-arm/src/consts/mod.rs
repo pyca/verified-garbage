@@ -103,12 +103,12 @@ mod vg_p384_hcomb;
 pub use vg_p384_hcomb::VG_P384_HCOMB;
 
 #[rustfmt::skip]
-mod vg_p521_comb;
-pub use vg_p521_comb::VG_P521_COMB;
-
-#[rustfmt::skip]
 mod vg_p521_frame_consts;
 pub use vg_p521_frame_consts::VG_P521_FRAME_CONSTS;
+
+#[rustfmt::skip]
+mod vg_p521_hcomb;
+pub use vg_p521_hcomb::VG_P521_HCOMB;
 
 #[rustfmt::skip]
 mod vg_rc2_pitable;
