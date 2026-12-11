@@ -537,4 +537,30 @@ theorem hamb_top_ne (hC : Law C) {P : Point C} (hP : onCurve C P = true)
     have := hC.zmul_dvd_half hP h2 hn hn0 hcop (h.trans h0.symm)
     rwa [Int.sub_zero] at this
 
+/-- `hamb_top_ne` times `2^i`: before round `i`'s top comb, `T` is not `±` its
+entry, and below the first round, not the point at infinity. -/
+theorem hamb_topC_ne (hC : Law C) {P : Point C} (hP : onCurve C P = true)
+    (h2 : Spec.Weierstrass.add P P = G C) (hn : mul C.n (G C) = .infinity) (hn0 : 0 < C.n)
+    (hcop : ∀ m, 0 < m → m < C.n → Nat.gcd m C.n = 1) (hodd : C.n % 2 = 1) {t s nc : Nat}
+    (hs : 1 ≤ s) (ht : 1 ≤ t) (hcn : 2 ^ (t * s) ≤ C.n) {i : Nat} (hi : i < s) (B : Nat) :
+    zmul (2 ^ i * (2 * hAccT B t s nc (i + 1))) P ≠ zmul (2 ^ i * hDig B t s (nc - 1) i) P ∧
+      zmul (2 ^ i * (2 * hAccT B t s nc (i + 1))) P ≠ negPt (zmul (2 ^ i * hDig B t s (nc - 1) i) P) ∧
+      (i + 1 < s → zmul (2 ^ i * (2 * hAccT B t s nc (i + 1))) P ≠ .infinity) := by
+  refine ⟨fun h => ?_, fun h => ?_, fun hi1 h => ?_⟩
+  · refine (hamb_top_safe (nc := nc) hs ht hodd hcn hi B (σ := -1) (Or.inr rfl)).1 ?_
+    have := hC.zmul_dvd_half hP h2 hn hn0 hcop h
+    rw [← Int.mul_sub] at this
+    have := dvd_of_dvd_two_pow hodd i this
+    rwa [Int.neg_one_mul, ← Int.sub_eq_add_neg]
+  · refine (hamb_top_safe (nc := nc) hs ht hodd hcn hi B (σ := 1) (Or.inl rfl)).1 ?_
+    rw [← zmul_neg] at h
+    have := hC.zmul_dvd_half hP h2 hn hn0 hcop h
+    rw [show ∀ a b : Int, 2 ^ i * a - -(2 ^ i * b) = 2 ^ i * (a + 1 * b) from fun a b => by grind] at this
+    exact dvd_of_dvd_two_pow hodd i this
+  · refine (hamb_top_safe (nc := nc) hs ht hodd hcn hi B (σ := 1) (Or.inl rfl)).2 hi1 ?_
+    have h0 : zmul 0 P = .infinity := by simp [zmul, Spec.Weierstrass.mul]
+    have := hC.zmul_dvd_half hP h2 hn hn0 hcop (h.trans h0.symm)
+    rw [Int.sub_zero] at this
+    exact dvd_of_dvd_two_pow hodd i this
+
 end VG.Proof.Weierstrass

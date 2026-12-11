@@ -2185,10 +2185,10 @@ vg_ecdsa_p384_verify:
 	movw r4, #4427
 	movt r4, #52488
 	str r4, [r12, #3356]
-	mov r11, #8388608
+	mov r11, #16777216
 210:
 	sub r11, r11, #4194304
-	mov r4, #4194304
+	mov r4, #12582912
 	add r4, r4, #0
 	cmp r11, r4
 	beq 211f
@@ -2196,37 +2196,42 @@ vg_ecdsa_p384_verify:
 	mov r0, r12
 	bl {vg_p384_point_jdbl}
 	mov lr, r10
-	mov r10, lr
-	mov r0, r12
-	bl {vg_p384_point_jdbl_o}
-	mov lr, r10
 211:
 212:
-	mov r4, #14
+	and r4, r11, #255
+	cmp r4, #13
+	beq 213f
+	and r6, r11, #255
+	b 214f
+213:
+	lsr r6, r11, #22
+	add r6, r6, #13
+214:
+	mov r4, #28
 	and r10, r11, #255
 	mul r4, r4, r10
 	add r4, r12, r4
 	add r4, r4, r11, lsr #22
 	mov r9, #0
 	add r9, r9, r9
-	ldrb r5, [r4, #890]
+	ldrb r5, [r4, #900]
+	add r9, r9, r5
+	add r9, r9, r9
+	ldrb r5, [r4, #896]
+	add r9, r9, r5
+	add r9, r9, r9
+	ldrb r5, [r4, #892]
 	add r9, r9, r5
 	add r9, r9, r9
 	ldrb r5, [r4, #888]
 	add r9, r9, r5
 	add r9, r9, r9
-	ldrb r5, [r4, #886]
-	add r9, r9, r5
-	add r9, r9, r9
 	ldrb r5, [r4, #884]
-	add r9, r9, r5
-	add r9, r9, r9
-	ldrb r5, [r4, #882]
 	add r9, r9, r5
 	add r9, r9, r9
 	ldrb r5, [r4, #880]
 	add r9, r9, r5
-	ldrb r10, [r4, #892]
+	ldrb r10, [r4, #904]
 	sub r10, r10, #1
 	lsr r10, r10, #26
 	eor r9, r9, r10
@@ -2237,7 +2242,7 @@ vg_ecdsa_p384_verify:
 	add r8, pc
 3:
 	mov r4, #6144
-	mul r4, r4, r11
+	mul r4, r4, r6
 	add r8, r8, r4
 	movw r4, #0
 	movt r4, #0
@@ -2312,7 +2317,7 @@ vg_ecdsa_p384_verify:
 	movt r4, #0
 	str r4, [r12, #3212]
 	mov r7, #1
-213:
+215:
 	eor r10, r9, r7
 	sub r10, r10, #1
 	lsr r10, r10, #31
@@ -2465,7 +2470,7 @@ vg_ecdsa_p384_verify:
 	add r8, r8, #96
 	add r7, r7, #1
 	cmp r7, #65
-	bne 213b
+	bne 215b
 	movw r4, #1
 	movt r4, #0
 	str r4, [r12, #3216]
@@ -2658,12 +2663,12 @@ vg_ecdsa_p384_verify:
 	movw r3, #3168
 	bl {vg_p384_sub_mod_p}
 	mov lr, r10
-	mov r4, #14
+	mov r4, #28
 	and r10, r11, #255
 	mul r4, r4, r10
 	add r4, r12, r4
 	add r4, r4, r11, lsr #22
-	ldrb r4, [r4, #892]
+	ldrb r4, [r4, #904]
 	sub r10, r4, #1
 	ldr r4, [r12, #3168]
 	ldr r5, [r12, #1456]
@@ -2738,18 +2743,18 @@ vg_ecdsa_p384_verify:
 	eor r4, r4, r5
 	str r4, [r12, #3212]
 	and r4, r11, #255
-	cmp r4, #27
-	beq 214f
-	mov r4, #4194304
+	cmp r4, #13
+	beq 216f
+	mov r4, #12582912
 	add r4, r4, #0
 	cmp r11, r4
-	beq 216f
+	beq 218f
 	mov r10, lr
 	mov r0, r12
 	bl {vg_p384_point_jmadd}
 	mov lr, r10
-	b 217f
-216:
+	b 219f
+218:
 	ldr r4, [r12, #3120]
 	str r4, [r12, #2976]
 	ldr r4, [r12, #3124]
@@ -2822,19 +2827,19 @@ vg_ecdsa_p384_verify:
 	str r4, [r12, #3112]
 	ldr r4, [r12, #3260]
 	str r4, [r12, #3116]
-217:
-	b 215f
-214:
-	mov r4, #4194304
-	add r4, r4, #27
+219:
+	b 217f
+216:
+	mov r4, #12582912
+	add r4, r4, #13
 	cmp r11, r4
-	beq 218f
+	beq 220f
 	mov r10, lr
 	mov r0, r12
 	bl {vg_p384_point_jmadd_o}
 	mov lr, r10
-	b 219f
-218:
+	b 221f
+220:
 	ldr r4, [r12, #3120]
 	str r4, [r12, #2832]
 	ldr r4, [r12, #3124]
@@ -2907,13 +2912,13 @@ vg_ecdsa_p384_verify:
 	str r4, [r12, #2968]
 	ldr r4, [r12, #3260]
 	str r4, [r12, #2972]
-219:
-215:
+221:
+217:
 	add r11, r11, #1
 	and r4, r11, #255
-	cmp r4, #28
+	cmp r4, #14
 	bne 212b
-	sub r11, r11, #28
+	sub r11, r11, #14
 	cmp r11, #0
 	bne 210b
 	mov r10, lr
@@ -3705,7 +3710,7 @@ vg_ecdsa_p384_verify:
 	ldr r4, [r12, #348]
 	str r4, [r12, #1500]
 	mov r11, #384
-220:
+222:
 	sub r11, r11, #1
 	mov r10, lr
 	mov r0, r12
@@ -3799,7 +3804,7 @@ vg_ecdsa_p384_verify:
 	eor r4, r4, r5
 	str r4, [r12, #1500]
 	cmp r11, #0
-	bne 220b
+	bne 222b
 	mov r10, lr
 	mov r0, r12
 	movw r1, #1696
@@ -3911,7 +3916,7 @@ vg_ecdsa_p384_verify:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #3
-221:
+223:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -3922,7 +3927,7 @@ vg_ecdsa_p384_verify:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 221b
+	bne 223b
 	add sp, sp, #96
 	mov r1, #0
 	mov r2, #0
@@ -6112,10 +6117,10 @@ vg_ecdsa_p384_verify_umaal:
 	movw r4, #4427
 	movt r4, #52488
 	str r4, [r12, #3356]
-	mov r11, #8388608
+	mov r11, #16777216
 210:
 	sub r11, r11, #4194304
-	mov r4, #4194304
+	mov r4, #12582912
 	add r4, r4, #0
 	cmp r11, r4
 	beq 211f
@@ -6123,37 +6128,42 @@ vg_ecdsa_p384_verify_umaal:
 	mov r0, r12
 	bl {vg_p384_point_jdbl_umaal}
 	mov lr, r10
-	mov r10, lr
-	mov r0, r12
-	bl {vg_p384_point_jdbl_o_umaal}
-	mov lr, r10
 211:
 212:
-	mov r4, #14
+	and r4, r11, #255
+	cmp r4, #13
+	beq 213f
+	and r6, r11, #255
+	b 214f
+213:
+	lsr r6, r11, #22
+	add r6, r6, #13
+214:
+	mov r4, #28
 	and r10, r11, #255
 	mul r4, r4, r10
 	add r4, r12, r4
 	add r4, r4, r11, lsr #22
 	mov r9, #0
 	add r9, r9, r9
-	ldrb r5, [r4, #890]
+	ldrb r5, [r4, #900]
+	add r9, r9, r5
+	add r9, r9, r9
+	ldrb r5, [r4, #896]
+	add r9, r9, r5
+	add r9, r9, r9
+	ldrb r5, [r4, #892]
 	add r9, r9, r5
 	add r9, r9, r9
 	ldrb r5, [r4, #888]
 	add r9, r9, r5
 	add r9, r9, r9
-	ldrb r5, [r4, #886]
-	add r9, r9, r5
-	add r9, r9, r9
 	ldrb r5, [r4, #884]
-	add r9, r9, r5
-	add r9, r9, r9
-	ldrb r5, [r4, #882]
 	add r9, r9, r5
 	add r9, r9, r9
 	ldrb r5, [r4, #880]
 	add r9, r9, r5
-	ldrb r10, [r4, #892]
+	ldrb r10, [r4, #904]
 	sub r10, r10, #1
 	lsr r10, r10, #26
 	eor r9, r9, r10
@@ -6164,7 +6174,7 @@ vg_ecdsa_p384_verify_umaal:
 	add r8, pc
 3:
 	mov r4, #6144
-	mul r4, r4, r11
+	mul r4, r4, r6
 	add r8, r8, r4
 	movw r4, #0
 	movt r4, #0
@@ -6239,7 +6249,7 @@ vg_ecdsa_p384_verify_umaal:
 	movt r4, #0
 	str r4, [r12, #3212]
 	mov r7, #1
-213:
+215:
 	eor r10, r9, r7
 	sub r10, r10, #1
 	lsr r10, r10, #31
@@ -6392,7 +6402,7 @@ vg_ecdsa_p384_verify_umaal:
 	add r8, r8, #96
 	add r7, r7, #1
 	cmp r7, #65
-	bne 213b
+	bne 215b
 	movw r4, #1
 	movt r4, #0
 	str r4, [r12, #3216]
@@ -6585,12 +6595,12 @@ vg_ecdsa_p384_verify_umaal:
 	movw r3, #3168
 	bl {vg_p384_sub_mod_p_umaal}
 	mov lr, r10
-	mov r4, #14
+	mov r4, #28
 	and r10, r11, #255
 	mul r4, r4, r10
 	add r4, r12, r4
 	add r4, r4, r11, lsr #22
-	ldrb r4, [r4, #892]
+	ldrb r4, [r4, #904]
 	sub r10, r4, #1
 	ldr r4, [r12, #3168]
 	ldr r5, [r12, #1456]
@@ -6665,18 +6675,18 @@ vg_ecdsa_p384_verify_umaal:
 	eor r4, r4, r5
 	str r4, [r12, #3212]
 	and r4, r11, #255
-	cmp r4, #27
-	beq 214f
-	mov r4, #4194304
+	cmp r4, #13
+	beq 216f
+	mov r4, #12582912
 	add r4, r4, #0
 	cmp r11, r4
-	beq 216f
+	beq 218f
 	mov r10, lr
 	mov r0, r12
 	bl {vg_p384_point_jmadd_umaal}
 	mov lr, r10
-	b 217f
-216:
+	b 219f
+218:
 	ldr r4, [r12, #3120]
 	str r4, [r12, #2976]
 	ldr r4, [r12, #3124]
@@ -6749,19 +6759,19 @@ vg_ecdsa_p384_verify_umaal:
 	str r4, [r12, #3112]
 	ldr r4, [r12, #3260]
 	str r4, [r12, #3116]
-217:
-	b 215f
-214:
-	mov r4, #4194304
-	add r4, r4, #27
+219:
+	b 217f
+216:
+	mov r4, #12582912
+	add r4, r4, #13
 	cmp r11, r4
-	beq 218f
+	beq 220f
 	mov r10, lr
 	mov r0, r12
 	bl {vg_p384_point_jmadd_o_umaal}
 	mov lr, r10
-	b 219f
-218:
+	b 221f
+220:
 	ldr r4, [r12, #3120]
 	str r4, [r12, #2832]
 	ldr r4, [r12, #3124]
@@ -6834,13 +6844,13 @@ vg_ecdsa_p384_verify_umaal:
 	str r4, [r12, #2968]
 	ldr r4, [r12, #3260]
 	str r4, [r12, #2972]
-219:
-215:
+221:
+217:
 	add r11, r11, #1
 	and r4, r11, #255
-	cmp r4, #28
+	cmp r4, #14
 	bne 212b
-	sub r11, r11, #28
+	sub r11, r11, #14
 	cmp r11, #0
 	bne 210b
 	mov r10, lr
@@ -7632,7 +7642,7 @@ vg_ecdsa_p384_verify_umaal:
 	ldr r4, [r12, #348]
 	str r4, [r12, #1500]
 	mov r11, #384
-220:
+222:
 	sub r11, r11, #1
 	mov r10, lr
 	mov r0, r12
@@ -7726,7 +7736,7 @@ vg_ecdsa_p384_verify_umaal:
 	eor r4, r4, r5
 	str r4, [r12, #1500]
 	cmp r11, #0
-	bne 220b
+	bne 222b
 	mov r10, lr
 	mov r0, r12
 	movw r1, #1696
@@ -7838,7 +7848,7 @@ vg_ecdsa_p384_verify_umaal:
 	add r12, sp, #0
 	mov r2, #0
 	mov r3, #3
-221:
+223:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -7849,7 +7859,7 @@ vg_ecdsa_p384_verify_umaal:
 	str r2, [r12, #28]
 	add r12, r12, #32
 	subs r3, r3, #1
-	bne 221b
+	bne 223b
 	add sp, sp, #96
 	mov r1, #0
 	mov r2, #0

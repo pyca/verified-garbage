@@ -603,10 +603,10 @@ str r4, [r12, #3352]
 movw r4, #4427
 movt r4, #52488
 str r4, [r12, #3356]
-mov r11, #8388608
+mov r11, #16777216
 25:
 sub r11, r11, #4194304
-mov r4, #4194304
+mov r4, #12582912
 add r4, r4, #0
 cmp r11, r4
 beq 26f
@@ -614,37 +614,42 @@ mov r10, lr
 mov r0, r12
 bl {vg_p384_point_jdbl_umaal}
 mov lr, r10
-mov r10, lr
-mov r0, r12
-bl {vg_p384_point_jdbl_o_umaal}
-mov lr, r10
 26:
 27:
-mov r4, #14
+and r4, r11, #255
+cmp r4, #13
+beq 28f
+and r6, r11, #255
+b 29f
+28:
+lsr r6, r11, #22
+add r6, r6, #13
+29:
+mov r4, #28
 and r10, r11, #255
 mul r4, r4, r10
 add r4, r12, r4
 add r4, r4, r11, lsr #22
 mov r9, #0
 add r9, r9, r9
-ldrb r5, [r4, #890]
+ldrb r5, [r4, #900]
+add r9, r9, r5
+add r9, r9, r9
+ldrb r5, [r4, #896]
+add r9, r9, r5
+add r9, r9, r9
+ldrb r5, [r4, #892]
 add r9, r9, r5
 add r9, r9, r9
 ldrb r5, [r4, #888]
 add r9, r9, r5
 add r9, r9, r9
-ldrb r5, [r4, #886]
-add r9, r9, r5
-add r9, r9, r9
 ldrb r5, [r4, #884]
-add r9, r9, r5
-add r9, r9, r9
-ldrb r5, [r4, #882]
 add r9, r9, r5
 add r9, r9, r9
 ldrb r5, [r4, #880]
 add r9, r9, r5
-ldrb r10, [r4, #892]
+ldrb r10, [r4, #904]
 sub r10, r10, #1
 lsr r10, r10, #26
 eor r9, r9, r10
@@ -655,7 +660,7 @@ movt r8, #:upper16:({VG_P384_HCOMB} - (2f + 2 * (3f - 2f)))
 add r8, pc
 3:
 mov r4, #6144
-mul r4, r4, r11
+mul r4, r4, r6
 add r8, r8, r4
 movw r4, #0
 movt r4, #0
@@ -730,7 +735,7 @@ movw r4, #0
 movt r4, #0
 str r4, [r12, #3212]
 mov r7, #1
-28:
+210:
 eor r10, r9, r7
 sub r10, r10, #1
 lsr r10, r10, #31
@@ -883,7 +888,7 @@ str r4, [r12, #3212]
 add r8, r8, #96
 add r7, r7, #1
 cmp r7, #65
-bne 28b
+bne 210b
 movw r4, #1
 movt r4, #0
 str r4, [r12, #3216]
@@ -1076,12 +1081,12 @@ movw r2, #208
 movw r3, #3168
 bl {vg_p384_sub_mod_p_umaal}
 mov lr, r10
-mov r4, #14
+mov r4, #28
 and r10, r11, #255
 mul r4, r4, r10
 add r4, r12, r4
 add r4, r4, r11, lsr #22
-ldrb r4, [r4, #892]
+ldrb r4, [r4, #904]
 sub r10, r4, #1
 ldr r4, [r12, #3168]
 ldr r5, [r12, #1456]
@@ -1156,18 +1161,18 @@ and r5, r5, r10
 eor r4, r4, r5
 str r4, [r12, #3212]
 and r4, r11, #255
-cmp r4, #27
-beq 29f
-mov r4, #4194304
+cmp r4, #13
+beq 211f
+mov r4, #12582912
 add r4, r4, #0
 cmp r11, r4
-beq 211f
+beq 213f
 mov r10, lr
 mov r0, r12
 bl {vg_p384_point_jmadd_umaal}
 mov lr, r10
-b 212f
-211:
+b 214f
+213:
 ldr r4, [r12, #3120]
 str r4, [r12, #2976]
 ldr r4, [r12, #3124]
@@ -1240,19 +1245,19 @@ ldr r4, [r12, #3256]
 str r4, [r12, #3112]
 ldr r4, [r12, #3260]
 str r4, [r12, #3116]
-212:
-b 210f
-29:
-mov r4, #4194304
-add r4, r4, #27
+214:
+b 212f
+211:
+mov r4, #12582912
+add r4, r4, #13
 cmp r11, r4
-beq 213f
+beq 215f
 mov r10, lr
 mov r0, r12
 bl {vg_p384_point_jmadd_o_umaal}
 mov lr, r10
-b 214f
-213:
+b 216f
+215:
 ldr r4, [r12, #3120]
 str r4, [r12, #2832]
 ldr r4, [r12, #3124]
@@ -1325,13 +1330,13 @@ ldr r4, [r12, #3256]
 str r4, [r12, #2968]
 ldr r4, [r12, #3260]
 str r4, [r12, #2972]
-214:
-210:
+216:
+212:
 add r11, r11, #1
 and r4, r11, #255
-cmp r4, #28
+cmp r4, #14
 bne 27b
-sub r11, r11, #28
+sub r11, r11, #14
 cmp r11, #0
 bne 25b
 mov r10, lr
@@ -1515,7 +1520,7 @@ str r4, [r12, #1496]
 ldr r4, [r12, #348]
 str r4, [r12, #1500]
 mov r11, #384
-215:
+217:
 sub r11, r11, #1
 mov r10, lr
 mov r0, r12
@@ -1609,7 +1614,7 @@ and r5, r5, r10
 eor r4, r4, r5
 str r4, [r12, #1500]
 cmp r11, #0
-bne 215b
+bne 217b
 mov r10, lr
 mov r0, r12
 movw r1, #1696
@@ -2105,7 +2110,7 @@ str r4, [r12, #1496]
 ldr r4, [r12, #636]
 str r4, [r12, #1500]
 mov r11, #384
-216:
+218:
 sub r11, r11, #1
 mov r10, lr
 mov r0, r12
@@ -2199,7 +2204,7 @@ and r5, r5, r10
 eor r4, r4, r5
 str r4, [r12, #1500]
 cmp r11, #0
-bne 216b
+bne 218b
 mov r10, lr
 mov r0, r12
 movw r1, #1888
@@ -2390,7 +2395,6 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 bx lr",
         vg_p384_point_jdbl_umaal = sym crate::ec_p384::vg_p384_point_jdbl_umaal::vg_p384_point_jdbl_umaal,
-        vg_p384_point_jdbl_o_umaal = sym crate::ec_p384::vg_p384_point_jdbl_o_umaal::vg_p384_point_jdbl_o_umaal,
         vg_p384_sub_mod_p_umaal = sym crate::ec_p384::vg_p384_sub_mod_p_umaal::vg_p384_sub_mod_p_umaal,
         vg_p384_point_jmadd_umaal = sym crate::ec_p384::vg_p384_point_jmadd_umaal::vg_p384_point_jmadd_umaal,
         vg_p384_point_jmadd_o_umaal = sym crate::ec_p384::vg_p384_point_jmadd_o_umaal::vg_p384_point_jmadd_o_umaal,

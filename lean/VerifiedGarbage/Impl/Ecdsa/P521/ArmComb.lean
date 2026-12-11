@@ -1,19 +1,20 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.Arm.HCombW
+public import VerifiedGarbage.Impl.Ecdsa.Arm.HCombC
 public import VerifiedGarbage.Impl.Ecdsa.P521.Arm
-public import VerifiedGarbage.Impl.P521.HCombTable
+public import VerifiedGarbage.Impl.P521.HComb4Table
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Impl.EcKey.Arm
 public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
 /-! # P-521's generator by Hamburg's signed comb on 32-bit ARM
 
-Hamburg's comb with the formulas inlined (`Impl/Weierstrass/Arm/TCombHI.lean`,
-`Cfg.hGenWB`: incomplete additions into one Jacobian accumulator in the
-slots past the numbered ones; P-521's nine-word coordinates do not fit the
-point functions') of `38` combs of `7` teeth `2` bits apart, with P-521's
-tables (`Impl/P521/HCombTable.lean`), and
+Hamburg's comb with the formulas inlined (`Impl/Weierstrass/Arm/TCombHC.lean`,
+`Cfg.hGenWC`: incomplete additions into one Jacobian accumulator in the
+slots past the numbered ones, the top combs summed undoubled; P-521's
+nine-word coordinates do not fit the point functions') of `19` combs of `7`
+teeth `4` bits apart, with P-521's tables in four rounds and the top comb's
+scaled rows (`Impl/P521/HComb4Table.lean`), and
 signing, public-key derivation and verification with it in place of the
 ladder for `[k]G`, from `k` (or `u`) in `K`. -/
 
@@ -26,7 +27,7 @@ at `ZERO` (the bits of `B` are in the windows' table); its field
 multiplications by `vg_p521_mul_mod_p_umaal` if `u`. -/
 def p521CombWith (u : Bool) : TCombCfg :=
   let c := VG.Impl.Ecdsa.Arm.p521With u
-  { L := c.ladderCfg, F := c.SP, w := 7, J := 38, tsym := "VG_P521_HCOMB"
+  { L := c.ladderCfg, F := c.SP, w := 7, J := 19, tsym := "VG_P521_HCOMB"
     start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO,
     neg := c.sl VG.Impl.Ecdsa.Arm.DX, u := u, qBase := c.sl VG.Impl.Ecdsa.Arm.TX }
 
@@ -34,14 +35,14 @@ def p521Comb : TCombCfg := p521CombWith false
 
 /-- The table's words, in Montgomery's form. -/
 @[irreducible] def p521CombWords : List (BitVec 64) :=
-  VG.Impl.Weierstrass.tcombWords 9 (2^576) VG.Spec.P521.curve.p VG.Impl.P521.hcomb
+  VG.Impl.Weierstrass.tcombWords 9 (2^576) VG.Spec.P521.curve.p (VG.Impl.P521.hcomb4 ++ VG.Impl.P521.hcomb4S)
 
 def p521CombConsts : List (String × List (BitVec 64)) :=
   [(p521Comb.tsym,p521CombWords)]
 
 /-- `R = [k]G` by the comb, from `k` in `K`. -/
 def mulGeneratorP521With (u : Bool) : Prog VG.Arm.isa :=
-  (VG.Impl.Ecdsa.Arm.p521With u).hGenWB (p521CombWith u) 2 VG.Impl.Ecdsa.Arm.K
+  (VG.Impl.Ecdsa.Arm.p521With u).hGenWC (p521CombWith u) 4 VG.Impl.Ecdsa.Arm.K
 
 def mulGeneratorP521 : Prog VG.Arm.isa := mulGeneratorP521With false
 
