@@ -7,36 +7,36 @@
 pub struct Table<const N: usize>(pub [u8; N]);
 
 #[rustfmt::skip]
-mod vg_brainpoolp224r1_comb;
-pub use vg_brainpoolp224r1_comb::VG_BRAINPOOLP224R1_COMB;
-
-#[rustfmt::skip]
 mod vg_brainpoolp224r1_frame_consts;
 pub use vg_brainpoolp224r1_frame_consts::VG_BRAINPOOLP224R1_FRAME_CONSTS;
 
 #[rustfmt::skip]
-mod vg_brainpoolp256r1_comb;
-pub use vg_brainpoolp256r1_comb::VG_BRAINPOOLP256R1_COMB;
+mod vg_brainpoolp224r1_hcomb;
+pub use vg_brainpoolp224r1_hcomb::VG_BRAINPOOLP224R1_HCOMB;
 
 #[rustfmt::skip]
 mod vg_brainpoolp256r1_frame_consts;
 pub use vg_brainpoolp256r1_frame_consts::VG_BRAINPOOLP256R1_FRAME_CONSTS;
 
 #[rustfmt::skip]
-mod vg_brainpoolp320r1_comb;
-pub use vg_brainpoolp320r1_comb::VG_BRAINPOOLP320R1_COMB;
+mod vg_brainpoolp256r1_hcomb;
+pub use vg_brainpoolp256r1_hcomb::VG_BRAINPOOLP256R1_HCOMB;
 
 #[rustfmt::skip]
 mod vg_brainpoolp320r1_frame_consts;
 pub use vg_brainpoolp320r1_frame_consts::VG_BRAINPOOLP320R1_FRAME_CONSTS;
 
 #[rustfmt::skip]
-mod vg_brainpoolp384r1_comb;
-pub use vg_brainpoolp384r1_comb::VG_BRAINPOOLP384R1_COMB;
+mod vg_brainpoolp320r1_hcomb;
+pub use vg_brainpoolp320r1_hcomb::VG_BRAINPOOLP320R1_HCOMB;
 
 #[rustfmt::skip]
 mod vg_brainpoolp384r1_frame_consts;
 pub use vg_brainpoolp384r1_frame_consts::VG_BRAINPOOLP384R1_FRAME_CONSTS;
+
+#[rustfmt::skip]
+mod vg_brainpoolp384r1_hcomb;
+pub use vg_brainpoolp384r1_hcomb::VG_BRAINPOOLP384R1_HCOMB;
 
 #[rustfmt::skip]
 mod vg_brainpoolp512r1_comb;
