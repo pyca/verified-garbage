@@ -1,36 +1,63 @@
-// The functions of `src/internal/vg_p521_comb_point_avx2.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_p521_hcomb_point_avx2.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_p521_comb_point_avx2:
-	mov rcx, rbx
-	shl rcx, 3
-	sub rcx, rbx
-	add rcx, 63
+vg_p521_hcomb_point_avx2:
+	mov eax, 87
+	sub rax, rbx
+	mov rbx, rax
+	mov rax, rbx
+	sub rax, 44
+	sbb rcx, rcx
+	mov rdx, rcx
+	add rdx, 1
+	and rcx, 44
+	add rax, rcx
+	mov rcx, rax
+	shl rcx, 1
+	add rcx, rax
+	shl rcx, 2
+	add rcx, rdx
 	mov rdx, rcx
 	shr rdx, 3
 	add rdx, rdi
 	mov rax, QWORD PTR [rdx+3024]
 	and rcx, 7
 	shr rax, cl
+	and rax, 1365
+	mov rdx, rax
+	shr rdx, 1
+	or rax, rdx
+	and rax, 819
+	mov rdx, rax
+	shr rdx, 2
+	or rax, rdx
+	and rax, 3855
+	mov rdx, rax
+	shr rdx, 4
+	or rax, rdx
 	and rax, 255
 	mov rdx, rax
-	shr rdx, 7
-	xor r9d, r9d
-	sub r9, rdx
-	xor rax, r9
-	and rax, 255
+	shr rdx, 5
+	sub rdx, 1
+	mov r9, rdx
+	and rdx, 31
+	and rax, 31
+	xor rax, rdx
 	add rax, 1
-	shr rax, 1
 	mov r8, rax
 	cmp r8, 1
 	sbb r12, r12
 	mov rax, rbx
-	mov ecx, 9216
+	sub rax, 44
+	sbb rcx, rcx
+	and rcx, 44
+	add rax, rcx
+	mov ecx, 4608
 	mul rcx
-	lea rdx, {VG_P521_COMB}
+	lea rdx, {VG_P521_HCOMB6}
 	add rdx, rax
 	vmovq xmm13, r8
 	vpbroadcastd ymm13, xmm13
@@ -427,390 +454,6 @@ vg_p521_comb_point_avx2:
 	vpor ymm3, ymm3, ymm11
 	vpand ymm11, ymm15, YMMWORD PTR [rdx+4576]
 	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4608]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4640]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4672]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4704]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4720]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4752]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4784]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4816]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4848]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4864]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4896]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4928]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4960]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+4992]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5008]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5040]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5072]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5104]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5136]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5152]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5184]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5216]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5248]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5280]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5296]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5328]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5360]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5392]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5424]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5440]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5472]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5504]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5536]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5568]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5584]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5616]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5648]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5680]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5712]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5728]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5760]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5792]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5824]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5856]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5872]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5904]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5936]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+5968]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6000]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6016]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6048]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6080]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6112]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6144]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6160]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6192]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6224]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6256]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6288]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6304]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6336]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6368]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6400]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6432]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6448]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6480]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6512]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6544]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6576]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6592]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6624]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6656]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6688]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6720]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6736]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6768]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6800]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6832]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6864]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6880]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6912]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6944]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+6976]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7008]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7024]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7056]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7088]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7120]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7152]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7168]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7200]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7232]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7264]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7296]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7312]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7344]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7376]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7408]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7440]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7456]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7488]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7520]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7552]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7584]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7600]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7632]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7664]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7696]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7728]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7744]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7776]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7808]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7840]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7872]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7888]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7920]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7952]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+7984]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8016]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8032]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8064]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8096]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8128]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8160]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8176]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8208]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8240]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8272]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8304]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8320]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8352]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8384]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8416]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8448]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8464]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8496]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8528]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8560]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8592]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8608]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8640]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8672]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8704]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8736]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8752]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8784]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8816]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8848]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8880]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8896]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8928]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8960]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+8992]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+9024]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+9040]
-	vpor ymm4, ymm4, ymm11
-	vpcmpeqd ymm15, ymm14, ymm13
-	vpaddd ymm14, ymm14, ymm12
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+9072]
-	vpor ymm0, ymm0, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+9104]
-	vpor ymm1, ymm1, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+9136]
-	vpor ymm2, ymm2, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+9168]
-	vpor ymm3, ymm3, ymm11
-	vpand ymm11, ymm15, YMMWORD PTR [rdx+9184]
-	vpor ymm4, ymm4, ymm11
 	vmovdqu YMMWORD PTR [rdi+2880], ymm0
 	vmovdqu YMMWORD PTR [rdi+2912], ymm1
 	vmovdqu YMMWORD PTR [rdi+2944], ymm2
@@ -908,5 +551,8 @@ vg_p521_comb_point_avx2:
 	vmovdqu YMMWORD PTR [rdi+3520], ymm6
 	vmovdqu YMMWORD PTR [rdi+3552], ymm7
 	vmovdqu YMMWORD PTR [rdi+3584], ymm8
+	mov eax, 87
+	sub rax, rbx
+	mov rbx, rax
 	ret
 	.p2align 6

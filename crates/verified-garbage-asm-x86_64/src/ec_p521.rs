@@ -130,8 +130,8 @@ pub(crate) mod vg_ec_p521_public_key_out_adx;
 pub(crate) mod vg_inv9;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_comb_point_avx2.rs"]
-pub(crate) mod vg_p521_comb_point_avx2;
+#[path = "internal/vg_p521_hcomb_point_avx2.rs"]
+pub(crate) mod vg_p521_hcomb_point_avx2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_hcomb_point_ifma.rs"]
