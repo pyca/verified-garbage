@@ -1003,17 +1003,13 @@ vg_ec_brainpoolp512r1_public_key:
 	li %r5, 1024
 	li %r6, 1408
 	bl {vg_brainpoolp512r1_mul_mod_p}
-	li %r4, 1664
-	li %r5, 1088
-	li %r6, 1472
-	bl {vg_brainpoolp512r1_mul_mod_p}
 	li %r4, 1728
-	li %r5, 960
-	li %r6, 1024
-	bl {vg_brainpoolp512r1_add_mod_p}
-	li %r4, 1792
 	li %r5, 1344
 	li %r6, 1408
+	bl {vg_brainpoolp512r1_add_mod_p}
+	li %r4, 1792
+	li %r5, 960
+	li %r6, 1024
 	bl {vg_brainpoolp512r1_add_mod_p}
 	li %r4, 1728
 	li %r5, 1728
@@ -1028,52 +1024,28 @@ vg_ec_brainpoolp512r1_public_key:
 	li %r6, 1792
 	bl {vg_brainpoolp512r1_sub_mod_p}
 	li %r4, 1792
-	li %r5, 960
-	li %r6, 1088
-	bl {vg_brainpoolp512r1_add_mod_p}
-	li %r4, 1856
 	li %r5, 1344
-	li %r6, 1472
-	bl {vg_brainpoolp512r1_add_mod_p}
-	li %r4, 1792
-	li %r5, 1792
-	li %r6, 1856
-	bl {vg_brainpoolp512r1_mul_mod_p}
-	li %r4, 1856
-	li %r5, 1536
-	li %r6, 1664
-	bl {vg_brainpoolp512r1_add_mod_p}
-	li %r4, 1792
-	li %r5, 1792
-	li %r6, 1856
-	bl {vg_brainpoolp512r1_sub_mod_p}
-	li %r4, 1856
-	li %r5, 1024
 	li %r6, 1088
-	bl {vg_brainpoolp512r1_add_mod_p}
-	li %r4, 1152
-	li %r5, 1408
-	li %r6, 1472
-	bl {vg_brainpoolp512r1_add_mod_p}
-	li %r4, 1856
-	li %r5, 1856
-	li %r6, 1152
 	bl {vg_brainpoolp512r1_mul_mod_p}
-	li %r4, 1152
-	li %r5, 1600
-	li %r6, 1664
+	li %r4, 1792
+	li %r5, 1792
+	li %r6, 960
 	bl {vg_brainpoolp512r1_add_mod_p}
 	li %r4, 1856
+	li %r5, 1408
+	li %r6, 1088
+	bl {vg_brainpoolp512r1_mul_mod_p}
+	li %r4, 1856
 	li %r5, 1856
-	li %r6, 1152
-	bl {vg_brainpoolp512r1_sub_mod_p}
+	li %r6, 1024
+	bl {vg_brainpoolp512r1_add_mod_p}
 	li %r4, 1280
 	li %r5, 448
 	li %r6, 1792
 	bl {vg_brainpoolp512r1_mul_mod_p}
 	li %r4, 1152
 	li %r5, 512
-	li %r6, 1664
+	li %r6, 1088
 	bl {vg_brainpoolp512r1_mul_mod_p}
 	li %r4, 1280
 	li %r5, 1152
@@ -1101,7 +1073,7 @@ vg_ec_brainpoolp512r1_public_key:
 	bl {vg_brainpoolp512r1_add_mod_p}
 	li %r4, 1664
 	li %r5, 448
-	li %r6, 1664
+	li %r6, 1088
 	bl {vg_brainpoolp512r1_mul_mod_p}
 	li %r4, 1792
 	li %r5, 512
@@ -1775,17 +1747,13 @@ vg_ec_brainpoolp512r1_public_key:
 	li %r5, 1024
 	li %r6, 1408
 	bl {vg_brainpoolp512r1_mul_mod_p}
-	li %r4, 1664
-	li %r5, 1088
-	li %r6, 1472
-	bl {vg_brainpoolp512r1_mul_mod_p}
 	li %r4, 1728
-	li %r5, 960
-	li %r6, 1024
-	bl {vg_brainpoolp512r1_add_mod_p}
-	li %r4, 1792
 	li %r5, 1344
 	li %r6, 1408
+	bl {vg_brainpoolp512r1_add_mod_p}
+	li %r4, 1792
+	li %r5, 960
+	li %r6, 1024
 	bl {vg_brainpoolp512r1_add_mod_p}
 	li %r4, 1728
 	li %r5, 1728
@@ -1800,52 +1768,28 @@ vg_ec_brainpoolp512r1_public_key:
 	li %r6, 1792
 	bl {vg_brainpoolp512r1_sub_mod_p}
 	li %r4, 1792
-	li %r5, 960
-	li %r6, 1088
-	bl {vg_brainpoolp512r1_add_mod_p}
-	li %r4, 1856
 	li %r5, 1344
-	li %r6, 1472
-	bl {vg_brainpoolp512r1_add_mod_p}
-	li %r4, 1792
-	li %r5, 1792
-	li %r6, 1856
-	bl {vg_brainpoolp512r1_mul_mod_p}
-	li %r4, 1856
-	li %r5, 1536
-	li %r6, 1664
-	bl {vg_brainpoolp512r1_add_mod_p}
-	li %r4, 1792
-	li %r5, 1792
-	li %r6, 1856
-	bl {vg_brainpoolp512r1_sub_mod_p}
-	li %r4, 1856
-	li %r5, 1024
 	li %r6, 1088
-	bl {vg_brainpoolp512r1_add_mod_p}
-	li %r4, 1152
-	li %r5, 1408
-	li %r6, 1472
-	bl {vg_brainpoolp512r1_add_mod_p}
-	li %r4, 1856
-	li %r5, 1856
-	li %r6, 1152
 	bl {vg_brainpoolp512r1_mul_mod_p}
-	li %r4, 1152
-	li %r5, 1600
-	li %r6, 1664
+	li %r4, 1792
+	li %r5, 1792
+	li %r6, 960
 	bl {vg_brainpoolp512r1_add_mod_p}
 	li %r4, 1856
+	li %r5, 1408
+	li %r6, 1088
+	bl {vg_brainpoolp512r1_mul_mod_p}
+	li %r4, 1856
 	li %r5, 1856
-	li %r6, 1152
-	bl {vg_brainpoolp512r1_sub_mod_p}
+	li %r6, 1024
+	bl {vg_brainpoolp512r1_add_mod_p}
 	li %r4, 1280
 	li %r5, 448
 	li %r6, 1792
 	bl {vg_brainpoolp512r1_mul_mod_p}
 	li %r4, 1152
 	li %r5, 512
-	li %r6, 1664
+	li %r6, 1088
 	bl {vg_brainpoolp512r1_mul_mod_p}
 	li %r4, 1280
 	li %r5, 1152
@@ -1873,7 +1817,7 @@ vg_ec_brainpoolp512r1_public_key:
 	bl {vg_brainpoolp512r1_add_mod_p}
 	li %r4, 1664
 	li %r5, 448
-	li %r6, 1664
+	li %r6, 1088
 	bl {vg_brainpoolp512r1_mul_mod_p}
 	li %r4, 1792
 	li %r5, 512

@@ -79,11 +79,11 @@ open VG.Proof.Weierstrass.PPC64LE.Mont VG.Proof.Weierstrass.PPC64LE.TComb VG.Pro
 bits, then Hamburg's comb of `K` with the addition inlined, which leaves
 `[2 B + 1 - 2^N]P = [k]G` in `R` (`hamb_final_mod`). -/
 theorem hGenW_ok (hc : CfgOk c) (hn4 : 4 ≤ c.n) {K : TCombCfg} {P : Spec.Weierstrass.Point c.C}
-    {tbl : List (List (Nat × Nat))} {st : Nat} (h : HConfigI K c.C P tbl st c.hbW) (hC : Law c.C)
+    {tbl : List (List (Nat × Nat))} {st : Nat} (h : HConfigI K c.C P tbl st c.hbW (c.sl ACC)) (hC : Law c.C)
     (hKn : K.L.M.n = c.n) (hRx : K.L.R.x = c.sl RX) (hRy : K.L.R.y = c.sl RY) (hRz : K.L.R.z = c.sl RZ)
     (hapart : ∀ x ∈ [K.zero, K.L.S.a, K.L.S.b3], x + 8 * c.n ≤ 8192 ∧
       ∀ w ∈ hPrepWW c, x + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ x)
-    (hcover : ∀ w ∈ hPrepWf c ++ [(c.hbW, 64 * (c.n + 1))] ++ ladWx K.L,
+    (hcover : ∀ w ∈ hPrepWf c ++ [(c.hbW, 64 * (c.n + 1))] ++ (c.sl ACC, 8 * c.n) :: ladWx K.L,
       ∃ v ∈ ladWp (ladderAt c GX GY) ++ genX c, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
     (hNn : K.w * st * K.J ≤ 64 * (c.n + 1)) (hN1 : 1 ≤ K.w * st * K.J)
     (hlenN : 8 * c.C.len < K.w * st * K.J)
@@ -125,8 +125,9 @@ theorem hGenW_ok (hc : CfgOk c) (hn4 : 4 ≤ c.n) {K : TCombCfg} {P : Spec.Weier
       rw [hKn]; exact ou.wordsVal hx2 (by have := hw.nowrap; omega_using [hx1, this])
   refine WP.mono (combHI_ok K h hC hwu (ht.unch (by rw [ku.rd, ku.wr]) ou hWb hd) (by rw [syu]; exact sym) hd
     (by rw [keepW _ (by simp), zero]) (fun q hq => bu q (Nat.lt_of_lt_of_le hq hNn))
-    (by rw [keepW _ (by simp), coeffA]) (by rw [keepW _ (by simp), coeffB]))
-    fun t ⟨rk, ut, lt, rep⟩ => ⟨rku.trans rk, ((unch_hPrepWf_W hn4 ou).trans ut).cover hcover, ?_, ?_⟩
+    (by rw [keepW _ (by simp), coeffA]) (by rw [keepW _ (by simp), coeffB]) (bm := c.mont c.C.b)
+    (by rw [hKn]; rfl))
+    fun t ⟨rk, ut, lt, rep⟩ => ⟨rku.trans rk, ((unch_hPrepWf_W hn4 ou).trans (hKn ▸ ut)).cover hcover, ?_, ?_⟩
   · rw [hKn, hRx, hRy, hRz] at lt; exact lt
   · rw [hKn, hRx, hRy, hRz, hHi_zero, Nat.mul_assoc K.J, Nat.mul_comm K.J] at rep
     unfold Cfg.hC0 at rep
