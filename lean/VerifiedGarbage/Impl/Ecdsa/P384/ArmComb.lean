@@ -1,38 +1,43 @@
 module
 
-public import VerifiedGarbage.Impl.Weierstrass.Arm.TComb
+public import VerifiedGarbage.Impl.Ecdsa.Arm.HComb
 public import VerifiedGarbage.Impl.Ecdsa.P384.Arm
-public import VerifiedGarbage.Impl.P384.CombTable7
+public import VerifiedGarbage.Impl.P384.HCombTable
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Impl.EcKey.Arm
 public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
-/-! # P-384's generator by the shared signed seven-bit comb on 32-bit ARM
+/-! # P-384's generator by Hamburg's signed comb on 32-bit ARM
 
-The comb of `TComb.lean` with P-384's tables (`Impl/P384/CombTable7.lean`, the
-x86-64 comb's), and signing, public-key derivation and verification with it
-in place of the ladder for `[k]G`. -/
+Hamburg's comb (`Impl/Weierstrass/Arm/TCombH.lean`, `Cfg.hGen`) of `28` combs
+of `7` teeth `2` bits apart, with P-384's tables
+(`Impl/P384/HCombTable.lean`, the other targets'), and signing,
+public-key derivation and verification with it in place of the ladder for
+`[k]G`, from `k` (or `u`) in `K`. -/
 
 @[expose] public section
 namespace VG.Impl.Weierstrass.Arm
 
-/-- The comb, its point additions by `vg_p384_point_add_umaal` if `u`. -/
+/-- The comb, on the signature's layout (its ladder's `R`, `a` and `3b`, zero
+at `ZERO`, `-y` in `ACC`, the bits of `B` in the ladder's slots from `DX`),
+its point additions by `vg_p384_point_add_umaal` if `u`. -/
 def p384CombWith (u : Bool) : TCombCfg :=
   let c := VG.Impl.Ecdsa.Arm.p384With u
-  let start := VG.Impl.P384.p384Comb7Start
-  { L := c.ladderCfg, F := c.SP, w := 7, J := 55, tsym := "VG_P384_COMB"
-    start := (c.mont start.1,c.mont start.2)
-    one := c.R%c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO, neg := c.ladderCfg.T.x, u := u }
+  { L := c.ladderCfg, F := c.SP, w := 7, J := 28, tsym := "VG_P384_HCOMB"
+    start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO,
+    neg := c.sl VG.Impl.Ecdsa.Arm.ACC, u := u }
 
 def p384Comb : TCombCfg := p384CombWith false
 
 @[irreducible] def p384CombWords : List (BitVec 64) :=
-  VG.Impl.Weierstrass.tcombWords 6 (2^384) VG.Spec.P384.curve.p VG.Impl.P384.p384Comb7
+  VG.Impl.Weierstrass.tcombWords 6 (2^384) VG.Spec.P384.curve.p VG.Impl.P384.hcomb
 
 def p384CombConsts : List (String × List (BitVec 64)) :=
   [(p384Comb.tsym,p384CombWords)]
 
-def mulGeneratorP384With (u : Bool) : Prog VG.Arm.isa := (p384CombWith u).comb
+/-- `R = [k]G` by the comb, from `k` in `K`. -/
+def mulGeneratorP384With (u : Bool) : Prog VG.Arm.isa :=
+  (VG.Impl.Ecdsa.Arm.p384With u).hGen (p384CombWith u) 2 false VG.Impl.Ecdsa.Arm.K
 
 def mulGeneratorP384 : Prog VG.Arm.isa := mulGeneratorP384With false
 
@@ -55,10 +60,8 @@ def publicKeyP384Comb : Prog VG.Arm.isa := publicKeyP384CombWith false
 def publicKeyP384CombU : Prog VG.Arm.isa := publicKeyP384CombWith true
 
 /-- Verification's `[u]G`: `u` is in `K`'s slot, where `vg_p384_mul` reads it
-(`Verify.Arm.Cfg.scalarAt`), so the table of its bits that the comb reads
-is made from it first. -/
-def verifyGeneratorP384With (u : Bool) : Prog VG.Arm.isa :=
-  .seq (Weierstrass.Arm.bits (p384.sl K) (bitsAt p384.n 0) (8 * p384.n)) (Weierstrass.Arm.mulGeneratorP384With u)
+(`Verify.Arm.Cfg.scalarAt`), and where the comb reads it. -/
+def verifyGeneratorP384With (u : Bool) : Prog VG.Arm.isa := Weierstrass.Arm.mulGeneratorP384With u
 
 def verifyP384CombWith (u : Bool) : Prog VG.Arm.isa :=
   Verify.Arm.Cfg.verifyWith (p384With u) (verifyGeneratorP384With u)

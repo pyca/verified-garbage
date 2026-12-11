@@ -1,0 +1,75 @@
+module
+
+public import VerifiedGarbage.Impl.Ecdsa.Arm
+public import VerifiedGarbage.Impl.Weierstrass.Arm.TCombH
+
+/-!
+# `[k]G` by Hamburg's signed comb, from a slot, on 32-bit ARM
+
+The generator of the signature, the public key and the verification of a
+curve whose coordinates fit the point functions (`Impl/Weierstrass/Arm/TCombH.lean`),
+from `k` in the slot `src`: `B = k + c₀` (`n + 1` words, `c₀ = (2^N - 1 - n) / 2`
+for the comb's `N` bits) into `ACC` (and `PT`'s first word), by a chain of
+additions of 32-bit words with `c₀` (at `DX`), and its bits into the
+ladder's slots from `DX` (`64 (n + 1)` bytes, apart from `ACC`), which the
+comb reads. Where `k` may not leave room below `2^N` (`red`: the curve's
+scalars are as long as `N`), `k mod n` (`k < 2n`) is taken first, into `TX`:
+`k + 2^(64 n) - n`, whose carry is `k ≥ n`, or `k`, by the carry's mask.
+-/
+
+@[expose] public section
+
+namespace VG.Impl.Ecdsa.Arm
+
+open VG.Arm VG.Impl.Weierstrass VG.Impl.Weierstrass.Arm VG.Impl.Mont.Arm
+
+namespace Cfg
+
+variable (c : Cfg)
+
+/-- `c₀ = (2^N - 1 - n) / 2`. -/
+def hC0 (N : Nat) : Nat := (2 ^ N - 1 - c.C.n) / 2
+
+/-- Word `j` of `d = a + b + r6` (`b`'s word if `j < mb`, else none), its
+carry out in `r6`, through `r4` and `r5`: `r6` is `0` or `1`, and the two
+carries of a word cannot both be set. -/
+def addWord (d a b mb j : Nat) : List Instr :=
+  ([.ldr .r4 wb (a + 4 * j), .adds .r4 .r4 (.reg .r6), .mov .r6 (.imm 0), .adc .r6 .r6 (.imm 0)] : List Instr) ++
+  (if j < mb then ([.ldr .r5 wb (b + 4 * j), .adds .r4 .r4 (.reg .r5), .adc .r6 .r6 (.imm 0)] : List Instr)
+    else []) ++
+  ([.str .r4 wb (d + 4 * j)] : List Instr)
+
+/-- The `m` words of `d = a + b`, `b` of `mb` words, its carry in `r6`. -/
+def addWords (d a b mb : Nat) : Nat → List Instr
+  | 0 => [.mov .r6 (.imm 0)]
+  | j + 1 => addWords d a b mb j ++ addWord d a b mb j
+
+/-- `k mod n` into `TX`, from `k < 2n` at `src`: `T = k + (2^(64 n) - n)`
+(`2^(64 n) - n` at `DX`), whose carry is `k ≥ n`, then `k` or `T` by the
+carry's mask. -/
+def hRed (src : Nat) : List Instr :=
+  setConst c.n (c.sl DX) (2 ^ (64 * c.n) - c.C.n) ++
+  addWords (c.sl TX) (c.sl src) (c.sl DX) (2 * c.n) (2 * c.n) ++
+  ([.mov .r10 (.imm 0), .dp .sub .r10 .r10 (.reg .r6)] : List Instr) ++
+  sel (2 * c.n) (c.sl TX) (c.sl src) (c.sl TX)
+
+/-- `B = k + c₀` into `ACC` and `PT`'s first word (`2 n + 2` words), from
+`k` at `src`. -/
+def hSum (N : Nat) (src : Nat) : List Instr :=
+  setConst (c.n + 1) (c.sl DX) (c.hC0 N) ++
+  addWords (c.sl ACC) (c.sl DX) (c.sl src) (2 * c.n) (2 * c.n + 2)
+
+/-- `hSum` from `k` at `src`, or from `k mod n` (`hRed`, into `TX`) for
+`red`, then the bits of `B` to `DX`. -/
+def hPrep (N : Nat) (red : Bool) (src : Nat) : Prog isa :=
+  .seq (.block (if red then c.hRed src ++ c.hSum N TX else c.hSum N src))
+    (bits (c.sl ACC) (c.sl DX) (8 * (c.n + 1)))
+
+/-- `R = [k]G` by the comb `K` of `s` rounds and `N = w s J` bits, from `k`
+at `src`. -/
+def hGen (K : TCombCfg) (s : Nat) (red : Bool) (src : Nat) : Prog isa :=
+  .seq (c.hPrep (K.w * s * K.J) red src) (K.combH (c.sl DX) s)
+
+end Cfg
+
+end VG.Impl.Ecdsa.Arm
