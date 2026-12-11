@@ -466,11 +466,6 @@ theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keeps F i = true) (hΦF :
     exact le_iff.mpr ⟨hΦ', lanes _ _⟩
   | _ => exact ord hs
 
-/-- Public general-purpose registers on entry, and no lane. -/
-theorem agree_initial {τ : AArch64.Taint.T} {x y : State} (h : AArch64.Taint.Agree τ x y) :
-    Agree (τ, empty) x y :=
-  ⟨h, fun b v hv => by cases b <;> exact absurd hv (RegSet.not_mem_empty v)⟩
-
 open VG.Taint in
 instance : LeFrame taint where
   le_right {_ b} _ := le_refl b
