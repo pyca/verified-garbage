@@ -37,7 +37,7 @@ and the table of the CPU features its dispatchers test:
   test runs each implementation with. Those packages are the standard
   library's (`crypto/internal/fips140deps/cpu`, `crypto/internal/impl`), or
   the module's (`stdDeps`, `moduleDeps`). The two outputs differ only there.
-* the module's `vg_amd64_export.go`, which exports each dispatcher for the
+* the module's `vg_export_amd64.go`, which exports each dispatcher for the
   module's tests (`exportFile`);
 * the module's `cpu/vg_features.go`, the variables of the features the
   dispatchers test, from `golang.org/x/sys/cpu` (`featuresFile`).
@@ -230,6 +230,15 @@ def checkStub (a : EmitArtifact) : Except String Unit := do
 def stubOf (needs : EmitArtifact → Bool) (a : EmitArtifact) : Stub :=
   ⟨a, wordsOrNil a.sig, needs a⟩
 
+/-- The Go name of the function `n`, in Go's mixed caps: `vg_ecdh_p384_ifma`
+gives `vgEcdhP384Ifma`. The stubs, dispatchers and variables of the Go
+package have their functions' names so; the verified functions, file-local
+symbols of the assembly (`localFunction`), keep theirs. -/
+def goName (n : String) : String :=
+  match n.splitOn "_" with
+  | [] => n
+  | h :: t => h ++ String.join (t.map String.capitalize)
+
 /-- The stub's text. -/
 def stubText (s : Stub) : String :=
   let (offs, r, ok, size) := layout s.words
@@ -237,8 +246,8 @@ def stubText (s : Stub) : String :=
     if w.size == 4 then s!"\tMOVL {w.name}+{o}(FP), {Reg.go reg}\n"
     else s!"\tMOVQ {w.name}+{o}(FP), {Reg.go reg}\n"
   let call (n : String) := s!"\tCALL {local_ n}\n"
-  s!"\n// func {s.art.name}({decl s}) (ret uint32, ok bool)\n" ++
-  s!"TEXT ·{s.art.name}(SB), NOSPLIT, $8-{size}\n" ++
+  s!"\n// func {goName s.art.name}({decl s}) (ret uint32, ok bool)\n" ++
+  s!"TEXT ·{goName s.art.name}(SB), NOSPLIT, $8-{size}\n" ++
   s!"\tSTMXCSR 0(SP)\n" ++
   (if s.mcdt then call mcdtEnter ++ "\tCMPL AX, $1\n\tJNE mcdt_failed\n" else "") ++
   String.join loads ++ call s.art.name ++
@@ -249,17 +258,32 @@ def stubText (s : Stub) : String :=
 where
   decl (s : Stub) : String := ", ".intercalate (s.words.map fun w => s!"{w.name} {w.ty}")
 
-/-- `doc`, the Rust emitter's documentation of a function (`Rust.fullDoc`),
-as a Go doc comment in gofmt's form: each paragraph's lines, its `# Safety`
-heading, and each item of its lists as `  - `. What it says of Rust objects
-holds of Go's, which never overlap one another or a goroutine's stack below
-its stack pointer either. -/
-def goDoc (doc : String) : String :=
-  let doc := doc.replace "Rust object" "Go object"
+/-- The words of `l` as lines of at most `w` characters (or a longer word
+alone), the first after `first` and the rest after `rest`. -/
+def wrapLine (w : Nat) (first rest l : String) : List String :=
+  let words := (l.splitOn " ").filter (!·.isEmpty)
+  let (done, cur) := words.foldl (init := (([] : List String), first)) fun (done, cur) word =>
+    if cur == first || cur == rest then (done, cur ++ word)
+    else if cur.length + 1 + word.length ≤ w then (done, cur ++ " " ++ word)
+    else (done ++ [cur], rest ++ word)
+  done ++ [cur]
+
+/-- `doc`, the Rust emitter's documentation of the function the Go package
+names `name` (`Rust.fullDoc`), as a Go doc comment: it starts with `name`
+("`name` implements …"), its paragraphs are wrapped at 80 columns, its lists'
+items are gofmt's `  - `, and it has no Markdown code spans, which Go's
+documentation shows as text. What it says of Rust objects holds of Go's,
+which never overlap one another or a goroutine's stack below its stack
+pointer either, and a Rust target feature is a CPU feature. -/
+def goDoc (name doc : String) : String :=
+  let doc := ((doc.replace "Rust object" "Go object").replace "target feature" "CPU feature").replace
+    "`" ""
+  let doc := s!"{name} implements " ++ doc
   String.join ((doc.splitOn "\n").map fun l =>
     if l.isEmpty then "//\n"
-    else if l.startsWith "* " then s!"//   - {(l.drop 2).toString}\n"
-    else s!"// {l}\n")
+    else if l.startsWith "* " then
+      String.join ((wrapLine 80 "//   - " "//     " (l.drop 2).toString).map (· ++ "\n"))
+    else String.join ((wrapLine 80 "// " "// " l).map (· ++ "\n")))
 
 /-- What a stub's `ok` says: whether it ran the function, which it does
 unless it needs Intel's mitigation of MCDT and `vg_mcdt_enter` finds MXCSR's
@@ -277,8 +301,8 @@ constant for), and what `ok` says. -/
 def stubDecl (s : Stub) : String :=
   let a := s.art
   let doc := Rust.fullDoc.fullDocWith a a.name a.stack [] a.features (Rust.residueDoc [a])
-  s!"\n{goDoc (insertOk doc (okDoc s))}" ++
-  s!"//\n//go:noescape\nfunc {a.name}({stubText.decl s}) (ret uint32, ok bool)\n"
+  s!"\n{goDoc (goName a.name) (insertOk doc (okDoc s))}" ++
+  s!"//\n//go:noescape\nfunc {goName a.name}({stubText.decl s}) (ret uint32, ok bool)\n"
 where
   /-- `doc` with the paragraph `p` before its `# Safety` section, if it has one. -/
   insertOk (doc p : String) : String :=
@@ -317,12 +341,18 @@ def mxcsrCheck : String :=
 `a`: set once, from the CPU's features (`cond`), and registered with `impl`
 (`registration`), as Go's own implementations' are, so that tests can
 choose each implementation. -/
-def useVar (a : EmitArtifact) : String := s!"use_{a.name}"
+def useVar (a : EmitArtifact) : String := s!"use{(goName a.name).capitalize}"
+
+/-- The Go name of the dispatcher of the function whose base is `b`
+(`Rust.dispatcher`'s `<name>_auto`). -/
+def autoName (b : EmitArtifact) : String := goName s!"{b.name}_auto"
 
 /-- The name `a`, an implementation of the function whose base is `b`, is
-registered under: its suffix (`ifma` of `vg_ecdh_p384_ifma`), or its name. -/
+registered under, in capitals as Go names its own (`AVX2`, `SHA-NI`): its
+suffix (`IFMA` of `vg_ecdh_p384_ifma`), or its name. -/
 def implName (b a : EmitArtifact) : String :=
-  if a.name.startsWith (b.name ++ "_") then (a.name.drop (b.name.length + 1)).toString else a.name
+  if a.name.startsWith (b.name ++ "_") then (a.name.drop (b.name.length + 1)).toString.toUpper
+  else a.name
 
 /-- The registration of `a`, of the function whose base is `b`, with
 `impl.Register`: under the function's name, which has no slash, and its
@@ -338,22 +368,24 @@ implementation's variable (`useVar`). -/
 def dispatcher (base : Stub) (ss : List Stub) : String :=
   let args := ", ".intercalate (base.words.map (·.name))
   let vars := ss.map fun s =>
-    s!"\n// {useVar s.art} is whether {base.art.name}_auto may run {s.art.name}: \
-      whether the CPU has\n// the features it requires, unless a test chose another.\n" ++
+    "\n" ++ String.join ((wrapLine 80 "// " "// " s!"{useVar s.art} is whether \
+      {autoName base.art} may run {goName s.art.name}: whether the CPU has the features it \
+      requires, unless a test chose another implementation.").map (· ++ "\n")) ++
     s!"var {useVar s.art} = {cond s.art}\n"
   let arms := ss.map fun s =>
-    s!"if {useVar s.art} \{\n\t\tr, ok = {s.art.name}({args})\n\t} else "
+    s!"if {useVar s.art} \{\n\t\tr, ok = {goName s.art.name}({args})\n\t} else "
   let b := base.art
   let all := b :: ss.map (·.art)
   let stack := all.foldl (fun n a => max n a.stack) 0
-  let note := s!"It runs the first of these implementations that its variable allows (`use_`), in \
-    the order of their registration file: " ++ ", ".intercalate ((ss ++ [base]).map (·.art.name)) ++
+  let note := s!"It runs the first of these implementations that its variable allows (`use…`), in \
+    the order of their registration file: " ++
+    ", ".intercalate ((ss ++ [base]).map (goName ·.art.name)) ++
     s!", and panics ({mxcsrCheckName}) if its stub did not run it: if MXCSR's control bits are \
     not the default."
   let doc := Rust.fullDoc.fullDocWith b s!"{b.name}_auto" stack [] [] (note :: Rust.residueDoc all)
-  String.join vars ++ s!"\n{goDoc doc}" ++
-  s!"func {b.name}_auto({stubText.decl base}) uint32 \{\n\tvar r uint32\n\tvar ok bool\n" ++
-    "\t" ++ String.join arms ++ s!"\{\n\t\tr, ok = {b.name}({args})\n\t}\n" ++
+  String.join vars ++ s!"\n{goDoc (autoName b) doc}" ++
+  s!"func {autoName b}({stubText.decl base}) uint32 \{\n\tvar r uint32\n\tvar ok bool\n" ++
+    "\t" ++ String.join arms ++ s!"\{\n\t\tr, ok = {goName b.name}({args})\n\t}\n" ++
     s!"\t{mxcsrCheckName}(ok)\n" ++
     "\treturn r\n}\n"
 
@@ -392,18 +424,17 @@ def featuresFile (fs : List String) : String :=
   header ++ "\npackage cpu\n\nimport \"golang.org/x/sys/cpu\"\n\nvar (\n" ++
     String.join (vs.map fun v => s!"\t{pad wv v} = cpu.X86.{(v.drop 3).toString}\n") ++ ")\n"
 
-/-- The exported name of the dispatcher of `n`: `n_auto` in camel case
-(`vg_ecdh_p384` gives `VgEcdhP384Auto`). -/
-def exportName (n : String) : String :=
-  String.join ((n.splitOn "_" ++ ["auto"]).map String.capitalize)
+/-- The exported name of the dispatcher of `b` (`autoName`, capitalized:
+`VgEcdhP384Auto`). -/
+def exportName (b : EmitArtifact) : String := (autoName b).capitalize
 
-/-- The module's `vg_amd64_export.go` of the package `pkg`, for its tests,
+/-- The module's `vg_export_amd64.go` of the package `pkg`, for its tests,
 which are outside it: a variable that exports the dispatcher of each base
 `bs` (`exportName`). -/
-def exportFile (pkg : String) (bs : List String) : String :=
-  let exportOf (n : String) : String :=
-    s!"\n// {exportName n} is {n}_auto, for the module's tests.\n" ++
-    s!"var {exportName n} = {n}_auto\n"
+def exportFile (pkg : String) (bs : List EmitArtifact) : String :=
+  let exportOf (b : EmitArtifact) : String :=
+    s!"\n// {exportName b} is {autoName b}, for the module's tests.\n" ++
+    s!"var {exportName b} = {autoName b}\n"
   header ++ "\n//go:build !purego\n\npackage " ++ pkg ++ "\n" ++ String.join (bs.map exportOf)
 
 /-- The generated text of the package `pkg`: `vg_amd64.s`, and
@@ -414,7 +445,7 @@ structure Output where
   go : Deps → String
   /-- The module's `cpu/vg_features.go` (`featuresFile`). -/
   features : String
-  /-- The module's `vg_amd64_export.go` of the package (`exportFile`). -/
+  /-- The module's `vg_export_amd64.go` of the package (`exportFile`). -/
   exports : String
 
 /-- The package `pkg` of the artifacts `as`, after the checks of every
@@ -455,7 +486,7 @@ def output (pkg : String) (as : List (Artifact X86_64Go.target)) :
   let go (d : Deps) := header ++ "\n//go:build !purego\n\npackage " ++ pkg ++ "\n\n" ++
     s!"import (\n{Deps.line d.cpu}\n{Deps.line d.impl}\n)\n" ++ body
   return { asm, go, features := featuresFile (dedup (stubs.flatMap (·.art.features)))
-           exports := exportFile pkg (fs.map (·.base.name)) }
+           exports := exportFile pkg (fs.map (·.base)) }
 
 /-- The generated files of the module `go/`, as paths relative to its
 directory `generated/`: the package `nistec`, whose dispatchers read the
@@ -463,7 +494,7 @@ CPU's features from the package `cpu` (`moduleDeps`), and that package's
 table of them. -/
 def Output.moduleFiles (o : Output) : List (String × String) :=
   [("nistec/vg_amd64.s", o.asm), ("nistec/vg_amd64.go", o.go moduleDeps),
-   ("nistec/vg_amd64_export.go", o.exports), ("cpu/vg_features.go", o.features)]
+   ("nistec/vg_export_amd64.go", o.exports), ("cpu/vg_features.go", o.features)]
 
 /-- The generated files of Go's `crypto/internal/fips140/nistec`, whose
 dispatchers read the CPU's features from the standard library (`stdDeps`). -/
