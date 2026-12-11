@@ -16,13 +16,13 @@ pub(crate) unsafe extern "C" fn vg_aes_ofb_core() {
 cbz x23, 20f
 21:
 .inst 0x91000260,0x91000281,0x910002a2,0xd2800023,0x91000304
-bl {vg_aes_encrypt_blocks}
+bl {vg_aes_encrypt_blocks_neon}
 .inst 0xf94002c9,0xf94002aa,0xca0a0129,0xf90002c9,0xf94006c9,0xf94006aa,0xca0a0129,0xf90006c9
 .inst 0x910042d6,0xd10006f7
 cbnz x23, 21b
 20:
 .inst 0xf9440b13,0xf9440f14,0xf9441315,0xf9441716,0xf9441b17,0xf9441f1e,0xf9442318,0xd65f03c0
 .p2align 6",
-        vg_aes_encrypt_blocks = sym crate::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
+        vg_aes_encrypt_blocks_neon = sym crate::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,
     )
 }

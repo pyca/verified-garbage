@@ -37,7 +37,7 @@ vg_cmac_aes_update:
 	add x3, x21, #0
 	movz x4, #1, lsl #0
 	add x5, x24, #0
-	bl {vg_aes_ctr32}
+	bl {vg_aes_ctr32_neon}
 	add x22, x22, #16
 	sub x23, x23, #1
 	cbnz x23, 21b

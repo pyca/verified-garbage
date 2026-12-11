@@ -44,7 +44,7 @@ def XorCallee.scalar : XorCallee :=
    ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
     [], []⟩⟩
 def XorCallee.neon : XorCallee :=
-  ⟨"vg_chacha20_xor_neon", Mixed8.xor false, "_neon", false, XorCallee.mixed8Clear⟩
+  ⟨"vg_chacha20_xor_neon", Mixed8.xor false, "", false, XorCallee.mixed8Clear⟩
 def XorCallee.sve2 : XorCallee :=
   ⟨"vg_chacha20_xor_sve2", Mixed8.xor true, "_sve2", true, XorCallee.mixed8Clear⟩
 

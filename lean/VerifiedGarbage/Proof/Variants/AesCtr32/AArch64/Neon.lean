@@ -44,7 +44,7 @@ def neon : Ctr32Impl where
   toOkW := by rw [Proof.Aes.ctr32ToAArch64With_2048]; exact Neon.ctr32ToN_correct
   toCtW := by rw [Proof.Aes.ctr32ToAArch64With_2048]; exact Neon.ctr32ToN_ct
   toKeepsV := by lit_decide
-  suffix := "_neon"
+  suffix := ""
   features := []
   scrub := by lit_decide
   toScrub := by lit_decide

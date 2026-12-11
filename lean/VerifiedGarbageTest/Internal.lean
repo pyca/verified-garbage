@@ -78,7 +78,7 @@ def internal : List String := ["vg_rc2_decrypt_block", "vg_rc2_encrypt_block", "
   "vg_rc2_encrypt_block = sym super::rc2::vg_rc2_encrypt_block::vg_rc2_encrypt_block,\n"
 #guard has (fileIn (filesOf (Artifacts.Aes.AArch64.artifacts ++ Artifacts.AesXts.AArch64.artifacts))
     "src/internal/vg_aes_xts_encrypt.rs")
-  "vg_aes_encrypt_blocks = sym crate::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,\n"
+  "vg_aes_encrypt_blocks_neon = sym crate::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,\n"
 #guard has (file "src/internal/vg_rc2_encrypt_block.rs")
   "#[unsafe(naked)]\npub(crate) unsafe extern \"C\" fn vg_rc2_encrypt_block() {\n"
 #guard !has (file "src/rc2.rs") "fn vg_rc2_encrypt_block"

@@ -148,7 +148,7 @@ theorem decryptAesC_verified :
 /-- `vg_aes_cbc_decrypt_neon`: the decryption in AdvSIMD registers, wiping
 `scratch`. -/
 def decryptNeon : Prog isa :=
-  wiped "vg_aes_cbc_decrypt_unwiped_neon" Impl.AesCbc.AArch64.Neon.decrypt
+  wiped "vg_aes_cbc_decrypt_unwiped" Impl.AesCbc.AArch64.Neon.decrypt
 
 theorem decryptNeon_verified :
     Verified target decryptNeon (wipedContract decPost (fun i => decide (i < 2176)) abi 32) :=
@@ -250,7 +250,7 @@ def CbcImpl.blocks (v : BlocksImpl) (h : v.enc.name ≠ "vg_aes_encrypt_blocks_a
 
 /-- The implementation in AdvSIMD registers: the encryption calling its
 blocks function, and its own decryption (`Impl.AesCbc.AArch64.Neon.decrypt`). -/
-def CbcImpl.neon (v : BlocksImpl) (h : v.enc.name ≠ "vg_aes_encrypt_blocks_aes") (hs : v.suffix = "_neon") :
+def CbcImpl.neon (v : BlocksImpl) (h : v.enc.name ≠ "vg_aes_encrypt_blocks_aes") (hs : v.suffix = "") :
     CbcImpl where
   suffix := v.suffix
   enc := Impl.AesCbc.AArch64.encrypt v.enc
