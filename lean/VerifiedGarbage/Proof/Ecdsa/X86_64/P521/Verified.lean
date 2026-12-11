@@ -34,12 +34,16 @@ public import VerifiedGarbage.Proof.Framework.ConstMem
 public import VerifiedGarbage.TCB.Sig
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.P521.Comb75
+public import VerifiedGarbage.Proof.P521.HComb6
+public import VerifiedGarbage.Proof.P521.HComb6Safe
+import VerifiedGarbage.Proof.Ecdsa.X86_64.MulBaseH
 import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Impl.Ecdsa.P521.X86_64
 meta import VerifiedGarbage.Proof.Framework.ConstMem
 meta import VerifiedGarbage.TCB.Sig
 meta import VerifiedGarbage.Proof.Weierstrass.TCombWords
 meta import VerifiedGarbage.Proof.P521.Comb75
+meta import VerifiedGarbage.Proof.P521.HComb6
 meta import VerifiedGarbage.Proof.Framework.Omega
 
 /-! ### `Ecdsa.X86_64.P521.Tables`, which this module and modules that import it used -/
@@ -111,6 +115,41 @@ theorem satMem_held : ∀ i < p521W.length,
   unfold satMem
   exact constMem_held _ _ (by rw [p521W_length]; omega_using [])
 
+/-! The signed comb's table (`p521s`, `Impl.P521.hcomb6`), as the comb's. -/
+
+open VG.Impl.Ecdsa.X86_64 (p521s p521h)
+
+/-- The words of the signed comb's table. -/
+abbrev p521sW : List (BitVec 64) := p521s.combWords p521h.d
+
+theorem p521s_combConsts : p521s.combConsts = [("VG_P521_HCOMB6", p521sW)] := rfl
+
+/-- The signed comb's table at the static `VG_P521_HCOMB6`, held, not
+wrapping around, and apart from the regions `wr`. -/
+def TblHeldS (s : State) (wr : List Region) : Prop :=
+  (∀ i < p521sW.length, s.mem.readW (s.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i)) 64 = p521sW.getD i 0) ∧
+  (s.syms "VG_P521_HCOMB6").toNat + 202752 ≤ 2 ^ 64 ∧
+  ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P521_HCOMB6", 202752⟩ r
+
+/-- `p521sW` has `44 · 32 · 18` words. -/
+theorem p521sW_length : p521sW.length = 25344 :=
+  (Proof.Weierstrass.tcombWords_length (n := p521s.n) (R := p521s.R) (p := p521s.C.p) (H := 32)
+    (tbl := Impl.P521.hcomb6) (Proof.Weierstrass.hamb_shape_of_check Proof.P521.hcomb6Checks).1
+    (Proof.Weierstrass.hamb_shape_of_check Proof.P521.hcomb6Checks).2).trans rfl
+
+/-- The table's region, `8 · 25344` bytes at the static's address. -/
+theorem p521s_constRegions (f : String → BitVec 64) :
+    Abi.constRegions f [("VG_P521_HCOMB6", p521sW)] = [⟨f "VG_P521_HCOMB6", 202752⟩] := by
+  rw [constRegions_single, p521sW_length]
+
+/-- The memory of the contracts' witnesses: the table at `0x100000`. -/
+@[irreducible] def satMemS : Mem := constMem 0x100000 p521sW
+
+theorem satMemS_held : ∀ i < p521sW.length,
+    satMemS.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = p521sW.getD i 0 := by
+  unfold satMemS
+  exact constMem_held _ _ (by rw [p521sW_length]; omega_using [])
+
 end VG.Proof.Ecdsa.X86_64.P521
 
 end
@@ -163,6 +202,26 @@ def signX86_64 : Contract X86_64.isa where
   pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
     s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧
     s₁.syms "VG_P521_COMB" = s₂.syms "VG_P521_COMB"
+
+/-- `signX86_64` with the signed comb's table at the static
+`VG_P521_HCOMB6`: the contract of `vg_ecdsa_p521_sign` (`p521s`). -/
+def signX86_64S : Contract X86_64.isa where
+  pre s :=
+    let out : Region := ⟨s.gpr .rdi, 132⟩
+    let d : Region := ⟨s.gpr .rsi, 66⟩
+    let digest : Region := ⟨s.gpr .rdx, 66⟩
+    let k : Region := ⟨s.gpr .rcx, 66⟩
+    let scratch : Region := ⟨s.gpr .r8, 8192⟩
+    let ret : Region := ⟨s.gpr .rsp, 8⟩
+    s.rd = [d, digest, k, ⟨s.syms "VG_P521_HCOMB6", 202752⟩] ∧ s.wr = [out, scratch] ∧
+      out.Disjoint scratch ∧ out.Disjoint d ∧ out.Disjoint digest ∧ out.Disjoint k ∧
+      d.Disjoint scratch ∧ digest.Disjoint scratch ∧ k.Disjoint scratch ∧
+      ret.Disjoint out ∧ ret.Disjoint scratch ∧
+      (s.gpr .rdi).toNat + 132 ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeldS s [out, scratch, ret]
+  post := signX86_64.post
+  pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
+    s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧
+    s₁.syms "VG_P521_HCOMB6" = s₂.syms "VG_P521_HCOMB6"
 
 end VG.Proof.Ecdsa.X86_64.P521
 
@@ -264,20 +323,112 @@ theorem pre_of {s : State} (h : signX86_64.pre s) : Pre p521 s := by
 theorem p521_mulBase : MulBaseOkI p521 :=
   ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
 
+/-! ## The signature: `p521s`, `[k]G` by the signed comb -/
+
+/-- A hash of `66` bytes drops its last 7 bits. -/
+theorem p521s_sh : p521s.sh = 7 := by
+  unfold Cfg.sh
+  rw [show Spec.Ecdsa.nBits p521s.C = 521 from p521_nBits]
+  rfl
+
+theorem p521s_ok (hI : InvSounds) : CfgOk p521s where
+  n0 := by decide
+  n10 := by decide
+  onG := Proof.P521.onCurve_G
+  p_odd := by decide +kernel
+  n_odd := by decide +kernel
+  p_lt := by decide +kernel
+  n_lt := by decide +kernel
+  p_ge := by decide +kernel
+  n_ge := by decide +kernel
+  p_lt_2n := by decide +kernel
+  minv_p := by decide +kernel
+  red_p := by decide +kernel
+  red_n := by decide +kernel
+  minv_n := by decide +kernel
+  len8 := by decide
+  len_lo := by decide
+  len_hi := by decide
+  n_len := by decide +kernel
+  n_bits := by decide +kernel
+  nbits_le := by decide
+  mask _ := ⟨by decide, by decide⟩
+  sh := by rw [p521s_sh]; decide
+  comb _ h := by cases h
+  inv _ := ⟨by decide, @hI _ _ (by
+    show IsPrime Spec.P521.curve.p
+    rw [show Spec.P521.curve.p =
+      6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151
+      by decide +kernel]
+    exact Proof.P521.prime_6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151),
+    InvOk.ofMod (by decide +kernel) (by decide +kernel)⟩
+  inv_n _ := ⟨@hI _ p521s.C.n_ne_zero Proof.P521.n_prime, InvOk.ofMod (by decide +kernel) (by decide +kernel)⟩
+  window_am3 := fun _ => by unfold AM3; decide +kernel
+  comb_am3 := fun _ h => by cases h
+  am3 := by unfold AM3; decide +kernel
+  even _ h := absurd h (by decide)
+
+theorem p521s_c0 : p521s.hcombC0 p521h.d p521h.s = Proof.P521.hc0 := by decide +kernel
+
+theorem p521s_N : p521s.hcombN p521h.d p521h.s = 528 := by decide +kernel
+
+theorem p521s_nc : p521s.hcombNc p521h.d p521h.s = 44 := by decide +kernel
+
+/-- What the proof of `vg_p521_mul_base` needs of the signed comb: none of its
+additions fails for any `k < n` (`Proof.P521.hcomb6Safe`), so it fixes no
+scalar. -/
+theorem p521s_hfacts (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) :
+    HCombJFacts p521s p521h (ptN Spec.P521.curve Proof.P521.hcomb6P) where
+  hamb := by rw [p521s_nc]; exact Proof.P521.hcomb6Ok hL
+  gtab := rfl
+  s2 := rfl
+  w := by decide
+  nc := by rw [p521s_nc]; decide
+  N := by decide +kernel
+  nlt := by decide +kernel
+  am3 := by unfold AM3; decide +kernel
+  ord := hO
+  fix f hf := absurd hf List.not_mem_nil
+  hsafe k hk _ := by
+    rw [p521s_c0, p521s_N, p521s_nc]
+    exact Proof.P521.hcomb6Safe hk
+
+theorem p521s_tbls (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) : CombTbls p521s := by
+  refine ⟨fun _ h => (by cases h), fun _ h => ?_⟩
+  cases h
+  exact ⟨_, p521s_hfacts hL hO⟩
+
+theorem preS_of {s : State} (h : signX86_64S.pre s) : Pre p521s s := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit, hdw⟩ := h
+  refine ⟨by rw [h1, p521s_combConsts, p521s_constRegions, show p521s.C.len = 66 from rfl]; simp only [
+    List.cons_append, List.nil_append], h2, h3, h4, h5, h6, h7, h8, h9, h12, h13, ?_⟩
+  rw [TblsHeld, p521s_combConsts]
+  refine ⟨fun c hc => ?_, fun t ht => ?_⟩
+  · simp only [List.mem_singleton] at hc; subst hc; exact held
+  · simp only [p521s_constRegions, List.mem_singleton] at ht; subst ht
+    refine ⟨fit, fun r hr => hdw r ?_⟩
+    rw [h2] at hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+    rcases hr with h | h <;> simp [h]
+
+/-- `[k]G` is a call of `vg_p521_mul_base`, by the signed comb, which calls
+the products of its additions. -/
+theorem p521s_mulBase : MulBaseOkI p521s :=
+  ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+
 /-- `InlineOkN`, calls nested two deep (`vg_p521_mul_base` calls the
 products), checked once for every theorem that needs it. -/
 theorem sign_inlineOk : signP521.InlineOkN 2 = true := by lit_decide
 
 /-- The signature inlined at every depth is the code the proofs run. -/
-theorem sign_inlineAll : signP521.inlineAll = signI p521 := by kernel_rfl
+theorem sign_inlineAll : signP521.inlineAll = signI p521s := by kernel_rfl
 
-theorem sign_x86 (hL : Law Spec.P521.curve)
-    (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
+theorem sign_x86 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
     (hI : InvSounds) (s : State)
-    (hs : signX86_64.pre s) :
-    ∃ t s', Exec isa signP521.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okI (c := p521) (p521_ok hI).toBaseCfgOk hL (p521_tbls hL hT) (pre_of hs)
-    p521_mulBase
+    (hs : signX86_64S.pre s) :
+    ∃ t s', Exec isa signP521.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
+  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okI (c := p521s) (p521s_ok hI).toBaseCfgOk hL (p521s_tbls hL hO) (preS_of hs)
+    p521s_mulBase
   rw [← sign_inlineAll] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signP521.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
@@ -304,11 +455,11 @@ theorem sign_x86 (hL : Law Spec.P521.curve)
 
 /-- Constant time by taint tracking, which follows the calls: `rsp` is
 public, as the return addresses they store are. -/
-theorem sign_ct : ConstantTime isa signX86_64.pre signX86_64.pub signP521 := by
-  obtain ⟨_, hc⟩ : ∃ h, ((taintSym ["VG_P521_COMB"]).check
+theorem sign_ct : ConstantTime isa signX86_64S.pre signX86_64S.pub signP521 := by
+  obtain ⟨_, hc⟩ : ∃ h, ((taintSym ["VG_P521_HCOMB6"]).check
       (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) signP521 h).isSome = true := by
-    taint_decide_sum [Proof.P521.X86_64.combGSum, Proof.P521.X86_64.invPSum]
-  refine VG.Taint.constantTime (A := taintSym ["VG_P521_COMB"])
+    taint_decide_sum [Proof.P521.X86_64.combH1Sum, Proof.P521.X86_64.combH0Sum, Proof.P521.X86_64.invPSumS]
+  refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB6"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) ?_ hc
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -327,13 +478,19 @@ theorem post_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX8
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 132) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
+/-- The output is apart from the calls' return addresses. -/
+theorem post_patchS (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64S.pre s)
+    (hc : Clear (holeN (s.gpr .rsp) 2) s) (hp : signX86_64S.post s b) :
+    signX86_64S.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+  have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 132) (by rw [hs.2.1]; simp) (by decide)
+  simpa only [signX86_64S, signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
+
 /-- The function with its calls, for a caller (RFC 6979's) that keeps its
 buffers off the 16 bytes below `rsp`. -/
-theorem sign_call_x86 (hL : Law Spec.P521.curve)
-    (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
-    (hI : InvSounds) (s : State) (hs : signX86_64.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
-    ∃ t s', Exec isa signP521 s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
-  ok_of_inlineAll (k := signX86_64) sign_inlineOk (by decide) (sign_x86 hL hT hI)
-    (fun s b hv u hs hc hp => post_patch s b hv u hs hc hp) s ⟨hs, hc⟩
+theorem sign_call_x86 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
+    (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
+    ∃ t s', Exec isa signP521 s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
+  ok_of_inlineAll (k := signX86_64S) sign_inlineOk (by decide) (sign_x86 hL hO hI)
+    (fun s b hv u hs hc hp => post_patchS s b hv u hs hc hp) s ⟨hs, hc⟩
 
 end VG.Proof.Ecdsa.X86_64.P521
