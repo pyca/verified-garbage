@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.X86.TCombJ
+public import VerifiedGarbage.Impl.Weierstrass.X86.TCombH
+public import VerifiedGarbage.Impl.Weierstrass.CombForm
 public import VerifiedGarbage.Impl.Weierstrass.X86.LadderP
 public import VerifiedGarbage.Impl.Weierstrass.X86.InvCfg
 public import VerifiedGarbage.Impl.Weierstrass.X86.ScalarPower
@@ -145,6 +147,9 @@ structure CombData where
   start : Nat × Nat
   tsym : String
   jac : Bool := true
+  /-- Hamburg's signed comb in two rounds (`Cfg.hcombCfg`), with no Booth's
+  digits: `tbl` is its `Cfg.hamNc w` tables. -/
+  ham : Bool := false
 
 /-- A curve as the code has it: `n` words, its parameters, the functions
 of its arithmetic modulo `p` and `n` (`SP`, `SN`), and an optional
@@ -225,6 +230,35 @@ def combCfg (d : CombData) : TCombCfg where
   F := c.SP
   ptr := combPtr
 
+/-- The combs of each of the two rounds of Hamburg's comb of `w` teeth: its
+`N = 2 w nc` bits are more than `k`'s `64 n`, so that `B = k + c₀ < 2^N` for
+any `k < 2^(64 n)` (`c₀ < 2^(N-1)`). -/
+def hamNc (w : Nat) : Nat := (64 * c.n + 2 * w) / (2 * w)
+
+/-- The bits of Hamburg's comb of `w` teeth. -/
+def hamN (w : Nat) : Nat := 2 * w * c.hamNc w
+
+/-- Where Hamburg's comb reads the bits of `B`: past the table of the bits of
+`n - 2`, ending at a multiple of four bytes. -/
+def hamBits (w : Nat) : Nat := bitsAt c.n 3 + (4 - c.hamN w % 4) % 4
+
+/-- Hamburg's comb, on the comb's layout, reading `B`'s bits at `hamBits`. -/
+def hcombCfg (d : CombData) : TCombCfg :=
+  { c.combCfg d with bits := c.hamBits d.w, kbytes := c.hamN d.w, J := 2 * c.hamNc d.w }
+
+/-- `c₀ = (2^N - 1 - n) / 2`. -/
+def hC0 (N : Nat) : Nat := (2 ^ N - 1 - c.C.n) / 2
+
+/-- The bits of `B = k + c₀` at `hamBits w`, from those of `k`: `c₀`'s (`n + 1`
+words in the working space) to `hamBits w`, then `k`'s added to its first `64 n`, and the
+carry to the rest. -/
+def hPrep (w : Nat) : Prog isa :=
+  .seq (.block (setConst (c.n + 1) (Mont.own c.n) (c.hC0 (c.hamN w)))) <|
+  .seq (bits (Mont.own c.n) (c.hamBits w) (8 * (c.n + 1))) <|
+  .seq (.block [.mov .ecx (.imm 0)]) <|
+  .seq (hadd (some (bitsAt c.n 0)) (c.hamBits w) (64 * c.n))
+    (hadd none (c.hamBits w + 64 * c.n) (c.hamN w - 64 * c.n))
+
 def combWords (d : CombData) : List (BitVec 64) := tcombWords c.n c.R c.C.p d.tbl
 
 /-- Whether the curve has the comb with Booth's digits and Jacobian additions. -/
@@ -245,10 +279,17 @@ def tableAddr : Prog isa :=
   | none => .block []
   | some d => .frame (.symPush .eax d.tsym) (.block []) (.pop .ecx 1)
 
+/-- The formulas of Hamburg's comb's additions, by the curve's `a`. -/
+def combForm : CombForm := CombForm.ofA c.C.p c.C.a
+
 /-- The curve's comb, with what its addition reads in `EM` (`b`, or `3b` for
-the complete addition): the code of `vg_<curve>_comb`. -/
+the complete addition; for Hamburg's comb, its form's `CombForm.b3`): the code
+of `vg_<curve>_comb`. Hamburg's comb first writes the bits of `B = k + c₀`
+(`hPrep`). -/
 def combBody (d : CombData) : Prog isa :=
-  if d.jac then .seq (.block (setConst c.n (c.sl EM) (c.mont c.C.b))) (c.combCfg d).combJ
+  if d.ham then .seq (.block (setConst c.n (c.sl EM) (c.mont (c.combForm.b3 c.C.b))))
+    (.seq (c.hPrep d.w) ((c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm))
+  else if d.jac then .seq (.block (setConst c.n (c.sl EM) (c.mont c.C.b))) (c.combCfg d).combJ
   else .seq (.block (setConst c.n (c.sl EM) (c.mont (3 * c.C.b)))) (c.combCfg d).comb
 
 /-- The name of the internal function of the curve's comb. -/

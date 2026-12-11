@@ -1006,7 +1006,7 @@ vg_ecdsa_brainpoolp224r1_sign_k:
 	str r4, [r12, #3420]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp224r1_point_add}
+	bl {vg_brainpoolp224r1_point_add_affine}
 	mov lr, r10
 	ldr r4, [r12, #3232]
 	str r4, [r12, #512]

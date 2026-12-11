@@ -917,7 +917,7 @@ vg_ecdsa_brainpoolp384r1_sign_k:
 	std %r4, 3104(%r3)
 	ld %r4, 872(%r3)
 	std %r4, 3112(%r3)
-	bl {vg_brainpoolp384r1_point_add}
+	bl {vg_brainpoolp384r1_point_add_affine}
 	ld %r4, 2832(%r3)
 	std %r4, 736(%r3)
 	ld %r4, 2840(%r3)
@@ -1347,7 +1347,7 @@ vg_ecdsa_brainpoolp384r1_sign_k:
 	std %r4, 3104(%r3)
 	ld %r4, 872(%r3)
 	std %r4, 3112(%r3)
-	bl {vg_brainpoolp384r1_point_add}
+	bl {vg_brainpoolp384r1_point_add_affine}
 	ld %r4, 2832(%r3)
 	std %r4, 736(%r3)
 	ld %r4, 2840(%r3)

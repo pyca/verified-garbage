@@ -2172,7 +2172,7 @@ ldr r4, [r12, #604]
 str r4, [r12, #3420]
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp224r1_point_add}
+bl {vg_brainpoolp224r1_point_add_affine}
 mov lr, r10
 ldr r4, [r12, #3232]
 str r4, [r12, #512]
@@ -3137,6 +3137,7 @@ bx lr",
         vg_brainpoolp224r1_add_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_add_mod_p::vg_brainpoolp224r1_add_mod_p,
         vg_brainpoolp224r1_sub_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_sub_mod_p::vg_brainpoolp224r1_sub_mod_p,
         vg_brainpoolp224r1_mul_mod_n = sym super::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_n::vg_brainpoolp224r1_mul_mod_n,
+        vg_brainpoolp224r1_point_add_affine = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_point_add_affine::vg_brainpoolp224r1_point_add_affine,
         vg_brainpoolp224r1_point_add = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_point_add::vg_brainpoolp224r1_point_add,
         vg_brainpoolp224r1_mul_public = sym super::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_mul_public::vg_brainpoolp224r1_mul_public,
         vg_brainpoolp224r1_sub_mod_n = sym super::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_sub_mod_n::vg_brainpoolp224r1_sub_mod_n,
@@ -5320,7 +5321,7 @@ ldr r4, [r12, #604]
 str r4, [r12, #3420]
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp224r1_point_add_umaal}
+bl {vg_brainpoolp224r1_point_add_affine_umaal}
 mov lr, r10
 ldr r4, [r12, #3232]
 str r4, [r12, #512]
@@ -6285,6 +6286,7 @@ bx lr",
         vg_brainpoolp224r1_add_mod_p_umaal = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_add_mod_p_umaal::vg_brainpoolp224r1_add_mod_p_umaal,
         vg_brainpoolp224r1_sub_mod_p_umaal = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_sub_mod_p_umaal::vg_brainpoolp224r1_sub_mod_p_umaal,
         vg_brainpoolp224r1_mul_mod_n_umaal = sym super::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_n_umaal::vg_brainpoolp224r1_mul_mod_n_umaal,
+        vg_brainpoolp224r1_point_add_affine_umaal = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_point_add_affine_umaal::vg_brainpoolp224r1_point_add_affine_umaal,
         vg_brainpoolp224r1_point_add_umaal = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_point_add_umaal::vg_brainpoolp224r1_point_add_umaal,
         vg_brainpoolp224r1_mul_public_umaal = sym super::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_mul_public_umaal::vg_brainpoolp224r1_mul_public_umaal,
         vg_brainpoolp224r1_sub_mod_n_umaal = sym super::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_sub_mod_n_umaal::vg_brainpoolp224r1_sub_mod_n_umaal,

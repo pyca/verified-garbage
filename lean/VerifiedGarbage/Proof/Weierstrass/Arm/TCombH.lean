@@ -482,7 +482,7 @@ theorem hentry_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Na
 theorem formOps_opsOk (f : CombForm) (aff : Bool) : OpsOk (f.ops aff sId pId qId oId) := by
   cases f <;> cases aff
   · exact rcbIds_opsOk
-  · exact rcbIds_opsOk
+  · exact ⟨by decide, by decide, by decide⟩
   · exact ⟨by decide, by decide, by decide⟩
   · exact ⟨by decide, by decide, by decide⟩
   · exact rcbIds_opsOk

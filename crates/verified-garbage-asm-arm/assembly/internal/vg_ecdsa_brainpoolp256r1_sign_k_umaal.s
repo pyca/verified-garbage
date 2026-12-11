@@ -870,7 +870,7 @@ vg_ecdsa_brainpoolp256r1_sign_k_umaal:
 	str r4, [r12, #3420]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp256r1_point_add_umaal}
+	bl {vg_brainpoolp256r1_point_add_affine_umaal}
 	mov lr, r10
 	ldr r4, [r12, #3232]
 	str r4, [r12, #512]

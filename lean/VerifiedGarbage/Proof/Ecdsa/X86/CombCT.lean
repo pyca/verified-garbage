@@ -205,7 +205,7 @@ theorem gMul_rel (hc : CfgOk p256Comb) (hC : Law p256Comb.C)
     (wf₁ : VG.X86.Taint.Wf (combτAt scratchSecond) s₀) (wf₂ : VG.X86.Taint.Wf (combτAt scratchSecond) t₀)
     (hw : s₀.wr = t₀.wr) (he : s₀.gpr .esp = t₀.gpr .esp) :
     RelCT isa (fun s t => s = s₀ ∧ t = t₀) (p256Comb.combBody p256d) (fun _ _ => True) := by
-  have ham3 := ((hT p256d rfl).2 rfl).2
+  have ham3 := (((hT p256d rfl).1 rfl).2 rfl).2
   have hout₂ : ∀ i < (p256Comb.combWords p256d).length, ∀ b < 8,
       size ≤ ofs base ((g₂ .eax).setWidth 64 + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
     rw [← hg]; exact hout
@@ -225,8 +225,8 @@ theorem gMul_rel (hc : CfgOk p256Comb) (hC : Law p256Comb.C)
   intro s t tr₁ tr₂ s' t' h e₁ e₂
   obtain ⟨_, ⟨K₁, S₁, M₁, T₁, _, _⟩, ⟨K₂, S₂, M₂, T₂, _, _⟩⟩ := h
   rw [← hg] at T₂
-  exact combCore_rel (tcombLay hc hd) hC ham3 hc.onG (tcombVals hc hC (hT p256d rfl).1) hc.p_lt
-    ((hT p256d rfl).2 rfl).1
+  exact combCore_rel (tcombLay hc hd) hC ham3 hc.onG (tcombVals hc hC ((hT p256d rfl).1 rfl).1) hc.p_lt
+    (((hT p256d rfl).1 rfl).2 rfl).1
     S₁ S₂ M₁ M₂ T₁ T₂
     (combWf_keep wf₁ K₁.wr (K₁.gpr _ (by decide)) (K₁.gpr _ (by decide)))
     (combWf_keep wf₂ K₂.wr (K₂.gpr _ (by decide)) (K₂.gpr _ (by decide)))

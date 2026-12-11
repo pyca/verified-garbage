@@ -41,6 +41,7 @@ def formName (S : Impl.Weierstrass.Mont.Modulus) (f : CombForm) (aff u : Bool) :
   | .m3, true => s!"vg_{S.curve}_point_a3_add_affine{if u then "_umaal" else ""}"
   | .m3, false => s!"vg_{S.curve}_point_a3_add{if u then "_umaal" else ""}"
   | .m0, true => Point.ptName S true false u
+  | .gen, true => s!"vg_{S.curve}_point_add_affine{if u then "_umaal" else ""}"
   | _, _ => Point.ptName S false false u
 
 /-- A call of it on the working space at `r12`, keeping `lr` in `r10`. -/

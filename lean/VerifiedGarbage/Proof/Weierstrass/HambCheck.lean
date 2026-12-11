@@ -133,6 +133,15 @@ theorem getD_mem' {α : Type} {l : List α} {j : Nat} {d : α} (h : j < l.length
 theorem zmul_one (P : Point C) : zmul 1 P = P := by
   rw [show (1 : Int) = ((1 : Nat) : Int) from rfl, zmul_natCast, mul_one_pt]
 
+/-- The checks give the tables' shape: `nc` tables of `2^(t-1)` entries. -/
+theorem hamb_shape_of_check {nc t s nb : Nat} {gh : Nat × Nat} {pw zs tbl : List (List (Nat × Nat))}
+    (h : hambChecks C nc t s nb gh pw zs tbl = true) :
+    tbl.length = nc ∧ ∀ c < nc, (tbl.getD c []).length = 2 ^ (t - 1) := by
+  simp only [hambChecks, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
+    decide_eq_true_eq, and_assoc] at h
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, hlen, hcombs⟩ := h
+  exact ⟨hlen, fun c hc => (hcombs c hc).1⟩
+
 /-- The checks give the facts the signed comb needs of its tables. -/
 theorem hambOk_of_check (hC : Law C) {nc t s nb : Nat} {gh : Nat × Nat} {pw zs tbl : List (List (Nat × Nat))}
     (h : hambChecks C nc t s nb gh pw zs tbl = true) : HambOk C (ptN C gh) nc t s tbl := by
