@@ -420,29 +420,6 @@ func vg_ec_p384_public_key_auto(out *[97]byte, d *[48]byte, scratch *[1024]uint6
 	return r
 }
 
-// vg_ec_p384_public_key_chosen is the implementation vg_ec_p384_public_key_auto runs.
-func vg_ec_p384_public_key_chosen() string {
-	if cpu.X86HasAVX && cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW && cpu.X86HasBMI2 && cpu.X86HasADX {
-		return "vg_ec_p384_public_key_ifma"
-	} else if cpu.X86HasAVX && cpu.X86HasAVX2 {
-		return "vg_ec_p384_public_key_avx2"
-	} else {
-		return "vg_ec_p384_public_key"
-	}
-}
-
-// vg_ec_p384_public_key_impls lists the implementations vg_ec_p384_public_key_auto may run on
-// this CPU, in its order, with their names, for tests.
-func vg_ec_p384_public_key_impls() (names []string, fs []func(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (uint32, bool)) {
-	if cpu.X86HasAVX && cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW && cpu.X86HasBMI2 && cpu.X86HasADX {
-		names, fs = append(names, "vg_ec_p384_public_key_ifma"), append(fs, vg_ec_p384_public_key_ifma)
-	}
-	if cpu.X86HasAVX && cpu.X86HasAVX2 {
-		names, fs = append(names, "vg_ec_p384_public_key_avx2"), append(fs, vg_ec_p384_public_key_avx2)
-	}
-	return append(names, "vg_ec_p384_public_key"), append(fs, vg_ec_p384_public_key)
-}
-
 // P-521 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (66 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
 //
 // Contract: `VG.Spec.EcKey.Instance.publicKeyContract`. Constant time: only the pointers may affect timing, not the private key.
@@ -471,29 +448,6 @@ func vg_ec_p521_public_key_auto(out *[133]byte, d *[66]byte, scratch *[1024]uint
 	}
 	vgCheckMXCSR(ok)
 	return r
-}
-
-// vg_ec_p521_public_key_chosen is the implementation vg_ec_p521_public_key_auto runs.
-func vg_ec_p521_public_key_chosen() string {
-	if cpu.X86HasAVX && cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX512IFMA && cpu.X86HasBMI2 && cpu.X86HasADX {
-		return "vg_ec_p521_public_key_ifma"
-	} else if cpu.X86HasAVX && cpu.X86HasAVX2 {
-		return "vg_ec_p521_public_key_avx2"
-	} else {
-		return "vg_ec_p521_public_key"
-	}
-}
-
-// vg_ec_p521_public_key_impls lists the implementations vg_ec_p521_public_key_auto may run on
-// this CPU, in its order, with their names, for tests.
-func vg_ec_p521_public_key_impls() (names []string, fs []func(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (uint32, bool)) {
-	if cpu.X86HasAVX && cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX512IFMA && cpu.X86HasBMI2 && cpu.X86HasADX {
-		names, fs = append(names, "vg_ec_p521_public_key_ifma"), append(fs, vg_ec_p521_public_key_ifma)
-	}
-	if cpu.X86HasAVX && cpu.X86HasAVX2 {
-		names, fs = append(names, "vg_ec_p521_public_key_avx2"), append(fs, vg_ec_p521_public_key_avx2)
-	}
-	return append(names, "vg_ec_p521_public_key"), append(fs, vg_ec_p521_public_key)
 }
 
 // ECDH over P-384 (the ECC CDH primitive of SP 800-56A §5.7.1.2): validates the peer's public key at `peer` (SP 800-56A §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, `04` then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve), and writes the x-coordinate of `dQ` (48 bytes, most significant first) for the private key `d` at `d` (48 bytes, most significant first) to `*out`, and returns 1; or writes zeros and returns 0 if `peer` is not a valid public key, `d` is not in `[1, n-1]`, or `dQ` is the point at infinity.
@@ -527,29 +481,6 @@ func vg_ecdh_p384_auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[102
 	return r
 }
 
-// vg_ecdh_p384_chosen is the implementation vg_ecdh_p384_auto runs.
-func vg_ecdh_p384_chosen() string {
-	if cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW {
-		return "vg_ecdh_p384_ifma"
-	} else if cpu.X86HasAVX2 && cpu.X86HasAVX {
-		return "vg_ecdh_p384_avx2"
-	} else {
-		return "vg_ecdh_p384"
-	}
-}
-
-// vg_ecdh_p384_impls lists the implementations vg_ecdh_p384_auto may run on
-// this CPU, in its order, with their names, for tests.
-func vg_ecdh_p384_impls() (names []string, fs []func(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (uint32, bool)) {
-	if cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW {
-		names, fs = append(names, "vg_ecdh_p384_ifma"), append(fs, vg_ecdh_p384_ifma)
-	}
-	if cpu.X86HasAVX2 && cpu.X86HasAVX {
-		names, fs = append(names, "vg_ecdh_p384_avx2"), append(fs, vg_ecdh_p384_avx2)
-	}
-	return append(names, "vg_ecdh_p384"), append(fs, vg_ecdh_p384)
-}
-
 // ECDH over P-521 (the ECC CDH primitive of SP 800-56A §5.7.1.2): validates the peer's public key at `peer` (SP 800-56A §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, `04` then `x` and `y` in 66 bytes each, most significant first, both below `p`, on the curve), and writes the x-coordinate of `dQ` (66 bytes, most significant first) for the private key `d` at `d` (66 bytes, most significant first) to `*out`, and returns 1; or writes zeros and returns 0 if `peer` is not a valid public key, `d` is not in `[1, n-1]`, or `dQ` is the point at infinity.
 //
 // Contract: `VG.Spec.Ecdh.Instance.exchangeContract`. Constant time but for the peer's public key: timing may depend on the pointers and the contents of `peer`, not on the private key.
@@ -579,29 +510,6 @@ func vg_ecdh_p521_auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[20
 	}
 	vgCheckMXCSR(ok)
 	return r
-}
-
-// vg_ecdh_p521_chosen is the implementation vg_ecdh_p521_auto runs.
-func vg_ecdh_p521_chosen() string {
-	if cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasBMI2 && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA {
-		return "vg_ecdh_p521_ifma"
-	} else if cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 {
-		return "vg_ecdh_p521_avx2"
-	} else {
-		return "vg_ecdh_p521"
-	}
-}
-
-// vg_ecdh_p521_impls lists the implementations vg_ecdh_p521_auto may run on
-// this CPU, in its order, with their names, for tests.
-func vg_ecdh_p521_impls() (names []string, fs []func(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (uint32, bool)) {
-	if cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasBMI2 && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA {
-		names, fs = append(names, "vg_ecdh_p521_ifma"), append(fs, vg_ecdh_p521_ifma)
-	}
-	if cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 {
-		names, fs = append(names, "vg_ecdh_p521_avx2"), append(fs, vg_ecdh_p521_avx2)
-	}
-	return append(names, "vg_ecdh_p521"), append(fs, vg_ecdh_p521)
 }
 
 // ECDSA signature verification over P-384 (FIPS 186-5 §6.4.2): whether the signature at `sig` (`r` then `s`, 48 bytes each, most significant first) of the hash at `digest` (`digest_len` bytes, the hash function's output, of any length; `e` is its leftmost 384 bits, or all of it if it is shorter) verifies with the public key at `public`, which must be a valid public key in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve; SP 800-56A §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is not valid.
@@ -635,29 +543,6 @@ func vg_ecdsa_p384_verify_auto(public *[97]byte, digest *byte, digest_len uint, 
 	return r
 }
 
-// vg_ecdsa_p384_verify_chosen is the implementation vg_ecdsa_p384_verify_auto runs.
-func vg_ecdsa_p384_verify_chosen() string {
-	if cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW {
-		return "vg_ecdsa_p384_verify_ifma"
-	} else if cpu.X86HasAVX2 && cpu.X86HasAVX {
-		return "vg_ecdsa_p384_verify_avx2"
-	} else {
-		return "vg_ecdsa_p384_verify"
-	}
-}
-
-// vg_ecdsa_p384_verify_impls lists the implementations vg_ecdsa_p384_verify_auto may run on
-// this CPU, in its order, with their names, for tests.
-func vg_ecdsa_p384_verify_impls() (names []string, fs []func(public *[97]byte, digest *byte, digest_len uint, sig *[96]byte, scratch *[1024]uint64) (uint32, bool)) {
-	if cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW {
-		names, fs = append(names, "vg_ecdsa_p384_verify_ifma"), append(fs, vg_ecdsa_p384_verify_ifma)
-	}
-	if cpu.X86HasAVX2 && cpu.X86HasAVX {
-		names, fs = append(names, "vg_ecdsa_p384_verify_avx2"), append(fs, vg_ecdsa_p384_verify_avx2)
-	}
-	return append(names, "vg_ecdsa_p384_verify"), append(fs, vg_ecdsa_p384_verify)
-}
-
 // ECDSA signature verification over P-521 (FIPS 186-5 §6.4.2): whether the signature at `sig` (`r` then `s`, 66 bytes each, most significant first) of the hash at `digest` (`digest_len` bytes, the hash function's output, of any length; `e` is its leftmost 521 bits, or all of it if it is shorter) verifies with the public key at `public`, which must be a valid public key in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first, both below `p`, on the curve; SP 800-56A §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is not valid.
 //
 // Contract: `VG.Spec.Ecdsa.Instance.verifyHashContract`. Every input is public: timing may depend on the pointers, `digest_len` and the contents of `public`, `digest` and `sig`.
@@ -687,29 +572,6 @@ func vg_ecdsa_p521_verify_auto(public *[133]byte, digest *byte, digest_len uint,
 	}
 	vgCheckMXCSR(ok)
 	return r
-}
-
-// vg_ecdsa_p521_verify_chosen is the implementation vg_ecdsa_p521_verify_auto runs.
-func vg_ecdsa_p521_verify_chosen() string {
-	if cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA {
-		return "vg_ecdsa_p521_verify_ifma"
-	} else if cpu.X86HasAVX && cpu.X86HasAVX2 {
-		return "vg_ecdsa_p521_verify_avx2"
-	} else {
-		return "vg_ecdsa_p521_verify"
-	}
-}
-
-// vg_ecdsa_p521_verify_impls lists the implementations vg_ecdsa_p521_verify_auto may run on
-// this CPU, in its order, with their names, for tests.
-func vg_ecdsa_p521_verify_impls() (names []string, fs []func(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) (uint32, bool)) {
-	if cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA {
-		names, fs = append(names, "vg_ecdsa_p521_verify_ifma"), append(fs, vg_ecdsa_p521_verify_ifma)
-	}
-	if cpu.X86HasAVX && cpu.X86HasAVX2 {
-		names, fs = append(names, "vg_ecdsa_p521_verify_avx2"), append(fs, vg_ecdsa_p521_verify_avx2)
-	}
-	return append(names, "vg_ecdsa_p521_verify"), append(fs, vg_ecdsa_p521_verify)
 }
 
 // vgCheckMXCSR panics unless ok: a stub returns ok false only if MXCSR's control

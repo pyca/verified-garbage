@@ -17,50 +17,30 @@ import (
 	"testing"
 )
 
-// The tests run every implementation of each function this CPU has, and its
-// dispatcher, on published vectors: SP 800-56A's ECC CDH primitive test
+// The tests run each function's dispatcher, and so, under each restriction
+// of VG_CPU_FEATURES (main_test.go), every implementation this CPU has, on
+// published vectors: SP 800-56A's ECC CDH primitive test
 // (vectors/nist-cavp/ecc-cdh/) and Wycheproof's, from the checkout that
 // WYCHEPROOF_ROOT names, as the Rust tests do.
 
 // root is the repository's root, from this package's directory.
 const root = "../.."
 
-type impl[F any] struct {
-	name string
-	f    F
-}
-
 type (
-	publicKeyFn = func(out, d []byte) (uint32, bool)
-	ecdhFn      = func(out, d, peer []byte) (uint32, bool)
-	verifyFn    = func(public, digest, sig []byte) (uint32, bool)
+	publicKeyFn = func(out, d []byte) uint32
+	ecdhFn      = func(out, d, peer []byte) uint32
+	verifyFn    = func(public, digest, sig []byte) uint32
 )
 
-// curve is one curve's functions, each as its implementations and then its
-// dispatcher, over slices of its lengths.
+// curve is one curve's functions, each its dispatcher over slices of its
+// lengths: the tests run each implementation through it, as VG_CPU_FEATURES
+// chooses (main_test.go).
 type curve struct {
 	name      string
 	size      int
-	publicKey []impl[publicKeyFn]
-	ecdh      []impl[ecdhFn]
-	verify    []impl[verifyFn]
-	chosen    []string
-	first     []string
-}
-
-// impls is each implementation this CPU has and the dispatcher; with -short
-// (under Intel SDE, which runs the code many times slower), only the first,
-// the one the CPU it presents adds, and the dispatcher, which runs it: the
-// others run natively, where VG_CPU_FEATURES chooses each.
-func impls[F, G any](names []string, fs []F, wrap func(F) G, auto G) []impl[G] {
-	var out []impl[G]
-	for i, f := range fs {
-		if i > 0 && testing.Short() {
-			break
-		}
-		out = append(out, impl[G]{names[i], wrap(f)})
-	}
-	return append(out, impl[G]{"auto", auto})
+	publicKey publicKeyFn
+	ecdh      ecdhFn
+	verify    verifyFn
 }
 
 func digestPtr(digest []byte) *byte {
@@ -71,84 +51,38 @@ func digestPtr(digest []byte) *byte {
 }
 
 func p384() curve {
-	type pk = func(*[97]byte, *[48]byte, *[1024]uint64) (uint32, bool)
-	type dh = func(*[48]byte, *[48]byte, *[97]byte, *[1024]uint64) (uint32, bool)
-	type vf = func(*[97]byte, *byte, uint, *[96]byte, *[1024]uint64) (uint32, bool)
-	pkNames, pkFs := vg_ec_p384_public_key_impls()
-	dhNames, dhFs := vg_ecdh_p384_impls()
-	vNames, vFs := vg_ecdsa_p384_verify_impls()
 	return curve{
 		name: "P-384", size: 48,
-		publicKey: impls(pkNames, pkFs, func(f pk) publicKeyFn {
-			return func(out, d []byte) (uint32, bool) {
-				var s [1024]uint64
-				return f((*[97]byte)(out), (*[48]byte)(d), &s)
-			}
-		}, func(out, d []byte) (uint32, bool) {
+		publicKey: func(out, d []byte) uint32 {
 			var s [1024]uint64
-			return vg_ec_p384_public_key_auto((*[97]byte)(out), (*[48]byte)(d), &s), true
-		}),
-		ecdh: impls(dhNames, dhFs, func(f dh) ecdhFn {
-			return func(out, d, peer []byte) (uint32, bool) {
-				var s [1024]uint64
-				return f((*[48]byte)(out), (*[48]byte)(d), (*[97]byte)(peer), &s)
-			}
-		}, func(out, d, peer []byte) (uint32, bool) {
+			return vg_ec_p384_public_key_auto((*[97]byte)(out), (*[48]byte)(d), &s)
+		},
+		ecdh: func(out, d, peer []byte) uint32 {
 			var s [1024]uint64
-			return vg_ecdh_p384_auto((*[48]byte)(out), (*[48]byte)(d), (*[97]byte)(peer), &s), true
-		}),
-		verify: impls(vNames, vFs, func(f vf) verifyFn {
-			return func(public, digest, sig []byte) (uint32, bool) {
-				var s [1024]uint64
-				return f((*[97]byte)(public), digestPtr(digest), uint(len(digest)), (*[96]byte)(sig), &s)
-			}
-		}, func(public, digest, sig []byte) (uint32, bool) {
+			return vg_ecdh_p384_auto((*[48]byte)(out), (*[48]byte)(d), (*[97]byte)(peer), &s)
+		},
+		verify: func(public, digest, sig []byte) uint32 {
 			var s [1024]uint64
-			return vg_ecdsa_p384_verify_auto((*[97]byte)(public), digestPtr(digest), uint(len(digest)), (*[96]byte)(sig), &s), true
-		}),
-		chosen: []string{vg_ec_p384_public_key_chosen(), vg_ecdh_p384_chosen(), vg_ecdsa_p384_verify_chosen()},
-		first:  []string{pkNames[0], dhNames[0], vNames[0]},
+			return vg_ecdsa_p384_verify_auto((*[97]byte)(public), digestPtr(digest), uint(len(digest)), (*[96]byte)(sig), &s)
+		},
 	}
 }
 
 func p521() curve {
-	type pk = func(*[133]byte, *[66]byte, *[1024]uint64) (uint32, bool)
-	type dh = func(*[66]byte, *[66]byte, *[133]byte, *[2048]uint64) (uint32, bool)
-	type vf = func(*[133]byte, *byte, uint, *[132]byte, *[2048]uint64) (uint32, bool)
-	pkNames, pkFs := vg_ec_p521_public_key_impls()
-	dhNames, dhFs := vg_ecdh_p521_impls()
-	vNames, vFs := vg_ecdsa_p521_verify_impls()
 	return curve{
 		name: "P-521", size: 66,
-		publicKey: impls(pkNames, pkFs, func(f pk) publicKeyFn {
-			return func(out, d []byte) (uint32, bool) {
-				var s [1024]uint64
-				return f((*[133]byte)(out), (*[66]byte)(d), &s)
-			}
-		}, func(out, d []byte) (uint32, bool) {
+		publicKey: func(out, d []byte) uint32 {
 			var s [1024]uint64
-			return vg_ec_p521_public_key_auto((*[133]byte)(out), (*[66]byte)(d), &s), true
-		}),
-		ecdh: impls(dhNames, dhFs, func(f dh) ecdhFn {
-			return func(out, d, peer []byte) (uint32, bool) {
-				var s [2048]uint64
-				return f((*[66]byte)(out), (*[66]byte)(d), (*[133]byte)(peer), &s)
-			}
-		}, func(out, d, peer []byte) (uint32, bool) {
+			return vg_ec_p521_public_key_auto((*[133]byte)(out), (*[66]byte)(d), &s)
+		},
+		ecdh: func(out, d, peer []byte) uint32 {
 			var s [2048]uint64
-			return vg_ecdh_p521_auto((*[66]byte)(out), (*[66]byte)(d), (*[133]byte)(peer), &s), true
-		}),
-		verify: impls(vNames, vFs, func(f vf) verifyFn {
-			return func(public, digest, sig []byte) (uint32, bool) {
-				var s [2048]uint64
-				return f((*[133]byte)(public), digestPtr(digest), uint(len(digest)), (*[132]byte)(sig), &s)
-			}
-		}, func(public, digest, sig []byte) (uint32, bool) {
+			return vg_ecdh_p521_auto((*[66]byte)(out), (*[66]byte)(d), (*[133]byte)(peer), &s)
+		},
+		verify: func(public, digest, sig []byte) uint32 {
 			var s [2048]uint64
-			return vg_ecdsa_p521_verify_auto((*[133]byte)(public), digestPtr(digest), uint(len(digest)), (*[132]byte)(sig), &s), true
-		}),
-		chosen: []string{vg_ec_p521_public_key_chosen(), vg_ecdh_p521_chosen(), vg_ecdsa_p521_verify_chosen()},
-		first:  []string{pkNames[0], dhNames[0], vNames[0]},
+			return vg_ecdsa_p521_verify_auto((*[133]byte)(public), digestPtr(digest), uint(len(digest)), (*[132]byte)(sig), &s)
+		},
 	}
 }
 
@@ -223,49 +157,21 @@ func cdhVectors(t testing.TB, name string, size int) []cdhVector {
 	return vs
 }
 
-// TestChosen checks that each dispatcher runs the first implementation this
-// CPU has, and logs it and the implementations the tests run.
-func TestChosen(t *testing.T) {
-	for _, c := range curves() {
-		var run []string
-		for _, im := range c.publicKey {
-			run = append(run, "public key "+im.name)
-		}
-		for _, im := range c.ecdh {
-			run = append(run, "ecdh "+im.name)
-		}
-		for _, im := range c.verify {
-			run = append(run, "verify "+im.name)
-		}
-		t.Logf("%s: the tests run %s", c.name, strings.Join(run, ", "))
-		for i, n := range c.chosen {
-			t.Logf("%s: the dispatcher runs %s", c.name, n)
-			if n != c.first[i] {
-				t.Errorf("%s: the dispatcher runs %s, not %s", c.name, n, c.first[i])
-			}
-		}
-	}
-}
-
 // TestCDH checks every implementation on the CDH vectors: each private key's
 // public key, and its shared secret with the peer's (and its own) public key.
 func TestCDH(t *testing.T) {
 	for _, c := range curves() {
 		for _, v := range cdhVectors(t, c.name, c.size) {
-			for _, im := range c.publicKey {
-				out := make([]byte, 1+2*c.size)
-				if r, ok := im.f(out, v.d); !ok || r != 1 || !bytes.Equal(out, v.q) {
-					t.Errorf("%s public key %s: %d %v %x, want %x", c.name, im.name, r, ok, out, v.q)
-				}
+			out := make([]byte, 1+2*c.size)
+			if r := c.publicKey(out, v.d); r != 1 || !bytes.Equal(out, v.q) {
+				t.Errorf("%s public key: %d %x, want %x", c.name, r, out, v.q)
 			}
-			for _, im := range c.ecdh {
-				out := make([]byte, c.size)
-				if r, ok := im.f(out, v.d, v.peer); !ok || r != 1 || !bytes.Equal(out, v.z) {
-					t.Errorf("%s ecdh %s: %d %v %x, want %x", c.name, im.name, r, ok, out, v.z)
-				}
-				if r, ok := im.f(out, v.d, v.q); !ok || r != 1 {
-					t.Errorf("%s ecdh %s with its own key: %d %v", c.name, im.name, r, ok)
-				}
+			out = make([]byte, c.size)
+			if r := c.ecdh(out, v.d, v.peer); r != 1 || !bytes.Equal(out, v.z) {
+				t.Errorf("%s ecdh: %d %x, want %x", c.name, r, out, v.z)
+			}
+			if r := c.ecdh(out, v.d, v.q); r != 1 {
+				t.Errorf("%s ecdh with its own key: %d", c.name, r)
 			}
 		}
 	}
@@ -278,17 +184,13 @@ func TestInvalidScalar(t *testing.T) {
 		v := cdhVectors(t, c.name, c.size)[0]
 		for _, fill := range []byte{0, 0xff} {
 			d := bytes.Repeat([]byte{fill}, c.size)
-			for _, im := range c.publicKey {
-				out := bytes.Repeat([]byte{0xaa}, 1+2*c.size)
-				if r, ok := im.f(out, d); !ok || r != 0 {
-					t.Errorf("%s public key %s of %x…: %d %v", c.name, im.name, fill, r, ok)
-				}
+			out := bytes.Repeat([]byte{0xaa}, 1+2*c.size)
+			if r := c.publicKey(out, d); r != 0 {
+				t.Errorf("%s public key of %x…: %d", c.name, fill, r)
 			}
-			for _, im := range c.ecdh {
-				out := bytes.Repeat([]byte{0xaa}, c.size)
-				if r, ok := im.f(out, d, v.peer); !ok || r != 0 || !bytes.Equal(out, make([]byte, c.size)) {
-					t.Errorf("%s ecdh %s of %x…: %d %v %x", c.name, im.name, fill, r, ok, out)
-				}
+			out = bytes.Repeat([]byte{0xaa}, c.size)
+			if r := c.ecdh(out, d, v.peer); r != 0 || !bytes.Equal(out, make([]byte, c.size)) {
+				t.Errorf("%s ecdh of %x…: %d %x", c.name, fill, r, out)
 			}
 		}
 	}
@@ -360,17 +262,13 @@ func TestWycheproofECDH(t *testing.T) {
 					}
 					continue
 				}
-				for _, im := range c.ecdh {
-					out := bytes.Repeat([]byte{0xaa}, c.size)
-					r, ok := im.f(out, d, tc.Public)
-					switch {
-					case !ok:
-						t.Errorf("%s ecdh %s tcId %d: MXCSR", c.name, im.name, tc.TcID)
-					case tc.Result == "valid" && (r != 1 || !bytes.Equal(out, tc.Shared)):
-						t.Errorf("%s ecdh %s tcId %d: %d %x, want %x", c.name, im.name, tc.TcID, r, out, tc.Shared)
-					case tc.Result != "valid" && (r != 0 || !bytes.Equal(out, make([]byte, c.size))):
-						t.Errorf("%s ecdh %s tcId %d: %d %x, want refused", c.name, im.name, tc.TcID, r, out)
-					}
+				out := bytes.Repeat([]byte{0xaa}, c.size)
+				r := c.ecdh(out, d, tc.Public)
+				switch {
+				case tc.Result == "valid" && (r != 1 || !bytes.Equal(out, tc.Shared)):
+					t.Errorf("%s ecdh tcId %d: %d %x, want %x", c.name, tc.TcID, r, out, tc.Shared)
+				case tc.Result != "valid" && (r != 0 || !bytes.Equal(out, make([]byte, c.size))):
+					t.Errorf("%s ecdh tcId %d: %d %x, want refused", c.name, tc.TcID, r, out)
 				}
 				if tc.Result == "valid" {
 					valid++
@@ -431,15 +329,12 @@ func TestWycheproofECDSA(t *testing.T) {
 				h := tf.hash()
 				h.Write(tc.Msg)
 				digest := h.Sum(nil)
-				for _, im := range c.verify {
-					r, ok := im.f(g.PublicKey.Uncompressed, digest, tc.Sig)
-					want := uint32(0)
-					if tc.Result == "valid" {
-						want = 1
-					}
-					if !ok || r != want {
-						t.Errorf("%s verify %s tcId %d (%s): %d %v", tf.file, im.name, tc.TcID, tc.Result, r, ok)
-					}
+				want := uint32(0)
+				if tc.Result == "valid" {
+					want = 1
+				}
+				if r := c.verify(g.PublicKey.Uncompressed, digest, tc.Sig); r != want {
+					t.Errorf("%s verify tcId %d (%s): %d", tf.file, tc.TcID, tc.Result, r)
 				}
 				if tc.Result == "valid" {
 					valid++
@@ -458,7 +353,7 @@ func TestWycheproofECDSA(t *testing.T) {
 // that the garbage collector and the scheduler may run around it, and that
 // it runs at any depth of a goroutine's stack.
 
-// run is one implementation of one function on a CDH vector, with its
+// run is one function on a CDH vector, with its
 // scratch buffer on the goroutine's stack, or why it failed.
 type run struct {
 	name string
@@ -469,24 +364,19 @@ func runs(t testing.TB) []run {
 	var rs []run
 	for _, c := range curves() {
 		v := cdhVectors(t, c.name, c.size)[0]
-		for _, im := range c.publicKey {
-			rs = append(rs, run{c.name + " public key " + im.name, func() string {
-				out := make([]byte, 1+2*c.size)
-				if r, ok := im.f(out, v.d); !ok || r != 1 || !bytes.Equal(out, v.q) {
-					return "wrong public key"
-				}
-				return ""
-			}})
-		}
-		for _, im := range c.ecdh {
-			rs = append(rs, run{c.name + " ecdh " + im.name, func() string {
-				out := make([]byte, c.size)
-				if r, ok := im.f(out, v.d, v.peer); !ok || r != 1 || !bytes.Equal(out, v.z) {
-					return "wrong shared secret"
-				}
-				return ""
-			}})
-		}
+		rs = append(rs, run{c.name + " public key", func() string {
+			out := make([]byte, 1+2*c.size)
+			if r := c.publicKey(out, v.d); r != 1 || !bytes.Equal(out, v.q) {
+				return "wrong public key"
+			}
+			return ""
+		}}, run{c.name + " ecdh", func() string {
+			out := make([]byte, c.size)
+			if r := c.ecdh(out, v.d, v.peer); r != 1 || !bytes.Equal(out, v.z) {
+				return "wrong shared secret"
+			}
+			return ""
+		}})
 	}
 	return rs
 }
