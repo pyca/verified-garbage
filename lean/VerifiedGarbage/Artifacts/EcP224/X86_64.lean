@@ -7,7 +7,6 @@ public import VerifiedGarbage.Spec.EcKey.P224
 public import VerifiedGarbage.Spec.EcKey.Validate
 import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
-import VerifiedGarbage.Proof.P224.Comb7
 import VerifiedGarbage.Impl.EcKey.P224.X86_64
 import VerifiedGarbage.Proof.EcKey.X86_64.P224.Verified
 import VerifiedGarbage.Proof.EcKey.X86_64.P224.Lit
@@ -104,7 +103,7 @@ public def artifacts : List (Artifact X86_64.target) :=
   [
     Spec.EcKey.P224.publicKeyApi.artifact X86_64.target
     { code := Impl.EcKey.X86_64.Fn.publicKeyP224
-      verified := Proof.EcKey.X86_64.P224.publicKey_scrubbed hasLaw.law (Proof.P224.combOk7 hasLaw.law) hasLaw.inv
+      verified := Proof.EcKey.X86_64.P224.publicKey_scrubbed hasLaw.law hasLaw.inv
       spSafe := Proof.EcKey.X86_64.P224.publicKey_spSafe }] ++
   Validate.artifacts
 

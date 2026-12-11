@@ -140,7 +140,7 @@ theorem joint_fixed_checks : JointFixedChecks publicJointF := by
   refine ⟨?_,?_,nafMixedJac_checks,joint_cached_checks.copy⟩
   · exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi,.rbx])
       (fun _ _ _ _ h => h) (by taint_decide)
-  · exact VG.Taint.constantTime (A:=taintSym ["VG_P224_COMB"]) (Taint.ofRegs [.rdi,.r8])
+  · exact VG.Taint.constantTime (A:=taintSym ["VG_P224_GTAB"]) (Taint.ofRegs [.rdi,.r8])
       (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem nafCacheTable_ct : ScratchCT (Joint.cacheCode publicJointF).inline :=

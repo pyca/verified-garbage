@@ -88,12 +88,12 @@ open VG.Proof.HmacTable.X86_64 (tables names)
 
 def artifactsFor (vs : List Proof.Pbkdf2.Md.X86_64.MdHash)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) : List (Artifact X86_64.target) :=
-  if hv : OK vs ∧ "VG_P224_COMB" ∉ names vs then [
+  if hv : OK vs ∧ "VG_P224_HCOMB" ∉ names vs then [
     Spec.Ecdsa.Rfc6979.Curves.p224SignApi.artifact X86_64.target
       { tables := [("hmac", tables vs)]
-        code := Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p224 hasLaw.law (Proof.P224.combOk7 hasLaw.law) hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs)
-        verified := Proof.Ecdsa.Rfc6979.X86_64.p224T_scrubbed hasLaw.law (Proof.P224.combOk7 hasLaw.law) hasLaw.inv vs hv hu
-        spSafe := Proof.Ecdsa.Rfc6979.X86_64.p224T_spSafe hasLaw.law (Proof.P224.combOk7 hasLaw.law) hasLaw.inv vs }]
+        code := Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p224 hasLaw.law hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs)
+        verified := Proof.Ecdsa.Rfc6979.X86_64.p224T_scrubbed hasLaw.law hasLaw.inv vs hv hu
+        spSafe := Proof.Ecdsa.Rfc6979.X86_64.p224T_spSafe hasLaw.law hasLaw.inv vs }]
   else []
 
 def artifacts : List (Artifact X86_64.target) :=
@@ -108,7 +108,7 @@ open VG.Proof.P224.X86_64 (hasLaw)
 public def artifacts : List (Artifact X86_64.target) := [
   Spec.Ecdsa.P224.verifyHashApi.artifact X86_64.target
     { code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P224.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP224 112
-      verified := Proof.Ecdsa.Verify.X86_64.P224.verifyHash_scrubbed hasLaw.law (Proof.P224.combOk7 hasLaw.law) hasLaw.inv
+      verified := Proof.Ecdsa.Verify.X86_64.P224.verifyHash_scrubbed hasLaw.law (Proof.P224.combOk7x1 hasLaw.law) hasLaw.inv
       spSafe := Proof.Ecdsa.Verify.X86_64.P224.verifyHash_spSafe }] ++
   Rfc6979.artifacts
 

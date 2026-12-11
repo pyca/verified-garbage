@@ -17,12 +17,15 @@ bits are the teeth. With `s` rounds, each after a doubling, the tables
 cover a `1 / s` of the scalar's bits each: `s` times fewer than a comb of
 `w`-bit digits and no doublings, for `s - 1` doublings.
 
-The entry, selected and negated, is added to `A` with `a R mod p` in `S.a`
-and `3 b R mod p` in the slot of `-y` (`neg`), which the negation has
-finished with, set at each addition (`b3`, a constant). The addition is a
-call of `fn`, whose code the window method of the curve's verification
-calls too (`WinCfg.stepA`), or inline. The doubling is the same addition
-of `A` to itself (`dblH`).
+The entry, selected and negated, is added to `A` by the comb's addition
+(`D = A + E`), and `A` doubled by its doubling, the same kind of code of `A`
+and a copy of it (`dblH`), both the caller's. For any `a`, the addition is
+`genAdd`, with `a R mod p` in `S.a` and `3 b R mod p` in the slot of `-y`
+(`neg`), which the negation has finished with, set at each addition (`b3`, a
+constant): a call of `fn`, whose code the window method of the curve's
+verification calls too (`WinCfg.stepA`), or inline, and the doubling the
+same addition. For `a = -3`, an entry's `Z` being one, it may be the mixed
+addition (`Impl/Ecdsa/X86_64.lean`'s `Cfg.gMulM3`).
 -/
 
 @[expose] public section
@@ -95,24 +98,25 @@ def hnegY (s i : Nat) : List Instr :=
   Mont.X86_64.sub K.M K.neg K.zero K.E.y ++ K.hsignMask s i ++ sel K.M.n K.E.y K.E.y K.neg
 
 /-- Comb `rbx - 1` of round `i` (with `rbx` counting down): its entry,
-negated if its top tooth is clear, added to `A` by `genAdd`. -/
-def stepH (s i b3 : Nat) (fn : Option String) : Prog isa :=
+negated if its top tooth is clear, added to `A` by `add` (`D = A + E`, `E` an
+entry, whose `Z` is one, so that `add` may be a mixed addition), then `A = D`. -/
+def stepH (s i : Nat) (add : Prog isa) : Prog isa :=
   .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.hdigit s i)) <|
   .seq K.selectL <|
   .seq (.block (K.hnegY s i)) <|
-  .seq (K.genAdd b3 fn) <|
+  .seq add <|
   .block (copyPt K.M.n K.A K.D ++ [.alu .test .rbx (.reg .rbx)])
 
-/-- `A = 2 A`, by `genAdd` of `A` to itself. -/
-def dblH (b3 : Nat) (fn : Option String) : Prog isa :=
-  .seq (.block (copyPt K.M.n K.E K.A)) <| .seq (K.genAdd b3 fn) <| .block (copyPt K.M.n K.A K.D)
+/-- `A = 2 A`, by `dbl` (`D = A + E`) of `A` to itself (copied to `E`), then `A = D`. -/
+def dblH (dbl : Prog isa) : Prog isa :=
+  .seq (.block (copyPt K.M.n K.E K.A)) <| .seq dbl <| .block (copyPt K.M.n K.A K.D)
 
 /-- The rounds `i - 1` down to `0`, each after a doubling: the `J / s` combs
 of the round from the last down (`stepH`). -/
-def roundsH (s b3 : Nat) (fn : Option String) : Nat → Prog isa
+def roundsH (s : Nat) (add dbl : Prog isa) : Nat → Prog isa
   | 0 => .block []
-  | i + 1 => .seq (K.dblH b3 fn) <| .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s)))]) <|
-      .seq (.loop (K.stepH s i b3 fn) .ne) (roundsH s b3 fn i)
+  | i + 1 => .seq (K.dblH dbl) <| .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s)))]) <|
+      .seq (.loop (K.stepH s i add) .ne) (roundsH s add dbl i)
 
 /-- The signed comb (Hamburg's): `[k]G` into `A`, from the bits of
 `B = k + c₀` at `bits` (`c₀ = (2^N - 1 - n) / 2` for `N = w J` bits, the
@@ -120,12 +124,13 @@ caller's), by `J / s` combs of `w` teeth `s` bits apart in `s` rounds: in
 round `i`, comb `c`'s teeth are bits `w s c + i + j s`, each a signed bit
 `±1`, the top tooth the sign, and the table of comb `c` holds the `H`
 points of the top tooth set. `A` is the entry of the last comb of round
-`s - 1`, then the others are added, from the last down (`stepH`), and each
-later round adds its combs' entries to `A` doubled (`roundsH`). -/
-def combH (s b3 : Nat) (fn : Option String) : Prog isa :=
+`s - 1`, then the others are added by `add`, from the last down (`stepH`),
+and each later round adds its combs' entries to `A` doubled by `dbl`
+(`roundsH`). -/
+def combH (s : Nat) (add dbl : Prog isa) : Prog isa :=
   .seq (.block ([.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s - 1)))] ++ K.hdigit s (s - 1))) <|
   .seq K.selectL <|
   .seq (.block (K.hnegY s (s - 1) ++ copyPt K.M.n K.A K.E)) <|
-  .seq (.loop (K.stepH s (s - 1) b3 fn) .ne) (K.roundsH s b3 fn (s - 1))
+  .seq (.loop (K.stepH s (s - 1) add) .ne) (K.roundsH s add dbl (s - 1))
 
 end VG.Impl.Weierstrass.X86_64.TCombCfg

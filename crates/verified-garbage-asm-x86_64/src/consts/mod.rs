@@ -107,8 +107,12 @@ mod vg_mlkem_zetas_avx512;
 pub use vg_mlkem_zetas_avx512::VG_MLKEM_ZETAS_AVX512;
 
 #[rustfmt::skip]
-mod vg_p224_comb;
-pub use vg_p224_comb::VG_P224_COMB;
+mod vg_p224_gtab;
+pub use vg_p224_gtab::VG_P224_GTAB;
+
+#[rustfmt::skip]
+mod vg_p224_hcomb;
+pub use vg_p224_hcomb::VG_P224_HCOMB;
 
 #[rustfmt::skip]
 mod vg_p256_comb;

@@ -1,5 +1,9 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+import VerifiedGarbage.Proof.Framework.KernelRfl
+meta import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
@@ -45,7 +49,7 @@ The facts of `Spec.EcKey.P224.inst.publicKeyContract` for x86-64, under the
 calling convention with the comb's tables (`Abi.withConsts p224.combConsts`),
 by name: `vg_ec_p224_public_key(out = rdi, d = rsi, scratch = rdx)`, the
 result in `eax`, and the tables at the address of the static
-`VG_P224_COMB`.
+`VG_P224_HCOMB`.
 -/
 
 @[expose] public section
@@ -66,7 +70,7 @@ def pkX86_64 : Contract X86_64.isa where
     let d : Region := ⟨s.gpr .rsi, 28⟩
     let scratch : Region := ⟨s.gpr .rdx, 8192⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    s.rd = [d, ⟨s.syms "VG_P224_COMB", 8 * p224W.length⟩] ∧ s.wr = [out, scratch] ∧
+    s.rd = [d, ⟨s.syms "VG_P224_HCOMB", 8 * p224W.length⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ d.Disjoint scratch ∧
       ret.Disjoint out ∧ ret.Disjoint scratch ∧
       (s.gpr .rdi).toNat + 57 ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeld s [out, scratch, ret]
@@ -75,7 +79,7 @@ def pkX86_64 : Contract X86_64.isa where
     | some (.affine x y) => (s'.gpr .rax).setWidth 32 = 1 ∧ bytesAt s'.mem (s.gpr .rdi) 57 = encodePoint (.affine x y)
     | _ => (s'.gpr .rax).setWidth 32 = 0 ∧ bytesAt s'.mem (s.gpr .rdi) 57 = List.replicate 57 0
   pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
-    s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.syms "VG_P224_COMB" = s₂.syms "VG_P224_COMB"
+    s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.syms "VG_P224_HCOMB" = s₂.syms "VG_P224_HCOMB"
 
 /-- A state satisfying the precondition. -/
 def satState : State where
@@ -87,13 +91,13 @@ def satState : State where
   sf := none
   of := none
   mem := satMem
-  rd := [⟨0x2000, 28⟩, ⟨0x100000, 151552⟩]
+  rd := [⟨0x2000, 28⟩, ⟨0x100000, 65536⟩]
   wr := [⟨0x1000, 57⟩, ⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
 theorem spec_pre {s : State}
-    (hrd : s.rd = [⟨s.gpr .rsi, 28⟩, ⟨s.syms "VG_P224_COMB", 8 * p224W.length⟩])
+    (hrd : s.rd = [⟨s.gpr .rsi, 28⟩, ⟨s.syms "VG_P224_HCOMB", 8 * p224W.length⟩])
     (hw : s.wr = [⟨s.gpr .rdi, 57⟩, ⟨s.gpr .rdx, 8192⟩])
     (h1 : Region.Disjoint ⟨s.gpr .rdi, 57⟩ ⟨s.gpr .rsi, 28⟩)
     (h2 : Region.Disjoint ⟨s.gpr .rdi, 57⟩ ⟨s.gpr .rdx, 8192⟩)
@@ -103,7 +107,7 @@ theorem spec_pre {s : State}
     (f0 : (s.gpr .rdi).toNat + 57 ≤ 2 ^ 64) (f1 : (s.gpr .rsi).toNat + 28 ≤ 2 ^ 64)
     (f2 : (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64)
     (ht : TblHeld s [⟨s.gpr .rdi, 57⟩, ⟨s.gpr .rdx, 8192⟩, ⟨s.gpr .rsp, 8⟩])
-    (hal : (s.syms "VG_P224_COMB").toNat % 64 = 0) :
+    (hal : (s.syms "VG_P224_HCOMB").toNat % 64 = 0) :
     (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts)).pre s := by
   sig_pre [Spec.EcKey.P224.inst, Spec.EcKey.Instance.publicKeyContract,
     Spec.EcKey.Instance.publicKeySig, Spec.P224.curve, Spec.EcKey.scratchWords, X86_64.abi,
@@ -116,7 +120,7 @@ theorem spec_pre {s : State}
 theorem sat_spec : (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts)).pre
     satState := by
   have hl := p224W_length
-  have held : ∀ i < p224W.length, satState.mem.readW (satState.syms "VG_P224_COMB" +
+  have held : ∀ i < p224W.length, satState.mem.readW (satState.syms "VG_P224_HCOMB" +
       BitVec.ofNat 64 (8 * i)) 64 = p224W.getD i 0 := satMem_held
   refine spec_pre (by rw [hl]; rfl) rfl (Region.disjoint_of_sep (by decide))
     (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide))
@@ -168,9 +172,8 @@ end
 # P-224 public keys on x86-64: `Verified`
 
 P-224 is a curve the proof supports (`p224_ok`, and `Law` for its group law,
-its comb's tables and `InvSounds` for its inversions, which the
-registration file supplies: `Proof.P224.law`, `Proof.P224.combOk7` and the
-variant's `inv`), so `publicKey_ok` gives the
+its signed comb's tables and `InvSounds` for its inversions, which the
+registration file supplies: `Proof.P224.law` and the variant's `inv`), so `publicKey_ok` gives the
 contract's postcondition; the callee-saved registers are restored, `rsp` is
 never written, and every store is to `out` or `scratch`, which the return
 address is apart from (`abiPreserved`). Constant time by taint tracking with
@@ -212,31 +215,27 @@ def publicKeyP224Erased : Prog isa := Code.erase publicKeyP224
 
 materialize_shared publicKeyP224Erased
 
-theorem pk_inlineOk : publicKeyP224.InlineOk = true := by
-  rw [← Code.InlineOk_erase]
-  show publicKeyP224Erased.InlineOk = true
-  lit_decide
+/-- `InlineOkN`, calls nested two deep (`vg_p224_mul_base` calls the comb's
+addition). -/
+theorem pk_inlineOk : publicKeyP224.InlineOkN 2 = true := by lit_decide
+
+/-- The public key inlined at every depth is the code the proofs run. -/
+theorem pk_inlineAll : publicKeyP224.inlineAll = publicKeyI p224 := by kernel_rfl
 
 theorem pk_x86 (hL : Weierstrass.Law Spec.P224.curve)
-    (hT : Weierstrass.CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start)
     (hI : Weierstrass.X86_64.InvSounds)
     (s : State) (hs : pkX86_64.pre s) :
-    ∃ t s', Exec isa publicKeyP224.inline s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_ok (p224_ok hI) hL (p224_tbls hT) (pre_of hs) p224_mulBase
-  have hsp : ∀ i ∈ instrs publicKeyP224.inline, Taint.clobbers i .rsp = false := by
-    have h : publicKeyP224.allInstrs (fun i => !Taint.clobbers i .rsp) = true := by
-      rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [Taint.clobbers_erase]]
-      show publicKeyP224Erased.allInstrs _ = true
-      lit_decide
-    rw [← Code.allInstrs_inline, Code.allInstrs_eq, List.all_eq_true] at h
-    intro i hi
-    simpa using h i hi
-  have F := (Exec.regions he (Code.noCalls_inline pk_inlineOk)).2.2
+    ∃ t s', Exec isa publicKeyP224.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
+  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okI (p224_ok hI).toBaseCfgOk hL p224_tbls (pre_of hs)
+    (p224_mulBase hL hI)
+  rw [← pk_inlineAll] at he
+  have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk
+  have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, hro, hrs, -, -, -⟩ := hs
-  refine ⟨t, s', he, abiPreserved_of_exec (by
-    rw [Code.allInstrs_inline, ← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [loadsMxcsr_erase]]
+  refine ⟨t, s', he, abiPreserved_of_exec (Code.allInstrs_inlineAll (by
+    rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [loadsMxcsr_erase]]
     show publicKeyP224Erased.allInstrs _ = true
-    lit_decide) he
+    lit_decide)) he
     ⟨fun r hr => ?_, ?_⟩, post_of hpost⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -256,7 +255,7 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.P224.curve)
 
 
 theorem pk_ct : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyP224 :=
-  VG.Taint.constantTime_mapBlocks (c' := publicKeyP224Erased) (taintSym_eraseInv ["VG_P224_COMB"])
+  VG.Taint.constantTime_mapBlocks (c' := publicKeyP224Erased) (taintSym_eraseInv ["VG_P224_HCOMB"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) rfl
     (fun _ _ _ _ ⟨h0, h1, h2, h3, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -267,9 +266,9 @@ theorem pk_ct : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyP224 :=
       · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩)
     rfl (by taint_decide)
 
-theorem sat_spec8 :
-    (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts) 8).pre satState := by
-  have held : ∀ i < p224W.length, satState.mem.readW (satState.syms "VG_P224_COMB" +
+theorem sat_spec16 :
+    (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts) 16).pre satState := by
+  have held : ∀ i < p224W.length, satState.mem.readW (satState.syms "VG_P224_HCOMB" +
       BitVec.ofNat 64 (8 * i)) 64 = p224W.getD i 0 := satMem_held
   sig_pre [Spec.EcKey.P224.inst, Spec.EcKey.Instance.publicKeyContract,
     Spec.EcKey.Instance.publicKeySig, Spec.P224.curve, Spec.EcKey.scratchWords, X86_64.abi,
@@ -277,27 +276,27 @@ theorem sat_spec8 :
   sig_and_intros
   all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
 
-/-- The contract with 8 bytes of stack, for the calls' return address. -/
-theorem implies8 :
-    pkX86_64.Implies (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts) 8) :=
-  implies.stack8 ⟨satState, sat_spec8⟩
+/-- The contract with 16 bytes of stack, for the calls' return addresses
+(`vg_p224_mul_base` calls the comb's addition). -/
+theorem implies16 :
+    pkX86_64.Implies (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts) 16) :=
+  implies.stack16 ⟨satState, sat_spec16⟩
 
-/-- The output is apart from the calls' return address. -/
+/-- The output is apart from the calls' return addresses. -/
 theorem pk_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts) 8).pre s)
-    (hp : pkX86_64.post s b) : pkX86_64.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies8.pre s hs
-  have hb := Clear.wr_bytes (Sig.clear_of_pre_consts hs) (p := s.gpr .rdi) (n := 57)
+    (hs : (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts) 16).pre s)
+    (hp : pkX86_64.post s b) : pkX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+  obtain ⟨-, hwr, -⟩ := implies16.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre_consts (d := 1) hs) (p := s.gpr .rdi) (n := 57)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
 theorem pk_verified (hL : Weierstrass.Law Spec.P224.curve)
-    (hT : Weierstrass.CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start)
     (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeyP224
-      (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts) 8) :=
-  Verified.of_inline_ct pk_inlineOk (pk_x86 hL hT hI) pk_ct implies8
-    (fun _ h => Sig.clear_of_pre_consts h) pk_patch
+      (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts) 16) :=
+  Verified.of_inlineAll_ct pk_inlineOk (by decide) (pk_x86 hL hI) pk_ct implies16
+    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patch
 
 
 theorem publicKey_codeSp : (publicKeyP224).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
@@ -306,15 +305,14 @@ theorem publicKey_codeSp : (publicKeyP224).all (fun i => !VG.X86_64.isa.writesSp
 /-- `vg_ec_p224_public_key` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP224`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
 theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P224.curve)
-    (hT : Weierstrass.CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start)
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP224
-      (Spec.EcKey.P224.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p224.combConsts) 8) 32 :=
+      (Spec.EcKey.P224.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p224.combConsts) 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P224.publicKeyApi)
     { code := publicKeyP224
-      stack := 8
-      verified := pk_verified hL hT hI
-      spSafe := publicKey_codeSp } .sse (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P224.inst 8 Impl.Ecdsa.X86_64.p224.combConsts)
+      stack := 16
+      verified := pk_verified hL hI
+      spSafe := publicKey_codeSp } .sse (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P224.inst 16 Impl.Ecdsa.X86_64.p224.combConsts)
 
 theorem publicKey_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP224.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe publicKey_codeSp

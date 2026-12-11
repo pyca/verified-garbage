@@ -84,7 +84,7 @@ private theorem ecdh_inlineAll : (Impl.Ecdh.X86_64.Cfg.exchange brainpoolp512r1F
 
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa exchangeBrainpoolP512r1.inlineAll s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := exchange_ok (brainpoolp512r1_ok hI) hL (pre_of hs) brainpoolp512r1_mulBase.2
+  obtain ⟨t, s', he, hsv, hpost⟩ := exchange_ok (brainpoolp512r1_ok hI) hL (pre_of hs) brainpoolp512r1_mulBase.2.1
   change Exec isa (Impl.Ecdh.X86_64.Cfg.exchange brainpoolp512r1).inline s t s' at he
   replace he := SameRuns.of_joinCalls ecdh_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk

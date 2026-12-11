@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.P224.X86_64
+public import VerifiedGarbage.Impl.P224.CombTable7
 public import VerifiedGarbage.Impl.Ecdh.X86_64
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Joint
 
@@ -11,10 +12,19 @@ public import VerifiedGarbage.Impl.Weierstrass.X86_64.Joint
 namespace VG.Impl.P224.X86_64
 open VG VG.X86_64 VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_64
 
+/-- The verifier's table of `[m]G`, `m = 1 … 64`, which its generator digits of
+width seven index: the first table of the 7-bit comb (`Impl/P224/CombTable7.lean`),
+in the static `VG_P224_GTAB`. -/
+def p224GTab : CombData :=
+  { w := 7, tbl := [Impl.P224.p224Comb7T0], start := Impl.P224.p224Comb7T0.getD 63 (0, 0),
+    tsym := "VG_P224_GTAB" }
+
 /-- P-224 for verification: `p224` with `pubVerify` (`n < p ≤ 2n`), whose
-final check compares `x mod n` with `r` in projective coordinates. Signing
-and ECDH, which never read `pubVerify`, keep `p224`. -/
-def p224v : Cfg := { p224 with pubVerify := true }
+final check compares `x mod n` with `r` in projective coordinates, and with
+the table of its generator digits (`gtab`) in place of the signed comb's,
+which only signing and key generation run. Signing and ECDH, which never
+read `pubVerify`, keep `p224`. -/
+def p224v : Cfg := { p224 with pubVerify := true, gtab := some p224GTab, hmb := 0 }
 
 /-- The joint loop's working space, P-256's on four words: the cached `Z²`,
 `Z³` of the eight entries at `4000`, the selected pair at `5408`, and the
@@ -23,7 +33,7 @@ generator's digits at `6000`. Its additions and doublings are calls of
 (`Proof/Weierstrass/PointOpsContract.lean`). -/
 def publicJoint : Joint.Cfg :=
   ⟨p224v.winCfg Impl.Ecdh.X86_64.PX Impl.Ecdh.X86_64.PY Impl.Ecdh.X86_64.BP,
-    6000,"VG_P224_COMB",4000,5408,some Impl.Weierstrass.PointOps.p224,false,false,false,7,
+    6000,"VG_P224_GTAB",4000,5408,some Impl.Weierstrass.PointOps.p224,false,false,false,7,
     Impl.Weierstrass.dblJMul,false,false,0,false⟩
 
 /-- `publicJoint` for the proofs: the additions' calls run the end of the

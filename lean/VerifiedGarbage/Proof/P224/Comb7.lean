@@ -81,4 +81,15 @@ theorem combOk7x32 (hL : Law Spec.P224.curve) :
     CombOkW Spec.P224.curve 7 32 Impl.P224.p224Comb7x32 Impl.P224.p224Comb7Start32 :=
   combOkW_of_check hL onCurve_G (by decide) combChecks7x32_p224
 
+/-- The first table alone, `[m]G` for `m = 1 … 64`, which x86-64's verification reads
+(`VG_P224_GTAB`), its start `[64]G` its last entry. -/
+theorem combChecks7x1_p224 : combChecksW Spec.P224.curve.p Spec.P224.curve.a
+    (Spec.P224.curve.gx, Spec.P224.curve.gy) (2 ^ (7 - 1)) 1 [Impl.P224.p224Comb7T0]
+    (p224Comb7Sums.take 1) (Impl.P224.p224Comb7T0.getD 63 (0, 0)) = true :=
+  combChecksW_of_fast (by decide +kernel)
+
+theorem combOk7x1 (hL : Law Spec.P224.curve) :
+    CombOkW Spec.P224.curve 7 1 [Impl.P224.p224Comb7T0] (Impl.P224.p224Comb7T0.getD 63 (0, 0)) :=
+  combOkW_of_check hL onCurve_G (by decide) combChecks7x1_p224
+
 end VG.Proof.P224
