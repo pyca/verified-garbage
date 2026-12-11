@@ -1058,40 +1058,19 @@ open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public
 open VG.Impl.Rsa.X86_64
 open VG.Proof.Bignum.X86_64
 
-structure PublicData where
-  L : Lay
-  N : Nat
+end VG.Proof.Bignum.X86_64.FoldedPublic
 
-def Facts (p : PublicData) : Prop :=
-  slot p.L.w 8 ≤ p.L.Z ∧ 2 ≤ p.L.w ∧ p.L.w < 2^31 ∧
-  Nat.Coprime (2^(64*p.L.w)) p.N
+end
 
-def Inv (p : PublicData) (i : Nat) (s : State) : Prop :=
-  ∃ s₀ X x, SquareInv s₀ p.L.B p.L.Z p.L.w p.N X x p.L.minv i s ∧ Facts p
+end
 
-theorem step_ct (M : Mont) :
-    RelCT isa (Two fun (q : PublicData × Nat) s => q.2 < 16 ∧ Inv q.1 q.2 s)
-      (Folded.squareStep M.mm) (fun _ _ => True) := by
-  unfold Folded.squareStep
-  refine RelCT.seq (two_post (Ψ := fun (q : PublicData × Nat) t => t.gpr .rdi = q.1.L.B)
-    (two_map (fun (q : PublicData × Nat) => q.1.L)
-      (fun _ _ ⟨_,_,_,_,h,hf⟩ => ⟨h.ctx.good,hf.1⟩)
-      (M.ctL (o := aY) (a := aY) (b := aY) (by unfold MmUse; decide))) ?_)
-    (two_taint [.rdi] (fun q s t hs ht r hr => by
-      simp only [List.mem_singleton] at hr; subst r; exact hs.trans ht.symm) (by taint_decide))
-  rintro q s ⟨_,s₀,X,x,h,hf⟩
-  exact WP.mono (M.mm_ok h.ctx.good hf.1 hf.2.1 hf.2.2.1 (o := aY) (a := aY) (b := aY)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    h.ctx.inv (by rw [h.ctx.n]; exact h.reduced)) fun t ⟨hg,_⟩ => hg.rdi
+@[expose] public section
 
-theorem squares_ct (M : Mont) :
-    RelCT isa (Two fun p s => 0 < 16 ∧ Inv p 0 s)
-      (.loop (Folded.squareStep M.mm) .ne) (Two fun p s => Inv p 16 s) := by
-  refine two_loop (Φ := Inv) (fun _ => 16) (step_ct M) ?_
-  rintro p i s hi ⟨s₀,X,x,h,hf⟩
-  exact WP.mono (loopStep_ok M hf.1 hf.2.1 hf.2.2.1 hf.2.2.2 hi h)
-    fun t ⟨hz,ht⟩ => ⟨eval_ne_count hi hz, fun _ => ⟨s₀,X,x,ht,hf⟩,
-      fun he => he ▸ ⟨s₀,X,x,ht,hf⟩⟩
+namespace VG.Proof.Bignum.X86_64.FoldedPublic
+open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public
+open VG.Impl.Rsa.X86_64
+open VG.Proof.Bignum.X86_64
+open VG.Proof.MlKem.X86_64 (Keep)
 
 end VG.Proof.Bignum.X86_64.FoldedPublic
 
@@ -1107,116 +1086,10 @@ open VG.Impl.Rsa.X86_64
 open VG.Proof.Bignum.X86_64
 open VG.Proof.MlKem.X86_64 (Keep)
 
-def Pre (p : PublicData) (s : State) : Prop :=
-  ∃ X x, ExpCtx s p.L.B p.L.Z p.L.w p.L.minv p.N X ∧ Facts p ∧ X < p.N ∧
-    X % p.N = x * 2^(64*p.L.w) % p.N
-
-def Ready (p : PublicData) (s : State) : Prop :=
-  ∃ X x, ExpCtx s p.L.B p.L.Z p.L.w p.L.minv p.N X ∧ Facts p ∧
-    wv s.mem p.L.B (slot p.L.w aY) p.L.w < p.N ∧
-    wv s.mem p.L.B (slot p.L.w aY) p.L.w % p.N = x * 2^(64*p.L.w) % p.N
-
-theorem start_fw (p : PublicData) (s : State) (h : Pre p s) :
-    WP isa Precomputed.start s (Ready p) := by
-  obtain ⟨X,x,hc,hf,hlt,hx⟩ := h
-  exact WP.mono (start_ok hc hf.1 (by have := hf.2.1; omega_using [this]) hf.2.2.1)
-    fun t ⟨ct,yt,_,_,_⟩ => ⟨X,x,ct,hf,by rw [yt]; exact hlt,by rw [yt]; exact hx⟩
-
-theorem init_fw (p : PublicData) (s : State) (h : Ready p s) :
-    WP isa (.block [.mov32 .rax (.imm 16), .store (hdr sI) .rax]) s (Inv p 0) := by
-  obtain ⟨X,x,hc,hf,hlt,hx⟩ := h
-  have hb : p.L.B.toNat + slot p.L.w 8 ≤ 2^64 := by
-    have := hc.good.scr.nowrap; have := hf.1; omega_arith
-  refine WP.mono (init_ok hc.good hf.1) fun t ⟨mt,kt⟩ => ?_
-  have ct := ExpCtx.store hc hf.1 (i := sI) (by decide) (by decide) mt kt.2.2
-    ((kt.gpr (by decide)).trans hc.good.rdi)
-  have yt : wv t.mem p.L.B (slot p.L.w aY) p.L.w = wv s.mem p.L.B (slot p.L.w aY) p.L.w := by
-    rw [mt,hdrStore_wv (i := sI) (j := aY) _ _ _ (by decide) (by decide) hb]
-  exact ⟨t,X,x,⟨ct,by rw [yt]; exact hlt,by simpa only [yt,Nat.pow_zero,Nat.pow_one] using hx,
-    by rw [mt,word_writeW_self]; rfl,Frm.refl _ _ _,Keep.refl _ _⟩,hf⟩
-
-/-- `Y := X` and sixteen squares leak the same in runs with the same public
-data. -/
-theorem exp65536_ct (M : Mont) :
-    RelCT isa (Two Pre) (Folded.exp65536 M.mm) (fun _ _ => True) := by
-  unfold Folded.exp65536
-  simp only [seqs]
-  refine RelCT.seq (two_post (two_map (fun p : PublicData => p.L)
-    (fun _ _ ⟨_,_,hc,hf,_⟩ => ⟨hc.good,hf.1⟩) VG.Proof.Bignum.X86_64.start_ct) start_fw) ?_
-  refine RelCT.seq (two_piece [.rdi]
-    (fun p s t ⟨_,_,hs,_⟩ ⟨_,_,ht,_⟩ r hr => by
-      simp only [List.mem_singleton] at hr; subst r; rw [hs.good.rdi,ht.good.rdi])
-    (by taint_decide) init_fw) ?_
-  exact (two_map id (fun _ _ h => ⟨by decide,h⟩) (squares_ct M)).mono (fun _ _ h => h) fun _ _ _ => trivial
-
-end VG.Proof.Bignum.X86_64.FoldedPublic
-
-end
-
-end
-
-@[expose] public section
-
-namespace VG.Proof.Bignum.X86_64.FoldedPublic
-open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public
-open VG.Impl.Rsa.X86_64
-open VG.Proof.Bignum.X86_64
-open VG.Proof.MlKem.X86_64 (Keep)
-
-def publicData (q : DPub × BitVec 64) : PublicData := ⟨DPub.L q,q.1.N⟩
-
-theorem db_pre {q : DPub × BitVec 64} {s : State} (h : DB q s) : Pre (publicData q) s := by
-  obtain ⟨X,x,hc,hf,_⟩ := VG.Proof.Bignum.X86_64.db_pre h
-  exact ⟨X,x,hc,⟨hf.1,hf.2.1,hf.2.2.1,hf.2.2.2.1⟩,hf.2.2.2.2⟩
-
-/-- `DB` after `is65537`, which writes registers only. -/
-theorem db_is65537 {q : DPub × BitVec 64} {s t : State} (h : DB q s) (hm : t.mem = s.mem)
-    (k : Keep [.rax, .r8, .r9, .r10, .r11] s t) : DB q t := by
-  obtain ⟨xb,σ,g,hg,hn,hinv,hlt,hone⟩ := h
-  exact ⟨xb,σ,g.step (by rw [hm]; exact Frm.refl _ _ _) (k.mono (by decide)) (by rw [hm]),
-    ⟨hg.scr.congr k.2.2,(k.gpr (by decide)).trans hg.rdi,by rw [hm]; exact hg.hdr⟩,
-    by rw [hm]; exact hn,by rw [hm]; exact hinv,by rw [hm]; exact hlt,by rw [hm]; exact hone⟩
-
-/-- The exponentiation leaks the same in runs that agree on `e`: whether
-`e` is 65537 is public. -/
+/-- The exponentiation leaks the same in runs that agree on `e`. -/
 theorem exp_ct (M : Mont) : RelCT isa (Two DB) (Folded.exp M.mm) (Two DC) := by
-  unfold Folded.exp Folded.is65537
-  refine RelCT.seq (RelCT.seq (two_piece (Ψ := fun q t => DB q t ∧ t.gpr .r8 = q.1.ep ∧
-      t.gpr .r9 = BitVec.ofNat 64 q.1.len)
-    [.rdi] (fun _ _ _ ⟨_,_,_,h₁,_⟩ ⟨_,_,_,h₂,_⟩ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.rdi,h₂.rdi]) (by taint_decide) ?_)
-    (two_piece (Ψ := fun q t => DB q t ∧ t.zf = some (decide (Spec.Rsa.os2ip q.1.eb = 65537)))
-    [.r8, .r9] (fun _ _ _ h₁ h₂ r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · rw [h₁.2.1,h₂.2.1]
-      · rw [h₁.2.2,h₂.2.2]) (by taint_decide) ?_)) ?_
-  · rintro q s h
-    obtain ⟨X,x,hc,hf,he,hlen,_⟩ := VG.Proof.Bignum.X86_64.db_pre h
-    exact WP.mono (is65537Load_ok hc.good hf.1 he hlen) fun a ⟨h8,h9,ma,ka⟩ =>
-      ⟨db_is65537 h ma (ka.mono (by decide)),h8,h9⟩
-  · rintro q s ⟨h,h8,h9⟩
-    obtain ⟨_,_,_,_,_,_,hL1,_⟩ := VG.Proof.Bignum.X86_64.db_pre h
-    have h' := h
-    obtain ⟨xb,σ,g,_⟩ := h'
-    have hs := g.1.e.congrK g.inScr g.2.2.1
-    exact WP.mono (is65537Check_ok h8 h9 hs g.1.el hL1
-      (by have := g.1.L2; have := g.1.k2; show q.1.len < 2^31; omega_arith)) fun a ⟨za,ma,ka⟩ =>
-        ⟨db_is65537 h ma (ka.mono (by decide)),za⟩
-  refine two_ite (fun _ _ _ h₁ h₂ => by simp only [eval,h₁.2,h₂.2]) ?_ ?_
-  · refine two_post ((two_map publicData (fun _ _ h => db_pre h.1.1) (exp65536_ct M)).mono
-      (fun _ _ h => h) fun _ _ _ => trivial) ?_
-    rintro q s ⟨⟨h,hz⟩,hb⟩
-    have h65 : Spec.Rsa.os2ip q.1.eb = 65537 := by simpa [eval,hz] using hb
-    obtain ⟨X,x,hc,hf,_⟩ := VG.Proof.Bignum.X86_64.db_pre h
-    obtain ⟨xb,σ,g,_⟩ := h
-    have hE := os2ip_evenLast g.1.eodd
-    refine WP.mono (exp65536_ok M hc hf.1 hf.2.1 hf.2.2.1 hf.2.2.2.1 hf.2.2.2.2.1 hf.2.2.2.2.2)
-      fun t ⟨ct,lt,vt,ft,kt⟩ => ⟨xb,σ,X,x,g.step (ft.mono (pExpRanges_pdAll _)) kt
-        (ft.word_eq (pExpRanges_hdr _ (by decide) (by decide) (by decide) (by decide) (by decide))
-          (by unfold sMask sFn; omega_using [])),ct,lt,?_⟩
-    rw [← show Spec.Rsa.os2ip (evenLast q.1.eb) = 65536 by omega_using [h65, hE]] at vt; exact vt
-  · exact two_map id (fun _ _ h => h.1.1) pdExp_ct
+  unfold Folded.exp
+  exact two_map id (fun _ _ h => h) pdExp_ct
 
 /-- The computation leaks the same in runs with the same public data, given
 that the last multiplication does (`hfinal`). -/
