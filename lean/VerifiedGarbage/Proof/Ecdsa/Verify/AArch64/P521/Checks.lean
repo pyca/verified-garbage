@@ -4,6 +4,8 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Joint
 meta import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Joint
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
 import VerifiedGarbage.Proof.Framework.AArch64.TaintMono
+import VerifiedGarbage.Proof.Framework.AArch64.LaneCaller
+meta import VerifiedGarbage.Proof.Framework.AArch64.LaneCaller
 meta import VerifiedGarbage.Proof.Framework.AArch64.TaintMono
 import VerifiedGarbage.Proof.Framework.TaintSum
 meta import VerifiedGarbage.Proof.Framework.TaintSum
@@ -115,45 +117,46 @@ verifier's prefix that the joint verifier's `before_ct` uses, are done once
 here (`taint_summary`, `Proof/Framework/TaintSum.lean`),
 rather than in every check that calls them. The functions start from the
 pointer `x0` and the offsets `x1`–`x3` public, and keep public `x0` and the
-counters `x19` and `x20` that they do not write. -/
+counter `x20` that they do not write, and the counter `x19`, which the field
+functions save in a lane and restore (`passing`, with `LaneTaint`). -/
 
-taint_summary mulPSum : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1, .x2, .x3])
+taint_summary mulPSum : LaneTaint.taint (LaneTaint.ofRegs [.x0, .x1, .x2, .x3])
   (.call (Impl.Weierstrass.Mont.p521p.fn "mul")
     (Impl.Weierstrass.AArch64.Mont.mulFn 9 Impl.Weierstrass.Mont.p521p.m))
-  keeping (VectorTaint.ofRegs [.x0, .x19, .x20])
-taint_summary prodPSum : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1, .x2, .x3])
+  keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
+taint_summary prodPSum : LaneTaint.taint (LaneTaint.ofRegs [.x0, .x1, .x2, .x3])
   (.call (Impl.Weierstrass.Mont.p521p.fn "prod") Impl.Weierstrass.AArch64.P521.prodFn)
-  keeping (VectorTaint.ofRegs [.x0, .x19, .x20])
-taint_summary sqrPSum : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1, .x2, .x3])
+  keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
+taint_summary sqrPSum : LaneTaint.taint (LaneTaint.ofRegs [.x0, .x1, .x2, .x3])
   (.call (Impl.Weierstrass.Mont.p521p.fn "sqr") Impl.Weierstrass.AArch64.P521.sqrFn)
-  keeping (VectorTaint.ofRegs [.x0, .x19, .x20])
-taint_summary mulNSum : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1, .x2, .x3])
+  keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
+taint_summary mulNSum : LaneTaint.taint (LaneTaint.ofRegs [.x0, .x1, .x2, .x3])
   (.call (Impl.Weierstrass.Mont.p521n.fn "mul")
     (Impl.Weierstrass.AArch64.Mont.mulFn 9 Impl.Weierstrass.Mont.p521n.m))
-  keeping (VectorTaint.ofRegs [.x0, .x19, .x20])
+  keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
 
-taint_summary validateSum : VectorTaint.taint (VectorTaint.ofRegs [.x0])
+taint_summary validateSum : LaneTaint.taint (LaneTaint.ofRegs [.x0])
   (Impl.Ecdh.AArch64.Cfg.validate p521)
-  keeping (VectorTaint.ofRegs [.x0, .x19, .x20])
+  keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
   using mulPSum mulNSum prodPSum sqrPSum
-taint_summary scalarsSum : VectorTaint.taint (VectorTaint.ofRegs [.x0])
+taint_summary scalarsSum : LaneTaint.taint (LaneTaint.ofRegs [.x0])
   (Impl.Ecdsa.Verify.AArch64.Cfg.scalars p521)
-  keeping (VectorTaint.ofRegs [.x0, .x19, .x20])
+  keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
   using mulPSum mulNSum prodPSum sqrPSum
-taint_summary nPowSum : VectorTaint.taint (VectorTaint.ofRegs [.x0])
+taint_summary nPowSum : LaneTaint.taint (LaneTaint.ofRegs [.x0])
   p521.nPow
-  keeping (VectorTaint.ofRegs [.x0, .x20])
+  keeping (LaneTaint.ofRegs [.x0, .x20])
   using mulPSum mulNSum prodPSum sqrPSum
-taint_summary uvSum : VectorTaint.taint (VectorTaint.ofRegs [.x0])
+taint_summary uvSum : LaneTaint.taint (LaneTaint.ofRegs [.x0])
   (Impl.Ecdsa.Verify.AArch64.Cfg.uv p521)
-  keeping (VectorTaint.ofRegs [.x0, .x19, .x20])
+  keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
   using mulPSum mulNSum prodPSum sqrPSum
 
 /-- Constant time for the registers `rs`, by taint tracking, with the field
 functions' summaries. -/
 macro "reg_ct" rs:term : tactic => `(tactic|
-  exact VG.Taint.constantTime_of_exists (A := VectorTaint.taint) (Taint.ofRegs $rs, RegSet.empty)
-    (fun _ _ _ _ h => VectorTaint.agree_initial h) (by taint_decide_sum [mulPSum, mulNSum, prodPSum, sqrPSum]))
+  exact VG.Taint.constantTime_of_exists (A := LaneTaint.taint) (Taint.ofRegs $rs, LaneTaint.empty)
+    (fun _ _ _ _ h => LaneTaint.agree_initial h) (by taint_decide_sum [mulPSum, mulNSum, prodPSum, sqrPSum]))
 
 /-- The window method's slots, which the public NAF uses. -/
 abbrev Kq := packedQ p521

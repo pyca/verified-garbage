@@ -15,29 +15,29 @@ vg_p521_sqr_mod_p:
 	mov v18.d[0], x25
 	mov v18.d[1], x26
 	mov v19.d[0], x27
-	mov v19.d[1], x28
+	mov v19.d[1], x19
 	mov v20.d[0], x30
 	add x30, x0, x1
-	add x28, x0, x2
+	add x19, x0, x2
 	add x3, x0, x3
-	ldr x1, [x28, #8]
-	ldr x3, [x28, #16]
+	ldr x1, [x19, #8]
+	ldr x3, [x19, #16]
 	extr x4, x3, x1, #63
-	ldr x1, [x28, #24]
+	ldr x1, [x19, #24]
 	extr x5, x1, x3, #63
-	ldr x3, [x28, #32]
+	ldr x3, [x19, #32]
 	extr x6, x3, x1, #63
-	ldr x1, [x28, #40]
+	ldr x1, [x19, #40]
 	extr x16, x1, x3, #63
-	ldr x3, [x28, #48]
+	ldr x3, [x19, #48]
 	extr x17, x3, x1, #63
-	ldr x1, [x28, #56]
+	ldr x1, [x19, #56]
 	extr x24, x1, x3, #63
-	ldr x3, [x28, #64]
+	ldr x3, [x19, #64]
 	extr x25, x3, x1, #63
 	movz x7, #0, lsl #0
-	ldr x1, [x28, #0]
-	ldr x3, [x28, #8]
+	ldr x1, [x19, #0]
+	ldr x3, [x19, #8]
 	lsl x3, x3, #1
 	mul x8, x1, x1
 	mul x9, x1, x3
@@ -66,8 +66,8 @@ vg_p521_sqr_mod_p:
 	adcs x21, x21, x2
 	umulh x2, x1, x25
 	adc x22, x2, x7
-	ldr x1, [x28, #8]
-	ldr x3, [x28, #16]
+	ldr x1, [x19, #8]
+	ldr x3, [x19, #16]
 	lsl x3, x3, #1
 	mul x2, x1, x1
 	adds x10, x10, x2
@@ -102,8 +102,8 @@ vg_p521_sqr_mod_p:
 	umulh x2, x1, x24
 	adcs x22, x22, x2
 	adc x4, x4, x7
-	ldr x1, [x28, #16]
-	ldr x3, [x28, #24]
+	ldr x1, [x19, #16]
+	ldr x3, [x19, #24]
 	lsl x3, x3, #1
 	mul x2, x1, x1
 	adds x12, x12, x2
@@ -134,8 +134,8 @@ vg_p521_sqr_mod_p:
 	umulh x2, x1, x24
 	adcs x4, x4, x2
 	adc x5, x5, x7
-	ldr x1, [x28, #24]
-	ldr x3, [x28, #32]
+	ldr x1, [x19, #24]
+	ldr x3, [x19, #32]
 	lsl x3, x3, #1
 	mul x2, x1, x1
 	adds x14, x14, x2
@@ -162,8 +162,8 @@ vg_p521_sqr_mod_p:
 	umulh x2, x1, x24
 	adcs x5, x5, x2
 	adc x6, x6, x7
-	ldr x1, [x28, #32]
-	ldr x3, [x28, #40]
+	ldr x1, [x19, #32]
+	ldr x3, [x19, #40]
 	lsl x3, x3, #1
 	mul x2, x1, x1
 	adds x21, x21, x2
@@ -186,8 +186,8 @@ vg_p521_sqr_mod_p:
 	umulh x2, x1, x24
 	adcs x6, x6, x2
 	adc x16, x16, x7
-	ldr x1, [x28, #40]
-	ldr x3, [x28, #48]
+	ldr x1, [x19, #40]
+	ldr x3, [x19, #48]
 	lsl x3, x3, #1
 	mul x2, x1, x1
 	adds x4, x4, x2
@@ -206,8 +206,8 @@ vg_p521_sqr_mod_p:
 	umulh x2, x1, x24
 	adcs x16, x16, x2
 	adc x17, x17, x7
-	ldr x1, [x28, #48]
-	ldr x3, [x28, #56]
+	ldr x1, [x19, #48]
+	ldr x3, [x19, #56]
 	lsl x3, x3, #1
 	mul x2, x1, x1
 	adds x6, x6, x2
@@ -222,8 +222,8 @@ vg_p521_sqr_mod_p:
 	umulh x2, x1, x3
 	adcs x17, x17, x2
 	adc x24, x24, x7
-	ldr x1, [x28, #56]
-	ldr x3, [x28, #64]
+	ldr x1, [x19, #56]
+	ldr x3, [x19, #64]
 	lsl x3, x3, #1
 	mul x2, x1, x1
 	adds x17, x17, x2
@@ -234,7 +234,7 @@ vg_p521_sqr_mod_p:
 	umulh x2, x1, x1
 	adds x24, x24, x2
 	adc x25, x25, x7
-	ldr x1, [x28, #64]
+	ldr x1, [x19, #64]
 	mul x2, x1, x1
 	add x25, x25, x2
 	lsl x2, x8, #9
@@ -285,7 +285,7 @@ vg_p521_sqr_mod_p:
 	umov x25, v18.d[0]
 	umov x26, v18.d[1]
 	umov x27, v19.d[0]
-	umov x28, v19.d[1]
+	umov x19, v19.d[1]
 	umov x30, v20.d[0]
 	ret
 	.p2align 6
