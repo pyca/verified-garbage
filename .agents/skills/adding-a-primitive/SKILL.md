@@ -202,6 +202,29 @@ instructions in an ISA model) go in their own PR before either.
    API in `bench/benches/primitives/<alg>.rs`, next to the same operation in
    OpenSSL, at the sizes the others use.
 
+The Go module, `go/`, has the functions of the Go targets' registration
+files, one for each target (`Artifacts/Go/X86_64Go.lean` for amd64;
+`Emit.goTargets`), which `Emit.lean` and
+`EmitOne.lean` emit as they do every other target's. Such a file binds no
+proof: its artifacts are the implementations of the functions it names among
+those of the x86-64 registration files it lists that the CPU's
+features alone choose (`Artifact.toGoX86_64s`), in
+those files' order, so a new variant of one of them is in the generated
+package (`go/internal/generated/<package>/`, where every file is the
+emitter's and none is written by hand) at the next run of the emitter, with
+no edit. `ci/check_registrations.py` allows it nothing else. The generated
+package imports only the hand-written `go/internal/deps`: a variant that
+requires a CPU feature that package has no variable for (`deps.X86Has…`)
+needs one in its `deps_<goarch>.go`, and the build fails until it has. A
+function new to Go is its `Api` in that file's list (and its algorithm's
+registration file, if the list has not that yet), and its tests in
+`go/tests/`, on the vectors the Rust tests read. The package has no benchmarks: the code is the Rust
+crates', which have them. A function that changes the mode the code's timing
+rests on (`Api.mode`: `vg_mcdt_enter`, `vg_dit_enter`, `vg_dit_clear`) is in
+a Go target's list only where that target's stubs call it
+(`Rust.ModeOwner.stub`, which the target's `Go.Arch` states: amd64's
+`vg_mcdt_enter`), and Go code never calls it.
+
 ## Returning without secret residue
 
 ### The method

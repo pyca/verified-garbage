@@ -2,8 +2,8 @@ name: Assemble the Lean build
 description: >
   After `lean-setup` and `lean-mathlib`, with the shards' outputs (if any)
   downloaded to `$RUNNER_TEMP/lean-build`: adds them to `lean/.lake/build`,
-  checks every proof (and the axiom audit), and that the generated Rust is up
-  to date. In the merge queue it uploads what it built, for the push to main
+  checks every proof (and the axiom audit), and that the generated Rust and
+  Go are up to date. In the merge queue it uploads what it built, for the push to main
   to reuse; on main it saves the build and its manifest. Several jobs may run
   it in one run (see `lean-shard` in ci.yml): everything it does is
   idempotent, and its artifacts are named after `id`.
@@ -147,7 +147,7 @@ runs:
       run: |
         sudo sysctl -w vm.max_map_count=262144
         echo "vm.max_map_count=$(cat /proc/sys/vm/max_map_count)"
-    - name: Check the generated Rust is up to date
+    - name: Check the generated Rust and Go are up to date
       shell: bash
       working-directory: lean
       run: lake env lean --run Emit.lean --check
