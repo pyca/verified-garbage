@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521Comb
-public import VerifiedGarbage.Impl.Ecdsa.P521.X86_64
 
 /-!
 # P-521 on x86-64 with AVX512_IFMA: multiples of the generator by a signed comb
@@ -9,11 +8,10 @@ public import VerifiedGarbage.Impl.Ecdsa.P521.X86_64
 `[k]G` for a secret `k`, in vectors (`P521.lean`), from Hamburg's signed comb's
 table (`VG_P521_HCOMB6`: 44 combs of 6 teeth 2 bits apart, 32 entries each)
 for `B = k + (2^528 - 1 - n) / 2`. Digit `j < 44` is comb `j`'s in round 0,
-and digit `44 + c` comb `c`'s in round 1: the table of `B`'s bits at `TB` is
-followed by its bits from the second on, so that both are read as round 0's.
-The first accumulator takes round 0's digits and the second round 1's
-(`Comb.lean`, with `D = E = 44`), and the sum is the first and twice the
-second (`hsum`). P-521's products carry no factor (`ρ = 1`), so `σ = 1 / ρ`
+and digit `44 + c` comb `c`'s in round 1, both read from the words of `B` at
+`KD` (`digit`). The first accumulator takes round 0's digits and the second
+round 1's (`Comb.lean`, with `D = E = 44`), and the sum is the first and twice
+the second (`hsum`). P-521's products carry no factor (`ρ = 1`), so `σ = 1 / ρ`
 is the accumulators' one at `RI`. No addition of the comb is of a point to
 itself or its negative, nor of `O`, for any `k < n`
 (`Proof/P521/HComb6Safe.lean`), so the comb sets no result after it.
@@ -30,7 +28,7 @@ open VG.Impl.Fe48.X86_64.P521.Comb (KC EN KD RI E4 mul8)
 
 /-! ## The working space
 
-Besides the Booth comb's (`P521Comb.lean`): `B` at `KD` (ten words), whose
+Besides `P521Comb.lean`'s: `B` at `KD` (ten words), whose
 teeth each digit reads (`digit`). -/
 
 /-- `(2^528 - 1 - n) / 2`. -/
