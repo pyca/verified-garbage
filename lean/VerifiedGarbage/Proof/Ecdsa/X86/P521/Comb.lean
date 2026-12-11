@@ -58,7 +58,7 @@ theorem p521Comb_tables (hL : Law p521Comb.C) : CombTbls p521Comb := by
   intro d hd
   have he : p521d = d := Option.some.inj hd
   subst d
-  exact ⟨Proof.P521.combOk7 hL, fun h => Bool.noConfusion h⟩
+  exact ⟨fun _ => ⟨Proof.P521.combOk7 hL, fun h => Bool.noConfusion h⟩, fun h => Bool.noConfusion h⟩
 
 abbrev p521W : List (BitVec 64) := p521Comb.combWords p521d
 

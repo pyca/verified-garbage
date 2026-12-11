@@ -11,7 +11,7 @@ namespace VG.Impl.Ecdsa.X86
 open VG.X86
 
 /-- The comb's tables, for the comb by complete additions. -/
-def p224d : CombData := ⟨7, Impl.P224.p224Comb7, Impl.P224.p224Comb7Start, "VG_P224_COMB", false⟩
+def p224d : CombData := ⟨7, Impl.P224.p224Comb7, Impl.P224.p224Comb7Start, "VG_P224_COMB", false, false⟩
 
 def p224Comb : Cfg := { p224 with comb := some p224d }
 
