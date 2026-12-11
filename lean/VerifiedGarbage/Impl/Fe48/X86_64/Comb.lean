@@ -158,10 +158,13 @@ def tree (len m : Nat) : Nat → Nat → Nat → List Instr
   | 0, o, r => [.vmovdqu32Load (xr r) (at_ .rdx o)]
   | l + 1, o, r => tree len m l o r ++ tree len m l (o + 2 ^ l * len) (r + 1) ++ [.zop (.vpternlogd (xr r) (xr (r + 1)) (xr (m + l)) 0xD8)]
 
-/-- The `64 c` bytes at `rdx` to `d`, from those of each group of `2^a` entries that the high bits of `r8` choose. -/
-def rows (a c d : Nat) : Prog isa :=
-  .seq (.block ((List.range 6).flatMap mask ++ ([.mov .r11 (.reg .rdi), .alu .add .r11 (.imm (BitVec.ofNat 32 d)), .mov32 .rcx (.imm (BitVec.ofNat 32 c))] : List Instr))) <|
-  .loop (.block (tree (64 * c) (10 + a) (6 - a) 0 0 ++ ([.vmovdqu32Store (at_ .r11 0) .xmm0, .alu .add .rdx (.imm 64), .alu .add .r11 (.imm 64), .alu .sub .rcx (.imm 1)] : List Instr))) .ne
+/-- The `64 c` bytes at `rdx` to `d`, from those of each group of `2^a` entries of `2^b` that the high bits of `r8` choose. -/
+def rowsN (b a c d : Nat) : Prog isa :=
+  .seq (.block ((List.range b).flatMap mask ++ ([.mov .r11 (.reg .rdi), .alu .add .r11 (.imm (BitVec.ofNat 32 d)), .mov32 .rcx (.imm (BitVec.ofNat 32 c))] : List Instr))) <|
+  .loop (.block (tree (64 * c) (10 + a) (b - a) 0 0 ++ ([.vmovdqu32Store (at_ .r11 0) .xmm0, .alu .add .rdx (.imm 64), .alu .add .r11 (.imm 64), .alu .sub .rcx (.imm 1)] : List Instr))) .ne
+
+/-- Of 64 entries. -/
+def rows (a c d : Nat) : Prog isa := rowsN 6 a c d
 
 /-- The masks for the next additions, from `r13` and `r12`. -/
 def putKeep : List Instr :=
@@ -180,15 +183,21 @@ variable (n base D : Nat)
 /-- The vector in half `h` of slot `f`. -/
 def saveH (f h : Nat) : List Instr := (List.range n).map fun i => .evStore (at_ .rdi (base + (64 * n * f + 64 * i) + 32 * h)) (v i)
 
-/-- The points of digits `rbx` and `rbx + D` into slot `SE`, by `ent`, which makes one. -/
-def pair (ent : Prog isa) : Prog isa :=
-  .seq ent <| .seq (.block (saveH n base SE 0 ++ ([.mov .r13 (.reg .r12), .alu .add .rbx (.imm (BitVec.ofNat 32 D))] : List Instr))) <|
-  .seq ent (.block (saveH n base SE 1 ++ ([.alu .sub .rbx (.imm (BitVec.ofNat 32 D))] : List Instr)))
+/-- The points of digits `rbx` and `rbx + D` into slot `f`, by `ent`, which makes one. -/
+def pairF (f : Nat) (ent : Prog isa) : Prog isa :=
+  .seq ent <| .seq (.block (saveH n base f 0 ++ ([.mov .r13 (.reg .r12), .alu .add .rbx (.imm (BitVec.ofNat 32 D))] : List Instr))) <|
+  .seq ent (.block (saveH n base f 1 ++ ([.alu .sub .rbx (.imm (BitVec.ofNat 32 D))] : List Instr)))
 
-/-- The points of digits `rbx` and `rbx + D` added, and the next ones selected, if there are any. -/
-def stepD (ent mul8 : Prog isa) : Prog isa :=
-  .seq (.block (putKeep ++ ([.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 (D + 1)))] : List Instr))) <|
-  .seq (.ite .e (.block []) (pair n base D ent)) <| .seq (madd n base true mul8) (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 (D + 1)))])
+/-- Into slot `SE`. -/
+def pair (ent : Prog isa) : Prog isa := pairF n base D SE ent
+
+/-- The points of digits `rbx` and `rbx + D` added, and the next ones selected, if `rbx` is not then `E`. -/
+def stepE (E : Nat) (ent mul8 : Prog isa) : Prog isa :=
+  .seq (.block (putKeep ++ ([.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 E))] : List Instr))) <|
+  .seq (.ite .e (.block []) (pair n base D ent)) <| .seq (madd n base true mul8) (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 E))])
+
+/-- The last of them those of digits `D` and `2 D`. -/
+def stepD (ent mul8 : Prog isa) : Prog isa := stepE n base D (D + 1) ent mul8
 
 /-- `ρ`'s limbs, at `d`, each in all lanes, into the second vector. -/
 def rhoZ (d : Nat) : List Instr := (List.range n).flatMap fun i =>
