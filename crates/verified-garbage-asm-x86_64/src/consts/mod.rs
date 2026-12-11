@@ -139,6 +139,10 @@ mod vg_p521_gtab;
 pub use vg_p521_gtab::VG_P521_GTAB;
 
 #[rustfmt::skip]
+mod vg_p521_hcomb;
+pub use vg_p521_hcomb::VG_P521_HCOMB;
+
+#[rustfmt::skip]
 mod vg_secp256k1_gtab;
 pub use vg_secp256k1_gtab::VG_SECP256K1_GTAB;
 

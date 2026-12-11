@@ -281,7 +281,7 @@ theorem pointsG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {
       rest) s Q := by
   have h0 := hc.n0
   have h7 := hc.n10
-  have h9n : c.n ≤ 9 := by have := hd.n8; omega_arith
+  have h9n : c.n ≤ 9 := hd.n9
   have hn := hM.scr.nowrap
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge

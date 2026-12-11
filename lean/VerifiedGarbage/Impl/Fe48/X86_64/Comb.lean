@@ -180,15 +180,17 @@ variable (n base D : Nat)
 /-- The vector in half `h` of slot `f`. -/
 def saveH (f h : Nat) : List Instr := (List.range n).map fun i => .evStore (at_ .rdi (base + (64 * n * f + 64 * i) + 32 * h)) (v i)
 
-/-- The points of digits `rbx` and `rbx + D` into slot `SE`, by `ent`, which makes one. -/
-def pair (ent : Prog isa) : Prog isa :=
-  .seq ent <| .seq (.block (saveH n base SE 0 ++ ([.mov .r13 (.reg .r12), .alu .add .rbx (.imm (BitVec.ofNat 32 D))] : List Instr))) <|
-  .seq ent (.block (saveH n base SE 1 ++ ([.alu .sub .rbx (.imm (BitVec.ofNat 32 D))] : List Instr)))
+/-- The points of digits `rbx` and `rbx + D` into slot `f` (`SE`), by `ent`, which makes one. -/
+def pair (ent : Prog isa) (f : Nat := SE) : Prog isa :=
+  .seq ent <| .seq (.block (saveH n base f 0 ++ ([.mov .r13 (.reg .r12), .alu .add .rbx (.imm (BitVec.ofNat 32 D))] : List Instr))) <|
+  .seq ent (.block (saveH n base f 1 ++ ([.alu .sub .rbx (.imm (BitVec.ofNat 32 D))] : List Instr)))
 
-/-- The points of digits `rbx` and `rbx + D` added, and the next ones selected, if there are any. -/
-def stepD (ent mul8 : Prog isa) : Prog isa :=
+/-- The points of digits `rbx` and `rbx + O` added, and the next ones selected, if there are any: those of `rbx` up to
+`D`. Booth's comb's second accumulator takes the digits from `D + 1` (`O = D`, after the first digit); Hamburg's
+(`Impl/Fe48/X86_64/P521HComb.lean`), from `D + 1` too, but with the first's from `0` (`O = D + 1`). -/
+def stepD (ent mul8 : Prog isa) (O : Nat := D) : Prog isa :=
   .seq (.block (putKeep ++ ([.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 (D + 1)))] : List Instr))) <|
-  .seq (.ite .e (.block []) (pair n base D ent)) <| .seq (madd n base true mul8) (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 (D + 1)))])
+  .seq (.ite .e (.block []) (pair n base O ent)) <| .seq (madd n base true mul8) (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 (D + 1)))])
 
 /-- `ρ`'s limbs, at `d`, each in all lanes, into the second vector. -/
 def rhoZ (d : Nat) : List Instr := (List.range n).flatMap fun i =>

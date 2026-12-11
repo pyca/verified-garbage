@@ -1474,7 +1474,7 @@ structure HCombOk (c : Cfg) (d : CombData) (s : Nat) (P : Point c.C) : Prop wher
   /-- The comb's last digit reads below the temporary area. -/
   J : 4 * (s * c.hcombNc d s) ≤ 64 * c.n + 8
   n_le : c.C.n ≤ 2 ^ c.hcombN d s
-  n8 : c.n ≤ 8
+  n9 : c.n ≤ 9
 
 theorem hcombN_eq (d : CombData) (s : Nat) : (c.combCfgG d s).kbytes = (c.combCfgG d s).w * (c.combCfgG d s).J := by
   show c.hcombN d s = d.w * (s * c.hcombNc d s)
@@ -1486,11 +1486,15 @@ theorem hzw_eq (d : CombData) (s : Nat) : (c.combCfgG d s).zw = 0 := by
 theorem combSlotsH_eq (c : Cfg) (d : CombData) (s : Nat) : combSlots (c.combCfgG d s).toComb = [AP, EM, ZERO, RX, RY,
     RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ].map c.sl := rfl
 
-/-- The temporary area, for fewer than nine words, is apart from the table of
-`k + c₀`'s bits (`64 (n + 1)` bytes from `bitsAt n 0`). -/
-theorem tmp_apart_hbits (c : Cfg) (h9 : c.n ≠ 9) :
+/-- The temporary area, for at most nine words, is apart from the table of
+`k + c₀`'s bits (`64 (n + 1)` bytes from `bitsAt n 0`): for nine, it is slot 55's. -/
+theorem tmp_apart_hbits (c : Cfg) (h9' : c.n ≤ 9) :
     c.sl TMP + 8 * c.n ≤ bitsAt c.n 0 ∨ bitsAt c.n 0 + (64 * c.n + 64) ≤ c.sl TMP := by
   rw [bitsAt_eq, sl_eq']
+  by_cases h9 : c.n = 9
+  · right
+    rw [show ix c TMP = 55 by unfold ix; rw [ite_eq_left h9, ite_eq_left rfl], h9]
+    decide
   by_cases h6 : c.n = 6
   · right; rw [ix_tmp6 c h6, h6]; decide
   · left; rw [ix_of_ne c (.inr fun h => h.elim h9 h6)]; unfold TMP; omega_arith
@@ -1502,7 +1506,7 @@ theorem combLayH {d : CombData} {s : Nat} {P : Point c.C} (hc : BaseCfgOk c) (hd
   obtain hJ : (c.combCfgG d s).toComb.J = s * c.hcombNc d s := by rw [TCombCfg.toComb_J]; rfl
   have hJ4 := hd.J
   obtain hJ1 : 1 ≤ s * c.hcombNc d s := Nat.mul_pos hd.st (by have := hd.nc.1; omega_arith)
-  obtain h9 : c.n ≠ 9 := by have := hd.n8; omega_arith
+  have h9 := hd.n9
   refine ⟨?_, rcbApart_of hn (lw := [T0, T1, T2, T3, T4, T5, DX, DY, DZ])
       (lr := [AP, EM, RX, RY, RZ, TX, TY, TZ]) rfl rfl (by decide) (by decide), ?_,
     map_sl_nodup hn (l := [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ])
@@ -1531,7 +1535,7 @@ theorem tcombLayH {d : CombData} {s : Nat} {P : Point c.C} (hc : BaseCfgOk c) (h
   have h7 := hc.n10
   have hN := hd.N
   have hw := hd.w
-  obtain h9 : c.n ≠ 9 := by have := hd.n8; omega_arith
+  have h9 := hd.n9
   have hk : (c.combCfgG d s).kbytes = c.hcombN d s := rfl
   have hbits : (c.combCfgG d s).bits = bitsAt c.n 0 := rfl
   have hz := hzw_eq (c := c) d s
@@ -1647,7 +1651,7 @@ theorem gMulGW_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {P
   have h7 := hc.n10
   have hp3 := hc.p_ge
   have hN := hd.N
-  have h8 := hd.n8
+  have h8 := hd.n9
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
   have hn := hs.nowrap
   have hsz : size = 8192 := rfl
@@ -1722,7 +1726,7 @@ theorem gMulH_ok' (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {P
   have h7 := hc.n10
   have hp3 := hc.p_ge
   have hN := hd.N
-  have h8 := hd.n8
+  have h8 := hd.n9
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
   have hn := hs.nowrap
   have hsz : size = 8192 := rfl
@@ -1823,7 +1827,7 @@ theorem mulBaseH_ok (hc : BaseCfgOk c) (hC : Law c.C) (hM3 : AM3 c.C) {d : CombD
   have h0 := hc.n0
   have h7 := hc.n10
   have hp3 := hc.p_ge
-  have h8 := hd.n8
+  have h8 := hd.n9
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
   have hn := hs.nowrap
   have hsz : size = 8192 := rfl

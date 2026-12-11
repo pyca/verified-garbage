@@ -40,7 +40,7 @@ open VG.Proof.Weierstrass.OddComb
 open VG.Impl.Fe48.X86_64 VG.Impl.Fe48.X86_64.Comb VG.Impl.Fe48.X86_64.P521 VG.Impl.Fe48.X86_64.P521.Comb
 open VG.Impl.Mont.X86_64 (sc)
 open VG.Proof.Mont VG.Proof.Mont.X86_64
-open VG.Proof.Fe48.X86_64.Wide (Rd EntOk Sep RhoL RhoM pX eR En sX SumOk WideOk)
+open VG.Proof.Fe48.X86_64.Wide (Rd EntOk Sep RhoL RhoM pX eR En boothDig sX SumOk WideOk)
 open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.Comb VG.Proof.Fe48.X86_64.P521 VG.Proof.P256.X86_64.Ifma
 open VG.Impl.Rsa.X86_64.CrtIfma (at_ vreg)
 open VG.Spec.P521 (p)
@@ -175,20 +175,23 @@ end
 section
 variable {base T : Addr}
 
-/-- The tables: entry `e` of table `j` is `xy j e`. -/
-structure Tab (base T : Addr) (xy : Nat → Nat → Fin p × Fin p) (s : State) : Prop where
-  sym : s.syms "VG_P521_COMB" = T
-  rd : InRegions (s.rd ++ s.wr) T 691200
-  far : Far base T 691200
-  val : ∀ j < 75, ∀ e < 64, (wordsVal s.mem T (9216 * j + 144 * e) 9 < p ∧ wordsVal s.mem T (9216 * j + 144 * e + 72) 9 < p) ∧
+/-- The tables at the `static` `sym`, `J` of 64 entries: entry `e` of table `j` is `xy j e`. -/
+structure TabS (sym : String) (J : Nat) (base T : Addr) (xy : Nat → Nat → Fin p × Fin p) (s : State) : Prop where
+  sym : s.syms sym = T
+  rd : InRegions (s.rd ++ s.wr) T (9216 * J)
+  far : Far base T (9216 * J)
+  val : ∀ j < J, ∀ e < 64, (wordsVal s.mem T (9216 * j + 144 * e) 9 < p ∧ wordsVal s.mem T (9216 * j + 144 * e + 72) 9 < p) ∧
     xy j e = (toM p (2 ^ (64 * 9)) (wordsVal s.mem T (9216 * j + 144 * e) 9), toM p (2 ^ (64 * 9)) (wordsVal s.mem T (9216 * j + 144 * e + 72) 9))
 
-theorem Tab.word {xy : Nat → Nat → Fin p × Fin p} {s : State} (h : Tab base T xy s) {m : Mem} {W : List (Nat × Nat)} (hU : Unch base W s.mem m) (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8192)
-    {a n : Nat} (ha : a + 8 * n ≤ 691200) : wordsVal m T a n = wordsVal s.mem T a n :=
+/-- The comb's tables, `VG_P521_COMB`. -/
+abbrev Tab := TabS "VG_P521_COMB" 75
+
+theorem TabS.word {sym : String} {J : Nat} {xy : Nat → Nat → Fin p × Fin p} {s : State} (h : TabS sym J base T xy s) {m : Mem} {W : List (Nat × Nat)}
+    (hU : Unch base W s.mem m) (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8192) {a n : Nat} (ha : a + 8 * n ≤ 9216 * J) : wordsVal m T a n = wordsVal s.mem T a n :=
   words_eq n a a fun _ _ => h.far.word hU hW (by omega)
 
-theorem Tab.next {xy : Nat → Nat → Fin p × Fin p} {s t : State} (h : Tab base T xy s) {rs : List Reg} (k : KeepRegs rs s t) {W : List (Nat × Nat)} (hU : Unch base W s.mem t.mem) (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8192)
-    (hs : t.syms = s.syms) : Tab base T xy t :=
+theorem TabS.next {sym : String} {J : Nat} {xy : Nat → Nat → Fin p × Fin p} {s t : State} (h : TabS sym J base T xy s) {rs : List Reg} (k : KeepRegs rs s t)
+    {W : List (Nat × Nat)} (hU : Unch base W s.mem t.mem) (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8192) (hs : t.syms = s.syms) : TabS sym J base T xy t :=
   ⟨by rw [hs]; exact h.sym, by rw [k.rd, k.wr]; exact h.rd, h.far, fun j hj e he => by
     rw [h.word hU hW (by omega), h.word hU hW (by omega)]; exact h.val j hj e he⟩
 /-- What the blocks need. -/
@@ -241,7 +244,7 @@ theorem entry_ok {xy : Nat → Nat → Fin p × Fin p} {s : State} (hc : CR base
 
 theorem point_ok {xy : Nat → Nat → Fin p × Fin p} {K : Nat} {s : State} (hc : CR base s) (hI : Ent base T xy K s) {j : Nat} (hj : j < 75) (hb : s.gpr .rbx = BitVec.ofNat 64 j) :
     WP isa Impl.Fe48.X86_64.P521.Comb.point.inline s fun t => KeepRegs eR s t ∧ Unch base eW s.mem t.mem ∧ t.gpr .r12 = sg (decide (bmag 7 K j = 0)) ∧
-      ∃ x y, Holds 0 11 t [⟨0, 0, 1⟩, ⟨0, 1, 1⟩] (pX x y) ∧ En (C := Cv) xy 1 K j x y := by
+      ∃ x y, Holds 0 11 t [⟨0, 0, 1⟩, ⟨0, 1, 1⟩] (pX x y) ∧ En (C := Cv) (boothDig K xy) 1 j x y := by
   have hs := hc.scr
   have hT := hI.tab
   have nw := hs.nowrap
@@ -281,7 +284,7 @@ theorem point_ok {xy : Nat → Nat → Fin p × Fin p} {K : Nat} {s : State} (hc
   · rw [kf.gpr _ (by decide), kd.gpr _ (by decide), kc.gpr _ (by decide), kb.gpr _ (by decide)]; exact a9
   · exact ⟨⟨fun r hr => by rw [gg]; exact k1.gpr r hr, gr.trans k1.rd, gw.trans k1.wr⟩, by rw [gm]; exact u1, by rw [gg, kf.gpr _ (by decide), kd.gpr _ (by decide), kc.gpr _ (by decide)]; exact b12, x, y, H, hx, hy⟩
 
-theorem ent_ok {xy : Nat → Nat → Fin p × Fin p} {K : Nat} : EntOk (C := Cv) par0 11 geo base Impl.Fe48.X86_64.P521.Comb.point.inline eW (Ent base T xy K) (2 * 37 + 1) K 1 xy where
+theorem ent_ok {xy : Nat → Nat → Fin p × Fin p} {K : Nat} : EntOk (C := Cv) par0 11 geo base Impl.Fe48.X86_64.P521.Comb.point.inline eW (Ent base T xy K) (2 * 37 + 1) (boothDig K xy) 1 where
   run _ _ hj r hI hb := point_ok (cr_iff.2 r) hI hj hb
   keep s t h k hU hs := ⟨h.tab.next k hU (by decide) hs, (hU.wordsVal (by decide) (by omega)).trans h.dg⟩
   sep := by unfold Wide.Sep; decide

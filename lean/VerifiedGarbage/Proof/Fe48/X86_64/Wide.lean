@@ -807,10 +807,19 @@ def lpR : List Reg := .rbx :: .r13 :: eR
 /-- What the loop writes, with what making an entry does. -/
 def lW (g : Geo) (eW : List (Nat × Nat)) : List (Nat × Nat) := (g.k + 240, 64) :: (g.w, 2 * g.l) :: eW
 
+/-- A comb's digits, as the loop takes them: whether digit `j` is zero, and its entry, signed. -/
+structure Dig (C : Curve) where
+  z : Nat → Bool
+  pt : Nat → Fe C × Fe C
+
+/-- Booth's digits of `K`, of the tables `xy` (`Proof/Weierstrass/OddComb.lean`). -/
+def boothDig (K : Nat) (xy : Nat → Nat → Fe C × Fe C) : Dig C :=
+  ⟨fun j => decide (bmag 7 K j = 0), fun j => ((xy j (ei K j)).1, sgn (decide (bcar 7 K (j + 1) = 1)) (xy j (ei K j)).2)⟩
+
 /-- The entry of digit `j`, over `ρ`. -/
-structure En (xy : Nat → Nat → Fe C × Fe C) (ρ : Fe C) (K j : Nat) (x y : Fe C) : Prop where
-  x : x * ρ = (xy j (ei K j)).1
-  y : y * ρ = sgn (decide (bcar 7 K (j + 1) = 1)) (xy j (ei K j)).2
+structure En (dg : Dig C) (ρ : Fe C) (j : Nat) (x y : Fe C) : Prop where
+  x : x * ρ = (dg.pt j).1
+  y : y * ρ = (dg.pt j).2
 
 /-- `x` and `y` as two elements. -/
 def pX {m : Nat} (x y : Fin m) (i : Nat) : Fin m := match i with | 0 => x | _ => y
@@ -820,9 +829,9 @@ def Sep (g : Geo) (eW : List (Nat × Nat)) : Prop :=
   ∀ w ∈ eW, (w.1 + w.2 ≤ g.w ∨ g.w + 2 * g.l ≤ w.1) ∧ (w.1 + w.2 ≤ g.n ∨ g.n + g.l ≤ w.1) ∧ (w.1 + w.2 ≤ g.k ∨ g.k + 304 ≤ w.1)
 
 /-- What `ent` does, which makes the point of digit `rbx` of `K`, with what it needs in `I`. -/
-structure EntOk (P : Par) (n : Nat) (g : Geo) (base : Addr) (ent : Prog isa) (eW : List (Nat × Nat)) (I : State → Prop) (J K : Nat) (ρ : Fe C) (xy : Nat → Nat → Fe C × Fe C) : Prop where
+structure EntOk (P : Par) (n : Nat) (g : Geo) (base : Addr) (ent : Prog isa) (eW : List (Nat × Nat)) (I : State → Prop) (J : Nat) (dg : Dig C) (ρ : Fe C) : Prop where
   run : ∀ s j, j < J → Rd P g base s → I s → s.gpr .rbx = BitVec.ofNat 64 j → WP isa ent s fun t => KeepRegs eR s t ∧ Unch base eW s.mem t.mem ∧
-    t.gpr .r12 = sg (decide (bmag 7 K j = 0)) ∧ ∃ x y, Holds 0 n t [⟨0, 0, 1⟩, ⟨0, 1, 1⟩] (pX x y) ∧ En xy ρ K j x y
+    t.gpr .r12 = sg (dg.z j) ∧ ∃ x y, Holds 0 n t [⟨0, 0, 1⟩, ⟨0, 1, 1⟩] (pX x y) ∧ En dg ρ j x y
   keep : ∀ s t, I s → KeepRegs lpR s t → Unch base (lW g eW) s.mem t.mem → t.syms = s.syms → I t
   sep : Sep g eW
 
@@ -842,17 +851,17 @@ theorem Rd.next {s t : State} (hg : g.Ok) (r : Rd P g base s) {rs : List Reg} (k
 theorem nm_ent {m m' : Mem} (hg : g.Ok) {eW : List (Nat × Nat)} (he : Sep g eW) (hU : Unch base eW m m') {h : Nat} (hh : h < 2) : Unch base eW (nmem g base h m) (nmem g base h m') :=
   nmem_unch hg hU (fun w hw => ⟨(he w hw).1, by have := (he w hw).2.2; omega⟩) hh
 
-/-- What `pair` leaves in state `t`. -/
-structure Pr (n q : Nat) (g : Geo) (base : Addr) (eW : List (Nat × Nat)) (K D i : Nat) (ρ : Fe C) (xy : Nat → Nat → Fe C × Fe C) (s t : State) : Prop where
+/-- What `pair` leaves in state `t`, with the points in slot `f`. -/
+structure Pr (n q : Nat) (g : Geo) (base : Addr) (eW : List (Nat × Nat)) (f : Nat) (dg : Dig C) (D i : Nat) (ρ : Fe C) (s t : State) : Prop where
   keep : KeepRegs lpR s t
   mem : Unch base ((g.w, 2 * g.l) :: eW) s.mem t.mem
   rbx : t.gpr .rbx = s.gpr .rbx
-  half : ∀ h < 2, Unch base ((g.n, 32 * n) :: eW) (nmem g base h s.mem) (nmem g base h t.mem)
-  r13 : t.gpr .r13 = sg (decide (bmag 7 K i = 0))
-  r12 : t.gpr .r12 = sg (decide (bmag 7 K (i + D) = 0))
-  ent : ∀ h < 2, ∃ x y, Holds 0 n (view g base h t) [⟨q, 0, 1⟩, ⟨q, 1, 1⟩] (pX x y) ∧ En xy ρ K (i + h * D) x y
+  half : ∀ h < 2, Unch base ((g.n + 32 * (n * f), 32 * n) :: eW) (nmem g base h s.mem) (nmem g base h t.mem)
+  r13 : t.gpr .r13 = sg (dg.z i)
+  r12 : t.gpr .r12 = sg (dg.z (i + D))
+  ent : ∀ h < 2, ∃ x y, Holds 0 n (view g base h t) [⟨q + n * f, 0, 1⟩, ⟨q + n * f, 1, 1⟩] (pX x y) ∧ En dg ρ (i + h * D) x y
 
-theorem Pr.unch {eW : List (Nat × Nat)} {K D i : Nat} {ρ : Fe C} {xy : Nat → Nat → Fe C × Fe C} {s t : State} (p : Pr n q g base eW K D i ρ xy s t) : Unch base (lW g eW) s.mem t.mem :=
+theorem Pr.unch {eW : List (Nat × Nat)} {f D i : Nat} {dg : Dig C} {ρ : Fe C} {s t : State} (p : Pr n q g base eW f dg D i ρ s t) : Unch base (lW g eW) s.mem t.mem :=
   p.mem.mono fun _ hw => List.mem_cons_of_mem _ hw
 
 theorem mid_ok (s : State) {i D : Nat} (hD : D < 2 ^ 31) (hb : s.gpr .rbx = BitVec.ofNat 64 i) : WP isa (.block [.mov .r13 (.reg .r12), .alu .add .rbx (.imm (BitVec.ofNat 32 D))]) s fun t =>
@@ -868,8 +877,8 @@ theorem end_ok (s : State) {i D : Nat} (hD : D < 2 ^ 31) (hb : s.gpr .rbx = BitV
   xrun [hb, e, BitVec.ofNat_add, BitVec.add_sub_cancel]
 
 /-- An entry's half, when its vector is stored. -/
-theorem half_ent (hg : g.Ok) {s a b : State} {eW : List (Nat × Nat)} (he : Sep g eW) (Ua : Unch base eW s.mem a.mem) {h : Nat} (hh : h < 2) (S : Sv g base n SE h n a b) :
-    ∀ h' < 2, Unch base ((g.n, 32 * n) :: eW) (nmem g base h' s.mem) (nmem g base h' b.mem) := fun h' hh' => by
+theorem half_ent (hg : g.Ok) {s a b : State} {eW : List (Nat × Nat)} (he : Sep g eW) (Ua : Unch base eW s.mem a.mem) {f h : Nat} (hh : h < 2) (S : Sv g base n f h n a b) :
+    ∀ h' < 2, Unch base ((g.n + 32 * (n * f), 32 * n) :: eW) (nmem g base h' s.mem) (nmem g base h' b.mem) := fun h' hh' => by
   have U := nm_ent hg he Ua hh'
   by_cases e : h' = h
   · subst e
@@ -881,16 +890,16 @@ theorem half_ent (hg : g.Ok) {s a b : State} {eW : List (Nat × Nat)} (he : Sep 
   · rw [S.other h' hh' e]
     exact U.mono fun w hw => List.mem_cons_of_mem _ hw
 
-theorem pair_ok (hg : g.Ok) (hq : 32 ≤ q ∧ g.n = 32 * (q - 32)) (hl : 128 * n ≤ g.l) (hn : n ≤ 32) {D J K i : Nat} {ρ : Fe C} {xy : Nat → Nat → Fe C × Fe C} {ent : Prog isa} {eW : List (Nat × Nat)} {I : State → Prop}
-    (H : EntOk P n g base ent eW I J K ρ xy) (hD : D < 2 ^ 31) (hJ : i + D < J) {s : State} (r : Rd P g base s) (hI : I s) (hb : s.gpr .rbx = BitVec.ofNat 64 i) :
-    WP isa (pair n g.w D ent) s (Pr n q g base eW K D i ρ xy s) := by
+theorem pair_ok (hg : g.Ok) (hq : 32 ≤ q ∧ g.n = 32 * (q - 32)) (hn : n ≤ 32) {f D J i : Nat} (hf : 32 * (n * f + n) ≤ g.l) {dg : Dig C} {ρ : Fe C} {ent : Prog isa} {eW : List (Nat × Nat)} {I : State → Prop}
+    (H : EntOk P n g base ent eW I J dg ρ) (hD : D < 2 ^ 31) (hJ : i + D < J) {s : State} (r : Rd P g base s) (hI : I s) (hb : s.gpr .rbx = BitVec.ofNat 64 i) :
+    WP isa (pair n g.w D ent f) s (Pr n q g base eW f dg D i ρ s) := by
   unfold pair
   refine WP.seq (WP.mono_syms (H.run s i (by omega) r hI hb) fun a ⟨ka, Ua, a12, x0, y0, Ha, ha⟩ sa => ?_)
   have La : Unch base (lW g eW) s.mem a.mem := Ua.mono fun w hw => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hw)
   have ra := r.next hg ka (by decide) H.sep La
   refine WP.seq ?_
   rw [WP.block_append_iff]
-  refine WP.mono_syms (saveH_ok hg ra.toAt (f := SE) (h := 0) (by unfold SE; omega) (by decide)) fun b Sb sb => ?_
+  refine WP.mono_syms (saveH_ok hg ra.toAt (f := f) (h := 0) hf (by decide)) fun b Sb sb => ?_
   have kb : KeepRegs [] a b := by rw [Sb.eq]; exact ⟨fun _ _ => rfl, rfl, rfl⟩
   have Lb : Unch base (lW g eW) a.mem b.mem := Sb.mem.mono (by simp [lW])
   refine WP.mono_syms (mid_ok b hD (i := i) (by rw [kb.gpr _ (by decide), ka.gpr _ (by decide), hb])) fun c ⟨⟨c13, cb, cm⟩, kc⟩ sc => ?_
@@ -901,15 +910,13 @@ theorem pair_ok (hg : g.Ok) (hq : 32 ≤ q ∧ g.n = 32 * (q - 32)) (hl : 128 * 
   have Ld : Unch base (lW g eW) c.mem d.mem := Ud.mono fun w hw => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hw)
   have rd := rc.next hg kd (by decide) H.sep Ld
   rw [WP.block_append_iff]
-  refine WP.mono_syms (saveH_ok hg rd.toAt (f := SE) (h := 1) (by unfold SE; omega) (by decide)) fun e Se se => ?_
+  refine WP.mono_syms (saveH_ok hg rd.toAt (f := f) (h := 1) hf (by decide)) fun e Se se => ?_
   have ke : KeepRegs [] d e := by rw [Se.eq]; exact ⟨fun _ _ => rfl, rfl, rfl⟩
-  have Le : Unch base (lW g eW) d.mem e.mem := Se.mem.mono (by simp [lW])
   refine WP.mono (end_ok e hD (i := i) (by rw [ke.gpr _ (by decide), kd.gpr _ (by decide), cb])) fun t ⟨⟨tb, tm⟩, kt⟩ => ?_
   have h1 := half_ent hg H.sep Ua (by decide) Sb
   have h2 := half_ent hg H.sep Ud (by decide) Se
   rw [cm] at h2
   have kct : KeepRegs lpR c t := ((kd.mono (by decide)).trans (ke.mono (by simp))).trans (kt.mono (by decide))
-  have eq0 : q + n * SE = q := rfl
   refine ⟨ksc.trans kct, ?_, by rw [tb, hb], fun h hh => ?_, ?_, ?_, fun h hh => ?_⟩
   · have U := (Ua.trans Sb.mem).trans ((cm ▸ Ud).trans Se.mem)
     rw [← tm] at U
@@ -924,36 +931,46 @@ theorem pair_ok (hg : g.Ok) (hq : 32 ≤ q ∧ g.n = 32 * (q - 32)) (hl : 128 * 
   · rw [kt.gpr _ (by decide), ke.gpr _ (by decide), kd.gpr _ (by decide), c13, kb.gpr _ (by decide), a12]
   · rw [kt.gpr _ (by decide), ke.gpr _ (by decide), d12]
   · have h01 : h = 0 ∨ h = 1 := by omega
-    have e1 : g.n = 32 * (q - 32) ∧ q + n ≤ 8192 := by have := hg.n; omega
+    have e1 : g.n = 32 * (q - 32) ∧ q + n * f + n ≤ 8192 := by have := hg.n; have := hg.l; omega
     have rt : t.gpr .rdi = base := by rw [kt.gpr _ (by decide), ke.gpr _ (by decide)]; exact rd.scr.rdi
     rcases h01 with rfl | rfl
     · refine ⟨x0, y0, ?_, by rw [Nat.zero_mul]; exact ha⟩
       have U := nm_ent hg H.sep Ud (h := 0) (by decide)
       rw [cm, ← Se.other 0 (by decide) (by decide), ← tm] at U
-      refine hold_keep (s := view g base 0 b) (t := view g base 0 t) (kb.gpr .rdi (by decide) |>.trans ra.scr.rdi) rt U (lo := q) (hi := q + n) (fun w hw => ?_) (by simp) (by omega) fun j hj => ?_
-      · have := (H.sep w hw).2.1; omega
+      refine hold_keep (s := view g base 0 b) (t := view g base 0 t) (kb.gpr .rdi (by decide) |>.trans ra.scr.rdi) rt U (lo := q + n * f) (hi := q + n * f + n) (fun w hw => ?_) (by simp) (by omega) fun j hj => ?_
+      · have := (H.sep w hw).2.1; have := hg.l; omega
       · have hj : j < 2 := hj
         rcases (by omega : j = 0 ∨ j = 1) with rfl | rfl
         · exact Sb.hd ra.scr.rdi hn ⟨hq.1, hq.2.symm⟩ (by decide) (Ha 0 (by decide))
         · exact Sb.hd ra.scr.rdi hn ⟨hq.1, hq.2.symm⟩ (by decide) (Ha 1 (by decide))
     · refine ⟨x1, y1, ?_, by rw [Nat.one_mul]; exact hd⟩
       refine hold_keep (s := view g base 1 e) (t := view g base 1 t) (ke.gpr .rdi (by decide) |>.trans rd.scr.rdi) rt (W := []) (by show Unch base [] (nmem g base 1 e.mem) (nmem g base 1 t.mem); rw [tm]; exact Unch.refl _ _ _)
-        (lo := q) (hi := q + n) (by simp) (by simp) (by omega) fun j hj => ?_
+        (lo := q + n * f) (hi := q + n * f + n) (by simp) (by simp) (by omega) fun j hj => ?_
       have hj : j < 2 := hj
       rcases (by omega : j = 0 ∨ j = 1) with rfl | rfl
       · exact Se.hd rd.scr.rdi hn ⟨hq.1, hq.2.symm⟩ (by decide) (Hd' 0 (by decide))
       · exact Se.hd rd.scr.rdi hn ⟨hq.1, hq.2.symm⟩ (by decide) (Hd' 1 (by decide))
 
-/-- The loop's two accumulators, with `rbx` at `i`. -/
-structure LI (V : Prop) (P : Par) (n q : Nat) (g : Geo) (base : Addr) (eW : List (Nat × Nat)) (I : State → Prop) (D K : Nat) (ρ : Fe C) (s : State) (i : Nat) (t : State) : Prop where
+/-- The accumulator `A` with the entry of `R` and `P` added, or `A` itself for a zero digit (`z`), is `Q`'s. -/
+def SumQ (z : Bool) (A : J3 C.p) (R P : Fe C) (Q : Point C) : Prop :=
+  let B := if z then A else A.next R P; InvJ C B.X B.Y B.Z Q
+
+/-- What the loop needs of the digits `d`, if `V`: accumulator `h`'s sum after its digit `i` is `S h i`, and the next
+one's is `S h (i + 1)`, digit `i + 1 + h O`'s added to it. -/
+def Chain (V : Prop) (D O : Nat) (dg : Dig C) (S : Nat → Nat → Point C) : Prop :=
+  V → ∀ h < 2, ∀ i, 1 ≤ i → i < D → ∀ B : J3 C.p, InvJ C B.X B.Y B.Z (S h i) →
+    SumQ (dg.z (i + 1 + h * O)) B (B.Z * B.Z * B.Z * (dg.pt (i + 1 + h * O)).2 - B.Y) (B.Z * B.Z * (dg.pt (i + 1 + h * O)).1 - B.X) (S h (i + 1))
+
+/-- The loop's two accumulators, with `rbx` at `i`: their sums `S h i`, if `V`. -/
+structure LI (V : Prop) (P : Par) (n q : Nat) (g : Geo) (base : Addr) (eW : List (Nat × Nat)) (I : State → Prop) (D : Nat) (S : Nat → Nat → Point C) (ρ : Fe C) (s : State) (i : Nat) (t : State) : Prop where
   rdy : Rd P g base t
   ent : I t
   rbx : t.gpr .rbx = BitVec.ofNat 64 i
   keep : KeepRegs lpR s t
   unch : Unch base (lW g eW) s.mem t.mem
   acc : ∃ (z : Nat → Bool) (A : Nat → J3 C.p) (R P x y : Nat → Fe C), (∀ h < 2, Holds 0 n (view g base h t) (cK n q) (cX ρ (A h) (R h) (P h) (x h) (y h))) ∧
-    (i ≤ D → (t.gpr .r13 = sg (z 0) ∧ t.gpr .r12 = sg (z 1)) ∧ (V → SumZ C (bpart 7 K (i + 1)) (z 0) (A 0) (R 0) (P 0) ∧ SumZ C (upper D K i) (z 1) (A 1) (R 1) (P 1))) ∧
-    (i = D + 1 → V → InvJ C (A 0).X (A 0).Y (A 0).Z (zmul (bpart 7 K (D + 1)) (G C)) ∧ InvJ C (A 1).X (A 1).Y (A 1).Z (zmul (upper D K D) (G C)))
+    (i ≤ D → (t.gpr .r13 = sg (z 0) ∧ t.gpr .r12 = sg (z 1)) ∧ (V → ∀ h < 2, SumQ (z h) (A h) (R h) (P h) (S h i))) ∧
+    (i = D + 1 → V → ∀ h < 2, InvJ C (A h).X (A h).Y (A h).Z (S h D))
 
 
 
@@ -1011,11 +1028,11 @@ theorem cA_of {m : Nat} [NeZero m] {s : State} {ρ : Fin m} {A : J3 m} {R P x y 
   · exact h 4 (show 4 < 8 by decide)
   · exact h 5 (show 5 < 8 by decide)
 
-theorem step_ok (H : WideOk P C.p n zs g q sq ml mz) {mul8 : Prog isa} (hm : mul8.inline = .block mz) (hn : n ≤ 32) {kmax : Nat} {V : Prop} {D k K i : Nat} {ρ : Fe C} {xy : Nat → Nat → Fe C × Fe C} {ent : Prog isa} {eW : List (Nat × Nat)} {I : State → Prop}
-    (he : EntOk P n g base ent.inline eW I (2 * D + 1) K ρ xy) (hD : D < 2 ^ 30) (HV : V → Hyp2 C D kmax xy k) (hK : V → K = k + 2) {s t : State} (h1 : 1 ≤ i) (hi : i ≤ D) (L : LI V P n q g base eW I D K ρ s i t) :
-    WP isa (stepD n g.w D ent mul8).inline t fun u => LI V P n q g base eW I D K ρ s (i + 1) u ∧ u.zf = some (decide (i = D)) := by
-  have e0 : (stepD n g.w D ent mul8).inline = .seq (.block (putKeep ++ ([.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 (D + 1)))] : List Instr)))
-    (.seq (.ite .e (.block []) (pair n g.w D ent.inline)) (.seq (madd n g.w true mul8).inline (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 (D + 1)))]))) := rfl
+theorem step_ok (H : WideOk P C.p n zs g q sq ml mz) {mul8 : Prog isa} (hm : mul8.inline = .block mz) (hn : n ≤ 32) {V : Prop} {D O J i : Nat} {dg : Dig C} {S : Nat → Nat → Point C} {ρ : Fe C} {ent : Prog isa} {eW : List (Nat × Nat)} {I : State → Prop}
+    (he : EntOk P n g base ent.inline eW I J dg ρ) (hJ : D + O < J) (hD : D < 2 ^ 30) (hO : O < 2 ^ 30) (HC : Chain V D O dg S) {s t : State} (h1 : 1 ≤ i) (hi : i ≤ D) (L : LI V P n q g base eW I D S ρ s i t) :
+    WP isa (stepD n g.w D ent mul8 O).inline t fun u => LI V P n q g base eW I D S ρ s (i + 1) u ∧ u.zf = some (decide (i = D)) := by
+  have e0 : (stepD n g.w D ent mul8 O).inline = .seq (.block (putKeep ++ ([.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 (D + 1)))] : List Instr)))
+    (.seq (.ite .e (.block []) (pair n g.w O ent.inline)) (.seq (madd n g.w true mul8).inline (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 (D + 1)))]))) := rfl
   obtain ⟨z, A, R, P', x, y, HA, hz, _⟩ := L.acc
   obtain ⟨⟨h13, h12⟩, hS⟩ := hz hi
   have hg := H.ok
@@ -1023,6 +1040,7 @@ theorem step_ok (H : WideOk P C.p n zs g q sq ml mz) {mul8 : Prog isa} (hm : mul
   have hgk := hg.kn
   have hql := H.q
   have hll := H.l
+  have eSE : n * SE = 0 := Nat.mul_zero n
   rw [e0]
   refine WP.seq ?_
   rw [WP.block_append_iff]
@@ -1040,14 +1058,14 @@ theorem step_ok (H : WideOk P C.p n zs g q sq ml mz) {mul8 : Prog isa} (hm : mul
     hold_keep (s := view g base h t) (t := view g base h b) L.rdy.scr.rdi rb.scr.rdi (nmem_unch hg Ub (by have := hg.kw; have := hg.k; simp; omega) hh) (lo := q) (hi := q + 4 * n)
       (by simp; omega) (by simp [cK]; omega) (by omega) (HA h hh)
   -- the next points
-  have N : WP isa (.ite .e (.block []) (pair n g.w D ent.inline)) b fun c => KeepRegs lpR b c ∧ Unch base (lW g eW) b.mem c.mem ∧ c.gpr .rbx = b.gpr .rbx ∧ Mks g base z c.mem ∧
+  have N : WP isa (.ite .e (.block []) (pair n g.w O ent.inline)) b fun c => KeepRegs lpR b c ∧ Unch base (lW g eW) b.mem c.mem ∧ c.gpr .rbx = b.gpr .rbx ∧ Mks g base z c.mem ∧
       ∃ x y : Nat → Fe C, (∀ h < 2, Holds 0 n (view g base h c) (cK n q) (cX ρ (A h) (R h) (P' h) (x h) (y h))) ∧
-        (i + 1 ≤ D → c.gpr .r13 = sg (decide (bmag 7 K (i + 1) = 0)) ∧ c.gpr .r12 = sg (decide (bmag 7 K (i + 1 + D) = 0)) ∧
-          ∀ h < 2, En xy ρ K (i + 1 + h * D) (x h) (y h)) := by
+        (i + 1 ≤ D → c.gpr .r13 = sg (dg.z (i + 1)) ∧ c.gpr .r12 = sg (dg.z (i + 1 + O)) ∧
+          ∀ h < 2, En dg ρ (i + 1 + h * O) (x h) (y h)) := by
     refine WP.ite (decide (i + 1 = D + 1)) bz (fun h => ?_) fun h => ?_
     · exact WP.block_nil ⟨⟨fun _ _ => rfl, rfl, rfl⟩, Unch.refl _ _ _, rfl, ma, x, y, Hb, fun h' => absurd (of_decide_eq_true h) (by omega)⟩
     · have h := of_decide_eq_false h
-      refine WP.mono (pair_ok hg hql hll hn he (by omega) (by omega) rb Ib bb) fun c p => ?_
+      refine WP.mono (pair_ok hg hql hn (f := SE) (by unfold SE; omega) he (by omega) (by omega) rb Ib bb) fun c p => ?_
       have hx := fun h (hh : h < 2) => p.ent h hh
       obtain ⟨x0, y0, E0, e0⟩ := hx 0 (by decide)
       obtain ⟨x1, y1, E1, e1⟩ := hx 1 (by decide)
@@ -1083,7 +1101,7 @@ theorem step_ok (H : WideOk P C.p n zs g q sq ml mz) {mul8 : Prog isa} (hm : mul
   have Le : Unch base (lW g eW) b.mem e.mem := by rw [em]; exact (Uc.trans Ld).mono (by simp)
   have re := rb.next hg kbe (by decide) he.sep Le
   refine ⟨⟨re, he.keep b e Ib kbe Le (se.trans (sd.trans sc)), eb.trans db, (L.keep.trans kab).trans kbe, ((L.unch.trans Lb).trans Le).mono (by simp),
-    fun h => decide (bmag 7 K (i + 1 + h * D) = 0), B, fun h => (B h).Z * (B h).Z * (B h).Z * (y' h * ρ) - (B h).Y, fun h => (B h).Z * (B h).Z * (x' h * ρ) - (B h).X, fun h => if h = 0 then x0 else x1, fun h => if h = 0 then y0 else y1, fun h hh => ?_, fun h => ?_, fun h v => ?_⟩, ?_⟩
+    fun h => dg.z (i + 1 + h * O), B, fun h => (B h).Z * (B h).Z * (B h).Z * (y' h * ρ) - (B h).Y, fun h => (B h).Z * (B h).Z * (x' h * ρ) - (B h).X, fun h => if h = 0 then x0 else x1, fun h => if h = 0 then y0 else y1, fun h hh => ?_, fun h => ?_, fun h v => ?_⟩, ?_⟩
   · refine hold_keep (s := view g base h d) (t := view g base h e) (fd.gpr ▸ rc.scr.rdi) re.scr.rdi (W := []) (by show Unch base [] (nmem g base h d.mem) (nmem g base h e.mem); rw [em]; exact Unch.refl _ _ _)
       (lo := q) (hi := q + 4 * n) (by simp) (by simp [cK]; omega) (by omega) ?_
     rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl
@@ -1093,28 +1111,22 @@ theorem step_ok (H : WideOk P C.p n zs g q sq ml mz) {mul8 : Prog isa} (hm : mul
     refine ⟨⟨?_, ?_⟩, fun v => ?_⟩
     · dsimp only; rw [ke.gpr _ (by decide), fd.gpr, c13, Nat.zero_mul, Nat.add_zero]
     · dsimp only; rw [ke.gpr _ (by decide), fd.gpr, c12, Nat.one_mul]
-    · obtain ⟨S0, S1⟩ := hS v
-      have Hv := HV v
-      obtain rfl := hK v
-      have S0 : InvJ C (B 0).X (B 0).Y (B 0).Z (zmul (bpart 7 (k + 2) (i + 1)) (G C)) := by rw [hB]; exact S0
-      have S1 : InvJ C (B 1).X (B 1).Y (B 1).Z (zmul (upper D (k + 2) i) (G C)) := by rw [hB]; exact S1
-      have e0 := E 0 (by decide)
-      have e1 := E 1 (by decide)
-      have n0 := Hv.hyp.next (i := i) (by omega) S0
-      have n1 := Hv.next (i := i) (by omega) S1
+    · intro h hh
+      have Sh : InvJ C (B h).X (B h).Y (B h).Z (S h i) := by rw [hB]; exact hS v h hh
+      have e := E h hh
       dsimp only
-      rw [e0.x, e0.y, e1.x, e1.y, Nat.zero_mul, Nat.one_mul]
-      exact ⟨n0, by rw [show i + 1 + D = D + 1 + i by omega]; exact n1⟩
+      rw [e.x, e.y]
+      exact HC v h hh i h1 (by omega) (B h) Sh
   · have e : i = D := by omega
     subst e
-    exact ⟨by rw [hB]; exact (hS v).1, by rw [hB]; exact (hS v).2⟩
+    exact fun h hh => by rw [hB]; exact hS v h hh
   · rw [ez]; exact congrArg some (decide_eq_decide.2 (by omega))
 
-theorem loop_ok (H : WideOk P C.p n zs g q sq ml mz) {mul8 : Prog isa} (hm : mul8.inline = .block mz) (hn : n ≤ 32) {kmax : Nat} {V : Prop} {D k K : Nat} {ρ : Fe C} {xy : Nat → Nat → Fe C × Fe C} {ent : Prog isa} {eW : List (Nat × Nat)} {I : State → Prop}
-    (he : EntOk P n g base ent.inline eW I (2 * D + 1) K ρ xy) (hD : 1 ≤ D ∧ D < 2 ^ 30) (HV : V → Hyp2 C D kmax xy k) (hK : V → K = k + 2) {s t : State} (L : LI V P n q g base eW I D K ρ s 1 t) :
-    WP isa (.loop (stepD n g.w D ent mul8).inline .ne) t (LI V P n q g base eW I D K ρ s (D + 1)) :=
-  countLoop_ok (Inv := fun r t => LI V P n q g base eW I D K ρ s (D + 1 - r) t) (n := D)
-    (fun r t h1 h2 hi => WP.mono (step_ok H hm hn he hD.2 HV hK (by omega) (by omega) hi) fun u ⟨hu, zu⟩ => ⟨by rw [show D + 1 - (r - 1) = D + 1 - r + 1 by omega]; exact hu, by
+theorem loop_ok (H : WideOk P C.p n zs g q sq ml mz) {mul8 : Prog isa} (hm : mul8.inline = .block mz) (hn : n ≤ 32) {V : Prop} {D O J : Nat} {dg : Dig C} {S : Nat → Nat → Point C} {ρ : Fe C} {ent : Prog isa} {eW : List (Nat × Nat)} {I : State → Prop}
+    (he : EntOk P n g base ent.inline eW I J dg ρ) (hJ : D + O < J) (hD : 1 ≤ D ∧ D < 2 ^ 30) (hO : O < 2 ^ 30) (HC : Chain V D O dg S) {s t : State} (L : LI V P n q g base eW I D S ρ s 1 t) :
+    WP isa (.loop (stepD n g.w D ent mul8 O).inline .ne) t (LI V P n q g base eW I D S ρ s (D + 1)) :=
+  countLoop_ok (Inv := fun r t => LI V P n q g base eW I D S ρ s (D + 1 - r) t) (n := D)
+    (fun r t h1 h2 hi => WP.mono (step_ok H hm hn he hJ hD.2 hO HC (by omega) (by omega) hi) fun u ⟨hu, zu⟩ => ⟨by rw [show D + 1 - (r - 1) = D + 1 - r + 1 by omega]; exact hu, by
       rw [zu]; exact congrArg some (decide_eq_decide.2 (by omega))⟩) (fun _ h => h) hD.1 (by rw [Nat.add_sub_cancel_left]; exact L)
 
 /-! ## The sum -/
@@ -1507,7 +1519,7 @@ structure Fi (n q : Nat) (g : Geo) (base : Addr) (eW : List (Nat × Nat)) (K : N
   mem : Unch base ((g.w, 2 * g.l) :: eW) s.mem t.mem
   rbx : t.gpr .rbx = BitVec.ofNat 64 1
   ent : ∀ h < 2, Holds 0 n (view g base h t) (eK (q + 3 * n)) (pX (x h) (y h))
-  e0 : En xy ρ K 0 (x 0) (y 0)
+  e0 : En (boothDig K xy) ρ 0 (x 0) (y 0)
   e1 : x 1 * ρ = (xy 0 1).1 ∧ y 1 * ρ = -(xy 0 1).2
 
 theorem inc_ok (s : State) (hb : s.gpr .rbx = 0) : WP isa (.block [.alu .add .rbx (.imm (1 : BitVec 32))]) s fun t => (t.gpr .rbx = BitVec.ofNat 64 1 ∧ t.mem = s.mem) ∧ KeepRegs [.rbx] s t := by
@@ -1515,7 +1527,7 @@ theorem inc_ok (s : State) (hb : s.gpr .rbx = 0) : WP isa (.block [.alu .add .rb
   xrun [hb]
 
 theorem first_ok (hg : g.Ok) (hq : 32 ≤ q ∧ g.n = 32 * (q - 32)) (hl : 128 * n ≤ g.l) (hn : n ≤ 32) {J K : Nat} {ρ : Fe C} {xy : Nat → Nat → Fe C × Fe C} {ent : Prog isa} {eW : List (Nat × Nat)} {I : State → Prop}
-    (H : EntOk P n g base ent eW I J K ρ xy) (hJ : 0 < J) {two : List Instr}
+    (H : EntOk P n g base ent eW I J (boothDig K xy) ρ) (hJ : 0 < J) {two : List Instr}
     (T : ∀ s, Rd P g base s → I s → WP isa (.block two) s fun t => KeepRegs eR s t ∧ Unch base eW s.mem t.mem ∧ ∃ x y, Holds 0 n t [⟨0, 0, 1⟩, ⟨0, 1, 1⟩] (pX x y) ∧ x * ρ = (xy 0 1).1 ∧ y * ρ = -(xy 0 1).2)
     {s : State} (r : Rd P g base s) (hI : I s) (hb : s.gpr .rbx = 0) :
     WP isa (.seq ent (.block (saveH n g.w ST 0 ++ two ++ saveH n g.w ST 1 ++ ([.alu .add .rbx (.imm 1)] : List Instr)))) s fun t => ∃ x y, Fi n q g base eW K ρ xy x y s t := by
@@ -1567,29 +1579,51 @@ theorem first_ok (hg : g.Ok) (hq : 32 ≤ q ∧ g.n = 32 * (q - 32)) (hl : 128 *
       · exact e3 ▸ Se.hd rd.scr.rdi hn ⟨hq.1, hq.2.symm⟩ (by decide) (Hd' 0 (by decide))
       · exact e3 ▸ Se.hd rd.scr.rdi hn ⟨hq.1, hq.2.symm⟩ (by decide) (Hd' 1 (by decide))
 
+/-- Booth's digits' entries. -/
+theorem En.b {K j : Nat} {xy : Nat → Nat → Fe C × Fe C} {ρ x y : Fe C} (e : En (boothDig K xy) ρ j x y) :
+    x * ρ = (xy j (ei K j)).1 ∧ y * ρ = sgn (decide (bcar 7 K (j + 1) = 1)) (xy j (ei K j)).2 := ⟨e.x, e.y⟩
+
+/-- Booth's comb's sums: the first accumulator's, of the digits up to `i`, and the second's, of `-2` and the `i` digits
+from `D + 1`. -/
+def bS (D K : Nat) (h i : Nat) : Point C := if h = 0 then zmul (bpart 7 K (i + 1)) (G C) else zmul (upper D K i) (G C)
+
+/-- Booth's comb's digits, by `Hyp2`. -/
+theorem chainB {D k K kmax : Nat} {V : Prop} {xy : Nat → Nat → Fe C × Fe C} (HV : V → Hyp2 C D kmax xy k) (hK : V → K = k + 2) :
+    Chain V D D (boothDig K xy) (bS D K) := by
+  intro v h hh i h1 hi B hB
+  obtain rfl := hK v
+  rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl
+  · rw [Nat.zero_mul, Nat.add_zero]
+    exact (HV v).hyp.next (i := i) (by have := (HV v).two.D; omega) hB
+  · rw [Nat.one_mul, show i + 1 + D = D + 1 + i by omega]
+    exact (HV v).next (i := i) hi hB
+
 theorem start_li {D k K kmax : Nat} {V : Prop} {ρ : Fe C} {xy : Nat → Nat → Fe C × Fe C} (hD : 1 ≤ D) (HV : V → Hyp2 C D kmax xy k) (hK : V → K = k + 2) {x y x' y' : Nat → Fe C}
-    (e0 : En xy ρ K 0 (x 0) (y 0)) (e1 : x 1 * ρ = (xy 0 1).1 ∧ y 1 * ρ = -(xy 0 1).2) (n0 : En xy ρ K 1 (x' 0) (y' 0)) (n1 : En xy ρ K (1 + D) (x' 1) (y' 1)) (v : V) :
+    (e0 : En (boothDig K xy) ρ 0 (x 0) (y 0)) (e1 : x 1 * ρ = (xy 0 1).1 ∧ y 1 * ρ = -(xy 0 1).2) (n0 : En (boothDig K xy) ρ 1 (x' 0) (y' 0)) (n1 : En (boothDig K xy) ρ (1 + D) (x' 1) (y' 1)) (v : V) :
     SumZ C (bpart 7 K (1 + 1)) (decide (bmag 7 K 1 = 0)) ⟨x 0 * ρ, y 0 * ρ, 1⟩ (y' 0 * ρ - y 0 * ρ) (x' 0 * ρ - x 0 * ρ) ∧
       SumZ C (upper D K 1) (decide (bmag 7 K (1 + D) = 0)) ⟨x 1 * ρ, y 1 * ρ, 1⟩ (y' 1 * ρ - y 1 * ρ) (x' 1 * ρ - x 1 * ρ) := by
   have Hv := HV v
   obtain rfl := hK v
+  obtain ⟨e0x, e0y⟩ := e0.b
+  obtain ⟨n0x, n0y⟩ := n0.b
+  obtain ⟨n1x, n1y⟩ := n1.b
   have f0 := Hv.hyp.fst
   have f1 := Hv.two_neg
-  rw [← e0.x, ← e0.y] at f0
+  rw [← e0x, ← e0y] at f0
   rw [← e1.1, ← e1.2] at f1
   have s0 := Hv.hyp.next (i := 0) (by omega) (B := ⟨x 0 * ρ, y 0 * ρ, 1⟩) f0
   have s1 := Hv.next (i := 0) (by omega) (B := ⟨x 1 * ρ, y 1 * ρ, 1⟩) f1
   dsimp only at s1
-  rw [Nat.add_zero, Nat.add_comm D 1, ← n1.x, ← n1.y] at s1
+  rw [Nat.add_zero, Nat.add_comm D 1, ← n1x, ← n1y] at s1
   simp only [Nat.zero_add] at s0
-  rw [← n0.x, ← n0.y] at s0
+  rw [← n0x, ← n0y] at s0
   simp only [Fin.one_mul] at s0 s1
   exact ⟨s0, s1⟩
 
 /-- All but the code that makes the scalar and the one that converts the sum. -/
 theorem all_ok (H : WideOk P C.p n zs g q sq ml mz) (U : SumOk P n q zs g) (hn : 2 * n ≤ 32) {mul8 mul4 : Prog isa} (hm8 : mul8.inline = .block mz) (hm4 : mul4.inline = .block ml) {ρ : Fe C} {L : Nat → Nat} (hL : RhoL C.p n ρ L) {d : Nat}
     (hd : Dr n d g) {D k K kmax : Nat} {V : Prop} {xy : Nat → Nat → Fe C × Fe C} {ent : Prog isa} {eW : List (Nat × Nat)} {I : State → Prop} (hde : ∀ w ∈ eW, w.1 + w.2 ≤ d ∨ d + 8 * n ≤ w.1)
-    (he : EntOk P n g base ent.inline eW I (2 * D + 1) K ρ xy) (hD : 1 ≤ D ∧ D < 2 ^ 30) (HV : V → Hyp2 C D kmax xy k) (hK : V → K = k + 2) (h0 : V → 0 < k) {two : List Instr}
+    (he : EntOk P n g base ent.inline eW I (2 * D + 1) (boothDig K xy) ρ) (hD : 1 ≤ D ∧ D < 2 ^ 30) (HV : V → Hyp2 C D kmax xy k) (hK : V → K = k + 2) (h0 : V → 0 < k) {two : List Instr}
     (T : ∀ s, Rd P g base s → I s → WP isa (.block two) s fun t => KeepRegs eR s t ∧ Unch base eW s.mem t.mem ∧ ∃ x y, Holds 0 n t [⟨0, 0, 1⟩, ⟨0, 1, 1⟩] (pX x y) ∧ x * ρ = (xy 0 1).1 ∧ y * ρ = -(xy 0 1).2)
     {st : Prog isa} (hst : ∀ (s : State) (x y x' y' : Nat → Fe C), Rd P g base s → RhoM n d L base s.mem → (∀ h < 2, Holds 0 n (view g base h s) (eK q) (pX (x' h) (y' h))) →
       (∀ h < 2, Holds 0 n (view g base h s) (eK (q + 3 * n)) (pX (x h) (y h))) → WP isa st s fun t => Fr g base s t ∧
@@ -1608,6 +1642,7 @@ theorem all_ok (H : WideOk P C.p n zs g q sq ml mz) (U : SumOk P n q zs g) (hn :
   have hdz := hd.dz
   have hdw := hd.dw
   have hdk := hd.dk
+  have eSE : n * SE = 0 := Nat.mul_zero n
   have rho {t : State} (hU : Unch base (lW g eW) s.mem t.mem) : RhoM n d L base t.mem := fun i hi => by
     rw [hU.word (fun w hw => ?_) (by omega)]
     · exact hr i hi
@@ -1622,7 +1657,7 @@ theorem all_ok (H : WideOk P C.p n zs g q sq ml mz) (U : SumOk P n q zs g) (hn :
   have La := mo F.mem
   have ra := r.next hg F.keep (by decide) he.sep La
   have Ia := he.keep s a hI F.keep La sa
-  refine WP.seq (WP.seq (WP.mono_syms (pair_ok hg hql hl (by omega) he (by omega) (i := 1) (by omega) ra Ia F.rbx) fun b p sb => ?_))
+  refine WP.seq (WP.seq (WP.mono_syms (pair_ok hg hql (by omega) (f := SE) (by unfold SE; omega) he (by omega) (i := 1) (by omega) ra Ia F.rbx) fun b p sb => ?_))
   have Lb := tr La p.unch
   have kb := F.keep.trans p.keep
   have rb := r.next hg kb (by decide) he.sep Lb
@@ -1639,15 +1674,17 @@ theorem all_ok (H : WideOk P C.p n zs g q sq ml mz) (U : SumOk P n q zs g) (hn :
   · have Lc := tr Lb (mo (fc.mem.mono (by simp)))
     have kc := kb.trans (fc.keep.mono (by simp))
     have rc := r.next hg kc (by decide) he.sep Lc
-    refine WP.seq (WP.mono (loop_ok H hm8 (by omega) he hD HV hK (s := s) ⟨rc, he.keep s c hI kc Lc (sc.trans (sb.trans sa)), by rw [fc.gpr, p.rbx]; exact F.rbx, kc, Lc,
-      fun h => decide (bmag 7 K (1 + h * D) = 0), _, _, _, _, _, Hc, fun _ => ⟨⟨?_, ?_⟩, fun v => ?_⟩, fun h => by omega⟩) fun e Le => ?_)
+    refine WP.seq (WP.mono (loop_ok H hm8 (by omega) he (by omega) hD (by omega) (chainB HV hK) (s := s) ⟨rc, he.keep s c hI kc Lc (sc.trans (sb.trans sa)), by rw [fc.gpr, p.rbx]; exact F.rbx, kc, Lc,
+      fun h => (boothDig K xy).z (1 + h * D), _, _, _, _, _, Hc, fun _ => ⟨⟨?_, ?_⟩, fun v => ?_⟩, fun h => by omega⟩) fun e Le => ?_)
     · dsimp only; rw [fc.gpr, p.r13, Nat.zero_mul]
     · dsimp only; rw [fc.gpr, p.r12, Nat.one_mul]
-    · have n0' : En xy ρ K 1 x0 y0 := by rw [Nat.zero_mul] at n0; exact n0
-      have n1' : En xy ρ K (1 + D) x1 y1 := by rw [Nat.one_mul] at n1; exact n1
-      dsimp only
-      rw [Nat.zero_mul, Nat.one_mul]
-      exact start_li (x' := fun h => if h = 0 then x0 else x1) (y' := fun h => if h = 0 then y0 else y1) hD.1 HV hK F.e0 F.e1 n0' n1' v
+    · have n0' : En (boothDig K xy) ρ 1 x0 y0 := by rw [Nat.zero_mul] at n0; exact n0
+      have n1' : En (boothDig K xy) ρ (1 + D) x1 y1 := by rw [Nat.one_mul] at n1; exact n1
+      obtain ⟨s0, s1⟩ := start_li (x' := fun h => if h = 0 then x0 else x1) (y' := fun h => if h = 0 then y0 else y1) hD.1 HV hK F.e0 F.e1 n0' n1' v
+      intro h hh
+      rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl
+      · simp only [Nat.zero_mul, Nat.add_zero]; exact s0
+      · simp only [Nat.one_mul]; exact s1
     · obtain ⟨z, A, R, P', x2, y2, HA, _, hA⟩ := Le.acc
       refine WP.seq (WP.mono (sum_ok H U hn hm4 hL hd.dz hd.dn hd.dw Le.rdy (rho Le.unch) HA) fun t ⟨⟨kt, Ut⟩, Ht⟩ => hQ t _ (Le.keep.trans (kt.mono (by simp))) ?_ Ht fun v => ?_)
       · exact (Le.unch.trans Ut).mono fun w hw => by
@@ -1658,7 +1695,81 @@ theorem all_ok (H : WideOk P C.p n zs g q sq ml mz) (U : SumOk P n q zs g) (hn :
             · simp [lW]
             · exact List.mem_cons_self
       · obtain rfl := hK v
-        exact (HV v).sum (h0 v) (hA rfl v).1 (hA rfl v).2
+        exact (HV v).sum (h0 v) (hA rfl v 0 (by decide)) (hA rfl v 1 (by decide))
+
+/-- The loop of a comb whose first digits are both entries (Hamburg's, `Impl/Fe48/X86_64/P521HComb.lean`): the points
+of digits `0` and `O` into slot `ST`, those of `1` and `1 + O` into slot `SE`, the accumulators from them (`st`), and the
+loop, which leaves accumulator `h`'s sum `S h D`. -/
+theorem all2_ok (H : WideOk P C.p n zs g q sq ml mz) (hn : 2 * n ≤ 32) {mul8 : Prog isa} (hm8 : mul8.inline = .block mz) {ρ : Fe C}
+    {V : Prop} {D O J : Nat} {dg : Dig C} {S : Nat → Nat → Point C} {ent : Prog isa} {eW : List (Nat × Nat)} {I : State → Prop}
+    (he : EntOk P n g base ent.inline eW I J dg ρ) (hJ : D + O < J) (hD : 1 ≤ D ∧ D < 2 ^ 30) (hO : 1 ≤ O ∧ O < 2 ^ 30) (HC : Chain V D O dg S)
+    (HS : V → ∀ h < 2, ∀ x y x' y' : Fe C, En dg ρ (h * O) x y → En dg ρ (1 + h * O) x' y' →
+      SumQ (dg.z (1 + h * O)) ⟨x * ρ, y * ρ, 1⟩ (y' * ρ - y * ρ) (x' * ρ - x * ρ) (S h 1))
+    {st : Prog isa} {s : State} (hst : ∀ (t : State) (x y x' y' : Nat → Fe C), Rd P g base t → Unch base (lW g eW) s.mem t.mem →
+      (∀ h < 2, Holds 0 n (view g base h t) (eK q) (pX (x' h) (y' h))) →
+      (∀ h < 2, Holds 0 n (view g base h t) (eK (q + 3 * n)) (pX (x h) (y h))) → WP isa st t fun u => Fr g base t u ∧
+        ∀ h < 2, Holds 0 n (view g base h u) (cK n q) (cX ρ ⟨x h * ρ, y h * ρ, 1⟩ (y' h * ρ - y h * ρ) (x' h * ρ - x h * ρ) (x' h) (y' h)))
+    (r : Rd P g base s) (hI : I s) (hb : s.gpr .rbx = 0) :
+    WP isa (.seq (.seq (pair n g.w O ent.inline Impl.Fe48.X86_64.ST) (.block [.alu .add .rbx (.imm 1)])) (.seq (.seq (pair n g.w O ent.inline) st) (.loop (stepD n g.w D ent mul8 O).inline .ne))) s
+      (LI V P n q g base eW I D S ρ s (D + 1)) := by
+  have hg := H.ok
+  have hgn := hg.n
+  have hql := H.q
+  have hl := H.l
+  have eSE : n * SE = 0 := Nat.mul_zero n
+  have eST : n * Impl.Fe48.X86_64.ST = 3 * n := by unfold Impl.Fe48.X86_64.ST; omega
+  have mo {u v : Mem} (hU : Unch base ((g.w, 2 * g.l) :: eW) u v) : Unch base (lW g eW) u v := hU.mono fun _ hw => List.mem_cons_of_mem _ hw
+  have tr {u v w : Mem} (a : Unch base (lW g eW) u v) (b : Unch base (lW g eW) v w) : Unch base (lW g eW) u w := (a.trans b).mono fun w hw => (List.mem_append.1 hw).elim id id
+  refine WP.seq (WP.seq (WP.mono_syms (pair_ok hg hql (by omega) (f := Impl.Fe48.X86_64.ST) (by omega) he (by omega) (i := 0) (by omega) r hI (by rw [hb]; rfl)) fun a p0 sa => ?_))
+  have La := p0.unch
+  have ra := r.next hg p0.keep (by decide) he.sep La
+  refine WP.mono_syms (inc_ok a (by rw [p0.rbx, hb])) fun a' ⟨⟨ab, am⟩, ka⟩ sa1 => ?_
+  have ka' : KeepRegs lpR s a' := p0.keep.trans (ka.mono (by decide))
+  have La' : Unch base (lW g eW) s.mem a'.mem := by rw [am]; exact La
+  have ra' := r.next hg ka' (by decide) he.sep La'
+  have sa' : a'.syms = s.syms := sa1.trans sa
+  have Ia' := he.keep s a' hI ka' La' sa'
+  refine WP.seq (WP.seq (WP.mono_syms (pair_ok hg hql (by omega) (f := SE) (by unfold SE; omega) he (by omega) (i := 1) (by omega) ra' Ia' ab) fun b p1 sb => ?_))
+  have Lb := tr La' p1.unch
+  have kb := ka'.trans p1.keep
+  have rb := r.next hg kb (by decide) he.sep Lb
+  obtain ⟨x0, y0, E0, n0⟩ := p0.ent 0 (by decide)
+  obtain ⟨x1, y1, E1, n1⟩ := p0.ent 1 (by decide)
+  obtain ⟨x0', y0', E0', n0'⟩ := p1.ent 0 (by decide)
+  obtain ⟨x1', y1', E1', n1'⟩ := p1.ent 1 (by decide)
+  have hA (h : Nat) (hh : h < 2) {x y : Fe C} (E : Holds 0 n (view g base h a) [⟨q + n * Impl.Fe48.X86_64.ST, 0, 1⟩, ⟨q + n * Impl.Fe48.X86_64.ST, 1, 1⟩] (pX x y)) :
+      Holds 0 n (view g base h b) (eK (q + 3 * n)) (pX x y) := by
+    rw [eST] at E
+    refine hold_keep (s := view g base h a) (t := view g base h b) ra.scr.rdi rb.scr.rdi (W := (g.n + 32 * (n * SE), 32 * n) :: eW) ?_ (lo := q + 3 * n) (hi := q + 4 * n)
+      (fun w hw => ?_) (by simp [eK]; omega) (by omega) E
+    · show Unch base _ (nmem g base h a.mem) (nmem g base h b.mem)
+      rw [← am]; exact p1.half h hh
+    · rcases List.mem_cons.1 hw with rfl | hw
+      · dsimp only; omega
+      · have := (he.sep w hw).2.1; omega
+  refine WP.mono_syms (hst b (fun h => if h = 0 then x0 else x1) (fun h => if h = 0 then y0 else y1) (fun h => if h = 0 then x0' else x1') (fun h => if h = 0 then y0' else y1') rb Lb
+    (fun h hh => ?_) fun h hh => ?_) fun c ⟨fc, Hc⟩ sc => ?_
+  · rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl
+    · exact E0'
+    · exact E1'
+  · rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl
+    · exact hA 0 (by decide) E0
+    · exact hA 1 (by decide) E1
+  · have Lc := tr Lb (mo (fc.mem.mono (by simp)))
+    have kc := kb.trans (fc.keep.mono (by simp))
+    have rc := r.next hg kc (by decide) he.sep Lc
+    refine WP.mono (loop_ok H hm8 (by omega) he hJ hD hO.2 HC (s := s) ⟨rc, he.keep s c hI kc Lc (sc.trans (sb.trans sa')), by rw [fc.gpr, p1.rbx]; exact ab, kc, Lc,
+      fun h => dg.z (1 + h * O), _, _, _, _, _, Hc, fun _ => ⟨⟨?_, ?_⟩, fun v => ?_⟩, fun h => by omega⟩) fun e Le => Le
+    · dsimp only; rw [fc.gpr, p1.r13, Nat.zero_mul, Nat.add_zero]
+    · dsimp only; rw [fc.gpr, p1.r12, Nat.one_mul]
+    · intro h hh
+      rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl
+      · have := HS v 0 (by decide) x0 y0 x0' y0' (by rw [Nat.zero_add] at n0; exact n0) n0'
+        simp only [Nat.zero_mul, Nat.add_zero] at this ⊢
+        exact this
+      · have := HS v 1 (by decide) x1 y1 x1' y1' (by rw [Nat.zero_add] at n1; exact n1) n1'
+        simp only [Nat.one_mul] at this ⊢
+        exact this
 
 end
 

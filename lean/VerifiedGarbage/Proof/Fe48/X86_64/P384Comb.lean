@@ -40,7 +40,7 @@ open VG.Proof.Weierstrass.OddComb
 open VG.Impl.Fe48.X86_64 VG.Impl.Fe48.X86_64.Comb VG.Impl.Fe48.X86_64.P384 VG.Impl.Fe48.X86_64.P384.Comb
 open VG.Impl.Mont.X86_64 (sc)
 open VG.Proof.Mont VG.Proof.Mont.X86_64
-open VG.Proof.Fe48.X86_64.Wide (Rd EntOk Sep RhoL RhoM pX eR En sX SumOk WideOk)
+open VG.Proof.Fe48.X86_64.Wide (Rd EntOk Sep RhoL RhoM pX eR En boothDig sX SumOk WideOk)
 open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.Comb VG.Proof.Fe48.X86_64.P384 VG.Proof.P256.X86_64.Ifma
 open VG.Impl.Rsa.X86_64.CrtIfma (at_ vreg)
 open VG.Spec.P384 (p)
@@ -230,7 +230,7 @@ theorem entry_ok {xy : Nat → Nat → Fin p × Fin p} {s : State} (hc : CR base
 
 theorem point_ok {xy : Nat → Nat → Fin p × Fin p} {K : Nat} {s : State} (hc : CR base s) (hI : Ent base T xy K s) {j : Nat} (hj : j < 55) (hb : s.gpr .rbx = BitVec.ofNat 64 j) :
     WP isa Impl.Fe48.X86_64.P384.Comb.point.inline s fun t => KeepRegs eR s t ∧ Unch base eW s.mem t.mem ∧ t.gpr .r12 = sg (decide (bmag 7 K j = 0)) ∧
-      ∃ x y, Holds 0 8 t [⟨0, 0, 1⟩, ⟨0, 1, 1⟩] (pX x y) ∧ En (C := Cv) xy rho K j x y := by
+      ∃ x y, Holds 0 8 t [⟨0, 0, 1⟩, ⟨0, 1, 1⟩] (pX x y) ∧ En (C := Cv) (boothDig K xy) rho j x y := by
   have hs := hc.scr
   have hT := hI.tab
   have nw := hs.nowrap
@@ -270,7 +270,7 @@ theorem point_ok {xy : Nat → Nat → Fin p × Fin p} {K : Nat} {s : State} (hc
   · rw [kf.gpr _ (by decide), kd.gpr _ (by decide), kc.gpr _ (by decide), kb.gpr _ (by decide)]; exact a9
   · exact ⟨⟨fun r hr => by rw [gg]; exact k1.gpr r hr, gr.trans k1.rd, gw.trans k1.wr⟩, by rw [gm]; exact u1, by rw [gg, kf.gpr _ (by decide), kd.gpr _ (by decide), kc.gpr _ (by decide)]; exact b12, x, y, H, hx, hy⟩
 
-theorem ent_ok {xy : Nat → Nat → Fin p × Fin p} {K : Nat} : EntOk (C := Cv) par0 8 geo base Impl.Fe48.X86_64.P384.Comb.point.inline eW (Ent base T xy K) (2 * 27 + 1) K rho xy where
+theorem ent_ok {xy : Nat → Nat → Fin p × Fin p} {K : Nat} : EntOk (C := Cv) par0 8 geo base Impl.Fe48.X86_64.P384.Comb.point.inline eW (Ent base T xy K) (2 * 27 + 1) (boothDig K xy) rho where
   run _ _ hj r hI hb := point_ok (cr_iff.2 r) hI hj hb
   keep s t h k hU hs := ⟨h.tab.next k hU (by decide) hs, (hU.wordsVal (by decide) (by omega)).trans h.dg⟩
   sep := by unfold Wide.Sep; decide

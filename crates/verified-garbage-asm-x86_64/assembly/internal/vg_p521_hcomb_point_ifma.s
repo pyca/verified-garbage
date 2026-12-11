@@ -1,36 +1,67 @@
-// The functions of `src/internal/vg_p521_comb_point_ifma.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_p521_hcomb_point_ifma.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_p521_comb_point_ifma:
-	mov rcx, rbx
-	shl rcx, 3
+vg_p521_hcomb_point_ifma:
+	mov ecx, 36
 	sub rcx, rbx
-	add rcx, 63
-	mov rdx, rcx
+	shr rcx, 63
+	xor eax, eax
+	sub rax, rcx
+	and rax, 37
+	sub rax, rbx
+	xor edx, edx
+	sub rdx, rax
+	mov rax, rdx
+	mov rdx, rax
+	shl rdx, 4
+	shl rax, 1
+	sub rdx, rax
+	add rdx, rcx
+	mov rcx, rdx
 	shr rdx, 3
 	add rdx, rdi
-	mov rax, QWORD PTR [rdx+3024]
+	mov rax, QWORD PTR [rdx+3032]
 	and rcx, 7
 	shr rax, cl
-	and rax, 255
+	and rax, 5461
 	mov rdx, rax
-	shr rdx, 7
-	xor r9d, r9d
-	sub r9, rdx
+	shr rdx, 1
+	or rax, rdx
+	and rax, 4915
+	mov rdx, rax
+	shr rdx, 2
+	or rax, rdx
+	and rax, 3855
+	mov rdx, rax
+	shr rdx, 4
+	or rax, rdx
+	and rax, 127
+	mov rdx, rax
+	shr rdx, 6
+	sub rdx, 1
+	mov r9, rdx
 	xor rax, r9
-	and rax, 255
+	and rax, 63
 	add rax, 1
-	shr rax, 1
 	mov r8, rax
 	sub r8, 1
 	sbb r12, r12
-	mov rax, rbx
+	mov ecx, 36
+	sub rcx, rbx
+	shr rcx, 63
+	xor eax, eax
+	sub rax, rcx
+	and rax, 37
+	sub rax, rbx
+	xor edx, edx
+	sub rdx, rax
+	mov rax, rdx
 	mov ecx, 9216
 	mul rcx
-	lea rdx, {VG_P521_COMB}
+	lea rdx, {VG_P521_HCOMB}
 	add rdx, rax
 	mov rax, r8
 	shl rax, 63
