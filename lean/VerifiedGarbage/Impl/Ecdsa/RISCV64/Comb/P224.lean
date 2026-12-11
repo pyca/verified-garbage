@@ -29,10 +29,10 @@ def p224Sym : String := "VG_P224_HCOMB"
 
 def p224CombConsts : List (String × List (BitVec 64)) := [(p224Sym, p224CombWords)]
 
-/-- `vg_p224_mul_g`. -/
+/-- `vg_p224_mul_g`: Hamburg's comb of 16 combs, with one accumulator over
+the rounds (`CombH.Cfg.combFnA`, for `a = -3`). -/
 def mulGP224 : Prog isa :=
-  CombH.Cfg.combFn p224 p224Sym (CombForm.ofA Spec.P224.curve.p Spec.P224.curve.a) 16
-    (CombH.hC0 Spec.P224.curve.n 16)
+  CombH.Cfg.combFnA p224 p224Sym 16 (CombH.hC0 Spec.P224.curve.n 16)
 
 /-- The name of `vg_p224_mul_g`. -/
 def mulGP224Name : String := "vg_p224_mul_g"
