@@ -397,6 +397,7 @@ jobs:
       lint: ${{ steps.arches.outputs.lint }}
       cpu: ${{ steps.arches.outputs.cpu }}
       provider: ${{ steps.arches.outputs.provider }}
+      go: ${{ steps.arches.outputs.go }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -412,6 +413,69 @@ jobs:
           if [ "$EVENT" = pull_request ]; then
             git diff --name-only --no-renames HEAD^1 HEAD
           fi | python3 ci/rust_arches.py "$EVENT" | tee -a "$GITHUB_OUTPUT"
+
+  # The Go module (go/), whose generated packages (go/internal/generated/) are the
+  # verified code for Go on amd64 that lean/Emit.lean writes (`lean-assemble` checks they are
+  # up to date): gofmt, `go vet`, and its tests, on the vectors the Rust tests
+  # read, which must together cover every statement. Each test runs every
+  # implementation the CPU has, as a subtest, choosing it as Go's tests do with
+  # crypto/internal/impl (go/tests/nistec_test.go); they run natively, and under Intel SDE
+  # presenting Ice Lake, for the AVX-512 IFMA implementations, which not
+  # every runner has (with -short: SDE runs the code many times slower).
+  # It needs no Lean.
+  go:
+    name: Go
+    needs: rust-arches
+    if: ${{ needs.rust-arches.outputs.go == 'true' }}
+    runs-on: ubuntu-26.04
+    env:
+      WYCHEPROOF_ROOT: ${{ github.workspace }}/wycheproof
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: C2SP/wycheproof
+          path: wycheproof
+          persist-credentials: false
+          # Naming the branch saves the action's lookup of the default one.
+          ref: main
+      # The toolchain go.mod names (its `toolchain` line, which the action
+      # reads unless GOTOOLCHAIN is already `local`; it sets that for the
+      # steps after it, so that none downloads another). No cache: the module
+      # has one dependency.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go/go.mod
+          cache: false
+      # As the Rust jobs' `Lint`: gofmt, and go vet, also of another
+      # architecture's build, which has no generated code. Not vet's
+      # framepointer analyzer: the verified code uses rbp as a scratch
+      # register, which Go's runtime allows of assembly that keeps it across a
+      # call (lean/VerifiedGarbage/TCB/X86_64/Go/Target.lean says why), and
+      # which the analyzer, a heuristic for hand-written frames, reports.
+      - name: Lint
+        working-directory: go
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+          go vet -framepointer=false ./...
+          GOARCH=arm64 go vet ./...
+      - uses: ./.github/actions/sde
+      - name: Test
+        working-directory: go
+        run: |
+          cov=$RUNNER_TEMP/cov
+          mkdir -p "$cov/native" "$cov/icx"
+          go test -cover -coverpkg=./... ./... -args -test.gocoverdir="$cov/native"
+          go test -cover -coverpkg=./... -short -exec "$SDE -icx --" ./... \
+            -args -test.gocoverdir="$cov/icx"
+          go tool covdata textfmt -i="$cov/native,$cov/icx" -o "$RUNNER_TEMP/go.cov"
+      - name: Check the tests cover every statement
+        working-directory: go
+        run: |
+          go tool cover -func="$RUNNER_TEMP/go.cov" | tee "$RUNNER_TEMP/go.func"
+          tail -n 1 "$RUNNER_TEMP/go.func" | grep -Eq '^total:.*[[:space:]]100\.0%$'
 
   # Every test, with coverage, on each platform of ci/rust_matrix.toml's
   # `rust` (the lints are `rust-lint`'s).
@@ -918,9 +982,6 @@ jobs:
       WYCHEPROOF_ROOT: wycheproof
       # Whether this job runs its tests (see `rust-arches`).
       TESTS: ${{ matrix.tests }}
-      SDE_VERSION: 10.13.1-2026-07-28
-      SDE_URL: https://downloadmirror.intel.com/924984/sde-external-10.13.1-2026-07-28-lin.tar.xz
-      SDE_SHA256: 94e97d623fec54385686e1e7ba65ebc9941748c05ee451423948334892bf2b50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -957,14 +1018,8 @@ jobs:
               | grep -xE 'ssse3|sha_ni|aes|pclmulqdq|avx|avx2|bmi1|bmi2|avx512f|sha512|adx|avx512ifma|avx512vl|vaes|vpclmulqdq' \
               | tr '\n' ' '
           fi
-      - name: Download Intel SDE
-        if: ${{ matrix.chip != 'native' && env.TESTS == 'true' }}
-        run: |
-          curl -sSfLo sde.tar.xz "$SDE_URL"
-          echo "$SDE_SHA256  sde.tar.xz" | sha256sum -c
-          mkdir "$RUNNER_TEMP/sde"
-          tar -xJf sde.tar.xz -C "$RUNNER_TEMP/sde" --strip-components 1
-          rm sde.tar.xz
+      - if: ${{ matrix.chip != 'native' && env.TESTS == 'true' }}
+        uses: ./.github/actions/sde
       - name: Install Rust
         run: rustup toolchain install stable --profile minimal --component llvm-tools
       # As `rust`'s: nothing to build on a push whose cache entry exists.
@@ -986,7 +1041,7 @@ jobs:
       # change the cache key, which includes CARGO_* environment variables.
       - name: Run the tests under SDE
         if: ${{ matrix.chip != 'native' && env.TESTS == 'true' }}
-        run: echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=$RUNNER_TEMP/sde/sde64 -$CHIP --" >> "$GITHUB_ENV"
+        run: echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=$SDE -$CHIP --" >> "$GITHUB_ENV"
         env:
           CHIP: ${{ matrix.chip }}
       # Only the tests of what depends on CPU features. Sharded jobs deal
@@ -1326,6 +1381,15 @@ jobs:
       actions: write
     steps: *cancel
 
+  cancel-go:
+    name: "Merge queue: cancel after Go"
+    needs: go
+    if: ${{ failure() && github.event_name == 'merge_group' }}
+    runs-on: ubuntu-26.04
+    permissions:
+      actions: write
+    steps: *cancel
+
   cancel-rust-cpu-features:
     name: "Merge queue: cancel after Rust CPU features"
     needs: rust-cpu-features
@@ -1342,7 +1406,7 @@ jobs:
   all-green:
     if: ${{ always() }}
     needs: [lean, lean-shard, lean-imports, rust-arches, rust, rust-thumb, rust-lint, rust-cpu-features, coverage,
-      rustls-provider]
+      rustls-provider, go]
     runs-on: ubuntu-26.04
     # To list the run's artifacts.
     permissions:
@@ -1362,6 +1426,7 @@ jobs:
           LINT: ${{ needs.rust-lint.result }} ${{ needs.rust-arches.outputs.lint == '[]' }}
           CPU: ${{ needs.rust-cpu-features.result }} ${{ needs.rust-arches.outputs.cpu == '[]' }}
           PROVIDER: ${{ needs.rustls-provider.result }} ${{ needs.rust-arches.outputs.provider != 'true' }}
+          GO: ${{ needs.go.result }} ${{ needs.rust-arches.outputs.go != 'true' }}
           # Skipped exactly when no architecture ran its tests (`rust-arches`).
           COVERAGE: ${{ needs.coverage.result }} ${{ needs.rust-arches.outputs.arches == '[]' }}
           # Skipped when `lean` built the proofs itself.
@@ -1369,11 +1434,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          echo "$RESULTS | $RUST | $THUMB | $LINT | $CPU | $PROVIDER | $COVERAGE | $SHARDS"
+          echo "$RESULTS | $RUST | $THUMB | $LINT | $CPU | $PROVIDER | $GO | $COVERAGE | $SHARDS"
           for r in $RESULTS; do
             [ "$r" = success ] || exit 1
           done
-          for r in "$RUST" "$THUMB" "$LINT" "$CPU" "$PROVIDER"; do
+          for r in "$RUST" "$THUMB" "$LINT" "$CPU" "$PROVIDER" "$GO"; do
             [ "$r" = "success false" ] || [ "$r" = "skipped true" ] || exit 1
           done
           [ "$COVERAGE" = "success false" ] || [ "$COVERAGE" = "skipped true" ] || exit 1
