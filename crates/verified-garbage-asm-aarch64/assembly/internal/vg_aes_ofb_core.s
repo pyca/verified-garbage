@@ -25,7 +25,7 @@ vg_aes_ofb_core:
 	add x2, x21, #0
 	movz x3, #1, lsl #0
 	add x4, x24, #0
-	bl {vg_aes_encrypt_blocks}
+	bl {vg_aes_encrypt_blocks_neon}
 	ldr x9, [x22, #0]
 	ldr x10, [x21, #0]
 	eor x9, x9, x10

@@ -49,7 +49,7 @@ def neon : BlocksImpl where
   decFree := fun h => absurd h (by decide)
   encRes := fun h => absurd h (by decide)
   decRes := fun h => absurd h (by decide)
-  suffix := "_neon"
+  suffix := ""
   features := []
   encScrub := by lit_decide
   decScrub := by lit_decide

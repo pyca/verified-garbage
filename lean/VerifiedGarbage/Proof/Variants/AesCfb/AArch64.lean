@@ -24,6 +24,6 @@ def scalar : CfbImpl := .ofBlocks Proof.Variants.AesBlocks.AArch64.scalar
 /-- Every implementation, best first: each function generic over them is
 emitted with each (the registration files that import this), and its
 dispatcher tries them in this order. -/
-def variants := [aes, neon, scalar]
+def variants := [aes, neon]
 
 end VG.Proof.Variants.AesCfb.AArch64

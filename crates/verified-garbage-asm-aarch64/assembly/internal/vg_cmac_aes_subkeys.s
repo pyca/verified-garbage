@@ -19,7 +19,7 @@ vg_cmac_aes_subkeys:
 	add x3, x19, #0
 	movz x4, #1, lsl #0
 	add x5, x20, #128
-	bl {vg_aes_ctr32}
+	bl {vg_aes_ctr32_neon}
 	ldr x9, [x19, #0]
 	ldr x10, [x19, #8]
 	rev x9, x9

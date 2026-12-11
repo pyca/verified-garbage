@@ -22,6 +22,6 @@ def scalar : CbcImpl := .blocks Proof.Variants.AesBlocks.AArch64.scalar (by deci
 /-- Every implementation, best first: each function generic over them is
 emitted with each (the registration files that import this), and its
 dispatcher tries them in this order. -/
-def variants := [neon, scalar]
+def variants := [neon]
 
 end VG.Proof.Variants.AesCbc.AArch64

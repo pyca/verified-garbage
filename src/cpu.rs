@@ -276,18 +276,15 @@ mod tests {
 
     /// The CPU has every feature the compilation target enables, and
     /// detection reports each, whatever `VG_CPU_FEATURES` says. AArch64's
-    /// `neon` is one of them, and ARMv7's `umaal` on the operating systems
-    /// that report it, but neither with `cpu-features-env`, so that
-    /// `VG_CPU_FEATURES` can still turn off the code that names them.
+    /// `neon` is not one of them, so that `VG_CPU_FEATURES` can still turn
+    /// off the code that names it; ARMv7's `umaal` is, on the operating
+    /// systems that report it, but not with `cpu-features-env`, for the
+    /// same reason.
     #[test]
     fn compiled_is_detected() {
         assert!(Features(runtime()).contains(COMPILED));
         assert!(detected().contains(COMPILED));
-        let neon = cfg!(all(
-            target_arch = "aarch64",
-            not(feature = "cpu-features-env")
-        ));
-        assert_eq!(COMPILED.contains(Features(feature::NEON)), neon);
+        assert!(!COMPILED.contains(Features(feature::NEON)));
         let umaal = cfg!(all(
             target_arch = "arm",
             not(feature = "cpu-features-env"),

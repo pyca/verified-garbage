@@ -42,13 +42,13 @@
 // AVX2 implementation links no other but those ranked before it. Every
 // feature of `COMPILED` is also detected (`detect` adds it, whatever
 // `VG_CPU_FEATURES` says), so this changes nothing a dispatcher chooses.
-// AArch64's `neon` (AdvSIMD, which every target the library builds for
-// enables, and the verified AArch64 code's baseline) and ARMv7's `umaal` (no
+// AArch64's `neon` is not in it: AdvSIMD is the baseline of the verified
+// AArch64 code, in every target, so its bit only lets `VG_CPU_FEATURES` turn
+// off the code that names it, to test the baseline. ARMv7's `umaal` is no
 // target feature, but every CPU of the operating systems that `runtime`
-// reports it on has it) are in it too, so that the baseline's code is not
-// linked; but not with the `env` Cargo feature, so that
-// `VG_CPU_FEATURES=none` can still turn off the code that names them, to
-// test the baseline.
+// reports it on has it, so it is in `COMPILED` there, and the baseline's
+// code is not linked; but not with the `env` Cargo feature, so that
+// `VG_CPU_FEATURES=none` can still turn it off, to test the baseline.
 
 use core::sync::atomic::{AtomicU64, Ordering};
 
@@ -189,15 +189,12 @@ pub const COMPILED: Features = Features(
 /// The features the compilation target enables, which every CPU running
 /// this code has (see x86-64's): `aes` covers FEAT_AES and FEAT_PMULL,
 /// `sha2` FEAT_SHA1 and FEAT_SHA256, `sha3` FEAT_SHA512 and FEAT_SHA3, and
-/// `sm4` FEAT_SM4 and FEAT_SM3, as in `runtime`. And `neon`, which every
-/// target but the soft-float ones enables (the library rejects those), but
-/// not with the `env` Cargo feature, whose `VG_CPU_FEATURES=none` then turns
-/// off the code that names it, so that the tests reach the baseline's (see
-/// the comment at the top of this file).
+/// `sm4` FEAT_SM4 and FEAT_SM3, as in `runtime`. Not `neon`, which every target but the soft-float ones
+/// enables, and whose bit only lets `VG_CPU_FEATURES` turn off the code
+/// that names it (see the comment at the top of this file).
 #[cfg(target_arch = "aarch64")]
 pub const COMPILED: Features = Features(
-    (cfg!(all(target_feature = "neon", not(feature = "env"))) as u32 * feature::NEON)
-        | (cfg!(target_feature = "aes") as u32 * feature::AES)
+    (cfg!(target_feature = "aes") as u32 * feature::AES)
         | (cfg!(target_feature = "sha2") as u32 * feature::SHA2)
         | (cfg!(target_feature = "sha3") as u32 * feature::SHA3)
         | (cfg!(target_feature = "sve2") as u32 * feature::SVE2)

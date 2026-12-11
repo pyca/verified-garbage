@@ -17,7 +17,7 @@ cbz x23, 20f
 21:
 .inst 0xb9400ea9,0x5ac00929,0xd2c0002a,0xcb09014a,0xeb0a02eb,0x9a97214a,0xf904030a,0x91000260
 .inst 0x91000281,0x910002a2,0x910002c3,0x91000144,0x91000305
-bl {vg_aes_ctr32}
+bl {vg_aes_ctr32_neon}
 .inst 0xf9440309,0xcb0902f7,0xd37ced29,0x8b0902d6,0xb9400ea9
 cbz w9, 22f
 b 23f
@@ -29,6 +29,6 @@ cbnz x23, 21b
 20:
 .inst 0xf9440b13,0xf9440f14,0xf9441315,0xf9441716,0xf9441b17,0xf9441f1e,0xf9442318,0xd65f03c0
 .p2align 6",
-        vg_aes_ctr32 = sym crate::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32_neon = sym crate::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
     )
 }

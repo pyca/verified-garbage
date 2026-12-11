@@ -58,7 +58,7 @@ vg_aes_xts_encrypt:
 	add x2, x22, #0
 	add x3, x23, #0
 	add x4, x24, #0
-	bl {vg_aes_encrypt_blocks}
+	bl {vg_aes_encrypt_blocks_neon}
 22:
 	ldr x9, [x22, #0]
 	ldr x10, [x21, #0]

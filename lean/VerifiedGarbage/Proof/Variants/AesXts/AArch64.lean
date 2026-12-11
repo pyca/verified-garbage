@@ -18,6 +18,6 @@ def scalar : Proof.AesXts.AArch64.XtsImpl := .blocks .scalar
 /-- Every implementation, best first: each function generic over them is
 emitted with each (the registration files that import this), and its
 dispatcher tries them in this order. -/
-def variants := [aes, neon, scalar]
+def variants := [aes, neon]
 
 end VG.Proof.Variants.AesXts.AArch64

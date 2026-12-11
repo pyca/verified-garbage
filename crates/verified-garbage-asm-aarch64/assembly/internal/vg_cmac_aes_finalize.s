@@ -61,7 +61,7 @@ vg_cmac_aes_finalize:
 	add x2, x5, #0
 	movz x4, #1, lsl #0
 	add x5, x5, #128
-	bl {vg_aes_ctr32}
+	bl {vg_aes_ctr32_neon}
 	ldr x30, [x19, #24]
 	ldr x19, [x19, #16]
 	ret
