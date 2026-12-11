@@ -1306,12 +1306,18 @@ theorem sumX {m : Nat} [NeZero m] (n q base : Nat) (ρ : Fin m) (A B : J3 m) {x 
       ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul, h0, h1, h2, h3, h4, h5, h6, h7, h8, sX, J3.add, jacAddF]
   all_goals grind -lia
 
-theorem sum_ok {m : Nat} [NeZero m] (H : WideOk P m n zs g q sq ml mz) (U : SumOk P n q zs g) (hn : 2 * n ≤ 32) {mul4 : Prog isa} (hm : mul4.inline = .block ml) {ρ : Fin m} {L : Nat → Nat} (hL : RhoL m n ρ L) {d : Nat}
+/-- The sum's code after its first block. -/
+def sumR (n base d : Nat) (ml : List Instr) : Prog isa :=
+  .seq (.block ml) (.seq (.block (sum1 n base)) (.seq (.block ml) (.seq (.block (rhoV n d ++ sum2 n base))
+    (.seq (.block ml) (.seq (.block (sum3 n base)) (.seq (.block ml) (.seq (.block (sum4 n base)) (.block ml))))))))
+
+theorem sumP_eq {mul4 : Prog isa} {ml : List Instr} (hm : mul4.inline = .block ml) (n base d : Nat) (pre : List Instr) :
+    (sumP n base pre mul4 d).inline = .seq (.block (pre ++ sum0 n base)) (sumR n base d ml) := by unfold sumR; rw [← hm]; rfl
+
+theorem sumT_ok {m : Nat} [NeZero m] (H : WideOk P m n zs g q sq ml mz) (U : SumOk P n q zs g) (hn : 2 * n ≤ 32) {mul4 : Prog isa} (hm : mul4.inline = .block ml) {ρ : Fin m} {L : Nat → Nat} (hL : RhoL m n ρ L) {d : Nat}
     (hd : d + 8 * n ≤ 8192) (hd1 : d + 8 * n ≤ g.n ∨ g.n + g.l ≤ d) (hd2 : d + 8 * n ≤ g.w ∨ g.w + 2 * g.l ≤ d)
-    {s : State} (r : Rd P g base s) (hr : RhoM n d L base s.mem) {A : Nat → J3 m} {R P' x y : Nat → Fin m} (hH : ∀ h < 2, Holds 0 n (view g base h s) (cK n q) (cX ρ (A h) (R h) (P' h) (x h) (y h))) :
-    WP isa (sum n g.n mul4 g.w d).inline s fun t => (KeepRegs [] s t ∧ Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem t.mem) ∧ Holds 0 n t one4 (sX ρ ((A 0).add (A 1))) := by
-  have e0 : (sum n g.n mul4 g.w d).inline = .seq (.block (part2 n g.n g.w ++ sum0 n g.n)) (.seq (.block ml) (.seq (.block (sum1 n g.n)) (.seq (.block ml) (.seq (.block (rhoV n d ++ sum2 n g.n))
-    (.seq (.block ml) (.seq (.block (sum3 n g.n)) (.seq (.block ml) (.seq (.block (sum4 n g.n)) (.block ml))))))))) := by rw [← hm]; rfl
+    {s : State} (r : Rd P g base s) (hr : RhoM n d L base s.mem) {A B : J3 m} (Ha : Holds 0 n s (uK n q) (uX ρ A B)) :
+    WP isa (sumP n g.n [] mul4 d).inline s fun t => (KeepRegs [] s t ∧ Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem t.mem) ∧ Holds 0 n t one4 (sX ρ (A.add B)) := by
   have hg := H.ok
   have hal := H.madd.al
   have h0 : P.al < 32 := by rw [hal]; decide
@@ -1324,23 +1330,18 @@ theorem sum_ok {m : Nat} [NeZero m] (H : WideOk P m n zs g q sq ml mz) (U : SumO
     have := w.mem; rw [hu, U.pz] at this
     exact ⟨⟨fun _ _ => by rw [w.gpr], w.rd, w.wr⟩, this.mono (by simp)⟩
   have tr {u v w : Mem} (a : Unch base [(g.w, 2 * g.l), (g.n, g.l)] u v) (b : Unch base [(g.w, 2 * g.l), (g.n, g.l)] v w) : Unch base [(g.w, 2 * g.l), (g.n, g.l)] u w := (a.trans b).mono (by simp)
-  rw [e0]
+  rw [sumP_eq hm]
   refine WP.seq ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (part_ok H U (by omega) r hH) fun a ⟨⟨ka, Ua⟩, Ha⟩ => ?_
-  have ra := rd ka Ua
-  have h1 := run_ok H.madd.fld h0 U.a (ra.ctx0 H) (by rw [hal]; exact Ha) (y := seqX (uX ρ (A 0) (A 1)) (uA n q g.n)) (fun _ _ => rfl)
+  have h1 := run_ok H.madd.fld h0 U.a (r.ctx0 H) (by rw [hal]; exact Ha) (y := seqX (uX ρ A B) (uA n q g.n)) (fun _ _ => rfl)
   rw [hal] at h1
   refine WP.mono (WP.seq_iff.1 h1) fun _ h => WP.seq (WP.mono (WP.seq_iff.1 h) fun _ h => WP.seq (WP.mono (WP.seq_iff.1 h) fun _ h => WP.seq (WP.mono h fun b ⟨vb, _, Hb⟩ => WP.seq ?_)))
-  obtain ⟨kb, Ub⟩ := vs ra.scr.rdi vb
-  have ksb := ka.trans kb
-  have Usb := tr Ua Ub
-  have rb := rd ksb Usb
+  obtain ⟨kb, Ub⟩ := vs r.scr.rdi vb
+  have rb := rd kb Ub
   rw [WP.block_append_iff]
-  refine WP.mono (rhoV_ok rb.scr hn hd hL (fun i hi => by rw [Usb.word (by simp; omega) (by omega)]; exact hr i hi) (by have := H.q; simp [uM, one4]; omega) Hb) fun c ⟨⟨cg, cm, cd, cw⟩, Hc, Hρ⟩ => ?_
+  refine WP.mono (rhoV_ok rb.scr hn hd hL (fun i hi => by rw [Ub.word (by simp; omega) (by omega)]; exact hr i hi) (by have := H.q; simp [uM, one4]; omega) Hb) fun c ⟨⟨cg, cm, cd, cw⟩, Hc, Hρ⟩ => ?_
   have kbc : KeepRegs [] b c := ⟨fun _ _ => by rw [cg], cd, cw⟩
-  have ksc := ksb.trans kbc
-  have Usc : Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem c.mem := by rw [cm]; exact Usb
+  have ksc := kb.trans kbc
+  have Usc : Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem c.mem := by rw [cm]; exact Ub
   have rc := rd ksc Usc
   have Hc' := Holds.mk Hc (K' := [⟨n, 1, 1⟩]) (y := fun _ => ρ) fun i hi => by
     have : i = 0 := Nat.lt_one_iff.1 hi
@@ -1352,10 +1353,112 @@ theorem sum_ok {m : Nat} [NeZero m] (H : WideOk P m n zs g q sq ml mz) (U : SumO
   obtain ⟨kt, Ut⟩ := vs rc.scr.rdi vt
   refine ⟨⟨ksc.trans kt, tr Usc Ut⟩, fun i hi => ?_⟩
   have hi : i < 4 := hi
-  rw [← sumX n q g.n ρ (A 0) (A 1) ?_ ?_ i hi]
+  rw [← sumX n q g.n ρ A B ?_ ?_ i hi]
   · exact Ht i hi
   · exact fun j hj => ite_eq_left hj
   · rfl
+
+theorem sum_ok {m : Nat} [NeZero m] (H : WideOk P m n zs g q sq ml mz) (U : SumOk P n q zs g) (hn : 2 * n ≤ 32) {mul4 : Prog isa} (hm : mul4.inline = .block ml) {ρ : Fin m} {L : Nat → Nat} (hL : RhoL m n ρ L) {d : Nat}
+    (hd : d + 8 * n ≤ 8192) (hd1 : d + 8 * n ≤ g.n ∨ g.n + g.l ≤ d) (hd2 : d + 8 * n ≤ g.w ∨ g.w + 2 * g.l ≤ d)
+    {s : State} (r : Rd P g base s) (hr : RhoM n d L base s.mem) {A : Nat → J3 m} {R P' x y : Nat → Fin m} (hH : ∀ h < 2, Holds 0 n (view g base h s) (cK n q) (cX ρ (A h) (R h) (P' h) (x h) (y h))) :
+    WP isa (sum n g.n mul4 g.w d).inline s fun t => (KeepRegs [] s t ∧ Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem t.mem) ∧ Holds 0 n t one4 (sX ρ ((A 0).add (A 1))) := by
+  have hg := H.ok
+  have hkn := hg.kn
+  have hkw := hg.kw
+  have hk := hg.k
+  rw [show sum n g.n mul4 g.w d = sumP n g.n (part2 n g.n g.w) mul4 d from rfl, sumP_eq hm]
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (part_ok H U (by omega) r hH) fun a ⟨⟨ka, Ua⟩, Ha⟩ => ?_
+  have ra : Rd P g base a := ⟨⟨r.scr.of_keepRegs ka (by decide), (ka.gpr _ (by decide)).trans r.r10⟩, fun i hi => by rw [Ua.word (by simp; omega) (by omega)]; exact r.k i hi⟩
+  have hra : RhoM n d L base a.mem := fun i hi => by rw [Ua.word (by simp; omega) (by omega)]; exact hr i hi
+  have T := sumT_ok H U hn hm hL hd hd1 hd2 ra hra Ha
+  rw [sumP_eq hm] at T
+  refine WP.mono (WP.seq_iff.1 T) fun b hb => WP.mono hb fun t ⟨⟨kt, Ut⟩, Ht⟩ => ⟨⟨ka.trans kt, (Ua.trans Ut).mono (by simp)⟩, Ht⟩
+
+/-! ## The doubling of the second accumulator -/
+
+/-- Twice the point. -/
+def _root_.VG.Proof.Weierstrass.OddComb.J3.dbl {m : Nat} [NeZero m] (A : J3 m) : J3 m := let d := dblJF A.X A.Y A.Z; ⟨d.1, d.2.1, d.2.2⟩
+
+/-- Slot `SA`'s elements, kept, from element `b`. -/
+def kA (n q b : Nat) : List Out := [⟨q + n, 0, t1 b⟩, ⟨q + n, 1, t1 (b + 1)⟩, ⟨q + n, 2, t1 (b + 2)⟩, ⟨q + n, 3, t1 (b + 3)⟩]
+def d0O (n q : Nat) : List Out := [⟨0, 0, t1 4⟩, ⟨0, 1, [⟨6, 2, false⟩]⟩, ⟨0, 2, t1 6⟩, ⟨0, 3, t1 7⟩, ⟨n, 0, t1 8⟩, ⟨n, 1, [⟨6, 2, false⟩]⟩, ⟨n, 2, t1 10⟩, ⟨n, 3, t1 11⟩] ++
+  kA n q 0 ++ [⟨q + 2 * n, 0, t1 4⟩, ⟨q + 2 * n, 1, t1 5⟩, ⟨q + 2 * n, 2, t1 6⟩, ⟨q + 2 * n, 3, t1 7⟩]
+def d1O (n q : Nat) : List Out := [⟨0, 0, [⟨11, 1, false⟩, ⟨0, 1, true⟩]⟩, ⟨0, 1, t1 11⟩, ⟨0, 2, [⟨10, 2, false⟩]⟩, ⟨0, 3, t1 1⟩, ⟨n, 0, [⟨11, 1, false⟩, ⟨0, 1, false⟩]⟩,
+  ⟨n, 1, t1 1⟩, ⟨n, 2, t1 1⟩, ⟨n, 3, t1 8⟩] ++ kA n q 4 ++ [⟨q + 2 * n, 1, t1 9⟩, ⟨q + 2 * n, 2, t1 10⟩]
+def d2O (n q : Nat) : List Out := [⟨0, 0, [⟨0, 3, false⟩]⟩, ⟨0, 1, t1 2⟩, ⟨0, 2, t1 2⟩, ⟨0, 3, t1 2⟩, ⟨n, 0, [⟨0, 3, false⟩]⟩, ⟨n, 1, t1 8⟩, ⟨n, 2, t1 9⟩, ⟨n, 3, [⟨0, 3, false⟩]⟩] ++
+  kA n q 4 ++ [⟨q + 3 * n, 1, t1 1⟩, ⟨q + 3 * n, 3, t1 3⟩, ⟨q, 0, [⟨0, 3, false⟩]⟩]
+def d3O (n q : Nat) : List Out := [⟨0, 0, t1 10⟩, ⟨0, 1, t1 10⟩, ⟨0, 2, t1 10⟩, ⟨0, 3, t1 10⟩, ⟨n, 0, [⟨8, 3, false⟩, ⟨0, 1, true⟩]⟩, ⟨n, 1, [⟨8, 3, false⟩, ⟨0, 1, true⟩]⟩,
+  ⟨n, 2, [⟨8, 3, false⟩, ⟨0, 1, true⟩]⟩, ⟨n, 3, [⟨8, 3, false⟩, ⟨0, 1, true⟩]⟩] ++
+  kA n q 4 ++ [⟨q + 2 * n, 0, t1 9⟩, ⟨q + 2 * n, 1, t1 1⟩, ⟨q + 2 * n, 2, t1 2⟩, ⟨q + 2 * n, 3, [⟨0, 1, false⟩, ⟨8, 2, true⟩]⟩]
+def d4O (n q : Nat) : List Out := kA n q 4 ++ [⟨q + 2 * n, 0, t1 8⟩, ⟨q + 2 * n, 1, t1 9⟩, ⟨q + 2 * n, 2, [⟨0, 1, false⟩, ⟨10, 1, true⟩]⟩, ⟨q + 2 * n, 3, t1 11⟩]
+def dB (n q base : Nat) : List Blk :=
+  [.lin (d0O n q) (dw0 n base), .mul, .lin (d1O n q) (dw1 n base), .mul, .lin (d2O n q) (dw2 n base), .mul, .lin (d3O n q) (dw3 n base), .mul, .lin (d4O n q) (dw4 n base)]
+/-- The accumulators, and `σ` in each lane of the second vector. -/
+def dK (n q : Nat) : List Ent := uK n q ++ [⟨n, 0, 1⟩, ⟨n, 1, 1⟩, ⟨n, 2, 1⟩, ⟨n, 3, 1⟩]
+
+/-- What each curve checks of the doubling. -/
+structure DblOk (P : Par) (n q : Nat) (zs : List (Nat × Nat)) (g : Geo) : Prop where
+  run : Run P n n zs (dK n q) (dB n q g.n) (uK n q)
+
+theorem dblX {m : Nat} [NeZero m] (n q base : Nat) {ρ σ : Fin m} (h : ρ * σ = 1) (A B : J3 m) :
+    ∀ i < 8, seqX (fun i => if i < 8 then uX ρ A B i else σ) (dB n q base) i = uX ρ A B.dbl i := fun i hi => by
+  obtain ⟨X, Y, Z⟩ := B
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals
+    simp only [dB, seqX, Blk.val, outX, d0O, d1O, d2O, d3O, d4O, kA, t1, evF, ml4, List.cons_append, List.nil_append, List.getD_cons_zero, List.getD_cons_succ,
+      uX, cX, Bool.cond_true, Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul,
+      J3.dbl, dblJF]
+  all_goals grind -lia
+
+theorem hsum_ok {m : Nat} [NeZero m] (H : WideOk P m n zs g q sq ml mz) (U : SumOk P n q zs g) (Dk : DblOk P n q zs g) (hn : 2 * n ≤ 32) {mul4 : Prog isa}
+    (hm : mul4.inline = .block ml) {ρ σ : Fin m} {L Ls : Nat → Nat} (hL : RhoL m n ρ L) (hLs : RhoL m n σ Ls) (hρσ : ρ * σ = 1) {d e : Nat}
+    (hd : d + 8 * n ≤ 8192) (hd1 : d + 8 * n ≤ g.n ∨ g.n + g.l ≤ d) (hd2 : d + 8 * n ≤ g.w ∨ g.w + 2 * g.l ≤ d)
+    (he : e + 8 * n ≤ 8192) (he1 : e + 8 * n ≤ g.n ∨ g.n + g.l ≤ e) (he2 : e + 8 * n ≤ g.w ∨ g.w + 2 * g.l ≤ e)
+    {s : State} (r : Rd P g base s) (hr : RhoM n d L base s.mem) (hs : RhoM n e Ls base s.mem) {A : Nat → J3 m} {R P' x y : Nat → Fin m}
+    (hH : ∀ h < 2, Holds 0 n (view g base h s) (cK n q) (cX ρ (A h) (R h) (P' h) (x h) (y h))) :
+    WP isa (hsum n g.n mul4 g.w d e).inline s fun t => (KeepRegs [] s t ∧ Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem t.mem) ∧ Holds 0 n t one4 (sX ρ ((A 0).add (A 1).dbl)) := by
+  have e0 : (hsum n g.n mul4 g.w d e).inline = .seq (.block (part2 n g.n g.w ++ rhoV n e)) (.seq (.seq (.block (dw0 n g.n)) (.seq (.block ml) (.seq (.block (dw1 n g.n))
+    (.seq (.block ml) (.seq (.block (dw2 n g.n)) (.seq (.block ml) (.seq (.block (dw3 n g.n)) (.seq (.block ml) (.block (dw4 n g.n)))))))))) (sumP n g.n [] mul4 d).inline) := by
+    rw [← hm]; rfl
+  have hg := H.ok
+  have hkn := hg.kn
+  have hkw := hg.kw
+  have hk := hg.k
+  have hal := H.madd.al
+  have h0 : P.al < 32 := by rw [hal]; decide
+  have tr {u v w : Mem} (a : Unch base [(g.w, 2 * g.l), (g.n, g.l)] u v) (b : Unch base [(g.w, 2 * g.l), (g.n, g.l)] v w) : Unch base [(g.w, 2 * g.l), (g.n, g.l)] u w := (a.trans b).mono (by simp)
+  have rd {t : State} (k : KeepRegs [] s t) (hU : Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem t.mem) : Rd P g base t :=
+    ⟨⟨r.scr.of_keepRegs k (by decide), (k.gpr _ (by decide)).trans r.r10⟩, fun i hi => by rw [hU.word (by simp; omega) (by omega)]; exact r.k i hi⟩
+  have rm {t : State} {dd : Nat} {LL : Nat → Nat} (h8 : dd + 8 * n ≤ 8192) (hdd : dd + 8 * n ≤ g.n ∨ g.n + g.l ≤ dd) (hdw : dd + 8 * n ≤ g.w ∨ g.w + 2 * g.l ≤ dd) (hh : RhoM n dd LL base s.mem)
+      (hU : Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem t.mem) : RhoM n dd LL base t.mem := fun i hi => by
+    rw [hU.word (by simp; omega) (by omega)]; exact hh i hi
+  rw [e0]
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (part_ok H U (by omega) r hH) fun a ⟨⟨ka, Ua⟩, Ha⟩ => ?_
+  have ra := rd ka Ua
+  refine WP.mono (rhoV_ok ra.scr hn he hLs (rm he he1 he2 hs Ua) (by have := H.q.1; simp only [uK, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega) Ha) fun b ⟨⟨bg, bm, bd, bw⟩, Hb, Hσ⟩ => ?_
+  have kb : KeepRegs [] s b := ka.trans ⟨fun _ _ => by rw [bg], bd, bw⟩
+  have Ub : Unch base [(g.w, 2 * g.l), (g.n, g.l)] s.mem b.mem := by rw [bm]; exact Ua
+  have rb := rd kb Ub
+  have Hb' := Holds.mk Hb (K' := [⟨n, 0, 1⟩, ⟨n, 1, 1⟩, ⟨n, 2, 1⟩, ⟨n, 3, 1⟩]) (y := fun _ => σ) fun i hi => by
+    have hi : i < 4 := hi
+    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl
+    · exact Hσ 0 (by decide)
+    · exact Hσ 1 (by decide)
+    · exact Hσ 2 (by decide)
+    · exact Hσ 3 (by decide)
+  have h1 := run_ok H.madd.fld h0 Dk.run (rb.ctx0 H) (by rw [hal]; exact Hb') (y := uX ρ (A 0) (A 1).dbl) fun i hi => dblX n q g.n hρσ (A 0) (A 1) i hi
+  rw [hal] at h1
+  refine WP.seq (WP.mono h1 fun c ⟨vc, _, Hc⟩ => ?_)
+  have kc : KeepRegs [] b c ∧ Unch base [(g.w, 2 * g.l), (g.n, g.l)] b.mem c.mem := by
+    have := vc.mem; rw [rb.scr.rdi, U.pz] at this
+    exact ⟨⟨fun _ _ => by rw [vc.gpr], vc.rd, vc.wr⟩, this.mono (by simp)⟩
+  have ksc := kb.trans kc.1
+  have Usc := tr Ub kc.2
+  refine WP.mono (sumT_ok H U hn hm hL hd hd1 hd2 (rd ksc Usc) (rm hd hd1 hd2 hr Usc) Hc) fun t ⟨⟨kt, Ut⟩, Ht⟩ => ⟨⟨ksc.trans kt, tr Usc Ut⟩, Ht⟩
 
 /-! ## The start -/
 

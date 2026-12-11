@@ -129,9 +129,48 @@ def sum4 : List Instr := limbs n [mk 29 1, mk 30 2] fun i => let t := (2 * n + �
 /-- The limbs at `d`, each in all lanes, into the second vector. -/
 def rhoV (d : Nat) : List Instr := (List.range n).map fun i => .evBroadcastLoad (v (n + i)) (sc (d + 8 * i))
 
-def sum (mul4 : Prog isa) (w d : Nat) : Prog isa :=
-  .seq (.block (part2 n base w ++ sum0 n base)) <| .seq mul4 <| .seq (.block (sum1 n base)) <| .seq mul4 <| .seq (.block (rhoV n d ++ sum2 n base)) <| .seq mul4 <|
+/-- The sum, after `pre`, which leaves the accumulators in slots `SA` and `SB`. -/
+def sumP (pre : List Instr) (mul4 : Prog isa) (d : Nat) : Prog isa :=
+  .seq (.block (pre ++ sum0 n base)) <| .seq mul4 <| .seq (.block (sum1 n base)) <| .seq mul4 <| .seq (.block (rhoV n d ++ sum2 n base)) <| .seq mul4 <|
   .seq (.block (sum3 n base)) <| .seq mul4 <| .seq (.block (sum4 n base)) mul4
+
+def sum (mul4 : Prog isa) (w d : Nat) : Prog isa := sumP n base (part2 n base w) mul4 d
+
+/-! ## The doubling of the second accumulator
+
+Of `[ZZ, ZZZ, Y, X]` in slot `SB`, with `ZZ` and `ZZZ` times `ρ`, and `σ = 1 / ρ` in the second vector: with `U = 2 Y`,
+`V = U²`, `W = U V`, `S = X V` and `M = 3 (X - Z²) (X + Z²)`, it is `X' = M² - 2 S`, `Y' = M (S - X') - W Y`, `ZZ' = V ZZ` and
+`ZZZ' = W ZZZ`, of `Z' = 2 Y Z`. -/
+
+/-- `[ZZ, U, Y, X]` by `[σ, U, σ, σ]`. -/
+def dw0 : List Instr := limbs n [mk 31 2] fun i => let t := (2 * n + ·)
+  [lds n base i SB i, pad (t 0) i i, prm (t 0) (t 0) 2 2 2 2, bl i (t 0) 31, bl (n + i) (t 0) 31]
+
+/-- After `[Z², V, _, _]`: `[X - Z², X, U, V]` by `[X + Z², V, V, ZZ]`. -/
+def dw1 : List Instr := limbs n [mk 29 1, mk 30 4, mk 31 8] fun i => let t := (2 * n + ·)
+  [lds n base (t 0) SB i, prm (t 1) i 0 0 0 0, prm (n + i) i 1 1 1 1, prm i (t 0) 3 3 3 3, psb (t 2) i (t 1), pad (t 1) i (t 1), pad (t 3) (t 0) (t 0),
+    prm (t 4) (t 0) 0 0 0 0, bl i (t 2) 29, bl i (t 3) 30, bl i (n + i) 31, bl (n + i) (t 1) 29, bl (n + i) (t 4) 31]
+
+/-- After `[M / 3, S, W, ZZ']`, which go to slot `ST`, and `M` to slot `SE`: `[M, W, W, W]` by `[M, ZZZ, Y, M]`. -/
+def dw2 : List Instr := limbs n [mk 29 1, mk 30 6] fun i => let t := (2 * n + ·)
+  [sts n base ST i i, lds n base (t 0) SB i, pad (t 1) i i, pad (t 1) (t 1) i, prm (t 1) (t 1) 0 0 0 0, sts n base SE i (t 1), prm i i 2 2 2 2,
+    bl i (t 1) 29, mov (n + i) (t 1), bl (n + i) (t 0) 30]
+
+/-- After `[M², ZZZ', W Y, _]`: `[ZZ', ZZZ', W Y, X']` to slot `SB`, and `M` by `S - X'`. -/
+def dw3 : List Instr := limbs n [mk 29 1, mk 30 8] fun i => let t := (2 * n + ·)
+  [lds n base (t 0) ST i, prm (t 4) (t 0) 3 3 3 3, prm (t 0) (t 0) 1 1 1 1, prm (t 1) i 0 0 0 0, pad (t 2) (t 0) (t 0), psb (t 2) (t 1) (t 2),
+    psb (t 3) (t 0) (t 2), bl i (t 2) 30, bl i (t 4) 29, sts n base SB i i, lds n base i SE i, prm i i 0 0 0 0, mov (n + i) (t 3)]
+
+/-- After `M (S - X')`: `Y'` into slot `SB`. -/
+def dw4 : List Instr := limbs n [mk 31 4] fun i => let t := (2 * n + ·)
+  [lds n base (t 0) SB i, prm (t 1) i 0 0 0 0, psb (t 1) (t 1) (t 0), bl (t 0) (t 1) 31, sts n base SB i (t 0)]
+
+/-- The sum of the first accumulator and twice the second, with `σ` at `e`. -/
+def hsum (mul4 : Prog isa) (w d e : Nat) : Prog isa :=
+  .seq (.block (part2 n base w ++ rhoV n e)) <|
+  .seq (.seq (.block (dw0 n base)) <| .seq mul4 <| .seq (.block (dw1 n base)) <| .seq mul4 <| .seq (.block (dw2 n base)) <| .seq mul4 <|
+    .seq (.block (dw3 n base)) <| .seq mul4 (.block (dw4 n base))) <|
+  sumP n base [] mul4 d
 
 end
 
