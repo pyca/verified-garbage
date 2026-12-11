@@ -67,29 +67,10 @@ theorem comb_generatorWP (hC : Law Spec.Secp256k1.curve) {um : Bool} {s₀ : Sta
   have hu := ht.of_frame (by rw [keep.rd,keep.wr]) frame
     (by simpa only [List.mem_singleton,forall_eq] using hd)
   have k_eq : sv (secp256k1With um) (ptr s₀ .r3) u K=sv (secp256k1With um) (ptr s₀ .r3) s U := kv rfl
-  -- The table of `u`'s bits, from `K`'s slot.
-  refine WP.seq (WP.mono_syms (tbl_bits_ok (secp256k1With_ok um) hs hf (i := K) (j := 0) (by decide) (by decide))
-    fun u₂ ⟨b₂,k₂,O₂⟩ sy₂ => ?_)
-  have hs₂ := hs.of_rest k₂ (by decide)
-  have hf₂ := hf.of_rest k₂
-  have F₂ := F.unch (secp256k1With_ok um).n10 hs.nowrap (W := [(bitsAt (secp256k1With um).n 0,64*(secp256k1With um).n)])
-    (fun w hw => Or.inr (by rw [List.mem_singleton.mp hw]; exact Nat.le_of_ble_eq_true rfl)) O₂.unch
-  have hu₂ := hu.of_frame (by rw [k₂.rd,k₂.wr]) (outside_frame O₂ (size := 8192) (Nat.le_of_ble_eq_true rfl))
-    (by simpa only [List.mem_singleton,forall_eq] using hd)
-  have bits : ∀ i<256,u₂.mem (off (ptr s₀ .r3) (bitsAt (secp256k1With um).n 0+i))=
-      if (sv (secp256k1With um) (ptr s₀ .r3) s U).testBit i then 1 else 0 := fun i hi => by
-    rw [b₂ i hi]
-    simp only [sv] at k_eq
-    rw [k_eq]
-  have mul := comb_generator_ok hC hs₂ hf₂ F₂ hu₂ (by rw [sy₂,syu,syms]; rfl)
-    (hd.sub_right (Region.sub_prefix (by decide))) (k := sv (secp256k1With um) (ptr s₀ .r3) s U)
-    (VG.Proof.Mont.wordsVal_lt _ _ _ _) bits
-  refine WP.mono mul fun t ⟨R,U',Mo,L,Rp⟩ => ⟨(k₂.mono (by decide)).trans R,
-    (O₂.unch.trans U').mono fun w hw => ?_,Mo,L,by simpa only [Nat.shiftRight_zero] using Rp⟩
-  rcases List.mem_append.mp hw with h|h
-  · rw [List.mem_singleton.mp h]
-    exact List.mem_append_right _ (by simp [genX])
-  · exact h
+  have mul := comb_generator_ok hC hs hf F hu (by rw [syu,syms]; rfl)
+    (hd.sub_right (Region.sub_prefix (by decide))) k_eq
+    (Nat.lt_trans M.u_lt (by cases um <;> decide))
+  exact WP.mono mul fun t ⟨R,U',Mo,L,Rp⟩ => ⟨R,U',Mo,L,by simpa only [Nat.shiftRight_zero] using Rp⟩
 
 theorem combVerify_ok (hC : Law Spec.Secp256k1.curve) {um : Bool} {s₀ : State} (hp : combVerifyPre um s₀) :
     WP isa (verifySecp256k1CombWith um) s₀ fun t => VKeep s₀ t ∧ VPost (secp256k1With um) s₀ t :=

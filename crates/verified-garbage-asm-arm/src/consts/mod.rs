@@ -119,9 +119,9 @@ mod vg_rsa_keygen_trial_primes;
 pub use vg_rsa_keygen_trial_primes::VG_RSA_KEYGEN_TRIAL_PRIMES;
 
 #[rustfmt::skip]
-mod vg_secp256k1_comb;
-pub use vg_secp256k1_comb::VG_SECP256K1_COMB;
-
-#[rustfmt::skip]
 mod vg_secp256k1_frame_consts;
 pub use vg_secp256k1_frame_consts::VG_SECP256K1_FRAME_CONSTS;
+
+#[rustfmt::skip]
+mod vg_secp256k1_hcomb;
+pub use vg_secp256k1_hcomb::VG_SECP256K1_HCOMB;
