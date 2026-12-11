@@ -43,12 +43,12 @@ mod vg_brainpoolp384r1_hcomb;
 pub use vg_brainpoolp384r1_hcomb::VG_BRAINPOOLP384R1_HCOMB;
 
 #[rustfmt::skip]
-mod vg_brainpoolp512r1_comb;
-pub use vg_brainpoolp512r1_comb::VG_BRAINPOOLP512R1_COMB;
-
-#[rustfmt::skip]
 mod vg_brainpoolp512r1_frame_consts;
 pub use vg_brainpoolp512r1_frame_consts::VG_BRAINPOOLP512R1_FRAME_CONSTS;
+
+#[rustfmt::skip]
+mod vg_brainpoolp512r1_hcomb;
+pub use vg_brainpoolp512r1_hcomb::VG_BRAINPOOLP512R1_HCOMB;
 
 #[rustfmt::skip]
 mod vg_cast5_s1234;
@@ -119,9 +119,9 @@ mod vg_rsa_keygen_trial_primes;
 pub use vg_rsa_keygen_trial_primes::VG_RSA_KEYGEN_TRIAL_PRIMES;
 
 #[rustfmt::skip]
-mod vg_secp256k1_comb;
-pub use vg_secp256k1_comb::VG_SECP256K1_COMB;
-
-#[rustfmt::skip]
 mod vg_secp256k1_frame_consts;
 pub use vg_secp256k1_frame_consts::VG_SECP256K1_FRAME_CONSTS;
+
+#[rustfmt::skip]
+mod vg_secp256k1_hcomb;
+pub use vg_secp256k1_hcomb::VG_SECP256K1_HCOMB;

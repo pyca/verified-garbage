@@ -13,12 +13,9 @@ import VerifiedGarbage.Proof.Framework.PlainSimp
 namespace VG.Proof.Secp256k1.Arm
 open VG VG.Arm VG.Impl.Weierstrass VG.Impl.Weierstrass.Arm
 
-theorem comb_words_length : secp256k1CombWords.length=18944 := by
-  have len := VG.Proof.Weierstrass.tcombWords_length (n := 4) (R := 2^256)
-    (p := Spec.Secp256k1.curve.p) (tbl := VG.Impl.Secp256k1.secp256k1Comb7)
-    (J := 37) (H := 64) (by decide +kernel) (by decide +kernel)
+theorem comb_words_length : secp256k1CombWords.length = 9728 := by
   unfold secp256k1CombWords
-  exact len
+  rw [VG.Proof.Weierstrass.tcombWords_length (H := 64) (J := 19) (by rfl) (by decide)]
 
 @[irreducible] def combSatMem : Mem := constMem 0x100000 secp256k1CombWords
 
@@ -31,7 +28,7 @@ def combSatState : State where
   c := false
   v := false
   mem := combSatMem
-  rd := [⟨0x12000,32⟩,⟨0x14000,32⟩,⟨0x16000,32⟩,⟨0x20000,4⟩,⟨0x100000,151552⟩]
+  rd := [⟨0x12000,32⟩,⟨0x14000,32⟩,⟨0x16000,32⟩,⟨0x20000,4⟩,⟨0x100000,77824⟩]
   wr := [⟨0x10000,64⟩,⟨0,8192⟩]
   syms _ := 0x100000
 

@@ -88,7 +88,7 @@ def satState : State where
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x8000 | _ => 0
   sp := 0x20000
   mem := satMem
-  rd := [⟨0x2000, 28⟩, ⟨0x100000, 151552⟩]
+  rd := [⟨0x2000, 28⟩, ⟨0x100000, 65536⟩]
   wr := [⟨0x1000, 57⟩, ⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
@@ -169,7 +169,6 @@ theorem post_of {s s' : State} (h : PkPost p224 s s') : pkAArch64.post s s' := b
   rcases q with _ | _ | ⟨x, y⟩ <;> exact id
 
 theorem pk_a64 (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start)
     (s : State)
     (hs : pkAArch64.pre s) :
     ∃ t s', Exec isa publicKeyP224 s t s' ∧ abiPreserved s s' ∧ pkAArch64.post s s' := by
@@ -177,7 +176,7 @@ theorem pk_a64 (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.
   -- terms before the literals' facts are known.
   have ha : abiK publicKeyP224 = true := by lit_decide
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKeyWith_ok (p224_ok hI).toBaseCfgOk hL _
-    (Ecdsa.AArch64.P224.gMulP224_correct hL hI hT) (pre_of hs)
+    (Ecdsa.AArch64.P224.gMulP224_correct hL hI) (pre_of hs)
   exact ⟨t, s', he, abiPreserved_ofK he ha hsv, post_of hpost⟩
 
 theorem pk_ct : ConstantTime isa pkAArch64.pre pkAArch64.pub publicKeyP224 :=
@@ -190,21 +189,19 @@ theorem pk_ct : ConstantTime isa pkAArch64.pre pkAArch64.pub publicKeyP224 :=
       · exact h2⟩, fun n hn => by
       simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩) (by taint_decide)
 
-theorem pk_verified (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start) :
+theorem pk_verified (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds) :
     Verified AArch64.target publicKeyP224
       (Spec.EcKey.P224.inst.publicKeyContract (AArch64.abi.withConsts p224.combConsts)) :=
-  Verified.of_correct (pk_a64 hL hI hT) pk_ct implies
+  Verified.of_correct (pk_a64 hL hI) pk_ct implies
 
 /-- `vg_ec_p224_public_key` as it is emitted, its cleanup included
 (`Impl.EcKey.AArch64.Fn.publicKeyP224`), meets its contract in constant time and
 returns without secret residue. -/
-theorem pk_scrubbed (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start) :
+theorem pk_scrubbed (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP224
       (Spec.EcKey.P224.inst.publicKeyContract (AArch64.abi.withConsts p224.combConsts)) 32 :=
   AArch64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P224.publicKeyApi)
-    { code := publicKeyP224, verified := pk_verified hL hI hT } _
+    { code := publicKeyP224, verified := pk_verified hL hI } _
     (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by dsimp only; lit_decide)
 
 end VG.Proof.EcKey.AArch64.P224

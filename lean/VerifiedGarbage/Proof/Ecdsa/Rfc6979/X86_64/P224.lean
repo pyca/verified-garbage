@@ -58,10 +58,9 @@ match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
 theorem p224_bits : Impl.Ecdsa.X86_64.signP224.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
-/-- P-224, with the group law `hL`, the comb's tables `hT` and the inversions'
-soundness `hI`. -/
+/-- P-224, with the group law `hL` (which checks the signed comb's tables) and
+the inversions' soundness `hI`. -/
 def p224 (hL : Weierstrass.Law Spec.P224.curve)
-    (hT : Weierstrass.CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start)
     (hI : Weierstrass.X86_64.InvSounds) : RfcCurve where
   E := Impl.Ecdsa.X86_64.p224
   inst := Spec.Ecdsa.P224.inst
@@ -73,7 +72,7 @@ def p224 (hL : Weierstrass.Law Spec.P224.curve)
   sh_eq := Proof.Ecdsa.X86_64.P224.p224_sh
   coreN := "vg_ecdsa_p224_sign_k"
   coreC := Impl.Ecdsa.X86_64.signP224
-  coreX := by rw [coreK_p224]; exact fun s h hc => Proof.Ecdsa.X86_64.P224.sign_call_x86 hL hT hI s h hc.hole_of_holeN2
+  coreX := by rw [coreK_p224]; exact fun s h hc => Proof.Ecdsa.X86_64.P224.sign_call_x86 hL hI s h hc
   coreCT := by rw [coreK_p224]; exact Proof.Ecdsa.X86_64.P224.sign_ct
   coreNs := Code.noRsp_of_bits rfl p224_bits
   coreSp := Code.sp_of_bits rfl p224_bits
@@ -84,10 +83,9 @@ def p224 (hL : Weierstrass.Law Spec.P224.curve)
 
 /-- `vg_ecdsa_p224_sign`, with the tables of `vs`. -/
 theorem p224T_verified (hL : Weierstrass.Law Spec.P224.curve)
-    (hT : Weierstrass.CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start)
     (hI : Weierstrass.X86_64.InvSounds)
-    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P224_COMB" ∉ Proof.HmacTable.X86_64.names vs) :
-    Verified X86_64.target (signCodeT (p224 hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs)
+    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P224_HCOMB" ∉ Proof.HmacTable.X86_64.names vs) :
+    Verified X86_64.target (signCodeT (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.p224 Impl.Ecdsa.X86_64.p224.combConsts vs) := by
   have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p224) h.1 Proof.Ecdsa.X86_64.P224.satMem h.2
     (by rw [Proof.Ecdsa.X86_64.P224.p224W_length]; decide) Proof.Ecdsa.X86_64.P224.satMem_held (by decide) rfl
@@ -96,24 +94,24 @@ theorem p224T_verified (hL : Weierstrass.Law Spec.P224.curve)
 
 /-! ## The function as emitted -/
 
-theorem p224_stub (hL : Weierstrass.Law Spec.P224.curve) (hT : Weierstrass.CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start) (hI : Weierstrass.X86_64.InvSounds) : SignStub (p224 hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries := by
+theorem p224_stub (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds) : SignStub (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries := by
   dsimp only [SignStub, cfgS, cfgT, p224]; exact ⟨by lit_decide, by lit_decide⟩
 
 /-- `vg_ecdsa_p224_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Fn.sign`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
-theorem p224T_scrubbed (hL : Weierstrass.Law Spec.P224.curve) (hT : Weierstrass.CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P224_COMB" ∉ Proof.HmacTable.X86_64.names vs)
+theorem p224T_scrubbed (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P224_HCOMB" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p224 hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs))
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs))
       (specK Spec.Ecdsa.Rfc6979.Curves.p224 Impl.Ecdsa.X86_64.p224.combConsts vs) 32 :=
   sign_scrubbed (api := Spec.Ecdsa.Rfc6979.Curves.p224SignApi)
     { tables := [("hmac", Proof.HmacTable.X86_64.tables vs)]
-      code := signCodeT (p224 hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs
-      verified := p224T_verified hL hT hI vs h
+      code := signCodeT (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs
+      verified := p224T_verified hL hI vs h
       spSafe := signCode_sp _ _ _ }
-    (signOut _ Impl.Ecdsa.X86_64.p224.combConsts _ _) rfl rfl hu (p224_stub hL hT hI)
+    (signOut _ Impl.Ecdsa.X86_64.p224.combConsts _ _) rfl rfl hu (p224_stub hL hI)
 
-theorem p224T_spSafe (hL : Weierstrass.Law Spec.P224.curve) (hT : Weierstrass.CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
-    (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p224 hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs)).all
+theorem p224T_spSafe (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
+    (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe (signCode_sp _ _ _)
 

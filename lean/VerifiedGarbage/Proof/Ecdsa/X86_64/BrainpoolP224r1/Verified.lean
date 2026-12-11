@@ -164,7 +164,7 @@ theorem brainpoolp224r1_tbls : CombTbls brainpoolp224r1 := fun _ h => by cases h
 /-- ECDH's, verification's and the public key's `[k]G` is a call of
 `vg_brainpoolp224r1_mul`, which calls no other function. -/
 theorem brainpoolp224r1_mulBase : MulBaseOk brainpoolp224r1 :=
-  ⟨fun h => absurd h (by decide), fun _ => ⟨.inl rfl, fun h => absurd h (by decide), fun _ => rfl⟩⟩
+  ⟨fun h => absurd h (by decide), fun _ => ⟨.inl rfl, fun h => absurd h (by decide), fun _ => rfl⟩, fun h => absurd h (by decide)⟩
 
 theorem brainpoolp224r1S_sh : brainpoolp224r1S.sh = 0 := brainpoolp224r1_sh
 

@@ -1744,7 +1744,7 @@ vg_ecdsa_p224_verify:
 	mov rax, r8
 	sub rax, 1
 	shl rax, 6
-	lea rdx, {VG_P224_COMB}
+	lea rdx, {VG_P224_GTAB}
 	add rdx, rax
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu XMMWORD PTR [rdi+704], xmm0
@@ -1795,7 +1795,7 @@ vg_ecdsa_p224_verify:
 	mov rax, r8
 	sub rax, 1
 	shl rax, 6
-	lea rdx, {VG_P224_COMB}
+	lea rdx, {VG_P224_GTAB}
 	add rdx, rax
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu XMMWORD PTR [rdi+704], xmm0

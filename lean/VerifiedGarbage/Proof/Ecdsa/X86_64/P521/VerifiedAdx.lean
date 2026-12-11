@@ -118,7 +118,7 @@ theorem pre_of_x {s : State} (h : signX86_64.pre s) : Pre p521x s := by
 theorem sign_inlineOk_adx : signP521Adx.InlineOkN 2 = true := by lit_decide
 
 theorem p521x_mulBase : MulBaseOkI p521x :=
-  ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide)⟩
+  ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
 
 theorem sign_inlineAll_adx : signP521Adx.inlineAll = signI p521x := by kernel_rfl
 

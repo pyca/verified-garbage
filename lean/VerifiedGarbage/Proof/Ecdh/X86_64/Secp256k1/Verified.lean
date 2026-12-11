@@ -165,7 +165,7 @@ theorem ecdh_inlineOk : exchangeSecp256k1.InlineOk = true := by lit_decide
 
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa exchangeSecp256k1.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := exchange_ok (secp256k1_ok hI) hL (pre_of hs) secp256k1_mulBase.2
+  obtain ⟨t, s', he, hsv, hpost⟩ := exchange_ok (secp256k1_ok hI) hL (pre_of hs) secp256k1_mulBase.2.1
   have hsp := Code.clobbers_rsp_of_inlineOk ecdh_inlineOk
   have F := (Exec.regions he (Code.noCalls_inline ecdh_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, hro, hrs, -, -⟩ := hs

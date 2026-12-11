@@ -673,51 +673,79 @@ theorem preparePadd_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s 
     rw [v]
     exact (sv_unch U hc.n10 hs.nowrap (i := BM) (by decide) (apart_slW (by decide))).symm
 
-/-- What the comb needs after `b` is where the complete additions' function reads it. -/
-theorem preparePadd_comb_ok (hc : BaseCfgOk c) {s : State} {base : Addr} {k : Nat} {T : Addr} (hs : Scr s base size)
-    (hm : ModOkA c.combCfg.M size c.C.p s.mem base)
-    (hf : TCombFixed c.combCfg c.C base size s k T c.combWords) :
+/-- What the verification's `[u]G` reads and never writes: the curve's `a`
+and `b` and zero (`TCombFixed`'s, but for a scalar's bits, which it writes
+itself), and the comb's tables, at `T`. -/
+structure HFixed (c : Cfg) (base : Addr) (s : State) (T : Addr) : Prop where
+  a : tmv c.C c.combCfg.M.n base s c.combCfg.S.a = Fin.ofNat c.C.p c.C.a
+  b : tmv c.C c.combCfg.M.n base s c.combCfg.S.b3 = Fin.ofNat c.C.p c.C.b
+  ro_lt : ∀ x ∈ combRo c.combCfg.toComb, wordsVal s.mem base x c.combCfg.M.n < c.C.p
+  zero : wordsVal s.mem base c.combCfg.zero c.combCfg.M.n = 0
+  tsym : s.syms c.combCfg.tsym = T
+  tbl : TblMem s T c.combWords
+  out : ∀ i < c.combWords.length, ∀ b < 8,
+    size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)
+
+theorem _root_.VG.Proof.Weierstrass.AArch64.TCombFixed.hfixed {base : Addr} {s : State} {k : Nat} {T : Addr}
+    (h : TCombFixed c.combCfg c.C base size s k T c.combWords) : HFixed c base s T :=
+  ⟨h.a, h.b, h.ro_lt, h.zero, h.tsym, h.tbl, h.out⟩
+
+/-- What the verification's `[u]G` writes: the comb's slots, with `EXPP`
+for `-y`, and the first table of bits with the word after it. -/
+abbrev GW (c : Cfg) : List (Nat × Nat) :=
+  slW c [RX, RY, RZ, TX, TY, TZ, EXPP, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] ++
+    [(bitsAt c.n 0, 64 * c.n + 64)]
+
+/-- The verification's `[u]G`, `gmul`: from a state where its constants and
+tables are (`HFixed`) and `b` is where the complete additions read it
+(`AddReady`), `R = [u]G` for `u` in `U` below `n`, with only `GW` and the
+registers of `tcombClob` written, `b` still there. -/
+def GMulOk (c : Cfg) (gmul : Prog isa) : Prop :=
+  ∀ {base T : Addr} {s : State}, Scr s base size → ModOkA c.combCfg.M size c.C.p s.mem base →
+    HFixed c base s T → AddReady base c.combCfg.M s.mem c.combCfg.S c.padd →
+    WP isa gmul s fun s' => KeepRegs (tcombClob c.combCfg.M.n) s s' ∧ Unch base (GW c) s.mem s'.mem ∧
+      ModOkA c.combCfg.M size c.C.p s'.mem base ∧
+      (∀ x ∈ [c.combCfg.A.x, c.combCfg.A.y, c.combCfg.A.z], wordsVal s'.mem base x c.combCfg.M.n < c.C.p) ∧
+      (sv c base s U < c.C.n → Rep c.C (tmv c.C c.combCfg.M.n base s' c.combCfg.A.x)
+        (tmv c.C c.combCfg.M.n base s' c.combCfg.A.y) (tmv c.C c.combCfg.M.n base s' c.combCfg.A.z)
+        (mul (sv c base s U) (G c.C))) ∧
+      AddReady base c.combCfg.M s'.mem c.combCfg.S c.padd
+
+theorem fixedOk_GW : FixedOk c (GW c) :=
+  FixedOk.append (fixedOk_slW (by decide)) fun w hw => by
+    rw [List.mem_singleton.mp hw]
+    exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_below_bits c (i := 12) (by decide) 0 0))
+
+/-- What `[u]G` needs, after `b` is where the complete additions' function
+reads it. -/
+theorem preparePadd_ready (hc : CfgOk c) {s : State} {base : Addr} {g : Reg → BitVec 64} {T : Addr}
+    (hs : Scr s base size) (F : Fixed c base g s.mem) (hTM : TblMem s T c.combWords)
+    (hout : ∀ i < c.combWords.length, ∀ b < 8,
+      size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+    (hsy : s.syms c.tsym = T) :
     WP isa c.preparePadd s fun t => Scr t base size ∧ KeepRegs [.x1] s t ∧ Unch base (slW c [EM]) s.mem t.mem ∧
-      ModOkA c.combCfg.M size c.C.p t.mem base ∧ TCombFixed c.combCfg c.C base size t k T c.combWords ∧
+      ModOkA c.combCfg.M size c.C.p t.mem base ∧ HFixed c base t T ∧
       AddReady base c.combCfg.M t.mem c.combCfg.S c.padd := by
   have h7 := hc.n10
   have hn := hs.nowrap
-  refine WP.mono_syms (preparePadd_ok hc hs) fun s₁ ⟨k₁, U₁, hr⟩ sy₁ => ?_
+  have hp3 := hc.p_ge
+  obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
+  refine WP.mono_syms (preparePadd_ok hc.toBaseCfgOk hs) fun s₁ ⟨k₁, U₁, hr⟩ sy₁ => ?_
   obtain hs₁ := hs.of_keepRegs k₁ (by decide)
-  obtain svu : ∀ i, i < 45 → i ≠ EM → wordsVal s₁.mem base (c.sl i) c.n = wordsVal s.mem base (c.sl i) c.n :=
-    fun i hi hne => sv_unch U₁ h7 hn hi (apart_slW (l := [EM]) (by simpa using hne))
-  obtain tv : ∀ i, i < 45 → i ≠ EM → tmv c.C c.n base s₁ (c.sl i) = tmv c.C c.n base s (c.sl i) :=
-    fun i hi hne => by show toM _ _ _ = toM _ _ _; rw [svu i hi hne]
+  obtain F₁ := F.unch h7 hn (fixedOk_slW (by decide)) U₁
   obtain hW₁ : ∀ w ∈ slW c [EM], w.1 + w.2 ≤ size := fun w hw => by
     rw [List.mem_singleton.mp hw]; exact sl_le c h7 (i := EM) (by decide)
-  obtain hb := bitsAt0_le c h7
-  refine ⟨hs₁, k₁, U₁, hm.unch U₁ (apart_slW (c := c) (i := MP) (l := [EM]) (by decide)) hn, ?_, hr⟩
-  refine ⟨(tv AP (by decide) (by decide)).trans hf.a, (tv BM (by decide) (by decide)).trans hf.b,
-    fun x hx => ?_, (svu ZERO (by decide) (by decide)).trans hf.zero, fun t ht => ?_, hf.k_lt,
-    by rw [sy₁]; exact hf.tsym, TblMem.of_unch hf.tbl (by rw [k₁.rd, k₁.wr]) U₁ hW₁ hf.out, hf.out⟩
-  · have := hf.ro_lt x hx
-    simp only [combRo, List.mem_cons, List.not_mem_nil, or_false] at hx
+  refine ⟨hs₁, k₁, U₁, modP_of hc.toBaseCfgOk F₁.mp, ⟨?_, ?_, fun x hx => ?_, F₁.zero, by rw [sy₁]; exact hsy,
+    TblMem.of_unch hTM (by rw [k₁.rd, k₁.wr]) U₁ hW₁ hout, hout⟩, hr⟩
+  · show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₁.mem base (c.sl AP) c.n) = _
+    rw [F₁.ap]; exact toM_cmont hc.toBaseCfgOk _
+  · show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₁.mem base (c.sl BM) c.n) = _
+    rw [F₁.bm]; exact toM_cmont hc.toBaseCfgOk _
+  · simp only [combRo, List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl
-    · show wordsVal s₁.mem base (c.sl AP) c.n < _; rw [svu AP (by decide) (by decide)]; exact this
-    · show wordsVal s₁.mem base (c.sl BM) c.n < _; rw [svu BM (by decide) (by decide)]; exact this
-    · show wordsVal s₁.mem base (c.sl ZERO) c.n < _; rw [svu ZERO (by decide) (by decide)]; exact this
-  · have hk : c.combCfg.kbytes = 64 * c.n := rfl
-    have hbits : c.combCfg.bits = bitsAt c.n 0 := rfl
-    rw [hbits, U₁.byte (fun w hw => by
-      rw [List.mem_singleton.mp hw]
-      exact Or.inr (sl_below_bits c (i := EM) (by decide) 0 t)) (by omega_using [hb, ht, hk])]
-    rw [← hbits]; exact hf.bits t ht
-
-theorem combFar (c : Cfg) : AddFar c.combCfg.M c.combCfg.S (tcombW c.combCfg) c.padd := by
-  cases hp : c.padd with
-  | none => trivial
-  | some f =>
-    obtain ⟨name, bAt, mulf⟩ := f
-    obtain rfl : bAt = c.sl EM := padd_bAt hp
-    intro w hw
-    rw [tcombW_eq] at hw
-    exact ⟨apart_append (apart_slW (i := EM) (by decide)) (apart_zw (by decide)) w hw,
-      apart_append (apart_slW (i := BM) (by decide)) (apart_zw (by decide)) w hw⟩
+    · show wordsVal s₁.mem base (c.sl AP) c.n < _; rw [F₁.ap]; exact hmont _
+    · show wordsVal s₁.mem base (c.sl BM) c.n < _; rw [F₁.bm]; exact hmont _
+    · show wordsVal s₁.mem base (c.sl ZERO) c.n < _; rw [F₁.zero]; omega_arith
 
 theorem saveFar (c : Cfg) : AddFar c.combCfg.M c.combCfg.S (slW c saveW) c.padd := by
   cases hp : c.padd with
@@ -729,25 +757,22 @@ theorem saveFar (c : Cfg) : AddFar c.combCfg.M c.combCfg.S (slW c saveW) c.padd 
     have h2 := apart_slW (c := c) (i := BM) (l := saveW) (by decide)
     exact fun w hw => ⟨h1 w hw, h2 w hw⟩
 
-theorem points_eq (c : Cfg) : Impl.Ecdsa.Verify.AArch64.Cfg.points c =
-    .seq (bits (c.sl U) (bitsAt c.n 0) (8 * c.n)) (.seq c.preparePadd (.seq (TCombCfg.comb c.combCfg true c.padd)
-      (.seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.save c)) (.seq (c.winPrep (c.sl V))
-      (.seq (WinCfg.window (winQ c) c.padd) (Impl.Ecdsa.Verify.AArch64.Cfg.sum c)))))) := rfl
-
 /-- The slots the comb, the window method but its table, and `save` write. -/
 abbrev ptsW : List Nat :=
-  [RX, RY, RZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TX, TY, TZ, TMP, UX, UY, UZ, PT, EM]
+  [RX, RY, RZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TX, TY, TZ, TMP, UX, UY, UZ, PT, EM, EXPP]
 
 /-- `[u]G + [v]Q`, into `R`. -/
-theorem pointsWithWindow_eq (c : Cfg) (window : Prog isa) : Impl.Ecdsa.Verify.AArch64.Cfg.pointsWithWindow c window =
-    .seq (bits (c.sl U) (bitsAt c.n 0) (8 * c.n)) (.seq c.preparePadd (.seq (TCombCfg.comb c.combCfg true c.padd)
+theorem pointsWithWindow_eq (c : Cfg) (gmul window : Prog isa) :
+    Impl.Ecdsa.Verify.AArch64.Cfg.pointsWithWindow c gmul window =
+    .seq c.preparePadd (.seq gmul
       (.seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.save c)) (.seq (c.winPrep (c.sl V))
-      (.seq window (Impl.Ecdsa.Verify.AArch64.Cfg.sum c)))))) := rfl
+      (.seq window (Impl.Ecdsa.Verify.AArch64.Cfg.sum c))))) := rfl
 
-/-- `[u]G + [v]Q`, into `R`. -/
-theorem pointsWithWindow_ok (window : Prog isa) (hwindow : WindowOk (winQ c) c.padd window) (hc : CfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State}
+/-- `[u]G + [v]Q`, into `R`, `[u]G` by `gmul` (`GMulOk`). -/
+theorem pointsWithWindow_ok (gmul window : Prog isa) (hg : GMulOk c gmul) (hwindow : WindowOk (winQ c) c.padd window)
+    (hc : CfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State}
     (hM : Mid c s₀ base g s) {Q₁ Q₂ : Nat → Fe c.C → Fe c.C → Fe c.C → Prop}
-    (hC : Law c.C) (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start)
+    (hC : Law c.C)
     (hTP : TblPre c s₀ (s₀.syms c.tsym) base)
     (hQ₁ : ∀ X Y Z, Rep c.C X Y Z (mul (sv c base s U) (G c.C)) → Q₁ 0 X Y Z)
     {P : Point c.C} (hP : onCurve c.C P = true)
@@ -756,7 +781,7 @@ theorem pointsWithWindow_ok (window : Prog isa) (hwindow : WindowOk (winQ c) c.p
     (hQ₂ : ∀ X Y Z, Rep c.C X Y Z (mul (sv c base s V) P) → Q₂ 0 X Y Z)
     {rest : Prog isa} {Q : State → Prop}
     (h : ∀ s', Pts c s₀ base g Q₁ Q₂ s' → WP isa rest s' Q) :
-    WP isa (.seq (Impl.Ecdsa.Verify.AArch64.Cfg.pointsWithWindow c window) rest) s Q := by
+    WP isa (.seq (Impl.Ecdsa.Verify.AArch64.Cfg.pointsWithWindow c gmul window) rest) s Q := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hM.scr.nowrap
@@ -764,62 +789,35 @@ theorem pointsWithWindow_ok (window : Prog isa) (hwindow : WindowOk (winQ c) c.p
   have hp3 := hc.p_ge
   have F := hM.fixed
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
-  obtain tb : ∀ {i}, i < 45 → ∀ w ∈ [(bitsAt c.n 0, 64 * c.n)], c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i :=
-    fun hi => apart_tbl hi 0 h7
   rw [pointsWithWindow_eq]
   refine WP.seq ?_
-  -- The table of `u`.
-  refine WP.seq (WP.mono_syms (bits_ok hM.scr h0 (by omega_arith) (sl_le c h7 (i := U) (by decide))
-    (tbl_le h7) (sl_lt4096 h0 h7 (i := U) (by decide)) (by have := bitsAt0_le c h7; omega_arith) (Or.inl (by have := sl_below_bits c (i := U) (by decide) 0 0; omega_arith)))
-    fun s₁ ⟨b₁, k₁, O₁⟩ sy₁ => ?_)
-  obtain hs₁ := hM.scr.of_keepRegs k₁ (by decide)
-  have U₁ : Unch base [(bitsAt c.n 0, 64 * c.n)] s.mem s₁.mem := O₁.unch
-  obtain F₁ := F.unch h7 hn (fixedOk_tbl 0) U₁
-  obtain v₁ : ∀ {i}, i < 45 → sv c base s₁ i = sv c base s i := fun hi => sv_unch U₁ h7 hn hi (tb hi)
-  -- `[u]G`.
+  -- `b` where the additions read it.
   obtain ⟨hTM, hout⟩ := tbl_of hTP hM.rd hM.unch
-  obtain hTM₁ : TblMem s₁ (s₀.syms c.tsym) c.combWords :=
-    TblMem.of_unch hTM (by rw [k₁.rd, k₁.wr]) U₁ (fun w hw => by
-      rw [List.mem_singleton.mp hw]; exact tbl_le h7) hout
-  obtain hF : TCombFixed c.combCfg c.C base size s₁ (sv c base s U) (s₀.syms c.tsym) c.combWords := by
-    refine ⟨?_, ?_, ?_, F₁.zero, ?_, wordsVal_lt _ _ _ _, by rw [sy₁, hM.syms]; rfl, hTM₁, hout⟩
-    · show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₁.mem base (c.sl AP) c.n) = _
-      rw [F₁.ap]; exact toM_cmont hc _
-    · show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₁.mem base (c.sl BM) c.n) = _
-      rw [F₁.bm]; exact toM_cmont hc _
-    · intro x hx
-      simp only [combRo, List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl | rfl
-      · show wordsVal s₁.mem base (c.sl AP) c.n < _; rw [F₁.ap]; exact hmont _
-      · show wordsVal s₁.mem base (c.sl BM) c.n < _; rw [F₁.bm]; exact hmont _
-      · show wordsVal s₁.mem base (c.sl ZERO) c.n < _; rw [F₁.zero]; omega_arith
-    · intro t ht
-      show s₁.mem (off base (bitsAt c.n 0 + t)) = _
-      rw [b₁ t ht]
-  refine WP.seq (WP.mono (preparePadd_comb_ok hc.toBaseCfgOk hs₁ (modP_of hc F₁.mp) hF)
-    fun s₁' ⟨hs₁', kp, Up, Mp, hF', hr'⟩ => ?_)
-  obtain F₁' := F₁.unch h7 hn (fixedOk_slW (by decide)) Up
-  obtain WC := tcomb_ok (publicLookup := true) (tcombLay hc) (combA hc) hC hc.am3 hc.onG (tcombVals hc hC hT) hc.p_lt hs₁'
-    Mp hF' (pa := c.padd) (combAddOk hc.toBaseCfgOk) hr' (combFar c)
-  refine WP.seq (WP.mono WC fun s₂ h₂ => ?_)
-  obtain ⟨K₂, U₂, M₂, L₂, R₂⟩ := h₂
-  obtain q₂ := hQ₁ _ _ _ R₂
-  obtain F₂ := F₁'.unch h7 hn fixedOk_tcombW U₂
-  obtain ready₂ := hr'.unch (combAddOk hc.toBaseCfgOk) (by simp [combSlots, TCombCfg.toComb]) (by decide) U₂ (combFar c)
-  rw [tcombW_eq] at U₂
-  obtain hs₂ := hs₁'.of_keepRegs K₂ (x0_not_tcombClob hc.n10)
+  refine WP.seq (WP.mono_syms (preparePadd_ready hc hM.scr F hTM hout (by rw [hM.syms]))
+    fun s₁ ⟨hs₁, k₁, U₁, M₁, F₁h, hr₁⟩ sy₁ => ?_)
+  obtain F₁ := F.unch h7 hn (fixedOk_slW (by decide)) U₁
+  obtain v₁ : ∀ {i}, i < 45 → i ≠ EM → sv c base s₁ i = sv c base s i := fun hi hne =>
+    sv_unch U₁ h7 hn hi (apart_slW (l := [EM]) (by simpa using hne))
+  -- `[u]G`.
+  refine WP.seq (WP.mono (hg hs₁ M₁ F₁h hr₁) fun s₂ h₂ => ?_)
+  obtain ⟨K₂, U₂, M₂, L₂, R₂, ready₂⟩ := h₂
+  rw [v₁ (i := U) (by decide) (by decide)] at R₂
+  obtain q₂ := hQ₁ _ _ _ (R₂ hM.u_lt)
+  obtain F₂ := F₁.unch h7 hn fixedOk_GW U₂
+  obtain hs₂ := hs₁.of_keepRegs K₂ (x0_not_tcombClob hc.n10)
   -- `U = [u]G`, `R = O`.
   refine WP.seq (WP.mono (save_ok hc hs₂) fun s₃ ⟨hs₃, k₃, U₃, ux₃, uy₃, uz₃, _, _, _⟩ => ?_)
   obtain ready₃ : AddReady base (winQ c).M s₃.mem (winQ c).S c.padd :=
     ready₂.unch (combAddOk hc.toBaseCfgOk) (by simp [combSlots, TCombCfg.toComb]) (by decide) U₃ (saveFar c)
   obtain F₃ := F₂.unch h7 hn (fixedOk_slW (by decide)) U₃
-  obtain sub₂ : ∀ i ∈ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP],
+  obtain sub₂ : ∀ i ∈ [RX, RY, RZ, TX, TY, TZ, EXPP, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP],
       i ∈ ptsW := by decide
   obtain sub₃ : ∀ i ∈ saveW, i ∈ ptsW := by decide
   obtain W₃ : ∀ {i}, i < 45 → i ∉ ptsW → sv c base s₃ i = sv c base s i := fun hi hl =>
     ((sv_unch U₃ h7 hn hi (apart_slW (fun h => hl (sub₃ _ h)))).trans
-      (sv_unch U₂ h7 hn hi (apart_append (apart_slW (fun h => hl (sub₂ _ h))) (apart_zw hi)))).trans
-      ((sv_unch Up h7 hn hi (apart_slW (fun h => hl (by rw [List.mem_singleton.mp h]; decide)))).trans (v₁ hi))
+      (sv_unch U₂ h7 hn hi (apart_append (apart_slW (fun h => hl (sub₂ _ h))) (fun w hw => by
+        rw [List.mem_singleton.mp hw]; exact .inl (sl_below_bits c hi 0 0 (fun e => hl (by rw [e]; decide))))))).trans
+      (v₁ hi (fun e => hl (by rw [e]; decide)))
   -- `[v]Q`.
   obtain tv₃ : ∀ {i}, i < 45 → i ∉ ptsW → tmv c.C c.n base s₃ (c.sl i) = tmv c.C c.n base s (c.sl i) :=
     fun hi hl => by
@@ -867,17 +865,16 @@ theorem pointsWithWindow_ok (window : Prog isa) (hwindow : WindowOk (winQ c) c.p
   obtain v₆ : ∀ {i}, i < 45 → i ∉ ptsW → sv c base s₆ i = sv c base s i := fun hi hl =>
     (sv_unch U₆ h7 hn hi (apart_slW (fun h => hl (sub₆ _ h)))).trans ((v₅ hi hl).trans (W₃ hi hl))
   obtain sub₅ : ∀ i ∈ otherI ++ tblI ++ [TMP], i ∈ ptsW ++ tblI := by decide
-  obtain UW : Unch base ([(bitsAt c.n 0, 64 * c.n), (bitsAt c.n 0 + 64 * c.n, 8 * c.combCfg.zw)] ++
+  obtain UW : Unch base ([(bitsAt c.n 0, 64 * c.n + 64)] ++
       winX c ++ slW c (ptsW ++ tblI)) s.mem s₆.mem := by
-    refine (U₁.trans (Up.trans (U₂.trans (U₃.trans (W.unch.trans U₆))))).mono fun w hw => ?_
+    refine (U₁.trans (U₂.trans (U₃.trans (W.unch.trans U₆)))).mono fun w hw => ?_
     simp only [List.mem_append] at hw ⊢
-    rcases hw with hw | hw | (hw | hw) | hw | (hw | hw) | hw
-    · exact Or.inl (Or.inl (List.mem_cons.mpr (Or.inl (List.mem_singleton.mp hw))))
+    rcases hw with hw | (hw | hw) | hw | (hw | hw) | hw
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
       exact Or.inr (List.mem_map_of_mem (List.mem_append_left _ (by rw [List.mem_singleton.mp hi]; decide)))
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
       exact Or.inr (List.mem_map_of_mem (List.mem_append_left _ (sub₂ i hi)))
-    · exact Or.inl (Or.inl (List.mem_cons_of_mem _ hw))
+    · exact Or.inl (Or.inl hw)
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
       exact Or.inr (List.mem_map_of_mem (List.mem_append_left _ (sub₃ i hi)))
     · exact Or.inl (Or.inr hw)
@@ -896,8 +893,8 @@ theorem pointsWithWindow_ok (window : Prog isa) (hwindow : WindowOk (winQ c) c.p
   obtain hb : tmv c.C c.n base s (c.sl BM) = Fin.ofNat c.C.p c.C.b := by
     show toM _ _ (wordsVal s.mem base (c.sl BM) c.n) = _
     rw [F.bm]; exact toM_cmont hc _
-  refine ⟨hs₆, by rw [wr₆, W.wr, k₃.wr, K₂.wr, kp.wr, k₁.wr, hM.wr],
-    by rw [rd₆, W.rd, k₃.rd, K₂.rd, kp.rd, k₁.rd, hM.rd], F₆, ?_,
+  refine ⟨hs₆, by rw [wr₆, W.wr, k₃.wr, K₂.wr, k₁.wr, hM.wr],
+    by rw [rd₆, W.rd, k₃.rd, K₂.rd, k₁.rd, hM.rd], F₆, ?_,
     by rw [v₆ (by decide) (by decide)]; exact hM.rm_lt,
     by rw [v₆ (by decide) (by decide)]; exact hM.rm, rz₆.1,
     ⟨_, _, _, _, _, _, q₂, q₅, by
@@ -911,7 +908,7 @@ theorem pointsWithWindow_ok (window : Prog isa) (hwindow : WindowOk (winQ c) c.p
       rcases hw with (hw | hw) | hw
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
         have := sl_below_bits c (i := FLAG) (by decide) 0 0
-        rcases hw with rfl | rfl <;> exact Or.inl (by dsimp only; omega_arith)
+        rw [hw]; exact Or.inl (by dsimp only; omega_arith)
       · exact (apart_winX (c := c) (i := FLAG) (by decide)) w hw |>.elim
           (fun h => Or.inl (by omega_arith)) (fun h => Or.inr h)
       · exact (apart_slW (c := c) (i := FLAG) (by decide)) w hw |>.elim
@@ -921,9 +918,7 @@ theorem pointsWithWindow_ok (window : Prog isa) (hwindow : WindowOk (winQ c) c.p
     rcases hw with hw | (hw | hw) | hw
     · rw [List.mem_singleton.mp hw]; exact Nat.le_of_eq (Nat.zero_add _)
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-      rcases hw with rfl | rfl
-      · exact tbl_le h7
-      · have := (tcombLay hc.toBaseCfgOk).bits; exact this
+      rw [hw]; have := bitsAt0_le c h7; show _ ≤ 8192; omega_arith
     · simp only [winX, List.mem_cons, List.not_mem_nil, or_false] at hw
       have := sl_le' c h7 (i := WT) (by decide)
       obtain e1 : c.sl WK + 16 * c.n ≤ c.sl WT := by simp (disch := decide) only [sl_eq]; unfold WK WT; omega_arith
@@ -936,18 +931,5 @@ theorem pointsWithWindow_ok (window : Prog isa) (hwindow : WindowOk (winQ c) c.p
       · show c.sl WB + 64 * (c.n + 1) ≤ size; omega_arith
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
       exact sl_le' c h7 ((show ∀ i ∈ ptsW ++ tblI, i < 112 by decide) i hi)
-
-theorem points_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State}
-    (hM : Mid c s₀ base g s) {Q₁ Q₂ : Nat → Fe c.C → Fe c.C → Fe c.C → Prop}
-    (hC : Law c.C) (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start)
-    (hTP : TblPre c s₀ (s₀.syms c.tsym) base)
-    (hQ₁ : ∀ X Y Z, Rep c.C X Y Z (mul (sv c base s U) (G c.C)) → Q₁ 0 X Y Z)
-    {P : Point c.C} (hP : onCurve c.C P = true)
-    (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
-      (tmv c.C c.n base s (c.sl ONEP)) P)
-    (hQ₂ : ∀ X Y Z, Rep c.C X Y Z (mul (sv c base s V) P) → Q₂ 0 X Y Z)
-    {rest : Prog isa} {Q : State → Prop}
-    (h : ∀ s', Pts c s₀ base g Q₁ Q₂ s' → WP isa rest s' Q) :
-    WP isa (.seq (Impl.Ecdsa.Verify.AArch64.Cfg.points c) rest) s Q  := pointsWithWindow_ok _ (windowCode_ok _ _) hc hM hC hT hTP hQ₁ hP hrep hQ₂ h
 
 end VG.Proof.Ecdsa.Verify.AArch64

@@ -105,3 +105,7 @@ pub(crate) mod vg_p224_mul4_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_p224_proj_add.rs"]
 pub(crate) mod vg_p224_proj_add;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p224_proj_add_affine.rs"]
+pub(crate) mod vg_p224_proj_add_affine;

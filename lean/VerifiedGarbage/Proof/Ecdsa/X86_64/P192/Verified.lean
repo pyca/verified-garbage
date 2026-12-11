@@ -156,7 +156,7 @@ theorem pre_of {s : State} (h : signX86_64.pre s) : Pre p192 s := by
 
 /-- `[k]G` runs `vg_p192_mul`'s code, its additions calls of `vg_p192_add_complete`. -/
 theorem p192_mulBase : MulBaseOk p192 :=
-  ⟨fun h => absurd h (by decide), fun _ => ⟨.inl rfl, fun h => absurd h (by decide), fun _ => rfl⟩⟩
+  ⟨fun h => absurd h (by decide), fun _ => ⟨.inl rfl, fun h => absurd h (by decide), fun _ => rfl⟩, fun h => absurd h (by decide)⟩
 
 theorem sign_x86 (hL : Law Spec.P192.curve)
     (hI : InvSounds) (s : State)
