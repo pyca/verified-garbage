@@ -59,9 +59,9 @@ vg_ec_p192_compress_public_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -884,9 +884,9 @@ vg_ec_p192_decompress_public_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

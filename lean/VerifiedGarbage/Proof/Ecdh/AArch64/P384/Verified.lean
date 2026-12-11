@@ -163,11 +163,11 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hw : ∀ w ∈ chainWc 
     refine T.seq (T.mono (tbackW_ok H tOk15 hx (fwdW_w f1 fun n h1 h2 => s12 n (by omega) h2) (by rw [s12 12 (by decide) (by decide)]; exact t1.l) (by rw [ev_w (s12 12 (by decide) (by decide))]; exact e1)) fun m1 ⟨t5, k5⟩ => ?_)
     have s5 (n : Nat) (h : 10 ≤ n) (h' : n < 16) (h12 : n ≠ 12) : sl m1 n = sl m n := sl_w (by omega) fun i h3 h4 => k5.w i (by simp only [tfWW]; omega)
     refine T.mono (mult_ok H hP hP0 ((k5.g .x0 (by decide)).trans hx) t5 (pt_w (pt_w t1.pt fun n h1 h2 => s12 n (by omega) (by omega)) fun n h1 h2 => s5 n (by omega) h2 (by omega))
-      ((s5 11 (by decide) (by decide) (by decide)).trans ((sm 11 (by decide) (by decide)).trans v3))) fun m2 h2 => ⟨?_, h2.ln1.trans (by rw [M.ln, M.ln, k5.v]), ?_⟩
+      ((s5 11 (by decide) (by decide) (by decide)).trans ((sm 11 (by decide) (by decide)).trans v3))) fun m2 h2 => ⟨?_, h2.ln1.trans (by rw [M.ln, M.ln, k5.v _ (by decide)]), ?_⟩
     · have h := h2.r
       rw [(s5 10 (by decide) (by decide) (by decide)).trans ((sm 10 (by decide) (by decide)).trans v2)] at h
       exact h
-    · exact ((Kv.refl _ _ _ _).trans (k5.kv []) (by decide) (fun _ h => absurd h List.not_mem_nil) fun j hj => by simp only [tfWW] at hj; omega).trans h2.fr (by decide) (fun _ h => h) fun j hj => by simp only [lpW] at hj; omega
+    · exact ((Kv.refl _ VG.Proof.P384.AArch64.lpV _ _).trans k5 (by decide) (by decide) fun j hj => by simp only [tfWW] at hj; omega).trans h2.fr (by decide) (fun _ h => h) fun j hj => by simp only [lpW] at hj; omega
   have m4 (n : Nat) (h : n < 48) (h8 : n ≠ 8) : sl (look (base + 4096#64) s4) n = sl m n := sl_w h8 fun i h1 h2 => g4 i (by omega)
   have q4 := q3.trans k4
   refine WP.block_append_iff.2 (WP.mono (out_ok (W := mulW c) h6 (q4.scr hs) (n := 0) (i := RX) (by decide) (by decide) (by simp)) fun s5 ⟨v5, k5, u5⟩ => ?_)

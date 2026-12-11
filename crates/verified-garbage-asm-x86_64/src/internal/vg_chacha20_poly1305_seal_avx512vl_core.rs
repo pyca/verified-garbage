@@ -13,7 +13,7 @@ pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_seal_avx512vl_core() {
     core::arch::naked_asm!(
         r#".base64 "uAAAAABMichNicpJgerBAwAASYP6QEnHwgAAAABJD0LCSD0AAwAA"
 jb 20f
-.base64 "SI2kJED5//9Ii4QkyAYAAEiJRCQISIngSIPAGEiJRCQQSItEJBBMi1wkCEiJGEiJaAhMiWgQTIlwGEyJeCBMiWAoSYnHTYncSInTSInNTYnGTYnNSLhleHBhbmQgM0mJR0BIuDItYnl0ZSBrSYlHSEiLB0mJR1BIi0cISYlHWEiLRxBJiUdgSItHGEmJR2iLBkjB4CBJiUdwSItGBEmJR3hIuGV4cGFuZCAzSYmHYAIAAEi4Mi1ieXRlIGtJiYdoAgAASIsHSYmHcAIAAEiLRwhJiYd4AgAASItHEEmJh4ACAABIi0cYSYmHiAIAAIsGSMHgIEmJh5ACAABIi0YESYmHmAIAALoAAAAASYH9wQMAAA=="
+.base64 "SIHswAYAAEiLhCTIBgAASIlEJAhIieBIg8AYSIlEJBBIi0QkEEyLXCQISIkYSIloCEyJaBBMiXAYTIl4IEyJYChJicdNidxIidNIic1NicZNic1IuGV4cGFuZCAzSYlHQEi4Mi1ieXRlIGtJiUdISIsHSYlHUEiLRwhJiUdYSItHEEmJR2BIi0cYSYlHaIsGSMHgIEmJR3BIi0YESYlHeEi4ZXhwYW5kIDNJiYdgAgAASLgyLWJ5dGUga0mJh2gCAABIiwdJiYdwAgAASItHCEmJh3gCAABIi0cQSYmHgAIAAEiLRxhJiYeIAgAAiwZIweAgSYmHkAIAAEiLRgRJiYeYAgAAugAAAABJgf3BAwAA"
 jb 22f
 .base64 "TInqSIHi/wMAAEiDwj9Ig+LASIH6wQMAAA=="
 jb 24f
@@ -136,7 +136,7 @@ call {vg_poly1305_blocks_avx512}
 243:
 .base64 "TIn/SIHHwAEAAL4AAAAATIni"
 call {vg_poly1305_finalize_scratch}
-.base64 "SYn/SYHvwAEAAEmLH0mLbwhNi28QTYt3GE2LZyhNi38gSI2kJMAGAAA="
+.base64 "SYn/SYHvwAEAAEmLH0mLbwhNi28QTYt3GE2LZyhNi38gSIHEwAYAAA=="
 21:
 .base64 "ww=="
 27:
@@ -183,9 +183,9 @@ call {vg_poly1305_blocks_avx512}
 .base64 "SYn/SYHvwAEAAA=="
 jmp 243b
 20:
-.base64 "SI1kJPhIi0QkEEiJBCQ="
+.base64 "SIPsCEiLRCQQSIkEJA=="
 call {vg_chacha20_poly1305_seal_body_avx512vl}
-.base64 "SI1kJAg="
+.base64 "SIPECA=="
 jmp 21b
 .p2align 6"#,
         vg_chacha20_xor_avx512vl = sym crate::chacha20::vg_chacha20_xor_avx512vl::vg_chacha20_xor_avx512vl,

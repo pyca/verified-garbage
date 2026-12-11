@@ -29,7 +29,7 @@ namespace VG.X86_64.Scrub
 open VG.X86_64 VG.Impl.Scrub.X86_64
 
 /-- A stub of an implementation that needs `m` bytes of stack. -/
-def tableStub (m : Nat) : Prog isa := .frame (.alloc m) (.block []) (.free m)
+def tableStub (m : Nat) : Prog isa := .frame (.subRsp m) (.block []) (.addRsp m)
 
 /-- `UpperLock.stepI`, the instruction first. -/
 def stepIFn : Instr → Bool → Bool

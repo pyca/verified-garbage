@@ -10,7 +10,7 @@ public import VerifiedGarbage.Proof.Framework.Mem
 
 `rtaint` is the x86-64 taint analysis (`X86_64.taint`) extended to the stack
 a function uses: the `stack` bytes below the stack pointer on entry (the
-*window*). It follows the frames code allocates (`alloc` and `free`; frames
+*window*). It follows the frames code allocates (`subRsp` and `addRsp`; frames
 of pushed registers are not handled) as writable regions at the head of `wr`,
 whose public bytes it keeps as bit masks (`pb`), and the calls and
 returns of the code, whose return addresses it keeps apart from the frames
@@ -637,7 +637,7 @@ theorem testBit_secFree (sec p a b j : Nat) :
   cases decide (j - a < b) <;> cases p.testBit (j - a) <;> rfl
 
 def pushF (τ : FT) : Instr → Option FT
-  | .alloc b =>
+  | .subRsp b =>
     if τ.ok && 0 < b && b < 4096 && b % 8 == 0 && b ≤ τ.room then
       some ⟨true, shiftIn τ.t b, τ.nfr + 1, τ.depth + b, τ.room - b, τ.sec,
         τ.ras, τ.ub.filter (·.1 != .rsp), none, τ.mb.map fun e => (e.1 + 1, e.2.1, e.2.2.1 + 1, e.2.2.2),
@@ -647,7 +647,7 @@ def pushF (τ : FT) : Instr → Option FT
   | _ => none
 
 def popF (τ : FT) : Instr → Option FT
-  | .free b =>
+  | .addRsp b =>
     if τ.ok && 1 ≤ τ.nfr && τ.t.lens.head? == some b && b ≤ τ.depth && τ.ras.all (τ.room + b ≤ ·) then
       let sec' := secFree τ.sec (pbGet τ.pb 0) τ.room b
       let mb' := τ.mb.filterMap fun e =>
@@ -712,7 +712,7 @@ def isPlain : Instr → Bool
   | .alu .cmp _ (.reg _) => false
   | .xop (.bin .pxor _ _) => false
   | .cmov .. | .mul _ | .mulx .. => false
-  | .push _ | .pop .. | .alloc _ | .free _ | .callr _ | .callm _ => false
+  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .callr _ | .callm _ => false
   | _ => true
 
 /-- `ubKill ub i`, for an `i` that writes the register `d` alone. -/
@@ -1054,7 +1054,7 @@ def stepFn1 (i : Instr) : RStep :=
     bif m.index.isNone then fastStore m 32 (fun _ => false) none else fastStoreI m 32
   | .stmxcsr m => bif m.index.isNone then fastStore m 4 (fun _ => false) none else fastStoreI m 4
   -- Not plain, and without a step of their own.
-  | .kStore .. | .kStore8 .. | .push _ | .pop .. | .alloc _ | .free _ | .callr _ | .callm _ =>
+  | .kStore .. | .kStore8 .. | .push _ | .pop .. | .subRsp _ | .addRsp _ | .callr _ | .callm _ =>
     bif isa.writesSp i then ⟨fun _ => none⟩ else slowFn i
   -- Plain or not by their operands.
   | .alu .xor d (.reg d') | .alu32 .xor d (.reg d') =>

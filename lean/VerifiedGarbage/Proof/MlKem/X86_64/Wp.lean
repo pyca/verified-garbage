@@ -165,7 +165,7 @@ def writesIn (rs : List Reg) (i : Instr) : Bool :=
   match i with
   | .mul _ => rs.contains .rax && rs.contains .rdx
   | .mulx hi lo _ => rs.contains hi && rs.contains lo
-  | .push _ | .alloc _ | .free _ => rs.contains .rsp
+  | .push _ | .subRsp _ | .addRsp _ => rs.contains .rsp
   | .pop d _ => rs.contains .rsp && rs.contains d
   | _ => match Taint.dstOf i with
     | some r => rs.contains r

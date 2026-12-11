@@ -11,13 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_sign_prevalidated() {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJMhIi0QkQEiJBCRIi0QkSEiJRCQISItEJFBIiUQkEEiLRCRYSIlEJBhIi0QkYEiJRCQg"
+        r#".base64 "SIPsOEiLRCRASIkEJEiLRCRISIlEJAhIi0QkUEiJRCQQSItEJFhIiUQkGEiLRCRgSIlEJCA="
 lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIlEJCg="
 lea rax, [rip + {vg_rsa_lazy_mont_mul}]
 .base64 "SIlEJDA="
 call {vg_dsa_sign_prevalidated_shared}
-.base64 "SI1kJDjD"
+.base64 "SIPEOMM="
 .p2align 6"#,
         vg_dsa_sign_prevalidated_shared = sym crate::dsa::vg_dsa_sign_prevalidated_shared::vg_dsa_sign_prevalidated_shared,
         vg_rsa_mont_mul = sym crate::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,

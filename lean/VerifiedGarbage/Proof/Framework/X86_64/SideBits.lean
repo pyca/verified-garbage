@@ -40,7 +40,7 @@ def clobBits (i : Instr) : Nat :=
   match i with
   | .mul _ => Nat.lor (regBit .rax) (regBit .rdx)
   | .mulx hi lo _ => Nat.lor (regBit hi) (regBit lo)
-  | .push _ | .alloc _ | .free _ => regBit .rsp
+  | .push _ | .subRsp _ | .addRsp _ => regBit .rsp
   | .pop d _ => Nat.lor (regBit .rsp) (regBit d)
   | i => optBit (Taint.dstOf i)
 

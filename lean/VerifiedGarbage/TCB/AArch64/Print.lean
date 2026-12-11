@@ -210,6 +210,8 @@ def Instr.asm : Instr → List String
     [s!"{op.name} {d.name sz}, {n.name sz}, {m.name sz}, ror #{sh}"]
   | .bicRor sz d n m sh =>
     [s!"bic {d.name sz}, {n.name sz}, {m.name sz}, ror #{sh}"]
+  | .andImm d n bitN immr imms =>
+    [s!"and {d.name .x}, {n.name .x}, #0x{String.ofList (Nat.toDigits 16 (decodeBitMask bitN immr imms).toNat)}"]
   | .ror sz d n sh => [s!"ror {d.name sz}, {n.name sz}, #{sh}"]
   | .extr sz d n m lsb => [s!"extr {d.name sz}, {n.name sz}, {m.name sz}, #{lsb}"]
   | .lsr sz d n sh => [s!"lsr {d.name sz}, {n.name sz}, #{sh}"]
@@ -235,6 +237,8 @@ def Instr.asm : Instr → List String
   | .blr n => [s!"blr {n.name .x}"]
   | .push r => [s!"str {r.name .x}, [sp, #-16]!"]
   | .pop r => [s!"ldr {r.name .x}, [sp], #16"]
+  | .pushPair t1 t2 bytes => [s!"stp {t1.name .x}, {t2.name .x}, [sp, #-{bytes}]!"]
+  | .popPair t1 t2 bytes => [s!"ldp {t1.name .x}, {t2.name .x}, [sp], #{bytes}"]
   | .addSp d imm => [s!"add {d.name .x}, sp, #{imm}"]
   | .alloc bytes => [s!"sub sp, sp, #{bytes}"]
   | .free bytes => [s!"add sp, sp, #{bytes}"]
@@ -315,7 +319,7 @@ def emitter : Emitter isa where
   callBytes := 0
   frameBytes
     | .push _ => 16
-    | .alloc bytes => bytes
+    | .pushPair _ _ bytes | .alloc bytes => bytes
     | _ => 0
 
 end VG.AArch64

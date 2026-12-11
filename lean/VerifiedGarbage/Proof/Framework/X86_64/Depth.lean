@@ -10,7 +10,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 # Stack depth (x86-64)
 
 How much stack below `rsp` code uses at once (`Code.x86_64Depth`), in bytes:
-its frames, of registers (`push`) or of buffers (`alloc`), and the return
+its frames, of registers (`push`) or of buffers (`subRsp`), and the return
 addresses of its calls. Code whose instructions never write `rsp` but as the
 pushes and pops of its frames (`SpSafe`, what `Artifact.spSafe` checks)
 keeps `rsp` (`Exec.rsp`), and changes memory only within the regions it may
@@ -73,7 +73,7 @@ theorem exec_rsp {i : Instr} {s s' : State} (hw : isa.writesSp i = false) (h : e
     simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hw
     simp only [Taint.clobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
     exact ⟨fun h => hw.1 h.symm, fun h => hw.2 h.symm⟩
-  case push | pop | alloc | free | callr | callm => simp only [reduceExec, reduceCtorEq] at h
+  case push | pop | subRsp | addRsp | callr | callm => simp only [reduceExec, reduceCtorEq] at h
   all_goals first | exact hw | decide
 
 /-- A frame restores `rsp`. -/
@@ -106,10 +106,10 @@ theorem push_frame {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     rename_i hc
     obtain ⟨-, -, h₃, -⟩ := pushRegs_eq s rs
     exact ⟨h₃, by simp only [Instr.frameBytes]; rw [h₃], hc.2.2, (pushRegs_mem s rs hc.2.1 hc.2.2).1⟩
-  case alloc bytes =>
+  case subRsp bytes =>
     split at h <;> cases h
     rename_i hc
-    refine ⟨?_, ?_, hc.2.2.2, Frame.refl _ _⟩ <;> simp [State.setReg, Instr.frameBytes]
+    refine ⟨?_, ?_, hc.2.2.2, Frame.refl _ _⟩ <;> simp [State.setReg, State.setFlags, Instr.frameBytes]
 
 /-- A frame's pop changes memory only in the frame it releases, the head of
 the push's writable regions (`lose`). -/
@@ -123,7 +123,7 @@ theorem pop_frame {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = 
     simp only [List.mem_singleton] at hx; subst hx
     rw [hc.2.2.1]
     exact List.mem_of_mem_head? hc.2.2.2.2
-  case free bytes =>
+  case addRsp bytes =>
     split at h <;> cases h
     rename_i hc
     refine (lose_frame _ _ _ _).mono fun x hx => ?_

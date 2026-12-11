@@ -27,7 +27,7 @@ vg_ffdh_generate_parameters_shared:
 	mov rax, QWORD PTR [r12]
 	test rax, rax
 	je 21f
-	lea rsp, [rsp-32]
+	sub rsp, 32
 	mov rdi, QWORD PTR [r12+40]
 	mov rsi, QWORD PTR [r12+48]
 	mov rdx, QWORD PTR [r12+56]
@@ -2196,7 +2196,7 @@ vg_ffdh_generate_parameters_shared:
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
-	lea rsp, [rsp+32]
+	add rsp, 32
 	mov eax, eax
 	cmp rax, 1
 	je 2110f

@@ -64,6 +64,6 @@ def body (check derive : String) (checkParameters deriveKey : Prog isa) : Prog i
 
 /-- The frame preserves stack alignment and all state across the calls. -/
 def code (check derive : String) (checkParameters deriveKey : Prog isa) : Prog isa :=
-  .frame (.alloc frameBytes) (body check derive checkParameters deriveKey) (.free frameBytes)
+  .frame (.subRsp frameBytes) (body check derive checkParameters deriveKey) (.addRsp frameBytes)
 
 end VG.Impl.Dsa.X86_64.GenerateKey

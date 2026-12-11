@@ -38,6 +38,6 @@ def encMain : Prog isa :=
 
 /-- `vg_rsa_oaep_encrypt_precomputed`. -/
 def encrypt : Prog isa :=
-  .frame (.alloc frameBytes) (encBodyWith (encMain f pubN pubC)) (.free frameBytes)
+  .frame (.subRsp frameBytes) (encBodyWith (encMain f pubN pubC)) (.addRsp frameBytes)
 
 end VG.Impl.RsaOaep.X86_64.Precomputed

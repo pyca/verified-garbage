@@ -19,7 +19,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blowfish_cbc_encrypt_chained(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJKBJieBJg8AITYnBSYlZGEmJaSBNiWEoTYlpME2JcThNiXlAZkwPbv5Ihck="
+        r#".base64 "SIPsYEmJ4EmDwAhNicFJiVkYSYlpIE2JYShNiWkwTYlxOE2JeUBmTA9u/kiFyQ=="
 je 20f
 .base64 "SIsCSDMGSIkC"
 20:
@@ -36,7 +36,7 @@ je 23f
 jne 22b
 .base64 "ZkwPfvhJiylIiSg="
 21:
-.base64 "SYtZGEmLaSBNi2EoTYtpME2LcThNi3lAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSEyJXCRYSI1kJGBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EiNZCSg8w9/BCRIjWQkYEiNZCQIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SYtZGEmLaSBNi2EoTYtpME2LcThNi3lAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSEyJXCRYSIPEYGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIg+xg8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_blowfish_mode_encrypt = sym super::blowfish::vg_blowfish_mode_encrypt::vg_blowfish_mode_encrypt,
     )
@@ -58,7 +58,7 @@ jne 22b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blowfish_cbc_decrypt_chained(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SI1kJKBJieBJg8AITYnBSYlZGEmJaSBNiWEoTYlpME2JcThNiXlASIsGSYlBSEiFyQ=="
+        r#".base64 "SIPsYEmJ4EmDwAhNicFJiVkYSYlpIE2JYShNiWkwTYlxOE2JeUBIiwZJiUFISIXJ"
 je 20f
 .base64 "SInISIPoAUjB4ANIAdBIixhIiR4="
 20:
@@ -89,7 +89,7 @@ jne 28b
 .base64 "SYncTSnV"
 jne 22b
 21:
-.base64 "SYtZGEmLaSBNi2EoTYtpME2LcThNi3lAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSEyJXCRYSI1kJGBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIjWQk+EiNZCSg8w9/BCRIjWQkYEiNZCQIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SYtZGEmLaSBNi2EoTYtpME2LcThNi3lAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSEyJXCRYSIPEYGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIg+xg8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_blowfish_mode_decrypt = sym super::blowfish::vg_blowfish_mode_decrypt::vg_blowfish_mode_decrypt,
     )

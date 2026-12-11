@@ -8,7 +8,7 @@ vg_rsa_pkcs1_recover_precomputed_shared:
 	mov rax, QWORD PTR [rsp+24]
 	cmp rax, rcx
 	jne 20f
-	lea rsp, [rsp-2136]
+	sub rsp, 2136
 	mov QWORD PTR [rsp+32], rdi
 	mov QWORD PTR [rsp+40], rsi
 	mov QWORD PTR [rsp+48], rdx
@@ -493,7 +493,7 @@ vg_rsa_pkcs1_recover_precomputed_shared:
 	sub r10, 1
 	jne 264b
 257:
-	lea rsp, [rsp+2136]
+	add rsp, 2136
 	jmp 21f
 20:
 	mov r8, rdi

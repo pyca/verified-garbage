@@ -49,8 +49,11 @@ def maddS (x y : Nat) : List Step := [
   ⟨.wmul, 8, 1, 3⟩,     -- w = Y c
   ⟨.mulw, 1, 4, 5⟩]     -- Y = r t + w
 
-/-- The accumulator doubled: `dblS`'s operations as one block (`DblCode.double`). -/
-def dbl1 : Prog isa := .call "vg_p384_plain_double" (.block DblCode.double)
+/-- The accumulator doubled: `dblS`'s operations as one block (`DblCode.double`), which uses `x19`
+(and not `x28`, the goroutine's register under Go's ABI); `x19` waits in lane 1 of `OV`, which the
+steps' result addresses leave alone. -/
+def dbl1 : Prog isa :=
+  .call "vg_p384_plain_double" (.block (.vop (.ins .d2 OV 1 .x19) :: (DblCode.double ++ [.umov .x .x19 OV 1])))
 
 /-! ## Slots -/
 
@@ -59,7 +62,7 @@ def at_ (r : Reg) (n : Nat) : Instr := .addImm .x r .x0 (48 * n)
 
 /-- Slot `n` in registers, and back. -/
 def lod (rs : List Reg) (n : Nat) : List Instr := at_ PA n :: ld2 PA rs 0
-def sto (rs : List Reg) (n : Nat) : List Instr := at_ PO n :: st2 PO rs 0
+def sto (rs : List Reg) (n : Nat) : List Instr := at_ PA n :: st2 PA rs 0
 
 /-- The point `P`: the two coordinates in slots 14 and 15 are in Montgomery's form, `R x` and `R y` for the number `R` in slot 13,
 which is the accumulator's `Z`. -/

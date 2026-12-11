@@ -5,7 +5,7 @@
 // gives.
 
 vg_pbkdf2_hmac_sha512_256_shani:
-	lea rsp, [rsp-1800]
+	sub rsp, 1800
 	mov rax, QWORD PTR [rsp+1808]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -152,7 +152,7 @@ vg_pbkdf2_hmac_sha512_256_shani:
 	mov r13, QWORD PTR [r15+264]
 	mov r14, QWORD PTR [r15+272]
 	mov r15, QWORD PTR [r15+280]
-	lea rsp, [rsp+1800]
+	add rsp, 1800
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -170,9 +170,9 @@ vg_pbkdf2_hmac_sha512_256_shani:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-1816]
+	sub rsp, 1816
 	mov ecx, 1792
 210:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-8], ymm0
@@ -183,8 +183,8 @@ vg_pbkdf2_hmac_sha512_256_shani:
 	jne 210b
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+1816]
-	lea rsp, [rsp+8]
+	add rsp, 1816
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -197,7 +197,7 @@ vg_pbkdf2_hmac_sha512_256_shani:
 	.p2align 6
 
 vg_pbkdf2_hmac_sha512_256_avx2:
-	lea rsp, [rsp-3128]
+	sub rsp, 3128
 	mov rax, QWORD PTR [rsp+3136]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -344,7 +344,7 @@ vg_pbkdf2_hmac_sha512_256_avx2:
 	mov r13, QWORD PTR [r15+1592]
 	mov r14, QWORD PTR [r15+1600]
 	mov r15, QWORD PTR [r15+1608]
-	lea rsp, [rsp+3128]
+	add rsp, 3128
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -362,9 +362,9 @@ vg_pbkdf2_hmac_sha512_256_avx2:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-3144]
+	sub rsp, 3144
 	mov ecx, 3072
 210:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+40], ymm0
@@ -376,8 +376,8 @@ vg_pbkdf2_hmac_sha512_256_avx2:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+3144]
-	lea rsp, [rsp+8]
+	add rsp, 3144
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -390,7 +390,7 @@ vg_pbkdf2_hmac_sha512_256_avx2:
 	.p2align 6
 
 vg_pbkdf2_hmac_sha512_256:
-	lea rsp, [rsp-1992]
+	sub rsp, 1992
 	mov rax, QWORD PTR [rsp+2000]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -537,7 +537,7 @@ vg_pbkdf2_hmac_sha512_256:
 	mov r13, QWORD PTR [r15+456]
 	mov r14, QWORD PTR [r15+464]
 	mov r15, QWORD PTR [r15+472]
-	lea rsp, [rsp+1992]
+	add rsp, 1992
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -555,9 +555,9 @@ vg_pbkdf2_hmac_sha512_256:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-2008]
+	sub rsp, 2008
 	mov ecx, 1984
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
@@ -568,8 +568,8 @@ vg_pbkdf2_hmac_sha512_256:
 	jne 210b
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+2008]
-	lea rsp, [rsp+8]
+	add rsp, 2008
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

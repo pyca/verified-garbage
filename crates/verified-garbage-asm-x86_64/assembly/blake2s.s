@@ -73,7 +73,7 @@ vg_blake2s_init:
 	.p2align 6
 
 vg_blake2s_update_avx:
-	lea rsp, [rsp-584]
+	sub rsp, 584
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+512], rbx
@@ -208,7 +208,7 @@ vg_blake2s_update_avx:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+584]
+	add rsp, 584
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -226,9 +226,9 @@ vg_blake2s_update_avx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-584]
+	sub rsp, 584
 	vmovdqu YMMWORD PTR [rsp+552], ymm0
 	vmovdqu YMMWORD PTR [rsp+520], ymm0
 	vmovdqu YMMWORD PTR [rsp+488], ymm0
@@ -247,8 +247,8 @@ vg_blake2s_update_avx:
 	vmovdqu YMMWORD PTR [rsp+72], ymm0
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	lea rsp, [rsp+584]
-	lea rsp, [rsp+8]
+	add rsp, 584
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -261,7 +261,7 @@ vg_blake2s_update_avx:
 	.p2align 6
 
 vg_blake2s_finalize_avx:
-	lea rsp, [rsp-584]
+	sub rsp, 584
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+512], rbx
@@ -318,7 +318,7 @@ vg_blake2s_finalize_avx:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+584]
+	add rsp, 584
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -335,10 +335,10 @@ vg_blake2s_finalize_avx:
 	vpxor xmm13, xmm13, xmm13
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-584]
-	lea rsp, [rsp+584]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 584
+	add rsp, 584
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -352,7 +352,7 @@ vg_blake2s_finalize_avx:
 	.p2align 6
 
 vg_blake2s_update:
-	lea rsp, [rsp-584]
+	sub rsp, 584
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+512], rbx
@@ -487,7 +487,7 @@ vg_blake2s_update:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+584]
+	add rsp, 584
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -505,9 +505,9 @@ vg_blake2s_update:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-584]
+	sub rsp, 584
 	movdqu XMMWORD PTR [rsp+568], xmm0
 	movdqu XMMWORD PTR [rsp+552], xmm0
 	movdqu XMMWORD PTR [rsp+536], xmm0
@@ -544,8 +544,8 @@ vg_blake2s_update:
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+584]
-	lea rsp, [rsp+8]
+	add rsp, 584
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -558,7 +558,7 @@ vg_blake2s_update:
 	.p2align 6
 
 vg_blake2s_finalize:
-	lea rsp, [rsp-584]
+	sub rsp, 584
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+512], rbx
@@ -615,7 +615,7 @@ vg_blake2s_finalize:
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
-	lea rsp, [rsp+584]
+	add rsp, 584
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -633,8 +633,8 @@ vg_blake2s_finalize:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-584]
+	sub rsp, 8
+	sub rsp, 584
 	movdqu XMMWORD PTR [rsp+264], xmm0
 	movdqu XMMWORD PTR [rsp+248], xmm0
 	movdqu XMMWORD PTR [rsp+232], xmm0
@@ -645,8 +645,8 @@ vg_blake2s_finalize:
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+584]
-	lea rsp, [rsp+8]
+	add rsp, 584
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

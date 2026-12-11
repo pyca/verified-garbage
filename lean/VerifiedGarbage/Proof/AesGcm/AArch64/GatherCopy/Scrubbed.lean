@@ -139,7 +139,7 @@ theorem Exec.flags {c : Prog isa} (hc : ∀ i ∈ instrs c, RTaint.setsFlags i =
 
 /-- Whether an instruction is not a frame's release. -/
 def notPop : Instr → Bool
-  | .free _ | .pop _ => false
+  | .free _ | .pop _ | .popPair .. => false
   | _ => true
 
 /-- Code without frames' releases or calls keeps the unknowns. -/

@@ -464,7 +464,7 @@ vg_aes_expand_key_aesni:
 	.p2align 6
 
 vg_aes_expand_key:
-	lea rsp, [rsp-520]
+	sub rsp, 520
 	mov rcx, rsp
 	add rcx, 8
 	mov r9, rcx
@@ -1020,7 +1020,7 @@ vg_aes_expand_key:
 	movdqu XMMWORD PTR [rsp+472], xmm0
 	movdqu XMMWORD PTR [rsp+488], xmm0
 	movdqu XMMWORD PTR [rsp+504], xmm0
-	lea rsp, [rsp+520]
+	add rsp, 520
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1038,11 +1038,11 @@ vg_aes_expand_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-512]
+	sub rsp, 8
+	sub rsp, 512
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+512]
-	lea rsp, [rsp+8]
+	add rsp, 512
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

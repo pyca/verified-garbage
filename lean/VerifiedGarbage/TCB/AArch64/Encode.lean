@@ -317,6 +317,11 @@ def Instr.encode : Instr → Option (List Nat)
     if sh < sz.bits then
       some [0x0A200000 ||| sf sz ||| 3 * 2 ^ 22 ||| sh * 2 ^ 10 ||| rdnm d.index n.index m.index]
     else none
+  -- "AND (immediate)", 64-bit: `1 00 100100 N immr imms Rn Rd`.
+  | .andImm d n bitN immr imms =>
+    if decodeBitMaskValid bitN immr imms then
+      some [0x92000000 ||| bitN * 2 ^ 22 ||| immr * 2 ^ 16 ||| imms * 2 ^ 10 ||| n.index * 2 ^ 5 ||| d.index]
+    else none
   -- "EXTR": `sf 00 100111 N 0 Rm imms Rn Rd`; "ROR (immediate)" is EXTR with
   -- `Rm = Rn`.
   | .extr sz d n m lsb =>
@@ -390,6 +395,17 @@ def Instr.encode : Instr → Option (List Nat)
   | .blr n => some [0xD63F0000 ||| n.index * 2 ^ 5]
   | .push r => some [0xF8000C00 ||| (512 - 16) * 2 ^ 12 ||| r31 * 2 ^ 5 ||| r.index]
   | .pop r => some [0xF8400400 ||| 16 * 2 ^ 12 ||| r31 * 2 ^ 5 ||| r.index]
+  -- "STP", 64-bit, pre-index: `10 101 0 011 0 imm7 Rt2 Rn Rt`; "LDP", 64-bit,
+  -- post-index: `10 101 0 001 1 imm7 Rt2 Rn Rt`; `imm7 = offset / 8`, in two's
+  -- complement for the push's negative offset.
+  | .pushPair t1 t2 bytes =>
+    if 16 ≤ bytes ∧ bytes ≤ 496 ∧ bytes % 16 = 0 then
+      some [0xA9800000 ||| (128 - bytes / 8) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| r31 * 2 ^ 5 ||| t1.index]
+    else none
+  | .popPair t1 t2 bytes =>
+    if 16 ≤ bytes ∧ bytes ≤ 496 ∧ bytes % 16 = 0 then
+      some [0xA8C00000 ||| (bytes / 8) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| r31 * 2 ^ 5 ||| t1.index]
+    else none
   | .vop op => op.encode.map ([·])
   -- "LDR (immediate, SIMD&FP)", "STR (immediate, SIMD&FP)", 128-bit,
   -- unsigned offset: `00 111 1 01 opc imm12 Rn Rt`, `imm12 = off / 16`.

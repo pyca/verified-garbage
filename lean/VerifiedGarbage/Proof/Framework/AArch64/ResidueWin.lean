@@ -729,7 +729,7 @@ def stepGFn : Instr → Fn
   | .addImm sz d n k => addK d n k sz
   | .subImm sz d n k => subK d n k sz
   | .lsr sz d n sh => lsrK d n sh sz
-  | .ror _ d n _ | .lsl _ d n _ | .rev32 d n | .rev d n | .clz _ d n | .rbit _ d n => wr d (p1 n) 64
+  | .ror _ d n _ | .lsl _ d n _ | .rev32 d n | .rev d n | .clz _ d n | .rbit _ d n | .andImm d n _ _ _ => wr d (p1 n) 64
   | .addSp d imm => wrP d (p0 true) fun W d₀ _ => some (Nat.add (Nat.sub W d₀) imm)
   | .movz sz d imm hw => movzK d imm hw sz
   | .movn _ d _ _ => wr d (p0 true) 64
@@ -749,7 +749,7 @@ def stepGFn : Instr → Fn
   | .umov _ d n _ => wr d (pv n) 64
   | .vop op => vopFnK op
   | .align _ | .msrDitImm _ | .barrier _ => same
-  | .blr _ | .push .. | .pop .. | .alloc _ | .free _ => fun _ _ _ _ _ _ _ _ _ => none
+  | .blr _ | .push .. | .pop .. | .pushPair .. | .popPair .. | .alloc _ | .free _ => fun _ _ _ _ _ _ _ _ _ => none
 
 /-- `stepGFn`, with its cases closed (`inline_match%`). -/
 def stepGFnK : Instr → Fn := inline_match% stepGFn
@@ -1020,7 +1020,8 @@ theorem stepGFn_eq (W : Nat) (g : RegSet Reg) (v : RegSet VReg) (f : Bool) (h : 
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; cases sz <;> rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
   case adc d _ _ | sbc d _ _ | csel d _ _ | cselc d _ _ _ | csneg d _ _ _ | adrSym d _ | mrsDit d | ldrSp d _
     | bicRor _ d _ _ _ | extr _ d _ _ _ | mul _ d _ _ | umulh d _ _ | umull d _ _ | madd _ d _ _ _ | umaddl d _ _ _ | ror _ d _ _
-    | lsl _ d _ _ | rev32 d _ | rev d _ | clz _ d _ | rbit _ d _ | movn _ d _ _ | movk _ d _ _ | umov _ d _ _ =>
+    | lsl _ d _ _ | rev32 d _ | rev d _ | clz _ d _ | rbit _ d _ | movn _ d _ _ | movk _ d _ _ | umov _ d _ _
+    | andImm d _ _ _ _ =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
   case logicRor _ _ d _ _ _ | ldrTbl _ d _ _ _ _ =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
@@ -1080,7 +1081,7 @@ theorem stepGFn_eq (W : Nat) (g : RegSet Reg) (v : RegSet VReg) (f : Bool) (h : 
     exact same_eq₀ rfl rfl rfl (fun _ _ => rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
   case align | msrDitImm | barrier =>
     exact same_eq₀ rfl rfl rfl (fun _ _ => rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
-  case blr | push | pop | alloc | free => rfl
+  case blr | push | pop | pushPair | popPair | alloc | free => rfl
   case str sz t n off =>
     refine (st_eq n off sz.bytes (p1 t) (.gpr t) rfl).trans ?_
     exact same_eq (i := .str sz t n off) rfl (vstep_ins rfl) rfl (fun _ _ => rfl) rfl rfl (fun _ _ _ => rfl) (fun _ => rfl) rfl
@@ -1217,6 +1218,10 @@ instance (priority := high) : Lean.ToExpr T where
 
 /-! ## Calls, returns and frames -/
 
+/-- `P` once the 8 bytes at offset `o` of the window hold a value that is
+public iff `p`. -/
+def setWinSlot (P o : Nat) (p : Bool) : Nat := if p then bset P o 8 else bclr P o 8
+
 def pushG (W : Nat) (τ : T) (i : Instr) : Option T :=
   match τ.2, i with
   | some (d, P, ptrs), .alloc b => if d + b ≤ W then some (τ.1, some (d + b, P, ptrs)) else none
@@ -1225,6 +1230,11 @@ def pushG (W : Nat) (τ : T) (i : Instr) : Option T :=
       some (τ.1, some (d + 16, (if τ.1.1.1.1.1.mem r then bset P (W - d - 16) 8 else bclr P (W - d - 16) 8),
         ptrs))
     else none
+  | some (d, P, ptrs), .pushPair t1 t2 b =>
+    if d + b ≤ W then
+      some (τ.1, some (d + b,
+        setWinSlot (setWinSlot P (W - d - b) (τ.1.1.1.1.1.mem t1)) (W - d - b + 8) (τ.1.1.1.1.1.mem t2), ptrs))
+    else none
   | _, _ => none
 
 def popG (τ : T) (j : Instr) : Option T :=
@@ -1232,6 +1242,10 @@ def popG (τ : T) (j : Instr) : Option T :=
   | some (d, P, ptrs), .free b => if b ≤ d then some (τ.1, some (d - b, P, ptrs)) else none
   | some (d, P, ptrs), .pop r =>
     if 16 ≤ d then some (eraseT τ.1 r, some (d - 16, P, ptrs.filter (·.1 != r))) else none
+  | some (d, P, ptrs), .popPair t1 t2 b =>
+    if b ≤ d then
+      some (eraseT (eraseT τ.1 t1) t2, some (d - b, P, ptrs.filter (fun e => e.1 != t1 && e.1 != t2)))
+    else none
   | _, _ => none
 
 def callG (τ : T) : T :=
@@ -1269,6 +1283,42 @@ theorem wbase_push {sp : Addr} {d W : Nat} (hd : d + 16 ≤ W) (hW : W < 2 ^ 64)
   rw [Nat.mod_eq_of_lt (show W < 2 ^ 64 by omega), Nat.mod_eq_of_lt (show d < 2 ^ 64 by omega),
     Nat.mod_eq_of_lt (show W - d - 16 < 2 ^ 64 by omega)]
   omega
+
+theorem wbase_pushPair {sp : Addr} {b d W : Nat} (hd : d + b ≤ W) (hW : W < 2 ^ 64) :
+    sp - BitVec.ofNat 64 b = wbase sp d W + BitVec.ofNat 64 (W - d - b) := by
+  unfold wbase
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_ofNat]
+  have := sp.isLt
+  rw [Nat.mod_eq_of_lt (show W < 2 ^ 64 by omega), Nat.mod_eq_of_lt (show d < 2 ^ 64 by omega),
+    Nat.mod_eq_of_lt (show b < 2 ^ 64 by omega), Nat.mod_eq_of_lt (show W - d - b < 2 ^ 64 by omega)]
+  omega
+
+/-- A store of 8 bytes into the window keeps `PAgree`, with the slot public
+iff the two runs stored the same value. -/
+theorem pagree_setWinSlot {W o : Nat} {w : Addr} {P : Nat} {m₁ m₂ : Mem} {p : Bool} {v₁ v₂ : BitVec 64}
+    (hW : W < 2 ^ 64) (ho : o + 8 ≤ W) (hP : PAgree W w P m₁ m₂) (hv : p = true → v₁ = v₂) :
+    PAgree W w (setWinSlot P o p) (m₁.write (w + BitVec.ofNat 64 o) 8 v₁)
+      (m₂.write (w + BitVec.ofNat 64 o) 8 v₂) := by
+  intro o' ho' hb
+  rw [write_at hW ho ho', write_at hW ho ho']
+  unfold setWinSlot at hb
+  split at hb
+  · rename_i hpub
+    rw [testBit_bset] at hb
+    split
+    · rw [hv hpub]
+    · rename_i hn
+      simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hb
+      rcases hb with hb | hb
+      · exact hP o' ho' hb
+      · exact absurd hb hn
+  · rw [testBit_bclr] at hb
+    simp only [Bool.and_eq_true, Bool.not_eq_true', Bool.and_eq_false_iff, decide_eq_false_iff_not] at hb
+    have hn : ¬ (o ≤ o' ∧ o' < o + 8) := by
+      rintro ⟨h₁, h₂⟩; rcases hb.2 with h | h <;> omega
+    simp only [hn, ↓reduceIte]
+    exact hP o' ho' hb.1
 
 theorem pushG_sound {W : Nat} {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha : AgreeG W τ s₁ s₂)
     (hs : pushG W τ i = some τ') (e₁ : push i s₁ = some s₁') (e₂ : push i s₂ = some s₂') :
@@ -1342,6 +1392,35 @@ theorem pushG_sound {W : Nat} {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : 
         exact hP o' ho' hb.1
     · show PtrsOk (wbase (s₂.sp - 16) (d + 16) W) ptrs _ _
       rw [wbase_sub16]; exact hp
+  case pushPair t1 t2 b =>
+    split at hs <;> [rename_i hle; cases hs]
+    obtain rfl := Option.some.inj hs
+    obtain ⟨d', hd', hD'⟩ := pushF_sound (τ := (τb, some d)) (τ' := (τb, some (d + b)))
+      ⟨d, Or.inl rfl, hD⟩ (by simp only [pushF, hle, ↓reduceIte]) e₁ e₂
+    have : d' = d + b := by
+      rcases hd' with h | h
+      · exact (Option.some.inj h).symm
+      · cases h
+    subst this
+    have hW := hD.2.2.1
+    simp only [push] at e₁ e₂
+    split at e₁ <;> [skip; cases e₁]
+    split at e₂ <;> [rename_i hc; cases e₂]
+    obtain rfl := Option.some.inj e₁
+    obtain rfl := Option.some.inj e₂
+    refine ⟨hD', ?_, ?_⟩
+    · show PAgree W (wbase (s₂.sp - BitVec.ofNat 64 b) (d + b) W) _
+        ((s₁.mem.write (s₁.sp - BitVec.ofNat 64 b) 8 (s₁.gpr t1)).write (s₁.sp - BitVec.ofNat 64 b + 8) 8 (s₁.gpr t2))
+        ((s₂.mem.write (s₂.sp - BitVec.ofNat 64 b) 8 (s₂.gpr t1)).write (s₂.sp - BitVec.ofNat 64 b + 8) 8 (s₂.gpr t2))
+      have h8 : wbase s₂.sp d W + BitVec.ofNat 64 (W - d - b) + 8 =
+          wbase s₂.sp d W + BitVec.ofNat 64 (W - d - b + 8) := by
+        rw [BitVec.ofNat_add, BitVec.add_assoc]; rfl
+      rw [wbase_sub, hsp, wbase_pushPair hle hW, h8]
+      exact pagree_setWinSlot hW (by omega)
+        (pagree_setWinSlot hW (by omega) hP fun hpub => hD.1.1.1.1.1.2 t1 (Taint.pub_iff.mp hpub))
+        fun hpub => hD.1.1.1.1.1.2 t2 (Taint.pub_iff.mp hpub)
+    · show PtrsOk (wbase (s₂.sp - BitVec.ofNat 64 b) (d + b) W) ptrs _ _
+      rw [wbase_sub]; exact hp
 
 theorem popG_sound {W : Nat} {τ τ' : T} {j : Instr} {a₁ a₂ b₁ b₂ c₁ c₂ : State}
     (ha : AgreeG W τ b₁ b₂) (hs : popG τ j = some τ') (e₁ : pop j a₁ b₁ = some c₁)
@@ -1405,6 +1484,38 @@ theorem popG_sound {W : Nat} {τ τ' : T} {j : Instr} {a₁ a₂ b₁ b₂ c₁ 
       have hne' : ¬ e.1 = r := by simpa using hne
       show (b₁.write .x r _).gpr e.1 = _ ∧ (b₂.write .x r _).gpr e.1 = _
       rw [RegUpd.gpr_write_of_ne b₁ .x _ hne', RegUpd.gpr_write_of_ne b₂ .x _ hne']
+      exact hp e he
+  case popPair t1 t2 n =>
+    split at hs <;> [rename_i hle; cases hs]
+    obtain rfl := Option.some.inj hs
+    obtain ⟨d', hd', hD'⟩ := popF_sound (τ := (τb, some d))
+      (τ' := (eraseT (eraseT τb t1) t2, some (d - n)))
+      ⟨d, Or.inl rfl, hD⟩ (by simp only [popF, hle, ↓reduceIte]) e₁ e₂
+    have : d' = d - n := by
+      rcases hd' with h | h
+      · exact (Option.some.inj h).symm
+      · cases h
+    subst this
+    simp only [pop] at e₁ e₂
+    split at e₁ <;> [skip; cases e₁]
+    split at e₂ <;> [skip; cases e₂]
+    obtain rfl := Option.some.inj e₁
+    obtain rfl := Option.some.inj e₂
+    refine ⟨hD', ?_, ?_⟩
+    · show PAgree W (wbase (b₂.sp + BitVec.ofNat 64 n) (d - n) W) P
+        (lose b₁.mem b₁.sp n b₁.unknowns) (lose b₂.mem b₂.sp n b₂.unknowns)
+      rw [wbase_add' hle, hsp, hu]
+      intro o' ho' hb
+      exact lose_agree (hP o' ho' hb)
+    · show PtrsOk (wbase (b₂.sp + BitVec.ofNat 64 n) (d - n) W) _ _ _
+      rw [wbase_add' hle]
+      intro e he
+      obtain ⟨he, hne⟩ := List.mem_filter.mp he
+      have hne₁ : ¬ e.1 = t1 := by simp only [Bool.and_eq_true, bne_iff_ne] at hne; exact hne.1
+      have hne₂ : ¬ e.1 = t2 := by simp only [Bool.and_eq_true, bne_iff_ne] at hne; exact hne.2
+      show ((b₁.write .x t1 _).write .x t2 _).gpr e.1 = _ ∧ ((b₂.write .x t1 _).write .x t2 _).gpr e.1 = _
+      rw [RegUpd.gpr_write_of_ne _ .x _ hne₂, RegUpd.gpr_write_of_ne _ .x _ hne₂,
+        RegUpd.gpr_write_of_ne b₁ .x _ hne₁, RegUpd.gpr_write_of_ne b₂ .x _ hne₁]
       exact hp e he
 
 theorem callG_sound {W : Nat} {τ : T} {s₁ s₂ s₁' s₂' : State} (ha : AgreeG W τ s₁ s₂)

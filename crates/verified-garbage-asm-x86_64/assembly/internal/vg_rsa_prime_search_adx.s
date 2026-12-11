@@ -5,7 +5,7 @@
 // gives.
 
 vg_rsa_prime_search_adx:
-	lea rsp, [rsp-160]
+	sub rsp, 160
 	mov QWORD PTR [rsp+32], r12
 	mov r12, rsp
 	mov QWORD PTR [r12+40], rdi
@@ -40,7 +40,7 @@ vg_rsa_prime_search_adx:
 	mov rax, QWORD PTR [r12]
 	test rax, rax
 	je 21f
-	lea rsp, [rsp-40]
+	sub rsp, 40
 	mov rdi, QWORD PTR [r12+40]
 	mov rsi, QWORD PTR [r12+48]
 	mov rdx, QWORD PTR [r12+56]
@@ -58,7 +58,7 @@ vg_rsa_prime_search_adx:
 	mov rax, QWORD PTR [r12+120]
 	mov QWORD PTR [rsp+32], rax
 	call {vg_rsa_keygen_candidate_adx}
-	lea rsp, [rsp+40]
+	add rsp, 40
 	mov eax, eax
 	cmp rax, 1
 	je 23f
@@ -186,6 +186,6 @@ vg_rsa_prime_search_adx:
 	mov QWORD PTR [r8], r9
 	mov rax, r10
 	mov r12, r11
-	lea rsp, [rsp+160]
+	add rsp, 160
 	ret
 	.p2align 6

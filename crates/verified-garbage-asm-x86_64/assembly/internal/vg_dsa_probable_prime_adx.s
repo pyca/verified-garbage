@@ -5,7 +5,7 @@
 // gives.
 
 vg_dsa_probable_prime_adx:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov QWORD PTR [rsp], rbx
 	mov QWORD PTR [rsp+8], rbp
 	mov QWORD PTR [rsp+16], r12
@@ -406,6 +406,6 @@ vg_dsa_probable_prime_adx:
 	mov r13, QWORD PTR [rsp+24]
 	mov r14, QWORD PTR [rsp+32]
 	mov r15, QWORD PTR [rsp+40]
-	lea rsp, [rsp+56]
+	add rsp, 56
 	ret
 	.p2align 6

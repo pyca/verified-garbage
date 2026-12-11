@@ -5,7 +5,7 @@
 // gives.
 
 vg_rsa_pss_sha256_check_encoding:
-	lea rsp, [rsp-392]
+	sub rsp, 392
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -837,6 +837,6 @@ vg_rsa_pss_sha256_check_encoding:
 	mov rbx, QWORD PTR [rsp+328]
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
-	lea rsp, [rsp+392]
+	add rsp, 392
 	ret
 	.p2align 6

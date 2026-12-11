@@ -996,9 +996,9 @@ vg_ffdh_generate_key_precompute_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1040,7 +1040,7 @@ vg_ffdh_generate_key_search_cached_adx:
 	mov rax, QWORD PTR [r12+80]
 	cmp rax, QWORD PTR [r12+16]
 	jb 25f
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rdi, QWORD PTR [r12+40]
 	mov rsi, QWORD PTR [r12+16]
 	mov rdx, QWORD PTR [r12+48]
@@ -1060,7 +1060,7 @@ vg_ffdh_generate_key_search_cached_adx:
 	mov rax, QWORD PTR [rsp+128]
 	mov QWORD PTR [rsp+48], rax
 	call {vg_ffdh_generate_key_cached_adx}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	mov eax, eax
 	mov rcx, QWORD PTR [r12+16]
 	mov rdx, QWORD PTR [r12+72]
@@ -1229,15 +1229,15 @@ vg_ffdh_generate_key_search_cached_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-64]
+	sub rsp, 64
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+64]
-	lea rsp, [rsp+8]
+	add rsp, 64
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2160,9 +2160,9 @@ vg_ffdh_generate_key_precompute:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2204,7 +2204,7 @@ vg_ffdh_generate_key_search_cached:
 	mov rax, QWORD PTR [r12+80]
 	cmp rax, QWORD PTR [r12+16]
 	jb 25f
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rdi, QWORD PTR [r12+40]
 	mov rsi, QWORD PTR [r12+16]
 	mov rdx, QWORD PTR [r12+48]
@@ -2224,7 +2224,7 @@ vg_ffdh_generate_key_search_cached:
 	mov rax, QWORD PTR [rsp+128]
 	mov QWORD PTR [rsp+48], rax
 	call {vg_ffdh_generate_key_cached}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	mov eax, eax
 	mov rcx, QWORD PTR [r12+16]
 	mov rdx, QWORD PTR [r12+72]
@@ -2393,15 +2393,15 @@ vg_ffdh_generate_key_search_cached:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-64]
+	sub rsp, 64
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+64]
-	lea rsp, [rsp+8]
+	add rsp, 64
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3107,12 +3107,12 @@ vg_ffdh_check_public_mr_adx_exp_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
-	lea rsp, [rsp+8]
+	add rsp, 8
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3614,12 +3614,12 @@ vg_ffdh_exchange_mr_adx_exp_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
-	lea rsp, [rsp+8]
+	add rsp, 8
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -4296,12 +4296,12 @@ vg_ffdh_check_private_mr_adx_exp_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
-	lea rsp, [rsp+8]
+	add rsp, 8
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -4970,12 +4970,12 @@ vg_ffdh_derive_public_mr_adx_exp_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
-	lea rsp, [rsp+8]
+	add rsp, 8
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -6475,12 +6475,12 @@ vg_ffdh_check_domain_mr_adx_exp_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
-	lea rsp, [rsp+8]
+	add rsp, 8
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -7154,9 +7154,9 @@ vg_ffdh_check_public_mr_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -7776,9 +7776,9 @@ vg_ffdh_exchange_mr_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -8573,9 +8573,9 @@ vg_ffdh_check_private_mr_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -9362,9 +9362,9 @@ vg_ffdh_derive_public_mr_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -10982,9 +10982,9 @@ vg_ffdh_check_domain_mr_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -11577,9 +11577,9 @@ vg_ffdh_check_public:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -11942,9 +11942,9 @@ vg_ffdh_exchange:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -12482,9 +12482,9 @@ vg_ffdh_check_private:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -13014,9 +13014,9 @@ vg_ffdh_derive_public:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -14634,9 +14634,9 @@ vg_ffdh_check_domain:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+8]
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -14649,7 +14649,7 @@ vg_ffdh_check_domain:
 	.p2align 6
 
 vg_ffdh_generate_parameters_ifma:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -14665,7 +14665,7 @@ vg_ffdh_generate_parameters_ifma:
 	lea rax, {vg_miller_rabin_round_ifma}
 	mov QWORD PTR [rsp+48], rax
 	call {vg_ffdh_generate_parameters_shared}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -14699,9 +14699,9 @@ vg_ffdh_generate_parameters_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-216]
+	sub rsp, 216
 	vmovdqu YMMWORD PTR [rsp+184], ymm0
 	vmovdqu YMMWORD PTR [rsp+152], ymm0
 	vmovdqu YMMWORD PTR [rsp+120], ymm0
@@ -14710,8 +14710,8 @@ vg_ffdh_generate_parameters_ifma:
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+216]
-	lea rsp, [rsp+8]
+	add rsp, 216
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -14724,7 +14724,7 @@ vg_ffdh_generate_parameters_ifma:
 	.p2align 6
 
 vg_ffdh_generate_parameters_adx:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -14740,7 +14740,7 @@ vg_ffdh_generate_parameters_adx:
 	lea rax, {vg_miller_rabin_round_adx}
 	mov QWORD PTR [rsp+48], rax
 	call {vg_ffdh_generate_parameters_shared}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -14758,9 +14758,9 @@ vg_ffdh_generate_parameters_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-216]
+	sub rsp, 216
 	movdqu XMMWORD PTR [rsp+200], xmm0
 	movdqu XMMWORD PTR [rsp+184], xmm0
 	movdqu XMMWORD PTR [rsp+168], xmm0
@@ -14775,8 +14775,8 @@ vg_ffdh_generate_parameters_adx:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+216]
-	lea rsp, [rsp+8]
+	add rsp, 216
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -14789,7 +14789,7 @@ vg_ffdh_generate_parameters_adx:
 	.p2align 6
 
 vg_ffdh_generate_parameters:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -14805,7 +14805,7 @@ vg_ffdh_generate_parameters:
 	lea rax, {vg_miller_rabin_round}
 	mov QWORD PTR [rsp+48], rax
 	call {vg_ffdh_generate_parameters_shared}
-	lea rsp, [rsp+56]
+	add rsp, 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -14823,9 +14823,9 @@ vg_ffdh_generate_parameters:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-216]
+	sub rsp, 216
 	movdqu XMMWORD PTR [rsp+200], xmm0
 	movdqu XMMWORD PTR [rsp+184], xmm0
 	movdqu XMMWORD PTR [rsp+168], xmm0
@@ -14840,8 +14840,8 @@ vg_ffdh_generate_parameters:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp+216]
-	lea rsp, [rsp+8]
+	add rsp, 216
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

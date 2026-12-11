@@ -282,7 +282,7 @@ theorem random_sign_init {extra : Nat} {s : State} (h : RandomSignABI extra s)
       Keep [.rax, .rcx, .rsi, .r8, .r9, .r10, .r11] (allocState Random.frameBytes s) t := by
   refine WP.keep [.rax, .rcx, .rsi, .r8, .r9, .r10, .r11] ?_ (by rfl)
   have hsp : (allocState Random.frameBytes s).gpr .rsp = randomBase s := by
-    simp only [allocState, State.setReg, ite_true]; rfl
+    simp only [allocState, State.setReg, State.setFlags, ite_true]; rfl
   refine WP.seq (WP.mono (random_entry_ok (random_alloc_scr h) hsp (random_incoming_read h))
     fun u ⟨hum, hku⟩ => ?_)
   have hus := (random_alloc_scr h).congr hku.2.2
@@ -297,7 +297,7 @@ theorem random_sign_init {extra : Nat} {s : State} (h : RandomSignABI extra s)
       word u.mem (randomBase s) p.1 = p.2 := by
     rw [hum]; exact random_entry_values _ _ p hp
   have hqu : word u.mem (randomBase s) Random.oQ = s.gpr .rcx + s.gpr .r9 :=
-    hv (168, s.gpr .rcx + s.gpr .r9) (by simp [randomEntryValues, allocState, State.setReg])
+    hv (168, s.gpr .rcx + s.gpr .r9) (by simp [randomEntryValues, allocState, State.setReg, State.setFlags])
   have huu : word u.mem (randomBase s) Random.oUsed = 0 :=
     hv (144, 0) (by simp [randomEntryValues])
   have hau : word u.mem (randomBase s) Random.oAttempts = 8 :=
@@ -370,7 +370,7 @@ theorem random_sign_init_running {extra : Nat} {s : State} (h : RandomSignABI ex
   refine ⟨hrax, ⟨m, draws, hr⟩, hs, ha, hk.2.1, hk.2.2, hkey, hdigest, ?_, ?_⟩
   · intro r hr hne
     rw [hkv.gpr (random_saved_not_volatile hr)]
-    simp only [allocState, State.setReg, ite_eq_right hne]
+    simp only [allocState, State.setReg, State.setFlags, ite_eq_right hne]
   · rw [hmx]
     rfl
 

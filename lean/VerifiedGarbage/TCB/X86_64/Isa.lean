@@ -103,11 +103,15 @@ Modelling choices:
   before the call: on the callee's entry the first is then at `[rsp + 8]`,
   above the return address.
 * A frame may instead allocate a buffer of `bytes` bytes on the stack
-  (`alloc`, `lea rsp, [rsp - bytes]`), released by its pop (`free`, `lea
-  rsp, [rsp + bytes]`); `lea` writes only `rsp`, so neither changes the
-  flags or memory. `bytes` is positive, a multiple of 8 and less than 4096,
-  as for the frames of the AArch64 model: less than a page, so that the
-  allocation does not move `rsp` past a guard page below the stack.
+  (`subRsp`, `sub rsp, bytes`), released by its pop (`addRsp`, `add rsp,
+  bytes`); for 128 bytes, whose `sub` would take a 32-bit immediate, `add
+  rsp, -128` and `sub rsp, -128`, as Go's assembler encodes its `ADJSP`,
+  which records how they move the stack pointer. Neither writes memory.
+  They write the flags, which the model leaves undefined (`none`),
+  whichever of the two forms it is. `bytes` is positive, a multiple of 8
+  and less than 4096, as for the frames of the AArch64 model: less than a
+  page, so that the allocation does not move `rsp` past a guard page below
+  the stack.
 * The SSE registers `xmm0`–`xmm15` are modelled as 128 bits each (SDM Vol. 1
   §10.2.2), and separately the upper halves (bits 255:128) of the AVX
   registers `ymm0`–`ymm15` that alias them (SDM Vol. 1 §14.1.1) and bits
@@ -516,13 +520,15 @@ inductive Instr
   /-- `pop r64` (58+rd), `k` times: the pop of a frame of `8 * k` bytes (see
   `pop`); `k > 0`, and `r` is not `rsp` -/
   | pop (r : Reg) (k : Nat)
-  /-- `lea rsp, [rsp - bytes]` (REX.W + 8D /r): the push of a frame of
-  `bytes` bytes that it does not write (see `push`); `0 < bytes < 4096`, a
-  multiple of 8 -/
-  | alloc (bytes : Nat)
-  /-- `lea rsp, [rsp + bytes]` (REX.W + 8D /r): the pop of a frame of `bytes`
-  bytes (see `pop`) -/
-  | free (bytes : Nat)
+  /-- `sub rsp, bytes` (REX.W + 83 /5 ib or REX.W + 81 /5 id; for 128 bytes
+  `add rsp, -128`, REX.W + 83 /0 ib): the push of a frame of `bytes` bytes
+  that it does not write, leaving the flags undefined (see `push`);
+  `0 < bytes < 4096`, a multiple of 8 -/
+  | subRsp (bytes : Nat)
+  /-- `add rsp, bytes` (REX.W + 83 /0 ib or REX.W + 81 /0 id; for 128 bytes
+  `sub rsp, -128`, REX.W + 83 /5 ib): the pop of a frame of `bytes` bytes,
+  leaving the flags undefined (see `pop`) -/
+  | addRsp (bytes : Nat)
   deriving DecidableEq, Repr
 
 /-- The CPU features an instruction needs beyond the x86-64 baseline
@@ -1037,7 +1043,8 @@ def exec : Instr → State → Option State
   | .cmov cc d src, s => execCmov cc d src s
   -- Only the push and pop of a frame (`push`, `pop`), and the instruction
   -- of an indirect call (`icall`).
-  | .push _, _ | .pop .., _ | .alloc _, _ | .free _, _ | .callr _, _ | .callm _, _ => none
+  | .push _, _ | .pop .., _ | .subRsp _, _ | .addRsp _, _
+  | .callr _, _ | .callm _, _ => none
 
 def addrs : Instr → State → List Addr
   | .mov _ src, s => srcAddrs s src
@@ -1121,7 +1128,7 @@ def addrs : Instr → State → List Addr
   | .cmov _ _ src, s => srcAddrs s src
   | .push rs, s => (List.range rs.length).map fun i => s.gpr .rsp - BitVec.ofNat 64 (8 * (i + 1))
   | .pop _ k, s => (List.range k).map fun i => s.gpr .rsp + BitVec.ofNat 64 (8 * i)
-  | .alloc _, _ | .free _, _ => []
+  | .subRsp _, _ | .addRsp _, _ => []
   -- The address it calls is observed as the indirect call's (`Code.icall`).
   | .callr _, _ => []
   -- The 8 bytes it reads the address from; the address it calls is observed
@@ -1171,21 +1178,23 @@ def popReg (s : State) (r : Reg) : Nat → State
 `wr`. Faults if `rs` is empty or contains `rsp`, or if the frame would wrap
 around the address space.
 
-Or `lea rsp, [rsp - bytes]` (`alloc`): SDM Vol. 2, "LEA—Load Effective
-Address", with a 64-bit operand size and address size: `DEST :=
-EffectiveAddress(SRC)`, the address computed modulo 2⁶⁴; "Flags Affected:
-None". The `bytes` bytes below `rsp` become a writable region, at the head
-of `wr`, which it does not write: they hold what memory held there, as the
+Or `sub rsp, bytes` (`subRsp`): SDM Vol. 2, "SUB—Subtract", `DEST := (DEST −
+SRC)`, the immediate sign-extended to 64 bits; for 128 bytes `add rsp,
+-128`, "ADD—Add", `DEST := DEST + SRC`, which leaves the same `rsp`
+(modulo 2⁶⁴). "The OF, SF, ZF, AF, CF, and PF flags are set according to
+the result", which the model leaves undefined (AF and PF are not
+modelled). The `bytes` bytes below `rsp` become a writable region, at the
+head of `wr`, which it does not write: they hold what memory held there, as the
 bytes a call or a push stores below `rsp` before it does: bytes in the stack
 below the caller's stack pointer, of which a contract says nothing
 (`Abi.reserved`), or those of a frame the function released, which are
 `lose`'s, so a proof cannot know them either. Faults unless `0 < bytes < 4096` and `bytes` is a
 multiple of 8, or if the frame would wrap around the address space. -/
 def push : Instr → State → Option State
-  | .alloc bytes, s =>
+  | .subRsp bytes, s =>
     if 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 ∧ bytes ≤ (s.gpr .rsp).toNat then
       let sp := s.gpr .rsp - BitVec.ofNat 64 bytes
-      some { s.setReg .rsp sp with wr := ⟨sp, bytes⟩ :: s.wr }
+      some { (s.setFlags none none none none).setReg .rsp sp with wr := ⟨sp, bytes⟩ :: s.wr }
     else none
   | .push rs, s =>
     let n := 8 * rs.length
@@ -1226,18 +1235,19 @@ last quadword of the frame. Faults if `k = 0` or `r` is `rsp`, and unless
 `rsp` and the writable regions are those the push left (`s₁`), and the
 frame, the region at their head, has `8 * k` bytes; it removes the frame.
 
-Or `lea rsp, [rsp + bytes]` (`free`, "LEA" as for `alloc`), with the same
-conditions on `bytes` as `alloc` and on `rsp` and the writable regions as
-`pop`, the frame having `bytes` bytes; it changes no other register.
+Or `add rsp, bytes` (`addRsp`; for 128 bytes `sub rsp, -128`, "SUB" and
+"ADD" as for `subRsp`), with the same conditions on `bytes` as `subRsp` and
+on `rsp` and the writable regions as `pop`, the frame having `bytes` bytes;
+it changes no other register, and leaves the flags undefined.
 
 The released frame's bytes are then below the stack pointer, and are
 `lose`'s: the next of the state's `unknowns`, two for each quadword of the
 frame, say what each holds. -/
 def pop : Instr → State → State → Option State
-  | .free bytes, s₁, s₂ =>
+  | .addRsp bytes, s₁, s₂ =>
     if 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 ∧ s₂.gpr .rsp = s₁.gpr .rsp ∧ s₂.wr = s₁.wr ∧
         s₁.wr.head? = some ⟨s₁.gpr .rsp, bytes⟩ then
-      some { s₂.setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with
+      some { (s₂.setFlags none none none none).setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with
         wr := s₂.wr.tail, mem := lose s₂.mem (s₂.gpr .rsp) bytes s₂.unknowns,
         unknowns := fun n => s₂.unknowns (n + bytes / 4) }
     else none
@@ -1266,7 +1276,8 @@ def Instr.dst : Instr → Option Reg
   | .vmovqLoad .. | .vpbroadcastqLoad ..
   | .vpbroadcastdZ .. | .zbcstd .. | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 ..
   | .e5op _ | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. | .e5Broadcast .. | .evMaskAddQ ..
-  | .vpcompressw .. | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .alloc _ | .free _ | .callr _ | .callm _ => none
+  | .vpcompressw .. | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .subRsp _ | .addRsp _
+  | .callr _ | .callm _ => none
 
 /-- The address an indirect call instruction calls: SDM Vol. 2, "CALL—Call
 Procedure", `FF /2`, "CALL r/m64": "Call near, absolute indirect, address

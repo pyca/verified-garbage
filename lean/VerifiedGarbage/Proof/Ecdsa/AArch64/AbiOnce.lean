@@ -273,7 +273,7 @@ theorem gpr_topN {r : Reg} (hr : r ∉ linkRegs) {c : Prog isa} {s s' : State} {
     simp only [topAll, Bool.and_eq_true] at hc
     simp only [Code.calls] at hb
     obtain ⟨-, -, -, hg, -⟩ := push_eq hp
-    rw [(pop_eq hq).2.2.2.1 r (dstOf_ne_of_clobbers (by simpa [keepsReg] using hc.2)), ih hc.1.2 hb, hg]
+    rw [(pop_eq hq).2.2.2.1 r (by simpa [keepsReg] using hc.2), ih hc.1.2 hb, hg]
 
 theorem untouched_keepN {c : Prog isa} {s s' : State} {t : List Leak} (he : Exec isa c s t s')
     (hn : CallsKeepN c) (hu : KeepsUntouched c) : ∀ r ∈ untouched, s'.gpr r = s.gpr r := by

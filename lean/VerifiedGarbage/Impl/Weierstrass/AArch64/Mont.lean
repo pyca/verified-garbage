@@ -77,9 +77,10 @@ def mPool (n : Nat) : List Reg := if n ≤ 6 then [.x23, .x24, .x25, .x26] else 
 /-- The pointer to `[a]`. -/
 def raF (n : Nat) : Reg := if n ≤ 6 then .x27 else .x28
 
-/-- The pointer to `[o]`: `x30` for nine words, saved like the callee-saved
-registers, for want of another. -/
-def roF (n : Nat) : Reg := if n ≤ 6 then .x28 else .x30
+/-- The pointer to `[o]`: `x19` (not `x28`, the goroutine's register under
+Go's ABI), or `x30` for nine words, saved like the callee-saved registers, for
+want of another. -/
+def roF (n : Nat) : Reg := if n ≤ 6 then .x19 else .x30
 
 /-- The distinct words of `m`, in order. -/
 def mDistinct (n m : Nat) : List (BitVec 64) :=

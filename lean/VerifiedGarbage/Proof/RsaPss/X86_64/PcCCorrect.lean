@@ -967,7 +967,7 @@ theorem restoreC_ok {s t : State} (D : CDone s t) :
     simp only [freedF, State.setReg]
     by_cases hr' : r = .rsp
     · subst hr'; simp only [ite_true, hsp, fb]; exact BitVec.sub_add_cancel _ _
-    · simp only [hr', ite_false]
+    · simp only [hr', ite_false, State.setFlags]
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · exact h1

@@ -5,7 +5,7 @@
 // gives.
 
 vg_mldsa65_sign_with_cache_avx2:
-	lea rsp, [rsp-152]
+	sub rsp, 152
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx2}
@@ -43,6 +43,6 @@ vg_mldsa65_sign_with_cache_avx2:
 	lea rax, {vg_keccak_squeeze_scratch}
 	mov QWORD PTR [rsp+136], rax
 	call {vg_mldsa65_sign_with_cache_body}
-	lea rsp, [rsp+152]
+	add rsp, 152
 	ret
 	.p2align 6

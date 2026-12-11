@@ -5,7 +5,7 @@
 // gives.
 
 vg_rsa_pkcs1_decrypt_precomputed_shared:
-	lea rsp, [rsp-296]
+	sub rsp, 296
 	mov rax, QWORD PTR [rsp+304]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+312]
@@ -113,6 +113,6 @@ vg_rsa_pkcs1_decrypt_precomputed_shared:
 	cmp r8, r10
 	jne 24b
 	mov rax, QWORD PTR [rsp+240]
-	lea rsp, [rsp+296]
+	add rsp, 296
 	ret
 	.p2align 6

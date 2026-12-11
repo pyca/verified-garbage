@@ -668,7 +668,7 @@ theorem forwardS_run {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words ab
     (hgw .rsp (by decide)).trans (allocState_rsp' _ _)
   let z := storedS w (nStack sig) fns
   -- The frame's push.
-  have hpush : isa.push (.alloc bytes) s = some (allocState bytes s) := by
+  have hpush : isa.push (.subRsp bytes) s = some (allocState bytes s) := by
     simp only [isa, push, allocState]
     exact ite_eq_left ⟨hb0, hb1, hb2, by omega_using [hsb]⟩
   -- The copies, then the stores.
@@ -727,7 +727,7 @@ theorem forwardS_run {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words ab
     rw [show (calleeS sig bytes fns s).gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 bytes - 8 from hrsp] at this
     exact this
   -- The pop.
-  have hpop : isa.pop (.free bytes) (allocState bytes s)
+  have hpop : isa.pop (.addRsp bytes) (allocState bytes s)
       (((s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)).setReg .rsp (s₃.gpr .rsp + 8))) = some (fwdFinal bytes s s₃) := by
     have h4 : ((s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)).setReg .rsp (s₃.gpr .rsp + 8)).gpr .rsp =
         (allocState bytes s).gpr .rsp := by
@@ -735,10 +735,10 @@ theorem forwardS_run {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words ab
     have h5 : ((s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)).setReg .rsp (s₃.gpr .rsp + 8)).wr = (allocState bytes s).wr := by
       rfl
     have h6 : (allocState bytes s).wr.head? = some ⟨(allocState bytes s).gpr .rsp, bytes⟩ := by
-      simp [allocState, State.setReg]
+      simp [allocState, State.setReg, State.setFlags]
     simp only [isa, pop]
     rw [ite_eq_left ⟨hb0, hb1, hb2, h4, h5, h6⟩]
-    simp only [fwdFinal, State.setReg, State.withRegions, ite_true]
+    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions, ite_true]
     rfl
   have hex : Exec isa (forwardS bytes (nStack sig) fns name body) s _ _ :=
     Exec.frame hpush (Exec.seq (Exec.block hblock) (Exec.call (name := name) (call_callEntry z) hw hret)) hpop
@@ -752,7 +752,7 @@ theorem forwardS_run {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words ab
   refine ⟨?_, ⟨fun q hq => ?_, ?_, ?_⟩, by show lose _ (s₃.gpr .rsp + 8) _ _ = _; rw [h8], ?_⟩
   · simpa only [fwdTraceS, List.append_assoc] using hex
   · -- The callee-saved registers.
-    simp only [fwdFinal, State.setReg, State.withRegions_gpr]
+    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions_gpr]
     by_cases hqs : q = .rsp
     · subst hqs; simp only [ite_true, hrsp₃]
       rw [BitVec.sub_add_cancel, BitVec.sub_add_cancel]
@@ -789,7 +789,7 @@ theorem forwardS_run {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words ab
     rw [ha.2.2]
     show (calleeS sig bytes fns s).mxcsr.extractLsb' 6 10 = _
     rw [hmx]
-  · simp [fwdFinal, State.setReg]
+  · simp [fwdFinal, State.setReg, State.setFlags]
 
 /-- `Sig.LeakLocalL`, under the precondition. -/
 def LeakLocalP (pre : Curry (sig.words abi.ptrBits) (Mem → Prop))
@@ -931,7 +931,7 @@ theorem Verified.forwardSP {name x : String} {xs : List String} {body : Prog isa
       (fun b hb' a ha' => hag b (List.mem_append_left _ hb') a ha')
       (fun r hr a ha' => hag (r, false) (List.mem_append_right _ (List.mem_map.mpr
         ⟨r, (calleeS_lists hk hb hb1 hs) ▸ hr, rfl⟩)) a ha') hq
-    -- The memory on return: after the `free`, which loses only the frame.
+    -- The memory on return: after the `addRsp`, which loses only the frame.
     have hF : ∀ a ∈ bufRegions sig s, a.1.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :=
       fun a ha => fwd_out hk hs a ha (by omega_using []) (by omega_using [])
     refine hpostOut _ _ _ _ _ (allArgs_length sig s hk) ((pre_args hk).mp hs).2.2.2.2.2.2

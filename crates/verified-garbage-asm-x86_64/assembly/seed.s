@@ -5,7 +5,7 @@
 // gives.
 
 vg_seed_expand_key:
-	lea rsp, [rsp-1064]
+	sub rsp, 1064
 	mov rdx, rsp
 	add rdx, 8
 	mov r9, rdx
@@ -1032,7 +1032,7 @@ vg_seed_expand_key:
 	movdqu XMMWORD PTR [rsp+1016], xmm0
 	movdqu XMMWORD PTR [rsp+1032], xmm0
 	movdqu XMMWORD PTR [rsp+1048], xmm0
-	lea rsp, [rsp+1064]
+	add rsp, 1064
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1050,11 +1050,11 @@ vg_seed_expand_key:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-1056]
+	sub rsp, 8
+	sub rsp, 1056
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+1056]
-	lea rsp, [rsp+8]
+	add rsp, 1056
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1067,7 +1067,7 @@ vg_seed_expand_key:
 	.p2align 6
 
 vg_seed_ecb_encrypt:
-	lea rsp, [rsp-1096]
+	sub rsp, 1096
 	mov rcx, rsp
 	add rcx, 8
 	call {vg_seed_encrypt_blocks}
@@ -1141,7 +1141,7 @@ vg_seed_ecb_encrypt:
 	movdqu XMMWORD PTR [rsp+1048], xmm0
 	movdqu XMMWORD PTR [rsp+1064], xmm0
 	movdqu XMMWORD PTR [rsp+1080], xmm0
-	lea rsp, [rsp+1096]
+	add rsp, 1096
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1159,11 +1159,11 @@ vg_seed_ecb_encrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-1104]
+	sub rsp, 8
+	sub rsp, 1104
 	movdqu XMMWORD PTR [rsp+16], xmm0
-	lea rsp, [rsp+1104]
-	lea rsp, [rsp+8]
+	add rsp, 1104
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1176,7 +1176,7 @@ vg_seed_ecb_encrypt:
 	.p2align 6
 
 vg_seed_ecb_decrypt:
-	lea rsp, [rsp-1096]
+	sub rsp, 1096
 	mov rcx, rsp
 	add rcx, 8
 	call {vg_seed_decrypt_blocks}
@@ -1250,7 +1250,7 @@ vg_seed_ecb_decrypt:
 	movdqu XMMWORD PTR [rsp+1048], xmm0
 	movdqu XMMWORD PTR [rsp+1064], xmm0
 	movdqu XMMWORD PTR [rsp+1080], xmm0
-	lea rsp, [rsp+1096]
+	add rsp, 1096
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1268,11 +1268,11 @@ vg_seed_ecb_decrypt:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-1104]
+	sub rsp, 8
+	sub rsp, 1104
 	movdqu XMMWORD PTR [rsp+16], xmm0
-	lea rsp, [rsp+1104]
-	lea rsp, [rsp+8]
+	add rsp, 1104
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

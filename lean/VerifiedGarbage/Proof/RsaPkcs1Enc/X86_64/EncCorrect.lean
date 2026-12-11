@@ -22,18 +22,19 @@ open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 
 /-- The state after the frame's pop, from the state `s₂` its body ends in. -/
 def freed (bytes : Nat) (s₂ : State) : State :=
-  { s₂.setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with wr := s₂.wr.tail }
+  { (s₂.setFlags none none none none).setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with
+    wr := s₂.wr.tail }
 
 /-- A frame of `bytes` bytes: its body runs from `allocState bytes s` and
 ends with `rsp` and the writable regions as the push left them; its bytes
-then hold whatever they hold once released (`alloc_frame_ok`). -/
+then hold whatever they hold once released (`sub_frame_ok`). -/
 theorem wp_alloc {bytes : Nat} {body : Prog isa} {s : State} {Q : State → Prop} (h0 : 0 < bytes)
     (h1 : bytes < 4096) (h8 : bytes % 8 = 0) (hsp : bytes ≤ (s.gpr .rsp).toNat)
     (hb : WP isa body (allocState bytes s) fun s₂ => s₂.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 bytes ∧
       s₂.wr = (allocState bytes s).wr ∧ ∀ m u, Frame [⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩] s₂.mem m →
         Q { freed bytes s₂ with mem := m, unknowns := u }) :
-    WP isa (.frame (.alloc bytes) body (.free bytes)) s Q :=
-  alloc_frame_ok ⟨h0, h1, h8⟩ hsp hb
+    WP isa (.frame (.subRsp bytes) body (.addRsp bytes)) s Q :=
+  sub_frame_ok ⟨h0, h1, h8⟩ hsp hb
 
 /-- Four pieces, then the rest. -/
 theorem wp_seq4 {a b c d rest : Prog isa} {s : State} {P Q : State → Prop}

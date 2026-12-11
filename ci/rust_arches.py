@@ -82,6 +82,7 @@ NOT_RUST_FILES = {
     "LICENSE",
     "LICENSE.APACHE",
     "LICENSE.BSD",
+    "LICENSE.BSD-1-CLAUSE",
     "logo.svg",
     "logo-dark.svg",
     ".github/workflows/bench.yml",

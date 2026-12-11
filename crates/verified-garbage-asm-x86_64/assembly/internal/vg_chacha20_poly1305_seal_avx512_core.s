@@ -14,18 +14,18 @@ vg_chacha20_poly1305_seal_avx512_core:
 	cmovb rax, r10
 	cmp rax, 640
 	jb 20f
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rsp], rax
 	call {vg_chacha20_poly1305_seal_body_avx512}
-	lea rsp, [rsp+8]
+	add rsp, 8
 21:
 	ret
 20:
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rsp], rax
 	call {vg_chacha20_poly1305_seal_body_avx2}
-	lea rsp, [rsp+8]
+	add rsp, 8
 	jmp 21b
 	.p2align 6

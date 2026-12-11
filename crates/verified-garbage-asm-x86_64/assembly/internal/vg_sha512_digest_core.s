@@ -5,7 +5,7 @@
 // gives.
 
 vg_sha512_digest_core:
-	lea rsp, [rsp-1592]
+	sub rsp, 1592
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192
@@ -241,6 +241,6 @@ vg_sha512_digest_core:
 	mov r13, QWORD PTR [r15+1352]
 	mov r14, QWORD PTR [r15+1360]
 	mov r15, QWORD PTR [r15+1368]
-	lea rsp, [rsp+1592]
+	add rsp, 1592
 	ret
 	.p2align 6

@@ -510,7 +510,7 @@ theorem keygen_finish_agreement {extra : Nat} {s t a b : State} {hs : GenerateKe
   exact (random_finish_ct _ _ _ _ _ _ ⟨_, hpa, hpb⟩ ea eb).1
 
 theorem keygen_alloc_sp (s : State) : (allocState Random.frameBytes s).gpr .rsp = randomBase s := by
-  simp only [allocState, State.setReg, ite_true]; rfl
+  simp only [allocState, State.setReg, State.setFlags, ite_true]; rfl
 
 theorem keygen_testCheck_mx {t : State} :
     WP isa (.block [.mov32 .rax (.reg .rax), .alu .cmp .rax (.imm 0)]) t fun u =>
@@ -593,7 +593,7 @@ theorem keygen_body_ct (v : Backend) {s t : State}
     rw [hA, hCall, hT, hG, hF]
 
 theorem keygen_alloc {extra : Nat} {s : State} (h : GenerateKeyABI extra s) :
-    isa.push (.alloc Random.frameBytes) s = some (allocState Random.frameBytes s) := by
+    isa.push (.subRsp Random.frameBytes) s = some (allocState Random.frameBytes s) := by
   have hl := h.stackLower
   simp only [isa, push, allocState]
   exact ite_eq_left ⟨by decide, by decide, by decide, by unfold Random.frameBytes; omega_using [hl]⟩

@@ -98,7 +98,7 @@ vg_rsa_generate_init:
 	.p2align 6
 
 vg_rsa_generate_ifma:
-	lea rsp, [rsp-160]
+	sub rsp, 160
 	mov QWORD PTR [rsp+72], r12
 	mov r12, rsp
 	mov QWORD PTR [r12], rdi
@@ -160,7 +160,7 @@ vg_rsa_generate_ifma:
 	sub rcx, 1
 	jne 21b
 22:
-	lea rsp, [rsp-48]
+	sub rsp, 48
 	mov rax, QWORD PTR [r12+56]
 	mov r10, QWORD PTR [rax+32]
 	mov rsi, QWORD PTR [r12+8]
@@ -191,7 +191,7 @@ vg_rsa_generate_ifma:
 	add rcx, 48
 	mov r8d, 8
 	call {vg_rsa_prime_search_ifma}
-	lea rsp, [rsp+48]
+	add rsp, 48
 	mov eax, eax
 	mov rcx, QWORD PTR [r12+16]
 	mov rcx, QWORD PTR [rcx]
@@ -208,7 +208,7 @@ vg_rsa_generate_ifma:
 	mov rcx, QWORD PTR [rax+32]
 	test rcx, rcx
 	je 29f
-	lea rsp, [rsp-96]
+	sub rsp, 96
 	mov r9, QWORD PTR [r12+8]
 	mov rdi, QWORD PTR [r12]
 	mov rsi, r9
@@ -241,7 +241,7 @@ vg_rsa_generate_ifma:
 	mov rax, QWORD PTR [r12+48]
 	mov QWORD PTR [rsp+88], rax
 	call {vg_rsa_keygen_key}
-	lea rsp, [rsp+96]
+	add rsp, 96
 	mov eax, eax
 	cmp rax, 1
 	je 211f
@@ -376,7 +376,7 @@ vg_rsa_generate_ifma:
 	mov QWORD PTR [rax], rcx
 	mov rax, QWORD PTR [r12+80]
 	mov r12, QWORD PTR [r12+72]
-	lea rsp, [rsp+160]
+	add rsp, 160
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -410,9 +410,9 @@ vg_rsa_generate_ifma:
 	vpxorq zmm30, zmm30, zmm30
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-544]
+	sub rsp, 544
 	vmovdqu YMMWORD PTR [rsp+512], ymm0
 	vmovdqu YMMWORD PTR [rsp+480], ymm0
 	vmovdqu YMMWORD PTR [rsp+448], ymm0
@@ -430,8 +430,8 @@ vg_rsa_generate_ifma:
 	vmovdqu YMMWORD PTR [rsp+64], ymm0
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
-	lea rsp, [rsp+544]
-	lea rsp, [rsp+8]
+	add rsp, 544
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -444,7 +444,7 @@ vg_rsa_generate_ifma:
 	.p2align 6
 
 vg_rsa_generate_adx:
-	lea rsp, [rsp-160]
+	sub rsp, 160
 	mov QWORD PTR [rsp+72], r12
 	mov r12, rsp
 	mov QWORD PTR [r12], rdi
@@ -506,7 +506,7 @@ vg_rsa_generate_adx:
 	sub rcx, 1
 	jne 21b
 22:
-	lea rsp, [rsp-48]
+	sub rsp, 48
 	mov rax, QWORD PTR [r12+56]
 	mov r10, QWORD PTR [rax+32]
 	mov rsi, QWORD PTR [r12+8]
@@ -537,7 +537,7 @@ vg_rsa_generate_adx:
 	add rcx, 48
 	mov r8d, 8
 	call {vg_rsa_prime_search_adx}
-	lea rsp, [rsp+48]
+	add rsp, 48
 	mov eax, eax
 	mov rcx, QWORD PTR [r12+16]
 	mov rcx, QWORD PTR [rcx]
@@ -554,7 +554,7 @@ vg_rsa_generate_adx:
 	mov rcx, QWORD PTR [rax+32]
 	test rcx, rcx
 	je 29f
-	lea rsp, [rsp-96]
+	sub rsp, 96
 	mov r9, QWORD PTR [r12+8]
 	mov rdi, QWORD PTR [r12]
 	mov rsi, r9
@@ -587,7 +587,7 @@ vg_rsa_generate_adx:
 	mov rax, QWORD PTR [r12+48]
 	mov QWORD PTR [rsp+88], rax
 	call {vg_rsa_keygen_key}
-	lea rsp, [rsp+96]
+	add rsp, 96
 	mov eax, eax
 	cmp rax, 1
 	je 211f
@@ -722,7 +722,7 @@ vg_rsa_generate_adx:
 	mov QWORD PTR [rax], rcx
 	mov rax, QWORD PTR [r12+80]
 	mov r12, QWORD PTR [r12+72]
-	lea rsp, [rsp+160]
+	add rsp, 160
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -740,9 +740,9 @@ vg_rsa_generate_adx:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-544]
+	sub rsp, 544
 	movdqu XMMWORD PTR [rsp+528], xmm0
 	movdqu XMMWORD PTR [rsp+512], xmm0
 	movdqu XMMWORD PTR [rsp+496], xmm0
@@ -777,8 +777,8 @@ vg_rsa_generate_adx:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+544]
-	lea rsp, [rsp+8]
+	add rsp, 544
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -791,7 +791,7 @@ vg_rsa_generate_adx:
 	.p2align 6
 
 vg_rsa_generate:
-	lea rsp, [rsp-160]
+	sub rsp, 160
 	mov QWORD PTR [rsp+72], r12
 	mov r12, rsp
 	mov QWORD PTR [r12], rdi
@@ -853,7 +853,7 @@ vg_rsa_generate:
 	sub rcx, 1
 	jne 21b
 22:
-	lea rsp, [rsp-48]
+	sub rsp, 48
 	mov rax, QWORD PTR [r12+56]
 	mov r10, QWORD PTR [rax+32]
 	mov rsi, QWORD PTR [r12+8]
@@ -884,7 +884,7 @@ vg_rsa_generate:
 	add rcx, 48
 	mov r8d, 8
 	call {vg_rsa_prime_search}
-	lea rsp, [rsp+48]
+	add rsp, 48
 	mov eax, eax
 	mov rcx, QWORD PTR [r12+16]
 	mov rcx, QWORD PTR [rcx]
@@ -901,7 +901,7 @@ vg_rsa_generate:
 	mov rcx, QWORD PTR [rax+32]
 	test rcx, rcx
 	je 29f
-	lea rsp, [rsp-96]
+	sub rsp, 96
 	mov r9, QWORD PTR [r12+8]
 	mov rdi, QWORD PTR [r12]
 	mov rsi, r9
@@ -934,7 +934,7 @@ vg_rsa_generate:
 	mov rax, QWORD PTR [r12+48]
 	mov QWORD PTR [rsp+88], rax
 	call {vg_rsa_keygen_key}
-	lea rsp, [rsp+96]
+	add rsp, 96
 	mov eax, eax
 	cmp rax, 1
 	je 211f
@@ -1069,7 +1069,7 @@ vg_rsa_generate:
 	mov QWORD PTR [rax], rcx
 	mov rax, QWORD PTR [r12+80]
 	mov r12, QWORD PTR [r12+72]
-	lea rsp, [rsp+160]
+	add rsp, 160
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1087,9 +1087,9 @@ vg_rsa_generate:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	lea rsp, [rsp-544]
+	sub rsp, 544
 	movdqu XMMWORD PTR [rsp+528], xmm0
 	movdqu XMMWORD PTR [rsp+512], xmm0
 	movdqu XMMWORD PTR [rsp+496], xmm0
@@ -1124,8 +1124,8 @@ vg_rsa_generate:
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	lea rsp, [rsp+544]
-	lea rsp, [rsp+8]
+	add rsp, 544
+	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx

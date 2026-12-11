@@ -50,7 +50,7 @@ def zero (n : Nat) : List Instr := lod tl n ++ ([.movz .x .x1 0 0] : List Instr)
 
 /-- The small number `x` in slot `n`. -/
 def small (n : Nat) (x : BitVec 16) : List Instr :=
-  [.movz .x .x1 x 0, .movz .x .x2 0 0, at_ PO n, .stp .x1 .x2 PO 0, .stp .x2 .x2 PO 16, .stp .x2 .x2 PO 32]
+  [.movz .x .x1 x 0, .movz .x .x2 0 0, at_ PA n, .stp .x1 .x2 PA 0, .stp .x2 .x2 PA 16, .stp .x2 .x2 PA 32]
 
 def flag (x : BitVec 16) : List Instr := [.movz .x .x1 x 0, .str .x .x1 .x0 FL]
 

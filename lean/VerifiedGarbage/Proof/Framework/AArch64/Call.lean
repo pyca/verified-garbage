@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.Depth
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.Offset
 
 /-!
 # Calls and frames (AArch64)
@@ -142,6 +143,49 @@ theorem WP.frame {r r' : Reg} {body : Prog isa} {s : State} {Q : State → Prop}
     rw [show s.sp - 16 = s₂.sp from hp.symm]; exact lose_frame _ _ _ _
   exact ⟨_, _, Exec.frame (push_pushed hsp) he hpop, hq _ _ hl⟩
 
+/-- The state a pair frame's body starts in, after `stp xt1, xt2, [sp, #-bytes]!`. -/
+def pushedPair (t1 t2 : Reg) (bytes : Nat) (s : State) : State :=
+  { s with sp := s.sp - BitVec.ofNat 64 bytes,
+           mem := (s.mem.write (s.sp - BitVec.ofNat 64 bytes) 8 (s.gpr t1)).write
+             (s.sp - BitVec.ofNat 64 bytes + 8) 8 (s.gpr t2),
+           wr := ⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr }
+
+/-- The state after a pair frame's `ldp xt1, xt2, [sp], #bytes`, from the
+state `s` its body ends in. -/
+def poppedPair (t1 t2 : Reg) (bytes : Nat) (s : State) : State :=
+  { (s.write .x t1 (s.mem.read s.sp 8)).write .x t2 (s.mem.read (s.sp + 8) 8) with
+    sp := s.sp + BitVec.ofNat 64 bytes, wr := s.wr.tail }
+
+theorem push_pushedPair {t1 t2 : Reg} {bytes : Nat} {s : State}
+    (hn : 16 ≤ bytes ∧ bytes ≤ 496 ∧ bytes % 16 = 0) (hsp : bytes ≤ s.sp.toNat) :
+    isa.push (.pushPair t1 t2 bytes) s = some (pushedPair t1 t2 bytes s) := by
+  show push (.pushPair t1 t2 bytes) s = some (pushedPair t1 t2 bytes s)
+  unfold push
+  exact ite_eq_left_of_eq_true _ _ (eq_true ⟨hn.1, hn.2.1, hn.2.2, hsp⟩) |>.trans rfl
+
+/-- A pair frame: its body runs from `pushedPair t1 t2 bytes s`, and the pop
+leads to `poppedPair t1' t2' bytes s₂`, of which the postcondition, as
+`WP.frame`'s, may rely on nothing the frame's bytes hold, nor on the
+unknowns. -/
+theorem WP.framePair {t1 t2 t1' t2' : Reg} {bytes : Nat} {body : Prog isa} {s : State}
+    {Q : State → Prop} (hn : 16 ≤ bytes ∧ bytes ≤ 496 ∧ bytes % 16 = 0) (hne : t1' ≠ t2')
+    (hsp : bytes ≤ s.sp.toNat)
+    (hb : WP isa body (pushedPair t1 t2 bytes s) fun s₂ => ∀ m u,
+      Frame [⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩] s₂.mem m →
+        Q { poppedPair t1' t2' bytes s₂ with mem := m, unknowns := u }) :
+    WP isa (.frame (.pushPair t1 t2 bytes) body (.popPair t1' t2' bytes)) s Q := by
+  obtain ⟨t, s₂, he, hq⟩ := hb
+  obtain ⟨-, hw, hp⟩ := Exec.rdwr he
+  have hpop : isa.pop (.popPair t1' t2' bytes) (pushedPair t1 t2 bytes s) s₂ =
+      some { poppedPair t1' t2' bytes s₂ with
+        mem := lose s₂.mem s₂.sp bytes s₂.unknowns, unknowns := fun k => s₂.unknowns (k + bytes / 4) } := by
+    show pop (.popPair t1' t2' bytes) (pushedPair t1 t2 bytes s) s₂ = _
+    unfold pop
+    exact ite_eq_left_of_eq_true _ _ (eq_true ⟨hne, hn.1, hn.2.1, hn.2.2, hp, hw, rfl⟩) |>.trans rfl
+  have hl : Frame [⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩] s₂.mem (lose s₂.mem s₂.sp bytes s₂.unknowns) := by
+    rw [show s.sp - BitVec.ofNat 64 bytes = s₂.sp from hp.symm]; exact lose_frame _ _ _ _
+  exact ⟨_, _, Exec.frame (push_pushedPair hn hsp) he hpop, hq _ _ hl⟩
+
 /-- State after reserving a contiguous stack buffer. Its contents are unspecified. -/
 def allocated (bytes : Nat) (s : State) : State :=
   { s with
@@ -255,8 +299,17 @@ theorem pop_mem {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = so
     ∃ n, s₁.wr.head? = some ⟨s₁.sp, n⟩ ∧ Frame [⟨s₁.sp, n⟩] s₂.mem s'.mem := by
   cases j <;> simp only [isa, pop, reduceCtorEq] at h
   all_goals split at h <;> cases h
-  · next hc => exact ⟨16, hc.2.2, hc.1 ▸ lose_frame _ _ _ _⟩
-  · next hc => exact ⟨_, hc.2.2.2.2.2, hc.2.2.2.1 ▸ lose_frame _ _ _ _⟩
+  case pop hc => exact ⟨16, hc.2.2, hc.1 ▸ lose_frame _ _ _ _⟩
+  case popPair hc => exact ⟨_, hc.2.2.2.2.2.2, hc.2.2.2.2.1 ▸ lose_frame _ _ _ _⟩
+  case free hc => exact ⟨_, hc.2.2.2.2.2, hc.2.2.2.1 ▸ lose_frame _ _ _ _⟩
+
+/-- A word at offset `d` of a pair frame's `bytes` bytes is in the
+`n + bytes` bytes below the stack pointer. -/
+theorem below_pair_contains (sp : Addr) {n bytes d : Nat} (hd : d + 8 ≤ bytes)
+    (hn : n + bytes < 2 ^ 64) :
+    (below sp (n + bytes)).Contains (sp - BitVec.ofNat 64 bytes + BitVec.ofNat 64 d) 8 := by
+  rw [Offset.sub_ofNat_eq sp (Nat.le_add_left bytes n), BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+  exact Offset.contains_base _ (by omega_using [hd]) (by omega_using [hn, hd])
 
 /-- Code changes memory only within the regions it may write and within
 `16 * aarch64Depth` bytes below the stack pointer (its frames). -/
@@ -326,6 +379,40 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
         · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_body s₀.sp _⟩
       · simp only [List.mem_singleton] at hr; subst hr
         exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_frame s₀.sp _ hd⟩
+
+    case pushPair t1 t2 bytes =>
+      simp only [isa, push] at hp
+      split at hp <;> [skip; cases hp]
+      rename_i hc
+      cases hp
+      have heq : 16 * (bytes / 16) = bytes := by omega_using [hc]
+      simp only [Code.aarch64Depth, Instr.frameUnits, Nat.mul_add, heq] at hd ⊢
+      obtain ⟨n, hn, f₂⟩ := pop_mem hq
+      simp only [List.head?_cons, Option.some.injEq, Region.mk.injEq] at hn
+      rw [← hn.2] at f₂
+      have f₁ := ih (by omega_using [hd])
+      have h₀ := below_pair_contains s₀.sp (d := 0) (by omega_using [hc]) hd
+      rw [show s₀.sp - BitVec.ofNat 64 bytes + BitVec.ofNat 64 0 = s₀.sp - BitVec.ofNat 64 bytes from
+        BitVec.add_zero _] at h₀
+      have f₀ := Frame.write (Frame.write (Frame.refl (s₀.wr ++ [below s₀.sp (16 * b.aarch64Depth + bytes)]) s₀.mem)
+        (List.mem_append_right _ (List.mem_singleton_self _)) (s₀.gpr t1) h₀)
+        (List.mem_append_right _ (List.mem_singleton_self _)) (s₀.gpr t2)
+        (below_pair_contains s₀.sp (d := 8) (by omega_using [hc]) hd)
+      refine Frame.trans (Frame.trans f₀ (Frame.sub f₁ fun r hr => ?_)) (Frame.sub f₂ fun r hr => ?_)
+      · simp only [List.cons_append, List.mem_cons, List.mem_append,
+          List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | hr | rfl
+        · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
+            below_sub (by omega_using []) hd⟩
+        · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
+        · refine ⟨_, List.mem_append_right _ (List.mem_singleton_self _), ?_⟩
+          intro x hx
+          simp only [Region.Contains] at hx ⊢
+          rw [BitVec.sub_sub, ← BitVec.ofNat_add, Nat.add_comm bytes] at hx
+          omega_using [hx]
+      · simp only [List.mem_singleton] at hr; subst hr
+        exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
+          below_sub (by omega_using []) hd⟩
 
     case alloc bytes =>
       simp only [isa, push] at hp
@@ -469,6 +556,54 @@ theorem WP.frameReg {r : Reg} {main : Prog isa} {s₀ : State} {Q : State → Pr
       simp only [hsp', hwr, pushed, List.tail_cons, BitVec.sub_add_cancel]
       cases s'
       simp only [pushed] at hrd
+      subst hrd
+      rfl
+    rw [e]; exact hq m u f
+
+/-- A pair frame of 16 bytes saving `r₁` and `r₂` around `main` (`WP.frameReg`
+for two registers): `main` runs from `s₀` with the stack pointer moved down
+by 16 and `r₁`, `r₂` stored there, in the permissions of `s₀`, and the pop
+restores both registers and the stack pointer. -/
+theorem WP.frameRegPair {r₁ r₂ : Reg} {main : Prog isa} {s₀ : State} {Q : State → Prop}
+    (hne : r₁ ≠ r₂) (hsp : 16 ≤ s₀.sp.toNat) (hd : ∀ R ∈ s₀.wr, Region.Disjoint ⟨s₀.sp - 16, 16⟩ R)
+    (hmain : WP isa main
+      { s₀ with sp := s₀.sp - 16, mem := (s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr r₁)).write (s₀.sp - 16 + 8) 8 (s₀.gpr r₂) }
+      fun s₂ => ∀ m u, Frame [⟨s₀.sp - 16, 16⟩] s₂.mem m →
+        Q { (s₂.write .x r₁ (s₀.gpr r₁)).write .x r₂ (s₀.gpr r₂) with sp := s₀.sp, mem := m, unknowns := u })
+    (hn : 16 * main.aarch64Depth + 16 < 2 ^ 64 := by decide +kernel) :
+    WP isa (.frame (.pushPair r₁ r₂ 16) main (.popPair r₁ r₂ 16)) s₀ Q := by
+  refine WP.framePair (by decide) hne hsp
+    (WP.narrowF (rd := s₀.rd) (wr := s₀.wr) hmain ?_ ?_ ?_ (by omega_using [hn]))
+  · intro a n hi
+    exact InRegions_append_cons.mpr (.inr hi)
+  · intro a n hi
+    exact InRegions_append_cons (xs := []).mpr (.inr hi)
+  · intro s' hrd hwr hsp' hf hq m u f
+    have hdisj : ∀ R ∈ s₀.wr ++ [below (s₀.sp - 16) (16 * main.aarch64Depth)],
+        Region.Disjoint ⟨s₀.sp - 16, 16⟩ R := fun R hR => by
+      rcases List.mem_append.mp hR with hR | hR
+      · exact hd R hR
+      · simp only [List.mem_singleton] at hR; subst hR
+        exact frame_not_below s₀.sp hn
+    have hsp₂ : s'.sp = s₀.sp - 16 := hsp'
+    have hread₁ : s'.mem.read s'.sp 8 = s₀.gpr r₁ := by
+      rw [hsp₂, hf.read (r := ⟨s₀.sp - 16, 16⟩) (by simp [Region.Contains]) hdisj (by decide)]
+      show ((s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr r₁)).write (s₀.sp - 16 + BitVec.ofNat 64 8) 8
+        (s₀.gpr r₂)).read (s₀.sp - 16) 8 = _
+      rw [Mem.read_write_sep (Offset.sep_base (s₀.sp - 16) (n := 8) (e := 8) (k := 8) (by omega)
+        (by omega)) (by decide), read_write_self]
+    have hread₂ : s'.mem.read (s'.sp + 8) 8 = s₀.gpr r₂ := by
+      rw [hsp₂, show (s₀.sp - 16 + 8 : Addr) = s₀.sp - 16 + BitVec.ofNat 64 8 from rfl,
+        hf.read (r := ⟨s₀.sp - 16, 16⟩) (Offset.contains_base (s₀.sp - 16) (d := 8) (n := 8) (k := 16) (by omega) (by omega)) hdisj
+        (by decide)]
+      exact read_write_self _ _ _
+    have e : { poppedPair r₁ r₂ 16 s' with mem := m, unknowns := u } =
+        { ((s'.withRegions s₀.rd s₀.wr).write .x r₁ (s₀.gpr r₁)).write .x r₂ (s₀.gpr r₂) with
+          sp := s₀.sp, mem := m, unknowns := u } := by
+      simp only [poppedPair, hread₁, hread₂]
+      simp only [hsp', hwr, pushedPair, List.tail_cons, BitVec.sub_add_cancel]
+      cases s'
+      simp only [pushedPair] at hrd
       subst hrd
       rfl
     rw [e]; exact hq m u f

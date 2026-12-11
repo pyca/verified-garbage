@@ -190,7 +190,7 @@ theorem random_sign_body_agreement (S : Signer) {s t : State}
   · exact random_sign_body_invalid_ct S hs ht hp hq ea eb
 
 theorem random_sign_alloc {extra : Nat} {s : State} (h : RandomSignABI extra s) :
-    isa.push (.alloc Random.frameBytes) s = some (allocState Random.frameBytes s) := by
+    isa.push (.subRsp Random.frameBytes) s = some (allocState Random.frameBytes s) := by
   have hl := h.stackLower
   simp only [isa, push, allocState]
   exact ite_eq_left ⟨by decide, by decide, by decide, by unfold Random.frameBytes; omega_using [hl]⟩

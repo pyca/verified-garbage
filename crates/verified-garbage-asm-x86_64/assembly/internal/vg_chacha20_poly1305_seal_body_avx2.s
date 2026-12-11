@@ -5,7 +5,7 @@
 // gives.
 
 vg_chacha20_poly1305_seal_body_avx2:
-	lea rsp, [rsp-1728]
+	sub rsp, 1728
 	mov rax, QWORD PTR [rsp+1736]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -1140,7 +1140,7 @@ vg_chacha20_poly1305_seal_body_avx2:
 	mov r14, QWORD PTR [r15+24]
 	mov r12, QWORD PTR [r15+40]
 	mov r15, QWORD PTR [r15+32]
-	lea rsp, [rsp+1728]
+	add rsp, 1728
 	ret
 26:
 	jne 29f

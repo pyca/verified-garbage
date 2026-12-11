@@ -44,7 +44,7 @@ vg_sha1_init:
 	.p2align 6
 
 vg_sha1_update_shani:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8], rbx
@@ -189,7 +189,7 @@ vg_sha1_update_shani:
 	mov r13, QWORD PTR [r15+24]
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
-	lea rsp, [rsp+56]
+	add rsp, 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -206,10 +206,10 @@ vg_sha1_update_shani:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-56]
-	lea rsp, [rsp+56]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 56
+	add rsp, 56
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -223,7 +223,7 @@ vg_sha1_update_shani:
 	.p2align 6
 
 vg_sha1_finalize_shani:
-	lea rsp, [rsp-56]
+	sub rsp, 56
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx], rbx
@@ -361,7 +361,7 @@ vg_sha1_finalize_shani:
 	mov r13, QWORD PTR [r15+24]
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
-	lea rsp, [rsp+56]
+	add rsp, 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -378,10 +378,10 @@ vg_sha1_finalize_shani:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-56]
-	lea rsp, [rsp+56]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 56
+	add rsp, 56
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -395,7 +395,7 @@ vg_sha1_finalize_shani:
 	.p2align 6
 
 vg_sha1_digest_shani:
-	lea rsp, [rsp-168]
+	sub rsp, 168
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 96
@@ -598,7 +598,7 @@ vg_sha1_digest_shani:
 	mov r13, QWORD PTR [r15+24]
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
-	lea rsp, [rsp+168]
+	add rsp, 168
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -615,10 +615,10 @@ vg_sha1_digest_shani:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-168]
-	lea rsp, [rsp+168]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 168
+	add rsp, 168
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -632,7 +632,7 @@ vg_sha1_digest_shani:
 	.p2align 6
 
 vg_sha1_update_avx_bmi:
-	lea rsp, [rsp-168]
+	sub rsp, 168
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+112], rbx
@@ -777,7 +777,7 @@ vg_sha1_update_avx_bmi:
 	mov r13, QWORD PTR [r15+136]
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
-	lea rsp, [rsp+168]
+	add rsp, 168
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -795,13 +795,13 @@ vg_sha1_update_avx_bmi:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-168]
+	sub rsp, 8
+	sub rsp, 168
 	vmovdqu YMMWORD PTR [rsp+56], ymm0
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+168]
-	lea rsp, [rsp+8]
+	add rsp, 168
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -814,7 +814,7 @@ vg_sha1_update_avx_bmi:
 	.p2align 6
 
 vg_sha1_finalize_avx_bmi:
-	lea rsp, [rsp-168]
+	sub rsp, 168
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+112], rbx
@@ -952,7 +952,7 @@ vg_sha1_finalize_avx_bmi:
 	mov r13, QWORD PTR [r15+136]
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
-	lea rsp, [rsp+168]
+	add rsp, 168
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -970,13 +970,13 @@ vg_sha1_finalize_avx_bmi:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-168]
+	sub rsp, 8
+	sub rsp, 168
 	vmovdqu YMMWORD PTR [rsp+56], ymm0
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+168]
-	lea rsp, [rsp+8]
+	add rsp, 168
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -989,7 +989,7 @@ vg_sha1_finalize_avx_bmi:
 	.p2align 6
 
 vg_sha1_digest_avx_bmi:
-	lea rsp, [rsp-280]
+	sub rsp, 280
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 96
@@ -1192,7 +1192,7 @@ vg_sha1_digest_avx_bmi:
 	mov r13, QWORD PTR [r15+136]
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
-	lea rsp, [rsp+280]
+	add rsp, 280
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1210,13 +1210,13 @@ vg_sha1_digest_avx_bmi:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-280]
+	sub rsp, 8
+	sub rsp, 280
 	vmovdqu YMMWORD PTR [rsp+152], ymm0
 	vmovdqu YMMWORD PTR [rsp+120], ymm0
 	movdqu XMMWORD PTR [rsp+104], xmm0
-	lea rsp, [rsp+280]
-	lea rsp, [rsp+8]
+	add rsp, 280
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1229,7 +1229,7 @@ vg_sha1_digest_avx_bmi:
 	.p2align 6
 
 vg_sha1_update:
-	lea rsp, [rsp-168]
+	sub rsp, 168
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+112], rbx
@@ -1374,7 +1374,7 @@ vg_sha1_update:
 	mov r13, QWORD PTR [r15+136]
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
-	lea rsp, [rsp+168]
+	add rsp, 168
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1392,15 +1392,15 @@ vg_sha1_update:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-168]
+	sub rsp, 8
+	sub rsp, 168
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+168]
-	lea rsp, [rsp+8]
+	add rsp, 168
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1413,7 +1413,7 @@ vg_sha1_update:
 	.p2align 6
 
 vg_sha1_finalize:
-	lea rsp, [rsp-168]
+	sub rsp, 168
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+112], rbx
@@ -1551,7 +1551,7 @@ vg_sha1_finalize:
 	mov r13, QWORD PTR [r15+136]
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
-	lea rsp, [rsp+168]
+	add rsp, 168
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1569,15 +1569,15 @@ vg_sha1_finalize:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-168]
+	sub rsp, 8
+	sub rsp, 168
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	lea rsp, [rsp+168]
-	lea rsp, [rsp+8]
+	add rsp, 168
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1590,7 +1590,7 @@ vg_sha1_finalize:
 	.p2align 6
 
 vg_sha1_digest:
-	lea rsp, [rsp-280]
+	sub rsp, 280
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 96
@@ -1793,7 +1793,7 @@ vg_sha1_digest:
 	mov r13, QWORD PTR [r15+136]
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
-	lea rsp, [rsp+280]
+	add rsp, 280
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1811,15 +1811,15 @@ vg_sha1_digest:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	xor r11d, r11d
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-280]
+	sub rsp, 8
+	sub rsp, 280
 	movdqu XMMWORD PTR [rsp+168], xmm0
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+120], xmm0
 	movdqu XMMWORD PTR [rsp+104], xmm0
-	lea rsp, [rsp+280]
-	lea rsp, [rsp+8]
+	add rsp, 280
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

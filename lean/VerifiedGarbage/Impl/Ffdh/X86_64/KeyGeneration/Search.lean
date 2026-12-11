@@ -95,8 +95,8 @@ variable (attempt : Prog isa)
 
 /-- The attempt, a call of `vg_ffdh_generate_key`, in a frame of its
 arguments; 40 octets keep the callee's stack pointer as the ABI aligns it. -/
-def attemptRun : Prog isa := .frame (.alloc 40)
-  (.seq (.block arguments) attempt) (.free 40)
+def attemptRun : Prog isa := .frame (.subRsp 40)
+  (.seq (.block arguments) attempt) (.addRsp 40)
 
 def attemptOrRequest : Prog isa := .seq
   (.block [.mov .rax (.mem (field 10)), .alu .cmp .rax (.mem (field 2))])

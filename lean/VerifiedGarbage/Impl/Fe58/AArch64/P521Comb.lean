@@ -152,7 +152,7 @@ def proj : List Step := [⟨8, .sc 1 4, some (.sc 1 7), .no⟩, ⟨9, .sc 1 14, 
 
 /-- `k G` for the scalar in slot 18 and the order in slot 19: `X`, `Y` and `Z` as the sums of slots 22 and 23, 24 and 25, and 26 and 27. -/
 def mult : Prog isa :=
-  .seq (.block (mask ++ odd 18 19 ++ cp 20 22 ++ lod A 20 ++ shr 7 ++ sto 20 ++ cnt 39)) <| .seq init <| .seq pass <| .seq dbl7 <|
+  .seq (.block (odd 18 19 ++ cp 20 22 ++ lod A 20 ++ shr 7 ++ sto 20 ++ cnt 39)) <| .seq init <| .seq pass <| .seq dbl7 <|
   .seq (.block (cp 22 20 ++ cnt 39)) <| .seq pass <|
   .seq (.block (cp 5 14 ++ ([.ldr .x T0 .x0 1512, .lsl .x (B 0) T0 3] : List Instr) ++ neg)) <|
   .seq (steps proj) (.block (words 8 22 ++ words 9 24 ++ words 10 26))

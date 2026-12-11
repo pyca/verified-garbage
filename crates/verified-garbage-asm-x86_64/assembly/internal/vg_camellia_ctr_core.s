@@ -5,7 +5,7 @@
 // gives.
 
 vg_camellia_ctr_core:
-	lea rsp, [rsp-3280]
+	sub rsp, 3280
 	mov r9, rsp
 	add r9, 8
 	mov r9, r9
@@ -160,6 +160,6 @@ vg_camellia_ctr_core:
 	mov r13, QWORD PTR [r9+3232]
 	mov r14, QWORD PTR [r9+3240]
 	mov r15, QWORD PTR [r9+3248]
-	lea rsp, [rsp+3280]
+	add rsp, 3280
 	ret
 	.p2align 6

@@ -5,10 +5,10 @@
 // gives.
 
 vg_chacha20_poly1305_seal_avx2_core:
-	lea rsp, [rsp-8]
+	sub rsp, 8
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rsp], rax
 	call {vg_chacha20_poly1305_seal_body_avx2}
-	lea rsp, [rsp+8]
+	add rsp, 8
 	ret
 	.p2align 6

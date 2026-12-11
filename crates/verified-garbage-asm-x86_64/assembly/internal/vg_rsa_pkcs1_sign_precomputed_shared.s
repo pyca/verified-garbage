@@ -5,7 +5,7 @@
 // gives.
 
 vg_rsa_pkcs1_sign_precomputed_shared:
-	lea rsp, [rsp-1192]
+	sub rsp, 1192
 	mov QWORD PTR [rsp+112], rdi
 	mov QWORD PTR [rsp+120], rsi
 	mov QWORD PTR [rsp+128], rdx
@@ -455,6 +455,6 @@ vg_rsa_pkcs1_sign_precomputed_shared:
 	sub r10, 1
 	jne 257b
 255:
-	lea rsp, [rsp+1192]
+	add rsp, 1192
 	ret
 	.p2align 6

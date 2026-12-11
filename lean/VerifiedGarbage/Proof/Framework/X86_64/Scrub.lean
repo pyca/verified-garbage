@@ -748,7 +748,7 @@ theorem wipe_run (lp w : Bool) (ks : List Nat) : ∀ (cs : List Nat) (u : State)
         { u' with
           mem := wipeLoseM cs (u.gpr .rsp) u.unknowns (zeroW ks cs (u.gpr .rsp) u.mem)
           unknowns := fun n => u.unknowns (n + wipeK cs) } ∧
-      Dirt u u.mem u' ∧ (lp = false → u' = u)
+      Dirt u u.mem u' ∧ (lp = false → u'.gpr = u.gpr)
   | [], u, _, _, _, _, _ => by
     have e : ({ u with
         mem := wipeLoseM [] (u.gpr .rsp) u.unknowns (zeroW ks [] (u.gpr .rsp) u.mem)
@@ -762,15 +762,15 @@ theorem wipe_run (lp w : Bool) (ks : List Nat) : ∀ (cs : List Nat) (u : State)
     simp only [List.sum_cons] at hs
     let p := u.gpr .rsp
     let q := p - BitVec.ofNat 64 b
-    let u₁ : State := { u.setReg .rsp q with wr := ⟨q, b⟩ :: u.wr }
-    have hpush : isa.push (.alloc b) u = some u₁ := by
+    let u₁ : State := { (u.setFlags none none none none).setReg .rsp q with wr := ⟨q, b⟩ :: u.wr }
+    have hpush : isa.push (.subRsp b) u = some u₁ := by
       simp only [isa, push, u₁, q, p]; rw [ite_eq_left ⟨hb0, hb4, hb8, by omega_using [hs]⟩]
     have hq : u₁.gpr .rsp = q := by simp [u₁, State.setReg]
     obtain ⟨m₁, u₂, he₁, hd, hl, hz₁, hu₁⟩ := chunk_run lp w ks bs.sum b (by omega_using [hb4]) hb8 u₁ (by rw [hq]; simp [u₁])
-      (by simpa [u₁, State.setReg] using hx) (by simpa [u₁, State.setReg] using hy)
-      (by simpa [u₁, State.setReg] using hr)
+      (by simpa [u₁, State.setReg, State.setFlags] using hx) (by simpa [u₁, State.setReg, State.setFlags] using hy)
+      (by simpa [u₁, State.setReg, State.setFlags] using hr)
     have hsp₂ : u₂.gpr .rsp = q := (hd.gpr .rsp (by decide)).trans hq
-    have h11 : u₂.gpr .r11 = u.gpr .r11 := (hd.gpr .r11 (by decide)).trans (by simp [u₁, State.setReg])
+    have h11 : u₂.gpr .r11 = u.gpr .r11 := (hd.gpr .r11 (by decide)).trans (by simp [u₁, State.setReg, State.setFlags])
     have hqn : bs.sum ≤ q.toNat := by
       have := p.isLt
       have h' : b + bs.sum ≤ p.toNat := hs
@@ -833,15 +833,18 @@ theorem wipe_run (lp w : Bool) (ks : List Nat) : ∀ (cs : List Nat) (u : State)
       mem := wipeLoseM bs q u.unknowns (zeroW ks (b :: bs) p u.mem)
       unknowns := fun n => u.unknowns (n + wipeK bs) }
     have hd₃ : Dirt u₁ m₁ u₃ := hd.trans (hm₂ ▸ hd₂)
-    have hpop : isa.pop (.free b) u₁ s₃ = some { s₃.setReg .rsp (s₃.gpr .rsp + BitVec.ofNat 64 b) with
+    have hpop : isa.pop (.addRsp b) u₁ s₃ = some { (s₃.setFlags none none none none).setReg .rsp
+          (s₃.gpr .rsp + BitVec.ofNat 64 b) with
         wr := s₃.wr.tail, mem := lose s₃.mem (s₃.gpr .rsp) b s₃.unknowns,
         unknowns := fun n => s₃.unknowns (n + b / 4) } := by
       simp only [isa, pop]
       exact ite_eq_left ⟨hb0, hb4, hb8, hd₃.gpr .rsp (by decide), by show u₃.wr = _; rw [hd₃.eq],
         by simp [u₁, State.setReg]⟩
     have hs₃ : s₃.gpr .rsp = q := (hd₃.gpr .rsp (by decide)).trans hq
-    let u' : State := { u with gpr := fun r => if r = .rsp then p else u₃.gpr r, cf := u₃.cf, zf := u₃.zf, sf := u₃.sf, of := u₃.of }
-    have hfin : ({ s₃.setReg .rsp (s₃.gpr .rsp + BitVec.ofNat 64 b) with
+    let u' : State := { u with
+      gpr := fun r => if r = .rsp then p else u₃.gpr r,
+      cf := none, zf := none, sf := none, of := none }
+    have hfin : ({ (s₃.setFlags none none none none).setReg .rsp (s₃.gpr .rsp + BitVec.ofNat 64 b) with
         wr := s₃.wr.tail, mem := lose s₃.mem (s₃.gpr .rsp) b s₃.unknowns,
         unknowns := fun n => s₃.unknowns (n + b / 4) } : State) =
         { u' with
@@ -850,29 +853,27 @@ theorem wipe_run (lp w : Bool) (ks : List Nat) : ∀ (cs : List Nat) (u : State)
       rw [hs₃]
       have hq' : q + BitVec.ofNat 64 b = p := by simp [q, BitVec.sub_add_cancel]
       rw [hq']
-      simp only [s₃, u', State.setReg, wipeLoseM, wipeK]
+      simp only [s₃, u', State.setReg, State.setFlags, wipeLoseM, wipeK]
       rw [hd₃.eq]
-      simp only [u₁, State.setReg, List.tail_cons, State.mk.injEq, true_and, and_true]
+      simp only [u₁, State.setReg, State.setFlags, List.tail_cons, State.mk.injEq, true_and, and_true]
       refine ⟨rfl, ?_⟩
       funext n; congr 1; omega_using []
     have e := Exec.frame (M := isa) hpush (.seq he₁ he₂) hpop
-    have htr : wipeTr lp w ks (b :: bs) p = (isa.addrs (.alloc b) u).map Leak.addr ++
+    have htr : wipeTr lp w ks (b :: bs) p = (isa.addrs (.subRsp b) u).map Leak.addr ++
         (chunkTr lp w ks bs.sum (u₁.gpr .rsp) b ++ wipeTr lp w ks bs q) ++
-        (isa.addrs (.free b) s₃).map Leak.addr := by
+        (isa.addrs (.addRsp b) s₃).map Leak.addr := by
       simp [wipeTr, addrs, hq, q]
     refine ⟨u', ?_, ⟨fun r hr => ?_, rfl⟩, fun h => ?_⟩
     · rw [htr, ← hfin]; exact e
     · by_cases h : r = .rsp
       · subst h; simp [u', p]
       · simp only [u', h, ↓reduceIte]
-        exact (hd₃.gpr r hr).trans (by simp [u₁, State.setReg, h])
-    · have e₃ : u₃ = { u₁ with mem := m₁ } := (hl₂ h).trans (hl h)
-      simp only [u', e₃, u₁, State.setReg]
-      have : (fun r => if r = Reg.rsp then p else if r = Reg.rsp then q else u.gpr r) = u.gpr := by
-        funext r; by_cases hr' : r = .rsp
-        · subst hr'; simp [p]
-        · simp [hr']
-      rw [this]
+        exact (hd₃.gpr r hr).trans (by simp [u₁, State.setReg, State.setFlags, h])
+    · have e₃ : u₃.gpr = u₁.gpr := (hl₂ h).trans (by rw [hl h])
+      funext r
+      by_cases hr' : r = .rsp
+      · subst hr'; simp [u', p]
+      · simp only [u', hr', ↓reduceIte, e₃]; simp [u₁, State.setReg, State.setFlags, hr']
 
 /-! ## Clearing the registers -/
 
@@ -1067,6 +1068,12 @@ def mxK : VecLevel → Nat
   | .evex => 4
   | _ => 0
 
+/-- A flag once `mxFix v` has run: its frame's `add rsp` leaves the flags
+undefined. -/
+def mxFlag : VecLevel → Option Bool → Option Bool
+  | .evex, _ => none
+  | _, x => x
+
 /-- The memory `m` once `mxFix v`'s frame, at `rsp = p`, from the unknowns
 `U`, is released (`lose`). -/
 def mxLose (v : VecLevel) (p : Addr) (U : Nat → BitVec 64) (m : Mem) : Mem :=
@@ -1093,21 +1100,21 @@ register with itself (what clearing `ps` leaves): MXCSR as `fixMx` says, and
 at the level `evex` 8 bytes of the 16 below the stack pointer. The frame,
 released, holds what `mxLose` says of the rest. -/
 theorem mxFix_run (v : VecLevel) (u : State) (h16 : v = .evex → 16 ≤ (u.gpr .rsp).toNat)
-    (hr : v = .evex → u.gpr .r11 = 0 ∧ u.cf = some false ∧ u.of = some false ∧ u.zf = some true ∧
-      u.sf = some false) :
+    (hr : v = .evex → u.gpr .r11 = 0) :
     ∃ m', Exec isa (mxFix v) u (mxTr v (u.gpr .rsp))
-        { u with mem := m', mxcsr := fixMx v u.mxcsr, unknowns := fun n => u.unknowns (n + mxK v) } ∧
+        { u with mem := m', mxcsr := fixMx v u.mxcsr, unknowns := fun n => u.unknowns (n + mxK v),
+                 cf := mxFlag v u.cf, of := mxFlag v u.of, zf := mxFlag v u.zf, sf := mxFlag v u.sf } ∧
       ∀ x, ¬ (v = .evex ∧ (x - (u.gpr .rsp - 16#64)).toNat < 8) →
         m' x = mxLose v (u.gpr .rsp) u.unknowns u.mem x := by
   cases v
   · exact ⟨u.mem, .block rfl, fun _ _ => rfl⟩
   · exact ⟨u.mem, .block rfl, fun _ _ => rfl⟩
-  · obtain ⟨h0, hcf, hof, hzf, hsf⟩ := hr rfl
+  · have h0 := hr rfl
     have h16 := h16 rfl
     let p := u.gpr .rsp
     let q := p - 16#64
-    let u₁ : State := { u.setReg .rsp q with wr := ⟨q, 16⟩ :: u.wr }
-    have hpush : isa.push (.alloc 16) u = some u₁ := by
+    let u₁ : State := { (u.setFlags none none none none).setReg .rsp q with wr := ⟨q, 16⟩ :: u.wr }
+    have hpush : isa.push (.subRsp 16) u = some u₁ := by
       simp only [isa, push, u₁, q, p]
       rw [ite_eq_left ⟨by decide, by decide, by decide, h16⟩]
     have hq : u₁.gpr .rsp = q := by simp [u₁, State.setReg]
@@ -1137,9 +1144,10 @@ theorem mxFix_run (v : VecLevel) (u : State) (h16 : v = .evex → 16 ≤ (u.gpr 
         .mov32 .r11 (.imm 0x1FBF), .store32 { base := .rsp, disp := 4 } .r11,
         .ldmxcsr { base := .rsp, disp := 4 }, .lfence, .lfence, .ldmxcsr { base := .rsp },
         .alu32 .xor .r11 (.reg .r11)] u₁ =
-        some ({ u₁ with mem := m₂, mxcsr := w },
+        some ({ u₁ with
+                  mem := m₂, mxcsr := w, cf := some false, of := some false, zf := some true, sf := some false },
           [.addr q, .addr q, .addr q, .addr (q + 4#64), .addr (q + 4#64), .addr q]) := by
-      have h11 : u₁.gpr .r11 = 0 := by simp [u₁, State.setReg, h0]
+      have h11 : u₁.gpr .r11 = 0 := by simp [u₁, State.setReg, State.setFlags, h0]
       have sw : ∀ x : BitVec 32, (x.setWidth 64).setWidth 32 = x := fun x => by
         apply BitVec.eq_of_toNat_eq
         simp only [BitVec.toNat_setWidth]
@@ -1154,22 +1162,23 @@ theorem mxFix_run (v : VecLevel) (u : State) (h16 : v = .evex → 16 ≤ (u.gpr 
         show (8127 : BitVec 32).extractLsb' 16 16 = 0 from by decide,
         List.map_cons, List.map_nil, List.cons_append, List.nil_append, Option.some.injEq, Prod.mk.injEq, and_true]
       simp only [State.mk.injEq, and_true, true_and]
-      refine ⟨?_, hcf.symm, ?_, ?_, hof.symm, rfl, rfl⟩
-      · funext r
-        by_cases hr : r = .r11
-        · subst hr; rw [ite_eq_left rfl, h11]; rfl
-        · rw [ite_eq_right hr, ite_eq_right hr, ite_eq_right hr, ite_eq_right hr, ite_eq_right hr]
-      · exact hzf.symm
-      · exact hsf.symm
-    let u₂ : State := { u₁ with mem := m₂, mxcsr := w }
-    have hpop : isa.pop (.free 16) u₁ u₂ =
-        some { u with mem := lose m₂ q 16 u.unknowns, mxcsr := w, unknowns := fun n => u.unknowns (n + 4) } := by
+      refine ⟨?_, by decide, by decide, rfl, rfl⟩
+      funext r
+      by_cases hr : r = .r11
+      · subst hr; rw [ite_eq_left rfl, h11]; rfl
+      · rw [ite_eq_right hr, ite_eq_right hr, ite_eq_right hr, ite_eq_right hr, ite_eq_right hr]
+    let u₂ : State := { u₁ with
+      mem := m₂, mxcsr := w, cf := some false, of := some false, zf := some true, sf := some false }
+    have hpop : isa.pop (.addRsp 16) u₁ u₂ =
+        some { u with
+          mem := lose m₂ q 16 u.unknowns, mxcsr := w, unknowns := fun n => u.unknowns (n + 4),
+          cf := none, of := none, zf := none, sf := none } := by
       simp only [isa, pop, u₂]
       split
       rotate_left
       · rename_i hn; exact (hn ⟨by decide, by decide, by decide, trivial, trivial, by simp [u₁, State.setReg]⟩).elim
       congr 1
-      simp only [u₁, State.setReg, State.mk.injEq, and_true, true_and, List.tail_cons]
+      simp only [u₁, State.setReg, State.setFlags, State.mk.injEq, and_true, true_and, List.tail_cons]
       refine ⟨?_, rfl⟩
       funext r
       by_cases h : r = .rsp
@@ -1177,9 +1186,9 @@ theorem mxFix_run (v : VecLevel) (u : State) (h16 : v = .evex → 16 ≤ (u.gpr 
       · simp [h]
     refine ⟨lose m₂ q 16 u.unknowns, ?_, fun x hx => ?_⟩
     · have e := Exec.frame (M := isa) hpush (.block hb) hpop
-      have htr : mxTr .evex p = (isa.addrs (.alloc 16) u).map Leak.addr ++
+      have htr : mxTr .evex p = (isa.addrs (.subRsp 16) u).map Leak.addr ++
           [.addr q, .addr q, .addr q, .addr (q + 4#64), .addr (q + 4#64), .addr q] ++
-          (isa.addrs (.free 16) u₂).map Leak.addr := by
+          (isa.addrs (.addRsp 16) u₂).map Leak.addr := by
         simp [mxTr, addrs, q]
       rw [show mxTr .evex (u.gpr .rsp) = mxTr .evex p from rfl, htr]
       exact e
@@ -1307,12 +1316,13 @@ theorem tail_runL (lp : Bool) (v : VecLevel) (rb : Nat) {xs : List XReg} {ps gs 
   have hunk : u₁.unknowns = u.unknowns := by
     simp only [u₁, clearedP]; split <;> (cases v <;> rfl)
   -- `mxFix`.
-  obtain ⟨m₁, hem, hm₁⟩ := mxFix_run f u₁ (fun h => by rw [hsp]; have := (hev h).2.1; omega_using [hs, this]) (fun h => by
-    have hp : ps ≠ [] := fun e => absurd (ht.r11 (hev h).1) (by rw [e]; simp)
-    refine ⟨hr11 (hev h).1, ?_, ?_, ?_, ?_⟩ <;> simp only [u₁, clearedP, hp, ↓reduceIte, clearedG])
+  obtain ⟨m₁, hem, hm₁⟩ := mxFix_run f u₁ (fun h => by rw [hsp]; have := (hev h).2.1; omega_using [hs, this])
+    (fun h => hr11 (hev h).1)
   rw [hsp, hmx, hunk] at hem
   rw [hsp, hmem, hunk] at hm₁
-  let u₂ : State := { u₁ with mem := m₁, mxcsr := fixMx f u.mxcsr, unknowns := fun n => u.unknowns (n + mxK f) }
+  let u₂ : State := { u₁ with
+    mem := m₁, mxcsr := fixMx f u.mxcsr, unknowns := fun n => u.unknowns (n + mxK f),
+    cf := mxFlag f u₁.cf, of := mxFlag f u₁.of, zf := mxFlag f u₁.zf, sf := mxFlag f u₁.sf }
   obtain ⟨u₃, he, hd, hl⟩ := wipe_run lp v.wide ks cs u₂ hv (by show cs.sum ≤ (u₁.gpr .rsp).toNat; rw [hsp]; exact hs)
     hx0 hy0 hr11
   rw [show u₂.gpr .rsp = u.gpr .rsp from hsp] at he
@@ -1338,16 +1348,18 @@ theorem tail_runL (lp : Bool) (v : VecLevel) (rb : Nat) {xs : List XReg} {ps gs 
           (retVal rb (u₃.gpr .rax))) =
         clearedG gs (({ u₂ with mem := m', unknowns := fun n => u₂.unknowns (n + wipeK cs) } : State).setReg .rax
           (retVal rb (u₂.gpr .rax))) := by
-      by_cases hlp' : lp = false
-      · rw [hl hlp']
-      · have hmem : Reg.rcx ∈ gs := hlp (by simpa using hlp')
-        rw [hd.eq]
-        simp only [clearedG, State.setReg, State.mk.injEq, and_true]
-        funext r
-        by_cases hr : r ∈ gs
-        · simp [hr]
-        · have hr' : r ≠ .rcx := fun h => hr (h ▸ hmem)
-          simp only [hr, ↓reduceIte, hd.gpr r hr', hd.gpr .rax (by decide)]
+      rw [hd.eq]
+      simp only [clearedG, State.setReg, State.mk.injEq, and_true]
+      funext r
+      by_cases hr : r ∈ gs
+      · simp [hr]
+      · have hr' : r = .rcx → u₃.gpr r = u₂.gpr r := fun h => by
+          by_cases hlp' : lp = false
+          · rw [hl hlp']
+          · exact absurd (h ▸ hlp (by simpa using hlp')) hr
+        by_cases hc : r = .rcx
+        · simp only [hr, ↓reduceIte, hr' hc, hd.gpr .rax (by decide)]
+        · simp only [hr, ↓reduceIte, hd.gpr r hc, hd.gpr .rax (by decide)]
     rw [hf, ← hcl]
     exact e
   · refine wipeLoseM_congr _ _ _ x ?_
@@ -1674,7 +1686,7 @@ theorem push_unknowns {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁
 /-- The unknowns a frame's release uses. -/
 def popK : Instr → Nat
   | .pop _ k => 2 * k
-  | .free b => b / 4
+  | .addRsp b => b / 4
   | _ => 0
 
 theorem pop_unknowns {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :

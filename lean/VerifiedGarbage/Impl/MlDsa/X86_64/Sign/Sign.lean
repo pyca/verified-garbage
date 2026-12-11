@@ -333,6 +333,6 @@ abbrev viaBytes (ns : List String) : Nat := 8 * (2 * (ns.length / 2) + 1)
 of a frame, then the call of the body `c`, named `n`, that calls them by
 those words (`Prims.viaSlots`), and that the variants share. -/
 def signVia (ns : List String) (n : String) (c : Prog isa) : Prog isa :=
-  .frame (.alloc (viaBytes ns)) (.seq (.block (fillSlots 0 ns)) (.call n c)) (.free (viaBytes ns))
+  .frame (.subRsp (viaBytes ns)) (.seq (.block (fillSlots 0 ns)) (.call n c)) (.addRsp (viaBytes ns))
 
 end VG.Impl.MlDsa.X86_64.Sign

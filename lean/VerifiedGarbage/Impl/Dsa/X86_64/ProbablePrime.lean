@@ -115,8 +115,8 @@ def setup : Prog isa :=
 
 def code (mul : Nat → Nat → Nat → Prog isa) (round : Prog isa)
     (prepare : Prog isa := Generation.primeSetup mul) : Prog isa :=
-  .frame (.alloc 56)
+  .frame (.subRsp 56)
     (.seq setup (seqs [primeBytes mul round prepare, .block exit, .block restoreRegisters]))
-    (.free 56)
+    (.addRsp 56)
 
 end VG.Impl.Dsa.X86_64.ProbablePrime

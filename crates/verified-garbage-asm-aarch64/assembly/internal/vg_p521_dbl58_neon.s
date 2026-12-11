@@ -331,7 +331,7 @@ vg_p521_dbl58_neon:
 	umlal2 v18.2d, v27.4s, v5.4s
 	sbc x23, x23, x17
 	umlal2 v19.2d, v27.4s, v15.4s
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	umlal2 v20.2d, v27.4s, v6.4s
 	extr x25, x23, x22, #58
 	umlal2 v21.2d, v27.4s, v16.4s
@@ -403,7 +403,7 @@ vg_p521_dbl58_neon:
 	umlal v25.2d, v27.2s, v17.2s
 	adc x23, x23, x26
 	umlal v26.2d, v27.2s, v8.2s
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	umlal2 v23.2d, v27.4s, v15.4s
 	extr x25, x23, x22, #58
 	umlal2 v24.2d, v27.4s, v6.4s
@@ -471,7 +471,7 @@ vg_p521_dbl58_neon:
 	umlal2 v19.2d, v27.4s, v4.4s
 	adc x23, x23, x26
 	umlal2 v20.2d, v27.4s, v14.4s
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	umlal2 v21.2d, v27.4s, v5.4s
 	extr x25, x23, x22, #58
 	str x16, [x0, #448]
@@ -542,7 +542,7 @@ vg_p521_dbl58_neon:
 	adds x22, x22, x25
 	umlal v23.2d, v27.2s, v5.2s
 	adc x23, x23, x26
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	umlal v24.2d, v27.2s, v15.2s
 	extr x25, x23, x22, #58
 	umlal v25.2d, v27.2s, v6.2s
@@ -610,7 +610,7 @@ vg_p521_dbl58_neon:
 	adds x22, x22, x25
 	adc x23, x23, x26
 	umlal v20.2d, v27.2s, v9.2s
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	umlal2 v18.2d, v27.4s, v16.4s
 	extr x25, x23, x22, #58
 	umlal2 v19.2d, v27.4s, v7.4s
@@ -682,7 +682,7 @@ vg_p521_dbl58_neon:
 	usra v25.2d, v24.2d, #29
 	adc x23, x23, x26
 	and v24.16b, v24.16b, v31.16b
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	usra v24.2d, v23.2d, #29
 	extr x25, x23, x22, #58
 	and v23.16b, v23.16b, v31.16b
@@ -750,7 +750,7 @@ vg_p521_dbl58_neon:
 	add v0.2d, v0.2d, v27.2d
 	adc x23, x23, x26
 	ushr v27.2d, v26.2d, #29
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	shl v27.2d, v27.2d, #1
 	extr x25, x23, x22, #58
 	and v26.16b, v26.16b, v31.16b
@@ -822,7 +822,7 @@ vg_p521_dbl58_neon:
 	usra v2.2d, v1.2d, #29
 	adc x23, x23, x26
 	and v1.16b, v1.16b, v31.16b
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	usra v1.2d, v0.2d, #29
 	extr x25, x23, x22, #58
 	and v0.16b, v0.16b, v31.16b
@@ -890,7 +890,7 @@ vg_p521_dbl58_neon:
 	zip2 v28.2d, v8.2d, v19.2d
 	adc x23, x23, x26
 	str q27, [x0, #608]
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	str q28, [x0, #752]
 	extr x25, x23, x22, #58
 	zip1 v27.2d, v21.2d, v23.2d
@@ -903,7 +903,7 @@ vg_p521_dbl58_neon:
 	str q28, [x0, #768]
 	lsl x25, x25, #1
 	zip1 v27.2d, v25.2d, v25.2d
-	and x25, x25, x28
+	and x25, x25, #0x3ffffffffffffff
 	zip2 v28.2d, v25.2d, v25.2d
 	add x16, x16, x25
 	str q27, [x0, #640]
@@ -1370,7 +1370,7 @@ vg_p521_dbl58_neon:
 	umlal v18.2d, v27.2s, v3.2s
 	sbc x23, x23, x17
 	umlal v19.2d, v27.2s, v13.2s
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	umlal v20.2d, v27.2s, v4.2s
 	extr x25, x23, x22, #58
 	umlal v21.2d, v27.2s, v14.2s
@@ -1453,7 +1453,7 @@ vg_p521_dbl58_neon:
 	umlal v25.2d, v27.2s, v14.2s
 	adc x23, x23, x26
 	umlal v26.2d, v27.2s, v5.2s
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	umlal2 v18.2d, v27.4s, v0.4s
 	extr x25, x23, x22, #58
 	umlal2 v19.2d, v27.4s, v10.4s
@@ -1531,7 +1531,7 @@ vg_p521_dbl58_neon:
 	umlal v20.2d, v27.2s, v14.2s
 	adc x23, x23, x26
 	umlal v21.2d, v27.2s, v5.2s
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	umlal v22.2d, v27.2s, v15.2s
 	extr x25, x23, x22, #58
 	umlal v23.2d, v27.2s, v6.2s
@@ -1614,7 +1614,7 @@ vg_p521_dbl58_neon:
 	umlal2 v18.2d, v27.4s, v10.4s
 	adc x23, x23, x26
 	umlal2 v19.2d, v27.4s, v1.4s
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	umlal2 v20.2d, v27.4s, v11.4s
 	extr x25, x23, x22, #58
 	umlal2 v21.2d, v27.4s, v2.4s
@@ -1692,7 +1692,7 @@ vg_p521_dbl58_neon:
 	umlal2 v25.2d, v27.4s, v2.4s
 	adc x23, x23, x26
 	umlal2 v26.2d, v27.4s, v12.4s
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	ldr q27, [x0, #1376]
 	umlal v18.2d, v27.2s, v9.2s
 	extr x25, x23, x22, #58
@@ -1775,7 +1775,7 @@ vg_p521_dbl58_neon:
 	umlal2 v23.2d, v27.4s, v8.4s
 	adc x23, x23, x26
 	ldr q27, [x0, #1280]
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	umlal v25.2d, v27.2s, v0.2s
 	extr x25, x23, x22, #58
 	umlal v26.2d, v27.2s, v10.2s
@@ -1853,7 +1853,7 @@ vg_p521_dbl58_neon:
 	and v21.16b, v21.16b, v31.16b
 	adc x23, x23, x26
 	usra v21.2d, v20.2d, #29
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	and v20.16b, v20.16b, v31.16b
 	usra v20.2d, v19.2d, #29
 	extr x25, x23, x22, #58
@@ -1936,7 +1936,7 @@ vg_p521_dbl58_neon:
 	usra v18.2d, v8.2d, #29
 	adc x23, x23, x26
 	and v8.16b, v8.16b, v31.16b
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	usra v8.2d, v7.2d, #29
 	extr x25, x23, x22, #58
 	and v7.16b, v7.16b, v31.16b
@@ -2015,7 +2015,7 @@ vg_p521_dbl58_neon:
 	adc x23, x23, x26
 	str q27, [x0, #592]
 	str q28, [x0, #736]
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	zip1 v27.2d, v8.2d, v19.2d
 	extr x25, x23, x22, #58
 	zip2 v28.2d, v8.2d, v19.2d
@@ -2030,7 +2030,7 @@ vg_p521_dbl58_neon:
 	str q27, [x0, #624]
 	lsl x25, x25, #1
 	str q28, [x0, #768]
-	and x25, x25, x28
+	and x25, x25, #0x3ffffffffffffff
 	zip1 v27.2d, v25.2d, v25.2d
 	add x16, x16, x25
 	zip2 v28.2d, v25.2d, v25.2d

@@ -91,7 +91,7 @@ private theorem keyCall_correct (s : State)
   suffices run : WP isa keyCall s (fun s' => abiPreserved s s' ∧
       (Spec.Sm4.expandKeyContract X86_64.abi 3160).post s s') from
     run.elim fun t ⟨s', he, ha, hp⟩ => ⟨t, s', he, ha, hp⟩
-  apply alloc_frame_ok (s := s) (bytes := 8) (by decide) (by omega_using [hst])
+  apply sub_frame_ok (s := s) (bytes := 8) (by decide) (by omega_using [hst])
   refine WP.callF (c := keyCore) (k := Spec.Sm4.expandKeyContract X86_64.abi 3144)
     expandKey_framedU.1 keyCore_spSafe (by lit_decide) hpre hc hw ?_
   intro u urd uwr ucs uf ⟨v, vm, vg, vp⟩ umx
@@ -167,7 +167,7 @@ theorem keyCall_spSafe : keyCall.all (fun i => !isa.writesSp i) = true := by
 private theorem keyCall_ct : ConstantTime isa
     (Spec.Sm4.expandKeyContract X86_64.abi 3160).pre
     (Spec.Sm4.expandKeyContract X86_64.abi 3160).pub keyCall := by
-  refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.alloc (R := fun _ _ => True) ?_)
+  refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.subRsp (R := fun _ _ => True) ?_)
   refine RelCT.callEx (k := Spec.Sm4.expandKeyContract X86_64.abi 3144)
     expandKey_framedU.1 expandKey_framedU.2.1 ?_
   intro a b hab

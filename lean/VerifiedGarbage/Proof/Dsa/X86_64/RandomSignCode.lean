@@ -42,7 +42,7 @@ theorem random_sign_init_invalid {extra : Nat} {s : State} (h : RandomSignABI ex
         word u.mem (randomBase s) p.1 = p.2 := by
       rw [hum]; exact random_entry_values _ _ p hp
     have hqu : word u.mem (randomBase s) Random.oQ = s.gpr .rcx + s.gpr .r9 :=
-      hv (168, s.gpr .rcx + s.gpr .r9) (by simp [randomEntryValues, allocState, State.setReg])
+      hv (168, s.gpr .rcx + s.gpr .r9) (by simp [randomEntryValues, allocState, State.setReg, State.setFlags])
     have huu : word u.mem (randomBase s) Random.oUsed = 0 :=
       hv (144, 0) (by simp [randomEntryValues])
     have hql : word u.mem (randomBase s) Random.oQLen = BitVec.ofNat 64 (randomQBytes s).length := by
@@ -64,7 +64,7 @@ theorem random_sign_init_invalid {extra : Nat} {s : State} (h : RandomSignABI ex
   · refine ⟨ha, hscr, hsp, hsaved, hu, hk.2.1, hk.2.2, ?_, ?_⟩
     · intro r hr hne
       rw [hk.gpr (random_saved_not_volatile hr)]
-      simp only [allocState, State.setReg, ite_eq_right hne]
+      simp only [allocState, State.setReg, State.setFlags, ite_eq_right hne]
     · rw [hmx]; rfl
 
 theorem random_invalid_remaining {s : State}

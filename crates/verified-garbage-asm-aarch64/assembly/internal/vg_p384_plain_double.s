@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_plain_double:
+	mov v22.d[1], x19
 	ldr x1, [x0, #96]
 	ldr x2, [x0, #104]
 	ldr x3, [x0, #112]
@@ -116,7 +117,7 @@ vg_p384_plain_double:
 	adcs x12, x12, x10
 	adcs x9, x9, x13
 	adcs x14, x14, x11
-	adc x28, x7, x7
+	adc x19, x7, x7
 	adds x1, x27, x15
 	adcs x8, x26, x8
 	adcs x16, x25, x16
@@ -130,7 +131,7 @@ vg_p384_plain_double:
 	adcs x8, x12, x8
 	adcs x9, x9, x16
 	adcs x10, x14, x10
-	adcs x13, x28, x13
+	adcs x13, x19, x13
 	adcs x11, x11, x7
 	adcs x6, x6, x7
 	subs x15, x20, x15
@@ -190,7 +191,7 @@ vg_p384_plain_double:
 	adcs x13, x24, x21
 	adcs x6, x11, x1
 	adcs x20, x9, x22
-	adcs x28, x25, x10
+	adcs x19, x25, x10
 	adcs x14, x26, x8
 	adc x16, x7, x7
 	movn x12, #0, lsl #0
@@ -201,14 +202,14 @@ vg_p384_plain_double:
 	sbcs x5, x13, x5
 	sbcs x4, x6, x4
 	sbcs x3, x20, x12
-	sbcs x2, x28, x12
+	sbcs x2, x19, x12
 	sbcs x12, x14, x12
 	sbcs x16, x16, x7
 	csel x17, x17, x27, hs
 	csel x13, x5, x13, hs
 	csel x4, x4, x6, hs
 	csel x3, x3, x20, hs
-	csel x28, x2, x28, hs
+	csel x19, x2, x19, hs
 	csel x12, x12, x14, hs
 	movz x14, #0, lsl #0
 	subs x15, x23, x15
@@ -352,8 +353,8 @@ vg_p384_plain_double:
 	adcs x14, x2, x14
 	adcs x9, x5, x9
 	adcs x1, x27, x1
-	str x28, [x0, #248]
-	adc x28, x16, x16
+	str x19, [x0, #248]
+	adc x19, x16, x16
 	lsl x26, x26, #32
 	adds x20, x20, x26
 	adcs x11, x11, x12
@@ -362,7 +363,7 @@ vg_p384_plain_double:
 	adcs x23, x23, x14
 	adcs x9, x17, x9
 	adcs x1, x1, x16
-	adcs x28, x28, x16
+	adcs x19, x19, x16
 	subs x10, x10, x26
 	sbcs x8, x20, x8
 	sbcs x11, x11, x6
@@ -371,15 +372,15 @@ vg_p384_plain_double:
 	sbcs x23, x23, x5
 	sbcs x9, x9, x27
 	sbcs x1, x1, x16
-	sbcs x28, x28, x16
-	extr x27, x28, x1, #32
+	sbcs x19, x19, x16
+	extr x27, x19, x1, #32
 	extr x5, x1, x9, #32
 	lsl x2, x9, #32
 	adds x21, x1, x2
 	adcs x6, x9, x5
 	adcs x1, x1, x27
-	adcs x20, x28, x16
-	sub x27, x27, x28
+	adcs x20, x19, x16
+	sub x27, x27, x19
 	subs x2, x9, x2
 	sbcs x5, x21, x5
 	sbcs x6, x6, x27
@@ -424,18 +425,18 @@ vg_p384_plain_double:
 	ldr x16, [x0, #240]
 	mul x20, x15, x16
 	ldr x9, [x0, #184]
-	umulh x28, x15, x9
-	adds x21, x21, x28
-	umulh x28, x15, x13
-	adcs x22, x22, x28
-	umulh x28, x15, x4
-	adcs x6, x6, x28
-	umulh x28, x15, x3
-	adcs x10, x10, x28
-	umulh x28, x15, x5
-	adcs x20, x20, x28
-	umulh x28, x15, x16
-	adc x28, x28, x1
+	umulh x19, x15, x9
+	adds x21, x21, x19
+	umulh x19, x15, x13
+	adcs x22, x22, x19
+	umulh x19, x15, x4
+	adcs x6, x6, x19
+	umulh x19, x15, x3
+	adcs x10, x10, x19
+	umulh x19, x15, x5
+	adcs x20, x20, x19
+	umulh x19, x15, x16
+	adc x19, x19, x1
 	ldr x26, [x0, #176]
 	mul x17, x26, x9
 	adds x21, x21, x17
@@ -448,7 +449,7 @@ vg_p384_plain_double:
 	mul x22, x26, x5
 	adcs x22, x20, x22
 	mul x20, x26, x16
-	adcs x28, x28, x20
+	adcs x19, x19, x20
 	adc x20, x1, x1
 	umulh x14, x26, x9
 	adds x14, x17, x14
@@ -459,12 +460,12 @@ vg_p384_plain_double:
 	umulh x6, x26, x3
 	adcs x6, x22, x6
 	umulh x22, x26, x5
-	adcs x22, x28, x22
+	adcs x22, x19, x22
 	umulh x26, x26, x16
 	adc x26, x20, x26
 	ldr x20, [x0, #168]
-	mul x28, x20, x9
-	adds x28, x14, x28
+	mul x19, x20, x9
+	adds x19, x14, x19
 	mul x14, x20, x13
 	adcs x14, x17, x14
 	mul x17, x20, x4
@@ -599,7 +600,7 @@ vg_p384_plain_double:
 	extr x25, x13, x12, #32
 	adds x15, x15, x12
 	adcs x21, x21, x13
-	adcs x28, x28, x10
+	adcs x19, x19, x10
 	adcs x14, x14, x17
 	str x15, [x0, #184]
 	ldr x15, [x0, #144]
@@ -624,7 +625,7 @@ vg_p384_plain_double:
 	str x20, [x0, #264]
 	mul x20, x6, x11
 	adds x21, x21, x12
-	adcs x27, x28, x27
+	adcs x27, x19, x27
 	adcs x14, x14, x13
 	adcs x15, x15, x10
 	adcs x24, x24, x17
@@ -645,15 +646,15 @@ vg_p384_plain_double:
 	ldr x13, [x0, #176]
 	adcs x13, x13, x10
 	ldr x10, [x0, #168]
-	mul x28, x6, x10
+	mul x19, x6, x10
 	str x20, [x0, #152]
 	ldr x20, [x0, #160]
-	adcs x20, x20, x28
-	movz x28, #0, lsl #0
+	adcs x20, x20, x19
+	movz x19, #0, lsl #0
 	str x10, [x0, #168]
-	adc x10, x28, x28
-	ldr x28, [x0, #184]
-	subs x12, x28, x12
+	adc x10, x19, x19
+	ldr x19, [x0, #184]
+	subs x12, x19, x12
 	sbcs x25, x21, x25
 	sbcs x23, x27, x23
 	sbcs x14, x14, x26
@@ -681,7 +682,7 @@ vg_p384_plain_double:
 	extr x10, x9, x16, #32
 	extr x27, x16, x15, #32
 	lsl x21, x15, #32
-	adds x28, x16, x21
+	adds x19, x16, x21
 	str x24, [x0, #160]
 	adcs x24, x15, x27
 	adcs x16, x16, x10
@@ -689,7 +690,7 @@ vg_p384_plain_double:
 	adcs x26, x9, x1
 	sub x9, x10, x9
 	subs x15, x15, x21
-	sbcs x28, x28, x27
+	sbcs x19, x19, x27
 	sbcs x24, x24, x9
 	sbcs x16, x16, x1
 	sbcs x26, x26, x1
@@ -709,7 +710,7 @@ vg_p384_plain_double:
 	movz x6, #0, lsl #0
 	adc x21, x6, x6
 	adds x12, x12, x15
-	adcs x28, x25, x28
+	adcs x19, x25, x19
 	adcs x24, x23, x24
 	adcs x14, x14, x16
 	ldr x16, [x0, #176]
@@ -736,7 +737,7 @@ vg_p384_plain_double:
 	lsl x15, x25, #32
 	add x10, x25, x25
 	adds x9, x12, x9
-	adcs x15, x28, x15
+	adcs x15, x19, x15
 	adcs x10, x24, x10
 	str x5, [x0, #160]
 	adcs x5, x14, x25
@@ -752,7 +753,7 @@ vg_p384_plain_double:
 	extr x25, x21, x25, #1
 	lsr x21, x21, #1
 	adds x9, x12, x9
-	adcs x28, x28, x15
+	adcs x19, x19, x15
 	adcs x10, x24, x10
 	adcs x5, x14, x5
 	adcs x16, x16, x6
@@ -779,7 +780,7 @@ vg_p384_plain_double:
 	subs x15, x1, x15
 	sbc x24, x24, x1
 	adds x15, x9, x15
-	adcs x28, x28, x24
+	adcs x19, x19, x24
 	adcs x23, x10, x23
 	adcs x5, x5, x1
 	adcs x16, x16, x1
@@ -802,7 +803,7 @@ vg_p384_plain_double:
 	lsl x9, x14, #32
 	add x12, x14, x14
 	subs x27, x15, x27
-	sbcs x9, x28, x9
+	sbcs x9, x19, x9
 	sbcs x12, x23, x12
 	str x25, [x0, #176]
 	sbcs x25, x5, x14
@@ -810,7 +811,7 @@ vg_p384_plain_double:
 	sbcs x14, x26, x14
 	sbcs x1, x10, x1
 	csel x15, x27, x15, hs
-	csel x9, x9, x28, hs
+	csel x9, x9, x19, hs
 	csel x12, x12, x23, hs
 	csel x5, x25, x5, hs
 	csel x20, x20, x16, hs
@@ -831,19 +832,19 @@ vg_p384_plain_double:
 	movz x21, #0, lsl #0
 	adc x25, x21, x21
 	movz x23, #0, lsl #0
-	mul x28, x15, x12
+	mul x19, x15, x12
 	mul x27, x15, x5
 	mul x1, x15, x20
 	mul x10, x15, x14
 	str x16, [x0, #184]
 	umulh x16, x15, x9
-	adds x16, x28, x16
-	umulh x28, x15, x12
-	adcs x27, x27, x28
-	umulh x28, x15, x5
-	adcs x1, x1, x28
-	umulh x28, x15, x20
-	adcs x28, x10, x28
+	adds x16, x19, x16
+	umulh x19, x15, x12
+	adcs x27, x27, x19
+	umulh x19, x15, x5
+	adcs x1, x1, x19
+	umulh x19, x15, x20
+	adcs x19, x10, x19
 	umulh x10, x15, x14
 	adc x10, x10, x23
 	str x16, [x0, #248]
@@ -864,10 +865,10 @@ vg_p384_plain_double:
 	mul x26, x9, x5
 	adcs x1, x1, x26
 	mul x26, x9, x20
-	adcs x26, x28, x26
-	mul x28, x9, x14
-	adcs x10, x10, x28
-	adc x28, x23, x23
+	adcs x26, x19, x26
+	mul x19, x9, x14
+	adcs x10, x10, x19
+	adc x19, x23, x23
 	ldr x13, [x0, #40]
 	str x27, [x0, #256]
 	mul x27, x13, x11
@@ -891,17 +892,17 @@ vg_p384_plain_double:
 	umulh x15, x9, x20
 	adcs x10, x10, x15
 	umulh x15, x9, x14
-	adc x15, x28, x15
-	mul x28, x12, x5
-	adds x28, x26, x28
+	adc x15, x19, x15
+	mul x19, x12, x5
+	adds x19, x26, x19
 	mul x26, x12, x20
 	adcs x26, x10, x26
 	mul x10, x12, x14
 	adcs x10, x15, x10
 	adc x15, x23, x23
-	str x28, [x0, #272]
-	umulh x28, x13, x11
-	adds x28, x27, x28
+	str x19, [x0, #272]
+	umulh x19, x13, x11
+	adds x19, x27, x19
 	umulh x27, x13, x8
 	adcs x27, x4, x27
 	umulh x4, x13, x2
@@ -938,11 +939,11 @@ vg_p384_plain_double:
 	str x11, [x0, #296]
 	extr x11, x4, x27, #32
 	str x12, [x0, #304]
-	extr x12, x27, x28, #32
+	extr x12, x27, x19, #32
 	adds x15, x15, x6
 	umulh x6, x5, x14
 	adc x25, x25, x6
-	adds x8, x8, x28
+	adds x8, x8, x19
 	ldr x6, [x0, #152]
 	adcs x6, x6, x27
 	str x5, [x0, #152]
@@ -958,7 +959,7 @@ vg_p384_plain_double:
 	str x16, [x0, #184]
 	adc x16, x21, x21
 	str x16, [x0, #312]
-	adds x16, x12, x28
+	adds x16, x12, x19
 	adcs x27, x11, x27
 	adcs x4, x2, x4
 	adcs x7, x22, x7
@@ -993,8 +994,8 @@ vg_p384_plain_double:
 	adcs x17, x17, x17
 	str x17, [x0, #272]
 	adc x17, x23, x23
-	lsl x28, x28, #32
-	adds x6, x6, x28
+	lsl x19, x19, #32
+	adds x6, x6, x19
 	adcs x5, x5, x16
 	ldr x16, [x0, #176]
 	adcs x27, x16, x27
@@ -1006,7 +1007,7 @@ vg_p384_plain_double:
 	adcs x13, x13, x21
 	adcs x3, x3, x21
 	ldr x7, [x0, #160]
-	subs x7, x7, x28
+	subs x7, x7, x19
 	sbcs x12, x6, x12
 	sbcs x5, x5, x11
 	sbcs x2, x27, x2
@@ -1027,8 +1028,8 @@ vg_p384_plain_double:
 	adcs x27, x9, x27
 	ldr x9, [x0, #304]
 	mul x6, x9, x9
-	ldr x28, [x0, #256]
-	adcs x28, x28, x6
+	ldr x19, [x0, #256]
+	adcs x19, x19, x6
 	umulh x6, x9, x9
 	adcs x1, x1, x6
 	ldr x6, [x0, #152]
@@ -1057,26 +1058,26 @@ vg_p384_plain_double:
 	lsl x24, x8, #32
 	str x1, [x0, #160]
 	adds x1, x13, x24
-	str x28, [x0, #176]
-	adcs x28, x8, x25
+	str x19, [x0, #176]
+	adcs x19, x8, x25
 	adcs x13, x13, x9
 	str x27, [x0, #184]
 	adcs x27, x3, x21
 	sub x9, x9, x3
 	subs x24, x8, x24
 	sbcs x1, x1, x25
-	sbcs x28, x28, x9
+	sbcs x19, x19, x9
 	sbcs x13, x13, x21
 	sbcs x27, x27, x21
 	adds x7, x7, x24
 	adcs x1, x12, x1
-	adcs x5, x5, x28
+	adcs x5, x5, x19
 	adcs x13, x2, x13
 	adcs x4, x4, x27
 	adcs x22, x22, x21
 	adc x27, x21, x21
 	mul x2, x14, x14
-	extr x28, x23, x17, #32
+	extr x19, x23, x17, #32
 	extr x12, x17, x10, #32
 	extr x24, x10, x15, #32
 	extr x9, x15, x6, #32
@@ -1101,9 +1102,9 @@ vg_p384_plain_double:
 	adcs x6, x9, x6
 	adcs x15, x24, x15
 	adcs x10, x12, x10
-	adcs x17, x28, x17
-	str x28, [x0, #248]
-	adc x28, x23, x23
+	adcs x17, x19, x17
+	str x19, [x0, #248]
+	adc x19, x23, x23
 	str x12, [x0, #256]
 	movn x12, #0, lsl #0
 	str x24, [x0, #272]
@@ -1129,7 +1130,7 @@ vg_p384_plain_double:
 	ldr x14, [x0, #184]
 	adcs x14, x14, x10
 	adcs x17, x17, x23
-	adcs x28, x28, x23
+	adcs x19, x19, x23
 	lsr x10, x27, #32
 	lsl x16, x27, #32
 	add x2, x27, x27
@@ -1153,7 +1154,7 @@ vg_p384_plain_double:
 	ldr x15, [x0, #248]
 	sbcs x14, x14, x15
 	sbcs x17, x17, x23
-	sbcs x28, x28, x23
+	sbcs x19, x19, x23
 	adds x15, x10, x10
 	adcs x27, x9, x9
 	adcs x2, x5, x5
@@ -1169,15 +1170,15 @@ vg_p384_plain_double:
 	adcs x21, x3, x21
 	adcs x14, x14, x12
 	adcs x17, x17, x23
-	adcs x28, x28, x23
-	extr x12, x28, x17, #32
+	adcs x19, x19, x23
+	extr x12, x19, x17, #32
 	extr x3, x17, x14, #32
 	lsl x6, x14, #32
 	adds x20, x17, x6
 	adcs x11, x14, x3
 	adcs x17, x17, x12
-	adcs x8, x28, x23
-	sub x12, x12, x28
+	adcs x8, x19, x23
+	sub x12, x12, x19
 	subs x14, x14, x6
 	sbcs x20, x20, x3
 	sbcs x12, x11, x12
@@ -1264,7 +1265,7 @@ vg_p384_plain_double:
 	ldr x8, [x0, #104]
 	mul x23, x15, x8
 	ldr x6, [x0, #112]
-	mul x28, x15, x6
+	mul x19, x15, x6
 	ldr x26, [x0, #120]
 	mul x25, x15, x26
 	ldr x1, [x0, #128]
@@ -1289,7 +1290,7 @@ vg_p384_plain_double:
 	adc x2, x21, x21
 	adds x23, x23, x3
 	umulh x3, x15, x8
-	adcs x28, x28, x3
+	adcs x19, x19, x3
 	umulh x3, x15, x6
 	adcs x25, x25, x3
 	umulh x3, x15, x26
@@ -1309,16 +1310,16 @@ vg_p384_plain_double:
 	umulh x4, x17, x20
 	adds x23, x23, x2
 	mul x2, x21, x8
-	adcs x2, x28, x2
-	mul x28, x21, x6
-	adcs x25, x25, x28
-	mul x28, x21, x26
-	adcs x3, x3, x28
-	mul x28, x21, x1
-	adcs x24, x24, x28
-	mul x28, x21, x11
-	adcs x22, x22, x28
-	adc x28, x15, x15
+	adcs x2, x19, x2
+	mul x19, x21, x6
+	adcs x25, x25, x19
+	mul x19, x21, x26
+	adcs x3, x3, x19
+	mul x19, x21, x1
+	adcs x24, x24, x19
+	mul x19, x21, x11
+	adcs x22, x22, x19
+	adc x19, x15, x15
 	adds x4, x27, x4
 	umulh x27, x17, x9
 	adcs x13, x13, x27
@@ -1337,8 +1338,8 @@ vg_p384_plain_double:
 	mul x15, x17, x20
 	str x20, [x0, #160]
 	ldr x20, [x0, #96]
-	str x28, [x0, #184]
-	umulh x28, x21, x20
+	str x19, [x0, #184]
+	umulh x19, x21, x20
 	adds x15, x4, x15
 	mul x4, x17, x9
 	adcs x4, x13, x4
@@ -1353,7 +1354,7 @@ vg_p384_plain_double:
 	movz x13, #0, lsl #0
 	str x15, [x0, #272]
 	adc x15, x13, x13
-	adds x28, x2, x28
+	adds x19, x2, x19
 	umulh x2, x21, x8
 	adcs x2, x25, x2
 	umulh x25, x21, x6
@@ -1370,7 +1371,7 @@ vg_p384_plain_double:
 	ldr x20, [x0, #160]
 	str x15, [x0, #184]
 	umulh x15, x17, x20
-	adds x28, x28, x13
+	adds x19, x19, x13
 	mul x13, x21, x8
 	adcs x2, x2, x13
 	mul x13, x21, x6
@@ -1382,8 +1383,8 @@ vg_p384_plain_double:
 	mul x24, x21, x11
 	adcs x24, x22, x24
 	movz x22, #0, lsl #0
-	str x28, [x0, #312]
-	adc x28, x22, x22
+	str x19, [x0, #312]
+	adc x19, x22, x22
 	adds x4, x4, x15
 	umulh x15, x17, x9
 	adcs x15, x5, x15
@@ -1400,8 +1401,8 @@ vg_p384_plain_double:
 	mul x22, x17, x20
 	str x20, [x0, #160]
 	ldr x20, [x0, #96]
-	str x28, [x0, #184]
-	umulh x28, x21, x20
+	str x19, [x0, #184]
+	umulh x19, x21, x20
 	adds x4, x4, x22
 	mul x22, x17, x9
 	adcs x22, x15, x22
@@ -1416,9 +1417,9 @@ vg_p384_plain_double:
 	movz x23, #0, lsl #0
 	str x4, [x0, #304]
 	adc x4, x23, x23
-	adds x2, x2, x28
-	umulh x28, x21, x8
-	adcs x28, x25, x28
+	adds x2, x2, x19
+	umulh x19, x21, x8
+	adcs x19, x25, x19
 	umulh x25, x21, x6
 	adcs x13, x13, x25
 	umulh x25, x21, x26
@@ -1435,9 +1436,9 @@ vg_p384_plain_double:
 	umulh x4, x17, x20
 	adds x2, x2, x23
 	mul x23, x24, x8
-	adcs x23, x28, x23
-	mul x28, x24, x6
-	adcs x28, x13, x28
+	adcs x23, x19, x23
+	mul x19, x24, x6
+	adcs x19, x13, x19
 	mul x13, x24, x26
 	adcs x13, x25, x13
 	mul x25, x24, x1
@@ -1481,7 +1482,7 @@ vg_p384_plain_double:
 	adc x4, x14, x14
 	adds x2, x23, x2
 	umulh x23, x24, x8
-	adcs x28, x28, x23
+	adcs x19, x19, x23
 	umulh x23, x24, x6
 	adcs x23, x13, x23
 	umulh x13, x24, x26
@@ -1498,7 +1499,7 @@ vg_p384_plain_double:
 	umulh x4, x17, x20
 	adds x2, x2, x14
 	mul x14, x13, x8
-	adcs x28, x28, x14
+	adcs x19, x19, x14
 	mul x14, x13, x6
 	adcs x23, x23, x14
 	mul x14, x13, x26
@@ -1542,7 +1543,7 @@ vg_p384_plain_double:
 	movz x21, #0, lsl #0
 	str x14, [x0, #344]
 	adc x14, x21, x21
-	adds x28, x28, x2
+	adds x19, x19, x2
 	umulh x2, x13, x8
 	adcs x23, x23, x2
 	umulh x2, x13, x6
@@ -1559,9 +1560,9 @@ vg_p384_plain_double:
 	ldr x20, [x0, #160]
 	str x14, [x0, #152]
 	umulh x14, x27, x20
-	adds x21, x28, x21
-	mul x28, x3, x8
-	adcs x28, x23, x28
+	adds x21, x19, x21
+	mul x19, x3, x8
+	adcs x19, x23, x19
 	mul x23, x3, x6
 	adcs x2, x2, x23
 	mul x23, x3, x26
@@ -1589,7 +1590,7 @@ vg_p384_plain_double:
 	mul x20, x27, x20
 	ldr x27, [x0, #96]
 	umulh x7, x3, x27
-	adds x7, x28, x7
+	adds x7, x19, x7
 	umulh x8, x3, x8
 	adcs x2, x2, x8
 	umulh x6, x3, x6
@@ -1609,8 +1610,8 @@ vg_p384_plain_double:
 	extr x25, x6, x2, #32
 	extr x8, x2, x7, #32
 	adds x21, x21, x7
-	ldr x28, [x0, #256]
-	adcs x28, x28, x2
+	ldr x19, [x0, #256]
+	adcs x19, x19, x2
 	ldr x5, [x0, #312]
 	adcs x5, x5, x6
 	ldr x12, [x0, #320]
@@ -1631,7 +1632,7 @@ vg_p384_plain_double:
 	str x10, [x0, #248]
 	adc x10, x24, x24
 	lsl x7, x7, #32
-	adds x28, x28, x7
+	adds x19, x19, x7
 	adcs x17, x5, x17
 	adcs x2, x12, x2
 	adcs x6, x9, x6
@@ -1640,7 +1641,7 @@ vg_p384_plain_double:
 	adcs x11, x11, x24
 	adcs x10, x10, x24
 	subs x7, x21, x7
-	sbcs x8, x28, x8
+	sbcs x8, x19, x8
 	sbcs x17, x17, x25
 	sbcs x23, x2, x23
 	sbcs x6, x6, x13
@@ -1654,20 +1655,20 @@ vg_p384_plain_double:
 	adds x2, x11, x13
 	adcs x25, x27, x3
 	adcs x11, x11, x1
-	adcs x28, x10, x24
+	adcs x19, x10, x24
 	sub x10, x1, x10
 	subs x27, x27, x13
 	sbcs x3, x2, x3
 	sbcs x25, x25, x10
 	sbcs x11, x11, x24
-	sbcs x28, x28, x24
+	sbcs x19, x19, x24
 	adds x27, x7, x27
 	adcs x8, x8, x3
 	adcs x25, x17, x25
 	adcs x11, x23, x11
-	adcs x6, x6, x28
+	adcs x6, x6, x19
 	adcs x4, x4, x24
-	adc x28, x24, x24
+	adc x19, x24, x24
 	movn x23, #0, lsl #0
 	lsr x17, x23, #32
 	lsl x3, x23, #32
@@ -1679,8 +1680,8 @@ vg_p384_plain_double:
 	sbcs x11, x23, x11
 	sbcs x6, x23, x6
 	sbcs x23, x23, x4
-	sbc x24, x24, x28
-	lsr x28, x10, #32
+	sbc x24, x24, x19
+	lsr x19, x10, #32
 	lsl x4, x10, #32
 	add x7, x10, x10
 	lsr x3, x24, #32
@@ -1877,24 +1878,25 @@ vg_p384_plain_double:
 	adcs x2, x2, x20
 	adcs x21, x21, x24
 	adc x20, x24, x24
-	subs x28, x17, x28
+	subs x19, x17, x19
 	sbcs x4, x16, x4
 	sbcs x7, x26, x7
 	sbcs x23, x22, x10
 	sbcs x5, x2, x10
 	sbcs x10, x21, x10
 	sbcs x20, x20, x24
-	csel x28, x28, x17, hs
+	csel x19, x19, x17, hs
 	csel x16, x4, x16, hs
 	csel x26, x7, x26, hs
 	csel x22, x23, x22, hs
 	csel x5, x5, x2, hs
 	csel x21, x10, x21, hs
-	str x28, [x0, #48]
+	str x19, [x0, #48]
 	str x16, [x0, #56]
 	str x26, [x0, #64]
 	str x22, [x0, #72]
 	str x5, [x0, #80]
 	str x21, [x0, #88]
+	umov x19, v22.d[1]
 	ret
 	.p2align 6

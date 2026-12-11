@@ -362,20 +362,20 @@ theorem inner_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog is
     {u : State} (hg : u.gpr = (allocState 48 s₀).gpr) (hr : u.rd = s₀.rd) (hw : u.wr = (allocState 48 s₀).wr)
     (hf : Frame [⟨(allocState 48 s₀).gpr .rsp, 48⟩] s₀.mem u.mem)
     (saved : Saved u.mem ((allocState 48 s₀).gpr .rsp) s₀.gpr spillSlots) (hy : FnSyms N (refillContext h) u) :
-    WP isa (.frame (.alloc 32) (.frame (.alloc Impl.Dsa.X86_64.Generation.Refill.frameBytes)
+    WP isa (.frame (.subRsp 32) (.frame (.subRsp Impl.Dsa.X86_64.Generation.Refill.frameBytes)
         (Impl.Dsa.X86_64.Generation.Refill.body G1 G256 check power prime pBytes qBytes)
-        (.free Impl.Dsa.X86_64.Generation.Refill.frameBytes)) (.free 32)) u fun t =>
+        (.addRsp Impl.Dsa.X86_64.Generation.Refill.frameBytes)) (.addRsp 32)) u fun t =>
       RefillRes h t ∧ Saved t.mem ((allocState 48 s₀).gpr .rsp) s₀.gpr spillSlots ∧
       t.gpr .rsp = u.gpr .rsp ∧ t.rd = u.rd ∧ t.wr = u.wr := by
   have lower : 568 ≤ (s₀.gpr .rsp).toNat := h.stackLower
   have ursp : u.gpr .rsp = s₀.gpr .rsp - BitVec.ofNat 64 48 := by rw [hg]; rfl
   have u48 : (u.gpr .rsp).toNat = (s₀.gpr .rsp).toNat - 48 := by rw [ursp, toNat_sub_k (by omega_using [lower])]
   have r1 : 32 ≤ (u.gpr .rsp).toNat := by omega_using [lower, u48]
-  apply alloc_frame_ok (by decide) r1
+  apply sub_frame_ok (by decide) r1
   have r2 : 296 ≤ ((allocState 32 u).gpr .rsp).toNat := by
     change 296 ≤ (u.gpr .rsp - BitVec.ofNat 64 32).toNat
     rw [toNat_sub_k (by omega_using [r1])]; omega_using [lower, u48]
-  apply alloc_frame_ok (by decide) r2
+  apply sub_frame_ok (by decide) r2
   have a : RefillAllocated h (allocState 296 (allocState 32 u)) :=
     { rsp := by
         change u.gpr .rsp - BitVec.ofNat 64 32 - BitVec.ofNat 64 296 = _
@@ -391,7 +391,7 @@ theorem inner_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog is
       wr := fun r hr => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (by rw [hw]; exact List.mem_cons_of_mem _ hr))
       rd := hr
       regs := fun r hne => by
-        simp only [allocState, State.setReg, hne, ↓reduceIte, hg]
+        simp only [allocState, State.setReg, State.setFlags, hne, ↓reduceIte, hg]
       mem := by
         change Frame _ s₀.mem u.mem
         rw [show off (low s₀) 520 = (allocState 48 s₀).gpr .rsp from (saved_alloc _).symm]; exact hf }
@@ -424,7 +424,7 @@ theorem inner_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog is
       (Offset.disjoint (low s₀) (Or.inr (by omega_using [hdn])) (by decide) (by omega_using [hdn])) ?_
     rw [savedRegion, show off (low s₀) 520 = (allocState 48 s₀).gpr .rsp from (saved_alloc _).symm]
     exact Offset.sub_base _ (spillSlots_fit p hp)
-  refine ⟨RefillRes.lost h r₁ (by simp [freeState, State.setReg]) fm₂ (low_sub s₀ (by decide)),
+  refine ⟨RefillRes.lost h r₁ (by simp [freeState, State.undefFlags, State.setReg, State.setFlags]) fm₂ (low_sub s₀ (by decide)),
     (saved₀.frame fm₁ (slot (by decide))).frame fm₂ (slot (by decide)),
     freeState_rsp (freeState_rsp sp), rd, freeState_wr (freeState_wr wr)⟩
 
@@ -435,7 +435,7 @@ theorem run_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog isa}
     WP isa (Impl.Dsa.X86_64.Generation.Refill.code G1 G256 check power prime pBytes qBytes) s₀
       fun t => RefillRes h t ∧ (∀ r ∈ calleeSaved, t.gpr r = s₀.gpr r) ∧ t.rd = s₀.rd ∧ t.wr = s₀.wr := by
   unfold Impl.Dsa.X86_64.Generation.Refill.code
-  apply alloc_frame_ok (by decide) (by have hl : 568 ≤ (s₀.gpr .rsp).toNat := h.stackLower; omega_using [hl])
+  apply sub_frame_ok (by decide) (by have hl : 568 ≤ (s₀.gpr .rsp).toNat := h.stackLower; omega_using [hl])
   refine WP.seq (WP.mono_syms (entrySave_ok (s := allocState 48 s₀) (List.mem_cons_self ..)) ?_)
   intro u ⟨hg, hr, hw, saved, hf⟩ yu
   have saved' : Saved u.mem ((allocState 48 s₀).gpr .rsp) s₀.gpr spillSlots := by
@@ -447,7 +447,7 @@ theorem run_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog isa}
     have hn : p.1 ≠ .rsp := by
       simp only [spillSlots, List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-    simp [allocState, State.setReg, hn]
+    simp [allocState, State.setReg, State.setFlags, hn]
   refine WP.seq (WP.mono (inner_ok h hq hA hg hr hw hf saved' ((fnSyms_entry h hN).congr yu)) ?_)
   intro v ⟨result, sv, spv, rdv, wrv⟩
   have vsp : v.gpr .rsp = (allocState 48 s₀).gpr .rsp := by rw [spv, hg]
@@ -458,8 +458,8 @@ theorem run_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog isa}
   intro t ⟨restore, rax, sp, mem, rd, wr⟩
   have tsp : t.gpr .rsp = (allocState 48 s₀).gpr .rsp := by rw [sp, vsp]
   have twr : t.wr = (allocState 48 s₀).wr := wr.trans (wrv.trans hw)
-  refine ⟨tsp, twr, fun m u fm => ⟨RefillRes.lost h (t' := { freeState 48 t with mem := m, unknowns := u })
-    (result.congr h rax mem) (by simp [freeState, State.setReg]) fm (Offset.sub_below _ (by decide) (by decide)), ?_,
+  refine ⟨tsp, twr, fun m u fm => ⟨RefillRes.lost h (t' := { freeState 48 t.undefFlags with mem := m, unknowns := u })
+    (result.congr h rax mem) (by simp [freeState, State.undefFlags, State.setReg, State.setFlags]) fm (Offset.sub_below _ (by decide) (by decide)), ?_,
     rd.trans (rdv.trans hr), freeState_wr twr⟩⟩
   intro r hr
   by_cases hs : r = .rsp
@@ -469,7 +469,7 @@ theorem run_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog isa}
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
       all_goals first | exact False.elim (hs rfl) | decide
     have he := restore r hin
-    simpa only [freeState, State.setReg, hs, ↓reduceIte] using he
+    simpa only [freeState, State.undefFlags, State.setReg, State.setFlags, hs, ↓reduceIte] using he
 
 end
 

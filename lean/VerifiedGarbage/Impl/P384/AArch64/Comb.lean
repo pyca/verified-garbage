@@ -62,7 +62,7 @@ def leave : List Instr := [.addImm .x .x30 .x30 960, .vop (.ins .d2 .v29 1 .x30)
 
 /-- A step that is also a part of the selection, ten entries. -/
 def stepS (s : Step) : Prog isa :=
-  .seq (.block s.ptrs) (.call (s.k.name ++ "_select") (.block (enter ++ Impl.Weave.weave s.k.code (sel .x30 10) ++ leave)))
+  .seq (.block s.ptrs) (.call (s.k.name ++ "_select") (.block (enter ++ Impl.Weave.weave s.k.body (sel .x30 10) ++ s.k.tail ++ leave)))
 
 def stepsS : List (Bool × Step) → Prog isa
   | [] => .block []
@@ -110,7 +110,7 @@ def body : Prog isa :=
   .seq (.block (digit ++ index ++ table ++ start)) <| .seq (stepsS maddS) <|
   .block (take ++ ([.ldr .x .x3 .x0 DG] : List Instr) ++ index ++ zero ++ finish ++ next)
 
-def one : List Instr := [.movz .x .x1 1 0, .movz .x .x2 0 0, at_ PO 2, .stp .x1 .x2 PO 0, .stp .x2 .x2 PO 16, .stp .x2 .x2 PO 32, .stp .x1 .x2 PO 48, .stp .x2 .x2 PO 64, .stp .x2 .x2 PO 80]
+def one : List Instr := [.movz .x .x1 1 0, .movz .x .x2 0 0, at_ PA 2, .stp .x1 .x2 PA 0, .stp .x2 .x2 PA 16, .stp .x2 .x2 PA 32, .stp .x1 .x2 PA 48, .stp .x2 .x2 PA 64, .stp .x2 .x2 PA 80]
 
 /-- `k G` for the scalar `k` in slot 10 and the order in slot 11: projective coordinates in slots 0 to 2. -/
 def mult : Prog isa :=

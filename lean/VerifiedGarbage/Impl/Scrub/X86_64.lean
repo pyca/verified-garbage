@@ -20,7 +20,7 @@ where its Rust caller cannot clear it (`X86_64.NoResidue`):
   see "MCDT" in `TCB/X86_64/Isa.lean`);
 * the stack below the stack pointer, within its `cs.sum` bytes (the stack
   `c`'s frames and calls use), in nested frames of the sizes `cs` (each
-  less than a page, as `alloc` requires): the granules (16 bytes of `xmm0`,
+  less than a page, as `subRsp` requires): the granules (16 bytes of `xmm0`,
   or 32 of `ymm0` for two, in a loop where there are many in a row (`chunk`),
   or the 8 bytes of `r11` at the bottom of a frame whose size is not a
   multiple of 16) at the offsets `ks` from the bottom, each frame from its
@@ -81,11 +81,11 @@ MCDT affects (`ci/check_mcdt.py`), so this is that sequence, around none:
 (`and`, `or`); the prologue loads
 `0x1FBF`; and the epilogue loads the saved value. -/
 def mxFix : VecLevel → Prog isa
-  | .evex => .frame (.alloc 16) (.block [.stmxcsr { base := .rsp }, .mov32 .r11 (.mem { base := .rsp }),
+  | .evex => .frame (.subRsp 16) (.block [.stmxcsr { base := .rsp }, .mov32 .r11 (.mem { base := .rsp }),
       .alu32 .and .r11 (.imm 0xFFC0), .alu32 .or .r11 (.imm 0x3F), .store32 { base := .rsp } .r11,
       .mov32 .r11 (.imm 0x1FBF), .store32 { base := .rsp, disp := 4 } .r11,
       .ldmxcsr { base := .rsp, disp := 4 }, .lfence, .lfence, .ldmxcsr { base := .rsp },
-      .alu32 .xor .r11 (.reg .r11)]) (.free 16)
+      .alu32 .xor .r11 (.reg .r11)]) (.addRsp 16)
   | _ => .block []
 
 def clearVec (v : VecLevel) : List Instr := xregs.map (zeroX v)
@@ -201,7 +201,7 @@ def chunk (lp w : Bool) (ks : List Nat) (off b : Nat) : Prog isa :=
 sizes `cs`, with loops (`chunk`) if `lp`. -/
 def wipe (lp w : Bool) (ks : List Nat) : List Nat → Prog isa
   | [] => .block []
-  | b :: bs => .frame (.alloc b) (.seq (chunk lp w ks bs.sum b) (wipe lp w ks bs)) (.free b)
+  | b :: bs => .frame (.subRsp b) (.seq (chunk lp w ks bs.sum b) (wipe lp w ks bs)) (.addRsp b)
 
 /-- Chunks of at most 4080 bytes (`fuel` of them at most) summing to `n`. -/
 def chunksAux : Nat → Nat → List Nat

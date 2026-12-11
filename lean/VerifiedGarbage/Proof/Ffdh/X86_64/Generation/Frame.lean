@@ -14,11 +14,12 @@ namespace VG.Proof.Ffdh.X86_64.Generation
 open VG VG.X86_64
 
 def allocated (bytes : Nat) (s : State) : State :=
-  { s.setReg .rsp (s.gpr .rsp - BitVec.ofNat 64 bytes) with
+  { (s.setFlags none none none none).setReg .rsp (s.gpr .rsp - BitVec.ofNat 64 bytes) with
     wr := ⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr }
 
 def freed (bytes : Nat) (s : State) : State :=
-  { s.setReg .rsp (s.gpr .rsp + BitVec.ofNat 64 bytes) with wr := s.wr.tail }
+  { (s.setFlags none none none none).setReg .rsp (s.gpr .rsp + BitVec.ofNat 64 bytes) with
+    wr := s.wr.tail }
 
 theorem allocated_rsp (bytes : Nat) (s : State) :
     (allocated bytes s).gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 bytes := rfl
@@ -36,7 +37,7 @@ theorem freed_reg (bytes : Nat) (s : State) (r : Reg) (hr : r ≠ .rsp) :
 
 theorem freed_mem (bytes : Nat) (s : State) : (freed bytes s).mem = s.mem := rfl
 
-/-- A private frame of `bytes` bytes (`alloc_frame_ok`): the postcondition
+/-- A private frame of `bytes` bytes (`sub_frame_ok`): the postcondition
 holds whatever the frame's bytes hold once released, and whatever the
 unknowns. -/
 theorem frame_alloc {bytes : Nat} {s : State} {body : Prog isa} {Q : State → Prop}
@@ -47,11 +48,11 @@ theorem frame_alloc {bytes : Nat} {s : State} {body : Prog isa} {Q : State → P
       t.wr = (allocated bytes s).wr ∧ ∀ m u,
         Frame [⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩] t.mem m →
         Q { freed bytes t with mem := m, unknowns := u }) :
-    WP isa (.frame (.alloc bytes) body (.free bytes)) s Q :=
-  alloc_frame_ok ⟨hpos, hsmall, halign⟩ hroom hbody
+    WP isa (.frame (.subRsp bytes) body (.addRsp bytes)) s Q :=
+  sub_frame_ok ⟨hpos, hsmall, halign⟩ hroom hbody
 
 private theorem allocated_some {bytes : Nat} {s t : State}
-    (h : isa.push (.alloc bytes) s = some t) : t = allocated bytes s := by
+    (h : isa.push (.subRsp bytes) s = some t) : t = allocated bytes s := by
   simp only [isa, push] at h
   split at h <;> cases h
   rfl
@@ -59,7 +60,7 @@ private theorem allocated_some {bytes : Nat} {s t : State}
 theorem frame_alloc_ct {bytes : Nat} {P : State → State → Prop} {body : Prog isa}
     (hb : RelCT isa (fun a b => ∃ s t, P s t ∧ a = allocated bytes s ∧ b = allocated bytes t)
       body (fun _ _ => True)) :
-    RelCT isa P (.frame (.alloc bytes) body (.free bytes)) (fun _ _ => True) := by
+    RelCT isa P (.frame (.subRsp bytes) body (.addRsp bytes)) (fun _ _ => True) := by
   intro s₁ s₂ tr₁ tr₂ t₁ t₂ hp e₁ e₂
   cases e₁ with
   | frame p₁ b₁ q₁ =>

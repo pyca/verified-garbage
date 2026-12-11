@@ -46,7 +46,7 @@ vg_poly1305_init:
 	.p2align 6
 
 vg_poly1305_finalize:
-	lea rsp, [rsp-136]
+	sub rsp, 136
 	mov rcx, rsp
 	add rcx, 8
 	mov rcx, rdx
@@ -148,7 +148,7 @@ vg_poly1305_finalize:
 	mov r13, QWORD PTR [rdi+96]
 	mov r14, QWORD PTR [rdi+104]
 	mov r15, QWORD PTR [rdi+112]
-	lea rsp, [rsp+136]
+	add rsp, 136
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -165,10 +165,10 @@ vg_poly1305_finalize:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-128]
-	lea rsp, [rsp+128]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	add rsp, -128
+	sub rsp, -128
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -182,7 +182,7 @@ vg_poly1305_finalize:
 	.p2align 6
 
 vg_poly1305_update_ifma:
-	lea rsp, [rsp-136]
+	sub rsp, 136
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8], rbx
@@ -334,7 +334,7 @@ vg_poly1305_update_ifma:
 	mov r13, QWORD PTR [r15+24]
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
-	lea rsp, [rsp+136]
+	add rsp, 136
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -351,10 +351,10 @@ vg_poly1305_update_ifma:
 	vpxor xmm13, xmm13, xmm13
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-152]
-	lea rsp, [rsp+152]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 152
+	add rsp, 152
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -368,7 +368,7 @@ vg_poly1305_update_ifma:
 	.p2align 6
 
 vg_poly1305_update_avx512:
-	lea rsp, [rsp-136]
+	sub rsp, 136
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8], rbx
@@ -520,7 +520,7 @@ vg_poly1305_update_avx512:
 	mov r13, QWORD PTR [r15+24]
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
-	lea rsp, [rsp+136]
+	add rsp, 136
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -537,10 +537,10 @@ vg_poly1305_update_avx512:
 	vpxor xmm13, xmm13, xmm13
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-152]
-	lea rsp, [rsp+152]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 152
+	add rsp, 152
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -554,7 +554,7 @@ vg_poly1305_update_avx512:
 	.p2align 6
 
 vg_poly1305_update_avx2:
-	lea rsp, [rsp-136]
+	sub rsp, 136
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8], rbx
@@ -706,7 +706,7 @@ vg_poly1305_update_avx2:
 	mov r13, QWORD PTR [r15+24]
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
-	lea rsp, [rsp+136]
+	add rsp, 136
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -723,10 +723,10 @@ vg_poly1305_update_avx2:
 	vpxor xmm13, xmm13, xmm13
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-152]
-	lea rsp, [rsp+152]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 152
+	add rsp, 152
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -740,7 +740,7 @@ vg_poly1305_update_avx2:
 	.p2align 6
 
 vg_poly1305_update:
-	lea rsp, [rsp-136]
+	sub rsp, 136
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8], rbx
@@ -892,7 +892,7 @@ vg_poly1305_update:
 	mov r13, QWORD PTR [r15+24]
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
-	lea rsp, [rsp+136]
+	add rsp, 136
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -909,10 +909,10 @@ vg_poly1305_update:
 	pxor xmm13, xmm13
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
-	lea rsp, [rsp-8]
-	lea rsp, [rsp-152]
-	lea rsp, [rsp+152]
-	lea rsp, [rsp+8]
+	sub rsp, 8
+	sub rsp, 152
+	add rsp, 152
+	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx

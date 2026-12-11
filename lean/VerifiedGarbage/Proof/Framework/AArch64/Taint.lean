@@ -64,7 +64,7 @@ def stepFn : Instr → Step
   | .adrSym d _ => ⟨fun τ => some (set τ d false)⟩
   | .madd _ d n m a => ⟨fun τ => some (set τ d (pub τ n && pub τ m && pub τ a))⟩
   | .umaddl d n m a => ⟨fun τ => some (set τ d (pub τ n && pub τ m && pub τ a))⟩
-  | .addImm _ d n _ | .subImm _ d n _ | .ror _ d n _ | .lsr _ d n _ | .lsl _ d n _ | .rev32 d n
+  | .addImm _ d n _ | .subImm _ d n _ | .andImm d n _ _ _ | .ror _ d n _ | .lsr _ d n _ | .lsl _ d n _ | .rev32 d n
   | .rev d n | .clz _ d n | .rbit _ d n => ⟨fun τ => some (set τ d (pub τ n))⟩
   | .addSp d _ | .movz _ d _ _ | .movn _ d _ _ => ⟨fun τ => some (set τ d true)⟩
   | .movk _ d _ _ => ⟨fun τ => some (set τ d (pub τ d))⟩
@@ -94,7 +94,7 @@ def stepFn : Instr → Step
   | .barrier _ => ⟨fun τ => some τ⟩
   -- Frames are analysed by the `push` and `pop` hooks (`Taint.push`,
   -- `Taint.pop`), not here.
-  | .push .. | .pop .. | .alloc _ | .free _ => ⟨fun _ => none⟩
+  | .push .. | .pop .. | .pushPair .. | .popPair .. | .alloc _ | .free _ => ⟨fun _ => none⟩
 
 /-- Apply the preclassified instruction to the incoming taint. -/
 def step (τ : T) (i : Instr) : Option T := (stepFn i).run τ
@@ -170,7 +170,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     (hs : step τ i = some τ') (e₁ : exec i s₁ = some s₁') (e₂ : exec i s₂ = some s₂') :
     addrs i s₁ = addrs i s₂ ∧ Agree τ' s₁' s₂' := by
   cases i with
-  | push | pop | alloc | free | blr => simp only [step, stepFn, reduceCtorEq] at hs
+  | push | pop | pushPair | popPair | alloc | free | blr => simp only [step, stepFn, reduceCtorEq] at hs
   | add sz d n m =>
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
@@ -261,6 +261,12 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write sz d fun hp => by rw [ha.read hp]⟩
+  | andImm d n bitN immr imms =>
+    obtain rfl := Option.some.inj hs
+    obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
+    obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
+    obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
+    exact ⟨rfl, ha.write .x d fun hp => by rw [ha.read hp]⟩
   | subImm sz d n imm =>
     obtain rfl := Option.some.inj hs
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
@@ -476,12 +482,13 @@ theorem cond_sound {τ : T} {c : Cond} {s₁ s₂ : State} (ha : Agree τ s₁ s
 
 /-- A frame's push stores to memory, which is secret. -/
 def push (τ : T) : Instr → Option T
-  | .push _ | .alloc _ => some τ
+  | .push _ | .pushPair .. | .alloc _ => some τ
   | _ => none
 
 /-- A frame's pop loads a secret. -/
 def pop (τ : T) : Instr → Option T
   | .pop r => some (τ.erase r)
+  | .popPair t1 t2 _ => some ((τ.erase t1).erase t2)
   | .free _ => some τ
   | _ => none
 
@@ -496,6 +503,7 @@ theorem push_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (h :
     split at e₂ <;> [skip; cases e₂]
     cases e₁; cases e₂
   case push => exact ⟨by simp [addrs, h.1], by simp [h.1], h.2⟩
+  case pushPair => exact ⟨by simp [addrs, h.1], by simp [h.1], h.2⟩
   case alloc => exact ⟨rfl, by simp [h.1], h.2⟩
 
 theorem pop_sound {τ τ' : T} {j : Instr} {a₁ a₂ b₁ b₂ c₁ c₂ : State} (h : Agree τ b₁ b₂)
@@ -512,6 +520,10 @@ theorem pop_sound {τ τ' : T} {j : Instr} {a₁ a₂ b₁ b₂ c₁ c₂ : Stat
     refine ⟨by simp [addrs, h.1], by simp [h.1], fun r' hr' => ?_⟩
     simp only [RegSet.mem_erase] at hr'
     simp [State.write, hr'.1, h.2 r' hr'.2]
+  case popPair t1 t2 bytes =>
+    refine ⟨by simp [addrs, h.1], by simp [h.1], fun r' hr' => ?_⟩
+    simp only [RegSet.mem_erase] at hr'
+    simp [State.write, hr'.1, hr'.2.1, h.2 r' hr'.2.2]
   case free bytes => exact ⟨rfl, by simp [h.1], h.2⟩
 
 end VG.AArch64.Taint
