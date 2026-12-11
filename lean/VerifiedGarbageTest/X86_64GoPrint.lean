@@ -1,0 +1,93 @@
+module
+
+import VerifiedGarbage.TCB.X86_64.Go.Emit
+meta import VerifiedGarbage.TCB.X86_64.Go.Emit
+
+/-!
+# Golden tests for the x86-64 Go printer and emitter
+
+What the Go printer writes of the model's instructions
+(`TCB/X86_64/Go/Print.lean`), and the stubs Go calls the verified functions
+through (`TCB/X86_64/Go/Emit.lean`, "Stubs"; `TCB/Go.lean`): where they load each argument
+from, and Intel's sequence around the call, which nothing else checks.
+-/
+
+namespace VG.Test.X86_64Go
+
+open VG VG.X86_64 VG.Go
+
+/-- An instruction's lines as Go text. -/
+def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.goLine
+
+-- A straight-line instruction is the bytes of the model's encoding, which
+-- Go's assembler copies, with its text as a comment.
+#guard go (.mov .rax (.reg .rbx)) = ["BYTE $0x48; BYTE $0x89; BYTE $0xd8\t// mov rax, rbx"]
+#guard go .lfence = ["BYTE $0x0f; BYTE $0xae; BYTE $0xe8\t// lfence"]
+-- The frames, which Go's assembler must see to track the stack pointer.
+#guard go (.subRsp 64) = ["ADJSP $64"]
+#guard go (.addRsp 64) = ["ADJSP $-64"]
+#guard go (.push [.rbx, .r12]) = ["PUSHQ BX", "PUSHQ R12"]
+#guard go (.pop .rbx 2) = ["POPQ BX", "POPQ BX"]
+-- A call through a register is refused.
+#guard (X86_64Go.printer.unencodable (.callr .rax)).isSome
+#guard (X86_64Go.printer.unencodable (.mov .rax (.reg .rbx))).isNone
+
+-- A stub that runs `vg_mcdt_enter`: MXCSR saved before anything, the
+-- arguments from Go's argument frame in the System V registers, in order (a
+-- 32-bit one with `MOVL`), `LFENCE` before the saved MXCSR is loaded again,
+-- and the result after the arguments: a slice's pointer and length, not its
+-- capacity, which is a word of the frame all the same; before it, the features
+-- it requires.
+#guard X86_64Go.arch.stubAsm "vg_f" "out *[48]byte, n uint32, p []byte"
+    [⟨"out", 8, true⟩, ⟨"n", 4, true⟩, ⟨"p_base", 8, true⟩, ⟨"p_len", 8, true⟩, ⟨"p_cap", 8, false⟩]
+    ["avx2", "sse4.1"]
+    (some "vg_mcdt_enter") =
+  "\n// func vgF(out *[48]byte, n uint32, p []byte) (ret uint32, ok bool)\n\
+   // Requires: AVX2, SSE41\n\
+   TEXT ·vgF(SB), NOSPLIT, $8-45\n\
+   \tSTMXCSR 0(SP)\n\
+   \tCALL vg_mcdt_enter<>(SB)\n\
+   \tCMPL AX, $1\n\
+   \tJNE mode_failed\n\
+   \tMOVQ out+0(FP), DI\n\
+   \tMOVL n+8(FP), SI\n\
+   \tMOVQ p_base+16(FP), DX\n\
+   \tMOVQ p_len+24(FP), CX\n\
+   \tCALL vg_f<>(SB)\n\
+   \tLFENCE\n\
+   \tLDMXCSR 0(SP)\n\
+   \tMOVL AX, ret+40(FP)\n\
+   \tMOVB $1, ok+44(FP)\n\
+   \tRET\n\
+   mode_failed:\n\
+   \tLDMXCSR 0(SP)\n\
+   \tMOVL $0, ret+40(FP)\n\
+   \tMOVB $0, ok+44(FP)\n\
+   \tRET\n"
+
+-- One that does not still saves MXCSR, and restores it after `LFENCE`: the
+-- function's own code may have changed its status flags.
+#guard X86_64Go.arch.stubAsm "vg_g" "a *[66]byte" [⟨"a", 8, true⟩] [] none =
+  "\n// func vgG(a *[66]byte) (ret uint32, ok bool)\n\
+   TEXT ·vgG(SB), NOSPLIT, $8-13\n\
+   \tSTMXCSR 0(SP)\n\
+   \tMOVQ a+0(FP), DI\n\
+   \tCALL vg_g<>(SB)\n\
+   \tLFENCE\n\
+   \tLDMXCSR 0(SP)\n\
+   \tMOVL AX, ret+8(FP)\n\
+   \tMOVB $1, ok+12(FP)\n\
+   \tRET\n"
+
+-- Names as Go writes them: initialisms in capitals, and the variable of an
+-- implementation's name, one for the package.
+#guard Go.goName "vg_ecdh_p384_ifma" = "vgECDHP384IFMA"
+#guard Go.goName "vg_ec_p521_public_key_auto" = "vgECP521PublicKeyAuto"
+#guard X86_64Go.arch.featureVar "sse4.1" = "vgX86HasSSE41"
+
+-- A slice is a Go slice, whose length is named as `vet` names it.
+#guard (Go.paramOf ("digest", .slice false .u8 "digest_len")).toOption ==
+  some ⟨"digest", "[]byte", [⟨"digest_base", 8, true⟩, ⟨"digest_len", 8, true⟩, ⟨"digest_cap", 8, false⟩]⟩
+#guard (Go.paramOf ("digest", .slice false .u8 "n")).toOption == none
+
+end VG.Test.X86_64Go
