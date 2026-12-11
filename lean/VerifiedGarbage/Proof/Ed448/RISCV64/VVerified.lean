@@ -882,7 +882,7 @@ namespace VG.Proof.Ed448.RISCV64
 open VG VG.RISCV64 VG.Impl.Ed448.RISCV64 VG.Proof.X448.RISCV64
 open VG.Proof.X25519.RISCV64 (Ctx)
 open VG.Impl.X448.RISCV64 (R Z2)
-open VG.Impl.X448.RISCV64.R64 (T6)
+open VG.Impl.X448.RISCV64.R64 (T0 T6)
 open VG.Spec.X448 (P Fe)
 
 /-- The exponent `(p - 3) / 4`. -/
@@ -905,10 +905,13 @@ theorem rootQ_ok {qs : List Nat} (hq : R64.Sep8 R qs = true) (hZ : Z2 ∈ qs)
   unfold root
   refine WP.seq (WP.mono (R64.chain223Call_ok hfR (by simp) hZf hfT hC) fun s1 h1 => ?_)
   obtain ⟨f6, _⟩ := R64.temps_get hfT (t := T6) (by decide)
-  refine WP.seq (WP.mono (R64.sqnP (z := v Z2) (ea := 2 ^ 223 - 1) (by decide) (by decide) (by sep8)
-    (by decide) (by simp) (by look) h1) fun s2 h2 => ?_)
-  refine WP.mono (R64.opMulP (z := v Z2) (ea := (2 ^ 223 - 1) * 2 ^ 223) (eb := 2 ^ 222 - 1) (ee := RE)
-    (by sep8) (by decide) (by simp) (by simp) (by look) (by look) root_exp h2) fun s3 ⟨c3, h3⟩ =>
+  obtain ⟨f0, n0⟩ := R64.temps_get hfT (t := T0) (by decide)
+  refine WP.seq (WP.mono (R64.squareLoopAtP (z := v Z2) (ea := 2 ^ 223 - 1) (by decide) (by decide)
+    (by decide) (by sep8) (by decide) (by simp) (by sep8) (by noT0) (by decide) (by decide) (by look) h1)
+    fun s2 h2 => ?_)
+  refine WP.mono (R64.mulLoopAtP (z := v Z2) (ea := (2 ^ 223 - 1) * 2 ^ 223) (eb := 2 ^ 222 - 1) (ee := RE)
+    (by decide) (by decide) (by decide) (by sep8) (by decide) (by decide) (by decide) (by simp) (by simp)
+    (by sep8) (by noT0) (by look) (by look) root_exp h2) fun s3 ⟨c3, h3⟩ =>
     ⟨h3.stp, h3.ctx, fun q hq' => ?_⟩
   by_cases eR : q = R
   · subst eR
