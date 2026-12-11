@@ -215617,8 +215617,8 @@ TEXT vg_ecdsa_p521_verify_tail<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ 40(DI), R15
 	RET
 
-// func vg_ec_p384_public_key_ifma(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vg_ec_p384_public_key_ifma(SB), NOSPLIT, $8-29
+// func vgEcP384PublicKeyIfma(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+TEXT ·vgEcP384PublicKeyIfma(SB), NOSPLIT, $8-29
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -215637,8 +215637,8 @@ mcdt_failed:
 	MOVB $0, ok+28(FP)
 	RET
 
-// func vg_ec_p384_public_key_avx2(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vg_ec_p384_public_key_avx2(SB), NOSPLIT, $8-29
+// func vgEcP384PublicKeyAvx2(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+TEXT ·vgEcP384PublicKeyAvx2(SB), NOSPLIT, $8-29
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -215657,8 +215657,8 @@ mcdt_failed:
 	MOVB $0, ok+28(FP)
 	RET
 
-// func vg_ec_p384_public_key(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vg_ec_p384_public_key(SB), NOSPLIT, $8-29
+// func vgEcP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+TEXT ·vgEcP384PublicKey(SB), NOSPLIT, $8-29
 	STMXCSR 0(SP)
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
@@ -215669,8 +215669,8 @@ TEXT ·vg_ec_p384_public_key(SB), NOSPLIT, $8-29
 	MOVB $1, ok+28(FP)
 	RET
 
-// func vg_ec_p521_public_key_ifma(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vg_ec_p521_public_key_ifma(SB), NOSPLIT, $8-29
+// func vgEcP521PublicKeyIfma(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+TEXT ·vgEcP521PublicKeyIfma(SB), NOSPLIT, $8-29
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -215689,8 +215689,8 @@ mcdt_failed:
 	MOVB $0, ok+28(FP)
 	RET
 
-// func vg_ec_p521_public_key_avx2(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vg_ec_p521_public_key_avx2(SB), NOSPLIT, $8-29
+// func vgEcP521PublicKeyAvx2(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+TEXT ·vgEcP521PublicKeyAvx2(SB), NOSPLIT, $8-29
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -215709,8 +215709,8 @@ mcdt_failed:
 	MOVB $0, ok+28(FP)
 	RET
 
-// func vg_ec_p521_public_key(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vg_ec_p521_public_key(SB), NOSPLIT, $8-29
+// func vgEcP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+TEXT ·vgEcP521PublicKey(SB), NOSPLIT, $8-29
 	STMXCSR 0(SP)
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
@@ -215721,8 +215721,8 @@ TEXT ·vg_ec_p521_public_key(SB), NOSPLIT, $8-29
 	MOVB $1, ok+28(FP)
 	RET
 
-// func vg_ecdh_p384_ifma(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vg_ecdh_p384_ifma(SB), NOSPLIT, $8-37
+// func vgEcdhP384Ifma(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+TEXT ·vgEcdhP384Ifma(SB), NOSPLIT, $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -215742,8 +215742,8 @@ mcdt_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vg_ecdh_p384_avx2(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vg_ecdh_p384_avx2(SB), NOSPLIT, $8-37
+// func vgEcdhP384Avx2(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+TEXT ·vgEcdhP384Avx2(SB), NOSPLIT, $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -215763,8 +215763,8 @@ mcdt_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vg_ecdh_p384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vg_ecdh_p384(SB), NOSPLIT, $8-37
+// func vgEcdhP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+TEXT ·vgEcdhP384(SB), NOSPLIT, $8-37
 	STMXCSR 0(SP)
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
@@ -215776,8 +215776,8 @@ TEXT ·vg_ecdh_p384(SB), NOSPLIT, $8-37
 	MOVB $1, ok+36(FP)
 	RET
 
-// func vg_ecdh_p521_ifma(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
-TEXT ·vg_ecdh_p521_ifma(SB), NOSPLIT, $8-37
+// func vgEcdhP521Ifma(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+TEXT ·vgEcdhP521Ifma(SB), NOSPLIT, $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -215797,8 +215797,8 @@ mcdt_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vg_ecdh_p521_avx2(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
-TEXT ·vg_ecdh_p521_avx2(SB), NOSPLIT, $8-37
+// func vgEcdhP521Avx2(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+TEXT ·vgEcdhP521Avx2(SB), NOSPLIT, $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -215818,8 +215818,8 @@ mcdt_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vg_ecdh_p521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
-TEXT ·vg_ecdh_p521(SB), NOSPLIT, $8-37
+// func vgEcdhP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+TEXT ·vgEcdhP521(SB), NOSPLIT, $8-37
 	STMXCSR 0(SP)
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
@@ -215831,8 +215831,8 @@ TEXT ·vg_ecdh_p521(SB), NOSPLIT, $8-37
 	MOVB $1, ok+36(FP)
 	RET
 
-// func vg_ecdsa_p384_verify_ifma(public *[97]byte, digest *byte, digest_len uint, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vg_ecdsa_p384_verify_ifma(SB), NOSPLIT, $8-45
+// func vgEcdsaP384VerifyIfma(public *[97]byte, digest *byte, digest_len uint, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+TEXT ·vgEcdsaP384VerifyIfma(SB), NOSPLIT, $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -215853,8 +215853,8 @@ mcdt_failed:
 	MOVB $0, ok+44(FP)
 	RET
 
-// func vg_ecdsa_p384_verify_avx2(public *[97]byte, digest *byte, digest_len uint, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vg_ecdsa_p384_verify_avx2(SB), NOSPLIT, $8-45
+// func vgEcdsaP384VerifyAvx2(public *[97]byte, digest *byte, digest_len uint, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+TEXT ·vgEcdsaP384VerifyAvx2(SB), NOSPLIT, $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -215875,8 +215875,8 @@ mcdt_failed:
 	MOVB $0, ok+44(FP)
 	RET
 
-// func vg_ecdsa_p384_verify(public *[97]byte, digest *byte, digest_len uint, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vg_ecdsa_p384_verify(SB), NOSPLIT, $8-45
+// func vgEcdsaP384Verify(public *[97]byte, digest *byte, digest_len uint, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+TEXT ·vgEcdsaP384Verify(SB), NOSPLIT, $8-45
 	STMXCSR 0(SP)
 	MOVQ public+0(FP), DI
 	MOVQ digest+8(FP), SI
@@ -215889,8 +215889,8 @@ TEXT ·vg_ecdsa_p384_verify(SB), NOSPLIT, $8-45
 	MOVB $1, ok+44(FP)
 	RET
 
-// func vg_ecdsa_p521_verify_ifma(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
-TEXT ·vg_ecdsa_p521_verify_ifma(SB), NOSPLIT, $8-45
+// func vgEcdsaP521VerifyIfma(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+TEXT ·vgEcdsaP521VerifyIfma(SB), NOSPLIT, $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -215911,8 +215911,8 @@ mcdt_failed:
 	MOVB $0, ok+44(FP)
 	RET
 
-// func vg_ecdsa_p521_verify_avx2(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
-TEXT ·vg_ecdsa_p521_verify_avx2(SB), NOSPLIT, $8-45
+// func vgEcdsaP521VerifyAvx2(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+TEXT ·vgEcdsaP521VerifyAvx2(SB), NOSPLIT, $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -215933,8 +215933,8 @@ mcdt_failed:
 	MOVB $0, ok+44(FP)
 	RET
 
-// func vg_ecdsa_p521_verify(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
-TEXT ·vg_ecdsa_p521_verify(SB), NOSPLIT, $8-45
+// func vgEcdsaP521Verify(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+TEXT ·vgEcdsaP521Verify(SB), NOSPLIT, $8-45
 	STMXCSR 0(SP)
 	MOVQ public+0(FP), DI
 	MOVQ digest+8(FP), SI

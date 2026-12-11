@@ -9,617 +9,1025 @@ import (
 	"github.com/pyca/verified-garbage/go/impl"
 )
 
-// P-384 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (48 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 48 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
+// vgEcP384PublicKeyIfma implements P-384 public-key derivation (FIPS 186-5
+// §A.2, SP 800-56A §5.6.1.2): writes the public key Q = dG of the private key d
+// at d (48 bytes, most significant first) to *out, in the uncompressed form of
+// SEC 1 §2.3.3 (04, then x and y in 48 bytes each, most significant first), and
+// returns 1; or, if d is not in [1, n-1], writes zeros and returns 0.
 //
-// Contract: `VG.Spec.EcKey.Instance.publicKeyContract`. Constant time: only the pointers may affect timing, not the private key.
+// Contract: VG.Spec.EcKey.Instance.publicKeyContract. Constant time: only the
+// pointers may affect timing, not the private key.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it, if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default (`VG.Spec.Mcdt.enterApi`); and otherwise ok true and ret what it returns.
-//
-// # Safety
-//
-//   - `out` must be valid for reads and writes of 97 bytes.
-//   - `d` must be valid for reads of 48 bytes.
-//   - `scratch` must be valid for reads and writes of 8192 bytes.
-//   - The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-//   - `out` and `scratch` must not overlap each other or `d` (distinct Go objects never do).
-//   - None of `out`, `d` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-//   - The CPU must support the `avx`, `avx512f`, `avx512vl`, `avx512ifma`, `avx512bw`, `bmi2` and `adx` target features.
-//
-//go:noescape
-func vg_ec_p384_public_key_ifma(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-
-// P-384 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (48 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 48 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
-//
-// Contract: `VG.Spec.EcKey.Instance.publicKeyContract`. Constant time: only the pointers may affect timing, not the private key.
-//
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it, if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default (`VG.Spec.Mcdt.enterApi`); and otherwise ok true and ret what it returns.
+// This is its ABI0 stub, which returns ok false and ret 0, without running it,
+// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
+// default (VG.Spec.Mcdt.enterApi); and otherwise ok true and ret what it
+// returns.
 //
 // # Safety
 //
-//   - `out` must be valid for reads and writes of 97 bytes.
-//   - `d` must be valid for reads of 48 bytes.
-//   - `scratch` must be valid for reads and writes of 8192 bytes.
-//   - The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-//   - `out` and `scratch` must not overlap each other or `d` (distinct Go objects never do).
-//   - None of `out`, `d` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-//   - The CPU must support the `avx` and `avx2` target features.
+//   - out must be valid for reads and writes of 97 bytes.
+//   - d must be valid for reads of 48 bytes.
+//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - The contents of scratch on return are unspecified and may contain
+//     secrets; the caller must destroy them after use.
+//   - out and scratch must not overlap each other or d (distinct Go objects
+//     never do).
+//   - None of out, d and scratch may overlap the return address on the stack or
+//     the 16 bytes of stack below it, or wrap around the end of the address
+//     space (no Go object does).
+//   - The CPU must support the avx, avx512f, avx512vl, avx512ifma, avx512bw,
+//     bmi2 and adx CPU features.
 //
 //go:noescape
-func vg_ec_p384_public_key_avx2(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgEcP384PublicKeyIfma(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 
-// P-384 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (48 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 48 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
+// vgEcP384PublicKeyAvx2 implements P-384 public-key derivation (FIPS 186-5
+// §A.2, SP 800-56A §5.6.1.2): writes the public key Q = dG of the private key d
+// at d (48 bytes, most significant first) to *out, in the uncompressed form of
+// SEC 1 §2.3.3 (04, then x and y in 48 bytes each, most significant first), and
+// returns 1; or, if d is not in [1, n-1], writes zeros and returns 0.
 //
-// Contract: `VG.Spec.EcKey.Instance.publicKeyContract`. Constant time: only the pointers may affect timing, not the private key.
+// Contract: VG.Spec.EcKey.Instance.publicKeyContract. Constant time: only the
+// pointers may affect timing, not the private key.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
+//
+// This is its ABI0 stub, which returns ok false and ret 0, without running it,
+// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
+// default (VG.Spec.Mcdt.enterApi); and otherwise ok true and ret what it
+// returns.
+//
+// # Safety
+//
+//   - out must be valid for reads and writes of 97 bytes.
+//   - d must be valid for reads of 48 bytes.
+//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - The contents of scratch on return are unspecified and may contain
+//     secrets; the caller must destroy them after use.
+//   - out and scratch must not overlap each other or d (distinct Go objects
+//     never do).
+//   - None of out, d and scratch may overlap the return address on the stack or
+//     the 16 bytes of stack below it, or wrap around the end of the address
+//     space (no Go object does).
+//   - The CPU must support the avx and avx2 CPU features.
+//
+//go:noescape
+func vgEcP384PublicKeyAvx2(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+
+// vgEcP384PublicKey implements P-384 public-key derivation (FIPS 186-5 §A.2, SP
+// 800-56A §5.6.1.2): writes the public key Q = dG of the private key d at d (48
+// bytes, most significant first) to *out, in the uncompressed form of SEC 1
+// §2.3.3 (04, then x and y in 48 bytes each, most significant first), and
+// returns 1; or, if d is not in [1, n-1], writes zeros and returns 0.
+//
+// Contract: VG.Spec.EcKey.Instance.publicKeyContract. Constant time: only the
+// pointers may affect timing, not the private key.
+//
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
 // This is its ABI0 stub, which returns ok true and ret what it returns.
 //
 // # Safety
 //
-//   - `out` must be valid for reads and writes of 97 bytes.
-//   - `d` must be valid for reads of 48 bytes.
-//   - `scratch` must be valid for reads and writes of 8192 bytes.
-//   - The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-//   - `out` and `scratch` must not overlap each other or `d` (distinct Go objects never do).
-//   - None of `out`, `d` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Go object does).
+//   - out must be valid for reads and writes of 97 bytes.
+//   - d must be valid for reads of 48 bytes.
+//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - The contents of scratch on return are unspecified and may contain
+//     secrets; the caller must destroy them after use.
+//   - out and scratch must not overlap each other or d (distinct Go objects
+//     never do).
+//   - None of out, d and scratch may overlap the return address on the stack or
+//     the 16 bytes of stack below it, or wrap around the end of the address
+//     space (no Go object does).
 //
 //go:noescape
-func vg_ec_p384_public_key(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgEcP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 
-// P-521 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (66 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
+// vgEcP521PublicKeyIfma implements P-521 public-key derivation (FIPS 186-5
+// §A.2, SP 800-56A §5.6.1.2): writes the public key Q = dG of the private key d
+// at d (66 bytes, most significant first) to *out, in the uncompressed form of
+// SEC 1 §2.3.3 (04, then x and y in 66 bytes each, most significant first), and
+// returns 1; or, if d is not in [1, n-1], writes zeros and returns 0.
 //
-// Contract: `VG.Spec.EcKey.Instance.publicKeyContract`. Constant time: only the pointers may affect timing, not the private key.
+// Contract: VG.Spec.EcKey.Instance.publicKeyContract. Constant time: only the
+// pointers may affect timing, not the private key.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it, if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default (`VG.Spec.Mcdt.enterApi`); and otherwise ok true and ret what it returns.
+// This is its ABI0 stub, which returns ok false and ret 0, without running it,
+// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
+// default (VG.Spec.Mcdt.enterApi); and otherwise ok true and ret what it
+// returns.
 //
 // # Safety
 //
-//   - `out` must be valid for reads and writes of 133 bytes.
-//   - `d` must be valid for reads of 66 bytes.
-//   - `scratch` must be valid for reads and writes of 8192 bytes.
-//   - The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-//   - `out` and `scratch` must not overlap each other or `d` (distinct Go objects never do).
-//   - None of `out`, `d` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-//   - The CPU must support the `avx`, `avx512f`, `avx512vl`, `avx512ifma`, `bmi2` and `adx` target features.
+//   - out must be valid for reads and writes of 133 bytes.
+//   - d must be valid for reads of 66 bytes.
+//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - The contents of scratch on return are unspecified and may contain
+//     secrets; the caller must destroy them after use.
+//   - out and scratch must not overlap each other or d (distinct Go objects
+//     never do).
+//   - None of out, d and scratch may overlap the return address on the stack or
+//     the 16 bytes of stack below it, or wrap around the end of the address
+//     space (no Go object does).
+//   - The CPU must support the avx, avx512f, avx512vl, avx512ifma, bmi2 and adx
+//     CPU features.
 //
 //go:noescape
-func vg_ec_p521_public_key_ifma(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgEcP521PublicKeyIfma(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 
-// P-521 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (66 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
+// vgEcP521PublicKeyAvx2 implements P-521 public-key derivation (FIPS 186-5
+// §A.2, SP 800-56A §5.6.1.2): writes the public key Q = dG of the private key d
+// at d (66 bytes, most significant first) to *out, in the uncompressed form of
+// SEC 1 §2.3.3 (04, then x and y in 66 bytes each, most significant first), and
+// returns 1; or, if d is not in [1, n-1], writes zeros and returns 0.
 //
-// Contract: `VG.Spec.EcKey.Instance.publicKeyContract`. Constant time: only the pointers may affect timing, not the private key.
+// Contract: VG.Spec.EcKey.Instance.publicKeyContract. Constant time: only the
+// pointers may affect timing, not the private key.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it, if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default (`VG.Spec.Mcdt.enterApi`); and otherwise ok true and ret what it returns.
+// This is its ABI0 stub, which returns ok false and ret 0, without running it,
+// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
+// default (VG.Spec.Mcdt.enterApi); and otherwise ok true and ret what it
+// returns.
 //
 // # Safety
 //
-//   - `out` must be valid for reads and writes of 133 bytes.
-//   - `d` must be valid for reads of 66 bytes.
-//   - `scratch` must be valid for reads and writes of 8192 bytes.
-//   - The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-//   - `out` and `scratch` must not overlap each other or `d` (distinct Go objects never do).
-//   - None of `out`, `d` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-//   - The CPU must support the `avx` and `avx2` target features.
+//   - out must be valid for reads and writes of 133 bytes.
+//   - d must be valid for reads of 66 bytes.
+//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - The contents of scratch on return are unspecified and may contain
+//     secrets; the caller must destroy them after use.
+//   - out and scratch must not overlap each other or d (distinct Go objects
+//     never do).
+//   - None of out, d and scratch may overlap the return address on the stack or
+//     the 16 bytes of stack below it, or wrap around the end of the address
+//     space (no Go object does).
+//   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vg_ec_p521_public_key_avx2(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgEcP521PublicKeyAvx2(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 
-// P-521 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (66 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
+// vgEcP521PublicKey implements P-521 public-key derivation (FIPS 186-5 §A.2, SP
+// 800-56A §5.6.1.2): writes the public key Q = dG of the private key d at d (66
+// bytes, most significant first) to *out, in the uncompressed form of SEC 1
+// §2.3.3 (04, then x and y in 66 bytes each, most significant first), and
+// returns 1; or, if d is not in [1, n-1], writes zeros and returns 0.
 //
-// Contract: `VG.Spec.EcKey.Instance.publicKeyContract`. Constant time: only the pointers may affect timing, not the private key.
+// Contract: VG.Spec.EcKey.Instance.publicKeyContract. Constant time: only the
+// pointers may affect timing, not the private key.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
 // This is its ABI0 stub, which returns ok true and ret what it returns.
 //
 // # Safety
 //
-//   - `out` must be valid for reads and writes of 133 bytes.
-//   - `d` must be valid for reads of 66 bytes.
-//   - `scratch` must be valid for reads and writes of 8192 bytes.
-//   - The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-//   - `out` and `scratch` must not overlap each other or `d` (distinct Go objects never do).
-//   - None of `out`, `d` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Go object does).
+//   - out must be valid for reads and writes of 133 bytes.
+//   - d must be valid for reads of 66 bytes.
+//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - The contents of scratch on return are unspecified and may contain
+//     secrets; the caller must destroy them after use.
+//   - out and scratch must not overlap each other or d (distinct Go objects
+//     never do).
+//   - None of out, d and scratch may overlap the return address on the stack or
+//     the 16 bytes of stack below it, or wrap around the end of the address
+//     space (no Go object does).
 //
 //go:noescape
-func vg_ec_p521_public_key(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgEcP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 
-// ECDH over P-384 (the ECC CDH primitive of SP 800-56A §5.7.1.2): validates the peer's public key at `peer` (SP 800-56A §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, `04` then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve), and writes the x-coordinate of `dQ` (48 bytes, most significant first) for the private key `d` at `d` (48 bytes, most significant first) to `*out`, and returns 1; or writes zeros and returns 0 if `peer` is not a valid public key, `d` is not in `[1, n-1]`, or `dQ` is the point at infinity.
+// vgEcdhP384Ifma implements ECDH over P-384 (the ECC CDH primitive of SP
+// 800-56A §5.7.1.2): validates the peer's public key at peer (SP 800-56A
+// §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, 04 then x and y in 48
+// bytes each, most significant first, both below p, on the curve), and writes
+// the x-coordinate of dQ (48 bytes, most significant first) for the private key
+// d at d (48 bytes, most significant first) to *out, and returns 1; or writes
+// zeros and returns 0 if peer is not a valid public key, d is not in [1, n-1],
+// or dQ is the point at infinity.
 //
-// Contract: `VG.Spec.Ecdh.Instance.exchangeContract`. Constant time but for the peer's public key: timing may depend on the pointers and the contents of `peer`, not on the private key.
+// Contract: VG.Spec.Ecdh.Instance.exchangeContract. Constant time but for the
+// peer's public key: timing may depend on the pointers and the contents of
+// peer, not on the private key.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it, if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default (`VG.Spec.Mcdt.enterApi`); and otherwise ok true and ret what it returns.
+// This is its ABI0 stub, which returns ok false and ret 0, without running it,
+// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
+// default (VG.Spec.Mcdt.enterApi); and otherwise ok true and ret what it
+// returns.
 //
 // # Safety
 //
-//   - `out` must be valid for reads and writes of 48 bytes.
-//   - `d` must be valid for reads of 48 bytes.
-//   - `peer` must be valid for reads of 97 bytes.
-//   - `scratch` must be valid for reads and writes of 8192 bytes.
-//   - The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-//   - `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Go objects never do).
-//   - None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-//   - The CPU must support the `avx512f`, `avx512vl`, `avx`, `avx2`, `bmi2`, `adx`, `avx512ifma` and `avx512bw` target features.
+//   - out must be valid for reads and writes of 48 bytes.
+//   - d must be valid for reads of 48 bytes.
+//   - peer must be valid for reads of 97 bytes.
+//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - The contents of scratch on return are unspecified and may contain
+//     secrets; the caller must destroy them after use.
+//   - out and scratch must not overlap each other, d or peer (distinct Go
+//     objects never do).
+//   - None of out, d, peer and scratch may overlap the return address on the
+//     stack or the 16 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//   - The CPU must support the avx512f, avx512vl, avx, avx2, bmi2, adx,
+//     avx512ifma and avx512bw CPU features.
 //
 //go:noescape
-func vg_ecdh_p384_ifma(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgEcdhP384Ifma(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 
-// ECDH over P-384 (the ECC CDH primitive of SP 800-56A §5.7.1.2): validates the peer's public key at `peer` (SP 800-56A §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, `04` then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve), and writes the x-coordinate of `dQ` (48 bytes, most significant first) for the private key `d` at `d` (48 bytes, most significant first) to `*out`, and returns 1; or writes zeros and returns 0 if `peer` is not a valid public key, `d` is not in `[1, n-1]`, or `dQ` is the point at infinity.
+// vgEcdhP384Avx2 implements ECDH over P-384 (the ECC CDH primitive of SP
+// 800-56A §5.7.1.2): validates the peer's public key at peer (SP 800-56A
+// §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, 04 then x and y in 48
+// bytes each, most significant first, both below p, on the curve), and writes
+// the x-coordinate of dQ (48 bytes, most significant first) for the private key
+// d at d (48 bytes, most significant first) to *out, and returns 1; or writes
+// zeros and returns 0 if peer is not a valid public key, d is not in [1, n-1],
+// or dQ is the point at infinity.
 //
-// Contract: `VG.Spec.Ecdh.Instance.exchangeContract`. Constant time but for the peer's public key: timing may depend on the pointers and the contents of `peer`, not on the private key.
+// Contract: VG.Spec.Ecdh.Instance.exchangeContract. Constant time but for the
+// peer's public key: timing may depend on the pointers and the contents of
+// peer, not on the private key.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it, if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default (`VG.Spec.Mcdt.enterApi`); and otherwise ok true and ret what it returns.
+// This is its ABI0 stub, which returns ok false and ret 0, without running it,
+// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
+// default (VG.Spec.Mcdt.enterApi); and otherwise ok true and ret what it
+// returns.
 //
 // # Safety
 //
-//   - `out` must be valid for reads and writes of 48 bytes.
-//   - `d` must be valid for reads of 48 bytes.
-//   - `peer` must be valid for reads of 97 bytes.
-//   - `scratch` must be valid for reads and writes of 8192 bytes.
-//   - The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-//   - `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Go objects never do).
-//   - None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-//   - The CPU must support the `avx2` and `avx` target features.
+//   - out must be valid for reads and writes of 48 bytes.
+//   - d must be valid for reads of 48 bytes.
+//   - peer must be valid for reads of 97 bytes.
+//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - The contents of scratch on return are unspecified and may contain
+//     secrets; the caller must destroy them after use.
+//   - out and scratch must not overlap each other, d or peer (distinct Go
+//     objects never do).
+//   - None of out, d, peer and scratch may overlap the return address on the
+//     stack or the 16 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//   - The CPU must support the avx2 and avx CPU features.
 //
 //go:noescape
-func vg_ecdh_p384_avx2(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgEcdhP384Avx2(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 
-// ECDH over P-384 (the ECC CDH primitive of SP 800-56A §5.7.1.2): validates the peer's public key at `peer` (SP 800-56A §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, `04` then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve), and writes the x-coordinate of `dQ` (48 bytes, most significant first) for the private key `d` at `d` (48 bytes, most significant first) to `*out`, and returns 1; or writes zeros and returns 0 if `peer` is not a valid public key, `d` is not in `[1, n-1]`, or `dQ` is the point at infinity.
+// vgEcdhP384 implements ECDH over P-384 (the ECC CDH primitive of SP 800-56A
+// §5.7.1.2): validates the peer's public key at peer (SP 800-56A §5.6.2.3.3:
+// the uncompressed form of SEC 1 §2.3.3, 04 then x and y in 48 bytes each, most
+// significant first, both below p, on the curve), and writes the x-coordinate
+// of dQ (48 bytes, most significant first) for the private key d at d (48
+// bytes, most significant first) to *out, and returns 1; or writes zeros and
+// returns 0 if peer is not a valid public key, d is not in [1, n-1], or dQ is
+// the point at infinity.
 //
-// Contract: `VG.Spec.Ecdh.Instance.exchangeContract`. Constant time but for the peer's public key: timing may depend on the pointers and the contents of `peer`, not on the private key.
+// Contract: VG.Spec.Ecdh.Instance.exchangeContract. Constant time but for the
+// peer's public key: timing may depend on the pointers and the contents of
+// peer, not on the private key.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
 // This is its ABI0 stub, which returns ok true and ret what it returns.
 //
 // # Safety
 //
-//   - `out` must be valid for reads and writes of 48 bytes.
-//   - `d` must be valid for reads of 48 bytes.
-//   - `peer` must be valid for reads of 97 bytes.
-//   - `scratch` must be valid for reads and writes of 8192 bytes.
-//   - The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-//   - `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Go objects never do).
-//   - None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Go object does).
+//   - out must be valid for reads and writes of 48 bytes.
+//   - d must be valid for reads of 48 bytes.
+//   - peer must be valid for reads of 97 bytes.
+//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - The contents of scratch on return are unspecified and may contain
+//     secrets; the caller must destroy them after use.
+//   - out and scratch must not overlap each other, d or peer (distinct Go
+//     objects never do).
+//   - None of out, d, peer and scratch may overlap the return address on the
+//     stack or the 16 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
 //
 //go:noescape
-func vg_ecdh_p384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgEcdhP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 
-// ECDH over P-521 (the ECC CDH primitive of SP 800-56A §5.7.1.2): validates the peer's public key at `peer` (SP 800-56A §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, `04` then `x` and `y` in 66 bytes each, most significant first, both below `p`, on the curve), and writes the x-coordinate of `dQ` (66 bytes, most significant first) for the private key `d` at `d` (66 bytes, most significant first) to `*out`, and returns 1; or writes zeros and returns 0 if `peer` is not a valid public key, `d` is not in `[1, n-1]`, or `dQ` is the point at infinity.
+// vgEcdhP521Ifma implements ECDH over P-521 (the ECC CDH primitive of SP
+// 800-56A §5.7.1.2): validates the peer's public key at peer (SP 800-56A
+// §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, 04 then x and y in 66
+// bytes each, most significant first, both below p, on the curve), and writes
+// the x-coordinate of dQ (66 bytes, most significant first) for the private key
+// d at d (66 bytes, most significant first) to *out, and returns 1; or writes
+// zeros and returns 0 if peer is not a valid public key, d is not in [1, n-1],
+// or dQ is the point at infinity.
 //
-// Contract: `VG.Spec.Ecdh.Instance.exchangeContract`. Constant time but for the peer's public key: timing may depend on the pointers and the contents of `peer`, not on the private key.
+// Contract: VG.Spec.Ecdh.Instance.exchangeContract. Constant time but for the
+// peer's public key: timing may depend on the pointers and the contents of
+// peer, not on the private key.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it, if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default (`VG.Spec.Mcdt.enterApi`); and otherwise ok true and ret what it returns.
+// This is its ABI0 stub, which returns ok false and ret 0, without running it,
+// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
+// default (VG.Spec.Mcdt.enterApi); and otherwise ok true and ret what it
+// returns.
 //
 // # Safety
 //
-//   - `out` must be valid for reads and writes of 66 bytes.
-//   - `d` must be valid for reads of 66 bytes.
-//   - `peer` must be valid for reads of 133 bytes.
-//   - `scratch` must be valid for reads and writes of 16384 bytes.
-//   - The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-//   - `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Go objects never do).
-//   - None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-//   - The CPU must support the `avx512f`, `avx512vl`, `bmi2`, `avx`, `avx2`, `adx` and `avx512ifma` target features.
+//   - out must be valid for reads and writes of 66 bytes.
+//   - d must be valid for reads of 66 bytes.
+//   - peer must be valid for reads of 133 bytes.
+//   - scratch must be valid for reads and writes of 16384 bytes.
+//   - The contents of scratch on return are unspecified and may contain
+//     secrets; the caller must destroy them after use.
+//   - out and scratch must not overlap each other, d or peer (distinct Go
+//     objects never do).
+//   - None of out, d, peer and scratch may overlap the return address on the
+//     stack or the 16 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//   - The CPU must support the avx512f, avx512vl, bmi2, avx, avx2, adx and
+//     avx512ifma CPU features.
 //
 //go:noescape
-func vg_ecdh_p521_ifma(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+func vgEcdhP521Ifma(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
 
-// ECDH over P-521 (the ECC CDH primitive of SP 800-56A §5.7.1.2): validates the peer's public key at `peer` (SP 800-56A §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, `04` then `x` and `y` in 66 bytes each, most significant first, both below `p`, on the curve), and writes the x-coordinate of `dQ` (66 bytes, most significant first) for the private key `d` at `d` (66 bytes, most significant first) to `*out`, and returns 1; or writes zeros and returns 0 if `peer` is not a valid public key, `d` is not in `[1, n-1]`, or `dQ` is the point at infinity.
+// vgEcdhP521Avx2 implements ECDH over P-521 (the ECC CDH primitive of SP
+// 800-56A §5.7.1.2): validates the peer's public key at peer (SP 800-56A
+// §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, 04 then x and y in 66
+// bytes each, most significant first, both below p, on the curve), and writes
+// the x-coordinate of dQ (66 bytes, most significant first) for the private key
+// d at d (66 bytes, most significant first) to *out, and returns 1; or writes
+// zeros and returns 0 if peer is not a valid public key, d is not in [1, n-1],
+// or dQ is the point at infinity.
 //
-// Contract: `VG.Spec.Ecdh.Instance.exchangeContract`. Constant time but for the peer's public key: timing may depend on the pointers and the contents of `peer`, not on the private key.
+// Contract: VG.Spec.Ecdh.Instance.exchangeContract. Constant time but for the
+// peer's public key: timing may depend on the pointers and the contents of
+// peer, not on the private key.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it, if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default (`VG.Spec.Mcdt.enterApi`); and otherwise ok true and ret what it returns.
+// This is its ABI0 stub, which returns ok false and ret 0, without running it,
+// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
+// default (VG.Spec.Mcdt.enterApi); and otherwise ok true and ret what it
+// returns.
 //
 // # Safety
 //
-//   - `out` must be valid for reads and writes of 66 bytes.
-//   - `d` must be valid for reads of 66 bytes.
-//   - `peer` must be valid for reads of 133 bytes.
-//   - `scratch` must be valid for reads and writes of 16384 bytes.
-//   - The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-//   - `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Go objects never do).
-//   - None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-//   - The CPU must support the `avx`, `avx2` and `bmi2` target features.
+//   - out must be valid for reads and writes of 66 bytes.
+//   - d must be valid for reads of 66 bytes.
+//   - peer must be valid for reads of 133 bytes.
+//   - scratch must be valid for reads and writes of 16384 bytes.
+//   - The contents of scratch on return are unspecified and may contain
+//     secrets; the caller must destroy them after use.
+//   - out and scratch must not overlap each other, d or peer (distinct Go
+//     objects never do).
+//   - None of out, d, peer and scratch may overlap the return address on the
+//     stack or the 16 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//   - The CPU must support the avx, avx2 and bmi2 CPU features.
 //
 //go:noescape
-func vg_ecdh_p521_avx2(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+func vgEcdhP521Avx2(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
 
-// ECDH over P-521 (the ECC CDH primitive of SP 800-56A §5.7.1.2): validates the peer's public key at `peer` (SP 800-56A §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, `04` then `x` and `y` in 66 bytes each, most significant first, both below `p`, on the curve), and writes the x-coordinate of `dQ` (66 bytes, most significant first) for the private key `d` at `d` (66 bytes, most significant first) to `*out`, and returns 1; or writes zeros and returns 0 if `peer` is not a valid public key, `d` is not in `[1, n-1]`, or `dQ` is the point at infinity.
+// vgEcdhP521 implements ECDH over P-521 (the ECC CDH primitive of SP 800-56A
+// §5.7.1.2): validates the peer's public key at peer (SP 800-56A §5.6.2.3.3:
+// the uncompressed form of SEC 1 §2.3.3, 04 then x and y in 66 bytes each, most
+// significant first, both below p, on the curve), and writes the x-coordinate
+// of dQ (66 bytes, most significant first) for the private key d at d (66
+// bytes, most significant first) to *out, and returns 1; or writes zeros and
+// returns 0 if peer is not a valid public key, d is not in [1, n-1], or dQ is
+// the point at infinity.
 //
-// Contract: `VG.Spec.Ecdh.Instance.exchangeContract`. Constant time but for the peer's public key: timing may depend on the pointers and the contents of `peer`, not on the private key.
+// Contract: VG.Spec.Ecdh.Instance.exchangeContract. Constant time but for the
+// peer's public key: timing may depend on the pointers and the contents of
+// peer, not on the private key.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
 // This is its ABI0 stub, which returns ok true and ret what it returns.
 //
 // # Safety
 //
-//   - `out` must be valid for reads and writes of 66 bytes.
-//   - `d` must be valid for reads of 66 bytes.
-//   - `peer` must be valid for reads of 133 bytes.
-//   - `scratch` must be valid for reads and writes of 16384 bytes.
-//   - The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-//   - `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Go objects never do).
-//   - None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Go object does).
+//   - out must be valid for reads and writes of 66 bytes.
+//   - d must be valid for reads of 66 bytes.
+//   - peer must be valid for reads of 133 bytes.
+//   - scratch must be valid for reads and writes of 16384 bytes.
+//   - The contents of scratch on return are unspecified and may contain
+//     secrets; the caller must destroy them after use.
+//   - out and scratch must not overlap each other, d or peer (distinct Go
+//     objects never do).
+//   - None of out, d, peer and scratch may overlap the return address on the
+//     stack or the 16 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
 //
 //go:noescape
-func vg_ecdh_p521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+func vgEcdhP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
 
-// ECDSA signature verification over P-384 (FIPS 186-5 §6.4.2): whether the signature at `sig` (`r` then `s`, 48 bytes each, most significant first) of the hash at `digest` (`digest_len` bytes, the hash function's output, of any length; `e` is its leftmost 384 bits, or all of it if it is shorter) verifies with the public key at `public`, which must be a valid public key in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve; SP 800-56A §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is not valid.
+// vgEcdsaP384VerifyIfma implements ECDSA signature verification over P-384
+// (FIPS 186-5 §6.4.2): whether the signature at sig (r then s, 48 bytes each,
+// most significant first) of the hash at digest (digest_len bytes, the hash
+// function's output, of any length; e is its leftmost 384 bits, or all of it if
+// it is shorter) verifies with the public key at public, which must be a valid
+// public key in the uncompressed form of SEC 1 §2.3.3 (04, then x and y in 48
+// bytes each, most significant first, both below p, on the curve; SP 800-56A
+// §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is
+// not valid.
 //
-// Contract: `VG.Spec.Ecdsa.Instance.verifyHashContract`. Every input is public: timing may depend on the pointers, `digest_len` and the contents of `public`, `digest` and `sig`.
+// Contract: VG.Spec.Ecdsa.Instance.verifyHashContract. Every input is public:
+// timing may depend on the pointers, digest_len and the contents of public,
+// digest and sig.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it, if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default (`VG.Spec.Mcdt.enterApi`); and otherwise ok true and ret what it returns.
+// This is its ABI0 stub, which returns ok false and ret 0, without running it,
+// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
+// default (VG.Spec.Mcdt.enterApi); and otherwise ok true and ret what it
+// returns.
 //
 // # Safety
 //
-//   - `public` must be valid for reads of 97 bytes.
-//   - `digest` must be valid for reads of `digest_len` bytes.
-//   - `sig` must be valid for reads of 96 bytes.
-//   - `scratch` must be valid for reads and writes of 8192 bytes.
-//   - The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
-//   - `scratch` must not overlap `public`, `digest` or `sig` (distinct Go objects never do).
-//   - None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-//   - The CPU must support the `avx512f`, `avx512vl`, `avx`, `avx2`, `bmi2`, `adx`, `avx512ifma` and `avx512bw` target features.
+//   - public must be valid for reads of 97 bytes.
+//   - digest must be valid for reads of digest_len bytes.
+//   - sig must be valid for reads of 96 bytes.
+//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - The contents of scratch on return are unspecified; the caller may reuse
+//     or destroy them.
+//   - scratch must not overlap public, digest or sig (distinct Go objects never
+//     do).
+//   - None of public, digest, sig and scratch may overlap the return address on
+//     the stack or the 120 bytes of stack below it, or wrap around the end of
+//     the address space (no Go object does).
+//   - The CPU must support the avx512f, avx512vl, avx, avx2, bmi2, adx,
+//     avx512ifma and avx512bw CPU features.
 //
 //go:noescape
-func vg_ecdsa_p384_verify_ifma(public *[97]byte, digest *byte, digest_len uint, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgEcdsaP384VerifyIfma(public *[97]byte, digest *byte, digest_len uint, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 
-// ECDSA signature verification over P-384 (FIPS 186-5 §6.4.2): whether the signature at `sig` (`r` then `s`, 48 bytes each, most significant first) of the hash at `digest` (`digest_len` bytes, the hash function's output, of any length; `e` is its leftmost 384 bits, or all of it if it is shorter) verifies with the public key at `public`, which must be a valid public key in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve; SP 800-56A §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is not valid.
+// vgEcdsaP384VerifyAvx2 implements ECDSA signature verification over P-384
+// (FIPS 186-5 §6.4.2): whether the signature at sig (r then s, 48 bytes each,
+// most significant first) of the hash at digest (digest_len bytes, the hash
+// function's output, of any length; e is its leftmost 384 bits, or all of it if
+// it is shorter) verifies with the public key at public, which must be a valid
+// public key in the uncompressed form of SEC 1 §2.3.3 (04, then x and y in 48
+// bytes each, most significant first, both below p, on the curve; SP 800-56A
+// §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is
+// not valid.
 //
-// Contract: `VG.Spec.Ecdsa.Instance.verifyHashContract`. Every input is public: timing may depend on the pointers, `digest_len` and the contents of `public`, `digest` and `sig`.
+// Contract: VG.Spec.Ecdsa.Instance.verifyHashContract. Every input is public:
+// timing may depend on the pointers, digest_len and the contents of public,
+// digest and sig.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it, if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default (`VG.Spec.Mcdt.enterApi`); and otherwise ok true and ret what it returns.
+// This is its ABI0 stub, which returns ok false and ret 0, without running it,
+// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
+// default (VG.Spec.Mcdt.enterApi); and otherwise ok true and ret what it
+// returns.
 //
 // # Safety
 //
-//   - `public` must be valid for reads of 97 bytes.
-//   - `digest` must be valid for reads of `digest_len` bytes.
-//   - `sig` must be valid for reads of 96 bytes.
-//   - `scratch` must be valid for reads and writes of 8192 bytes.
-//   - The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
-//   - `scratch` must not overlap `public`, `digest` or `sig` (distinct Go objects never do).
-//   - None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-//   - The CPU must support the `avx2` and `avx` target features.
+//   - public must be valid for reads of 97 bytes.
+//   - digest must be valid for reads of digest_len bytes.
+//   - sig must be valid for reads of 96 bytes.
+//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - The contents of scratch on return are unspecified; the caller may reuse
+//     or destroy them.
+//   - scratch must not overlap public, digest or sig (distinct Go objects never
+//     do).
+//   - None of public, digest, sig and scratch may overlap the return address on
+//     the stack or the 120 bytes of stack below it, or wrap around the end of
+//     the address space (no Go object does).
+//   - The CPU must support the avx2 and avx CPU features.
 //
 //go:noescape
-func vg_ecdsa_p384_verify_avx2(public *[97]byte, digest *byte, digest_len uint, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgEcdsaP384VerifyAvx2(public *[97]byte, digest *byte, digest_len uint, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 
-// ECDSA signature verification over P-384 (FIPS 186-5 §6.4.2): whether the signature at `sig` (`r` then `s`, 48 bytes each, most significant first) of the hash at `digest` (`digest_len` bytes, the hash function's output, of any length; `e` is its leftmost 384 bits, or all of it if it is shorter) verifies with the public key at `public`, which must be a valid public key in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve; SP 800-56A §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is not valid.
+// vgEcdsaP384Verify implements ECDSA signature verification over P-384 (FIPS
+// 186-5 §6.4.2): whether the signature at sig (r then s, 48 bytes each, most
+// significant first) of the hash at digest (digest_len bytes, the hash
+// function's output, of any length; e is its leftmost 384 bits, or all of it if
+// it is shorter) verifies with the public key at public, which must be a valid
+// public key in the uncompressed form of SEC 1 §2.3.3 (04, then x and y in 48
+// bytes each, most significant first, both below p, on the curve; SP 800-56A
+// §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is
+// not valid.
 //
-// Contract: `VG.Spec.Ecdsa.Instance.verifyHashContract`. Every input is public: timing may depend on the pointers, `digest_len` and the contents of `public`, `digest` and `sig`.
+// Contract: VG.Spec.Ecdsa.Instance.verifyHashContract. Every input is public:
+// timing may depend on the pointers, digest_len and the contents of public,
+// digest and sig.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
 // This is its ABI0 stub, which returns ok true and ret what it returns.
 //
 // # Safety
 //
-//   - `public` must be valid for reads of 97 bytes.
-//   - `digest` must be valid for reads of `digest_len` bytes.
-//   - `sig` must be valid for reads of 96 bytes.
-//   - `scratch` must be valid for reads and writes of 8192 bytes.
-//   - The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
-//   - `scratch` must not overlap `public`, `digest` or `sig` (distinct Go objects never do).
-//   - None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Go object does).
+//   - public must be valid for reads of 97 bytes.
+//   - digest must be valid for reads of digest_len bytes.
+//   - sig must be valid for reads of 96 bytes.
+//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - The contents of scratch on return are unspecified; the caller may reuse
+//     or destroy them.
+//   - scratch must not overlap public, digest or sig (distinct Go objects never
+//     do).
+//   - None of public, digest, sig and scratch may overlap the return address on
+//     the stack or the 120 bytes of stack below it, or wrap around the end of
+//     the address space (no Go object does).
 //
 //go:noescape
-func vg_ecdsa_p384_verify(public *[97]byte, digest *byte, digest_len uint, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgEcdsaP384Verify(public *[97]byte, digest *byte, digest_len uint, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
 
-// ECDSA signature verification over P-521 (FIPS 186-5 §6.4.2): whether the signature at `sig` (`r` then `s`, 66 bytes each, most significant first) of the hash at `digest` (`digest_len` bytes, the hash function's output, of any length; `e` is its leftmost 521 bits, or all of it if it is shorter) verifies with the public key at `public`, which must be a valid public key in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first, both below `p`, on the curve; SP 800-56A §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is not valid.
+// vgEcdsaP521VerifyIfma implements ECDSA signature verification over P-521
+// (FIPS 186-5 §6.4.2): whether the signature at sig (r then s, 66 bytes each,
+// most significant first) of the hash at digest (digest_len bytes, the hash
+// function's output, of any length; e is its leftmost 521 bits, or all of it if
+// it is shorter) verifies with the public key at public, which must be a valid
+// public key in the uncompressed form of SEC 1 §2.3.3 (04, then x and y in 66
+// bytes each, most significant first, both below p, on the curve; SP 800-56A
+// §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is
+// not valid.
 //
-// Contract: `VG.Spec.Ecdsa.Instance.verifyHashContract`. Every input is public: timing may depend on the pointers, `digest_len` and the contents of `public`, `digest` and `sig`.
+// Contract: VG.Spec.Ecdsa.Instance.verifyHashContract. Every input is public:
+// timing may depend on the pointers, digest_len and the contents of public,
+// digest and sig.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it, if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default (`VG.Spec.Mcdt.enterApi`); and otherwise ok true and ret what it returns.
+// This is its ABI0 stub, which returns ok false and ret 0, without running it,
+// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
+// default (VG.Spec.Mcdt.enterApi); and otherwise ok true and ret what it
+// returns.
 //
 // # Safety
 //
-//   - `public` must be valid for reads of 133 bytes.
-//   - `digest` must be valid for reads of `digest_len` bytes.
-//   - `sig` must be valid for reads of 132 bytes.
-//   - `scratch` must be valid for reads and writes of 16384 bytes.
-//   - The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
-//   - `scratch` must not overlap `public`, `digest` or `sig` (distinct Go objects never do).
-//   - None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-//   - The CPU must support the `avx512f`, `avx512vl`, `avx`, `avx2`, `bmi2`, `adx` and `avx512ifma` target features.
+//   - public must be valid for reads of 133 bytes.
+//   - digest must be valid for reads of digest_len bytes.
+//   - sig must be valid for reads of 132 bytes.
+//   - scratch must be valid for reads and writes of 16384 bytes.
+//   - The contents of scratch on return are unspecified; the caller may reuse
+//     or destroy them.
+//   - scratch must not overlap public, digest or sig (distinct Go objects never
+//     do).
+//   - None of public, digest, sig and scratch may overlap the return address on
+//     the stack or the 120 bytes of stack below it, or wrap around the end of
+//     the address space (no Go object does).
+//   - The CPU must support the avx512f, avx512vl, avx, avx2, bmi2, adx and
+//     avx512ifma CPU features.
 //
 //go:noescape
-func vg_ecdsa_p521_verify_ifma(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+func vgEcdsaP521VerifyIfma(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
 
-// ECDSA signature verification over P-521 (FIPS 186-5 §6.4.2): whether the signature at `sig` (`r` then `s`, 66 bytes each, most significant first) of the hash at `digest` (`digest_len` bytes, the hash function's output, of any length; `e` is its leftmost 521 bits, or all of it if it is shorter) verifies with the public key at `public`, which must be a valid public key in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first, both below `p`, on the curve; SP 800-56A §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is not valid.
+// vgEcdsaP521VerifyAvx2 implements ECDSA signature verification over P-521
+// (FIPS 186-5 §6.4.2): whether the signature at sig (r then s, 66 bytes each,
+// most significant first) of the hash at digest (digest_len bytes, the hash
+// function's output, of any length; e is its leftmost 521 bits, or all of it if
+// it is shorter) verifies with the public key at public, which must be a valid
+// public key in the uncompressed form of SEC 1 §2.3.3 (04, then x and y in 66
+// bytes each, most significant first, both below p, on the curve; SP 800-56A
+// §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is
+// not valid.
 //
-// Contract: `VG.Spec.Ecdsa.Instance.verifyHashContract`. Every input is public: timing may depend on the pointers, `digest_len` and the contents of `public`, `digest` and `sig`.
+// Contract: VG.Spec.Ecdsa.Instance.verifyHashContract. Every input is public:
+// timing may depend on the pointers, digest_len and the contents of public,
+// digest and sig.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it, if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default (`VG.Spec.Mcdt.enterApi`); and otherwise ok true and ret what it returns.
+// This is its ABI0 stub, which returns ok false and ret 0, without running it,
+// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
+// default (VG.Spec.Mcdt.enterApi); and otherwise ok true and ret what it
+// returns.
 //
 // # Safety
 //
-//   - `public` must be valid for reads of 133 bytes.
-//   - `digest` must be valid for reads of `digest_len` bytes.
-//   - `sig` must be valid for reads of 132 bytes.
-//   - `scratch` must be valid for reads and writes of 16384 bytes.
-//   - The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
-//   - `scratch` must not overlap `public`, `digest` or `sig` (distinct Go objects never do).
-//   - None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-//   - The CPU must support the `avx` and `avx2` target features.
+//   - public must be valid for reads of 133 bytes.
+//   - digest must be valid for reads of digest_len bytes.
+//   - sig must be valid for reads of 132 bytes.
+//   - scratch must be valid for reads and writes of 16384 bytes.
+//   - The contents of scratch on return are unspecified; the caller may reuse
+//     or destroy them.
+//   - scratch must not overlap public, digest or sig (distinct Go objects never
+//     do).
+//   - None of public, digest, sig and scratch may overlap the return address on
+//     the stack or the 120 bytes of stack below it, or wrap around the end of
+//     the address space (no Go object does).
+//   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vg_ecdsa_p521_verify_avx2(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+func vgEcdsaP521VerifyAvx2(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
 
-// ECDSA signature verification over P-521 (FIPS 186-5 §6.4.2): whether the signature at `sig` (`r` then `s`, 66 bytes each, most significant first) of the hash at `digest` (`digest_len` bytes, the hash function's output, of any length; `e` is its leftmost 521 bits, or all of it if it is shorter) verifies with the public key at `public`, which must be a valid public key in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first, both below `p`, on the curve; SP 800-56A §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is not valid.
+// vgEcdsaP521Verify implements ECDSA signature verification over P-521 (FIPS
+// 186-5 §6.4.2): whether the signature at sig (r then s, 66 bytes each, most
+// significant first) of the hash at digest (digest_len bytes, the hash
+// function's output, of any length; e is its leftmost 521 bits, or all of it if
+// it is shorter) verifies with the public key at public, which must be a valid
+// public key in the uncompressed form of SEC 1 §2.3.3 (04, then x and y in 66
+// bytes each, most significant first, both below p, on the curve; SP 800-56A
+// §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is
+// not valid.
 //
-// Contract: `VG.Spec.Ecdsa.Instance.verifyHashContract`. Every input is public: timing may depend on the pointers, `digest_len` and the contents of `public`, `digest` and `sig`.
+// Contract: VG.Spec.Ecdsa.Instance.verifyHashContract. Every input is public:
+// timing may depend on the pointers, digest_len and the contents of public,
+// digest and sig.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
 // This is its ABI0 stub, which returns ok true and ret what it returns.
 //
 // # Safety
 //
-//   - `public` must be valid for reads of 133 bytes.
-//   - `digest` must be valid for reads of `digest_len` bytes.
-//   - `sig` must be valid for reads of 132 bytes.
-//   - `scratch` must be valid for reads and writes of 16384 bytes.
-//   - The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
-//   - `scratch` must not overlap `public`, `digest` or `sig` (distinct Go objects never do).
-//   - None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Go object does).
+//   - public must be valid for reads of 133 bytes.
+//   - digest must be valid for reads of digest_len bytes.
+//   - sig must be valid for reads of 132 bytes.
+//   - scratch must be valid for reads and writes of 16384 bytes.
+//   - The contents of scratch on return are unspecified; the caller may reuse
+//     or destroy them.
+//   - scratch must not overlap public, digest or sig (distinct Go objects never
+//     do).
+//   - None of public, digest, sig and scratch may overlap the return address on
+//     the stack or the 120 bytes of stack below it, or wrap around the end of
+//     the address space (no Go object does).
 //
 //go:noescape
-func vg_ecdsa_p521_verify(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+func vgEcdsaP521Verify(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
 
-// use_vg_ec_p384_public_key_ifma is whether vg_ec_p384_public_key_auto may run vg_ec_p384_public_key_ifma: whether the CPU has
-// the features it requires, unless a test chose another.
-var use_vg_ec_p384_public_key_ifma = cpu.X86HasAVX && cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW && cpu.X86HasBMI2 && cpu.X86HasADX
+// useVgEcP384PublicKeyIfma is whether vgEcP384PublicKeyAuto may run
+// vgEcP384PublicKeyIfma: whether the CPU has the features it requires, unless a
+// test chose another implementation.
+var useVgEcP384PublicKeyIfma = cpu.X86HasAVX && cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW && cpu.X86HasBMI2 && cpu.X86HasADX
 
-// use_vg_ec_p384_public_key_avx2 is whether vg_ec_p384_public_key_auto may run vg_ec_p384_public_key_avx2: whether the CPU has
-// the features it requires, unless a test chose another.
-var use_vg_ec_p384_public_key_avx2 = cpu.X86HasAVX && cpu.X86HasAVX2
+// useVgEcP384PublicKeyAvx2 is whether vgEcP384PublicKeyAuto may run
+// vgEcP384PublicKeyAvx2: whether the CPU has the features it requires, unless a
+// test chose another implementation.
+var useVgEcP384PublicKeyAvx2 = cpu.X86HasAVX && cpu.X86HasAVX2
 
-// P-384 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (48 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 48 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
+// vgEcP384PublicKeyAuto implements P-384 public-key derivation (FIPS 186-5
+// §A.2, SP 800-56A §5.6.1.2): writes the public key Q = dG of the private key d
+// at d (48 bytes, most significant first) to *out, in the uncompressed form of
+// SEC 1 §2.3.3 (04, then x and y in 48 bytes each, most significant first), and
+// returns 1; or, if d is not in [1, n-1], writes zeros and returns 0.
 //
-// Contract: `VG.Spec.EcKey.Instance.publicKeyContract`. Constant time: only the pointers may affect timing, not the private key.
+// Contract: VG.Spec.EcKey.Instance.publicKeyContract. Constant time: only the
+// pointers may affect timing, not the private key.
 //
-// It runs the first of these implementations that its variable allows (`use_`), in the order of their registration file: vg_ec_p384_public_key_ifma, vg_ec_p384_public_key_avx2, vg_ec_p384_public_key, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
+// It runs the first of these implementations that its variable allows (use…),
+// in the order of their registration file: vgEcP384PublicKeyIfma,
+// vgEcP384PublicKeyAvx2, vgEcP384PublicKey, and panics (vgCheckMXCSR) if its
+// stub did not run it: if MXCSR's control bits are not the default.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
 // # Safety
 //
-//   - `out` must be valid for reads and writes of 97 bytes.
-//   - `d` must be valid for reads of 48 bytes.
-//   - `scratch` must be valid for reads and writes of 8192 bytes.
-//   - The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-//   - `out` and `scratch` must not overlap each other or `d` (distinct Go objects never do).
-//   - None of `out`, `d` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-func vg_ec_p384_public_key_auto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint32 {
+//   - out must be valid for reads and writes of 97 bytes.
+//   - d must be valid for reads of 48 bytes.
+//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - The contents of scratch on return are unspecified and may contain
+//     secrets; the caller must destroy them after use.
+//   - out and scratch must not overlap each other or d (distinct Go objects
+//     never do).
+//   - None of out, d and scratch may overlap the return address on the stack or
+//     the 16 bytes of stack below it, or wrap around the end of the address
+//     space (no Go object does).
+func vgEcP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint32 {
 	var r uint32
 	var ok bool
-	if use_vg_ec_p384_public_key_ifma {
-		r, ok = vg_ec_p384_public_key_ifma(out, d, scratch)
-	} else if use_vg_ec_p384_public_key_avx2 {
-		r, ok = vg_ec_p384_public_key_avx2(out, d, scratch)
+	if useVgEcP384PublicKeyIfma {
+		r, ok = vgEcP384PublicKeyIfma(out, d, scratch)
+	} else if useVgEcP384PublicKeyAvx2 {
+		r, ok = vgEcP384PublicKeyAvx2(out, d, scratch)
 	} else {
-		r, ok = vg_ec_p384_public_key(out, d, scratch)
+		r, ok = vgEcP384PublicKey(out, d, scratch)
 	}
 	vgCheckMXCSR(ok)
 	return r
 }
 
-// use_vg_ec_p521_public_key_ifma is whether vg_ec_p521_public_key_auto may run vg_ec_p521_public_key_ifma: whether the CPU has
-// the features it requires, unless a test chose another.
-var use_vg_ec_p521_public_key_ifma = cpu.X86HasAVX && cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX512IFMA && cpu.X86HasBMI2 && cpu.X86HasADX
+// useVgEcP521PublicKeyIfma is whether vgEcP521PublicKeyAuto may run
+// vgEcP521PublicKeyIfma: whether the CPU has the features it requires, unless a
+// test chose another implementation.
+var useVgEcP521PublicKeyIfma = cpu.X86HasAVX && cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX512IFMA && cpu.X86HasBMI2 && cpu.X86HasADX
 
-// use_vg_ec_p521_public_key_avx2 is whether vg_ec_p521_public_key_auto may run vg_ec_p521_public_key_avx2: whether the CPU has
-// the features it requires, unless a test chose another.
-var use_vg_ec_p521_public_key_avx2 = cpu.X86HasAVX && cpu.X86HasAVX2
+// useVgEcP521PublicKeyAvx2 is whether vgEcP521PublicKeyAuto may run
+// vgEcP521PublicKeyAvx2: whether the CPU has the features it requires, unless a
+// test chose another implementation.
+var useVgEcP521PublicKeyAvx2 = cpu.X86HasAVX && cpu.X86HasAVX2
 
-// P-521 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (66 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
+// vgEcP521PublicKeyAuto implements P-521 public-key derivation (FIPS 186-5
+// §A.2, SP 800-56A §5.6.1.2): writes the public key Q = dG of the private key d
+// at d (66 bytes, most significant first) to *out, in the uncompressed form of
+// SEC 1 §2.3.3 (04, then x and y in 66 bytes each, most significant first), and
+// returns 1; or, if d is not in [1, n-1], writes zeros and returns 0.
 //
-// Contract: `VG.Spec.EcKey.Instance.publicKeyContract`. Constant time: only the pointers may affect timing, not the private key.
+// Contract: VG.Spec.EcKey.Instance.publicKeyContract. Constant time: only the
+// pointers may affect timing, not the private key.
 //
-// It runs the first of these implementations that its variable allows (`use_`), in the order of their registration file: vg_ec_p521_public_key_ifma, vg_ec_p521_public_key_avx2, vg_ec_p521_public_key, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
+// It runs the first of these implementations that its variable allows (use…),
+// in the order of their registration file: vgEcP521PublicKeyIfma,
+// vgEcP521PublicKeyAvx2, vgEcP521PublicKey, and panics (vgCheckMXCSR) if its
+// stub did not run it: if MXCSR's control bits are not the default.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
 // # Safety
 //
-//   - `out` must be valid for reads and writes of 133 bytes.
-//   - `d` must be valid for reads of 66 bytes.
-//   - `scratch` must be valid for reads and writes of 8192 bytes.
-//   - The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-//   - `out` and `scratch` must not overlap each other or `d` (distinct Go objects never do).
-//   - None of `out`, `d` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-func vg_ec_p521_public_key_auto(out *[133]byte, d *[66]byte, scratch *[1024]uint64) uint32 {
+//   - out must be valid for reads and writes of 133 bytes.
+//   - d must be valid for reads of 66 bytes.
+//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - The contents of scratch on return are unspecified and may contain
+//     secrets; the caller must destroy them after use.
+//   - out and scratch must not overlap each other or d (distinct Go objects
+//     never do).
+//   - None of out, d and scratch may overlap the return address on the stack or
+//     the 16 bytes of stack below it, or wrap around the end of the address
+//     space (no Go object does).
+func vgEcP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[1024]uint64) uint32 {
 	var r uint32
 	var ok bool
-	if use_vg_ec_p521_public_key_ifma {
-		r, ok = vg_ec_p521_public_key_ifma(out, d, scratch)
-	} else if use_vg_ec_p521_public_key_avx2 {
-		r, ok = vg_ec_p521_public_key_avx2(out, d, scratch)
+	if useVgEcP521PublicKeyIfma {
+		r, ok = vgEcP521PublicKeyIfma(out, d, scratch)
+	} else if useVgEcP521PublicKeyAvx2 {
+		r, ok = vgEcP521PublicKeyAvx2(out, d, scratch)
 	} else {
-		r, ok = vg_ec_p521_public_key(out, d, scratch)
+		r, ok = vgEcP521PublicKey(out, d, scratch)
 	}
 	vgCheckMXCSR(ok)
 	return r
 }
 
-// use_vg_ecdh_p384_ifma is whether vg_ecdh_p384_auto may run vg_ecdh_p384_ifma: whether the CPU has
-// the features it requires, unless a test chose another.
-var use_vg_ecdh_p384_ifma = cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW
+// useVgEcdhP384Ifma is whether vgEcdhP384Auto may run vgEcdhP384Ifma: whether
+// the CPU has the features it requires, unless a test chose another
+// implementation.
+var useVgEcdhP384Ifma = cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW
 
-// use_vg_ecdh_p384_avx2 is whether vg_ecdh_p384_auto may run vg_ecdh_p384_avx2: whether the CPU has
-// the features it requires, unless a test chose another.
-var use_vg_ecdh_p384_avx2 = cpu.X86HasAVX2 && cpu.X86HasAVX
+// useVgEcdhP384Avx2 is whether vgEcdhP384Auto may run vgEcdhP384Avx2: whether
+// the CPU has the features it requires, unless a test chose another
+// implementation.
+var useVgEcdhP384Avx2 = cpu.X86HasAVX2 && cpu.X86HasAVX
 
-// ECDH over P-384 (the ECC CDH primitive of SP 800-56A §5.7.1.2): validates the peer's public key at `peer` (SP 800-56A §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, `04` then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve), and writes the x-coordinate of `dQ` (48 bytes, most significant first) for the private key `d` at `d` (48 bytes, most significant first) to `*out`, and returns 1; or writes zeros and returns 0 if `peer` is not a valid public key, `d` is not in `[1, n-1]`, or `dQ` is the point at infinity.
+// vgEcdhP384Auto implements ECDH over P-384 (the ECC CDH primitive of SP
+// 800-56A §5.7.1.2): validates the peer's public key at peer (SP 800-56A
+// §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, 04 then x and y in 48
+// bytes each, most significant first, both below p, on the curve), and writes
+// the x-coordinate of dQ (48 bytes, most significant first) for the private key
+// d at d (48 bytes, most significant first) to *out, and returns 1; or writes
+// zeros and returns 0 if peer is not a valid public key, d is not in [1, n-1],
+// or dQ is the point at infinity.
 //
-// Contract: `VG.Spec.Ecdh.Instance.exchangeContract`. Constant time but for the peer's public key: timing may depend on the pointers and the contents of `peer`, not on the private key.
+// Contract: VG.Spec.Ecdh.Instance.exchangeContract. Constant time but for the
+// peer's public key: timing may depend on the pointers and the contents of
+// peer, not on the private key.
 //
-// It runs the first of these implementations that its variable allows (`use_`), in the order of their registration file: vg_ecdh_p384_ifma, vg_ecdh_p384_avx2, vg_ecdh_p384, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
+// It runs the first of these implementations that its variable allows (use…),
+// in the order of their registration file: vgEcdhP384Ifma, vgEcdhP384Avx2,
+// vgEcdhP384, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's
+// control bits are not the default.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
 // # Safety
 //
-//   - `out` must be valid for reads and writes of 48 bytes.
-//   - `d` must be valid for reads of 48 bytes.
-//   - `peer` must be valid for reads of 97 bytes.
-//   - `scratch` must be valid for reads and writes of 8192 bytes.
-//   - The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-//   - `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Go objects never do).
-//   - None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-func vg_ecdh_p384_auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) uint32 {
+//   - out must be valid for reads and writes of 48 bytes.
+//   - d must be valid for reads of 48 bytes.
+//   - peer must be valid for reads of 97 bytes.
+//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - The contents of scratch on return are unspecified and may contain
+//     secrets; the caller must destroy them after use.
+//   - out and scratch must not overlap each other, d or peer (distinct Go
+//     objects never do).
+//   - None of out, d, peer and scratch may overlap the return address on the
+//     stack or the 16 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+func vgEcdhP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) uint32 {
 	var r uint32
 	var ok bool
-	if use_vg_ecdh_p384_ifma {
-		r, ok = vg_ecdh_p384_ifma(out, d, peer, scratch)
-	} else if use_vg_ecdh_p384_avx2 {
-		r, ok = vg_ecdh_p384_avx2(out, d, peer, scratch)
+	if useVgEcdhP384Ifma {
+		r, ok = vgEcdhP384Ifma(out, d, peer, scratch)
+	} else if useVgEcdhP384Avx2 {
+		r, ok = vgEcdhP384Avx2(out, d, peer, scratch)
 	} else {
-		r, ok = vg_ecdh_p384(out, d, peer, scratch)
+		r, ok = vgEcdhP384(out, d, peer, scratch)
 	}
 	vgCheckMXCSR(ok)
 	return r
 }
 
-// use_vg_ecdh_p521_ifma is whether vg_ecdh_p521_auto may run vg_ecdh_p521_ifma: whether the CPU has
-// the features it requires, unless a test chose another.
-var use_vg_ecdh_p521_ifma = cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasBMI2 && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA
+// useVgEcdhP521Ifma is whether vgEcdhP521Auto may run vgEcdhP521Ifma: whether
+// the CPU has the features it requires, unless a test chose another
+// implementation.
+var useVgEcdhP521Ifma = cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasBMI2 && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA
 
-// use_vg_ecdh_p521_avx2 is whether vg_ecdh_p521_auto may run vg_ecdh_p521_avx2: whether the CPU has
-// the features it requires, unless a test chose another.
-var use_vg_ecdh_p521_avx2 = cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2
+// useVgEcdhP521Avx2 is whether vgEcdhP521Auto may run vgEcdhP521Avx2: whether
+// the CPU has the features it requires, unless a test chose another
+// implementation.
+var useVgEcdhP521Avx2 = cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2
 
-// ECDH over P-521 (the ECC CDH primitive of SP 800-56A §5.7.1.2): validates the peer's public key at `peer` (SP 800-56A §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, `04` then `x` and `y` in 66 bytes each, most significant first, both below `p`, on the curve), and writes the x-coordinate of `dQ` (66 bytes, most significant first) for the private key `d` at `d` (66 bytes, most significant first) to `*out`, and returns 1; or writes zeros and returns 0 if `peer` is not a valid public key, `d` is not in `[1, n-1]`, or `dQ` is the point at infinity.
+// vgEcdhP521Auto implements ECDH over P-521 (the ECC CDH primitive of SP
+// 800-56A §5.7.1.2): validates the peer's public key at peer (SP 800-56A
+// §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, 04 then x and y in 66
+// bytes each, most significant first, both below p, on the curve), and writes
+// the x-coordinate of dQ (66 bytes, most significant first) for the private key
+// d at d (66 bytes, most significant first) to *out, and returns 1; or writes
+// zeros and returns 0 if peer is not a valid public key, d is not in [1, n-1],
+// or dQ is the point at infinity.
 //
-// Contract: `VG.Spec.Ecdh.Instance.exchangeContract`. Constant time but for the peer's public key: timing may depend on the pointers and the contents of `peer`, not on the private key.
+// Contract: VG.Spec.Ecdh.Instance.exchangeContract. Constant time but for the
+// peer's public key: timing may depend on the pointers and the contents of
+// peer, not on the private key.
 //
-// It runs the first of these implementations that its variable allows (`use_`), in the order of their registration file: vg_ecdh_p521_ifma, vg_ecdh_p521_avx2, vg_ecdh_p521, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
+// It runs the first of these implementations that its variable allows (use…),
+// in the order of their registration file: vgEcdhP521Ifma, vgEcdhP521Avx2,
+// vgEcdhP521, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's
+// control bits are not the default.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
 // # Safety
 //
-//   - `out` must be valid for reads and writes of 66 bytes.
-//   - `d` must be valid for reads of 66 bytes.
-//   - `peer` must be valid for reads of 133 bytes.
-//   - `scratch` must be valid for reads and writes of 16384 bytes.
-//   - The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-//   - `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Go objects never do).
-//   - None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-func vg_ecdh_p521_auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) uint32 {
+//   - out must be valid for reads and writes of 66 bytes.
+//   - d must be valid for reads of 66 bytes.
+//   - peer must be valid for reads of 133 bytes.
+//   - scratch must be valid for reads and writes of 16384 bytes.
+//   - The contents of scratch on return are unspecified and may contain
+//     secrets; the caller must destroy them after use.
+//   - out and scratch must not overlap each other, d or peer (distinct Go
+//     objects never do).
+//   - None of out, d, peer and scratch may overlap the return address on the
+//     stack or the 16 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+func vgEcdhP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) uint32 {
 	var r uint32
 	var ok bool
-	if use_vg_ecdh_p521_ifma {
-		r, ok = vg_ecdh_p521_ifma(out, d, peer, scratch)
-	} else if use_vg_ecdh_p521_avx2 {
-		r, ok = vg_ecdh_p521_avx2(out, d, peer, scratch)
+	if useVgEcdhP521Ifma {
+		r, ok = vgEcdhP521Ifma(out, d, peer, scratch)
+	} else if useVgEcdhP521Avx2 {
+		r, ok = vgEcdhP521Avx2(out, d, peer, scratch)
 	} else {
-		r, ok = vg_ecdh_p521(out, d, peer, scratch)
+		r, ok = vgEcdhP521(out, d, peer, scratch)
 	}
 	vgCheckMXCSR(ok)
 	return r
 }
 
-// use_vg_ecdsa_p384_verify_ifma is whether vg_ecdsa_p384_verify_auto may run vg_ecdsa_p384_verify_ifma: whether the CPU has
-// the features it requires, unless a test chose another.
-var use_vg_ecdsa_p384_verify_ifma = cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW
+// useVgEcdsaP384VerifyIfma is whether vgEcdsaP384VerifyAuto may run
+// vgEcdsaP384VerifyIfma: whether the CPU has the features it requires, unless a
+// test chose another implementation.
+var useVgEcdsaP384VerifyIfma = cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW
 
-// use_vg_ecdsa_p384_verify_avx2 is whether vg_ecdsa_p384_verify_auto may run vg_ecdsa_p384_verify_avx2: whether the CPU has
-// the features it requires, unless a test chose another.
-var use_vg_ecdsa_p384_verify_avx2 = cpu.X86HasAVX2 && cpu.X86HasAVX
+// useVgEcdsaP384VerifyAvx2 is whether vgEcdsaP384VerifyAuto may run
+// vgEcdsaP384VerifyAvx2: whether the CPU has the features it requires, unless a
+// test chose another implementation.
+var useVgEcdsaP384VerifyAvx2 = cpu.X86HasAVX2 && cpu.X86HasAVX
 
-// ECDSA signature verification over P-384 (FIPS 186-5 §6.4.2): whether the signature at `sig` (`r` then `s`, 48 bytes each, most significant first) of the hash at `digest` (`digest_len` bytes, the hash function's output, of any length; `e` is its leftmost 384 bits, or all of it if it is shorter) verifies with the public key at `public`, which must be a valid public key in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve; SP 800-56A §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is not valid.
+// vgEcdsaP384VerifyAuto implements ECDSA signature verification over P-384
+// (FIPS 186-5 §6.4.2): whether the signature at sig (r then s, 48 bytes each,
+// most significant first) of the hash at digest (digest_len bytes, the hash
+// function's output, of any length; e is its leftmost 384 bits, or all of it if
+// it is shorter) verifies with the public key at public, which must be a valid
+// public key in the uncompressed form of SEC 1 §2.3.3 (04, then x and y in 48
+// bytes each, most significant first, both below p, on the curve; SP 800-56A
+// §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is
+// not valid.
 //
-// Contract: `VG.Spec.Ecdsa.Instance.verifyHashContract`. Every input is public: timing may depend on the pointers, `digest_len` and the contents of `public`, `digest` and `sig`.
+// Contract: VG.Spec.Ecdsa.Instance.verifyHashContract. Every input is public:
+// timing may depend on the pointers, digest_len and the contents of public,
+// digest and sig.
 //
-// It runs the first of these implementations that its variable allows (`use_`), in the order of their registration file: vg_ecdsa_p384_verify_ifma, vg_ecdsa_p384_verify_avx2, vg_ecdsa_p384_verify, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
+// It runs the first of these implementations that its variable allows (use…),
+// in the order of their registration file: vgEcdsaP384VerifyIfma,
+// vgEcdsaP384VerifyAvx2, vgEcdsaP384Verify, and panics (vgCheckMXCSR) if its
+// stub did not run it: if MXCSR's control bits are not the default.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
 // # Safety
 //
-//   - `public` must be valid for reads of 97 bytes.
-//   - `digest` must be valid for reads of `digest_len` bytes.
-//   - `sig` must be valid for reads of 96 bytes.
-//   - `scratch` must be valid for reads and writes of 8192 bytes.
-//   - The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
-//   - `scratch` must not overlap `public`, `digest` or `sig` (distinct Go objects never do).
-//   - None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-func vg_ecdsa_p384_verify_auto(public *[97]byte, digest *byte, digest_len uint, sig *[96]byte, scratch *[1024]uint64) uint32 {
+//   - public must be valid for reads of 97 bytes.
+//   - digest must be valid for reads of digest_len bytes.
+//   - sig must be valid for reads of 96 bytes.
+//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - The contents of scratch on return are unspecified; the caller may reuse
+//     or destroy them.
+//   - scratch must not overlap public, digest or sig (distinct Go objects never
+//     do).
+//   - None of public, digest, sig and scratch may overlap the return address on
+//     the stack or the 120 bytes of stack below it, or wrap around the end of
+//     the address space (no Go object does).
+func vgEcdsaP384VerifyAuto(public *[97]byte, digest *byte, digest_len uint, sig *[96]byte, scratch *[1024]uint64) uint32 {
 	var r uint32
 	var ok bool
-	if use_vg_ecdsa_p384_verify_ifma {
-		r, ok = vg_ecdsa_p384_verify_ifma(public, digest, digest_len, sig, scratch)
-	} else if use_vg_ecdsa_p384_verify_avx2 {
-		r, ok = vg_ecdsa_p384_verify_avx2(public, digest, digest_len, sig, scratch)
+	if useVgEcdsaP384VerifyIfma {
+		r, ok = vgEcdsaP384VerifyIfma(public, digest, digest_len, sig, scratch)
+	} else if useVgEcdsaP384VerifyAvx2 {
+		r, ok = vgEcdsaP384VerifyAvx2(public, digest, digest_len, sig, scratch)
 	} else {
-		r, ok = vg_ecdsa_p384_verify(public, digest, digest_len, sig, scratch)
+		r, ok = vgEcdsaP384Verify(public, digest, digest_len, sig, scratch)
 	}
 	vgCheckMXCSR(ok)
 	return r
 }
 
-// use_vg_ecdsa_p521_verify_ifma is whether vg_ecdsa_p521_verify_auto may run vg_ecdsa_p521_verify_ifma: whether the CPU has
-// the features it requires, unless a test chose another.
-var use_vg_ecdsa_p521_verify_ifma = cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA
+// useVgEcdsaP521VerifyIfma is whether vgEcdsaP521VerifyAuto may run
+// vgEcdsaP521VerifyIfma: whether the CPU has the features it requires, unless a
+// test chose another implementation.
+var useVgEcdsaP521VerifyIfma = cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA
 
-// use_vg_ecdsa_p521_verify_avx2 is whether vg_ecdsa_p521_verify_auto may run vg_ecdsa_p521_verify_avx2: whether the CPU has
-// the features it requires, unless a test chose another.
-var use_vg_ecdsa_p521_verify_avx2 = cpu.X86HasAVX && cpu.X86HasAVX2
+// useVgEcdsaP521VerifyAvx2 is whether vgEcdsaP521VerifyAuto may run
+// vgEcdsaP521VerifyAvx2: whether the CPU has the features it requires, unless a
+// test chose another implementation.
+var useVgEcdsaP521VerifyAvx2 = cpu.X86HasAVX && cpu.X86HasAVX2
 
-// ECDSA signature verification over P-521 (FIPS 186-5 §6.4.2): whether the signature at `sig` (`r` then `s`, 66 bytes each, most significant first) of the hash at `digest` (`digest_len` bytes, the hash function's output, of any length; `e` is its leftmost 521 bits, or all of it if it is shorter) verifies with the public key at `public`, which must be a valid public key in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first, both below `p`, on the curve; SP 800-56A §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is not valid.
+// vgEcdsaP521VerifyAuto implements ECDSA signature verification over P-521
+// (FIPS 186-5 §6.4.2): whether the signature at sig (r then s, 66 bytes each,
+// most significant first) of the hash at digest (digest_len bytes, the hash
+// function's output, of any length; e is its leftmost 521 bits, or all of it if
+// it is shorter) verifies with the public key at public, which must be a valid
+// public key in the uncompressed form of SEC 1 §2.3.3 (04, then x and y in 66
+// bytes each, most significant first, both below p, on the curve; SP 800-56A
+// §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is
+// not valid.
 //
-// Contract: `VG.Spec.Ecdsa.Instance.verifyHashContract`. Every input is public: timing may depend on the pointers, `digest_len` and the contents of `public`, `digest` and `sig`.
+// Contract: VG.Spec.Ecdsa.Instance.verifyHashContract. Every input is public:
+// timing may depend on the pointers, digest_len and the contents of public,
+// digest and sig.
 //
-// It runs the first of these implementations that its variable allows (`use_`), in the order of their registration file: vg_ecdsa_p521_verify_ifma, vg_ecdsa_p521_verify_avx2, vg_ecdsa_p521_verify, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
+// It runs the first of these implementations that its variable allows (use…),
+// in the order of their registration file: vgEcdsaP521VerifyIfma,
+// vgEcdsaP521VerifyAvx2, vgEcdsaP521Verify, and panics (vgCheckMXCSR) if its
+// stub did not run it: if MXCSR's control bits are not the default.
 //
-// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
 //
 // # Safety
 //
-//   - `public` must be valid for reads of 133 bytes.
-//   - `digest` must be valid for reads of `digest_len` bytes.
-//   - `sig` must be valid for reads of 132 bytes.
-//   - `scratch` must be valid for reads and writes of 16384 bytes.
-//   - The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
-//   - `scratch` must not overlap `public`, `digest` or `sig` (distinct Go objects never do).
-//   - None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Go object does).
-func vg_ecdsa_p521_verify_auto(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) uint32 {
+//   - public must be valid for reads of 133 bytes.
+//   - digest must be valid for reads of digest_len bytes.
+//   - sig must be valid for reads of 132 bytes.
+//   - scratch must be valid for reads and writes of 16384 bytes.
+//   - The contents of scratch on return are unspecified; the caller may reuse
+//     or destroy them.
+//   - scratch must not overlap public, digest or sig (distinct Go objects never
+//     do).
+//   - None of public, digest, sig and scratch may overlap the return address on
+//     the stack or the 120 bytes of stack below it, or wrap around the end of
+//     the address space (no Go object does).
+func vgEcdsaP521VerifyAuto(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) uint32 {
 	var r uint32
 	var ok bool
-	if use_vg_ecdsa_p521_verify_ifma {
-		r, ok = vg_ecdsa_p521_verify_ifma(public, digest, digest_len, sig, scratch)
-	} else if use_vg_ecdsa_p521_verify_avx2 {
-		r, ok = vg_ecdsa_p521_verify_avx2(public, digest, digest_len, sig, scratch)
+	if useVgEcdsaP521VerifyIfma {
+		r, ok = vgEcdsaP521VerifyIfma(public, digest, digest_len, sig, scratch)
+	} else if useVgEcdsaP521VerifyAvx2 {
+		r, ok = vgEcdsaP521VerifyAvx2(public, digest, digest_len, sig, scratch)
 	} else {
-		r, ok = vg_ecdsa_p521_verify(public, digest, digest_len, sig, scratch)
+		r, ok = vgEcdsaP521Verify(public, digest, digest_len, sig, scratch)
 	}
 	vgCheckMXCSR(ok)
 	return r
@@ -637,16 +1045,16 @@ func vgCheckMXCSR(ok bool) {
 }
 
 func init() {
-	impl.Register("vg_ec_p384_public_key", "ifma", &use_vg_ec_p384_public_key_ifma)
-	impl.Register("vg_ec_p384_public_key", "avx2", &use_vg_ec_p384_public_key_avx2)
-	impl.Register("vg_ec_p521_public_key", "ifma", &use_vg_ec_p521_public_key_ifma)
-	impl.Register("vg_ec_p521_public_key", "avx2", &use_vg_ec_p521_public_key_avx2)
-	impl.Register("vg_ecdh_p384", "ifma", &use_vg_ecdh_p384_ifma)
-	impl.Register("vg_ecdh_p384", "avx2", &use_vg_ecdh_p384_avx2)
-	impl.Register("vg_ecdh_p521", "ifma", &use_vg_ecdh_p521_ifma)
-	impl.Register("vg_ecdh_p521", "avx2", &use_vg_ecdh_p521_avx2)
-	impl.Register("vg_ecdsa_p384_verify", "ifma", &use_vg_ecdsa_p384_verify_ifma)
-	impl.Register("vg_ecdsa_p384_verify", "avx2", &use_vg_ecdsa_p384_verify_avx2)
-	impl.Register("vg_ecdsa_p521_verify", "ifma", &use_vg_ecdsa_p521_verify_ifma)
-	impl.Register("vg_ecdsa_p521_verify", "avx2", &use_vg_ecdsa_p521_verify_avx2)
+	impl.Register("vg_ec_p384_public_key", "IFMA", &useVgEcP384PublicKeyIfma)
+	impl.Register("vg_ec_p384_public_key", "AVX2", &useVgEcP384PublicKeyAvx2)
+	impl.Register("vg_ec_p521_public_key", "IFMA", &useVgEcP521PublicKeyIfma)
+	impl.Register("vg_ec_p521_public_key", "AVX2", &useVgEcP521PublicKeyAvx2)
+	impl.Register("vg_ecdh_p384", "IFMA", &useVgEcdhP384Ifma)
+	impl.Register("vg_ecdh_p384", "AVX2", &useVgEcdhP384Avx2)
+	impl.Register("vg_ecdh_p521", "IFMA", &useVgEcdhP521Ifma)
+	impl.Register("vg_ecdh_p521", "AVX2", &useVgEcdhP521Avx2)
+	impl.Register("vg_ecdsa_p384_verify", "IFMA", &useVgEcdsaP384VerifyIfma)
+	impl.Register("vg_ecdsa_p384_verify", "AVX2", &useVgEcdsaP384VerifyAvx2)
+	impl.Register("vg_ecdsa_p521_verify", "IFMA", &useVgEcdsaP521VerifyIfma)
+	impl.Register("vg_ecdsa_p521_verify", "AVX2", &useVgEcdsaP521VerifyAvx2)
 }

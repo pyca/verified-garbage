@@ -1,4 +1,4 @@
-//go:build !purego
+//go:build amd64 && !purego
 
 package nistec_test
 
@@ -161,18 +161,19 @@ func cdhVectors(t testing.TB, name string, size int) []cdhVector {
 	return vs
 }
 
-// allImplementations runs f once for each name the dispatchers register an
-// implementation under (ifma, avx2, …), with each function that has one
-// running it, if the CPU can, and its base otherwise, and then once with
-// every function running its base, as Go's cryptotest.TestAllImplementations
-// does for one package; it skips a name no function can run on this CPU.
-func allImplementations(t *testing.T, f func(*testing.T)) {
+// forEachImplementation calls run once for each name the dispatchers register
+// an implementation under (IFMA, AVX2, …), with each function that has one
+// running it, if the CPU can, and its base otherwise, and chosen whether any
+// function runs it; and then once, as "base", with every function running its
+// base: as Go's cryptotest.TestAllImplementations does for one package. It
+// leaves each function running its best implementation again.
+func forEachImplementation(run func(name string, chosen bool)) {
 	fns := impl.Packages()
-	t.Cleanup(func() {
+	defer func() {
 		for _, fn := range fns {
 			impl.Reset(fn)
 		}
-	})
+	}()
 	var names []string
 	for _, fn := range fns {
 		for _, n := range impl.List(fn) {
@@ -190,17 +191,25 @@ func allImplementations(t *testing.T, f func(*testing.T)) {
 				impl.Select(fn, "")
 			}
 		}
-		t.Run(n, func(t *testing.T) {
-			if !chosen {
-				t.Skip("the CPU has the features of no implementation " + n)
-			}
-			f(t)
-		})
+		run(n, chosen)
 	}
 	for _, fn := range fns {
 		impl.Select(fn, "")
 	}
-	t.Run("base", f)
+	run("base", true)
+}
+
+// allImplementations runs f as a subtest for each implementation
+// (forEachImplementation), skipping one no function can run on this CPU.
+func allImplementations(t *testing.T, f func(*testing.T)) {
+	forEachImplementation(func(name string, chosen bool) {
+		t.Run(name, func(t *testing.T) {
+			if !chosen {
+				t.Skip("the CPU has the features of no implementation " + name)
+			}
+			f(t)
+		})
+	})
 }
 
 // TestCDH checks every implementation on the CDH vectors: each private key's

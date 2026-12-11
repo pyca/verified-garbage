@@ -454,7 +454,8 @@ jobs:
           echo "$sum  $RUNNER_TEMP/$f" | sha256sum -c
           tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/$f"
           echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
-      # As the Rust jobs' `Lint`: gofmt, and go vet. Not vet's
+      # As the Rust jobs' `Lint`: gofmt, and go vet, also of another
+      # architecture's build, which has no generated code. Not vet's
       # framepointer analyzer: the verified code uses rbp as a scratch
       # register, which Go's runtime allows of assembly that keeps it across a
       # call (lean/VerifiedGarbage/TCB/X86_64/Go/Target.lean says why), and
@@ -464,6 +465,7 @@ jobs:
         run: |
           test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
           go vet -framepointer=false ./...
+          GOARCH=arm64 go vet ./...
       - uses: ./.github/actions/sde
       - name: Test
         working-directory: go

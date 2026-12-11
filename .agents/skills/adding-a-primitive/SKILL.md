@@ -202,6 +202,13 @@ instructions in an ISA model) go in their own PR before either.
    API in `bench/benches/primitives/<alg>.rs`, next to the same operation in
    OpenSSL, at the sizes the others use.
 
+The Go module, `go/`, has the x86-64 functions `lean/EmitGo.lean` lists
+(`apis`), each with every variant its x86-64 registration file registers:
+a new variant of one of them is in `go/generated/` at the next
+`lake env lean --run EmitGo.lean`, with no Go change. A function new to Go
+is a line of `apis`, its tests in `go/tests/<package>/`, on the vectors the
+Rust tests read, and its benchmark there, next to Go's own.
+
 ## Returning without secret residue
 
 ### The method
