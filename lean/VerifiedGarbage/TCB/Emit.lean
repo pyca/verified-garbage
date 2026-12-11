@@ -105,7 +105,8 @@ def targetDir (mod : String) : Except String String :=
 artifacts are emitted as Go assembly (`TCB/Go.lean`), with the module of its
 `Go.Arch`, `VG.<directory>.arch`. -/
 def goTargets : List (String × String) := [
-  ("X86_64Go", "VerifiedGarbage.TCB.X86_64.Go.Emit")]
+  ("X86_64Go", "VerifiedGarbage.TCB.X86_64.Go.Emit"),
+  ("AArch64Go", "VerifiedGarbage.TCB.AArch64.Go.Emit")]
 
 /-- The module of what the driver binds the artifacts of the target directory
 `t` to: a Go target's `Go.Arch` (`goTargets`), or the target and printer
