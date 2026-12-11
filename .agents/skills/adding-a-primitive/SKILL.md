@@ -202,9 +202,9 @@ instructions in an ISA model) go in their own PR before either.
    API in `bench/benches/primitives/<alg>.rs`, next to the same operation in
    OpenSSL, at the sizes the others use.
 
-The Go module, `go/`, has the x86-64 functions `lean/EmitGo.lean` lists
-(`apis`), each with every variant its x86-64 registration file registers
-that the CPU's features alone choose (`Go.select`, `TCB/Go.lean`): a new
+The Go module, `go/`, has the functions `lean/EmitGo.lean` lists (`apis`),
+on amd64 and arm64, each with every variant its x86-64 or AArch64
+registration file registers that the CPU's features alone choose (`Go.select`, `TCB/Go.lean`): a new
 variant of one of them is in the package's generated files (`go/<package>/vg_*`)
 at the next `lake env lean --run EmitGo.lean`. The generated files import
 nothing: a variant that requires a CPU feature the package has no variable

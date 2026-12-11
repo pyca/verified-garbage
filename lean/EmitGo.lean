@@ -2,14 +2,17 @@
 # The Go emitter
 
 Writes the generated files, `vg_*`, of the Go package `nistec` of the module
-`go/` (`VG.Go`, `TCB/Go.lean`), for amd64 (`VG.X86_64Go.arch`,
-`TCB/X86_64/Go/Emit.lean`), from the x86-64 registration files
-(`VerifiedGarbage/Artifacts/<Alg>/X86_64.lean`): the functions `apis`
-names, each with every implementation registered for it that the CPU's
-features alone choose (`VG.Go.select`), as artifacts of the Go target
-(`Artifact.toGoX86_64`: a System V proof is one for Go,
-`Proof/Framework/X86_64/Go/OfSysV.lean`). The Go build has no registration
-of its own. Run it from `lean/`:
+`go/` (`VG.Go`, `TCB/Go.lean`), for each architecture of `arches`: amd64
+(`VG.X86_64Go.arch`, `TCB/X86_64/Go/Emit.lean`), from the x86-64
+registration files (`VerifiedGarbage/Artifacts/<Alg>/X86_64.lean`), and
+arm64 (`VG.AArch64Go.arch`, `TCB/AArch64/Go/Emit.lean`), from the AArch64
+ones: the functions `apis` names, each with every implementation
+registered for it that the CPU's features alone choose (`VG.Go.select`), as
+artifacts of the Go target (`Artifact.toGoX86_64`: a System V proof is one
+for Go, `Proof/Framework/X86_64/Go/OfSysV.lean`; `Artifact.toGoAArch64?`:
+so is an AAPCS64 one of code that leaves PSTATE.DIT alone, which Go's
+runtime sets, `Proof/Framework/AArch64/Go/OfAapcs.lean`). The Go build has
+no registration of its own. Run it from `lean/`:
 
 * `lake env lean --run EmitGo.lean` writes the files, and removes any other
   file named `vg_*` under `go/`;
@@ -32,7 +35,8 @@ open System
 def package : String := "nistec"
 
 /-- The functions the Go package has, by their `Api` names. The functions
-that change the mode their timing rests on (`Api.mode`: `vg_mcdt_enter`) are
+that change the mode their timing rests on (`Api.mode`: `vg_mcdt_enter`,
+`vg_dit_enter`) are
 not named here: what the emitter writes of them follows from who sets the
 mode for code Go calls (`VG.Go.Arch.mode`, `Rust.ModeOwner`). -/
 def apis : List String := [
@@ -56,7 +60,11 @@ def arches : List GoArch := [
   { dir := "X86_64", target := "_root_.VG.X86_64.target", arch := "_root_.VG.X86_64Go.arch",
     emit := "VerifiedGarbage.TCB.X86_64.Go.Emit",
     proof := "VerifiedGarbage.Proof.Framework.X86_64.Go.OfSysV",
-    convert := "map _root_.VG.Artifact.toGoX86_64" }]
+    convert := "map _root_.VG.Artifact.toGoX86_64" },
+  { dir := "AArch64", target := "_root_.VG.AArch64.target", arch := "_root_.VG.AArch64Go.arch",
+    emit := "VerifiedGarbage.TCB.AArch64.Go.Emit",
+    proof := "VerifiedGarbage.Proof.Framework.AArch64.Go.OfAapcs",
+    convert := "filterMap _root_.VG.Artifact.toGoAArch64?" }]
 
 /-- Every registration module of the target `t` (`VerifiedGarbage/Artifacts/<Alg>/<t>.lean`),
 sorted. -/
