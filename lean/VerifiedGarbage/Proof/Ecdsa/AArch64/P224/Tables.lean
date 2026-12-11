@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.P224.AArch64
 public import VerifiedGarbage.Proof.Framework.ConstMem
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
-import VerifiedGarbage.Proof.P224.Comb7Shape
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-!
@@ -33,14 +32,12 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
 
 theorem p224_combConsts : p224.combConsts = [(p224.tsym, p224.combWords)] := rfl
 
-theorem p224_tbl_len : Impl.P224.p224Comb7.length = 37 :=
-  Proof.P224.p224Comb7_length
+theorem p224_tbl_len : Impl.P224.hcomb.length = 16 := by decide
 
-theorem p224_tbl_lenH : ∀ j < 37, (Impl.P224.p224Comb7.getD j []).length = 64 :=
-  Proof.P224.p224Comb7_rows
+theorem p224_tbl_lenH : ∀ j < 16, (Impl.P224.hcomb.getD j []).length = 64 := by decide
 
-/-- `p224.combWords` has `37 · 64 · 8` words. -/
-theorem p224_combWords_length : p224.combWords.length = 18944 :=
+/-- `p224.combWords` has `16 · 64 · 8` words. -/
+theorem p224_combWords_length : p224.combWords.length = 8192 :=
   (Proof.Weierstrass.tcombWords_length (n := p224.n) (R := p224.R) (p := p224.C.p)
     (H := 64) (tbl := p224.tbl) p224_tbl_len p224_tbl_lenH).trans rfl
 
