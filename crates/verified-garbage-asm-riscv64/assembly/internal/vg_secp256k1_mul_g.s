@@ -7,92 +7,354 @@
 vg_secp256k1_mul_g:
 	.option push
 	.option arch, +m, +c
-	lla t0, {VG_SECP256K1_COMB}
+	lla t0, {VG_SECP256K1_HCOMB}
 	sd s0, 1504(a0)
 	sd s1, 1512(a0)
 	sd ra, 1520(a0)
 	sd s4, 1528(a0)
 	addi s0, a0, 0
 	addi s4, t0, 0
+	lui t0, 131437
+	addiw t0, t0, 186
+	slli t0, t0, 32
+	lui t1, 622158
+	addiw t1, t1, -161
+	add t0, t0, t1
+	sd t0, 608(s0)
+	lui t0, 666249
+	addiw t0, t0, 397
+	slli t0, t0, 32
+	lui t1, 689595
+	addiw t1, t1, -30
+	add t0, t0, t1
+	sd t0, 616(s0)
+	lui t0, 0
+	addiw t0, t0, 0
+	slli t0, t0, 32
+	lui t1, 0
+	addiw t1, t1, 0
+	add t0, t0, t1
+	sd t0, 624(s0)
+	lui t0, 524288
+	addiw t0, t0, 0
+	slli t0, t0, 32
+	lui t1, 0
+	addiw t1, t1, 0
+	add t0, t0, t1
+	sd t0, 632(s0)
+	lui t0, 0
+	addiw t0, t0, 0
+	slli t0, t0, 32
+	lui t1, 0
+	addiw t1, t1, 511
+	add t0, t0, t1
+	sd t0, 640(s0)
+	addi t3, zero, 0
 	ld t0, 1056(s0)
+	ld t1, 608(s0)
+	add t0, t0, t1
+	sltu t2, t0, t1
+	add t0, t0, t3
+	sltu t4, t0, t3
+	or t3, t2, t4
 	sd t0, 1536(s0)
 	ld t0, 1064(s0)
+	ld t1, 616(s0)
+	add t0, t0, t1
+	sltu t2, t0, t1
+	add t0, t0, t3
+	sltu t4, t0, t3
+	or t3, t2, t4
 	sd t0, 1544(s0)
 	ld t0, 1072(s0)
+	ld t1, 624(s0)
+	add t0, t0, t1
+	sltu t2, t0, t1
+	add t0, t0, t3
+	sltu t4, t0, t3
+	or t3, t2, t4
 	sd t0, 1552(s0)
 	ld t0, 1080(s0)
+	ld t1, 632(s0)
+	add t0, t0, t1
+	sltu t2, t0, t1
+	add t0, t0, t3
+	sltu t4, t0, t3
+	or t3, t2, t4
 	sd t0, 1560(s0)
 	addi t0, zero, 0
+	ld t1, 640(s0)
+	add t0, t0, t1
+	sltu t2, t0, t1
+	add t0, t0, t3
+	sltu t4, t0, t3
+	or t3, t2, t4
 	sd t0, 1568(s0)
-	lui t0, 853329
-	addiw t0, t0, -659
-	slli t0, t0, 32
-	lui t1, 616401
-	addiw t1, t1, 1638
-	add t0, t0, t1
-	sd t0, 512(s0)
-	lui t0, 156291
-	addiw t0, t0, -376
-	slli t0, t0, 32
-	lui t1, 421324
-	addiw t1, t1, -1512
-	add t0, t0, t1
-	sd t0, 520(s0)
-	lui t0, 519363
-	addiw t0, t0, -1161
-	slli t0, t0, 32
-	lui t1, 44265
-	addiw t1, t1, 1237
-	add t0, t0, t1
-	sd t0, 528(s0)
-	lui t0, 307399
-	addiw t0, t0, -51
-	slli t0, t0, 32
-	lui t1, 838849
-	addiw t1, t1, 1850
-	add t0, t0, t1
-	sd t0, 536(s0)
-	lui t0, 478113
-	addiw t0, t0, -1706
-	slli t0, t0, 32
-	lui t1, 918438
-	addiw t1, t1, -428
-	add t0, t0, t1
-	sd t0, 544(s0)
-	lui t0, 68517
-	addiw t0, t0, 834
-	slli t0, t0, 32
-	lui t1, 372495
-	addiw t1, t1, 157
-	add t0, t0, t1
-	sd t0, 552(s0)
-	lui t0, 538677
-	addiw t0, t0, -508
-	slli t0, t0, 32
-	lui t1, 330823
-	addiw t1, t1, 1073
-	add t0, t0, t1
-	sd t0, 560(s0)
-	lui t0, 231140
-	addiw t0, t0, 1639
-	slli t0, t0, 32
-	lui t1, 455004
-	addiw t1, t1, -748
-	add t0, t0, t1
-	sd t0, 568(s0)
-	ld t0, 224(s0)
-	sd t0, 576(s0)
-	ld t0, 232(s0)
-	sd t0, 584(s0)
-	ld t0, 240(s0)
-	sd t0, 592(s0)
-	ld t0, 248(s0)
-	sd t0, 600(s0)
-	addi s1, zero, 37
+	addi s1, zero, 38
 20:
+	addi t0, zero, 19
+	beq s1, t0, 21f
+	j 22f
+21:
+	ld t0, 512(s0)
+	sd t0, 608(s0)
+	ld t0, 520(s0)
+	sd t0, 616(s0)
+	ld t0, 528(s0)
+	sd t0, 624(s0)
+	ld t0, 536(s0)
+	sd t0, 632(s0)
+	ld t0, 544(s0)
+	sd t0, 640(s0)
+	ld t0, 552(s0)
+	sd t0, 648(s0)
+	ld t0, 560(s0)
+	sd t0, 656(s0)
+	ld t0, 568(s0)
+	sd t0, 664(s0)
+	ld t0, 576(s0)
+	sd t0, 672(s0)
+	ld t0, 584(s0)
+	sd t0, 680(s0)
+	ld t0, 592(s0)
+	sd t0, 688(s0)
+	ld t0, 600(s0)
+	sd t0, 696(s0)
+	addi a0, s0, 0
+	addi a1, zero, 800
+	addi a2, zero, 512
+	addi a3, zero, 608
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 832
+	addi a2, zero, 544
+	addi a3, zero, 640
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 864
+	addi a2, zero, 576
+	addi a3, zero, 672
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 896
+	addi a2, zero, 512
+	addi a3, zero, 544
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 928
+	addi a2, zero, 608
+	addi a3, zero, 640
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 896
+	addi a2, zero, 896
+	addi a3, zero, 928
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 928
+	addi a2, zero, 800
+	addi a3, zero, 832
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 896
+	addi a2, zero, 896
+	addi a3, zero, 928
+	call {vg_secp256k1_sub_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 928
+	addi a2, zero, 512
+	addi a3, zero, 576
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 960
+	addi a2, zero, 608
+	addi a3, zero, 672
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 928
+	addi a2, zero, 928
+	addi a3, zero, 960
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 960
+	addi a2, zero, 800
+	addi a3, zero, 864
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 928
+	addi a2, zero, 928
+	addi a3, zero, 960
+	call {vg_secp256k1_sub_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 960
+	addi a2, zero, 544
+	addi a3, zero, 576
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 704
+	addi a2, zero, 640
+	addi a3, zero, 672
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 960
+	addi a2, zero, 960
+	addi a3, zero, 704
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 704
+	addi a2, zero, 832
+	addi a3, zero, 864
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 960
+	addi a2, zero, 960
+	addi a3, zero, 704
+	call {vg_secp256k1_sub_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 768
+	addi a2, zero, 256
+	addi a3, zero, 928
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 704
+	addi a2, zero, 288
+	addi a3, zero, 864
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 768
+	addi a2, zero, 704
+	addi a3, zero, 768
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 704
+	addi a2, zero, 832
+	addi a3, zero, 768
+	call {vg_secp256k1_sub_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 768
+	addi a2, zero, 832
+	addi a3, zero, 768
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 736
+	addi a2, zero, 704
+	addi a3, zero, 768
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 832
+	addi a2, zero, 800
+	addi a3, zero, 800
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 832
+	addi a2, zero, 832
+	addi a3, zero, 800
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 864
+	addi a2, zero, 256
+	addi a3, zero, 864
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 928
+	addi a2, zero, 288
+	addi a3, zero, 928
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 832
+	addi a2, zero, 832
+	addi a3, zero, 864
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 864
+	addi a2, zero, 800
+	addi a3, zero, 864
+	call {vg_secp256k1_sub_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 864
+	addi a2, zero, 256
+	addi a3, zero, 864
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 928
+	addi a2, zero, 928
+	addi a3, zero, 864
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 800
+	addi a2, zero, 832
+	addi a3, zero, 928
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 736
+	addi a2, zero, 736
+	addi a3, zero, 800
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 800
+	addi a2, zero, 960
+	addi a3, zero, 928
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 704
+	addi a2, zero, 896
+	addi a3, zero, 704
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 704
+	addi a2, zero, 704
+	addi a3, zero, 800
+	call {vg_secp256k1_sub_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 800
+	addi a2, zero, 896
+	addi a3, zero, 832
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 768
+	addi a2, zero, 960
+	addi a3, zero, 768
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 768
+	addi a2, zero, 768
+	addi a3, zero, 800
+	call {vg_secp256k1_add_mod_p}
+	ld t0, 704(s0)
+	sd t0, 512(s0)
+	ld t0, 712(s0)
+	sd t0, 520(s0)
+	ld t0, 720(s0)
+	sd t0, 528(s0)
+	ld t0, 728(s0)
+	sd t0, 536(s0)
+	ld t0, 736(s0)
+	sd t0, 544(s0)
+	ld t0, 744(s0)
+	sd t0, 552(s0)
+	ld t0, 752(s0)
+	sd t0, 560(s0)
+	ld t0, 760(s0)
+	sd t0, 568(s0)
+	ld t0, 768(s0)
+	sd t0, 576(s0)
+	ld t0, 776(s0)
+	sd t0, 584(s0)
+	ld t0, 784(s0)
+	sd t0, 592(s0)
+	ld t0, 792(s0)
+	sd t0, 600(s0)
+22:
 	addi s1, s1, -1
-	slli t0, s1, 3
-	sub t0, t0, s1
+	addi t0, zero, 19
+	sltu t1, s1, t0
+	xori t1, t1, 1
+	mul t2, t1, t0
+	sub t5, s1, t2
+	slli t0, t5, 4
+	slli t2, t5, 1
+	sub t0, t0, t2
+	add t0, t0, t1
 	srli t1, t0, 6
 	slli t1, t1, 3
 	add t1, t1, s0
@@ -102,16 +364,38 @@ vg_secp256k1_mul_g:
 	xori t4, t0, 63
 	slli t3, t3, 1
 	sll t3, t3, t4
-	or t2, t2, t3
-	andi t2, t2, 127
-	addi t2, t2, -64
-	srai t3, t2, 63
-	xor t2, t2, t3
-	sub t2, t2, t3
-	addi t2, t2, -1
-	srai t4, t2, 63
+	or t6, t2, t3
+	addi t2, zero, 0
+	srli t1, t6, 10
+	andi t1, t1, 1
+	add t2, t2, t2
+	add t2, t2, t1
+	srli t1, t6, 8
+	andi t1, t1, 1
+	add t2, t2, t2
+	add t2, t2, t1
+	srli t1, t6, 6
+	andi t1, t1, 1
+	add t2, t2, t2
+	add t2, t2, t1
+	srli t1, t6, 4
+	andi t1, t1, 1
+	add t2, t2, t2
+	add t2, t2, t1
+	srli t1, t6, 2
+	andi t1, t1, 1
+	add t2, t2, t2
+	add t2, t2, t1
+	srli t1, t6, 0
+	andi t1, t1, 1
+	add t2, t2, t2
+	add t2, t2, t1
+	srli t3, t6, 12
+	andi t3, t3, 1
+	addi t3, t3, -1
 	sd t3, 1024(s0)
-	sd t4, 1032(s0)
+	srli t4, t3, 58
+	xor t2, t2, t4
 	slli a1, t2, 63
 	srai a1, a1, 63
 	slli a2, t2, 62
@@ -124,7 +408,7 @@ vg_secp256k1_mul_g:
 	srai a5, a5, 63
 	slli a6, t2, 58
 	srai a6, a6, 63
-	slli t0, s1, 12
+	slli t0, t5, 12
 	add a0, s4, t0
 	addi a7, a0, 2047
 	addi a7, a7, 1
@@ -2168,79 +2452,6 @@ vg_secp256k1_mul_g:
 	sd t0, 688(s0)
 	ld t0, 248(s0)
 	sd t0, 696(s0)
-	ld a7, 1032(s0)
-	ld t0, 608(s0)
-	ld t1, 160(s0)
-	xor t1, t1, t0
-	and t1, t1, a7
-	xor t0, t0, t1
-	sd t0, 608(s0)
-	ld t0, 616(s0)
-	ld t1, 168(s0)
-	xor t1, t1, t0
-	and t1, t1, a7
-	xor t0, t0, t1
-	sd t0, 616(s0)
-	ld t0, 624(s0)
-	ld t1, 176(s0)
-	xor t1, t1, t0
-	and t1, t1, a7
-	xor t0, t0, t1
-	sd t0, 624(s0)
-	ld t0, 632(s0)
-	ld t1, 184(s0)
-	xor t1, t1, t0
-	and t1, t1, a7
-	xor t0, t0, t1
-	sd t0, 632(s0)
-	ld t0, 640(s0)
-	ld t1, 224(s0)
-	xor t1, t1, t0
-	and t1, t1, a7
-	xor t0, t0, t1
-	sd t0, 640(s0)
-	ld t0, 648(s0)
-	ld t1, 232(s0)
-	xor t1, t1, t0
-	and t1, t1, a7
-	xor t0, t0, t1
-	sd t0, 648(s0)
-	ld t0, 656(s0)
-	ld t1, 240(s0)
-	xor t1, t1, t0
-	and t1, t1, a7
-	xor t0, t0, t1
-	sd t0, 656(s0)
-	ld t0, 664(s0)
-	ld t1, 248(s0)
-	xor t1, t1, t0
-	and t1, t1, a7
-	xor t0, t0, t1
-	sd t0, 664(s0)
-	ld t0, 672(s0)
-	ld t1, 160(s0)
-	xor t1, t1, t0
-	and t1, t1, a7
-	xor t0, t0, t1
-	sd t0, 672(s0)
-	ld t0, 680(s0)
-	ld t1, 168(s0)
-	xor t1, t1, t0
-	and t1, t1, a7
-	xor t0, t0, t1
-	sd t0, 680(s0)
-	ld t0, 688(s0)
-	ld t1, 176(s0)
-	xor t1, t1, t0
-	and t1, t1, a7
-	xor t0, t0, t1
-	sd t0, 688(s0)
-	ld t0, 696(s0)
-	ld t1, 184(s0)
-	xor t1, t1, t0
-	and t1, t1, a7
-	xor t0, t0, t1
-	sd t0, 696(s0)
 	addi a0, s0, 0
 	addi a1, zero, 992
 	addi a2, zero, 160
@@ -2271,6 +2482,8 @@ vg_secp256k1_mul_g:
 	and t1, t1, a7
 	xor t0, t0, t1
 	sd t0, 664(s0)
+	addi t0, zero, 37
+	beq s1, t0, 23f
 	addi a0, s0, 0
 	addi a1, zero, 800
 	addi a2, zero, 512
@@ -2282,21 +2495,16 @@ vg_secp256k1_mul_g:
 	addi a3, zero, 640
 	call {vg_secp256k1_mul_mod_p}
 	addi a0, s0, 0
-	addi a1, zero, 864
-	addi a2, zero, 576
-	addi a3, zero, 672
-	call {vg_secp256k1_mul_mod_p}
-	addi a0, s0, 0
 	addi a1, zero, 896
-	addi a2, zero, 512
-	addi a3, zero, 544
-	call {vg_secp256k1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 928
 	addi a2, zero, 608
 	addi a3, zero, 640
 	call {vg_secp256k1_add_mod_p}
 	addi a0, s0, 0
+	addi a1, zero, 928
+	addi a2, zero, 512
+	addi a3, zero, 544
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
 	addi a1, zero, 896
 	addi a2, zero, 896
 	addi a3, zero, 928
@@ -2313,158 +2521,93 @@ vg_secp256k1_mul_g:
 	call {vg_secp256k1_sub_mod_p}
 	addi a0, s0, 0
 	addi a1, zero, 928
-	addi a2, zero, 512
-	addi a3, zero, 576
-	call {vg_secp256k1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 960
-	addi a2, zero, 608
-	addi a3, zero, 672
-	call {vg_secp256k1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 928
-	addi a2, zero, 928
-	addi a3, zero, 960
-	call {vg_secp256k1_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 960
-	addi a2, zero, 800
-	addi a3, zero, 864
-	call {vg_secp256k1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 928
-	addi a2, zero, 928
-	addi a3, zero, 960
-	call {vg_secp256k1_sub_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 960
-	addi a2, zero, 544
-	addi a3, zero, 576
-	call {vg_secp256k1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 704
 	addi a2, zero, 640
-	addi a3, zero, 672
-	call {vg_secp256k1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 960
-	addi a2, zero, 960
-	addi a3, zero, 704
+	addi a3, zero, 576
 	call {vg_secp256k1_mul_mod_p}
 	addi a0, s0, 0
-	addi a1, zero, 704
-	addi a2, zero, 832
-	addi a3, zero, 864
-	call {vg_secp256k1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 960
-	addi a2, zero, 960
-	addi a3, zero, 704
-	call {vg_secp256k1_sub_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 768
-	addi a2, zero, 256
-	addi a3, zero, 928
-	call {vg_secp256k1_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 704
-	addi a2, zero, 288
-	addi a3, zero, 864
-	call {vg_secp256k1_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 768
-	addi a2, zero, 704
-	addi a3, zero, 768
-	call {vg_secp256k1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 704
-	addi a2, zero, 832
-	addi a3, zero, 768
-	call {vg_secp256k1_sub_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 768
-	addi a2, zero, 832
-	addi a3, zero, 768
+	addi a1, zero, 928
+	addi a2, zero, 928
+	addi a3, zero, 544
 	call {vg_secp256k1_add_mod_p}
 	addi a0, s0, 0
 	addi a1, zero, 736
-	addi a2, zero, 704
-	addi a3, zero, 768
-	call {vg_secp256k1_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 832
-	addi a2, zero, 800
-	addi a3, zero, 800
-	call {vg_secp256k1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 832
-	addi a2, zero, 832
-	addi a3, zero, 800
-	call {vg_secp256k1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 864
-	addi a2, zero, 256
-	addi a3, zero, 864
-	call {vg_secp256k1_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 928
-	addi a2, zero, 288
-	addi a3, zero, 928
-	call {vg_secp256k1_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 832
-	addi a2, zero, 832
-	addi a3, zero, 864
-	call {vg_secp256k1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 864
-	addi a2, zero, 800
-	addi a3, zero, 864
-	call {vg_secp256k1_sub_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 864
-	addi a2, zero, 256
-	addi a3, zero, 864
-	call {vg_secp256k1_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 928
-	addi a2, zero, 928
-	addi a3, zero, 864
-	call {vg_secp256k1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 800
-	addi a2, zero, 832
-	addi a3, zero, 928
+	addi a2, zero, 608
+	addi a3, zero, 576
 	call {vg_secp256k1_mul_mod_p}
 	addi a0, s0, 0
 	addi a1, zero, 736
 	addi a2, zero, 736
+	addi a3, zero, 512
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 704
+	addi a2, zero, 800
 	addi a3, zero, 800
 	call {vg_secp256k1_add_mod_p}
 	addi a0, s0, 0
 	addi a1, zero, 800
-	addi a2, zero, 960
-	addi a3, zero, 928
-	call {vg_secp256k1_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 704
-	addi a2, zero, 896
-	addi a3, zero, 704
-	call {vg_secp256k1_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 704
 	addi a2, zero, 704
 	addi a3, zero, 800
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 864
+	addi a2, zero, 288
+	addi a3, zero, 576
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 768
+	addi a2, zero, 832
+	addi a3, zero, 864
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 832
+	addi a2, zero, 832
+	addi a3, zero, 864
 	call {vg_secp256k1_sub_mod_p}
 	addi a0, s0, 0
-	addi a1, zero, 800
+	addi a1, zero, 736
+	addi a2, zero, 288
+	addi a3, zero, 736
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 704
+	addi a2, zero, 928
+	addi a3, zero, 736
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 864
 	addi a2, zero, 896
 	addi a3, zero, 832
 	call {vg_secp256k1_mul_mod_p}
 	addi a0, s0, 0
-	addi a1, zero, 768
-	addi a2, zero, 960
+	addi a1, zero, 704
+	addi a2, zero, 864
+	addi a3, zero, 704
+	call {vg_secp256k1_sub_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 736
+	addi a2, zero, 736
+	addi a3, zero, 800
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 832
+	addi a2, zero, 832
 	addi a3, zero, 768
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 736
+	addi a2, zero, 832
+	addi a3, zero, 736
+	call {vg_secp256k1_add_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 800
+	addi a2, zero, 800
+	addi a3, zero, 896
+	call {vg_secp256k1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 768
+	addi a2, zero, 768
+	addi a3, zero, 928
 	call {vg_secp256k1_mul_mod_p}
 	addi a0, s0, 0
 	addi a1, zero, 768
@@ -2495,6 +2638,33 @@ vg_secp256k1_mul_g:
 	sd t0, 592(s0)
 	ld t0, 792(s0)
 	sd t0, 600(s0)
+	j 24f
+23:
+	ld t0, 608(s0)
+	sd t0, 512(s0)
+	ld t0, 616(s0)
+	sd t0, 520(s0)
+	ld t0, 624(s0)
+	sd t0, 528(s0)
+	ld t0, 632(s0)
+	sd t0, 536(s0)
+	ld t0, 640(s0)
+	sd t0, 544(s0)
+	ld t0, 648(s0)
+	sd t0, 552(s0)
+	ld t0, 656(s0)
+	sd t0, 560(s0)
+	ld t0, 664(s0)
+	sd t0, 568(s0)
+	ld t0, 672(s0)
+	sd t0, 576(s0)
+	ld t0, 680(s0)
+	sd t0, 584(s0)
+	ld t0, 688(s0)
+	sd t0, 592(s0)
+	ld t0, 696(s0)
+	sd t0, 600(s0)
+24:
 	bnez s1, 20b
 	ld ra, 1520(s0)
 	ld s4, 1528(s0)

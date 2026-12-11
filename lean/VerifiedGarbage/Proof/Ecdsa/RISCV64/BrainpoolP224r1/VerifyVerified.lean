@@ -190,7 +190,7 @@ theorem verifyRV_implies :
 
 /-- A state satisfying the precondition with the table. -/
 def verifySatC : State :=
-  { verifySat with mem := Comb.combSatMem, rd := verifySat.rd ++ [⟨0x100000, 151552⟩], syms := fun _ => 0x100000 }
+  { verifySat with mem := Comb.combSatMem, rd := verifySat.rd ++ [⟨0x100000, 65536⟩], syms := fun _ => 0x100000 }
 
 theorem verify_sat : (Proof.Ecdsa.verifyContract Spec.Ecdsa.BrainpoolP224r1.inst
     (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.Comb.brainpoolP224r1CombConsts)).pre verifySatC := by

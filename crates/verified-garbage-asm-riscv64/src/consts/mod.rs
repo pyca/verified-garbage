@@ -7,12 +7,12 @@
 pub struct Table<const N: usize>(pub [u8; N]);
 
 #[rustfmt::skip]
-mod vg_brainpoolp224r1_comb;
-pub use vg_brainpoolp224r1_comb::VG_BRAINPOOLP224R1_COMB;
+mod vg_brainpoolp224r1_hcomb;
+pub use vg_brainpoolp224r1_hcomb::VG_BRAINPOOLP224R1_HCOMB;
 
 #[rustfmt::skip]
-mod vg_brainpoolp256r1_comb;
-pub use vg_brainpoolp256r1_comb::VG_BRAINPOOLP256R1_COMB;
+mod vg_brainpoolp256r1_hcomb;
+pub use vg_brainpoolp256r1_hcomb::VG_BRAINPOOLP256R1_HCOMB;
 
 #[rustfmt::skip]
 mod vg_cast5_s1234;
@@ -35,16 +35,16 @@ mod vg_ffdh_vetted_groups_riscv;
 pub use vg_ffdh_vetted_groups_riscv::VG_FFDH_VETTED_GROUPS_RISCV;
 
 #[rustfmt::skip]
-mod vg_p224_comb;
-pub use vg_p224_comb::VG_P224_COMB;
+mod vg_p224_hcomb;
+pub use vg_p224_hcomb::VG_P224_HCOMB;
 
 #[rustfmt::skip]
 mod vg_p224_sqrt;
 pub use vg_p224_sqrt::VG_P224_SQRT;
 
 #[rustfmt::skip]
-mod vg_p256_comb;
-pub use vg_p256_comb::VG_P256_COMB;
+mod vg_p256_hcomb;
+pub use vg_p256_hcomb::VG_P256_HCOMB;
 
 #[rustfmt::skip]
 mod vg_p384_comb;
@@ -59,5 +59,5 @@ mod vg_rsa_keygen_trial32;
 pub use vg_rsa_keygen_trial32::VG_RSA_KEYGEN_TRIAL32;
 
 #[rustfmt::skip]
-mod vg_secp256k1_comb;
-pub use vg_secp256k1_comb::VG_SECP256K1_COMB;
+mod vg_secp256k1_hcomb;
+pub use vg_secp256k1_hcomb::VG_SECP256K1_HCOMB;

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Ecdsa.RISCV64.Comb.Main
+public import VerifiedGarbage.Proof.Weierstrass.TCombWords
 public import VerifiedGarbage.Proof.Ecdsa.RISCV64.Joint.Table
 public import VerifiedGarbage.Proof.Ecdsa.RISCV64.P384.MulFn
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
