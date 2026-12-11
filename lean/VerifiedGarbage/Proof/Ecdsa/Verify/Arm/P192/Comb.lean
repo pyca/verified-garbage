@@ -172,29 +172,10 @@ theorem comb_generatorWP (hC : Law Spec.P192.curve) {um : Bool} {s₀ : State} (
   have hu := ht.of_frame (by rw [keep.rd,keep.wr]) frame
     (by simpa only [List.mem_singleton,forall_eq] using hd)
   have k_eq : sv (p192With um) (ptr s₀ .r3) u K=sv (p192With um) (ptr s₀ .r3) s U := kv rfl
-  -- The table of `u`'s bits, from `K`'s slot.
-  refine WP.seq (WP.mono_syms (tbl_bits_ok (p192With_ok um) hs hf (i := K) (j := 0) (by decide) (by decide))
-    fun u₂ ⟨b₂,k₂,O₂⟩ sy₂ => ?_)
-  have hs₂ := hs.of_rest k₂ (by decide)
-  have hf₂ := hf.of_rest k₂
-  have F₂ := F.unch (p192With_ok um).n10 hs.nowrap (W := [(bitsAt (p192With um).n 0,64*(p192With um).n)])
-    (fun w hw => Or.inr (by rw [List.mem_singleton.mp hw]; exact Nat.le_of_ble_eq_true rfl)) O₂.unch
-  have hu₂ := hu.of_frame (by rw [k₂.rd,k₂.wr]) (outside_frame O₂ (size := 8192) (Nat.le_of_ble_eq_true rfl))
-    (by simpa only [List.mem_singleton,forall_eq] using hd)
-  have bits : ∀ i<192,u₂.mem (off (ptr s₀ .r3) (bitsAt (p192With um).n 0+i))=
-      if (sv (p192With um) (ptr s₀ .r3) s U).testBit i then 1 else 0 := fun i hi => by
-    rw [b₂ i hi]
-    simp only [sv] at k_eq
-    rw [k_eq]
-  have mul := comb_generator_ok hC hs₂ hf₂ F₂ hu₂ (by rw [sy₂,syu,syms]; rfl)
-    (hd.sub_right (Region.sub_prefix (by decide))) (k := sv (p192With um) (ptr s₀ .r3) s U)
-    (VG.Proof.Mont.wordsVal_lt _ _ _ _) bits
-  refine WP.mono mul fun t ⟨R,U',Mo,L,Rp⟩ => ⟨(k₂.mono (by decide)).trans R,
-    (O₂.unch.trans U').mono fun w hw => ?_,Mo,L,by simpa only [Nat.shiftRight_zero] using Rp⟩
-  rcases List.mem_append.mp hw with h|h
-  · rw [List.mem_singleton.mp h]
-    exact List.mem_append_right _ (by simp [genX])
-  · exact h
+  have mul := comb_generator_ok hC hs hf F hu (by rw [syu,syms]; rfl)
+    (hd.sub_right (Region.sub_prefix (by decide))) k_eq
+    (Nat.lt_trans M.u_lt (by cases um <;> decide))
+  exact WP.mono mul fun t ⟨R,U',Mo,L,Rp⟩ => ⟨R,U',Mo,L,by simpa only [Nat.shiftRight_zero] using Rp⟩
 
 theorem combVerify_ok (hC : Law Spec.P192.curve) {um : Bool} {s₀ : State} (hp : combVerifyPre um s₀) :
     WP isa (verifyP192CombWith um) s₀ fun t => VKeep s₀ t ∧ VPost (p192With um) s₀ t :=
@@ -279,9 +260,9 @@ open VG.Proof.P192.Arm in
 def combVerifySat (um : Bool) : State := {combSatState with
   gpr := fun r => match r with | .r0 => 0x10000 | .r1 => 0x12000 | .r2 => 0x14000 | _ => 0
   mem := combVerifyMem um
-  rd := [⟨0x10000,49⟩,⟨0x12000,24⟩,⟨0x14000,48⟩,⟨0x100000,86016⟩,⟨0x115000,408⟩]
+  rd := [⟨0x10000,49⟩,⟨0x12000,24⟩,⟨0x14000,48⟩,⟨0x100000,43008⟩,⟨0x10a800,408⟩]
   wr := [⟨0,8192⟩]
-  syms := fun n => if n = (p192With um).constSym then 0x115000 else 0x100000 }
+  syms := fun n => if n = (p192With um).constSym then 0x10a800 else 0x100000 }
 
 open VG.Proof.P192.Arm in
 theorem combVerify_sat (um : Bool) : (combVerifySpec um).pre (combVerifySat um) := by
@@ -290,9 +271,9 @@ theorem combVerify_sat (um : Bool) : (combVerifySpec um).pre (combVerifySat um) 
   have hl := constTbl_length (p192With um)
   obtain ⟨W, eW⟩ : ∃ W, (p192With um).constTbl = W := ⟨_, rfl⟩
   have hk : combVerifyK um = [(p192Comb.tsym,p192CombWords),((p192With um).constSym, W)] := by rw [← eW]; rfl
-  have hs₁ : (combVerifySat um).syms "VG_P192_COMB" = 0x100000 := by cases um <;> decide
-  have hs₂ : (combVerifySat um).syms "VG_P192_FRAME_CONSTS" = 0x115000 := by cases um <;> decide
-  rw [comb_words_length, show (0x100000 : Addr) + BitVec.ofNat 64 (8 * 10752) = 0x115000 by decide] at held₂
+  have hs₁ : (combVerifySat um).syms "VG_P192_HCOMB" = 0x100000 := by cases um <;> decide
+  have hs₂ : (combVerifySat um).syms "VG_P192_FRAME_CONSTS" = 0x10a800 := by cases um <;> decide
+  rw [comb_words_length, show (0x100000 : Addr) + BitVec.ofNat 64 (8 * 5376) = 0x10a800 by decide] at held₂
   have hmem : (combVerifySat um).mem = constMem 0x100000 (p192CombWords ++ (p192With um).constTbl) := by
     show combVerifyMem um = _; unfold combVerifyMem; rfl
   show (combVerifySpec um).pre _
@@ -310,7 +291,7 @@ theorem combVerify_sat (um : Bool) : (combVerifySpec um).pre (combVerifySat um) 
   all_goals try exact Region.disjoint_of_sep (by cases um <;> decide)
   all_goals try (intro r hr; change r∈[⟨0,8192⟩] at hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr; rcases hr with rfl|rfl <;> exact Region.disjoint_of_sep (by cases um <;> decide))
   all_goals try (intro i hi; rw [hs₁, show BitVec.setWidth 64 (1048576 : BitVec 32) = (1048576 : Addr) by decide]; exact held₁ i (by rw [comb_words_length]; exact hi))
-  all_goals try (intro i hi; rw [hs₂, show BitVec.setWidth 64 (1134592 : BitVec 32) = (1134592 : Addr) by decide]; exact held₂ i (by rw [hl]; exact hi))
+  all_goals try (intro i hi; rw [hs₂, show BitVec.setWidth 64 (1091584 : BitVec 32) = (1091584 : Addr) by decide]; exact held₂ i (by rw [hl]; exact hi))
   all_goals try (cases um <;> decide)
   all_goals rfl
 
