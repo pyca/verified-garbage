@@ -430,7 +430,6 @@ jobs:
     runs-on: ubuntu-26.04
     env:
       WYCHEPROOF_ROOT: ${{ github.workspace }}/wycheproof
-      GOTOOLCHAIN: local
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -442,7 +441,10 @@ jobs:
           persist-credentials: false
           # Naming the branch saves the action's lookup of the default one.
           ref: main
-      # The toolchain go.mod names. No cache: the module has one dependency.
+      # The toolchain go.mod names (its `toolchain` line, which the action
+      # reads unless GOTOOLCHAIN is already `local`; it sets that for the
+      # steps after it, so that none downloads another). No cache: the module
+      # has one dependency.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go/go.mod
