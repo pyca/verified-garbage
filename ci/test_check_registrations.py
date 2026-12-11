@@ -306,6 +306,8 @@ class Go(unittest.TestCase):
 
     def test_bindings(self):
         self.assertEqual(self.problems(self.GOOD), [])
+        arm = self.GOOD.replace("X86_64", "AArch64").replace("OfSysV", "OfAapcs")
+        self.assertEqual(self.problems(arm, "AArch64Go"), [])
         one = self.GOOD.replace(" ++\n      B.X86_64.artifacts", "")
         self.assertEqual(self.problems(one), [])
 

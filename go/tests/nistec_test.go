@@ -1,4 +1,4 @@
-//go:build amd64 && !purego
+//go:build (amd64 || arm64) && !purego
 
 package tests
 
@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/pprof"
 	"strings"
 	"sync"
 	"testing"
@@ -422,6 +423,53 @@ func runs(t testing.TB) []run {
 		}})
 	}
 	return rs
+}
+
+// TestCPUProfile runs every implementation under the CPU profiler, while
+// another goroutine collects garbage: so that SIGPROF, and the SIGURG with
+// which the garbage collector preempts goroutines, arrive while the verified
+// code runs. Their handler reads the current goroutine from a register (R28
+// on arm64, which the code never names) and unwinds the stack, which stops
+// at the code's functions on arm64 (TOPFRAME); a profile written, and every
+// result right, is the test.
+func TestCPUProfile(t *testing.T) { allImplementations(t, testCPUProfile) }
+
+func testCPUProfile(t *testing.T) {
+	n := 300
+	if testing.Short() {
+		n = 10
+	}
+	var buf bytes.Buffer
+	if err := pprof.StartCPUProfile(&buf); err != nil {
+		t.Skip("the CPU profiler is in use:", err)
+	}
+	stop := make(chan struct{})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+				runtime.GC()
+			}
+		}
+	}()
+	for _, r := range runs(t) {
+		for i := 0; i < n; i++ {
+			if e := r.f(); e != "" {
+				t.Errorf("%s: %s", r.name, e)
+				break
+			}
+		}
+	}
+	close(stop)
+	<-done
+	pprof.StopCPUProfile()
+	if buf.Len() == 0 {
+		t.Error("the CPU profiler wrote no profile")
+	}
 }
 
 // TestConcurrentGC runs every implementation on many goroutines while others

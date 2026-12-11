@@ -1,13 +1,14 @@
 # The Go module
 
-The verified functions for Go, on amd64: the same code, with the same
-proofs, as the Rust crate's x86-64 functions, with stubs for Go's ABI0.
+The verified functions for Go, on amd64 and arm64: the same code, with the
+same proofs, as the Rust crates' x86-64 and AArch64 functions, with stubs for
+Go's ABI0.
 
 What is generated and what is written by hand are told apart by directory:
 
 * `internal/generated/`: every file is generated. `lean/Emit.lean` writes
   them, from the Go targets' registration files
-  (`lean/VerifiedGarbage/Artifacts/Go/X86_64Go.lean`),
+  (`lean/VerifiedGarbage/Artifacts/Go/X86_64Go.lean` and `AArch64Go.lean`),
   and CI fails if one is out of date, or is not the emitter's. Never edit
   them, or add a file there. `lean/VerifiedGarbage/TCB/Go.lean` says what
   they hold. Each directory is a package (`internal/generated/nistec`), which

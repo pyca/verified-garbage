@@ -203,12 +203,12 @@ instructions in an ISA model) go in their own PR before either.
    OpenSSL, at the sizes the others use.
 
 The Go module, `go/`, has the functions of the Go targets' registration
-files, one for each target (`Artifacts/Go/X86_64Go.lean` for amd64;
-`Emit.goTargets`), which `Emit.lean` and
+files, one for each target (`Artifacts/Go/X86_64Go.lean` for amd64,
+`AArch64Go.lean` for arm64; `Emit.goTargets`), which `Emit.lean` and
 `EmitOne.lean` emit as they do every other target's. Such a file binds no
 proof: its artifacts are the implementations of the functions it names among
-those of the x86-64 registration files it lists that the CPU's
-features alone choose (`Artifact.toGoX86_64s`), in
+those of the x86-64 or AArch64 registration files it lists that the CPU's
+features alone choose (`Artifact.toGoX86_64s`, `Artifact.toGoAArch64s`), in
 those files' order, so a new variant of one of them is in the generated
 package (`go/internal/generated/<package>/`, where every file is the
 emitter's and none is written by hand) at the next run of the emitter, with

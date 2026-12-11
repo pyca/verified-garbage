@@ -415,7 +415,7 @@ jobs:
           fi | python3 ci/rust_arches.py "$EVENT" | tee -a "$GITHUB_OUTPUT"
 
   # The Go module (go/), whose generated packages (go/internal/generated/) are the
-  # verified code for Go on amd64 that lean/Emit.lean writes (`lean-assemble` checks they are
+  # verified code for Go on amd64 and arm64 that lean/Emit.lean writes (`lean-assemble` checks they are
   # up to date): gofmt, `go vet`, and its tests, on the vectors the Rust tests
   # read, which must together cover every statement. Each test runs every
   # implementation the CPU has, as a subtest, choosing it as Go's tests do with
@@ -424,10 +424,19 @@ jobs:
   # every runner has (with -short: SDE runs the code many times slower).
   # It needs no Lean.
   go:
-    name: Go
+    name: Go (${{ matrix.arch }})
     needs: rust-arches
     if: ${{ needs.rust-arches.outputs.go == 'true' }}
-    runs-on: ubuntu-26.04
+    strategy:
+      # In the merge queue, as `cancel-*` below.
+      fail-fast: ${{ github.event_name == 'merge_group' }}
+      matrix:
+        include:
+          - arch: amd64
+            os: ubuntu-26.04
+          - arch: arm64
+            os: ubuntu-26.04-arm
+    runs-on: ${{ matrix.os }}
     env:
       WYCHEPROOF_ROOT: ${{ github.workspace }}/wycheproof
     steps:
@@ -449,9 +458,9 @@ jobs:
         with:
           go-version-file: go/go.mod
           cache: false
-      # As the Rust jobs' `Lint`: gofmt, and go vet, also of another
-      # architecture's build, which has no generated code. Not vet's
-      # framepointer analyzer: the verified code uses rbp as a scratch
+      # As the Rust jobs' `Lint`: gofmt, and go vet of both architectures'
+      # builds (and of another's, which has no generated code). Not vet's
+      # framepointer analyzer on amd64: the verified code uses rbp as a scratch
       # register, which Go's runtime allows of assembly that keeps it across a
       # call (lean/VerifiedGarbage/TCB/X86_64/Go/Target.lean says why), and
       # which the analyzer, a heuristic for hand-written frames, reports.
@@ -459,18 +468,27 @@ jobs:
         working-directory: go
         run: |
           test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
-          go vet -framepointer=false ./...
+          GOARCH=amd64 go vet -framepointer=false ./...
           GOARCH=arm64 go vet ./...
+          GOARCH=riscv64 go vet ./...
       - uses: ./.github/actions/sde
+        if: ${{ matrix.arch == 'amd64' }}
+      # On amd64, natively and under SDE presenting Ice Lake; on arm64, where
+      # every function has one implementation, natively.
       - name: Test
         working-directory: go
         run: |
           cov=$RUNNER_TEMP/cov
-          mkdir -p "$cov/native" "$cov/icx"
+          mkdir -p "$cov/native"
           go test -cover -coverpkg=./... ./... -args -test.gocoverdir="$cov/native"
-          go test -cover -coverpkg=./... -short -exec "$SDE -icx --" ./... \
-            -args -test.gocoverdir="$cov/icx"
-          go tool covdata textfmt -i="$cov/native,$cov/icx" -o "$RUNNER_TEMP/go.cov"
+          dirs=$cov/native
+          if [ "${{ matrix.arch }}" = amd64 ]; then
+            mkdir -p "$cov/icx"
+            go test -cover -coverpkg=./... -short -exec "$SDE -icx --" ./... \
+              -args -test.gocoverdir="$cov/icx"
+            dirs=$dirs,$cov/icx
+          fi
+          go tool covdata textfmt -i="$dirs" -o "$RUNNER_TEMP/go.cov"
       - name: Check the tests cover every statement
         working-directory: go
         run: |
