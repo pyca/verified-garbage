@@ -204,7 +204,7 @@ theorem p224v_ok (hI : InvSounds) : CfgOk p224v :=
 the 7-bit comb, checked by `Proof.P224.combOk7x1`. -/
 theorem jointGTable (hT : CombOkW Spec.P224.curve 7 1 [Impl.P224.p224Comb7T0] (Impl.P224.p224Comb7T0.getD 63 (0, 0))) :
     VG.Proof.Ecdsa.Verify.X86_64.JointGTable p224v publicJointF p224GTab 1 :=
-  ⟨gtab_mem_consts rfl, VG.Proof.Ecdsa.Verify.X86_64.GRowOk.ofComb hT (by decide) (by decide), rfl⟩
+  ⟨gtab_mem_consts rfl, VG.Proof.Weierstrass.X86_64.GRowOk.ofComb hT (by decide) (by decide), rfl⟩
 
 theorem pre_of {s : State} (h : verifyX86_64.pre s) : VPre p224v s := by
   obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw⟩ := h

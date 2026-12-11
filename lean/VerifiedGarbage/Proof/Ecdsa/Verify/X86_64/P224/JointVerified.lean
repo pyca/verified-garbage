@@ -111,7 +111,7 @@ end
 @[expose] public section
 
 namespace VG.Proof.Ecdsa.Verify.X86_64.P224
-open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.Ecdsa.Verify.X86_64
+open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.Ecdsa.Verify.X86_64 VG.Impl.P224.X86_64
 open VG.Proof.Ecdsa.X86_64
 
 theorem verify_abi_of_wp {code : Prog isa} {s : State} (hs : verifyX86_64.pre s)
