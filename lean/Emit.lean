@@ -7,11 +7,12 @@ Renders every artifact (those of each registration file under `VerifiedGarbage/A
 see `VerifiedGarbage/TCB/Emit.lean`): each target's
 functions into Rust, a crate of its own, `crates/verified-garbage-asm-<target>/src/` (DIR, by
 default `../crates`, relative to `lean/`), and each Go target's (`VG.Emit.goTargets`) into the
-generated files, `vg_*`, of the Go module (GODIR, by default `go` next to DIR). Run it
+generated packages of the Go module (GODIR, by default `go` next to DIR;
+`internal/generated/` there). Run it
 from `lean/` after `lake build` (which checks every proof):
 
 * `lake env lean --run Emit.lean [DIR [GODIR]]` writes the files (and deletes stale
-  `.rs` files, and stale `vg_*` files of the Go module).
+  `.rs` files, and stale files of the Go module's generated packages).
 * `lake env lean --run Emit.lean --check [DIR [GODIR]]` writes nothing and fails if
   the files on disk differ from what would be generated; CI runs this.
 
