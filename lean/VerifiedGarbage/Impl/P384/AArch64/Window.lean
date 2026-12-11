@@ -49,8 +49,11 @@ def maddS (x y : Nat) : List Step := [
   ⟨.wmul, 8, 1, 3⟩,     -- w = Y c
   ⟨.mulw, 1, 4, 5⟩]     -- Y = r t + w
 
-/-- The accumulator doubled: `dblS`'s operations as one block (`DblCode.double`). -/
-def dbl1 : Prog isa := .call "vg_p384_plain_double" (.block DblCode.double)
+/-- The accumulator doubled: `dblS`'s operations as one block (`DblCode.double`), which uses `x19`
+(and not `x28`, the goroutine's register under Go's ABI); `x19` waits in lane 1 of `OV`, which the
+steps' result addresses leave alone. -/
+def dbl1 : Prog isa :=
+  .call "vg_p384_plain_double" (.block (.vop (.ins .d2 OV 1 .x19) :: (DblCode.double ++ [.umov .x .x19 OV 1])))
 
 /-! ## Slots -/
 

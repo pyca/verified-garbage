@@ -9,6 +9,8 @@ public import VerifiedGarbage.Spec.EcKey.P384
 import VerifiedGarbage.Proof.Ecdsa.AArch64.P384.Verified
 import VerifiedGarbage.Proof.Framework.LitShare
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
+import VerifiedGarbage.Proof.Framework.AArch64.LaneTaint
+meta import VerifiedGarbage.Proof.Framework.AArch64.LaneTaint
 meta import VerifiedGarbage.Proof.Framework.LitShare
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 meta import VerifiedGarbage.Impl.EcKey.Compressed.AArch64
@@ -37,11 +39,12 @@ materialize_shared baseline := code
 
  theorem ct : ConstantTime isa (decompressContract Spec.P384.curve Impl.EcKey.Compressed.rootThreeModFour).pre
     (decompressContract Spec.P384.curve Impl.EcKey.Compressed.rootThreeModFour).pub code := by
-  apply VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2])
+  apply VG.Taint.constantTime (A := LaneTaint.taint) (LaneTaint.ofRegs [.x0, .x1, .x2])
   · intro s₁ s₂ _ _ hp
     obtain ⟨hsp, hout, hpk, hws⟩ := hp
-    refine ⟨hsp, ?_⟩
+    refine ⟨⟨hsp, ?_⟩, by simp [LaneTaint.AgreeV, LaneTaint.ofRegs, LaneTaint.empty, LaneTaint.get]⟩
     intro r hr
+    change r ∈ Taint.ofRegs [.x0, .x1, .x2] at hr
     simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact hout
