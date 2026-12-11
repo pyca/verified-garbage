@@ -32,7 +32,7 @@ vg_p521_sqr58:
 	umulh x17, x1, x1
 	adds x22, x22, x24
 	adc x23, x23, x17
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	extr x25, x23, x22, #58
 	str x16, [x27, #0]
 	lsr x26, x23, #58
@@ -56,7 +56,7 @@ vg_p521_sqr58:
 	adc x23, x23, x17
 	adds x22, x22, x25
 	adc x23, x23, x26
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	extr x25, x23, x22, #58
 	str x16, [x27, #8]
 	lsr x26, x23, #58
@@ -80,7 +80,7 @@ vg_p521_sqr58:
 	adc x23, x23, x17
 	adds x22, x22, x25
 	adc x23, x23, x26
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	extr x25, x23, x22, #58
 	str x16, [x27, #16]
 	lsr x26, x23, #58
@@ -104,7 +104,7 @@ vg_p521_sqr58:
 	adc x23, x23, x17
 	adds x22, x22, x25
 	adc x23, x23, x26
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	extr x25, x23, x22, #58
 	str x16, [x27, #24]
 	lsr x26, x23, #58
@@ -128,7 +128,7 @@ vg_p521_sqr58:
 	adc x23, x23, x17
 	adds x22, x22, x25
 	adc x23, x23, x26
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	extr x25, x23, x22, #58
 	str x16, [x27, #32]
 	lsr x26, x23, #58
@@ -152,7 +152,7 @@ vg_p521_sqr58:
 	adc x23, x23, x17
 	adds x22, x22, x25
 	adc x23, x23, x26
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	extr x25, x23, x22, #58
 	str x16, [x27, #40]
 	lsr x26, x23, #58
@@ -176,7 +176,7 @@ vg_p521_sqr58:
 	adc x23, x23, x17
 	adds x22, x22, x25
 	adc x23, x23, x26
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	extr x25, x23, x22, #58
 	str x16, [x27, #48]
 	lsr x26, x23, #58
@@ -200,7 +200,7 @@ vg_p521_sqr58:
 	adc x23, x23, x17
 	adds x22, x22, x25
 	adc x23, x23, x26
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	extr x25, x23, x22, #58
 	str x16, [x27, #56]
 	lsr x26, x23, #58
@@ -224,14 +224,14 @@ vg_p521_sqr58:
 	adc x23, x23, x17
 	adds x22, x22, x25
 	adc x23, x23, x26
-	and x16, x22, x28
+	and x16, x22, #0x3ffffffffffffff
 	extr x25, x23, x22, #58
 	str x16, [x27, #64]
 	lsr x26, x23, #58
 	ldp x16, x17, [x27, #0]
 	extr x26, x26, x25, #57
 	lsl x25, x25, #1
-	and x25, x25, x28
+	and x25, x25, #0x3ffffffffffffff
 	add x16, x16, x25
 	add x17, x17, x26
 	stp x16, x17, [x27, #0]

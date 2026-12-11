@@ -97,6 +97,8 @@ def ex (b : Area) : Instr → M → Option M
   | .logic .and .x d n k, m => some (m.set d (m.g n &&& m.g k))
   | .logic .orr .x d n k, m => some (m.set d (m.g n ||| m.g k))
   | .logic .eor .x d n k, m => some (m.set d (m.g n ^^^ m.g k))
+  | .andImm d n bitN immr imms, m =>
+    if decodeBitMaskValid bitN immr imms then some (m.set d (m.g n &&& decodeBitMask bitN immr imms)) else none
   | .extr .x d n k l, m => if l < 64 then some (m.set d ((m.g n ++ m.g k).extractLsb' l 64)) else none
   | .lsr .x d n k, m => if k < 64 then some (m.set d (m.g n >>> k)) else none
   | .lsl .x d n k, m => if k < 64 then some (m.set d (m.g n <<< k)) else none
@@ -305,6 +307,9 @@ theorem ex_ok {b : Area} {s : State} (h : Ar b s) {i : Instr} {m : M} (hx : ex b
   · cases hx; simp only [exec, State.read, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left']; exact wr ..
   · cases hx; simp only [exec, State.read, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left']; exact wr ..
   · cases hx; simp only [exec, State.read, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left']; exact wr ..
+  · split at hx
+    · rename_i hi; cases hx; exact ⟨_, exec_andImm hi, by simp only [State.read, BitVec.setWidth_eq]; exact wr ..⟩
+    · cases hx
   · split at hx
     · rename_i hi; cases hx; exact ⟨_, exec_extr hi, by simp only [State.read, BitVec.setWidth_eq]; exact wr ..⟩
     · cases hx
