@@ -1013,7 +1013,7 @@ ldr r4, [r12, #604]
 str r4, [r12, #3420]
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp224r1_point_add_umaal}
+bl {vg_brainpoolp224r1_point_add_affine_umaal}
 mov lr, r10
 ldr r4, [r12, #3232]
 str r4, [r12, #512]
@@ -1924,6 +1924,7 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 bx lr",
         vg_brainpoolp224r1_sub_mod_p_umaal = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_sub_mod_p_umaal::vg_brainpoolp224r1_sub_mod_p_umaal,
+        vg_brainpoolp224r1_point_add_affine_umaal = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_point_add_affine_umaal::vg_brainpoolp224r1_point_add_affine_umaal,
         vg_brainpoolp224r1_point_add_umaal = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_point_add_umaal::vg_brainpoolp224r1_point_add_umaal,
         vg_brainpoolp224r1_mul_mod_p_umaal = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_p_umaal::vg_brainpoolp224r1_mul_mod_p_umaal,
         vg_brainpoolp224r1_add_mod_n_umaal = sym crate::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_add_mod_n_umaal::vg_brainpoolp224r1_add_mod_n_umaal,

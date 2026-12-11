@@ -1,11 +1,12 @@
 module
 
-public import VerifiedGarbage.Proof.Ecdsa.X86.CombRcbCT
+public import VerifiedGarbage.Proof.Ecdsa.X86.CombHamCT
 import VerifiedGarbage.Proof.Ecdsa.X86.GMul
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.Secp256k1.Verified
 public import VerifiedGarbage.Impl.Ecdsa.Secp256k1.X86Comb
-import VerifiedGarbage.Proof.Secp256k1.Comb7
+import VerifiedGarbage.Proof.Secp256k1.HComb
+import VerifiedGarbage.Proof.Weierstrass.HambCheck
 import VerifiedGarbage.Proof.Secp256k1.Point
 import VerifiedGarbage.Proof.Ecdsa.X86.Secp256k1.CombLit
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
@@ -13,11 +14,12 @@ import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86.Lit
 import VerifiedGarbage.Proof.Weierstrass.X86.LadderP
-meta import VerifiedGarbage.Proof.Ecdsa.X86.CombRcbCT
+meta import VerifiedGarbage.Proof.Ecdsa.X86.CombHamCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.Secp256k1.Verified
 meta import VerifiedGarbage.Impl.Ecdsa.Secp256k1.X86Comb
-meta import VerifiedGarbage.Proof.Secp256k1.Comb7
+meta import VerifiedGarbage.Proof.Secp256k1.HComb
+meta import VerifiedGarbage.Proof.Weierstrass.HambCheck
 meta import VerifiedGarbage.Proof.Secp256k1.Point
 meta import VerifiedGarbage.Proof.Ecdsa.X86.Secp256k1.CombLit
 meta import VerifiedGarbage.Proof.Weierstrass.TCombWords
@@ -30,7 +32,7 @@ meta import VerifiedGarbage.Proof.Framework.X86.NativeHintData
 /-!
 # ECDSA over secp256k1 on x86 (32-bit): the comb
 
-secp256k1 with its seven-bit comb by complete additions (`secp256k1Comb`): the
+secp256k1 with Hamburg's signed comb of seven teeth (`secp256k1Comb`): the
 comb's shape and tables, the taint checks of its code and of the stages of
 the signature around it, and the stack the signature uses.
 -/
@@ -54,45 +56,55 @@ theorem secp256k1Comb_tables (hL : Law secp256k1Comb.C) : CombTbls secp256k1Comb
   intro d hd
   have he : secp256k1d = d := Option.some.inj hd
   subst d
-  exact ⟨Proof.Secp256k1.combOk7 hL Proof.Secp256k1.onCurve_G, fun h => Bool.noConfusion h⟩
+  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, _, Proof.Secp256k1.hcombOk hL⟩⟩
 
 abbrev secp256k1W : List (BitVec 64) := secp256k1Comb.combWords secp256k1d
 
 theorem secp256k1Comb_consts : secp256k1Comb.combConsts = [("VG_SECP256K1_COMB", secp256k1W)] := rfl
 
-/-- The comb has 37 tables (the kernel walks the list once). -/
-theorem secp256k1Comb7_length : Impl.Secp256k1.secp256k1Comb7.length = 37 := by decide +kernel
-
-/-- Every table has 64 points (checked by `List.all`, which walks the tables once). -/
-theorem secp256k1Comb7_rows : ∀ j < 37, (Impl.Secp256k1.secp256k1Comb7.getD j []).length = 64 := by
-  have h := List.all_eq_true.mp (show Impl.Secp256k1.secp256k1Comb7.all (·.length == 64) = true by decide +kernel)
-  intro j hj
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (secp256k1Comb7_length ▸ hj), Option.getD_some]
-  exact beq_iff_eq.mp (h _ (List.getElem_mem _))
-
-theorem secp256k1W_length : secp256k1W.length = 18944 :=
+theorem secp256k1W_length : secp256k1W.length = 9728 :=
   (Proof.Weierstrass.tcombWords_length (n := secp256k1Comb.n) (R := secp256k1Comb.R) (p := secp256k1Comb.C.p)
-    (H := 64) (tbl := Impl.Secp256k1.secp256k1Comb7) secp256k1Comb7_length secp256k1Comb7_rows).trans rfl
+    (H := 64) (tbl := Impl.Secp256k1.hcomb) (Proof.Weierstrass.hamb_shape_of_check Proof.Secp256k1.hcombChecks).1
+    (Proof.Weierstrass.hamb_shape_of_check Proof.Secp256k1.hcombChecks).2).trans rfl
 
-/-- An iteration of the comb. -/
-def combStep : Prog isa := (secp256k1Comb.combCfg secp256k1d).step
-materialize_code combStep
+/-- The bits of `B = k + c₀`. -/
+def hprepCode : Prog isa := secp256k1Comb.hPrep secp256k1d.w
+materialize_code hprepCode
+
+/-- Hamburg's comb, and its pieces. -/
+def hcombCode : Prog isa :=
+  (secp256k1Comb.hcombCfg secp256k1d).combH 2 (secp256k1Comb.hamNc secp256k1d.w) secp256k1Comb.combForm
+def hstepCode : Prog isa :=
+  (secp256k1Comb.hcombCfg secp256k1d).stepH 2 (secp256k1Comb.hamNc secp256k1d.w) secp256k1Comb.combForm
+def htailCode : Prog isa :=
+  hTail (secp256k1Comb.hcombCfg secp256k1d) (secp256k1Comb.hamNc secp256k1d.w) secp256k1Comb.combForm
+materialize_code hcombCode
+materialize_code hstepCode
+materialize_code htailCode
 
 /-- The taint checks of the comb's code. -/
-theorem combCT : CombRcbCT secp256k1Comb secp256k1d where
+theorem combCT : CombHamCT secp256k1Comb secp256k1d where
   prep := RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  init := RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
+  hprep := by
+    change RelCT isa _ hprepCode _
+    exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
+  init := fun b => by
+    cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
   step := fun b => by
-    change RelCT isa _ combStep _
+    change RelCT isa _ hstepCode _
+    cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
+  tail := fun b => by
+    change RelCT isa _ htailCode _
     cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
   sp := by
-    change SpOk combStep 20
+    change SpOk hcombCode 20
     exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
 /-- The constant time of the comb, as the stages take it. -/
 theorem secp256k1Comb_gMul (hL : Law secp256k1Comb.C) (hI : Inv.InvSounds) {scratchSecond : Bool} :
     GMulRel secp256k1Comb secp256k1d scratchSecond :=
-  GMulRel.of_body (d := secp256k1d) (secp256k1Comb_ok hI) rfl (gMulRcb_rel (secp256k1Comb_ok hI) hL (secp256k1Comb_tables hL) rfl secp256k1Comb_shape rfl combCT)
+  GMulRel.of_body (d := secp256k1d) (secp256k1Comb_ok hI) rfl
+    (gMulHam_rel (secp256k1Comb_ok hI) hL (secp256k1Comb_tables hL) rfl secp256k1Comb_shape rfl combCT)
 
 def signPrepCode : Prog isa := secp256k1Comb.signPrep
 def signTailCode : Prog isa := secp256k1Comb.signTail

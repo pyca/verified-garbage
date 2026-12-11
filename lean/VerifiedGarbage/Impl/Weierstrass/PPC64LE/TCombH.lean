@@ -43,6 +43,7 @@ def formName (S : Impl.Weierstrass.Mont.Modulus) : CombForm → Bool → String
   | .m3, true => s!"vg_{S.curve}_point_a3_add_affine"
   | .m3, false => s!"vg_{S.curve}_point_a3_add"
   | .m0, true => ptName S true false
+  | .gen, true => s!"vg_{S.curve}_point_add_affine"
   | _, _ => ptName S false false
 
 /-- A call of it, on the working space in `r3`. -/

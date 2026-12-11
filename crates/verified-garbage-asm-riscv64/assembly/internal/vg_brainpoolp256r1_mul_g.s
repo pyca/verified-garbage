@@ -2495,19 +2495,14 @@ vg_brainpoolp256r1_mul_g:
 	addi a3, zero, 640
 	call {vg_brainpoolp256r1_mul_mod_p}
 	addi a0, s0, 0
-	addi a1, zero, 864
-	addi a2, zero, 576
-	addi a3, zero, 672
-	call {vg_brainpoolp256r1_mul_mod_p}
-	addi a0, s0, 0
 	addi a1, zero, 896
-	addi a2, zero, 512
-	addi a3, zero, 544
+	addi a2, zero, 608
+	addi a3, zero, 640
 	call {vg_brainpoolp256r1_add_mod_p}
 	addi a0, s0, 0
 	addi a1, zero, 928
-	addi a2, zero, 608
-	addi a3, zero, 640
+	addi a2, zero, 512
+	addi a3, zero, 544
 	call {vg_brainpoolp256r1_add_mod_p}
 	addi a0, s0, 0
 	addi a1, zero, 896
@@ -2526,54 +2521,24 @@ vg_brainpoolp256r1_mul_g:
 	call {vg_brainpoolp256r1_sub_mod_p}
 	addi a0, s0, 0
 	addi a1, zero, 928
-	addi a2, zero, 512
-	addi a3, zero, 576
-	call {vg_brainpoolp256r1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 960
 	addi a2, zero, 608
-	addi a3, zero, 672
-	call {vg_brainpoolp256r1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 928
-	addi a2, zero, 928
-	addi a3, zero, 960
-	call {vg_brainpoolp256r1_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 960
-	addi a2, zero, 800
-	addi a3, zero, 864
-	call {vg_brainpoolp256r1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 928
-	addi a2, zero, 928
-	addi a3, zero, 960
-	call {vg_brainpoolp256r1_sub_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 960
-	addi a2, zero, 544
 	addi a3, zero, 576
-	call {vg_brainpoolp256r1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 704
-	addi a2, zero, 640
-	addi a3, zero, 672
-	call {vg_brainpoolp256r1_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 960
-	addi a2, zero, 960
-	addi a3, zero, 704
 	call {vg_brainpoolp256r1_mul_mod_p}
 	addi a0, s0, 0
-	addi a1, zero, 704
-	addi a2, zero, 832
-	addi a3, zero, 864
+	addi a1, zero, 928
+	addi a2, zero, 928
+	addi a3, zero, 512
 	call {vg_brainpoolp256r1_add_mod_p}
 	addi a0, s0, 0
 	addi a1, zero, 960
+	addi a2, zero, 640
+	addi a3, zero, 576
+	call {vg_brainpoolp256r1_mul_mod_p}
+	addi a0, s0, 0
+	addi a1, zero, 960
 	addi a2, zero, 960
-	addi a3, zero, 704
-	call {vg_brainpoolp256r1_sub_mod_p}
+	addi a3, zero, 544
+	call {vg_brainpoolp256r1_add_mod_p}
 	addi a0, s0, 0
 	addi a1, zero, 768
 	addi a2, zero, 256
@@ -2582,7 +2547,7 @@ vg_brainpoolp256r1_mul_g:
 	addi a0, s0, 0
 	addi a1, zero, 704
 	addi a2, zero, 288
-	addi a3, zero, 864
+	addi a3, zero, 576
 	call {vg_brainpoolp256r1_mul_mod_p}
 	addi a0, s0, 0
 	addi a1, zero, 768
@@ -2617,7 +2582,7 @@ vg_brainpoolp256r1_mul_g:
 	addi a0, s0, 0
 	addi a1, zero, 864
 	addi a2, zero, 256
-	addi a3, zero, 864
+	addi a3, zero, 576
 	call {vg_brainpoolp256r1_mul_mod_p}
 	addi a0, s0, 0
 	addi a1, zero, 928

@@ -885,7 +885,7 @@ ldr r4, [r12, #604]
 str r4, [r12, #3420]
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp256r1_point_add}
+bl {vg_brainpoolp256r1_point_add_affine}
 mov lr, r10
 ldr r4, [r12, #3232]
 str r4, [r12, #512]
@@ -1510,6 +1510,7 @@ mov r12, #0
 cmp r2, r2
 bx lr",
         vg_brainpoolp256r1_sub_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_sub_mod_p::vg_brainpoolp256r1_sub_mod_p,
+        vg_brainpoolp256r1_point_add_affine = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_point_add_affine::vg_brainpoolp256r1_point_add_affine,
         vg_brainpoolp256r1_point_add = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_point_add::vg_brainpoolp256r1_point_add,
         vg_brainpoolp256r1_mul_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_mod_p::vg_brainpoolp256r1_mul_mod_p,
         VG_BRAINPOOLP256R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP256R1_FRAME_CONSTS,
@@ -2405,7 +2406,7 @@ ldr r4, [r12, #604]
 str r4, [r12, #3420]
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp256r1_point_add_umaal}
+bl {vg_brainpoolp256r1_point_add_affine_umaal}
 mov lr, r10
 ldr r4, [r12, #3232]
 str r4, [r12, #512]
@@ -3030,6 +3031,7 @@ mov r12, #0
 cmp r2, r2
 bx lr",
         vg_brainpoolp256r1_sub_mod_p_umaal = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_sub_mod_p_umaal::vg_brainpoolp256r1_sub_mod_p_umaal,
+        vg_brainpoolp256r1_point_add_affine_umaal = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_point_add_affine_umaal::vg_brainpoolp256r1_point_add_affine_umaal,
         vg_brainpoolp256r1_point_add_umaal = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_point_add_umaal::vg_brainpoolp256r1_point_add_umaal,
         vg_brainpoolp256r1_mul_mod_p_umaal = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_mod_p_umaal::vg_brainpoolp256r1_mul_mod_p_umaal,
         VG_BRAINPOOLP256R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP256R1_FRAME_CONSTS,
@@ -3056,6 +3058,14 @@ pub(crate) mod vg_brainpoolp256r1_mul_mod_p_umaal;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_point_add.rs"]
 pub(crate) mod vg_brainpoolp256r1_point_add;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp256r1_point_add_affine.rs"]
+pub(crate) mod vg_brainpoolp256r1_point_add_affine;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp256r1_point_add_affine_umaal.rs"]
+pub(crate) mod vg_brainpoolp256r1_point_add_affine_umaal;
 
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_point_add_umaal.rs"]

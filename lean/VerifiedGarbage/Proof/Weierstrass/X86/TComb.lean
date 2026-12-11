@@ -264,9 +264,9 @@ theorem wordsVal_zeros {m : Mem} {b : Addr} {o k : Nat} (h : ∀ i < k, word m b
   wordsVal_of_shifts m b o k 0 (Nat.two_pow_pos _) fun i hi => by rw [h i hi, Nat.zero_shiftRight]; rfl
 
 /-- Load the retained public table pointer and add the window offset. -/
-theorem selSetup_ok (K : TCombCfg) {s : State} {base : Addr} {size j : Nat} {T : BitVec 32}
+theorem selSetup_ok (K : TCombCfg) {s : State} {base : Addr} {size v j : Nat} {T : BitVec 32}
     (hs : Scr s base size) (hptr : K.ptr + 4 ≤ size)
-    (hb : s.gpr .esi = BitVec.ofNat 32 j) (hT : s.mem.readW (off base K.ptr) 32 = T)
+    (hb : s.gpr .esi = BitVec.ofNat 32 v) (hrow : v * K.tblBytes % 2 ^ 32 = j * K.tblBytes % 2 ^ 32) (hT : s.mem.readW (off base K.ptr) 32 = T)
     (htb : K.tblBytes < 2 ^ 32) :
     WP isa (.block K.selSetup) s fun t => t.gpr .edx = T + BitVec.ofNat 32 (j * K.tblBytes) ∧
       CKeeps [.eax, .ecx, .edx] s t := by
@@ -285,6 +285,7 @@ theorem selSetup_ok (K : TCombCfg) {s : State} {base : Addr} {size j : Nat} {T :
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_ofNat]
     rw [Nat.mod_eq_of_lt htb, Nat.mod_mul_mod]
+    exact hrow
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.gpr_setFlags, hr.1, hr.2.1, hr.2.2,
       ite_false]
@@ -300,8 +301,8 @@ theorem select_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Sc
     (h0xy : K.zero + 8 * K.M.n ≤ K.E.x ∨ K.E.x + 16 * K.M.n ≤ K.zero)
     (h0z : K.zero + 8 * K.M.n ≤ K.E.z ∨ K.E.z + 8 * K.M.n ≤ K.zero)
     (hone : K.one < 2 ^ (64 * K.M.n)) (h0 : wordsVal s.mem base K.zero K.M.n = 0)
-    {j a : Nat} {T : BitVec 32} (hb : s.gpr .esi = BitVec.ofNat 32 j)
-    (h8 : s.gpr .ebx = BitVec.ofNat 32 a) (ha : a ≤ K.H)
+    {v j a : Nat} {T : BitVec 32} (hb : s.gpr .esi = BitVec.ofNat 32 v)
+    (hrow : v * K.tblBytes % 2 ^ 32 = j * K.tblBytes % 2 ^ 32) (h8 : s.gpr .ebx = BitVec.ofNat 32 a) (ha : a ≤ K.H)
     (hT : s.mem.readW (off base K.ptr) 32 = T)
     (hreg : InRegions (s.rd ++ s.wr) ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64) K.tblBytes)
     (hX : ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64).toNat + K.tblBytes ≤ 2 ^ 32)
@@ -311,7 +312,7 @@ theorem select_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Sc
   have hnw := hs.nowrap
   have htbe : K.tblBytes = 16 * K.M.n * K.H := rfl
   rw [TCombCfg.select, WP.block_append_iff, WP.block_append_iff]
-  refine WP.mono (selSetup_ok K hs hptr hb hT htb) fun s₁ ⟨x₁, k₁⟩ => ?_
+  refine WP.mono (selSetup_ok K hs hptr hb hrow hT htb) fun s₁ ⟨x₁, k₁⟩ => ?_
   have hs₁ := hs.of_keeps k₁.keeps (by decide)
   have h8₁ : s₁.gpr .ebx = BitVec.ofNat 32 a := by rw [k₁.1 _ (by decide), h8]
   have hr : ∀ e < K.H, ∀ c < K.M.n, InRegions (s₁.rd ++ s₁.wr)
