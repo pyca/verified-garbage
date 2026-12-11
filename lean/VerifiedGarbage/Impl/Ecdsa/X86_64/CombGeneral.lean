@@ -38,17 +38,6 @@ open VG.X86_64 VG.Impl.Weierstrass.X86_64 VG.Impl.Weierstrass
 
 variable (c : Cfg)
 
-/-- The combs of the signed comb of `d`'s `w` teeth and `s` rounds: enough
-for the window method's `nbits` (at least those of `n`). -/
-def hcombNc (d : CombData) (s : Nat) : Nat := (c.nbits + d.w * s - 1) / (d.w * s)
-
-/-- The bits the signed comb reads, `N = w s nc`. -/
-def hcombN (d : CombData) (s : Nat) : Nat := d.w * s * c.hcombNc d s
-
-/-- The offset `c₀ = (2^N - 1 - n) / 2` of the scalar whose bits the signed
-comb reads. -/
-def hcombC0 (d : CombData) (s : Nat) : Nat := (2 ^ c.hcombN d s - 1 - c.C.n) / 2
-
 /-- The signed comb for `[k]G` from `d`'s tables (`nc` tables of `H`
 entries), `s` rounds, its addition's `a` the constant `a R mod p`, from the
 bits of `k + c₀` at the table of `k`'s bits (`bitsAt n 0`), its `w J` bits the

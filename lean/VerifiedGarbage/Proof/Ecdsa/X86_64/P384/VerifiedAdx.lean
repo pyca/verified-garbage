@@ -101,11 +101,12 @@ theorem p384x_ok (hI : InvSounds) : CfgOk p384x where
 /-- `[k]G` is a call of `vg_p384_mul_base_adx`, which calls the products
 of its last addition. -/
 theorem p384x_mulBase : MulBaseOkI p384x :=
-  ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide)⟩
+  ⟨fun _ => ⟨.inl rfl, by decide⟩, fun h => absurd h (by decide)⟩
 
 theorem p384x_tbls (hL : Law Spec.P384.curve)
     (hT : CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start) :
-    CombTbls p384x := fun d h => by
+    CombTbls p384x := by
+  refine ⟨fun d h => ?_, fun _ h => by cases h⟩
   cases h
   have hb := Proof.P384.booth (J := 55) (k := p384x.n) hL rfl rfl
   rw [show 64 * p384x.n = p384x.combBits from rfl] at hb

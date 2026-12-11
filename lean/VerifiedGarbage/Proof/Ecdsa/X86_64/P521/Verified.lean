@@ -245,7 +245,7 @@ theorem p521_ok (hI : InvSounds) : CfgOk p521 where
 
 theorem p521_tbls (hL : Law Spec.P521.curve)
     (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) :
-    CombTbls p521 := fun d h => by cases h; exact ⟨hT, fun _ => Proof.P521.booth hL rfl rfl⟩
+    CombTbls p521 := ⟨fun d h => by cases h; exact ⟨hT, fun _ => Proof.P521.booth hL rfl rfl⟩, fun _ h => by cases h⟩
 
 theorem pre_of {s : State} (h : signX86_64.pre s) : Pre p521 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit, hdw⟩ := h
@@ -262,7 +262,7 @@ theorem pre_of {s : State} (h : signX86_64.pre s) : Pre p521 s := by
 
 /-- `[k]G` is a call of `vg_p521_mul_base`, which calls the products. -/
 theorem p521_mulBase : MulBaseOkI p521 :=
-  ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide)⟩
+  ⟨fun _ => ⟨.inl rfl, by decide⟩, fun h => absurd h (by decide)⟩
 
 /-- `InlineOkN`, calls nested two deep (`vg_p521_mul_base` calls the
 products), checked once for every theorem that needs it. -/

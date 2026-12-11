@@ -242,7 +242,7 @@ theorem p224_ok (hI : InvSounds) : CfgOk p224 where
   even _ := by decide
 
 theorem p224_tbls (hT : CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start) :
-    CombTbls p224 := fun d h => by cases h; exact ⟨hT, fun h => absurd h (by decide)⟩
+    CombTbls p224 := ⟨fun d h => by cases h; exact ⟨hT, fun h => absurd h (by decide)⟩, fun _ h => by cases h⟩
 
 theorem pre_of {s : State} (h : signX86_64.pre s) : Pre p224 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit, hdw⟩ := h
@@ -257,7 +257,7 @@ theorem pre_of {s : State} (h : signX86_64.pre s) : Pre p224 s := by
 
 /-- `[k]G` is a call of `vg_p224_mul_base`, which calls no other function. -/
 theorem p224_mulBase : MulBaseOk p224 :=
-  ⟨fun _ => ⟨_, rfl, by decide, by lit_decide⟩, fun h => absurd h (by decide)⟩
+  ⟨fun _ => ⟨.inl rfl, by decide, by lit_decide⟩, fun h => absurd h (by decide)⟩
 
 /-- The inlining checks, shared by correctness and the two call wrappers. -/
 theorem sign_inlineOk : signP224.InlineOk = true := by lit_decide

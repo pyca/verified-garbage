@@ -159,7 +159,7 @@ theorem brainpoolp224r1_ok (hI : InvSounds) : BaseCfgOk brainpoolp224r1 where
   comb_am3 := fun _ h => by cases h
   even _ := by decide
 
-theorem brainpoolp224r1_tbls : CombTbls brainpoolp224r1 := fun _ h => by cases h
+theorem brainpoolp224r1_tbls : CombTbls brainpoolp224r1 := ⟨fun _ h => (by cases h), fun _ h => by cases h⟩
 
 /-- ECDH's, verification's and the public key's `[k]G` is a call of
 `vg_brainpoolp224r1_mul`, which calls no other function. -/

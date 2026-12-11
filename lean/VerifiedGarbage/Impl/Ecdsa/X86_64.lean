@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Window
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombJ
+public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombHJ
 public import VerifiedGarbage.Spec.Weierstrass
 public import VerifiedGarbage.Spec.Ecdsa
 public import VerifiedGarbage.Impl.Weierstrass.Layout.Mul
@@ -137,6 +138,17 @@ structure CombData where
   window's addition, where it selects with AVX2 (`TCombCfg.pipe`). -/
   pipe : Bool := false
 
+/-- Hamburg's signed comb for `G` with Jacobian additions
+(`TCombCfg.combHJ`), for a curve with `a = -3`: its `d.w` teeth and tables
+(the `static` `d.tsym`, which the configuration declares as its `gtab`), its
+`s` rounds, and the scalars `k` for which its last addition, the mixed one,
+would add a point to itself, each with `[k]G` (affine), which the code
+selects for them (`Cfg.hfixOne`). -/
+structure HCombData where
+  d : CombData
+  s : Nat
+  fix : List (Nat × Nat × Nat)
+
 /-- A curve as the code has it: `n` words, its parameters, and the comb for
 `G`, if it has one (else `[k]G` is by the ladder). -/
 structure Cfg where
@@ -160,6 +172,9 @@ structure Cfg where
   row: a comb of one window (`d.tbl` its one row), in the tables of constants
   (`combConsts`). -/
   gtab : Option CombData := none
+  /-- The signed comb that `vg_<curve>_mul_base` runs (`mulBaseH`), if any,
+  instead of `comb`. -/
+  hcomb : Option HCombData := none
   /-- Whether the joint verifier's loop, which runs the most products modulo
   `p` of verification, writes them out (`Mod.inl`, `MH`) where the others
   call the function computing them. (The comb calls it: written out, its
@@ -327,6 +342,41 @@ def combConsts : List (String × List (BitVec 64)) :=
   | none, none => []
   | some d, some g => [(d.tsym, c.combWords d), (g.tsym, c.combWords g)]
   | none, some g => [(g.tsym, c.combWords g)]
+
+/-- The combs of the signed comb of `d`'s `w` teeth and `s` rounds: enough
+for the window method's `nbits` (at least those of `n`). -/
+def hcombNc (d : CombData) (s : Nat) : Nat := (c.nbits + d.w * s - 1) / (d.w * s)
+
+/-- The bits the signed comb reads, `N = w s nc`. -/
+def hcombN (d : CombData) (s : Nat) : Nat := d.w * s * c.hcombNc d s
+
+/-- The offset `c₀ = (2^N - 1 - n) / 2` of the scalar whose bits the signed
+comb reads. -/
+def hcombC0 (d : CombData) (s : Nat) : Nat := (2 ^ c.hcombN d s - 1 - c.C.n) / 2
+
+/-- The signed comb of `h` with Jacobian additions: `combCfg`'s, but its `w J`
+bits the `N` the comb reads (`J = s nc`). -/
+def combCfgHJ (h : HCombData) : TCombCfg :=
+  { c.combCfg h.d with kbytes := c.hcombN h.d h.s, J := h.s * c.hcombNc h.d h.s }
+
+/-- For `f = (k, x, y)`: `R = (x R : y R : R) mod p` if the scalar is `k`,
+else `R` kept: `K - k mod 2^(64 n)` into `DX` (`n + 1` words), the mask of
+its being nonzero (`nzMask`), and the point at `T` selected. -/
+def hfixOne (f : Nat × Nat × Nat) : List Instr :=
+  WinCfg.addConst c.n (c.sl K) (c.sl DX) (2 ^ (64 * c.n) - f.1) ++ nzMask c.n (c.sl DX) ++
+    setConst c.n (c.sl TX) (c.mont f.2.1) ++ setConst c.n (c.sl TY) (c.mont f.2.2) ++
+    setConst c.n (c.sl TZ) (c.mont 1) ++ selPt c.n (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt RX RY RZ)
+
+/-- `vg_<curve>_mul_base`'s body with the signed comb of `h`: `k + c₀` into
+`DX` (`n + 1` words), the table of its low `n` words' bits, `b R mod p` in
+`EM`, the comb, and the results for the scalars its last addition fails for
+(`hfixOne`). -/
+def mulBaseH (h : HCombData) : Prog isa :=
+  .seq (.block (WinCfg.addConst c.n (c.sl K) (c.sl DX) (c.hcombC0 h.d h.s))) <|
+  .seq (bits (c.sl DX) (bitsAt c.n 0) (8 * c.n)) <|
+  .seq (.block (setConst c.n (c.sl EM) (c.mont c.C.b))) <|
+  .seq ((c.combCfgHJ h).combHJ h.s) <|
+  .block (h.fix.flatMap c.hfixOne)
 
 /-- `R = [k]G`, from the table of the bits of `k`: by the comb (with `b R mod p`
 in `EM` for its complete addition for `a = -3`), or the ladder.
@@ -616,8 +666,11 @@ def scalar : Prog isa :=
     .block (c.checkNonzero (c.sl SS) ++ c.finish)]
 
 /-- `vg_<curve>_mul_base`'s body: the table of `k`'s bits, then `[k]G` into
-`R` (`gMulK`). -/
-def mulBaseBody : Prog isa := .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) c.gMulK
+`R` (`gMulK`); with a signed comb, `mulBaseH`. -/
+def mulBaseBody : Prog isa :=
+  match c.hcomb with
+  | some h => c.mulBaseH h
+  | none => .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) c.gMulK
 
 /-- Where `vg_<curve>_mul_base` keeps the callee-saved registers, which it
 changes: `ACC`'s slot, part of its own working space, and for fewer than six

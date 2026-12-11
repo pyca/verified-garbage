@@ -37,7 +37,8 @@ section
 P-384 as the proof's curve (`p384`): scalars of 6 words, the order `n` of
 exactly 384 bits with `2^384 < 2 n`, and `vg_ecdsa_p384_sign`, proven correct
 (given the group law and the comb's tables) and constant time against its
-contract (`coreK` at P-384's sizes, which is `Proof.Ecdsa.X86_64.P384.signX86_64`).
+contract (`coreK` at P-384's sizes, which is `Proof.Ecdsa.X86_64.P384.signX86_64S`,
+its signed comb's table `VG_P384_HCOMB6`).
 -/
 
 @[expose] public section
@@ -61,6 +62,15 @@ theorem coreK_p384 : coreK Impl.Ecdsa.X86_64.p384 = Proof.Ecdsa.X86_64.P384.sign
     false_implies, implies_true, and_true, Proof.Ecdsa.X86_64.P384.signX86_64, Proof.Ecdsa.X86_64.P384.TblHeld]
   rfl
 
+/-- `coreK` of `p384s`, whose `[k]G` is by the signed comb, is
+`Proof.Ecdsa.X86_64.P384.signX86_64S`. -/
+theorem coreK_p384s : coreK Impl.Ecdsa.X86_64.p384s = Proof.Ecdsa.X86_64.P384.signX86_64S := by
+  simp only [coreK, TblsOk, Proof.Ecdsa.X86_64.P384.p384s_combConsts, Abi.constRegions_cons,
+    Abi.constRegions_nil, Sig.forall_mem_const_single]
+  simp only [Abi.constsHeld, List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil,
+    false_implies, implies_true, and_true, Proof.Ecdsa.X86_64.P384.signX86_64S, Proof.Ecdsa.X86_64.P384.TblHeldS]
+  rfl
+
 /-! ## The curve's blocks -/
 
 theorem p384_blk : RfcT (cfgC Impl.Ecdsa.X86_64.p384 false 0) := by rfcT_decide
@@ -71,12 +81,11 @@ match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
 theorem p384_bits : Impl.Ecdsa.X86_64.signP384.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
-/-- P-384, with the group law `hL`, the comb's tables `hT` and the inversions'
-soundness `hI`. -/
-def p384 (hL : Weierstrass.Law Spec.P384.curve)
-    (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
+/-- P-384 with the signed comb (`p384s`), with the group law `hL`, its prime
+order `hO` and the inversions' soundness `hI`. -/
+def p384 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) : RfcCurve where
-  E := Impl.Ecdsa.X86_64.p384
+  E := Impl.Ecdsa.X86_64.p384s
   inst := Spec.Ecdsa.P384.inst
   curve := rfl
   big := false
@@ -86,13 +95,13 @@ def p384 (hL : Weierstrass.Law Spec.P384.curve)
   sh_eq := Proof.Ecdsa.X86_64.P384.p384_sh
   coreN := "vg_ecdsa_p384_sign_k"
   coreC := Impl.Ecdsa.X86_64.signP384
-  coreX := by rw [coreK_p384]; exact Proof.Ecdsa.X86_64.P384.sign_call_x86 hL hT hI
-  coreCT := by rw [coreK_p384]; exact Proof.Ecdsa.X86_64.P384.sign_ct
+  coreX := by rw [coreK_p384s]; exact Proof.Ecdsa.X86_64.P384.sign_call_x86 hL hO hI
+  coreCT := by rw [coreK_p384s]; exact Proof.Ecdsa.X86_64.P384.sign_ct
   coreNs := Code.noRsp_of_bits rfl p384_bits
   coreSp := Code.sp_of_bits rfl p384_bits
   coreMx := Code.noMx_of_bits rfl p384_bits
   coreD := by lit_decide
-  blk := p384_blk
+  blk := by exact p384_blk
 
 end VG.Proof.Ecdsa.Rfc6979.X86_64
 
@@ -104,8 +113,8 @@ end
 # Deterministic ECDSA on x86-64: P-384 with BMI2 and ADX
 
 As `P384.lean`, with `vg_ecdsa_p384_sign_adx` (`p384x`, P-384 multiplying
-with BMI2 and ADX), proven correct and constant time against the same
-contract; `p384Of` is either.
+with BMI2 and ADX and the comb of `VG_P384_COMB`), proven correct and
+constant time against its contract.
 -/
 
 @[expose] public section
@@ -150,47 +159,40 @@ def p384x (hL : Weierstrass.Law Spec.P384.curve)
   coreD := by lit_decide
   blk := by exact p384_blk
 
-/-- P-384 with BMI2 and ADX (`adx`) or without. -/
-def p384Of (adx : Bool) (hL : Weierstrass.Law Spec.P384.curve)
-    (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
-    (hI : Weierstrass.X86_64.InvSounds) : RfcCurve :=
-  bif adx then p384x hL hT hI else p384 hL hT hI
-
-
-/-- `vg_ecdsa_p384_sign` (`_adx`, with BMI2 and ADX), with the tables of `vs`. -/
-theorem p384T_verified (adx : Bool) (hL : Weierstrass.Law Spec.P384.curve)
-    (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
+/-- `vg_ecdsa_p384_sign`, with the tables of `vs`. -/
+theorem p384T_verified (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds)
-    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_COMB" ∉ Proof.HmacTable.X86_64.names vs) :
-    Verified X86_64.target (signCodeT (p384Of adx hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384.combConsts vs) := by
-  have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p384) h.1 Proof.Ecdsa.X86_64.P384.satMem h.2
-    (by rw [Proof.Ecdsa.X86_64.P384.p384W_length]; decide) Proof.Ecdsa.X86_64.P384.satMem_held (by decide) rfl
-  cases adx
-  · exact signT_verified ⟨rfl, by decide, by decide⟩ rfl h.1 hsat
-  · exact signT_verified ⟨rfl, by decide, by decide⟩ rfl h.1 hsat
+    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB6" ∉ Proof.HmacTable.X86_64.names vs) :
+    Verified X86_64.target (signCodeT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs)
+      (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384s.combConsts vs) := by
+  have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p384) h.1 Proof.Ecdsa.X86_64.P384.satMemS h.2
+    (by rw [Proof.Ecdsa.X86_64.P384.p384sW_length]; decide) Proof.Ecdsa.X86_64.P384.satMemS_held (by decide) rfl
+  exact signT_verified ⟨rfl, by decide, by decide⟩ rfl h.1 hsat
 
 
 /-! ## The function as emitted -/
 
-theorem p384_stub (adx : Bool) (hL : Weierstrass.Law Spec.P384.curve) (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start) (hI : Weierstrass.X86_64.InvSounds) : SignStub (p384Of adx hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries := by
-  cases adx <;> (dsimp only [SignStub, cfgS, cfgT, p384Of, cond, p384, p384x]; exact ⟨by lit_decide, by lit_decide⟩)
+theorem p384_stub (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds) :
+    SignStub (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries := by
+  dsimp only [SignStub, cfgS, cfgT, p384]; exact ⟨by lit_decide, by lit_decide⟩
 
 /-- `vg_ecdsa_p384_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Fn.sign`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
-theorem p384T_scrubbed (adx : Bool) (hL : Weierstrass.Law Spec.P384.curve) (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_COMB" ∉ Proof.HmacTable.X86_64.names vs)
+theorem p384T_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB6" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p384Of adx hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs))
-      (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384.combConsts vs) 32 :=
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs))
+      (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384s.combConsts vs) 32 :=
   sign_scrubbed (api := Spec.Ecdsa.Rfc6979.Curves.p384SignApi)
     { tables := [("hmac", Proof.HmacTable.X86_64.tables vs)]
-      code := signCodeT (p384Of adx hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs
-      verified := p384T_verified adx hL hT hI vs h
+      code := signCodeT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs
+      verified := p384T_verified hL hO hI vs h
       spSafe := signCode_sp _ _ _ }
-    (signOut _ Impl.Ecdsa.X86_64.p384.combConsts _ _) rfl rfl hu (p384_stub adx hL hT hI)
+    (signOut _ Impl.Ecdsa.X86_64.p384s.combConsts _ _) rfl rfl hu (p384_stub hL hO hI)
 
-theorem p384T_spSafe (adx : Bool) (hL : Weierstrass.Law Spec.P384.curve) (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
-    (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p384Of adx hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs)).all
+theorem p384T_spSafe (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
+    (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe (signCode_sp _ _ _)
 
