@@ -208,12 +208,12 @@ structure Ent (base T : Addr) (xy : Nat → Nat → Fin p × Fin p) (K : Nat) (s
   dg : wordsVal s.mem base 3968 8 = 2 ^ 64 * K
 
 /-- The vector of the entry at `rdx`. -/
-theorem entry_ok {xy : Nat → Nat → Fin p × Fin p} {s : State} (hc : CR base s) {j e : Nat} {m : Mem} {T : Addr}
-    (tv : xy j e = (Fin.ofNat p (wordsVal m T (6144 * j + 96 * e) 6) * rho, Fin.ofNat p (wordsVal m T (6144 * j + 96 * e + 48) 6) * rho))
-    (hw : ∀ i < 12, word s.mem (s.gpr .rdx) (8 * i) = word m T (6144 * j + 96 * e + 8 * i)) {b : Bool} (h9 : s.gpr .r9 = sg b)
+theorem entry_ok {v : Fin p × Fin p} {s : State} (hc : CR base s) {a : Nat} {m : Mem} {T : Addr}
+    (tv : v = (Fin.ofNat p (wordsVal m T a 6) * rho, Fin.ofNat p (wordsVal m T (a + 48) 6) * rho))
+    (hw : ∀ i < 12, word s.mem (s.gpr .rdx) (8 * i) = word m T (a + 8 * i)) {b : Bool} (h9 : s.gpr .r9 = sg b)
     (hr : ∀ o, o + 8 ≤ 96 → InRegions (s.rd ++ s.wr) (s.gpr .rdx + BitVec.ofNat 64 o) 8) : WP isa (.block limbsV) s fun t => (t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr) ∧
-      ∃ x y, Holds 0 8 t [⟨0, 0, 1⟩, ⟨0, 1, 1⟩] (pX x y) ∧ x * rho = (xy j e).1 ∧ y * rho = sgn b (xy j e).2 := by
-  have wv (o : Nat) (ho : o = 0 ∨ o = 6) : wordsVal s.mem (s.gpr .rdx) (8 * o) 6 = wordsVal m T (6144 * j + 96 * e + 8 * o) 6 :=
+      ∃ x y, Holds 0 8 t [⟨0, 0, 1⟩, ⟨0, 1, 1⟩] (pX x y) ∧ x * rho = v.1 ∧ y * rho = sgn b v.2 := by
+  have wv (o : Nat) (ho : o = 0 ∨ o = 6) : wordsVal s.mem (s.gpr .rdx) (8 * o) 6 = wordsVal m T (a + 8 * o) 6 :=
     words_eq 6 _ _ fun i hi => by
       have := hw (o + i) (by omega)
       rwa [Nat.mul_add, ← Nat.add_assoc] at this
@@ -292,7 +292,7 @@ theorem two_ok {xy : Nat → Nat → Fin p × Fin p} {K : Nat} {s : State} (hc :
   refine WP.mono h1 fun a ⟨⟨ad, a9, am⟩, ka⟩ => ?_
   have ha := hc.next ka (by decide) (W := []) (by rw [am]; exact Unch.refl _ _ _) (by simp)
   rw [hT.sym] at ad
-  refine WP.mono (entry_ok ha (j := 0) (e := 1) (hT.val 0 (by decide) 1 (by decide)) (fun i hi => ?_) a9 fun o ho => ?_) fun t ⟨⟨tg, tm, tr, tw⟩, x, y, H, hx, hy⟩ =>
+  refine WP.mono (entry_ok ha (hT.val 0 (by decide) 1 (by decide)) (fun i hi => ?_) a9 fun o ho => ?_) fun t ⟨⟨tg, tm, tr, tw⟩, x, y, H, hx, hy⟩ =>
       ⟨⟨fun r hr => by rw [tg]; exact (ka.mono (by decide)).gpr r hr, tr.trans ka.rd, tw.trans ka.wr⟩, by rw [tm, am]; exact Unch.refl _ _ _, x, y, H, hx, hy⟩
   · rw [ad, am, Mont.word, off, Offset.add_add]
   · rw [ad, Offset.add_add, ka.rd, ka.wr]; exact sub_in hT.rd (by omega)
