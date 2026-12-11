@@ -162,7 +162,7 @@ theorem brainpoolp320r1_ok (hI : InvSounds) : BaseCfgOk brainpoolp320r1 where
   comb_am3 := fun _ h => by cases h
   even h := absurd h (by decide)
 
-theorem brainpoolp320r1_tbls : CombTbls brainpoolp320r1 := fun _ h => by cases h
+theorem brainpoolp320r1_tbls : CombTbls brainpoolp320r1 := ⟨fun _ h => (by cases h), fun _ h => by cases h⟩
 
 /-- ECDH's, verification's and the public key's `[k]G` is a call of
 `vg_brainpoolp320r1_mul`, which calls no other function. -/

@@ -232,4 +232,13 @@ theorem tbl_of {d : CombData} (hcd : c.comb = some d) {s₀ s : State} (hp : Pre
       size ≤ ofs (s₀.gpr .r8) (s₀.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) :=
   tbl_of_held hcd hp.tbls (by rw [hp.wr]; simp) (fun r hr => by rw [hrd, hp.rd]; simp [hr]) hu
 
+/-- The comb's tables, from the arguments' facts, for the configuration's
+`gtab`. -/
+theorem tbl_of_gtab {d : CombData} (hcd : c.gtab = some d) {s₀ s : State} (hp : Pre c s₀)
+    (hrd : s.rd = s₀.rd) (hu : Unch (s₀.gpr .r8) [(0, size)] s₀.mem s.mem) :
+    TblMem s (s₀.syms d.tsym) (c.combWords d) ∧ ∀ i < (c.combWords d).length, ∀ b < 8,
+      size ≤ ofs (s₀.gpr .r8) (s₀.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) :=
+  tbl_of_held_mem (gtab_mem_consts hcd) hp.tbls (by rw [hp.wr]; simp)
+    (fun r hr => by rw [hrd, hp.rd]; simp [hr]) hu
+
 end VG.Proof.Ecdsa.X86_64

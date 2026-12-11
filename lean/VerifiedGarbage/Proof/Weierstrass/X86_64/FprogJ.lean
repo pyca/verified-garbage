@@ -7,7 +7,7 @@ public import VerifiedGarbage.Proof.Weierstrass.JacMadd
 # The mixed Jacobian addition's code on x86-64
 
 `maddJ_ok`: the code of `maddJ` computes `maddJF` on the slots' values, as
-`rcb3m_ok` does Algorithm 5's.
+`rcb3m_ok` does Algorithm 5's; `dblJ_ok`: the code of `dblJ` computes `dblJF`.
 -/
 
 @[expose] public section
@@ -30,5 +30,18 @@ theorem maddJ_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat →
   rw [maddJ_eq]
   exact WP.mono (ofN_ok hL hm maddJN_ok hA hSl hI hV) fun s' ⟨k, I, v⟩ =>
     ⟨k, I, v.trans (maddJN_run _)⟩
+
+/-- `o = 2 p` by the Jacobian doubling for `a = -3`. -/
+theorem dblJ_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
+    (hm : UnitMod m (2 ^ (64 * M.n))) {S : RcbSlots} {p o : Pt}
+    (hA : RcbApart S p p o) (hSl : ∀ x ∈ rcbW S o ++ rcbR S p p, Sl x) {V : List Nat} {E : Nat → Fin m}
+    {s : State} (hI : Inv M base size m Sl V E s) (hV : ∀ x ∈ rcbR S p p, x ∈ V) :
+    WP isa (fprogB M (dblJ S p o)).inline s fun s' => ProgKeep M base (rcbW S o) s s' ∧
+      Inv M base size m Sl ([o.x, o.y, o.z] ++ V) (runOps (dblJ S p o) E) s' ∧
+      (runOps (dblJ S p o) E o.x, runOps (dblJ S p o) E o.y, runOps (dblJ S p o) E o.z) =
+        dblJF (E p.x) (E p.y) (E p.z) := by
+  rw [dblJ_eq]
+  exact WP.mono (ofN_ok hL hm dblJN_ok hA hSl hI hV) fun s' ⟨k, I, v⟩ =>
+    ⟨k, I, v.trans (dblJN_run _)⟩
 
 end VG.Proof.Weierstrass.X86_64

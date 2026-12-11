@@ -99,7 +99,7 @@ theorem p521x_ok (hI : InvSounds) : CfgOk p521x where
 
 theorem p521x_tbls (hL : Law Spec.P521.curve)
     (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) :
-    CombTbls p521x := fun d h => by cases h; exact ⟨hT, fun _ => Proof.P521.booth hL rfl rfl⟩
+    CombTbls p521x := ⟨fun d h => by cases h; exact ⟨hT, fun _ => Proof.P521.booth hL rfl rfl⟩, fun _ h => by cases h⟩
 
 theorem pre_of_x {s : State} (h : signX86_64.pre s) : Pre p521x s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit, hdw⟩ := h

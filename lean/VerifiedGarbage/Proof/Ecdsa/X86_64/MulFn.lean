@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Inv
+import VerifiedGarbage.Proof.Ecdsa.X86_64.MulBaseH
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
 import VerifiedGarbage.Proof.Weierstrass.X86_64.NafState
 import VerifiedGarbage.Proof.Weierstrass.X86_64.JacState
@@ -256,7 +257,7 @@ theorem gMul_ok' (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {base : Add
   | some d =>
     obtain ⟨hTM, hout⟩ := hTb d hcd
     exact gMulComb_ok' hc hcd hs F.mp F.zero ht₀ hTM hout fun s₁ hs₁ hM₁ hF =>
-      tcomb_ok (tcombLay hc (hc.comb d hcd)) hC (hc.comb_am3 d hcd) hc.onG (tcombVals hc hC (hT d hcd).1) hc.p_lt hs₁
+      tcomb_ok (tcombLay hc (hc.comb d hcd)) hC (hc.comb_am3 d hcd) hc.onG (tcombVals hc hC (hT.1 d hcd).1) hc.p_lt hs₁
         hM₁ hF publicLookup
 
 /-- `R = [k]G` for a secret `k` (`gMulK`): by the comb with Booth's digits for
@@ -283,8 +284,8 @@ theorem gMulK_ok' (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {base : Ad
     · simp only [hj, ↓reduceIte]
       obtain ⟨hTM, hout⟩ := hTb d hcd
       exact gMulComb_ok' hc hcd hs F.mp F.zero ht₀ hTM hout fun s₁ hs₁ hM₁ hF =>
-        tcombJ_ok (tcombLay hc (hc.comb d hcd)) hC (hc.comb_am3 d hcd) hc.onG (tcombVals hc hC (hT d hcd).1) hc.p_lt
-          (by show 1 ≤ bitsAt c.n 0; rw [bitsAt_eq]; omega_using []) ((hT d hcd).2 hj)
+        tcombJ_ok (tcombLay hc (hc.comb d hcd)) hC (hc.comb_am3 d hcd) hc.onG (tcombVals hc hC (hT.1 d hcd).1) hc.p_lt
+          (by show 1 ≤ bitsAt c.n 0; rw [bitsAt_eq]; omega_using []) ((hT.1 d hcd).2 hj)
           (Nat.mod_lt _ (Nat.two_pow_pos _)) hs₁ hM₁ hF
 
 /-- `R = [k]G` for a secret `k`, after the setup and the tables. -/
@@ -341,27 +342,29 @@ def MulBodyOk (c : Cfg) (d : CombData) : Prop :=
         (tmv c.C c.n base s' (c.sl RY)) (tmv c.C c.n base s' (c.sl RZ))
         (mul (wordsVal s.mem base (c.sl K) c.n) (G c.C)))
 
-/-- Without Hamburg's comb (`hmb`), `vg_<curve>_mul_base`'s body is the table
+/-- Without a signed comb (`hcomb`, `hmb`), `vg_<curve>_mul_base`'s body is the table
 of `k`'s bits and `gMulK`. -/
-theorem mulBaseBody_booth (hh : c.hmb = 0) :
+theorem mulBaseBody_booth (hj : c.hcomb = none) (hh : c.hmb = 0) :
     c.mulBaseBody = .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) c.gMulK := by
   unfold Cfg.mulBaseBody
+  rw [hj]
+  dsimp only
   split
   · rename_i heq _; rw [hh] at heq; exact absurd heq (by omega_using [])
   · rfl
 
 /-- With Hamburg's comb of `s + 1` rounds from the tables of `gtab`, the body is
 the bits of `k + c₀` and the comb (`gMulM3`). -/
-theorem mulBaseBody_hamb {st : Nat} {d : CombData} (hh : c.hmb = st + 1) (hg : c.gtab = some d) :
+theorem mulBaseBody_hamb {st : Nat} {d : CombData} (hj : c.hcomb = none) (hh : c.hmb = st + 1) (hg : c.gtab = some d) :
     c.mulBaseBody = .seq (c.hPrepB d (st + 1) (c.sl K)) (c.gMulM3 d (st + 1)) := by
   unfold Cfg.mulBaseBody
-  rw [hh, hg]
+  rw [hj, hh, hg]
 
 /-- `R = [k]G` for the `k` in `K`'s slot, with the table of its bits, from
 `p`, zero and the comb's tables: by complete additions, or by Booth's digits
 and Jacobian additions for a comb that has them (`jac`). -/
 theorem mulBaseBody_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombData}
-    (hcd : c.comb = some d) (hh : c.hmb = 0) {base : Addr} {s : State} (hs : Scr s base size)
+    (hcd : c.comb = some d) (hj : c.hcomb = none) (hh : c.hmb = 0) {base : Addr} {s : State} (hs : Scr s base size)
     (hmp : wordsVal s.mem base (c.sl MP) c.n = c.C.p) (hz : wordsVal s.mem base (c.sl ZERO) c.n = 0)
     (hTM : TblMem s (s.syms d.tsym) (c.combWords d))
     (hout : ∀ i < (c.combWords d).length, ∀ b < 8,
@@ -375,7 +378,7 @@ theorem mulBaseBody_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : 
   have h7 := hc.n10
   have hn := hs.nowrap
   have hsz : bitsAt c.n 0 + 64 * c.n ≤ size := bitsAt_le c h7 (j := 0) (by decide)
-  rw [mulBaseBody_booth hh]
+  rw [mulBaseBody_booth hj hh]
   show WP isa (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) c.gMulK.inline) s _
   -- The table of `k`'s bits.
   refine WP.seq (WP.mono_syms (bits_ok hs h0 (by omega_using [h7]) (sl_le c h7 (i := K) (by decide)) hsz
@@ -406,14 +409,14 @@ theorem mulBaseBody_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : 
     · rename_i hj
       exact gMulComb_ok' hc hcd hs₁ hmp₁ hz₁ b₁ (by rw [sy₁]; exact hTM₁)
         (by rw [sy₁]; exact hout) fun s₂ hs₂ hM₂ hF =>
-          tcombJ_ok (tcombLay hc (hc.comb d hcd)) hC (hc.comb_am3 d hcd) hc.onG (tcombVals hc hC (hT d hcd).1)
-            hc.p_lt (by show 1 ≤ bitsAt c.n 0; rw [bitsAt_eq]; omega_using []) ((hT d hcd).2 hj)
+          tcombJ_ok (tcombLay hc (hc.comb d hcd)) hC (hc.comb_am3 d hcd) hc.onG (tcombVals hc hC (hT.1 d hcd).1)
+            hc.p_lt (by show 1 ≤ bitsAt c.n 0; rw [bitsAt_eq]; omega_using []) ((hT.1 d hcd).2 hj)
             (Nat.mod_lt _ (Nat.two_pow_pos _)) hs₂ hM₂ hF
     · unfold Cfg.gMul
       rw [hcd]
       exact gMulComb_ok' hc hcd hs₁ hmp₁ hz₁ b₁ (by rw [sy₁]; exact hTM₁)
         (by rw [sy₁]; exact hout) fun s₂ hs₂ hM₂ hF =>
-          tcomb_ok (tcombLay hc (hc.comb d hcd)) hC (hc.comb_am3 d hcd) hc.onG (tcombVals hc hC (hT d hcd).1)
+          tcomb_ok (tcombLay hc (hc.comb d hcd)) hC (hc.comb_am3 d hcd) hc.onG (tcombVals hc hC (hT.1 d hcd).1)
             hc.p_lt hs₂ hM₂ hF false
   refine WP.mono hG fun s' ⟨K', U', M', L', R'⟩ => ⟨?_, ?_, M', L', R'⟩
   · refine (k₁.mono fun r hr => ?_).trans K'
@@ -426,8 +429,17 @@ theorem mulBaseBody_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : 
 
 /-- `mulBaseBody_ok` as a `MulBodyOk`. -/
 theorem mulBodyOk_booth (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombData}
-    (hcd : c.comb = some d) (hh : c.hmb = 0) : MulBodyOk c d :=
-  fun hs hmp hz hTM hout => mulBaseBody_ok hc hC hT hcd hh hs hmp hz hTM hout
+    (hcd : c.comb = some d) (hj : c.hcomb = none) (hh : c.hmb = 0) : MulBodyOk c d :=
+  fun hs hmp hz hTM hout => mulBaseBody_ok hc hC hT hcd hj hh hs hmp hz hTM hout
+
+/-- With the signed comb of `h` with Jacobian additions (`hcomb`), the body
+is `mulBaseH` (`mulBaseHJ_ok`). -/
+theorem mulBodyOk_hcomb (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {h : HCombData}
+    (hj : c.hcomb = some h) : MulBodyOk c h.d := fun hs hmp hz hTM hout => by
+  obtain ⟨P, hf⟩ := hT.2 h hj
+  unfold Cfg.mulBaseBody
+  rw [hj]
+  exact mulBaseHJ_ok hc hC hf hs hmp hz hTM hout
 
 theorem mulBaseSlots_sub {i : Nat} (h : i ∈ c.mulBaseSlots) : i = ACC ∨ i = TT := by
   unfold Cfg.mulBaseSlots at h
@@ -600,13 +612,20 @@ theorem tbl_of_mulBaseTbl {d : CombData} (hcd : c.mulBaseTbl = some d) {s₀ s :
       (fun r hr => by rw [hrd, hp.rd]; simp [hr]) hu
 
 /-- `vg_<curve>_mul_base`'s body gives `[k]G`: by the comb of `comb`
-(`mulBaseBody_ok`), or by Hamburg's comb (`MulBaseOkI`). -/
+(`mulBaseBody_ok`), the signed comb with Jacobian additions (`hcomb`), or
+Hamburg's comb (`MulBaseOkI`). -/
 theorem mulBodyOk_of (hc : BaseCfgOk c) (hmb : MulBaseOkI c) (hC : Law c.C) (hT : CombTbls c) {d : CombData}
     (hcd : c.mulBaseTbl = some d) : MulBodyOk c d := by
   unfold Cfg.mulBaseTbl at hcd
   split at hcd
-  · rename_i hh; exact mulBodyOk_booth hc hC hT hcd hh
-  · rename_i hh; exact hmb.2.2 hh d hcd
+  · rename_i hh; exact mulBodyOk_booth hc hC hT hcd (Option.isNone_iff_eq_none.mp hh.2) hh.1
+  · rename_i hh
+    cases hj : c.hcomb with
+    | some h =>
+      obtain ⟨P, hf⟩ := hT.2 h hj
+      obtain rfl : d = h.d := Option.some.inj (hcd.symm.trans hf.gtab)
+      exact mulBodyOk_hcomb hc hC hT hj
+    | none => exact hmb.2.2 (fun h0 => hh ⟨h0, by rw [hj]; rfl⟩) d hcd
 
 /-- `R = [k]G` as the proofs run it: `gMulKC` inlined, but a call of
 `vg_<curve>_mul_base` its code with its own calls inlined. -/

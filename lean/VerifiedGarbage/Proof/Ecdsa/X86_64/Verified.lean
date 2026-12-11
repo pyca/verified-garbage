@@ -163,7 +163,7 @@ theorem p256_mulBase : MulBaseOkI p256 :=
 
 theorem p256_tbls (hL : Law Spec.P256.curve)
     (hT : CombOkW Spec.P256.curve 7 37 Impl.P256.p256Comb7 Impl.P256.p256Comb7Start) :
-    CombTbls p256 := fun d h => by cases h; exact ⟨hT, fun _ => Proof.P256.booth hL⟩
+    CombTbls p256 := ⟨fun d h => by cases h; exact ⟨hT, fun _ => Proof.P256.booth hL⟩, fun _ h => by cases h⟩
 
 theorem pre_of {s : State} (h : signX86_64.pre s) : Pre p256 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit, hdw⟩ := h

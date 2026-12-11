@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Mont.X86_64.Chain
 import VerifiedGarbage.Proof.Weierstrass.InvMask
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
+import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
 
 /-!
 # P-521 on x86-64 with AVX2: the window method

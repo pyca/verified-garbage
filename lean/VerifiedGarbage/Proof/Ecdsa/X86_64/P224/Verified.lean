@@ -246,7 +246,7 @@ theorem p224_ok (hI : InvSounds) : CfgOk p224 where
   am3 := by unfold AM3; decide +kernel
   even _ := by decide
 
-theorem p224_tbls : CombTbls p224 := fun _ h => by cases h
+theorem p224_tbls : CombTbls p224 := ⟨fun _ h => by cases h, fun _ h => by cases h⟩
 
 /-- The signed comb: 16 combs of 7 teeth in 2 rounds, `N = 224` bits, its tables
 checked by `Proof.P224.hcombOk`. -/
@@ -272,7 +272,7 @@ theorem p224_mulBase (hL : Law Spec.P224.curve) (hI : InvSounds) : MulBaseOkI p2
   ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide), fun _ d hd => by
     cases hd
     intro _ _ hs hmp hz hTM hout
-    rw [mulBaseBody_hamb (st := 1) rfl rfl]
+    rw [mulBaseBody_hamb (st := 1) rfl rfl rfl]
     exact mulBaseH_ok (p224_ok hI).toBaseCfgOk hL (p224_ok hI).am3 (p224_hcomb hL) (by decide) (by decide) hs hmp hz hTM hout⟩
 
 /-- `InlineOkN`, calls nested two deep (`vg_p224_mul_base` calls the comb's

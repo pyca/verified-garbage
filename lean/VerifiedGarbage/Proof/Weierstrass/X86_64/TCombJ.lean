@@ -944,24 +944,29 @@ theorem firstJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : A
   · exact TblMem.of_unch hF.tbl (by rw [k₇.2.2.1, k₇.2.2.2, k₆.rd, k₆.wr, E₅.keep.rd, E₅.keep.wr,
       k₃.2.2.1, k₃.2.2.2, k₂.rd, k₂.wr, k₁.2.2.1, k₁.2.2.2]) UT (tcombW_size hL hM) hF.out
 
-/-- After the `J` windows: `A = (XZ : Y : Z³)` (`outFix`, `outOps`), `[k]G`
-in projective coordinates. -/
-theorem outJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
-    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C)
-    (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n))
-    {kmax : Nat} (hB : BoothOk C K.w K.J kmax) (hk : k < kmax) {s s₂ : State}
-    (hs : Scr s base size) (hM : ModOkW K.M size C.p s.mem base)
-    (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
-    (I₂ : TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s s₂ K.J) :
+/-- What the comb's loop leaves for `outJG_ok`: `A` a Jacobian triple of `Q`
+(where `g` holds), and only `powClob` and `tcombW` changed. -/
+structure OutJPre (K : TCombCfg) (C : Curve) (base : Addr) (size : Nat) (s s₂ : State) (g : Prop)
+    (Q : Point C) : Prop where
+  scr : Scr s₂ base size
+  keep : KeepRegs (powClob K.M.n) s s₂
+  unch : Unch base (tcombW K) s.mem s₂.mem
+  lt : ∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s₂.mem base x K.M.n < C.p
+  rep : g → InvJ C (tmv C K.M.n base s₂ K.A.x) (tmv C K.M.n base s₂ K.A.y) (tmv C K.M.n base s₂ K.A.z) Q
+
+/-- After a comb in Jacobian coordinates: `A = (XZ : Y : Z³)` (`outFix`,
+`outOps`), `Q` in projective coordinates where `g` holds, from `A` a Jacobian
+triple of `Q` there (`OutJPre`), `R mod p` in `K.one` and zero in `K.zero`. -/
+theorem outJG_ok {K : TCombCfg} {C : Curve} {base : Addr} {size : Nat} (hL : TCombLay K size) (hC : Law C)
+    (hu : UnitMod C.p (2 ^ (64 * K.M.n))) (hone_lt : K.one < C.p)
+    (hone : toM C.p (2 ^ (64 * K.M.n)) K.one = 1) (hpn : C.p < 2 ^ (64 * K.M.n)) {s s₂ : State}
+    (hs : Scr s base size) (hM : ModOkW K.M size C.p s.mem base) (hzero : wordsVal s.mem base K.zero K.M.n = 0)
+    {g : Prop} {Q : Point C} (I₂ : OutJPre K C base size s s₂ g Q) :
     WP isa (Code.seq (.block K.outFix) (fprogB K.cold K.outOps).inline) s₂ fun s' => KeepRegs (powClob K.M.n) s s' ∧ Unch base (tcombW K) s.mem s'.mem ∧
       ModOkW K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
-      Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z)
-        (mul k (G C)) := by
+      (g → Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z) Q) := by
   have hn := hs.nowrap
-  have hJ := hL.comb.J
-  rw [TCombCfg.toComb_J] at hJ
-  have hJ2 := hB.J2
   have hw := hL.w
   have hnn := hL.n
   have hnd := hL.comb.nodup
@@ -969,17 +974,17 @@ theorem outJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Add
   simp only [combWs, rcbW, List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons,
     List.not_mem_nil, or_false, not_or] at hnd
   obtain hle : ∀ x, x ∈ combSlots K.toComb → x + 8 * K.M.n ≤ size := fun x hx => hL.comb.lay.le x hx
-  obtain hp0 : 0 < C.p := Nat.lt_of_le_of_lt (Nat.zero_le _) hV.one_lt
+  obtain hp0 : 0 < C.p := Nat.lt_of_le_of_lt (Nat.zero_le _) hone_lt
   obtain hNZ : NeZero C.p := ⟨by omega_using [hp0]⟩
   -- `Y = 1` where `Z = 0`.
   obtain hz₂ : wordsVal s₂.mem base K.zero K.M.n = 0 := by
     rw [I₂.unch.wordsVal (tcombW_ro hL (x := K.zero) (by simp [combRo, TCombCfg.toComb]))
-      (by have := hle K.zero (by tcomb_mem); omega_using [hn, this]), hF.zero]
+      (by have := hle K.zero (by tcomb_mem); omega_using [hn, this]), hzero]
   obtain ayz : K.A.y + 8 * K.M.n ≤ K.zero ∨ K.zero + 8 * K.M.n ≤ K.A.y := by
     have := combW_ro hL.comb (x := K.zero) (by simp [combRo, TCombCfg.toComb]) (K.A.y, 8 * K.M.n)
       (by simp [combW, combWs, TCombCfg.toComb])
     dsimp only [TCombCfg.toComb] at this; omega_using [this]
-  refine WP.seq (WP.mono (outFix_ok K I₂.scr hnn.1 (Nat.lt_trans hV.one_lt hpn) (hle _ (by tcomb_mem))
+  refine WP.seq (WP.mono (outFix_ok K I₂.scr hnn.1 (Nat.lt_trans hone_lt hpn) (hle _ (by tcomb_mem))
     (hle _ (by tcomb_mem)) (hle _ (by tcomb_mem)) ayz hz₂) fun s₃ ⟨ey₃, k₃, O₃⟩ => ?_)
   obtain hs₃ := I₂.scr.of_keepRegs k₃ (by decide)
   obtain b64 : ∀ x ∈ combSlots K.toComb, x + 8 * K.M.n ≤ 2 ^ 64 := fun x hx => by
@@ -1004,7 +1009,7 @@ theorem outJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Add
     rcases hx with rfl | rfl | rfl
     · rw [ex₃]; exact I₂.lt _ (by simp)
     · rw [ey₃]; split
-      · exact hV.one_lt
+      · exact hone_lt
       · exact I₂.lt _ (by simp)
     · rw [ez₃]; exact I₂.lt _ (by simp)
   obtain hSlA : ∀ x ∈ [K.A.x, K.A.y, K.A.z], x ∈ combSlots K.toComb := by
@@ -1026,11 +1031,11 @@ theorem outJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Add
         (runOps K.outOps (tmv C K.M.n base s₃)) s' := by
     unfold TCombCfg.cold
     split
-    · exact WP.mono (fprogB_ok (hL.comb.lay.inl false) hV.unit K.outOps (I₃.inl false) hS hR) fun _ h =>
+    · exact WP.mono (fprogB_ok (hL.comb.lay.inl false) hu K.outOps (I₃.inl false) hS hR) fun _ h =>
         ⟨h.1.of_inl, h.2.of_inl⟩
     · rename_i f _
       exact WP.mono (fprogB_ok (M := coldMod f K.M) ⟨hL.comb.lay.le, hL.comb.lay.apart, hL.comb.lay.mo, hL.comb.lay.tmp⟩
-        hV.unit K.outOps (I₃.coldMod f) hS hR) fun _ ⟨P, I⟩ => ⟨⟨P.gpr, P.rd, P.wr, P.mem⟩, I.of_coldMod hM₃⟩
+        hu K.outOps (I₃.coldMod f) hS hR) fun _ ⟨P, I⟩ => ⟨⟨P.gpr, P.rd, P.wr, P.mem⟩, I.of_coldMod hM₃⟩
   refine (WP.mono hout fun s₄ ⟨P₄, I₄⟩ => ?_)
   obtain hval : ∀ x ∈ [K.A.x, K.A.y, K.A.z], toM C.p (2 ^ (64 * K.M.n)) (wordsVal s₄.mem base x K.M.n) =
       runOps K.outOps (tmv C K.M.n base s₃) x ∧ wordsVal s₄.mem base x K.M.n < C.p := fun x hx => by
@@ -1055,6 +1060,7 @@ theorem outJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Add
       rcases hr with rfl | rfl | rfl <;> simp [powClob, clob])).trans
       ((⟨P₄.gpr, P₄.rd, P₄.wr⟩ : KeepRegs (clob K.M.n) s₃ s₄).mono clob_powClob)
   · -- The values.
+    intro hg
     obtain e : ∀ x ∈ [K.A.x, K.A.y, K.A.z], tmv C K.M.n base s₄ x = runOps K.outOps (tmv C K.M.n base s₃) x :=
       fun x hx => (hval x hx).1
     rw [e _ (by simp), e _ (by simp), e _ (by simp)]
@@ -1072,17 +1078,38 @@ theorem outJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Add
       rw [ey₃]
       by_cases h : wordsVal s₂.mem base K.A.z K.M.n = 0
       · have h' : tmv C K.M.n base s₂ K.A.z = 0 := by show toM _ _ _ = 0; rw [h]; exact toM_zero _ _
-        simp only [h, h', ↓reduceIte]; exact hV.one
+        simp only [h, h', ↓reduceIte]; exact hone
       · have h' : tmv C K.M.n base s₂ K.A.z ≠ 0 := fun h0 =>
-          h ((toM_eq_zero_iff hV.unit (I₂.lt _ (by simp))).mp h0)
+          h ((toM_eq_zero_iff hu (I₂.lt _ (by simp))).mp h0)
         simp only [h, h', ↓reduceIte]
     obtain ex : tmv C K.M.n base s₃ K.A.x = tmv C K.M.n base s₂ K.A.x := by
       show toM _ _ _ = toM _ _ _; rw [ex₃]
     obtain ez : tmv C K.M.n base s₃ K.A.z = tmv C K.M.n base s₂ K.A.z := by
       show toM _ _ _ = toM _ _ _; rw [ez₃]
     rw [hy, ex, ez]
-    obtain h := InvJ.out hC I₂.rep
-    rwa [bpart_top (by omega_using [hJ2]) (Nat.lt_of_lt_of_le hk hB.kmax), zmul_natCast] at h
+    exact InvJ.out hC (I₂.rep hg)
+
+/-- After the `J` windows: `A = (XZ : Y : Z³)` (`outFix`, `outOps`), `[k]G`
+in projective coordinates. -/
+theorem outJ_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
+    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C)
+    (hV : TCombVals K C tbl) (hpn : C.p < 2 ^ (64 * K.M.n))
+    {kmax : Nat} (hB : BoothOk C K.w K.J kmax) (hk : k < kmax) {s s₂ : State}
+    (hs : Scr s base size) (hM : ModOkW K.M size C.p s.mem base)
+    (hF : TCombFixed K C base size s k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
+    (I₂ : TCombJInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s s₂ K.J) :
+    WP isa (Code.seq (.block K.outFix) (fprogB K.cold K.outOps).inline) s₂ fun s' => KeepRegs (powClob K.M.n) s s' ∧ Unch base (tcombW K) s.mem s'.mem ∧
+      ModOkW K.M size C.p s'.mem base ∧
+      (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
+      Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z)
+        (mul k (G C)) := by
+  have hJ2 := hB.J2
+  obtain e : zmul (bpart K.w k K.J) (G C) = mul k (G C) := by
+    rw [bpart_top (by omega_using [hJ2]) (Nat.lt_of_lt_of_le hk hB.kmax), zmul_natCast]
+  exact WP.mono (outJG_ok hL hC hV.unit hV.one_lt hV.one hpn hs hM hF.zero (g := True)
+    ⟨I₂.scr, I₂.keep, I₂.unch, I₂.lt, fun _ => e ▸ I₂.rep⟩) fun s' ⟨k', u', m', l', r'⟩ =>
+      ⟨k', u', m', l', r' trivial⟩
+
 
 
 /-- `combJ0`: `[k]G` into `A`, in projective coordinates, for `k < kmax` (`BoothOk`)

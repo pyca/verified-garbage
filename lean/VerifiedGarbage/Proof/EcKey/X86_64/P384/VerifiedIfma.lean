@@ -55,13 +55,31 @@ materialize_shared publicKeyP384IfmaErased
 needs it. -/
 theorem pk_inlineOk_ifma : publicKeyP384Ifma.InlineOkN 2 = true := by lit_decide
 
-theorem pk_inlineAll_ifma : publicKeyP384Ifma.inlineAll = publicKeyP p384x mulBaseP384Ifma.inline := by kernel_rfl
+theorem pk_inlineAll_ifma : publicKeyP384Ifma.inlineAll = publicKeyP p384xs mulBaseP384Ifma.inline := by kernel_rfl
 
-theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P384.curve)
-    (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
-    (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64.pre s) :
-    ∃ t s', Exec isa publicKeyP384Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (p384x_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hT) (pre_of_x hs)
+theorem pre_of_xs {s : State} (h : pkX86_64S.pre s) : PkPre p384xs s := by
+  obtain ⟨h1, h2, h3, h4, h5, -, -, h8, h9, held, fit, hdw⟩ := h
+  refine ⟨by rw [h1, p384xs_combConsts, show p384xs.C.len = 48 from rfl]; simp only [Abi.constRegions_cons,
+    Abi.constRegions_nil, List.cons_append, List.nil_append], h2, h3, h4, h5, h8, h9, ?_⟩
+  rw [TblsHeld, p384xs_combConsts, Abi.constRegions_cons, Abi.constRegions_nil, Sig.forall_mem_const_single]
+  refine ⟨fun c hc => ?_, fit, fun r hr => hdw r ?_⟩
+  · simp only [List.mem_singleton] at hc; subst hc; exact held
+  · rw [h2] at hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+    rcases hr with h | h <;> simp [h]
+
+theorem post_of_xs {s s' : State} (h : PkPost p384xs s s') : pkX86_64S.post s s' := by
+  unfold PkPost at h
+  dsimp only [pkX86_64S, pkX86_64]
+  revert h
+  generalize hq : pk s.mem (s.gpr .rsi) = q
+  rw [show Spec.EcKey.publicKey p384xs.C (dk p384xs s) = pk s.mem (s.gpr .rsi) from rfl, hq]
+  rcases q with _ | _ | ⟨x, y⟩ <;> exact id
+
+theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
+    (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64S.pre s) :
+    ∃ t s', Exec isa publicKeyP384Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64S.post s s' := by
+  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (p384xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hO) (pre_of_xs hs)
   rw [← pk_inlineAll_ifma] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk_ifma
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk_ifma)).2.2
@@ -71,7 +89,7 @@ theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P384.curve)
     rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [loadsMxcsr_erase]]
     show publicKeyP384IfmaErased.allInstrs _ = true
     lit_decide) he
-    ⟨fun r hr => ?_, ?_⟩, post_of_x hpost⟩
+    ⟨fun r hr => ?_, ?_⟩, post_of_xs hpost⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
@@ -88,8 +106,8 @@ theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P384.curve)
       · exact hro
       · exact hrs) (by decide)
 
-theorem pk_ct_ifma : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyP384Ifma := by
-  refine VG.Taint.constantTime (A := taintSym ["VG_P384_COMB"]) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) ?_ (by taint_decide)
+theorem pk_ct_ifma : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP384Ifma := by
+  refine VG.Taint.constantTime (A := taintSym ["VG_P384_HCOMB6"]) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) ?_ (by taint_decide)
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
@@ -98,13 +116,12 @@ theorem pk_ct_ifma : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyP384Ifm
       · exact h3
       · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
 
-theorem pk_verified_ifma (hL : Weierstrass.Law Spec.P384.curve)
-    (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
+theorem pk_verified_ifma (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeyP384Ifma
-      (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384.combConsts) 16) :=
-  Verified.of_inlineAll_ct pk_inlineOk_ifma (by decide) (pk_x86_ifma hL hT hI) pk_ct_ifma implies16
-    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patch
+      (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 16) :=
+  Verified.of_inlineAll_ct pk_inlineOk_ifma (by decide) (pk_x86_ifma hL hO hI) pk_ct_ifma implies16S
+    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patchS
 
 
 theorem publicKeyIfma_codeSp : (publicKeyP384Ifma).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
@@ -112,16 +129,15 @@ theorem publicKeyIfma_codeSp : (publicKeyP384Ifma).all (fun i => !VG.X86_64.isa.
 
 /-- `vg_ec_p384_public_key_ifma` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP384Ifma`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
-theorem publicKeyIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve)
-    (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
+theorem publicKeyIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Ifma
-      (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384.combConsts) 16) 32 :=
+      (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384s.combConsts) 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi)
     { code := publicKeyP384Ifma
       stack := 16
-      verified := pk_verified_ifma hL hT hI
-      spSafe := publicKeyIfma_codeSp } .evex (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 16 Impl.Ecdsa.X86_64.p384.combConsts)
+      verified := pk_verified_ifma hL hO hI
+      spSafe := publicKeyIfma_codeSp } .evex (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 16 Impl.Ecdsa.X86_64.p384s.combConsts)
 
 theorem publicKeyIfma_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP384Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe publicKeyIfma_codeSp

@@ -74,7 +74,7 @@ theorem pk_x86_adx (hL : Weierstrass.Law Spec.P256.curve)
     (hI : Weierstrass.X86_64.InvSounds)
     (s : State) (hs : pkX86_64.pre s) :
     ∃ t s', Exec isa publicKeyP256Adx.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' :=
-  pk_x86_of (p256x_ok hI) hL (p256_tbls hL hT) p256x_mulBase (fun _ h => { pre_of h with }) (fun _ _ => post_of rfl) pk_inlineAll_adx
+  pk_x86_of (p256x_ok hI) hL ⟨(p256_tbls hL hT).1, fun _ h => by cases h⟩ p256x_mulBase (fun _ h => { pre_of h with }) (fun _ _ => post_of rfl) pk_inlineAll_adx
     pk_inlineOk_adx (by
       rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [loadsMxcsr_erase]]
       show publicKeyP256AdxErased.allInstrs _ = true
