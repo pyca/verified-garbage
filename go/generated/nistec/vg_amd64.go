@@ -4,7 +4,10 @@
 
 package nistec
 
-import "github.com/pyca/verified-garbage/go/generated/cpu"
+import (
+	"github.com/pyca/verified-garbage/go/generated/cpu"
+	"github.com/pyca/verified-garbage/go/impl"
+)
 
 // P-384 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (48 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 48 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
 //
@@ -390,11 +393,19 @@ func vg_ecdsa_p521_verify_avx2(public *[133]byte, digest *byte, digest_len uint,
 //go:noescape
 func vg_ecdsa_p521_verify(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
 
+// use_vg_ec_p384_public_key_ifma is whether vg_ec_p384_public_key_auto may run vg_ec_p384_public_key_ifma: whether the CPU has
+// the features it requires, unless a test chose another.
+var use_vg_ec_p384_public_key_ifma = cpu.X86HasAVX && cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW && cpu.X86HasBMI2 && cpu.X86HasADX
+
+// use_vg_ec_p384_public_key_avx2 is whether vg_ec_p384_public_key_auto may run vg_ec_p384_public_key_avx2: whether the CPU has
+// the features it requires, unless a test chose another.
+var use_vg_ec_p384_public_key_avx2 = cpu.X86HasAVX && cpu.X86HasAVX2
+
 // P-384 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (48 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 48 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
 //
 // Contract: `VG.Spec.EcKey.Instance.publicKeyContract`. Constant time: only the pointers may affect timing, not the private key.
 //
-// It runs the first of these implementations whose CPU features the CPU has, in the order of their registration file: vg_ec_p384_public_key_ifma, vg_ec_p384_public_key_avx2, vg_ec_p384_public_key, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
+// It runs the first of these implementations that its variable allows (`use_`), in the order of their registration file: vg_ec_p384_public_key_ifma, vg_ec_p384_public_key_avx2, vg_ec_p384_public_key, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 //
@@ -409,9 +420,9 @@ func vg_ecdsa_p521_verify(public *[133]byte, digest *byte, digest_len uint, sig 
 func vg_ec_p384_public_key_auto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint32 {
 	var r uint32
 	var ok bool
-	if cpu.X86HasAVX && cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW && cpu.X86HasBMI2 && cpu.X86HasADX {
+	if use_vg_ec_p384_public_key_ifma {
 		r, ok = vg_ec_p384_public_key_ifma(out, d, scratch)
-	} else if cpu.X86HasAVX && cpu.X86HasAVX2 {
+	} else if use_vg_ec_p384_public_key_avx2 {
 		r, ok = vg_ec_p384_public_key_avx2(out, d, scratch)
 	} else {
 		r, ok = vg_ec_p384_public_key(out, d, scratch)
@@ -420,11 +431,19 @@ func vg_ec_p384_public_key_auto(out *[97]byte, d *[48]byte, scratch *[1024]uint6
 	return r
 }
 
+// use_vg_ec_p521_public_key_ifma is whether vg_ec_p521_public_key_auto may run vg_ec_p521_public_key_ifma: whether the CPU has
+// the features it requires, unless a test chose another.
+var use_vg_ec_p521_public_key_ifma = cpu.X86HasAVX && cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX512IFMA && cpu.X86HasBMI2 && cpu.X86HasADX
+
+// use_vg_ec_p521_public_key_avx2 is whether vg_ec_p521_public_key_auto may run vg_ec_p521_public_key_avx2: whether the CPU has
+// the features it requires, unless a test chose another.
+var use_vg_ec_p521_public_key_avx2 = cpu.X86HasAVX && cpu.X86HasAVX2
+
 // P-521 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (66 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
 //
 // Contract: `VG.Spec.EcKey.Instance.publicKeyContract`. Constant time: only the pointers may affect timing, not the private key.
 //
-// It runs the first of these implementations whose CPU features the CPU has, in the order of their registration file: vg_ec_p521_public_key_ifma, vg_ec_p521_public_key_avx2, vg_ec_p521_public_key, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
+// It runs the first of these implementations that its variable allows (`use_`), in the order of their registration file: vg_ec_p521_public_key_ifma, vg_ec_p521_public_key_avx2, vg_ec_p521_public_key, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 //
@@ -439,9 +458,9 @@ func vg_ec_p384_public_key_auto(out *[97]byte, d *[48]byte, scratch *[1024]uint6
 func vg_ec_p521_public_key_auto(out *[133]byte, d *[66]byte, scratch *[1024]uint64) uint32 {
 	var r uint32
 	var ok bool
-	if cpu.X86HasAVX && cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX512IFMA && cpu.X86HasBMI2 && cpu.X86HasADX {
+	if use_vg_ec_p521_public_key_ifma {
 		r, ok = vg_ec_p521_public_key_ifma(out, d, scratch)
-	} else if cpu.X86HasAVX && cpu.X86HasAVX2 {
+	} else if use_vg_ec_p521_public_key_avx2 {
 		r, ok = vg_ec_p521_public_key_avx2(out, d, scratch)
 	} else {
 		r, ok = vg_ec_p521_public_key(out, d, scratch)
@@ -450,11 +469,19 @@ func vg_ec_p521_public_key_auto(out *[133]byte, d *[66]byte, scratch *[1024]uint
 	return r
 }
 
+// use_vg_ecdh_p384_ifma is whether vg_ecdh_p384_auto may run vg_ecdh_p384_ifma: whether the CPU has
+// the features it requires, unless a test chose another.
+var use_vg_ecdh_p384_ifma = cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW
+
+// use_vg_ecdh_p384_avx2 is whether vg_ecdh_p384_auto may run vg_ecdh_p384_avx2: whether the CPU has
+// the features it requires, unless a test chose another.
+var use_vg_ecdh_p384_avx2 = cpu.X86HasAVX2 && cpu.X86HasAVX
+
 // ECDH over P-384 (the ECC CDH primitive of SP 800-56A §5.7.1.2): validates the peer's public key at `peer` (SP 800-56A §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, `04` then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve), and writes the x-coordinate of `dQ` (48 bytes, most significant first) for the private key `d` at `d` (48 bytes, most significant first) to `*out`, and returns 1; or writes zeros and returns 0 if `peer` is not a valid public key, `d` is not in `[1, n-1]`, or `dQ` is the point at infinity.
 //
 // Contract: `VG.Spec.Ecdh.Instance.exchangeContract`. Constant time but for the peer's public key: timing may depend on the pointers and the contents of `peer`, not on the private key.
 //
-// It runs the first of these implementations whose CPU features the CPU has, in the order of their registration file: vg_ecdh_p384_ifma, vg_ecdh_p384_avx2, vg_ecdh_p384, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
+// It runs the first of these implementations that its variable allows (`use_`), in the order of their registration file: vg_ecdh_p384_ifma, vg_ecdh_p384_avx2, vg_ecdh_p384, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 //
@@ -470,9 +497,9 @@ func vg_ec_p521_public_key_auto(out *[133]byte, d *[66]byte, scratch *[1024]uint
 func vg_ecdh_p384_auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) uint32 {
 	var r uint32
 	var ok bool
-	if cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW {
+	if use_vg_ecdh_p384_ifma {
 		r, ok = vg_ecdh_p384_ifma(out, d, peer, scratch)
-	} else if cpu.X86HasAVX2 && cpu.X86HasAVX {
+	} else if use_vg_ecdh_p384_avx2 {
 		r, ok = vg_ecdh_p384_avx2(out, d, peer, scratch)
 	} else {
 		r, ok = vg_ecdh_p384(out, d, peer, scratch)
@@ -481,11 +508,19 @@ func vg_ecdh_p384_auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[102
 	return r
 }
 
+// use_vg_ecdh_p521_ifma is whether vg_ecdh_p521_auto may run vg_ecdh_p521_ifma: whether the CPU has
+// the features it requires, unless a test chose another.
+var use_vg_ecdh_p521_ifma = cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasBMI2 && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA
+
+// use_vg_ecdh_p521_avx2 is whether vg_ecdh_p521_auto may run vg_ecdh_p521_avx2: whether the CPU has
+// the features it requires, unless a test chose another.
+var use_vg_ecdh_p521_avx2 = cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2
+
 // ECDH over P-521 (the ECC CDH primitive of SP 800-56A §5.7.1.2): validates the peer's public key at `peer` (SP 800-56A §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, `04` then `x` and `y` in 66 bytes each, most significant first, both below `p`, on the curve), and writes the x-coordinate of `dQ` (66 bytes, most significant first) for the private key `d` at `d` (66 bytes, most significant first) to `*out`, and returns 1; or writes zeros and returns 0 if `peer` is not a valid public key, `d` is not in `[1, n-1]`, or `dQ` is the point at infinity.
 //
 // Contract: `VG.Spec.Ecdh.Instance.exchangeContract`. Constant time but for the peer's public key: timing may depend on the pointers and the contents of `peer`, not on the private key.
 //
-// It runs the first of these implementations whose CPU features the CPU has, in the order of their registration file: vg_ecdh_p521_ifma, vg_ecdh_p521_avx2, vg_ecdh_p521, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
+// It runs the first of these implementations that its variable allows (`use_`), in the order of their registration file: vg_ecdh_p521_ifma, vg_ecdh_p521_avx2, vg_ecdh_p521, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 //
@@ -501,9 +536,9 @@ func vg_ecdh_p384_auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[102
 func vg_ecdh_p521_auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) uint32 {
 	var r uint32
 	var ok bool
-	if cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasBMI2 && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA {
+	if use_vg_ecdh_p521_ifma {
 		r, ok = vg_ecdh_p521_ifma(out, d, peer, scratch)
-	} else if cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 {
+	} else if use_vg_ecdh_p521_avx2 {
 		r, ok = vg_ecdh_p521_avx2(out, d, peer, scratch)
 	} else {
 		r, ok = vg_ecdh_p521(out, d, peer, scratch)
@@ -512,11 +547,19 @@ func vg_ecdh_p521_auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[20
 	return r
 }
 
+// use_vg_ecdsa_p384_verify_ifma is whether vg_ecdsa_p384_verify_auto may run vg_ecdsa_p384_verify_ifma: whether the CPU has
+// the features it requires, unless a test chose another.
+var use_vg_ecdsa_p384_verify_ifma = cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW
+
+// use_vg_ecdsa_p384_verify_avx2 is whether vg_ecdsa_p384_verify_auto may run vg_ecdsa_p384_verify_avx2: whether the CPU has
+// the features it requires, unless a test chose another.
+var use_vg_ecdsa_p384_verify_avx2 = cpu.X86HasAVX2 && cpu.X86HasAVX
+
 // ECDSA signature verification over P-384 (FIPS 186-5 §6.4.2): whether the signature at `sig` (`r` then `s`, 48 bytes each, most significant first) of the hash at `digest` (`digest_len` bytes, the hash function's output, of any length; `e` is its leftmost 384 bits, or all of it if it is shorter) verifies with the public key at `public`, which must be a valid public key in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve; SP 800-56A §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is not valid.
 //
 // Contract: `VG.Spec.Ecdsa.Instance.verifyHashContract`. Every input is public: timing may depend on the pointers, `digest_len` and the contents of `public`, `digest` and `sig`.
 //
-// It runs the first of these implementations whose CPU features the CPU has, in the order of their registration file: vg_ecdsa_p384_verify_ifma, vg_ecdsa_p384_verify_avx2, vg_ecdsa_p384_verify, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
+// It runs the first of these implementations that its variable allows (`use_`), in the order of their registration file: vg_ecdsa_p384_verify_ifma, vg_ecdsa_p384_verify_avx2, vg_ecdsa_p384_verify, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 //
@@ -532,9 +575,9 @@ func vg_ecdh_p521_auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[20
 func vg_ecdsa_p384_verify_auto(public *[97]byte, digest *byte, digest_len uint, sig *[96]byte, scratch *[1024]uint64) uint32 {
 	var r uint32
 	var ok bool
-	if cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512BW {
+	if use_vg_ecdsa_p384_verify_ifma {
 		r, ok = vg_ecdsa_p384_verify_ifma(public, digest, digest_len, sig, scratch)
-	} else if cpu.X86HasAVX2 && cpu.X86HasAVX {
+	} else if use_vg_ecdsa_p384_verify_avx2 {
 		r, ok = vg_ecdsa_p384_verify_avx2(public, digest, digest_len, sig, scratch)
 	} else {
 		r, ok = vg_ecdsa_p384_verify(public, digest, digest_len, sig, scratch)
@@ -543,11 +586,19 @@ func vg_ecdsa_p384_verify_auto(public *[97]byte, digest *byte, digest_len uint, 
 	return r
 }
 
+// use_vg_ecdsa_p521_verify_ifma is whether vg_ecdsa_p521_verify_auto may run vg_ecdsa_p521_verify_ifma: whether the CPU has
+// the features it requires, unless a test chose another.
+var use_vg_ecdsa_p521_verify_ifma = cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA
+
+// use_vg_ecdsa_p521_verify_avx2 is whether vg_ecdsa_p521_verify_auto may run vg_ecdsa_p521_verify_avx2: whether the CPU has
+// the features it requires, unless a test chose another.
+var use_vg_ecdsa_p521_verify_avx2 = cpu.X86HasAVX && cpu.X86HasAVX2
+
 // ECDSA signature verification over P-521 (FIPS 186-5 §6.4.2): whether the signature at `sig` (`r` then `s`, 66 bytes each, most significant first) of the hash at `digest` (`digest_len` bytes, the hash function's output, of any length; `e` is its leftmost 521 bits, or all of it if it is shorter) verifies with the public key at `public`, which must be a valid public key in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 66 bytes each, most significant first, both below `p`, on the curve; SP 800-56A §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is not valid.
 //
 // Contract: `VG.Spec.Ecdsa.Instance.verifyHashContract`. Every input is public: timing may depend on the pointers, `digest_len` and the contents of `public`, `digest` and `sig`.
 //
-// It runs the first of these implementations whose CPU features the CPU has, in the order of their registration file: vg_ecdsa_p521_verify_ifma, vg_ecdsa_p521_verify_avx2, vg_ecdsa_p521_verify, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
+// It runs the first of these implementations that its variable allows (`use_`), in the order of their registration file: vg_ecdsa_p521_verify_ifma, vg_ecdsa_p521_verify_avx2, vg_ecdsa_p521_verify, and panics (vgCheckMXCSR) if its stub did not run it: if MXCSR's control bits are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 //
@@ -563,9 +614,9 @@ func vg_ecdsa_p384_verify_auto(public *[97]byte, digest *byte, digest_len uint, 
 func vg_ecdsa_p521_verify_auto(public *[133]byte, digest *byte, digest_len uint, sig *[132]byte, scratch *[2048]uint64) uint32 {
 	var r uint32
 	var ok bool
-	if cpu.X86HasAVX512F && cpu.X86HasAVX512VL && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 && cpu.X86HasADX && cpu.X86HasAVX512IFMA {
+	if use_vg_ecdsa_p521_verify_ifma {
 		r, ok = vg_ecdsa_p521_verify_ifma(public, digest, digest_len, sig, scratch)
-	} else if cpu.X86HasAVX && cpu.X86HasAVX2 {
+	} else if use_vg_ecdsa_p521_verify_avx2 {
 		r, ok = vg_ecdsa_p521_verify_avx2(public, digest, digest_len, sig, scratch)
 	} else {
 		r, ok = vg_ecdsa_p521_verify(public, digest, digest_len, sig, scratch)
@@ -583,4 +634,19 @@ func vgCheckMXCSR(ok bool) {
 		panic("verified-garbage: MXCSR's control bits are not the default")
 		// NO-COVERAGE-END
 	}
+}
+
+func init() {
+	impl.Register("vg_ec_p384_public_key", "ifma", &use_vg_ec_p384_public_key_ifma)
+	impl.Register("vg_ec_p384_public_key", "avx2", &use_vg_ec_p384_public_key_avx2)
+	impl.Register("vg_ec_p521_public_key", "ifma", &use_vg_ec_p521_public_key_ifma)
+	impl.Register("vg_ec_p521_public_key", "avx2", &use_vg_ec_p521_public_key_avx2)
+	impl.Register("vg_ecdh_p384", "ifma", &use_vg_ecdh_p384_ifma)
+	impl.Register("vg_ecdh_p384", "avx2", &use_vg_ecdh_p384_avx2)
+	impl.Register("vg_ecdh_p521", "ifma", &use_vg_ecdh_p521_ifma)
+	impl.Register("vg_ecdh_p521", "avx2", &use_vg_ecdh_p521_avx2)
+	impl.Register("vg_ecdsa_p384_verify", "ifma", &use_vg_ecdsa_p384_verify_ifma)
+	impl.Register("vg_ecdsa_p384_verify", "avx2", &use_vg_ecdsa_p384_verify_avx2)
+	impl.Register("vg_ecdsa_p521_verify", "ifma", &use_vg_ecdsa_p521_verify_ifma)
+	impl.Register("vg_ecdsa_p521_verify", "avx2", &use_vg_ecdsa_p521_verify_avx2)
 }

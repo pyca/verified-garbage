@@ -4,8 +4,6 @@
 
 package nistec
 
-import "github.com/pyca/verified-garbage/go/generated/cpu"
-
 // VgEcP384PublicKeyAuto is vg_ec_p384_public_key_auto, for the module's tests.
 var VgEcP384PublicKeyAuto = vg_ec_p384_public_key_auto
 
@@ -23,28 +21,3 @@ var VgEcdsaP384VerifyAuto = vg_ecdsa_p384_verify_auto
 
 // VgEcdsaP521VerifyAuto is vg_ecdsa_p521_verify_auto, for the module's tests.
 var VgEcdsaP521VerifyAuto = vg_ecdsa_p521_verify_auto
-
-// Restrictions are the values of VG_CPU_FEATURES that choose each implementation
-// of a function of the package this CPU has, and "none", which chooses each base.
-func Restrictions() []string {
-	var rs []string
-	if cpu.X86HasADX && cpu.X86HasAVX && cpu.X86HasAVX512BW && cpu.X86HasAVX512F && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512VL && cpu.X86HasBMI2 {
-		rs = append(rs, "adx,avx,avx512bw,avx512f,avx512ifma,avx512vl,bmi2")
-	}
-	if cpu.X86HasAVX && cpu.X86HasAVX2 {
-		rs = append(rs, "avx,avx2")
-	}
-	if cpu.X86HasADX && cpu.X86HasAVX && cpu.X86HasAVX512F && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512VL && cpu.X86HasBMI2 {
-		rs = append(rs, "adx,avx,avx512f,avx512ifma,avx512vl,bmi2")
-	}
-	if cpu.X86HasADX && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasAVX512BW && cpu.X86HasAVX512F && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512VL && cpu.X86HasBMI2 {
-		rs = append(rs, "adx,avx,avx2,avx512bw,avx512f,avx512ifma,avx512vl,bmi2")
-	}
-	if cpu.X86HasADX && cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasAVX512F && cpu.X86HasAVX512IFMA && cpu.X86HasAVX512VL && cpu.X86HasBMI2 {
-		rs = append(rs, "adx,avx,avx2,avx512f,avx512ifma,avx512vl,bmi2")
-	}
-	if cpu.X86HasAVX && cpu.X86HasAVX2 && cpu.X86HasBMI2 {
-		rs = append(rs, "avx,avx2,bmi2")
-	}
-	return append(rs, "none")
-}

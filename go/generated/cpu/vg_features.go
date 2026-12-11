@@ -14,15 +14,3 @@ var (
 	X86HasAVX512VL   = cpu.X86.HasAVX512VL
 	X86HasBMI2       = cpu.X86.HasBMI2
 )
-
-// Features names each variable as VG_CPU_FEATURES and the registrations do.
-var Features = map[string]*bool{
-	"adx":        &X86HasADX,
-	"avx":        &X86HasAVX,
-	"avx2":       &X86HasAVX2,
-	"avx512bw":   &X86HasAVX512BW,
-	"avx512f":    &X86HasAVX512F,
-	"avx512ifma": &X86HasAVX512IFMA,
-	"avx512vl":   &X86HasAVX512VL,
-	"bmi2":       &X86HasBMI2,
-}

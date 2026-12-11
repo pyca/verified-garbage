@@ -12,15 +12,17 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 
 	"github.com/pyca/verified-garbage/go/generated/nistec"
+	"github.com/pyca/verified-garbage/go/impl"
 )
 
-// The tests run each function's dispatcher, and so, under each restriction
-// of VG_CPU_FEATURES (main_test.go), every implementation this CPU has, on
+// The tests run each function's dispatcher, and so, choosing each with impl
+// (allImplementations), every implementation this CPU has, on
 // published vectors: SP 800-56A's ECC CDH primitive test
 // (vectors/nist-cavp/ecc-cdh/) and Wycheproof's, from the checkout that
 // WYCHEPROOF_ROOT names, as the Rust tests do.
@@ -35,8 +37,8 @@ type (
 )
 
 // curve is one curve's functions, each its dispatcher over slices of its
-// lengths: the tests run each implementation through it, as VG_CPU_FEATURES
-// chooses (main_test.go).
+// lengths: the tests run each implementation through it, as impl chooses
+// (allImplementations).
 type curve struct {
 	name      string
 	size      int
@@ -159,9 +161,53 @@ func cdhVectors(t testing.TB, name string, size int) []cdhVector {
 	return vs
 }
 
+// allImplementations runs f once for each name the dispatchers register an
+// implementation under (ifma, avx2, …), with each function that has one
+// running it, if the CPU can, and its base otherwise, and then once with
+// every function running its base, as Go's cryptotest.TestAllImplementations
+// does for one package; it skips a name no function can run on this CPU.
+func allImplementations(t *testing.T, f func(*testing.T)) {
+	fns := impl.Packages()
+	t.Cleanup(func() {
+		for _, fn := range fns {
+			impl.Reset(fn)
+		}
+	})
+	var names []string
+	for _, fn := range fns {
+		for _, n := range impl.List(fn) {
+			if !slices.Contains(names, n) {
+				names = append(names, n)
+			}
+		}
+	}
+	for _, n := range names {
+		chosen := false
+		for _, fn := range fns {
+			if slices.Contains(impl.List(fn), n) && impl.Select(fn, n) {
+				chosen = true
+			} else {
+				impl.Select(fn, "")
+			}
+		}
+		t.Run(n, func(t *testing.T) {
+			if !chosen {
+				t.Skip("the CPU has the features of no implementation " + n)
+			}
+			f(t)
+		})
+	}
+	for _, fn := range fns {
+		impl.Select(fn, "")
+	}
+	t.Run("base", f)
+}
+
 // TestCDH checks every implementation on the CDH vectors: each private key's
 // public key, and its shared secret with the peer's (and its own) public key.
-func TestCDH(t *testing.T) {
+func TestCDH(t *testing.T) { allImplementations(t, testCDH) }
+
+func testCDH(t *testing.T) {
 	for _, c := range curves() {
 		for _, v := range cdhVectors(t, c.name, c.size) {
 			out := make([]byte, 1+2*c.size)
@@ -181,7 +227,9 @@ func TestCDH(t *testing.T) {
 
 // TestInvalidScalar checks that every implementation refuses a private key of
 // 0 or of every bit set (above the group's order), and leaves its output 0.
-func TestInvalidScalar(t *testing.T) {
+func TestInvalidScalar(t *testing.T) { allImplementations(t, testInvalidScalar) }
+
+func testInvalidScalar(t *testing.T) {
 	for _, c := range curves() {
 		v := cdhVectors(t, c.name, c.size)[0]
 		for _, fill := range []byte{0, 0xff} {
@@ -233,7 +281,9 @@ func (h *hexBytes) UnmarshalJSON(b []byte) error {
 // as SEC 1 octet strings: a valid vector gives its shared secret; an invalid
 // or acceptable one (a compressed point, which cannot be passed) is refused,
 // its output left 0, or cannot be passed.
-func TestWycheproofECDH(t *testing.T) {
+func TestWycheproofECDH(t *testing.T) { allImplementations(t, testWycheproofECDH) }
+
+func testWycheproofECDH(t *testing.T) {
 	for _, c := range curves() {
 		var file struct {
 			TestGroups []struct {
@@ -289,7 +339,9 @@ func TestWycheproofECDH(t *testing.T) {
 // Wycheproof's signatures as r ‖ s, of the message's hash: a valid vector
 // verifies; an invalid or acceptable one is refused, or, if its signature is
 // not of the curve's length, cannot be passed.
-func TestWycheproofECDSA(t *testing.T) {
+func TestWycheproofECDSA(t *testing.T) { allImplementations(t, testWycheproofECDSA) }
+
+func testWycheproofECDSA(t *testing.T) {
 	for _, tf := range []struct {
 		curve curve
 		file  string
@@ -385,7 +437,9 @@ func runs(t testing.TB) []run {
 
 // TestConcurrentGC runs every implementation on many goroutines while others
 // collect garbage, preempt and grow stacks, and checks each result.
-func TestConcurrentGC(t *testing.T) {
+func TestConcurrentGC(t *testing.T) { allImplementations(t, testConcurrentGC) }
+
+func testConcurrentGC(t *testing.T) {
 	n := 50
 	if testing.Short() {
 		n = 5
@@ -469,7 +523,9 @@ func atDepth(r run, depth int, pad byte) string {
 
 // TestStackDepth runs every implementation at many depths of a new
 // goroutine's stack, each on its own goroutine so that its stack starts small.
-func TestStackDepth(t *testing.T) {
+func TestStackDepth(t *testing.T) { allImplementations(t, testStackDepth) }
+
+func testStackDepth(t *testing.T) {
 	maxDepth := 300
 	if testing.Short() {
 		maxDepth = 40

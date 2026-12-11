@@ -2,8 +2,9 @@
 """Check that the Go module's tests cover every statement of its code.
 
 The `Go` job runs the tests of the module `go/` in each of its CPU
-configurations (natively, restricted with `VG_CPU_FEATURES`, and under Intel
-SDE), each writing its coverage to a directory (`-test.gocoverdir`), and
+configurations (natively, and under Intel SDE), each running every
+implementation the CPU has as a subtest (as Go's own tests choose them, with
+`impl.Select`), each writing its coverage to a directory (`-test.gocoverdir`), and
 merges them into one text profile (`go tool covdata textfmt`). This script
 reads that profile and fails unless every block of statements ran in some
 configuration: every arm of every dispatcher, so every implementation was

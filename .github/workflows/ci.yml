@@ -417,9 +417,10 @@ jobs:
   # The Go module (go/), whose directory generated/ is the verified code for
   # Go on amd64 that lean/EmitGo.lean writes (`lean-assemble` checks it is up
   # to date): gofmt, `go vet`, and its tests, on the vectors the Rust tests
-  # read, which must together cover every statement. The tests themselves
-  # rerun under each value of VG_CPU_FEATURES that changes what a dispatcher
-  # chooses (go/tests/nistec/main_test.go); they run natively, and under Intel SDE
+  # read, which must together cover every statement. Each test runs every
+  # implementation the CPU has, as a subtest, choosing it with the module's
+  # impl, as Go's tests do with crypto/internal/impl
+  # (go/tests/nistec/nistec_test.go); they run natively, and under Intel SDE
   # presenting Ice Lake, for the AVX-512 IFMA implementations, which not
   # every runner has (with -short: SDE runs the code many times slower).
   # It needs no Lean.
