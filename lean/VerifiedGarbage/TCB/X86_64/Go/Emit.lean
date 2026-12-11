@@ -541,8 +541,11 @@ nothing and fails if those on disk differ or another file is there.
 (`Output.stdFiles`) into `DIR` instead: the same `vg_amd64.s`, and a
 `vg_amd64.go` that imports the standard library's `cpu` and `impl`.
 Either way it first checks that the two `vg_amd64.go` differ only there
-(`checkStd`). -/
-def run (apis : List String) (all : List (Artifact X86_64Go.target)) (args : List String) :
+(`checkStd`). It writes (or checks) with its own the files of the other
+architectures' emitters, `more std` (arm64's, `TCB/AArch64/Go/Emit.lean`),
+which are files of the same package: so that none is another's to remove. -/
+def run (apis : List String) (all : List (Artifact X86_64Go.target)) (args : List String)
+    (more : Bool → Except String (List (String × String)) := fun _ => .ok []) :
     IO UInt32 := do
   let some o := parseArgs args {} | do
     IO.eprintln "usage: lake env lean --run EmitGo.lean [--check] [--std] [DIR]"
@@ -557,7 +560,10 @@ def run (apis : List String) (all : List (Artifact X86_64Go.target)) (args : Lis
   if let .error e := checkStd out then
     IO.eprintln e
     return 1
-  let fs := if o.std then out.stdFiles else out.moduleFiles
+  let more ← match more o.std with
+    | .ok fs => pure fs
+    | .error e => do IO.eprintln e; return 1
+  let fs := (if o.std then out.stdFiles else out.moduleFiles) ++ more
   let dir : System.FilePath := o.dir.getD moduleDir
   let mut ok := true
   for (n, text) in fs do
