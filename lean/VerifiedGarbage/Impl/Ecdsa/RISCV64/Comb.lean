@@ -2,17 +2,23 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.P256.RISCV64
 public import VerifiedGarbage.Impl.Ecdh.RISCV64
-public import VerifiedGarbage.Impl.P256.CombTable7
+public import VerifiedGarbage.Impl.P256.HCombTable
 public import VerifiedGarbage.Impl.Ecdsa.P384.RISCV64
 public import VerifiedGarbage.Impl.P384.CombTable7
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
+public import VerifiedGarbage.Impl.Weierstrass.CombForm
 
 /-!
-# `[k]G` by the signed seven-bit comb on RISC-V
+# `[k]G` by signed combs on RISC-V
 
 `vg_<curve>_mul_g(ws)`: `R = [k]G` for the scalar `k` at `K`'s slot, on the
-layout of `Impl/Ecdsa/RISCV64.lean`, by the comb that the other targets
-share (`Impl/Weierstrass/TCombWords.lean`, `Proof/Weierstrass/CombW.lean`):
+layout of `Impl/Ecdsa/RISCV64.lean`. P-224, P-256, secp256k1 and
+brainpoolP224r1/P256r1 take Hamburg's signed comb (`CombH`, below), from half
+as many table entries; P-384 takes the signed seven-bit comb that the other
+targets share, which this section describes, and whose selection of an
+entry (the masks, `tree`, `scanWord`) and negation Hamburg's comb shares.
+
+The seven-bit comb, as the other targets share it (`Impl/Weierstrass/TCombWords.lean`, `Proof/Weierstrass/CombW.lean`):
 with `k`'s windows `k_j` of seven bits (`j < 37`) and digits `k_j - 64`,
 `[k]G = S + Σ_j [(k_j - 64) 2^(7j)]G` for the start `S = [64 Σ_j 2^(7j)]G`.
 Table `j` of the static `VG_<CURVE>_COMB` holds `[m 2^(7j)]G` for
@@ -223,20 +229,192 @@ def combFnA (sym : String) (start : Nat × Nat) : Prog isa :=
 
 end Cfg
 
+end VG.Impl.Ecdsa.RISCV64.Comb
+
+/-!
+## `[k]G` by Hamburg's signed comb on RISC-V (`CombH`)
+
+`vg_<curve>_mul_g(ws)`: `R = [k]G` for the scalar `k` at `K`'s slot, on the
+layout of `Impl/Ecdsa/RISCV64.lean`, by Hamburg's signed comb
+(`Proof/Weierstrass/Hamburg.lean`) of `nc` combs of 7 teeth 2 bits apart, in
+2 rounds, over `B = k + c₀` (`c₀ = (2^N - 1 - n) / 2`, `N = 14 nc`), in
+place of the seven-bit comb above, whose selection of an entry it shares. In round `i`, comb `c`'s teeth are the bits
+`14 c + i + 2 j` of `B` (`j < 7`): the top tooth is the digit's sign, and the
+other six (complemented for a clear top tooth) number the entry of comb
+`c`'s row of the static `VG_<CURVE>_HCOMB` (`Impl/<Curve>/HCombTable.lean`:
+row `c` of 64 entries, `x` then `y`, `n` words each, in Montgomery's form,
+`16 n` bytes), the affine point of the top tooth set.
+
+`B` goes to `KC`'s slot (`n + 1` words: `k` plus `c₀`, whose words are set
+at `DX` first, by a chain of additions with their carries). Then, for the
+counter `s1 = j` from `2 nc` down to 1, a step:
+
+1. for `j = nc`, between the rounds, `R = 2 R` (`D = R`, then `R + D`);
+2. `s1 -= 1`, and for `q = s1`, the round `i = [q ≥ nc]` and the comb
+   `c = q - nc i` (`t5`), the window of `B` from bit `p = 14 c + i`
+   (`window`: the funnel shift of the two words holding it, as the
+   seven-bit comb's), its six low teeth by Horner's rule (`horner`), the top
+   tooth's mask `σ` (all ones for a clear top tooth) to `PT`'s slot, and the
+   entry's number, the low teeth or their complement in six bits;
+3. the entry of row `c` to `D`, without a secret address (the seven-bit
+   comb's `maskOfBit` and `scanWord`), `Z = 1`, and `y = -y` by `σ`
+   (`Comb.Cfg.negate`);
+4. `R = D` for the first entry (`q = 2 nc - 1`), else `R = R + D`.
+
+The additions are those of the curve's `CombForm`: an entry, whose `Z` is
+one, by the mixed addition for `a = -3` (Algorithm 5, with `b` at slot 40)
+or `a = 0` (Algorithm 8, with `3b` at `B3P`), else, and for the doubling, by
+the complete addition (Algorithm 4 for `a = -3`, else Algorithm 1 with `a`
+at `AP`). The code of an entry, of an addition and of the doubling is in the
+program once.
+
+The only branches are on the counter, and every address is `s0` plus a
+constant (plus `8 (p >>> 6)` for the window's words) or the table's address
+plus a constant (plus `16 n 64 c`): only the pointers may affect timing.
+-/
+
+namespace VG.Impl.Ecdsa.RISCV64.CombH
+
+open VG.RISCV64 VG.Impl.Weierstrass VG.Impl.Weierstrass.RISCV64 VG.Impl.Ecdsa.RISCV64
+open VG.Impl.Ecdsa.RISCV64.Comb (KC)
+
+/-- `t6`'s bits `d, d + 2, …, d + 2 (k - 1)`, by Horner's rule from the
+top, into `t2` (through `t1`). -/
+def horner : Nat → Nat → List Instr
+  | _, 0 => [.li .t2 0]
+  | d, k + 1 => horner (d + 2) k ++
+      [.shift .srl .d .t1 .t6 d, .logicImm .and .t1 .t1 1, .add .t2 .t2 .t2, .add .t2 .t2 .t1]
+
+namespace Cfg
+
+variable (c : Cfg)
+
+/-- The slots of the form `f`'s additions: `b` at slot 40 for `a = -3`,
+else `a` at `AP` and `3b` at `B3P`. -/
+def slotsOf : CombForm → RcbSlots
+  | .m3 => c.rcb3Slots
+  | _ => c.rcbSlots
+
+/-- `B = k + c₀` to `KC`'s slot: the `n + 1` words of `c₀` at `DX`, then
+word `j` of the sum, `k`'s (zero past its `n` words) plus `c₀`'s plus the
+carry `t3`, its carry out to `t3` (through `t0`–`t2` and `t4`). -/
+def addWord (j : Nat) : List Instr :=
+  (if j < c.n then ldAt .t0 wb (c.sl K + 8 * j) else [.li .t0 0]) ++ ldAt .t1 wb (c.sl DX + 8 * j) ++
+    [.add .t0 .t0 .t1, .sltu .t2 .t0 .t1, .add .t0 .t0 .t3, .sltu .t4 .t0 .t3, .logic .or .t3 .t2 .t4] ++
+    sdAt .t0 wb (c.sl KC + 8 * j)
+
+/-- Words `0 … j - 1` of the sum, from the carry `0`. -/
+def addWords : Nat → List Instr
+  | 0 => [.li .t3 0]
+  | j + 1 => addWords j ++ addWord c j
+
+/-- `B = k + c₀`, `n + 1` words, to `KC`'s slot. -/
+def prep (c0 : Nat) : List Instr :=
+  Ecdh.RISCV64.setConst (c.n + 1) (c.sl DX) c0 ++ addWords c (c.n + 1)
+
+/-- For the counter `q = s1` (after the decrement): the comb `c` to `t5`,
+and `p = 14 c + i` to `t0`, for the round `i = [q ≥ nc]` and
+`c = q - nc i`. -/
+def pos (nc : Nat) : List Instr :=
+  liAt .t0 nc ++
+  [.sltu .t1 ctr .t0, .logicImm .xor .t1 .t1 1, .mul .t2 .t1 .t0, .sub .t5 ctr .t2,
+   .shift .sll .d .t0 .t5 4, .shift .sll .d .t2 .t5 1, .sub .t0 .t0 .t2, .add .t0 .t0 .t1]
+
+/-- The bits `p … p + 63` of `B` into `t6`, for `p` in `t0` (`p + 13` bits
+within `B`'s words): the funnel shift of the words `p >>> 6` and the next,
+by `p mod 64`. -/
+def window : List Instr :=
+  [.shift .srl .d .t1 .t0 6, .shift .sll .d .t1 .t1 3, .add .t1 .t1 wb] ++
+  ldAt .t2 .t1 (c.sl KC) ++ ldAt .t3 .t1 (c.sl KC + 8) ++
+  [.shiftReg .srl .d .t2 .t2 .t0, .logicImm .xor .t4 .t0 63,
+   .shift .sll .d .t3 .t3 1, .shiftReg .sll .d .t3 .t3 .t4, .logic .or .t6 .t2 .t3]
+
+/-- From the window in `t6`: the six low teeth (bits 0, 2, …, 10) in `t2`,
+the top tooth's (bit 12) mask, all ones if it is clear, to `PT`'s slot and
+`t3`, and the entry's number in `t2`: the low teeth, complemented in six
+bits by that mask. -/
+def digit : List Instr :=
+  horner 0 6 ++
+  [.shift .srl .d .t3 .t6 12, .logicImm .and .t3 .t3 1, .addi .t3 .t3 (-1)] ++ sdAt .t3 wb (c.sl PT) ++
+  [.shift .srl .d .t4 .t3 58, .logic .xor .t2 .t2 .t4]
+
+/-- Row `c` of the table (`c` in `t5`, the table's address in `s4`), of 64
+entries of `16 n` bytes: for four words, `a0` and `a7 = a0 + 2048`; for
+six, `a0` (`6144 c` as `4096 c + 2048 c`). -/
+def row : List Instr :=
+  if c.n = 4 then [.shift .sll .d .t0 .t5 12, .add .a0 .s4 .t0, .addi .a7 .a0 2047, .addi .a7 .a7 1]
+  else [.shift .sll .d .t0 .t5 12, .shift .sll .d .t1 .t5 11, .add .t0 .t0 .t1, .add .a0 .s4 .t0]
+
+/-- The entry of the step: its comb and bit, the window, the digit, the
+masks, the row, the `2 n` quadwords, then `Z = 1`. -/
+def select (nc : Nat) : List Instr :=
+  pos nc ++ window c ++ digit c ++ (List.range 6).flatMap Comb.Cfg.maskOfBit ++ row c ++
+    (List.range (2 * c.n)).flatMap (Comb.Cfg.scanWord c) ++ copy c.n (c.sl DZ) (c.sl ONEP)
+
+/-- `T = R + D` by the form `f` (`D` affine if `aff`), copied to `R`. -/
+def addR (f : CombForm) (aff : Bool) : Prog isa :=
+  .seq (fprog c.FP (f.ops aff (slotsOf c f) (c.pt RX RY RZ) (c.pt DX DY DZ) (c.pt TX TY TZ)))
+    (.block (copy c.n (c.sl RX) (c.sl TX) ++ copy c.n (c.sl RY) (c.sl TY) ++ copy c.n (c.sl RZ) (c.sl TZ)))
+
+/-- `R = 2 R`: `D = R`, then `R = R + D`. -/
+def dbl (f : CombForm) : Prog isa :=
+  .seq (.block (copy c.n (c.sl DX) (c.sl RX) ++ copy c.n (c.sl DY) (c.sl RY) ++ copy c.n (c.sl DZ) (c.sl RZ)))
+    (addR c f false)
+
+/-- One step, from `s1 = j`: `R = 2 R` for `j = nc`, `s1 -= 1`, the signed
+entry `D`, then `R = D` for the first, else `R = R + D`. -/
+def step (f : CombForm) (nc : Nat) : Prog isa :=
+  .seq (.block (liAt .t0 nc)) <|
+  .seq (.ite (.eq ctr .t0) (dbl c f) (.block [])) <|
+  .seq (.block (decCounter :: select c nc)) <|
+  .seq (Comb.Cfg.negate c) <|
+  .seq (.block (liAt .t0 (2 * nc - 1)))
+    (.ite (.eq ctr .t0)
+      (.block (copy c.n (c.sl RX) (c.sl DX) ++ copy c.n (c.sl RY) (c.sl DY) ++ copy c.n (c.sl RZ) (c.sl DZ)))
+      (addR c f true))
+
+/-- The comb's body: `B`, then the `2 nc` steps. -/
+def body (f : CombForm) (nc c0 : Nat) : Prog isa :=
+  .seq (.block (prep c c0 ++ [.li ctr (2 * nc)])) (.loop (step c f nc) more)
+
+/-- `vg_<curve>_mul_g(ws = a0)`: the table's address (`lla`, first, into
+`t0`, then `s4`), `s0`, `s1`, `s4` and `ra` kept around the body, with the
+working space's base in `s0`. -/
+def combFn (sym : String) (f : CombForm) (nc c0 : Nat) : Prog isa :=
+  .seq (.block ([.lla .t0 sym] ++ sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
+    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s0 .a0 0, .addi .s4 .t0 0])) <|
+  .seq (body c f nc c0) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s4 .s0 (c.mulSave + 24) ++
+    ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
+
+end Cfg
+
+/-- `c₀ = (2^N - 1 - n) / 2` for the order `n` and the comb's `N = 14 nc`
+bits. -/
+def hC0 (n nc : Nat) : Nat := (2 ^ (14 * nc) - 1 - n) / 2
+
+end VG.Impl.Ecdsa.RISCV64.CombH
+
+namespace VG.Impl.Ecdsa.RISCV64.Comb
+
+open VG.RISCV64 VG.Impl.Weierstrass VG.Impl.Ecdsa.RISCV64
+
 /-! ## P-256 -/
 
 /-- The table's symbol. -/
-def p256Sym : String := "VG_P256_COMB"
+def p256Sym : String := "VG_P256_HCOMB"
 
-/-- The words of P-256's tables (`Impl/P256/CombTable7.lean`), in
-Montgomery's form. -/
+/-- The words of P-256's tables for Hamburg's comb (`Impl/P256/HCombTable.lean`,
+19 combs), in Montgomery's form. -/
 @[irreducible] def p256CombWords : List (BitVec 64) :=
-  tcombWords 4 (2 ^ 256) Spec.P256.curve.p Impl.P256.p256Comb7
+  tcombWords 4 (2 ^ 256) Spec.P256.curve.p Impl.P256.hcomb
 
 def p256CombConsts : List (String × List (BitVec 64)) := [(p256Sym, p256CombWords)]
 
-/-- `vg_p256_mul_g`. -/
-def mulGP256 : Prog isa := Cfg.combFn p256 p256Sym Impl.P256.p256Comb7Start
+/-- `vg_p256_mul_g`: Hamburg's comb of 19 combs, with the mixed addition
+for `a = -3`. -/
+def mulGP256 : Prog isa :=
+  CombH.Cfg.combFn p256 p256Sym (CombForm.ofA Spec.P256.curve.p Spec.P256.curve.a) 19
+    (CombH.hC0 Spec.P256.curve.n 19)
 
 /-- The name of `vg_p256_mul_g`. -/
 def mulGP256Name : String := "vg_p256_mul_g"
