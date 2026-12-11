@@ -230,10 +230,21 @@ def combCfg (d : CombData) : TCombCfg where
   F := c.SP
   ptr := combPtr
 
+/-- Whether Hamburg's comb takes `k mod n` first (`Cfg.hPrep`, for `k < 2 n`),
+so that its combs cover only the `8 len` bits of `n` (`Cfg.hamNc`): where the
+curve's scalars are shorter than their `64 n` bits. -/
+def combRed : Bool :=
+  match c.comb with
+  | none => false
+  | some d => d.ham && decide (8 * c.C.len < 64 * c.n)
+
 /-- The combs of each of the two rounds of Hamburg's comb of `w` teeth: its
 `N = 2 w nc` bits are more than `k`'s `64 n`, so that `B = k + c₀ < 2^N` for
-any `k < 2^(64 n)` (`c₀ < 2^(N-1)`). -/
-def hamNc (w : Nat) : Nat := (64 * c.n + 2 * w) / (2 * w)
+any `k < 2^(64 n)` (`c₀ < 2^(N-1)`), or, where it takes `k mod n` first
+(`combRed`), at least the `8 len` of the curve's scalars, so that
+`B = (k mod n) + c₀ < 2^N`. -/
+def hamNc (w : Nat) : Nat :=
+  if c.combRed then (8 * c.C.len + 2 * w - 1) / (2 * w) else (64 * c.n + 2 * w) / (2 * w)
 
 /-- The bits of Hamburg's comb of `w` teeth. -/
 def hamN (w : Nat) : Nat := 2 * w * c.hamNc w
@@ -249,10 +260,27 @@ def hcombCfg (d : CombData) : TCombCfg :=
 /-- `c₀ = (2^N - 1 - n) / 2`. -/
 def hC0 (N : Nat) : Nat := (2 ^ N - 1 - c.C.n) / 2
 
+/-- Where `Cfg.hPrep` keeps a number's `n` words, for its bits, when it takes
+`k mod n`: past the `64 n + 4` bytes of the fourth table of bits. -/
+def hWords : Nat := bitsAt c.n 3 + 64 * c.n + 4
+
 /-- The bits of `B = k + c₀` at `hamBits w`, from those of `k`: `c₀`'s (`n + 1`
 words in the working space) to `hamBits w`, then `k`'s added to its first `64 n`, and the
-carry to the rest. -/
+carry to the rest. Where the comb takes `k mod n` first (`combRed`, `k < 2 n`),
+the bits of `T = k + 2^(64 n) - n` go to the working space (`hadd`, from those of
+`2^(64 n) - n`), whose carry is `k ≥ n`, by which `hsel` keeps `T`'s or takes
+`k`'s, and `c₀`'s are added to them at `hamBits w`, its `N` bits. -/
 def hPrep (w : Nat) : Prog isa :=
+  if c.combRed then
+    .seq (.block (setConst c.n c.hWords (2 ^ (64 * c.n) - c.C.n))) <|
+    .seq (bits c.hWords (Mont.own c.n) (8 * c.n)) <|
+    .seq (.block [.mov .ecx (.imm 0)]) <|
+    .seq (hadd (some (bitsAt c.n 0)) (Mont.own c.n) (64 * c.n)) <|
+    .seq (hsel (bitsAt c.n 0) (Mont.own c.n) (64 * c.n)) <|
+    .seq (.block (setConst c.n c.hWords (c.hC0 (c.hamN w)))) <|
+    .seq (bits c.hWords (c.hamBits w) (8 * c.n)) <|
+    .seq (.block [.mov .ecx (.imm 0)]) (hadd (some (Mont.own c.n)) (c.hamBits w) (c.hamN w))
+  else
   .seq (.block (setConst (c.n + 1) (Mont.own c.n) (c.hC0 (c.hamN w)))) <|
   .seq (bits (Mont.own c.n) (c.hamBits w) (8 * (c.n + 1))) <|
   .seq (.block [.mov .ecx (.imm 0)]) <|

@@ -48,7 +48,8 @@ theorem p384Comb_shape : CombOk p384Comb p384d :=
   ⟨show 1 ≤ 7 ∧ 7 < 9 by decide,
     show 64 * 6 ≤ 7 * 55 ∧ 7 * 55 ≤ 64 * 6 + 8 by decide,
     fun h => Bool.noConfusion h,
-    fun _ => show 7 * (55 - 1) ≤ 64 * 6 ∧ 64 * 6 < 7 * 55 by decide⟩
+    fun _ => show 7 * (55 - 1) ≤ 64 * 6 ∧ 64 * 6 < 7 * 55 by decide,
+    fun _ h => absurd h (by decide)⟩
 
 theorem p384Comb_tables (hL : Law p384Comb.C) : CombTbls p384Comb := by
   intro d hd

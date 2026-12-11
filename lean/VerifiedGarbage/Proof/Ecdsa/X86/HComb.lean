@@ -291,22 +291,193 @@ theorem hadd_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {s
   · have := hb.ecx
     rwa [Nat.sub_zero] at this
 
+/-! ## The choice of a table of bits -/
+
+/-- `eax = ((x ^ y) & q) ^ y`, `x` and `y` bits and `q` `0` or `1`: `x` if
+`q = 1`, else `y`. -/
+theorem hselBits (x y : Bool) {q : Nat} (hq : q ≤ 1) :
+    ((((if x then 1 else 0 : BitVec 8).setWidth 32 ^^^ (if y then 1 else 0 : BitVec 8).setWidth 32) &&&
+        BitVec.ofNat 32 q) ^^^ (if y then 1 else 0 : BitVec 8).setWidth 32).setWidth 8 =
+      (if (if q = 1 then x else y) then 1 else 0 : BitVec 8) := by
+  obtain rfl | rfl : q = 0 ∨ q = 1 := by omega_using [hq]
+  all_goals cases x <;> cases y <;> decide
+
+/-- What `hselBody` leaves: byte `t = m - 1 - j` of `dst` is `x` (its own) if
+`ecx = q` is `1`, else `y` (`src`'s). -/
+theorem hselBody_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {src dst m j : Nat}
+    (hj : j + 1 ≤ m) (hm : m < 2 ^ 31) (ht : s.gpr .esi = BitVec.ofNat 32 (j + 1))
+    (hd : dst + m ≤ size) (ha : src + m ≤ size)
+    {xb yb : Bool} {q : Nat} (hq : q ≤ 1) (hc : s.gpr .ecx = BitVec.ofNat 32 q)
+    (hx : s.mem (off base (dst + (m - 1 - j))) = if xb then 1 else 0)
+    (hy : s.mem (off base (src + (m - 1 - j))) = if yb then 1 else 0) :
+    WP isa (.block (hselBody src dst m)) s fun s' =>
+      s'.gpr .esi = BitVec.ofNat 32 j ∧ s'.zf = some (decide (j = 0)) ∧
+      Keeps [.eax, .ebx, .edx, .esi] s s' ∧
+      s'.mem = s.mem.writeW (off base (dst + (m - 1 - j)))
+        (if (if q = 1 then xb else yb) then 1 else 0 : BitVec 8) := by
+  have hn := hs.nowrap
+  simp only [hselBody]
+  refine wp_decCounter (j := j + 1) (by omega_using []) ht fun s₁ c₁ k₁ m₁ => ?_
+  rw [Nat.add_sub_cancel] at c₁
+  refine wp_movS rfl fun s₂ u₂ _ => ?_
+  refine wp_subS rfl fun s₃ u₃ _ => ?_
+  refine wp_addS rfl fun s₄ u₄ _ => ?_
+  have k₄ : Keeps [.eax, .ebx, .edx, .esi] s s₄ :=
+    (((k₁.mono (by decide)).widen u₂.keeps).widen u₃.keeps).widen u₄.keeps
+  have hs₄ := hs.of_keeps k₄ (by decide)
+  have e₄ : s₄.gpr .ebx = s₄.gpr .edi + BitVec.ofNat 32 (m - 1 - j) := by
+    rw [u₄.gpr, u₃.gpr, u₂.gpr, u₃.other _ (by decide), u₂.other _ (by decide), c₁,
+      u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide)]
+    exact sub_add_ofNat _ (by omega_using [hj]) (by omega_using [hm])
+  have mem₄ : s₄.mem = s.mem := by rw [u₄.mem, u₃.mem, u₂.mem, m₁]
+  have esi₄ : s₄.gpr .esi = BitVec.ofNat 32 j := by
+    rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), c₁]
+  refine wp_load8 (hs₄.ea_reg e₄ (d := dst) (by omega_using [hj, hd]))
+    (hs₄.read (d := m - 1 - j + dst) (n := 1) (by omega_using [hj, hd])) fun s₅ u₅ => ?_
+  have hs₅ := hs.of_keeps (k₄.widen u₅.keeps) (by decide)
+  have e₅ : s₅.gpr .ebx = s₅.gpr .edi + BitVec.ofNat 32 (m - 1 - j) := by
+    rw [u₅.other _ (by decide), u₅.other _ (by decide), e₄]
+  refine wp_load8 (hs₅.ea_reg e₅ (d := src) (by omega_using [hj, ha]))
+    (hs₅.read (d := m - 1 - j + src) (n := 1) (by omega_using [hj, ha])) fun s₆ u₆ => ?_
+  have hx₆ : s₆.gpr .eax = (if xb then 1 else 0 : BitVec 8).setWidth 32 := by
+    rw [u₆.other _ (by decide), u₅.gpr, mem₄, Nat.add_comm, hx]
+  have hy₆ : s₆.gpr .edx = (if yb then 1 else 0 : BitVec 8).setWidth 32 := by
+    rw [u₆.gpr, u₅.mem, mem₄, Nat.add_comm, hy]
+  have hc₆ : s₆.gpr .ecx = BitVec.ofNat 32 q := by
+    rw [u₆.other _ (by decide), u₅.other _ (by decide), k₄.1 _ (by decide), hc]
+  refine wp_logicS (.inr rfl) rfl fun s₇ u₇ => ?_
+  refine wp_logicS (.inl rfl) rfl fun s₈ u₈ => ?_
+  refine wp_logicS (.inr rfl) rfl fun s₉ u₉ => ?_
+  have k₉ : Keeps [.eax, .ebx, .edx, .esi] s s₉ :=
+    ((((k₄.widen u₅.keeps).widen u₆.keeps).widen u₇.keeps).widen u₈.keeps).widen u₉.keeps
+  have hs₉ := hs.of_keeps k₉ (by decide)
+  have e₉ : s₉.gpr .ebx = s₉.gpr .edi + BitVec.ofNat 32 (m - 1 - j) := by
+    rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide),
+      u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), e₅]
+  have esi₉ : s₉.gpr .esi = BitVec.ofNat 32 j := by
+    rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide),
+      u₅.other _ (by decide), esi₄]
+  have hv : (s₉.gpr .eax).setWidth 8 = (if (if q = 1 then xb else yb) then 1 else 0 : BitVec 8) := by
+    rw [u₉.gpr, u₈.gpr, u₇.gpr, u₈.other _ (by decide), u₇.other _ (by decide), u₇.other _ (by decide),
+      hx₆, hy₆, hc₆]
+    exact hselBits xb yb hq
+  refine wp_store8 (r := .al) (hs₉.ea_reg e₉ (d := dst) (by omega_using [hj, hd]))
+    (hs₉.write (d := m - 1 - j + dst) (n := 1) (by omega_using [hj, hd])) fun s₁₀ w₁₀ => ?_
+  refine wp_testCounter (by omega_using [hm, hj]) (by rw [w₁₀.gpr, esi₉]) fun s₁₁ f₁₁ z₁₁ =>
+    WP.block_nil ⟨by rw [f₁₁.gpr, w₁₀.gpr, esi₉], z₁₁, (k₉.trans (w₁₀.keeps _)).trans (f₁₁.keeps _), ?_⟩
+  rw [f₁₁.mem, w₁₀.mem, Nat.add_comm (m - 1 - j) dst, u₉.mem, u₈.mem, u₇.mem, u₆.mem, u₅.mem, mem₄]
+  congr 1
+
+/-- `hsel`'s loop at `esi = j`: its first `m - j` bytes at `dst` are the
+chosen table's, and the others as they were. -/
+structure HSInv (base : Addr) (size dst m X Y q : Nat) (s₀ s : State) (j : Nat) : Prop where
+  scr : Scr s base size
+  esi : s.gpr .esi = BitVec.ofNat 32 j
+  keep : Keeps [.eax, .ebx, .edx, .esi] s₀ s
+  mem : Outside base dst m s₀.mem s.mem
+  done : ∀ t < m - j, s.mem (off base (dst + t)) = if (if q = 1 then X else Y).testBit t then 1 else 0
+  rest : ∀ t, m - j ≤ t → t < m → s.mem (off base (dst + t)) = s₀.mem (off base (dst + t))
+
+/-- `hsel src dst m`: the `m` bytes at `dst`, the bits of `X`, stay if `ecx`
+is `1`, else become those of `Y` (at `src`). -/
+theorem hsel_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {src dst m X Y q : Nat}
+    (hm1 : 1 ≤ m) (hm : m < 2 ^ 31) (hd : dst + m ≤ size) (ha : src + m ≤ size)
+    (hsep : src + m ≤ dst ∨ dst + m ≤ src) (hq : q ≤ 1) (hc : s.gpr .ecx = BitVec.ofNat 32 q)
+    (hX : ∀ t < m, s.mem (off base (dst + t)) = if X.testBit t then 1 else 0)
+    (hY : ∀ t < m, s.mem (off base (src + t)) = if Y.testBit t then 1 else 0) :
+    WP isa (hsel src dst m) s fun s' =>
+      (∀ t < m, s'.mem (off base (dst + t)) = if (if q = 1 then X else Y).testBit t then 1 else 0) ∧
+      Keeps [.eax, .ebx, .edx, .esi] s s' ∧ Outside base dst m s.mem s'.mem ∧ s'.gpr .esi = 0 := by
+  have hn := hs.nowrap
+  unfold hsel
+  have h0 : WP isa (.block [.mov .esi (.imm (BitVec.ofNat 32 m))]) s fun s' =>
+      HSInv base size dst m X Y q s s' m :=
+    wp_movS rfl fun s₁ u₁ _ => WP.block_nil ⟨hs.of_keeps (u₁.keeps.mono
+      (rs' := [.eax, .ebx, .edx, .esi]) (by decide)) (by decide), u₁.gpr, u₁.keeps.mono (by decide),
+      by rw [u₁.mem]; exact VG.Proof.Mont.Outside.refl _ _ _ _,
+      fun t ht => absurd ht (by omega_using []), fun t _ _ => by rw [u₁.mem]⟩
+  refine WP.seq (WP.mono h0 fun s₁ h₁ => ?_)
+  refine countLoop_ok (Inv := fun j s' => HSInv base size dst m X Y q s s' j) (n := m)
+    (fun j s' h1 h2 hb => ?_) (fun s' hb => ⟨fun t ht => ?_, hb.keep, hb.mem, hb.esi⟩) hm1 h₁
+  · obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega_using [h1]⟩
+    have ht : m - (i + 1) = m - 1 - i := by omega_using [h2]
+    have hti : m - i = m - 1 - i + 1 := by omega_using [h2]
+    have hyb : s'.mem (off base (src + (m - 1 - i))) = if Y.testBit (m - 1 - i) then 1 else 0 := by
+      rw [hb.mem _ (by rw [ofs_off0 base (by omega_using [hn, ha, h2])]; omega_using [hsep, h2])]
+      exact hY _ (by omega_using [h2])
+    refine WP.mono (hselBody_ok hb.scr (xb := X.testBit (m - 1 - i)) (yb := Y.testBit (m - 1 - i)) h2 hm
+      hb.esi hd ha hq (by rw [hb.keep.1 _ (by decide), hc])
+      (by rw [hb.rest _ (by omega_using [ht]) (by omega_using [h2])]; exact hX _ (by omega_using [h2]))
+      hyb) fun s'' ⟨e', z', k', m'⟩ => ?_
+    have hw : ∀ t, t ≠ m - 1 - i → t < m → s''.mem (off base (dst + t)) = s'.mem (off base (dst + t)) :=
+      fun t h ht' => by
+        rw [m']
+        exact writeW8_outside _ _ _ (by omega_using [hn, hd, h2]) _
+          (by rw [ofs_off0 base (by omega_using [hn, hd, ht'])]; omega_using [h])
+    refine ⟨⟨hb.scr.of_keeps k' (by decide), e', hb.keep.trans k', ?_, ?_, ?_⟩, by rw [z']; rfl⟩ <;>
+      try simp only [Nat.add_sub_cancel]
+    · rw [m']
+      exact hb.mem.trans ((writeW8_outside _ _ _ (by omega_using [hn, hd, h2])).mono
+        (by omega_using []) (by omega_using [h2]))
+    · intro t ht'
+      rw [hti] at ht'
+      rcases Nat.lt_or_ge t (m - 1 - i) with h | h
+      · rw [hw t (by omega_using [h]) (by omega_using [h, h2]), hb.done t (by omega_using [h, ht])]
+      · obtain rfl : t = m - 1 - i := by omega_using [h, ht']
+        rw [m', writeW8_self]
+        split <;> rfl
+    · intro t h1' h2'
+      rw [hw t (by omega_using [h1', hti]) h2', hb.rest t (by omega_using [h1', ht]) h2']
+  · exact hb.done t (by omega_using [ht])
+
 /-! ## `B = k + c₀` -/
 
 open VG.Impl.Ecdsa.X86
 
 variable {c : Cfg}
 
+theorem hamNc_plain (c : Cfg) (w : Nat) (hr : c.combRed = false) :
+    c.hamNc w = (64 * c.n + 2 * w) / (2 * w) := by
+  unfold Cfg.hamNc; rw [hr]; simp only [Bool.false_eq_true, ↓reduceIte]
+
+theorem hamNc_red (c : Cfg) (w : Nat) (hr : c.combRed = true) :
+    c.hamNc w = (8 * c.C.len + 2 * w - 1) / (2 * w) := by
+  unfold Cfg.hamNc; rw [hr]; simp only [↓reduceIte]
+
 /-- Hamburg's comb has more bits than `k`, and at most `2 w` more. -/
-theorem hamN_bounds (c : Cfg) {w : Nat} (hw : 1 ≤ w) :
+theorem hamN_bounds (c : Cfg) {w : Nat} (hw : 1 ≤ w) (hr : c.combRed = false) :
     64 * c.n + 1 ≤ c.hamN w ∧ c.hamN w ≤ 64 * c.n + 2 * w := by
-  unfold Cfg.hamN Cfg.hamNc
+  unfold Cfg.hamN
+  rw [hamNc_plain c w hr]
   have hD : 0 < 2 * w := by omega_using [hw]
   rw [Nat.add_div_right _ hD, Nat.mul_succ]
   have h1 := Nat.div_add_mod (64 * c.n) (2 * w)
   have h2 := Nat.mod_lt (64 * c.n) hD
   generalize 2 * w * (64 * c.n / (2 * w)) = Q at h1 ⊢
   omega_using [h1, h2]
+
+/-- Where it takes `k mod n` first, Hamburg's comb has at least `n`'s `8 len`
+bits, and fewer than `2 w` more. -/
+theorem hamN_red (c : Cfg) {w : Nat} (hw : 1 ≤ w) (hr : c.combRed = true) :
+    8 * c.C.len ≤ c.hamN w ∧ c.hamN w + 1 ≤ 8 * c.C.len + 2 * w := by
+  unfold Cfg.hamN
+  rw [hamNc_red c w hr]
+  have hD : 0 < 2 * w := by omega_using [hw]
+  have h1 := Nat.div_add_mod (8 * c.C.len + 2 * w - 1) (2 * w)
+  have h2 := Nat.mod_lt (8 * c.C.len + 2 * w - 1) hD
+  generalize 2 * w * ((8 * c.C.len + 2 * w - 1) / (2 * w)) = Q at h1 ⊢
+  omega_using [h1, h2, hw]
+
+/-- Hamburg's comb has at least one bit, and at most `2 w` more than `k`. -/
+theorem hamN_le (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w) :
+    1 ≤ c.hamN w ∧ c.hamN w ≤ 64 * c.n + 2 * w := by
+  have h8 := hc.len8
+  have hl := hc.len_hi
+  cases hr : c.combRed
+  · obtain ⟨h1, h2⟩ := hamN_bounds c hw hr
+    exact ⟨by omega_using [h1], h2⟩
+  · obtain ⟨h1, h2⟩ := hamN_red c hw hr
+    exact ⟨by omega_using [h1, h8], by omega_using [h2, hl]⟩
 
 /-- `B`'s bits: those of `k + C` below `M` are those of `k + C mod 2^M`. -/
 theorem sum_low (k C M t : Nat) (ht : t < M) : (k + C).testBit t = (k + C % 2 ^ M).testBit t := by
@@ -332,11 +503,11 @@ theorem hC0_lt (c : Cfg) {N : Nat} (hN : 1 ≤ N) : c.hC0 N < 2 ^ (N - 1) := by
   have := Nat.two_pow_pos (N - 1)
   omega_using [hp, this]
 
-/-- `Cfg.hPrep`: the bits of `B = k + c₀` at `hamBits w` (`hamN w` of them),
-from the table of `k`'s bits, writing only the working space and the
-bytes from the fourth table of bits. -/
-theorem hPrep_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) {s : State} {base : Addr}
-    (hs : Scr s base size) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
+/-- `Cfg.hPrep` without `k mod n`: the bits of `B = k + c₀` at `hamBits w`
+(`hamN w` of them), from the table of `k`'s bits, writing only the working
+space and the bytes from the fourth table of bits. -/
+theorem hPrepPlain_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) (hred : c.combRed = false)
+    {s : State} {base : Addr} (hs : Scr s base size) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
     (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) :
     WP isa (c.hPrep w) s fun s' =>
       (∀ t < c.hamN w, s'.mem (off base (c.hamBits w + t)) =
@@ -346,8 +517,10 @@ theorem hPrep_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) {s : State} {
   have h7 := hc.n10
   have h0 := hc.n0
   have hn := hs.nowrap
-  obtain ⟨hN1, hN2⟩ := hamN_bounds c hw.1
+  obtain ⟨hN1, hN2⟩ := hamN_bounds c hw.1 hred
   unfold Cfg.hPrep
+  rw [hred]
+  simp only [Bool.false_eq_true, ↓reduceIte]
   have hbe : c.hamBits w = bitsAt c.n 3 + (4 - c.hamN w % 4) % 4 := rfl
   generalize c.hamN w = N at hN1 hN2 hbe ⊢
   generalize c.hamBits w = hb at hbe ⊢
@@ -428,6 +601,197 @@ theorem hPrep_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) {s : State} {
     · exact ⟨(bitsAt c.n 3, 64 * c.n + 68), by simp, by rw [hbe]; omega_using [],
         by rw [hbe]; omega_using [hb3, hN2, hw.2, hN1]⟩
 
+/-! ## `k mod n` first -/
+
+/-- The carry of `k + (M - n)`: `k ≥ n`. -/
+theorem red_carry {k n M : Nat} (hk : k < M) (hn : n ≤ M) :
+    (k + (M - n)) / M = if n ≤ k then 1 else 0 := by
+  by_cases h : n ≤ k
+  · rw [ite_eq_left h]
+    exact Nat.div_eq_of_lt_le (by omega_using [hn, h]) (by omega_using [hk, hn, h])
+  · rw [ite_eq_right h]
+    exact Nat.div_eq_of_lt (by omega_using [hk, hn, h])
+
+/-- The bits below `M` of `k + 2^M - n` if `k ≥ n`, else `k`'s: those of `k - n` or `k`. -/
+theorem red_bit {k n M t : Nat} (hn : n ≤ 2 ^ M) (ht : t < M) :
+    (if (if n ≤ k then 1 else 0) = 1 then k + (2 ^ M - n) else k).testBit t =
+      (if n ≤ k then k - n else k).testBit t := by
+  by_cases h : n ≤ k
+  · simp only [h, ↓reduceIte]
+    rw [show k + (2 ^ M - n) = k - n + 1 * 2 ^ M by omega_using [h, hn], Nat.testBit_eq_decide_div_mod_eq,
+      Nat.testBit_eq_decide_div_mod_eq, add_pow_bit _ _ ht]
+  · simp only [h, ↓reduceIte, Nat.zero_ne_one]
+
+/-- The bits below `N` of the sum `hadd` leaves without a carry in: those of `a + b`. -/
+theorem hS_testBit (a b : Nat) {N t : Nat} (ht : t < N) : (hS a b 0 N).testBit t = (a + b).testBit t := by
+  have e : ∀ x, x.testBit t = (x % 2 ^ N).testBit t := fun x => by
+    rw [Nat.testBit_mod_two_pow, decide_eq_true ht, Bool.true_and]
+  rw [e (hS a b 0 N), e (a + b), hS, Nat.add_zero, ← Nat.add_mod]
+
+/-- `Cfg.hPrep` with `k mod n` first (`combRed`): the bits of `B = k' + c₀` at
+`hamBits w` (`hamN w` of them), for `k' = k - n` if `k ≥ n`, else `k`, from the
+table of `k`'s bits, writing only the working space and the bytes from the
+fourth table of bits. -/
+theorem hPrepRed_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) (hred : c.combRed = true)
+    (hr : c.n ≤ 8 ∧ 8 * c.C.len + 2 * w ≤ 64 * c.n + 1)
+    {s : State} {base : Addr} (hs : Scr s base size) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
+    (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) :
+    WP isa (c.hPrep w) s fun s' =>
+      (∀ t < c.hamN w, s'.mem (off base (c.hamBits w + t)) =
+        if ((if c.C.n ≤ k then k - c.C.n else k) + c.hC0 (c.hamN w)).testBit t then 1 else 0) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .esi] s s' ∧
+      Unch base [(c.wk, 64 * c.n), (bitsAt c.n 3, 64 * c.n + 68)] s.mem s'.mem ∧ s'.gpr .esi = 0 := by
+  have h7 := hc.n10
+  have h0 := hc.n0
+  have hn := hs.nowrap
+  have hn3 := hc.n_ge
+  have hnl := hc.n_lt
+  have h8 := hc.len8
+  obtain ⟨hn8, hlen⟩ := hr
+  obtain ⟨hN1, hN2⟩ := hamN_red c hw.1 hred
+  unfold Cfg.hPrep
+  rw [hred]
+  simp only [↓reduceIte]
+  have hbe : c.hamBits w = bitsAt c.n 3 + (4 - c.hamN w % 4) % 4 := rfl
+  have hWe : c.hWords = bitsAt c.n 3 + 64 * c.n + 4 := rfl
+  generalize c.hamN w = N at hN1 hN2 hbe ⊢
+  generalize c.hamBits w = hb at hbe ⊢
+  generalize c.hWords = W at hWe ⊢
+  have hb3 : (4 - N % 4) % 4 ≤ 3 := by omega_using []
+  obtain e3 : bitsAt c.n 3 = 4096 + (64 * c.n + 4) * 3 := bitsAt_eq c 3
+  obtain e0 : bitsAt c.n 0 = 4096 := by rw [bitsAt_eq]; omega_using []
+  obtain eDX : c.wk = 4096 - 64 * c.n := wk_eq c
+  obtain hsz : size = 8192 := rfl
+  have hNn : N ≤ 64 * c.n := by omega_using [hN2, hlen]
+  have hC0' : c.hC0 N < 2 ^ (N - 1) := hC0_lt c (by omega_using [hN1, h8])
+  have hC0 : c.hC0 N < 2 ^ (64 * c.n) :=
+    Nat.lt_of_lt_of_le hC0' (Nat.pow_le_pow_right (by decide) (by omega_using [hNn]))
+  generalize c.hC0 N = C0 at hC0 hC0' ⊢
+  have hbx : hb + 64 * c.n < W := by rw [hbe, hWe]; omega_using [hb3]
+  have hW8 : W + 8 * c.n ≤ 8192 := by rw [hWe, e3]; omega_using [hn8]
+  have hY : 2 ^ (64 * c.n) - c.C.n < 2 ^ (64 * c.n) := by
+    have := Nat.two_pow_pos (64 * c.n); omega_using [hn3, this]
+  generalize hKr : (if c.C.n ≤ k then k - c.C.n else k) = Kr
+  -- `2^(64 n) - n` to `W`, and its bits to the working space.
+  refine WP.seq (WP.mono (setConst_ok hs (n := c.n) (o := W) (x := 2 ^ (64 * c.n) - c.C.n)
+    (by rw [hsz]; exact hW8) hY) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_)
+  have hs₁ := hs.of_keeps k₁ (by decide)
+  refine WP.seq (WP.mono (bits_ok hs₁ (n := c.n) (src := W) (dst := c.wk) h0 (by rw [hsz]; exact hW8)
+    (by rw [eDX, hsz]; omega_using [h7]) (.inr (by rw [eDX, hWe, e3]; omega_using [])))
+    fun s₂ ⟨b₂, k₂, O₂⟩ => ?_)
+  rw [e₁] at b₂
+  -- `ecx = 0`.
+  refine WP.seq (wp_movS rfl fun s₃ u₃ _ => WP.block_nil ?_)
+  have k₃ : Keeps [.eax, .ebx, .ecx, .edx, .esi] s s₃ :=
+    ((k₁.mono (by decide)).trans (k₂.mono (by decide))).trans (u₃.keeps.mono (by decide))
+  have hs₃ := hs.of_keeps k₃ (by decide)
+  have mem₃ : s₃.mem = s₂.mem := u₃.mem
+  have hk₃ : ∀ t < 64 * c.n, s₃.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0 :=
+    fun t ht => by
+      rw [mem₃, O₂ _ (by rw [ofs_off0 base (by omega_using [hn, ht, hW8, e0])]; rw [eDX, e0]; omega_using [h7, h0]),
+        O₁ _ (by rw [ofs_off0 base (by omega_using [hn, ht, hW8, e0])]; rw [hWe, e3, e0]; omega_using [ht])]
+      exact ht₀ t ht
+  have hY₃ : ∀ t < 64 * c.n, s₃.mem (off base (c.wk + t)) =
+      if (2 ^ (64 * c.n) - c.C.n).testBit t then 1 else 0 := fun t ht => by
+    rw [mem₃]; exact b₂ t ht
+  -- `T = k + 2^(64 n) - n` to the working space, its carry `k ≥ n`.
+  refine WP.seq (WP.mono (hadd_ok hs₃ (src := some (bitsAt c.n 0)) (dst := c.wk) (m := 64 * c.n) (X := k)
+    (Y := 2 ^ (64 * c.n) - c.C.n) (cin := 0) (by omega_using [h0]) (by omega_using [h7])
+    (by rw [eDX, hsz]; omega_using [h7])
+    (fun a ha => by cases ha; exact ⟨by rw [e0, hsz]; omega_using [h7], .inr (by rw [eDX, e0]; omega_using [h7])⟩)
+    (by decide) u₃.gpr hY₃ (fun a ha => by cases ha; exact hk₃) (fun h => by cases h))
+    fun s₄ ⟨b₄, c₄, k₄, O₄, _⟩ => ?_)
+  have hs₄ := hs₃.of_keeps k₄ (by decide)
+  have hS₄ : hS k (2 ^ (64 * c.n) - c.C.n) 0 (64 * c.n) = k + (2 ^ (64 * c.n) - c.C.n) := by
+    simp only [hS, Nat.mod_eq_of_lt hkl, Nat.mod_eq_of_lt hY, Nat.add_zero]
+  rw [hS₄] at b₄ c₄
+  rw [red_carry hkl (by omega_using [hnl])] at c₄
+  have hk₄ : ∀ t < 64 * c.n, s₄.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0 :=
+    fun t ht => by
+      rw [O₄ _ (by rw [ofs_off0 base (by omega_using [hn, ht, hW8, e0])]; rw [eDX, e0]; omega_using [h7, h0])]
+      exact hk₃ t ht
+  -- `k' = T` if `k ≥ n`, else `k`.
+  refine WP.seq (WP.mono (hsel_ok hs₄ (src := bitsAt c.n 0) (dst := c.wk) (m := 64 * c.n)
+    (X := k + (2 ^ (64 * c.n) - c.C.n)) (Y := k) (q := if c.C.n ≤ k then 1 else 0)
+    (by omega_using [h0]) (by omega_using [h7]) (by rw [eDX, hsz]; omega_using [h7])
+    (by rw [e0, hsz]; omega_using [h7]) (.inr (by rw [eDX, e0]; omega_using [h7]))
+    (by split <;> decide) c₄ b₄ hk₄) fun s₅ ⟨b₅, k₅, O₅, _⟩ => ?_)
+  have hs₅ := hs₄.of_keeps k₅ (by decide)
+  have hK₅ : ∀ t < 64 * c.n, s₅.mem (off base (c.wk + t)) = if Kr.testBit t then 1 else 0 := fun t ht => by
+    rw [b₅ t ht, red_bit (by omega_using [hnl]) ht, hKr]
+  -- `c₀` to `W`, and its bits to `hb`.
+  refine WP.seq (WP.mono (setConst_ok hs₅ (n := c.n) (o := W) (x := C0) (by rw [hsz]; exact hW8) hC0)
+    fun s₆ ⟨e₆, k₆, O₆⟩ => ?_)
+  have hs₆ := hs₅.of_keeps k₆ (by decide)
+  refine WP.seq (WP.mono (bits_ok hs₆ (n := c.n) (src := W) (dst := hb) h0 (by rw [hsz]; exact hW8)
+    (by rw [hsz]; omega_using [hbx, hW8]) (.inr (by omega_using [hbx])))
+    fun s₇ ⟨b₇, k₇, O₇⟩ => ?_)
+  rw [e₆] at b₇
+  -- `ecx = 0`, and `k'` added to `c₀`'s first `N` bits.
+  refine WP.seq (wp_movS rfl fun s₈ u₈ _ => WP.block_nil ?_)
+  have k₈ : Keeps [.eax, .ebx, .ecx, .edx, .esi] s₃ s₈ :=
+    (((k₄.trans (k₅.mono (by decide))).trans (k₆.mono (by decide))).trans (k₇.mono (by decide))).trans
+      (u₈.keeps.mono (by decide))
+  have hs₈ := hs₃.of_keeps k₈ (by decide)
+  have mem₈ : s₈.mem = s₇.mem := u₈.mem
+  have hY₈ : ∀ t < N, s₈.mem (off base (hb + t)) = if C0.testBit t then 1 else 0 := fun t ht => by
+    rw [mem₈]; exact b₇ t (by omega_using [ht, hNn])
+  have hX₈ : ∀ a, some c.wk = some a → ∀ t < N, s₈.mem (off base (a + t)) = if Kr.testBit t then 1 else 0 := by
+    intro a ha t ht
+    cases ha
+    have ho : ofs base (off base (c.wk + t)) = c.wk + t :=
+      ofs_off0 base (by rw [eDX]; omega_using [ht, hNn, h7])
+    rw [mem₈, O₇ _ (by rw [ho, eDX, hbe, e3]; omega_using [ht, hNn]),
+      O₆ _ (by rw [ho, eDX, hWe, e3]; omega_using [ht, hNn])]
+    exact hK₅ t (by omega_using [ht, hNn])
+  refine WP.mono (hadd_ok hs₈ (src := some c.wk) (dst := hb) (m := N) (X := Kr) (Y := C0) (cin := 0)
+    (by omega_using [hN1, h8]) (by omega_using [hNn, h7]) (by rw [hsz]; omega_using [hbx, hW8, hNn])
+    (fun a ha => by
+      cases ha
+      exact ⟨by rw [eDX, hsz]; omega_using [h7, hNn], .inl (by rw [eDX, hbe, e3]; omega_using [hNn])⟩)
+    (by decide) u₈.gpr hY₈ hX₈ (fun h => by cases h)) fun s₉ ⟨b₉, _, k₉, O₉, i₉⟩ => ?_
+  refine ⟨fun t ht => by rw [b₉ t ht, hS_testBit _ _ ht], (k₃.trans k₈).trans k₉, ?_, i₉⟩
+  rw [mem₃] at O₄
+  rw [mem₈] at O₉
+  refine ((((((O₁.unch.trans O₂.unch).trans O₄.unch).trans O₅.unch).trans O₆.unch).trans O₇.unch).trans
+    O₉.unch).cover fun v hv => ?_
+  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hv
+  rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact ⟨(bitsAt c.n 3, 64 * c.n + 68), by simp, by rw [hWe]; omega_using [],
+      by rw [hWe]; omega_using [hn8]⟩
+  · exact ⟨(c.wk, 64 * c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
+  · exact ⟨(c.wk, 64 * c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
+  · exact ⟨(c.wk, 64 * c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
+  · exact ⟨(bitsAt c.n 3, 64 * c.n + 68), by simp, by rw [hWe]; omega_using [],
+      by rw [hWe]; omega_using [hn8]⟩
+  · exact ⟨(bitsAt c.n 3, 64 * c.n + 68), by simp, by rw [hbe]; omega_using [],
+      by rw [hbe]; omega_using [hb3]⟩
+  · exact ⟨(bitsAt c.n 3, 64 * c.n + 68), by simp, by rw [hbe]; omega_using [],
+      by rw [hbe]; omega_using [hb3, hNn]⟩
+
+/-- What `Cfg.hPrep` adds `c₀` to: `k`, or, where the comb takes `k mod n`
+first (`combRed`), `k - n` if `k ≥ n`, else `k`. -/
+def hKv (c : Cfg) (k : Nat) : Nat := if c.combRed then (if c.C.n ≤ k then k - c.C.n else k) else k
+
+/-- `Cfg.hPrep`: the bits of `B = k' + c₀` at `hamBits w` (`hamN w` of them),
+`k' = hKv c k`, from the table of `k`'s bits, writing only the working space
+and the bytes from the fourth table of bits. -/
+theorem hPrep_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9)
+    (hr : c.combRed = true → c.n ≤ 8 ∧ 8 * c.C.len + 2 * w ≤ 64 * c.n + 1)
+    {s : State} {base : Addr} (hs : Scr s base size) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
+    (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) :
+    WP isa (c.hPrep w) s fun s' =>
+      (∀ t < c.hamN w, s'.mem (off base (c.hamBits w + t)) =
+        if (hKv c k + c.hC0 (c.hamN w)).testBit t then 1 else 0) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .esi] s s' ∧
+      Unch base [(c.wk, 64 * c.n), (bitsAt c.n 3, 64 * c.n + 68)] s.mem s'.mem ∧ s'.gpr .esi = 0 := by
+  unfold hKv
+  cases hred : c.combRed
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    exact hPrepPlain_ok hc hw hred hs hkl ht₀
+  · simp only [↓reduceIte]
+    exact hPrepRed_ok hc hw hred (hr hred) hs hkl ht₀
+
 /-! ## The comb's layout -/
 
 open VG.Proof.Weierstrass.X86.TCombH Spec.Weierstrass
@@ -451,12 +815,15 @@ theorem hcombW_eq (c : Cfg) (d : CombData) : combW (c.hcombCfg d).toComb = slW c
 theorem hcombSlots_eq (c : Cfg) (d : CombData) : combSlots (c.hcombCfg d).toComb = [AP, EM, ZERO, RX, RY,
     RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ].map c.sl := rfl
 
-theorem hamNc_bounds (c : Cfg) {w : Nat} (hw : 1 ≤ w) :
+theorem hamNc_bounds (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w) :
     1 ≤ c.hamNc w ∧ 2 * c.hamNc w ≤ c.hamN w := by
   have hD : 0 < 2 * w := by omega_using [hw]
   refine ⟨?_, ?_⟩
-  · unfold Cfg.hamNc
-    rw [Nat.add_div_right _ hD]; omega_using []
+  · cases hr : c.combRed
+    · rw [hamNc_plain c w hr, Nat.add_div_right _ hD]; omega_using []
+    · rw [hamNc_red c w hr]
+      have h8 := hc.len8
+      exact (Nat.le_div_iff_mul_le hD).2 (by omega_using [h8])
   · unfold Cfg.hamN
     rw [Nat.mul_assoc]
     exact Nat.mul_le_mul_left 2 (Nat.le_mul_of_pos_left _ (by omega_using [hw]))
@@ -468,8 +835,8 @@ theorem hcombLay {d : CombData} (hc : CfgOk c) (hw : 1 ≤ d.w ∧ d.w < 9) :
     TCombLay (c.hcombCfg d) size := by
   have hn := hc.n0
   have h7 := hc.n10
-  obtain ⟨hN1, hN2⟩ := hamN_bounds c hw.1
-  obtain ⟨hJ1, hJN⟩ := hamNc_bounds c (w := d.w) hw.1
+  obtain ⟨hN1, hN2⟩ := hamN_le hc hw.1
+  obtain ⟨hJ1, hJN⟩ := hamNc_bounds hc (w := d.w) hw.1
   have hJ : (c.hcombCfg d).toComb.J = 2 * c.hamNc d.w := by rw [TCombCfg.toComb_J]; rfl
   have hz : (c.hcombCfg d).zw = 0 := by
     show (d.w * (2 * c.hamNc d.w) - c.hamN d.w + 3) / 4 = 0
@@ -541,8 +908,8 @@ theorem hcombLay {d : CombData} (hc : CfgOk c) (hw : 1 ≤ d.w ∧ d.w < 9) :
 theorem hcombHLay {d : CombData} (hc : CfgOk c) (hw : 7 ≤ d.w ∧ d.w < 9) :
     HLay (c.hcombCfg d) size 2 (c.hamNc d.w) := by
   have h7 := hc.n10
-  obtain ⟨hJ1, hJN⟩ := hamNc_bounds c (w := d.w) (by omega_using [hw.1])
-  obtain ⟨hN1, hN2⟩ := hamN_bounds c (w := d.w) (by omega_using [hw.1])
+  obtain ⟨hJ1, hJN⟩ := hamNc_bounds hc (w := d.w) (by omega_using [hw.1])
+  obtain ⟨hN1, hN2⟩ := hamN_le hc (w := d.w) (by omega_using [hw.1])
   refine ⟨hcombLay hc ⟨by omega_using [hw.1], hw.2⟩, rfl,
     by show c.hamN d.w = d.w * 2 * c.hamNc d.w; rw [hamN_eq, Nat.mul_assoc],
     by show 2 ≤ d.w; omega_using [hw.1], by decide, by decide, hJ1, ?_, ?_⟩
@@ -603,18 +970,64 @@ theorem hFixed (hc : CfgOk c) {d : CombData} {base : Addr} {s₁ s₂ : State} {
 
 /-! ## The signed comb -/
 
-/-- Hamburg's comb (`combH`), from the bits of `B = k + c₀`: `R = [k]G`. -/
+/-- Hamburg's comb has room for `n`: `n ≤ 2^N`. -/
+theorem hamN_n (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w) (hred : c.combRed = true → c.C.n < 2 ^ (8 * c.C.len)) :
+    c.C.n ≤ 2 ^ c.hamN w := by
+  cases hr : c.combRed
+  · obtain ⟨h1, _⟩ := hamN_bounds c hw hr
+    exact Nat.le_of_lt (Nat.lt_of_lt_of_le hc.n_lt (Nat.pow_le_pow_right (by decide) (by omega_using [h1])))
+  · obtain ⟨h1, _⟩ := hamN_red c hw hr
+    exact Nat.le_of_lt (Nat.lt_of_lt_of_le (hred hr) (Nat.pow_le_pow_right (by decide) h1))
+
+/-- What Hamburg's comb adds `c₀` to is congruent to `k`, and leaves `B` below
+`2^N`: for any `k < 2^(64 n)`, and `k < 2 n` where it takes `k mod n` first. -/
+theorem hKv_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w) (hred : c.combRed = true → c.C.n < 2 ^ (8 * c.C.len))
+    {k : Nat} (hkl : k < 2 ^ (64 * c.n)) (hk2 : c.combRed = true → k < 2 * c.C.n) :
+    hKv c k % c.C.n = k % c.C.n ∧ hKv c k + c.hC0 (c.hamN w) < 2 ^ c.hamN w := by
+  have hnN := hamN_n hc hw hred
+  have hn3 := hc.n_ge
+  obtain ⟨hN1, _⟩ := hamN_le hc hw
+  have hpow : 2 ^ c.hamN w = 2 * 2 ^ (c.hamN w - 1) := by
+    rw [← Nat.pow_succ']; congr 1; omega_using [hN1]
+  have hC0 : 2 * c.hC0 (c.hamN w) + 1 + c.C.n ≤ 2 ^ c.hamN w := by
+    have e : c.hC0 (c.hamN w) = (2 ^ c.hamN w - 1 - c.C.n) / 2 := rfl
+    have ho := hc.n_odd
+    rw [e]
+    generalize 2 ^ c.hamN w = M at hnN hpow ⊢
+    omega_using [hnN, hpow, ho]
+  unfold hKv
+  cases hr : c.combRed
+  · rw [ite_eq_right (by decide : ¬ (false = true))]
+    obtain ⟨h1, _⟩ := hamN_bounds c hw hr
+    have hkN : k < 2 ^ (c.hamN w - 1) :=
+      Nat.lt_of_lt_of_le hkl (Nat.pow_le_pow_right (by decide) (by omega_using [h1]))
+    have := hC0_lt c (N := c.hamN w) hN1
+    exact ⟨rfl, by omega_using [hkN, this, hpow]⟩
+  · rw [ite_eq_left rfl]
+    have hk := hk2 hr
+    by_cases h : c.C.n ≤ k
+    · rw [ite_eq_left h]
+      refine ⟨?_, by omega_using [hk, hC0, h]⟩
+      rw [Nat.mod_eq_of_lt (by omega_using [hk, h]), Nat.mod_eq_sub_mod h,
+        Nat.mod_eq_of_lt (by omega_using [hk, h])]
+    · rw [ite_eq_right h]
+      exact ⟨rfl, by omega_using [hC0, h]⟩
+
+/-- Hamburg's comb (`combH`), from the bits of `B < 2^N`: `R = [k]G` for any
+`k` congruent to a `k'` with `B = k' + c₀`. -/
 theorem hcomb_ok (hc : CfgOk c) (hC : Law c.C) {d : CombData} (hw : 7 ≤ d.w ∧ d.w < 9) {P : Point c.C}
     (hP : HambOk c.C P (c.hamNc d.w) d.w 2 d.tbl) {base : Addr} {s : State} (hs : Scr s base size)
-    (hM : ModOkW c.MP' size c.C.p s.mem base) {k : Nat} (hkl : k < 2 ^ (64 * c.n)) {T : Addr}
-    (hF : TCombFixed (c.hcombCfg d) c.C base size s (k + c.hC0 (c.hamN d.w)) T (c.combWords d))
+    (hM : ModOkW c.MP' size c.C.p s.mem base) {B : Nat} (hnN : c.C.n ≤ 2 ^ c.hamN d.w) {T : Addr}
+    (hF : TCombFixed (c.hcombCfg d) c.C base size s B T (c.combWords d))
     (hb3 : sv c base s EM = c.mont (c.combForm.b3 c.C.b))
     (hsp : SpOk ((c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm) 20) :
     WP isa ((c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm) s fun s' => KeepRegs (powClob) s s' ∧
       Unch base (combWx (c.hcombCfg d)) s.mem s'.mem ∧ ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
-      Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
-        (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C)) := by
+      ∀ k k', k' % c.C.n = k % c.C.n → k' + c.hC0 (c.hamN d.w) < 2 ^ c.hamN d.w →
+        B = k' + c.hC0 (c.hamN d.w) →
+        Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
+          (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C)) := by
   have hV : HVals (c.hcombCfg d) c.C P 2 (c.hamNc d.w) d.tbl :=
     { hamb := hP
       unit := unitMod_pow_two hc.p_odd _
@@ -626,19 +1039,12 @@ theorem hcomb_ok (hc : CfgOk c) (hC : Law c.C) {d : CombData} (hw : 7 ≤ d.w �
   refine WP.mono (combH_ok (hcombHLay hc hw) hC hV hc.p_lt hs hM hF (formOk_ofA c.C) (by
       show toM c.C.p (2 ^ (64 * c.n)) (sv c base s EM) = _
       rw [hb3]; exact toM_cmont hc _) hsp)
-    fun s' ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', ?_⟩
-  obtain ⟨hN1, hN2⟩ := hamN_bounds c (w := d.w) (by omega_using [hw.1])
-  have hC0 := hC0_lt c (N := c.hamN d.w) (by omega_using [hN1])
-  have hkN : k < 2 ^ (c.hamN d.w - 1) :=
-    Nat.lt_of_lt_of_le hkl (Nat.pow_le_pow_right (by decide) (by omega_using [hN1]))
-  have hpow : 2 ^ c.hamN d.w = 2 * 2 ^ (c.hamN d.w - 1) := by
-    rw [← Nat.pow_succ']; congr 1; omega_using [hN1]
-  have hnN : c.C.n ≤ 2 ^ c.hamN d.w :=
-    Nat.le_of_lt (Nat.lt_of_lt_of_le hc.n_lt (Nat.pow_le_pow_right (by decide) (by omega_using [hN1])))
-  have e := hamb_final_mod hC hP.onP hP.dbl hP.ord (k := k) (k' := k) (N := c.hamN d.w)
-    (by unfold Cfg.hC0 at hC0; omega_using [hkN, hC0, hpow]) hnN (by omega_using [hN1]) hc.n_odd rfl
+    fun s' ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', fun k k' hkk hB eB => ?_⟩
+  obtain ⟨hN1, _⟩ := hamN_le hc (w := d.w) (by omega_using [hw.1])
+  have e := hamb_final_mod hC hP.onP hP.dbl hP.ord (k := k) (k' := k') (N := c.hamN d.w)
+    (by unfold Cfg.hC0 at hB; exact hB) hnN hN1 hc.n_odd hkk
   rw [hHi_zero, show c.hamNc d.w * (c.hcombCfg d).w * 2 = c.hamN d.w by
-    show c.hamNc d.w * d.w * 2 = _; unfold Cfg.hamN; ac_rfl] at R'
+    show c.hamNc d.w * d.w * 2 = _; unfold Cfg.hamN; ac_rfl, eB] at R'
   unfold Cfg.hC0 at R'
   rw [e] at R'
   exact R'
