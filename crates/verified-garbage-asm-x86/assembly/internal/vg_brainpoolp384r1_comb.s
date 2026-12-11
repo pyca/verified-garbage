@@ -29,153 +29,147 @@ vg_brainpoolp384r1_comb:
 	mov DWORD PTR [edi+2024], eax
 	mov eax, 1124093550
 	mov DWORD PTR [edi+2028], eax
-	mov eax, 1405127900
-	mov DWORD PTR [edi+736], eax
-	mov eax, 247635768
-	mov DWORD PTR [edi+740], eax
-	mov eax, -1989790963
-	mov DWORD PTR [edi+744], eax
-	mov eax, -491175912
-	mov DWORD PTR [edi+748], eax
-	mov eax, -2016905474
-	mov DWORD PTR [edi+752], eax
-	mov eax, 1134215013
-	mov DWORD PTR [edi+756], eax
-	mov eax, 836836114
-	mov DWORD PTR [edi+760], eax
-	mov eax, 1239677676
-	mov DWORD PTR [edi+764], eax
-	mov eax, 1347783446
-	mov DWORD PTR [edi+768], eax
-	mov eax, 2111985120
-	mov DWORD PTR [edi+772], eax
-	mov eax, -136724420
-	mov DWORD PTR [edi+776], eax
-	mov eax, -2035129701
-	mov DWORD PTR [edi+780], eax
-	mov eax, 381160780
-	mov DWORD PTR [edi+784], eax
-	mov eax, -915577140
-	mov DWORD PTR [edi+788], eax
-	mov eax, 1281184652
-	mov DWORD PTR [edi+792], eax
-	mov eax, 633145684
-	mov DWORD PTR [edi+796], eax
-	mov eax, -545465262
-	mov DWORD PTR [edi+800], eax
-	mov eax, 600831872
-	mov DWORD PTR [edi+804], eax
-	mov eax, -481197801
-	mov DWORD PTR [edi+808], eax
-	mov eax, 1411298566
-	mov DWORD PTR [edi+812], eax
-	mov eax, 1018665433
-	mov DWORD PTR [edi+816], eax
-	mov eax, 1598490954
-	mov DWORD PTR [edi+820], eax
-	mov eax, -557936843
-	mov DWORD PTR [edi+824], eax
-	mov eax, 468351652
-	mov DWORD PTR [edi+828], eax
-	mov eax, -822602835
-	mov DWORD PTR [edi+832], eax
-	mov eax, 2025390060
-	mov DWORD PTR [edi+836], eax
-	mov eax, 1877140878
-	mov DWORD PTR [edi+840], eax
-	mov eax, 1395415254
-	mov DWORD PTR [edi+844], eax
-	mov eax, -2142703908
-	mov DWORD PTR [edi+848], eax
-	mov eax, -313645594
-	mov DWORD PTR [edi+852], eax
-	mov eax, 313239883
-	mov DWORD PTR [edi+856], eax
-	mov eax, -355430666
-	mov DWORD PTR [edi+860], eax
-	mov eax, -1357267424
-	mov DWORD PTR [edi+864], eax
-	mov eax, -257781631
-	mov DWORD PTR [edi+868], eax
-	mov eax, 1556583127
-	mov DWORD PTR [edi+872], eax
-	mov eax, 1934025085
-	mov DWORD PTR [edi+876], eax
-	mov esi, 55
+	mov eax, -1954689715
+	mov DWORD PTR [edi+3712], eax
+	mov eax, -499390722
+	mov DWORD PTR [edi+3716], eax
+	mov eax, 1245716087
+	mov DWORD PTR [edi+3720], eax
+	mov eax, 409117864
+	mov DWORD PTR [edi+3724], eax
+	mov eax, -1442976468
+	mov DWORD PTR [edi+3728], eax
+	mov eax, 1886701769
+	mov DWORD PTR [edi+3732], eax
+	mov eax, 156619942
+	mov DWORD PTR [edi+3736], eax
+	mov eax, 1969768315
+	mov DWORD PTR [edi+3740], eax
+	mov eax, -678633712
+	mov DWORD PTR [edi+3744], eax
+	mov eax, -128890816
+	mov DWORD PTR [edi+3748], eax
+	mov eax, -1369192085
+	mov DWORD PTR [edi+3752], eax
+	mov eax, -1180471106
+	mov DWORD PTR [edi+3756], eax
+	mov eax, 127
+	mov DWORD PTR [edi+3760], eax
+	mov eax, 0
+	mov DWORD PTR [edi+3764], eax
+	mov esi, 56
 20:
 	sub esi, 1
-	cmp esi, 54
-	je 21f
-	mov eax, esi
-	mov ecx, 7
-	mul ecx
-	mov ecx, eax
-	add ecx, edi
-	mov eax, 0
-	add eax, eax
-	movzx edx, BYTE PTR [ecx+4102]
-	add eax, edx
-	add eax, eax
-	movzx edx, BYTE PTR [ecx+4101]
-	add eax, edx
-	add eax, eax
-	movzx edx, BYTE PTR [ecx+4100]
-	add eax, edx
-	add eax, eax
-	movzx edx, BYTE PTR [ecx+4099]
-	add eax, edx
-	add eax, eax
-	movzx edx, BYTE PTR [ecx+4098]
-	add eax, edx
-	add eax, eax
-	movzx edx, BYTE PTR [ecx+4097]
-	add eax, edx
-	add eax, eax
-	movzx edx, BYTE PTR [ecx+4096]
-	add eax, edx
-	sub eax, 64
+	mov eax, edi
+	add eax, esi
+	movzx eax, BYTE PTR [eax+3712]
+	mov ebx, esi
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, edi
 	mov edx, eax
-	shr edx, 31
-	mov ebx, 0
-	sub ebx, edx
-	xor eax, ebx
-	sub eax, ebx
-	mov ebx, eax
-	jmp 22f
+	and edx, 1
+	mov BYTE PTR [ebx+5260], dl
+	mov edx, eax
+	shr edx, 1
+	and edx, 1
+	mov BYTE PTR [ebx+5261], dl
+	mov edx, eax
+	shr edx, 2
+	and edx, 1
+	mov BYTE PTR [ebx+5262], dl
+	mov edx, eax
+	shr edx, 3
+	and edx, 1
+	mov BYTE PTR [ebx+5263], dl
+	mov edx, eax
+	shr edx, 4
+	and edx, 1
+	mov BYTE PTR [ebx+5264], dl
+	mov edx, eax
+	shr edx, 5
+	and edx, 1
+	mov BYTE PTR [ebx+5265], dl
+	mov edx, eax
+	shr edx, 6
+	and edx, 1
+	mov BYTE PTR [ebx+5266], dl
+	mov edx, eax
+	shr edx, 7
+	and edx, 1
+	mov BYTE PTR [ebx+5267], dl
+	test esi, esi
+	jne 20b
+	mov ecx, 0
+	mov esi, 384
 21:
+	sub esi, 1
+	mov ebx, 383
+	sub ebx, esi
+	add ebx, edi
+	movzx eax, BYTE PTR [ebx+5260]
+	movzx edx, BYTE PTR [ebx+4096]
+	add eax, edx
+	add eax, ecx
+	mov ecx, eax
+	shr ecx, 1
+	and eax, 1
+	mov BYTE PTR [ebx+5260], al
+	test esi, esi
+	jne 21b
+	mov esi, 8
+22:
+	sub esi, 1
+	mov ebx, 7
+	sub ebx, esi
+	add ebx, edi
+	movzx eax, BYTE PTR [ebx+5644]
+	add eax, ecx
+	mov ecx, eax
+	shr ecx, 1
+	and eax, 1
+	mov BYTE PTR [ebx+5644], al
+	test esi, esi
+	jne 22b
+	mov esi, 4194332
+23:
+24:
+	sub esi, 1
 	mov eax, esi
-	mov ecx, 7
+	and eax, 255
+	mov ecx, 14
 	mul ecx
 	mov ecx, eax
+	mov eax, esi
+	shr eax, 22
+	add ecx, eax
 	add ecx, edi
 	mov eax, 0
 	add eax, eax
-	movzx edx, BYTE PTR [ecx+4101]
+	movzx edx, BYTE PTR [ecx+5270]
 	add eax, edx
 	add eax, eax
-	movzx edx, BYTE PTR [ecx+4100]
+	movzx edx, BYTE PTR [ecx+5268]
 	add eax, edx
 	add eax, eax
-	movzx edx, BYTE PTR [ecx+4099]
+	movzx edx, BYTE PTR [ecx+5266]
 	add eax, edx
 	add eax, eax
-	movzx edx, BYTE PTR [ecx+4098]
+	movzx edx, BYTE PTR [ecx+5264]
 	add eax, edx
 	add eax, eax
-	movzx edx, BYTE PTR [ecx+4097]
+	movzx edx, BYTE PTR [ecx+5262]
 	add eax, edx
 	add eax, eax
-	movzx edx, BYTE PTR [ecx+4096]
+	movzx edx, BYTE PTR [ecx+5260]
 	add eax, edx
-	sub eax, 64
-	mov edx, eax
-	shr edx, 31
-	mov ebx, 0
-	sub ebx, edx
-	xor eax, ebx
-	sub eax, ebx
+	movzx edx, BYTE PTR [ecx+5272]
+	sub edx, 1
+	shr edx, 26
+	xor eax, edx
+	add eax, 1
 	mov ebx, eax
-22:
 	mov eax, esi
 	mov ecx, 6144
 	mul ecx
@@ -1912,20 +1906,18 @@ vg_brainpoolp384r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	cmp esi, 54
-	je 23f
 	mov eax, esi
-	mov ecx, 7
+	and eax, 255
+	mov ecx, 14
 	mul ecx
 	mov ecx, eax
+	mov eax, esi
+	shr eax, 22
+	add ecx, eax
 	add ecx, edi
-	movzx eax, BYTE PTR [ecx+4102]
+	movzx eax, BYTE PTR [ecx+5272]
 	sub eax, 1
 	mov ecx, eax
-	jmp 24f
-23:
-	mov ecx, -1
-24:
 	mov eax, DWORD PTR [edi+1072]
 	mov edx, DWORD PTR [edi+1504]
 	xor edx, eax
@@ -1998,6 +1990,8 @@ vg_brainpoolp384r1_comb:
 	and edx, ecx
 	xor eax, edx
 	mov DWORD PTR [edi+1116], eax
+	cmp esi, 4194331
+	je 25f
 	mov eax, 1024
 	mov ecx, 736
 	mov edx, 1168
@@ -2550,7 +2544,714 @@ vg_brainpoolp384r1_comb:
 	mov DWORD PTR [edi+872], eax
 	mov eax, DWORD PTR [edi+1020]
 	mov DWORD PTR [edi+876], eax
+	jmp 26f
+25:
+	mov eax, DWORD PTR [edi+1024]
+	mov DWORD PTR [edi+736], eax
+	mov eax, DWORD PTR [edi+1028]
+	mov DWORD PTR [edi+740], eax
+	mov eax, DWORD PTR [edi+1032]
+	mov DWORD PTR [edi+744], eax
+	mov eax, DWORD PTR [edi+1036]
+	mov DWORD PTR [edi+748], eax
+	mov eax, DWORD PTR [edi+1040]
+	mov DWORD PTR [edi+752], eax
+	mov eax, DWORD PTR [edi+1044]
+	mov DWORD PTR [edi+756], eax
+	mov eax, DWORD PTR [edi+1048]
+	mov DWORD PTR [edi+760], eax
+	mov eax, DWORD PTR [edi+1052]
+	mov DWORD PTR [edi+764], eax
+	mov eax, DWORD PTR [edi+1056]
+	mov DWORD PTR [edi+768], eax
+	mov eax, DWORD PTR [edi+1060]
+	mov DWORD PTR [edi+772], eax
+	mov eax, DWORD PTR [edi+1064]
+	mov DWORD PTR [edi+776], eax
+	mov eax, DWORD PTR [edi+1068]
+	mov DWORD PTR [edi+780], eax
+	mov eax, DWORD PTR [edi+1072]
+	mov DWORD PTR [edi+784], eax
+	mov eax, DWORD PTR [edi+1076]
+	mov DWORD PTR [edi+788], eax
+	mov eax, DWORD PTR [edi+1080]
+	mov DWORD PTR [edi+792], eax
+	mov eax, DWORD PTR [edi+1084]
+	mov DWORD PTR [edi+796], eax
+	mov eax, DWORD PTR [edi+1088]
+	mov DWORD PTR [edi+800], eax
+	mov eax, DWORD PTR [edi+1092]
+	mov DWORD PTR [edi+804], eax
+	mov eax, DWORD PTR [edi+1096]
+	mov DWORD PTR [edi+808], eax
+	mov eax, DWORD PTR [edi+1100]
+	mov DWORD PTR [edi+812], eax
+	mov eax, DWORD PTR [edi+1104]
+	mov DWORD PTR [edi+816], eax
+	mov eax, DWORD PTR [edi+1108]
+	mov DWORD PTR [edi+820], eax
+	mov eax, DWORD PTR [edi+1112]
+	mov DWORD PTR [edi+824], eax
+	mov eax, DWORD PTR [edi+1116]
+	mov DWORD PTR [edi+828], eax
+	mov eax, DWORD PTR [edi+1120]
+	mov DWORD PTR [edi+832], eax
+	mov eax, DWORD PTR [edi+1124]
+	mov DWORD PTR [edi+836], eax
+	mov eax, DWORD PTR [edi+1128]
+	mov DWORD PTR [edi+840], eax
+	mov eax, DWORD PTR [edi+1132]
+	mov DWORD PTR [edi+844], eax
+	mov eax, DWORD PTR [edi+1136]
+	mov DWORD PTR [edi+848], eax
+	mov eax, DWORD PTR [edi+1140]
+	mov DWORD PTR [edi+852], eax
+	mov eax, DWORD PTR [edi+1144]
+	mov DWORD PTR [edi+856], eax
+	mov eax, DWORD PTR [edi+1148]
+	mov DWORD PTR [edi+860], eax
+	mov eax, DWORD PTR [edi+1152]
+	mov DWORD PTR [edi+864], eax
+	mov eax, DWORD PTR [edi+1156]
+	mov DWORD PTR [edi+868], eax
+	mov eax, DWORD PTR [edi+1160]
+	mov DWORD PTR [edi+872], eax
+	mov eax, DWORD PTR [edi+1164]
+	mov DWORD PTR [edi+876], eax
+26:
+	mov eax, esi
+	and eax, 255
+	jne 24b
 	test esi, esi
-	jne 20b
+	je 27f
+	mov eax, DWORD PTR [edi+736]
+	mov DWORD PTR [edi+1024], eax
+	mov eax, DWORD PTR [edi+740]
+	mov DWORD PTR [edi+1028], eax
+	mov eax, DWORD PTR [edi+744]
+	mov DWORD PTR [edi+1032], eax
+	mov eax, DWORD PTR [edi+748]
+	mov DWORD PTR [edi+1036], eax
+	mov eax, DWORD PTR [edi+752]
+	mov DWORD PTR [edi+1040], eax
+	mov eax, DWORD PTR [edi+756]
+	mov DWORD PTR [edi+1044], eax
+	mov eax, DWORD PTR [edi+760]
+	mov DWORD PTR [edi+1048], eax
+	mov eax, DWORD PTR [edi+764]
+	mov DWORD PTR [edi+1052], eax
+	mov eax, DWORD PTR [edi+768]
+	mov DWORD PTR [edi+1056], eax
+	mov eax, DWORD PTR [edi+772]
+	mov DWORD PTR [edi+1060], eax
+	mov eax, DWORD PTR [edi+776]
+	mov DWORD PTR [edi+1064], eax
+	mov eax, DWORD PTR [edi+780]
+	mov DWORD PTR [edi+1068], eax
+	mov eax, DWORD PTR [edi+784]
+	mov DWORD PTR [edi+1072], eax
+	mov eax, DWORD PTR [edi+788]
+	mov DWORD PTR [edi+1076], eax
+	mov eax, DWORD PTR [edi+792]
+	mov DWORD PTR [edi+1080], eax
+	mov eax, DWORD PTR [edi+796]
+	mov DWORD PTR [edi+1084], eax
+	mov eax, DWORD PTR [edi+800]
+	mov DWORD PTR [edi+1088], eax
+	mov eax, DWORD PTR [edi+804]
+	mov DWORD PTR [edi+1092], eax
+	mov eax, DWORD PTR [edi+808]
+	mov DWORD PTR [edi+1096], eax
+	mov eax, DWORD PTR [edi+812]
+	mov DWORD PTR [edi+1100], eax
+	mov eax, DWORD PTR [edi+816]
+	mov DWORD PTR [edi+1104], eax
+	mov eax, DWORD PTR [edi+820]
+	mov DWORD PTR [edi+1108], eax
+	mov eax, DWORD PTR [edi+824]
+	mov DWORD PTR [edi+1112], eax
+	mov eax, DWORD PTR [edi+828]
+	mov DWORD PTR [edi+1116], eax
+	mov eax, DWORD PTR [edi+832]
+	mov DWORD PTR [edi+1120], eax
+	mov eax, DWORD PTR [edi+836]
+	mov DWORD PTR [edi+1124], eax
+	mov eax, DWORD PTR [edi+840]
+	mov DWORD PTR [edi+1128], eax
+	mov eax, DWORD PTR [edi+844]
+	mov DWORD PTR [edi+1132], eax
+	mov eax, DWORD PTR [edi+848]
+	mov DWORD PTR [edi+1136], eax
+	mov eax, DWORD PTR [edi+852]
+	mov DWORD PTR [edi+1140], eax
+	mov eax, DWORD PTR [edi+856]
+	mov DWORD PTR [edi+1144], eax
+	mov eax, DWORD PTR [edi+860]
+	mov DWORD PTR [edi+1148], eax
+	mov eax, DWORD PTR [edi+864]
+	mov DWORD PTR [edi+1152], eax
+	mov eax, DWORD PTR [edi+868]
+	mov DWORD PTR [edi+1156], eax
+	mov eax, DWORD PTR [edi+872]
+	mov DWORD PTR [edi+1160], eax
+	mov eax, DWORD PTR [edi+876]
+	mov DWORD PTR [edi+1164], eax
+	mov eax, 1024
+	mov ecx, 736
+	mov edx, 1168
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1072
+	mov ecx, 784
+	mov edx, 1216
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1120
+	mov ecx, 832
+	mov edx, 1264
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 784
+	mov ecx, 736
+	mov edx, 1312
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1072
+	mov ecx, 1024
+	mov edx, 1360
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1360
+	mov ecx, 1312
+	mov edx, 1312
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1216
+	mov ecx, 1168
+	mov edx, 1360
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1360
+	mov ecx, 1312
+	mov edx, 1312
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 832
+	mov ecx, 736
+	mov edx, 1360
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1120
+	mov ecx, 1024
+	mov edx, 1408
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1408
+	mov ecx, 1360
+	mov edx, 1360
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1264
+	mov ecx, 1168
+	mov edx, 1408
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1408
+	mov ecx, 1360
+	mov edx, 1360
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 832
+	mov ecx, 784
+	mov edx, 1408
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1120
+	mov ecx, 1072
+	mov edx, 880
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 880
+	mov ecx, 1408
+	mov edx, 1408
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1264
+	mov ecx, 1216
+	mov edx, 880
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 880
+	mov ecx, 1408
+	mov edx, 1408
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1360
+	mov ecx, 352
+	mov edx, 976
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1264
+	mov ecx, 1984
+	mov edx, 880
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 976
+	mov ecx, 880
+	mov edx, 976
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 976
+	mov ecx, 1216
+	mov edx, 880
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 976
+	mov ecx, 1216
+	mov edx, 976
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 976
+	mov ecx, 880
+	mov edx, 928
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1168
+	mov ecx, 1168
+	mov edx, 1216
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1168
+	mov ecx, 1216
+	mov edx, 1216
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1264
+	mov ecx, 352
+	mov edx, 1264
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1360
+	mov ecx, 1984
+	mov edx, 1360
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1264
+	mov ecx, 1216
+	mov edx, 1216
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1264
+	mov ecx, 1168
+	mov edx, 1264
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1264
+	mov ecx, 352
+	mov edx, 1264
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1264
+	mov ecx, 1360
+	mov edx, 1360
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1360
+	mov ecx, 1216
+	mov edx, 1168
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1168
+	mov ecx, 928
+	mov edx, 928
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1360
+	mov ecx, 1408
+	mov edx, 1168
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 880
+	mov ecx, 1312
+	mov edx, 880
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1168
+	mov ecx, 880
+	mov edx, 880
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1216
+	mov ecx, 1312
+	mov edx, 1168
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 976
+	mov ecx, 1408
+	mov edx, 976
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1168
+	mov ecx, 976
+	mov edx, 976
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_brainpoolp384r1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [edi+880]
+	mov DWORD PTR [edi+736], eax
+	mov eax, DWORD PTR [edi+884]
+	mov DWORD PTR [edi+740], eax
+	mov eax, DWORD PTR [edi+888]
+	mov DWORD PTR [edi+744], eax
+	mov eax, DWORD PTR [edi+892]
+	mov DWORD PTR [edi+748], eax
+	mov eax, DWORD PTR [edi+896]
+	mov DWORD PTR [edi+752], eax
+	mov eax, DWORD PTR [edi+900]
+	mov DWORD PTR [edi+756], eax
+	mov eax, DWORD PTR [edi+904]
+	mov DWORD PTR [edi+760], eax
+	mov eax, DWORD PTR [edi+908]
+	mov DWORD PTR [edi+764], eax
+	mov eax, DWORD PTR [edi+912]
+	mov DWORD PTR [edi+768], eax
+	mov eax, DWORD PTR [edi+916]
+	mov DWORD PTR [edi+772], eax
+	mov eax, DWORD PTR [edi+920]
+	mov DWORD PTR [edi+776], eax
+	mov eax, DWORD PTR [edi+924]
+	mov DWORD PTR [edi+780], eax
+	mov eax, DWORD PTR [edi+928]
+	mov DWORD PTR [edi+784], eax
+	mov eax, DWORD PTR [edi+932]
+	mov DWORD PTR [edi+788], eax
+	mov eax, DWORD PTR [edi+936]
+	mov DWORD PTR [edi+792], eax
+	mov eax, DWORD PTR [edi+940]
+	mov DWORD PTR [edi+796], eax
+	mov eax, DWORD PTR [edi+944]
+	mov DWORD PTR [edi+800], eax
+	mov eax, DWORD PTR [edi+948]
+	mov DWORD PTR [edi+804], eax
+	mov eax, DWORD PTR [edi+952]
+	mov DWORD PTR [edi+808], eax
+	mov eax, DWORD PTR [edi+956]
+	mov DWORD PTR [edi+812], eax
+	mov eax, DWORD PTR [edi+960]
+	mov DWORD PTR [edi+816], eax
+	mov eax, DWORD PTR [edi+964]
+	mov DWORD PTR [edi+820], eax
+	mov eax, DWORD PTR [edi+968]
+	mov DWORD PTR [edi+824], eax
+	mov eax, DWORD PTR [edi+972]
+	mov DWORD PTR [edi+828], eax
+	mov eax, DWORD PTR [edi+976]
+	mov DWORD PTR [edi+832], eax
+	mov eax, DWORD PTR [edi+980]
+	mov DWORD PTR [edi+836], eax
+	mov eax, DWORD PTR [edi+984]
+	mov DWORD PTR [edi+840], eax
+	mov eax, DWORD PTR [edi+988]
+	mov DWORD PTR [edi+844], eax
+	mov eax, DWORD PTR [edi+992]
+	mov DWORD PTR [edi+848], eax
+	mov eax, DWORD PTR [edi+996]
+	mov DWORD PTR [edi+852], eax
+	mov eax, DWORD PTR [edi+1000]
+	mov DWORD PTR [edi+856], eax
+	mov eax, DWORD PTR [edi+1004]
+	mov DWORD PTR [edi+860], eax
+	mov eax, DWORD PTR [edi+1008]
+	mov DWORD PTR [edi+864], eax
+	mov eax, DWORD PTR [edi+1012]
+	mov DWORD PTR [edi+868], eax
+	mov eax, DWORD PTR [edi+1016]
+	mov DWORD PTR [edi+872], eax
+	mov eax, DWORD PTR [edi+1020]
+	mov DWORD PTR [edi+876], eax
+	sub esi, 4194304
+	add esi, 28
+	test esi, esi
+27:
+	jne 23b
 	ret
 	.p2align 6
