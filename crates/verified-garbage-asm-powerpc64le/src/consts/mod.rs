@@ -39,12 +39,12 @@ mod vg_brainpoolp384r1_hcomb;
 pub use vg_brainpoolp384r1_hcomb::VG_BRAINPOOLP384R1_HCOMB;
 
 #[rustfmt::skip]
-mod vg_brainpoolp512r1_comb;
-pub use vg_brainpoolp512r1_comb::VG_BRAINPOOLP512R1_COMB;
-
-#[rustfmt::skip]
 mod vg_brainpoolp512r1_frame_consts;
 pub use vg_brainpoolp512r1_frame_consts::VG_BRAINPOOLP512R1_FRAME_CONSTS;
+
+#[rustfmt::skip]
+mod vg_brainpoolp512r1_hcomb;
+pub use vg_brainpoolp512r1_hcomb::VG_BRAINPOOLP512R1_HCOMB;
 
 #[rustfmt::skip]
 mod vg_camellia_ppc64le_affine;

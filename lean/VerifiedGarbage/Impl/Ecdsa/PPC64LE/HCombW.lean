@@ -1,0 +1,49 @@
+module
+
+public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.HComb
+public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.TCombHI
+
+/-!
+# `[k]G` by Hamburg's signed comb, from a slot, on PPC64LE, for wide curves
+
+`Cfg.hGen` (`Impl/Ecdsa/PPC64LE/HComb.lean`) for a curve whose coordinates
+do not fit the point functions (more than 6 words): `B = k + c₀` (`n + 1`
+words, `c₀ = (2^N - 1 - n) / 2`) into `ACC` (and `PT`'s first word), by a
+chain of additions with `c₀` (at `DX`), as `hPrep` does, but its bits into
+the fifth table of bits (`hbW`, `64 (n + 1)` bytes past the four tables the
+stages use), since the comb with the addition inlined (`combHI`,
+`Impl/Weierstrass/PPC64LE/TCombHI.lean`) works in the ladder's slots, and the
+comb's `N` bits are more than the `64 n` of the table of `k`'s bits. The
+curves this is for have `N` above their scalars' bits, so `k` needs no
+reduction.
+-/
+
+@[expose] public section
+
+namespace VG.Impl.Ecdsa.PPC64LE
+
+open VG.PPC64LE VG.Impl.Weierstrass VG.Impl.Weierstrass.PPC64LE VG.Impl.Mont.PPC64LE
+
+namespace Cfg
+
+variable (c : Cfg)
+
+/-- Where the bits of `B` go: the fifth table of bits. -/
+def hbW : Nat := bitsAt c.n 4
+
+/-- `B = k + c₀` into `ACC` (`n + 1` words), from `k` at `src`, and its bits
+to `hbW`. -/
+def hPrepW (N src : Nat) : Prog isa :=
+  .seq (.block (setConst (c.n + 1) (c.sl DX) (c.hC0 N) ++
+    chain false .r3 (c.sl src) .r3 (c.sl DX) (c.sl ACC) c.n ++
+    [.load .d .r11 .r3 (c.sl DX + 8 * c.n), .addze .r11 .r11, .store .d .r11 .r3 (c.sl ACC + 8 * c.n)]))
+  (bits (c.sl ACC) c.hbW (8 * (c.n + 1)))
+
+/-- `R = [k]G` by the comb `K` of `s` rounds and `N = w s J` bits, with the
+addition inlined, from `k` at `src`. -/
+def hGenW (K : TCombCfg) (s src : Nat) : Prog isa :=
+  .seq (c.hPrepW (K.w * s * K.J) src) (K.combHI c.hbW s)
+
+end Cfg
+
+end VG.Impl.Ecdsa.PPC64LE
