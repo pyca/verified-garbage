@@ -1,36 +1,52 @@
-// The functions of `src/internal/vg_p384_comb_point_ifma.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_p384_hcomb_point_ifma.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_p384_comb_point_ifma:
-	mov rcx, rbx
-	shl rcx, 3
-	sub rcx, rbx
-	add rcx, 63
-	mov rdx, rcx
-	shr rdx, 3
-	add rdx, rdi
-	mov rax, QWORD PTR [rdx+3968]
-	and rcx, 7
-	shr rax, cl
-	and rax, 255
-	mov rdx, rax
-	shr rdx, 7
-	xor r9d, r9d
-	sub r9, rdx
-	xor rax, r9
-	and rax, 255
+vg_p384_hcomb_point_ifma:
+	mov rax, rbx
+	mov ecx, 12
+	mul rcx
+	mov rcx, rax
+	movzx eax, BYTE PTR [rdi+rcx*1+6282]
+	sub rax, 1
+	mov rcx, rax
+	mov r9, rcx
+	mov rax, rbx
+	mov ecx, 12
+	mul rcx
+	mov rcx, rax
+	xor eax, eax
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+6280]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+6278]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+6276]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+6274]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+6272]
+	add rax, rdx
+	movzx edx, BYTE PTR [rdi+rcx*1+6282]
+	sub rdx, 1
+	and rdx, 31
+	xor rax, rdx
 	add rax, 1
-	shr rax, 1
+	mov r8, rax
 	mov r8, rax
 	sub r8, 1
 	sbb r12, r12
 	mov rax, rbx
-	mov ecx, 6144
+	and rax, 31
+	mov ecx, 3072
 	mul rcx
-	lea rdx, {VG_P384_COMB}
+	lea rdx, {VG_P384_HCOMB6}
 	add rdx, rax
 	mov rax, r8
 	shl rax, 63
@@ -67,13 +83,6 @@ vg_p384_comb_point_ifma:
 	sub rcx, rax
 	vmovq xmm14, rcx
 	vpbroadcastq zmm14, xmm14
-	mov rax, r8
-	shl rax, 58
-	shr rax, 63
-	xor ecx, ecx
-	sub rcx, rax
-	vmovq xmm15, rcx
-	vpbroadcastq zmm15, xmm15
 	mov r11, rdi
 	add r11, 3776
 	mov ecx, 3
@@ -109,38 +118,6 @@ vg_p384_comb_point_ifma:
 	vpternlogd zmm2, zmm3, zmm12, 216
 	vpternlogd zmm1, zmm2, zmm13, 216
 	vpternlogd zmm0, zmm1, zmm14, 216
-	vmovdqu32 zmm1, ZMMWORD PTR [rdx+3072]
-	vmovdqu32 zmm2, ZMMWORD PTR [rdx+3264]
-	vpternlogd zmm1, zmm2, zmm11, 216
-	vmovdqu32 zmm2, ZMMWORD PTR [rdx+3456]
-	vmovdqu32 zmm3, ZMMWORD PTR [rdx+3648]
-	vpternlogd zmm2, zmm3, zmm11, 216
-	vpternlogd zmm1, zmm2, zmm12, 216
-	vmovdqu32 zmm2, ZMMWORD PTR [rdx+3840]
-	vmovdqu32 zmm3, ZMMWORD PTR [rdx+4032]
-	vpternlogd zmm2, zmm3, zmm11, 216
-	vmovdqu32 zmm3, ZMMWORD PTR [rdx+4224]
-	vmovdqu32 zmm4, ZMMWORD PTR [rdx+4416]
-	vpternlogd zmm3, zmm4, zmm11, 216
-	vpternlogd zmm2, zmm3, zmm12, 216
-	vpternlogd zmm1, zmm2, zmm13, 216
-	vmovdqu32 zmm2, ZMMWORD PTR [rdx+4608]
-	vmovdqu32 zmm3, ZMMWORD PTR [rdx+4800]
-	vpternlogd zmm2, zmm3, zmm11, 216
-	vmovdqu32 zmm3, ZMMWORD PTR [rdx+4992]
-	vmovdqu32 zmm4, ZMMWORD PTR [rdx+5184]
-	vpternlogd zmm3, zmm4, zmm11, 216
-	vpternlogd zmm2, zmm3, zmm12, 216
-	vmovdqu32 zmm3, ZMMWORD PTR [rdx+5376]
-	vmovdqu32 zmm4, ZMMWORD PTR [rdx+5568]
-	vpternlogd zmm3, zmm4, zmm11, 216
-	vmovdqu32 zmm4, ZMMWORD PTR [rdx+5760]
-	vmovdqu32 zmm5, ZMMWORD PTR [rdx+5952]
-	vpternlogd zmm4, zmm5, zmm11, 216
-	vpternlogd zmm3, zmm4, zmm12, 216
-	vpternlogd zmm2, zmm3, zmm13, 216
-	vpternlogd zmm1, zmm2, zmm14, 216
-	vpternlogd zmm0, zmm1, zmm15, 216
 	vmovdqu32 ZMMWORD PTR [r11], zmm0
 	add rdx, 64
 	add r11, 64

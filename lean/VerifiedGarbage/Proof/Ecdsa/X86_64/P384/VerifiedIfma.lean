@@ -3,6 +3,10 @@ module
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64.Ifma
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Comb
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384HComb
+import VerifiedGarbage.Proof.P384.HCombK1
+import VerifiedGarbage.Proof.P384.HComb6
+import VerifiedGarbage.Proof.Ecdsa.X86_64.MulBaseH
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.Verified
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.VerifiedAdx
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
@@ -126,67 +130,200 @@ theorem tm6 {n : Nat} (hn : n = 6) {base : Addr} {s : State} {x : Nat} : tmv Cv 
 
 theorem saved_at : ∀ q ∈ p384x.mulBaseSaved, 1456 ≤ q.2 ∧ q.2 + 8 ≤ 1504 := by decide
 
-theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P384.curve)
-    (hT : CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start) :
-    GMul p384x true mulBaseP384Ifma.inline mbW := by
-  have hc := (p384x_ok hI).toBaseCfgOk
-  refine ⟨fixed_mbW, by decide, fun {hs s₀} hp {s} hS => ?_⟩
-  obtain ⟨hTM, hout⟩ := tbl_of (d := p384d) (by rw [p384x_comb]; rfl) hp hS.rd hS.unch
+/-! ## The signed comb (`p384xs`) -/
+
+open VG.Proof.Fe48.X86_64.P384.HComb (HTab)
+
+theorem p384xs_C : p384xs.C = p384.C := rfl
+theorem p384xs_n : p384xs.n = p384.n := rfl
+
+theorem p384xs_combConsts : p384xs.combConsts = [("VG_P384_HCOMB6", p384sW)] := by
+  have e := p384s_combConsts
+  unfold Cfg.combConsts Cfg.combWords Cfg.R at e ⊢
+  rw [show p384xs.comb = p384s.comb from rfl, show p384xs.gtab = p384s.gtab from rfl, show p384xs.C = p384s.C from rfl,
+    show p384xs.n = p384s.n from rfl]
+  exact e
+
+theorem p384xs_ok (hI : InvSounds) : CfgOk p384xs where
+  n0 := by decide
+  n10 := by decide
+  onG := Proof.P384.onCurve_G
+  p_odd := by decide +kernel
+  n_odd := by decide +kernel
+  p_lt := by decide +kernel
+  n_lt := by decide +kernel
+  p_ge := by decide +kernel
+  n_ge := by decide +kernel
+  p_lt_2n := by decide +kernel
+  minv_p := by decide +kernel
+  red_p := by decide +kernel
+  red_n := by decide +kernel
+  minv_n := by decide +kernel
+  len8 := by decide
+  len_lo := by decide
+  len_hi := by decide
+  n_len := by decide +kernel
+  n_bits := by decide +kernel
+  nbits_le := by decide
+  mask h := absurd h (by decide)
+  sh := by rw [show p384xs.sh = p384.sh from rfl, p384_sh]; decide
+  comb _ h := by cases h
+  inv _ := ⟨by decide, @hI _ _ (by
+    show IsPrime Spec.P384.curve.p
+    rw [show Spec.P384.curve.p =
+      39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319
+      by decide +kernel]
+    exact Proof.P384.prime_39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319),
+    InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_n _ := ⟨@hI _ p384xs.C.n_ne_zero Proof.P384.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
+  window_am3 := fun _ => by unfold AM3; decide +kernel
+  comb_am3 := fun _ h => by cases h
+  am3 := by unfold AM3; decide +kernel
+  even _ := by decide
+
+theorem preXS_of {s : State} (h : signX86_64S.pre s) : Pre p384xs s := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit, hdw⟩ := h
+  refine ⟨by rw [h1, p384xs_combConsts, show p384xs.C.len = 48 from rfl]; simp only [Abi.constRegions_cons,
+    Abi.constRegions_nil, List.cons_append, List.nil_append], h2, h3, h4, h5, h6, h7, h8, h9, h12, h13, ?_⟩
+  rw [TblsHeld, p384xs_combConsts, Abi.constRegions_cons, Abi.constRegions_nil, Sig.forall_mem_const_single]
+  refine ⟨fun c hc => ?_, fit, fun r hr => hdw r ?_⟩
+  · simp only [List.mem_singleton] at hc; subst hc; exact held
+  · rw [h2] at hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+    rcases hr with h | h <;> simp [h]
+
+/-- The signed comb's entries. -/
+def xyS (c e : Nat) : Fin p × Fin p := (Fin.ofNat p (combAt Impl.P384.hcomb6 c e).1, Fin.ofNat p (combAt Impl.P384.hcomb6 c e).2)
+
+theorem hcomb6_shape : Impl.P384.hcomb6.length = 32 ∧ ∀ c < 32, (Impl.P384.hcomb6.getD c []).length = 32 :=
+  Proof.Weierstrass.hamb_shape_of_check Proof.P384.hcomb6Checks
+
+theorem htab_of {base T : Addr} {s : State} (hs : s.syms "VG_P384_HCOMB6" = T) (hp : p % 2 = 1) (hl : p < 2 ^ (64 * 6))
+    (hT : TblMem s T (tcombWords 6 (2 ^ (64 * 6)) p Impl.P384.hcomb6))
+    (hlen : (tcombWords 6 (2 ^ (64 * 6)) p Impl.P384.hcomb6).length = 12288)
+    (hout : ∀ i < (tcombWords 6 (2 ^ (64 * 6)) p Impl.P384.hcomb6).length, ∀ b < 8, 8192 ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
+    HTab base T xyS s := by
+  rw [hlen] at hout
+  refine ⟨hs, by have := hT.rd; rw [hlen] at this; exact this, fun i hi => ?_, fun j hj e he => ?_⟩
+  · have := hout (i / 8) (by omega) (i % 8) (by omega)
+    rw [Offset.add_add, Nat.div_add_mod] at this
+    exact this
+  · have hx : ∀ x, x * 2 ^ (64 * 6) % p < p := fun x => Nat.mod_lt _ (by omega_using [hp])
+    obtain ⟨ex, ey⟩ := tbl_entry hT hcomb6_shape.1 hcomb6_shape.2 hj he (Nat.lt_trans (hx _) hl) (Nat.lt_trans (hx _) hl)
+    rw [tbl_at, show j * (16 * 6 * 32) + 16 * 6 * e = 3072 * j + 96 * e by omega_using []] at ex
+    rw [tbl_at, show j * (16 * 6 * 32) + (16 * 6 * e + 8 * 6) = 3072 * j + 96 * e + 48 by omega_using []] at ey
+    have hR := unitMod_pow_two hp (64 * 6)
+    have hi : rInv * 2 ^ (64 * 6) % p = 1 % p := by decide +kernel
+    have h0 : 0 < p := by omega_using [hp]
+    clear hx hl
+    generalize 2 ^ (64 * 6) = R at ex ey hR hi ⊢
+    exact (mont_xy hR hi h0 ex ey).2
+
+theorem hent_of (hL : Law Spec.P384.curve) : ∀ c < 32, ∀ e < 32,
+    Rep Cv (xyS c e).1 (xyS c e).2 1 (zmul (hVal 6 2 c e) (ptN Cv Proof.P384.hcomb6P)) := fun c hc e he => by
+  rw [(Proof.P384.hcomb6Ok hL).entry c hc e (by decide +revert)]
+  exact rep_affine' hL _ _
+
+theorem fix_ok (hL : Law Spec.P384.curve) : ∀ f ∈ Impl.Fe48.X86_64.P384.HComb.fix,
+    f.1 < p384xs.C.n ∧ f.2.1 < p384xs.C.p ∧ f.2.2 < p384xs.C.p ∧ mul f.1 (G p384xs.C) = ptN p384xs.C f.2 := fun f hf => by
+  simp only [Impl.Fe48.X86_64.P384.HComb.fix, List.mem_cons, List.not_mem_nil, or_false] at hf
+  rcases hf with rfl | rfl
+  · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mulK1 hL⟩
+  · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mulNK1 hL⟩
+
+/-- What `vg_p384_mul_base_ifma` writes: the comb's, the slots of the
+results it sets after it, and where it keeps the callee-saved registers. -/
+abbrev mbWS : List (Nat × Nat) := (1456, 48) :: VG.Proof.Fe48.X86_64.P384.HComb.fW ++ slW p384xs [DX, DY, TX, TY, TZ, RX, RY, RZ]
+
+theorem fixed_mbWS : FixedOk p384xs mbWS := by unfold FixedOk; decide
+
+theorem n6S : p384xs.n = 6 := rfl
+
+theorem saved_atS : ∀ q ∈ p384xs.mulBaseSaved, 1456 ≤ q.2 ∧ q.2 + 8 ≤ 1504 := by decide
+
+theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) :
+    GMul p384xs true mulBaseP384Ifma.inline mbWS := by
+  have hc := (p384xs_ok hI).toBaseCfgOk
+  refine ⟨fixed_mbWS, by decide, fun {hs s₀} hp {s} hS => ?_⟩
+  obtain ⟨hTM, hout⟩ := tbl_of_gtab (d := p384h.d) rfl hp hS.rd hS.unch
   rw [← hS.syms] at hTM hout
   generalize hb : s₀.gpr .r8 = base at *
   have hs := hS.scr
   have hn := hs.nowrap
   have hsz : size = 8192 := rfl
-  show WP isa (.seq (.block (Spill.saveCode .rdi p384x.mulBaseSaved)) (.seq (Impl.Fe48.X86_64.P384.Comb.comb p384x.MP').inline
-    (.block (Spill.restoreCode .rdi p384x.mulBaseSaved)))) s _
-  refine WP.seq (WP.mono_syms (Spill.save_ok .rdi p384x.mulBaseSaved s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
+  show WP isa (.seq (.block (Spill.saveCode .rdi p384xs.mulBaseSaved)) (.seq (Impl.Fe48.X86_64.P384.HComb.comb p384xs.MP').inline
+    (.block (Impl.Fe48.X86_64.P384.HComb.fix.flatMap p384xs.hfixOne ++ Spill.restoreCode .rdi p384xs.mulBaseSaved)))) s _
+  refine WP.seq (WP.mono_syms (Spill.save_ok .rdi p384xs.mulBaseSaved s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
   · rw [hs.rdi]
-    have := saved_at q hq
+    have := saved_atS q hq
     exact ⟨_, hs.wr, Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this])⟩
   rw [hs.rdi] at m₁
   have U₁ : Unch base [(1456, 48)] s.mem s₁.mem := m₁ ▸ saveMem_unch_of _ _ _ _ _ fun q hq => by
-    have := saved_at q hq
+    have := saved_atS q hq
     exact ⟨_, List.mem_singleton_self _, this.1, by dsimp only; omega_using [this], by dsimp only; omega_using []⟩
-  have sv₁ : Spill.Saved s₁.mem base s.gpr p384x.mulBaseSaved := m₁ ▸ Spill.saveMem_saved _ _ _ _ (mulBaseSaved_spill hc (by decide))
+  have sv₁ : Spill.Saved s₁.mem base s.gpr p384xs.mulBaseSaved := m₁ ▸ Spill.saveMem_saved _ _ _ _ (mulBaseSaved_spill hc (by decide))
   have hs₁ : Scr s₁ base size := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
   have F₁ := hS.fixed.unch hc.n10 hn (by unfold FixedOk; decide) U₁
   have hTM₁ := hTM.of_unch (s' := s₁) (by rw [rd₁, wr₁]) U₁ (by decide) hout
-  have hlen : (p384.combWords p384d).length = 42240 := p384W_length
-  rw [words6 rfl rfl p384d] at hlen
-  rw [words6 n6 cp p384d] at hTM₁ hout
-  have hk : wordsVal s₁.mem base 1552 6 = kv p384x s₀ := (U₁.wordsVal (by decide) (by decide)).trans hS.k
-  refine WP.seq (WP.mono_syms (comb_ok ⟨rfl, rfl, rfl⟩ hs₁ (modP_of hc F₁.mp) F₁.zero
-    (tab_of (by rw [sy₁]) (by decide +kernel) (p_lt6 (n := p384x.n) (m := p384x.C.p) rfl rfl hc.p_lt) hTM₁ hlen hout)
-    (fun k' h h' => hyp_of hL hT (p384x_ok hI).am3 h h') hk) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
-  have sv₂ : Spill.Saved s₂.mem base s.gpr p384x.mulBaseSaved := fun q hq => by
-    have := saved_at q hq
-    refine (U₂.word (d := q.2) (fun w hw => ?_) (by omega_using [hn, this])).trans (sv₁ q hq)
-    have ap : 1504 ≤ w.1 ∨ w.1 + w.2 ≤ 1456 := (by decide : ∀ w ∈ fW, 1504 ≤ w.1 ∨ w.1 + w.2 ≤ 1456) w hw
-    omega_using [ap, this]
-  have rdi₂ : s₂.gpr .rdi = base := by rw [K₂.gpr _ (by decide), g₁, hs.rdi]
-  refine WP.mono_syms (Spill.restore_ok .rdi p384x.mulBaseSaved s.gpr s₂ (by decide) (fun q hq => ?_) (by rw [rdi₂]; exact sv₂))
+  have hlen : (tcombWords 6 (2 ^ (64 * 6)) p p384h.d.tbl).length = 12288 := by
+    have e := p384sW_length
+    dsimp only [p384sW] at e
+    rw [words6 (c := p384s) rfl rfl p384h.d] at e
+    exact e
+  rw [words6 (c := p384xs) rfl rfl p384h.d] at hTM₁ hout
+  have hk : wordsVal s₁.mem base 1552 6 = kv p384xs s₀ := (U₁.wordsVal (by decide) (by decide)).trans hS.k
+  have hT6 := Proof.P384.hcomb6Ok hL
+  refine WP.seq (WP.mono_syms (VG.Proof.Fe48.X86_64.P384.HComb.comb_ok ⟨rfl, rfl, rfl⟩ hs₁ (modP_of hc F₁.mp)
+    (htab_of (by rw [sy₁]; rfl) (by decide +kernel) (p_lt6 (n := p384xs.n) (m := p384xs.C.p) rfl rfl hc.p_lt) hTM₁ hlen hout)
+    hL (p384xs_ok hI).am3 hO hT6.onP (fun h => by unfold ptN at h; cases h) hT6.dbl hT6.ord (hent_of hL) hk) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
+  have hs₂ : Scr s₂ base size := hs₁.of_keepRegs K₂ (by decide)
+  have hk₂ : wordsVal s₂.mem base (p384xs.sl K) p384xs.n = kv p384xs s₀ := (U₂.wordsVal (by decide) (by decide)).trans hk
+  rw [WP.block_append_iff]
+  refine WP.mono (hfixes_ok hc hL (Q := 0 < kv p384xs s₀ ∧ kv p384xs s₀ ≠ Impl.Fe48.X86_64.P384.HComb.k1 ∧
+      kv p384xs s₀ ≠ Spec.P384.curve.n - Impl.Fe48.X86_64.P384.HComb.k1) _ (fix_ok hL) hs₂ hk₂ L₂ fun hkn ⟨q0, q1, q2⟩ => by
+    have := R₂ q0 hkn q1 q2
+    rw [← tm6 (s := s₂) n6S, ← tm6 (s := s₂) n6S, ← tm6 (s := s₂) n6S] at this
+    exact this) fun s₃ ⟨K₃, U₃, L₃, R₃⟩ => ?_
+  have U₂₃ : Unch base mbWS s.mem s₃.mem := ((U₁.trans U₂).trans U₃).cover (by decide)
+  have sv₃ : Spill.Saved s₃.mem base s.gpr p384xs.mulBaseSaved := fun q hq => by
+    have := saved_atS q hq
+    refine (U₃.word (d := q.2) (fun w hw => ?_) (by omega_using [hn, this])).trans
+      ((U₂.word (d := q.2) (fun w hw => ?_) (by omega_using [hn, this])).trans (sv₁ q hq))
+    · have ap : 1504 ≤ w.1 ∨ w.1 + w.2 ≤ 1456 := (by decide : ∀ w ∈ slW p384xs [DX, DY, TX, TY, TZ, RX, RY, RZ], 1504 ≤ w.1 ∨ w.1 + w.2 ≤ 1456) w hw
+      omega_using [ap, this]
+    · have ap : 1504 ≤ w.1 ∨ w.1 + w.2 ≤ 1456 := (by decide : ∀ w ∈ VG.Proof.Fe48.X86_64.P384.HComb.fW, 1504 ≤ w.1 ∨ w.1 + w.2 ≤ 1456) w hw
+      omega_using [ap, this]
+  have K₂₃ : KeepRegs (powClob 6) s₁ s₃ := K₂.trans (K₃.mono (by decide))
+  have rdi₃ : s₃.gpr .rdi = base := by rw [K₂₃.gpr _ (by decide), g₁, hs.rdi]
+  refine WP.mono_syms (Spill.restore_ok .rdi p384xs.mulBaseSaved s.gpr s₃ (by decide) (fun q hq => ?_) (by rw [rdi₃]; exact sv₃))
     fun s' ⟨gs, go, ms, rds, wrs⟩ sy' => ?_
-  · rw [rdi₂, K₂.wr, wr₁]
-    have := saved_at q hq
+  · rw [rdi₃, K₂₃.wr, wr₁]
+    have := saved_atS q hq
     exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this])⟩
-  refine ⟨⟨fun r hr => ?_, by rw [rds, K₂.rd, rd₁], by rw [wrs, K₂.wr, wr₁]⟩, by rw [ms]; exact U₁.trans U₂, by rw [ms]; exact M₂, by rw [ms]; exact L₂, fun h h' => ?_⟩
-  · by_cases h : r ∈ p384x.mulBaseSaved.map Prod.fst
+  refine ⟨⟨fun r hr => ?_, by rw [rds, K₂₃.rd, rd₁], by rw [wrs, K₂₃.wr, wr₁]⟩, by rw [ms]; exact U₂₃,
+    by rw [ms]; exact M₂.unch U₃ (by decide) hn, by rw [ms]; exact L₃, fun h h' => ?_⟩
+  · by_cases h : r ∈ p384xs.mulBaseSaved.map Prod.fst
     · exact gs r h
-    · rw [go r h, K₂.gpr r hr, g₁]
-  · have := R₂ h h'
-    rw [← ms, ← tm6 (s := s') n6, ← tm6 (s := s') n6, ← tm6 (s := s') n6] at this
+    · rw [go r h, K₂₃.gpr r hr, g₁]
+  · have := R₃ h' (by
+      by_cases e1 : kv p384xs s₀ = Impl.Fe48.X86_64.P384.HComb.k1
+      · exact .inr ⟨_, List.mem_cons_self .., e1.symm⟩
+      · by_cases e2 : kv p384xs s₀ = Spec.P384.curve.n - Impl.Fe48.X86_64.P384.HComb.k1
+        · exact .inr ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), e2.symm⟩
+        · exact .inl ⟨h, e1, e2⟩)
+    have e (x : Nat) : tmv p384xs.C p384xs.n base s' x = tmv p384xs.C p384xs.n base s₃ x := by unfold tmv; rw [ms]
+    rw [e, e, e]
     exact this
 /-- `InlineOk`, checked once for every theorem that needs it. -/
 theorem sign_inlineOk_ifma : signP384Ifma.InlineOkN 2 = true := by lit_decide
 
-theorem sign_inlineAll_ifma : signP384Ifma.inlineAll = signP p384x mulBaseP384Ifma.inline := by kernel_rfl
+theorem sign_inlineAll_ifma : signP384Ifma.inlineAll = signP p384xs mulBaseP384Ifma.inline := by kernel_rfl
 
-theorem sign_x86_ifma (hL : Law Spec.P384.curve)
-    (hT : CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
+theorem sign_x86_ifma (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
     (hI : InvSounds) (s : State)
-    (hs : signX86_64.pre s) :
-    ∃ t s', Exec isa signP384Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okP (p384x_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hT) (pre_of_x hs)
+    (hs : signX86_64S.pre s) :
+    ∃ t s', Exec isa signP384Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
+  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okP (p384xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hO) (preXS_of hs)
   rw [← sign_inlineAll_ifma] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_ifma
   have hmx : signP384Ifma.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
@@ -211,8 +348,8 @@ theorem sign_x86_ifma (hL : Law Spec.P384.curve)
       · exact hro
       · exact hrs) (by decide)
 
-theorem sign_ct_ifma : ConstantTime isa signX86_64.pre signX86_64.pub signP384Ifma := by
-  refine VG.Taint.constantTime (A := taintSym ["VG_P384_COMB"])
+theorem sign_ct_ifma : ConstantTime isa signX86_64S.pre signX86_64S.pub signP384Ifma := by
+  refine VG.Taint.constantTime (A := taintSym ["VG_P384_HCOMB6"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) ?_ (by taint_decide)
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -225,12 +362,11 @@ theorem sign_ct_ifma : ConstantTime isa signX86_64.pre signX86_64.pub signP384If
       · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
 
 /-- `sign_call_x86` with AVX512_IFMA. -/
-theorem sign_call_x86_ifma (hL : Law Spec.P384.curve)
-    (hT : CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
-    (hI : InvSounds) (s : State) (hs : signX86_64.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
-    ∃ t s', Exec isa signP384Ifma s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
-  ok_of_inlineAll (k := signX86_64) sign_inlineOk_ifma (by decide) (sign_x86_ifma hL hT hI)
-    (fun s b hv u hs hc hp => post_patch s b hv u hs hc hp) s ⟨hs, hc⟩
+theorem sign_call_x86_ifma (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
+    (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
+    ∃ t s', Exec isa signP384Ifma s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
+  ok_of_inlineAll (k := signX86_64S) sign_inlineOk_ifma (by decide) (sign_x86_ifma hL hO hI)
+    (fun s b hv u hs hc hp => post_patchS s b hv u hs hc hp) s ⟨hs, hc⟩
 
 end VG.Proof.Ecdsa.X86_64.P384
 
