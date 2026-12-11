@@ -1,47 +1,46 @@
 module
 
-public import VerifiedGarbage.Impl.Weierstrass.Arm.TCombI
+public import VerifiedGarbage.Impl.Ecdsa.Arm.HCombW
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP512r1.Arm
-public import VerifiedGarbage.Impl.BrainpoolP512r1.CombTable7
+public import VerifiedGarbage.Impl.BrainpoolP512r1.HCombTable
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Impl.EcKey.Arm
 public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
-/-! # brainpoolP512r1's generator by the signed seven-bit comb on 32-bit ARM
+/-! # brainpoolP512r1's generator by Hamburg's signed comb on 32-bit ARM
 
-The comb with the addition inlined (`Impl/Weierstrass/Arm/TCombI.lean`;
-brainpoolP512r1's eight-word coordinates do not fit the point functions')
-with brainpoolP512r1's tables (`Impl/BrainpoolP512r1/CombTable7.lean`, the
-other targets'): 74 windows of seven bits over the ladder's table of the
-scalar's 512 bits. Signing, public-key derivation and verification with it
-in place of the ladder for `[k]G`. -/
+Hamburg's comb with the addition inlined (`Impl/Weierstrass/Arm/TCombHI.lean`,
+`Cfg.hGenW`; brainpoolP512r1's eight-word coordinates do not fit the point
+functions') of `37` combs of `7` teeth `2` bits apart, with brainpoolP512r1's
+tables (`Impl/BrainpoolP512r1/HCombTable.lean`, the other targets'), and
+signing, public-key derivation and verification with it in place of the
+ladder for `[k]G`, from `k` (or `u`) in `K`. -/
 
 @[expose] public section
 namespace VG.Impl.Weierstrass.Arm
 
-/-- The comb, on the signature's layout: the ladder's `R`, `a`, `3b` and
-table of bits, the entry in the ladder's `T`, the sum in its `D`, `-y` in
-`D`'s `x` before it, and zero at `ZERO`; its field multiplications by
-`vg_brainpoolp512r1_mul_mod_p_umaal` if `u`. -/
+/-- The comb, on the signature's layout: the ladder's `R`, `a` and `3b`, the
+entry in its `T`, the sum in its `D`, `-y` in `D`'s `x` before it, and zero
+at `ZERO` (the bits of `B` are in the windows' table); its field
+multiplications by `vg_brainpoolp512r1_mul_mod_p_umaal` if `u`. -/
 def brainpoolp512r1CombWith (u : Bool) : TCombCfg :=
   let c := VG.Impl.Ecdsa.Arm.brainpoolp512r1With u
-  let start := VG.Impl.BrainpoolP512r1.comb7Start
-  { L := c.ladderCfg, F := c.SP, w := 7, J := 74, tsym := "VG_BRAINPOOLP512R1_COMB"
-    start := (c.mont start.1,c.mont start.2)
-    one := c.R%c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO, neg := c.sl VG.Impl.Ecdsa.Arm.DX, u := u
-    qBase := c.sl VG.Impl.Ecdsa.Arm.TX }
+  { L := c.ladderCfg, F := c.SP, w := 7, J := 37, tsym := "VG_BRAINPOOLP512R1_HCOMB"
+    start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO,
+    neg := c.sl VG.Impl.Ecdsa.Arm.DX, u := u, qBase := c.sl VG.Impl.Ecdsa.Arm.TX }
 
 def brainpoolp512r1Comb : TCombCfg := brainpoolp512r1CombWith false
 
 /-- The table's words, in Montgomery's form. -/
 @[irreducible] def brainpoolp512r1CombWords : List (BitVec 64) :=
-  VG.Impl.Weierstrass.tcombWords 8 (2^512) VG.Spec.BrainpoolP512r1.curve.p VG.Impl.BrainpoolP512r1.comb7
+  VG.Impl.Weierstrass.tcombWords 8 (2^512) VG.Spec.BrainpoolP512r1.curve.p VG.Impl.BrainpoolP512r1.hcomb
 
 def brainpoolp512r1CombConsts : List (String × List (BitVec 64)) :=
   [(brainpoolp512r1Comb.tsym,brainpoolp512r1CombWords)]
 
-/-- `R = [k]G` by the comb. -/
-def mulGeneratorBrainpoolP512r1With (u : Bool) : Prog VG.Arm.isa := (brainpoolp512r1CombWith u).combI
+/-- `R = [k]G` by the comb, from `k` in `K`. -/
+def mulGeneratorBrainpoolP512r1With (u : Bool) : Prog VG.Arm.isa :=
+  (VG.Impl.Ecdsa.Arm.brainpoolp512r1With u).hGenW (brainpoolp512r1CombWith u) 2 VG.Impl.Ecdsa.Arm.K
 
 def mulGeneratorBrainpoolP512r1 : Prog VG.Arm.isa := mulGeneratorBrainpoolP512r1With false
 
@@ -66,10 +65,8 @@ def publicKeyBrainpoolP512r1Comb : Prog VG.Arm.isa := publicKeyBrainpoolP512r1Co
 def publicKeyBrainpoolP512r1CombU : Prog VG.Arm.isa := publicKeyBrainpoolP512r1CombWith true
 
 /-- Verification's `[u]G`: `u` is in `K`'s slot, where `vg_brainpoolp512r1_mul` reads it
-(`Verify.Arm.Cfg.scalarAt`), so the table of its bits that the comb reads
-is made from it first. -/
-def verifyGeneratorBrainpoolP512r1With (u : Bool) : Prog VG.Arm.isa :=
-  .seq (Weierstrass.Arm.bits (brainpoolp512r1.sl K) (bitsAt brainpoolp512r1.n 0) (8 * brainpoolp512r1.n)) (Weierstrass.Arm.mulGeneratorBrainpoolP512r1With u)
+(`Verify.Arm.Cfg.scalarAt`), and where the comb reads it. -/
+def verifyGeneratorBrainpoolP512r1With (u : Bool) : Prog VG.Arm.isa := Weierstrass.Arm.mulGeneratorBrainpoolP512r1With u
 
 /-- `vg_ecdsa_brainpoolp512r1_verify`, or with `u` its `_umaal` variant, with `[u₁]G` by the comb. -/
 def verifyBrainpoolP512r1CombWith (u : Bool) : Prog VG.Arm.isa :=

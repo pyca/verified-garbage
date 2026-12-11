@@ -153,18 +153,18 @@ theorem hhorner_ok {v : Nat → Nat} (hv : ∀ i, v i ≤ 1) (st : Nat) {base : 
       Nat.mod_eq_of_lt (by omega_using [hvd] : v d < 2 ^ 8), Nat.mod_eq_of_lt (by omega_using [hvd] : v d < 2 ^ 32)]
     omega_using []
 
-private theorem hidx_fact : ∀ w < 9, 2 ≤ w → ∀ l < 2 ^ (w - 1), ∀ b < 2,
+theorem hidx_fact : ∀ w < 9, 2 ≤ w → ∀ l < 2 ^ (w - 1), ∀ b < 2,
     (BitVec.ofNat 32 l ^^^ (((BitVec.ofNat 8 b).setWidth 32 - BitVec.ofNat 32 1) >>> (33 - w))) +
       BitVec.ofNat 32 1 = BitVec.ofNat 32 ((if b = 1 then l else 2 ^ (w - 1) - 1 - l) + 1) := by
   decide +kernel
 
 /-- Bit `w s c + i + (w - 1) s` of `B` is comb `c`'s top tooth in round `i`. -/
-private theorem top_index (w st c i : Nat) :
+theorem top_index (w st c i : Nat) :
     i + (w - 1) * st + w * st * c = c * w * st + i + (w - 1) * st := by
   rw [mul3 c w st]; omega_using []
 
 /-- Comb `c`'s teeth, for `c < J`, lie in the `w s J` bits. -/
-private theorem teeth_lt {w st c i J : Nat} (hw : 1 ≤ w) (hi : i < st) (hc : c < J) :
+theorem teeth_lt {w st c i J : Nat} (hw : 1 ≤ w) (hi : i < st) (hc : c < J) :
     i + (w - 1) * st + w * st * c < w * st * J ∧ w * st * c + w * st ≤ w * st * J := by
   have e1 : (w - 1) * st + st = w * st := by
     rw [← Nat.add_one_mul, Nat.sub_add_cancel hw]
