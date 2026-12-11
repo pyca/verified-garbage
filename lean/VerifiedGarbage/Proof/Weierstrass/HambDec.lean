@@ -2,6 +2,9 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.Hamburg
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.PowLit
+
+-- separate module: any curve's signed comb whose combs read more bits than `n` has, apart from P-521's
 
 /-!
 # Which multiples of `n` are sums of digits times powers of four
