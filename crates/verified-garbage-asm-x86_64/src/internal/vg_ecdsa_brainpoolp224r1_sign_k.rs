@@ -12,9 +12,9 @@
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_brainpoolp224r1_sign_k() {
     core::arch::naked_asm!(
         r#"call {vg_brainpoolp224r1_setup}
-.base64 "Mds="
+.base64 "SLgwNiwtrqEQSUiJhyAJAABIuNqhdJczghdFSImHKAkAAEi47efz6rxM3uxIiYcwCQAAuKplHxRIiYc4CQAAMcBIiYdACQAATIuHIAkAAEwDhyAEAABMiYcgCQAATIuHKAkAAEwThygEAABMiYcoCQAATIuHMAkAAEwThzAEAABMiYcwCQAATIuHOAkAAEwThzgEAABMiYc4CQAATIuHQAkAAEmD0ABMiYdACQAAMds="
 20:
-.base64 "D7aEHyAEAABIicJIg+IBiJTf4AUAAEiJwkjR6kiD4gGIlN/hBQAASInCSMHqAkiD4gGIlN/iBQAASInCSMHqA0iD4gGIlN/jBQAASInCSMHqBEiD4gGIlN/kBQAASInCSMHqBUiD4gGIlN/lBQAASInCSMHqBkiD4gGIlN/mBQAASInCSMHqB0iD4gGIlN/nBQAASIPDAUiD+yA="
+.base64 "D7aEHyAJAABIicJIg+IBiJTf4AUAAEiJwkjR6kiD4gGIlN/hBQAASInCSMHqAkiD4gGIlN/iBQAASInCSMHqA0iD4gGIlN/jBQAASInCSMHqBEiD4gGIlN/kBQAASInCSMHqBUiD4gGIlN/lBQAASInCSMHqBkiD4gGIlN/mBQAASInCSMHqB0iD4gGIlN/nBQAASIPDAUiD+yg="
 jne 20b
 call {vg_brainpoolp224r1_comb_g}
 call {vg_brainpoolp224r1_inv_mod_p}
