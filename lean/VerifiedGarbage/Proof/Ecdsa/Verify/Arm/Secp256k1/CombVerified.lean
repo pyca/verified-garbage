@@ -35,21 +35,21 @@ open VG VG.Arm VG.Impl.Ecdsa.Arm VG.Impl.Weierstrass.Arm
 open VG.Proof.Secp256k1.Arm in
 /-- A state satisfying the precondition without the tables, which it holds
 in `constMem`: the comb's at `0x100000`, then the setup's constants at
-`0x125000`. -/
+`0x113000`. -/
 def combVerifyBase (um : Bool) : State := {combSatState with
   gpr := fun r => match r with | .r0 => 0x10000 | .r1 => 0x12000 | .r2 => 0x14000 | _ => 0
   mem := constMem ((0x100000 : BitVec 32).setWidth 64) (secp256k1CombWords ++ (secp256k1With um).constTbl)
   rd := [⟨0x10000,65⟩,⟨0x12000,32⟩,⟨0x14000,64⟩]
   wr := [⟨0,8192⟩]
-  syms := fun n => if n = (secp256k1With um).constSym then 0x125000 else 0x100000 }
+  syms := fun n => if n = (secp256k1With um).constSym then 0x113000 else 0x100000 }
 
 /-- `combVerifyBase` with the tables' regions. -/
 abbrev combVerifySat (um : Bool) : State :=
   { combVerifyBase um with rd := (combVerifyBase um).rd ++ constRegs (combVerifyK um) (combVerifyBase um) }
 
 theorem combVerifyBase_regs (um : Bool) :
-    constRegs (combVerifyK um) (combVerifyBase um) = [⟨0x100000, 8 * secp256k1CombWords.length⟩, ⟨0x125000, 8 * (17 * 4)⟩] :=
-  VG.Proof.Ecdsa.Arm.constRegs_two (secp256k1With um) (T := 0x100000) (T₂ := 0x125000) (by cases um <;> decide) (by cases um <;> decide)
+    constRegs (combVerifyK um) (combVerifyBase um) = [⟨0x100000, 8 * secp256k1CombWords.length⟩, ⟨0x113000, 8 * (17 * 4)⟩] :=
+  VG.Proof.Ecdsa.Arm.constRegs_two (secp256k1With um) (T := 0x100000) (T₂ := 0x113000) (by cases um <;> decide) (by cases um <;> decide)
 
 open VG.Proof.Secp256k1.Arm in
 theorem combVerify_sat (um : Bool) : (combVerifySpec um).pre (combVerifySat um) :=
@@ -63,7 +63,7 @@ theorem combVerify_sat (um : Bool) : (combVerifySpec um).pre (combVerifySat um) 
          | rfl
          | decide
          | exact Region.disjoint_of_sep (by decide)))
-    (VG.Proof.Ecdsa.Arm.constsOk_two _ (T := 0x100000) (T₂ := 0x125000) (by cases um <;> decide) (by cases um <;> decide)
+    (VG.Proof.Ecdsa.Arm.constsOk_two _ (T := 0x100000) (T₂ := 0x113000) (by cases um <;> decide) (by cases um <;> decide)
       (by rw [comb_words_length]; decide) rfl (by cases um <;> decide) (by decide) (by decide)
       (by rw [comb_words_length]; cases um <;> decide) (by cases um <;> decide)
       (by rw [comb_words_length]; cases um <;> decide) (by cases um <;> decide))
