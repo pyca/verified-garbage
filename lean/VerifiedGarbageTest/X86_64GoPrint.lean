@@ -83,7 +83,8 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 -- implementation's name, one for the package.
 #guard Go.goName "vg_ecdh_p384_ifma" = "vgECDHP384IFMA"
 #guard Go.goName "vg_ec_p521_public_key_auto" = "vgECP521PublicKeyAuto"
-#guard X86_64Go.arch.featureVar "sse4.1" = "vgX86HasSSE41"
+#guard Go.exportedName "vg_ec_p521_public_key_auto" = "ECP521PublicKeyAuto"
+#guard X86_64Go.arch.featureVar "sse4.1" = "deps.X86HasSSE41"
 
 -- A slice is a Go slice, whose length is named as `vet` names it.
 #guard (Go.paramOf ("digest", .slice false .u8 "digest_len")).toOption ==

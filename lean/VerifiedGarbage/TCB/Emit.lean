@@ -268,7 +268,8 @@ def codeDirs (dir : FilePath) : IO (List String) := do
 
 /-- Writes the Go files `files` (paths relative to `dir`, the Go module's
 directory, and their contents); if `stale`, also deletes every other file
-there that the emitter owns (`Go.owned`) but those of `others`. Or, if
+under its directory of generated packages (`Go.generatedDir`), all of which
+the emitter owns, but those of `others`. Or, if
 `check`, writes nothing and fails if the files on disk differ, or (if `stale`)
 another such file is there. -/
 def syncGo (dir : FilePath) (check : Bool) (files : List (String × String)) (stale : Bool)
@@ -285,11 +286,12 @@ def syncGo (dir : FilePath) (check : Bool) (files : List (String × String)) (st
       if let some parent := path.parent then IO.FS.createDirAll parent
       IO.FS.writeFile path text
       IO.println s!"wrote {path}"
-  -- Any other file of the emitter's names there would be unverified code.
+  -- Any other file there would be unverified code.
   if stale && (← dir.pathExists) then
     let expected := (files.map (·.1) ++ others).map fun (n : String) => (dir / n).normalize
-    for path in ← dir.walkDir do
-      if (← path.isDir) || !Go.owned path || expected.contains path.normalize then continue
+    let root := dir / Go.generatedDir
+    for path in ← (if ← root.pathExists then root.walkDir else pure #[]) do
+      if (← path.isDir) || expected.contains path.normalize then continue
       if check then
         IO.eprintln s!"{path} is not generated from any artifact"
         ok := false
@@ -325,7 +327,7 @@ default `../crates`), deleting any other generated file in the directories of
 generated files of a crate of generated code there (`codeDirs`, and nothing
 else: the rest of those crates, and the other crates, are not the emitter's);
 and those of the Go targets' artifacts `go` (`Go.files`) under the Go module's
-directory, deleting any other file there the emitter owns (`Go.owned`);
+directory, deleting any other file of its generated packages (`Go.generatedDir`);
 or, if `args` starts with `--check`, writes nothing and
 fails if the files on disk differ from what would be generated.
 

@@ -29,34 +29,42 @@ files of a Go package, for each architecture:
   allows it (`useVar`), as Go's own dispatchers do, and as `Rust.dispatcher`
   chooses (`Rust.Group.arms`).
 
-## The generated files import nothing
+## The generated package and the package it imports
 
-The generated files are the same text wherever the package is: in this
-repository's module (`go/`), and in a copy of them in another tree (Go's
-standard library keeps such code in `crypto/internal/fips140/`). What
-differs between the two, where the CPU's features are read from and where
-implementations are registered for tests, is not in them: `vg_<goarch>.go`
-imports no package, and names
+The generated files are a package of their own, alone in its directory
+(`packageDir`: `internal/generated/nistec` under this repository's module,
+`go/`), so that what is generated and what is written by hand are told
+apart by directory. Go code calls its exported names: each function's
+dispatcher (`autoName`: `ECDHP384Auto`), and `CheckMode` (`modeCheck`),
+for the tests.
 
-* `vg<CPU>Has<FEATURE>` (`Arch.featureVar`: `vgX86HasAVX2`), a `bool`, for
-  each CPU feature an implementation requires (`ISA.requires`'s names):
+What differs between this module and a copy of the package in another tree
+(Go's standard library keeps such code in `crypto/internal/fips140/`),
+where the CPU's features are read from and where implementations are
+registered for tests, is not in it. `vg_<goarch>.go` imports one package
+for that, `deps` (`depsImport`, which the other tree writes for itself, and
+whose import path is all that changes in the generated files), and only
+where an implementation requires a CPU feature. It names
+
+* `deps.<CPU>Has<FEATURE>` (`Arch.featureVar`: `deps.X86HasAVX2`), a `bool`,
+  for each CPU feature an implementation requires (`ISA.requires`'s names):
   whether the CPU has it, named as Go's `crypto/internal/fips140deps/cpu`
   names its own (`cpu.X86HasAVX2`);
-* `vgRegister(pkg, name string, available *bool)`, which it calls as Go's
+* `deps.Register(pkg, name string, available *bool)`, which it calls as Go's
   packages call `crypto/internal/impl.Register`, with the package's name,
   once for each implementation a dispatcher chooses by a feature, so that
-  tests can choose each,
+  tests can choose each.
 
-which hand-written files of the package define (`go/nistec/deps.go` and
-`deps_amd64.go` here). A feature they have no variable for fails the
-package's build.
+`deps` is hand-written (`go/internal/deps/` here). A feature it has no
+variable for fails the generated package's build.
 
 ## What the emitter owns
 
-The files it writes are named `vg_*`, and it owns every file of that name
-under the module's directory: it removes any other (with `--check`, fails on
-one), as `Emit.sync` does the crates' `.rs` and `.s` files. Every other
-file is hand-written, and reviewed.
+It owns every file under the directory of generated packages
+(`generatedDir`) of the module's directory: it removes any it does not write
+(with `--check`, fails on one), as `Emit.sync` does the crates' `.rs` and
+`.s` files. Every file elsewhere in the module is hand-written, and
+reviewed.
 
 ## Checks
 
@@ -203,27 +211,45 @@ def goWord (w : String) : String :=
   if goInitialisms.contains w then w.toUpper else w.capitalize
 
 /-- The Go name of the function `n`, in Go's mixed caps: `vg_ecdh_p384_ifma`
-gives `vgECDHP384IFMA`. The stubs, dispatchers and variables of the Go
-package have their functions' names so; the verified functions, file-local
-symbols of the assembly, keep theirs. -/
+gives `vgECDHP384IFMA`. The stubs of the Go package have their functions'
+names so; the verified functions, file-local symbols of the assembly, keep
+theirs. -/
 def goName (n : String) : String :=
   match n.splitOn "_" with
   | [] => n
   | h :: t => h ++ String.join (t.map goWord)
+
+/-- The exported Go name of the function `n`, which other packages call: its
+words after the first (`vg`), in Go's mixed caps. `vg_ecdh_p384_auto` gives
+`ECDHP384Auto`. -/
+def exportedName (n : String) : String :=
+  String.join (((n.splitOn "_").drop 1).map goWord)
 
 /-- A CPU feature's name as Go writes it: its letters and digits, in
 capitals (`AVX512IFMA`, `SSE41` of `sse4.1`). -/
 def featureName (f : String) : String :=
   String.ofList ((f.toList.filter Char.isAlphanum).map Char.toUpper)
 
-/-- The Go package the functions are emitted into: a directory of the
-module, and the package's name. -/
+/-- The Go package the functions are emitted into: its name, and its
+directory's (`packageDir`). -/
 def package : String := "nistec"
 
-/-- The function of the package the generated code registers each
-implementation with, which a hand-written file of the package defines (see
-the module docs). -/
-def registerName : String := "vgRegister"
+/-- The directory of the generated packages, relative to the module's: the
+emitter owns every file under it (`Emit.syncGo`), and nothing there is
+written by hand. -/
+def generatedDir : String := "internal/generated"
+
+/-- The directory of the generated package, relative to the module's. -/
+def packageDir : String := s!"{generatedDir}/{package}"
+
+/-- The import path of the hand-written package the generated code reads
+the CPU's features from and registers its implementations with (see the
+module docs), which it names `deps`. -/
+def depsImport : String := "github.com/pyca/verified-garbage/go/internal/deps"
+
+/-- The function of `deps` the generated code registers each implementation
+with. -/
+def registerName : String := "deps.Register"
 
 /-! ## Architectures -/
 
@@ -267,11 +293,10 @@ structure Arch where
 
 variable (A : Arch)
 
-/-- The variable of the package that says whether the CPU has the feature
-`f` (`ISA.requires`'s names), which a hand-written file of the package
-defines (see the module docs): `vgX86HasAVX512IFMA`, as Go's
-`cpu.X86HasAVX512IFMA`. -/
-def Arch.featureVar (f : String) : String := s!"vg{A.cpu}Has{featureName f}"
+/-- The variable of `deps` that says whether the CPU has the feature `f`
+(`ISA.requires`'s names; see the module docs): `deps.X86HasAVX512IFMA`, as
+Go's `cpu.X86HasAVX512IFMA`. -/
+def Arch.featureVar (f : String) : String := s!"deps.{A.cpu}Has{featureName f}"
 
 /-- Whether the stubs have the result `ok` (see "Who sets the mode"). -/
 def Arch.hasOk : Bool := A.mode = .stub
@@ -421,11 +446,11 @@ def Arch.stubDecl (s : Stub) : String :=
 
 /-- The name of the function the dispatchers call with their stub's `ok`,
 which panics unless it is true (`modeCheck`). -/
-def modeCheckName : String := "vgCheckMode"
+def modeCheckName : String := "CheckMode"
 
 /-- That function, once in the package, where the stubs have `ok`: a stub's
 `ok` is false only if the mode is not one Go code leaves it in, so only a
-test that calls it with false reaches its panic. -/
+test that calls it with false reaches its panic, for which it is exported. -/
 def Arch.modeCheck : String :=
   String.join ((wrapLine 80 "// " "// " s!"{modeCheckName} panics unless ok: a stub returns ok \
     false only if {A.modeDoc} (see each stub's documentation).").map (· ++ "\n")) ++
@@ -436,7 +461,7 @@ def Arch.modeCheck : String :=
 
 /-- The Go name of the dispatcher of the function whose base is `b`
 (`Rust.dispatcher`'s `<name>_auto`). -/
-def autoName (b : EmitArtifact) : String := goName s!"{b.name}_auto"
+def autoName (b : EmitArtifact) : String := exportedName s!"{b.name}_auto"
 
 /-- The words that name `a`, an implementation of the function whose base
 is `b`: its suffix's (`ifma` of `vg_ecdh_p384_ifma`), or its name's. -/
@@ -573,11 +598,12 @@ def Arch.files (as : List (Artifact A.target.toTarget)) :
     String.join (tables.map fun (n, ws) => tableData n ws) ++
     String.join (fns.map fun (n, ls) => A.localFunction n ls) ++
     String.join (stubs.map A.stubText)
+  let useVars := A.useVars dispatched
   let go := header ++ "\n//go:build !purego\n\npackage " ++ package ++ "\n" ++
-    A.useVars dispatched ++
+    (if useVars.isEmpty then "" else s!"\nimport \"{depsImport}\"\n") ++ useVars ++
     String.join (stubs.map A.stubDecl) ++ String.join dispatchers ++
     (if A.hasOk && !dispatchers.isEmpty then "\n" ++ A.modeCheck else "")
-  return [(s!"{package}/vg_{A.goarch}.s", asm), (s!"{package}/vg_{A.goarch}.go", go)]
+  return [(s!"{packageDir}/vg_{A.goarch}.s", asm), (s!"{packageDir}/vg_{A.goarch}.go", go)]
 
 /-- The generated files of the Go targets `all`, each architecture's
 (`Arch.files`, of the artifacts of all its registration modules); an error
@@ -587,10 +613,5 @@ def files (all : List Artifacts) : Except String (List (String × String)) := do
   if let some a := archs.find? fun a => (archs.filter (· == a)).length > 1 then
     throw s!"two Go targets are of the architecture {a}"
   return (← all.mapM fun g => g.arch.files (g.arts.flatMap (·.2))).flatten
-
-/-- Whether the emitter owns the file `p`: one named `vg_*` (see "What the
-emitter owns"). -/
-def owned (p : System.FilePath) : Bool :=
-  (p.fileName.getD "").startsWith "vg_"
 
 end VG.Go

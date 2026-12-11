@@ -131,8 +131,8 @@ def args (as : List String) : Option (Bool × Option String × String × String)
 #guard args ["a", "b", "c"] == none
 
 -- What a part emitted, as `finish` reads it.
-#guard (readParts [partLines [("x86_64", "c")] ["nistec/vg_amd64.s"], partLines [] []]).toOption ==
-  some ([[("x86_64", "c")], []], ["nistec/vg_amd64.s"])
+#guard (readParts [partLines [("x86_64", "c")] ["internal/generated/nistec/vg_amd64.s"], partLines [] []]).toOption ==
+  some ([[("x86_64", "c")], []], ["internal/generated/nistec/vg_amd64.s"])
 #guard (readParts ["x86_64\tc\n"]).toOption.isNone
 
 -- A target whose artifacts two parts emitted.
