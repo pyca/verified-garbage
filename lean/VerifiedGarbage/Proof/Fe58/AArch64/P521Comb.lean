@@ -822,7 +822,7 @@ theorem point_ok (H : Crv C) {m : M} (cx : Cx b m) (hT : ∀ j < 38, Tn 9216 b m
   have f1 : Kv ptR (.v24 :: spV) dgW n m2 := (k1.mono' (rs' := ptR) (fun _ h => .tail _ h) fun _ h => h).trans k2 (by decide) (by decide) fun _ h => absurd h id
   have f2 : Kv ptR (.v24 :: spV) dgW n m4 := (f1.trans k3 (by decide) (fun _ h => .tail _ (.tail _ h)) fun _ h => absurd h id).trans (k4.kv []) (by decide) (by simp) fun _ h => absurd h id
   have w4 (j : Nat) : m4.w j = m1.w j := (k4.w _ id).trans ((k3.w _ id).trans (k2.w _ id))
-  refine T.mono (T.env' (finish_ok H (d := S % 256) (τ := τ) ((cx.kp k0 (by decide)).kv f2 (by decide) (by decide)) hd ((w4 _).trans w1) fun i hi => ?_)) fun m5 ⟨r, e5⟩ =>
+  refine T.mono (T.env' (finish_ok H (d := S % 256) (τ := τ) ((cx.kp k0 (by decide)).kv f2 (by decide)) hd ((w4 _).trans w1) fun i hi => ?_)) fun m5 ⟨r, e5⟩ =>
     ⟨(r.kp.g _ (by decide)).trans g4, r.bd, ?_, ?_, (r.kp.w _ (by omega)).trans ((w4 _).trans w1),
     (wnum_congr fun i _ => congrArg BitVec.toNat ((r.kp.w _ (by omega)).trans (w4 _))).trans s1, e5.trans (e4.trans en), ?_⟩
   · rw [k4.v, hx, e4, ← e3]; exact S3.q i hi
@@ -920,7 +920,7 @@ theorem body_ok (H : Crv C) {kmax S k o : Nat} {xy : Nat → Nat → Fe C × Fe 
   have e4 : m4.e = m3.e := by rw [← hm]; rfl
   clear hm
   refine T.app (T.mono (T.env' (index_ok hd b4)) fun m5 ⟨⟨b5, k5⟩, e5⟩ => ?_)
-  have c5 := (c3.kp k4 (by decide)).kp k5 (by decide) (by decide)
+  have c5 := (c3.kp k4 (by decide)).kp k5 (by decide)
   refine T.app (T.mono (T.env' (zero_ok c5.x0 (mag_le hd) b5)) fun m6 ⟨⟨z6, k6⟩, e6⟩ => ?_)
   have c6 := c5.kp k6 (by decide)
   have e6' : m6.e = m2.e := e6.trans (e5.trans (e4.trans e3))
@@ -1027,7 +1027,7 @@ theorem pass_ok (H : Crv C) {kmax S k o : Nat} {xy : Nat → Nat → Fe C × Fe 
   · simp only [ex, ix_at (b := b) (m := n) (n := .x0) (u := 0) (o := 1664) (x0_at cn.x0) 208 rfl (by decide), Option.map_some, hn1]
   have k1 : Kp [] (fun j => j = 208) n n1 := by rw [← hn1]; exact ⟨fun _ _ => rfl, rfl, fun i hi => ite_eq_right hi⟩
   have w1 : n1.w 208 = n.g .x30 := by rw [← hn1]; simp only [M.put, ite_true]
-  have c1 := cn.kp k1 (by decide) (by decide)
+  have c1 := cn.kp k1 (by decide)
   have vn1 : n1.v = m.v := k1.v.trans vn
   have ln1 : n1.ln 0 = BitVec.ofNat 64 39 := by unfold M.ln; rw [vn1]; exact l0
   have en1 : n1.e = m.e := by rw [← hn1]; exact en
@@ -1045,7 +1045,7 @@ theorem pass_ok (H : Crv C) {kmax S k o : Nat} {xy : Nat → Nat → Fe C × Fe 
   have e3 : m3.e = m2.e := by rw [← hm]; rfl
   clear hm
   refine T.app (T.mono (T.env' (index_ok hd b3)) fun m4 ⟨⟨b4, k4⟩, e4⟩ => ?_)
-  have c4 := (c2.kp k3 (by decide)).kp k4 (by decide) (by decide)
+  have c4 := (c2.kp k3 (by decide)).kp k4 (by decide)
   refine T.app (T.mono (T.env' (zero_ok c4.x0 (mag_le hd) b4)) fun m5 ⟨⟨z5, k5⟩, e5⟩ => ?_)
   have c5 := c4.kp k5 (by decide)
   have v5 : m5.v .v30 = n1.v .v30 := (congrFun k5.v _).trans ((congrFun k4.v _).trans ((congrFun k3.v _).trans (p2.kp.v _ (by decide))))
@@ -1121,7 +1121,7 @@ theorem dbl7_ok (H : Crv C) {V : Prop} (hG : V → onCurve C (G C) = true) {a : 
       · exact hB.lt 3 (by decide) i hi
     have d := dblZ_ev (ev C.p m') hB.x hB.y hB.zz hB.zzz
     have l3 : m3.ln 0 = BitVec.ofNat 64 (j + 1) := (congrArg (BitVec.extractLsb' (64 * 0) 64) (congrFun k3.v _)).trans l0
-    refine T.mono (T.env' (next_ok m3 l3 (by omega))) fun m4 ⟨⟨o0, o1, oz, k4⟩, e4⟩ => ⟨⟨by omega, (c.kp k3 (by decide)).kv k4 (by decide) (by decide), o0,
+    refine T.mono (T.env' (next_ok m3 l3 (by omega))) fun m4 ⟨⟨o0, o1, oz, k4⟩, e4⟩ => ⟨⟨by omega, (c.kp k3 (by decide)).kv k4 (by decide), o0,
       o1.trans ((congrArg (BitVec.extractLsb' (64 * 1) 64) (congrFun k3.v _)).trans l1), e4.trans (e3.trans e), ⟨B.dbl, ?_, fun v => ?_⟩, ?_⟩, oz⟩
     · have s4 (n : Nat) : Sm m4 n m3 n := fun i _ => k4.w _ id
       have o (n : Nat) (hn : n ∈ [4, 5, 6, 7]) : n ∈ outV [4, 5, 6, 7] dblZ := by revert n; decide
@@ -1366,11 +1366,11 @@ theorem mult_ok (H : Crv C) {kmax : Nat} {xy : Nat → Nat → Fe C × Fe C} (hH
     rw [← hm]
     exact ⟨fun r hr => (ite_eq_right fun e => hr (by rw [e]; decide)).trans (ite_eq_right fun e => hr (by rw [e]; decide)), rfl, fun _ _ => rfl⟩
   clear hm
-  have yX7 := yX6.kp jX7 (by decide) (by decide)
+  have yX7 := yX6.kp jX7 (by decide)
   have zX7 (n : Nat) : Sm qX7 n qX6 n := fun i _ => jX7.w _ id
   have hX7 : ∀ i < 9, qX7.sl 14 i < 2 ^ 59 := ((zX7 14).trans zX6).lt (hA.lt 1 (by decide))
   refine T.mono (neg_ok H yX7.x0 (by omega) dX7 hX7) fun qX8 ⟨hX8, rX8, jX8⟩ => ?_
-  have yX8 := yX7.kp jX8 (by decide) (by decide)
+  have yX8 := yX7.kp jX8 (by decide)
   have zX8 (n : Nat) (h : n < 14) : Sm qX8 n m17 n := (jX8.sm (by simp only [slW]; omega)).trans ((zX7 n).trans (jX6.sm (by simp only [slW]; omega)))
   rw [((zX7 14).trans zX6).ev, hA.y] at rX8
   refine T.seq (T.mono (steps_ev H.z rfl proj (V := [4, 6, 7, 14]) yX8.x0 (fun n hn => ?_) (by decide)) fun qX9 ⟨dX9, rX9, jX9⟩ => ?_)
@@ -1380,15 +1380,15 @@ theorem mult_ok (H : Crv C) {kmax : Nat} {xy : Nat → Nat → Fe C × Fe C} (hH
     · exact (zX8 6 (by decide)).lt (hA.lt 2 (by decide))
     · exact (zX8 7 (by decide)).lt (hA.lt 3 (by decide))
     · exact hX8
-  have yX9 := yX8.kp jX9 (by decide) (by decide)
+  have yX9 := yX8.kp jX9 (by decide)
   have o1 : Fin.ofNat C.p 1 = 1 := rfl
   have e4 : ev C.p qX8 4 = A.X := (zX8 4 (by decide)).ev.trans hA.x
   have rX6 : ev C.p qX8 6 = A.Z * A.Z := (zX8 6 (by decide)).ev.trans hA.zz
   have rX7 : ev C.p qX8 7 = A.Z * A.Z * A.Z := (zX8 7 (by decide)).ev.trans hA.zzz
   refine T.app (T.mono (words_ok yX9.x0 (n := 8) (o := 22) (by decide) (by decide)) fun qX10 ⟨zX10, jX10⟩ => ?_)
-  have yX10 := yX9.kp jX10 (by decide) (by decide)
+  have yX10 := yX9.kp jX10 (by decide)
   refine T.app (T.mono (words_ok yX10.x0 (n := 9) (o := 24) (by decide) (by decide)) fun qX11 ⟨zX11, jX11⟩ => ?_)
-  have yX11 := yX10.kp jX11 (by decide) (by decide)
+  have yX11 := yX10.kp jX11 (by decide)
   refine T.mono (words_ok yX11.x0 (n := 10) (o := 26) (by decide) (by decide)) fun qX12 ⟨zX12, jX12⟩ => ?_
   have uX10 : Sm qX10 9 qX9 9 := jX10.sm fun i hi => by omega
   have uX11 : Sm qX11 10 qX9 10 := (jX11.sm fun i hi => by omega).trans (jX10.sm fun i hi => by omega)
@@ -1424,11 +1424,11 @@ theorem mult_ok (H : Crv C) {kmax : Nat} {xy : Nat → Nat → Fe C × Fe C} (hH
         grind
       · simp only [h, show ¬ 8 ≤ 8 * (K % 2) by omega, ite_false]
         grind
-  · have f1 := ((Kv.refl muR bdV muW m).trans (k1.kv []) (by decide) (by simp) fun _ h => absurd h id).trans (k2.kv []) (fun _ h => .tail _ h) (by simp) (by omega)
-    have f1' := ((((f1.trans f12 (fun _ h => h) (fun _ h => h) (by omega)).trans F13 (fun _ h => .tail _ h) (fun _ h => h) (by omega)).trans k14 (fun _ h => .tail _ h) (by decide) (by omega)).trans
+  · have f1 := ((Kv.refl muR bdV muW m).trans (k1.kv []) (by decide) (by simp) fun _ h => absurd h id).trans (k2.kv []) (fun _ h => h) (by simp) (by omega)
+    have f1' := ((((f1.trans f12 (fun _ h => h) (fun _ h => h) (by omega)).trans F13 (fun _ h => h) (fun _ h => h) (by omega)).trans k14 (fun _ h => h) (by decide) (by omega)).trans
       (k15.kv []) (by decide) (by simp) fun j hj => by simp only [slW] at hj; omega).trans k16 (by decide) (by decide) fun _ h => absurd h id
-    have f2 := ((f1'.trans F17 (fun _ h => .tail _ h) (fun _ h => h) (by omega)).trans (jX6.kv []) (by decide) (by simp) fun j hj => by simp only [slW] at hj; omega).trans (jX7.kv []) (by decide) (by simp) fun _ h => absurd h id
-    have f3 := ((f2.trans (jX8.kv []) (by decide) (by simp) fun j hj => by simp only [slW] at hj; omega).trans (jX9.kv []) (fun _ h => .tail _ h) (by simp) (by omega)).trans (jX10.kv []) (by decide) (by simp) (by omega)
+    have f2 := ((f1'.trans F17 (fun _ h => h) (fun _ h => h) (by omega)).trans (jX6.kv []) (by decide) (by simp) fun j hj => by simp only [slW] at hj; omega).trans (jX7.kv []) (by decide) (by simp) fun _ h => absurd h id
+    have f3 := ((f2.trans (jX8.kv []) (by decide) (by simp) fun j hj => by simp only [slW] at hj; omega).trans (jX9.kv []) (fun _ h => h) (by simp) (by omega)).trans (jX10.kv []) (by decide) (by simp) (by omega)
     exact (f3.trans (jX11.kv []) (by decide) (by simp) (by omega)).trans (jX12.kv []) (by decide) (by simp) (by omega)
 
 
