@@ -32,10 +32,8 @@ What the signed combs of `Impl/Ecdsa/RISCV64/Comb.lean` (Hamburg's,
   address; `scanWord_ok` puts the two halves of a table's 64 entries together,
   by bit 5.
 
-* The window and the masks: bit `i` of the funnel shift of the two words
-  holding a window is bit `r + i` of the first, or `r + i - 64` of the second
-  (`funnel_bit`, `window_bits`), and the masks of the bits of the entry's
-  number are those of `t2`'s (`masks_ok`).
+* The masks of the bits of the entry's number are those of `t2`'s
+  (`masks_ok`).
 -/
 
 @[expose] public section
@@ -236,14 +234,13 @@ theorem scanWord_ok {s : State} {base : Addr} (hw : WsReg s base) {q t : Nat} (h
 
 end
 
-/-! ## The window, the digit and the masks -/
+/-! ## The masks -/
 
 section
 
 open VG VG.RISCV64 VG.RISCV64.Steps VG.Impl.Ecdsa.RISCV64.Comb VG.Proof.Mont VG.Impl.Ecdsa.RISCV64
 open VG.Proof.Weierstrass.RISCV64 (maskOf WsReg sd_ws ld_ws testBit_wordsVal wp_srlReg)
 open VG.Proof.X25519.RISCV64 (Rest)
-open VG.Proof.Weierstrass (combWin magH)
 
 section
 variable {is : List Instr} {s : State} {Q : State → Prop}
@@ -259,52 +256,6 @@ theorem wp_xori {d n : Reg} {imm : Int} (h : imm12 imm)
   WP.cons (exec_logicImm h) (k _ (Upd.write _ _ _))
 
 end
-
-/-- A bit of the funnel shift of `a` and `b` by `r`. -/
-theorem funnel_bit (a b : BitVec 64) {r i : Nat} (hr : r < 64) (hi : i < 7) :
-    ((a >>> r) ||| ((b <<< 1) <<< (63 - r))).getLsbD i =
-      if r + i < 64 then a.getLsbD (r + i) else b.getLsbD (r + i - 64) := by
-  rw [BitVec.getLsbD_or, BitVec.getLsbD_ushiftRight, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_shiftLeft]
-  obtain i64 : i < 64 := by omega_using [hi]
-  by_cases h : r + i < 64
-  · have e1 : i - (63 - r) < 1 := by omega_using [h]
-    obtain e0 : ¬ 64 ≤ i + r := by omega_using [h]
-    simp [e0, e1, Nat.add_comm r i]
-  · have e2 : ¬ i - (63 - r) < 1 := by omega_using [hr, h]
-    obtain e3 : ¬ i < 63 - r := by omega_using [h]
-    obtain e5 : i - (63 - r) < 64 := by omega_using [hi]
-    simp [h, e2, e3, e5, i64, BitVec.getLsbD_of_ge a (r + i) (by omega_using [h]),
-      show i - (63 - r) - 1 = r + i - 64 by omega_using [hr]]
-
-/-- The window's value from the bits of the five words at `KC`. -/
-theorem window_bits {K : Nat} {a b : BitVec 64} {j : Nat}
-    (hbit : ∀ i < 7, K.testBit (7 * j + i) =
-      if 7 * j % 64 + i < 64 then a.getLsbD (7 * j % 64 + i) else b.getLsbD (7 * j % 64 + i - 64)) :
-    ((a >>> (7 * j % 64)) ||| ((b <<< 1) <<< (63 - 7 * j % 64))) &&& BitVec.ofInt 64 127 =
-      BitVec.ofNat 64 (combWin 7 K j) := by
-  apply BitVec.eq_of_getLsbD_eq
-  intro i hi
-  rw [BitVec.getLsbD_and, BitVec.getLsbD_ofNat, combWin, Nat.testBit_mod_two_pow, Nat.testBit_div_two_pow,
-    show (BitVec.ofInt 64 127) = BitVec.ofNat 64 (2 ^ 7 - 1) from rfl, BitVec.getLsbD_ofNat,
-    Nat.testBit_two_pow_sub_one]
-  by_cases h7 : i < 7
-  · rw [funnel_bit a b (by omega_using []) h7, ← hbit i h7, Nat.add_comm i]
-    simp [h7, hi]
-  · simp [h7]
-
-/-! ## The digit and the masks -/
-
-/-- From the window `v`: the digit's sign's mask, the mask of its magnitude
-being zero, and the entry's number, its magnitude less one. -/
-theorem digit_facts : ∀ v < 128,
-    (BitVec.ofNat 64 v - BitVec.ofNat 64 64).sshiftRight 63 = maskOf (decide (v < 64)) ∧
-    ((((BitVec.ofNat 64 v - BitVec.ofNat 64 64) ^^^ (BitVec.ofNat 64 v - BitVec.ofNat 64 64).sshiftRight 63) -
-      (BitVec.ofNat 64 v - BitVec.ofNat 64 64).sshiftRight 63) - BitVec.ofNat 64 1).sshiftRight 63 =
-      maskOf (decide (magH 64 v = 0)) ∧
-    (magH 64 v ≠ 0 → ((((BitVec.ofNat 64 v - BitVec.ofNat 64 64) ^^^
-      (BitVec.ofNat 64 v - BitVec.ofNat 64 64).sshiftRight 63) -
-      (BitVec.ofNat 64 v - BitVec.ofNat 64 64).sshiftRight 63) - BitVec.ofNat 64 1).toNat = magH 64 v - 1) := by
-  decide
 
 /-- The mask of bit `c` of `x`: bit `c` shifted to the top, arithmetically down. -/
 theorem mask_bit (x : BitVec 64) {c : Nat} (hc : c < 64) :

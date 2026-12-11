@@ -13,7 +13,8 @@ public import VerifiedGarbage.Impl.Weierstrass.CombForm
 
 `vg_<curve>_mul_g(ws)`: `R = [k]G` for the scalar `k` at `K`'s slot, on the
 layout of `Impl/Ecdsa/RISCV64.lean`, by Hamburg's signed comb (`CombH`,
-below) for P-224, P-256, P-384, secp256k1 and brainpoolP224r1/P256r1.
+below) for P-224, P-256, P-384, secp256k1 and brainpoolP224r1/P256r1, and
+in limbs for P-521 (`Impl/Ecdsa/RISCV64/CombU.lean`).
 
 This first part is what its entries' selection shares with P-521's comb
 (`Impl/Ecdsa/RISCV64/CombU.lean`) and the joint tables: each quadword of an
@@ -21,9 +22,8 @@ entry selected from a table's 64 entries (`scanWord`) without a secret
 address, by a tree of selections `a XOR ((a XOR b) AND m)` (`pick`) by the
 masks of the entry's number's bits (`maskOfBit`, `maskReg`), every load an
 aligned `ld` (the table's address is a multiple of 64, `Abi.withConsts`) at
-an offset below 2048; the negation of `y` by the digit's sign's mask
-(`negate`); and the seven-bit window of the copy of `k` (`window`), which
-P-521's comb takes.
+an offset below 2048; and the negation of `y` by the digit's sign's mask
+(`negate`).
 
 The function takes the table's address first (`lla`), and keeps it in `s4`,
 which its callers do not use (the taint analysis takes a register restored
@@ -95,16 +95,6 @@ def scanWord (q : Nat) : List Instr :=
       addAt .a7 .a0 (48 * eb c) ++ tree .a7 (eb c) 4 (8 * q) treeRegs.tail.tail ++
       pick .t1 .t2 (maskReg 4) ++ pick .t0 .t1 (maskReg 5) ++ sdAt .t0 wb (c.sl DX + 8 * q)
 
-/-- The window `k_j` into `t2`, for `j` in `s1`: the funnel shift of the
-words `7j >>> 6` and the next of the copy of `k`, by `7j mod 64`. -/
-def window : List Instr :=
-  [.shift .sll .d .t0 ctr 3, .sub .t0 .t0 ctr,
-   .shift .srl .d .t1 .t0 6, .shift .sll .d .t1 .t1 3, .add .t1 .t1 wb] ++
-  ldAt .t2 .t1 (c.sl KC) ++ ldAt .t3 .t1 (c.sl KC + 8) ++
-  [.shiftReg .srl .d .t2 .t2 .t0, .logicImm .xor .t4 .t0 63,
-   .shift .sll .d .t3 .t3 1, .shiftReg .sll .d .t3 .t3 .t4,
-   .logic .or .t2 .t2 .t3, .logicImm .and .t2 .t2 127]
-
 /-- The mask of bit `b` of `t2` into `maskReg b`. -/
 def maskOfBit (b : Nat) : List Instr :=
   [.shift .sll .d (maskReg b) .t2 (63 - b), .shift .sra .d (maskReg b) (maskReg b) 63]
@@ -139,8 +129,7 @@ counter `s1 = j` from `2 nc` down to 1, a step:
 1. for `j = nc`, between the rounds, `R = 2 R` (`D = R`, then `R + D`);
 2. `s1 -= 1`, and for `q = s1`, the round `i = [q ≥ nc]` and the comb
    `c = q - nc i` (`t5`), the window of `B` from bit `p = 14 c + i`
-   (`window`: the funnel shift of the two words holding it, as
-   `Comb.Cfg.window`'s), its six low teeth by Horner's rule (`horner`), the top
+   (`window`: the funnel shift of the two words holding it), its six low teeth by Horner's rule (`horner`), the top
    tooth's mask `σ` (all ones for a clear top tooth) to `PT`'s slot, and the
    entry's number, the low teeth or their complement in six bits;
 3. the entry of row `c` to `D`, without a secret address (`maskOfBit`

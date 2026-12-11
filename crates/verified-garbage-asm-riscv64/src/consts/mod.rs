@@ -51,8 +51,8 @@ mod vg_p384_hcomb;
 pub use vg_p384_hcomb::VG_P384_HCOMB;
 
 #[rustfmt::skip]
-mod vg_p521_comb;
-pub use vg_p521_comb::VG_P521_COMB;
+mod vg_p521_hcomb;
+pub use vg_p521_hcomb::VG_P521_HCOMB;
 
 #[rustfmt::skip]
 mod vg_rsa_keygen_trial32;

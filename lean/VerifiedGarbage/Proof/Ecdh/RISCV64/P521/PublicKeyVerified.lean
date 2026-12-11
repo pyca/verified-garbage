@@ -100,8 +100,8 @@ def pkit : PkKit where
   GT := VG.Proof.Ecdsa.RISCV64.P521.Comb.TabAt
   gt_start := fun hk hw => VG.Proof.Ecdsa.RISCV64.P521.Comb.tabAt_of_consts hk hw
   gt_frame := fun hk h sy rd F => h.of_frame sy rd F (VG.Proof.Ecdsa.RISCV64.P521.Comb.tab_wr_of_consts hk)
-  tailG_ok := fun hL _ _ hw h3 a1 a2 a3 a4 a5 a6 a7 a8 hx hy _ hT =>
-    VG.Proof.Ecdsa.RISCV64.P521.Comb.tailG_ok hL hw h3 ⟨a1, a2, a3, a4, a5, a6, a7, a8⟩ hx hy hT
+  tailG_ok := fun hL _ _ hw h3 a1 a2 a3 a4 a5 a6 a7 a8 hx hy hbp hT =>
+    VG.Proof.Ecdsa.RISCV64.P521.Comb.tailG_ok hL hw h3 ⟨a1, a2, a3, a4, a5, a6, a7, a8⟩ hx hy hbp hT
 
 /-- `pointOut`: `04 ‖ x ‖ y` from the slots `xo` and `yo` (or zeros, by the
 mask `a7`, which the flag holds) to `out`, the flag's low bit to `a0`, and
@@ -206,7 +206,7 @@ theorem pkRV_implies : pkRV.Implies (Spec.EcKey.P521.inst.publicKeyContract RISC
 
 /-- A state satisfying the precondition with the table. -/
 def pkSatC : State :=
-  { pkSat with mem := VG.Proof.Ecdsa.RISCV64.P521.Comb.combSatMem, rd := pkSat.rd ++ [⟨0x100000, 764928⟩], syms := fun _ => 0x100000 }
+  { pkSat with mem := VG.Proof.Ecdsa.RISCV64.P521.Comb.combSatMem, rd := pkSat.rd ++ [⟨0x100000, 350208⟩], syms := fun _ => 0x100000 }
 
 theorem pk_sat : (Spec.EcKey.P521.inst.publicKeyContract
     (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts)).pre pkSatC := by
