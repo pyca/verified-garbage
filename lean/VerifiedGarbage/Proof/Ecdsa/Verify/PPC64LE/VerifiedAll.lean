@@ -224,7 +224,7 @@ theorem pts_okU (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {E : Nat}
       tbl_unch O₅.unch h7 (j := 1) (by decide) ht (tbl_apart_tbl (by decide) ht),
       tbl_unch U₄ h7 (j := 1) (by decide) ht (tbl_apart_slW h7 (by decide) 1 t),
       tbl_unch U₃ h7 (j := 1) (by decide) ht
-        (apart_append (tbl_apart_ladWp h3 h7 _ _ _ _) (tbl_apart_genX h7 (by decide) ht)),
+        (apart_append (tbl_apart_ladWp h3 h7 _ _ _ _) (tbl_apart_genX h7 (by decide) (by decide) ht)),
       tbl_unch O₂.unch h7 (j := 1) (by decide) ht (tbl_apart_slW (c := c) (l := [EM]) h7 (by decide) 1 t),
       tbl_unch O₁.unch h7 (j := 1) (by decide) ht (tbl_apart_tbl (by decide) ht)]
     exact hM.t₁ t ht

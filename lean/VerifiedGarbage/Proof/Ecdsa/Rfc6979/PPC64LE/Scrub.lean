@@ -253,7 +253,7 @@ theorem brainpoolp384r1Sign_scrubbed (hL : Law Spec.BrainpoolP384r1.curve) (hv :
 /-- `vg_ecdsa_brainpoolp512r1_sign` as emitted (`Impl.Ecdsa.Rfc6979.PPC64LE.Fn.brainpoolp512r1`), with the
 HMAC implementations of `HmacTable.PPC64LE.vars`, meets its contract in constant
 time and returns without secret residue. -/
-theorem brainpoolp512r1Sign_scrubbed (hL : Law Spec.BrainpoolP512r1.curve) (hv : OK vars ∧ "VG_BRAINPOOLP512R1_COMB" ∉ names vars ∧
+theorem brainpoolp512r1Sign_scrubbed (hL : Law Spec.BrainpoolP512r1.curve) (hv : OK vars ∧ "VG_BRAINPOOLP512R1_HCOMB" ∉ names vars ∧
     "VG_BRAINPOOLP512R1_FRAME_CONSTS" ∉ names vars) :
     VerifiedScrubbed PPC64LE.target (Impl.Ecdsa.Rfc6979.PPC64LE.Fn.brainpoolp512r1 (fnsOf vars))
       (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1 Proof.Ecdsa.PPC64LE.BrainpoolP512r1.sK vars) 32 :=

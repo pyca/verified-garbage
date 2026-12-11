@@ -94,8 +94,8 @@ end
 /-!
 # ECDSA verification over brainpoolP512r1 on PPC64LE: `Verified`
 
-`vg_ecdsa_brainpoolp512r1_verify` with `[u]G` by the comb with the addition inlined
-(`combI_ok`), from its table, a constant (`abi.withConsts brainpoolp512r1CombConsts`),
+`vg_ecdsa_brainpoolp512r1_verify` with `[u]G` by Hamburg's comb with the addition
+inlined (`comb_gen_ok`), from its table, a constant (`abi.withConsts brainpoolp512r1CombConsts`),
 and `[v]Q` by the three-bit windows for any `a`, as P-256's
 (`Proof/Ecdsa/Verify/PPC64LE/Verified.lean`, `Verified.lean`): `combPts_ok`,
 `pointsBrainpoolP512r1` as `PtsOk` states; `verify_ppc`, from `verifyWith_ok`;
@@ -119,7 +119,7 @@ open VG.Impl.Ecdsa.Verify.PPC64LE (U V UX UY UZ RM')
 theorem pointsBrainpoolP512r1_eq : pointsBrainpoolP512r1 =
     .seq (bits (brainpoolp512r1.sl U) (bitsAt brainpoolp512r1.n 0) (8 * brainpoolp512r1.n)) (.seq
       (.block (VG.Impl.Mont.PPC64LE.setConst brainpoolp512r1.n (brainpoolp512r1.sl EM) (brainpoolp512r1.mont brainpoolp512r1.C.b)))
-      (.seq mulGeneratorBrainpoolP512r1 (.seq (.block (Cfg.save brainpoolp512r1)) (.seq (bits (brainpoolp512r1.sl V) (bitsAt brainpoolp512r1.n 0) (8 * brainpoolp512r1.n))
+      (.seq mulGeneratorVBrainpoolP512r1 (.seq (.block (Cfg.save brainpoolp512r1)) (.seq (bits (brainpoolp512r1.sl V) (bitsAt brainpoolp512r1.n 0) (8 * brainpoolp512r1.n))
         (.seq (brainpoolp512r1.winCall (WindowA.Cfg.mul3top brainpoolp512r1 PX PY B3P)) (Cfg.sum brainpoolp512r1)))))) := rfl
 
 set_option exponentiation.threshold 1024 in
@@ -129,8 +129,8 @@ theorem combPts_ok (hC : Law Spec.BrainpoolP512r1.curve) {s₀ : State} {T : Add
     (hd : Region.Disjoint ⟨T, 8 * brainpoolp512r1CombWords.length⟩ ⟨s₀.gpr .r6, 8192⟩) :
     PtsOk brainpoolp512r1 s₀ pointsBrainpoolP512r1 := by
   rw [pointsBrainpoolP512r1_eq]
-  refine CombWin.pts_ok brainpoolp512r1_ok (by decide) hC (E := Window.BrainpoolP512r1.kit.E) (by decide)
-    (fun {s k} K sy hk bits => ?_)
+  refine CombWin.pts_okU brainpoolp512r1_ok (by decide) hC (E := Window.BrainpoolP512r1.kit.E) (by decide)
+    (fun {s k} K sy hk _ hu => ?_)
     fun {s k P} K _ g hP bits hk => WP.mono (Proof.Ecdh.PPC64LE.Win.winCall_of (by decide) K.ws
       (W := Window.BrainpoolP512r1.mulW)
       (fun w hw => by
@@ -148,16 +148,7 @@ theorem combPts_ok (hC : Law Spec.BrainpoolP512r1.curve) {s₀ : State} {T : Add
       fun s₆ ⟨k₆, U₆, R₆⟩ => ⟨k₆, U₆, ⟨R₆.rep, R₆.x, R₆.y, R₆.z⟩⟩
   obtain ht₂ : TableMem s T brainpoolp512r1CombWords :=
     ht.unch (by rw [K.rk.rd, K.rk.wr]) K.whole (by decide) hd
-  obtain ht' : TableMem s T (TComb.tableWords brainpoolp512r1Comb Spec.BrainpoolP512r1.curve VG.Impl.BrainpoolP512r1.comb7) := by
-    rw [Proof.BrainpoolP512r1.PPC64LE.comb_words_eq]; exact ht₂
-  obtain hd' : Region.Disjoint ⟨T, 8 * (TComb.tableWords brainpoolp512r1Comb Spec.BrainpoolP512r1.curve VG.Impl.BrainpoolP512r1.comb7).length⟩
-      ⟨s₀.gpr .r6, 8192⟩ := by
-    rw [Proof.BrainpoolP512r1.PPC64LE.comb_words_eq]; exact hd
-  exact WP.mono (TComb.combI_ok brainpoolp512r1Comb (Proof.BrainpoolP512r1.PPC64LE.comb_config hC) hC
-    brainpoolp512r1_ok.onG K.ws ht' (by rw [sy, sym]) hd'
-    (Nat.lt_of_lt_of_le hk (Nat.pow_le_pow_right (by decide) (by decide))) K.fixed.zero (fun i hi => bits i hi) K.fixed.ap K.fixed.b3p)
-    fun s₃ ⟨k₃, U₃, L₃, R₃⟩ => ⟨k₃, U₃.cover Proof.BrainpoolP512r1.PPC64LE.comb_writes_cover, L₃, R₃⟩
-
+  exact Proof.BrainpoolP512r1.PPC64LE.comb_gen_ok hC K.ws K.fixed ht₂ (by rw [sy, sym]) hd (by decide) (by decide) hu hk
 
 /-- The tables of constants the verification reads: the comb's, and the
 setup's (`Cfg.constsK`). -/
@@ -260,7 +251,7 @@ def vSatC : State where
   lr := satState.lr
   sp := satState.sp
   mem := vSatMem2
-  rd := satState.rd ++ [⟨0x100000, 8 * 75776⟩, ⟨0x200000, 8 * (17 * 8)⟩]
+  rd := satState.rd ++ [⟨0x100000, 8 * 37888⟩, ⟨0x200000, 8 * (17 * 8)⟩]
   wr := satState.wr
   syms := vSyms
 
@@ -307,7 +298,7 @@ theorem verify_verified (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) :
 /-- A state satisfying `verifyHashContract`'s precondition with the tables, with an empty hash. -/
 def hSatC : State :=
   let h := Hash.hashSatState 64
-  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 75776⟩, ⟨0x200000, 8 * (17 * 8)⟩], syms := vSyms }
+  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 37888⟩, ⟨0x200000, 8 * (17 * 8)⟩], syms := vSyms }
 
 theorem verifyHash_sat :
     ∃ s, (Spec.Ecdsa.BrainpoolP512r1.inst.verifyHashContract (PPC64LE.abi.withConsts vK) 112).pre s := by

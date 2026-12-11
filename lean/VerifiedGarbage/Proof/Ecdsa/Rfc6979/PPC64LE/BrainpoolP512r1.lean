@@ -220,7 +220,7 @@ def combSatC : State where
   lr := satState.lr
   sp := satState.sp
   mem := sSatMem2
-  rd := satState.rd ++ [⟨0x100000, 8 * 75776⟩, ⟨0x200000, 8 * (17 * 8)⟩]
+  rd := satState.rd ++ [⟨0x100000, 8 * 37888⟩, ⟨0x200000, 8 * (17 * 8)⟩]
   wr := satState.wr
   syms := sSyms
 
@@ -320,7 +320,7 @@ def brainpoolp512r1R (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) : RfcCurv
 
 /-- `vg_ecdsa_brainpoolp512r1_sign`, with the tables of `vs`, meets `TableInstance.signContract`. -/
 theorem brainpoolp512r1T_verified (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (vs : List Proof.HmacTable.PPC64LE.HVar)
-    (hv : OK vs ∧ "VG_BRAINPOOLP512R1_COMB" ∉ Proof.HmacTable.PPC64LE.names vs ∧
+    (hv : OK vs ∧ "VG_BRAINPOOLP512R1_HCOMB" ∉ Proof.HmacTable.PPC64LE.names vs ∧
       "VG_BRAINPOOLP512R1_FRAME_CONSTS" ∉ Proof.HmacTable.PPC64LE.names vs) :
     Verified PPC64LE.target (signCodeT (brainpoolp512r1R hL) Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1 Proof.Ecdsa.PPC64LE.BrainpoolP512r1.sK vs) :=
