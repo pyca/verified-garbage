@@ -54,7 +54,7 @@ theorem brainpoolp224r1Comb_tables (hL : Law brainpoolp224r1Comb.C) : CombTbls b
   intro d hd
   have he : brainpoolp224r1d = d := Option.some.inj hd
   subst d
-  exact ⟨Proof.BrainpoolP224r1.combOk7 hL, fun h => Bool.noConfusion h⟩
+  exact ⟨fun _ => ⟨Proof.BrainpoolP224r1.combOk7 hL, fun h => Bool.noConfusion h⟩, fun h => Bool.noConfusion h⟩
 
 abbrev brainpoolp224r1W : List (BitVec 64) := brainpoolp224r1Comb.combWords brainpoolp224r1d
 

@@ -1,24 +1,24 @@
 module
 
-public import VerifiedGarbage.Proof.Ecdsa.X86.CombRcbCT
+public import VerifiedGarbage.Proof.Ecdsa.X86.CombHamCT
 import VerifiedGarbage.Proof.Ecdsa.X86.GMul
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.P192.Verified
 public import VerifiedGarbage.Impl.Ecdsa.P192.X86Comb
-import VerifiedGarbage.Proof.P192.Comb7
-import VerifiedGarbage.Proof.P192.Comb7Shape
+import VerifiedGarbage.Proof.P192.HComb
+import VerifiedGarbage.Proof.Weierstrass.HambCheck
 import VerifiedGarbage.Proof.Ecdsa.X86.P192.CombLit
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86.Lit
 import VerifiedGarbage.Proof.Weierstrass.X86.LadderP
-meta import VerifiedGarbage.Proof.Ecdsa.X86.CombRcbCT
+meta import VerifiedGarbage.Proof.Ecdsa.X86.CombHamCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.P192.Verified
 meta import VerifiedGarbage.Impl.Ecdsa.P192.X86Comb
-meta import VerifiedGarbage.Proof.P192.Comb7
-meta import VerifiedGarbage.Proof.P192.Comb7Shape
+meta import VerifiedGarbage.Proof.P192.HComb
+meta import VerifiedGarbage.Proof.Weierstrass.HambCheck
 meta import VerifiedGarbage.Proof.Ecdsa.X86.P192.CombLit
 meta import VerifiedGarbage.Proof.Weierstrass.TCombWords
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
@@ -30,7 +30,7 @@ meta import VerifiedGarbage.Proof.Framework.X86.NativeHintData
 /-!
 # ECDSA over P-192 on x86 (32-bit): the comb
 
-P-192 with its seven-bit comb by complete additions (`p192Comb`): the
+P-192 with Hamburg's signed comb of seven teeth (`p192Comb`): the
 comb's shape and tables, the taint checks of its code and of the stages of
 the signature around it, and the stack the signature uses.
 -/
@@ -54,35 +54,55 @@ theorem p192Comb_tables (hL : Law p192Comb.C) : CombTbls p192Comb := by
   intro d hd
   have he : p192d = d := Option.some.inj hd
   subst d
-  exact ⟨Proof.P192.combOk7 hL, fun h => Bool.noConfusion h⟩
+  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, _, Proof.P192.hcombOk hL⟩⟩
 
 abbrev p192W : List (BitVec 64) := p192Comb.combWords p192d
 
 theorem p192Comb_consts : p192Comb.combConsts = [("VG_P192_COMB", p192W)] := rfl
 
-theorem p192W_length : p192W.length = 10752 :=
+theorem p192W_length : p192W.length = 5376 :=
   (Proof.Weierstrass.tcombWords_length (n := p192Comb.n) (R := p192Comb.R) (p := p192Comb.C.p)
-    (H := 64) (tbl := Impl.P192.comb7) Proof.P192.comb7_length Proof.P192.comb7_rows).trans rfl
+    (H := 64) (tbl := Impl.P192.hcomb) (Proof.Weierstrass.hamb_shape_of_check Proof.P192.hcombChecks).1
+    (Proof.Weierstrass.hamb_shape_of_check Proof.P192.hcombChecks).2).trans rfl
 
-/-- An iteration of the comb. -/
-def combStep : Prog isa := (p192Comb.combCfg p192d).step
-materialize_code combStep
+/-- The bits of `B = k + c₀`. -/
+def hprepCode : Prog isa := p192Comb.hPrep p192d.w
+materialize_code hprepCode
+
+/-- Hamburg's comb, and its pieces. -/
+def hcombCode : Prog isa :=
+  (p192Comb.hcombCfg p192d).combH 2 (p192Comb.hamNc p192d.w) p192Comb.combForm
+def hstepCode : Prog isa :=
+  (p192Comb.hcombCfg p192d).stepH 2 (p192Comb.hamNc p192d.w) p192Comb.combForm
+def htailCode : Prog isa :=
+  hTail (p192Comb.hcombCfg p192d) (p192Comb.hamNc p192d.w) p192Comb.combForm
+materialize_code hcombCode
+materialize_code hstepCode
+materialize_code htailCode
 
 /-- The taint checks of the comb's code. -/
-theorem combCT : CombRcbCT p192Comb p192d where
+theorem combCT : CombHamCT p192Comb p192d where
   prep := RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  init := RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
+  hprep := by
+    change RelCT isa _ hprepCode _
+    exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
+  init := fun b => by
+    cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
   step := fun b => by
-    change RelCT isa _ combStep _
+    change RelCT isa _ hstepCode _
+    cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
+  tail := fun b => by
+    change RelCT isa _ htailCode _
     cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
   sp := by
-    change SpOk combStep 20
+    change SpOk hcombCode 20
     exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
 /-- The constant time of the comb, as the stages take it. -/
 theorem p192Comb_gMul (hL : Law p192Comb.C) {scratchSecond : Bool} :
     GMulRel p192Comb p192d scratchSecond :=
-  GMulRel.of_body (d := p192d) (p192Comb_ok) rfl (gMulRcb_rel (p192Comb_ok) hL (p192Comb_tables hL) rfl p192Comb_shape rfl combCT)
+  GMulRel.of_body (d := p192d) (p192Comb_ok) rfl
+    (gMulHam_rel (p192Comb_ok) hL (p192Comb_tables hL) rfl p192Comb_shape rfl combCT)
 
 def signPrepCode : Prog isa := p192Comb.signPrep
 def signTailCode : Prog isa := p192Comb.signTail

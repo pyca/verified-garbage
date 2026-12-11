@@ -48,7 +48,8 @@ theorem p256Comb_tables (hL : Law p256Comb.C) : CombTbls p256Comb := by
   intro d hd
   have he : p256d = d := Option.some.inj hd
   subst d
-  exact ⟨Proof.P256.combOk7 hL, fun _ => ⟨Proof.P256.booth hL, p256Comb_am3⟩⟩
+  exact ⟨fun _ => ⟨Proof.P256.combOk7 hL, fun _ => ⟨Proof.P256.booth hL, p256Comb_am3⟩⟩,
+    fun h => Bool.noConfusion h⟩
 
 abbrev p256W : List (BitVec 64) := p256Comb.combWords p256d
 

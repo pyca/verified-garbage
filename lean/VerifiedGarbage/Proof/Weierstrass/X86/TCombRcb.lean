@@ -275,7 +275,7 @@ theorem entry_ok {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T : 
     (by
       have := ap (x := K.E.x) (y := K.E.z) (by tcomb_mem) (by tcomb_mem) (by nd_ne hnd)
       have := ap (x := K.E.y) (y := K.E.z) (by tcomb_mem) (by tcomb_mem) (by nd_ne hnd); omega_arith) hzl (by dsimp only [TCombCfg.toComb] at h0x h0y; omega_using [hexy, h0x, h0y]) h0z (Nat.lt_trans hV.one_lt hpn)
-    (by rw [k₁.2.1]; exact hz) hx₁ m₁ hmag (T := s.mem.readW (off base K.ptr) 32)
+    (by rw [k₁.2.1]; exact hz) hx₁ rfl m₁ hmag (T := s.mem.readW (off base K.ptr) 32)
     (by rw [k₁.2.1]) (by rw [haddr]; exact hreg) (by rw [haddr, haddrNat]; exact hbound)
     (by rw [haddr]; exact tbl_out_at hout hbytes hi)) fun s₂ S₂ => ?_)
   rw [haddr] at S₂
