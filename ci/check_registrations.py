@@ -107,7 +107,7 @@ TARGET_FILE = re.compile(r"Artifacts/[^/]+/(" + "|".join(TARGETS) + r")\.lean")
 # The Go targets, by the target whose registration files theirs (`Artifacts/Go/<T>Go.lean`,
 # one each) takes its artifacts from, and the function that makes those artifacts of the
 # Go target.
-GO_TARGETS = {"X86_64": "toGoX86_64s"}
+GO_TARGETS = {"X86_64": "toGoX86_64s", "AArch64": "toGoAArch64s"}
 GO_FILE = re.compile(r"Artifacts/[^/]+/(" + "|".join(GO_TARGETS) + r")Go\.lean")
 CHOICES = {"suffix", "tables", "extra", "vendor", "notWith", "written"}
 ARTIFACT = re.compile(r"(?<![\w'])artifact(?![\w'])")
