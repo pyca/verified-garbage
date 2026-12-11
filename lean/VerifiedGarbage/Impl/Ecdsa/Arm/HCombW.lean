@@ -42,6 +42,15 @@ at `src`. -/
 def hGenW (K : TCombCfg) (s src : Nat) : Prog isa :=
   .seq (c.hPrepW (K.w * s * K.J) src) (K.combHI c.hbW s c.hForm (c.sl ACC) (c.mont c.C.b))
 
+/-- The three slots past the numbered ones (`nslots`), where the comb with
+one accumulator (`combBI`) keeps it. -/
+def accW : Pt := ⟨c.sl nslots, c.sl (nslots + 1), c.sl (nslots + 2)⟩
+
+/-- `hGenW` by the comb with one Jacobian accumulator in `accW` (`combBI`),
+for `a = -3`. -/
+def hGenWB (K : TCombCfg) (s src : Nat) : Prog isa :=
+  .seq (c.hPrepW (K.w * s * K.J) src) (K.combBI c.hbW s c.hForm (c.sl ACC) (c.mont c.C.b) c.accW)
+
 end Cfg
 
 end VG.Impl.Ecdsa.Arm

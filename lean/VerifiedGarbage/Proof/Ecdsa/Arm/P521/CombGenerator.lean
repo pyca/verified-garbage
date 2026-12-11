@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Impl.NatPairs
 public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombHI
 public import VerifiedGarbage.Proof.Ecdsa.Arm.HCombW
+import VerifiedGarbage.Proof.P521.Prime
+import VerifiedGarbage.Proof.Weierstrass.Law3
 public import VerifiedGarbage.Impl.Ecdsa.P521.ArmComb
 public import VerifiedGarbage.Proof.Ecdsa.Arm.Main
 import VerifiedGarbage.Proof.Ecdsa.Arm.P521.Umaal
@@ -129,9 +131,28 @@ theorem comb_words_eq (u : Bool) : tableWords (p521CombWith u) Spec.P521.curve
   unfold p521CombWords
   rfl
 
-theorem comb_writes_cover (u : Bool) : ∀ w ∈ hPrepWWf (p521With u) ++ [((p521With u).sl ACC, 8 * (p521With u).n)],
+theorem comb_writes_cover (u : Bool) : ∀ w ∈ hPrepWWf (p521With u) ++ [((p521With u).sl ACC, 8 * (p521With u).n)] ++
+      VG.Proof.Weierstrass.Arm.TCombAI.wA (p521CombWith u) (p521With u).accW,
     ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp (p521With u).ladderCfg (p521With u).wk ++
       genX (p521With u), v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide +kernel +revert
+
+/-- The comb's accumulator, in the three slots past the numbered ones. -/
+theorem comb_acc (u : Bool) :
+    VG.Proof.Weierstrass.Arm.TCombAI.AccOk (p521CombWith u) ((p521With u).sl ACC) (p521With u).accW where
+  le := by cases u <;> decide
+  ne := by cases u <;> decide
+  sl := by cases u <;> decide
+  mo := by cases u <;> decide
+  tmp := by cases u <;> decide
+  b := by cases u <;> decide
+  zero := by cases u <;> decide
+  wx := by cases u <;> decide
+  mR := by cases u <;> exact ⟨by decide, by decide⟩
+  mA := by cases u <;> exact ⟨by decide, by decide⟩
+  dR := by cases u <;> exact ⟨by decide, by decide⟩
+  dA := by cases u <;> exact ⟨by decide, by decide⟩
+  sg := by cases u <;> exact ⟨by decide, by decide⟩
+  s3 := by cases u <;> exact ⟨by decide, by decide⟩
 
 /-- The comb as a generator, from `k` in `K`, with the constants in place. -/
 theorem comb_generator_ok (hC : Law Spec.P521.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
@@ -142,7 +163,10 @@ theorem comb_generator_ok (hC : Law Spec.P521.curve) {u : Bool} {s : State} {bas
     (hk : sv (p521With u) base s K = k) (hkl : k < 2 ^ (8 * Spec.P521.curve.len)) :
     WP isa (mulGeneratorP521With u) s (GeneratorPost (p521With u) base k s) := by
   rw [← comb_words_eq u] at ht hd
-  exact hGenW_ok (p521With_ok u) (by cases u <;> decide) (VG.Proof.P521.Arm.comb_config hC u) hC
+  obtain hT := (VG.Proof.P521.Arm.comb_config hC u).hamb
+  exact hGenWB_ok (p521With_ok u) (by cases u <;> decide) (VG.Proof.P521.Arm.comb_config hC u) hC
+    (comb_acc u) (VG.Proof.Weierstrass.Arm.TCombA.HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide)
+      VG.Proof.P521.n_prime (by decide) (by cases u <;> decide)) (by decide)
     rfl rfl (comb_writes_cover u) (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) hs hf F ht sym
     hd (by decide) (by decide) hk hkl
 

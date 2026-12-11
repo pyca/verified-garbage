@@ -9,9 +9,10 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
 /-! # P-521's generator by Hamburg's signed comb on 32-bit ARM
 
-Hamburg's comb with the addition inlined (`Impl/Weierstrass/Arm/TCombHI.lean`,
-`Cfg.hGenW`; P-521's nine-word coordinates do not fit the point
-functions') of `38` combs of `7` teeth `2` bits apart, with P-521's
+Hamburg's comb with the formulas inlined (`Impl/Weierstrass/Arm/TCombHI.lean`,
+`Cfg.hGenWB`: incomplete additions into one Jacobian accumulator in the
+slots past the numbered ones; P-521's nine-word coordinates do not fit the
+point functions') of `38` combs of `7` teeth `2` bits apart, with P-521's
 tables (`Impl/P521/HCombTable.lean`), and
 signing, public-key derivation and verification with it in place of the
 ladder for `[k]G`, from `k` (or `u`) in `K`. -/
@@ -40,7 +41,7 @@ def p521CombConsts : List (String × List (BitVec 64)) :=
 
 /-- `R = [k]G` by the comb, from `k` in `K`. -/
 def mulGeneratorP521With (u : Bool) : Prog VG.Arm.isa :=
-  (VG.Impl.Ecdsa.Arm.p521With u).hGenW (p521CombWith u) 2 VG.Impl.Ecdsa.Arm.K
+  (VG.Impl.Ecdsa.Arm.p521With u).hGenWB (p521CombWith u) 2 VG.Impl.Ecdsa.Arm.K
 
 def mulGeneratorP521 : Prog VG.Arm.isa := mulGeneratorP521With false
 

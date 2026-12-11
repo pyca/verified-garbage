@@ -789,26 +789,30 @@ theorem pubAt_ok (hc : CfgOk c) (hC : Law c.C) (C : Impl.Weierstrass.Mul.Curve)
 /-! ## What `vg_<curve>_mul` writes besides the ladder's slots -/
 
 /-- `ACC`, `PT` (which the ladder's callers let it write), the table of
-`k`'s bits, the words past the numbered slots where it keeps the
-callee-saved registers, and the windows' table of the point's multiples. -/
+`k`'s bits, the three slots past the numbered ones (where `vg_<curve>_mul`
+keeps the callee-saved registers, and the comb with incomplete additions
+of the wide curves its accumulator, `Cfg.accW`), and the windows' table of
+the point's multiples. -/
 abbrev genX (c : Cfg) : List (Nat × Nat) :=
-  slW c [ACC, PT] ++ [(bitsAt c.n 0, 64 * c.n), (c.sl nslots, 36), (c.winTbl, 4 * (6 * c.n) * 2 ^ c.winW)]
+  slW c [ACC, PT] ++ [(bitsAt c.n 0, 64 * c.n), (c.sl nslots, 36), (c.winTbl, 4 * (6 * c.n) * 2 ^ c.winW),
+    (c.sl nslots, 24 * c.n)]
 
 theorem apart_genX (h7 : c.n < 10) {i : Nat} (hi : i < 45) (hl : i ∉ [ACC, PT]) :
     ∀ w ∈ genX c, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
   refine apart_append (apart_slW hl) fun w hw => ?_
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl | rfl
+  rcases hw with rfl | rfl | rfl | rfl
   · exact Or.inl (Nat.le_trans (sl_below_bits c h7 hi 0 0) (Nat.le_add_right _ _))
   · exact Or.inl (sl_lt c (j := nslots) hi)
   · exact Or.inl (Nat.le_trans (sl_le c h7 hi) (winTbl_ge c))
+  · exact Or.inl (sl_lt c (j := nslots) hi)
 
 /-- A byte of the table of bits 1 or 2. -/
 theorem tbl_apart_genX (h7 : c.n < 10) {j t : Nat} (hj : j ≠ 0) (ht : t < 64 * c.n) (hj3 : j < 3 := by decide) :
     ∀ w ∈ genX c, bitsAt c.n j + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n j + t := by
   refine apart_append (tbl_apart_slW h7 (by decide) j t) fun w hw => ?_
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl | rfl
+  rcases hw with rfl | rfl | rfl | rfl
   · exact tbl_apart_tbl hj ht _ (List.mem_singleton_self _)
   · refine Or.inr ?_
     rw [bitsAt_eq, sl_eq]; dsimp only [nslots]; omega_arith
@@ -816,15 +820,18 @@ theorem tbl_apart_genX (h7 : c.n < 10) {j t : Nat} (hj : j ≠ 0) (ht : t < 64 *
     have := Nat.mul_le_mul_left (64 * c.n) (Nat.succ_le_of_lt hj3)
     rw [Nat.mul_succ] at this
     rw [Cfg.winTbl, bitsAt_eq, bitsAt_eq]; dsimp only; omega_arith
+  · refine Or.inr ?_
+    rw [bitsAt_eq, sl_eq]; dsimp only [nslots]; omega_arith
 
 theorem fixedOk_genX (h7 : c.n < 10) : FixedOk c (genX c) := by
   refine (fixedOk_slW (by decide)).append fun w hw => ?_
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl | rfl
+  rcases hw with rfl | rfl | rfl | rfl
   · exact fixedOk_tbl h7 0 _ (List.mem_singleton_self _)
   · exact Or.inr (Nat.le_of_lt_succ (Nat.lt_succ_of_le (Nat.le_trans (Nat.le_add_right _ _) (sl_lt c (by decide)))))
   · exact Or.inr (Nat.le_trans (Nat.le_trans (Nat.le_add_right _ _) (sl_le c h7 (i := 12) (by decide)))
       (winTbl_ge c))
+  · exact Or.inr (Nat.le_of_lt_succ (Nat.lt_succ_of_le (Nat.le_trans (Nat.le_add_right _ _) (sl_lt c (by decide)))))
 
 theorem genX_le (h7 : c.n < 10) : ∀ w ∈ genX c, w.1 + w.2 ≤ 8192 := by
   intro w hw
@@ -833,10 +840,11 @@ theorem genX_le (h7 : c.n < 10) : ∀ w ∈ genX c, w.1 + w.2 ≤ 8192 := by
     have := sl_le c h7 (i := i) ((by decide : ∀ i ∈ [ACC, PT], i < 45) i hi)
     dsimp only [size] at this ⊢; omega_arith
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl
+    rcases hw with rfl | rfl | rfl | rfl
     · exact bitsAt_le c h7 (j := 0) (by decide)
     · rw [sl_eq]; dsimp only [nslots]; omega_arith
     · exact winTbl_fit h7
+    · rw [sl_eq]; dsimp only [nslots]; omega_arith
 
 /-- Everything `vg_<curve>_mul` writes is at or past the temporary slot. -/
 theorem mulFW_ge (h7 : c.n < 10) : ∀ w ∈ mulFW c, c.sl TMP ≤ w.1 := by
