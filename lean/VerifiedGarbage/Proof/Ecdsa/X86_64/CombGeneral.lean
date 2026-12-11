@@ -22,6 +22,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.Bits
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
 
 /-!
 # ECDSA's signature on x86-64 with a comb for any `a`

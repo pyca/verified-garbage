@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Ecdh.X86_64.Window
 import VerifiedGarbage.Proof.Weierstrass.X86_64.TComb
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Stages
 import VerifiedGarbage.Proof.Weierstrass.WindowJ
+import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
 
 /-!
 # ECDH on x86-64: `[d]P` by 4-bit windows with a Jacobian accumulator

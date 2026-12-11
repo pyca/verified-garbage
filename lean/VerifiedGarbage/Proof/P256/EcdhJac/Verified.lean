@@ -42,6 +42,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
 public import VerifiedGarbage.Spec.Ecdh.P256
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
+import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
 
 /-! ### `P256.EcdhJac.Adapter`, which only this module used -/
 
