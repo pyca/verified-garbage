@@ -15,10 +15,11 @@ are those of the 32-bit form, and is compared with the model's result on the
 same inputs. This tests the transcription of the SDM's pseudocode, which
 review of the TCB would otherwise have to catch by eye: the low half of the
 product, the immediate as a signed number, and CF and OF set when the signed
-product does not fit (SF and ZF undefined). The encoding (`69 /r id`) is
-checked against `llvm-mc --disassemble -triple=i386`, which reads
-`69 C1 13 00 00 00` as `imul eax, ecx, 19` and `69 D6 FD FF FF FF` as
-`imul edx, esi, -3`.
+product does not fit (SF and ZF undefined). The encodings (`6B /r ib` for an
+immediate from -128 to 127, else `69 /r id`) are checked against
+`llvm-mc --disassemble -triple=i386`, which reads `6B C1 13` as
+`imul eax, ecx, 19`, `6B D6 FD` as `imul edx, esi, -3` and
+`69 C1 E8 03 00 00` as `imul eax, ecx, 1000`.
 -/
 
 namespace VG.Test.X86Imul3
@@ -97,8 +98,12 @@ def imul3 (a : BitVec 32) (v : Int) (p : BitVec 32) (c : Bool) : Bool :=
 
 #guard Instr.asm (.imul3 .eax .ecx 19) == ["imul eax, ecx, 19"]
 #guard Instr.asm (.imul3 .edx .esi (BitVec.ofInt 32 (-3))) == ["imul edx, esi, -3"]
-#guard Instr.encode (.imul3 .eax .ecx 19) == some [[0x69, 0xC1, 0x13, 0x00, 0x00, 0x00]]
-#guard Instr.encode (.imul3 .edx .esi (BitVec.ofInt 32 (-3))) == some [[0x69, 0xD6, 0xFD, 0xFF, 0xFF, 0xFF]]
+#guard Instr.encode (.imul3 .eax .ecx 19) == some [[0x6B, 0xC1, 0x13]]
+#guard Instr.encode (.imul3 .edx .esi (BitVec.ofInt 32 (-3))) == some [[0x6B, 0xD6, 0xFD]]
+#guard Instr.encode (.imul3 .eax .ecx 1000) == some [[0x69, 0xC1, 0xE8, 0x03, 0x00, 0x00]]
+#guard Instr.encode (.imul3 .eax .ecx 127) == some [[0x6B, 0xC1, 0x7F]]
+#guard Instr.encode (.imul3 .eax .ecx 128) == some [[0x69, 0xC1, 0x80, 0x00, 0x00, 0x00]]
+#guard Instr.encode (.imul3 .eax .ecx (BitVec.ofInt 32 (-128))) == some [[0x6B, 0xC1, 0x80]]
 #guard isa.requires (.imul3 .eax .ecx 19) == []
 #guard isa.writesSp (.imul3 .esp .ecx 19)
 #guard !isa.writesSp (.imul3 .eax .esp 19)

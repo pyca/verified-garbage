@@ -213,7 +213,10 @@ def Instr.encode : Instr → Option (List (List Nat))
   -- "MUL" (`F7 /4`).
   | .mul r => some [[0xF7] ++ rr 4 (reg r)]
   -- "IMUL" (`69 /r id`), the three-operand form with a 32-bit immediate.
-  | .imul3 d r v => some [[0x69] ++ rr (reg d) (reg r) ++ le 4 v.toNat]
+  -- "IMUL": `6B /r ib` when the immediate is a sign-extended byte, else `69 /r id`.
+  | .imul3 d r v =>
+    if fitsI8 v then some [[0x6B] ++ rr (reg d) (reg r) ++ [v.toNat % 256]]
+    else some [[0x69] ++ rr (reg d) (reg r) ++ le 4 v.toNat]
   -- "CALL—Call Procedure": `FF /2`, "CALL r/m32", near absolute indirect.
   | .callr r => some [[0xFF] ++ rr 2 (reg r)]
   -- "MOVDQU" (`F3 0F 6F /r`, `F3 0F 7F /r`), "MOVQ" (`F3 0F 7E /r`, a load;
