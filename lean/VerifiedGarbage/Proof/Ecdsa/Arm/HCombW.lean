@@ -94,9 +94,10 @@ open VG.Proof.Weierstrass.Arm.TComb VG.Proof.Weierstrass.Arm.TCombHI Spec.Weiers
 then Hamburg's comb of `K` with the addition inlined, which leaves
 `[2 B + 1 - 2^N]P = [k]G` in `R` (`hamb_final_mod`). -/
 theorem hGenW_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weierstrass.Point c.C}
-    {tbl : List (List (Nat × Nat))} {st : Nat} (h : HConfigI K c.C P tbl st c.hbW) (hC : Law c.C)
+    {tbl : List (List (Nat × Nat))} {st : Nat} (h : HConfigI K c.C P tbl st c.hbW (c.sl ACC))
+    (hC : Law c.C)
     (hL : K.L = c.ladderCfg) (hz : K.zero = c.sl ZERO)
-    (hcover : ∀ w ∈ hPrepWWf c, ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp c.ladderCfg c.wk ++ genX c,
+    (hcover : ∀ w ∈ hPrepWWf c ++ [(c.sl ACC, 8 * c.n)], ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp c.ladderCfg c.wk ++ genX c,
       v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
     (hNn : K.w * st * K.J ≤ 64 * (c.n + 1)) (hN1 : 1 ≤ K.w * st * K.J)
     (hlenN : 8 * c.C.len < K.w * st * K.J)
@@ -144,14 +145,16 @@ theorem hGenW_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weier
     hd.sub_right (Region.sub_prefix (by decide))
   refine WP.mono (combHI_ok K h hC hsu hfu (by rw [hL]; exact modP_of hc Fu.mp) htu (by rw [syu]; exact sym) hd4
     (by rw [hz, hL]; exact Fu.zero) (fun q hq => bu q (Nat.lt_of_lt_of_le hq hNn)) (by rw [hL]; exact Fu.ap)
-    (by rw [hL]; exact Fu.b3p))
+    (by rw [hL]; exact Fu.b3p) (bm := c.mont c.C.b) (by rw [hL]; rfl))
     fun t ⟨rk, ut, mt, lt, rep⟩ => ?_
   obtain U1 : Unch base (VG.Proof.Weierstrass.Arm.Point.ladWp c.ladderCfg c.wk ++ genX c) s.mem u.mem :=
-    (unch_hPrepWWf (by omega_using [hn2]) ou).cover hcover
+    (unch_hPrepWWf (by omega_using [hn2]) ou).cover fun w hw => hcover w (List.mem_append_left _ hw)
   obtain U2 : Unch base (VG.Proof.Weierstrass.Arm.Point.ladWp c.ladderCfg c.wk ++ genX c) u.mem t.mem := by
     rw [hL] at ut
-    exact Unch.mono (W' := VG.Proof.Weierstrass.Arm.Point.ladWp c.ladderCfg c.wk ++ genX c) ut
-      fun w hw => List.mem_append_left _ (List.mem_append_left _ hw)
+    refine ut.cover fun w hw => ?_
+    rcases List.mem_cons.mp hw with rfl | hw
+    · exact hcover _ (List.mem_append_right _ (List.mem_singleton_self _))
+    · exact ⟨w, List.mem_append_left _ (List.mem_append_left _ hw), Nat.le_refl _, Nat.le_refl _⟩
   refine ⟨(ku.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans rk,
     (U1.trans U2).cover fun w hw => ⟨w, by simpa only [List.mem_append, or_self] using hw, Nat.le_refl _,
       Nat.le_refl _⟩,

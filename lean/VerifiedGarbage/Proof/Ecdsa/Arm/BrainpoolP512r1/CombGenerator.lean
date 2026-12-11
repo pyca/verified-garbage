@@ -49,7 +49,7 @@ set_option exponentiation.threshold 512 in
 theorem comb_config (hC : Law Spec.BrainpoolP512r1.curve) (u : Bool := false) :
     HConfigI (brainpoolp512r1CombWith u) Spec.BrainpoolP512r1.curve
       (ptN Spec.BrainpoolP512r1.curve Proof.BrainpoolP512r1.hcombP) hcomb 2
-      (VG.Impl.Ecdsa.Arm.brainpoolp512r1With u).hbW where
+      (VG.Impl.Ecdsa.Arm.brainpoolp512r1With u).hbW ((VG.Impl.Ecdsa.Arm.brainpoolp512r1With u).sl VG.Impl.Ecdsa.Arm.ACC) where
   layout := comb_layout u
   fieldK := rfl
   fieldM := rfl
@@ -74,6 +74,12 @@ theorem comb_config (hC : Law Spec.BrainpoolP512r1.curve) (u : Bool := false) :
   encRow := by decide +revert
   encEntry := by decide +revert
   encH := by decide +revert
+  bLe := by decide +revert
+  bMo := by decide +revert
+  bTmp := by decide +revert
+  bSlots := by decide +revert
+  bW := by decide +revert
+  bZero := by decide +revert
 
 set_option exponentiation.threshold 512 in
 theorem comb_words_length : brainpoolp512r1CombWords.length = 37888 := by
@@ -121,7 +127,7 @@ theorem comb_words_eq (u : Bool) : tableWords (brainpoolp512r1CombWith u) Spec.B
   unfold brainpoolp512r1CombWords
   rfl
 
-theorem comb_writes_cover (u : Bool) : ∀ w ∈ hPrepWWf (brainpoolp512r1With u),
+theorem comb_writes_cover (u : Bool) : ∀ w ∈ hPrepWWf (brainpoolp512r1With u) ++ [((brainpoolp512r1With u).sl ACC, 8 * (brainpoolp512r1With u).n)],
     ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp (brainpoolp512r1With u).ladderCfg (brainpoolp512r1With u).wk ++
       genX (brainpoolp512r1With u), v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide +kernel +revert
 

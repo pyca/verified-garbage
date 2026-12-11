@@ -668,6 +668,60 @@ and r7, r7, #1
 strb r7, [r5, #1735]
 cmp r11, #0
 bne 24b
+movw r4, #25479
+movt r4, #44632
+str r4, [r12, #2152]
+movw r4, #25935
+movt r4, #32788
+str r4, [r12, #2156]
+movw r4, #43039
+movt r4, #59957
+str r4, [r12, #2160]
+movw r4, #41615
+movt r4, #30967
+str r4, [r12, #2164]
+movw r4, #38426
+movt r4, #50206
+str r4, [r12, #2168]
+movw r4, #47599
+movt r4, #33690
+str r4, [r12, #2172]
+movw r4, #55519
+movt r4, #24221
+str r4, [r12, #2176]
+movw r4, #10592
+movt r4, #48523
+str r4, [r12, #2180]
+movw r4, #16201
+movt r4, #43254
+str r4, [r12, #2184]
+movw r4, #3228
+movt r4, #61611
+str r4, [r12, #2188]
+movw r4, #30852
+movt r4, #51399
+str r4, [r12, #2192]
+movw r4, #23108
+movt r4, #63964
+str r4, [r12, #2196]
+movw r4, #55690
+movt r4, #11724
+str r4, [r12, #2200]
+movw r4, #27961
+movt r4, #30545
+str r4, [r12, #2204]
+movw r4, #17056
+movt r4, #53339
+str r4, [r12, #2208]
+movw r4, #19728
+movt r4, #4041
+str r4, [r12, #2212]
+movw r4, #77
+movt r4, #0
+str r4, [r12, #2216]
+movw r4, #0
+movt r4, #0
+str r4, [r12, #2220]
 mov r11, #4194304
 add r11, r11, #38
 25:
@@ -1464,27 +1518,20 @@ bl {vg_p521_mul_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-movw r1, #1864
-movw r2, #1216
-movw r3, #1648
-bl {vg_p521_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
 movw r1, #1936
-movw r2, #1072
-movw r3, #1144
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #2008
 movw r2, #1504
 movw r3, #1576
 bl {vg_p521_add_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
+movw r1, #2008
+movw r2, #1072
+movw r3, #1144
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
 movw r1, #1936
 movw r2, #1936
 movw r3, #2008
@@ -1507,191 +1554,170 @@ mov lr, r10
 mov r10, lr
 mov r0, r12
 movw r1, #2008
-movw r2, #1072
-movw r3, #1216
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #2080
-movw r2, #1504
-movw r3, #1648
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #2008
-movw r2, #2008
-movw r3, #2080
-bl {vg_p521_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #2080
-movw r2, #1720
-movw r3, #1864
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #2008
-movw r2, #2008
-movw r3, #2080
-bl {vg_p521_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #2080
-movw r2, #1144
-movw r3, #1216
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1288
 movw r2, #1576
-movw r3, #1648
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #2080
-movw r2, #2080
-movw r3, #1288
+movw r3, #1216
 bl {vg_p521_mul_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-movw r1, #1288
-movw r2, #1792
-movw r3, #1864
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #2080
-movw r2, #2080
-movw r3, #1288
-bl {vg_p521_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1432
-movw r2, #496
-movw r3, #2008
-bl {vg_p521_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1288
-movw r2, #568
-movw r3, #1864
-bl {vg_p521_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1432
-movw r2, #1288
-movw r3, #1432
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1288
-movw r2, #1792
-movw r3, #1432
-bl {vg_p521_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1432
-movw r2, #1792
-movw r3, #1432
+movw r1, #2008
+movw r2, #2008
+movw r3, #1144
 bl {vg_p521_add_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
 movw r1, #1360
-movw r2, #1288
-movw r3, #1432
-bl {vg_p521_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1792
-movw r2, #1720
-movw r3, #1720
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1792
-movw r2, #1792
-movw r3, #1720
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1864
-movw r2, #496
-movw r3, #1864
-bl {vg_p521_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #2008
-movw r2, #568
-movw r3, #2008
-bl {vg_p521_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1792
-movw r2, #1792
-movw r3, #1864
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1864
-movw r2, #1720
-movw r3, #1864
-bl {vg_p521_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1864
-movw r2, #496
-movw r3, #1864
-bl {vg_p521_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #2008
-movw r2, #2008
-movw r3, #1864
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1720
-movw r2, #1792
-movw r3, #2008
+movw r2, #1504
+movw r3, #1216
 bl {vg_p521_mul_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
 movw r1, #1360
 movw r2, #1360
+movw r3, #1072
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1432
+movw r2, #2152
+movw r3, #1216
+bl {vg_p521_mul_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1288
+movw r2, #1360
+movw r3, #1432
+bl {vg_p521_sub_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1432
+movw r2, #1288
+movw r3, #1288
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1288
+movw r2, #1288
+movw r3, #1432
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1432
+movw r2, #1792
+movw r3, #1288
+bl {vg_p521_sub_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1288
+movw r2, #1792
+movw r3, #1288
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1360
+movw r2, #2152
+movw r3, #1360
+bl {vg_p521_mul_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1792
+movw r2, #1216
+movw r3, #1216
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1864
+movw r2, #1792
+movw r3, #1216
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1360
+movw r2, #1360
+movw r3, #1864
+bl {vg_p521_sub_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1360
+movw r2, #1360
+movw r3, #1720
+bl {vg_p521_sub_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1792
+movw r2, #1360
+movw r3, #1360
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1360
+movw r2, #1792
+movw r3, #1360
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1792
+movw r2, #1720
 movw r3, #1720
 bl {vg_p521_add_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
 movw r1, #1720
-movw r2, #2080
-movw r3, #2008
+movw r2, #1792
+movw r3, #1720
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1720
+movw r2, #1720
+movw r3, #1864
+bl {vg_p521_sub_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1792
+movw r2, #2008
+movw r3, #1360
 bl {vg_p521_mul_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1864
+movw r2, #1720
+movw r3, #1360
+bl {vg_p521_mul_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1360
+movw r2, #1288
+movw r3, #1432
+bl {vg_p521_mul_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1360
+movw r2, #1360
+movw r3, #1864
+bl {vg_p521_add_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -1704,28 +1730,28 @@ mov r10, lr
 mov r0, r12
 movw r1, #1288
 movw r2, #1288
-movw r3, #1720
+movw r3, #1792
 bl {vg_p521_sub_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-movw r1, #1720
-movw r2, #1936
-movw r3, #1792
+movw r1, #1432
+movw r2, #2008
+movw r3, #1432
 bl {vg_p521_mul_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-movw r1, #1432
-movw r2, #2080
-movw r3, #1432
+movw r1, #1792
+movw r2, #1936
+movw r3, #1720
 bl {vg_p521_mul_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
 movw r1, #1432
 movw r2, #1432
-movw r3, #1720
+movw r3, #1792
 bl {vg_p521_add_mod_p_umaal}
 mov lr, r10
 ldr r4, [r12, #1288]
@@ -2119,41 +2145,6 @@ mov lr, r10
 mov r10, lr
 mov r0, r12
 movw r1, #2008
-movw r2, #1072
-movw r3, #1216
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #2080
-movw r2, #1504
-movw r3, #1648
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #2008
-movw r2, #2008
-movw r3, #2080
-bl {vg_p521_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #2080
-movw r2, #1720
-movw r3, #1864
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #2008
-movw r2, #2008
-movw r3, #2080
-bl {vg_p521_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #2080
 movw r2, #1144
 movw r3, #1216
 bl {vg_p521_add_mod_p_umaal}
@@ -2167,8 +2158,8 @@ bl {vg_p521_add_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-movw r1, #2080
-movw r2, #2080
+movw r1, #2008
+movw r2, #2008
 movw r3, #1288
 bl {vg_p521_mul_mod_p_umaal}
 mov lr, r10
@@ -2181,129 +2172,185 @@ bl {vg_p521_add_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-movw r1, #2080
-movw r2, #2080
+movw r1, #2008
+movw r2, #2008
 movw r3, #1288
 bl {vg_p521_sub_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-movw r1, #1432
-movw r2, #496
-movw r3, #2008
-bl {vg_p521_mul_mod_p_umaal}
+movw r1, #1288
+movw r2, #1072
+movw r3, #1216
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1360
+movw r2, #1504
+movw r3, #1648
+bl {vg_p521_add_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
 movw r1, #1288
-movw r2, #568
-movw r3, #1864
-bl {vg_p521_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1432
 movw r2, #1288
-movw r3, #1432
-bl {vg_p521_add_mod_p_umaal}
+movw r3, #1360
+bl {vg_p521_mul_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-movw r1, #1288
-movw r2, #1792
-movw r3, #1432
-bl {vg_p521_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1432
-movw r2, #1792
-movw r3, #1432
+movw r1, #1360
+movw r2, #1720
+movw r3, #1864
 bl {vg_p521_add_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
 movw r1, #1360
 movw r2, #1288
-movw r3, #1432
-bl {vg_p521_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1792
-movw r2, #1720
-movw r3, #1720
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1792
-movw r2, #1792
-movw r3, #1720
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1864
-movw r2, #496
-movw r3, #1864
-bl {vg_p521_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #2008
-movw r2, #568
-movw r3, #2008
-bl {vg_p521_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1792
-movw r2, #1792
-movw r3, #1864
-bl {vg_p521_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1864
-movw r2, #1720
-movw r3, #1864
+movw r3, #1360
 bl {vg_p521_sub_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-movw r1, #1864
-movw r2, #496
+movw r1, #1432
+movw r2, #2152
 movw r3, #1864
 bl {vg_p521_mul_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-movw r1, #2008
-movw r2, #2008
+movw r1, #1288
+movw r2, #1360
+movw r3, #1432
+bl {vg_p521_sub_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1432
+movw r2, #1288
+movw r3, #1288
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1288
+movw r2, #1288
+movw r3, #1432
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1432
+movw r2, #1792
+movw r3, #1288
+bl {vg_p521_sub_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1288
+movw r2, #1792
+movw r3, #1288
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1360
+movw r2, #2152
+movw r3, #1360
+bl {vg_p521_mul_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1792
+movw r2, #1864
 movw r3, #1864
 bl {vg_p521_add_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-movw r1, #1720
+movw r1, #1864
 movw r2, #1792
-movw r3, #2008
-bl {vg_p521_mul_mod_p_umaal}
+movw r3, #1864
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1360
+movw r2, #1360
+movw r3, #1864
+bl {vg_p521_sub_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
 movw r1, #1360
 movw r2, #1360
 movw r3, #1720
+bl {vg_p521_sub_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1792
+movw r2, #1360
+movw r3, #1360
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1360
+movw r2, #1792
+movw r3, #1360
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1792
+movw r2, #1720
+movw r3, #1720
 bl {vg_p521_add_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
 movw r1, #1720
-movw r2, #2080
-movw r3, #2008
+movw r2, #1792
+movw r3, #1720
+bl {vg_p521_add_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1720
+movw r2, #1720
+movw r3, #1864
+bl {vg_p521_sub_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1792
+movw r2, #2008
+movw r3, #1360
 bl {vg_p521_mul_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1864
+movw r2, #1720
+movw r3, #1360
+bl {vg_p521_mul_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1360
+movw r2, #1288
+movw r3, #1432
+bl {vg_p521_mul_mod_p_umaal}
+mov lr, r10
+mov r10, lr
+mov r0, r12
+movw r1, #1360
+movw r2, #1360
+movw r3, #1864
+bl {vg_p521_add_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -2316,28 +2363,28 @@ mov r10, lr
 mov r0, r12
 movw r1, #1288
 movw r2, #1288
-movw r3, #1720
+movw r3, #1792
 bl {vg_p521_sub_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-movw r1, #1720
-movw r2, #1936
-movw r3, #1792
+movw r1, #1432
+movw r2, #2008
+movw r3, #1432
 bl {vg_p521_mul_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-movw r1, #1432
-movw r2, #2080
-movw r3, #1432
+movw r1, #1792
+movw r2, #1936
+movw r3, #1720
 bl {vg_p521_mul_mod_p_umaal}
 mov lr, r10
 mov r10, lr
 mov r0, r12
 movw r1, #1432
 movw r2, #1432
-movw r3, #1720
+movw r3, #1792
 bl {vg_p521_add_mod_p_umaal}
 mov lr, r10
 ldr r4, [r12, #1288]

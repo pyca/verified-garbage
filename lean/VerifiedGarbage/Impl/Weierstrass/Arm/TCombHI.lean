@@ -12,7 +12,10 @@ whose coordinates do not fit the point functions' slots (more than 6
 words), as `Impl/Weierstrass/Arm/TCombI.lean` adds: the entry selected to
 three of the ladder's slots (`qBase`), and `R = R + Q` by the complete
 addition (Algorithm 1 of Renes, Costello and Batina, `rcb`) inlined into the
-ladder's `D`, then copied to `R` (`addI`). The bits of `B` may be past the
+ladder's `D`, then copied to `R` (`addFI`), by the curve's `CombForm`:
+Algorithm 1 (`addI`), or for `a = -3` Algorithm 5 to add an entry, whose `Z`
+is one, and Algorithm 4 to double, which read `b` (at `bAt`, which the comb
+writes first) in place of `3b`. The bits of `B` may be past the
 first 4096 bytes of the working space (`hb`): the window's address then
 adds 4096 (`far`), and the loads take `hb mod 4096`, which their offsets
 encode. `R` is the entry of the last comb of round `s - 1`, then the others
@@ -60,31 +63,50 @@ def hentryF (hb s : Nat) : Prog isa :=
   .seq (Mont.subCall K.F K.neg K.zero K.Q.y K.u) <|
   .seq (.block (K.hsignMaskF hb s)) (.block (sel (2 * K.L.M.n) K.Q.y K.Q.y K.neg))
 
+/-- The slots of the form `f`'s addition: the ladder's, but for `a = -3`
+(`CombForm.m3`), `b` (in Montgomery's form) at `bAt` in place of `3b`. -/
+def formSI (f : CombForm) (bAt : Nat) : RcbSlots :=
+  match f with
+  | .m3 => { K.L.S with b3 := bAt }
+  | _ => K.L.S
+
+/-- `R = R + Q` by the form `f`'s formula inlined (`Q` affine if `aff`) into
+`D`, then `R = D`: `addI` for Algorithm 1. -/
+def addFI (f : CombForm) (aff : Bool) (bAt : Nat) : Prog isa :=
+  .seq (fprog K.F (f.ops aff (K.formSI f bAt) K.L.R K.Q K.L.D) K.u) (.block (copyPt K.L.M.n K.L.R K.L.D))
+
+/-- For `a = -3`, `b` (`bm`, in Montgomery's form) to `bAt`. -/
+def formSetupI (f : CombForm) (bAt bm : Nat) : List Instr :=
+  match f with
+  | .m3 => setConst K.L.M.n bAt bm
+  | _ => []
+
 /-- The next comb `c` of round `i`, from `r11 = c + 1 + 2²² i`: `r11 -= 1`, its
 signed entry to `R` if it is the first, else added to `R`, and `Z` for `c = 0`. -/
-def stepHI (hb s : Nat) : Prog isa :=
+def stepHI (hb s : Nat) (f : CombForm) (bAt : Nat) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (K.hentryF hb s) <| .seq (.block (K.hfirst s)) <|
-  .seq (.ite .eq (.block (copyPt K.L.M.n K.L.R K.Q)) K.addI) (.block hlast)
+  .seq (.ite .eq (.block (copyPt K.L.M.n K.L.R K.Q)) (K.addFI f true bAt)) (.block hlast)
 
 /-- `R = 2 R`: `Q = R`, then `R = R + Q`. -/
-def dblHI : Prog isa := .seq (.block (copyPt K.L.M.n K.Q K.L.R)) K.addI
+def dblHI (f : CombForm) (bAt : Nat) : Prog isa :=
+  .seq (.block (copyPt K.L.M.n K.Q K.L.R)) (K.addFI f false bAt)
 
 /-- Round `i`, from `r11 = J + 2²² i`: its combs from the last down (`stepHI`),
 then, but for round `0`, `R = 2 R` and `r11 = J + 2²² (i - 1)`, with `Z` for
 round `0`. -/
-def roundHI (hb s : Nat) : Prog isa :=
-  .seq (.loop (K.stepHI hb s) .ne) <| .seq (.block [testCounter]) <|
-  .ite .eq (.block []) <| .seq K.dblHI <|
+def roundHI (hb s : Nat) (f : CombForm) (bAt : Nat) : Prog isa :=
+  .seq (.loop (K.stepHI hb s f bAt) .ne) <| .seq (.block [testCounter]) <|
+  .ite .eq (.block []) <| .seq (K.dblHI f bAt) <|
   .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J)),
     testCounter]
 
-/-- Hamburg's signed comb with the addition inlined: the rounds `s - 1` down
-to `0` (`roundHI`), from `r11 = J + 2²² (s - 1)`: `R` the entry of comb
-`J - 1` of round `s - 1`, then the others added. The code of an entry is in
-the program once. -/
-def combHI (hb s : Nat) : Prog isa :=
-  .seq (.block [.mov .r11 (.imm (BitVec.ofNat 32 (4194304 * (s - 1)))),
-    .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))]) (.loop (K.roundHI hb s) .ne)
+/-- Hamburg's signed comb with the addition inlined, by the form `f`: for
+`a = -3`, `b` to `bAt`; the rounds `s - 1` down to `0` (`roundHI`), from
+`r11 = J + 2²² (s - 1)`: `R` the entry of comb `J - 1` of round `s - 1`, then
+the others added. The code of an entry is in the program once. -/
+def combHI (hb s : Nat) (f : CombForm) (bAt bm : Nat) : Prog isa :=
+  .seq (.block (K.formSetupI f bAt bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 (4194304 * (s - 1)))),
+    .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))])) (.loop (K.roundHI hb s f bAt) .ne)
 
 end TCombCfg
 

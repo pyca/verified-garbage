@@ -51,7 +51,7 @@ set_option exponentiation.threshold 1024 in
 theorem comb_config (hC : Law Spec.P521.curve) (u : Bool := false) :
     HConfigI (p521CombWith u) Spec.P521.curve
       (ptN Spec.P521.curve Proof.P521.hcombP) hcomb 2
-      (VG.Impl.Ecdsa.Arm.p521With u).hbW where
+      (VG.Impl.Ecdsa.Arm.p521With u).hbW ((VG.Impl.Ecdsa.Arm.p521With u).sl VG.Impl.Ecdsa.Arm.ACC) where
   layout := comb_layout u
   fieldK := rfl
   fieldM := rfl
@@ -76,6 +76,12 @@ theorem comb_config (hC : Law Spec.P521.curve) (u : Bool := false) :
   encRow := by decide +revert
   encEntry := by decide +revert
   encH := by decide +revert
+  bLe := by decide +revert
+  bMo := by decide +revert
+  bTmp := by decide +revert
+  bSlots := by decide +revert
+  bW := by decide +revert
+  bZero := by decide +revert
 
 set_option exponentiation.threshold 1024 in
 theorem comb_words_length : p521CombWords.length = 43776 := by
@@ -123,7 +129,7 @@ theorem comb_words_eq (u : Bool) : tableWords (p521CombWith u) Spec.P521.curve
   unfold p521CombWords
   rfl
 
-theorem comb_writes_cover (u : Bool) : ∀ w ∈ hPrepWWf (p521With u),
+theorem comb_writes_cover (u : Bool) : ∀ w ∈ hPrepWWf (p521With u) ++ [((p521With u).sl ACC, 8 * (p521With u).n)],
     ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp (p521With u).ladderCfg (p521With u).wk ++
       genX (p521With u), v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide +kernel +revert
 
