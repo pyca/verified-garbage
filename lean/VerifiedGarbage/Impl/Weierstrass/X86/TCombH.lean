@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.X86.TComb
+public import VerifiedGarbage.Impl.Weierstrass.CombForm
 
 /-!
 # Hamburg's signed comb on x86 (32-bit)
@@ -20,8 +21,9 @@ tables are `nc`.
 
 The rounds run from `s - 1` down to `0`, each over its combs from `nc - 1`
 down to `0`, `R = 2 R` between two rounds: the first entry is copied to `A`,
-every other one added (`D = A + E`, `A = D`, by the complete addition). A
-doubling adds `A` to itself (`E = A`).
+every other one added (`D = A + E`, `A = D`, by the complete addition of
+the curve's `CombForm`, for an affine `E`). A doubling adds `A` to itself
+(`E = A`, by the form's addition of two projective points).
 
 The counter `esi` is `c + 2²² i` for comb `c` of round `i` (`hctr`), so the
 code that selects an entry is emitted once: the table's row is
@@ -96,8 +98,10 @@ def hentry (s : Nat) : Prog isa :=
   .seq (Mont.subCall K.F K.neg K.zero K.E.y) <|
   .seq (.block (K.hsignMask s)) (.block (sel (2 * K.M.n) K.E.y K.E.y K.neg))
 
-/-- `D = A + E` by the complete addition, then `A = D`. -/
-def addH : Prog isa := .seq (fprog K.F (rcb K.S K.A K.E K.D)) (.block (copyPt K.M.n K.A K.D))
+/-- `D = A + E` by the form `f`'s complete addition (for an affine `E` if
+`aff`), then `A = D`. -/
+def addH (f : CombForm) (aff : Bool) : Prog isa :=
+  .seq (fprog K.F (f.ops aff K.S K.A K.E K.D)) (.block (copyPt K.M.n K.A K.D))
 
 /-- `ZF` for the first entry: `esi = hctr (nc - 1) (s - 1)`. -/
 def hfirst (s nc : Nat) : List Instr :=
@@ -108,26 +112,26 @@ def hlast : List Instr := [.mov .eax (.reg .esi), .alu .and .eax (.imm 255)]
 
 /-- Comb `esi - 1`: `esi -= 1`, its signed entry copied to `A` if it is the
 first, else added to `A`, and `ZF` for the round's last comb. -/
-def stepH (s nc : Nat) : Prog isa :=
+def stepH (s nc : Nat) (f : CombForm) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (K.hentry s) <| .seq (.block (hfirst s nc)) <|
-  .seq (.ite .e (.block (copyPt K.M.n K.A K.E)) K.addH) (.block hlast)
+  .seq (.ite .e (.block (copyPt K.M.n K.A K.E)) (K.addH f true)) (.block hlast)
 
 /-- `A = 2 A`: `E = A`, then `A = A + E`. -/
-def dblH : Prog isa := .seq (.block (copyPt K.M.n K.E K.A)) K.addH
+def dblH (f : CombForm) : Prog isa := .seq (.block (copyPt K.M.n K.E K.A)) (K.addH f false)
 
 /-- A round: its combs from the last down (`esi = hctr nc i` down to
 `hctr 0 i`), then, but after round `0`, `A = 2 A` and `esi = hctr nc (i - 1)`,
 with `ZF` clear. -/
-def roundH (s nc : Nat) : Prog isa :=
-  .seq (.loop (K.stepH s nc) .ne) <| .seq (.block [testCounter]) <|
-  .ite .e (.block []) <| .seq K.dblH <|
+def roundH (s nc : Nat) (f : CombForm) : Prog isa :=
+  .seq (.loop (K.stepH s nc f) .ne) <| .seq (.block [testCounter]) <|
+  .ite .e (.block []) <| .seq (K.dblH f) <|
   .block [.alu .sub .esi (.imm (BitVec.ofNat 32 4194304)), .alu .add .esi (.imm (BitVec.ofNat 32 nc)),
     testCounter]
 
 /-- Hamburg's signed comb of `s` rounds of `nc` combs: `esi = hctr nc (s - 1)`,
 then the rounds from `s - 1` down. -/
-def combH (s nc : Nat) : Prog isa :=
-  .seq (.block [.mov .esi (.imm (BitVec.ofNat 32 (hctr nc (s - 1))))]) (.loop (K.roundH s nc) .ne)
+def combH (s nc : Nat) (f : CombForm) : Prog isa :=
+  .seq (.block [.mov .esi (.imm (BitVec.ofNat 32 (hctr nc (s - 1))))]) (.loop (K.roundH s nc f) .ne)
 
 end TCombCfg
 

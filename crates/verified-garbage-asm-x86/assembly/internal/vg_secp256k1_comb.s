@@ -1532,20 +1532,8 @@ vg_secp256k1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 768
-	mov ecx, 576
-	mov edx, 864
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 544
-	mov ecx, 512
+	mov eax, 736
+	mov ecx, 704
 	mov edx, 896
 	push eax
 	push ecx
@@ -1556,8 +1544,8 @@ vg_secp256k1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 736
-	mov ecx, 704
+	mov eax, 544
+	mov ecx, 512
 	mov edx, 928
 	push eax
 	push ecx
@@ -1605,31 +1593,7 @@ vg_secp256k1_comb:
 	pop eax
 	pop eax
 	mov eax, 576
-	mov ecx, 512
-	mov edx, 928
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 768
-	mov ecx, 704
-	mov edx, 960
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 960
-	mov ecx, 928
+	mov ecx, 736
 	mov edx, 928
 	push eax
 	push ecx
@@ -1640,152 +1604,20 @@ vg_secp256k1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 864
-	mov ecx, 800
-	mov edx, 960
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 960
+	mov eax, 544
 	mov ecx, 928
 	mov edx, 928
 	push eax
 	push ecx
 	push edx
 	push edi
-	call {vg_secp256k1_sub_mod_p}
+	call {vg_secp256k1_add_mod_p}
 	pop eax
 	pop eax
 	pop eax
 	pop eax
 	mov eax, 576
-	mov ecx, 544
-	mov edx, 960
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 768
-	mov ecx, 736
-	mov edx, 608
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 608
-	mov ecx, 960
-	mov edx, 960
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 864
-	mov ecx, 832
-	mov edx, 608
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 608
-	mov ecx, 960
-	mov edx, 960
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 928
-	mov ecx, 256
-	mov edx, 672
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 864
-	mov ecx, 1344
-	mov edx, 608
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 672
-	mov ecx, 608
-	mov edx, 672
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 672
-	mov ecx, 832
-	mov edx, 608
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 672
-	mov ecx, 832
-	mov edx, 672
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 672
-	mov ecx, 608
+	mov ecx, 704
 	mov edx, 640
 	push eax
 	push ecx
@@ -1796,115 +1628,7 @@ vg_secp256k1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 800
-	mov ecx, 800
-	mov edx, 832
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 800
-	mov ecx, 832
-	mov edx, 832
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 864
-	mov ecx, 256
-	mov edx, 864
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 928
-	mov ecx, 1344
-	mov edx, 928
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 864
-	mov ecx, 832
-	mov edx, 832
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 864
-	mov ecx, 800
-	mov edx, 864
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 864
-	mov ecx, 256
-	mov edx, 864
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 864
-	mov ecx, 928
-	mov edx, 928
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 928
-	mov ecx, 832
-	mov edx, 800
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 800
+	mov eax, 512
 	mov ecx, 640
 	mov edx, 640
 	push eax
@@ -1916,9 +1640,93 @@ vg_secp256k1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 928
-	mov ecx, 960
+	mov eax, 800
+	mov ecx, 800
+	mov edx, 608
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_secp256k1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 800
+	mov ecx, 608
 	mov edx, 800
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_secp256k1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 576
+	mov ecx, 1344
+	mov edx, 864
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_secp256k1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 864
+	mov ecx, 832
+	mov edx, 672
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_secp256k1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 864
+	mov ecx, 832
+	mov edx, 832
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_secp256k1_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 640
+	mov ecx, 1344
+	mov edx, 640
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_secp256k1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 640
+	mov ecx, 928
+	mov edx, 608
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_secp256k1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 832
+	mov ecx, 896
+	mov edx, 864
 	push eax
 	push ecx
 	push edx
@@ -1929,19 +1737,7 @@ vg_secp256k1_comb:
 	pop eax
 	pop eax
 	mov eax, 608
-	mov ecx, 896
-	mov edx, 608
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_secp256k1_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 800
-	mov ecx, 608
+	mov ecx, 864
 	mov edx, 608
 	push eax
 	push ecx
@@ -1952,9 +1748,9 @@ vg_secp256k1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 832
-	mov ecx, 896
-	mov edx, 800
+	mov eax, 800
+	mov ecx, 640
+	mov edx, 640
 	push eax
 	push ecx
 	push edx
@@ -1965,7 +1761,43 @@ vg_secp256k1_comb:
 	pop eax
 	pop eax
 	mov eax, 672
-	mov ecx, 960
+	mov ecx, 832
+	mov edx, 832
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_secp256k1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 640
+	mov ecx, 832
+	mov edx, 640
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_secp256k1_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 896
+	mov ecx, 800
+	mov edx, 800
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_secp256k1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 928
+	mov ecx, 672
 	mov edx, 672
 	push eax
 	push ecx

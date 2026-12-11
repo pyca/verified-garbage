@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Ecdsa.X86.Lays
 import VerifiedGarbage.Proof.Ecdsa.X86.Stages
 import VerifiedGarbage.Proof.Weierstrass.HambFinal
+import VerifiedGarbage.Proof.Weierstrass.CombForm
 
 /-!
 # ECDSA on x86 (32-bit): the bits of `B = k + c₀` for Hamburg's comb
@@ -607,9 +608,9 @@ theorem hcomb_ok (hc : CfgOk c) (hC : Law c.C) {d : CombData} (hw : 7 ≤ d.w �
     (hP : HambOk c.C P (c.hamNc d.w) d.w 2 d.tbl) {base : Addr} {s : State} (hs : Scr s base size)
     (hM : ModOkW c.MP' size c.C.p s.mem base) {k : Nat} (hkl : k < 2 ^ (64 * c.n)) {T : Addr}
     (hF : TCombFixed (c.hcombCfg d) c.C base size s (k + c.hC0 (c.hamN d.w)) T (c.combWords d))
-    (hb3 : sv c base s EM = c.mont (3 * c.C.b))
-    (hsp : SpOk ((c.hcombCfg d).combH 2 (c.hamNc d.w)) 20) :
-    WP isa ((c.hcombCfg d).combH 2 (c.hamNc d.w)) s fun s' => KeepRegs (powClob) s s' ∧
+    (hb3 : sv c base s EM = c.mont (c.combForm.b3 c.C.b))
+    (hsp : SpOk ((c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm) 20) :
+    WP isa ((c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm) s fun s' => KeepRegs (powClob) s s' ∧
       Unch base (combWx (c.hcombCfg d)) s.mem s'.mem ∧ ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
       Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
@@ -622,7 +623,7 @@ theorem hcomb_ok (hc : CfgOk c) (hC : Law c.C) {d : CombData} (hw : 7 ≤ d.w �
         show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1
         rw [toM_cmont hc]; rfl
       fn := hc.fp }
-  refine WP.mono (combH_ok (hcombHLay hc hw) hC hV hc.p_lt hs hM hF (by
+  refine WP.mono (combH_ok (hcombHLay hc hw) hC hV hc.p_lt hs hM hF (formOk_ofA c.C) (by
       show toM c.C.p (2 ^ (64 * c.n)) (sv c base s EM) = _
       rw [hb3]; exact toM_cmont hc _) hsp)
     fun s' ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', ?_⟩

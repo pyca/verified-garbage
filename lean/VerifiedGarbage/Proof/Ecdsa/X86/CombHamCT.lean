@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Ecdsa.X86.CombTaint
 public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 public import VerifiedGarbage.Proof.Framework.X86.RelCT
 public import VerifiedGarbage.Proof.Weierstrass.X86.TCombH
+public import VerifiedGarbage.Proof.Weierstrass.CombForm
 import VerifiedGarbage.Proof.Ecdsa.X86.GMul
 import VerifiedGarbage.Proof.Ecdsa.X86.HComb
 import VerifiedGarbage.Proof.Weierstrass.X86.TComb
@@ -27,31 +28,32 @@ keep that word and the counter in both runs (`combH_rel`).
 namespace VG.Proof.Ecdsa.X86
 open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Mont.X86 VG.Proof.Mont
 open VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass Spec.Weierstrass VG.Impl.Weierstrass.X86
+open VG.Impl.Weierstrass (CombForm)
 
 /-- The rest of a round, after its combs (`TCombCfg.roundH`): but after round
 `0`, `A = 2 A` and the counter for the next. -/
-def hTail (K : TCombCfg) (nc : Nat) : Prog isa :=
-  .seq (.block [Impl.Weierstrass.X86.testCounter]) <| .ite .e (.block []) <| .seq K.dblH <|
+def hTail (K : TCombCfg) (nc : Nat) (f : CombForm) : Prog isa :=
+  .seq (.block [Impl.Weierstrass.X86.testCounter]) <| .ite .e (.block []) <| .seq (K.dblH f) <|
   .block [.alu .sub .esi (.imm (BitVec.ofNat 32 4194304)), .alu .add .esi (.imm (BitVec.ofNat 32 nc)),
     Impl.Weierstrass.X86.testCounter]
 
-theorem roundH_eq (K : TCombCfg) (st nc : Nat) :
-    K.roundH st nc = .seq (.loop (K.stepH st nc) .ne) (hTail K nc) := rfl
+theorem roundH_eq (K : TCombCfg) (st nc : Nat) (f : CombForm) :
+    K.roundH st nc f = .seq (.loop (K.stepH st nc f) .ne) (hTail K nc f) := rfl
 
-/-- The taint checks of a curve's Hamburg comb: `3b` to `EM` and the bits of
+/-- The taint checks of a curve's Hamburg comb: its form's `b3` to `EM` and the bits of
 `B`, from the working space's address; the counter's start, a comb and the
 rest of a round, each from the comb's taint; and the stack the comb uses. -/
 structure CombHamCT (c : Cfg) (d : CombData) : Prop where
   prep : RelCT isa (VG.X86.Taint.Agree (τr [.edi]))
-    (.block (Impl.Weierstrass.X86.setConst c.n (c.sl EM) (c.mont (3 * c.C.b)))) (fun _ _ => True)
+    (.block (Impl.Weierstrass.X86.setConst c.n (c.sl EM) (c.mont (c.combForm.b3 c.C.b)))) (fun _ _ => True)
   hprep : RelCT isa (VG.X86.Taint.Agree (τr [.edi])) (c.hPrep d.w) (fun _ _ => True)
   init : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b))
     (.block [.mov .esi (.imm (BitVec.ofNat 32 (TCombCfg.hctr (c.hamNc d.w) (2 - 1))))]) (fun _ _ => True)
-  step : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b)) ((c.hcombCfg d).stepH 2 (c.hamNc d.w))
+  step : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b)) ((c.hcombCfg d).stepH 2 (c.hamNc d.w) c.combForm)
     (fun _ _ => True)
-  tail : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b)) (hTail (c.hcombCfg d) (c.hamNc d.w))
+  tail : ∀ b, RelCT isa (VG.X86.Taint.Agree (combτAt b)) (hTail (c.hcombCfg d) (c.hamNc d.w) c.combForm)
     (fun _ _ => True)
-  sp : SpOk ((c.hcombCfg d).combH 2 (c.hamNc d.w)) 20
+  sp : SpOk ((c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm) 20
 
 variable {c : Cfg} {d : CombData} {scratchSecond : Bool}
 
@@ -120,37 +122,38 @@ theorem combH_rel {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {sz st 
     (hM₁ : ModOkW K.M sz C.p s₀.mem base) (hM₂ : ModOkW K.M sz C.p t₀.mem base)
     (hF₁ : TCombFixed K C base sz s₀ B₁ T (VG.Impl.Weierstrass.tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (hF₂ : TCombFixed K C base sz t₀ B₂ T (VG.Impl.Weierstrass.tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
-    (hb₁ : tmv C K.M.n base s₀ K.S.b3 = Fin.ofNat C.p (3 * C.b))
-    (hb₂ : tmv C K.M.n base t₀ K.S.b3 = Fin.ofNat C.p (3 * C.b))
+    {f : CombForm} (hf : FormOk C f)
+    (hb₁ : tmv C K.M.n base s₀ K.S.b3 = Fin.ofNat C.p (f.b3 C.b))
+    (hb₂ : tmv C K.M.n base t₀ K.S.b3 = Fin.ofNat C.p (f.b3 C.b))
     (e₁ : s₀.gpr .esi = 0) (e₂ : t₀.gpr .esi = 0)
     (ag : ∀ {j s t}, HPre K base sz s₀ j s → HPre K base sz t₀ j t → A s t)
     (init : RelCT isa A (.block [.mov .esi (.imm (BitVec.ofNat 32 (TCombCfg.hctr nc (st - 1))))])
       (fun _ _ => True))
-    (step : RelCT isa A (K.stepH st nc) (fun _ _ => True))
-    (tail : RelCT isa A (hTail K nc) (fun _ _ => True))
-    (hsp : SpOk (K.combH st nc) 20) :
-    RelCT isa (fun s t => s = s₀ ∧ t = t₀) (K.combH st nc) (fun _ _ => True) := by
+    (step : RelCT isa A (K.stepH st nc f) (fun _ _ => True))
+    (tail : RelCT isa A (hTail K nc f) (fun _ _ => True))
+    (hsp : SpOk (K.combH st nc f) 20) :
+    RelCT isa (fun s t => s = s₀ ∧ t = t₀) (K.combH st nc f) (fun _ _ => True) := by
   have hL := hH.lay
-  have hspR : SpOk (K.roundH st nc) 20 := ⟨NoSp.loop hsp.right.1, hsp.right.2⟩
+  have hspR : SpOk (K.roundH st nc f) 20 := ⟨NoSp.loop hsp.right.1, hsp.right.2⟩
   have hspR' := hspR
   rw [roundH_eq] at hspR'
-  have hspS : SpOk (K.stepH st nc) 20 := ⟨NoSp.loop hspR'.left.1, hspR'.left.2⟩
+  have hspS : SpOk (K.stepH st nc f) 20 := ⟨NoSp.loop hspR'.left.1, hspR'.left.2⟩
   have pre₀ : ∀ {s : State}, Scr s base sz → s.gpr .esi = 0 → HPre K base sz s 0 s := fun hs e =>
     ⟨hs, e, Keeps.refl _ _, Unch.refl _ _ _⟩
   -- The combs of round `i`, from `HLoop` at `nc` to `HLoop` at `0`.
   have inner : ∀ {i : Nat}, i < st → ∀ z₁ z₂ : Int, RelCT isa
       (fun s t => HLoop K C P base sz B₁ st nc T tbl s₀ i z₁ nc s ∧
         HLoop K C P base sz B₂ st nc T tbl t₀ i z₂ nc t)
-      (.loop (K.stepH st nc) .ne)
+      (.loop (K.stepH st nc f) .ne)
       (fun s t => HLoop K C P base sz B₁ st nc T tbl s₀ i z₁ 0 s ∧
         HLoop K C P base sz B₂ st nc T tbl t₀ i z₂ 0 t) := fun hi z₁ z₂ =>
     relCountLoop _ _ (fun _ _ _ => step.mono (fun _ _ h => ag h.1.pre h.2.pre) (fun _ _ h => h))
-      (fun _ _ h1 h2 L => stepLoop_ok hH hC hV hpn hM₁ hF₁ hb₁ hspS hi h1 h2 L)
-      (fun _ _ h1 h2 L => stepLoop_ok hH hC hV hpn hM₂ hF₂ hb₂ hspS hi h1 h2 L) hH.nc1
+      (fun _ _ h1 h2 L => stepLoop_ok hH hC hV hpn hM₁ hF₁ hf hb₁ hspS hi h1 h2 L)
+      (fun _ _ h1 h2 L => stepLoop_ok hH hC hV hpn hM₂ hF₂ hf hb₂ hspS hi h1 h2 L) hH.nc1
   -- A round, from `HRounds` at `k` to `HRounds` at `k - 1`.
   have round : ∀ k, 1 ≤ k → k ≤ st → RelCT isa
       (fun s t => HRounds K C P base sz B₁ st nc T tbl s₀ k s ∧ HRounds K C P base sz B₂ st nc T tbl t₀ k t)
-      (K.roundH st nc) (fun _ _ => True) := fun k h1 h2 => by
+      (K.roundH st nc f) (fun _ _ => True) := fun k h1 h2 => by
     rw [roundH_eq]
     refine RelCT.seq ((inner (i := k - 1) (by omega_using [h1, h2]) (2 * hHi B₁ K.w st nc k) (2 * hHi B₂ K.w st nc k)).mono (fun s t h => ?_) (fun _ _ h => h))
       (tail.mono (fun _ _ h => ag h.1.pre h.2.pre) (fun _ _ h => h))
@@ -158,8 +161,8 @@ theorem combH_rel {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {sz st 
     rw [HRounds, ite_eq_right (by omega_using [h1] : ¬ k = 0)] at h
     exact h
   have rounds := relCountLoop _ _ round
-    (fun k _ h1 h2 I => roundH_ok hH hC hV hpn hM₁ hF₁ hb₁ hspR h1 h2 I)
-    (fun k _ h1 h2 I => roundH_ok hH hC hV hpn hM₂ hF₂ hb₂ hspR h1 h2 I) hH.st1
+    (fun k _ h1 h2 I => roundH_ok hH hC hV hpn hM₁ hF₁ hf hb₁ hspR h1 h2 I)
+    (fun k _ h1 h2 I => roundH_ok hH hC hV hpn hM₂ hF₂ hf hb₂ hspR h1 h2 I) hH.st1
   unfold TCombCfg.combH
   refine RelCT.seq ((init.mono (fun s t h => by rcases h with ⟨rfl, rfl⟩; exact ag (pre₀ hs₁ e₁) (pre₀ hs₂ e₂))
     (fun _ _ h => h)).wp (fun s t h => by
@@ -191,8 +194,8 @@ theorem gMulHam_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.com
     (fun s t h => by rcases h with ⟨rfl, rfl⟩; exact hedi hs₁ hs₂) (fun _ _ _ => trivial)
   have prep' := prep.wp (fun _ _ h => by
     rcases h with ⟨rfl, rfl⟩
-    exact ⟨combPrepare_ok hc hcd (3 * c.C.b) hs₁ F₁ hk₁ hb₁ hTM₁ hout hap₁ hsp₁,
-      combPrepare_ok hc hcd (3 * c.C.b) hs₂ F₂ hk₂ hb₂ hTM₂ hout₂ hap₂ hsp₂⟩)
+    exact ⟨combPrepare_ok hc hcd (c.combForm.b3 c.C.b) hs₁ F₁ hk₁ hb₁ hTM₁ hout hap₁ hsp₁,
+      combPrepare_ok hc hcd (c.combForm.b3 c.C.b) hs₂ F₂ hk₂ hb₂ hTM₂ hout₂ hap₂ hsp₂⟩)
   refine prep'.seq ?_
   intro s t tr₁ tr₂ s' t' h e₁ e₂
   obtain ⟨_, ⟨K₁, S₁, M₁, T₁, -, b₁⟩, ⟨K₂, S₂, M₂, T₂, -, b₂⟩⟩ := h
@@ -223,9 +226,9 @@ theorem gMulHam_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.com
       Unch base (hPrepW c) u.mem v.mem → ModOkW c.MP' size c.C.p v.mem base := fun hu M U =>
     M.unch U (apart_hPrepW hc (i := MP) (by decide))
       (by have := sl_le c h7 (i := MP) (by decide); have := hu.nowrap; omega_arith)
-  have BB : ∀ {u v : State}, Scr u base size → sv c base u EM = c.mont (3 * c.C.b) →
+  have BB : ∀ {u v : State}, Scr u base size → sv c base u EM = c.mont (c.combForm.b3 c.C.b) →
       Unch base (hPrepW c) u.mem v.mem →
-      tmv c.C c.n base v ((c.hcombCfg d).S.b3) = Fin.ofNat c.C.p (3 * c.C.b) := fun {_ v} hu e U => by
+      tmv c.C c.n base v ((c.hcombCfg d).S.b3) = Fin.ofNat c.C.p (c.combForm.b3 c.C.b) := fun {_ v} hu e U => by
     show toM c.C.p (2 ^ (64 * c.n)) (wordsVal v.mem base (c.sl EM) c.n) = _
     rw [U.wordsVal (apart_hPrepW hc (i := EM) (by decide))
       (by have := sl_le c h7 (i := EM) (by decide); have := hu.nowrap; omega_arith)]
@@ -269,7 +272,7 @@ theorem gMulHam_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.com
     have q₂ : v.gpr .esp = t₀.gpr .esp := by rw [I₂.keep.1 _ ne, L₂.1 _ ne', K₂.1 _ ne'']
     exact combFixed_agree wf₁ wf₂ I₁.scr I₂.scr w₁ w₂ d₁ d₂ q₁ q₂ hw he (I₁.esi.trans I₂.esi.symm) p₁ p₂
   exact (combH_rel (A := VG.X86.Taint.Agree (combτAt scratchSecond)) hH hC hV
-    hpn X₁ X₂ N₁ N₂ G₁ G₂ Q₁ Q₂ i₁ i₂ ag (ct.init scratchSecond) (ct.step scratchSecond)
+    hpn X₁ X₂ N₁ N₂ G₁ G₂ (formOk_ofA c.C) Q₁ Q₂ i₁ i₂ ag (ct.init scratchSecond) (ct.step scratchSecond)
     (ct.tail scratchSecond) ct.sp) _ _ _ _ _ _ ⟨rfl, rfl⟩ f₁ f₂
 
 end VG.Proof.Ecdsa.X86

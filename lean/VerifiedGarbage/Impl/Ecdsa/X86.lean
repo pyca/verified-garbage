@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Weierstrass.X86.TCombJ
 public import VerifiedGarbage.Impl.Weierstrass.X86.TCombH
+public import VerifiedGarbage.Impl.Weierstrass.CombForm
 public import VerifiedGarbage.Impl.Weierstrass.X86.LadderP
 public import VerifiedGarbage.Impl.Weierstrass.X86.InvCfg
 public import VerifiedGarbage.Impl.Weierstrass.X86.ScalarPower
@@ -278,12 +279,16 @@ def tableAddr : Prog isa :=
   | none => .block []
   | some d => .frame (.symPush .eax d.tsym) (.block []) (.pop .ecx 1)
 
+/-- The formulas of Hamburg's comb's additions, by the curve's `a`. -/
+def combForm : CombForm := CombForm.ofA c.C.p c.C.a
+
 /-- The curve's comb, with what its addition reads in `EM` (`b`, or `3b` for
-the complete addition): the code of `vg_<curve>_comb`. Hamburg's comb first
-writes the bits of `B = k + c₀` (`hPrep`). -/
+the complete addition; for Hamburg's comb, its form's `CombForm.b3`): the code
+of `vg_<curve>_comb`. Hamburg's comb first writes the bits of `B = k + c₀`
+(`hPrep`). -/
 def combBody (d : CombData) : Prog isa :=
-  if d.ham then .seq (.block (setConst c.n (c.sl EM) (c.mont (3 * c.C.b))))
-    (.seq (c.hPrep d.w) ((c.hcombCfg d).combH 2 (c.hamNc d.w)))
+  if d.ham then .seq (.block (setConst c.n (c.sl EM) (c.mont (c.combForm.b3 c.C.b))))
+    (.seq (c.hPrep d.w) ((c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm))
   else if d.jac then .seq (.block (setConst c.n (c.sl EM) (c.mont c.C.b))) (c.combCfg d).combJ
   else .seq (.block (setConst c.n (c.sl EM) (c.mont (3 * c.C.b)))) (c.combCfg d).comb
 

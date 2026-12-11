@@ -70,9 +70,12 @@ def hprepCode : Prog isa := p192Comb.hPrep p192d.w
 materialize_code hprepCode
 
 /-- Hamburg's comb, and its pieces. -/
-def hcombCode : Prog isa := (p192Comb.hcombCfg p192d).combH 2 (p192Comb.hamNc p192d.w)
-def hstepCode : Prog isa := (p192Comb.hcombCfg p192d).stepH 2 (p192Comb.hamNc p192d.w)
-def htailCode : Prog isa := hTail (p192Comb.hcombCfg p192d) (p192Comb.hamNc p192d.w)
+def hcombCode : Prog isa :=
+  (p192Comb.hcombCfg p192d).combH 2 (p192Comb.hamNc p192d.w) p192Comb.combForm
+def hstepCode : Prog isa :=
+  (p192Comb.hcombCfg p192d).stepH 2 (p192Comb.hamNc p192d.w) p192Comb.combForm
+def htailCode : Prog isa :=
+  hTail (p192Comb.hcombCfg p192d) (p192Comb.hamNc p192d.w) p192Comb.combForm
 materialize_code hcombCode
 materialize_code hstepCode
 materialize_code htailCode
