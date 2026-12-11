@@ -1178,7 +1178,7 @@ vg_ecdsa_brainpoolp384r1_sign_k:
 	str r4, [r12, #3116]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp384r1_point_add}
+	bl {vg_brainpoolp384r1_point_add_affine}
 	mov lr, r10
 	ldr r4, [r12, #2832]
 	str r4, [r12, #736]

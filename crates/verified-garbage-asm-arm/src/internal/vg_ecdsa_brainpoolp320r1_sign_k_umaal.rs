@@ -1031,7 +1031,7 @@ ldr r4, [r12, #740]
 str r4, [r12, #3268]
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp320r1_point_add_umaal}
+bl {vg_brainpoolp320r1_point_add_affine_umaal}
 mov lr, r10
 ldr r4, [r12, #3032]
 str r4, [r12, #624]
@@ -2130,6 +2130,7 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 bx lr",
         vg_brainpoolp320r1_sub_mod_p_umaal = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_p_umaal::vg_brainpoolp320r1_sub_mod_p_umaal,
+        vg_brainpoolp320r1_point_add_affine_umaal = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_point_add_affine_umaal::vg_brainpoolp320r1_point_add_affine_umaal,
         vg_brainpoolp320r1_point_add_umaal = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_point_add_umaal::vg_brainpoolp320r1_point_add_umaal,
         vg_brainpoolp320r1_mul_mod_p_umaal = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p_umaal::vg_brainpoolp320r1_mul_mod_p_umaal,
         vg_brainpoolp320r1_add_mod_n_umaal = sym crate::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_add_mod_n_umaal::vg_brainpoolp320r1_add_mod_n_umaal,

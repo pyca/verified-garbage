@@ -2884,20 +2884,8 @@ vg_brainpoolp512r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1472
-	mov ecx, 1088
-	mov edx, 1664
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp512r1_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1024
-	mov ecx, 960
+	mov eax, 1408
+	mov ecx, 1344
 	mov edx, 1728
 	push eax
 	push ecx
@@ -2908,8 +2896,8 @@ vg_brainpoolp512r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1408
-	mov ecx, 1344
+	mov eax, 1024
+	mov ecx, 960
 	mov edx, 1792
 	push eax
 	push ecx
@@ -2957,31 +2945,7 @@ vg_brainpoolp512r1_comb:
 	pop eax
 	pop eax
 	mov eax, 1088
-	mov ecx, 960
-	mov edx, 1792
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp512r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1472
 	mov ecx, 1344
-	mov edx, 1856
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp512r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1856
-	mov ecx, 1792
 	mov edx, 1792
 	push eax
 	push ecx
@@ -2992,56 +2956,20 @@ vg_brainpoolp512r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1664
-	mov ecx, 1536
-	mov edx, 1856
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp512r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1856
+	mov eax, 960
 	mov ecx, 1792
 	mov edx, 1792
 	push eax
 	push ecx
 	push edx
 	push edi
-	call {vg_brainpoolp512r1_sub_mod_p}
+	call {vg_brainpoolp512r1_add_mod_p}
 	pop eax
 	pop eax
 	pop eax
 	pop eax
 	mov eax, 1088
-	mov ecx, 1024
-	mov edx, 1856
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp512r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1472
 	mov ecx, 1408
-	mov edx, 1152
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp512r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1152
-	mov ecx, 1856
 	mov edx, 1856
 	push eax
 	push ecx
@@ -3052,26 +2980,14 @@ vg_brainpoolp512r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1664
-	mov ecx, 1600
-	mov edx, 1152
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp512r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1152
+	mov eax, 1024
 	mov ecx, 1856
 	mov edx, 1856
 	push eax
 	push ecx
 	push edx
 	push edi
-	call {vg_brainpoolp512r1_sub_mod_p}
+	call {vg_brainpoolp512r1_add_mod_p}
 	pop eax
 	pop eax
 	pop eax
@@ -3088,7 +3004,7 @@ vg_brainpoolp512r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1664
+	mov eax, 1088
 	mov ecx, 2624
 	mov edx, 1152
 	push eax
@@ -3172,7 +3088,7 @@ vg_brainpoolp512r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1664
+	mov eax, 1088
 	mov ecx, 448
 	mov edx, 1664
 	push eax
