@@ -115,12 +115,12 @@ mod vg_p192_frame_consts;
 pub use vg_p192_frame_consts::VG_P192_FRAME_CONSTS;
 
 #[rustfmt::skip]
-mod vg_p224_comb;
-pub use vg_p224_comb::VG_P224_COMB;
-
-#[rustfmt::skip]
 mod vg_p224_frame_consts;
 pub use vg_p224_frame_consts::VG_P224_FRAME_CONSTS;
+
+#[rustfmt::skip]
+mod vg_p224_hcomb;
+pub use vg_p224_hcomb::VG_P224_HCOMB;
 
 #[rustfmt::skip]
 mod vg_p256_comb;
@@ -131,12 +131,12 @@ mod vg_p256_frame_consts;
 pub use vg_p256_frame_consts::VG_P256_FRAME_CONSTS;
 
 #[rustfmt::skip]
-mod vg_p384_comb;
-pub use vg_p384_comb::VG_P384_COMB;
-
-#[rustfmt::skip]
 mod vg_p384_frame_consts;
 pub use vg_p384_frame_consts::VG_P384_FRAME_CONSTS;
+
+#[rustfmt::skip]
+mod vg_p384_hcomb;
+pub use vg_p384_hcomb::VG_P384_HCOMB;
 
 #[rustfmt::skip]
 mod vg_p521_comb;
@@ -151,12 +151,12 @@ mod vg_rsa_keygen_trial32;
 pub use vg_rsa_keygen_trial32::VG_RSA_KEYGEN_TRIAL32;
 
 #[rustfmt::skip]
-mod vg_secp256k1_comb;
-pub use vg_secp256k1_comb::VG_SECP256K1_COMB;
-
-#[rustfmt::skip]
 mod vg_secp256k1_frame_consts;
 pub use vg_secp256k1_frame_consts::VG_SECP256K1_FRAME_CONSTS;
+
+#[rustfmt::skip]
+mod vg_secp256k1_hcomb;
+pub use vg_secp256k1_hcomb::VG_SECP256K1_HCOMB;
 
 #[rustfmt::skip]
 mod vg_seed_ppc64le_affine;
