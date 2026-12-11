@@ -34,5 +34,6 @@ materialize_code invPX
 
 taint_summary combGXSum : (taintSym ["VG_P521_COMB"]) τL combGX
 taint_summary invPXSum : (taintSym ["VG_P521_COMB"]) τI invPX
+taint_summary invPXSumS : (taintSym ["VG_P521_HCOMB6"]) τI invPX
 
 end VG.Proof.P521.X86_64

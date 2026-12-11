@@ -102,9 +102,9 @@ def artifacts : List (Artifact X86_64.target) :=
     Spec.Ecdsa.Rfc6979.Curves.p521SignApi.artifact X86_64.target
       { suffix := "_ifma"
         tables := [("hmac", tables variants)]
-        code := Impl.Ecdsa.Rfc6979.X86_64.Fn.signEvex (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p521i hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p521.tries variants)
-        verified := Proof.Ecdsa.Rfc6979.X86_64.p521Ti_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv variants ⟨hv.1, hv.2.1⟩ Proof.HmacTable.X86_64.variants_up
-        spSafe := Proof.Ecdsa.Rfc6979.X86_64.p521Ti_spSafe hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv variants },
+        code := Impl.Ecdsa.Rfc6979.X86_64.Fn.signEvex (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p521i hasLaw.law hasLaw.prime hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p521.tries variants)
+        verified := Proof.Ecdsa.Rfc6979.X86_64.p521Ti_scrubbed hasLaw.law hasLaw.prime hasLaw.inv variants ⟨hv.1, hv.2.2⟩ Proof.HmacTable.X86_64.variants_up
+        spSafe := Proof.Ecdsa.Rfc6979.X86_64.p521Ti_spSafe hasLaw.law hasLaw.prime hasLaw.inv variants },
     Spec.Ecdsa.Rfc6979.Curves.p521SignApi.artifact X86_64.target
       { suffix := "_avx2"
         tables := [("hmac", tables variants)]

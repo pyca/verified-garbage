@@ -65,6 +65,50 @@ namespace NoAdx
 
 /-! ## Without ADX: the comb in vectors with the baseline's products (`p521`) -/
 
+/-- The tables' entries. -/
+def xy (j e : Nat) : Fin p × Fin p := (Fin.ofNat p (combAt Impl.P521.p521Comb75 j e).1, Fin.ofNat p (combAt Impl.P521.p521Comb75 j e).2)
+
+theorem tab_of {base T : Addr} {s : State} (hs : s.syms "VG_P521_COMB" = T) (hp : p % 2 = 1) (hl : p < 2 ^ (64 * 9)) (hT : TblMem s T (tcombWords 9 (2 ^ (64 * 9)) p Impl.P521.p521Comb75))
+    (hlen : (tcombWords 9 (2 ^ (64 * 9)) p Impl.P521.p521Comb75).length = 86400)
+    (hout : ∀ i < (tcombWords 9 (2 ^ (64 * 9)) p Impl.P521.p521Comb75).length, ∀ b < 8, 8192 ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) : Tab base T xy s := by
+  rw [hlen] at hout
+  refine ⟨hs, by have := hT.rd; rw [hlen] at this; exact this, fun i hi => ?_, fun j hj e he => ?_⟩
+  · have := hout (i / 8) (by omega) (i % 8) (by omega)
+    rw [Offset.add_add, Nat.div_add_mod] at this
+    exact this
+  · have hx : ∀ x, x * 2 ^ (64 * 9) % p < p := fun x => Nat.mod_lt _ (by omega_using [hp])
+    obtain ⟨ex, ey⟩ := tbl_entry hT Proof.P521.p521Comb75_length Proof.P521.p521Comb75_rows hj he (Nat.lt_trans (hx _) hl) (Nat.lt_trans (hx _) hl)
+    rw [tbl_at, show j * (16 * 9 * 64) + 16 * 9 * e = 9216 * j + 144 * e by omega_using []] at ex
+    rw [tbl_at, show j * (16 * 9 * 64) + (16 * 9 * e + 8 * 9) = 9216 * j + 144 * e + 72 by omega_using []] at ey
+    have hR := unitMod_pow_two hp (64 * 9)
+    have h0 : 0 < p := by omega_using [hp]
+    clear hx hl
+    generalize 2 ^ (64 * 9) = R at ex ey hR ⊢
+    exact mont_xy hR h0 ex ey
+
+theorem booth_521 (hL : Law Cv) : BoothOk Cv 7 75 (2 ^ 521) := Proof.P521.booth (J := 75) (k := 521) hL rfl rfl
+
+theorem hyp_of (hL : Law Cv) (hT : CombOkW Cv 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) (ha : AM3 Cv) {k : Nat} (h : k % 2 = 1) (hk : k < 2 ^ 521) : Hyp Cv 75 (2 ^ 521) xy k where
+  law := hL
+  am3 := ha
+  gen := Proof.P521.onCurve_G
+  booth := booth_521 hL
+  ord := ⟨520, by decide, by decide +kernel⟩
+  odd := h
+  lt := hk
+  rep j hj e he := by
+    rw [combPtW]
+    have := hT.entry j hj e he
+    rw [this]
+    exact rep_affine' hL _ _
+
+/-- What `vg_p521_mul_base_avx2` writes: the comb's, and where it keeps the callee-saved registers. -/
+abbrev mbW : List (Nat × Nat) := (2152, 72) :: fW
+
+theorem fixed_mbW : FixedOk p521 mbW := by unfold FixedOk; decide
+
+theorem saved_at : ∀ q ∈ p521.mulBaseSaved, 2152 ≤ q.2 ∧ q.2 + 8 ≤ 2224 := by decide
+
 theorem n9 : p521.n = 9 := rfl
 theorem cp : p521.C.p = p := rfl
 

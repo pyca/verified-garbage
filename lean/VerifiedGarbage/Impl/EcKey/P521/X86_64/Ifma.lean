@@ -13,7 +13,7 @@ namespace VG.Impl.EcKey.X86_64
 open VG.X86_64 VG.Impl.Ecdsa.X86_64
 
 /-- `vg_ec_p521_public_key_ifma`. -/
-def publicKeyP521Ifma : Prog isa := Cfg.publicKeyBy p521x callMulBaseP521Ifma middleP521x
+def publicKeyP521Ifma : Prog isa := Cfg.publicKeyBy p521xs callMulBaseP521Ifma middleP521x
 
 end VG.Impl.EcKey.X86_64
 
