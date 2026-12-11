@@ -135,7 +135,8 @@ class Output(unittest.TestCase):
 
     def test_every_job(self):
         full = run("merge_group")
-        self.assertEqual(full, run("pull_request", "src/lib.rs\n"))
+        # Shared Rust code starts every Rust job, but not the Go module's.
+        self.assertEqual(dict(full, go=False), run("pull_request", "src/lib.rs\n"))
         self.assertEqual((full["arches"], full["all"]), (ALL, True))
         # Every architecture has a job, and every job is in one of them.
         jobs = [e for job in ("rust", "thumb", "cpu") for e in full[job]]
@@ -159,6 +160,24 @@ class Output(unittest.TestCase):
         self.assertEqual((out["arches"], out["provider"]), (ALL, True))
         self.assertIs(run("merge_group")["provider"], True)
         self.assertIs(run("push")["provider"], True)
+
+    def test_go_runs_when_its_inputs_change(self):
+        for path in ("go/nistec/vg_amd64.s", "go/go.mod",
+                     ".github/actions/sde/action.yml",
+                     "ci/check_go_coverage.py", ".github/workflows/ci.yml",
+                     "vectors/nist-cavp/ecc-cdh/KAS_ECC_CDH_PrimitiveTest.txt"):
+            with self.subTest(path=path):
+                self.assertIs(run("pull_request", path + "\n")["go"], True)
+        for path in ("lean/A.lean", "src/lib.rs", "crates/verified-garbage-asm-x86_64/src/md5.rs",
+                     "vectors/nist-cavp/sha/SHA256ShortMsg.rsp", "ci/check_mcdt.py"):
+            with self.subTest(path=path):
+                self.assertIs(run("pull_request", path + "\n")["go"], False)
+        self.assertIs(run("merge_group")["go"], True)
+        self.assertIs(run("push")["go"], True)
+
+    def test_go_starts_no_rust_job(self):
+        out = run("pull_request", "go/nistec/vg_amd64.s\nci/check_go_coverage.py\n")
+        self.assertEqual((out["arches"], out["go"]), ([], True))
 
     def test_bench_is_whether_the_benchmarks_measure_the_arch(self):
         for event in ("merge_group", "push"):
@@ -253,6 +272,18 @@ class Workflow(unittest.TestCase):
         self.assertIn("PACKAGES: -p verified-garbage -p rustls-verified-garbage", job("rust"))
         self.assertIn("cargo test --locked $PACKAGES --no-run", job("rust"))
         self.assertIn("ci/export_rust_coverage.py .rust-cov $PACKAGES", job("rust"))
+
+    def test_go_job_runs_when_rust_arches_says(self):
+        self.assertIn("if: ${{ needs.rust-arches.outputs.go == 'true' }}", job("go"))
+        self.assertIn("go: ${{ steps.arches.outputs.go }}", job("rust-arches"))
+        self.assertIn("go", re.findall(r"\w[\w-]*", job("all-green").split("steps:")[0]))
+        self.assertIn("needs: go", job("cancel-go"))
+
+    def test_go_job_uses_only_go_scripts(self):
+        used = set(re.findall(r"ci/[A-Za-z0-9_.-]+", job("go")))
+        self.assertTrue(used <= rust_arches.GO_CI, used - rust_arches.GO_CI)
+        # And every one of them starts it.
+        self.assertTrue(all(rust_arches.go_reaches(p) for p in rust_arches.GO_CI))
 
     def test_provider_job_runs_when_rust_arches_says(self):
         self.assertIn("if: ${{ needs.rust-arches.outputs.provider == 'true' }}", job("rustls-provider"))

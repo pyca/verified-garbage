@@ -48,7 +48,9 @@ own changes are rebuilt either way, on top of the restored build.
 * **All assembly comes from Lean.** Never write `asm!`, `naked_asm!`,
   `global_asm!`, naked functions, `extern` blocks or a `build.rs` by hand, and
   never edit the generated crates, `crates/verified-garbage-asm-<target>/`,
-  by hand. Add an entry to a registration file,
+  or the Go module's generated code (the files named `vg_*` under `go/`:
+  `lean/EmitGo.lean`, from the x86-64 registration files), by hand.
+  Add an entry to a registration file,
   `lean/VerifiedGarbage/Artifacts/<Alg>/<Target>.lean`, and run
   `lake env lean --run Emit.lean` in `lean/`, which writes each crate's
   `src/` (whose printer emits each straight-line instruction as its machine

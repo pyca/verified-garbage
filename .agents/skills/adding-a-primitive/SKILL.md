@@ -202,6 +202,21 @@ instructions in an ISA model) go in their own PR before either.
    API in `bench/benches/primitives/<alg>.rs`, next to the same operation in
    OpenSSL, at the sizes the others use.
 
+The Go module, `go/`, has the x86-64 functions `lean/EmitGo.lean` lists
+(`apis`), each with every variant its x86-64 registration file registers
+that the CPU's features alone choose (`Go.select`, `TCB/Go.lean`): a new
+variant of one of them is in the package's generated files (`go/<package>/vg_*`)
+at the next `lake env lean --run EmitGo.lean`. The generated files import
+nothing: a variant that requires a CPU feature the package has no variable
+for (`vgHas…`) needs one in the package's hand-written `deps_<goarch>.go`,
+and the build fails until it has. A function new to Go is a line of `apis`,
+its tests in the package, on the vectors the Rust tests read, and its
+benchmark there, next to Go's own.
+The functions that change the mode the code's timing rests on (`Api.mode`:
+`vg_mcdt_enter`, `vg_dit_enter`, `vg_dit_clear`) are never listed there:
+whether Go's package has them follows from who sets the mode for code Go
+calls on the target (`Rust.ModeOwner`, which the target's `Go.Arch` states).
+
 ## Returning without secret residue
 
 ### The method
