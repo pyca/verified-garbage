@@ -52,7 +52,8 @@ theorem p521Comb_shape : CombOk p521Comb p521d :=
   ⟨show 1 ≤ 7 ∧ 7 < 9 by decide,
     show 64 * 9 ≤ 7 * 83 ∧ 7 * 83 ≤ 64 * 9 + 8 by decide,
     fun h => Bool.noConfusion h,
-    fun _ => show 7 * (83 - 1) ≤ 64 * 9 ∧ 64 * 9 < 7 * 83 by decide⟩
+    fun _ => show 7 * (83 - 1) ≤ 64 * 9 ∧ 64 * 9 < 7 * 83 by decide,
+    fun h _ => absurd h (by decide)⟩
 
 theorem p521Comb_tables (hL : Law p521Comb.C) : CombTbls p521Comb := by
   intro d hd

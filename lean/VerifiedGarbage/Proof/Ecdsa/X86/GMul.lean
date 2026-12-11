@@ -157,8 +157,9 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
     WP isa (c.combBody d) s fun s' => Keeps (powClob) s s' ∧ Unch base (gW c) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
-      Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
-        (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C)) := by
+      ((c.combRed = true → k < 2 * c.C.n) →
+        Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
+          (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C))) := by
   have h7 := hc.n10
   have hp3 := hc.p_ge
   have hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_using [hp3])
@@ -192,17 +193,16 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
     refine WP.seq (WP.mono (combPrepare_ok hc hcd (c.combForm.b3 c.C.b) hs F hkl ht₀ hTM hout hap hsp20)
       fun s₁ ⟨k₁, hs₁, M₁, hF, U₁, e₁⟩ => ?_)
     have hn₁ := hs₁.nowrap
-    refine WP.seq (WP.mono (hPrep_ok hc hd.w hs₁ hkl hF.bits) fun s₂ ⟨hB, k₂, U₂, _⟩ => ?_)
+    have hred : c.combRed = true → c.C.n < 2 ^ (8 * c.C.len) := fun h => (hd.redOf hcd h).2.2.1
+    refine WP.seq (WP.mono (hPrep_ok hc hd.w (fun h => ⟨(hd.redOf hcd h).1, (hd.redOf hcd h).2.1⟩) hs₁ hkl
+      hF.bits) fun s₂ ⟨hB, k₂, U₂, _⟩ => ?_)
     have hs₂ := hs₁.of_keeps k₂ (by decide)
-    obtain ⟨hN1, _⟩ := hamN_bounds c (w := d.w) hd.w.1
-    have hBl : k + c.hC0 (c.hamN d.w) < 2 ^ c.hamN d.w := by
-      have hC0 := hC0_lt c (N := c.hamN d.w) (by omega_using [hN1])
-      have hkN : k < 2 ^ (c.hamN d.w - 1) :=
-        Nat.lt_of_lt_of_le hkl (Nat.pow_le_pow_right (by decide) (by omega_using [hN1]))
-      have hpow : 2 ^ c.hamN d.w = 2 * 2 ^ (c.hamN d.w - 1) := by
-        rw [← Nat.pow_succ']; congr 1; omega_using [hN1]
-      omega_using [hkN, hC0, hpow]
-    have hF₂ := hFixed hc hs₁ hF U₂ k₂ hB hBl
+    have hBl : (hKv c k + c.hC0 (c.hamN d.w)) % 2 ^ c.hamN d.w < 2 ^ c.hamN d.w :=
+      Nat.mod_lt _ (Nat.two_pow_pos _)
+    have hB' : ∀ t < c.hamN d.w, s₂.mem (off base (c.hamBits d.w + t)) =
+        if ((hKv c k + c.hC0 (c.hamN d.w)) % 2 ^ c.hamN d.w).testBit t then 1 else 0 := fun t ht => by
+      rw [hB t ht, Nat.testBit_mod_two_pow, decide_eq_true ht, Bool.true_and]
+    have hF₂ := hFixed hc hs₁ hF U₂ k₂ hB' hBl
     have M₂ : ModOkW c.MP' size c.C.p s₂.mem base :=
       M₁.unch U₂ (apart_hPrepW hc (i := MP) (by decide)) (by have := sl_le c h7 (i := MP) (by decide); omega_using [hn₁, this])
     have hb3 : sv c base s₂ EM = c.mont (c.combForm.b3 c.C.b) := by
@@ -210,10 +210,13 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
       rw [U₂.wordsVal (apart_hPrepW hc (i := EM) (by decide))
         (by have := sl_le c h7 (i := EM) (by decide); omega_using [hn₁, this])]
       exact e₁
-    refine WP.mono (hcomb_ok hc hC ⟨hw7, hd.w.2⟩ hP hs₂ M₂ hkl hF₂ hb3 hsp.right.right)
+    refine WP.mono (hcomb_ok hc hC ⟨hw7, hd.w.2⟩ hP hs₂ M₂ (hamN_n hc hd.w.1 hred) hF₂ hb3 hsp.right.right)
       fun s' ⟨K', U', M', L', R'⟩ => ⟨((hkeep k₁).trans (k₂.mono fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [powClob, clob])).trans K', ?_, M', L', R'⟩
+        rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [powClob, clob])).trans K', ?_, M', L',
+        fun hk2 => by
+          obtain ⟨hkk, hkB⟩ := hKv_ok hc hd.w.1 hred hkl hk2
+          exact R' k (hKv c k) hkk hkB (Nat.mod_eq_of_lt hkB)⟩
     change Unch base (slW c [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] ++
       wkW c) s₂.mem s'.mem at U'
     refine cover U₁ (Unch.cover (U₂.trans U') fun w hw => ?_)
@@ -235,7 +238,7 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
     refine WP.mono (tcombJ_ok (tcombLay hc hd) hC (hT'.2 hjac).2 hc.onG
       (tcombVals hc hC hT'.1) hc.p_lt
       (by show 1 ≤ bitsAt c.n 0; rw [bitsAt_eq]; omega_using []) (hT'.2 hjac).1 hkl hs₁
-      M₁ hF hsp.right) fun s' ⟨K', U', M', L', R'⟩ => ⟨(hkeep k₁).trans K', ?_, M', L', R'⟩
+      M₁ hF hsp.right) fun s' ⟨K', U', M', L', R'⟩ => ⟨(hkeep k₁).trans K', ?_, M', L', fun _ => R'⟩
     change Unch base ((slW c [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] ++
       wkW c) ++ [(bitsAt c.n 0 + 64 * c.n, 4 * (c.combCfg d).zw)]) s₁.mem s'.mem at U'
     have hz := zw_le hd hjac
@@ -254,7 +257,7 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
       (tcombVals hc hC hT'.1) hc.p_lt hs₁ M₁ hF (by
         show toM c.C.p (2 ^ (64 * c.n)) (sv c base s₁ EM) = _
         rw [e₁]; exact toM_cmont hc _) hsp.right)
-      fun s' ⟨K', U', M', L', R'⟩ => ⟨(hkeep k₁).trans K', ?_, M', L', R'⟩
+      fun s' ⟨K', U', M', L', R'⟩ => ⟨(hkeep k₁).trans K', ?_, M', L', fun _ => R'⟩
     change Unch base (slW c [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] ++
       wkW c) s₁.mem s'.mem at U'
     exact cover U₁ (U'.mono fun w hw => List.mem_append_left _ hw)
@@ -315,8 +318,9 @@ theorem combCall_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
       Unch base (gW c) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
-      Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
-        (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C)) := by
+      ((c.combRed = true → k < 2 * c.C.n) →
+        Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
+          (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C))) := by
   obtain ⟨hs', F', ht', hTM', hap', h20, U₀⟩ := combEntry hc hs F ht₀ hTM hap hst hsp24
   obtain hspB : SpOk (c.combBody d) 20 := ⟨fun i hi => hsp.1 i hi,
     Nat.le_of_add_le_add_right (show stackUse (c.combBody d) + 4 ≤ 20 + 4 from hsp.2)⟩
@@ -348,8 +352,9 @@ theorem gMul_ok' (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
     WP isa c.gMul s fun s' => Keeps (powClob) s s' ∧ Unch base (gW c) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
-      Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
-        (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C)) := by
+      ((c.combRed = true → k < 2 * c.C.n) →
+        Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
+          (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C))) := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hpR := unitMod_pow_two hc.p_odd (64 * c.n)
@@ -391,7 +396,7 @@ theorem gMul_ok' (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
         show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem _ (c.sl B3P) c.n) = _
         rw [F.b3p]; exact toM_cmont hc _) hG
     refine WP.mono (ladder_ok (ladLay hc) (ladWk hc) hpR hs (modP_of hc F.mp) hlt hstep hR ht₀)
-      fun s' ⟨K', U', M', L', R'⟩ => ⟨K', ?_, M', L', by rw [Nat.shiftRight_zero] at R'; exact R'⟩
+      fun s' ⟨K', U', M', L', R'⟩ => ⟨K', ?_, M', L', fun _ => by rw [Nat.shiftRight_zero] at R'; exact R'⟩
     rw [ladWx_eq] at U'
     have hsub : slW c [RX, RY, RZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, T0, T1, T2, T3, T4, T5, TX, TY, TZ,
         TMP] ⊆ slW c [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM] :=
@@ -407,6 +412,14 @@ theorem gMul_ok' (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
     unfold Cfg.gMul at hsp
     rw [hcd] at hsp
     exact combCall_ok hc hC hT hcd (hCo d hcd) hs F hkl ht₀ hTM hout hap hst hspz hsp
+
+/-- A scalar below `2^(8 len)` is below `2 n` where Hamburg's comb takes
+`k mod n` first (`CombOk.red`). -/
+theorem combRed_lt (hCo : ∀ d, c.comb = some d → CombOk c d) (h : c.combRed = true) {k : Nat}
+    (hk : k < 2 ^ (8 * c.C.len)) : k < 2 * c.C.n := by
+  cases hcd : c.comb with
+  | none => unfold Cfg.combRed at h; rw [hcd] at h; cases h
+  | some d => exact Nat.lt_of_lt_of_le hk ((hCo d hcd).redOf hcd h).2.2.2
 
 /-- The constant time of a call of the comb, from its code's. -/
 theorem GMulRel.of_body (hc : CfgOk c) {d : CombData} {ss : Bool} (hcd : c.comb = some d)

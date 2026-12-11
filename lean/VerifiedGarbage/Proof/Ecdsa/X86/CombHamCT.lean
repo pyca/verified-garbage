@@ -200,24 +200,25 @@ theorem gMulHam_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.com
   intro s t tr₁ tr₂ s' t' h e₁ e₂
   obtain ⟨_, ⟨K₁, S₁, M₁, T₁, -, b₁⟩, ⟨K₂, S₂, M₂, T₂, -, b₂⟩⟩ := h
   rw [← hg] at T₂
+  have hr : c.combRed = true → c.n ≤ 8 ∧ 8 * c.C.len + 2 * d.w ≤ 64 * c.n + 1 := fun h =>
+    ⟨(hd.redOf hcd h).1, (hd.redOf hcd h).2.1⟩
   have hp := ct.hprep.mono (P' := fun x y => x = s ∧ y = t)
     (fun x y h => by rcases h with ⟨rfl, rfl⟩; exact hedi S₁ S₂) (fun _ _ _ => trivial)
   have hp' := hp.wp (fun _ _ h => by
     rcases h with ⟨rfl, rfl⟩
-    exact ⟨hPrep_ok hc hd.w S₁ hk₁ T₁.bits, hPrep_ok hc hd.w S₂ hk₂ T₂.bits⟩)
+    exact ⟨hPrep_ok hc hd.w hr S₁ hk₁ T₁.bits, hPrep_ok hc hd.w hr S₂ hk₂ T₂.bits⟩)
   refine (hp'.seq (Q := fun _ _ => True) ?_) _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂
   intro x y tr₁' tr₂' x' y' h f₁ f₂
   obtain ⟨_, ⟨B₁, L₁, U₁, i₁⟩, ⟨B₂, L₂, U₂, i₂⟩⟩ := h
-  obtain ⟨hN1, _⟩ := hamN_bounds c (w := d.w) hd.w.1
-  have hBl : ∀ {k : Nat}, k < 2 ^ (64 * c.n) → k + c.hC0 (c.hamN d.w) < 2 ^ c.hamN d.w := fun hkl => by
-    have hC0 := hC0_lt c (N := c.hamN d.w) (by omega_using [hN1])
-    have hkN := Nat.lt_of_lt_of_le hkl (Nat.pow_le_pow_right (n := 2) (by decide)
-      (show 64 * c.n ≤ c.hamN d.w - 1 by omega_using [hN1]))
-    have hpow : 2 ^ c.hamN d.w = 2 * 2 ^ (c.hamN d.w - 1) := by
-      rw [← Nat.pow_succ']; congr 1; omega_using [hN1]
-    omega_using [hkN, hC0, hpow]
-  have H₁ := hFixed hc S₁ T₁ U₁ L₁ B₁ (hBl hk₁)
-  have H₂ := hFixed hc S₂ T₂ U₂ L₂ B₂ (hBl hk₂)
+  have hBl : ∀ {k : Nat}, (hKv c k + c.hC0 (c.hamN d.w)) % 2 ^ c.hamN d.w < 2 ^ c.hamN d.w :=
+    Nat.mod_lt _ (Nat.two_pow_pos _)
+  have hB : ∀ {u : State} {k : Nat}, (∀ t < c.hamN d.w, u.mem (off base (c.hamBits d.w + t)) =
+      if (hKv c k + c.hC0 (c.hamN d.w)).testBit t then 1 else 0) →
+      ∀ t < c.hamN d.w, u.mem (off base (c.hamBits d.w + t)) =
+        if ((hKv c k + c.hC0 (c.hamN d.w)) % 2 ^ c.hamN d.w).testBit t then 1 else 0 := fun h t ht => by
+    rw [h t ht, Nat.testBit_mod_two_pow, decide_eq_true ht, Bool.true_and]
+  have H₁ := hFixed hc S₁ T₁ U₁ L₁ (hB B₁) hBl
+  have H₂ := hFixed hc S₂ T₂ U₂ L₂ (hB B₂) hBl
   have X₁ := S₁.of_keeps L₁ (by decide)
   have X₂ := S₂.of_keeps L₂ (by decide)
   have hn₁ := S₁.nowrap

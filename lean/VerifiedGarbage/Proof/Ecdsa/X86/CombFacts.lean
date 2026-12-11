@@ -40,7 +40,7 @@ theorem signComb_spTail : X86.SpOk p256Comb.signTail p256Comb.stk :=
   X86.SpOk.right (X86.SpOk.right (a := p256Comb.signPrep) signComb_spMul)
 
 theorem p256Comb_shape : CombOk p256Comb p256d :=
-  ⟨by decide, by decide, fun _ => by decide, fun h => absurd h (by decide)⟩
+  ⟨by decide, by decide, fun _ => by decide, fun h => absurd h (by decide), fun h _ => absurd h (by decide)⟩
 
 theorem p256Comb_am3 : AM3 p256Comb.C := by unfold AM3; decide +kernel
 

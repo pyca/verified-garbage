@@ -48,7 +48,8 @@ theorem brainpoolp320r1Comb_shape : CombOk brainpoolp320r1Comb brainpoolp320r1d 
   ⟨show 1 ≤ 7 ∧ 7 < 9 by decide,
     show 64 * 5 ≤ 7 * 46 ∧ 7 * 46 ≤ 64 * 5 + 8 by decide,
     fun h => Bool.noConfusion h,
-    fun _ => show 7 * (46 - 1) ≤ 64 * 5 ∧ 64 * 5 < 7 * 46 by decide⟩
+    fun _ => show 7 * (46 - 1) ≤ 64 * 5 ∧ 64 * 5 < 7 * 46 by decide,
+    fun _ h => absurd h (by decide)⟩
 
 theorem brainpoolp320r1Comb_tables (hL : Law brainpoolp320r1Comb.C) : CombTbls brainpoolp320r1Comb := by
   intro d hd

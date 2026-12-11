@@ -56,6 +56,21 @@ any) and the carry `ecx`, from byte `0` up. -/
 def hadd (src : Option Nat) (dst m : Nat) : Prog isa :=
   .seq (.block [.mov .esi (.imm (BitVec.ofNat 32 m))]) (.loop (.block (haddBody src dst m)) .ne)
 
+/-- One byte of the table of bits at `dst`: its own if `ecx` (`0` or `1`) is
+`1`, else the table at `src`'s, `y ^ ((x ^ y) & ecx)`: with `esi -= 1`, byte
+`t = m - 1 - esi` (at `ebx + dst`, `ebx = edi + t`), through `eax`, `ebx` and
+`edx`. -/
+def hselBody (src dst m : Nat) : List Instr :=
+  [decCounter, .mov .ebx (.imm (BitVec.ofNat 32 (m - 1))), .alu .sub .ebx (.reg .esi),
+    .alu .add .ebx (.reg .edi), .movzx8 .eax (at_ .ebx dst), .movzx8 .edx (at_ .ebx src),
+    .alu .xor .eax (.reg .edx), .alu .and .eax (.reg .ecx), .alu .xor .eax (.reg .edx),
+    .store8 (at_ .ebx dst) .al, testCounter]
+
+/-- The `m` bytes of the table of bits at `dst` kept if `ecx` is `1`, else
+those at `src`. -/
+def hsel (src dst m : Nat) : Prog isa :=
+  .seq (.block [.mov .esi (.imm (BitVec.ofNat 32 m))]) (.loop (.block (hselBody src dst m)) .ne)
+
 namespace TCombCfg
 
 variable (K : TCombCfg)

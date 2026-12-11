@@ -26,6 +26,12 @@ structure CombOk (c : Cfg) (d : CombData) : Prop where
   cover : 64 * c.n ≤ d.w * c.combJ d.w ∧ d.w * c.combJ d.w ≤ 64 * c.n + 8
   jac : d.jac = true → d.w * c.combJ d.w ≤ 64 * c.n + 4
   top : d.jac = false → d.w * (c.combJ d.w - 1) ≤ 64 * c.n ∧ 64 * c.n < d.w * c.combJ d.w
+  /-- Where Hamburg's comb takes `k mod n` first (`Cfg.combRed`: the curve's
+  scalars are shorter than their `64 n` bits): the words it expands fit
+  before the fourth table of bits ends, its bits are at most `k`'s, and
+  `n < 2^(8 len) ≤ 2 n` (a scalar of `len` bytes is below `2 n`). -/
+  red : d.ham = true → 8 * c.C.len < 64 * c.n → c.n ≤ 8 ∧ 8 * c.C.len + 2 * d.w ≤ 64 * c.n + 1 ∧
+    c.C.n < 2 ^ (8 * c.C.len) ∧ 2 ^ (8 * c.C.len) ≤ 2 * c.C.n
 
 /-- What the comb needs of its tables: they are `G`'s, and for the comb with
 Booth's digits and Jacobian additions, `G` has the prime order `n` (no digit's
@@ -38,6 +44,14 @@ def CombTbls (c : Cfg) : Prop :=
     (d.ham = true → 7 ≤ d.w ∧ ∃ P, HambOk c.C P (c.hamNc d.w) d.w 2 d.tbl)
 
 variable {c : Cfg}
+
+/-- The facts of `CombOk.red`, from the curve's comb. -/
+theorem CombOk.redOf {d : CombData} (hd : CombOk c d) (hcd : c.comb = some d) (h : c.combRed = true) :
+    c.n ≤ 8 ∧ 8 * c.C.len + 2 * d.w ≤ 64 * c.n + 1 ∧
+      c.C.n < 2 ^ (8 * c.C.len) ∧ 2 ^ (8 * c.C.len) ≤ 2 * c.C.n := by
+  unfold Cfg.combRed at h
+  rw [hcd, Bool.and_eq_true, decide_eq_true_iff] at h
+  exact hd.red h.1 h.2
 
 /-- A comb changes nothing of the bits the signature drops from its digest. -/
 theorem Cfg.sh_withComb (c : Cfg) (d : CombData) : Cfg.sh { c with comb := some d } = c.sh := rfl
