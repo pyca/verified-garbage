@@ -74,9 +74,12 @@ def hprepCode : Prog isa := brainpoolp512r1Comb.hPrep brainpoolp512r1d.w
 materialize_code hprepCode
 
 /-- Hamburg's comb, and its pieces. -/
-def hcombCode : Prog isa := (brainpoolp512r1Comb.hcombCfg brainpoolp512r1d).combH 2 (brainpoolp512r1Comb.hamNc brainpoolp512r1d.w)
-def hstepCode : Prog isa := (brainpoolp512r1Comb.hcombCfg brainpoolp512r1d).stepH 2 (brainpoolp512r1Comb.hamNc brainpoolp512r1d.w)
-def htailCode : Prog isa := hTail (brainpoolp512r1Comb.hcombCfg brainpoolp512r1d) (brainpoolp512r1Comb.hamNc brainpoolp512r1d.w)
+def hcombCode : Prog isa :=
+  (brainpoolp512r1Comb.hcombCfg brainpoolp512r1d).combH 2 (brainpoolp512r1Comb.hamNc brainpoolp512r1d.w) brainpoolp512r1Comb.combForm
+def hstepCode : Prog isa :=
+  (brainpoolp512r1Comb.hcombCfg brainpoolp512r1d).stepH 2 (brainpoolp512r1Comb.hamNc brainpoolp512r1d.w) brainpoolp512r1Comb.combForm
+def htailCode : Prog isa :=
+  hTail (brainpoolp512r1Comb.hcombCfg brainpoolp512r1d) (brainpoolp512r1Comb.hamNc brainpoolp512r1d.w) brainpoolp512r1Comb.combForm
 materialize_code hcombCode
 materialize_code hstepCode
 materialize_code htailCode

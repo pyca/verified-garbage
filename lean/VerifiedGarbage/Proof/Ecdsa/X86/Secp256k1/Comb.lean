@@ -72,9 +72,12 @@ def hprepCode : Prog isa := secp256k1Comb.hPrep secp256k1d.w
 materialize_code hprepCode
 
 /-- Hamburg's comb, and its pieces. -/
-def hcombCode : Prog isa := (secp256k1Comb.hcombCfg secp256k1d).combH 2 (secp256k1Comb.hamNc secp256k1d.w)
-def hstepCode : Prog isa := (secp256k1Comb.hcombCfg secp256k1d).stepH 2 (secp256k1Comb.hamNc secp256k1d.w)
-def htailCode : Prog isa := hTail (secp256k1Comb.hcombCfg secp256k1d) (secp256k1Comb.hamNc secp256k1d.w)
+def hcombCode : Prog isa :=
+  (secp256k1Comb.hcombCfg secp256k1d).combH 2 (secp256k1Comb.hamNc secp256k1d.w) secp256k1Comb.combForm
+def hstepCode : Prog isa :=
+  (secp256k1Comb.hcombCfg secp256k1d).stepH 2 (secp256k1Comb.hamNc secp256k1d.w) secp256k1Comb.combForm
+def htailCode : Prog isa :=
+  hTail (secp256k1Comb.hcombCfg secp256k1d) (secp256k1Comb.hamNc secp256k1d.w) secp256k1Comb.combForm
 materialize_code hcombCode
 materialize_code hstepCode
 materialize_code htailCode

@@ -5,29 +5,29 @@
 // gives.
 
 vg_p384_comb:
-	mov eax, -675051162
+	mov eax, -1656672820
 	mov DWORD PTR [edi+1984], eax
-	mov eax, 406100306
+	mov eax, 135366769
 	mov DWORD PTR [edi+1988], eax
-	mov eax, 1860475076
+	mov eax, 2051814124
 	mov DWORD PTR [edi+1992], eax
-	mov eax, -444790389
+	mov eax, -148263464
 	mov DWORD PTR [edi+1996], eax
-	mov eax, 1264584334
+	mov eax, 421528110
 	mov DWORD PTR [edi+2000], eax
-	mov eax, 1742102993
+	mov eax, 2012356763
 	mov DWORD PTR [edi+2004], eax
-	mov eax, -1111842649
+	mov eax, -1802269982
 	mov DWORD PTR [edi+2008], eax
-	mov eax, -1448746037
+	mov eax, -482915346
 	mov DWORD PTR [edi+2012], eax
-	mov eax, 1560699326
+	mov eax, 520233108
 	mov DWORD PTR [edi+2016], eax
-	mov eax, 578905564
+	mov eax, -1238687244
 	mov DWORD PTR [edi+2020], eax
-	mov eax, 552550381
+	mov eax, 1615839225
 	mov DWORD PTR [edi+2024], eax
-	mov eax, 1729639394
+	mov eax, -855109301
 	mov DWORD PTR [edi+2028], eax
 	mov eax, -1717736634
 	mov DWORD PTR [edi+3712], eax
@@ -2016,20 +2016,8 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1120
-	mov ecx, 832
-	mov edx, 1264
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 784
-	mov ecx, 736
+	mov eax, 1072
+	mov ecx, 1024
 	mov edx, 1312
 	push eax
 	push ecx
@@ -2040,8 +2028,8 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1072
-	mov ecx, 1024
+	mov eax, 784
+	mov ecx, 736
 	mov edx, 1360
 	push eax
 	push ecx
@@ -2089,31 +2077,7 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	mov eax, 832
-	mov ecx, 736
-	mov edx, 1360
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1120
-	mov ecx, 1024
-	mov edx, 1408
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1408
-	mov ecx, 1360
+	mov ecx, 1072
 	mov edx, 1360
 	push eax
 	push ecx
@@ -2124,152 +2088,20 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1264
-	mov ecx, 1168
-	mov edx, 1408
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1408
+	mov eax, 784
 	mov ecx, 1360
 	mov edx, 1360
 	push eax
 	push ecx
 	push edx
 	push edi
-	call {vg_p384_sub_mod_p}
+	call {vg_p384_add_mod_p}
 	pop eax
 	pop eax
 	pop eax
 	pop eax
 	mov eax, 832
-	mov ecx, 784
-	mov edx, 1408
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1120
-	mov ecx, 1072
-	mov edx, 880
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 880
-	mov ecx, 1408
-	mov edx, 1408
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1264
-	mov ecx, 1216
-	mov edx, 880
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 880
-	mov ecx, 1408
-	mov edx, 1408
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1360
-	mov ecx, 352
-	mov edx, 976
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1264
-	mov ecx, 1984
-	mov edx, 880
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 976
-	mov ecx, 880
-	mov edx, 976
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 976
-	mov ecx, 1216
-	mov edx, 880
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 976
-	mov ecx, 1216
-	mov edx, 976
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 976
-	mov ecx, 880
+	mov ecx, 1024
 	mov edx, 928
 	push eax
 	push ecx
@@ -2280,115 +2112,7 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1168
-	mov ecx, 1168
-	mov edx, 1216
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1168
-	mov ecx, 1216
-	mov edx, 1216
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1264
-	mov ecx, 352
-	mov edx, 1264
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1360
-	mov ecx, 1984
-	mov edx, 1360
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1264
-	mov ecx, 1216
-	mov edx, 1216
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1264
-	mov ecx, 1168
-	mov edx, 1264
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1264
-	mov ecx, 352
-	mov edx, 1264
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1264
-	mov ecx, 1360
-	mov edx, 1360
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1360
-	mov ecx, 1216
-	mov edx, 1168
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1168
+	mov eax, 736
 	mov ecx, 928
 	mov edx, 928
 	push eax
@@ -2400,14 +2124,242 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1360
-	mov ecx, 1408
-	mov edx, 1168
+	mov eax, 832
+	mov ecx, 1984
+	mov edx, 976
 	push eax
 	push ecx
 	push edx
 	push edi
 	call {vg_p384_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 976
+	mov ecx, 928
+	mov edx, 880
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 880
+	mov ecx, 880
+	mov edx, 976
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 976
+	mov ecx, 880
+	mov edx, 880
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 880
+	mov ecx, 1216
+	mov edx, 976
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 880
+	mov ecx, 1216
+	mov edx, 880
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 928
+	mov ecx, 1984
+	mov edx, 928
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 832
+	mov ecx, 832
+	mov edx, 1216
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 832
+	mov ecx, 1216
+	mov edx, 1264
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1264
+	mov ecx, 928
+	mov edx, 928
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1168
+	mov ecx, 928
+	mov edx, 928
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 928
+	mov ecx, 928
+	mov edx, 1216
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 928
+	mov ecx, 1216
+	mov edx, 928
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1168
+	mov ecx, 1168
+	mov edx, 1216
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1168
+	mov ecx, 1216
+	mov edx, 1168
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1264
+	mov ecx, 1168
+	mov edx, 1168
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 928
+	mov ecx, 1360
+	mov edx, 1216
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 928
+	mov ecx, 1168
+	mov edx, 1264
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 976
+	mov ecx, 880
+	mov edx, 928
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1264
+	mov ecx, 928
+	mov edx, 928
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
 	pop eax
 	pop eax
 	pop eax
@@ -2424,7 +2376,7 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1168
+	mov eax, 1216
 	mov ecx, 880
 	mov edx, 880
 	push eax
@@ -2436,20 +2388,8 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1216
-	mov ecx, 1312
-	mov edx, 1168
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
 	mov eax, 976
-	mov ecx, 1408
+	mov ecx, 1360
 	mov edx, 976
 	push eax
 	push ecx
@@ -2461,6 +2401,18 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	mov eax, 1168
+	mov ecx, 1312
+	mov edx, 1216
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1216
 	mov ecx, 976
 	mov edx, 976
 	push eax
@@ -2793,68 +2745,8 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	mov eax, 832
-	mov ecx, 736
-	mov edx, 1360
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1120
-	mov ecx, 1024
-	mov edx, 1408
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1408
-	mov ecx, 1360
-	mov edx, 1360
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1264
-	mov ecx, 1168
-	mov edx, 1408
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1408
-	mov ecx, 1360
-	mov edx, 1360
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 832
 	mov ecx, 784
-	mov edx, 1408
+	mov edx, 1360
 	push eax
 	push ecx
 	push edx
@@ -2877,8 +2769,8 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	mov eax, 880
-	mov ecx, 1408
-	mov edx, 1408
+	mov ecx, 1360
+	mov edx, 1360
 	push eax
 	push ecx
 	push edx
@@ -2901,8 +2793,8 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	mov eax, 880
-	mov ecx, 1408
-	mov edx, 1408
+	mov ecx, 1360
+	mov edx, 1360
 	push eax
 	push ecx
 	push edx
@@ -2912,9 +2804,33 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1360
-	mov ecx, 352
-	mov edx, 976
+	mov eax, 832
+	mov ecx, 736
+	mov edx, 880
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1120
+	mov ecx, 1024
+	mov edx, 928
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 928
+	mov ecx, 880
+	mov edx, 880
 	push eax
 	push ecx
 	push edx
@@ -2925,8 +2841,32 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	mov eax, 1264
+	mov ecx, 1168
+	mov edx, 928
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 928
+	mov ecx, 880
+	mov edx, 928
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1264
 	mov ecx, 1984
-	mov edx, 880
+	mov edx, 976
 	push eax
 	push ecx
 	push edx
@@ -2937,19 +2877,7 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	mov eax, 976
-	mov ecx, 880
-	mov edx, 976
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 976
-	mov ecx, 1216
+	mov ecx, 928
 	mov edx, 880
 	push eax
 	push ecx
@@ -2960,8 +2888,8 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 976
-	mov ecx, 1216
+	mov eax, 880
+	mov ecx, 880
 	mov edx, 976
 	push eax
 	push ecx
@@ -2974,6 +2902,42 @@ vg_p384_comb:
 	pop eax
 	mov eax, 976
 	mov ecx, 880
+	mov edx, 880
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 880
+	mov ecx, 1216
+	mov edx, 976
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 880
+	mov ecx, 1216
+	mov edx, 880
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 928
+	mov ecx, 1984
 	mov edx, 928
 	push eax
 	push ecx
@@ -2984,57 +2948,21 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1168
-	mov ecx, 1168
-	mov edx, 1216
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1168
-	mov ecx, 1216
-	mov edx, 1216
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
 	mov eax, 1264
-	mov ecx, 352
-	mov edx, 1264
+	mov ecx, 1264
+	mov edx, 1216
 	push eax
 	push ecx
 	push edx
 	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1360
-	mov ecx, 1984
-	mov edx, 1360
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
+	call {vg_p384_add_mod_p}
 	pop eax
 	pop eax
 	pop eax
 	pop eax
 	mov eax, 1264
 	mov ecx, 1216
-	mov edx, 1216
+	mov edx, 1264
 	push eax
 	push ecx
 	push edx
@@ -3045,49 +2973,13 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	mov eax, 1264
-	mov ecx, 1168
-	mov edx, 1264
+	mov ecx, 928
+	mov edx, 928
 	push eax
 	push ecx
 	push edx
 	push edi
 	call {vg_p384_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1264
-	mov ecx, 352
-	mov edx, 1264
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1264
-	mov ecx, 1360
-	mov edx, 1360
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1360
-	mov ecx, 1216
-	mov edx, 1168
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
 	pop eax
 	pop eax
 	pop eax
@@ -3099,19 +2991,115 @@ vg_p384_comb:
 	push ecx
 	push edx
 	push edi
+	call {vg_p384_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 928
+	mov ecx, 928
+	mov edx, 1216
+	push eax
+	push ecx
+	push edx
+	push edi
 	call {vg_p384_add_mod_p}
 	pop eax
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1360
-	mov ecx, 1408
+	mov eax, 928
+	mov ecx, 1216
+	mov edx, 928
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1168
+	mov ecx, 1168
+	mov edx, 1216
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1168
+	mov ecx, 1216
 	mov edx, 1168
 	push eax
 	push ecx
 	push edx
 	push edi
+	call {vg_p384_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1264
+	mov ecx, 1168
+	mov edx, 1168
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 928
+	mov ecx, 1360
+	mov edx, 1216
+	push eax
+	push ecx
+	push edx
+	push edi
 	call {vg_p384_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 928
+	mov ecx, 1168
+	mov edx, 1264
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 976
+	mov ecx, 880
+	mov edx, 928
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1264
+	mov ecx, 928
+	mov edx, 928
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_add_mod_p}
 	pop eax
 	pop eax
 	pop eax
@@ -3128,7 +3116,7 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1168
+	mov eax, 1216
 	mov ecx, 880
 	mov edx, 880
 	push eax
@@ -3140,20 +3128,8 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1216
-	mov ecx, 1312
-	mov edx, 1168
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
 	mov eax, 976
-	mov ecx, 1408
+	mov ecx, 1360
 	mov edx, 976
 	push eax
 	push ecx
@@ -3165,6 +3141,18 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	mov eax, 1168
+	mov ecx, 1312
+	mov edx, 1216
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p384_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 1216
 	mov ecx, 976
 	mov edx, 976
 	push eax

@@ -186,10 +186,10 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
   have hkeep : ∀ {s₁ : State}, Keeps [.eax] s s₁ → Keeps powClob s s₁ := fun k₁ =>
     k₁.mono fun r hr => by rw [List.mem_singleton.mp hr]; simp [powClob, clob]
   by_cases hham : d.ham = true
-  · -- Hamburg's signed comb, from the bits of `B = k + c₀`, with `3b R mod p` in `EM`.
+  · -- Hamburg's signed comb, from the bits of `B = k + c₀`, with its form's `b3 R mod p` in `EM`.
     rw [ite_eq_left hham] at hsp ⊢
     obtain ⟨hw7, P, hP⟩ := (hT d hcd).2 hham
-    refine WP.seq (WP.mono (combPrepare_ok hc hcd (3 * c.C.b) hs F hkl ht₀ hTM hout hap hsp20)
+    refine WP.seq (WP.mono (combPrepare_ok hc hcd (c.combForm.b3 c.C.b) hs F hkl ht₀ hTM hout hap hsp20)
       fun s₁ ⟨k₁, hs₁, M₁, hF, U₁, e₁⟩ => ?_)
     have hn₁ := hs₁.nowrap
     refine WP.seq (WP.mono (hPrep_ok hc hd.w hs₁ hkl hF.bits) fun s₂ ⟨hB, k₂, U₂, _⟩ => ?_)
@@ -205,7 +205,7 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
     have hF₂ := hFixed hc hs₁ hF U₂ k₂ hB hBl
     have M₂ : ModOkW c.MP' size c.C.p s₂.mem base :=
       M₁.unch U₂ (apart_hPrepW hc (i := MP) (by decide)) (by have := sl_le c h7 (i := MP) (by decide); omega_using [hn₁, this])
-    have hb3 : sv c base s₂ EM = c.mont (3 * c.C.b) := by
+    have hb3 : sv c base s₂ EM = c.mont (c.combForm.b3 c.C.b) := by
       show wordsVal s₂.mem base (c.sl EM) c.n = _
       rw [U₂.wordsVal (apart_hPrepW hc (i := EM) (by decide))
         (by have := sl_le c h7 (i := EM) (by decide); omega_using [hn₁, this])]
