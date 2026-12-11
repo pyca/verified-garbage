@@ -53,7 +53,7 @@ theorem comb_layout : LayoutI p521Comb where
 set_option exponentiation.threshold 1024 in
 theorem comb_config (hC : Law Spec.P521.curve) :
     HConfigI p521Comb Spec.P521.curve (ptN Spec.P521.curve Proof.P521.hcombP)
-      hcomb 2 p521.hbW where
+      hcomb 2 p521.hbW (p521.sl ACC) where
   layout := comb_layout
   fieldK := rfl
   fieldM := rfl
@@ -73,6 +73,13 @@ theorem comb_config (hC : Law Spec.P521.curve) :
   bitsApart := by decide
   row := by decide
   n18 := by decide
+  bLe := by decide
+  bMo := by decide
+  bTmp := by decide
+  bSlots := by decide
+  bW := by decide
+  bZero := by decide
+  bBits := by decide
 
 set_option exponentiation.threshold 1024 in
 theorem comb_words_eq : tableWords p521Comb Spec.P521.curve hcomb = p521CombWords := by
@@ -85,7 +92,7 @@ theorem comb_words_length : p521CombWords.length = 43776 := by
   rw [tcombWords_length (H := 64) (J := 38) (by rfl) (by decide)]
 
 theorem comb_writes_cover : ∀ w ∈ hPrepWf p521 ++ [(p521.hbW, 64 * (p521.n + 1))] ++
-    ladWx p521Comb.L, ∃ v ∈ ladWp (ladderAt p521 GX GY) ++ genX p521,
+    (p521.sl ACC, 8 * p521.n) :: ladWx p521Comb.L, ∃ v ∈ ladWp (ladderAt p521 GX GY) ++ genX p521,
     v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 
 set_option exponentiation.threshold 1024 in

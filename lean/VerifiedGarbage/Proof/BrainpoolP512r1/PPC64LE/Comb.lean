@@ -53,7 +53,7 @@ theorem comb_layout : LayoutI brainpoolp512r1Comb where
 set_option exponentiation.threshold 1024 in
 theorem comb_config (hC : Law Spec.BrainpoolP512r1.curve) :
     HConfigI brainpoolp512r1Comb Spec.BrainpoolP512r1.curve (ptN Spec.BrainpoolP512r1.curve Proof.BrainpoolP512r1.hcombP)
-      hcomb 2 brainpoolp512r1.hbW where
+      hcomb 2 brainpoolp512r1.hbW (brainpoolp512r1.sl ACC) where
   layout := comb_layout
   fieldK := rfl
   fieldM := rfl
@@ -73,6 +73,13 @@ theorem comb_config (hC : Law Spec.BrainpoolP512r1.curve) :
   bitsApart := by decide
   row := by decide
   n18 := by decide
+  bLe := by decide
+  bMo := by decide
+  bTmp := by decide
+  bSlots := by decide
+  bW := by decide
+  bZero := by decide
+  bBits := by decide
 
 set_option exponentiation.threshold 1024 in
 theorem comb_words_eq : tableWords brainpoolp512r1Comb Spec.BrainpoolP512r1.curve hcomb = brainpoolp512r1CombWords := by
@@ -85,7 +92,7 @@ theorem comb_words_length : brainpoolp512r1CombWords.length = 37888 := by
   rw [tcombWords_length (H := 64) (J := 37) (by rfl) (by decide)]
 
 theorem comb_writes_cover : ∀ w ∈ hPrepWf brainpoolp512r1 ++ [(brainpoolp512r1.hbW, 64 * (brainpoolp512r1.n + 1))] ++
-    ladWx brainpoolp512r1Comb.L, ∃ v ∈ ladWp (ladderAt brainpoolp512r1 GX GY) ++ genX brainpoolp512r1,
+    (brainpoolp512r1.sl ACC, 8 * brainpoolp512r1.n) :: ladWx brainpoolp512r1Comb.L, ∃ v ∈ ladWp (ladderAt brainpoolp512r1 GX GY) ++ genX brainpoolp512r1,
     v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 
 set_option exponentiation.threshold 1024 in

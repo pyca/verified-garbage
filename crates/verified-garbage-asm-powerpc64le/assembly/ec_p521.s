@@ -362,6 +362,60 @@ vg_ec_p521_public_key:
 	stb %r6, 6407(%r5)
 	cmpldi %cr0, %r31, 0
 	bne %cr0, 24b
+	lis %r11, -20904
+	ori %r11, %r11, 25479
+	stw %r11, 2152(%r3)
+	lis %r11, -32748
+	ori %r11, %r11, 25935
+	stw %r11, 2156(%r3)
+	lis %r11, -5579
+	ori %r11, %r11, 43039
+	stw %r11, 2160(%r3)
+	lis %r11, 30967
+	ori %r11, %r11, 41615
+	stw %r11, 2164(%r3)
+	lis %r11, -15330
+	ori %r11, %r11, 38426
+	stw %r11, 2168(%r3)
+	lis %r11, -31846
+	ori %r11, %r11, 47599
+	stw %r11, 2172(%r3)
+	lis %r11, 24221
+	ori %r11, %r11, 55519
+	stw %r11, 2176(%r3)
+	lis %r11, -17013
+	ori %r11, %r11, 10592
+	stw %r11, 2180(%r3)
+	lis %r11, -22282
+	ori %r11, %r11, 16201
+	stw %r11, 2184(%r3)
+	lis %r11, -3925
+	ori %r11, %r11, 3228
+	stw %r11, 2188(%r3)
+	lis %r11, -14137
+	ori %r11, %r11, 30852
+	stw %r11, 2192(%r3)
+	lis %r11, -1572
+	ori %r11, %r11, 23108
+	stw %r11, 2196(%r3)
+	lis %r11, 11724
+	ori %r11, %r11, 55690
+	stw %r11, 2200(%r3)
+	lis %r11, 30545
+	ori %r11, %r11, 27961
+	stw %r11, 2204(%r3)
+	lis %r11, -12197
+	ori %r11, %r11, 17056
+	stw %r11, 2208(%r3)
+	lis %r11, 4041
+	ori %r11, %r11, 19728
+	stw %r11, 2212(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 77
+	stw %r11, 2216(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 2220(%r3)
 	li %r31, 37
 	li %r4, 14
 	mulld %r4, %r4, %r31
@@ -1093,18 +1147,14 @@ vg_ec_p521_public_key:
 	li %r5, 1144
 	li %r6, 1576
 	bl {vg_p521_mul_mod_p}
-	li %r4, 1864
-	li %r5, 1216
-	li %r6, 1648
-	bl {vg_p521_mul_mod_p}
 	li %r4, 1936
-	li %r5, 1072
-	li %r6, 1144
-	bl {vg_p521_add_mod_p}
-	li %r4, 2008
 	li %r5, 1504
 	li %r6, 1576
 	bl {vg_p521_add_mod_p}
+	li %r4, 2008
+	li %r5, 1072
+	li %r6, 1144
+	bl {vg_p521_add_mod_p}
 	li %r4, 1936
 	li %r5, 1936
 	li %r6, 2008
@@ -1118,132 +1168,120 @@ vg_ec_p521_public_key:
 	li %r6, 2008
 	bl {vg_p521_sub_mod_p}
 	li %r4, 2008
-	li %r5, 1072
-	li %r6, 1216
-	bl {vg_p521_add_mod_p}
-	li %r4, 2080
-	li %r5, 1504
-	li %r6, 1648
-	bl {vg_p521_add_mod_p}
-	li %r4, 2008
-	li %r5, 2008
-	li %r6, 2080
-	bl {vg_p521_mul_mod_p}
-	li %r4, 2080
-	li %r5, 1720
-	li %r6, 1864
-	bl {vg_p521_add_mod_p}
-	li %r4, 2008
-	li %r5, 2008
-	li %r6, 2080
-	bl {vg_p521_sub_mod_p}
-	li %r4, 2080
-	li %r5, 1144
-	li %r6, 1216
-	bl {vg_p521_add_mod_p}
-	li %r4, 1288
 	li %r5, 1576
-	li %r6, 1648
-	bl {vg_p521_add_mod_p}
-	li %r4, 2080
-	li %r5, 2080
-	li %r6, 1288
+	li %r6, 1216
 	bl {vg_p521_mul_mod_p}
-	li %r4, 1288
-	li %r5, 1792
-	li %r6, 1864
-	bl {vg_p521_add_mod_p}
-	li %r4, 2080
-	li %r5, 2080
-	li %r6, 1288
-	bl {vg_p521_sub_mod_p}
-	li %r4, 1432
-	li %r5, 496
-	li %r6, 2008
-	bl {vg_p521_mul_mod_p}
-	li %r4, 1288
-	li %r5, 568
-	li %r6, 1864
-	bl {vg_p521_mul_mod_p}
-	li %r4, 1432
-	li %r5, 1288
-	li %r6, 1432
-	bl {vg_p521_add_mod_p}
-	li %r4, 1288
-	li %r5, 1792
-	li %r6, 1432
-	bl {vg_p521_sub_mod_p}
-	li %r4, 1432
-	li %r5, 1792
-	li %r6, 1432
+	li %r4, 2008
+	li %r5, 2008
+	li %r6, 1144
 	bl {vg_p521_add_mod_p}
 	li %r4, 1360
-	li %r5, 1288
-	li %r6, 1432
-	bl {vg_p521_mul_mod_p}
-	li %r4, 1792
-	li %r5, 1720
-	li %r6, 1720
-	bl {vg_p521_add_mod_p}
-	li %r4, 1792
-	li %r5, 1792
-	li %r6, 1720
-	bl {vg_p521_add_mod_p}
-	li %r4, 1864
-	li %r5, 496
-	li %r6, 1864
-	bl {vg_p521_mul_mod_p}
-	li %r4, 2008
-	li %r5, 568
-	li %r6, 2008
-	bl {vg_p521_mul_mod_p}
-	li %r4, 1792
-	li %r5, 1792
-	li %r6, 1864
-	bl {vg_p521_add_mod_p}
-	li %r4, 1864
-	li %r5, 1720
-	li %r6, 1864
-	bl {vg_p521_sub_mod_p}
-	li %r4, 1864
-	li %r5, 496
-	li %r6, 1864
-	bl {vg_p521_mul_mod_p}
-	li %r4, 2008
-	li %r5, 2008
-	li %r6, 1864
-	bl {vg_p521_add_mod_p}
-	li %r4, 1720
-	li %r5, 1792
-	li %r6, 2008
+	li %r5, 1504
+	li %r6, 1216
 	bl {vg_p521_mul_mod_p}
 	li %r4, 1360
 	li %r5, 1360
+	li %r6, 1072
+	bl {vg_p521_add_mod_p}
+	li %r4, 1432
+	li %r5, 2152
+	li %r6, 1216
+	bl {vg_p521_mul_mod_p}
+	li %r4, 1288
+	li %r5, 1360
+	li %r6, 1432
+	bl {vg_p521_sub_mod_p}
+	li %r4, 1432
+	li %r5, 1288
+	li %r6, 1288
+	bl {vg_p521_add_mod_p}
+	li %r4, 1288
+	li %r5, 1288
+	li %r6, 1432
+	bl {vg_p521_add_mod_p}
+	li %r4, 1432
+	li %r5, 1792
+	li %r6, 1288
+	bl {vg_p521_sub_mod_p}
+	li %r4, 1288
+	li %r5, 1792
+	li %r6, 1288
+	bl {vg_p521_add_mod_p}
+	li %r4, 1360
+	li %r5, 2152
+	li %r6, 1360
+	bl {vg_p521_mul_mod_p}
+	li %r4, 1792
+	li %r5, 1216
+	li %r6, 1216
+	bl {vg_p521_add_mod_p}
+	li %r4, 1864
+	li %r5, 1792
+	li %r6, 1216
+	bl {vg_p521_add_mod_p}
+	li %r4, 1360
+	li %r5, 1360
+	li %r6, 1864
+	bl {vg_p521_sub_mod_p}
+	li %r4, 1360
+	li %r5, 1360
+	li %r6, 1720
+	bl {vg_p521_sub_mod_p}
+	li %r4, 1792
+	li %r5, 1360
+	li %r6, 1360
+	bl {vg_p521_add_mod_p}
+	li %r4, 1360
+	li %r5, 1792
+	li %r6, 1360
+	bl {vg_p521_add_mod_p}
+	li %r4, 1792
+	li %r5, 1720
 	li %r6, 1720
 	bl {vg_p521_add_mod_p}
 	li %r4, 1720
-	li %r5, 2080
-	li %r6, 2008
+	li %r5, 1792
+	li %r6, 1720
+	bl {vg_p521_add_mod_p}
+	li %r4, 1720
+	li %r5, 1720
+	li %r6, 1864
+	bl {vg_p521_sub_mod_p}
+	li %r4, 1792
+	li %r5, 2008
+	li %r6, 1360
 	bl {vg_p521_mul_mod_p}
+	li %r4, 1864
+	li %r5, 1720
+	li %r6, 1360
+	bl {vg_p521_mul_mod_p}
+	li %r4, 1360
+	li %r5, 1288
+	li %r6, 1432
+	bl {vg_p521_mul_mod_p}
+	li %r4, 1360
+	li %r5, 1360
+	li %r6, 1864
+	bl {vg_p521_add_mod_p}
 	li %r4, 1288
 	li %r5, 1936
 	li %r6, 1288
 	bl {vg_p521_mul_mod_p}
 	li %r4, 1288
 	li %r5, 1288
-	li %r6, 1720
-	bl {vg_p521_sub_mod_p}
-	li %r4, 1720
-	li %r5, 1936
 	li %r6, 1792
-	bl {vg_p521_mul_mod_p}
+	bl {vg_p521_sub_mod_p}
 	li %r4, 1432
-	li %r5, 2080
+	li %r5, 2008
 	li %r6, 1432
+	bl {vg_p521_mul_mod_p}
+	li %r4, 1792
+	li %r5, 1936
+	li %r6, 1720
 	bl {vg_p521_mul_mod_p}
 	li %r4, 1432
 	li %r5, 1432
-	li %r6, 1720
+	li %r6, 1792
 	bl {vg_p521_add_mod_p}
 	ld %r4, 1288(%r3)
 	std %r4, 1072(%r3)
@@ -1388,26 +1426,6 @@ vg_ec_p521_public_key:
 	li %r6, 2008
 	bl {vg_p521_sub_mod_p}
 	li %r4, 2008
-	li %r5, 1072
-	li %r6, 1216
-	bl {vg_p521_add_mod_p}
-	li %r4, 2080
-	li %r5, 1504
-	li %r6, 1648
-	bl {vg_p521_add_mod_p}
-	li %r4, 2008
-	li %r5, 2008
-	li %r6, 2080
-	bl {vg_p521_mul_mod_p}
-	li %r4, 2080
-	li %r5, 1720
-	li %r6, 1864
-	bl {vg_p521_add_mod_p}
-	li %r4, 2008
-	li %r5, 2008
-	li %r6, 2080
-	bl {vg_p521_sub_mod_p}
-	li %r4, 2080
 	li %r5, 1144
 	li %r6, 1216
 	bl {vg_p521_add_mod_p}
@@ -1415,105 +1433,137 @@ vg_ec_p521_public_key:
 	li %r5, 1576
 	li %r6, 1648
 	bl {vg_p521_add_mod_p}
-	li %r4, 2080
-	li %r5, 2080
+	li %r4, 2008
+	li %r5, 2008
 	li %r6, 1288
 	bl {vg_p521_mul_mod_p}
 	li %r4, 1288
 	li %r5, 1792
 	li %r6, 1864
 	bl {vg_p521_add_mod_p}
-	li %r4, 2080
-	li %r5, 2080
+	li %r4, 2008
+	li %r5, 2008
 	li %r6, 1288
 	bl {vg_p521_sub_mod_p}
-	li %r4, 1432
-	li %r5, 496
-	li %r6, 2008
-	bl {vg_p521_mul_mod_p}
 	li %r4, 1288
-	li %r5, 568
-	li %r6, 1864
-	bl {vg_p521_mul_mod_p}
-	li %r4, 1432
+	li %r5, 1072
+	li %r6, 1216
+	bl {vg_p521_add_mod_p}
+	li %r4, 1360
+	li %r5, 1504
+	li %r6, 1648
+	bl {vg_p521_add_mod_p}
+	li %r4, 1288
 	li %r5, 1288
-	li %r6, 1432
-	bl {vg_p521_add_mod_p}
-	li %r4, 1288
-	li %r5, 1792
-	li %r6, 1432
-	bl {vg_p521_sub_mod_p}
-	li %r4, 1432
-	li %r5, 1792
-	li %r6, 1432
+	li %r6, 1360
+	bl {vg_p521_mul_mod_p}
+	li %r4, 1360
+	li %r5, 1720
+	li %r6, 1864
 	bl {vg_p521_add_mod_p}
 	li %r4, 1360
 	li %r5, 1288
+	li %r6, 1360
+	bl {vg_p521_sub_mod_p}
+	li %r4, 1432
+	li %r5, 2152
+	li %r6, 1864
+	bl {vg_p521_mul_mod_p}
+	li %r4, 1288
+	li %r5, 1360
 	li %r6, 1432
+	bl {vg_p521_sub_mod_p}
+	li %r4, 1432
+	li %r5, 1288
+	li %r6, 1288
+	bl {vg_p521_add_mod_p}
+	li %r4, 1288
+	li %r5, 1288
+	li %r6, 1432
+	bl {vg_p521_add_mod_p}
+	li %r4, 1432
+	li %r5, 1792
+	li %r6, 1288
+	bl {vg_p521_sub_mod_p}
+	li %r4, 1288
+	li %r5, 1792
+	li %r6, 1288
+	bl {vg_p521_add_mod_p}
+	li %r4, 1360
+	li %r5, 2152
+	li %r6, 1360
 	bl {vg_p521_mul_mod_p}
 	li %r4, 1792
-	li %r5, 1720
-	li %r6, 1720
-	bl {vg_p521_add_mod_p}
-	li %r4, 1792
-	li %r5, 1792
-	li %r6, 1720
+	li %r5, 1864
+	li %r6, 1864
 	bl {vg_p521_add_mod_p}
 	li %r4, 1864
-	li %r5, 496
-	li %r6, 1864
-	bl {vg_p521_mul_mod_p}
-	li %r4, 2008
-	li %r5, 568
-	li %r6, 2008
-	bl {vg_p521_mul_mod_p}
-	li %r4, 1792
 	li %r5, 1792
 	li %r6, 1864
 	bl {vg_p521_add_mod_p}
-	li %r4, 1864
-	li %r5, 1720
+	li %r4, 1360
+	li %r5, 1360
 	li %r6, 1864
 	bl {vg_p521_sub_mod_p}
-	li %r4, 1864
-	li %r5, 496
-	li %r6, 1864
-	bl {vg_p521_mul_mod_p}
-	li %r4, 2008
-	li %r5, 2008
-	li %r6, 1864
-	bl {vg_p521_add_mod_p}
-	li %r4, 1720
-	li %r5, 1792
-	li %r6, 2008
-	bl {vg_p521_mul_mod_p}
 	li %r4, 1360
 	li %r5, 1360
 	li %r6, 1720
+	bl {vg_p521_sub_mod_p}
+	li %r4, 1792
+	li %r5, 1360
+	li %r6, 1360
+	bl {vg_p521_add_mod_p}
+	li %r4, 1360
+	li %r5, 1792
+	li %r6, 1360
+	bl {vg_p521_add_mod_p}
+	li %r4, 1792
+	li %r5, 1720
+	li %r6, 1720
 	bl {vg_p521_add_mod_p}
 	li %r4, 1720
-	li %r5, 2080
-	li %r6, 2008
+	li %r5, 1792
+	li %r6, 1720
+	bl {vg_p521_add_mod_p}
+	li %r4, 1720
+	li %r5, 1720
+	li %r6, 1864
+	bl {vg_p521_sub_mod_p}
+	li %r4, 1792
+	li %r5, 2008
+	li %r6, 1360
 	bl {vg_p521_mul_mod_p}
+	li %r4, 1864
+	li %r5, 1720
+	li %r6, 1360
+	bl {vg_p521_mul_mod_p}
+	li %r4, 1360
+	li %r5, 1288
+	li %r6, 1432
+	bl {vg_p521_mul_mod_p}
+	li %r4, 1360
+	li %r5, 1360
+	li %r6, 1864
+	bl {vg_p521_add_mod_p}
 	li %r4, 1288
 	li %r5, 1936
 	li %r6, 1288
 	bl {vg_p521_mul_mod_p}
 	li %r4, 1288
 	li %r5, 1288
-	li %r6, 1720
-	bl {vg_p521_sub_mod_p}
-	li %r4, 1720
-	li %r5, 1936
 	li %r6, 1792
-	bl {vg_p521_mul_mod_p}
+	bl {vg_p521_sub_mod_p}
 	li %r4, 1432
-	li %r5, 2080
+	li %r5, 2008
 	li %r6, 1432
+	bl {vg_p521_mul_mod_p}
+	li %r4, 1792
+	li %r5, 1936
+	li %r6, 1720
 	bl {vg_p521_mul_mod_p}
 	li %r4, 1432
 	li %r5, 1432
-	li %r6, 1720
+	li %r6, 1792
 	bl {vg_p521_add_mod_p}
 	ld %r4, 1288(%r3)
 	std %r4, 1072(%r3)
@@ -1913,18 +1963,14 @@ vg_ec_p521_public_key:
 	li %r5, 1144
 	li %r6, 1576
 	bl {vg_p521_mul_mod_p}
-	li %r4, 1864
-	li %r5, 1216
-	li %r6, 1648
-	bl {vg_p521_mul_mod_p}
 	li %r4, 1936
-	li %r5, 1072
-	li %r6, 1144
-	bl {vg_p521_add_mod_p}
-	li %r4, 2008
 	li %r5, 1504
 	li %r6, 1576
 	bl {vg_p521_add_mod_p}
+	li %r4, 2008
+	li %r5, 1072
+	li %r6, 1144
+	bl {vg_p521_add_mod_p}
 	li %r4, 1936
 	li %r5, 1936
 	li %r6, 2008
@@ -1938,132 +1984,120 @@ vg_ec_p521_public_key:
 	li %r6, 2008
 	bl {vg_p521_sub_mod_p}
 	li %r4, 2008
-	li %r5, 1072
-	li %r6, 1216
-	bl {vg_p521_add_mod_p}
-	li %r4, 2080
-	li %r5, 1504
-	li %r6, 1648
-	bl {vg_p521_add_mod_p}
-	li %r4, 2008
-	li %r5, 2008
-	li %r6, 2080
-	bl {vg_p521_mul_mod_p}
-	li %r4, 2080
-	li %r5, 1720
-	li %r6, 1864
-	bl {vg_p521_add_mod_p}
-	li %r4, 2008
-	li %r5, 2008
-	li %r6, 2080
-	bl {vg_p521_sub_mod_p}
-	li %r4, 2080
-	li %r5, 1144
-	li %r6, 1216
-	bl {vg_p521_add_mod_p}
-	li %r4, 1288
 	li %r5, 1576
-	li %r6, 1648
-	bl {vg_p521_add_mod_p}
-	li %r4, 2080
-	li %r5, 2080
-	li %r6, 1288
+	li %r6, 1216
 	bl {vg_p521_mul_mod_p}
-	li %r4, 1288
-	li %r5, 1792
-	li %r6, 1864
-	bl {vg_p521_add_mod_p}
-	li %r4, 2080
-	li %r5, 2080
-	li %r6, 1288
-	bl {vg_p521_sub_mod_p}
-	li %r4, 1432
-	li %r5, 496
-	li %r6, 2008
-	bl {vg_p521_mul_mod_p}
-	li %r4, 1288
-	li %r5, 568
-	li %r6, 1864
-	bl {vg_p521_mul_mod_p}
-	li %r4, 1432
-	li %r5, 1288
-	li %r6, 1432
-	bl {vg_p521_add_mod_p}
-	li %r4, 1288
-	li %r5, 1792
-	li %r6, 1432
-	bl {vg_p521_sub_mod_p}
-	li %r4, 1432
-	li %r5, 1792
-	li %r6, 1432
+	li %r4, 2008
+	li %r5, 2008
+	li %r6, 1144
 	bl {vg_p521_add_mod_p}
 	li %r4, 1360
-	li %r5, 1288
-	li %r6, 1432
-	bl {vg_p521_mul_mod_p}
-	li %r4, 1792
-	li %r5, 1720
-	li %r6, 1720
-	bl {vg_p521_add_mod_p}
-	li %r4, 1792
-	li %r5, 1792
-	li %r6, 1720
-	bl {vg_p521_add_mod_p}
-	li %r4, 1864
-	li %r5, 496
-	li %r6, 1864
-	bl {vg_p521_mul_mod_p}
-	li %r4, 2008
-	li %r5, 568
-	li %r6, 2008
-	bl {vg_p521_mul_mod_p}
-	li %r4, 1792
-	li %r5, 1792
-	li %r6, 1864
-	bl {vg_p521_add_mod_p}
-	li %r4, 1864
-	li %r5, 1720
-	li %r6, 1864
-	bl {vg_p521_sub_mod_p}
-	li %r4, 1864
-	li %r5, 496
-	li %r6, 1864
-	bl {vg_p521_mul_mod_p}
-	li %r4, 2008
-	li %r5, 2008
-	li %r6, 1864
-	bl {vg_p521_add_mod_p}
-	li %r4, 1720
-	li %r5, 1792
-	li %r6, 2008
+	li %r5, 1504
+	li %r6, 1216
 	bl {vg_p521_mul_mod_p}
 	li %r4, 1360
 	li %r5, 1360
+	li %r6, 1072
+	bl {vg_p521_add_mod_p}
+	li %r4, 1432
+	li %r5, 2152
+	li %r6, 1216
+	bl {vg_p521_mul_mod_p}
+	li %r4, 1288
+	li %r5, 1360
+	li %r6, 1432
+	bl {vg_p521_sub_mod_p}
+	li %r4, 1432
+	li %r5, 1288
+	li %r6, 1288
+	bl {vg_p521_add_mod_p}
+	li %r4, 1288
+	li %r5, 1288
+	li %r6, 1432
+	bl {vg_p521_add_mod_p}
+	li %r4, 1432
+	li %r5, 1792
+	li %r6, 1288
+	bl {vg_p521_sub_mod_p}
+	li %r4, 1288
+	li %r5, 1792
+	li %r6, 1288
+	bl {vg_p521_add_mod_p}
+	li %r4, 1360
+	li %r5, 2152
+	li %r6, 1360
+	bl {vg_p521_mul_mod_p}
+	li %r4, 1792
+	li %r5, 1216
+	li %r6, 1216
+	bl {vg_p521_add_mod_p}
+	li %r4, 1864
+	li %r5, 1792
+	li %r6, 1216
+	bl {vg_p521_add_mod_p}
+	li %r4, 1360
+	li %r5, 1360
+	li %r6, 1864
+	bl {vg_p521_sub_mod_p}
+	li %r4, 1360
+	li %r5, 1360
+	li %r6, 1720
+	bl {vg_p521_sub_mod_p}
+	li %r4, 1792
+	li %r5, 1360
+	li %r6, 1360
+	bl {vg_p521_add_mod_p}
+	li %r4, 1360
+	li %r5, 1792
+	li %r6, 1360
+	bl {vg_p521_add_mod_p}
+	li %r4, 1792
+	li %r5, 1720
 	li %r6, 1720
 	bl {vg_p521_add_mod_p}
 	li %r4, 1720
-	li %r5, 2080
-	li %r6, 2008
+	li %r5, 1792
+	li %r6, 1720
+	bl {vg_p521_add_mod_p}
+	li %r4, 1720
+	li %r5, 1720
+	li %r6, 1864
+	bl {vg_p521_sub_mod_p}
+	li %r4, 1792
+	li %r5, 2008
+	li %r6, 1360
 	bl {vg_p521_mul_mod_p}
+	li %r4, 1864
+	li %r5, 1720
+	li %r6, 1360
+	bl {vg_p521_mul_mod_p}
+	li %r4, 1360
+	li %r5, 1288
+	li %r6, 1432
+	bl {vg_p521_mul_mod_p}
+	li %r4, 1360
+	li %r5, 1360
+	li %r6, 1864
+	bl {vg_p521_add_mod_p}
 	li %r4, 1288
 	li %r5, 1936
 	li %r6, 1288
 	bl {vg_p521_mul_mod_p}
 	li %r4, 1288
 	li %r5, 1288
-	li %r6, 1720
-	bl {vg_p521_sub_mod_p}
-	li %r4, 1720
-	li %r5, 1936
 	li %r6, 1792
-	bl {vg_p521_mul_mod_p}
+	bl {vg_p521_sub_mod_p}
 	li %r4, 1432
-	li %r5, 2080
+	li %r5, 2008
 	li %r6, 1432
+	bl {vg_p521_mul_mod_p}
+	li %r4, 1792
+	li %r5, 1936
+	li %r6, 1720
 	bl {vg_p521_mul_mod_p}
 	li %r4, 1432
 	li %r5, 1432
-	li %r6, 1720
+	li %r6, 1792
 	bl {vg_p521_add_mod_p}
 	ld %r4, 1288(%r3)
 	std %r4, 1072(%r3)
