@@ -7,6 +7,8 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Joint
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.JacMixedTiming
 import VerifiedGarbage.Proof.Framework.AArch64.VectorCaller
 import VerifiedGarbage.Proof.Framework.AArch64.TaintMono
+import VerifiedGarbage.Proof.Framework.AArch64.LaneCaller
+meta import VerifiedGarbage.Proof.Framework.AArch64.LaneCaller
 import VerifiedGarbage.Proof.Framework.TaintSum
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.Snapshot
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Checks
@@ -34,8 +36,8 @@ theorem prep5_checks : PubNaf.PrepChecks P521Joint.K (p521.sl V) :=
 
 theorem before_ct : ConstantTime isa (fun _=>True)
     (AArch64.Taint.Agree (Taint.ofRegs [.x0,.x1,.x2,.x3])) (jointPrefix p521) :=
-  VG.Taint.constantTime_of_exists (A := VectorTaint.taint) (Taint.ofRegs [.x0, .x1, .x2, .x3], RegSet.empty)
-    (fun _ _ _ _ h => VectorTaint.agree_initial h)
+  VG.Taint.constantTime_of_exists (A := LaneTaint.taint) (Taint.ofRegs [.x0, .x1, .x2, .x3], LaneTaint.empty)
+    (fun _ _ _ _ h => LaneTaint.agree_initial h)
     (by taint_decide_sum [P521.mulPSum, P521.mulNSum, P521.prodPSum, P521.sqrPSum, P521.validateSum, P521.scalarsSum,
       P521.nPowSum, P521.uvSum])
 
