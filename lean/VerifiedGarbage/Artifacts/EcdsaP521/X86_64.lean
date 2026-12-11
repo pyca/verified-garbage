@@ -93,29 +93,29 @@ import VerifiedGarbage.Proof.Framework.SpecApis
 namespace VG.Artifacts.EcdsaP521.X86_64.Rfc6979
 
 open VG.Proof.P521.X86_64 (hasLaw)
-open VG.Proof.Ecdsa.Rfc6979.X86_64 (signCodeT OK p521Of p521i p521aN p521T_verified signCode_sp)
+open VG.Proof.Ecdsa.Rfc6979.X86_64 (signCodeT OK p521i p521aN p521T_verified signCode_sp)
 open VG.Proof.HmacTable.X86_64 (tables names)
 open VG.Proof.Variants.MdHash.X86_64 (variants)
 
 def artifacts : List (Artifact X86_64.target) :=
-  if hv : OK variants ∧ "VG_P521_COMB" ∉ names variants then [
+  if hv : OK variants ∧ "VG_P521_COMB" ∉ names variants ∧ "VG_P521_HCOMB6" ∉ names variants then [
     Spec.Ecdsa.Rfc6979.Curves.p521SignApi.artifact X86_64.target
       { suffix := "_ifma"
         tables := [("hmac", tables variants)]
         code := Impl.Ecdsa.Rfc6979.X86_64.Fn.signEvex (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p521i hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p521.tries variants)
-        verified := Proof.Ecdsa.Rfc6979.X86_64.p521Ti_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv variants hv Proof.HmacTable.X86_64.variants_up
+        verified := Proof.Ecdsa.Rfc6979.X86_64.p521Ti_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv variants ⟨hv.1, hv.2.1⟩ Proof.HmacTable.X86_64.variants_up
         spSafe := Proof.Ecdsa.Rfc6979.X86_64.p521Ti_spSafe hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv variants },
     Spec.Ecdsa.Rfc6979.Curves.p521SignApi.artifact X86_64.target
       { suffix := "_avx2"
         tables := [("hmac", tables variants)]
         code := Impl.Ecdsa.Rfc6979.X86_64.Fn.signAvx (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p521aN hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p521.tries variants)
-        verified := Proof.Ecdsa.Rfc6979.X86_64.p521TaN_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv variants hv Proof.HmacTable.X86_64.variants_up
+        verified := Proof.Ecdsa.Rfc6979.X86_64.p521TaN_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv variants ⟨hv.1, hv.2.1⟩ Proof.HmacTable.X86_64.variants_up
         spSafe := Proof.Ecdsa.Rfc6979.X86_64.p521TaN_spSafe hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv variants },
     Spec.Ecdsa.Rfc6979.Curves.p521SignApi.artifact X86_64.target
       { tables := [("hmac", tables variants)]
-        code := Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p521Of false hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p521.tries variants)
-        verified := Proof.Ecdsa.Rfc6979.X86_64.p521T_scrubbed false hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv variants hv Proof.HmacTable.X86_64.variants_up
-        spSafe := Proof.Ecdsa.Rfc6979.X86_64.p521T_spSafe false hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv variants }]
+        code := Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (Proof.Ecdsa.Rfc6979.X86_64.p521 hasLaw.law hasLaw.prime hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p521.tries variants)
+        verified := Proof.Ecdsa.Rfc6979.X86_64.p521T_scrubbed hasLaw.law hasLaw.prime hasLaw.inv variants ⟨hv.1, hv.2.2⟩ Proof.HmacTable.X86_64.variants_up
+        spSafe := Proof.Ecdsa.Rfc6979.X86_64.p521T_spSafe hasLaw.law hasLaw.prime hasLaw.inv variants }]
   else []
 
 end VG.Artifacts.EcdsaP521.X86_64.Rfc6979

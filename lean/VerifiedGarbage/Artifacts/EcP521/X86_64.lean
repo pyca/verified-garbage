@@ -139,7 +139,7 @@ public def artifacts : List (Artifact X86_64.target) :=
       spSafe := Proof.EcKey.X86_64.P521.NoAdx.publicKeyAvx2_spSafe },
   Spec.EcKey.P521.publicKeyApi.artifact X86_64.target
     { code := Impl.EcKey.X86_64.Fn.publicKeyP521
-      verified := Proof.EcKey.X86_64.P521.publicKey_scrubbed hasLaw.law (Proof.P521.combOk75 hasLaw.law) hasLaw.inv
+      verified := Proof.EcKey.X86_64.P521.publicKey_scrubbed hasLaw.law hasLaw.prime hasLaw.inv
       spSafe := Proof.EcKey.X86_64.P521.publicKey_spSafe }] ++
   Validate.artifacts
 
