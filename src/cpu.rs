@@ -275,15 +275,28 @@ mod tests {
     }
 
     /// The CPU has every feature the compilation target enables, and
-    /// detection reports each, whatever `VG_CPU_FEATURES` says; neither
-    /// AArch64's `neon` nor ARMv7's `umaal` is one of them, so that
-    /// `VG_CPU_FEATURES` can still turn off the code that names them.
+    /// detection reports each, whatever `VG_CPU_FEATURES` says. AArch64's
+    /// `neon` is not one of them, so that `VG_CPU_FEATURES` can still turn
+    /// off the code that names it; ARMv7's `umaal` is, on the operating
+    /// systems that report it, but not with `cpu-features-env`, for the
+    /// same reason.
     #[test]
     fn compiled_is_detected() {
         assert!(Features(runtime()).contains(COMPILED));
         assert!(detected().contains(COMPILED));
         assert!(!COMPILED.contains(Features(feature::NEON)));
-        assert!(!COMPILED.contains(Features(feature::UMAAL)));
+        let umaal = cfg!(all(
+            target_arch = "arm",
+            not(feature = "cpu-features-env"),
+            any(
+                target_os = "linux",
+                target_os = "android",
+                target_os = "freebsd",
+                target_os = "netbsd",
+                target_os = "openbsd"
+            )
+        ));
+        assert_eq!(COMPILED.contains(Features(feature::UMAAL)), umaal);
     }
 
     /// The features of `aarch64-apple-darwin`'s baseline (Apple's M1),

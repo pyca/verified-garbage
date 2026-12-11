@@ -42,10 +42,13 @@
 // AVX2 implementation links no other but those ranked before it. Every
 // feature of `COMPILED` is also detected (`detect` adds it, whatever
 // `VG_CPU_FEATURES` says), so this changes nothing a dispatcher chooses.
-// AArch64's `neon` and ARMv7's `umaal` are not in it: AdvSIMD is the
-// baseline of the verified AArch64 code, in every target, and `umaal` is no
-// target feature, so their bits only let `VG_CPU_FEATURES` turn off the code
-// that names them, to test the baseline.
+// AArch64's `neon` is not in it: AdvSIMD is the baseline of the verified
+// AArch64 code, in every target, so its bit only lets `VG_CPU_FEATURES` turn
+// off the code that names it, to test the baseline. ARMv7's `umaal` is no
+// target feature, but every CPU of the operating systems that `runtime`
+// reports it on has it, so it is in `COMPILED` there, and the baseline's
+// code is not linked; but not with the `env` Cargo feature, so that
+// `VG_CPU_FEATURES=none` can still turn it off, to test the baseline.
 
 use core::sync::atomic::{AtomicU64, Ordering};
 
@@ -155,9 +158,8 @@ pub const fn target_contains(f: Features) -> bool {
 /// anywhere, so a CPU without it cannot run this code at all. AVX and the
 /// AVX-512 features included: the operating system must then also save
 /// their registers, as `runtime` checks (Intel SDM Vol. 1, §14.3 and
-/// §15.2), or the code compiled for them would not run either. On ARMv7,
-/// `umaal`, on the operating systems that `runtime` reports it on, which
-/// run on A-profile cores alone. Every one of them is also in `runtime()`
+/// §15.2), or the code compiled for them would not run either. (On ARMv7,
+/// `umaal`; see ARMv7's.) Every one of them is also in `runtime()`
 /// on every CPU this code runs on (the library's tests check it), and in
 /// what `detected` reports, whatever `VG_CPU_FEATURES` says, so
 /// `target_contains` holds only where `detected` says the same.
@@ -200,11 +202,44 @@ pub const COMPILED: Features = Features(
         | (cfg!(target_feature = "sm4") as u32 * feature::SM4),
 );
 
-/// None on the other targets: on ARMv7, `umaal` is no target feature, but
-/// what `runtime` assumes of the operating systems compiled for, and its
-/// bit only lets `VG_CPU_FEATURES` turn off the code that needs it (see the
-/// comment at the top of this file); the others detect none.
-#[cfg(not(any(target_arch = "x86", target_arch = "x86_64", target_arch = "aarch64")))]
+/// On ARMv7, `umaal` on the operating systems that `runtime` reports it on,
+/// which run on A-profile cores alone: no target feature names it, but
+/// every CPU running this code has it, so the dispatchers there link only
+/// the code that needs it (see the comment at the top of this file). Not
+/// with the `env` Cargo feature, whose `VG_CPU_FEATURES=none` then turns
+/// that code off, so that the tests reach the baseline's.
+#[cfg(all(
+    target_arch = "arm",
+    not(feature = "env"),
+    any(
+        target_os = "linux",
+        target_os = "android",
+        target_os = "freebsd",
+        target_os = "netbsd",
+        target_os = "openbsd"
+    )
+))]
+pub const COMPILED: Features = Features(feature::UMAAL);
+
+/// None on the other targets, which detect none, or (ARMv7 without an
+/// operating system that runs on A-profile cores alone, or with the `env`
+/// Cargo feature) detect `umaal` only as `runtime` does.
+#[cfg(not(any(
+    target_arch = "x86",
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    all(
+        target_arch = "arm",
+        not(feature = "env"),
+        any(
+            target_os = "linux",
+            target_os = "android",
+            target_os = "freebsd",
+            target_os = "netbsd",
+            target_os = "openbsd"
+        )
+    )
+)))]
 pub const COMPILED: Features = Features(0);
 
 /// `DETECTED`, detected if it was not yet.
