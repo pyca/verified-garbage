@@ -1,15 +1,16 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP224r1.AArch64
-public import VerifiedGarbage.Impl.BrainpoolP224r1.CombTable7
+public import VerifiedGarbage.Impl.BrainpoolP224r1.HCombTable
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.TCombGeneral
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.Sum
 
 /-! # Fixed-base brainpoolP224r1 signing on AArch64
 
-The constant-time comb uses complete general-curve RCB addition, over the
-37 tables of the four words' 7-bit windows. The selected point's negation
-scratch holds 3b once selection is complete.
+Hamburg's signed comb (`GeneralSum.hcomb`, 16 combs of 7 teeth 2 bits apart,
+2 rounds) with complete general-curve RCB addition, over the 16 tables of
+64 points of `Impl.BrainpoolP224r1.hcomb`. The selected point's negation scratch holds
+3b once selection is complete.
 -/
 
 @[expose] public section
@@ -19,11 +20,11 @@ namespace VG.Impl.Ecdsa.AArch64.BrainpoolP224r1
 open VG VG.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 
 def combCfg : Cfg := { brainpoolp224r1 with
-  tbl := VG.Impl.BrainpoolP224r1.comb7
-  start := VG.Impl.BrainpoolP224r1.comb7Start
-  tsym := "VG_BRAINPOOLP224R1_COMB7" }
+  tbl := VG.Impl.BrainpoolP224r1.hcomb
+  start := (0, 0)
+  tsym := "VG_BRAINPOOLP224R1_HCOMB" }
 
-def comb : Prog isa := Impl.Ecdsa.Verify.AArch64.GeneralSum.comb combCfg
+def comb : Prog isa := Impl.Ecdsa.Verify.AArch64.GeneralSum.hcomb combCfg 16
 
 def signComb : Prog isa := combCfg.signWith comb
 

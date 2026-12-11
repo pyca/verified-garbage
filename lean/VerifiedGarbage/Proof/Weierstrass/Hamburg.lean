@@ -111,6 +111,22 @@ theorem hornerS_lt {v : Nat → Nat} (hv : ∀ i, v i ≤ 1) (s : Nat) : ∀ d k
     have := hv d
     simp only [hornerS, Nat.pow_succ]; omega_arith
 
+theorem hornerS_congr {v v' : Nat → Nat} {st : Nat} : ∀ {d d' k : Nat},
+    (∀ j < k, v (d + j * st) = v' (d' + j * st)) → hornerS v st d k = hornerS v' st d' k
+  | _, _, 0, _ => rfl
+  | d, d', k + 1, h => by
+    simp only [hornerS]
+    rw [hornerS_congr (d := d + st) (d' := d' + st) (k := k) fun j hj => by
+      rw [show d + st + j * st = d + (j + 1) * st by rw [Nat.succ_mul]; omega_arith,
+        show d' + st + j * st = d' + (j + 1) * st by rw [Nat.succ_mul]; omega_arith]
+      exact h (j + 1) (by omega_arith)]
+    have := h 0 (by omega_arith)
+    rw [Nat.zero_mul, Nat.add_zero, Nat.add_zero] at this
+    rw [this]
+
+theorem mul3 (c w s : Nat) : c * w * s = w * s * c := by
+  rw [Nat.mul_comm c w, Nat.mul_assoc, Nat.mul_comm c s, ← Nat.mul_assoc]
+
 /-! ## The teeth's values -/
 
 /-- `Σ_{j<k} (2 m_j - 1) 2^(js)`, for the bits `m_j` of `m`. -/

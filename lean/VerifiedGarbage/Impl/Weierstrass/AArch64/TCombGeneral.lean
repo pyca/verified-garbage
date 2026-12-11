@@ -9,6 +9,14 @@ is available for the Montgomery representation of 3b. The entry is selected
 by a loop over the table (`selectL`): the accumulators, all `n` pairs of
 words of an entry, start as `(0, R)`, the entry of a zero digit, and the
 entry whose index is the magnitude replaces them.
+
+The comb is Hamburg's signed comb (`combH`): every tooth is a signed bit, so that no entry is the
+point at infinity and a table holds half of its comb's values, the other
+half their negatives; the scalar is offset by a constant (the caller's) so
+that its bits are the teeth. With `s` rounds, each after a doubling (`dblH`,
+the same addition of `A` to itself), the tables cover a `1 / s` of the
+scalar's bits each: `s` times fewer than the Booth comb of `TComb.lean`'s,
+for `s - 1` doublings.
 -/
 
 @[expose] public section
@@ -58,11 +66,65 @@ def selectL (K : TCombCfg) : Prog isa :=
 def generalSum (K : TCombCfg) (b3 : Nat) (sum : Prog isa) : Prog isa :=
   .seq (.block (setConst K.M.n K.neg b3)) sum
 
-def generalStep (K : TCombCfg) (b3 : Nat) (sum : Prog isa) : Prog isa :=
-  .seq (.block (decCounter :: K.digit)) <| .seq K.selectL <|
-    .seq (.block (negYW K.M K.w K.neg K.zero K.E.y K.bits)) (K.generalSum b3 sum)
+/-! ## Hamburg's signed comb -/
 
-def generalComb (K : TCombCfg) (b3 : Nat) (sum : Prog isa) : Prog isa :=
-  .seq (.block K.init) (.loop (K.generalStep b3 sum) (.nonzero .x .x19))
+/-- `x2 = Σ_{j<k} b_j 2^j` for the bytes `b_j` (0 or 1) at `x16 + d + j s`,
+by Horner's rule from the top, through `x4`. -/
+def hornerStride (s : Nat) : Nat → Nat → List Instr
+  | _, 0 => [.movz .x .x2 0 0]
+  | d, k + 1 => hornerStride s (d + s) k ++ [.add .x .x2 .x2 .x2, .ldrb .x4 .x16 d, .add .x .x2 .x2 .x4]
+
+/-- The entry, from 1, of comb `x19` in round `i`, into `x2`: its teeth are
+the bits `w s x19 + i + j s` (`j < w`) of the table at `bits`, the low
+`w - 1` of them `l` (`x16 = x0 + w s x19`, `hornerStride`), and the entry is
+`l + 1` if the top tooth is set, else `H - l` (`l` complemented in `w - 1`
+bits, by the mask of the top tooth's complement), through `x3`, `x4` and
+`x16`. -/
+def hdigit (K : TCombCfg) (s i : Nat) : List Instr :=
+  winIndex (K.w * s) ++ hornerStride s (K.bits + i) (K.w - 1) ++
+  [.ldrb .x3 .x16 (K.bits + i + (K.w - 1) * s), .subImm .x .x3 .x3 1, .lsr .x .x3 .x3 (65 - K.w),
+    .logic .eor .x .x2 .x2 .x3, .addImm .x .x2 .x2 1]
+
+/-- `x3` all ones if the top tooth of comb `x19` in round `i` is clear (the
+entry is negated), through `x16`. -/
+def hsignMask (K : TCombCfg) (s i : Nat) : List Instr :=
+  winIndex (K.w * s) ++ [.ldrb .x3 .x16 (K.bits + i + (K.w - 1) * s), .subImm .x .x3 .x3 1]
+
+/-- `[y] = -[y]` (through `[neg]`, with zero at `zero`) if the top tooth of
+comb `x19` in round `i` is clear. -/
+def hnegY (K : TCombCfg) (s i : Nat) : List Instr :=
+  Mont.AArch64.sub K.M K.neg K.zero K.E.y ++ K.hsignMask s i ++ sel K.M.n K.E.y K.E.y K.neg
+
+/-- Comb `x19 - 1` of round `i` (with `x19` counting down): its entry,
+negated if its top tooth is clear, added to `A` by `sum`, with `3b` (`b3`)
+in the negation scratch. -/
+def stepH (K : TCombCfg) (s i b3 : Nat) (sum : Prog isa) : Prog isa :=
+  .seq (.block (decCounter :: K.hdigit s i)) <| .seq K.selectL <|
+    .seq (.block (K.hnegY s i)) (K.generalSum b3 sum)
+
+/-- `A = 2 A`, by `sum` of `A` to itself (copied to `E`). -/
+def dblH (K : TCombCfg) (b3 : Nat) (sum : Prog isa) : Prog isa :=
+  .seq (.block (copyPt K.M.n K.E K.A)) (K.generalSum b3 sum)
+
+/-- The rounds `i - 1` down to `0`, each after a doubling: the `J / s` combs
+of the round from the last down (`stepH`). -/
+def roundsH (K : TCombCfg) (s b3 : Nat) (sum : Prog isa) : Nat → Prog isa
+  | 0 => .block []
+  | i + 1 => .seq (K.dblH b3 sum) <| .seq (.block [.movz .x .x19 (BitVec.ofNat 16 (K.J / s)) 0]) <|
+      .seq (.loop (K.stepH s i b3 sum) (.nonzero .x .x19)) (roundsH K s b3 sum i)
+
+/-- Hamburg's signed comb: `[k]G` into `A`, from the bits of `B = k + c₀` at
+`bits` (`c₀ = (2^N - 1 - n) / 2` for `N = w J` bits, the caller's), by
+`J / s` combs of `w` teeth `s` bits apart in `s` rounds: in round `i`, comb
+`c`'s teeth are bits `w s c + i + j s`, each a signed bit `±1`, the top
+tooth the sign, and the table of comb `c` holds the `H` points of the top
+tooth set. `A` is the entry of the last comb of round `s - 1`, then the
+others are added, from the last down (`stepH`), and each later round adds
+its combs' entries to `A` doubled (`roundsH`). -/
+def combH (K : TCombCfg) (s b3 : Nat) (sum : Prog isa) : Prog isa :=
+  .seq (.block (.movz .x .x19 (BitVec.ofNat 16 (K.J / s - 1)) 0 :: K.hdigit s (s - 1))) <|
+  .seq K.selectL <|
+  .seq (.block (K.hnegY s (s - 1) ++ copyPt K.M.n K.A K.E)) <|
+  .seq (.loop (K.stepH s (s - 1) b3 sum) (.nonzero .x .x19)) (K.roundsH s b3 sum (s - 1))
 
 end VG.Impl.Weierstrass.AArch64.TCombCfg
