@@ -13,7 +13,7 @@ not `-3`: the same recoding, table, selection of entries and loop, but
   `a R mod p` in `S.a` and `3 b R mod p` put in the slot of `-y` (`neg`)
   before each (where `window` has `b R mod p` in `S.b3` for `rcb3`): `D = R + E`
   by a call `fn` of the code the curve's comb calls
-  (`TCombCfg.generalStep`), the table's with `P` copied to `R`;
+  (`TCombCfg.genAdd`), the table's with `P` copied to `R`;
 * the four doublings of each iteration are the Jacobian doubling for any `a`
   (`dblJGen`, dbl-2007-bl: `M = 3 X² + a Z⁴`, with `a` read from `S.a`).
 

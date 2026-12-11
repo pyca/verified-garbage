@@ -159,9 +159,34 @@ vg_ecdsa_brainpoolp224r1_verify:
 	mov QWORD PTR [rdi+1192], r13
 	mov QWORD PTR [rdi+1200], r8
 	mov QWORD PTR [rdi+1208], r9
+	movabs rax, 5264885733850363440
+	mov QWORD PTR [rdi+2336], rax
+	movabs rax, 4978591071177318874
+	mov QWORD PTR [rdi+2344], rax
+	movabs rax, -1378580061649377299
+	mov QWORD PTR [rdi+2352], rax
+	mov eax, 337601962
+	mov QWORD PTR [rdi+2360], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+2368], rax
+	mov r8, QWORD PTR [rdi+2336]
+	add r8, QWORD PTR [rdi+1152]
+	mov QWORD PTR [rdi+2336], r8
+	mov r8, QWORD PTR [rdi+2344]
+	adc r8, QWORD PTR [rdi+1160]
+	mov QWORD PTR [rdi+2344], r8
+	mov r8, QWORD PTR [rdi+2352]
+	adc r8, QWORD PTR [rdi+1168]
+	mov QWORD PTR [rdi+2352], r8
+	mov r8, QWORD PTR [rdi+2360]
+	adc r8, QWORD PTR [rdi+1176]
+	mov QWORD PTR [rdi+2360], r8
+	mov r8, QWORD PTR [rdi+2368]
+	adc r8, 0
+	mov QWORD PTR [rdi+2368], r8
 	xor ebx, ebx
 26:
-	movzx eax, BYTE PTR [rdi+rbx*1+1152]
+	movzx eax, BYTE PTR [rdi+rbx*1+2336]
 	mov rdx, rax
 	and rdx, 1
 	mov BYTE PTR [rdi+rbx*8+1504], dl
@@ -194,7 +219,7 @@ vg_ecdsa_brainpoolp224r1_verify:
 	and rdx, 1
 	mov BYTE PTR [rdi+rbx*8+1511], dl
 	add rbx, 1
-	cmp rbx, 32
+	cmp rbx, 40
 	jne 26b
 	call {vg_brainpoolp224r1_comb_g}
 	mov rax, QWORD PTR [rdi+512]
