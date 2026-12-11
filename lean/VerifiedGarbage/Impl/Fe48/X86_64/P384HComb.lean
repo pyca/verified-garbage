@@ -25,7 +25,7 @@ namespace VG.Impl.Fe48.X86_64.P384.HComb
 open VG.Impl.Rsa.X86_64.CrtIfma (at_)
 open VG VG.X86_64 VG.Impl.Mont VG.Impl.Mont.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64
 open VG.Impl.Fe48.X86_64.Comb
-open VG.Impl.Fe48.X86_64.P384.Comb (KC KD EN E2 RI WIDE KS mul8 toR)
+open VG.Impl.Fe48.X86_64.P384.Comb (KC KD EN E2 WIDE KS mul8 toR)
 
 /-! ## The working space
 
@@ -34,6 +34,9 @@ table of its bits at `TB` (768 bytes), and `σ = R mod p` at `SG`. -/
 
 def TB : Nat := 6272
 def SG : Nat := 7040
+
+/-- `σ = 2^384 mod p`, at `SG`. -/
+def sgV : Nat := 2 ^ 384 % Spec.P384.p
 
 /-- `(2^384 - 1 - n) / 2`. -/
 def c0 : Nat := (2 ^ 384 - 1 - Spec.P384.curve.n) / 2
@@ -65,18 +68,18 @@ def first : Prog isa := .seq (pairF 8 WIDE 32 ST point) (.block [.alu .add .rbx 
 
 /-- The accumulators, and the points after the first. -/
 def set : Prog isa :=
-  .seq (pair 8 WIDE 32 point) <| .seq (.block (start1 8 WIDE ++ rhoZ 8 RI)) <| .seq mul8 (.block (rhoZ 8 RI ++ start2 8 WIDE))
+  .seq (pair 8 WIDE 32 point) <| .seq (.block (start1 8 WIDE ++ rhoZ 8 Comb.RI)) <| .seq mul8 (.block (rhoZ 8 Comb.RI ++ start2 8 WIDE))
 
 /-- `B` and the table of its bits, and the constants. -/
 def init : Prog isa :=
   .seq (.block (WinCfg.addConst 6 KS KD c0)) <| .seq (bits KD TB 56) <|
-  .block (copy 1 (TB + 760) (TB + 377) ++ copy 47 (TB + 384) (TB + 1) ++ setConst 8 RI (limbWords rInv) ++
-    setConst 8 SG (limbWords (2 ^ 384 % Spec.P384.p)) ++ setConst 30 KC knum ++
+  .block (copy 1 (TB + 760) (TB + 377) ++ copy 47 (TB + 384) (TB + 1) ++ setConst 8 Comb.RI (limbWords rInv) ++
+    setConst 8 SG (limbWords sgV) ++ setConst 30 KC knum ++
     ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KC)), .alu32 .xor .rbx (.reg .rbx)] : List Instr))
 
 /-- `[k]G` into `R`, in projective coordinates, for the `k` at `KS`, below the order and not zero, but `k₁` and `n - k₁`. -/
 def comb (M : Mod) : Prog isa :=
-  .seq init <| .seq first <| .seq set <| .seq (.loop (stepE 8 WIDE 32 32 point mul8) .ne) <| .seq (hsum 8 SLOTS mul4 WIDE RI SG) (toR M)
+  .seq init <| .seq first <| .seq set <| .seq (.loop (stepE 8 WIDE 32 32 point mul8) .ne) <| .seq (hsum 8 SLOTS mul4 WIDE Comb.RI SG) (toR M)
 
 /-! ## The scalars of the last addition -/
 
