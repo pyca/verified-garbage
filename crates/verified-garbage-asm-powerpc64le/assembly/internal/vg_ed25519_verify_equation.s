@@ -542,12 +542,186 @@ vg_ed25519_verify_equation:
 	lis %r7, 0
 	ori %r7, %r7, 0
 	stw %r7, 220(%r6)
-	addi %r3, %r6, 0
-	li %r4, 224
-	li %r5, 96
-	li %r6, 96
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 96(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 104(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 96(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 112(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 104(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 96(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 120(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 112(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 104(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 96(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 120(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 112(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 104(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 120(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 112(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 120(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 224(%r6)
+	std %r9, 232(%r6)
+	std %r10, 240(%r6)
+	std %r11, 248(%r6)
 	ld %r8, 224(%r6)
 	ld %r4, 192(%r6)
 	subfc %r8, %r4, %r8
@@ -579,18 +753,366 @@ vg_ed25519_verify_equation:
 	std %r9, 264(%r6)
 	std %r10, 272(%r6)
 	std %r11, 280(%r6)
-	addi %r3, %r6, 0
-	li %r4, 288
-	li %r5, 576
-	li %r6, 96
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
-	addi %r3, %r6, 0
-	li %r4, 288
-	li %r5, 288
-	li %r6, 96
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 576(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 584(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 576(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 592(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 584(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 576(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 600(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 592(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 584(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 576(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 600(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 592(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 584(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 600(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 592(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 600(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 288(%r6)
+	std %r9, 296(%r6)
+	std %r10, 304(%r6)
+	std %r11, 312(%r6)
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 288(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 296(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 288(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 304(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 296(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 288(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 312(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 304(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 296(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 288(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 312(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 304(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 296(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 312(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 304(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 312(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 288(%r6)
+	std %r9, 296(%r6)
+	std %r10, 304(%r6)
+	std %r11, 312(%r6)
 	ld %r8, 288(%r6)
 	ld %r4, 192(%r6)
 	addc %r8, %r8, %r4
@@ -624,36 +1146,906 @@ vg_ed25519_verify_equation:
 	std %r9, 296(%r6)
 	std %r10, 304(%r6)
 	std %r11, 312(%r6)
-	addi %r3, %r6, 0
-	li %r4, 320
-	li %r5, 288
-	li %r6, 288
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
-	addi %r3, %r6, 0
-	li %r4, 352
-	li %r5, 320
-	li %r6, 288
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
-	addi %r3, %r6, 0
-	li %r4, 384
-	li %r5, 352
-	li %r6, 352
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
-	addi %r3, %r6, 0
-	li %r4, 384
-	li %r5, 384
-	li %r6, 288
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
-	addi %r3, %r6, 0
-	li %r4, 128
-	li %r5, 256
-	li %r6, 384
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 288(%r6)
+	ld %r5, 288(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 296(%r6)
+	ld %r5, 288(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 288(%r6)
+	ld %r5, 296(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 304(%r6)
+	ld %r5, 288(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 296(%r6)
+	ld %r5, 296(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 288(%r6)
+	ld %r5, 304(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 312(%r6)
+	ld %r5, 288(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 304(%r6)
+	ld %r5, 296(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 296(%r6)
+	ld %r5, 304(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 288(%r6)
+	ld %r5, 312(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 312(%r6)
+	ld %r5, 296(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 304(%r6)
+	ld %r5, 304(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 296(%r6)
+	ld %r5, 312(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 312(%r6)
+	ld %r5, 304(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 304(%r6)
+	ld %r5, 312(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 312(%r6)
+	ld %r5, 312(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 320(%r6)
+	std %r9, 328(%r6)
+	std %r10, 336(%r6)
+	std %r11, 344(%r6)
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 320(%r6)
+	ld %r5, 288(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 328(%r6)
+	ld %r5, 288(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 320(%r6)
+	ld %r5, 296(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 336(%r6)
+	ld %r5, 288(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 328(%r6)
+	ld %r5, 296(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 320(%r6)
+	ld %r5, 304(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 344(%r6)
+	ld %r5, 288(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 336(%r6)
+	ld %r5, 296(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 328(%r6)
+	ld %r5, 304(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 320(%r6)
+	ld %r5, 312(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 344(%r6)
+	ld %r5, 296(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 336(%r6)
+	ld %r5, 304(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 328(%r6)
+	ld %r5, 312(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 344(%r6)
+	ld %r5, 304(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 336(%r6)
+	ld %r5, 312(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 344(%r6)
+	ld %r5, 312(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 352(%r6)
+	std %r9, 360(%r6)
+	std %r10, 368(%r6)
+	std %r11, 376(%r6)
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 352(%r6)
+	ld %r5, 352(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 360(%r6)
+	ld %r5, 352(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 352(%r6)
+	ld %r5, 360(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 368(%r6)
+	ld %r5, 352(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 360(%r6)
+	ld %r5, 360(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 352(%r6)
+	ld %r5, 368(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 376(%r6)
+	ld %r5, 352(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 368(%r6)
+	ld %r5, 360(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 360(%r6)
+	ld %r5, 368(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 352(%r6)
+	ld %r5, 376(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 376(%r6)
+	ld %r5, 360(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 368(%r6)
+	ld %r5, 368(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 360(%r6)
+	ld %r5, 376(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 376(%r6)
+	ld %r5, 368(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 368(%r6)
+	ld %r5, 376(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 376(%r6)
+	ld %r5, 376(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 384(%r6)
+	std %r9, 392(%r6)
+	std %r10, 400(%r6)
+	std %r11, 408(%r6)
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 384(%r6)
+	ld %r5, 288(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 392(%r6)
+	ld %r5, 288(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 384(%r6)
+	ld %r5, 296(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 400(%r6)
+	ld %r5, 288(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 392(%r6)
+	ld %r5, 296(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 384(%r6)
+	ld %r5, 304(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 408(%r6)
+	ld %r5, 288(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 400(%r6)
+	ld %r5, 296(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 392(%r6)
+	ld %r5, 304(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 384(%r6)
+	ld %r5, 312(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 408(%r6)
+	ld %r5, 296(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 400(%r6)
+	ld %r5, 304(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 392(%r6)
+	ld %r5, 312(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 408(%r6)
+	ld %r5, 304(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 400(%r6)
+	ld %r5, 312(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 408(%r6)
+	ld %r5, 312(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 384(%r6)
+	std %r9, 392(%r6)
+	std %r10, 400(%r6)
+	std %r11, 408(%r6)
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 256(%r6)
+	ld %r5, 384(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 264(%r6)
+	ld %r5, 384(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 256(%r6)
+	ld %r5, 392(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 272(%r6)
+	ld %r5, 384(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 264(%r6)
+	ld %r5, 392(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 256(%r6)
+	ld %r5, 400(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 280(%r6)
+	ld %r5, 384(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 272(%r6)
+	ld %r5, 392(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 264(%r6)
+	ld %r5, 400(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 256(%r6)
+	ld %r5, 408(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 280(%r6)
+	ld %r5, 392(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 272(%r6)
+	ld %r5, 400(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 264(%r6)
+	ld %r5, 408(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 280(%r6)
+	ld %r5, 400(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 272(%r6)
+	ld %r5, 408(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 280(%r6)
+	ld %r5, 408(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 128(%r6)
+	std %r9, 136(%r6)
+	std %r10, 144(%r6)
+	std %r11, 152(%r6)
 	addi %r3, %r6, 0
 	bl {vg_gf25519_r32_pow250}
 	addi %r6, %r3, 0
@@ -903,30 +2295,726 @@ vg_ed25519_verify_equation:
 	std %r9, 456(%r6)
 	std %r10, 464(%r6)
 	std %r11, 472(%r6)
-	addi %r3, %r6, 0
-	li %r4, 64
-	li %r5, 256
-	li %r6, 352
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
-	addi %r3, %r6, 0
-	li %r4, 64
-	li %r5, 64
-	li %r6, 544
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
-	addi %r3, %r6, 0
-	li %r4, 416
-	li %r5, 288
-	li %r6, 64
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
-	addi %r3, %r6, 0
-	li %r4, 416
-	li %r5, 416
-	li %r6, 64
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 256(%r6)
+	ld %r5, 352(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 264(%r6)
+	ld %r5, 352(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 256(%r6)
+	ld %r5, 360(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 272(%r6)
+	ld %r5, 352(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 264(%r6)
+	ld %r5, 360(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 256(%r6)
+	ld %r5, 368(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 280(%r6)
+	ld %r5, 352(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 272(%r6)
+	ld %r5, 360(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 264(%r6)
+	ld %r5, 368(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 256(%r6)
+	ld %r5, 376(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 280(%r6)
+	ld %r5, 360(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 272(%r6)
+	ld %r5, 368(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 264(%r6)
+	ld %r5, 376(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 280(%r6)
+	ld %r5, 368(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 272(%r6)
+	ld %r5, 376(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 280(%r6)
+	ld %r5, 376(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 64(%r6)
+	std %r9, 72(%r6)
+	std %r10, 80(%r6)
+	std %r11, 88(%r6)
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 64(%r6)
+	ld %r5, 544(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 72(%r6)
+	ld %r5, 544(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 64(%r6)
+	ld %r5, 552(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 80(%r6)
+	ld %r5, 544(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 72(%r6)
+	ld %r5, 552(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 64(%r6)
+	ld %r5, 560(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 88(%r6)
+	ld %r5, 544(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 80(%r6)
+	ld %r5, 552(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 72(%r6)
+	ld %r5, 560(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 64(%r6)
+	ld %r5, 568(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 88(%r6)
+	ld %r5, 552(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 80(%r6)
+	ld %r5, 560(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 72(%r6)
+	ld %r5, 568(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 88(%r6)
+	ld %r5, 560(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 80(%r6)
+	ld %r5, 568(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 88(%r6)
+	ld %r5, 568(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 64(%r6)
+	std %r9, 72(%r6)
+	std %r10, 80(%r6)
+	std %r11, 88(%r6)
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 288(%r6)
+	ld %r5, 64(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 296(%r6)
+	ld %r5, 64(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 288(%r6)
+	ld %r5, 72(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 304(%r6)
+	ld %r5, 64(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 296(%r6)
+	ld %r5, 72(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 288(%r6)
+	ld %r5, 80(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 312(%r6)
+	ld %r5, 64(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 304(%r6)
+	ld %r5, 72(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 296(%r6)
+	ld %r5, 80(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 288(%r6)
+	ld %r5, 88(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 312(%r6)
+	ld %r5, 72(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 304(%r6)
+	ld %r5, 80(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 296(%r6)
+	ld %r5, 88(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 312(%r6)
+	ld %r5, 80(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 304(%r6)
+	ld %r5, 88(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 312(%r6)
+	ld %r5, 88(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 416(%r6)
+	std %r9, 424(%r6)
+	std %r10, 432(%r6)
+	std %r11, 440(%r6)
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 416(%r6)
+	ld %r5, 64(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 424(%r6)
+	ld %r5, 64(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 416(%r6)
+	ld %r5, 72(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 432(%r6)
+	ld %r5, 64(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 424(%r6)
+	ld %r5, 72(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 416(%r6)
+	ld %r5, 80(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 440(%r6)
+	ld %r5, 64(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 432(%r6)
+	ld %r5, 72(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 424(%r6)
+	ld %r5, 80(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 416(%r6)
+	ld %r5, 88(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 440(%r6)
+	ld %r5, 72(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 432(%r6)
+	ld %r5, 80(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 424(%r6)
+	ld %r5, 88(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 440(%r6)
+	ld %r5, 80(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 432(%r6)
+	ld %r5, 88(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 440(%r6)
+	ld %r5, 88(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 416(%r6)
+	std %r9, 424(%r6)
+	std %r10, 432(%r6)
+	std %r11, 440(%r6)
 	ld %r8, 416(%r6)
 	ld %r4, 256(%r6)
 	subfc %r8, %r4, %r8
@@ -1340,12 +3428,186 @@ vg_ed25519_verify_equation:
 	lis %r7, 11139
 	ori %r7, %r7, 9344
 	stw %r7, 668(%r6)
-	addi %r3, %r6, 0
-	li %r4, 64
-	li %r5, 64
-	li %r6, 640
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 64(%r6)
+	ld %r5, 640(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 72(%r6)
+	ld %r5, 640(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 64(%r6)
+	ld %r5, 648(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 80(%r6)
+	ld %r5, 640(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 72(%r6)
+	ld %r5, 648(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 64(%r6)
+	ld %r5, 656(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 88(%r6)
+	ld %r5, 640(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 80(%r6)
+	ld %r5, 648(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 72(%r6)
+	ld %r5, 656(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 64(%r6)
+	ld %r5, 664(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 88(%r6)
+	ld %r5, 648(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 80(%r6)
+	ld %r5, 656(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 72(%r6)
+	ld %r5, 664(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 88(%r6)
+	ld %r5, 656(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 80(%r6)
+	ld %r5, 664(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 88(%r6)
+	ld %r5, 664(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 64(%r6)
+	std %r9, 72(%r6)
+	std %r10, 80(%r6)
+	std %r11, 88(%r6)
 	lwz %r7, 64(%r6)
 	stw %r7, 864(%r6)
 	lwz %r7, 68(%r6)
@@ -1738,12 +4000,186 @@ vg_ed25519_verify_equation:
 	lis %r7, 0
 	ori %r7, %r7, 0
 	stw %r7, 156(%r6)
-	addi %r3, %r6, 0
-	li %r4, 160
-	li %r5, 64
-	li %r6, 96
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 64(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 72(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 64(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 80(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 72(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 64(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 88(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 80(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 72(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 64(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 88(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 80(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 72(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 88(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 80(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 88(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 160(%r6)
+	std %r9, 168(%r6)
+	std %r10, 176(%r6)
+	std %r11, 184(%r6)
 	li %r17, 1
 	b 211f
 210:
@@ -1980,12 +4416,186 @@ vg_ed25519_verify_equation:
 	lis %r7, 0
 	ori %r7, %r7, 0
 	stw %r7, 156(%r6)
-	addi %r3, %r6, 0
-	li %r4, 160
-	li %r5, 64
-	li %r6, 96
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 64(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 72(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 64(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 80(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 72(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 64(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 88(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 80(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 72(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 64(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 88(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 80(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 72(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 88(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 80(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 88(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 160(%r6)
+	std %r9, 168(%r6)
+	std %r10, 176(%r6)
+	std %r11, 184(%r6)
 	li %r17, 1
 	b 214f
 213:
@@ -2387,12 +4997,186 @@ vg_ed25519_verify_equation:
 	lis %r7, 0
 	ori %r7, %r7, 0
 	stw %r7, 156(%r6)
-	addi %r3, %r6, 0
-	li %r4, 160
-	li %r5, 64
-	li %r6, 96
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 64(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 72(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 64(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 80(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 72(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 64(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 88(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 80(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 72(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 64(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 88(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 80(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 72(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 88(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 80(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 88(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 160(%r6)
+	std %r9, 168(%r6)
+	std %r10, 176(%r6)
+	std %r11, 184(%r6)
 	li %r17, 1
 	b 217f
 216:
@@ -2629,12 +5413,186 @@ vg_ed25519_verify_equation:
 	lis %r7, 0
 	ori %r7, %r7, 0
 	stw %r7, 156(%r6)
-	addi %r3, %r6, 0
-	li %r4, 160
-	li %r5, 64
-	li %r6, 96
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 64(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 72(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 64(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 80(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 72(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 64(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 88(%r6)
+	ld %r5, 96(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 80(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 72(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 64(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 88(%r6)
+	ld %r5, 104(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 80(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 72(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 88(%r6)
+	ld %r5, 112(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 80(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 88(%r6)
+	ld %r5, 120(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 160(%r6)
+	std %r9, 168(%r6)
+	std %r10, 176(%r6)
+	std %r11, 184(%r6)
 	li %r17, 1
 	b 220f
 219:
@@ -10895,30 +13853,726 @@ vg_ed25519_verify_equation:
 	std %r9, 296(%r6)
 	std %r10, 304(%r6)
 	std %r11, 312(%r6)
-	addi %r3, %r6, 0
-	li %r4, 320
-	li %r5, 64
-	li %r6, 256
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
-	addi %r3, %r6, 0
-	li %r4, 352
-	li %r5, 192
-	li %r6, 128
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
-	addi %r3, %r6, 0
-	li %r4, 384
-	li %r5, 96
-	li %r6, 256
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
-	addi %r3, %r6, 0
-	li %r4, 416
-	li %r5, 224
-	li %r6, 128
-	bl {vg_gf25519_r32_mul}
-	addi %r6, %r3, 0
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 64(%r6)
+	ld %r5, 256(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 72(%r6)
+	ld %r5, 256(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 64(%r6)
+	ld %r5, 264(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 80(%r6)
+	ld %r5, 256(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 72(%r6)
+	ld %r5, 264(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 64(%r6)
+	ld %r5, 272(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 88(%r6)
+	ld %r5, 256(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 80(%r6)
+	ld %r5, 264(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 72(%r6)
+	ld %r5, 272(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 64(%r6)
+	ld %r5, 280(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 88(%r6)
+	ld %r5, 264(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 80(%r6)
+	ld %r5, 272(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 72(%r6)
+	ld %r5, 280(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 88(%r6)
+	ld %r5, 272(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 80(%r6)
+	ld %r5, 280(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 88(%r6)
+	ld %r5, 280(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 320(%r6)
+	std %r9, 328(%r6)
+	std %r10, 336(%r6)
+	std %r11, 344(%r6)
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 192(%r6)
+	ld %r5, 128(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 200(%r6)
+	ld %r5, 128(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 192(%r6)
+	ld %r5, 136(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 208(%r6)
+	ld %r5, 128(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 200(%r6)
+	ld %r5, 136(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 192(%r6)
+	ld %r5, 144(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 216(%r6)
+	ld %r5, 128(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 208(%r6)
+	ld %r5, 136(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 200(%r6)
+	ld %r5, 144(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 192(%r6)
+	ld %r5, 152(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 216(%r6)
+	ld %r5, 136(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 208(%r6)
+	ld %r5, 144(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 200(%r6)
+	ld %r5, 152(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 216(%r6)
+	ld %r5, 144(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 208(%r6)
+	ld %r5, 152(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 216(%r6)
+	ld %r5, 152(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 352(%r6)
+	std %r9, 360(%r6)
+	std %r10, 368(%r6)
+	std %r11, 376(%r6)
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 96(%r6)
+	ld %r5, 256(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 104(%r6)
+	ld %r5, 256(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 96(%r6)
+	ld %r5, 264(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 112(%r6)
+	ld %r5, 256(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 104(%r6)
+	ld %r5, 264(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 96(%r6)
+	ld %r5, 272(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 120(%r6)
+	ld %r5, 256(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 112(%r6)
+	ld %r5, 264(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 104(%r6)
+	ld %r5, 272(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 96(%r6)
+	ld %r5, 280(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 120(%r6)
+	ld %r5, 264(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 112(%r6)
+	ld %r5, 272(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 104(%r6)
+	ld %r5, 280(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 120(%r6)
+	ld %r5, 272(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 112(%r6)
+	ld %r5, 280(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 120(%r6)
+	ld %r5, 280(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 384(%r6)
+	std %r9, 392(%r6)
+	std %r10, 400(%r6)
+	std %r11, 408(%r6)
+	li %r8, 0
+	li %r9, 0
+	li %r10, 0
+	ld %r4, 224(%r6)
+	ld %r5, 128(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 864(%r6)
+	li %r8, 0
+	ld %r4, 232(%r6)
+	ld %r5, 128(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 224(%r6)
+	ld %r5, 136(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 872(%r6)
+	li %r9, 0
+	ld %r4, 240(%r6)
+	ld %r5, 128(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 232(%r6)
+	ld %r5, 136(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 224(%r6)
+	ld %r5, 144(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 880(%r6)
+	li %r10, 0
+	ld %r4, 248(%r6)
+	ld %r5, 128(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 240(%r6)
+	ld %r5, 136(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 232(%r6)
+	ld %r5, 144(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	ld %r4, 224(%r6)
+	ld %r5, 152(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 888(%r6)
+	li %r8, 0
+	ld %r4, 248(%r6)
+	ld %r5, 136(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 240(%r6)
+	ld %r5, 144(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	ld %r4, 232(%r6)
+	ld %r5, 152(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r7
+	adde %r10, %r10, %r4
+	addze %r8, %r8
+	std %r9, 896(%r6)
+	li %r9, 0
+	ld %r4, 248(%r6)
+	ld %r5, 144(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	ld %r4, 240(%r6)
+	ld %r5, 152(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r10, %r10, %r7
+	adde %r8, %r8, %r4
+	addze %r9, %r9
+	std %r10, 904(%r6)
+	li %r10, 0
+	ld %r4, 248(%r6)
+	ld %r5, 152(%r6)
+	mulld %r7, %r4, %r5
+	mulhdu %r4, %r4, %r5
+	addc %r8, %r8, %r7
+	adde %r9, %r9, %r4
+	addze %r10, %r10
+	std %r8, 912(%r6)
+	li %r8, 0
+	std %r9, 920(%r6)
+	li %r9, 0
+	li %r5, 38
+	ld %r8, 864(%r6)
+	ld %r4, 896(%r6)
+	mulld %r4, %r4, %r5
+	addc %r8, %r8, %r4
+	ld %r9, 872(%r6)
+	ld %r4, 904(%r6)
+	mulld %r4, %r4, %r5
+	adde %r9, %r9, %r4
+	ld %r10, 880(%r6)
+	ld %r4, 912(%r6)
+	mulld %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r11, 888(%r6)
+	ld %r4, 920(%r6)
+	mulld %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	li %r7, 0
+	addze %r7, %r7
+	ld %r4, 896(%r6)
+	mulhdu %r4, %r4, %r5
+	addc %r9, %r9, %r4
+	ld %r4, 904(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r10, %r10, %r4
+	ld %r4, 912(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r11, %r11, %r4
+	ld %r4, 920(%r6)
+	mulhdu %r4, %r4, %r5
+	adde %r7, %r7, %r4
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	mulld %r4, %r7, %r5
+	addc %r8, %r8, %r4
+	addze %r9, %r9
+	addze %r10, %r10
+	addze %r11, %r11
+	li %r7, 0
+	addze %r7, %r7
+	std %r8, 416(%r6)
+	std %r9, 424(%r6)
+	std %r10, 432(%r6)
+	std %r11, 440(%r6)
 	ld %r8, 320(%r6)
 	ld %r4, 352(%r6)
 	subfc %r8, %r4, %r8

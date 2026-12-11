@@ -20,12 +20,12 @@ open VG.PPC64LE
 open VG.Impl.X25519.PPC64LE (low31)
 
 def recoverInitOps : List FieldOp := [
-  .const 16 Spec.Ed25519.d, .const 4 1, .mulc 5 1 1, .sub 6 5 4,
-  .mulc 7 16 1, .mulc 7 7 1, .add 7 7 4,
-  .mulc 8 7 7, .mulc 9 8 7, .mulc 10 9 9, .mulc 10 10 7, .mulc 2 6 10]
+  .const 16 Spec.Ed25519.d, .const 4 1, .mul 5 1 1, .sub 6 5 4,
+  .mul 7 16 1, .mul 7 7 1, .add 7 7 4,
+  .mul 8 7 7, .mul 9 8 7, .mul 10 9 9, .mul 10 10 7, .mul 2 6 10]
 
 def recoverFinishOps : List FieldOp := [
-  .const 5 0, .sub 12 5 6, .mulc 0 6 9, .mulc 0 0 15, .mulc 11 7 0, .mulc 11 11 0]
+  .const 5 0, .sub 12 5 6, .mul 0 6 9, .mul 0 0 15, .mul 11 7 0, .mul 11 11 0]
 
 def recoverCandidate : Prog isa :=
   .seq (fieldCode recoverInitOps) (.seq rootPower (fieldCode recoverFinishOps))
@@ -36,7 +36,7 @@ def recoverParity : List Instr :=
   [.load .w .r7 .r6 FR, .lsl .r7 .r7 63, .lsr .d .r7 .r7 63, .load .d .r8 .r6 SIGN,
     .logic .xor .r5 .r7 .r8]
 
-def recoverSuccessOps : List FieldOp := [.const 2 1, .mulc 3 0 1]
+def recoverSuccessOps : List FieldOp := [.const 2 1, .mul 3 0 1]
 
 def recoverSuccess : Prog isa := .seq (fieldCode recoverSuccessOps) (.block [.li .r17 1])
 
@@ -55,7 +55,7 @@ def recoverSign : Prog isa :=
 def recoverPoint : Prog isa :=
   .seq recoverCandidate (.seq (fieldEqual 11 6) (.ite (.zero .d .r5) recoverSign
     (.seq (fieldEqual 11 12) (.ite (.zero .d .r5)
-      (.seq (fieldCode [.const 18 Spec.Ed25519.sqrtM1, .mulc 0 0 18]) recoverSign)
+      (.seq (fieldCode [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]) recoverSign)
       recoverInvalid))))
 
 /-- `y`'s sign bit (bit 255) to `SIGN`, and cleared. -/
@@ -70,7 +70,7 @@ def pointDecodeLoad : Prog isa :=
 
 def pointDecode : Prog isa := .seq pointDecodeLoad (.ite (.zero .d .r5) recoverPoint recoverInvalid)
 
-def pointEqualOps : List FieldOp := [.mulc 8 0 6, .mulc 9 4 2, .mulc 10 1 6, .mulc 11 5 2]
+def pointEqualOps : List FieldOp := [.mul 8 0 6, .mul 9 4 2, .mul 10 1 6, .mul 11 5 2]
 
 def pointEqual : Prog isa :=
   .seq (fieldCode pointEqualOps) (.seq (fieldEqual 8 9) (.ite (.zero .d .r5)

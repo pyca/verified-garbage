@@ -704,7 +704,7 @@ theorem recoverPoint_ct (y : Fe) (sg : Bool) :
   · exact (recoverSign_ct (rootX y) sg).mono (fun _ _ h => ⟨hA _ h.1.1.1, hA _ h.1.2.1⟩) fun _ _ h => h
   refine RelCT.seq (h12.mono (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) fun _ _ h => h)
     (RelCT.ite (fun _ _ h => eval_zero_agree h.1.2 h.2.2) ?_ ?_)
-  · have hF := ctBoth (ctRegs [.r6] (A := C) (c := fieldCode [.const 18 Spec.Ed25519.sqrtM1, .mulc 0 0 18])
+  · have hF := ctBoth (ctRegs [.r6] (A := C) (c := fieldCode [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])
       (fun _ _ h₁ h₂ => h₁.1.regs h₂.1) (by taint_decide))
       (B := AdjPre b sp (rootX y * Spec.Ed25519.sqrtM1) sg) fun s h =>
         WP.mono (fieldCode_ok _ h.1.1.ctx) fun t ⟨k, e⟩ =>
