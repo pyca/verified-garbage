@@ -436,16 +436,16 @@ open VG.Impl.Ecdsa.X86
 
 variable {c : Cfg}
 
-theorem hamNc_plain (c : Cfg) (w : Nat) (hr : c.combRed = false) :
+theorem hamNc_plain (c : Cfg) (w : Nat) (hr : c.combShort = false) :
     c.hamNc w = (64 * c.n + 2 * w) / (2 * w) := by
   unfold Cfg.hamNc; rw [hr]; simp only [Bool.false_eq_true, ↓reduceIte]
 
-theorem hamNc_red (c : Cfg) (w : Nat) (hr : c.combRed = true) :
+theorem hamNc_short (c : Cfg) (w : Nat) (hr : c.combShort = true) :
     c.hamNc w = (8 * c.C.len + 2 * w - 1) / (2 * w) := by
   unfold Cfg.hamNc; rw [hr]; simp only [↓reduceIte]
 
 /-- Hamburg's comb has more bits than `k`, and at most `2 w` more. -/
-theorem hamN_bounds (c : Cfg) {w : Nat} (hw : 1 ≤ w) (hr : c.combRed = false) :
+theorem hamN_bounds (c : Cfg) {w : Nat} (hw : 1 ≤ w) (hr : c.combShort = false) :
     64 * c.n + 1 ≤ c.hamN w ∧ c.hamN w ≤ 64 * c.n + 2 * w := by
   unfold Cfg.hamN
   rw [hamNc_plain c w hr]
@@ -456,12 +456,12 @@ theorem hamN_bounds (c : Cfg) {w : Nat} (hw : 1 ≤ w) (hr : c.combRed = false) 
   generalize 2 * w * (64 * c.n / (2 * w)) = Q at h1 ⊢
   omega_using [h1, h2]
 
-/-- Where it takes `k mod n` first, Hamburg's comb has at least `n`'s `8 len`
-bits, and fewer than `2 w` more. -/
-theorem hamN_red (c : Cfg) {w : Nat} (hw : 1 ≤ w) (hr : c.combRed = true) :
+/-- For short scalars, Hamburg's comb has at least their `8 len` bits, and
+fewer than `2 w` more. -/
+theorem hamN_short (c : Cfg) {w : Nat} (hw : 1 ≤ w) (hr : c.combShort = true) :
     8 * c.C.len ≤ c.hamN w ∧ c.hamN w + 1 ≤ 8 * c.C.len + 2 * w := by
   unfold Cfg.hamN
-  rw [hamNc_red c w hr]
+  rw [hamNc_short c w hr]
   have hD : 0 < 2 * w := by omega_using [hw]
   have h1 := Nat.div_add_mod (8 * c.C.len + 2 * w - 1) (2 * w)
   have h2 := Nat.mod_lt (8 * c.C.len + 2 * w - 1) hD
@@ -473,11 +473,26 @@ theorem hamN_le (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w) :
     1 ≤ c.hamN w ∧ c.hamN w ≤ 64 * c.n + 2 * w := by
   have h8 := hc.len8
   have hl := hc.len_hi
-  cases hr : c.combRed
+  cases hr : c.combShort
   · obtain ⟨h1, h2⟩ := hamN_bounds c hw hr
     exact ⟨by omega_using [h1], h2⟩
-  · obtain ⟨h1, h2⟩ := hamN_red c hw hr
+  · obtain ⟨h1, h2⟩ := hamN_short c hw hr
     exact ⟨by omega_using [h1, h8], by omega_using [h2, hl]⟩
+
+/-- Taking `k mod n` first is for short scalars. -/
+theorem combRed_short (c : Cfg) (h : c.combRed = true) : c.combShort = true := by
+  unfold Cfg.combRed at h
+  split at h
+  · cases h
+  · rw [Bool.and_eq_true] at h; exact h.1
+
+/-- Without `k mod n`, the comb of short scalars has more bits than they do. -/
+theorem hamN_noRed {d : CombData} (hcd : c.comb = some d) (hs : c.combShort = true)
+    (hr : c.combRed = false) : 8 * c.C.len < c.hamN d.w := by
+  unfold Cfg.combRed at hr
+  rw [hcd, hs] at hr
+  simp only [Bool.true_and, decide_eq_false_iff_not, Nat.not_le] at hr
+  exact hr
 
 /-- `B`'s bits: those of `k + C` below `M` are those of `k + C mod 2^M`. -/
 theorem sum_low (k C M t : Nat) (ht : t < M) : (k + C).testBit t = (k + C % 2 ^ M).testBit t := by
@@ -507,7 +522,7 @@ theorem hC0_lt (c : Cfg) {N : Nat} (hN : 1 ≤ N) : c.hC0 N < 2 ^ (N - 1) := by
 (`hamN w` of them), from the table of `k`'s bits, writing only the working
 space and the bytes from the fourth table of bits. -/
 theorem hPrepPlain_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) (hred : c.combRed = false)
-    {s : State} {base : Addr} (hs : Scr s base size) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
+    (hsh : c.combShort = false) {s : State} {base : Addr} (hs : Scr s base size) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
     (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) :
     WP isa (c.hPrep w) s fun s' =>
       (∀ t < c.hamN w, s'.mem (off base (c.hamBits w + t)) =
@@ -517,9 +532,9 @@ theorem hPrepPlain_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) (hred : 
   have h7 := hc.n10
   have h0 := hc.n0
   have hn := hs.nowrap
-  obtain ⟨hN1, hN2⟩ := hamN_bounds c hw.1 hred
+  obtain ⟨hN1, hN2⟩ := hamN_bounds c hw.1 hsh
   unfold Cfg.hPrep
-  rw [hred]
+  rw [hred, hsh]
   simp only [Bool.false_eq_true, ↓reduceIte]
   have hbe : c.hamBits w = bitsAt c.n 3 + (4 - c.hamN w % 4) % 4 := rfl
   generalize c.hamN w = N at hN1 hN2 hbe ⊢
@@ -648,7 +663,7 @@ theorem hPrepRed_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) (hred : c.
   have hnl := hc.n_lt
   have h8 := hc.len8
   obtain ⟨hn8, hlen⟩ := hr
-  obtain ⟨hN1, hN2⟩ := hamN_red c hw.1 hred
+  obtain ⟨hN1, hN2⟩ := hamN_short c hw.1 (combRed_short c hred)
   unfold Cfg.hPrep
   rw [hred]
   simp only [↓reduceIte]
@@ -769,6 +784,82 @@ theorem hPrepRed_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) (hred : c.
   · exact ⟨(bitsAt c.n 3, 64 * c.n + 68), by simp, by rw [hbe]; omega_using [],
       by rw [hbe]; omega_using [hb3, hNn]⟩
 
+/-- `Cfg.hPrep` for short scalars without `k mod n`: the bits of `B = k + c₀`
+at `hamBits w` (`hamN w` of them), from the table of `k`'s bits, writing only
+the working space and the bytes from the fourth table of bits. -/
+theorem hPrepShort_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) (hred : c.combRed = false)
+    (hsh : c.combShort = true) (hlen : 8 * c.C.len + 2 * w ≤ 64 * c.n + 1)
+    {s : State} {base : Addr} (hs : Scr s base size) {k : Nat}
+    (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) :
+    WP isa (c.hPrep w) s fun s' =>
+      (∀ t < c.hamN w, s'.mem (off base (c.hamBits w + t)) =
+        if (k + c.hC0 (c.hamN w)).testBit t then 1 else 0) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .esi] s s' ∧
+      Unch base [(c.wk, 64 * c.n), (bitsAt c.n 3, 64 * c.n + 68)] s.mem s'.mem ∧ s'.gpr .esi = 0 := by
+  have h7 := hc.n10
+  have h0 := hc.n0
+  have hn := hs.nowrap
+  have h8 := hc.len8
+  obtain ⟨hN1, hN2⟩ := hamN_short c hw.1 hsh
+  unfold Cfg.hPrep
+  rw [hred, hsh]
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  have hbe : c.hamBits w = bitsAt c.n 3 + (4 - c.hamN w % 4) % 4 := rfl
+  generalize c.hamN w = N at hN1 hN2 hbe ⊢
+  generalize c.hamBits w = hb at hbe ⊢
+  have hb3 : (4 - N % 4) % 4 ≤ 3 := by omega_using []
+  obtain e3 : bitsAt c.n 3 = 4096 + (64 * c.n + 4) * 3 := bitsAt_eq c 3
+  obtain e0 : bitsAt c.n 0 = 4096 := by rw [bitsAt_eq]; omega_using []
+  obtain eDX : c.wk = 4096 - 64 * c.n := wk_eq c
+  obtain hsz : size = 8192 := rfl
+  have hNn : N ≤ 64 * c.n := by omega_using [hN2, hlen]
+  have hC0' : c.hC0 N < 2 ^ (N - 1) := hC0_lt c (by omega_using [hN1, h8])
+  have hC0 : c.hC0 N < 2 ^ (64 * c.n) :=
+    Nat.lt_of_lt_of_le hC0' (Nat.pow_le_pow_right (by decide) (by omega_using [hNn]))
+  generalize c.hC0 N = C0 at hC0 hC0' ⊢
+  have hbx : hb + 64 * c.n ≤ bitsAt c.n 3 + (64 * c.n + 68) := by rw [hbe]; omega_using [hb3]
+  have hb8 : hb + 64 * c.n ≤ 8192 := by rw [hbe, e3]; omega_using [hb3, h7]
+  -- `c₀` to the working space, and its bits to `hb`.
+  refine WP.seq (WP.mono (setConst_ok hs (n := c.n) (o := c.wk) (x := C0)
+    (by rw [eDX, hsz]; omega_using [h7]) hC0) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_)
+  have hs₁ := hs.of_keeps k₁ (by decide)
+  refine WP.seq (WP.mono (bits_ok hs₁ (n := c.n) (src := c.wk) (dst := hb) h0
+    (by rw [eDX, hsz]; omega_using [h7]) (by rw [hsz]; exact hb8)
+    (.inl (by rw [eDX, hbe, e3]; omega_using [h7]))) fun s₂ ⟨b₂, k₂, O₂⟩ => ?_)
+  rw [e₁] at b₂
+  -- `ecx = 0`, and `k`'s first `N` bits added.
+  refine WP.seq (wp_movS rfl fun s₃ u₃ _ => WP.block_nil ?_)
+  have k₃ : Keeps [.eax, .ebx, .ecx, .edx, .esi] s s₃ :=
+    ((k₁.mono (by decide)).trans (k₂.mono (by decide))).trans (u₃.keeps.mono (by decide))
+  have hs₃ := hs.of_keeps k₃ (by decide)
+  have mem₃ : s₃.mem = s₂.mem := u₃.mem
+  have hY₃ : ∀ t < N, s₃.mem (off base (hb + t)) = if C0.testBit t then 1 else 0 := fun t ht => by
+    rw [mem₃]; exact b₂ t (by omega_using [ht, hNn])
+  have hX₃ : ∀ a, some (bitsAt c.n 0) = some a → ∀ t < N,
+      s₃.mem (off base (a + t)) = if k.testBit t then 1 else 0 := by
+    intro a ha t ht
+    cases ha
+    have ho : ofs base (off base (bitsAt c.n 0 + t)) = bitsAt c.n 0 + t :=
+      ofs_off0 base (by rw [e0]; omega_using [ht, hNn, h7])
+    rw [mem₃, O₂ _ (by rw [ho, e0, hbe, e3]; omega_using [ht, hNn]),
+      O₁ _ (by rw [ho, e0, eDX]; omega_using [h7, h0])]
+    exact ht₀ t (by omega_using [ht, hNn])
+  refine WP.mono (hadd_ok hs₃ (src := some (bitsAt c.n 0)) (dst := hb) (m := N) (X := k) (Y := C0) (cin := 0)
+    (by omega_using [hN1, h8]) (by omega_using [hNn, h7]) (by rw [hsz]; omega_using [hb8, hNn])
+    (fun a ha => by
+      cases ha
+      exact ⟨by rw [e0, hsz]; omega_using [h7, hNn], .inl (by rw [e0, hbe, e3]; omega_using [hNn])⟩)
+    (by decide) u₃.gpr hY₃ hX₃ (fun h => by cases h)) fun s₄ ⟨b₄, _, k₄, O₄, i₄⟩ => ?_
+  refine ⟨fun t ht => by rw [b₄ t ht, hS_testBit _ _ ht], k₃.trans k₄, ?_, i₄⟩
+  rw [mem₃] at O₄
+  refine ((O₁.unch.trans O₂.unch).trans O₄.unch).cover fun v hv => ?_
+  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hv
+  rcases hv with rfl | rfl | rfl
+  · exact ⟨(c.wk, 64 * c.n), by simp, Nat.le_refl _, by dsimp only; omega_using [h7]⟩
+  · exact ⟨(bitsAt c.n 3, 64 * c.n + 68), by simp, by rw [hbe]; omega_using [], hbx⟩
+  · exact ⟨(bitsAt c.n 3, 64 * c.n + 68), by simp, by rw [hbe]; omega_using [],
+      by dsimp only; omega_using [hbx, hNn]⟩
+
 /-- What `Cfg.hPrep` adds `c₀` to: `k`, or, where the comb takes `k mod n`
 first (`combRed`), `k - n` if `k ≥ n`, else `k`. -/
 def hKv (c : Cfg) (k : Nat) : Nat := if c.combRed then (if c.C.n ≤ k then k - c.C.n else k) else k
@@ -777,7 +868,7 @@ def hKv (c : Cfg) (k : Nat) : Nat := if c.combRed then (if c.C.n ≤ k then k - 
 `k' = hKv c k`, from the table of `k`'s bits, writing only the working space
 and the bytes from the fourth table of bits. -/
 theorem hPrep_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9)
-    (hr : c.combRed = true → c.n ≤ 8 ∧ 8 * c.C.len + 2 * w ≤ 64 * c.n + 1)
+    (hsh : c.combShort = true → 8 * c.C.len + 2 * w ≤ 64 * c.n + 1) (hr : c.combRed = true → c.n ≤ 8)
     {s : State} {base : Addr} (hs : Scr s base size) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
     (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) :
     WP isa (c.hPrep w) s fun s' =>
@@ -788,9 +879,11 @@ theorem hPrep_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9)
   unfold hKv
   cases hred : c.combRed
   · simp only [Bool.false_eq_true, ↓reduceIte]
-    exact hPrepPlain_ok hc hw hred hs hkl ht₀
+    cases hs' : c.combShort
+    · exact hPrepPlain_ok hc hw hred hs' hs hkl ht₀
+    · exact hPrepShort_ok hc hw hred hs' (hsh hs') hs ht₀
   · simp only [↓reduceIte]
-    exact hPrepRed_ok hc hw hred (hr hred) hs hkl ht₀
+    exact hPrepRed_ok hc hw hred ⟨hr hred, hsh (combRed_short c hred)⟩ hs hkl ht₀
 
 /-! ## The comb's layout -/
 
@@ -819,9 +912,9 @@ theorem hamNc_bounds (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w) :
     1 ≤ c.hamNc w ∧ 2 * c.hamNc w ≤ c.hamN w := by
   have hD : 0 < 2 * w := by omega_using [hw]
   refine ⟨?_, ?_⟩
-  · cases hr : c.combRed
+  · cases hr : c.combShort
     · rw [hamNc_plain c w hr, Nat.add_div_right _ hD]; omega_using []
-    · rw [hamNc_red c w hr]
+    · rw [hamNc_short c w hr]
       have h8 := hc.len8
       exact (Nat.le_div_iff_mul_le hD).2 (by omega_using [h8])
   · unfold Cfg.hamN
@@ -971,20 +1064,23 @@ theorem hFixed (hc : CfgOk c) {d : CombData} {base : Addr} {s₁ s₂ : State} {
 /-! ## The signed comb -/
 
 /-- Hamburg's comb has room for `n`: `n ≤ 2^N`. -/
-theorem hamN_n (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w) (hred : c.combRed = true → c.C.n < 2 ^ (8 * c.C.len)) :
+theorem hamN_n (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w) (hsh : c.combShort = true → c.C.n < 2 ^ (8 * c.C.len)) :
     c.C.n ≤ 2 ^ c.hamN w := by
-  cases hr : c.combRed
+  cases hr : c.combShort
   · obtain ⟨h1, _⟩ := hamN_bounds c hw hr
     exact Nat.le_of_lt (Nat.lt_of_lt_of_le hc.n_lt (Nat.pow_le_pow_right (by decide) (by omega_using [h1])))
-  · obtain ⟨h1, _⟩ := hamN_red c hw hr
-    exact Nat.le_of_lt (Nat.lt_of_lt_of_le (hred hr) (Nat.pow_le_pow_right (by decide) h1))
+  · obtain ⟨h1, _⟩ := hamN_short c hw hr
+    exact Nat.le_of_lt (Nat.lt_of_lt_of_le (hsh hr) (Nat.pow_le_pow_right (by decide) h1))
 
 /-- What Hamburg's comb adds `c₀` to is congruent to `k`, and leaves `B` below
-`2^N`: for any `k < 2^(64 n)`, and `k < 2 n` where it takes `k mod n` first. -/
-theorem hKv_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w) (hred : c.combRed = true → c.C.n < 2 ^ (8 * c.C.len))
-    {k : Nat} (hkl : k < 2 ^ (64 * c.n)) (hk2 : c.combRed = true → k < 2 * c.C.n) :
+`2^N`: for any `k < 2^(64 n)`, and for short scalars `k < 2^(8 len)`, which is
+below `2 n` where it takes `k mod n` first. -/
+theorem hKv_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w) (hsh : c.combShort = true → c.C.n < 2 ^ (8 * c.C.len))
+    (hr2 : c.combRed = true → 2 ^ (8 * c.C.len) ≤ 2 * c.C.n)
+    (hnr : c.combShort = true → c.combRed = false → 8 * c.C.len < c.hamN w)
+    {k : Nat} (hkl : k < 2 ^ (64 * c.n)) (hk : c.combShort = true → k < 2 ^ (8 * c.C.len)) :
     hKv c k % c.C.n = k % c.C.n ∧ hKv c k + c.hC0 (c.hamN w) < 2 ^ c.hamN w := by
-  have hnN := hamN_n hc hw hred
+  have hnN := hamN_n hc hw hsh
   have hn3 := hc.n_ge
   obtain ⟨hN1, _⟩ := hamN_le hc hw
   have hpow : 2 ^ c.hamN w = 2 * 2 ^ (c.hamN w - 1) := by
@@ -995,21 +1091,27 @@ theorem hKv_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w) (hred : c.combRed = true 
     rw [e]
     generalize 2 ^ c.hamN w = M at hnN hpow ⊢
     omega_using [hnN, hpow, ho]
+  have hlow : ∀ {M : Nat}, k < 2 ^ M → M + 1 ≤ c.hamN w → k + c.hC0 (c.hamN w) < 2 ^ c.hamN w :=
+    fun {M} hkM hM => by
+      have hkN : k < 2 ^ (c.hamN w - 1) :=
+        Nat.lt_of_lt_of_le hkM (Nat.pow_le_pow_right (by decide) (by omega_using [hM]))
+      have := hC0_lt c (N := c.hamN w) hN1
+      omega_using [hkN, this, hpow]
   unfold hKv
   cases hr : c.combRed
   · rw [ite_eq_right (by decide : ¬ (false = true))]
-    obtain ⟨h1, _⟩ := hamN_bounds c hw hr
-    have hkN : k < 2 ^ (c.hamN w - 1) :=
-      Nat.lt_of_lt_of_le hkl (Nat.pow_le_pow_right (by decide) (by omega_using [h1]))
-    have := hC0_lt c (N := c.hamN w) hN1
-    exact ⟨rfl, by omega_using [hkN, this, hpow]⟩
+    refine ⟨rfl, ?_⟩
+    cases hs : c.combShort
+    · obtain ⟨h1, _⟩ := hamN_bounds c hw hs
+      exact hlow hkl h1
+    · exact hlow (hk hs) (hnr hs hr)
   · rw [ite_eq_left rfl]
-    have hk := hk2 hr
+    have hk2 : k < 2 * c.C.n := Nat.lt_of_lt_of_le (hk (combRed_short c hr)) (hr2 hr)
     by_cases h : c.C.n ≤ k
     · rw [ite_eq_left h]
-      refine ⟨?_, by omega_using [hk, hC0, h]⟩
-      rw [Nat.mod_eq_of_lt (by omega_using [hk, h]), Nat.mod_eq_sub_mod h,
-        Nat.mod_eq_of_lt (by omega_using [hk, h])]
+      refine ⟨?_, by omega_using [hk2, hC0, h]⟩
+      rw [Nat.mod_eq_of_lt (by omega_using [hk2, h]), Nat.mod_eq_sub_mod h,
+        Nat.mod_eq_of_lt (by omega_using [hk2, h])]
     · rw [ite_eq_right h]
       exact ⟨rfl, by omega_using [hC0, h]⟩
 

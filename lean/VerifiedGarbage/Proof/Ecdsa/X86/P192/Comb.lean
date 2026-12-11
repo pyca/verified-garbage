@@ -49,7 +49,8 @@ theorem p192Comb_shape : CombOk p192Comb p192d :=
     show 64 * 3 ≤ 7 * 28 ∧ 7 * 28 ≤ 64 * 3 + 8 by decide,
     fun h => Bool.noConfusion h,
     fun _ => show 7 * (28 - 1) ≤ 64 * 3 ∧ 64 * 3 < 7 * 28 by decide,
-    fun _ h => absurd h (by decide)⟩
+    fun _ h => absurd h (by decide),
+    fun _ h _ => absurd h (by decide)⟩
 
 theorem p192Comb_tables (hL : Law p192Comb.C) : CombTbls p192Comb := by
   intro d hd

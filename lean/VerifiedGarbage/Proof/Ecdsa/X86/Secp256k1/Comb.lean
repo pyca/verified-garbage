@@ -51,7 +51,8 @@ theorem secp256k1Comb_shape : CombOk secp256k1Comb secp256k1d :=
     show 64 * 4 ≤ 7 * 37 ∧ 7 * 37 ≤ 64 * 4 + 8 by decide,
     fun h => Bool.noConfusion h,
     fun _ => show 7 * (37 - 1) ≤ 64 * 4 ∧ 64 * 4 < 7 * 37 by decide,
-    fun _ h => absurd h (by decide)⟩
+    fun _ h => absurd h (by decide),
+    fun _ h _ => absurd h (by decide)⟩
 
 theorem secp256k1Comb_tables (hL : Law secp256k1Comb.C) : CombTbls secp256k1Comb := by
   intro d hd

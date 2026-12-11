@@ -49,7 +49,8 @@ theorem brainpoolp384r1Comb_shape : CombOk brainpoolp384r1Comb brainpoolp384r1d 
     show 64 * 6 ≤ 7 * 55 ∧ 7 * 55 ≤ 64 * 6 + 8 by decide,
     fun h => Bool.noConfusion h,
     fun _ => show 7 * (55 - 1) ≤ 64 * 6 ∧ 64 * 6 < 7 * 55 by decide,
-    fun _ h => absurd h (by decide)⟩
+    fun _ h => absurd h (by decide),
+    fun _ h _ => absurd h (by decide)⟩
 
 theorem brainpoolp384r1Comb_tables (hL : Law brainpoolp384r1Comb.C) : CombTbls brainpoolp384r1Comb := by
   intro d hd
