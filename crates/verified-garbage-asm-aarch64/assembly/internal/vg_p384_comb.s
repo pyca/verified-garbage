@@ -34,7 +34,6 @@ vg_p384_comb:
 	add x0, x0, #2048
 	str x26, [x0, #3960]
 	str x27, [x0, #3968]
-	str x28, [x0, #3976]
 	mov v30.d[1], x20
 	add x26, x0, #480
 	ldp x17, x22, [x26, #0]
@@ -459,7 +458,6 @@ vg_p384_comb:
 	umov x20, v30.d[1]
 	ldr x26, [x0, #3960]
 	ldr x27, [x0, #3968]
-	ldr x28, [x0, #3976]
 	sub x0, x0, #2048
 	sub x0, x0, #2048
 	ldr x1, [x0, #4096]

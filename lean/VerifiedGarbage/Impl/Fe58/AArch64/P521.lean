@@ -412,10 +412,10 @@ def at_ (n : Nat) : Nat := 4096 + 72 * n
 /-- `x0` at the area, and the registers it writes that its callers need in its words from `w`, or in `v30`, where the output's
 address stays public. -/
 def enter (w : Nat := 495) : List Instr :=
-  [.addImm .x .x0 .x0 2048, .addImm .x .x0 .x0 2048, .str .x .x26 .x0 (8 * w), .str .x .x27 .x0 (8 * w + 8), .str .x .x28 .x0 (8 * w + 16),
+  [.addImm .x .x0 .x0 2048, .addImm .x .x0 .x0 2048, .str .x .x26 .x0 (8 * w), .str .x .x27 .x0 (8 * w + 8),
     .vop (.ins .d2 .v30 1 .x20)]
 def leave (w : Nat := 495) : List Instr :=
-  [.umov .x .x20 .v30 1, .ldr .x .x26 .x0 (8 * w), .ldr .x .x27 .x0 (8 * w + 8), .ldr .x .x28 .x0 (8 * w + 16), .subImm .x .x0 .x0 2048,
+  [.umov .x .x20 .v30 1, .ldr .x .x26 .x0 (8 * w), .ldr .x .x27 .x0 (8 * w + 8), .subImm .x .x0 .x0 2048,
     .subImm .x .x0 .x0 2048]
 
 /-- `q` on the area. -/
