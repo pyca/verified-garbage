@@ -929,6 +929,15 @@ theorem m3Add_at {K : TCombCfg} {C : Curve} {base : Addr} {size : Nat} (hL : TCo
   rw [hz rfl] at hRE
   exact m3Post P₄ I₄ (hC.add3m hM3 hP hQ hRA hRE t₄.symm)
 
+/-- `add`, called. -/
+theorem HAddAt.call {K : TCombCfg} {C : Curve} {base : Addr} {size : Nat} {aff : Bool} {add : Prog isa}
+    {t : State} (f : String) (hnc : add.noCalls = true) (h : HAddAt K C base size aff add t) :
+    HAddAt K C base size aff (.call f add) t := by
+  intro P Q hs hM hlt hP hQ hRA hRE hz
+  show WP isa add t _
+  rw [← Code.inline_of_noCalls hnc]
+  exact h hs hM hlt hP hQ hRA hRE hz
+
 /-- `D = A + E` by Algorithm 4 (`rcb3`, `a = -3`), as `m3Add_at`. -/
 theorem m3Dbl_at {K : TCombCfg} {C : Curve} {base : Addr} {size : Nat} (hL : TCombLay K size) (hC : Law C)
     (hM3 : AM3 C) (hu : UnitMod C.p (2 ^ (64 * K.M.n))) {s₀ : State}
@@ -1798,7 +1807,8 @@ from `K` to `T0` and the bits of its `n` low words (`hPrepB`), then the
 signed comb with the additions for `a = -3` (`gMulM3`), from `p`, zero and the
 comb's tables: only what `[k]G` may write (`gW`) changes. -/
 theorem mulBaseH_ok (hc : BaseCfgOk c) (hC : Law c.C) (hM3 : AM3 c.C) {d : CombData} {st : Nat}
-    {P : Point c.C} (hd : HCombOk c d st P) (hN : c.hcombN d st ≤ 64 * c.n) {base : Addr} {s : State}
+    {P : Point c.C} (hd : HCombOk c d st P) (hN : c.hcombN d st ≤ 64 * c.n) (hnc : Mont.callOf c.MP' = none)
+    {base : Addr} {s : State}
     (hs : Scr s base size) (hmp : wordsVal s.mem base (c.sl MP) c.n = c.C.p)
     (hz : wordsVal s.mem base (c.sl ZERO) c.n = 0) (hTM : TblMem s (s.syms d.tsym) (c.combWords d))
     (hout : ∀ i < (c.combWords d).length, ∀ b < 8,
@@ -1876,8 +1886,8 @@ theorem mulBaseH_ok (hc : BaseCfgOk c) (hC : Law c.C) (hM3 : AM3 c.C) {d : CombD
       (fun t ht => by
         rw [b₂ t (by omega_arith), Nat.testBit_mod_two_pow, decide_eq_true (by omega_arith), Bool.true_and])
       (by rw [sy₂, sy₁]; exact hTM₂) (by rw [sy₂, sy₁]; exact hout)
-      (fun s₃ _ e₃ => m3Add_at (tcombLayH hc hd) hC hM3 (hValsG hc hd).unit (hb3 s₃ e₃)
-        (lt_of_eq_of_lt e₃ (hmont _)))
+      (fun s₃ _ e₃ t U => HAddAt.call _ (fprogB_noCalls hc.mp_fn hnc _)
+        (m3Add_at (tcombLayH hc hd) hC hM3 (hValsG hc hd).unit (hb3 s₃ e₃) (lt_of_eq_of_lt e₃ (hmont _)) t U))
       (fun s₃ _ e₃ => m3Dbl_at (tcombLayH hc hd) hC hM3 (hValsG hc hd).unit (hb3 s₃ e₃)
         (lt_of_eq_of_lt e₃ (hmont _)) false))
     fun s' ⟨K', U', M', L', R'⟩ => ⟨?_, ?_, M', L', R'⟩

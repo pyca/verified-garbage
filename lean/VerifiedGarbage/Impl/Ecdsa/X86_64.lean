@@ -459,11 +459,19 @@ mod p` is put in `EM`. -/
 def gMulGW (d : CombData) (s : Nat) (add dbl : Prog isa) : Prog isa :=
   .seq (.block (setConst c.n (c.sl EM) (c.mont c.C.b))) ((c.combCfgG d s).combH s add dbl)
 
+/-- The name of the signed comb's addition for `a = -3`, `vg_<curve>_comb_add`
+(the curve of `mulBase`). -/
+def hm3AddFn : String :=
+  match c.mulBase with
+  | some C => s!"vg_{C.curve}_comb_add"
+  | none => "vg_comb_add"
+
 /-- The signed comb's addition for `a = -3`: `D = A + E`, mixed (`rcb3m`,
-`E`'s `Z` is one), with `b R mod p` in `EM`. -/
+`E`'s `Z` is one), with `b R mod p` in `EM`: a call of `hm3AddFn`, so that
+the comb's two loops share its code. -/
 def hm3Add (d : CombData) (s : Nat) : Prog isa :=
   let K := c.combCfgG d s
-  fprogB K.M (rcb3m K.S K.A K.E K.D)
+  .call c.hm3AddFn (fprogB K.M (rcb3m K.S K.A K.E K.D))
 
 /-- The signed comb's doubling for `a = -3`: `D = A + E` (`rcb3`, `E` a copy
 of `A`). -/
