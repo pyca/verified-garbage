@@ -288,16 +288,26 @@ vg_p521_mul_g:
 	addi s1, zero, 76
 20:
 	addi s1, s1, -1
+	addi t1, zero, 0
+	addi t0, zero, 19
+	sltu t2, s1, t0
+	xori t2, t2, 1
+	add t1, t1, t2
 	addi t0, zero, 38
-	sltu t1, s1, t0
-	xori t1, t1, 1
+	sltu t2, s1, t0
+	xori t2, t2, 1
+	add t1, t1, t2
+	addi t0, zero, 57
+	sltu t2, s1, t0
+	xori t2, t2, 1
+	add t1, t1, t2
+	addi t0, zero, 19
 	mul t2, t1, t0
 	sub t5, s1, t2
-	addi t2, zero, 37
+	addi t2, zero, 18
 	sub t5, t2, t5
-	slli t0, t5, 4
-	slli t2, t5, 1
-	sub t0, t0, t2
+	addi t2, zero, 28
+	mul t0, t5, t2
 	add t0, t0, t1
 	srli t1, t0, 6
 	slli t1, t1, 3
@@ -312,7 +322,15 @@ vg_p521_mul_g:
 	sll t3, t3, t4
 	or t6, t2, t3
 	addi t2, zero, 0
-	srli t1, t6, 10
+	srli t1, t6, 20
+	andi t1, t1, 1
+	add t2, t2, t2
+	add t2, t2, t1
+	srli t1, t6, 16
+	andi t1, t1, 1
+	add t2, t2, t2
+	add t2, t2, t1
+	srli t1, t6, 12
 	andi t1, t1, 1
 	add t2, t2, t2
 	add t2, t2, t1
@@ -320,15 +338,7 @@ vg_p521_mul_g:
 	andi t1, t1, 1
 	add t2, t2, t2
 	add t2, t2, t1
-	srli t1, t6, 6
-	andi t1, t1, 1
-	add t2, t2, t2
-	add t2, t2, t1
 	srli t1, t6, 4
-	andi t1, t1, 1
-	add t2, t2, t2
-	add t2, t2, t1
-	srli t1, t6, 2
 	andi t1, t1, 1
 	add t2, t2, t2
 	add t2, t2, t1
@@ -336,7 +346,7 @@ vg_p521_mul_g:
 	andi t1, t1, 1
 	add t2, t2, t2
 	add t2, t2, t1
-	srli t3, t6, 12
+	srli t3, t6, 24
 	andi t3, t3, 1
 	addi t3, t3, -1
 	addi s0, s0, 2047
@@ -356,6 +366,33 @@ vg_p521_mul_g:
 	srai a5, a5, 63
 	slli a6, t2, 58
 	srai a6, a6, 63
+	addi t1, zero, 0
+	addi t0, zero, 19
+	sltu t2, s1, t0
+	xori t2, t2, 1
+	add t1, t1, t2
+	addi t0, zero, 38
+	sltu t2, s1, t0
+	xori t2, t2, 1
+	add t1, t1, t2
+	addi t0, zero, 57
+	sltu t2, s1, t0
+	xori t2, t2, 1
+	add t1, t1, t2
+	addi t0, zero, 19
+	mul t2, t1, t0
+	sub t5, s1, t2
+	addi t2, zero, 18
+	sub t5, t2, t5
+	addi t2, zero, 28
+	mul t0, t5, t2
+	add t0, t0, t1
+	addi t2, zero, 18
+	xor t2, t5, t2
+	addi t3, zero, 1
+	sltu t2, t2, t3
+	mul t2, t2, t1
+	add t5, t5, t2
 	slli t0, t5, 13
 	slli t1, t5, 10
 	add t0, t0, t1
@@ -5214,16 +5251,35 @@ vg_p521_mul_g:
 	and t1, t1, a7
 	xor t0, t0, t1
 	sd t0, 1424(s0)
+	addi t1, zero, 0
+	addi t0, zero, 19
+	sltu t2, s1, t0
+	xori t2, t2, 1
+	add t1, t1, t2
 	addi t0, zero, 38
-	beq s1, t0, 21f
-	addi t0, zero, 0
-	beq s1, t0, 23f
+	sltu t2, s1, t0
+	xori t2, t2, 1
+	add t1, t1, t2
+	addi t0, zero, 57
+	sltu t2, s1, t0
+	xori t2, t2, 1
+	add t1, t1, t2
+	addi t0, zero, 19
+	mul t2, t1, t0
+	sub t5, s1, t2
+	addi t2, zero, 18
+	sub t5, t2, t5
+	addi t2, zero, 28
+	mul t0, t5, t2
+	add t0, t0, t1
+	addi t0, zero, 18
+	beq t5, t0, 21f
 	addi t0, zero, 75
-	beq s1, t0, 25f
-	addi t0, zero, 37
-	beq s1, t0, 27f
-	j 28f
-27:
+	beq s1, t0, 23f
+	addi t0, zero, 0
+	beq t5, t0, 25f
+	j 26f
+25:
 	addi a0, s0, 0
 	addi a1, zero, 1720
 	addi a2, zero, 2047
@@ -5352,107 +5408,7 @@ vg_p521_mul_g:
 	addi a2, a2, 1905
 	addi a3, zero, 1792
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1720
-	addi a2, zero, 1648
-	addi a3, zero, 1648
-	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1792
-	addi a2, zero, 1576
-	addi a3, zero, 1576
-	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1792
-	addi a2, zero, 1792
-	addi a3, zero, 1792
-	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1864
-	addi a2, zero, 1504
-	addi a3, zero, 1792
-	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1936
-	addi a2, zero, 1504
-	addi a3, zero, 1720
-	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1504
-	addi a2, zero, 1504
-	addi a3, zero, 1720
-	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1936
-	addi a2, zero, 1936
-	addi a3, zero, 1504
-	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1504
-	addi a2, zero, 1936
-	addi a3, zero, 1936
-	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1936
-	addi a2, zero, 1504
-	addi a3, zero, 1936
-	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1864
-	addi a2, zero, 1864
-	addi a3, zero, 1864
-	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1648
-	addi a2, zero, 1576
-	addi a3, zero, 1648
-	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1648
-	addi a2, zero, 1648
-	addi a3, zero, 1648
-	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1504
-	addi a2, zero, 1936
-	addi a3, zero, 1936
-	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1504
-	addi a2, zero, 1504
-	addi a3, zero, 1864
-	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1504
-	addi a2, zero, 1504
-	addi a3, zero, 1864
-	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1576
-	addi a2, zero, 1864
-	addi a3, zero, 1504
-	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1576
-	addi a2, zero, 1936
-	addi a3, zero, 1576
-	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1792
-	addi a2, zero, 1792
-	addi a3, zero, 1792
-	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1792
-	addi a2, zero, 1792
-	addi a3, zero, 1792
-	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
-	addi a1, zero, 1576
-	addi a2, zero, 1576
-	addi a3, zero, 1792
-	call {vg_p521u_sub_mod_p}
-28:
+26:
 	addi a0, s0, 0
 	addi a1, zero, 1720
 	addi a2, zero, 2047
@@ -5561,8 +5517,8 @@ vg_p521_mul_g:
 	addi a2, a2, 1977
 	addi a3, zero, 1792
 	call {vg_p521u_mul_mod_p}
-	j 26f
-25:
+	j 24f
+23:
 	ld t0, 1288(s0)
 	addi s0, s0, 2047
 	sd t0, 1833(s0)
@@ -5671,9 +5627,11 @@ vg_p521_mul_g:
 	addi s0, s0, 2047
 	sd t0, 2041(s0)
 	addi s0, s0, -2047
-26:
-	j 24f
-23:
+24:
+	j 22f
+21:
+	addi t0, zero, 57
+	beq s1, t0, 27f
 	addi a0, s0, 0
 	addi a1, zero, 1720
 	addi a2, zero, 1648
@@ -5766,9 +5724,8 @@ vg_p521_mul_g:
 	addi a2, zero, 1648
 	addi a3, zero, 1792
 	call {vg_p521u_mul_mod_p}
-24:
-	j 22f
-21:
+	j 28f
+27:
 	ld t0, 1288(s0)
 	sd t0, 1504(s0)
 	ld t0, 1296(s0)
@@ -5823,6 +5780,7 @@ vg_p521_mul_g:
 	sd t0, 1704(s0)
 	ld t0, 1496(s0)
 	sd t0, 1712(s0)
+28:
 22:
 	bnez s1, 20b
 	addi a0, s0, 0
