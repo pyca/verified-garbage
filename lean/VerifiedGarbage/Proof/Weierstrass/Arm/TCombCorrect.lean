@@ -1069,7 +1069,7 @@ open VG.Proof.Mont VG.Proof.Mont.Arm VG.Proof.X25519.Arm
 
 theorem selectSetup_ok (K : TCombCfg) {s : State} {base : Addr} {size j : Nat}
     (hs : Scr s base size) (ho : K.Q.x+16*K.L.M.n ≤ size)
-    (gj : s.gpr .r11=BitVec.ofNat 32 j)
+    (gj : BitVec.ofNat 32 (16*K.L.M.n*K.H) * s.gpr .r11=BitVec.ofNat 32 (16*K.L.M.n*K.H*j))
     (enc : encodable (BitVec.ofNat 32 (16*K.L.M.n*K.H))=true) :
     WP isa (.block K.selectSetup) s fun t =>
       t.gpr .r8=s.syms K.tsym+BitVec.ofNat 32 (16*K.L.M.n*K.H*j) ∧
@@ -1091,7 +1091,7 @@ theorem selectSetup_ok (K : TCombCfg) {s : State} {base : Addr} {size j : Nat}
   obtain mem₄ : s₄.mem=s.mem := by rw [u₄.mem,u₃.mem,u₂.mem,u₁.mem]
   obtain g₈ : s₄.gpr .r8=s.syms K.tsym+BitVec.ofNat 32 (16*K.L.M.n*K.H*j) := by
     rw [u₄.gpr,dpVal,u₃.other .r8 (by decide),u₂.other .r8 (by decide),u₁.gpr,
-      u₃.gpr,u₂.gpr,u₂.other .r11 (by decide),u₁.other .r11 (by decide),gj,← BitVec.ofNat_mul]
+      u₃.gpr,u₂.gpr,u₂.other .r11 (by decide),u₁.other .r11 (by decide),gj]
   rw [List.append_assoc,setConst_eq]
   refine VG.Proof.X25519.Arm.WP.append
     (constSteps_ok hs₄ (o := K.Q.x) (x := 0) (2*K.L.M.n) (by omega_using [ho]))
@@ -1161,7 +1161,7 @@ theorem selectRow_ok (K : TCombCfg) {s : State} {base X : Addr} {size a j : Nat}
     (hza : K.zero+8*K.L.M.n≤K.Q.x ∨ K.Q.x+24*K.L.M.n≤K.zero)
     (hone : K.one<2^(64*K.L.M.n)) (hz : wordsVal s.mem base K.zero K.L.M.n=0)
     (hn : 1≤K.L.M.n) (hH : K.H+1<2^31) (ha : a≤K.H)
-    (ga : s.gpr .r9=BitVec.ofNat 32 a) (gj : s.gpr .r11=BitVec.ofNat 32 j)
+    (ga : s.gpr .r9=BitVec.ofNat 32 a) (gj : BitVec.ofNat 32 (16*K.L.M.n*K.H) * s.gpr .r11=BitVec.ofNat 32 (16*K.L.M.n*K.H*j))
     (hX : State.addr (s.syms K.tsym+BitVec.ofNat 32 (16*K.L.M.n*K.H*j))=X)
     (fit : X.toNat+16*K.L.M.n*K.H≤2^32)
     (hr : InRegions (s.rd ++ s.wr) X (16*K.L.M.n*K.H))
@@ -1271,7 +1271,7 @@ theorem selectTable_ok (K : TCombCfg) {s : State} {base T : Addr} {size a j R p 
     (hza : K.zero+8*K.L.M.n≤K.Q.x ∨ K.Q.x+24*K.L.M.n≤K.zero)
     (hone : K.one<2^(64*K.L.M.n)) (hz : wordsVal s.mem base K.zero K.L.M.n=0)
     (hn : 1≤K.L.M.n) (hH : K.H+1<2^31) (ha : a≤K.H)
-    (ga : s.gpr .r9=BitVec.ofNat 32 a) (gj : s.gpr .r11=BitVec.ofNat 32 j)
+    (ga : s.gpr .r9=BitVec.ofNat 32 a) (gj : BitVec.ofNat 32 (16*K.L.M.n*K.H) * s.gpr .r11=BitVec.ofNat 32 (16*K.L.M.n*K.H*j))
     (hT : TableMem s T (tcombWords K.L.M.n R p tbl)) (sym : State.addr (s.syms K.tsym)=T)
     (hJ : tbl.length=K.J) (hRows : ∀ j<K.J,(tbl.getD j []).length=K.H) (hj : j<K.J)
     (hp : 0<p) (hpfit : p≤2^(64*K.L.M.n))
@@ -1456,7 +1456,7 @@ open VG VG.Arm VG.Impl.Weierstrass.Arm VG.Impl.Weierstrass.Arm.Point
 open VG.Proof.Mont VG.Proof.Mont.Arm VG.Proof.Weierstrass.Arm.Point
 open VG.Proof.X25519.Arm
 
-theorem negate_ok (K : TCombCfg) {s : State} {base : Addr} {m : Nat} (positive : Prop)
+theorem negate_ok (K : TCombCfg) {s : State} {base : Addr} {m : Nat} {sm : Prog isa} (positive : Prop)
     [Decidable positive] (h : Layout K) (hq : K.qBase=Impl.Weierstrass.Point.qAt K.L.M.n)
     (hs : Scr s base 4096) (hf : Far s base 8192)
     (hm : K.F.m=m) (hn : K.F.k=K.L.M.n) (hM : Mont.ModOk K.L.M.n m)
@@ -1464,10 +1464,10 @@ theorem negate_ok (K : TCombCfg) {s : State} {base : Addr} {m : Nat} (positive :
     (hy : wordsVal s.mem base K.Q.y K.L.M.n<m)
     (hmask : ∀ u, Rest VG.Proof.Weierstrass.Arm.Mont.callClob s u →
       Unch base [(K.neg,8*K.L.M.n),(VG.Impl.Weierstrass.Arm.Mont.own K.L.M.n,64*K.L.M.n)] s.mem u.mem →
-      WP isa K.signMask u fun v =>
+      WP isa sm u fun v =>
         v.gpr .r10=(if positive then 0 else BitVec.allOnes 32) ∧ RegOnly [.r4,.r10] u v) :
     WP isa (.seq (VG.Impl.Weierstrass.Arm.Mont.subCall K.F K.neg K.zero K.Q.y K.u)
-      (.seq K.signMask (.block (sel (2*K.L.M.n) K.Q.y K.Q.y K.neg)))) s fun t =>
+      (.seq sm (.block (sel (2*K.L.M.n) K.Q.y K.Q.y K.neg)))) s fun t =>
       Rest VG.Proof.Weierstrass.Arm.Mont.callClob s t ∧
       Unch base (loopWrites K) s.mem t.mem ∧
       (∀ x ∈ [K.L.R.x,K.L.R.y,K.L.R.z],
@@ -1601,7 +1601,7 @@ theorem entry_ok (K : TCombCfg) {C : Curve} {tbl : List (List (Nat × Nat))} {st
     (by simp only [TCombCfg.Q,ptAt,h.qBase]; omega_using [hl]) (by omega_using [hl, zlo])
     (.inl (by rw [qx]; exact Nat.le_trans zlo (oAt_le_qAt _))) (Nat.lt_of_lt_of_le h.one_lt hfit) iu.zero
     (by have := h.layout.n3; omega_using [this]) h.halfBound (h.magnitude k j) gu
-    (by rw [ku.keep.gpr .r11 (by decide),gj]) iu.table iu.symbol h.tables.len h.tables.lenH hj hp hfit hd
+    (by rw [ku.keep.gpr .r11 (by decide),gj,← BitVec.ofNat_mul]) iu.table iu.symbol h.tables.len h.tables.lenH hj hp hfit hd
     h.encRow h.encEntry h.encH) fun v ⟨xv,yv,zv,kv,ov⟩ syv => ?_)
   obtain ouv := ov.unch.cover (h.layout.q_cover h.qBase)
   obtain iv : CurveInputs K C tbl base T k v := iu.keep h.layout h.bitsLow h.bitsHigh hd kv

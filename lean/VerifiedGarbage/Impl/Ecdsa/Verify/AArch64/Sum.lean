@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64
 public import VerifiedGarbage.Impl.Weierstrass.Rcb0
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.TCombGeneral
+public import VerifiedGarbage.Impl.Weierstrass.AArch64.Window
 public import VerifiedGarbage.Spec.Secp256k1
 public import VerifiedGarbage.Spec.BrainpoolP224r1
 public import VerifiedGarbage.Spec.BrainpoolP256r1
@@ -12,7 +13,7 @@ public import VerifiedGarbage.Spec.P192
 
 /-! General complete addition for the public joint verification loops, which
 share this large kernel across table setup, both doublings and the addition,
-and for the signature's fixed-base comb. -/
+and for the signature's fixed-base comb, Hamburg's signed comb (`hcomb`). -/
 
 @[expose] public section
 namespace VG.Impl.Ecdsa.Verify.AArch64.GeneralSum
@@ -56,8 +57,25 @@ def sum (c : Ecdsa.AArch64.Cfg) : Prog isa :=
 /-- The signature's comb, its negation scratch where `sum` reads `3b`. -/
 def combCfg (c : Ecdsa.AArch64.Cfg) : TCombCfg := { c.combCfg with neg := c.sl EXPP }
 
-/-- `[k]G` by the fixed-base comb, its additions `sum`. -/
-def comb (c : Ecdsa.AArch64.Cfg) : Prog isa :=
-  TCombCfg.generalComb (combCfg c) (c.mont (3 * c.C.b)) (sum c)
+/-! ## Hamburg's signed comb -/
+
+/-- The signed comb's configuration (`TCombCfg.combH`): `nc` combs of 7
+teeth 2 bits apart (`J = 2 nc` entries, `N = 14 nc` bits), its tables the
+curve's (`c.tbl`), from the bits of `k + c₀` at the first table of bits. -/
+def hcombCfg (c : Ecdsa.AArch64.Cfg) (nc : Nat) : TCombCfg :=
+  { combCfg c with w := 7, J := 2 * nc, kbytes := 14 * nc }
+
+/-- `c₀ = (2^N - 1 - n) / 2` for `N = 14 nc`, which makes the bits of
+`k + c₀` the signed teeth of `k`. -/
+def hcombC0 (c : Ecdsa.AArch64.Cfg) (nc : Nat) : Nat := (2 ^ (14 * nc) - 1 - c.C.n) / 2
+
+/-- `[k]G` by Hamburg's signed comb (`TCombCfg.combH`, 2 rounds), its
+additions `sum`: `k + c₀` (`n + 1` words) into `T0`'s and `T1`'s slots,
+which the additions use after, its bits to the first table of bits, then the
+comb. -/
+def hcomb (c : Ecdsa.AArch64.Cfg) (nc : Nat) : Prog isa :=
+  .seq (.block (WinCfg.addConst c.n (c.sl K) (c.sl T0) (hcombC0 c nc))) <|
+  .seq (bits (c.sl T0) (bitsAt c.n 0) (8 * (c.n + 1))) <|
+  TCombCfg.combH (hcombCfg c nc) 2 (c.mont (3 * c.C.b)) (sum c)
 
 end VG.Impl.Ecdsa.Verify.AArch64.GeneralSum

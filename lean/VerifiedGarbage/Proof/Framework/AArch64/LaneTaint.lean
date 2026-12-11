@@ -1,5 +1,7 @@
 module
 public import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
+public import VerifiedGarbage.Proof.Framework.AArch64.TaintMono
+meta import VerifiedGarbage.Proof.Framework.AArch64.TaintMono
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 /-! A proof-only taint domain for public values saved in either 64-bit SIMD lane. -/
@@ -333,5 +335,237 @@ kernel_fn VG.Taint.check taint
 evaluates `stepK`. -/
 theorem taint_step (τ : T) (i : Instr) : taint.step τ i = step τ i :=
   congrFun (congrFun stepK_eq τ) i
+
+
+/-! ## Monotone, with frames of general-purpose registers
+
+With more public on entry, every step succeeds with more public after it, so
+checks can use summaries of the functions they call (`taint_summary`,
+`Proof/Framework/TaintSum.lean`). A summary's frame (`keeping`) holds
+general-purpose registers only: a function that saves one of them in a lane
+and restores it from there keeps it public. -/
+
+theorem le_iff {τ σ : T} : taint.le τ σ = true ↔
+    τ.1.subset σ.1 = true ∧ τ.2.1.subset σ.2.1 = true ∧ τ.2.2.subset σ.2.2 = true := by
+  show (τ.1.subset σ.1 && τ.2.1.subset σ.2.1 && τ.2.2.subset σ.2.2) = true ↔ _
+  rw [Bool.and_eq_true, Bool.and_eq_true, and_assoc]
+
+theorem le_refl (τ : T) : taint.le τ τ = true :=
+  le_iff.mpr ⟨RegSet.subset_refl _, RegSet.subset_refl _, RegSet.subset_refl _⟩
+
+theorem get_mono {τ σ : Part} (h1 : τ.1.subset σ.1 = true) (h2 : τ.2.subset σ.2 = true) (b : Bool) :
+    (get τ b).subset (get σ b) = true := by
+  cases b
+  · exact h1
+  · exact h2
+
+theorem afterV_mono {τ σ : Part} (h1 : τ.1.subset σ.1 = true) (h2 : τ.2.subset σ.2 = true) (i : Instr) :
+    (afterV τ i).1.subset (afterV σ i).1 = true ∧ (afterV τ i).2.subset (afterV σ i).2 = true := by
+  unfold afterV
+  split
+  · exact ⟨h1, h2⟩
+  · exact ⟨RegSet.subset_refl _, RegSet.subset_refl _⟩
+
+theorem step_mono {τ σ τ' : T} (i : Instr) (h : taint.le τ σ = true) (hs : step τ i = some τ') :
+    ∃ σ', step σ i = some σ' ∧ taint.le τ' σ' = true := by
+  obtain ⟨hg, hl, hh⟩ := le_iff.mp h
+  have ordinary : (AArch64.Taint.step τ.1 i).map (fun g => (g, afterV τ.2 i)) = some τ' →
+      ∃ σ', (AArch64.Taint.step σ.1 i).map (fun g => (g, afterV σ.2 i)) = some σ' ∧
+        taint.le τ' σ' = true := fun hs => by
+    obtain ⟨g, hg', rfl⟩ := Option.map_eq_some_iff.mp hs
+    obtain ⟨g', hg'', hle⟩ := AArch64.Taint.step_mono i hg hg'
+    obtain ⟨a1, a2⟩ := afterV_mono hl hh i
+    exact ⟨_, by rw [hg'']; rfl, le_iff.mpr ⟨hle, a1, a2⟩⟩
+  cases i with
+  | vop op =>
+    cases op <;> try exact ordinary hs
+    case dup a d n =>
+      simp only [step, Option.some.injEq] at hs; subst hs
+      exact ⟨_, rfl, le_iff.mpr ⟨hg, VectorTaint.setV_mono hl d (AArch64.Taint.pub_mono hg),
+        VectorTaint.setV_mono hh d (AArch64.Taint.pub_mono hg)⟩⟩
+    case ins a d k n =>
+      cases a <;> try exact ordinary hs
+      simp only [step] at hs ⊢
+      split at hs
+      · rename_i hk
+        simp only [Option.some.injEq] at hs; subst hs
+        refine ⟨(σ.1, put σ.2 (k == 1) d (AArch64.Taint.pub σ.1 n)), by rw [ite_eq_left hk], le_iff.mpr ⟨hg, ?_⟩⟩
+        unfold put
+        split
+        · exact ⟨hl, VectorTaint.setV_mono hh d (AArch64.Taint.pub_mono hg)⟩
+        · exact ⟨VectorTaint.setV_mono hl d (AArch64.Taint.pub_mono hg), hh⟩
+      · cases hs
+  | umov sz d n k =>
+    cases sz <;> try exact ordinary hs
+    simp only [step] at hs ⊢
+    split at hs
+    · rename_i hk
+      simp only [Option.some.injEq] at hs; subst hs
+      exact ⟨(AArch64.Taint.set σ.1 d ((get σ.2 (k == 1)).mem n), σ.2), by rw [ite_eq_left hk],
+        le_iff.mpr ⟨AArch64.Taint.set_mono hg d (RegSet.mem_mono (get_mono hl hh _)), hl, hh⟩⟩
+    · cases hs
+  | ldrqTbl t n off name ws =>
+    simp only [step, Option.some.injEq] at hs; subst hs
+    exact ⟨_, rfl, le_iff.mpr ⟨hg, VectorTaint.setV_mono hl t fun _ => rfl, VectorTaint.setV_mono hh t fun _ => rfl⟩⟩
+  | _ => exact ordinary hs
+
+/-- An instruction keeps what is public of `F`, a frame of general-purpose registers (no lane): it writes none of
+them. -/
+def keeps (F : T) (i : Instr) : Bool := F.2.1.bits == 0 && F.2.2.bits == 0 && AArch64.Taint.keepsI F.1 i
+
+/-- A call writes `x16`, `x17` and `x30`. -/
+def keepsCall (F : T) : Bool :=
+  F.2.1.bits == 0 && F.2.2.bits == 0 && !F.1.mem .x16 && !F.1.mem .x17 && !F.1.mem .x30
+
+theorem keeps_gpr {F : T} {i : Instr} (h : keeps F i = true) : AArch64.Taint.keepsI F.1 i = true := by
+  simp only [keeps, Bool.and_eq_true] at h; exact h.2
+
+theorem lanes_sub {Φ F : T} (hΦF : taint.le Φ F = true) (h1 : F.2.1.bits = 0) (h2 : F.2.2.bits = 0)
+    (s t : RegSet VReg) : Φ.2.1.subset s = true ∧ Φ.2.2.subset t = true := by
+  obtain ⟨_, a, c⟩ := le_iff.mp hΦF
+  refine ⟨RegSet.subset_iff.mpr fun i hi => ?_, RegSet.subset_iff.mpr fun i hi => ?_⟩
+  · have := RegSet.subset_iff.mp a i hi
+    rw [h1, Nat.zero_testBit] at this; cases this
+  · have := RegSet.subset_iff.mp c i hi
+    rw [h2, Nat.zero_testBit] at this; cases this
+
+theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keeps F i = true) (hΦF : taint.le Φ F = true)
+    (hΦ : taint.le Φ σ = true) (hs : step σ i = some σ') : taint.le Φ σ' = true := by
+  have hg := keeps_gpr hk
+  simp only [keeps, Bool.and_eq_true, beq_iff_eq] at hk
+  have lanes := lanes_sub hΦF hk.1.1 hk.1.2
+  have hΦF' := (le_iff.mp hΦF).1
+  have hΦ' := (le_iff.mp hΦ).1
+  have ord : (AArch64.Taint.step σ.1 i).map (fun g => (g, afterV σ.2 i)) = some σ' → taint.le Φ σ' = true :=
+    fun hs => by
+      obtain ⟨g, hg', rfl⟩ := Option.map_eq_some_iff.mp hs
+      exact le_iff.mpr ⟨AArch64.Taint.step_keeps i hg hΦF' hΦ' hg', lanes _ _⟩
+  cases i with
+  | vop op =>
+    cases op <;> try exact ord hs
+    case dup a d n =>
+      simp only [step, Option.some.injEq] at hs; subst hs
+      exact le_iff.mpr ⟨hΦ', lanes _ _⟩
+    case ins a d k n =>
+      cases a <;> try exact ord hs
+      simp only [step] at hs
+      split at hs
+      · simp only [Option.some.injEq] at hs; subst hs
+        exact le_iff.mpr ⟨hΦ', lanes _ _⟩
+      · cases hs
+  | umov sz d n k =>
+    cases sz <;> try exact ord hs
+    simp only [step] at hs
+    split at hs
+    · simp only [Option.some.injEq] at hs; subst hs
+      simp only [AArch64.Taint.keepsI, AArch64.Taint.gprDst, Bool.not_eq_true'] at hg
+      exact le_iff.mpr ⟨AArch64.Taint.set_keeps hΦF' hΦ' hg _, lanes _ _⟩
+    · cases hs
+  | ldrqTbl t n off name ws =>
+    simp only [step, Option.some.injEq] at hs; subst hs
+    exact le_iff.mpr ⟨hΦ', lanes _ _⟩
+  | _ => exact ord hs
+
+open VG.Taint in
+instance : LeFrame taint where
+  le_right {_ b} _ := le_refl b
+  le_trans {_ _ _} h₁ h₂ := by
+    obtain ⟨a1, a2, a3⟩ := le_iff.mp h₁
+    obtain ⟨b1, b2, b3⟩ := le_iff.mp h₂
+    exact le_iff.mpr ⟨RegSet.subset_trans a1 b1, RegSet.subset_trans a2 b2, RegSet.subset_trans a3 b3⟩
+  step {τ σ _} i h hs := by
+    obtain ⟨σ', h₁, h₂⟩ := step_mono i h ((taint_step τ i).symm.trans hs)
+    exact ⟨σ', (taint_step σ i).trans h₁, h₂⟩
+  condPub c h hc := AArch64.Taint.condPub_mono c (le_iff.mp h).1 hc
+  meet {_ _ _ _} h₁ h₂ := by
+    obtain ⟨a1, a2, a3⟩ := le_iff.mp h₁
+    obtain ⟨b1, b2, b3⟩ := le_iff.mp h₂
+    exact le_iff.mpr ⟨RegSet.inter_mono a1 b1, RegSet.inter_mono a2 b2, RegSet.inter_mono a3 b3⟩
+  call {τ σ τ'} h hs := by
+    have hs : (VG.AArch64.taint.call τ.1).map (fun g => (g, τ.2)) = some τ' := hs
+    obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hs
+    obtain ⟨g', hg', hle⟩ := AArch64.Taint.call_mono (le_iff.mp h).1 hg
+    refine ⟨(g', σ.2), ?_, le_iff.mpr ⟨hle, (le_iff.mp h).2⟩⟩
+    show (VG.AArch64.taint.call σ.1).map (fun g => (g, σ.2)) = _
+    rw [hg']; rfl
+  ret h hs := by cases hs; exact ⟨_, rfl, h⟩
+  push {τ σ τ'} i h hs := by
+    have hs : (AArch64.Taint.push τ.1 i).map (fun g => (g, τ.2)) = some τ' := hs
+    obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hs
+    obtain ⟨g', hg', hle⟩ := AArch64.Taint.push_mono i (le_iff.mp h).1 hg
+    refine ⟨(g', σ.2), ?_, le_iff.mpr ⟨hle, (le_iff.mp h).2⟩⟩
+    show (AArch64.Taint.push σ.1 i).map (fun g => (g, σ.2)) = _
+    rw [show AArch64.Taint.push σ.1 i = some g' from hg']; rfl
+  pop {τ σ τ'} i h hs := by
+    have hs : (AArch64.Taint.pop τ.1 i).map (fun g => (g, τ.2)) = some τ' := hs
+    obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hs
+    obtain ⟨g', hg', hle⟩ := AArch64.Taint.pop_mono i (le_iff.mp h).1 hg
+    refine ⟨(g', σ.2), ?_, le_iff.mpr ⟨hle, (le_iff.mp h).2⟩⟩
+    show (AArch64.Taint.pop σ.1 i).map (fun g => (g, σ.2)) = _
+    rw [show AArch64.Taint.pop σ.1 i = some g' from hg']; rfl
+  join a b := (a.1.union b.1, a.2.1.union b.2.1, a.2.2.union b.2.2)
+  bot := (RegSet.empty, RegSet.empty, RegSet.empty)
+  join_lub {a b _} ha hb :=
+    ⟨le_iff.mpr ⟨RegSet.subset_union_left _ _, RegSet.subset_union_left _ _, RegSet.subset_union_left _ _⟩,
+      le_iff.mpr ⟨RegSet.subset_union_right _ _, RegSet.subset_union_right _ _, RegSet.subset_union_right _ _⟩,
+      le_iff.mpr ⟨RegSet.union_subset (le_iff.mp ha).1 (le_iff.mp hb).1,
+        RegSet.union_subset (le_iff.mp ha).2.1 (le_iff.mp hb).2.1,
+        RegSet.union_subset (le_iff.mp ha).2.2 (le_iff.mp hb).2.2⟩⟩
+  frameOf := taint.meet
+  frame_le_left _ _ :=
+    le_iff.mpr ⟨RegSet.inter_subset_left _ _, RegSet.inter_subset_left _ _, RegSet.inter_subset_left _ _⟩
+  frame_le_right _ _ _ :=
+    le_iff.mpr ⟨RegSet.inter_subset_right _ _, RegSet.inter_subset_right _ _, RegSet.inter_subset_right _ _⟩
+  frame_mono F h := le_iff.mpr ⟨RegSet.inter_mono (le_iff.mp h).1 (RegSet.subset_refl _),
+    RegSet.inter_mono (le_iff.mp h).2.1 (RegSet.subset_refl _), RegSet.inter_mono (le_iff.mp h).2.2 (RegSet.subset_refl _)⟩
+  le_frame hb hc := le_iff.mpr ⟨RegSet.subset_inter (le_iff.mp hb).1 (le_iff.mp hc).1,
+    RegSet.subset_inter (le_iff.mp hb).2.1 (le_iff.mp hc).2.1, RegSet.subset_inter (le_iff.mp hb).2.2 (le_iff.mp hc).2.2⟩
+  le_meet hb hc := le_iff.mpr ⟨RegSet.subset_inter (le_iff.mp hb).1 (le_iff.mp hc).1,
+    RegSet.subset_inter (le_iff.mp hb).2.1 (le_iff.mp hc).2.1, RegSet.subset_inter (le_iff.mp hb).2.2 (le_iff.mp hc).2.2⟩
+  bot_le _ := le_iff.mpr ⟨RegSet.empty_subset _, RegSet.empty_subset _, RegSet.empty_subset _⟩
+  bot_valid := le_refl _
+  keeps := keeps
+  keepsCall := keepsCall
+  keeps_bot i := by
+    have h : ∀ d : Reg, (RegSet.empty : RegSet Reg).mem d = false := fun d => by
+      simp [RegSet.mem, RegSet.empty]
+    simp only [keeps, AArch64.Taint.keepsI]
+    split
+    · rw [h, h]; rfl
+    · rw [h, h]; rfl
+    · split
+      · rw [h]; rfl
+      · rfl
+  keepsCall_bot := rfl
+  step_keeps i hk hΦF hΦ hs := step_keeps i hk hΦF hΦ ((taint_step _ _).symm.trans hs)
+  call_keeps {F Φ σ σ'} hk hΦF hΦ hs := by
+    have hs : (VG.AArch64.taint.call σ.1).map (fun g => (g, σ.2)) = some σ' := hs
+    obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hs
+    cases hg
+    simp only [keepsCall, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at hk
+    have hΦF' := (le_iff.mp hΦF).1
+    have hΦ' := (le_iff.mp hΦ).1
+    refine le_iff.mpr ⟨?_, (le_iff.mp hΦ).2⟩
+    exact RegSet.subset_erase_of hΦF' (RegSet.subset_erase_of hΦF'
+      (RegSet.subset_erase_of hΦF' hΦ' hk.1.1.2) hk.1.2) hk.2
+  ret_keeps _ _ hΦ hs := by cases hs; exact hΦ
+  push_keeps {F Φ σ σ'} i hk hΦF hΦ hs := by
+    have hs : (AArch64.Taint.push σ.1 i).map (fun g => (g, σ.2)) = some σ' := hs
+    obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hs
+    cases i <;> simp only [AArch64.Taint.push, reduceCtorEq, Option.some.injEq] at hg <;> subst hg <;>
+      exact hΦ
+  pop_keeps {F Φ σ σ'} i hk hΦF hΦ hs := by
+    have hs : (AArch64.Taint.pop σ.1 i).map (fun g => (g, σ.2)) = some σ' := hs
+    obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hs
+    have hg' := keeps_gpr hk
+    cases i <;> simp only [AArch64.Taint.pop, reduceCtorEq, Option.some.injEq] at hg <;> subst hg
+    · simp only [AArch64.Taint.keepsI, AArch64.Taint.gprDst, Bool.not_eq_true'] at hg'
+      exact le_iff.mpr ⟨RegSet.subset_erase_of (le_iff.mp hΦF).1 (le_iff.mp hΦ).1 hg', (le_iff.mp hΦ).2⟩
+    · simp only [AArch64.Taint.keepsI, Bool.and_eq_true, Bool.not_eq_true'] at hg'
+      exact le_iff.mpr ⟨RegSet.subset_erase_of (le_iff.mp hΦF).1
+        (RegSet.subset_erase_of (le_iff.mp hΦF).1 (le_iff.mp hΦ).1 hg'.1) hg'.2, (le_iff.mp hΦ).2⟩
+    · exact hΦ
+
+kernel_fn VG.Taint.checkSum taint, VG.Taint.checkSumLe taint, VG.Taint.keepsSum taint
 
 end VG.AArch64.LaneTaint

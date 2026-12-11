@@ -118,7 +118,7 @@ open VG.Impl.Ecdsa.Verify.PPC64LE (U V UX UY UZ RM')
 theorem pointsSecp256k1_eq : pointsSecp256k1 =
     .seq (bits (secp256k1.sl U) (bitsAt secp256k1.n 0) (8 * secp256k1.n)) (.seq
       (.block (VG.Impl.Mont.PPC64LE.setConst secp256k1.n (secp256k1.sl EM) (secp256k1.mont secp256k1.C.b)))
-      (.seq mulGeneratorSecp256k1 (.seq (.block (Cfg.save secp256k1)) (.seq (bits (secp256k1.sl V) (bitsAt secp256k1.n 0) (8 * secp256k1.n))
+      (.seq mulGeneratorVSecp256k1 (.seq (.block (Cfg.save secp256k1)) (.seq (bits (secp256k1.sl V) (bitsAt secp256k1.n 0) (8 * secp256k1.n))
         (.seq (secp256k1.winCall (WindowA.Cfg.mul secp256k1 PX PY B3P)) (Cfg.sum secp256k1)))))) := rfl
 
 /-- `[u]G + [v]Q` by the comb and windows, with the comb's table at `T`. -/
@@ -127,21 +127,11 @@ theorem combPts_ok (hC : Law Spec.Secp256k1.curve) {s₀ : State} {T : Addr}
     (hd : Region.Disjoint ⟨T, 8 * secp256k1CombWords.length⟩ ⟨s₀.gpr .r6, 8192⟩) :
     PtsOk secp256k1 s₀ pointsSecp256k1 := by
   rw [pointsSecp256k1_eq]
-  refine CombWin.kit_pts_ok Window.Secp256k1.kit (by decide) (Or.inr ⟨rfl, rfl⟩) (by decide) hC
-    fun {s k} K sy hk bits => ?_
+  refine CombWin.kit_pts_okU Window.Secp256k1.kit (by decide) (Or.inr ⟨rfl, rfl⟩) (by decide) hC
+    fun {s k} K sy hk _ hu => ?_
   obtain ht₂ : TableMem s T secp256k1CombWords :=
     ht.unch (by rw [K.rk.rd, K.rk.wr]) K.whole (by decide) hd
-  obtain ht' : TableMem s T (TComb.tableWords secp256k1Comb Spec.Secp256k1.curve VG.Impl.Secp256k1.secp256k1Comb7) := by
-    rw [Proof.Secp256k1.PPC64LE.comb_words_eq]; exact ht₂
-  obtain hd' : Region.Disjoint ⟨T, 8 * (TComb.tableWords secp256k1Comb Spec.Secp256k1.curve VG.Impl.Secp256k1.secp256k1Comb7).length⟩
-      ⟨s₀.gpr .r6, 8192⟩ := by
-    rw [Proof.Secp256k1.PPC64LE.comb_words_eq]; exact hd
-  exact WP.mono (TComb.comb_ok secp256k1Comb (Proof.Secp256k1.PPC64LE.comb_config hC) hC
-    secp256k1_ok.onG K.ws ht' (by rw [sy, sym]) hd'
-    hk K.fixed.zero (fun i hi => bits i (by
-      have : i < 8 * Spec.Secp256k1.curve.len := hi
-      exact Nat.lt_of_lt_of_le this (by decide))) K.fixed.ap K.fixed.b3p)
-    fun s₃ ⟨k₃, U₃, L₃, R₃⟩ => ⟨k₃, U₃.cover Proof.Secp256k1.PPC64LE.comb_writes_cover, L₃, R₃⟩
+  exact Proof.Secp256k1.PPC64LE.comb_gen_ok hC K.ws K.fixed ht₂ (by rw [sy, sym]) hd (by decide) (by decide) hu hk
 
 
 /-- The tables of constants the verification reads: the comb's, and the
@@ -245,7 +235,7 @@ def vSatC : State where
   lr := satState.lr
   sp := satState.sp
   mem := vSatMem2
-  rd := satState.rd ++ [⟨0x100000, 8 * 18944⟩, ⟨0x200000, 8 * (17 * 4)⟩]
+  rd := satState.rd ++ [⟨0x100000, 8 * 9728⟩, ⟨0x200000, 8 * (17 * 4)⟩]
   wr := satState.wr
   syms := vSyms
 
@@ -292,7 +282,7 @@ theorem verify_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) :
 /-- A state satisfying `verifyHashContract`'s precondition with the tables, with an empty hash. -/
 def hSatC : State :=
   let h := Hash.hashSatState 32
-  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 18944⟩, ⟨0x200000, 8 * (17 * 4)⟩], syms := vSyms }
+  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 9728⟩, ⟨0x200000, 8 * (17 * 4)⟩], syms := vSyms }
 
 theorem verifyHash_sat :
     ∃ s, (Spec.Ecdsa.Secp256k1.inst.verifyHashContract (PPC64LE.abi.withConsts vK) 112).pre s := by

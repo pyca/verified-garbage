@@ -1,36 +1,43 @@
 module
 
-import VerifiedGarbage.Proof.Ecdsa.Arm.P224.Umaal
-public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombCorrect
+public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombH
+public import VerifiedGarbage.Proof.Ecdsa.Arm.HComb
 public import VerifiedGarbage.Impl.NatPairs
 public import VerifiedGarbage.Impl.Ecdsa.P224.ArmComb
 public import VerifiedGarbage.Proof.Ecdsa.Arm.Main
+import VerifiedGarbage.Proof.Ecdsa.Arm.P224.Umaal
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Weierstrass.BytesLen
-public import VerifiedGarbage.Proof.Weierstrass.Arm.LadderP
-public import VerifiedGarbage.Proof.Framework.ConstMem
-public import VerifiedGarbage.TCB.Arm.Target
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.P224.Comb7
 import VerifiedGarbage.Proof.Weierstrass.Arm.MontModuli
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.PlainSimp
+public import VerifiedGarbage.Proof.Weierstrass.Arm.LadderP
+public import VerifiedGarbage.Proof.Framework.ConstMem
+public import VerifiedGarbage.TCB.Arm.Target
+import VerifiedGarbage.Proof.Weierstrass.TCombWords
+public import VerifiedGarbage.Proof.P224.HComb
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Weierstrass.BytesLen
 
 /-! ### `P224.Arm.Comb`, which this module and modules that import it used -/
 
 section
 
 /-!
-# P-224's seven-bit comb on 32-bit ARM
+# P-224's Hamburg comb on 32-bit ARM
 
-Its layout (it reuses the ladder's accumulator and addition temporary), the
-configuration the comb's proof takes, and the memory of satisfiable
-contracts with its table: the table at 1 MiB, the working space at zero.
+The configuration the comb's proof takes (on the signature's layout: the
+ladder's `R`, `a` and `3b`, zero at `ZERO`, `-y` in `ACC`, the bits of `B` in
+the ladder's slots from `DX`), and the memory of satisfiable contracts with
+its table: the table at 1 MiB, the working space at zero.
 -/
 
 @[expose] public section
 namespace VG.Proof.P224.Arm
 open VG VG.Arm VG.Impl.Weierstrass VG.Impl.Weierstrass.Arm VG.Impl.P224
-open VG.Proof.Weierstrass VG.Proof.Weierstrass.Arm VG.Proof.Weierstrass.Arm.TComb
+open VG.Proof.Weierstrass VG.Proof.Weierstrass.Arm VG.Proof.Weierstrass.Arm.TComb VG.Proof.Weierstrass.Arm.TCombH
 
 theorem comb_layout (u : Bool := false) : Layout (p224CombWith u) := by
   refine ⟨by decide +revert,by decide +revert,?_,?_,?_,?_,?_⟩
@@ -38,39 +45,37 @@ theorem comb_layout (u : Bool := false) : Layout (p224CombWith u) := by
   all_goals decide +kernel +revert
 
 theorem comb_config (hC : Law Spec.P224.curve) (u : Bool := false) :
-    Config (p224CombWith u) Spec.P224.curve p224Comb7x32 p224Comb7Start32 where
+    HConfig (p224CombWith u) Spec.P224.curve
+      (ptN Spec.P224.curve Proof.P224.hcombP) hcomb 2
+      ((VG.Impl.Ecdsa.Arm.p224With u).sl VG.Impl.Ecdsa.Arm.DX) where
   layout := comb_layout u
   fieldK := rfl
   fieldM := rfl
   modulus := Mont.p224p_ok
   unit := unitMod_pow_two (by decide +kernel +revert) _
-  tables := VG.Proof.P224.combOk7x32 hC
+  hamb := Proof.P224.hcombOk hC
   one_lt := by decide +kernel +revert
   one := toM_one (unitMod_pow_two (by decide +kernel +revert) _)
-  startX := rfl
-  startY := rfl
-  w1 := by decide +revert
+  w2 := by decide +revert
   w9 := by decide +revert
-  J1 := by decide +revert
-  J32 := by decide +revert
-  startBits := by decide +revert
-  coverBits := by decide +revert
-  bitsLow := by decide +revert
-  bitsHigh := by decide +revert
-  bitsFit := by decide +revert
-  windowFit := by decide +revert
+  st1 := by decide +revert
+  J2 := by decide +revert
+  J8 := by decide +revert
+  st10 := by decide +revert
+  rowWrap := by decide +revert
+  encRound := by decide +revert
+  bitsEnd := by decide +revert
+  bitsApart := by decide +kernel +revert
   encJ := by decide +revert
   encLast := by decide +revert
+  encWs := by decide +revert
   encRow := by decide +revert
   encEntry := by decide +revert
   encH := by decide +revert
 
-theorem comb_words_length : p224CombWords.length=16384 := by
-  have len := VG.Proof.Weierstrass.tcombWords_length (n := 4) (R := 2^256)
-    (p := Spec.P224.curve.p) (tbl := p224Comb7x32)
-    (J := 32) (H := 64) (by decide +kernel) (by decide +kernel)
+theorem comb_words_length : p224CombWords.length = 8192 := by
   unfold p224CombWords
-  exact len
+  rw [tcombWords_length (H := 64) (J := 16) (by rfl) (by decide)]
 
 @[irreducible] def combSatMem : Mem := constMem 0x100000 p224CombWords
 
@@ -83,7 +88,7 @@ def combSatState : State where
   c := false
   v := false
   mem := combSatMem
-  rd := [⟨0x12000,28⟩,⟨0x14000,28⟩,⟨0x16000,28⟩,⟨0x20000,4⟩,⟨0x100000,131072⟩]
+  rd := [⟨0x12000,28⟩,⟨0x14000,28⟩,⟨0x16000,28⟩,⟨0x20000,4⟩,⟨0x100000,65536⟩]
   wr := [⟨0x10000,56⟩,⟨0,8192⟩]
   syms _ := 0x100000
 
@@ -104,34 +109,26 @@ open VG.Proof.Mont VG.Proof.Mont.Arm VG.Proof.Weierstrass VG.Proof.Weierstrass.A
 open VG.Proof.Weierstrass.Arm.TComb
 
 theorem comb_words_eq (u : Bool) : tableWords (p224CombWith u) Spec.P224.curve
-    VG.Impl.P224.p224Comb7x32=p224CombWords := by
+    VG.Impl.P224.hcomb = p224CombWords := by
   unfold p224CombWords
   rfl
 
-theorem comb_writes_cover (u : Bool) : ∀ w ∈ writes (p224CombWith u),
-    ∃ v ∈ Point.ladWp (p224With u).ladderCfg (p224With u).wk,
-      v.1≤w.1 ∧ w.1+w.2≤v.1+v.2 := by decide +kernel +revert
+theorem comb_writes_cover (u : Bool) : ∀ w ∈ hPrepWf (p224With u) ++ writes (p224CombWith u),
+    ∃ v ∈ genW (p224With u), v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide +kernel +revert
 
+/-- The comb as a generator, from `k` in `K`, with the constants in place. -/
 theorem comb_generator_ok (hC : Law Spec.P224.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
     (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
     (F : Fixed (p224With u) base g s.mem)
-    (ht : TableMem s T p224CombWords) (sym : State.addr (s.syms (p224CombWith u).tsym)=T)
-    (hd : Region.Disjoint ⟨T,8*p224CombWords.length⟩ ⟨base,4096⟩)
-    (hk : k<2^224)
-    (bits : ∀ i<224,s.mem (off base (bitsAt (p224With u).n 0+i))=if k.testBit i then 1 else 0) :
+    (ht : TableMem s T p224CombWords) (sym : State.addr (s.syms (p224CombWith u).tsym) = T)
+    (hd : Region.Disjoint ⟨T, 8 * p224CombWords.length⟩ ⟨base, 4096⟩)
+    (hk : sv (p224With u) base s K = k) (hkl : k < 2 ^ (8 * Spec.P224.curve.len)) :
     WP isa (mulGeneratorP224With u) s (GeneratorPost (p224With u) base k s) := by
-  have hc := p224With_ok u
-  have ht' : TableMem s T (tableWords (p224CombWith u) Spec.P224.curve VG.Impl.P224.p224Comb7x32) := by
-    rw [comb_words_eq u]; exact ht
-  have hd' : Region.Disjoint ⟨T,8*(tableWords (p224CombWith u) Spec.P224.curve VG.Impl.P224.p224Comb7x32).length⟩ ⟨base,4096⟩ := by
-    rw [comb_words_eq u]; exact hd
-  refine WP.mono (comb_ok (p224CombWith u) (VG.Proof.P224.Arm.comb_config hC u) hC hc.onG
-    hs hf ht' sym hd' hk F.zero bits F.ap F.b3p) fun t ⟨keep,unch,lt,rep⟩ => ?_
-  have U := unch.cover (comb_writes_cover u)
-  have U' := U
-  rw [Point.ladWp,ladWx_eq] at U'
-  have Ft := F.unch hc.n10 hs.nowrap (fixedOk_slWkP hc.n10 (by decide)) U'
-  exact ⟨keep, U.mono fun w hw => List.mem_append_left _ hw, modP_of hc Ft.mp, lt, rep⟩
+  rw [← comb_words_eq u] at ht hd
+  exact hGen_ok (p224With_ok u) (by cases u <;> decide) (VG.Proof.P224.Arm.comb_config hC u) hC
+    rfl rfl (comb_writes_cover u) (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) hs hf F ht sym hd
+    (by decide) (by decide) hk (fun _ => Nat.lt_trans hkl (by cases u <;> decide))
+    (.inl (by simp only [↓reduceIte]; exact Nat.mod_lt _ (by cases u <;> decide)))
 
 /-- Setup and bit extraction preserve the ROM used by either signing or key generation. -/
 theorem comb_generator_stage (hC : Law Spec.P224.curve) {u : Bool} {s₀ s : State} {base T : Addr} {A : Args}
@@ -144,9 +141,8 @@ theorem comb_generator_stage (hC : Law Spec.P224.curve) {u : Bool} {s₀ s : Sta
   have ht' := ht.of_frame (by rw [S.rest.rd,S.rest.wr]) frame
     (by simpa only [List.mem_singleton,forall_eq] using hd)
   exact comb_generator_ok hC S.scr S.far S.fixed ht' (by rw [sy]; exact sym)
-    (hd.sub_right (Region.sub_prefix (by decide)))
+    (hd.sub_right (Region.sub_prefix (by decide))) S.k
     (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _)
       (VG.Proof.Weierstrass.ofBytes_bytesAt_lt _ _ Spec.P224.curve.len))
-    fun i hi => S.t₀ i (by change i < 64 * 4; omega_using [hi])
 
 end VG.Proof.Ecdsa.Arm.P224

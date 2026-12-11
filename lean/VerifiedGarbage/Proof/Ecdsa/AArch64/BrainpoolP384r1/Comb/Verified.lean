@@ -67,14 +67,12 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
   (s.syms combCfg.tsym).toNat + 8 * combCfg.combWords.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms combCfg.tsym, 8 * combCfg.combWords.length⟩ r
 
-theorem combCfg_tbl_len : Impl.BrainpoolP384r1.comb7.length = 55 :=
-  by decide +kernel
+theorem combCfg_tbl_len : Impl.BrainpoolP384r1.hcomb.length = 28 := by decide
 
-theorem combCfg_tbl_lenH : ∀ j < 55, (Impl.BrainpoolP384r1.comb7.getD j []).length = 64 :=
-  by decide +kernel
+theorem combCfg_tbl_lenH : ∀ j < 28, (Impl.BrainpoolP384r1.hcomb.getD j []).length = 64 := by decide
 
-/-- `combCfg.combWords` has `55 · 64 · 12` words. -/
-theorem combCfg_combWords_length : combCfg.combWords.length = 42240 :=
+/-- `combCfg.combWords` has `28 · 64 · 12` words. -/
+theorem combCfg_combWords_length : combCfg.combWords.length = 21504 :=
   (Proof.Weierstrass.tcombWords_length (n := combCfg.n) (R := combCfg.R) (p := combCfg.C.p)
     (H := 64) (tbl := combCfg.tbl) combCfg_tbl_len combCfg_tbl_lenH).trans rfl
 

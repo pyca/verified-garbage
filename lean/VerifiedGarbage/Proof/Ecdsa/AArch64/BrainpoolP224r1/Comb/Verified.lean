@@ -29,11 +29,10 @@ meta import VerifiedGarbage.Proof.Framework.ConstMem
 meta import VerifiedGarbage.Proof.Weierstrass.TCombWords
 meta import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP224r1.Config
-import VerifiedGarbage.Proof.BrainpoolP224r1.Comb7
-import VerifiedGarbage.Proof.BrainpoolP224r1.Comb7Shape
+import VerifiedGarbage.Proof.BrainpoolP224r1.HComb
 import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP224r1.Config
-meta import VerifiedGarbage.Proof.BrainpoolP224r1.Comb7
+meta import VerifiedGarbage.Proof.BrainpoolP224r1.HComb
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
 import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
@@ -42,7 +41,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 
 section
 
-/-! # brainpoolP224r1 signing: the general-curve comb computes [k]G -/
+/-! # brainpoolP224r1 signing: the signed comb computes [k]G -/
 
 @[expose] public section
 
@@ -84,7 +83,8 @@ theorem cfg_ok (hI : InvSounds) : BaseCfgOk combCfg where
 
 theorem correct (hC : Law Spec.BrainpoolP224r1.curve) (hI : InvSounds) :
     CombCorrect combCfg comb :=
-  generalCombCorrect (cfg_ok hI) hC (by decide) (by decide) (Proof.BrainpoolP224r1.combOk7 hC)
+  hcombCorrect (cfg_ok hI) hC (by decide) (by decide) (Proof.BrainpoolP224r1.hcombOk hC) (by decide) (by decide)
+    (by decide +kernel)
 
 end VG.Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb
 
@@ -125,13 +125,12 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
   (s.syms combCfg.tsym).toNat + 8 * combCfg.combWords.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms combCfg.tsym, 8 * combCfg.combWords.length⟩ r
 
-theorem combCfg_tbl_len : Impl.BrainpoolP224r1.comb7.length = 37 := Proof.BrainpoolP224r1.comb7_length
+theorem combCfg_tbl_len : Impl.BrainpoolP224r1.hcomb.length = 16 := by decide
 
-theorem combCfg_tbl_lenH : ∀ j < 37, (Impl.BrainpoolP224r1.comb7.getD j []).length = 64 :=
-  Proof.BrainpoolP224r1.comb7_rows
+theorem combCfg_tbl_lenH : ∀ j < 16, (Impl.BrainpoolP224r1.hcomb.getD j []).length = 64 := by decide
 
-/-- `combCfg.combWords` has `37 · 64 · 8` words. -/
-theorem combCfg_combWords_length : combCfg.combWords.length = 18944 :=
+/-- `combCfg.combWords` has `16 · 64 · 8` words. -/
+theorem combCfg_combWords_length : combCfg.combWords.length = 8192 :=
   (Proof.Weierstrass.tcombWords_length (n := combCfg.n) (R := combCfg.R) (p := combCfg.C.p)
     (H := 64) (tbl := combCfg.tbl) combCfg_tbl_len combCfg_tbl_lenH).trans rfl
 

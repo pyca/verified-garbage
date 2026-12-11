@@ -15,8 +15,8 @@ vg_p521_mul_mod_n:
 	mov v18.d[0], x25
 	mov v18.d[1], x26
 	mov v19.d[0], x27
-	mov v19.d[1], x28
-	add x28, x0, x1
+	mov v19.d[1], x19
+	add x19, x0, x1
 	add x26, x0, x2
 	add x27, x0, x3
 	movz x1, #25609, lsl #0
@@ -1049,15 +1049,15 @@ vg_p521_mul_mod_n:
 	csel x12, x17, x12, hs
 	csel x13, x24, x13, hs
 	csel x14, x25, x14, hs
-	str x22, [x28, #0]
-	str x23, [x28, #8]
-	str x8, [x28, #16]
-	str x9, [x28, #24]
-	str x10, [x28, #32]
-	str x11, [x28, #40]
-	str x12, [x28, #48]
-	str x13, [x28, #56]
-	str x14, [x28, #64]
+	str x22, [x19, #0]
+	str x23, [x19, #8]
+	str x8, [x19, #16]
+	str x9, [x19, #24]
+	str x10, [x19, #32]
+	str x11, [x19, #40]
+	str x12, [x19, #48]
+	str x13, [x19, #56]
+	str x14, [x19, #64]
 	umov x21, v16.d[0]
 	umov x22, v16.d[1]
 	umov x23, v17.d[0]
@@ -1065,6 +1065,6 @@ vg_p521_mul_mod_n:
 	umov x25, v18.d[0]
 	umov x26, v18.d[1]
 	umov x27, v19.d[0]
-	umov x28, v19.d[1]
+	umov x19, v19.d[1]
 	ret
 	.p2align 6

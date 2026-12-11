@@ -6,9 +6,34 @@
 
 vg_ecdsa_brainpoolp256r1_sign_k:
 	call {vg_brainpoolp256r1_setup}
+	movabs rax, 4030995164449985708
+	mov QWORD PTR [rdi+2336], rax
+	movabs rax, 4171250995592899716
+	mov QWORD PTR [rdi+2344], rax
+	movabs rax, -2248146447105115833
+	mov QWORD PTR [rdi+2352], rax
+	movabs rax, -6124240106195211487
+	mov QWORD PTR [rdi+2360], rax
+	mov eax, 511
+	mov QWORD PTR [rdi+2368], rax
+	mov r8, QWORD PTR [rdi+2336]
+	add r8, QWORD PTR [rdi+1056]
+	mov QWORD PTR [rdi+2336], r8
+	mov r8, QWORD PTR [rdi+2344]
+	adc r8, QWORD PTR [rdi+1064]
+	mov QWORD PTR [rdi+2344], r8
+	mov r8, QWORD PTR [rdi+2352]
+	adc r8, QWORD PTR [rdi+1072]
+	mov QWORD PTR [rdi+2352], r8
+	mov r8, QWORD PTR [rdi+2360]
+	adc r8, QWORD PTR [rdi+1080]
+	mov QWORD PTR [rdi+2360], r8
+	mov r8, QWORD PTR [rdi+2368]
+	adc r8, 0
+	mov QWORD PTR [rdi+2368], r8
 	xor ebx, ebx
 20:
-	movzx eax, BYTE PTR [rdi+rbx*1+1056]
+	movzx eax, BYTE PTR [rdi+rbx*1+2336]
 	mov rdx, rax
 	and rdx, 1
 	mov BYTE PTR [rdi+rbx*8+1504], dl
@@ -41,7 +66,7 @@ vg_ecdsa_brainpoolp256r1_sign_k:
 	and rdx, 1
 	mov BYTE PTR [rdi+rbx*8+1511], dl
 	add rbx, 1
-	cmp rbx, 32
+	cmp rbx, 40
 	jne 20b
 	call {vg_brainpoolp256r1_comb_g}
 	call {vg_brainpoolp256r1_inv_mod_p}

@@ -407,7 +407,7 @@ theorem entryI_ok (K : TCombCfg) {C : Curve} {tbl : List (List (Nat × Nat))} {s
     (by omega_using [hqz, qz, hown]) (by omega_using [zr, hown]) qzr
     (Nat.lt_of_lt_of_le h.one_lt hfit) iu.zero
     (by have := h.modulus.n3; omega_using [this]) h.halfBound (h.magnitude k j) gu
-    (by rw [ku.keep.gpr .r11 (by decide), gj]) iu.table iu.symbol h.tables.len h.tables.lenH hj hp hfit hd
+    (by rw [ku.keep.gpr .r11 (by decide), gj, ← BitVec.ofNat_mul]) iu.table iu.symbol h.tables.len h.tables.lenH hj hp hfit hd
     h.encRow h.encEntry h.encH) fun v ⟨xv, yv, zv, kv, ov⟩ syv => ?_)
   obtain ouv : Unch base (ladWx K.L (own K.L.M.n)) u.mem v.mem :=
     (unch_three ov.unch).cover fun w hw => h.layout.entry_cover w (List.mem_append_right _ hw)

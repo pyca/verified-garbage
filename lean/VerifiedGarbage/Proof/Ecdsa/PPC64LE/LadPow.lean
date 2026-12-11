@@ -355,40 +355,45 @@ theorem mulFn_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) {s : State} {base : Addr} (hb :
 
 /-! ## `[k]P`: the call, or the ladder inline -/
 
-/-- What `qMul` writes besides the ladder: `ACC`, `PT` (`vg_<curve>_mul`'s
-copy of `Q`), the table of `k`'s bits and where it keeps `r31` and `lr`. -/
+/-- What a generator writes besides the ladder: `ACC`, `PT`
+(`vg_<curve>_mul`'s copy of `Q`), the table of `k`'s bits, where
+`vg_<curve>_mul` keeps `r31` and `lr`, and the fifth table of bits, of
+`64 n + 64` bytes (a signed comb's bits of `B`, `Impl/Ecdsa/PPC64LE/HCombW.lean`). -/
 abbrev genX (c : Cfg) : List (Nat × Nat) :=
-  slW c [ACC, PT] ++ [(bitsAt c.n 0, 64 * c.n), (c.sl nslots, 16)]
+  slW c [ACC, PT] ++ [(bitsAt c.n 0, 64 * c.n), (c.sl nslots, 16), (bitsAt c.n 4, 64 * c.n + 64)]
 
 theorem apart_genX (h7 : c.n < 10) {i : Nat} (hi : i < 45) (hr : i ∉ [ACC, PT]) :
     ∀ w ∈ genX c, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
   refine apart_append (apart_slW hr) ?_
   intro w hw
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl
+  rcases hw with rfl | rfl | rfl
   · exact Or.inl (by have := sl_below_bits c h7 hi 0 0; omega_arith)
   · exact Or.inl (sl_lt c hi)
+  · exact Or.inl (by have := sl_below_bits c h7 hi 4 0; omega_arith)
 
 theorem fixedOk_genX (h7 : c.n < 10) : FixedOk c (genX c) := by
   refine (fixedOk_slW (l := [ACC, PT]) (by decide)).append ?_
   intro w hw
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl
+  rcases hw with rfl | rfl | rfl
   · exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_below_bits c h7 (i := 12) (by decide) 0 0))
   · exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_lt c (i := 12) (j := nslots) (by decide)))
+  · exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_below_bits c h7 (i := 12) (by decide) 4 0))
 
 theorem genX_le (h7 : c.n < 10) : ∀ w ∈ genX c, w.1 + w.2 ≤ size := by
   have := sl_le c h7 (i := ACC) (by decide)
   have := sl_le c h7 (i := PT) (by decide)
   have := bitsAt_le c h7 (j := 0) (by decide)
+  have := bitsAt_eq c 4
   have := save_le_own (c := c) h7
   have := own_eq c.n
   have hsz : size = 8192 := rfl
   intro w hw
   simp only [List.mem_cons, List.not_mem_nil, or_false, List.mem_append, slW, List.map_cons, List.map_nil] at hw
-  rcases hw with (rfl | rfl) | rfl | rfl <;> (dsimp only [nslots]; omega_arith)
+  rcases hw with (rfl | rfl) | rfl | rfl | rfl <;> (dsimp only [nslots]; omega_arith)
 
-theorem tbl_apart_genX (h7 : c.n < 10) {j t : Nat} (hj : j ≠ 0) (ht : t < 64 * c.n) :
+theorem tbl_apart_genX (h7 : c.n < 10) {j t : Nat} (hj : j ≠ 0) (hj4 : j < 4) (ht : t < 64 * c.n) :
     ∀ w ∈ genX c, bitsAt c.n j + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n j + t := by
   have := sl_below_bits c h7 (i := ACC) (by decide) j t
   have := sl_below_bits c h7 (i := PT) (by decide) j t
@@ -396,11 +401,13 @@ theorem tbl_apart_genX (h7 : c.n < 10) {j t : Nat} (hj : j ≠ 0) (ht : t < 64 *
   have := own_below_bits c h7 j
   have := bitsAt_eq c j
   have := bitsAt_eq c 0
+  have := bitsAt_eq c 4
   obtain hj1 : 1 ≤ j := Nat.pos_of_ne_zero hj
   have : 64 * c.n * 1 ≤ 64 * c.n * j := Nat.mul_le_mul_left _ hj1
+  have : 64 * c.n * j + 64 * c.n ≤ 64 * c.n * 4 := by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hj4
   intro w hw
   simp only [List.mem_cons, List.not_mem_nil, or_false, List.mem_append, slW, List.map_cons, List.map_nil] at hw
-  rcases hw with (rfl | rfl) | rfl | rfl <;> (dsimp only [nslots]; omega_arith)
+  rcases hw with (rfl | rfl) | rfl | rfl | rfl <;> (dsimp only [nslots]; omega_arith)
 
 /-- `R = [k]P` for the point at `gx`, `gy`, `ONEP` (`qMul`): by a call of
 `vg_<curve>_mul` if the curve has it, from `k` at `K`'s slot, else by the
@@ -606,9 +613,9 @@ theorem ladPowWith_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) {s₀ : State} {base : Add
   have e₅ : ∀ {i}, i < 45 → i ∉ ACC :: PT :: ladIx → sv c base s₅ i = sv c base s i := fun hi hr =>
     sv_unch U₅ h7 hn hi (apart_append (apart_ladWp h3 h7 hi (nmem_of hr (by decide)))
       (apart_genX h7 hi (nmem_of hr (by decide))))
-  have tA₅ : ∀ {j t : Nat}, j ≠ 0 → t < 64 * c.n → ∀ w ∈ ladWp (ladderAt c GX GY) ++ genX c,
-      bitsAt c.n j + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n j + t := fun hj ht w hw =>
-    (List.mem_append.mp hw).elim (tbl_apart_ladWp h3 h7 GX GY _ _ w) (tbl_apart_genX h7 hj ht w)
+  have tA₅ : ∀ {j t : Nat}, j ≠ 0 → j < 4 → t < 64 * c.n → ∀ w ∈ ladWp (ladderAt c GX GY) ++ genX c,
+      bitsAt c.n j + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n j + t := fun hj hj4 ht w hw =>
+    (List.mem_append.mp hw).elim (tbl_apart_ladWp h3 h7 GX GY _ _ w) (tbl_apart_genX h7 hj hj4 ht w)
   have lx₅ : sv c base s₅ RX < c.C.p := L₅ _ (List.mem_cons_self ..)
   have ly₅ : sv c base s₅ RY < c.C.p := L₅ _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
   have lz₅ : sv c base s₅ RZ < c.C.p :=
@@ -644,7 +651,7 @@ theorem ladPowWith_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) {s₀ : State} {base : Add
       ((by decide : ∀ i < 45, i ∉ ACC :: PT :: ladIx → i < DX ∨ T2 < i) _ hi hl), e₅ hi hl]
   · intro t ht
     rw [tbl_unch U₆ h7 (j := 2) (by decide) ht (tbl_apart_chainWS h7 2 t),
-      tbl_unch U₅ h7 (j := 2) (by decide) ht (tA₅ (by decide) ht)]
+      tbl_unch U₅ h7 (j := 2) (by decide) ht (tA₅ (by decide) (by decide) ht)]
   · rw [tR RZ (by simp)]; exact v₆
 
 

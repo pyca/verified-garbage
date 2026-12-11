@@ -207,7 +207,7 @@ def combSatC : State where
   lr := satState.lr
   sp := satState.sp
   mem := pkSatMem2
-  rd := satState.rd ++ [⟨0x100000, 8 * 18944⟩, ⟨0x200000, 8 * (17 * 4)⟩]
+  rd := satState.rd ++ [⟨0x100000, 8 * 9728⟩, ⟨0x200000, 8 * (17 * 4)⟩]
   wr := satState.wr
   syms := pkSyms
 

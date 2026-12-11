@@ -15,10 +15,10 @@ vg_p521_mul_mod_p:
 	mov v18.d[0], x25
 	mov v18.d[1], x26
 	mov v19.d[0], x27
-	mov v19.d[1], x28
+	mov v19.d[1], x19
 	mov v20.d[0], x30
 	add x30, x0, x1
-	add x28, x0, x2
+	add x19, x0, x2
 	add x3, x0, x3
 	ldr x4, [x3, #0]
 	ldr x5, [x3, #8]
@@ -41,7 +41,7 @@ vg_p521_mul_mod_p:
 	movz x21, #0, lsl #0
 	movz x22, #0, lsl #0
 	movz x23, #0, lsl #0
-	ldr x1, [x28, #0]
+	ldr x1, [x19, #0]
 	mul x2, x1, x4
 	adds x8, x8, x2
 	mul x2, x1, x5
@@ -85,7 +85,7 @@ vg_p521_mul_mod_p:
 	adcs x22, x22, x2
 	adcs x23, x23, x7
 	movz x8, #0, lsl #0
-	ldr x1, [x28, #8]
+	ldr x1, [x19, #8]
 	mul x2, x1, x4
 	adds x9, x9, x2
 	mul x2, x1, x5
@@ -129,7 +129,7 @@ vg_p521_mul_mod_p:
 	adcs x23, x23, x2
 	adcs x8, x8, x7
 	movz x9, #0, lsl #0
-	ldr x1, [x28, #16]
+	ldr x1, [x19, #16]
 	mul x2, x1, x4
 	adds x10, x10, x2
 	mul x2, x1, x5
@@ -173,7 +173,7 @@ vg_p521_mul_mod_p:
 	adcs x8, x8, x2
 	adcs x9, x9, x7
 	movz x10, #0, lsl #0
-	ldr x1, [x28, #24]
+	ldr x1, [x19, #24]
 	mul x2, x1, x4
 	adds x11, x11, x2
 	mul x2, x1, x5
@@ -217,7 +217,7 @@ vg_p521_mul_mod_p:
 	adcs x9, x9, x2
 	adcs x10, x10, x7
 	movz x11, #0, lsl #0
-	ldr x1, [x28, #32]
+	ldr x1, [x19, #32]
 	mul x2, x1, x4
 	adds x12, x12, x2
 	mul x2, x1, x5
@@ -261,7 +261,7 @@ vg_p521_mul_mod_p:
 	adcs x10, x10, x2
 	adcs x11, x11, x7
 	movz x12, #0, lsl #0
-	ldr x1, [x28, #40]
+	ldr x1, [x19, #40]
 	mul x2, x1, x4
 	adds x13, x13, x2
 	mul x2, x1, x5
@@ -305,7 +305,7 @@ vg_p521_mul_mod_p:
 	adcs x11, x11, x2
 	adcs x12, x12, x7
 	movz x13, #0, lsl #0
-	ldr x1, [x28, #48]
+	ldr x1, [x19, #48]
 	mul x2, x1, x4
 	adds x14, x14, x2
 	mul x2, x1, x5
@@ -349,7 +349,7 @@ vg_p521_mul_mod_p:
 	adcs x12, x12, x2
 	adcs x13, x13, x7
 	movz x14, #0, lsl #0
-	ldr x1, [x28, #56]
+	ldr x1, [x19, #56]
 	mul x2, x1, x4
 	adds x15, x15, x2
 	mul x2, x1, x5
@@ -393,7 +393,7 @@ vg_p521_mul_mod_p:
 	adcs x13, x13, x2
 	adcs x14, x14, x7
 	movz x15, #0, lsl #0
-	ldr x1, [x28, #64]
+	ldr x1, [x19, #64]
 	mul x2, x1, x4
 	adds x21, x21, x2
 	mul x2, x1, x5
@@ -477,7 +477,7 @@ vg_p521_mul_mod_p:
 	umov x25, v18.d[0]
 	umov x26, v18.d[1]
 	umov x27, v19.d[0]
-	umov x28, v19.d[1]
+	umov x19, v19.d[1]
 	umov x30, v20.d[0]
 	ret
 	.p2align 6

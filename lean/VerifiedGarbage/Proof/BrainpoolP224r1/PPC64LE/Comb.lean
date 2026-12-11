@@ -1,24 +1,27 @@
 module
 
-public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TComb
+public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombH
+public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.HComb
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP224r1.PPC64LEComb
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.LadPow
+public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Stages
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.BrainpoolP224r1
-import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Stages
-import VerifiedGarbage.Proof.BrainpoolP224r1.Comb7
+public import VerifiedGarbage.Proof.BrainpoolP224r1.HComb
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.Weierstrass.Env
 import VerifiedGarbage.Proof.Weierstrass.BytesLen
-import VerifiedGarbage.Proof.BrainpoolP224r1.Comb7Shape
 public import VerifiedGarbage.Proof.Framework.ConstMem
 
 /-!
-# brainpoolP224r1's seven-bit comb on PPC64LE
+# brainpoolp224r1's Hamburg comb on PPC64LE
 
 The configuration the comb's proof takes (on the signature's layout: the
-ladder's `R`, `a`, `3b` and table of bits, zero at `ZERO`, `-y` in the
-ladder's `T`), and the comb as the generator of the signature's and the
-public key's stages (`GeneratorPost`), from the table's words in memory.
+ladder's `R`, `a` and `3b`, zero at `ZERO`, `-y` in `ACC`, the bits of `B` in
+the ladder's slots from `DX`), and the comb as the generator (`GeneratorPost`)
+of the signature's and the public key's stages, from `k` in `K`
+(`comb_generator_ok`), and of the verification's, from `u` in `XM`
+(`comb_gen_ok`), from the table's words in memory.
+`k` may be as long as the comb's bits, so the generator takes `k mod n` first.
 -/
 
 @[expose] public section
@@ -27,7 +30,8 @@ namespace VG.Proof.BrainpoolP224r1.PPC64LE
 
 open VG VG.PPC64LE VG.Impl.Weierstrass VG.Impl.Weierstrass.PPC64LE VG.Impl.Ecdsa.PPC64LE VG.Impl.BrainpoolP224r1
 open VG.Proof.Mont VG.Proof.Weierstrass VG.Proof.Weierstrass.PPC64LE VG.Proof.Weierstrass.PPC64LE.Point
-  VG.Proof.Weierstrass.PPC64LE.TComb VG.Proof.Ecdsa.PPC64LE
+  VG.Proof.Weierstrass.PPC64LE.TComb VG.Proof.Weierstrass.PPC64LE.TCombH VG.Proof.Ecdsa.PPC64LE
+  VG.Proof.Weierstrass.PPC64LE.Mont
 open Spec.Weierstrass
 
 theorem comb_layout : Layout brainpoolp224r1Comb where
@@ -39,53 +43,64 @@ theorem comb_layout : Layout brainpoolp224r1Comb where
   qAt := rfl
 
 theorem comb_config (hC : Law Spec.BrainpoolP224r1.curve) :
-    Config brainpoolp224r1Comb Spec.BrainpoolP224r1.curve comb7x32 comb7Start32 where
+    HConfig brainpoolp224r1Comb Spec.BrainpoolP224r1.curve (ptN Spec.BrainpoolP224r1.curve Proof.BrainpoolP224r1.hcombP) hcomb 2 (brainpoolp224r1.sl DX) where
   layout := comb_layout
   fieldK := rfl
   fieldM := rfl
   modulus := modP brainpoolp224r1_ok
   odd := brainpoolp224r1_ok.p_odd
   unit := unitMod_pow_two brainpoolp224r1_ok.p_odd _
-  tables := Proof.BrainpoolP224r1.combOk7x32 hC
+  hamb := Proof.BrainpoolP224r1.hcombOk hC
   one_lt := Nat.mod_lt _ (by decide)
   one := toM_one (unitMod_pow_two brainpoolp224r1_ok.p_odd _)
-  startX := rfl
-  startY := rfl
-  w1 := by decide
+  w2 := by decide
   w9 := by decide
-  J1 := by decide
+  st1 := by decide
+  J2 := by decide
   J15 := by decide
-  startBits := by decide
-  coverBits := by decide
-  bitsOff := by decide
+  ws15 := by decide
+  bitsEnd := by decide
+  bitsApart := by decide
   row := by decide
 
-theorem comb_words_eq : tableWords brainpoolp224r1Comb Spec.BrainpoolP224r1.curve comb7x32 = brainpoolp224r1CombWords := by
+theorem comb_words_eq : tableWords brainpoolp224r1Comb Spec.BrainpoolP224r1.curve hcomb = brainpoolp224r1CombWords := by
   unfold brainpoolp224r1CombWords
   rfl
 
-theorem comb_words_length : brainpoolp224r1CombWords.length = 16384 := by
+theorem comb_words_length : brainpoolp224r1CombWords.length = 8192 := by
   unfold brainpoolp224r1CombWords
-  rw [tcombWords_length (H := 64) Proof.BrainpoolP224r1.comb7x32_length Proof.BrainpoolP224r1.comb7x32_rows]
+  rw [tcombWords_length (H := 64) (J := 16) (by rfl) (by decide)]
 
-theorem comb_writes_cover : ∀ w ∈ writes brainpoolp224r1Comb, ∃ v ∈ ladWp (ladderAt brainpoolp224r1 GX GY) ++ genX brainpoolp224r1,
-    v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
+theorem comb_writes_cover : ∀ w ∈ hPrepWf brainpoolp224r1 ++ writes brainpoolp224r1Comb,
+    ∃ v ∈ ladWp (ladderAt brainpoolp224r1 GX GY) ++ genX brainpoolp224r1, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
+
+/-- The comb as a generator, from `k < 2^(8 len)` in the slot `src`, with the
+constants in place. -/
+theorem comb_gen_ok (hC : Law Spec.BrainpoolP224r1.curve) {s : State} {base : Addr} (hw : WsReg s base)
+    {g : Reg → BitVec 64} {lr : BitVec 64} (F' : Fixed brainpoolp224r1 base g lr s.mem)
+    {T : Addr} (ht : TableMem s T brainpoolp224r1CombWords) (sym : s.syms brainpoolp224r1Comb.tsym = T)
+    (hd : Region.Disjoint ⟨T, 8 * brainpoolp224r1CombWords.length⟩ ⟨base, 8192⟩)
+    {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv brainpoolp224r1 base s src = k)
+    (hkl : k < 2 ^ (8 * Spec.BrainpoolP224r1.curve.len)) :
+    WP isa (brainpoolp224r1.hGen brainpoolp224r1Comb 2 true src) s (GeneratorPost brainpoolp224r1 base k (G Spec.BrainpoolP224r1.curve) s) := by
+  have eC : brainpoolp224r1.C = Spec.BrainpoolP224r1.curve := rfl
+  have ht' : TableMem s T (tableWords brainpoolp224r1Comb brainpoolp224r1.C hcomb) := by
+    rw [eC, comb_words_eq]; exact ht
+  have hd' : Region.Disjoint ⟨T, 8 * (tableWords brainpoolp224r1Comb brainpoolp224r1.C hcomb).length⟩ ⟨base, 8192⟩ := by
+    rw [eC, comb_words_eq]; exact hd
+  exact hGen_ok brainpoolp224r1_ok (by decide) (comb_config hC) hC rfl rfl rfl rfl (by decide) comb_writes_cover
+    (by decide) (by decide) (by decide) hw ht' sym hd' F'.zero F'.ap F'.b3p hsrc1 hsrc2 hk F'.mn
+    (fun _ => Nat.lt_of_lt_of_le hkl (by decide))
+    (.inl (by simp only [↓reduceIte]; exact Nat.mod_lt _ (by decide)))
 
 /-- The comb as the generator of the stages after the setup and the
 tables, from the table's words at `T`, apart from the working space. -/
 theorem comb_generator_ok (hC : Law Spec.BrainpoolP224r1.curve) {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64}
     {s : State} (S : St₁ brainpoolp224r1 A s₀ base F s) {T : Addr} (ht : TableMem s T brainpoolp224r1CombWords)
     (sym : s.syms brainpoolp224r1Comb.tsym = T) (hd : Region.Disjoint ⟨T, 8 * brainpoolp224r1CombWords.length⟩ ⟨base, 8192⟩) :
-    WP isa mulGeneratorBrainpoolP224r1 s (GeneratorPost brainpoolp224r1 base (kv brainpoolp224r1 A s₀) (G Spec.BrainpoolP224r1.curve) s) := by
-  have F' := S.fixed
-  have ht' : TableMem s T (tableWords brainpoolp224r1Comb Spec.BrainpoolP224r1.curve comb7x32) := by
-    rw [comb_words_eq]; exact ht
-  have hd' : Region.Disjoint ⟨T, 8 * (tableWords brainpoolp224r1Comb Spec.BrainpoolP224r1.curve comb7x32).length⟩ ⟨base, 8192⟩ := by
-    rw [comb_words_eq]; exact hd
-  refine WP.mono (comb_ok brainpoolp224r1Comb (comb_config hC) hC brainpoolp224r1_ok.onG S.ws ht' sym hd'
-    (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (ofBytes_bytesAt_lt _ _ _)) F'.zero
-    (fun i hi => S.t₀ i (Nat.lt_of_lt_of_le hi (by decide))) F'.ap F'.b3p)
-    fun t ⟨keep, unch, lt, rep⟩ => ⟨keep, unch.cover comb_writes_cover, lt, rep⟩
+    WP isa mulGeneratorBrainpoolP224r1 s (GeneratorPost brainpoolp224r1 base (kv brainpoolp224r1 A s₀) (G Spec.BrainpoolP224r1.curve) s) :=
+  comb_gen_ok hC S.ws S.fixed ht sym hd (by decide) (by decide) S.k
+    (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (ofBytes_bytesAt_lt _ _ _))
 
 /-- The memory of the witnesses with the table: the table at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the

@@ -71,11 +71,12 @@ def bRegsF (n : Nat) : List Reg :=
     else [.x4, .x5, .x16, .x17, .x6, .x24, .x25, .x26, .x27]).take n
 
 /-- The registers for the modulus's distinct words, free once the rounds are
-done. -/
-def mPool (n : Nat) : List Reg := if n ≤ 6 then [.x23, .x24, .x25, .x26] else [.x26, .x27, .x28]
+done: for nine words, `x19` among them, the pointer to `[a]` (`raF`), which the rounds no longer need. -/
+def mPool (n : Nat) : List Reg := if n ≤ 6 then [.x23, .x24, .x25, .x26] else [.x26, .x27, .x19]
 
-/-- The pointer to `[a]`. -/
-def raF (n : Nat) : Reg := if n ≤ 6 then .x27 else .x28
+/-- The pointer to `[a]`: `x19` for nine words, saved like the callee-saved registers (not `x28`, the goroutine's
+register under Go's ABI). -/
+def raF (n : Nat) : Reg := if n ≤ 6 then .x27 else .x19
 
 /-- The pointer to `[o]`: `x19` (not `x28`, the goroutine's register under
 Go's ABI), or `x30` for nine words, saved like the callee-saved registers, for
@@ -206,7 +207,7 @@ product writes. -/
 /-- The pointers to `[a]`, `[b]` and `[o]`. -/
 def raG : Reg := .x26
 def rbG : Reg := .x27
-def roG : Reg := .x28
+def roG : Reg := .x19
 
 /-- Whether the function's products take the general form: neither P-384's
 sparse `p` nor a friendly modulus. -/

@@ -118,7 +118,7 @@ open VG.Impl.Ecdsa.Verify.PPC64LE (U V UX UY UZ RM')
 theorem pointsP384_eq : pointsP384 =
     .seq (bits (p384.sl U) (bitsAt p384.n 0) (8 * p384.n)) (.seq
       (.block (VG.Impl.Mont.PPC64LE.setConst p384.n (p384.sl EM) (p384.mont p384.C.b)))
-      (.seq mulGeneratorP384 (.seq (.block (Cfg.save p384)) (.seq (bits (p384.sl V) (bitsAt p384.n 0) (8 * p384.n))
+      (.seq mulGeneratorVP384 (.seq (.block (Cfg.save p384)) (.seq (bits (p384.sl V) (bitsAt p384.n 0) (8 * p384.n))
         (.seq (p384.winCall (Window.Cfg.mul p384 PX PY EM)) (Cfg.sum p384)))))) := rfl
 
 set_option exponentiation.threshold 512 in
@@ -128,19 +128,11 @@ theorem combPts_ok (hC : Law Spec.P384.curve) {s₀ : State} {T : Addr}
     (hd : Region.Disjoint ⟨T, 8 * p384CombWords.length⟩ ⟨s₀.gpr .r6, 8192⟩) :
     PtsOk p384 s₀ pointsP384 := by
   rw [pointsP384_eq]
-  refine CombWin.kit_pts_ok Window.P384.kit (by decide) (Or.inl ⟨rfl, rfl⟩) (by decide) hC
-    fun {s k} K sy hk bits => ?_
+  refine CombWin.kit_pts_okU Window.P384.kit (by decide) (Or.inl ⟨rfl, rfl⟩) (by decide) hC
+    fun {s k} K sy hk _ hu => ?_
   obtain ht₂ : TableMem s T p384CombWords :=
     ht.unch (by rw [K.rk.rd, K.rk.wr]) K.whole (by decide) hd
-  obtain ht' : TableMem s T (TComb.tableWords p384Comb Spec.P384.curve VG.Impl.P384.p384Comb7) := by
-    rw [Proof.P384.PPC64LE.comb_words_eq]; exact ht₂
-  obtain hd' : Region.Disjoint ⟨T, 8 * (TComb.tableWords p384Comb Spec.P384.curve VG.Impl.P384.p384Comb7).length⟩
-      ⟨s₀.gpr .r6, 8192⟩ := by
-    rw [Proof.P384.PPC64LE.comb_words_eq]; exact hd
-  exact WP.mono (TComb.comb_ok p384Comb (Proof.P384.PPC64LE.comb_config hC) hC
-    p384_ok.onG K.ws ht' (by rw [sy, sym]) hd'
-    hk K.fixed.zero (fun i hi => bits i hi) K.fixed.ap K.fixed.b3p)
-    fun s₃ ⟨k₃, U₃, L₃, R₃⟩ => ⟨k₃, U₃.cover Proof.P384.PPC64LE.comb_writes_cover, L₃, R₃⟩
+  exact Proof.P384.PPC64LE.comb_gen_ok hC K.ws K.fixed ht₂ (by rw [sy, sym]) hd (by decide) (by decide) hu hk
 
 
 /-- The tables of constants the verification reads: the comb's, and the
@@ -244,7 +236,7 @@ def vSatC : State where
   lr := satState.lr
   sp := satState.sp
   mem := vSatMem2
-  rd := satState.rd ++ [⟨0x100000, 8 * 42240⟩, ⟨0x200000, 8 * (17 * 6)⟩]
+  rd := satState.rd ++ [⟨0x100000, 8 * 21504⟩, ⟨0x200000, 8 * (17 * 6)⟩]
   wr := satState.wr
   syms := vSyms
 
@@ -291,7 +283,7 @@ theorem verify_verified (hL : Weierstrass.Law Spec.P384.curve) :
 /-- A state satisfying `verifyHashContract`'s precondition with the tables, with an empty hash. -/
 def hSatC : State :=
   let h := Hash.hashSatState 48
-  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 42240⟩, ⟨0x200000, 8 * (17 * 6)⟩], syms := vSyms }
+  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 21504⟩, ⟨0x200000, 8 * (17 * 6)⟩], syms := vSyms }
 
 theorem verifyHash_sat :
     ∃ s, (Spec.Ecdsa.P384.inst.verifyHashContract (PPC64LE.abi.withConsts vK) 112).pre s := by

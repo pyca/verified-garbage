@@ -165,7 +165,7 @@ elab "native_taint_decide_sum " "[" ls:ident,* "]" : tactic => withMainContext d
     | throwError "native_taint_decide_sum: the goal is not `∃ h, (Taint.check A τ c h).isSome = true`"
   let args := chk.getAppArgs
   let (M, A, τ, c) := (args[0]!, args[1]!, args[2]!, args[3]!)
-  let names ← ls.getElems.mapM fun l => realizeGlobalConstNoOverloadWithInfo l
+  let names ← expandNames (← ls.getElems.mapM fun l => realizeGlobalConstNoOverloadWithInfo l)
   let (S, hS) ← summaries M A names
   let hint ← match ← frameCopy? A with
     | some (srcT, natT, prov) =>

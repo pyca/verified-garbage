@@ -118,7 +118,7 @@ open VG.Impl.Ecdsa.Verify.PPC64LE (U V UX UY UZ RM')
 theorem pointsP224_eq : pointsP224 =
     .seq (bits (p224.sl U) (bitsAt p224.n 0) (8 * p224.n)) (.seq
       (.block (VG.Impl.Mont.PPC64LE.setConst p224.n (p224.sl EM) (p224.mont p224.C.b)))
-      (.seq mulGeneratorP224 (.seq (.block (Cfg.save p224)) (.seq (bits (p224.sl V) (bitsAt p224.n 0) (8 * p224.n))
+      (.seq mulGeneratorVP224 (.seq (.block (Cfg.save p224)) (.seq (bits (p224.sl V) (bitsAt p224.n 0) (8 * p224.n))
         (.seq (p224.winCall (Window.Cfg.mul p224 PX PY EM)) (Cfg.sum p224)))))) := rfl
 
 /-- `[u]G + [v]Q` by the comb and windows, with the comb's table at `T`. -/
@@ -127,21 +127,11 @@ theorem combPts_ok (hC : Law Spec.P224.curve) {s₀ : State} {T : Addr}
     (hd : Region.Disjoint ⟨T, 8 * p224CombWords.length⟩ ⟨s₀.gpr .r6, 8192⟩) :
     PtsOk p224 s₀ pointsP224 := by
   rw [pointsP224_eq]
-  refine CombWin.kit_pts_ok Window.P224.kit (by decide) (Or.inl ⟨rfl, rfl⟩) (by decide) hC
-    fun {s k} K sy hk bits => ?_
+  refine CombWin.kit_pts_okU Window.P224.kit (by decide) (Or.inl ⟨rfl, rfl⟩) (by decide) hC
+    fun {s k} K sy hk _ hu => ?_
   obtain ht₂ : TableMem s T p224CombWords :=
     ht.unch (by rw [K.rk.rd, K.rk.wr]) K.whole (by decide) hd
-  obtain ht' : TableMem s T (TComb.tableWords p224Comb Spec.P224.curve VG.Impl.P224.p224Comb7x32) := by
-    rw [Proof.P224.PPC64LE.comb_words_eq]; exact ht₂
-  obtain hd' : Region.Disjoint ⟨T, 8 * (TComb.tableWords p224Comb Spec.P224.curve VG.Impl.P224.p224Comb7x32).length⟩
-      ⟨s₀.gpr .r6, 8192⟩ := by
-    rw [Proof.P224.PPC64LE.comb_words_eq]; exact hd
-  exact WP.mono (TComb.comb_ok p224Comb (Proof.P224.PPC64LE.comb_config hC) hC
-    p224_ok.onG K.ws ht' (by rw [sy, sym]) hd'
-    hk K.fixed.zero (fun i hi => bits i (by
-      have : i < 8 * Spec.P224.curve.len := hi
-      exact Nat.lt_of_lt_of_le this (by decide))) K.fixed.ap K.fixed.b3p)
-    fun s₃ ⟨k₃, U₃, L₃, R₃⟩ => ⟨k₃, U₃.cover Proof.P224.PPC64LE.comb_writes_cover, L₃, R₃⟩
+  exact Proof.P224.PPC64LE.comb_gen_ok hC K.ws K.fixed ht₂ (by rw [sy, sym]) hd (by decide) (by decide) hu hk
 
 
 /-- The tables of constants the verification reads: the comb's, and the
@@ -245,7 +235,7 @@ def vSatC : State where
   lr := satState.lr
   sp := satState.sp
   mem := vSatMem2
-  rd := satState.rd ++ [⟨0x100000, 8 * 16384⟩, ⟨0x200000, 8 * (17 * 4)⟩]
+  rd := satState.rd ++ [⟨0x100000, 8 * 8192⟩, ⟨0x200000, 8 * (17 * 4)⟩]
   wr := satState.wr
   syms := vSyms
 
@@ -292,7 +282,7 @@ theorem verify_verified (hL : Weierstrass.Law Spec.P224.curve) :
 /-- A state satisfying `verifyHashContract`'s precondition with the tables, with an empty hash. -/
 def hSatC : State :=
   let h := Hash.hashSatState 28
-  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 16384⟩, ⟨0x200000, 8 * (17 * 4)⟩], syms := vSyms }
+  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 8192⟩, ⟨0x200000, 8 * (17 * 4)⟩], syms := vSyms }
 
 theorem verifyHash_sat :
     ∃ s, (Spec.Ecdsa.P224.inst.verifyHashContract (PPC64LE.abi.withConsts vK) 112).pre s := by
