@@ -575,6 +575,42 @@ ldr r4, [r12, #440]
 str r4, [r12, #3352]
 ldr r4, [r12, #444]
 str r4, [r12, #3356]
+movw r4, #11724
+movt r4, #40257
+str r4, [r12, #3312]
+movw r4, #34929
+movt r4, #2065
+str r4, [r12, #3316]
+movw r4, #13036
+movt r4, #31308
+str r4, [r12, #3320]
+movw r4, #44504
+movt r4, #63273
+str r4, [r12, #3324]
+movw r4, #558
+movt r4, #6432
+str r4, [r12, #3328]
+movw r4, #8347
+movt r4, #30706
+str r4, [r12, #3332]
+movw r4, #35554
+movt r4, #38035
+str r4, [r12, #3336]
+movw r4, #19438
+movt r4, #58167
+str r4, [r12, #3340]
+movw r4, #8340
+movt r4, #7938
+str r4, [r12, #3344]
+movw r4, #8692
+movt r4, #46635
+str r4, [r12, #3348]
+movw r4, #49145
+movt r4, #24655
+str r4, [r12, #3352]
+movw r4, #4427
+movt r4, #52488
+str r4, [r12, #3356]
 mov r11, #4194304
 add r11, r11, #28
 25:
@@ -1193,7 +1229,7 @@ ldr r4, [r12, #876]
 str r4, [r12, #3116]
 mov r10, lr
 mov r0, r12
-bl {vg_p384_point_add}
+bl {vg_p384_point_a3_add_affine}
 mov lr, r10
 ldr r4, [r12, #2832]
 str r4, [r12, #736]
@@ -1493,7 +1529,7 @@ ldr r4, [r12, #876]
 str r4, [r12, #3116]
 mov r10, lr
 mov r0, r12
-bl {vg_p384_point_add}
+bl {vg_p384_point_a3_add}
 mov lr, r10
 ldr r4, [r12, #2832]
 str r4, [r12, #736]
@@ -2074,7 +2110,8 @@ mov r12, #0
 cmp r2, r2
 bx lr",
         vg_p384_sub_mod_p = sym super::ec_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,
-        vg_p384_point_add = sym super::ec_p384::vg_p384_point_add::vg_p384_point_add,
+        vg_p384_point_a3_add_affine = sym super::ec_p384::vg_p384_point_a3_add_affine::vg_p384_point_a3_add_affine,
+        vg_p384_point_a3_add = sym super::ec_p384::vg_p384_point_a3_add::vg_p384_point_a3_add,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         VG_P384_FRAME_CONSTS = sym super::consts::VG_P384_FRAME_CONSTS,
         VG_P384_HCOMB = sym super::consts::VG_P384_HCOMB,
@@ -2658,6 +2695,42 @@ str r4, [r12, #3348]
 ldr r4, [r12, #440]
 str r4, [r12, #3352]
 ldr r4, [r12, #444]
+str r4, [r12, #3356]
+movw r4, #11724
+movt r4, #40257
+str r4, [r12, #3312]
+movw r4, #34929
+movt r4, #2065
+str r4, [r12, #3316]
+movw r4, #13036
+movt r4, #31308
+str r4, [r12, #3320]
+movw r4, #44504
+movt r4, #63273
+str r4, [r12, #3324]
+movw r4, #558
+movt r4, #6432
+str r4, [r12, #3328]
+movw r4, #8347
+movt r4, #30706
+str r4, [r12, #3332]
+movw r4, #35554
+movt r4, #38035
+str r4, [r12, #3336]
+movw r4, #19438
+movt r4, #58167
+str r4, [r12, #3340]
+movw r4, #8340
+movt r4, #7938
+str r4, [r12, #3344]
+movw r4, #8692
+movt r4, #46635
+str r4, [r12, #3348]
+movw r4, #49145
+movt r4, #24655
+str r4, [r12, #3352]
+movw r4, #4427
+movt r4, #52488
 str r4, [r12, #3356]
 mov r11, #4194304
 add r11, r11, #28
@@ -3277,7 +3350,7 @@ ldr r4, [r12, #876]
 str r4, [r12, #3116]
 mov r10, lr
 mov r0, r12
-bl {vg_p384_point_add_umaal}
+bl {vg_p384_point_a3_add_affine_umaal}
 mov lr, r10
 ldr r4, [r12, #2832]
 str r4, [r12, #736]
@@ -3577,7 +3650,7 @@ ldr r4, [r12, #876]
 str r4, [r12, #3116]
 mov r10, lr
 mov r0, r12
-bl {vg_p384_point_add_umaal}
+bl {vg_p384_point_a3_add_umaal}
 mov lr, r10
 ldr r4, [r12, #2832]
 str r4, [r12, #736]
@@ -4158,7 +4231,8 @@ mov r12, #0
 cmp r2, r2
 bx lr",
         vg_p384_sub_mod_p_umaal = sym super::ec_p384::vg_p384_sub_mod_p_umaal::vg_p384_sub_mod_p_umaal,
-        vg_p384_point_add_umaal = sym super::ec_p384::vg_p384_point_add_umaal::vg_p384_point_add_umaal,
+        vg_p384_point_a3_add_affine_umaal = sym super::ec_p384::vg_p384_point_a3_add_affine_umaal::vg_p384_point_a3_add_affine_umaal,
+        vg_p384_point_a3_add_umaal = sym super::ec_p384::vg_p384_point_a3_add_umaal::vg_p384_point_a3_add_umaal,
         vg_p384_mul_mod_p_umaal = sym super::ec_p384::vg_p384_mul_mod_p_umaal::vg_p384_mul_mod_p_umaal,
         VG_P384_FRAME_CONSTS = sym super::consts::VG_P384_FRAME_CONSTS,
         VG_P384_HCOMB = sym super::consts::VG_P384_HCOMB,
@@ -4182,12 +4256,20 @@ pub(crate) mod vg_p384_mul_mod_p;
 pub(crate) mod vg_p384_mul_mod_p_umaal;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_point_add.rs"]
-pub(crate) mod vg_p384_point_add;
+#[path = "internal/vg_p384_point_a3_add.rs"]
+pub(crate) mod vg_p384_point_a3_add;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_point_add_umaal.rs"]
-pub(crate) mod vg_p384_point_add_umaal;
+#[path = "internal/vg_p384_point_a3_add_affine.rs"]
+pub(crate) mod vg_p384_point_a3_add_affine;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_point_a3_add_affine_umaal.rs"]
+pub(crate) mod vg_p384_point_a3_add_affine_umaal;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_point_a3_add_umaal.rs"]
+pub(crate) mod vg_p384_point_a3_add_umaal;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_sub_mod_p.rs"]

@@ -1331,6 +1331,24 @@ ldr r4, [r12, #248]
 str r4, [r12, #3688]
 ldr r4, [r12, #252]
 str r4, [r12, #3692]
+movw r4, #15000
+movt r4, #42723
+str r4, [r12, #3672]
+movw r4, #58374
+movt r4, #25305
+str r4, [r12, #3676]
+movw r4, #27362
+movt r4, #6407
+str r4, [r12, #3680]
+movw r4, #52658
+movt r4, #29313
+str r4, [r12, #3684]
+movw r4, #45361
+movt r4, #22464
+str r4, [r12, #3688]
+movw r4, #61125
+movt r4, #29640
+str r4, [r12, #3692]
 mov r11, #4194304
 add r11, r11, #14
 210:
@@ -1679,7 +1697,7 @@ ldr r4, [r12, #468]
 str r4, [r12, #3572]
 mov r10, lr
 mov r0, r12
-bl {vg_p192_point_add}
+bl {vg_p192_point_a3_add_affine}
 mov lr, r10
 ldr r4, [r12, #3432]
 str r4, [r12, #400]
@@ -1835,7 +1853,7 @@ ldr r4, [r12, #468]
 str r4, [r12, #3572]
 mov r10, lr
 mov r0, r12
-bl {vg_p192_point_add}
+bl {vg_p192_point_a3_add}
 mov lr, r10
 ldr r4, [r12, #3432]
 str r4, [r12, #400]
@@ -2506,7 +2524,8 @@ bx lr",
         vg_p192_add_mod_p = sym super::ec_p192::vg_p192_add_mod_p::vg_p192_add_mod_p,
         vg_p192_sub_mod_p = sym super::ec_p192::vg_p192_sub_mod_p::vg_p192_sub_mod_p,
         vg_p192_mul_mod_n = sym super::ecdsa_p192::vg_p192_mul_mod_n::vg_p192_mul_mod_n,
-        vg_p192_point_add = sym super::ec_p192::vg_p192_point_add::vg_p192_point_add,
+        vg_p192_point_a3_add_affine = sym super::ec_p192::vg_p192_point_a3_add_affine::vg_p192_point_a3_add_affine,
+        vg_p192_point_a3_add = sym super::ec_p192::vg_p192_point_a3_add::vg_p192_point_a3_add,
         vg_p192_mul_public = sym super::ecdsa_p192::vg_p192_mul_public::vg_p192_mul_public,
         vg_p192_sub_mod_n = sym super::ecdsa_p192::vg_p192_sub_mod_n::vg_p192_sub_mod_n,
         VG_P192_FRAME_CONSTS = sym super::consts::VG_P192_FRAME_CONSTS,
@@ -3848,6 +3867,24 @@ ldr r4, [r12, #248]
 str r4, [r12, #3688]
 ldr r4, [r12, #252]
 str r4, [r12, #3692]
+movw r4, #15000
+movt r4, #42723
+str r4, [r12, #3672]
+movw r4, #58374
+movt r4, #25305
+str r4, [r12, #3676]
+movw r4, #27362
+movt r4, #6407
+str r4, [r12, #3680]
+movw r4, #52658
+movt r4, #29313
+str r4, [r12, #3684]
+movw r4, #45361
+movt r4, #22464
+str r4, [r12, #3688]
+movw r4, #61125
+movt r4, #29640
+str r4, [r12, #3692]
 mov r11, #4194304
 add r11, r11, #14
 210:
@@ -4196,7 +4233,7 @@ ldr r4, [r12, #468]
 str r4, [r12, #3572]
 mov r10, lr
 mov r0, r12
-bl {vg_p192_point_add_umaal}
+bl {vg_p192_point_a3_add_affine_umaal}
 mov lr, r10
 ldr r4, [r12, #3432]
 str r4, [r12, #400]
@@ -4352,7 +4389,7 @@ ldr r4, [r12, #468]
 str r4, [r12, #3572]
 mov r10, lr
 mov r0, r12
-bl {vg_p192_point_add_umaal}
+bl {vg_p192_point_a3_add_umaal}
 mov lr, r10
 ldr r4, [r12, #3432]
 str r4, [r12, #400]
@@ -5023,7 +5060,8 @@ bx lr",
         vg_p192_add_mod_p_umaal = sym super::ec_p192::vg_p192_add_mod_p_umaal::vg_p192_add_mod_p_umaal,
         vg_p192_sub_mod_p_umaal = sym super::ec_p192::vg_p192_sub_mod_p_umaal::vg_p192_sub_mod_p_umaal,
         vg_p192_mul_mod_n_umaal = sym super::ecdsa_p192::vg_p192_mul_mod_n_umaal::vg_p192_mul_mod_n_umaal,
-        vg_p192_point_add_umaal = sym super::ec_p192::vg_p192_point_add_umaal::vg_p192_point_add_umaal,
+        vg_p192_point_a3_add_affine_umaal = sym super::ec_p192::vg_p192_point_a3_add_affine_umaal::vg_p192_point_a3_add_affine_umaal,
+        vg_p192_point_a3_add_umaal = sym super::ec_p192::vg_p192_point_a3_add_umaal::vg_p192_point_a3_add_umaal,
         vg_p192_mul_public_umaal = sym super::ecdsa_p192::vg_p192_mul_public_umaal::vg_p192_mul_public_umaal,
         vg_p192_sub_mod_n_umaal = sym super::ecdsa_p192::vg_p192_sub_mod_n_umaal::vg_p192_sub_mod_n_umaal,
         VG_P192_FRAME_CONSTS = sym super::consts::VG_P192_FRAME_CONSTS,

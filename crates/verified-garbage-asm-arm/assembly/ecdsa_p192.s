@@ -1315,6 +1315,24 @@ vg_ecdsa_p192_verify:
 	str r4, [r12, #3688]
 	ldr r4, [r12, #252]
 	str r4, [r12, #3692]
+	movw r4, #15000
+	movt r4, #42723
+	str r4, [r12, #3672]
+	movw r4, #58374
+	movt r4, #25305
+	str r4, [r12, #3676]
+	movw r4, #27362
+	movt r4, #6407
+	str r4, [r12, #3680]
+	movw r4, #52658
+	movt r4, #29313
+	str r4, [r12, #3684]
+	movw r4, #45361
+	movt r4, #22464
+	str r4, [r12, #3688]
+	movw r4, #61125
+	movt r4, #29640
+	str r4, [r12, #3692]
 	mov r11, #4194304
 	add r11, r11, #14
 210:
@@ -1663,7 +1681,7 @@ vg_ecdsa_p192_verify:
 	str r4, [r12, #3572]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p192_point_add}
+	bl {vg_p192_point_a3_add_affine}
 	mov lr, r10
 	ldr r4, [r12, #3432]
 	str r4, [r12, #400]
@@ -1819,7 +1837,7 @@ vg_ecdsa_p192_verify:
 	str r4, [r12, #3572]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p192_point_add}
+	bl {vg_p192_point_a3_add}
 	mov lr, r10
 	ldr r4, [r12, #3432]
 	str r4, [r12, #400]
@@ -3798,6 +3816,24 @@ vg_ecdsa_p192_verify_umaal:
 	str r4, [r12, #3688]
 	ldr r4, [r12, #252]
 	str r4, [r12, #3692]
+	movw r4, #15000
+	movt r4, #42723
+	str r4, [r12, #3672]
+	movw r4, #58374
+	movt r4, #25305
+	str r4, [r12, #3676]
+	movw r4, #27362
+	movt r4, #6407
+	str r4, [r12, #3680]
+	movw r4, #52658
+	movt r4, #29313
+	str r4, [r12, #3684]
+	movw r4, #45361
+	movt r4, #22464
+	str r4, [r12, #3688]
+	movw r4, #61125
+	movt r4, #29640
+	str r4, [r12, #3692]
 	mov r11, #4194304
 	add r11, r11, #14
 210:
@@ -4146,7 +4182,7 @@ vg_ecdsa_p192_verify_umaal:
 	str r4, [r12, #3572]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p192_point_add_umaal}
+	bl {vg_p192_point_a3_add_affine_umaal}
 	mov lr, r10
 	ldr r4, [r12, #3432]
 	str r4, [r12, #400]
@@ -4302,7 +4338,7 @@ vg_ecdsa_p192_verify_umaal:
 	str r4, [r12, #3572]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p192_point_add_umaal}
+	bl {vg_p192_point_a3_add_umaal}
 	mov lr, r10
 	ldr r4, [r12, #3432]
 	str r4, [r12, #400]

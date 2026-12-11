@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.Arm
 public import VerifiedGarbage.Impl.Weierstrass.Arm.TCombH
+public import VerifiedGarbage.Impl.Weierstrass.CombForm
 
 /-!
 # `[k]G` by Hamburg's signed comb, from a slot, on 32-bit ARM
@@ -65,10 +66,13 @@ def hPrep (N : Nat) (red : Bool) (src : Nat) : Prog isa :=
   .seq (.block (if red then c.hRed src ++ c.hSum N TX else c.hSum N src))
     (bits (c.sl ACC) (c.sl DX) (8 * (c.n + 1)))
 
+/-- The formulas of the comb's additions, by the curve's `a`. -/
+def hForm : CombForm := CombForm.ofA c.C.p c.C.a
+
 /-- `R = [k]G` by the comb `K` of `s` rounds and `N = w s J` bits, from `k`
 at `src`. -/
 def hGen (K : TCombCfg) (s : Nat) (red : Bool) (src : Nat) : Prog isa :=
-  .seq (c.hPrep (K.w * s * K.J) red src) (K.combH (c.sl DX) s)
+  .seq (c.hPrep (K.w * s * K.J) red src) (K.combH (c.sl DX) s c.hForm (c.mont c.C.b))
 
 end Cfg
 

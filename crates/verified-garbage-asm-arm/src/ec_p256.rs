@@ -447,6 +447,30 @@ ldr r4, [r12, #312]
 str r4, [r12, #3576]
 ldr r4, [r12, #316]
 str r4, [r12, #3580]
+movw r4, #48607
+movt r4, #10692
+str r4, [r12, #3552]
+movw r4, #57186
+movt r4, #55452
+str r4, [r12, #3556]
+movw r4, #12432
+movt r4, #30852
+str r4, [r12, #3560]
+movw r4, #1485
+movt r4, #44272
+str r4, [r12, #3564]
+movw r4, #11990
+movt r4, #63265
+str r4, [r12, #3568]
+movw r4, #8363
+movt r4, #58786
+str r4, [r12, #3572]
+movw r4, #18484
+movt r4, #1159
+str r4, [r12, #3576]
+movw r4, #1565
+movt r4, #56368
+str r4, [r12, #3580]
 mov r11, #4194304
 add r11, r11, #19
 25:
@@ -885,7 +909,7 @@ ldr r4, [r12, #604]
 str r4, [r12, #3420]
 mov r10, lr
 mov r0, r12
-bl {vg_p256_point_add}
+bl {vg_p256_point_a3_add_affine}
 mov lr, r10
 ldr r4, [r12, #3232]
 str r4, [r12, #512]
@@ -1089,7 +1113,7 @@ ldr r4, [r12, #604]
 str r4, [r12, #3420]
 mov r10, lr
 mov r0, r12
-bl {vg_p256_point_add}
+bl {vg_p256_point_a3_add}
 mov lr, r10
 ldr r4, [r12, #3232]
 str r4, [r12, #512]
@@ -1510,7 +1534,8 @@ mov r12, #0
 cmp r2, r2
 bx lr",
         vg_p256_sub_mod_p = sym super::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,
-        vg_p256_point_add = sym super::ec_p256::vg_p256_point_add::vg_p256_point_add,
+        vg_p256_point_a3_add_affine = sym super::ec_p256::vg_p256_point_a3_add_affine::vg_p256_point_a3_add_affine,
+        vg_p256_point_a3_add = sym super::ec_p256::vg_p256_point_a3_add::vg_p256_point_a3_add,
         vg_p256_mul_mod_p = sym super::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
         VG_P256_FRAME_CONSTS = sym super::consts::VG_P256_FRAME_CONSTS,
         VG_P256_HCOMB = sym super::consts::VG_P256_HCOMB,
@@ -1967,6 +1992,30 @@ ldr r4, [r12, #312]
 str r4, [r12, #3576]
 ldr r4, [r12, #316]
 str r4, [r12, #3580]
+movw r4, #48607
+movt r4, #10692
+str r4, [r12, #3552]
+movw r4, #57186
+movt r4, #55452
+str r4, [r12, #3556]
+movw r4, #12432
+movt r4, #30852
+str r4, [r12, #3560]
+movw r4, #1485
+movt r4, #44272
+str r4, [r12, #3564]
+movw r4, #11990
+movt r4, #63265
+str r4, [r12, #3568]
+movw r4, #8363
+movt r4, #58786
+str r4, [r12, #3572]
+movw r4, #18484
+movt r4, #1159
+str r4, [r12, #3576]
+movw r4, #1565
+movt r4, #56368
+str r4, [r12, #3580]
 mov r11, #4194304
 add r11, r11, #19
 25:
@@ -2405,7 +2454,7 @@ ldr r4, [r12, #604]
 str r4, [r12, #3420]
 mov r10, lr
 mov r0, r12
-bl {vg_p256_point_add_umaal}
+bl {vg_p256_point_a3_add_affine_umaal}
 mov lr, r10
 ldr r4, [r12, #3232]
 str r4, [r12, #512]
@@ -2609,7 +2658,7 @@ ldr r4, [r12, #604]
 str r4, [r12, #3420]
 mov r10, lr
 mov r0, r12
-bl {vg_p256_point_add_umaal}
+bl {vg_p256_point_a3_add_umaal}
 mov lr, r10
 ldr r4, [r12, #3232]
 str r4, [r12, #512]
@@ -3030,7 +3079,8 @@ mov r12, #0
 cmp r2, r2
 bx lr",
         vg_p256_sub_mod_p_umaal = sym super::ec_p256::vg_p256_sub_mod_p_umaal::vg_p256_sub_mod_p_umaal,
-        vg_p256_point_add_umaal = sym super::ec_p256::vg_p256_point_add_umaal::vg_p256_point_add_umaal,
+        vg_p256_point_a3_add_affine_umaal = sym super::ec_p256::vg_p256_point_a3_add_affine_umaal::vg_p256_point_a3_add_affine_umaal,
+        vg_p256_point_a3_add_umaal = sym super::ec_p256::vg_p256_point_a3_add_umaal::vg_p256_point_a3_add_umaal,
         vg_p256_mul_mod_p_umaal = sym super::ec_p256::vg_p256_mul_mod_p_umaal::vg_p256_mul_mod_p_umaal,
         VG_P256_FRAME_CONSTS = sym super::consts::VG_P256_FRAME_CONSTS,
         VG_P256_HCOMB = sym super::consts::VG_P256_HCOMB,
@@ -3054,12 +3104,20 @@ pub(crate) mod vg_p256_mul_mod_p;
 pub(crate) mod vg_p256_mul_mod_p_umaal;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p256_point_add.rs"]
-pub(crate) mod vg_p256_point_add;
+#[path = "internal/vg_p256_point_a3_add.rs"]
+pub(crate) mod vg_p256_point_a3_add;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p256_point_add_umaal.rs"]
-pub(crate) mod vg_p256_point_add_umaal;
+#[path = "internal/vg_p256_point_a3_add_affine.rs"]
+pub(crate) mod vg_p256_point_a3_add_affine;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p256_point_a3_add_affine_umaal.rs"]
+pub(crate) mod vg_p256_point_a3_add_affine_umaal;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p256_point_a3_add_umaal.rs"]
+pub(crate) mod vg_p256_point_a3_add_umaal;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p256_sub_mod_p.rs"]

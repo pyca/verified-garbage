@@ -568,6 +568,30 @@ vg_ecdsa_p224_sign_k:
 	str r4, [r12, #3576]
 	ldr r4, [r12, #316]
 	str r4, [r12, #3580]
+	movw r4, #22989
+	movt r4, #25536
+	str r4, [r12, #3552]
+	movw r4, #52726
+	movt r4, #59240
+	str r4, [r12, #3556]
+	movw r4, #4880
+	movt r4, #52464
+	str r4, [r12, #3560]
+	movw r4, #49907
+	movt r4, #4218
+	str r4, [r12, #3564]
+	movw r4, #33105
+	movt r4, #51282
+	str r4, [r12, #3568]
+	movw r4, #47768
+	movt r4, #15822
+	str r4, [r12, #3572]
+	movw r4, #12179
+	movt r4, #32704
+	str r4, [r12, #3576]
+	movw r4, #0
+	movt r4, #0
+	str r4, [r12, #3580]
 	mov r11, #4194304
 	add r11, r11, #16
 25:
@@ -1006,7 +1030,7 @@ vg_ecdsa_p224_sign_k:
 	str r4, [r12, #3420]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p224_point_add}
+	bl {vg_p224_point_a3_add_affine}
 	mov lr, r10
 	ldr r4, [r12, #3232]
 	str r4, [r12, #512]
@@ -1210,7 +1234,7 @@ vg_ecdsa_p224_sign_k:
 	str r4, [r12, #3420]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p224_point_add}
+	bl {vg_p224_point_a3_add}
 	mov lr, r10
 	ldr r4, [r12, #3232]
 	str r4, [r12, #512]

@@ -464,7 +464,8 @@ theorem hGen_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weiers
   have hkk : (if red then k % c.C.n else k) % c.C.n = k % c.C.n := by
     cases red <;> simp only [Bool.false_eq_true, ↓reduceIte, Nat.mod_mod]
   refine WP.mono (combH_ok K h hC hsu hfu htu (by rw [syu]; exact sym) hd (by rw [hz, hL]; exact Fu.zero)
-    (fun q hq => bu q (Nat.lt_of_lt_of_le hq hNn)) (by rw [hL]; exact Fu.ap) (by rw [hL]; exact Fu.b3p))
+    (fun q hq => bu q (Nat.lt_of_lt_of_le hq hNn)) (by rw [hL]; exact Fu.ap) (by rw [hL]; exact Fu.b3p)
+    (bm := c.mont c.C.b) (by rw [hL]; rfl))
     fun t ⟨rk, ut, lt, rep⟩ => ?_
   have UW := ((unch_hPrepWf hn2 ou).trans ut).cover hcover
   have Ft := F.unch h7 hnw ((fixedOk_slWkP h7 (by decide)).append (fixedOk_slW (by decide))) UW

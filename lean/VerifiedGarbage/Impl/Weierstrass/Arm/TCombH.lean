@@ -1,12 +1,13 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.Arm.TComb
+public import VerifiedGarbage.Impl.Weierstrass.CombForm
 
 /-!
 # `[k]G` by Hamburg's signed comb, on 32-bit ARM
 
-The comb of `Impl/Weierstrass/Arm/TComb.lean` (its selection, negation and
-addition by a call of `vg_<curve>_point_add`), over the signs of the bits of
+The comb of `Impl/Weierstrass/Arm/TComb.lean` (its selection and negation),
+over the signs of the bits of
 `B = k + c₀` (`Proof/Weierstrass/Hamburg.lean`), the caller's, at `hb` from
 `r12`: `J` combs of `w` teeth `s` bits apart, in `s` rounds. In round `i`,
 comb `c`'s teeth are the bits `w s c + i + j s` (`j < w`), each a sign `±1`;
@@ -14,8 +15,12 @@ the top tooth is the digit's sign, and the other `w - 1` (complemented for a
 clear top tooth) index the comb's row of `H = 2^(w-1)` entries, which hold
 the points of the top tooth set. `R` is the entry of the last comb of round
 `s - 1`, then the others are added, from the last down (`stepH`), and each
-later round adds its combs' entries to `R` doubled (`dblH`, `R + R` by the
-same addition). One counter, `r11 = c + 2²² i`, holds both the comb and the
+later round adds its combs' entries to `R` doubled (`dblH`, `R + R`). The
+additions are calls of the point function of the curve's `CombForm`
+(`formCall`): an entry, whose `Z` is one, by the mixed addition for `a = -3`
+(`vg_<curve>_point_a3_add_affine`), else, and for the doubling, by
+`vg_<curve>_point_add` (`vg_<curve>_point_a3_add` for `a = -3`, whose `3b`
+slot then holds `b`). One counter, `r11 = c + 2²² i`, holds both the comb and the
 round, so that the code of an entry is in the program once.
 
 The only branches are on counters, and every address is `r12` plus a
@@ -28,11 +33,38 @@ pointers may affect timing.
 namespace VG.Impl.Weierstrass.Arm
 
 open VG.Arm VG.Impl.Weierstrass VG.Impl.Mont.Arm
+
+/-- The point function of the form `f`'s addition, of an affine `Q` if `aff`
+(with `umaal` if `u`). -/
+def formName (S : Impl.Weierstrass.Mont.Modulus) (f : CombForm) (aff u : Bool) : String :=
+  match f, aff with
+  | .m3, true => s!"vg_{S.curve}_point_a3_add_affine{if u then "_umaal" else ""}"
+  | .m3, false => s!"vg_{S.curve}_point_a3_add{if u then "_umaal" else ""}"
+  | .m0, true => Point.ptName S true false u
+  | _, _ => Point.ptName S false false u
+
+/-- A call of it on the working space at `r12`, keeping `lr` in `r10`. -/
+def formCall (S : Impl.Weierstrass.Mont.Modulus) (f : CombForm) (aff u : Bool) : Prog isa :=
+  .seq (.block [.mov .r10 (.reg .lr), .mov .r0 (.reg wb)]) <|
+    .seq (.call (formName S f aff u) (Point.fnOps S false (f.ops aff Point.sId Point.pId Point.qId Point.oId) u))
+      (.block [.mov .lr (.reg .r10)])
 open Point
 
 namespace TCombCfg
 
 variable (K : TCombCfg)
+
+/-- `R = R + Q` by a call of the form `f`'s addition (`Q` affine if `aff`). -/
+def addF (f : CombForm) (aff : Bool) : Prog isa :=
+  .seq (.block (copyPt K.L.M.n K.P K.L.R)) <|
+  .seq (formCall K.F f aff K.u) (.block (copyPt K.L.M.n K.L.R K.O))
+
+/-- The point functions' `3b` slot for the form `f`: `b` (`bm`, in
+Montgomery's form) for `a = -3`, over the `3b` of `ladderSetup`. -/
+def formSetup (f : CombForm) (bm : Nat) : List Instr :=
+  match f with
+  | .m3 => setConst K.L.M.n (Impl.Weierstrass.Point.b3At K.L.M.n) bm
+  | _ => []
 
 /-- The counter `r11` of comb `c` of round `i`: `c + 2²² i`. The table's
 row of comb `r11` is at `16 n H r11`, which is `16 n H c` modulo `2³²` (the
@@ -83,29 +115,30 @@ def hlast : List Instr := [.dp .and .r4 .r11 (.imm 255), .cmp .r4 (.imm 0)]
 
 /-- The next comb `c` of round `i`, from `r11 = c + 1 + 2²² i`: `r11 -= 1`, its
 signed entry to `R` if it is the first, else added to `R`, and `Z` for `c = 0`. -/
-def stepH (hb s : Nat) : Prog isa :=
+def stepH (hb s : Nat) (f : CombForm) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (K.hentry hb s) <| .seq (.block (K.hfirst s)) <|
-  .seq (.ite .eq (.block (copyPt K.L.M.n K.L.R K.Q)) K.add) (.block hlast)
+  .seq (.ite .eq (.block (copyPt K.L.M.n K.L.R K.Q)) (K.addF f true)) (.block hlast)
 
 /-- `R = 2 R`: `Q = R`, then `R = R + Q`. -/
-def dblH : Prog isa := .seq (.block (copyPt K.L.M.n K.Q K.L.R)) K.add
+def dblH (f : CombForm) : Prog isa := .seq (.block (copyPt K.L.M.n K.Q K.L.R)) (K.addF f false)
 
 /-- Round `i`, from `r11 = J + 2²² i`: its combs from the last down (`stepH`),
 then, but for round `0`, `R = 2 R` and `r11 = J + 2²² (i - 1)`, with `Z` for
 round `0`. -/
-def roundH (hb s : Nat) : Prog isa :=
-  .seq (.loop (K.stepH hb s) .ne) <| .seq (.block [testCounter]) <|
-  .ite .eq (.block []) <| .seq K.dblH <|
+def roundH (hb s : Nat) (f : CombForm) : Prog isa :=
+  .seq (.loop (K.stepH hb s f) .ne) <| .seq (.block [testCounter]) <|
+  .ite .eq (.block []) <| .seq (K.dblH f) <|
   .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J)),
     testCounter]
 
-/-- Hamburg's signed comb: `a` and `3b` to the point functions' slots, then the
+/-- Hamburg's signed comb by the form `f`: `a` and `3b` (`b`, `bm`, for
+`a = -3`) to the point functions' slots, then the
 rounds `s - 1` down to `0` (`roundH`), from `r11 = J + 2²² (s - 1)`: `R` the
 entry of comb `J - 1` of round `s - 1`, then the others added. The code of an
 entry is in the program once. -/
-def combH (hb s : Nat) : Prog isa :=
-  .seq (.block (ladderSetup K.L ++ [.mov .r11 (.imm (BitVec.ofNat 32 (4194304 * (s - 1)))),
-    .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))])) (.loop (K.roundH hb s) .ne)
+def combH (hb s : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
+  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 (4194304 * (s - 1)))),
+    .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))])) (.loop (K.roundH hb s f) .ne)
 
 end TCombCfg
 

@@ -567,6 +567,42 @@ ldr r4, [r12, #440]
 str r4, [r12, #3352]
 ldr r4, [r12, #444]
 str r4, [r12, #3356]
+movw r4, #11724
+movt r4, #40257
+str r4, [r12, #3312]
+movw r4, #34929
+movt r4, #2065
+str r4, [r12, #3316]
+movw r4, #13036
+movt r4, #31308
+str r4, [r12, #3320]
+movw r4, #44504
+movt r4, #63273
+str r4, [r12, #3324]
+movw r4, #558
+movt r4, #6432
+str r4, [r12, #3328]
+movw r4, #8347
+movt r4, #30706
+str r4, [r12, #3332]
+movw r4, #35554
+movt r4, #38035
+str r4, [r12, #3336]
+movw r4, #19438
+movt r4, #58167
+str r4, [r12, #3340]
+movw r4, #8340
+movt r4, #7938
+str r4, [r12, #3344]
+movw r4, #8692
+movt r4, #46635
+str r4, [r12, #3348]
+movw r4, #49145
+movt r4, #24655
+str r4, [r12, #3352]
+movw r4, #4427
+movt r4, #52488
+str r4, [r12, #3356]
 mov r11, #4194304
 add r11, r11, #28
 25:
@@ -1185,7 +1221,7 @@ ldr r4, [r12, #876]
 str r4, [r12, #3116]
 mov r10, lr
 mov r0, r12
-bl {vg_p384_point_add_umaal}
+bl {vg_p384_point_a3_add_affine_umaal}
 mov lr, r10
 ldr r4, [r12, #2832]
 str r4, [r12, #736]
@@ -1485,7 +1521,7 @@ ldr r4, [r12, #876]
 str r4, [r12, #3116]
 mov r10, lr
 mov r0, r12
-bl {vg_p384_point_add_umaal}
+bl {vg_p384_point_a3_add_umaal}
 mov lr, r10
 ldr r4, [r12, #2832]
 str r4, [r12, #736]
@@ -2464,7 +2500,8 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 bx lr",
         vg_p384_sub_mod_p_umaal = sym crate::ec_p384::vg_p384_sub_mod_p_umaal::vg_p384_sub_mod_p_umaal,
-        vg_p384_point_add_umaal = sym crate::ec_p384::vg_p384_point_add_umaal::vg_p384_point_add_umaal,
+        vg_p384_point_a3_add_affine_umaal = sym crate::ec_p384::vg_p384_point_a3_add_affine_umaal::vg_p384_point_a3_add_affine_umaal,
+        vg_p384_point_a3_add_umaal = sym crate::ec_p384::vg_p384_point_a3_add_umaal::vg_p384_point_a3_add_umaal,
         vg_p384_mul_mod_p_umaal = sym crate::ec_p384::vg_p384_mul_mod_p_umaal::vg_p384_mul_mod_p_umaal,
         vg_p384_add_mod_n_umaal = sym crate::ecdsa_p384::vg_p384_add_mod_n_umaal::vg_p384_add_mod_n_umaal,
         vg_p384_mul_mod_n_umaal = sym crate::ecdsa_p384::vg_p384_mul_mod_n_umaal::vg_p384_mul_mod_n_umaal,

@@ -432,6 +432,30 @@ vg_ec_p256_public_key:
 	str r4, [r12, #3576]
 	ldr r4, [r12, #316]
 	str r4, [r12, #3580]
+	movw r4, #48607
+	movt r4, #10692
+	str r4, [r12, #3552]
+	movw r4, #57186
+	movt r4, #55452
+	str r4, [r12, #3556]
+	movw r4, #12432
+	movt r4, #30852
+	str r4, [r12, #3560]
+	movw r4, #1485
+	movt r4, #44272
+	str r4, [r12, #3564]
+	movw r4, #11990
+	movt r4, #63265
+	str r4, [r12, #3568]
+	movw r4, #8363
+	movt r4, #58786
+	str r4, [r12, #3572]
+	movw r4, #18484
+	movt r4, #1159
+	str r4, [r12, #3576]
+	movw r4, #1565
+	movt r4, #56368
+	str r4, [r12, #3580]
 	mov r11, #4194304
 	add r11, r11, #19
 25:
@@ -870,7 +894,7 @@ vg_ec_p256_public_key:
 	str r4, [r12, #3420]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p256_point_add}
+	bl {vg_p256_point_a3_add_affine}
 	mov lr, r10
 	ldr r4, [r12, #3232]
 	str r4, [r12, #512]
@@ -1074,7 +1098,7 @@ vg_ec_p256_public_key:
 	str r4, [r12, #3420]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p256_point_add}
+	bl {vg_p256_point_a3_add}
 	mov lr, r10
 	ldr r4, [r12, #3232]
 	str r4, [r12, #512]
@@ -1923,6 +1947,30 @@ vg_ec_p256_public_key_umaal:
 	str r4, [r12, #3576]
 	ldr r4, [r12, #316]
 	str r4, [r12, #3580]
+	movw r4, #48607
+	movt r4, #10692
+	str r4, [r12, #3552]
+	movw r4, #57186
+	movt r4, #55452
+	str r4, [r12, #3556]
+	movw r4, #12432
+	movt r4, #30852
+	str r4, [r12, #3560]
+	movw r4, #1485
+	movt r4, #44272
+	str r4, [r12, #3564]
+	movw r4, #11990
+	movt r4, #63265
+	str r4, [r12, #3568]
+	movw r4, #8363
+	movt r4, #58786
+	str r4, [r12, #3572]
+	movw r4, #18484
+	movt r4, #1159
+	str r4, [r12, #3576]
+	movw r4, #1565
+	movt r4, #56368
+	str r4, [r12, #3580]
 	mov r11, #4194304
 	add r11, r11, #19
 25:
@@ -2361,7 +2409,7 @@ vg_ec_p256_public_key_umaal:
 	str r4, [r12, #3420]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p256_point_add_umaal}
+	bl {vg_p256_point_a3_add_affine_umaal}
 	mov lr, r10
 	ldr r4, [r12, #3232]
 	str r4, [r12, #512]
@@ -2565,7 +2613,7 @@ vg_ec_p256_public_key_umaal:
 	str r4, [r12, #3420]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p256_point_add_umaal}
+	bl {vg_p256_point_a3_add_umaal}
 	mov lr, r10
 	ldr r4, [r12, #3232]
 	str r4, [r12, #512]
