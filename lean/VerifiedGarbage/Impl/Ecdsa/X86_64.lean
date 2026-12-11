@@ -473,11 +473,17 @@ def hm3Add (d : CombData) (s : Nat) : Prog isa :=
   let K := c.combCfgG d s
   .call c.hm3AddFn (fprogB K.M (rcb3m K.S K.A K.E K.D))
 
+/-- The name of the signed comb's doubling for `a = -3`, `vg_<curve>_comb_double`. -/
+def hm3DblFn : String :=
+  match c.mulBase with
+  | some C => s!"vg_{C.curve}_comb_double"
+  | none => "vg_comb_double"
+
 /-- The signed comb's doubling for `a = -3`: `D = A + E` (`rcb3`, `E` a copy
-of `A`). -/
+of `A`), a call of `hm3DblFn`, which the comb runs once. -/
 def hm3Dbl (d : CombData) (s : Nat) : Prog isa :=
   let K := c.combCfgG d s
-  fprogB K.M (rcb3 K.S K.A K.E K.D)
+  .call c.hm3DblFn (fprogB K.M (rcb3 K.S K.A K.E K.D))
 
 /-- `R = [k]G` by the signed comb for `a = -3` (`hm3Add`, `hm3Dbl`). -/
 def gMulM3 (d : CombData) (s : Nat) : Prog isa := c.gMulGW d s (c.hm3Add d s) (c.hm3Dbl d s)

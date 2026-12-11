@@ -1888,8 +1888,8 @@ theorem mulBaseH_ok (hc : BaseCfgOk c) (hC : Law c.C) (hM3 : AM3 c.C) {d : CombD
       (by rw [sy₂, sy₁]; exact hTM₂) (by rw [sy₂, sy₁]; exact hout)
       (fun s₃ _ e₃ t U => HAddAt.call _ (fprogB_noCalls hc.mp_fn hnc _)
         (m3Add_at (tcombLayH hc hd) hC hM3 (hValsG hc hd).unit (hb3 s₃ e₃) (lt_of_eq_of_lt e₃ (hmont _)) t U))
-      (fun s₃ _ e₃ => m3Dbl_at (tcombLayH hc hd) hC hM3 (hValsG hc hd).unit (hb3 s₃ e₃)
-        (lt_of_eq_of_lt e₃ (hmont _)) false))
+      (fun s₃ _ e₃ t U => HAddAt.call _ (fprogB_noCalls hc.mp_fn hnc _)
+        (m3Dbl_at (tcombLayH hc hd) hC hM3 (hValsG hc hd).unit (hb3 s₃ e₃) (lt_of_eq_of_lt e₃ (hmont _)) false t U)))
     fun s' ⟨K', U', M', L', R'⟩ => ⟨?_, ?_, M', L', R'⟩
   · obtain c₁ : ∀ r ∈ [Reg.rax, .r8], r ∈ powClob c.n := by
       intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
