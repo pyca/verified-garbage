@@ -421,7 +421,9 @@ theorem aTable_ok {s : State} (hc : Ctx8 b s) (hd : env s.mem b 16 = Spec.Ed2551
   obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by have := h.lo; omega_using [this]⟩
   have hlt := h.lt
   unfold aTableBody
-  refine WP.seq (WP.mono (fieldCode_ok pointAddCachedOps h.ctx.ctx) fun v1 ⟨kv1, ev1⟩ => ?_)
+  refine WP.seq (WP.mono (fieldCode_ok pointAddCachedCallOps h.ctx.ctx) fun v1 ⟨kv1, ev1'⟩ => ?_)
+  -- A product by a call computes what the written-out product does.
+  obtain ev1 : env v1.mem b = evalOps pointAddCachedOps (env t.mem b) := ev1'.trans rfl
   obtain hcv1 : Ctx8 b v1 := h.ctx.of_keep kv1
   obtain pv1 : point (env v1.mem b) 0 1 2 3 = aMult A (n' + 1) := by
     rw [ev1, pointAddCached_eval _ A h.q, h.pt]; rfl
