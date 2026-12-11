@@ -162,7 +162,7 @@ class Output(unittest.TestCase):
         self.assertIs(run("push")["provider"], True)
 
     def test_go_runs_when_its_inputs_change(self):
-        for path in ("go/nistec/vg_amd64.s", "go/go.mod",
+        for path in ("go/generated/nistec/vg_amd64.s", "go/go.mod",
                      ".github/actions/sde/action.yml",
                      "ci/check_go_coverage.py", ".github/workflows/ci.yml",
                      "vectors/nist-cavp/ecc-cdh/KAS_ECC_CDH_PrimitiveTest.txt"):
@@ -176,7 +176,7 @@ class Output(unittest.TestCase):
         self.assertIs(run("push")["go"], True)
 
     def test_go_starts_no_rust_job(self):
-        out = run("pull_request", "go/nistec/vg_amd64.s\nci/check_go_coverage.py\n")
+        out = run("pull_request", "go/generated/nistec/vg_amd64.s\nci/check_go_coverage.py\n")
         self.assertEqual((out["arches"], out["go"]), ([], True))
 
     def test_bench_is_whether_the_benchmarks_measure_the_arch(self):

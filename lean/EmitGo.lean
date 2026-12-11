@@ -9,8 +9,9 @@ target (`Artifact.toGo`: a System V proof is one for Go,
 `Proof/Framework/X86_64/Go/OfSysV.lean`). The Go build has no registration
 of its own. Run it from `lean/`:
 
-* `lake env lean --run EmitGo.lean` writes the package `go/nistec` and the
-  table of CPU features its dispatchers test, `go/internal/cpu/vg_features.go`;
+* `lake env lean --run EmitGo.lean` writes the module's directory
+  `go/generated/`, which holds nothing else: the package `nistec` and the
+  table of CPU features its dispatchers test, `cpu/vg_features.go`;
 * `lake env lean --run EmitGo.lean --check` fails if it differs;
 * `lake env lean --run EmitGo.lean --std DIR` writes Go's
   `crypto/internal/fips140/nistec`'s into `DIR`: the same `vg_amd64.s`, and

@@ -1,6 +1,4 @@
-//go:build vg_cpu_features_env
-
-package cpu
+package cpuenv
 
 import (
 	"maps"
@@ -23,6 +21,17 @@ func TestRestrict(t *testing.T) {
 		}
 	}
 	if _, err := restrict(has, "avx,sse9"); err == nil {
+		t.Error("an unknown feature is not an error")
+	}
+}
+
+func TestApply(t *testing.T) {
+	avx, avx2 := true, true
+	fs := map[string]*bool{"avx": &avx, "avx2": &avx2}
+	if err := Apply(fs, "avx"); err != nil || !avx || avx2 {
+		t.Errorf("Apply(avx) = %v; avx %v, avx2 %v", err, avx, avx2)
+	}
+	if err := Apply(fs, "sse9"); err == nil {
 		t.Error("an unknown feature is not an error")
 	}
 }

@@ -1,6 +1,6 @@
 //go:build !purego
 
-package nistec
+package nistec_test
 
 import (
 	"bufio"
@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/pyca/verified-garbage/go/generated/nistec"
 )
 
 // The tests run each function's dispatcher, and so, under each restriction
@@ -24,7 +26,7 @@ import (
 // WYCHEPROOF_ROOT names, as the Rust tests do.
 
 // root is the repository's root, from this package's directory.
-const root = "../.."
+const root = "../../.."
 
 type (
 	publicKeyFn = func(out, d []byte) uint32
@@ -55,15 +57,15 @@ func p384() curve {
 		name: "P-384", size: 48,
 		publicKey: func(out, d []byte) uint32 {
 			var s [1024]uint64
-			return vg_ec_p384_public_key_auto((*[97]byte)(out), (*[48]byte)(d), &s)
+			return nistec.VgEcP384PublicKeyAuto((*[97]byte)(out), (*[48]byte)(d), &s)
 		},
 		ecdh: func(out, d, peer []byte) uint32 {
 			var s [1024]uint64
-			return vg_ecdh_p384_auto((*[48]byte)(out), (*[48]byte)(d), (*[97]byte)(peer), &s)
+			return nistec.VgEcdhP384Auto((*[48]byte)(out), (*[48]byte)(d), (*[97]byte)(peer), &s)
 		},
 		verify: func(public, digest, sig []byte) uint32 {
 			var s [1024]uint64
-			return vg_ecdsa_p384_verify_auto((*[97]byte)(public), digestPtr(digest), uint(len(digest)), (*[96]byte)(sig), &s)
+			return nistec.VgEcdsaP384VerifyAuto((*[97]byte)(public), digestPtr(digest), uint(len(digest)), (*[96]byte)(sig), &s)
 		},
 	}
 }
@@ -73,15 +75,15 @@ func p521() curve {
 		name: "P-521", size: 66,
 		publicKey: func(out, d []byte) uint32 {
 			var s [1024]uint64
-			return vg_ec_p521_public_key_auto((*[133]byte)(out), (*[66]byte)(d), &s)
+			return nistec.VgEcP521PublicKeyAuto((*[133]byte)(out), (*[66]byte)(d), &s)
 		},
 		ecdh: func(out, d, peer []byte) uint32 {
 			var s [2048]uint64
-			return vg_ecdh_p521_auto((*[66]byte)(out), (*[66]byte)(d), (*[133]byte)(peer), &s)
+			return nistec.VgEcdhP521Auto((*[66]byte)(out), (*[66]byte)(d), (*[133]byte)(peer), &s)
 		},
 		verify: func(public, digest, sig []byte) uint32 {
 			var s [2048]uint64
-			return vg_ecdsa_p521_verify_auto((*[133]byte)(public), digestPtr(digest), uint(len(digest)), (*[132]byte)(sig), &s)
+			return nistec.VgEcdsaP521VerifyAuto((*[133]byte)(public), digestPtr(digest), uint(len(digest)), (*[132]byte)(sig), &s)
 		},
 	}
 }

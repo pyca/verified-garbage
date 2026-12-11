@@ -4,7 +4,7 @@
 
 package nistec
 
-import "github.com/pyca/verified-garbage/go/internal/cpu"
+import "github.com/pyca/verified-garbage/go/generated/cpu"
 
 // P-384 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (48 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 48 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
 //

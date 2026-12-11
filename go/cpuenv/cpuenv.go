@@ -1,37 +1,28 @@
-//go:build vg_cpu_features_env
-
-package cpu
+// Package cpuenv restricts the CPU features the generated dispatchers test
+// (generated/cpu) to those VG_CPU_FEATURES names, as the Rust crate's
+// cpu-features-env feature does, so that the tests run each implementation
+// on a CPU that has the features of a better one. Only the tests use it.
+package cpuenv
 
 import (
 	"fmt"
-	"os"
 	"strings"
 )
 
-// With the build tag vg_cpu_features_env, VG_CPU_FEATURES restricts the
-// features reported to those it names, comma-separated (or "none"), as
-// the Rust crate's cpu-features-env feature does: so that the tests run each
-// implementation on a CPU that has the features of a better one.
-func init() {
-	s, ok := os.LookupEnv("VG_CPU_FEATURES")
-	if !ok {
-		return
-	}
+// Apply restricts features, by name, to those s names (restrict).
+func Apply(features map[string]*bool, s string) error {
 	has := map[string]bool{}
 	for n, p := range features {
 		has[n] = *p
 	}
 	kept, err := restrict(has, s)
 	if err != nil {
-		// A test of it would end the process before its tests run (restrict's
-		// error is TestRestrict's).
-		// NO-COVERAGE-START
-		panic("VG_CPU_FEATURES: " + err.Error())
-		// NO-COVERAGE-END
+		return fmt.Errorf("VG_CPU_FEATURES: %w", err)
 	}
 	for n, p := range features {
 		*p = kept[n]
 	}
+	return nil
 }
 
 // restrict returns the features of has, by name, that s, a comma-separated

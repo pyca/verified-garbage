@@ -15,8 +15,8 @@ var (
 	X86HasBMI2       = cpu.X86.HasBMI2
 )
 
-// features names each variable as VG_CPU_FEATURES and the registrations do.
-var features = map[string]*bool{
+// Features names each variable as VG_CPU_FEATURES and the registrations do.
+var Features = map[string]*bool{
 	"adx":        &X86HasADX,
 	"avx":        &X86HasAVX,
 	"avx2":       &X86HasAVX2,

@@ -7,7 +7,7 @@ SDE), each writing its coverage to a directory (`-test.gocoverdir`), and
 merges them into one text profile (`go tool covdata textfmt`). This script
 reads that profile and fails unless every block of statements ran in some
 configuration: every arm of every dispatcher, so every implementation was
-chosen and, through each function's `_impls`, tested.
+chosen, and tested.
 
 As for the Rust code (ci/merge_rust_coverage.py), a block whose lines all lie
 between `// NO-COVERAGE-START` and `// NO-COVERAGE-END` does not count: code
