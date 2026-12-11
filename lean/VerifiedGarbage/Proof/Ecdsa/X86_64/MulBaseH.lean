@@ -6,7 +6,7 @@ module
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombHJ
-public import VerifiedGarbage.Proof.Weierstrass.HambSafe
+public import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Window
 public import VerifiedGarbage.Proof.Mont.X86_64.Csub
 import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
@@ -32,7 +32,7 @@ words, `DX`'s slot and `DY`'s), the table of the bits of its low `n` words,
 (`TCombCfg.combHJ`, `combHJ_ok`) and the results it cannot give
 (`Cfg.hfixOne`). The comb's mixed additions are safe, with two rounds, but
 at the last for the scalars whose last digit `d` has `n ∣ k - d`
-(`hsafe2`, from `Proof/Weierstrass/HambSafe.lean`), which the curve's facts
+(`hsafe2`, from `Proof/Weierstrass/HambSafeTwo.lean`), which the curve's facts
 (`HCombJFacts`) list in `h.fix`, each with its `[k]G`: `mulBaseHJ_ok`.
 -/
 

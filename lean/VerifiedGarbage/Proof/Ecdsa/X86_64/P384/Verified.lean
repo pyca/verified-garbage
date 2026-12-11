@@ -37,7 +37,7 @@ public import VerifiedGarbage.TCB.Sig
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.P384.Comb7Shape
 public import VerifiedGarbage.Proof.P384.HComb6
-import VerifiedGarbage.Proof.Weierstrass.HambSafe
+import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
 import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Impl.Ecdsa.P384.X86_64
 meta import VerifiedGarbage.Proof.Framework.ConstMem

@@ -14,7 +14,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombSelectY
 import VerifiedGarbage.Proof.Weierstrass.X86_64.HEntry
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Bits
 import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombJ
-public import VerifiedGarbage.Proof.Weierstrass.HambSafe
+public import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
 import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
 import VerifiedGarbage.Proof.Fe48.X86_64.P384Loop
 import VerifiedGarbage.Proof.Framework.Offset

@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Proof.Weierstrass.HambSafe
+public import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
 public import VerifiedGarbage.Proof.Weierstrass.OddComb2
 public import VerifiedGarbage.Proof.Weierstrass.WinJacMath
 public import VerifiedGarbage.Proof.Weierstrass.Jac

@@ -15,7 +15,7 @@ entry (affine) is added by the mixed addition (`maddJ`: 8 products and 3
 squares), and each round but the first starts by doubling `A` (`dblJ`: 3
 products and 5 squares). The mixed addition fails for `A = O` and for
 equal points: with two rounds, the sums never are but at the last
-addition, for two scalars (`Proof/Weierstrass/HambSafe.lean`), whose result
+addition, for two scalars (`Proof/Weierstrass/HambSafeTwo.lean`), whose result
 the caller sets. At the end, `A = (XZ : Y : Z³)` in projective coordinates,
 with `Y = 1` where `Z = 0` (`outFix`, `outOps`).
 -/
