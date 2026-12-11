@@ -37,9 +37,10 @@ def hPrepW (N src : Nat) : Prog isa :=
   .seq (.block (c.hSum N src)) (bits (c.sl ACC) c.hbW (8 * (c.n + 1)))
 
 /-- `R = [k]G` by the comb `K` of `s` rounds and `N = w s J` bits, with the
-addition inlined, from `k` at `src`. -/
+addition inlined by the curve's form (for `a = -3`, `b` in `ACC`), from `k`
+at `src`. -/
 def hGenW (K : TCombCfg) (s src : Nat) : Prog isa :=
-  .seq (c.hPrepW (K.w * s * K.J) src) (K.combHI c.hbW s)
+  .seq (c.hPrepW (K.w * s * K.J) src) (K.combHI c.hbW s c.hForm (c.sl ACC) (c.mont c.C.b))
 
 end Cfg
 
