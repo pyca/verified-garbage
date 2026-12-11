@@ -118,7 +118,7 @@ theorem p192Sign_scrubbed (hL : Law Spec.P192.curve) (hv : OK vars ∧ "VG_P192_
 /-- `vg_ecdsa_p224_sign` as emitted (`Impl.Ecdsa.Rfc6979.PPC64LE.Fn.p224`), with the
 HMAC implementations of `HmacTable.PPC64LE.vars`, meets its contract in constant
 time and returns without secret residue. -/
-theorem p224Sign_scrubbed (hL : Law Spec.P224.curve) (hv : OK vars ∧ "VG_P224_COMB" ∉ names vars ∧
+theorem p224Sign_scrubbed (hL : Law Spec.P224.curve) (hv : OK vars ∧ "VG_P224_HCOMB" ∉ names vars ∧
     "VG_P224_FRAME_CONSTS" ∉ names vars) :
     VerifiedScrubbed PPC64LE.target (Impl.Ecdsa.Rfc6979.PPC64LE.Fn.p224 (fnsOf vars))
       (specK Spec.Ecdsa.Rfc6979.Curves.p224 Proof.Ecdsa.PPC64LE.P224.sK vars) 32 :=
@@ -148,7 +148,7 @@ theorem p256Sign_scrubbed (hL : Law Spec.P256.curve) (hv : OK vars ∧ "VG_P256_
 /-- `vg_ecdsa_p384_sign` as emitted (`Impl.Ecdsa.Rfc6979.PPC64LE.Fn.p384`), with the
 HMAC implementations of `HmacTable.PPC64LE.vars`, meets its contract in constant
 time and returns without secret residue. -/
-theorem p384Sign_scrubbed (hL : Law Spec.P384.curve) (hv : OK vars ∧ "VG_P384_COMB" ∉ names vars ∧
+theorem p384Sign_scrubbed (hL : Law Spec.P384.curve) (hv : OK vars ∧ "VG_P384_HCOMB" ∉ names vars ∧
     "VG_P384_FRAME_CONSTS" ∉ names vars) :
     VerifiedScrubbed PPC64LE.target (Impl.Ecdsa.Rfc6979.PPC64LE.Fn.p384 (fnsOf vars))
       (specK Spec.Ecdsa.Rfc6979.Curves.p384 Proof.Ecdsa.PPC64LE.P384.sK vars) 32 :=
@@ -178,7 +178,7 @@ theorem p521Sign_scrubbed (hL : Law Spec.P521.curve) (hv : OK vars ∧ "VG_P521_
 /-- `vg_ecdsa_secp256k1_sign` as emitted (`Impl.Ecdsa.Rfc6979.PPC64LE.Fn.secp256k1`), with the
 HMAC implementations of `HmacTable.PPC64LE.vars`, meets its contract in constant
 time and returns without secret residue. -/
-theorem secp256k1Sign_scrubbed (hL : Law Spec.Secp256k1.curve) (hv : OK vars ∧ "VG_SECP256K1_COMB" ∉ names vars ∧
+theorem secp256k1Sign_scrubbed (hL : Law Spec.Secp256k1.curve) (hv : OK vars ∧ "VG_SECP256K1_HCOMB" ∉ names vars ∧
     "VG_SECP256K1_FRAME_CONSTS" ∉ names vars) :
     VerifiedScrubbed PPC64LE.target (Impl.Ecdsa.Rfc6979.PPC64LE.Fn.secp256k1 (fnsOf vars))
       (specK Spec.Ecdsa.Rfc6979.Curves.secp256k1 Proof.Ecdsa.PPC64LE.Secp256k1.sK vars) 32 :=

@@ -1,23 +1,26 @@
 module
 
-public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TComb
+public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombH
+public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.HComb
 public import VerifiedGarbage.Impl.Ecdsa.Secp256k1.PPC64LEComb
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.LadPow
+public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Stages
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Secp256k1
-import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Stages
-import VerifiedGarbage.Proof.Secp256k1.Comb7
+public import VerifiedGarbage.Proof.Secp256k1.HComb
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.Weierstrass.Env
 import VerifiedGarbage.Proof.Weierstrass.BytesLen
 public import VerifiedGarbage.Proof.Framework.ConstMem
 
 /-!
-# secp256k1's seven-bit comb on PPC64LE
+# secp256k1's Hamburg comb on PPC64LE
 
 The configuration the comb's proof takes (on the signature's layout: the
-ladder's `R`, `a`, `3b` and table of bits, zero at `ZERO`, `-y` in the
-ladder's `T`), and the comb as the generator of the signature's and the
-public key's stages (`GeneratorPost`), from the table's words in memory.
+ladder's `R`, `a` and `3b`, zero at `ZERO`, `-y` in `ACC`, the bits of `B` in
+the ladder's slots from `DX`), and the comb as the generator (`GeneratorPost`)
+of the signature's and the public key's stages, from `k` in `K`
+(`comb_generator_ok`), and of the verification's, from `u` in `XM`
+(`comb_gen_ok`), from the table's words in memory.
 -/
 
 @[expose] public section
@@ -26,20 +29,9 @@ namespace VG.Proof.Secp256k1.PPC64LE
 
 open VG VG.PPC64LE VG.Impl.Weierstrass VG.Impl.Weierstrass.PPC64LE VG.Impl.Ecdsa.PPC64LE VG.Impl.Secp256k1
 open VG.Proof.Mont VG.Proof.Weierstrass VG.Proof.Weierstrass.PPC64LE VG.Proof.Weierstrass.PPC64LE.Point
-  VG.Proof.Weierstrass.PPC64LE.TComb VG.Proof.Ecdsa.PPC64LE
+  VG.Proof.Weierstrass.PPC64LE.TComb VG.Proof.Weierstrass.PPC64LE.TCombH VG.Proof.Ecdsa.PPC64LE
+  VG.Proof.Weierstrass.PPC64LE.Mont
 open Spec.Weierstrass
-
-/-- The table has 37 rows, as `tcombWords_length` needs (the kernel walks
-the list once). -/
-theorem secp256k1Comb7_length : secp256k1Comb7.length = 37 := by decide +kernel
-
-/-- Every table has 64 points (checked by `List.all`, which walks the tables
-once, rather than by `getD` at each index). -/
-theorem secp256k1Comb7_rows : ∀ j < 37, (secp256k1Comb7.getD j []).length = 64 := by
-  have h := List.all_eq_true.mp (show secp256k1Comb7.all (·.length == 64) = true by decide +kernel)
-  intro j hj
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (secp256k1Comb7_length ▸ hj), Option.getD_some]
-  exact beq_iff_eq.mp (h _ (List.getElem_mem _))
 
 theorem comb_layout : Layout secp256k1Comb where
   point := ladPtLay secp256k1_ok (by decide) (by decide) (gx := GX) (gy := GY) (by decide) (by decide)
@@ -50,52 +42,64 @@ theorem comb_layout : Layout secp256k1Comb where
   qAt := rfl
 
 theorem comb_config (hC : Law Spec.Secp256k1.curve) :
-    Config secp256k1Comb Spec.Secp256k1.curve secp256k1Comb7 secp256k1Comb7Start where
+    HConfig secp256k1Comb Spec.Secp256k1.curve (ptN Spec.Secp256k1.curve Proof.Secp256k1.hcombP) hcomb 2 (secp256k1.sl DX) where
   layout := comb_layout
   fieldK := rfl
   fieldM := rfl
   modulus := modP secp256k1_ok
   odd := secp256k1_ok.p_odd
   unit := unitMod_pow_two secp256k1_ok.p_odd _
-  tables := Proof.Secp256k1.combOk7 hC secp256k1_ok.onG
+  hamb := Proof.Secp256k1.hcombOk hC
   one_lt := Nat.mod_lt _ (by decide)
   one := toM_one (unitMod_pow_two secp256k1_ok.p_odd _)
-  startX := rfl
-  startY := rfl
-  w1 := by decide
+  w2 := by decide
   w9 := by decide
-  J1 := by decide
+  st1 := by decide
+  J2 := by decide
   J15 := by decide
-  startBits := by decide
-  coverBits := by decide
-  bitsOff := by decide
+  ws15 := by decide
+  bitsEnd := by decide
+  bitsApart := by decide
   row := by decide
 
-theorem comb_words_eq : tableWords secp256k1Comb Spec.Secp256k1.curve secp256k1Comb7 = secp256k1CombWords := by
+theorem comb_words_eq : tableWords secp256k1Comb Spec.Secp256k1.curve hcomb = secp256k1CombWords := by
   unfold secp256k1CombWords
   rfl
 
-theorem comb_words_length : secp256k1CombWords.length = 18944 := by
+theorem comb_words_length : secp256k1CombWords.length = 9728 := by
   unfold secp256k1CombWords
-  rw [tcombWords_length (H := 64) secp256k1Comb7_length secp256k1Comb7_rows]
+  rw [tcombWords_length (H := 64) (J := 19) (by rfl) (by decide)]
 
-theorem comb_writes_cover : ∀ w ∈ writes secp256k1Comb, ∃ v ∈ ladWp (ladderAt secp256k1 GX GY) ++ genX secp256k1,
-    v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
+theorem comb_writes_cover : ∀ w ∈ hPrepWf secp256k1 ++ writes secp256k1Comb,
+    ∃ v ∈ ladWp (ladderAt secp256k1 GX GY) ++ genX secp256k1, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
+
+/-- The comb as a generator, from `k < 2^(8 len)` in the slot `src`, with the
+constants in place. -/
+theorem comb_gen_ok (hC : Law Spec.Secp256k1.curve) {s : State} {base : Addr} (hw : WsReg s base)
+    {g : Reg → BitVec 64} {lr : BitVec 64} (F' : Fixed secp256k1 base g lr s.mem)
+    {T : Addr} (ht : TableMem s T secp256k1CombWords) (sym : s.syms secp256k1Comb.tsym = T)
+    (hd : Region.Disjoint ⟨T, 8 * secp256k1CombWords.length⟩ ⟨base, 8192⟩)
+    {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv secp256k1 base s src = k)
+    (hkl : k < 2 ^ (8 * Spec.Secp256k1.curve.len)) :
+    WP isa (secp256k1.hGen secp256k1Comb 2 false src) s (GeneratorPost secp256k1 base k (G Spec.Secp256k1.curve) s) := by
+  have eC : secp256k1.C = Spec.Secp256k1.curve := rfl
+  have ht' : TableMem s T (tableWords secp256k1Comb secp256k1.C hcomb) := by
+    rw [eC, comb_words_eq]; exact ht
+  have hd' : Region.Disjoint ⟨T, 8 * (tableWords secp256k1Comb secp256k1.C hcomb).length⟩ ⟨base, 8192⟩ := by
+    rw [eC, comb_words_eq]; exact hd
+  exact hGen_ok secp256k1_ok (by decide) (comb_config hC) hC rfl rfl rfl rfl (by decide) comb_writes_cover
+    (by decide) (by decide) (by decide) hw ht' sym hd' F'.zero F'.ap F'.b3p hsrc1 hsrc2 hk F'.mn
+    (fun h => nomatch h)
+    (.inr ⟨by simp only [Bool.false_eq_true, ↓reduceIte]; exact hkl, by decide⟩)
 
 /-- The comb as the generator of the stages after the setup and the
 tables, from the table's words at `T`, apart from the working space. -/
 theorem comb_generator_ok (hC : Law Spec.Secp256k1.curve) {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64}
     {s : State} (S : St₁ secp256k1 A s₀ base F s) {T : Addr} (ht : TableMem s T secp256k1CombWords)
     (sym : s.syms secp256k1Comb.tsym = T) (hd : Region.Disjoint ⟨T, 8 * secp256k1CombWords.length⟩ ⟨base, 8192⟩) :
-    WP isa mulGeneratorSecp256k1 s (GeneratorPost secp256k1 base (kv secp256k1 A s₀) (G Spec.Secp256k1.curve) s) := by
-  have F' := S.fixed
-  have ht' : TableMem s T (tableWords secp256k1Comb Spec.Secp256k1.curve secp256k1Comb7) := by
-    rw [comb_words_eq]; exact ht
-  have hd' : Region.Disjoint ⟨T, 8 * (tableWords secp256k1Comb Spec.Secp256k1.curve secp256k1Comb7).length⟩ ⟨base, 8192⟩ := by
-    rw [comb_words_eq]; exact hd
-  refine WP.mono (comb_ok secp256k1Comb (comb_config hC) hC secp256k1_ok.onG S.ws ht' sym hd'
-    (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (ofBytes_bytesAt_lt _ _ _)) F'.zero S.t₀ F'.ap F'.b3p)
-    fun t ⟨keep, unch, lt, rep⟩ => ⟨keep, unch.cover comb_writes_cover, lt, rep⟩
+    WP isa mulGeneratorSecp256k1 s (GeneratorPost secp256k1 base (kv secp256k1 A s₀) (G Spec.Secp256k1.curve) s) :=
+  comb_gen_ok hC S.ws S.fixed ht sym hd (by decide) (by decide) S.k
+    (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (ofBytes_bytesAt_lt _ _ _))
 
 /-- The memory of the witnesses with the table: the table at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the
