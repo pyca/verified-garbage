@@ -202,10 +202,15 @@ instructions in an ISA model) go in their own PR before either.
    API in `bench/benches/primitives/<alg>.rs`, next to the same operation in
    OpenSSL, at the sizes the others use.
 
-The Go module, `go/`, has the x86-64 functions `lean/EmitGo.lean` lists
-(`apis`), each with every variant its x86-64 registration file registers:
-a new variant of one of them is in `go/generated/` at the next
-`lake env lean --run EmitGo.lean`, with no Go change. A function new to Go
+The Go module, `go/`, has the functions `lean/EmitGo.lean` lists
+(`apis`), on amd64 each with every variant its x86-64 registration file
+registers, and on arm64 (but `vg_mcdt_enter`) each with its AArch64
+implementations that no vendor, `extra` feature or microarchitecture
+chooses, which must be one, with no CPU feature (the arm64 Go emitter
+dispatches on none): a new variant of one of them is in `go/generated/` at
+the next `lake env lean --run EmitGo.lean`, with no Go change, and an
+AArch64 variant that needs a feature fails it until that emitter tests
+features. A function new to Go
 is a line of `apis`, its tests in `go/tests/<package>/`, on the vectors the
 Rust tests read, and its benchmark there, next to Go's own.
 

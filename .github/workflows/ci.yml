@@ -425,10 +425,19 @@ jobs:
   # every runner has (with -short: SDE runs the code many times slower).
   # It needs no Lean.
   go:
-    name: Go
+    name: Go (${{ matrix.arch }})
     needs: rust-arches
     if: ${{ needs.rust-arches.outputs.go == 'true' }}
-    runs-on: ubuntu-26.04
+    strategy:
+      # In the merge queue, as `cancel-*` below.
+      fail-fast: ${{ github.event_name == 'merge_group' }}
+      matrix:
+        include:
+          - arch: amd64
+            os: ubuntu-26.04
+          - arch: arm64
+            os: ubuntu-26.04-arm
+    runs-on: ${{ matrix.os }}
     env:
       WYCHEPROOF_ROOT: ${{ github.workspace }}/wycheproof
       GOTOOLCHAIN: local
@@ -447,16 +456,16 @@ jobs:
       - name: Install Go
         run: |
           v=$(sed -n 's/^toolchain //p' go/go.mod)
-          f="$v.linux-amd64.tar.gz"
+          f="$v.linux-${{ matrix.arch }}.tar.gz"
           sum=$(curl -fsSL 'https://go.dev/dl/?mode=json&include=all' \
             | jq -r --arg f "$f" '.[].files[] | select(.filename == $f) | .sha256')
           curl -fsSL "https://go.dev/dl/$f" -o "$RUNNER_TEMP/$f"
           echo "$sum  $RUNNER_TEMP/$f" | sha256sum -c
           tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/$f"
           echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
-      # As the Rust jobs' `Lint`: gofmt, and go vet, also of another
-      # architecture's build, which has no generated code. Not vet's
-      # framepointer analyzer: the verified code uses rbp as a scratch
+      # As the Rust jobs' `Lint`: gofmt, and go vet of both architectures'
+      # builds (and of another's, which has no generated code). Not vet's
+      # framepointer analyzer on amd64: the verified code uses rbp as a scratch
       # register, which Go's runtime allows of assembly that keeps it across a
       # call (lean/VerifiedGarbage/TCB/X86_64/Go/Target.lean says why), and
       # which the analyzer, a heuristic for hand-written frames, reports.
@@ -464,18 +473,27 @@ jobs:
         working-directory: go
         run: |
           test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
-          go vet -framepointer=false ./...
+          GOARCH=amd64 go vet -framepointer=false ./...
           GOARCH=arm64 go vet ./...
+          GOARCH=riscv64 go vet ./...
       - uses: ./.github/actions/sde
+        if: ${{ matrix.arch == 'amd64' }}
+      # On amd64, natively and under SDE presenting Ice Lake; on arm64, where
+      # every function has one implementation, natively.
       - name: Test
         working-directory: go
         run: |
           cov=$RUNNER_TEMP/cov
-          mkdir -p "$cov/native" "$cov/icx"
+          mkdir -p "$cov/native"
           go test -cover -coverpkg=./... ./... -args -test.gocoverdir="$cov/native"
-          go test -cover -coverpkg=./... -short -exec "$SDE -icx --" ./... \
-            -args -test.gocoverdir="$cov/icx"
-          go tool covdata textfmt -i="$cov/native,$cov/icx" -o "$RUNNER_TEMP/go.cov"
+          dirs=$cov/native
+          if [ "${{ matrix.arch }}" = amd64 ]; then
+            mkdir -p "$cov/icx"
+            go test -cover -coverpkg=./... -short -exec "$SDE -icx --" ./... \
+              -args -test.gocoverdir="$cov/icx"
+            dirs=$dirs,$cov/icx
+          fi
+          go tool covdata textfmt -i="$dirs" -o "$RUNNER_TEMP/go.cov"
       - name: Check the tests cover every statement
         run: python3 ci/check_go_coverage.py "$RUNNER_TEMP/go.cov" go
 
