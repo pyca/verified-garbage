@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
 /-! # P-192's generator by Hamburg's signed comb on 32-bit ARM
 
-Hamburg's comb (`Impl/Weierstrass/Arm/TCombH.lean`, `Cfg.hGen`) of `14` combs
+Hamburg's comb (`Impl/Weierstrass/Arm/TCombH.lean`, `Cfg.hGenA`: its combs in ascending order, with incomplete additions) of `14` combs
 of `7` teeth `2` bits apart, with P-192's tables
 (`Impl/P192/HCombTable.lean`, the other targets'), and signing,
 public-key derivation and verification with it in place of the ladder for
@@ -37,7 +37,7 @@ def p192CombConsts : List (String × List (BitVec 64)) :=
 
 /-- `R = [k]G` by the comb, from `k` in `K`. -/
 def mulGeneratorP192With (u : Bool) : Prog VG.Arm.isa :=
-  (VG.Impl.Ecdsa.Arm.p192With u).hGen (p192CombWith u) 2 false VG.Impl.Ecdsa.Arm.K
+  (VG.Impl.Ecdsa.Arm.p192With u).hGenA (p192CombWith u) 2 false VG.Impl.Ecdsa.Arm.K
 
 def mulGeneratorP192 : Prog VG.Arm.isa := mulGeneratorP192With false
 

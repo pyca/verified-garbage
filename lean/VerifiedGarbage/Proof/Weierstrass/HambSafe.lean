@@ -22,6 +22,8 @@ Jacobian) adds it exactly, for every comb but those few at the top that
 break the bound.
 -/
 
+-- separate module: the lemma every target's comb with incomplete additions shares.
+
 @[expose] public section
 
 namespace VG.Proof.Weierstrass

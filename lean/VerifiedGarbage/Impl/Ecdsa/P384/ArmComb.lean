@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
 /-! # P-384's generator by Hamburg's signed comb on 32-bit ARM
 
-Hamburg's comb (`Impl/Weierstrass/Arm/TCombH.lean`, `Cfg.hGen`) of `28` combs
+Hamburg's comb (`Impl/Weierstrass/Arm/TCombH.lean`, `Cfg.hGenA`: its combs in ascending order, with incomplete additions) of `28` combs
 of `7` teeth `2` bits apart, with P-384's tables
 (`Impl/P384/HCombTable.lean`, the other targets'), and signing,
 public-key derivation and verification with it in place of the ladder for
@@ -37,7 +37,7 @@ def p384CombConsts : List (String × List (BitVec 64)) :=
 
 /-- `R = [k]G` by the comb, from `k` in `K`. -/
 def mulGeneratorP384With (u : Bool) : Prog VG.Arm.isa :=
-  (VG.Impl.Ecdsa.Arm.p384With u).hGen (p384CombWith u) 2 false VG.Impl.Ecdsa.Arm.K
+  (VG.Impl.Ecdsa.Arm.p384With u).hGenA (p384CombWith u) 2 false VG.Impl.Ecdsa.Arm.K
 
 def mulGeneratorP384 : Prog VG.Arm.isa := mulGeneratorP384With false
 

@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombH
 public import VerifiedGarbage.Proof.Ecdsa.Arm.HComb
+import VerifiedGarbage.Proof.P192.OrderPrime
+import VerifiedGarbage.Proof.Weierstrass.Law3
 public import VerifiedGarbage.Impl.NatPairs
 public import VerifiedGarbage.Impl.Ecdsa.P192.ArmComb
 public import VerifiedGarbage.Proof.Ecdsa.Arm.Main
@@ -123,7 +125,10 @@ theorem comb_generator_ok (hC : Law Spec.P192.curve) {u : Bool} {s : State} {bas
     (hk : sv (p192With u) base s K = k) (hkl : k < 2 ^ (8 * Spec.P192.curve.len)) :
     WP isa (mulGeneratorP192With u) s (GeneratorPost (p192With u) base k s) := by
   rw [← comb_words_eq u] at ht hd
-  exact hGen_ok (p192With_ok u) (by cases u <;> decide) (VG.Proof.P192.Arm.comb_config hC u) hC
+  obtain hT := (VG.Proof.P192.Arm.comb_config hC u).hamb
+  exact hGenA_ok (p192With_ok u) (by cases u <;> decide) (VG.Proof.P192.Arm.comb_config hC u) hC
+    (VG.Proof.Weierstrass.Arm.TCombA.HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide)
+      VG.Proof.P192.n_prime (by decide) (by cases u <;> decide)) (by decide)
     rfl rfl (comb_writes_cover u) (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) hs hf F ht sym hd
     (by decide) (by decide) hk (fun h => nomatch h)
     (.inr ⟨by simp only [Bool.false_eq_true, ↓reduceIte]; exact hkl, by cases u <;> decide⟩)

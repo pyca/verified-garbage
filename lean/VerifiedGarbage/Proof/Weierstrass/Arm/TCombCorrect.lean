@@ -1476,7 +1476,9 @@ theorem negate_ok (K : TCombCfg) {s : State} {base : Addr} {m : Nat} {sm : Prog 
       wordsVal t.mem base K.Q.y K.L.M.n=
         (if positive then wordsVal s.mem base K.Q.y K.L.M.n else
           (m-wordsVal s.mem base K.Q.y K.L.M.n)%m) ∧
-      wordsVal t.mem base K.Q.z K.L.M.n=wordsVal s.mem base K.Q.z K.L.M.n := by
+      wordsVal t.mem base K.Q.z K.L.M.n=wordsVal s.mem base K.Q.z K.L.M.n ∧
+      (∀ x ∈ [K.P.x,K.P.y,K.P.z,K.O.x,K.O.y,K.O.z],
+        wordsVal t.mem base x K.L.M.n=wordsVal s.mem base x K.L.M.n) := by
   obtain hl := lay_nums h.n3 h.n6
   have low := h.low
   simp only [List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq] at low
@@ -1523,7 +1525,7 @@ theorem negate_ok (K : TCombCfg) {s : State} {base : Addr} {m : Nat} {sm : Prog 
         exact lay_cases K.L.M.n h.n3 h.n6 (by decide) (by decide) (by decide) (by decide) x hx
       omega_using [geom]
   refine ⟨ku.rest.trans ((kv.keep.mono (by simp [VG.Proof.Weierstrass.Arm.Mont.callClob,VG.Proof.Mont.Arm.clob])).trans
-    (kt.mono (by simp [VG.Proof.Weierstrass.Arm.Mont.callClob,VG.Proof.Mont.Arm.clob]))),?_,?_,?_,?_,?_⟩
+    (kt.mono (by simp [VG.Proof.Weierstrass.Arm.Mont.callClob,VG.Proof.Mont.Arm.clob]))),?_,?_,?_,?_,?_,?_⟩
   · have ov : Unch base [(K.neg,8*K.L.M.n),(VG.Impl.Weierstrass.Arm.Mont.own K.L.M.n,64*K.L.M.n)] s.mem v.mem := by
       rw [kv.mem]; exact ou
     apply (ov.trans ot.unch).cover
@@ -1556,6 +1558,16 @@ theorem negate_ok (K : TCombCfg) {s : State} {base : Addr} {m : Nat} {sm : Prog 
     by_cases hp : positive <;> simp [hp]
   · rw [ot.wordsVal (by simp only [TCombCfg.Q,ptAt,Impl.Weierstrass.Point.elemBytes,hq]; omega_using [])
       (by simp only [TCombCfg.Q,ptAt,Impl.Weierstrass.Point.elemBytes,hq]; omega_using [hl]),qold _ (by simp)]
+  · intro x hx
+    obtain geom : Impl.Weierstrass.Point.oAt K.L.M.n≤x ∧ x+8*K.L.M.n≤K.Q.y := by
+      simp only [TCombCfg.P,TCombCfg.O,TCombCfg.Q,ptAt,hq,List.mem_cons,List.not_mem_nil,or_false] at hx ⊢
+      simp only [Impl.Weierstrass.Point.elemBytes] at hl
+      rcases hx with rfl|rfl|rfl|rfl|rfl|rfl <;> simp only [Impl.Weierstrass.Point.elemBytes] <;> omega_using [hl]
+    rw [ot.wordsVal (.inl geom.2) (by omega_using [hl, geom, qfit]),kv.mem]
+    apply ou.wordsVal
+    · simp only [List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq]
+      exact ⟨.inr (by omega_using [hneg, geom]),.inl (by omega_using [geom, qfit, hl])⟩
+    · omega_using [hl, geom, qfit]
 
 end VG.Proof.Weierstrass.Arm.TComb
 
@@ -1627,7 +1639,7 @@ theorem entry_ok (K : TCombCfg) {C : Curve} {tbl : List (List (Nat × Nat))} {st
     rw [mem'.byte (fun w hw => .inr (by have := h.layout.bounded w hw; have := h.bitsLow; omega_arith))
       (by have := h.bitsHigh; omega_using [hb, this]),iv.bits b hb]
   refine WP.mono (negate_ok K (K.H≤combWin K.w k j) h.layout h.qBase iv.scr iv.far
-    h.fieldM h.fieldK h.modulus iv.zero ylt mask) fun t ⟨kt,ot,rt,xt,yt,zt⟩ => ?_
+    h.fieldM h.fieldK h.modulus iv.zero ylt mask) fun t ⟨kt,ot,rt,xt,yt,zt,_⟩ => ?_
   obtain ku' : Rest VG.Proof.Weierstrass.Arm.Mont.callClob s u := ku.keep.mono (by
     simp [VG.Proof.Weierstrass.Arm.Mont.callClob,VG.Proof.Mont.Arm.clob])
   obtain kv' : Rest VG.Proof.Weierstrass.Arm.Mont.callClob u v := kv.mono (by
