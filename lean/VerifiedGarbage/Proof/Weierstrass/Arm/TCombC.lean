@@ -26,7 +26,7 @@ scaled rows `S` (`HambS`), through the row in `r6` (`hentryR_ok`,
 `hentryFR_ok`); `T` holds `[2^i (2 hAccT (i + 1))]P` before round `i`'s top
 comb, which the doublings of `combB` make `[2 hAccT (i + 1)]P`, and both end
 with `[hAccT 0]P`. The incomplete additions into `T` are exact as `combB`'s
-are, scaled by `2^i` (`hamb_topC_ne`).
+are, scaled by `2^i` (`hamb_topC_ne`, `Proof/Weierstrass/HambSafe.lean`).
 -/
 
 -- separate module: the comb with the top combs undoubled, which only the signatures' generators
@@ -505,14 +505,6 @@ theorem row_mul (m j : Nat) : BitVec.ofNat 32 m * BitVec.ofNat 32 j = BitVec.ofN
 
 /-! ## The table and its scaled rows -/
 
-theorem getD_append_left' {α : Type} {a b : List α} {i : Nat} {d : α} (h : i < a.length) :
-    (a ++ b).getD i d = a.getD i d := by
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left h]
-
-theorem getD_append_right' {α : Type} {a b : List α} {i : Nat} {d : α} (h : a.length ≤ i) :
-    (a ++ b).getD i d = b.getD (i - a.length) d := by
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_right h]
-
 theorem tableWords_append (K : TCombCfg) (C : Curve) (a b : List (List (Nat × Nat))) :
     tableWords K C (a ++ b) = tableWords K C a ++ tableWords K C b := by
   simp only [tableWords, tcombWords, List.flatMap_append]
@@ -524,82 +516,6 @@ theorem tableMem_prefix {s : State} {T : Addr} {a b : List (BitVec 64)} (h : Tab
   refine ⟨by omega_using [fit], ⟨r, hr, ?_⟩, fun i hi => ?_⟩
   · simp only [Region.Contains] at hc ⊢; omega_using [hc]
   · rw [words i (by rw [List.length_append]; omega_using [hi]), getD_append_left' hi]
-
-theorem combAt_append_left {a b : List (List (Nat × Nat))} {j : Nat} (hj : j < a.length) (m : Nat) :
-    combAt (a ++ b) j m = combAt a j m := by
-  rw [combAt, combAt, getD_append_left' hj]
-
-theorem combAt_append_right {a b : List (List (Nat × Nat))} {j : Nat} (hj : a.length ≤ j) (m : Nat) :
-    combAt (a ++ b) j m = combAt b (j - a.length) m := by
-  rw [combAt, combAt, getD_append_right' hj]
-
-/-- Comb `c`'s signed point is its row's entry in `tbl ++ S`. -/
-theorem hDig_ptF {C : Curve} {P : Point C} {J t s : Nat} {tbl S : List (List (Nat × Nat))}
-    (hT : HambOk C P J t s tbl) (ht : 1 ≤ t) {c : Nat} (hc : c < J) (B i : Nat) :
-    zmul (hDig B t s c i) P = if hTop B t s c i then ptN C (combAt (tbl ++ S) c (hIdx B t s c i))
-      else negPt (ptN C (combAt (tbl ++ S) c (hIdx B t s c i))) := by
-  rw [combAt_append_left (by rw [hT.len]; exact hc), hDig_pt hT ht hc]
-
-/-- Round `i`'s top digit, `2^i` times, is the entry of row `J - 1 + i` of
-`tbl ++ S`. -/
-theorem hDig_topF {C : Curve} {P : Point C} {J t s : Nat} {tbl S : List (List (Nat × Nat))}
-    (hT : HambOk C P J t s tbl) (hS : HambS C P J t s S) (ht : 1 ≤ t) (hJ : 1 ≤ J) {i : Nat} (hi : i < s)
-    (B : Nat) :
-    zmul (2 ^ i * hDig B t s (J - 1) i) P =
-      if hTop B t s (J - 1) i then ptN C (combAt (tbl ++ S) (J - 1 + i) (hIdx B t s (J - 1) i))
-      else negPt (ptN C (combAt (tbl ++ S) (J - 1 + i) (hIdx B t s (J - 1) i))) := by
-  obtain e : zmul (2 ^ i * hVal t s (J - 1) (hIdx B t s (J - 1) i)) P =
-      ptN C (combAt (tbl ++ S) (J - 1 + i) (hIdx B t s (J - 1) i)) := by
-    rcases Nat.eq_zero_or_pos i with rfl | hi0
-    · rw [Int.pow_zero, Int.one_mul, Nat.add_zero, combAt_append_left (by rw [hT.len]; omega_using [hJ])]
-      exact hT.entry _ (by omega_using [hJ]) _ (hIdx_lt _ _ _ _ _)
-    · rw [combAt_append_right (by rw [hT.len]; omega_using [hJ, hi0]), hT.len,
-        show J - 1 + i - J = i - 1 by omega_using [hJ, hi0]]
-      have := hS.entry (i - 1) (by omega_using [hi, hi0]) _ (hIdx_lt B t s (J - 1) i)
-      rwa [Nat.sub_add_cancel hi0] at this
-  rw [hDig_eq ht, ← e]
-  cases hTop B t s (J - 1) i
-  · simp only [Bool.false_eq_true, ↓reduceIte]
-    rw [← zmul_neg]; congr 1; grind
-  · simp only [↓reduceIte, Int.one_mul]
-
-/-- `HambOk` and `HambS` give `tbl ++ S`'s shape. -/
-theorem lenF {C : Curve} {P : Point C} {J t s : Nat} {tbl S : List (List (Nat × Nat))}
-    (hT : HambOk C P J t s tbl) (hS : HambS C P J t s S) :
-    (tbl ++ S).length = J + (s - 1) ∧ ∀ j < J + (s - 1), ((tbl ++ S).getD j []).length = 2 ^ (t - 1) := by
-  refine ⟨by rw [List.length_append, hT.len, hS.len], fun j hj => ?_⟩
-  by_cases h : j < J
-  · rw [getD_append_left' (by rw [hT.len]; exact h)]; exact hT.lenH j h
-  · rw [getD_append_right' (by rw [hT.len]; omega_using [h]), hT.len]
-    exact hS.lenH _ (by omega_using [h, hj])
-
-/-! ## The tops' accumulator, scaled -/
-
-/-- `hamb_top_ne` times `2^i`: before round `i`'s top comb, `T` is not `±` its
-entry, and below the first round, not the point at infinity. -/
-theorem hamb_topC_ne {C : Curve} (hC : Law C) {P : Point C} (hP : onCurve C P = true)
-    (h2 : Spec.Weierstrass.add P P = G C) (hn : mul C.n (G C) = .infinity) (hn0 : 0 < C.n)
-    (hcop : ∀ m, 0 < m → m < C.n → Nat.gcd m C.n = 1) (hodd : C.n % 2 = 1) {t s nc : Nat}
-    (hs : 1 ≤ s) (ht : 1 ≤ t) (hcn : 2 ^ (t * s) ≤ C.n) {i : Nat} (hi : i < s) (B : Nat) :
-    zmul (2 ^ i * (2 * hAccT B t s nc (i + 1))) P ≠ zmul (2 ^ i * hDig B t s (nc - 1) i) P ∧
-      zmul (2 ^ i * (2 * hAccT B t s nc (i + 1))) P ≠ negPt (zmul (2 ^ i * hDig B t s (nc - 1) i) P) ∧
-      (i + 1 < s → zmul (2 ^ i * (2 * hAccT B t s nc (i + 1))) P ≠ .infinity) := by
-  refine ⟨fun h => ?_, fun h => ?_, fun hi1 h => ?_⟩
-  · refine (hamb_top_safe (nc := nc) hs ht hodd hcn hi B (σ := -1) (Or.inr rfl)).1 ?_
-    have := hC.zmul_dvd_half hP h2 hn hn0 hcop h
-    rw [← Int.mul_sub] at this
-    have := dvd_of_dvd_two_pow hodd i this
-    rwa [Int.neg_one_mul, ← Int.sub_eq_add_neg]
-  · refine (hamb_top_safe (nc := nc) hs ht hodd hcn hi B (σ := 1) (Or.inl rfl)).1 ?_
-    rw [← zmul_neg] at h
-    have := hC.zmul_dvd_half hP h2 hn hn0 hcop h
-    rw [show ∀ a b : Int, 2 ^ i * a - -(2 ^ i * b) = 2 ^ i * (a + 1 * b) from fun a b => by grind] at this
-    exact dvd_of_dvd_two_pow hodd i this
-  · refine (hamb_top_safe (nc := nc) hs ht hodd hcn hi B (σ := 1) (Or.inl rfl)).2 hi1 ?_
-    have h0 : zmul 0 P = .infinity := by simp [zmul, Spec.Weierstrass.mul]
-    have := hC.zmul_dvd_half hP h2 hn hn0 hcop (h.trans h0.symm)
-    rw [Int.sub_zero] at this
-    exact dvd_of_dvd_two_pow hodd i this
 
 private theorem b3_neC {f : CombForm} (h : f ≠ .m3) (b : Nat) : f.b3 b = 3 * b := by
   cases f

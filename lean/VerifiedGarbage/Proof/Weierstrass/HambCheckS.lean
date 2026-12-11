@@ -15,6 +15,9 @@ the table has `s - 1` more, row `k` comb `nc - 1`'s entries times
 `q0 = (nc - 1) t s + k + 1` (`hValQ`), checked as `hambChecks` checks a
 comb's (`hambRowChecks`, through its own partial sums), with the same
 powers: `hambChecksS` gives `HambOk` and `HambS`.
+The comb then reads its rows from `tbl ++ S`: comb `c`'s signed point from row
+`c` (`hDig_ptF`), round `i`'s top digit times `2^i` from row `J - 1 + i`
+(`hDig_topF`).
 -/
 
 @[expose] public section
@@ -170,5 +173,63 @@ theorem hambOkS_of_check (hC : Law C) {nc t s nb : Nat} {gh : Nat × Nat}
   refine ⟨hSl, fun k hk => (hrow k hk).1, fun k hk m hm => (hrow k hk).2.1 m hm, fun k hk m hm => ?_⟩
   rw [hVal_scale, show (nc - 1) * t * s + (k + 1) = (nc - 1) * t * s + (k + 1) from rfl]
   exact (hrow k hk).2.2 m hm
+
+/-! ## The table `tbl ++ S` -/
+
+theorem getD_append_left' {α : Type} {a b : List α} {i : Nat} {d : α} (h : i < a.length) :
+    (a ++ b).getD i d = a.getD i d := by
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left h]
+
+theorem getD_append_right' {α : Type} {a b : List α} {i : Nat} {d : α} (h : a.length ≤ i) :
+    (a ++ b).getD i d = b.getD (i - a.length) d := by
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_right h]
+
+theorem combAt_append_left {a b : List (List (Nat × Nat))} {j : Nat} (hj : j < a.length) (m : Nat) :
+    combAt (a ++ b) j m = combAt a j m := by
+  rw [combAt, combAt, getD_append_left' hj]
+
+theorem combAt_append_right {a b : List (List (Nat × Nat))} {j : Nat} (hj : a.length ≤ j) (m : Nat) :
+    combAt (a ++ b) j m = combAt b (j - a.length) m := by
+  rw [combAt, combAt, getD_append_right' hj]
+
+/-- Comb `c`'s signed point is its row's entry in `tbl ++ S`. -/
+theorem hDig_ptF {C : Curve} {P : Point C} {J t s : Nat} {tbl S : List (List (Nat × Nat))}
+    (hT : HambOk C P J t s tbl) (ht : 1 ≤ t) {c : Nat} (hc : c < J) (B i : Nat) :
+    zmul (hDig B t s c i) P = if hTop B t s c i then ptN C (combAt (tbl ++ S) c (hIdx B t s c i))
+      else negPt (ptN C (combAt (tbl ++ S) c (hIdx B t s c i))) := by
+  rw [combAt_append_left (by rw [hT.len]; exact hc), hDig_pt hT ht hc]
+
+/-- Round `i`'s top digit, `2^i` times, is the entry of row `J - 1 + i` of
+`tbl ++ S`. -/
+theorem hDig_topF {C : Curve} {P : Point C} {J t s : Nat} {tbl S : List (List (Nat × Nat))}
+    (hT : HambOk C P J t s tbl) (hS : HambS C P J t s S) (ht : 1 ≤ t) (hJ : 1 ≤ J) {i : Nat} (hi : i < s)
+    (B : Nat) :
+    zmul (2 ^ i * hDig B t s (J - 1) i) P =
+      if hTop B t s (J - 1) i then ptN C (combAt (tbl ++ S) (J - 1 + i) (hIdx B t s (J - 1) i))
+      else negPt (ptN C (combAt (tbl ++ S) (J - 1 + i) (hIdx B t s (J - 1) i))) := by
+  obtain e : zmul (2 ^ i * hVal t s (J - 1) (hIdx B t s (J - 1) i)) P =
+      ptN C (combAt (tbl ++ S) (J - 1 + i) (hIdx B t s (J - 1) i)) := by
+    rcases Nat.eq_zero_or_pos i with rfl | hi0
+    · rw [Int.pow_zero, Int.one_mul, Nat.add_zero, combAt_append_left (by rw [hT.len]; omega_using [hJ])]
+      exact hT.entry _ (by omega_using [hJ]) _ (hIdx_lt _ _ _ _ _)
+    · rw [combAt_append_right (by rw [hT.len]; omega_using [hJ, hi0]), hT.len,
+        show J - 1 + i - J = i - 1 by omega_using [hJ, hi0]]
+      have := hS.entry (i - 1) (by omega_using [hi, hi0]) _ (hIdx_lt B t s (J - 1) i)
+      rwa [Nat.sub_add_cancel hi0] at this
+  rw [hDig_eq ht, ← e]
+  cases hTop B t s (J - 1) i
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [← zmul_neg]; congr 1; grind
+  · simp only [↓reduceIte, Int.one_mul]
+
+/-- `HambOk` and `HambS` give `tbl ++ S`'s shape. -/
+theorem lenF {C : Curve} {P : Point C} {J t s : Nat} {tbl S : List (List (Nat × Nat))}
+    (hT : HambOk C P J t s tbl) (hS : HambS C P J t s S) :
+    (tbl ++ S).length = J + (s - 1) ∧ ∀ j < J + (s - 1), ((tbl ++ S).getD j []).length = 2 ^ (t - 1) := by
+  refine ⟨by rw [List.length_append, hT.len, hS.len], fun j hj => ?_⟩
+  by_cases h : j < J
+  · rw [getD_append_left' (by rw [hT.len]; exact h)]; exact hT.lenH j h
+  · rw [getD_append_right' (by rw [hT.len]; omega_using [h]), hT.len]
+    exact hS.lenH _ (by omega_using [h, hj])
 
 end VG.Proof.Weierstrass
