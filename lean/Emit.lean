@@ -4,14 +4,15 @@ import VerifiedGarbage.TCB.Emit
 # The emitter
 
 Renders every artifact (those of each registration file under `VerifiedGarbage/Artifacts/`,
-see `VerifiedGarbage/TCB/Emit.lean`) into Rust: each target's
-functions into a crate of its own, `crates/verified-garbage-asm-<target>/src/` (DIR, by
-default `../crates`, relative to `lean/`). Run it from `lean/` after
-`lake build` (which checks every proof):
+see `VerifiedGarbage/TCB/Emit.lean`): each target's
+functions into Rust, a crate of its own, `crates/verified-garbage-asm-<target>/src/` (DIR, by
+default `../crates`, relative to `lean/`), and each Go target's (`VG.Emit.goTargets`) into the
+generated files, `vg_*`, of the Go module (GODIR, by default `go` next to DIR). Run it
+from `lean/` after `lake build` (which checks every proof):
 
-* `lake env lean --run Emit.lean [DIR]` writes the files (and deletes stale
-  `.rs` files).
-* `lake env lean --run Emit.lean --check [DIR]` writes nothing and fails if
+* `lake env lean --run Emit.lean [DIR [GODIR]]` writes the files (and deletes stale
+  `.rs` files, and stale `vg_*` files of the Go module).
+* `lake env lean --run Emit.lean --check [DIR [GODIR]]` writes nothing and fails if
   the files on disk differ from what would be generated; CI runs this.
 
 It writes a program for each part, the target directories of `VG.Emit.parts` in four
@@ -162,7 +163,7 @@ def main (args : List String) : IO UInt32 := do
         !libs.contains e.path then
       IO.eprintln s!"{e.path} is not one of `nativeLibs` (Emit.lean): add it, after the libraries it needs"
       return 1
-  let some (check, none, _) := VG.Emit.parseArgs args
+  let some { check, part := none, .. } := VG.Emit.parseArgs args
     | IO.eprintln VG.Emit.usage; return 2
   let parts ← match VG.Emit.parts (← VG.Emit.registrations) with
     | .ok parts => groups 4 parts
@@ -205,10 +206,4 @@ def main (args : List String) : IO UInt32 := do
     if code == 0 then code := c
   IO.println s!"all parts: {seconds ((← IO.monoMsNow) - start)}"
   unless code == 0 do return code
-  let targets ← results.reverse.mapM fun (_, f, _) => do
-    let lines := ((← IO.FS.readFile f).splitOn "\n").filter fun (l : String) => !l.isEmpty
-    return lines.map fun (l : String) =>
-      match l.splitOn "\t" with
-      | [t, c] => (t, c)
-      | _ => (l, "")
-  VG.Emit.finish targets args
+  VG.Emit.finish (← results.reverse.mapM fun (_, f, _) => IO.FS.readFile f) args

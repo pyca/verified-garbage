@@ -335,12 +335,15 @@ def sharedSquareRun : Prog isa :=
   .seq (.block [.addi .t2 .a4 0, .addi .t1 .a5 0]) (.loop
     (.block (.addi .t1 .t1 (-1) :: ((square 0) ++ reduce 0).map pointSquare)) (.nonzero .t1))
 
-/-- Run the shared loop, saving the caller registers in the dead result slot. -/
-def squareLoop (o n : Nat) : Prog isa :=
-  .seq (.block [.store .d .t2 .a3 (R + 8), .store .d .ra .a3 (R + 16),
+/-- Run the shared loop, saving the caller registers in the dead slot `sv`. -/
+def squareLoopAt (sv o n : Nat) : Prog isa :=
+  .seq (.block [.store .d .t2 .a3 (sv + 8), .store .d .ra .a3 (sv + 16),
     .addi .a4 .a3 o, .li .a5 (n : Int)])
     (.seq (.call "vg_x448_square_run" sharedSquareRun)
-      (.block [.load .d .ra .a3 (R + 16), .load .d .t2 .a3 (R + 8)]))
+      (.block [.load .d .ra .a3 (sv + 16), .load .d .t2 .a3 (sv + 8)]))
+
+/-- Run the shared loop, saving the caller registers in the dead result slot. -/
+def squareLoop (o n : Nat) : Prog isa := squareLoopAt R o n
 
 /-- Use the cursor in `t2` for the first operand and the result (offsets
 below 56), `t1` for the second (offsets from 56 to 112), and `a3` for the
@@ -364,11 +367,17 @@ def sharedSqrRun : Prog isa :=
   .seq (.block [.addi .t2 .a4 0, .addi .t1 .a5 0]) (.block ((square 56 ++ reduce 0).map pointMul))
 
 /-- The shared function `name` with the cursors at `o` (in `a4`) and `y` (in
-`a5`), saving the caller registers in the dead result slot. -/
-def pairCall (name : String) (body : Prog isa) (o y : Nat) : Prog isa :=
-  .seq (.block [.store .d .t2 .a3 (R + 8), .store .d .ra .a3 (R + 16),
+`a5`), saving the caller registers in the dead slot `sv`. -/
+def pairCallAt (sv : Nat) (name : String) (body : Prog isa) (o y : Nat) : Prog isa :=
+  .seq (.block [.store .d .t2 .a3 (sv + 8), .store .d .ra .a3 (sv + 16),
     .addi .a4 .a3 o, .addi .a5 .a3 y])
-    (.seq (.call name body) (.block [.load .d .ra .a3 (R + 16), .load .d .t2 .a3 (R + 8)]))
+    (.seq (.call name body) (.block [.load .d .ra .a3 (sv + 16), .load .d .t2 .a3 (sv + 8)]))
+
+/-- `pairCallAt`, saving the caller registers in the dead result slot. -/
+def pairCall (name : String) (body : Prog isa) (o y : Nat) : Prog isa := pairCallAt R name body o y
+
+/-- `[o] = [o] · [y]` by the shared product, saving in the dead slot `sv`. -/
+def mulLoopAt (sv o y : Nat) : Prog isa := pairCallAt sv "vg_x448_mul_run" sharedMulRun o y
 
 /-- `[o] = [o] · [y]` by the shared product. -/
 def mulLoop (o y : Nat) : Prog isa := pairCall "vg_x448_mul_run" sharedMulRun o y
@@ -413,9 +422,11 @@ def chain223Call : Prog isa :=
   .seq (.block [.store .d .ra .a3 ACC])
     (.seq (.call "vg_x448_chain223" chain223Shared) (.block [.addi .ra .t2 0]))
 
-/-- From `chain223 Z2`: `[R] = [Z2]^(p - 2)`. -/
+/-- From `chain223 Z2`: `[R] = [Z2]^(p - 2)`, by the shared square and
+product, the caller registers saved in `T0`, which the chain leaves dead. -/
 def invTail : Prog isa :=
-  .seq (sqn R R 225) <| .seq (sqn T6 T6 2) <| .seq (mul T6 T6 Z2) (mul R R T6)
+  .seq (squareLoopAt T0 R 225) <| .seq (squareLoopAt T0 T6 2) <|
+    .seq (mulLoopAt T0 T6 Z2) (mulLoopAt T0 R T6)
 
 /-- `[R] = [Z2]^(p-2)`. -/
 def invert : Prog isa := .seq chain223Call invTail

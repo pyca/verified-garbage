@@ -711,6 +711,22 @@ theorem viaCallOps_ok {name : String} {s0 : State} {a c : BitVec 64} {ops : List
     WP isa (viaCall name (opsCode ops (.block []))) s (Cur b s0 a c (outsQ ops qs) (runOps ops v)) :=
   viaCall_ok (fun _ hE => opsLow_ok ops qs v _ hok hlo hE) hsep hne h
 
+/-- A call of field operations with their outputs below `Y`, with nothing
+saved around it: it writes `ra`, the field code's registers and `Low`. -/
+theorem callOps_ok {name : String} {ops : List FOp} {qs : List Nat} {v : Nat → Fe}
+    (hok : opsOk ops qs = true) (hlo : outsLow ops = true) {s : State} (hc : Ctx b s)
+    (hS : SlotsOk s.mem b qs v) :
+    WP isa (.call name (opsCode ops (.block []))) s fun t => Ctx b t ∧ Rest (.ra :: work) s t ∧
+      Frame (Low b) s.mem t.mem ∧ SlotsOk t.mem b (outsQ ops qs) (runOps ops v) := by
+  have hE : Cur b s.callEntry (s.callEntry.gpr .t2) (s.callEntry.gpr .t1) qs v s.callEntry :=
+    ⟨⟨by rw [State.callEntry_gpr _ (by decide)]; exact hc.a3, hc.al, by rw [State.callEntry_wr]; exact hc.wr⟩,
+      Stp.refl _ _, rfl, rfl, by rw [State.callEntry_mem]; exact hS⟩
+  have hlink : ∀ r ∈ linkRegs, r ∈ (.ra :: work : List Reg) := by decide
+  have rk : Rest (.ra :: work) s s.callEntry := ⟨fun r hr => State.callEntry_gpr s (fun hl => hr (hlink r hl)), rfl, rfl, rfl⟩
+  refine callBody_wp (WP.mono (opsLow_ok ops qs v _ hok hlo hE) fun u ⟨cu, fu⟩ =>
+    ⟨cu.stp.rest.gpr _ (by decide), cu.ctx, rk.trans (cu.stp.rest.mono (by decide)), ?_, cu.slots⟩)
+  rw [← State.callEntry_mem s]; exact fu
+
 end Via
 
 /-! ## The field product with explicit operand pointers -/
@@ -951,17 +967,15 @@ theorem step_ok {k : Nat} {s0 : State} (hfx : Fixed b k s0) {t : Nat} (ht : t < 
   obtain e1 : s1.gpr .s3 = BitVec.ofNat 64 t := by
     rw [u1.gpr, h.count, ofNat_sub_one (by omega_using []) (by omega_using [ht]), Nat.add_sub_cancel]
   obtain hc1 : Ctx b s1 := h.ctx.of_rest (u1.rest (ws := [.s3]) (by decide)) (by decide)
-  obtain C1 : R64.Cur b s1 (s1.gpr .t2) (s1.gpr .t1) DQ (FS s1.mem b) s1 :=
-    ⟨hc1, R64.Stp.refl _ _, rfl, rfl, fun _ _ => rfl⟩
   rw [opsProg_eq]
-  refine WP.seq (WP.mono (opsLow_ok _ _ _ _ dbl_ok (by decide) C1) fun s2 ⟨C2, F2⟩ => ?_)
+  refine WP.seq (WP.mono (callOps_ok dbl_ok (by decide) hc1 (v := FS s1.mem b) fun _ _ => rfl)
+    fun s2 ⟨hc2, rc2, F2, sl2⟩ => ?_)
   have f2 : Frame (Low b) s0.mem s2.mem := h.frame.trans (by rw [u1.mem] at F2; exact F2)
-  have rc2 := C2.stp.rest
   have e2 : s2.gpr .s3 = BitVec.ofNat 64 t := (rc2.gpr _ (by decide)).trans e1
   -- The row's index and its entry.
   obtain bs2 := fixed_bits hfx (field_frame f2)
-  refine WP.seq (WP.append (digit_ok C2.ctx bs2 ht e2) fun s3 ⟨a3, r3, m3⟩ => ?_)
-  obtain hc3 : Ctx b s3 := C2.ctx.of_rest r3 (by decide)
+  refine WP.seq (WP.append (digit_ok hc2 bs2 ht e2) fun s3 ⟨a3, r3, m3⟩ => ?_)
+  obtain hc3 : Ctx b s3 := hc2.of_rest r3 (by decide)
   obtain tw3 : TabW b s3 := fun d n hdn => by
     rw [r3.wr, rc2.wr, u1.wr, h.rest.wr]; exact hfx.tabw d n hdn
   refine WP.mono (select_ok (Proof.Ed448.Comb.digit_lt k t) hc3 tw3 a3) fun s4 ⟨hc4, r4, f4, v4⟩ => ?_
@@ -990,7 +1004,7 @@ theorem step_ok {k : Nat} {s0 : State} (hfx : Fixed b k s0) {t : Nat} (ht : t < 
     rcases hq with rfl | rfl | rfl | rfl
     all_goals exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_using [hS])
   obtain d4 : FS s4.mem b DK = Spec.Ed448.d := by
-    rw [keep DK (by decide), C2.slots DK (dbl_sub DK (by decide)), (dbl_vals _).2, u1.mem]
+    rw [keep DK (by decide), sl2 DK (dbl_sub DK (by decide)), (dbl_vals _).2, u1.mem]
     exact h.d
   refine WP.mono (addProg_ok addOps AQ (FS s4.mem b) add_ok (by decide) addProductLayouts hc4 (fun _ _ => rfl)
     (by rw [r14.gpr .a0 (by decide), r14.gpr .s0 (by decide), h.output])) fun s5 ⟨r5, f5, slots5⟩ => ?_
@@ -1001,8 +1015,8 @@ theorem step_ok {k : Nat} {s0 : State} (hfx : Fixed b k s0) {t : Nat} (ht : t < 
     obtain e : ptOf (FS s4.mem b) = ptOf (runOps (dblOps.map toF) (FS s1.mem b)) := by
       simp only [ptOf]
       rw [keep RX (by decide), keep RY (by decide), keep RZ (by decide),
-        C2.slots RX (dbl_sub RX (by decide)), C2.slots RY (dbl_sub RY (by decide)),
-        C2.slots RZ (dbl_sub RZ (by decide))]
+        sl2 RX (dbl_sub RX (by decide)), sl2 RY (dbl_sub RY (by decide)),
+        sl2 RZ (dbl_sub RZ (by decide))]
     rw [e, (dbl_vals _).1, u1.mem]
   have e5 : s5.gpr .s3 = BitVec.ofNat 64 t := by
     rw [r5.gpr .s3 (by decide), r4.gpr .s3 (by decide), r3.gpr .s3 (by decide)]

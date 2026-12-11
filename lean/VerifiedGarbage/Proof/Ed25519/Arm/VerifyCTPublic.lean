@@ -2183,8 +2183,8 @@ def verifyLocal : Contract Arm.isa where
       (s.gpr .r1).toNat + 64 ≤ 2 ^ 32 ∧ (s.gpr .r2).toNat + 64 ≤ 2 ^ 32 ∧
       (s.gpr .r3).toNat + 8192 ≤ 2 ^ 32 ∧
       Spec.Ed25519.decodeLE (Spec.Ed25519.bytesAt s.mem (State.addr (s.gpr .r2)) 64) < 2 ^ 256 ∧
-      (s.syms combSym).toNat + 98304 ≤ 2 ^ 32 ∧
-      (∀ j < 64 * 192, s.mem.readW (State.addr (s.syms combSym) + BitVec.ofNat 64 (8 * j)) 64 = combWord j) ∧
+      (s.syms combSym).toNat + 49152 ≤ 2 ^ 32 ∧
+      (∀ j < 64 * 96, s.mem.readW (State.addr (s.syms combSym) + BitVec.ofNat 64 (8 * j)) 64 = combWord j) ∧
       (TBL (s.syms combSym)).Disjoint ws
   post s t := (t.gpr .r0).toNat = if Spec.Ed25519.verifyEquation
     (Spec.Ed25519.bytesAt s.mem (State.addr (s.gpr .r0)) 32)
@@ -2211,8 +2211,8 @@ structure VerifyPre (s : State) : Prop where
   f2 : (s.gpr .r2).toNat + 64 ≤ 2 ^ 32
   f3 : (s.gpr .r3).toNat + 8192 ≤ 2 ^ 32
   top : Spec.Ed25519.decodeLE (Spec.Ed25519.bytesAt s.mem (State.addr (s.gpr .r2)) 64) < 2 ^ 256
-  tfit : (s.syms combSym).toNat + 98304 ≤ 2 ^ 32
-  words : ∀ j < 64 * 192, s.mem.readW (State.addr (s.syms combSym) + BitVec.ofNat 64 (8 * j)) 64 = combWord j
+  tfit : (s.syms combSym).toNat + 49152 ≤ 2 ^ 32
+  words : ∀ j < 64 * 96, s.mem.readW (State.addr (s.syms combSym) + BitVec.ofNat 64 (8 * j)) 64 = combWord j
   tbl_ws : (TBL (s.syms combSym)).Disjoint ⟨State.addr (s.gpr .r3), 8192⟩
 
 theorem VerifyPre.of {s : State} (h : verifyLocal.pre s) : VerifyPre s :=

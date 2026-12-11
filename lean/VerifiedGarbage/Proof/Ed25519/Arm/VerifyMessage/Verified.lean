@@ -75,7 +75,7 @@ abbrev ARGS : Region := ⟨State.addr L.E + BitVec.ofNat 64 248, 24⟩
 abbrev FR : Region := Whole.FR L.E
 abbrev ORIGINALARGS : Region := ⟨State.addr L.E + 280, 4⟩
 /-- The comb's tables. -/
-abbrev TB : Region := ⟨State.addr L.T, 98304⟩
+abbrev TB : Region := ⟨State.addr L.T, 49152⟩
 def inputs : List Region := [L.PK, L.MSG, L.SIG, L.ORIGINALARGS, L.TB, L.ARGS]
 def outputs : List Region := [L.SCR]
 def value (j : Nat) : BitVec 32 :=
@@ -90,7 +90,7 @@ structure Ok : Prop where
   nm : L.msg.toNat + L.len.toNat ≤ 2 ^ 32
   ns : L.sig.toNat + 64 ≤ 2 ^ 32
   nc : L.scr.toNat + 8192 ≤ 2 ^ 32
-  tfit : L.T.toNat + 98304 ≤ 2 ^ 32
+  tfit : L.T.toNat + 49152 ≤ 2 ^ 32
 end Lay
 
 /-- The scratch allocation leaves enough address space for either hash prefix. -/
@@ -332,7 +332,7 @@ theorem challengeWithin (L : Lay) : Whole.Within (challenge L) L.FR :=
 
 /-- The comb's tables at `L.T` in `m`. -/
 def Tbl (L : Lay) (m : Mem) : Prop :=
-  ∀ j < 64 * 192, m.readW (State.addr L.T + BitVec.ofNat 64 (8 * j)) 64 = VG.Impl.Ed25519.Arm.combWord j
+  ∀ j < 64 * 96, m.readW (State.addr L.T + BitVec.ofNat 64 (8 * j)) 64 = VG.Impl.Ed25519.Arm.combWord j
 
 theorem tb_input (L : Lay) : L.TB ∈ L.inputs := by simp [Lay.inputs]
 
@@ -1483,8 +1483,8 @@ def verifyMessageLocal : Contract isa where
     (s.gpr .r0).toNat+32≤2^32 ∧ (s.gpr .r1).toNat+(s.gpr .r2).toNat≤2^32 ∧
     (s.gpr .r3).toNat+64≤2^32 ∧ (stackArg s 0).toNat+8192≤2^32 ∧
     280≤s.sp.toNat ∧ s.sp.toNat+4≤2^32 ∧
-    (s.syms VG.Impl.Ed25519.Arm.combSym).toNat + 98304 ≤ 2 ^ 32 ∧
-    (∀ j < 64 * 192, s.mem.readW (State.addr (s.syms VG.Impl.Ed25519.Arm.combSym) +
+    (s.syms VG.Impl.Ed25519.Arm.combSym).toNat + 49152 ≤ 2 ^ 32 ∧
+    (∀ j < 64 * 96, s.mem.readW (State.addr (s.syms VG.Impl.Ed25519.Arm.combSym) +
       BitVec.ofNat 64 (8 * j)) 64 = VG.Impl.Ed25519.Arm.combWord j) ∧
     tb.Disjoint scr ∧ tb.Disjoint stk
   post s t := t.gpr .r0 = if Spec.Ed25519.verify (Spec.Ed25519.bytesAt s.mem (State.addr (s.gpr .r0)) 32)
@@ -1738,7 +1738,7 @@ def verifySatState : State where
   c := false
   v := false
   mem := verifySatMem
-  rd := [⟨0x1000,32⟩,⟨0x2000,64⟩,⟨0x3000,64⟩,⟨0x9000,4⟩,⟨0x100000,98304⟩]
+  rd := [⟨0x1000,32⟩,⟨0x2000,64⟩,⟨0x3000,64⟩,⟨0x9000,4⟩,⟨0x100000,49152⟩]
   wr := [⟨0x4000,8192⟩]
   syms _ := 0x100000
 
@@ -1813,7 +1813,7 @@ theorem verifySat_frame : Frame [⟨0, 0x100000⟩] baseSatMem verifySatMem := b
   rw [show (x - 0 : Addr) = x from by simp] at hn
   simp only [verifySatMem, show ¬ x.toNat < 0x100000 by omega_using [hn], ↓reduceIte]
 
-theorem verifySat_held : ∀ i < 64 * 192,
+theorem verifySat_held : ∀ i < 64 * 96,
     verifySatState.mem.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 =
       VG.Impl.Ed25519.Arm.combWords.getD i 0 := by
   intro i hi

@@ -373,11 +373,11 @@ def satStateE : State where
   c := false
   v := false
   mem := satMemE
-  rd := [⟨0x2000, 64⟩, ⟨0x3000, 32⟩, ⟨0x4000, 0⟩, ⟨0x9000, 8⟩, ⟨0x100000, 98304⟩]
+  rd := [⟨0x2000, 64⟩, ⟨0x3000, 32⟩, ⟨0x4000, 0⟩, ⟨0x9000, 8⟩, ⟨0x100000, 49152⟩]
   wr := [⟨0x1000, 64⟩, ⟨0x5000, 8192⟩]
   syms _ := 0x100000
 
-theorem satE_held : ∀ i < 64 * 192,
+theorem satE_held : ∀ i < 64 * 96,
     satStateE.mem.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = VG.Impl.Ed25519.Arm.combWords.getD i 0 := by
   intro i hi
   rw [← baseSatMem_held i (by rw [combWords_length]; exact hi)]
@@ -495,7 +495,7 @@ structure Ok : Prop where
   no : L.out.toNat + 32 ≤ 2 ^ 32
   ns : L.seed.toNat + L.seedLen ≤ 2 ^ 32
   nc : L.scr.toNat + 8192 ≤ 2 ^ 32
-  tfit : L.T.toNat + 98304 ≤ 2 ^ 32
+  tfit : L.T.toNat + 49152 ≤ 2 ^ 32
   tout : L.TB.Disjoint L.OUT
   tscr : L.TB.Disjoint L.SCR
   tstk : L.TB.Disjoint L.STK
@@ -503,7 +503,7 @@ end Lay
 
 /-- The comb's tables at `L.T` in `m`. -/
 def Tbl (L : Lay) (m : Mem) : Prop :=
-  ∀ j < 64 * 192, m.readW (State.addr L.T + BitVec.ofNat 64 (8 * j)) 64 = VG.Impl.Ed25519.Arm.combWord j
+  ∀ j < 64 * 96, m.readW (State.addr L.T + BitVec.ofNat 64 (8 * j)) 64 = VG.Impl.Ed25519.Arm.combWord j
 
 abbrev Ctx (L : Lay) (g : Reg → BitVec 32) (m₀ : Mem) (t : State) :=
   Whole.Ctx L.E g m₀ L.inputs L.outputs t
@@ -710,8 +710,8 @@ def pkLocalWith (n : Nat) (post : State → State → Prop) : Contract isa where
       stk.Disjoint out ∧ stk.Disjoint seed ∧ stk.Disjoint scr ∧
       (s.gpr .r0).toNat + 32 ≤ 2 ^ 32 ∧ (s.gpr .r1).toNat + n ≤ 2 ^ 32 ∧
       (s.gpr .r2).toNat + 8192 ≤ 2 ^ 32 ∧ 280 ≤ s.sp.toNat ∧
-      (s.syms VG.Impl.Ed25519.Arm.combSym).toNat + 98304 ≤ 2 ^ 32 ∧
-      (∀ j < 64 * 192, s.mem.readW (State.addr (s.syms VG.Impl.Ed25519.Arm.combSym) +
+      (s.syms VG.Impl.Ed25519.Arm.combSym).toNat + 49152 ≤ 2 ^ 32 ∧
+      (∀ j < 64 * 96, s.mem.readW (State.addr (s.syms VG.Impl.Ed25519.Arm.combSym) +
         BitVec.ofNat 64 (8 * j)) 64 = VG.Impl.Ed25519.Arm.combWord j) ∧
       tb.Disjoint out ∧ tb.Disjoint scr ∧ tb.Disjoint stk
   post := post
@@ -1159,7 +1159,7 @@ theorem satMemTE_frame : Frame [⟨0, 0x100000⟩] baseSatMem satMemTE := by
   rw [show (x - 0 : Addr) = x from by simp] at hn
   simp only [satMemTE, show ¬ x.toNat < 0x100000 by omega_using [hn], ↓reduceIte]
 
-theorem satMemTE_held : ∀ i < 64 * 192,
+theorem satMemTE_held : ∀ i < 64 * 96,
     satMemTE.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = VG.Impl.Ed25519.Arm.combWords.getD i 0 := by
   intro i hi
   rw [← baseSatMem_held i (by rw [combWords_length]; exact hi)]
@@ -1195,7 +1195,7 @@ def satStateE : State where
   c := false
   v := false
   mem := satMemTE
-  rd := [⟨0x2000, 64⟩, ⟨0x100000, 98304⟩]
+  rd := [⟨0x2000, 64⟩, ⟨0x100000, 49152⟩]
   wr := [⟨0x1000, 32⟩, ⟨0x4000, 8192⟩]
   syms _ := 0x100000
 
@@ -1891,7 +1891,7 @@ def satState : State where
   c := false
   v := false
   mem := Proof.Ed25519.Arm.PublicKey.satMemTE
-  rd := [⟨0x3000, 32⟩, ⟨0x100000, 98304⟩]
+  rd := [⟨0x3000, 32⟩, ⟨0x100000, 49152⟩]
   wr := [⟨0x1000, 32⟩, ⟨0x2000, 64⟩, ⟨0x4000, 8192⟩]
   syms _ := 0x100000
 
