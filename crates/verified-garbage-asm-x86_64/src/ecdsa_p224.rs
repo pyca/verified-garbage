@@ -124,12 +124,12 @@ je 221f
 .base64 "SYH4gAAAAA=="
 jb 222f
 .base64 "uAABAABMKcBJicBMicBIg+gBSMHgBg=="
-lea rdx, [rip + {VG_P224_COMB}]
+lea rdx, [rip + {VG_P224_GTAB}]
 .base64 "SAHC8w9vAvMPf4fAAgAA8w9vShDzD3+P0AIAAPMPb1Ig8w9/l+ACAADzD29aMPMPf5/wAgAASLgAAAAA/////0iJhwADAABIx8D/////SImHCAMAADHASImHEAMAAEiJhxgDAABMi4egAAAATIuPqAAAAEyLl7AAAABMi5+4AAAATCuH4AIAAEwbj+gCAABMG5fwAgAATBuf+AIAAEgZwEiLV0BIIcJIiZeAAAAASItXSEghwkiJl4gAAABIi1dQSCHCSImXkAAAAEiLV1hIIcJIiZeYAAAATAOHgAAAAEwTj4gAAABME5eQAAAATBOfmAAAAEyJh+ACAABMiY/oAgAATImX8AIAAEyJn/gCAAA="
 jmp 223f
 222:
 .base64 "TInASIPoAUjB4AY="
-lea rdx, [rip + {VG_P224_COMB}]
+lea rdx, [rip + {VG_P224_GTAB}]
 .base64 "SAHC8w9vAvMPf4fAAgAA8w9vShDzD3+P0AIAAPMPb1Ig8w9/l+ACAADzD29aMPMPf5/wAgAASLgAAAAA/////0iJhwADAABIx8D/////SImHCAMAADHASImHEAMAAEiJhxgDAAA="
 223:
 call {vg_p224_jac_add_affine}
@@ -146,7 +146,7 @@ jne 216b
         vg_p224_jac_double = sym super::ecdsa_p224::vg_p224_jac_double::vg_p224_jac_double,
         vg_p224_jac_add_cached = sym super::ecdsa_p224::vg_p224_jac_add_cached::vg_p224_jac_add_cached,
         vg_p224_jac_add_affine = sym super::ecdsa_p224::vg_p224_jac_add_affine::vg_p224_jac_add_affine,
-        VG_P224_COMB = sym super::consts::VG_P224_COMB,
+        VG_P224_GTAB = sym super::consts::VG_P224_GTAB,
     )
 }
 
