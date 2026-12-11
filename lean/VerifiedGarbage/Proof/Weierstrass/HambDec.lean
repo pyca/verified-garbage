@@ -132,4 +132,68 @@ theorem ndvd_of_decCheck {D : Nat → List Int} {M n J : Nat} (hchk : decCheck D
     (hJ : c * (2 ^ (M * 2) - 1) < 3 * ((J + 1) * n)) : ¬ (n : Int) ∣ dsum g 0 M :=
   fun h => Bool.false_ne_true (of_decCheck hchk hD hc hJ h)
 
+/-! ## The scalar's low bits
+
+The comb's first sums in round `0` are `2 k - n` less the digits of its
+lowest combs, which read only the low bits of `B = k + c₀`: for each pattern
+`e` of those bits, at most one `k < n` makes the sum a multiple of `n`, and
+the kernel checks that `k + c₀`'s bits are not `e` (`evCheck`). -/
+
+/-- The bits `0, 2, …, 2 (L - 1)` of `B`, as the bits `0, …, L - 1` of a number. -/
+def evBits : Nat → Nat → Nat
+  | 0, _ => 0
+  | L + 1, B => B % 2 + 2 * evBits L (B / 4)
+
+theorem evBits_lt : ∀ L B, evBits L B < 2 ^ L
+  | 0, _ => Nat.one_pos
+  | L + 1, B => by
+    have := evBits_lt L (B / 4)
+    rw [evBits, Nat.pow_succ]
+    omega_using [this]
+
+theorem testBit_evBits : ∀ L B m, m < L → (evBits L B).testBit m = B.testBit (m * 2)
+  | 0, _, _, h => absurd h (Nat.not_lt_zero _)
+  | L + 1, B, 0, _ => by
+    rw [evBits, Nat.zero_mul, Nat.testBit_zero, Nat.testBit_zero,
+      show (B % 2 + 2 * evBits L (B / 4)) % 2 = B % 2 by omega_using []]
+  | L + 1, B, m + 1, h => by
+    rw [evBits, Nat.testBit_add_one, show (B % 2 + 2 * evBits L (B / 4)) / 2 = evBits L (B / 4) by omega_using [],
+      testBit_evBits L (B / 4) m (by omega_using [h]), show B / 4 = B / 2 ^ 2 from rfl, Nat.testBit_div_two_pow,
+      show m * 2 + 2 = (m + 1) * 2 by omega_using []]
+
+/-- Comb `c`'s digit in round `0` of two, with `t` teeth, from the bits
+`c t, …, c t + t - 1` of `e` (those `evBits` gives). -/
+def evDig (t c e : Nat) : Int :=
+  isum (fun j => (if e.testBit (c * t + j) then 1 else -1) * 2 ^ ((c * t + j) * 2)) t
+
+theorem hDig_evBits {t c L : Nat} (B : Nat) (h : c * t + t ≤ L) : hDig B t 2 c 0 = evDig t c (evBits L B) := by
+  unfold hDig evDig
+  refine isum_congr fun j hj => ?_
+  rw [testBit_evBits L B (c * t + j) (by omega_using [h, hj]), Nat.add_zero]
+  rfl
+
+/-- For each pattern `e` of `L` bits, the `k` in `[0, n)` with `a k ≡ f e`
+modulo `n` (`ai` the inverse of `a`) has other low bits in `k + c₀`. -/
+def evCheck (n c0 L : Nat) (f : Nat → Int) (ai : Int) : Bool :=
+  (List.range (2 ^ L)).all fun e => evBits L (((f e * ai) % (n : Int)).toNat + c0) != e
+
+/-- No `k < n` has `n ∣ a k - f e` for `e` the low bits of `k + c₀`. -/
+theorem of_evCheck {n c0 L : Nat} {f : Nat → Int} {a ai : Int} (hchk : evCheck n c0 L f ai = true)
+    (hinv : (n : Int) ∣ a * ai - 1) {k : Nat} (hk : k < n) (hd : (n : Int) ∣ a * k - f (evBits L (k + c0))) :
+    False := by
+  generalize he : evBits L (k + c0) = e at hd
+  have hlt : e < 2 ^ L := he ▸ evBits_lt L (k + c0)
+  have h1 : (n : Int) ∣ (k : Int) - f e * ai := by
+    have e1 : (k : Int) - f e * ai = ai * (a * k - f e) - (a * ai - 1) * k := by grind
+    rw [e1]
+    exact Int.dvd_sub (Int.dvd_mul_of_dvd_right hd) (Int.dvd_mul_of_dvd_left hinv)
+  have hn0 : (0 : Int) < n := by omega_using [hk]
+  have h2 : ((k : Int) % n) = (f e * ai) % n := Int.emod_eq_emod_iff_emod_sub_eq_zero.mpr (Int.emod_eq_zero_of_dvd h1)
+  rw [Int.emod_eq_of_lt (Int.natCast_nonneg k) (by omega_using [hk])] at h2
+  unfold evCheck at hchk
+  rw [List.all_eq_true] at hchk
+  have := hchk e (List.mem_range.mpr hlt)
+  rw [← h2, Int.toNat_natCast, he] at this
+  simp at this
+
 end VG.Proof.Weierstrass
