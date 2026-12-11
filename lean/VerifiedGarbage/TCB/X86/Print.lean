@@ -127,6 +127,7 @@ def Instr.asm : Instr → List String
   | .alloc bytes => [s!"lea esp, [esp-{bytes}]"]
   | .free bytes => [s!"lea esp, [esp+{bytes}]"]
   | .mul r => [s!"mul {r.name}"]
+  | .imul3 d r v => [s!"imul {d.name}, {r.name}, {v.toInt}"]
   | .callr r => [s!"call {r.name}"]
   | .movdquLoad d m => [s!"movdqu {d.name}, {m.str128}"]
   | .movdquStore m r => [s!"movdqu {m.str128}, {r.name}"]

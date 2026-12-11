@@ -222,6 +222,8 @@ def stepB (τ : T) : Instr → Option T
   | .mul r =>
     let p := pubR τ .eax && pubR τ r
     some (setF (setR (setR τ .eax p none) .edx p none) false)
+  -- SF and ZF become undefined.
+  | .imul3 d r _ => if isSp d then none else some (setF (setR τ d (pubR τ r) none) false)
   | .movdquLoad d _ | .movqLoad d _ | .pmuludq d _ | .pmullw d _ | .pmulhw d _ => some (setX τ d false)
   -- The words of a table an instruction carries: the same in both runs.
   | .movdquTbl d .. | .movqTbl d .. => some (setX τ d true)

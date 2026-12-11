@@ -125,6 +125,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [State.withRegions_wr, State.withRegions_gpr, State.withRegions_ea, hw _ _ hi, ite_true]
     rfl
   | mul r => simp only [exec, Option.some.injEq] at h ⊢; subst h; rfl
+  | imul3 d r v => simp only [exec, Option.some.injEq] at h ⊢; subst h; rfl
   | pmuludq d r | pmullw d r | pmulhw d r =>
     simp only [exec] at h ⊢
     split at h <;> [rename_i hm; cases h]
@@ -211,6 +212,7 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     simp only [exec, Option.map_eq_some_iff] at h
     obtain ⟨_, _, rfl⟩ := h; exact ⟨rfl, rfl, Frame.refl _ _⟩
   | mul r => simp only [exec, Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, Frame.refl _ _⟩
+  | imul3 d r v => simp only [exec, Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, Frame.refl _ _⟩
   | pmuludq d r | pmullw d r | pmulhw d r =>
     simp only [exec] at h
     split at h <;> [skip; cases h]

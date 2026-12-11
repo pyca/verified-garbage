@@ -370,6 +370,11 @@ def step (τ : T) : Instr → Option T
     if d != .esp && memPub τ m then some { τ with regs := set τ d false, bases := kill τ d } else none
   | .store8 m r => storeStep τ m 1 (pub τ r.reg) []
   | .mul r => some (mulStep τ r)
+  -- `imul3 d r v`: `d` and the flags are functions of the old `r` (SF and
+  -- ZF become undefined in both runs).
+  | .imul3 d r _ =>
+    if d != .esp then some { τ with regs := set τ d (pub τ r), flags := pub τ r, bases := kill τ d }
+    else none
   -- A frame's push and pop are analysed by the `push` and `pop` hooks
   -- (`pushStep`, `popStep`), not here; the SSE instructions are not analysed.
   | .symPush .. | .push _ | .pop .. | .alloc _ | .free _ | .callr _ | .movdquLoad .. | .movdquStore .. | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .xop _ | .mop _ | .mmxStore .. | .mmxEnter | .emms
@@ -910,7 +915,7 @@ theorem alu_sound {τ : T} {op : AluOp} {d : Reg} {src : Src} {s₁ s₂ : State
 stores, and for `mul`, which writes two). -/
 def dst : Instr → Option Reg
   | .symPush d _ | .mov d _ | .alu _ d _ | .shift _ d _ | .bswap d | .movzx8 d _ | .pop d _
-  | .mcdtEnter d => some d
+  | .mcdtEnter d | .imul3 d .. => some d
   | .store .. | .store8 .. | .push _ | .mul _ | .movdquLoad .. | .movdquStore .. | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .xop _ | .mop _ | .mmxStore .. | .mmxEnter | .emms
   | .alloc _ | .free _ | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtLeave | .callr _ => none
 
@@ -919,7 +924,7 @@ def dst : Instr → Option Reg
 the kernel (`SpTest`, `Proof/Framework/SpTest.lean`). -/
 def keepsSp : Instr → Bool
   | .symPush d _ | .mcdtEnter d | .mov d _ | .alu _ d _ | .shift _ d _ | .bswap d | .movzx8 d _
-  | .pop d _ => !Nat.beq d.ctorIdx Reg.esp.ctorIdx
+  | .pop d _ | .imul3 d .. => !Nat.beq d.ctorIdx Reg.esp.ctorIdx
   | _ => true
 
 kernel_fn @Code.allInstrs isa.Instr isa.Cond keepsSp
@@ -967,6 +972,10 @@ theorem exec_dst {i : Instr} {d : Reg} (hd : dst i = some d) {s s' : State}
     simp only [dst, Option.some.injEq] at hd; subst hd
     simp only [reduceExec, Option.some.injEq] at h; subst h
     exact ⟨rfl, rfl, fun r h => setReg_ne h⟩
+  | imul3 d' r' v =>
+    simp only [dst, Option.some.injEq] at hd; subst hd
+    simp only [reduceExec, Option.some.injEq] at h; subst h
+    exact ⟨rfl, rfl, fun r h => by simp [execImul3, State.setReg, State.setFlags, h]⟩
   | movzx8 d' m =>
     simp only [dst, Option.some.injEq] at hd; subst hd
     simp only [reduceExec, Option.map_eq_some_iff] at h
@@ -1214,6 +1223,17 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [reduceExec, Option.some.injEq] at e₁ e₂
     subst e₁ e₂
     exact ⟨rfl, ha.mul⟩
+  | imul3 d r v =>
+    simp only [step] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hd; cases hs
+    simp only [bne_iff_ne, ne_eq] at hd
+    refine ⟨rfl, ha.write rfl hd e₁ e₂ ?_ rfl rfl rfl rfl rfl fun _ h => h⟩
+    simp only [reduceExec, Option.some.injEq] at e₁ e₂
+    subst e₁ e₂
+    refine ⟨regs_set (fun q hq => by simpa [State.setFlags] using ha.rf.1 q hq)
+      (fun hp => by simp only [ha.reg hp]), fun hf => ?_⟩
+    simp [execImul3, State.setReg, State.setFlags, ha.reg hf]
 
 theorem cond_sound {τ : T} {c : Cond} {s₁ s₂ : State} (ha : Agree τ s₁ s₂)
     (hc : τ.flags = true) : eval c s₁ = eval c s₂ := by
@@ -2567,6 +2587,9 @@ def stepK (τ : T) : Instr → Option T
     else none
   | .store8 m r => storeStepK τ m 1 (pub τ r.reg) []
   | .mul r => some (mulStep τ r)
+  | .imul3 d r _ =>
+    bif !regEq d .esp then some { τ with regs := setK τ d (pub τ r), flags := pub τ r, bases := killK τ d }
+    else none
   | .symPush .. | .push _ | .pop .. | .alloc _ | .free _ | .callr _ | .movdquLoad .. | .movdquStore .. | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .xop _ | .mop _ | .mmxStore .. | .mmxEnter | .emms
   | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtEnter _ | .mcdtLeave => none
 
@@ -2771,6 +2794,9 @@ def stepKDFn : Instr → Step
     else none⟩
   | .store8 m r => ⟨fun τ => storeStepKD τ m 1 (pub τ r.reg) []⟩
   | .mul r => ⟨fun τ => some (mulStepKD τ r)⟩
+  | .imul3 d r _ => ⟨fun τ => match τ with
+    | ⟨_, _, l, _, s, w, al, ab, st, ro⟩ =>
+    bif !regEq d .esp then some ⟨setK τ d (pub τ r), pub τ r, l, killK τ d, s, w, al, ab, st, ro⟩ else none⟩
   | .symPush .. | .push _ | .pop .. | .alloc _ | .free _ | .callr _ | .movdquLoad .. | .movdquStore .. | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .xop _ | .mop _ | .mmxStore .. | .mmxEnter | .emms
   | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtEnter _ | .mcdtLeave => ⟨fun _ => none⟩
 
@@ -2976,6 +3002,11 @@ def stepKeepFn : Instr → Step
       let p := pub τ .eax && pub τ r
       keepBases (noBase b .eax && noBase b .edx) b (filter (fun q => !regEq q.1 .edx) (killK τ .eax)) fun b' =>
         ⟨bif p then (rg.insert .eax).insert .edx else (rg.erase .eax).erase .edx, p, l, b', s, w, al, ab, st, ro⟩⟩
+  | .imul3 d r _ => ⟨fun τ =>
+    match τ with
+    | ⟨_, _, l, b, s, w, al, ab, st, ro⟩ =>
+      bif !regEq d .esp then keepKill τ b d fun b' => ⟨setK τ d (pub τ r), pub τ r, l, b', s, w, al, ab, st, ro⟩
+      else none⟩
   | i => stepKDFn i
 
 theorem keepBases_eq {same : Bool} {b slow : List (Reg × Nat × Nat)} (k : List (Reg × Nat × Nat) → T)
@@ -3073,7 +3104,7 @@ theorem stepKeepFn_run (i : Instr) (τ : T) : (stepKeepFn i).run τ = (stepKDFn 
     simp only [stepKeepFn, stepKDFn, keepKill]
     cases (!regEq d .esp && srcOkK _ src) <;> simp only [Bool.cond_true, Bool.cond_false]
     exact keepBases_eq _ hk
-  case shift _ d _ | bswap d =>
+  case shift _ d _ | bswap d | imul3 d _ _ =>
     simp only [stepKeepFn, stepKDFn, keepKill]
     cases (!regEq d .esp) <;> simp only [Bool.cond_true, Bool.cond_false]
     exact keepBases_eq _ hk

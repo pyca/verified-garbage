@@ -894,6 +894,16 @@ theorem stepB_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha
     simp only [State.ea] at hin₁ ⊢
     rw [← hb m.base rfl]
     exact storeW_sound (w' := 8) ha (fun k hk => (ha.wpOf hk).1) (by decide) hin₁ fun hp => by rw [ha.reg hp]
+  | imul3 d r v =>
+    simp only [stepB] at hs
+    split at hs <;> [cases hs; skip]
+    rename_i hd
+    simp only [Option.some.injEq] at hs; subst hs
+    simp only [reduceExec, Option.some.injEq] at e₁ e₂; subst e₁ e₂
+    simp only [execImul3]
+    rw [setF_setR]
+    exact (ha.setF (p := false) fun h => nomatch h).setP (isSp_false (Bool.not_eq_true _ ▸ hd))
+      fun h => by rw [ha.reg h]
   | mul r =>
     simp only [stepB, Option.some.injEq] at hs; subst hs
     simp only [reduceExec, Option.some.injEq] at e₁ e₂; subst e₁ e₂
