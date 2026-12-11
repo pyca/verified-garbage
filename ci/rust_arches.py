@@ -35,7 +35,9 @@ every one when the benchmarks changed, or on a push to main (for its
 caches). `provider=` is whether the `rustls-provider` job runs: when
 x86-64's tests run (a change to the provider, whose tests are the `rust`
 jobs', is one that reaches every architecture), and on a push to main (for
-its cache).
+its cache). `go=` is whether the `go` job runs: when a pull request changes
+what it builds, tests or checks it with (`go_reaches`), and in the merge
+queue and on a push to main.
 """
 
 import json
@@ -68,6 +70,7 @@ ARCHES = {
 # benchmarks, and the workflow that comments on conflicting pull requests.
 NOT_RUST_PREFIXES = (
     "lean/",
+    "go/",
     "bench/",
     "docs/",
     ".agents/",
@@ -110,6 +113,21 @@ RUST_CI = {
     "ci/rustdoc_timing.sh",
     "ci/rustdoc_timing.cmd",
 }
+
+
+# What the `go` job reads: the Go module, the vectors its tests read but
+# Wycheproof's (a checkout of its own), Intel SDE's download, its scripts (ci.yml's `go` job runs
+# no other: ci/test_check_rust_arches.py checks it) and the workflow.
+GO_PREFIXES = ("go/", "vectors/nist-cavp/ecc-cdh/", ".github/actions/sde/")
+GO_CI = {
+    "ci/check_go_coverage.py",
+}
+GO_FILES = GO_CI | {".github/workflows/ci.yml"}
+
+
+def go_reaches(path):
+    """Whether a change to `path` can change what the `go` job does."""
+    return path.startswith(GO_PREFIXES) or path in GO_FILES
 
 
 def arches_of(path):
@@ -159,10 +177,10 @@ def cache_of(entry):
     return (runner.endswith("-arm"), json.dumps(entry.get("container"), sort_keys=True))
 
 
-def output(matrix, selected, tests=True, bench=False):
+def output(matrix, selected, tests=True, bench=False, go=True):
     """The outputs of a run testing the architectures `selected` (or, without
     `tests`, building one job per cache), whose changes reach the benchmarks
-    if `bench`."""
+    if `bench`, and the Go module if `go`."""
     everything = sorted(set(ARCHES.values()))
     lines = [
         f"arches={json.dumps(selected if tests else [])}",
@@ -182,6 +200,7 @@ def output(matrix, selected, tests=True, bench=False):
     lint = [e for e in matrix["lint"] if bench or not tests or e["arch"] in selected]
     lines.append(f"lint={json.dumps(lint, separators=(',', ':'))}")
     lines.append(f"provider={str(not tests or 'x86_64' in selected).lower()}")
+    lines.append(f"go={str(not tests or go).lower()}")
     return "".join(line + "\n" for line in lines)
 
 
@@ -190,7 +209,8 @@ def main(argv):
     everything = sorted(set(ARCHES.values()))
     if argv == ["pull_request"]:
         paths = [line.strip() for line in sys.stdin if line.strip()]
-        out = output(matrix, arches(paths), bench=any(p.startswith("bench/") for p in paths))
+        out = output(matrix, arches(paths), bench=any(p.startswith("bench/") for p in paths),
+                     go=any(go_reaches(p) for p in paths))
     elif argv == ["merge_group"]:
         out = output(matrix, everything)
     elif argv == ["push"]:
