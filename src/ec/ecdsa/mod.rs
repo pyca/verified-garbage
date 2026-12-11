@@ -47,12 +47,7 @@ mod sealed {
 }
 
 /// A hash function that ECDSA signs with, and verifies signatures of, over
-/// the curve `C`: for P-224, [`Sha224`](crate::hashes::sha224::Sha224); for
-/// P-256, [`Sha256`](crate::hashes::sha256::Sha256) and
-/// [`Sha384`](crate::hashes::sha384::Sha384); for P-384, `Sha384`; for
-/// P-521, [`Sha512`](crate::hashes::sha512::Sha512); for brainpoolP224r1,
-/// `Sha224`; for secp256k1 and brainpoolP256r1, `Sha256`; for brainpoolP320r1
-/// and brainpoolP384r1, `Sha384`; for brainpoolP512r1, `Sha512`.
+/// the curve `C`.
 pub trait SignatureHash<C: Curve>: sealed::Functions<C> {}
 
 /// Signing with ECDSA.
