@@ -267,9 +267,11 @@ def addProg : List COp → Prog isa
   | [] => .block []
   | op :: ops => .seq (addOp op) (addProg ops)
 
-/-- One row, `t = s3 - 1`. The extra registers are saved in X448's slot `Y`. -/
+/-- One row, `t = s3 - 1`, its doubling a call of `vg_ed448_point_double`
+(`ra`, the only register the row needs back that a call writes, is saved by
+the loop). The extra registers are saved in X448's slot `Y`. -/
 def combStep : Prog isa :=
-  .seq (.block [.addi .s3 .s3 (-1)]) <| .seq (opsProg dblOps) <|
+  .seq (.block [.addi .s3 .s3 (-1)]) <| .seq (.call "vg_ed448_point_double" (opsProg dblOps)) <|
     .seq (.block (combDigitAt .s3 ++ combSelect)) (addProg addOps)
 
 /-- Saved registers in the 56 bytes of slot `Y`, which the field code does not use. -/
