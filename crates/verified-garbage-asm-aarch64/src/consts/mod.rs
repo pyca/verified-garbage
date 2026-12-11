@@ -123,8 +123,8 @@ mod vg_mlkem_rej_shuffle;
 pub use vg_mlkem_rej_shuffle::VG_MLKEM_REJ_SHUFFLE;
 
 #[rustfmt::skip]
-mod vg_p224_comb;
-pub use vg_p224_comb::VG_P224_COMB;
+mod vg_p224_hcomb;
+pub use vg_p224_hcomb::VG_P224_HCOMB;
 
 #[rustfmt::skip]
 mod vg_p256_comb;

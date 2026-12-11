@@ -11,6 +11,8 @@ import VerifiedGarbage.Proof.P224.Point
 import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
 import VerifiedGarbage.Proof.P224.Prime
+import VerifiedGarbage.Proof.P224.HComb
+import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.Main
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.CombCall
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.P224.Contract
@@ -21,6 +23,8 @@ meta import VerifiedGarbage.Proof.P224.Point
 meta import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
 meta import VerifiedGarbage.Proof.P224.Prime
+meta import VerifiedGarbage.Proof.P224.HComb
+meta import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
 import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 
@@ -100,19 +104,34 @@ theorem pre_of {s : State} (h : signAArch64.pre s) : Pre p224 s := by
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11,
     ⟨by rw [h1]; simp, held, fit, hdw _ (by simp)⟩⟩
 
-/-- A call of `vg_p224_comb` does what the comb does (`combCorrect_call`). -/
-theorem gMulP224_correct (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : CombOkW p224.C Cfg.combW (Cfg.combJ p224.n) p224.tbl p224.start) : CombCorrect p224 gMulP224 :=
-  combCorrect_call (comb := combP224) (combCorrect (p224_ok hI) hL hT) (by lit_decide)
+/-- What a call of `vg_p224_proj_add_affine` needs of its code: it writes neither `v29` nor
+a callee-saved vector register, and has no frames. -/
+theorem projAddAff_vec : ∀ i ∈ instrs projAddAffP224, vclobbers i .v29 = false := fun i hi => by
+  have := List.all_eq_true.mp
+    (show (instrs projAddAffP224).all (fun i => !vclobbers i .v29) = true by lit_decide) i hi
+  simpa using this
 
-theorem sign_a64 (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start) (s : State)
+theorem projAddAff_presV : projAddAffP224.allInstrs keepsV = true := by lit_decide
+
+theorem projAddAff_nf : projAddAffP224.noFrames = true := by lit_decide
+
+/-- A call of `vg_p224_comb`, Hamburg's signed comb (`hcombM3Correct`), does
+what the comb does (`combCorrect_call`). -/
+theorem gMulP224_correct (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds) :
+    CombCorrect p224 gMulP224 :=
+  combCorrect_call (comb := combP224)
+    (hcombM3Correct (p224_ok hI).toBaseCfgOk hL (p224_ok hI).am3 (by decide) (Proof.P224.hcombOk hL)
+      (by decide) (by decide) (by decide +kernel) (f := paddP224) rfl projAddAff_vec projAddAff_presV
+      projAddAff_nf)
+    (by lit_decide)
+
+theorem sign_a64 (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds) (s : State)
     (hs : signAArch64.pre s) :
     ∃ t s', Exec isa signP224 s t s' ∧ abiPreserved s s' ∧ signAArch64.post s s' := by
   -- In steps: elaborated in one term, the unifier would compare P-224's
   -- terms before the literals' facts are known.
   have ha : abiK signP224 = true := by lit_decide
-  obtain ⟨t, s', he, hsv, hpost⟩ := signWith_ok (p224_ok hI).toBaseCfgOk hL _ (gMulP224_correct hL hI hT) (pre_of hs)
+  obtain ⟨t, s', he, hsv, hpost⟩ := signWith_ok (p224_ok hI).toBaseCfgOk hL _ (gMulP224_correct hL hI) (pre_of hs)
   exact ⟨t, s', he, abiPreserved_ofK he ha hsv, hpost⟩
 
 theorem sign_ct : ConstantTime isa signAArch64.pre signAArch64.pub signP224 :=

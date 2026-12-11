@@ -128,18 +128,15 @@ def final : Prog isa :=
   .seq (.block (Mont.AArch64.sub c.MN' (c.sl W) (c.sl XN) (c.sl RM')))
     (.block (c.checkNonzero (c.sl RZ) ++ Impl.Ecdh.AArch64.Cfg.checkZero c (c.sl W) ++ finish c))
 
-/-- `[u]G + [v]Q`, into `R`: `[u]G` by the comb from the table of the bits of
-`u`, `[v]Q` by ECDH's window method. `u` is public (from the digest and
-the signature), so the comb reads its entries directly, without the table
-scan of signing. The complete additions' function, if the curve has one, reads `b` where
-`preparePadd` copies it. -/
-def pointsWithWindow (window : Prog isa) : Prog isa :=
-  .seq (bits (c.sl U) (bitsAt c.n 0) (8 * c.n)) <| .seq c.preparePadd <|
-  .seq (TCombCfg.comb c.combCfg true c.padd) <| .seq (.block (save c)) <| .seq (c.winPrep (c.sl V)) <|
+/-- `[u]G + [v]Q`, into `R`: `[u]G` by `gmul`, from `u` in `U`, `[v]Q` by
+the window method `window`. `u` is public (from the digest and the
+signature), so the comb may read its entries directly, without the table
+scan of signing. The complete additions' function, if the curve has one,
+reads `b` where `preparePadd` copies it. -/
+def pointsWithWindow (gmul window : Prog isa) : Prog isa :=
+  .seq c.preparePadd <|
+  .seq gmul <| .seq (.block (save c)) <| .seq (c.winPrep (c.sl V)) <|
     .seq window (sum c)
-
-/-- The default window implementation. -/
-def points : Prog isa := pointsWithWindow c (WinCfg.window (c.winCfg PX PY) c.padd)
 
 /-- The conversion factor, the order in field Montgomery form, and the
 upper bound on the signature scalar for its second possible lift. -/
@@ -183,18 +180,13 @@ def tail : Prog isa :=
   else .seq c.pPow (final c)
 
 /-- Everything after the checks of the key. -/
-def backWithWindow (window : Prog isa) : Prog isa :=
-  .seq (scalars c) <| .seq c.nPow <| .seq (uv c) <| .seq (pointsWithWindow c window) (tail c)
+def backWithWindow (gmul window : Prog isa) : Prog isa :=
+  .seq (scalars c) <| .seq c.nPow <| .seq (uv c) <| .seq (pointsWithWindow c gmul window) (tail c)
 
-def back : Prog isa := backWithWindow c (WinCfg.window (c.winCfg PX PY) c.padd)
-
-/-- `vg_ecdsa_<curve>_verify`. -/
-def verifyWithWindow (window : Prog isa) : Prog isa :=
+/-- `vg_ecdsa_<curve>_verify`, `[u]G` by `gmul` and `[v]Q` by `window`. -/
+def verifyWithWindow (gmul window : Prog isa) : Prog isa :=
   .seq (.block (args c)) <| .seq (Impl.Ecdh.AArch64.Cfg.prefixWith c (some D)) <| .seq (.block (loadS c)) <|
-  .seq (.block (Impl.Ecdh.AArch64.Cfg.peer c)) <| .seq (Impl.Ecdh.AArch64.Cfg.validate c) (backWithWindow c window)
-
-/-- Verification with the default window implementation. -/
-def verify : Prog isa := verifyWithWindow c (WinCfg.window (c.winCfg PX PY) c.padd)
+  .seq (.block (Impl.Ecdh.AArch64.Cfg.peer c)) <| .seq (Impl.Ecdh.AArch64.Cfg.validate c) (backWithWindow c gmul window)
 
 end Cfg
 

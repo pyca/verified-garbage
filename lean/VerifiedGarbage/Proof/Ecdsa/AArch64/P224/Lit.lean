@@ -24,6 +24,7 @@ namespace VG
 
 materialize_code Impl.Ecdsa.AArch64.windowP224
 materialize_code Impl.Ecdsa.AArch64.projAddP224
+materialize_code Impl.Ecdsa.AArch64.projAddAffP224
 materialize_code Impl.Ecdsa.AArch64.combP224
 materialize_code Impl.Ecdsa.AArch64.signP224
 

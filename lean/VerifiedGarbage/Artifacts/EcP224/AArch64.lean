@@ -10,7 +10,6 @@ import VerifiedGarbage.Proof.EcKey.Compressed.AArch64.P224
 import VerifiedGarbage.Proof.EcKey.Compressed.AArch64.P224Decompress
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.P224.AArch64.Law
-import VerifiedGarbage.Proof.P224.Comb7
 import VerifiedGarbage.Proof.Framework.SpecApis
 
 /-! # P-224 public keys (FIPS 186-5 §A.2) on AArch64 -/
@@ -28,7 +27,7 @@ public def artifacts : List (Artifact AArch64.target) := [
     verified := Proof.EcKey.Compressed.AArch64.P224Decompress.scrubbed hasLaw.law hasLaw.inv },
   Spec.EcKey.P224.publicKeyApi.artifact AArch64.target {
     code := Impl.EcKey.AArch64.Fn.publicKeyP224
-    verified := Proof.EcKey.AArch64.P224.pk_scrubbed hasLaw.law hasLaw.inv (Proof.P224.combOk7 hasLaw.law) }]
+    verified := Proof.EcKey.AArch64.P224.pk_scrubbed hasLaw.law hasLaw.inv }]
 
 spec_apis artifacts
 
