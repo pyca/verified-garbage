@@ -209,7 +209,7 @@ theorem pointsWindow_ok (hc : CfgOk c) (hn4 : c.n = 4) (hC : Law c.C) (hT : Comb
       k₁.1 _ (by decide), hM.esp], F₆, fun t ht => ?_,
     by rw [flag₆]; exact hM.flag,
     by rw [rm₆]; exact hM.rm_lt, by rw [rm₆]; exact hM.rm, rz₆,
-    ⟨_, _, _, _, _, _, by simpa only [Nat.shiftRight_zero] using q₂ fun _ => Nat.lt_of_lt_of_le hM.u_lt (Nat.le_mul_of_pos_left _ (by decide)), by simpa only [Nat.shiftRight_zero] using q₅, by
+    ⟨_, _, _, _, _, _, by simpa only [Nat.shiftRight_zero] using q₂ fun h => Nat.lt_trans hM.u_lt (combShort_n hCo h), by simpa only [Nat.shiftRight_zero] using q₅, by
       rw [t₆, tR₅ (by decide), tR₅ (by decide), ha, hb, tu (by decide) (by decide) ux₃,
         tu (by decide) (by decide) uy₃, tu (by decide) (by decide) uz₃]
       ⟩, f₆, hM.sp_lo, rx₆, ?_⟩

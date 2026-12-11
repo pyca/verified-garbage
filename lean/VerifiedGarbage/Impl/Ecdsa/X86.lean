@@ -230,21 +230,20 @@ def combCfg (d : CombData) : TCombCfg where
   F := c.SP
   ptr := combPtr
 
-/-- Whether Hamburg's comb takes `k mod n` first (`Cfg.hPrep`, for `k < 2 n`),
-so that its combs cover only the `8 len` bits of `n` (`Cfg.hamNc`): where the
-curve's scalars are shorter than their `64 n` bits. -/
-def combRed : Bool :=
+/-- Whether Hamburg's comb covers only the `8 len` bits of the curve's
+scalars (`Cfg.hamNc`), where they are shorter than their `64 n` bits: `B = k + c₀`
+for a scalar of `len` bytes, or (`combRed`) `(k mod n) + c₀`. -/
+def combShort : Bool :=
   match c.comb with
   | none => false
   | some d => d.ham && decide (8 * c.C.len < 64 * c.n)
 
 /-- The combs of each of the two rounds of Hamburg's comb of `w` teeth: its
 `N = 2 w nc` bits are more than `k`'s `64 n`, so that `B = k + c₀ < 2^N` for
-any `k < 2^(64 n)` (`c₀ < 2^(N-1)`), or, where it takes `k mod n` first
-(`combRed`), at least the `8 len` of the curve's scalars, so that
-`B = (k mod n) + c₀ < 2^N`. -/
+any `k < 2^(64 n)` (`c₀ < 2^(N-1)`), or, for short scalars (`combShort`), at
+least their `8 len`. -/
 def hamNc (w : Nat) : Nat :=
-  if c.combRed then (8 * c.C.len + 2 * w - 1) / (2 * w) else (64 * c.n + 2 * w) / (2 * w)
+  if c.combShort then (8 * c.C.len + 2 * w - 1) / (2 * w) else (64 * c.n + 2 * w) / (2 * w)
 
 /-- The bits of Hamburg's comb of `w` teeth. -/
 def hamN (w : Nat) : Nat := 2 * w * c.hamNc w
@@ -256,6 +255,14 @@ def hamBits (w : Nat) : Nat := bitsAt c.n 3 + (4 - c.hamN w % 4) % 4
 /-- Hamburg's comb, on the comb's layout, reading `B`'s bits at `hamBits`. -/
 def hcombCfg (d : CombData) : TCombCfg :=
   { c.combCfg d with bits := c.hamBits d.w, kbytes := c.hamN d.w, J := 2 * c.hamNc d.w }
+
+/-- Whether Hamburg's comb takes `k mod n` first (`Cfg.hPrep`, for `k < 2 n`):
+for short scalars (`combShort`) whose `8 len` bits the comb's `N` covers
+without one to spare, so that `B = k + c₀` could reach `2^N`. -/
+def combRed : Bool :=
+  match c.comb with
+  | none => false
+  | some d => c.combShort && decide (c.hamN d.w ≤ 8 * c.C.len)
 
 /-- `c₀ = (2^N - 1 - n) / 2`. -/
 def hC0 (N : Nat) : Nat := (2 ^ N - 1 - c.C.n) / 2
@@ -269,7 +276,9 @@ words in the working space) to `hamBits w`, then `k`'s added to its first `64 n`
 carry to the rest. Where the comb takes `k mod n` first (`combRed`, `k < 2 n`),
 the bits of `T = k + 2^(64 n) - n` go to the working space (`hadd`, from those of
 `2^(64 n) - n`), whose carry is `k ≥ n`, by which `hsel` keeps `T`'s or takes
-`k`'s, and `c₀`'s are added to them at `hamBits w`, its `N` bits. -/
+`k`'s, and `c₀`'s are added to them at `hamBits w`, its `N` bits. For short
+scalars otherwise (`combShort`), `c₀`'s bits (`n` words in the working space)
+go to `hamBits w`, and `k`'s are added to its `N` bits. -/
 def hPrep (w : Nat) : Prog isa :=
   if c.combRed then
     .seq (.block (setConst c.n c.hWords (2 ^ (64 * c.n) - c.C.n))) <|
@@ -280,6 +289,10 @@ def hPrep (w : Nat) : Prog isa :=
     .seq (.block (setConst c.n c.hWords (c.hC0 (c.hamN w)))) <|
     .seq (bits c.hWords (c.hamBits w) (8 * c.n)) <|
     .seq (.block [.mov .ecx (.imm 0)]) (hadd (some (Mont.own c.n)) (c.hamBits w) (c.hamN w))
+  else if c.combShort then
+    .seq (.block (setConst c.n (Mont.own c.n) (c.hC0 (c.hamN w)))) <|
+    .seq (bits (Mont.own c.n) (c.hamBits w) (8 * c.n)) <|
+    .seq (.block [.mov .ecx (.imm 0)]) (hadd (some (bitsAt c.n 0)) (c.hamBits w) (c.hamN w))
   else
   .seq (.block (setConst (c.n + 1) (Mont.own c.n) (c.hC0 (c.hamN w)))) <|
   .seq (bits (Mont.own c.n) (c.hamBits w) (8 * (c.n + 1))) <|

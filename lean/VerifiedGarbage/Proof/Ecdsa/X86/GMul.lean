@@ -157,7 +157,7 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
     WP isa (c.combBody d) s fun s' => Keeps (powClob) s s' ∧ Unch base (gW c) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
-      ((c.combRed = true → k < 2 * c.C.n) →
+      ((c.combShort = true → k < 2 ^ (8 * c.C.len)) →
         Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
           (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C))) := by
   have h7 := hc.n10
@@ -193,8 +193,8 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
     refine WP.seq (WP.mono (combPrepare_ok hc hcd (c.combForm.b3 c.C.b) hs F hkl ht₀ hTM hout hap hsp20)
       fun s₁ ⟨k₁, hs₁, M₁, hF, U₁, e₁⟩ => ?_)
     have hn₁ := hs₁.nowrap
-    have hred : c.combRed = true → c.C.n < 2 ^ (8 * c.C.len) := fun h => (hd.redOf hcd h).2.2.1
-    refine WP.seq (WP.mono (hPrep_ok hc hd.w (fun h => ⟨(hd.redOf hcd h).1, (hd.redOf hcd h).2.1⟩) hs₁ hkl
+    have hred : c.combShort = true → c.C.n < 2 ^ (8 * c.C.len) := fun h => (hd.shortOf hcd h).2
+    refine WP.seq (WP.mono (hPrep_ok hc hd.w (fun h => (hd.shortOf hcd h).1) (fun h => (hd.redOf hcd h).1) hs₁ hkl
       hF.bits) fun s₂ ⟨hB, k₂, U₂, _⟩ => ?_)
     have hs₂ := hs₁.of_keeps k₂ (by decide)
     have hBl : (hKv c k + c.hC0 (c.hamN d.w)) % 2 ^ c.hamN d.w < 2 ^ c.hamN d.w :=
@@ -215,7 +215,8 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [powClob, clob])).trans K', ?_, M', L',
         fun hk2 => by
-          obtain ⟨hkk, hkB⟩ := hKv_ok hc hd.w.1 hred hkl hk2
+          obtain ⟨hkk, hkB⟩ := hKv_ok hc hd.w.1 hred (fun h => (hd.redOf hcd h).2)
+            (fun hs hr => hamN_noRed hcd hs hr) hkl hk2
           exact R' k (hKv c k) hkk hkB (Nat.mod_eq_of_lt hkB)⟩
     change Unch base (slW c [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] ++
       wkW c) s₂.mem s'.mem at U'
@@ -318,7 +319,7 @@ theorem combCall_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
       Unch base (gW c) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
-      ((c.combRed = true → k < 2 * c.C.n) →
+      ((c.combShort = true → k < 2 ^ (8 * c.C.len)) →
         Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
           (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C))) := by
   obtain ⟨hs', F', ht', hTM', hap', h20, U₀⟩ := combEntry hc hs F ht₀ hTM hap hst hsp24
@@ -352,7 +353,7 @@ theorem gMul_ok' (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
     WP isa c.gMul s fun s' => Keeps (powClob) s s' ∧ Unch base (gW c) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
-      ((c.combRed = true → k < 2 * c.C.n) →
+      ((c.combShort = true → k < 2 ^ (8 * c.C.len)) →
         Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
           (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C))) := by
   have h0 := hc.n0
@@ -413,13 +414,13 @@ theorem gMul_ok' (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
     rw [hcd] at hsp
     exact combCall_ok hc hC hT hcd (hCo d hcd) hs F hkl ht₀ hTM hout hap hst hspz hsp
 
-/-- A scalar below `2^(8 len)` is below `2 n` where Hamburg's comb takes
-`k mod n` first (`CombOk.red`). -/
-theorem combRed_lt (hCo : ∀ d, c.comb = some d → CombOk c d) (h : c.combRed = true) {k : Nat}
-    (hk : k < 2 ^ (8 * c.C.len)) : k < 2 * c.C.n := by
+/-- `n` is below `2^(8 len)` where Hamburg's comb covers short scalars
+(`CombOk.short`). -/
+theorem combShort_n (hCo : ∀ d, c.comb = some d → CombOk c d) (h : c.combShort = true) :
+    c.C.n < 2 ^ (8 * c.C.len) := by
   cases hcd : c.comb with
-  | none => unfold Cfg.combRed at h; rw [hcd] at h; cases h
-  | some d => exact Nat.lt_of_lt_of_le hk ((hCo d hcd).redOf hcd h).2.2.2
+  | none => unfold Cfg.combShort at h; rw [hcd] at h; cases h
+  | some d => exact ((hCo d hcd).shortOf hcd h).2
 
 /-- The constant time of a call of the comb, from its code's. -/
 theorem GMulRel.of_body (hc : CfgOk c) {d : CombData} {ss : Bool} (hcd : c.comb = some d)

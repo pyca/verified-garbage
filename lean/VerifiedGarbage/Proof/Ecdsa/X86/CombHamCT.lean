@@ -200,13 +200,13 @@ theorem gMulHam_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.com
   intro s t tr₁ tr₂ s' t' h e₁ e₂
   obtain ⟨_, ⟨K₁, S₁, M₁, T₁, -, b₁⟩, ⟨K₂, S₂, M₂, T₂, -, b₂⟩⟩ := h
   rw [← hg] at T₂
-  have hr : c.combRed = true → c.n ≤ 8 ∧ 8 * c.C.len + 2 * d.w ≤ 64 * c.n + 1 := fun h =>
-    ⟨(hd.redOf hcd h).1, (hd.redOf hcd h).2.1⟩
+  have hsh : c.combShort = true → 8 * c.C.len + 2 * d.w ≤ 64 * c.n + 1 := fun h => (hd.shortOf hcd h).1
+  have hr : c.combRed = true → c.n ≤ 8 := fun h => (hd.redOf hcd h).1
   have hp := ct.hprep.mono (P' := fun x y => x = s ∧ y = t)
     (fun x y h => by rcases h with ⟨rfl, rfl⟩; exact hedi S₁ S₂) (fun _ _ _ => trivial)
   have hp' := hp.wp (fun _ _ h => by
     rcases h with ⟨rfl, rfl⟩
-    exact ⟨hPrep_ok hc hd.w hr S₁ hk₁ T₁.bits, hPrep_ok hc hd.w hr S₂ hk₂ T₂.bits⟩)
+    exact ⟨hPrep_ok hc hd.w hsh hr S₁ hk₁ T₁.bits, hPrep_ok hc hd.w hsh hr S₂ hk₂ T₂.bits⟩)
   refine (hp'.seq (Q := fun _ _ => True) ?_) _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂
   intro x y tr₁' tr₂' x' y' h f₁ f₂
   obtain ⟨_, ⟨B₁, L₁, U₁, i₁⟩, ⟨B₂, L₂, U₂, i₂⟩⟩ := h

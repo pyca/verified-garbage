@@ -49,7 +49,8 @@ theorem p224Comb_shape : CombOk p224Comb p224d :=
     show 64 * 4 ≤ 7 * 37 ∧ 7 * 37 ≤ 64 * 4 + 8 by decide,
     fun h => Bool.noConfusion h,
     fun _ => show 7 * (37 - 1) ≤ 64 * 4 ∧ 64 * 4 < 7 * 37 by decide,
-    fun _ _ => by decide⟩
+    fun _ _ => by decide,
+    fun _ _ _ => by decide⟩
 
 theorem p224Comb_tables (hL : Law p224Comb.C) : CombTbls p224Comb := by
   intro d hd
