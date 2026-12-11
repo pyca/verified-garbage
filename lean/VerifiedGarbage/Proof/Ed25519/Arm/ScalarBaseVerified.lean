@@ -366,8 +366,8 @@ def scalarBaseLocal : Contract Arm.isa where
     s.rd = [scalar, TBL (s.syms combSym)] ∧ s.wr = [out, ws] ∧ out.Disjoint scalar ∧ out.Disjoint ws ∧
       scalar.Disjoint ws ∧ (s.gpr .r0).toNat + 32 ≤ 2 ^ 32 ∧
       (s.gpr .r1).toNat + 32 ≤ 2 ^ 32 ∧ (s.gpr .r2).toNat + 8192 ≤ 2 ^ 32 ∧
-      (s.syms combSym).toNat + 98304 ≤ 2 ^ 32 ∧
-      (∀ j < 64 * 192, s.mem.readW (State.addr (s.syms combSym) + BitVec.ofNat 64 (8 * j)) 64 = combWord j) ∧
+      (s.syms combSym).toNat + 49152 ≤ 2 ^ 32 ∧
+      (∀ j < 64 * 96, s.mem.readW (State.addr (s.syms combSym) + BitVec.ofNat 64 (8 * j)) 64 = combWord j) ∧
       (TBL (s.syms combSym)).Disjoint out ∧ (TBL (s.syms combSym)).Disjoint ws
   post s t := Spec.Ed25519.bytesAt t.mem (State.addr (s.gpr .r0)) 32 =
     Spec.Ed25519.scalarBase (Spec.Ed25519.bytesAt s.mem (State.addr (s.gpr .r1)) 32)
@@ -383,8 +383,8 @@ structure ScalarBasePre (s : State) : Prop where
   f0 : (s.gpr .r0).toNat + 32 ≤ 2 ^ 32
   f1 : (s.gpr .r1).toNat + 32 ≤ 2 ^ 32
   f2 : (s.gpr .r2).toNat + 8192 ≤ 2 ^ 32
-  tfit : (s.syms combSym).toNat + 98304 ≤ 2 ^ 32
-  words : ∀ j < 64 * 192, s.mem.readW (State.addr (s.syms combSym) + BitVec.ofNat 64 (8 * j)) 64 = combWord j
+  tfit : (s.syms combSym).toNat + 49152 ≤ 2 ^ 32
+  words : ∀ j < 64 * 96, s.mem.readW (State.addr (s.syms combSym) + BitVec.ofNat 64 (8 * j)) 64 = combWord j
   tbl_out : (TBL (s.syms combSym)).Disjoint ⟨State.addr (s.gpr .r0), 32⟩
   tbl_ws : (TBL (s.syms combSym)).Disjoint ⟨State.addr (s.gpr .r2), 8192⟩
 
@@ -649,9 +649,9 @@ open VG VG.Arm VG.Impl.Ed25519.Arm
 
 variable {umaal : Bool}
 
-theorem combWords_length : combWords.length = 64 * 192 := by simp [combWords]
+theorem combWords_length : combWords.length = 64 * 96 := by simp [combWords]
 
-theorem combWords_getD {j : Nat} (hj : j < 64 * 192) : combWords.getD j 0 = combWord j := by
+theorem combWords_getD {j : Nat} (hj : j < 64 * 96) : combWords.getD j 0 = combWord j := by
   simp [combWords, List.getD_eq_getElem?_getD, hj]
 
 theorem combConsts_eq : combConsts = [(combSym, combWords)] := rfl
@@ -678,7 +678,7 @@ def baseSatState : State where
   c := false
   v := false
   mem := baseSatMem
-  rd := [⟨0x2000, 32⟩, ⟨0x100000, 98304⟩]
+  rd := [⟨0x2000, 32⟩, ⟨0x100000, 49152⟩]
   wr := [⟨0x1000, 32⟩, ⟨0x3000, 8192⟩]
   syms _ := 0x100000
 

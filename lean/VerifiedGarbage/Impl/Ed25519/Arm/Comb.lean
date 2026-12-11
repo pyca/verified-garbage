@@ -11,9 +11,9 @@ public import VerifiedGarbage.Impl.Ed25519.CombTable16
 The scalar's 64 nibbles `n_i` give `[s]B = Σ d_i [16^i]B + [17 G]B` for the digits
 `d_i = n_i - 8`, from `-8` to `7`, and `G = 8 Σ_{j < 32} 256^j`. Table `i` holds
 `[k]([16^i]B)` for `k = 1 … 8` (`combCached64`), affine and cached
-(`[Y - X, Y + X, 2dT]`), each coordinate as the sixteen 16-bit limbs a field slot holds, so
-that a selected entry is stored straight into slots 4–6: 1536 bytes a table, 96 KiB in all,
-the static `combSym`. The accumulator, in slots 0–3, starts at `[17 G]B` (`combStart`), and
+(`[Y - X, Y + X, 2dT]`), each coordinate as the sixteen 16-bit limbs a field slot holds, two
+to a 32-bit word: 768 bytes a table, 48 KiB in all, the static `combSym`. The selected entry
+is unpacked into slots 4–6, a limb a word. The accumulator, in slots 0–3, starts at `[17 G]B` (`combStart`), and
 step `i` adds digit `i`'s entry of table `i`: 64 additions of affine cached points
 (`addAffineOps`, seven multiplications each), and no doublings.
 
@@ -24,7 +24,8 @@ the masks of the eight magnitudes `k = 1 … 8` (all ones exactly for `|d| = k`)
 and the sign's (all ones for a negative digit) at byte `SGN` of the workspace. Every word of
 every candidate of table `i` is loaded, ANDed with its candidate's mask and ORed into `r9`,
 at addresses from the static's and the loop's counter `r11`, which is public; `|d| = 0`
-selects the identity's `[1, 1, 0]`. A negative digit's entry is then negated by exchanging
+selects the identity's `[1, 1, 0]`. The selected word's two limbs are stored to their words
+of the slot. A negative digit's entry is then negated by exchanging
 `Y - X` and `Y + X` and `2dT` with `0 - 2dT`, under the sign's mask.
 -/
 
@@ -46,16 +47,19 @@ def combCoord (p : Spec.Ed25519.Point) (c : Nat) : Spec.X25519.Fe :=
 /-- Limb `k` of coordinate `c` of entry `m + 1` of table `i`. -/
 def combLimb (i m c k : Nat) : Nat := (combCoord (combCached64 i (m + 1)) c).val / 2 ^ (16 * k) % 2 ^ 16
 
-/-- Word `q` (of 32 bits) of the tables: table `i = q / 384` takes 384 words, entry `m + 1`
-of it 48 (`m = q % 384 / 48`), coordinate `c` 16 (`c = q % 48 / 16`), a limb a word. -/
-def combLimbAt (q : Nat) : Nat := combLimb (q / 384) (q % 384 / 48) (q % 48 / 16) (q % 16)
+/-- Word `q` (of 32 bits) of the tables: table `i = q / 192` takes 192 words, entry `m + 1`
+of it 24 (`m = q % 192 / 24`), coordinate `c` 8 (`c = q % 24 / 8`), and word `w = q % 8` of
+the coordinate its limbs `2 w` (low half) and `2 w + 1` (high half). -/
+def combPackedAt (q : Nat) : Nat :=
+  combLimb (q / 192) (q % 192 / 24) (q % 24 / 8) (2 * (q % 8)) +
+    2 ^ 16 * combLimb (q / 192) (q % 192 / 24) (q % 24 / 8) (2 * (q % 8) + 1)
 
 /-- Word `j` (of 64 bits) of the tables: words `2 j` and `2 j + 1` of 32 bits. -/
 def combWord (j : Nat) : BitVec 64 :=
-  BitVec.ofNat 64 (combLimbAt (2 * j) + 2 ^ 32 * combLimbAt (2 * j + 1))
+  BitVec.ofNat 64 (combPackedAt (2 * j) + 2 ^ 32 * combPackedAt (2 * j + 1))
 
 /-- The words of the 64 tables, as the static `combSym` holds them. -/
-def combWords : List (BitVec 64) := (List.range (64 * 192)).map combWord
+def combWords : List (BitVec 64) := (List.range (64 * 96)).map combWord
 
 /-- The static the comb reads. -/
 def combConsts : List (String × List (BitVec 64)) := [(combSym, combWords)]
@@ -97,9 +101,9 @@ def combDigit : List Instr :=
 
 /-! ## The selection -/
 
-/-- `r12` = the address of table `r11`: the static's, plus 1536 bytes a table. -/
+/-- `r12` = the address of table `r11`: the static's, plus 768 bytes a table. -/
 def tblAddr : List Instr :=
-  [.adrSym .r12 combSym, .movw .r10 1536, .mul .r10 .r10 .r11, .dp .add .r12 .r12 (.reg .r10)]
+  [.adrSym .r12 combSym, .movw .r10 768, .mul .r10 .r10 .r11, .dp .add .r12 .r12 (.reg .r10)]
 
 /-- `r9` = `1` if every mask is clear (`|d| = 0`), else `0`. -/
 def identityLimb : List Instr :=
@@ -107,20 +111,27 @@ def identityLimb : List Instr :=
     .dp .orr .r9 .r9 (.reg .r5), .dp .orr .r9 .r9 (.reg .r6), .dp .orr .r9 .r9 (.reg .r7),
     .dp .orr .r9 .r9 (.reg .r8), .dp .and .r9 .r9 (.imm 1), .dp .eor .r9 .r9 (.imm 1)]
 
-/-- Candidate `m + 1`'s limb at `r12 + d`, masked and ORed into `r9`. -/
+/-- Candidate `m + 1`'s word at `r12 + d`, masked and ORed into `r9`. -/
 def selectCand (d m : Nat) : List Instr :=
   [.ldr .r10 .r12 d, .dp .and .r10 .r10 (.reg (maskReg (m + 1))), .dp .orr .r9 .r9 (.reg .r10)]
 
-/-- Limb `k` of coordinate `c` of the digit's entry into slot `4 + c`: the identity's limb
-(`1` for limb 0 of `Y - X` and `Y + X`) where `|d| = 0`, else candidate `|d|`'s. -/
-def selectLimb (c k : Nat) : List Instr :=
-  (if c < 2 ∧ k = 0 then identityLimb else [.mov .r9 (.imm 0)]) ++
-    (List.range 8).flatMap (fun m => selectCand (192 * m + 64 * c + 4 * k) m) ++
-    [.str .r9 .r0 (64 + 64 * (4 + c) + 4 * k)]
+/-- The word in `r9` (limbs `2 w` and `2 w + 1`) stored to limbs `2 w` and `2 w + 1` of slot
+`4 + c`, a limb a word. -/
+def unpackWord (c w : Nat) : List Instr :=
+  [.mov .r10 (.shifted .r9 .lsl 16), .mov .r10 (.shifted .r10 .lsr 16),
+    .str .r10 .r0 (64 + 64 * (4 + c) + 8 * w), .mov .r9 (.shifted .r9 .lsr 16),
+    .str .r9 .r0 (64 + 64 * (4 + c) + 8 * w + 4)]
+
+/-- Word `w` of coordinate `c` of the digit's entry, limbs `2 w` and `2 w + 1`, into slot
+`4 + c`: the identity's (`1` for word 0 of `Y - X` and `Y + X`) where `|d| = 0`, else
+candidate `|d|`'s. -/
+def selectWord (c w : Nat) : List Instr :=
+  (if c < 2 ∧ w = 0 then identityLimb else [.mov .r9 (.imm 0)]) ++
+    (List.range 8).flatMap (fun m => selectCand (96 * m + 32 * c + 4 * w) m) ++ unpackWord c w
 
 /-- The digit's entry of table `r11` into slots 4–6, the identity's for `|d| = 0`. -/
 def combSelect : List Instr :=
-  tblAddr ++ (List.range 48).flatMap fun q => selectLimb (q / 16) (q % 16)
+  tblAddr ++ (List.range 24).flatMap fun q => selectWord (q / 8) (q % 8)
 
 /-- The entry in slots 4–6 negated if the digit is negative: `Y - X` and `Y + X` exchanged,
 and `2dT` with `0 - 2dT` (in slot 7, from the zero in slot 21), under the sign's mask. -/
