@@ -403,7 +403,8 @@ theorem hGen_ok (hc : CfgOk c) (hn4 : 4 ≤ c.n) {K : TCombCfg} {P : Spec.Weiers
     cases red <;> simp only [Bool.false_eq_true, ↓reduceIte, Nat.mod_mod]
   refine WP.mono (combH_ok K h hC hwu (ht.unch (by rw [ku.rd, ku.wr]) ou hWb hd) (by rw [syu]; exact sym) hd
     (by rw [keepW _ (by simp), zero]) (fun q hq => bu q (Nat.lt_of_lt_of_le hq hNn))
-    (by rw [keepW _ (by simp), coeffA]) (by rw [keepW _ (by simp), coeffB]))
+    (by rw [keepW _ (by simp), coeffA]) (by rw [keepW _ (by simp), coeffB])
+    (bm := c.mont c.C.b) (by rw [hKn]; rfl))
     fun t ⟨rk, ut, lt, rep⟩ => ⟨rku.trans rk, ((unch_hPrepWf hn4 ou).trans ut).cover hcover, ?_, ?_⟩
   · rw [hKn, hRx, hRy, hRz] at lt; exact lt
   · rw [hKn, hRx, hRy, hRz, hHi_zero, Nat.mul_assoc K.J, Nat.mul_comm K.J] at rep

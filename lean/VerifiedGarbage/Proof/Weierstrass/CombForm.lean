@@ -1,0 +1,113 @@
+module
+
+public import VerifiedGarbage.Impl.Weierstrass.CombForm
+public import VerifiedGarbage.Proof.Weierstrass.Env
+public import VerifiedGarbage.Proof.Weierstrass.Law3
+public import VerifiedGarbage.Proof.Weierstrass.Rcb0
+
+/-!
+# The additions of a signed comb add
+
+Each `CombForm` is a formula on numbered slots (`formN`, `ops_eq`, as
+`ofN_ok` takes them) which, on what the form needs of the curve (`FormOk`)
+and with `S.b3` holding `CombForm.b3`, maps representatives of two points
+of the curve, the second's `Z` one for an affine addition, to one of their
+sum (`formN_rep`).
+-/
+
+-- separate module: what every architecture's signed comb proves its additions by, which
+-- `Rcb0.lean`'s and `Law3.lean`'s importers do not need.
+
+@[expose] public section
+
+namespace VG.Proof.Weierstrass
+
+open VG.Impl.Weierstrass Spec.Weierstrass
+
+/-- The form on numbered slots. -/
+def formN : CombForm → Bool → List FOp
+  | .gen, _ => rcbN
+  | .m3, true => rcb3mN
+  | .m3, false => rcb3N
+  | .m0, true => rcb0mN
+  | .m0, false => rcbN
+
+theorem formN_ok (f : CombForm) (aff : Bool) : NumOk (formN f aff) := by
+  cases f
+  · exact rcbN_ok
+  · cases aff
+    · exact rcb3N_ok
+    · exact rcb3mN_ok
+  · cases aff
+    · exact rcbN_ok
+    · exact rcb0mN_ok
+
+theorem ops_eq (f : CombForm) (aff : Bool) (S : RcbSlots) (p q o : Pt) :
+    f.ops aff S p q o = ofN (formN f aff) S p q o := by
+  cases f <;> cases aff <;> rfl
+
+/-- What the form needs of the curve: nothing, `a = -3`, or `a = 0`. -/
+def FormOk (C : Curve) : CombForm → Prop
+  | .gen => True
+  | .m3 => AM3 C
+  | .m0 => (Fin.ofNat C.p C.a : Fe C) = 0
+
+/-- The form of the curve's `a` (`CombForm.ofA`) is one it may use. -/
+theorem formOk_ofA (C : Curve) : FormOk C (CombForm.ofA C.p C.a) := by
+  unfold CombForm.ofA
+  by_cases h0 : C.a = 0
+  · simp only [h0, ↓reduceIte]
+    show (Fin.ofNat C.p C.a : Fe C) = 0
+    rw [h0]; rfl
+  · by_cases h3 : C.a + 3 = C.p
+    · simp only [h0, h3, ↓reduceIte]
+      show (Fin.ofNat C.p C.a : Fe C) = -3
+      apply Fin.ext
+      have hp : 3 < C.p := by omega
+      have e3 : ((3 : Fe C) : Nat) = 3 := Nat.mod_eq_of_lt hp
+      rw [Fin.val_ofNat, Fin.val_neg, e3, Nat.mod_eq_of_lt (show C.a < C.p by omega)]
+      split
+      · rename_i h
+        have h' := congrArg Fin.val h
+        rw [e3, Fin.val_zero] at h'
+        exact absurd h' (by decide)
+      · omega
+    · simp only [h0, h3, ↓reduceIte]
+      trivial
+
+variable {C : Curve}
+
+/-- The form adds: on what it needs of the curve, with `a` in slot `9`,
+`CombForm.b3` in slot `10`, and for an affine addition a second point whose
+`Z` is one. -/
+theorem formN_rep (hC : Law C) {f : CombForm} {aff : Bool} (hf : FormOk C f) {e : Nat → Fe C}
+    {P Q : Point C} (hP : onCurve C P = true) (hQ : onCurve C Q = true)
+    (ha : e 9 = Fin.ofNat C.p C.a) (hb : e 10 = Fin.ofNat C.p (f.b3 C.b))
+    (hz : aff = true → e 16 = 1)
+    (h1 : Rep C (e 11) (e 12) (e 13) P) (h2 : Rep C (e 14) (e 15) (e 16) Q) :
+    Rep C (runOps (formN f aff) e 6) (runOps (formN f aff) e 7) (runOps (formN f aff) e 8)
+      (Spec.Weierstrass.add P Q) := by
+  cases f with
+  | gen =>
+    refine Rep.add hC hP hQ h1 h2 ?_
+    rw [← ha, ← (show e 10 = Fin.ofNat C.p (3 * C.b) from hb)]
+    exact (rcbN_run e).symm
+  | m3 =>
+    cases aff with
+    | false => exact hC.add3 hf hP hQ h1 h2 (by rw [← (show e 10 = Fin.ofNat C.p C.b from hb)]; exact (rcb3N_run e).symm)
+    | true =>
+      refine hC.add3m hf hP hQ h1 (hz rfl ▸ h2) ?_
+      rw [← (show e 10 = Fin.ofNat C.p C.b from hb)]; exact (rcb3mN_run e).symm
+  | m0 =>
+    cases aff with
+    | false =>
+      refine Rep.add hC hP hQ h1 h2 ?_
+      rw [← ha, ← (show e 10 = Fin.ofNat C.p (3 * C.b) from hb)]
+      exact (rcbN_run e).symm
+    | true =>
+      refine Rep.add hC hP hQ h1 (hz rfl ▸ h2) ?_
+      rw [show (Fin.ofNat C.p C.a : Fe C) = 0 from hf, ← (show e 10 = Fin.ofNat C.p (3 * C.b) from hb),
+        ← rcbAdd0m_eq]
+      exact (rcb0mN_run e).symm
+
+end VG.Proof.Weierstrass

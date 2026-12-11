@@ -353,6 +353,30 @@ vg_ecdsa_p224_sign_k:
 	std %r4, 3568(%r3)
 	ld %r4, 312(%r3)
 	std %r4, 3576(%r3)
+	lis %r11, 25536
+	ori %r11, %r11, 22989
+	stw %r11, 3552(%r3)
+	lis %r11, -6296
+	ori %r11, %r11, 52726
+	stw %r11, 3556(%r3)
+	lis %r11, -13072
+	ori %r11, %r11, 4880
+	stw %r11, 3560(%r3)
+	lis %r11, 4218
+	ori %r11, %r11, 49907
+	stw %r11, 3564(%r3)
+	lis %r11, -14254
+	ori %r11, %r11, 33105
+	stw %r11, 3568(%r3)
+	lis %r11, 15822
+	ori %r11, %r11, 47768
+	stw %r11, 3572(%r3)
+	lis %r11, 32704
+	ori %r11, %r11, 12179
+	stw %r11, 3576(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3580(%r3)
 	li %r31, 15
 	li %r4, 14
 	mulld %r4, %r4, %r31
@@ -770,7 +794,7 @@ vg_ecdsa_p224_sign_k:
 	std %r4, 3408(%r3)
 	ld %r4, 600(%r3)
 	std %r4, 3416(%r3)
-	bl {vg_p224_point_add}
+	bl {vg_p224_point_a3_add_affine}
 	ld %r4, 3232(%r3)
 	std %r4, 512(%r3)
 	ld %r4, 3240(%r3)
@@ -845,7 +869,7 @@ vg_ecdsa_p224_sign_k:
 	std %r4, 3408(%r3)
 	ld %r4, 600(%r3)
 	std %r4, 3416(%r3)
-	bl {vg_p224_point_add}
+	bl {vg_p224_point_a3_add}
 	ld %r4, 3232(%r3)
 	std %r4, 512(%r3)
 	ld %r4, 3240(%r3)
@@ -1080,7 +1104,7 @@ vg_ecdsa_p224_sign_k:
 	std %r4, 3408(%r3)
 	ld %r4, 600(%r3)
 	std %r4, 3416(%r3)
-	bl {vg_p224_point_add}
+	bl {vg_p224_point_a3_add_affine}
 	ld %r4, 3232(%r3)
 	std %r4, 512(%r3)
 	ld %r4, 3240(%r3)

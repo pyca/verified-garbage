@@ -356,6 +356,42 @@ vg_ecdsa_p384_sign_k:
 	std %r4, 3344(%r3)
 	ld %r4, 440(%r3)
 	std %r4, 3352(%r3)
+	lis %r11, -25279
+	ori %r11, %r11, 11724
+	stw %r11, 3312(%r3)
+	lis %r11, 2065
+	ori %r11, %r11, 34929
+	stw %r11, 3316(%r3)
+	lis %r11, 31308
+	ori %r11, %r11, 13036
+	stw %r11, 3320(%r3)
+	lis %r11, -2263
+	ori %r11, %r11, 44504
+	stw %r11, 3324(%r3)
+	lis %r11, 6432
+	ori %r11, %r11, 558
+	stw %r11, 3328(%r3)
+	lis %r11, 30706
+	ori %r11, %r11, 8347
+	stw %r11, 3332(%r3)
+	lis %r11, -27501
+	ori %r11, %r11, 35554
+	stw %r11, 3336(%r3)
+	lis %r11, -7369
+	ori %r11, %r11, 19438
+	stw %r11, 3340(%r3)
+	lis %r11, 7938
+	ori %r11, %r11, 8340
+	stw %r11, 3344(%r3)
+	lis %r11, -18901
+	ori %r11, %r11, 8692
+	stw %r11, 3348(%r3)
+	lis %r11, 24655
+	ori %r11, %r11, 49145
+	stw %r11, 3352(%r3)
+	lis %r11, -13048
+	ori %r11, %r11, 4427
+	stw %r11, 3356(%r3)
 	li %r31, 27
 	li %r4, 14
 	mulld %r4, %r4, %r31
@@ -917,7 +953,7 @@ vg_ecdsa_p384_sign_k:
 	std %r4, 3104(%r3)
 	ld %r4, 872(%r3)
 	std %r4, 3112(%r3)
-	bl {vg_p384_point_add}
+	bl {vg_p384_point_a3_add_affine}
 	ld %r4, 2832(%r3)
 	std %r4, 736(%r3)
 	ld %r4, 2840(%r3)
@@ -1028,7 +1064,7 @@ vg_ecdsa_p384_sign_k:
 	std %r4, 3104(%r3)
 	ld %r4, 872(%r3)
 	std %r4, 3112(%r3)
-	bl {vg_p384_point_add}
+	bl {vg_p384_point_a3_add}
 	ld %r4, 2832(%r3)
 	std %r4, 736(%r3)
 	ld %r4, 2840(%r3)
@@ -1347,7 +1383,7 @@ vg_ecdsa_p384_sign_k:
 	std %r4, 3104(%r3)
 	ld %r4, 872(%r3)
 	std %r4, 3112(%r3)
-	bl {vg_p384_point_add}
+	bl {vg_p384_point_a3_add_affine}
 	ld %r4, 2832(%r3)
 	std %r4, 736(%r3)
 	ld %r4, 2840(%r3)
