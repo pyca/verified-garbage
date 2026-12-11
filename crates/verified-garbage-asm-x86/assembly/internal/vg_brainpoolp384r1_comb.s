@@ -2016,20 +2016,8 @@ vg_brainpoolp384r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1120
-	mov ecx, 832
-	mov edx, 1264
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp384r1_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 784
-	mov ecx, 736
+	mov eax, 1072
+	mov ecx, 1024
 	mov edx, 1312
 	push eax
 	push ecx
@@ -2040,8 +2028,8 @@ vg_brainpoolp384r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1072
-	mov ecx, 1024
+	mov eax, 784
+	mov ecx, 736
 	mov edx, 1360
 	push eax
 	push ecx
@@ -2089,31 +2077,7 @@ vg_brainpoolp384r1_comb:
 	pop eax
 	pop eax
 	mov eax, 832
-	mov ecx, 736
-	mov edx, 1360
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp384r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1120
 	mov ecx, 1024
-	mov edx, 1408
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp384r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1408
-	mov ecx, 1360
 	mov edx, 1360
 	push eax
 	push ecx
@@ -2124,56 +2088,20 @@ vg_brainpoolp384r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1264
-	mov ecx, 1168
-	mov edx, 1408
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp384r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1408
+	mov eax, 736
 	mov ecx, 1360
 	mov edx, 1360
 	push eax
 	push ecx
 	push edx
 	push edi
-	call {vg_brainpoolp384r1_sub_mod_p}
+	call {vg_brainpoolp384r1_add_mod_p}
 	pop eax
 	pop eax
 	pop eax
 	pop eax
 	mov eax, 832
-	mov ecx, 784
-	mov edx, 1408
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp384r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1120
 	mov ecx, 1072
-	mov edx, 880
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp384r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 880
-	mov ecx, 1408
 	mov edx, 1408
 	push eax
 	push ecx
@@ -2184,26 +2112,14 @@ vg_brainpoolp384r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1264
-	mov ecx, 1216
-	mov edx, 880
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp384r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 880
+	mov eax, 784
 	mov ecx, 1408
 	mov edx, 1408
 	push eax
 	push ecx
 	push edx
 	push edi
-	call {vg_brainpoolp384r1_sub_mod_p}
+	call {vg_brainpoolp384r1_add_mod_p}
 	pop eax
 	pop eax
 	pop eax
@@ -2220,7 +2136,7 @@ vg_brainpoolp384r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1264
+	mov eax, 832
 	mov ecx, 1984
 	mov edx, 880
 	push eax
@@ -2304,7 +2220,7 @@ vg_brainpoolp384r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1264
+	mov eax, 832
 	mov ecx, 352
 	mov edx, 1264
 	push eax

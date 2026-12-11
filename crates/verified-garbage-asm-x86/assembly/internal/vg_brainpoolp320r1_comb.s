@@ -1774,20 +1774,8 @@ vg_brainpoolp320r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 944
-	mov ecx, 704
-	mov edx, 1064
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp320r1_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 664
-	mov ecx, 624
+	mov eax, 904
+	mov ecx, 864
 	mov edx, 1104
 	push eax
 	push ecx
@@ -1798,8 +1786,8 @@ vg_brainpoolp320r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 904
-	mov ecx, 864
+	mov eax, 664
+	mov ecx, 624
 	mov edx, 1144
 	push eax
 	push ecx
@@ -1847,31 +1835,7 @@ vg_brainpoolp320r1_comb:
 	pop eax
 	pop eax
 	mov eax, 704
-	mov ecx, 624
-	mov edx, 1144
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp320r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 944
 	mov ecx, 864
-	mov edx, 1184
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp320r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1184
-	mov ecx, 1144
 	mov edx, 1144
 	push eax
 	push ecx
@@ -1882,56 +1846,20 @@ vg_brainpoolp320r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1064
-	mov ecx, 984
-	mov edx, 1184
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp320r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1184
+	mov eax, 624
 	mov ecx, 1144
 	mov edx, 1144
 	push eax
 	push ecx
 	push edx
 	push edi
-	call {vg_brainpoolp320r1_sub_mod_p}
+	call {vg_brainpoolp320r1_add_mod_p}
 	pop eax
 	pop eax
 	pop eax
 	pop eax
 	mov eax, 704
-	mov ecx, 664
-	mov edx, 1184
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp320r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 944
 	mov ecx, 904
-	mov edx, 744
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp320r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 744
-	mov ecx, 1184
 	mov edx, 1184
 	push eax
 	push ecx
@@ -1942,26 +1870,14 @@ vg_brainpoolp320r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1064
-	mov ecx, 1024
-	mov edx, 744
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_brainpoolp320r1_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 744
+	mov eax, 664
 	mov ecx, 1184
 	mov edx, 1184
 	push eax
 	push ecx
 	push edx
 	push edi
-	call {vg_brainpoolp320r1_sub_mod_p}
+	call {vg_brainpoolp320r1_add_mod_p}
 	pop eax
 	pop eax
 	pop eax
@@ -1978,7 +1894,7 @@ vg_brainpoolp320r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1064
+	mov eax, 704
 	mov ecx, 1664
 	mov edx, 744
 	push eax
@@ -2062,7 +1978,7 @@ vg_brainpoolp320r1_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 1064
+	mov eax, 704
 	mov ecx, 304
 	mov edx, 1064
 	push eax

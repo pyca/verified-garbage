@@ -73,7 +73,7 @@ bne %cr0, 27b
 .base64 "YA2AOJknA3xwDYA4mScjfIANgDiZJ0N8kA2AOJknY3yR4GA9iaxrYaANY5Hs32A94rdrYaQNY5HZKmA9199rYagNY5HEkWA93AlrYawNY5F8YmA9jXJrYbANY5GZwWA9b/VrYbQNY5ERXmA9Q1ZrYbgNY5EEVmA9JKhrYbwNY5EAAOA4eDoqff//SjngD0p5AACgOFAoSn2ADYPooA2j6HgipXw4UKV8eCqEfIANg/iIDYPoqA2j6HgipXw4UKV8eCqEfIgNg/iQDYPosA2j6HgipXw4UKV8eCqEfJANg/iYDYPouA2j6HgipXw4UKV8eCqEfJgNg/igDYPooACj6HgipXw4UKV8eCqEfKANg/ioDYPoqACj6HgipXw4UKV8eCqEfKgNg/iwDYPosACj6HgipXw4UKV8eCqEfLANg/i4DYPouACj6HgipXw4UKV8eCqEfLgNg/jgA4A4oACgOIANwDg="
 bl {vg_brainpoolp256r1_sub_mod_p}
 .base64 "DgCAONL5hHwUIoN8bQKEiP//RDmADYPo4AOj6HgipXw4UKV8eCqEfIANg/iIDYPo6AOj6HgipXw4UKV8eCqEfIgNg/iQDYPo8AOj6HgipXw4UKV8eCqEfJANg/iYDYPo+AOj6HgipXw4UKV8eCqEfJgNg/gAAoPoAA2D+AgCg+gIDYP4EAKD6BANg/gYAoPoGA2D+CACg+ggDYP4KAKD6CgNg/gwAoPoMA2D+DgCg+g4DYP4QAKD6EANg/hIAoPoSA2D+FACg+hQDYP4WAKD6FgNg/g="
-bl {vg_brainpoolp256r1_point_add}
+bl {vg_brainpoolp256r1_point_add_affine}
 .base64 "oAyD6AACg/ioDIPoCAKD+LAMg+gQAoP4uAyD6BgCg/jADIPoIAKD+MgMg+goAoP40AyD6DACg/jYDIPoOAKD+OAMg+hAAoP46AyD6EgCg/jwDIPoUAKD+PgMg+hYAoP4AAA/KA=="
 bne %cr0, 26b
 .base64 "AAKD6GANg/gIAoPoaA2D+BACg+hwDYP4GAKD6HgNg/ggAoPogA2D+CgCg+iIDYP4MAKD6JANg/g4AoPomA2D+EACg+igDYP4SAKD6KgNg/hQAoPosA2D+FgCg+i4DYP4AAKD6AANg/gIAoPoCA2D+BACg+gQDYP4GAKD6BgNg/ggAoPoIA2D+CgCg+goDYP4MAKD6DANg/g4AoPoOA2D+EACg+hADYP4SAKD6EgNg/hQAoPoUA2D+FgCg+hYDYP4"
@@ -93,7 +93,7 @@ bne %cr0, 29b
 .base64 "YA2AOJknA3xwDYA4mScjfIANgDiZJ0N8kA2AOJknY3yR4GA9iaxrYaANY5Hs32A94rdrYaQNY5HZKmA9199rYagNY5HEkWA93AlrYawNY5F8YmA9jXJrYbANY5GZwWA9b/VrYbQNY5ERXmA9Q1ZrYbgNY5EEVmA9JKhrYbwNY5EAAOA4eDoqff//SjngD0p5AACgOFAoSn2ADYPooA2j6HgipXw4UKV8eCqEfIANg/iIDYPoqA2j6HgipXw4UKV8eCqEfIgNg/iQDYPosA2j6HgipXw4UKV8eCqEfJANg/iYDYPouA2j6HgipXw4UKV8eCqEfJgNg/igDYPooACj6HgipXw4UKV8eCqEfKANg/ioDYPoqACj6HgipXw4UKV8eCqEfKgNg/iwDYPosACj6HgipXw4UKV8eCqEfLANg/i4DYPouACj6HgipXw4UKV8eCqEfLgNg/jgA4A4oACgOIANwDg="
 bl {vg_brainpoolp256r1_sub_mod_p}
 .base64 "DgCAONL5hHwUIoN8bAKEiP//RDmADYPo4AOj6HgipXw4UKV8eCqEfIANg/iIDYPo6AOj6HgipXw4UKV8eCqEfIgNg/iQDYPo8AOj6HgipXw4UKV8eCqEfJANg/iYDYPo+AOj6HgipXw4UKV8eCqEfJgNg/gAAoPoAA2D+AgCg+gIDYP4EAKD6BANg/gYAoPoGA2D+CACg+ggDYP4KAKD6CgNg/gwAoPoMA2D+DgCg+g4DYP4QAKD6EANg/hIAoPoSA2D+FACg+hQDYP4WAKD6FgNg/g="
-bl {vg_brainpoolp256r1_point_add}
+bl {vg_brainpoolp256r1_point_add_affine}
 .base64 "oAyD6AACg/ioDIPoCAKD+LAMg+gQAoP4uAyD6BgCg/jADIPoIAKD+MgMg+goAoP40AyD6DACg/jYDIPoOAKD+OAMg+hAAoP46AyD6EgCg/jwDIPoUAKD+PgMg+hYAoP4AAA/KA=="
 bne %cr0, 28b
 bl {vg_brainpoolp256r1_inv_mod_p}
@@ -107,6 +107,7 @@ bl {vg_brainpoolp256r1_mul_mod_p}
 bl {vg_brainpoolp256r1_mul_mod_p}
 .base64 "AAAAOP//AGD//wBkAQDAOEAE44BgAAOBFALnfFA46HwUMud8IgDmeEQE44BkAAOBFALnfFA46HwUMud8IgDmeEgE44BoAAOBFALnfFA46HwUMud8IgDmeEwE44BsAAOBFALnfFA46HwUMud8IgDmeFAE44BwAAOBFALnfFA46HwUMud8IgDmeFQE44B0AAOBFALnfFA46HwUMud8IgDmeFgE44B4AAOBFALnfFA46HwUMud8IgDmeFwE44B8AAOBFALnfFA46HwUMud8IgDmeP//pjh4K6l8QASj6EgEg+h4I6V8UASD6HgjpXxYBIPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfDhIpXzABYPoOCiEfMAFg/hAAqPoSAKD6HgjpXxQAoPoeCOlfFgCg+h4I6V8AACAOFAghXx4K4R84A+EeAAAoDhQKKR8wAWD6DgohHzABYP4wAVD6QQAgDg4UIR8AACOmKAEg+g4UIR8GQDAOCg1jnyoBIPoOFCEfBEAwDgoNY58sASD6DhQhHwJAMA4KDWOfLgEg+g4UIR8AQDAOCg1jnygBYPoOFCEfDkAwDgoNY58qAWD6DhQhHwxAMA4KDWOfLAFg+g4UIR8KQDAOCg1jny4BYPoOFCEfCEAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfAAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxJRSEsSccxIgAIBO""#,
         vg_brainpoolp256r1_sub_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_sub_mod_p::vg_brainpoolp256r1_sub_mod_p,
+        vg_brainpoolp256r1_point_add_affine = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_point_add_affine::vg_brainpoolp256r1_point_add_affine,
         vg_brainpoolp256r1_point_add = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_point_add::vg_brainpoolp256r1_point_add,
         vg_brainpoolp256r1_inv_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_p::vg_brainpoolp256r1_inv_mod_p,
         vg_brainpoolp256r1_mul_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_mod_p::vg_brainpoolp256r1_mul_mod_p,
@@ -130,6 +131,10 @@ pub(crate) mod vg_brainpoolp256r1_mul_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_point_add.rs"]
 pub(crate) mod vg_brainpoolp256r1_point_add;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp256r1_point_add_affine.rs"]
+pub(crate) mod vg_brainpoolp256r1_point_add_affine;
 
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_sub_mod_p.rs"]

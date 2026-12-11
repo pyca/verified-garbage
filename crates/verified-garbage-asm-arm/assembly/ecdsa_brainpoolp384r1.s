@@ -2767,7 +2767,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 	str r4, [r12, #3116]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp384r1_point_add}
+	bl {vg_brainpoolp384r1_point_add_affine}
 	mov lr, r10
 	ldr r4, [r12, #2832]
 	str r4, [r12, #736]
@@ -6768,7 +6768,7 @@ vg_ecdsa_brainpoolp384r1_verify_umaal:
 	str r4, [r12, #3116]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp384r1_point_add_umaal}
+	bl {vg_brainpoolp384r1_point_add_affine_umaal}
 	mov lr, r10
 	ldr r4, [r12, #2832]
 	str r4, [r12, #736]

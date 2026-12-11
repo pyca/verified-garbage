@@ -876,7 +876,7 @@ ldr r4, [r12, #604]
 str r4, [r12, #3420]
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp256r1_point_add}
+bl {vg_brainpoolp256r1_point_add_affine}
 mov lr, r10
 ldr r4, [r12, #3232]
 str r4, [r12, #512]
@@ -1795,6 +1795,7 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 bx lr",
         vg_brainpoolp256r1_sub_mod_p = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_sub_mod_p::vg_brainpoolp256r1_sub_mod_p,
+        vg_brainpoolp256r1_point_add_affine = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_point_add_affine::vg_brainpoolp256r1_point_add_affine,
         vg_brainpoolp256r1_point_add = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_point_add::vg_brainpoolp256r1_point_add,
         vg_brainpoolp256r1_mul_mod_p = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_mod_p::vg_brainpoolp256r1_mul_mod_p,
         vg_brainpoolp256r1_add_mod_n = sym crate::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_add_mod_n::vg_brainpoolp256r1_add_mod_n,
