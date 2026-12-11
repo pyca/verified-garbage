@@ -33,9 +33,16 @@ and the table of the CPU features its dispatchers test:
   features a package of variables reports (as `Rust.dispatcher`): the
   standard library's `crypto/internal/fips140deps/cpu`, or the module's own
   (`stdCpu`, `moduleCpu`). The two outputs differ only there.
-* the module's `internal/cpu/vg_features.go`, the variables of the features
-  the dispatchers test, from `golang.org/x/sys/cpu`, and their names
+* the module's `vg_amd64_export.go`, which exports each dispatcher, and the
+  values of `VG_CPU_FEATURES` that choose each implementation, for the
+  module's tests (`exportFile`);
+* the module's `cpu/vg_features.go`, the variables of the features the
+  dispatchers test, from `golang.org/x/sys/cpu`, and their names
   (`featuresFile`).
+
+The module's generated files are its directory `generated/`, which holds no
+other file: so that what is reviewed of the module, its tests, is what is
+outside it (`run`).
 
 It runs the checks every emitter runs on a target's artifacts
 (`Rust.Checked.check`, the System V crate's: every call is of the code the model
@@ -334,12 +341,13 @@ Go's standard library, `crypto/internal/fips140deps/cpu`; in the module
 `go/` of this repository, its own, which reads them from
 `golang.org/x/sys/cpu`. -/
 def stdCpu : String := "crypto/internal/fips140deps/cpu"
-def moduleCpu : String := "github.com/pyca/verified-garbage/go/internal/cpu"
+def moduleCpu : String := "github.com/pyca/verified-garbage/go/generated/cpu"
 
-/-- The module's `internal/cpu/vg_features.go`: a variable of each feature
-`fs` (`featureVar`'s name), the dispatchers' tests of the CPU, which
-`golang.org/x/sys/cpu` reports, and `features`, which names each as
-`VG_CPU_FEATURES` and the registrations do. -/
+/-- The module's `cpu/vg_features.go`: a variable of each feature `fs`
+(`featureVar`'s name), the dispatchers' tests of the CPU, which
+`golang.org/x/sys/cpu` reports, and `Features`, which names each as
+`VG_CPU_FEATURES` and the registrations do, so that the module's tests can
+restrict them. -/
 def featuresFile (fs : List String) : String :=
   let vs := ((fs.mergeSort (· ≤ ·)).filterMap fun f => (featureVar f).map (f, ·))
   -- Padded as gofmt aligns them.
@@ -348,27 +356,37 @@ def featuresFile (fs : List String) : String :=
   let wf := vs.foldl (fun n (f, _) => max n (f.length + 3)) 0
   header ++ "\npackage cpu\n\nimport \"golang.org/x/sys/cpu\"\n\nvar (\n" ++
     String.join (vs.map fun (_, v) => s!"\t{pad wv v} = cpu.X86.{(v.drop 3).toString}\n") ++
-    ")\n\n// features names each variable as VG_CPU_FEATURES and the registrations do.\n" ++
-    "var features = map[string]*bool{\n" ++
+    ")\n\n// Features names each variable as VG_CPU_FEATURES and the registrations do.\n" ++
+    "var Features = map[string]*bool{\n" ++
     String.join (vs.map fun (f, v) => s!"\t{pad wf s!"\"{f}\":"} &{v},\n") ++ "}\n"
 
-/-- The package `pkg`'s `vg_amd64_cpu_test.go`, for its tests: the function
-`restrictions`, which gives the values of `VG_CPU_FEATURES` that choose each
-of the implementations `as` (but a base) on this CPU, each the features one
-needs, if the CPU has them, and `none`, which chooses every base, so that
-the tests run each dispatcher's every choice the CPU allows. -/
-def restrictionsFile (pkg : String) (as : List EmitArtifact) : String :=
+/-- The exported name of the dispatcher of `n`: `n_auto` in camel case
+(`vg_ecdh_p384` gives `VgEcdhP384Auto`). -/
+def exportName (n : String) : String :=
+  String.join ((n.splitOn "_" ++ ["auto"]).map String.capitalize)
+
+/-- The module's `vg_amd64_export.go` of the package `pkg`, for its tests,
+which are outside it: a variable that exports the dispatcher of each base
+`bs` (`exportName`), and the function `Restrictions`, which gives the values
+of `VG_CPU_FEATURES` that choose each of the implementations `as` (but a
+base) on this CPU, each the features one needs, if the CPU has them, and
+`none`, which chooses every base, so that the tests run each dispatcher's
+every choice the CPU allows. -/
+def exportFile (pkg : String) (bs : List String) (as : List EmitArtifact) : String :=
   let sets := as.foldl (init := ([] : List (List String))) fun acc a =>
     let fs := (dedup a.features).mergeSort (· ≤ ·)
     if acc.contains fs then acc else acc ++ [fs]
   let one (fs : List String) : String :=
     s!"\tif {cond.condOf fs} \{\n" ++
     s!"\t\trs = append(rs, \"{",".intercalate fs}\")\n\t}\n"
-  header ++ "\n//go:build vg_cpu_features_env && !purego\n\npackage " ++ pkg ++ "\n\n" ++
-    s!"import \"{moduleCpu}\"\n\n" ++
-    "// restrictions are the values of VG_CPU_FEATURES that choose each implementation\n" ++
+  let exportOf (n : String) : String :=
+    s!"\n// {exportName n} is {n}_auto, for the module's tests.\n" ++
+    s!"var {exportName n} = {n}_auto\n"
+  header ++ "\n//go:build !purego\n\npackage " ++ pkg ++ "\n\n" ++
+    s!"import \"{moduleCpu}\"\n" ++ String.join (bs.map exportOf) ++
+    "\n// Restrictions are the values of VG_CPU_FEATURES that choose each implementation\n" ++
     "// of a function of the package this CPU has, and \"none\", which chooses each base.\n" ++
-    "func restrictions() []string {\n\tvar rs []string\n" ++
+    "func Restrictions() []string {\n\tvar rs []string\n" ++
     String.join (sets.map one) ++ "\treturn append(rs, \"none\")\n}\n"
 
 /-- The generated text of the package `pkg`: `vg_amd64.s`, and
@@ -377,10 +395,10 @@ from (`featureVar`'s variables), which is only its `import`. -/
 structure Output where
   asm : String
   go : (cpu : String) → String
-  /-- The module's `internal/cpu/vg_features.go` (`featuresFile`). -/
+  /-- The module's `cpu/vg_features.go` (`featuresFile`). -/
   features : String
-  /-- The package's `vg_amd64_cpu_test.go` (`restrictionsFile`). -/
-  restrictions : String
+  /-- The module's `vg_amd64_export.go` of the package (`exportFile`). -/
+  exports : String
 
 /-- The package `pkg` of the artifacts `as`, after the checks of every
 emitter (`Rust.Checked.check`), and the stubs' (`checkStub`); an error also if a
@@ -416,15 +434,15 @@ def output (pkg : String) (as : List (Artifact X86_64Go.target)) :
   let go (cpu : String) := header ++ "\n//go:build !purego\n\npackage " ++ pkg ++ "\n\n" ++
     s!"import \"{cpu}\"\n" ++ body
   return { asm, go, features := featuresFile (dedup (stubs.flatMap (·.art.features)))
-           restrictions := restrictionsFile pkg (fs.flatMap fun g => g.members) }
+           exports := exportFile pkg (fs.map (·.base.name)) (fs.flatMap fun g => g.members) }
 
-/-- The generated files of the module `go/`, as paths relative to it: the
-package `nistec`, whose dispatchers read the CPU's features from the
-module's package `internal/cpu` (`moduleCpu`), and that package's table of
-them. -/
+/-- The generated files of the module `go/`, as paths relative to its
+directory `generated/`: the package `nistec`, whose dispatchers read the
+CPU's features from the package `cpu` (`moduleCpu`), and that package's
+table of them. -/
 def Output.moduleFiles (o : Output) : List (String × String) :=
   [("nistec/vg_amd64.s", o.asm), ("nistec/vg_amd64.go", o.go moduleCpu),
-   ("nistec/vg_amd64_cpu_test.go", o.restrictions), ("internal/cpu/vg_features.go", o.features)]
+   ("nistec/vg_amd64_export.go", o.exports), ("cpu/vg_features.go", o.features)]
 
 /-- The generated files of Go's `crypto/internal/fips140/nistec`, whose
 dispatchers read the CPU's features from the standard library (`stdCpu`). -/
@@ -458,12 +476,13 @@ def parseArgs : List String → Options → Option Options
   | d :: r, o => if o.dir.isNone && !d.startsWith "-" then parseArgs r { o with dir := some d }
     else none
 
-/-- The module, from `lean/`. -/
-def moduleDir : String := "../go"
+/-- The module's directory of generated files, from `lean/`. -/
+def moduleDir : String := "../go/generated"
 
 /-- `[--check] [DIR]`: writes the generated files of the module
-(`Output.moduleFiles`) into `DIR`, the module (`moduleDir`, the default), or,
-with `--check`, writes nothing and fails if those on disk differ.
+(`Output.moduleFiles`) into `DIR`, the module's `generated/` (`moduleDir`, the
+default), and removes every other file there, or, with `--check`, writes
+nothing and fails if those on disk differ or another file is there.
 `--std DIR` writes Go's `src/crypto/internal/fips140/nistec`'s
 (`Output.stdFiles`) into `DIR` instead: the same `vg_amd64.s`, and a
 `vg_amd64.go` that reads the CPU's features from the standard library.
@@ -499,6 +518,16 @@ def run (apis : List String) (all : List (Artifact X86_64Go.target)) (args : Lis
     else
       IO.FS.writeFile p text
       IO.println s!"wrote {p}"
+  -- Every other file of the module's `generated/` (Go's tree holds others).
+  if !o.std && (← dir.pathExists) then
+    for p in ← dir.walkDir do
+      if (← p.isDir) || fs.any (fun (n, _) => dir / n == p) then continue
+      if o.check then
+        IO.eprintln s!"{p} is not generated"
+        ok := false
+      else
+        IO.FS.removeFile p
+        IO.println s!"removed {p}"
   return if ok then 0 else 1
 
 end VG.GoEmit
