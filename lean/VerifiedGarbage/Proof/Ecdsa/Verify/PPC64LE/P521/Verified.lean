@@ -97,8 +97,8 @@ end
 /-!
 # ECDSA verification over P-521 on PPC64LE: `Verified`
 
-`vg_ecdsa_p521_verify` with `[u]G` by the comb with the addition inlined
-(`combI_ok`), from its table, a constant (`abi.withConsts p521CombConsts`),
+`vg_ecdsa_p521_verify` with `[u]G` by Hamburg's comb with the addition inlined
+(`comb_gen_ok`), from its table, a constant (`abi.withConsts p521CombConsts`),
 and `[v]Q` by the three-bit windows, as P-256's
 (`Proof/Ecdsa/Verify/PPC64LE/Verified.lean`, `Verified.lean`): `combPts_ok`,
 `pointsP521` as `PtsOk` states; `verify_ppc`, from `verifyWith_ok`;
@@ -122,7 +122,7 @@ open VG.Impl.Ecdsa.Verify.PPC64LE (U V UX UY UZ RM')
 theorem pointsP521_eq : pointsP521 =
     .seq (bits (p521.sl U) (bitsAt p521.n 0) (8 * p521.n)) (.seq
       (.block (VG.Impl.Mont.PPC64LE.setConst p521.n (p521.sl EM) (p521.mont p521.C.b)))
-      (.seq mulGeneratorP521 (.seq (.block (Cfg.save p521)) (.seq (bits (p521.sl V) (bitsAt p521.n 0) (8 * p521.n))
+      (.seq mulGeneratorVP521 (.seq (.block (Cfg.save p521)) (.seq (bits (p521.sl V) (bitsAt p521.n 0) (8 * p521.n))
         (.seq (p521.winCall (Window.Cfg.mul3 p521 PX PY EM)) (Cfg.sum p521)))))) := rfl
 
 set_option exponentiation.threshold 1024 in
@@ -132,19 +132,11 @@ theorem combPts_ok (hC : Law Spec.P521.curve) {s₀ : State} {T : Addr}
     (hd : Region.Disjoint ⟨T, 8 * p521CombWords.length⟩ ⟨s₀.gpr .r6, 8192⟩) :
     PtsOk p521 s₀ pointsP521 := by
   rw [pointsP521_eq]
-  refine CombWin.kit_pts_ok Window.P521.kit (by decide) (Or.inl ⟨rfl, rfl⟩) (by decide) hC
-    fun {s k} K sy hk bits => ?_
+  refine CombWin.kit_pts_okU Window.P521.kit (by decide) (Or.inl ⟨rfl, rfl⟩) (by decide) hC
+    fun {s k} K sy hk _ hu => ?_
   obtain ht₂ : TableMem s T p521CombWords :=
     ht.unch (by rw [K.rk.rd, K.rk.wr]) K.whole (by decide) hd
-  obtain ht' : TableMem s T (TComb.tableWords p521Comb Spec.P521.curve VG.Impl.P521.p521Comb7) := by
-    rw [Proof.P521.PPC64LE.comb_words_eq]; exact ht₂
-  obtain hd' : Region.Disjoint ⟨T, 8 * (TComb.tableWords p521Comb Spec.P521.curve VG.Impl.P521.p521Comb7).length⟩
-      ⟨s₀.gpr .r6, 8192⟩ := by
-    rw [Proof.P521.PPC64LE.comb_words_eq]; exact hd
-  exact WP.mono (TComb.combI_ok p521Comb (Proof.P521.PPC64LE.comb_config hC) hC
-    p521_ok.onG K.ws ht' (by rw [sy, sym]) hd'
-    (Nat.lt_of_lt_of_le hk (Nat.pow_le_pow_right (by decide) (by decide))) K.fixed.zero (fun i hi => bits i hi) K.fixed.ap K.fixed.b3p)
-    fun s₃ ⟨k₃, U₃, L₃, R₃⟩ => ⟨k₃, U₃.cover Proof.P521.PPC64LE.comb_writes_cover, L₃, R₃⟩
+  exact Proof.P521.PPC64LE.comb_gen_ok hC K.ws K.fixed ht₂ (by rw [sy, sym]) hd (by decide) (by decide) hu hk
 
 
 /-- The tables of constants the verification reads: the comb's, and the
@@ -248,7 +240,7 @@ def vSatC : State where
   lr := satState.lr
   sp := satState.sp
   mem := vSatMem2
-  rd := satState.rd ++ [⟨0x100000, 8 * 95616⟩, ⟨0x200000, 8 * (17 * 9)⟩]
+  rd := satState.rd ++ [⟨0x100000, 8 * 43776⟩, ⟨0x200000, 8 * (17 * 9)⟩]
   wr := satState.wr
   syms := vSyms
 
@@ -295,7 +287,7 @@ theorem verify_verified (hL : Weierstrass.Law Spec.P521.curve) :
 /-- A state satisfying `verifyHashContract`'s precondition with the tables, with an empty hash. -/
 def hSatC : State :=
   let h := Hash.hashSatState 66
-  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 95616⟩, ⟨0x200000, 8 * (17 * 9)⟩], syms := vSyms }
+  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 43776⟩, ⟨0x200000, 8 * (17 * 9)⟩], syms := vSyms }
 
 theorem verifyHash_sat :
     ∃ s, (Spec.Ecdsa.P521.inst.verifyHashContract (PPC64LE.abi.withConsts vK) 112).pre s := by
@@ -333,7 +325,7 @@ theorem verifyHash_sat :
 /-- `hSatC` with `vg_ecdsa_p521_verify`'s 16 KiB of working space. -/
 def hSatCW : State :=
   let h := Hash.hashSatState 66
-  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 95616⟩, ⟨0x200000, 8 * (17 * 9)⟩], syms := vSyms, wr := [⟨0x8000, 16384⟩] }
+  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 43776⟩, ⟨0x200000, 8 * (17 * 9)⟩], syms := vSyms, wr := [⟨0x8000, 16384⟩] }
 
 theorem verifyHash_satW :
     ∃ s, (Spec.Ecdsa.P521.inst.verifyHashContract (PPC64LE.abi.withConsts vK) 112 Spec.Ecdsa.P521.scratchWords).pre s := by

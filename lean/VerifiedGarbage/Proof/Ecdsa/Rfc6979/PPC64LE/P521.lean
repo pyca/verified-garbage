@@ -220,7 +220,7 @@ def combSatC : State where
   lr := satState.lr
   sp := satState.sp
   mem := sSatMem2
-  rd := satState.rd ++ [⟨0x100000, 8 * 95616⟩, ⟨0x200000, 8 * (17 * 9)⟩]
+  rd := satState.rd ++ [⟨0x100000, 8 * 43776⟩, ⟨0x200000, 8 * (17 * 9)⟩]
   wr := satState.wr
   syms := sSyms
 
@@ -319,7 +319,7 @@ def p521R (hL : Weierstrass.Law Spec.P521.curve) : RfcCurve where
 
 /-- `vg_ecdsa_p521_sign`, with the tables of `vs`, meets `TableInstance.signContract`. -/
 theorem p521T_verified (hL : Weierstrass.Law Spec.P521.curve) (vs : List Proof.HmacTable.PPC64LE.HVar)
-    (hv : OK vs ∧ "VG_P521_COMB" ∉ Proof.HmacTable.PPC64LE.names vs ∧
+    (hv : OK vs ∧ "VG_P521_HCOMB" ∉ Proof.HmacTable.PPC64LE.names vs ∧
       "VG_P521_FRAME_CONSTS" ∉ Proof.HmacTable.PPC64LE.names vs) :
     Verified PPC64LE.target (signCodeT (p521R hL) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.p521 Proof.Ecdsa.PPC64LE.P521.sK vs) :=
