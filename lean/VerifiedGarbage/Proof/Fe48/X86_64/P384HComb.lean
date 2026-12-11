@@ -371,4 +371,68 @@ theorem init_ok {s : State} (hs : Scr s base 8192) : WP isa init s fun t => CR b
         exact bv _ (by omega)
 end
 
+/-! ## The digits -/
+
+theorem lo_bits {B c : Nat} (hc : c < 32) : hLow (hX B) 6 2 c 0 = hLow B 6 2 c 0 ∧ hTop (hX B) 6 2 c 0 = hTop B 6 2 c 0 := by
+  refine ⟨hornerS_congr fun j hj => ?_, ?_⟩
+  · have hj : j < 5 := hj
+    unfold hBitN; rw [hX_bit _ (by omega), ite_eq_left (by omega)]
+  · unfold hTop; rw [hX_bit _ (by omega), ite_eq_left (by omega)]
+
+theorem hi_bits {B c : Nat} (hc : c < 32) : hLow (hX B) 6 2 (32 + c) 0 = hLow B 6 2 c 1 ∧ hTop (hX B) 6 2 (32 + c) 0 = hTop B 6 2 c 1 := by
+  refine ⟨hornerS_congr fun j hj => ?_, ?_⟩
+  · have hj : j < 5 := hj
+    unfold hBitN; rw [hX_bit _ (by omega), ite_eq_right (by omega), show (32 + c) * 6 * 2 + 0 + j * 2 - 384 + 1 = c * 6 * 2 + 1 + j * 2 by omega]
+  · unfold hTop; rw [hX_bit _ (by omega), ite_eq_right (by omega), show (32 + c) * 6 * 2 + 0 + (6 - 1) * 2 - 384 + 1 = c * 6 * 2 + 1 + (6 - 1) * 2 by omega]
+
+theorem hpt_lo (xy : Nat → Nat → Fin p × Fin p) {B c : Nat} (hc : c < 32) :
+    hpt xy (hX B) c = ((xy c (hIdx B 6 2 c 0)).1, sgn (!hTop B 6 2 c 0) (xy c (hIdx B 6 2 c 0)).2) := by
+  obtain ⟨l, t⟩ := lo_bits (B := B) hc
+  unfold hpt hIdx; rw [l, t, Nat.mod_eq_of_lt hc]
+
+theorem hpt_hi (xy : Nat → Nat → Fin p × Fin p) {B c : Nat} (hc : c < 32) :
+    hpt xy (hX B) (32 + c) = ((xy c (hIdx B 6 2 c 1)).1, sgn (!hTop B 6 2 c 1) (xy c (hIdx B 6 2 c 1)).2) := by
+  obtain ⟨l, t⟩ := hi_bits (B := B) hc
+  unfold hpt hIdx; rw [l, t, show (32 + c) % 32 = c by omega]
+
+section
+variable {P : Point Cv} {xy : Nat → Nat → Fin p × Fin p}
+
+/-- A digit's point, from its comb's entry. -/
+theorem dig_rep (hent : ∀ c < 32, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) P)) {B c : Nat} (i : Nat) (hc : c < 32) :
+    Rep Cv (xy c (hIdx B 6 2 c i)).1 (sgn (!hTop B 6 2 c i) (xy c (hIdx B 6 2 c i)).2) 1 (zmul (hDig B 6 2 c i) P) := by
+  have r := hent c hc _ (hIdx_lt B 6 2 c i)
+  rw [hDig_eq (by decide)]
+  cases hTop B 6 2 c i
+  · simp only [sgn, Bool.not_false, Bool.false_eq_true, ↓reduceIte, Int.neg_one_mul]
+    rw [zmul_neg]
+    exact r.negY
+  · simp only [sgn, Bool.not_true, Bool.false_eq_true, ↓reduceIte, Int.one_mul]
+    exact r
+
+theorem n2 : 2 ^ (32 * 6 * 2) < 2 * Cv.n := by decide +kernel
+
+/-- The digits as the loop's. -/
+theorem dm_ok (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity)
+    (hent : ∀ c < 32, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) P)) (B : Nat) :
+    Wide.Dm Cv 32 32 (hpt xy (hX B)) (fun _ => false) P (fun i => hLo B 6 0 (i + 1)) (fun i => hLo B 6 1 (i + 1)) := by
+  refine ⟨fun i hi A hA => ?_, fun i hi A hA => ?_⟩
+  · show InvJ Cv _ _ _ _
+    rw [hpt_lo xy (by omega)]
+    exact hamb2_next hC ha hO hP hP0 (by decide) n2 0 (j := i + 1) (by omega) (by omega) hA (dig_rep hent 0 (by omega))
+  · show InvJ Cv _ _ _ _
+    rw [show i + 1 + 32 = 32 + (i + 1) by omega, hpt_hi xy (by omega)]
+    exact hamb2_next hC ha hO hP hP0 (by decide) n2 1 (j := i + 1) (by omega) (by omega) hA (dig_rep hent 1 (by omega))
+
+theorem f0_ok (hC : Law Cv) (hent : ∀ c < 32, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) P)) (B : Nat) :
+    InvJ Cv (hpt xy (hX B) 0).1 (hpt xy (hX B) 0).2 1 (zmul (hLo B 6 0 (0 + 1)) P) := by
+  rw [hpt_lo xy (by decide)]
+  exact hamb2_first hC (dig_rep hent 0 (by decide))
+
+theorem f1_ok (hC : Law Cv) (hent : ∀ c < 32, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) P)) (B : Nat) :
+    InvJ Cv (hpt xy (hX B) 32).1 (hpt xy (hX B) 32).2 1 (zmul (hLo B 6 1 (0 + 1)) P) := by
+  rw [show (32 : Nat) = 32 + 0 from rfl, hpt_hi xy (by decide)]
+  exact hamb2_first hC (dig_rep hent 1 (by decide))
+end
+
 end VG.Proof.Fe48.X86_64.P384.HComb
