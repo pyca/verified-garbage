@@ -341,4 +341,360 @@ theorem point0_ok {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {s : State} (h
       ⟨by omega, by omega, hb2.2⟩ (by simp) e
 end
 
+/-! ## The additions -/
+
+section
+variable {C : Curve}
+
+/-- A mixed addition of `[d]P` to `[z]P`, where neither `z` nor `z - d` is a multiple of `n`. -/
+theorem madd_z (hC : Law C) (ha : AM3 C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠ .infinity)
+    {z d : Int} (hz : ¬ (C.n : Int) ∣ z) (hzd : ¬ (C.n : Int) ∣ z - d) {A : J3 C.p} (hA : InvJ C A.X A.Y A.Z (zmul z P)) {x y : Fe C}
+    (he : Rep C x y 1 (zmul d P)) :
+    InvJ C (A.next (A.Z * A.Z * A.Z * y - A.Y) (A.Z * A.Z * x - A.X)).X (A.next (A.Z * A.Z * A.Z * y - A.Y) (A.Z * A.Z * x - A.X)).Y
+      (A.next (A.Z * A.Z * A.Z * y - A.Y) (A.Z * A.Z * x - A.X)).Z (zmul (z + d) P) := by
+  have r := rep1 hC he
+  have ne : zmul z P ≠ .affine x y := fun e => by
+    rw [← r] at e
+    exact hzd (Window5.zmul_dvd hC hO hP hP0 e)
+  have on : onCurve C (Point.affine x y) = true := by rw [← r]; exact hC.onCurve_zmul hP _
+  have := InvJ.madd hC ha (hC.onCurve_zmul hP _) on hA (hz_ne hC hO hP hP0 hz hA) ne
+  have e' := J3.next_eq A x y
+  rw [← e', ← r, hC.add_zmul hP] at this
+  exact this
+
+/-- A doubling of `[z]P`. -/
+theorem dbl_z (hC : Law C) (ha : AM3 C) {P : Point C} (hP : onCurve C P = true) {z : Int} {A : J3 C.p} (hA : InvJ C A.X A.Y A.Z (zmul z P)) :
+    InvJ C A.dbl.X A.dbl.Y A.dbl.Z (zmul (2 * z) P) := by
+  have := InvJ.dbl hC ha (hC.onCurve_zmul hP z) hA
+  rw [hC.add_zmul hP, ← Int.two_mul] at this
+  exact this
+end
+
+/-! ## The loop -/
+
+section
+variable {base T : Addr}
+
+/-- What the loops write. -/
+def uW : List (Nat × Nat) := (2720, 32) :: cW
+
+/-- A sum of the loop: the point of `[S i]Q`, and with the next point added, `[S (i + 1)]Q`, until `D`. -/
+def Acc (V : Prop) (S : Nat → Int) (D : Nat) (Q : Point Cv) (i : Nat) (t : State) : Prop :=
+  ∃ (z : Bool) (A : J3 p) (R P x y : Fin p), (Holds 0 9 t cS (cX 1 A R P x y) ∧ (D ≤ i + 1 → Holds 0 9 t cK (cX 1 A R P x y))) ∧
+    (i < D → t.gpr .r12 = sg z) ∧
+    (V → InvJ Cv A.X A.Y A.Z (zmul (S i) Q) ∧
+      (i < D → InvJ Cv (if z then A else A.next R P).X (if z then A else A.next R P).Y (if z then A else A.next R P).Z (zmul (S (i + 1)) Q)))
+
+/-- The loop's invariant before step `i`. -/
+structure LI (V : Prop) (S : Nat → Int) (D : Nat) (Q : Point Cv) (base T : Addr) (xy : Nat → Nat → Fin p × Fin p) (B : Nat) (s : State) (i : Nat) (t : State) : Prop where
+  rdy : CR base t
+  ent : HEnt base T xy B t
+  rbx : t.gpr .rbx = BitVec.ofNat 64 i
+  keep : KeepRegs lpR s t
+  unch : Unch base uW s.mem t.mem
+  acc : Acc V S D Q i t
+
+theorem hent_next {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {s t : State} (h : HEnt base T xy B s) {rs : List Reg} (k : KeepRegs rs s t) {W : List (Nat × Nat)}
+    (hU : Unch base W s.mem t.mem) (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8192 ∧ (3104 ≤ w.1 ∨ w.1 + w.2 ≤ 3024)) (hs : t.syms = s.syms) : HEnt base T xy B t :=
+  ⟨h.tab.next k hU (fun w hw => (hW w hw).1) hs, (hU.wordsVal (fun w hw => (hW w hw).2) (by omega)).trans h.dg⟩
+
+theorem cmpD_ok (s : State) {i D : Nat} (hi : i + 1 ≤ D) (hD : D < 2 ^ 31) (hb : s.gpr .rbx = BitVec.ofNat 64 (i + 1)) :
+    WP isa (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 D))]) s fun t =>
+      (t.zf = some (decide (i + 1 = D)) ∧ t.gpr .rbx = BitVec.ofNat 64 (i + 1) ∧ t.mem = s.mem) ∧ KeepRegs [.rbx] s t := by
+  refine wpk _ ?_ rfl
+  xrun [hb, cmp_eq hi hD]
+
+/-- The next digit's entry, if there is one. -/
+theorem next_ok {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {s : State} (hc : CR base s) (hI : HEnt base T xy B s) {i D : Nat} (hD : D ≤ 88) (hi : i + 1 ≤ D)
+    (hb : s.gpr .rbx = BitVec.ofNat 64 (i + 1)) (hz : s.zf = some (decide (i + 1 = D))) {A : J3 p} {R P x₀ y₀ : Fin p}
+    (hA : Holds 0 9 s cS (cX 1 A R P x₀ y₀)) (hK : i + 1 = D → Holds 0 9 s cK (cX 1 A R P x₀ y₀)) :
+    WP isa (.ite .e (.block []) (.block Impl.Fe48.X86_64.P521.Avx2.HComb.pointCode)) s fun t => CK base (.rbx :: ptR) s t ∧ t.gpr .rbx = s.gpr .rbx ∧
+      ∃ x y, Holds 0 9 t cK (cX 1 A R P x y) ∧ (i + 1 < D → t.gpr .r12 = sg false ∧
+        x = (hpt xy B (87 - (i + 1))).1 ∧ y = (hpt xy B (87 - (i + 1))).2) := by
+  refine WP.ite (decide (i + 1 = D)) hz (fun h => ?_) fun h => ?_
+  · exact WP.block_nil ⟨.regs ⟨fun _ _ => rfl, rfl, rfl⟩ rfl, rfl, _, _, hK (of_decide_eq_true h), fun h' => absurd (of_decide_eq_true h) (by omega)⟩
+  · have h := of_decide_eq_false h
+    exact WP.mono (point_ok hc hI (by omega) hb hA) fun t ⟨kt, tb, t12, Ht⟩ => ⟨kt, by rw [tb, hb], _, _, Ht, fun _ => ⟨t12, rfl, rfl⟩⟩
+
+/-- One step: the pending point added, and the next one's. -/
+theorem step_ok {V : Prop} {S : Nat → Int} {D : Nat} {Q : Point Cv} {xy : Nat → Nat → Fin p × Fin p} {B : Nat} (hD : D ≤ 88)
+    {s t : State} {i : Nat} (hi : i < D) (I : LI V S D Q base T xy B s i t)
+    (hN : i + 1 < D → V → ∀ A : J3 p, InvJ Cv A.X A.Y A.Z (zmul (S (i + 1)) Q) →
+      InvJ Cv (A.next (A.Z * A.Z * A.Z * (hpt xy B (87 - (i + 1))).2 - A.Y) (A.Z * A.Z * (hpt xy B (87 - (i + 1))).1 - A.X)).X
+        (A.next (A.Z * A.Z * A.Z * (hpt xy B (87 - (i + 1))).2 - A.Y) (A.Z * A.Z * (hpt xy B (87 - (i + 1))).1 - A.X)).Y
+        (A.next (A.Z * A.Z * A.Z * (hpt xy B (87 - (i + 1))).2 - A.Y) (A.Z * A.Z * (hpt xy B (87 - (i + 1))).1 - A.X)).Z (zmul (S (i + 2)) Q)) :
+    WP isa (Impl.Fe48.X86_64.P521.Avx2.HComb.step D).inline t fun u => LI V S D Q base T xy B s (i + 1) u ∧ u.zf = some (decide (i + 1 = D)) := by
+  have e0 : (Impl.Fe48.X86_64.P521.Avx2.HComb.step D).inline = .seq (.block (CombAvx2.putKeep 160 ++
+      ([.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 D))] : List Instr)))
+    (.seq (.ite .e (.block []) (.block Impl.Fe48.X86_64.P521.Avx2.HComb.pointCode)) (.seq Impl.Fe48.X86_64.P521.Avx2.Comb.madd.inline
+      (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 D))]))) := rfl
+  obtain ⟨z, A, R, P, x, y, ⟨HA, HK⟩, h12, hS⟩ := I.acc
+  have hs := I.rdy.scr
+  have nw := hs.nowrap
+  refine WP.of_syms ?_
+  rw [e0]
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (put_ok hs (o := 160) (by decide) (by decide) I.rdy.r10 4 (Nat.le_refl _)) fun a ⟨ka, ua, wa⟩ sa => ?_
+  refine WP.mono_syms (incCmpRbx_ok a (j := i) (J := D) hi (by omega) (by rw [ka.gpr _ (by decide)]; exact I.rbx)) fun b ⟨bb, bz, kb'⟩ sb => ?_
+  have bm : b.mem = a.mem := kb'.2.1
+  have kb : KeepRegs [.rbx] a b := ⟨kb'.1, kb'.2.2.1, kb'.2.2.2⟩
+  have kab : KeepRegs [.rbx] t b := (ka.mono (by decide)).trans kb
+  have ub : Unch base [(2720, 32)] t.mem b.mem := by rw [bm]; exact ua
+  have hb : CR base b := ⟨hs.of_keepRegs kab (by decide), I.rdy.kok.unch ub (by decide), (kab.gpr _ (by decide)).trans I.rdy.r10⟩
+  have Eb := hent_next I.ent kab ub (by decide) (sb.trans sa)
+  have mb : Mk base z b.mem := fun i hi' => by rw [bm, wa i hi', h12 hi]
+  have Hb := cS_un hs.rdi hb.scr.rdi ub (by decide) HA
+  refine WP.seq (WP.mono_syms (next_ok hb Eb hD hi bb bz Hb fun h => cK_un hs.rdi hb.scr.rdi ub (by decide) (HK (by omega))) fun c ⟨kc, cb, x', y', Hc, hc⟩ sc => ?_)
+  have rc := hb.ck kc (by decide)
+  have mc : Mk base z c.mem := fun i hi => by rw [kc.unch.word (by simp [cW]; omega) (by omega)]; exact mb i hi
+  refine WP.seq (WP.mono_syms (VG.Proof.Fe48.X86_64.P521.Avx2.Comb.madd_ok (mc.ctx rc) Hc rfl) fun d ⟨vd, x'', y'', Hd⟩ sd => ?_)
+  have kd : CK base [] c d := .vs rc.scr.rdi vd
+  have rd := rc.ck kd (by decide)
+  have kbd := kc.trans (kd.mono (by simp))
+  have db' : d.gpr .rbx = BitVec.ofNat 64 (i + 1) := by rw [kd.keep.gpr _ (by decide), cb, bb]
+  refine WP.mono_syms (cmpD_ok d hi (by omega) db') fun e ⟨⟨ez, eb, em⟩, ke⟩ se sy => ?_
+  have kbe : CK base (.rbx :: ptR) b e := (kbd.mono (by decide)).trans (.regs (ke.mono (by decide)) em)
+  have re := hb.ck kbe (by decide)
+  have HE := cK_un rd.scr.rdi re.scr.rdi (W := []) (by rw [em]; exact Unch.refl _ _ _) (by simp) Hd
+  refine ⟨⟨re, hent_next Eb kbe.keep kbe.unch (by decide) (se.trans (sd.trans sc)), eb, (I.keep.trans (kab.mono (by decide))).trans (kbe.keep.mono (by decide)), ?_,
+    false, _, _, _, x'', y'', ⟨cK_cS HE, fun _ => HE⟩, fun h => ?_, fun v => ⟨(hS v).2 hi, fun h => ?_⟩⟩, ez⟩
+  · exact ((I.unch.trans ub).trans (kbe.unch.cover (W' := uW) (by decide))).cover (by decide)
+  · obtain ⟨c12, _⟩ := hc h
+    rw [ke.gpr _ (by decide), kd.keep.gpr _ (by decide)]; exact c12
+  · obtain ⟨_, ex, ey⟩ := hc h
+    rw [ex, ey]
+    exact hN h v _ ((hS v).2 hi)
+
+theorem loop_ok {V : Prop} {S : Nat → Int} {D : Nat} {Q : Point Cv} {xy : Nat → Nat → Fin p × Fin p} {B : Nat} (hD : D ≤ 88) {i0 : Nat} (h0 : i0 < D)
+    (hN : ∀ i, i0 ≤ i → i + 1 < D → V → ∀ A : J3 p, InvJ Cv A.X A.Y A.Z (zmul (S (i + 1)) Q) →
+      InvJ Cv (A.next (A.Z * A.Z * A.Z * (hpt xy B (87 - (i + 1))).2 - A.Y) (A.Z * A.Z * (hpt xy B (87 - (i + 1))).1 - A.X)).X
+        (A.next (A.Z * A.Z * A.Z * (hpt xy B (87 - (i + 1))).2 - A.Y) (A.Z * A.Z * (hpt xy B (87 - (i + 1))).1 - A.X)).Y
+        (A.next (A.Z * A.Z * A.Z * (hpt xy B (87 - (i + 1))).2 - A.Y) (A.Z * A.Z * (hpt xy B (87 - (i + 1))).1 - A.X)).Z (zmul (S (i + 2)) Q))
+    {s t : State} (I : LI V S D Q base T xy B s i0 t) :
+    WP isa (.loop (Impl.Fe48.X86_64.P521.Avx2.HComb.step D).inline .ne) t fun u => LI V S D Q base T xy B s D u :=
+  countLoop_ok (Q := fun u => LI V S D Q base T xy B s D u) (Inv := fun r u => LI V S D Q base T xy B s (D - r) u) (n := D - i0)
+    (fun r u h1 h2 hi => WP.mono (step_ok hD (i := D - r) (by omega) hi (hN (D - r) (by omega))) fun v ⟨hv, zv⟩ =>
+      ⟨by rw [show D - (r - 1) = D - r + 1 by omega]; exact hv, by rw [zv]; exact congrArg some (decide_eq_decide.2 (by omega))⟩)
+    (fun _ h => by rw [Nat.sub_zero] at h; exact h) (by omega) (by rw [show D - (D - i0) = i0 by omega]; exact I)
+end
+
+/-! ## The sums -/
+
+/-- Round `1`'s sum before step `i`. -/
+def Sa (B i : Nat) : Int := hPartT B 6 2 44 1 (min 43 (44 - i))
+/-- Round `0`'s, after the doubling. -/
+def Sb (B i : Nat) : Int := 2 * hHi B 6 2 44 1 + hPartT B 6 2 44 0 (min 44 (88 - i))
+
+section
+variable {xy : Nat → Nat → Fin p × Fin p} {Q : Point Cv}
+open VG.Proof.Fe48.X86_64.P521.HComb (hpt_hi hpt_lo dig_rep)
+open VG.Impl.Fe48.X86_64.P521.HComb (c0)
+
+theorem hHi2 (B : Nat) : hHi B 6 2 44 2 = 0 := by simp [hHi, isum]
+
+/-- Round `1`'s additions. -/
+theorem nA_ok (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve Cv Q = true) (hP0 : Q ≠ .infinity)
+    (hent : ∀ c < 44, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) Q)) {k : Nat} (hk : k < Cv.n) {i : Nat} (hi : i + 1 < 44) (A : J3 p)
+    (hA : InvJ Cv A.X A.Y A.Z (zmul (Sa (k + c0) (i + 1)) Q)) :
+    InvJ Cv (A.next (A.Z * A.Z * A.Z * (hpt xy (k + c0) (87 - (i + 1))).2 - A.Y) (A.Z * A.Z * (hpt xy (k + c0) (87 - (i + 1))).1 - A.X)).X
+      (A.next (A.Z * A.Z * A.Z * (hpt xy (k + c0) (87 - (i + 1))).2 - A.Y) (A.Z * A.Z * (hpt xy (k + c0) (87 - (i + 1))).1 - A.X)).Y
+      (A.next (A.Z * A.Z * A.Z * (hpt xy (k + c0) (87 - (i + 1))).2 - A.Y) (A.Z * A.Z * (hpt xy (k + c0) (87 - (i + 1))).1 - A.X)).Z (zmul (Sa (k + c0) (i + 2)) Q) := by
+  have r : Rep Cv (hpt xy (k + c0) (87 - (i + 1))).1 (hpt xy (k + c0) (87 - (i + 1))).2 1 (zmul (hDig (k + c0) 6 2 (42 - i) 1) Q) := by
+    rw [show 87 - (i + 1) = (42 - i) + 44 by omega, hpt_hi xy (by omega)]
+    exact dig_rep hent (B := k + c0) 1 (c := 42 - i) (by omega)
+  obtain ⟨h1, h2⟩ := Proof.P521.hcomb6Safe hk 1 (by decide) (43 - i) (by omega) (by omega) (Or.inl (by omega))
+  rw [show (k + Proof.P521.hc0) % 2 ^ 528 = k + c0 from Proof.P521.hB_eq hk, hHi2, Int.mul_zero, Int.zero_add] at h1 h2
+  rw [show 43 - i - 1 = 42 - i by omega] at h2
+  have e1 : Sa (k + c0) (i + 1) = hPartT (k + c0) 6 2 44 1 (43 - i) := by unfold Sa; congr 1; omega
+  have e2 : Sa (k + c0) (i + 2) = hPartT (k + c0) 6 2 44 1 (43 - i) + hDig (k + c0) 6 2 (42 - i) 1 := by
+    unfold Sa
+    rw [show min 43 (44 - (i + 2)) = 43 - i - 1 by omega, hPartT_step (by omega) (by omega), show 43 - i - 1 = 42 - i by omega, Int.add_comm]
+  rw [e1] at hA
+  rw [e2]
+  exact madd_z hC ha hO hP hP0 h1 h2 hA r
+
+/-- Round `0`'s additions. -/
+theorem nB_ok (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve Cv Q = true) (hP0 : Q ≠ .infinity)
+    (hent : ∀ c < 44, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) Q)) {k : Nat} (hk : k < Cv.n) {i : Nat} (hi0 : 43 ≤ i) (hi : i + 1 < 88)
+    (A : J3 p) (hA : InvJ Cv A.X A.Y A.Z (zmul (Sb (k + c0) (i + 1)) Q)) :
+    InvJ Cv (A.next (A.Z * A.Z * A.Z * (hpt xy (k + c0) (87 - (i + 1))).2 - A.Y) (A.Z * A.Z * (hpt xy (k + c0) (87 - (i + 1))).1 - A.X)).X
+      (A.next (A.Z * A.Z * A.Z * (hpt xy (k + c0) (87 - (i + 1))).2 - A.Y) (A.Z * A.Z * (hpt xy (k + c0) (87 - (i + 1))).1 - A.X)).Y
+      (A.next (A.Z * A.Z * A.Z * (hpt xy (k + c0) (87 - (i + 1))).2 - A.Y) (A.Z * A.Z * (hpt xy (k + c0) (87 - (i + 1))).1 - A.X)).Z (zmul (Sb (k + c0) (i + 2)) Q) := by
+  have r : Rep Cv (hpt xy (k + c0) (87 - (i + 1))).1 (hpt xy (k + c0) (87 - (i + 1))).2 1 (zmul (hDig (k + c0) 6 2 (86 - i) 0) Q) := by
+    rw [show 87 - (i + 1) = 86 - i by omega, hpt_lo xy (c := 86 - i) (by omega)]
+    exact dig_rep hent (B := k + c0) 0 (c := 86 - i) (by omega)
+  obtain ⟨h1, h2⟩ := Proof.P521.hcomb6Safe hk 0 (by decide) (87 - i) (by omega) (by omega) (Or.inr (by decide))
+  rw [show (k + Proof.P521.hc0) % 2 ^ 528 = k + c0 from Proof.P521.hB_eq hk] at h1 h2
+  rw [show 87 - i - 1 = 86 - i by omega] at h2
+  have e1 : Sb (k + c0) (i + 1) = 2 * hHi (k + c0) 6 2 44 1 + hPartT (k + c0) 6 2 44 0 (87 - i) := by unfold Sb; congr 2; omega
+  have e2 : Sb (k + c0) (i + 2) = 2 * hHi (k + c0) 6 2 44 1 + hPartT (k + c0) 6 2 44 0 (87 - i) + hDig (k + c0) 6 2 (86 - i) 0 := by
+    unfold Sb
+    rw [show min 44 (88 - (i + 2)) = 87 - i - 1 by omega, hPartT_step (by omega) (by omega), show 87 - i - 1 = 86 - i by omega]
+    omega
+  rw [e1] at hA
+  rw [e2]
+  exact madd_z hC ha hO hP hP0 h1 h2 hA r
+end
+
+/-! ## The set-up -/
+
+section
+variable {base : Addr}
+open VG.Proof.Fe48.X86_64.P521.HComb (c0_lt k_c0)
+open VG.Impl.Fe48.X86_64.P521.HComb (c0)
+
+theorem ptr_ok (s : State) : WP isa (.block [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 Impl.Fe48.X86_64.P521.Avx2.Comb.KC)),
+    .alu32 .xor .rbx (.reg .rbx)]) s fun t => (t.gpr .r10 = s.gpr .rdi + BitVec.ofNat 64 2560 ∧ t.gpr .rbx = 0 ∧ t.mem = s.mem) ∧ KeepRegs [.r10, .rbx] s t := by
+  refine wpk _ ?_ rfl
+  have i1 : (BitVec.ofNat 32 Impl.Fe48.X86_64.P521.Avx2.Comb.KC).signExtend 64 = BitVec.ofNat 64 2560 := by decide
+  xrun [i1]
+
+/-- What the set-up writes. -/
+def iW : List (Nat × Nat) := [(2560, 192), (3024, 80)]
+
+theorem init_ok {s : State} (hs : Scr s base 8192) : WP isa (.block Impl.Fe48.X86_64.P521.Avx2.HComb.init) s fun t => CR base t ∧
+    t.gpr .rbx = 0 ∧ KeepRegs [.rax, .rcx, .rdx, .r8, .r10, .rbx] s t ∧ Unch base iW s.mem t.mem ∧
+    wordsVal t.mem base 3024 10 = wordsVal s.mem base 2296 9 + c0 := by
+  have hn := hs.nowrap
+  unfold Impl.Fe48.X86_64.P521.Avx2.HComb.init
+  simp only [List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (addConst_ok hs (n := 9) (src := 2296) (dst := 3024) (c := c0) (by decide) (by decide) (by decide) (Or.inl (by decide))
+    c0_lt (k_c0 (wordsVal_lt s.mem base 2296 9))) fun a ⟨av, ka, Oa⟩ => ?_
+  have ha := hs.of_keepRegs ka (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (setConst_ok ha (n := 24) (o := 2560) (x := Impl.Fe48.X86_64.P521.Avx2.knum) (by decide) (by decide +kernel)) fun d ⟨dv, kd, Od'⟩ => ?_
+  have hd := ha.of_keepRegs kd (by decide)
+  refine WP.mono (ptr_ok d) fun e ⟨⟨e10, eb, em⟩, ke⟩ => ?_
+  have K : KeepRegs [.rax, .rcx, .rdx, .r8, .r10, .rbx] s e := ((ka.mono (by decide)).trans (kd.mono (by decide))).trans (ke.mono (by decide))
+  refine ⟨⟨hs.of_keepRegs K (by decide), by rw [em]; exact kat_of dv, by rw [e10, hd.rdi]⟩, eb, K, ?_, ?_⟩
+  · rw [em]; exact (Oa.unch.trans Od'.unch).cover (by decide)
+  · rw [em, Od'.unch.wordsVal (by decide) (by omega)]; exact av
+end
+
+/-! ## The comb -/
+
+section
+variable {base T : Addr} {xy : Nat → Nat → Fin p × Fin p} {Q : Point Cv}
+open VG.Proof.Fe48.X86_64.P521.HComb (cn n_odd sum_eq hpt_hi dig_rep)
+open VG.Impl.Fe48.X86_64.P521.HComb (c0)
+
+theorem ndvd_2k {n k : Nat} (hodd : n % 2 = 1) (h0 : 0 < k) (h1 : k < n) : ¬ (n : Int) ∣ 2 * k - n := fun d => by
+  have d' : (n : Int) ∣ 2 * k := by
+    have := Int.dvd_add d (Int.dvd_refl (n : Int)); rwa [Int.sub_add_cancel] at this
+  obtain ⟨m, hm⟩ := hdvd_two hodd d'
+  have : (0 : Int) < m := by
+    rcases Int.lt_or_le 0 m with h | h
+    · exact h
+    · have := Int.mul_le_mul_of_nonneg_left h (Int.natCast_nonneg n); omega
+  have := Int.mul_le_mul_of_nonneg_left (show (1 : Int) ≤ m by omega) (Int.natCast_nonneg n)
+  omega
+
+theorem subOnes_ok (s : State) (hb : s.gpr .rbx = BitVec.ofNat 64 44) :
+    WP isa (.block (([.alu .sub .rbx (.imm 1)] : List Instr) ++ Impl.Fe48.X86_64.P521.Avx2.HComb.ones)) s fun t =>
+      (t.gpr .rbx = BitVec.ofNat 64 43 ∧ t.gpr .r12 = sg true ∧ t.mem = s.mem) ∧ KeepRegs [.rbx, .r12] s t := by
+  refine wpk _ ?_ rfl
+  have e : BitVec.ofNat 64 44 - BitVec.signExtend 64 (1 : BitVec 32) = BitVec.ofNat 64 43 := by decide
+  unfold Impl.Fe48.X86_64.P521.Avx2.HComb.ones
+  simp only [List.cons_append, List.nil_append]
+  xrun [hb, e]
+
+theorem sa0 (B : Nat) : Sa B 0 = hDig B 6 2 43 1 := by
+  unfold Sa
+  rw [show min 43 (44 - 0) = 44 - 1 from rfl, hPartT_step (by decide) (by decide), hPartT_top, Int.add_zero]
+
+theorem sa44 (B : Nat) : Sa B 44 = hHi B 6 2 44 1 := by
+  unfold Sa
+  rw [show min 43 (44 - 44) = 0 from rfl, hPartT_zero, hHi_one]
+
+theorem sb43 (B : Nat) : Sb B 43 = 2 * Sa B 44 ∧ Sb B 44 = 2 * Sa B 44 := by
+  unfold Sb
+  rw [show min 44 (88 - 43) = 44 from rfl, show min 44 (88 - 44) = 44 from rfl, hPartT_top, sa44, Int.add_zero]
+  exact ⟨rfl, rfl⟩
+
+theorem sb88 (B : Nat) : Sb B 88 = hHi B 6 2 44 0 := by
+  unfold Sb
+  rw [show min 44 (88 - 88) = 0 from rfl, hPartT_zero, hHi_step (r := 0) (by decide), Int.add_comm]
+
+theorem comb_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hs : Scr s base 8192) (hM : ModOkW M 8192 p s.mem base) (hT : HTab base T xy s)
+    (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve Cv Q = true) (hP0 : Q ≠ .infinity) (h2 : Spec.Weierstrass.add Q Q = G Cv)
+    (hn : mul Cv.n Q = .infinity) (hent : ∀ c < 44, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) Q)) {k : Nat}
+    (hk : wordsVal s.mem base 2296 9 = k) :
+    WP isa (Impl.Fe48.X86_64.P521.Avx2.HComb.comb M).inline s fun t => KeepRegs (powClob 9) s t ∧ Unch base Avx2.Comb.fW s.mem t.mem ∧
+      ModOkW M 8192 p t.mem base ∧ (∀ a ∈ [1072, 1144, 1216], wordsVal t.mem base a 9 < p) ∧
+      (0 < k → k < Cv.n → Rep Cv (tm base t.mem 1072) (tm base t.mem 1144) (tm base t.mem 1216) (mul k (G Cv))) := by
+  have e0 : (Impl.Fe48.X86_64.P521.Avx2.HComb.comb M).inline = .seq (.block Impl.Fe48.X86_64.P521.Avx2.HComb.init)
+      (.seq (.block Impl.Fe48.X86_64.P521.Avx2.HComb.pointCode) (.seq (.block Impl.Fe48.X86_64.P521.Avx2.Comb.set)
+      (.seq (.loop (Impl.Fe48.X86_64.P521.Avx2.HComb.step 44).inline .ne) (.seq Impl.Fe48.X86_64.P521.Avx2.HComb.dbl.inline
+      (.seq (.block (([.alu .sub .rbx (.imm 1)] : List Instr) ++ Impl.Fe48.X86_64.P521.Avx2.HComb.ones))
+      (.seq (.loop (Impl.Fe48.X86_64.P521.Avx2.HComb.step 88).inline .ne)
+      (.seq (.block Impl.Fe48.X86_64.P521.Avx2.Comb.out) (.seq (.block (mulSplit ++ mulTiles)) (Impl.Fe48.X86_64.P521.Avx2.toW M).inline)))))))) := rfl
+  have nw := hs.nowrap
+  rw [e0]
+  refine WP.seq (WP.mono_syms (init_ok hs) fun a ⟨ra, ab, ka, Ua, dk⟩ sa => ?_)
+  rw [hk] at dk
+  have Ea : HEnt base T xy (k + c0) a := ⟨hT.next ka Ua (by decide) sa, dk⟩
+  refine WP.seq (WP.mono_syms (point0_ok ra Ea (i := 0) (by decide) (by rw [ab]; rfl)) fun b ⟨kb, bb, Hb⟩ sb => ?_)
+  have rb := ra.ck kb (by decide)
+  refine WP.seq (WP.mono_syms (set_ok rb Hb) fun c ⟨kc, c12, Hc⟩ sc => ?_)
+  have rc := rb.ck kc (by decide)
+  have kac : CK base (.rbx :: ptR) a c := kb.trans (kc.mono (by decide))
+  have Ec := hent_next Ea kac.keep kac.unch (by decide) (sc.trans sb)
+  have h0' : InvJ Cv (hpt xy (k + c0) (87 - 0)).1 (hpt xy (k + c0) (87 - 0)).2 1 (zmul (Sa (k + c0) 0) Q) := by
+    have r : Rep Cv (hpt xy (k + c0) (87 - 0)).1 (hpt xy (k + c0) (87 - 0)).2 1 (zmul (hDig (k + c0) 6 2 43 1) Q) := by
+      rw [show (87 - 0 : Nat) = 43 + 44 from rfl, hpt_hi xy (by decide)]
+      exact dig_rep hent 1 (by decide)
+    rw [sa0, rep1 hC r]
+    exact InvJ.affine hC _ _
+  have I1 : LI (k < Cv.n) (Sa (k + c0)) 44 Q base T xy (k + c0) a 0 c :=
+    ⟨rc, Ec, by rw [kc.keep.gpr _ (by decide)]; exact bb, kac.keep.mono (by decide), kac.unch.cover (by decide), true, _, _, _, _, _,
+      ⟨cK_cS Hc, fun _ => Hc⟩, fun _ => c12, fun _ => ⟨h0', fun _ => h0'⟩⟩
+  refine WP.seq (WP.mono (loop_ok (D := 44) (by decide) (i0 := 0) (by decide) (fun i _ hi v => nA_ok hC ha hO hP hP0 hent v hi) I1) fun d Id => ?_)
+  obtain ⟨_, A, R, P, x1, y1, ⟨HA, _⟩, _, hS⟩ := Id.acc
+  refine WP.seq (WP.mono_syms (dbl_ok Id.rdy HA) fun e ⟨ke, Ue, re, He⟩ se => ?_)
+  have eb : e.gpr .rbx = BitVec.ofNat 64 44 := (ke.gpr _ (by decide)).trans Id.rbx
+  refine WP.seq (WP.mono_syms (subOnes_ok e eb) fun f ⟨⟨fb, f12, fm⟩, kf⟩ sf => ?_)
+  have lf : CK base [.rbx, .r12] e f := .regs kf fm
+  have rf := re.ck lf (by decide)
+  have Ef := hent_next (hent_next Id.ent ke Ue (by decide) se) kf (W := []) (by rw [fm]; exact Unch.refl _ _ _) (by simp) sf
+  have hd (v : k < Cv.n) : InvJ Cv A.dbl.X A.dbl.Y A.dbl.Z (zmul (Sb (k + c0) 43) Q) := by
+    have hA1 := (hS v).1
+    rw [sa44] at hA1
+    have := dbl_z hC ha hP hA1
+    rw [← sa44, ← (sb43 (k + c0)).1] at this
+    exact this
+  have hd' (v : k < Cv.n) : InvJ Cv A.dbl.X A.dbl.Y A.dbl.Z (zmul (Sb (k + c0) (43 + 1)) Q) := by
+    rw [(sb43 (k + c0)).2, ← (sb43 (k + c0)).1]; exact hd v
+  have I2 : LI (k < Cv.n) (Sb (k + c0)) 88 Q base T xy (k + c0) a 43 f :=
+    ⟨rf, Ef, fb, (Id.keep.trans (ke.mono (by decide))).trans (kf.mono (by decide)),
+      (Id.unch.trans ((Ue.trans (lf.unch.cover (W' := cW) (by decide))).cover (W' := uW) (by decide))).cover (by decide),
+      true, A.dbl, A.dbl.Y, A.dbl.X, x1, y1, ⟨cS_un re.scr.rdi rf.scr.rdi (W := []) (by rw [fm]; exact Unch.refl _ _ _) (by simp) He, fun h => absurd h (by decide)⟩,
+      fun _ => f12, fun v => ⟨hd v, fun _ => hd' v⟩⟩
+  refine WP.seq (WP.mono (loop_ok (D := 88) (by decide) (i0 := 43) (by decide) (fun i hi0 hi v => nB_ok hC ha hO hP hP0 hent v hi0 hi) I2) fun u Iu => ?_)
+  obtain ⟨_, A2, R2, P2, x2, y2, ⟨_, HK2⟩, _, hS2⟩ := Iu.acc
+  have Uau : Unch base Avx2.Comb.fW s.mem u.mem := (Ua.trans Iu.unch).cover (by decide)
+  have kau : KeepRegs (powClob 9) s u := (ka.mono (by decide)).trans (Iu.keep.mono (by decide))
+  refine WP.mono (conv_ok h Iu.rdy (hM.unch Uau (by rw [h.n, h.mo]; decide) nw) (HK2 (by decide))) fun t ⟨Ft, Mt, lt, tx, ty, tz⟩ => ?_
+  refine ⟨kau.trans (Ft.keep.mono (by decide)), (Uau.trans Ft.unch).cover (by decide), Mt, lt, fun h0 h1 => ?_⟩
+  have e2 : hHi (k + c0) 6 2 44 0 = 2 * k - Cv.n := by
+    rw [hHi_zero]
+    have c := cn; generalize 44 * 6 * 2 = M at c ⊢; exact sum_eq c h1
+  have hJ := (hS2 h1).1
+  rw [sb88] at hJ
+  have hf : zmul (hHi (k + c0) 6 2 44 0) Q = mul k (G Cv) := by
+    rw [hHi_zero]
+    have c := cn
+    generalize 44 * 6 * 2 = M at c ⊢
+    have hM : 1 ≤ M := Nat.pos_of_ne_zero fun h => by subst h; have := n_odd; rw [Nat.pow_zero] at c; omega
+    rw [show c0 = (2 ^ M - 1 - Cv.n) / 2 by omega]
+    exact hamb_final hC hP h2 hn h1 (by omega) hM n_odd
+  have h4 : ¬ (Cv.n : Int) ∣ hHi (k + c0) 6 2 44 0 := by rw [e2]; exact ndvd_2k n_odd h0 h1
+  have hne : mul k (G Cv) ≠ .infinity := fun e => h4 (by
+    have := Window5.zmul_dvd hC hO hP hP0 ((hf.trans e).trans (zmul_zero' Q).symm)
+    rwa [Int.sub_zero] at this)
+  rw [hf] at hJ
+  exact out_rep hC (c := 2) (by decide +kernel) hJ hne tx ty tz
+end
+
 end VG.Proof.Fe48.X86_64.P521.Avx2.HComb
