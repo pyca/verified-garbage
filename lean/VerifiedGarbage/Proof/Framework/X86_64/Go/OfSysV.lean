@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.TCB.Registration
+public import VerifiedGarbage.TCB.Go
 public import VerifiedGarbage.TCB.X86_64.Go.Target
 
 /-! # From the System V target to the Go ABI0 target
@@ -11,9 +11,11 @@ preserves (`rbp` and `rsp` of its callee-saved registers, the return address
 and MXCSR's control bits). So every function verified on System V, without
 secret residue, is verified on Go, with the same code and contract
 (`ofSysV`), and every x86-64 artifact is one of the Go target
-(`Artifact.toGoX86_64`): the Go build emits the x86-64 registrations
-(`Artifacts/<Alg>/X86_64.lean`) themselves, with no registration of its
-own. -/
+(`Artifact.toGoX86_64`). A registration file of the Go target
+(`Artifacts/<Alg>/X86_64Go.lean`) binds no proof of its own: its artifacts
+are those of the x86-64 one (`Artifacts/<Alg>/X86_64.lean`), of the
+functions it names (`Artifact.toGoX86_64s`), so that an implementation
+registered for x86-64 is one for Go. -/
 
 @[expose] public section
 
@@ -45,5 +47,21 @@ facts, all of which read only what the two targets share (the ISA model and
 calling convention), and `ofSysV`'s proof. -/
 def _root_.VG.Artifact.toGoX86_64 (a : Artifact X86_64.target) : Artifact X86_64Go.target :=
   { a with verified := ofSysV a.verified }
+
+/-- The implementations of the functions `apis` among the x86-64 artifacts
+`as` that Go's dispatchers can choose (`Go.select`), as artifacts of the Go
+target, in their order: what a registration file of the Go target binds. -/
+def _root_.VG.Artifact.toGoX86_64s (apis : List Api) (as : List (Artifact X86_64.target)) :
+    List (Artifact X86_64Go.target) :=
+  (Go.select apis as).map Artifact.toGoX86_64
+
+/-- Their `Api`s are among those of `as`: what `spec_apis` declares of a
+registration file of the Go target, from the x86-64 one's. -/
+theorem _root_.VG.Artifact.toGoX86_64s_specApis (apis : List Api)
+    {as : List (Artifact X86_64.target)} {specs : List Api} (h : ∀ a ∈ as, a.api ∈ specs) :
+    ∀ a ∈ Artifact.toGoX86_64s apis as, a.api ∈ specs := by
+  intro a ha
+  obtain ⟨b, hb, rfl⟩ := List.mem_map.mp ha
+  exact h b (List.mem_filter.mp hb).1
 
 end VG.Proof.X86_64Go

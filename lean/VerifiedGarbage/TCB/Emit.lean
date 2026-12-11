@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.TCB.Rust
+public import VerifiedGarbage.TCB.Go
 
 /-!
 # The emitter
@@ -40,6 +40,14 @@ registration file lists them (`Rust.dispatcher`): a function's
 implementations are those of its `Api` (`Artifact.base`), which must all be
 in one registration file (`checkSources`). Which comes first is a matter of
 speed, not of correctness or safety, so the order is not trusted either.
+
+## Go targets
+
+A target directory of `goTargets` is a *Go target*: its artifacts are
+emitted as the assembly of a Go package (`TCB/Go.lean`), under the Go
+module's directory, not as a Rust crate. Its registration files are found,
+bound to their target (`Go.Artifacts.of`, with the target's `Go.Arch`),
+audited and run as every other's.
 
 `Emit.lean` finds the registration files (`registrations`), writes a
 program that imports them all, checks that the whole list depends only on
@@ -93,30 +101,51 @@ def targetDir (mod : String) : Except String String :=
   | some t => pure t
   | none => throw s!"{mod} names no target directory"
 
+/-- The Go targets: each target directory of registration files whose
+artifacts are emitted as Go assembly (`TCB/Go.lean`), with the module of its
+`Go.Arch`, `VG.<directory>.arch`. -/
+def goTargets : List (String × String) := [
+  ("X86_64Go", "VerifiedGarbage.TCB.X86_64.Go.Emit"),
+  ("AArch64Go", "VerifiedGarbage.TCB.AArch64.Go.Emit")]
+
+/-- The module of what the driver binds the artifacts of the target directory
+`t` to: a Go target's `Go.Arch` (`goTargets`), or the target and printer
+(`VG.<t>.target`, `VG.<t>.emitter`) of any other. -/
+def targetModule (t : String) : String :=
+  (goTargets.lookup t).getD s!"VerifiedGarbage.TCB.{t}.Print"
+
 /-- The modules the driver of `mods` imports besides them: the audits, the
-emitter, and the printer (`VG.<T>.emitter`) of each target directory of `mods`. -/
+emitter, and what each target directory of `mods` is bound to (`targetModule`). -/
 def driverImports (mods : List String) : Except String (List String) :=
   return ["VerifiedGarbage.TCB.Audit", "VerifiedGarbage.TCB.Axioms", "VerifiedGarbage.TCB.Emit"] ++
-    (Rust.dedup (← mods.mapM targetDir)).map (s!"VerifiedGarbage.TCB.{·}.Print")
+    (Rust.dedup (← mods.mapM targetDir)).map targetModule
 
 /-- The commands of the driver of `mods` (`driver`), after its imports. It names
 what it binds the artifacts to from the root (`_root_.VG.X86_64.target`), so that
 no declaration of a module it imports is taken for it, however it is named; and a
-module it imports declares it (`driverImports`), so no other can. -/
+module it imports declares it (`driverImports`), so no other can. The artifacts
+of the Go targets (`goTargets`) are `go`, the others' `all`. -/
 def driverBody (mods : List String) : Except String String := do
-  let entries ← (Rust.dedup (← mods.mapM targetDir)).mapM fun t => do
+  let dirs := Rust.dedup (← mods.mapM targetDir)
+  let lists (t : String) : Except String String := do
     let ms ← mods.filterM fun m => return (← targetDir m) == t
-    return s!"\n  _root_.VG.TargetArtifacts.of _root_.VG.{t}.target _root_.VG.{t}.emitter [" ++
-      ",".intercalate (ms.map fun m => s!"\n    (\"{m}\", _root_.{listOf m})") ++ "]"
+    return " [" ++ ",".intercalate (ms.map fun m => s!"\n    (\"{m}\", _root_.{listOf m})") ++ "]"
+  let entries ← (dirs.filter fun t => (goTargets.lookup t).isNone).mapM fun t => do
+    return s!"\n  _root_.VG.TargetArtifacts.of _root_.VG.{t}.target _root_.VG.{t}.emitter" ++
+      (← lists t)
+  let goEntries ← (dirs.filter fun t => (goTargets.lookup t).isSome).mapM fun t => do
+    return s!"\n  _root_.VG.Go.Artifacts.of _root_.VG.{t}.arch" ++ (← lists t)
   return "public section\n\nnamespace VG.Emit\n\n" ++
     "def all : List _root_.VG.TargetArtifacts := [" ++ ",".intercalate entries ++ "]\n\n" ++
+    "def go : List _root_.VG.Go.Artifacts := [" ++ ",".intercalate goEntries ++ "]\n\n" ++
     "#assert_standard_axioms all\n" ++
-    "#assert_no_compiler_overrides all run\n" ++
+    "#assert_standard_axioms go\n" ++
+    "#assert_no_compiler_overrides all go run\n" ++
     "#assert_spec_origin\n" ++
     "#assert_spec_apis" ++
     String.join (mods.map fun m => s!"\n  _root_.{listOf m}") ++ "\n\n" ++
     "end VG.Emit\n\n" ++
-    "def main (args : List String) : IO UInt32 :=\n  VG.Emit.run VG.Emit.all args\n\nend\n"
+    "def main (args : List String) : IO UInt32 :=\n  VG.Emit.run VG.Emit.all VG.Emit.go args\n\nend\n"
 
 /-- The program that emits every artifact: those of each registration
 module `mods`, in order, each with the name of its module. It fails to
@@ -149,7 +178,7 @@ def parts (mods : List String) : Except String (List (String × List String)) :=
 /-- Every implementation of a function on a target (every artifact of its
 `Api`, `Artifact.base`) is in the list of one registration module of `all`,
 so that the order that list gives them is the one its dispatcher tries
-them in (`Rust.dispatcher`). -/
+them in (`Rust.dispatcher`, `Go.Arch.dispatcher`). -/
 def checkSources (all : List TargetArtifacts) : Except String Unit := do
   for g in all do
     let mut seen : Rust.ByName String := {}
@@ -162,12 +191,20 @@ def checkSources (all : List TargetArtifacts) : Except String Unit := do
               files, {m'} and {m}: its dispatcher tries them in the order one lists them"
         | none => seen := seen.insert a.base m
 
-def usage : String := "usage: lake env lean --run Emit.lean [--check] [DIR]"
+def usage : String := "usage: lake env lean --run Emit.lean [--check] [DIR [GODIR]]"
 
-/-- `[--check] [--part FILE] [DIR]`: whether to check rather than write, the
-file a part writes its targets to, and the directory of the crates (by
-default `../crates`). -/
-def parseArgs (args : List String) : Option (Bool × Option String × FilePath) :=
+/-- What `run` and `finish` are asked: whether to check rather than write, the
+file a part writes what it emitted to, the directory of the crates, and the Go
+module's directory. -/
+structure Args where
+  check : Bool
+  part : Option String
+  dir : FilePath
+  goDir : FilePath
+
+/-- `[--check] [--part FILE] [DIR [GODIR]]`: the directory of the crates is by
+default `../crates`, and the Go module's `go` next to it (`DIR/../go`). -/
+def parseArgs (args : List String) : Option Args :=
   let (check, rest) := match args with
     | "--check" :: rest => (true, rest)
     | rest => (false, rest)
@@ -175,8 +212,9 @@ def parseArgs (args : List String) : Option (Bool × Option String × FilePath) 
     | "--part" :: f :: rest => (some f, rest)
     | rest => (none, rest)
   match rest with
-  | [] => some (check, part, "../crates")
-  | [d] => some (check, part, d)
+  | [] => some ⟨check, part, "../crates", "../go"⟩
+  | [d] => some ⟨check, part, d, (d : FilePath) / ".." / "go"⟩
+  | [d, g] => some ⟨check, part, d, g⟩
   | _ => none
 
 /-- Writes `files` (paths relative to `dir` and their contents) under `dir`,
@@ -229,37 +267,97 @@ def codeDirs (dir : FilePath) : IO (List String) := do
       ds := ds ++ (Rust.generatedDirs (e.fileName.drop (Rust.crateDir "").length).toString).toArray
   return (ds.qsort (· < ·)).toList
 
+/-- Writes the Go files `files` (paths relative to `dir`, the Go module's
+directory, and their contents); if `stale`, also deletes every other file
+there that the emitter owns (`Go.owned`) but those of `others`. Or, if
+`check`, writes nothing and fails if the files on disk differ, or (if `stale`)
+another such file is there. -/
+def syncGo (dir : FilePath) (check : Bool) (files : List (String × String)) (stale : Bool)
+    (others : List String) : IO Bool := do
+  let mut ok := true
+  for (name, text) in files do
+    let path := dir / name
+    if check then
+      let current ← if ← path.pathExists then IO.FS.readFile path else pure ""
+      if current != text then
+        IO.eprintln s!"{path} is out of date"
+        ok := false
+    else
+      if let some parent := path.parent then IO.FS.createDirAll parent
+      IO.FS.writeFile path text
+      IO.println s!"wrote {path}"
+  -- Any other file of the emitter's names there would be unverified code.
+  if stale && (← dir.pathExists) then
+    let expected := (files.map (·.1) ++ others).map fun (n : String) => (dir / n).normalize
+    for path in ← dir.walkDir do
+      if (← path.isDir) || !Go.owned path || expected.contains path.normalize then continue
+      if check then
+        IO.eprintln s!"{path} is not generated from any artifact"
+        ok := false
+      else
+        IO.FS.removeFile path
+        IO.println s!"removed stale {path}"
+  return ok
+
+/-- What a part emitted, as the lines of the file it leaves for `finish`: each
+target with its crate, and each Go file. -/
+def partLines (targets : List (String × String)) (goFiles : List String) : String :=
+  String.join (targets.map fun (t, c) => s!"crate\t{t}\t{c}\n") ++
+    String.join (goFiles.map fun f => s!"go\t{f}\n")
+
+/-- What the parts whose files' texts are `texts` (`partLines`) emitted: each
+part's targets with their crates, and the Go files of all. -/
+def readParts (texts : List String) : Except String (List (List (String × String)) × List String) := do
+  let mut targets := []
+  let mut goFiles := []
+  for text in texts do
+    let mut ts := []
+    for l in (text.splitOn "\n").filter (!·.isEmpty) do
+      match l.splitOn "\t" with
+      | ["crate", t, c] => ts := ts ++ [(t, c)]
+      | ["go", f] => goFiles := goFiles ++ [f]
+      | _ => throw s!"a part's line is not one of `partLines`: {l}"
+    targets := targets ++ [ts]
+  return (targets, goFiles)
+
 /-- Writes the files generated from the artifacts of `all` (those of each
-registration module, `checkSources`) under the directory in `args` (by
+registration module, `checkSources`) under the directory of the crates in `args` (by
 default `../crates`), deleting any other generated file in the directories of
 generated files of a crate of generated code there (`codeDirs`, and nothing
 else: the rest of those crates, and the other crates, are not the emitter's);
+and those of the Go targets' artifacts `go` (`Go.files`) under the Go module's
+directory, deleting any other file there the emitter owns (`Go.owned`);
 or, if `args` starts with `--check`, writes nothing and
 fails if the files on disk differ from what would be generated.
 
-With `--part FILE`, `all` are the registration modules of a part (`parts`): only the
+With `--part FILE`, `all` and `go` are the registration modules of a part (`parts`): only the
 files of their targets' crates are written or checked, and the other generated
-files in those crates' directories of generated files; then `FILE` gets their targets, for `finish`, which
-checks the rest. -/
-def run (all : List TargetArtifacts) (args : List String) : IO UInt32 := do
-  let some (check, part, dir) := parseArgs args | do IO.eprintln usage; return 2
-  if let .error e := checkSources all then
+files in those crates' directories of generated files, and their Go files; then `FILE`
+gets what was emitted (`partLines`), for `finish`, which checks the rest. -/
+def run (all : List TargetArtifacts) (go : List Go.Artifacts) (args : List String) :
+    IO UInt32 := do
+  let some a := parseArgs args | do IO.eprintln usage; return 2
+  if let .error e := checkSources (all ++ go.map (·.toTarget)) then
     IO.eprintln e
     return 1
   let files ← match Rust.files all with
     | .ok files => pure files
     | .error e => do IO.eprintln e; return 1
+  let goFiles ← match Go.files go with
+    | .ok files => pure files
+    | .error e => do IO.eprintln e; return 1
   let targets := Rust.targetsOf all
   let own := targets.flatMap (Rust.generatedDirs ·.1)
-  let ok ← match part with
-    | none => sync dir check files (Rust.dedup (own ++ (← codeDirs dir))) []
+  let ok ← match a.part with
+    | none => sync a.dir a.check files (Rust.dedup (own ++ (← codeDirs a.dir))) []
     | some _ =>
-      sync dir check (files.filter fun (n, _) => own.any (n.startsWith <| · ++ "/")) own []
-  if !ok then
+      sync a.dir a.check (files.filter fun (n, _) => own.any (n.startsWith <| · ++ "/")) own []
+  let okGo ← syncGo a.goDir a.check goFiles a.part.isNone []
+  if !(ok && okGo) then
     IO.eprintln "run `lake build && lake env lean --run Emit.lean` in lean/ and commit the result"
     return 1
-  if let some f := part then
-    IO.FS.writeFile f (String.join (targets.map fun (t, c) => s!"{t}\t{c}\n"))
+  if let some f := a.part then
+    IO.FS.writeFile f (partLines targets (goFiles.map (·.1)))
   return 0
 
 /-- A target of two of the parts whose targets are `targets`, if any. -/
@@ -267,20 +365,28 @@ def inTwoParts (targets : List (List (String × String))) : Option String :=
   let names := targets.flatMap (·.map (·.1))
   names.find? fun t => (names.filter (· == t)).length > 1
 
-/-- After `run` succeeded on every part, given the targets each wrote: no
-target is in two parts (so each part generated all of its targets' files,
-from all of their artifacts), and no other crate of generated code has a
-`.rs` file in its directory of generated files (a target's that no longer
-has artifacts). Writes (deleting
-those files) or checks, as `run`. -/
-def finish (targets : List (List (String × String))) (args : List String) : IO UInt32 := do
-  let some (check, _, dir) := parseArgs args | do IO.eprintln usage; return 2
+/-- After `run` succeeded on every part, given the texts of the files they left
+(`partLines`): no target is in two parts (so each part generated all of its targets'
+files, from all of their artifacts) and no Go file is of two, no other crate of
+generated code has a `.rs` file in its directory of generated files (a target's that
+no longer has artifacts), and the Go module has no other file the emitter owns.
+Writes (deleting those files) or checks, as `run`. -/
+def finish (parts : List String) (args : List String) : IO UInt32 := do
+  let some a := parseArgs args | do IO.eprintln usage; return 2
+  let (targets, goFiles) ← match readParts parts with
+    | .ok r => pure r
+    | .error e => do IO.eprintln e; return 1
   if let some t := inTwoParts targets then
     IO.eprintln s!"the artifacts of the target {t} are in two parts"
     return 1
+  if let some f := goFiles.find? fun f => (goFiles.filter (· == f)).length > 1 then
+    IO.eprintln s!"the Go file {f} is written by two parts"
+    return 1
   let own := targets.flatten.flatMap (Rust.generatedDirs ·.1)
-  let stale := (← codeDirs dir).filter (!own.contains ·)
-  unless ← sync dir check [] stale [] do
+  let stale := (← codeDirs a.dir).filter (!own.contains ·)
+  let ok ← sync a.dir a.check [] stale []
+  let okGo ← syncGo a.goDir a.check [] true goFiles
+  unless ok && okGo do
     IO.eprintln "run `lake build && lake env lean --run Emit.lean` in lean/ and commit the result"
     return 1
   return 0

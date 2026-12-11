@@ -167,7 +167,9 @@ LAW = re.compile(r"^VerifiedGarbage\.Proof\.(?:P\d+|Secp256k1|Brainpool\w+)\.\w+
 # proved with heavy algebra (GHASH's PMULL), or that binds a target-independent
 # theorem proved with heavy algebra (AES-GCM-SIV's tag input) to a target's
 # proofs, which take it as a hypothesis, pays the import for itself alone, so
-# it is not counted either.
+# it is not counted either. Nor is one that only registration files import: a
+# Go target's (`Artifacts/<Alg>/<Target>Go.lean`) imports the target's
+# privately, for its list, and loads none of what that one imports privately.
 GENERIC_LEAF = re.compile(r"^VerifiedGarbage\.Artifacts\.")
 DECIDE_CONFIG = re.compile(r"decide\s*:=\s*true\b")  # `after_word`
 DECIDE_FLAG = re.compile(r"\b(?:simp|simp_all|simpa|dsimp)\b[^\n]*?\+decide\b")
@@ -398,7 +400,7 @@ def heavy_hubs(imports: dict[str, list[str]]) -> list[tuple[str, list[str], int]
                 if i not in seen:
                     seen.add(i)
                     todo.append(i)
-        leaf = lambda i: GENERIC_LEAF.match(i) and not importers[i]
+        leaf = lambda i: GENERIC_LEAF.match(i) and all(GENERIC_LEAF.match(j) for j in importers[i])
         seen = {i for i in seen
                 if not (leaf(i) or (LAW.match(i) and all(leaf(j) for j in importers[i])))}
         if len(seen) > HEAVY_IMPORTERS:

@@ -37,7 +37,9 @@ file alone. Otherwise, before writing or comparing anything, it says why and
 runs every registration file of each target directory given, as `Emit.lean`
 runs them (`VG.Emit.run`'s `--part`), on the crates themselves: it writes (or
 checks) all of those targets' crates, as `Emit.lean` does, which is slower but
-exact. It is a convenience while iterating, not a replacement: `Emit.lean
+exact. A registration file of a Go target (`VG.Emit.goTargets`:
+`EcdhP384.X86_64Go`) is always emitted that way, with every registration file
+of its target: a Go package's two files have the functions of them all. It is a convenience while iterating, not a replacement: `Emit.lean
 --check`, which CI runs, checks every artifact and every file.
 -/
 
@@ -260,29 +262,40 @@ def main (args : List String) : IO UInt32 := do
   let dest : FilePath := ".." / "crates"
   IO.FS.createDirAll emit
   if ← out.pathExists then IO.FS.removeDirAll out
-  -- The fast path: the registration files given, alone, into `out`.
-  let driver := emit / "One.lean"
-  let setup := emit / "One.json"
-  if let some code ← setUp driver setup regs then return code
   let lean := (← IO.appPath).toString
-  let r ← IO.Process.output
-    { cmd := lean, args := #["--setup", setup.toString, "--run", driver.toString, out.toString] }
-  let plan ← if r.exitCode == 0 then fastPlan out dest else
-    pure (.error [s!"the registration files given do not emit alone: \
-      {((r.stderr.trimAscii.toString.splitOn "\n").getLastD "").trimAscii}"])
-  match plan with
-  | .ok pairs =>
-    -- The audits' reports, without the files the run wrote into `out`.
-    for l in r.stdout.splitOn "\n" do
-      unless l.isEmpty || l.startsWith "wrote " do IO.println l
-    return if ← apply check pairs then 0 else 1
-  | .error problems =>
+  let isGo (m : String) := (VG.Emit.targetDirOf m).any fun t => (VG.Emit.goTargets.lookup t).isSome
+  -- A Go target's files are those of every registration file of the target.
+  let mut problems := (regs.filter isGo).map fun m =>
+    s!"{m} is of a Go target, whose files have the functions of all its registration files"
+  let fast := regs.filter (!isGo ·)
+  let mut slow := regs.filter isGo
+  -- The fast path: the other registration files given, alone, into `out`.
+  unless fast.isEmpty do
+    let driver := emit / "One.lean"
+    let setup := emit / "One.json"
+    if let some code ← setUp driver setup fast then return code
+    let r ← IO.Process.output
+      { cmd := lean, args := #["--setup", setup.toString, "--run", driver.toString, out.toString,
+          (emit / "one-go").toString] }
+    let plan ← if r.exitCode == 0 then fastPlan out dest else
+      pure (.error [s!"the registration files given do not emit alone: \
+        {((r.stderr.trimAscii.toString.splitOn "\n").getLastD "").trimAscii}"])
+    match plan with
+    | .ok pairs =>
+      -- The audits' reports, without the files the run wrote into `out`.
+      for l in r.stdout.splitOn "\n" do
+        unless l.isEmpty || l.startsWith "wrote " do IO.println l
+      unless ← apply check pairs do return 1
+    | .error ps =>
+      problems := problems ++ ps
+      slow := regs
+  if slow.isEmpty then return 0
   -- Otherwise every registration file of each target directory given, as
   -- `Emit.lean` runs them (`VG.Emit.parts`, `VG.Emit.run`'s `--part`), into
   -- `dest`: what it writes or compares is what `Emit.lean` does for those
   -- targets' crates.
   for p in problems do IO.println s!"EmitOne: {p}"
-  let dirs := VG.Rust.dedup (regs.filterMap VG.Emit.targetDirOf)
+  let dirs := VG.Rust.dedup (slow.filterMap VG.Emit.targetDirOf)
   for t in dirs do
     let mods := all.filter (VG.Emit.targetDirOf · == some t)
     IO.println s!"EmitOne: so it emits every registration file of {t} ({mods.length}), \
@@ -293,6 +306,6 @@ def main (args : List String) : IO UInt32 := do
     let code ← runProc lean <|
       #["--setup", setup.toString, "--run", driver.toString] ++
       (if check then #["--check"] else #[]) ++
-      #["--part", (emit / s!"One{t}.targets").toString, dest.toString]
+      #["--part", (emit / s!"One{t}.targets").toString, dest.toString, (".." / "go" : FilePath).toString]
     unless code == 0 do return code
   return 0

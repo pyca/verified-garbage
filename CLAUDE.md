@@ -49,7 +49,7 @@ own changes are rebuilt either way, on top of the restored build.
   `global_asm!`, naked functions, `extern` blocks or a `build.rs` by hand, and
   never edit the generated crates, `crates/verified-garbage-asm-<target>/`,
   or the Go module's generated code (the files named `vg_*` under `go/`:
-  `lean/EmitGo.lean`, from the x86-64 and AArch64 registration files), by hand.
+  the Go targets' registration files, `Artifacts/<Alg>/<Target>Go.lean`), by hand.
   Add an entry to a registration file,
   `lean/VerifiedGarbage/Artifacts/<Alg>/<Target>.lean`, and run
   `lake env lean --run Emit.lean` in `lean/`, which writes each crate's

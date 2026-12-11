@@ -7,7 +7,7 @@ import (
 	"golang.org/x/sys/cpu"
 )
 
-// The generated code (vg_amd64.go, which lean/EmitGo.lean writes) imports no
+// The generated code (vg_amd64.go, which lean/Emit.lean writes) imports no
 // package: this file gives it what depends on where the package is, so that
 // a copy of the generated files in another tree needs only its own file in
 // this one's place (lean/VerifiedGarbage/TCB/Go.lean says what it must

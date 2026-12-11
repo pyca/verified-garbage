@@ -55,6 +55,15 @@ compiled code and the theorem on its `Api`s, loads no proof (`public_problems`):
     which `Api`s the artifacts are of (`Proof/Framework/SpecApis.lean`);
   * it imports no module of `Proof/` or `Impl/` publicly.
 
+A registration file of a Go target (`Artifacts/*/<T>Go.lean`, for the targets
+`GO_TARGETS` names) binds no proof and no code (`go_problems`): from its
+namespace on it is exactly its list, the implementations of the functions it
+names (`Api`s of `Spec/`) among the artifacts of the same algorithm's
+registration file of `<T>`, as artifacts of the Go target (`GO_TARGETS`'
+function, which `Proof/` defines), and `spec_apis artifacts`. So everything
+Go runs is registered, and reviewed, for `<T>`. It too keeps everything but
+its list private.
+
 That each artifact is of its directory's target, whatever `target` means
 there, and that it is printed with that target's printer, is not checked here:
 the emitter's driver states it, and Lean checks it (`Emit.driver`).
@@ -96,6 +105,10 @@ OPEN, CLOSE = "([{⟨", ")]}⟩"
 # but `code` and `verified`: what the implementation chooses, no proof.
 TARGETS = ["X86_64", "X86", "AArch64", "Arm", "RISCV64", "PPC64LE"]
 TARGET_FILE = re.compile(r"Artifacts/[^/]+/(" + "|".join(TARGETS) + r")\.lean")
+# The Go targets, by the target whose registration files theirs take their artifacts
+# from, and the function that makes those artifacts of the Go target.
+GO_TARGETS = {"X86_64": "toGoX86_64s", "AArch64": "toGoAArch64s"}
+GO_FILE = re.compile(r"Artifacts/([^/]+)/(" + "|".join(GO_TARGETS) + r")Go\.lean")
 CHOICES = {"suffix", "tables", "extra", "vendor", "notWith", "written"}
 ARTIFACT = re.compile(r"(?<![\w'])artifact(?![\w'])")
 FIELD = re.compile(r"(?<![\w.'])([\w']+)\s*:=")
@@ -355,6 +368,27 @@ def public_problems(rel: str, code: str, line) -> list[str]:
     return out
 
 
+def go_problems(rel: str, alg: str, target: str, code: str) -> list[str]:
+    """What is wrong in the registration file `rel` of the Go target of `target`, for the
+    algorithm `alg`, whose text without comments is `code`: anything but its list, the
+    artifacts of `alg`'s registration file of `target` of the functions it names."""
+    name = re.escape(f"{alg}.{target}")
+    shape = re.compile(
+        r"namespace VG\.Artifacts\." + name + r"Go\s+"
+        r"public def artifacts : List \(Artifact " + target + r"Go\.target\) :=\s+"
+        r"Artifact\." + GO_TARGETS[target] + r" \[Spec\.[\w.]+(?:,\s+Spec\.[\w.]+)*\]\s+"
+        + name + r"\.artifacts\s+"
+        r"spec_apis artifacts\s+"
+        r"end VG\.Artifacts\." + name + r"Go\s*")
+    i = code.find("namespace ")
+    if i >= 0 and shape.fullmatch(code[i:]):
+        return []
+    return [f"lean/{rel}: a registration file of a Go target is, from its namespace on, only "
+            f"`public def artifacts : List (Artifact {target}Go.target) := "
+            f"Artifact.{GO_TARGETS[target]} [Spec.…] {alg}.{target}.artifacts` and "
+            f"`spec_apis artifacts` {SKILL}"]
+
+
 def problems(lean: pathlib.Path) -> list[str]:
     """What is wrong under `lean` (the directory with `VerifiedGarbage/`), one
     line each."""
@@ -391,6 +425,9 @@ def problems(lean: pathlib.Path) -> list[str]:
             t = TARGET_FILE.fullmatch(rel.removeprefix("VerifiedGarbage/"))
             if t and not rel.startswith(SELFTEST):
                 out += target_problems(rel, t.group(1), code, line)
+            g = GO_FILE.fullmatch(rel.removeprefix("VerifiedGarbage/"))
+            if g:
+                out += go_problems(rel, g.group(1), g.group(2), code)
     return out
 
 
@@ -400,7 +437,8 @@ def private_problems(lean: pathlib.Path) -> list[str]:
     out = []
     for f in sorted((lean / "VerifiedGarbage" / "Artifacts").rglob("*.lean")):
         rel = f.relative_to(lean).as_posix()
-        if TARGET_FILE.fullmatch(rel.removeprefix("VerifiedGarbage/")):
+        short = rel.removeprefix("VerifiedGarbage/")
+        if TARGET_FILE.fullmatch(short) or GO_FILE.fullmatch(short):
             code = code_only(f.read_text())
             out += public_problems(rel, code, lambda i: code.count("\n", 0, i) + 1)
     return out

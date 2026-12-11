@@ -128,6 +128,29 @@ partial def forallProof (α P : Expr) (leaf : Expr → MetaM Expr) (e : Expr) : 
     if let some e' ← Meta.unfoldDefinition? e then return ← forallProof α P leaf e'
     forallElems α P (← listElems e) leaf
 
+/-- The statement and proof of `spec_apis`'s theorem for a list `e` (of elements of
+type `α`) that is `g … base`, where the list `base`, a constant, has that theorem
+(`base_specApis`) and `g` a theorem `g_specApis` that the `Api`s of its result are among
+those of its last argument, given what `g` is, but for it that theorem of it: a
+registration file's whose artifacts are those of another (a Go target's,
+`Artifact.toGoX86_64s`), which it cannot evaluate. None for any other list. -/
+def derived? (e α : Expr) (apiOf : Expr → Expr) : MetaM (Option (Expr × Expr)) := do
+  let some body ← Meta.unfoldDefinition? e | return none
+  let body := body.consumeMData
+  let (.const g _, args) := (body.getAppFn, body.getAppArgs) | return none
+  let some (.const b _) := args.back? | return none
+  let env ← getEnv
+  let (gThm, bThm) := (g.appendAfter "_specApis", b.appendAfter "_specApis")
+  unless env.contains gThm && env.contains bThm do return none
+  let value ← Meta.mkAppM gThm (args.pop.push (mkConst bThm))
+  let .forallE _ _ (.forallE _ _ c _) _ ← instantiateMVars (← Meta.inferType value) | return none
+  let (``Membership.mem, #[_, _, _, specs, _]) := c.getAppFnArgs | return none
+  if specs.hasLooseBVars then return none
+  let type ← Meta.withLocalDeclD `a α fun a => do
+    Meta.mkForallFVars #[a] (← mkArrow (← Meta.mkAppM ``Membership.mem #[e, a])
+      (← Meta.mkAppM ``Membership.mem #[specs, apiOf a]))
+  return some (type, value)
+
 /-- `spec_apis artifacts`, after a registration file's list of artifacts
 (`List (Artifact T)`, or a list of `Api`s): declares the theorem `artifacts_specApis` that the `Api` of each is
 one of a list of `Api`s that `Spec/` declares (`isSpecApi`). -/
@@ -142,6 +165,9 @@ elab "spec_apis " id:ident : command => liftTermElabM do
     | (`VG.Api, #[]) => pure fun a => a
     | (`VG.Artifact, #[T]) => pure fun a => mkApp2 (mkConst `VG.Artifact.api) T a
     | _ => throwErrorAt id "not a list of artifacts or of `Api`s"
+  if let some (type, value) ← derived? e α apiOf then
+    addDecl <| .thmDecl { name := n.appendAfter "_specApis", levelParams := [], type, value }
+    return
   -- The `Api`s its elements have (`specs`), found as it is proven that each is one of them
   -- (`hs`): both to be filled in once all are.
   let specs ← Meta.mkFreshExprSyntheticOpaqueMVar (mkApp (mkConst ``List [1]) api)

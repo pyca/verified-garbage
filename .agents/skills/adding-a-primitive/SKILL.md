@@ -202,20 +202,27 @@ instructions in an ISA model) go in their own PR before either.
    API in `bench/benches/primitives/<alg>.rs`, next to the same operation in
    OpenSSL, at the sizes the others use.
 
-The Go module, `go/`, has the functions `lean/EmitGo.lean` lists (`apis`),
-on amd64 and arm64, each with every variant its x86-64 or AArch64
-registration file registers that the CPU's features alone choose (`Go.select`, `TCB/Go.lean`): a new
-variant of one of them is in the package's generated files (`go/<package>/vg_*`)
-at the next `lake env lean --run EmitGo.lean`. The generated files import
+The Go module, `go/`, has the functions of the Go targets' registration
+files (`Artifacts/<Alg>/X86_64Go.lean` for amd64, `AArch64Go.lean` for
+arm64; `Emit.goTargets`), which `Emit.lean` and `EmitOne.lean` emit as they
+do every other target's. Such a file binds no proof: its artifacts are the
+implementations of the functions it names among those of the algorithm's
+x86-64 or AArch64 registration file that the CPU's features alone choose
+(`Artifact.toGoX86_64s`, `Artifact.toGoAArch64s`), in that file's order, so
+a new variant of one of them is in the package's generated files
+(`go/<package>/vg_*`) at the next run of the emitter, with no edit.
+`ci/check_registrations.py` allows it nothing else. The generated files import
 nothing: a variant that requires a CPU feature the package has no variable
 for (`vgHas…`) needs one in the package's hand-written `deps_<goarch>.go`,
-and the build fails until it has. A function new to Go is a line of `apis`,
+and the build fails until it has. A function new to Go is such a file (or
+its `Api` in the list of the algorithm's),
 its tests in the package, on the vectors the Rust tests read, and its
 benchmark there, next to Go's own.
-The functions that change the mode the code's timing rests on (`Api.mode`:
-`vg_mcdt_enter`, `vg_dit_enter`, `vg_dit_clear`) are never listed there:
-whether Go's package has them follows from who sets the mode for code Go
-calls on the target (`Rust.ModeOwner`, which the target's `Go.Arch` states).
+A function that changes the mode the code's timing rests on (`Api.mode`:
+`vg_mcdt_enter`, `vg_dit_enter`, `vg_dit_clear`) has a registration file of
+a Go target only where that target's stubs call it (`Rust.ModeOwner.stub`,
+which the target's `Go.Arch` states: amd64's `vg_mcdt_enter`,
+`Artifacts/Mcdt/X86_64Go.lean`), and Go code never calls it.
 
 ## Returning without secret residue
 

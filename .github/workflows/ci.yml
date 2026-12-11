@@ -415,7 +415,7 @@ jobs:
           fi | python3 ci/rust_arches.py "$EVENT" | tee -a "$GITHUB_OUTPUT"
 
   # The Go module (go/), whose files named vg_* are the verified code for
-  # Go on amd64 and arm64 that lean/EmitGo.lean writes (`lean-assemble` checks they are
+  # Go on amd64 and arm64 that lean/Emit.lean writes (`lean-assemble` checks they are
   # up to date): gofmt, `go vet`, and its tests, on the vectors the Rust tests
   # read, which must together cover every statement. Each test runs every
   # implementation the CPU has, as a subtest, choosing it with the module's

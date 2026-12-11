@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.TCB.Registration
+public import VerifiedGarbage.TCB.Go
 public import VerifiedGarbage.TCB.AArch64.Go.Target
 public import VerifiedGarbage.Proof.Framework.AArch64.ModeSim
 
@@ -16,9 +16,11 @@ verified on Go, with the same code and contract (`ofAapcs`), and every such
 AArch64 artifact is one of the Go target (`Artifact.toGoAArch64?`, which
 decides it of the artifact's code when the emitter runs, and has no artifact
 of a function that sets PSTATE.DIT: the kernel evaluates no code for it).
-The Go build emits the AArch64 registrations
-(`Artifacts/<Alg>/AArch64.lean`) themselves, with no registration of its
-own, as on x86-64 (`Proof/Framework/X86_64/Go/OfSysV.lean`). That the code
+A registration file of the Go target (`Artifacts/<Alg>/AArch64Go.lean`)
+binds no proof of its own: its artifacts are those of the AArch64 one
+(`Artifacts/<Alg>/AArch64.lean`), of the functions it names
+(`Artifact.toGoAArch64s`), as on x86-64
+(`Proof/Framework/X86_64/Go/OfSysV.lean`). That the code
 never names `x28`, which Go also needs, is the Go printer's to check
 (`TCB/AArch64/Go/Print.lean`). -/
 
@@ -63,5 +65,26 @@ def _root_.VG.Artifact.toGoAArch64? (a : Artifact AArch64.target) :
   if hc : a.code.all (fun i => !i.touchesDit) = true then
     some { a with verified := ofAapcs hc a.verified }
   else none
+
+/-- The implementations of the functions `apis` among the AArch64 artifacts
+`as` that Go's dispatchers can choose (`Go.select`) and whose code leaves
+PSTATE.DIT alone, as artifacts of the Go target, in their order: what a
+registration file of the Go target binds. -/
+def _root_.VG.Artifact.toGoAArch64s (apis : List Api) (as : List (Artifact AArch64.target)) :
+    List (Artifact AArch64Go.target) :=
+  (Go.select apis as).filterMap Artifact.toGoAArch64?
+
+/-- Their `Api`s are among those of `as`: what `spec_apis` declares of a
+registration file of the Go target, from the AArch64 one's. -/
+theorem _root_.VG.Artifact.toGoAArch64s_specApis (apis : List Api)
+    {as : List (Artifact AArch64.target)} {specs : List Api} (h : ∀ a ∈ as, a.api ∈ specs) :
+    ∀ a ∈ Artifact.toGoAArch64s apis as, a.api ∈ specs := by
+  intro a ha
+  obtain ⟨b, hb, hab⟩ := List.mem_filterMap.mp ha
+  unfold Artifact.toGoAArch64? at hab
+  split at hab
+  · obtain rfl := Option.some.inj hab
+    exact h b (List.mem_filter.mp hb).1
+  · cases hab
 
 end VG.Proof.AArch64Go
