@@ -1,6 +1,10 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.HambSafe
+public import VerifiedGarbage.Proof.Weierstrass.OddComb2
+public import VerifiedGarbage.Proof.Weierstrass.WinJacMath
+public import VerifiedGarbage.Proof.Weierstrass.Jac
+public import VerifiedGarbage.Proof.Weierstrass.JacMadd
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-!
@@ -177,5 +181,80 @@ theorem hamb2_bad (hM : 1 ≤ nc * t) (hn : 2 ^ (nc * t * 2) ≤ 2 * n) (hodd : 
         rw [Int.mul_comm (n : Int) 2] at this; exact this
       omega_using [this, u1, hn']
     left; rw [this, Int.mul_one] at hm; omega_using [hm]
+
+/-! ## The points -/
+
+/-- `2 A`. -/
+def OddComb.J3.dbl {m : Nat} [NeZero m] (A : OddComb.J3 m) : OddComb.J3 m := let d := dblJF A.X A.Y A.Z; ⟨d.1, d.2.1, d.2.2⟩
+
+/-- `n ∣ 2 x` gives `n ∣ x` for odd `n`. -/
+theorem hdvd_two {n : Nat} (hodd : n % 2 = 1) {x : Int} (h : (n : Int) ∣ 2 * x) : (n : Int) ∣ x := by
+  have e : x = ((n + 1) / 2 : Nat) * (2 * x) - (n : Int) * x := by
+    have : (((n + 1) / 2 : Nat) : Int) * 2 = (n : Int) + 1 := by omega_using [hodd]
+    rw [← Int.mul_assoc, this, Int.add_mul, Int.one_mul]; omega_using []
+  rw [e]
+  exact Int.dvd_sub (Int.dvd_mul_of_dvd_right h) (Int.dvd_mul_right _ _)
+
+section
+open Spec.Weierstrass OddComb
+variable {C : Curve}
+
+theorem zmul_zero' (P : Point C) : zmul (0 : Int) P = .infinity := by simp [zmul, Spec.Weierstrass.mul]
+
+/-- A point of a multiple of no multiple of `n` has `Z ≠ 0`. -/
+theorem hz_ne (hC : Law C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠ .infinity)
+    {u : Int} (hu : ¬ (C.n : Int) ∣ u) {X Y Z : Fe C} (h : InvJ C X Y Z (zmul u P)) : Z ≠ 0 := fun hz => hu (by
+  have := Window5.zmul_dvd hC hO hP hP0 ((InvJ.eq_infinity (hz ▸ h)).trans (zmul_zero' P).symm)
+  rwa [Int.sub_zero] at this)
+
+/-- Comb `0`'s entry is the first sum. -/
+theorem hamb2_first (hC : Law C) {x y : Fe C} {B t i : Nat} {P : Point C}
+    (h : Rep C x y 1 (zmul (hDig B t 2 0 i) P)) : InvJ C x y 1 (zmul (hLo B t i 1) P) := by
+  have e : hLo B t i 1 = hDig B t 2 0 i := by rw [hLo_succ]; exact Int.zero_add _
+  rw [e, rep1 hC h]
+  exact InvJ.affine hC _ _
+
+/-- The mixed addition of comb `j`'s entry (`1 ≤ j < nc`). -/
+theorem hamb2_next (hC : Law C) (ha : AM3 C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠ .infinity)
+    (ht : 1 ≤ t) (hn : 2 ^ (nc * t * 2) < 2 * C.n) (i : Nat) {j : Nat} (hj1 : 1 ≤ j) (hj : j < nc)
+    {A : J3 C.p} (hA : InvJ C A.X A.Y A.Z (zmul (hLo B t i j) P)) {x y : Fe C} (he : Rep C x y 1 (zmul (hDig B t 2 j i) P)) :
+    let A' := A.next (A.Z * A.Z * A.Z * y - A.Y) (A.Z * A.Z * x - A.X); InvJ C A'.X A'.Y A'.Z (zmul (hLo B t i (j + 1)) P) := by
+  intro A'
+  obtain ⟨u0, u1⟩ := hamb2_up (B := B) ht hn i hj1 (Nat.le_of_lt hj)
+  have r := rep1 hC he
+  have ne : zmul (hLo B t i j) P ≠ .affine x y := fun e => by
+    rw [← r] at e
+    exact u1 hj (Window5.zmul_dvd hC hO hP hP0 e)
+  have on : onCurve C (Point.affine x y) = true := by rw [← r]; exact hC.onCurve_zmul hP _
+  have := InvJ.madd hC ha (hC.onCurve_zmul hP _) on hA (hz_ne hC hO hP hP0 u0 hA) ne
+  have e' := J3.next_eq A x y
+  rw [← e', ← r, hC.add_zmul hP, ← hLo_succ] at this
+  exact this
+
+/-- `[a]P + 2 [b]P`, where neither, nor their sum or difference, is a multiple of `n`. -/
+theorem hamb2_sum (hC : Law C) (ha : AM3 C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠ .infinity)
+    (hodd : C.n % 2 = 1) {a b : Int} (h1 : ¬ (C.n : Int) ∣ a) (h2 : ¬ (C.n : Int) ∣ b) (h3 : ¬ (C.n : Int) ∣ a - 2 * b)
+    (h4 : ¬ (C.n : Int) ∣ a + 2 * b) {A B : J3 C.p} (hA : InvJ C A.X A.Y A.Z (zmul a P)) (hB : InvJ C B.X B.Y B.Z (zmul b P)) :
+    InvJ C (A.add B.dbl).X (A.add B.dbl).Y (A.add B.dbl).Z (zmul (a + 2 * b) P) := by
+  have hD : InvJ C B.dbl.X B.dbl.Y B.dbl.Z (zmul (2 * b) P) := by
+    have := InvJ.dbl hC ha (hC.onCurve_zmul hP b) hB
+    rw [hC.add_zmul hP, ← Int.two_mul] at this
+    exact this
+  have hz1 := hz_ne hC hO hP hP0 h1 hA
+  have hz2 := hz_ne hC hO hP hP0 (fun d => h2 (hdvd_two hodd d)) hD
+  have on1 := hC.onCurve_zmul hP a
+  have on2 := hC.onCurve_zmul hP (2 * b)
+  have hh : B.dbl.X * (A.Z * A.Z) - A.X * (B.dbl.Z * B.dbl.Z) ≠ 0 := fun hx => by
+    by_cases hy : B.dbl.Y * A.Z * (A.Z * A.Z) - A.Y * B.dbl.Z * (B.dbl.Z * B.dbl.Z) = 0
+    · exact h3 (Window5.zmul_dvd hC hO hP hP0 (InvJ.same hC hA hD hz1 hz2 hx hy))
+    · have := InvJ.opposite hC on1 on2 hA hD hz1 hz2 hx hy
+      rw [hC.add_zmul hP, ← zmul_zero' P] at this
+      have := Window5.zmul_dvd hC hO hP hP0 this
+      rw [Int.sub_zero] at this
+      exact h4 this
+  rw [← hC.add_zmul hP]
+  exact InvJ.add_ne hC ha on1 on2 hA hD hz1 hz2 hh
+
+end
 
 end VG.Proof.Weierstrass

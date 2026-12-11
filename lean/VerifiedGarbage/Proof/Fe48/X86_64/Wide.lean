@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.Comb
 public import VerifiedGarbage.Proof.Weierstrass.OddComb2
+public import VerifiedGarbage.Proof.Weierstrass.HambTwo
 public import VerifiedGarbage.Proof.Framework.X86_64.Avx512
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Unch
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
@@ -1378,8 +1379,6 @@ theorem sum_ok {m : Nat} [NeZero m] (H : WideOk P m n zs g q sq ml mz) (U : SumO
 
 /-! ## The doubling of the second accumulator -/
 
-/-- Twice the point. -/
-def _root_.VG.Proof.Weierstrass.OddComb.J3.dbl {m : Nat} [NeZero m] (A : J3 m) : J3 m := let d := dblJF A.X A.Y A.Z; ⟨d.1, d.2.1, d.2.2⟩
 
 /-- Slot `SA`'s elements, kept, from element `b`. -/
 def kA (n q b : Nat) : List Out := [⟨q + n, 0, t1 b⟩, ⟨q + n, 1, t1 (b + 1)⟩, ⟨q + n, 2, t1 (b + 2)⟩, ⟨q + n, 3, t1 (b + 3)⟩]
@@ -1793,6 +1792,102 @@ theorem all_ok (H : WideOk P C.p n zs g q sq ml mz) (U : SumOk P n q zs g) (hn :
         have h2 := (hA rfl v).2
         rw [Nat.add_sub_cancel] at h1 h2
         exact (HV v).sum (h0 v) h1 h2
+
+
+/-- The signed comb's: the first points of both rounds by one pair into slot `ST`, the
+second sum doubled and added to the first. -/
+theorem allH_ok (H : WideOk P C.p n zs g q sq ml mz) (U : SumOk P n q zs g) (Dk : DblOk P n q zs g) (hn : 2 * n ≤ 32) {mul8 mul4 : Prog isa} (hm8 : mul8.inline = .block mz)
+    (hm4 : mul4.inline = .block ml) {ρ σ : Fe C} {L Ls : Nat → Nat} (hL : RhoL C.p n ρ L) (hLs : RhoL C.p n σ Ls) (hρσ : ρ * σ = 1) {d e : Nat}
+    (hd : Dr n d g) (hd' : Dr n e g) {E : Nat} {V : Prop} {pt : Nat → Fe C × Fe C} {zf : Nat → Bool} {Qp : Point C} {lo hi : Nat → Int} {ent : Prog isa}
+    {eW : List (Nat × Nat)} {I : State → Prop} (hde : ∀ w ∈ eW, (w.1 + w.2 ≤ d ∨ d + 8 * n ≤ w.1) ∧ (w.1 + w.2 ≤ e ∨ e + 8 * n ≤ w.1))
+    (he : EntOk P n g base ent.inline eW I (2 * E) ρ pt zf) (hE : 2 ≤ E ∧ E < 2 ^ 29) (HV : V → Dm C E E pt zf Qp lo hi)
+    (f0 : V → InvJ C (pt 0).1 (pt 0).2 1 (zmul (lo 0) Qp)) (f1 : V → InvJ C (pt E).1 (pt E).2 1 (zmul (hi 0) Qp))
+    {st : Prog isa} (hst : ∀ (s : State) (x y x' y' : Nat → Fe C), Rd P g base s → RhoM n d L base s.mem → (∀ h < 2, Holds 0 n (view g base h s) (eK q) (pX (x' h) (y' h))) →
+      (∀ h < 2, Holds 0 n (view g base h s) (eK (q + 3 * n)) (pX (x h) (y h))) → WP isa st s fun t => Fr g base s t ∧
+        ∀ h < 2, Holds 0 n (view g base h t) (cK n q) (cX ρ ⟨x h * ρ, y h * ρ, 1⟩ (y' h * ρ - y h * ρ) (x' h * ρ - x h * ρ) (x' h) (y' h)))
+    {s : State} (r : Rd P g base s) (hI : I s) (hr : RhoM n d L base s.mem) (hs : RhoM n e Ls base s.mem) (hb : s.gpr .rbx = 0) {rest : Prog isa} {Q : State → Prop}
+    (hQ : ∀ t (A0 A1 : J3 C.p), KeepRegs lpR s t → Unch base ((g.n, g.l) :: lW g eW) s.mem t.mem → Holds 0 n t one4 (sX ρ (A0.add A1.dbl)) →
+      (V → InvJ C A0.X A0.Y A0.Z (zmul (lo (E - 1)) Qp) ∧ InvJ C A1.X A1.Y A1.Z (zmul (hi (E - 1)) Qp)) → WP isa rest t Q) :
+    WP isa (.seq (.seq (pairF n g.w E Impl.Fe48.X86_64.ST ent.inline) (.block [.alu .add .rbx (.imm 1)]))
+      (.seq (.seq (pair n g.w E ent.inline) st) (.seq (.loop (stepE n g.w E E ent mul8).inline .ne) (.seq (hsum n g.n mul4 g.w d e).inline rest)))) s Q := by
+  have hg := H.ok
+  have hgn := hg.n
+  have hgw := hg.w
+  have hgk := hg.k
+  have hkw := hg.kw
+  have hql := H.q
+  have hl := H.l
+  have rho {d' : Nat} {L' : Nat → Nat} (hd' : Dr n d' g) (hde' : ∀ w ∈ eW, w.1 + w.2 ≤ d' ∨ d' + 8 * n ≤ w.1) (hr' : RhoM n d' L' base s.mem) {t : State}
+      (hU : Unch base (lW g eW) s.mem t.mem) : RhoM n d' L' base t.mem := fun i hi => by
+    have hdz := hd'.dz
+    have hdw := hd'.dw
+    have hdk := hd'.dk
+    rw [hU.word (fun w hw => ?_) (by omega)]
+    · exact hr' i hi
+    · simp only [lW, List.mem_cons] at hw
+      rcases hw with rfl | rfl | hw
+      · dsimp only; omega
+      · dsimp only; omega
+      · have := hde' w hw; omega
+  have tr {u v w : Mem} (a : Unch base (lW g eW) u v) (b : Unch base (lW g eW) v w) : Unch base (lW g eW) u w := (a.trans b).mono fun w hw => (List.mem_append.1 hw).elim id id
+  have e3 : q + n * Impl.Fe48.X86_64.ST = q + 3 * n := by unfold Impl.Fe48.X86_64.ST; omega
+  refine WP.seq (WP.seq (WP.mono_syms (pair_ok hg hql hl (by omega) he (i := 0) (f := Impl.Fe48.X86_64.ST) (by omega) (by omega) (by unfold Impl.Fe48.X86_64.ST; omega) r hI
+    (by rw [hb]; rfl)) fun a p1 sa => ?_))
+  refine WP.mono_syms (inc_ok a (by rw [p1.rbx, hb])) fun b ⟨⟨b1, bm⟩, kb'⟩ sb => ?_
+  have kb : KeepRegs lpR s b := p1.keep.trans (kb'.mono (by decide))
+  have ra := r.next hg p1.keep (by decide) he.sep p1.unch
+  have Lb : Unch base (lW g eW) s.mem b.mem := by rw [bm]; exact p1.unch
+  have rb := r.next hg kb (by decide) he.sep Lb
+  have Ib := he.keep s b hI kb Lb (sb.trans sa)
+  obtain ⟨u0, v0, F0, g0⟩ := p1.ent 0 (by decide)
+  obtain ⟨u1, v1, F1, g1⟩ := p1.ent 1 (by decide)
+  rw [e3] at F0 F1
+  rw [Nat.zero_mul, Nat.add_zero] at g0
+  rw [Nat.one_mul, Nat.zero_add] at g1
+  refine WP.seq (WP.seq (WP.mono_syms (pair_ok hg hql hl (by omega) he (by omega) (i := 1) (f := 0) (by omega) (by omega) rb Ib b1) fun c p sc => ?_))
+  have Lc := tr Lb p.unch
+  have kc := kb.trans p.keep
+  have rc := r.next hg kc (by decide) he.sep Lc
+  obtain ⟨x0, y0, E0, n0⟩ := p.ent 0 (by decide)
+  obtain ⟨x1, y1, E1, n1⟩ := p.ent 1 (by decide)
+  rw [Nat.mul_zero, Nat.add_zero] at E0 E1
+  refine WP.mono_syms (hst c (fun h => if h = 0 then u0 else u1) (fun h => if h = 0 then v0 else v1) (fun h => if h = 0 then x0 else x1) (fun h => if h = 0 then y0 else y1) rc
+    (rho hd (fun w hw => (hde w hw).1) hr Lc) (fun h hh => ?_) fun h hh => ?_) fun c' ⟨fc, Hc⟩ sc' => ?_
+  · rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl
+    · exact E0
+    · exact E1
+  · have Fh : Holds 0 n (view g base h a) (eK (q + 3 * n)) (pX ((fun h => if h = 0 then u0 else u1) h) ((fun h => if h = 0 then v0 else v1) h)) := by
+      rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl
+      · exact F0
+      · exact F1
+    refine hold_keep (s := view g base h a) (t := view g base h c) ra.scr.rdi rc.scr.rdi
+      (by have := p.half h hh; simp only [Nat.mul_zero, Nat.add_zero] at this; rw [bm] at this; exact this) (lo := q + 3 * n) (hi := q + 4 * n) (fun w hw => ?_)
+      (by simp [eK]; omega) (by omega) Fh
+    rcases List.mem_cons.1 hw with rfl | hw
+    · dsimp only; omega
+    · have := (he.sep w hw).2.1; omega
+  · have Lc' := tr Lc ((fc.mem.mono (by simp)).mono fun w hw => List.mem_cons_of_mem _ hw)
+    have kc' := kc.trans (fc.keep.mono (by simp))
+    have rc' := r.next hg kc' (by decide) he.sep Lc'
+    refine WP.seq (WP.mono (loop_ok H hm8 (by omega) he (E := E) (D := E) (by omega) ⟨hE.1, by have := hE.2; omega, by have := hE.2; omega⟩ HV (s := s)
+      ⟨rc', he.keep s c' hI kc' Lc' (sc'.trans (sc.trans (sb.trans sa))), by rw [fc.gpr, p.rbx]; exact b1, kc', Lc',
+      fun h => if h = 0 then zf 1 else zf (1 + E), _, _, _, _, _, Hc, fun _ => ⟨⟨?_, ?_⟩, fun v => ?_⟩, fun h => by omega⟩) fun f Le => ?_)
+    · rw [fc.gpr, p.r13]; rfl
+    · rw [fc.gpr, p.r12]; rfl
+    · have n0' : En pt ρ 1 x0 y0 := by rw [Nat.zero_mul] at n0; exact n0
+      have n1' : En pt ρ (1 + E) x1 y1 := by rw [Nat.one_mul] at n1; exact n1
+      exact start_li (x := fun h => if h = 0 then u0 else u1) (y := fun h => if h = 0 then v0 else v1) (x' := fun h => if h = 0 then x0 else x1)
+        (y' := fun h => if h = 0 then y0 else y1) (tw := pt E) hE.1 HV f0 f1 g0 ⟨g1.x, g1.y⟩ n0' n1' v
+    · obtain ⟨z, A, R, P', x2, y2, HA, _, hA⟩ := Le.acc
+      refine WP.seq (WP.mono (hsum_ok H U Dk hn hm4 hL hLs hρσ hd.dz hd.dn hd.dw hd'.dz hd'.dn hd'.dw Le.rdy (rho hd (fun w hw => (hde w hw).1) hr Le.unch)
+        (rho hd' (fun w hw => (hde w hw).2) hs Le.unch) HA) fun t ⟨⟨kt, Ut⟩, Ht⟩ => hQ t _ _ (Le.keep.trans (kt.mono (by simp))) ?_ Ht (hA rfl))
+      exact (Le.unch.trans Ut).mono fun w hw => by
+        rcases List.mem_append.1 hw with hw | hw
+        · exact List.mem_cons_of_mem _ hw
+        · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+          rcases hw with rfl | rfl
+          · simp [lW]
+          · exact List.mem_cons_self
 
 end
 
