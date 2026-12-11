@@ -150,10 +150,11 @@ at byte `SGN` of the workspace, and in `r1`–`r8` the masks of the magnitudes `
 `decide` over the 256 bytes, the 16 nibbles and the 9 magnitudes.
 
 *The selection.* The static `combSym` at `T` holds, as 32-bit words, the limbs of the comb's
-entries (`tbl_read`, from the 64-bit words a contract states). `combSelect` stores into
-slots 4–6 the limbs of coordinate `c` of entry `a` of table `i`, `selLimb`, for the magnitude
-`a ≤ 8` whose mask is the one set among `r1`–`r8` (`combSelect_ok`); entry 0 is the
-identity's `[1, 1, 0]`.
+entries two to a word (`tbl_read`, from the 64-bit words a contract states). `combSelect`
+selects each word of coordinate `c` of entry `a` of table `i` (`selPacked`), for the
+magnitude `a ≤ 8` whose mask is the one set among `r1`–`r8`, and stores its two limbs,
+`selLimb`, into slots 4–6 (`selectWord_ok`, `combSelect_ok`); entry 0 is the identity's
+`[1, 1, 0]`.
 
 *The loop.* After the selection, slots 4–6 hold the entry's coordinates (`sel_env`);
 `combNeg` negates it for a negative digit, and `addAffineOps` adds it to the accumulator
@@ -324,12 +325,12 @@ open VG VG.Arm VG.Impl.Ed25519 VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
 
 /-- The comb's tables at `T` in `s`: not wrapping around, readable, and their words. -/
 structure TblAt (s : State) (T : BitVec 32) : Prop where
-  fit : T.toNat + 98304 ≤ 2 ^ 32
-  rd : InRegions (s.rd ++ s.wr) (State.addr T) 98304
-  words : ∀ j < 64 * 192, s.mem.readW (State.addr T + BitVec.ofNat 64 (8 * j)) 64 = combWord j
+  fit : T.toNat + 49152 ≤ 2 ^ 32
+  rd : InRegions (s.rd ++ s.wr) (State.addr T) 49152
+  words : ∀ j < 64 * 96, s.mem.readW (State.addr T + BitVec.ofNat 64 (8 * j)) 64 = combWord j
 
 /-- The region of the comb's tables at `T`. -/
-abbrev TBL (T : BitVec 32) : Region := ⟨State.addr T, 98304⟩
+abbrev TBL (T : BitVec 32) : Region := ⟨State.addr T, 49152⟩
 
 theorem TblAt.of_frame {s t : State} {T : BitVec 32} {L : List Region} (h : TblAt s T)
     (hr : t.rd ++ t.wr = s.rd ++ s.wr) (hf : Frame L s.mem t.mem) (hd : ∀ r ∈ L, (TBL T).Disjoint r) :
@@ -343,14 +344,18 @@ theorem TblAt.of_frame {s t : State} {T : BitVec 32} {L : List Region} (h : TblA
 
 theorem combLimb_lt (i m c k : Nat) : combLimb i m c k < 2 ^ 16 := Nat.mod_lt _ (by decide)
 
-theorem combLimbAt_lt (q : Nat) : combLimbAt q < 2 ^ 16 := combLimb_lt _ _ _ _
+theorem combPackedAt_lt (q : Nat) : combPackedAt q < 2 ^ 32 := by
+  obtain lo := combLimb_lt (q / 192) (q % 192 / 24) (q % 24 / 8) (2 * (q % 8))
+  obtain hi := combLimb_lt (q / 192) (q % 192 / 24) (q % 24 / 8) (2 * (q % 8) + 1)
+  unfold combPackedAt
+  omega_using [lo, hi]
 
 /-- Word `q` (of 32 bits) of the tables. -/
 theorem tbl_read {m : Mem} {T : Addr}
-    (hw : ∀ j < 64 * 192, m.readW (T + BitVec.ofNat 64 (8 * j)) 64 = combWord j) {q : Nat}
-    (hq : q < 64 * 384) : m.readW (T + BitVec.ofNat 64 (4 * q)) 32 = BitVec.ofNat 32 (combLimbAt q) := by
-  obtain lo := combLimbAt_lt (2 * (q / 2))
-  obtain hi := combLimbAt_lt (2 * (q / 2) + 1)
+    (hw : ∀ j < 64 * 96, m.readW (T + BitVec.ofNat 64 (8 * j)) 64 = combWord j) {q : Nat}
+    (hq : q < 64 * 192) : m.readW (T + BitVec.ofNat 64 (4 * q)) 32 = BitVec.ofNat 32 (combPackedAt q) := by
+  obtain lo := combPackedAt_lt (2 * (q / 2))
+  obtain hi := combPackedAt_lt (2 * (q / 2) + 1)
   obtain w := hw (q / 2) (by omega_using [hq])
   rcases Nat.mod_two_eq_zero_or_one q with h | h
   · have e : 4 * q = 8 * (q / 2) := by omega_using [h]
@@ -358,7 +363,7 @@ theorem tbl_read {m : Mem} {T : Addr}
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
     rw [show 2 * (q / 2) = q by omega_using [h]] at lo ⊢
-    omega_using []
+    omega_using [hi]
   · have e : T + BitVec.ofNat 64 (4 * q) = T + BitVec.ofNat 64 (8 * (q / 2)) + BitVec.ofNat 64 4 := by
       rw [Offset.add_add]; congr 2; omega_using [h]
     rw [e, Mem.readW_hi32 w, combWord]
@@ -386,6 +391,41 @@ theorem selLimb_zero (i c k : Nat) (hc : c < 3) (hk : k < 16) :
   rw [selLimb, e]
   exact selLimb_zero_fact c hc k hk
 
+/-- Word `w` of coordinate `c` of entry `a` of table `i`: its limbs `2 w` and `2 w + 1`. -/
+def selPacked (i a c w : Nat) : Nat := selLimb i a c (2 * w) + 2 ^ 16 * selLimb i a c (2 * w + 1)
+
+theorem selPacked_lt (i a c w : Nat) : selPacked i a c w < 2 ^ 32 := by
+  obtain lo := selLimb_lt i a c (2 * w)
+  obtain hi := selLimb_lt i a c (2 * w + 1)
+  unfold selPacked
+  omega_using [lo, hi]
+
+theorem selPacked_zero (i c w : Nat) (hc : c < 3) (hw : w < 8) :
+    selPacked i 0 c w = if c < 2 ∧ w = 0 then 1 else 0 := by
+  rw [selPacked, selLimb_zero i c _ hc (by omega_using [hw]), selLimb_zero i c _ hc (by omega_using [hw])]
+  by_cases h : c < 2 ∧ w = 0
+  · rw [ite_eq_left (show c < 2 ∧ 2 * w = 0 from ⟨h.1, by omega_using [h]⟩),
+      ite_eq_right (show ¬(c < 2 ∧ 2 * w + 1 = 0) by omega_using []), ite_eq_left h]
+    rfl
+  · rw [ite_eq_right (show ¬(c < 2 ∧ 2 * w = 0) by omega_using [h]),
+      ite_eq_right (show ¬(c < 2 ∧ 2 * w + 1 = 0) by omega_using []), ite_eq_right h]
+    rfl
+
+/-- A word's low limb, by shifting it to the top and back. -/
+theorem unpack_lo {x y : Nat} (hx : x < 2 ^ 16) (hy : y < 2 ^ 16) :
+    BitVec.ofNat 32 (x + 2 ^ 16 * y) <<< 16 >>> 16 = BitVec.ofNat 32 x := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq,
+    Nat.shiftRight_eq_div_pow]
+  omega_using [hx, hy]
+
+/-- A word's high limb. -/
+theorem unpack_hi {x y : Nat} (hx : x < 2 ^ 16) (hy : y < 2 ^ 16) :
+    BitVec.ofNat 32 (x + 2 ^ 16 * y) >>> 16 = BitVec.ofNat 32 y := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+  omega_using [hx, hy]
+
 private theorem identity_fact : ∀ a ≤ 8,
     ((((((((maskB (decide (a = 1)) ||| maskB (decide (a = 2))) ||| maskB (decide (a = 3))) |||
       maskB (decide (a = 4))) ||| maskB (decide (a = 5))) ||| maskB (decide (a = 6))) |||
@@ -408,7 +448,7 @@ private theorem maskReg_out : ∀ m < 8, maskReg (m + 1) ∉ [Reg.r9, .r10] := b
 /-- The registers and table the selection reads. -/
 structure SelCtx (b T : BitVec 32) (i a : Nat) (s : State) : Prop where
   ctx : Ctx b s
-  r12 : s.gpr .r12 = T + BitVec.ofNat 32 (1536 * i)
+  r12 : s.gpr .r12 = T + BitVec.ofNat 32 (768 * i)
   masks : ∀ k < 8, s.gpr (maskReg (k + 1)) = maskB (decide (a = k + 1))
   tbl : TblAt s T
   apart : (TBL T).Disjoint ⟨State.addr b, 8192⟩
@@ -420,22 +460,27 @@ theorem SelCtx.of_rest {b T : BitVec 32} {i a : Nat} {s t : State} (h : SelCtx b
     h.tbl.of_frame (by rw [hr.rd, hr.wr]) hf (by simpa only [List.mem_singleton, forall_eq] using h.apart),
     h.apart⟩
 
-theorem selectCand_ok {b T : BitVec 32} {i a c k m : Nat} {s : State} (h : SelCtx b T i a s)
-    (hi : i < 64) (hc : c < 3) (hk : k < 16) (hm : m < 8) :
-    WP isa (.block (selectCand (192 * m + 64 * c + 4 * k) m)) s fun t =>
-      t.gpr .r9 = s.gpr .r9 ||| (BitVec.ofNat 32 (combLimb i m c k) &&& maskB (decide (a = m + 1))) ∧
+theorem selectCand_ok {b T : BitVec 32} {i a c w m : Nat} {s : State} (h : SelCtx b T i a s)
+    (hi : i < 64) (hc : c < 3) (hw : w < 8) (hm : m < 8) :
+    WP isa (.block (selectCand (96 * m + 32 * c + 4 * w) m)) s fun t =>
+      t.gpr .r9 = s.gpr .r9 ||| (BitVec.ofNat 32 (selPacked i (m + 1) c w) &&& maskB (decide (a = m + 1))) ∧
       Rest [.r9, .r10] s t ∧ t.mem = s.mem := by
   have fit := h.tbl.fit
-  obtain q_lt : 384 * i + 48 * m + 16 * c + k < 64 * 384 := by omega_using [hi, hc, hk, hm]
-  obtain e : 1536 * i + (192 * m + 64 * c + 4 * k) = 4 * (384 * i + 48 * m + 16 * c + k) := by omega_using []
-  obtain ha : State.addr (s.gpr .r12 + BitVec.ofNat 32 (192 * m + 64 * c + 4 * k)) =
-      State.addr T + BitVec.ofNat 64 (4 * (384 * i + 48 * m + 16 * c + k)) := by
-    rw [h.r12, BitVec.add_assoc, ← BitVec.ofNat_add, e, addr_add (by omega_using [hi, hc, hk, hm, fit])]
+  obtain q_lt : 192 * i + 24 * m + 8 * c + w < 64 * 192 := by omega_using [hi, hc, hw, hm]
+  obtain e : 768 * i + (96 * m + 32 * c + 4 * w) = 4 * (192 * i + 24 * m + 8 * c + w) := by omega_using []
+  obtain ha : State.addr (s.gpr .r12 + BitVec.ofNat 32 (96 * m + 32 * c + 4 * w)) =
+      State.addr T + BitVec.ofNat 64 (4 * (192 * i + 24 * m + 8 * c + w)) := by
+    rw [h.r12, BitVec.add_assoc, ← BitVec.ofNat_add, e, addr_add (by omega_using [hi, hc, hw, hm, fit])]
   obtain hv := tbl_read h.tbl.words q_lt
-  obtain lv : combLimbAt (384 * i + 48 * m + 16 * c + k) = combLimb i m c k := by
-    unfold combLimbAt; congr 1 <;> omega_arith
+  obtain lv : combPackedAt (192 * i + 24 * m + 8 * c + w) = selPacked i (m + 1) c w := by
+    unfold combPackedAt selPacked
+    rw [selLimb_succ, selLimb_succ, show (192 * i + 24 * m + 8 * c + w) / 192 = i by omega_using [hc, hw, hm],
+      show (192 * i + 24 * m + 8 * c + w) % 192 / 24 = m by omega_using [hc, hw, hm],
+      show (192 * i + 24 * m + 8 * c + w) % 24 / 8 = c by omega_using [hc, hw],
+      show (192 * i + 24 * m + 8 * c + w) % 8 = w by omega_using [hw]]
   unfold selectCand
-  refine wp_ldr (by omega_using [hc, hk, hm]) ha (CallLay.inRegions_sub h.tbl.rd (by omega_using [hi, hc, hk, hm]) (by decide)) fun s₁ u₁ =>
+  refine wp_ldr (by omega_using [hc, hw, hm]) ha
+    (CallLay.inRegions_sub h.tbl.rd (by omega_using [hi, hc, hw, hm]) (by decide)) fun s₁ u₁ =>
     wp_dp (op2_reg _ _) fun s₂ u₂ => wp_dp (op2_reg _ _) fun s₃ u₃ => WP.block_nil ?_
   obtain mm := h.masks m hm
   obtain hne : maskReg (m + 1) ≠ .r10 := maskReg_r10 m hm
@@ -444,20 +489,23 @@ theorem selectCand_ok {b T : BitVec 32} {i a c k m : Nat} {s : State} (h : SelCt
   rw [u₃.gpr, dpVal, u₂.other _ (by decide), u₁.other _ (by decide), u₂.gpr, dpVal, u₁.gpr, hv, lv,
     u₁.other _ hne, mm]
 
-theorem selectLimb_ok {b T : BitVec 32} {i a c k : Nat} {s : State} (h : SelCtx b T i a s)
-    (hi : i < 64) (ha : a ≤ 8) (hc : c < 3) (hk : k < 16) :
-    WP isa (.block (selectLimb c k)) s fun t =>
+/-- Word `w` of coordinate `c` of the selected entry, as two limbs of slot `4 + c`. -/
+theorem selectWord_ok {b T : BitVec 32} {i a c w : Nat} {s : State} (h : SelCtx b T i a s)
+    (hi : i < 64) (ha : a ≤ 8) (hc : c < 3) (hw : w < 8) :
+    WP isa (.block (selectWord c w)) s fun t =>
       Rest [.r9, .r10] s t ∧
-      t.mem = s.mem.writeW (State.addr b + BitVec.ofNat 64 (64 + 64 * (4 + c) + 4 * k))
-        (BitVec.ofNat 32 (selLimb i a c k)) := by
-  unfold selectLimb
+      t.mem = (s.mem.writeW (State.addr b + BitVec.ofNat 64 (64 + 64 * (4 + c) + 8 * w))
+        (BitVec.ofNat 32 (selLimb i a c (2 * w)))).writeW
+        (State.addr b + BitVec.ofNat 64 (64 + 64 * (4 + c) + 8 * w + 4))
+        (BitVec.ofNat 32 (selLimb i a c (2 * w + 1))) := by
+  unfold selectWord
   rw [WP.block_append_iff, WP.block_append_iff]
-  -- The start: the identity's limb.
-  obtain start : WP isa (.block (if c < 2 ∧ k = 0 then identityLimb else [.mov .r9 (.imm 0)])) s fun t =>
-      t.gpr .r9 = BitVec.ofNat 32 (if a = 0 ∧ c < 2 ∧ k = 0 then 1 else 0) ∧ Rest [.r9, .r10] s t ∧
+  -- The start: the identity's word.
+  obtain start : WP isa (.block (if c < 2 ∧ w = 0 then identityLimb else [.mov .r9 (.imm 0)])) s fun t =>
+      t.gpr .r9 = BitVec.ofNat 32 (if a = 0 ∧ c < 2 ∧ w = 0 then 1 else 0) ∧ Rest [.r9, .r10] s t ∧
         t.mem = s.mem := by
     split
-    · rename_i hck
+    · rename_i hcw
       unfold identityLimb
       refine wp_dp (op2_reg _ _) fun s₁ u₁ => wp_dp (op2_reg _ _) fun s₂ u₂ =>
         wp_dp (op2_reg _ _) fun s₃ u₃ => wp_dp (op2_reg _ _) fun s₄ u₄ =>
@@ -477,61 +525,78 @@ theorem selectLimb_ok {b T : BitVec 32} {i a c k : Nat} {s : State} (h : SelCtx 
         show Reg.r7 = maskReg (6 + 1) from rfl, show Reg.r8 = maskReg (7 + 1) from rfl,
         m 0 (by decide), m 1 (by decide), m 2 (by decide), m 3 (by decide), m 4 (by decide),
         m 5 (by decide), m 6 (by decide), m 7 (by decide), identity_fact a ha]
-      by_cases a0 : a = 0 <;> simp [a0, hck]
-    · rename_i hck
+      by_cases a0 : a = 0 <;> simp [a0, hcw]
+    · rename_i hcw
       refine wp_mov (op2_imm (by decide)) fun s₁ u₁ => WP.block_nil ⟨?_, u₁.rest (by decide), u₁.mem⟩
       rw [u₁.gpr]
-      simp only [hck, and_false, ↓reduceIte]
+      simp only [hcw, and_false, ↓reduceIte]
       rfl
   refine WP.mono start fun s₀ ⟨g₀, r₀, m₀⟩ => ?_
   -- The candidates.
   obtain h₀ := h.of_rest r₀ (by rw [m₀]; exact Frame.refl _ _)
   refine WP.mono (wp_range_flatMap (M := isa)
     (fun n t => SelCtx b T i a t ∧ Rest [.r9, .r10] s₀ t ∧ t.mem = s₀.mem ∧
-      t.gpr .r9 = BitVec.ofNat 32 (if 1 ≤ a ∧ a ≤ n then selLimb i a c k else
-        if a = 0 ∧ c < 2 ∧ k = 0 then 1 else 0))
+      t.gpr .r9 = BitVec.ofNat 32 (if 1 ≤ a ∧ a ≤ n then selPacked i a c w else
+        if a = 0 ∧ c < 2 ∧ w = 0 then 1 else 0))
     (fun n t hn ⟨ht, rt, mt, gt⟩ => ?_) 8 (Nat.le_refl _) s₀
-    ⟨h₀, Rest.refl _ _, rfl, by rw [g₀, ite_eq_right (show ¬(1 ≤ a ∧ a ≤ 0) by omega_using [])]⟩) fun s₁ ⟨h₁, r₁, m₁, g₁⟩ => ?_
-  · refine WP.mono (selectCand_ok ht hi hc hk hn) fun u ⟨gu, ru, mu⟩ =>
+    ⟨h₀, Rest.refl _ _, rfl, by rw [g₀, ite_eq_right (show ¬(1 ≤ a ∧ a ≤ 0) by omega_using [])]⟩)
+    fun s₁ ⟨h₁, r₁, m₁, g₁⟩ => ?_
+  · refine WP.mono (selectCand_ok ht hi hc hw hn) fun u ⟨gu, ru, mu⟩ =>
       ⟨ht.of_rest ru (by rw [mu]; exact Frame.refl _ _), rt.trans ru, mu.trans mt, ?_⟩
     rw [gu, gt, cand_fact a ha n hn]
     by_cases e : a = n + 1
     · subst e
       rw [ite_eq_left rfl, ite_eq_right (show ¬(1 ≤ n + 1 ∧ n + 1 ≤ n) by omega_using []),
-        ite_eq_right (show ¬(n + 1 = 0 ∧ c < 2 ∧ k = 0) by omega_using []),
-        ite_eq_left (show 1 ≤ n + 1 ∧ n + 1 ≤ n + 1 from ⟨by omega_using [], Nat.le_refl _⟩), selLimb_succ]
+        ite_eq_right (show ¬(n + 1 = 0 ∧ c < 2 ∧ w = 0) by omega_using []),
+        ite_eq_left (show 1 ≤ n + 1 ∧ n + 1 ≤ n + 1 from ⟨by omega_using [], Nat.le_refl _⟩)]
       exact BitVec.zero_or
     · rw [ite_eq_right e]
       congr 1
       by_cases h1 : 1 ≤ a ∧ a ≤ n
       · rw [ite_eq_left h1, ite_eq_left (show 1 ≤ a ∧ a ≤ n + 1 from ⟨h1.1, by omega_using [h1]⟩)]
       · rw [ite_eq_right h1, ite_eq_right (show ¬(1 ≤ a ∧ a ≤ n + 1) by omega_using [e, h1])]
-  -- The store.
-  refine str0_ok h₁.ctx (by omega_using [hc, hk]) fun t ut => WP.block_nil ⟨r₀.trans (r₁.trans (ut.rest _)), ?_⟩
-  obtain sel : (if 1 ≤ a ∧ a ≤ 8 then selLimb i a c k else if a = 0 ∧ c < 2 ∧ k = 0 then 1 else 0) =
-      selLimb i a c k := by
+  -- The unpacking: the low limb to word `2 w`, the high one to word `2 w + 1`.
+  obtain sel : (if 1 ≤ a ∧ a ≤ 8 then selPacked i a c w else if a = 0 ∧ c < 2 ∧ w = 0 then 1 else 0) =
+      selPacked i a c w := by
     rcases Nat.eq_zero_or_pos a with a0 | apos
     · subst a0
-      rw [ite_eq_right (show ¬(1 ≤ 0 ∧ 0 ≤ 8) by omega_using []), selLimb_zero i c k hc hk]
-      by_cases hck : c < 2 ∧ k = 0
-      · rw [ite_eq_left ⟨rfl, hck⟩, ite_eq_left hck]
-      · rw [ite_eq_right (fun h => hck h.2), ite_eq_right hck]
+      rw [ite_eq_right (show ¬(1 ≤ 0 ∧ 0 ≤ 8) by omega_using []), selPacked_zero i c w hc hw]
+      by_cases hcw : c < 2 ∧ w = 0
+      · rw [ite_eq_left ⟨rfl, hcw⟩, ite_eq_left hcw]
+      · rw [ite_eq_right (fun h => hcw h.2), ite_eq_right hcw]
     · rw [ite_eq_left ⟨apos, ha⟩]
-  rw [ut.mem, m₁, m₀, g₁, sel]
+  rw [sel] at g₁
+  obtain lo := selLimb_lt i a c (2 * w)
+  obtain hi' := selLimb_lt i a c (2 * w + 1)
+  unfold unpackWord
+  refine wp_mov (op2_lsl (by decide)) fun s₂ u₂ => wp_mov (op2_lsr (by decide)) fun s₃ u₃ => ?_
+  obtain r₃ : Rest [.r9, .r10] s₁ s₃ := (u₂.rest (by decide)).trans (u₃.rest (by decide))
+  obtain g10 : s₃.gpr .r10 = BitVec.ofNat 32 (selLimb i a c (2 * w)) := by
+    rw [u₃.gpr, u₂.gpr, g₁, selPacked, unpack_lo lo hi']
+  obtain g9 : s₃.gpr .r9 = BitVec.ofNat 32 (selPacked i a c w) := by
+    rw [u₃.other _ (by decide), u₂.other _ (by decide), g₁]
+  refine str0_ok (h₁.ctx.of_rest r₃ (by decide)) (by omega_using [hc, hw]) fun s₄ u₄ => ?_
+  refine wp_mov (op2_lsr (by decide)) fun s₅ u₅ => ?_
+  obtain g9' : s₅.gpr .r9 = BitVec.ofNat 32 (selLimb i a c (2 * w + 1)) := by
+    rw [u₅.gpr, u₄.gpr, g9, selPacked, unpack_hi lo hi']
+  refine str0_ok ((h₁.ctx.of_rest r₃ (by decide)).of_rest ((u₄.rest [.r9]).trans (u₅.rest (by decide)))
+    (by decide)) (by omega_using [hc, hw]) fun s₆ u₆ => WP.block_nil ⟨r₀.trans (r₁.trans (r₃.trans
+      ((u₄.rest _).trans ((u₅.rest (by decide)).trans (u₆.rest _))))), ?_⟩
+  rw [u₆.mem, u₅.mem, u₄.mem, g9', g10, u₃.mem, u₂.mem, m₁, m₀]
 
 private theorem tbl_offset_fact : ∀ i < 64,
-    ((1536 : BitVec 16).setWidth 32) * BitVec.ofNat 32 i = BitVec.ofNat 32 (1536 * i) := by
+    ((768 : BitVec 16).setWidth 32) * BitVec.ofNat 32 i = BitVec.ofNat 32 (768 * i) := by
   decide +kernel
 
 /-- The slots 4–6 the selection writes. -/
 abbrev selR (b : BitVec 32) : Region := ⟨State.addr b + BitVec.ofNat 64 320, 192⟩
 
-/-- The selection's invariant after `q` limbs. -/
+/-- The selection's invariant after `q` words, `2 q` limbs. -/
 structure SelInv (b T : BitVec 32) (i a : Nat) (s₀ : State) (q : Nat) (s : State) : Prop where
   sel : SelCtx b T i a s
   rest : Rest [.r9, .r10] s₀ s
   frame : Frame [selR b] s₀.mem s.mem
-  limbs : ∀ q' < q, wd s.mem (State.addr b) (320 + 4 * q') = selLimb i a (q' / 16) (q' % 16)
+  limbs : ∀ q' < 2 * q, wd s.mem (State.addr b) (320 + 4 * q') = selLimb i a (q' / 16) (q' % 16)
 
 theorem combSelect_ok {b T : BitVec 32} {i a : Nat} {s : State} (hc : Ctx b s) (hi : i < 64)
     (ha : a ≤ 8) (h11 : s.gpr .r11 = BitVec.ofNat 32 i)
@@ -548,34 +613,42 @@ theorem combSelect_ok {b T : BitVec 32} {i a : Nat} {s : State} (hc : Ctx b s) (
   obtain r4 : Rest [.r10, .r12] s s₄ := (u₁.rest (by decide)).trans ((u₂.rest (by decide)).trans
     ((u₃.rest (by decide)).trans (u₄.rest (by decide))))
   obtain m4 : s₄.mem = s.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  obtain g12 : s₄.gpr .r12 = T + BitVec.ofNat 32 (1536 * i) := by
+  obtain g12 : s₄.gpr .r12 = T + BitVec.ofNat 32 (768 * i) := by
     rw [u₄.gpr, dpVal, u₃.gpr, u₂.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, hsym,
       u₂.other _ (by decide), u₁.other _ (by decide), h11, tbl_offset_fact i hi]
   obtain h₄ : SelCtx b T i a s₄ :=
     ⟨hc.of_rest r4 (by decide), g12, fun k hk => (r4.gpr _ (by revert k; decide)).trans (masks k hk),
       hT.of_frame (by rw [r4.rd, r4.wr]) (L := []) (by rw [m4]; exact Frame.refl _ _) (by simp),
       apart⟩
-  refine WP.mono (wp_range_flatMap (M := isa) (SelInv b T i a s₄) (fun q t hq h => ?_) 48
+  refine WP.mono (wp_range_flatMap (M := isa) (SelInv b T i a s₄) (fun q t hq h => ?_) 24
     (Nat.le_refl _) s₄ ⟨h₄, Rest.refl _ _, Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
     fun t h => ⟨(r4.mono (by decide)).trans (h.rest.mono (by decide)), by rw [← m4]; exact h.frame,
       h.limbs⟩
   have fit := h.sel.ctx.fit
-  obtain e : 64 + 64 * (4 + q / 16) + 4 * (q % 16) = 320 + 4 * q := by omega_using []
-  refine WP.mono (selectLimb_ok h.sel hi ha (by omega_using [hq]) (Nat.mod_lt _ (by decide))) fun u ⟨ru, mu⟩ => ?_
-  rw [e] at mu
+  obtain e : 64 + 64 * (4 + q / 8) + 8 * (q % 8) = 320 + 4 * (2 * q) := by omega_using []
+  obtain e' : 64 + 64 * (4 + q / 8) + 8 * (q % 8) + 4 = 320 + 4 * (2 * q + 1) := by omega_using []
+  refine WP.mono (selectWord_ok h.sel hi ha (by omega_using [hq]) (Nat.mod_lt _ (by decide)))
+    fun u ⟨ru, mu⟩ => ?_
+  rw [e', e] at mu
   obtain fw : Frame [selR b] t.mem u.mem := by
     rw [mu]
-    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _
+    exact ((Frame.refl _ _).writeW (List.mem_singleton_self _) _
+      (Offset.contains (State.addr b) (by omega_using []) (by omega_using [hq]) (by omega_using [])))
+      |>.writeW (List.mem_singleton_self _) _
       (Offset.contains (State.addr b) (by omega_using []) (by omega_using [hq]) (by omega_using []))
   refine ⟨h.sel.of_rest ru (fw.sub fun r hr => ⟨_, List.mem_singleton_self _, by
       rw [List.mem_singleton.mp hr]; exact Offset.sub_base (State.addr b) (by decide)⟩),
     h.rest.trans ru, h.frame.trans fw, fun q' hq' => ?_⟩
   rw [mu]
-  rcases Nat.lt_succ_iff_lt_or_eq.mp hq' with hq' | rfl
-  · rw [wd_write_other _ _ _ (by omega_using [hq']) (by omega_arith) (by omega_using [hq])]
+  rcases (by omega_using [hq'] : q' < 2 * q ∨ q' = 2 * q ∨ q' = 2 * q + 1) with hq' | rfl | rfl
+  · rw [wd_write_other _ _ _ (by omega_using [hq']) (by omega_arith) (by omega_using [hq]),
+      wd_write_other _ _ _ (by omega_using [hq']) (by omega_arith) (by omega_using [hq])]
     exact h.limbs q' hq'
-  · rw [wd_write_self, BitVec.toNat_ofNat,
-      Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (selLimb_lt i a _ _) (by decide))]
+  · rw [wd_write_other _ _ _ (by omega_using []) (by omega_arith) (by omega_using [hq]), wd_write_self,
+      BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (selLimb_lt i a _ _) (by decide)),
+      show 2 * q / 16 = q / 8 by omega_using [], show 2 * q % 16 = 2 * (q % 8) by omega_using []]
+  · rw [wd_write_self, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (selLimb_lt i a _ _) (by decide)),
+      show (2 * q + 1) / 16 = q / 8 by omega_using [], show (2 * q + 1) % 16 = 2 * (q % 8) + 1 by omega_using []]
 
 end VG.Proof.Ed25519.Arm
 
