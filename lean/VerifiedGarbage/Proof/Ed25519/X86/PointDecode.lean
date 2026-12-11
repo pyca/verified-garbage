@@ -150,6 +150,47 @@ namespace VG.Proof.Ed25519.X86
 
 open VG VG.X86 VG.Impl.Ed25519.X86
 
+/-- Every slot an operation reads or writes is below `OpA` (slot 19). -/
+def lowOp : FieldOp → Bool
+  | .copy o a => o.val < 19 && a.val < 19
+  | .const o _ => o.val < 19
+  | .mul o a b | .add o a b | .sub o a b => o.val < 19 && a.val < 19 && b.val < 19
+
+private theorem evalOp_agree {op : FieldOp} (hl : lowOp op = true) {e e' : Env}
+    (h : ∀ i : Slot, i.val < 19 → e i = e' i) : ∀ i : Slot, i.val < 19 → evalOp op e i = evalOp op e' i := by
+  intro i hi
+  cases op <;> simp only [lowOp, Bool.and_eq_true, decide_eq_true_eq] at hl <;>
+    simp only [evalOp, Fun.update] <;> split <;> grind
+
+private theorem evalOps_agree : ∀ {ops : List FieldOp}, (ops.all lowOp) = true → ∀ {e e' : Env},
+    (∀ i : Slot, i.val < 19 → e i = e' i) → ∀ i : Slot, i.val < 19 → evalOps ops e i = evalOps ops e' i
+  | [], _, _, _, h => h
+  | op :: ops, hl, _, _, h => by
+    simp only [List.all_cons, Bool.and_eq_true] at hl
+    exact evalOps_agree (ops := ops) hl.2 (evalOp_agree hl.1 h)
+
+private theorem callOp_ok {s : State} {base : BitVec 32} (hs : Ctx base s) (op : FieldOp)
+    (hl : lowOp op = true) :
+    WP isa (callOp op) s fun t => IKeep base s t ∧
+      ∀ i : Slot, i.val < 19 → env t.mem base i = evalOp op (env s.mem base) i := by
+  cases op with
+  | mul o a b =>
+    simp only [lowOp, Bool.and_eq_true, decide_eq_true_eq] at hl
+    exact cmulE hs o a b hl.1.1 hl.2
+  | _ => exact WP.mono (fieldOp_ok hs _) fun t ⟨k, e⟩ => ⟨IKeep.of_field k, fun i _ => by rw [e]⟩
+
+/-- Field operations of slots below 19, their products by calls. -/
+theorem fieldCalls_ok {base : BitVec 32} : ∀ (ops : List FieldOp) {s : State}, (ops.all lowOp) = true →
+    Ctx base s → WP isa (fieldCalls ops) s fun t => IKeep base s t ∧
+      ∀ i : Slot, i.val < 19 → env t.mem base i = evalOps ops (env s.mem base) i
+  | [], _, _, _ => WP.block_nil ⟨IKeep.refl _ _, fun _ _ => rfl⟩
+  | op :: ops, s, hl, hs => by
+    simp only [List.all_cons, Bool.and_eq_true] at hl
+    refine WP.seq (WP.mono (callOp_ok hs op hl.1) fun t₁ ⟨k₁, e₁⟩ => ?_)
+    refine WP.mono (fieldCalls_ok ops hl.2 (k₁.ctx hs)) fun t ⟨k, e⟩ => ⟨k₁.trans k, fun i hi => ?_⟩
+    rw [e i hi]
+    exact evalOps_agree hl.2 e₁ i hi
+
 private theorem recoverInit_eval (e : Env) :
     evalOps recoverInitOps e 1 = e 1 ∧
     evalOps recoverInitOps e 6 = rootU (e 1) ∧
@@ -179,28 +220,29 @@ theorem recoverCandidate_ok {s : State} {base : BitVec 32} (hs : Ctx base s) :
       env t.mem base 11 = rootV (env s.mem base 1) * rootX (env s.mem base 1) * rootX (env s.mem base 1) ∧
       env t.mem base 12 = 0 - rootU (env s.mem base 1) := by
   rw [recoverCandidate]
-  refine WP.seq (WP.mono (fieldCode_ok recoverInitOps hs) fun a ⟨ka, va⟩ => ?_)
+  refine WP.seq (WP.mono (fieldCalls_ok recoverInitOps (by decide) hs) fun a ⟨ka, va⟩ => ?_)
   refine WP.seq (WP.mono (rootPower_ok (ka.ctx hs)) fun b ⟨kb, vb, be⟩ => ?_)
   have kbr := kb
-  refine WP.mono (fieldCode_ok recoverFinishOps (kbr.ctx (ka.ctx hs))) fun t ⟨kt, vt⟩ => ?_
+  refine WP.mono (fieldCalls_ok recoverFinishOps (by decide) (kbr.ctx (ka.ctx hs))) fun t ⟨kt, vt⟩ => ?_
   have ay := (recoverInit_eval (env s.mem base)).1
   have au := (recoverInit_eval (env s.mem base)).2.1
   have av := (recoverInit_eval (env s.mem base)).2.2.1
   have av3 := (recoverInit_eval (env s.mem base)).2.2.2.1
   have az := (recoverInit_eval (env s.mem base)).2.2.2.2
   have bx : env b.mem base 6 * env b.mem base 9 * env b.mem base 15 = rootX (env s.mem base 1) := by
-    rw [be 6 (by decide), be 9 (by decide), vb, rootPower_eq, va, au, av3, az]
+    rw [be 6 (by decide), be 9 (by decide), vb, rootPower_eq, va 6 (by decide), va 9 (by decide),
+      va 2 (by decide), au, av3, az]
     rfl
-  have kar : IKeep base s a := IKeep.of_field ka
-  have ktr : IKeep base b t := IKeep.of_field kt
+  have kar : IKeep base s a := ka
+  have ktr : IKeep base b t := kt
   refine ⟨kar.trans (kbr.trans ktr), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [vt, (recoverFinish_eval _).1, bx]
-  · rw [vt, (recoverFinish_eval _).2.1, be 1 (by decide), va, ay]
-  · rw [vt, (recoverFinish_eval _).2.2.1]
-  · rw [vt, (recoverFinish_eval _).2.2.2.1, be 6 (by decide), va, au]
-  · rw [vt, (recoverFinish_eval _).2.2.2.2.1, be 7 (by decide), va, av]
-  · rw [vt, (recoverFinish_eval _).2.2.2.2.2.1, bx, be 7 (by decide), va, av]
-  · rw [vt, (recoverFinish_eval _).2.2.2.2.2.2, be 6 (by decide), va, au]
+  · rw [vt _ (by decide), (recoverFinish_eval _).1, bx]
+  · rw [vt _ (by decide), (recoverFinish_eval _).2.1, be 1 (by decide), va _ (by decide), ay]
+  · rw [vt _ (by decide), (recoverFinish_eval _).2.2.1]
+  · rw [vt _ (by decide), (recoverFinish_eval _).2.2.2.1, be 6 (by decide), va _ (by decide), au]
+  · rw [vt _ (by decide), (recoverFinish_eval _).2.2.2.2.1, be 7 (by decide), va _ (by decide), av]
+  · rw [vt _ (by decide), (recoverFinish_eval _).2.2.2.2.2.1, bx, be 7 (by decide), va _ (by decide), av]
+  · rw [vt _ (by decide), (recoverFinish_eval _).2.2.2.2.2.2, be 6 (by decide), va _ (by decide), au]
 
 end VG.Proof.Ed25519.X86
 end

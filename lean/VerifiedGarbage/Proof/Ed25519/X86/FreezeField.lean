@@ -90,6 +90,70 @@ theorem rootPower_ok {s : State} {base : BitVec 32} (hs : Ctx base s) :
     simp only [opMul, opSqn, Fun.update_of_ne h15]
     exact hlow i hi
 
+/-- A product by a call of `vg_gf25519_r32_mul` (`cmul`), through the slots
+19 and 20 (`OpA`, `OpB`), of slots below them: the slots below 19 as the
+product written out leaves them. -/
+theorem cmulE {s : State} {base : BitVec 32} (hs : Ctx base s) (o a b : Slot) (ho : o.val < 19)
+    (hb : b.val < 19) :
+    WP isa (Impl.X25519.X86.Field32.cmul (offset o) (offset a) (offset b)) s fun t => IKeep base s t ∧
+      ∀ i : Slot, i.val < 19 → env t.mem base i = evalOp (.mul o a b) (env s.mem base) i := by
+  have hfit := hs.fit
+  obtain ⟨hE, dis⟩ := hs.stk rfl (Nat.le_refl _)
+  have b48 : Region.Sub (below (s.gpr .esp) 4) (callStk s) := below_sub (by decide) hE
+  refine WP.seq (WP.block_append (WP.mono (fieldOp_ok hs (.copy 19 a)) fun t₁ ⟨k₁, e₁⟩ =>
+    WP.mono (fieldOp_ok (k₁.ctx hs) (.copy 20 b)) fun t₂ ⟨k₂, e₂⟩ => ?_))
+  obtain c₂ := k₂.ctx (k₁.ctx hs)
+  obtain sp₂ : t₂.gpr .esp = s.gpr .esp := k₂.keep.esp.trans k₁.keep.esp
+  refine WP.seq (WP.mono (VG.Proof.X25519.X86.Field32.mulCall_ok c₂ (by rw [sp₂]; omega_using [hE])
+    (by rw [sp₂]; exact (dis.sub_left (Region.sub_prefix (by decide))).sub_right b48)) fun t₃ ⟨k₃, f₃, u₃⟩ => ?_)
+  obtain c₃ := k₃.ctx c₂
+  refine WP.mono (fieldOp_ok c₃ (.copy o 19)) fun t ⟨k₄, e₄⟩ => ⟨?_, fun i hi => ?_⟩
+  · have f₃' : Frame [sub base 512 512, callStk s] t₂.mem t₃.mem := f₃.sub fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
+      · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, by rw [sp₂]; exact b48⟩
+    have i₃ : IKeep base t₂ t₃ := ⟨k₃.edi, k₃.esp, k₃.rd, k₃.wr, by
+      rw [callStk, sp₂]; exact frameWidenS (s := s) f₃' hfit (by decide) (by decide) (by decide)⟩
+    exact ((IKeep.of_field k₁).trans (IKeep.of_field k₂)).trans (i₃.trans (IKeep.of_field k₄))
+  · -- The operands, through `OpA` and `OpB`.
+    have op₂ : F t₂.mem base Impl.X25519.X86.Field32.OpA = env s.mem base a := by
+      change env t₂.mem base 19 = _
+      rw [e₂]; simp only [evalOp, Fun.update_of_ne (show (19 : Slot) ≠ 20 by decide)]
+      rw [e₁]; simp only [evalOp, Fun.update_self]
+    have oq₂ : F t₂.mem base Impl.X25519.X86.Field32.OpB = env s.mem base b := by
+      change env t₂.mem base 20 = _
+      rw [e₂]; simp only [evalOp, Fun.update_self]
+      rw [e₁]; simp only [evalOp, Fun.update_of_ne (show b ≠ 19 from fun h => by subst h; exact absurd hb (by decide))]
+    -- What the call keeps of the slots below `OpA`.
+    have keep₃ : ∀ j : Slot, j.val < 19 → env t₃.mem base j = env t₂.mem base j := fun j hj => by
+      by_cases hl : j.val < 14
+      · change VG.Proof.X25519.toFe (fe t₃.mem base (offset j)) = VG.Proof.X25519.toFe (fe t₂.mem base (offset j))
+        refine congrArg VG.Proof.X25519.toFe (fe_frame1s c₂ (o := 512) (n := 512) ?_ (by decide)
+          (by simp only [offset]; omega_using [hj]) (.inl (by simp only [offset]; omega_using [hl])))
+        refine f₃.sub fun r hr => ?_
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
+        · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, below_sub (by decide) (by rw [sp₂]; omega_using [hE])⟩
+      · change F t₃.mem base (offset j) = F t₂.mem base (offset j)
+        have hsl : isSlot 512 (offset j) = true := by
+          revert hl hj; revert j; decide
+        rw [u₃ _ hsl, Fun.update_of_ne (fun h => by
+          have : offset j = offset 19 := h
+          simp only [offset] at this; omega_using [this, hj])]
+    have prod₃ : env t₃.mem base 19 = env s.mem base a * env s.mem base b := by
+      change F t₃.mem base Impl.X25519.X86.Field32.OpA = _
+      rw [u₃ _ VG.Proof.X25519.X86.Field32.OpA_slot, Fun.update_self, op₂, oq₂]
+    rw [e₄]
+    by_cases h : i = o
+    · subst h; simp only [evalOp, Fun.update_self]; exact prod₃
+    · simp only [evalOp, Fun.update_of_ne h]
+      rw [keep₃ i hi, e₂]
+      simp only [evalOp, Fun.update_of_ne (show i ≠ 20 from fun e => by subst e; exact absurd hi (by decide))]
+      rw [e₁]
+      simp only [evalOp, Fun.update_of_ne (show i ≠ 19 from fun e => by subst e; exact absurd hi (by decide))]
+
 end VG.Proof.Ed25519.X86
 
 end
