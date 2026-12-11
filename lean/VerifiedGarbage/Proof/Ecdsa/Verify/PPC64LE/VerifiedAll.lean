@@ -29,7 +29,8 @@ table and whose `[v]Q` is by windows, once for every configuration:
   keeps apart from what each step writes;
 * `CombWin.kit_mul`: the windows of a kit (`WAll.Kit.mulP`), called as the
   function ECDH calls too (`Cfg.winCall`), are such a
-  multiplication, and `CombWin.kit_pts_ok` is `pts_ok` with them;
+  multiplication, and `CombWin.kit_pts_ok` is `pts_ok` with them (`pts_okU`
+  and `kit_pts_okU`, for a generator that reads `u` in `U` too);
 * `CombWin.verify_ok`: `verifyWith` with points that read a table runs and
   leaves `VPost`, from `VPre` without the table's region and `ConstsOk`.
 -/
@@ -70,13 +71,13 @@ theorem tbl_apart_mulW (h7 : c.n < 10) (E : Nat) {t : Nat} (ht : t < 64 * c.n) :
   rw [bitsAt_eq]
   rcases hw with rfl | rfl | rfl | rfl <;> simp only [sl_eq, nslots] <;> omega_using [ht, h7]
 
-/-- `[u]G + [v]Q`, into `R`, by a generator from the table of `u`'s bits and
-a multiplication on the windows' ranges. -/
-theorem pts_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {E : Nat}
+/-- `[u]G + [v]Q`, into `R`, by a generator from `u`, in `U` and as the
+table of its bits, and a multiplication on the windows' ranges. -/
+theorem pts_okU (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {E : Nat}
     (hWs : ∀ w ∈ Proof.Ecdh.PPC64LE.Win.mulWS c E, w.1 + w.2 ≤ size) {gen mulP : Prog isa} {s₀ : State}
     (hgen : ∀ {s : State} {k : Nat}, Keep c s₀ (s₀.gpr .r6) s → s.syms = s₀.syms → k < 2 ^ (8 * c.C.len) →
       (∀ i < 64 * c.n, s.mem (off (s₀.gpr .r6) (bitsAt c.n 0 + i)) = if k.testBit i then 1 else 0) →
-      WP isa gen s (GeneratorPost c (s₀.gpr .r6) k (G c.C) s))
+      sv c (s₀.gpr .r6) s U = k → WP isa gen s (GeneratorPost c (s₀.gpr .r6) k (G c.C) s))
     (hmul : ∀ {s : State} {k : Nat} {P : Point c.C}, Keep c s₀ (s₀.gpr .r6) s →
       sv c (s₀.gpr .r6) s EM = c.mont c.C.b → WAll.PtOk c (s₀.gpr .r6) s (WAll.gPt c) P →
       onCurve c.C P = true → WAll.Bits c (s₀.gpr .r6) s k → k < c.C.n →
@@ -112,8 +113,12 @@ theorem pts_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {E : Nat}
       if (sv c (s₀.gpr .r6) s U).testBit i then 1 else 0 := fun i hi => by
     rw [tbl_unch O₂.unch h7 (j := 0) (by decide) hi (tbl_apart_slW (c := c) (l := [EM]) h7 (by decide) 0 i)]
     exact b₁ i hi
+  obtain uu : sv c (s₀.gpr .r6) s₂ U = sv c (s₀.gpr .r6) s U :=
+    (sv_unch (c := c) O₂.unch h7 hn (i := U) (by decide) (apart_slW (c := c) (l := [EM]) (by decide))).trans
+      (sv_unch (c := c) O₁.unch h7 hn (i := U) (by decide) fun w hw => by
+        rw [List.mem_singleton.mp hw]; exact .inl (sl_below_bits c h7 (by decide) 0 0))
   refine WP.seq (VG.PPC64LE.WP.mono_syms (WP.mono (hgen K₂ (by rw [sy₂, sy₁, syms])
-    (Nat.lt_trans hM.u_lt hc.n_enc) bu) fun s₃ h => h) fun s₃ ⟨k₃, U₃, L₃, R₃⟩ sy₃ => ?_)
+    (Nat.lt_trans hM.u_lt hc.n_enc) bu uu) fun s₃ h => h) fun s₃ ⟨k₃, U₃, L₃, R₃⟩ sy₃ => ?_)
   obtain K₃ := K₂.step h7 k₃ (hU := U₃)
     (hW := (fixedOk_ladWp h3 h7 GX GY).append (fixedOk_genX h7))
     (hWs := VG.Proof.Ecdh.PPC64LE.le_append (ladWp_le h3 h7 GX GY) (genX_le h7))
@@ -230,6 +235,20 @@ theorem pts_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {E : Nat}
       fl O₂.unch (apart_slW (l := [EM]) (by decide)), fl O₁.unch (apart_tbl h7 (by decide) 0)]
     exact hM.flag
 
+/-- `pts_okU` for a generator from the table of `u`'s bits alone. -/
+theorem pts_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {E : Nat}
+    (hWs : ∀ w ∈ Proof.Ecdh.PPC64LE.Win.mulWS c E, w.1 + w.2 ≤ size) {gen mulP : Prog isa} {s₀ : State}
+    (hgen : ∀ {s : State} {k : Nat}, Keep c s₀ (s₀.gpr .r6) s → s.syms = s₀.syms → k < 2 ^ (8 * c.C.len) →
+      (∀ i < 64 * c.n, s.mem (off (s₀.gpr .r6) (bitsAt c.n 0 + i)) = if k.testBit i then 1 else 0) →
+      WP isa gen s (GeneratorPost c (s₀.gpr .r6) k (G c.C) s))
+    (hmul : ∀ {s : State} {k : Nat} {P : Point c.C}, Keep c s₀ (s₀.gpr .r6) s →
+      sv c (s₀.gpr .r6) s EM = c.mont c.C.b → WAll.PtOk c (s₀.gpr .r6) s (WAll.gPt c) P →
+      onCurve c.C P = true → WAll.Bits c (s₀.gpr .r6) s k → k < c.C.n →
+      WP isa mulP s fun s' => Rk powClob s s' ∧ Unch (s₀.gpr .r6) (Proof.Ecdh.PPC64LE.Win.mulWS c E) s.mem s'.mem ∧
+        WAll.PtOk c (s₀.gpr .r6) s' (Window.Cfg.rPt c) (mul k P)) :
+    PtsOk c s₀ (pts c gen mulP) :=
+  pts_okU hc h3 hC hWs (fun K sy hk bits _ => hgen K sy hk bits) hmul
+
 /-- The windows of a kit, as `pts_ok` takes the multiplication: for `b` at
 `EM` or `3 b` at the signature's slot, as the kit's arithmetic reads it, and
 a scalar below `n` of no more bits than the windows'. -/
@@ -259,6 +278,16 @@ theorem kit_pts_ok (K : WAll.Kit c) (h3 : 3 ≤ c.n)
       WP isa gen s (GeneratorPost c (s₀.gpr .r6) k (G c.C) s)) :
     PtsOk c s₀ (pts c gen (c.winCall K.mulP)) :=
   pts_ok K.ok h3 hC (Proof.Ecdh.PPC64LE.Win.mulW_le K) hgen (kit_mul K hb hnw hC)
+
+/-- `kit_pts_ok` for a generator from `u` in `U` too. -/
+theorem kit_pts_okU (K : WAll.Kit c) (h3 : 3 ≤ c.n)
+    (hb : (K.bs = EM ∧ K.bK = c.C.b) ∨ (K.bs = B3P ∧ K.bK = 3 * c.C.b)) (hnw : 8 * c.C.len ≤ K.wb * K.nw)
+    (hC : Law c.C) {gen : Prog isa} {s₀ : State}
+    (hgen : ∀ {s : State} {k : Nat}, Keep c s₀ (s₀.gpr .r6) s → s.syms = s₀.syms → k < 2 ^ (8 * c.C.len) →
+      (∀ i < 64 * c.n, s.mem (off (s₀.gpr .r6) (bitsAt c.n 0 + i)) = if k.testBit i then 1 else 0) →
+      sv c (s₀.gpr .r6) s U = k → WP isa gen s (GeneratorPost c (s₀.gpr .r6) k (G c.C) s)) :
+    PtsOk c s₀ (pts c gen (c.winCall K.mulP)) :=
+  pts_okU K.ok h3 hC (Proof.Ecdh.PPC64LE.Win.mulW_le K) hgen (kit_mul K hb hnw hC)
 
 /-- The verification with points that read a table, one of the tables `K`
 the contract lists. -/
