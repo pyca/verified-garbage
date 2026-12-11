@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
 /-! # P-256's generator by Hamburg's signed comb on 32-bit ARM
 
-Hamburg's comb (`Impl/Weierstrass/Arm/TCombH.lean`, `Cfg.hGen`) of `19` combs
+Hamburg's comb (`Impl/Weierstrass/Arm/TCombH.lean`, `Cfg.hGenA`: its combs in ascending order, with incomplete additions) of `19` combs
 of `7` teeth `2` bits apart, with P-256's tables
 (`Impl/P256/HCombTable.lean`, the other targets'), and signing,
 public-key derivation and verification with it in place of the ladder for
@@ -37,7 +37,7 @@ def p256CombConsts : List (String × List (BitVec 64)) :=
 
 /-- `R = [k]G` by the comb, from `k` in `K`. -/
 def mulGeneratorP256With (u : Bool) : Prog VG.Arm.isa :=
-  (VG.Impl.Ecdsa.Arm.p256With u).hGen (p256CombWith u) 2 false VG.Impl.Ecdsa.Arm.K
+  (VG.Impl.Ecdsa.Arm.p256With u).hGenA (p256CombWith u) 2 false VG.Impl.Ecdsa.Arm.K
 
 def mulGeneratorP256 : Prog VG.Arm.isa := mulGeneratorP256With false
 

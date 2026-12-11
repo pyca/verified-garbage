@@ -74,6 +74,12 @@ at `src`. -/
 def hGen (K : TCombCfg) (s : Nat) (red : Bool) (src : Nat) : Prog isa :=
   .seq (c.hPrep (K.w * s * K.J) red src) (K.combH (c.sl DX) s c.hForm (c.mont c.C.b))
 
+/-- `R = [k]G` by the comb `K` of `s` rounds and `N = w s J` bits, its
+combs in ascending order with incomplete additions (`TCombCfg.combA`), from
+`k` at `src`. -/
+def hGenA (K : TCombCfg) (s : Nat) (red : Bool) (src : Nat) : Prog isa :=
+  .seq (c.hPrep (K.w * s * K.J) red src) (K.combA (c.sl DX) s c.hForm (c.mont c.C.b))
+
 end Cfg
 
 end VG.Impl.Ecdsa.Arm

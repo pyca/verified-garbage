@@ -143,4 +143,75 @@ def combH (hb s : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
 
 end TCombCfg
 
+/-! ## Ascending, with incomplete additions
+
+The combs of a round added from the first up, into the point functions'
+`P`, in Jacobian coordinates: comb `0`'s entry loaded, combs `1 … J - 2`'s
+by the incomplete mixed addition (`vg_<curve>_point_jmadd`, `maddJ`), which
+`Proof/Weierstrass/HambSafe.lean` shows exact there; then `P` to homogeneous
+coordinates (`vg_<curve>_point_jtoh`) and comb `J - 1`'s entry by the complete
+mixed addition, into `O`. `R` holds the rounds above, by Horner's rule:
+doubled before each round but the first (`dblH`), and `R + O` after it (or
+`O`, after the first). -/
+
+/-- The point function `vg_<curve>_point_<nm>` made of `ops`, called on the
+working space at `r12`, keeping `lr` in `r10`. -/
+def opsCall (S : Impl.Weierstrass.Mont.Modulus) (nm : String) (ops : List FOp) (u : Bool) : Prog isa :=
+  .seq (.block [.mov .r10 (.reg .lr), .mov .r0 (.reg wb)]) <|
+    .seq (.call s!"vg_{S.curve}_point_{nm}{if u then "_umaal" else ""}" (Point.fnOps S false ops u))
+      (.block [.mov .lr (.reg .r10)])
+
+/-- `O = P + Q` for a Jacobian `P` and an affine `Q`, incomplete. -/
+def jmaddOps : List FOp := maddJ sId pId qId oId
+
+/-- `O` = the Jacobian `P` in homogeneous coordinates, `(X Z, Y, Z³)`: `Y` as
+`Y` times `Q`'s `Z`, which is one. -/
+def jtohOps : List FOp :=
+  [.mul oId.x pId.x pId.z, .mul sId.t0 pId.z pId.z, .mul oId.z sId.t0 pId.z, .mul oId.y pId.y qId.z]
+
+/-- `Z` for `c = v`, in `r11 = c + 2²² i`, through `r4`. -/
+def hcIs (v : Nat) : List Instr := [.dp .and .r4 .r11 (.imm 255), .cmp .r4 (.imm (BitVec.ofNat 32 v))]
+
+/-- `Z` for `r11 = c + 2²² i`, through `r4`. -/
+def hIs (c i : Nat) : List Instr :=
+  [.mov .r4 (.imm (BitVec.ofNat 32 (4194304 * i))), .dp .add .r4 .r4 (.imm (BitVec.ofNat 32 c)),
+    .cmp .r11 (.reg .r4)]
+
+namespace TCombCfg
+
+variable (K : TCombCfg)
+
+/-- Comb `c` of round `i` (`r11 = c + 2²² i`): its signed entry to `Q`; then
+`P = Q` for `c = 0`, `P = P + Q` (Jacobian) for `c < J - 1`, and for the
+top comb `P` to homogeneous coordinates and `O = P + Q`; then `r11 += 1`, and
+`Z` for `c + 1 = J`. -/
+def stepA (hb s : Nat) (f : CombForm) : Prog isa :=
+  .seq (K.hentry hb s) <| .seq (.block (hcIs (K.J - 1))) <|
+  .seq (.ite .eq
+    (.seq (.seq (opsCall K.F "jtoh" jtohOps K.u) (.block (copyPt K.L.M.n K.P K.O))) (formCall K.F f true K.u))
+    (.seq (.block (hcIs 0)) (.ite .eq (.block (copyPt K.L.M.n K.P K.Q))
+      (.seq (opsCall K.F "jmadd" jmaddOps K.u) (.block (copyPt K.L.M.n K.P K.O)))))) <|
+  .block ([.dp .add .r11 .r11 (.imm 1)] ++ hcIs K.J)
+
+/-- Round `i`, from `r11 = 2²² (i + 1)`: `r11 = 2²² i`, `R = 2 R` but for
+round `s - 1`, its combs (`stepA`), then `R = O` for round `s - 1`, else
+`R = R + O`; then `r11 = 2²² i`, and `Z` for round `0`. -/
+def roundA (hb s : Nat) (f : CombForm) : Prog isa :=
+  .seq (.block (.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)) :: hIs 0 (s - 1))) <|
+  .seq (.ite .eq (.block []) (K.dblH f)) <|
+  .seq (.loop (K.stepA hb s f) .ne) <|
+  .seq (.block (hIs K.J (s - 1))) <|
+  .seq (.ite .eq (.block (copyPt K.L.M.n K.L.R K.O))
+    (.seq (.block (copyPt K.L.M.n K.Q K.O)) (K.addF f false))) <|
+  .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 K.J)), testCounter]
+
+/-- Hamburg's signed comb with incomplete additions, by the form `f`: `a` and
+`3b` (`b`, `bm`, for `a = -3`) to the point functions' slots, then the rounds
+`s - 1` down to `0` (`roundA`), from `r11 = 2²² s`. -/
+def combA (hb s : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
+  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 (4194304 * s)))]))
+    (.loop (K.roundA hb s f) .ne)
+
+end TCombCfg
+
 end VG.Impl.Weierstrass.Arm
