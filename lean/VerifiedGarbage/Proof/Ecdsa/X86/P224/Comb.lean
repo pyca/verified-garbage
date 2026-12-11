@@ -54,7 +54,7 @@ theorem p224Comb_tables (hL : Law p224Comb.C) : CombTbls p224Comb := by
   intro d hd
   have he : p224d = d := Option.some.inj hd
   subst d
-  exact ⟨Proof.P224.combOk7 hL, fun h => Bool.noConfusion h⟩
+  exact ⟨fun _ => ⟨Proof.P224.combOk7 hL, fun h => Bool.noConfusion h⟩, fun h => Bool.noConfusion h⟩
 
 abbrev p224W : List (BitVec 64) := p224Comb.combWords p224d
 

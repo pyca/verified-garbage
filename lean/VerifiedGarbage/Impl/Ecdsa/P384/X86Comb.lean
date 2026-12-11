@@ -1,17 +1,17 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86
-public import VerifiedGarbage.Impl.P384.CombTable7
+public import VerifiedGarbage.Impl.P384.HCombTable
 
-/-! # P-384's seven-bit fixed-base comb on 32-bit x86 -/
+/-! # P-384's fixed-base comb on 32-bit x86: Hamburg's signed comb of seven teeth -/
 
 @[expose] public section
 
 namespace VG.Impl.Ecdsa.X86
 open VG.X86
 
-/-- The comb's tables, for the comb by complete additions. -/
-def p384d : CombData := ⟨7, Impl.P384.p384Comb7, Impl.P384.p384Comb7Start, "VG_P384_COMB", false⟩
+/-- The comb's tables, for Hamburg's signed comb (two rounds of 28 combs). -/
+def p384d : CombData := ⟨7, Impl.P384.hcomb, (0, 0), "VG_P384_COMB", false, true⟩
 
 def p384Comb : Cfg := { p384 with comb := some p384d }
 
