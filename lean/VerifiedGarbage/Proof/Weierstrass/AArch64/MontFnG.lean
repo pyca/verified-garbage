@@ -56,7 +56,7 @@ structure RegsG (n : Nat) : Prop where
   snd : (savedG n).Nodup
   spres : ∀ r ∈ savedG n, r ∈ preserved
   pres : ∀ r ∈ preserved, r ∉ savedG n → r ∉ clob n ∧ r ∉ [raG, rbG, roG, .x1, .x2, .x3]
-  keep0 : ∀ r ∈ [Reg.x0, .x19, .x20], r ∉ clob n ∧ r ∉ savedG n ∧ r ∉ [raG, rbG, roG, .x1, .x2, .x3]
+  keep0 : ∀ r ∈ [Reg.x0, .x20], r ∉ clob n ∧ r ∉ savedG n ∧ r ∉ [raG, rbG, roG, .x1, .x2, .x3]
 
 theorem regsG_ok : ∀ n, (n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 8 ∨ n = 9) → RegsG n := by
   intro n hn

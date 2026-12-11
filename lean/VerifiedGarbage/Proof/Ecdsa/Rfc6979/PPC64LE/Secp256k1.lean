@@ -220,7 +220,7 @@ def combSatC : State where
   lr := satState.lr
   sp := satState.sp
   mem := sSatMem2
-  rd := satState.rd ++ [⟨0x100000, 8 * 18944⟩, ⟨0x200000, 8 * (17 * 4)⟩]
+  rd := satState.rd ++ [⟨0x100000, 8 * 9728⟩, ⟨0x200000, 8 * (17 * 4)⟩]
   wr := satState.wr
   syms := sSyms
 
@@ -320,7 +320,7 @@ def secp256k1R (hL : Weierstrass.Law Spec.Secp256k1.curve) : RfcCurve where
 
 /-- `vg_ecdsa_secp256k1_sign`, with the tables of `vs`, meets `TableInstance.signContract`. -/
 theorem secp256k1T_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) (vs : List Proof.HmacTable.PPC64LE.HVar)
-    (hv : OK vs ∧ "VG_SECP256K1_COMB" ∉ Proof.HmacTable.PPC64LE.names vs ∧
+    (hv : OK vs ∧ "VG_SECP256K1_HCOMB" ∉ Proof.HmacTable.PPC64LE.names vs ∧
       "VG_SECP256K1_FRAME_CONSTS" ∉ Proof.HmacTable.PPC64LE.names vs) :
     Verified PPC64LE.target (signCodeT (secp256k1R hL) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.secp256k1 Proof.Ecdsa.PPC64LE.Secp256k1.sK vs) :=

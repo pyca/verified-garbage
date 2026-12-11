@@ -15,10 +15,10 @@ vg_p521_prod_mod_p:
 	mov v18.d[0], x25
 	mov v18.d[1], x26
 	mov v19.d[0], x27
-	mov v19.d[1], x28
+	mov v19.d[1], x19
 	mov v20.d[0], x30
 	add x30, x0, x1
-	add x28, x0, x2
+	add x19, x0, x2
 	add x3, x0, x3
 	add x27, x3, #0
 	ldr x3, [x27, #0]
@@ -30,7 +30,7 @@ vg_p521_prod_mod_p:
 	ldr x24, [x27, #48]
 	ldr x25, [x27, #56]
 	movz x7, #0, lsl #0
-	ldr x1, [x28, #0]
+	ldr x1, [x19, #0]
 	mul x8, x1, x3
 	mul x9, x1, x4
 	mul x10, x1, x5
@@ -60,7 +60,7 @@ vg_p521_prod_mod_p:
 	ldr x2, [x27, #64]
 	umulh x2, x1, x2
 	adc x22, x2, x7
-	ldr x1, [x28, #8]
+	ldr x1, [x19, #8]
 	mul x2, x1, x3
 	adds x9, x9, x2
 	mul x2, x1, x4
@@ -106,7 +106,7 @@ vg_p521_prod_mod_p:
 	adds x21, x21, x2
 	adcs x22, x22, x8
 	adc x23, x23, x9
-	ldr x1, [x28, #16]
+	ldr x1, [x19, #16]
 	mul x2, x1, x3
 	adds x10, x10, x2
 	mul x2, x1, x4
@@ -146,7 +146,7 @@ vg_p521_prod_mod_p:
 	umulh x2, x1, x25
 	adcs x23, x23, x2
 	adc x8, x8, x7
-	ldr x1, [x28, #24]
+	ldr x1, [x19, #24]
 	mul x2, x1, x3
 	adds x11, x11, x2
 	mul x2, x1, x4
@@ -192,7 +192,7 @@ vg_p521_prod_mod_p:
 	adds x23, x23, x2
 	adcs x8, x8, x10
 	adc x9, x9, x11
-	ldr x1, [x28, #32]
+	ldr x1, [x19, #32]
 	mul x2, x1, x3
 	adds x12, x12, x2
 	mul x2, x1, x4
@@ -232,7 +232,7 @@ vg_p521_prod_mod_p:
 	umulh x2, x1, x25
 	adcs x9, x9, x2
 	adc x10, x10, x7
-	ldr x1, [x28, #40]
+	ldr x1, [x19, #40]
 	mul x2, x1, x3
 	adds x13, x13, x2
 	mul x2, x1, x4
@@ -278,7 +278,7 @@ vg_p521_prod_mod_p:
 	adds x9, x9, x2
 	adcs x10, x10, x12
 	adc x11, x11, x13
-	ldr x1, [x28, #48]
+	ldr x1, [x19, #48]
 	mul x2, x1, x3
 	adds x14, x14, x2
 	mul x2, x1, x4
@@ -318,7 +318,7 @@ vg_p521_prod_mod_p:
 	umulh x2, x1, x25
 	adcs x11, x11, x2
 	adc x12, x12, x7
-	ldr x1, [x28, #56]
+	ldr x1, [x19, #56]
 	mul x2, x1, x3
 	adds x15, x15, x2
 	mul x2, x1, x4
@@ -364,7 +364,7 @@ vg_p521_prod_mod_p:
 	adds x11, x11, x2
 	adcs x12, x12, x14
 	adc x13, x13, x15
-	ldr x1, [x28, #64]
+	ldr x1, [x19, #64]
 	mul x2, x1, x3
 	adds x21, x21, x2
 	mul x2, x1, x4
@@ -432,7 +432,7 @@ vg_p521_prod_mod_p:
 	umov x25, v18.d[0]
 	umov x26, v18.d[1]
 	umov x27, v19.d[0]
-	umov x28, v19.d[1]
+	umov x19, v19.d[1]
 	umov x30, v20.d[0]
 	ret
 	.p2align 6

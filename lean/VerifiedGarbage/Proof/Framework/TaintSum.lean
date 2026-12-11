@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.Taint
+public meta import Lean.Meta.Reduce
 
 /-!
 # Summaries of called functions, for the constant-time analysis
@@ -764,6 +765,16 @@ namespace TaintSum
 
 open Lean Meta Elab Tactic
 
+/-- The summaries `ls`, each followed by its `base` (`taint_summary … passing`), if it has one: the
+summary from more public on entry first, so that it is the one that applies where its `pre` holds. -/
+meta def expandNames (ls : Array Name) : MetaM (Array Name) := do
+  let env ← getEnv
+  let mut out := #[]
+  for l in ls do
+    out := out.push l
+    if env.contains (l ++ `base) then out := out.push (l ++ `base)
+  return out
+
 /-- The summaries `ls` (theorems `Taint.SumOk A s`): the list of their `s`, and a
 proof that they hold (`Taint.AllOk A`). -/
 meta def summaries (M A : Expr) (ls : Array Name) : MetaM (Expr × Expr) := do
@@ -924,15 +935,30 @@ elab "taint_decide_sum " "[" ls:ident,* "]" : tactic => withMainContext do
     | throwError "taint_decide_sum: the goal is not `∃ h, (Taint.check A τ c h).isSome = true`"
   let args := chk.getAppArgs
   let (M, A, τ, c) := (args[0]!, args[1]!, args[2]!, args[3]!)
-  let names ← ls.getElems.mapM fun l => realizeGlobalConstNoOverloadWithInfo l
+  let names ← expandNames (← ls.getElems.mapM fun l => realizeGlobalConstNoOverloadWithInfo l)
   let (S, hS) ← summaries M A names
   let fr ← synthInstance (mkApp2 (mkConst ``Taint.Frame) M A)
   let (_, hint) ← hintChecked "taint_decide_sum" names M A fr S τ c
   proveWith M A S hS c ``Taint.exists_check_of_checkSum #[τ] hint
 
 open Lean Meta Elab Term Tactic TaintSum in
-/-- The theorem `N : Taint.SumOk A (c, τ, post)` of `taint_summary`. -/
-meta def TaintSum.summaryCmd (id : Ident) (a τ c : Term) (f : Option Term) (ls : Array Ident) :
+/-- The theorem `N : Taint.SumOk A (c, τ, post)` of `taint_summary`, from the taint `τ` on entry. -/
+meta def TaintSum.summaryOne (name : Name) (M A fr τ c F : Expr) (names : Array Name) : TermElabM Unit := do
+  let (S, hS) ← summaries M A names
+  -- The analysis, in compiled code, once: its result and its hint.
+  let (post, hint) ← hintChecked "taint_summary" names M A fr S τ c
+  let s ← mkAppM ``Prod.mk #[c, ← mkAppM ``Prod.mk #[τ, ← mkAppM ``Prod.mk #[post, F]]]
+  let ty := mkApp4 (mkConst ``Taint.SumOk) M A fr s
+  let mv ← mkFreshExprSyntheticOpaqueMVar ty
+  let gs ← Tactic.run mv.mvarId! (proveWith M A S hS c ``Taint.sumOk_of_checkSum #[τ, post, F] hint)
+  unless gs.isEmpty do throwError "taint_summary: goals remain"
+  let v ← instantiateMVars mv
+  addDecl <| .thmDecl { name, levelParams := [], type := ty, value := v }
+
+open Lean Meta Elab Term Tactic TaintSum in
+/-- The theorems of `taint_summary`: `N`, and with `passing P`, `N` from `τ` joined with `P` and `N.base`
+from `τ`. -/
+meta def TaintSum.summaryCmd (id : Ident) (a τ c : Term) (f p : Option Term) (ls : Array Ident) :
     TermElabM Unit := do
   let A ← instantiateMVars (← elabTerm a none)
   let aTy ← whnf (← inferType A)
@@ -945,36 +971,47 @@ meta def TaintSum.summaryCmd (id : Ident) (a τ c : Term) (f : Option Term) (ls 
   let F ← match f with
     | some f => elabTermEnsuringType f T
     | none => pure (mkApp3 (mkConst ``Taint.Frame.bot) M A fr)
+  let P ← match p with
+    | some p => some <$> elabTermEnsuringType p T
+    | none => pure none
   synthesizeSyntheticMVarsNoPostponing
   let τ ← instantiateMVars τ
   let c ← instantiateMVars c
   let F ← instantiateMVars F
-  if τ.hasMVar || c.hasMVar || F.hasMVar then
+  let P ← P.mapM instantiateMVars
+  if τ.hasMVar || c.hasMVar || F.hasMVar || P.any (·.hasMVar) then
     throwError "taint_summary: the taints and the code must be closed"
-  let names ← ls.mapM fun l => realizeGlobalConstNoOverloadWithInfo l
-  let (S, hS) ← summaries M A names
-  -- The analysis, in compiled code, once: its result and its hint.
-  let (post, hint) ← hintChecked "taint_summary" names M A fr S τ c
-  let s ← mkAppM ``Prod.mk #[c, ← mkAppM ``Prod.mk #[τ, ← mkAppM ``Prod.mk #[post, F]]]
-  let ty := mkApp4 (mkConst ``Taint.SumOk) M A fr s
-  let mv ← mkFreshExprSyntheticOpaqueMVar ty
-  let gs ← Tactic.run mv.mvarId! (proveWith M A S hS c ``Taint.sumOk_of_checkSum #[τ, post, F] hint)
-  unless gs.isEmpty do throwError "taint_summary: goals remain"
-  let v ← instantiateMVars mv
-  addDecl <| .thmDecl
-    { name := (← getCurrNamespace) ++ id.getId, levelParams := [], type := ty, value := v }
+  let names ← expandNames (← ls.mapM fun l => realizeGlobalConstNoOverloadWithInfo l)
+  let name := (← getCurrNamespace) ++ id.getId
+  match P with
+  | none => summaryOne name M A fr τ c F names
+  | some P =>
+    -- The join as a value (the analysis evaluates the taint on entry in compiled code).
+    let τP ← withTransparency .all <| Meta.reduce (mkApp5 (mkConst ``Taint.Frame.join) M A fr τ P)
+    if τP.hasFVar || τP.hasMVar then throwError "taint_summary: cannot evaluate the join of {τ} and {P}"
+    summaryOne name M A fr τP c F names
+    summaryOne (name ++ `base) M A fr τ c F names
 
-/-- `taint_summary N : A τ code keeping F using l₁ …` proves the summary
+/-- `taint_summary N : A τ code keeping F passing P using l₁ …` proves the summary
 `N : Taint.SumOk A (code, τ, post, F)`, with `post` what the analysis of
 `code` from `τ` ends with, and `F` what `code` does not write (`Frame.keeps`,
 by default nothing), by evaluation (`lit_decide`), with the summaries `lᵢ` in
-place of the calls they apply to (as `taint_decide_sum`). -/
+place of the calls they apply to (as `taint_decide_sum`).
+
+With `passing P`, what is public of `P` on entry is public on return, though
+`code` may write it: a function that saves a register its callers keep
+public and restores it (in a lane, or on the stack), which a frame (`keeping`)
+cannot say, since the function writes it. `N` is then the summary from `τ`
+joined with `P`, and `N.base` the one from `τ`; a list of summaries that
+names `N` (`using`, `taint_decide_sum`) has both, `N` first, so that where `P`
+is public, `N` applies, and elsewhere `N.base`. Each is proven by evaluation,
+as any summary: nothing about `P` is trusted. -/
 syntax "taint_summary " ident " : " term:max term:max term:max (" keeping " term:max)?
-  (" using " ident+)? : command
+  (" passing " term:max)? (" using " ident+)? : command
 
 open Lean Elab Command in
 elab_rules : command
-  | `(taint_summary $id : $a $τ $c $[keeping $f]? $[using $ls*]?) =>
-    liftTermElabM (TaintSum.summaryCmd id a τ c f (ls.getD #[]))
+  | `(taint_summary $id : $a $τ $c $[keeping $f]? $[passing $p]? $[using $ls*]?) =>
+    liftTermElabM (TaintSum.summaryCmd id a τ c f p (ls.getD #[]))
 
 end VG

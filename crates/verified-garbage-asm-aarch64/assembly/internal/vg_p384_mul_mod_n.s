@@ -10,8 +10,8 @@ vg_p384_mul_mod_n:
 	add w3, w3, #0
 	mov v16.d[0], x26
 	mov v16.d[1], x27
-	mov v17.d[0], x28
-	add x28, x0, x1
+	mov v17.d[0], x19
+	add x19, x0, x1
 	add x26, x0, x2
 	add x27, x0, x3
 	movz x1, #10611, lsl #0
@@ -501,14 +501,14 @@ vg_p384_mul_mod_n:
 	csel x9, x5, x9, hs
 	csel x10, x6, x10, hs
 	csel x11, x16, x11, hs
-	str x14, [x28, #0]
-	str x15, [x28, #8]
-	str x8, [x28, #16]
-	str x9, [x28, #24]
-	str x10, [x28, #32]
-	str x11, [x28, #40]
+	str x14, [x19, #0]
+	str x15, [x19, #8]
+	str x8, [x19, #16]
+	str x9, [x19, #24]
+	str x10, [x19, #32]
+	str x11, [x19, #40]
 	umov x26, v16.d[0]
 	umov x27, v16.d[1]
-	umov x28, v17.d[0]
+	umov x19, v17.d[0]
 	ret
 	.p2align 6

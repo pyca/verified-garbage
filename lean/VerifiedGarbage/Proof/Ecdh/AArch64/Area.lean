@@ -23,18 +23,19 @@ open VG.Impl.Fe58.AArch64.Area (near enter leave)
 /-- The registers that the code on the area changes. -/
 def nearR : List Reg := tR.filter fun r => ![Reg.x20, .x26, .x27, .x28].contains r
 
-/-- The code on the area `A`, entered with registers `v`, which it keeps in words `w` to `w + 2`. -/
+/-- The code on the area `A`, entered with registers `v`, which it keeps in words `w` and `w + 1`, but `x28`, which no
+code writes. -/
 structure SvA (A : Area) (w : Nat) (v : Reg → BitVec 64) (m : M) : Prop where
   x0 : m.g .x0 = A.base
   l1 : m.ln 1 = v .x20
   w26 : m.w w = v .x26
   w27 : m.w (w + 1) = v .x27
-  w28 : m.w (w + 2) = v .x28
+  g28 : m.g .x28 = v .x28
 
 theorem SvA.kvW {V : List VReg} {A : Area} {w : Nat} {W : Nat → Prop} {v : Reg → BitVec 64} {m m' : M} (h : SvA A w v m)
     (hB : ∀ j, W j → j < w ∨ w + 3 ≤ j) (l : m'.ln 1 = m.ln 1) (k : Kv tR V W m m') : SvA A w v m' :=
   ⟨(k.g _ (by decide)).trans h.x0, l.trans h.l1, (k.w _ fun c => by have := hB _ c; omega).trans h.w26,
-    (k.w _ fun c => by have := hB _ c; omega).trans h.w27, (k.w _ fun c => by have := hB _ c; omega).trans h.w28⟩
+    (k.w _ fun c => by have := hB _ c; omega).trans h.w27, (k.g _ (by decide)).trans h.g28⟩
 
 theorem SvA.kv {V : List VReg} {A : Area} {w B : Nat} {v : Reg → BitVec 64} {m m' : M} (h : SvA A w v m) (hB : B ≤ w) (l : m'.ln 1 = m.ln 1)
     (k : Kv tR V (fun j => j < B) m m') : SvA A w v m' :=
@@ -57,16 +58,16 @@ theorem enterA_ok (A : Area) (w : Nat) (hw : w + 2 < A.n) {m : M} (h0 : m.g .x0 
   have hx : m.g .x0 + 2048#64 + 2048#64 = A.base := by rw [← h0, BitVec.add_assoc]; rfl
   let m1 := (m.set .x0 (m.g .x0 + 2048#64)).set .x0 (m.g .x0 + 2048#64 + 2048#64)
   have x1 : m1.g .x0 = A.base := hx
-  let m2 := ((m1.put w (m.g .x26)).put (w + 1) (m.g .x27)).put (w + 2) (m.g .x28)
-  refine T.cons (m' := m.set .x0 (m.g .x0 + 2048#64)) rfl (T.cons (m' := m1) rfl (T.cons (m' := m1.put w (m.g .x26)) ?_ (T.cons (m' := (m1.put w (m.g .x26)).put (w + 1) (m.g .x27)) ?_ (T.cons (m' := m2) ?_ (T.cons (ins_ex (by decide)) (T.nil ?_))))))
+  let m2 := (m1.put w (m.g .x26)).put (w + 1) (m.g .x27)
+  refine T.cons (m' := m.set .x0 (m.g .x0 + 2048#64)) rfl (T.cons (m' := m1) rfl (T.cons (m' := m1.put w (m.g .x26)) ?_ (T.cons (m' := m2) ?_ (T.cons (ins_ex (by decide)) (T.nil ?_)))))
   · simp only [VG.Proof.Fe58.AArch64.ex, ix0A x1 w rfl (by omega)]; rfl
   · simp only [VG.Proof.Fe58.AArch64.ex, ix0A (m := m1.put w _) (o := 8 * w + 8) x1 (w + 1) (by omega) (by omega)]; rfl
-  · simp only [VG.Proof.Fe58.AArch64.ex, ix0A (m := (m1.put w _).put (w + 1) _) (o := 8 * w + 16) x1 (w + 2) (by omega) (by omega)]; rfl
   have l3 : (m2.setV .v30 (setLane (m2.v .v30) 64 1 (m2.g .x20))).ln 1 = m.g .x20 := (ln_set _ (by decide) (by decide) _).trans rfl
-  have w3 (i : Nat) : (m2.setV .v30 (setLane (m2.v .v30) 64 1 (m2.g .x20))).w i = if i = w + 2 then m.g .x28 else if i = w + 1 then m.g .x27 else if i = w then m.g .x26 else m.w i := rfl
-  exact ⟨⟨hx, l3, by rw [w3, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl], by rw [w3, ite_eq_right (by omega), ite_eq_left rfl], by rw [w3, ite_eq_left rfl]⟩,
-    fun i hi => by rw [w3, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)], fun r hr => (ite_eq_right hr).trans (ite_eq_right hr), rfl,
-    fun r hr => ite_eq_right hr⟩
+  have w3 (i : Nat) : (m2.setV .v30 (setLane (m2.v .v30) 64 1 (m2.g .x20))).w i = if i = w + 1 then m.g .x27 else if i = w then m.g .x26 else m.w i := rfl
+  have g3 : ∀ r, r ≠ .x0 → (m2.setV .v30 (setLane (m2.v .v30) 64 1 (m2.g .x20))).g r = m.g r :=
+    fun r hr => (ite_eq_right hr).trans (ite_eq_right hr)
+  exact ⟨⟨hx, l3, by rw [w3, ite_eq_right (by omega), ite_eq_left rfl], by rw [w3, ite_eq_left rfl], g3 .x28 (by decide)⟩,
+    fun i hi => by rw [w3, ite_eq_right (by omega), ite_eq_right (by omega)], g3, rfl, fun r hr => ite_eq_right hr⟩
 
 theorem enter_ok {b : Addr} {m : M} (h0 : m.g .x0 + 4096#64 = b) :
     T b (.block enter) m fun m' => Sv b m.g m' ∧ (∀ i < 495, m'.w i = m.w i) ∧ (∀ r, r ≠ .x0 → m'.g r = m.g r) ∧ m'.e = m.e :=
@@ -78,12 +79,10 @@ theorem leaveA_ok (A : Area) (w : Nat) (hw : w + 2 < A.n) {v : Reg → BitVec 64
   let a1 := m.set .x20 (m.ln 1)
   let a2 := a1.set .x26 (m.w w)
   let a3 := a2.set .x27 (m.w (w + 1))
-  let a4 := a3.set .x28 (m.w (w + 2))
-  refine T.cons (m' := a1) rfl (T.cons (m' := a2) ?_ (T.cons (m' := a3) ?_ (T.cons (m' := a4) ?_ (T.cons (m' := a4.set .x0 (A.base - 2048#64)) ?_ (T.cons (m' := (a4.set .x0 (A.base - 2048#64)).set .x0 (A.base - 2048#64 - 2048#64)) rfl (T.nil ⟨?_, fun r hr => ?_, fun r hr => ?_, rfl, rfl⟩))))))
+  refine T.cons (m' := a1) rfl (T.cons (m' := a2) ?_ (T.cons (m' := a3) ?_ (T.cons (m' := a3.set .x0 (A.base - 2048#64)) ?_ (T.cons (m' := (a3.set .x0 (A.base - 2048#64)).set .x0 (A.base - 2048#64 - 2048#64)) rfl (T.nil ⟨?_, fun r hr => ?_, fun r hr => ?_, rfl, rfl⟩)))))
   · simp only [VG.Proof.Fe58.AArch64.ex, ix0A (m := a1) x4 w rfl (by omega)]; rfl
   · simp only [VG.Proof.Fe58.AArch64.ex, ix0A (m := a2) (o := 8 * w + 8) x4 (w + 1) (by omega) (by omega)]; rfl
-  · simp only [VG.Proof.Fe58.AArch64.ex, ix0A (m := a3) (o := 8 * w + 16) x4 (w + 2) (by omega) (by omega)]; rfl
-  · rw [← show a4.g .x0 = A.base from x4]; rfl
+  · rw [← show a3.g .x0 = A.base from x4]; rfl
   · show A.base - 2048#64 - 2048#64 + 4096#64 = A.base
     grind
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -91,9 +90,11 @@ theorem leaveA_ok (A : Area) (w : Nat) (hw : w + 2 < A.n) {v : Reg → BitVec 64
     · exact h.l1
     · exact h.w26
     · exact h.w27
-    · exact h.w28
+    · have : Reg.x28 ≠ .x0 ∧ Reg.x28 ≠ .x20 ∧ Reg.x28 ≠ .x26 ∧ Reg.x28 ≠ .x27 := by decide
+      simp only [M.set, this, ite_false, a3, a2, a1]
+      exact h.g28
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [M.set, hr, ite_false, a4, a3, a2, a1]
+    simp only [M.set, hr, ite_false, a3, a2, a1]
 
 theorem leave_ok {b : Addr} {v : Reg → BitVec 64} {m : M} (h : Sv b v m) :
     T b (.block leave) m fun m' => m'.g .x0 + 4096#64 = b ∧ (∀ r ∈ [Reg.x20, .x26, .x27, .x28], m'.g r = v r) ∧ (∀ r ∉ [Reg.x0, .x20, .x26, .x27, .x28], m'.g r = m.g r) ∧ m'.w = m.w :=

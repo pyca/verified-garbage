@@ -1,9 +1,9 @@
 module
 
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
-import VerifiedGarbage.Proof.Ecdsa.X86_64.CombGeneral
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombGeneral
 import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
-import VerifiedGarbage.Proof.BrainpoolP512r1.Comb7
+public import VerifiedGarbage.Proof.BrainpoolP512r1.HComb
 import VerifiedGarbage.Proof.BrainpoolP512r1.Point
 import VerifiedGarbage.Proof.BrainpoolP512r1.Prime
 import VerifiedGarbage.Proof.Framework.X86_64.Parts
@@ -206,9 +206,12 @@ theorem brainpoolp512r1S_ok (hI : InvSounds) : BaseCfgOk brainpoolp512r1S where
   comb_am3 := fun _ h => by cases h
   even _ := by decide
 
-/-- The comb's digits of 7 bits, 74 of them, cover the scalar's 512 bits. -/
-theorem brainpoolp512r1S_comb : CombOk brainpoolp512r1S brainpoolp512r1Comb :=
-  ⟨by decide, by decide, by decide, by decide +kernel, by decide⟩
+/-- The signed comb: 37 combs of 7 teeth in 2 rounds, `N = 518` bits, its tables
+checked by `Proof.BrainpoolP512r1.hcombOk`. -/
+theorem brainpoolp512r1S_hcomb (hL : Law Spec.BrainpoolP512r1.curve) :
+    HCombOk brainpoolp512r1S brainpoolp512r1Comb 2 (ptN Spec.BrainpoolP512r1.curve Proof.BrainpoolP512r1.hcombP) :=
+  ⟨Proof.BrainpoolP512r1.hcombOk hL, by decide, by decide, by decide, by decide, by decide, by decide, by decide +kernel,
+    by decide⟩
 
 theorem pre_of {s : State} (h : signX86_64.pre s) : Pre brainpoolp512r1S s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit⟩ := h
@@ -218,21 +221,21 @@ theorem pre_of {s : State} (h : signX86_64.pre s) : Pre brainpoolp512r1S s := by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
     rcases hw with h | h <;> simp [h])
 
-/-- `InlineOkN`, calls nested two deep (`vg_brainpoolp512r1_comb_g` calls
+/-- `InlineOkN`, calls nested two deep (`vg_brainpoolp512r1_add_complete` calls
 `vg_brainpoolp512r1_mul_p`), checked once for every theorem that needs it. -/
 theorem sign_inlineOk : signBrainpoolP512r1.InlineOkN 2 = true := by lit_decide
 
 /-- The signature inlined at every depth is `signGW` with the comb inline,
 the code the proofs run. -/
-private theorem sign_inlineAll : (brainpoolp512r1SF.signGW brainpoolp512r1CombG).joinCalls.inlineAll =
-    (brainpoolp512r1S.signGW (brainpoolp512r1S.gMulG brainpoolp512r1Comb)).inline := by kernel_rfl
+private theorem sign_inlineAll : signBrainpoolP512r1.joinCalls.inlineAll =
+    (brainpoolp512r1S.signGW (.seq (brainpoolp512r1S.hPrep brainpoolp512r1Comb 2 (brainpoolp512r1S.sl K)) (brainpoolp512r1S.gMulG brainpoolp512r1Comb 2))).inline := by kernel_rfl
 
 theorem sign_x86 (hL : Law Spec.BrainpoolP512r1.curve)
     (hI : InvSounds) (s : State)
     (hs : signX86_64.pre s) :
     ∃ t s', Exec isa signBrainpoolP512r1.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := signG_ok (brainpoolp512r1S_ok hI) hL brainpoolp512r1S_comb
-    (Proof.BrainpoolP512r1.combOk7 hL) rfl (pre_of hs) (by decide)
+  obtain ⟨t, s', he, hsv, hpost⟩ := signG_ok (brainpoolp512r1S_ok hI) hL (brainpoolp512r1S_hcomb hL) rfl
+    (pre_of hs) (by decide)
   replace he := SameRuns.of_joinCalls sign_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signBrainpoolP512r1.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=

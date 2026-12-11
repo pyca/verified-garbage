@@ -27,7 +27,7 @@ formulas copied here:
 * the additions (`winAddN_ok`, `sumStepN_ok`, `buildStepA_ok`) end in
   `Law.add` in place of `Law.add3`; they are calls of the comb's code, with
   `3 b R mod p` put in `neg` (`EntryPostR.setNeg`, as the comb's
-  `generalStep_ok`) and, for the table's, `P` copied to `R`;
+  `stepH_ok`) and, for the table's, `P` copied to `R`;
 * the doublings (`jacA_ok`) in `InvJ.dblA'`, whose `a` is the slot `S.a`,
   which the loop's environment holds (`WinStR.ro_tmvA`).
 

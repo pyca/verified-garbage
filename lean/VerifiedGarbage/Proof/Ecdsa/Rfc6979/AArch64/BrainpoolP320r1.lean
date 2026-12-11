@@ -67,7 +67,7 @@ def brainpoolp320r1 (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI : Weie
 
 /-- `vg_ecdsa_brainpoolp320r1_sign`, with the tables of `vs`. -/
 theorem brainpoolp320r1T_verified (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI : Weierstrass.AArch64.InvSounds) (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)
-    (h : OK vs ∧ "VG_BRAINPOOLP320R1_COMB7" ∉ Proof.HmacTable.AArch64.names vs) :
+    (h : OK vs ∧ "VG_BRAINPOOLP320R1_HCOMB" ∉ Proof.HmacTable.AArch64.names vs) :
     Verified AArch64.target (signCodeT (brainpoolp320r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1 Impl.Ecdsa.AArch64.BrainpoolP320r1.combCfg.combConsts vs) := by
   have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1) h.1 Proof.Ecdsa.AArch64.BrainpoolP320r1.Comb.satMem h.2

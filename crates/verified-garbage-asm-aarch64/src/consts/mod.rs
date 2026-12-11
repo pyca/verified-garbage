@@ -23,24 +23,24 @@ mod vg_blowfish_init;
 pub use vg_blowfish_init::VG_BLOWFISH_INIT;
 
 #[rustfmt::skip]
-mod vg_brainpoolp224r1_comb7;
-pub use vg_brainpoolp224r1_comb7::VG_BRAINPOOLP224R1_COMB7;
+mod vg_brainpoolp224r1_hcomb;
+pub use vg_brainpoolp224r1_hcomb::VG_BRAINPOOLP224R1_HCOMB;
 
 #[rustfmt::skip]
-mod vg_brainpoolp256r1_comb7;
-pub use vg_brainpoolp256r1_comb7::VG_BRAINPOOLP256R1_COMB7;
+mod vg_brainpoolp256r1_hcomb;
+pub use vg_brainpoolp256r1_hcomb::VG_BRAINPOOLP256R1_HCOMB;
 
 #[rustfmt::skip]
-mod vg_brainpoolp320r1_comb7;
-pub use vg_brainpoolp320r1_comb7::VG_BRAINPOOLP320R1_COMB7;
+mod vg_brainpoolp320r1_hcomb;
+pub use vg_brainpoolp320r1_hcomb::VG_BRAINPOOLP320R1_HCOMB;
 
 #[rustfmt::skip]
-mod vg_brainpoolp384r1_comb7;
-pub use vg_brainpoolp384r1_comb7::VG_BRAINPOOLP384R1_COMB7;
+mod vg_brainpoolp384r1_hcomb;
+pub use vg_brainpoolp384r1_hcomb::VG_BRAINPOOLP384R1_HCOMB;
 
 #[rustfmt::skip]
-mod vg_brainpoolp512r1_comb7;
-pub use vg_brainpoolp512r1_comb7::VG_BRAINPOOLP512R1_COMB7;
+mod vg_brainpoolp512r1_hcomb;
+pub use vg_brainpoolp512r1_hcomb::VG_BRAINPOOLP512R1_HCOMB;
 
 #[rustfmt::skip]
 mod vg_cast5_planes;

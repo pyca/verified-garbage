@@ -782,7 +782,7 @@ elab "taint_decide_ops " "[" ls:ident,* "]" : tactic => withMainContext do
   unless ty.isAppOfArity ``Taint.Sem 4 do throwError "taint_decide_ops: the goal is not `Taint.Sem A τ c`"
   let args := ty.getAppArgs
   let (M, A, τ, c) := (args[0]!, args[1]!, args[2]!, args[3]!)
-  let names ← ls.getElems.mapM fun l => realizeGlobalConstNoOverloadWithInfo l
+  let names ← TaintSum.expandNames (← ls.getElems.mapM fun l => realizeGlobalConstNoOverloadWithInfo l)
   let (S, hS, okAll) ← ops M A names
   let (_, hint) ← hintOf "taint_decide_ops" M A S τ c
   let hS ← if okAll then mkAppOptM ``Taint.AllOk'.sound #[M, A, none, S, hS] else pure hS
@@ -832,7 +832,7 @@ meta def TaintOps.summaryCmd (id : Ident) (a τ c : Term) (f : Option Term) (ls 
   let F ← instantiateMVars F
   if τ.hasMVar || c.hasMVar || F.hasMVar then
     throwError "taint_summary_ops: the taints and the code must be closed"
-  let names ← ls.mapM fun l => realizeGlobalConstNoOverloadWithInfo l
+  let names ← TaintSum.expandNames (← ls.mapM fun l => realizeGlobalConstNoOverloadWithInfo l)
   let (S, hS, okAll) ← ops M A names
   unless okAll do throwError "taint_summary_ops: every operation must be a `Taint.OpOk`"
   let (post, hint) ← hintOf "taint_summary_ops" M A S τ c

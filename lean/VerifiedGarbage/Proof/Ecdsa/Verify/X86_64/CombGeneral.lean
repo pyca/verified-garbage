@@ -23,13 +23,13 @@ public import VerifiedGarbage.Proof.Ecdh.X86_64.Window
 /-!
 # ECDSA verification on x86-64 with a comb for any `a`
 
-`Cfg.verifyG d` (`Impl/Ecdsa/Verify/X86_64/CombGeneral.lean`) is `Cfg.verify`
-with `[u]G` by the signature's comb for any `a` (`Cfg.gMulG d`), so its proof
-is `verify_ok`'s (`Proof/Ecdsa/Verify/X86_64/Main.lean`) with the points'
-(`pointsG_ok`), which is `pointsL_ok`'s (`Proof/Ecdsa/Verify/X86_64/Final.lean`)
-with `[u]G` by `gMulG_ok'` (`Proof/Ecdsa/X86_64/CombGeneral.lean`) from the
-tables of `d`, which the configuration declares as its `gtab`
-(`tbl_of_held_mem`).
+`Cfg.verifyG d s` (`Impl/Ecdsa/Verify/X86_64/CombGeneral.lean`) is
+`Cfg.verify` with `[u]G` by the signature's signed comb for any `a`
+(`Cfg.hPrep` of `U`, then `Cfg.gMulG d s`), so its proof is `verify_ok`'s
+(`Proof/Ecdsa/Verify/X86_64/Main.lean`) with the points' (`pointsG_ok`),
+which is `pointsL_ok`'s (`Proof/Ecdsa/Verify/X86_64/Final.lean`) with `[u]G`
+by `gMulH_ok'` (`Proof/Ecdsa/X86_64/CombGeneral.lean`) from the tables of
+`d`, which the configuration declares as its `gtab` (`tbl_of_held_mem`).
 -/
 
 @[expose] public section
@@ -253,9 +253,22 @@ theorem mulVA_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9 : c.n ≤ 9) {base : Addr
     WP isa (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.mulVA c).inline rest) s R :=
   winMulA_ok hc h9 hC hs F hP hpx hpy hrep (ks := V) (by decide) hv8 h hnc
 
-/-- `[u]G + [v]Q`, into `R`, `[u]G` by the comb of `d` (`gMulG_ok'`): `pointsL_ok`'s proof. -/
-theorem pointsG_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {d : CombData} (hd : CombOk c d)
-    (hW : CombOkW c.C d.w (c.combJ d.w) d.tbl d.start) (hcd : c.gtab = some d) {s₀ : State} {base : Addr}
+/-- What `[u]G` by the signed comb writes is apart from the other slots. -/
+theorem apart_hW {i : Nat} (hi : i < 45)
+    (hl : i ∉ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM]) :
+    ∀ w ∈ hW c, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
+  obtain hT : i ≠ TMP := fun h => hl (by rw [h]; decide)
+  intro w hw
+  rcases List.mem_append.mp hw with hw | hw
+  · exact apart_slW hl w hw
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl
+    · exact Or.inl (sl_below_bits c hi 0 0 (.inl hT))
+    · exact Or.inl (sl_lt c (show i < WK by unfold WK; omega_arith) (.inl hT))
+
+/-- `[u]G + [v]Q`, into `R`, `[u]G` by the signed comb of `d` (`gMulH_ok'`): `pointsL_ok`'s proof. -/
+theorem pointsG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {G' : Point c.C}
+    (hd : HCombOk c d st G') (hcd : c.gtab = some d) {s₀ : State} {base : Addr}
     {g : Reg → BitVec 64} {s : State} (hM : Mid c s₀ base g s) (htb : TblsHeld c s₀ s₀.wr)
     (hsc : (⟨base, size⟩ : Region) ∈ s₀.wr)
     (hrdT : ∀ r ∈ Abi.constRegions (fun n => s₀.syms n) c.combConsts, r ∈ s₀.rd)
@@ -264,44 +277,28 @@ theorem pointsG_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {d : Comb
       (tmv c.C c.n base s (c.sl ONEP)) P) {rest : Prog isa} {Q : State → Prop} (hnc : Mont.callOf c.MH = none)
     (hncP : Mont.callOf c.MP' = none)
     (h : ∀ s', Pts c s₀ base g (sv c base s U) (sv c base s V) P s' → WP isa rest s' Q) :
-    WP isa (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.pointsGW c (c.gMulG d)).inline rest) s Q := by
+    WP isa (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.pointsGW c (.seq (c.hPrep d st (c.sl U)) (c.gMulG d st))).inline
+      rest) s Q := by
   have h0 := hc.n0
   have h7 := hc.n10
+  have h9n : c.n ≤ 9 := by have := hd.n8; omega_arith
   have hn := hM.scr.nowrap
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   have F := hM.fixed
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
-  obtain tb : ∀ {i}, i < 45 → ∀ w ∈ [(bitsAt c.n 0, 64 * c.n)], c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i :=
-    fun hi w hw => by
-      rw [List.mem_singleton.mp hw]; exact sl_apart_bits c hi (.inr (.inl (by decide))) _ (by omega_arith)
   unfold Impl.Ecdsa.Verify.X86_64.Cfg.pointsGW
   refine WP.seq ?_
-  -- The table of `u`.
-  refine WP.seq (WP.mono_syms (bits_ok hM.scr h0 (by omega_arith) (sl_le c h7 (i := U) (by decide))
-    (bitsAt_le c h7 (j := 0) (by decide)) (Or.inl (by have := sl_below_bits c (i := U) (by decide) 0 0; omega_arith)))
-    fun s₁ ⟨b₁, k₁, O₁⟩ sy₁ => ?_)
-  obtain hs₁ := hM.scr.of_keepRegs k₁ (by decide)
-  have U₁ : Unch base [(bitsAt c.n 0, 64 * c.n)] s.mem s₁.mem := O₁.unch
-  obtain F₁ := F.unch h7 hn (fixedOk_tbl 0) U₁
-  obtain v₁ : ∀ {i}, i < 45 → sv c base s₁ i = sv c base s i := fun hi => sv_unch U₁ h7 hn hi (tb hi)
   -- `[u]G`.
-  obtain hTb : TblMem s₁ (s₁.syms d.tsym) (c.combWords d) ∧
+  obtain hTb : TblMem s (s.syms d.tsym) (c.combWords d) ∧
       ∀ i < (c.combWords d).length, ∀ b < 8,
-        size ≤ ofs base (s₁.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
-    rw [sy₁, hM.syms]
-    refine tbl_of_held_mem (gtab_mem_consts hcd) htb hsc (fun r hr => by rw [k₁.rd, hM.rd]; exact hrdT r hr) ?_
-    obtain hb0 := bitsAt_le c h7 (j := 0) (by decide)
-    exact Unch.cover (hM.unch.trans U₁) fun w hw => by
-      simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw
-      rcases hw with rfl | rfl
-      · exact ⟨_, List.mem_singleton_self _, Nat.le_refl _, Nat.le_refl _⟩
-      · exact ⟨_, List.mem_singleton_self _, Nat.zero_le _, by dsimp only; omega_arith⟩
-  refine WP.seq (WP.mono (gMulG_ok' hc hC hd hW hs₁ F₁ (k := sv c base s U)
-    (fun t ht => b₁ t ht) hTb.1 hTb.2 hncP)
+        size ≤ ofs base (s.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
+    rw [hM.syms]
+    exact tbl_of_held_mem (gtab_mem_consts hcd) htb hsc (fun r hr => by rw [hM.rd]; exact hrdT r hr) hM.unch
+  refine WP.seq (WP.mono (gMulH_ok' hc hC hd hM.scr F (src := U) (by decide) (by decide) hTb.1 hTb.2 hncP)
     fun s₂ ⟨K₂, U₂, M₂, L₂, q₂⟩ => ?_)
-  obtain hs₂ := hs₁.of_keepRegs K₂ (rdi_not_powClob _)
-  obtain F₂ := F₁.unch h7 hn fixedOk_gW U₂
+  obtain hs₂ := hM.scr.of_keepRegs K₂ (rdi_not_powClob _)
+  obtain F₂ := F.unch h7 hn fixedOk_hW U₂
   -- `U = [u]G`, `R = O`.
   refine WP.seq (WP.mono (save_ok hc hs₂) fun s₃ ⟨hs₃, k₃, U₃, ux₃, uy₃, uz₃, _, _, _⟩ => ?_)
   obtain F₃ := F₂.unch h7 hn (fixedOk_slW (by decide)) U₃
@@ -309,8 +306,8 @@ theorem pointsG_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {d : Comb
     decide
   obtain sub₃ : ∀ i ∈ saveW, i ∈ ptsW := by decide
   obtain W₃ : ∀ {i}, i < 45 → i ∉ ptsW → sv c base s₃ i = sv c base s i := fun hi hl =>
-    ((sv_unch U₃ h7 hn hi (apart_slW (fun h => hl (sub₃ _ h)))).trans
-      (sv_unch U₂ h7 hn hi (apart_gW hi (fun h => hl (sub₂ _ h))))).trans (v₁ hi)
+    (sv_unch U₃ h7 hn hi (apart_slW (fun h => hl (sub₃ _ h)))).trans
+      (sv_unch U₂ h7 hn hi (apart_hW hi (fun h => hl (sub₂ _ h))))
   -- `[v]P`.
   obtain tv₃ : ∀ {i}, i < 45 → i ∉ ptsW → tmv c.C c.n base s₃ (c.sl i) = tmv c.C c.n base s (c.sl i) :=
     fun hi hl => by
@@ -343,24 +340,22 @@ theorem pointsG_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {d : Comb
   obtain sub₆ : ∀ i ∈ sumCW, i ∈ ptsW := by decide
   obtain v₆ : ∀ {i}, i < 45 → i ∉ ptsW → i ∉ vIA → sv c base s₆ i = sv c base s i := fun hi hl hl' =>
     (sv_unch U₆ h7 hn hi (apart_slW (fun h => hl (sub₆ _ h)))).trans ((v₅ hi hl').trans (W₃ hi hl))
-  obtain UW : Unch base ([(bitsAt c.n 0, 64 * c.n + 8)] ++ (slW c ptsW ++ vWA c)) s.mem s₆.mem := by
+  obtain UW : Unch base ([(bitsAt c.n 0, 64 * c.n + 64)] ++ (slW c ptsW ++ vWA c)) s.mem s₆.mem := by
     obtain sl : ∀ {l : List Nat}, (∀ i ∈ l, i ∈ ptsW) → ∀ w ∈ slW c l,
-        ∃ w' ∈ [(bitsAt c.n 0, 64 * c.n + 8)] ++ (slW c ptsW ++ vWA c), w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 :=
+        ∃ w' ∈ [(bitsAt c.n 0, 64 * c.n + 64)] ++ (slW c ptsW ++ vWA c), w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 :=
       fun hl w hw => ⟨w, List.mem_append_right _ (List.mem_append_left _
         (List.map_subset _ (fun i hi => hl i hi) hw)), Nat.le_refl _, Nat.le_refl _⟩
-    obtain tb0 : ∀ w ∈ [(bitsAt c.n 0, 64 * c.n)],
-        ∃ w' ∈ [(bitsAt c.n 0, 64 * c.n + 8)] ++ (slW c ptsW ++ vWA c), w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 :=
-      fun w hw => by
-        rw [List.mem_singleton.mp hw]
-        exact ⟨_, List.mem_append_left _ (List.mem_singleton_self _), Nat.le_refl _, by dsimp only; omega_arith⟩
-    refine Unch.cover (U₁.trans (U₂.trans (U₃.trans (V₅.unch.trans U₆)))) fun w hw => ?_
+    obtain hWK : c.sl WK = 64 + 8 * c.n * 71 := sl_eq c WK
+    refine Unch.cover (U₂.trans (U₃.trans (V₅.unch.trans U₆))) fun w hw => ?_
     simp only [List.mem_append] at hw
-    rcases hw with hw | (hw | hw) | hw | hw | hw
-    · exact tb0 w hw
+    rcases hw with (hw | hw) | hw | hw | hw
     · exact sl sub₂ w hw
-    · rw [List.mem_singleton.mp hw]
-      exact ⟨_, List.mem_append_left _ (List.mem_singleton_self _), by dsimp only; omega_arith,
-        by dsimp only; omega_arith⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl
+      · exact ⟨_, List.mem_append_left _ (List.mem_singleton_self _), Nat.le_refl _, Nat.le_refl _⟩
+      · exact ⟨_, List.mem_append_right _ (List.mem_append_right _ (List.mem_append_left _
+          (List.mem_cons_self ..))), Nat.le_refl _, by
+            show c.sl WK + 8 * (c.n + 1) ≤ c.winK + 16 * c.n; rw [show c.winK = c.sl WK from rfl]; omega_arith⟩
     · exact sl sub₃ w hw
     · exact ⟨w, List.mem_append_right _ (List.mem_append_right _ (List.mem_append.mpr hw)), Nat.le_refl _,
         Nat.le_refl _⟩
@@ -369,8 +364,8 @@ theorem pointsG_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {d : Comb
       tmv c.C c.n base s₅ (c.sl i) = tmv c.C c.n base s₂ (c.sl j) := fun hi _ e => by
     show toM _ _ (sv c base s₅ _) = toM _ _ (sv c base s₂ _)
     rw [u₅ hi, e]
-  refine ⟨hs₆, by rw [wr₆, V₅.keep.wr, k₃.wr, K₂.wr, k₁.wr, hM.wr],
-    by rw [rd₆, V₅.keep.rd, k₃.rd, K₂.rd, k₁.rd, hM.rd], F₆,
+  refine ⟨hs₆, by rw [wr₆, V₅.keep.wr, k₃.wr, K₂.wr, hM.wr],
+    by rw [rd₆, V₅.keep.rd, k₃.rd, K₂.rd, hM.rd], F₆,
     by rw [v₆ (i := K) (by decide) (by decide) (by decide), hM.k], ?_,
     by rw [v₆ (by decide) (by decide) (by decide)]; exact hM.rm_lt,
     by rw [v₆ (by decide) (by decide) (by decide)]; exact hM.rm, rx₆, rz₆,
@@ -392,18 +387,18 @@ theorem pointsG_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {d : Comb
     simp only [List.mem_append] at hw
     rcases hw with hw | hw | hw | hw
     · rw [List.mem_singleton.mp hw]; exact Nat.le_of_eq (Nat.zero_add _)
-    · rw [List.mem_singleton.mp hw]; have := bitsAt_le_pad c h7 (j := 0) (by decide); dsimp only; omega_arith
+    · rw [List.mem_singleton.mp hw, bitsAt_eq, show size = 8192 from rfl]; dsimp only; omega_arith
     · exact slW_le84 h7 (by decide) w hw
     · exact vWA_le h9n w hw
 
-/-- `verifyG d` inlined, as `verify_inline`. -/
-theorem verifyG_inline (c : Cfg) (d : CombData) : (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW c (c.gMulG d)).inline =
+/-- `verifyGW gm` inlined, as `verify_inline`. -/
+theorem verifyG_inline (c : Cfg) (gm : Prog isa) : (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW c gm).inline =
     .seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.args c)) (.seq (.seq (.block (c.setupWith (some D)))
       (.seq (c.kBitsIf true) (.block [])))
       (.seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.loadS c)) (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c))
       (.seq (Impl.Ecdh.X86_64.Cfg.check c).inline (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.scalars c).inline
       (.seq c.nPow.inline (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.uv c).inline
-      (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.pointsGW c (c.gMulG d)).inline
+      (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.pointsGW c gm).inline
         (Impl.Ecdsa.Verify.X86_64.Cfg.tail c).inline)))))))) := by
   show Code.seq _ (Code.seq _ (Code.seq _ (Code.seq _ (Code.seq (Impl.Ecdh.X86_64.Cfg.check c).inline
     (Code.seq (Impl.Ecdsa.Verify.X86_64.Cfg.scalars c).inline (Code.seq c.nPow.inline
@@ -412,10 +407,10 @@ theorem verifyG_inline (c : Cfg) (d : CombData) : (Impl.Ecdsa.Verify.X86_64.Cfg.
 
 /-- `verifyG d` returns whether the specification's verification holds, and
 restores the callee-saved registers: `verify_ok`'s proof, with `pointsG_ok`. -/
-theorem verifyG_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {d : CombData} (hd : CombOk c d)
-    (hW : CombOkW c.C d.w (c.combJ d.w) d.tbl d.start) (hcd : c.gtab = some d) {s₀ : State}
+theorem verifyG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {G' : Point c.C}
+    (hd : HCombOk c d st G') (hcd : c.gtab = some d) {s₀ : State}
     (hp : VPre c s₀) (hnc : Mont.callOf c.MH = none) (hncP : Mont.callOf c.MP' = none) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW c (c.gMulG d)).inline s₀ fun s' =>
+    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW c (.seq (c.hPrep d st (c.sl U)) (c.gMulG d st))).inline s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ VPost c s₀ s' := by
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   rw [verifyG_inline]
@@ -430,7 +425,7 @@ theorem verifyG_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {d : Comb
       (tmv c.C c.n (s₀.gpr .rcx) s₂ (c.sl ONEP)) P := by
     rw [h1]
     exact peerPt_rep hC _ _ _ hM.px hM.py
-  refine pointsG_ok hc hC h9n hd hW hcd hM hp.tbls hp.wr (fun r hr => by rw [hp.rd]; simp [hr]) hPc hQ hnc hncP
+  refine pointsG_ok hc hC hd hcd hM hp.tbls hp.wr (fun r hr => by rw [hp.rd]; simp [hr]) hPc hQ hnc hncP
     fun s₃ hP => ?_
   refine WP.mono (tail_dispatch_ok hc hC hP) fun s' ⟨saved, xo, hxo, hx, rax⟩ =>
     ⟨fun r hr => (saved r hr).trans (hg r hr), ?_⟩

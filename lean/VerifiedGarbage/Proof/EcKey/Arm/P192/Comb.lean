@@ -210,9 +210,9 @@ open VG.Proof.P192.Arm in
 def combPkSat (u : Bool) : State := {combSatState with
   gpr := fun r => match r with | .r0 => 0x10000 | .r1 => 0x12000 | _ => 0
   mem := combPkMem u
-  rd := [⟨0x12000,24⟩,⟨0x100000,86016⟩,⟨0x115000,408⟩]
+  rd := [⟨0x12000,24⟩,⟨0x100000,43008⟩,⟨0x10a800,408⟩]
   wr := [⟨0x10000,49⟩,⟨0,8192⟩]
-  syms := fun n => if n = (p192With u).constSym then 0x115000 else 0x100000 }
+  syms := fun n => if n = (p192With u).constSym then 0x10a800 else 0x100000 }
 
 open VG.Proof.P192.Arm in
 theorem combPk_sat (u : Bool) : (combPkSpec u).pre (combPkSat u) := by
@@ -221,9 +221,9 @@ theorem combPk_sat (u : Bool) : (combPkSpec u).pre (combPkSat u) := by
   have hl := constTbl_length (p192With u)
   obtain ⟨W, eW⟩ : ∃ W, (p192With u).constTbl = W := ⟨_, rfl⟩
   have hk : combPkK u = [(p192Comb.tsym,p192CombWords),((p192With u).constSym, W)] := by rw [← eW]; rfl
-  have hs₁ : (combPkSat u).syms "VG_P192_COMB" = 0x100000 := by cases u <;> decide
-  have hs₂ : (combPkSat u).syms "VG_P192_FRAME_CONSTS" = 0x115000 := by cases u <;> decide
-  rw [comb_words_length, show (0x100000 : Addr) + BitVec.ofNat 64 (8 * 10752) = 0x115000 by decide] at held₂
+  have hs₁ : (combPkSat u).syms "VG_P192_HCOMB" = 0x100000 := by cases u <;> decide
+  have hs₂ : (combPkSat u).syms "VG_P192_FRAME_CONSTS" = 0x10a800 := by cases u <;> decide
+  rw [comb_words_length, show (0x100000 : Addr) + BitVec.ofNat 64 (8 * 5376) = 0x10a800 by decide] at held₂
   have hmem : (combPkSat u).mem = constMem 0x100000 (p192CombWords ++ (p192With u).constTbl) := by
     show combPkMem u = _; unfold combPkMem; rfl
   show (combPkSpec u).pre _
@@ -241,7 +241,7 @@ theorem combPk_sat (u : Bool) : (combPkSpec u).pre (combPkSat u) := by
   all_goals try exact Region.disjoint_of_sep (by cases u <;> decide)
   all_goals try (intro r hr; change r∈[⟨0x10000,49⟩,⟨0,8192⟩] at hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr; rcases hr with rfl|rfl <;> exact Region.disjoint_of_sep (by cases u <;> decide))
   all_goals try (intro i hi; rw [hs₁, show BitVec.setWidth 64 (1048576 : BitVec 32) = (1048576 : Addr) by decide]; exact held₁ i (by rw [comb_words_length]; exact hi))
-  all_goals try (intro i hi; rw [hs₂, show BitVec.setWidth 64 (1134592 : BitVec 32) = (1134592 : Addr) by decide]; exact held₂ i (by rw [hl]; exact hi))
+  all_goals try (intro i hi; rw [hs₂, show BitVec.setWidth 64 (1091584 : BitVec 32) = (1091584 : Addr) by decide]; exact held₂ i (by rw [hl]; exact hi))
   all_goals try (cases u <;> decide)
   all_goals rfl
 

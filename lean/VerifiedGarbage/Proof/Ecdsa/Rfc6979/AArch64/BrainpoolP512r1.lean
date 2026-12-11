@@ -71,7 +71,7 @@ def brainpoolp512r1 (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weie
 
 /-- `vg_ecdsa_brainpoolp512r1_sign`, with the tables of `vs`. -/
 theorem brainpoolp512r1T_verified (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.AArch64.InvSounds) (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)
-    (h : OK vs ∧ "VG_BRAINPOOLP512R1_COMB7" ∉ Proof.HmacTable.AArch64.names vs) :
+    (h : OK vs ∧ "VG_BRAINPOOLP512R1_HCOMB" ∉ Proof.HmacTable.AArch64.names vs) :
     Verified AArch64.target (signCodeT (brainpoolp512r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1 Impl.Ecdsa.AArch64.BrainpoolP512r1.combCfg.combConsts vs) := by
   have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1) h.1 Proof.Ecdsa.AArch64.BrainpoolP512r1.Comb.satMem h.2

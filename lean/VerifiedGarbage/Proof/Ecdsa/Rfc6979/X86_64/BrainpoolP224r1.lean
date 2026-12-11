@@ -48,15 +48,15 @@ theorem coreK_brainpoolp224r1 : coreK Impl.Ecdsa.X86_64.brainpoolp224r1S = Proof
 abbrev brainpoolp224r1W : List (BitVec 64) :=
   Impl.Ecdsa.X86_64.brainpoolp224r1S.combWords Impl.Ecdsa.X86_64.brainpoolp224r1Comb
 
-theorem brainpoolp224r1_comb7_len : Impl.BrainpoolP224r1.comb7.length = 37 := by decide
+theorem brainpoolp224r1_hcomb_len : Impl.BrainpoolP224r1.hcomb.length = 16 := by decide
 
-theorem brainpoolp224r1_comb7_lenH : ∀ j < 37, (Impl.BrainpoolP224r1.comb7.getD j []).length = 64 := by
+theorem brainpoolp224r1_hcomb_lenH : ∀ j < 16, (Impl.BrainpoolP224r1.hcomb.getD j []).length = 64 := by
   decide
 
-/-- `brainpoolp224r1W` has `37 · 64 · 8` words. -/
-theorem brainpoolp224r1W_length : brainpoolp224r1W.length = 18944 :=
+/-- `brainpoolp224r1W` has `16 · 64 · 8` words. -/
+theorem brainpoolp224r1W_length : brainpoolp224r1W.length = 8192 :=
   (Proof.Weierstrass.tcombWords_length (n := 4) (R := 2 ^ 256) (p := Spec.BrainpoolP224r1.curve.p)
-    (H := 64) (tbl := Impl.BrainpoolP224r1.comb7) brainpoolp224r1_comb7_len brainpoolp224r1_comb7_lenH).trans rfl
+    (H := 64) (tbl := Impl.BrainpoolP224r1.hcomb) brainpoolp224r1_hcomb_len brainpoolp224r1_hcomb_lenH).trans rfl
 
 /-- The memory of the contracts' witnesses: the tables at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the

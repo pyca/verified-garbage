@@ -1,17 +1,17 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.P192.X86
-public import VerifiedGarbage.Impl.P192.CombTable7
+public import VerifiedGarbage.Impl.P192.HCombTable
 
-/-! # P-192's seven-bit fixed-base comb on 32-bit x86 -/
+/-! # P-192's fixed-base comb on 32-bit x86: Hamburg's signed comb of seven teeth -/
 
 @[expose] public section
 
 namespace VG.Impl.Ecdsa.X86
 open VG.X86
 
-/-- The comb's tables, for the comb by complete additions. -/
-def p192d : CombData := ⟨7, Impl.P192.comb7, Impl.P192.comb7Start, "VG_P192_COMB", false⟩
+/-- The comb's tables, for Hamburg's signed comb (two rounds of fourteen combs). -/
+def p192d : CombData := ⟨7, Impl.P192.hcomb, (0, 0), "VG_P192_COMB", false, true⟩
 
 def p192Comb : Cfg := { p192 with comb := some p192d }
 

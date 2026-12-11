@@ -11,7 +11,7 @@ namespace VG.Impl.Ecdsa.X86
 open VG.X86
 
 /-- The comb's tables, for the comb by complete additions. -/
-def brainpoolp224r1d : CombData := ⟨7, Impl.BrainpoolP224r1.comb7, Impl.BrainpoolP224r1.comb7Start, "VG_BRAINPOOLP224R1_COMB", false⟩
+def brainpoolp224r1d : CombData := ⟨7, Impl.BrainpoolP224r1.comb7, Impl.BrainpoolP224r1.comb7Start, "VG_BRAINPOOLP224R1_COMB", false, false⟩
 
 def brainpoolp224r1Comb : Cfg := { brainpoolp224r1 with comb := some brainpoolp224r1d }
 
