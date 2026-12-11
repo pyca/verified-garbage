@@ -225,10 +225,12 @@ theorem fixedOk_tcombW : FixedOk c (tcombW c.combCfg) := by
   exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_below_bits c (i := 12) (by decide) 0 _))
 
 /-- What the signature's comb (`Cfg.combP`) writes: the comb's ranges,
-`EM`'s slot, where it may copy `b`, `EXPP`'s, where it may keep `3b`, and the
-second half of the working space, for a comb that keeps its own numbers there. -/
+`EM`'s slot, where it may copy `b`, `EXPP`'s, where it may keep `3b`, the
+second half of the working space, for a comb that keeps its own numbers there,
+and the first table of bits with the word after it, for a comb that writes its
+own bits there (Hamburg's, of `k` plus a constant). -/
 def combPW (c : Cfg) : List (Nat × Nat) :=
-  tcombW c.combCfg ++ slW c [EM, EXPP] ++ [(4096, 4096)]
+  tcombW c.combCfg ++ slW c [EM, EXPP] ++ [(4096, 4096), (bitsAt c.n 0, 64 * c.n + 64)]
 
 /-- A slot of fewer than ten words is below the second half of the working space. -/
 theorem sl_le_half (c : Cfg) (h7 : c.n < 10) {i : Nat} (hi : i < 45) (ht : i ≠ TMP) : c.sl i + 8 * c.n ≤ 4096 := by
@@ -238,8 +240,10 @@ theorem sl_le_half (c : Cfg) (h7 : c.n < 10) {i : Nat} (hi : i < 45) (ht : i ≠
 
 theorem fixedOk_combPW (h7 : c.n < 10) : FixedOk c (combPW c) := by
   refine (fixedOk_tcombW.append (fixedOk_slW (by decide))).append fun w hw => ?_
-  rw [List.mem_singleton.mp hw]
-  exact .inr (Nat.le_trans (Nat.le_add_right _ _) (sl_le_half c h7 (by decide) (by decide)))
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+  rcases hw with rfl | rfl
+  · exact .inr (Nat.le_trans (Nat.le_add_right _ _) (sl_le_half c h7 (by decide) (by decide)))
+  · exact .inr (Nat.le_trans (Nat.le_add_right _ _) (sl_below_bits c (i := 12) (by decide) 0 0))
 
 /-- A slot apart from what the signature's comb writes. -/
 theorem apart_combP (h7 : c.n < 10) {i : Nat} (hi : i < 45)
@@ -247,8 +251,14 @@ theorem apart_combP (h7 : c.n < 10) {i : Nat} (hi : i < 45)
     ∀ w ∈ combPW c, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
   rw [combPW, tcombW_eq]
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hl
-  exact apart_append (apart_append (apart_append (apart_slW (by simp [hl])) (apart_zw hi))
-    (apart_slW (l := [EM, EXPP]) (by simp [hl]))) fun w hw => List.mem_singleton.mp hw ▸ .inl (sl_le_half c h7 hi hl.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+  refine apart_append (apart_append (apart_append (apart_slW (by simp [hl])) (apart_zw hi))
+    (apart_slW (l := [EM, EXPP]) (by simp [hl]))) fun w hw => ?_
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+  rcases hw with rfl | rfl
+  · exact .inl (sl_le_half c h7 hi hl.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+  · rcases sl_bits0 c hi (L := 64 * c.n + 64) (Nat.le_refl _) with h | h
+    · exact .inr h
+    · exact .inl h
 
 theorem flag_unch_combP {base : Addr} {m m' : Mem} (hu : Unch base (combPW c) m m')
     (h7 : c.n < 10) (h0 : 0 < c.n) (hn : base.toNat + size ≤ 2 ^ 64) :

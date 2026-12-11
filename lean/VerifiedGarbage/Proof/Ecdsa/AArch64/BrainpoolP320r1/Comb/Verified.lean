@@ -2,7 +2,6 @@ module
 
 -- separate module: cache the constant-time and ABI checks independently of RFC 6979 table composition
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Main
-import VerifiedGarbage.Proof.BrainpoolP320r1.Comb7Shape
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Layout
 import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP320r1.Comb.Lit
 import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP320r1.Comb.Correct
@@ -68,10 +67,14 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
   (s.syms combCfg.tsym).toNat + 8 * combCfg.combWords.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms combCfg.tsym, 8 * combCfg.combWords.length⟩ r
 
-/-- `combCfg.combWords` has `46 · 64 · 10` words. -/
-theorem combCfg_combWords_length : combCfg.combWords.length = 29440 :=
+theorem combCfg_tbl_len : Impl.BrainpoolP320r1.hcomb.length = 23 := by decide
+
+theorem combCfg_tbl_lenH : ∀ j < 23, (Impl.BrainpoolP320r1.hcomb.getD j []).length = 64 := by decide
+
+/-- `combCfg.combWords` has `23 · 64 · 10` words. -/
+theorem combCfg_combWords_length : combCfg.combWords.length = 14720 :=
   (Proof.Weierstrass.tcombWords_length (n := combCfg.n) (R := combCfg.R) (p := combCfg.C.p)
-    (H := 64) (tbl := combCfg.tbl) Proof.BrainpoolP320r1.comb7_length Proof.BrainpoolP320r1.comb7_rows).trans rfl
+    (H := 64) (tbl := combCfg.tbl) combCfg_tbl_len combCfg_tbl_lenH).trans rfl
 
 /-- The memory of the contracts' witnesses: the tables at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the

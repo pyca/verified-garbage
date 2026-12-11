@@ -285,22 +285,6 @@ theorem selectL_ok (K : TCombCfg) (h10 : K.M.n ≤ 10) : SelectOk K K.selectL :=
 
 /-! ## The digits -/
 
-theorem hornerS_congr {v v' : Nat → Nat} {st : Nat} : ∀ {d d' k : Nat},
-    (∀ j < k, v (d + j * st) = v' (d' + j * st)) → hornerS v st d k = hornerS v' st d' k
-  | _, _, 0, _ => rfl
-  | d, d', k + 1, h => by
-    simp only [hornerS]
-    rw [hornerS_congr (d := d + st) (d' := d' + st) (k := k) fun j hj => by
-      rw [show d + st + j * st = d + (j + 1) * st by rw [Nat.succ_mul]; omega_arith,
-        show d' + st + j * st = d' + (j + 1) * st by rw [Nat.succ_mul]; omega_arith]
-      exact h (j + 1) (by omega_arith)]
-    have := h 0 (by omega_arith)
-    rw [Nat.zero_mul, Nat.add_zero, Nat.add_zero] at this
-    rw [this]
-
-theorem mul3 (c w s : Nat) : c * w * s = w * s * c := by
-  rw [Nat.mul_comm c w, Nat.mul_assoc, Nat.mul_comm c s, ← Nat.mul_assoc]
-
 /-- `rax = Σ_{j<k} b_j 2^j` for the bytes `b_j` (0 or 1) at `rdi + rcx + d + j st`. -/
 theorem hornerStride_ok {v : Nat → Nat} (hv : ∀ i, v i ≤ 1) (st : Nat) :
     ∀ (k d : Nat) {s : State}, k < 64 →
@@ -1603,7 +1587,7 @@ theorem gMulH_ok' (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {P
       have := hd.nc.1; have := hd.w.1; have := hd.st
       unfold Cfg.hcombN; exact Nat.mul_pos (Nat.mul_pos (by omega_arith) (by omega_arith)) (by omega_arith)
     obtain eN : c.hcombNc d st * (c.combCfgG d st).w * st = c.hcombN d st :=
-      VG.Proof.Weierstrass.X86_64.mul3 (c.hcombNc d st) d.w st
+      mul3 (c.hcombNc d st) d.w st
     rw [hHi_zero, eN, Nat.mod_mod, hc0d,
       hamb_final hC hd.hamb.onP hd.hamb.dbl hd.hamb.ord hlt hd.n_le hN1 hc.n_odd] at R'
     exact R'

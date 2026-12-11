@@ -5,10 +5,10 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP320r1.AArch64.Comb
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Main
 import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP320r1.Config
-import VerifiedGarbage.Proof.BrainpoolP320r1.Comb7
+import VerifiedGarbage.Proof.BrainpoolP320r1.HComb
 import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
 
-/-! # brainpoolP320r1 signing: the general-curve comb computes [k]G -/
+/-! # brainpoolP320r1 signing: the signed comb computes [k]G -/
 
 @[expose] public section
 
@@ -55,6 +55,7 @@ theorem cfg_ok (hI : InvSounds) : BaseCfgOk combCfg :=
 
 theorem correct (hC : Law Spec.BrainpoolP320r1.curve) (hI : InvSounds) :
     CombCorrect combCfg comb :=
-  generalCombCorrect (cfg_ok hI) hC (by decide) (by decide) (Proof.BrainpoolP320r1.combOk7 hC)
+  hcombCorrect (cfg_ok hI) hC (by decide) (by decide) (Proof.BrainpoolP320r1.hcombOk hC) (by decide) (by decide)
+    (by decide +kernel)
 
 end VG.Proof.Ecdsa.AArch64.BrainpoolP320r1.Comb
