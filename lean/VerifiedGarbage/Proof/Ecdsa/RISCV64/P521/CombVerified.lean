@@ -56,13 +56,13 @@ section
 /-!
 # The comb on RISC-V over P-521, in 58-bit limbs: the body
 
-`vg_p521_mul_g`'s body (`Impl/Ecdsa/RISCV64/CombU.lean`), as
-`Proof/Ecdsa/RISCV64/P384/Comb.lean` proves P-384's, from the lemmas of
+`vg_p521_mul_g`'s body (`Impl/Ecdsa/RISCV64/CombU.lean`), a seven-bit
+signed comb (P-384's, before it took Hamburg's comb), from the lemmas of
 `Proof/Ecdsa/RISCV64/Comb/Main.lean` that do not depend on the curve (the
 selections, `tree_ok`, the window's bits, the digit's facts and the masks),
 on `vg_p521_mul`'s limbs (`Proof/Ecdsa/RISCV64/P521/MulVerified.lean`: `PtOk`,
 `addPt_ok`, and the conversions of `MulVerified.lean`). What differs from
-P-384's:
+P-384's seven-bit comb:
 
 * The scan: quadword `q` of the entry is selected among eight groups of
   eight entries of 144 bytes, each by `tree_ok` over bits 0 to 2 at `a7`,
