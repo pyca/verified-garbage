@@ -326,11 +326,42 @@ open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Wei
 
 variable {c : Cfg}
 
+/-- What `vg_<curve>_mul_base`'s body gives, from `p`, zero and the tables
+`d`: `R = [k]G` for the `k` in `K`'s slot, if `k < n`, having written only
+what `[k]G` may write (`gW`). -/
+def MulBodyOk (c : Cfg) (d : CombData) : Prop :=
+  ∀ {base : Addr} {s : State}, Scr s base size → wordsVal s.mem base (c.sl MP) c.n = c.C.p →
+    wordsVal s.mem base (c.sl ZERO) c.n = 0 → TblMem s (s.syms d.tsym) (c.combWords d) →
+    (∀ i < (c.combWords d).length, ∀ b < 8,
+      size ≤ ofs base (s.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) →
+    WP isa c.mulBaseBody.inline s fun s' => KeepRegs (powClob c.n) s s' ∧ Unch base (gW c) s.mem s'.mem ∧
+      ModOkW c.MP' size c.C.p s'.mem base ∧
+      (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
+      (wordsVal s.mem base (c.sl K) c.n < c.C.n → Rep c.C (tmv c.C c.n base s' (c.sl RX))
+        (tmv c.C c.n base s' (c.sl RY)) (tmv c.C c.n base s' (c.sl RZ))
+        (mul (wordsVal s.mem base (c.sl K) c.n) (G c.C)))
+
+/-- Without Hamburg's comb (`hmb`), `vg_<curve>_mul_base`'s body is the table
+of `k`'s bits and `gMulK`. -/
+theorem mulBaseBody_booth (hh : c.hmb = 0) :
+    c.mulBaseBody = .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) c.gMulK := by
+  unfold Cfg.mulBaseBody
+  split
+  · rename_i heq _; rw [hh] at heq; exact absurd heq (by omega_using [])
+  · rfl
+
+/-- With Hamburg's comb of `s + 1` rounds from the tables of `gtab`, the body is
+the bits of `k + c₀` and the comb (`gMulM3`). -/
+theorem mulBaseBody_hamb {st : Nat} {d : CombData} (hh : c.hmb = st + 1) (hg : c.gtab = some d) :
+    c.mulBaseBody = .seq (c.hPrepB d (st + 1) (c.sl K)) (c.gMulM3 d (st + 1)) := by
+  unfold Cfg.mulBaseBody
+  rw [hh, hg]
+
 /-- `R = [k]G` for the `k` in `K`'s slot, with the table of its bits, from
 `p`, zero and the comb's tables: by complete additions, or by Booth's digits
 and Jacobian additions for a comb that has them (`jac`). -/
 theorem mulBaseBody_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombData}
-    (hcd : c.comb = some d) {base : Addr} {s : State} (hs : Scr s base size)
+    (hcd : c.comb = some d) (hh : c.hmb = 0) {base : Addr} {s : State} (hs : Scr s base size)
     (hmp : wordsVal s.mem base (c.sl MP) c.n = c.C.p) (hz : wordsVal s.mem base (c.sl ZERO) c.n = 0)
     (hTM : TblMem s (s.syms d.tsym) (c.combWords d))
     (hout : ∀ i < (c.combWords d).length, ∀ b < 8,
@@ -344,6 +375,7 @@ theorem mulBaseBody_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : 
   have h7 := hc.n10
   have hn := hs.nowrap
   have hsz : bitsAt c.n 0 + 64 * c.n ≤ size := bitsAt_le c h7 (j := 0) (by decide)
+  rw [mulBaseBody_booth hh]
   show WP isa (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) c.gMulK.inline) s _
   -- The table of `k`'s bits.
   refine WP.seq (WP.mono_syms (bits_ok hs h0 (by omega_using [h7]) (sl_le c h7 (i := K) (by decide)) hsz
@@ -392,6 +424,11 @@ theorem mulBaseBody_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : 
     · exact ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩
     · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
 
+/-- `mulBaseBody_ok` as a `MulBodyOk`. -/
+theorem mulBodyOk_booth (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombData}
+    (hcd : c.comb = some d) (hh : c.hmb = 0) : MulBodyOk c d :=
+  fun hs hmp hz hTM hout => mulBaseBody_ok hc hC hT hcd hh hs hmp hz hTM hout
+
 theorem mulBaseSlots_sub {i : Nat} (h : i ∈ c.mulBaseSlots) : i = ACC ∨ i = TT := by
   unfold Cfg.mulBaseSlots at h
   split at h <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at h <;> omega_using [h]
@@ -436,8 +473,8 @@ theorem mulBaseSaved_spill (hc : BaseCfgOk c) (h3 : 3 ≤ c.n) : Spill.Slots c.m
 callee-saved registers kept (saved in its slots, `mulBaseSlots`, and
 restored), and what its body gives (`mulBaseBody_ok`), having written also
 those slots. -/
-theorem mulBaseFn_ok (hc : BaseCfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) (hT : CombTbls c) {d : CombData}
-    (hcd : c.comb = some d) {base : Addr} {s : State} (hs : Scr s base size)
+theorem mulBaseFn_ok (hc : BaseCfgOk c) (h3 : 3 ≤ c.n) {d : CombData}
+    (hB : MulBodyOk c d) {base : Addr} {s : State} (hs : Scr s base size)
     (hmp : wordsVal s.mem base (c.sl MP) c.n = c.C.p) (hz : wordsVal s.mem base (c.sl ZERO) c.n = 0)
     (hTM : TblMem s (s.syms d.tsym) (c.combWords d))
     (hout : ∀ i < (c.combWords d).length, ∀ b < 8,
@@ -484,7 +521,7 @@ theorem mulBaseFn_ok (hc : BaseCfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) (hT : Co
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
       have := hle i hi; dsimp only; omega_using [this]) hout
   -- The body.
-  refine WP.seq (WP.mono_syms (mulBaseBody_ok hc hC hT hcd hs₁ hmp₁ hz₁ hTM₁
+  refine WP.seq (WP.mono_syms (hB hs₁ hmp₁ hz₁ hTM₁
     (by rw [sy₁]; exact hout)) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
   rw [hk₁] at R₂
   have sv₂ : Spill.Saved s₂.mem base s.gpr c.mulBaseSaved := fun p hp => by
@@ -538,16 +575,38 @@ keeps the six registers in `xmm` registers for, as the inversions); and
 products written out (the functions call no other, but `mulAdd`'s ladder,
 inline, its additions, whose products are written out: `MulFnOk`). -/
 def MulBaseOk (c : Cfg) : Prop :=
-  (c.mulBase.isSome = true → ∃ d, c.comb = some d ∧ 3 ≤ c.n ∧ c.mulBaseFn.noCalls = true) ∧
-    (c.mul.isSome = true → MulFnOk c)
+  (c.mulBase.isSome = true → ∃ d, c.mulBaseTbl = some d ∧ 3 ≤ c.n ∧ c.mulBaseFn.noCalls = true) ∧
+    (c.mul.isSome = true → MulFnOk c) ∧ (c.hmb ≠ 0 → ∀ d, c.gtab = some d → MulBodyOk c d)
 
 /-- `MulBaseOk`, but `vg_<curve>_mul_base` may call functions (P-521's, its
 products), which the proofs run inlined (`gMulKCI`). -/
 def MulBaseOkI (c : Cfg) : Prop :=
-  (c.mulBase.isSome = true → ∃ d, c.comb = some d ∧ 3 ≤ c.n) ∧ (c.mul.isSome = true → MulFnOk c)
+  (c.mulBase.isSome = true → ∃ d, c.mulBaseTbl = some d ∧ 3 ≤ c.n) ∧ (c.mul.isSome = true → MulFnOk c) ∧
+    (c.hmb ≠ 0 → ∀ d, c.gtab = some d → MulBodyOk c d)
 
 theorem MulBaseOk.toI {c : Cfg} (h : MulBaseOk c) : MulBaseOkI c :=
-  ⟨fun hm => let ⟨d, h₁, h₂, _⟩ := h.1 hm; ⟨d, h₁, h₂⟩, h.2⟩
+  ⟨fun hm => let ⟨d, h₁, h₂, _⟩ := h.1 hm; ⟨d, h₁, h₂⟩, h.2.1, h.2.2⟩
+
+/-- The tables `vg_<curve>_mul_base` reads, from the facts the calling
+convention gives. -/
+theorem tbl_of_mulBaseTbl {d : CombData} (hcd : c.mulBaseTbl = some d) {s₀ s : State} (hp : Pre c s₀)
+    (hrd : s.rd = s₀.rd) (hu : Unch (s₀.gpr .r8) [(0, size)] s₀.mem s.mem) :
+    TblMem s (s₀.syms d.tsym) (c.combWords d) ∧ ∀ i < (c.combWords d).length, ∀ b < 8,
+      size ≤ ofs (s₀.gpr .r8) (s₀.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
+  unfold Cfg.mulBaseTbl at hcd
+  split at hcd
+  · exact tbl_of hcd hp hrd hu
+  · exact tbl_of_held_mem (gtab_mem_consts hcd) hp.tbls (by rw [hp.wr]; simp)
+      (fun r hr => by rw [hrd, hp.rd]; simp [hr]) hu
+
+/-- `vg_<curve>_mul_base`'s body gives `[k]G`: by the comb of `comb`
+(`mulBaseBody_ok`), or by Hamburg's comb (`MulBaseOkI`). -/
+theorem mulBodyOk_of (hc : BaseCfgOk c) (hmb : MulBaseOkI c) (hC : Law c.C) (hT : CombTbls c) {d : CombData}
+    (hcd : c.mulBaseTbl = some d) : MulBodyOk c d := by
+  unfold Cfg.mulBaseTbl at hcd
+  split at hcd
+  · rename_i hh; exact mulBodyOk_booth hc hC hT hcd hh
+  · rename_i hh; exact hmb.2.2 hh d hcd
 
 /-- `R = [k]G` as the proofs run it: `gMulKC` inlined, but a call of
 `vg_<curve>_mul_base` its code with its own calls inlined. -/
@@ -1598,10 +1657,10 @@ theorem gMulKCI_ok (hc : BaseCfgOk c) (hmb : MulBaseOkI c) (hC : Law c.C) (hT : 
   cases hm : c.mulBase with
   | some C =>
     obtain ⟨d, hcd, h3⟩ := hmb.1 (by rw [hm]; rfl)
-    obtain ⟨hTM, hout⟩ := tbl_of hcd hp hS.rd hS.unch
+    obtain ⟨hTM, hout⟩ := tbl_of_mulBaseTbl hcd hp hS.rd hS.unch
     rw [← hS.syms] at hTM hout
     show WP isa c.mulBaseFn.inline s _
-    refine WP.mono (mulBaseFn_ok hc h3 hC hT hcd hS.scr hS.fixed.mp hS.fixed.zero hTM hout)
+    refine WP.mono (mulBaseFn_ok hc h3 (mulBodyOk_of hc hmb hC hT hcd) hS.scr hS.fixed.mp hS.fixed.zero hTM hout)
       fun s' ⟨g', _, rd', wr', _, U', M', L', R'⟩ => ⟨⟨g', rd', wr'⟩, U', M', L', ?_⟩
     rw [← hS.k]; exact R'
   | none =>
@@ -1614,7 +1673,7 @@ theorem gMulKCI_ok (hc : BaseCfgOk c) (hmb : MulBaseOkI c) (hC : Law c.C) (hT : 
       exact WP.mono (gMulK_ok hc hC hT hp hS) fun s' ⟨K', U', M', L', R'⟩ =>
         ⟨K', U'.mono fun w hw => List.mem_append_left _ hw, M', L', R'⟩
     | some C =>
-      obtain ⟨h4, hnc, hnca⟩ := hmb.2 (by rw [hm₂]; rfl)
+      obtain ⟨h4, hnc, hnca⟩ := hmb.2.1 (by rw [hm₂]; rfl)
       have F := hS.fixed
       have hs := hS.scr
       have h7 := hc.n10

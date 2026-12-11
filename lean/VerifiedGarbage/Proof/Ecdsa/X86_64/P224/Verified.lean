@@ -2,6 +2,8 @@ module
 
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombGeneral
+public import VerifiedGarbage.Proof.P224.HComb
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P224.Lit
 import VerifiedGarbage.Proof.P224.Point
 import VerifiedGarbage.Proof.P224.Prime
@@ -14,6 +16,8 @@ import VerifiedGarbage.Proof.Framework.LitShare
 import VerifiedGarbage.Impl.Weierstrass.X86_64.WinJacA
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
+meta import VerifiedGarbage.Proof.Ecdsa.X86_64.CombGeneral
+meta import VerifiedGarbage.Proof.P224.HComb
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.P224.Lit
 meta import VerifiedGarbage.Proof.P224.Point
 meta import VerifiedGarbage.Proof.P224.Prime
@@ -53,7 +57,7 @@ section
 # ECDSA over P-224 on x86-64: the comb's tables in a static
 
 What the contracts of the functions that run the comb say of its tables
-(`TblHeld`): held at the address of the static `VG_P224_COMB`, not wrapping
+(`TblHeld`): held at the address of the static `VG_P224_HCOMB`, not wrapping
 around, and apart from the writable regions and the return address; their
 length (`p224W_length`, from the tables' shape alone); and a memory holding
 them, for the contracts' witnesses (`satMem`).
@@ -64,41 +68,38 @@ them, for the contracts' witnesses (`satMem`).
 namespace VG.Proof.Ecdsa.X86_64.P224
 
 open VG VG.X86_64
-open VG.Impl.Ecdsa.X86_64 (p224 CombData)
+open VG.Impl.Ecdsa.X86_64 (p224 p224HComb)
 
-/-- P-224's comb. -/
-abbrev p224d : CombData := ⟨7, Impl.P224.p224Comb7, Impl.P224.p224Comb7Start, "VG_P224_COMB", false, false⟩
+/-- The words of P-224's tables, the signed comb's. -/
+abbrev p224W : List (BitVec 64) := p224.combWords p224HComb
 
-/-- The words of P-224's tables. -/
-abbrev p224W : List (BitVec 64) := p224.combWords p224d
+theorem p224_combConsts : p224.combConsts = [("VG_P224_HCOMB", p224W)] := rfl
 
-theorem p224_combConsts : p224.combConsts = [("VG_P224_COMB", p224W)] := rfl
-
-/-- The comb's tables at the static `VG_P224_COMB`, held, not wrapping around,
+/-- The comb's tables at the static `VG_P224_HCOMB`, held, not wrapping around,
 and apart from the regions `wr`. -/
 def TblHeld (s : State) (wr : List Region) : Prop :=
-  (∀ i < p224W.length, s.mem.readW (s.syms "VG_P224_COMB" + BitVec.ofNat 64 (8 * i)) 64 = p224W.getD i 0) ∧
-  (s.syms "VG_P224_COMB").toNat + 8 * p224W.length ≤ 2 ^ 64 ∧
-  ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P224_COMB", 8 * p224W.length⟩ r
+  (∀ i < p224W.length, s.mem.readW (s.syms "VG_P224_HCOMB" + BitVec.ofNat 64 (8 * i)) 64 = p224W.getD i 0) ∧
+  (s.syms "VG_P224_HCOMB").toNat + 8 * p224W.length ≤ 2 ^ 64 ∧
+  ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P224_HCOMB", 8 * p224W.length⟩ r
 
-theorem p224_tbl_len : Impl.P224.p224Comb7.length = 37 := by decide
+theorem p224_tbl_len : Impl.P224.hcomb.length = 16 := by decide
 
-theorem p224_tbl_lenH : ∀ j < 37, (Impl.P224.p224Comb7.getD j []).length = 64 := by decide +kernel
+theorem p224_tbl_lenH : ∀ j < 16, (Impl.P224.hcomb.getD j []).length = 64 := by decide +kernel
 
-/-- `p224W` has `37 · 64 · 8` words. -/
-theorem p224W_length : p224W.length = 18944 :=
+/-- `p224W` has `16 · 64 · 8` words. -/
+theorem p224W_length : p224W.length = 8192 :=
   (Proof.Weierstrass.tcombWords_length (n := p224.n) (R := p224.R) (p := p224.C.p)
-    (H := 64) (tbl := Impl.P224.p224Comb7) p224_tbl_len p224_tbl_lenH).trans rfl
+    (H := 64) (tbl := Impl.P224.hcomb) p224_tbl_len p224_tbl_lenH).trans rfl
 
 theorem constRegions_single (f : String → BitVec 64) (n : String) (w : List (BitVec 64)) :
     Abi.constRegions f [(n, w)] = [⟨f n, 8 * w.length⟩] := rfl
 
-/-- The tables' region, `8 · 18944` bytes at the static's address. The proofs
+/-- The tables' region, `8 · 8192` bytes at the static's address. The proofs
 rewrite with this rather than unfold `Abi.constRegions`: the kernel evaluates
 closed arithmetic such as `8 * p224W.length` when it compares two forms of
-it, which would build the tables' 18944 words. -/
+it, which would build the tables' 8192 words. -/
 theorem p224_constRegions (f : String → BitVec 64) :
-    Abi.constRegions f [("VG_P224_COMB", p224W)] = [⟨f "VG_P224_COMB", 151552⟩] := by
+    Abi.constRegions f [("VG_P224_HCOMB", p224W)] = [⟨f "VG_P224_HCOMB", 65536⟩] := by
   rw [constRegions_single, p224W_length]
 
 /-- The memory of the contracts' witnesses: the tables at `0x100000`
@@ -128,7 +129,7 @@ The facts of `Proof.Ecdsa.Instance.signContract Spec.Ecdsa.P224.inst` for x86-64
 calling convention with the comb's tables (`Abi.withConsts p224.combConsts`),
 by name: `vg_ecdsa_p224_sign(out = rdi, d = rsi, digest = rdx, k = rcx,
 scratch = r8)`, the result in `eax`, and the tables at the address of the
-static `VG_P224_COMB`.
+static `VG_P224_HCOMB`.
 -/
 
 @[expose] public section
@@ -151,7 +152,7 @@ def signX86_64 : Contract X86_64.isa where
     let k : Region := ⟨s.gpr .rcx, 28⟩
     let scratch : Region := ⟨s.gpr .r8, 8192⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    s.rd = [d, digest, k, ⟨s.syms "VG_P224_COMB", 8 * p224W.length⟩] ∧ s.wr = [out, scratch] ∧
+    s.rd = [d, digest, k, ⟨s.syms "VG_P224_HCOMB", 8 * p224W.length⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ out.Disjoint digest ∧ out.Disjoint k ∧
       d.Disjoint scratch ∧ digest.Disjoint scratch ∧ k.Disjoint scratch ∧
       ret.Disjoint out ∧ ret.Disjoint scratch ∧
@@ -162,7 +163,7 @@ def signX86_64 : Contract X86_64.isa where
     | none => (s'.gpr .rax).setWidth 32 = 0 ∧ bytesAt s'.mem (s.gpr .rdi) 56 = List.replicate 56 0
   pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
     s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧
-    s₁.syms "VG_P224_COMB" = s₂.syms "VG_P224_COMB"
+    s₁.syms "VG_P224_HCOMB" = s₂.syms "VG_P224_HCOMB"
 
 end VG.Proof.Ecdsa.X86_64.P224
 
@@ -174,9 +175,9 @@ end
 # ECDSA over P-224 on x86-64: `Verified`
 
 P-224 is a curve the proof supports (`p224_ok`, and `Law` for its group law,
-its comb's tables and `InvSounds` for its inversions, which the
-registration file supplies: `Proof.P224.law`, `Proof.P224.combOk7` and the
-variant's `inv`), so `sign_ok` gives the contract's
+its signed comb's tables (`p224_hcomb`) and `InvSounds` for its inversions,
+which the registration file supplies: `Proof.P224.law` and the variant's
+`inv`), so `sign_ok` gives the contract's
 postcondition; the callee-saved registers are restored, `rsp` is never
 written, and every store is to `out` or `scratch`, which the return address
 is apart from (`abiPreserved`). Constant time by taint tracking with the
@@ -229,7 +230,7 @@ theorem p224_ok (hI : InvSounds) : CfgOk p224 where
   nbits_le := by decide
   mask h := absurd h (by decide)
   sh := by rw [p224_sh]; decide
-  comb d h := by cases h; exact ⟨by decide, by decide, by decide, by decide +kernel, by decide⟩
+  comb _ h := by cases h
   inv _ := ⟨by decide, @hI _ _ (by
     show IsPrime Spec.P224.curve.p
     rw [show Spec.P224.curve.p = 26959946667150639794667015087019630673557916260026308143510066298881 by decide +kernel]
@@ -241,8 +242,14 @@ theorem p224_ok (hI : InvSounds) : CfgOk p224 where
   am3 := by unfold AM3; decide +kernel
   even _ := by decide
 
-theorem p224_tbls (hT : CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start) :
-    CombTbls p224 := fun d h => by cases h; exact ⟨hT, fun h => absurd h (by decide)⟩
+theorem p224_tbls : CombTbls p224 := fun _ h => by cases h
+
+/-- The signed comb: 16 combs of 7 teeth in 2 rounds, `N = 224` bits, its tables
+checked by `Proof.P224.hcombOk`. -/
+theorem p224_hcomb (hL : Law Spec.P224.curve) :
+    HCombOk p224 p224HComb 2 (ptN Spec.P224.curve Proof.P224.hcombP) :=
+  ⟨Proof.P224.hcombOk hL, by decide, by decide, by decide, by decide, by decide, by decide, by decide +kernel,
+    by decide⟩
 
 theorem pre_of {s : State} (h : signX86_64.pre s) : Pre p224 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit, hdw⟩ := h
@@ -255,19 +262,22 @@ theorem pre_of {s : State} (h : signX86_64.pre s) : Pre p224 s := by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
     rcases hr with h | h <;> simp [h]
 
-/-- `[k]G` is a call of `vg_p224_mul_base`, which calls no other function. -/
-theorem p224_mulBase : MulBaseOk p224 :=
-  ⟨fun _ => ⟨_, rfl, by decide, by lit_decide⟩, fun h => absurd h (by decide)⟩
+/-- `[k]G` is a call of `vg_p224_mul_base`, which calls no other function: the
+signed comb (`mulBaseH_ok`). -/
+theorem p224_mulBase (hL : Law Spec.P224.curve) (hI : InvSounds) : MulBaseOk p224 :=
+  ⟨fun _ => ⟨_, rfl, by decide, by lit_decide⟩, fun h => absurd h (by decide), fun _ d hd => by
+    cases hd
+    intro _ _ hs hmp hz hTM hout
+    rw [mulBaseBody_hamb (st := 1) rfl rfl]
+    exact mulBaseH_ok (p224_ok hI).toBaseCfgOk hL (p224_ok hI).am3 (p224_hcomb hL) (by decide) hs hmp hz hTM hout⟩
 
 /-- The inlining checks, shared by correctness and the two call wrappers. -/
 theorem sign_inlineOk : signP224.InlineOk = true := by lit_decide
 
-theorem sign_x86 (hL : Law Spec.P224.curve)
-    (hT : CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start)
-    (hI : InvSounds) (s : State)
+theorem sign_x86 (hL : Law Spec.P224.curve) (hI : InvSounds) (s : State)
     (hs : signX86_64.pre s) :
     ∃ t s', Exec isa signP224.inline s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_ok (p224_ok hI) hL (p224_tbls hT) (pre_of hs) p224_mulBase
+  obtain ⟨t, s', he, hsv, hpost⟩ := sign_ok (p224_ok hI) hL p224_tbls (pre_of hs) (p224_mulBase hL hI)
   have hok := sign_inlineOk
   have hsp := Code.clobbers_rsp_of_inlineOk hok
   have hmx : signP224.inline.allInstrs (fun i => !loadsMxcsr i) = true := by
@@ -302,7 +312,7 @@ materialize_shared signP224Erased
 /-- Constant time by taint tracking, which follows the calls: `rsp` is
 public, as the return addresses they store are. -/
 theorem sign_ct : ConstantTime isa signX86_64.pre signX86_64.pub signP224 :=
-  VG.Taint.constantTime_mapBlocks (c' := signP224Erased) (taintSym_eraseInv ["VG_P224_COMB"])
+  VG.Taint.constantTime_mapBlocks (c' := signP224Erased) (taintSym_eraseInv ["VG_P224_HCOMB"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) rfl
     (fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -324,11 +334,9 @@ theorem post_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX8
 
 /-- The function with its calls, for a caller (RFC 6979's) that keeps its
 buffers off the 8 bytes below `rsp`. -/
-theorem sign_call_x86 (hL : Law Spec.P224.curve)
-    (hT : CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start)
-    (hI : InvSounds) (s : State) (hs : signX86_64.pre s) (hc : Clear (hole (s.gpr .rsp)) s) :
+theorem sign_call_x86 (hL : Law Spec.P224.curve) (hI : InvSounds) (s : State) (hs : signX86_64.pre s) (hc : Clear (hole (s.gpr .rsp)) s) :
     ∃ t s', Exec isa signP224 s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
-  ok_of_inline (k := signX86_64) sign_inlineOk (sign_x86 hL hT hI)
+  ok_of_inline (k := signX86_64) sign_inlineOk (sign_x86 hL hI)
     (fun s b hv u hs hc hp => post_patch s b hv u hs hc hp) s ⟨hs, hc⟩
 
 end VG.Proof.Ecdsa.X86_64.P224

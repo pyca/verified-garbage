@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64
-public import VerifiedGarbage.Impl.P224.CombTable7
+public import VerifiedGarbage.Impl.P224.HCombTable
 
 /-! # ECDSA over P-224 on x86-64: four-word field elements and scalars -/
 
@@ -11,12 +11,20 @@ namespace VG.Impl.Ecdsa.X86_64
 
 open VG.X86_64
 
+/-- The signed comb's tables: for `c < 16`, `m < 64`, the entry `m` of comb `c`
+(`hVal 7 2 c m`) times `P = [(n + 1) / 2]G` (`Impl/P224/HCombTable.lean`). -/
+def p224HComb : CombData :=
+  { w := 7, tbl := Impl.P224.hcomb, start := (0, 0), tsym := "VG_P224_HCOMB" }
+
 /-- P-224 as the code has it. `[k]G` for the signature and the public key is a
-call of `vg_p224_mul_base` (`Cfg.mulBase`). -/
+call of `vg_p224_mul_base` (`Cfg.mulBase`), by the signed comb of 16 combs of
+7 teeth, 2 bits apart, from the tables of `p224HComb` (`gtab`, `hmb`): 31
+mixed additions and a doubling. -/
 def p224 : Cfg where
   n := 4
   C := Spec.P224.curve
-  comb := some ⟨7, Impl.P224.p224Comb7, Impl.P224.p224Comb7Start, "VG_P224_COMB", false, false⟩
+  gtab := some p224HComb
+  hmb := 2
   mulBase := some Impl.Weierstrass.MulBase.p224
   inverse := some Impl.Weierstrass.Inverse.p224
   invShared := true

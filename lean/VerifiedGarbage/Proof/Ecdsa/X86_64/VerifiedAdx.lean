@@ -55,7 +55,7 @@ theorem p256x_ok (hI : InvSounds) : CfgOk p256x :=
 /-- `[k]G` is a call of `vg_p256_mul_base_adx`, which calls the products
 of its last addition. -/
 theorem p256x_mulBase : MulBaseOkI p256x :=
-  ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide)⟩
+  ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
 
 theorem sign_inlineOk_adx : signP256Adx.InlineOkN 2 = true := by lit_decide
 

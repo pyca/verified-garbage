@@ -263,7 +263,7 @@ theorem pre_of {s : State} (h : signX86_64.pre s) : Pre p384 s := by
 /-- `[k]G` is a call of `vg_p384_mul_base`, which calls the products
 of its last addition. -/
 theorem p384_mulBase : MulBaseOkI p384 :=
-  ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide)⟩
+  ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
 
 /-- `InlineOkN`, calls nested two deep (`vg_p384_mul_base` calls the
 products), checked once for every theorem that needs it. -/

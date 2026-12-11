@@ -159,7 +159,7 @@ theorem p256_ok (hI : InvSounds) : CfgOk p256 where
 /-- `[k]G` is a call of `vg_p256_mul_base`, which calls the products
 of its last addition. -/
 theorem p256_mulBase : MulBaseOkI p256 :=
-  ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide)⟩
+  ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
 
 theorem p256_tbls (hL : Law Spec.P256.curve)
     (hT : CombOkW Spec.P256.curve 7 37 Impl.P256.p256Comb7 Impl.P256.p256Comb7Start) :
