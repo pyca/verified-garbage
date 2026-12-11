@@ -246,7 +246,7 @@ theorem p224_ok (hI : InvSounds) : CfgOk p224 where
   am3 := by unfold AM3; decide +kernel
   even _ := by decide
 
-theorem p224_tbls : CombTbls p224 := ⟨fun _ h => by cases h, fun _ h => by cases h⟩
+theorem p224_tbls : CombTbls p224 := ⟨fun _ h => (by cases h), fun _ h => by cases h⟩
 
 /-- The signed comb: 16 combs of 7 teeth in 2 rounds, `N = 224` bits, its tables
 checked by `Proof.P224.hcombOk`. -/
