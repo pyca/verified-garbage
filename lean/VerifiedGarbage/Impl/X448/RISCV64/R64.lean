@@ -342,28 +342,65 @@ def squareLoop (o n : Nat) : Prog isa :=
     (.seq (.call "vg_x448_square_run" sharedSquareRun)
       (.block [.load .d .ra .a3 (R + 16), .load .d .t2 .a3 (R + 8)]))
 
-/-- Keep the first square inline when it copies to a new slot. -/
+/-- Use the cursor in `t2` for the first operand and the result (offsets
+below 56), `t1` for the second (offsets from 56 to 112), and `a3` for the
+product. -/
+def pointMul : Instr → Instr
+  | .load width rd .a3 off =>
+    if off < 56 then .load width rd .t2 off
+    else if off < 112 then .load width rd .t1 (off - 56) else .load width rd .a3 off
+  | .store width rs .a3 off =>
+    if off < 56 then .store width rs .t2 off
+    else if off < 112 then .store width rs .t1 (off - 56) else .store width rs .a3 off
+  | instr => instr
+
+/-- `[a4] = [a4] · [a5]`, the operands at the cursors passed in `a4` and `a5`,
+moved to `t2` and `t1`. -/
+def sharedMulRun : Prog isa :=
+  .seq (.block [.addi .t2 .a4 0, .addi .t1 .a5 0]) (.block ((product 0 56 ++ reduce 0).map pointMul))
+
+/-- `[a4] = [a5]²`, the cursors passed in `a4` and `a5`, moved to `t2` and `t1`. -/
+def sharedSqrRun : Prog isa :=
+  .seq (.block [.addi .t2 .a4 0, .addi .t1 .a5 0]) (.block ((square 56 ++ reduce 0).map pointMul))
+
+/-- The shared function `name` with the cursors at `o` (in `a4`) and `y` (in
+`a5`), saving the caller registers in the dead result slot. -/
+def pairCall (name : String) (body : Prog isa) (o y : Nat) : Prog isa :=
+  .seq (.block [.store .d .t2 .a3 (R + 8), .store .d .ra .a3 (R + 16),
+    .addi .a4 .a3 o, .addi .a5 .a3 y])
+    (.seq (.call name body) (.block [.load .d .ra .a3 (R + 16), .load .d .t2 .a3 (R + 8)]))
+
+/-- `[o] = [o] · [y]` by the shared product. -/
+def mulLoop (o y : Nat) : Prog isa := pairCall "vg_x448_mul_run" sharedMulRun o y
+
+/-- `[o] = [x]²` by the shared square. -/
+def sqrTo (o x : Nat) : Prog isa := pairCall "vg_x448_square_to" sharedSqrRun o x
+
+/-- `[o] = [x]^(2^n)`: into a new slot, the first square by the shared
+square; into the result slot `R`, which holds the shared functions' saved
+registers, written out. -/
 def squareRun (o x n : Nat) : Prog isa :=
-  if n = 1 then mul o x x
+  if o = R then (if n = 1 then mul o x x else .seq (mul o x x) (squareLoop o (n - 1)))
   else if o = x then squareLoop o n
-  else .seq (mul o x x) (squareLoop o (n - 1))
+  else if n = 1 then sqrTo o x
+  else .seq (sqrTo o x) (squareLoop o (n - 1))
 
 /-- `[R] = [z]^(2²²³ - 1)` and `[T6] = [z]^(2²²² - 1)`, through `T0`–`T5`:
 what the inversion and Ed448's square root share. -/
 def chain223 (z : Nat) : Prog isa :=
-  .seq (squareRun T0 z 1) <| .seq (mul T0 T0 z) <|          -- z^(2^2 - 1)
-  .seq (squareRun T1 T0 2) <| .seq (mul T1 T1 T0) <|        -- z^(2^4 - 1)
-  .seq (squareRun T2 T1 4) <| .seq (mul T2 T2 T1) <|        -- z^(2^8 - 1)
-  .seq (squareRun T3 T2 8) <| .seq (mul T3 T3 T2) <|        -- z^(2^16 - 1)
-  .seq (squareRun T4 T3 16) <| .seq (mul T4 T4 T3) <|       -- z^(2^32 - 1)
-  .seq (squareRun T5 T4 32) <| .seq (mul T5 T5 T4) <|       -- z^(2^64 - 1)
-  .seq (squareRun T6 T5 64) <| .seq (mul T6 T6 T5) <|       -- z^(2^128 - 1)
-  .seq (squareRun T6 T6 64) <| .seq (mul T6 T6 T5) <|       -- z^(2^192 - 1)
-  .seq (squareRun T6 T6 16) <| .seq (mul T6 T6 T3) <|       -- z^(2^208 - 1)
-  .seq (squareRun T6 T6 8) <| .seq (mul T6 T6 T2) <|        -- z^(2^216 - 1)
-  .seq (squareRun T6 T6 4) <| .seq (mul T6 T6 T1) <|        -- z^(2^220 - 1)
-  .seq (squareRun T6 T6 2) <| .seq (mul T6 T6 T0) <|        -- z^(2^222 - 1)
-  .seq (squareRun R T6 1) (mul R R z)                       -- z^(2^223 - 1)
+  .seq (squareRun T0 z 1) <| .seq (mulLoop T0 z) <|          -- z^(2^2 - 1)
+  .seq (squareRun T1 T0 2) <| .seq (mulLoop T1 T0) <|        -- z^(2^4 - 1)
+  .seq (squareRun T2 T1 4) <| .seq (mulLoop T2 T1) <|        -- z^(2^8 - 1)
+  .seq (squareRun T3 T2 8) <| .seq (mulLoop T3 T2) <|        -- z^(2^16 - 1)
+  .seq (squareRun T4 T3 16) <| .seq (mulLoop T4 T3) <|       -- z^(2^32 - 1)
+  .seq (squareRun T5 T4 32) <| .seq (mulLoop T5 T4) <|       -- z^(2^64 - 1)
+  .seq (squareRun T6 T5 64) <| .seq (mulLoop T6 T5) <|       -- z^(2^128 - 1)
+  .seq (squareRun T6 T6 64) <| .seq (mulLoop T6 T5) <|       -- z^(2^192 - 1)
+  .seq (squareRun T6 T6 16) <| .seq (mulLoop T6 T3) <|       -- z^(2^208 - 1)
+  .seq (squareRun T6 T6 8) <| .seq (mulLoop T6 T2) <|        -- z^(2^216 - 1)
+  .seq (squareRun T6 T6 4) <| .seq (mulLoop T6 T1) <|        -- z^(2^220 - 1)
+  .seq (squareRun T6 T6 2) <| .seq (mulLoop T6 T0) <|        -- z^(2^222 - 1)
+  .seq (squareRun R T6 1) (mul R R z)                        -- z^(2^223 - 1)
 
 /-- Load the saved return address before the chain overwrites product scratch.
 The chain preserves `t2`. -/

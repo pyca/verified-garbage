@@ -376,6 +376,256 @@ private theorem squareLoop_ok {o n : Nat} {qs : List Nat} {v : Nat → Fe}
   · rw [l2.other _ (by decide), l1.other _ (by decide), cur.t1]
   · rw [l2.mem, l1.mem]; exact cur.slots
 
+
+/-! ## The shared product -/
+
+/-- The products of the chain: `[o] = [o] · [y]`. -/
+private abbrev mulPairs : List (Nat × Nat) :=
+  [(T0, Z2), (T1, T0), (T2, T1), (T3, T2), (T4, T3), (T5, T4), (T6, T5), (T6, T3), (T6, T2),
+    (T6, T1), (T6, T0)]
+
+/-- Instantiate the offsets of the pointer-relative product at fixed slots. -/
+private def placeMul (o y : Nat) : Instr → Instr
+  | .load width rd .a3 off =>
+    .load width rd .a3 (if off < 56 then o + off else if off < 112 then y + (off - 56) else off)
+  | .store width rs .a3 off =>
+    .store width rs .a3 (if off < 56 then o + off else if off < 112 then y + (off - 56) else off)
+  | instr => instr
+
+private theorem mulAddr {p off : Nat} (hp : p + 56 ≤ 2048) (hd : off < 56) {r : Reg}
+    {s : State} (h : s.gpr r = s.gpr .a3 + BitVec.ofNat 64 p) (bytes : Nat) :
+    addr s bytes r off = addr s bytes .a3 (p + off) := by
+  have e : s.gpr r + BitVec.ofNat 64 off = s.gpr .a3 + BitVec.ofNat 64 (p + off) := by
+    rw [h, BitVec.ofNat_add, BitVec.add_assoc]
+  simp [addr, show off < 2048 by omega, show p + off < 2048 by omega, e]
+
+private theorem exec_pointMul {o y : Nat} (ho : o + 56 ≤ 2048) (hy : y + 56 ≤ 2048) {s : State}
+    (h2 : s.gpr .t2 = s.gpr .a3 + BitVec.ofNat 64 o) (h1 : s.gpr .t1 = s.gpr .a3 + BitVec.ofNat 64 y)
+    (i : Instr) : exec (pointMul i) s = exec (placeMul o y i) s := by
+  cases i with
+  | load width rd base off =>
+    cases base <;> simp only [pointMul, placeMul]
+    by_cases hd : off < 56
+    · simp [hd, exec, mulAddr ho hd h2]
+    · by_cases hd' : off < 112
+      · simp [hd, hd', exec, mulAddr hy (show off - 56 < 56 by omega) h1]
+      · simp [hd, hd']
+  | store width rs base off =>
+    cases base <;> simp only [pointMul, placeMul]
+    by_cases hd : off < 56
+    · simp [hd, exec, mulAddr ho hd h2]
+    · by_cases hd' : off < 112
+      · simp [hd, hd', exec, mulAddr hy (show off - 56 < 56 by omega) h1]
+      · simp [hd, hd']
+  | _ => rfl
+
+private theorem wp_pointMul {o y : Nat} (ho : o + 56 ≤ 2048) (hy : y + 56 ≤ 2048) (is : List Instr)
+    (keep : ∀ i ∈ is, dstOf (placeMul o y i) ≠ some .t2 ∧ dstOf (placeMul o y i) ≠ some .t1 ∧
+      dstOf (placeMul o y i) ≠ some .a3)
+    {s : State} {Q : State → Prop} (h2 : s.gpr .t2 = s.gpr .a3 + BitVec.ofNat 64 o)
+    (h1 : s.gpr .t1 = s.gpr .a3 + BitVec.ofNat 64 y)
+    (wp : WP isa (.block (is.map (placeMul o y))) s Q) :
+    WP isa (.block (is.map pointMul)) s Q := by
+  induction is generalizing s with
+  | nil => exact wp
+  | cons i is ih =>
+    obtain ⟨t, step, rest⟩ := WP.block_cons_iff.mp wp
+    have k := keep i List.mem_cons_self
+    refine WP.block_cons_iff.mpr ⟨t, (exec_pointMul ho hy h2 h1 i).trans step, ?_⟩
+    exact ih (fun j hj => keep j (List.mem_cons_of_mem _ hj))
+      (by rw [exec_gpr k.1 step, exec_gpr k.2.2 step, h2])
+      (by rw [exec_gpr k.2.1 step, exec_gpr k.2.2 step, h1]) rest
+
+/-- The shared functions' cursor pairs: the chain's products, `[o] = [o] · [y]`,
+and its first squares into a new slot, `[o] = [y]²`. -/
+private abbrev sqrPairs : List (Nat × Nat) :=
+  [(T0, Z2), (T1, T0), (T2, T1), (T3, T2), (T4, T3), (T5, T4), (T6, T5)]
+
+private theorem mulAt (o y : Nat) (hp : (o, y) ∈ mulPairs) :
+    (product 0 56 ++ reduce 0).map (placeMul o y) = product o y ++ reduce o ∧
+    ((product o y ++ reduce o).all fun i =>
+      dstOf i != some .t2 && dstOf i != some .t1 && dstOf i != some .a3) = true := by
+  simp only [mulPairs, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hp
+  rcases hp with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+    ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide +kernel
+
+private theorem sqrAt (o y : Nat) (hp : (o, y) ∈ sqrPairs) :
+    (square 56 ++ reduce 0).map (placeMul o y) = square y ++ reduce o ∧
+    ((square y ++ reduce o).all fun i =>
+      dstOf i != some .t2 && dstOf i != some .t1 && dstOf i != some .a3) = true := by
+  simp only [sqrPairs, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hp
+  rcases hp with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+    ⟨rfl, rfl⟩ <;> decide +kernel
+
+/-- A template of the pointer-relative code that becomes `code` at the cursors. -/
+private theorem wp_placed {o y : Nat} {tmpl code : List Instr} (ob : o + 56 ≤ ACC) (yb : y + 56 ≤ ACC)
+    (eq : tmpl.map (placeMul o y) = code)
+    (keep : (code.all fun i => dstOf i != some .t2 && dstOf i != some .t1 && dstOf i != some .a3) = true)
+    {s : State} {Q : State → Prop}
+    (h2 : s.gpr .t2 = s.gpr .a3 + BitVec.ofNat 64 o) (h1 : s.gpr .t1 = s.gpr .a3 + BitVec.ofNat 64 y)
+    (wp : WP isa (.block code) s Q) :
+    WP isa (.block (tmpl.map pointMul)) s Q := by
+  apply wp_pointMul (o := o) (y := y) (by omega_using [ob, show ACC = 952 by rfl])
+    (by omega_using [yb, show ACC = 952 by rfl])
+  · intro i hi
+    have hi' : placeMul o y i ∈ code := eq ▸ List.mem_map.mpr ⟨i, hi, rfl⟩
+    have k := List.all_eq_true.mp keep _ hi'
+    simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at k
+    exact ⟨k.1.1, k.1.2, k.2⟩
+  · exact h2
+  · exact h1
+  · rw [eq]; exact wp
+
+private theorem sharedMulRun_ok {o y : Nat} {qs : List Nat} {v : Nat → Fe} {s0' : State} {a' : BitVec 64}
+    (hp : (o, y) ∈ mulPairs) (hq : Sep8 o qs = true) (ob : o + 56 ≤ ACC) (yb : y + 56 ≤ ACC)
+    (ne : o ≠ y) (hx : o ∈ qs) (hy : y ∈ qs) {s : State}
+    (h0 : CurE b s0' a' qs v s) (pa : s.gpr .a4 = b + BitVec.ofNat 64 o)
+    (pb : s.gpr .a5 = b + BitVec.ofNat 64 y) :
+    WP isa sharedMulRun s fun t => Frame (squareFrame b o) s.mem t.mem ∧
+      CurE b s0' (b + BitVec.ofNat 64 o) (o :: qs) (upd v o (v o * v y)) t := by
+  obtain ⟨c0, h0⟩ := h0
+  unfold sharedMulRun
+  refine WP.seq (wp_mv fun sT uT => wp_mv fun s1 u1 => WP.block_nil ?_)
+  have first := uT.rest (ws := [.t2]) (by decide)
+  have keep1 := u1.rest (ws := [.t1]) (by decide)
+  have h : Cur b s0' (b + BitVec.ofNat 64 o) (b + BitVec.ofNat 64 y) qs v s1 :=
+    ⟨(h0.ctx.of_rest first (by decide)).of_rest keep1 (by decide),
+      h0.stp.trans ((Stp.of_rest first (by decide) uT.mem).trans (Stp.of_rest keep1 (by decide) u1.mem)),
+      by rw [u1.other _ (by decide), uT.gpr, pa],
+      by rw [u1.gpr, uT.other _ (by decide), pb], by rw [u1.mem, uT.mem]; exact h0.slots⟩
+  have m1 : s1.mem = s.mem := by rw [u1.mem, uT.mem]
+  obtain ⟨eq, keep⟩ := mulAt o y hp
+  refine wp_placed ob yb eq keep (by rw [h.t2, h.ctx.a3]) (by rw [h.t1, h.ctx.a3]) ?_
+  have e : mul o o y = .block (product o y ++ reduce o) := by simp only [mul, ne, ↓reduceIte]
+  rw [← e]
+  exact WP.mono (mulSF hq ob hx hy h.ctx h.slots) fun _ ⟨keep, frame, slots⟩ =>
+    ⟨m1 ▸ frame, _, h.next keep (frame_FA ob frame) slots⟩
+
+private theorem sharedSqrRun_ok {o y : Nat} {qs : List Nat} {v : Nat → Fe} {s0' : State} {a' : BitVec 64}
+    (hp : (o, y) ∈ sqrPairs) (hq : Sep8 o qs = true) (ob : o + 56 ≤ ACC) (yb : y + 56 ≤ ACC)
+    (hy : y ∈ qs) {s : State}
+    (h0 : CurE b s0' a' qs v s) (pa : s.gpr .a4 = b + BitVec.ofNat 64 o)
+    (pb : s.gpr .a5 = b + BitVec.ofNat 64 y) :
+    WP isa sharedSqrRun s fun t => Frame (squareFrame b o) s.mem t.mem ∧
+      CurE b s0' (b + BitVec.ofNat 64 o) (o :: qs) (upd v o (v y * v y)) t := by
+  obtain ⟨c0, h0⟩ := h0
+  unfold sharedSqrRun
+  refine WP.seq (wp_mv fun sT uT => wp_mv fun s1 u1 => WP.block_nil ?_)
+  have first := uT.rest (ws := [.t2]) (by decide)
+  have keep1 := u1.rest (ws := [.t1]) (by decide)
+  have h : Cur b s0' (b + BitVec.ofNat 64 o) (b + BitVec.ofNat 64 y) qs v s1 :=
+    ⟨(h0.ctx.of_rest first (by decide)).of_rest keep1 (by decide),
+      h0.stp.trans ((Stp.of_rest first (by decide) uT.mem).trans (Stp.of_rest keep1 (by decide) u1.mem)),
+      by rw [u1.other _ (by decide), uT.gpr, pa],
+      by rw [u1.gpr, uT.other _ (by decide), pb], by rw [u1.mem, uT.mem]; exact h0.slots⟩
+  have m1 : s1.mem = s.mem := by rw [u1.mem, uT.mem]
+  obtain ⟨eq, keep⟩ := sqrAt o y hp
+  refine wp_placed ob yb eq keep (by rw [h.t2, h.ctx.a3]) (by rw [h.t1, h.ctx.a3]) ?_
+  have e : mul o y y = .block (square y ++ reduce o) := by simp only [mul, ↓reduceIte]
+  rw [← e]
+  exact WP.mono (mulSF hq ob hy hy h.ctx h.slots) fun _ ⟨keep, frame, slots⟩ =>
+    ⟨m1 ▸ frame, _, h.next keep (frame_FA ob frame) slots⟩
+
+/-- A call of a shared function on the cursors `o` and `y` (`pairCall`), from
+what its body does to the slots. -/
+private theorem pairCall_ok {name : String} {body : Prog isa} {o y : Nat} {qs : List Nat}
+    {v : Nat → Fe} {r : Fe} (ob : o + 56 ≤ ACC) (yb : y + 56 ≤ ACC)
+    (sep : o + 56 ≤ R ∨ R + 56 ≤ o) (hR : Sep8 R qs = true) (noR : R ∉ qs)
+    (run : ∀ {s0' s : State} {a' : BitVec 64}, CurE b s0' a' qs v s → s.gpr .a4 = b + BitVec.ofNat 64 o →
+      s.gpr .a5 = b + BitVec.ofNat 64 y →
+      WP isa body s fun t => Frame (squareFrame b o) s.mem t.mem ∧
+        CurE b s0' (b + BitVec.ofNat 64 o) (o :: qs) (upd v o r) t)
+    {s : State} (h : CurE b s0 a qs v s) :
+    WP isa (pairCall name body o y) s (CurE b s0 a (o :: qs) (upd v o r)) := by
+  obtain ⟨c, h⟩ := h
+  unfold pairCall
+  refine WP.seq (sd_ok h.ctx (by decide) (by decide) fun s2 u2 => ?_)
+  have c2 := h.ctx.of_rest (u2.rest []) (by decide)
+  refine sd_ok c2 (by decide) (by decide) fun s3 u3 => ?_
+  have c3 := c2.of_rest (u3.rest []) (by decide)
+  refine wp_addi (by omega_using [ob, show ACC = 952 by rfl]) fun s4 u4 => ?_
+  refine wp_addi (by omega_using [yb, show ACC = 952 by rfl]) fun s5 u5 => WP.block_nil ?_
+  have c5 := (c3.of_rest (u4.rest (ws := [.a4]) (by decide)) (by decide)).of_rest
+    (u5.rest (ws := [.a5]) (by decide)) (by decide)
+  have fr2 : Frame (squareFrame b R) s.mem s2.mem := u2.mem ▸ spillFrame (by decide) (by decide) _
+  have fr3 : Frame (squareFrame b R) s2.mem s3.mem := u3.mem ▸ spillFrame (by decide) (by decide) _
+  have fs := fr2.trans fr3
+  have h5 : Frame (squareFrame b R) s.mem s5.mem := by rw [u5.mem, u4.mem]; exact fs
+  have f5 : Frame [VG.Proof.X448.RISCV64.FA b] s.mem s5.mem := frame_FA (o := R) (by decide) h5
+  have slots : SlotsOk s5.callEntry.mem b qs v := fun q hq =>
+    slots_after (sep8_sep1 hR) (by decide : R + 56 ≤ ACC) h5 h.slots hq (fun e => noR (e ▸ hq))
+  have cE : Ctx b s5.callEntry := ⟨c5.a3, c5.al, c5.wr⟩
+  have ptr : s5.callEntry.gpr .a4 = b + BitVec.ofNat 64 o := by
+    rw [State.callEntry_gpr _ (by decide), u5.other _ (by decide), u4.gpr, c3.a3]
+  have ptrY : s5.callEntry.gpr .a5 = b + BitVec.ofNat 64 y := by
+    rw [State.callEntry_gpr _ (by decide), u5.gpr, (c3.of_rest (u4.rest (ws := [.a4]) (by decide))
+      (by decide)).a3]
+  obtain ⟨trace, t, runE, fr, tCount, cur⟩ := run ⟨_, cE, Stp.refl _ _, rfl, rfl, slots⟩ ptr ptrY
+  have ra := cur.stp.rest.gpr .ra (by decide)
+  have ret : isa.ret s5.callEntry t = some t := by simp only [isa, VG.RISCV64.ret, ra, ↓reduceIte]
+  refine WP.seq ⟨_, t, Exec.call (call_callEntry s5) runE ret, ?_⟩
+  have loadRA : t.mem.readW (b + BitVec.ofNat 64 (R + 16)) 64 = s.gpr .ra := by
+    rw [read_spill sep ob (by decide) (by decide) fr, State.callEntry_mem, u5.mem, u4.mem,
+      u3.mem, Mem.readW_writeW_self64, u2.gpr]
+  have loadT2 : t.mem.readW (b + BitVec.ofNat 64 (R + 8)) 64 = a := by
+    rw [read_spill sep ob (by decide) (by decide) fr, State.callEntry_mem, u5.mem, u4.mem, u3.mem,
+      Mem.readW_writeW_sep (Offset.sep b (.inl (by decide)) (by decide) (by decide)) (by decide),
+      u2.mem, Mem.readW_writeW_self64, h.t2]
+  refine ld_ok cur.ctx (by decide) (by decide) fun t1 l1 => ?_
+  have ct1 := cur.ctx.of_rest (l1.rest (ws := [.ra]) (by decide)) (by decide)
+  refine ld_ok ct1 (by decide) (by decide) fun t2 l2 => WP.block_nil ?_
+  refine ⟨tCount, ct1.of_rest (l2.rest (ws := [.t2]) (by decide)) (by decide), h.stp.trans ⟨?_, ?_⟩,
+    ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · intro r hr
+      by_cases er : r = .ra
+      · subst r; rw [l2.other _ (by decide), l1.gpr, loadRA]
+      have hlink : r ∉ linkRegs := by cases r <;> simp_all [linkRegs, work]
+      have ht2 : r ≠ .t2 := fun e => hr (e ▸ by decide)
+      have ha4 : r ≠ .a4 := fun e => hr (e ▸ by decide)
+      have ha5 : r ≠ .a5 := fun e => hr (e ▸ by decide)
+      rw [l2.other _ ht2, l1.other _ er, cur.stp.rest.gpr _ hr,
+        State.callEntry_gpr _ hlink, u5.other _ ha5, u4.other _ ha4, u3.gpr, u2.gpr]
+    · rw [l2.rd, l1.rd, cur.stp.rest.rd, State.callEntry_rd, u5.rd, u4.rd, u3.rd, u2.rd]
+    · rw [l2.wr, l1.wr, cur.stp.rest.wr, State.callEntry_wr, u5.wr, u4.wr, u3.wr, u2.wr]
+    · rw [l2.sp, l1.sp, cur.stp.rest.sp, State.callEntry_sp, u5.sp, u4.sp, u3.sp, u2.sp]
+  · rw [l2.mem, l1.mem]; exact f5.trans cur.stp.frame
+  · rw [l2.gpr, l1.mem, loadT2]
+  · rw [l2.other _ (by decide), l1.other _ (by decide), cur.t1]
+  · rw [l2.mem, l1.mem]; exact cur.slots
+
+
+/-- `[o] = [o] · [y]` by the shared product. -/
+private theorem mulLoop_ok {o y : Nat} {qs : List Nat} {v : Nat → Fe}
+    (hp : (o, y) ∈ mulPairs) (hq : Sep8 o qs = true) (ob : o + 56 ≤ ACC) (yb : y + 56 ≤ ACC)
+    (ne : o ≠ y) (hx : o ∈ qs) (hy : y ∈ qs) (hR : Sep8 R qs = true) (noR : R ∉ qs)
+    {s : State} (h : CurE b s0 a qs v s) :
+    WP isa (mulLoop o y) s (CurE b s0 a (o :: qs) (upd v o (v o * v y))) := by
+  have sep : o + 56 ≤ R ∨ R + 56 ≤ o := by
+    rcases (sep1_get (sep8_sep1 hR) hx).1 with e | e | e
+    · exact (noR (e ▸ hx)).elim
+    · exact .inl e
+    · exact .inr e
+  exact pairCall_ok ob yb sep hR noR (fun h' pa pb => sharedMulRun_ok hp hq ob yb ne hx hy h' pa pb) h
+
+/-- `[o] = [o] · [y]` by the shared product, for powers of `z`. -/
+private theorem mulLoopP {o y : Nat} {qs : List Nat} {F : Nat → Fe} {z : Fe} {ea eb ee : Nat}
+    (hp : (o, y) ∈ mulPairs) (hq : Sep8 o qs = true) (ob : o + 56 ≤ ACC) (yb : y + 56 ≤ ACC)
+    (ne : o ≠ y) (hx : o ∈ qs) (hy : y ∈ qs) (hR : Sep8 R qs = true) (noR : R ∉ qs)
+    (hFx : F o = VG.Proof.X448.pw z ea) (hFy : F y = VG.Proof.X448.pw z eb) (he : ea + eb = ee)
+    {s : State} (h : CurE b s0 a qs F s) :
+    WP isa (mulLoop o y) s (CurE b s0 a (o :: qs) (upd F o (VG.Proof.X448.pw z ee))) :=
+  WP.mono (mulLoop_ok hp hq ob yb ne hx hy hR noR h) fun _ ⟨c, h'⟩ => ⟨c, h'.congr (fun _ hq => hq)
+    fun _ _ => by rw [hFx, hFy, VG.Proof.X448.pw_mul, he]⟩
+
+/-- `[o] = [y]²` by the shared square. -/
+private theorem sqrTo_ok {o y : Nat} {qs : List Nat} {v : Nat → Fe}
+    (hp : (o, y) ∈ sqrPairs) (hq : Sep8 o qs = true) (ob : o + 56 ≤ ACC) (yb : y + 56 ≤ ACC)
+    (sep : o + 56 ≤ R ∨ R + 56 ≤ o) (hy : y ∈ qs) (hR : Sep8 R qs = true) (noR : R ∉ qs)
+    {s : State} (h : CurE b s0 a qs v s) :
+    WP isa (sqrTo o y) s (CurE b s0 a (o :: qs) (upd v o (v y * v y))) :=
+  pairCall_ok ob yb sep hR noR (fun h' pa pb => sharedSqrRun_ok hp hq ob yb hy h' pa pb) h
+
 private theorem sqn_one_add (y : Fe) (m : Nat) :
     VG.Proof.X448.sqn (VG.Proof.X448.sqn y 1) m = VG.Proof.X448.sqn y (m + 1) := by
   induction m with
@@ -383,43 +633,47 @@ private theorem sqn_one_add (y : Fe) (m : Nat) :
   | succ m ih => rw [VG.Proof.X448.sqn, ih]; rfl
 
 private theorem squareRun_ok {o x n : Nat} {qs : List Nat} {v : Nat → Fe}
-    (n1 : 1 ≤ n) (nmax : n < 2048) (slot : n ≠ 1 → o ∈ runSlots)
-    (hq : Sep8 o qs = true) (ob : o + 56 ≤ ACC) (hx : x ∈ qs)
+    (n1 : 1 ≤ n) (nmax : n < 2048) (rone : o = R → n = 1)
+    (slot : o ≠ R → 1 < n ∨ o = x → o ∈ runSlots) (pair : o ≠ R → o ≠ x → (o, x) ∈ sqrPairs)
+    (osep : o ≠ R → (o + 56 ≤ R ∨ R + 56 ≤ o) ∧ Sep8 R [o] = true)
+    (hq : Sep8 o qs = true) (ob : o + 56 ≤ ACC) (xb : x + 56 ≤ ACC) (hx : x ∈ qs)
     (hR : Sep8 R qs = true) (noR : R ∉ qs) {s : State} (h : CurE b s0 a qs v s) :
     WP isa (squareRun o x n) s (CurE b s0 a (o :: qs) (upd v o (VG.Proof.X448.sqn (v x) n))) := by
   unfold squareRun
-  by_cases one : n = 1
-  · subst n
+  by_cases oR : o = R
+  · obtain rfl := rone oR
+    rw [ite_eq_left oR, ite_eq_left rfl]
     exact opMulE hq ob hx hx h
-  simp only [one, ↓reduceIte]
+  rw [ite_eq_right oR]
   by_cases ox : o = x
   · subst x
-    simp only [↓reduceIte]
-    exact squareLoop_ok (slot one) hq ob hx hR noR n1 nmax h
-  simp only [ox, ↓reduceIte]
-  have rn : o ≠ R := by
-    have h := slot one
-    simp only [runSlots, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-  have sep : Sep8 R (o :: qs) = true := by
-    obtain hr := slot one
-    simp only [runSlots, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> exact sep8_cons (by decide) hR
-  refine WP.seq (WP.mono (opMulE hq ob hx hx h) fun t after => ?_)
-  refine WP.mono (squareLoop_ok (slot one) (sep8_self hq ob) ob List.mem_cons_self sep
-    (by simp [rn.symm, noR]) (by omega_using [n1, one]) (by omega_using [nmax]) after)
+    rw [ite_eq_left rfl]
+    exact squareLoop_ok (slot oR (.inr rfl)) hq ob hx hR noR n1 nmax h
+  rw [ite_eq_right ox]
+  have first := sqrTo_ok (pair oR ox) hq ob xb (osep oR).1 hx hR noR h
+  by_cases one : n = 1
+  · subst one
+    rw [ite_eq_left rfl]
+    exact first
+  rw [ite_eq_right one]
+  have sep : Sep8 R (o :: qs) = true := sep8_cons (osep oR).2 hR
+  refine WP.seq (WP.mono first fun t after => ?_)
+  refine WP.mono (squareLoop_ok (slot oR (.inl (by omega_using [n1, one]))) (sep8_self hq ob) ob
+    List.mem_cons_self sep (by simp [Ne.symm oR, noR]) (by omega_using [n1, one]) (by omega_using [nmax]) after)
     fun u ⟨c, result⟩ => ⟨c, result.congr (fun _ hq => List.mem_cons_of_mem _ hq) fun _ _ => ?_⟩
   rw [upd_upd, upd_self, ← show VG.Proof.X448.sqn (v x) 1 = v x * v x from rfl, sqn_one_add,
     show n - 1 + 1 = n by omega_using [n1]]
 
 private theorem squareRunP {o x n : Nat} {qs : List Nat} {F : Nat → Fe} {z : Fe} {ea : Nat}
-    (n1 : 1 ≤ n) (nmax : n < 2048) (slot : n ≠ 1 → o ∈ runSlots)
-    (hq : Sep8 o qs = true) (ob : o + 56 ≤ ACC) (hx : x ∈ qs)
+    (n1 : 1 ≤ n) (nmax : n < 2048) (rone : o = R → n = 1)
+    (slot : o ≠ R → 1 < n ∨ o = x → o ∈ runSlots) (pair : o ≠ R → o ≠ x → (o, x) ∈ sqrPairs)
+    (osep : o ≠ R → (o + 56 ≤ R ∨ R + 56 ≤ o) ∧ Sep8 R [o] = true)
+    (hq : Sep8 o qs = true) (ob : o + 56 ≤ ACC) (xb : x + 56 ≤ ACC) (hx : x ∈ qs)
     (hR : Sep8 R qs = true) (noR : R ∉ qs) (hFx : F x = VG.Proof.X448.pw z ea)
     {s : State} (h : CurE b s0 a qs F s) :
     WP isa (squareRun o x n) s
       (CurE b s0 a (o :: qs) (upd F o (VG.Proof.X448.pw z (ea * 2 ^ n)))) :=
-  WP.mono (squareRun_ok n1 nmax slot hq ob hx hR noR h) fun _ ⟨c, h'⟩ =>
+  WP.mono (squareRun_ok n1 nmax rone slot pair osep hq ob xb hx hR noR h) fun _ ⟨c, h'⟩ =>
     ⟨c, h'.congr (fun _ hq => hq) fun _ _ => by rw [hFx, VG.Proof.X448.sqn_pw]⟩
 
 /-! ## The chain
@@ -492,56 +746,56 @@ theorem chain223_ok {qs : List Nat} {v : Nat → Fe} (hR : Sep8 R qs = true) (no
   obtain g5 : Sep8 T5 (Z2 :: qs) = true := sep8_cons (by decide) q5
   obtain g6 : Sep8 T6 (Z2 :: qs) = true := sep8_cons (by decide) q6
   unfold chain223
-  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 1) (by decide) (by decide) (by decide)
-    (by sep8) (by decide) hZ0 (by sep8) (by noSpill) (by look) h0) fun s1 h1 => ?_)
-  refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := 1 * 2 ^ 1) (eb := 1) (ee := 2 ^ 2 - 1) (by sep8) (by decide) (by simp) (by simp [hZ0])
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by sep8) (by decide) (by decide) hZ0 (by sep8) (by noSpill) (by look) h0) fun s1 h1 => ?_)
+  refine WP.seq (WP.mono (mulLoopP (z := v Z2) (ea := 1 * 2 ^ 1) (eb := 1) (ee := 2 ^ 2 - 1) (by decide) (by sep8) (by decide) (by decide) (by decide) (by simp) (by simp [hZ0]) (by sep8) (by noSpill)
     (by look) (by look) (by decide) h1) fun s2 h2 => ?_)
-  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 2 - 1) (by decide) (by decide) (by decide)
-    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h2) fun s3 h3 => ?_)
-  refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 2 - 1) * 2 ^ 2) (eb := 2 ^ 2 - 1) (ee := 2 ^ 4 - 1) (by sep8) (by decide) (by simp) (by simp)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 2 - 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by sep8) (by decide) (by decide) (by simp) (by sep8) (by noSpill) (by look) h2) fun s3 h3 => ?_)
+  refine WP.seq (WP.mono (mulLoopP (z := v Z2) (ea := (2 ^ 2 - 1) * 2 ^ 2) (eb := 2 ^ 2 - 1) (ee := 2 ^ 4 - 1) (by decide) (by sep8) (by decide) (by decide) (by decide) (by simp) (by simp) (by sep8) (by noSpill)
     (by look) (by look) (by decide) h3) fun s4 h4 => ?_)
-  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 4 - 1) (by decide) (by decide) (by decide)
-    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h4) fun s5 h5 => ?_)
-  refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 4 - 1) * 2 ^ 4) (eb := 2 ^ 4 - 1) (ee := 2 ^ 8 - 1) (by sep8) (by decide) (by simp) (by simp)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 4 - 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by sep8) (by decide) (by decide) (by simp) (by sep8) (by noSpill) (by look) h4) fun s5 h5 => ?_)
+  refine WP.seq (WP.mono (mulLoopP (z := v Z2) (ea := (2 ^ 4 - 1) * 2 ^ 4) (eb := 2 ^ 4 - 1) (ee := 2 ^ 8 - 1) (by decide) (by sep8) (by decide) (by decide) (by decide) (by simp) (by simp) (by sep8) (by noSpill)
     (by look) (by look) (by decide) h5) fun s6 h6 => ?_)
-  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 8 - 1) (by decide) (by decide) (by decide)
-    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h6) fun s7 h7 => ?_)
-  refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 8 - 1) * 2 ^ 8) (eb := 2 ^ 8 - 1) (ee := 2 ^ 16 - 1) (by sep8) (by decide) (by simp) (by simp)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 8 - 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by sep8) (by decide) (by decide) (by simp) (by sep8) (by noSpill) (by look) h6) fun s7 h7 => ?_)
+  refine WP.seq (WP.mono (mulLoopP (z := v Z2) (ea := (2 ^ 8 - 1) * 2 ^ 8) (eb := 2 ^ 8 - 1) (ee := 2 ^ 16 - 1) (by decide) (by sep8) (by decide) (by decide) (by decide) (by simp) (by simp) (by sep8) (by noSpill)
     (by look) (by look) (by decide) h7) fun s8 h8 => ?_)
-  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 16 - 1) (by decide) (by decide) (by decide)
-    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h8) fun s9 h9 => ?_)
-  refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 16 - 1) * 2 ^ 16) (eb := 2 ^ 16 - 1) (ee := 2 ^ 32 - 1) (by sep8) (by decide) (by simp) (by simp)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 16 - 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by sep8) (by decide) (by decide) (by simp) (by sep8) (by noSpill) (by look) h8) fun s9 h9 => ?_)
+  refine WP.seq (WP.mono (mulLoopP (z := v Z2) (ea := (2 ^ 16 - 1) * 2 ^ 16) (eb := 2 ^ 16 - 1) (ee := 2 ^ 32 - 1) (by decide) (by sep8) (by decide) (by decide) (by decide) (by simp) (by simp) (by sep8) (by noSpill)
     (by look) (by look) (by decide) h9) fun s10 h10 => ?_)
-  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 32 - 1) (by decide) (by decide) (by decide)
-    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h10) fun s11 h11 => ?_)
-  refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 32 - 1) * 2 ^ 32) (eb := 2 ^ 32 - 1) (ee := 2 ^ 64 - 1) (by sep8) (by decide) (by simp) (by simp)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 32 - 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by sep8) (by decide) (by decide) (by simp) (by sep8) (by noSpill) (by look) h10) fun s11 h11 => ?_)
+  refine WP.seq (WP.mono (mulLoopP (z := v Z2) (ea := (2 ^ 32 - 1) * 2 ^ 32) (eb := 2 ^ 32 - 1) (ee := 2 ^ 64 - 1) (by decide) (by sep8) (by decide) (by decide) (by decide) (by simp) (by simp) (by sep8) (by noSpill)
     (by look) (by look) (by decide) h11) fun s12 h12 => ?_)
-  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 64 - 1) (by decide) (by decide) (by decide)
-    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h12) fun s13 h13 => ?_)
-  refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 64 - 1) * 2 ^ 64) (eb := 2 ^ 64 - 1) (ee := 2 ^ 128 - 1) (by sep8) (by decide) (by simp) (by simp)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 64 - 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by sep8) (by decide) (by decide) (by simp) (by sep8) (by noSpill) (by look) h12) fun s13 h13 => ?_)
+  refine WP.seq (WP.mono (mulLoopP (z := v Z2) (ea := (2 ^ 64 - 1) * 2 ^ 64) (eb := 2 ^ 64 - 1) (ee := 2 ^ 128 - 1) (by decide) (by sep8) (by decide) (by decide) (by decide) (by simp) (by simp) (by sep8) (by noSpill)
     (by look) (by look) (by decide) h13) fun s14 h14 => ?_)
-  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 128 - 1) (by decide) (by decide) (by decide)
-    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h14) fun s15 h15 => ?_)
-  refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 128 - 1) * 2 ^ 64) (eb := 2 ^ 64 - 1) (ee := 2 ^ 192 - 1) (by sep8) (by decide) (by simp) (by simp)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 128 - 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by sep8) (by decide) (by decide) (by simp) (by sep8) (by noSpill) (by look) h14) fun s15 h15 => ?_)
+  refine WP.seq (WP.mono (mulLoopP (z := v Z2) (ea := (2 ^ 128 - 1) * 2 ^ 64) (eb := 2 ^ 64 - 1) (ee := 2 ^ 192 - 1) (by decide) (by sep8) (by decide) (by decide) (by decide) (by simp) (by simp) (by sep8) (by noSpill)
     (by look) (by look) (by decide) h15) fun s16 h16 => ?_)
-  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 192 - 1) (by decide) (by decide) (by decide)
-    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h16) fun s17 h17 => ?_)
-  refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 192 - 1) * 2 ^ 16) (eb := 2 ^ 16 - 1) (ee := 2 ^ 208 - 1) (by sep8) (by decide) (by simp) (by simp)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 192 - 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by sep8) (by decide) (by decide) (by simp) (by sep8) (by noSpill) (by look) h16) fun s17 h17 => ?_)
+  refine WP.seq (WP.mono (mulLoopP (z := v Z2) (ea := (2 ^ 192 - 1) * 2 ^ 16) (eb := 2 ^ 16 - 1) (ee := 2 ^ 208 - 1) (by decide) (by sep8) (by decide) (by decide) (by decide) (by simp) (by simp) (by sep8) (by noSpill)
     (by look) (by look) (by decide) h17) fun s18 h18 => ?_)
-  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 208 - 1) (by decide) (by decide) (by decide)
-    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h18) fun s19 h19 => ?_)
-  refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 208 - 1) * 2 ^ 8) (eb := 2 ^ 8 - 1) (ee := 2 ^ 216 - 1) (by sep8) (by decide) (by simp) (by simp)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 208 - 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by sep8) (by decide) (by decide) (by simp) (by sep8) (by noSpill) (by look) h18) fun s19 h19 => ?_)
+  refine WP.seq (WP.mono (mulLoopP (z := v Z2) (ea := (2 ^ 208 - 1) * 2 ^ 8) (eb := 2 ^ 8 - 1) (ee := 2 ^ 216 - 1) (by decide) (by sep8) (by decide) (by decide) (by decide) (by simp) (by simp) (by sep8) (by noSpill)
     (by look) (by look) (by decide) h19) fun s20 h20 => ?_)
-  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 216 - 1) (by decide) (by decide) (by decide)
-    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h20) fun s21 h21 => ?_)
-  refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 216 - 1) * 2 ^ 4) (eb := 2 ^ 4 - 1) (ee := 2 ^ 220 - 1) (by sep8) (by decide) (by simp) (by simp)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 216 - 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by sep8) (by decide) (by decide) (by simp) (by sep8) (by noSpill) (by look) h20) fun s21 h21 => ?_)
+  refine WP.seq (WP.mono (mulLoopP (z := v Z2) (ea := (2 ^ 216 - 1) * 2 ^ 4) (eb := 2 ^ 4 - 1) (ee := 2 ^ 220 - 1) (by decide) (by sep8) (by decide) (by decide) (by decide) (by simp) (by simp) (by sep8) (by noSpill)
     (by look) (by look) (by decide) h21) fun s22 h22 => ?_)
-  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 220 - 1) (by decide) (by decide) (by decide)
-    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h22) fun s23 h23 => ?_)
-  refine WP.seq (WP.mono (opMulP (z := v Z2) (ea := (2 ^ 220 - 1) * 2 ^ 2) (eb := 2 ^ 2 - 1) (ee := 2 ^ 222 - 1) (by sep8) (by decide) (by simp) (by simp)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 220 - 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by sep8) (by decide) (by decide) (by simp) (by sep8) (by noSpill) (by look) h22) fun s23 h23 => ?_)
+  refine WP.seq (WP.mono (mulLoopP (z := v Z2) (ea := (2 ^ 220 - 1) * 2 ^ 2) (eb := 2 ^ 2 - 1) (ee := 2 ^ 222 - 1) (by decide) (by sep8) (by decide) (by decide) (by decide) (by simp) (by simp) (by sep8) (by noSpill)
     (by look) (by look) (by decide) h23) fun s24 h24 => ?_)
-  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 222 - 1) (by decide) (by decide) (by decide)
-    (by sep8) (by decide) (by simp) (by sep8) (by noSpill) (by look) h24) fun s25 h25 => ?_)
+  refine WP.seq (WP.mono (squareRunP (z := v Z2) (ea := 2 ^ 222 - 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by sep8) (by decide) (by decide) (by simp) (by sep8) (by noSpill) (by look) h24) fun s25 h25 => ?_)
   refine WP.mono (opMulP (z := v Z2) (ea := (2 ^ 222 - 1) * 2 ^ 1) (eb := 1) (ee := 2 ^ 223 - 1) (by sep8) (by decide) (by simp) (by simp [hZ0])
     (by look) (by look) (by decide) h25) fun s26 ⟨c26, h26⟩ => ⟨c26,
     h26.congr (fun q hq => ?_) fun q hq => ?_⟩
