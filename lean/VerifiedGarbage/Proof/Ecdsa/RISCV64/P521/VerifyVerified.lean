@@ -952,7 +952,7 @@ theorem verifyRV_implies : verifyRV.Implies (Proof.Ecdsa.verifyContract Spec.Ecd
 
 /-- A state satisfying the precondition with the table. -/
 def verifySatC : State :=
-  { verifySat with mem := Comb.combSatMem, rd := verifySat.rd ++ [⟨0x100000, 764928⟩], syms := fun _ => 0x100000 }
+  { verifySat with mem := Comb.combSatMem, rd := verifySat.rd ++ [⟨0x100000, 350208⟩], syms := fun _ => 0x100000 }
 
 theorem verify_sat : (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst
     (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts)).pre verifySatC := by
@@ -1042,7 +1042,7 @@ theorem verifyHash_verified_wide (hL : VG.Proof.Weierstrass.Law W) :
         rw [Option.mem_def, Option.some.injEq] at hb
         subst hb
         change r ∈ List.take (4 - Impl.Ecdsa.RISCV64.CombU.p521CombConsts.length) [⟨0x1000, 133⟩, ⟨0x2000, 66⟩,
-          ⟨0x3000, 132⟩, ⟨0x100000, 764928⟩] ++ ([] : List Region) ++ [⟨(0x20000 : Addr) - BitVec.ofNat 64 80, 80⟩] at hr
+          ⟨0x3000, 132⟩, ⟨0x100000, 350208⟩] ++ ([] : List Region) ++ [⟨(0x20000 : Addr) - BitVec.ofNat 64 80, 80⟩] at hr
         rw [List.mem_append, List.mem_append] at hr
         rcases hr with (hr | hr) | hr
         · replace hr := List.mem_of_mem_take hr

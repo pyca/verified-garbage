@@ -298,6 +298,7 @@ structure SetupS (base : Addr) (s s' : State) : Prop where
   ry : sv base s' RY = W.gy * 2 ^ 576 % W.p
   flag : word s'.mem base FL = maskOf ((true && decide (ofBytes (bytesAt s.mem (s.gpr .a1) 66) < W.n)) &&
     !decide (ofBytes (bytesAt s.mem (s.gpr .a1) 66) = 0))
+  bp : sv base s' BP = W.b * 2 ^ 576 % W.p
 
 /-- `setup`: the saves, `k`, `d` and the digest, the flag set, the
 constants, the mask of `d` in `[1, n-1]`, and `G` to `R`'s first two slots. -/
@@ -435,7 +436,7 @@ theorem setupS_ok {s : State} (hs : signRV.pre (stripConsts Impl.Ecdsa.RISCV64.C
     fun x h0 h2 h3 hx => by rw [K₁₀ x hx, g₁ x h0 h2 h3], ?_, ?_, ?_,
     by rw [U₂₁₀.word (by decide) (by decide), w0], by rw [U₂₁₀.word (by decide) (by decide), w1],
     by rw [U₂₁₀.word (by decide) (by decide), w2], by rw [U₂₁₀.word (by decide) (by decide), w3],
-    by rw [U₂₁₀.word (by decide) (by decide), w4], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    by rw [U₂₁₀.word (by decide) (by decide), w4], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [r₁₀.rd, r₉.rd, K₈.rd, r₇.rd, r₆.rd, u₅.rd, u₄b.rd, u₄a.rd, r₂₄.rd, rd₁]
   · rw [r₁₀.wr, r₉.wr, K₈.wr, r₇.wr, r₆.wr, u₅.wr, u₄b.wr, u₄a.wr, r₂₄.wr, wr₁]
   · rw [r₁₀.sp, r₉.sp, K₈.sp, r₇.sp, r₆.sp, u₅.sp, u₄b.sp, u₄a.sp, r₂₄.sp, sp₁]
@@ -465,6 +466,9 @@ theorem setupS_ok {s : State} (hs : signRV.pre (stripConsts Impl.Ecdsa.RISCV64.C
   · have mn₇ : sv base s₇ MN = W.n := (sv_unch U₇ MN (by decide)).trans tc₆.mn
     rw [(O₉.unch.trans O₁₀.unch).word (by decide) (by decide), f₈, (U₆.trans U₇).word (by decide) (by decide),
       fl₅, dv, mn₇, maskOf_and, maskOf_and]
+  · rw [sv₁₀ BP (by decide) (by decide) (by decide), sv₈ BP (by decide),
+      show sv base s₇ BP = sv base s₆ BP from sv_unch U₇ BP (by decide)]
+    exact const_at cs₆ 11
 
 /-! ## The values modulo `n` -/
 
@@ -861,7 +865,7 @@ theorem sign_ok (hL : VG.Proof.Weierstrass.Law W) {s : State} (hs : signRVC.pre 
   obtain hT₁ : Comb.TabAt base s₁ :=
     (Comb.tabAt_of_consts hk (by rw [hwr]; simp)).of_frame sy₁ S.rd F₁ (Comb.tab_wr_of_consts hk)
   -- `k`'s range, `[k]G` and `x`.
-  refine WP.seq (WP.mono (Comb.tailG_ok hL S.ws S.s3 S.tc S.rx S.ry hT₁)
+  refine WP.seq (WP.mono (Comb.tailG_ok hL S.ws S.s3 S.tc S.rx S.ry S.bp hT₁)
     fun s₂ ⟨Kc₂, U₂, f₂, rep₂, xolt, xoeq, acclt, acceq⟩ => ?_)
   obtain hw₂ := S.ws.of_kc Kc₂
   obtain e₂ : ∀ i ∈ [ZERO, ONE, K, DD, EE, R2N, ONEN, EXPN], sv base s₂ i = sv base s₁ i := fun i hi => by

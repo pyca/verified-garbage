@@ -60,7 +60,7 @@ abbrev zW : List (Nat × Nat) :=
 /-- `R = [k]G` by the call of `vg_p521_mul_g`, for `k` at `K`, with the
 table its readable region. -/
 theorem combCall_ok (hL : Law W) {s : State} {base : Addr} (hw : WsReg s base) (h3 : s.gpr .s3 = base)
-    (hc : TailConsts base s) (hT : TabAt base s) :
+    (hc : TailConsts base s) (hbp : sv base s BP = W.b * 2 ^ 576 % W.p) (hT : TabAt base s) :
     WP isa (Cfg.wsCall CombU.mulGP521Name CombU.mulGP521) s fun s' => Kp s s' ∧
       MC.ResultInRange (sv base s K) (Spec.Weierstrass.G W) base s.mem s'.mem := by
   rw [Cfg.wsCall]
@@ -81,10 +81,11 @@ theorem combCall_ok (hL : Law W) {s : State} {base : Addr} (hw : WsReg s base) (
   have esy : (s₂.callEntry.withRegions [Comb.tabRegion s₂] [⟨base, 8192⟩]).syms = s.syms := sy₂
   refine WP.call (Comb.mulG_rv hL) (rd := [Comb.tabRegion s₂]) (wr := [⟨base, 8192⟩]) ?_ (Covers.append htab hcov)
     hcov (fun s₃ r₃ w₃ p₃ _ G₃ _ hp => ?_) Impl.Ecdsa.RISCV64.CombU.mulGP521_noFrames
-  · refine ⟨rfl, by rw [e0]; rfl, by rw [e0]; exact hw.nowrap, by rw [e0]; exact hw.al, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨rfl, by rw [e0]; rfl, by rw [e0]; exact hw.nowrap, by rw [e0]; exact hw.al, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [e0, em]
       exact ⟨(coord_sv _ _ MP).trans hc.mp, (coord_sv _ _ ZERO).trans hc.zero,
         (coord_sv _ _ ONEP).trans hc.onep, (coord_sv _ _ AP).trans hc.ap, (coord_sv _ _ B3P).trans hc.b3p⟩
+    · rw [e0, em]; exact hbp
     · rw [em, esy]; exact hT.held
     · rw [esy]; exact hT.al
     · rw [esy]; exact hT.fit
@@ -122,8 +123,8 @@ def jkit : JointCombAll.Kit where
   Tab := TabAt
   tab_frame := fun hn => fun hT hwr h => wp_tab hn hT hwr h
   tab_unch := fun hT sy rd hW U => hT.of_unch sy rd hW U
-  comb_ok := fun hL => fun hw h3 hc _ hT =>
-    combCall_ok hL hw h3 ⟨hc.mp, hc.mn, hc.zero, hc.one, hc.onep, hc.ap, hc.b3p, hc.expp⟩ hT
+  comb_ok := fun hL => fun hw h3 hc hbp hT =>
+    combCall_ok hL hw h3 ⟨hc.mp, hc.mn, hc.zero, hc.one, hc.onep, hc.ap, hc.b3p, hc.expp⟩ hbp hT
   addW := addW (p521.pt TX TY TZ)
   add_ok := fun hL => fun hw hc hbp => fun hP hP' hp hq =>
     WP.mono (addPt_ok hL hw hc.ap hbp (p := p521.pt RX RY RZ) (q := p521.pt GX CPX CPY)
