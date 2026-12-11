@@ -204,13 +204,13 @@ theorem combPkU_ct : ConstantTime isa (combPkPre true) (combPkPub true) publicKe
 open VG.Proof.P521.Arm in
 /-- A state satisfying the precondition without the tables, which it holds
 in `constMem`: the comb's at `0x100000`, then the setup's constants at
-`0x1BAC00`. -/
+`0x155800`. -/
 def combPkSat (u : Bool) : State := {combSatState with
   gpr := fun r => match r with | .r0 => 0x10000 | .r1 => 0x12000 | _ => 0
   mem := constMem ((0x100000 : BitVec 32).setWidth 64) (p521CombWords ++ (p521With u).constTbl)
   rd := [⟨0x12000,66⟩]
   wr := [⟨0x10000,133⟩,⟨0,8192⟩]
-  syms := fun n => if n = (p521With u).constSym then 0x1BAC00 else 0x100000 }
+  syms := fun n => if n = (p521With u).constSym then 0x155800 else 0x100000 }
 
 open VG.Proof.P521.Arm in
 theorem combPk_sat (u : Bool) : ∃ s, (combPkSpec u).pre s :=
@@ -224,7 +224,7 @@ theorem combPk_sat (u : Bool) : ∃ s, (combPkSpec u).pre s :=
          | rfl
          | decide
          | exact Region.disjoint_of_sep (by decide)))
-    (constsOk_two _ (T := 0x100000) (T₂ := 0x1BAC00) (by cases u <;> decide) (by cases u <;> decide)
+    (constsOk_two _ (T := 0x100000) (T₂ := 0x155800) (by cases u <;> decide) (by cases u <;> decide)
       (by rw [comb_words_length]; decide) rfl (by cases u <;> decide) (by decide) (by decide)
       (by rw [comb_words_length]; cases u <;> decide) (by cases u <;> decide)
       (by rw [comb_words_length]; cases u <;> decide) (by cases u <;> decide))

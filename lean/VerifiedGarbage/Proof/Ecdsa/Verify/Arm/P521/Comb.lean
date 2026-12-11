@@ -125,29 +125,9 @@ theorem comb_generatorWP (hC : Law Spec.P521.curve) {um : Bool} {s₀ : State} (
   have hu := ht.of_frame (by rw [keep.rd,keep.wr]) frame
     (by simpa only [List.mem_singleton,forall_eq] using hd)
   have k_eq : sv (p521With um) (ptr s₀ .r3) u K=sv (p521With um) (ptr s₀ .r3) s U := kv rfl
-  -- The table of `u`'s bits, from `K`'s slot.
-  refine WP.seq (WP.mono_syms (tbl_bits_ok (p521With_ok um) hs hf (i := K) (j := 0) (by decide) (by decide))
-    fun u₂ ⟨b₂,k₂,O₂⟩ sy₂ => ?_)
-  have hs₂ := hs.of_rest k₂ (by decide)
-  have hf₂ := hf.of_rest k₂
-  have F₂ := F.unch (p521With_ok um).n10 hs.nowrap (W := [(bitsAt (p521With um).n 0,64*(p521With um).n)])
-    (fun w hw => Or.inr (by rw [List.mem_singleton.mp hw]; cases um <;> decide)) O₂.unch
-  have hu₂ := hu.of_frame (by rw [k₂.rd,k₂.wr]) (outside_frame O₂ (size := 8192) (by cases um <;> decide))
-    (by simpa only [List.mem_singleton,forall_eq] using hd)
-  have bits : ∀ i<576,u₂.mem (off (ptr s₀ .r3) (bitsAt (p521With um).n 0+i))=
-      if (sv (p521With um) (ptr s₀ .r3) s U).testBit i then 1 else 0 := fun i hi => by
-    rw [b₂ i hi]
-    simp only [sv] at k_eq
-    rw [k_eq]
-  have mul := comb_generator_ok hC hs₂ hf₂ F₂ hu₂ (by rw [sy₂,syu,syms]; rfl)
-    (hd.sub_right (Region.sub_prefix (by decide))) (k := sv (p521With um) (ptr s₀ .r3) s U)
-    (VG.Proof.Mont.wordsVal_lt _ _ _ _) bits
-  refine WP.mono mul fun t ⟨R,U',Mo,L,Rp⟩ => ⟨(k₂.mono (by decide)).trans R,
-    (O₂.unch.trans U').mono fun w hw => ?_,Mo,L,by simpa only [Nat.shiftRight_zero] using Rp⟩
-  rcases List.mem_append.mp hw with h|h
-  · rw [List.mem_singleton.mp h]
-    exact List.mem_append_right _ (by simp [genX])
-  · exact h
+  have mul := comb_generator_ok hC hs hf F hu (by rw [syu,syms]; rfl) hd k_eq
+    (Nat.lt_trans M.u_lt (by cases um <;> decide))
+  exact WP.mono mul fun t ⟨R,U',Mo,L,Rp⟩ => ⟨R,U',Mo,L,by simpa only [Nat.shiftRight_zero] using Rp⟩
 
 theorem combVerify_ok (hC : Law Spec.P521.curve) {um : Bool} {s₀ : State} (hp : combVerifyPre um s₀) :
     WP isa (verifyP521CombWith um) s₀ fun t => VKeep s₀ t ∧ VPost (p521With um) s₀ t :=
@@ -228,21 +208,21 @@ theorem combVerifyU_ct (hC : Law Spec.P521.curve) :
 open VG.Proof.P521.Arm in
 /-- A state satisfying the precondition without the tables, which it holds
 in `constMem`: the comb's at `0x100000`, then the setup's constants at
-`0x1BAC00`. -/
+`0x155800`. -/
 def combVerifyBase (um : Bool) : State := {combSatState with
   gpr := fun r => match r with | .r0 => 0x10000 | .r1 => 0x12000 | .r2 => 0x14000 | _ => 0
   mem := constMem ((0x100000 : BitVec 32).setWidth 64) (p521CombWords ++ (p521With um).constTbl)
   rd := [⟨0x10000,133⟩,⟨0x12000,66⟩,⟨0x14000,132⟩]
   wr := [⟨0,8192⟩]
-  syms := fun n => if n = (p521With um).constSym then 0x1BAC00 else 0x100000 }
+  syms := fun n => if n = (p521With um).constSym then 0x155800 else 0x100000 }
 
 /-- `combVerifyBase` with the tables' regions. -/
 abbrev combVerifySat (um : Bool) : State :=
   { combVerifyBase um with rd := (combVerifyBase um).rd ++ constRegs (combVerifyK um) (combVerifyBase um) }
 
 theorem combVerifyBase_regs (um : Bool) :
-    constRegs (combVerifyK um) (combVerifyBase um) = [⟨0x100000, 8 * p521CombWords.length⟩, ⟨0x1BAC00, 8 * (17 * 9)⟩] :=
-  constRegs_two (p521With um) (T := 0x100000) (T₂ := 0x1BAC00) (by cases um <;> decide) (by cases um <;> decide)
+    constRegs (combVerifyK um) (combVerifyBase um) = [⟨0x100000, 8 * p521CombWords.length⟩, ⟨0x155800, 8 * (17 * 9)⟩] :=
+  constRegs_two (p521With um) (T := 0x100000) (T₂ := 0x155800) (by cases um <;> decide) (by cases um <;> decide)
 
 open VG.Proof.P521.Arm in
 theorem combVerify_sat (um : Bool) : (combVerifySpec um).pre (combVerifySat um) :=
@@ -256,7 +236,7 @@ theorem combVerify_sat (um : Bool) : (combVerifySpec um).pre (combVerifySat um) 
          | rfl
          | decide
          | exact Region.disjoint_of_sep (by decide)))
-    (constsOk_two _ (T := 0x100000) (T₂ := 0x1BAC00) (by cases um <;> decide) (by cases um <;> decide)
+    (constsOk_two _ (T := 0x100000) (T₂ := 0x155800) (by cases um <;> decide) (by cases um <;> decide)
       (by rw [comb_words_length]; decide) rfl (by cases um <;> decide) (by decide) (by decide)
       (by rw [comb_words_length]; cases um <;> decide) (by cases um <;> decide)
       (by rw [comb_words_length]; cases um <;> decide) (by cases um <;> decide))

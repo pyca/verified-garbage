@@ -1,47 +1,46 @@
 module
 
-public import VerifiedGarbage.Impl.Weierstrass.Arm.TCombI
+public import VerifiedGarbage.Impl.Ecdsa.Arm.HCombW
 public import VerifiedGarbage.Impl.Ecdsa.P521.Arm
-public import VerifiedGarbage.Impl.P521.CombTable7
+public import VerifiedGarbage.Impl.P521.HCombTable
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Impl.EcKey.Arm
 public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
-/-! # P-521's generator by the signed seven-bit comb on 32-bit ARM
+/-! # P-521's generator by Hamburg's signed comb on 32-bit ARM
 
-The comb with the addition inlined (`Impl/Weierstrass/Arm/TCombI.lean`;
-P-521's nine-word coordinates do not fit the point functions') with P-521's
-tables (`Impl/P521/CombTable7.lean`, the other targets'): 83 windows of
-seven bits over the ladder's table of the scalar's bits, all `64 n = 576` of
-them. Signing, public-key derivation and verification with it in place of
-the call of `vg_p521_mul` for `[k]G`. -/
+Hamburg's comb with the addition inlined (`Impl/Weierstrass/Arm/TCombHI.lean`,
+`Cfg.hGenW`; P-521's nine-word coordinates do not fit the point
+functions') of `38` combs of `7` teeth `2` bits apart, with P-521's
+tables (`Impl/P521/HCombTable.lean`), and
+signing, public-key derivation and verification with it in place of the
+ladder for `[k]G`, from `k` (or `u`) in `K`. -/
 
 @[expose] public section
 namespace VG.Impl.Weierstrass.Arm
 
-/-- The comb, on the signature's layout: the ladder's `R`, `a`, `3b` and
-table of bits (of 576 bits), the entry in the ladder's `T`, the sum in its
-`D`, `-y` in `D`'s `x` before it, and zero at `ZERO`; its field
+/-- The comb, on the signature's layout: the ladder's `R`, `a` and `3b`, the
+entry in its `T`, the sum in its `D`, `-y` in `D`'s `x` before it, and zero
+at `ZERO` (the bits of `B` are in the windows' table); its field
 multiplications by `vg_p521_mul_mod_p_umaal` if `u`. -/
 def p521CombWith (u : Bool) : TCombCfg :=
   let c := VG.Impl.Ecdsa.Arm.p521With u
-  let start := VG.Impl.P521.p521Comb7Start
-  { L := { c.ladderCfg with nbits := 64 * c.n }, F := c.SP, w := 7, J := 83, tsym := "VG_P521_COMB"
-    start := (c.mont start.1,c.mont start.2)
-    one := c.R%c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO, neg := c.sl VG.Impl.Ecdsa.Arm.DX, u := u
-    qBase := c.sl VG.Impl.Ecdsa.Arm.TX }
+  { L := c.ladderCfg, F := c.SP, w := 7, J := 38, tsym := "VG_P521_HCOMB"
+    start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO,
+    neg := c.sl VG.Impl.Ecdsa.Arm.DX, u := u, qBase := c.sl VG.Impl.Ecdsa.Arm.TX }
 
 def p521Comb : TCombCfg := p521CombWith false
 
 /-- The table's words, in Montgomery's form. -/
 @[irreducible] def p521CombWords : List (BitVec 64) :=
-  VG.Impl.Weierstrass.tcombWords 9 (2^576) VG.Spec.P521.curve.p VG.Impl.P521.p521Comb7
+  VG.Impl.Weierstrass.tcombWords 9 (2^576) VG.Spec.P521.curve.p VG.Impl.P521.hcomb
 
 def p521CombConsts : List (String × List (BitVec 64)) :=
   [(p521Comb.tsym,p521CombWords)]
 
-/-- `R = [k]G` by the comb. -/
-def mulGeneratorP521With (u : Bool) : Prog VG.Arm.isa := (p521CombWith u).combI
+/-- `R = [k]G` by the comb, from `k` in `K`. -/
+def mulGeneratorP521With (u : Bool) : Prog VG.Arm.isa :=
+  (VG.Impl.Ecdsa.Arm.p521With u).hGenW (p521CombWith u) 2 VG.Impl.Ecdsa.Arm.K
 
 def mulGeneratorP521 : Prog VG.Arm.isa := mulGeneratorP521With false
 
@@ -66,10 +65,8 @@ def publicKeyP521Comb : Prog VG.Arm.isa := publicKeyP521CombWith false
 def publicKeyP521CombU : Prog VG.Arm.isa := publicKeyP521CombWith true
 
 /-- Verification's `[u]G`: `u` is in `K`'s slot, where `vg_p521_mul` reads it
-(`Verify.Arm.Cfg.scalarAt`), so the table of its bits that the comb reads
-is made from it first. -/
-def verifyGeneratorP521With (u : Bool) : Prog VG.Arm.isa :=
-  .seq (Weierstrass.Arm.bits (p521.sl K) (bitsAt p521.n 0) (8 * p521.n)) (Weierstrass.Arm.mulGeneratorP521With u)
+(`Verify.Arm.Cfg.scalarAt`), and where the comb reads it. -/
+def verifyGeneratorP521With (u : Bool) : Prog VG.Arm.isa := Weierstrass.Arm.mulGeneratorP521With u
 
 /-- `vg_ecdsa_p521_verify`, or with `u` its `_umaal` variant, with `[u₁]G` by the comb. -/
 def verifyP521CombWith (u : Bool) : Prog VG.Arm.isa :=
