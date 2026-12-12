@@ -22,8 +22,9 @@ section
 # The comb's digits, and their masks
 
 From the scalar's bits (one per byte at byte 7168 of the workspace),
-`combDigits` computes, for both digits of table `esi = j`, the mask of the
-digit's sign and the masks of its nine magnitudes, all in the workspace:
+`combDigits` computes, for the digit of table `esi = j` in the pass the word at
+`combNibAt` gives, the mask of the digit's sign and the masks of its nine
+magnitudes, all in the workspace:
 `mask 1` (all ones) for the digit's sign if its nibble is below 8 and for its
 magnitude `|n - 8|`, `mask 0` otherwise.
 -/
@@ -57,21 +58,28 @@ theorem wp_andm {is : List Instr} {s : State} {Q : State → Prop} {d b : Reg} {
 
 /-! ## The address of the bits -/
 
-theorem combBits_ok {x : BitVec 32} {s : State} (hc : Ctx x s calls) {j : Nat}
-    (hs : s.gpr .esi = BitVec.ofNat 32 j) :
+theorem combBits_ok {x : BitVec 32} {s : State} (hc : Ctx x s calls) {j o : Nat}
+    (hs : s.gpr .esi = BitVec.ofNat 32 j) (hn : wd s.mem x combNibAt = BitVec.ofNat 32 o) :
     WP isa (.block combBits) s fun t =>
-      Keep s t ∧ t.mem = s.mem ∧ t.gpr .edx = x + BitVec.ofNat 32 (8 * j) := by
+      Keep s t ∧ t.mem = s.mem ∧ t.gpr .edx = x + BitVec.ofNat 32 (8 * j + o) := by
   refine Wp.wp_mov fun s₁ h₁ => Wp.wp_add fun s₂ h₂ _ => Wp.wp_add fun s₃ h₃ _ =>
-    Wp.wp_add fun s₄ h₄ _ => Wp.wp_add fun s₅ h₅ _ => WP.block_nil ?_
-  refine ⟨(updKeep h₁).trans ((updKeep h₂).trans ((updKeep h₃).trans ((updKeep h₄).trans (updKeep h₅)))),
-    by rw [h₅.mem, h₄.mem, h₃.mem, h₂.mem, h₁.mem], ?_⟩
+    Wp.wp_add fun s₄ h₄ _ => Wp.wp_add fun s₅ h₅ _ => ?_
+  have k₅ : Keep s s₅ :=
+    (updKeep h₁).trans ((updKeep h₂).trans ((updKeep h₃).trans ((updKeep h₄).trans (updKeep h₅))))
+  have m₅ : s₅.mem = s.mem := by rw [h₅.mem, h₄.mem, h₃.mem, h₂.mem, h₁.mem]
+  refine Wp.wp_ldm (k₅.ctx hc).edi ((k₅.ctx hc).inRW (by decide) (by decide)) fun s₆ h₆ =>
+    Wp.wp_add fun s₇ h₇ _ => WP.block_nil ?_
+  refine ⟨k₅.trans ((updKeep h₆).trans (updKeep h₇)), by rw [h₇.mem, h₆.mem, m₅], ?_⟩
   have e₄ : s₄.gpr .edx = BitVec.ofNat 32 (8 * j) := by
     rw [h₄.gpr, h₃.gpr, h₂.gpr, h₁.gpr, hs, ← BitVec.ofNat_add, ← BitVec.ofNat_add, ← BitVec.ofNat_add]
     exact congrArg (BitVec.ofNat 32) (by omega_using [])
   have i₄ : s₄.gpr .edi = x := by
     rw [h₄.other .edi (by decide), h₃.other .edi (by decide), h₂.other .edi (by decide),
       h₁.other .edi (by decide), hc.edi]
-  rw [h₅.gpr, e₄, i₄, BitVec.add_comm]
+  have e₅ : s₅.gpr .edx = x + BitVec.ofNat 32 (8 * j) := by rw [h₅.gpr, e₄, i₄, BitVec.add_comm]
+  have a₆ : s₆.gpr .eax = BitVec.ofNat 32 o := by
+    rw [h₆.gpr, m₅]; exact hn
+  rw [h₇.gpr, h₆.other .edx (by decide), e₅, a₆, BitVec.add_assoc, BitVec.ofNat_add]
 
 /-! ## The nibble -/
 
@@ -81,18 +89,17 @@ private theorem horner (a b : Nat) :
     BitVec.ofNat 32 a + BitVec.ofNat 32 a + BitVec.ofNat 32 b = BitVec.ofNat 32 (a * 2 + b) := by
   rw [← BitVec.ofNat_add, ← BitVec.ofNat_add]; exact congrArg (BitVec.ofNat 32) (by omega_using [])
 
-theorem combNibble_ok {x : BitVec 32} {s : State} (hc : Ctx x s calls) {S j o i : Nat} (hj : j < 32)
-    (ho : o = 7168 ∨ o = 7172) (hi : 8 * j + o = 7168 + 4 * i)
-    (hd : s.gpr .edx = x + BitVec.ofNat 32 (8 * j))
+theorem combNibble_ok {x : BitVec 32} {s : State} (hc : Ctx x s calls) {S b o i : Nat} (hi64 : i < 64)
+    (hi : b + o = 7168 + 4 * i) (hd : s.gpr .edx = x + BitVec.ofNat 32 b)
     (hb : ∀ q < 256, s.mem (addr x (7168 + q)) = BitVec.ofNat 8 ((S / 2 ^ q) % 2)) :
     WP isa (.block (combNibble o)) s fun t =>
       Keep s t ∧ t.mem = s.mem ∧ t.gpr .edx = s.gpr .edx ∧ t.gpr .eax = BitVec.ofNat 32 (nib S i) := by
   have hbit : ∀ t < 4, s.mem (addr (s.gpr .edx) (o + t)) = BitVec.ofNat 8 ((S / 2 ^ (4 * i + t)) % 2) :=
     fun t ht => by
-      rw [hd, addr_plus, show 8 * j + (o + t) = 7168 + (4 * i + t) by omega_using [hi]]
-      exact hb _ (by omega_using [hj, ho, hi, ht])
+      rw [hd, addr_plus, show b + (o + t) = 7168 + (4 * i + t) by omega_using [hi]]
+      exact hb _ (by omega_using [hi64, ht])
   have hin : ∀ t < 4, InRegions (s.rd ++ s.wr) (addr (s.gpr .edx) (o + t)) 1 := fun t ht => by
-    rw [hd, addr_plus]; exact hc.inRW (by omega_using [hj, ho, ht]) (by decide)
+    rw [hd, addr_plus]; exact hc.inRW (by omega_using [hi64, hi, ht]) (by decide)
   have lt2 : ∀ t, (S / 2 ^ (4 * i + t)) % 2 < 2 := fun t => Nat.mod_lt _ (by decide)
   refine scalar_ld8 rfl (hin 3 (by decide)) fun s₁ h₁ => Wp.wp_add fun s₂ h₂ _ => ?_
   have m₂ : s₂.mem = s.mem := by rw [h₂.mem, h₁.mem]
@@ -224,60 +231,35 @@ theorem digit_bit {x : BitVec 32} {m m' : Mem} (hf : Frame [sub x 1024 136] m m'
   exact (sub_disj (by omega_using [hx, hq]) (by omega_using [hx])
     (Or.inr (by omega_using [])) : (sub x (7168 + q) 1).Disjoint (sub x 1024 136)) _ (Region.contains_self _ _)
 
-/-- Both digits' masks, of table `j`. -/
-structure DigitMasks (x : BitVec 32) (S j : Nat) (m : Mem) : Prop where
-  oddMask : ∀ k < 9, wd m x (combOddMasks + 4 * k) = mask (decide (mag (nib S (2 * j + 1)) = k)).toNat
-  evenMask : ∀ k < 9, wd m x (combEvenMasks + 4 * k) = mask (decide (mag (nib S (2 * j)) = k)).toNat
-  oddSign : wd m x combOddSign = mask (decide (nib S (2 * j + 1) < 8)).toNat
-  evenSign : wd m x combEvenSign = mask (decide (nib S (2 * j) < 8)).toNat
+/-- The masks of nibble `i`'s digit. -/
+structure DigitMasks (x : BitVec 32) (S i : Nat) (m : Mem) : Prop where
+  mags : ∀ k < 9, wd m x (combMasks + 4 * k) = mask (decide (mag (nib S i) = k)).toNat
+  sign : wd m x combSignAt = mask (decide (nib S i < 8)).toNat
 
-theorem combDigits_ok {x : BitVec 32} {s : State} (hc : Ctx x s calls) {S j : Nat} (hj : j < 32)
-    (hs : s.gpr .esi = BitVec.ofNat 32 j)
+/-- The digit of table `j`, nibble `2j + p`, whose bits the word at `combNibAt` places. -/
+theorem combDigits_ok {x : BitVec 32} {s : State} (hc : Ctx x s calls) {S j p : Nat} (hj : j < 32)
+    (hp : p < 2) (hs : s.gpr .esi = BitVec.ofNat 32 j)
+    (hn : wd s.mem x combNibAt = BitVec.ofNat 32 (7168 + 4 * p))
     (hb : ∀ q < 256, s.mem (addr x (7168 + q)) = BitVec.ofNat 8 ((S / 2 ^ q) % 2)) :
-    WP isa (.block combDigits) s fun t => DigitKeep x s t ∧ DigitMasks x S j t.mem := by
+    WP isa (.block combDigits) s fun t => DigitKeep x s t ∧ DigitMasks x S (2 * j + p) t.mem := by
   have hfit := hc.fit
   simp only [combDigits, List.append_assoc]
-  refine WP.block_append (WP.mono (combBits_ok hc hs) fun s₁ ⟨k₁, m₁, d₁⟩ => ?_)
+  refine WP.block_append (WP.mono (combBits_ok hc hs hn) fun s₁ ⟨k₁, m₁, d₁⟩ => ?_)
   have c₁ := k₁.ctx hc
-  refine WP.block_append (WP.mono (combNibble_ok c₁ (S := S) (i := 2 * j + 1) hj (Or.inr rfl)
+  refine WP.block_append (WP.mono (combNibble_ok c₁ (S := S) (o := 0) (i := 2 * j + p) (by omega_using [hj, hp])
     (by omega_using []) d₁ (fun q hq => by rw [m₁]; exact hb q hq)) fun s₂ ⟨k₂, m₂, d₂, a₂⟩ => ?_)
   have c₂ := k₂.ctx c₁
   refine WP.block_append (WP.mono (combSign_ok c₂ (by decide) (nib_lt S _) a₂)
     fun s₃ ⟨k₃, f₃, w₃, a₃, d₃⟩ => ?_)
   have c₃ := k₃.ctx c₂
-  refine WP.block_append (WP.mono (combMaskAll_ok c₃ (by decide) (mag_lt (nib_lt S _)) a₃ 9 (le_refl _))
-    fun s₄ ⟨k₄, _, d₄, f₄, w₄⟩ => ?_)
-  have c₄ := k₄.ctx c₃
-  have f₁₄ : Frame [sub x 1024 136] s.mem s₄.mem := by
-    rw [← m₁, ← m₂]
-    exact (frameWiden f₃ hfit (by decide) (by decide) (by decide)).trans
-      (frameWiden f₄ hfit (by decide) (by decide) (by decide))
-  refine WP.block_append (WP.mono (combNibble_ok c₄ (S := S) (i := 2 * j) hj (Or.inl rfl)
-    (by omega_using []) (by rw [d₄, d₃, d₂, d₁]) (fun q hq => by rw [digit_bit f₁₄ hfit (by omega_using [hq])]; exact hb q hq))
-    fun s₅ ⟨k₅, m₅, _, a₅⟩ => ?_)
-  have c₅ := k₅.ctx c₄
-  refine WP.block_append (WP.mono (combSign_ok c₅ (by decide) (nib_lt S _) a₅)
-    fun s₆ ⟨k₆, f₆, w₆, a₆, _⟩ => ?_)
-  have c₆ := k₆.ctx c₅
-  refine WP.mono (combMaskAll_ok c₆ (by decide) (mag_lt (nib_lt S _)) a₆ 9 (le_refl _))
+  refine WP.mono (combMaskAll_ok c₃ (by decide) (mag_lt (nib_lt S _)) a₃ 9 (le_refl _))
     fun t ⟨kt, _, _, ft, wt⟩ => ?_
-  have f₅t : Frame [sub x 1024 136] s₄.mem t.mem := by
-    rw [← m₅]
-    exact (frameWiden f₆ hfit (by decide) (by decide) (by decide)).trans
+  refine ⟨⟨k₁.trans (k₂.trans (k₃.trans kt)), ?_⟩, ⟨wt, ?_⟩⟩
+  · rw [← m₁, ← m₂]
+    exact (frameWiden f₃ hfit (by decide) (by decide) (by decide)).trans
       (frameWiden ft hfit (by decide) (by decide) (by decide))
-  refine ⟨⟨k₁.trans (k₂.trans (k₃.trans (k₄.trans (k₅.trans (k₆.trans kt))))), f₁₄.trans f₅t⟩,
-    ⟨fun k hk => ?_, fun k hk => ?_, ?_, ?_⟩⟩
-  · rw [wd_frame1 ft hfit (by decide) (by simp only [combOddMasks]; omega_using [hk])
-      (by simp only [combOddMasks, combEvenMasks]; omega_using [hk]),
-      wd_frame1 f₆ hfit (by decide) (by simp only [combOddMasks]; omega_using [hk])
-      (by simp only [combOddMasks, combEvenSign]; omega_using [hk]), m₅]
-    exact w₄ k hk
-  · exact wt k hk
-  · rw [wd_frame1 ft hfit (by decide) (by decide) (by decide), wd_frame1 f₆ hfit (by decide) (by decide)
-      (by decide), m₅, wd_frame1 f₄ hfit (by decide) (by decide) (by decide)]
-    exact w₃
   · rw [wd_frame1 ft hfit (by decide) (by decide) (by decide)]
-    exact w₆
+    exact w₃
 
 end VG.Proof.Ed25519.X86
 
@@ -286,12 +268,12 @@ end
 end
 
 /-!
-# The comb's constant-time selection, for two digits at once
+# The comb's constant-time selection
 
-With the word at `combOddMasks + 4k` (`combEvenMasks + 4k`) all ones exactly
-for `k` the odd (even) digit's magnitude, `selectWord` loads every candidate
-word from the table once, ANDs it with both digits' masks and ORs it into
-`ebx` and `ebp`, so only each digit's candidate survives, and stores them.
+With the word at `combMasks + 4k` all ones exactly for `k` the digit's
+magnitude, `selectWord` loads every candidate word from the table, ANDs it
+with the digit's mask and ORs it into `ebx`, so only the digit's candidate
+survives, and stores it.
 The tables are at `P` (`TblAt`: readable, apart from the workspace, and their
 words); 32-bit word `w` of coordinate `c` of entry `m + 1` of table `j` is
 half of a 64-bit word of the static (`tbl_word`).
@@ -306,10 +288,9 @@ variable {calls : Bool}
 open VG VG.X86 VG.Impl.Ed25519 VG.Impl.Ed25519.X86 VG.Proof.Ed25519
 open VG.Impl.X25519.X86 (sc at_)
 
-/-- The masks of both digits' magnitudes `ao` and `ae`, in memory. -/
-def Masks (x : BitVec 32) (ao ae : Nat) (m : Mem) : Prop :=
-  (∀ k < 9, wd m x (combOddMasks + 4 * k) = mask (decide (ao = k)).toNat) ∧
-  (∀ k < 9, wd m x (combEvenMasks + 4 * k) = mask (decide (ae = k)).toNat)
+/-- The masks of the digit's magnitude `a`, in memory. -/
+def Masks (x : BitVec 32) (a : Nat) (m : Mem) : Prop :=
+  ∀ k < 9, wd m x (combMasks + 4 * k) = mask (decide (a = k)).toNat
 
 theorem or0 (v : BitVec 32) : v ||| 0 = v := by ext i; simp
 theorem zor (v : BitVec 32) : 0 ||| v = v := by ext i; simp
@@ -321,14 +302,12 @@ theorem mask_and (v : BitVec 32) (b : Bool) : v &&& mask b.toNat = if b then v e
   · show v &&& mask 1 = v
     rw [show mask 1 = BitVec.allOnes 32 by decide, BitVec.and_allOnes]
 
-/-- The masks survive stores below them. -/
-theorem Masks.frame {x : BitVec 32} {ao ae : Nat} {m m' : Mem} (h : Masks x ao ae m)
+/-- The masks survive stores apart from them. -/
+theorem Masks.frame {x : BitVec 32} {a : Nat} {m m' : Mem} (h : Masks x a m)
     {rs : List Region} (hf : Frame rs m m') (hd : ∀ d, 1024 ≤ d → d + 4 ≤ 1160 → ∀ r ∈ rs, (sub x d 4).Disjoint r) :
-    Masks x ao ae m' :=
-  ⟨fun k hk => (wd_frame hf (hd _ (by simp only [combOddMasks]; omega_arith)
-      (by simp only [combOddMasks]; omega_arith))).trans (h.1 k hk),
-    fun k hk => (wd_frame hf (hd _ (by simp only [combEvenMasks]; omega_arith)
-      (by simp only [combEvenMasks]; omega_arith))).trans (h.2 k hk)⟩
+    Masks x a m' :=
+  fun k hk => (wd_frame hf (hd _ (by simp only [combMasks]; omega_arith)
+    (by simp only [combMasks]; omega_arith))).trans (h k hk)
 
 /-! ## The tables -/
 
@@ -431,39 +410,23 @@ theorem TblAt.cand {x P : BitVec 32} {s : State} (h : TblAt x P s) {j c n w : Na
 
 /-! ## The selection -/
 
-theorem selectCand_ok {x : BitVec 32} {s : State} (hc : Ctx x s calls) {ao ae : Nat}
-    (hm : Masks x ao ae s.mem) {d k : Nat} (hk : k < 9) {v : BitVec 32}
+theorem selectCand_ok {x : BitVec 32} {s : State} (hc : Ctx x s calls) {a : Nat}
+    (hm : Masks x a s.mem) {d k : Nat} (hk : k < 9) {v : BitVec 32}
     (hin : InRegions (s.rd ++ s.wr) (addr (s.gpr .ecx) d) 4)
     (hv : s.mem.readW (addr (s.gpr .ecx) d) 32 = v) :
     WP isa (.block (selectCand d k)) s fun t =>
-      t.gpr .ebx = s.gpr .ebx ||| (if ao = k then v else 0) ∧
-      t.gpr .ebp = s.gpr .ebp ||| (if ae = k then v else 0) ∧
+      t.gpr .ebx = s.gpr .ebx ||| (if a = k then v else 0) ∧
       Keep s t ∧ t.gpr .ecx = s.gpr .ecx ∧ t.mem = s.mem := by
-  refine Wp.wp_ldm rfl hin fun s₁ h₁ => Wp.wp_mov fun s₂ h₂ => ?_
-  have k₂ : Keep s s₂ := (updKeep h₁).trans (updKeep h₂)
-  have m₂ : s₂.mem = s.mem := by rw [h₂.mem, h₁.mem]
-  refine wp_andm (k₂.ctx hc).edi ((k₂.ctx hc).inRW (by simp only [combOddMasks]; omega_arith) (by decide))
-    fun s₃ h₃ => ?_
-  have k₃ := k₂.trans (updKeep h₃)
-  refine wp_andm (k₃.ctx hc).edi ((k₃.ctx hc).inRW (by simp only [combEvenMasks]; omega_arith) (by decide))
-    fun s₄ h₄ => Wp.wp_or fun s₅ h₅ => Wp.wp_or fun s₆ h₆ => WP.block_nil ?_
-  have m₃ : s₃.mem = s.mem := by rw [h₃.mem, m₂]
-  refine ⟨?_, ?_, k₃.trans ((updKeep h₄).trans ((updKeep h₅).trans (updKeep h₆))), ?_,
-    by rw [h₆.mem, h₅.mem, h₄.mem, m₃]⟩
-  · rw [h₆.other .ebx (by decide), h₅.gpr, h₄.other .ebx (by decide), h₄.other .eax (by decide),
-      h₃.gpr, h₃.other .ebx (by decide), h₂.other .ebx (by decide), h₂.other .eax (by decide),
-      h₁.gpr, h₁.other .ebx (by decide), m₂, hv]
-    change _ ||| (v &&& wd s.mem x (combOddMasks + 4 * k)) = _
-    rw [hm.1 k hk, mask_and]
-    by_cases e : ao = k <;> simp [e]
-  · rw [h₆.gpr, h₅.other .ebp (by decide), h₅.other .edx (by decide), h₄.gpr,
-      h₄.other .ebp (by decide), h₃.other .ebp (by decide), h₃.other .edx (by decide), h₂.gpr,
-      h₂.other .ebp (by decide), h₁.gpr, h₁.other .ebp (by decide), m₃, hv]
-    change _ ||| (v &&& wd s.mem x (combEvenMasks + 4 * k)) = _
-    rw [hm.2 k hk, mask_and]
-    by_cases e : ae = k <;> simp [e]
-  · rw [h₆.other .ecx (by decide), h₅.other .ecx (by decide), h₄.other .ecx (by decide),
-      h₃.other .ecx (by decide), h₂.other .ecx (by decide), h₁.other .ecx (by decide)]
+  refine Wp.wp_ldm rfl hin fun s₁ h₁ => ?_
+  have k₁ : Keep s s₁ := updKeep h₁
+  refine wp_andm (k₁.ctx hc).edi ((k₁.ctx hc).inRW (by simp only [combMasks]; omega_arith) (by decide))
+    fun s₂ h₂ => Wp.wp_or fun s₃ h₃ => WP.block_nil ?_
+  refine ⟨?_, k₁.trans ((updKeep h₂).trans (updKeep h₃)), ?_, by rw [h₃.mem, h₂.mem, h₁.mem]⟩
+  · rw [h₃.gpr, h₂.other .ebx (by decide), h₂.gpr, h₁.gpr, h₁.other .ebx (by decide), h₁.mem, hv]
+    change _ ||| (v &&& wd s.mem x (combMasks + 4 * k)) = _
+    rw [hm k hk, mask_and]
+    by_cases e : a = k <;> simp [e]
+  · rw [h₃.other .ecx (by decide), h₂.other .ecx (by decide), h₁.other .ecx (by decide)]
 
 /-- The value of entry 0 (the identity's: `1` in word 0 of `Y - X` and `Y + X`, if `one`). -/
 theorem feWord_start (one : Bool) (w : Nat) :
@@ -482,40 +445,27 @@ theorem feWord_start (one : Bool) (w : Nat) :
 theorem mask_one (b : Bool) : mask b.toNat &&& (1 : BitVec 32) = if b then 1 else 0 := by
   cases b <;> decide
 
-theorem selectStart_ok {x : BitVec 32} {s : State} (hc : Ctx x s calls) {ao ae : Nat}
-    (hm : Masks x ao ae s.mem) (one : Bool) (w : Nat) :
+theorem selectStart_ok {x : BitVec 32} {s : State} (hc : Ctx x s calls) {a : Nat}
+    (hm : Masks x a s.mem) (one : Bool) (w : Nat) :
     WP isa (.block (selectStart one w)) s fun t =>
-      t.gpr .ebx = (if ao = 0 then feWord (if one then 1 else 0) w else 0) ∧
-      t.gpr .ebp = (if ae = 0 then feWord (if one then 1 else 0) w else 0) ∧
+      t.gpr .ebx = (if a = 0 then feWord (if one then 1 else 0) w else 0) ∧
       Keep s t ∧ t.gpr .ecx = s.gpr .ecx ∧ t.mem = s.mem := by
   rw [feWord_start]
   unfold selectStart
   split
-  · refine Wp.wp_ldm hc.edi (hc.inRW (by simp only [combOddMasks]; omega_arith) (by decide)) fun s₁ h₁ => ?_
-    refine Wp.wp_andi fun s₂ h₂ => ?_
-    have k₂ : Keep s s₂ := (updKeep h₁).trans (updKeep h₂)
-    have m₂ : s₂.mem = s.mem := by rw [h₂.mem, h₁.mem]
-    refine Wp.wp_ldm (k₂.ctx hc).edi ((k₂.ctx hc).inRW (by simp only [combEvenMasks]; omega_arith)
-      (by decide)) fun s₃ h₃ => Wp.wp_andi fun s₄ h₄ => WP.block_nil ?_
-    refine ⟨?_, ?_, k₂.trans ((updKeep h₃).trans (updKeep h₄)), ?_, by rw [h₄.mem, h₃.mem, m₂]⟩
-    · rw [h₄.other .ebx (by decide), h₃.other .ebx (by decide), h₂.gpr, h₁.gpr]
-      have := hm.1 0 (by decide)
+  · refine Wp.wp_ldm hc.edi (hc.inRW (by simp only [combMasks]; omega_arith) (by decide)) fun s₁ h₁ => ?_
+    refine Wp.wp_andi fun s₂ h₂ => WP.block_nil ?_
+    refine ⟨?_, (updKeep h₁).trans (updKeep h₂), ?_, by rw [h₂.mem, h₁.mem]⟩
+    · rw [h₂.gpr, h₁.gpr]
+      have := hm 0 (by decide)
       simp only [Nat.mul_zero, Nat.add_zero] at this
-      change wd s.mem x combOddMasks &&& 1 = _
+      change wd s.mem x combMasks &&& 1 = _
       rw [this, mask_one]
-      by_cases e : ao = 0 <;> simp [e]
-    · rw [h₄.gpr, h₃.gpr, m₂]
-      have := hm.2 0 (by decide)
-      simp only [Nat.mul_zero, Nat.add_zero] at this
-      change wd s.mem x combEvenMasks &&& 1 = _
-      rw [this, mask_one]
-      by_cases e : ae = 0 <;> simp [e]
-    · rw [h₄.other .ecx (by decide), h₃.other .ecx (by decide), h₂.other .ecx (by decide),
-        h₁.other .ecx (by decide)]
+      by_cases e : a = 0 <;> simp [e]
+    · rw [h₂.other .ecx (by decide), h₁.other .ecx (by decide)]
   · simp only [ite_self]
-    refine Wp.wp_movi fun s₁ h₁ => Wp.wp_movi fun s₂ h₂ => WP.block_nil ?_
-    exact ⟨by rw [h₂.other .ebx (by decide), h₁.gpr], h₂.gpr, (updKeep h₁).trans (updKeep h₂),
-      by rw [h₂.other .ecx (by decide), h₁.other .ecx (by decide)], by rw [h₂.mem, h₁.mem]⟩
+    refine Wp.wp_movi fun s₁ h₁ => WP.block_nil ?_
+    exact ⟨h₁.gpr, updKeep h₁, h₁.other .ecx (by decide), h₁.mem⟩
 
 /-- The candidates `1 … n`'s word, of the value `f k` for candidate `k`, for the magnitude `a`. -/
 def selRange (f : Nat → BitVec 32) (a n : Nat) : BitVec 32 := if 0 < a ∧ a ≤ n then f a else 0
@@ -535,29 +485,26 @@ theorem selRange_step (f : Nat → BitVec 32) (a n : Nat) :
 /-- Table `j`'s address in `ecx`. -/
 abbrev TblReg (P : BitVec 32) (j : Nat) (s : State) : Prop := s.gpr .ecx = P + BitVec.ofNat 32 (768 * j)
 
-theorem selectCands_ok {x P : BitVec 32} {s : State} (hc : Ctx x s calls) {ao ae : Nat}
-    (hm : Masks x ao ae s.mem) (ht : TblAt x P s) {j c w : Nat} (hj : j < 32) (hc3 : c < 3)
+theorem selectCands_ok {x P : BitVec 32} {s : State} (hc : Ctx x s calls) {a : Nat}
+    (hm : Masks x a s.mem) (ht : TblAt x P s) {j c w : Nat} (hj : j < 32) (hc3 : c < 3)
     (hw : w < 8) (hq : TblReg P j s) :
     ∀ n ≤ 8, WP isa (.block ((List.range n).flatMap fun m => selectCand (256 * c + 32 * m + 4 * w) (m + 1))) s
       fun t =>
-        t.gpr .ebx = s.gpr .ebx ||| selRange (fun k => feWord (coord c (combCached j k)) w) ao n ∧
-        t.gpr .ebp = s.gpr .ebp ||| selRange (fun k => feWord (coord c (combCached j k)) w) ae n ∧
+        t.gpr .ebx = s.gpr .ebx ||| selRange (fun k => feWord (coord c (combCached j k)) w) a n ∧
         Keep s t ∧ t.gpr .ecx = s.gpr .ecx ∧ t.mem = s.mem
-  | 0, _ => WP.block_nil ⟨by simp only [selRange, Nat.le_zero, show ¬ (0 < ao ∧ ao = 0) by omega_arith,
-      ↓reduceIte, or0], by simp only [selRange, Nat.le_zero, show ¬ (0 < ae ∧ ae = 0) by omega_arith,
+  | 0, _ => WP.block_nil ⟨by simp only [selRange, Nat.le_zero, show ¬ (0 < a ∧ a = 0) by omega_arith,
       ↓reduceIte, or0], Keep.refl _, rfl, rfl⟩
   | n + 1, hn => by
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
     refine WP.block_append (WP.mono (selectCands_ok hc hm ht hj hc3 hw hq n (by omega_arith))
-      fun t ⟨tb, tp, kt, et, mt⟩ => ?_)
+      fun t ⟨tb, kt, et, mt⟩ => ?_)
     obtain ⟨hin, hv⟩ := ht.cand hj hc3 (show n < 8 by omega_arith) hw
     rw [← hq, ← et] at hin hv
     rw [← mt] at hv
-    refine WP.mono (selectCand_ok (ao := ao) (ae := ae) (kt.ctx hc) (by rw [mt]; exact hm)
+    refine WP.mono (selectCand_ok (a := a) (kt.ctx hc) (by rw [mt]; exact hm)
       (show n + 1 < 9 by omega_arith) (by rw [← kt.rd, ← kt.wr] at hin; exact hin) hv)
-      fun u ⟨ub, up, ku, eu, mu⟩ => ⟨?_, ?_, kt.trans ku, eu.trans et, mu.trans mt⟩
-    · rw [ub, tb, BitVec.or_assoc, selRange_step]
-    · rw [up, tp, BitVec.or_assoc, selRange_step]
+      fun u ⟨ub, ku, eu, mu⟩ => ⟨?_, kt.trans ku, eu.trans et, mu.trans mt⟩
+    rw [ub, tb, BitVec.or_assoc, selRange_step]
 
 /-- Word `w` of entry `a`'s coordinate `c` of table `j`. -/
 abbrev candWord (j c w a : Nat) : BitVec 32 := feWord (coord c (combCached j a)) w
@@ -571,72 +518,53 @@ theorem start_range (j c w a : Nat) (ha : a < 9) (one : Bool)
   · subst h; simp only [↓reduceIte, Nat.lt_irrefl, false_and, or0, candWord, hone]
   · simp only [h, ↓reduceIte, show 0 < a ∧ a ≤ 8 by omega_arith, and_self, zor]
 
-theorem selectWord_ok {x P : BitVec 32} {s : State} (hc : Ctx x s calls) {ao ae : Nat} (hao : ao < 9)
-    (hae : ae < 9) (hm : Masks x ao ae s.mem) (ht : TblAt x P s) {j c : Nat} (hj : j < 32)
+theorem selectWord_ok {x P : BitVec 32} {s : State} (hc : Ctx x s calls) {a : Nat} (ha : a < 9)
+    (hm : Masks x a s.mem) (ht : TblAt x P s) {j c : Nat} (hj : j < 32)
     (hc3 : c < 3) (hq : TblReg P j s) (one : Bool)
-    (hone : coord c (combCached j 0) = if one then 1 else 0) {o e : Nat} (ho : o + 32 ≤ 1024)
-    (he : e + 32 ≤ 1024) (w : Nat) (hw : w < 8) :
-    WP isa (.block (selectWord one c o e w)) s fun t => Keep s t ∧ t.gpr .ecx = s.gpr .ecx ∧
-      t.mem = (s.mem.writeW (addr x (o + 4 * w)) (candWord j c w ao)).writeW (addr x (e + 4 * w))
-        (candWord j c w ae) := by
+    (hone : coord c (combCached j 0) = if one then 1 else 0) {o : Nat} (ho : o + 32 ≤ 1024)
+    (w : Nat) (hw : w < 8) :
+    WP isa (.block (selectWord one c o w)) s fun t => Keep s t ∧ t.gpr .ecx = s.gpr .ecx ∧
+      t.mem = s.mem.writeW (addr x (o + 4 * w)) (candWord j c w a) := by
   rw [selectWord, List.append_assoc, WP.block_append_iff]
-  refine WP.mono (selectStart_ok hc hm one w) fun a ⟨ab, ap, ka, ea, ma⟩ => ?_
+  refine WP.mono (selectStart_ok hc hm one w) fun b ⟨bb, kb, eb, mb⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (selectCands_ok (ao := ao) (ae := ae) (ka.ctx hc) (by rw [ma]; exact hm)
-    (ht.of_frame (rs := []) ka.rd (by rw [ma]; exact Frame.refl _ _) nofun) hj hc3 hw (by rw [TblReg, ea]; exact hq)
-    8 (Nat.le_refl _)) fun t ⟨tb, tp, kt, et, mt⟩ => ?_
-  have k₃ := ka.trans kt
-  refine Wp.wp_stm (k₃.ctx hc).edi ((k₃.ctx hc).inW (by omega_arith) (by decide)) fun u hu => ?_
-  have ku : Keep t u := ⟨by rw [hu.gpr], by rw [hu.gpr], by rw [hu.gpr], hu.rd, hu.wr⟩
-  refine Wp.wp_stm ((k₃.trans ku).ctx hc).edi (((k₃.trans ku).ctx hc).inW (by omega_arith) (by decide))
-    fun v hv => WP.block_nil ⟨k₃.trans (ku.trans ⟨by rw [hv.gpr], by rw [hv.gpr], by rw [hv.gpr],
-      hv.rd, hv.wr⟩), by rw [hv.gpr, hu.gpr, et, ea], ?_⟩
-  rw [hv.mem, hu.mem, hu.gpr, mt, ma, tb, tp, ab, ap, start_range j c w ao hao one hone,
-    start_range j c w ae hae one hone]
+  refine WP.mono (selectCands_ok (a := a) (kb.ctx hc) (by rw [mb]; exact hm)
+    (ht.of_frame (rs := []) kb.rd (by rw [mb]; exact Frame.refl _ _) nofun) hj hc3 hw (by rw [TblReg, eb]; exact hq)
+    8 (Nat.le_refl _)) fun t ⟨tb, kt, et, mt⟩ => ?_
+  have k₃ := kb.trans kt
+  refine Wp.wp_stm (k₃.ctx hc).edi ((k₃.ctx hc).inW (by omega_arith) (by decide))
+    fun u hu => WP.block_nil ⟨k₃.trans ⟨by rw [hu.gpr], by rw [hu.gpr], by rw [hu.gpr], hu.rd, hu.wr⟩,
+      by rw [hu.gpr, et, eb], ?_⟩
+  rw [hu.mem, mt, mb, tb, bb, start_range j c w a ha one hone]
 
-/-- Two regions of the workspace (`[o, o + n)` and `[e, e + n)`) may change. -/
-abbrev Frame2 (x : BitVec 32) (o e n : Nat) (m m' : Mem) : Prop := Frame [sub x o n, sub x e n] m m'
-
-theorem selectFieldPrefix_ok {x P : BitVec 32} {s : State} (hc : Ctx x s calls) {ao ae : Nat}
-    (hao : ao < 9) (hae : ae < 9) (hm : Masks x ao ae s.mem) (ht : TblAt x P s) {j c : Nat}
+theorem selectFieldPrefix_ok {x P : BitVec 32} {s : State} (hc : Ctx x s calls) {a : Nat}
+    (ha : a < 9) (hm : Masks x a s.mem) (ht : TblAt x P s) {j c : Nat}
     (hj : j < 32) (hc3 : c < 3) (hq : TblReg P j s) (one : Bool)
-    (hone : coord c (combCached j 0) = if one then 1 else 0) {o e : Nat} (ho : o + 32 ≤ 1024)
-    (he : e + 32 ≤ 1024) (hoe : o + 32 ≤ e ∨ e + 32 ≤ o) :
-    ∀ n ≤ 8, WP isa (.block ((List.range n).flatMap fun w => selectWord one c o e w)) s fun t =>
-      Keep s t ∧ t.gpr .ecx = s.gpr .ecx ∧ Frame2 x o e 32 s.mem t.mem ∧
-      ∀ w < n, wd t.mem x (o + 4 * w) = candWord j c w ao ∧ wd t.mem x (e + 4 * w) = candWord j c w ae
+    (hone : coord c (combCached j 0) = if one then 1 else 0) {o : Nat} (ho : o + 32 ≤ 1024) :
+    ∀ n ≤ 8, WP isa (.block ((List.range n).flatMap fun w => selectWord one c o w)) s fun t =>
+      Keep s t ∧ t.gpr .ecx = s.gpr .ecx ∧ Frame [sub x o 32] s.mem t.mem ∧
+      ∀ w < n, wd t.mem x (o + 4 * w) = candWord j c w a
   | 0, _ => WP.block_nil ⟨Keep.refl _, rfl, Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩
   | n + 1, hn => by
     have hfit := hc.fit
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
-    refine WP.block_append (WP.mono (selectFieldPrefix_ok hc hao hae hm ht hj hc3 hq one hone ho he
-      hoe n (by omega_arith)) fun t ⟨kt, et, ft, wt⟩ => ?_)
-    have hmt : Masks x ao ae t.mem := hm.frame ft fun d h1 h2 r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact sub_disj (by omega_arith) (by omega_arith) (Or.inr (by omega_arith))
-      · exact sub_disj (by omega_arith) (by omega_arith) (Or.inr (by omega_arith))
+    refine WP.block_append (WP.mono (selectFieldPrefix_ok hc ha hm ht hj hc3 hq one hone ho
+      n (by omega_arith)) fun t ⟨kt, et, ft, wt⟩ => ?_)
+    have hmt : Masks x a t.mem := hm.frame ft fun d h1 h2 r hr => by
+      rw [List.mem_singleton.mp hr]
+      exact sub_disj (by omega_arith) (by omega_arith) (Or.inr (by omega_arith))
     have htt : TblAt x P t := ht.of_frame kt.rd ft fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · rw [scR_eq]; exact sub_sub hfit (by omega_arith) (by omega_arith) (by omega_arith)
-      · rw [scR_eq]; exact sub_sub hfit (by omega_arith) (by omega_arith) (by omega_arith)
-    refine WP.mono (selectWord_ok (kt.ctx hc) hao hae hmt htt hj hc3 (by rw [TblReg, et]; exact hq)
-      one hone ho he n (by omega_arith)) fun u ⟨ku, eu, mu⟩ => ⟨kt.trans ku, eu.trans et, ?_, fun w hw => ?_⟩
+      rw [List.mem_singleton.mp hr, scR_eq]; exact sub_sub hfit (by omega_arith) (by omega_arith) (by omega_arith)
+    refine WP.mono (selectWord_ok (kt.ctx hc) ha hmt htt hj hc3 (by rw [TblReg, et]; exact hq)
+      one hone ho n (by omega_arith)) fun u ⟨ku, eu, mu⟩ => ⟨kt.trans ku, eu.trans et, ?_, fun w hw => ?_⟩
     · rw [mu]
-      refine (ft.writeW List.mem_cons_self _ ?_).writeW (List.mem_cons_of_mem _ List.mem_cons_self) _ ?_
-      · exact sub_contains (by omega_arith) (by omega_arith) (by omega_arith) (by decide)
-      · exact sub_contains (by omega_arith) (by omega_arith) (by omega_arith) (by decide)
+      exact ft.writeW (List.mem_singleton_self _) _
+        (sub_contains (by omega_arith) (by omega_arith) (by omega_arith) (by decide))
     · rw [mu]
       by_cases hwn : w = n
-      · subst hwn
-        refine ⟨?_, wd_write_self _ _ _ _⟩
-        rw [wd_write_ne _ _ (by omega_arith) (by omega_arith) (by omega_arith), wd_write_self]
-      · have hwl : w < n := by omega_arith
-        rw [wd_write_ne _ _ (by omega_arith) (by omega_arith) (by omega_arith), wd_write_ne _ _ (by omega_arith) (by omega_arith)
-          (by omega_arith), wd_write_ne _ _ (by omega_arith) (by omega_arith) (by omega_arith),
-          wd_write_ne _ _ (by omega_arith) (by omega_arith) (by omega_arith)]
-        exact wt w hwl
+      · subst hwn; exact wd_write_self _ _ _ _
+      · rw [wd_write_ne _ _ (by omega_arith) (by omega_arith) (by omega_arith)]
+        exact wt w (by omega_arith)
 
 theorem feWord_num (v : Spec.X25519.Fe) :
     num (fun w => (feWord v w).toNat) 8 = v.val := by
@@ -652,38 +580,15 @@ theorem field_of_words {m : Mem} {x : BitVec 32} {o : Nat} {v : Spec.X25519.Fe}
     exact num_congr fun w hw => congrArg BitVec.toNat (h w hw)
   rw [VG.Proof.X25519.X86.F, hf, VG.Proof.X25519.toFe_self]
 
-theorem selectField_ok {x P : BitVec 32} {s : State} (hc : Ctx x s calls) {ao ae : Nat} (hao : ao < 9)
-    (hae : ae < 9) (hm : Masks x ao ae s.mem) (ht : TblAt x P s) {j c : Nat} (hj : j < 32)
+theorem selectField_ok {x P : BitVec 32} {s : State} (hc : Ctx x s calls) {a : Nat} (ha : a < 9)
+    (hm : Masks x a s.mem) (ht : TblAt x P s) {j c : Nat} (hj : j < 32)
     (hc3 : c < 3) (hq : TblReg P j s) (one : Bool)
-    (hone : coord c (combCached j 0) = if one then 1 else 0) {o e : Nat} (ho : o + 32 ≤ 1024)
-    (he : e + 32 ≤ 1024) (hoe : o + 32 ≤ e ∨ e + 32 ≤ o) :
-    WP isa (.block (selectField one c o e)) s fun t =>
-      Keep s t ∧ t.gpr .ecx = s.gpr .ecx ∧ Frame2 x o e 32 s.mem t.mem ∧
-      VG.Proof.X25519.X86.F t.mem x o = coord c (combCached j ao) ∧
-      VG.Proof.X25519.X86.F t.mem x e = coord c (combCached j ae) :=
-  WP.mono (selectFieldPrefix_ok hc hao hae hm ht hj hc3 hq one hone ho he hoe 8 (le_refl _))
-    fun _ ⟨kt, et, ft, wt⟩ => ⟨kt, et, ft, field_of_words fun w hw => (wt w hw).1,
-      field_of_words fun w hw => (wt w hw).2⟩
-
-theorem Frame2.F {x : BitVec 32} {o e q : Nat} {m m' : Mem} (h : Frame2 x o e 32 m m')
-    (hx : x.toNat + 8192 ≤ 2 ^ 32) (ho : o + 32 ≤ 8192) (he : e + 32 ≤ 8192) (hq : q + 32 ≤ 8192)
-    (h1 : q + 32 ≤ o ∨ o + 32 ≤ q) (h2 : q + 32 ≤ e ∨ e + 32 ≤ q) :
-    VG.Proof.X25519.X86.F m' x q = VG.Proof.X25519.X86.F m x q :=
-  congrArg VG.Proof.X25519.toFe (fe_frame fun k hk => wd_frame h fun r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact sub_disj (by omega_arith) (by omega_arith) (by omega_arith)
-    · exact sub_disj (by omega_arith) (by omega_arith) (by omega_arith))
-
-theorem Frame2.widen {x : BitVec 32} {o e o' e' : Nat} {m m' : Mem} (h : Frame2 x o e 32 m m')
-    (hx : x.toNat + 8192 ≤ 2 ^ 32) (h1 : o' ≤ o) (h2 : o + 32 ≤ o' + 96) (h3 : e' ≤ e)
-    (h4 : e + 32 ≤ e' + 96) (ho : o < 8192) (he : e < 8192) :
-    Frame [sub x o' 96, sub x e' 96] m m' :=
-  h.sub fun r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact ⟨_, List.mem_cons_self, sub_sub hx h1 h2 ho⟩
-    · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, sub_sub hx h3 h4 he⟩
+    (hone : coord c (combCached j 0) = if one then 1 else 0) {o : Nat} (ho : o + 32 ≤ 1024) :
+    WP isa (.block (selectField one c o)) s fun t =>
+      Keep s t ∧ t.gpr .ecx = s.gpr .ecx ∧ Frame [sub x o 32] s.mem t.mem ∧
+      VG.Proof.X25519.X86.F t.mem x o = coord c (combCached j a) :=
+  WP.mono (selectFieldPrefix_ok hc ha hm ht hj hc3 hq one hone ho 8 (le_refl _))
+    fun _ ⟨kt, et, ft, wt⟩ => ⟨kt, et, ft, field_of_words wt⟩
 
 /-- The cached point in slots `a`, `b`, `c`, with `2Z = 2`. -/
 def cachedAt (e : Env) (a b c : Slot) : Spec.Ed25519.Point := ⟨e a, e b, e c, 2⟩
@@ -700,8 +605,8 @@ theorem cachedAt_eq {e : Env} {a b c : Slot} {q : Spec.Ed25519.Point} (hq : q.T 
   simp only [cachedAt, ha, hb, hc] at hq ⊢
   rw [hq]
 
-/-- The selection's frame: slots 4–6 and 13–15. -/
-abbrev SelFrame (x : BitVec 32) (m m' : Mem) : Prop := Frame [sub x (offset 4) 96, sub x (offset 13) 96] m m'
+/-- The selection's frame: slots 4–6. -/
+abbrev SelFrame (x : BitVec 32) (m m' : Mem) : Prop := Frame [sub x (offset 4) 96] m m'
 
 
 theorem coord_zero (e : Spec.Ed25519.Point) : coord 0 e = e.X := by simp [coord]
@@ -756,69 +661,52 @@ theorem tblAddr_ok {x : BitVec 32} {s : State} (hc : Ctx x s calls) {j : Nat}
 
 /-! ## Both entries -/
 
-theorem combSelect_ok {x : BitVec 32} {s : State} (hc : Ctx x s calls) {ao ae : Nat} (hao : ao < 9)
-    (hae : ae < 9) (hm : Masks x ao ae s.mem) {j : Nat} (hj : j < 32)
+theorem combSelect_ok {x : BitVec 32} {s : State} (hc : Ctx x s calls) {a : Nat} (ha : a < 9)
+    (hm : Masks x a s.mem) {j : Nat} (hj : j < 32)
     (hs : s.gpr .esi = BitVec.ofNat 32 j) {P : BitVec 32} (hp : wd s.mem x combTbl = P)
     (ht : TblAt x P s) :
     WP isa (.block combSelect) s fun t =>
-      cachedAt (env t.mem x) 4 5 6 = combCached j ao ∧
-      cachedAt (env t.mem x) 13 14 15 = combCached j ae ∧ Keep s t ∧ SelFrame x s.mem t.mem := by
+      cachedAt (env t.mem x) 4 5 6 = combCached j a ∧ Keep s t ∧ SelFrame x s.mem t.mem := by
   have hfit := hc.fit
-  have mf : ∀ {m m' : Mem} {o e : Nat}, Masks x ao ae m → Frame2 x o e 32 m m' → o + 32 ≤ 1024 →
-      e + 32 ≤ 1024 → Masks x ao ae m' := fun hm f ho he => hm.frame f fun d h1 h2 r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact sub_disj (by omega_arith) (by omega_arith) (Or.inr (by omega_arith))
-    · exact sub_disj (by omega_arith) (by omega_arith) (Or.inr (by omega_arith))
-  have tf : ∀ {u v : State} {o e : Nat}, TblAt x P u → v.rd = u.rd → Frame2 x o e 32 u.mem v.mem →
-      o + 32 ≤ 1024 → e + 32 ≤ 1024 → TblAt x P v := fun ht hr f ho he => ht.of_frame hr f fun r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · rw [scR_eq]; exact sub_sub hfit (by omega_arith) (by omega_arith) (by omega_arith)
-    · rw [scR_eq]; exact sub_sub hfit (by omega_arith) (by omega_arith) (by omega_arith)
+  have mf : ∀ {m m' : Mem} {o : Nat}, Masks x a m → Frame [sub x o 32] m m' → o + 32 ≤ 1024 →
+      Masks x a m' := fun hm f ho => hm.frame f fun d h1 h2 r hr => by
+    rw [List.mem_singleton.mp hr]
+    exact sub_disj (by omega_arith) (by omega_arith) (Or.inr (by omega_arith))
+  have tf : ∀ {u v : State} {o : Nat}, TblAt x P u → v.rd = u.rd → Frame [sub x o 32] u.mem v.mem →
+      o + 32 ≤ 1024 → TblAt x P v := fun ht hr f ho => ht.of_frame hr f fun r hr => by
+    rw [List.mem_singleton.mp hr, scR_eq]; exact sub_sub hfit (by omega_arith) (by omega_arith) (by omega_arith)
+  have fF : ∀ {m m' : Mem} {o q : Nat}, Frame [sub x o 32] m m' → o + 32 ≤ 1024 → q + 32 ≤ 1024 →
+      (q + 32 ≤ o ∨ o + 32 ≤ q) → VG.Proof.X25519.X86.F m' x q = VG.Proof.X25519.X86.F m x q :=
+    fun f ho hq h => congrArg VG.Proof.X25519.toFe (fe_frame1 f hfit (by omega_arith) (by omega_arith) h)
   rw [combSelect]
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono (tblAddr_ok hc hs hp) fun a ⟨ka, ma, qa⟩ => ?_
-  have ca := ka.ctx hc
-  have hma : Masks x ao ae a.mem := by rw [ma]; exact hm
-  have hta : TblAt x P a := ht.of_frame (rs := []) ka.rd (by rw [ma]; exact Frame.refl _ _) nofun
+  refine WP.mono (tblAddr_ok hc hs hp) fun b ⟨kb, mb, qb⟩ => ?_
+  have cb := kb.ctx hc
+  have hmb : Masks x a b.mem := by rw [mb]; exact hm
+  have htb : TblAt x P b := ht.of_frame (rs := []) kb.rd (by rw [mb]; exact Frame.refl _ _) nofun
   rw [WP.block_append_iff]
-  refine WP.mono (selectField_ok ca hao hae hma hta hj (by decide) qa true
-    (by simp [coord, combCached]) (o := offset 4) (e := offset 13) (by decide) (by decide)
-    (by decide)) fun b ⟨kb, eb, fb, b4, b13⟩ => ?_
+  refine WP.mono (selectField_ok cb ha hmb htb hj (by decide) qb true
+    (by simp [coord, combCached]) (o := offset 4) (by decide)) fun c ⟨kc, ec, fc, c4⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (selectField_ok (kb.ctx ca) hao hae (mf hma fb (by decide) (by decide))
-    (tf hta kb.rd fb (by decide) (by decide)) hj (by decide) (by rw [TblReg, eb]; exact qa) true
-    (by simp [coord, combCached]) (o := offset 5) (e := offset 14) (by decide) (by decide)
-    (by decide)) fun c ⟨kc, ec, fc, c5, c14⟩ => ?_
-  refine WP.mono (selectField_ok ((kb.trans kc).ctx ca) hao hae
-    (mf (mf hma fb (by decide) (by decide)) fc (by decide) (by decide))
-    (tf (tf hta kb.rd fb (by decide) (by decide)) kc.rd fc (by decide) (by decide)) hj (by decide)
-    (by rw [TblReg, ec, eb]; exact qa) false (by simp [coord, combCached]) (o := offset 6)
-    (e := offset 15) (by decide) (by decide) (by decide))
-    fun t ⟨kt, _, ft, t6, t15⟩ => ⟨?_, ?_, ka.trans ((kb.trans kc).trans kt), ?_⟩
-  · rw [coord_zero] at b4
-    rw [coord_one] at c5
+  refine WP.mono (selectField_ok (kc.ctx cb) ha (mf hmb fc (by decide)) (tf htb kc.rd fc (by decide)) hj
+    (by decide) (by rw [TblReg, ec]; exact qb) true (by simp [coord, combCached]) (o := offset 5)
+    (by decide)) fun d ⟨kd, ed, fd, d5⟩ => ?_
+  refine WP.mono (selectField_ok ((kc.trans kd).ctx cb) ha (mf (mf hmb fc (by decide)) fd (by decide))
+    (tf (tf htb kc.rd fc (by decide)) kd.rd fd (by decide)) hj (by decide)
+    (by rw [TblReg, ed, ec]; exact qb) false (by simp [coord, combCached]) (o := offset 6) (by decide))
+    fun t ⟨kt, _, ft, t6⟩ => ⟨?_, kb.trans ((kc.trans kd).trans kt), ?_⟩
+  · rw [coord_zero] at c4
+    rw [coord_one] at d5
     rw [coord_two] at t6
-    refine cachedAt_eq (combCached_T j ao) ?_ ?_ t6
+    refine cachedAt_eq (combCached_T j a) ?_ ?_ t6
     · change VG.Proof.X25519.X86.F t.mem x (offset 4) = _
-      rw [ft.F hfit (by decide) (by decide) (by decide) (by decide) (by decide),
-        fc.F hfit (by decide) (by decide) (by decide) (by decide) (by decide), b4]
+      rw [fF ft (by decide) (by decide) (by decide), fF fd (by decide) (by decide) (by decide), c4]
     · change VG.Proof.X25519.X86.F t.mem x (offset 5) = _
-      rw [ft.F hfit (by decide) (by decide) (by decide) (by decide) (by decide), c5]
-  · rw [coord_zero] at b13
-    rw [coord_one] at c14
-    rw [coord_two] at t15
-    refine cachedAt_eq (combCached_T j ae) ?_ ?_ t15
-    · change VG.Proof.X25519.X86.F t.mem x (offset 13) = _
-      rw [ft.F hfit (by decide) (by decide) (by decide) (by decide) (by decide),
-        fc.F hfit (by decide) (by decide) (by decide) (by decide) (by decide), b13]
-    · change VG.Proof.X25519.X86.F t.mem x (offset 14) = _
-      rw [ft.F hfit (by decide) (by decide) (by decide) (by decide) (by decide), c14]
-  · rw [← ma]
-    exact ((fb.widen hfit (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
-      (fc.widen hfit (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))).trans
-      (ft.widen hfit (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+      rw [fF ft (by decide) (by decide) (by decide), d5]
+  · rw [← mb]
+    exact ((frameWiden fc hfit (by decide) (by decide) (by decide)).trans
+      (frameWiden fd hfit (by decide) (by decide) (by decide))).trans
+      (frameWiden ft hfit (by decide) (by decide) (by decide))
 
 end VG.Proof.Ed25519.X86
