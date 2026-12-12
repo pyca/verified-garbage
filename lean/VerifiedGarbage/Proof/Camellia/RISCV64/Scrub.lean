@@ -21,6 +21,7 @@ import VerifiedGarbage.Proof.Camellia.CbcScratch
 import VerifiedGarbage.Proof.Camellia.FbScratch
 import VerifiedGarbage.Proof.Camellia.CfbFinalScratch
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RISCV64.ScrubCallee
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Camellia.RISCV64.FbFinalLit
 import VerifiedGarbage.Proof.Camellia.RISCV64.Lit
@@ -401,9 +402,11 @@ sixth argument `save` (`a5`) of 80 bytes for its return address and its
 caller's registers and a block of its own, and 3264 bytes of stack for its
 calls (`ctrFinal_implies`: the shared contract with it), as a caller of
 `vg_camellia_ctr`, which keeps its own working space in a frame on the
-stack, through the register-form contract its proofs give it
-(`Modes.modeContract Modes.ctrPost`, `Modes.ctr_correct`,
-`ctr_constantTime`), with `WP.callAny` (the callee's frames lie within the
+stack, as emitted, its cleanup included (`ctrFn`), through the
+register-form contract its proofs give its code (`Modes.modeContract
+Modes.ctrPost`, `Modes.ctr_correct`, `ctr_constantTime`), which the cleanup
+keeps (`Scrub.scrubAll_ok`, `Scrub.scrubAll_ct`: it clears only the stack,
+apart from the buffers, and caller-saved registers), with `WP.callAny` (the callee's frames lie within the
 stack, `ctr_depth`). It is AES-CTR's final function's proof
 (`Proof/AesCtr/RISCV64/Final.lean`) with Camellia's arguments:
 
@@ -430,7 +433,7 @@ namespace VG.Proof.Camellia.RISCV64.CtrFinal
 open VG VG.RISCV64
 open VG.RISCV64.Steps
 open VG.Spec.Aes (bytesAt)
-open VG.Impl.Camellia.RISCV64 (ctr ctrFinalSave ctrFinalMoves ctrFinalSetup ctrFinalTailMoves
+open VG.Impl.Camellia.RISCV64 (ctr ctrFn ctrFinalSave ctrFinalMoves ctrFinalSetup ctrFinalTailMoves
   ctrFinalTailArgs ctrFinalTail ctrFinal)
 open VG.Impl.AesCfb.RISCV64 (finalSaved finalRestore)
 open VG.Impl.AesCtr.RISCV64 (zeroSlots tailKey)
@@ -442,12 +445,34 @@ open VG.Impl.AesCtr.RISCV64 (zeroSlots tailKey)
 3264 bytes below the stack pointer. -/
 abbrev ctrK : Contract isa := Modes.modeContract Modes.ctrPost
 
-theorem ctr_depth : sdepth ctr ≤ 3264 := by lit_decide
+theorem ctr_depth : sdepth ctrFn ≤ 3264 := by unfold ctrFn; lit_decide
 
-theorem ctr_ok : ∀ s, ctrK.pre s → ∃ t s', Exec isa ctr s t s' ∧ abiPreserved s s' ∧ ctrK.post s s' :=
-  Modes.ctr_correct
+theorem ctrK_sp (s : State) (hs : ctrK.pre s) : 3264 ≤ s.sp.toNat ∧ s.sp.toNat % 16 = 0 :=
+  ⟨hs.2.2.2.2.2.2.2.2.2.1, hs.2.2.2.2.2.2.2.2.1⟩
 
-theorem ctr_ct : ConstantTime isa ctrK.pre ctrK.pub ctr := ctr_constantTime _
+/-- The cleanup changes only the stack, which `ctrK` keeps apart from the
+chaining value and the blocks its postcondition reads. -/
+theorem ctrK_post (s u u' : State) (hs : ctrK.pre s) (hq : ctrK.post s u)
+    (hf : Frame [below s.sp 3264] u.mem u'.mem) : ctrK.post s u' := by
+  obtain ⟨-, -, -, -, -, -, hiv, hdat, -, -, -, hsiv, hsdat, -⟩ := hs
+  intro hr
+  obtain ⟨h1, h2⟩ := hq hr
+  refine ⟨?_, ?_⟩
+  · show Spec.Cbc.blocksAt u'.mem _ _ = _
+    rw [Scrub.cbcBlocksAt_frame hf (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact hsdat.symm) (by omega)]
+    exact h1
+  · show Spec.Aes.bytesAt u'.mem _ _ = _
+    rw [Scrub.bytesAt_frame hf (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact hsiv.symm) (by omega)]
+    exact h2
+
+theorem ctr_ok : ∀ s, ctrK.pre s → ∃ t s', Exec isa ctrFn s t s' ∧ abiPreserved s s' ∧ ctrK.post s s' :=
+  Scrub.scrubAll_ok (by decide) Modes.ctr_correct ctrK_sp ctrK_post
+
+theorem ctr_ct : ConstantTime isa ctrK.pre ctrK.pub ctrFn :=
+  Scrub.scrubAll_ct (by decide) Modes.ctr_correct ctrK_sp (ctr_constantTime _)
+    fun _ _ h => ((Modes.modePub_iff _ _).mp h).1
 
 /-! ## The contract -/
 
@@ -632,7 +657,7 @@ theorem subkeys_of {s₀ : State} (hp : KPre s₀) {rs : List Region} {m₀ m : 
 
 /-- A call's frame, within the regions it was given and the stack. -/
 theorem call_frame {s₀ s s' : State} (hsp : s.sp = s₀.sp) {wr : List Region}
-    (hf : Frame (wr ++ [below s.sp (sdepth ctr)]) s.mem s'.mem) :
+    (hf : Frame (wr ++ [below s.sp (sdepth ctrFn)]) s.mem s'.mem) :
     Frame (wr ++ [kStk s₀]) s.mem s'.mem :=
   hf.sub fun r hr => by
     rcases List.mem_append.mp hr with h | h
@@ -749,7 +774,7 @@ structure KWhole (s₀ s : State) : Prop where
   ctr : bytesAt s.mem (fIv s₀) 16 = Spec.Ctr.next (fIv0 s₀) (fN s₀)
 
 theorem whole_wp {s₀ : State} (hp : KPre s₀) {s : State} (h : KSetup s₀ s) :
-    WP isa (.call "vg_camellia_ctr_core" ctr) s (KWhole s₀) := by
+    WP isa (.call "vg_camellia_ctr" ctrFn) s (KWhole s₀) := by
   obtain ⟨eK, eIv, eB⟩ := sv_bytes hp
   obtain ⟨hpre, hc, hw⟩ := whole_pre hp h
   refine WP.callAny (k := ctrK) ctr_ok (rd := [kSch s₀]) (wr := [kIv s₀, fBlk s₀]) hpre hc hw ?_
@@ -915,7 +940,7 @@ theorem cipher_length (sk : Spec.Camellia.Subkeys) (b : List Byte) : (Spec.Camel
   simp [Spec.Camellia.cipher]
 
 theorem tail_call_wp {s₀ : State} (hp : KPre s₀) {s : State} (h : KArgs s₀ s) :
-    WP isa (.call "vg_camellia_ctr_core" ctr) s (KCall s₀) := by
+    WP isa (.call "vg_camellia_ctr" ctrFn) s (KCall s₀) := by
   obtain ⟨hpre, hc, hw⟩ := tail_pre hp h
   obtain big := big_of (kW1_kW h.frame)
   obtain eK := subkeys_of hp big hp.sch_big
@@ -1151,7 +1176,7 @@ theorem final_rel {s₀ s₀' : State} (h0 : ctrFinalRISCV64.pre s₀) (h0' : ct
     (F₁ := KSetup s₀) (F₂ := KSetup s₀')
     fun a b h => by obtain ⟨rfl, rfl⟩ := h; exact ⟨setup_wp hp, setup_wp hp'⟩
   -- The whole blocks.
-  obtain r₂ := (RelCT.callEx (k := ctrK) (n := "vg_camellia_ctr_core") ctr_ok ctr_ct
+  obtain r₂ := (RelCT.callEx (k := ctrK) (n := "vg_camellia_ctr") ctr_ok ctr_ct
     (P := fun a b => KSetup s₀ a ∧ KSetup s₀' b) fun a b ⟨ha, hb⟩ => by
       obtain ⟨pa, ca, wa⟩ := whole_pre hp ha
       obtain ⟨pb, cb, wb⟩ := whole_pre hp' hb
@@ -1185,7 +1210,7 @@ theorem final_rel {s₀ s₀' : State} (h0 : ctrFinalRISCV64.pre s₀) (h0' : ct
         · rw [h.1.s5, h.2.s5, fIv, fIv, qIv]
         · rw [h.1.s7, h.2.s7, kV, kV, qV]) t₃).wp
       (F₁ := KArgs s₀) (F₂ := KArgs s₀') fun a b h => ⟨tail_args_wp hp h.1, tail_args_wp hp' h.2⟩
-    obtain a₂ := (RelCT.callEx (k := ctrK) (n := "vg_camellia_ctr_core") ctr_ok ctr_ct
+    obtain a₂ := (RelCT.callEx (k := ctrK) (n := "vg_camellia_ctr") ctr_ok ctr_ct
       (P := fun a b => KArgs s₀ a ∧ KArgs s₀' b) fun a b ⟨ha, hb⟩ => by
         obtain ⟨pa, ca, wa⟩ := tail_pre hp ha
         obtain ⟨pb, cb, wb⟩ := tail_pre hp' hb

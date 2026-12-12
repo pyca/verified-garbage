@@ -64,8 +64,7 @@ def cfbDecryptFinal : Prog isa :=
   scrubAll 0 3248 Impl.Sm4.RISCV64.cfbDecryptFinal
 
 /-- `Spec.Sm4.ctrApi`'s function as emitted. -/
-def ctr : Prog isa :=
-  scrubAll 0 3248 Impl.Sm4.RISCV64.ctr
+def ctr : Prog isa := Impl.Sm4.RISCV64.ctrFn
 
 /-- `Spec.Sm4.ctrFinalApi`'s function as emitted. -/
 def ctrFinal : Prog isa :=
