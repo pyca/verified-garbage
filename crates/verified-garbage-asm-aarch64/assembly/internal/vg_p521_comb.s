@@ -131,8 +131,6 @@ vg_p521_comb:
 	and x11, x11, #0x3f
 	and x12, x12, #0x1
 	orr x11, x11, x12, ror #57
-	movz x12, #1, lsl #0
-	orr x11, x11, x12, ror #56
 	str x11, [x13, #0]
 	movz x11, #0, lsl #0
 	and x10, x1, #0x800000000
@@ -155,8 +153,6 @@ vg_p521_comb:
 	and x11, x11, #0x3f
 	and x12, x12, #0x1
 	orr x11, x11, x12, ror #57
-	movz x12, #1, lsl #0
-	orr x11, x11, x12, ror #48
 	str x11, [x13, #8]
 	movz x11, #0, lsl #0
 	and x10, x2, #0x40
@@ -179,8 +175,6 @@ vg_p521_comb:
 	and x11, x11, #0x3f
 	and x12, x12, #0x1
 	orr x11, x11, x12, ror #57
-	movz x12, #2, lsl #0
-	orr x11, x11, x12, ror #48
 	str x11, [x13, #16]
 	movz x11, #0, lsl #0
 	and x10, x2, #0x20000000000
@@ -203,8 +197,6 @@ vg_p521_comb:
 	and x11, x11, #0x3f
 	and x12, x12, #0x1
 	orr x11, x11, x12, ror #57
-	movz x12, #3, lsl #0
-	orr x11, x11, x12, ror #48
 	str x11, [x13, #24]
 	movz x11, #0, lsl #0
 	and x10, x3, #0x1000
@@ -227,8 +219,6 @@ vg_p521_comb:
 	and x11, x11, #0x3f
 	and x12, x12, #0x1
 	orr x11, x11, x12, ror #57
-	movz x12, #4, lsl #0
-	orr x11, x11, x12, ror #48
 	str x11, [x13, #32]
 	movz x11, #0, lsl #0
 	and x10, x3, #0x800000000000
@@ -251,8 +241,6 @@ vg_p521_comb:
 	and x11, x11, #0x3f
 	and x12, x12, #0x1
 	orr x11, x11, x12, ror #57
-	movz x12, #5, lsl #0
-	orr x11, x11, x12, ror #48
 	str x11, [x13, #40]
 	movz x11, #0, lsl #0
 	and x10, x4, #0x40000
@@ -275,8 +263,6 @@ vg_p521_comb:
 	and x11, x11, #0x3f
 	and x12, x12, #0x1
 	orr x11, x11, x12, ror #57
-	movz x12, #6, lsl #0
-	orr x11, x11, x12, ror #48
 	str x11, [x13, #48]
 	movz x11, #0, lsl #0
 	and x10, x4, #0x20000000000000
@@ -299,8 +285,6 @@ vg_p521_comb:
 	and x11, x11, #0x3f
 	and x12, x12, #0x1
 	orr x11, x11, x12, ror #57
-	movz x12, #7, lsl #0
-	orr x11, x11, x12, ror #48
 	str x11, [x13, #56]
 	movz x11, #0, lsl #0
 	and x10, x5, #0x1000000
@@ -323,8 +307,6 @@ vg_p521_comb:
 	and x11, x11, #0x3f
 	and x12, x12, #0x1
 	orr x11, x11, x12, ror #57
-	movz x12, #8, lsl #0
-	orr x11, x11, x12, ror #48
 	str x11, [x13, #64]
 	movz x11, #0, lsl #0
 	and x10, x5, #0x800000000000000
@@ -347,8 +329,6 @@ vg_p521_comb:
 	and x11, x11, #0x3f
 	and x12, x12, #0x1
 	orr x11, x11, x12, ror #57
-	movz x12, #9, lsl #0
-	orr x11, x11, x12, ror #48
 	str x11, [x13, #72]
 	movz x11, #0, lsl #0
 	and x10, x6, #0x40000000
@@ -371,8 +351,6 @@ vg_p521_comb:
 	and x11, x11, #0x3f
 	and x12, x12, #0x1
 	orr x11, x11, x12, ror #57
-	movz x12, #10, lsl #0
-	orr x11, x11, x12, ror #48
 	str x11, [x13, #80]
 	movz x11, #0, lsl #0
 	and x10, x7, #0x2
@@ -395,8 +373,6 @@ vg_p521_comb:
 	and x11, x11, #0x3f
 	and x12, x12, #0x1
 	orr x11, x11, x12, ror #57
-	movz x12, #11, lsl #0
-	orr x11, x11, x12, ror #48
 	str x11, [x13, #88]
 	movz x11, #0, lsl #0
 	and x10, x7, #0x1000000000
@@ -419,8 +395,6 @@ vg_p521_comb:
 	and x11, x11, #0x3f
 	and x12, x12, #0x1
 	orr x11, x11, x12, ror #57
-	movz x12, #12, lsl #0
-	orr x11, x11, x12, ror #48
 	str x11, [x13, #96]
 	movz x11, #0, lsl #0
 	and x10, x8, #0x80
@@ -443,8 +417,6 @@ vg_p521_comb:
 	and x11, x11, #0x3f
 	and x12, x12, #0x1
 	orr x11, x11, x12, ror #57
-	movz x12, #13, lsl #0
-	orr x11, x11, x12, ror #48
 	str x11, [x13, #104]
 	movz x11, #0, lsl #0
 	and x10, x8, #0x40000000000
@@ -467,8 +439,6 @@ vg_p521_comb:
 	and x11, x11, #0x3f
 	and x12, x12, #0x1
 	orr x11, x11, x12, ror #57
-	movz x12, #14, lsl #0
-	orr x11, x11, x12, ror #48
 	str x11, [x13, #112]
 	extr x1, x2, x1, #1
 	extr x2, x3, x2, #1
@@ -483,10 +453,6 @@ vg_p521_comb:
 	sub x13, x13, #120
 	sub x14, x14, #1
 	cbnz x14, 20b
-	ldr x11, [x0, #2200]
-	movz x12, #1, lsl #0
-	eor x11, x11, x12, ror #56
-	str x11, [x0, #2200]
 	movz x11, #0, lsl #0
 	str x11, [x0, #2800]
 	movz x16, #76, lsl #0

@@ -11,8 +11,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Exec
 
 The words `Impl/Weierstrass/AArch64/HambDigits.lean` writes, for `B = k + c₀`
 and teeth of `7` bits: digit `d` is `hW` (`prog_ok`), the entry's number
-`hIdx` and, at bit `7`, a clear top tooth `hTop`, with the bits of the first
-position of a round at `8` and of its comb at `16`.
+`hIdx` and, at bit `7`, a clear top tooth `hTop`.
 
 * `rvl`: the registers `Bs` as one number; `shift_ok`: `shift` halves it.
 * `word_ok`: the word of position `x`, from the teeth at the bits
@@ -170,10 +169,6 @@ theorem fin_ok : ∀ H : Fin 128,
       (((BitVec.ofNat 64 H.val >>> 6) - BitVec.ofNat 64 1) &&& decodeBitMask 1 0 0).rotateRight 57 = BitVec.ofNat 64 (idxN H.val) := by
   unfold idxN; decide
 
-theorem idxN_lt : ∀ H : Fin 128, idxN H.val < 2 ^ 8 := by unfold idxN; decide
-
-theorem rot1 : ((1 : BitVec 16).setWidth 64).rotateRight 56 = BitVec.ofNat 64 (2 ^ 8 * 1) := by decide
-theorem rotc : ∀ c : Fin 16, ((BitVec.ofNat 16 c.val).setWidth 64).rotateRight 48 = BitVec.ofNat 64 (2 ^ 16 * c.val) := by decide
 
 theorem hornerS_snoc (v : Nat → Nat) (s : Nat) : ∀ k d, hornerS v s d (k + 1) = hornerS v s d k + 2 ^ k * v (d + k * s)
   | 0, d => by simp [hornerS]
@@ -231,8 +226,8 @@ theorem gather_ok {Bs : List Reg} {tmp acc : Reg} {s c : Nat} (hta : tmp ≠ acc
     · exact k1.trans (((kp_set m1 tmp _).mono (rs' := [tmp, acc]) (by simp) fun _ h => h).trans (kp_set _ acc _) (by simp) fun _ h => h)
         (fun _ h => h) fun _ h => h
 
-/-- The word of position `x`, comb `c`, from the round's bits `V`. -/
-def wordN (V s c x : Nat) : Nat := idxN (teethN V s (c * 7 * s) 7) + (if x = 0 then 2 ^ 8 * 1 else 2 ^ 16 * c)
+/-- The word of comb `c`, from the round's bits `V`. -/
+def wordN (V s c : Nat) : Nat := idxN (teethN V s (c * 7 * s) 7)
 
 theorem v15 : decodeBitMaskValid 1 0 5 = true := by decide
 theorem v10 : decodeBitMaskValid 1 0 0 = true := by decide
@@ -240,45 +235,29 @@ theorem v10 : decodeBitMaskValid 1 0 0 = true := by decide
 /-- The word of position `x`. -/
 theorem word_ok {Bs : List Reg} {tmp acc t2 ptr : Reg} {s : Nat} {ord : List Nat} {x u : Nat} {m : M}
     (hta : tmp ≠ acc) (hat : acc ≠ t2) (hB : tmp ∉ Bs ∧ acc ∉ Bs) (hp : ptr ≠ tmp ∧ ptr ≠ acc ∧ ptr ≠ t2)
-    (hc : ord.getD x 0 < 16) (hq : (ord.getD x 0 * 7 + 6) * s < 64 * Bs.length)
+    (hq : (ord.getD x 0 * 7 + 6) * s < 64 * Bs.length)
     (hu : m.g ptr = b.base + BitVec.ofNat 64 (8 * u)) (hn : u + x < b.n) :
     T b (.block (word Bs tmp acc t2 ptr 7 s ord x)) m fun m' =>
-      m'.w (u + x) = BitVec.ofNat 64 (wordN (rvl m.g Bs) s (ord.getD x 0) x) ∧ Kp [tmp, acc, t2] (fun j => j = u + x) m m' := by
+      m'.w (u + x) = BitVec.ofNat 64 (wordN (rvl m.g Bs) s (ord.getD x 0)) ∧ Kp [tmp, acc, t2] (fun j => j = u + x) m m' := by
   unfold word
   generalize ord.getD x 0 = c at *
-  simp only [List.append_assoc, List.cons_append, List.nil_append]
+  simp only [List.cons_append, List.nil_append]
   refine T.cons rfl (T.app (T.mono (gather_ok hta hB hq 7 (Nat.le_refl _) m) fun m1 ⟨e1, k1⟩ => ?_))
   have hH := teeth_lt (rvl m.g Bs) s (c * 7 * s) 7
   generalize hHd : teethN (rvl m.g Bs) s (c * 7 * s) 7 = H at *
   have F := fin_ok ⟨H, hH⟩
-  have hI := idxN_lt ⟨H, hH⟩
-  simp only at F hI
+  simp only at F
   have g1 : m1.g ptr = b.base + BitVec.ofNat 64 (8 * u) := (k1.g ptr (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨hp.1, hp.2.1⟩)).trans hu
   refine T.cons rfl (T.cons rfl (T.cons rfl (T.cons rfl (T.cons rfl
-    (T.ror (by decide) ?_)))))
-  by_cases hx : x = 0
-  · simp only [hx, ite_true, List.cons_append, List.nil_append]
-    refine T.cons rfl (T.ror (by decide) (T.cons (by
-      simp only [ex]; rw [ix_atN (by simp only [M.set, hp.2.1, hp.2.2, ite_false]; exact g1) 0 rfl (by omega)]; rfl) (T.nil ⟨?_, ?_⟩)))
-    · simp only [M.put, M.set, ite_true, hat, Ne.symm hat, ite_false, lop, Nat.reduceSub, e1, F, rot1, wordN, hHd]
-      exact or_lo (k := 8) (x := 1) hI (by omega)
-    · refine ⟨fun r hr => ?_, k1.v, fun j hj => ?_⟩
-      · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-        simp only [M.put, M.set, hr.2.1, hr.2.2, ite_false]
-        exact k1.g r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨hr.1, hr.2.1⟩)
-      · simp only [M.put, M.set, hj, ite_false]
-        exact k1.w j id
-  · simp only [hx, ite_false, List.cons_append, List.nil_append]
-    refine T.cons rfl (T.ror (by decide) (T.cons (by
-      simp only [ex]; rw [ix_atN (by simp only [M.set, hp.2.1, hp.2.2, ite_false]; exact g1) x rfl hn]; rfl) (T.nil ⟨?_, ?_⟩)))
-    · simp only [M.put, M.set, ite_true, hat, Ne.symm hat, ite_false, lop, Nat.reduceSub, e1, F, rotc ⟨c, hc⟩, wordN, hx, hHd]
-      exact or_lo (k := 16) (x := c) (Nat.lt_of_lt_of_le hI (by decide)) (by omega)
-    · refine ⟨fun r hr => ?_, k1.v, fun j hj => ?_⟩
-      · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-        simp only [M.put, M.set, hr.2.1, hr.2.2, ite_false]
-        exact k1.g r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨hr.1, hr.2.1⟩)
-      · simp only [M.put, M.set, hj, ite_false]
-        exact k1.w j id
+    (T.ror (by decide) (T.cons (by
+      simp only [ex]; rw [ix_atN (by simp only [M.set, hp.2.1, hp.2.2, ite_false]; exact g1) x rfl hn]; rfl) (T.nil ⟨?_, ?_⟩)))))))
+  · simp only [M.put, M.set, ite_true, hat, Ne.symm hat, ite_false, lop, Nat.reduceSub, e1, F, wordN, hHd]
+  · refine ⟨fun r hr => ?_, k1.v, fun j hj => ?_⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      simp only [M.put, M.set, hr.2.1, hr.2.2, ite_false]
+      exact k1.g r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨hr.1, hr.2.1⟩)
+    · simp only [M.put, M.set, hj, ite_false]
+      exact k1.w j id
 
 /-- What the words need of the registers. -/
 structure Regs (Bs : List Reg) (tmp acc t2 ptr ctr : Reg) : Prop where
@@ -294,14 +273,14 @@ theorem Regs.ne {Bs : List Reg} {tmp acc t2 ptr ctr : Reg} (h : Regs Bs tmp acc 
 
 /-- The combs' bits are in `Bs`. -/
 def Fits (Bs : List Reg) (s nc : Nat) (ord : List Nat) : Prop :=
-  ∀ x < nc, ord.getD x 0 < 16 ∧ (ord.getD x 0 * 7 + 6) * s < 64 * Bs.length
+  ∀ x < nc, (ord.getD x 0 * 7 + 6) * s < 64 * Bs.length
 
 /-- The words of positions `x < k`. -/
 theorem words_ok {Bs : List Reg} {tmp acc t2 ptr ctr : Reg} {s nc : Nat} {ord : List Nat} {u : Nat}
     (R : Regs Bs tmp acc t2 ptr ctr) (hF : Fits Bs s nc ord) (hn : u + nc ≤ b.n) : ∀ k ≤ nc, ∀ m : M,
     m.g ptr = b.base + BitVec.ofNat 64 (8 * u) →
     T b (.block ((List.range k).flatMap (word Bs tmp acc t2 ptr 7 s ord))) m fun m' =>
-      (∀ x < k, m'.w (u + x) = BitVec.ofNat 64 (wordN (rvl m.g Bs) s (ord.getD x 0) x)) ∧
+      (∀ x < k, m'.w (u + x) = BitVec.ofNat 64 (wordN (rvl m.g Bs) s (ord.getD x 0))) ∧
       Kp [tmp, acc, t2] (fun j => u ≤ j ∧ j < u + k) m m'
   | 0, _, m, _ => T.nil ⟨fun _ h => absurd h (Nat.not_lt_zero _), Kp.refl _ _ _⟩
   | k + 1, hk, m, hp => by
@@ -313,7 +292,7 @@ theorem words_ok {Bs : List Reg} {tmp acc t2 ptr ctr : Reg} {s nc : Nat} {ord : 
     have hV : rvl m1.g Bs = rvl m.g Bs := rvl_congr fun r hr => k1.g r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
       exact ⟨fun e => htB (e ▸ hr), fun e => haB (e ▸ hr), fun e => h2B (e ▸ hr)⟩)
-    refine T.mono (word_ok hta hat ⟨htB, haB⟩ ⟨htp.symm, hap.symm, h2p.symm⟩ (hF k (by omega)).1 (hF k (by omega)).2 hp1 (by omega))
+    refine T.mono (word_ok hta hat ⟨htB, haB⟩ ⟨htp.symm, hap.symm, h2p.symm⟩ (hF k (by omega)) hp1 (by omega))
       fun m2 ⟨e2, k2⟩ => ⟨fun x hx => ?_, ?_⟩
     · rcases Nat.lt_succ_iff_lt_or_eq.mp hx with hx | rfl
       · rw [k2.w _ (by omega), e1 x hx]
@@ -333,7 +312,7 @@ theorem round_ok {Bs : List Reg} {tmp acc t2 ptr ctr : Reg} {s nc : Nat} {ord : 
     (R : Regs Bs tmp acc t2 ptr ctr) (hF : Fits Bs s nc ord) (hn : u + nc ≤ b.n) (h8 : 8 * nc < 4096)
     (hp : m.g ptr = b.base + BitVec.ofNat 64 (8 * u)) (hc : m.g ctr = BitVec.ofNat 64 (i + 1)) :
     T b (.block (body Bs tmp acc t2 ptr ctr nc 7 s ord)) m fun m' =>
-      (∀ x < nc, m'.w (u + x) = BitVec.ofNat 64 (wordN (rvl m.g Bs) s (ord.getD x 0) x)) ∧ rvl m'.g Bs = rvl m.g Bs / 2 ∧
+      (∀ x < nc, m'.w (u + x) = BitVec.ofNat 64 (wordN (rvl m.g Bs) s (ord.getD x 0))) ∧ rvl m'.g Bs = rvl m.g Bs / 2 ∧
       (nc ≤ u → m'.g ptr = b.base + BitVec.ofNat 64 (8 * (u - nc))) ∧ m'.g ctr = BitVec.ofNat 64 i ∧
       Kp (tmp :: acc :: t2 :: ptr :: ctr :: Bs) (fun j => u ≤ j ∧ j < u + nc) m m' := by
   obtain ⟨-, -, htp, htc, -, hap, hac, h2p, h2c, hpc, htB, haB, h2B, hpB, hcB, hnd⟩ := R.ne
@@ -506,11 +485,10 @@ theorem teeth_hamb (B s c r : Nat) :
   · exact hornerS_congr fun j _ => by unfold hBitN; rw [Nat.testBit_div_two_pow, show c * 7 * s + j * s + r = c * 7 * s + r + j * s by omega]
   · unfold hBitN; rw [Nat.testBit_div_two_pow, show c * 7 * s + 6 * s + r = c * 7 * s + r + (7 - 1) * s by omega]
 
-theorem wordN_eq (B s c r x : Nat) :
-    wordN (B / 2 ^ r) s c x = hIdx B 7 s c r + 128 * (if hTop B 7 s c r then 0 else 1) + (if x = 0 then 2 ^ 8 * 1 else 2 ^ 16 * c) := by
+theorem wordN_eq (B s c r : Nat) :
+    wordN (B / 2 ^ r) s c = hIdx B 7 s c r + 128 * (if hTop B 7 s c r then 0 else 1) := by
   unfold wordN
   rw [teeth_hamb]
-  congr 1
   have hl := hLow_lt B 7 s c r
   unfold idxN hIdx
   cases hTop B 7 s c r
@@ -521,21 +499,9 @@ theorem wordN_eq (B s c r x : Nat) :
     rw [show (hLow B 7 s c r + 2 ^ 6) / 64 = 1 by omega, show (hLow B 7 s c r + 2 ^ 6) % 64 = hLow B 7 s c r by omega]
     simp
 
-/-- The word of digit `d`: the entry's number, a clear top tooth at bit `7`, whether to double first at bit `8`, the comb
-at bits `16` on. -/
+/-- The word of digit `d`: the entry's number and, at bit `7`, a clear top tooth. -/
 def hW (B s nc : Nat) (ord : List Nat) (d : Nat) : Nat :=
-  hIdx B 7 s (ord.getD (d % nc) 0) (s - 1 - d / nc) + 128 * (if hTop B 7 s (ord.getD (d % nc) 0) (s - 1 - d / nc) then 0 else 1) +
-    (if d % nc = 0 then (if d = 0 then 0 else 2 ^ 8 * 1) else 2 ^ 16 * ord.getD (d % nc) 0)
-
-theorem xor_lo : ∀ v : Fin 128, BitVec.ofNat 64 (v.val + 2 ^ 8 * 1) ^^^ BitVec.ofNat 64 (2 ^ 8 * 1) = BitVec.ofNat 64 v.val ∧
-    BitVec.ofNat 64 (v.val + 128 + 2 ^ 8 * 1) ^^^ BitVec.ofNat 64 (2 ^ 8 * 1) = BitVec.ofNat 64 (v.val + 128) := by decide
-
-theorem xor8 {v : Nat} (hv : v < 256) : BitVec.ofNat 64 (v + 2 ^ 8 * 1) ^^^ BitVec.ofNat 64 (2 ^ 8 * 1) = BitVec.ofNat 64 v := by
-  by_cases h : v < 128
-  · exact (xor_lo ⟨v, h⟩).1
-  · have := (xor_lo ⟨v - 128, by omega⟩).2
-    simp only [Nat.sub_add_cancel (show 128 ≤ v by omega)] at this
-    exact this
+  hIdx B 7 s (ord.getD (d % nc) 0) (s - 1 - d / nc) + 128 * (if hTop B 7 s (ord.getD (d % nc) 0) (s - 1 - d / nc) then 0 else 1)
 
 abbrev regsOf (Bs : List Reg) (tmp acc t2 ptr ctr : Reg) : List Reg := tmp :: acc :: t2 :: ptr :: ctr :: Bs
 
@@ -545,7 +511,7 @@ structure LI (Bs : List Reg) (tmp acc t2 ptr ctr : Reg) (B s nc DW : Nat) (ord :
   c : m.g ctr = BitVec.ofNat 64 i
   v : rvl m.g Bs = B / 2 ^ (s - i)
   p : 0 < i → m.g ptr = b.base + BitVec.ofNat 64 (8 * (DW / 8 + (i - 1) * nc))
-  w : ∀ r < s - i, ∀ x < nc, m.w (DW / 8 + (s - 1 - r) * nc + x) = BitVec.ofNat 64 (wordN (B / 2 ^ r) s (ord.getD x 0) x)
+  w : ∀ r < s - i, ∀ x < nc, m.w (DW / 8 + (s - 1 - r) * nc + x) = BitVec.ofNat 64 (wordN (B / 2 ^ r) s (ord.getD x 0))
   k : Kp (regsOf Bs tmp acc t2 ptr ctr) (fun j => DW / 8 ≤ j ∧ j < DW / 8 + s * nc) m₀ m
 
 theorem loop_step {Bs : List Reg} {tmp acc t2 ptr ctr : Reg} {B s nc DW : Nat} {ord : List Nat} {m₀ : M}
@@ -623,42 +589,24 @@ theorem prog_ok {Bs : List Reg} {tmp acc t2 ptr ctr : Reg} {n kat c0 nc s DW : N
       simp only [M.set, hr.2.2.2.2.1, hr.2.2.2.1, ite_false]
       exact g2 r (by simp only [List.mem_cons, not_or]; exact ⟨hr.1, hr.2.2.2.2.2⟩)
   · have x04 : m4.g .x0 = b.base := (I4.k.g .x0 hx0).trans h0
-    have ix1 : m4.ix b .x0 DW = some (0 + DW / 8) := ix_atN (by rw [x04, Nat.mul_zero]; exact (BitVec.add_zero _).symm) _ (by omega) (by omega)
     unfold post
-    refine T.cons (m' := m4.set acc (m4.w (DW / 8))) (by simp only [ex, ix1, Option.map_some, Nat.zero_add])
-      (T.cons rfl (T.ror (by decide) (T.cons (by
-        simp only [ex]; rw [ix_atN (u := 0) (by simp only [M.set, xa, x2, ite_false]; rw [x04, Nat.mul_zero]; exact (BitVec.add_zero _).symm) (DW / 8) (by omega) (by omega)]; rfl)
-      (T.cons rfl (T.cons (by
-        simp only [ex]; rw [ix_atN (u := 0) (by simp only [M.set, M.put, xa, x2, ite_false]; rw [x04, Nat.mul_zero]; exact (BitVec.add_zero _).symm) (DW / 8 + nc * s) (by omega) (by omega)]; rfl)
-      (T.nil ⟨fun d hd => ?_, ?_, ?_⟩))))))
+    refine T.cons rfl (T.cons (by
+        simp only [ex]; rw [ix_atN (u := 0) (by simp only [M.set, xa, ite_false]; rw [x04, Nat.mul_zero]; exact (BitVec.add_zero _).symm) (DW / 8 + nc * s) (by omega) (by omega)]; rfl)
+      (T.nil ⟨fun d hd => ?_, ?_, ?_⟩))
     · have hne : DW / 8 + d ≠ DW / 8 + nc * s := by omega
       have hds : d / nc < s := Nat.div_lt_of_lt_mul (Nat.mul_comm nc s ▸ hd)
-      have hW8 : ∀ c r, hIdx B 7 s c r + 128 * (if hTop B 7 s c r then 0 else 1) < 256 := fun c r => by
-        have := hIdx_lt B 7 s c r
-        split <;> simp only [Nat.reducePow, Nat.reduceSub] at this <;> omega
-      by_cases hd0 : d = 0
-      · subst hd0
-        have w0 := I4.w (s - 1) (by omega) 0 hnc
-        rw [show DW / 8 + (s - 1 - (s - 1)) * nc + 0 = DW / 8 by simp, wordN_eq] at w0
-        have hne' : DW / 8 ≠ DW / 8 + nc * s := by have := Nat.mul_pos hnc hs; omega
-        simp only [M.put, M.set, Nat.zero_add, ite_true, ite_false, hat, Ne.symm hat, lop, w0, rot1]
-        rw [xor8 (hW8 _ _)]
-        simp only [hW, Nat.zero_mod, Nat.zero_div, Nat.sub_zero, ite_true, Nat.add_zero]
-        exact ite_eq_right hne'
-      · have hx : d % nc < nc := Nat.mod_lt _ hnc
-        have w0 := I4.w (s - 1 - d / nc) (by omega) (d % nc) hx
-        rw [show DW / 8 + (s - 1 - (s - 1 - d / nc)) * nc + d % nc = DW / 8 + d by
-          rw [show s - 1 - (s - 1 - d / nc) = d / nc by omega, Nat.add_assoc, Nat.div_add_mod'], wordN_eq] at w0
-        have hne0 : DW / 8 + d ≠ DW / 8 := by omega
-        simp only [M.put, M.set, Nat.zero_add, hne, hne0, ite_false, w0, hW, hd0]
+      have hx : d % nc < nc := Nat.mod_lt _ hnc
+      have w0 := I4.w (s - 1 - d / nc) (by omega) (d % nc) hx
+      rw [show DW / 8 + (s - 1 - (s - 1 - d / nc)) * nc + d % nc = DW / 8 + d by
+        rw [show s - 1 - (s - 1 - d / nc) = d / nc by omega, Nat.add_assoc, Nat.div_add_mod'], wordN_eq] at w0
+      simp only [M.put, M.set, Nat.zero_add, hne, ite_false, w0, hW]
     · simp only [M.put, M.set, Nat.zero_add, ite_true]; rfl
     · refine ⟨fun r hr => ?_, I4.k.v, fun j hj => ?_⟩
       · simp only [regsOf, List.mem_cons, not_or] at hr
-        simp only [M.put, M.set, hr.2.1, hr.2.2.1, ite_false]
+        simp only [M.put, M.set, hr.2.1, ite_false]
         exact I4.k.g r (by simp only [regsOf, List.mem_cons, not_or]; exact hr)
       · have h1 : j ≠ DW / 8 + nc * s := by omega
-        have h2 : j ≠ DW / 8 := by omega
-        simp only [M.put, M.set, Nat.zero_add, h1, h2, ite_false]
+        simp only [M.put, M.set, Nat.zero_add, h1, ite_false]
         exact I4.k.w j (by rw [Nat.mul_comm s nc]; omega)
 end
 
@@ -682,38 +630,15 @@ theorem T.iteZ {b : Area} {r : Reg} {c d : Prog isa} {m : M} {Q : M → Prop} (h
   rw [h', beq_self_eq_true] at h
   exact absurd h (by decide)
 
-/-- A word's fields: its low byte, its bit `8` and its bits from `16`. -/
-theorem dec_w {v f c : Nat} (hv : v < 256) (hf : f < 2) (hc : c < 2 ^ 16) :
-    BitVec.ofNat 64 (v + 256 * (f + 256 * c)) &&& 255#64 = BitVec.ofNat 64 v ∧
-    BitVec.ofNat 64 (v + 256 * (f + 256 * c)) &&& 63#64 = BitVec.ofNat 64 (v % 64) ∧
-    BitVec.ofNat 64 (v + 256 * (f + 256 * c)) >>> 8 &&& 1#64 = BitVec.ofNat 64 f ∧
-    BitVec.ofNat 64 (v + 256 * (f + 256 * c)) >>> 16 = BitVec.ofNat 64 c := by
-  refine ⟨BitVec.eq_of_toNat_eq ?_, BitVec.eq_of_toNat_eq ?_, BitVec.eq_of_toNat_eq ?_, BitVec.eq_of_toNat_eq ?_⟩
+/-- A word's low byte and its entry's number. -/
+theorem dec_w {v : Nat} (hv : v < 256) :
+    BitVec.ofNat 64 v &&& 255#64 = BitVec.ofNat 64 v ∧ BitVec.ofNat 64 v &&& 63#64 = BitVec.ofNat 64 (v % 64) := by
+  refine ⟨BitVec.eq_of_toNat_eq ?_, BitVec.eq_of_toNat_eq ?_⟩
   · rw [BitVec.toNat_and, show (255#64).toNat = 2 ^ 8 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
     simp only [BitVec.toNat_ofNat]
     omega
   · rw [BitVec.toNat_and, show (63#64).toNat = 2 ^ 6 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
     simp only [BitVec.toNat_ofNat]
-    omega
-  · rw [BitVec.toNat_and, show (1#64).toNat = 2 ^ 1 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
-    simp only [BitVec.toNat_ofNat]
-    omega
-  · rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
-    simp only [BitVec.toNat_ofNat]
-    omega
-
-/-- Whether to double before digit `d`. -/
-def hDf (nc d : Nat) : Nat := if d % nc = 0 ∧ d ≠ 0 then 1 else 0
-
-/-- Digit `d`'s word, as its fields. -/
-theorem hW_split (B s nc : Nat) (ord : List Nat) (d : Nat) (h0 : ord.getD 0 0 = 0) :
-    hW B s nc ord d = (hIdx B 7 s (ord.getD (d % nc) 0) (s - 1 - d / nc) + 128 * (if hTop B 7 s (ord.getD (d % nc) 0) (s - 1 - d / nc) then 0 else 1)) +
-      256 * (hDf nc d + 256 * ord.getD (d % nc) 0) := by
-  unfold hW hDf
-  by_cases hx : d % nc = 0
-  · rw [hx, h0]
-    by_cases hd : d = 0 <;> simp [hd]
-  · simp only [hx, ite_false, false_and]
     omega
 
 theorem hW_v_lt (B s c r : Nat) : hIdx B 7 s c r + 128 * (if hTop B 7 s c r then 0 else 1) < 256 := by
@@ -728,6 +653,6 @@ theorem hW_v_neg (B s c r : Nat) : ((hIdx B 7 s c r + 128 * (if hTop B 7 s c r t
   have := hIdx_lt B 7 s c r
   cases hTop B 7 s c r <;> simp only [Nat.reducePow, Nat.reduceSub, Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, iff_true, iff_false] at this ⊢ <;> omega
 
-theorem hDf_lt (nc d : Nat) : hDf nc d < 2 := by unfold hDf; split <;> omega
+theorem hW_lt (B s nc : Nat) (ord : List Nat) (d : Nat) : hW B s nc ord d < 256 := hW_v_lt _ _ _ _
 
 end VG.Proof.Weierstrass.AArch64.HambDigits

@@ -101,8 +101,6 @@ vg_p384_comb:
 	and x9, x9, #0x3f
 	and x10, x10, #0x1
 	orr x9, x9, x10, ror #57
-	movz x10, #1, lsl #0
-	orr x9, x9, x10, ror #56
 	str x9, [x13, #0]
 	movz x9, #0, lsl #0
 	and x8, x2, #0x40
@@ -125,8 +123,6 @@ vg_p384_comb:
 	and x9, x9, #0x3f
 	and x10, x10, #0x1
 	orr x9, x9, x10, ror #57
-	movz x10, #2, lsl #0
-	orr x9, x9, x10, ror #48
 	str x9, [x13, #8]
 	movz x9, #0, lsl #0
 	and x8, x2, #0x20000000000
@@ -149,8 +145,6 @@ vg_p384_comb:
 	and x9, x9, #0x3f
 	and x10, x10, #0x1
 	orr x9, x9, x10, ror #57
-	movz x10, #3, lsl #0
-	orr x9, x9, x10, ror #48
 	str x9, [x13, #16]
 	movz x9, #0, lsl #0
 	and x8, x3, #0x1000
@@ -173,8 +167,6 @@ vg_p384_comb:
 	and x9, x9, #0x3f
 	and x10, x10, #0x1
 	orr x9, x9, x10, ror #57
-	movz x10, #4, lsl #0
-	orr x9, x9, x10, ror #48
 	str x9, [x13, #24]
 	movz x9, #0, lsl #0
 	and x8, x3, #0x800000000000
@@ -197,8 +189,6 @@ vg_p384_comb:
 	and x9, x9, #0x3f
 	and x10, x10, #0x1
 	orr x9, x9, x10, ror #57
-	movz x10, #5, lsl #0
-	orr x9, x9, x10, ror #48
 	str x9, [x13, #32]
 	movz x9, #0, lsl #0
 	and x8, x4, #0x40000
@@ -221,8 +211,6 @@ vg_p384_comb:
 	and x9, x9, #0x3f
 	and x10, x10, #0x1
 	orr x9, x9, x10, ror #57
-	movz x10, #6, lsl #0
-	orr x9, x9, x10, ror #48
 	str x9, [x13, #40]
 	movz x9, #0, lsl #0
 	and x8, x4, #0x20000000000000
@@ -245,8 +233,6 @@ vg_p384_comb:
 	and x9, x9, #0x3f
 	and x10, x10, #0x1
 	orr x9, x9, x10, ror #57
-	movz x10, #7, lsl #0
-	orr x9, x9, x10, ror #48
 	str x9, [x13, #48]
 	movz x9, #0, lsl #0
 	and x8, x5, #0x1000000
@@ -269,8 +255,6 @@ vg_p384_comb:
 	and x9, x9, #0x3f
 	and x10, x10, #0x1
 	orr x9, x9, x10, ror #57
-	movz x10, #8, lsl #0
-	orr x9, x9, x10, ror #48
 	str x9, [x13, #56]
 	movz x9, #0, lsl #0
 	and x8, x5, #0x800000000000000
@@ -293,8 +277,6 @@ vg_p384_comb:
 	and x9, x9, #0x3f
 	and x10, x10, #0x1
 	orr x9, x9, x10, ror #57
-	movz x10, #9, lsl #0
-	orr x9, x9, x10, ror #48
 	str x9, [x13, #64]
 	movz x9, #0, lsl #0
 	and x8, x6, #0x40000000
@@ -317,8 +299,6 @@ vg_p384_comb:
 	and x9, x9, #0x3f
 	and x10, x10, #0x1
 	orr x9, x9, x10, ror #57
-	movz x10, #10, lsl #0
-	orr x9, x9, x10, ror #48
 	str x9, [x13, #72]
 	movz x9, #0, lsl #0
 	and x8, x1, #0x800000000
@@ -341,8 +321,6 @@ vg_p384_comb:
 	and x9, x9, #0x3f
 	and x10, x10, #0x1
 	orr x9, x9, x10, ror #57
-	movz x10, #1, lsl #0
-	orr x9, x9, x10, ror #48
 	str x9, [x13, #80]
 	extr x1, x2, x1, #1
 	extr x2, x3, x2, #1
@@ -354,10 +332,6 @@ vg_p384_comb:
 	sub x13, x13, #88
 	sub x14, x14, #1
 	cbnz x14, 20b
-	ldr x9, [x0, #1024]
-	movz x10, #1, lsl #0
-	eor x9, x9, x10, ror #56
-	str x9, [x0, #1024]
 	movz x9, #0, lsl #0
 	str x9, [x0, #1464]
 	movz x16, #56, lsl #0

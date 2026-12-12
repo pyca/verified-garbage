@@ -13,19 +13,15 @@ round `r` is at `DW + 8 ((s - 1 - r) nc + x)`, and a word of zero follows the
 last.
 
 A word holds the entry's number (bits `0` to `t - 2`: comb `ord x`'s low
-teeth in round `r`, or their complement for a clear top tooth), whether the
-digit is negative (bit `7`: a clear top tooth), whether the accumulator is
-doubled first (bit `8`: the first position of every round but the first), and
-the comb (bits `16` on).
+teeth in round `r`, or their complement for a clear top tooth) and whether the
+digit is negative (bit `7`: a clear top tooth). The combs of P-384 and P-521
+take whether to double, and which comb, from their public count of digits, so
+that neither depends on the secret word.
 
 The words are made by a loop over the rounds from `0` (`body`): `B` is in the
 registers `Bs`, shifted right one bit at each round, so that round `r`'s
 teeth are at the same bits in every round; `ptr` is at the round's words,
-from the last round's down, and `ctr` counts the rounds left. Every round's
-first word has bit `8`, which the first round's then loses (`post`).
-
-The combs of P-384 and P-521 read only the entry's number and the sign: they take whether to double, and which comb,
-from their public count of digits, so that neither depends on the secret word.
+from the last round's down, and `ctr` counts the rounds left.
 -/
 
 @[expose] public section
@@ -43,10 +39,7 @@ def word (Bs : List Reg) (tmp acc t2 ptr : Reg) (t s : Nat) (ord : List Nat) (x 
     let q := (c * t + j) * s
     [.andImm tmp (Bs.getD (q / 64) .x0) 1 ((64 - q % 64) % 64) 0, .logicRor .orr .x acc acc tmp ((q % 64 + 64 - j) % 64)]) ++
   [.lsr .x t2 acc (t - 1), .subImm .x t2 t2 1, .logic .eor .x acc acc t2, .andImm acc acc 1 0 (t - 2),
-   .andImm t2 t2 1 0 0, .logicRor .orr .x acc acc t2 57] ++
-  (if x = 0 then [.movz .x t2 1 0, .logicRor .orr .x acc acc t2 56]
-   else [.movz .x t2 (BitVec.ofNat 16 c) 0, .logicRor .orr .x acc acc t2 48]) ++
-  [.str .x acc ptr (8 * x)]
+   .andImm t2 t2 1 0 0, .logicRor .orr .x acc acc t2 57, .str .x acc ptr (8 * x)]
 
 /-- The registers `Bs`, as one number from the lowest, shifted right one bit. -/
 def shift : List Reg → List Instr
@@ -78,15 +71,14 @@ def loadK : List Reg → Nat → Nat → List Instr
 def pre (Bs : List Reg) (tmp ptr ctr : Reg) (n kat c0 nc s DW : Nat) : List Instr :=
   loadK Bs n kat ++ addC tmp Bs c0 false ++ [.addImm .x ptr .x0 (DW + 8 * ((s - 1) * nc)), .movz .x ctr (BitVec.ofNat 16 s) 0]
 
-/-- The first word without bit `8`, and the word of zero after the last. -/
-def post (acc t2 : Reg) (nc s DW : Nat) : List Instr :=
-  [.ldr .x acc .x0 DW, .movz .x t2 1 0, .logicRor .eor .x acc acc t2 56, .str .x acc .x0 DW,
-   .movz .x acc 0 0, .str .x acc .x0 (DW + 8 * (nc * s))]
+/-- The word of zero after the last. -/
+def post (acc : Reg) (nc s DW : Nat) : List Instr :=
+  [.movz .x acc 0 0, .str .x acc .x0 (DW + 8 * (nc * s))]
 
 /-- From `k`'s `n` words at `[x0 + kat]`, the digits' words of `B = k + c₀` at `DW`. -/
 def prog (Bs : List Reg) (tmp acc t2 ptr ctr : Reg) (n kat c0 nc t s DW : Nat) (ord : List Nat) : Prog isa :=
   .seq (.block (pre Bs tmp ptr ctr n kat c0 nc s DW)) <|
   .seq (.loop (.block (body Bs tmp acc t2 ptr ctr nc t s ord)) (.nonzero .x ctr)) <|
-  .block (post acc t2 nc s DW)
+  .block (post acc nc s DW)
 
 end VG.Impl.Weierstrass.AArch64.HambDigits
