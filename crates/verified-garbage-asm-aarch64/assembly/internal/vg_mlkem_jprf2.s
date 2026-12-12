@@ -118,7 +118,7 @@ vg_mlkem_jprf2:
 	add x2, x19, #1536
 	str x30, [x2, #128]
 	add x0, x19, #0
-	add x1, x28, #0
+	add x1, x27, #0
 	ldr x16, [sp, #8]
 	blr x16
 	ldr x30, [x19, #1664]

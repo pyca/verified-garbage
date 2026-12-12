@@ -10,7 +10,7 @@ def noiseOutWith (nttAt : Nat→Nat→Prog isa) (L : KemLay) (kg : Bool) (n buf 
     Prog isa :=
  let off := if n<L.k then (if kg then KG.sOff L n else KEM.yOff L n) else noiseOff L (n-L.k)
  let ns := if kg then KG.NS else KEM.NS
- seqs [.block (([.addImm .x .x0 .x19 buf] : List Instr)++ptrTo .x1 .x28 off),
+ seqs [.block (([.addImm .x .x0 .x19 buf] : List Instr)++ptrTo .x1 .x27 off),
    cbdCall,if kg || n<L.k then nttAt off ns else .block []]
 
 def noisePairWith (sha3 : Bool) (nttAt : Nat→Nat→Prog isa) (L : KemLay) (kg : Bool) (n : Nat) (via : Bool := false) :

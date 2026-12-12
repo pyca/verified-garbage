@@ -386,11 +386,11 @@ theorem absorbWords_erase (r : Reg) (eo n : Nat) :
     List.map_nil, Instr.eraseOff]
 
 theorem habs_of (S : Impl.MlKem.AArch64.Hybrid.HSrc)
-    (hfull : ∃ h, (taint.check (Taint.ofRegs [S.r, .x28])
+    (hfull : ∃ h, (taint.check (Taint.ofRegs [S.r, .x27])
       (Code.eraseOff (.block (Impl.MlKem.AArch64.Hybrid.absorbWords S.r 0 17))) h).isSome = true)
-    (hlast : ∃ h, (taint.check (Taint.ofRegs [S.r, .x28])
+    (hlast : ∃ h, (taint.check (Taint.ofRegs [S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock S (S.len / 136))) h).isSome = true) :
-    ∀ blk, 136 * blk < S.len → ∃ h, (taint.check (Taint.ofRegs [S.r, .x28])
+    ∀ blk, 136 * blk < S.len → ∃ h, (taint.check (Taint.ofRegs [S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock S blk)) h).isSome = true := by
   intro blk hb
   by_cases hf : 136 * blk + 136 ≤ S.len
@@ -403,12 +403,12 @@ theorem habs_of (S : Impl.MlKem.AArch64.Hybrid.HSrc)
     exact hlast
 
 theorem habs768 : ∀ blk, 136 * blk < (Impl.MlKem.AArch64.Hybrid.ekSrc lay768).len → ∃ h,
-    (taint.check (Taint.ofRegs [(Impl.MlKem.AArch64.Hybrid.ekSrc lay768).r, .x28])
+    (taint.check (Taint.ofRegs [(Impl.MlKem.AArch64.Hybrid.ekSrc lay768).r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock (Impl.MlKem.AArch64.Hybrid.ekSrc lay768) blk)) h).isSome = true :=
   habs_of _ ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩
 
 theorem habs1024 : ∀ blk, 136 * blk < (Impl.MlKem.AArch64.Hybrid.ekSrc Impl.MlKem1024.AArch64.lay1024).len → ∃ h,
-    (taint.check (Taint.ofRegs [(Impl.MlKem.AArch64.Hybrid.ekSrc Impl.MlKem1024.AArch64.lay1024).r, .x28])
+    (taint.check (Taint.ofRegs [(Impl.MlKem.AArch64.Hybrid.ekSrc Impl.MlKem1024.AArch64.lay1024).r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock (Impl.MlKem.AArch64.Hybrid.ekSrc Impl.MlKem1024.AArch64.lay1024)
         blk)) h).isSome = true :=
   habs_of _ ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩

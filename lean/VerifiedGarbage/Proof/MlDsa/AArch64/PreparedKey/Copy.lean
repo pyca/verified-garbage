@@ -14,7 +14,9 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.KeygenPackWritten
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (Keep wp_ldrq wp_strq wp_addImm wp_subImm wp_nil)
-open VG.Impl.MlDsa.AArch64.Call (Ptr)
+open VG.Impl.MlDsa.AArch64.Call (Ptr lea movV)
+
+open VG.Proof.MlKem.AArch64 (Only)
 open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlKem.AArch64 (count_loop ptr_add)
 open VG.Proof.MlDsa.Pack (Written)
@@ -40,8 +42,9 @@ theorem copyBody_ok (s : State)
   · rw [ht.get .x1, vd, hc.get .x1, hb.gpr, ha.gpr]
   · rw [vt, hd.get .x2, hc.get .x2, hb.gpr, ha.gpr]
 
-theorem copy_core {dst src : Ptr} {n : Nat} (h0 : 0 < n) (hn : n < 2 ^ 28)
-    (hd : dst.1 ∈ keptRegs) (hs : src.1 ∈ keptRegs) (s : State)
+/-- `copy`, with the pointers in registers the copy does not write before it reads them. -/
+theorem copy_core' {dst src : Ptr} {n : Nat} (h0 : 0 < n) (hn : n < 2 ^ 28)
+    (hd0 : dst.1 ≠ .x0) (hs0 : src.1 ≠ .x0) (hs1 : src.1 ≠ .x1) (s : State)
     (hin : InRegions (s.rd ++ s.wr) (pa s src) (16 * n))
     (hout : InRegions s.wr (pa s dst) (16 * n))
     (hsep : (⟨pa s src, 16 * n⟩ : Region).Disjoint ⟨pa s dst, 16 * n⟩) :
@@ -52,8 +55,14 @@ theorem copy_core {dst src : Ptr} {n : Nat} (h0 : 0 < n) (hn : n < 2 ^ 28)
   let a := pa s src
   unfold Impl.MlDsa.AArch64.PreparedKey.copy
   rw [ite_eq_right (by omega_using [h0]), show 16 * n / 16 = n by omega_using []]
-  refine WP.seq (WP.mono (Sign.copyGlue_ok (n := n) hd hs s)
-    fun u ⟨⟨h1, h2, h3⟩, ku⟩ => ?_)
+  have glue : WP isa (.block (lea .x0 dst.1 dst.2 ++ lea .x1 src.1 src.2 ++ movV .x2 n)) s fun s' =>
+      (s'.gpr .x0 = pa s dst ∧ s'.gpr .x1 = pa s src ∧ s'.gpr .x2 = BitVec.ofNat 64 n) ∧ Only [.x0, .x1, .x2] s s' := by
+    rw [List.append_assoc, ← List.append_nil (movV .x2 n)]
+    refine lea_ok hd0.symm dst.2 fun s₁ h₁ e₁ => lea_ok hs1.symm src.2 fun s₂ h₂ e₂ =>
+      movV_ok .x2 n fun s₃ h₃ e₃ => wp_nil ⟨⟨?_, ?_, e₃⟩, ((h₁.trans h₂).trans h₃).mono (by simp)⟩
+    · rw [h₃.get .x0, h₂.get .x0, e₁]
+    · rw [h₃.get .x1, e₂, h₁.get src.1 (by simpa using hs0)]
+  refine WP.seq (WP.mono glue fun u ⟨⟨h1, h2, h3⟩, ku⟩ => ?_)
   refine WP.mono (count_loop (cr := .x2) (n := n) h0 (fun k v =>
     v.gpr .x0 = d + BitVec.ofNat 64 (16 * k) ∧
     v.gpr .x1 = a + BitVec.ofNat 64 (16 * k) ∧
@@ -91,6 +100,16 @@ theorem copy_core {dst src : Ptr} {n : Nat} (h0 : 0 < n) (hn : n < 2 ^ 28)
   · refine ⟨?_, hf, kt⟩
     simp only [bytesAt]
     exact List.map_congr_left fun i hi => hb i (List.mem_range.mp hi)
+
+theorem copy_core {dst src : Ptr} {n : Nat} (h0 : 0 < n) (hn : n < 2 ^ 28)
+    (hd : dst.1 ∈ keptRegs) (hs : src.1 ∈ keptRegs) (s : State)
+    (hin : InRegions (s.rd ++ s.wr) (pa s src) (16 * n))
+    (hout : InRegions s.wr (pa s dst) (16 * n))
+    (hsep : (⟨pa s src, 16 * n⟩ : Region).Disjoint ⟨pa s dst, 16 * n⟩) :
+    WP isa (Impl.MlDsa.AArch64.PreparedKey.copy dst src (16 * n)) s fun t =>
+      bytesAt t.mem (pa s dst) (16 * n) = bytesAt s.mem (pa s src) (16 * n) ∧
+      Frame [⟨pa s dst, 16 * n⟩] s.mem t.mem ∧ Keep [.x0, .x1, .x2] s t :=
+  copy_core' h0 hn (Sign.ne_x0 hd) (Sign.ne_x0 hs) (Sign.ne_x1 hs) s hin hout hsep
 
 /-- The layout check records the vector granularity as well as disjointness. -/
 def copyChk (rbs wbs : List (Reg × Nat)) (dst src : Ptr) (bytes : Nat) : Bool :=

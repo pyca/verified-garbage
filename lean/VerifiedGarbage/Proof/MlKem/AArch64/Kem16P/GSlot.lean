@@ -189,7 +189,7 @@ theorem gstore_step {k : Nat} {s t : State} {p : Addr} {v : Nat → BitVec 64}
 
 /-- **The words of `G`'s padded block** into the second state of the pair at
 `p`, `m` at `pm` and `H(ek)` at `ph`. -/
-theorem gWords_ok {s : State} {p D pm ph : Addr} (hp : s.gpr .x19 = p) (hD : s.gpr .x28 = D)
+theorem gWords_ok {s : State} {p D pm ph : Addr} (hp : s.gpr .x19 = p) (hD : s.gpr .x27 = D)
     (hm : D + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.MB = pm)
     (hh : D + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.HB = ph)
     (hWin : Covers [pairR p] s.wr)
@@ -204,7 +204,7 @@ theorem gWords_ok {s : State} {p D pm ph : Addr} (hp : s.gpr .x19 = p) (hD : s.g
   have load : ∀ {base : Addr} {off j : Nat}, j < 4 → off % 8 = 0 → off + 32 ≤ 4096 * 8 →
       D + BitVec.ofNat 64 off = base → Covers [⟨base, 32⟩] (s.rd ++ s.wr) → (pairR p).Disjoint ⟨base, 32⟩ →
       ∀ val : BitVec 64, val = s.mem.readW (base + BitVec.ofNat 64 (8 * j)) 64 → val = (gState s.mem pm ph)[k]! →
-      WP isa (.block [.ldr .x .x9 .x28 (off + 8 * j), .str .x .x9 .x19 (8 + 16 * k)]) t
+      WP isa (.block [.ldr .x .x9 .x27 (off + 8 * j), .str .x .x9 .x19 (8 + 16 * k)]) t
         (GInv s p (fun k => (gState s.mem pm ph)[k]!) (k + 1)) := by
     intro base off j hj ho hlim hb hin hdj val hval hvk
     have kt := hI.1
@@ -212,7 +212,7 @@ theorem gWords_ok {s : State} {p D pm ph : Addr} (hp : s.gpr .x19 = p) (hD : s.g
     have hc : (⟨base, 32⟩ : Region).Contains (base + BitVec.ofNat 64 (8 * j)) 8 :=
       Offset.contains_base base (by omega_using [hj]) (by omega_using [hj])
     refine wp_ldrx (a := base + BitVec.ofNat 64 (8 * j)) ⟨by omega_using [ho], by omega_using [hlim, hj]⟩
-      (by rw [kt.get .x28 (by decide), hD, ← hb, BitVec.add_assoc, ← BitVec.ofNat_add])
+      (by rw [kt.get .x27 (by decide), hD, ← hb, BitVec.add_assoc, ← BitVec.ofNat_add])
       (by rw [kt.rd, kt.wr]; exact hin _ _ ⟨_, List.mem_singleton_self _, hc⟩) fun u hu e => ?_
     refine gstore_step hk hp hWin (hI.mem hu.keep hu.mem) ?_
     rw [e, ← hvk, hval]
@@ -247,7 +247,7 @@ theorem cov_off {X : List Region} {p : Addr} {N : Nat} (h : Covers [⟨p, N⟩] 
 /-- **`G`'s padded block into the second state of the pair at `p`**, after
 `H(ek)`, the first 32 bytes of the third state at `st`, to `HB`. -/
 theorem gBlock_ok {s : State} {p st : Addr} {A B : Spec.Sha3.State}
-    (h19 : s.gpr .x19 = p) (h28 : s.gpr .x28 = st) (pair : PairAt s.mem p A B)
+    (h19 : s.gpr .x19 = p) (h28 : s.gpr .x27 = st) (pair : PairAt s.mem p A B)
     (hS : Covers [⟨st, 32⟩] (s.rd ++ s.wr)) (hWin : Covers [pairR p] s.wr)
     (hHB : Covers [⟨st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.HB, 32⟩] s.wr)
     (hMB : Covers [⟨st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.MB, 32⟩] (s.rd ++ s.wr))
@@ -270,7 +270,7 @@ theorem gBlock_ok {s : State} {p st : Addr} {A B : Spec.Sha3.State}
     (by rw [e0]; exact dSH) h28 h28 (by rw [e0]; exact hS) hHB) fun u ⟨ku, fu, bu⟩ => ?_
   refine WP.mono (gWords_ok (p := p) (pm := st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.MB)
     (ph := st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.HB) (by rw [ku.get .x19 (by decide), h19])
-    (by rw [ku.get .x28 (by decide), h28]) rfl rfl
+    (by rw [ku.get .x27 (by decide), h28]) rfl rfl
     (by rw [ku.wr]; exact hWin) (by rw [ku.rd, ku.wr]; exact hMB) (by rw [ku.rd, ku.wr]; exact Covers.right hHB)
     dPM dPH) fun t ⟨kt, ft, wt, ot⟩ => ⟨(ku.trans kt).mono (by simp), (fu.mono (by simp)).trans (ft.mono (by simp)), ?_⟩
   rw [e0] at bu
@@ -317,7 +317,7 @@ theorem bytesAt_rate72 {m : Mem} {q : Addr} {S : Spec.Sha3.State}
 /-- **`G`'s output** from the second state's stream buffer at `x19 + 904` to
 the key at `x26` and to `RB`. -/
 theorem gOut_ok {s : State} {p st K : Addr} {S : Spec.Sha3.State}
-    (h19 : s.gpr .x19 = p) (h28 : s.gpr .x28 = st) (h26 : s.gpr .x26 = K)
+    (h19 : s.gpr .x19 = p) (h28 : s.gpr .x27 = st) (h26 : s.gpr .x26 = K)
     (hS : Rate21 s.mem (p + BitVec.ofNat 64 904) S)
     (hin : Covers [rateR21 (p + BitVec.ofNat 64 904)] (s.rd ++ s.wr)) (hK : Covers [⟨K, 32⟩] s.wr)
     (hR : Covers [⟨st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.RB, 32⟩] s.wr)
@@ -354,7 +354,7 @@ theorem gOut_ok {s : State} {p st K : Addr} {S : Spec.Sha3.State}
   refine WP.mono (KeyGen.copy_ok (S := p) (D := st) (so := 936)
     (dO := Impl.MlKem.AArch64.KEM.RB) (by decide) (by decide) (by decide) (by decide)
     (by rw [e936]; exact dBR.sub_left (sub (by decide)))
-    (by rw [ku.get .x19 (by decide), h19]) (by rw [ku.get .x28 (by decide), h28])
+    (by rw [ku.get .x19 (by decide), h19]) (by rw [ku.get .x27 (by decide), h28])
     (by rw [e936, ku.rd, ku.wr]; exact cq (by decide))
     (by rw [ku.wr]; exact hR)) fun t ⟨kt, ft, bt⟩ => ?_
   rw [e936, bytesAt_frame fu (fun r hr => by rw [List.mem_singleton.mp hr]; exact dBK.sub_left (sub (by decide)))
@@ -411,7 +411,7 @@ def gWrites (p a b st K sp : Addr) : List Region :=
 
 /-- `gBlock_ok` from the step's layout. -/
 theorem gBlock_lay {s : State} {p a b st K : Addr} {A B : Spec.Sha3.State}
-    (h19 : s.gpr .x19 = p) (h28 : s.gpr .x28 = st) (pair : PairAt s.mem p A B) (hl : GLay p a b st K s) :
+    (h19 : s.gpr .x19 = p) (h28 : s.gpr .x27 = st) (pair : PairAt s.mem p A B) (hl : GLay p a b st K s) :
     WP isa (.block Impl.MlKem.AArch64.Kem16P.gBlock) s fun t =>
       Keep [.x9] s t ∧ Frame [⟨st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.HB, 32⟩, pairR p] s.mem t.mem ∧
       PairAt t.mem p A (GSeed.A0 (bytesAt s.mem (st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.MB) 32 ++
@@ -428,7 +428,7 @@ theorem gBlock_lay {s : State} {p a b st K : Addr} {A B : Spec.Sha3.State}
 `MB` and `H(ek)` the first 32 bytes of the third state: its halves to the key
 at `K` and to `RB`. -/
 theorem stepG_ok {sha3 : Bool} {s : State} {p a b st K : Addr} {A B : Spec.Sha3.State}
-    (h19 : s.gpr .x19 = p) (h20 : s.gpr .x20 = a) (h21 : s.gpr .x21 = b) (h28 : s.gpr .x28 = st)
+    (h19 : s.gpr .x19 = p) (h20 : s.gpr .x20 = a) (h21 : s.gpr .x21 = b) (h28 : s.gpr .x27 = st)
     (h26 : s.gpr .x26 = K) (hb : p + BitVec.ofNat 64 904 = b) (pair : PairAt s.mem p A B) (hl : GLay p a b st K s) :
     WP isa (Impl.MlKem.AArch64.Kem16P.stepG sha3) s fun t =>
       Keep stepRegs s t ∧ Frame (gWrites p a b st K s.sp) s.mem t.mem ∧
@@ -452,7 +452,7 @@ theorem stepG_ok {sha3 : Bool} {s : State} {p a b st K : Addr} {A B : Spec.Sha3.
     fun v ⟨kv, pv, av, bv, fv, v20, v21⟩ => ?_)
   have kuv := ku.trans kv
   refine WP.mono (gOut_ok (p := p) (S := keccakF (GSeed.A0 (bytesAt s.mem (st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.MB) 32 ++
-      bytesAt s.mem st 32))) (by rw [kuv.get .x19 (by decide), h19]) (by rw [kuv.get .x28 (by decide), h28])
+      bytesAt s.mem st 32))) (by rw [kuv.get .x19 (by decide), h19]) (by rw [kuv.get .x27 (by decide), h28])
     (by rw [kuv.get .x26 (by decide), h26]) (by rw [hb]; exact bv)
     (by rw [kuv.rd, kuv.wr, hb]; exact Covers.right hl.bcov) (by rw [kuv.wr]; exact hl.kout)
     (by rw [kuv.wr]; exact hl.rout) (by rw [hb]; exact hl.dKB.symm) (by rw [hb]; exact hl.dRB.symm) hl.dKR)

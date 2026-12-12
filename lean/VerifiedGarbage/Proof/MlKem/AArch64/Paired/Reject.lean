@@ -13,20 +13,20 @@ namespace VG.Proof.MlKem.AArch64.Paired
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 open VG.Impl.MlKem.AArch64
 
-def rejectEntry (buf out : Nat) : List Instr := ptrTo .x3 .x28 out ++
+def rejectEntry (buf out : Nat) : List Instr := ptrTo .x3 .x27 out ++
   [.addImm .x .x2 .x19 buf,.movz .x .x4 256 0,.movz .x .x5 168 0,
    .movz .x .x9 3329 0,.movz .x .x10 15 0]
 
 theorem rejectEntry_ok {w16 : Bool} (s : State) {buf out : Nat} (hb : buf<4096) (ho : out<65536)
     {B : Nat → Byte} (hp : Rej8.EnvW w16 168 B (s.gpr .x19+BitVec.ofNat 64 buf)
-      (s.gpr .x28+BitVec.ofNat 64 out) s) (hc : Rej8.Constants s) :
+      (s.gpr .x27+BitVec.ofNat 64 out) s) (hc : Rej8.Constants s) :
     WP isa (.block (rejectEntry buf out)) s fun u =>
       Only [.x2,.x3,.x4,.x5,.x9,.x10] s u ∧
-      Rej8.EntryW w16 [] 168 B (s.gpr .x19+BitVec.ofNat 64 buf) (s.gpr .x28+BitVec.ofNat 64 out) u := by
+      Rej8.EntryW w16 [] 168 B (s.gpr .x19+BitVec.ofNat 64 buf) (s.gpr .x27+BitVec.ofNat 64 out) u := by
   have hw : WP isa (.block (rejectEntry buf out)) s fun u =>
       Only [.x2,.x3,.x4,.x5,.x9,.x10] s u ∧
       u.gpr .x2=s.gpr .x19+BitVec.ofNat 64 buf ∧
-      u.gpr .x3=s.gpr .x28+BitVec.ofNat 64 out ∧
+      u.gpr .x3=s.gpr .x27+BitVec.ofNat 64 out ∧
       (u.gpr .x4).toNat=256 ∧ (u.gpr .x5).toNat=168 ∧
       (u.gpr .x9).toNat=q ∧ (u.gpr .x10).toNat=15 := by
     refine wp_ptrTo (by decide) ho fun a ha ea => wp_addImm hb fun b hb eb =>
@@ -61,9 +61,9 @@ structure RejectPostW (w16 : Bool) (B : Nat → Byte) (aP : Addr) (flag : Reg) (
 theorem reject_ok {w16 : Bool} (s : State) {buf out : Nat} (hb : buf<4096) (ho : out<65536)
     {flag : Reg} (hf : flag≠.x3 ∧ flag≠.x4)
     {B : Nat → Byte} (hp : Rej8.EnvW w16 168 B (s.gpr .x19+BitVec.ofNat 64 buf)
-      (s.gpr .x28+BitVec.ofNat 64 out) s) (hc : Rej8.Constants s) :
+      (s.gpr .x27+BitVec.ofNat 64 out) s) (hc : Rej8.Constants s) :
     WP isa (Impl.MlKem.AArch64.Paired.reject buf out flag w16) s
-      (RejectPostW w16 B (s.gpr .x28+BitVec.ofNat 64 out) flag s) := by
+      (RejectPostW w16 B (s.gpr .x27+BitVec.ofNat 64 out) flag s) := by
   refine WP.seq (WP.mono (rejectEntry_ok s hb ho hp hc) fun a ⟨ha,he⟩ => ?_)
   refine WP.seq (WP.mono (Rej8.segment_ok he (by decide) (by decide)) fun b hb => ?_)
   refine wp_mov fun u hu eu => wp_nil ?_

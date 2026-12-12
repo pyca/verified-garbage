@@ -276,7 +276,7 @@ theorem initialStep1_ok {w16 : Bool} {s t : State} {p oA oB : Addr} {A B : Nat�
 theorem rejectStart_ok {s : State} {a b : Nat} (ha : a<65536) (hb : b<65536) :
     WP isa (.block (Paired.rejectStart a b)) s fun t =>
       Only [.x21,.x23,.x20,.x1,.x22] s t ∧ t.gpr .x20=s.gpr .x19+BitVec.ofNat 64 400 ∧
-        t.gpr .x21=s.gpr .x28+BitVec.ofNat 64 a ∧ t.gpr .x23=s.gpr .x28+BitVec.ofNat 64 b ∧
+        t.gpr .x21=s.gpr .x27+BitVec.ofNat 64 a ∧ t.gpr .x23=s.gpr .x27+BitVec.ofNat 64 b ∧
         t.gpr .x1=s.gpr .x19+BitVec.ofNat 64 1680 ∧ t.gpr .x22=1 := by
   unfold Paired.rejectStart
   rw [List.append_assoc]
@@ -285,7 +285,7 @@ theorem rejectStart_ok {s : State} {a b : Nat} (ha : a<65536) (hb : b<65536) :
     wp_movz fun t k₅ e₅ => wp_nil ⟨((((k₁.trans k₂).trans k₃).trans k₄).trans k₅).mono,?_,?_,?_,?_,?_⟩
   · rw [k₅.get .x20,k₄.get .x20,e₃,k₂.get .x19,k₁.get .x19]
   · rw [k₅.get .x21,k₄.get .x21,k₃.get .x21,k₂.get .x21,e₁]
-  · rw [k₅.get .x23,k₄.get .x23,k₃.get .x23,e₂,k₁.get .x28]
+  · rw [k₅.get .x23,k₄.get .x23,k₃.get .x23,e₂,k₁.get .x27]
   · rw [k₅.get .x1,e₄,k₃.get .x19,k₂.get .x19,k₁.get .x19]
   · rw [e₅]; rfl
 
@@ -323,8 +323,8 @@ open VG.Proof.Sha3 (iterF)
 structure ParseReady (A B : Spec.Sha3.State) (oa ob : Nat) (p outA outB table : Addr) (u : State) : Prop where
   context : Context p outA outB table u
   ptr : u.gpr .x19=p
-  outLeft : u.gpr .x28+BitVec.ofNat 64 oa=outA
-  outRight : u.gpr .x28+BitVec.ofNat 64 ob=outB
+  outLeft : u.gpr .x27+BitVec.ofNat 64 oa=outA
+  outRight : u.gpr .x27+BitVec.ofNat 64 ob=outB
   symbol : u.syms "VG_MLKEM_REJ_SHUFFLE"=table
   left : ∀i<504,u.mem ((p+400)+BitVec.ofNat 64 i)=shakeStream A i
   right : ∀i<504,u.mem ((p+904)+BitVec.ofNat 64 i)=shakeStream B i
@@ -346,7 +346,7 @@ theorem ParseReady.slot {A B : Spec.Sha3.State} {oa ob : Nat} {p outA outB table
 theorem loopReady_ok {w16 : Bool} {A B : Spec.Sha3.State} {oa ob : Nat} {p outA outB table : Addr} {u t e : State}
     (h : ParseReady A B oa ob p outA outB table u)
     (kt : Only [.x21,.x23,.x20,.x1,.x22] u t) (t20 : t.gpr .x20=u.gpr .x19+BitVec.ofNat 64 400)
-    (t21 : t.gpr .x21=u.gpr .x28+BitVec.ofNat 64 oa) (t23 : t.gpr .x23=u.gpr .x28+BitVec.ofNat 64 ob)
+    (t21 : t.gpr .x21=u.gpr .x27+BitVec.ofNat 64 oa) (t23 : t.gpr .x23=u.gpr .x27+BitVec.ofNat 64 ob)
     (t1 : t.gpr .x1=u.gpr .x19+BitVec.ofNat 64 1680) (t22 : t.gpr .x22=1)
     (ke : Keep linkRegs t e) (me : e.mem=t.mem.writeW (p+BitVec.ofNat 64 1664) (t.gpr .x30))
     (se : e.syms=u.syms) :
@@ -505,8 +505,8 @@ structure BeginPostW (w16 : Bool) (A B : Spec.Sha3.State) (p a b c : Addr) (s t 
 theorem begin_ok {w16 : Bool} {s : State} {p seed outA outB table : Addr} {sb ss a b k oa ob : Nat}
     (hss : ss<65536) (hsb : sb+32≤32768) (h8 : sb%8=0)
     (hoa : oa<65536) (hob : ob<65536)
-    (hp : s.gpr .x28+BitVec.ofNat 64 ss=p) (hseed : s.gpr .x28+BitVec.ofNat 64 sb=seed)
-    (houtA : s.gpr .x28+BitVec.ofNat 64 oa=outA) (houtB : s.gpr .x28+BitVec.ofNat 64 ob=outB)
+    (hp : s.gpr .x27+BitVec.ofNat 64 ss=p) (hseed : s.gpr .x27+BitVec.ofNat 64 sb=seed)
+    (houtA : s.gpr .x27+BitVec.ofNat 64 oa=outA) (houtB : s.gpr .x27+BitVec.ofNat 64 ob=outB)
     (hin : ∀j<4,InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8)
     (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩)
     (ctx : Context p outA outB table s) (ht : s.syms "VG_MLKEM_REJ_SHUFFLE"=table) :
@@ -516,8 +516,8 @@ theorem begin_ok {w16 : Bool} {s : State} {p seed outA outB table : Addr} {sb ss
     (R := fun u => WP isa (Paired.rejectBoth oa ob w16) u
       (BeginPostW w16 (seedState s.mem seed a k) (seedState s.mem seed b k) p outA outB table s))
     fun u ⟨ku,fu,svu,u19,_,pu,buA,buB⟩ sy => WP.mono (parse_ok hoa hob
-      ⟨ctx.frame ku.rd ku.wr (fu.mono (by simp [stepWrites])),u19,by rw [ku.get .x28]; exact houtA,
-        by rw [ku.get .x28]; exact houtB,by rw [sy]; exact ht,fun i hi => buA.byte hi,fun i hi => buB.byte hi⟩ pu svu)
+      ⟨ctx.frame ku.rd ku.wr (fu.mono (by simp [stepWrites])),u19,by rw [ku.get .x27]; exact houtA,
+        by rw [ku.get .x27]; exact houtB,by rw [sy]; exact ht,fun i hi => buA.byte hi,fun i hi => buB.byte hi⟩ pu svu)
       fun t h => ⟨(ku.trans h.keep).mono (by simp [beginRegs]),
         (fu.mono (by simp [stepWrites])).trans h.frame,h.saved,h.progress,h.flag⟩
   exact WP.seq (WP.mono (WP.seq_iff.mp combined) fun u hu => WP.seq hu)

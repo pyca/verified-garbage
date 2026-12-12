@@ -60,25 +60,25 @@ variable {P : KemLay}
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
 theorem a_tail_using (hash : FixedHash.HashFn) {n : String}
-    (hash_ok : FixedHash.HashCorrect hash n .x28 ST WK 72 6
-      [⟨.x28,MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x28,KP,32⟩,⟨.x28,RB,32⟩])
+    (hash_ok : FixedHash.HashCorrect hash n .x27 ST WK 72 6
+      [⟨.x27,MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x27,KP,32⟩,⟨.x27,RB,32⟩])
     {s₀ s₂ : State} (hp : Pre P (deL P) s₀)
     (kb₂ : KB P (deL P) s₀ s₂) (x₂ : s₂.gpr .x24=1) (m₂ : bytesAt s₂.mem (sA (deL P) s₀ MB) 32=mD P s₀)
     (hd : Proof.Sha3.AArch64.D8 n s₂) :
-    WP isa (seqs [hash .x28 ST WK 72 6
-      [⟨.x28,MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x28,KP,32⟩,⟨.x28,RB,32⟩],
-      .block (copy32 .x25 (768*P.k) .x28 SB)]) s₂ (AfterA P s₀) := by
+    WP isa (seqs [hash .x27 ST WK 72 6
+      [⟨.x27,MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x27,KP,32⟩,⟨.x27,RB,32⟩],
+      .block (copy32 .x25 (768*P.k) .x27 SB)]) s₂ (AfterA P s₀) := by
   have hw := hp.wf
   -- `G(m' ‖ h)`
   refine WP.seq (WP.mono (hash_ok (hsetup hp kb₂ (by decide : 72 ∈ Spec.Sha3.rates)) hd (by decide) (by simp)
     (fun p hp' => by
       rcases mem2' hp' with rfl | rfl
-      · exact pieceOk (k := 3) hp kb₂ (by decide) (by dek) (.inr (by decide)) (by decide) (by dek)
-      · exact pieceOk (k := 0) hp kb₂ (by decide) (by dek) (.inl (by dek)) (by decide) (by dek))
+      · exact pieceOk (k := 3) hp kb₂ (by decide) (by decide) (by dek) (.inr (by decide)) (by decide) (by dek)
+      · exact pieceOk (k := 0) hp kb₂ (by decide) (by decide) (by dek) (.inl (by dek)) (by decide) (by dek))
     (fun p hp' => by
       rcases mem2' hp' with rfl | rfl
-      · exact pieceOk (k := 3) hp kb₂ (by decide) (by dek) (.inr (by decide)) (by decide) (by dek)
-      · exact pieceOk (k := 3) hp kb₂ (by decide) (by dek) (.inr (by decide)) (by decide) (by dek))
+      · exact pieceOk (k := 3) hp kb₂ (by decide) (by decide) (by dek) (.inr (by decide)) (by decide) (by dek)
+      · exact pieceOk (k := 3) hp kb₂ (by decide) (by decide) (by dek) (.inr (by decide)) (by decide) (by dek))
     (by
       refine List.pairwise_pair.mpr ?_
       simp only [preg, e28 kb₂]
@@ -86,9 +86,9 @@ theorem a_tail_using (hash : FixedHash.HashFn) {n : String}
     fun s₃ ⟨k₃, o₃⟩ => ?_)
   obtain kb₃ := kb₂.hash hp k₃ fun p hp' => by
     rcases mem2' hp' with rfl | rfl
-    · exact ⟨3, KP, 32, rfl, by decide, by dek, by dek, .inr (.inr (by kom))⟩
-    · exact ⟨3, RB, 32, rfl, by decide, by dek, by dek, .inr (.inr (by kom))⟩
-  obtain msg : (List.map (pbytes s₂) [⟨.x28, MB, 32⟩, ⟨.x25, 768 * P.k + 32, 32⟩]).flatten =
+    · exact ⟨3, KP, 32, rfl, by decide, by decide, by dek, by dek, .inr (.inr (by kom))⟩
+    · exact ⟨3, RB, 32, rfl, by decide, by decide, by dek, by dek, .inr (.inr (by kom))⟩
+  obtain msg : (List.map (pbytes s₂) [⟨.x27, MB, 32⟩, ⟨.x25, 768 * P.k + 32, 32⟩]).flatten =
       mD P s₀ ++ KPke.dkH P.params (dkD P s₀) := by
     simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil, pbytes,
       e28 kb₂, kb₂.x25]
@@ -103,7 +103,7 @@ theorem a_tail_using (hash : FixedHash.HashFn) {n : String}
     rw [← e28 kb₂, o₂]; show _ = (G (mD P s₀ ++ KPke.dkH P.params (dkD P s₀))).2; rw [hG]; rfl
   have k₃' := k₃
   simp only [VG.Proof.MlKem.AArch64.STr, VG.Proof.MlKem.AArch64.WKr, preg, List.map_cons, List.map_nil,
-    kb₂.x28, kb₂.sp] at k₃'
+    kb₂.x27, kb₂.sp] at k₃'
   obtain m₃ : bytesAt s₃.mem (sA (deL P) s₀ MB) 32 = mD P s₀ := by
     rw [bytesAt_frame k₃'.frame (fun r hr => by
       rcases mem5 hr with rfl | rfl | rfl | rfl | rfl
@@ -116,7 +116,7 @@ theorem a_tail_using (hash : FixedHash.HashFn) {n : String}
   -- `ρ`
   refine WP.mono (KeyGen.copy_ok (S := kA s₀ 0) (D := kA s₀ 3) (so := 768 * P.k) (dO := SB) (by decide)
     (by decide) (by kom) (by decide) (hp.args.rdisj (by dek) (by dek) (by dek) (hp.fs (by kom)) (by dek)
-      (by dek)) kb₃.x25 kb₃.x28 (cov_r hp kb₃ (b := 0) (by dek) (by dek)) (cov_s hp kb₃ (by kom)))
+      (by dek)) kb₃.x25 kb₃.x27 (cov_r hp kb₃ (b := 0) (by dek) (by dek)) (cov_s hp kb₃ (by kom)))
     fun s₄ ⟨k₄, f₄, b₄⟩ => ?_
   obtain kb₄ := kb₃.frame k₄ f₄ (by decide) fun r hr => by
     rw [List.mem_singleton.mp hr]; exact safe_scr hp (by kom)
@@ -185,7 +185,7 @@ theorem uW_step {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Calls P) {i : Nat
   obtain fu : 32 * P.du * i + 32 * P.du ≤ (deL P).len 1 := by dek
   apply WPs.seqs (by simp)
   refine WPs.cons (WP.mono_syms (ddL_ok hp hc (k := 1) (o := 32 * P.du * i) (d := P.du) (off := PP P)
-    (by decide) fu (.inl rfl) (po_PP hw) (.inl (by dek)) h.kb) fun s₁ ⟨kb₁, f₁, p₁, x₁⟩ sy₁ => ?_)
+    (by decide) (by decide) fu (.inl rfl) (po_PP hw) (.inl (by dek)) h.kb) fun s₁ ⟨kb₁, f₁, p₁, x₁⟩ sy₁ => ?_)
   obtain e₁ := h.frame kb₁ x₁ f₁ fun r hr => by
     rw [List.mem_singleton.mp hr]; exact dfar hp (by omega_using [hi]) (po_PP hw).le (by lom)
   rw [slice_eq h.kb (b := 1) (by decide) fu] at p₁
@@ -238,7 +238,7 @@ theorem m_tailW {s₀ s : State} (hp : Pre P (deL P) s₀) (hc : Calls P)
       (KPke.dotK (dcS (KPke.dkPke P.params (dkD P s₀)))
         (fun j => ntt (KPke.dcU P.params (cD P s₀) j)) P.k)) :
     WPs [Ntt16.Readonly.nttInvAtWithW (TP P) NS,Kem16.widenAt (TP P) (PP P),
-      P.ddLAt .x26 (32*P.du*P.k) P.dv (EP P),subAt (EP P) (PP P),ceAt (EP P) 1 .x28 MB] s
+      P.ddLAt .x26 (32*P.du*P.k) P.dv (EP P),subAt (EP P) (PP P),ceAt (EP P) 1 .x27 MB] s
       fun t => KB P (deL P) s₀ t ∧ t.gpr .x24=1 ∧ bytesAt t.mem (sA (deL P) s₀ MB) 32=mD P s₀ := by
   have hw := hp.wf
   refine WPs.cons (WP.mono (invW_ok hp (po_TP hw) hk t₄.1 ht) fun s₅ ⟨kb₅, f₅, t₅, x₅⟩ => ?_)
@@ -248,7 +248,7 @@ theorem m_tailW {s₀ s : State} (hp : Pre P (deL P) s₀) (hc : Calls P)
   obtain fv : 32 * P.du * P.k + 32 * P.dv ≤ (deL P).len 1 := by
     simp only [deL, List.getD_cons_zero, List.getD_cons_succ, KemLay.ctLen]
     rw [Nat.mul_add, Nat.mul_assoc]
-  refine WPs.cons (WP.mono (ddL_ok hp hc (k := 1) (o := 32 * P.du * P.k) (d := P.dv) (off := EP P) (by decide)
+  refine WPs.cons (WP.mono (ddL_ok hp hc (k := 1) (o := 32 * P.du * P.k) (d := P.dv) (off := EP P) (by decide) (by decide)
     fv (.inr rfl) (po_EP hw) (.inl (by dek)) kb₆) fun s₇ ⟨kb₇, f₇, p₇, x₇⟩ => ?_)
   rw [slice_eq kb₆ (b := 1) (by decide) fv] at p₇
   obtain t₇ := polyIs_frame f₇ (fun r hr => by
@@ -257,7 +257,7 @@ theorem m_tailW {s₀ s : State} (hp : Pre P (deL P) s₀) (hc : Calls P)
     fun s₈ ⟨kb₈, f₈, p₈, x₈⟩ => ?_)
   rw [p₇.2, t₇.2] at p₈
   refine WPs.single (WP.mono (ce_ok hp (off := EP P) (d := 1) (k := 3) (o := MB) (po_EP hw) (by decide)
-    (by decide) (by dek) (by dek) (.inr ⟨by kom, .inl (by kom)⟩) kb₈ p₈.1) fun s₉ ⟨kb₉, f₉, b₉, x₉⟩ => ?_)
+    (by decide) (by decide) (by dek) (by dek) (.inr ⟨by kom, .inl (by kom)⟩) kb₈ p₈.1) fun s₉ ⟨kb₉, f₉, b₉, x₉⟩ => ?_)
   refine ⟨kb₉, by rw [x₉, x₈, x₇, x₆, x₅, hx], ?_⟩
   rw [show sA (deL P) s₀ MB = kA s₀ ((deL P).slot 3) + BitVec.ofNat 64 MB from rfl, b₉, p₈.2, mD, KPke.decM,
     KPke.kpkeDecrypt_eq]
@@ -314,7 +314,7 @@ theorem fused_m_ok {s₀ s : State} (hp : Pre P (deL P) s₀) (hc : Calls P) (ht
   apply WPs.append
   obtain dec := WPs.range (fun j hj _ h => decode_stepW hp (kE := 0) (eo := 0) (by decide) (by change 0<2; decide)
     (by dek) hj hT h (r := slotReg 0) (c := 0+384*j) (by decide)
-    (by have := hw.facts; omega_arith) (by rw [h.kb.ptr 0 (by decide)])) d0
+    (by have := hw.facts; omega_arith) (by rw [h.kb.ptr 0 (by decide) (by decide)])) d0
   simp only [Nat.zero_add] at dec
   refine WPs.mono_syms dec fun u du hsu => ?_
   obtain gu : Dot.GammaArtifact u.mem (u.syms "VG_MLKEM_GAMMA") := by
@@ -355,8 +355,8 @@ variable {P : KemLay}
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
 theorem start_using_ok (hash : FixedHash.HashFn) {n : String}
-    (hash_ok : FixedHash.HashCorrect hash n .x28 ST WK 72 6
-      [⟨.x28,MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x28,KP,32⟩,⟨.x28,RB,32⟩])
+    (hash_ok : FixedHash.HashCorrect hash n .x27 ST WK 72 6
+      [⟨.x27,MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x27,KP,32⟩,⟨.x27,RB,32⟩])
     {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Calls P) (htr : Optimized.TransformTables s₀)
     (ht : Dot.GammaArtifact s₀.mem (s₀.syms "VG_MLKEM_GAMMA"))
     (hcT : Covers [⟨s₀.syms "VG_MLKEM_GAMMA",512⟩] (s₀.rd++s₀.wr))
@@ -499,7 +499,7 @@ theorem jM_ok {s₀ : State} (hp : Pre P (deL P) s₀) (hk : Stk128 P (deL P) s�
   obtain f : CB P - 32 + (32 + P.ctLen) ≤ SV P + 48 := by lom
   have e : (jM P).reg s₀ = R (kA s₀) (deL P).sc (CB P - 32) (32 + P.ctLen) := rfl
   refine ⟨hs, fun s h => ?_, fun s h => ?_, ?_, fun r hr => ?_, ?_, fun e' he => ?_, ?_⟩
-  · show s.gpr .x28 + BitVec.ofNat 64 (CB P - 32) = _
+  · show s.gpr .x27 + BitVec.ofNat 64 (CB P - 32) = _
     rw [jM_base, e28 h]
   · rw [e]; exact cov_sr hp h f
   · rw [e]; exact sdisj hp (by lom) f (.inl (by lom))
@@ -529,8 +529,8 @@ theorem startJ_ok {s₀ sQ : State} (hp : Pre P (deL P) s₀) (h8 : 8 * (P.ctLen
   -- the third state
   obtain hS := hsetup hp kbA (by decide : 136 ∈ Spec.Sha3.rates)
   refine WP.mono (zeroState_ok hS (s := sQ) ⟨rfl, rfl, rfl, fun _ _ _ => rfl⟩) fun s₁ ⟨k₁, z₁⟩ => ?_
-  obtain e28' : ∀ o l, (⟨sQ.gpr .x28 + BitVec.ofNat 64 o, l⟩ : Region) = R (kA s₀) (deL P).sc o l :=
-    fun o l => by rw [kbA.x28]
+  obtain e28' : ∀ o l, (⟨sQ.gpr .x27 + BitVec.ofNat 64 o, l⟩ : Region) = R (kA s₀) (deL P).sc o l :=
+    fun o l => by rw [kbA.x27]
   obtain kb₁ := kbA.call k₁ fun r hr => by
     rw [List.mem_singleton.mp hr, VG.Proof.MlKem.AArch64.STr, e28']; exact safe_scr hp (by lom)
   obtain far₁ : ∀ {o l : Nat}, o + l ≤ SV P + 48 → 200 ≤ o →
@@ -539,13 +539,13 @@ theorem startJ_ok {s₀ sQ : State} (hp : Pre P (deL P) s₀) (h8 : 8 * (P.ctLen
     rw [List.mem_singleton.mp hr, VG.Proof.MlKem.AArch64.STr, e28']
     exact sdisj hp f (by lom) (.inr (by simp only [KEM.ST]; omega_using [h]))
   obtain z₁' : stateAt s₁.mem (kA s₀ (deL P).sc) = Spec.Sha3.zero := by
-    rw [kbA.x28, show KEM.ST = 0 from rfl, ptr_zero] at z₁; exact z₁
+    rw [kbA.x27, show KEM.ST = 0 from rfl, ptr_zero] at z₁; exact z₁
   obtain x24₁ : s₁.gpr .x24 = 1 := by rw [k₁.cs _ (by decide) (by decide), hA.x24]
   -- `z`
   refine WP.mono (KeyGen.copy_ok (S := kA s₀ 0) (D := kA s₀ 3) (so := 768 * P.k + 64) (dO := CB P - 32)
     (by decide) (by decide) (by lom) (by lom)
     (hp.args.rdisj (by dek) (by dek) (by dek) (hp.fs (by lom)) (by dek) (by dek))
-    kb₁.x25 kb₁.x28 (cov_r hp kb₁ (b := 0) (by dek) (by dek)) (cov_s hp kb₁ (by lom)))
+    kb₁.x25 kb₁.x27 (cov_r hp kb₁ (b := 0) (by dek) (by dek)) (cov_s hp kb₁ (by lom)))
     fun s₂ ⟨k₂, f₂, b₂⟩ => ?_
   obtain kb₂ := kb₁.frame k₂ f₂ (by decide) fun r hr => by
     rw [List.mem_singleton.mp hr]; exact safe_scr hp (by lom)
@@ -563,7 +563,7 @@ theorem startJ_ok {s₀ sQ : State} (hp : Pre P (deL P) s₀) (h8 : 8 * (P.ctLen
   refine WP.mono (KeyGen.copyN_ok (n := P.ctLen / 8) (S := kA s₀ 1) (D := kA s₀ 3) (so := 0) (dO := CB P)
     (by lom) (by decide) (by decide) ⟨by decide, by lom⟩ ⟨by lom, by lom⟩
     (by rw [h8]; exact hp.args.rdisj (by dek) (by dek) (by dek) (hp.fs (by lom)) (by dek) (by dek))
-    kb₂.x26 kb₂.x28 (by rw [h8]; exact cov_r hp kb₂ (b := 1) (by dek) (by dek))
+    kb₂.x26 kb₂.x27 (by rw [h8]; exact cov_r hp kb₂ (b := 1) (by dek) (by dek))
     (by rw [h8]; exact cov_s hp kb₂ (by lom)))
     fun s₃ ⟨k₃, f₃, b₃⟩ => ?_
   rw [h8] at f₃ b₃
@@ -701,7 +701,7 @@ theorem tailJ_ok {s₀ sB : State} (hp : Pre P (deL P) s₀) {ρ : List Byte} {n
   have hw := hp.wf
   refine WP.mono (KeyGen.copy_ok (S := kA s₀ 3) (D := kA s₀ 3) (so := KEM.ST) (dO := JB)
     (by decide) (by decide) (by decide) (by decide) (sdisj hp (by lom) (by lom) (by lom))
-    hB.kb.x28 hB.kb.x28 (cov_sr hp hB.kb (by lom)) (cov_s hp hB.kb (by lom))) fun t ⟨k, f, b⟩ => ?_
+    hB.kb.x27 hB.kb.x27 (cov_sr hp hB.kb (by lom)) (cov_s hp hB.kb (by lom))) fun t ⟨k, f, b⟩ => ?_
   have kb := hB.kb.frame k f (by decide) fun r hr => by
     rw [List.mem_singleton.mp hr]; exact safe_scr hp (by lom)
   have far : ∀ {o l : Nat}, o + l ≤ SV P + 48 → (o + l ≤ JB ∨ JB + 32 ≤ o) →

@@ -162,7 +162,7 @@ abbrev tailR (P : KemLay) (s₀ : State) : Region := R (kA s₀) 2 P.dkLen (mLen
 /-- After `keepMat` from `u`: the bytes after the key, `Â` and the flag where
 every `SampleNTT` succeeded, as they were otherwise. -/
 structure KM (P : KemLay) (s₀ : State) (ρ : List Byte) (u v : State) : Prop where
-  keep : Keep [.x0, .x1, .x2] u v
+  keep : Keep [.x0, .x1, .x2, .x3] u v
   frame : Frame [tailR P s₀] u.mem v.mem
   tail : bytesAt v.mem (kA s₀ 2 + BitVec.ofNat 64 P.dkLen) (mLen P) =
     if matOk P.k ρ then matKept P.k ρ else bytesAt u.mem (kA s₀ 2 + BitVec.ofNat 64 P.dkLen) (mLen P)
@@ -172,7 +172,7 @@ theorem len_lt {s₀ : State} (hA : Args (kA s₀) (kLM P) 4 s₀.sp) {b : Nat} 
 
 section
 variable {s₀ u : State} {ρ : List Byte} (hF : MatFit P) (hA : Args (kA s₀) (kLM P) 4 s₀.sp)
-  (hx27 : u.gpr .x27 = kA s₀ 2) (hx28 : u.gpr .x28 = kA s₀ 3)
+  (hx27 : u.gpr .x3 = kA s₀ 2) (hx28 : u.gpr .x27 = kA s₀ 3)
   (hdk : (⟨kA s₀ 2, kLM P 2⟩ : Region) ∈ u.wr) (hsc : (⟨kA s₀ 3, kLM P 3⟩ : Region) ∈ u.wr)
 include hF hA hx27 hx28 hdk hsc
 
@@ -184,11 +184,11 @@ def Copies (P : KemLay) (s₀ u : State) (i : Nat) (v : State) : Prop :=
 
 /-- Entry `i` of `Â`, from `scratch` to after the key. -/
 theorem copyE_ok {i : Nat} (hi : i < P.k * P.k) (v : State) (hv : Copies P s₀ u i v) :
-    WP isa (Impl.MlDsa.AArch64.PreparedKey.copy (.x27, P.dkLen + 512 * i) (.x28, AH + 1024 * i) 512) v
+    WP isa (Impl.MlDsa.AArch64.PreparedKey.copy (.x3, P.dkLen + 512 * i) (.x27, AH + 1024 * i) 512) v
       (Copies P s₀ u (i + 1)) := by
   obtain ⟨hk, hf, hb⟩ := hv
-  have e27 : v.gpr .x27 = kA s₀ 2 := by rw [hk.get .x27, hx27]
-  have e28 : v.gpr .x28 = kA s₀ 3 := by rw [hk.get .x28, hx28]
+  have e27 : v.gpr .x3 = kA s₀ 2 := by rw [hk.get .x3, hx27]
+  have e28 : v.gpr .x27 = kA s₀ 3 := by rw [hk.get .x27, hx28]
   have hah := hF.ah
   obtain hi' : 1024 * i + 1024 ≤ 1024 * (P.k * P.k) := by omega_using [hi]
   have ld : P.dkLen + 512 * i + 512 ≤ kLM P 2 := by
@@ -197,20 +197,19 @@ theorem copyE_ok {i : Nat} (hi : i < P.k * P.k) (v : State) (hv : Copies P s₀ 
     rw [← Nat.mul_assoc] at this
     omega_using [this]
   have ls : AH + 1024 * i + 512 ≤ kLM P 3 := by simp only [kLM]; omega_using [hi', hah]
-  have h := VG.Proof.MlDsa.AArch64.PreparedKey.copy_core (dst := (.x27, P.dkLen + 512 * i))
-    (src := (.x28, AH + 1024 * i)) (n := 32) (by decide) (by decide) (show Reg.x27 ∈ _ by decide)
-    (show Reg.x28 ∈ _ by decide) v
+  have h := VG.Proof.MlDsa.AArch64.PreparedKey.copy_core' (dst := (.x3, P.dkLen + 512 * i))
+    (src := (.x27, AH + 1024 * i)) (n := 32) (by decide) (by decide) (by simp) (by simp) (by simp) v
     (by
-      show InRegions _ (v.gpr .x28 + BitVec.ofNat 64 (AH + 1024 * i)) _
+      show InRegions _ (v.gpr .x27 + BitVec.ofNat 64 (AH + 1024 * i)) _
       rw [e28, hk.wr]
       exact ⟨_, List.mem_append_right _ hsc, contains_off ls (len_lt hA (by decide))⟩)
     (by
-      show InRegions _ (v.gpr .x27 + BitVec.ofNat 64 (P.dkLen + 512 * i)) _
+      show InRegions _ (v.gpr .x3 + BitVec.ofNat 64 (P.dkLen + 512 * i)) _
       rw [e27, hk.wr]
       exact ⟨_, hdk, contains_off ld (len_lt hA (by decide))⟩)
     (by
-      show Region.Disjoint ⟨v.gpr .x28 + BitVec.ofNat 64 (AH + 1024 * i), _⟩
-        ⟨v.gpr .x27 + BitVec.ofNat 64 (P.dkLen + 512 * i), _⟩
+      show Region.Disjoint ⟨v.gpr .x27 + BitVec.ofNat 64 (AH + 1024 * i), _⟩
+        ⟨v.gpr .x3 + BitVec.ofNat 64 (P.dkLen + 512 * i), _⟩
       rw [e27, e28]
       exact hA.rdisj (b₁ := 3) (b₂ := 2) (by decide) (by decide) ls ld (.inl (by decide)))
   refine WP.mono h fun v' ⟨hb', hf', hk'⟩ => ?_
@@ -240,8 +239,8 @@ theorem keepMat_ok
     (hx24 : u.gpr .x24 = if matOk P.k ρ then 1 else 0)
     (hent : matOk P.k ρ → ∀ e < P.k * P.k, PolyIsW 16 u.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e))
       ((sampleNTT 280 (matSeed ρ (e / P.k) (e % P.k))).getD zero)) :
-    WP isa (Kem16P.keepMat P) u (KM P s₀ ρ u) := by
-  unfold Kem16P.keepMat
+    WP isa (Kem16P.keepMatAt P) u (KM P s₀ ρ u) := by
+  unfold Kem16P.keepMatAt
   refine WP.ite _ (eval_zero u .x24) (fun hb => ?_) (fun hb => ?_)
   · have ho : ¬ matOk P.k ρ := fun ho => by
       rw [hx24, ite_eq_left ho] at hb; exact absurd hb (by decide)
@@ -252,7 +251,7 @@ theorem keepMat_ok
   refine WP.seq (WP.mono (WPs.seqs (map_range_ne_nil hF.k1 _)
     (WPs.range (I := Copies P s₀ u) (fun i hi v hv => copyE_ok hF hA hx27 hx28 hdk hsc hi v hv)
       ⟨Keep.refl _ _, Frame.refl _ _, fun e he => absurd he (Nat.not_lt_zero e)⟩)) fun v ⟨hk, hf, hb⟩ => ?_)
-  have e27 : v.gpr .x27 = kA s₀ 2 := by rw [hk.get .x27, hx27]
+  have e27 : v.gpr .x3 = kA s₀ 2 := by rw [hk.get .x3, hx27]
   have e24 : v.gpr .x24 = BitVec.ofNat 64 1 := by rw [hk.get .x24, h1]; rfl
   have ld : P.dkLen + 512 * P.k * P.k + 8 ≤ kLM P 2 := by simp only [kLM, mLen]; omega_using []
   have hl := len_lt hA (b := 2) (by decide)
@@ -280,6 +279,24 @@ theorem keepMat_ok
       rw [ptr_add]; exact polyIsW16_of_bytesAt (hent ho e he) (hb e he)]
 end
 
+/-- `keepMat`: `dk`'s pointer from `scratch` (`DK`) into `x3`, then `keepMatAt`. -/
+theorem keepMatL_ok {s₀ u : State} {ρ : List Byte} (hF : MatFit P) (hA : Args (kA s₀) (kLM P) 4 s₀.sp)
+    (hx27 : u.gpr .x27 = kA s₀ 3) (hdkm : u.mem.readW (kA s₀ 3 + BitVec.ofNat 64 (DK P)) 64 = kA s₀ 2)
+    (hal : DK P % 8 = 0 ∧ DK P < 4096 * 8) (hdl : DK P + 8 ≤ kLM P 3)
+    (hdk : (⟨kA s₀ 2, kLM P 2⟩ : Region) ∈ u.wr) (hsc : (⟨kA s₀ 3, kLM P 3⟩ : Region) ∈ u.wr)
+    (hx24 : u.gpr .x24 = if matOk P.k ρ then 1 else 0)
+    (hent : matOk P.k ρ → ∀ e < P.k * P.k, PolyIsW 16 u.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e))
+      ((sampleNTT 280 (matSeed ρ (e / P.k) (e % P.k))).getD zero)) :
+    WP isa (Kem16P.keepMat P) u (KM P s₀ ρ u) := by
+  unfold Kem16P.keepMat
+  refine WP.seq (wp_ldrx (a := kA s₀ 3 + BitVec.ofNat 64 (DK P)) hal (by rw [hx27])
+    ⟨_, List.mem_append_right _ hsc, contains_off hdl (len_lt hA (by decide))⟩ fun u₁ h₁ e₁ => wp_nil ?_)
+  have hm : u₁.mem = u.mem := h₁.mem
+  refine WP.mono (keepMat_ok hF hA (u := u₁) (by rw [e₁, hdkm]) (by rw [h₁.get .x27 (by decide), hx27])
+    (by rw [h₁.wr]; exact hdk) (by rw [h₁.wr]; exact hsc) (by rw [h₁.get .x24 (by decide), hx24])
+    (by rw [hm]; exact hent)) fun v hv => ⟨(h₁.keep.trans hv.keep).mono (by simp), by rw [← hm]; exact hv.frame,
+      by rw [hv.tail, hm]⟩
+
 /-! ## Key generation keeping `Â` -/
 
 /-- The writable regions narrowed to the key. -/
@@ -301,13 +318,13 @@ theorem covK {s : State}
 
 /-- Key generation up to `keepMat`, on `dk` narrowed to the key. -/
 theorem runK {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
-    (hG : FixedHash.HashCorrect hash v.callee.name .x28 ST WK 72 6
-      [⟨.x25,0,32⟩,⟨.x28,BK,1⟩] [⟨.x28,SB,32⟩,⟨.x28,SG,32⟩])
+    (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
+      [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     (hw : P.Wf) (hr : Noise.Room P) (hk3 : 3 ≤ P.k)
     (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
     (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 1)
     {s : State} (h : (entryContractS (keyGenAArch64M P)).pre s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s) :
-    WP isa (Kem16P.keyGenWith sha3 hash P (Kem16.kgTailWith v.callee P [.block (Kem16.kgFin P)]))
+    WP isa (Kem16P.keyGenWith sha3 hash P (Kem16.kgTailWith v.callee P [Kem16.dkTo10 P, .block (Kem16.kgFin P)]))
       (narrowK P s) fun u => ∃ sB, BInvW true P (narrowK P s) (P.k * P.k) sB ∧
         Copied P (narrowK P s) sB.mem (sB.gpr .x24) u := by
   have hn := entryM_narrow h
@@ -315,18 +332,22 @@ theorem runK {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHas
   have ts := entryS_tables hn
   have hp : Pre P (narrowK P s) := keygen_unstrip (pre_of hw ss.1)
   exact using_correctWith v hash hG hp ⟨ss.2.1, ss.2.2⟩ hr hk3 ts.1 ts.2 depthA depthP hd fun sB hIL d =>
-    tail_okWith v hp hIL d fun u hu => WPs.single (WP.mono (fin_ok hp hu) fun _ hc => ⟨sB, hIL.b, hc⟩)
+    tail_okWith v hp hIL d fun u hu => by
+      simp only [WPs]
+      unfold Kem16.dkTo10
+      exact ldDK_ok hp hu.kb (t := .x10) (by decide) (is := []) fun u' kb' o' e' => wp_nil
+        (WP.mono (fin_ok hp (hu.reg hp kb' o'.mem (o'.get .x24 (by decide))) e') fun _ hc => ⟨sB, hIL.b, hc⟩)
 
 /-- **Key generation keeping `Â` after the key**: key generation on `dk`
 narrowed to the key, `keepMat`, and the epilogue. -/
 theorem keyGenM_correct {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
-    (hG : FixedHash.HashCorrect hash v.callee.name .x28 ST WK 72 6
-      [⟨.x25,0,32⟩,⟨.x28,BK,1⟩] [⟨.x28,SB,32⟩,⟨.x28,SG,32⟩])
+    (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
+      [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     (hw : P.Wf) (hl : P.dkLen + mLen P ≤ 65536) (hF : MatFit P) (hr : Noise.Room P) (hk3 : 3 ≤ P.k)
     (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
     (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 1)
     (hdep : 16 * (Kem16P.keyGenWith sha3 hash P
-      (Kem16.kgTailWith v.callee P [.block (Kem16.kgFin P)])).aarch64Depth ≤ 128)
+      (Kem16.kgTailWith v.callee P [Kem16.dkTo10 P, .block (Kem16.kgFin P)])).aarch64Depth ≤ 128)
     {s : State} (h : (entryContractS (keyGenAArch64M P)).pre s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s) :
     WP isa (Kem16P.keyGenM sha3 hash v.callee P) s fun t => abiPreserved s t ∧ (keyGenAArch64M P).post s t := by
   have hn := entryM_narrow h
@@ -356,8 +377,9 @@ theorem keyGenM_correct {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash
     rcases hB.res e he with hs | hs
     · exact absurd (ho e he) (by rw [hs]; decide)
     · rw [hs, Option.getD_some]; exact hpa
-  refine WP.seq (WP.mono (keepMat_ok (s₀ := s) (u := s') hF hW.args (show s'.gpr .x27 = kA s 2 from hC.kb.x27)
-    (show s'.gpr .x28 = kA s 3 from hC.kb.x28) hdk hsc hx24 hent) fun w hv => ?_)
+  refine WP.seq (WP.mono (keepMatL_ok (s₀ := s) (u := s') hF hW.args (show s'.gpr .x27 = kA s 3 from hC.kb.x27)
+    (by have := hC.kb.dk; rw [hC.kb.x27] at this; exact this) (by have := hp.wf; simp only [DK]; lom)
+    (by have := hp.wf; simp only [DK, kLM]; lom) hdk hsc hx24 hent) fun w hv => ?_)
   have hcw' : Covers (wK P s) w.wr := by rw [hv.keep.wr, hwr']; exact hcw
   have hcr : Covers (s.rd ++ wK P s) (w.rd ++ w.wr) :=
     Covers.append (by rw [hv.keep.rd, hrd]; exact Covers.refl _) hcw'
@@ -422,44 +444,45 @@ theorem keyGenM_correct {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash
 /-- The run up to `keepMat` from a state of the contract, as from the state
 narrowed to the key. -/
 theorem runK_exec {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
-    (hG : FixedHash.HashCorrect hash v.callee.name .x28 ST WK 72 6
-      [⟨.x25,0,32⟩,⟨.x28,BK,1⟩] [⟨.x28,SB,32⟩,⟨.x28,SG,32⟩])
+    (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
+      [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     (hw : P.Wf) (hr : Noise.Room P) (hk3 : 3 ≤ P.k)
     (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
     (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 1)
     {s : State} (h : (entryContractS (keyGenAArch64M P)).pre s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s)
     {tr : List Leak} {sA : State}
-    (e : Exec isa (Kem16P.keyGenWith sha3 hash P (Kem16.kgTailWith v.callee P [.block (Kem16.kgFin P)])) s tr sA) :
-    ∃ s₁, Exec isa (Kem16P.keyGenWith sha3 hash P (Kem16.kgTailWith v.callee P [.block (Kem16.kgFin P)]))
-      (narrowK P s) tr s₁ ∧ sA.gpr = s₁.gpr ∧ sA.sp = s₁.sp ∧
+    (e : Exec isa (Kem16P.keyGenWith sha3 hash P (Kem16.kgTailWith v.callee P [Kem16.dkTo10 P, .block (Kem16.kgFin P)]))
+      s tr sA) :
+    ∃ s₁, Exec isa (Kem16P.keyGenWith sha3 hash P (Kem16.kgTailWith v.callee P [Kem16.dkTo10 P, .block (Kem16.kgFin P)]))
+      (narrowK P s) tr s₁ ∧ sA.gpr = s₁.gpr ∧ sA.sp = s₁.sp ∧ sA.mem = s₁.mem ∧ sA.syms = s₁.syms ∧
       ∃ sB, BInvW true P (narrowK P s) (P.k * P.k) sB ∧ Copied P (narrowK P s) sB.mem (sB.gpr .x24) s₁ := by
   obtain ⟨t₁, s₁, e₁, q₁⟩ := runK v hash hG hw hr hk3 depthA depthP h hd
   have hwr : s.wr = [⟨s.gpr .x1, P.ekLen⟩, ⟨s.gpr .x2, P.dkLen + mLen P⟩, ⟨s.gpr .x3, P.scl⟩] := h.1.2.1
   have hcw := covK hwr
   obtain ⟨e₁', -⟩ := regionModel.inline (s := s) (r := s.rd) (w := wK P s) e₁ (Covers.append (Covers.refl _) hcw) hcw
   obtain ⟨rfl, rfl⟩ := Exec.det e e₁'
-  exact ⟨s₁, e₁, rfl, rfl, q₁⟩
+  exact ⟨s₁, e₁, rfl, rfl, rfl, rfl, q₁⟩
 
 theorem keyGenM_ct {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
-    (hG : FixedHash.HashCorrect hash v.callee.name .x28 ST WK 72 6
-      [⟨.x25,0,32⟩,⟨.x28,BK,1⟩] [⟨.x28,SB,32⟩,⟨.x28,SG,32⟩])
+    (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
+      [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     (hw : P.Wf) (hr : Noise.Room P) (hk3 : 3 ≤ P.k)
     (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
     (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 1)
     (qa : Code.IcallsP (· = v.callee.name) (FixedHashCallers.kgAUsing hash P))
-    (qt : Code.IcallsP (· = v.callee.name) (Kem16.kgTailWith v.callee P [.block (Kem16.kgFin P)]))
+    (qm : Code.IcallsP (· = v.callee.name) (seqs (tailMid v.callee P)))
     (ha : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3])
       (Code.eraseI (FixedHashCallers.kgAUsing hash P)) h).isSome = true)
-    (hpre : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Kem16P.kgPre sha3 P) h).isSome = true)
-    (hrow : ∀ i < P.k, ∃ h, ((VectorSymbols.analysis restSymbols).check
-      (VectorTaint.ofRegs [.x25,.x26,.x27,.x28]) (Kem16.kgRow P i) h).isSome = true)
-    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x28])
+    (hpre : PreTaint sha3 P)
+    (hrow : ∀ i < P.k, RowTaint P i)
+    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x27])
       (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true)
-    (htail : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Code.eraseI (Kem16.kgTailWith v.callee P [.block (Kem16.kgFin P)])) h).isSome = true)
-    (hrest : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x24,.x25,.x26,.x27,.x28])
-      (.seq (Kem16P.keepMat P) (.block (Kem16.kgEpi P))) h).isSome = true) :
+    (hmid : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x10, .x25, .x26, .x27])
+      (Code.eraseI (seqs (tailMid v.callee P))) h).isSome = true)
+    (hfin : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x10, .x25, .x26, .x27])
+      (.block (Kem16.kgFin P)) h).isSome = true)
+    (hrest : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x3, .x24, .x25, .x26, .x27])
+      (.seq (Kem16P.keepMatAt P) (.block (Kem16.kgEpi P))) h).isSome = true) :
     ConstantTime isa (Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (keyGenAArch64M P))).pre
       (Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (keyGenAArch64M P))).pub
       (Kem16P.keyGenM sha3 hash v.callee P) := by
@@ -483,18 +506,22 @@ theorem keyGenM_ct {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash : Fi
     unfold rhoK dB
     rw [ptr_zero, ptr_zero]
     exact hh
+  have sm : SameK P (narrowK P s) (narrowK P u) := ⟨ptr, sp, rho⟩
   have sym := entryS_symbols hpub
-  have et' : Exec isa (.seq (Kem16P.keyGenWith sha3 hash P (Kem16.kgTailWith v.callee P [.block (Kem16.kgFin P)]))
+  have et' : Exec isa (.seq (Kem16P.keyGenWith sha3 hash P
+      (Kem16.kgTailWith v.callee P [Kem16.dkTo10 P, .block (Kem16.kgFin P)]))
       (.seq (Kem16P.keepMat P) (.block (Kem16.kgEpi P)))) s tr t := et
-  have eu' : Exec isa (.seq (Kem16P.keyGenWith sha3 hash P (Kem16.kgTailWith v.callee P [.block (Kem16.kgFin P)]))
+  have eu' : Exec isa (.seq (Kem16P.keyGenWith sha3 hash P
+      (Kem16.kgTailWith v.callee P [Kem16.dkTo10 P, .block (Kem16.kgFin P)]))
       (.seq (Kem16P.keepMat P) (.block (Kem16.kgEpi P)))) u ur w := eu
   obtain ⟨sA, ta, tb, rfl, ea, eb⟩ := Paired.seq_parts et'
   obtain ⟨uA, ua, ub, rfl, fa, fb⟩ := Paired.seq_parts eu'
-  obtain ⟨s₁, ea₁, gs, sps, sB, hBs, hCs⟩ := runK_exec v hash hG hw hr hk3 depthA depthP hs ds ea
-  obtain ⟨u₁, fa₁, gu, spu, uB, hBu, hCu⟩ := runK_exec v hash hG hw hr hk3 depthA depthP hu du fa
+  obtain ⟨s₁, ea₁, gs, sps, ms, ys, sB, hBs, hCs⟩ := runK_exec v hash hG hw hr hk3 depthA depthP hs ds ea
+  obtain ⟨u₁, fa₁, gu, spu, mu, yu, uB, hBu, hCu⟩ := runK_exec v hash hG hw hr hk3 depthA depthP hu du fa
   have aeq := (keyGenWith_relCT v hash hG ps pu ⟨ss.2.1, ss.2.2⟩ ⟨su.2.1, su.2.2⟩ hr hk3 ts.1 tu.1 ts.2 tu.2
-    ⟨ptr, sp, rho⟩ sym.1 sym.2 ds du called qa qt depthA depthP ha hpre hrow habs htail _ _ _ _ _ _ ⟨rfl, rfl⟩
-    ea₁ fa₁).1
+    sm sym.1 sym.2 ds du called qa depthA depthP ha hpre hrow habs
+    (fun _ _ _ _ _ _ H ds du cl et eu => tail_leaks v ps pu sm (by simp) qm hmid (fin_relCT sm hfin) H ds du cl et eu)
+    _ _ _ _ _ _ ⟨rfl, rfl⟩ ea₁ fa₁).1
   have ok : allOk P (narrowK P s) (P.k * P.k) ↔ allOk P (narrowK P u) (P.k * P.k) := by
     unfold allOk; rw [rho]
   have x24 : sA.gpr .x24 = uA.gpr .x24 := by
@@ -502,19 +529,28 @@ theorem keyGenM_ct {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash : Fi
     by_cases ho : allOk P (narrowK P s) (P.k * P.k)
     · rw [ite_eq_left ho, ite_eq_left (ok.mp ho)]
     · rw [ite_eq_right ho, ite_eq_right (mt ok.mpr ho)]
-  have beq := VectorTaint.relRegs [.x24, .x25, .x26, .x27, .x28] (P := fun x y => x = sA ∧ y = uA)
-    (fun x y ⟨hx, hy⟩ => by
-      subst hx; subst hy
-      refine ⟨by rw [sps, spu, hCs.kb.sp, hCu.kb.sp]; exact sp, fun r hr => ?_⟩
+  obtain ⟨sK, tk, te, rfl, ek, ee⟩ := Paired.seq_parts eb
+  obtain ⟨uK, uk, ue, rfl, fk, fe⟩ := Paired.seq_parts fb
+  obtain ⟨sL, tl, tm, rfl, el, em⟩ := Paired.seq_parts
+    (show Exec isa (.seq (.block [.ldr .x .x3 .x27 (DK P)]) (Kem16P.keepMatAt P)) sA tk sK from ek)
+  obtain ⟨uL, ul, um, rfl, fl, fm⟩ := Paired.seq_parts
+    (show Exec isa (.seq (.block [.ldr .x .x3 .x27 (DK P)]) (Kem16P.keepMatAt P)) uA uk uK from fk)
+  have g27 : sA.gpr .x27 = s₁.gpr .x27 := congrFun gs _
+  have u27 : uA.gpr .x27 = u₁.gpr .x27 := congrFun gu _
+  have beq := ld_taint [.x24, .x25, .x26, .x27] (r := .x3) (b := .x27) (off := DK P) (by decide)
+    (by rw [sps, spu, hCs.kb.sp, hCu.kb.sp]; exact sp)
+    (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl | rfl
       · exact x24
       · rw [gs, gu, hCs.kb.x25, hCu.kb.x25]; exact ptr 0
       · rw [gs, gu, hCs.kb.x26, hCu.kb.x26]; exact ptr 1
-      · rw [gs, gu, hCs.kb.x27, hCu.kb.x27]; exact ptr 2
-      · rw [gs, gu, hCs.kb.x28, hCu.kb.x28]; exact ptr 3)
-    hrest.choose_spec _ _ _ _ _ _ ⟨rfl, rfl⟩ eb fb
-  rw [aeq, beq.1]
+      · rw [gs, gu, hCs.kb.x27, hCu.kb.x27]; exact ptr 3)
+    (fun n hn => by rw [ys, yu, Exec.syms ea₁, Exec.syms fa₁]; exact sym.2 n hn)
+    (by rw [ms, mu, g27, u27, hCs.kb.dk, hCu.kb.dk]; exact ptr 2)
+    hrest (Exec.seq el (Exec.seq em ee)) (Exec.seq fl (Exec.seq fm fe))
+  simp only [List.append_assoc] at beq ⊢
+  rw [aeq, beq]
 
 /-! ## ML-KEM-768 -/
 
@@ -524,31 +560,24 @@ open VG.Proof.MlKem.AArch64.FixedHash (fixedHash hole symSums)
 
 theorem matFit768 : MatFit lay768 := ⟨by decide, by decide, by decide⟩
 
-theorem kgTailM768_icalls (c : Impl.Sha3.AArch64.Callee) :
-    Code.IcallsP (· = c.name) (Kem16.kgTailWith c lay768 [.block (Kem16.kgFin lay768)]) := by
-  rw [show Kem16.kgTailWith c lay768 [.block (Kem16.kgFin lay768)] =
-    Code.fillHoles c.name c.code (Kem16.kgTailWith hole lay768 [.block (Kem16.kgFin lay768)]) by kernel_rfl]
-  exact Code.icallsP_fillHoles (by decide +kernel)
+theorem kgFinM768_taint : ∃ h, ((VectorSymbols.analysis restSymbols).check
+    (VectorTaint.ofRegs [.x10, .x25, .x26, .x27]) (.block (Kem16.kgFin lay768)) h).isSome = true :=
+  ⟨_, by taint_decide⟩
 
-theorem kgTailM768_taint (c : Impl.Sha3.AArch64.Callee)
-    (hS : Taint.AllOk (VectorSymbols.analysis restSymbols) (Proof.Sha3.AArch64.Callers.sums c)) :
-    ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Code.eraseI (Kem16.kgTailWith c lay768 [.block (Kem16.kgFin lay768)])) h).isSome = true := by
-  taint_decide_generic c := hole using hS
-
-theorem keepEpi768_taint : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x24,.x25,.x26,.x27,.x28])
-    (.seq (Kem16P.keepMat lay768) (.block (Kem16.kgEpi lay768))) h).isSome = true :=
+theorem keepEpi768_taint : ∃ h, ((VectorSymbols.analysis restSymbols).check
+    (VectorTaint.ofRegs [.x3, .x24, .x25, .x26, .x27])
+    (.seq (Kem16P.keepMatAt lay768) (.block (Kem16.kgEpi lay768))) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
 theorem keyGenWithM768_depth (v : Proof.Sha3.AArch64.Permutation) :
     16 * (Kem16P.keyGenWith sha3 (fixedHash v.callee) lay768
-      (Kem16.kgTailWith v.callee lay768 [.block (Kem16.kgFin lay768)])).aarch64Depth ≤ 128 := by
+      (Kem16.kgTailWith v.callee lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)])).aarch64Depth ≤ 128 := by
   cases sha3
   · exact Nat.le_trans (Nat.mul_le_mul_left 16 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
-        (e := Kem16P.keyGenWith false (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [.block (Kem16.kgFin lay768)]))
+        (e := Kem16P.keyGenWith false (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)]))
         (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel) : _ ≤ 8)) (by decide)
   · exact Nat.le_trans (Nat.mul_le_mul_left 16 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
-        (e := Kem16P.keyGenWith true (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [.block (Kem16.kgFin lay768)]))
+        (e := Kem16P.keyGenWith true (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)]))
         (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel) : _ ≤ 8)) (by decide)
 
 /-- The body's contract on AArch64: `Â` and the flag after the key where
@@ -624,8 +653,8 @@ theorem keyGenM768_verified (v : Proof.Sha3.AArch64.Permutation)
     (k := Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (keyGenAArch64M lay768))) ?_
     (keyGenM_ct (sha3 := sha3) v (fixedHash v.callee) (FixedHash.kgG768_correct v) wf768 Noise.room768 (by decide)
       (FixedHash.kgA768_depth v) (kgPre768_depth (sha3 := sha3)) (FixedHash.kgA768_icalls v.callee)
-      (kgTailM768_icalls v.callee) (FixedHash.kgA768_taint v.callee v.callerSums) (kgPre768_taint (sha3 := sha3))
-      kgRow768_taint habsK768 (kgTailM768_taint v.callee (symSums v)) keepEpi768_taint) ?_
+      (kgTailMid768_icalls v.callee) (FixedHash.kgA768_taint v.callee v.callerSums) (kgPre768_taint (sha3 := sha3))
+      kgRow768_taint habsK768 (kgTailMid768_taint v.callee (symSums v)) kgFinM768_taint keepEpi768_taint) ?_
   · intro s ⟨h, d⟩
     exact keyGenM_correct v (fixedHash v.callee) (FixedHash.kgG768_correct v) wf768 (by decide) matFit768
       Noise.room768 (by decide) (FixedHash.kgA768_depth v) (kgPre768_depth (sha3 := sha3)) (keyGenWithM768_depth v) h d
@@ -642,31 +671,25 @@ open VG.Proof.MlKem.AArch64.FixedHash (fixedHash hole symSums)
 
 theorem matFit1024 : MatFit Impl.MlKem1024.AArch64.lay1024 := ⟨by decide, by decide, by decide⟩
 
-theorem kgTailM1024_icalls (c : Impl.Sha3.AArch64.Callee) :
-    Code.IcallsP (· = c.name) (Kem16.kgTailWith c Impl.MlKem1024.AArch64.lay1024 [.block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]) := by
-  rw [show Kem16.kgTailWith c Impl.MlKem1024.AArch64.lay1024 [.block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)] =
-    Code.fillHoles c.name c.code (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [.block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]) by kernel_rfl]
-  exact Code.icallsP_fillHoles (by decide +kernel)
+theorem kgFinM1024_taint : ∃ h, ((VectorSymbols.analysis restSymbols).check
+    (VectorTaint.ofRegs [.x10, .x25, .x26, .x27]) (.block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)) h).isSome = true :=
+  ⟨_, by taint_decide⟩
 
-theorem kgTailM1024_taint (c : Impl.Sha3.AArch64.Callee)
-    (hS : Taint.AllOk (VectorSymbols.analysis restSymbols) (Proof.Sha3.AArch64.Callers.sums c)) :
-    ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Code.eraseI (Kem16.kgTailWith c Impl.MlKem1024.AArch64.lay1024 [.block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])) h).isSome = true := by
-  taint_decide_generic c := hole using hS
-
-theorem keepEpi1024_taint : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x24,.x25,.x26,.x27,.x28])
-    (.seq (Kem16P.keepMat Impl.MlKem1024.AArch64.lay1024) (.block (Kem16.kgEpi Impl.MlKem1024.AArch64.lay1024))) h).isSome = true :=
+theorem keepEpi1024_taint : ∃ h, ((VectorSymbols.analysis restSymbols).check
+    (VectorTaint.ofRegs [.x3, .x24, .x25, .x26, .x27])
+    (.seq (Kem16P.keepMatAt Impl.MlKem1024.AArch64.lay1024) (.block (Kem16.kgEpi Impl.MlKem1024.AArch64.lay1024))) h).isSome
+      = true :=
   ⟨_, by taint_decide⟩
 
 theorem keyGenWithM1024_depth (v : Proof.Sha3.AArch64.Permutation) :
     16 * (Kem16P.keyGenWith sha3 (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024
-      (Kem16.kgTailWith v.callee Impl.MlKem1024.AArch64.lay1024 [.block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])).aarch64Depth ≤ 128 := by
+      (Kem16.kgTailWith v.callee Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])).aarch64Depth ≤ 128 := by
   cases sha3
   · exact Nat.le_trans (Nat.mul_le_mul_left 16 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
-        (e := Kem16P.keyGenWith false (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [.block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]))
+        (e := Kem16P.keyGenWith false (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]))
         (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel) : _ ≤ 8)) (by decide)
   · exact Nat.le_trans (Nat.mul_le_mul_left 16 (Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
-        (e := Kem16P.keyGenWith true (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [.block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]))
+        (e := Kem16P.keyGenWith true (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]))
         (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel) : _ ≤ 8)) (by decide)
 
 /-- The body's contract on AArch64: `Â` and the flag after the key where
@@ -742,8 +765,8 @@ theorem keyGenM1024_verified (v : Proof.Sha3.AArch64.Permutation)
     (k := Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (keyGenAArch64M Impl.MlKem1024.AArch64.lay1024))) ?_
     (keyGenM_ct (sha3 := sha3) v (fixedHash v.callee) (FixedHash.kgG1024_correct v) VG.Proof.MlKem1024.AArch64.KeyGen.wf1024 Noise.room1024 (by decide)
       (FixedHash.kgA1024_depth v) (kgPre1024_depth (sha3 := sha3)) (FixedHash.kgA1024_icalls v.callee)
-      (kgTailM1024_icalls v.callee) (FixedHash.kgA1024_taint v.callee v.callerSums) (kgPre1024_taint (sha3 := sha3))
-      kgRow1024_taint habsK1024 (kgTailM1024_taint v.callee (symSums v)) keepEpi1024_taint) ?_
+      (kgTailMid1024_icalls v.callee) (FixedHash.kgA1024_taint v.callee v.callerSums) (kgPre1024_taint (sha3 := sha3))
+      kgRow1024_taint habsK1024 (kgTailMid1024_taint v.callee (symSums v)) kgFinM1024_taint keepEpi1024_taint) ?_
   · intro s ⟨h, d⟩
     exact keyGenM_correct v (fixedHash v.callee) (FixedHash.kgG1024_correct v) VG.Proof.MlKem1024.AArch64.KeyGen.wf1024 (by decide) matFit1024
       Noise.room1024 (by decide) (FixedHash.kgA1024_depth v) (kgPre1024_depth (sha3 := sha3)) (keyGenWithM1024_depth v) h d

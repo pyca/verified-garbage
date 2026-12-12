@@ -101,7 +101,7 @@ theorem prf_input {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L s₀) {e
     by rw [bR]; exact sdisj hp (by lom) (by lom) (by lom),
     by rw [h.sp, bR]; exact hk.R hp.scb (hp.fs (by lom)),
     by rw [bR]; exact sdisj hp (by lom) (by lom) (by lom)⟩,
-    h.x28, by rw [stR_sc]; exact tS, by rw [h.sp]; exact tb.stk,
+    h.x27, by rw [stR_sc]; exact tS, by rw [h.sp]; exact tb.stk,
     by rw [stR_sc]; exact sdisj hp (o₁ := AH + 1024 * e) (l₁ := 1024) (by lom) (by lom) (by lom),
     by rw [stR_sc]; exact sdisj hp (o₁ := AH + 1024 * (e + 1)) (l₁ := 1024) (by lom) (by lom) (by lom),
     by rw [bR]; exact sdisj hp (o₁ := AH + 1024 * e) (l₁ := 1024) (by lom) (by lom) (by lom),

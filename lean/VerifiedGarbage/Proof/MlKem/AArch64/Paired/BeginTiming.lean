@@ -128,19 +128,19 @@ theorem segment_entry_relCT {w16 : Bool} (L : List Zq) (N : Nat) (B : Nat→Byte
 
 theorem reject_relCT {w16 : Bool} {s u : State} {buf out : Nat} (hb : buf<4096) (ho : out<65536)
     {flag : Reg} (hf : flag≠.x3 ∧ flag≠.x4) {B : Nat→Byte}
-    (ps : Rej8.EnvW w16 168 B (s.gpr .x19+BitVec.ofNat 64 buf) (s.gpr .x28+BitVec.ofNat 64 out) s)
-    (pu : Rej8.EnvW w16 168 B (u.gpr .x19+BitVec.ofNat 64 buf) (u.gpr .x28+BitVec.ofNat 64 out) u)
+    (ps : Rej8.EnvW w16 168 B (s.gpr .x19+BitVec.ofNat 64 buf) (s.gpr .x27+BitVec.ofNat 64 out) s)
+    (pu : Rej8.EnvW w16 168 B (u.gpr .x19+BitVec.ofNat 64 buf) (u.gpr .x27+BitVec.ofNat 64 out) u)
     (cs : Rej8.Constants s) (cu : Rej8.Constants u)
-    (hsp : s.sp=u.sp) (h19 : s.gpr .x19=u.gpr .x19) (h28 : s.gpr .x28=u.gpr .x28)
+    (hsp : s.sp=u.sp) (h19 : s.gpr .x19=u.gpr .x19) (h28 : s.gpr .x27=u.gpr .x27)
     (h16 : s.gpr .x16=u.gpr .x16) :
     RelCT isa (fun a b => a=s ∧ b=u) (Impl.MlKem.AArch64.Paired.reject buf out flag w16)
-      (fun a b => RejectPostW w16 B (s.gpr .x28+BitVec.ofNat 64 out) flag s a ∧
-        RejectPostW w16 B (u.gpr .x28+BitVec.ofNat 64 out) flag u b) := by
+      (fun a b => RejectPostW w16 B (s.gpr .x27+BitVec.ofNat 64 out) flag s a ∧
+        RejectPostW w16 B (u.gpr .x27+BitVec.ofNat 64 out) flag u b) := by
   have start : RelCT isa (fun a b => a=s ∧ b=u) (.block (rejectEntry buf out))
       (fun a b => Rej8.EntryW w16 [] 168 B (s.gpr .x19+BitVec.ofNat 64 buf)
-        (s.gpr .x28+BitVec.ofNat 64 out) a ∧
+        (s.gpr .x27+BitVec.ofNat 64 out) a ∧
         Rej8.EntryW w16 [] 168 B (s.gpr .x19+BitVec.ofNat 64 buf)
-        (s.gpr .x28+BitVec.ofNat 64 out) b ∧ a.sp=b.sp ∧ a.gpr .x16=b.gpr .x16) := by
+        (s.gpr .x27+BitVec.ofNat 64 out) b ∧ a.sp=b.sp ∧ a.gpr .x16=b.gpr .x16) := by
     intro a b tr ur a' b' h ea eb
     rcases h with ⟨ha,hb'⟩
     subst a; subst b
@@ -194,22 +194,22 @@ theorem vct_eraseOff_eq {c d : Prog isa} (rs : List Reg)
     (VectorTaint.isSome_check_of_eraseOff he h)
 
 theorem init_ct (sb ss a b k : Nat) : ConstantTime isa (fun _ => True)
-    (VG.AArch64.Taint.Agree (Taint.ofRegs [.x28]))
+    (VG.AArch64.Taint.Agree (Taint.ofRegs [.x27]))
     (.block (Impl.MlKem.AArch64.Paired.init sb ss a b k)) := by
   unfold Impl.MlKem.AArch64.Paired.init ptrTo
-  split <;> exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x28])
+  split <;> exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x27])
     (fun _ _ _ _ h => h) (hc := .block []) rfl
 
 theorem initCall_ct (sb ss a b k : Nat) : ConstantTime isa (fun _ => True)
-    (VG.AArch64.Taint.Agree (Taint.ofRegs [.x28])) (Impl.MlKem.AArch64.Paired.initCall sb ss a b k) := by
+    (VG.AArch64.Taint.Agree (Taint.ofRegs [.x27])) (Impl.MlKem.AArch64.Paired.initCall sb ss a b k) := by
   by_cases hs : ss<4096 <;> by_cases hb : sb<4096
-  · exact ct_eraseOff_eq [.x28] (d := Code.eraseOff (Impl.MlKem.AArch64.Paired.initCall 0 0 0 0 1))
+  · exact ct_eraseOff_eq [.x27] (d := Code.eraseOff (Impl.MlKem.AArch64.Paired.initCall 0 0 0 0 1))
       (by simp only [Impl.MlKem.AArch64.Paired.initCall,ptrTo,ite_eq_left hs,ite_eq_left hb]; rfl) (by taint_decide)
-  · exact ct_eraseOff_eq [.x28] (d := Code.eraseOff (Impl.MlKem.AArch64.Paired.initCall 4096 0 0 0 1))
+  · exact ct_eraseOff_eq [.x27] (d := Code.eraseOff (Impl.MlKem.AArch64.Paired.initCall 4096 0 0 0 1))
       (by simp only [Impl.MlKem.AArch64.Paired.initCall,ptrTo,ite_eq_left hs,ite_eq_right hb]; rfl) (by taint_decide)
-  · exact ct_eraseOff_eq [.x28] (d := Code.eraseOff (Impl.MlKem.AArch64.Paired.initCall 0 4096 0 0 1))
+  · exact ct_eraseOff_eq [.x27] (d := Code.eraseOff (Impl.MlKem.AArch64.Paired.initCall 0 4096 0 0 1))
       (by simp only [Impl.MlKem.AArch64.Paired.initCall,ptrTo,ite_eq_right hs,ite_eq_left hb]; rfl) (by taint_decide)
-  · exact ct_eraseOff_eq [.x28] (d := Code.eraseOff (Impl.MlKem.AArch64.Paired.initCall 4096 4096 0 0 1))
+  · exact ct_eraseOff_eq [.x27] (d := Code.eraseOff (Impl.MlKem.AArch64.Paired.initCall 4096 4096 0 0 1))
       (by simp only [Impl.MlKem.AArch64.Paired.initCall,ptrTo,ite_eq_right hs,ite_eq_right hb]; rfl) (by taint_decide)
 
 theorem nextBlock_ct : ConstantTime isa (fun _ => True)
@@ -421,7 +421,7 @@ theorem parse_relCT {w16 : Bool} {s u : State} {A B : Spec.Sha3.State} {oa ob : 
     (hu : ParseReady A B oa ob p outA outB table u) (sp : s.sp=u.sp) :
     RelCT isa (fun x y=>x=s ∧ y=u) (Paired.rejectBoth oa ob w16) (fun _ _=>True) := by
   let R := fun (r t : State)=>Only [.x21,.x23,.x20,.x1,.x22] r t ∧ t.gpr .x20=r.gpr .x19+BitVec.ofNat 64 400 ∧
-        t.gpr .x21=r.gpr .x28+BitVec.ofNat 64 oa ∧ t.gpr .x23=r.gpr .x28+BitVec.ofNat 64 ob ∧
+        t.gpr .x21=r.gpr .x27+BitVec.ofNat 64 oa ∧ t.gpr .x23=r.gpr .x27+BitVec.ofNat 64 ob ∧
         t.gpr .x1=r.gpr .x19+BitVec.ofNat 64 1680 ∧ t.gpr .x22=1 ∧ t.syms=r.syms
   -- the function's entry: what the constants' block establishes from it
   let E := fun (r e : State)=>e.gpr .x19=p ∧ e.sp=r.sp ∧ WP isa (.block Rej8.rejConsts) e fun v=>
@@ -484,10 +484,10 @@ def prepareCode (sha3 : Bool) (sb ss a b k : Nat) : Prog isa :=
  .seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a b k)) (Impl.MlKem.AArch64.Paired.squeeze sha3)
 
 structure BeginInput (sb ss oa ob : Nat) (p seed outA outB table : Addr) (s : State) : Prop where
- ptr : s.gpr .x28+BitVec.ofNat 64 ss=p
- seedPtr : s.gpr .x28+BitVec.ofNat 64 sb=seed
- outLeft : s.gpr .x28+BitVec.ofNat 64 oa=outA
- outRight : s.gpr .x28+BitVec.ofNat 64 ob=outB
+ ptr : s.gpr .x27+BitVec.ofNat 64 ss=p
+ seedPtr : s.gpr .x27+BitVec.ofNat 64 sb=seed
+ outLeft : s.gpr .x27+BitVec.ofNat 64 oa=outA
+ outRight : s.gpr .x27+BitVec.ofNat 64 ob=outB
  readable : ∀j<4,InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8
  separate : (Region.mk seed 32).Disjoint ⟨p,2048⟩
  context : Context p outA outB table s
@@ -504,38 +504,38 @@ theorem prepare_ok {s : State} {p seed outA outB table : Addr} {sb ss a b k oa o
       (Prepared (seedState s.mem seed a k) (seedState s.mem seed b k) oa ob p outA outB table s) :=
   WP.mono_syms (start_ok (sha3 := sha3) (a:=a) (b:=b) (k:=k) hss hsb h8
     h.ptr h.seedPtr h.readable h.context.scratch h.separate) fun u ⟨ku,fu,_,u19,_,_,buA,buB⟩ sy =>
-    ⟨ku,h.context.frame ku.rd ku.wr (fu.mono (by simp [stepWrites])),u19,by rw [ku.get .x28]; exact h.outLeft,
-      by rw [ku.get .x28]; exact h.outRight,by rw [sy]; exact h.symbol,fun i hi => buA.byte hi,fun i hi => buB.byte hi⟩
+    ⟨ku,h.context.frame ku.rd ku.wr (fu.mono (by simp [stepWrites])),u19,by rw [ku.get .x27]; exact h.outLeft,
+      by rw [ku.get .x27]; exact h.outRight,by rw [sy]; exact h.symbol,fun i hi => buA.byte hi,fun i hi => buB.byte hi⟩
 
 theorem prepare_ct (sb ss a b k : Nat) : ConstantTime isa (fun _=>True)
-    (VG.AArch64.Taint.Agree (Taint.ofRegs [.x28])) (prepareCode sha3 sb ss a b k) := by
+    (VG.AArch64.Taint.Agree (Taint.ofRegs [.x27])) (prepareCode sha3 sb ss a b k) := by
   cases sha3
   · by_cases hs : ss<4096
     · -- The call of the paired Keccak by its summary (`X2Sums.erased`).
-      obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x28])
+      obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x27])
           (Code.eraseOff (prepareCode false 0 0 0 0 1)) hc).isSome = true := by
         taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erased]
-      exact vct_eraseOff_eq [.x28]
+      exact vct_eraseOff_eq [.x27]
         (by simp only [prepareCode,Impl.MlKem.AArch64.Paired.init,Impl.MlKem.AArch64.ptrTo,ite_eq_left hs]; rfl) h
     · -- The call of the paired Keccak by its summary (`X2Sums.erased`).
-      obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x28])
+      obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x27])
           (Code.eraseOff (prepareCode false 0 4096 0 0 1)) hc).isSome = true := by
         taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erased]
-      exact vct_eraseOff_eq [.x28]
+      exact vct_eraseOff_eq [.x27]
         (by simp only [prepareCode,Impl.MlKem.AArch64.Paired.init,Impl.MlKem.AArch64.ptrTo,ite_eq_right hs]; rfl) h
   · by_cases hs : ss<4096
-    · apply ct_eraseOff_eq [.x28]
+    · apply ct_eraseOff_eq [.x27]
         (d:=Code.eraseOff (prepareCode true 0 0 0 0 1))
         (by simp only [prepareCode,Impl.MlKem.AArch64.Paired.init,Impl.MlKem.AArch64.ptrTo,ite_eq_left hs]; rfl)
       taint_decide
-    · apply ct_eraseOff_eq [.x28]
+    · apply ct_eraseOff_eq [.x27]
         (d:=Code.eraseOff (prepareCode true 0 4096 0 0 1))
         (by simp only [prepareCode,Impl.MlKem.AArch64.Paired.init,Impl.MlKem.AArch64.ptrTo,ite_eq_right hs]; rfl)
       taint_decide
 theorem begin_relCT {w16 : Bool} {s u : State} {p seed outA outB table : Addr} {sb ss a b k oa ob : Nat}
     (hss : ss<65536) (hsb : sb+32≤32768) (h8 : sb%8=0) (hoa : oa<65536) (hob : ob<65536)
     (ps : BeginInput sb ss oa ob p seed outA outB table s) (pu : BeginInput sb ss oa ob p seed outA outB table u)
-    (sp : s.sp=u.sp) (base : s.gpr .x28=u.gpr .x28)
+    (sp : s.sp=u.sp) (base : s.gpr .x27=u.gpr .x27)
     (seedA : seedState s.mem seed a k=seedState u.mem seed a k)
     (seedB : seedState s.mem seed b k=seedState u.mem seed b k) :
     RelCT isa (fun t v=>t=s ∧ v=u) (beginCode sha3 sb ss a b k oa ob w16)

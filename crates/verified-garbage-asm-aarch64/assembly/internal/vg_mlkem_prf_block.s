@@ -6,54 +6,54 @@
 
 vg_mlkem_prf_block:
 	ldr x9, [x1, #0]
-	str x9, [x28, #0]
+	str x9, [x27, #0]
 	ldr x9, [x1, #8]
-	str x9, [x28, #8]
+	str x9, [x27, #8]
 	ldr x9, [x1, #16]
-	str x9, [x28, #16]
+	str x9, [x27, #16]
 	ldr x9, [x1, #24]
-	str x9, [x28, #24]
+	str x9, [x27, #24]
 	add x9, x2, #0
-	str x9, [x28, #32]
+	str x9, [x27, #32]
 	movz x9, #0, lsl #0
-	str x9, [x28, #40]
+	str x9, [x27, #40]
 	movz x9, #0, lsl #0
-	str x9, [x28, #48]
+	str x9, [x27, #48]
 	movz x9, #0, lsl #0
-	str x9, [x28, #56]
+	str x9, [x27, #56]
 	movz x9, #0, lsl #0
-	str x9, [x28, #64]
+	str x9, [x27, #64]
 	movz x9, #0, lsl #0
-	str x9, [x28, #72]
+	str x9, [x27, #72]
 	movz x9, #0, lsl #0
-	str x9, [x28, #80]
+	str x9, [x27, #80]
 	movz x9, #0, lsl #0
-	str x9, [x28, #88]
+	str x9, [x27, #88]
 	movz x9, #0, lsl #0
-	str x9, [x28, #96]
+	str x9, [x27, #96]
 	movz x9, #0, lsl #0
-	str x9, [x28, #104]
+	str x9, [x27, #104]
 	movz x9, #0, lsl #0
-	str x9, [x28, #112]
+	str x9, [x27, #112]
 	movz x9, #0, lsl #0
-	str x9, [x28, #120]
+	str x9, [x27, #120]
 	movz x9, #32768, lsl #48
-	str x9, [x28, #128]
+	str x9, [x27, #128]
 	movz x9, #0, lsl #0
-	str x9, [x28, #136]
+	str x9, [x27, #136]
 	movz x9, #0, lsl #0
-	str x9, [x28, #144]
+	str x9, [x27, #144]
 	movz x9, #0, lsl #0
-	str x9, [x28, #152]
+	str x9, [x27, #152]
 	movz x9, #0, lsl #0
-	str x9, [x28, #160]
+	str x9, [x27, #160]
 	movz x9, #0, lsl #0
-	str x9, [x28, #168]
+	str x9, [x27, #168]
 	movz x9, #0, lsl #0
-	str x9, [x28, #176]
+	str x9, [x27, #176]
 	movz x9, #0, lsl #0
-	str x9, [x28, #184]
+	str x9, [x27, #184]
 	movz x9, #0, lsl #0
-	str x9, [x28, #192]
+	str x9, [x27, #192]
 	ret
 	.p2align 6
