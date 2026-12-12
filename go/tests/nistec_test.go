@@ -21,7 +21,7 @@ import (
 	"github.com/pyca/verified-garbage/go/internal/generated/nistec"
 )
 
-// The tests run each function's dispatcher, and so, choosing each
+// The tests run each NIST curve function's dispatcher, and so, choosing each
 // (allImplementations), every implementation this CPU has, on
 // published vectors: SP 800-56A's ECC CDH primitive test
 // (vectors/nist-cavp/ecc-cdh/) and Wycheproof's, from the checkout that
@@ -154,36 +154,50 @@ func cdhVectors(t testing.TB, name string, size int) []cdhVector {
 	return vs
 }
 
+// implementations is the implementations the generated package pkg
+// registers.
+func implementations(pkg string) []deps.Implementation {
+	var is []deps.Implementation
+	for _, i := range deps.Implementations {
+		if i.Package == pkg {
+			is = append(is, i)
+		}
+	}
+	return is
+}
+
 // forEachImplementation calls run once for each implementation the generated
-// code registers (IFMA, AVX2, …), with every dispatcher running its
-// implementation of that name, or its base if it has none, and chosen whether
-// the CPU can run it; and then once, as "Base", with every dispatcher running
-// its base: as Go's cryptotest.TestAllImplementations does. It leaves each
-// dispatcher running its best implementation again.
-func forEachImplementation(run func(name string, chosen bool)) {
+// package pkg registers (IFMA, AVX2, …), with every dispatcher of pkg running
+// its implementation of that name, or its base if it has none, and chosen
+// whether the CPU can run it; and then once, as "Base", with every dispatcher
+// of pkg running its base: as Go's cryptotest.TestAllImplementations does. It
+// leaves each dispatcher running its best implementation again.
+func forEachImplementation(pkg string, run func(name string, chosen bool)) {
+	is := implementations(pkg)
 	defer func() {
-		for _, i := range deps.Implementations {
+		for _, i := range is {
 			*i.Toggle = i.Available
 		}
 	}()
-	for _, chosen := range deps.Implementations {
+	for _, chosen := range is {
 		if chosen.Available {
-			for _, i := range deps.Implementations {
+			for _, i := range is {
 				*i.Toggle = i.Name == chosen.Name
 			}
 		}
 		run(chosen.Name, chosen.Available)
 	}
-	for _, i := range deps.Implementations {
+	for _, i := range is {
 		*i.Toggle = false
 	}
 	run("Base", true)
 }
 
-// allImplementations runs f as a subtest for each implementation
-// (forEachImplementation), skipping one this CPU cannot run.
-func allImplementations(t *testing.T, f func(*testing.T)) {
-	forEachImplementation(func(name string, chosen bool) {
+// allImplementations runs f as a subtest for each implementation of the
+// generated package pkg (forEachImplementation), skipping one this CPU cannot
+// run.
+func allImplementations(t *testing.T, pkg string, f func(*testing.T)) {
+	forEachImplementation(pkg, func(name string, chosen bool) {
 		t.Run(name, func(t *testing.T) {
 			if !chosen {
 				t.Skip("implementation not supported")
@@ -195,7 +209,7 @@ func allImplementations(t *testing.T, f func(*testing.T)) {
 
 // TestCDH checks every implementation on the CDH vectors: each private key's
 // public key, and its shared secret with the peer's (and its own) public key.
-func TestCDH(t *testing.T) { allImplementations(t, testCDH) }
+func TestCDH(t *testing.T) { allImplementations(t, "nistec", testCDH) }
 
 func testCDH(t *testing.T) {
 	for _, c := range curves() {
@@ -217,7 +231,7 @@ func testCDH(t *testing.T) {
 
 // TestInvalidScalar checks that every implementation refuses a private key of
 // 0 or of every bit set (above the group's order), and leaves its output 0.
-func TestInvalidScalar(t *testing.T) { allImplementations(t, testInvalidScalar) }
+func TestInvalidScalar(t *testing.T) { allImplementations(t, "nistec", testInvalidScalar) }
 
 func testInvalidScalar(t *testing.T) {
 	for _, c := range curves() {
@@ -271,7 +285,7 @@ func (h *hexBytes) UnmarshalJSON(b []byte) error {
 // as SEC 1 octet strings: a valid vector gives its shared secret; an invalid
 // or acceptable one (a compressed point, which cannot be passed) is refused,
 // its output left 0, or cannot be passed.
-func TestWycheproofECDH(t *testing.T) { allImplementations(t, testWycheproofECDH) }
+func TestWycheproofECDH(t *testing.T) { allImplementations(t, "nistec", testWycheproofECDH) }
 
 func testWycheproofECDH(t *testing.T) {
 	for _, c := range curves() {
@@ -329,7 +343,7 @@ func testWycheproofECDH(t *testing.T) {
 // Wycheproof's signatures as r ‖ s, of the message's hash: a valid vector
 // verifies; an invalid or acceptable one is refused, or, if its signature is
 // not of the curve's length, cannot be passed.
-func TestWycheproofECDSA(t *testing.T) { allImplementations(t, testWycheproofECDSA) }
+func TestWycheproofECDSA(t *testing.T) { allImplementations(t, "nistec", testWycheproofECDSA) }
 
 func testWycheproofECDSA(t *testing.T) {
 	for _, tf := range []struct {
@@ -404,7 +418,7 @@ type run struct {
 	f    func() string
 }
 
-func runs(t testing.TB) []run {
+func nistecRuns(t testing.TB) []run {
 	var rs []run
 	for _, c := range curves() {
 		v := cdhVectors(t, c.name, c.size)[0]
@@ -432,9 +446,11 @@ func runs(t testing.TB) []run {
 // on arm64, which the code never names) and unwinds the stack, which stops
 // at the code's functions on arm64 (TOPFRAME); a profile written, and every
 // result right, is the test.
-func TestCPUProfile(t *testing.T) { allImplementations(t, testCPUProfile) }
+func TestCPUProfile(t *testing.T) {
+	allImplementations(t, "nistec", func(t *testing.T) { testCPUProfile(t, nistecRuns) })
+}
 
-func testCPUProfile(t *testing.T) {
+func testCPUProfile(t *testing.T, runs func(testing.TB) []run) {
 	n := 300
 	if testing.Short() {
 		n = 10
@@ -474,9 +490,11 @@ func testCPUProfile(t *testing.T) {
 
 // TestConcurrentGC runs every implementation on many goroutines while others
 // collect garbage, preempt and grow stacks, and checks each result.
-func TestConcurrentGC(t *testing.T) { allImplementations(t, testConcurrentGC) }
+func TestConcurrentGC(t *testing.T) {
+	allImplementations(t, "nistec", func(t *testing.T) { testConcurrentGC(t, nistecRuns) })
+}
 
-func testConcurrentGC(t *testing.T) {
+func testConcurrentGC(t *testing.T, runs func(testing.TB) []run) {
 	n := 50
 	if testing.Short() {
 		n = 5
@@ -560,9 +578,11 @@ func atDepth(r run, depth int, pad byte) string {
 
 // TestStackDepth runs every implementation at many depths of a new
 // goroutine's stack, each on its own goroutine so that its stack starts small.
-func TestStackDepth(t *testing.T) { allImplementations(t, testStackDepth) }
+func TestStackDepth(t *testing.T) {
+	allImplementations(t, "nistec", func(t *testing.T) { testStackDepth(t, nistecRuns) })
+}
 
-func testStackDepth(t *testing.T) {
+func testStackDepth(t *testing.T, runs func(testing.TB) []run) {
 	maxDepth := 300
 	if testing.Short() {
 		maxDepth = 40
