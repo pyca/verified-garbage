@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.Arm.Wrap
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.Arm.Encode
 public import VerifiedGarbage.Impl.Bignum.Arm.CompareBytes
+public import VerifiedGarbage.Impl.ICall.Arm
 
 /-!
 # RSASSA-PKCS1-v1_5 verification with a precomputed public key on ARMv7
@@ -13,7 +14,10 @@ pre_len)`, the last nine on the stack. RFC 8017 §8.2.2, as on AArch64
 (`Impl/RsaPkcs1Sig/AArch64/Precomputed.lean`):
 
 1. if `sig_len` is not `n_len`, it returns 0 (a branch on public lengths);
-2. `vg_rsa_public_precomputed_checked` (`pd`, by its name `pdName`), given
+2. `vg_rsa_public_precomputed_checked` (`pd`, by its name `pdName`, called
+   by its address, which the caller leaves in `r10` and the push saves at
+   `oPd`: `Impl.Arm.callSlot`, so that the body is the same code for every
+   `pd`, `bodyName`, which `Fn` wraps per `pd`), given
    `pre` in place of the modulus, writes `EM₁ = s^e mod n` or zeros to the
    frame, and its status is kept in the frame's word at `oSt`;
 3. `encode` writes the encoding of `digest` to `EM₂`, and whether it
@@ -48,6 +52,12 @@ def oSt : Nat := 24
 def oOk : Nat := 28
 def oEM1 : Nat := 32
 def oEM2 : Nat := 1056
+
+/-- The saved `r10`, `pd`'s address, from the inner frame's base. -/
+def oPd : Nat := frameBytes + 40
+
+/-- The body's name, the same for every `pd`. -/
+def bodyName : String := "vg_rsa_pkcs1_verify_precomputed_body"
 
 /-- Argument `j` (from 0). -/
 def arg (j : Nat) : Nat := argOff frameBytes j
@@ -90,7 +100,7 @@ def result : List Instr :=
 
 /-- Once the lengths are equal. -/
 def rest (pdName : String) (pd : Prog isa) : Prog isa :=
-  .seq (.block callArgs) (.seq (.call pdName pd) (.seq (.block encArgs) (.seq encode
+  .seq (.block callArgs) (.seq (Impl.Arm.callSlot pdName oPd pd) (.seq (.block encArgs) (.seq encode
     (.seq (.block cmpArgs) (.seq Bignum.Arm.compareBytes (.block result))))))
 
 /-- The inner frame's body. -/

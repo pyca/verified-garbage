@@ -6,9 +6,9 @@ public import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
 public import VerifiedGarbage.Proof.Rsa.Arm.ScrubCode
 public import VerifiedGarbage.Proof.Rsa.Arm.PublicOfCrt
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.VfVerified
+public import VerifiedGarbage.Proof.Rsa.Arm.ScrubSlot
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.RcVerified
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.SgPrecomputed
-public import VerifiedGarbage.Proof.Rsa.Arm.ScrubTwo
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.ForallLength
 
@@ -28,9 +28,12 @@ its own code (`CrtImpl.pdOk`), with the code around the call by
 signature, as on x86 and PPC64LE (`Proof/RsaPkcs1Sig/X86/Scrub.lean`,
 `Proof/RsaPkcs1Sig/PPC64LE/Scrub.lean`).
 
-Signing's 4664 bytes of stack are zeroed in two frames
-(`Proof.Rsa.Arm.ScrubTwo.verifiedScrubbedAll2`): its frames' bytes, and the
-private operation's (`privCodeP_ok`).
+Each is a wrapper around a body shared by every implementation, which calls
+the operation by its address (`CodeOkT.sigWrap`, `CodeOkT.callSlot`), so its
+contract makes that address public (`Arm.Scrub.verifiedScrubbedAllFns`).
+Signing's 4752 bytes of stack are zeroed in two frames
+(`Proof.Rsa.Arm.Scrub.verifiedScrubbedAll2Fns`): the wrapper's and the body's
+frames' bytes, and the private operation's (`privCodeP_ok`).
 -/
 
 @[expose] public section
@@ -41,16 +44,16 @@ open VG.Arm VG.Arm.Scrub VG.Proof.Rsa.Arm.Scrub
 
 /-! ## Postconditions -/
 
-theorem verifyPrecomputedOut (stack : Nat) :
-    PostOut (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi stack)
+theorem verifyPrecomputedOut (n : String) (stack : Nat) :
+    PostOut (Spec.RsaPkcs1Sig.verifyPrecomputedContract (abi.withFns [n]) stack)
       (Spec.RsaPkcs1Sig.verifyPrecomputedSig.retBits 32) :=
-  postOut_of_local (leak := some _) ScrubAbi.plain fun
+  postOut_of_local (leak := some _) (ScrubAbi.plain.withFns [n]) fun
     | [_, _, _, _, _, _, _, _, _, _, _, _, _], _, _, _, _, _, _, h => h
 
-theorem recoverPrecomputedOut (stack : Nat) :
-    PostOut (Spec.RsaPkcs1Sig.recoverPrecomputedContract abi stack)
+theorem recoverPrecomputedOut (n : String) (stack : Nat) :
+    PostOut (Spec.RsaPkcs1Sig.recoverPrecomputedContract (abi.withFns [n]) stack)
       (Spec.RsaPkcs1Sig.recoverPrecomputedSig.retBits 32) :=
-  postOut_of_local (leak := some _) ScrubAbi.plain fun
+  postOut_of_local (leak := some _) (ScrubAbi.plain.withFns [n]) fun
     | [out, outLen, _, _, _, _, _, _, _, _, _, _, _], m, m₁, m₂, r, _, hb, h => by
       simp only [Spec.RsaPkcs1Sig.recoverPrecomputedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -59,10 +62,10 @@ theorem recoverPrecomputedOut (stack : Nat) :
       dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
       exact fun hP H hH => written_of (bytesAt_of hb.1 (toNat_sw_le abi ScrubAbi.plain outLen)) (h hP H hH)
 
-theorem signPrecomputedOut (stack : Nat) :
-    PostOut (Spec.RsaPkcs1Sig.signPrecomputedContract abi stack)
+theorem signPrecomputedOut (n : String) (stack : Nat) :
+    PostOut (Spec.RsaPkcs1Sig.signPrecomputedContract (abi.withFns [n]) stack)
       (Spec.RsaPkcs1Sig.signPrecomputedSig.retBits 32) :=
-  postOut_of_local_pre (leak := some _) ScrubAbi.plain fun vs m m₁ m₂ r hl => by
+  postOut_of_local_pre (leak := some _) (ScrubAbi.plain.withFns [n]) fun vs m m₁ m₂ r hl => by
       revert vs; refine forall_length (n := 23) ?_
       intro out outLen _ nLen _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hp hb h
       simp only [Spec.RsaPkcs1Sig.signPrecomputedSig, Spec.RsaPkcs1Sig.signSig, List.cons_append,
@@ -73,40 +76,43 @@ theorem signPrecomputedOut (stack : Nat) :
       change @Curry.apply (Mem → Mem → BitVec _ → Prop)
         [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ m₂ r
       dsimp only [Curry.apply, ArgWord.ofRaw] at hp h ⊢
-      have e' := bytesAt_of (n := (nLen.setWidth abi.ptrBits).toNat) hb.1
-        (by rw [← hp.2.1]; exact toNat_sw_le abi ScrubAbi.plain outLen)
+      have e' := bytesAt_of (n := (nLen.setWidth (abi.withFns [n]).ptrBits).toNat) hb.1
+        (Nat.le_trans (Nat.le_of_eq hp.2.1.symm) (toNat_sw_le (abi.withFns [n]) (ScrubAbi.plain.withFns [n]) outLen))
       revert h
       generalize Spec.RsaPkcs1Sig.signId _ _ _ _ _ _ _ _ _ = o
       cases o <;> simp only [Spec.Rsa.writtenOutcome, e'] <;> exact id
 
 /-! ## What the cleanup needs of the code -/
 
-/-- Signing's code, over the private operation `priv`. -/
-theorem sign_ok {privN : String} {priv : Prog isa} (h : CodeOk priv 3488) :
-    CodeOk (Impl.RsaPkcs1Sig.Arm.Sign.code true privN priv) 4664 := by
-  refine wrap_codeOk (n := 3488) (F := 1120) (CodeOk.seq ?_ (CodeOk.seq ?_ (CodeOk.seq ?_ (CodeOk.ite ?_
-    (CodeOk.seq ?_ (CodeOk.seq (CodeOk.call h) ?_))))))
-  all_goals lit_decide
+/-- Signing's body, over the private operation `priv`, which it calls by its
+address. -/
+theorem sign_okT {privN : String} {priv : Prog isa} (h : CodeOk priv 3488) :
+    CodeOkT (Impl.RsaPkcs1Sig.Arm.Sign.code true privN priv) 4664 [privN] := by
+  refine wrap_codeOkT (n := 3488) (F := 1120) (CodeOkT.seq ?_ (CodeOkT.seq ?_ (CodeOkT.seq ?_ (CodeOkT.ite ?_
+    (CodeOkT.seq ?_ (CodeOkT.seq (CodeOkT.callSlot h (List.mem_singleton_self _)) ?_))))))
+  all_goals exact CodeOkT.ofOk (by lit_decide)
 
 theorem frameOk_4080 : FrameOk 4080 := by decide
 
-theorem frameOk_584 : FrameOk 584 := by decide
+theorem frameOk_672 : FrameOk 672 := by decide
 
-/-- Verification's code, over the public operation `pd`. -/
-theorem verify_ok {pdName : String} {pd : Prog isa} (h : CodeOk pd 104) :
-    CodeOk (Impl.RsaPkcs1Sig.Arm.Precomputed.code pdName pd) 2240 := by
-  refine wrap_codeOk (n := 104) (F := 2080) (CodeOk.seq ?_ (CodeOk.seq ?_ (CodeOk.ite ?_
-    (CodeOk.seq ?_ (CodeOk.seq (CodeOk.call h) ?_)))))
-  all_goals lit_decide
+/-- Verification's body, over the public operation `pd`, which it calls by
+its address. -/
+theorem verify_okT {pdName : String} {pd : Prog isa} (h : CodeOk pd 104) :
+    CodeOkT (Impl.RsaPkcs1Sig.Arm.Precomputed.code pdName pd) 2240 [pdName] := by
+  refine wrap_codeOkT (n := 104) (F := 2080) (CodeOkT.seq ?_ (CodeOkT.seq ?_ (CodeOkT.ite ?_
+    (CodeOkT.seq ?_ (CodeOkT.seq (CodeOkT.callSlot h (List.mem_singleton_self _)) ?_)))))
+  all_goals exact CodeOkT.ofOk (by lit_decide)
 
-/-- Recovery's code, over the public operation `pd`. -/
-theorem recover_ok {pdName : String} {pd : Prog isa} (h : CodeOk pd 104) :
-    CodeOk (Impl.RsaPkcs1Sig.Arm.RecoverPrecomputed.code pdName pd) 2240 := by
-  refine wrap_codeOk (n := 104) (F := 2080) (CodeOk.seq ?_ (CodeOk.seq ?_ (CodeOk.ite ?_
-    (CodeOk.seq ?_ (CodeOk.seq (CodeOk.call h) ?_)))))
-  all_goals lit_decide
+theorem frameOk_2288 : FrameOk 2288 := by decide
 
-theorem frameOk_2240 : FrameOk 2240 := by decide
+/-- Recovery's body, over the public operation `pd`, which it calls by its
+address. -/
+theorem recover_okT {pdName : String} {pd : Prog isa} (h : CodeOk pd 104) :
+    CodeOkT (Impl.RsaPkcs1Sig.Arm.RecoverPrecomputed.code pdName pd) 2240 [pdName] := by
+  refine wrap_codeOkT (n := 104) (F := 2080) (CodeOkT.seq ?_ (CodeOkT.seq ?_ (CodeOkT.ite ?_
+    (CodeOkT.seq ?_ (CodeOkT.seq (CodeOkT.callSlot h (List.mem_singleton_self _)) ?_)))))
+  all_goals exact CodeOkT.ofOk (by lit_decide)
 
 end VG.Proof.RsaPkcs1Sig.Arm.Scrub
 
@@ -118,30 +124,37 @@ open VG VG.Arm VG.Arm.Scrub VG.Proof.RsaPkcs1Sig.Arm.Scrub
 theorem verifyPrecomputed (v : Proof.Rsa.Arm.CrtImpl) :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Sig.Arm.Fn.verifyPrecomputed (Proof.Rsa.Arm.pdOfCrt v).name (Proof.Rsa.Arm.pdOfCrt v).code)
-      (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi 2240) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaPkcs1Sig.verifyPrecomputedApi)
-    { code := Impl.RsaPkcs1Sig.Arm.Precomputed.code (Proof.Rsa.Arm.pdOfCrt v).name (Proof.Rsa.Arm.pdOfCrt v).code
-      verified := Proof.RsaPkcs1Sig.Arm.Vf.code_verified (Proof.Rsa.Arm.pdOfCrt v) }
-    (verifyPrecomputedOut _) (scrubSideF_of (verify_ok v.pdOk) frameOk_2240 _)
+      (Spec.RsaPkcs1Sig.verifyPrecomputedContract (abi.withFns [(Proof.Rsa.Arm.pdOfCrt v).name]) 2288) 32 :=
+  verifiedScrubbedAllFns (A := abi) (ts := []) (fns := [(Proof.Rsa.Arm.pdOfCrt v).name])
+    (sig := Spec.RsaPkcs1Sig.verifyPrecomputedSig) ScrubAbi.plain
+    (Proof.RsaPkcs1Sig.Arm.Vf.wrapped_verified (Proof.Rsa.Arm.pdOfCrt v) (verify_okT v.pdOk).1)
+    (verifyPrecomputedOut _ _) (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap (k := 9) (verify_okT v.pdOk)).1 frameOk_2288
+    (Proof.Rsa.Arm.Scrub.fnsCall_of (ts := []) (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap (verify_okT v.pdOk))) rfl
 
 /-- `vg_rsa_pkcs1_recover_precomputed`, calling `v`'s public operation. -/
 theorem recoverPrecomputed (v : Proof.Rsa.Arm.CrtImpl) :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Sig.Arm.Fn.recoverPrecomputed (Proof.Rsa.Arm.pdOfCrt v).name (Proof.Rsa.Arm.pdOfCrt v).code)
-      (Spec.RsaPkcs1Sig.recoverPrecomputedContract abi 2240) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaPkcs1Sig.recoverPrecomputedApi)
-    { code := Impl.RsaPkcs1Sig.Arm.RecoverPrecomputed.code (Proof.Rsa.Arm.pdOfCrt v).name (Proof.Rsa.Arm.pdOfCrt v).code
-      verified := Proof.RsaPkcs1Sig.Arm.Rc.code_verified (Proof.Rsa.Arm.pdOfCrt v) }
-    (recoverPrecomputedOut _) (scrubSideF_of (recover_ok v.pdOk) frameOk_2240 _)
+      (Spec.RsaPkcs1Sig.recoverPrecomputedContract (abi.withFns [(Proof.Rsa.Arm.pdOfCrt v).name]) 2288) 32 :=
+  verifiedScrubbedAllFns (A := abi) (ts := []) (fns := [(Proof.Rsa.Arm.pdOfCrt v).name])
+    (sig := Spec.RsaPkcs1Sig.recoverPrecomputedSig) ScrubAbi.plain
+    (Proof.RsaPkcs1Sig.Arm.Rc.wrapped_verified (Proof.Rsa.Arm.pdOfCrt v) (recover_okT v.pdOk).1)
+    (recoverPrecomputedOut _ _) (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap (k := 9) (recover_okT v.pdOk)).1 frameOk_2288
+    (Proof.Rsa.Arm.Scrub.fnsCall_of (ts := []) (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap (recover_okT v.pdOk))) rfl
 
 /-- `vg_rsa_pkcs1_sign_precomputed`, calling `vg_rsa_private_checked_precomputed`
 over `v`. -/
 theorem signPrecomputed (v : Proof.Rsa.Arm.CrtImpl) :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Sig.Arm.Fn.signPrecomputed (Proof.Rsa.Arm.privNameP v) (Proof.Rsa.Arm.privCodeP v))
-      (Spec.RsaPkcs1Sig.signPrecomputedContract abi 4664) 32 :=
-  Proof.Rsa.Arm.ScrubTwo.verifiedScrubbedAll2 (a := 4080) (b := 584)
-    (Proof.RsaPkcs1Sig.Arm.Sg.signPrecomputed_verified v) (sign_ok (Proof.Rsa.Arm.Scrub.privCodeP_ok v))
-    frameOk_4080 frameOk_584 rfl (signPrecomputedOut _)
+      (Spec.RsaPkcs1Sig.signPrecomputedContract (abi.withFns [Proof.Rsa.Arm.privNameP v]) (4080 + 672)) 32 :=
+  Proof.Rsa.Arm.Scrub.verifiedScrubbedAll2Fns (A := abi) (ts := []) (fns := [Proof.Rsa.Arm.privNameP v])
+    (sig := Spec.RsaPkcs1Sig.signPrecomputedSig) ScrubAbi.plain
+    (Proof.RsaPkcs1Sig.Arm.Sg.wrapped_verified v (sign_okT (Proof.Rsa.Arm.Scrub.privCodeP_ok v)).1)
+    (signPrecomputedOut _ _)
+    (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap (k := 19) (sign_okT (Proof.Rsa.Arm.Scrub.privCodeP_ok v))).1
+    frameOk_4080 frameOk_672
+    (Proof.Rsa.Arm.Scrub.fnsCall_of (ts := []) (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap
+      (sign_okT (Proof.Rsa.Arm.Scrub.privCodeP_ok v)))) rfl
 
 end VG.Proof.RsaPkcs1Sig.Arm.Fn

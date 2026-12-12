@@ -37226,6 +37226,18 @@ pub(crate) mod vg_rsa_pkcs1_encrypt_precomputed;
 pub(crate) mod vg_rsa_pkcs1_encrypt_precomputed_umaal;
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_pkcs1_recover_precomputed_body.rs"]
+pub(crate) mod vg_rsa_pkcs1_recover_precomputed_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_pkcs1_sign_precomputed_body.rs"]
+pub(crate) mod vg_rsa_pkcs1_sign_precomputed_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_pkcs1_verify_precomputed_body.rs"]
+pub(crate) mod vg_rsa_pkcs1_verify_precomputed_body;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_prime_search.rs"]
 pub(crate) mod vg_rsa_prime_search;
 

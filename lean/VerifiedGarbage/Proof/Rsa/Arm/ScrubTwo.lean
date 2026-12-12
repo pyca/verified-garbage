@@ -187,24 +187,23 @@ theorem scrubAll2_run {rb a b : Nat} (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) (ha 
   · rw [hm]; exact vf x fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hx
 
 /-- `scrubAll2 rb a b c` meets the contract of `c`, whose frames use at most
-the `a + b` bytes the contract reserves and which makes no indirect call, and
-whose postcondition reads the memory on return only within the buffers, and
+the `a + b` bytes the contract reserves and whose indirect calls are of
+functions whose addresses are public, and whose postcondition reads the memory on return only within the buffers, and
 returns without secret residue: `Arm.Scrub.Verified.scrubAllS`, with the stack
 wiped in two frames. -/
-theorem Verified.scrubAll2 {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
+theorem Verified.scrubAll2S {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
     {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
     {post : sig.Post A.ptrBits} {wa : Bool} {a b : Nat}
     {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {c : Prog isa}
     (hv : Verified target c (sig.contract A pre post wa (a + b) leak)) (hd : armStack c ≤ a + b)
-    (hni : noIcall c = true) (ha : FrameOk a) (hb : FrameOk b) {rb : Nat} (e : rb = sig.retBits A.ptrBits)
+    (hsy : ∀ s₁ s₂, (sig.contract A pre post wa (a + b) leak).pub s₁ s₂ →
+      ∀ n ∈ inames c, isa.fnAddr s₁ n = isa.fnAddr s₂ n)
+    (ha : FrameOk a) (hb : FrameOk b) {rb : Nat} (e : rb = sig.retBits A.ptrBits)
     (hpost : PostOut (sig.contract A pre post wa (a + b) leak) rb) :
     Verified target (Impl.Rsa.Arm.WipeTwo.scrubAll2 rb a b c) (sig.contract A pre post wa (a + b) leak) ∧
       NoResidue (Impl.Rsa.Arm.WipeTwo.scrubAll2 rb a b c) (sig.contract A pre post wa (a + b) leak) rb := by
   have hrb : rb = 0 ∨ rb = 32 ∨ rb = 64 := by rw [e, hA.ptrBits]; exact retBits_cases sig
   have h0 : a + b ≠ 0 := by have := ha.1; omega
-  have hsy : ∀ s₁ s₂, (sig.contract A pre post wa (a + b) leak).pub s₁ s₂ →
-      ∀ n ∈ inames c, isa.fnAddr s₁ n = isa.fnAddr s₂ n :=
-    fun _ _ _ n hn => absurd hn (by rw [inames_of_noIcall hni]; exact List.not_mem_nil)
   -- Every run is `c`'s run, then the wipe and the tail.
   have run : ∀ {s u : State} {T : List Leak}, (sig.contract A pre post wa (a + b) leak).pre s →
       Exec isa (Impl.Rsa.Arm.WipeTwo.scrubAll2 rb a b c) s T u → ∃ t w, Exec isa c s t w ∧
@@ -304,7 +303,8 @@ theorem verifiedScrubbedAll2 {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (M
     (ha : FrameOk a) (hb : FrameOk b) {rb : Nat} (e : rb = sig.retBits abi.ptrBits)
     (hpost : PostOut (sig.contract abi pre post wa (a + b) leak) rb) :
     VerifiedScrubbed target (scrubAll2 rb a b c) (sig.contract abi pre post wa (a + b) leak) rb :=
-  have h := Verified.scrubAll2 ScrubAbi.plain hv hok.1 hok.2 ha hb e hpost
+  have h := Verified.scrubAll2S ScrubAbi.plain hv hok.1
+    (fun _ _ _ n hn => absurd hn (by rw [inames_of_noIcall hok.2]; exact List.not_mem_nil)) ha hb e hpost
   ⟨h.1, h.2, fun ty _ h => by cases ty <;> cases h⟩
 
 end VG.Proof.Rsa.Arm.ScrubTwo

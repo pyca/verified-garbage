@@ -8,6 +8,12 @@ public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Callees
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.VfBase
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Mem
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.VPSlot
+import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Slot
+public import VerifiedGarbage.Proof.Framework.Arm.ViaReg
+public import VerifiedGarbage.Proof.Framework.Arm.SigWrap
+public import VerifiedGarbage.Proof.Framework.Arm.ViaSlot
+import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
 
 /-! ### `RsaPkcs1Sig.Arm.VfBody`, which only this module used -/
 
@@ -77,13 +83,28 @@ theorem result_vp : VP (C6 P) (.block result) (Fin P) :=
   VP.stk (code := [_, _, _, _, _, _, _, _, _, _]) (by decide) (by decide)
     (fun _ _ _ _ h₁ h₂ => S_sp h₁.1.1 h₂.1.1) fun _ _ h => result_wp h
 
-theorem rest_vp (c : PdImpl) :
-    VP (fun σ s => H2 P σ s ∧ isa.eval .ne s = some false) (rest c.name c.code) (Fin P) :=
-  callArgs_vp.seq ((call_vp c).seq (encArgs_vp.seq (encode_vp.seq (cmpArgs_vp.seq (compare_vp.seq result_vp)))))
+/-- The start's slot of `r10`, in its push, holds `a`. -/
+abbrev KA (P : EP) (a : BitVec 32) (σ : State) : Prop := σ.mem.readW (P.lay.fr (P.lay.F + 40)) 32 = a
 
-theorem body_vp (c : PdImpl) : VP (S P) (body c.name c.code) (Fin P) :=
-  lenCheck_vp.seq (cmp_vp.seq (VP.ite (fun _ _ _ _ h₁ h₂ => by
-    rw [Proof.X25519.Arm.eval_ne, Proof.X25519.Arm.eval_ne, h₁.2, h₂.2]) ret0_vp (rest_vp c)))
+theorem slot_of {n : String} {a : BitVec 32} {σ s : State} (h : S P σ s) (hk : KA P a σ) (ha : s.syms n = a) :
+    s.load32 (VG.Proof.Arm.slotAddr oPd s) = some (s.syms n) := by
+  rw [ha, ← hk]; exact h.2.slot
+
+theorem rest_vp (c : PdImpl) (a : BitVec 32) :
+    VP (fun σ s => (H2 P σ s ∧ isa.eval .ne s = some false) ∧ KA P a σ ∧ s.syms c.name = a) (rest c.name c.code)
+      (fun σ s => Fin P σ s ∧ KA P a σ ∧ s.syms c.name = a) :=
+  (callArgs_vp.withK (KA P a) c.name a).seq ((VP.callSlot (by decide) ((call_vp c).withK (KA P a) c.name a)
+    (fun _ _ h => slot_of h.1.1.1 h.2.1 h.2.2)
+    (fun _ _ _ _ h₁ h₂ => ⟨S_sp h₁.1.1.1 h₂.1.1.1, h₁.2.2.trans h₂.2.2.symm⟩)).seq
+    ((encArgs_vp.seq (encode_vp.seq (cmpArgs_vp.seq (compare_vp.seq result_vp)))).withK (KA P a) c.name a))
+
+theorem body_vp (c : PdImpl) (a : BitVec 32) :
+    VP (fun σ s => S P σ s ∧ KA P a σ ∧ s.syms c.name = a) (body c.name c.code)
+      (fun σ s => Fin P σ s ∧ KA P a σ ∧ s.syms c.name = a) :=
+  (lenCheck_vp.withK (KA P a) c.name a).seq ((cmp_vp.withK (KA P a) c.name a).seq (VP.ite
+    (fun _ _ _ _ h₁ h₂ => by rw [Proof.X25519.Arm.eval_ne, Proof.X25519.Arm.eval_ne, h₁.1.2, h₂.1.2])
+    ((ret0_vp.withK (KA P a) c.name a).mono (fun _ _ ⟨⟨h, k, y⟩, e⟩ => ⟨⟨h, e⟩, k, y⟩) fun _ _ h => h)
+    ((rest_vp c a).mono (fun _ _ ⟨⟨h, k, y⟩, e⟩ => ⟨⟨h, e⟩, k, y⟩) fun _ _ h => h)))
 
 end VG.Proof.RsaPkcs1Sig.Arm.Vf
 
@@ -116,15 +137,26 @@ theorem spec_sp {s : State} (h : spec.pre s) : stackBytes ≤ s.sp.toNat := by
     argRegs, reduceClassify, Loc.val] at h
   exact h.1
 
-theorem code_ok (c : PdImpl) {s : State} (h : spec.pre s) :
-    WP isa (code c.name c.code) s fun t => abiPreserved s t ∧ spec.post s t := by
+/-- The body's contract: the shared one, with `pd`'s address in `r10`, and public. -/
+abbrev bodySpec (n : String) : Contract isa :=
+  Proof.Arm.Contract.reg n .r10 (Spec.RsaPkcs1Sig.verifyPrecomputedContract (abi.withFns [n]) stackBytes)
+
+theorem entered_ka {s : State} (hsp : 56 + frameBytes ≤ s.sp.toNat) :
+    KA (ep s) (s.gpr .r10) (entered frameBytes s) := by
+  show (entered frameBytes s).mem.readW ((ep s).lay.fr (frameBytes + 40)) 32 = _
+  rw [ep_lay]; exact entered_slot hsp
+
+theorem code_ok (c : PdImpl) {s : State} (h' : (bodySpec c.name).pre s) :
+    WP isa (code c.name c.code) s fun t => abiPreserved s t ∧ (bodySpec c.name).post s t := by
+  have h : spec.pre s := h'.1
   have hs := spec_sp h
   have hin := in_of_pre h
   have st := entered_state h
   have hsp : 56 + frameBytes ≤ s.sp.toNat := by simp only [stackBytes] at hs; omega_using [hs]
   refine WP.mono (wrap_ok (by decide) (by omega_using [hsp]) (W := (ep s).lay.W)
     (Q := fun r _ => Res (ep s) (entered frameBytes s) r) (fun r hr => ?_)
-    (WP.mono ((body_vp c).wp _ _ st) fun u hu => ⟨hu.1.2.frame, hu.2⟩)) fun t ⟨abi, res⟩ => ⟨abi, ?_⟩
+    (WP.mono ((body_vp c (s.syms c.name)).wp _ _ ⟨st, (entered_ka hsp).trans h'.2, rfl⟩)
+      fun u hu => ⟨hu.1.1.2.frame, hu.1.2⟩)) fun t ⟨abi, res⟩ => ⟨abi, (?_ : spec.post s t)⟩
   · rw [pushRegion_eq (F := frameBytes) (A := 36) (argv := (ep s).argv)
       (ro := [(ep s).N, (ep s).E, (ep s).DIG, (ep s).SIG, (ep s).PRE]) (rw := [(ep s).SCR]) hsp]
     exact hin.ok.push_apart r hr
@@ -165,8 +197,12 @@ theorem ep_eq {s₁ s₂ : State} (hp : spec.pub s₁ s₂) : ep s₁ = ep s₂ 
   rw [show State.addr (s₂.gpr .r2) = BitVec.setWidth 64 (s₂.gpr .r2) from rfl, he,
     show State.addr (stackArg s₂ 7) = BitVec.setWidth 64 (stackArg s₂ 7) from rfl, hw']
 
-theorem code_ct (c : PdImpl) : ConstantTime isa spec.pre spec.pub (code c.name c.code) := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂
+theorem code_ct (c : PdImpl) :
+    ConstantTime isa (bodySpec c.name).pre (bodySpec c.name).pub (code c.name c.code) := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁' h₂' hp' e₁ e₂
+  have h₁ : spec.pre s₁ := h₁'.1
+  have h₂ : spec.pre s₂ := h₂'.1
+  have hp : spec.pub s₁ s₂ := (Proof.Arm.SigWrap.pub_withFns hp'.1).1
   have hep := ep_eq hp
   have hsp : s₁.sp = s₂.sp := by
     sig_pub [Spec.RsaPkcs1Sig.verifyPrecomputedContract, Spec.RsaPkcs1Sig.verifyPrecomputedSig, abi,
@@ -176,9 +212,13 @@ theorem code_ct (c : PdImpl) : ConstantTime isa spec.pre spec.pub (code c.name c
     (fun a b h => by rw [h.1, h.2]; exact hsp)
     (fun a b h => by rw [h.1]; have := spec_sp h₁; simp only [stackBytes] at this; omega_using [this]) ?_
     s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
-  refine (body_vp (P := ep s₁) c).ct.mono ?_ fun _ _ _ => trivial
+  have hs₁ := spec_sp h₁
+  have hs₂ := spec_sp h₂
+  simp only [stackBytes] at hs₁ hs₂
+  refine (body_vp (P := ep s₁) c (s₁.syms c.name)).ct.mono ?_ fun _ _ _ => trivial
   rintro a b ⟨_, _, ⟨rfl, rfl⟩, rfl, rfl⟩
-  exact ⟨_, _, entered_state h₁, by rw [hep]; exact entered_state h₂⟩
+  exact ⟨_, _, ⟨entered_state h₁, (entered_ka (by omega_using [hs₁])).trans h₁'.2, rfl⟩, by
+    rw [hep]; exact ⟨entered_state h₂, (entered_ka (by omega_using [hs₂])).trans (h₂'.2.trans hp'.2.symm), hp'.2.symm⟩⟩
 
 /-- A state that meets the shared contract: a modulus of 64 bytes, `e` of one
 byte, an empty hash value and signature, and the stack arguments at
@@ -201,14 +241,98 @@ def satState : State where
   rd := [⟨0x2000, 64⟩, ⟨0x2100, 1⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x7000, 128⟩, ⟨0x8000, 36⟩]
   wr := [⟨0x4000, 8448⟩]
 
-theorem sat : ∃ s, spec.pre s := by
+theorem sat0 : ∃ s, (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi 2288).pre s := by
   sig_implies_sat [Spec.RsaPkcs1Sig.verifyPrecomputedContract, Spec.RsaPkcs1Sig.verifyPrecomputedSig, abi,
     argRegs, reduceClassify, Loc.val, State.addr]
     [satState, stackArg, stackArgAddr, Mem.readW, Mem.read, Spec.Rsa.lenValid, Spec.Rsa.scratchWords,
       Spec.Rsa.precomputedWords, Spec.Rsa.modulusWords] using satState
 
-/-- `vg_rsa_pkcs1_verify_precomputed`, calling `c`, meets the shared contract. -/
-theorem code_verified (c : PdImpl) : Verified target (code c.name c.code) spec :=
-  ⟨fun _ h => let ⟨t, s', he, hq⟩ := code_ok c h; ⟨t, s', he, hq.1, hq.2⟩, code_ct c, sat⟩
+theorem sat (n : String) :
+    ∃ s, (Spec.RsaPkcs1Sig.verifyPrecomputedContract (abi.withFns [n]) (stackBytes + (8 + Impl.Arm.wrapBytes 9))).pre s :=
+  let ⟨s, h⟩ := sat0; ⟨s, h⟩
+
+/-! ## The wrapper -/
+
+/-- The shared contract's precondition, postcondition and leakage. -/
+def vPre (pb : Nat) : Curry (Spec.RsaPkcs1Sig.verifyPrecomputedSig.words pb) (Mem → Prop) :=
+  fun _n nLen _e eLen _hash _digest _digestLen _sig _sigLen _scratch scratchLen _pre preLen _ =>
+    Spec.Rsa.lenValid nLen.toNat ∧ 1 ≤ eLen.toNat ∧ eLen.toNat ≤ nLen.toNat ∧
+      Spec.Rsa.publicScratchWords nLen.toNat ≤ scratchLen.toNat ∧
+      preLen.toNat = Spec.Rsa.precomputedWords nLen.toNat
+
+def vPost (pb : Nat) : Spec.RsaPkcs1Sig.verifyPrecomputedSig.Post pb :=
+  fun n nLen e eLen hash digest digestLen sig sigLen _scratch _scratchLen pre preLen m _m' r =>
+    Spec.Rsa.publicPrecompute (Spec.Rsa.bytesAt m n nLen.toNat) = some (Spec.Rsa.wordsAt m pre preLen.toNat) →
+      r = if Spec.RsaPkcs1Sig.verifyId (Spec.Rsa.bytesAt m n nLen.toNat) (Spec.Rsa.bytesAt m e eLen.toNat)
+        hash.toNat (Spec.Rsa.bytesAt m digest digestLen.toNat) (Spec.Rsa.bytesAt m sig sigLen.toNat) then 1 else 0
+
+def vLeak (pb : Nat) : Curry (Spec.RsaPkcs1Sig.verifyPrecomputedSig.words pb) (Mem → List Nat) :=
+  fun n nLen e eLen _hash digest digestLen sig sigLen _scratch _scratchLen pre preLen m =>
+    (Spec.Rsa.bytesAt m n nLen.toNat ++ Spec.Rsa.bytesAt m e eLen.toNat ++
+      Spec.Rsa.bytesAt m digest digestLen.toNat ++ Spec.Rsa.bytesAt m sig sigLen.toNat).map (·.toNat) ++
+      (Spec.Rsa.wordsAt m pre preLen.toNat).map (·.toNat)
+
+theorem contract_eq (n : String) (stack : Nat) :
+    Spec.RsaPkcs1Sig.verifyPrecomputedContract (abi.withFns [n]) stack =
+      Spec.RsaPkcs1Sig.verifyPrecomputedSig.contract (abi.withFns [n]) (vPre 32) (vPost 32) true stack
+        (some (vLeak 32)) := rfl
+
+/-- What the contract reads of memory, it reads in the buffers. -/
+theorem local_ok : Proof.Arm.SigWrap.SigLocal 32 Spec.RsaPkcs1Sig.verifyPrecomputedSig (vPre 32) (vPost 32)
+    (some (vLeak 32)) where
+  lists m m' vs := by
+    rw [Proof.Arm.SigWrap.lists_nil _ _ _ _ rfl, Proof.Arm.SigWrap.lists_nil _ _ _ _ rfl]
+  descs vs := Proof.Arm.SigWrap.descs_nil _ _ _ rfl
+  preIn
+    | [_, _, _, _, _, _, _, _, _, _, _, _, _], _, _, _, _, h => h
+  postIn
+    | [n, nL, e, eL, _, d, dL, g, gL, _, _, p, pL], m, m', _, _, _, ha, _, h => by
+      have hb := fun b hb => Proof.Arm.SigWrap.Agree.buf ha (b := b) hb
+      simp only [Spec.RsaPkcs1Sig.verifyPrecomputedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size] at hb
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ _ _ at h
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ _ _
+      dsimp only [Curry.apply, ArgWord.ofRaw, vPost] at h ⊢
+      simp only [agree_bytes hb.1, agree_bytes hb.2.1, agree_bytes hb.2.2.1, agree_bytes hb.2.2.2.1,
+        agree_words hb.2.2.2.2.2]
+      exact h
+  postOut
+    | [_, _, _, _, _, _, _, _, _, _, _, _, _], _, _, _, _, _, _, _, h => h
+  leak f hf
+    | [n, nL, e, eL, _, d, dL, g, gL, _, _, p, pL], m, m', _, ha, _ => by
+      cases hf
+      have hb := fun b hb => Proof.Arm.SigWrap.Agree.buf ha (b := b) hb
+      simp only [Spec.RsaPkcs1Sig.verifyPrecomputedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size] at hb
+      change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ = _
+      change _ = @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _
+      dsimp only [Curry.apply, ArgWord.ofRaw, vLeak]
+      simp only [agree_bytes hb.1, agree_bytes hb.2.1, agree_bytes hb.2.2.1, agree_bytes hb.2.2.2.1,
+        agree_words hb.2.2.2.2.2]
+
+theorem wrapOk (n : String) :
+    Proof.Arm.SigWrap.WrapOk (abi.withFns [n]) Spec.RsaPkcs1Sig.verifyPrecomputedSig n (vPre 32) (vPost 32)
+      (some (vLeak 32)) 9 stackBytes where
+  abi := Proof.Arm.SigWrap.WrapAbi.withFns (List.mem_singleton_self _) _
+  loc := local_ok
+  all := by
+    show (Proof.Arm.SigWrap.widthsOf 32 Spec.RsaPkcs1Sig.verifyPrecomputedSig).all (fun w => w = 32 ∨ w = 64) = true
+    decide
+  tk := by
+    show Proof.Arm.SigWrap.total (Proof.Arm.SigWrap.widthsOf 32 Spec.RsaPkcs1Sig.verifyPrecomputedSig) = 4 * 9
+    decide
+  k0 := by decide
+  kb := by decide
+  enc := by decide
+  st0 := by decide
+
+/-- `vg_rsa_pkcs1_verify_precomputed`, calling `c`: the body shared by every
+`c`, called with `c`'s address, meets the shared contract with `c`'s address
+public. -/
+theorem wrapped_verified (c : PdImpl) (hst : FrameStack.armStack (code c.name c.code) ≤ stackBytes) :
+    Verified target (Impl.Arm.sigWrap 9 c.name bodyName (code c.name c.code))
+      (Spec.RsaPkcs1Sig.verifyPrecomputedContract (abi.withFns [c.name]) (stackBytes + (8 + Impl.Arm.wrapBytes 9))) :=
+  Proof.Arm.SigWrap.sigWrap_verified (wrapOk c.name)
+    (fun _ h => let ⟨t, s', he, hq⟩ := code_ok c h; ⟨t, s', he, hq.1, hq.2⟩) (code_ct c) hst (sat c.name)
 
 end VG.Proof.RsaPkcs1Sig.Arm.Vf
