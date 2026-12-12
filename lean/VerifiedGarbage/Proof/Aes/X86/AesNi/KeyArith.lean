@@ -159,7 +159,7 @@ theorem length_bytesAt (m : Mem) (p : Addr) (n : Nat) : (bytesAt m p n).length =
 theorem expandKey_eq (m : Mem) (kp : Addr) {nk : Nat} (h0 : 0 < nk) :
     expandKey (bytesAt m kp (4 * nk)) =
       ((List.range (4 * (rounds nk + 1))).map fun i => wv (W m kp nk i)).flatten := by
-  rw [expandKey, length_bytesAt, show 4 * nk / 4 = nk by omega_using [], expandWords_eq m kp h0]
+  rw [expandKey]; dsimp only; rw [length_bytesAt, show 4 * nk / 4 = nk by omega_using [], expandWords_eq m kp h0]
 
 /-- Memory holding the words `f 0 … f (K − 1)` as little-endian doublewords. -/
 theorem bytesAt_eq (m : Mem) (p : Addr) (f : Nat → BitVec 32) :
