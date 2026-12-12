@@ -143,17 +143,48 @@ open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X
 def d6 : CombData := { w := 6, tbl := VG.Impl.P256.hcomb6.take 21, start := (0, 0), tsym := "VG_P256_COMB" }
 def top6 : String × List (Nat × Nat) := ("VG_P256_COMB_TOP", VG.Impl.P256.hcomb6.getD 21 [])
 
-def bodyOf (c0 : Cfg) : Prog isa :=
+section
+variable (K : TCombCfg)
+/-- The XYZZ comb of `TCombHJ`, its entries selected by `TComb`'s `select` (AVX2 when `K.avx2`). -/
+def stepS (s i : Nat) : Prog isa :=
+  .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.hdigit s i)) <|
+  .seq (.block K.select) <|
+  .seq (.block (K.hnegY s i)) <|
+  .seq (fprogB K.M (maddZ K.SZ K.A K.EZ K.D)) <|
+  .block (K.copyZ ++ [.alu .test .rbx (.reg .rbx)])
+def stepTopS (Kt : TCombCfg) (s i : Nat) : Prog isa :=
+  .seq (.block ([.mov32 .rbx (.imm 0)] ++ Kt.hdigit s i)) <|
+  .seq (.block Kt.select) <|
+  .seq (.block (Kt.hnegY s i)) <|
+  .seq (fprogB K.M (maddZ K.SZ K.A K.EZ K.D)) <|
+  .block K.copyZ
+def roundsS (Kt : TCombCfg) (s : Nat) : Nat → Prog isa
+  | 0 => .block []
+  | i + 1 => .seq K.dblHJ <| .seq (stepTopS K Kt s i) <|
+      .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s)))]) <|
+      .seq (.loop (stepS K s i) .ne) (roundsS Kt s i)
+def combS (Kt : TCombCfg) (s : Nat) : Prog isa :=
+  .seq (.block ([.mov32 .rbx (.imm 0)] ++ Kt.hdigit s (s - 1))) <|
+  .seq (.block Kt.select) <|
+  .seq (.block (Kt.hnegY s (s - 1) ++ copyPt K.M.n K.A K.E ++ copy K.M.n K.S.t5 K.E.z ++
+    [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s)))])) <|
+  .seq (.loop (stepS K s (s - 1)) .ne) <|
+  .seq (roundsS K Kt s (s - 1)) <|
+  .seq (fprogB K.cold K.outOpsZ) (.block K.outFix)
+end
+
+def bodyOf (c0 : Cfg) (avx : Bool) : Prog isa :=
   let c : Cfg := { c0 with gtab := some d6, gtop := some top6 }
+  let KK : TCombCfg := { c.combCfgGT d6 2 with avx2 := avx }
   .seq (.block (c.mulBaseSaved.map fun p => .store { base := .rdi, disp := p.2 } p.1)) <|
   .seq (.block (setConst c.n (c.sl AP) (c.mont c.C.a))) <|
   .seq (c.hPrepT d6 2 2 (c.sl K)) <|
-  .seq (c.gMulGT d6 2 2 top6.1) <|
+  .seq (if avx then combS KK (KK.topCfg 2 2 top6.1) 2 else c.gMulGT d6 2 2 top6.1) <|
   .block (c.mulBaseSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
 
 def subst : Prog isa → Prog isa
-  | .call f b => if f == "vg_p256_mul_base" then .call f (bodyOf p256)
-      else if f == "vg_p256_mul_base_adx" then .call f (bodyOf p256x) else .call f (subst b)
+  | .call f b => if f == "vg_p256_mul_base" then .call f (bodyOf p256 false)
+      else if f == "vg_p256_mul_base_adx" then .call f (bodyOf p256x true) else .call f (subst b)
   | .seq a b => .seq (subst a) (subst b)
   | .loop b c => .loop (subst b) c
   | .ite c a b => .ite c (subst a) (subst b)
