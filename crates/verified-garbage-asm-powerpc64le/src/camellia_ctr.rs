@@ -78,21 +78,17 @@ bne %cr0, 27b
 pub(crate) unsafe extern "C" fn vg_camellia_ctr_final(schedule: *const [u8; 272], rounds: usize, ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r#".base64 "kf8h+CAAATmmAgh8AAAI+AgAyPkQAOj5GAAI+iAAaPooAMj7MADo+zgAiPp4G258eCOPfHgrsHx4QxR9AuHqeOQmS3kUWuZ/UDjLf3hTR30="
-bl {vg_camellia_ctr_core}
+bl {vg_camellia_ctr}
 .base64 "AAA+KA=="
 beq %cr0, 20f
 .base64 "AAAgOUAANPlIADT5eHPDfXh75H14gwV+QADUOAEA4Dg="
-bl {vg_camellia_ctr_core}
+bl {vg_camellia_ctr}
 .base64 "QAAUOQ=="
 21:
 .base64 "AAA/iQAASIl4Uil9AAA/mQEACDkBAP87///eOwAAPig="
 bne %cr0, 21b
 20:
 .base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4cAAhOAAAADhB8iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjADSE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIACATg==""#,
-        vg_camellia_ctr_core = sym super::camellia_ctr::vg_camellia_ctr_core::vg_camellia_ctr_core,
+        vg_camellia_ctr = sym super::camellia_ctr::vg_camellia_ctr,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_ctr_core.rs"]
-pub(crate) mod vg_camellia_ctr_core;

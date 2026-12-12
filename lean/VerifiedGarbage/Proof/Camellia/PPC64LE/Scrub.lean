@@ -26,8 +26,8 @@ volatile registers after them (`PPC64LE.Scrub.verifiedScrubbedWiped`), with no s
 wiped. Their postconditions read the memory on return only within their
 buffers (`cbcEncOut`, …).
 
-`vg_camellia_ctr_final` runs `vg_camellia_ctr`'s code, as
-`vg_camellia_ctr_core` (`Impl.Camellia.PPC64LE.ctrCall`), inside its own
+`vg_camellia_ctr_final` calls `vg_camellia_ctr`
+(`Impl.Camellia.PPC64LE.ctrCall`), inside its own
 frame, so its body has a frame inside the one it wipes: the tail after it
 wipes the whole stack both frames use, the 3520 bytes of its contract's
 `stack`, and clears the volatile registers (`PPC64LE.Scrub.verifiedScrubbedAll`).

@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Camellia.PPC64LE.Modes
 public import VerifiedGarbage.Impl.AesCtr.PPC64LE.Final
 public import VerifiedGarbage.Impl.StackScratch.PPC64LE
+public import VerifiedGarbage.Impl.Scrub.PPC64LE
 
 /-!
 # Camellia-CTR of a message's last piece: PPC64LE implementation
@@ -13,8 +14,8 @@ it with a buffer of its own on the stack, `save`, of 80 bytes, passed in
 `r8`: the return address and the caller's callee-saved registers, then a
 block of the code's own. It is AES-CTR's final function's
 (`Impl/AesCtr/PPC64LE/Final.lean`) with Camellia's arguments, around calls
-of `vg_camellia_ctr`, framed by its own working space on the stack
-(`ctrFramed`):
+of `vg_camellia_ctr` as emitted (`ctrFn`), which keeps its own working space
+on the stack below:
 
 1. the return address (through `r0`) and the registers saved in `save`
    (AES-CFB's final functions' slots, `finalSaved`), and the arguments kept
@@ -44,14 +45,18 @@ open VG.Impl.AesCfb.PPC64LE (finalSaved finalRestore)
 open VG.Impl.AesCtr.PPC64LE (zeroSlots tailKey)
 open VG.Impl.Modes.PPC64LE (tailByte)
 
-/-- `vg_camellia_ctr`'s code, with its working space on the stack: called as an
-internal function of its own, `vg_camellia_ctr_core`, rather than as
-`vg_camellia_ctr`, which also clears the registers it leaves
-(`Proof.Camellia.PPC64LE.Scrub.ctr_scrubbed`). -/
+/-- `vg_camellia_ctr`'s code, with its working space on the stack. -/
 def ctrFramed : Prog isa := Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r8 422 ctr
 
-/-- A call of `vg_camellia_ctr`'s code, as `vg_camellia_ctr_core`. -/
-def ctrCall : Prog isa := .call "vg_camellia_ctr_core" ctrFramed
+/-- `vg_camellia_ctr` as emitted (`Fn.ctr`): `ctrFramed` and the clearing of
+the registers it leaves. -/
+def ctrFn : Prog isa :=
+  Impl.Scrub.PPC64LE.scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+    ctrFramed
+
+/-- A call of `vg_camellia_ctr`. -/
+def ctrCall : Prog isa := .call "vg_camellia_ctr" ctrFn
 
 /-- The return address and the registers saved in `save`, at `r8`. -/
 def ctrFinalSave : List Instr := .mflr .r0 :: finalSaved.map fun (r, d) => .store .d r .r8 d
