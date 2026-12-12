@@ -20409,7 +20409,7 @@ vg_dsa_parameter_search:
 	addi sp, sp, -512
 	addi t1, sp, 0
 	addi t2, zero, 8
-2364:
+2319:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -20420,7 +20420,7 @@ vg_dsa_parameter_search:
 	sd t0, 56(t1)
 	addi t1, t1, 64
 	addi t2, t2, -1
-	bnez t2, 2364b
+	bnez t2, 2319b
 	addi sp, sp, 512
 	addiw a0, a0, 0
 	addi a1, zero, 0

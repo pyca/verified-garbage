@@ -3810,9 +3810,9 @@ bnez a2, 2318b
 2308:
 21:
 .base64 "gzCLBwM0iwuDNAsMAzmLDIM5Cw0DOosNgzoLDoM7iw4DPAsPgzyLDwM9CxCDPYsQAzsLEYFCAXEKg6FD"
-2364:
+2319:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
-bnez t2, 2364b
+bnez t2, 2319b
 .base64 "EwEBIAElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
