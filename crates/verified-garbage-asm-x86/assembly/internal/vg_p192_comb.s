@@ -108,10 +108,493 @@ vg_p192_comb:
 	mov BYTE PTR [ebx+4876], al
 	test esi, esi
 	jne 22b
-	mov esi, 4194318
+	mov esi, 8388608
 23:
+	sub esi, 4194304
+	cmp esi, 4194304
+	je 24f
+	mov eax, 448
+	mov ecx, 448
+	mov edx, 616
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 616
+	mov ecx, 400
+	mov edx, 640
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 616
+	mov ecx, 400
+	mov edx, 616
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 424
+	mov ecx, 424
+	mov edx, 664
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 448
+	mov ecx, 424
+	mov edx, 688
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 616
+	mov ecx, 640
+	mov edx, 640
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 664
+	mov ecx, 664
+	mov edx, 664
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 640
+	mov ecx, 640
+	mov edx, 616
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 688
+	mov ecx, 688
+	mov edx, 448
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 640
+	mov ecx, 616
+	mov edx, 640
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 640
+	mov ecx, 640
+	mov edx, 616
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 664
+	mov ecx, 400
+	mov edx, 688
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 688
+	mov ecx, 688
+	mov edx, 688
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 688
+	mov ecx, 616
+	mov edx, 616
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 664
+	mov ecx, 664
+	mov edx, 664
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 688
+	mov ecx, 616
+	mov edx, 400
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 400
+	mov ecx, 688
+	mov edx, 688
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 664
+	mov ecx, 664
+	mov edx, 664
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 688
+	mov ecx, 640
+	mov edx, 688
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 664
+	mov ecx, 688
+	mov edx, 424
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 520
+	mov ecx, 520
+	mov edx, 616
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 616
+	mov ecx, 472
+	mov edx, 640
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 616
+	mov ecx, 472
+	mov edx, 616
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 496
+	mov ecx, 496
+	mov edx, 664
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 520
+	mov ecx, 496
+	mov edx, 688
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 616
+	mov ecx, 640
+	mov edx, 640
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 664
+	mov ecx, 664
+	mov edx, 664
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 640
+	mov ecx, 640
+	mov edx, 616
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 688
+	mov ecx, 688
+	mov edx, 520
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 640
+	mov ecx, 616
+	mov edx, 640
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 640
+	mov ecx, 640
+	mov edx, 616
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 664
+	mov ecx, 472
+	mov edx, 688
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 688
+	mov ecx, 688
+	mov edx, 688
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 688
+	mov ecx, 616
+	mov edx, 616
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 664
+	mov ecx, 664
+	mov edx, 664
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 688
+	mov ecx, 616
+	mov edx, 472
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 472
+	mov ecx, 688
+	mov edx, 688
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 664
+	mov ecx, 664
+	mov edx, 664
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 688
+	mov ecx, 640
+	mov edx, 688
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 664
+	mov ecx, 688
+	mov edx, 496
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
 24:
-	sub esi, 1
+25:
 	mov eax, esi
 	and eax, 255
 	mov ecx, 14
@@ -1264,10 +1747,14 @@ vg_p192_comb:
 	and edx, ecx
 	xor eax, edx
 	mov DWORD PTR [edi+588], eax
-	cmp esi, 4194317
-	je 25f
-	mov eax, 544
-	mov ecx, 400
+	mov eax, esi
+	and eax, 255
+	cmp eax, 13
+	je 26f
+	cmp esi, 4194304
+	je 28f
+	mov eax, 448
+	mov ecx, 448
 	mov edx, 616
 	push eax
 	push ecx
@@ -1278,81 +1765,21 @@ vg_p192_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 568
-	mov ecx, 424
-	mov edx, 640
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 568
+	mov eax, 616
 	mov ecx, 544
 	mov edx, 688
 	push eax
 	push ecx
 	push edx
 	push edi
-	call {vg_p192_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 424
-	mov ecx, 400
-	mov edx, 712
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 712
-	mov ecx, 688
-	mov edx, 688
-	push eax
-	push ecx
-	push edx
-	push edi
 	call {vg_p192_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 640
-	mov ecx, 616
-	mov edx, 712
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 712
-	mov ecx, 688
-	mov edx, 688
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_sub_mod_p}
 	pop eax
 	pop eax
 	pop eax
 	pop eax
 	mov eax, 448
 	mov ecx, 568
-	mov edx, 712
+	mov edx, 736
 	push eax
 	push ecx
 	push edx
@@ -1362,21 +1789,9 @@ vg_p192_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 424
-	mov ecx, 712
-	mov edx, 712
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 448
-	mov ecx, 544
-	mov edx, 496
+	mov eax, 616
+	mov ecx, 736
+	mov edx, 736
 	push eax
 	push ecx
 	push edx
@@ -1387,32 +1802,8 @@ vg_p192_comb:
 	pop eax
 	pop eax
 	mov eax, 400
-	mov ecx, 496
-	mov edx, 496
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 448
-	mov ecx, 1024
-	mov edx, 520
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 520
-	mov ecx, 496
-	mov edx, 472
+	mov ecx, 688
+	mov edx, 688
 	push eax
 	push ecx
 	push edx
@@ -1422,33 +1813,9 @@ vg_p192_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 472
-	mov ecx, 472
-	mov edx, 520
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 520
-	mov ecx, 472
-	mov edx, 472
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 472
-	mov ecx, 640
-	mov edx, 520
+	mov eax, 424
+	mov ecx, 736
+	mov edx, 736
 	push eax
 	push ecx
 	push edx
@@ -1458,21 +1825,9 @@ vg_p192_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 472
-	mov ecx, 640
-	mov edx, 472
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 496
-	mov ecx, 1024
-	mov edx, 496
+	mov eax, 688
+	mov ecx, 688
+	mov edx, 616
 	push eax
 	push ecx
 	push edx
@@ -1482,117 +1837,45 @@ vg_p192_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 448
+	mov eax, 688
+	mov ecx, 616
+	mov edx, 640
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 616
+	mov ecx, 400
+	mov edx, 664
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 640
+	mov ecx, 424
+	mov edx, 712
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 688
 	mov ecx, 448
-	mov edx, 640
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 448
-	mov ecx, 640
-	mov edx, 664
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 664
-	mov ecx, 496
-	mov edx, 496
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 616
-	mov ecx, 496
-	mov edx, 496
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 496
-	mov ecx, 496
-	mov edx, 640
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 496
-	mov ecx, 640
-	mov edx, 496
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 616
-	mov ecx, 616
-	mov edx, 640
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 616
-	mov ecx, 640
-	mov edx, 616
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 664
-	mov ecx, 616
-	mov edx, 616
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 496
-	mov ecx, 712
-	mov edx, 640
+	mov edx, 448
 	push eax
 	push ecx
 	push edx
@@ -1602,45 +1885,9 @@ vg_p192_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 496
-	mov ecx, 616
-	mov edx, 664
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 520
-	mov ecx, 472
-	mov edx, 496
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 664
-	mov ecx, 496
-	mov edx, 496
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 472
-	mov ecx, 688
-	mov edx, 472
+	mov eax, 736
+	mov ecx, 736
+	mov edx, 400
 	push eax
 	push ecx
 	push edx
@@ -1651,8 +1898,8 @@ vg_p192_comb:
 	pop eax
 	pop eax
 	mov eax, 640
-	mov ecx, 472
-	mov edx, 472
+	mov ecx, 400
+	mov edx, 400
 	push eax
 	push ecx
 	push edx
@@ -1662,9 +1909,45 @@ vg_p192_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 520
-	mov ecx, 712
-	mov edx, 520
+	mov eax, 664
+	mov ecx, 400
+	mov edx, 400
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 664
+	mov ecx, 400
+	mov edx, 400
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 400
+	mov ecx, 664
+	mov edx, 424
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 424
+	mov ecx, 736
+	mov edx, 424
 	push eax
 	push ecx
 	push edx
@@ -1674,68 +1957,20 @@ vg_p192_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 616
-	mov ecx, 688
-	mov edx, 640
+	mov eax, 712
+	mov ecx, 424
+	mov edx, 424
 	push eax
 	push ecx
 	push edx
 	push edi
-	call {vg_p192_mul_mod_p}
+	call {vg_p192_sub_mod_p}
 	pop eax
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 640
-	mov ecx, 520
-	mov edx, 520
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p192_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, DWORD PTR [edi+472]
-	mov DWORD PTR [edi+400], eax
-	mov eax, DWORD PTR [edi+476]
-	mov DWORD PTR [edi+404], eax
-	mov eax, DWORD PTR [edi+480]
-	mov DWORD PTR [edi+408], eax
-	mov eax, DWORD PTR [edi+484]
-	mov DWORD PTR [edi+412], eax
-	mov eax, DWORD PTR [edi+488]
-	mov DWORD PTR [edi+416], eax
-	mov eax, DWORD PTR [edi+492]
-	mov DWORD PTR [edi+420], eax
-	mov eax, DWORD PTR [edi+496]
-	mov DWORD PTR [edi+424], eax
-	mov eax, DWORD PTR [edi+500]
-	mov DWORD PTR [edi+428], eax
-	mov eax, DWORD PTR [edi+504]
-	mov DWORD PTR [edi+432], eax
-	mov eax, DWORD PTR [edi+508]
-	mov DWORD PTR [edi+436], eax
-	mov eax, DWORD PTR [edi+512]
-	mov DWORD PTR [edi+440], eax
-	mov eax, DWORD PTR [edi+516]
-	mov DWORD PTR [edi+444], eax
-	mov eax, DWORD PTR [edi+520]
-	mov DWORD PTR [edi+448], eax
-	mov eax, DWORD PTR [edi+524]
-	mov DWORD PTR [edi+452], eax
-	mov eax, DWORD PTR [edi+528]
-	mov DWORD PTR [edi+456], eax
-	mov eax, DWORD PTR [edi+532]
-	mov DWORD PTR [edi+460], eax
-	mov eax, DWORD PTR [edi+536]
-	mov DWORD PTR [edi+464], eax
-	mov eax, DWORD PTR [edi+540]
-	mov DWORD PTR [edi+468], eax
-	jmp 26f
-25:
+	jmp 29f
+28:
 	mov eax, DWORD PTR [edi+544]
 	mov DWORD PTR [edi+400], eax
 	mov eax, DWORD PTR [edi+548]
@@ -1772,47 +2007,382 @@ vg_p192_comb:
 	mov DWORD PTR [edi+464], eax
 	mov eax, DWORD PTR [edi+612]
 	mov DWORD PTR [edi+468], eax
+29:
+	jmp 27f
 26:
+	cmp esi, 4194317
+	je 210f
+	mov eax, 520
+	mov ecx, 520
+	mov edx, 616
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 616
+	mov ecx, 544
+	mov edx, 688
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 520
+	mov ecx, 568
+	mov edx, 736
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 616
+	mov ecx, 736
+	mov edx, 736
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 472
+	mov ecx, 688
+	mov edx, 688
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 496
+	mov ecx, 736
+	mov edx, 736
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 688
+	mov ecx, 688
+	mov edx, 616
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 688
+	mov ecx, 616
+	mov edx, 640
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 616
+	mov ecx, 472
+	mov edx, 664
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 640
+	mov ecx, 496
+	mov edx, 712
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 688
+	mov ecx, 520
+	mov edx, 520
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 736
+	mov ecx, 736
+	mov edx, 472
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 640
+	mov ecx, 472
+	mov edx, 472
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 664
+	mov ecx, 472
+	mov edx, 472
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 664
+	mov ecx, 472
+	mov edx, 472
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 472
+	mov ecx, 664
+	mov edx, 496
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 496
+	mov ecx, 736
+	mov edx, 496
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 712
+	mov ecx, 496
+	mov edx, 496
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	jmp 211f
+210:
+	mov eax, DWORD PTR [edi+544]
+	mov DWORD PTR [edi+472], eax
+	mov eax, DWORD PTR [edi+548]
+	mov DWORD PTR [edi+476], eax
+	mov eax, DWORD PTR [edi+552]
+	mov DWORD PTR [edi+480], eax
+	mov eax, DWORD PTR [edi+556]
+	mov DWORD PTR [edi+484], eax
+	mov eax, DWORD PTR [edi+560]
+	mov DWORD PTR [edi+488], eax
+	mov eax, DWORD PTR [edi+564]
+	mov DWORD PTR [edi+492], eax
+	mov eax, DWORD PTR [edi+568]
+	mov DWORD PTR [edi+496], eax
+	mov eax, DWORD PTR [edi+572]
+	mov DWORD PTR [edi+500], eax
+	mov eax, DWORD PTR [edi+576]
+	mov DWORD PTR [edi+504], eax
+	mov eax, DWORD PTR [edi+580]
+	mov DWORD PTR [edi+508], eax
+	mov eax, DWORD PTR [edi+584]
+	mov DWORD PTR [edi+512], eax
+	mov eax, DWORD PTR [edi+588]
+	mov DWORD PTR [edi+516], eax
+	mov eax, DWORD PTR [edi+592]
+	mov DWORD PTR [edi+520], eax
+	mov eax, DWORD PTR [edi+596]
+	mov DWORD PTR [edi+524], eax
+	mov eax, DWORD PTR [edi+600]
+	mov DWORD PTR [edi+528], eax
+	mov eax, DWORD PTR [edi+604]
+	mov DWORD PTR [edi+532], eax
+	mov eax, DWORD PTR [edi+608]
+	mov DWORD PTR [edi+536], eax
+	mov eax, DWORD PTR [edi+612]
+	mov DWORD PTR [edi+540], eax
+211:
+27:
+	add esi, 1
 	mov eax, esi
 	and eax, 255
-	jne 24b
+	cmp eax, 14
+	jne 25b
+	sub esi, 14
 	test esi, esi
-	je 27f
-	mov eax, DWORD PTR [edi+400]
+	jne 23b
+	mov eax, 448
+	mov ecx, 448
+	mov edx, 616
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 448
+	mov ecx, 400
+	mov edx, 400
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 448
+	mov ecx, 616
+	mov edx, 448
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 520
+	mov ecx, 520
+	mov edx, 616
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 520
+	mov ecx, 472
+	mov edx, 472
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 520
+	mov ecx, 616
+	mov edx, 520
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p192_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [edi+472]
 	mov DWORD PTR [edi+544], eax
-	mov eax, DWORD PTR [edi+404]
+	mov eax, DWORD PTR [edi+476]
 	mov DWORD PTR [edi+548], eax
-	mov eax, DWORD PTR [edi+408]
+	mov eax, DWORD PTR [edi+480]
 	mov DWORD PTR [edi+552], eax
-	mov eax, DWORD PTR [edi+412]
+	mov eax, DWORD PTR [edi+484]
 	mov DWORD PTR [edi+556], eax
-	mov eax, DWORD PTR [edi+416]
+	mov eax, DWORD PTR [edi+488]
 	mov DWORD PTR [edi+560], eax
-	mov eax, DWORD PTR [edi+420]
+	mov eax, DWORD PTR [edi+492]
 	mov DWORD PTR [edi+564], eax
-	mov eax, DWORD PTR [edi+424]
+	mov eax, DWORD PTR [edi+496]
 	mov DWORD PTR [edi+568], eax
-	mov eax, DWORD PTR [edi+428]
+	mov eax, DWORD PTR [edi+500]
 	mov DWORD PTR [edi+572], eax
-	mov eax, DWORD PTR [edi+432]
+	mov eax, DWORD PTR [edi+504]
 	mov DWORD PTR [edi+576], eax
-	mov eax, DWORD PTR [edi+436]
+	mov eax, DWORD PTR [edi+508]
 	mov DWORD PTR [edi+580], eax
-	mov eax, DWORD PTR [edi+440]
+	mov eax, DWORD PTR [edi+512]
 	mov DWORD PTR [edi+584], eax
-	mov eax, DWORD PTR [edi+444]
+	mov eax, DWORD PTR [edi+516]
 	mov DWORD PTR [edi+588], eax
-	mov eax, DWORD PTR [edi+448]
+	mov eax, DWORD PTR [edi+520]
 	mov DWORD PTR [edi+592], eax
-	mov eax, DWORD PTR [edi+452]
+	mov eax, DWORD PTR [edi+524]
 	mov DWORD PTR [edi+596], eax
-	mov eax, DWORD PTR [edi+456]
+	mov eax, DWORD PTR [edi+528]
 	mov DWORD PTR [edi+600], eax
-	mov eax, DWORD PTR [edi+460]
+	mov eax, DWORD PTR [edi+532]
 	mov DWORD PTR [edi+604], eax
-	mov eax, DWORD PTR [edi+464]
+	mov eax, DWORD PTR [edi+536]
 	mov DWORD PTR [edi+608], eax
-	mov eax, DWORD PTR [edi+468]
+	mov eax, DWORD PTR [edi+540]
 	mov DWORD PTR [edi+612], eax
 	mov eax, 544
 	mov ecx, 400
@@ -2366,10 +2936,5 @@ vg_p192_comb:
 	mov DWORD PTR [edi+464], eax
 	mov eax, DWORD PTR [edi+540]
 	mov DWORD PTR [edi+468], eax
-	sub esi, 4194304
-	add esi, 14
-	test esi, esi
-27:
-	jne 23b
 	ret
 	.p2align 6

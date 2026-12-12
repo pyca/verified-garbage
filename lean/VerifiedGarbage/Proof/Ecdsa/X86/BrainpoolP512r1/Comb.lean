@@ -60,7 +60,8 @@ theorem brainpoolp512r1Comb_tables (hL : Law brainpoolp512r1Comb.C) : CombTbls b
   intro d hd
   have he : brainpoolp512r1d = d := Option.some.inj hd
   subst d
-  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, _, Proof.BrainpoolP512r1.hcombOk hL⟩⟩
+  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, ⟨_, Proof.BrainpoolP512r1.hcombOk hL⟩,
+    fun h => nomatch h.symm.trans (show _ = VG.Impl.Weierstrass.CombForm.gen from rfl)⟩⟩
 
 abbrev brainpoolp512r1W : List (BitVec 64) := brainpoolp512r1Comb.combWords brainpoolp512r1d
 
@@ -92,17 +93,18 @@ theorem combCT : CombHamCT brainpoolp512r1Comb brainpoolp512r1d where
   hprep := by
     change RelCT isa _ hprepCode _
     exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  init := fun b => by
-    cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  step := fun b => by
-    change RelCT isa _ hstepCode _
-    cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
-  tail := fun b => by
-    change RelCT isa _ htailCode _
-    cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
-  sp := by
-    change SpOk hcombCode 20
-    exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
+  comb := HCombRel.ofH (fun h => nomatch h.symm.trans (show _ = VG.Impl.Weierstrass.CombForm.gen from rfl)) {
+    init := fun b => by
+      cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
+    step := fun b => by
+      change RelCT isa _ hstepCode _
+      cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
+    tail := fun b => by
+      change RelCT isa _ htailCode _
+      cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
+    sp := by
+      change SpOk hcombCode 20
+      exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩ }
 
 /-- The constant time of the comb, as the stages take it. -/
 theorem brainpoolp512r1Comb_gMul (hL : Law brainpoolp512r1Comb.C) {scratchSecond : Bool} :

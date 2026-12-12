@@ -2,6 +2,7 @@ module
 public import VerifiedGarbage.Proof.Ecdsa.X86.Fixed
 public import VerifiedGarbage.Proof.Weierstrass.Booth
 public import VerifiedGarbage.Proof.Weierstrass.Hamburg
+public import VerifiedGarbage.Proof.Weierstrass.JacIP
 public import VerifiedGarbage.Proof.Weierstrass.X86.TComb
 
 public import VerifiedGarbage.Proof.Weierstrass.Law3
@@ -41,11 +42,14 @@ structure CombOk (c : Cfg) (d : CombData) : Prop where
 Booth's digits and Jacobian additions, `G` has the prime order `n` (no digit's
 term meets the sum below it) and `a = -3`. Hamburg's signed comb (`d.ham`) has
 at least seven teeth (its code finds a table's row by a shift) and tables of
-`P = [1/2]G` (`HambOk`, two rounds). -/
+`P = [1/2]G` (`HambOk`, two rounds); for `a = -3`, whose comb adds by the
+incomplete additions, at least two combs a round, below `n` but the top one
+(`HSafe`). -/
 def CombTbls (c : Cfg) : Prop :=
   ∀ d, c.comb = some d → (d.ham = false → CombOkW c.C d.w (c.combJ d.w) d.tbl d.start ∧
     (d.jac = true → BoothOk c.C d.w (c.combJ d.w) (2 ^ (64 * c.n)) ∧ AM3 c.C)) ∧
-    (d.ham = true → 7 ≤ d.w ∧ ∃ P, HambOk c.C P (c.hamNc d.w) d.w 2 d.tbl)
+    (d.ham = true → 7 ≤ d.w ∧ (∃ P, HambOk c.C P (c.hamNc d.w) d.w 2 d.tbl) ∧
+      (c.combForm = .m3 → HSafe c.C (c.hamNc d.w) d.w 2 ∧ 2 ≤ c.hamNc d.w))
 
 variable {c : Cfg}
 

@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.P192.Verified
 public import VerifiedGarbage.Impl.Ecdsa.P192.X86Comb
 import VerifiedGarbage.Proof.P192.HComb
+import VerifiedGarbage.Proof.P192.OrderPrime
 import VerifiedGarbage.Proof.Weierstrass.HambCheck
 import VerifiedGarbage.Proof.Ecdsa.X86.P192.CombLit
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
@@ -18,6 +19,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.P192.Verified
 meta import VerifiedGarbage.Impl.Ecdsa.P192.X86Comb
 meta import VerifiedGarbage.Proof.P192.HComb
+meta import VerifiedGarbage.Proof.P192.OrderPrime
 meta import VerifiedGarbage.Proof.Weierstrass.HambCheck
 meta import VerifiedGarbage.Proof.Ecdsa.X86.P192.CombLit
 meta import VerifiedGarbage.Proof.Weierstrass.TCombWords
@@ -56,7 +58,10 @@ theorem p192Comb_tables (hL : Law p192Comb.C) : CombTbls p192Comb := by
   intro d hd
   have he : p192d = d := Option.some.inj hd
   subst d
-  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, _, Proof.P192.hcombOk hL⟩⟩
+  have hT := Proof.P192.hcombOk hL
+  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, ⟨_, hT⟩, fun _ =>
+    ⟨HSafe.of_prime hL hT.onP hT.dbl hT.ord (by unfold AM3; decide) Proof.P192.n_prime (by decide) (by decide),
+      by decide⟩⟩⟩
 
 abbrev p192W : List (BitVec 64) := p192Comb.combWords p192d
 
@@ -73,14 +78,25 @@ materialize_code hprepCode
 
 /-- Hamburg's comb, and its pieces. -/
 def hcombCode : Prog isa :=
-  (p192Comb.hcombCfg p192d).combH 2 (p192Comb.hamNc p192d.w) p192Comb.combForm
-def hstepCode : Prog isa :=
-  (p192Comb.hcombCfg p192d).stepH 2 (p192Comb.hamNc p192d.w) p192Comb.combForm
-def htailCode : Prog isa :=
-  hTail (p192Comb.hcombCfg p192d) (p192Comb.hamNc p192d.w) p192Comb.combForm
+  (p192Comb.hcombCfg p192d).combB 2 (p192Comb.hamNc p192d.w) p192Comb.combForm
+def hheadCode : Prog isa := (p192Comb.hcombCfg p192d).headB 2
+def hstepCode : Prog isa := (p192Comb.hcombCfg p192d).stepB 2 (p192Comb.hamNc p192d.w)
+def htailCode : Prog isa := Impl.Weierstrass.X86.TCombCfg.tailB (p192Comb.hamNc p192d.w)
+def hsumCode : Prog isa := (p192Comb.hcombCfg p192d).sumB p192Comb.combForm
 materialize_code hcombCode
+materialize_code hheadCode
 materialize_code hstepCode
 materialize_code htailCode
+materialize_code hsumCode
+
+/-- `a = -3`: the comb adds by the incomplete additions. -/
+theorem combForm_m3 : p192Comb.combForm = .m3 := by
+  unfold Cfg.combForm VG.Impl.Weierstrass.CombForm.ofA
+  split
+  · rename_i h; exact absurd h (by decide)
+  · split
+    · rfl
+    · rename_i h; exact absurd h (by decide)
 
 /-- The taint checks of the comb's code. -/
 theorem combCT : CombHamCT p192Comb p192d where
@@ -88,17 +104,24 @@ theorem combCT : CombHamCT p192Comb p192d where
   hprep := by
     change RelCT isa _ hprepCode _
     exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  init := fun b => by
-    cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  step := fun b => by
-    change RelCT isa _ hstepCode _
-    cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
-  tail := fun b => by
-    change RelCT isa _ htailCode _
-    cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
-  sp := by
-    change SpOk hcombCode 20
-    exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
+  comb := HCombRel.ofB combForm_m3 {
+    init := fun b => by
+      cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
+    head := fun b => by
+      change RelCT isa _ hheadCode _
+      cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
+    step := fun b => by
+      change RelCT isa _ hstepCode _
+      cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
+    tail := fun b => by
+      change RelCT isa _ htailCode _
+      cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
+    sum := fun b => by
+      change RelCT isa _ hsumCode _
+      cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
+    sp := by
+      change SpOk hcombCode 20
+      exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩ }
 
 /-- The constant time of the comb, as the stages take it. -/
 theorem p192Comb_gMul (hL : Law p192Comb.C) {scratchSecond : Bool} :
