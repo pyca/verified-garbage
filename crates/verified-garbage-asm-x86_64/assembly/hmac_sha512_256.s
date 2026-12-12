@@ -862,22 +862,14 @@ vg_hmac_sha512_256_init:
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
 	sub rsp, 304
-	movdqu XMMWORD PTR [rsp+288], xmm0
-	movdqu XMMWORD PTR [rsp+272], xmm0
-	movdqu XMMWORD PTR [rsp+256], xmm0
-	movdqu XMMWORD PTR [rsp+240], xmm0
-	movdqu XMMWORD PTR [rsp+224], xmm0
-	movdqu XMMWORD PTR [rsp+208], xmm0
-	movdqu XMMWORD PTR [rsp+192], xmm0
-	movdqu XMMWORD PTR [rsp+176], xmm0
-	movdqu XMMWORD PTR [rsp+160], xmm0
-	movdqu XMMWORD PTR [rsp+144], xmm0
-	movdqu XMMWORD PTR [rsp+128], xmm0
-	movdqu XMMWORD PTR [rsp+112], xmm0
-	movdqu XMMWORD PTR [rsp+96], xmm0
-	movdqu XMMWORD PTR [rsp+80], xmm0
-	movdqu XMMWORD PTR [rsp+64], xmm0
-	movdqu XMMWORD PTR [rsp+48], xmm0
+	mov ecx, 256
+26:
+	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	sub ecx, 64
+	jne 26b
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
@@ -909,11 +901,11 @@ vg_hmac_sha512_256_init:
 	mov r12, rdi
 	mov r13, rsi
 	cmp rbp, 129
-	jae 26f
+	jae 27f
 	mov rdx, rbx
 	mov rcx, rbp
-	jmp 27f
-26:
+	jmp 28f
+27:
 	mov rdi, r15
 	add rdi, 1072
 	call {vg_sha512_256_init_core}
@@ -934,7 +926,7 @@ vg_hmac_sha512_256_init:
 	mov rdx, r15
 	add rdx, 1328
 	mov ecx, 32
-27:
+28:
 	mov rdi, r12
 	mov rsi, r13
 	mov r8, r15
@@ -967,13 +959,13 @@ vg_hmac_sha512_256_init:
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1992
 	mov ecx, 1984
-28:
+29:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-56], xmm0
 	sub ecx, 64
-	jne 28b
+	jne 29b
 	mov QWORD PTR [rsp], r11
 	add rsp, 1992
 	add rsp, 8
@@ -1237,14 +1229,14 @@ vg_hmac_sha512_256_finalize_avx2:
 	vmovdqu YMMWORD PTR [rsp+1488], ymm0
 	vmovdqu YMMWORD PTR [rsp+1456], ymm0
 	movdqu XMMWORD PTR [rsp+1440], xmm0
-	vmovdqu YMMWORD PTR [rsp+256], ymm0
-	vmovdqu YMMWORD PTR [rsp+224], ymm0
-	vmovdqu YMMWORD PTR [rsp+192], ymm0
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
+	mov ecx, 256
+20:
+	vmovdqu YMMWORD PTR [rsp+rcx*1], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-32], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-64], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-96], ymm0
+	add ecx, -128
+	jne 20b
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	add rsp, 1584
 	add rsp, 8
