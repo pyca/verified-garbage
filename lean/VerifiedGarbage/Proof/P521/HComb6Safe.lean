@@ -39,10 +39,22 @@ def hd1 (a : Nat) (q : Nat) : List Int := if q < a then [0] else [1, -1]
 /-- Round `0`'s digits `2 ε + h` from tooth `a` on: `h = 0` below `a`, `±1` from `a`. -/
 def hd0 (a : Nat) (q : Nat) : List Int := if q < a then [2, -2] else [1, -1, 3, -3]
 
-theorem hcomb6R1 : (List.range 44).all (fun c => decCheck (hd1 (c * 6)) 264 Spec.P521.curve.n 42 (fun _ => false)) = true := by
+/-- After the first comb, the low six digits are zero and the high six
+are nonzero. Allow all three values in between to check every start at once. -/
+private def laterDigits (q : Nat) : List Int :=
+  if q < 6 then [0] else if q < 258 then [0, 1, -1] else [1, -1]
+
+/-- The first twelve digits already rule out every possible multiple.
+Allow both digit sets above them, independently of the start. -/
+private def lowDigits (q : Nat) : List Int :=
+  if q < 12 then [2, -2] else [2, -2, 1, -1, 3, -3]
+
+private theorem hcomb6R1 :
+    decCheck (hd1 0) 264 Spec.P521.curve.n 42 (fun _ => false) = true ∧
+    decCheck laterDigits 264 Spec.P521.curve.n 42 (fun _ => false) = true := by
   decide +kernel
 
-theorem hcomb6R0 : (List.range 43).all (fun c => decCheck (hd0 (c * 6 + 12)) 264 Spec.P521.curve.n 128 (fun _ => false)) = true := by
+private theorem hcomb6R0 : decCheck lowDigits 264 Spec.P521.curve.n 128 (fun _ => false) = true := by
   decide +kernel
 
 /-- `c₀ = (2^528 - 1 - n) / 2`: the comb reads `B = k + c₀`. -/
@@ -123,19 +135,39 @@ private theorem mem0zd {x y : Int} (hx : x = 1 ∨ x = -1) (hy : y = 1 ∨ y = -
 theorem ndvd1 {c : Nat} (hc : c < 44) {g : Nat → Int} (hg : ∀ q < 264, g q ∈ hd1 (c * 6) q) :
     ¬ (Spec.P521.curve.n : Int) ∣ qsum g 264 := by
   rw [qsum_dsum]
-  have h := hcomb6R1
-  rw [List.all_eq_true] at h
-  exact ndvd_of_decCheck (h c (List.mem_range.mpr hc)) hg (c := 1) (fun q hq => mem_bd1 (hg q hq))
-    (by decide +kernel)
+  have bd := fun q hq => mem_bd1 (hg q hq)
+  by_cases h : c = 0
+  · subst c
+    exact ndvd_of_decCheck hcomb6R1.1 hg (c := 1) bd (by decide +kernel)
+  refine ndvd_of_decCheck hcomb6R1.2 (fun q hq => ?_) (c := 1) bd (by decide +kernel)
+  have hm := hg q hq
+  unfold hd1 at hm
+  unfold laterDigits
+  split
+  · rw [ite_eq_left (by omega)] at hm
+    exact hm
+  · split
+    · split at hm
+      · simp only [List.mem_singleton] at hm; exact List.mem_cons.mpr (.inl hm)
+      · exact List.mem_cons_of_mem _ hm
+    · rw [ite_eq_right (by omega)] at hm
+      exact hm
 
 /-- No sum of digits in `hd0 (c 6 + 12)` is a multiple of `n`. -/
-theorem ndvd0 {c : Nat} (hc : c < 43) {g : Nat → Int} (hg : ∀ q < 264, g q ∈ hd0 (c * 6 + 12) q) :
+theorem ndvd0 {c : Nat} {g : Nat → Int} (hg : ∀ q < 264, g q ∈ hd0 (c * 6 + 12) q) :
     ¬ (Spec.P521.curve.n : Int) ∣ qsum g 264 := by
   rw [qsum_dsum]
-  have h := hcomb6R0
-  rw [List.all_eq_true] at h
-  exact ndvd_of_decCheck (h c (List.mem_range.mpr hc)) hg (c := 3) (fun q hq => mem_bd0 (hg q hq))
+  refine ndvd_of_decCheck hcomb6R0 (fun q hq => ?_) (c := 3) (fun q hq => mem_bd0 (hg q hq))
     (by decide +kernel)
+  have hm := hg q hq
+  unfold hd0 at hm
+  unfold lowDigits
+  split
+  · rw [ite_eq_left (by omega)] at hm
+    exact hm
+  · split at hm
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hm ⊢; omega
+    · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hm)
 
 theorem hc0_two : 2 * hc0 + Spec.P521.curve.n + 1 = 2 ^ 528 := by decide +kernel
 
@@ -195,7 +227,7 @@ theorem hcomb6Safe {k : Nat} (hk : k < Spec.P521.curve.n) :
     refine ⟨fun hd => ?_, fun hd => ?_⟩
     · by_cases h2 : 2 ≤ j
       · rw [hz] at hd
-        refine ndvd0 (c := j - 2) (by omega_using [hj, h2]) (fun q _ => ?_) hd
+        refine ndvd0 (c := j - 2) (fun q _ => ?_) hd
         rw [show (j - 2) * 6 + 12 = j * 6 by omega_using [h2]]
         exact mem0z (hEps_pm _ _) (hEps_pm _ _) _ _
       · obtain rfl : j = 1 := by omega_using [h2, hj1]
@@ -209,7 +241,7 @@ theorem hcomb6Safe {k : Nat} (hk : k < Spec.P521.curve.n) :
     · by_cases h3 : 3 ≤ j
       · rw [hz, hDig_qsumN B 6 (j - 1) 0 (M := 264) (by omega_using [hj, h3]), Int.sub_eq_add_neg, ← qsum_neg,
           ← qsum_add] at hd
-        refine ndvd0 (c := j - 3) (by omega_using [hj, h3]) (fun q _ => ?_) hd
+        refine ndvd0 (c := j - 3) (fun q _ => ?_) hd
         rw [show (j - 3) * 6 + 12 = (j - 1) * 6 by omega_using [h3], show j * 6 = (j - 1) * 6 + 6 by omega_using [h3]]
         exact mem0zd (hEps_pm _ _) (hEps_pm _ _) _ _
       · by_cases h2 : 2 ≤ j
