@@ -129,16 +129,17 @@ theorem ecbPre_of {d : Dir} {s : State} (h : (ecbX86 d).pre s) : EcbPre (core d)
   · exact dSS.sub_right (VG.Offset.sub_base _ (by simp only [core, Impl.Sm4.X86.AesNiWide.slots]; omega_arith))
 
 theorem keyArgs_of {d : Dir} {s : State} (h : (ecbX86 d).pre s) :
-    AesNi.KeyArgs s [eScrR s (core d)] (Spec.Sm4.scheduleAt s.mem ((arg s 0).setWidth 64)) := by
-  obtain ⟨hrd, -, dKS, -, -, dAS, -, -, dSK, -, -, fK, -, -, fE, fLo⟩ := h
+    KeyArgs s [eScrR s (core d)] (Spec.Sm4.scheduleAt s.mem ((arg s 0).setWidth 64)) := by
+  obtain ⟨hrd, -, dKS, -, -, dAS, -, -, dSK, -, dSS, fK, -, -, fE, fLo⟩ := h
   obtain ⟨sA, -⟩ := stk_apart fE fLo
-  refine ⟨arg s 0, ⟨⟨argAddr s 0, 16⟩, by rw [hrd]; simp, ?_⟩, rfl, rfl, by rw [hrd]; simp, fK, fun r hr => ?_,
-    fun r hr => ?_, dSK, sA.sub_right (Region.sub_prefix (by decide))⟩
+  refine ⟨⟨arg s 0, ⟨⟨argAddr s 0, 16⟩, by rw [hrd]; simp, ?_⟩, rfl, rfl, by rw [hrd]; simp, fK, fun r hr => ?_,
+    fun r hr => ?_, dSK, sA.sub_right (Region.sub_prefix (by decide))⟩, fun r hr => ?_⟩
   · show (⟨argAddr s 0, 16⟩ : Region).Contains (argAddr s 0) 4
     simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega_arith
   · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]; exact dKS
   · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]
     exact dAS.sub_left (Region.sub_prefix (by decide))
+  · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]; exact dSS
 
 /-- The blocks, from their bytes: each the block function of the block it
 was. -/

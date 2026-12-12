@@ -155,9 +155,17 @@ def tailX : List Instr :=
 /-- The last four words to the buffer's four blocks. -/
 def cryptTail : List Instr := tailX ++ stores oB .xmm0 .xmm3 .xmm4 .xmm1
 
-/-- The four blocks of the core's buffer, enciphered in place. -/
-def crypt : Prog isa :=
+/-- The block function: the four blocks of the core's buffer, enciphered
+in place. -/
+def cryptFn : Prog isa :=
   .seq (.block cryptHead) (.seq (.loop (.block turn) .ne) (.block cryptTail))
+
+/-- The four blocks of the core's buffer, enciphered in place: a call of the
+block function, `vg_sm4_crypt4_aesni`, which every mode's function calls
+rather than holding a copy of it at each width it takes blocks at. The call
+uses the four bytes below `esp`, as `prepare`'s push of the table's address
+does. -/
+def crypt : Prog isa := .call "vg_sm4_crypt4_aesni" cryptFn
 
 /-- Where the keys' pointer starts in `prepare`: the first four places, or,
 for decryption, the last four. -/

@@ -69,7 +69,6 @@ namespace VG.Proof.Sm4.X86.AesNiWide.Modes
 open VG VG.X86 VG.Impl.Sm4.X86.AesNiWide VG.Impl.Modes
 open VG.Impl.Sm4.X86 (Dir)
 open VG.Proof.Modes.X86 (SeqPre stkRegion cbcDecLevels_wp cfbDecLevels_wp ctrLevels_wp)
-open VG.Proof.Sm4.X86.AesNi (KeyArgs)
 open VG.Proof.Sm4.X86.AesNiWide (coreSpec dirCipher)
 
 theorem scr_eq (d : Dir) (s : State) : Modes.X86.scrR s (core d) = ⟨(arg s 4).setWidth 64, 8 * 91⟩ := by
@@ -157,15 +156,16 @@ theorem seqPre_of {post : State → State → Prop} {M : Mode} (d : Dir) (hstep 
 
 theorem keyArgs_of {post : State → State → Prop} (d : Dir) {s : State} (h : (fbX86 post).pre s) :
     KeyArgs s [Modes.X86.scrR s (core d)] (Spec.Sm4.scheduleAt s.mem ((arg s 0).setWidth 64)) := by
-  obtain ⟨hrd, -, dKS, -, -, -, -, -, dAS, -, -, -, dSK, -, -, -, fK, -, -, -, fE, fLo⟩ := h
+  obtain ⟨hrd, -, dKS, -, -, -, -, -, dAS, -, -, -, dSK, -, -, dSS, fK, -, -, -, fE, fLo⟩ := h
   obtain ⟨sA, -⟩ := stk_apart fE fLo
-  refine ⟨arg s 0, ⟨⟨argAddr s 0, 20⟩, by rw [hrd]; simp, ?_⟩, rfl, rfl, by rw [hrd]; simp, fK, fun r hr => ?_,
-    fun r hr => ?_, dSK, sA.sub_right (Region.sub_prefix (by decide))⟩
+  refine ⟨⟨arg s 0, ⟨⟨argAddr s 0, 20⟩, by rw [hrd]; simp, ?_⟩, rfl, rfl, by rw [hrd]; simp, fK, fun r hr => ?_,
+    fun r hr => ?_, dSK, sA.sub_right (Region.sub_prefix (by decide))⟩, fun r hr => ?_⟩
   · show (⟨argAddr s 0, 20⟩ : Region).Contains (argAddr s 0) 4
     simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega_arith
   · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]; exact dKS
   · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]
     exact dAS.sub_left (Region.sub_prefix (by decide))
+  · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]; exact dSS
 
 theorem core_ka (d : Dir) : (core d).ka = 1 := rfl
 
