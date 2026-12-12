@@ -8,6 +8,8 @@ import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Arm.Lit
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Arm.Call
+import VerifiedGarbage.Proof.Framework.Arm.Inline
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.TripleDes.Arm.Bitsliced.Machine
@@ -82,5 +84,29 @@ theorem transpose_ok {s : State} (h : Room s) :
   simp only [xorBits_cons, xorBits_nil, Bool.xor_false, transposeW, getLsbD_ofBits, hb,
     decide_true, Bool.true_and]
   exact bitOf_word (words s) (32 * (j / 32) + b) (j % 32) (Nat.mod_lt _ (by decide))
+
+theorem transpose_lr : (instrs transposeProg.lit).all (fun i => !clobbers i .lr) = true := by
+  lit_decide
+
+/-- A call of the transposition (`transposeCall`) does what it does
+(`transpose_ok`): the transposition writes no `lr` (`transpose_lr`), so that it
+returns. -/
+theorem transposeCall_ok {s : State} (h : Room s) :
+    WP isa transposeCall s fun s' => (∀ j < 64, words s' j = transposeW (words s) j) ∧
+      s'.gpr .r3 = s.gpr .r3 ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
+      Frame [stR s] s.mem s'.mem := by
+  have g3 : s.callEntry.gpr .r3 = s.gpr .r3 := State.callEntry_gpr _ (by decide)
+  have hw : ∀ y, words s.callEntry y = words s y := fun y => by
+    simp only [words, fw, State.callEntry_mem, g3]
+  obtain ⟨s₂, run, w, r3, rd, wr, sp, f⟩ := transpose_ok (h.congr g3 rfl)
+  obtain ⟨t, s₃, he, rfl⟩ := WP.of_runBlock (Q := fun x => x = s₂) ⟨s₂, run, rfl⟩
+  have lr : s₃.gpr .lr = s.callEntry.gpr .lr := by
+    refine Exec.gpr (fun i hi => ?_) he (.inl rfl)
+    have hi' : i ∈ instrs transposeProg.lit := by rw [transpose_code]; exact hi
+    simpa using List.all_eq_true.mp transpose_lr i hi'
+  refine ⟨_, s₃, .call (call_callEntry s) he (by show (if _ then _ else _) = _; rw [ite_eq_left lr]),
+    fun j hj => ?_, r3.trans g3, rd, wr, sp, ?_⟩
+  · rw [w j hj]; simp only [transposeW, hw]
+  · rw [stR_congr g3, State.callEntry_mem] at f; exact f
 
 end VG.Proof.TripleDes.Arm.Bitsliced

@@ -902,8 +902,7 @@ theorem batch_ok (d : Direction) {s : State} {Sb D : BitVec 32} {n : Nat} (h : B
   have F₃ : Frame [headR s 80] s.mem s₃.mem := F₂.trans (by rw [← headR_congr r3₂]; exact f₃)
   -- the transposition
   apply WP.seq
-  obtain ⟨s₄, run₄, w₄, r3₄, rd₄, wr₄, _, f₄⟩ := transpose_ok h₃
-  refine WP.of_runBlock ⟨s₄, run₄, ?_⟩
+  refine WP.mono (transposeCall_ok h₃) fun s₄ ⟨w₄, r3₄, rd₄, wr₄, _, f₄⟩ => ?_
   have r3₄' : s₄.gpr .r3 = s.gpr .r3 := r3₄.trans r3₃
   have wr₄' : s₄.wr = s.wr := wr₄.trans wr₃'
   have rd₄' : s₄.rd = s.rd := rd₄.trans rd₃'
@@ -924,8 +923,7 @@ theorem batch_ok (d : Direction) {s : State} {Sb D : BitVec 32} {n : Nat} (h : B
   rw [scheduleAt_frame h.sched (by decide) F₄] at w₅
   -- the transposition back
   apply WP.seq
-  obtain ⟨s₆, run₆, w₆, r3₆, rd₆, wr₆, _, f₆⟩ := transpose_ok h₅
-  refine WP.of_runBlock ⟨s₆, run₆, ?_⟩
+  refine WP.mono (transposeCall_ok h₅) fun s₆ ⟨w₆, r3₆, rd₆, wr₆, _, f₆⟩ => ?_
   have r3₆' : s₆.gpr .r3 = s.gpr .r3 := r3₆.trans r3₅'
   have wr₆' : s₆.wr = s.wr := wr₆.trans wr₅'
   have rd₆' : s₆.rd = s.rd := rd₆.trans rd₅'
