@@ -163,10 +163,17 @@ def callP (name : String) (c : Prog isa) (as : List Arg) : Prog isa := .seq (.bl
 callee `i`, when the body calls them by their addresses (`Prims.viaSlots`). -/
 def slotM (i : Nat) : MemOp := at_ .rsp (8 + 8 * i)
 
+/-- The moves before the call of the variant callee `i`: the arguments', then,
+if `viaSlots`, the load of its address from its word (`slotM`) into `r11`. -/
+def glueV (viaSlots : Bool) (i : Nat) (as : List Arg) : List Instr :=
+  if viaSlots then setArgs as ++ [.mov .r11 (.mem (slotM i))] else setArgs as
+
 /-- The call of the variant callee `i`, `name`: by the address in its word
-(`slotM`) if `viaSlots`, else directly. -/
+(`slotM`), loaded into `r11`, if `viaSlots` (a call through a register, which
+Go's `-spectre=ret` can make a retpoline, as it cannot one through memory),
+else directly. -/
 def callV (viaSlots : Bool) (i : Nat) (name : String) (c : Prog isa) (as : List Arg) : Prog isa :=
-  if viaSlots then .seq (.block (setArgs as)) (Code.icalls (.callm (slotM i)) [(name, c)])
+  if viaSlots then .seq (.block (glueV true i as)) (Code.icalls (.callr .r11) [(name, c)])
   else callP name c as
 
 /-! ## The sponge -/

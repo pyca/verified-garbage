@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Backend
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Call
 public import VerifiedGarbage.TCB.X86_64.Target
 import VerifiedGarbage.Proof.MlKem.X86_64.YLanes
+import VerifiedGarbage.Proof.MlDsa.X86_64.Lea
 public import VerifiedGarbage.Proof.MlDsa.DecideAt
 public import VerifiedGarbage.Proof.MlDsa.KeyGen.Leak
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Mask
@@ -94,7 +95,7 @@ open VG.Proof.MlDsa.X86_64.Message (verifyFn verifyMessage_verified verifyMessag
   verifyMessagePrepared_verified verifyPrepared_sat)
 
 section
-open VG.Impl.MlDsa.X86_64.Verify (Prims Caller direct slots slotNames)
+open VG.Impl.MlDsa.X86_64.Verify (Prims Caller viaR slots slotNames)
 open VG.Impl.MlDsa.X86_64.Fn (verifyShared)
 
 /-! ## The calls through slots -/
@@ -105,51 +106,51 @@ theorem slotted_seqR {sl : List (Nat × String)} {off : Nat} {f g : Nat → Prog
   | n + 1, a => .seq (h a) (slotted_seqR h n (a + 1))
 
 theorem body_slotted (P : Prims) (p : Spec.MlDsa.Params) {off j : Nat} (ho : off + 8 * (j + 1) = 104) :
-    Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.verify P p) (verifyShared P p) := by
+    Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.verify P p viaR) (verifyShared P p) := by
   have h : ∀ k n c, (8 * (j + 1 + k), n) ∈ slotOffs j (slotNames P p) →
-      Slotted (slotOffs j (slotNames P p)) off (direct k n c) (slots 104 k n c) := fun k n c hm => by
-    have := Slotted.slot (off := off) c hm
+      Slotted (slotOffs j (slotNames P p)) off (viaR k n c) (slots 104 k n c) := fun k n c hm => by
+    have := Slotted.slotR (off := off) c hm
     rwa [show off + 8 * (j + 1 + k) = 104 + 8 * k by omega] at this
-  have h₀ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (direct 0 _ c) (slots 104 0 _ c) := fun c => h 0 _ c (.head _)
-  have h₁ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (direct 1 _ c) (slots 104 1 _ c) := fun c => h 1 _ c (.tail _ (.head _))
-  have h₂ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (direct 2 _ c) (slots 104 2 _ c) := fun c => h 2 _ c (.tail _ (.tail _ (.head _)))
-  have h₃ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (direct 3 _ c) (slots 104 3 _ c) := fun c =>
+  have h₀ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (viaR 0 _ c) (slots 104 0 _ c) := fun c => h 0 _ c (.head _)
+  have h₁ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (viaR 1 _ c) (slots 104 1 _ c) := fun c => h 1 _ c (.tail _ (.head _))
+  have h₂ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (viaR 2 _ c) (slots 104 2 _ c) := fun c => h 2 _ c (.tail _ (.tail _ (.head _)))
+  have h₃ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (viaR 3 _ c) (slots 104 3 _ c) := fun c =>
     h 3 _ c (.tail _ (.tail _ (.tail _ (.head _))))
-  have h₄ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (direct 4 _ c) (slots 104 4 _ c) := fun c =>
+  have h₄ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (viaR 4 _ c) (slots 104 4 _ c) := fun c =>
     h 4 _ c (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))
-  have h₅ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (direct 5 _ c) (slots 104 5 _ c) := fun c =>
+  have h₅ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (viaR 5 _ c) (slots 104 5 _ c) := fun c =>
     h 5 _ c (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))
-  have h₆ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (direct 6 _ c) (slots 104 6 _ c) := fun c =>
+  have h₆ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (viaR 6 _ c) (slots 104 6 _ c) := fun c =>
     h 6 _ c (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))
-  have h₇ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (direct 7 _ c) (slots 104 7 _ c) := fun c =>
+  have h₇ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (viaR 7 _ c) (slots 104 7 _ c) := fun c =>
     h 7 _ c (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))))
-  have h₈ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (direct 8 _ c) (slots 104 8 _ c) := fun c =>
+  have h₈ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (viaR 8 _ c) (slots 104 8 _ c) := fun c =>
     h 8 _ c (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))))
-  have h₉ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (direct 9 _ c) (slots 104 9 _ c) := fun c =>
+  have h₉ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (viaR 9 _ c) (slots 104 9 _ c) := fun c =>
     h 9 _ c (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))))))
-  have h₁₀ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (direct 10 _ c) (slots 104 10 _ c) := fun c =>
+  have h₁₀ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (viaR 10 _ c) (slots 104 10 _ c) := fun c =>
     h 10 _ c (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))))))
-  have h₁₁ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (direct 11 _ c) (slots 104 11 _ c) := fun c =>
+  have h₁₁ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (viaR 11 _ c) (slots 104 11 _ c) := fun c =>
     h 11 _ c (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))))))))
-  have oct : ∀ e, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.aOct P p e)
+  have oct : ∀ e, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.aOct P p e viaR)
       (Impl.MlDsa.X86_64.Verify.aOct P p e (slots 104)) := fun e =>
     .seq (.refl _) (.seq (.seq (.refl _) (h₆ _)) (.refl _))
-  have dot : ∀ r, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.dot P p r)
+  have dot : ∀ r, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.dot P p r viaR)
       (Impl.MlDsa.X86_64.Verify.dot P p r (slots 104)) := fun r =>
     .seq (.refl _) (h₂ _)
-  have key : ∀ r, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.keyRow P p r)
+  have key : ∀ r, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.keyRow P p r viaR)
       (Impl.MlDsa.X86_64.Verify.keyRow P p r (slots 104)) := fun r =>
     .seq (.refl _) (.ite _ (.refl _) (.seq (.seq (.refl _) (h₈ _)) (.seq (.refl _) (h₀ _))))
-  have row : ∀ r, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.row P p r)
+  have row : ∀ r, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.row P p r viaR)
       (Impl.MlDsa.X86_64.Verify.row P p r (slots 104)) := fun r =>
     .seq (key r) (.seq (dot r) (.seq (.seq (.refl _) (h₁ _)) (.seq (.refl _) (h₄ _))))
-  have z : ∀ i, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.zOne P p i)
+  have z : ∀ i, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.zOne P p i viaR)
       (Impl.MlDsa.X86_64.Verify.zOne P p i (slots 104)) := fun i =>
     .seq (.seq (.refl _) (h₇ _)) (.seq (.seq (.refl _) (h₅ _)) (.refl _))
-  have samples : Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.samples P p)
+  have samples : Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.samples P p viaR)
       (Impl.MlDsa.X86_64.Verify.samples P p (slots 104)) :=
     .seq (.refl _) (.seq (slotted_seqR (fun g => oct _) _ _) (.seq (slotted_seqR (fun _ => oct _) _ _) (.refl _)))
-  have compute : Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.compute P p)
+  have compute : Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.compute P p viaR)
       (Impl.MlDsa.X86_64.Verify.compute P p (slots 104)) :=
     .seq (slotted_seqR (fun i => .seq (.refl _) (h₀ _)) _ _) (.seq (.seq (.refl _) (h₀ _))
       (.seq (.seq (.refl _) (.seq (.refl _) (h₃ _))) (.seq (slotted_seqR row _ _) (.seq (.seq (.refl _) (.seq (.seq (.refl _) (h₉ _))
@@ -159,16 +160,58 @@ theorem body_slotted (P : Prims) (p : Spec.MlDsa.Params) {off j : Nat} (ho : off
 
 theorem entry_slotted (P : Prims) (p : Spec.MlDsa.Params) (n : String) (flag : Nat) :
     Slotted (slotOffs 11 (slotNames P p)) 0
-      (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify P p) flag)
+      (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify P p viaR) flag)
       (Impl.MlDsa.X86_64.Verify.entry n (verifyShared P p) flag) :=
   .seq (.refl _) (.call _ _ (body_slotted P p (by decide)))
 
 theorem message_slotted (P : Prims) (p : Spec.MlDsa.Params) (n : String) (flag : Nat) :
     Slotted (slotOffs 2 (slotNames P p)) 0
-      (Impl.MlDsa.X86_64.Message.verifyMessageCached n (Impl.MlDsa.X86_64.Verify.verify P p) p flag)
+      (Impl.MlDsa.X86_64.Message.verifyMessageCached n (Impl.MlDsa.X86_64.Verify.verify P p viaR) p flag)
       (Impl.MlDsa.X86_64.Message.verifyMessageCached n (verifyShared P p) p flag) :=
   .seq (.refl _) (.ite _ (.seq (.refl _) (.frame _ _ (.seq (.refl _) (.seq (.refl _)
     (.seq (.refl _) (.call _ _ (body_slotted P p (by decide)))))))) (.refl _))
+
+/-! ## The bodies, calling each function with its address in `r11` -/
+
+/-- Verification calling each function with its address in `r11` (`viaR`) is
+verification over `P.lea`. -/
+theorem verify_viaR (P : Prims) {p : Spec.MlDsa.Params} (hp : p ∈ Verify.params) :
+    Impl.MlDsa.X86_64.Verify.verify P p viaR = Impl.MlDsa.X86_64.Verify.verify P.lea p := by
+  simp only [Verify.params, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl <;> rfl
+
+theorem verifyR_spSafe (v : ArithImpl) (V : Variant) {p : Spec.MlDsa.Params} (hp : p ∈ Verify.params) :
+    (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR).all (fun i => !isa.writesSp i) = true := by
+  rw [verify_viaR _ hp]
+  exact verify_spSafe (Lea.verifyPrimsOk (prims_okWith v V.toPermutation)) hp
+
+theorem verifyR_entry (v : ArithImpl) (V : Variant) {p : Spec.MlDsa.Params} (hp : p ∈ Verify.params) (n : String) :
+    Verified X86_64.target (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) 0)
+      (Spec.MlDsa.verifyContract p X86_64.abi 40) := by
+  rw [verify_viaR _ hp]
+  exact Message.verifyEntry_verifiedOf (Lea.verifyPrimsOk (prims_okWith v V.toPermutation)) hp n
+
+theorem verifyR_preparedEntry (v : ArithImpl) (V : Variant) {p : Spec.MlDsa.Params} (hp : p ∈ Verify.params)
+    (n : String) :
+    Verified X86_64.target (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) 1)
+      (Spec.MlDsa.preparedVerifyContract p X86_64.abi 40) := by
+  rw [verify_viaR _ hp]
+  exact Message.verifyPreparedEntry_verifiedOf (Lea.verifyPrimsOk (prims_okWith v V.toPermutation)) hp n
+
+theorem verifyR_message (v : ArithImpl) (V : Variant) {p : Spec.MlDsa.Params} {n : String} (hp : p ∈ Message.params) :
+    Verified X86_64.target (Impl.MlDsa.X86_64.Message.verifyMessageCached n
+      (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) p 0)
+      (Spec.MlDsa.verifyMessageCachedContract p X86_64.abi 240) := by
+  rw [verify_viaR _ hp]
+  exact verifyMessage_verified (Message.verifyFnOf (Lea.verifyPrimsOk (prims_okWith v V.toPermutation)) hp) hp
+
+theorem verifyR_messagePrepared (v : ArithImpl) (V : Variant) {p : Spec.MlDsa.Params} {n : String}
+    (hp : p ∈ Message.params) (hsat : ∃ s, (Spec.MlDsa.preparedVerifyMessageContract p X86_64.abi 240).pre s) :
+    Verified X86_64.target (Impl.MlDsa.X86_64.Message.verifyMessageCached n
+      (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) p 1)
+      (Spec.MlDsa.preparedVerifyMessageContract p X86_64.abi 240) := by
+  rw [verify_viaR _ hp]
+  exact verifyMessagePrepared_verified (Message.verifyFnOf (Lea.verifyPrimsOk (prims_okWith v V.toPermutation)) hp) hp hsat
 
 /-! ## The functions as emitted -/
 
@@ -197,13 +240,13 @@ def Vmsg (p : Spec.MlDsa.Params) (pk msg ctx sig : List Byte) (r : BitVec 32) : 
 /-- `Fn.verifyEntry` over `v`, with the flag 0, meets its contract in constant time and returns without
 secret residue. -/
 theorem verifyEntry_scrubbed (hp : p ∈ Verify.params)
-    (hs : calleeSide (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p) 0)
+    (hs : calleeSide (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) 0)
       (vlevel v V).level 40 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyEntry e n (vlevel v V) (primsWith v.code V.callee) p 0)
       (Spec.MlDsa.verifyContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 232) 32 := by
   refine verifiedScrubbedSlottedR (sig := Spec.MlDsa.verifySig p) (stack := 40) (bytes := 184) (j := 11) (vlevel v V)
-    (Proof.MlDsa.X86_64.Message.verifyEntry_verified v V.toPermutation hp n) (entry_slotted _ p n 0)
-    (Proof.MlDsa.X86_64.Message.verifyEntry_spSafe (verify_spSafe (prims_okWith v V.toPermutation) hp) 0)
+    (verifyR_entry v V hp n) (entry_slotted _ p n 0)
+    (Proof.MlDsa.X86_64.Message.verifyEntry_spSafe (verifyR_spSafe v V hp) 0)
     hs (by show 4 ≤ 6; decide) rfl (by simp only [List.length_cons, List.length_nil]; decide)
     (by decide) (fun vs m₁ m₂ hl hb h => ?_) (fun vs m₁ m₂ m' r hl hp hb h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) (Verify.verify_sat p hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
@@ -236,13 +279,13 @@ theorem verifyEntry_scrubbed (hp : p ∈ Verify.params)
 /-- `Fn.verifyEntry` over `v`, with the flag 1, meets its contract in constant time and returns without
 secret residue. -/
 theorem preparedVerifyEntry_scrubbed (hp : p ∈ Verify.params)
-    (hs : calleeSide (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p) 1)
+    (hs : calleeSide (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) 1)
       (vlevel v V).level 40 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyEntry e n (vlevel v V) (primsWith v.code V.callee) p 1)
       (Spec.MlDsa.preparedVerifyContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 232) 32 := by
   refine verifiedScrubbedSlottedR (sig := Spec.MlDsa.preparedVerifySig p) (stack := 40) (bytes := 184) (j := 11) (vlevel v V)
-    (Proof.MlDsa.X86_64.Message.verifyPreparedEntry_verified v V.toPermutation hp n) (entry_slotted _ p n 1)
-    (Proof.MlDsa.X86_64.Message.verifyEntry_spSafe (verify_spSafe (prims_okWith v V.toPermutation) hp) 1)
+    (verifyR_preparedEntry v V hp n) (entry_slotted _ p n 1)
+    (Proof.MlDsa.X86_64.Message.verifyEntry_spSafe (verifyR_spSafe v V hp) 1)
     hs (by show 4 ≤ 6; decide) rfl (by simp only [List.length_cons, List.length_nil]; decide)
     (by decide) (fun vs m₁ m₂ hl hb h => ?_) (fun vs m₁ m₂ m' r hl hp hb h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) (Verify.Prepared.sat (prims_okWith v V.toPermutation) hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
@@ -278,12 +321,12 @@ theorem preparedVerifyEntry_scrubbed (hp : p ∈ Verify.params)
 secret residue. -/
 theorem verifyMessage_scrubbed (hp : p ∈ Message.params)
     (hs : calleeSide (Impl.MlDsa.X86_64.Message.verifyMessageCached n
-      (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p) p 0) (vlevel v V).level 240 = true) :
+      (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) p 0) (vlevel v V).level 240 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage e n (vlevel v V) (primsWith v.code V.callee) p 0)
       (Spec.MlDsa.verifyMessageCachedContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 368) 32 := by
   refine verifiedScrubbedSlotted (sig := Spec.MlDsa.verifyMessageCachedSig p) (stack := 240) (bytes := 120) (vlevel v V)
-    (verifyMessage_verified (verifyFn v V.toPermutation hp) hp) (message_slotted _ p n 0)
-    (verifyMessage_spSafe (verify_spSafe (prims_okWith v V.toPermutation) hp) 0)
+    (verifyR_message v V hp) (message_slotted _ p n 0)
+    (verifyMessage_spSafe (verifyR_spSafe v V hp) 0)
     hs (by show 6 ≤ 8; decide) (by simp only [List.length_cons, List.length_nil]; show 8 * (2 + 12) ≤ 120 ∧ _; decide)
     (by decide) (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) (Message.verifyMessage_sat hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
@@ -321,13 +364,13 @@ theorem verifyMessage_scrubbed (hp : p ∈ Message.params)
 secret residue. -/
 theorem preparedVerifyMessage_scrubbed (hp : p ∈ Message.params)
     (hs : calleeSide (Impl.MlDsa.X86_64.Message.verifyMessageCached n
-      (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p) p 1) (vlevel v V).level 240 = true) :
+      (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) p 1) (vlevel v V).level 240 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage e n (vlevel v V) (primsWith v.code V.callee) p 1)
       (Spec.MlDsa.preparedVerifyMessageContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 368) 32 := by
   refine verifiedScrubbedSlotted (sig := Spec.MlDsa.preparedVerifyMessageSig p) (stack := 240) (bytes := 120) (vlevel v V)
-    (verifyMessagePrepared_verified (verifyFn v V.toPermutation hp) hp ((verifyPrepared_sat (prims_okWith v V.toPermutation) hp).imp fun _ =>
+    (verifyR_messagePrepared v V hp ((verifyPrepared_sat (prims_okWith v V.toPermutation) hp).imp fun _ =>
       Sig.contract_pre_stack (sig := Spec.MlDsa.preparedVerifyMessageSig p) (by show 6 ≤ 8; decide) (by decide))) (message_slotted _ p n 1)
-    (verifyMessage_spSafe (verify_spSafe (prims_okWith v V.toPermutation) hp) 1)
+    (verifyMessage_spSafe (verifyR_spSafe v V hp) 1)
     hs (by show 6 ≤ 8; decide) (by simp only [List.length_cons, List.length_nil]; show 8 * (2 + 12) ≤ 120 ∧ _; decide)
     (by decide) (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) (verifyPrepared_sat (prims_okWith v V.toPermutation) hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
@@ -366,12 +409,12 @@ theorem preparedVerifyMessage_scrubbed (hp : p ∈ Message.params)
 theorem entry_spSafe (hp : p ∈ Verify.params) (flag : Nat) :
     (Impl.MlDsa.X86_64.Fn.verifyEntry e n (vlevel v V) (primsWith v.code V.callee) p flag).all (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe (forwardAt_spSafe ((entry_slotted _ p n flag).all (fun _ => rfl)
-    (Proof.MlDsa.X86_64.Message.verifyEntry_spSafe (verify_spSafe (prims_okWith v V.toPermutation) hp) flag)))
+    (Proof.MlDsa.X86_64.Message.verifyEntry_spSafe (verifyR_spSafe v V hp) flag)))
 
 theorem message_spSafe (hp : p ∈ Verify.params) (flag : Nat) :
     (Impl.MlDsa.X86_64.Fn.verifyMessage e n (vlevel v V) (primsWith v.code V.callee) p flag).all (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe (forwardS_spSafe ((message_slotted _ p n flag).all (fun _ => rfl)
-    (verifyMessage_spSafe (verify_spSafe (prims_okWith v V.toPermutation) hp) flag)))
+    (verifyMessage_spSafe (verifyR_spSafe v V hp) flag)))
 
 end
 

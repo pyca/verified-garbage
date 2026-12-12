@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Verify.Frag
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Frag
 public import VerifiedGarbage.Spec.MlDsa
+public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
 
 /-!
 # ML-DSA on x86-64: `vg_mldsa{44,65,87}_verify_with_cache`
@@ -148,11 +149,39 @@ def slotNames : List String :=
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bit_unpack" ++ P.asfx, "vg_mldsa_unpack_t1" ++ P.asfx,
     "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx, "vg_keccak_squeeze_scratch" ++ P.ksfx]
 
-/-- Calls through slots `d` bytes above `rsp`. -/
+/-- Calls through slots `d` bytes above `rsp`: each loads its slot into `r11`
+and calls that, which Go's `-spectre=ret` can make a retpoline (a call
+through memory it cannot). -/
 abbrev slots (d : Nat) : Caller := fun i n c =>
-  .icall (.callm { base := .rsp, disp := ((d + 8 * i : Nat) : Int) }) n c (.block [])
+  .seq (.block [.mov .r11 (.mem { base := .rsp, disp := ((d + 8 * i : Nat) : Int) })])
+    (.icall (.callr .r11) n c (.block []))
+
+/-- Direct calls of each function with its address in `r11`, as the calls
+through the slots reach it (`VG.Impl.ForwardCall.X86_64.leaCall`): the code
+whose proof is that of the calls through the slots. -/
+abbrev viaR : Caller := fun _ n c => .call n (VG.Impl.ForwardCall.X86_64.leaCall n c)
 
 end
+
+/-- `P`, with each function the slots call reached with its address in `r11`,
+as `viaR` calls it. -/
+def Prims.lea (P : Prims) : Prims :=
+  { P with
+    ntt := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_ntt" ++ P.nsfx) P.ntt
+    invNtt := VG.Impl.ForwardCall.X86_64.leaCall
+      ((if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx) P.invNtt
+    dot5 := VG.Impl.ForwardCall.X86_64.leaCall (dotName 5 ++ P.nsfx) P.dot5
+    dot6 := VG.Impl.ForwardCall.X86_64.leaCall (dotName 6 ++ P.nsfx) P.dot6
+    dot8 := VG.Impl.ForwardCall.X86_64.leaCall (dotName 8 ++ P.nsfx) P.dot8
+    sub := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_sub" ++ P.asfx) P.sub
+    useHintPack := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_use_hint_pack" ++ P.asfx) P.useHintPack
+    normLt := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_norm_lt" ++ P.asfx) P.normLt
+    rej8 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8
+    bitUnpack := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_bit_unpack" ++ P.asfx) P.bitUnpack
+    unpackT1 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_unpack_t1" ++ P.asfx) P.unpackT1
+    absorb := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_absorb_scratch" ++ P.ksfx) P.absorb
+    pad := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_pad_scratch" ++ P.ksfx) P.pad
+    squeeze := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_squeeze_scratch" ++ P.ksfx) P.squeeze }
 
 /-- An entry of the verification function `c` on `μ`, named `n`: `r8 ← flag`,
 then a call of `c` with the arguments as they are. -/

@@ -497,16 +497,22 @@ theorem signPreparedEntryV_verified (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permu
       (I.pre _ h₁) (I.pre _ h₂) ⟨I.pub _ _ h₁ h₂ hpub.1, hpub.2⟩ e₁ e₂)
     I.sat
 
+theorem verifyPreparedEntry_verifiedOf {P : Impl.MlDsa.X86_64.Verify.Prims} (C : Verify.PrimsOk P) {p : Params}
+    (hp : p ∈ params) (n : String) :
+    Verified X86_64.target (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify P p) 1)
+      (preparedVerifyContract p X86_64.abi 40) :=
+  have hV := verifyFnOf C hp
+  have hK : Verify.KernelFn p (Impl.MlDsa.X86_64.Verify.verify P p) :=
+    ⟨hV.ok, hV.ct, hV.nosp, hV.depth⟩
+  Verified.of_correct (Verify.Prepared.entryP_correct hK) (Verify.Prepared.entryP_ct hK)
+    (Verify.Prepared.implies ((Verify.Prepared.sat C hp).imp fun _ =>
+      Sig.contract_pre_stackR (sig := preparedVerifySig p) (by show 4 ≤ 6; decide) rfl (by decide)))
+
 theorem verifyPreparedEntry_verified (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Params}
     (hp : p ∈ params) (n : String) :
     Verified X86_64.target (Impl.MlDsa.X86_64.Verify.entry n
       (Impl.MlDsa.X86_64.Verify.verify (Verify.primsWith v.code Q.callee) p) 1)
       (preparedVerifyContract p X86_64.abi 40) :=
-  have hV := verifyFn v Q hp
-  have hK : Verify.KernelFn p (Impl.MlDsa.X86_64.Verify.verify (Verify.primsWith v.code Q.callee) p) :=
-    ⟨hV.ok, hV.ct, hV.nosp, hV.depth⟩
-  Verified.of_correct (Verify.Prepared.entryP_correct hK) (Verify.Prepared.entryP_ct hK)
-    (Verify.Prepared.implies ((Verify.Prepared.sat (Verify.prims_okWith v Q) hp).imp fun _ =>
-      Sig.contract_pre_stackR (sig := preparedVerifySig p) (by show 4 ≤ 6; decide) rfl (by decide)))
+  verifyPreparedEntry_verifiedOf (Verify.prims_okWith v Q) hp n
 
 end VG.Proof.MlDsa.X86_64.Message

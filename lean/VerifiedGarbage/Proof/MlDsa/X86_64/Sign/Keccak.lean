@@ -210,7 +210,7 @@ theorem kabs_ok {P : Prims} (hK : KOk P SL) {s : State}
   obtain ⟨is, _, _, _, _, _⟩ := kabsChk_spec hc
   refine WP.callV_of L (kabsOk hc hrate hpos) hK.absorbSl ?_
   refine VG.X86_64.WP.of_syms ?_
-  refine WP.seq (WP.mono (setArgs_ok _ (kabsOk hc hrate hpos) s) fun s1 ⟨⟨hA, hm⟩, k⟩ => ?_)
+  refine WP.seq (WP.mono (glueV_ok _ (kabsOk hc hrate hpos) L hK.absorbSl) fun s1 ⟨⟨⟨hA, _⟩, hm⟩, k⟩ => ?_)
   have hsp : s1.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
   have cW : Covers [⟨pa s (sc 0), 200⟩, ⟨pa s (sc 200), 640⟩] s1.wr := by
     rw [k.2.2]; exact Covers.cons (L.cW w0) (L.cW w1)
@@ -236,9 +236,7 @@ theorem kabs_tr {P : Prims} (hK : KOk P SL) (hD : 24 ≤ D)
     RelCT isa (LRel D SL rbs wbs) (kabs P src len rate pos) fun _ _ => True := by
   obtain ⟨w0, w1, i0, i1, _⟩ := kChk_spec hk
   obtain ⟨is, _, _, _, _, _⟩ := kabsChk_spec hc
-  refine RelCT.callV_of (kabsOk hc hrate hpos) (fun _ _ h => h) hK.absorbSl ?_
-  refine callP_tr hK.absorb.ok hK.absorb.ct
-    (kabsOk hc hrate hpos) fun x y x1 y1 R ⟨⟨hAx, _⟩, kx⟩ ⟨⟨hAy, _⟩, ky⟩ => ?_
+  refine callV_tr hK.absorb.ok hK.absorb.ct (kabsOk hc hrate hpos) (fun _ _ h => h) hK.absorbSl fun x y x1 y1 R ⟨⟨hAx, _⟩, kx⟩ ⟨⟨hAy, _⟩, ky⟩ => ?_
   have hsx : x1.gpr .rsp = x.gpr .rsp := kx.gpr (by decide)
   have hsy : y1.gpr .rsp = y.gpr .rsp := ky.gpr (by decide)
   have ax := kabsArgs R.lx hD hk hc hrate hpos hAx hsx
@@ -289,7 +287,7 @@ theorem kpad_ok {P : Prims} (hK : KOk P SL) {s : State}
   obtain ⟨w0, w1, _, _, _⟩ := kChk_spec hk
   refine WP.callV_of L (kpadOk hrate hpos hs) hK.padSl ?_
   refine VG.X86_64.WP.of_syms ?_
-  refine WP.seq (WP.mono (setArgs_ok _ (kpadOk hrate hpos hs) s) fun s1 ⟨⟨hA, hm⟩, k⟩ => ?_)
+  refine WP.seq (WP.mono (glueV_ok _ (kpadOk hrate hpos hs) L hK.padSl) fun s1 ⟨⟨⟨hA, _⟩, hm⟩, k⟩ => ?_)
   have hsp : s1.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
   have cW : Covers [⟨pa s (sc 0), 200⟩, ⟨pa s (sc 200), 640⟩] s1.wr := by
     rw [k.2.2]; exact Covers.cons (L.cW w0) (L.cW w1)
@@ -313,9 +311,7 @@ theorem kpad_tr {P : Prims} (hK : KOk P SL) (hD : 24 ≤ D)
     (hpos : pos < rate) (hs : suffix < 256) :
     RelCT isa (LRel D SL rbs wbs) (kpad P rate pos suffix) fun _ _ => True := by
   obtain ⟨w0, w1, i0, i1, _⟩ := kChk_spec hk
-  refine RelCT.callV_of (kpadOk hrate hpos hs) (fun _ _ h => h) hK.padSl ?_
-  refine callP_tr hK.pad.ok hK.pad.ct
-    (kpadOk hrate hpos hs) fun x y x1 y1 R ⟨⟨hAx, _⟩, kx⟩ ⟨⟨hAy, _⟩, ky⟩ => ?_
+  refine callV_tr hK.pad.ok hK.pad.ct (kpadOk hrate hpos hs) (fun _ _ h => h) hK.padSl fun x y x1 y1 R ⟨⟨hAx, _⟩, kx⟩ ⟨⟨hAy, _⟩, ky⟩ => ?_
   have hsx : x1.gpr .rsp = x.gpr .rsp := kx.gpr (by decide)
   have hsy : y1.gpr .rsp = y.gpr .rsp := ky.gpr (by decide)
   have ax := kpadArgs R.lx hD hk hrate hpos hAx hsx
@@ -361,7 +357,7 @@ theorem ksqz_ok {P : Prims} (hK : KOk P SL) {s : State}
   obtain ⟨wd, _, _, _, _, _, _⟩ := ksqzChk_spec hc
   refine WP.callV_of L (ksqzOk hc hrate) hK.squeezeSl ?_
   refine VG.X86_64.WP.of_syms ?_
-  refine WP.seq (WP.mono (setArgs_ok _ (ksqzOk hc hrate) s) fun s1 ⟨⟨hA, hm⟩, k⟩ => ?_)
+  refine WP.seq (WP.mono (glueV_ok _ (ksqzOk hc hrate) L hK.squeezeSl) fun s1 ⟨⟨⟨hA, _⟩, hm⟩, k⟩ => ?_)
   have hsp : s1.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
   have cW : Covers [⟨pa s (sc 0), 200⟩, ⟨pa s dst, len⟩, ⟨pa s (sc 200), 640⟩] s1.wr := by
     rw [k.2.2]; exact Covers.cons (L.cW w0) (Covers.cons (L.cW wd) (L.cW w1))
@@ -383,9 +379,7 @@ theorem ksqz_tr {P : Prims} (hK : KOk P SL) (hD : 24 ≤ D)
     RelCT isa (LRel D SL rbs wbs) (ksqz P rate dst len) fun _ _ => True := by
   obtain ⟨w0, w1, i0, i1, _⟩ := kChk_spec hk
   obtain ⟨wd, id, _, _, _, _, _⟩ := ksqzChk_spec hc
-  refine RelCT.callV_of (ksqzOk hc hrate) (fun _ _ h => h) hK.squeezeSl ?_
-  refine callP_tr hK.squeeze.ok hK.squeeze.ct
-    (ksqzOk hc hrate) fun x y x1 y1 R ⟨⟨hAx, _⟩, kx⟩ ⟨⟨hAy, _⟩, ky⟩ => ?_
+  refine callV_tr hK.squeeze.ok hK.squeeze.ct (ksqzOk hc hrate) (fun _ _ h => h) hK.squeezeSl fun x y x1 y1 R ⟨⟨hAx, _⟩, kx⟩ ⟨⟨hAy, _⟩, ky⟩ => ?_
   have hsx : x1.gpr .rsp = x.gpr .rsp := kx.gpr (by decide)
   have hsy : y1.gpr .rsp = y.gpr .rsp := ky.gpr (by decide)
   have ax := ksqzArgs R.lx hD hk hc hrate hAx hsx
