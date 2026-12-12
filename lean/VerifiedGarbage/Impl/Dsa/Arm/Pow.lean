@@ -73,4 +73,22 @@ def call2 (n e k : Nat) : Prog isa :=
   .seq (.block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 (BitVec.ofNat 16 k)])
     (.seq (.call (name2 umaal n e) (body2 umaal n e)) (.block [.mov .r12 (.reg .r11)]))
 
+/-! ## `vg_dsa_table2_{n}`: the table of a product of two powers
+
+The table of the bases in slots 8 and 28 (`table2`) and `R mod m` in slot 9, from the context its
+caller set up (`R² mod m` in slot 7, one in slot 6): what `vg_dsa_pow2_{n}_{e}` needs before its
+windows. Its working space is in `r0`, kept in `r12`; it saves `r4`–`r11` and `lr` in the header as
+`vg_dsa_pow_{n}_{e}` does. -/
+
+def bodyT (n : Nat) : Prog isa :=
+  .seq (.block save) <| .seq (table2 umaal n) <|
+  .seq (mul umaal (contextMod n) invO (accS n) (resS n) (rrS n) (oneS n)) (.block restore)
+
+def nameT (n : Nat) : String := s!"vg_dsa_table2_{n}" ++ suffix umaal
+
+/-- A call: the working space `r12`, then `r12` back from `r11`. -/
+def callT (n : Nat) : Prog isa :=
+  .seq (.block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12)])
+    (.seq (.call (nameT umaal n) (bodyT umaal n)) (.block [.mov .r12 (.reg .r11)]))
+
 end VG.Impl.Dsa.Arm.Pow
