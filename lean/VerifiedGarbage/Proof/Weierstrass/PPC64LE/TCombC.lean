@@ -178,7 +178,7 @@ theorem hentryR_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl F : List (List 
 /-- `hentryI_ok` for the entry of row `j` of a table `F` (the row in `r12`),
 whose signed point is `[D]P` (`hE`). -/
 theorem hentryRI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl F : List (List (Nat × Nat))} {st hb bAt : Nat}
-    (h : HConfigI K C P tbl st hb bAt) (hC : Law C) {s : State} {base T : Addr} {B i c j J' : Nat}
+    (h : HConfigIR K C st hb bAt) (hC : Law C) {s : State} {base T : Addr} {B i c j J' : Nat}
     (inp : HCurveInputsI K C tbl base T B hb st bAt s) (hi : i < st) (hc : c < K.J)
     (gc : s.gpr .r31 = BitVec.ofNat 64 c)
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩)
@@ -828,7 +828,7 @@ theorem stepCI_ok (h : HConfigI K C P tbl st hb bAt) (hA : AccOk K bAt hb A) (hC
   obtain eu : ∀ p, PV K u.mem base p = PV K s.mem base p := fun p => by rw [mu]
   obtain ⟨hFl, hFr⟩ := lenF h.hamb hSc
   -- The entry.
-  refine WP.seq (WP.mono_syms (hentryRI_ok K h hC iu hi hc gu hd IFu hFl hFr
+  refine WP.seq (WP.mono_syms (hentryRI_ok K (P := P) h.toHConfigIR hC iu hi hc gu hd IFu hFl hFr
     (j := if c = K.J - 1 then K.J - 1 + i else c) (by split <;> omega_using [hc, hi]) (by omega_using [hJst])
     hdF g12
     (D := if c = K.J - 1 then 2 ^ i * hDig B K.w st (K.J - 1) i else hDig B K.w st c i) (by

@@ -41,22 +41,19 @@ open Spec.Weierstrass
 
 /-- The side conditions of a signed comb with the addition inlined, of `J`
 combs of `w` teeth `st` apart, over the `w st J` bits of `B` at `hb`, from
-the point `P`, with `b` at `bAt` for `a = -3`. -/
-structure HConfigI (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (st hb bAt : Nat) :
-    Prop where
+the point `P`, with `b` at `bAt` for `a = -3`, but the table's facts
+(`HConfigI`). -/
+structure HConfigIR (K : TCombCfg) (C : Curve) (st hb bAt : Nat) : Prop where
   layout : LayoutI K
   fieldK : K.F.k = K.L.M.n
   fieldM : K.F.m = C.p
   modulus : ModOk K.L.M.n C.p
   odd : C.p % 2 = 1
   unit : UnitMod C.p (2 ^ (64 * K.L.M.n))
-  hamb : HambOk C P K.J K.w st tbl
   one_lt : K.one < C.p
   one : toM C.p (2 ^ (64 * K.L.M.n)) K.one = 1
   w2 : 2 ≤ K.w
   w9 : K.w < 9
-  st1 : 1 ≤ st
-  J2 : 2 ≤ K.J
   J15 : K.J < 2 ^ 15
   ws15 : K.w * st < 2 ^ 15
   bitsEnd : hb + K.w * st * K.J ≤ 8192
@@ -72,6 +69,14 @@ structure HConfigI (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (N
   bW : ∀ w ∈ ladWx K.L, bAt + 8 * K.L.M.n ≤ w.1 ∨ w.1 + w.2 ≤ bAt
   bZero : bAt + 8 * K.L.M.n ≤ K.zero ∨ K.zero + 8 * K.L.M.n ≤ bAt
   bBits : hb + K.w * st * K.J ≤ bAt ∨ bAt + 8 * K.L.M.n ≤ hb
+
+/-- `HConfigIR` of a comb of at least two combs, of rounds `st`, whose table
+`tbl` is Hamburg's from `P`. -/
+structure HConfigI (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (st hb bAt : Nat) :
+    Prop extends HConfigIR K C st hb bAt where
+  hamb : HambOk C P K.J K.w st tbl
+  st1 : 1 ≤ st
+  J2 : 2 ≤ K.J
 
 /-- What every addition keeps: the working space, the table, zero, the bits of
 `B`, the ladder's `a`, and the curve's form's `b` or `3b` (`CombForm.b3`) in its
@@ -190,8 +195,8 @@ theorem lay_cons {M : VG.Impl.Mont.Mod} {size : Nat} {Sl : Nat → Prop} (h : La
 
 /-- The slot of the form's `b` or `3b`: in the field arithmetic's slots, apart
 from what the ladder writes. -/
-theorem HConfigI.formB {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))}
-    {st hb bAt : Nat} (h : HConfigI K C P tbl st hb bAt) (f : CombForm) :
+theorem HConfigIR.formB {K : TCombCfg} {C : Curve}
+    {st hb bAt : Nat} (h : HConfigIR K C st hb bAt) (f : CombForm) :
     (K.formSI f bAt).b3 + 8 * K.L.M.n ≤ own K.L.M.n ∧
       ∀ w ∈ ladWx K.L, (K.formSI f bAt).b3 + 8 * K.L.M.n ≤ w.1 ∨ w.1 + w.2 ≤ (K.formSI f bAt).b3 := by
   rcases formSI_b3 K f bAt with e | e <;> rw [e]
@@ -202,16 +207,16 @@ theorem HConfigI.formB {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (Lis
     exact ⟨b, h.layout.lad.apart_wx (ladR_slots K.L _ (by simp [ladR, ladRo]))
       (h.layout.lad.lay.ro _ (by simp [ladRo]))⟩
 
-theorem HConfigI.n1 {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))}
-    {st hb bAt : Nat} (h : HConfigI K C P tbl st hb bAt) : 1 ≤ K.L.M.n := by
+theorem HConfigIR.n1 {K : TCombCfg} {C : Curve}
+    {st hb bAt : Nat} (h : HConfigIR K C st hb bAt) : 1 ≤ K.L.M.n := by
   refine Nat.pos_of_ne_zero fun e => ?_
   have := h.modulus.m_lt
   rw [e] at this
   have := h.odd
   omega_arith
 
-theorem HConfigI.keep {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb bAt : Nat}
-    (h : HConfigI K C P tbl st hb bAt) {base T : Addr} {B : Nat} {s t : State} {rs : List Reg}
+theorem HConfigIR.keep {K : TCombCfg} {C : Curve} {tbl : List (List (Nat × Nat))} {st hb bAt : Nat}
+    (h : HConfigIR K C st hb bAt) {base T : Addr} {B : Nat} {s t : State} {rs : List Reg}
     (i : HCurveInputsI K C tbl base T B hb st bAt s)
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩)
     (keep : Rk rs s t) (r3 : Reg.r3 ∉ rs) (mem : Unch base (ladWx K.L) s.mem t.mem)

@@ -25,6 +25,10 @@ bottom comb's round-0 digit `d` (`gamb_last`), which the caller rules out. At th
 The top comb's row follows the `J` rows of `w` teeth in the same table: it is
 row `J 2^(w - w')` in rows of `2^(w' - 1)` entries, which the selection reads
 from `r12` (`hentryR` of the comb of `w'` teeth, at bit `2 w J` of `B`).
+
+`combSI` is the same comb for coordinates of more than 6 words, which do not
+fit the point functions: the accumulator in three slots `A` and `R`'s `z`, the
+formulas inlined (`fprog`), the entry selected by `hentry`.
 -/
 
 @[expose] public section
@@ -76,6 +80,38 @@ def combS (hb w' : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
   .seq (.block (ladderSetup K.L ++ K.formSetup f bm)) <| .seq (K.roundS hb w' 1 true) <|
   .seq (opsCall K.F "zdbla" (dblZAIP sId pId oId.z)) <| .seq (K.roundS hb w' 0 false) <|
   .seq (opsCall K.F "ztoh" (ztohIP pId oId.z)) (.block (copyPt K.L.M.n K.L.R K.P ++ K.zeroFix))
+
+/-! ## The formulas inlined
+
+`combS` for curves whose coordinates do not fit the point functions' slots
+(`TCombHI.lean`): the accumulator `(X, Y, ZZ)` in three slots `A` of the
+caller's, its `ZZZ` in the slot `z`, the bits of `B` at `hb` (past the first
+4096 bytes), and the additions, the doubling and the change of coordinates
+inlined on the ladder's slots (`fprog`). -/
+
+/-- Round `i`'s top comb: its signed entry to `Q`, loaded to `A` in the first
+round, its `Z` (`1`) to `z`, else added to it in place. -/
+def topSI (hb w' i : Nat) (fst : Bool) (A : Pt) (z : Nat) : Prog isa :=
+  .seq (.block [.li .r31 0, .li .r12 (K.topRow w')]) <|
+  .seq ((K.topK w').hentryR (hb + 2 * K.w * K.J) 2 i) <|
+    if fst then .block (copyPt K.L.M.n A K.Q ++ copy K.L.M.n z K.Q.z)
+    else fprog K.F (maddZIP K.L.S A K.Q z)
+
+/-- Comb `r31 - 1` of round `i`: `r31 -= 1`, its signed entry added to `A` in
+place. -/
+def stepSI (hb i : Nat) (A : Pt) (z : Nat) : Prog isa :=
+  .seq (.block [decCounter]) <| .seq (K.hentry hb 2 i) (fprog K.F (maddZIP K.L.S A K.Q z))
+
+/-- Round `i`: its top comb, then combs `J - 1` down to `0`. -/
+def roundSI (hb w' i : Nat) (fst : Bool) (A : Pt) (z : Nat) : Prog isa :=
+  .seq (K.topSI hb w' i fst A z) <| .seq (.block [.li .r31 K.J]) (.loop (K.stepSI hb i A z) more)
+
+/-- The comb inlined: round `1`, `A` doubled in place, round `0`, then `A` to
+homogeneous coordinates in place, `R = A`, or `(0 : 1 : 0)` for `O`. -/
+def combSI (hb w' : Nat) (A : Pt) (z : Nat) : Prog isa :=
+  .seq (K.roundSI hb w' 1 true A z) <|
+  .seq (fprog K.F (dblZAIP K.L.S A z)) <| .seq (K.roundSI hb w' 0 false A z) <|
+  .seq (fprog K.F (ztohIP A z)) (.block (copyPt K.L.M.n K.L.R A ++ K.zeroFix))
 
 end TCombCfg
 
