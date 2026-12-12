@@ -89,7 +89,7 @@ theorem comb_spec : VG.Proof.BrainpoolP256r1.hcomb2Spec = sSpec 6 21 2 := by dec
 
 /-- What the comb needs of the curve. -/
 theorem scfg (hL : Law W) :
-    CombS.SCfg W brainpoolP256r1Field (ptN W VG.Proof.BrainpoolP256r1.hcomb2P) Impl.BrainpoolP256r1.hcomb2 21 2 :=
+    CombS.SCfg W brainpoolp256r1Field (ptN W VG.Proof.BrainpoolP256r1.hcomb2P) Impl.BrainpoolP256r1.hcomb2 21 2 :=
   ⟨hL, VG.Proof.Ecdsa.RISCV64.BrainpoolP256r1.field_ok, rfl, rfl, unit,
     by rw [← comb_spec]; exact VG.Proof.BrainpoolP256r1.hcomb2Rows hL, by decide, by decide, by decide, by decide⟩
 
@@ -188,7 +188,7 @@ theorem mulG_rv (hL : Law W) (s : State) (hs : mulGRVc.pre s) :
     rw [e₆ 256 (by omega_using []), ← cs 256 (by omega_using [])]; exact ha
   -- The body.
   have hR := (scfg hL).rows
-  refine WP.seq (WP.mono (CombS.bodyS_ok (F := brainpoolP256r1Field) (scfg hL)
+  refine WP.seq (WP.mono (CombS.bodyS_ok (F := brainpoolp256r1Field) (scfg hL)
     (SSafe.of_prime hL hR.onP hR.dbl hR.ord VG.Proof.BrainpoolP256r1.n_prime (by decide) (by decide)) hw₆
     (by rw [u₆.gpr, u₅.other _ (by decide), g₄, u₀.gpr])
     hT₆ hz₆ h1₆ (by simp only [tmv]; rw [ha₆]; exact tm _) (by rw [ha₆]; exact Nat.mod_lt _ (by decide))

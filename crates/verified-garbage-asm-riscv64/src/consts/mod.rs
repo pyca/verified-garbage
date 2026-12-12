@@ -7,12 +7,12 @@
 pub struct Table<const N: usize>(pub [u8; N]);
 
 #[rustfmt::skip]
-mod vg_brainpoolp224r1_hcomb;
-pub use vg_brainpoolp224r1_hcomb::VG_BRAINPOOLP224R1_HCOMB;
+mod vg_brainpoolp224r1_hcomb2;
+pub use vg_brainpoolp224r1_hcomb2::VG_BRAINPOOLP224R1_HCOMB2;
 
 #[rustfmt::skip]
-mod vg_brainpoolp256r1_hcomb;
-pub use vg_brainpoolp256r1_hcomb::VG_BRAINPOOLP256R1_HCOMB;
+mod vg_brainpoolp256r1_hcomb2;
+pub use vg_brainpoolp256r1_hcomb2::VG_BRAINPOOLP256R1_HCOMB2;
 
 #[rustfmt::skip]
 mod vg_cast5_s1234;
@@ -59,5 +59,5 @@ mod vg_rsa_keygen_trial32;
 pub use vg_rsa_keygen_trial32::VG_RSA_KEYGEN_TRIAL32;
 
 #[rustfmt::skip]
-mod vg_secp256k1_hcomb;
-pub use vg_secp256k1_hcomb::VG_SECP256K1_HCOMB;
+mod vg_secp256k1_hcomb2;
+pub use vg_secp256k1_hcomb2::VG_SECP256K1_HCOMB2;
