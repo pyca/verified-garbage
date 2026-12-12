@@ -24,7 +24,7 @@ theorem encrypt_run_next (ciph : Cipher) : ∀ (iv : List Byte) (xs : List (List
     Spec.Cbc.next iv (Spec.Cbc.encrypt ciph iv xs) = (run (cbcEncF ciph) iv xs).2
   | _, [] => rfl
   | iv, x :: xs => by
-    rw [Spec.Cbc.encrypt, Spec.Cbc.next, List.getLastD_cons, ← Spec.Cbc.next, encrypt_run_next ciph _ xs]; rfl
+    dsimp only [Spec.Cbc.encrypt]; rw [Spec.Cbc.next, List.getLastD_cons, ← Spec.Cbc.next, encrypt_run_next ciph _ xs]; rfl
 
 theorem decrypt_run_next (ciph : Cipher) : ∀ (iv : List Byte) (xs : List (List Byte)),
     Spec.Cbc.next iv xs = (run (cbcDecF ciph) iv xs).2

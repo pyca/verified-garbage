@@ -63,7 +63,7 @@ theorem encrypt_eq (L : Nat) (ciph : Spec.Cbc.Cipher) (m₀ : Mem) :
       (List.range n).map (cbcEncC L ciph m₀ D iv)
   | 0, _, _ => rfl
   | n + 1, D, iv => by
-    rw [blocksOf_succ, Spec.Cbc.encrypt, encrypt_eq L ciph m₀ n, List.range_succ_eq_map, List.map_cons,
+    rw [blocksOf_succ]; dsimp only [Spec.Cbc.encrypt]; rw [encrypt_eq L ciph m₀ n, List.range_succ_eq_map, List.map_cons,
       List.map_map]
     refine congr (congrArg List.cons rfl) (List.map_congr_left fun j _ => ?_)
     simp only [Function.comp_apply]
