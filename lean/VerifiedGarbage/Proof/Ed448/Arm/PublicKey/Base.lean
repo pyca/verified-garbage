@@ -45,6 +45,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Layout
 public import VerifiedGarbage.Proof.Ed448.Arm.BaseMain
+public import VerifiedGarbage.Proof.Framework.Arm.ViaSlot
 import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
 import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Ed448.Arm.BaseMain
@@ -120,6 +121,89 @@ theorem scalarBase_ct : ConstantTime isa scalarBaseLocal.pre scalarBaseLocal.pub
   · exact Taint.constantTime_eraseOff_of_eq (Taint.ofRegs [.r0, .r1, .r2]) (Taint.noBase_ofRegs _) ha
       (c' := scalarBaseErased) rfl (by native_taint_decide)
   · exact VG.Taint.constantTime (A := taintU) (Taint.ofRegs [.r0, .r1, .r2]) ha (by native_taint_decide)
+
+end VG.Proof.Ed448.Arm
+
+end
+
+end
+
+/-!
+# `vg_ed448_scalar_base` for either multiplication, by the address in its caller's frame
+
+`vg_ed448_scalar_base` is the same code for either multiplication of the
+field (`Impl.Ed448.Arm.scalarBaseSlot`): it calls it by the address its
+caller stores at `sp + BASESLOT` (`baseSlot`), under the lifted contract
+(`baseSlotLocal`, `Proof/Framework/Arm/ViaSlot.lean`).
+-/
+
+section
+
+@[expose] public section
+
+namespace VG.Proof.Ed448.Arm
+
+open VG VG.Arm VG.Impl.Ed448.Arm
+open VG.Proof.Ed448 (BaseCombOk)
+open VG.Proof.Arm (Contract.slot Exec.viaSlotAt_ok ConstantTime.viaSlotAt noFrames_viaSlotAt)
+open VG.Proof.Ed25519.Arm (Whole.FR)
+
+variable {fv : Bool}
+
+/-- The lifted contract of `vg_ed448_scalar_base`, which calls the
+multiplication by the address at `sp + BASESLOT`. -/
+abbrev baseSlotLocal (fv : Bool) : Contract isa :=
+  Contract.slot (Impl.X448.Arm.mulName fv) BASESLOT scalarBaseLocal
+
+theorem scalarBase_icallFree : VG.Proof.Arm.Code.icallFree (scalarBase fv) = true := by
+  cases fv <;> lit_decide
+
+theorem scalarBase_noFrames : (scalarBase fv).noFrames = true := by cases fv <;> lit_decide
+
+theorem scalarBaseS_noFrames : (scalarBaseSlot fv).noFrames = true := by
+  rw [scalarBaseSlot, noFrames_viaSlotAt]; exact scalarBase_noFrames
+
+theorem scalarBaseS_ok (hl : BaseCombOk) : ∀ s, (baseSlotLocal fv).pre s →
+    ∃ t s', Exec isa (scalarBaseSlot fv) s t s' ∧ abiPreserved s s' ∧ (baseSlotLocal fv).post s s' :=
+  Exec.viaSlotAt_ok (by decide) scalarBase_noFrames (scalarBase_ok hl)
+
+theorem scalarBaseS_ct (hl : BaseCombOk) :
+    ConstantTime isa (baseSlotLocal fv).pre (baseSlotLocal fv).pub (scalarBaseSlot fv) :=
+  ConstantTime.viaSlotAt (by decide) scalarBase_icallFree scalarBase_noFrames (scalarBase_ok hl)
+    scalarBase_ct fun _ _ h => h.2.2.2
+
+/-- The slot of the caller's frame (at `E`) that holds the multiplication's address. -/
+def baseSlotR (E : BitVec 32) : Region := ⟨State.addr E + BitVec.ofNat 64 BASESLOT, 4⟩
+
+theorem baseSlotR_sub (E : BitVec 32) : Region.Sub (baseSlotR E) (Whole.FR E) :=
+  Offset.sub_base _ (by decide : BASESLOT + 4 ≤ 248)
+
+/-- The multiplication's address, stored in the frame by `baseSlot`, which
+writes only `r3`, `r12` and the slot. -/
+theorem baseSlot_ok {E : BitVec 32} {g : Reg → BitVec 32} {m₀ : Mem} {R W : List Region} {t : State}
+    (hc : VG.Proof.Ed25519.Arm.Whole.Ctx E g m₀ R W t) (htop : E.toNat + 272 ≤ 2 ^ 32) :
+    WP isa (.block (baseSlot fv)) t fun u => VG.Proof.Ed25519.Arm.Whole.Ctx E g m₀ R W u ∧
+      Frame [baseSlotR E] t.mem u.mem ∧
+      u.mem.readW (State.addr E + BitVec.ofNat 64 BASESLOT) 32 = u.syms (Impl.X448.Arm.mulName fv) ∧
+      (∀ r, r ≠ .r3 → r ≠ .r12 → u.gpr r = t.gpr r) := by
+  have hw : InRegions t.wr (State.addr E + BitVec.ofNat 64 BASESLOT) 4 :=
+    hc.writable_frame (Offset.contains_base _ (by decide) (by decide))
+  have ha : State.addr (E + BitVec.ofNat 32 BASESLOT) = State.addr E + BitVec.ofNat 64 BASESLOT :=
+    addr_add (by simp only [BASESLOT]; omega_using [htop])
+  apply WP.of_runBlock
+  simp only [baseSlot, runBlock_cons, runStep_some, runBlock_nil, exec, show BASESLOT < 256 by decide,
+    show (0 : Nat) < 4096 by decide, ite_true, State.store32, RegUpd.gpr_setReg, RegUpd.wr_setReg,
+    RegUpd.sp_setReg, reduceCtorEq, ite_false, BitVec.add_zero, hc.sp, ha, hw, RegUpd.mem_setReg,
+    Option.some.injEq, exists_eq_left']
+  refine ⟨hc.of_frame rfl rfl hc.sp.symm (fun r hr _ => ?_) (ws := [baseSlotR E])
+      ((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _))
+      (fun R hR => by rw [List.mem_singleton.mp hR]; exact .inl (baseSlotR_sub E)),
+    (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _),
+    by rw [Mem.readW_writeW_self32]; rfl, fun r h3 h12 => ?_⟩
+  · have h3 : r ≠ .r3 := fun h => by subst h; exact (by decide : Reg.r3 ∉ preserved) hr
+    have h12 : r ≠ .r12 := fun h => by subst h; exact (by decide : Reg.r12 ∉ preserved) hr
+    simp only [RegUpd.gpr_setReg_of_ne _ _ h12, RegUpd.gpr_setReg_of_ne _ _ h3]
+  · simp only [h12, h3, ite_false]
 
 end VG.Proof.Ed448.Arm
 
@@ -258,6 +342,7 @@ open VG.Proof.Ed25519.Arm (Whole.Within Whole.FR Whole.valid Whole.call_ok Whole
   Whole.saved_words Whole.bodyRd Whole.bodyWr Whole.wrap_ok)
 open VG.Proof.X448.Arm (writeW8_apply off_eq_iff)
 open VG.Proof.Ed448 (BaseCombOk)
+open VG.Proof.Arm (Contract.slot_pre Contract.slot_post slotReg slotAddr)
 
 variable {fv : Bool}
 
@@ -390,11 +475,43 @@ theorem base_writes (L : Lay) : ∀ r ∈ L.outputs,
     Whole.Within r (Whole.FR L.E) ∨ ∃ R ∈ L.outputs, Whole.Within r R :=
   fun r hr => .inr ⟨r, hr, 0, (BitVec.add_zero _).symm, by simp⟩
 
+theorem slot_addrPK (hL : L.Ok) :
+    State.addr (L.E + BitVec.ofNat 32 Impl.Ed448.Arm.BASESLOT) =
+      State.addr L.E + BitVec.ofNat 64 Impl.Ed448.Arm.BASESLOT :=
+  addr_add (by have := hL.top; simp only [Impl.Ed448.Arm.BASESLOT]; omega_using [this])
+
+/-- The precondition of the call, its slot holding the multiplication's address. -/
+theorem baseS_pre (hL : L.Ok) (hc : Ctx L g m₀ t) (ha : BaseArgs L t)
+    (hm : t.mem.readW (State.addr L.E + BitVec.ofNat 64 Impl.Ed448.Arm.BASESLOT) 32 =
+      t.syms (Impl.X448.Arm.mulName fv)) :
+    (baseSlotLocal fv).pre (t.callEntry.withRegions ([⟨hq L, 57⟩] ++ [baseSlotR L.E]) L.outputs) := by
+  have hs : slotReg Impl.Ed448.Arm.BASESLOT t.callEntry = baseSlotR L.E := by
+    simp only [slotReg, slotAddr, baseSlotR, State.callEntry_sp, hc.sp, slot_addrPK hL]
+  rw [← hs]
+  refine Contract.slot_pre (base_pre hL ha) ?_ ?_
+  · rw [show slotAddr Impl.Ed448.Arm.BASESLOT t.callEntry = (baseSlotR L.E).base from congrArg Region.base hs,
+      State.callEntry_mem]
+    exact hm
+  · intro w hw
+    rw [hs]
+    simp only [Lay.outputs, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl
+    · exact hL.ko.sub_left (Offset.sub_base _ (by decide : Impl.Ed448.Arm.BASESLOT + 4 ≤ 280))
+    · exact hL.kc.sub_left (Offset.sub_base _ (by decide : Impl.Ed448.Arm.BASESLOT + 4 ≤ 280))
+
+theorem baseS_covers (L : Lay) :
+    Covers (([⟨hq L, 57⟩] ++ [baseSlotR L.E]) ++ L.outputs) (L.inputs ++ Whole.FR L.E :: L.outputs) := by
+  refine Covers.of_sub fun r hr => ?_
+  simp only [List.cons_append, List.nil_append, List.mem_cons] at hr
+  rcases hr with rfl | rfl | hr
+  · exact ⟨Whole.FR L.E, List.mem_append_right _ List.mem_cons_self, 24, rfl, by change 24 + 57 ≤ 248; decide⟩
+  · exact ⟨Whole.FR L.E, List.mem_append_right _ List.mem_cons_self, 8, rfl, by change 8 + 4 ≤ 248; decide⟩
+  · exact ⟨r, List.mem_append_right _ (List.mem_cons_of_mem _ hr), 0, by simp⟩
+
 def baseValues : List (Reg × Value) := [(.r0, .caller 0 0), (.r1, .frame HASH), (.r2, .caller 2 0)]
 
 theorem base_step (hl : BaseCombOk) (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀) :
-    WP isa (callWith baseArgs ("vg_ed448_scalar_base" ++ Impl.X448.Arm.suffix fv)
-        (Impl.Ed448.Arm.scalarBase fv)) t fun u =>
+    WP isa (baseCall fv) t fun u =>
       Ctx L g m₀ u ∧ Spec.Ed448.bytesAt u.mem (State.addr L.out) 57 =
         Spec.Ed448.scalarBase (Spec.Ed448.bytesAt t.mem (hq L) 57) := by
   refine WP.seq (WP.mono (setup_ok hc hL ha (args := baseValues) (stk := [])
@@ -411,12 +528,24 @@ theorem base_step (hl : BaseCombOk) (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Argu
     rintro r hr
     rw [List.mem_singleton.mp hr]
     exact Offset.disjoint_base _ (by decide) (by decide)
-  refine Whole.call_ok hu (scalarBase_ok hl) base_noFrames (base_pre hL ⟨h0, h1, h2⟩) (base_covers L)
-    (base_writes L) fun v hv _ hp => ⟨hv, ?_⟩
-  change Spec.Ed448.bytesAt v.mem (State.addr (u.callEntry.gpr .r0)) 57 =
-    Spec.Ed448.scalarBase (Spec.Ed448.bytesAt u.mem (State.addr (u.callEntry.gpr .r1)) 57) at hp
+  refine WP.seq (WP.mono (baseSlot_ok (fv := fv) hu hL.top) fun w ⟨hw, hf, hsl, hg⟩ => ?_)
+  have e0 : w.gpr .r0 = L.out := (hg .r0 (by decide) (by decide)).trans h0
+  have e1 : w.gpr .r1 = L.E + BitVec.ofNat 32 HASH := (hg .r1 (by decide) (by decide)).trans h1
+  have e2 : w.gpr .r2 = L.scr := (hg .r2 (by decide) (by decide)).trans h2
+  have he' : Spec.Ed448.bytesAt w.mem (hq L) 57 = Spec.Ed448.bytesAt u.mem (hq L) 57 := by
+    unfold Spec.Ed448.bytesAt
+    refine List.map_congr_left fun i hi => hf.bytes (R := ⟨hq L, 57⟩) ?_
+      (by change 57 ≤ 2 ^ 64; decide) (List.mem_range.mp hi)
+    rintro r hr
+    rw [List.mem_singleton.mp hr]
+    exact Offset.disjoint _ (by right; decide) (by decide) (by decide)
+  refine Whole.call_ok hw (scalarBaseS_ok hl) scalarBaseS_noFrames (baseS_pre hL hw ⟨e0, e1, e2⟩ hsl)
+    (baseS_covers L) (base_writes L) fun v hv _ hp => ⟨hv, ?_⟩
+  have hp := Contract.slot_post hp
+  change Spec.Ed448.bytesAt v.mem (State.addr (w.callEntry.gpr .r0)) 57 =
+    Spec.Ed448.scalarBase (Spec.Ed448.bytesAt w.mem (State.addr (w.callEntry.gpr .r1)) 57) at hp
   rw [State.callEntry_gpr _ (by decide : Reg.r0 ∉ linkRegs),
-    State.callEntry_gpr _ (by decide : Reg.r1 ∉ linkRegs), h0, h1, hash_addr hL, he] at hp
+    State.callEntry_gpr _ (by decide : Reg.r1 ∉ linkRegs), e0, e1, hash_addr hL, he', he] at hp
   exact hp
 
 /-! ## The frame, cleared -/
@@ -447,8 +576,8 @@ theorem body_ok (hl : BaseCombOk) (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Argume
   rfl
 
 theorem body_noFrames : (body fv).noFrames = true := by
-  simp only [body, Impl.Ed448.Arm.PublicKey.hash, zeroState, prune, callWith, Code.noFrames, Bool.and_self]
-  rw [absorb_noFrames, pad_noFrames, squeeze_noFrames, base_noFrames]
+  simp only [body, baseCall, Impl.Ed448.Arm.PublicKey.hash, zeroState, prune, callWith, Code.noFrames, Bool.and_self]
+  rw [absorb_noFrames, pad_noFrames, squeeze_noFrames, scalarBaseS_noFrames]
   rfl
 
 /-! ## The whole function -/
@@ -543,3 +672,4 @@ theorem publicKey_ok (hl : BaseCombOk) {s : State} (h : pkLocal.pre s) :
   rw [hp, hs]
 
 end VG.Proof.Ed448.Arm.PublicKey
+

@@ -139,7 +139,14 @@ add r0, r0, #0
 add r1, sp, #24
 ldr r2, [sp, #256]
 add r2, r2, #0
-bl {vg_ed448_scalar_base_umaal}
+movw r3, #:lower16:({vg_gf448_r16_mul_umaal} - (2f + 2 * (3f - 2f)))
+movt r3, #:upper16:({vg_gf448_r16_mul_umaal} - (2f + 2 * (3f - 2f)))
+2:
+add r3, pc
+3:
+add r12, sp, #8
+str r3, [r12, #0]
+bl {vg_ed448_scalar_base}
 add r12, sp, #0
 movw r0, #0
 str r0, [r12, #24]
@@ -345,7 +352,8 @@ bx lr",
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_ed448_scalar_base_umaal = sym super::ed448::vg_ed448_scalar_base_umaal::vg_ed448_scalar_base_umaal,
+        vg_ed448_scalar_base = sym super::ed448::vg_ed448_scalar_base::vg_ed448_scalar_base,
+        vg_gf448_r16_mul_umaal = sym super::ed448::vg_gf448_r16_mul_umaal::vg_gf448_r16_mul_umaal,
     )
 }
 
@@ -647,7 +655,14 @@ ldr r1, [sp, #248]
 add r1, r1, #57
 ldr r2, [sp, #292]
 add r2, r2, #0
-bl {vg_ed448_scalar_base_umaal}
+movw r3, #:lower16:({vg_gf448_r16_mul_umaal} - (2f + 2 * (3f - 2f)))
+movt r3, #:upper16:({vg_gf448_r16_mul_umaal} - (2f + 2 * (3f - 2f)))
+2:
+add r3, pc
+3:
+add r12, sp, #8
+str r3, [r12, #0]
+bl {vg_ed448_scalar_base}
 ldr r0, [sp, #292]
 add r0, r0, #0
 movw r1, #0
@@ -1029,8 +1044,9 @@ bx lr",
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_ed448_scalar_reduce = sym super::ed448::vg_ed448_scalar_reduce::vg_ed448_scalar_reduce,
-        vg_ed448_scalar_base_umaal = sym super::ed448::vg_ed448_scalar_base_umaal::vg_ed448_scalar_base_umaal,
+        vg_ed448_scalar_base = sym super::ed448::vg_ed448_scalar_base::vg_ed448_scalar_base,
         vg_ed448_scalar_mul_add = sym super::ed448::vg_ed448_scalar_mul_add::vg_ed448_scalar_mul_add,
+        vg_gf448_r16_mul_umaal = sym super::ed448::vg_gf448_r16_mul_umaal::vg_gf448_r16_mul_umaal,
     )
 }
 
@@ -1431,6 +1447,13 @@ add r0, r0, #0
 add r1, sp, #24
 ldr r2, [sp, #256]
 add r2, r2, #0
+movw r3, #:lower16:({vg_gf448_r16_mul} - (2f + 2 * (3f - 2f)))
+movt r3, #:upper16:({vg_gf448_r16_mul} - (2f + 2 * (3f - 2f)))
+2:
+add r3, pc
+3:
+add r12, sp, #8
+str r3, [r12, #0]
 bl {vg_ed448_scalar_base}
 add r12, sp, #0
 movw r0, #0
@@ -1638,6 +1661,7 @@ bx lr",
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_ed448_scalar_base = sym super::ed448::vg_ed448_scalar_base::vg_ed448_scalar_base,
+        vg_gf448_r16_mul = sym super::ed448::vg_gf448_r16_mul::vg_gf448_r16_mul,
     )
 }
 
@@ -1933,6 +1957,13 @@ ldr r1, [sp, #248]
 add r1, r1, #57
 ldr r2, [sp, #292]
 add r2, r2, #0
+movw r3, #:lower16:({vg_gf448_r16_mul} - (2f + 2 * (3f - 2f)))
+movt r3, #:upper16:({vg_gf448_r16_mul} - (2f + 2 * (3f - 2f)))
+2:
+add r3, pc
+3:
+add r12, sp, #8
+str r3, [r12, #0]
 bl {vg_ed448_scalar_base}
 ldr r0, [sp, #292]
 add r0, r0, #0
@@ -2317,6 +2348,7 @@ bx lr",
         vg_ed448_scalar_reduce = sym super::ed448::vg_ed448_scalar_reduce::vg_ed448_scalar_reduce,
         vg_ed448_scalar_base = sym super::ed448::vg_ed448_scalar_base::vg_ed448_scalar_base,
         vg_ed448_scalar_mul_add = sym super::ed448::vg_ed448_scalar_mul_add::vg_ed448_scalar_mul_add,
+        vg_gf448_r16_mul = sym super::ed448::vg_gf448_r16_mul::vg_gf448_r16_mul,
     )
 }
 
@@ -2588,10 +2620,6 @@ pub(crate) mod vg_ed448_comb_select;
 #[rustfmt::skip]
 #[path = "internal/vg_ed448_scalar_base.rs"]
 pub(crate) mod vg_ed448_scalar_base;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_scalar_base_umaal.rs"]
-pub(crate) mod vg_ed448_scalar_base_umaal;
 
 #[rustfmt::skip]
 #[path = "internal/vg_ed448_scalar_mul_add.rs"]
