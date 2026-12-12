@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.Arm.Align
 
 /-! One complete native probable-prime phase: prepare, sample, and run shared rounds. -/
 
@@ -211,8 +212,8 @@ theorem phaseCall_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) {s : 
   have nw := h.saved.space.nowrap
   unfold VG.Impl.Ffdh.Arm.ParameterCandidate.phaseCall VG.Impl.Ffdh.Arm.ParameterCandidate.seqs
     VG.Impl.Ffdh.Arm.ParameterCandidate.seqs VG.Impl.Ffdh.Arm.ParameterCandidate.seqs
-    VG.Impl.Ffdh.Arm.ParameterCandidate.seqs
-  refine callBody_wp ?_
+    VG.Impl.Ffdh.Arm.ParameterCandidate.seqs VG.Impl.Ffdh.Arm.ParameterCandidate.aligned
+  refine callBody_wp (VG.Arm.wp_align.mpr ?_)
   have e0 : Rest [.r12, .lr] s s.callEntry :=
     ⟨fun r hr => State.callEntry_gpr s (by simpa [linkRegs] using hr), rfl, rfl, rfl⟩
   have ws : Workspace s.callEntry s.callEntry.sp 72 := h.saved.space.congr (State.callEntry_wr s)

@@ -55,9 +55,12 @@ those of the key-generation attempt it calls, use at most the 240 bytes of
 stack its contract reserves. -/
 def cachedKeySearch (c : Prog isa) : Prog isa := scrubAll 32 240 c
 
-/-- `vg_ffdh_generate_parameters`, of its code `c`, whose frames, and those of
-the candidate it calls, use at most the 280 bytes of stack its contract
-reserves. -/
-def sievedParameterSearch (c : Prog isa) : Prog isa := scrubAll 32 280 c
+/-- `vg_ffdh_generate_parameters` but its alignment, of its code `c`, whose frames, and those
+of the candidate it calls, use at most the 280 bytes of stack its contract reserves. -/
+def sievedParameterSearchBody (c : Prog isa) : Prog isa := scrubAll 32 280 c
+
+/-- `vg_ffdh_generate_parameters`: `sievedParameterSearchBody c` with its start on a 32-byte
+boundary (`align 5`, which runs as nothing before its first instruction). -/
+def sievedParameterSearch (c : Prog isa) : Prog isa := .seq (.block [.align 5]) (sievedParameterSearchBody c)
 
 end VG.Impl.Ffdh.Arm.Fn

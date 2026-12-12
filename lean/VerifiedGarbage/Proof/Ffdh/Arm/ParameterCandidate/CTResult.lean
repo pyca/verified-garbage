@@ -65,6 +65,7 @@ meta import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTExponentLoop
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.KeyOps
 import VerifiedGarbage.Proof.Bignum.Arm.HeaderBridge
 import VerifiedGarbage.Proof.Ffdh.Arm.ZeroBuffer
+import VerifiedGarbage.Proof.Framework.Arm.Align
 
 /-! ### `Ffdh.Arm.ParameterCandidate.CTFinish`, which this module and modules that import it used -/
 
@@ -2147,9 +2148,9 @@ theorem phaseCall_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) : Rel
     (VG.Proof.Bignum.Arm.stackOnly_ct _ rfl).mono (fun _ _ ⟨_, _, _, sp⟩ => sp) (fun _ _ _ => trivial)
   unfold VG.Impl.Ffdh.Arm.ParameterCandidate.phaseCall VG.Impl.Ffdh.Arm.ParameterCandidate.seqs
     VG.Impl.Ffdh.Arm.ParameterCandidate.seqs VG.Impl.Ffdh.Arm.ParameterCandidate.seqs
-    VG.Impl.Ffdh.Arm.ParameterCandidate.seqs
+    VG.Impl.Ffdh.Arm.ParameterCandidate.seqs VG.Impl.Ffdh.Arm.ParameterCandidate.aligned
   exact relCT_callBody (fun _ _ ⟨p, h₁, h₂, sp⟩ => ⟨p, entry p _ h₁, entry p _ h₂, sp⟩)
-    (save.seq (run.seq (load.seq (RelCT.block_nil fun _ _ _ => trivial))))
+    (VG.Arm.relCT_align.mpr (save.seq (run.seq (load.seq (RelCT.block_nil fun _ _ _ => trivial)))))
 
 end VG.Proof.Ffdh.Arm.ParameterCandidate
 

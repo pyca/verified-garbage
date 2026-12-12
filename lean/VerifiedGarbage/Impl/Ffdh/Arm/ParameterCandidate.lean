@@ -349,10 +349,14 @@ def phaseRun (op : Nat → Nat → Nat → Prog isa) (name : String) (body : Pro
 /-- The name of `phaseRun` as a function: `vg_ffdh_phase_run` and the round's suffix. -/
 def phaseName (name : String) : String := "vg_ffdh_phase_run" ++ name.drop "vg_miller_rabin_round".length
 
+/-- The code `c` of a function, with its start on a 32-byte boundary (`align 5`, which runs
+as nothing before its first instruction). -/
+def aligned (c : Prog isa) : Prog isa := .seq (.block [.align 5]) c
+
 /-- `phaseRun` as the function `phaseName name`, which the three phases share: `lr`, which its
 calls write, kept in the frame's word 68 across it. -/
 def phaseCall (op : Nat → Nat → Nat → Prog isa) (name : String) (body : Prog isa) : Prog isa :=
-  .call (phaseName name) (seqs [.block (save .lr 68), phaseRun op name body, .block [.ldrSp .lr 68]])
+  .call (phaseName name) (aligned (seqs [.block (save .lr 68), phaseRun op name body, .block [.ldrSp .lr 68]]))
 
 def test (q : Bool) (op : Nat → Nat → Nat → Prog isa) (name : String) (body : Prog isa) : Prog isa := .seq (.block (phaseHead q)) (phaseCall op name body)
 
