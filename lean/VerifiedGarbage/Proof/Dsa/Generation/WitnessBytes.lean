@@ -114,6 +114,6 @@ theorem forcedWitnessBytes_spec {bs : List Byte} {w : Nat} (hlen : 2 ≤ bs.leng
   have hfit : Spec.Rsa.os2ip bs < 2 ^ (8 * bs.length) := by
     rw [← VG.Proof.Bignum.pow256_eq]
     exact VG.Proof.Rsa.lt_of_os2ip bs
-  rw [Spec.RsaKeyGen.witness, hbits, Nat.mod_eq_of_lt hfit, ite_eq_right hbad, forcedWitnessBytes_value hlen]
+  rw [Spec.RsaKeyGen.witness]; dsimp only; rw [hbits, Nat.mod_eq_of_lt hfit, ite_eq_right hbad, forcedWitnessBytes_value hlen]
 
 end VG.Proof.Dsa.Generation
