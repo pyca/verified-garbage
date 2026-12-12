@@ -1187,9 +1187,10 @@ class FreshCopies(unittest.TestCase):
                       'ecdsa_p384_sha384_verify', 'ecdsa_secp256k1_sha256_verify',
                       'ecdsa_brainpoolp256r1_sha256_verify', 'ecdsa_p192_sha256_verify',
                       'ecdsa_p256_sha256_verify_prehashed', 'x25519_public_key', 'x25519_generate',
-                      'ed25519_keygen', 'ed25519_sign']:
+                      'ed25519_keygen', 'ed25519_sign', 'x448_public_key', 'x448_generate',
+                      'ed448_keygen', 'ed448_sign']:
             self.assertTrue(bench_compare.FRESH_COPIES.match(group), group)
-        for group in ['ecdh_p521', 'x25519', 'ed25519_verify', 'ecdsa_p384_sha384_sign', 'ec_p384_public_key', 'ec_p256_public_key',
+        for group in ['ecdh_p521', 'x25519', 'ed25519_verify', 'x448', 'ed448_verify', 'ecdsa_p384_sha384_sign', 'ec_p384_public_key', 'ec_p256_public_key',
                       'chacha20', 'poly1305', 'xchacha20poly1305',
                       'aes-128-gcm-siv-encrypt', 'aes-128-gcm-siv-decrypt', 'aes-128-ctr', 'gcm-ghash',
                       'sha512-256-hash', 'sha512-verify', 'mldsa65_sign', 'sha1', 'hmac-sha1',
@@ -1214,7 +1215,7 @@ class FreshCopies(unittest.TestCase):
                 'sha512_224', 'sha512_256', 'sha224', 'sha256', 'hmac_sha224', 'hmac_sha256',
                 'pbkdf2_sha224', 'pbkdf2_sha256', 'ecdsa_p192', 'ecdsa_p224', 'ecdsa_p256', 'ecdsa_p384',
                 'ecdsa_secp256k1', 'ecdsa_brainpoolp224r1', 'ecdsa_brainpoolp256r1', 'ecdsa_brainpoolp320r1',
-                'x25519', 'ed25519']
+                'x25519', 'ed25519', 'x448', 'ed448']
         self.assertLessEqual(set(held), set(selected))
         for name in set(selected) - set(held):
             self.assertTrue('sha512' in catalog[name] or 'sha256' in catalog[name], name)

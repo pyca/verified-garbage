@@ -111,7 +111,9 @@ Ed25519's comb table of 40 KiB (public keys, key generation, signing): on
 Neoverse N2, one run of each side of a change to that comb measured
 `x25519_public_key` 1.2% slower in one job (base 7.551–7.582 µs, head
 7.638–7.685 µs) and 0.8% faster in another, the same code in both; from 8
-copies of each side, both jobs measured it 0.6% faster.
+copies of each side, both jobs measured it 0.6% faster. X448's and
+Ed448's groups that read their comb table of 51–58 KiB (public keys, key
+generation, signing) run from copies for the same reason.
 
 `--modules` runs only the benchmarks of those library modules (see
 `bench_arches.py`), `--groups` only their groups (`<primitive>`s, e.g.
@@ -161,13 +163,13 @@ TARGET = pathlib.Path("bench-target").resolve()
 # comb's table of hundreds of kilobytes, ChaCha20-Poly1305's, AES-GCM's,
 # the SHA-512 family's digests, HMAC's and PBKDF2's, ML-KEM's, and SHA-256's and
 # SHA-224's digests, HMACs and PBKDF2's, every curve's ECDSA verification,
-# and the groups of X25519 and Ed25519 that read Ed25519's comb table.
+# and the groups of X25519, Ed25519, X448 and Ed448 that read a comb table.
 # They run from `--copies` copies of each binary.
 FRESH_COPIES = re.compile(
     r"^(?:ec_p521_public_key|ecdsa_p521_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
     r"|ecdsa_brainpoolp(?:384|512)r1_.*_sign|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
-    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|ecdsa_\w+_verify(?:_prehashed)?$|x25519_(?:public_key|generate)$|ed25519_(?:keygen|sign)$)")
+    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|ecdsa_\w+_verify(?:_prehashed)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$)")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
 # whose benchmarks hold those groups. The binary sets up every selected
@@ -175,7 +177,7 @@ FRESH_COPIES = re.compile(
 # among them), which took about 110 s of each copy's run with every module.
 FRESH_COPIES_MODULES = ("ecdsa_p521 ecdsa_brainpoolp384r1 ecdsa_brainpoolp512r1 chacha20poly1305 aes_gcm sha512 mlkem sha256"
                         " ecdsa_p192 ecdsa_p224 ecdsa_p256 ecdsa_p384 ecdsa_secp256k1 ecdsa_brainpoolp224r1"
-                        " ecdsa_brainpoolp256r1 ecdsa_brainpoolp320r1 x25519 ed25519")
+                        " ecdsa_brainpoolp256r1 ecdsa_brainpoolp320r1 x25519 ed25519 x448 ed448")
 
 # The seconds one run of one benchmark id takes, with the default 0.1 s
 # warm-up and 0.3 s measurement and Criterion's analysis: a shard of 48
