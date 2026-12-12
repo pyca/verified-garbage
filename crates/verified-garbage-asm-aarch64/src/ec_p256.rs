@@ -97,5 +97,13 @@ bl {vg_p256_mul4_mod_p}
 pub(crate) mod vg_p256_comb;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p256_comb_maddw.rs"]
+pub(crate) mod vg_p256_comb_maddw;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p256_comb_madd.rs"]
+pub(crate) mod vg_p256_comb_madd;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p256_mul4_mod_p.rs"]
 pub(crate) mod vg_p256_mul4_mod_p;
