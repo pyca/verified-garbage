@@ -113,8 +113,8 @@ theorem hGenSG_ok (hc : CfgOk c) (hn4 : 4 ≤ c.n) {K : TCombCfg} {P : Spec.Weie
         rw [O.byte (fun w hw' => by rw [List.mem_singleton.mp hw']; dsimp only; omega_arith) (by omega_arith)]
         exact bu q (Nat.lt_of_lt_of_le hq hNn))
       (by rw [keepG t O _ (by simp), keepW _ (by simp), coeffA]) (by rw [keepG t O _ (by simp), keepW _ (by simp), coeffB])
-      (bm := c.mont c.C.b) (by rw [hKn]; rfl) (hnx _ hkn))
-      fun t' ⟨rk, ut, lt, rep⟩ => ⟨rk, ut, lt, rep⟩))
+      (bm := c.mont c.C.b) (by rw [hKn]; rfl))
+      fun t' ⟨rk, ut, lt, rep⟩ => ⟨rk, ut, lt, rep (hnx _ hkn)⟩))
     fun t ⟨rk, ut, lt, rep⟩ => ⟨rku.trans rk, ((unch_hPrepWf hn4 ou).trans ut).cover hcover, ?_, ?_⟩
   · rw [hKn, hRx, hRy, hRz] at lt; exact lt
   · rw [hKn, hRx, hRy, hRz, gTotal _ (.inl rfl), sTs_sum,
