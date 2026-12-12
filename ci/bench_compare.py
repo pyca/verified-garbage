@@ -100,7 +100,13 @@ as their digests: on an EPYC 9V45, one function's 16 KiB time (HMAC-SHA-384,
 at 14.00–14.28 µs from others in one binary, and the other side's binary
 drew only the slower level (14.04–14.18 µs at every call site), 3–4% slower,
 where the PBKDF2 groups' fastest copies were within 0.4%; in a second run
-on an EPYC 9V45 every call site of both sides was within 1%.
+on an EPYC 9V45 every call site of both sides was within 1%. So do ECDSA's
+verifications, of every curve: on an EPYC 9V45, one run of each side of a
+change that left P-224's verification byte for byte the same (its module,
+assembly and dispatcher) reported it 60% slower, base at 50.19–54.32 µs and
+head at 80.24–184.32 µs over the round and both confirmations, three
+processes of the same file each, where on an EPYC 9V74 both sides
+measured 80–82 µs.
 
 `--modules` runs only the benchmarks of those library modules (see
 `bench_arches.py`), `--groups` only their groups (`<primitive>`s, e.g.
@@ -149,19 +155,21 @@ TARGET = pathlib.Path("bench-target").resolve()
 # pages that hold the binary (see the module docstring): those that read a
 # comb's table of hundreds of kilobytes, ChaCha20-Poly1305's, AES-GCM's,
 # the SHA-512 family's digests, HMAC's and PBKDF2's, ML-KEM's, and SHA-256's and
-# SHA-224's digests, HMACs and PBKDF2's.
+# SHA-224's digests, HMACs and PBKDF2's, and every curve's ECDSA verification.
 # They run from `--copies` copies of each binary.
 FRESH_COPIES = re.compile(
     r"^(?:ec_p521_public_key|ecdsa_p521_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
     r"|ecdsa_brainpoolp(?:384|512)r1_.*_sign|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
-    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$)")
+    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|ecdsa_\w+_verify(?:_prehashed)?$)")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
 # whose benchmarks hold those groups. The binary sets up every selected
 # benchmark before criterion's filter applies (RSA keys of up to 4096 bits
 # among them), which took about 110 s of each copy's run with every module.
-FRESH_COPIES_MODULES = "ecdsa_p521 ecdsa_brainpoolp384r1 ecdsa_brainpoolp512r1 chacha20poly1305 aes_gcm sha512 mlkem sha256"
+FRESH_COPIES_MODULES = ("ecdsa_p521 ecdsa_brainpoolp384r1 ecdsa_brainpoolp512r1 chacha20poly1305 aes_gcm sha512 mlkem sha256"
+                        " ecdsa_p192 ecdsa_p224 ecdsa_p256 ecdsa_p384 ecdsa_secp256k1 ecdsa_brainpoolp224r1"
+                        " ecdsa_brainpoolp256r1 ecdsa_brainpoolp320r1")
 
 # The seconds one run of one benchmark id takes, with the default 0.1 s
 # warm-up and 0.3 s measurement and Criterion's analysis: a shard of 48
