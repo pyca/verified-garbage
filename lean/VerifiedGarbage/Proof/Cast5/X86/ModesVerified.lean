@@ -47,6 +47,7 @@ public import VerifiedGarbage.Impl.Cast5.X86.Modes
 public import VerifiedGarbage.Proof.Cast5.ModeCipher
 public import VerifiedGarbage.Proof.Cast5.X86.Ecb
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.X86.CallBody
 meta import VerifiedGarbage.Proof.Modes.X86.Core
 meta import VerifiedGarbage.Impl.Cast5.X86.Modes
 meta import VerifiedGarbage.Proof.Cast5.ModeCipher
@@ -71,8 +72,10 @@ are where they were, apart from every writable region and the word below
 The core is proven over any look-up of the rounds that fits it
 (`coreSpecWith hc up` for `hc : LkCore lk tab cs`: the look-up `lk`, which
 reads the static table of S-boxes only if `tab`, and a core of `cs` slots,
-`Impl.Cast5.X86.Modes.coreWith lk.code cs lk.n up`); `dirCoreSpec` is the
-instance for the scan (`scanCore`).
+`Impl.Cast5.X86.Modes.coreWith lk.code cs lk.n up`), its block inline,
+and with the block the call of an internal function (`coreSpecCallWith`,
+`crypt_call_wp`, four more bytes of stack for the return address);
+`dirCoreSpec` is the latter for the scan (`scanCore`).
 -/
 
 @[expose] public section
@@ -93,6 +96,14 @@ abbrev argR (s : State) : Region := ⟨addr (s.gpr .esp) 4, 8⟩
 /-- The `n` bytes below `esp`, which the look-ups use. -/
 abbrev stk (n : Nat) (s : State) : Region := below (s.gpr .esp) n
 
+/-- If `tab`, the static table of S-boxes: readable, holding the S-boxes,
+apart from every writable region and the `n` bytes below `esp`. -/
+abbrev TabOk (tab : Bool) (n : Nat) (s : State) : Prop :=
+  tab = true → (s.syms x1234Sym).toNat + 4096 ≤ 2 ^ 32 ∧
+    InRegions (s.rd ++ s.wr) ((s.syms x1234Sym).setWidth 64) 4096 ∧
+    Held s.mem ((s.syms x1234Sym).setWidth 64) x1234 ∧ (∀ x ∈ s.wr, (tabR s).Disjoint x) ∧
+    (tabR s).Disjoint (stk n s)
+
 /-- The key's arguments, for look-ups that use `n` bytes of stack and, if
 `tab`, read the static table of S-boxes: the subkeys' address `K` and the
 number of rounds `r`; the subkeys `k` at `K` (and the table, if `tab`),
@@ -107,10 +118,7 @@ structure Base (tab : Bool) (n : Nat) (s : State) (K : BitVec 32) (k : Spec.Cast
   fitK : K.toNat + 128 ≤ 2 ^ 32
   inK : InRegions (s.rd ++ s.wr) (K.setWidth 64) 128
   sk : Spec.Cast5.scheduleAt s.mem (K.setWidth 64) = k
-  tabOk : tab = true → (s.syms x1234Sym).toNat + 4096 ≤ 2 ^ 32 ∧
-    InRegions (s.rd ++ s.wr) ((s.syms x1234Sym).setWidth 64) 4096 ∧
-    Held s.mem ((s.syms x1234Sym).setWidth 64) x1234 ∧ (∀ x ∈ s.wr, (tabR s).Disjoint x) ∧
-    (tabR s).Disjoint (stk n s)
+  tabOk : TabOk tab n s
   dW : ∀ x ∈ s.wr, (keyR K).Disjoint x ∧ (argR s).Disjoint x
   dKs : (keyR K).Disjoint (stk n s)
   dAs : (argR s).Disjoint (stk n s)
@@ -185,7 +193,7 @@ structure LkCore (lk : Lk) (tab : Bool) (cs : Nat) : Prop where
   ok : LkOk lk
   cs66 : 66 ≤ cs
   xin : ∀ (B : BitVec 32), ∀ x ∈ lk.X B, ∃ d m, x = slotR B d m ∧ 264 ≤ d ∧ d + m ≤ 4 * cs
-  pre : ∀ {s : State} {B K : BitVec 32} {k : Spec.Cast5.Schedule} {r : Nat}, Base tab lk.n s K k r →
+  pre : ∀ {s : State} {B : BitVec 32}, lk.n ≤ (s.gpr .esp).toNat → TabOk tab lk.n s →
     (⟨B.setWidth 64, 4 * (cs + 10)⟩ : Region) ∈ s.wr → B.toNat + 4 * (cs + 10) ≤ 2 ^ 32 →
     (stk lk.n s).Disjoint ⟨B.setWidth 64, 4 * (cs + 10)⟩ → lk.Pre s B
 
@@ -306,6 +314,69 @@ theorem store_ok {lk : Lk} {cs : Nat} (hcs : 66 ≤ cs) {s u : State} {S K D : B
     rw [v₁₀.other _ f, g₉, v₆.other _ g, v₅.gpr, v₄.other _ i, v₃.other _ d, v₂.other _ b, v₁.other _ a]
     exact hu.same q hq
 
+/-! ## The call of the block's function -/
+
+theorem sub4_toNat {E : BitVec 32} (h : 4 ≤ E.toNat) : (E - 4).toNat = E.toNat - 4 := sub_toNat h
+
+/-- The `n` bytes below the called function's `esp` miss the return address. -/
+theorem below_ret {E : BitVec 32} {n : Nat} (h : n + 4 ≤ E.toNat) :
+    Region.Disjoint (below (E - 4) n) (below E 4) := by
+  have h4 : n ≤ (E - BitVec.ofNat 32 4).toNat := by rw [sub_toNat (by omega_arith)]; omega_arith
+  show Region.Disjoint ⟨(E - BitVec.ofNat 32 4 - BitVec.ofNat 32 n).setWidth 64, n⟩
+    ⟨(E - BitVec.ofNat 32 4).setWidth 64, 4⟩
+  rw [Taint.sub_setWidth h4]
+  exact (Offset.base_disjoint_below _ (by omega_arith)).symm
+
+/-- The `n` bytes below the called function's `esp` are among the `n + 4`
+below the caller's. -/
+theorem below_callee {E : BitVec 32} {n : Nat} (h : n + 4 ≤ E.toNat) :
+    Region.Sub (below (E - 4) n) (below E (n + 4)) :=
+  below_inner (k := 4) (Nat.le_refl _) h
+
+/-- The return address is among the `n + 4` bytes below the caller's `esp`. -/
+theorem ret_sub {E : BitVec 32} {n : Nat} (h : n + 4 ≤ E.toNat) : Region.Sub (below E 4) (below E (n + 4)) :=
+  below_sub (by omega_arith) h
+
+/-- The call's store of the return address. -/
+theorem callEntry_frame (s : State) : Frame [below (s.gpr .esp) 4] s.mem s.callEntry.mem := by
+  rw [State.callEntry_mem]
+  exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 4)
+
+/-- `TabOk` for the `n` bytes below the called function's `esp`, from the
+`n + 4` below the caller's. -/
+theorem TabOk.call {tab : Bool} {n : Nat} {s : State} (h : TabOk tab (n + 4) s)
+    (hE : n + 4 ≤ (s.gpr .esp).toNat) : TabOk tab n s.callEntry := fun ht => by
+  obtain ⟨fT, inT, held, dTw, dTs⟩ := h ht
+  refine ⟨fT, inT, held_frame held (callEntry_frame s) fun r hr => ?_, dTw, ?_⟩
+  · rw [List.mem_singleton] at hr; subst hr; exact dTs.sub_right (ret_sub hE)
+  · show Region.Disjoint (tabR s) (below (s.callEntry.gpr .esp) n)
+    rw [State.callEntry_esp]
+    exact dTs.sub_right (below_callee hE)
+
+/-- What a block needs from the called function's state, from the caller's
+over a look-up whose memory and stack miss the return address. -/
+theorem bpre_call {lk : Lk} {s : State} {S K D : BitVec 32} {k : Spec.Cast5.Schedule} {n : Nat}
+    (h : BPreG lk s S K D k n) (hp : lk.Pre s.callEntry S)
+    (hS : (below (s.gpr .esp) 4).Disjoint ⟨S.setWidth 64, 256⟩)
+    (hK : (below (s.gpr .esp) 4).Disjoint ⟨K.setWidth 64, 128⟩)
+    (dS : Region.Disjoint ⟨S.setWidth 64, 256⟩ (below (s.gpr .esp - 4) lk.n))
+    (dK : Region.Disjoint ⟨K.setWidth 64, 128⟩ (below (s.gpr .esp - 4) lk.n))
+    (dD : Region.Disjoint (blockR D) (below (s.gpr .esp - 4) lk.n)) :
+    BPreG lk s.callEntry S K D k n := by
+  have c := h.ctx
+  have f := callEntry_frame s
+  obtain hsl : ∀ r ∈ [below (s.gpr .esp) 4], r.Disjoint (slotR S 48 16) := fun r hr => by
+    rw [List.mem_singleton] at hr; subst hr; exact hS.sub_right (slot_sub S (by decide))
+  refine ⟨⟨c.ok, by rw [State.callEntry_gpr _ (by decide)]; exact c.si, c.fitS, c.wS, ?_, ?_, c.nv, c.fitK, c.inK,
+    fun j hj => ?_, by rw [State.callEntry_esp]; exact dS, by rw [State.callEntry_esp]; exact dK, c.dKS, c.dXS,
+    c.dXK, hp⟩, ?_, h.fitD, h.wD, h.dDS, h.dDK, h.dDX, by rw [State.callEntry_esp]; exact dD⟩
+  · rw [slot_frame c.fitS f hsl (by decide) (by decide)]; exact c.schedSlot
+  · rw [slot_frame c.fitS f hsl (by decide) (by decide)]; exact c.roundsSlot
+  · rw [f.readW (r := ⟨K.setWidth 64, 128⟩) (Offset.contains_base _ (by omega_arith) (by omega_arith))
+      (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hK.symm) (by decide)]
+    exact c.key j hj
+  · rw [slot_frame c.fitS f hsl (by decide) (by decide)]; exact h.dataSlot
+
 /-- The direction's cipher on the 8 bytes at `p` is the block's. -/
 theorem dirCipher_bytes (up : Bool) (k : Spec.Cast5.Schedule) (n : Nat) (m : Mem) (p : Addr) :
     dirCipher up k n (Spec.Aes.bytesAt m p 8) =
@@ -417,7 +488,7 @@ theorem crypt_wp {lk : Lk} {tab : Bool} {cs : Nat} (hc : LkCore lk tab cs) (up :
   obtain hpre : BPreG lk s₈ B K (B + BitVec.ofNat 32 256) k n := by
     refine ⟨⟨hc.ok, si₈, by omega, ?_, ?_, ?_, hb.nv, hb.fitK, hb₈.inK, fun j hj => ?_,
       by rw [esp₈]; exact (hsd.sub_right rB).symm, hb₈.dKs, dKB.sub_right rB, fun x hx => ?_, fun x hx => ?_,
-      hc.pre hb₈ (by rw [wr₈]; exact hw) hfB (by simp only [stk, esp₈]; exact hsd)⟩, ?_, ?_, ?_, ?_, ?_, fun x hx => ?_, ?_⟩
+      hc.pre hb₈.sp hb₈.tabOk (by rw [wr₈]; exact hw) hfB (by simp only [stk, esp₈]; exact hsd)⟩, ?_, ?_, ?_, ?_, ?_, fun x hx => ?_, ?_⟩
     · rw [wr₈]; exact ⟨_, hw, by simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega⟩
     · rw [m₈, Mem.readW_writeW_sep (w' := 32) (sep48 48 56 (by decide) (by decide) (by decide)) (by decide),
         Mem.readW_writeW_sep (w' := 32) (sep48 48 52 (by decide) (by decide) (by decide)) (by decide),
@@ -518,8 +589,262 @@ def coreSpecWith {lk : Lk} {tab : Bool} {cs : Nat} (hc : LkCore lk tab cs) (up :
       have : j < 1 := hj
       omega
     have e : blkAddr (coreWith lk.code cs lk.n up) B 0 = B.setWidth 64 + BitVec.ofNat 64 256 := by
-      simp [blkAddr, slotA, coreWith, bufSlot]
+      simp [blkAddr, slotA, coreWith, coreOf, bufSlot]
     rw [show 4 * (coreWith lk.code cs lk.n up).bw = 8 from rfl, e]
+    exact h5
+
+
+/-- **The block of the buffer, encrypted (`up`) or decrypted in place by the call of
+its function**, for
+the rounds over any look-up that fits the core. -/
+theorem crypt_call_wp {lk : Lk} {tab : Bool} {cs : Nat} (hc : LkCore lk tab cs) (up : Bool) (nm : Bool → String)
+    {s : State} {B : BitVec 32} {kn : Spec.Cast5.Schedule × Nat} (hB : s.gpr Impl.Modes.X86.sb = B)
+    (hs : ScrIn s B (cs + 10)) (hr : Ready tab (lk.n + 4) (4 * (cs + 10)) s B kn) :
+    WP isa (cryptCallWith nm lk.code cs up) s fun s' => s'.gpr Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧
+      Ready tab (lk.n + 4) (4 * (cs + 10)) s' B kn ∧
+      Frame [⟨B.setWidth 64, 4 * cs⟩, stkRegion (s.gpr .esp) (lk.n + 4)] s.mem s'.mem ∧
+      Spec.Aes.bytesAt s'.mem (B.setWidth 64 + BitVec.ofNat 64 256) 8 =
+        dirCipher up kn.1 kn.2 (Spec.Aes.bytesAt s.mem (B.setWidth 64 + BitVec.ofNat 64 256) 8) ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr := by
+  obtain ⟨k, n⟩ := kn
+  obtain ⟨K, hb, hsd⟩ := hr
+  have hw := hs.wr
+  have hfB := hs.fit
+  have hcs := hc.cs66
+  have hB' : s.gpr .edi = B := hB
+  obtain ⟨dKB, dAB⟩ := hb.dW _ hw
+  obtain aE4 : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 4) 4 := inRegions_prefix hb.inA (by decide)
+  obtain aE8 : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 8) 4 := by
+    rw [addr8 hb.fitE]; exact CallLay.inRegions_sub hb.inA (by decide) (by decide)
+  obtain aB : ∀ e, e < 4 * (cs + 10) → addr B e = B.setWidth 64 + BitVec.ofNat 64 e := fun e he => addr_eq (by omega)
+  obtain sW : ∀ e, e + 4 ≤ 4 * (cs + 10) → InRegions s.wr (addr B e) 4 := fun e he => by
+    rw [aB e (by omega)]; exact ⟨_, hw, Offset.contains_base _ he (by omega)⟩
+  -- The slots `48 … 59` of the working space.
+  obtain inSl : ∀ e, 48 ≤ e → e + 4 ≤ 60 → (⟨B.setWidth 64, 4 * cs⟩ : Region).Contains (addr B e) (32 / 8) :=
+    fun e h1 h2 => by rw [aB e (by omega)]; exact Offset.contains_base _ (by omega) (by omega)
+  show WP isa (.seq (.block Modes.setup) (.call (nm up) (.seq (.block load)
+    (.seq (if up then encryptBlockWith lk.code else decryptBlockWith lk.code) (.block (Modes.storeAt cs)))))) s _
+  refine WP.seq ?_
+  refine wp_mov fun s₁ u₁ => ?_
+  refine wp_ldm (b := .esp) (B := s.gpr .esp) (o := 4) (u₁.other _ (by decide)) (by rw [u₁.rd, u₁.wr]; exact aE4)
+    fun s₂ u₂ => ?_
+  obtain si₂ : s₂.gpr .esi = B := by rw [u₂.other _ (by decide), u₁.gpr]; exact hB'
+  refine wp_stm (b := .esi) (B := B) (o := schedOff) si₂ (by rw [u₂.wr, u₁.wr]; exact sW _ (by first | (simp only [schedOff]; omega) | (simp only [roundsOff]; omega) | (simp only [dataOff]; omega)))
+    fun s₃ u₃ => ?_
+  refine wp_ldm (b := .esp) (B := s.gpr .esp) (o := 8)
+    (by rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide)])
+    (by rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact aE8) fun s₄ u₄ => ?_
+  obtain si₄ : s₄.gpr .esi = B := by rw [u₄.other _ (by decide), u₃.gpr]; exact si₂
+  refine wp_stm (b := .esi) (B := B) (o := roundsOff) si₄ (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]; exact sW _ (by first | (simp only [schedOff]; omega) | (simp only [roundsOff]; omega) | (simp only [dataOff]; omega)))
+    fun s₅ u₅ => ?_
+  refine wp_mov fun s₆ u₆ => wp_addi fun s₇ u₇ => ?_
+  obtain si₇ : s₇.gpr .esi = B := by rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr]; exact si₄
+  refine wp_stm (b := .esi) (B := B) (o := dataOff) si₇
+    (by rw [u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]; exact sW _ (by first | (simp only [schedOff]; omega) | (simp only [roundsOff]; omega) | (simp only [dataOff]; omega))) fun s₈ u₈ => WP.block_nil ?_
+  -- The state after the setup.
+  obtain esp₈ : s₈.gpr .esp = s.gpr .esp := by
+    rw [u₈.gpr, u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, u₄.other _ (by decide), u₃.gpr,
+      u₂.other _ (by decide), u₁.other _ (by decide)]
+  obtain rd₈ : s₈.rd = s.rd := by rw [u₈.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]
+  obtain wr₈ : s₈.wr = s.wr := by rw [u₈.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
+  obtain sy₈ : s₈.syms = s.syms := by
+    rw [u₈.syms, u₇.syms, u₆.syms, u₅.syms, u₄.syms, u₃.syms, u₂.syms, u₁.syms]
+  obtain si₈ : s₈.gpr .esi = B := by rw [u₈.gpr]; exact si₇
+  obtain edi₈ : s₈.gpr .edi = B := by
+    rw [u₈.gpr, u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, u₄.other _ (by decide), u₃.gpr,
+      u₂.other _ (by decide), u₁.other _ (by decide)]; exact hB'
+  obtain ax₂ : s₂.gpr .eax = K := by rw [u₂.gpr, u₁.mem]; exact hb.argK
+  obtain sepA : ∀ e, 48 ≤ e → e + 4 ≤ 60 → Mem.Sep (addr (s.gpr .esp) 8) 4 (addr B e) 4 := fun e h1 h2 =>
+    Region.Disjoint.sep dAB (argR_contains8 hb.fitE) (by rw [aB e (by omega)]; exact Offset.contains_base _ (by omega) (by omega))
+  obtain ax₄ : s₄.gpr .eax = BitVec.ofNat 32 n := by
+    rw [u₄.gpr, u₃.mem, u₂.mem, u₁.mem, ax₂, Mem.readW_writeW_sep (w' := 32) (sepA schedOff (by decide) (by decide)) (by decide)]
+    exact hb.argN
+  obtain ax₇ : s₇.gpr .eax = B + BitVec.ofNat 32 256 := by rw [u₇.gpr, u₆.gpr, u₅.gpr, si₄]; rfl
+  obtain m₈ : s₈.mem = ((s.mem.writeW (addr B schedOff) K).writeW (addr B roundsOff) (BitVec.ofNat 32 n)).writeW
+      (addr B dataOff) (B + BitVec.ofNat 32 256) := by
+    rw [u₈.mem, ax₇, u₇.mem, u₆.mem, u₅.mem, ax₄, u₄.mem, u₃.mem, ax₂, u₂.mem, u₁.mem]
+  -- The setup writes the slots `48 … 59` only.
+  obtain slR : Region.Sub ⟨B.setWidth 64 + BitVec.ofNat 64 48, 12⟩ ⟨B.setWidth 64, 4 * cs⟩ :=
+    Offset.sub_base _ (by omega)
+  obtain inSl' : ∀ e, 48 ≤ e → e + 4 ≤ 60 →
+      (⟨B.setWidth 64 + BitVec.ofNat 64 48, 12⟩ : Region).Contains (addr B e) (32 / 8) :=
+    fun e h1 h2 => by rw [aB e (by omega)]; exact Offset.contains _ h1 (by omega) (by omega)
+  obtain f₈ : Frame [⟨B.setWidth 64 + BitVec.ofNat 64 48, 12⟩] s.mem s₈.mem := by
+    rw [m₈]
+    exact (((Frame.refl _ _).writeW List.mem_cons_self _ (inSl' 48 (by decide) (by decide))).writeW
+      List.mem_cons_self _ (inSl' 52 (by decide) (by decide))).writeW List.mem_cons_self _
+      (inSl' 56 (by decide) (by decide))
+  obtain coreScr : Region.Sub ⟨B.setWidth 64, 4 * cs⟩ ⟨B.setWidth 64, 4 * (cs + 10)⟩ := Region.sub_prefix (by omega)
+  obtain slScr : Region.Sub ⟨B.setWidth 64 + BitVec.ofNat 64 48, 12⟩ ⟨B.setWidth 64, 4 * (cs + 10)⟩ :=
+    Offset.sub_base _ (by omega)
+  obtain dTB : tab = true → (tabR s).Disjoint ⟨B.setWidth 64, 4 * (cs + 10)⟩ := fun ht =>
+    (hb.tabOk ht).2.2.2.1 _ hw
+  obtain dSl : ∀ r ∈ [(⟨B.setWidth 64 + BitVec.ofNat 64 48, 12⟩ : Region)], (keyR K).Disjoint r ∧
+      (tab = true → (tabR s).Disjoint r) ∧ (argR s).Disjoint r := fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨dKB.sub_right slScr, fun ht => (dTB ht).sub_right slScr, dAB.sub_right slScr⟩
+  obtain hb₈ : Base tab (lk.n + 4) s₈ K k n := hb.frame esp₈ rd₈ wr₈ sy₈ f₈ dSl
+  -- The call's return address, in the four bytes below `esp`, and the look-up's stack below it.
+  obtain hE : lk.n + 4 ≤ (s.gpr .esp).toNat := hb.sp
+  obtain hsdI : (below (s.gpr .esp - 4) lk.n).Disjoint ⟨B.setWidth 64, 4 * (cs + 10)⟩ :=
+    hsd.sub_left (below_callee hE)
+  obtain hsdR : (below (s.gpr .esp) 4).Disjoint ⟨B.setWidth 64, 4 * (cs + 10)⟩ := hsd.sub_left (ret_sub hE)
+  obtain fT : Frame [below (s.gpr .esp) 4] s₈.mem s₈.callEntry.mem := by rw [← esp₈]; exact callEntry_frame s₈
+  obtain espT : s₈.callEntry.gpr .esp = s.gpr .esp - 4 := by rw [State.callEntry_esp, esp₈]
+  obtain sep48 : ∀ d e, d + 4 ≤ e ∨ e + 4 ≤ d → d < 256 → e < 256 → Mem.Sep (addr B d) 4 (addr B e) 4 :=
+    fun d e h hd he => slot_sep (by omega) hd he h (by decide) (by decide)
+  obtain rB : Region.Sub ⟨B.setWidth 64, 256⟩ ⟨B.setWidth 64, 4 * (cs + 10)⟩ := Region.sub_prefix (by omega)
+  obtain eD : (B + BitVec.ofNat 32 256).setWidth 64 = B.setWidth 64 + BitVec.ofNat 64 256 := aB 256 (by omega)
+  obtain blkSub : Region.Sub (blockR (B + BitVec.ofNat 32 256)) ⟨B.setWidth 64, 4 * cs⟩ := by
+    show Region.Sub ⟨(B + BitVec.ofNat 32 256).setWidth 64, 8⟩ _
+    rw [eD]; exact Offset.sub_base _ (by omega)
+  obtain xin := hc.xin B
+  obtain hpre : BPreG lk s₈ B K (B + BitVec.ofNat 32 256) k n := by
+    refine ⟨⟨hc.ok, si₈, by omega, ?_, ?_, ?_, hb.nv, hb.fitK, hb₈.inK, fun j hj => ?_,
+      by rw [esp₈]; exact ((hsd.sub_left (below_sub (by omega_arith) hE)).sub_right rB).symm,
+      hb₈.dKs.sub_right (below_sub (by omega_arith) hb₈.sp), dKB.sub_right rB, fun x hx => ?_,
+      fun x hx => ?_,
+      hc.pre (by rw [esp₈]; omega_arith) (fun ht => by
+        obtain ⟨a1, a2, a3, a4, a5⟩ := hb₈.tabOk ht
+        exact ⟨a1, a2, a3, a4, a5.sub_right (below_sub (by omega_arith) hb₈.sp)⟩)
+        (by rw [wr₈]; exact hw) hfB
+        (by simp only [stk, esp₈]; exact hsd.sub_left (below_sub (by omega_arith) hE))⟩,
+      ?_, ?_, ?_, ?_, ?_, fun x hx => ?_, ?_⟩
+    · rw [wr₈]; exact ⟨_, hw, by simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega⟩
+    · rw [m₈, Mem.readW_writeW_sep (w' := 32) (sep48 48 56 (by decide) (by decide) (by decide)) (by decide),
+        Mem.readW_writeW_sep (w' := 32) (sep48 48 52 (by decide) (by decide) (by decide)) (by decide),
+        Mem.readW_writeW_self32]
+    · rw [m₈, Mem.readW_writeW_sep (w' := 32) (sep48 52 56 (by decide) (by decide) (by decide)) (by decide),
+        Mem.readW_writeW_self32]
+    · rw [← Proof.Cast5.scheduleAt_getD _ _ hj, hb₈.sk]
+    · obtain ⟨d, m, rfl, hd, hm⟩ := xin x hx
+      exact Offset.base_disjoint _ (by omega) (by omega)
+    · obtain ⟨d, m, rfl, hd, hm⟩ := xin x hx
+      exact dKB.sub_right (Offset.sub_base _ (by omega))
+    · rw [m₈, Mem.readW_writeW_self32]
+    · rw [toNat_add32 (by omega)]; omega
+    · rw [wr₈, eD]; exact ⟨_, hw, Offset.contains_base _ (by omega) (by omega)⟩
+    · show Region.Disjoint ⟨(B + BitVec.ofNat 32 256).setWidth 64, 8⟩ _
+      rw [eD]; exact Offset.disjoint_base _ (by decide) (by omega)
+    · exact ((dKB.sub_right coreScr).sub_right blkSub).symm
+    · obtain ⟨d, m, rfl, hd, hm⟩ := xin x hx
+      show Region.Disjoint ⟨(B + BitVec.ofNat 32 256).setWidth 64, 8⟩ _
+      rw [eD]; exact Offset.disjoint _ (.inl (by omega)) (by omega) (by omega)
+    · rw [esp₈]; exact (((hsd.sub_left (below_sub (by omega_arith) hE)).sub_right coreScr).sub_right blkSub).symm
+  -- The block's function, from the state the call leaves.
+  obtain dRK : (below (s.gpr .esp) 4).Disjoint (keyR K) := (hb.dKs.sub_right (ret_sub hE)).symm
+  obtain hpT : BPreG lk s₈.callEntry B K (B + BitVec.ofNat 32 256) k n := by
+    refine bpre_call hpre (hc.pre (by rw [espT, sub4_toNat (by omega_arith)]; omega_arith)
+      (TabOk.call hb₈.tabOk hb₈.sp) (by rw [State.callEntry_wr, wr₈]; exact hw) hfB (by simp only [stk, espT]; exact hsdI)) (by rw [esp₈]; exact hsdR.sub_right rB) (by rw [esp₈]; exact dRK)
+      (by rw [esp₈]; exact (hsdI.sub_right rB).symm) (by rw [esp₈]; exact (hb.dKs.sub_right (below_callee hE)))
+      (by rw [esp₈]; exact ((hsdI.sub_right coreScr).sub_right blkSub).symm)
+  refine WP.callBody ?_
+  refine WP.seq (WP.mono (load_okG hpT) fun u₉ ⟨c₉, hlr, m₉, g₉, rd₉, wr₉, sy₉⟩ => ?_)
+  obtain esp₉ : u₉.gpr .esp = s.gpr .esp - 4 := (g₉ .esp (by decide)).trans espT
+  obtain hb₉ : BPreG lk u₉ B K (B + BitVec.ofNat 32 256) k n := ⟨c₉, by rw [m₉]; exact hpT.dataSlot, hpT.fitD,
+    by rw [wr₉]; exact hpT.wD, hpT.dDS, hpT.dDK, hpT.dDX, by rw [esp₉, ← espT]; exact hpT.dDsp⟩
+  obtain ⟨lr, hlr'⟩ : ∃ lr, Spec.Cast5.decodeBlock
+      (Spec.Cast5.blockAt s₈.callEntry.mem ((B + BitVec.ofNat 32 256).setWidth 64)) = lr := ⟨_, rfl⟩
+  rw [hlr'] at hlr
+  obtain hbx : u₉.gpr .ebx = lr.1 := by rw [← hlr]
+  obtain hbp : u₉.gpr .ebp = lr.2 := by rw [← hlr]
+  obtain hW₉ : InRegions u₉.wr (B.setWidth 64) (4 * (cs + 10)) := by
+    rw [wr₉, State.callEntry_wr, wr₈]; exact ⟨_, hw, by simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega⟩
+  obtain hDm : (blockR (B + BitVec.ofNat 32 256)).Disjoint ⟨B.setWidth 64 + BitVec.ofNat 64 (4 * (cs + 4)), 8⟩ := by
+    show Region.Disjoint ⟨(B + BitVec.ofNat 32 256).setWidth 64, 8⟩ _
+    rw [eD]; exact Offset.disjoint _ (.inl (by omega)) (by omega) (by omega)
+  have post (v : State) (hv : RInvG lk u₉ B K k n (fold up k n lr) v) :
+      WP isa (.block (Modes.storeAt cs)) v fun w => w.gpr .esp = s₈.gpr .esp - 4 ∧
+        w.mem.readW ((s₈.gpr .esp - 4).setWidth 64) 32 = s₈.unknowns 0 ∧
+        (w.setReg .esp (s₈.gpr .esp)).gpr Impl.Modes.X86.sb = B ∧
+        (w.setReg .esp (s₈.gpr .esp)).gpr .esp = s.gpr .esp ∧
+        Ready tab (lk.n + 4) (4 * (cs + 10)) (w.setReg .esp (s₈.gpr .esp)) B (k, n) ∧
+        Frame [⟨B.setWidth 64, 4 * cs⟩, stkRegion (s.gpr .esp) (lk.n + 4)] s.mem (w.setReg .esp (s₈.gpr .esp)).mem ∧
+        Spec.Aes.bytesAt (w.setReg .esp (s₈.gpr .esp)).mem (B.setWidth 64 + BitVec.ofNat 64 256) 8 =
+          dirCipher up (k, n).1 (k, n).2 (Spec.Aes.bytesAt s.mem (B.setWidth 64 + BitVec.ofNat 64 256) 8) ∧
+        (w.setReg .esp (s₈.gpr .esp)).rd = s.rd ∧ (w.setReg .esp (s₈.gpr .esp)).wr = s.wr := by
+    refine WP.mono (store_ok hcs hb₉ hv hW₉ hfB hDm) fun w hw' => ?_
+    obtain espw : w.gpr .esp = s.gpr .esp - 4 := (hw'.same .esp (by decide)).trans esp₉
+    obtain espw' : (w.setReg .esp (s₈.gpr .esp)).gpr .esp = s.gpr .esp := (gpr_setReg_self w .esp (s₈.gpr .esp)).trans esp₈
+    -- The block's function writes the block, the rounds' slots and the look-up's stack.
+    obtain fB : Frame (blockR (B + BitVec.ofNat 32 256) :: blockMemG lk B (s.gpr .esp - 4)) s₈.callEntry.mem
+        w.mem := by
+      rw [← m₉, ← esp₉]; exact hw'.frame
+    obtain bSub : ∀ r ∈ blockR (B + BitVec.ofNat 32 256) :: blockMemG lk B (s.gpr .esp - 4),
+        Region.Sub r ⟨B.setWidth 64, 4 * cs⟩ ∨ r = below (s.gpr .esp - 4) lk.n := fun r hr => by
+      simp only [blockMemG, List.mem_cons] at hr
+      rcases hr with rfl | rfl | rfl | rfl | hr
+      · exact .inl blkSub
+      · exact .inr rfl
+      · exact .inl (Offset.sub_base _ (by omega))
+      · exact .inl (Offset.sub_base _ (by simp only [kpOff]; omega))
+      · obtain ⟨d, m, rfl, hd, hm⟩ := xin r hr
+        exact .inl (Offset.sub_base _ hm)
+    obtain fall : Frame [⟨B.setWidth 64, 4 * cs⟩, stkRegion (s.gpr .esp) (lk.n + 4)] s.mem w.mem := by
+      refine ((f₈.sub fun r hr => ?_).trans (fT.sub fun r hr => ?_)).trans (fB.sub fun r hr => ?_)
+      · simp only [List.mem_singleton] at hr; subst hr
+        exact ⟨_, List.mem_cons_self, slR⟩
+      · simp only [List.mem_singleton] at hr; subst hr
+        exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, ret_sub hE⟩
+      · rcases bSub r hr with h | rfl
+        · exact ⟨_, List.mem_cons_self, h⟩
+        · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, below_callee hE⟩
+    obtain dAll : ∀ r ∈ [(⟨B.setWidth 64, 4 * cs⟩ : Region), stkRegion (s.gpr .esp) (lk.n + 4)],
+        (keyR K).Disjoint r ∧ (tab = true → (tabR s).Disjoint r) ∧ (argR s).Disjoint r := fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact ⟨dKB.sub_right coreScr, fun ht => (dTB ht).sub_right coreScr, dAB.sub_right coreScr⟩
+      · exact ⟨hb.dKs, fun ht => (hb.tabOk ht).2.2.2.2, hb.dAs⟩
+    obtain hret : w.mem.readW ((s₈.gpr .esp - 4).setWidth 64) 32 = s₈.unknowns 0 := by
+      rw [fB.readW (r := below (s.gpr .esp) 4) (by rw [esp₈]; exact Region.contains_self _ 4) (fun r hr => ?_)
+        (by decide), State.callEntry_mem, Mem.readW_writeW_self32]
+      rcases bSub r hr with h | rfl
+      · exact (hsdR.sub_right coreScr).sub_right h
+      · exact (below_ret hE).symm
+    refine ⟨by rw [espw, esp₈], hret, (gpr_setReg_of_ne (r := .esp) (r' := Impl.Modes.X86.sb) w (s₈.gpr .esp) (by decide)).trans hw'.edi,
+      espw', ⟨K, hb.frame espw' (hw'.rd.trans (rd₉.trans rd₈)) (hw'.wr.trans (wr₉.trans wr₈))
+      (hw'.syms.trans (sy₉.trans sy₈)) fall dAll, by simp only [stk, espw']; exact hsd⟩, fall, ?_,
+      hw'.rd.trans (rd₉.trans rd₈), hw'.wr.trans (wr₉.trans wr₈)⟩
+    obtain dBlk : ∀ r ∈ [(⟨B.setWidth 64 + BitVec.ofNat 64 48, 12⟩ : Region)],
+        Region.Disjoint ⟨B.setWidth 64 + BitVec.ofNat 64 256, 8⟩ r := fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      exact Offset.disjoint _ (.inr (by decide)) (by decide) (by decide)
+    obtain dRet : ∀ r ∈ [below (s.gpr .esp) 4], Region.Disjoint ⟨B.setWidth 64 + BitVec.ofNat 64 256, 8⟩ r :=
+      fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr
+        exact (hsdR.sub_right (Offset.sub_base _ (by omega))).symm
+    rw [mem_setReg, bytesAt_eq, ← eD, hw'.blk, dirCipher_bytes, cipher_eq, eD, ← blockAt_frame f₈ dBlk,
+      ← blockAt_frame fT dRet, ← eD, hlr']
+  cases up
+  · exact WP.seq (WP.mono (decryptBlockWith_ok c₉ hbx hbp) fun v hv => post v hv)
+  · exact WP.seq (WP.mono (encryptBlockWith_ok c₉ hbx hbp) fun v hv => post v hv)
+
+/-- **CAST5's core over any look-up that fits it, its block a function, encrypting (`up`) or
+decrypting, meets what the modes need**: its key the subkeys and the number
+of rounds, through the first two stack arguments (`KeyArgs`). -/
+def coreSpecCallWith {lk : Lk} {tab : Bool} {cs : Nat} (hc : LkCore lk tab cs) (nm : Bool → String) (up : Bool) :
+    CoreSpec (coreCallWith nm lk.code cs (lk.n + 4) up) where
+  Key := Spec.Cast5.Schedule × Nat
+  cipher kn := dirCipher up kn.1 kn.2
+  KeyArgs := KeyArgs tab (lk.n + 4)
+  Ready := Ready tab (lk.n + 4) (4 * (cs + 10))
+  cipher_len kn b := dirCipher_length up kn.1 kn.2 b
+  layout := ⟨show 0 < 1 by decide, .inl rfl, by have := hc.cs66; show bufSlot + 2 * 1 ≤ cs; simp only [bufSlot]; omega,
+    Nat.le_refl _⟩
+  keyArgs_congr := keyArgs_congr
+  ready_frame h hesp hrd hwr hsy hf hsub _ := ready_frame h hesp hrd hwr hsy hf hsub
+  prepare_wp hB _ hR hk _ := by
+    obtain ⟨K, hb, hd⟩ := hk
+    exact WP.block_nil ⟨⟨K, hb, (hd _ hR).2.2.2⟩, hB, rfl, Frame.refl _ _, rfl, rfl⟩
+  crypt_wp := fun {s B kn} hB hs hr _ => by
+    refine WP.mono (crypt_call_wp hc up nm hB hs hr) fun s' ⟨h1, h2, h3, h4, h5, h6, h7⟩ => ⟨h1, h2, h3, h4, fun j hj => ?_,
+      h6, h7⟩
+    obtain rfl : j = 0 := by
+      have : j < 1 := hj
+      omega
+    have e : blkAddr (coreCallWith nm lk.code cs (lk.n + 4) up) B 0 = B.setWidth 64 + BitVec.ofNat 64 256 := by
+      simp [blkAddr, slotA, coreCallWith, coreOf, bufSlot]
+    rw [show 4 * (coreCallWith nm lk.code cs (lk.n + 4) up).bw = 8 from rfl, e]
     exact h5
 
 /-- The scan fits the core of 66 slots, with the table. -/
@@ -527,15 +852,15 @@ theorem scanCore : LkCore scanLk true 66 where
   ok := scanLk_ok
   cs66 := Nat.le_refl _
   xin _ _ hx := absurd hx List.not_mem_nil
-  pre hb hw _ hsd := by
-    obtain ⟨fT, inT, held, dTw, dTs⟩ := hb.tabOk rfl
-    exact ⟨hb.sp, fT, inT, dTs, (dTw _ hw).sub_right (Region.sub_prefix (by decide)), tabAt_of_held held⟩
+  pre hsp ht hw _ _ := by
+    obtain ⟨fT, inT, held, dTw, dTs⟩ := ht rfl
+    exact ⟨hsp, fT, inT, dTs, (dTw _ hw).sub_right (Region.sub_prefix (by decide)), tabAt_of_held held⟩
 
 /-- The core's blocks are two words. -/
 @[simp] theorem dirCore_bw (up : Bool) : (dirCore up).bw = 2 := rfl
 
 /-- CAST5's core, encrypting (`up`) or decrypting, meets what the modes need. -/
-def dirCoreSpec (up : Bool) : CoreSpec (dirCore up) := coreSpecWith scanCore up
+def dirCoreSpec (up : Bool) : CoreSpec (dirCore up) := coreSpecCallWith scanCore blockFn up
 
 end VG.Proof.Cast5.X86.Mode
 
@@ -585,8 +910,8 @@ abbrev argsA (s : State) : Region := ⟨argAddr s 0, 24⟩
 abbrev tabA (s : State) : Region := ⟨(s.syms x1234Sym).setWidth 64, 4096⟩
 /-- The return address. -/
 abbrev retA (s : State) : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
-/-- The word below `esp`, which the core's scans use. -/
-abbrev stkA (s : State) : Region := below (s.gpr .esp) 4
+/-- The eight bytes below `esp`, which the core's call and scans use. -/
+abbrev stkA (s : State) : Region := below (s.gpr .esp) 8
 
 /-- The readable regions: the chaining value too unless it is written. -/
 def rdL : Bool → State → List Region
@@ -603,7 +928,7 @@ argument, the chaining value writable if `ivw`. -/
 structure MPre (ivw : Bool) (s : State) : Prop where
   rdEq : s.rd = rdL ivw s
   wrEq : s.wr = wrL ivw s
-  sp : 4 ≤ (s.gpr .esp).toNat
+  sp : 8 ≤ (s.gpr .esp).toNat
   espFit : (s.gpr .esp).toNat + 28 ≤ 2 ^ 32
   nv : (arg s 1).toNat = 12 ∨ (arg s 1).toNat = 16
   fitK : (arg s 0).toNat + 128 ≤ 2 ^ 32
@@ -639,7 +964,7 @@ core's `KeyArgs`) for any core of CAST5 with its `CoreSpec` that fits
 two stack arguments; its blocks two words; a scratch buffer of `b` bytes,
 the sixth argument; `n` bytes of stack below `esp`; and, if `tab`, the
 static table of S-boxes readable. `GPre tab b n ivw` is `MPre ivw` for such
-a core (`MPre.gen`: the core a block at a time is `Fits … true 304 4`). -/
+a core (`MPre.gen`: the core a block at a time is `Fits … true 304 8`). -/
 
 /-- The working space, `b` bytes. -/
 abbrev scrG (b : Nat) (s : State) : Region := ⟨(arg s 5).setWidth 64, b⟩
@@ -683,8 +1008,8 @@ structure GPre (tab : Bool) (b n : Nat) (ivw : Bool) (s : State) : Prop where
   dKs : (keyA s).Disjoint (stkG n s)
 
 /-- `MPre` is the precondition for a core with the table, 304 bytes of
-working space and four bytes of stack. -/
-theorem MPre.gen {ivw : Bool} {s : State} (h : MPre ivw s) : GPre true 304 4 ivw s := by
+working space and eight bytes of stack. -/
+theorem MPre.gen {ivw : Bool} {s : State} (h : MPre ivw s) : GPre true 304 8 ivw s := by
   cases ivw <;> exact ⟨h.rdEq, h.wrEq, h.sp, h.espFit, h.nv, h.fitK, h.fitV, h.fitD, h.fitS,
     fun _ => ⟨h.fitT, h.held, h.dTw, h.dTs⟩, h.dDS, h.dVS, h.dVD, h.dKw, h.dAw, h.dRw, h.dSw, h.dKs⟩
 
@@ -737,8 +1062,8 @@ structure Fits {c : VG.Impl.Modes.X86.Core} (cs : Proof.Modes.X86.CoreSpec c) (t
   stack : c.stack = n
   total : 4 * c.total = b
 
-/-- The core a block at a time fits, with the table, 304 bytes and four of stack. -/
-def dirFits (up : Bool) : Fits (dirCoreSpec up) true 304 4 where
+/-- The core a block at a time fits, with the table, 304 bytes and eight of stack. -/
+def dirFits (up : Bool) : Fits (dirCoreSpec up) true 304 8 where
   toKey := id
   keyArgs h := h
   bw := rfl
@@ -978,7 +1303,7 @@ def τG (b n : Nat) : VG.X86.Taint.T :=
     argBases := [(16, 0), (12, 1), (24, 2)], room := n }
 
 /-- The modes' over the core a block at a time. -/
-def τFb : VG.X86.Taint.T := τG 304 4
+def τFb : VG.X86.Taint.T := τG 304 8
 
 theorem stkG_eq (s : State) {n : Nat} (h : n ≤ (s.gpr .esp).toNat) :
     (⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 n, n⟩ : Region) = stkG n s := by
@@ -1127,7 +1452,7 @@ theorem sat_arg (ivw : Bool) (j : Nat) (hj : j < 6) : arg (satState ivw) j = sat
 
 /-! ## The functions with their working space on the stack -/
 
-/-- A state satisfying the functions' precondition, with `336` bytes of
+/-- A state satisfying the functions' precondition, with `340` bytes of
 stack: the schedule at `0x1000`, the chaining value at `0x2000`, no blocks at
 `0x3000`, as stack arguments at `0x8004`, which are writable. -/
 def frameSat (ivw : Bool) : State where
@@ -1158,7 +1483,7 @@ theorem frameSat_arg (ivw : Bool) (j : Nat) (hj : j < 5) :
 with the working space as a sixth argument, under the calling convention with the table. -/
 abbrev fbK (sig : Sig) (pre : Curry (sig.words X86.abi.ptrBits) (Mem → Prop)) (post : sig.Post X86.abi.ptrBits) :
     Contract isa :=
-  Sig.scratchContract (X86.abi.withConsts xEcbConsts) sig "scratch" .u64 38 pre post true 4
+  Sig.scratchContract (X86.abi.withConsts xEcbConsts) sig "scratch" .u64 38 pre post true 8
 
 theorem ofb_pre {post : Spec.Cast5.ofbSig.Post X86.abi.ptrBits} (s : State)
     (h : (fbK Spec.Cast5.ofbSig (Spec.Cast5.ofbPre X86.abi.ptrBits) post).pre s) :
@@ -1171,7 +1496,7 @@ theorem ofb_pre {post : Spec.Cast5.ofbSig.Post X86.abi.ptrBits} (s : State)
     -, dRV, dRD, dRS, -, dBK, dBV, dBD, dBS, -, fK, fV, fD, fS, nv⟩ := h
   have hrd : s.rd = [keyA s, tabA s] := by
     rw [← List.take_append_drop (s.rd.length - 1) s.rd, htake, hdrop]; rfl
-  have be : below (s.gpr .esp) 4 = ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ := by
+  have be : below (s.gpr .esp) 8 = ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 8, 8⟩ := by
     simp only [below, VG.X86.Taint.sub_setWidth h4]
   have e8 : (arg s 4).toNat * 8 = 8 * (arg s 4).toNat := Nat.mul_comm _ _
   rw [e8] at hwr dKD dVD dDS dDA dRD dBD fD
@@ -1182,8 +1507,8 @@ theorem ofb_pre {post : Spec.Cast5.ofbSig.Post X86.abi.ptrBits} (s : State)
   refine ⟨⟨rfl, rfl, h4, (by show (s.gpr .esp).toNat + 28 ≤ 2 ^ 32; omega_using [hsp]), nv, fK, fV, fD, fS, fitT,
     (fun i hi => held i (by rw [x1234_length] at hi; exact hi)), dDS, dVS, (fun _ => dVD),
     (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_),
-    (by show Region.Disjoint _ (below (s.gpr .esp) 4); rw [be]; exact dBK.symm),
-    (by show Region.Disjoint _ (below (s.gpr .esp) 4); rw [be]; exact dTB)⟩, hrd,
+    (by show Region.Disjoint _ (below (s.gpr .esp) 8); rw [be]; exact dBK.symm),
+    (by show Region.Disjoint _ (below (s.gpr .esp) 8); rw [be]; exact dTB)⟩, hrd,
     (by rw [← e8] at hwr; exact hwr)⟩
   all_goals
     simp only [State.withRegions_wr, wrL, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1200,9 +1525,9 @@ theorem ofb_pre {post : Spec.Cast5.ofbSig.Post X86.abi.ptrBits} (s : State)
   · exact dRD
   · exact dRV
   · exact dRS
-  · show Region.Disjoint (below (s.gpr .esp) 4) _; rw [be]; exact dBD
-  · show Region.Disjoint (below (s.gpr .esp) 4) _; rw [be]; exact dBV
-  · show Region.Disjoint (below (s.gpr .esp) 4) _; rw [be]; exact dBS
+  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBD
+  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBV
+  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBS
 
 theorem ofb_pub {post : Spec.Cast5.ofbSig.Post X86.abi.ptrBits} {postX : State → State → Prop} (s₁ s₂ : State)
     (_ : (fbK Spec.Cast5.ofbSig (Spec.Cast5.ofbPre X86.abi.ptrBits) post).pre s₁)
@@ -1274,7 +1599,7 @@ theorem ofb_sat {post : Spec.Cast5.ofbSig.Post X86.abi.ptrBits} :
 
 theorem ofb_frameSat (post : Spec.Cast5.ofbSig.Post X86.abi.ptrBits) :
     ∃ s, (Spec.Cast5.ofbSig.contract (X86.abi.withConsts xEcbConsts) (Spec.Cast5.ofbPre X86.abi.ptrBits) post true
-      336).pre s := by
+      340).pre s := by
   refine ⟨frameSat true, ?_⟩
   have a0 : arg (frameSat true) 0 = 0x1000 := (frameSat_arg true 0 (by decide)).trans (by decide)
   have a1 : arg (frameSat true) 1 = 16 := (frameSat_arg true 1 (by decide)).trans (by decide)
@@ -1306,7 +1631,7 @@ theorem cfb_pre {post : Spec.Cast5.cfbSig.Post X86.abi.ptrBits} (s : State)
     -, dRV, dRD, dRS, -, dBK, dBV, dBD, dBS, -, fK, fV, fD, fS, nv⟩ := h
   have hrd : s.rd = [keyA s, tabA s] := by
     rw [← List.take_append_drop (s.rd.length - 1) s.rd, htake, hdrop]; rfl
-  have be : below (s.gpr .esp) 4 = ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ := by
+  have be : below (s.gpr .esp) 8 = ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 8, 8⟩ := by
     simp only [below, VG.X86.Taint.sub_setWidth h4]
   have e8 : (arg s 4).toNat * 8 = 8 * (arg s 4).toNat := Nat.mul_comm _ _
   rw [e8] at hwr dKD dVD dDS dDA dRD dBD fD
@@ -1317,8 +1642,8 @@ theorem cfb_pre {post : Spec.Cast5.cfbSig.Post X86.abi.ptrBits} (s : State)
   refine ⟨⟨rfl, rfl, h4, (by show (s.gpr .esp).toNat + 28 ≤ 2 ^ 32; omega_using [hsp]), nv, fK, fV, fD, fS, fitT,
     (fun i hi => held i (by rw [x1234_length] at hi; exact hi)), dDS, dVS, (fun _ => dVD),
     (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_),
-    (by show Region.Disjoint _ (below (s.gpr .esp) 4); rw [be]; exact dBK.symm),
-    (by show Region.Disjoint _ (below (s.gpr .esp) 4); rw [be]; exact dTB)⟩, hrd,
+    (by show Region.Disjoint _ (below (s.gpr .esp) 8); rw [be]; exact dBK.symm),
+    (by show Region.Disjoint _ (below (s.gpr .esp) 8); rw [be]; exact dTB)⟩, hrd,
     (by rw [← e8] at hwr; exact hwr)⟩
   all_goals
     simp only [State.withRegions_wr, wrL, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1335,9 +1660,9 @@ theorem cfb_pre {post : Spec.Cast5.cfbSig.Post X86.abi.ptrBits} (s : State)
   · exact dRD
   · exact dRV
   · exact dRS
-  · show Region.Disjoint (below (s.gpr .esp) 4) _; rw [be]; exact dBD
-  · show Region.Disjoint (below (s.gpr .esp) 4) _; rw [be]; exact dBV
-  · show Region.Disjoint (below (s.gpr .esp) 4) _; rw [be]; exact dBS
+  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBD
+  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBV
+  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBS
 
 theorem cfb_pub {post : Spec.Cast5.cfbSig.Post X86.abi.ptrBits} {postX : State → State → Prop} (s₁ s₂ : State)
     (_ : (fbK Spec.Cast5.cfbSig (Spec.Cast5.cfbPre X86.abi.ptrBits) post).pre s₁)
@@ -1409,7 +1734,7 @@ theorem cfb_sat {post : Spec.Cast5.cfbSig.Post X86.abi.ptrBits} :
 
 theorem cfb_frameSat (post : Spec.Cast5.cfbSig.Post X86.abi.ptrBits) :
     ∃ s, (Spec.Cast5.cfbSig.contract (X86.abi.withConsts xEcbConsts) (Spec.Cast5.cfbPre X86.abi.ptrBits) post true
-      336).pre s := by
+      340).pre s := by
   refine ⟨frameSat true, ?_⟩
   have a0 : arg (frameSat true) 0 = 0x1000 := (frameSat_arg true 0 (by decide)).trans (by decide)
   have a1 : arg (frameSat true) 1 = 16 := (frameSat_arg true 1 (by decide)).trans (by decide)
@@ -1442,10 +1767,10 @@ theorem ofb_verified :
 /-- `ofb` with its working space on the stack. -/
 theorem ofb_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 332 5 76 ofb)
-      (Proof.Cast5.ofbRoundsContract (X86.abi.withConsts xEcbConsts) 336) :=
+      (Proof.Cast5.ofbRoundsContract (X86.abi.withConsts xEcbConsts) 340) :=
   X86.Verified.stackScratchWipedC (c₀ := (x1234Sym, x1234)) (cs := []) (sig := Spec.Cast5.ofbSig)
     (nm := "scratch") (e := .u64) (n := 38) (pre := Spec.Cast5.ofbPre X86.abi.ptrBits)
-    (post := Proof.Cast5.ofbPost X86.abi.ptrBits) (wa := true) (stack := 4) (bytes := 332)
+    (post := Proof.Cast5.ofbPost X86.abi.ptrBits) (wa := true) (stack := 8) (bytes := 332)
     ofb_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun vs m₁ m₂ hl _ h => Proof.Cast5.modePre_local _ vs m₁ m₂ hl h)
     (Proof.Cast5.ofbPost_local _) (Proof.Cast5.ofbPostOut_local _) (ofb_frameSat _)
@@ -1461,10 +1786,10 @@ theorem cfbEncrypt_verified :
 /-- `cfbEncrypt` with its working space on the stack. -/
 theorem cfbEncrypt_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 332 5 76 cfbEncrypt)
-      (Proof.Cast5.cfbEncryptRoundsContract (X86.abi.withConsts xEcbConsts) 336) :=
+      (Proof.Cast5.cfbEncryptRoundsContract (X86.abi.withConsts xEcbConsts) 340) :=
   X86.Verified.stackScratchWipedC (c₀ := (x1234Sym, x1234)) (cs := []) (sig := Spec.Cast5.cfbSig)
     (nm := "scratch") (e := .u64) (n := 38) (pre := Spec.Cast5.cfbPre X86.abi.ptrBits)
-    (post := Proof.Cast5.cfbEncPost X86.abi.ptrBits) (wa := true) (stack := 4) (bytes := 332)
+    (post := Proof.Cast5.cfbEncPost X86.abi.ptrBits) (wa := true) (stack := 8) (bytes := 332)
     cfbEncrypt_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun vs m₁ m₂ hl _ h => Proof.Cast5.modePre_local _ vs m₁ m₂ hl h)
     (Proof.Cast5.cfbEncPost_local _) (Proof.Cast5.cfbEncPostOut_local _) (cfb_frameSat _)
@@ -1480,10 +1805,10 @@ theorem cfbDecrypt_verified :
 /-- `cfbDecrypt` with its working space on the stack. -/
 theorem cfbDecrypt_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 332 5 76 cfbDecrypt)
-      (Proof.Cast5.cfbDecryptRoundsContract (X86.abi.withConsts xEcbConsts) 336) :=
+      (Proof.Cast5.cfbDecryptRoundsContract (X86.abi.withConsts xEcbConsts) 340) :=
   X86.Verified.stackScratchWipedC (c₀ := (x1234Sym, x1234)) (cs := []) (sig := Spec.Cast5.cfbSig)
     (nm := "scratch") (e := .u64) (n := 38) (pre := Spec.Cast5.cfbPre X86.abi.ptrBits)
-    (post := Proof.Cast5.cfbDecPost X86.abi.ptrBits) (wa := true) (stack := 4) (bytes := 332)
+    (post := Proof.Cast5.cfbDecPost X86.abi.ptrBits) (wa := true) (stack := 8) (bytes := 332)
     cfbDecrypt_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun vs m₁ m₂ hl _ h => Proof.Cast5.modePre_local _ vs m₁ m₂ hl h)
     (Proof.Cast5.cfbDecPost_local _) (Proof.Cast5.cfbDecPostOut_local _) (cfb_frameSat _)
@@ -1501,7 +1826,7 @@ theorem cbcC_pre {post : Spec.Cast5.cbcChainedSig.Post X86.abi.ptrBits} (s : Sta
     -, dRV, dRD, dRS, -, dBK, dBV, dBD, dBS, -, fK, fV, fD, fS, nv⟩ := h
   have hrd : s.rd = [keyA s, tabA s] := by
     rw [← List.take_append_drop (s.rd.length - 1) s.rd, htake, hdrop]; rfl
-  have be : below (s.gpr .esp) 4 = ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ := by
+  have be : below (s.gpr .esp) 8 = ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 8, 8⟩ := by
     simp only [below, VG.X86.Taint.sub_setWidth h4]
   have e8 : (arg s 4).toNat * 8 = 8 * (arg s 4).toNat := Nat.mul_comm _ _
   rw [e8] at hwr dKD dVD dDS dDA dRD dBD fD
@@ -1512,8 +1837,8 @@ theorem cbcC_pre {post : Spec.Cast5.cbcChainedSig.Post X86.abi.ptrBits} (s : Sta
   refine ⟨⟨rfl, rfl, h4, (by show (s.gpr .esp).toNat + 28 ≤ 2 ^ 32; omega_using [hsp]), nv, fK, fV, fD, fS, fitT,
     (fun i hi => held i (by rw [x1234_length] at hi; exact hi)), dDS, dVS, (fun _ => dVD),
     (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_),
-    (by show Region.Disjoint _ (below (s.gpr .esp) 4); rw [be]; exact dBK.symm),
-    (by show Region.Disjoint _ (below (s.gpr .esp) 4); rw [be]; exact dTB)⟩, hrd,
+    (by show Region.Disjoint _ (below (s.gpr .esp) 8); rw [be]; exact dBK.symm),
+    (by show Region.Disjoint _ (below (s.gpr .esp) 8); rw [be]; exact dTB)⟩, hrd,
     (by rw [← e8] at hwr; exact hwr)⟩
   all_goals
     simp only [State.withRegions_wr, wrL, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1530,9 +1855,9 @@ theorem cbcC_pre {post : Spec.Cast5.cbcChainedSig.Post X86.abi.ptrBits} (s : Sta
   · exact dRD
   · exact dRV
   · exact dRS
-  · show Region.Disjoint (below (s.gpr .esp) 4) _; rw [be]; exact dBD
-  · show Region.Disjoint (below (s.gpr .esp) 4) _; rw [be]; exact dBV
-  · show Region.Disjoint (below (s.gpr .esp) 4) _; rw [be]; exact dBS
+  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBD
+  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBV
+  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBS
 
 theorem cbcC_pub {post : Spec.Cast5.cbcChainedSig.Post X86.abi.ptrBits} {postX : State → State → Prop} (s₁ s₂ : State)
     (_ : (fbK Spec.Cast5.cbcChainedSig (Proof.Cast5.cbcChainedPre X86.abi.ptrBits) post).pre s₁)
@@ -1604,7 +1929,7 @@ theorem cbcC_sat {post : Spec.Cast5.cbcChainedSig.Post X86.abi.ptrBits} :
 
 theorem cbcC_frameSat (post : Spec.Cast5.cbcChainedSig.Post X86.abi.ptrBits) :
     ∃ s, (Spec.Cast5.cbcChainedSig.contract (X86.abi.withConsts xEcbConsts) (Proof.Cast5.cbcChainedPre X86.abi.ptrBits) post true
-      336).pre s := by
+      340).pre s := by
   refine ⟨frameSat true, ?_⟩
   have a0 : arg (frameSat true) 0 = 0x1000 := (frameSat_arg true 0 (by decide)).trans (by decide)
   have a1 : arg (frameSat true) 1 = 16 := (frameSat_arg true 1 (by decide)).trans (by decide)
@@ -1637,10 +1962,10 @@ theorem cbcEncryptChained_verified :
 /-- `cbcEncryptChained` with its working space on the stack. -/
 theorem cbcEncryptChained_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 332 5 76 cbcEncryptChained)
-      (Proof.Cast5.cbcEncryptChainedRoundsContract (X86.abi.withConsts xEcbConsts) 336) :=
+      (Proof.Cast5.cbcEncryptChainedRoundsContract (X86.abi.withConsts xEcbConsts) 340) :=
   X86.Verified.stackScratchWipedC (c₀ := (x1234Sym, x1234)) (cs := []) (sig := Spec.Cast5.cbcChainedSig)
     (nm := "scratch") (e := .u64) (n := 38) (pre := Proof.Cast5.cbcChainedPre X86.abi.ptrBits)
-    (post := Proof.Cast5.cbcEncChainedPost X86.abi.ptrBits) (wa := true) (stack := 4) (bytes := 332)
+    (post := Proof.Cast5.cbcEncChainedPost X86.abi.ptrBits) (wa := true) (stack := 8) (bytes := 332)
     cbcEncryptChained_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun vs m₁ m₂ hl _ h => Proof.Cast5.modePre_local _ vs m₁ m₂ hl h)
     (Proof.Cast5.cbcEncChainedPost_local _) (Proof.Cast5.cbcEncChainedPostOut_local _) (cbcC_frameSat _)
@@ -1657,10 +1982,10 @@ theorem cbcDecryptChained_verified :
 /-- `cbcDecryptChained` with its working space on the stack. -/
 theorem cbcDecryptChained_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 332 5 76 cbcDecryptChained)
-      (Proof.Cast5.cbcDecryptChainedRoundsContract (X86.abi.withConsts xEcbConsts) 336) :=
+      (Proof.Cast5.cbcDecryptChainedRoundsContract (X86.abi.withConsts xEcbConsts) 340) :=
   X86.Verified.stackScratchWipedC (c₀ := (x1234Sym, x1234)) (cs := []) (sig := Spec.Cast5.cbcChainedSig)
     (nm := "scratch") (e := .u64) (n := 38) (pre := Proof.Cast5.cbcChainedPre X86.abi.ptrBits)
-    (post := Proof.Cast5.cbcDecChainedPost X86.abi.ptrBits) (wa := true) (stack := 4) (bytes := 332)
+    (post := Proof.Cast5.cbcDecChainedPost X86.abi.ptrBits) (wa := true) (stack := 8) (bytes := 332)
     cbcDecryptChained_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun vs m₁ m₂ hl _ h => Proof.Cast5.modePre_local _ vs m₁ m₂ hl h)
     (Proof.Cast5.cbcDecChainedPost_local _) (Proof.Cast5.cbcDecChainedPostOut_local _) (cbcC_frameSat _)
