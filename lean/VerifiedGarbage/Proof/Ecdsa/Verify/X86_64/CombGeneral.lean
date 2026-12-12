@@ -27,7 +27,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
 `Cfg.verifyG d s` (`Impl/Ecdsa/Verify/X86_64/CombGeneral.lean`) is
 `Cfg.verify` with `[u]G` by the signature's signed comb for any `a`
 (`Cfg.hPrep` of `U`, then `Cfg.gMulG d s`), so its proof is `verify_ok`'s
-(`Proof/Ecdsa/Verify/X86_64/Main.lean`) with the points' (`pointsG_ok`),
+(`Proof/Ecdsa/Verify/X86_64/Main.lean`) with the points' (`pointsGM_ok`),
 which is `pointsL_ok`'s (`Proof/Ecdsa/Verify/X86_64/Final.lean`) with `[u]G`
 by `gMulH_ok'` (`Proof/Ecdsa/X86_64/CombGeneral.lean`) from the tables of
 `d`, which the configuration declares as its `gtab` (`tbl_of_held_mem`).
@@ -267,9 +267,9 @@ theorem apart_hW {i : Nat} (hi : i < 45)
     · exact Or.inl (sl_below_bits c hi 0 0 (.inl hT))
     · exact Or.inl (sl_lt c (show i < WK by unfold WK; omega_arith) (.inl hT))
 
-/-- `[u]G + [v]Q`, into `R`, `[u]G` by the signed comb of `d` (`gMulH_ok'`): `pointsL_ok`'s proof. -/
-theorem pointsG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {G' : Point c.C}
-    (hd : HCombOk c d st G') (hcd : c.gtab = some d) {s₀ : State} {base : Addr}
+/-- `[u]G + [v]Q`, into `R`, `[u]G` by `gm` from `U` (`GMulSrc`): `pointsL_ok`'s proof. -/
+theorem pointsGM_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {gm : Prog isa} (hgm : GMulSrc c gm U)
+    {s₀ : State} {base : Addr}
     {g : Reg → BitVec 64} {s : State} (hM : Mid c s₀ base g s) (htb : TblsHeld c s₀ s₀.wr)
     (hsc : (⟨base, size⟩ : Region) ∈ s₀.wr)
     (hrdT : ∀ r ∈ Abi.constRegions (fun n => s₀.syms n) c.combConsts, r ∈ s₀.rd)
@@ -278,11 +278,9 @@ theorem pointsG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {
       (tmv c.C c.n base s (c.sl ONEP)) P) {rest : Prog isa} {Q : State → Prop} (hnc : Mont.callOf c.MH = none)
     (hncP : Mont.callOf c.MP' = none)
     (h : ∀ s', Pts c s₀ base g (sv c base s U) (sv c base s V) P s' → WP isa rest s' Q) :
-    WP isa (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.pointsGW c (.seq (c.hPrep d st (c.sl U)) (c.gMulG d st))).inline
-      rest) s Q := by
+    WP isa (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.pointsGW c gm).inline rest) s Q := by
   have h0 := hc.n0
   have h7 := hc.n10
-  have h9n : c.n ≤ 9 := by have := hd.n8; omega_arith
   have hn := hM.scr.nowrap
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
@@ -291,12 +289,7 @@ theorem pointsG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {
   unfold Impl.Ecdsa.Verify.X86_64.Cfg.pointsGW
   refine WP.seq ?_
   -- `[u]G`.
-  obtain hTb : TblMem s (s.syms d.tsym) (c.combWords d) ∧
-      ∀ i < (c.combWords d).length, ∀ b < 8,
-        size ≤ ofs base (s.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
-    rw [hM.syms]
-    exact tbl_of_held_mem (gtab_mem_consts hcd) htb hsc (fun r hr => by rw [hM.rd]; exact hrdT r hr) hM.unch
-  refine WP.seq (WP.mono (gMulH_ok' hc hC hd hM.scr F (src := U) (by decide) (by decide) hTb.1 hTb.2 hncP)
+  refine WP.seq (WP.mono (hgm hM.scr F htb hsc (fun r hr => by rw [hM.rd]; exact hrdT r hr) hM.syms hM.unch)
     fun s₂ ⟨K₂, U₂, M₂, L₂, q₂⟩ => ?_)
   obtain hs₂ := hM.scr.of_keepRegs K₂ (rdi_not_powClob _)
   obtain F₂ := F.unch h7 hn fixedOk_hW U₂
@@ -406,12 +399,11 @@ theorem verifyG_inline (c : Cfg) (gm : Prog isa) : (Impl.Ecdsa.Verify.X86_64.Cfg
     (Code.seq (Impl.Ecdsa.Verify.X86_64.Cfg.uv c).inline _))))))) = _
   rfl
 
-/-- `verifyG d` returns whether the specification's verification holds, and
-restores the callee-saved registers: `verify_ok`'s proof, with `pointsG_ok`. -/
-theorem verifyG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {G' : Point c.C}
-    (hd : HCombOk c d st G') (hcd : c.gtab = some d) {s₀ : State}
-    (hp : VPre c s₀) (hnc : Mont.callOf c.MH = none) (hncP : Mont.callOf c.MP' = none) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW c (.seq (c.hPrep d st (c.sl U)) (c.gMulG d st))).inline s₀ fun s' =>
+/-- `verifyGW gm` returns whether the specification's verification holds, and
+restores the callee-saved registers: `verify_ok`'s proof, with `pointsGM_ok`. -/
+theorem verifyGM_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {gm : Prog isa} (hgm : GMulSrc c gm U)
+    {s₀ : State} (hp : VPre c s₀) (hnc : Mont.callOf c.MH = none) (hncP : Mont.callOf c.MP' = none) :
+    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW c gm).inline s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ VPost c s₀ s' := by
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   rw [verifyG_inline]
@@ -426,7 +418,7 @@ theorem verifyG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {
       (tmv c.C c.n (s₀.gpr .rcx) s₂ (c.sl ONEP)) P := by
     rw [h1]
     exact peerPt_rep hC _ _ _ hM.px hM.py
-  refine pointsG_ok hc hC hd hcd hM hp.tbls hp.wr (fun r hr => by rw [hp.rd]; simp [hr]) hPc hQ hnc hncP
+  refine pointsGM_ok hc hC h9n hgm hM hp.tbls hp.wr (fun r hr => by rw [hp.rd]; simp [hr]) hPc hQ hnc hncP
     fun s₃ hP => ?_
   refine WP.mono (tail_dispatch_ok hc hC hP) fun s' ⟨saved, xo, hxo, hx, rax⟩ =>
     ⟨fun r hr => (saved r hr).trans (hg r hr), ?_⟩
@@ -471,5 +463,14 @@ theorem verifyG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {
       sv c (s₀.gpr .rcx) s₃ RZ ≠ 0 ∧ Fin.ofNat c.C.n xo = Fin.ofNat c.C.n (sigR c s₀)
   · rw [ite_eq_left (decide_eq_true (hiff.mpr h)), ite_eq_left h]
   · rw [ite_eq_right (fun h' => h (hiff.mp (of_decide_eq_true h'))), ite_eq_right h]
+
+/-- `verifyGM_ok` for the signed comb of `d` (`gMulH_src`). -/
+theorem verifyG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {G' : Point c.C}
+    (hd : HCombOk c d st G') (hcd : c.gtab = some d) {s₀ : State}
+    (hp : VPre c s₀) (hnc : Mont.callOf c.MH = none) (hncP : Mont.callOf c.MP' = none) :
+    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW c (.seq (c.hPrep d st (c.sl U)) (c.gMulG d st))).inline s₀ fun s' =>
+      (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ VPost c s₀ s' :=
+  verifyGM_ok hc hC (by have := hd.n8; omega_arith) (gMulH_src hc hC hd hcd hncP (src := U) (by decide) (by decide))
+    hp hnc hncP
 
 end VG.Proof.Ecdsa.Verify.X86_64

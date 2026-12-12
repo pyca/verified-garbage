@@ -1324,17 +1324,45 @@ theorem mulBaseH_ok (hc : BaseCfgOk c) (hC : Law c.C) (hM3 : AM3 c.C) {d : CombD
     · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), Nat.le_refl _,
         by dsimp only; omega_arith⟩
 
+/-- `[k]G` into `R` by `gm`, for `k` in slot `src`, from the configuration's tables
+(`combConsts`, held at `s₀`, unchanged in the working space): what `gMulH_ok'` proves of
+`hPrep` and the signed comb, which the signature, the public key and the verification
+need of their `[k]G`. -/
+def GMulSrc (c : Cfg) (gm : Prog isa) (src : Nat) : Prop :=
+  ∀ {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State}, Scr s base size → Fixed c base g s.mem →
+    TblsHeld c s₀ s₀.wr → (⟨base, size⟩ : Region) ∈ s₀.wr →
+    (∀ r ∈ Abi.constRegions (fun n => s₀.syms n) c.combConsts, r ∈ s.rd) → s.syms = s₀.syms →
+    Unch base [(0, size)] s₀.mem s.mem →
+    WP isa gm.inline s fun s' =>
+      KeepRegs (powClob c.n) s s' ∧ Unch base (hW c) s.mem s'.mem ∧
+      ModOkW c.MP' size c.C.p s'.mem base ∧
+      (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
+      (sv c base s src < c.C.n → Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
+        (tmv c.C c.n base s' (c.sl RZ)) (mul (sv c base s src) (G c.C)))
+
+/-- The signed comb of `gtab`, from `src`: `gMulH_ok'`. -/
+theorem gMulH_src (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {P : Point c.C}
+    (hd : HCombOk c d st P) (hcd : c.gtab = some d) (hnc : Mont.callOf c.MP' = none) {src : Nat}
+    (hsrc : src < 45) (hsT : src ≠ TMP) :
+    GMulSrc c (.seq (c.hPrep d st (c.sl src)) (c.gMulG d st)) src := fun hs F htb hsc hrd hsy hu => by
+  obtain ⟨hTM, hout⟩ := tbl_of_held_mem (gtab_mem_consts hcd) htb hsc hrd hu
+  rw [← hsy] at hTM hout
+  exact gMulH_ok' hc hC hd hs F hsrc hsT hTM hout hnc
+
+/-- `[k]G` from `K`, for the signature: a `GMul` that makes the table of bits itself. -/
+theorem GMulSrc.gMul {gm : Prog isa} (h : GMulSrc c gm K) : GMul c true gm.inline (hW c) :=
+  ⟨fixedOk_hW, apart_hW4, fun hp s hS =>
+    WP.mono (h hS.scr hS.fixed hp.tbls (by rw [hp.wr]; simp) (fun r hr => by rw [hS.rd, hp.rd]; simp [hr])
+      hS.syms hS.unch)
+      fun s' ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', fun _ h => by
+        rw [← hS.k]; exact R' (by rw [hS.k]; exact h)⟩⟩
+
 /-- `[k]G` by the signed comb, for the signature: a `GMul` that makes the
 table of bits itself. -/
 theorem gMulH_gMul (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {P : Point c.C}
     (hd : HCombOk c d st P) (hcd : c.gtab = some d) (hnc : Mont.callOf c.MP' = none) :
     GMul c true ((.seq (c.hPrep d st (c.sl K)) (c.gMulG d st) : Prog isa)).inline (hW c) :=
-  ⟨fixedOk_hW, apart_hW4, fun hp s hS => by
-    obtain ⟨hTM, hout⟩ := tbl_of_gtab hcd hp hS.rd hS.unch
-    rw [← hS.syms] at hTM hout
-    exact WP.mono (gMulH_ok' hc hC hd hS.scr hS.fixed (src := K) (by decide) (by decide) hTM hout hnc)
-      fun s' ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', fun _ h => by
-        rw [← hS.k]; exact R' (by rw [hS.k]; exact h)⟩⟩
+  GMulSrc.gMul (gMulH_src hc hC hd hcd hnc (src := K) (by decide) (by decide))
 
 theorem signG_inline (c : Cfg) (gm : Prog isa) : (c.signGW gm).inline = .seq (.block c.setup) (.seq (c.kBitsIf true)
     (.seq gm.inline (.seq c.pPow.inline (.seq c.middle.inline (.seq c.nPow.inline c.scalar.inline))))) := by
@@ -1343,14 +1371,21 @@ theorem signG_inline (c : Cfg) (gm : Prog isa) : (c.signGW gm).inline = .seq (.b
   rw [kBitsIf_inline]
   rfl
 
+/-- `sign_ok` for `signGW gm`, its `[k]G` from `K` by `gm`. -/
+theorem signGM_ok (hc : BaseCfgOk c) (hC : Law c.C) {gm : Prog isa} (hgm : GMulSrc c gm K) {s₀ : State}
+    (hp : Pre c s₀) :
+    WP isa (c.signGW gm).inline s₀ fun s' =>
+      (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ SignPost c s₀ s' := by
+  rw [signG_inline]
+  exact stage₁ hc (Or.inr (Or.inr rfl)) hp.setup fun _ S₁ => stage₂ hc hgm.gMul hp rfl S₁ fun _ S₂ =>
+    stage₃ hc S₂ fun _ S₃ => stage₄ hc hC hp rfl S₃
+
 /-- `sign_ok` for `signGW` with `[k]G` by the signed comb of `d`. -/
 theorem signG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {P : Point c.C}
     (hd : HCombOk c d st P) (hcd : c.gtab = some d) {s₀ : State} (hp : Pre c s₀)
     (hnc : Mont.callOf c.MP' = none) :
     WP isa (c.signGW (.seq (c.hPrep d st (c.sl K)) (c.gMulG d st))).inline s₀ fun s' =>
-      (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ SignPost c s₀ s' := by
-  rw [signG_inline]
-  exact stage₁ hc (Or.inr (Or.inr rfl)) hp.setup fun _ S₁ => stage₂ hc (gMulH_gMul hc hC hd hcd hnc) hp rfl S₁ fun _ S₂ =>
-    stage₃ hc S₂ fun _ S₃ => stage₄ hc hC hp rfl S₃
+      (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ SignPost c s₀ s' :=
+  signGM_ok hc hC (gMulH_src hc hC hd hcd hnc (src := K) (by decide) (by decide)) hp
 
 end VG.Proof.Ecdsa.X86_64
