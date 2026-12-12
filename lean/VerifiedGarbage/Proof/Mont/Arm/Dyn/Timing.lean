@@ -416,4 +416,36 @@ theorem exponentiate2_relCT (n expWords : Nat) :
   refine check_seq_of (check_loop_of rfl H₃) ?_
   exact check_erased_map (mul_eraseOff ..) (wsT_noBase _ _) H₄
 
+/-- The windows of a product of two powers and its last product, from the working space's base and
+the count of windows in `lr`. -/
+theorem windows2_relCT (n expWords : Nat) :
+    RelCT isa (VG.Arm.Taint.Agree (wsT false true)) (windows2 umaal n expWords)
+      (VG.Arm.Taint.Agree (wsT false false)) := by
+  obtain ⟨h₃, H₃⟩ := windowStep2_check (umaal := umaal) n expWords
+  obtain ⟨h₄, H₄⟩ : ∃ h, (VG.Taint.check taintU (wsT false true) (mul umaal eraseMod 0 0 0 0 0) h).map
+      (taintU.le (wsT false false)) = some true := by cases umaal <;> exact ⟨_, by taint_decide⟩
+  refine relCT_of_check (h := .seq (wsT false true) (.loop (wsT false true) h₃) h₄) ?_
+  unfold windows2
+  refine check_seq_of (check_loop_of rfl H₃) ?_
+  exact check_erased_map (mul_eraseOff ..) (wsT_noBase _ _) H₄
+
+/-- The pre-shift of both exponents, from the working space's base: its count of windows is a
+constant of the code. -/
+theorem preShift2_relCT (n expWords k : Nat) :
+    RelCT isa (VG.Arm.Taint.Agree (wsT false false)) (preShift2 n expWords k) fun _ _ => True := by
+  unfold preShift2
+  split
+  · exact RelCT.mono (relCT_of_check (σ := wsT false false) (h := .block []) rfl) (fun _ _ h => h)
+      fun _ _ _ => trivial
+  · refine RelCT.mono (relCT_of_check (σ := wsT false true) (h := .seq (wsT false true) (.block [])
+      (.loop (wsT false true) (.seq (wsT false true) (.seq (wsT false true) (.block [])
+        (.seq (wsT false true) (.block []) (.seq (wsT false true) (.block []) (.block [])))) (.block []))))
+      ?_) (fun _ _ h => h) fun _ _ _ => trivial
+    refine check_seq_of (check_erased_map (c₀ := .block [.movw .lr 0]) rfl (wsT_noBase _ _) rfl) ?_
+    refine check_loop_of rfl ?_
+    unfold window2
+    refine check_seq_of (check_seq_of (windowTwo_check (exp2S n) expWords)
+      (check_seq_of rfl (check_seq_of (windowTwo_check (expS n) expWords) rfl))) ?_
+    rfl
+
 end VG.Proof.Mont.Arm.Dyn

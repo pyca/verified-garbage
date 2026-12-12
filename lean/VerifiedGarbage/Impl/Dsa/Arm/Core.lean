@@ -47,15 +47,47 @@ def power (len expLen : Nat) (modulus : Field) (a e : Pointer) (output : Nat) : 
   (.seq (.seq (load n len (baseS n) a) (load n expLen (expS n) e))
   (.seq (Pow.call umaal n ((expLen + 3) / 4)) (store len output)))
 
+/-- The exponents' words in `vg_dsa_pow2_{n}_{e}`: the most of any width's (`q_len ≤ 32`), but no
+more than a value's `2 n`. -/
+def expWords2 (n : Nat) : Nat := min 8 (2 * n)
+
+/-- What `powers2` runs before its call: the table, `R mod m` and the exponents shifted to the top
+of their `expWords2 n` words. -/
+def powersPre (n w : Nat) : Prog isa :=
+  .seq (table2 umaal n) <|
+  .seq (mul umaal (contextMod n) invO (accS n) (resS n) (rrS n) (oneS n))
+    (preShift2 n (expWords2 n) (16 * (expWords2 n - w)))
+
+/-- `[slot 9] = [slot 8]^E · [slot 28]^E2 mod m` for the exponents of `w` words in slots 11 and 29
+(`w ≤ expWords2 n`): the table and `R mod m`, then the exponents shifted to the top of their words and the
+`16 w` windows that hold them, by a call that every width shares. -/
+def powers2 (n w : Nat) : Prog isa :=
+  .seq (powersPre umaal n w) (Pow.call2 umaal n (expWords2 n) (16 * w))
+
+/-- The widths `(p_len, q_len)` the functions are generated for (`Generate.widths`). -/
+def widths : List (Nat × Nat) := [(128, 20), (256, 28), (256, 32), (384, 32), (256, 20)]
+
+/-- Whether more than one generated width has p's `n = ⌈p_len / 8⌉`: only then do they share the
+windows of a product of two powers, `vg_dsa_pow2_{n}_{e}`, by a call (`powers2`); a single width
+keeps them inline (`exponentiate2`), which a call and the exponents' pre-shift would only make
+larger. Chosen when the code is generated, from the widths. -/
+def sharesPow2 (len : Nat) : Bool :=
+  decide (1 < (widths.filter fun w => (w.1 + 7) / 8 = (len + 7) / 8).length)
+
+/-- `[slot 9] = [slot 8]^E · [slot 28]^E2 mod m` for the exponents of `w` words in slots 11 and 29,
+by `vg_dsa_pow2_{n}_{e}` where other widths share it (`sharesPow2`), else inline. -/
+def powers (len n w : Nat) : Prog isa :=
+  if sharesPow2 len then powers2 umaal n w else exponentiate2 umaal n w
+
 /-- The product of two powers, `a^e · a2^e2`, in one pass over both exponents
-(`exponentiate2`): the second base and exponent, the modulus and the first
+(`powers`): the second base and exponent, the modulus and the first
 base and exponent, then the context, set up here, and the product. -/
 def power2 (len expLen : Nat) (modulus : Field) (a e a2 e2 : Pointer) (output : Nat) : Prog isa :=
   let n := (len + 7) / 8
   .seq (load n len (base2S n) a2) <| .seq (load n expLen (exp2S n) e2) <|
   .seq (load n len (modS n) (.input modulus))
   (.seq (.seq (load n len (baseS n) a) (load n expLen (expS n) e))
-  (.seq (.seq (Context.call umaal n) (exponentiate2 umaal n ((expLen + 3) / 4))) (store len output)))
+  (.seq (.seq (Context.call umaal n) (powers umaal len n ((expLen + 3) / 4))) (store len output)))
 
 /-- As `power`, calling `vg_dsa_mulmod_{n}` (`Arith.lean`). -/
 def productMod (len : Nat) (modulus : Field) (a b : Pointer) (output : Nat) : Prog isa :=

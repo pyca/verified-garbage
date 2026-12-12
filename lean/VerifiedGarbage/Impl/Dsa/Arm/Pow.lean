@@ -55,4 +55,22 @@ def call (n e : Nat) : Prog isa :=
   .seq (.block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 (BitVec.ofNat 16 (contextBytes n / 8))])
     (.seq (.call (name umaal n e) (body umaal n e)) (.block [.mov .r12 (.reg .r11)]))
 
+/-! ## `vg_dsa_pow2_{n}_{e}`: the windows of a product of two powers
+
+The windows of a product of two powers (`windows2`) over exponents of `e` words in slots 11 and 29, as many
+as `r1` says, from the table and `R mod m` in slot 9: the part of the product of two powers that
+does not depend on the exponents' length, which a caller with shorter exponents shifts to the top
+of their words first (`preShift2`). Its working space is in `r0`, kept in `r12`; it saves `r4`–`r11`
+and `lr` in the header as `vg_dsa_pow_{n}_{e}` does, and counts the windows in `lr`. -/
+
+def body2 (n e : Nat) : Prog isa :=
+  .seq (.block save) (.seq (.block [.mov .lr (.reg .r1)]) (.seq (windows2 umaal n e) (.block restore)))
+
+def name2 (n e : Nat) : String := s!"vg_dsa_pow2_{n}_{e}" ++ suffix umaal
+
+/-- A call of `k` windows: the working space `r12`, the count, then `r12` back from `r11`. -/
+def call2 (n e k : Nat) : Prog isa :=
+  .seq (.block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 (BitVec.ofNat 16 k)])
+    (.seq (.call (name2 umaal n e) (body2 umaal n e)) (.block [.mov .r12 (.reg .r11)]))
+
 end VG.Impl.Dsa.Arm.Pow

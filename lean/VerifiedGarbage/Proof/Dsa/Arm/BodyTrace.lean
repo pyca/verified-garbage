@@ -297,15 +297,15 @@ theorem verify_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ c : Nat} {in
       (X₄.C₁.inp my).toReady (X₄.C₂.inp my).toReady
       (localReady (o := Impl.Dsa.Layout.v) X₄.C₁.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
       (localReady (o := Impl.Dsa.Layout.v) X₄.C₂.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
-      (X₄.E _ mp) (X₄.E _ mg) (ws X₄.C₁.S.ws X₄.C₂.S.ws _) (X₄.E _ my) (ws X₄.C₁.S.ws X₄.C₂.S.ws _) q4 qp qw X.P)
+      (X₄.E _ mp) (X₄.E _ mg) (ws X₄.C₁.S.ws X₄.C₂.S.ws _) (X₄.E _ my) (ws X₄.C₁.S.ws X₄.C₂.S.ws _) q4 qp qw X.P q32)
     (power2_ok (output := Impl.Dsa.Layout.t) X₄.C₁.S.ws (by omega_arith) X.C₁.S.wp q4 qp qw (X₄.C₁.inp mp).toReady
       (X₄.C₁.inp mg).toReady (localReady (o := Impl.Dsa.Layout.u) X₄.C₁.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
       (X₄.C₁.inp my).toReady (localReady (o := Impl.Dsa.Layout.v) X₄.C₁.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
-      (X₄.C₁.inp mp).value D₁.hP D₁.hPo (by omega_arith) (by omega_arith) (by omega_arith))
+      (X₄.C₁.inp mp).value D₁.hP D₁.hPo (by omega_arith) (by omega_arith) (by omega_arith) q32)
     (power2_ok (output := Impl.Dsa.Layout.t) X₄.C₂.S.ws (by omega_arith) X.C₁.S.wp q4 qp qw (X₄.C₂.inp mp).toReady
       (X₄.C₂.inp mg).toReady (localReady (o := Impl.Dsa.Layout.u) X₄.C₂.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
       (X₄.C₂.inp my).toReady (localReady (o := Impl.Dsa.Layout.v) X₄.C₂.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
-      (X₄.C₂.inp mp).value D₂.hP D₂.hPo (by omega_arith) (by omega_arith) (by omega_arith))
+      (X₄.C₂.inp mp).value D₂.hP D₂.hPo (by omega_arith) (by omega_arith) (by omega_arith) q32)
     fun v₁ v₂ ⟨_, St₁⟩ ⟨_, St₂⟩ => ?_
   obtain X₇ := X₄.run (St₁.run (.inr ⟨by omega_arith, by omega_arith⟩)) (St₂.run (.inr ⟨by omega_arith, by omega_arith⟩))
   -- mod q

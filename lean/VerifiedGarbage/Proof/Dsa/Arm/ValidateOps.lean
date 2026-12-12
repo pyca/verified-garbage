@@ -616,7 +616,8 @@ big-endian bytes at an offset `output` of the working space past the
 arithmetic (`power_ok`, `productMod_ok`, `sum_ok`, `reduce_ok`); an
 exponentiation loads the modulus and calls `vg_dsa_pow_{n}_{e}`, which sets
 up the context itself (`Pow.call_ok`), and a product of two powers
-(`power2_ok`) sets up the context and runs `exponentiate2` in place. It
+(`power2_ok`) sets up the context and the table and calls
+`vg_dsa_pow2_{n}_{e}` (`powers2_ok`). It
 changes only the arithmetic and its output (`Stage`).
 -/
 
@@ -757,6 +758,116 @@ theorem power_ok {s : State} {base : Addr} {size len expLen n m output : Nat} {a
   obtain lt₃ : val32 u₃.mem base (slot n 9) (2 * n) < m := by rw [V₃]; exact Nat.mod_lt _ (by omega_arith)
   rw [Vt, result_bytes w.word hl mlt lt₃, V₃, A₂, E₂]
 
+/-- What `powers2` leaves before its call (`powersPre`): the context, the table of the bases in slots 8
+and 28 with `R mod m` in slot 9, and the exponents shifted to the top of their 8 words. -/
+theorem powersPre_ok {n size m w : Nat} {base : Addr} {s : State} (h : Context n m base size s)
+    (hone : val32 s.mem base (slot n 6) (2 * n) = 1)
+    (hr2 : val32 s.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m) :
+    WP isa (Core.powersPre umaal n w) s fun t => Context n m base size t ∧
+      Pow.Table2 n m (val32 s.mem base (slot n 8) (2 * n)) (val32 s.mem base (slot n 28) (2 * n)) base t.mem ∧
+      val32 t.mem base (slot n 11) (Core.expWords2 n) =
+        val32 s.mem base (slot n 11) (Core.expWords2 n) * 4 ^ (16 * ((Core.expWords2 n) - w)) % 2 ^ (32 * (Core.expWords2 n)) ∧
+      val32 t.mem base (slot n 29) (Core.expWords2 n) =
+        val32 s.mem base (slot n 29) (Core.expWords2 n) * 4 ^ (16 * ((Core.expWords2 n) - w)) % 2 ^ (32 * (Core.expWords2 n)) ∧
+      Outs base (Pow.scratch n) s.mem t.mem ∧ Rest (.lr :: .r11 :: dclob) s t := by
+  have sm := h.small
+  have e8 : Core.expWords2 n = min 8 (2 * n) := rfl
+  obtain nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by have := h.ws.nowrap; have := h.size_le; omega_arith
+  unfold Core.powersPre
+  refine WP.seq (WP.mono (table2_ok h hone hr2) fun s₁ ⟨c₁, T₁, Kp₁, O₁, R₁⟩ => ?_)
+  obtain one₁ : val32 s₁.mem base (slot n 6) (2 * n) = 1 := by
+    rw [Kp₁ 6 (2 * n) (by decide) (Nat.le_refl _), hone]
+  obtain rr₁ : val32 s₁.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m := by
+    rw [Kp₁ 7 (2 * n) (by decide) (Nat.le_refl _), hr2]
+  refine WP.seq (WP.mono (context_mul_ok c₁ (o := 9) (a := 7) (b := 6) (by decide) (by decide) (by decide)
+    (by rw [one₁]; exact h.gt_one)) fun s₂ ⟨c₂, K₂, lt₂, V₂⟩ => ?_)
+  obtain Y₂ : val32 s₂.mem base (slot n 9) (2 * n) = 2 ^ (64 * n) % m :=
+    mont_one h.coprime lt₂ (by rw [V₂, one₁, rr₁, Nat.mul_one, Nat.mod_mod])
+  have keep₂ : ∀ (i q : Nat), ((6 ≤ i ∧ i < 9) ∨ i = 11 ∨ (28 ≤ i ∧ i < 30)) → i ≠ 9 → q ≤ 2 * n →
+      val32 s₂.mem base (slot n i) q = val32 s.mem base (slot n i) q := fun i q hi h9 hq => by
+    rw [K₂.val32 (by omega_arith) hq h9 (by omega_arith) (.inl (by omega_arith)) nw', Kp₁ i q hi hq]
+  have tab₂ : ∀ j < 16, val32 s₂.mem base (slot n (12 + j)) (2 * n) =
+      tabv (val32 s.mem base (slot n 8) (2 * n)) (val32 s.mem base (slot n 28) (2 * n)) j * 2 ^ (64 * n) % m :=
+    fun j hj => by
+      rw [K₂.val32 (by omega_arith) (Nat.le_refl _) (by omega_arith) (by omega_arith) (.inl (by omega_arith)) nw']
+      exact T₁ j hj
+  obtain E1₂ := keep₂ 11 (Core.expWords2 n) (by decide) (by decide) (by rw [e8]; omega_arith)
+  obtain E2₂ := keep₂ 29 (Core.expWords2 n) (by decide) (by decide) (by rw [e8]; omega_arith)
+  refine WP.mono (preShift2_ok c₂ (k := 16 * ((Core.expWords2 n) - w)) (by rw [e8]; omega_arith)
+    (by rw [e8]; omega_arith) (by rw [e8]; omega_arith))
+    fun s₃ ⟨c₃, S1, S2, keep₃, O₃, R₃⟩ => ⟨c₃, ?_, by rw [S1, E1₂], by rw [S2, E2₂], ?_, ?_⟩
+  · have st : stride n = 8 * n + 8 := rfl
+    exact ⟨fun j hj => by
+      rw [keep₃ (12 + j) (2 * n) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)]
+      exact tab₂ j hj,
+     by rw [keep₃ 9 (2 * n) (by decide) (by decide) (by decide) (by omega_arith)]; exact Y₂,
+     by rw [keep₃ 6 (2 * n) (by decide) (by decide) (by decide) (by omega_arith),
+       keep₂ 6 (2 * n) (by decide) (by decide) (Nat.le_refl _)]; exact hone⟩
+  · exact ((Pow.outs_within O₁ (Pow.exponent2_scratch n)).trans
+      (Pow.outs_within K₂.mem (Pow.opRanges9_scratch n))).trans (Pow.outs_within O₃ (Pow.exponent2_scratch n))
+  · exact (R₁.trans ((K₂.rest.mono (by decide)))).trans (R₃.mono (by decide))
+
+/-- `[slot 9] = [slot 8]^E · [slot 28]^E2 mod m` for exponents of `w` words in slots 11 and 29
+(`powers2`): the table, `R mod m`, the exponents shifted to the top of their 8 words, then the
+windows by a call of `vg_dsa_pow2_{n}_8`. -/
+theorem powers2_ok {n size m w : Nat} {base : Addr} {s : State} (h : Context n m base size s)
+    (hn48 : n ≤ 48) (hw0 : 0 < w) (hw : w ≤ Core.expWords2 n)
+    (hone : val32 s.mem base (slot n 6) (2 * n) = 1)
+    (hr2 : val32 s.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m)
+    (hE1 : val32 s.mem base (slot n 11) (Core.expWords2 n) < 2 ^ (32 * w))
+    (hE2 : val32 s.mem base (slot n 29) (Core.expWords2 n) < 2 ^ (32 * w)) :
+    WP isa (Core.powers2 umaal n w) s fun t => Ws t base size ∧
+      val32 t.mem base (slot n 9) (2 * n) =
+        val32 s.mem base (slot n 8) (2 * n) ^ val32 s.mem base (slot n 11) (Core.expWords2 n) *
+          val32 s.mem base (slot n 28) (2 * n) ^ val32 s.mem base (slot n 29) (Core.expWords2 n) % m ∧
+      Outs base (Pow.scratch n) s.mem t.mem ∧ Rest (.lr :: .r11 :: dclob) s t := by
+  have e8 : Core.expWords2 n = min 8 (2 * n) := rfl
+  have p16 : ∀ e, 4 ^ (16 * e) = 2 ^ (32 * e) := pow4_16
+  unfold Core.powers2
+  have fit : ∀ {E : Nat}, E < 2 ^ (32 * w) → E * 4 ^ (16 * ((Core.expWords2 n) - w)) < 2 ^ (32 * (Core.expWords2 n)) :=
+    fun {E} hE => by
+      rw [p16, show 32 * Core.expWords2 n = 32 * w + 32 * (Core.expWords2 n - w) by omega_arith, Nat.pow_add]
+      exact Nat.mul_lt_mul_of_pos_right hE (Nat.two_pow_pos _)
+  refine WP.seq (WP.mono (powersPre_ok h hone hr2) fun s₃ ⟨c₃, T₃, S1, S2, O₃, R₃⟩ => ?_)
+  rw [Nat.mod_eq_of_lt (fit hE1)] at S1
+  rw [Nat.mod_eq_of_lt (fit hE2)] at S2
+  refine WP.mono (Pow.call2_ok (e := (Core.expWords2 n)) (k := 16 * w) c₃.ws c₃.size_le c₃.n0 hn48 (by rw [e8]; omega_arith)
+    c₃.modulus c₃.gt_one c₃.inverse T₃ (by omega_arith) (by omega_arith))
+    fun t ⟨wt, ⟨P1, P2, V, Q1, Q2⟩, Ot, Rt⟩ => ⟨wt, ?_, O₃.trans Ot, R₃.trans (Rt.mono (by decide))⟩
+  have key : ∀ {P v E : Nat}, v < 2 ^ (32 * (Core.expWords2 n)) →
+      P * 2 ^ (32 * (Core.expWords2 n)) + v = E * 4 ^ (16 * ((Core.expWords2 n) - w)) * 4 ^ (16 * w) → P = E :=
+    fun {P v E} hv hq => by
+      refine VG.Proof.Mont.Arm.Dyn.shifted_out (Nat.two_pow_pos _) hv ?_
+      rw [hq, Nat.mul_assoc, ← Nat.pow_add, show 16 * ((Core.expWords2 n) - w) + 16 * w = 16 * (Core.expWords2 n) by
+        rw [e8]; omega_arith, p16]
+  rw [S1] at Q1
+  rw [S2] at Q2
+  rw [V, key (val32_lt _ _ _ _) Q1, key (val32_lt _ _ _ _) Q2, Nat.mul_comm]
+
+/-- `[slot 9] = [slot 8]^E · [slot 28]^E2 mod m` for exponents of `w` words in slots 11 and 29
+(`powers`), by `vg_dsa_pow2_{n}_{e}` (`powers2_ok`) or inline (`exponentiate2_ok`). -/
+theorem powers_ok {len n size m w : Nat} {base : Addr} {s : State} (h : Context n m base size s)
+    (hn48 : n ≤ 48) (hw0 : 0 < w) (hw8 : w ≤ 8) (hwn : w ≤ 2 * n)
+    (hone : val32 s.mem base (slot n 6) (2 * n) = 1)
+    (hr2 : val32 s.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m)
+    (hE1 : val32 s.mem base (slot n 11) (Core.expWords2 n) = val32 s.mem base (slot n 11) w)
+    (hE2 : val32 s.mem base (slot n 29) (Core.expWords2 n) = val32 s.mem base (slot n 29) w)
+    (hf1 : val32 s.mem base (slot n 11) w < 2 ^ (32 * w))
+    (hf2 : val32 s.mem base (slot n 29) w < 2 ^ (32 * w)) :
+    WP isa (Core.powers umaal len n w) s fun t => Ws t base size ∧
+      val32 t.mem base (slot n 9) (2 * n) =
+        val32 s.mem base (slot n 8) (2 * n) ^ val32 s.mem base (slot n 11) w *
+          val32 s.mem base (slot n 28) (2 * n) ^ val32 s.mem base (slot n 29) w % m ∧
+      Outs base (Pow.scratch n) s.mem t.mem ∧ Rest (.lr :: .r11 :: dclob) s t := by
+  have e8 : Core.expWords2 n = min 8 (2 * n) := rfl
+  unfold Core.powers
+  split
+  · refine WP.mono (powers2_ok h hn48 hw0 (by rw [e8]; omega_arith) hone hr2 (by rw [hE1]; exact hf1)
+      (by rw [hE2]; exact hf2)) fun t ⟨wt, V, O, R⟩ => ⟨wt, ?_, O, R⟩
+    rw [V, hE1, hE2]
+  · exact WP.mono (exponentiate2_ok h hw0 hwn (by omega_arith) hone hr2) fun t ⟨c, V, O, R⟩ =>
+      ⟨c.ws, V, Pow.outs_within O (Pow.exponent2_scratch n), R⟩
+
 theorem exponentRanges2_arith {n : Nat} (hn : n ≤ 48) :
     ∀ r ∈ exponentRanges2 n, r.1 + r.2 ≤ 64 ∨ (256 ≤ r.1 ∧ r.1 + r.2 ≤ 12016) := by
   simp only [exponentRanges2, slot, stride, List.mem_cons, List.not_mem_nil, or_false]
@@ -770,7 +881,8 @@ theorem power2_ok {s : State} {base : Addr} {size len expLen n m output : Nat} {
     (Rq : Ready s base (.input modulus) len) (Ra : Ready s base a len) (Rb : Ready s base b expLen)
     (Ra2 : Ready s base a2 len) (Rb2 : Ready s base b2 expLen)
     (hm : operand base s (.input modulus) len = m) (hm1 : 1 < m) (hodd : m % 2 = 1)
-    (ho : 12016 ≤ output) (ho' : output + len ≤ size) (h16o : output < 2 ^ 16) :
+    (ho : 12016 ≤ output) (ho' : output + len ≤ size) (h16o : output < 2 ^ 16)
+    (hq32 : expLen ≤ 32) :
     WP isa (Core.power2 umaal len expLen modulus a b a2 b2 output) s fun t =>
       Spec.Rsa.bytesAt t.mem (off base output) len =
         Spec.Dsa.encodeBE len (operand base s a len ^ operand base s b expLen *
@@ -854,13 +966,26 @@ theorem power2_ok {s : State} {base : Addr} {size len expLen n m output : Nat} {
       or_false] at hr
     rcases hj with rfl | rfl | rfl | rfl <;> rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp only [slot, stride] <;> omega_arith
-  refine WP.mono (exponentiate2_ok c₆ (by omega_arith) ek (by omega_arith) one₆ rr₆)
-    fun u₇ ⟨c₇, V₇, O₇, R₇⟩ => ?_
-  refine WP.mono (store_ok (output := output) c₇.ws w.n_eq.symm w.four w.word (by omega_arith) (by omega_arith) ho'
+  have e8 : Core.expWords2 n = min 8 (2 * n) := rfl
+  obtain ek8 : (Core.expWords2 n) ≤ 2 * n := by rw [e8]; omega_arith
+  have fitw : ∀ {x : Pointer}, operand base s x expLen < 2 ^ (32 * ((expLen + 3) / 4)) :=
+    decoded_exponent_fits _ _ _
+  have fit8 : ∀ {x : Pointer}, operand base s x expLen < 2 ^ (32 * (Core.expWords2 n)) := fun {x} =>
+    Nat.lt_of_lt_of_le fitw (Nat.pow_le_pow_right (by decide) (by rw [e8]; omega_arith))
+  obtain E₅8 : val32 u₅.mem base (slot n 11) (Core.expWords2 n) = operand base s b expLen := by
+    rw [val32_prefix_of_lt ek8 (by rw [B₅]; exact fit8), B₅]
+  obtain E2₅8 : val32 u₅.mem base (slot n 29) (Core.expWords2 n) = operand base s b2 expLen := by
+    rw [val32_prefix_of_lt ek8 (by rw [B2₅]; exact fit8), B2₅]
+  refine WP.mono (powers_ok (len := len) (w := (expLen + 3) / 4) c₆ n48 (by omega_arith) (by omega_arith) ek one₆ rr₆
+    (by rw [kc (.inr (.inl rfl)) ek8, kc (.inr (.inl rfl)) ek, E₅8, E₅])
+    (by rw [kc (.inr (.inr (.inr rfl))) ek8, kc (.inr (.inr (.inr rfl))) ek, E2₅8, E2₅])
+    (by rw [kc (.inr (.inl rfl)) ek, E₅]; exact fitw) (by rw [kc (.inr (.inr (.inr rfl))) ek, E2₅]; exact fitw))
+    fun u₇ ⟨w₇, V₇, O₇, R₇⟩ => ?_
+  refine WP.mono (store_ok (output := output) w₇ w.n_eq.symm w.four w.word (by omega_arith) (by omega_arith) ho'
     h16o (by omega_arith)) fun t ⟨Vt, Rt, Ot⟩ => ⟨?_, (C₅'.mono (by decide)).trans (((R₆.mono (by decide)).trans
       (R₇.mono (by decide))).trans (Rt.mono (by decide))),
       (((Outs.arith_out K₅ _ _).trans (Outs.arith_out (Outs.arith O₆ (setupRanges_arith n48)) _ _)).trans
-        (Outs.arith_out (Outs.arith O₇ (exponentRanges2_arith n48)) _ _)).trans (Outs.out Ot)⟩
+        (Outs.arith_out (Outs.arith O₇ (scratch_arith n48)) _ _)).trans (Outs.out Ot)⟩
   obtain lt₇ : val32 u₇.mem base (slot n 9) (2 * n) < m := by rw [V₇]; exact Nat.mod_lt _ (by omega_arith)
   rw [Vt, result_bytes w.word hl mlt lt₇, V₇, kc (.inl rfl) (Nat.le_refl _), kc (.inr (.inl rfl)) ek,
     kc (.inr (.inr (.inl rfl))) (Nat.le_refl _), kc (.inr (.inr (.inr rfl))) ek, A₅, E₅, A2₅, E2₅]
