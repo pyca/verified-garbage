@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.PlainSimp
 public import VerifiedGarbage.Proof.Ecdh.RISCV64.PublicKeyAll
 public import VerifiedGarbage.Impl.EcKey.Compressed.RISCV64
 public import VerifiedGarbage.Spec.EcKey.Compressed.Contract
@@ -48,7 +49,7 @@ open VG.Spec.Ecdsa (bytesAt)
 open VG.WriteBytes (writeBytes writeBytes_snoc writeBytes_nil writeBytes_append)
 
 /-- Slot arithmetic: the offsets of slots given by number, with the kit's bounds on the words. -/
-local macro "kit_slots" E:term : tactic => `(tactic| (
+local macro "kit_slots" E:term : tactic => `(tactic| plain_simp_names (
   simp only [Cfg.sl, slot, MP, MN, ZERO, ONE, ONEP, AP, B3P, GX, GY, EXPP, R2P, BP, K, FLAG, RX, RY, RZ, XO, YO, YM,
     CX, CY, CXM, ACC, PT, PAR, EXPS, RHS, TT, YSQ, DIF, Y1, Y2, YF, T0, T1, T2, T3]
   omega_using [TKit.n9 (Kit.toTKit $E), TKit.n4 (Kit.toTKit $E)]))
@@ -976,7 +977,7 @@ def DPostC (s s' : State) : Prop :=
 /-- Layout facts: slots given by number against the ranges that `rhs`, the power and the root's checks
 write, unfolded to arithmetic in the words' count, with its bounds and the place of the field's own working
 space. -/
-local macro "kit_lay" "[" hs:term,* "]" : tactic => `(tactic| (
+local macro "kit_lay" "[" hs:term,* "]" : tactic => `(tactic| plain_simp_names (
   simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, or_imp, forall_and, forall_eq,
     Cfg.rhsOps, List.tail, List.map_cons, List.map_nil, FOp.out, powWx, Cfg.sqrtP, Cfg.sl, slot, MP, ZERO, ONE,
     ONEP, AP, BP, R2P, FLAG, CX, CXM, ACC, PT, PAR, EXPS, RHS, TT, YSQ, DIF, Y1, Y2, YF, T0, T1, T2, T3]

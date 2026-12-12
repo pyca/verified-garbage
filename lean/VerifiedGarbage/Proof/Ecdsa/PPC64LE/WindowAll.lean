@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.PlainSimp
 public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.Window
 public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.WindowA
 public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.Window3
@@ -450,7 +451,7 @@ abbrev mulW (E : Nat) : List (Nat × Nat) :=
 
 /-- A fact about closed lists of slots and ranges: the lists as their
 elements, then arithmetic. -/
-local macro "wk_dec" : tactic => `(tactic| (
+local macro "wk_dec" : tactic => `(tactic| plain_simp_names (
   (try simp only [rcbW_S, rcbR_S, rPt_eq, dPt_eq, tPt_eq, zeroPt_eq, zop_eq, gPt_eq, ent_eq, quadW, quadWl, addW,
     addsW, stepW, mulW, own_eq, List.cons_append, List.nil_append, List.append_nil, List.map_cons, List.map_nil,
     List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, exists_eq_or_imp, exists_eq_left,
