@@ -2,7 +2,7 @@ import VerifiedGarbage.TCB.Emit
 import VerifiedGarbage.TCB.X86_64.Print
 import VerifiedGarbage.Impl.Ecdsa.P256.X86_64
 import VerifiedGarbage.Impl.Ecdsa.X86_64.CombGeneral
-import VerifiedGarbage.Impl.P256.HComb6Table
+import VerifiedGarbage.Impl.P256.HComb7Table
 import VerifiedGarbage.Artifacts.Aes.X86_64
 import VerifiedGarbage.Artifacts.AesCbc.X86_64
 import VerifiedGarbage.Artifacts.AesCcm.X86_64
@@ -135,13 +135,13 @@ import VerifiedGarbage.Artifacts.X448.X86_64
 import VerifiedGarbage.Artifacts.Zeroize.X86_64
 
 /-! Bench-only prototype emitter: every x86-64 artifact, with `vg_p256_mul_base` and
-`vg_p256_mul_base_adx` replaced by the XYZZ comb of 21×6+2 over `hcomb6`. Unverified; never merged. -/
+`vg_p256_mul_base_adx` replaced by the XYZZ comb of 18×7+2 over `hcomb7`. Unverified; never merged. -/
 
 namespace VG.BenchEmit
 open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64
 
-def d6 : CombData := { w := 6, tbl := VG.Impl.P256.hcomb6.take 21, start := (0, 0), tsym := "VG_P256_COMB" }
-def top6 : String × List (Nat × Nat) := ("VG_P256_COMB_TOP", VG.Impl.P256.hcomb6.getD 21 [])
+def d6 : CombData := { w := 7, tbl := VG.Impl.P256.hcomb7.take 18, start := (0, 0), tsym := "VG_P256_COMB" }
+def top6 : String × List (Nat × Nat) := ("VG_P256_COMB_TOP", VG.Impl.P256.hcomb7.getD 18 [])
 
 section
 variable (K : TCombCfg)
@@ -180,6 +180,8 @@ def bodyOf (c0 : Cfg) (avx : Bool) : Prog isa :=
   .seq (.block (setConst c.n (c.sl AP) (c.mont c.C.a))) <|
   .seq (c.hPrepT d6 2 2 (c.sl K)) <|
   .seq (if avx then combS KK (KK.topCfg 2 2 top6.1) 2 else c.gMulGT d6 2 2 top6.1) <|
+  .seq (.block (c.hfixOne (2731, VG.Impl.P256.hcomb7G2731.1, VG.Impl.P256.hcomb7G2731.2) ++
+    c.hfixOne (c.C.n - 2731, VG.Impl.P256.hcomb7G2731.1, c.C.p - VG.Impl.P256.hcomb7G2731.2))) <|
   .block (c.mulBaseSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
 
 def subst : Prog isa → Prog isa
