@@ -35,8 +35,8 @@ mod vg_ffdh_vetted_groups_riscv;
 pub use vg_ffdh_vetted_groups_riscv::VG_FFDH_VETTED_GROUPS_RISCV;
 
 #[rustfmt::skip]
-mod vg_p224_hcomb;
-pub use vg_p224_hcomb::VG_P224_HCOMB;
+mod vg_p224_hcomb2;
+pub use vg_p224_hcomb2::VG_P224_HCOMB2;
 
 #[rustfmt::skip]
 mod vg_p224_sqrt;
