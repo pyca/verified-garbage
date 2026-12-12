@@ -50,21 +50,24 @@ theorem wp_umov {d : Reg} {n : VReg} {is : List Instr} {s : State} {Q : State �
 
 /-! ## The callee-saved registers -/
 
-theorem savedVec_inj : ∀ i < 11, ∀ j < 11, savedVec i = savedVec j → i = j := by decide
-theorem savedReg_inj : ∀ i < 11, ∀ j < 11, savedReg i = savedReg j → i = j := by decide
+theorem keptVec_inj : ∀ i < 10, ∀ j < 10, keptVec i = keptVec j → i = j := by decide
+theorem keptReg_inj : ∀ i < 10, ∀ j < 10, keptReg i = keptReg j → i = j := by decide
+theorem keptReg_all : ∀ r ∈ preserved, r ≠ .x28 → ∃ i < 10, keptReg i = r := by decide
+theorem keptReg_ne : ∀ i < 10, keptReg i ≠ .x28 := by decide
 theorem savedReg_all : ∀ r ∈ preserved, ∃ i < 11, savedReg i = r := by decide
+theorem savedReg_inj : ∀ i < 11, ∀ j < 11, savedReg i = savedReg j → i = j := by decide
 
 /-- The registers the code keeps are `o`'s, in vector registers. -/
-def Saved (o s : State) : Prop := ∀ i < 11, vdword (s.v (savedVec i)) 0 = o.gpr (savedReg i)
+def Saved (o s : State) : Prop := ∀ i < 10, vdword (s.v (keptVec i)) 0 = o.gpr (keptReg i)
 
-theorem Saved.congr {o s t : State} (h : Saved o s) (hv : ∀ i < 11, t.v (savedVec i) = s.v (savedVec i)) : Saved o t :=
+theorem Saved.congr {o s t : State} (h : Saved o s) (hv : ∀ i < 10, t.v (keptVec i) = s.v (keptVec i)) : Saved o t :=
   fun i hi => by rw [hv i hi]; exact h i hi
 
 theorem save_ok (s : State) : WP isa (.block save) s fun t =>
-    Saved s t ∧ t.gpr = s.gpr ∧ t.mem = s.mem ∧ Env s t ∧ ∀ r, (∀ i < 11, r ≠ savedVec i) → t.v r = s.v r := by
-  suffices h : ∀ k ≤ 11, WP isa (.block ((List.range k).map fun i => .vop (.dup .d2 (savedVec i) (savedReg i)))) s fun t =>
-      (∀ i < k, vdword (t.v (savedVec i)) 0 = s.gpr (savedReg i)) ∧ t.gpr = s.gpr ∧ t.mem = s.mem ∧ Env s t ∧
-        ∀ r, (∀ i < 11, r ≠ savedVec i) → t.v r = s.v r from h 11 (Nat.le_refl _)
+    Saved s t ∧ t.gpr = s.gpr ∧ t.mem = s.mem ∧ Env s t ∧ ∀ r, (∀ i < 10, r ≠ keptVec i) → t.v r = s.v r := by
+  suffices h : ∀ k ≤ 10, WP isa (.block ((List.range k).map fun i => .vop (.dup .d2 (keptVec i) (keptReg i)))) s fun t =>
+      (∀ i < k, vdword (t.v (keptVec i)) 0 = s.gpr (keptReg i)) ∧ t.gpr = s.gpr ∧ t.mem = s.mem ∧ Env s t ∧
+        ∀ r, (∀ i < 10, r ≠ keptVec i) → t.v r = s.v r from h 10 (Nat.le_refl _)
   intro k hk
   induction k with
   | zero => exact wp_nil ⟨fun i hi => absurd hi (Nat.not_lt_zero _), rfl, rfl, .refl s, fun _ _ => rfl⟩
@@ -74,16 +77,17 @@ theorem save_ok (s : State) : WP isa (.block save) s fun t =>
       d.gpr.trans h2, d.mem.trans h3, h4.trans d.env, fun r hr => (d.other r (hr k (by omega))).trans (h5 r hr)⟩
     by_cases hik : i = k
     · subst hik; rw [d.v, h2]
-    · rw [d.other _ fun e => hik (savedVec_inj i (by omega) k (by omega) e)]
+    · rw [d.other _ fun e => hik (keptVec_inj i (by omega) k (by omega) e)]
       exact h1 i (by omega)
 
 theorem restore_ok {o s : State} (hs : Saved o s) : WP isa (.block restore) s fun t =>
-    (∀ r ∈ preserved, t.gpr r = o.gpr r) ∧ (∀ r, r ∉ preserved → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧ t.v = s.v ∧ Env s t := by
-  suffices h : ∀ k ≤ 11, WP isa (.block ((List.range k).map fun i => .umov .x (savedReg i) (savedVec i) 0)) s fun t =>
-      (∀ i < k, t.gpr (savedReg i) = o.gpr (savedReg i)) ∧ (∀ r, r ∉ preserved → t.gpr r = s.gpr r) ∧
+    (∀ r ∈ preserved, r ≠ .x28 → t.gpr r = o.gpr r) ∧ (∀ r, (∀ i < 10, r ≠ keptReg i) → t.gpr r = s.gpr r) ∧
+      t.mem = s.mem ∧ t.v = s.v ∧ Env s t := by
+  suffices h : ∀ k ≤ 10, WP isa (.block ((List.range k).map fun i => .umov .x (keptReg i) (keptVec i) 0)) s fun t =>
+      (∀ i < k, t.gpr (keptReg i) = o.gpr (keptReg i)) ∧ (∀ r, (∀ i < 10, r ≠ keptReg i) → t.gpr r = s.gpr r) ∧
         t.mem = s.mem ∧ t.v = s.v ∧ Env s t by
-    refine WP.mono (h 11 (Nat.le_refl _)) fun t ⟨h1, h2⟩ => ⟨fun r hr => ?_, h2⟩
-    obtain ⟨i, hi, rfl⟩ := savedReg_all r hr
+    refine WP.mono (h 10 (Nat.le_refl _)) fun t ⟨h1, h2⟩ => ⟨fun r hr h28 => ?_, h2⟩
+    obtain ⟨i, hi, rfl⟩ := keptReg_all r hr h28
     exact h1 i hi
   intro k hk
   induction k with
@@ -94,10 +98,9 @@ theorem restore_ok {o s : State} (hs : Saved o s) : WP isa (.block restore) s fu
       fun r hr => ?_, d.mem.trans h3, d.vec.trans h4, h5.trans (.upd d)⟩
     · by_cases hik : i = k
       · subst hik; rw [d.gpr, h4]; exact hs i (by omega)
-      · rw [d.other _ fun e => hik (savedReg_inj i (by omega) k (by omega) e)]
+      · rw [d.other _ fun e => hik (keptReg_inj i (by omega) k (by omega) e)]
         exact h1 i (by omega)
-    · have hm : ∀ i < 11, savedReg i ∈ preserved := by decide
-      rw [d.other r fun e => hr (e ▸ hm k (by omega))]
+    · rw [d.other r fun e => hr k (by omega) e]
       exact h2 r hr
 
 /-! ## The lanes -/
@@ -255,39 +258,51 @@ structure Ctx (o s : State) : Prop where
   saved : Saved o s
   vp : ∀ r ∈ preservedV, s.v r = o.v r
   env : Env o s
+  x28 : s.gpr .x28 = o.gpr .x28
 
-theorem savedVec_ne : ∀ i < 11, savedVec i ≠ .v27 ∧ savedVec i ≠ .v28 ∧ savedVec i ≠ .v29 ∧ savedVec i ≠ .v30 ∧
-    savedVec i ≠ .v31 ∧ savedVec i ≠ .v0 ∧ savedVec i ≠ .v1 ∧ savedVec i ≠ .v2 ∧ savedVec i ∉ preservedV := by decide
+theorem keptVec_ne : ∀ i < 10, keptVec i ≠ .v27 ∧ keptVec i ≠ .v28 ∧ keptVec i ≠ .v29 ∧ keptVec i ≠ .v30 ∧
+    keptVec i ≠ .v31 ∧ keptVec i ≠ .v0 ∧ keptVec i ≠ .v1 ∧ keptVec i ≠ .v2 ∧ keptVec i ∉ preservedV ∧
+    keptVec i ∉ spills := by decide
 
 /-- The vector registers that hold arguments. -/
 def argVec : List VReg := [.v0, .v1, .v2, .v29, .v30, .v31]
 
-theorem argVec_ne : ∀ r ∈ argVec, r ∉ preservedV ∧ ∀ i < 11, savedVec i ≠ r := by decide
+theorem argVec_ne : ∀ r ∈ argVec, r ∉ preservedV ∧ ∀ i < 10, keptVec i ≠ r := by decide
 
-theorem Ctx.ofV {o s t : State} (h : Ctx o s) (hv : t.v = s.v) (he : Env s t) : Ctx o t :=
-  ⟨h.saved.congr fun _ _ => by rw [hv], fun r hr => by rw [hv]; exact h.vp r hr, h.env.trans he⟩
+theorem Ctx.ofV {o s t : State} (h : Ctx o s) (hv : t.v = s.v) (he : Env s t) (hx : t.gpr .x28 = s.gpr .x28) :
+    Ctx o t :=
+  ⟨h.saved.congr fun _ _ => by rw [hv], fun r hr => by rw [hv]; exact h.vp r hr, h.env.trans he, hx.trans h.x28⟩
 
-theorem Ctx.upd {o s t : State} (h : Ctx o s) {d : Reg} {x : BitVec 64} (u : Upd s t d x) : Ctx o t := h.ofV u.vec (.upd u)
+theorem Ctx.upd {o s t : State} (h : Ctx o s) {d : Reg} {x : BitVec 64} (u : Upd s t d x)
+    (hd : d ≠ .x28 := by decide) : Ctx o t :=
+  h.ofV u.vec (.upd u) (u.other _ (Ne.symm hd))
 
 theorem Ctx.dup {o s t : State} (h : Ctx o s) {d : VReg} (hd : d ∈ argVec) {x : BitVec 64} (u : Dup s t d x) : Ctx o t :=
   ⟨h.saved.congr fun i hi => u.other _ ((argVec_ne d hd).2 i hi),
-    fun r hr => (u.other r fun e => (argVec_ne d hd).1 (e ▸ hr)).trans (h.vp r hr), h.env.trans u.env⟩
+    fun r hr => (u.other r fun e => (argVec_ne d hd).1 (e ▸ hr)).trans (h.vp r hr), h.env.trans u.env,
+    by rw [u.gpr]; exact h.x28⟩
 
 theorem Ctx.core {o s t : State} (h : Ctx o s) (k : CoreKeep s t) : Ctx o t :=
-  ⟨h.saved.congr fun i hi => k.v _ (savedVec_ne i hi).1 (savedVec_ne i hi).2.1,
-    fun r hr => (k.v r (by rintro rfl; exact absurd hr (by decide)) (by rintro rfl; exact absurd hr (by decide))).trans (h.vp r hr),
-    h.env.trans ⟨k.rd, k.wr, k.sp⟩⟩
+  ⟨h.saved.congr fun i hi => k.v _ (keptVec_ne i hi).1 (keptVec_ne i hi).2.1 (keptVec_ne i hi).2.2.2.2.2.2.2.2.2,
+    fun r hr => (k.v r (by rintro rfl; exact absurd hr (by decide)) (by rintro rfl; exact absurd hr (by decide))
+      (fun hs => absurd hr (by revert hs; revert r; decide))).trans (h.vp r hr),
+    h.env.trans ⟨k.rd, k.wr, k.sp⟩, k.x28.trans h.x28⟩
 
 /-- Entry: the registers saved. -/
 theorem enter_ok (s : State) : WP isa (.block save) s fun t => Ctx s t ∧ t.gpr = s.gpr ∧ t.mem = s.mem :=
   WP.mono (save_ok s) fun _ ⟨h1, h2, h3, h4, h5⟩ =>
-    ⟨⟨h1, fun r hr => h5 r fun i hi e => (savedVec_ne i hi).2.2.2.2.2.2.2.2 (e ▸ hr), h4⟩, h2, h3⟩
+    ⟨⟨h1, fun r hr => h5 r fun i hi e => (keptVec_ne i hi).2.2.2.2.2.2.2.2.1 (e ▸ hr), h4, by rw [h2]⟩, h2, h3⟩
 
 /-- Exit: the registers restored. -/
 theorem exit_ok {o s : State} (h : Ctx o s) : WP isa (.block restore) s fun t =>
     abiPreserved o t ∧ t.mem = s.mem ∧ t.v = s.v ∧ Env s t ∧ ∀ r, r ∉ preserved → t.gpr r = s.gpr r :=
   WP.mono (restore_ok h.saved) fun t ⟨h1, h2, h3, h4, h5⟩ =>
-    ⟨⟨h1, h5.sp.trans h.env.sp, fun r hr => by rw [h4, h.vp r hr]⟩, h3, h4, h5, h2⟩
+    ⟨⟨fun r hr => by
+        by_cases h28 : r = .x28
+        · subst h28; rw [h2 _ (fun i hi => (keptReg_ne i hi).symm)]; exact h.x28
+        · exact h1 r hr h28,
+      h5.sp.trans h.env.sp, fun r hr => by rw [h4, h.vp r hr]⟩, h3, h4, h5,
+      fun r hr => h2 r fun i hi e => hr (e ▸ (show ∀ i < 10, keptReg i ∈ preserved by decide) i hi)⟩
 
 theorem b16 : ∀ i < 25, Reg.x16 ≠ lreg i := by decide
 
@@ -316,26 +331,20 @@ open VG VG.AArch64 VG.Impl.Sha3.AArch64.Scalar
 open VG.Proof.Sha3.AArch64
 open VG.Spec.Sha3 (keccakF stateAt)
 
-/-- Loading the state at the pointer in `x16`, and the pointer to the working space, then the 24 rounds. -/
+/-- Loading the state at the pointer in `x16`, then the 24 rounds. -/
 theorem run_ok {o s : State} (hc : Ctx o s) {stride off : Nat} (hd : stride % 8 = 0) (ho : off % 8 = 0)
-    (hs : stride ≤ 16) (hoff : off < 16) {w : Addr} (hw : vdword (s.v .v30) 0 = w)
-    (hin : ∀ i < 25, InRegions (s.rd ++ s.wr) (s.gpr .x16 + BitVec.ofNat 64 (stride * i + off)) 8)
-    (hsp : ∀ k < 3, InRegions s.wr (w + BitVec.ofNat 64 (8 * k)) 8) {Q : State → Prop}
+    (hs : stride ≤ 16) (hoff : off < 16)
+    (hin : ∀ i < 25, InRegions (s.rd ++ s.wr) (s.gpr .x16 + BitVec.ofNat 64 (stride * i + off)) 8) {Q : State → Prop}
     (hQ : ∀ t, Ctx o t → Lanes t (keccakF (stateFrom s.mem (s.gpr .x16) stride off)) →
-      (∀ r ∈ argVec, t.v r = s.v r) → Env s t → Frame [⟨w, 24⟩] s.mem t.mem → Q t) :
-    WP isa (.block (load .x16 stride off ++ ([.umov .x .x28 .v30 0] : List Instr))) s fun t => WP isa callCore t Q := by
-  rw [WP.block_append_iff]
+      (∀ r ∈ argVec, t.v r = s.v r) → Env s t → t.mem = s.mem → Q t) :
+    WP isa (.block (load .x16 stride off)) s fun t => WP isa callCore t Q := by
   refine WP.mono (load_ok (A := stateFrom s.mem (s.gpr .x16) stride off) b16 hd ho hs hoff hin
-    fun i hi => (stateFrom_get _ _ _ _ hi).symm) fun t ⟨hl, h⟩ => wp_umov fun u d => wp_nil ?_
-  have h28 : u.gpr .x28 = w := by rw [d.gpr, h.v, hw]
-  have hlu := lanes_upd hl d
-  refine callCore_ok hlu (fun k hk => by rw [h28, d.wr, h.env.wr]; exact hsp k hk) fun v hv k => ?_
-  refine hQ v (((hc.ofV h.v h.env).upd d).core k) hv (fun r hr => ?_) ((h.env.trans (.upd d)).trans ⟨k.rd, k.wr, k.sp⟩) ?_
-  · have : r ≠ .v27 ∧ r ≠ .v28 := by revert r; decide
-    rw [k.v r this.1 this.2, d.vec, h.v]
-  · have := k.frame
-    rw [h28, d.mem, h.mem] at this
-    exact this
+    fun i hi => (stateFrom_get _ _ _ _ hi).symm) fun t ⟨hl, h⟩ => ?_
+  refine callCore_ok hl fun v hv k => ?_
+  refine hQ v ((hc.ofV h.v h.env (h.other _ (by decide))).core k) hv (fun r hr => ?_) (h.env.trans ⟨k.rd, k.wr, k.sp⟩) ?_
+  · have : r ≠ .v27 ∧ r ≠ .v28 ∧ r ∉ spills := by revert r; decide
+    rw [k.v r this.1 this.2.1 this.2.2, h.v]
+  · rw [k.mem, h.mem]
 
 /-- Storing the lanes the rounds leave, at the pointer in the low doubleword of `n`. -/
 theorem put_ok {o t : State} (c : Ctx o t) {A : Spec.Sha3.State} (l : Lanes t A) {n : VReg} {p : Addr}
@@ -353,7 +362,7 @@ theorem put_ok {o t : State} (c : Ctx o t) {A : Spec.Sha3.State} (l : Lanes t A)
   refine WP.mono (store_ok b16 hd ho hs h8 hoff (lanes_upd l d) fun i hi => by
     rw [hx, d.wr]; exact hin i hi) fun w ⟨r, f, g, vw, e⟩ => ?_
   rw [hx] at r f
-  refine h w (cu.ofV vw e) (vw.trans d.vec) ?_ r (by rw [← d.mem]; exact f)
+  refine h w (cu.ofV vw e (g _ (by decide))) (vw.trans d.vec) ?_ r (by rw [← d.mem]; exact f)
   rw [g _ b16]; exact hx
 
 theorem permute_ok (s : State) (hp : Proof.Sha3.permuteAArch64.pre s) :
@@ -361,26 +370,22 @@ theorem permute_ok (s : State) (hp : Proof.Sha3.permuteAArch64.pre s) :
   obtain ⟨hrd, hwr, hdis⟩ := hp
   have inS : ∀ i < 25, InRegions s.wr (s.gpr .x0 + BitVec.ofNat 64 (8 * i + 0)) 8 := fun i hi =>
     ⟨⟨s.gpr .x0, 200⟩, by simp [hwr], Offset.contains_base _ (by omega) (by omega)⟩
-  have inW : ∀ k < 3, InRegions s.wr (s.gpr .x1 + BitVec.ofNat 64 (8 * k)) 8 := fun k hk =>
-    ⟨⟨s.gpr .x1, 512⟩, by simp [hwr], Offset.contains_base _ (by omega) (by omega)⟩
   unfold permute
   refine WP.seq ?_
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (enter_ok s) fun t₁ ⟨c₁, g₁, m₁⟩ => ?_
-  refine wp_dup fun t₂ d₂ => wp_dup fun t₃ d₃ => wp_umov fun t₄ d₄ => ?_
-  have c₄ : Ctx s t₄ := ((c₁.dup (by decide) d₂).dup (by decide) d₃).upd d₄
-  have v29 : vdword (t₄.v .v29) 0 = s.gpr .x0 := by rw [d₄.vec, d₃.other _ (by decide), d₂.v, g₁]
-  have v30 : vdword (t₄.v .v30) 0 = s.gpr .x1 := by rw [d₄.vec, d₃.v, d₂.gpr, g₁]
-  have x16 : t₄.gpr .x16 = s.gpr .x0 := by rw [d₄.gpr, d₃.other _ (by decide), d₂.v, g₁]
-  have m₄ : t₄.mem = s.mem := by rw [d₄.mem, d₃.mem, d₂.mem, m₁]
+  refine wp_dup fun t₂ d₂ => wp_umov fun t₄ d₄ => ?_
+  have c₄ : Ctx s t₄ := (c₁.dup (by decide) d₂).upd d₄
+  have v29 : vdword (t₄.v .v29) 0 = s.gpr .x0 := by rw [d₄.vec, d₂.v, g₁]
+  have x16 : t₄.gpr .x16 = s.gpr .x0 := by rw [d₄.gpr, d₂.v, g₁]
+  have m₄ : t₄.mem = s.mem := by rw [d₄.mem, d₂.mem, m₁]
   have inr : ∀ a, InRegions s.wr a 8 → InRegions (t₄.rd ++ t₄.wr) a 8 := fun a ⟨R, hR, hc⟩ =>
     ⟨R, List.mem_append_right _ (by rw [c₄.env.wr]; exact hR), hc⟩
-  refine WP.mono (run_ok c₄ (by decide) (by decide) (by decide) (by decide) v30
-    (fun i hi => by rw [x16]; exact inr _ (inS i hi)) (fun k hk => by rw [c₄.env.wr]; exact inW k hk)
+  refine WP.mono (run_ok c₄ (by decide) (by decide) (by decide) (by decide)
+    (fun i hi => by rw [x16]; exact inr _ (inS i hi))
     fun t₅ c₅ l₅ a₅ e₅ f₅ => ?_) fun _ h => WP.seq h
   · rw [x16, m₄, stateFrom_stateAt] at l₅
-    rw [m₄] at f₅
     simp only [List.cons_append, List.nil_append]
     refine wp_umov fun t₆ d₆ => ?_
     rw [WP.block_append_iff]
@@ -395,7 +400,7 @@ theorem permute_ok (s : State) (hp : Proof.Sha3.permuteAArch64.pre s) :
       rw [← stateFrom_stateAt]
       rw [x16'] at r₇
       exact eq_stateFrom r₇
-    refine WP.mono (exit_ok (c₆.ofV v₇ e₇)) fun t₈ h => ⟨h.1, ?_⟩
+    refine WP.mono (exit_ok (c₆.ofV v₇ e₇ (g₇ _ (by decide)))) fun t₈ h => ⟨h.1, ?_⟩
     simp only [Proof.Sha3.permuteAArch64]
     rw [h.2.1, hA]
 

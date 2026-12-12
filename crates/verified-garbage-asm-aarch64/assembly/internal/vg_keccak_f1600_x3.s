@@ -14,10 +14,8 @@ vg_keccak_f1600_x3:
 	dup v22.2d, x25
 	dup v23.2d, x26
 	dup v24.2d, x27
-	dup v25.2d, x28
-	dup v26.2d, x30
+	dup v25.2d, x30
 	dup v29.2d, x0
-	dup v30.2d, x2
 	dup v31.2d, x1
 	umov x16, v29.d[0]
 	ldr x0, [x16, #0]
@@ -67,7 +65,6 @@ vg_keccak_f1600_x3:
 	ror x26, x26, #31
 	ldr x27, [x16, #384]
 	ror x27, x27, #19
-	umov x28, v30.d[0]
 	bl {vg_keccak_f1600_lanes}
 	umov x16, v29.d[0]
 	str x0, [x16, #0]
@@ -164,7 +161,6 @@ vg_keccak_f1600_x3:
 	ror x26, x26, #31
 	ldr x27, [x16, #392]
 	ror x27, x27, #19
-	umov x28, v30.d[0]
 	bl {vg_keccak_f1600_lanes}
 	umov x16, v29.d[0]
 	str x0, [x16, #8]
@@ -262,7 +258,6 @@ vg_keccak_f1600_x3:
 	ror x26, x26, #31
 	ldr x27, [x16, #192]
 	ror x27, x27, #19
-	umov x28, v30.d[0]
 	bl {vg_keccak_f1600_lanes}
 	umov x16, v31.d[0]
 	str x0, [x16, #0]
@@ -321,7 +316,6 @@ vg_keccak_f1600_x3:
 	umov x25, v22.d[0]
 	umov x26, v23.d[0]
 	umov x27, v24.d[0]
-	umov x28, v25.d[0]
-	umov x30, v26.d[0]
+	umov x30, v25.d[0]
 	ret
 	.p2align 6

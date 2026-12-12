@@ -13,8 +13,8 @@ import VerifiedGarbage.Proof.Framework.AArch64.Simd64
 # Keccak-f[1600] on AArch64, in general registers: the 24 rounds
 
 `callCore_ok`: calling `vg_keccak_f1600_lanes` permutes the state in the
-lanes' registers, and changes no other register but its free ones, `v27` and
-`v28`, and memory only in the 24 bytes at `x28`.
+lanes' registers, and changes no other register but its free ones, `v27`,
+`v28` and the spills' `v3`–`v5`, and no memory.
 -/
 
 -- separate module: the kernel's check of the rounds, not made again when the code around them changes
@@ -32,7 +32,11 @@ open VG.Impl.Sha3.AArch64.Lanes (home)
 /-- The lanes' registers hold `A`, between rounds of the same parity as the first. -/
 abbrev Lanes (s : State) (A : Spec.Sha3.State) : Prop := Gen.Lanes conf.pd 0 s A
 
-def mode : Mode := ⟨.x28, 0, 3⟩
+/-- The spills' vector registers. -/
+abbrev spills : List VReg := [.v3, .v4, .v5]
+
+/-- The lanes spilled to `spills` (`x28`, which the rounds do not write, is no base). -/
+def mode : Mode := ⟨.x28, 0, 3, spills⟩
 
 /-- The registers the rounds write: all but `x28`. -/
 def writes : Nat := 0x17ffffff
@@ -42,42 +46,30 @@ theorem rounds_ok : ∀ r < 2, Gen.ok conf.pd mode writes (conf.round r) r = tru
 /-- What the rounds keep. -/
 structure Keep (s t : State) : Prop where
   x28 : t.gpr .x28 = s.gpr .x28
-  v : t.v = s.v
+  v : ∀ r, r ∉ spills → t.v r = s.v r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   sp : t.sp = s.sp
   syms : t.syms = s.syms
-  frame : Frame [⟨s.gpr .x28, 24⟩] s.mem t.mem
+  mem : t.mem = s.mem
 
-theorem Keep.refl (s : State) : Keep s s := ⟨rfl, rfl, rfl, rfl, rfl, rfl, Frame.refl _ _⟩
+theorem Keep.refl (s : State) : Keep s s := ⟨rfl, fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem Keep.trans {s t u : State} (h : Keep s t) (g : Keep t u) : Keep s u :=
-  ⟨g.x28.trans h.x28, g.v.trans h.v, g.rd.trans h.rd, g.wr.trans h.wr, g.sp.trans h.sp, g.syms.trans h.syms,
-    h.frame.trans (h.x28 ▸ g.frame)⟩
-
-/-- The working space. -/
-def Space (s : State) : Prop := ∀ k < 3, InRegions s.wr (s.gpr .x28 + BitVec.ofNat 64 (8 * k)) 8
-
-theorem Space.keep {s t : State} (h : Space s) (k : Keep s t) : Space t := fun i hi => by
-  rw [k.x28, k.wr]; exact h i hi
-
-theorem base_eq (s : State) : slotBase mode s = s.gpr .x28 := by
-  simp [slotBase, mode]
+  ⟨g.x28.trans h.x28, fun r hr => (g.v r hr).trans (h.v r hr), g.rd.trans h.rd, g.wr.trans h.wr, g.sp.trans h.sp,
+    g.syms.trans h.syms, g.mem.trans h.mem⟩
 
 theorem lanes_mod (r : Nat) (pd : Nat → Nat) (s : State) (A : Spec.Sha3.State) :
     Gen.Lanes pd (r % 2) s A ↔ Gen.Lanes pd r s A := by
   simp only [Gen.Lanes, reg, home_mod r, home_mod (r % 2), Nat.mod_mod]
 
-theorem round_ok (r : Nat) {s : State} {A : Spec.Sha3.State} (hl : Gen.Lanes conf.pd r s A) (hs : Space s) :
+theorem round_ok (r : Nat) {s : State} {A : Spec.Sha3.State} (hl : Gen.Lanes conf.pd r s A) :
     ∃ t, runBlock isa (conf.round (r % 2)) s = some t ∧ Gen.Lanes conf.pd (r + 1) t (core A) ∧ Keep s t := by
   obtain ⟨t, x, l, k⟩ := Gen.round_ok (Gen.pd_lt conf) (m := mode) (w := writes) (by decide)
     (Nat.mod_lt r (by decide)) (rounds_ok _ (Nat.mod_lt r (by decide))) (s := s)
-    ⟨by decide, fun k hk => by rw [base_eq]; exact hs k hk⟩ ((lanes_mod r _ _ _).mpr hl)
-  refine ⟨t, x, ?_, ⟨k.gpr _ (by decide), k.v, k.rd, k.wr, k.sp, k.syms, ?_⟩⟩
-  · rw [← lanes_mod, show (r + 1) % 2 = (r % 2 + 1) % 2 by omega, lanes_mod]; exact l
-  · have := k.frame
-    rw [slotR, base_eq] at this
-    exact this
+    ⟨by decide, fun _ _ h => absurd h (by decide), by decide, by decide⟩ ((lanes_mod r _ _ _).mpr hl)
+  refine ⟨t, x, ?_, ⟨k.gpr _ (by decide), k.v, k.rd, k.wr, k.sp, k.syms, k.mem (by decide)⟩⟩
+  rw [← lanes_mod, show (r + 1) % 2 = (r % 2 + 1) % 2 by omega, lanes_mod]; exact l
 
 theorem reg_ne : ∀ r < 2, ∀ i < 25, reg r i ≠ .x16 ∧ reg r i ≠ .x17 ∧ reg r i ≠ .x30 ∧ reg r i ≠ .x28 ∧ (reg r i = .x0 ↔ i = 0) := by
   decide
@@ -144,7 +136,7 @@ theorem iota_run (r : Nat) (hr : r < 24) {s : State} (hv : vdword (s.v .v28) 0 =
   have g16 : s₂.gpr .x16 = RC r := by simp only [s₂, RegUpd.gpr_write, ite_true, BitVec.setWidth_eq]
   have g : ∀ q, q ≠ .x16 → s₂.gpr q = s.gpr q := fun q h => by
     simp only [s₂, s₁, RegUpd.gpr_write, ite_eq_right h]
-  refine ⟨s₃, ?_, ?_, fun q h0 h16 => ?_, ⟨?_, rfl, rfl, rfl, rfl, rfl, Frame.refl _ _⟩⟩
+  refine ⟨s₃, ?_, ?_, fun q h0 h16 => ?_, ⟨?_, fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
   · rw [iota, runBlock_cons, e₁, runStep_some, runBlock_cons, e₂, runStep_some, runBlock_cons, e₃, runStep_some, runBlock_nil]
   · simp only [s₃, RegUpd.gpr_write, ite_true, BitVec.setWidth_eq]
     rw [g16, g _ (by decide)]
@@ -154,15 +146,16 @@ theorem iota_run (r : Nat) (hr : r < 24) {s : State} (hv : vdword (s.v .v28) 0 =
     rw [ite_eq_right (by decide)]; exact g _ (by decide)
 
 /-- `n` rounds from the first. -/
-theorem rounds_run {s : State} {A : Spec.Sha3.State} (hl : Lanes s A) (hs : Space s)
+theorem rounds_run {s : State} {A : Spec.Sha3.State} (hl : Lanes s A)
     (hv : vdword (s.v .v28) 0 = s.syms VG.Impl.Sha3.AArch64.RoundConstants.sym) : ∀ n ≤ 24,
     ∃ t, runBlock isa ((List.range n).flatMap fullRound) s = some t ∧
       Gen.Lanes conf.pd n t ((List.range n).foldl rnd A) ∧ Keep s t
   | 0, _ => ⟨s, rfl, hl, .refl s⟩
   | n + 1, hn => by
-    obtain ⟨t, x, l, k⟩ := rounds_run hl hs hv n (by omega)
-    obtain ⟨u, y, l', k'⟩ := round_ok n l (hs.keep k)
-    obtain ⟨w, z, h0, ho, k''⟩ := iota_run n (by omega) (s := u) (by rw [k'.v, k.v, k'.syms, k.syms]; exact hv)
+    obtain ⟨t, x, l, k⟩ := rounds_run hl hv n (by omega)
+    obtain ⟨u, y, l', k'⟩ := round_ok n l
+    obtain ⟨w, z, h0, ho, k''⟩ := iota_run n (by omega) (s := u)
+      (by rw [k'.v _ (by decide), k.v _ (by decide), k'.syms, k.syms]; exact hv)
     refine ⟨w, ?_, ?_, (k.trans k').trans k''⟩
     · rw [List.range_succ, List.flatMap_append, runBlock_append _ _ x, List.flatMap_cons, List.flatMap_nil,
         List.append_nil, fullRound, runBlock_append _ _ y, z]
@@ -172,13 +165,13 @@ theorem rounds_run {s : State} {A : Spec.Sha3.State} (hl : Lanes s A) (hs : Spac
 /-- What a call of the core keeps. -/
 structure CoreKeep (s t : State) : Prop where
   x28 : t.gpr .x28 = s.gpr .x28
-  v : ∀ r, r ≠ .v27 → r ≠ .v28 → t.v r = s.v r
+  v : ∀ r, r ≠ .v27 → r ≠ .v28 → r ∉ spills → t.v r = s.v r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   sp : t.sp = s.sp
-  frame : Frame [⟨s.gpr .x28, 24⟩] s.mem t.mem
+  mem : t.mem = s.mem
 
-theorem callCore_ok {s : State} {A : Spec.Sha3.State} (hl : Lanes s A) (hs : Space s) {Q : State → Prop}
+theorem callCore_ok {s : State} {A : Spec.Sha3.State} (hl : Lanes s A) {Q : State → Prop}
     (hQ : ∀ t, Lanes t (keccakF A) → CoreKeep s t → Q t) : WP isa callCore s Q := by
   let s₀ := s.callEntry
   let s₁ := s₀.setV .v27 (ofVDwords (s₀.gpr .x30) (s₀.gpr .x30))
@@ -193,13 +186,12 @@ theorem callCore_ok {s : State} {A : Spec.Sha3.State} (hl : Lanes s A) (hs : Spa
     have hn := reg_ne 0 (by decide) i hi
     rw [g0 _ (by simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨hn.1, hn.2.1, hn.2.2.1⟩)]
     exact hl i hi
-  have hs₃ : Space s₃ := fun k hk => by rw [h28]; exact hs k hk
   have hv28 : vdword (s₃.v .v28) 0 = s₃.syms VG.Impl.Sha3.AArch64.RoundConstants.sym := by
     simp only [s₃, RegUpd.v_setV, ite_true, vdword_ofVDwords_0]
     simp only [s₂, RegUpd.gpr_write, ite_true, BitVec.setWidth_eq]; rfl
-  obtain ⟨t, x, l, k⟩ := rounds_run hl₃ hs₃ hv28 24 (Nat.le_refl _)
+  obtain ⟨t, x, l, k⟩ := rounds_run hl₃ hv28 24 (Nat.le_refl _)
   have hv27 : vdword (t.v .v27) 0 = s₀.gpr .x30 := by
-    rw [k.v]
+    rw [k.v _ (by decide)]
     simp only [s₃, s₂, RegUpd.v_setV, RegUpd.v_write, s₁]
     rw [ite_eq_right (by decide)]; simp only [ite_true, vdword_ofVDwords_0]
   let u := t.write .x .x30 (vdword (t.v .v27) 0)
@@ -220,15 +212,14 @@ theorem callCore_ok {s : State} {A : Spec.Sha3.State} (hl : Lanes s A) (hs : Spa
     have := (lanes_mod 24 _ _ _).mpr l i hi
     simp only [u, RegUpd.gpr_write, ite_eq_right hn.2.2.1]
     exact this
-  · refine ⟨?_, fun r h27 h28' => ?_, k.rd, k.wr, k.sp, ?_⟩
+  · refine ⟨?_, fun r h27 h28' hsp => ?_, k.rd, k.wr, k.sp, ?_⟩
     · simp only [u, RegUpd.gpr_write]
       rw [ite_eq_right (by decide), k.x28, h28]
     · simp only [u, RegUpd.v_write]
-      rw [k.v]
+      rw [k.v r hsp]
       simp only [s₃, s₂, s₁, RegUpd.v_setV, RegUpd.v_write, ite_eq_right h27, ite_eq_right h28']
       rfl
-    · have := k.frame
-      rw [h28] at this
-      exact this
+    · simp only [u, RegUpd.mem_write]
+      rw [k.mem]; rfl
 
 end VG.Proof.Sha3.AArch64.Scalar

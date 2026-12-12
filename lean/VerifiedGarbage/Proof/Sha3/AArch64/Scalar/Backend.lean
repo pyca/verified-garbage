@@ -18,9 +18,9 @@ namespace VG.Proof.Sha3.AArch64.Scalar
 open VG VG.AArch64
 open VG.Impl.Sha3.AArch64.Scalar
 
--- The rounds keep public every vector register but the two they use.
-taint_summary Sums.rounds : VectorTaint.taint (VectorTaint.ofRegs [.x28]) Impl.Sha3.AArch64.Scalar.core
-  keeping ((VectorTaint.ofRegs []).1,
+-- The rounds need nothing public, and keep `x28` and every vector register but those they use.
+taint_summary Sums.rounds : VectorTaint.taint (VectorTaint.ofRegs []) Impl.Sha3.AArch64.Scalar.core
+  keeping ((VectorTaint.ofRegs [.x28]).1,
     RegSet.ofList [VReg.v0, .v1, .v2, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v29, .v30])
 
 sponge_taint_summaries Sums Impl.Sha3.AArch64.Scalar.callee saving using Sums.rounds
@@ -28,25 +28,25 @@ sponge_taint_summaries Sums Impl.Sha3.AArch64.Scalar.callee saving using Sums.ro
 theorem callerSums : Taint.AllOk VectorTaint.taint (Callers.sums Impl.Sha3.AArch64.Scalar.callee) :=
   Callers.sums_ok (by
     exact
-      .cons (Sums.absorb23.weaken (by decide)) <|
-      .cons (Sums.absorb24.weaken (by decide)) <|
-      .cons (Sums.absorb28.weaken (by decide)) <|
-      .cons (Sums.absorb27.weaken (by decide)) <|
-      .cons (Sums.absorb24_26.weaken (by decide)) <|
-      .cons (Sums.pad28.weaken (by decide)) <|
-      .cons (Sums.pad27.weaken (by decide)) <|
-      .cons (Sums.pad26.weaken (by decide)) <|
-      .cons (Sums.squeeze28.weaken (by decide)) <|
-      .cons (Sums.squeeze27.weaken (by decide)) <|
-      .cons (Sums.squeeze26.weaken (by decide)) <|
-      .cons (Sums.perm28s.weaken (by decide)) <|
-      .cons (Sums.perm27s.weaken (by decide)) <|
-      .cons (Sums.perm26s.weaken (by decide)) <|
-      .cons (Sums.permS.weaken (by decide)) <|
-      .cons (Sums.perm28.weaken (by decide)) <|
-      .cons (Sums.perm27.weaken (by decide)) <|
-      .cons (Sums.perm26.weaken (by decide)) <|
-      .cons (Sums.perm.weaken (by decide)) <|
+      .cons (Sums.absorb23.restrict (by decide) (by decide)) <|
+      .cons (Sums.absorb24.restrict (by decide) (by decide)) <|
+      .cons (Sums.absorb28.restrict (by decide) (by decide)) <|
+      .cons (Sums.absorb27.restrict (by decide) (by decide)) <|
+      .cons (Sums.absorb24_26.restrict (by decide) (by decide)) <|
+      .cons (Sums.pad28.restrict (by decide) (by decide)) <|
+      .cons (Sums.pad27.restrict (by decide) (by decide)) <|
+      .cons (Sums.pad26.restrict (by decide) (by decide)) <|
+      .cons (Sums.squeeze28.restrict (by decide) (by decide)) <|
+      .cons (Sums.squeeze27.restrict (by decide) (by decide)) <|
+      .cons (Sums.squeeze26.restrict (by decide) (by decide)) <|
+      .cons (Sums.perm28s.restrict (by decide) (by decide)) <|
+      .cons (Sums.perm27s.restrict (by decide) (by decide)) <|
+      .cons (Sums.perm26s.restrict (by decide) (by decide)) <|
+      .cons (Sums.permS.restrict (by decide) (by decide)) <|
+      .cons (Sums.perm28.restrict (by decide) (by decide)) <|
+      .cons (Sums.perm27.restrict (by decide) (by decide)) <|
+      .cons (Sums.perm26.restrict (by decide) (by decide)) <|
+      .cons (Sums.perm.restrict (by decide) (by decide)) <|
       .nil)
 
 /-- The backend in general registers. -/

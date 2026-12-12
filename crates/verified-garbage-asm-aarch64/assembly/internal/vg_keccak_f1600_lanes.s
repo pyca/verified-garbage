@@ -21,17 +21,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x12, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x25, ror #12
-	str x1, [x28, #0]
+	dup v3.2d, x1
 	eor x1, x3, x8, ror #36
 	eor x1, x1, x13, ror #33
 	eor x1, x1, x21, ror #8
 	eor x1, x1, x26, ror #33
-	str x11, [x28, #8]
+	dup v4.2d, x11
 	eor x11, x4, x9, ror #15
 	eor x11, x11, x14, ror #48
 	eor x11, x11, x22, ror #10
 	eor x11, x11, x27, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x11, x16, ror #14
 	eor x16, x16, x1, ror #17
 	eor x1, x1, x17, ror #63
@@ -79,7 +79,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x25, x11, ror #37
 	eor x25, x24, x11, ror #47
 	eor x10, x16, x10, ror #23
-	ldr x11, [x28, #0]
+	umov x11, v3.d[0]
 	eor x11, x11, x17, ror #18
 	bic x24, x13, x7, ror #32
 	bic x16, x22, x13, ror #39
@@ -91,7 +91,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x7, x11, ror #5
 	eor x7, x24, x11, ror #37
 	eor x23, x23, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x26, x20, ror #31
 	bic x30, x4, x26, ror #37
@@ -103,7 +103,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x5, x5, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x8, x2, ror #52
 	bic x17, x14, x8, ror #5
@@ -130,17 +130,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x1, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x8, ror #12
-	str x12, [x28, #0]
+	dup v3.2d, x12
 	eor x12, x6, x25, ror #36
 	eor x12, x12, x13, ror #33
 	eor x12, x12, x4, ror #8
 	eor x12, x12, x15, ror #33
-	str x22, [x28, #8]
+	dup v4.2d, x22
 	eor x22, x21, x9, ror #15
 	eor x22, x22, x23, ror #48
 	eor x22, x22, x11, ror #10
 	eor x22, x22, x2, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x22, x16, ror #14
 	eor x16, x16, x12, ror #17
 	eor x12, x12, x17, ror #63
@@ -188,7 +188,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x8, x22, ror #37
 	eor x8, x24, x22, ror #47
 	eor x7, x16, x7, ror #23
-	ldr x22, [x28, #0]
+	umov x22, v3.d[0]
 	eor x22, x22, x17, ror #18
 	bic x24, x13, x10, ror #32
 	bic x16, x11, x13, ror #39
@@ -200,7 +200,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x10, x22, ror #5
 	eor x10, x24, x22, ror #37
 	eor x14, x14, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x15, x20, ror #31
 	bic x30, x21, x15, ror #37
@@ -212,7 +212,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x19, x19, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x25, x27, ror #52
 	bic x17, x23, x25, ror #5
@@ -239,17 +239,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x12, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x25, ror #12
-	str x1, [x28, #0]
+	dup v3.2d, x1
 	eor x1, x3, x8, ror #36
 	eor x1, x1, x13, ror #33
 	eor x1, x1, x21, ror #8
 	eor x1, x1, x26, ror #33
-	str x11, [x28, #8]
+	dup v4.2d, x11
 	eor x11, x4, x9, ror #15
 	eor x11, x11, x14, ror #48
 	eor x11, x11, x22, ror #10
 	eor x11, x11, x27, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x11, x16, ror #14
 	eor x16, x16, x1, ror #17
 	eor x1, x1, x17, ror #63
@@ -297,7 +297,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x25, x11, ror #37
 	eor x25, x24, x11, ror #47
 	eor x10, x16, x10, ror #23
-	ldr x11, [x28, #0]
+	umov x11, v3.d[0]
 	eor x11, x11, x17, ror #18
 	bic x24, x13, x7, ror #32
 	bic x16, x22, x13, ror #39
@@ -309,7 +309,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x7, x11, ror #5
 	eor x7, x24, x11, ror #37
 	eor x23, x23, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x26, x20, ror #31
 	bic x30, x4, x26, ror #37
@@ -321,7 +321,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x5, x5, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x8, x2, ror #52
 	bic x17, x14, x8, ror #5
@@ -348,17 +348,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x1, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x8, ror #12
-	str x12, [x28, #0]
+	dup v3.2d, x12
 	eor x12, x6, x25, ror #36
 	eor x12, x12, x13, ror #33
 	eor x12, x12, x4, ror #8
 	eor x12, x12, x15, ror #33
-	str x22, [x28, #8]
+	dup v4.2d, x22
 	eor x22, x21, x9, ror #15
 	eor x22, x22, x23, ror #48
 	eor x22, x22, x11, ror #10
 	eor x22, x22, x2, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x22, x16, ror #14
 	eor x16, x16, x12, ror #17
 	eor x12, x12, x17, ror #63
@@ -406,7 +406,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x8, x22, ror #37
 	eor x8, x24, x22, ror #47
 	eor x7, x16, x7, ror #23
-	ldr x22, [x28, #0]
+	umov x22, v3.d[0]
 	eor x22, x22, x17, ror #18
 	bic x24, x13, x10, ror #32
 	bic x16, x11, x13, ror #39
@@ -418,7 +418,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x10, x22, ror #5
 	eor x10, x24, x22, ror #37
 	eor x14, x14, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x15, x20, ror #31
 	bic x30, x21, x15, ror #37
@@ -430,7 +430,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x19, x19, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x25, x27, ror #52
 	bic x17, x23, x25, ror #5
@@ -457,17 +457,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x12, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x25, ror #12
-	str x1, [x28, #0]
+	dup v3.2d, x1
 	eor x1, x3, x8, ror #36
 	eor x1, x1, x13, ror #33
 	eor x1, x1, x21, ror #8
 	eor x1, x1, x26, ror #33
-	str x11, [x28, #8]
+	dup v4.2d, x11
 	eor x11, x4, x9, ror #15
 	eor x11, x11, x14, ror #48
 	eor x11, x11, x22, ror #10
 	eor x11, x11, x27, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x11, x16, ror #14
 	eor x16, x16, x1, ror #17
 	eor x1, x1, x17, ror #63
@@ -515,7 +515,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x25, x11, ror #37
 	eor x25, x24, x11, ror #47
 	eor x10, x16, x10, ror #23
-	ldr x11, [x28, #0]
+	umov x11, v3.d[0]
 	eor x11, x11, x17, ror #18
 	bic x24, x13, x7, ror #32
 	bic x16, x22, x13, ror #39
@@ -527,7 +527,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x7, x11, ror #5
 	eor x7, x24, x11, ror #37
 	eor x23, x23, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x26, x20, ror #31
 	bic x30, x4, x26, ror #37
@@ -539,7 +539,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x5, x5, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x8, x2, ror #52
 	bic x17, x14, x8, ror #5
@@ -566,17 +566,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x1, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x8, ror #12
-	str x12, [x28, #0]
+	dup v3.2d, x12
 	eor x12, x6, x25, ror #36
 	eor x12, x12, x13, ror #33
 	eor x12, x12, x4, ror #8
 	eor x12, x12, x15, ror #33
-	str x22, [x28, #8]
+	dup v4.2d, x22
 	eor x22, x21, x9, ror #15
 	eor x22, x22, x23, ror #48
 	eor x22, x22, x11, ror #10
 	eor x22, x22, x2, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x22, x16, ror #14
 	eor x16, x16, x12, ror #17
 	eor x12, x12, x17, ror #63
@@ -624,7 +624,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x8, x22, ror #37
 	eor x8, x24, x22, ror #47
 	eor x7, x16, x7, ror #23
-	ldr x22, [x28, #0]
+	umov x22, v3.d[0]
 	eor x22, x22, x17, ror #18
 	bic x24, x13, x10, ror #32
 	bic x16, x11, x13, ror #39
@@ -636,7 +636,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x10, x22, ror #5
 	eor x10, x24, x22, ror #37
 	eor x14, x14, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x15, x20, ror #31
 	bic x30, x21, x15, ror #37
@@ -648,7 +648,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x19, x19, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x25, x27, ror #52
 	bic x17, x23, x25, ror #5
@@ -675,17 +675,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x12, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x25, ror #12
-	str x1, [x28, #0]
+	dup v3.2d, x1
 	eor x1, x3, x8, ror #36
 	eor x1, x1, x13, ror #33
 	eor x1, x1, x21, ror #8
 	eor x1, x1, x26, ror #33
-	str x11, [x28, #8]
+	dup v4.2d, x11
 	eor x11, x4, x9, ror #15
 	eor x11, x11, x14, ror #48
 	eor x11, x11, x22, ror #10
 	eor x11, x11, x27, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x11, x16, ror #14
 	eor x16, x16, x1, ror #17
 	eor x1, x1, x17, ror #63
@@ -733,7 +733,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x25, x11, ror #37
 	eor x25, x24, x11, ror #47
 	eor x10, x16, x10, ror #23
-	ldr x11, [x28, #0]
+	umov x11, v3.d[0]
 	eor x11, x11, x17, ror #18
 	bic x24, x13, x7, ror #32
 	bic x16, x22, x13, ror #39
@@ -745,7 +745,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x7, x11, ror #5
 	eor x7, x24, x11, ror #37
 	eor x23, x23, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x26, x20, ror #31
 	bic x30, x4, x26, ror #37
@@ -757,7 +757,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x5, x5, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x8, x2, ror #52
 	bic x17, x14, x8, ror #5
@@ -784,17 +784,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x1, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x8, ror #12
-	str x12, [x28, #0]
+	dup v3.2d, x12
 	eor x12, x6, x25, ror #36
 	eor x12, x12, x13, ror #33
 	eor x12, x12, x4, ror #8
 	eor x12, x12, x15, ror #33
-	str x22, [x28, #8]
+	dup v4.2d, x22
 	eor x22, x21, x9, ror #15
 	eor x22, x22, x23, ror #48
 	eor x22, x22, x11, ror #10
 	eor x22, x22, x2, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x22, x16, ror #14
 	eor x16, x16, x12, ror #17
 	eor x12, x12, x17, ror #63
@@ -842,7 +842,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x8, x22, ror #37
 	eor x8, x24, x22, ror #47
 	eor x7, x16, x7, ror #23
-	ldr x22, [x28, #0]
+	umov x22, v3.d[0]
 	eor x22, x22, x17, ror #18
 	bic x24, x13, x10, ror #32
 	bic x16, x11, x13, ror #39
@@ -854,7 +854,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x10, x22, ror #5
 	eor x10, x24, x22, ror #37
 	eor x14, x14, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x15, x20, ror #31
 	bic x30, x21, x15, ror #37
@@ -866,7 +866,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x19, x19, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x25, x27, ror #52
 	bic x17, x23, x25, ror #5
@@ -893,17 +893,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x12, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x25, ror #12
-	str x1, [x28, #0]
+	dup v3.2d, x1
 	eor x1, x3, x8, ror #36
 	eor x1, x1, x13, ror #33
 	eor x1, x1, x21, ror #8
 	eor x1, x1, x26, ror #33
-	str x11, [x28, #8]
+	dup v4.2d, x11
 	eor x11, x4, x9, ror #15
 	eor x11, x11, x14, ror #48
 	eor x11, x11, x22, ror #10
 	eor x11, x11, x27, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x11, x16, ror #14
 	eor x16, x16, x1, ror #17
 	eor x1, x1, x17, ror #63
@@ -951,7 +951,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x25, x11, ror #37
 	eor x25, x24, x11, ror #47
 	eor x10, x16, x10, ror #23
-	ldr x11, [x28, #0]
+	umov x11, v3.d[0]
 	eor x11, x11, x17, ror #18
 	bic x24, x13, x7, ror #32
 	bic x16, x22, x13, ror #39
@@ -963,7 +963,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x7, x11, ror #5
 	eor x7, x24, x11, ror #37
 	eor x23, x23, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x26, x20, ror #31
 	bic x30, x4, x26, ror #37
@@ -975,7 +975,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x5, x5, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x8, x2, ror #52
 	bic x17, x14, x8, ror #5
@@ -1002,17 +1002,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x1, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x8, ror #12
-	str x12, [x28, #0]
+	dup v3.2d, x12
 	eor x12, x6, x25, ror #36
 	eor x12, x12, x13, ror #33
 	eor x12, x12, x4, ror #8
 	eor x12, x12, x15, ror #33
-	str x22, [x28, #8]
+	dup v4.2d, x22
 	eor x22, x21, x9, ror #15
 	eor x22, x22, x23, ror #48
 	eor x22, x22, x11, ror #10
 	eor x22, x22, x2, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x22, x16, ror #14
 	eor x16, x16, x12, ror #17
 	eor x12, x12, x17, ror #63
@@ -1060,7 +1060,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x8, x22, ror #37
 	eor x8, x24, x22, ror #47
 	eor x7, x16, x7, ror #23
-	ldr x22, [x28, #0]
+	umov x22, v3.d[0]
 	eor x22, x22, x17, ror #18
 	bic x24, x13, x10, ror #32
 	bic x16, x11, x13, ror #39
@@ -1072,7 +1072,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x10, x22, ror #5
 	eor x10, x24, x22, ror #37
 	eor x14, x14, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x15, x20, ror #31
 	bic x30, x21, x15, ror #37
@@ -1084,7 +1084,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x19, x19, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x25, x27, ror #52
 	bic x17, x23, x25, ror #5
@@ -1111,17 +1111,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x12, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x25, ror #12
-	str x1, [x28, #0]
+	dup v3.2d, x1
 	eor x1, x3, x8, ror #36
 	eor x1, x1, x13, ror #33
 	eor x1, x1, x21, ror #8
 	eor x1, x1, x26, ror #33
-	str x11, [x28, #8]
+	dup v4.2d, x11
 	eor x11, x4, x9, ror #15
 	eor x11, x11, x14, ror #48
 	eor x11, x11, x22, ror #10
 	eor x11, x11, x27, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x11, x16, ror #14
 	eor x16, x16, x1, ror #17
 	eor x1, x1, x17, ror #63
@@ -1169,7 +1169,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x25, x11, ror #37
 	eor x25, x24, x11, ror #47
 	eor x10, x16, x10, ror #23
-	ldr x11, [x28, #0]
+	umov x11, v3.d[0]
 	eor x11, x11, x17, ror #18
 	bic x24, x13, x7, ror #32
 	bic x16, x22, x13, ror #39
@@ -1181,7 +1181,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x7, x11, ror #5
 	eor x7, x24, x11, ror #37
 	eor x23, x23, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x26, x20, ror #31
 	bic x30, x4, x26, ror #37
@@ -1193,7 +1193,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x5, x5, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x8, x2, ror #52
 	bic x17, x14, x8, ror #5
@@ -1220,17 +1220,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x1, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x8, ror #12
-	str x12, [x28, #0]
+	dup v3.2d, x12
 	eor x12, x6, x25, ror #36
 	eor x12, x12, x13, ror #33
 	eor x12, x12, x4, ror #8
 	eor x12, x12, x15, ror #33
-	str x22, [x28, #8]
+	dup v4.2d, x22
 	eor x22, x21, x9, ror #15
 	eor x22, x22, x23, ror #48
 	eor x22, x22, x11, ror #10
 	eor x22, x22, x2, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x22, x16, ror #14
 	eor x16, x16, x12, ror #17
 	eor x12, x12, x17, ror #63
@@ -1278,7 +1278,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x8, x22, ror #37
 	eor x8, x24, x22, ror #47
 	eor x7, x16, x7, ror #23
-	ldr x22, [x28, #0]
+	umov x22, v3.d[0]
 	eor x22, x22, x17, ror #18
 	bic x24, x13, x10, ror #32
 	bic x16, x11, x13, ror #39
@@ -1290,7 +1290,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x10, x22, ror #5
 	eor x10, x24, x22, ror #37
 	eor x14, x14, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x15, x20, ror #31
 	bic x30, x21, x15, ror #37
@@ -1302,7 +1302,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x19, x19, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x25, x27, ror #52
 	bic x17, x23, x25, ror #5
@@ -1329,17 +1329,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x12, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x25, ror #12
-	str x1, [x28, #0]
+	dup v3.2d, x1
 	eor x1, x3, x8, ror #36
 	eor x1, x1, x13, ror #33
 	eor x1, x1, x21, ror #8
 	eor x1, x1, x26, ror #33
-	str x11, [x28, #8]
+	dup v4.2d, x11
 	eor x11, x4, x9, ror #15
 	eor x11, x11, x14, ror #48
 	eor x11, x11, x22, ror #10
 	eor x11, x11, x27, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x11, x16, ror #14
 	eor x16, x16, x1, ror #17
 	eor x1, x1, x17, ror #63
@@ -1387,7 +1387,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x25, x11, ror #37
 	eor x25, x24, x11, ror #47
 	eor x10, x16, x10, ror #23
-	ldr x11, [x28, #0]
+	umov x11, v3.d[0]
 	eor x11, x11, x17, ror #18
 	bic x24, x13, x7, ror #32
 	bic x16, x22, x13, ror #39
@@ -1399,7 +1399,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x7, x11, ror #5
 	eor x7, x24, x11, ror #37
 	eor x23, x23, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x26, x20, ror #31
 	bic x30, x4, x26, ror #37
@@ -1411,7 +1411,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x5, x5, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x8, x2, ror #52
 	bic x17, x14, x8, ror #5
@@ -1438,17 +1438,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x1, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x8, ror #12
-	str x12, [x28, #0]
+	dup v3.2d, x12
 	eor x12, x6, x25, ror #36
 	eor x12, x12, x13, ror #33
 	eor x12, x12, x4, ror #8
 	eor x12, x12, x15, ror #33
-	str x22, [x28, #8]
+	dup v4.2d, x22
 	eor x22, x21, x9, ror #15
 	eor x22, x22, x23, ror #48
 	eor x22, x22, x11, ror #10
 	eor x22, x22, x2, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x22, x16, ror #14
 	eor x16, x16, x12, ror #17
 	eor x12, x12, x17, ror #63
@@ -1496,7 +1496,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x8, x22, ror #37
 	eor x8, x24, x22, ror #47
 	eor x7, x16, x7, ror #23
-	ldr x22, [x28, #0]
+	umov x22, v3.d[0]
 	eor x22, x22, x17, ror #18
 	bic x24, x13, x10, ror #32
 	bic x16, x11, x13, ror #39
@@ -1508,7 +1508,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x10, x22, ror #5
 	eor x10, x24, x22, ror #37
 	eor x14, x14, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x15, x20, ror #31
 	bic x30, x21, x15, ror #37
@@ -1520,7 +1520,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x19, x19, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x25, x27, ror #52
 	bic x17, x23, x25, ror #5
@@ -1547,17 +1547,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x12, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x25, ror #12
-	str x1, [x28, #0]
+	dup v3.2d, x1
 	eor x1, x3, x8, ror #36
 	eor x1, x1, x13, ror #33
 	eor x1, x1, x21, ror #8
 	eor x1, x1, x26, ror #33
-	str x11, [x28, #8]
+	dup v4.2d, x11
 	eor x11, x4, x9, ror #15
 	eor x11, x11, x14, ror #48
 	eor x11, x11, x22, ror #10
 	eor x11, x11, x27, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x11, x16, ror #14
 	eor x16, x16, x1, ror #17
 	eor x1, x1, x17, ror #63
@@ -1605,7 +1605,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x25, x11, ror #37
 	eor x25, x24, x11, ror #47
 	eor x10, x16, x10, ror #23
-	ldr x11, [x28, #0]
+	umov x11, v3.d[0]
 	eor x11, x11, x17, ror #18
 	bic x24, x13, x7, ror #32
 	bic x16, x22, x13, ror #39
@@ -1617,7 +1617,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x7, x11, ror #5
 	eor x7, x24, x11, ror #37
 	eor x23, x23, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x26, x20, ror #31
 	bic x30, x4, x26, ror #37
@@ -1629,7 +1629,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x5, x5, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x8, x2, ror #52
 	bic x17, x14, x8, ror #5
@@ -1656,17 +1656,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x1, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x8, ror #12
-	str x12, [x28, #0]
+	dup v3.2d, x12
 	eor x12, x6, x25, ror #36
 	eor x12, x12, x13, ror #33
 	eor x12, x12, x4, ror #8
 	eor x12, x12, x15, ror #33
-	str x22, [x28, #8]
+	dup v4.2d, x22
 	eor x22, x21, x9, ror #15
 	eor x22, x22, x23, ror #48
 	eor x22, x22, x11, ror #10
 	eor x22, x22, x2, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x22, x16, ror #14
 	eor x16, x16, x12, ror #17
 	eor x12, x12, x17, ror #63
@@ -1714,7 +1714,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x8, x22, ror #37
 	eor x8, x24, x22, ror #47
 	eor x7, x16, x7, ror #23
-	ldr x22, [x28, #0]
+	umov x22, v3.d[0]
 	eor x22, x22, x17, ror #18
 	bic x24, x13, x10, ror #32
 	bic x16, x11, x13, ror #39
@@ -1726,7 +1726,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x10, x22, ror #5
 	eor x10, x24, x22, ror #37
 	eor x14, x14, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x15, x20, ror #31
 	bic x30, x21, x15, ror #37
@@ -1738,7 +1738,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x19, x19, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x25, x27, ror #52
 	bic x17, x23, x25, ror #5
@@ -1765,17 +1765,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x12, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x25, ror #12
-	str x1, [x28, #0]
+	dup v3.2d, x1
 	eor x1, x3, x8, ror #36
 	eor x1, x1, x13, ror #33
 	eor x1, x1, x21, ror #8
 	eor x1, x1, x26, ror #33
-	str x11, [x28, #8]
+	dup v4.2d, x11
 	eor x11, x4, x9, ror #15
 	eor x11, x11, x14, ror #48
 	eor x11, x11, x22, ror #10
 	eor x11, x11, x27, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x11, x16, ror #14
 	eor x16, x16, x1, ror #17
 	eor x1, x1, x17, ror #63
@@ -1823,7 +1823,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x25, x11, ror #37
 	eor x25, x24, x11, ror #47
 	eor x10, x16, x10, ror #23
-	ldr x11, [x28, #0]
+	umov x11, v3.d[0]
 	eor x11, x11, x17, ror #18
 	bic x24, x13, x7, ror #32
 	bic x16, x22, x13, ror #39
@@ -1835,7 +1835,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x7, x11, ror #5
 	eor x7, x24, x11, ror #37
 	eor x23, x23, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x26, x20, ror #31
 	bic x30, x4, x26, ror #37
@@ -1847,7 +1847,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x5, x5, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x8, x2, ror #52
 	bic x17, x14, x8, ror #5
@@ -1874,17 +1874,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x1, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x8, ror #12
-	str x12, [x28, #0]
+	dup v3.2d, x12
 	eor x12, x6, x25, ror #36
 	eor x12, x12, x13, ror #33
 	eor x12, x12, x4, ror #8
 	eor x12, x12, x15, ror #33
-	str x22, [x28, #8]
+	dup v4.2d, x22
 	eor x22, x21, x9, ror #15
 	eor x22, x22, x23, ror #48
 	eor x22, x22, x11, ror #10
 	eor x22, x22, x2, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x22, x16, ror #14
 	eor x16, x16, x12, ror #17
 	eor x12, x12, x17, ror #63
@@ -1932,7 +1932,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x8, x22, ror #37
 	eor x8, x24, x22, ror #47
 	eor x7, x16, x7, ror #23
-	ldr x22, [x28, #0]
+	umov x22, v3.d[0]
 	eor x22, x22, x17, ror #18
 	bic x24, x13, x10, ror #32
 	bic x16, x11, x13, ror #39
@@ -1944,7 +1944,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x10, x22, ror #5
 	eor x10, x24, x22, ror #37
 	eor x14, x14, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x15, x20, ror #31
 	bic x30, x21, x15, ror #37
@@ -1956,7 +1956,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x19, x19, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x25, x27, ror #52
 	bic x17, x23, x25, ror #5
@@ -1983,17 +1983,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x12, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x25, ror #12
-	str x1, [x28, #0]
+	dup v3.2d, x1
 	eor x1, x3, x8, ror #36
 	eor x1, x1, x13, ror #33
 	eor x1, x1, x21, ror #8
 	eor x1, x1, x26, ror #33
-	str x11, [x28, #8]
+	dup v4.2d, x11
 	eor x11, x4, x9, ror #15
 	eor x11, x11, x14, ror #48
 	eor x11, x11, x22, ror #10
 	eor x11, x11, x27, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x11, x16, ror #14
 	eor x16, x16, x1, ror #17
 	eor x1, x1, x17, ror #63
@@ -2041,7 +2041,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x25, x11, ror #37
 	eor x25, x24, x11, ror #47
 	eor x10, x16, x10, ror #23
-	ldr x11, [x28, #0]
+	umov x11, v3.d[0]
 	eor x11, x11, x17, ror #18
 	bic x24, x13, x7, ror #32
 	bic x16, x22, x13, ror #39
@@ -2053,7 +2053,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x7, x11, ror #5
 	eor x7, x24, x11, ror #37
 	eor x23, x23, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x26, x20, ror #31
 	bic x30, x4, x26, ror #37
@@ -2065,7 +2065,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x5, x5, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x8, x2, ror #52
 	bic x17, x14, x8, ror #5
@@ -2092,17 +2092,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x1, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x8, ror #12
-	str x12, [x28, #0]
+	dup v3.2d, x12
 	eor x12, x6, x25, ror #36
 	eor x12, x12, x13, ror #33
 	eor x12, x12, x4, ror #8
 	eor x12, x12, x15, ror #33
-	str x22, [x28, #8]
+	dup v4.2d, x22
 	eor x22, x21, x9, ror #15
 	eor x22, x22, x23, ror #48
 	eor x22, x22, x11, ror #10
 	eor x22, x22, x2, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x22, x16, ror #14
 	eor x16, x16, x12, ror #17
 	eor x12, x12, x17, ror #63
@@ -2150,7 +2150,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x8, x22, ror #37
 	eor x8, x24, x22, ror #47
 	eor x7, x16, x7, ror #23
-	ldr x22, [x28, #0]
+	umov x22, v3.d[0]
 	eor x22, x22, x17, ror #18
 	bic x24, x13, x10, ror #32
 	bic x16, x11, x13, ror #39
@@ -2162,7 +2162,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x10, x22, ror #5
 	eor x10, x24, x22, ror #37
 	eor x14, x14, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x15, x20, ror #31
 	bic x30, x21, x15, ror #37
@@ -2174,7 +2174,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x19, x19, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x25, x27, ror #52
 	bic x17, x23, x25, ror #5
@@ -2201,17 +2201,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x12, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x25, ror #12
-	str x1, [x28, #0]
+	dup v3.2d, x1
 	eor x1, x3, x8, ror #36
 	eor x1, x1, x13, ror #33
 	eor x1, x1, x21, ror #8
 	eor x1, x1, x26, ror #33
-	str x11, [x28, #8]
+	dup v4.2d, x11
 	eor x11, x4, x9, ror #15
 	eor x11, x11, x14, ror #48
 	eor x11, x11, x22, ror #10
 	eor x11, x11, x27, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x11, x16, ror #14
 	eor x16, x16, x1, ror #17
 	eor x1, x1, x17, ror #63
@@ -2259,7 +2259,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x25, x11, ror #37
 	eor x25, x24, x11, ror #47
 	eor x10, x16, x10, ror #23
-	ldr x11, [x28, #0]
+	umov x11, v3.d[0]
 	eor x11, x11, x17, ror #18
 	bic x24, x13, x7, ror #32
 	bic x16, x22, x13, ror #39
@@ -2271,7 +2271,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x7, x11, ror #5
 	eor x7, x24, x11, ror #37
 	eor x23, x23, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x26, x20, ror #31
 	bic x30, x4, x26, ror #37
@@ -2283,7 +2283,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x5, x5, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x8, x2, ror #52
 	bic x17, x14, x8, ror #5
@@ -2310,17 +2310,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x1, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x8, ror #12
-	str x12, [x28, #0]
+	dup v3.2d, x12
 	eor x12, x6, x25, ror #36
 	eor x12, x12, x13, ror #33
 	eor x12, x12, x4, ror #8
 	eor x12, x12, x15, ror #33
-	str x22, [x28, #8]
+	dup v4.2d, x22
 	eor x22, x21, x9, ror #15
 	eor x22, x22, x23, ror #48
 	eor x22, x22, x11, ror #10
 	eor x22, x22, x2, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x22, x16, ror #14
 	eor x16, x16, x12, ror #17
 	eor x12, x12, x17, ror #63
@@ -2368,7 +2368,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x8, x22, ror #37
 	eor x8, x24, x22, ror #47
 	eor x7, x16, x7, ror #23
-	ldr x22, [x28, #0]
+	umov x22, v3.d[0]
 	eor x22, x22, x17, ror #18
 	bic x24, x13, x10, ror #32
 	bic x16, x11, x13, ror #39
@@ -2380,7 +2380,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x10, x22, ror #5
 	eor x10, x24, x22, ror #37
 	eor x14, x14, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x15, x20, ror #31
 	bic x30, x21, x15, ror #37
@@ -2392,7 +2392,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x19, x19, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x25, x27, ror #52
 	bic x17, x23, x25, ror #5
@@ -2419,17 +2419,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x12, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x25, ror #12
-	str x1, [x28, #0]
+	dup v3.2d, x1
 	eor x1, x3, x8, ror #36
 	eor x1, x1, x13, ror #33
 	eor x1, x1, x21, ror #8
 	eor x1, x1, x26, ror #33
-	str x11, [x28, #8]
+	dup v4.2d, x11
 	eor x11, x4, x9, ror #15
 	eor x11, x11, x14, ror #48
 	eor x11, x11, x22, ror #10
 	eor x11, x11, x27, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x11, x16, ror #14
 	eor x16, x16, x1, ror #17
 	eor x1, x1, x17, ror #63
@@ -2477,7 +2477,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x25, x11, ror #37
 	eor x25, x24, x11, ror #47
 	eor x10, x16, x10, ror #23
-	ldr x11, [x28, #0]
+	umov x11, v3.d[0]
 	eor x11, x11, x17, ror #18
 	bic x24, x13, x7, ror #32
 	bic x16, x22, x13, ror #39
@@ -2489,7 +2489,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x7, x11, ror #5
 	eor x7, x24, x11, ror #37
 	eor x23, x23, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x26, x20, ror #31
 	bic x30, x4, x26, ror #37
@@ -2501,7 +2501,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x5, x5, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x8, x2, ror #52
 	bic x17, x14, x8, ror #5
@@ -2528,17 +2528,17 @@ vg_keccak_f1600_lanes:
 	eor x30, x30, x1, ror #48
 	eor x30, x30, x20, ror #56
 	eor x30, x30, x8, ror #12
-	str x12, [x28, #0]
+	dup v3.2d, x12
 	eor x12, x6, x25, ror #36
 	eor x12, x12, x13, ror #33
 	eor x12, x12, x4, ror #8
 	eor x12, x12, x15, ror #33
-	str x22, [x28, #8]
+	dup v4.2d, x22
 	eor x22, x21, x9, ror #15
 	eor x22, x22, x23, ror #48
 	eor x22, x22, x11, ror #10
 	eor x22, x22, x2, ror #14
-	str x24, [x28, #16]
+	dup v5.2d, x24
 	eor x24, x22, x16, ror #14
 	eor x16, x16, x12, ror #17
 	eor x12, x12, x17, ror #63
@@ -2586,7 +2586,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x8, x22, ror #37
 	eor x8, x24, x22, ror #47
 	eor x7, x16, x7, ror #23
-	ldr x22, [x28, #0]
+	umov x22, v3.d[0]
 	eor x22, x22, x17, ror #18
 	bic x24, x13, x10, ror #32
 	bic x16, x11, x13, ror #39
@@ -2598,7 +2598,7 @@ vg_keccak_f1600_lanes:
 	bic x16, x10, x22, ror #5
 	eor x10, x24, x22, ror #37
 	eor x14, x14, x16, ror #25
-	ldr x24, [x28, #8]
+	umov x24, v4.d[0]
 	eor x24, x24, x17, ror #31
 	bic x16, x15, x20, ror #31
 	bic x30, x21, x15, ror #37
@@ -2610,7 +2610,7 @@ vg_keccak_f1600_lanes:
 	bic x30, x20, x24, ror #15
 	eor x20, x24, x16, ror #18
 	eor x19, x19, x30, ror #8
-	ldr x16, [x28, #16]
+	umov x16, v5.d[0]
 	eor x16, x16, x17, ror #19
 	bic x30, x25, x27, ror #52
 	bic x17, x23, x25, ror #5

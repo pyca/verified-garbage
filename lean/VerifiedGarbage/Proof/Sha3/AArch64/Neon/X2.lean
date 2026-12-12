@@ -116,24 +116,19 @@ theorem scalar_ok (s : State) (hp : x2K.pre s) : WP isa scalar s fun t => abiPre
   obtain ⟨hrd, hwr, hdis⟩ := hp
   have inS : ∀ i < 25, ∀ k < 2, InRegions s.wr (s.gpr .x0 + BitVec.ofNat 64 (16 * i + 8 * k)) 8 := fun i hi k hk =>
     ⟨pairR (s.gpr .x0), by simp [hwr], Offset.contains_base _ (by omega) (by omega)⟩
-  have inW : ∀ k < 3, InRegions s.wr (s.gpr .x1 + BitVec.ofNat 64 (8 * k)) 8 := fun k hk =>
-    ⟨scrR (s.gpr .x1), by simp [hwr], Offset.contains_base _ (by omega) (by omega)⟩
   unfold scalar
   refine WP.seq ?_
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (Scalar.enter_ok s) fun t₁ ⟨c₁, g₁, m₁⟩ => ?_
-  refine Scalar.wp_dup fun t₂ d₂ => Scalar.wp_dup fun t₃ d₃ => Scalar.wp_umov fun t₄ d₄ => ?_
-  have c₄ : Scalar.Ctx s t₄ := ((c₁.dup (by decide) d₂).dup (by decide) d₃).upd d₄
-  have v29 : vdword (t₄.v .v29) 0 = s.gpr .x0 := by rw [d₄.vec, d₃.other _ (by decide), d₂.v, g₁]
-  have v30 : vdword (t₄.v .v30) 0 = s.gpr .x1 := by rw [d₄.vec, d₃.v, d₂.gpr, g₁]
-  have x16 : t₄.gpr .x16 = s.gpr .x0 := by rw [d₄.gpr, d₃.other _ (by decide), d₂.v, g₁]
-  have m₄ : t₄.mem = s.mem := by rw [d₄.mem, d₃.mem, d₂.mem, m₁]
+  refine Scalar.wp_dup fun t₂ d₂ => Scalar.wp_umov fun t₄ d₄ => ?_
+  have c₄ : Scalar.Ctx s t₄ := (c₁.dup (by decide) d₂).upd d₄
+  have v29 : vdword (t₄.v .v29) 0 = s.gpr .x0 := by rw [d₄.vec, d₂.v, g₁]
+  have x16 : t₄.gpr .x16 = s.gpr .x0 := by rw [d₄.gpr, d₂.v, g₁]
+  have m₄ : t₄.mem = s.mem := by rw [d₄.mem, d₂.mem, m₁]
   have iS : ∀ {t : State}, Scalar.Ctx s t → t.gpr .x16 = s.gpr .x0 → ∀ i < 25, ∀ k < 2,
       InRegions t.wr (t.gpr .x16 + BitVec.ofNat 64 (16 * i + 8 * k)) 8 := fun c h i hi k hk => by
     rw [h, c.env.wr]; exact inS i hi k hk
-  have iW : ∀ {t : State}, Scalar.Ctx s t → ∀ k < 3, InRegions t.wr (s.gpr .x1 + BitVec.ofNat 64 (8 * k)) 8 := fun c k hk => by
-    rw [c.env.wr]; exact inW k hk
   have rd : ∀ {t : State} {a : Addr} {n : Nat}, InRegions t.wr a n → InRegions (t.rd ++ t.wr) a n :=
     fun ⟨R, hR, hc⟩ => ⟨R, List.mem_append_right _ hR, hc⟩
   -- Storing what the rounds leave.
@@ -152,14 +147,8 @@ theorem scalar_ok (s : State) (hp : x2K.pre s) : WP isa scalar s fun t => abiPre
         obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hr
         have := List.mem_range.mp hj
         exact Offset.disjoint _ (by omega) (by omega) (by omega)) (by decide)
-  have work : ∀ {m m' : Mem}, Frame [⟨s.gpr .x1, 24⟩] m m' → ∀ i < 25, ∀ k < 2,
-      m'.readW (s.gpr .x0 + BitVec.ofNat 64 (16 * i + 8 * k)) 64 = m.readW (s.gpr .x0 + BitVec.ofNat 64 (16 * i + 8 * k)) 64 :=
-    fun f i hi k hk => f.readW (r := pairR (s.gpr .x0)) (Offset.contains_base _ (by omega) (by omega))
-      (fun r hr => by
-        rw [List.mem_singleton] at hr; subst hr
-        exact fun a h1 h2 => hdis a h1 (Region.sub_prefix (base := s.gpr .x1) (len := 24) (len' := 128) (by decide) a h2)) (by decide)
-  refine WP.mono (Scalar.run_ok c₄ (stride := 16) (off := 0) (by decide) (by decide) (by decide) (by decide) v30
-    (fun i hi => rd (iS c₄ x16 i hi 0 (by decide))) (iW c₄) fun t₅ c₅ l₅ a₅ e₅ f₅ => ?_) fun _ h => WP.seq h
+  refine WP.mono (Scalar.run_ok c₄ (stride := 16) (off := 0) (by decide) (by decide) (by decide) (by decide)
+    (fun i hi => rd (iS c₄ x16 i hi 0 (by decide))) fun t₅ c₅ l₅ a₅ e₅ f₅ => ?_) fun _ h => WP.seq h
   rw [x16, m₄] at l₅
   rw [m₄] at f₅
   refine WP.seq ?_
@@ -168,11 +157,10 @@ theorem scalar_ok (s : State) (hp : x2K.pre s) : WP isa scalar s fun t => abiPre
   have e₆ : Scalar.stateFrom t₆.mem (s.gpr .x0) 16 8 = Scalar.stateFrom s.mem (s.gpr .x0) 16 8 :=
     Scalar.stateFrom_congr fun i hi => by
       have h1 := keep (k := 1) (by decide) f₆ i hi
-      have h2 := work f₅ i hi 1 (by decide)
-      rw [Nat.mul_one] at h1 h2
-      rw [h1, h2]
+      rw [Nat.mul_one] at h1
+      rw [h1, f₅]
   refine WP.mono (Scalar.run_ok c₆ (stride := 16) (off := 8) (by decide) (by decide) (by decide) (by decide)
-    (by rw [v₆, a₅ _ (by decide), v30]) (fun i hi => rd (iS c₆ x₆ i hi 1 (by decide))) (iW c₆)
+    (fun i hi => rd (iS c₆ x₆ i hi 1 (by decide)))
     fun t₇ c₇ l₇ a₇ e₇ f₇ => ?_) fun _ h => WP.seq h
   rw [x₆, e₆] at l₇
   refine st (k := 1) (by decide) c₇ l₇ (by rw [a₇ _ (by decide), v₆, a₅ _ (by decide), v29]) fun t₈ c₈ v₈ x₈ r₈ f₈ => ?_
@@ -180,7 +168,7 @@ theorem scalar_ok (s : State) (hp : x2K.pre s) : WP isa scalar s fun t => abiPre
   simp only [x2K]
   rw [h.2.1, ← stateFrom_x2, ← stateFrom_x2, ← stateFrom_x2, ← stateFrom_x2]
   refine ⟨Scalar.eq_stateFrom fun i hi => ?_, Scalar.eq_stateFrom r₈⟩
-  rw [keep (k := 0) (by decide) f₈ i hi, work f₇ i hi 0 (by decide)]
+  rw [keep (k := 0) (by decide) f₈ i hi, f₇]
   exact r₆ i hi
 
 /-! ## Both -/
