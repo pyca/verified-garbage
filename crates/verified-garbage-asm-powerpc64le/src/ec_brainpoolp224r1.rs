@@ -81,12 +81,16 @@ pub(crate) mod vg_brainpoolp224r1_mul_g;
 pub(crate) mod vg_brainpoolp224r1_mul_mod_p;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_point_add.rs"]
-pub(crate) mod vg_brainpoolp224r1_point_add;
+#[path = "internal/vg_brainpoolp224r1_point_jdbla.rs"]
+pub(crate) mod vg_brainpoolp224r1_point_jdbla;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_point_add_affine.rs"]
-pub(crate) mod vg_brainpoolp224r1_point_add_affine;
+#[path = "internal/vg_brainpoolp224r1_point_jmadd.rs"]
+pub(crate) mod vg_brainpoolp224r1_point_jmadd;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp224r1_point_jtoh.rs"]
+pub(crate) mod vg_brainpoolp224r1_point_jtoh;
 
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp224r1_sub_mod_p.rs"]

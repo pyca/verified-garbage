@@ -172,6 +172,62 @@ vg_ec_secp256k1_public_key:
 	stb %r6, 4615(%r5)
 	cmpldi %cr0, %r31, 0
 	bne %cr0, 23b
+	ld %r4, 1056(%r3)
+	std %r4, 608(%r3)
+	ld %r4, 1064(%r3)
+	std %r4, 616(%r3)
+	ld %r4, 1072(%r3)
+	std %r4, 624(%r3)
+	ld %r4, 1080(%r3)
+	std %r4, 632(%r3)
+	li %r11, 0
+	std %r11, 640(%r3)
+	addi %r4, %r3, 1024
+	addi %r7, %r3, 96
+	ld %r11, 608(%r3)
+	ld %r12, 0(%r7)
+	subfc %r11, %r12, %r11
+	std %r11, 128(%r3)
+	ld %r11, 616(%r3)
+	ld %r12, 8(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 136(%r3)
+	ld %r11, 624(%r3)
+	ld %r12, 16(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 144(%r3)
+	ld %r11, 632(%r3)
+	ld %r12, 24(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 152(%r3)
+	ld %r11, 640(%r3)
+	addze %r10, %r11
+	li %r11, 0
+	subf %r10, %r10, %r11
+	ld %r11, 608(%r3)
+	ld %r12, 128(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 0(%r4)
+	ld %r11, 616(%r3)
+	ld %r12, 136(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 8(%r4)
+	ld %r11, 624(%r3)
+	ld %r12, 144(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 16(%r4)
+	ld %r11, 632(%r3)
+	ld %r12, 152(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 24(%r4)
 	lis %r11, -26652
 	ori %r11, %r11, 57183
 	stw %r11, 608(%r3)
@@ -193,28 +249,28 @@ vg_ec_secp256k1_public_key:
 	lis %r11, 0
 	ori %r11, %r11, 0
 	stw %r11, 632(%r3)
-	lis %r11, -32768
+	lis %r11, 0
 	ori %r11, %r11, 0
 	stw %r11, 636(%r3)
 	lis %r11, 0
-	ori %r11, %r11, 511
+	ori %r11, %r11, 0
 	stw %r11, 640(%r3)
 	lis %r11, 0
 	ori %r11, %r11, 0
 	stw %r11, 644(%r3)
-	ld %r11, 1056(%r3)
+	ld %r11, 1024(%r3)
 	ld %r12, 608(%r3)
 	addc %r11, %r11, %r12
 	std %r11, 992(%r3)
-	ld %r11, 1064(%r3)
+	ld %r11, 1032(%r3)
 	ld %r12, 616(%r3)
 	adde %r11, %r11, %r12
 	std %r11, 1000(%r3)
-	ld %r11, 1072(%r3)
+	ld %r11, 1040(%r3)
 	ld %r12, 624(%r3)
 	adde %r11, %r11, %r12
 	std %r11, 1008(%r3)
-	ld %r11, 1080(%r3)
+	ld %r11, 1048(%r3)
 	ld %r12, 632(%r3)
 	adde %r11, %r11, %r12
 	std %r11, 1016(%r3)
