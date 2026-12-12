@@ -76,21 +76,17 @@ bne %cr0, 27b
 pub(crate) unsafe extern "C" fn vg_sm4_ctr_final(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r#".base64 "kf8h+CAA4TimAgh8AAAH+AgAx/kQAOf5GAAH+iAAZ/ooAMf7MADn+zgAh/p4G258eCOQfHg79HwC4cp45CZLeRRa5X9QMMt/eFNGfQ=="
-bl {vg_sm4_ctr_core}
+bl {vg_sm4_ctr}
 .base64 "AAA+KA=="
 beq %cr0, 20f
 .base64 "AAAgOUAANPlIADT5eHPDfXiDBH5AALQ4AQDAOA=="
-bl {vg_sm4_ctr_core}
+bl {vg_sm4_ctr}
 .base64 "QAAUOQ=="
 21:
 .base64 "AAA/iQAASIl4Uil9AAA/mQEACDkBAP87///eOwAAPig="
 bne %cr0, 21b
 20:
 .base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4cAAhOAAAADix8iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPhQDSE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxGSMEcRsrRHEdM4RxHzvESAAgE4=""#,
-        vg_sm4_ctr_core = sym super::sm4_ctr::vg_sm4_ctr_core::vg_sm4_ctr_core,
+        vg_sm4_ctr = sym super::sm4_ctr::vg_sm4_ctr,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_ctr_core.rs"]
-pub(crate) mod vg_sm4_ctr_core;
