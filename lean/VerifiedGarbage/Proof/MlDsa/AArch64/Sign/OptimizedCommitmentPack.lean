@@ -96,15 +96,15 @@ theorem optimizedDot_tr {p : Params} {S : Nat} {i : Nat} (hp : Ok3 p)
       (∀j<p.ℓ,PositiveReduced x.mem (pa x (yhP p 0)+BitVec.ofNat 64 (1024*j))) ∧
       (∀j<p.ℓ,PositiveReduced y.mem (pa y (aP p i 0)+BitVec.ofNat 64 (1024*j))) ∧
       (∀j<p.ℓ,PositiveReduced y.mem (pa y (yhP p 0)+BitVec.ofNat 64 (1024*j))) ∧
-      x.gpr .x28=y.gpr .x28 ∧ x.sp=y.sp ∧
+      x.gpr .x26=y.gpr .x26 ∧ x.sp=y.sp ∧
       x.syms "VG_MLDSA_INV_FOLDED"=y.syms "VG_MLDSA_INV_FOLDED") :
     RelCT isa Q (Impl.MlDsa.AArch64.Sign.Optimized.rowW p i) fun _ _ => True := by
   have hn : p.ℓ=4 ∨ p.ℓ=5 ∨ p.ℓ=7 := by rcases hp with rfl | rfl | rfl <;> decide
   apply dotAt_tr (S:=S) hn
-    (ptr_ok (by change Reg.x28∈keptRegs; decide))
-    (ptr_ok (by change Reg.x28∈keptRegs; decide))
-    (ptr_ok (by change Reg.x28∈keptRegs; decide))
-    (ptr_ok (by change Reg.x28∈keptRegs; decide))
+    (ptr_ok (by change Reg.x26∈keptRegs; decide))
+    (ptr_ok (by change Reg.x26∈keptRegs; decide))
+    (ptr_ok (by change Reg.x26∈keptRegs; decide))
+    (ptr_ok (by change Reg.x26∈keptRegs; decide))
   intro x y hxy
   obtain ⟨⟨σx,hx⟩,⟨σy,hy⟩,ax,bx,ay,by',h28,hsp,ht⟩ := hQ x y hxy
   exact ⟨optimizedDotReady hc hx ax bx,optimizedDotReady hc hy ay by',

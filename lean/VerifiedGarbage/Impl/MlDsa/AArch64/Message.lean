@@ -18,9 +18,9 @@ pieces.
 
 If `ctx_len ≥ 256` (`ctx_len >> 8 ≠ 0`) they return 2 at once. Otherwise
 they work in the 1 KiB after the working space of the function on `μ` (at
-`oE p`, from `scratch`; its address is kept in `x28`): the Keccak state
+`oE p`, from `scratch`; its address is kept in `x26`): the Keccak state
 (200 bytes), the sponge functions' working space (640 bytes), `μ` (64
-bytes), the caller's `x28` and `x30`, the arguments (at the offsets `f*`)
+bytes), the caller's `x26` and `x30`, the arguments (at the offsets `f*`)
 and the two bytes `0 ‖ ctx_len` of the formatted message. They use no stack
 of their own.
 
@@ -28,7 +28,7 @@ Signing computes `μ = H(tr ‖ 0 ‖ ctx_len ‖ ctx ‖ M, 64)`, with `tr` the
 bytes of `sk` at 64, and calls `vg_mldsa*_sign(sk, μ, rnd, sig, scratch)`.
 
 Each call's arguments are moved into their registers from the saved
-arguments (a slot, or a slot plus an offset), as offsets from `x28` or
+arguments (a slot, or a slot plus an offset), as offsets from `x26` or
 immediates, or from `x0` (the position the previous sponge function
 returned). With `via` the calls are by the addresses the caller's frame holds, of the
 sponge functions (absorb, pad, squeeze) and of the function on `μ`.
@@ -47,14 +47,14 @@ open VG.Spec.MlDsa (Params)
 functions on `μ`. -/
 def oE (p : Params) : Nat := 8 * Spec.MlDsa.scratchWords p
 
-/-! ## The 1 KiB, from `x28` -/
+/-! ## The 1 KiB, from `x26` -/
 
 /-- The Keccak state, the sponge functions' working space and `μ`. -/
 def oST : Nat := 0
 def oKS : Nat := 200
 def oMU : Nat := 840
-/-- The caller's `x28` and `x30`. -/
-def oX28 : Nat := 904
+/-- The caller's `x26` and `x30`. -/
+def oX26 : Nat := 904
 def oX30 : Nat := 912
 /-- The arguments: the key, `msg`, `msg_len`, `ctx`, `ctx_len`, `rnd`, `sig` and `scratch`. -/
 def fKey : Nat := 920
@@ -70,26 +70,26 @@ def oHdr : Nat := 984
 
 /-! ## Entry and exit -/
 
-/-- Save the caller's `x28` and `x30` in the 1 KiB of `scratch` (in `sr`),
-keep its address in `x28`, save the arguments `as` (registers and slots),
+/-- Save the caller's `x26` and `x30` in the 1 KiB of `scratch` (in `sr`),
+keep its address in `x26`, save the arguments `as` (registers and slots),
 and store `0 ‖ ctx_len`. -/
 def enter (sr : Reg) (p : Params) (as : List (Reg × Nat)) : List Instr :=
   Impl.MlKem.AArch64.movImm .x9 (BitVec.ofNat 64 (oE p)) ++ ([.add .x .x9 sr .x9] : List Instr) ++
-    ([(.x28, oX28), (.x30, oX30)].map fun a => .str .x a.1 .x9 a.2) ++ ([.addImm .x .x28 .x9 0] : List Instr) ++
-    (as.map fun a => .str .x a.1 .x28 a.2) ++ ([.movz .x .x9 0 0, .strb .x9 .x28 oHdr, .strb .x4 .x28 (oHdr + 1)] : List Instr)
+    ([(.x26, oX26), (.x30, oX30)].map fun a => .str .x a.1 .x9 a.2) ++ ([.addImm .x .x26 .x9 0] : List Instr) ++
+    (as.map fun a => .str .x a.1 .x26 a.2) ++ ([.movz .x .x9 0 0, .strb .x9 .x26 oHdr, .strb .x4 .x26 (oHdr + 1)] : List Instr)
 
-/-- Restore `x30`, then `x28`. -/
-def leave : List Instr := [.ldr .x .x30 .x28 oX30, .ldr .x .x28 .x28 oX28]
+/-- Restore `x30`, then `x26`. -/
+def leave : List Instr := [.ldr .x .x30 .x26 oX30, .ldr .x .x26 .x26 oX26]
 
 /-! ## Calls -/
 
 /-- An argument of a call. -/
 inductive Arg
-  /-- The saved argument at `x28 + f`. -/
+  /-- The saved argument at `x26 + f`. -/
   | slot (f : Nat)
-  /-- The saved argument at `x28 + f`, plus `o`. -/
+  /-- The saved argument at `x26 + f`, plus `o`. -/
   | slotOff (f o : Nat)
-  /-- `x28 + o`. -/
+  /-- `x26 + o`. -/
   | off (o : Nat)
   /-- An immediate. -/
   | imm (v : Nat)
@@ -98,9 +98,9 @@ inductive Arg
 
 /-- Move the argument `a` into `d`. -/
 def Arg.mov (d : Reg) : Arg → List Instr
-  | .slot f => [.ldr .x d .x28 f]
-  | .slotOff f o => [.ldr .x d .x28 f, .addImm .x d d o]
-  | .off o => [.addImm .x d .x28 o]
+  | .slot f => [.ldr .x d .x26 f]
+  | .slotOff f o => [.ldr .x d .x26 f, .addImm .x d d o]
+  | .off o => [.addImm .x d .x26 o]
   | .imm v => [.movz .x d (BitVec.ofNat 16 v) 0]
   | .ret => [.addImm .x d .x0 0]
 
@@ -118,7 +118,7 @@ section
 variable (c : Impl.Sha3.AArch64.Callee)
 
 /-- The Keccak state, zeroed (through `x0` and `x9`). -/
-def zeroSt : List Instr := Impl.MlKem.AArch64.zeroState .x28 oST
+def zeroSt : List Instr := Impl.MlKem.AArch64.zeroState .x26 oST
 
 /-- Absorb `len` bytes at `src`, at the position `pos` of the block (rate 136). -/
 def kabs (src len pos : Arg) (via : Bool := false) : Prog isa :=

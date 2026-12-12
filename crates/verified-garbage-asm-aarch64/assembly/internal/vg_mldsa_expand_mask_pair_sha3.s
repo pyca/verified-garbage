@@ -14,7 +14,6 @@ vg_mldsa_expand_mask_pair_sha3:
 	str x25, [x4, #8016]
 	str x26, [x4, #8024]
 	str x27, [x4, #8032]
-	str x28, [x4, #8040]
 	umov x8, v8.d[0]
 	str x8, [x4, #8048]
 	umov x8, v9.d[0]
@@ -150,7 +149,7 @@ vg_mldsa_expand_mask_pair_sha3:
 	ldr q22, [x23, #352]
 	ldr q23, [x23, #368]
 	ldr q24, [x23, #384]
-	movz x28, #5, lsl #0
+	movz x26, #5, lsl #0
 	add x15, x19, #3648
 	add x15, x15, #3648
 	adrp x16, {VG_KECCAK_RC_PAIRS}
@@ -382,8 +381,8 @@ vg_mldsa_expand_mask_pair_sha3:
 	str x7, [x25, #128]
 	add x24, x24, #136
 	add x25, x25, #136
-	sub x28, x28, #1
-	cbnz x28, 20b
+	sub x26, x26, #1
+	cbnz x26, 20b
 	str q0, [x23, #0]
 	str q1, [x23, #16]
 	str q2, [x23, #32]
@@ -685,7 +684,6 @@ vg_mldsa_expand_mask_pair_sha3:
 	ldr x25, [x19, #8016]
 	ldr x26, [x19, #8024]
 	ldr x27, [x19, #8032]
-	ldr x28, [x19, #8040]
 	ldr x19, [x19, #7968]
 	ret
 	.p2align 6

@@ -92,7 +92,7 @@ theorem permute_ok {p : Params} {S : Nat} {s : State} (hp : Ok3 p) (L : Lay S (s
 
 theorem permute_tr {p : Params} {S : Nat} (hp : Ok3 p) :
     RelCT isa (LRel S (sgR p) (sgW p)) (permute p) fun _ _ => True :=
-  MaskThree.call_tr (permuteChk_ok hp) true (by decide) (by decide) fun _ _ R => ⟨R.lx,R.ly,R.regs .x28 (by decide),R.sp⟩
+  MaskThree.call_tr (permuteChk_ok hp) true (by decide) (by decide) fun _ _ R => ⟨R.lx,R.ly,R.regs .x26 (by decide),R.sp⟩
 
 /-! ## Two seeds -/
 
@@ -308,14 +308,14 @@ abbrev msgLen (p : Params) : Nat := 64+w1Len p*p.k
 
 def muWrites : List (Ptr × Nat) := [(sc oMG,32),(sc (oMG+32),32)]
 
-abbrev restIn (p : Params) : List Impl.MlKem.AArch64.Piece := [⟨.x28,oW1+616,p.k*w1Len p-616⟩]
+abbrev restIn (p : Params) : List Impl.MlKem.AArch64.Piece := [⟨.x26,oW1+616,p.k*w1Len p-616⟩]
 
 abbrev restWrites (p : Params) : List (Ptr × Nat) := [(sc (oPS+400),200),(sc 200,640),(sc oCT,cLen p)]
 
 def muChk (p : Params) : Bool :=
-  inB (sgB p) (.x26,0) 32 && inB (sgW p) (sc oMG) 32 && sepB (sgR p) (sgW p) (.x26,0) 32 (sc oMG) 32 &&
-  inB (sgB p) (.x26,32) 32 && inB (sgW p) (sc (oMG+32)) 32 && sepB (sgR p) (sgW p) (.x26,32) 32 (sc (oMG+32)) 32 &&
-  keepB (sgR p) (sgW p) [(sc oMG,32)] (.x26,32) 32 && keepB (sgR p) (sgW p) [(sc (oMG+32),32)] (sc oMG) 32 &&
+  inB (sgB p) (.x27,0) 32 && inB (sgW p) (sc oMG) 32 && sepB (sgR p) (sgW p) (.x27,0) 32 (sc oMG) 32 &&
+  inB (sgB p) (.x27,32) 32 && inB (sgW p) (sc (oMG+32)) 32 && sepB (sgR p) (sgW p) (.x27,32) 32 (sc (oMG+32)) 32 &&
+  keepB (sgR p) (sgW p) [(sc oMG,32)] (.x27,32) 32 && keepB (sgR p) (sgW p) [(sc (oMG+32),32)] (sc oMG) 32 &&
   icwChk p muWrites p.k && muWrites.all (fun w => inB (sgW p) w.1 w.2) && keepB (sgR p) (sgW p) muWrites (sc oW1) (w1Len p*p.k)
 
 def threeHashChk (p : Params) : Bool :=
@@ -323,7 +323,7 @@ def threeHashChk (p : Params) : Bool :=
   keepB (sgR p) (sgW p) seedsWrites (sc oMG) (msgLen p) &&
   icwChk p (permuteWrites p) p.k && (permuteWrites p).all (fun w => inB (sgW p) w.1 w.2) &&
   keepB (sgR p) (sgW p) (permuteWrites p) (sc (oW1+616)) (p.k*w1Len p-616) &&
-  hashChkAt (oPS+400) 200 (sgR p) (sgW p) (restIn p) ⟨.x28,oCT,cLen p⟩ &&
+  hashChkAt (oPS+400) 200 (sgR p) (sgW p) (restIn p) ⟨.x26,oCT,cLen p⟩ &&
   icwChk p (restWrites p) p.k && (restWrites p).all (fun w => inB (sgW p) w.1 w.2) && rawChk p (restWrites p) 2
 
 theorem muChk_ok {p : Params} (hp : Ok3 p) : muChk p=true := by rcases hp with rfl|rfl|rfl <;> decide +kernel
@@ -343,8 +343,8 @@ theorem muCopy_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat} (
   refine WP.mono_syms (copyTo_ok (L.post ha) (by decide) (by decide) (by decide) r1 w1 s1) fun u ⟨hu,_,b1⟩ hyu => ?_
   have hau := PPostB.trans ha hu (ws := muWrites) (by simp [sc,keptRegs]) (by simp [muWrites]) (by simp [muWrites])
   refine ⟨h.c.step hau (hyu.trans hya) ci cw,?_⟩
-  have m1 : bytesAt a.mem (pa a (.x26,32)) 32=bytesAt s.mem (pa s (.x26,32)) 32 := L.keepBytes ha k0
-  have e26 : pa s (.x26,32)=pa s (.x26,0)+BitVec.ofNat 64 32 := by simp only [pa,BitVec.add_zero]
+  have m1 : bytesAt a.mem (pa a (.x27,32)) 32=bytesAt s.mem (pa s (.x27,32)) 32 := L.keepBytes ha k0
+  have e26 : pa s (.x27,32)=pa s (.x27,0)+BitVec.ofNat 64 32 := by simp only [pa,BitVec.add_zero]
   have ew : pa u (sc (oMG+64))=pa u (sc oW1) := rfl
   rw [VG.Proof.MlKem.bytesAt_add,pa_sc_add,ew,L.keepBytes hau kw,h.w1]
   refine congrArg (·++_) ?_
@@ -474,7 +474,7 @@ theorem thirdSeed_taint : ∀r<10,(taint.check baseT (thirdSeed r)
 theorem muCopy_taint : (taint.check baseT muCopy blocks2).isSome=true := by decide +kernel
 
 theorem rest_taint (c : Impl.Sha3.AArch64.Callee) (hS : Taint.AllOk VectorTaint.taint (Proof.Sha3.AArch64.Callers.sums c)) :
-    ∀p : Params,Ok3 p → ∃h,(VectorTaint.taint.check (VectorTaint.ofRegs [.x23,.x25,.x26,.x27,.x28]) (rest c p) h).isSome=true := by
+    ∀p : Params,Ok3 p → ∃h,(VectorTaint.taint.check (VectorTaint.ofRegs [.x23,.x25,.x26,.x27]) (rest c p) h).isSome=true := by
   intro p hp
   rcases hp with rfl|rfl|rfl <;> taint_decide_generic c := Impl.Sha3.AArch64.Callee.scalar using hS
 
@@ -504,7 +504,7 @@ theorem unpack_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok
   have L := h.1.lrel (fun _ _ h => h.1.1.l.st)
   obtain ⟨σ,τ,_,_,_,_,ix,iy⟩ := h.1
   exact ⟨⟨σ,ix.1.1.l.st,ix.1.1.l.k.d.roots⟩,⟨τ,iy.1.1.l.st,iy.1.1.l.k.d.roots⟩,
-    (ix.1.2 r (Nat.lt_succ_self r)).1,(iy.1.2 r (Nat.lt_succ_self r)).1,L.regs .x28 (by decide),L.sp,h.2.1⟩
+    (ix.1.2 r (Nat.lt_succ_self r)).1,(iy.1.2 r (Nat.lt_succ_self r)).1,L.regs .x26 (by decide),L.sp,h.2.1⟩
 
 theorem unpacks_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) {E : State → State → Prop} {t r n : Nat}
     (hr : r+n≤p.ℓ) (hn : n≤3) :

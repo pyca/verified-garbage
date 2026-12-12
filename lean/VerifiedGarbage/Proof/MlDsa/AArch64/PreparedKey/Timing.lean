@@ -49,7 +49,7 @@ theorem unpackT1_tr {S : Nat} {P : Impl.MlDsa.AArch64.KeyGen.Prims}
   · rw [e.pa hbs.2]
     exact (rw_cov Ly hc).2
 
-abbrev prepBases : List Reg := [.x25, .x26, .x28]
+abbrev prepBases : List Reg := [.x25, .x26, .x27]
 
 def PrepRel (S : Nat) (rbs wbs : List (Reg × Nat)) (x y : State) : Prop :=
   Lay S rbs wbs x ∧ Lay S rbs wbs y ∧ SameIn prepBases x y
@@ -60,7 +60,7 @@ theorem publicPoly_tr {rbs wbs : List (Reg × Nat)}
     (hB : LayIn prepBases (rbs ++ wbs)) {p : Params} {i : Nat}
     (hc : rwChk rbs wbs (.x25, 32 + 320 * i) 320
       (.x26, p.pkLen + 1024 * i) 1024 = true)
-    (hi : ipChk rbs wbs (.x26, p.pkLen + 1024 * i) (.x28, 0) = true) :
+    (hi : ipChk rbs wbs (.x26, p.pkLen + 1024 * i) (.x27, 0) = true) :
     RelCT isa (PrepRel 16 rbs wbs) (publicPoly p i) fun _ _ => True := by
   unfold publicPoly transform
   refine RelCT.seq (R := fun (x y : State) => Lay 16 rbs wbs x ∧ Lay 16 rbs wbs y ∧
@@ -82,7 +82,7 @@ theorem publicPoly_tr {rbs wbs : List (Reg × Nat)}
 theorem unpackTransform_tr {rbs wbs : List (Reg × Nat)}
     (hB : LayIn prepBases (rbs ++ wbs)) {src offset len a b : Nat}
     (hc : rwChk rbs wbs (.x25, src) len (.x26, offset) 1024 = true)
-    (hi : ipChk rbs wbs (.x26, offset) (.x28, 0) = true) (hb : BpOk a b len) :
+    (hi : ipChk rbs wbs (.x26, offset) (.x27, 0) = true) (hb : BpOk a b len) :
     RelCT isa (PrepRel 16 rbs wbs) (.seq
       (callAt "vg_mldsa_bit_unpack" Impl.MlDsa.AArch64.Pack.bitUnpack
         [(.x0, .ptr (.x25, src)), (.x1, .imm len), (.x2, .imm a),

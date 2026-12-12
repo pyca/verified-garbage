@@ -173,33 +173,87 @@ theorem and24_nomem : ∀ i ∈ and24, ∀ s, isa.addrs i s = [] := fun i hi _ =
 /-! ## The prologue -/
 
 theorem pro_vpiece {p : Params} (hF : VFacts p) {S : Nat} :
-    VPiece p S (fun σ s => s = σ) (fun σ s => VC p σ s ∧ s.gpr .x24 = 1) (.block pro) := by
+    VPiece p S (fun σ s => s = σ) (fun σ s => VC p σ s ∧ s.gpr .x24 = 1)
+      (.block (muIn ++ pro)) := by
   refine ⟨fun σ s hp hs => ?_, taintRel [.x0, .x1, .x2, .x3] (fun x y ⟨σ₁, σ₂, _, _, pub, h₁, h₂⟩ => ?_)
     (by taint_decide)⟩
   · subst hs
     have hp' := hp
+    have hread := hp'.2
     have hp' := hp'.1
     sig_pre [Spec.MlDsa.verifyContract, Spec.MlDsa.verifySig, AArch64.abi, VG.AArch64.argRegs,vInputs] at hp'
     obtain ⟨_, hwr, d03, d13, d23, _, _, _, _, _⟩ := hp'
     have hsc : 4096 + 1024 * (p.k * p.ℓ + p.k + p.ℓ + 6) ≤ Spec.MlDsa.scratchWords p * 8 := sc_ge hF
     have hsm := hF.small
-    have hsv : SV + 48 ≤ Spec.MlDsa.scratchWords p * 8 := Nat.le_trans (by decide) (Nat.le_trans (Nat.le_add_right 4096 _) hsc)
-    have hin : ∀ k < 6, InRegions s.wr (s.gpr .x3 + BitVec.ofNat 64 (SV + 8 * k)) 8 := fun k hk =>
-      ⟨⟨s.gpr .x3, Spec.MlDsa.scratchWords p * 8⟩, by rw [hwr]; simp,
-        Offset.contains_base _ (by simp only [SV]; omega_arith) (by simp only [SV]; omega_arith)⟩
-    refine WP.mono (pro_ok hin) fun s' ⟨ht, h24, hf⟩ => ⟨⟨ht, ?_, ?_, ?_⟩, h24⟩
+    have hsv : SV + 120 ≤ Spec.MlDsa.scratchWords p * 8 := Nat.le_trans (by decide) (Nat.le_trans (Nat.le_add_right 4096 _) hsc)
+    have hmu : ⟨s.gpr .x1, 64⟩ ∈ s.rd := hread _ (by simp [vInputs])
+    have sub120 : ∀ {o n : Nat}, SV ≤ o → o + n ≤ SV + 120 →
+        Region.Sub ⟨s.gpr .x3 + BitVec.ofNat 64 o, n⟩ ⟨s.gpr .x3 + BitVec.ofNat 64 SV, 120⟩ :=
+      fun h₁ h₂ => Offset.sub _ h₁ h₂
+    have hall : Region.Sub ⟨s.gpr .x3 + BitVec.ofNat 64 SV, 120⟩ ⟨s.gpr .x3, Spec.MlDsa.scratchWords p * 8⟩ :=
+      Offset.sub_base _ hsv
+    have cw : ∀ o, SV ≤ o → o + 32 ≤ SV + 120 → Covers [⟨s.gpr .x3 + BitVec.ofNat 64 o, 32⟩] s.wr := fun o h₁ h₂ =>
+      Covers.of_sub fun r hr => ⟨⟨s.gpr .x3, Spec.MlDsa.scratchWords p * 8⟩, by rw [hwr]; simp, o,
+        by rw [List.mem_singleton.mp hr], by rw [List.mem_singleton.mp hr]; simp only [SV] at h₂ hsv ⊢; omega_arith⟩
+    have cr : ∀ o, o + 32 ≤ 64 → Covers [⟨s.gpr .x1 + BitVec.ofNat 64 o, 32⟩] (s.rd ++ s.wr) := fun o ho =>
+      Covers.of_sub fun r hr => ⟨⟨s.gpr .x1, 64⟩, List.mem_append_left _ hmu, o, by rw [List.mem_singleton.mp hr],
+        by rw [List.mem_singleton.mp hr]; omega_arith⟩
+    have dm : ∀ o o', o + 32 ≤ 64 → SV ≤ o' → o' + 32 ≤ SV + 120 →
+        Region.Disjoint ⟨s.gpr .x1 + BitVec.ofNat 64 o, 32⟩ ⟨s.gpr .x3 + BitVec.ofNat 64 o', 32⟩ := fun o o' h₁ h₂ h₃ =>
+      (d13.sub_left (Offset.sub_base _ h₁)).sub_right (fun a ha => hall a (sub120 h₂ h₃ a ha))
+    rw [WP.block_append_iff, muIn, WP.block_append_iff]
+    refine WP.mono (Proof.MlKem.AArch64.KeyGen.copy_ok (S := s.gpr .x1) (D := s.gpr .x3) (so := 0) (dO := oMV)
+      (by decide) (by decide) (by decide) (by decide) (dm 0 oMV (by decide) (by decide) (by decide)) rfl rfl
+      (cr 0 (by decide)) (cw oMV (by decide) (by decide))) fun s₁ ⟨k₁, f₁, b₁⟩ => ?_
+    have g₁ : ∀ r, r ≠ .x9 → s₁.gpr r = s.gpr r := fun r hr => k₁.gpr r (by simpa using hr)
+    refine WP.mono (Proof.MlKem.AArch64.KeyGen.copy_ok (S := s.gpr .x1) (D := s.gpr .x3) (so := 32) (dO := oMV + 32)
+      (by decide) (by decide) (by decide) (by decide) (dm 32 (oMV + 32) (by decide) (by decide) (by decide))
+      (g₁ _ (by decide)) (g₁ _ (by decide))
+      (by rw [k₁.rd, k₁.wr]; exact cr 32 (by decide)) (by rw [k₁.wr]; exact cw (oMV + 32) (by decide) (by decide)))
+      fun s₂ ⟨k₂, f₂, b₂⟩ => ?_
+    have g₂ : ∀ r, r ≠ .x9 → s₂.gpr r = s.gpr r := fun r hr => (k₂.gpr r (by simpa using hr)).trans (g₁ r hr)
+    have hin : ∀ k < 5, InRegions s₂.wr (s₂.gpr .x3 + BitVec.ofNat 64 (SV + 8 * k)) 8 := fun k hk =>
+      ⟨⟨s.gpr .x3, Spec.MlDsa.scratchWords p * 8⟩, by rw [k₂.wr, k₁.wr, hwr]; simp,
+        by rw [g₂ _ (by decide)]; exact Offset.contains_base _ (by simp only [SV]; omega_arith) (by simp only [SV]; omega_arith)⟩
+    refine WP.mono (pro_ok hin) fun s' ⟨ht₂, h24, hf⟩ => ?_
+    have x3₂ : s₂.gpr .x3 = s.gpr .x3 := g₂ _ (by decide)
+    have ht : Top s s' := by
+      have := ht₂.of_entry (σ := s) (by rw [k₂.rd, k₁.rd]) (by rw [k₂.wr, k₁.wr]) (by rw [k₂.sp, k₁.sp])
+        (g₂ _ (by decide)) x3₂ (fun r hr => g₂ r (by revert r; decide))
+        (fun r hr => (k₂.vcs r hr).trans (k₁.vcs r hr))
+      rwa [g₂ _ (by decide)] at this
+    have hF3 : Frame [⟨s.gpr .x3 + BitVec.ofNat 64 SV, 120⟩] s.mem s'.mem :=
+      ((f₁.sub fun r hr => ⟨_, List.mem_singleton_self _, by
+          rw [List.mem_singleton.mp hr]; exact sub120 (by decide) (by decide)⟩).trans
+        (f₂.sub fun r hr => ⟨_, List.mem_singleton_self _, by
+          rw [List.mem_singleton.mp hr]; exact sub120 (by decide) (by decide)⟩)).trans
+        (hf.sub fun r hr => ⟨_, List.mem_singleton_self _, by
+          rw [List.mem_singleton.mp hr, x3₂]; exact sub120 (by decide) (by decide)⟩)
+    refine ⟨⟨ht, ?_, ?_, ?_⟩, h24⟩
     · rw [vpa0, ht.x25]
-      exact Proof.MlKem.bytesAt_frame hf (fun r hr => by
+      exact Proof.MlKem.bytesAt_frame hF3 (fun r hr => by
         rw [List.mem_singleton.mp hr]
-        exact d03.sub_right (Offset.sub_base _ hsv)) (Nat.le_of_lt (Nat.lt_trans hsm.2.1 (by decide)))
-    · rw [vpa0, ht.x26]
-      exact Proof.MlKem.bytesAt_frame hf (fun r hr => by
-        rw [List.mem_singleton.mp hr]
-        exact d13.sub_right (Offset.sub_base _ hsv)) (by decide)
+        exact d03.sub_right hall) (Nat.le_of_lt (Nat.lt_trans hsm.2.1 (by decide)))
+    · have hs3 : Frame [⟨s.gpr .x3 + BitVec.ofNat 64 SV, 48⟩] s₂.mem s'.mem := by rw [← x3₂]; exact hf
+      have e32 : s.gpr .x3 + BitVec.ofNat 64 oMV + BitVec.ofNat 64 32 = s.gpr .x3 + BitVec.ofNat 64 (oMV + 32) := by
+        rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+      show bytesAt s'.mem (s'.gpr .x26 + BitVec.ofNat 64 oMV) 64 = bytesAt s.mem (s.gpr .x1) 64
+      rw [ht.x26, Proof.MlKem.bytesAt_frame hs3 (fun r hr => by
+          rw [List.mem_singleton.mp hr]
+          exact Offset.disjoint _ (d := oMV) (n := 64) (e := SV) (k := 48) (Or.inr (by decide)) (by decide) (by decide))
+          (by decide),
+        VG.Proof.MlDsa.AArch64.KeyGen.bytes64, VG.Proof.MlDsa.AArch64.KeyGen.bytes64, e32, b₂,
+        Proof.MlKem.bytesAt_frame f₂ (fun r hr => by
+          rw [List.mem_singleton.mp hr]
+          exact Offset.disjoint _ (d := oMV) (n := 32) (e := oMV + 32) (k := 32) (Or.inl (by decide)) (by decide) (by decide))
+          (by decide),
+        b₁, BitVec.add_zero,
+        Proof.MlKem.bytesAt_frame f₁ (fun r hr => by
+          rw [List.mem_singleton.mp hr]; exact dm 32 oMV (by decide) (by decide) (by decide)) (by decide)]
     · rw [vpa0, ht.x27]
-      exact Proof.MlKem.bytesAt_frame hf (fun r hr => by
+      exact Proof.MlKem.bytesAt_frame hF3 (fun r hr => by
         rw [List.mem_singleton.mp hr]
-        exact d23.sub_right (Offset.sub_base _ hsv)) (Nat.le_of_lt (Nat.lt_trans hsm.2.2 (by decide)))
+        exact d23.sub_right hall) (Nat.le_of_lt (Nat.lt_trans hsm.2.2 (by decide)))
   · subst h₁ h₂
     obtain ⟨esp, _, _, _, e0, e1, e2, e3⟩ := vPub_eq pub
     refine ⟨esp, fun r hr => ?_⟩
@@ -242,7 +296,7 @@ theorem hint_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : 
       | some hh => intro ⟨hr, _⟩; rw [hr]; rfl
       | none => intro hr; rw [hr]; rfl
     · rw [e] at hq
-      rw [hP₂.pa (show Reg.x28 ∈ keptRegs by decide), hm, hP₁.pa (show Reg.x28 ∈ keptRegs by decide)]
+      rw [hP₂.pa (show Reg.x26 ∈ keptRegs by decide), hm, hP₁.pa (show Reg.x26 ∈ keptRegs by decide)]
       exact hq.2
   · refine vrel_of (Q := fun x y => VTwo p S x y ∧ bytesAt x.mem (pa x (.x27, oHint p)) (p.ω + p.k) =
       bytesAt y.mem (pa y (.x27, oHint p)) (p.ω + p.k)) ?_ fun _ _ _ _ p₁ p₂ pub h₁ h₂ =>
@@ -315,7 +369,7 @@ theorem bu_vpiece : VPiece p S (Z0 p j) (Z1 p j)
   have := zl_le hj
   refine ⟨⟨h.1.keep hF hp hP' (by vzchk hF), by rw [x', h.2]⟩, ?_⟩
   rw [h.1.vc.slice (by rw [hF.sig]; omega_arith), ← zOf_eq] at hq
-  rw [hP'.pa (show Reg.x28 ∈ keptRegs by decide)]
+  rw [hP'.pa (show Reg.x26 ∈ keptRegs by decide)]
   exact hq
 
 theorem norm_vpiece : VPiece p S (Z1 p j) (Z2 p j) (normLtAt P (zP p j) (p.γ₁ - p.β)) := by
@@ -426,16 +480,16 @@ theorem VA.keep {p : Params} (hF : VFacts p) {S : Nat} {σ : State} (hp : vPre p
 /-! ## `ρ` -/
 
 theorem copyRho_vpiece {p : Params} (hF : VFacts p) {S : Nat} :
-    VPiece p S (fun σ s => Z0 p p.ℓ σ s ∧ normOk p σ p.ℓ) (VA p · 0) (.block (copy32 .x25 0 .x28 oSA)) := by
+    VPiece p S (fun σ s => Z0 p p.ℓ σ s ∧ normOk p σ p.ℓ) (VA p · 0) (.block (copy32 .x25 0 .x26 oSA)) := by
   have hc : copyPChk (vR p) (vW p) (sc oSA) (.x25, 0) = true := by
     have := hF.k; have := hF.l; have := hF.scr; have := hF.pk; unfold copyPChk; vlayd
-  refine ⟨fun σ s hp h => ?_, taintRel [.x25, .x28] (fun x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩ => ?_)
+  refine ⟨fun σ s hp h => ?_, taintRel [.x25, .x26] (fun x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩ => ?_)
     (by taint_decide)⟩
   · have L := h.1.1.vc.lay hF hp
     refine WP.mono (copyP_ok L hc) fun s' ⟨hP', k', hb⟩ => ?_
     refine ⟨h.1.1.keep hF hp hP' (by vzchk hF), h.2, ?_, fun _ h => absurd h (Nat.not_lt_zero _), true, ?_,
       fun _ _ h => absurd h (Nat.not_lt_zero _), fun h => absurd h (by decide)⟩
-    · rw [hP'.pa (show Reg.x28 ∈ keptRegs by decide), hb, h.1.1.vc.pkSlice (by rw [hF.pk]; omega_using []), List.drop_zero]
+    · rw [hP'.pa (show Reg.x26 ∈ keptRegs by decide), hb, h.1.1.vc.pkSlice (by rw [hF.pk]; omega_using []), List.drop_zero]
     · rw [k'.get .x24, h.1.2]; exact flag_congr (iff_of_true h.2 rfl)
   · have T := vc_two hF p₁ p₂ pub h₁.1.1.vc h₂.1.1.vc
     refine ⟨T.same.2, fun r hr => T.same.1 r ?_⟩
@@ -462,18 +516,18 @@ theorem vsetTwo_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay 
       PPostB S s s' [(sc o, 1), (sc (o + 1), 1)] ∧ Keep [.x9] s s' ∧
       bytesAt s'.mem (pa s (sc o)) 2 = [BitVec.ofNat 8 a, BitVec.ofNat 8 b] := by
   rw [WP.block_append_iff]
-  refine WP.mono (setB_ok L (p := sc o) (v := a) (by simp only; omega_using [ho]) h1 (show Reg.x28 ∈ keptRegs by decide))
+  refine WP.mono (setB_ok L (p := sc o) (v := a) (by simp only; omega_using [ho]) h1 (show Reg.x26 ∈ keptRegs by decide))
     fun s₁ ⟨hP₁, k₁, m₁⟩ => WP.mono (setB_ok (L.post hP₁) (p := sc (o + 1)) (v := b) ho h2
-      (show Reg.x28 ∈ keptRegs by decide))
+      (show Reg.x26 ∈ keptRegs by decide))
       fun s₂ ⟨hP₂, k₂, m₂⟩ => ⟨PPostB.app hP₁ hP₂ (sc_bases _ (by simp)), (k₁.trans k₂).mono (by simp), ?_⟩
   have e : pa s₁ (sc (o + 1)) = pa s (sc o) + BitVec.ofNat 64 1 := by
-    rw [hP₁.pa (show Reg.x28 ∈ keptRegs by decide), pa, pa, BitVec.add_assoc, ← BitVec.ofNat_add]
+    rw [hP₁.pa (show Reg.x26 ∈ keptRegs by decide), pa, pa, BitVec.add_assoc, ← BitVec.ofNat_add]
   rw [m₂, m₁, e]
   exact bytesAt_two _ _ _ _
 
-/-- The AND of a sampler's result and the mask of its output, from the registers `x28`. -/
-theorem vtail_taint : ∀ j < 80, (taint.check (AArch64.Taint.ofRegs [.x28]) (.seq (.block and24) (mask (sc (oP j))))
-    (VG.Taint.hintOf taint (AArch64.Taint.ofRegs [.x28]) (.seq (.block and24) (mask (sc 0))))).isSome = true := by
+/-- The AND of a sampler's result and the mask of its output, from the registers `x26`. -/
+theorem vtail_taint : ∀ j < 80, (taint.check (AArch64.Taint.ofRegs [.x26]) (.seq (.block and24) (mask (sc (oP j))))
+    (VG.Taint.hintOf taint (AArch64.Taint.ofRegs [.x26]) (.seq (.block and24) (mask (sc 0))))).isSome = true := by
   decide +kernel
 
 section
@@ -486,8 +540,8 @@ theorem seed_vpiece : VPiece p S (VA p · e) (VA1 p e)
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := hF.scr
   have hq : e / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)
   have hr : e % p.ℓ < p.ℓ := Nat.mod_lt _ (by omega_using [hl])
-  refine ⟨fun σ s hp h => ?_, taintRel [.x28] (fun x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩ =>
-    (vc_two hF p₁ p₂ pub h₁.vz.vc h₂.vz.vc).x28) (setIJ_taint _ (by omega_using [hl, hr]) _ (by omega_using [hk, hq]))⟩
+  refine ⟨fun σ s hp h => ?_, taintRel [.x26] (fun x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩ =>
+    (vc_two hF p₁ p₂ pub h₁.vz.vc h₂.vz.vc).x26) (setIJ_taint _ (by omega_using [hl, hr]) _ (by omega_using [hk, hq]))⟩
   have L := h.vz.vc.lay hF hp
   refine WP.mono (vsetTwo_ok L (o := oSA + 32) (a := e % p.ℓ) (b := e / p.ℓ) (by decide) (by vlayd) (by vlayd))
     fun s' ⟨hP', k', hb⟩ => ⟨h.keep hF hp hP' (by vachk hF) (k'.get .x24), ?_⟩
@@ -516,8 +570,8 @@ theorem rej_vpiece : VPiece p S (VA1 p e) (VA2 p e) (rejNttAt P (sc oSS) (sc oSA
 omit hP in
 theorem tail_vpiece : VPiece p S (VA2 p e) (VA p · (e + 1)) (.seq (.block and24) (mask (aP e))) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := hF.scr
-  refine ⟨fun σ s hp h => ?_, taintRel [.x28] (fun x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩ =>
-    (vc_two hF p₁ p₂ pub h₁.1.vz.vc h₂.1.vz.vc).x28) (vtail_taint e (by omega_using [he, hkl]))⟩
+  refine ⟨fun σ s hp h => ?_, taintRel [.x26] (fun x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩ =>
+    (vc_two hF p₁ p₂ pub h₁.1.vz.vc h₂.1.vz.vc).x26) (vtail_taint e (by omega_using [he, hkl]))⟩
   have L := h.1.vz.vc.lay hF hp
   obtain ⟨hv, hred, hout⟩ := h
   have hr01 := Proof.MlDsa.KeyGen.outcome_01 hout
@@ -611,8 +665,8 @@ theorem ballCall_vpiece : VPiece p S (VA p · (p.k * p.ℓ)) (VB1 p)
 omit hP in
 theorem ballTail_vpiece : VPiece p S (VB1 p) (VB p) (.seq (.block and24) (mask (cP p))) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := hF.scr
-  refine ⟨fun σ s hp h => ?_, taintRel [.x28] (fun x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩ =>
-    (vc_two hF p₁ p₂ pub h₁.1.vz.vc h₂.1.vz.vc).x28) (vtail_taint _ (by omega_using [hkl, hl, hk]))⟩
+  refine ⟨fun σ s hp h => ?_, taintRel [.x26] (fun x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩ =>
+    (vc_two hF p₁ p₂ pub h₁.1.vz.vc h₂.1.vz.vc).x26) (vtail_taint _ (by omega_using [hkl, hl, hk]))⟩
   have L := h.1.vz.vc.lay hF hp
   obtain ⟨hv, hred, hout⟩ := h
   have hr01 := Proof.MlDsa.KeyGen.outcome_01 hout

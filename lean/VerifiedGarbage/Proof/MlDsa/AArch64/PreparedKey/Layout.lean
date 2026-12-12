@@ -14,7 +14,7 @@ open VG.Impl.MlDsa.AArch64.PreparedKey
 
 abbrev input (bytes : Nat) : List (Reg × Nat) := [(.x25, bytes)]
 abbrev output (bytes count : Nat) : List (Reg × Nat) :=
-  [(.x26, bytes + 1024 * count), (.x28, 1024)]
+  [(.x26, bytes + 1024 * count), (.x27, 1024)]
 
 theorem in25 (bytes count o len : Nat) :
     inB (input bytes ++ output bytes count) (.x25, o) len = decide (o + len ≤ bytes) := rfl
@@ -23,13 +23,13 @@ theorem in26 (bytes count o len : Nat) :
     inB (input bytes ++ output bytes count) (.x26, o) len = decide (o + len ≤ bytes + 1024 * count) := rfl
 
 theorem in28 (bytes count o len : Nat) :
-    inB (input bytes ++ output bytes count) (.x28, o) len = decide (o + len ≤ 1024) := rfl
+    inB (input bytes ++ output bytes count) (.x27, o) len = decide (o + len ≤ 1024) := rfl
 
 theorem out26 (bytes count o len : Nat) :
     inB (output bytes count) (.x26, o) len = decide (o + len ≤ bytes + 1024 * count) := rfl
 
 theorem out28 (bytes count o len : Nat) :
-    inB (output bytes count) (.x28, o) len = decide (o + len ≤ 1024) := rfl
+    inB (output bytes count) (.x27, o) len = decide (o + len ≤ 1024) := rfl
 
 theorem sep25_26 (bytes count o len o' len' : Nat) :
     sepB (input bytes) (output bytes count) (.x25, o) len (.x26, o') len' =
@@ -37,12 +37,12 @@ theorem sep25_26 (bytes count o len o' len' : Nat) :
   rw [sepB_ne (by decide) rfl, in25, in26]
 
 theorem sep26_28 (bytes count o len o' len' : Nat) :
-    sepB (input bytes) (output bytes count) (.x26, o) len (.x28, o') len' =
+    sepB (input bytes) (output bytes count) (.x26, o) len (.x27, o') len' =
       (decide (o + len ≤ bytes + 1024 * count) && decide (o' + len' ≤ 1024)) := by
   rw [sepB_ne (by decide) rfl, in26, in28]
 
 theorem sep25_28 (bytes count o len o' len' : Nat) :
-    sepB (input bytes) (output bytes count) (.x25, o) len (.x28, o') len' =
+    sepB (input bytes) (output bytes count) (.x25, o) len (.x27, o') len' =
       (decide (o + len ≤ bytes) && decide (o' + len' ≤ 1024)) := by
   rw [sepB_ne (by decide) rfl, in25, in28]
 
@@ -51,7 +51,7 @@ theorem public_checks {p : Params}
     rwChk (input p.pkLen) (output p.pkLen p.k)
       (.x25, 32 + 320 * i) 320 (.x26, p.pkLen + 1024 * i) 1024 = true ∧
     ipChk (input p.pkLen) (output p.pkLen p.k)
-      (.x26, p.pkLen + 1024 * i) (.x28, 0) = true := by
+      (.x26, p.pkLen + 1024 * i) (.x27, 0) = true := by
   have hk := (KeyGen.pfacts hp).k
   have hpk := (KeyGen.pfacts hp).pk
   constructor <;> simp only [rwChk, ipChk, sep25_26, sep26_28, in25, in26, in28, out26, out28,
@@ -76,7 +76,7 @@ theorem secret_checks {p : Params}
     rwChk (input p.skLen) (output p.skLen (p.ℓ + 2 * p.k))
       (.x25, src) len (.x26, p.skLen + 1024 * i) 1024 = true ∧
     ipChk (input p.skLen) (output p.skLen (p.ℓ + 2 * p.k))
-      (.x26, p.skLen + 1024 * i) (.x28, 0) = true ∧ BpOk a b len := by
+      (.x26, p.skLen + 1024 * i) (.x27, 0) = true ∧ BpOk a b len := by
   have hs44 : secretLen mlDsa44 = 96 := by decide
   have hs65 : secretLen mlDsa65 = 128 := by decide
   have hs87 : secretLen mlDsa87 = 96 := by decide
@@ -94,7 +94,7 @@ theorem secret_checks {p : Params}
 theorem public_keep_source {p : Params}
     (_hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {i : Nat} (hi : i < p.k) :
     keepB (input p.pkLen) (output p.pkLen p.k)
-      [((.x26, p.pkLen + 1024 * i), 1024), ((.x28, 0), 1024)]
+      [((.x26, p.pkLen + 1024 * i), 1024), ((.x27, 0), 1024)]
       (.x25, 0) p.pkLen = true := by
   simp only [keepB, List.all_cons, List.all_nil, Bool.and_true,
     sep25_26, sep25_28, in25, Bool.and_eq_true, decide_eq_true_eq]
@@ -103,7 +103,7 @@ theorem public_keep_source {p : Params}
 theorem public_keep_prefix {p : Params}
     (_hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {i : Nat} (hi : i < p.k) :
     keepB (input p.pkLen) (output p.pkLen p.k)
-      [((.x26, p.pkLen + 1024 * i), 1024), ((.x28, 0), 1024)]
+      [((.x26, p.pkLen + 1024 * i), 1024), ((.x27, 0), 1024)]
       (.x26, 0) p.pkLen = true := by
   simp only [keepB, List.all_cons, List.all_nil, Bool.and_true, sepB_same,
     sep26_28, in26, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]
@@ -113,7 +113,7 @@ theorem public_keep_prior {p : Params}
     (_hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {i j : Nat}
     (hi : i < p.k) (hj : j < i) :
     keepB (input p.pkLen) (output p.pkLen p.k)
-      [((.x26, p.pkLen + 1024 * i), 1024), ((.x28, 0), 1024)]
+      [((.x26, p.pkLen + 1024 * i), 1024), ((.x27, 0), 1024)]
       (.x26, p.pkLen + 1024 * j) 1024 = true := by
   simp only [keepB, List.all_cons, List.all_nil, Bool.and_true, sepB_same,
     sep26_28, in26, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]
@@ -121,7 +121,7 @@ theorem public_keep_prior {p : Params}
 
 theorem row_keep_source (bytes count : Nat) {i : Nat} (hi : i < count) :
     keepB (input bytes) (output bytes count)
-      [((.x26, bytes + 1024 * i), 1024), ((.x28, 0), 1024)]
+      [((.x26, bytes + 1024 * i), 1024), ((.x27, 0), 1024)]
       (.x25, 0) bytes = true := by
   simp only [keepB, List.all_cons, List.all_nil, Bool.and_true,
     sep25_26, sep25_28, in25, Bool.and_eq_true, decide_eq_true_eq]
@@ -129,7 +129,7 @@ theorem row_keep_source (bytes count : Nat) {i : Nat} (hi : i < count) :
 
 theorem row_keep_prefix (bytes count : Nat) {i : Nat} (hi : i < count) :
     keepB (input bytes) (output bytes count)
-      [((.x26, bytes + 1024 * i), 1024), ((.x28, 0), 1024)]
+      [((.x26, bytes + 1024 * i), 1024), ((.x27, 0), 1024)]
       (.x26, 0) bytes = true := by
   simp only [keepB, List.all_cons, List.all_nil, Bool.and_true, sepB_same,
     sep26_28, in26, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]
@@ -138,7 +138,7 @@ theorem row_keep_prefix (bytes count : Nat) {i : Nat} (hi : i < count) :
 theorem row_keep_prior (bytes count : Nat) {i j : Nat}
     (hi : i < count) (hj : j < i) :
     keepB (input bytes) (output bytes count)
-      [((.x26, bytes + 1024 * i), 1024), ((.x28, 0), 1024)]
+      [((.x26, bytes + 1024 * i), 1024), ((.x27, 0), 1024)]
       (.x26, bytes + 1024 * j) 1024 = true := by
   simp only [keepB, List.all_cons, List.all_nil, Bool.and_true, sepB_same,
     sep26_28, in26, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]

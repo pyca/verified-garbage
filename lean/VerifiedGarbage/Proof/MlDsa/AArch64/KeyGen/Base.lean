@@ -19,7 +19,7 @@ namespace VG.Proof.MlDsa.AArch64.KeyGen
 open VG VG.AArch64
 
 /-- The registers the functions keep the addresses of their buffers in. -/
-abbrev bases : List Reg := [.x25, .x26, .x27, .x28]
+abbrev bases : List Reg := [.x25, .x26, .x27]
 
 theorem bases_kept : ∀ r ∈ bases, r ∈ keptRegs := by decide
 

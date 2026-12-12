@@ -940,7 +940,7 @@ theorem hashCall_tr {p : Params} {S : Nat} {n : String} {c : Prog isa} {k : Cont
 theorem hashRegions_eq {p : Params} {x y : State} (e : SameB x y) :
     hashReads p x=hashReads p y ∧ hashWrites p x=hashWrites p y := by
   simp only [hashReads,hashWrites]
-  rw [e.pa (p:=(.x26,0)) (by decide),e.pa (p:=sc oW1) (by decide),
+  rw [e.pa (p:=(.x27,0)) (by decide),e.pa (p:=sc oW1) (by decide),
     e.pa (p:=sc oMS) (by decide),e.pa (p:=sc oCT) (by decide),
     e.pa (p:=t1P) (by decide),e.pa (p:=t4P) (by decide)]
   exact ⟨rfl,rfl⟩
@@ -963,13 +963,13 @@ theorem hashReady_tr {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87)
     (hash_cov hp Lx).1,(hash_cov hp Lx).2,?_,?_⟩
   · rw [hr,hw]; exact hash_pre hp Ly hy
   · sig_pub [commitTailContract,commitTailSig,AArch64.abi,AArch64.argRegs]
-    rw [hx.ptr (r:=.x0) (p:=(.x26,0)) (by simp [hashArgs]),
+    rw [hx.ptr (r:=.x0) (p:=(.x27,0)) (by simp [hashArgs]),
       hx.ptr (r:=.x1) (p:=sc oW1) (by simp [hashArgs]),
       hx.ptr (r:=.x2) (p:=sc oCT) (by simp [hashArgs]),
       hx.ptr (r:=.x3) (p:=t1P) (by simp [hashArgs]),
       hx.ptr (r:=.x4) (p:=sc oMS) (by simp [hashArgs]),
       hx.ptr (r:=.x6) (p:=t4P) (by simp [hashArgs]),hx.imm (r:=.x7) (v:=Impl.MlDsa.AArch64.Sign.CommitTail.permutations (p.k*w1Len p)) (by simp [hashArgs]),
-      hy.ptr (r:=.x0) (p:=(.x26,0)) (by simp [hashArgs]),
+      hy.ptr (r:=.x0) (p:=(.x27,0)) (by simp [hashArgs]),
       hy.ptr (r:=.x1) (p:=sc oW1) (by simp [hashArgs]),
       hy.ptr (r:=.x2) (p:=sc oCT) (by simp [hashArgs]),
       hy.ptr (r:=.x3) (p:=t1P) (by simp [hashArgs]),
@@ -999,7 +999,7 @@ open VG.Impl.MlDsa.AArch64.Call (sc)
 address contributes to this straight-line block's trace. -/
 theorem hashSetup_tr {p : Params} {S : Nat} {P : State→State→Prop}
     (hP : ∀x y,P x y→LRel S (sgR p) (sgW p) x y) :
-    RelCT isa P (.block [.ldr .x .x9 .x28 oKAP,.addImm .x .x9 .x9 (2*p.ℓ-1)])
+    RelCT isa P (.block [.ldr .x .x9 .x26 oKAP,.addImm .x .x9 .x9 (2*p.ℓ-1)])
       fun _ _=>True :=
   lrel_tr (hc:=.block []) hP rfl
 

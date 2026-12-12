@@ -38,7 +38,7 @@ theorem call_tr {Φ : Lay → Mem → State → Prop} {as : List (Reg × Arg)} (
       Covers (rd L++wr L) (L.rd++L.wr) ∧ Covers (wr L) L.wr) :
     RelCT isa (Two I Φ) (callA n c as) fun _ _ => True := by
   refine RelCT.seq (RelCT.postDep (Q := fun a1 b1 => ∃ a b, Two I Φ a b ∧ MovedS as a a1 ∧ MovedS as b b1)
-    (block_x28_tr (setArgs_xOnly hok) fun _ _ h => h.x28)
+    (block_x26_tr (setArgs_xOnly hok) fun _ _ h => h.x26)
     (fun x y ⟨L, _, _, _, _, _, _, hL, _, c₁, c₂, _, _⟩ =>
       ⟨WP.mono_syms (setArgs_ok as hok x (c₁.xOk hL)) (fun _ h hy=>⟨h,hy⟩),
         WP.mono_syms (setArgs_ok as hok y (c₂.xOk hL)) (fun _ h hy=>⟨h,hy⟩)⟩)

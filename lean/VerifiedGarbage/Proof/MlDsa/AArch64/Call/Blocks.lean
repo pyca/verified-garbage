@@ -114,20 +114,20 @@ structure IdxInv (S : Nat) (σ : State) (v : BitVec 64) (j : Nat) (s : State) : 
 
 theorem idxStep_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {σ : State} (L : Lay S rbs wbs σ)
     (hc : idxChk rbs wbs = true) {v : BitVec 64} {j : Nat} (hj : j < 3) {s : State} (h : IdxInv S σ v j s) :
-    WP isa (.block [.strb .x9 .x28 (oIdx j), .lsr .x .x9 .x9 8, .strb .x9 .x28 (oIdx j + 1), .lsr .x .x9 .x9 8]) s
+    WP isa (.block [.strb .x9 .x26 (oIdx j), .lsr .x .x9 .x9 8, .strb .x9 .x26 (oIdx j + 1), .lsr .x .x9 .x9 8]) s
       (IdxInv S σ v (j + 1)) := by
   simp only [idxChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
   obtain ⟨⟨w1, w2⟩, hk⟩ := hc j hj
   have P0 : PPostB S σ s idxWs := postB_of_keep h.keep (by decide) h.frame
   have Ls := L.post P0
   have ho : oIdx j + 1 < 4096 := by unfold oIdx; omega_using [hj]
-  have x28 : s.gpr .x28 = σ.gpr .x28 := h.keep.get .x28
-  have ep (o : Nat) : pa s (sc o) = pa σ (sc o) := by rw [pa, pa, x28]
+  have x26 : s.gpr .x26 = σ.gpr .x26 := h.keep.get .x26
+  have ep (o : Nat) : pa s (sc o) = pa σ (sc o) := by rw [pa, pa, x26]
   have ea : pa s (sc (oIdx j + 1)) = pa s (sc (oIdx j)) + BitVec.ofNat 64 1 := by
     rw [pa, pa, BitVec.add_assoc, ← BitVec.ofNat_add]
   refine wp_strb (a := pa s (sc (oIdx j))) (by omega_using [ho]) rfl (Ls.inW w1) fun s₁ h₁ =>
     wp_lsr (by decide) fun s₂ h₂ e₂ =>
-    wp_strb (a := pa s (sc (oIdx j + 1))) ho (by rw [h₂.get .x28, h₁.gpr]) (by rw [h₂.wr, h₁.wr]; exact Ls.inW w2)
+    wp_strb (a := pa s (sc (oIdx j + 1))) ho (by rw [h₂.get .x26, h₁.gpr]) (by rw [h₂.wr, h₁.wr]; exact Ls.inW w2)
     fun s₃ h₃ => wp_lsr (by decide) fun s₄ h₄ e₄ => wp_nil ?_
   have hm : s₄.mem = (s.mem.writeW (pa s (sc (oIdx j))) ((v >>> (16 * j)).setWidth 8)).writeW
       (pa s (sc (oIdx j)) + BitVec.ofNat 64 1) ((v >>> (16 * j + 8)).setWidth 8) := by
@@ -148,7 +148,7 @@ theorem idxStep_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {σ : State} (L : Lay
   · rw [e₄, h₃.gpr, e₂, h₁.gpr, h.x9, ← BitVec.shiftRight_add, ← BitVec.shiftRight_add]; rfl
   · by_cases e : i = j
     · subst e
-      rw [P.pa (by change Reg.x28 ∈ keptRegs; decide), hm, bytesAt_pair]; rfl
+      rw [P.pa (by change Reg.x26 ∈ keptRegs; decide), hm, bytesAt_pair]; rfl
     · rw [Ls.keepBytes P (hk i (by omega_using [hi, e]))]
       exact h.done i (by omega_using [hi, e])
 
@@ -171,7 +171,7 @@ theorem setIdx3_ok {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay 
     fun t ⟨h, _⟩ => ?_
   have P : PPostB S s t idxWs := postB_of_keep h.keep (by decide) h.frame
   exact ⟨P, h.keep, fun j hj => by
-    rw [← P.pa (by change Reg.x28 ∈ keptRegs; decide)]; exact h.done j hj⟩
+    rw [← P.pa (by change Reg.x26 ∈ keptRegs; decide)]; exact h.done j hj⟩
 
 theorem idxBytes_ok : ∀ l ∈ [4, 5, 7], ∀ e < 56, ∀ j < 3,
     idxPair (BitVec.ofNat 64 (idxBytes l e)) j = [BitVec.ofNat 8 ((e + j) % l), BitVec.ofNat 8 ((e + j) / l)] := by

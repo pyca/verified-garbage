@@ -965,12 +965,12 @@ theorem zeroMessage_ok : WP isa (.block (zeroMessage o)) s fun t =>
     (fun k t hk ⟨hv,ht,hm,hz⟩ => ?_) 42 (Nat.le_refl _) a
     ⟨ha.v,ha.keep,by rw [ha.mem]; exact Frame.refl _ _,fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun t ⟨_,ht,hm,hz⟩ => ?_
   · refine wp_strq (a:=pa s (sc o)+BitVec.ofNat 64 (16*k)) ⟨by omega_using [ho],by omega_using [ho,hk]⟩
-      (by rw [ht.gpr .x28 (by simp),pa_sc]) (by rw [ht.wr]; exact hin (by omega_using [hk])) fun u hu => wp_nil ?_
+      (by rw [ht.gpr .x26 (by simp),pa_sc]) (by rw [ht.wr]; exact hin (by omega_using [hk])) fun u hu => wp_nil ?_
     refine ⟨by rw [hu.v,hv],(ht.trans hu.keep).mono (by simp),?_,?_⟩
     · rw [hu.mem]; exact hf (by omega_using [hk]) hm
     · rw [hu.mem,hv,Nat.mul_succ]; exact hz.write (by omega_using [hk])
   · refine wp_movz fun b hb e9 => wp_strx (a:=pa s (sc o)+BitVec.ofNat 64 672) ⟨by omega_using [ho],by omega_using [ho]⟩
-      (by rw [hb.get .x28,ht.gpr .x28 (by simp),pa_sc]) (by rw [hb.wr,ht.wr]; exact hin (by decide)) fun u hu => wp_nil ?_
+      (by rw [hb.get .x26,ht.gpr .x26 (by simp),pa_sc]) (by rw [hb.wr,ht.wr]; exact hin (by decide)) fun u hu => wp_nil ?_
     have k := ((ht.trans hb.keep).trans hu.keep).mono (rs':=[.x9]) (by simp)
     refine ⟨postB_of_keep k (by decide) ?_,?_,k⟩
     · rw [hu.mem,hb.mem]; exact hf (k:=8) (by decide) hm
@@ -986,9 +986,9 @@ theorem padSeed_ok : WP isa (.block (padSeed o)) s fun u => PPostB S s u [(sc o,
     hf.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ hd (by omega_using [hd]))
   unfold padSeed
   refine wp_movz fun c hc e => wp_strb (a:=pa s (sc o)+BitVec.ofNat 64 66) (by omega_using [ho])
-    (by rw [hc.get .x28,pa_sc]) (by rw [hc.wr]; exact hin (by decide)) fun d hd => ?_
+    (by rw [hc.get .x26,pa_sc]) (by rw [hc.wr]; exact hin (by decide)) fun d hd => ?_
   refine wp_movz fun c' hc' e' => wp_strb (a:=pa s (sc o)+BitVec.ofNat 64 135) (by omega_using [ho])
-    (by rw [hc'.get .x28,hd.gpr,hc.get .x28,pa_sc]) (by rw [hc'.wr,hd.wr,hc.wr]; exact hin (by decide)) fun u hu => wp_nil ?_
+    (by rw [hc'.get .x26,hd.gpr,hc.get .x26,pa_sc]) (by rw [hc'.wr,hd.wr,hc.wr]; exact hin (by decide)) fun u hu => wp_nil ?_
   have hm : u.mem=(s.mem.writeW (pa s (sc o)+BitVec.ofNat 64 66) (0x1f : Byte)).writeW
       (pa s (sc o)+BitVec.ofNat 64 135) (0x80 : Byte) := by
     rw [hu.mem,e',hc'.mem,hd.mem,e,hc.mem]; rfl
@@ -997,7 +997,7 @@ theorem padSeed_ok : WP isa (.block (padSeed o)) s fun u => PPostB S s u [(sc o,
   rw [hm]; exact hf (by decide) (hf (by decide) (Frame.refl _ _))
 end
 
-/-! ## Calls, with everything at offsets from `x28` -/
+/-! ## Calls, with everything at offsets from `x26` -/
 
 section
 open VG.Impl.MlDsa.AArch64.Call (Ptr Arg sc)
@@ -1018,7 +1018,7 @@ abbrev callOuts (s : State) (o w : Nat) : List Region := [⟨pa s (sc o),2040⟩
 variable {a b o w n : Nat}
 
 theorem callArgs_ok : ∀x∈callArgs a b o w n,x.2.Ok ∧ x.1∈argRegs := by
-  have h (o : Nat) : (Arg.ptr (sc o)).Ok := by show Reg.x28∉argRegs; decide
+  have h (o : Nat) : (Arg.ptr (sc o)).Ok := by show Reg.x26∉argRegs; decide
   simp only [callArgs,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
   exact ⟨⟨h _,by decide⟩,⟨h _,by decide⟩,⟨h _,by decide⟩,⟨h _,by decide⟩,trivial,by decide⟩
 
@@ -1095,7 +1095,7 @@ theorem call_ok (sha3 : Bool) (h1n : 1≤n) (hn : n≤5) :
 
 omit L in
 theorem call_tr (sha3 : Bool) (h1n : 1≤n) (hn : n≤5) {Q : State → State → Prop}
-    (hQ : ∀x y,Q x y → Lay S rbs wbs x ∧ Lay S rbs wbs y ∧ x.gpr .x28=y.gpr .x28 ∧ x.sp=y.sp) :
+    (hQ : ∀x y,Q x y → Lay S rbs wbs x ∧ Lay S rbs wbs y ∧ x.gpr .x26=y.gpr .x26 ∧ x.sp=y.sp) :
     RelCT isa Q (Impl.MlDsa.AArch64.Call.callAt (name sha3) (code sha3) (callArgs a b o w n)) fun _ _ => True := by
   refine callAt_tr (callee S sha3) callArgs_ok (by simp [callArgs]) fun x y x1 y1 q h1 h2 => ?_
   obtain ⟨Lx,Ly,e28,esp⟩ := hQ x y q

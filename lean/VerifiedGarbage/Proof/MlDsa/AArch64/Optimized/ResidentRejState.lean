@@ -49,8 +49,9 @@ structure EnvAt (κ : BitVec 64) (v : Nat) (σ s : State) : Prop where
  x19 : s.gpr .x19=scr σ
  x20 : s.gpr .x20=κ
  x21 : s.gpr .x21=aP σ
+ x28 : s.gpr .x28=σ.gpr .x28
  x30 : s.gpr .x30=σ.gpr .x30
- savedG : ∀i<10,s.mem.readW (at' σ (oSave+8*i)) 64=σ.gpr saved[i]!
+ savedG : ∀i<9,s.mem.readW (at' σ (oSave+8*i)) 64=σ.gpr saved[i]!
  savedV : ∀i<8,s.mem.readW (at' σ (oSave+80+8*i)) 64=
    vdword (σ.v (Impl.Sha3.AArch64.Sha3.Vector.vreg (8+i))) 0
  frame : Frame [aR v σ,scrR σ] σ.mem s.mem
@@ -77,10 +78,10 @@ theorem EnvAt.frameStep {κ : BitVec 64} {v : Nat} {σ s t : State} (he : EnvAt 
     (hsub : ∀r∈rs,∃R∈[aR v σ,scrR σ],Region.Sub r R)
     (hsave : ∀r∈rs,(saveR σ).Disjoint r)
     (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hsp : t.sp=s.sp)
-    (hg : ∀r∈[Reg.x19,.x20,.x21,.x30],t.gpr r=s.gpr r) : EnvAt κ v σ t := by
+    (hg : ∀r∈[Reg.x19,.x20,.x21,.x28,.x30],t.gpr r=s.gpr r) : EnvAt κ v σ t := by
   refine ⟨hr.trans he.rd,hw.trans he.wr,hsp.trans he.sp,
     (hg .x19 (by simp)).trans he.x19,(hg .x20 (by simp)).trans he.x20,
-    (hg .x21 (by simp)).trans he.x21,(hg .x30 (by simp)).trans he.x30,
+    (hg .x21 (by simp)).trans he.x21,(hg .x28 (by simp)).trans he.x28,(hg .x30 (by simp)).trans he.x30,
     ?_,?_,he.frame.trans (hf.sub hsub)⟩
   · intro i hi
     rw [hf.readW (Offset.contains (scr σ) (d := oSave+8*i) (e := oSave) (n := 8) (k := 144)
@@ -94,7 +95,7 @@ theorem EnvAt.frameStep {κ : BitVec 64} {v : Nat} {σ s t : State} (he : EnvAt 
 theorem EnvAt.lowStep {κ : BitVec 64} {v : Nat} {σ s t : State} (he : EnvAt κ v σ s) {rs : List Region}
     (hf : Frame rs s.mem t.mem) (hsub : ∀r∈rs,Region.Sub r (lowR σ))
     (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hsp : t.sp=s.sp)
-    (hg : ∀r∈[Reg.x19,.x20,.x21,.x30],t.gpr r=s.gpr r) : EnvAt κ v σ t :=
+    (hg : ∀r∈[Reg.x19,.x20,.x21,.x28,.x30],t.gpr r=s.gpr r) : EnvAt κ v σ t :=
   he.frameStep hf (fun r hm => ⟨scrR σ,by simp,fun x hx =>
     (Region.sub_prefix (by decide : oSave≤8192)) x (hsub r hm x hx)⟩)
     (fun r hm => (VG.Proof.MlDsa.AArch64.Sample.Rej4.low_save σ).sub_right (hsub r hm))

@@ -248,12 +248,12 @@ theorem conversionStep_tr {p : Params} {S r : Nat} {lo hi : Int} {E : State → 
       fun _ hf => HFam.keep h.z.rooted.1.lay hpost (hc r hr).2 hf
     exact ⟨⟨κ,⟨hz,(h.z.rooted.1.lay.keepBytes hpost (hc r hr).1).trans h.ct,
       keepHints _ h.hints⟩,hpass⟩,fun _ hf => keepHints _ hf⟩
-  · apply Response.canonicalizeAt_tr (S := S) (ptr_ok (by change Reg.x28∈keptRegs; decide))
+  · apply Response.canonicalizeAt_tr (S := S) (ptr_ok (by change Reg.x26∈keptRegs; decide))
     intro x y hxy
     have L := hxy.1.lrel (fun _ _ ⟨_,h,_⟩ => h.z.rooted.1)
     obtain ⟨_,_,_,_,_,_,⟨_,hx,_⟩,⟨_,hy,_⟩⟩ := hxy.1
     exact ⟨conversionReady hp hr hl hh hx,conversionReady hp hr hl hh hy,
-      L.pa (by change Reg.x28∈bases; decide),L.sp⟩
+      L.pa (by change Reg.x26∈bases; decide),L.sp⟩
   · intro σ₁ σ₂ x y x' y' p₁ p₂ hpub he _ _ hHints j₁ j₂ g₁ g₂ _
     obtain ⟨f,hx,hy⟩ := hHints
     exact ⟨⟨σ₁,σ₂,p₁,p₂,hpub,he,j₁,j₂⟩,f,g₁ f hx,g₂ f hy⟩

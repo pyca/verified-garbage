@@ -24,10 +24,10 @@ theorem transform_ok {S : Nat} (hS : S < 2 ^ 64)
       (inPlaceContract AArch64.abi ntt S))
     {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s)
     {offset : Nat}
-    (hc : ipChk rbs wbs (.x26, offset) (.x28, 0) = true)
+    (hc : ipChk rbs wbs (.x26, offset) (.x27, 0) = true)
     {f : Poly} (hf : PolyIs s.mem (pa s (.x26, offset)) f) :
     WP isa (transform offset) s fun t =>
-      PPostB S s t [((.x26, offset), 1024), ((.x28, 0), 1024)] ∧
+      PPostB S s t [((.x26, offset), 1024), ((.x27, 0), 1024)] ∧
       t.gpr .x24 = s.gpr .x24 ∧
       PolyIs t.mem (pa s (.x26, offset)) (ntt f) := by
   refine WP.mono (ipAt_ok hS C L hc hf.1) fun t ⟨ht, h24, hp⟩ => ?_
@@ -41,14 +41,14 @@ theorem unpackTransform_ok {S : Nat} (hS : S < 2 ^ 64)
     {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s)
     {src offset len a b : Nat}
     (hc : rwChk rbs wbs (.x25, src) len (.x26, offset) 1024 = true)
-    (hi : ipChk rbs wbs (.x26, offset) (.x28, 0) = true)
+    (hi : ipChk rbs wbs (.x26, offset) (.x27, 0) = true)
     (hb : BpOk a b len) :
     WP isa (.seq
       (callAt "vg_mldsa_bit_unpack" Impl.MlDsa.AArch64.Pack.bitUnpack
         [(.x0, .ptr (.x25, src)), (.x1, .imm len), (.x2, .imm a),
           (.x3, .imm b), (.x4, .ptr (.x26, offset))])
       (transform offset)) s fun t =>
-      PPostB S s t [((.x26, offset), 1024), ((.x28, 0), 1024)] ∧
+      PPostB S s t [((.x26, offset), 1024), ((.x27, 0), 1024)] ∧
       t.gpr .x24 = s.gpr .x24 ∧
       PolyIs t.mem (pa s (.x26, offset))
         (ntt (toRq (bitUnpack (bytesAt s.mem (pa s (.x25, src)) len) a b))) := by
@@ -61,7 +61,7 @@ theorem unpackTransform_ok {S : Nat} (hS : S < 2 ^ 64)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
       rcases hw with rfl | rfl
       · exact show Reg.x26 ∈ keptRegs by decide
-      · exact show Reg.x28 ∈ keptRegs by decide)
+      · exact show Reg.x27 ∈ keptRegs by decide)
     (by simp) (by simp), ht24.trans h24, ?_⟩
   rwa [hu.pa (p := (.x26, offset)) (show Reg.x26 ∈ keptRegs by decide)] at htp
 
@@ -69,9 +69,9 @@ theorem publicPoly_ok {rbs wbs : List (Reg × Nat)} {s : State}
     (L : Lay 16 rbs wbs s) {p : Params} {i : Nat}
     (hc : rwChk rbs wbs (.x25, 32 + 320 * i) 320
       (.x26, p.pkLen + 1024 * i) 1024 = true)
-    (hi : ipChk rbs wbs (.x26, p.pkLen + 1024 * i) (.x28, 0) = true) :
+    (hi : ipChk rbs wbs (.x26, p.pkLen + 1024 * i) (.x27, 0) = true) :
     WP isa (publicPoly p i) s fun t =>
-      PPostB 16 s t [((.x26, p.pkLen + 1024 * i), 1024), ((.x28, 0), 1024)] ∧
+      PPostB 16 s t [((.x26, p.pkLen + 1024 * i), 1024), ((.x27, 0), 1024)] ∧
       t.gpr .x24 = s.gpr .x24 ∧
       PolyIs t.mem (pa s (.x26, p.pkLen + 1024 * i))
         (ntt ((simpleBitUnpack (bytesAt s.mem (pa s (.x25, 32 + 320 * i)) 320)
@@ -87,7 +87,7 @@ theorem publicPoly_ok {rbs wbs : List (Reg × Nat)} {s : State}
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
       rcases hw with rfl | rfl
       · exact show Reg.x26 ∈ keptRegs by decide
-      · exact show Reg.x28 ∈ keptRegs by decide)
+      · exact show Reg.x27 ∈ keptRegs by decide)
     (by simp) (by simp), ht24.trans h24, ?_⟩
   rwa [hu.pa (p := (.x26, p.pkLen + 1024 * i)) (show Reg.x26 ∈ keptRegs by decide)] at htp
 

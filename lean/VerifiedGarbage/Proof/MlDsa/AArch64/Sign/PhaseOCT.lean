@@ -100,8 +100,8 @@ structure FS (p : Params) (D : Nat) (σ s : State) : Prop where
 
 /-- What the function needs of the layout, besides its pieces. -/
 def fChk (p : Params) : Bool :=
-  (List.range 7).all (fun k => inB (sgB p) (sc (oSV + 8 * k)) 8) &&
-    decide (scrLen p < 2 ^ 32 ∧ p.skLen < 2 ^ 32 ∧ p.sigLen < 2 ^ 32 ∧ oSV + 56 ≤ scrLen p)
+  (List.range 6).all (fun k => inB (sgB p) (sc (oSV + 8 * k)) 8) &&
+    decide (scrLen p < 2 ^ 32 ∧ p.skLen < 2 ^ 32 ∧ p.sigLen < 2 ^ 32 ∧ oSV + 344 ≤ scrLen p)
 
 theorem fChk_ok {p : Params} (h : Ok3 p) : fChk p = true := by
   rcases h with rfl | rfl | rfl <;> decide +kernel
@@ -136,27 +136,45 @@ theorem entry_bytes {σ s : State} {r : Reg} {len : Nat} {R : Region} (hf : Fram
 
 theorem entry_st {D : Nat} {p : Params} (h3 : Ok3 p) {σ s : State}
     (hpre : (signK p D).pre σ) (ht : Top σ s)
-    (hf : Frame [⟨σ.gpr .x4 + BitVec.ofNat 64 oSV, 56⟩] σ.mem s.mem) : St p D σ s := by
+    (hf : Frame [⟨σ.gpr .x4 + BitVec.ofNat 64 oSV, 344⟩] σ.mem s.mem)
+    (hr : bytesAt s.mem (σ.gpr .x4 + BitVec.ofNat 64 oRND) 32 = bytesAt σ.mem (σ.gpr .x2) 32) : St p D σ s := by
   have hc := fChk_ok h3
   simp only [fChk, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨-, h1, h2, h3', h4⟩ := hc
-  have hsub : Region.Sub ⟨σ.gpr .x4 + BitVec.ofNat 64 oSV, 56⟩ ⟨σ.gpr .x4, scrLen p⟩ := Offset.sub_base _ h4
+  have hsub : Region.Sub ⟨σ.gpr .x4 + BitVec.ofNat 64 oSV, 344⟩ ⟨σ.gpr .x4, scrLen p⟩ := Offset.sub_base _ h4
   have hpre' := hpre
-  obtain ⟨_, _, _, d2, _, d4, _, d6, _, _, _, _, _, _, _, _, _, _, _, _⟩ := hpre'
+  obtain ⟨_, _, _, d2, _, d4, _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := hpre'
   exact ⟨ht, sgLay hpre ⟨h1, h2, h3'⟩ ht,
     entry_bytes hf (d2.sub_right hsub) (by omega_using [h2]) (ht.regs (.x25, .x0) (by decide)),
-    entry_bytes hf (d4.sub_right hsub) (by omega_using []) (ht.regs (.x26, .x1) (by decide)),
-    entry_bytes hf (d6.sub_right hsub) (by omega_using []) (ht.regs (.x27, .x2) (by decide))⟩
+    entry_bytes hf (d4.sub_right hsub) (by omega_using []) (ht.regs (.x27, .x1) (by decide)),
+    by rw [pa, ht.regs (.x26, .x4) (by decide)]; exact hr⟩
 
 /-- The prologue saves the registers in `scratch`. -/
 theorem pro_in {D : Nat} {p : Params} (h3 : Ok3 p) {σ : State} (hpre : (signK p D).pre σ) :
-    ∀ k < 7, InRegions σ.wr (σ.gpr .x4 + BitVec.ofNat 64 (oSV + 8 * k)) 8 := by
+    ∀ k < 6, InRegions σ.wr (σ.gpr .x4 + BitVec.ofNat 64 (oSV + 8 * k)) 8 := by
   have hc := fChk_ok h3
   simp only [fChk, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨-, -, -, -, hsz⟩ := hc
   intro k hk
   exact ⟨⟨σ.gpr .x4, scrLen p⟩, by rw [hpre.2.1]; simp,
     Offset.contains_base _ (by omega_using [hsz, hk]) (by simp only [oSV]; omega_using [hk])⟩
+
+/-- The prologue copies `rnd` to `RND`, apart from it and in `scratch`. -/
+theorem rnd_in {D : Nat} {p : Params} (h3 : Ok3 p) {σ : State} (hpre : (signK p D).pre σ) :
+    Covers [⟨σ.gpr .x2 + BitVec.ofNat 64 0, 32⟩] (σ.rd ++ σ.wr) ∧
+    Covers [⟨σ.gpr .x4 + BitVec.ofNat 64 oRND, 32⟩] σ.wr ∧
+    Region.Disjoint ⟨σ.gpr .x2 + BitVec.ofNat 64 0, 32⟩ ⟨σ.gpr .x4 + BitVec.ofNat 64 oRND, 32⟩ := by
+  have hc := fChk_ok h3
+  simp only [fChk, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨-, -, -, -, hsz⟩ := hc
+  obtain ⟨hrd, hwr, _, _, _, _, _, d6, _⟩ := hpre
+  have hsub : Region.Sub ⟨σ.gpr .x4 + BitVec.ofNat 64 oRND, 32⟩ ⟨σ.gpr .x4, scrLen p⟩ :=
+    Offset.sub_base _ (by simp only [oRND, oSV] at hsz ⊢; omega_using [hsz])
+  refine ⟨Covers.of_mem fun r hr => ?_, Covers.of_sub fun r hr => ⟨⟨σ.gpr .x4, scrLen p⟩, by rw [hwr]; simp, oRND,
+    by rw [List.mem_singleton.mp hr], by rw [List.mem_singleton.mp hr]; simp only [oRND, oSV] at hsz ⊢; omega_using [hsz]⟩,
+    by rw [BitVec.add_zero]; exact d6.sub_right hsub⟩
+  rw [List.mem_singleton.mp hr, BitVec.add_zero]
+  exact List.mem_append_left _ (hrd (by simp))
 
 end VG.Proof.MlDsa.AArch64.Sign
 

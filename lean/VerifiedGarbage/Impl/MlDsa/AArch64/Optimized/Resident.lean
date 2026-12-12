@@ -38,16 +38,16 @@ def squeeze (words : Nat) (a b : Reg) : List Instr :=
     if words%2=1 then squeezeLast a b (words-1) else []
 
 /-- Keep both states in registers for all blocks. The public loop counter is
-x28; output pointers must be distinct from x6, x7, x15, x16, x17 and x28. The table
+x26; output pointers must be distinct from x6, x7, x15, x16, x17 and x26. The table
 of the round constants is stored first, at `base + 2 oRc`, and `x15` points at it. -/
 def streamWith (core : Prog isa) (words blocks : Nat) (a b base : Reg) : Prog isa :=
   if blocks=0 then .block [] else
-  .seq (.block ([.movz .x .x28 (BitVec.ofNat 16 blocks) 0, .addImm .x .x15 base oRc,
+  .seq (.block ([.movz .x .x26 (BitVec.ofNat 16 blocks) 0, .addImm .x .x15 base oRc,
       .addImm .x .x15 .x15 oRc] ++
       VG.Impl.Sha3.AArch64.Sha3.Vector.rcStore .x15 0)) <|
     .loop (.seq core (.block (squeeze words a b ++
       ([.addImm .x a a (8*words), .addImm .x b b (8*words),
-       .subImm .x .x28 .x28 1] : List Instr)))) (.nonzero .x .x28)
+       .subImm .x .x26 .x26 1] : List Instr)))) (.nonzero .x .x26)
 
 /-- Load and store the packed states once around five SHAKE256 blocks. -/
 def maskPairWith (core : Prog isa) (p a b base : Reg) : Prog isa :=

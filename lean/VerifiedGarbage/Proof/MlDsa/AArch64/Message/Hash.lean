@@ -74,20 +74,20 @@ theorem Ctx.kept {t t' : State} (hc : Ctx L g vv m₀ t) (hL : L.Ok) {rs : List 
 theorem zeroSt_ok (hL : L.Ok) {t : State} (hc : Ctx L g vv m₀ t) :
     WP isa (.block zeroSt) t fun t' => Ctx L g vv m₀ t' ∧ Frame [⟨L.ST, 200⟩] t.mem t'.mem ∧
       stateAt t'.mem L.ST = Spec.Sha3.zero := by
-  have hS : HSetup .x28 0 200 136 t := by
+  have hS : HSetup .x26 0 200 136 t := by
     refine ⟨⟨by decide, by decide⟩, by decide, by decide, by decide, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [hc.x28, x0]; exact st_ks
+    · rw [hc.x26, x0]; exact st_ks
     · rw [hc.sp]; exact hL.nSP
-    · simp only [Proof.MlKem.AArch64.stk, hc.sp, hc.x28, x0]; exact k_st hL
-    · simp only [Proof.MlKem.AArch64.stk, hc.sp, hc.x28]; exact k_ks hL
-    · rw [hc.x28, hc.wr, x0]
+    · simp only [Proof.MlKem.AArch64.stk, hc.sp, hc.x26, x0]; exact k_st hL
+    · simp only [Proof.MlKem.AArch64.stk, hc.sp, hc.x26]; exact k_ks hL
+    · rw [hc.x26, hc.wr, x0]
       exact covers_of_within fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
         · have := cov_xw hL (e := 0) (k := 200) (by omega_using []); rwa [x0] at this
         · exact cov_xw hL (e := 200) (by omega_using [])
   refine WP.mono (zeroState_ok hS ⟨rfl, rfl, rfl, fun _ _ _ => rfl⟩) fun t' ⟨hk, hz⟩ => ?_
-  simp only [Proof.MlKem.AArch64.STr, hc.x28, x0] at hk hz
+  simp only [Proof.MlKem.AArch64.STr, hc.x26, x0] at hk hz
   exact ⟨hc.kept hL hk (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact .inl w_st),
     hk.frame, hz⟩
 
@@ -116,7 +116,7 @@ theorem kabs_ok (v : Proof.Sha3.AArch64.Permutation) (hL : L.Ok) {t : State} (hc
   have e3 := hA (.x3, src) (by simp)
   have e4 := hA (.x4, len) (by simp)
   have e5 := hA (.x5, .off oKS) (by simp)
-  simp only [Arg.val, hc.x28, oST, oKS, x0] at e0 e1 e5
+  simp only [Arg.val, hc.x26, oST, oKS, x0] at e0 e1 e5
   rw [hq] at e2
   rw [hdp] at e3
   rw [hn] at e4
@@ -166,7 +166,7 @@ theorem kpad_ok (v : Proof.Sha3.AArch64.Permutation) (hL : L.Ok) {t : State} (hc
   have e1 := hA (.x1, .imm 136) (by simp)
   have e3 := hA (.x3, .imm 0x1f) (by simp)
   have e4 := hA (.x4, .off oKS) (by simp)
-  simp only [Arg.val, hc.x28, oST, oKS, x0] at e0 e1 e3 e4
+  simp only [Arg.val, hc.x26, oST, oKS, x0] at e0 e1 e3 e4
   rw [hq] at e2
   have hs1 : t1.sp = L.SP := hc1.sp
   refine pad_callWith v (st := L.ST) (sc := L.KS) (rate := 136) (pos := q) e0
@@ -211,7 +211,7 @@ theorem ksqz_ok (v : Proof.Sha3.AArch64.Permutation) (hL : L.Ok) {t : State} (hc
   have e3 := hA (.x3, .off oMU) (by simp)
   have e4 := hA (.x4, .imm 64) (by simp)
   have e5 := hA (.x5, .off oKS) (by simp)
-  simp only [Arg.val, hc.x28, oST, oKS, oMU, x0] at e0 e1 e2 e3 e4 e5
+  simp only [Arg.val, hc.x26, oST, oKS, oMU, x0] at e0 e1 e2 e3 e4 e5
   have hs1 : t1.sp = L.SP := hc1.sp
   refine squeeze_callWith v (st := L.ST) (out := L.MU) (sc := L.KS) (rate := 136) (pos := 0) (len := 64) e0
     (by rw [e1]; rfl) (by rw [e2]; rfl) e3 (by rw [e4]; rfl) e5

@@ -16,9 +16,9 @@ import VerifiedGarbage.Proof.Sha3.AArch64.Permute
 # ML-DSA on AArch64, `sign_message` and `verify_message_cached`: the moves of a call's arguments
 
 Untrusted: everything here is checked by Lean. Each argument's value
-(`Arg.val`): a saved argument (a slot at `x28 + f`), plus an offset, an
-offset from `x28`, an immediate, or `x0`. The moves of a list of arguments
-into distinct registers but `x28`, with `x0` read only before it is written
+(`Arg.val`): a saved argument (a slot at `x26 + f`), plus an offset, an
+offset from `x26`, an immediate, or `x0`. The moves of a list of arguments
+into distinct registers but `x26`, with `x0` read only before it is written
 (`argsOk`), leave each its value and change nothing else (`setArgs_ok`).
 -/
 
@@ -32,9 +32,9 @@ open VG.Proof.MlKem.AArch64 (Only wp_nil wp_ldrx wp_addImm wp_movz)
 
 /-- The value of an argument in the state `s`. -/
 def _root_.VG.Impl.MlDsa.AArch64.Message.Arg.val (s : State) : Arg → BitVec 64
-  | .slot f => s.mem.readW (s.gpr .x28 + BitVec.ofNat 64 f) 64
-  | .slotOff f o => s.mem.readW (s.gpr .x28 + BitVec.ofNat 64 f) 64 + BitVec.ofNat 64 o
-  | .off o => s.gpr .x28 + BitVec.ofNat 64 o
+  | .slot f => s.mem.readW (s.gpr .x26 + BitVec.ofNat 64 f) 64
+  | .slotOff f o => s.mem.readW (s.gpr .x26 + BitVec.ofNat 64 f) 64 + BitVec.ofNat 64 o
+  | .off o => s.gpr .x26 + BitVec.ofNat 64 o
   | .imm v => BitVec.ofNat 64 v
   | .ret => s.gpr .x0
 
@@ -51,7 +51,7 @@ def _root_.VG.Impl.MlDsa.AArch64.Message.Arg.isRet : Arg → Bool
   | _ => false
 
 /-- The slots of the 1 KiB are readable. -/
-abbrev XOk (s : State) : Prop := ∀ f, f + 8 ≤ 1024 → InRegions (s.rd ++ s.wr) (s.gpr .x28 + BitVec.ofNat 64 f) 8
+abbrev XOk (s : State) : Prop := ∀ f, f + 8 ≤ 1024 → InRegions (s.rd ++ s.wr) (s.gpr .x26 + BitVec.ofNat 64 f) 8
 
 theorem Arg.mov_ok (d : Reg) (a : Arg) (ha : a.ok = true) (s : State) (hx : XOk s) :
     WP isa (.block (a.mov d)) s fun s1 => s1.gpr d = a.val s ∧ Only [d] s s1 := by
@@ -77,18 +77,18 @@ theorem Arg.mov_ok (d : Reg) (a : Arg) (ha : a.ok = true) (s : State) (hx : XOk 
   | ret =>
     exact wp_addImm (by decide) fun s1 o1 e1 => wp_nil ⟨by rw [e1, BitVec.add_zero]; rfl, o1⟩
 
-/-- Distinct registers but `x28`, each argument fit for its instructions,
+/-- Distinct registers but `x26`, each argument fit for its instructions,
 and `x0` read only before it is written. -/
 def argsOk : List (Reg × Arg) → Bool
   | [] => true
-  | (d, a) :: as => a.ok && d != .x28 &&
+  | (d, a) :: as => a.ok && d != .x26 &&
       as.all (fun da => da.1 != d && (d != .x0 || !da.2.isRet)) && argsOk as
 
 /-- The value of an argument is the same after a move into another register
-(not `x28`, and not `x0` if the argument is `x0`). -/
-theorem Arg.val_only {d : Reg} (hd : d ≠ .x28) {s s1 : State} (o : Only [d] s s1) (a : Arg)
+(not `x26`, and not `x0` if the argument is `x0`). -/
+theorem Arg.val_only {d : Reg} (hd : d ≠ .x26) {s s1 : State} (o : Only [d] s s1) (a : Arg)
     (ha : d ≠ .x0 ∨ a.isRet = false) : a.val s1 = a.val s := by
-  have h28 : s1.gpr .x28 = s.gpr .x28 := o.gpr _ (by simp only [List.mem_singleton]; exact fun h => hd h.symm)
+  have h28 : s1.gpr .x26 = s.gpr .x26 := o.gpr _ (by simp only [List.mem_singleton]; exact fun h => hd h.symm)
   cases a with
   | ret =>
     simp only [Arg.isRet, Bool.true_eq_false, or_false] at ha
@@ -96,7 +96,7 @@ theorem Arg.val_only {d : Reg} (hd : d ≠ .x28) {s s1 : State} (o : Only [d] s 
     exact o.gpr _ (by simp only [List.mem_singleton]; exact fun h => ha h.symm)
   | _ => simp only [Arg.val, h28, o.mem]
 
-theorem XOk.only {d : Reg} (hd : d ≠ .x28) {s s1 : State} (o : Only [d] s s1) (h : XOk s) : XOk s1 := by
+theorem XOk.only {d : Reg} (hd : d ≠ .x26) {s s1 : State} (o : Only [d] s s1) (h : XOk s) : XOk s1 := by
   intro f hf
   rw [o.rd, o.wr, o.gpr _ (by simp only [List.mem_singleton]; exact fun h => hd h.symm)]
   exact h f hf
@@ -126,16 +126,16 @@ section
 variable {L : Lay} {g : Reg → BitVec 64} {v : VReg → BitVec 128} {m₀ : Mem} {t : State}
 
 theorem Ctx.xOk (hc : Ctx L g v m₀ t) (hL : L.Ok) : XOk t := fun f hf => by
-  rw [hc.x28]; exact hc.inX hL hf (by omega_using [])
+  rw [hc.x26]; exact hc.inX hL hf (by omega_using [])
 
 theorem Ctx.off (hc : Ctx L g v m₀ t) (o : Nat) : (Arg.off o).val t = L.X + BitVec.ofNat 64 o := by
-  simp only [Arg.val, hc.x28]
+  simp only [Arg.val, hc.x26]
 
 /-- The saved argument `j`. -/
 theorem Ctx.slotJ (hc : Ctx L g v m₀ t) {j : Nat} (hj : j < 8) :
     (Arg.slot (920 + 8 * j)).val t = L.vals.getD j 0 := by
   have := hc.slot j hj
-  simp only [Arg.val, hc.x28]
+  simp only [Arg.val, hc.x26]
   rw [add_add] at this
   rw [← this, show 904 + (16 + 8 * j) = 920 + 8 * j by omega_using []]
 

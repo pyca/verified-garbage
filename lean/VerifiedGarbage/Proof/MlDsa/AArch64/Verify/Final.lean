@@ -71,15 +71,15 @@ abbrev w1Enc (p : Params) (σ : State) (h : List (Vector Bool Spec.MlDsa.n)) (A'
 
 /-- The input pieces of the hash. -/
 abbrev hIns (p : Params) : List Impl.MlKem.AArch64.Piece :=
-  [⟨.x26, 0, 64⟩, ⟨.x28, oP (p.k * p.ℓ + 0), p.k * w1Len p⟩]
+  [⟨.x26, oMV, 64⟩, ⟨.x26, oP (p.k * p.ℓ + 0), p.k * w1Len p⟩]
 
-theorem hash_chk {p : Params} (hF : VFacts p) : hashChk (vR p) (vW p) (hIns p) ⟨.x28, oCT, p.ctildeLen⟩ = true := by
+theorem hash_chk {p : Params} (hF : VFacts p) : hashChk (vR p) (vW p) (hIns p) ⟨.x26, oCT, p.ctildeLen⟩ = true := by
   have := hF.k; have := hF.l; have := hF.kl; have := hF.scr; have := hF.ct.2; have := hF.w1
   unfold hashChk hashChkAt pieceChk; vlayd
 
 theorem hash_taint {p : Params} (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
     ∀ {P : State → State → Prop}, (∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ bases, x.gpr r = y.gpr r) →
-      RelCT isa P ((shake256With keccak.callee) (hIns p) [⟨.x28, oCT, p.ctildeLen⟩]) fun _ _ => True := by
+      RelCT isa P ((shake256With keccak.callee) (hIns p) [⟨.x26, oCT, p.ctildeLen⟩]) fun _ _ => True := by
   intro P hr
   obtain ⟨hint, hh⟩ := keccak.mldsaVerifyHashTaint p hp
   exact VectorTaint.relRegs bases hr hh
@@ -107,12 +107,12 @@ theorem normOk_zero (p : Params) (σ : State) : normOk p σ 0 := fun _ h => absu
 theorem epi_vpiece {S : Nat} {p : Params} (hF : VFacts p) :
     VPiece p S (VFin p) (fun σ s => abiPreserved σ s ∧ (Spec.MlDsa.verifyContract p AArch64.abi S).post σ s)
       (.block epi) := by
-  refine ⟨fun σ s hp ⟨hv, hr⟩ => ?_, vrel_of (Q := VTwo p S) (taintRel [.x28] (fun x y h => h.x28)
+  refine ⟨fun σ s hp ⟨hv, hr⟩ => ?_, vrel_of (Q := VTwo p S) (taintRel [.x26] (fun x y h => h.x26)
     (by taint_decide)) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => vc_two hF p₁ p₂ pub h₁.1 h₂.1⟩
   have L := hv.lay hF hp
   have hin : InRegions (s.rd ++ s.wr) (σ.gpr .x3 + BitVec.ofNat 64 SV) 48 := by
     have := L.inR (p := svP) (l := 48) (by have := hF.scr; have := hF.k; vlayd)
-    rwa [pa, hv.top.x28] at this
+    rwa [pa, hv.top.x26] at this
   refine WP.mono (epi_ok hv.top hin) fun s' ⟨ha, hx, _⟩ => ⟨ha, ?_⟩
   sig_post [Spec.MlDsa.verifyContract, Spec.MlDsa.verifySig, AArch64.abi, VG.AArch64.argRegs]
   rcases hr with ⟨e, hb⟩ | ⟨e, hb⟩

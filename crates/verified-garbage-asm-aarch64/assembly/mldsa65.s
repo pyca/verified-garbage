@@ -111,18 +111,17 @@ vg_mldsa65_keygen:
 
 vg_mldsa65_pk_tr_sha3:
 	add x3, x2, #0
+	add x2, x1, #0
 	str x24, [x3, #840]
 	str x25, [x3, #848]
 	str x26, [x3, #856]
 	str x27, [x3, #864]
-	str x28, [x3, #872]
-	str x30, [x3, #880]
+	str x30, [x3, #872]
 	add x25, x0, #0
-	add x26, x1, #0
 	add x27, x2, #0
-	add x28, x3, #0
+	add x26, x3, #0
 	movz x24, #1, lsl #0
-	add x0, x28, #0
+	add x0, x26, #0
 	movz x9, #0, lsl #0
 	stp x9, x9, [x0, #0]
 	stp x9, x9, [x0, #16]
@@ -138,32 +137,31 @@ vg_mldsa65_pk_tr_sha3:
 	stp x9, x9, [x0, #176]
 	str x9, [x0, #192]
 	movz x2, #0, lsl #0
-	add x0, x28, #0
+	add x0, x26, #0
 	movz x1, #136, lsl #0
-	add x5, x28, #200
+	add x5, x26, #200
 	add x3, x25, #0
 	movz x4, #1952, lsl #0
 	bl {vg_keccak_absorb_scratch_sha3}
 	add x2, x0, #0
-	add x0, x28, #0
+	add x0, x26, #0
 	movz x1, #136, lsl #0
-	add x4, x28, #200
+	add x4, x26, #200
 	movz x3, #31, lsl #0
 	bl {vg_keccak_pad_scratch_sha3}
 	movz x2, #0, lsl #0
-	add x0, x28, #0
+	add x0, x26, #0
 	movz x1, #136, lsl #0
-	add x5, x28, #200
-	add x3, x26, #0
+	add x5, x26, #200
+	add x3, x27, #0
 	movz x4, #64, lsl #0
 	bl {vg_keccak_squeeze_scratch_sha3}
 	add x0, x24, #0
-	ldr x30, [x28, #880]
-	ldr x24, [x28, #840]
-	ldr x25, [x28, #848]
-	ldr x26, [x28, #856]
-	ldr x27, [x28, #864]
-	ldr x28, [x28, #872]
+	ldr x30, [x26, #872]
+	ldr x24, [x26, #840]
+	ldr x25, [x26, #848]
+	ldr x27, [x26, #864]
+	ldr x26, [x26, #856]
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
@@ -178,18 +176,17 @@ vg_mldsa65_pk_tr_sha3:
 
 vg_mldsa65_pk_tr:
 	add x3, x2, #0
+	add x2, x1, #0
 	str x24, [x3, #840]
 	str x25, [x3, #848]
 	str x26, [x3, #856]
 	str x27, [x3, #864]
-	str x28, [x3, #872]
-	str x30, [x3, #880]
+	str x30, [x3, #872]
 	add x25, x0, #0
-	add x26, x1, #0
 	add x27, x2, #0
-	add x28, x3, #0
+	add x26, x3, #0
 	movz x24, #1, lsl #0
-	add x0, x28, #0
+	add x0, x26, #0
 	movz x9, #0, lsl #0
 	stp x9, x9, [x0, #0]
 	stp x9, x9, [x0, #16]
@@ -205,32 +202,31 @@ vg_mldsa65_pk_tr:
 	stp x9, x9, [x0, #176]
 	str x9, [x0, #192]
 	movz x2, #0, lsl #0
-	add x0, x28, #0
+	add x0, x26, #0
 	movz x1, #136, lsl #0
-	add x5, x28, #200
+	add x5, x26, #200
 	add x3, x25, #0
 	movz x4, #1952, lsl #0
 	bl {vg_keccak_absorb_scratch}
 	add x2, x0, #0
-	add x0, x28, #0
+	add x0, x26, #0
 	movz x1, #136, lsl #0
-	add x4, x28, #200
+	add x4, x26, #200
 	movz x3, #31, lsl #0
 	bl {vg_keccak_pad_scratch}
 	movz x2, #0, lsl #0
-	add x0, x28, #0
+	add x0, x26, #0
 	movz x1, #136, lsl #0
-	add x5, x28, #200
-	add x3, x26, #0
+	add x5, x26, #200
+	add x3, x27, #0
 	movz x4, #64, lsl #0
 	bl {vg_keccak_squeeze_scratch}
 	add x0, x24, #0
-	ldr x30, [x28, #880]
-	ldr x24, [x28, #840]
-	ldr x25, [x28, #848]
-	ldr x26, [x28, #856]
-	ldr x27, [x28, #864]
-	ldr x28, [x28, #872]
+	ldr x30, [x26, #872]
+	ldr x24, [x26, #840]
+	ldr x25, [x26, #848]
+	ldr x27, [x26, #864]
+	ldr x26, [x26, #856]
 	add x9, x30, #0
 	bl {vg_clear_regs}
 	add x30, x9, #0
@@ -246,11 +242,11 @@ vg_mldsa65_pk_tr:
 vg_mldsa65_prepare_verifying_key:
 	str x25, [sp, #-16]!
 	str x26, [sp, #-16]!
-	str x28, [sp, #-16]!
+	str x27, [sp, #-16]!
 	str x30, [sp, #-16]!
 	add x25, x0, #0
 	add x26, x1, #0
-	add x28, x2, #0
+	add x27, x2, #0
 	add x0, x26, #0
 	add x1, x25, #0
 	movz x2, #122, lsl #0
@@ -265,19 +261,19 @@ vg_mldsa65_prepare_verifying_key:
 	add x1, x26, #1952
 	bl {vg_mldsa_unpack_t1}
 	add x0, x26, #1952
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #352
 	add x1, x26, #2976
 	bl {vg_mldsa_unpack_t1}
 	add x0, x26, #2976
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #672
 	add x1, x26, #4000
 	bl {vg_mldsa_unpack_t1}
 	add x0, x26, #4000
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #992
 	movz x1, #5024, lsl #0
@@ -285,7 +281,7 @@ vg_mldsa65_prepare_verifying_key:
 	bl {vg_mldsa_unpack_t1}
 	movz x0, #5024, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #1312
 	movz x1, #6048, lsl #0
@@ -293,7 +289,7 @@ vg_mldsa65_prepare_verifying_key:
 	bl {vg_mldsa_unpack_t1}
 	movz x0, #6048, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #1632
 	movz x1, #7072, lsl #0
@@ -301,10 +297,10 @@ vg_mldsa65_prepare_verifying_key:
 	bl {vg_mldsa_unpack_t1}
 	movz x0, #7072, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	ldr x30, [sp], #16
-	ldr x28, [sp], #16
+	ldr x27, [sp], #16
 	ldr x26, [sp], #16
 	ldr x25, [sp], #16
 	add x9, x30, #0
@@ -324,11 +320,11 @@ vg_mldsa65_prepare_verifying_key:
 vg_mldsa65_prepare_signing_key:
 	str x25, [sp, #-16]!
 	str x26, [sp, #-16]!
-	str x28, [sp, #-16]!
+	str x27, [sp, #-16]!
 	str x30, [sp, #-16]!
 	add x25, x0, #0
 	add x26, x1, #0
-	add x28, x2, #0
+	add x27, x2, #0
 	add x0, x26, #0
 	add x1, x25, #0
 	movz x2, #252, lsl #0
@@ -346,7 +342,7 @@ vg_mldsa65_prepare_signing_key:
 	add x4, x26, #4032
 	bl {vg_mldsa_bit_unpack}
 	add x0, x26, #4032
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #256
 	movz x1, #128, lsl #0
@@ -357,7 +353,7 @@ vg_mldsa65_prepare_signing_key:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #5056, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #384
 	movz x1, #128, lsl #0
@@ -368,7 +364,7 @@ vg_mldsa65_prepare_signing_key:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #6080, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #512
 	movz x1, #128, lsl #0
@@ -379,7 +375,7 @@ vg_mldsa65_prepare_signing_key:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #7104, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #640
 	movz x1, #128, lsl #0
@@ -390,7 +386,7 @@ vg_mldsa65_prepare_signing_key:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #8128, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #768
 	movz x1, #128, lsl #0
@@ -401,7 +397,7 @@ vg_mldsa65_prepare_signing_key:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #9152, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #896
 	movz x1, #128, lsl #0
@@ -412,7 +408,7 @@ vg_mldsa65_prepare_signing_key:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #10176, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #1024
 	movz x1, #128, lsl #0
@@ -423,7 +419,7 @@ vg_mldsa65_prepare_signing_key:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #11200, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #1152
 	movz x1, #128, lsl #0
@@ -434,7 +430,7 @@ vg_mldsa65_prepare_signing_key:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #12224, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #1280
 	movz x1, #128, lsl #0
@@ -445,7 +441,7 @@ vg_mldsa65_prepare_signing_key:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #13248, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #1408
 	movz x1, #128, lsl #0
@@ -456,7 +452,7 @@ vg_mldsa65_prepare_signing_key:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #14272, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #1536
 	movz x1, #416, lsl #0
@@ -467,7 +463,7 @@ vg_mldsa65_prepare_signing_key:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #15296, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #1952
 	movz x1, #416, lsl #0
@@ -478,7 +474,7 @@ vg_mldsa65_prepare_signing_key:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #16320, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #2368
 	movz x1, #416, lsl #0
@@ -489,7 +485,7 @@ vg_mldsa65_prepare_signing_key:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #17344, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #2784
 	movz x1, #416, lsl #0
@@ -500,7 +496,7 @@ vg_mldsa65_prepare_signing_key:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #18368, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #3200
 	movz x1, #416, lsl #0
@@ -511,7 +507,7 @@ vg_mldsa65_prepare_signing_key:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #19392, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	add x0, x25, #3616
 	movz x1, #416, lsl #0
@@ -522,10 +518,10 @@ vg_mldsa65_prepare_signing_key:
 	bl {vg_mldsa_bit_unpack}
 	movz x0, #20416, lsl #0
 	add x0, x26, x0
-	add x1, x28, #0
+	add x1, x27, #0
 	bl {vg_mldsa_ntt}
 	ldr x30, [sp], #16
-	ldr x28, [sp], #16
+	ldr x27, [sp], #16
 	ldr x26, [sp], #16
 	ldr x25, [sp], #16
 	add x9, x30, #0

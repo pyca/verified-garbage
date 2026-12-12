@@ -48,13 +48,13 @@ theorem prepareFrame_correct {bytes count : Nat} {body : Prog isa}
   have g2 := frame_guards (s := pushState .x26 (pushState .x25 σ)) h
     (offset := 32) (by decide) rfl (by simp only [pushState, BitVec.sub_sub]; rfl)
   refine WP.frameReg g2.1 g2.2 ?_ (by simpa only [Code.aarch64Depth, Instr.frameUnits, Nat.zero_max] using hd.2.2.1)
-  have g3 := frame_guards (s := pushState .x28 (pushState .x26 (pushState .x25 σ))) h
+  have g3 := frame_guards (s := pushState .x27 (pushState .x26 (pushState .x25 σ))) h
     (offset := 48) (by decide) rfl (by simp only [pushState, BitVec.sub_sub]; rfl)
   refine WP.frameReg g3.1 g3.2 ?_ (by simpa only [Code.aarch64Depth, Nat.zero_max] using hd.2.2.2)
   refine WP.seq (WP.mono (setup_ok (innerState σ)) fun s ⟨hs, h25, h26, h28⟩ => ?_)
   change s.gpr .x25 = σ.gpr .x0 at h25
   change s.gpr .x26 = σ.gpr .x1 at h26
-  change s.gpr .x28 = σ.gpr .x2 at h28
+  change s.gpr .x27 = σ.gpr .x2 at h28
   have L := entry_layout h hb ho hs.rd hs.wr (hs.sp.trans (inner_sp σ)) h25 h26 h28
   refine WP.mono (hbody s L) fun t ⟨ht, h24, hout, hB⟩ m3 u3 f3 m2 u2 f2 m1 u1 f1 m0 u0 f0 => ?_
   have F : Frame [below σ.sp 64] t.mem m0 :=
@@ -70,7 +70,7 @@ theorem prepareFrame_correct {bytes count : Nat} {body : Prog isa}
     by_cases e26 : r = .x26
     · subst r
       simp [State.write]
-    by_cases e28 : r = .x28
+    by_cases e28 : r = .x27
     · subst r
       simp [State.write]
     by_cases e30 : r = .x30

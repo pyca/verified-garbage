@@ -17,8 +17,9 @@ public import VerifiedGarbage.Proof.Framework.Sig
 # ML-DSA key generation on AArch64: parameters and buffers
 
 The facts about the parameter sets the proof uses (`PFacts`), the layout of
-the buffers of key generation (`seed` in `x25`, read; `scratch`, `pk` and `sk`
-in `x28`, `x26` and `x27`, written: `kgR`, `kgW p`), which the contract's
+the buffers of key generation (none read: `seed` is copied to `scratch`
+before the prologue; `scratch`, `pk` and `sk` in `x26`, `x25` and `x27`,
+written: `kgR`, `kgW p`), which the contract's
 precondition gives from the prologue on (`kgLay`), and the checks of pointers
 into them, for any parameter set, which `lay` proves from the offsets by
 `omega`.
@@ -71,10 +72,10 @@ theorem PFacts.small {p : Params} (hF : PFacts p) : kgLen p < 2 ^ 32 ∧ p.pkLen
 
 /-! ## The layout -/
 
-/-- `seed`. -/
-abbrev kgR : List (Reg × Nat) := [(.x25, 32)]
+/-- None: `seed` is copied to `scratch` before the prologue (`enter`). -/
+abbrev kgR : List (Reg × Nat) := []
 /-- `scratch`, `pk` and `sk`. -/
-abbrev kgW (p : Params) : List (Reg × Nat) := [(.x28, kgLen p), (.x26, p.pkLen), (.x27, p.skLen)]
+abbrev kgW (p : Params) : List (Reg × Nat) := [(.x26, kgLen p), (.x25, p.pkLen), (.x27, p.skLen)]
 
 theorem le_of_wfP {S sp : Nat} (h : wfP S sp) : S ≤ sp := by
   unfold wfP at h; split at h <;> omega_arith
@@ -99,68 +100,70 @@ def kgPre (p : Params) (S : Nat) (σ : State) : Prop :=
   (Spec.MlDsa.keyGenContract p AArch64.abi S).pre
     {σ with rd := [⟨σ.gpr .x0, 32⟩]} ∧ ⟨σ.gpr .x0, 32⟩ ∈ σ.rd
 
+/-- What key generation keeps from its entry state `σ` on: `TopA`, with `pk`
+(the argument in `x1`) in `x25`. -/
+abbrev KTop (σ s : State) : Prop := TopA (σ.gpr .x1) σ s
+
 theorem kgLay {p : Params} (hF : PFacts p) {S : Nat} {σ s : State}
-    (hp : kgPre p S σ) (h : Top σ s) : Lay S kgR (kgW p) s := by
-  obtain ⟨hp, hseed⟩ := hp
+    (hp : kgPre p S σ) (h : KTop σ s) : Lay S kgR (kgW p) s := by
+  obtain ⟨hp, -⟩ := hp
   sig_pre [Spec.MlDsa.keyGenContract, Spec.MlDsa.keyGenSig, AArch64.abi, VG.AArch64.argRegs] at hp
   obtain ⟨hwf, hwr, d01, d02, d03, d12, d13, d23, hres, n0, n1, n2, n3⟩ := hp
   obtain ⟨k0, k1, k2, k3⟩ := below_of_resv hres
   have hS : S ≤ σ.sp.toNat := le_of_wfP hwf
   have hsm := hF.small
-  have e25 := h.x25; have e26 := h.x26; have e27 := h.x27; have e28 := h.x28
+  have e25 := h.x25; have e26 := h.x26; have e27 := h.x27
   have mrd : ∀ r ∈ σ.rd ++ σ.wr, InRegions (s.rd ++ s.wr) r.base r.len := fun r hr => by
     rw [h.rd, h.wr]; exact inR_self hr
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, by rw [h.sp]; exact hS⟩
-  · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
-    rintro b (rfl | rfl | rfl | rfl)
-    exacts [by decide, hsm.1, hsm.2.1, hsm.2.2]
-  · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
-    rintro b (rfl | rfl | rfl | rfl) b' (rfl | rfl | rfl | rfl) hne hw <;>
+  · simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
+    rintro b (rfl | rfl | rfl)
+    exacts [hsm.1, hsm.2.1, hsm.2.2]
+  · simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
+    rintro b (rfl | rfl | rfl) b' (rfl | rfl | rfl) hne hw <;>
       first
         | exact absurd rfl hne
-        | simp only [e25, e26, e27, e28]
+        | simp only [e25, e26, e27]
           first
             | with_reducible assumption
             | exact Region.Disjoint.symm (by assumption)
-  · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
-    rintro b (rfl | rfl | rfl | rfl) <;> simp only [e25, e26, e27, e28, h.sp] <;> with_reducible assumption
-  · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
-    rintro b (rfl | rfl | rfl | rfl) <;> simp only [e25, e26, e27, e28] <;> with_reducible assumption
-  · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
-    rintro b (rfl | rfl | rfl | rfl) <;> simp only [e25, e26, e27, e28]
-    · exact mrd ⟨σ.gpr .x0, 32⟩ (List.mem_append_left _ hseed)
+  · simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
+    rintro b (rfl | rfl | rfl) <;> simp only [e25, e26, e27, h.sp] <;> with_reducible assumption
+  · simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
+    rintro b (rfl | rfl | rfl) <;> simp only [e25, e26, e27] <;> with_reducible assumption
+  · simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
+    rintro b (rfl | rfl | rfl) <;> simp only [e25, e26, e27]
     · exact mrd ⟨σ.gpr .x3, kgLen p⟩ (by rw [hwr]; simp)
     · exact mrd ⟨σ.gpr .x1, p.pkLen⟩ (by rw [hwr]; simp)
     · exact mrd ⟨σ.gpr .x2, p.skLen⟩ (by rw [hwr]; simp)
   · simp only [List.mem_cons, List.not_mem_nil, or_false]
-    rintro b (rfl | rfl | rfl) <;> simp only [e26, e27, e28, h.wr]
+    rintro b (rfl | rfl | rfl) <;> simp only [e25, e26, e27, h.wr]
     · exact inR_self (r := ⟨σ.gpr .x3, kgLen p⟩) (by rw [hwr]; simp)
     · exact inR_self (r := ⟨σ.gpr .x1, p.pkLen⟩) (by rw [hwr]; simp)
     · exact inR_self (r := ⟨σ.gpr .x2, p.skLen⟩) (by rw [hwr]; simp)
-  · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
-    rintro b (rfl | rfl | rfl | rfl) <;> simp
+  · simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
+    rintro b (rfl | rfl | rfl) <;> simp
 
 theorem kgOk (p : Params) : LayOk (kgR ++ kgW p) := by
   intro b hb
-  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
-  rcases hb with rfl | rfl | rfl | rfl <;> simp
+  simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
+  rcases hb with rfl | rfl | rfl <;> simp
 
 /-! ## Checks of pointers, by `omega` -/
 
-theorem inB_x25 (p : Params) (o l : Nat) : inB ((Reg.x25, 32) :: kgW p) (.x25, o) l = decide (o + l ≤ 32) := rfl
-theorem inB_x28 (p : Params) (o l : Nat) : inB ((Reg.x25, 32) :: kgW p) (.x28, o) l = decide (o + l ≤ kgLen p) := rfl
-theorem inB_x26 (p : Params) (o l : Nat) : inB ((Reg.x25, 32) :: kgW p) (.x26, o) l = decide (o + l ≤ p.pkLen) := rfl
-theorem inB_x27 (p : Params) (o l : Nat) : inB ((Reg.x25, 32) :: kgW p) (.x27, o) l = decide (o + l ≤ p.skLen) := rfl
-theorem inB_x28W (p : Params) (o l : Nat) : inB (kgW p) (.x28, o) l = decide (o + l ≤ kgLen p) := rfl
-theorem inB_x26W (p : Params) (o l : Nat) : inB (kgW p) (.x26, o) l = decide (o + l ≤ p.pkLen) := rfl
+theorem inB_x26 (p : Params) (o l : Nat) : inB (kgR ++ kgW p) (.x26, o) l = decide (o + l ≤ kgLen p) := rfl
+theorem inB_x25 (p : Params) (o l : Nat) : inB (kgR ++ kgW p) (.x25, o) l = decide (o + l ≤ p.pkLen) := rfl
+theorem inB_x27 (p : Params) (o l : Nat) : inB (kgR ++ kgW p) (.x27, o) l = decide (o + l ≤ p.skLen) := rfl
+theorem inB_x26W (p : Params) (o l : Nat) : inB (kgW p) (.x26, o) l = decide (o + l ≤ kgLen p) := rfl
+theorem inB_x25W (p : Params) (o l : Nat) : inB (kgW p) (.x25, o) l = decide (o + l ≤ p.pkLen) := rfl
 theorem inB_x27W (p : Params) (o l : Nat) : inB (kgW p) (.x27, o) l = decide (o + l ≤ p.skLen) := rfl
 
-theorem sepB_kg {p : Params} {r r' : Reg} (h : r ≠ r') (hr : r ∈ [Reg.x25, .x26, .x27, .x28])
-    (hr' : r' ∈ [Reg.x25, .x26, .x27, .x28]) (o l o' l' : Nat) :
+theorem sepB_kg {p : Params} {r r' : Reg} (h : r ≠ r') (hr : r ∈ [Reg.x25, .x26, .x27])
+    (hr' : r' ∈ [Reg.x25, .x26, .x27]) (o l o' l' : Nat) :
     sepB kgR (kgW p) (r, o) l (r', o') l' = (inB (kgR ++ kgW p) (r, o) l && inB (kgR ++ kgW p) (r', o') l') := by
   refine sepB_ne h ?_ o l o' l'
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr hr'
-  rcases hr with rfl | rfl | rfl | rfl <;> rcases hr' with rfl | rfl | rfl | rfl <;> first | exact absurd rfl h | rfl
+  rcases hr with rfl | rfl | rfl <;> rcases hr' with rfl | rfl | rfl <;> first | exact absurd rfl h | rfl
 
 /-- Unfolds the checks of pointers into the layout into arithmetic, then
 `omega` (in each case of `η`). -/
@@ -168,16 +171,16 @@ tactic_template "lay" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(t
                        set_option linter.unusedSimpArgs false in
                        simp (config := { decide := true }) only [VG.Proof.MlDsa.AArch64.keepB,
                          VG.Proof.MlDsa.AArch64.sepB_same, VG.Proof.MlDsa.AArch64.KeyGen.sepB_kg,
-                         VG.Proof.MlDsa.AArch64.KeyGen.inB_x25, VG.Proof.MlDsa.AArch64.KeyGen.inB_x26,
-                         VG.Proof.MlDsa.AArch64.KeyGen.inB_x27, VG.Proof.MlDsa.AArch64.KeyGen.inB_x28,
-                         VG.Proof.MlDsa.AArch64.KeyGen.inB_x26W, VG.Proof.MlDsa.AArch64.KeyGen.inB_x27W,
-                         VG.Proof.MlDsa.AArch64.KeyGen.inB_x28W, List.all_cons, List.all_nil, List.cons_append, List.nil_append,
+                         VG.Proof.MlDsa.AArch64.KeyGen.inB_x25,
+                         VG.Proof.MlDsa.AArch64.KeyGen.inB_x27, VG.Proof.MlDsa.AArch64.KeyGen.inB_x26,
+                         VG.Proof.MlDsa.AArch64.KeyGen.inB_x25W, VG.Proof.MlDsa.AArch64.KeyGen.inB_x27W,
+                         VG.Proof.MlDsa.AArch64.KeyGen.inB_x26W, List.all_cons, List.all_nil, List.cons_append, List.nil_append,
                          List.all_append, Bool.and_self,
                          Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, Bool.and_true, Bool.true_and, true_and, and_true,
                          ↓reduceIte, Bool.false_eq_true, $ls,*]
                        set_option linter.unusedSimpArgs false in
                        try simp only [VG.Impl.MlDsa.AArch64.KeyGen.oR4, VG.Impl.MlDsa.AArch64.KeyGen.oSA4, VG.Impl.MlDsa.AArch64.KeyGen.oP, VG.Impl.MlDsa.AArch64.KeyGen.oSA,
-                         VG.Impl.MlDsa.AArch64.KeyGen.oSB, VG.Impl.MlDsa.AArch64.KeyGen.oHX, VG.Impl.MlDsa.AArch64.KeyGen.oKL,
+                         VG.Impl.MlDsa.AArch64.KeyGen.oSB, VG.Impl.MlDsa.AArch64.KeyGen.oHX, VG.Impl.MlDsa.AArch64.KeyGen.oKL, VG.Impl.MlDsa.AArch64.KeyGen.oXI,
                          VG.Impl.MlDsa.AArch64.KeyGen.oSS, VG.Impl.MlDsa.AArch64.KeyGen.SV, VG.Impl.MlDsa.AArch64.KeyGen.oT0, $ls,*]
                        and_intros <;> omega_arith))
 

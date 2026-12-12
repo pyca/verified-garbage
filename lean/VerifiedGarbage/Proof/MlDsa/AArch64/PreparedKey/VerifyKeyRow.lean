@@ -137,7 +137,7 @@ theorem unpack_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VF
   refine ⟨hs.keep hF hp hb (by scchks hF (Nat.le_of_lt hr)) hy
     (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;vlay) h24,?_⟩
   rw [hs.vc.pkSlice (by rw [hF.pk];omega_using [hr])] at hv
-  rw [hb.pa (show Reg.x28∈keptRegs by decide)]
+  rw [hb.pa (show Reg.x26∈keptRegs by decide)]
   exact hv
 
 theorem nttT_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ)
@@ -156,7 +156,7 @@ theorem nttT_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre
     fun t ⟨hb,h24,hv⟩ hy=>?_
   refine ⟨hs.keep hF hp hb (by scchks hF (Nat.le_of_lt hr)) hy
     (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;exact wr) h24,?_⟩
-  rw [hb.pa (show Reg.x28∈keptRegs by decide)]
+  rw [hb.pa (show Reg.x26∈keptRegs by decide)]
   rw [ht.2] at hv
   exact hv
 
@@ -352,14 +352,14 @@ theorem dot_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre 
       PolyIs t.mem (pa t (wP p)) (Arith.Montgomery.scale montgomeryRInv (Diff p σ A' c0 r)) := by
   have L := hs.vc.lay hF hp
   have hsc:=hF.scr
-  have x28 : Reg.x28∈keptRegs := by decide
-  refine WP.mono_syms (MontDot.at_ok L.s64 (dot_count hF) (ptr_ok x28) (ptr_ok x28)
-    (ptr_ok x28) (dot_ready hF hp hr hs ht)) fun t ⟨hP,hv⟩ hy=>?_
+  have x26 : Reg.x26∈keptRegs := by decide
+  refine WP.mono_syms (MontDot.at_ok L.s64 (dot_count hF) (ptr_ok x26) (ptr_ok x26)
+    (ptr_ok x26) (dot_ready hF hp hr hs ht)) fun t ⟨hP,hv⟩ hy=>?_
   have hb : PPostB S s t [(wP p,1024)] := hP.b
   refine ⟨hs.keep hF hp hb (by scchks hF (Nat.le_of_lt hr)) hy
     (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;vlayd)
     (hP.cs .x24 (by decide) (by decide)),?_⟩
-  rw [hb.pa x28]
+  rw [hb.pa x26]
   have T := dot_terms hr hs ht
   rw [Arith.dotNTT_congr (fun j hj=>(T.1 j hj).value) (fun j hj=>(T.2 j hj).value),
     Arith.dotNTT_head,Arith.add_mul_neg] at hv
@@ -683,7 +683,7 @@ theorem copy_public_optimized {p : Params} (hF : VFacts p) {S : Nat} {σ s : Sta
   have hsc := hF.scr
   have hrow := Verify.Optimized.row_le hr
   have hwrite : inB (vW p) (tP p r) 1024 = true := by vlayd
-  refine WP.mono_syms (cache.copy_poly (show Reg.x28 ∈ keptRegs by decide)
+  refine WP.mono_syms (cache.copy_poly (show Reg.x26 ∈ keptRegs by decide)
     (L.inW hwrite) hr) fun t ⟨ht, h24, hc, hpoly⟩ hy => ?_
   exact ⟨hs.keep hF hp ht (by scchks hF (Nat.le_of_lt hr)) hy
     (fun w hw' => by obtain rfl := List.mem_singleton.mp hw'; exact hwrite) h24,

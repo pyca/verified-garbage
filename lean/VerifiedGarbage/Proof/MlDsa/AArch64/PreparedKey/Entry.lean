@@ -50,7 +50,7 @@ theorem entry_layout_covers {bytes count : Nat} {σ s : State} (h : EntryPre byt
     (hr : Covers (σ.rd ++ σ.wr) (s.rd ++ s.wr)) (hw : Covers σ.wr s.wr)
     (hsp : s.sp = σ.sp - 64)
     (h25 : s.gpr .x25 = σ.gpr .x0) (h26 : s.gpr .x26 = σ.gpr .x1)
-    (h28 : s.gpr .x28 = σ.gpr .x2) :
+    (h28 : s.gpr .x27 = σ.gpr .x2) :
     Lay 16 (input bytes) (output bytes count) s := by
   have hstk : Region.Sub (below s.sp 16) (below σ.sp 80) := by
     rw [hsp]
@@ -107,7 +107,7 @@ theorem entry_layout {bytes count : Nat} {σ s : State} (h : EntryPre bytes coun
     (hb : bytes < 2 ^ 32) (ho : bytes + 1024 * count < 2 ^ 32)
     (hr : s.rd = σ.rd) (hw : s.wr = σ.wr) (hsp : s.sp = σ.sp - 64)
     (h25 : s.gpr .x25 = σ.gpr .x0) (h26 : s.gpr .x26 = σ.gpr .x1)
-    (h28 : s.gpr .x28 = σ.gpr .x2) :
+    (h28 : s.gpr .x27 = σ.gpr .x2) :
     Lay 16 (input bytes) (output bytes count) s :=
   entry_layout_covers h hb ho (by rw [hr, hw]; exact Covers.refl _)
     (by rw [hw]; exact Covers.refl _) hsp h25 h26 h28
@@ -149,7 +149,7 @@ def pushState (r : Reg) (s : State) : State :=
   {s with sp := s.sp - 16, mem := s.mem.write (s.sp - 16) 8 (s.gpr r)}
 
 def innerState (s : State) : State :=
-  pushState .x30 (pushState .x28 (pushState .x26 (pushState .x25 s)))
+  pushState .x30 (pushState .x27 (pushState .x26 (pushState .x25 s)))
 
 theorem inner_sp (s : State) : (innerState s).sp = s.sp - 64 := by
   simp only [innerState, pushState, BitVec.sub_sub]
@@ -184,9 +184,9 @@ theorem inner_source {bytes count : Nat} {σ : State} (h : EntryPre bytes count 
 
 theorem setup_ok (s : State) :
     WP isa (.block [.addImm .x .x25 .x0 0, .addImm .x .x26 .x1 0,
-      .addImm .x .x28 .x2 0]) s fun t =>
-      VG.Proof.MlKem.AArch64.Only [.x25, .x26, .x28] s t ∧
-      t.gpr .x25 = s.gpr .x0 ∧ t.gpr .x26 = s.gpr .x1 ∧ t.gpr .x28 = s.gpr .x2 := by
+      .addImm .x .x27 .x2 0]) s fun t =>
+      VG.Proof.MlKem.AArch64.Only [.x25, .x26, .x27] s t ∧
+      t.gpr .x25 = s.gpr .x0 ∧ t.gpr .x26 = s.gpr .x1 ∧ t.gpr .x27 = s.gpr .x2 := by
   open VG.Proof.MlKem.AArch64 in
   refine wp_addImm (by decide) fun a ha h25 =>
     wp_addImm (by decide) fun b hb h26 =>

@@ -14,14 +14,14 @@ namespace VG.Impl.MlDsa.AArch64.PreparedKey
 open VG VG.AArch64 VG.Spec.MlDsa VG.Impl.MlDsa.AArch64.Call
 
 def prepareFrame (body : Prog isa) : Prog isa :=
-  [Reg.x25, .x26, .x28, .x30].foldr
+  [Reg.x25, .x26, .x27, .x30].foldr
     (fun r body => .frame (.push r) body (.pop r))
     (.seq (.block [.addImm .x .x25 .x0 0, .addImm .x .x26 .x1 0,
-      .addImm .x .x28 .x2 0]) body)
+      .addImm .x .x27 .x2 0]) body)
 
 def transform (offset : Nat) : Prog isa :=
   callAt "vg_mldsa_ntt" Arith.Neon.ntt
-    [(.x0, .ptr (.x26, offset)), (.x1, .ptr (.x28, 0))]
+    [(.x0, .ptr (.x26, offset)), (.x1, .ptr (.x27, 0))]
 
 def publicPoly (p : Params) (i : Nat) : Prog isa :=
   .seq

@@ -62,8 +62,8 @@ theorem vrhos_piece {p : Params} (hF : VFacts p) {S : Nat} :
   ⟨fun _ s hp h => WP.mono (wp_range_flatMap (M := isa) (N := 3) (fun j t => VRho p _ j t)
       (fun _ _ hj ht => vrho_ok hF hp hj ht) 3 (by omega_using []) s ⟨h,fun _ h => False.elim (Nat.not_lt_zero _ h)⟩)
       fun _ ht => ⟨ht.va,ht.done⟩,
-    vrel_of (Q := VTwo p S) (taintRel [.x28] (fun _ _ h => VTwo.x28 h)
-      (show (taint.check (Taint.ofRegs [.x28]) (.block ((List.range 3).flatMap copySeed)) (.block [])).isSome = true
+    vrel_of (Q := VTwo p S) (taintRel [.x26] (fun _ _ h => VTwo.x26 h)
+      (show (taint.check (Taint.ofRegs [.x26]) (.block ((List.range 3).flatMap copySeed)) (.block [])).isSome = true
         from by with_unfolding_all rfl))
       fun _ _ _ _ hp hp' hq h h' => vc_two hF hp hp' hq h.vz.vc h'.vz.vc⟩
 
@@ -85,7 +85,7 @@ theorem vslots_ok {p : Params} (hF : VFacts p) {S : Nat} {σ : State} (hp : vPre
 theorem vslots_piece {p : Params} (hF : VFacts p) {S e : Nat} (he : e < p.k*p.ℓ) :
     VPiece p S (VRs p · e) (VS p · e 3) (setIdx3 p.ℓ e) :=
   ⟨fun _ _ hp h => vslots_ok hF hp he h,
-    vrel_of (Q := VTwo p S) (taintRel [.x28] (fun _ _ h => VTwo.x28 h) (slots_taint p.ℓ e))
+    vrel_of (Q := VTwo p S) (taintRel [.x26] (fun _ _ h => VTwo.x26 h) (slots_taint p.ℓ e))
       fun _ _ _ _ hp hp' hq h h' => vc_two hF hp hp' hq h.va.vz.vc h'.va.vz.vc⟩
 
 theorem vseed3_eq {p : Params} {σ : State} {e : Nat} {s : State} (h : VS p σ e 3 s) {k : Nat} (hk : k < 3) :
@@ -182,9 +182,9 @@ theorem vcall3_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF :
     fun _ h => (⟨_,h.1⟩ : ∃ W,PostB S x _ W)
   exact RelCT.seq (postDepQ (F := fun x x' => ∃ W,PostB S x x' W)
     (rej3At_tr hP.rej3 hP.rej3Ret (vOk p) hc (fun _ _ h => ⟨h.1.lx,h.1.ly,h.2,h.1.same⟩))
-    (fun x y h => ⟨ok x h.1.lx,ok y h.1.ly⟩) fun _ _ _ _ h ⟨_,hx⟩ ⟨_,hy⟩ hr => ⟨⟨by rw [hx.sp,hy.sp]; exact h.1.x28.1,fun r hr => by
+    (fun x y h => ⟨ok x h.1.lx,ok y h.1.ly⟩) fun _ _ _ _ h ⟨_,hx⟩ ⟨_,hy⟩ hr => ⟨⟨by rw [hx.sp,hy.sp]; exact h.1.x26.1,fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      rw [hx.bs .x28 (by decide),hy.bs .x28 (by decide)]; exact h.1.x28.2 _ (List.mem_singleton_self _)⟩,hr⟩)
+      rw [hx.bs .x26 (by decide),hy.bs .x26 (by decide)]; exact h.1.x26.2 _ (List.mem_singleton_self _)⟩,hr⟩)
     (mask3_tr (by omega_using [hg, hkl]))
 
 end VG.Proof.MlDsa.AArch64.Verify

@@ -48,13 +48,13 @@ structure St (p : Params) (S : Nat) (σ s : State) : Prop where
   top : Top σ s
   lay : Lay S (sgR p) (sgW p) s
   sk : bytesAt s.mem (pa s (.x25, 0)) p.skLen = skOf p σ
-  mu : bytesAt s.mem (pa s (.x26, 0)) 64 = muOf σ
-  rnd : bytesAt s.mem (pa s (.x27, 0)) 32 = rndOf σ
+  mu : bytesAt s.mem (pa s (.x27, 0)) 64 = muOf σ
+  rnd : bytesAt s.mem (pa s (sc oRND)) 32 = rndOf σ
 
 /-- A piece that writes `ws` keeps `St`. -/
 def stChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
-  topChk (sgR p) (sgW p) ws && keepB (sgR p) (sgW p) ws (.x25, 0) p.skLen && keepB (sgR p) (sgW p) ws (.x26, 0) 64 &&
-    keepB (sgR p) (sgW p) ws (.x27, 0) 32
+  topChk (sgR p) (sgW p) ws && keepB (sgR p) (sgW p) ws (.x25, 0) p.skLen && keepB (sgR p) (sgW p) ws (.x27, 0) 64 &&
+    keepB (sgR p) (sgW p) ws (sc oRND) 32
 
 theorem St.step {p : Params} {S : Nat} {σ s s' : State} (h : St p S σ s) {ws : List (Ptr × Nat)}
     (hP : PPostB S s s' ws) (hc : stChk p ws = true) : St p S σ s' := by

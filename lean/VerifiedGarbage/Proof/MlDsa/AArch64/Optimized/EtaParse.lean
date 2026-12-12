@@ -1552,7 +1552,7 @@ theorem enough_of_leak {η : Nat} (hη : η = 2 ∨ η = 4) {n : Nat} {ρ ρ' : 
     (h : rejBoundedLeak η ρ = rejBoundedLeak η ρ') (hn : n ≤ 1088) : enough η (H ρ n) = enough η (H ρ' n) := by
   rw [enough, enough, accepted_congr (oks_of_leak hη h hn)]
 
-/-! ## Calls, with everything at offsets from `x28` -/
+/-! ## Calls, with everything at offsets from `x26` -/
 
 section
 open VG.Impl.MlDsa.AArch64.Call (Ptr Arg sc callAt)
@@ -1571,7 +1571,7 @@ abbrev callOuts (s : State) (o w : Nat) : List Region := [⟨pa s (sc o), 3072�
 variable {a o w n η : Nat}
 
 theorem callArgs_ok : ∀ x ∈ callArgs a o w n η, x.2.Ok ∧ x.1 ∈ argRegs := by
-  have h (o : Nat) : (Arg.ptr (sc o)).Ok := by show Reg.x28 ∉ argRegs; decide
+  have h (o : Nat) : (Arg.ptr (sc o)).Ok := by show Reg.x26 ∉ argRegs; decide
   simp only [callArgs, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
   exact ⟨⟨h _, by decide⟩, ⟨h _, by decide⟩, ⟨h _, by decide⟩, ⟨trivial, by decide⟩, trivial, by decide⟩
 
@@ -1643,7 +1643,7 @@ theorem call_ok (L : Lay S rbs wbs s) (hc : callChk rbs wbs a o w = true) (nm : 
   exact o1 i hi
 
 theorem call_tr (hc : callChk rbs wbs a o w = true) (nm : String) (h1n : 1 ≤ n) (hn : n ≤ 42) (hη : η = 2 ∨ η = 4)
-    {Q : State → State → Prop} (hQ : ∀ x y, Q x y → Lay S rbs wbs x ∧ Lay S rbs wbs y ∧ x.gpr .x28 = y.gpr .x28 ∧ x.sp = y.sp ∧
+    {Q : State → State → Prop} (hQ : ∀ x y, Q x y → Lay S rbs wbs x ∧ Lay S rbs wbs y ∧ x.gpr .x26 = y.gpr .x26 ∧ x.sp = y.sp ∧
       ∀ i < 3, Same η x.mem y.mem (pa x (sc (a + 680 * i))) (16 * n)) :
     RelCT isa Q (callAt nm code (callArgs a o w n η)) fun _ _ => True := by
   refine callAt_tr (callee S) callArgs_ok (by simp [callArgs]) fun x y x1 y1 q h1 h2 => ?_
