@@ -15,9 +15,8 @@ not encrypt: SM4-GCM's key context has AES-GCM's layout, the hash subkey at
 `ctx + 240`, so the pieces that only hash (`absorb`, `flush`, `lens`, `j0`,
 `firstFlush`, `textAbsorb`, `oneAad`), compare tags (`recv`, `cmp`,
 `tagLenOk`), copy them (`tagOut`) or XOR the rest of a keystream block
-(`cryptHead`) are AES-GCM's, and so are `vg_sm4_gcm_stream_init` and
-`vg_sm4_gcm_stream_aad`, which only hash. They take AES-GCM's callees
-(`Callees`), of which they call only `vg_ghash` (`gh`).
+(`cryptHead`) are AES-GCM's. SM4-GCM starts a message and absorbs additional
+data with AES-GCM's functions, which only hash.
 
 What differs:
 

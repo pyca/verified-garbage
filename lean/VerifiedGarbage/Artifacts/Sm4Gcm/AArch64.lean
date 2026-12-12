@@ -51,25 +51,12 @@ def artifactsInit (v : GcmVariant) : List (Artifact AArch64.target) := [
     code := Impl.Sm4Gcm.AArch64.Fn.init v.calls
     verified := Proof.Sm4Gcm.AArch64.init_scrubbed v }]
 
-/-- `vg_sm4_gcm_stream_init` and `vg_sm4_gcm_stream_aad`: AES-GCM's code and
-proofs, calling the implementation of `vg_ghash` the variant `v` names (and no
-cipher). -/
-def artifactsAes (v : GcmVariant) : List (Artifact AArch64.target) := [
-  Spec.Sm4.Gcm.streamInitApi.artifact AArch64.target {
-    suffix := v.gh.impl.suffix
-    code := Impl.AesGcm.AArch64.Fn.streamInit v.aes.calls
-    verified := Proof.AesGcm.AArch64.streamInit_scrubbed v.aes },
-  Spec.Sm4.Gcm.streamAadApi.artifact AArch64.target {
-    suffix := v.gh.impl.suffix
-    code := Impl.AesGcm.AArch64.Fn.streamAad v.aes.calls
-    verified := Proof.AesGcm.AArch64.streamAad_scrubbed v.aes }]
-
 /-- The artifacts calling the implementations the variant `v` names: those
-that call only one of the two with the baseline implementation of the other
-(`GcmVariant.ctrOnly`, `ghOnly`), of which the other variants would be the
-same functions. -/
+that call only the implementation of `vg_sm4_ctr32` with the baseline
+implementation of `vg_ghash` (`GcmVariant.ctrOnly`), of which the other
+variants would be the same functions. -/
 def artifacts (v : GcmVariant) : List (Artifact AArch64.target) :=
-  v.ctrOnly.flatMap artifactsInit ++ artifactsOf v ++ v.ghOnly.flatMap artifactsAes
+  v.ctrOnly.flatMap artifactsInit ++ artifactsOf v
 
 end VG.Artifacts.Sm4Gcm.AArch64.Sm4Gcm
 

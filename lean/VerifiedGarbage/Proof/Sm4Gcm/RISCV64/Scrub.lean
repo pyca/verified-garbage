@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
-public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubSel
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Impl.Sm4Gcm.RISCV64.Fn
@@ -14,7 +13,6 @@ import VerifiedGarbage.Proof.Sm4.RISCV64.Lit
 import VerifiedGarbage.Proof.Sm4.RISCV64.ModesLit
 import VerifiedGarbage.Proof.Gcm.RISCV64.Lit
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
-meta import VerifiedGarbage.Proof.Framework.RISCV64.ScrubSel
 meta import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Registration
 meta import VerifiedGarbage.Proof.Sm4Gcm.RISCV64.Verified
@@ -39,11 +37,6 @@ among them, and the callees' frames hold the keystream, the GHASH table and
 the key schedule's working space. So the tail after the code wipes the whole
 stack its frames use, its contract's `stack`, and clears the caller-saved
 registers (`RISCV64.Scrub.verifiedScrubbedAll`).
-
-`vg_sm4_gcm_stream_init` and `vg_sm4_gcm_stream_aad`, AES-GCM's functions,
-call only `vg_ghash`, whose table does not reach the bottom 400 bytes of
-their 4608: the tail clears only the 526 doublewords above them
-(`RISCV64.Scrub.verifiedScrubbedSel`, `scrubSel_noResidue`).
 
 Their postconditions read the memory on return only within their buffers, by
 the target-independent lemmas the frames' proofs use
@@ -71,14 +64,6 @@ theorem sealOut (stack : Nat) :
 theorem openOut (stack : Nat) :
     PostOut (Spec.Sm4.Gcm.openContract RISCV64.abi stack) (Spec.Sm4.Gcm.openSig.retBits 64) :=
   postOut_of_local (leak := some _) ScrubAbi.plain (Proof.Sm4Gcm.openPostOut_local _)
-
-theorem streamInitOut (stack : Nat) :
-    PostOut (Spec.Gcm.streamInitContract RISCV64.abi stack) (Spec.Gcm.streamInitSig.retBits 64) :=
-  postOut_of_local (leak := none) ScrubAbi.plain (Proof.AesGcm.streamInitPostOut_local _)
-
-theorem streamAadOut (stack : Nat) :
-    PostOut (Spec.Gcm.streamAadContract RISCV64.abi stack) (Spec.Gcm.streamAadSig.retBits 64) :=
-  postOut_of_local (leak := none) ScrubAbi.plain (Proof.AesGcm.streamAadPostOut_local _)
 
 theorem streamEncryptOut (stack : Nat) :
     PostOut (Spec.Sm4.Gcm.streamCryptSig.contract RISCV64.abi
@@ -159,28 +144,6 @@ theorem open_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
     { code := Impl.StackScratch.RISCV64.withStackScratchArgs 2576 1 Impl.Sm4Gcm.RISCV64.«open»
       verified := open_framed }
     (openOut _) open_scrubSide
-
-/-- `vg_sm4_gcm_stream_init` as emitted (`Impl.Sm4Gcm.RISCV64.Fn.streamInit`) meets its contract in
-constant time and returns without secret residue: the theorem its registration binds. -/
-theorem streamInit_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
-    VerifiedScrubbed target Impl.Sm4Gcm.RISCV64.Fn.streamInit
-      (Spec.Gcm.streamInitContract RISCV64.abi 4608) 0 :=
-  verifiedScrubbedSel (api := Spec.Sm4.Gcm.streamInitApi) (W := 4608)
-    { code := Impl.StackScratch.RISCV64.withStackScratch 2560 .a4 Impl.AesGcm.RISCV64.streamInit
-      verified := Proof.AesGcm.RISCV64.streamInit_framed }
-    [(2048, [(0, 256)]), (2048, [(0, 256)]), (112, [(0, 14)])] []
-    (streamInitOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
-
-/-- `vg_sm4_gcm_stream_aad` as emitted (`Impl.Sm4Gcm.RISCV64.Fn.streamAad`) meets its contract in
-constant time and returns without secret residue: the theorem its registration binds. -/
-theorem streamAad_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
-    VerifiedScrubbed target Impl.Sm4Gcm.RISCV64.Fn.streamAad
-      (Spec.Gcm.streamAadContract RISCV64.abi 4608) 0 :=
-  verifiedScrubbedSel (api := Spec.Sm4.Gcm.streamAadApi) (W := 4608)
-    { code := Impl.StackScratch.RISCV64.withStackScratch 2560 .a5 Impl.AesGcm.RISCV64.streamAad
-      verified := Proof.AesGcm.RISCV64.streamAad_framed }
-    [(2048, [(0, 256)]), (2048, [(0, 256)]), (112, [(0, 14)])] []
-    (streamAadOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
 
 /-- What the cleanup needs of `vg_sm4_gcm_stream_encrypt`'s code (`scrubSide`), by the kernel's
 evaluation, stated apart from the registration record so that `lit_decide` sees only the

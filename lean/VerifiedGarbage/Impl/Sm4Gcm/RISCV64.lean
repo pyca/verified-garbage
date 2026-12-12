@@ -11,9 +11,9 @@ public import VerifiedGarbage.Impl.StackScratch.RISCV64
 The SM4-GCM functions of `Spec/Sm4/Gcm/Contract.lean`: AES-GCM's code
 (`Impl/AesGcm/RISCV64.lean`, whose description of the working space, the
 registers and the pieces applies here too), with SM4's key context and
-functions, as on PPC64LE (`Impl/Sm4Gcm/PPC64LE.lean`).
-`vg_sm4_gcm_stream_init` and `vg_sm4_gcm_stream_aad`, which read only the
-hash subkey, are AES-GCM's functions themselves.
+functions, as on PPC64LE (`Impl/Sm4Gcm/PPC64LE.lean`). SM4-GCM starts a
+message and absorbs additional data with AES-GCM's functions, which read only
+the hash subkey.
 
 * The key context is SM4's 128-byte schedule, then, at AES-GCM's offset, the
   hash subkey: `H` is at `ctx + 240`, where AES-GCM's GHASH pieces read it.
@@ -23,9 +23,8 @@ hash subkey, are AES-GCM's functions themselves.
   space in a frame of its own below the stack pointer (3248 and 3168 bytes),
   so they need no part of `W`. They preserve the callee-saved registers, as
   `vg_ghash` does.
-* There is no number of rounds: the arguments of every function but
-  `stream_init` and `stream_aad` are one register earlier than AES-GCM's,
-  and `s3` is unused.
+* There is no number of rounds: the arguments of every function are one
+  register earlier than AES-GCM's, and `s3` is unused.
 -/
 
 @[expose] public section

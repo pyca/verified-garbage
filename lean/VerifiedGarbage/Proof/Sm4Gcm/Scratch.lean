@@ -15,8 +15,8 @@ The functions of SM4-GCM keep their working space in a frame of their own
 (`Verified.stackScratch`, `Verified.stackArgScratch`), around code proved
 with the working space as an argument: `initScratchContract`, … are the
 shared contracts of `Spec/Sm4/Gcm/Contract.lean` with a 2560-byte `scratch`
-or `work` buffer appended, whatever it holds. `vg_sm4_gcm_stream_init` and
-`vg_sm4_gcm_stream_aad` are AES-GCM's (`Proof/AesGcm/Scratch.lean`).
+or `work` buffer appended, whatever it holds. SM4-GCM starts a message and
+absorbs additional data with AES-GCM's functions (`Proof/AesGcm/Scratch.lean`).
 
 On x86-64 the frames of the functions with an argument on the stack also
 hold a copy of the arguments there, which needs the postconditions (and the

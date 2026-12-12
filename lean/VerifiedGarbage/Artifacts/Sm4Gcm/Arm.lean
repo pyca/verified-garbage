@@ -24,12 +24,6 @@ public def artifacts : List (Artifact Arm.target) := [
   Spec.Sm4.Gcm.openApi.artifact Arm.target {
     code := Impl.Sm4Gcm.Arm.Fn.«open»
     verified := Proof.Sm4Gcm.Arm.Fn.«open» },
-  Spec.Sm4.Gcm.streamInitApi.artifact Arm.target {
-    code := Impl.Sm4Gcm.Arm.Fn.streamInit
-    verified := Proof.Sm4Gcm.Arm.Fn.streamInit },
-  Spec.Sm4.Gcm.streamAadApi.artifact Arm.target {
-    code := Impl.Sm4Gcm.Arm.Fn.streamAad
-    verified := Proof.Sm4Gcm.Arm.Fn.streamAad },
   Spec.Sm4.Gcm.streamEncryptApi.artifact Arm.target {
     code := Impl.Sm4Gcm.Arm.Fn.streamEncrypt
     verified := Proof.Sm4Gcm.Arm.Fn.streamEncrypt },

@@ -29,10 +29,14 @@
 ))]
 
 use crate::align::CacheAligned;
+// Starting a message and absorbing additional data read only the hash
+// subkey, which AES-GCM's key context holds where SM4-GCM's does: they are
+// AES-GCM's functions (`VG.Spec.Gcm.streamInitContract`, `streamAadContract`).
+use crate::arch::dispatch::gcm::{vg_aes_gcm_stream_aad_auto, vg_aes_gcm_stream_init_auto};
 use crate::arch::dispatch::sm4_gcm::{
-    vg_sm4_gcm_init_auto, vg_sm4_gcm_open_auto, vg_sm4_gcm_seal_auto, vg_sm4_gcm_stream_aad_auto,
+    vg_sm4_gcm_init_auto, vg_sm4_gcm_open_auto, vg_sm4_gcm_seal_auto,
     vg_sm4_gcm_stream_decrypt_auto, vg_sm4_gcm_stream_encrypt_auto, vg_sm4_gcm_stream_finish_auto,
-    vg_sm4_gcm_stream_init_auto, vg_sm4_gcm_stream_verify_auto,
+    vg_sm4_gcm_stream_verify_auto,
 };
 use crate::zeroize::zeroize;
 
@@ -266,7 +270,7 @@ impl Sm4Gcm {
 #[derive(Clone)]
 struct Stream<'a, const DECRYPT: bool> {
     key: &'a Sm4Gcm,
-    /// The streaming state `vg_sm4_gcm_stream_init` writes and the other
+    /// The streaming state `vg_aes_gcm_stream_init` writes and the other
     /// functions update (`VG.Spec.Gcm.StreamRepr`).
     state: CacheAligned<[u64; 10]>,
     aad_len: u64,
@@ -301,7 +305,7 @@ impl<'a, const DECRYPT: bool> Stream<'a, DECRYPT> {
         // dispatcher calls only an implementation the CPU has the features
         // of.
         unsafe {
-            vg_sm4_gcm_stream_init_auto(
+            vg_aes_gcm_stream_init_auto(
                 dit,
                 &key.ctx.0,
                 nonce.as_ptr(),
@@ -322,7 +326,7 @@ impl<'a, const DECRYPT: bool> Stream<'a, DECRYPT> {
         // SAFETY: as in `new`; `self.state` represents a message with
         // `self.aad_len` bytes of additional data and no text yet.
         unsafe {
-            vg_sm4_gcm_stream_aad_auto(
+            vg_aes_gcm_stream_aad_auto(
                 dit,
                 &self.key.ctx.0,
                 &mut self.state.0,

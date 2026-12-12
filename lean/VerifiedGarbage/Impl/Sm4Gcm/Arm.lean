@@ -299,24 +299,6 @@ def initArgs : List Instr :=
 def init : Prog isa :=
   .seq (.block initPre) (.seq keyCall (.seq (.block initArgs) (.seq ctrCall (.block restore))))
 
-/-- `vg_sm4_gcm_stream_init(ctx = r0, nonce = r1, nonce_len = r2, state = r3, scratch = [sp])`. -/
-def streamInitPre : List Instr :=
-  .ldrSp .r12 0 :: save .r12 ++
-    ([.mov .r11 (.reg .r12), .mov .r10 (.reg .r3), .mov .r9 (.reg .r0), .mov .r4 (.reg .r1), .mov .r5 (.reg .r2)] : List Instr)
-
-def streamInit : Prog isa :=
-  .seq (.block streamInitPre) (.seq j0 (.block restore))
-
-/-- `vg_sm4_gcm_stream_aad(ctx = r0, state = r1, aad_len = r2:r3, data = [sp], len = [sp + 4],
-scratch = [sp + 8])`. -/
-def streamAadPre : List Instr :=
-  .ldrSp .r12 8 :: save .r12 ++
-    ([.mov .r11 (.reg .r12), .mov .r10 (.reg .r1), .mov .r9 (.reg .r0), .ldrSp .r4 0, .ldrSp .r5 4,
-     .dp .and .r6 .r2 (imm 15)] : List Instr)
-
-def streamAad : Prog isa :=
-  .seq (.block streamAadPre) (.seq (absorb 16) (.block restore))
-
 /-- The entry of `encrypt` and `decrypt`: `(ctx = r0, state = r1, aad_len = r2:r3,
 text_len = [sp]:[sp + 4], data = [sp + 8], len = [sp + 12], scratch = [sp + 16])`, with the low
 word of `aad_len` kept in `r8`. -/

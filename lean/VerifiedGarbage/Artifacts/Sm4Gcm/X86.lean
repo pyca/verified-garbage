@@ -40,17 +40,7 @@ open VG.Proof.AesGcm.X86 (GcmImpl)
 
 /-- The artifacts calling the implementation `v.gh` of `vg_ghash`, those
 that encrypt with each implementation of `vg_sm4_ctr32`. -/
-def artifactsOf (v : GcmImpl) : List (Artifact X86.target) := [
-  Spec.Sm4.Gcm.streamInitApi.artifact X86.target {
-    suffix := v.gh.suffix
-    code := Impl.AesGcm.X86.Fn.streamInit v.callees
-    verified := Proof.AesGcm.X86.Scrub.streamInit_scrubbed v
-    spSafe := Proof.AesGcm.X86.Scrub.streamInit_spSafeF v },
-  Spec.Sm4.Gcm.streamAadApi.artifact X86.target {
-    suffix := v.gh.suffix
-    code := Impl.AesGcm.X86.Fn.streamAad v.callees
-    verified := Proof.AesGcm.X86.Scrub.streamAad_scrubbed v
-    spSafe := Proof.AesGcm.X86.Scrub.streamAad_spSafeF v }] ++
+def artifactsOf (v : GcmImpl) : List (Artifact X86.target) :=
   VG.Proof.Variants.Sm4Ctr32.X86.variants.flatMap fun (c : Proof.Sm4Gcm.X86.CtrImpl) => [
     Spec.Sm4.Gcm.streamEncryptApi.artifact X86.target {
       suffix := c.suffix ++ v.gh.suffix

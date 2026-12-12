@@ -2083,18 +2083,6 @@ def GcmVariant.ctrOnly (v : GcmVariant) : List GcmVariant :=
   | .scalar => [v]
   | .aes | .neon => []
 
-/-- The variant itself, if `vg_sm4_gcm_stream_init` and
-`vg_sm4_gcm_stream_aad`, which call only the implementation of `vg_ghash`,
-are registered for it: with the baseline implementation of `vg_sm4_ctr32`. -/
-def GcmVariant.ghOnly (v : GcmVariant) : List GcmVariant :=
-  match v.ctr with
-  | .scalar => [v]
-  | .sm4 => []
-
-/-- The variant of AES-GCM whose `stream_init` and `stream_aad`, which call no
-cipher, are those of SM4-GCM's variant `v`. -/
-def GcmVariant.aes (v : GcmVariant) : AesGcm.AArch64.GcmVariant := ⟨.scalar, .scalar, v.gh, false⟩
-
 namespace Scrubbed
 
 /-- What the cleanup of a function needs of the implementations it calls:

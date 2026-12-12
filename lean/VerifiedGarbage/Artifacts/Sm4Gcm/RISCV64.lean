@@ -26,12 +26,6 @@ public def artifacts : List (Artifact RISCV64.target) := [
   Spec.Sm4.Gcm.openApi.artifact RISCV64.target {
     code := Impl.Sm4Gcm.RISCV64.Fn.«open»
     verified := Proof.Sm4Gcm.RISCV64.Scrub.open_scrubbed },
-  Spec.Sm4.Gcm.streamInitApi.artifact RISCV64.target {
-    code := Impl.Sm4Gcm.RISCV64.Fn.streamInit
-    verified := Proof.Sm4Gcm.RISCV64.Scrub.streamInit_scrubbed },
-  Spec.Sm4.Gcm.streamAadApi.artifact RISCV64.target {
-    code := Impl.Sm4Gcm.RISCV64.Fn.streamAad
-    verified := Proof.Sm4Gcm.RISCV64.Scrub.streamAad_scrubbed },
   Spec.Sm4.Gcm.streamEncryptApi.artifact RISCV64.target {
     code := Impl.Sm4Gcm.RISCV64.Fn.streamEncrypt
     verified := Proof.Sm4Gcm.RISCV64.Scrub.streamEncrypt_scrubbed },

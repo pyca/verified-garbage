@@ -32,12 +32,6 @@ def «seal» : Prog isa := scrubAll 0 2320 (withStackScratch 800 4 Impl.Sm4Gcm.A
 /-- `vg_sm4_gcm_open`. -/
 def «open» : Prog isa := scrubAll 32 2320 (withStackScratch 800 5 Impl.Sm4Gcm.Arm.«open»)
 
-/-- `vg_sm4_gcm_stream_init`. -/
-def streamInit : Prog isa := scrubAll 0 2304 (withStackScratch 784 0 Impl.Sm4Gcm.Arm.streamInit)
-
-/-- `vg_sm4_gcm_stream_aad`. -/
-def streamAad : Prog isa := scrubAll 0 2304 (withStackScratch 784 2 Impl.Sm4Gcm.Arm.streamAad)
-
 /-- `vg_sm4_gcm_stream_encrypt`. -/
 def streamEncrypt : Prog isa := scrubAll 0 2320 (withStackScratch 800 4 Impl.Sm4Gcm.Arm.streamEncrypt)
 

@@ -28,9 +28,6 @@ addresses of both in its frame (`Impl.Sha3.AArch64.entryS`), which calls them by
 addresses (`Callees.byAddr`). `open`, which has a stack argument, calls a function of its own,
 named for the suffix of the implementation of `vg_sm4_ctr32` (`csfx`), with the address of the
 implementation of `vg_ghash` in `d8` (`entryDS`), which calls it by that address (`Code.viaDAt`).
-
-`vg_sm4_gcm_stream_init` and `vg_sm4_gcm_stream_aad` call no cipher: they are
-AES-GCM's (`Impl.AesGcm.AArch64.Fn.streamInit`, `streamAad`).
 -/
 
 @[expose] public section
