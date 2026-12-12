@@ -897,6 +897,15 @@ structure SSafe (C : Curve) (N : Nat) : Prop where
   odd : C.n % 2 = 1
   bound : 2 ^ N < 2 * C.n
 
+theorem SSafe.of_prime {C : Curve} (hC : Law C) {P : Point C} (hP : onCurve C P = true)
+    (h2 : Spec.Weierstrass.add P P = G C) (hn : mul C.n P = .infinity) (hp : IsPrime C.n)
+    (hodd : C.n % 2 = 1) {N : Nat} (hb : 2 ^ N < 2 * C.n) : SSafe C N :=
+  ⟨nG_of hC hP h2 hn, Nat.lt_of_lt_of_le (by decide) hp.1, fun m h0 h1 => by
+    rcases hp.2 _ (Nat.gcd_dvd_right m C.n) with h | h
+    · exact h
+    · have : C.n ∣ m := h ▸ Nat.gcd_dvd_left m C.n
+      exact absurd (Nat.le_of_dvd h0 this) (Nat.not_le.mpr h1), hodd, hb⟩
+
 section
 variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {hb w' : Nat}
 
