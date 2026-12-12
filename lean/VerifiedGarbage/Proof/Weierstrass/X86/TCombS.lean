@@ -588,7 +588,7 @@ theorem topS_ok (hH : HLay K size 2 J) {i : Nat} (hEt : ELay (K.topK J w' i ptrT
       have := hR.lt J hJl m (by rw [sSpec_top]; exact hm)
       exact this) hV.unit hV.one_lt hV.one hV.fn hpn I₁.scr
     (show ModOkW K.M size C.p s₁.mem base from I₁.mod hL hM) (by decide) (by decide)
-    (by rw [I₁.esi]; rfl) (by simp only [TCombCfg.hctr])
+    (by rw [I₁.esi]; rfl) (by simp only [TCombCfg.hctr, TCombCfg.topK, Bool.false_eq_true, ↓reduceIte])
     (fun t ht => by
       change t < 2 * w' at ht
       change s₁.mem (off base (K.bits + 2 * K.w * J + i + t)) = _

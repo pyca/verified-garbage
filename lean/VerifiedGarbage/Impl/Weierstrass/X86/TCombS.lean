@@ -37,7 +37,7 @@ variable (K : TCombCfg)
 /-- The top comb's configuration in round `i`: `w'` teeth, its `2 w'` bits
 from bit `2 w J + i`, its row's address at `ptrT`. -/
 def topK (J w' i ptrT : Nat) : TCombCfg :=
-  { K with w := w', bits := K.bits + 2 * K.w * J + i, ptr := ptrT, kbytes := 2 * w' }
+  { K with w := w', bits := K.bits + 2 * K.w * J + i, ptr := ptrT, kbytes := 2 * w', rowR := false }
 
 /-- `[ptrT]` = the top comb's row: the table's address plus its `J` rows,
 through `eax`. -/
