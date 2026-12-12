@@ -465,7 +465,7 @@ theorem mulBaseHJ_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Poin
     simp only [e₃, e', ↓reduceIte]; exact toM_cmont hc _⟩
   refine WP.seq (WP.mono_syms (combHJ_ok (tcombLayHJ hc hf) hC (zDvd_of_hVals hC hf.ord (hValsHJ hc hf)) (hValsHJ hc hf) hc.p_lt hDb hs₃
     (modP_of hc hmp₃) hF rfl (hcombN_eqHJ h) (by show h.d.w * h.s < 2 ^ 31; rw [hf.s2]; omega_arith) (by show c.n ≤ 10; omega_arith)
-    (by rw [hf.s2]; decide) hnc.1 hnc.2
+    (by rw [hf.s2]; decide) hnc.1 hnc.2 (by show 1 ≤ bitsAt c.n 0; unfold bitsAt slot; omega_arith)
     hsafe)
     fun s₄ ⟨K₄, U₄, M₄, L₄, R₄⟩ sy₄ => ?_)
   obtain hs₄ := hs₃.of_keepRegs K₄ (rdi_not_powClob _)

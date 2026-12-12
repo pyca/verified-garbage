@@ -115,19 +115,67 @@ def roundsHJI (s : Nat) : Nat → Prog isa
   | i + 1 => .seq K.dblHJI <| .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s)))]) <|
       .seq (.loop (K.stepHJI s i) .ne) (roundsHJI s i)
 
+/-! ## The rounds in one loop
+
+Where the doubling is in place (`K.dblA` false), `D` is free: its first word
+holds the round's counter `r` (`rnd`), from `s` down, and round `r - 1`'s
+digits are read from `rcx = w s rbx + r` at `bits - 1` (`hdigitR`,
+`hsignMaskR`), so that one copy of the step's code (`stepHJR`) serves every
+round. -/
+
+/-- The slot of the rounds' counter. -/
+def rnd : Nat := K.D.x
+
+/-- `rcx = w s rbx + r`, the round's counter `r`, through `rax` and `rdx`. -/
+def winIndexR (s : Nat) : List Instr := winIndex (K.w * s) ++ [.alu .add .rcx (.mem (sc K.rnd))]
+
+/-- `hdigit` for round `r - 1`, `r` the counter at `rnd`. -/
+def hdigitR (s : Nat) : List Instr :=
+  K.winIndexR s ++ hornerStride s (K.bits - 1) (K.w - 1) ++
+  [.movzx8 .rdx (winByte (K.bits - 1 + (K.w - 1) * s)), .alu .sub .rdx (.imm 1),
+    .alu .and .rdx (.imm (BitVec.ofNat 32 (K.H - 1))), .alu .xor .rax (.reg .rdx),
+    .alu .add .rax (.imm 1), .mov .r8 (.reg .rax)]
+
+/-- `hsignMask` for round `r - 1`. -/
+def hsignMaskR (s : Nat) : List Instr :=
+  K.winIndexR s ++ [.movzx8 .rax (winByte (K.bits - 1 + (K.w - 1) * s)), .alu .sub .rax (.imm 1),
+    .mov .rcx (.reg .rax)]
+
+/-- `hnegY` for round `r - 1`. -/
+def hnegYR (s : Nat) : List Instr :=
+  Mont.X86_64.sub K.M K.neg K.zero K.E.y ++ K.hsignMaskR s ++ sel K.M.n K.E.y K.E.y K.neg
+
+/-- `stepHJI` for round `r - 1`. -/
+def stepHJR (s : Nat) : Prog isa :=
+  .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.hdigitR s)) <|
+  .seq K.selectL <|
+  .seq (.block (K.hnegYR s)) <|
+  .seq (fprogB K.M (maddZ K.S K.A K.EZ K.A)) <|
+  .block [.alu .test .rbx (.reg .rbx)]
+
+/-- The rounds from the counter's down, `rbx` combs of the first left: each
+round's combs (`stepHJR`), then the counter decremented and, but after round
+`0`, `A` doubled and `rbx = J / s`. -/
+def roundsLoop (s : Nat) : Prog isa :=
+  .loop (.seq (.loop (K.stepHJR s) .ne) <|
+    .seq (.block [.mov .rax (.mem (sc K.rnd)), .alu .sub .rax (.imm 1), .store (sc K.rnd) .rax]) <|
+    .seq (.ite .ne (.seq K.dblHJI (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s)))])) (.block [])) <|
+    .block [.mov .rax (.mem (sc K.rnd)), .alu .test .rax (.reg .rax)]) .ne
+
 /-- `A = (X·ZZZ : Y·ZZ : ZZ·ZZZ)`, through `t0`. -/
 def outOpsZ : List FOp := [.mul K.A.x K.A.x K.S.t5, .mul K.A.y K.A.y K.A.z, .mul K.A.z K.A.z K.S.t5]
 
 /-- The signed comb: `A` the entry of the last comb of round `s - 1` (affine,
 so `ZZ = ZZZ = 1`), the others added from the last down (in place, `stepHJI`), each later round
-adding its combs' entries to `A` doubled; then `A` in projective
+adding its combs' entries to `A` doubled (all in one loop, `roundsLoop`, where the doubling is in
+place); then `A` in projective
 coordinates (`outOpsZ`), with `Y = 1` where `Z = 0` (`outFix`). -/
 def combHJ (s : Nat) : Prog isa :=
   .seq (.block ([.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s - 1)))] ++ K.hdigit s (s - 1))) <|
   .seq K.selectL <|
   .seq (.block (K.hnegY s (s - 1) ++ copyPt K.M.n K.A K.E ++ copy K.M.n K.S.t5 K.E.z)) <|
-  .seq (.loop (K.stepHJI s (s - 1)) .ne) <|
-  .seq (K.roundsHJI s (s - 1)) <|
+  .seq (if K.dblA then .seq (.loop (K.stepHJI s (s - 1)) .ne) (K.roundsHJI s (s - 1))
+    else .seq (.block [.mov32 .rax (.imm (BitVec.ofNat 32 s)), .store (sc K.rnd) .rax]) (K.roundsLoop s)) <|
   .seq (fprogB K.cold K.outOpsZ) (.block K.outFix)
 
 /-! ## A narrower top comb
