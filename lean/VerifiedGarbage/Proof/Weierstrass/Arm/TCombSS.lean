@@ -1,0 +1,361 @@
+module
+
+public import VerifiedGarbage.Impl.Weierstrass.Arm.TCombSS
+public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombS
+public import VerifiedGarbage.Proof.Weierstrass.HambShort
+import VerifiedGarbage.Proof.Framework.Arm.Call
+import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.CallLay
+import VerifiedGarbage.Proof.Weierstrass.Arm.Loop
+import VerifiedGarbage.Proof.Weierstrass.Arm.Const
+import VerifiedGarbage.Proof.Weierstrass.Arm.Copy
+import VerifiedGarbage.Proof.Weierstrass.Arm.Saves
+import VerifiedGarbage.Proof.Framework.Arm.Syms
+
+/-!
+# Hamburg's signed comb with one accumulator and a narrower top comb, on 32-bit ARM
+
+`combSS` (`Impl/Weierstrass/Arm/TCombSS.lean`): two rounds of `J` combs of
+`w` teeth and a top comb of `w'`, the rounds' widths `ts = J × w ++ [w']`
+(`Proof/Weierstrass/HambShort.lean`), into one Jacobian accumulator in the
+point functions' `P`, by the incomplete mixed additions and one doubling,
+exact by `gamb_r1` and `gamb_r0` but the last (`gamb_last`). The top comb's
+entry is read by the comb of `w'` teeth (`topK`) from row `J 2^(w - w')` of the
+table in rows of `2^(w' - 1)` entries (`topTbl`), at a constant offset from the
+table's address (`selectT`, `hentryT_ok`).
+-/
+
+-- separate module: the comb with a narrower top comb, which only the generators of the curves on it use.
+
+@[expose] public section
+
+namespace VG.Proof.Weierstrass.Arm.TCombSS
+
+open VG VG.Arm VG.Impl.Weierstrass VG.Impl.Weierstrass.Arm VG.Impl.Weierstrass.Arm.Point VG.Impl.Mont.Arm
+open VG.Proof.Mont VG.Proof.Mont.Arm VG.Proof.Weierstrass VG.Proof.Weierstrass.Arm
+open VG.Proof.Weierstrass.Arm.TComb VG.Proof.Weierstrass.Arm.TCombH VG.Proof.Weierstrass.Arm.TCombS
+open VG.Proof.X25519.Arm (Rest Upd wp_mov wp_dp wp_movw op2_imm op2_reg dpVal addr_toNat)
+open Spec.Weierstrass
+
+
+/-! ## The table in rows of the top comb's width -/
+
+/-- `c` pieces of `k` elements of `l`. -/
+def chunkS {α : Type} (k : Nat) : Nat → List α → List (List α)
+  | 0, _ => []
+  | c + 1, l => l.take k :: chunkS k c (l.drop k)
+
+theorem chunkS_length {α : Type} (k : Nat) : ∀ (c : Nat) (l : List α), (chunkS k c l).length = c
+  | 0, _ => rfl
+  | c + 1, l => by simp only [chunkS, List.length_cons, chunkS_length k c]
+
+theorem chunkS_flatMap {α β : Type} (f : α → List β) (k : Nat) :
+    ∀ (c : Nat) (l : List α), (chunkS k c l).flatMap (fun t => t.flatMap f) = (l.take (k * c)).flatMap f
+  | 0, _ => by simp [chunkS]
+  | c + 1, l => by
+    rw [chunkS, List.flatMap_cons, chunkS_flatMap f k c, Nat.mul_succ, Nat.add_comm, List.take_add,
+      List.flatMap_append]
+
+private theorem getD_app_l {α : Type} {l r : List α} {i : Nat} {d : α} (h : i < l.length) :
+    (l ++ r).getD i d = l.getD i d := by
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_append_left h]
+
+private theorem getD_app_r {α : Type} {l r : List α} {i : Nat} {d : α} (h : l.length ≤ i) :
+    (l ++ r).getD i d = r.getD (i - l.length) d := by
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_append_right h]
+
+private theorem flatMap_congr' {α β : Type} {f g : α → List β} :
+    ∀ {l : List α}, (∀ x ∈ l, f x = g x) → l.flatMap f = l.flatMap g
+  | [], _ => rfl
+  | a :: l, h => by
+    rw [List.flatMap_cons, List.flatMap_cons, h a (List.mem_cons_self ..),
+      flatMap_congr' fun x hx => h x (List.mem_cons_of_mem _ hx)]
+
+theorem chunkS_getD_length {α : Type} (k : Nat) :
+    ∀ (c : Nat) (l : List α), k * c ≤ l.length → ∀ j < c, ((chunkS k c l).getD j []).length = k
+  | 0, _, _, _, hj => absurd hj (Nat.not_lt_zero _)
+  | c + 1, l, hl, j, hj => by
+    cases j with
+    | zero =>
+      simp only [chunkS, List.getD_cons_zero, List.length_take]
+      exact Nat.min_eq_left (by rw [Nat.mul_succ] at hl; omega_using [hl])
+    | succ j =>
+      simp only [chunkS, List.getD_cons_succ]
+      exact chunkS_getD_length k c _ (by rw [List.length_drop, Nat.mul_succ] at *; omega_using [hl])
+        j (by omega_using [hj])
+
+/-- The full combs' rows cut in rows of `k`, `M` each, then the top comb's. -/
+def topTbl (k M J : Nat) (tbl : List (List (Nat × Nat))) : List (List (Nat × Nat)) :=
+  (tbl.take J).flatMap (chunkS k M) ++ [tbl.getD J []]
+
+theorem topTbl_length (k M J : Nat) (tbl : List (List (Nat × Nat))) (hl : tbl.length = J + 1) :
+    (topTbl k M J tbl).length = J * M + 1 := by
+  simp only [topTbl, List.length_append, List.length_flatMap, chunkS_length, List.length_singleton]
+  rw [List.map_const', List.sum_replicate_nat, List.length_take, Nat.min_eq_left (by omega_using [hl])]
+
+theorem take_getD_eq {α : Type} {l : List α} {J : Nat} {d : α} (hl : l.length = J + 1) :
+    l = l.take J ++ [l.getD J d] := by
+  apply List.ext_getElem (by simp [hl])
+  intro i h1 h2
+  by_cases hi : i < J
+  · rw [List.getElem_append_left (by simp only [List.length_take]; omega_using [hi, hl]), List.getElem_take]
+  · obtain rfl : i = J := by omega_using [hi, h1, hl]
+    rw [List.getElem_append_right (by simp only [List.length_take]; omega_using [hl])]
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h1, Option.getD_some,
+      List.length_take, Nat.min_eq_left (show i ≤ l.length by omega_using [hl]), Nat.sub_self,
+      List.getElem_singleton]
+
+theorem topTbl_words (n R p k M J : Nat) (tbl : List (List (Nat × Nat))) (hl : tbl.length = J + 1)
+    (hr : ∀ j < J, (tbl.getD j []).length = k * M) :
+    tcombWords n R p (topTbl k M J tbl) = tcombWords n R p tbl := by
+  conv => rhs; rw [take_getD_eq (d := []) hl]
+  simp only [topTbl, tcombWords, List.flatMap_append, List.flatMap_assoc]
+  congr 1
+  apply flatMap_congr'
+  intro t ht
+  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem ht
+  simp only [List.length_take] at hj
+  rw [chunkS_flatMap, List.take_of_length_le]
+  rw [List.getElem_take, ← hr j (by omega_using [hj]), List.getD_eq_getElem?_getD,
+    List.getElem?_eq_getElem (by omega_using [hj, hl]), Option.getD_some]
+
+theorem topTbl_top (k M J : Nat) (tbl : List (List (Nat × Nat))) (hl : tbl.length = J + 1) (m : Nat) :
+    combAt (topTbl k M J tbl) (J * M) m = combAt tbl J m := by
+  have hlen : ((tbl.take J).flatMap (chunkS k M)).length = J * M := by
+    have := topTbl_length k M J tbl hl
+    simp only [topTbl, List.length_append, List.length_singleton] at this
+    omega_using [this]
+  simp only [combAt, topTbl]
+  rw [getD_app_r (by omega_using [hlen]), hlen, Nat.sub_self]
+  rfl
+
+theorem topTbl_rows (k M J : Nat) (tbl : List (List (Nat × Nat))) (hl : tbl.length = J + 1)
+    (hr : ∀ j < J, (tbl.getD j []).length = k * M) (htop : (tbl.getD J []).length = k) :
+    ∀ j < J * M + 1, ((topTbl k M J tbl).getD j []).length = k := by
+  induction J generalizing tbl with
+  | zero =>
+    intro j hj
+    obtain rfl : j = 0 := by omega_using [hj]
+    simpa [topTbl] using htop
+  | succ J ih =>
+    intro j hj
+    obtain ⟨r, rs, rfl⟩ : ∃ r rs, tbl = r :: rs := by
+      cases tbl with
+      | nil => simp at hl
+      | cons r rs => exact ⟨r, rs, rfl⟩
+    have hrs : rs.length = J + 1 := by simpa using hl
+    have e : topTbl k M (J + 1) (r :: rs) = chunkS k M r ++ topTbl k M J rs := by
+      simp [topTbl, List.take_succ_cons, List.flatMap_cons, List.append_assoc]
+    rw [e]
+    have hr0 : r.length = k * M := by simpa using hr 0 (by omega_using [])
+    by_cases hjm : j < M
+    · rw [getD_app_l (by rw [chunkS_length]; exact hjm)]
+      exact chunkS_getD_length k M r (by omega_using [hr0]) j hjm
+    · rw [getD_app_r (by rw [chunkS_length]; omega_using [hjm]), chunkS_length]
+      exact ih rs hrs (fun j hj => by simpa using hr (j + 1) (by omega_using [hj])) (by simpa using htop) _
+        (by rw [Nat.succ_mul] at hj; omega_using [hj, hjm])
+
+/-! ## The doubling for any `a`, in place -/
+
+/-! ## The selection of a row at a constant offset -/
+
+theorem selectSetupT_ok (K : TCombCfg) {s : State} {base : Addr} {size off : Nat}
+    (hs : Scr s base size) (ho : K.Q.x+16*K.L.M.n ≤ size) (_hoff : off < 2^32) :
+    WP isa (.block (K.selectSetupT off)) s fun t =>
+      t.gpr .r8=s.syms K.tsym+BitVec.ofNat 32 off ∧
+      t.gpr .r7=1 ∧ (∀ i<4*K.L.M.n,w32 t.mem base (K.Q.x+4*i)=0) ∧
+      Rest [.r4,.r7,.r8] s t ∧ Outside base K.Q.x (16*K.L.M.n) s.mem t.mem := by
+  have hy : K.Q.y=K.Q.x+8*K.L.M.n := rfl
+  have hn := hs.nowrap
+  unfold TCombCfg.selectSetupT
+  simp only [movImm, List.cons_append, List.nil_append, List.append_assoc]
+  refine VG.Proof.X25519.Arm.WP.cons (s' := s.setReg .r8 (s.syms K.tsym)) rfl ?_
+  let s₁ := s.setReg .r8 (s.syms K.tsym)
+  obtain u₁ : Upd s s₁ .r8 (s.syms K.tsym) := Upd.setReg _ _ _
+  refine wp_movw fun s₂ u₂ => wp_movt fun s₃ u₃ => wp_dp (op2_reg _ _) fun s₄ u₄ => ?_
+  obtain k₄ : Rest [.r4,.r8] s s₄ := (u₁.rest (by simp)).trans ((u₂.rest (by simp)).trans
+    ((u₃.rest (by simp)).trans (u₄.rest (by simp))))
+  obtain hs₄ := hs.of_rest k₄ (by decide)
+  obtain mem₄ : s₄.mem=s.mem := by rw [u₄.mem,u₃.mem,u₂.mem,u₁.mem]
+  obtain g₈ : s₄.gpr .r8=s.syms K.tsym+BitVec.ofNat 32 off := by
+    rw [u₄.gpr,dpVal,u₃.other .r8 (by decide),u₂.other .r8 (by decide),u₁.gpr,
+      u₃.gpr,u₂.gpr,movImm_val]
+  rw [setConst_eq]
+  refine VG.Proof.X25519.Arm.WP.append
+    (constSteps_ok hs₄ (o := K.Q.x) (x := 0) (2*K.L.M.n) (by omega_using [ho]))
+    fun s₅ ⟨vx,k₅,Ox⟩ => ?_
+  obtain hs₅ := hs₄.of_rest k₅ (by decide)
+  rw [setConst_eq]
+  refine VG.Proof.X25519.Arm.WP.append
+    (constSteps_ok hs₅ (o := K.Q.y) (x := 0) (2*K.L.M.n) (by rw [hy]; omega_using [ho]))
+    fun s₆ ⟨vy,k₆,Oy⟩ => ?_
+  refine wp_mov (op2_imm (by decide)) fun s₇ u₇ => WP.block_nil ?_
+  have mem₇ : s₇.mem=s₆.mem := u₇.mem
+  obtain k₄₇ : Rest [.r4,.r7] s₄ s₇ := (k₅.mono (by simp)).trans
+    ((k₆.mono (by simp)).trans (u₇.rest (by simp)))
+  refine ⟨?_,u₇.gpr,?_,(k₄.mono (by simp)).trans (k₄₇.mono (by simp)),?_⟩
+  · rw [k₄₇.gpr .r8 (by decide),g₈]
+  · intro i hi
+    rw [mem₇]
+    by_cases hx : i<2*K.L.M.n
+    · rw [Oy.w32 (by rw [hy]; omega_using [hx]) (by omega_using [ho, hn, hi]),vx i hx]
+      simp only [Nat.zero_shiftRight,Nat.zero_mod]
+    · have hyi : i-2*K.L.M.n<2*K.L.M.n := by omega_using [hi]
+      rw [show K.Q.x+4*i=K.Q.y+4*(i-2*K.L.M.n) by rw [hy]; omega_using [hx],vy _ hyi]
+      simp only [Nat.zero_shiftRight,Nat.zero_mod]
+  · rw [mem₇,← mem₄]
+    exact (Ox.mono (Nat.le_refl _) (by omega_using [])).trans (Oy.mono (by rw [hy]; omega_using []) (by rw [hy]; omega_using []))
+
+
+private theorem val32_congr_at {m m' : Mem} {base base' : Addr} {d d' : Nat} :
+    ∀ {k : Nat}, (∀ i<k,w32 m base (d+4*i)=w32 m' base' (d'+4*i)) →
+      val32 m base d k=val32 m' base' d' k
+  | 0,_ => rfl
+  | k+1,h => by
+    rw [val32_succ,val32_succ,h k (Nat.lt_succ_self _),
+      val32_congr_at fun i hi => h i (by omega_using [hi])]
+
+theorem selectRowT_ok (K : TCombCfg) {s : State} {base X : Addr} {size a j : Nat}
+    (hs : Scr s base size) (hq : K.Q.x+24*K.L.M.n≤size)
+    (hzle : K.zero+8*K.L.M.n≤size)
+    (hza : K.zero+8*K.L.M.n≤K.Q.x ∨ K.Q.x+24*K.L.M.n≤K.zero)
+    (hone : K.one<2^(64*K.L.M.n)) (hz : wordsVal s.mem base K.zero K.L.M.n=0)
+    (hn : 1≤K.L.M.n) (hH : K.H+1<2^31) (ha : a≤K.H)
+    (ga : s.gpr .r9=BitVec.ofNat 32 a) (hoff : 16*K.L.M.n*K.H*j<2^32)
+    (hX : State.addr (s.syms K.tsym+BitVec.ofNat 32 (16*K.L.M.n*K.H*j))=X)
+    (fit : X.toNat+16*K.L.M.n*K.H≤2^32)
+    (hr : InRegions (s.rd ++ s.wr) X (16*K.L.M.n*K.H))
+    (hd : Region.Disjoint ⟨X,16*K.L.M.n*K.H⟩ ⟨base,size⟩)
+    (es : encodable (BitVec.ofNat 32 (16*K.L.M.n))=true)
+    (eh : encodable (BitVec.ofNat 32 (K.H+1))=true) :
+    WP isa (K.selectT (16*K.L.M.n*K.H*j)) s fun t =>
+      wordsVal t.mem base K.Q.x K.L.M.n=
+        (if a=0 then 0 else wordsVal s.mem X (16*K.L.M.n*(a-1)) K.L.M.n) ∧
+      wordsVal t.mem base K.Q.y K.L.M.n=
+        (if a=0 then K.one else wordsVal s.mem X (16*K.L.M.n*(a-1)+8*K.L.M.n) K.L.M.n) ∧
+      wordsVal t.mem base K.Q.z K.L.M.n=(if a=0 then 0 else K.one) ∧
+      Rest [.r4,.r5,.r7,.r8,.r10] s t ∧ Outside base K.Q.x (24*K.L.M.n) s.mem t.mem := by
+  have hy : K.Q.y=K.Q.x+8*K.L.M.n := rfl
+  have small := hs.small
+  obtain hHp : 1≤K.H := Nat.two_pow_pos _
+  obtain span : 16*K.L.M.n*(a-1)+16*K.L.M.n≤16*K.L.M.n*K.H := by
+    rw [← Nat.mul_succ]
+    exact Nat.mul_le_mul_left _ (by omega_using [ha, hHp])
+  unfold TCombCfg.selectT
+  rw [WP.seq_iff]
+  refine WP.mono (selectSetupT_ok K hs (by omega_using [hq]) hoff) fun s₁ ⟨p₁,g₁,z₁,k₁,O₁⟩ => ?_
+  obtain hs₁ := hs.of_rest k₁ (by decide)
+  obtain hx₁ : State.addr (s₁.gpr .r8)=X := by rw [p₁]; exact hX
+  obtain hr₁ : InRegions (s₁.rd ++ s₁.wr) X (16*K.L.M.n*K.H) := by rw [k₁.rd,k₁.wr]; exact hr
+  obtain ga₁ : s₁.gpr .r9=BitVec.ofNat 32 a := by rw [k₁.gpr .r9 (by decide),ga]
+  rw [WP.seq_iff]
+  refine WP.mono (scan_loop_ok K hs₁ hx₁ (by omega_using [hq]) (by have := hs.small; omega_using [hq, small])
+    fit hr₁ hd hn hH ha ga₁ es eh g₁ z₁) fun s₂ I => ?_
+  obtain keep₂ : Rest [.r4,.r5,.r7,.r8,.r10] s s₂ := (k₁.mono (by simp)).trans I.keep
+  obtain hs₂ := hs.of_rest keep₂ (by decide)
+  obtain source : ∀ i<4*K.L.M.n,
+      w32 s₁.mem X (16*K.L.M.n*(a-1)+4*i)=w32 s.mem X (16*K.L.M.n*(a-1)+4*i) := by
+    intro i hi
+    apply congrArg BitVec.toNat
+    exact (outside_frame (size := size) O₁ (by omega_using [hq])).readW
+      (r := ⟨X,16*K.L.M.n*K.H⟩)
+      (Offset.contains_base (d := 16*K.L.M.n*(a-1)+4*i) (n := 4) X (by omega_using [span, hi]) (by omega_using [fit, span, hi]))
+      (fun r hr' => by rcases List.mem_singleton.mp hr' with rfl; exact hd) (by decide)
+  obtain raw : ∀ i<4*K.L.M.n,w32 s₂.mem base (K.Q.x+4*i)=
+      if a=0 then 0 else w32 s.mem X (16*K.L.M.n*(a-1)+4*i) := by
+    intro i hi
+    rw [I.val i hi,source i hi]
+    by_cases zero : a=0
+    · have no : ¬(1≤a ∧ a<K.H+1) := by omega_using [zero]
+      rw [ite_eq_right_of_eq_false _ _ (eq_false no)]
+      simp only [zero,↓reduceIte]
+    · have one : 1≤a := by omega_using [zero]
+      obtain last : a<K.H+1 := by omega_using [ha]
+      simp only [zero,one,last,and_self,↓reduceIte]
+  obtain x₂ : wordsVal s₂.mem base K.Q.x K.L.M.n=
+      if a=0 then 0 else wordsVal s.mem X (16*K.L.M.n*(a-1)) K.L.M.n := by
+    simp only [wordsVal_eq_val32]
+    by_cases zero : a=0
+    · simp only [zero,↓reduceIte]
+      exact val32_of_shifts _ _ _ _ 0 (Nat.two_pow_pos _) fun i hi => by
+        rw [raw i (by omega_using [hi])]
+        simp only [zero,↓reduceIte,Nat.zero_shiftRight,Nat.zero_mod]
+    · simp only [zero,↓reduceIte]
+      exact val32_congr_at fun i hi => by rw [raw i (by omega_using [hi])]; simp only [zero,↓reduceIte]
+  obtain y₂ : wordsVal s₂.mem base K.Q.y K.L.M.n=
+      if a=0 then 0 else wordsVal s.mem X (16*K.L.M.n*(a-1)+8*K.L.M.n) K.L.M.n := by
+    simp only [wordsVal_eq_val32]
+    obtain word : ∀ i<2*K.L.M.n,w32 s₂.mem base (K.Q.y+4*i)=
+        if a=0 then 0 else w32 s.mem X (16*K.L.M.n*(a-1)+8*K.L.M.n+4*i) := by
+      intro i hi
+      obtain e := raw (2*K.L.M.n+i) (by omega_using [hi])
+      rw [show K.Q.x+4*(2*K.L.M.n+i)=K.Q.y+4*i by rw [hy]; omega_using [],
+        show 16*K.L.M.n*(a-1)+4*(2*K.L.M.n+i)=16*K.L.M.n*(a-1)+8*K.L.M.n+4*i by omega_using []] at e
+      exact e
+    by_cases zero : a=0
+    · simp only [zero,↓reduceIte]
+      exact val32_of_shifts _ _ _ _ 0 (Nat.two_pow_pos _) fun i hi => by
+        rw [word i hi]
+        simp only [zero,↓reduceIte,Nat.zero_shiftRight,Nat.zero_mod]
+    · simp only [zero,↓reduceIte]
+      exact val32_congr_at fun i hi => by rw [word i hi]; simp only [zero,↓reduceIte]
+  obtain zero₂ : wordsVal s₂.mem base K.zero K.L.M.n=0 := by
+    rw [I.unch.wordsVal (by omega_using [hza]) (by omega_using [hzle, small]),O₁.wordsVal (by omega_using [hza]) (by omega_using [hzle, small]),hz]
+  refine WP.mono (selectTail_ok K (a := a) hs₂ hq hzle hza hone (by omega_using [hH, ha])
+    (by rw [keep₂.gpr .r9 (by decide),ga]) zero₂) fun s₃ ⟨x₃,y₃,z₃,k₃,O₃⟩ => ?_
+  refine ⟨by rw [x₃,x₂],?_,z₃,keep₂.trans (k₃.mono (by simp)),?_⟩
+  · rw [y₃,y₂]
+    by_cases zero : a=0 <;> simp only [zero,↓reduceIte]
+  · exact ((O₁.mono (Nat.le_refl _) (by omega_using [])).trans
+      (I.unch.mono (Nat.le_refl _) (by omega_using []))).trans O₃
+
+theorem selectTableT_ok (K : TCombCfg) {s : State} {base T : Addr} {size a j R p : Nat}
+    {tbl : List (List (Nat × Nat))}
+    (hs : Scr s base size) (hq : K.Q.x+24*K.L.M.n≤size)
+    (hzle : K.zero+8*K.L.M.n≤size)
+    (hza : K.zero+8*K.L.M.n≤K.Q.x ∨ K.Q.x+24*K.L.M.n≤K.zero)
+    (hone : K.one<2^(64*K.L.M.n)) (hz : wordsVal s.mem base K.zero K.L.M.n=0)
+    (hn : 1≤K.L.M.n) (hH : K.H+1<2^31) (ha : a≤K.H)
+    (ga : s.gpr .r9=BitVec.ofNat 32 a) (hoff : 16*K.L.M.n*K.H*j<2^32)
+    (hT : TableMem s T (tcombWords K.L.M.n R p tbl)) (sym : State.addr (s.syms K.tsym)=T)
+    (hJ : tbl.length=K.J) (hRows : ∀ j<K.J,(tbl.getD j []).length=K.H) (hj : j<K.J)
+    (hp : 0<p) (hpfit : p≤2^(64*K.L.M.n))
+    (hd : Region.Disjoint ⟨T,8*(tcombWords K.L.M.n R p tbl).length⟩ ⟨base,size⟩)
+    (es : encodable (BitVec.ofNat 32 (16*K.L.M.n))=true)
+    (eh : encodable (BitVec.ofNat 32 (K.H+1))=true) :
+    WP isa (K.selectT (16*K.L.M.n*K.H*j)) s fun t =>
+      wordsVal t.mem base K.Q.x K.L.M.n=
+        (if a=0 then 0 else (combAt tbl j (a-1)).1*R%p) ∧
+      wordsVal t.mem base K.Q.y K.L.M.n=
+        (if a=0 then K.one else (combAt tbl j (a-1)).2*R%p) ∧
+      wordsVal t.mem base K.Q.z K.L.M.n=(if a=0 then 0 else K.one) ∧
+      Rest [.r4,.r5,.r7,.r8,.r10] s t ∧ Outside base K.Q.x (24*K.L.M.n) s.mem t.mem := by
+  obtain total := table_bytes (n := K.L.M.n) (R := R) (p := p) hJ hRows
+  let X := off T (16*K.L.M.n*K.H*j)
+  obtain row := hT.row total hj hd
+  change X.toNat+16*K.L.M.n*K.H≤2^32 ∧
+    InRegions (s.rd ++ s.wr) X (16*K.L.M.n*K.H) ∧
+    Region.Disjoint ⟨X,16*K.L.M.n*K.H⟩ ⟨base,size⟩ at row
+  obtain hHp : 1≤K.H := Nat.two_pow_pos _
+  obtain span : 16*K.L.M.n*K.H*j+16*K.L.M.n*K.H≤8*(tcombWords K.L.M.n R p tbl).length := by
+    rw [total,← Nat.mul_succ]
+    exact Nat.mul_le_mul_left _ hj
+  obtain pos : 0<16*K.L.M.n*K.H := Nat.mul_pos (by omega_using [hn]) hHp
+  obtain ptr : State.addr (s.syms K.tsym+BitVec.ofNat 32 (16*K.L.M.n*K.H*j))=X := by
+    have fit := hT.fit
+    obtain sn : (s.syms K.tsym).toNat=T.toNat := by rw [← sym,addr_toNat]
+    rw [VG.Arm.addr_add (by rw [sn]; omega_using [hq, hzle, hza, hn, hH, ha, hj, total, hHp, span, pos, fit, sn]),sym]
+  obtain entry := hT.entry hJ hRows hj (show a-1<K.H by omega_using [ha, hHp])
+    (Nat.lt_of_lt_of_le (Nat.mod_lt _ hp) hpfit) (Nat.lt_of_lt_of_le (Nat.mod_lt _ hp) hpfit)
+  rw [Nat.mul_comm j (16*K.L.M.n*K.H)] at entry
+  change wordsVal s.mem X (16*K.L.M.n*(a-1)) K.L.M.n=(combAt tbl j (a-1)).1*R%p ∧
+    wordsVal s.mem X (16*K.L.M.n*(a-1)+8*K.L.M.n) K.L.M.n=(combAt tbl j (a-1)).2*R%p at entry
+  refine WP.mono (selectRowT_ok K hs hq hzle hza hone hz hn hH ha ga hoff ptr
+    row.1 row.2.1 row.2.2 es eh) fun t ⟨x,y,z,keep,unch⟩ => ?_
+  exact ⟨by rw [x,entry.1],by rw [y,entry.2],z,keep,unch⟩
+
+
+end VG.Proof.Weierstrass.Arm.TCombSS
