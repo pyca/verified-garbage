@@ -13,6 +13,8 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Framework.ConstMem
+import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.Ecdsa.X86_64.BrainpoolP224r1.Lit
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP224r1.X86_64
 public import VerifiedGarbage.Proof.Ecdsa.Contract
@@ -295,5 +297,31 @@ theorem sign_call_x86 (hL : Law Spec.BrainpoolP224r1.curve) (hI : InvSounds) (s 
     ∃ t s', Exec isa signBrainpoolP224r1 s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
   ok_of_inlineAll (k := signX86_64) sign_inlineOk (by decide) (sign_x86 hL hI)
     (fun s b hv u hs hc hp => post_patch s b hv u hs hc hp) s ⟨hs, hc⟩
+
+/-! ## The comb's tables -/
+
+/-- The words of the comb's tables (`VG_BRAINPOOLP224R1_COMB`). -/
+abbrev brainpoolp224r1W : List (BitVec 64) :=
+  Impl.Ecdsa.X86_64.brainpoolp224r1S.combWords Impl.Ecdsa.X86_64.brainpoolp224r1Comb
+
+theorem brainpoolp224r1_hcomb_len : Impl.BrainpoolP224r1.hcomb.length = 16 := by decide
+
+theorem brainpoolp224r1_hcomb_lenH : ∀ j < 16, (Impl.BrainpoolP224r1.hcomb.getD j []).length = 64 := by
+  decide
+
+/-- `brainpoolp224r1W` has `16 · 64 · 8` words. -/
+theorem brainpoolp224r1W_length : brainpoolp224r1W.length = 8192 :=
+  (Proof.Weierstrass.tcombWords_length (n := 4) (R := 2 ^ 256) (p := Spec.BrainpoolP224r1.curve.p)
+    (H := 64) (tbl := Impl.BrainpoolP224r1.hcomb) brainpoolp224r1_hcomb_len brainpoolp224r1_hcomb_lenH).trans rfl
+
+/-- The memory of the contracts' witnesses: the tables at `0x100000`
+(irreducible: unfolding it in a definitional check would evaluate the
+tables). -/
+@[irreducible] def brainpoolp224r1SatMem : Mem := constMem 0x100000 brainpoolp224r1W
+
+theorem brainpoolp224r1SatMem_held : ∀ i < brainpoolp224r1W.length,
+    brainpoolp224r1SatMem.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = brainpoolp224r1W.getD i 0 := by
+  unfold brainpoolp224r1SatMem
+  exact constMem_held _ _ (by rw [brainpoolp224r1W_length]; omega_using [])
 
 end VG.Proof.Ecdsa.X86_64.BrainpoolP224r1

@@ -155,7 +155,7 @@ call {vg_brainpoolp224r1_mul_n}
         vg_brainpoolp224r1_check_point = sym super::ec_brainpoolp224r1_compressed::vg_brainpoolp224r1_check_point::vg_brainpoolp224r1_check_point,
         vg_brainpoolp224r1_mul_n = sym super::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_mul_n::vg_brainpoolp224r1_mul_n,
         vg_brainpoolp224r1_inv_mod_n = sym super::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_inv_mod_n::vg_brainpoolp224r1_inv_mod_n,
-        vg_brainpoolp224r1_comb_g = sym super::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_comb_g::vg_brainpoolp224r1_comb_g,
+        vg_brainpoolp224r1_comb_g = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_comb_g::vg_brainpoolp224r1_comb_g,
         vg_brainpoolp224r1_add_complete = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_add_complete::vg_brainpoolp224r1_add_complete,
         vg_brainpoolp224r1_mul_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_p::vg_brainpoolp224r1_mul_p,
         vg_brainpoolp224r1_inv_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_inv_mod_p::vg_brainpoolp224r1_inv_mod_p,
@@ -225,10 +225,6 @@ jne 21b
         vg_ecdsa_brainpoolp224r1_sign_k = sym super::ecdsa_brainpoolp224r1::vg_ecdsa_brainpoolp224r1_sign_k::vg_ecdsa_brainpoolp224r1_sign_k,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_comb_g.rs"]
-pub(crate) mod vg_brainpoolp224r1_comb_g;
 
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp224r1_inv_mod_n.rs"]

@@ -38,35 +38,10 @@ which is `Proof.Ecdsa.X86_64.BrainpoolP256r1.signX86_64`).
 namespace VG.Proof.Ecdsa.Rfc6979.X86_64
 
 open VG VG.X86_64
+open VG.Proof.Ecdsa.X86_64.BrainpoolP256r1 (brainpoolp256r1W brainpoolp256r1W_length brainpoolp256r1SatMem brainpoolp256r1SatMem_held)
 
 theorem coreK_brainpoolp256r1 : coreK Impl.Ecdsa.X86_64.brainpoolp256r1S = Proof.Ecdsa.X86_64.BrainpoolP256r1.signX86_64 :=
   rfl
-
-/-! ## The comb's tables -/
-
-/-- The words of the comb's tables (`VG_BRAINPOOLP256R1_COMB`). -/
-abbrev brainpoolp256r1W : List (BitVec 64) :=
-  Impl.Ecdsa.X86_64.brainpoolp256r1S.combWords Impl.Ecdsa.X86_64.brainpoolp256r1Comb
-
-theorem brainpoolp256r1_hcomb_len : Impl.BrainpoolP256r1.hcomb.length = 19 := by decide
-
-theorem brainpoolp256r1_hcomb_lenH : ∀ j < 19, (Impl.BrainpoolP256r1.hcomb.getD j []).length = 64 := by
-  decide
-
-/-- `brainpoolp256r1W` has `19 · 64 · 8` words. -/
-theorem brainpoolp256r1W_length : brainpoolp256r1W.length = 9728 :=
-  (Proof.Weierstrass.tcombWords_length (n := 4) (R := 2 ^ 256) (p := Spec.BrainpoolP256r1.curve.p)
-    (H := 64) (tbl := Impl.BrainpoolP256r1.hcomb) brainpoolp256r1_hcomb_len brainpoolp256r1_hcomb_lenH).trans rfl
-
-/-- The memory of the contracts' witnesses: the tables at `0x100000`
-(irreducible: unfolding it in a definitional check would evaluate the
-tables). -/
-@[irreducible] def brainpoolp256r1SatMem : Mem := constMem 0x100000 brainpoolp256r1W
-
-theorem brainpoolp256r1SatMem_held : ∀ i < brainpoolp256r1W.length,
-    brainpoolp256r1SatMem.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = brainpoolp256r1W.getD i 0 := by
-  unfold brainpoolp256r1SatMem
-  exact constMem_held _ _ (by rw [brainpoolp256r1W_length]; omega_using [])
 
 /-! ## The curve's blocks -/
 
