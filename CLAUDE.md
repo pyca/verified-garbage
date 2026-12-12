@@ -549,7 +549,10 @@ writes (a new file, one other registration files also emit into, or internal
 functions declared elsewhere than on disk, since which module's file declares
 each depends on every registration file of the target), it says why and
 emits every registration file of the target instead, as `Emit.lean` does
-(slower, but exact). Each table of constants has a file of its own,
+(slower, but exact). A registration file that a Go target's imports
+(`Artifacts/Go/X86_64Go.lean` lists `EcdsaP384.X86_64`) also brings that Go
+target, whose package (`go/internal/generated/`) has its functions, so that
+it is not left stale. Each table of constants has a file of its own,
 `consts/<name>.rs`, which it writes like any other. The checks below still
 run everything before pushing.
 
