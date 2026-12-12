@@ -21,7 +21,9 @@ files of a Go package, for each architecture:
   * for every function Go code calls (`Rust.Checked.callable`), an ABI0
     *stub*, `TEXT ·name(SB), NOSPLIT, $<frame>-<args>`, which loads the
     arguments from Go's argument frame into the registers of the calling
-    convention the code is proven on, and calls it. The stub is trusted,
+    convention the code is proven on, and those that convention passes on
+    the stack into the stub's own frame, where the callee finds them
+    (`Arch.stubFrame`), and calls it. The stub is trusted,
     not proven: its text is the architecture's (`Arch.stub`).
 * `vg_<goarch>.go`: the stubs' declarations (`//go:noescape`), and each
   function's *dispatcher*, `<name>Auto`, which calls the first of its
@@ -76,8 +78,7 @@ stack than the contract is for, the implementations of a function have its
 signature and a dispatcher that may choose each, …), and refuses what a
 stub cannot call (`checkStub`): tables of functions, functions of public
 address, a parameter that is not an integer, an array or a slice (a Go
-slice, `paramOf`), more
-arguments than argument registers, a result other than a `u32`, an
+slice, `paramOf`), a result other than a `u32`, an
 implementation chosen by vendor, `extra` features or microarchitecture, and
 what the architecture refuses (`Arch.refuse`, `Arch.refuseLine`).
 
@@ -281,13 +282,15 @@ structure Arch where
   (`Line.sym`). -/
   symLine : (reg sym : String) → String
   /-- How many arguments the calling convention passes in registers: a stub
-  passes no more. -/
+  stores the others in its frame, where the convention passes them. -/
   argRegs : Nat
-  /-- The bytes of the stub's frame, the `$<frame>` of its `TEXT`. -/
-  stubFrame : Nat
+  /-- The bytes of the frame of a stub that passes `n` arguments on the stack,
+  the `$<frame>` of its `TEXT`. -/
+  stubFrame : (n : Nat) → Nat
   /-- The body of the stub of the file-local function `fn`, after its
   `TEXT`: it loads the arguments of `frame` into the calling convention's
-  registers, calls `fn`, and stores its result if `frame` has one, and `ok`
+  registers, and stores those after them in its frame, where the convention
+  passes them on the stack (`argRegs`, `stubFrame`), calls `fn`, and stores its result if `frame` has one, and `ok`
   if `frame` has one. With `enter`, the file-local function that sets the mode
   (`ModeOwner.stub`), which it calls first. -/
   stub : (fn : String) → (frame : Frame) → (enter : Option String) → String
@@ -363,8 +366,6 @@ def Arch.checkStub (a : EmitArtifact) : Except String Unit := do
   let ws := (ps.flatMap (·.words)).filter (·.pass)
   unless ws.length == (a.sig.words 64).length do
     throw s!"{t}: {a.name}'s words are not its signature's"
-  unless ws.length ≤ A.argRegs do
-    throw s!"{t}: {a.name} takes arguments on the stack, which a Go stub does not pass"
   for p in ps do
     unless goIdent p.name do
       throw s!"{t}: {a.name}'s parameter {p.name} is not a Go identifier the stub may use"
@@ -404,7 +405,8 @@ def Arch.stubAsm (name decl : String) (ws : List Word) (ret : Bool) (needs : Lis
   let features := ", ".intercalate (needs.map featureName)
   s!"\n// func {goName name}{withResults decl (A.results ret)}\n" ++
   (if needs.isEmpty then "" else s!"// Requires: {features}\n") ++
-  s!"TEXT ·{goName name}(SB), NOSPLIT, ${A.stubFrame}-{frame.size}\n" ++
+  s!"TEXT ·{goName name}(SB), NOSPLIT, ${A.stubFrame (frame.args.length - A.argRegs)}-\
+    {frame.size}\n" ++
   A.stub name frame enter
 
 def Arch.stubText (s : Stub) : String :=

@@ -18,14 +18,29 @@ and in its calls (`CALL`, `RET`): the assembler records each of them in the
 function's `pcsp` table, so that Go's tracebacks unwind through the
 function, and the linker's `NOSPLIT` check (`StackNosplitBase`, 800 bytes)
 adds up the stack of every chain of calls from a stub, every call being
-direct.
+direct: the stub's frame (below), with the stack arguments it holds, its
+saved `BP` and its return address, then the function's stack. The emitter
+does not check that sum on amd64: the linker refuses a chain over its
+limit, and the build of the package fails.
 
 ## Stubs
 
-A stub is the Go ABI0 function Go code calls. It declares a frame of 8
-bytes, and:
+A stub is the Go ABI0 function Go code calls. It declares a frame of
+`8 n + 8` bytes (`stubFrame`), where `n` is the number of the function's
+arguments that System V passes on the stack, those after the six in
+registers (`X86_64.argRegs`): its words `0(SP)` to `8 n - 1(SP)` hold them,
+and `8 n(SP)` MXCSR. A bare offset of `SP` is the hardware stack pointer
+(Go's "A Quick Guide to Go's Assembler", `doc/asm.html`: "On architectures
+with a hardware register named SP, … x-8(SP) and -8(SP) are different
+memory locations: the first refers to the virtual stack pointer
+pseudo-register, while the second refers to the hardware's SP register"),
+and the frame is at the bottom of the stub's stack, below its saved `RBP`
+and return PC (`cmd/compile/abi-internal.md`, "amd64 architecture", "Stack
+layout": "On entry, a function subtracts from RSP to open its stack frame
+and saves the value of RBP directly below the return PC", the frame's
+locals below it). The stub:
 
-1. saves MXCSR in its frame (`STMXCSR 0(SP)`): Go's ABI makes its status
+1. saves MXCSR in its frame (`STMXCSR 8n(SP)`): Go's ABI makes its status
    bits callee-save, and `vg_mcdt_enter` sets them;
 2. if the function's code, or a function it calls, has an instruction
    MXCSR-configuration-dependent timing affects (`Rust.needsMcdtAll`, as the
@@ -33,11 +48,18 @@ bytes, and:
    other than 1, restores MXCSR and returns `ok = false` without calling the
    function (the dispatcher panics, as `verified_garbage_cpu::mcdt_entered`
    asserts on System V);
-3. loads the arguments from the argument frame (`name+off(FP)`) into the
-   System V argument registers, in the order of the signature's words
-   (`X86_64.argRegs`, `X86_64.abi`), a 32-bit one with `MOVL`;
-4. calls the function;
-5. runs `LFENCE`, restores MXCSR (`LDMXCSR 0(SP)`), and stores the result,
+3. copies the arguments after the sixth from the argument frame
+   (`name+off(FP)`) to its frame, the `i`-th (from 0) to `8i(SP)` (by `AX`,
+   a 32-bit one loaded with `MOVL`, which clears the upper half of its
+   eightbyte), and loads the first six into the System V argument
+   registers, in the order of the signature's words (`X86_64.argRegs`,
+   `X86_64.abi`), a 32-bit one with `MOVL`;
+4. calls the function: `CALL` pushes the return address, so the function
+   finds the `i`-th stack argument at `8i+8(%rsp)` on entry, where System V
+   passes it (`X86_64.stackArgAddr`: psABI §3.2.3, "Parameter Passing", and
+   Figure 3.3, "memory argument eightbyte n" at `8n+16(%rbp)`, which is
+   `8n+8(%rsp)` on entry, before the callee pushes `rbp`);
+5. runs `LFENCE`, restores MXCSR (`LDMXCSR 8n(SP)`), and stores the result,
    if the function returns one, and `ok = true`.
 
 Steps 1, 2 and 5 are Intel's prologue and epilogue for the instructions
@@ -62,9 +84,14 @@ the status flags, which `vg_mcdt_enter` sets, to the caller. A process whose
 C code changed the control bits (a host built with `-ffast-math` that loads
 Go code) breaks that, and the stub then refuses.
 
-The frame is public memory: what the function leaves below its stack
-pointer is what its caller left there and public data (`X86_64.NoResidue`),
-and the frame is the caller's of it.
+The function may only read its stack arguments (`X86_64.abi`'s `argArea`
+is read-only), nor reach the saved MXCSR, which is no region of its
+contract, and its calls and frames use only the return address and the
+stack below it (`Abi.reserved`): so the stub's frame is as the stub left it
+when the function returns. The frame is public memory: the stack arguments
+are copies of the stub's own arguments, and what the function leaves below
+its stack pointer is what its caller left there and public data
+(`X86_64.NoResidue`).
 -/
 
 @[expose] public section
@@ -75,24 +102,30 @@ open VG.Go VG.X86_64
 
 /-- The body of the stub of the file-local function `fn` (see "Stubs"). -/
 def stub (fn : String) (frame : Frame) (enter : Option String) : String :=
-  let loads := (frame.args.zip argRegs).map fun ((w, o), reg) =>
-    if w.size == 4 then s!"\tMOVL {w.name}+{o}(FP), {Reg.go reg}\n"
-    else s!"\tMOVQ {w.name}+{o}(FP), {Reg.go reg}\n"
   let call (n : String) := s!"\tCALL {local_ n}\n"
+  let load (w : Word) (o : Nat) (reg : String) :=
+    if w.size == 4 then s!"\tMOVL {w.name}+{o}(FP), {reg}\n"
+    else s!"\tMOVQ {w.name}+{o}(FP), {reg}\n"
+  let stack := frame.args.drop argRegs.length
+  -- Each stack argument at `8i(SP)`, by `AX`, which no argument is in.
+  let stores := stack.zipIdx.map fun ((w, o), i) => load w o "AX" ++ s!"\tMOVQ AX, {8 * i}(SP)\n"
+  -- MXCSR above them.
+  let mx := s!"{8 * stack.length}(SP)"
   -- The result `ret` is stored only if the function returns one; `ok` is
   -- always in the frame (`Frame.of`, with `Arch.hasOk`).
   let ret (v : String) := match frame.ret with
     | some r => s!"\tMOVL {v}, ret+{r}(FP)\n"
     | none => ""
   let ok := frame.ok.getD 0
-  s!"\tSTMXCSR 0(SP)\n" ++
+  let loads := (frame.args.zip argRegs).map fun ((w, o), reg) => load w o (Reg.go reg)
+  s!"\tSTMXCSR {mx}\n" ++
   (match enter with
     | some e => call e ++ "\tCMPL AX, $1\n\tJNE mode_failed\n"
     | none => "") ++
-  String.join loads ++ call fn ++
-  "\tLFENCE\n\tLDMXCSR 0(SP)\n" ++ ret "AX" ++ s!"\tMOVB $1, ok+{ok}(FP)\n\tRET\n" ++
+  String.join stores ++ String.join loads ++ call fn ++
+  s!"\tLFENCE\n\tLDMXCSR {mx}\n" ++ ret "AX" ++ s!"\tMOVB $1, ok+{ok}(FP)\n\tRET\n" ++
   (if enter.isSome then
-    "mode_failed:\n\tLDMXCSR 0(SP)\n" ++ ret "$0" ++ s!"\tMOVB $0, ok+{ok}(FP)\n\tRET\n"
+    s!"mode_failed:\n\tLDMXCSR {mx}\n" ++ ret "$0" ++ s!"\tMOVB $0, ok+{ok}(FP)\n\tRET\n"
   else "")
 
 /-- Go's ABI0 on amd64, for the Go emitter. -/
@@ -104,7 +137,7 @@ def arch : Arch where
   textFlags := "NOSPLIT|NOFRAME"
   symLine reg sym := s!"LEAQ {sym}, {reg}"
   argRegs := argRegs.length
-  stubFrame := 8
+  stubFrame n := 8 * n + 8
   stub := stub
   modeDoc := "MXCSR's control bits are not the default"
 
