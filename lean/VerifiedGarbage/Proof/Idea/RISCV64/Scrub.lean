@@ -46,6 +46,7 @@ public import VerifiedGarbage.Impl.Idea.RISCV64.Modes
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 meta import VerifiedGarbage.Impl.Idea.RISCV64.Modes
 public import VerifiedGarbage.Proof.Modes.RISCV64.Core
+public import VerifiedGarbage.Proof.Modes.RISCV64.Shared
 public import VerifiedGarbage.Proof.Idea.RISCV64.Ecb
 import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 import VerifiedGarbage.Proof.Framework.RISCV64.Keep
@@ -77,13 +78,14 @@ section
 /-!
 # IDEA's core for the modes on RISC-V
 
-`coreSpec`: IDEA's core (`Impl.Idea.RISCV64.core`) meets what the modes need
+`inlineCoreSpec`: IDEA's core (`Impl.Idea.RISCV64.inlineCore`) meets what the modes need
 of a core (`Proof.Modes.RISCV64.CoreSpec`), with the key a schedule of
 subkeys, read in place through `a0`, its cipher `Spec.Idea.cipher`, as on
 PPC64LE. The schedule is readable and apart from the regions the mode
 writes (`KeyArgs`), and from the frame (`Ready`), so nothing the mode or
 the core writes changes it. The core runs ECB's block code on its buffer
-(`cryptBlock_ok`).
+(`cryptBlock_ok`). `coreSpec`: so does the core that calls that code
+(`Impl.Idea.RISCV64.core`, `CoreSpec.sharedCrypt`).
 -/
 
 @[expose] public section
@@ -128,34 +130,34 @@ theorem ready_frame {s s' : State} {B : Addr} {ws : List Region} {k : Spec.Idea.
   refine ⟨⟨?_, by rw [hrd, hwr, keyR, e]; exact hin, by rw [keyR, e]; exact hd⟩, by rw [keyR, e]; exact hB⟩
   rw [e, Proof.Idea.scheduleAt_frame hf hd', hk]
 
-theorem layout : Layout core :=
+theorem inlineLayout : Layout inlineCore :=
   ⟨by decide, .inl rfl, by decide, by decide, by decide, by decide, by decide⟩
 
 theorem prepare_wp {s : State} {B : Addr} {rs : List Region} {k : Spec.Idea.Schedule}
-    (hB : s.gpr sb = B) (_hS : ScrIn s B core.total) (hm : (⟨B, 8 * core.total⟩ : Region) ∈ rs)
+    (hB : s.gpr sb = B) (_hS : ScrIn s B inlineCore.total) (hm : (⟨B, 8 * inlineCore.total⟩ : Region) ∈ rs)
     (hk : KeyArgs s rs k) :
-    WP isa core.prepare s fun s' => Ready s' B rs k ∧ s'.gpr sb = B ∧
-      (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧ Frame [coreRegion core B] s.mem s'.mem ∧
+    WP isa inlineCore.prepare s fun s' => Ready s' B rs k ∧ s'.gpr sb = B ∧
+      (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧ Frame [coreRegion inlineCore B] s.mem s'.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr :=
   WP.block_nil ⟨⟨hk, hk.2.2 _ hm⟩, hB, fun _ _ => rfl, Frame.refl _ _, rfl, rfl⟩
 
-/-- The registers the core writes. -/
+/-- The registers the inlineCore writes. -/
 abbrev coreWrites : List Reg := [.t2, .a1] ++ roundWrites
 
-/-- The kept registers are none the core writes. -/
+/-- The kept registers are none the inlineCore writes. -/
 theorem kept_apart : ∀ r ∈ kept, r ∉ coreWrites := by decide
 
 theorem crypt_wp {s : State} {B : Addr} {ws : List Region} {k : Spec.Idea.Schedule}
-    (hB : s.gpr sb = B) (hS : ScrIn s B core.total) (hR : Ready s B ws k) :
-    WP isa core.crypt s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
-      Ready s' B ws k ∧ Frame [coreRegion core B] s.mem s'.mem ∧
-      (∀ j < core.G, Spec.Aes.bytesAt s'.mem (blkAddr core B j) (4 * core.bw) =
-        Spec.Idea.cipher k (Spec.Aes.bytesAt s.mem (blkAddr core B j) (4 * core.bw))) ∧
+    (hB : s.gpr sb = B) (hS : ScrIn s B inlineCore.total) (hR : Ready s B ws k) :
+    WP isa inlineCore.crypt s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
+      Ready s' B ws k ∧ Frame [coreRegion inlineCore B] s.mem s'.mem ∧
+      (∀ j < inlineCore.G, Spec.Aes.bytesAt s'.mem (blkAddr inlineCore B j) (4 * inlineCore.bw) =
+        Spec.Idea.cipher k (Spec.Aes.bytesAt s.mem (blkAddr inlineCore B j) (4 * inlineCore.bw))) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   have hfit : B.toNat + 8 * 8 ≤ 2 ^ 64 := hS.fit
   have hW : (⟨B, 8 * 8⟩ : Region) ∈ s.wr := hS.whole (by decide)
   obtain ⟨⟨hk, hin, hd⟩, hkB⟩ := hR
-  simp only [core]
+  simp only [inlineCore]
   -- The mask.
   refine WP.seq (WP.mono (WP.keep [.t2] (Q := fun t => t.gpr .t2 = 65535 ∧ t.mem = s.mem)
     (setMask_ok s) (by decide) rfl) fun s₁ ⟨⟨h2₁, m₁⟩, k₁⟩ => ?_)
@@ -189,7 +191,7 @@ theorem crypt_wp {s : State} {B : Addr} {ws : List Region} {k : Spec.Idea.Schedu
   have ft : Frame [⟨B + BitVec.ofNat 64 48, 8⟩] s.mem t.mem := by rw [← m₂]; exact f
   have hbuf : (keyR s).Disjoint ⟨B + BitVec.ofNat 64 48, 8⟩ :=
     hkB.sub_right (Offset.sub_base B (by omega_using []))
-  have hB0 : blkAddr core B 0 = B + BitVec.ofNat 64 48 := by simp [blkAddr, slotA, core, bufSlot]
+  have hB0 : blkAddr inlineCore B 0 = B + BitVec.ofNat 64 48 := by simp [blkAddr, slotA, inlineCore, bufSlot]
   refine ⟨(Kt.gpr (by decide)).trans hB, fun r hr => Kt.gpr (kept_apart r hr),
     ⟨⟨?_, by rw [Kt.2.1, Kt.2.2, keyR, a0t]; exact hin, by rw [keyR, a0t]; exact hd⟩,
       by rw [keyR, a0t]; exact hkB⟩,
@@ -198,22 +200,41 @@ theorem crypt_wp {s : State} {B : Addr} {ws : List Region} {k : Spec.Idea.Schedu
       simp only [List.mem_singleton] at hr; subst hr; exact hbuf, hk]
   · simp only [List.mem_singleton] at hr; subst hr
     exact Region.sub_prefix (by decide)
-  · obtain rfl : j = 0 := by simpa [core] using hj
-    simp only [core] at hB0
+  · obtain rfl : j = 0 := by simpa [inlineCore] using hj
+    simp only [inlineCore] at hB0
     rw [show 4 * 2 = 8 from rfl, hB0, Proof.Idea.bytesAt_eq, b, ← m₂, Proof.Idea.cipher_bytes]
 
-/-- IDEA's core meets what the modes need. -/
-def coreSpec : CoreSpec core where
+/-- IDEA's inlineCore meets what the modes need. -/
+def inlineCoreSpec : CoreSpec inlineCore where
   Key := Spec.Idea.Schedule
   cipher := Spec.Idea.cipher
   KeyArgs := KeyArgs
   Ready := Ready
-  cipher_len _ _ := by simp [Spec.Idea.cipher, core]
-  layout := layout
+  cipher_len _ _ := by simp [Spec.Idea.cipher, inlineCore]
+  layout := inlineLayout
   keyArgs_congr h e r w _ f := keyArgs_congr h e.a0 r w f
   ready_frame h e r w _ f hs _ := ready_frame h e.a0 r w f hs
   prepare_wp := prepare_wp
   crypt_wp := crypt_wp
+
+open VG.Proof.Modes.RISCV64 (KeyMove ReadyMove)
+
+theorem shared_key : KeyMove inlineCoreSpec := by
+  intro s t rs ts k hk ha rd wr hf hs
+  obtain ⟨hk, hin, hd⟩ := keyArgs_congr hk ha rd wr hf
+  exact ⟨hk, hin, fun r hr => by
+    obtain ⟨r', hr', sub⟩ := hs r hr
+    exact (hd r' hr').sub_right sub⟩
+
+theorem shared_ready : ReadyMove inlineCoreSpec := by
+  intro s t B ws k rs hr ha rd wr hf hs _
+  exact ready_frame hr ha rd wr hf hs
+
+/-- IDEA's core, its block code called, meets what the modes need. -/
+def coreSpec : CoreSpec core :=
+  inlineCoreSpec.sharedCrypt (by decide) (.inl (by decide)) shared_key shared_ready rfl rfl _
+
+theorem layout : Layout core := coreSpec.layout
 
 end VG.Proof.Idea.RISCV64.Mode
 
@@ -281,7 +302,7 @@ end
 
 `cbcEncryptChained_verified`, `ofb_verified`, … : the modes of
 `Proof/Modes/RISCV64/` over IDEA's core (`Mode.coreSpec`) meet the shared
-contracts, with `stack := 64`: the mode's frame of 8 slots below the stack
+contracts, with `stack := 80`: the mode's frame of 10 slots below the stack
 pointer, which it zeroes before returning. The proofs are written against
 `modeContract`, which states the frame.
 -/
@@ -296,7 +317,7 @@ open VG.Proof.Idea.RISCV64.Mode (coreSpec KeyArgs layout)
 open VG.Proof.Idea.RISCV64 (modePub)
 
 /-- The frame's bytes. -/
-abbrev frameBytes : Nat := 64
+abbrev frameBytes : Nat := 80
 
 /-- IDEA under the subkeys at `a0`. -/
 abbrev ciph (s : State) : Spec.Cbc.Cipher :=
@@ -465,7 +486,7 @@ end
 
 The modes' CFB and OFB over a message's last piece (`Proof.Modes.RISCV64.cfbEncFinal_wp`,
 `cfbDecFinal_wp`, `ofbFinal_wp`) over IDEA's core (`Mode.coreSpec`) meet the contracts,
-with `stack := 64`, the frame of the whole-block functions (`ModesVerified.lean`),
+with `stack := 80`, the frame of the whole-block functions (`ModesVerified.lean`),
 whose precondition, with the data `len` bytes, is `seq`'s for the data a byte
 at a time (`byteMode`). Constant time as the whole-block functions.
 -/
@@ -815,7 +836,7 @@ in constant time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.cbcEncryptChained
       (Spec.Idea.cbcEncryptChainedContract RISCV64.abi Proof.Idea.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.cbcEncryptChainedApi) (W := 64) (rb := 0)
+  verifiedScrubbedAll (api := Spec.Idea.cbcEncryptChainedApi) (W := 80) (rb := 0)
     { code := Impl.Idea.RISCV64.cbcEncryptChained
       verified := Proof.Idea.RISCV64.Modes.cbcEncryptChained_verified }
     (cbcEncryptOut _) (by dsimp only; lit_decide)
@@ -825,7 +846,7 @@ in constant time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.cbcDecryptChained
       (Spec.Idea.cbcDecryptChainedContract RISCV64.abi Proof.Idea.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.cbcDecryptChainedApi) (W := 64) (rb := 0)
+  verifiedScrubbedAll (api := Spec.Idea.cbcDecryptChainedApi) (W := 80) (rb := 0)
     { code := Impl.Idea.RISCV64.cbcDecryptChained
       verified := Proof.Idea.RISCV64.Modes.cbcDecryptChained_verified }
     (cbcDecryptOut _) (by dsimp only; lit_decide)
@@ -835,7 +856,7 @@ in constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.cfbEncrypt
       (Spec.Idea.cfbEncryptContract RISCV64.abi Proof.Idea.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.cfbEncryptApi) (W := 64) (rb := 0)
+  verifiedScrubbedAll (api := Spec.Idea.cfbEncryptApi) (W := 80) (rb := 0)
     { code := Impl.Idea.RISCV64.cfbEncrypt
       verified := Proof.Idea.RISCV64.Modes.cfbEncrypt_verified }
     (cfbEncryptOut _) (by dsimp only; lit_decide)
@@ -845,7 +866,7 @@ in constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.cfbDecrypt
       (Spec.Idea.cfbDecryptContract RISCV64.abi Proof.Idea.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.cfbDecryptApi) (W := 64) (rb := 0)
+  verifiedScrubbedAll (api := Spec.Idea.cfbDecryptApi) (W := 80) (rb := 0)
     { code := Impl.Idea.RISCV64.cfbDecrypt
       verified := Proof.Idea.RISCV64.Modes.cfbDecrypt_verified }
     (cfbDecryptOut _) (by dsimp only; lit_decide)
@@ -855,7 +876,7 @@ in constant time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.cfbEncryptFinal
       (Spec.Idea.cfbEncryptFinalContract RISCV64.abi Proof.Idea.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.cfbEncryptFinalApi) (W := 64) (rb := 0)
+  verifiedScrubbedAll (api := Spec.Idea.cfbEncryptFinalApi) (W := 80) (rb := 0)
     { code := Impl.Idea.RISCV64.cfbEncryptFinal
       verified := Proof.Idea.RISCV64.Modes.cfbEncryptFinal_verified }
     (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
@@ -865,7 +886,7 @@ in constant time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.cfbDecryptFinal
       (Spec.Idea.cfbDecryptFinalContract RISCV64.abi Proof.Idea.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.cfbDecryptFinalApi) (W := 64) (rb := 0)
+  verifiedScrubbedAll (api := Spec.Idea.cfbDecryptFinalApi) (W := 80) (rb := 0)
     { code := Impl.Idea.RISCV64.cfbDecryptFinal
       verified := Proof.Idea.RISCV64.Modes.cfbDecryptFinal_verified }
     (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
@@ -875,7 +896,7 @@ in constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.ofb
       (Spec.Idea.ofbContract RISCV64.abi Proof.Idea.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.ofbApi) (W := 64) (rb := 0)
+  verifiedScrubbedAll (api := Spec.Idea.ofbApi) (W := 80) (rb := 0)
     { code := Impl.Idea.RISCV64.ofb
       verified := Proof.Idea.RISCV64.Modes.ofb_verified }
     (ofbOut _) (by dsimp only; lit_decide)
@@ -885,7 +906,7 @@ in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.ofbFinal
       (Spec.Idea.ofbFinalContract RISCV64.abi Proof.Idea.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.ofbFinalApi) (W := 64) (rb := 0)
+  verifiedScrubbedAll (api := Spec.Idea.ofbFinalApi) (W := 80) (rb := 0)
     { code := Impl.Idea.RISCV64.ofbFinal
       verified := Proof.Idea.RISCV64.Modes.ofbFinal_verified }
     (ofbFinalOut _) (by dsimp only; lit_decide)

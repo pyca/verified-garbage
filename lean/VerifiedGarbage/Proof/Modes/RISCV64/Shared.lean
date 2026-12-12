@@ -373,6 +373,47 @@ def shared : CoreSpec (c.shared pn cn) where
   prepare_wp := shared_prepare cs hn hg hkey hready hpn pn cn
   crypt_wp := shared_crypt cs hn hg hready hcn pn cn
 
+include hg hkey hpn in
+/-- A preparation left inline, run in the larger frame, meets the original
+core's contract with the shared readiness. -/
+theorem inline_prepare {s : State} {B : Addr} {rs : List Region} {k : cs.Key}
+    (hB : s.gpr sb = B) (hS : ScrIn s B (c.total + 2))
+    (hm : (⟨B, 8 * (c.total + 2)⟩ : Region) ∈ rs) (hk : cs.KeyArgs s rs k) :
+    WP isa (c.sharedCrypt cn).prepare s fun v => SharedReady cs v B rs k ∧ v.gpr sb = B ∧
+      (∀ r ∈ kept, v.gpr r = s.gpr r) ∧ Frame [coreRegion (c.sharedCrypt cn) B] s.mem v.mem ∧
+      v.rd = s.rd ∧ v.wr = s.wr := by
+  have hW : Within (⟨B, 8 * c.total⟩ :: rs) rs := fun r hr => by
+    rcases List.mem_cons.mp hr with he | hr
+    · subst he; exact ⟨_, hm, Region.sub_prefix (by omega_using [])⟩
+    · exact ⟨_, hr, fun _ h => h⟩
+  have hK : cs.KeyArgs (originalState c s B) (⟨B, 8 * c.total⟩ :: rs) k :=
+    hkey hk rfl rfl (original_extra c s B) (Frame.refl _ _) hW
+  have raw := cs.prepare_wp (s := originalState c s B) hB (original_scr hg hS) List.mem_cons_self hK
+  refine WP.narrow raw (Covers.append (Covers.refl _) (original_covers hS)) (original_covers hS)
+    (fun u rd wr _ _ ⟨hr, hb, ku, fu, _, _⟩ => ?_) hpn
+  refine ⟨⟨⟨B, 8 * c.total⟩ :: rs, fun r h => ?_, by simpa only [originalState, rd, wr] using hr⟩,
+    hb, ku, fu.sub fun r h => ?_, rd, wr⟩
+  · rcases List.mem_cons.mp h with he | h
+    · subst he; exact ⟨_, List.mem_cons_of_mem _ hm, fun _ h => h⟩
+    · exact ⟨_, List.mem_cons_of_mem _ h, fun _ h => h⟩
+  · simp only [List.mem_singleton] at h; subst h
+    exact ⟨_, List.mem_singleton_self _, shared_core_sub (c := c) B "" cn⟩
+
+include hn hg hkey hready hpn hcn in
+/-- Share only the batch code of any core whose key and readiness obey the
+congruences above, its preparation left inline. -/
+def sharedCrypt : CoreSpec (c.sharedCrypt cn) where
+  Key := cs.Key
+  cipher := cs.cipher
+  KeyArgs := cs.KeyArgs
+  Ready := SharedReady cs
+  cipher_len := cs.cipher_len
+  layout := let h := shared_layout cs.layout hn "" cn; ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7⟩
+  keyArgs_congr := cs.keyArgs_congr
+  ready_frame := (cs.shared hn hg hkey hready hpn hcn "" cn).ready_frame
+  prepare_wp := inline_prepare cs hg hkey hpn cn
+  crypt_wp := shared_crypt cs hn hg hready hcn "" cn
+
 end CoreSpec
 
 end VG.Proof.Modes.RISCV64

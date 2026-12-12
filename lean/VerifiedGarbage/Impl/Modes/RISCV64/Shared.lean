@@ -39,4 +39,11 @@ def Core.shared (c : Core) (prepareName : String) (cryptName : String) : Core :=
     crypt := sharedCall cryptName c.crypt c.total
     total := c.total + 2 }
 
+/-- Name and share the batch code alone, for a core whose preparation is
+cheap enough to stay inline. The frame grows by the same two slots. -/
+def Core.sharedCrypt (c : Core) (cryptName : String) : Core :=
+  { c with
+    crypt := sharedCall cryptName c.crypt c.total
+    total := c.total + 2 }
+
 end VG.Impl.Modes.RISCV64
