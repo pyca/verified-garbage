@@ -126,6 +126,14 @@ bl {vg_ed25519_verify_equation}
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed25519_comb.rs"]
+pub(crate) mod vg_ed25519_comb;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed25519_comb_double.rs"]
+pub(crate) mod vg_ed25519_comb_double;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed25519_public_key_expanded.rs"]
 pub(crate) mod vg_ed25519_public_key_expanded;
 
