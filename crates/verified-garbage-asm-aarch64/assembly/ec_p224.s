@@ -252,6 +252,14 @@ vg_ec_p224_public_key:
 	and x2, x2, x5
 	strb w2, [x17, #1511]
 	cbnz x19, 20b
+	ldr x1, [x0, #1056]
+	str x1, [x0, #1152]
+	ldr x1, [x0, #1064]
+	str x1, [x0, #1160]
+	ldr x1, [x0, #1072]
+	str x1, [x0, #1168]
+	ldr x1, [x0, #1080]
+	str x1, [x0, #1176]
 	bl {vg_p224_comb}
 	ldr x1, [x0, #64]
 	str x1, [x0, #2568]
