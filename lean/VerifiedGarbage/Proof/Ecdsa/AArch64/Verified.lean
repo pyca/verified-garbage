@@ -81,7 +81,44 @@ theorem p256_ok (hI : Weierstrass.AArch64.InvSounds) : CfgOk p256 where
   padd := fun h => absurd rfl h
   check_fn := fun _ => ⟨by lit_decide, by lit_decide, by lit_decide⟩
 
-theorem pre_of {s : State} (h : signAArch64.pre s) : Pre p256 s := by
+/-- P-256 with the comb's table (`Impl.P256.HCombW.combCfg`), which signing runs. -/
+theorem combCfg_ok (hI : Weierstrass.AArch64.InvSounds) : CfgOk Impl.P256.HCombW.combCfg where
+  window_tmp := by decide +kernel
+  n0 := by decide
+  n10 := by decide
+  onG := Proof.P256.onCurve_G
+  p_odd := by decide +kernel
+  n_odd := by decide +kernel
+  p_lt := by decide +kernel
+  n_lt := by decide +kernel
+  p_ge := by decide +kernel
+  n_ge := by decide +kernel
+  p_lt_2n := by decide +kernel
+  minv_p := by decide +kernel
+  minv_n := by decide +kernel
+  red_p := by decide +kernel
+  red_n := by decide +kernel
+  len8 := by decide
+  len_lo := by decide
+  len_hi := by decide
+  sh := by
+    have : 64 * Impl.P256.HCombW.combCfg.n ≤ Spec.Ecdsa.nBits Impl.P256.HCombW.combCfg.C := p256_nBits
+    have : Impl.P256.HCombW.combCfg.n = 4 := rfl; have : Impl.P256.HCombW.combCfg.C.len = 32 := rfl; unfold Cfg.sh; omega_arith
+  n4 := by decide
+  sound_p := hI Proof.P256.p_prime
+  inv_p := InvOk.ofMod (by decide +kernel) (by decide)
+  inv_n := fun _ => ⟨hI Proof.P256.n_prime,
+    InvOk.ofMod (by decide +kernel) (by decide)⟩
+  chain_n := fun h => absurd h (by decide)
+  am3 := by unfold AM3; decide +kernel
+  call_p := fun _ _ h => nomatch (callOf_small (by decide)).symm.trans h
+  call_n := fun _ _ h => nomatch (callOf_small (by decide)).symm.trans h
+  inv_at := .inr (by decide +kernel)
+  inv_fn := fun _ => ⟨by decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  padd := fun h => absurd rfl h
+  check_fn := fun _ => ⟨by lit_decide, by lit_decide, by lit_decide⟩
+
+theorem pre_of {s : State} (h : signAArch64.pre s) : Pre Impl.P256.HCombW.combCfg s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, held, fit, hdw⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11,
     ⟨by rw [h1]; simp, held, fit, hdw _ (by simp)⟩⟩

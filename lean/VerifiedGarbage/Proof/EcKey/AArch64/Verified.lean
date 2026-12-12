@@ -32,17 +32,18 @@ namespace VG.Proof.EcKey.AArch64
 
 open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.EcKey.AArch64
 open VG.Proof.Ecdsa.AArch64
+open VG.Impl.P256.HCombW (combCfg)
 
-theorem pre_of {s : State} (h : pkAArch64.pre s) : PkPre p256 s := by
+theorem pre_of {s : State} (h : pkAArch64.pre s) : PkPre combCfg s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, held, fit, hdw⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, ⟨by rw [h1]; simp, held, fit, hdw _ (by simp)⟩⟩
 
-theorem post_of {s s' : State} (h : PkPost p256 s s') : pkAArch64.post s s' := by
+theorem post_of {s s' : State} (h : PkPost combCfg s s') : pkAArch64.post s s' := by
   unfold PkPost at h
   dsimp only [pkAArch64]
   revert h
   generalize hq : pk s.mem (s.gpr .x1) = q
-  rw [show Spec.EcKey.publicKey p256.C (dk p256 s) = pk s.mem (s.gpr .x1) from rfl, hq]
+  rw [show Spec.EcKey.publicKey combCfg.C (dk combCfg s) = pk s.mem (s.gpr .x1) from rfl, hq]
   rcases q with _ | _ | ⟨x, y⟩ <;> exact id
 
 end VG.Proof.EcKey.AArch64
