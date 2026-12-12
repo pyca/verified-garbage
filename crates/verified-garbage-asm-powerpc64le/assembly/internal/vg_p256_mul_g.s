@@ -266,6 +266,14 @@ vg_p256_mul_g:
 	std %r4, 3408(%r3)
 	ld %r4, 3512(%r3)
 	std %r4, 3416(%r3)
+	ld %r4, 3488(%r3)
+	std %r4, 3296(%r3)
+	ld %r4, 3496(%r3)
+	std %r4, 3304(%r3)
+	ld %r4, 3504(%r3)
+	std %r4, 3312(%r3)
+	ld %r4, 3512(%r3)
+	std %r4, 3320(%r3)
 	li %r31, 21
 21:
 	addi %r31, %r31, -1
@@ -449,10 +457,10 @@ vg_p256_mul_g:
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 3480(%r3)
-	bl {vg_p256_point_jmadd}
+	bl {vg_p256_point_zmadd}
 	cmpldi %cr0, %r31, 0
 	bne %cr0, 21b
-	bl {vg_p256_point_jdbla}
+	bl {vg_p256_point_zdbla}
 	li %r31, 0
 	li %r12, 336
 	li %r4, 4
@@ -623,7 +631,7 @@ vg_p256_mul_g:
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 3480(%r3)
-	bl {vg_p256_point_jmadd}
+	bl {vg_p256_point_zmadd}
 	li %r31, 21
 24:
 	addi %r31, %r31, -1
@@ -807,10 +815,10 @@ vg_p256_mul_g:
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 3480(%r3)
-	bl {vg_p256_point_jmadd}
+	bl {vg_p256_point_zmadd}
 	cmpldi %cr0, %r31, 0
 	bne %cr0, 24b
-	bl {vg_p256_point_jtoh}
+	bl {vg_p256_point_ztoh}
 	ld %r4, 3328(%r3)
 	std %r4, 512(%r3)
 	ld %r4, 3336(%r3)

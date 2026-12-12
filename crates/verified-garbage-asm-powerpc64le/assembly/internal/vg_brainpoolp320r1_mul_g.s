@@ -294,6 +294,16 @@ vg_brainpoolp320r1_mul_g:
 	std %r4, 3256(%r3)
 	ld %r4, 3384(%r3)
 	std %r4, 3264(%r3)
+	ld %r4, 3352(%r3)
+	std %r4, 3112(%r3)
+	ld %r4, 3360(%r3)
+	std %r4, 3120(%r3)
+	ld %r4, 3368(%r3)
+	std %r4, 3128(%r3)
+	ld %r4, 3376(%r3)
+	std %r4, 3136(%r3)
+	ld %r4, 3384(%r3)
+	std %r4, 3144(%r3)
 	li %r31, 26
 21:
 	addi %r31, %r31, -1
@@ -507,10 +517,10 @@ vg_brainpoolp320r1_mul_g:
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 3344(%r3)
-	bl {vg_brainpoolp320r1_point_jmadd}
+	bl {vg_brainpoolp320r1_point_zmadd}
 	cmpldi %cr0, %r31, 0
 	bne %cr0, 21b
-	bl {vg_brainpoolp320r1_point_jdbla}
+	bl {vg_brainpoolp320r1_point_zdbla}
 	li %r31, 0
 	li %r12, 104
 	li %r4, 8
@@ -717,7 +727,7 @@ vg_brainpoolp320r1_mul_g:
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 3344(%r3)
-	bl {vg_brainpoolp320r1_point_jmadd}
+	bl {vg_brainpoolp320r1_point_zmadd}
 	li %r31, 26
 24:
 	addi %r31, %r31, -1
@@ -931,10 +941,10 @@ vg_brainpoolp320r1_mul_g:
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 3344(%r3)
-	bl {vg_brainpoolp320r1_point_jmadd}
+	bl {vg_brainpoolp320r1_point_zmadd}
 	cmpldi %cr0, %r31, 0
 	bne %cr0, 24b
-	bl {vg_brainpoolp320r1_point_jtoh}
+	bl {vg_brainpoolp320r1_point_ztoh}
 	ld %r4, 3152(%r3)
 	std %r4, 624(%r3)
 	ld %r4, 3160(%r3)
