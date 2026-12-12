@@ -40,17 +40,9 @@ call {vg_p224_affine_x}
 pub(crate) mod vg_p224_affine_x;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p224_comb_add.rs"]
-pub(crate) mod vg_p224_comb_add;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p224_mul_base.rs"]
 pub(crate) mod vg_p224_mul_base;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p224_setup.rs"]
 pub(crate) mod vg_p224_setup;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_win_add.rs"]
-pub(crate) mod vg_p224_win_add;
