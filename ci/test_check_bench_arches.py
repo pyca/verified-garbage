@@ -1162,7 +1162,8 @@ if __name__ == '__main__':
 class FreshCopies(unittest.TestCase):
     def test_only_the_p521_comb_chacha20poly1305_aes_gcm_sha512_family_mlkem_and_sha256_groups_run_from_copies(self):
         # P-521's comb table (747 KB) moved its times by up to 7% between
-        # identical copies of one binary; P-384's and P-256's did not move.
+        # identical copies of one binary; P-256's did not move. P-384's
+        # AArch64 comb (43–67 KB) is judged from copies too, as P-521's is.
         # ChaCha20-Poly1305's moved by up to 29% on AMD's Zen 3, and
         # AES-GCM's by up to 35%; ChaCha20's, Poly1305's and AES-GCM-SIV's
         # own groups are not known to. The SHA-512 family's digests and
@@ -1177,6 +1178,7 @@ class FreshCopies(unittest.TestCase):
                       'hmac-sha384', 'hmac-sha384-verify', 'hmac-sha512', 'hmac-sha512-verify',
                       'hmac-sha512-224', 'hmac-sha512-224-verify', 'hmac-sha512-256', 'hmac-sha512-256-verify',
                       'ecdsa_p521_sha512_sign', 'ecdsa_p521_sha512_verify', 'ec_p521_public_key',
+                      'ecdsa_p384_sha384_sign', 'ec_p384_public_key',
                       'chacha20poly1305', 'chacha20poly1305-decrypt',
                       'chacha20poly1305-encrypt-out-of-place', 'chacha20poly1305-copy-encrypt-in-place',
                       'aes-128-gcm-encrypt', 'aes-128-gcm-decrypt', 'aes-128-gcm-stream',
@@ -1190,7 +1192,7 @@ class FreshCopies(unittest.TestCase):
                       'ed25519_keygen', 'ed25519_sign', 'x448_public_key', 'x448_generate',
                       'ed448_keygen', 'ed448_sign']:
             self.assertTrue(bench_compare.FRESH_COPIES.match(group), group)
-        for group in ['ecdh_p521', 'x25519', 'ed25519_verify', 'x448', 'ed448_verify', 'ecdsa_p384_sha384_sign', 'ec_p384_public_key', 'ec_p256_public_key',
+        for group in ['ecdh_p521', 'x25519', 'ed25519_verify', 'x448', 'ed448_verify', 'ecdh_p384', 'ec_p256_public_key',
                       'chacha20', 'poly1305', 'xchacha20poly1305',
                       'aes-128-gcm-siv-encrypt', 'aes-128-gcm-siv-decrypt', 'aes-128-ctr', 'gcm-ghash',
                       'sha512-256-hash', 'sha512-verify', 'mldsa65_sign', 'sha1', 'hmac-sha1',

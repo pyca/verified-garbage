@@ -163,10 +163,11 @@ TARGET = pathlib.Path("bench-target").resolve()
 # comb's table of hundreds of kilobytes, ChaCha20-Poly1305's, AES-GCM's,
 # the SHA-512 family's digests, HMAC's and PBKDF2's, ML-KEM's, and SHA-256's and
 # SHA-224's digests, HMACs and PBKDF2's, every curve's ECDSA verification,
-# and the groups of X25519, Ed25519, X448 and Ed448 that read a comb table.
+# the groups of X25519, Ed25519, X448 and Ed448 that read a comb table, and
+# P-384's signatures and public keys, which read its AArch64 comb's table.
 # They run from `--copies` copies of each binary.
 FRESH_COPIES = re.compile(
-    r"^(?:ec_p521_public_key|ecdsa_p521_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
+    r"^(?:ec_p521_public_key|ecdsa_p521_|ec_p384_public_key|ecdsa_p384_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
     r"|ecdsa_brainpoolp(?:384|512)r1_.*_sign|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
     r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|ecdsa_\w+_verify(?:_prehashed)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$)")
