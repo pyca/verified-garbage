@@ -426,7 +426,7 @@ structure ABase (K : TCombCfg) (C : Curve) (tbl : List (List (Nat × Nat))) (bas
   keep : Rest powClob s₀ s
   unch : Unch base (writes K) s₀.mem s.mem
 
-theorem ABase.next (h : HConfig K C P tbl st hb) {base T : Addr} {B : Nat} {s₀ s t : State} {j j' : Nat}
+theorem ABase.next (h : HConfigR K C P tbl st hb) {base T : Addr} {B : Nat} {s₀ s t : State} {j j' : Nat}
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩)
     (I : ABase K C tbl base T B hb st s₀ j s) (k : Rest powClob s t)
     (U : Unch base (loopWrites K) s.mem t.mem)
@@ -841,7 +841,7 @@ theorem oLt_of {mem : Mem} {base : Addr}
   · have := h 2 (by decide); rwa [enc_2] at this
 
 /-- The bounds a call reads, from `P`'s and `Q`'s and the inputs'. -/
-theorem bounds8 (h : HConfig K C P tbl st hb) {s : State} {base T : Addr} {B : Nat}
+theorem bounds8 (h : HConfigR K C P tbl st hb) {s : State} {base T : Addr} {B : Nat}
     (iv : HCurveInputs K C tbl base T B hb st s) (lp : PLt K C base s.mem K.P) (lq : PLt K C base s.mem K.Q) :
     ∀ x ∈ rIds, wordsVal s.mem base (enc K.L.M.n false x) K.L.M.n < C.p :=
   rIds_lt_of false (by
@@ -854,7 +854,7 @@ theorem bounds11 (h : HConfig K C P tbl st hb) {s : State} {base T : Addr} {B : 
     (lq : PLt K C base s.mem K.Q) :
     ∀ x ∈ rIdsW, wordsVal s.mem base (enc K.L.M.n false x) K.L.M.n < C.p := by
   intro x hx
-  obtain h8 := bounds8 h iv lp lq
+  obtain h8 := bounds8 h.toHConfigR iv lp lq
   simp only [PLt, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at lo
   by_cases h3 : x < 3
   · obtain rfl | rfl | rfl : x = 0 ∨ x = 1 ∨ x = 2 := by omega_using [h3]
@@ -876,7 +876,7 @@ theorem jmaddP_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s : 
       PV K t.mem base K.L.R = PV K s.mem base K.L.R ∧ PV K t.mem base K.Q = PV K s.mem base K.Q ∧
       PV K t.mem base K.O = PV K s.mem base K.O ∧ JAt K C base t K.P (Spec.Weierstrass.add A E) := by
   refine WP.mono (callW4_ok h.layout h.qBase iv.scr iv.far h.fieldM h.fieldK h.modulus "jmadd" jmaddP_okW
-    (bounds8 h iv jp.1 qa.1.1)) fun t ⟨kt, ut, rt, qt, ot, _, vt⟩ =>
+    (bounds8 h.toHConfigR iv jp.1 qa.1.1)) fun t ⟨kt, ut, rt, qt, ot, _, vt⟩ =>
       ⟨kt, ut, rt, qt, ot (by decide), pLt_of fun j h1 h2 => (vt j h2 (by
         simp only [jmaddIP, sId, pId, qId, validAfter, FOp.out, rIds, List.mem_cons, List.not_mem_nil, or_false]; omega_using [h1, h2])).1, ?_⟩
   obtain e3 := (vt 3 (by decide) (by decide)).2
@@ -930,7 +930,7 @@ theorem dblP_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s : St
       PV K t.mem base K.L.R = PV K s.mem base K.L.R ∧ PV K t.mem base K.Q = PV K s.mem base K.Q ∧
       PV K t.mem base K.O = PV K s.mem base K.O ∧ JAt K C base t K.P (Spec.Weierstrass.add A A) := by
   refine WP.mono (callW4_ok h.layout h.qBase iv.scr iv.far h.fieldM h.fieldK h.modulus "jdbl" dblP_okW
-    (bounds8 h iv jp.1 lq)) fun t ⟨kt, ut, rt, qt, ot, _, vt⟩ =>
+    (bounds8 h.toHConfigR iv jp.1 lq)) fun t ⟨kt, ut, rt, qt, ot, _, vt⟩ =>
       ⟨kt, ut, rt, qt, ot (by decide), pLt_of fun j h1 h2 => (vt j h2 (by
         simp only [dblJMulT, sId, pId, validAfter, FOp.out, rIds, List.mem_cons, List.not_mem_nil, or_false]; omega_using [h1, h2])).1, ?_⟩
   obtain e3 := (vt 3 (by decide) (by decide)).2
@@ -974,7 +974,7 @@ theorem tohP_ok (h : HConfig K C P tbl st hb) {s : State} {base T : Addr} {B : N
       PV K t.mem base K.L.R = PV K s.mem base K.L.R ∧ PV K t.mem base K.Q = PV K s.mem base K.Q ∧
       PV K t.mem base K.O = PV K s.mem base K.O ∧ HAt K C base t K.P A := by
   refine WP.mono (callW4_ok h.layout h.qBase iv.scr iv.far h.fieldM h.fieldK h.modulus "jtoh" tohP_okW
-    (bounds8 h iv jp.1 lq)) fun t ⟨kt, ut, rt, qt, ot, _, vt⟩ =>
+    (bounds8 h.toHConfigR iv jp.1 lq)) fun t ⟨kt, ut, rt, qt, ot, _, vt⟩ =>
       ⟨kt, ut, rt, qt, ot (by decide), pLt_of fun j h1 h2 => (vt j h2 (by
         simp only [jtohIP, sId, pId, validAfter, FOp.out, rIds, List.mem_cons, List.not_mem_nil, or_false]; omega_using [h1, h2])).1, ?_⟩
   obtain e3 := (vt 3 (by decide) (by decide)).2
@@ -1264,7 +1264,7 @@ theorem stepB_ok (h : HConfig K C P tbl st hb) (hC : Law C) (hS : HSafe C K.J K.
   refine WP.seq (WP.mono_syms branch fun a ⟨ka, ua, qa, pa, ra⟩ sya => ?_)
   obtain ga : a.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [ka.gpr .r11 (by decide), gw]
   refine WP.mono_syms (incr_ok hc hJ8 hi10 h.encJ ga) fun t ⟨gt, zt, kt⟩ syt _ => ⟨⟨?_, ?_, ?_, ?_⟩, zt⟩
-  · refine Ib.next h hd ?_ ?_ gt (by rw [syt, sya, syw, syv])
+  · refine Ib.next h.toHConfigR hd ?_ ?_ gt (by rw [syt, sya, syw, syv])
     · exact (kv.mono (by simp [VG.Proof.Weierstrass.Arm.Mont.callClob, powClob, VG.Proof.Mont.Arm.clob])).trans
         ((kw.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans
         ((ka.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans
@@ -1323,7 +1323,7 @@ theorem roundB_ok (h : HConfig K C P tbl st hb) (hC : Law C) (hS : HSafe C K.J K
     fun u ⟨gu, zu, ku⟩ syu => ?_)
   obtain mu : u.mem = s.mem := ku.mem
   obtain eu : ∀ p, PV K u.mem base p = PV K s.mem base p := fun p => by rw [mu]
-  obtain Ibu := Ib.next h hd (ku.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob]))
+  obtain Ibu := Ib.next h.toHConfigR hd (ku.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob]))
     (by rw [mu]; exact Unch.refl _ _ _) gu syu
   obtain hI0 : WP isa (.ite .eq (.block []) K.dblB) u fun v =>
       v.syms = u.syms → BInv K C P tbl base T B hb st s₀ (k - 1) 0 v := by
@@ -1341,7 +1341,7 @@ theorem roundB_ok (h : HConfig K C P tbl st hb) (hC : Law C) (hS : HSafe C K.J K
         refine WP.mono_syms (dblB_ok h hC hS.am3 hd Ibu.inp
           (hC.onCurve_zmul hP _) (hC.onCurve_zmul hP _) (jp.congr (eu _)) (jr.congr (eu _)) (qo.1.congr (eu _)))
           fun v ⟨kv, uv, pv, rv⟩ syv _ =>
-            ⟨Ibu.next h hd (kv.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) uv
+            ⟨Ibu.next h.toHConfigR hd (kv.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) uv
               (by rw [kv.gpr .r11 (by decide), gu]) syv, fun _ => ?_, fun _ => ?_, fun g => absurd g (by decide)⟩
         · rw [show 2 * hAccJ B K.w st K.J (k - 1 + 1) + hPre B K.w st (k - 1) (min 0 (K.J - 1)) =
               hAccJ B K.w st K.J k + hAccJ B K.w st K.J k by
@@ -1356,7 +1356,7 @@ theorem roundB_ok (h : HConfig K C P tbl st hb) (hC : Law C) (hS : HSafe C K.J K
   refine WP.seq (WP.mono_syms (stepLoopB_ok h hC hS hd (by omega_using [h1, h2]) (Iv syv)) fun w Iw _ => ?_)
   obtain ⟨Iwb, Iwp, Iwr, Iwq⟩ := Iw
   refine WP.mono_syms (endA_ok (i := k - 1) (by have := h.st10; omega_using [h1, h2, this]) h.encJ Iwb.r11)
-    fun t ⟨gt, zt, kt⟩ syt _ => ⟨⟨Iwb.next h hd (kt.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob]))
+    fun t ⟨gt, zt, kt⟩ syt _ => ⟨⟨Iwb.next h.toHConfigR hd (kt.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob]))
       (by rw [kt.mem]; exact Unch.refl _ _ _) gt syt, fun _ => ⟨?_, ?_, ?_⟩⟩, zt⟩
   · obtain j := Iwp (.inl (by omega_using [hJ2]))
     rw [show 2 * hAccJ B K.w st K.J (k - 1 + 1) + hPre B K.w st (k - 1) (min K.J (K.J - 1)) =

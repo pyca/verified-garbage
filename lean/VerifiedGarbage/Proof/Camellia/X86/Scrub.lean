@@ -196,8 +196,8 @@ implementation `c` of `vg_camellia_ctr`'s code, meets its contract in constant t
 without secret residue. -/
 theorem ctrFinal_scrubbed (c : CtrFinal.CtrImpl) :
     VerifiedScrubbed X86.target (Impl.Camellia.X86.Fn.ctrFinal c.name c.code c.words)
-      (Spec.Camellia.ctrFinalContract X86.abi 1660) 0 :=
-  verifiedScrubbedSel (api := Spec.Camellia.ctrFinalApi) (W := 1660)
+      (Spec.Camellia.ctrFinalContract X86.abi 1664) 0 :=
+  verifiedScrubbedSel (api := Spec.Camellia.ctrFinalApi) (W := 1664)
     { code := Impl.StackScratch.X86.withStackScratchWiped 60 5 8 (Impl.Camellia.X86.ctrFinal c.name c.code)
       verified := Proof.Camellia.X86.CtrFinal.ctrFinal_framed c
       spSafe := Proof.Camellia.X86.CtrFinal.ctrFinal_framed_spSafe c }

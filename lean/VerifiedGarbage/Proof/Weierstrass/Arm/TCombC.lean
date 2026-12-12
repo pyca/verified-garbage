@@ -29,8 +29,8 @@ with `[hAccT 0]P`. The incomplete additions into `T` are exact as `combB`'s
 are, scaled by `2^i` (`hamb_topC_ne`, `Proof/Weierstrass/HambSafe.lean`).
 -/
 
--- separate module: the comb with the top combs undoubled, which only the signatures' generators
--- (`Proof/Ecdsa/Arm/HCombC.lean`) use.
+-- separate module: the entries from the row in `r6` (`hentryR_ok`, `hentryFR_ok`), which the combs of
+-- `TCombSS.lean` and `TCombUI.lean` take from here.
 
 @[expose] public section
 
@@ -258,7 +258,7 @@ theorem selectTableR_ok (K : TCombCfg) {s : State} {base T : Addr} {size a j R p
 /-- `hentry_ok` for the entry of row `j` of a table `F` (the row in `r6`), whose
 signed point is `[D]P` (`hE`). -/
 theorem hentryR_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl F : List (List (Nat × Nat))} {st hb : Nat}
-    (h : HConfig K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr} {B i c j J' : Nat}
+    (h : HConfigR K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr} {B i c j J' : Nat}
     (inp : HCurveInputs K C tbl base T B hb st s) (hi : i < st) (hc : c < K.J)
     (gc : s.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i))
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩)
@@ -626,13 +626,13 @@ theorem stepC_ok (h : HConfig K C P tbl st hb) (hC : Law C) (hS : HSafe C K.J K.
     fun u ⟨g6, ku⟩ syu => ?_)
   obtain mu : u.mem = s.mem := ku.mem
   obtain Uu : Unch base (loopWrites K) s.mem u.mem := by rw [mu]; exact Unch.refl _ _ _
-  obtain Ibu := Ib.next h hd (ku.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) Uu
+  obtain Ibu := Ib.next h.toHConfigR hd (ku.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) Uu
     (by rw [ku.keep.gpr .r11 (by decide)]; exact Ib.r11) syu
   obtain IFu := tabF_keep h hdF IF ku.keep Uu
   obtain eu : ∀ p, PV K u.mem base p = PV K s.mem base p := fun p => by rw [mu]
   obtain ⟨hFl, hFr⟩ := lenF h.hamb hSc
   -- The entry.
-  refine WP.seq (WP.mono_syms (hentryR_ok K h hC Ibu.inp hi hc Ibu.r11 hd IFu hFl hFr
+  refine WP.seq (WP.mono_syms (hentryR_ok K h.toHConfigR hC Ibu.inp hi hc Ibu.r11 hd IFu hFl hFr
     (j := if c = K.J - 1 then K.J - 1 + i else c) (by split <;> omega_using [hc, hi]) hdF
     (by rw [g6, row_mul])
     (D := if c = K.J - 1 then 2 ^ i * hDig B K.w st (K.J - 1) i else hDig B K.w st c i) (by
@@ -711,7 +711,7 @@ theorem stepC_ok (h : HConfig K C P tbl st hb) (hC : Law C) (hS : HSafe C K.J K.
   obtain uut : Unch base (loopWrites K) u.mem t.mem := by
     rw [kt.mem]
     exact unch_lw ov (by rw [← mw]; exact ua)
-  refine ⟨⟨Ibu.next h hd kut uut gt (by rw [syt, sya, syw, syv]), tabF_keep h hdF IFu kut uut, ?_, ?_, ?_⟩, zt⟩
+  refine ⟨⟨Ibu.next h.toHConfigR hd kut uut gt (by rw [syt, sya, syw, syv]), tabF_keep h hdF IFu kut uut, ?_, ?_, ?_⟩, zt⟩
   · intro g; exact (pa g).congr (by rw [kt.mem])
   · intro g; exact (ra g).congr (by rw [kt.mem])
   · intro _; exact (qw.1.congr qa).congr (by rw [kt.mem])
@@ -764,7 +764,7 @@ theorem roundC_ok (h : HConfig K C P tbl st hb) (hC : Law C) (hS : HSafe C K.J K
   obtain mu : u.mem = s.mem := ku.mem
   obtain Uu : Unch base (loopWrites K) s.mem u.mem := by rw [mu]; exact Unch.refl _ _ _
   obtain eu : ∀ p, PV K u.mem base p = PV K s.mem base p := fun p => by rw [mu]
-  obtain Ibu := Ib.next h hd (ku.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) Uu gu syu
+  obtain Ibu := Ib.next h.toHConfigR hd (ku.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) Uu gu syu
   obtain IFu := tabF_keep h hdF IF ku.keep Uu
   obtain hI0 : WP isa (.ite .eq (.block []) (opsCall K.F "jdbl" (dblJMulT sId pId) K.u)) u fun v =>
       v.syms = u.syms → BInvC K C P tbl S base T B hb st s₀ (k - 1) 0 v := by
@@ -782,7 +782,7 @@ theorem roundC_ok (h : HConfig K C P tbl st hb) (hC : Law C) (hS : HSafe C K.J K
         refine WP.mono_syms (dblP_ok h hC hS.am3 Ibu.inp (hC.onCurve_zmul hP _) (jp.congr (eu _))
           (qo.1.congr (eu _)))
           fun v ⟨kv, uv, _, _, ov, pv⟩ syv _ =>
-            ⟨Ibu.next h hd (kv.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) uv
+            ⟨Ibu.next h.toHConfigR hd (kv.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) uv
               (by rw [kv.gpr .r11 (by decide), gu]) syv, tabF_keep h hdF IFu kv uv, fun _ => ?_, fun _ => ?_,
               fun g => absurd g (by decide)⟩
         · rw [show 2 * hAccJ B K.w st K.J (k - 1 + 1) + hPre B K.w st (k - 1) (min 0 (K.J - 1)) =
@@ -797,7 +797,7 @@ theorem roundC_ok (h : HConfig K C P tbl st hb) (hC : Law C) (hS : HSafe C K.J K
     fun w Iw _ => ?_)
   obtain ⟨Iwb, IwF, Iwp, Iwr, Iwq⟩ := Iw
   refine WP.mono_syms (endA_ok (i := k - 1) (by have := h.st10; omega_using [h1, h2, this]) h.encJ Iwb.r11)
-    fun t ⟨gt, zt, kt⟩ syt _ => ⟨⟨Iwb.next h hd (kt.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob]))
+    fun t ⟨gt, zt, kt⟩ syt _ => ⟨⟨Iwb.next h.toHConfigR hd (kt.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob]))
       (by rw [kt.mem]; exact Unch.refl _ _ _) gt syt,
       tabF_keep h hdF IwF kt.keep (by rw [kt.mem]; exact Unch.refl _ _ _), fun _ => ⟨?_, ?_, ?_⟩⟩, zt⟩
   · obtain j := Iwp (.inl (by omega_using [hJ2]))

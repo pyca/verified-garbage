@@ -97,7 +97,11 @@ call {vg_sha224_init_core}
 call {vg_sha256_update_core}
 .base64 "YoXuhWaG"
 call {vg_sha224_finalize_core}
-.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bASDMAwGgzuMBoM8jAcDPQwIgz2MCAM8DAdJYYFCLXEKgyMwUwAjNFMAIzhTACM8UwAjMFMCIzRTAiM4UwIjPFMCIzBTBCM0UwQjOFMEIzxTBCMwUwYjNFMGIzhTBiM8UwYjMFMIIzRTCCM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bASDMAwGgzuMBoM8jAcDPQwIgz2MCAM8DAdJYYFCLXEKgwqDiUM="
+20:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 20b
+.base64 "IzBTACM0UwAKgyM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
 .option pop"#,
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_update_core = sym super::sha256::vg_sha256_update_core::vg_sha256_update_core,
@@ -288,7 +292,11 @@ call {vg_sha256_init_core}
 call {vg_sha256_update_core}
 .base64 "YoXuhWaG"
 call {vg_sha256_finalize_core}
-.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bASDMAwGgzuMBoM8jAcDPQwIgz2MCAM8DAdJYYFCLXEKgyMwUwAjNFMAIzhTACM8UwAjMFMCIzRTAiM4UwIjPFMCIzBTBCM0UwQjOFMEIzxTBCMwUwYjNFMGIzhTBiM8UwYjMFMIIzRTCCM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bASDMAwGgzuMBoM8jAcDPQwIgz2MCAM8DAdJYYFCLXEKgwqDiUM="
+20:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 20b
+.base64 "IzBTACM0UwAKgyM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
 .option pop"#,
         vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_core = sym super::sha256::vg_sha256_update_core::vg_sha256_update_core,

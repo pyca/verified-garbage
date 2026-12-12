@@ -40,7 +40,7 @@ wiped. Their postconditions read the memory on return only within their
 buffers, by the target-independent lemmas RISC-V's and x86-64's proofs use
 (`Proof/Sm4/RISCV64/Scrub.lean`).
 
-`vg_sm4_ctr_final` runs `vg_sm4_ctr`'s code, as `vg_sm4_ctr_core`
+`vg_sm4_ctr_final` calls `vg_sm4_ctr`
 (`Impl.Sm4.PPC64LE.ctrCall`), inside its own frame, so its body has a frame
 inside the one it wipes: the tail after it wipes the whole stack both frames
 use, the 3408 bytes of its contract's `stack`, and clears the volatile

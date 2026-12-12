@@ -246,6 +246,101 @@ theorem call2_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ n e m₁ 
   · simp only [State.withRegions_gpr]
     rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), h1₁, h1₂]
 
+/-- The argument of a call of `vg_dsa_table2_{n}`, `r11` keeping `r12`. -/
+theorem headT_ok {s : State} :
+    WP isa (.block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12)])
+      s fun u => u.gpr .r11 = s.gpr .r12 ∧ u.gpr .r0 = s.gpr .r12 ∧ Rest [.r0, .r11] s u ∧ u.mem = s.mem :=
+  wp_mov (op2_reg s .r12) fun u₁ v₁ => wp_mov (op2_reg u₁ .r12) fun u v₂ =>
+    WP.block_nil ⟨by rw [v₂.other _ (by decide), v₁.gpr], by rw [v₂.gpr, v₁.other _ (by decide)],
+      (v₁.rest (by decide)).trans (v₂.rest (by decide)), by rw [v₂.mem, v₁.mem]⟩
+
+/-- On entry to the table function, its precondition, narrowed to the context. -/
+theorem entryT_pre {s u : State} {base : Addr} {size n m : Nat} (hs : Ws s base size)
+    (hz : contextBytes n ≤ size) (h0 : u.gpr .r0 = s.gpr .r12) (hm : u.mem = s.mem)
+    (hv : val32 s.mem base (slot n 0) (2 * n) = m) (hm1 : 1 < m)
+    (hinv : (m * w32 s.mem base invO + 1) % 2 ^ 16 = 0)
+    (hone : val32 s.mem base (slot n 6) (2 * n) = 1)
+    (hr2 : val32 s.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m) :
+    (tabK n).pre (u.callEntry.withRegions [] [⟨base, contextBytes n⟩]) := by
+  have b0 : State.addr (u.callEntry.gpr .r0) = base := by
+    rw [State.callEntry_gpr _ (by decide), h0, hs.wb]
+  simp only [tabK, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
+    State.callEntry_mem, b0, hm, hv]
+  refine ⟨trivial, trivial, ?_, hm1, hinv, hone, hr2⟩
+  rw [State.callEntry_gpr _ (by decide), h0, hs.wb_toNat]
+  have := hs.nowrap
+  omega_using [hz, this]
+
+/-- A call of the table function: the table, the context and the exponents kept, with `r12` kept and
+the registers the calling convention keeps. -/
+theorem callT_ok {s : State} {base : Addr} {size n m : Nat} (hs : Ws s base size)
+    (hz : contextBytes n ≤ size) (hn : 0 < n) (hn48 : n ≤ 48)
+    (hv : val32 s.mem base (slot n 0) (2 * n) = m) (hm1 : 1 < m)
+    (hinv : (m * w32 s.mem base invO + 1) % 2 ^ 16 = 0)
+    (hone : val32 s.mem base (slot n 6) (2 * n) = 1)
+    (hr2 : val32 s.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m) :
+    WP isa (Impl.Dsa.Arm.Pow.callT umaal n) s fun t => Ws t base size ∧
+      Table2 n m (val32 s.mem base (slot n 8) (2 * n)) (val32 s.mem base (slot n 28) (2 * n)) base t.mem ∧
+      KeepT n base s.mem t.mem ∧ Outs base (scratch n) s.mem t.mem ∧ Rest [.r0, .r1, .r2, .r3, .r11, .lr] s t := by
+  unfold Impl.Dsa.Arm.Pow.callT
+  refine WP.seq (WP.mono headT_ok fun u ⟨h11, h0, R₁, M₁⟩ => ?_)
+  have w₁ := hs.of_rest R₁ (by decide)
+  refine WP.seq (WP.callCalls (k := tabK n) (tabK_correct hn hn48)
+    (entryT_pre hs hz h0 M₁ hv hm1 hinv hone hr2)
+    (Covers.right (covers_ctx w₁ hz)) (covers_ctx w₁ hz) (fun v hrd hwr hsp _ P _ post => ?_)
+    (by cases umaal <;> rfl))
+  have b0 : State.addr (u.callEntry.gpr .r0) = base := by rw [State.callEntry_gpr _ (by decide), h0, hs.wb]
+  simp only [tabK, State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem, b0, M₁, hv] at post
+  obtain ⟨T, K, O⟩ := post
+  have v11 : v.gpr .r11 = s.gpr .r12 := by rw [P _ (by decide) (by decide), h11]
+  refine wp_mov (op2_reg v .r11) fun t v₂ => WP.block_nil ⟨⟨?_, ?_, hs.nowrap⟩, ?_, ?_, ?_, ?_⟩
+  · rw [v₂.gpr, v11, hs.wb]
+  · rw [v₂.wr, hwr]; exact w₁.wr
+  · rw [v₂.mem]; exact T
+  · rw [v₂.mem]; exact K
+  · rw [v₂.mem]; exact O
+  · refine ⟨fun r hr => ?_, by rw [v₂.rd, hrd, R₁.rd], by rw [v₂.wr, hwr, R₁.wr], by rw [v₂.sp, hsp, R₁.sp]⟩
+    by_cases h12 : r = .r12
+    · subst h12; rw [v₂.gpr, v11]
+    · rw [v₂.other _ h12]
+      have hp : r ∈ preserved ∧ r ≠ .lr ∧ r ∉ [.r0, .r11] := by revert hr h12; cases r <;> decide
+      rw [P _ hp.1 hp.2.1, R₁.gpr _ hp.2.2]
+
+/-- Two calls of the table function from the same working space leak the same trace. -/
+theorem callT_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ n m₁ m₂ : Nat}
+    (hs₁ : Ws s₁ base size₁) (hs₂ : Ws s₂ base size₂) (hz₁ : contextBytes n ≤ size₁)
+    (hz₂ : contextBytes n ≤ size₂)
+    (hv₁ : val32 s₁.mem base (slot n 0) (2 * n) = m₁) (hm₁ : 1 < m₁)
+    (hi₁ : (m₁ * w32 s₁.mem base invO + 1) % 2 ^ 16 = 0)
+    (one₁ : val32 s₁.mem base (slot n 6) (2 * n) = 1)
+    (rr₁ : val32 s₁.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m₁)
+    (hv₂ : val32 s₂.mem base (slot n 0) (2 * n) = m₂) (hm₂ : 1 < m₂)
+    (hi₂ : (m₂ * w32 s₂.mem base invO + 1) % 2 ^ 16 = 0)
+    (one₂ : val32 s₂.mem base (slot n 6) (2 * n) = 1)
+    (rr₂ : val32 s₂.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m₂)
+    (hn : 0 < n) (hn48 : n ≤ 48) :
+    SameTrace isa (Impl.Dsa.Arm.Pow.callT umaal n) s₁ s₂ := by
+  have nothing : ∀ a b : State, VG.Arm.Taint.Agree (VG.Arm.Taint.ofRegs []) a b :=
+    fun _ _ => VG.Arm.Taint.agree_ofRegs fun _ h => nomatch h
+  unfold Impl.Dsa.Arm.Pow.callT
+  refine SameTrace.seq (SameTrace.of_relCT (erased_relCT (τ := VG.Arm.Taint.ofRegs [])
+      (σ := VG.Arm.Taint.ofRegs []) (c₀ := .block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12)])
+      (.block []) rfl (Taint.noBase_ofRegs _) (by decide)) (nothing _ _)) headT_ok headT_ok
+    fun u₁ u₂ ⟨_, h0₁, R₁, M₁⟩ ⟨_, h0₂, R₂, M₂⟩ => ?_
+  have w₁ := hs₁.of_rest R₁ (by decide)
+  have w₂ := hs₂.of_rest R₂ (by decide)
+  refine SameTrace.of_relCT (P := fun a b => a = u₁ ∧ b = u₂) (RelCT.seq
+    (RelCT.call (tabK_correct hn hn48) (tabK_ct n) [] [⟨base, contextBytes n⟩] ?_)
+    ((relCT_of_check (τ := VG.Arm.Taint.ofRegs []) (σ := VG.Arm.Taint.ofRegs []) (h := .block [])
+      (by decide)).mono (fun _ _ _ => nothing _ _) fun _ _ _ => trivial)) ⟨rfl, rfl⟩
+  rintro a b ⟨rfl, rfl⟩
+  refine ⟨entryT_pre hs₁ hz₁ h0₁ M₁ hv₁ hm₁ hi₁ one₁ rr₁, entryT_pre hs₂ hz₂ h0₂ M₂ hv₂ hm₂ hi₂ one₂ rr₂,
+    ?_, Covers.right (covers_ctx w₁ hz₁), covers_ctx w₁ hz₁, Covers.right (covers_ctx w₂ hz₂),
+    covers_ctx w₂ hz₂⟩
+  simp only [tabK, State.withRegions_gpr]
+  rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), h0₁, h0₂]
+  exact BitVec.eq_of_toNat_eq (by rw [hs₁.wb_toNat, hs₂.wb_toNat])
+
 end VG.Proof.Dsa.Arm.Pow
 
 end

@@ -1101,7 +1101,7 @@ vg_p384_mul_g:
 	beq 24f
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p384_point_jmadd}
+	bl {vg_p384_point_zmadd}
 	mov lr, r10
 	b 25f
 24:
@@ -1177,6 +1177,30 @@ vg_p384_mul_g:
 	str r4, [r12, #3112]
 	ldr r4, [r12, #3260]
 	str r4, [r12, #3116]
+	ldr r4, [r12, #3216]
+	str r4, [r12, #2928]
+	ldr r4, [r12, #3220]
+	str r4, [r12, #2932]
+	ldr r4, [r12, #3224]
+	str r4, [r12, #2936]
+	ldr r4, [r12, #3228]
+	str r4, [r12, #2940]
+	ldr r4, [r12, #3232]
+	str r4, [r12, #2944]
+	ldr r4, [r12, #3236]
+	str r4, [r12, #2948]
+	ldr r4, [r12, #3240]
+	str r4, [r12, #2952]
+	ldr r4, [r12, #3244]
+	str r4, [r12, #2956]
+	ldr r4, [r12, #3248]
+	str r4, [r12, #2960]
+	ldr r4, [r12, #3252]
+	str r4, [r12, #2964]
+	ldr r4, [r12, #3256]
+	str r4, [r12, #2968]
+	ldr r4, [r12, #3260]
+	str r4, [r12, #2972]
 25:
 	and r4, r11, #255
 	cmp r4, #0
@@ -1185,7 +1209,7 @@ vg_p384_mul_g:
 	beq 26f
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p384_point_jdbl}
+	bl {vg_p384_point_zdbl}
 	mov lr, r10
 	sub r11, r11, #4194304
 	add r11, r11, #32
@@ -1194,7 +1218,7 @@ vg_p384_mul_g:
 	bne 21b
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p384_point_jtoh}
+	bl {vg_p384_point_ztoh}
 	mov lr, r10
 	ldr r4, [r12, #2976]
 	str r4, [r12, #736]

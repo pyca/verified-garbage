@@ -750,7 +750,7 @@ cmp r11, r4
 beq 23f
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp256r1_point_jmadd_umaal}
+bl {vg_brainpoolp256r1_point_zmadd_umaal}
 mov lr, r10
 b 24f
 23:
@@ -802,6 +802,22 @@ ldr r4, [r12, #3512]
 str r4, [r12, #3416]
 ldr r4, [r12, #3516]
 str r4, [r12, #3420]
+ldr r4, [r12, #3488]
+str r4, [r12, #3296]
+ldr r4, [r12, #3492]
+str r4, [r12, #3300]
+ldr r4, [r12, #3496]
+str r4, [r12, #3304]
+ldr r4, [r12, #3500]
+str r4, [r12, #3308]
+ldr r4, [r12, #3504]
+str r4, [r12, #3312]
+ldr r4, [r12, #3508]
+str r4, [r12, #3316]
+ldr r4, [r12, #3512]
+str r4, [r12, #3320]
+ldr r4, [r12, #3516]
+str r4, [r12, #3324]
 24:
 25:
 sub r11, r11, #1
@@ -1183,7 +1199,7 @@ eor r4, r4, r5
 str r4, [r12, #3484]
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp256r1_point_jmadd_umaal}
+bl {vg_brainpoolp256r1_point_zmadd_umaal}
 mov lr, r10
 and r4, r11, #255
 cmp r4, #0
@@ -1192,7 +1208,7 @@ cmp r11, #0
 beq 27f
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp256r1_point_jdbla_umaal}
+bl {vg_brainpoolp256r1_point_zdbla_umaal}
 mov lr, r10
 sub r11, r11, #4194304
 add r11, r11, #21
@@ -1201,7 +1217,7 @@ cmp r11, #0
 bne 21b
 mov r10, lr
 mov r0, r12
-bl {vg_brainpoolp256r1_point_jtoh_umaal}
+bl {vg_brainpoolp256r1_point_ztoh_umaal}
 mov lr, r10
 ldr r4, [r12, #3328]
 str r4, [r12, #512]
@@ -1358,9 +1374,9 @@ ldr r11, [r12, #1532]
 ldr lr, [r12, #1536]
 bx lr",
         vg_brainpoolp256r1_sub_mod_p_umaal = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_sub_mod_p_umaal::vg_brainpoolp256r1_sub_mod_p_umaal,
-        vg_brainpoolp256r1_point_jmadd_umaal = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_point_jmadd_umaal::vg_brainpoolp256r1_point_jmadd_umaal,
-        vg_brainpoolp256r1_point_jdbla_umaal = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_point_jdbla_umaal::vg_brainpoolp256r1_point_jdbla_umaal,
-        vg_brainpoolp256r1_point_jtoh_umaal = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_point_jtoh_umaal::vg_brainpoolp256r1_point_jtoh_umaal,
+        vg_brainpoolp256r1_point_zmadd_umaal = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_point_zmadd_umaal::vg_brainpoolp256r1_point_zmadd_umaal,
+        vg_brainpoolp256r1_point_zdbla_umaal = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_point_zdbla_umaal::vg_brainpoolp256r1_point_zdbla_umaal,
+        vg_brainpoolp256r1_point_ztoh_umaal = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_point_ztoh_umaal::vg_brainpoolp256r1_point_ztoh_umaal,
         VG_BRAINPOOLP256R1_HCOMB = sym crate::consts::VG_BRAINPOOLP256R1_HCOMB,
     )
 }

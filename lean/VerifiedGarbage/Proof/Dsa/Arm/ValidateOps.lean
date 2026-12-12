@@ -760,7 +760,7 @@ theorem power_ok {s : State} {base : Addr} {size len expLen n m output : Nat} {a
 
 /-- What `powers2` leaves before its call (`powersPre`): the context, the table of the bases in slots 8
 and 28 with `R mod m` in slot 9, and the exponents shifted to the top of their 8 words. -/
-theorem powersPre_ok {n size m w : Nat} {base : Addr} {s : State} (h : Context n m base size s)
+theorem powersPre_ok {n size m w : Nat} {base : Addr} {s : State} (h : Context n m base size s) (hn48 : n ≤ 48)
     (hone : val32 s.mem base (slot n 6) (2 * n) = 1)
     (hr2 : val32 s.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m) :
     WP isa (Core.powersPre umaal n w) s fun t => Context n m base size t ∧
@@ -770,42 +770,25 @@ theorem powersPre_ok {n size m w : Nat} {base : Addr} {s : State} (h : Context n
       val32 t.mem base (slot n 29) (Core.expWords2 n) =
         val32 s.mem base (slot n 29) (Core.expWords2 n) * 4 ^ (16 * ((Core.expWords2 n) - w)) % 2 ^ (32 * (Core.expWords2 n)) ∧
       Outs base (Pow.scratch n) s.mem t.mem ∧ Rest (.lr :: .r11 :: dclob) s t := by
-  have sm := h.small
   have e8 : Core.expWords2 n = min 8 (2 * n) := rfl
-  obtain nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by have := h.ws.nowrap; have := h.size_le; omega_arith
   unfold Core.powersPre
-  refine WP.seq (WP.mono (table2_ok h hone hr2) fun s₁ ⟨c₁, T₁, Kp₁, O₁, R₁⟩ => ?_)
-  obtain one₁ : val32 s₁.mem base (slot n 6) (2 * n) = 1 := by
-    rw [Kp₁ 6 (2 * n) (by decide) (Nat.le_refl _), hone]
-  obtain rr₁ : val32 s₁.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m := by
-    rw [Kp₁ 7 (2 * n) (by decide) (Nat.le_refl _), hr2]
-  refine WP.seq (WP.mono (context_mul_ok c₁ (o := 9) (a := 7) (b := 6) (by decide) (by decide) (by decide)
-    (by rw [one₁]; exact h.gt_one)) fun s₂ ⟨c₂, K₂, lt₂, V₂⟩ => ?_)
-  obtain Y₂ : val32 s₂.mem base (slot n 9) (2 * n) = 2 ^ (64 * n) % m :=
-    mont_one h.coprime lt₂ (by rw [V₂, one₁, rr₁, Nat.mul_one, Nat.mod_mod])
-  have keep₂ : ∀ (i q : Nat), ((6 ≤ i ∧ i < 9) ∨ i = 11 ∨ (28 ≤ i ∧ i < 30)) → i ≠ 9 → q ≤ 2 * n →
-      val32 s₂.mem base (slot n i) q = val32 s.mem base (slot n i) q := fun i q hi h9 hq => by
-    rw [K₂.val32 (by omega_arith) hq h9 (by omega_arith) (.inl (by omega_arith)) nw', Kp₁ i q hi hq]
-  have tab₂ : ∀ j < 16, val32 s₂.mem base (slot n (12 + j)) (2 * n) =
-      tabv (val32 s.mem base (slot n 8) (2 * n)) (val32 s.mem base (slot n 28) (2 * n)) j * 2 ^ (64 * n) % m :=
-    fun j hj => by
-      rw [K₂.val32 (by omega_arith) (Nat.le_refl _) (by omega_arith) (by omega_arith) (.inl (by omega_arith)) nw']
-      exact T₁ j hj
-  obtain E1₂ := keep₂ 11 (Core.expWords2 n) (by decide) (by decide) (by rw [e8]; omega_arith)
-  obtain E2₂ := keep₂ 29 (Core.expWords2 n) (by decide) (by decide) (by rw [e8]; omega_arith)
+  refine WP.seq (WP.mono (Pow.callT_ok h.ws h.size_le h.n0 hn48 h.modulus h.gt_one h.inverse hone hr2)
+    fun s₂ ⟨w₂, T₂, ⟨Kp, K0, Ki⟩, O₂, R₂⟩ => ?_)
+  have c₂ : Context n m base size s₂ :=
+    ⟨w₂, h.size_le, h.small, h.n0, K0.trans h.modulus, h.gt_one, by rw [Ki]; exact h.inverse⟩
+  obtain E1₂ := Kp 11 (Core.expWords2 n) (by decide) (by rw [e8]; omega_arith)
+  obtain E2₂ := Kp 29 (Core.expWords2 n) (by decide) (by rw [e8]; omega_arith)
   refine WP.mono (preShift2_ok c₂ (k := 16 * ((Core.expWords2 n) - w)) (by rw [e8]; omega_arith)
     (by rw [e8]; omega_arith) (by rw [e8]; omega_arith))
     fun s₃ ⟨c₃, S1, S2, keep₃, O₃, R₃⟩ => ⟨c₃, ?_, by rw [S1, E1₂], by rw [S2, E2₂], ?_, ?_⟩
   · have st : stride n = 8 * n + 8 := rfl
     exact ⟨fun j hj => by
       rw [keep₃ (12 + j) (2 * n) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)]
-      exact tab₂ j hj,
-     by rw [keep₃ 9 (2 * n) (by decide) (by decide) (by decide) (by omega_arith)]; exact Y₂,
-     by rw [keep₃ 6 (2 * n) (by decide) (by decide) (by decide) (by omega_arith),
-       keep₂ 6 (2 * n) (by decide) (by decide) (Nat.le_refl _)]; exact hone⟩
-  · exact ((Pow.outs_within O₁ (Pow.exponent2_scratch n)).trans
-      (Pow.outs_within K₂.mem (Pow.opRanges9_scratch n))).trans (Pow.outs_within O₃ (Pow.exponent2_scratch n))
-  · exact (R₁.trans ((K₂.rest.mono (by decide)))).trans (R₃.mono (by decide))
+      exact T₂.1 j hj,
+     by rw [keep₃ 9 (2 * n) (by decide) (by decide) (by decide) (by omega_arith)]; exact T₂.2.1,
+     by rw [keep₃ 6 (2 * n) (by decide) (by decide) (by decide) (by omega_arith)]; exact T₂.2.2⟩
+  · exact O₂.trans (Pow.outs_within O₃ (Pow.exponent2_scratch n))
+  · exact (R₂.mono (by decide)).trans (R₃.mono (by decide))
 
 /-- `[slot 9] = [slot 8]^E · [slot 28]^E2 mod m` for exponents of `w` words in slots 11 and 29
 (`powers2`): the table, `R mod m`, the exponents shifted to the top of their 8 words, then the
@@ -828,7 +811,7 @@ theorem powers2_ok {n size m w : Nat} {base : Addr} {s : State} (h : Context n m
     fun {E} hE => by
       rw [p16, show 32 * Core.expWords2 n = 32 * w + 32 * (Core.expWords2 n - w) by omega_arith, Nat.pow_add]
       exact Nat.mul_lt_mul_of_pos_right hE (Nat.two_pow_pos _)
-  refine WP.seq (WP.mono (powersPre_ok h hone hr2) fun s₃ ⟨c₃, T₃, S1, S2, O₃, R₃⟩ => ?_)
+  refine WP.seq (WP.mono (powersPre_ok h hn48 hone hr2) fun s₃ ⟨c₃, T₃, S1, S2, O₃, R₃⟩ => ?_)
   rw [Nat.mod_eq_of_lt (fit hE1)] at S1
   rw [Nat.mod_eq_of_lt (fit hE2)] at S2
   refine WP.mono (Pow.call2_ok (e := (Core.expWords2 n)) (k := 16 * w) c₃.ws c₃.size_le c₃.n0 hn48 (by rw [e8]; omega_arith)

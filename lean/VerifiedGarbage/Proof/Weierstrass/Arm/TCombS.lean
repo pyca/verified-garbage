@@ -2,11 +2,15 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombA
 public import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
+public import VerifiedGarbage.Proof.Weierstrass.XyzzIP
+public import VerifiedGarbage.Proof.Weierstrass.XyzzM3IP
 import VerifiedGarbage.Proof.Framework.Arm.Call
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Weierstrass.Arm.Loop
+import VerifiedGarbage.Proof.Weierstrass.Arm.Copy
+import VerifiedGarbage.Proof.Mont.Words32
 import VerifiedGarbage.Proof.Framework.Arm.Syms
 
 /-!
@@ -52,20 +56,25 @@ points. -/
 def SGood (C : Curve) (B w J : Nat) : Prop :=
   ¬ (C.n : Int) ∣ (hHi B w 2 J 0 - 2 * hDig B w 2 0 0)
 
+/-- `(x, y, z)` is `c (X Z, Y, Z³)` for a Jacobian triple `(X, Y, Z)` of `A`
+and a `c` not zero where `Z` is not: it stands for `A` once `y` is a nonzero
+where `z = 0` (`rep_of_jout`). -/
+def JOut (C : Curve) (x y z : Fe C) (A : Point C) : Prop :=
+  ∃ X Y Z c : Fe C, InvJ C X Y Z A ∧ (Z ≠ 0 → c ≠ 0) ∧ x = c * (X * Z) ∧ y = c * Y ∧ z = c * (Z * Z * Z)
+
 /-- A point holds `jtoh` of a Jacobian triple of `A`: `(X Z, Y, Z³)`, which
 stands for `A` (`OAt.rep`) once `Y` is a nonzero where `Z = 0`, as for `A = O`. -/
 def OAt (K : TCombCfg) (C : Curve) (base : Addr) (s : State) (p : Pt) (A : Point C) : Prop :=
-  PLt K C base s.mem p ∧ ∃ X Y Z : Fe C, InvJ C X Y Z A ∧ tmv C K.L.M.n base s p.x = X * Z ∧
-    tmv C K.L.M.n base s p.y = Y ∧ tmv C K.L.M.n base s p.z = Z * Z * Z
+  PLt K C base s.mem p ∧ JOut C (tmv C K.L.M.n base s p.x) (tmv C K.L.M.n base s p.y) (tmv C K.L.M.n base s p.z) A
 
 theorem OAt.congr {K : TCombCfg} {C : Curve} {base : Addr} {s t : State} {p p' : Pt} {A : Point C}
     (e : PV K t.mem base p = PV K s.mem base p') (h : OAt K C base s p' A) : OAt K C base t p A := by
   refine ⟨h.1.congr e, ?_⟩
   simp only [PV, Prod.mk.injEq] at e
   obtain ⟨ex, ey, ez⟩ := e
-  obtain ⟨X, Y, Z, hJ, hx, hy, hz⟩ := h.2
-  exact ⟨X, Y, Z, hJ, by show toM _ _ _ = _; rw [ex]; exact hx, by show toM _ _ _ = _; rw [ey]; exact hy,
-    by show toM _ _ _ = _; rw [ez]; exact hz⟩
+  show JOut C (toM _ _ _) (toM _ _ _) (toM _ _ _) A
+  rw [ex, ey, ez]
+  exact h.2
 
 /-- `(X Z, Y', Z³)` stands for `A`, for `Y' = Y` where `Z³ ≠ 0`, and a nonzero where it is. -/
 theorem rep_of_invJ {C : Curve} (hC : Law C) {X Y Z Y' : Fe C} {A : Point C} (h : InvJ C X Y Z A)
@@ -79,6 +88,26 @@ theorem rep_of_invJ {C : Curve} (hC : Law C) {X Y Z Y' : Fe C} {A : Point C} (h 
     rcases h with ⟨-, h0⟩ | h
     · exact absurd h0 hZ
     · exact h
+
+/-- `JOut` stands for `A`, with `y` replaced by a nonzero where `z = 0`. -/
+theorem rep_of_jout {C : Curve} (hC : Law C) {x y z Y' : Fe C} {A : Point C} (h : JOut C x y z A)
+    (hY : z = 0 → Y' ≠ 0) (hY' : z ≠ 0 → Y' = y) : Rep C x Y' z A := by
+  obtain ⟨X, Y, Z, c, hJ, hc, rfl, rfl, rfl⟩ := h
+  by_cases hZ : Z = 0
+  · subst hZ
+    have hA : A = .infinity := InvJ.eq_infinity hJ
+    subst hA
+    exact ⟨by grind, hY (by grind), by grind⟩
+  · obtain hc0 := hc hZ
+    obtain hz : c * (Z * Z * Z) ≠ 0 := hC.mul_ne_zero hc0 (cube_ne_zero hC hZ)
+    rw [hY' hz]
+    rcases hJ with ⟨-, h0⟩ | hJ
+    · exact absurd h0 hZ
+    · cases A with
+      | infinity => exact absurd hJ.2.2 (cube_ne_zero hC hZ)
+      | affine x0 y0 =>
+        obtain ⟨-, hx, hy⟩ := hJ
+        exact ⟨hz, by rw [hx]; grind, by rw [hy]; grind⟩
 
 section
 variable {C : Curve} {J w : Nat}
@@ -108,7 +137,7 @@ variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat)
 
 /-- `P = P + Q` in place: `P`'s words reduced, and its value where `g` makes
 the addition exact. -/
-theorem jmaddPG_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s : State} {base T : Addr}
+theorem jmaddPG_ok (h : HConfigR K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s : State} {base T : Addr}
     {B : Nat} (iv : HCurveInputs K C tbl base T B hb st s) {A E : Point C} {g : Prop}
     (hA : onCurve C A = true) (hE : onCurve C E = true) (lp : PLt K C base s.mem K.P)
     (jp : g → JAt K C base s K.P A) (qa : QAt K C base s E) (hsafe : g → A ≠ .infinity ∧ A ≠ E) :
@@ -138,7 +167,7 @@ theorem jmaddPG_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s :
   exact InvJ.madd hC ha3 hA hE (jp hg).2 (invJ_z_ne (jp hg).2 hA0) hne
 
 /-- `P = 2 P` in place: `P`'s words reduced, and its value where `g`. -/
-theorem dblPG_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s : State} {base T : Addr}
+theorem dblPG_ok (h : HConfigR K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s : State} {base T : Addr}
     {B : Nat} (iv : HCurveInputs K C tbl base T B hb st s) {A : Point C} {g : Prop} (hA : onCurve C A = true)
     (lp : PLt K C base s.mem K.P) (jp : g → JAt K C base s K.P A) (lq : PLt K C base s.mem K.Q) :
     WP isa (opsCall K.F "jdbl" (dblJMulT sId pId) K.u) s fun t => Rest [.r10, .r0, .r1, .r2, .r3] s t ∧
@@ -163,7 +192,7 @@ theorem dblPG_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s : S
 
 /-- `P` to homogeneous coordinates in place: its words reduced, and its value
 where `g` (for `A` not `O`). -/
-theorem tohPG_ok (h : HConfig K C P tbl st hb) {s : State} {base T : Addr} {B : Nat}
+theorem tohPG_ok (h : HConfigR K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr} {B : Nat}
     (iv : HCurveInputs K C tbl base T B hb st s) {A : Point C} {g : Prop}
     (lp : PLt K C base s.mem K.P) (jp : g → JAt K C base s K.P A) (lq : PLt K C base s.mem K.Q) :
     WP isa (opsCall K.F "jtoh" (jtohIP sId pId) K.u) s fun t => Rest [.r10, .r0, .r1, .r2, .r3] s t ∧
@@ -179,10 +208,359 @@ theorem tohPG_ok (h : HConfig K C P tbl st hb) {s : State} {base T : Addr} {B : 
   obtain e5 := (vt 5 (by decide) (by decide)).2
   obtain r := tohP_run (Eb K.L.M.n C.p false s.mem base)
   rw [Prod.mk.injEq, Prod.mk.injEq] at r
-  refine ⟨_, _, _, (jp hg).2, ?_, ?_, ?_⟩ <;> show toM _ _ _ = _
+  refine ⟨_, _, _, 1, (jp hg).2, fun _ => hC.one_ne_zero, ?_, ?_, ?_⟩ <;> show toM _ _ _ = _ <;>
+    rw [Lean.Grind.Semiring.one_mul]
   · rw [← eb_P0, e3, r.1, eb_P0, eb_P2]
   · rw [← eb_P1, e4, r.2.1, eb_P1]
   · rw [← eb_P2, e5, r.2.2, eb_P2]
+
+end
+
+/-! ## The accumulator in XYZZ coordinates, its `ZZZ` in `O`'s `z` -/
+
+/-- What the XYZZ point functions read: `O`'s `z` (the accumulator's `ZZZ`),
+`P`, `Q`, `a` and `3b`. -/
+def rIdsZ : List Nat := [2, 3, 4, 5, 6, 7, 8, 9, 10]
+
+theorem zmaddP_okW : OpsOkW rIdsZ (maddZIP sId pId qId 2) := ⟨by decide, by decide, by decide, by decide⟩
+theorem zdblP_okW : OpsOkW rIdsZ (dblZAIP sId pId 2) := ⟨by decide, by decide, by decide, by decide⟩
+theorem ztohP_okW : OpsOkW rIdsZ (ztohIP pId 2) := ⟨by decide, by decide, by decide, by decide⟩
+theorem zdbl3P_okW : OpsOkW rIdsZ (dblZM3IP sId pId 2) := ⟨by decide, by decide, by decide, by decide⟩
+
+theorem zdbl3P_run {F : Type _} [Lean.Grind.CommRing F] (E : Nat → F) :
+    (runOps (dblZM3IP sId pId 2) E 3, runOps (dblZM3IP sId pId 2) E 4,
+      runOps (dblZM3IP sId pId 2) E 5, runOps (dblZM3IP sId pId 2) E 2) =
+      dblZF (E 3) (E 4) (E 5) (E 2) :=
+  dblZM3IP_run sId pId 2 E (by decide)
+
+theorem zmaddP_run {F : Type _} [Lean.Grind.CommRing F] (E : Nat → F) :
+    (runOps (maddZIP sId pId qId 2) E 3, runOps (maddZIP sId pId qId 2) E 4,
+      runOps (maddZIP sId pId qId 2) E 5, runOps (maddZIP sId pId qId 2) E 2) =
+      maddZF (E 3) (E 4) (E 5) (E 6) (E 7) (E 2) :=
+  maddZIP_run sId pId qId 2 E (by decide)
+
+theorem zdblP_run {F : Type _} [Lean.Grind.CommRing F] (E : Nat → F) :
+    (runOps (dblZAIP sId pId 2) E 3, runOps (dblZAIP sId pId 2) E 4,
+      runOps (dblZAIP sId pId 2) E 5, runOps (dblZAIP sId pId 2) E 2) =
+      dblZFA (E 9) (E 3) (E 4) (E 5) (E 2) :=
+  dblZAIP_run sId pId 2 E (by decide)
+
+theorem ztohP_run {F : Type _} [Lean.Grind.CommRing F] (E : Nat → F) :
+    (runOps (ztohIP pId 2) E 3, runOps (ztohIP pId 2) E 4, runOps (ztohIP pId 2) E 5) =
+      (E 3 * E 2, E 4 * E 5, E 5 * E 2) :=
+  ztohIP_run pId 2 E (by decide)
+
+section
+variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat} {base : Addr}
+
+/-- The accumulator in `P` in XYZZ coordinates, its `ZZZ` in `O`'s `z`: their
+words reduced, and `(X, Y, ZZ, ZZZ)` for `A`. -/
+def ZAt (K : TCombCfg) (C : Curve) (base : Addr) (s : State) (A : Point C) : Prop :=
+  PLt K C base s.mem K.P ∧ wordsVal s.mem base K.O.z K.L.M.n < C.p ∧
+  InvZ C (tmv C K.L.M.n base s K.P.x) (tmv C K.L.M.n base s K.P.y) (tmv C K.L.M.n base s K.P.z)
+    (tmv C K.L.M.n base s K.O.z) A
+
+/-- The accumulator for `A`: in XYZZ coordinates for `xyzz`, else Jacobian. -/
+def AccAt (K : TCombCfg) (C : Curve) (base : Addr) (s : State) (A : Point C) : Prop :=
+  (K.xyzz = true → ZAt K C base s A) ∧ (K.xyzz = false → JAt K C base s K.P A)
+
+/-- For `xyzz`, the accumulator's `ZZZ` reduced. -/
+def ZLt (K : TCombCfg) (C : Curve) (base : Addr) (m : Mem) : Prop :=
+  K.xyzz = true → wordsVal m base K.O.z K.L.M.n < C.p
+
+theorem ZAt.congr {s t : State} {A : Point C} (e : PV K t.mem base K.P = PV K s.mem base K.P)
+    (ez : wordsVal t.mem base K.O.z K.L.M.n = wordsVal s.mem base K.O.z K.L.M.n) (h : ZAt K C base s A) :
+    ZAt K C base t A := by
+  refine ⟨h.1.congr e, by rw [ez]; exact h.2.1, ?_⟩
+  simp only [PV, Prod.mk.injEq] at e
+  obtain ⟨ex, ey, ez'⟩ := e
+  show InvZ C (toM _ _ _) (toM _ _ _) (toM _ _ _) (toM _ _ _) A
+  rw [ex, ey, ez', ez]
+  exact h.2.2
+
+theorem AccAt.congr {s t : State} {A : Point C} (e : PV K t.mem base K.P = PV K s.mem base K.P)
+    (ez : wordsVal t.mem base K.O.z K.L.M.n = wordsVal s.mem base K.O.z K.L.M.n) (h : AccAt K C base s A) :
+    AccAt K C base t A :=
+  ⟨fun hx => (h.1 hx).congr e ez, fun hx => (h.2 hx).congr e⟩
+
+theorem ZLt.congr {m m' : Mem} (ez : wordsVal m' base K.O.z K.L.M.n = wordsVal m base K.O.z K.L.M.n)
+    (h : ZLt K C base m) : ZLt K C base m' := fun hx => by rw [ez]; exact h hx
+
+/-- The bounds an XYZZ call reads. -/
+theorem boundsZ (h : HConfigR K C P tbl st hb) {s : State} {T : Addr} {B : Nat}
+    (iv : HCurveInputs K C tbl base T B hb st s) (lp : PLt K C base s.mem K.P) (lq : PLt K C base s.mem K.Q)
+    (lz : wordsVal s.mem base K.O.z K.L.M.n < C.p) :
+    ∀ x ∈ rIdsZ, wordsVal s.mem base (enc K.L.M.n false x) K.L.M.n < C.p := by
+  intro x hx
+  by_cases h2 : x = 2
+  · subst h2; rw [enc_2]; exact lz
+  · exact bounds8 h iv lp lq x (by
+      simp only [rIdsZ, rIds, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
+      omega_using [hx, h2])
+
+/-- `(P, ZZZ) = (P, ZZZ) + Q` in place, on any curve: words reduced, and its
+value where `g` makes the addition exact (`InvZ.maddAny`). -/
+theorem zmaddPG_ok (h : HConfigR K C P tbl st hb) (hC : Law C) {s : State} {T : Addr}
+    {B : Nat} (iv : HCurveInputs K C tbl base T B hb st s) {A E : Point C} {g : Prop}
+    (hA : onCurve C A = true) (hE : onCurve C E = true) (lp : PLt K C base s.mem K.P)
+    (lz : wordsVal s.mem base K.O.z K.L.M.n < C.p)
+    (jp : g → ZAt K C base s A) (qa : QAt K C base s E) (hsafe : g → A ≠ .infinity ∧ A ≠ E) :
+    WP isa (opsCall K.F "zmadd" (maddZIP sId pId qId 2) K.u) s fun t => Rest [.r10, .r0, .r1, .r2, .r3] s t ∧
+      Unch base (loopWrites K) s.mem t.mem ∧
+      PV K t.mem base K.L.R = PV K s.mem base K.L.R ∧ PV K t.mem base K.Q = PV K s.mem base K.Q ∧
+      PLt K C base t.mem K.P ∧ wordsVal t.mem base K.O.z K.L.M.n < C.p ∧
+      (g → ZAt K C base t (Spec.Weierstrass.add A E)) := by
+  refine WP.mono (callW4_ok h.layout h.qBase iv.scr iv.far h.fieldM h.fieldK h.modulus "zmadd" zmaddP_okW
+    (boundsZ h iv lp qa.1.1 lz)) fun t ⟨kt, ut, rt, qt, _, _, vt⟩ => ?_
+  obtain lt : PLt K C base t.mem K.P := pLt_of fun j h1 h2 => (vt j h2 (by
+    simp only [maddZIP, sId, pId, qId, validAfter, FOp.out, rIdsZ, List.mem_cons, List.not_mem_nil, or_false]
+    omega_using [h1, h2])).1
+  obtain v2 := vt 2 (by decide) (by decide)
+  obtain lzt : wordsVal t.mem base K.O.z K.L.M.n < C.p := by have := v2.1; rw [enc_2] at this; exact this
+  refine ⟨kt, ut, rt, qt, lt, lzt, fun hg => ⟨lt, lzt, ?_⟩⟩
+  obtain e3 := (vt 3 (by decide) (by decide)).2
+  obtain e4 := (vt 4 (by decide) (by decide)).2
+  obtain e5 := (vt 5 (by decide) (by decide)).2
+  obtain e2 := v2.2
+  obtain r := zmaddP_run (Eb K.L.M.n C.p false s.mem base)
+  rw [Prod.mk.injEq, Prod.mk.injEq, Prod.mk.injEq] at r
+  rw [eb_P0, r.1] at e3
+  rw [eb_P1, r.2.1] at e4
+  rw [eb_P2, r.2.2.1] at e5
+  rw [eb_O2, r.2.2.2] at e2
+  show InvZ C (toM _ _ _) (toM _ _ _) (toM _ _ _) (toM _ _ _) _
+  rw [e3, e4, e5, e2, eb_P0, eb_P1, eb_P2, eb_O2, eb_Q0 h.qBase, eb_Q1 h.qBase]
+  obtain eE := entry_affine hC qa.2.2 qa.1.2
+  subst eE
+  obtain ⟨hA0, hne⟩ := hsafe hg
+  exact InvZ.maddAny hC hA hE (jp hg).2.2 hA0 hne
+
+/-- `(P, ZZZ) = 2 (P, ZZZ)` in place, on any curve (`InvZ.dblAny`). -/
+theorem zdblPG_ok (h : HConfigR K C P tbl st hb) (hC : Law C) {s : State} {T : Addr}
+    {B : Nat} (iv : HCurveInputs K C tbl base T B hb st s) {A : Point C} {g : Prop} (hA : onCurve C A = true)
+    (lp : PLt K C base s.mem K.P) (lz : wordsVal s.mem base K.O.z K.L.M.n < C.p)
+    (jp : g → ZAt K C base s A) (lq : PLt K C base s.mem K.Q) :
+    WP isa (opsCall K.F "zdbla" (dblZAIP sId pId 2) K.u) s fun t => Rest [.r10, .r0, .r1, .r2, .r3] s t ∧
+      Unch base (loopWrites K) s.mem t.mem ∧
+      PV K t.mem base K.L.R = PV K s.mem base K.L.R ∧ PV K t.mem base K.Q = PV K s.mem base K.Q ∧
+      PLt K C base t.mem K.P ∧ wordsVal t.mem base K.O.z K.L.M.n < C.p ∧
+      (g → ZAt K C base t (Spec.Weierstrass.add A A)) := by
+  refine WP.mono (callW4_ok h.layout h.qBase iv.scr iv.far h.fieldM h.fieldK h.modulus "zdbla" zdblP_okW
+    (boundsZ h iv lp lq lz)) fun t ⟨kt, ut, rt, qt, _, _, vt⟩ => ?_
+  obtain lt : PLt K C base t.mem K.P := pLt_of fun j h1 h2 => (vt j h2 (by
+    simp only [dblZAIP, sId, pId, validAfter, FOp.out, rIdsZ, List.mem_cons, List.not_mem_nil, or_false]
+    omega_using [h1, h2])).1
+  obtain v2 := vt 2 (by decide) (by decide)
+  obtain lzt : wordsVal t.mem base K.O.z K.L.M.n < C.p := by have := v2.1; rw [enc_2] at this; exact this
+  refine ⟨kt, ut, rt, qt, lt, lzt, fun hg => ⟨lt, lzt, ?_⟩⟩
+  obtain e3 := (vt 3 (by decide) (by decide)).2
+  obtain e4 := (vt 4 (by decide) (by decide)).2
+  obtain e5 := (vt 5 (by decide) (by decide)).2
+  obtain e2 := v2.2
+  obtain r := zdblP_run (Eb K.L.M.n C.p false s.mem base)
+  obtain ea : Eb K.L.M.n C.p false s.mem base 9 = Fin.ofNat C.p C.a := by
+    rw [Eb, enc_9, iv.coeffA, toM_mont h.unit]
+  rw [ea, Prod.mk.injEq, Prod.mk.injEq, Prod.mk.injEq] at r
+  rw [eb_P0, r.1] at e3
+  rw [eb_P1, r.2.1] at e4
+  rw [eb_P2, r.2.2.1] at e5
+  rw [eb_O2, r.2.2.2] at e2
+  show InvZ C (toM _ _ _) (toM _ _ _) (toM _ _ _) (toM _ _ _) _
+  rw [e3, e4, e5, e2, eb_P0, eb_P1, eb_P2, eb_O2]
+  exact InvZ.dblAny hC hA (jp hg).2.2
+
+/-- `(P, ZZZ) = 2 (P, ZZZ)` in place, for `a = -3` (`InvZ.dbl`). -/
+theorem zdbl3PG_ok (h : HConfigR K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s : State} {T : Addr}
+    {B : Nat} (iv : HCurveInputs K C tbl base T B hb st s) {A : Point C} {g : Prop} (hA : onCurve C A = true)
+    (lp : PLt K C base s.mem K.P) (lz : wordsVal s.mem base K.O.z K.L.M.n < C.p)
+    (jp : g → ZAt K C base s A) (lq : PLt K C base s.mem K.Q) :
+    WP isa (opsCall K.F "zdbl" (dblZM3IP sId pId 2) K.u) s fun t => Rest [.r10, .r0, .r1, .r2, .r3] s t ∧
+      Unch base (loopWrites K) s.mem t.mem ∧
+      PV K t.mem base K.L.R = PV K s.mem base K.L.R ∧ PV K t.mem base K.Q = PV K s.mem base K.Q ∧
+      PLt K C base t.mem K.P ∧ wordsVal t.mem base K.O.z K.L.M.n < C.p ∧
+      (g → ZAt K C base t (Spec.Weierstrass.add A A)) := by
+  refine WP.mono (callW4_ok h.layout h.qBase iv.scr iv.far h.fieldM h.fieldK h.modulus "zdbl" zdbl3P_okW
+    (boundsZ h iv lp lq lz)) fun t ⟨kt, ut, rt, qt, _, _, vt⟩ => ?_
+  obtain lt : PLt K C base t.mem K.P := pLt_of fun j h1 h2 => (vt j h2 (by
+    simp only [dblZM3IP, sId, pId, validAfter, FOp.out, rIdsZ, List.mem_cons, List.not_mem_nil, or_false]
+    omega_using [h1, h2])).1
+  obtain v2 := vt 2 (by decide) (by decide)
+  obtain lzt : wordsVal t.mem base K.O.z K.L.M.n < C.p := by have := v2.1; rw [enc_2] at this; exact this
+  refine ⟨kt, ut, rt, qt, lt, lzt, fun hg => ⟨lt, lzt, ?_⟩⟩
+  obtain e3 := (vt 3 (by decide) (by decide)).2
+  obtain e4 := (vt 4 (by decide) (by decide)).2
+  obtain e5 := (vt 5 (by decide) (by decide)).2
+  obtain e2 := v2.2
+  obtain r := zdbl3P_run (Eb K.L.M.n C.p false s.mem base)
+  rw [Prod.mk.injEq, Prod.mk.injEq, Prod.mk.injEq] at r
+  rw [eb_P0, r.1] at e3
+  rw [eb_P1, r.2.1] at e4
+  rw [eb_P2, r.2.2.1] at e5
+  rw [eb_O2, r.2.2.2] at e2
+  show InvZ C (toM _ _ _) (toM _ _ _) (toM _ _ _) (toM _ _ _) _
+  rw [e3, e4, e5, e2, eb_P0, eb_P1, eb_P2, eb_O2]
+  exact InvZ.dbl hC ha3 hA (jp hg).2.2
+
+/-- `P` to homogeneous coordinates in place, `(X ZZZ, Y ZZ, ZZ ZZZ)`: its
+words reduced, and where `g`, `Z²` times `jtoh` of a Jacobian triple of `A`. -/
+theorem ztohPG_ok (h : HConfigR K C P tbl st hb) (hC : Law C) {s : State} {T : Addr} {B : Nat}
+    (iv : HCurveInputs K C tbl base T B hb st s) {A : Point C} {g : Prop}
+    (lp : PLt K C base s.mem K.P) (lz : wordsVal s.mem base K.O.z K.L.M.n < C.p)
+    (jp : g → ZAt K C base s A) (lq : PLt K C base s.mem K.Q) :
+    WP isa (opsCall K.F "ztoh" (ztohIP pId 2) K.u) s fun t => Rest [.r10, .r0, .r1, .r2, .r3] s t ∧
+      Unch base (loopWrites K) s.mem t.mem ∧ PLt K C base t.mem K.P ∧ (g → OAt K C base t K.P A) := by
+  refine WP.mono (callW4_ok h.layout h.qBase iv.scr iv.far h.fieldM h.fieldK h.modulus "ztoh" ztohP_okW
+    (boundsZ h iv lp lq lz)) fun t ⟨kt, ut, _, _, _, _, vt⟩ => ?_
+  obtain lt : PLt K C base t.mem K.P := pLt_of fun j h1 h2 => (vt j h2 (by
+    simp only [ztohIP, pId, validAfter, FOp.out, rIdsZ, List.mem_cons, List.not_mem_nil, or_false]
+    omega_using [h1, h2])).1
+  refine ⟨kt, ut, lt, fun hg => ⟨lt, ?_⟩⟩
+  obtain e3 := (vt 3 (by decide) (by decide)).2
+  obtain e4 := (vt 4 (by decide) (by decide)).2
+  obtain e5 := (vt 5 (by decide) (by decide)).2
+  obtain r := ztohP_run (Eb K.L.M.n C.p false s.mem base)
+  rw [Prod.mk.injEq, Prod.mk.injEq] at r
+  obtain ⟨Z, hZZ, hZZZ, hJ⟩ := (jp hg).2.2
+  refine ⟨_, _, Z, Z * Z, hJ, fun hZ => hC.mul_ne_zero hZ hZ, ?_, ?_, ?_⟩ <;> show toM _ _ _ = _
+  · rw [← eb_P0, e3, r.1, eb_P0, eb_O2]
+    show tmv C K.L.M.n base s K.P.x * tmv C K.L.M.n base s K.O.z = _
+    rw [hZZZ]; grind
+  · rw [← eb_P1, e4, r.2.1, eb_P1, eb_P2]
+    show tmv C K.L.M.n base s K.P.y * tmv C K.L.M.n base s K.P.z = _
+    rw [hZZ]; grind
+  · rw [← eb_P2, e5, r.2.2, eb_P2, eb_O2]
+    show tmv C K.L.M.n base s K.P.z * tmv C K.L.M.n base s K.O.z = _
+    rw [hZZ, hZZZ]
+
+end
+
+/-! ## The accumulator, by `xyzz` -/
+
+section
+variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat} {base : Addr}
+
+/-- `O`'s `z` and `Q`'s, and `P`'s slots, as numbers. -/
+theorem zslot_nums (h : HConfigR K C P tbl st hb) :
+    K.O.z = Impl.Weierstrass.Point.oAt K.L.M.n + 16 * K.L.M.n ∧
+    K.P.x = Impl.Weierstrass.Point.oAt K.L.M.n + 24 * K.L.M.n ∧
+    K.P.y = Impl.Weierstrass.Point.oAt K.L.M.n + 32 * K.L.M.n ∧
+    K.P.z = Impl.Weierstrass.Point.oAt K.L.M.n + 40 * K.L.M.n ∧
+    K.Q.x = Impl.Weierstrass.Point.oAt K.L.M.n + 48 * K.L.M.n ∧
+    K.Q.y = Impl.Weierstrass.Point.oAt K.L.M.n + 56 * K.L.M.n ∧
+    K.Q.z = Impl.Weierstrass.Point.oAt K.L.M.n + 64 * K.L.M.n ∧
+    Impl.Weierstrass.Point.oAt K.L.M.n + 72 * K.L.M.n ≤ 4096 := by
+  obtain ⟨h1, h2, he, hb3, ha, hq, hp, ho, -⟩ := lay_nums h.layout.n3 h.layout.n6
+  simp only [TCombCfg.O, TCombCfg.P, TCombCfg.Q, ptAt, h.qBase, he]
+  omega_using [h1, h2, he, hb3, ha, hq, hp, ho]
+
+/-- `A = Q`, an affine entry: `Q` kept, the accumulator holds `E`. -/
+theorem accLoad_ok (h : HConfigR K C P tbl st hb) {s : State} (hs : Scr s base 4096) {E : Point C}
+    (qa : QAt K C base s E) :
+    WP isa (.block K.accLoad) s fun t => Rest [.r4] s t ∧ Unch base (loopWrites K) s.mem t.mem ∧
+      PV K t.mem base K.Q = PV K s.mem base K.Q ∧ PLt K C base t.mem K.P ∧ ZLt K C base t.mem ∧
+      AccAt K C base t E := by
+  unfold TCombCfg.accLoad
+  cases hx : K.xyzz
+  · simp only [Bool.false_eq_true, ↓reduceIte, List.append_nil]
+    refine WP.mono (copy4_ok h.layout h.qBase hs .p .q) fun t ⟨kt, ut, ct⟩ =>
+      ⟨kt, ut, ct .q, qa.1.1.congr (ct .p), fun e => absurd (hx.symm.trans e) (by decide),
+        fun e => absurd (hx.symm.trans e) (by decide), fun _ => qa.jat.congr (ct .p)⟩
+  · simp only [↓reduceIte]
+    rw [WP.block_append_iff]
+    have nw := hs.nowrap
+    obtain ⟨oz, px, py, pz, qx, qy, qz, hO⟩ := zslot_nums h
+    refine WP.mono (copy4_ok h.layout h.qBase hs .p .q) fun u ⟨ku, uu, cu⟩ => ?_
+    refine WP.mono (copy_ok (2 * K.L.M.n) (hs.of_rest ku (by decide)) (o := K.O.z) (a := K.Q.z)
+      (by omega_using [oz, hO]) (by omega_using [qz, hO]) (.inl (by omega_using [oz, qz])))
+      fun t ⟨vt, kt, ot⟩ => ?_
+    obtain wz : wordsVal t.mem base K.O.z K.L.M.n = wordsVal s.mem base K.Q.z K.L.M.n := by
+      rw [wordsVal_eq_val32, vt, ← wordsVal_eq_val32]
+      exact congrArg (·.2.2) (cu .q)
+    obtain keep : ∀ x, (x + 8 * K.L.M.n ≤ K.O.z ∨ K.O.z + 8 * K.L.M.n ≤ x) → x + 8 * K.L.M.n ≤ 4096 →
+        wordsVal t.mem base x K.L.M.n = wordsVal u.mem base x K.L.M.n := fun x hx' hx4 =>
+      ot.wordsVal (by omega_using [hx']) (by omega_using [hx4, nw])
+    obtain ep : PV K t.mem base K.P = PV K s.mem base K.Q := (PV.of_words fun x hx' => keep x (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx'
+      rcases hx' with rfl | rfl | rfl <;> omega_using [oz, px, py, pz]) (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx'
+      rcases hx' with rfl | rfl | rfl <;> omega_using [hO, px, py, pz])).trans (cu .p)
+    obtain eq : PV K t.mem base K.Q = PV K s.mem base K.Q := (PV.of_words fun x hx' => keep x (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx'
+      rcases hx' with rfl | rfl | rfl <;> omega_using [oz, qx, qy, qz]) (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx'
+      rcases hx' with rfl | rfl | rfl <;> omega_using [hO, qx, qy, qz])).trans (cu .q)
+    obtain lq := qa.1.1
+    simp only [PLt, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at lq
+    obtain lz : wordsVal t.mem base K.O.z K.L.M.n < C.p := by rw [wz]; exact lq.2.2
+    refine ⟨(ku.mono (by simp)).trans kt, unch_lw uu ((Outside.unch ot).cover fun w hw => ?_), eq,
+      qa.1.1.congr ep, fun _ => lz, fun _ => ⟨qa.1.1.congr ep, lz, ?_⟩, fun e => absurd (hx.symm.trans e) (by decide)⟩
+    · rw [List.mem_singleton] at hw; subst hw
+      exact ⟨(Impl.Weierstrass.Point.oAt K.L.M.n, 72 * K.L.M.n), by simp [loopWrites],
+        by dsimp only; omega_using [oz], by dsimp only; omega_using [oz]⟩
+    · simp only [PV, Prod.mk.injEq] at ep
+      obtain ⟨ex, ey, ez⟩ := ep
+      obtain r := qa.2.2
+      obtain z1 := qa.1.2
+      show InvZ C (toM _ _ _) (toM _ _ _) (toM _ _ _) (toM _ _ _) E
+      rw [ex, ey, ez, wz]
+      change InvZ C (tmv C K.L.M.n base s K.Q.x) (tmv C K.L.M.n base s K.Q.y) (tmv C K.L.M.n base s K.Q.z)
+        (tmv C K.L.M.n base s K.Q.z) E
+      rw [z1] at r ⊢
+      exact InvZ.of_rep1 r
+
+/-- `A = A + Q` in place, for `a = -3`: words reduced, and the sum where `g`
+makes it exact. -/
+theorem accAdd3_ok (h : HConfigR K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s : State} {T : Addr}
+    {B : Nat} (iv : HCurveInputs K C tbl base T B hb st s) {A E : Point C} {g : Prop}
+    (hA : onCurve C A = true) (hE : onCurve C E = true) (lp : PLt K C base s.mem K.P) (lz : ZLt K C base s.mem)
+    (jp : g → AccAt K C base s A) (qa : QAt K C base s E) (hsafe : g → A ≠ .infinity ∧ A ≠ E) :
+    WP isa K.accAdd s fun t => Rest [.r10, .r0, .r1, .r2, .r3] s t ∧ Unch base (loopWrites K) s.mem t.mem ∧
+      PV K t.mem base K.L.R = PV K s.mem base K.L.R ∧ PV K t.mem base K.Q = PV K s.mem base K.Q ∧
+      PLt K C base t.mem K.P ∧ ZLt K C base t.mem ∧ (g → AccAt K C base t (Spec.Weierstrass.add A E)) := by
+  unfold TCombCfg.accAdd
+  cases hx : K.xyzz
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    exact WP.mono (jmaddPG_ok h hC ha3 iv hA hE lp (fun hg => (jp hg).2 hx) qa hsafe)
+      fun t ⟨kt, ut, rt, qt, lt, jt⟩ => ⟨kt, ut, rt, qt, lt, fun e => absurd (hx.symm.trans e) (by decide),
+        fun hg => ⟨fun e => absurd (hx.symm.trans e) (by decide), fun _ => jt hg⟩⟩
+  · simp only [↓reduceIte]
+    exact WP.mono (zmaddPG_ok h hC iv hA hE lp (lz hx) (fun hg => (jp hg).1 hx) qa hsafe)
+      fun t ⟨kt, ut, rt, qt, lt, zt, jt⟩ => ⟨kt, ut, rt, qt, lt, fun _ => zt,
+        fun hg => ⟨fun _ => jt hg, fun e => absurd (hx.symm.trans e) (by decide)⟩⟩
+
+/-- `A = 2 A` in place, for `a = -3`. -/
+theorem accDbl3_ok (h : HConfigR K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s : State} {T : Addr}
+    {B : Nat} (iv : HCurveInputs K C tbl base T B hb st s) {A : Point C} {g : Prop} (hA : onCurve C A = true)
+    (lp : PLt K C base s.mem K.P) (lz : ZLt K C base s.mem) (jp : g → AccAt K C base s A)
+    (lq : PLt K C base s.mem K.Q) :
+    WP isa K.accDbl3 s fun t => Rest [.r10, .r0, .r1, .r2, .r3] s t ∧ Unch base (loopWrites K) s.mem t.mem ∧
+      PV K t.mem base K.L.R = PV K s.mem base K.L.R ∧ PV K t.mem base K.Q = PV K s.mem base K.Q ∧
+      PLt K C base t.mem K.P ∧ ZLt K C base t.mem ∧ (g → AccAt K C base t (Spec.Weierstrass.add A A)) := by
+  unfold TCombCfg.accDbl3
+  cases hx : K.xyzz
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    exact WP.mono (dblPG_ok h hC ha3 iv hA lp (fun hg => (jp hg).2 hx) lq)
+      fun t ⟨kt, ut, rt, qt, lt, jt⟩ => ⟨kt, ut, rt, qt, lt, fun e => absurd (hx.symm.trans e) (by decide),
+        fun hg => ⟨fun e => absurd (hx.symm.trans e) (by decide), fun _ => jt hg⟩⟩
+  · simp only [↓reduceIte]
+    exact WP.mono (zdbl3PG_ok h hC ha3 iv hA lp (lz hx) (fun hg => (jp hg).1 hx) lq)
+      fun t ⟨kt, ut, rt, qt, lt, zt, jt⟩ => ⟨kt, ut, rt, qt, lt, fun _ => zt,
+        fun hg => ⟨fun _ => jt hg, fun e => absurd (hx.symm.trans e) (by decide)⟩⟩
+
+/-- `A` to homogeneous coordinates in place: words reduced, and where `g`, a
+multiple of `jtoh` of a Jacobian triple of `A`. -/
+theorem accToh_ok (h : HConfigR K C P tbl st hb) (hC : Law C) {s : State} {T : Addr} {B : Nat}
+    (iv : HCurveInputs K C tbl base T B hb st s) {A : Point C} {g : Prop}
+    (lp : PLt K C base s.mem K.P) (lz : ZLt K C base s.mem) (jp : g → AccAt K C base s A)
+    (lq : PLt K C base s.mem K.Q) :
+    WP isa K.accToh s fun t => Rest [.r10, .r0, .r1, .r2, .r3] s t ∧
+      Unch base (loopWrites K) s.mem t.mem ∧ PLt K C base t.mem K.P ∧ (g → OAt K C base t K.P A) := by
+  unfold TCombCfg.accToh
+  cases hx : K.xyzz
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    exact tohPG_ok h hC iv lp (fun hg => (jp hg).2 hx) lq
+  · simp only [↓reduceIte]
+    exact ztohPG_ok h hC iv lp (lz hx) (fun hg => (jp hg).1 hx) lq
 
 end
 
@@ -197,7 +575,8 @@ structure SInv (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat �
     (B hb st : Nat) (s₀ : State) (g : Prop) (z : Int) (j : Nat) (s : State) : Prop where
   ab : ABase K C tbl base T B hb st s₀ j s
   lp : PLt K C base s.mem K.P
-  acc : g → JAt K C base s K.P (zmul z P)
+  lz : ZLt K C base s.mem
+  acc : g → AccAt K C base s (zmul z P)
   lq : PLt K C base s.mem K.Q
 
 /-- `r11 = v` and `r4` written keep it. -/
@@ -206,8 +585,8 @@ theorem SInv.reg (h : HConfig K C P tbl st hb) {s₀ s t : State} {base T : Addr
     (I : SInv K C P tbl base T B hb st s₀ g z j s) (k : Rest [.r4, .r11] s t) (m : t.mem = s.mem)
     (gv : t.gpr .r11 = BitVec.ofNat 32 v) (sy : t.syms = s.syms) :
     SInv K C P tbl base T B hb st s₀ g z v t := by
-  refine ⟨I.ab.next h hd (k.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) (by rw [m]; exact Unch.refl _ _ _)
-    gv sy, ?_, fun hg => (I.acc hg).congr (by rw [m]), ?_⟩
+  refine ⟨I.ab.next h.toHConfigR hd (k.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) (by rw [m]; exact Unch.refl _ _ _)
+    gv sy, ?_, I.lz.congr (by rw [m]), fun hg => (I.acc hg).congr (by rw [m]) (by rw [m]), ?_⟩
   · exact (I.lp.congr (p' := K.P) (by rw [m]))
   · exact (I.lq.congr (p' := K.Q) (by rw [m]))
 
@@ -239,13 +618,14 @@ theorem stepS_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {g : P
       WP.block_nil ⟨by rw [up.gpr, e1], ⟨up.rest (by simp), up.mem⟩⟩
   refine WP.seq (WP.mono_syms dec fun u ⟨gu, ku⟩ syu => ?_)
   obtain Iu : ABase K C tbl base T B hb st s₀ (TCombCfg.hctr c i) u :=
-    I.next h hd (ku.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) (by rw [ku.mem]; exact Unch.refl _ _ _)
+    I.next h.toHConfigR hd (ku.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) (by rw [ku.mem]; exact Unch.refl _ _ _)
       gu syu
   refine WP.seq (WP.mono_syms (hentry_ok K h hC Iu.inp hi hc gu hd) fun v ⟨kv, ov, rv, lv, pv, zv, pk⟩ syv => ?_)
   obtain gv : v.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [kv.gpr .r11 (by decide), gu]
   obtain iv := h.keep Iu.inp hd kv (by decide) ov syv
   obtain epv : PV K v.mem base K.P = PV K u.mem base K.P := PV.of_words fun x hx => pk x (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢; rcases hx with rfl | rfl | rfl <;> simp)
+  obtain ezv : wordsVal v.mem base K.O.z K.L.M.n = wordsVal u.mem base K.O.z K.L.M.n := pk _ (by simp)
   obtain htop : TCombCfg.hctr (K.J - 1) (st - 1) < 2 ^ 32 := by
     unfold TCombCfg.hctr; omega_using [hJ8, hs10]
   obtain hv32 : TCombCfg.hctr c i < 2 ^ 32 := by unfold TCombCfg.hctr; omega_using [hc8, hi, hs10]
@@ -256,18 +636,17 @@ theorem stepS_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {g : P
   obtain ewv : ∀ p, PV K w.mem base p = PV K v.mem base p := fun p => by rw [mw]
   obtain qw : QAt K C base w (zmul (hDig B K.w st c i) P) :=
     QAt.congr (s := v) (ewv _) ⟨⟨lv, zv⟩, ⟨lv, pv⟩⟩
-  obtain branch : WP isa (.ite .eq (.block (copyPt K.L.M.n K.P K.Q))
-      (opsCall K.F "jmadd" (jmaddIP sId pId qId) K.u)) w fun a =>
+  obtain branch : WP isa (.ite .eq (.block K.accLoad) K.accAdd) w fun a =>
       Rest cl w a ∧ Unch base (loopWrites K) w.mem a.mem ∧ PV K a.mem base K.Q = PV K w.mem base K.Q ∧
-      PLt K C base a.mem K.P ∧ (g → JAt K C base a K.P (zmul (z + hDig B K.w st c i) P)) := by
+      PLt K C base a.mem K.P ∧ ZLt K C base a.mem ∧
+      (g → AccAt K C base a (zmul (z + hDig B K.w st c i) P)) := by
     by_cases hf : TCombCfg.hctr c i = TCombCfg.hctr (K.J - 1) (st - 1)
     · apply WP.ite true (by change some w.z = some true; rw [zw, decide_eq_true hf])
       · intro _
-        refine WP.mono (copy4_ok h.layout h.qBase iw.scr .p .q) fun a ⟨ka, ua, ca⟩ =>
-          ⟨ka.mono (by simp), ua, ca .q, ?_, fun _ => ?_⟩
-        · exact qw.1.1.congr (ca .p)
-        · rw [first hf, Int.zero_add]
-          exact qw.jat.congr (ca .p)
+        refine WP.mono (accLoad_ok h.toHConfigR iw.scr qw) fun a ⟨ka, ua, qa, la, za, ja⟩ =>
+          ⟨ka.mono (by simp), ua, qa, la, za, fun _ => ?_⟩
+        rw [first hf, Int.zero_add]
+        exact ja
       · intro e; cases e
     · apply WP.ite false (by change some w.z = some false; rw [zw, decide_eq_false hf])
       · intro e; cases e
@@ -275,14 +654,16 @@ theorem stepS_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {g : P
         obtain Is := rest hf
         obtain epw : PV K w.mem base K.P = PV K s.mem base K.P :=
           (ewv _).trans (epv.trans (by rw [ku.mem]))
-        refine WP.mono (jmaddPG_ok h hC ha3 iw (hC.onCurve_zmul hP _) (hC.onCurve_zmul hP _)
-          (Is.lp.congr epw) (fun hg => (Is.acc hg).congr epw) qw (safe hf))
-          fun a ⟨ka, ua, _, qa, la, ja⟩ => ⟨ka.mono (by simp), ua, qa, la, fun hg => ?_⟩
+        obtain ezw : wordsVal w.mem base K.O.z K.L.M.n = wordsVal s.mem base K.O.z K.L.M.n := by
+          rw [mw, ezv, ku.mem]
+        refine WP.mono (accAdd3_ok h.toHConfigR hC ha3 iw (hC.onCurve_zmul hP _) (hC.onCurve_zmul hP _)
+          (Is.lp.congr epw) (Is.lz.congr ezw) (fun hg => (Is.acc hg).congr epw ezw) qw (safe hf))
+          fun a ⟨ka, ua, _, qa, la, za, ja⟩ => ⟨ka.mono (by simp), ua, qa, la, za, fun hg => ?_⟩
         rw [← hC.add_zmul hP]; exact ja hg
-  refine WP.seq (WP.mono_syms branch fun a ⟨ka, ua, qa, la, ja⟩ sya => ?_)
+  refine WP.seq (WP.mono_syms branch fun a ⟨ka, ua, qa, la, za, ja⟩ sya => ?_)
   obtain ga : a.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [ka.gpr .r11 (by decide), gw]
-  refine WP.mono_syms (hlast_ok hc8 ga) fun t ⟨zt, kt⟩ syt _ => ⟨⟨?_, ?_, ?_, ?_⟩, zt⟩
-  · refine Iu.next h hd ?_ ?_ (by rw [kt.keep.gpr .r11 (by decide), ga]) (by rw [syt, sya, syw, syv])
+  refine WP.mono_syms (hlast_ok hc8 ga) fun t ⟨zt, kt⟩ syt _ => ⟨⟨?_, ?_, ?_, ?_, ?_⟩, zt⟩
+  · refine Iu.next h.toHConfigR hd ?_ ?_ (by rw [kt.keep.gpr .r11 (by decide), ga]) (by rw [syt, sya, syw, syv])
     · exact (kv.mono (by simp [VG.Proof.Weierstrass.Arm.Mont.callClob, powClob, VG.Proof.Mont.Arm.clob])).trans
         ((kw.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans
         ((ka.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans
@@ -290,7 +671,8 @@ theorem stepS_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {g : P
     · rw [kt.mem]
       exact unch_lw ov (by rw [← mw]; exact ua)
   · exact la.congr (p' := K.P) (by rw [kt.mem])
-  · intro hg; exact (ja hg).congr (by rw [kt.mem])
+  · exact za.congr (by rw [kt.mem])
+  · intro hg; exact (ja hg).congr (by rw [kt.mem]) (by rw [kt.mem])
   · exact (qw.1.1.congr qa).congr (p' := K.Q) (by rw [kt.mem])
 
 end
@@ -409,11 +791,11 @@ theorem roundS_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {g : 
       rw [z₂, decide_eq_false (by unfold TCombCfg.hctr; omega_using [hk])])
     · intro e; cases e
     · intro _
-      refine WP.seq (WP.mono_syms (dblPG_ok h hC ha3 I₂.ab.inp (hC.onCurve_zmul hP _) I₂.lp I₂.acc I₂.lq)
-        fun s₃ ⟨k₃, u₃, _, q₃, l₃, j₃⟩ sy₃ => ?_)
+      refine WP.seq (WP.mono_syms (accDbl3_ok h.toHConfigR hC ha3 I₂.ab.inp (hC.onCurve_zmul hP _) I₂.lp I₂.lz
+        I₂.acc I₂.lq) fun s₃ ⟨k₃, u₃, _, q₃, l₃, z₃, j₃⟩ sy₃ => ?_)
       obtain I₃ : SInv K C P tbl base T B hb st s₀ g (2 * hHi B K.w st K.J (k - 1)) (TCombCfg.hctr 0 (k - 1)) s₃ := by
-        refine ⟨I₂.ab.next h hd (k₃.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) u₃
-          (by rw [k₃.gpr .r11 (by decide)]; exact I₂.ab.r11) sy₃, l₃, fun hg => ?_, I₂.lq.congr q₃⟩
+        refine ⟨I₂.ab.next h.toHConfigR hd (k₃.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) u₃
+          (by rw [k₃.gpr .r11 (by decide)]; exact I₂.ab.r11) sy₃, l₃, z₃, fun hg => ?_, I₂.lq.congr q₃⟩
         rw [Int.two_mul, ← hC.add_zmul hP]; exact j₃ hg
       refine WP.mono_syms (nextRound_ok K (i := k - 1) (by omega_using [hk]) (by omega_using [h2, hs10]) hJ8
         (by omega_using [hJ2]) h.encJ I₃.ab.r11) fun t ⟨gt, zt, kt⟩ syt _ => ⟨?_, ?_⟩
@@ -548,7 +930,7 @@ theorem combS_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat
     (fun k t h1 h2 I => roundS_ok h hC hS.am3 hd h1 h2 (safe k h1 h2) I) (fun t I => I) (by decide) I₀)
     fun v I sv => ?_)
   rw [SRounds, ite_eq_left rfl] at I
-  refine WP.seq (WP.mono_syms (tohPG_ok h I.ab.inp I.lp I.acc I.lq)
+  refine WP.seq (WP.mono_syms (accToh_ok h.toHConfigR hC I.ab.inp I.lp I.lz I.acc I.lq)
     fun w ⟨kw, uw, lw, jw⟩ sw => ?_)
   obtain iw := h.keep I.ab.inp hd kw (by decide) uw sw
   refine WP.mono (copy4_ok h.layout h.qBase iw.scr .r .p) fun t ⟨kt, ut, ct⟩ _ =>

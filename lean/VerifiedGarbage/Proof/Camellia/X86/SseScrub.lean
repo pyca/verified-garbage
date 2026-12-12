@@ -90,6 +90,14 @@ theorem ctr_scrubbed :
       verified := Proof.Camellia.X86.Sse.Modes.ctr_framed }
     Impl.Camellia.X86.Sse.Fn.modeWords (ctrOut _) (by decide) residue.2.2.1
 
+/-- `Spec.Camellia.ctrApi`'s function as emitted, as `vg_camellia_ctr_final`
+calls it: on its contract with the 1580 bytes of stack that call leaves it
+(`Proof.Camellia.X86.CtrFinal.calleeK`). -/
+theorem ctr_fnK :
+    Verified X86.target Impl.Camellia.X86.Sse.Fn.ctr (Proof.Camellia.ctrContractSk X86.abi 1580) :=
+  Verified.scrubSel ScrubAbi.plain Proof.Camellia.X86.Sse.Modes.ctr_framedK (by decide) (by decide)
+    (by decide) rfl (postOut_of_local ScrubAbi.plain (Proof.Camellia.ctrPostOut_local _))
+
 /-- `Spec.Camellia.cbcEncryptChainedApi` as emitted (`Impl.Camellia.X86.Sse.Fn.cbcEncryptChained`) meets its
 contract in constant time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :

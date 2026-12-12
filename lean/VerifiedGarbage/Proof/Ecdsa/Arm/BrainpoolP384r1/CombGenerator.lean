@@ -107,7 +107,7 @@ theorem top_config (u : Bool := false) :
 theorem comb_top (hC : Law Spec.BrainpoolP384r1.curve) (u : Bool := false) :
     TCombSS.STop (brainpoolp384r1CombWith u) Spec.BrainpoolP384r1.curve (ptN Spec.BrainpoolP384r1.curve Proof.BrainpoolP384r1.hcomb2P) hcomb2
       ((VG.Impl.Ecdsa.Arm.brainpoolp384r1With u).sl VG.Impl.Ecdsa.Arm.DX) 6 where
-  cfg := comb_config hC u
+  cfg := (comb_config hC u).toHConfigR
   top := top_config u
   rows := by
     have h := Proof.BrainpoolP384r1.hcomb2Rows hC

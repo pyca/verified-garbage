@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.Arm.TCombH
+public import VerifiedGarbage.Impl.Weierstrass.Arm.TCombHC
 public import VerifiedGarbage.Impl.Weierstrass.DblAny
 
 /-!
@@ -9,7 +10,7 @@ public import VerifiedGarbage.Impl.Weierstrass.DblAny
 `TCombCfg.combS`'s comb (`TCombH.lean`) of two rounds over `N = 2 (w J + w')`
 bits of `B` (`Proof/Weierstrass/HambShort.lean`): in each round, `J` combs of
 `w` teeth from bit `0` up, then a top comb of `w'` teeth, so that `N` can be
-the bit length of the group's order. One Jacobian accumulator, in the point
+the bit length of the group's order. One accumulator (Jacobian, or XYZZ with `xyzz`), in the point
 functions' `P`: round `1`'s top comb is loaded, its other combs added in place
 from `J - 1` down by the incomplete mixed addition, then `P` doubled in place,
 then round `0`'s combs added the same way, its top comb first.
@@ -63,21 +64,31 @@ def topFirst : List Instr :=
 to `P` in round `1`, else added to it in place. -/
 def topSS (hb w' : Nat) : Prog isa :=
   .seq ((K.topK w').hentryT (hb + 2 * K.J * (K.w - w')) 2 K.topOff) <| .seq (.block K.topFirst) <|
-  .ite .eq (.block (copyPt K.L.M.n K.P K.Q)) (opsCall K.F "jmadd" (jmaddIP sId pId qId) K.u)
+  .ite .eq (.block K.accLoad) K.accAdd
+
+/-- Whether the round, in `r11`'s top bits, would not wrap out of a row's
+offset `16 n H r11` (rows of a length not a multiple of `2¹⁰` bytes, as five
+words' of `32` entries): then the selection reads the row from `r6`. -/
+def rowR : Bool := 16 * K.L.M.n * K.H * 4194304 % 4294967296 != 0
+
+/-- Comb `c`'s signed entry to `Q`, from `r11 = c + 2²² i`: its row from `r11`,
+or for `rowR` from `r6 = r11 mod 256` (`hentryR`). -/
+def entrySS (hb : Nat) : Prog isa :=
+  if K.rowR then .seq (.block [.dp .and .r6 .r11 (.imm 255)]) (K.hentryR hb 2) else K.hentry hb 2
 
 /-- Comb `c` of round `i`, from `r11 = c + 1 + 2²² i`: `r11 -= 1`, its signed
 entry added to `P` in place, and `Z` for `c = 0`. -/
 def stepSS (hb : Nat) : Prog isa :=
-  .seq (.block [decCounter]) <| .seq (K.hentry hb 2) <|
-  .seq (opsCall K.F "jmadd" (jmaddIP sId pId qId) K.u) (.block hlast)
+  .seq (.block [decCounter]) <| .seq (K.entrySS hb) <|
+  .seq K.accAdd (.block hlast)
 
 /-- `P = 2 P` in place, by the form `f`: for `a = -3` (`.m3`) `dblJMulT`
 (`vg_<curve>_point_jdbl`), else the doubling for any `a`, `dblJAIP`
 (`vg_<curve>_point_jdbla`), which reads `a` from the point functions' slot. -/
 def dblOf (f : CombForm) : Prog isa :=
   match f with
-  | .m3 => opsCall K.F "jdbl" (dblJMulT sId pId) K.u
-  | _ => opsCall K.F "jdbla" (dblJAIP sId pId) K.u
+  | .m3 => K.accDbl3
+  | _ => K.accDblA
 
 /-- Round `i` (`r11 = J + 2²² i`): its top comb, its combs from `J - 1` down,
 then for round `1` `P` doubled and `r11 = J`, and `Z` for round `0`. -/
@@ -93,7 +104,7 @@ def combSS (hb w' : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
   .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 4194304)),
     .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))])) <|
   .seq (.loop (K.roundSS hb w' f) .ne) <|
-  .seq (opsCall K.F "jtoh" (jtohIP sId pId) K.u) (.block (copyPt K.L.M.n K.L.R K.P))
+  .seq K.accToh (.block (copyPt K.L.M.n K.L.R K.P))
 
 end TCombCfg
 

@@ -1063,7 +1063,7 @@ vg_brainpoolp384r1_mul_g_umaal:
 	beq 23f
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp384r1_point_jmadd_umaal}
+	bl {vg_brainpoolp384r1_point_zmadd_umaal}
 	mov lr, r10
 	b 24f
 23:
@@ -1139,6 +1139,30 @@ vg_brainpoolp384r1_mul_g_umaal:
 	str r4, [r12, #3112]
 	ldr r4, [r12, #3260]
 	str r4, [r12, #3116]
+	ldr r4, [r12, #3216]
+	str r4, [r12, #2928]
+	ldr r4, [r12, #3220]
+	str r4, [r12, #2932]
+	ldr r4, [r12, #3224]
+	str r4, [r12, #2936]
+	ldr r4, [r12, #3228]
+	str r4, [r12, #2940]
+	ldr r4, [r12, #3232]
+	str r4, [r12, #2944]
+	ldr r4, [r12, #3236]
+	str r4, [r12, #2948]
+	ldr r4, [r12, #3240]
+	str r4, [r12, #2952]
+	ldr r4, [r12, #3244]
+	str r4, [r12, #2956]
+	ldr r4, [r12, #3248]
+	str r4, [r12, #2960]
+	ldr r4, [r12, #3252]
+	str r4, [r12, #2964]
+	ldr r4, [r12, #3256]
+	str r4, [r12, #2968]
+	ldr r4, [r12, #3260]
+	str r4, [r12, #2972]
 24:
 25:
 	sub r11, r11, #1
@@ -1676,7 +1700,7 @@ vg_brainpoolp384r1_mul_g_umaal:
 	str r4, [r12, #3212]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp384r1_point_jmadd_umaal}
+	bl {vg_brainpoolp384r1_point_zmadd_umaal}
 	mov lr, r10
 	and r4, r11, #255
 	cmp r4, #0
@@ -1685,7 +1709,7 @@ vg_brainpoolp384r1_mul_g_umaal:
 	beq 27f
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp384r1_point_jdbla_umaal}
+	bl {vg_brainpoolp384r1_point_zdbla_umaal}
 	mov lr, r10
 	sub r11, r11, #4194304
 	add r11, r11, #31
@@ -1694,7 +1718,7 @@ vg_brainpoolp384r1_mul_g_umaal:
 	bne 21b
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp384r1_point_jtoh_umaal}
+	bl {vg_brainpoolp384r1_point_ztoh_umaal}
 	mov lr, r10
 	ldr r4, [r12, #2976]
 	str r4, [r12, #736]

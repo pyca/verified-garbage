@@ -935,7 +935,7 @@ vg_sm4_ctr_final:
 	add %r31, %r5, %r11
 	subf %r30, %r11, %r6
 	or %r6, %r10, %r10
-	bl {vg_sm4_ctr_core}
+	bl {vg_sm4_ctr}
 	cmpldi %cr0, %r30, 0
 	beq %cr0, 20f
 	li %r9, 0
@@ -945,7 +945,7 @@ vg_sm4_ctr_final:
 	or %r4, %r16, %r16
 	addi %r5, %r20, 64
 	li %r6, 1
-	bl {vg_sm4_ctr_core}
+	bl {vg_sm4_ctr}
 	addi %r8, %r20, 64
 21:
 	lbz %r9, 0(%r31)

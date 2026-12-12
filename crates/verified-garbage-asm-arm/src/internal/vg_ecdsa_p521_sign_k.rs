@@ -1680,7 +1680,7 @@ bx lr",
         vg_p521_mul_g = sym crate::ec_p521::vg_p521_mul_g::vg_p521_mul_g,
         vg_p521_mul_mod_p = sym crate::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
         vg_p521_add_mod_n = sym crate::ecdsa_p521::vg_p521_add_mod_n::vg_p521_add_mod_n,
-        vg_p521_mul_mod_n = sym crate::ecdsa_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
+        vg_p521_mul_mod_n = sym crate::ec_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
         VG_P521_FRAME_CONSTS = sym crate::consts::VG_P521_FRAME_CONSTS,
     )
 }

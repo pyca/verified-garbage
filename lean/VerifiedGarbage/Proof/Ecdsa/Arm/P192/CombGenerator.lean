@@ -106,7 +106,7 @@ theorem top_config (u : Bool := false) :
 theorem comb_top (hC : Law Spec.P192.curve) (u : Bool := false) :
     TCombSS.STop (p192CombWith u) Spec.P192.curve (ptN Spec.P192.curve Proof.P192.hcomb2P) hcomb2 
       ((VG.Impl.Ecdsa.Arm.p192With u).sl VG.Impl.Ecdsa.Arm.DX) 5 where
-  cfg := comb_config hC u
+  cfg := (comb_config hC u).toHConfigR
   top := top_config u
   rows := by
     have h := Proof.P192.hcomb2Rows hC

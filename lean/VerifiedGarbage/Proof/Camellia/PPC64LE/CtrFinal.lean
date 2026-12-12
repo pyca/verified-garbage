@@ -31,6 +31,7 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubCallee
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Impl.Camellia.PPC64LE.CtrFinal
@@ -79,8 +80,8 @@ The code is proven against `ctrFinalPPC64LE`, with the arguments
 sixth argument `save` (`r8`) of 80 bytes for its return address and its
 caller's registers and a block of its own, and 3408 bytes of stack for its
 calls (`ctrFinal_implies`: the shared contract with it), as a caller of
-`vg_camellia_ctr`, framed by its own working space on the stack
-(`ctrFramed`), through a contract of its own, `ctrF`, which the callee's
+`vg_camellia_ctr` as emitted (`ctrFn`, whose clearing keeps the contract:
+`PPC64LE.Scrub.scrubAll_ok`), through a contract of its own, `ctrF`, which the callee's
 shared contract implies (`ctrF_implies`), with `WP.callAny` (the callee's
 frame is the 3408 bytes below the stack pointer, `ctr_sdepth`). It is AES-CTR's
 final function's proof (`Proof/AesCtr/PPC64LE/Final.lean`) with Camellia's
@@ -113,7 +114,7 @@ namespace VG.Proof.Camellia.PPC64LE.CtrFinal
 
 open VG VG.PPC64LE
 open VG.Spec.Aes (bytesAt)
-open VG.Impl.Camellia.PPC64LE (ctrFramed ctrCall ctrFinalSave ctrFinalMoves ctrFinalSetup ctrFinalTailMoves
+open VG.Impl.Camellia.PPC64LE (ctrFramed ctrFn ctrCall ctrFinalSave ctrFinalMoves ctrFinalSetup ctrFinalTailMoves
   ctrFinalTailArgs ctrFinalTail ctrFinal)
 open VG.Impl.AesCfb.PPC64LE (finalSaved finalRestore)
 open VG.Impl.AesCtr.PPC64LE (zeroSlots tailKey)
@@ -178,13 +179,19 @@ theorem ctrF_implies : (Proof.Camellia.ctrContractSk PPC64LE.abi 3408).Implies c
       Region.disjoint_of_sep (by decide), by decide, by decide, by decide, by decide⟩⟩
 
 /-- The callee's frame is the 3408 bytes below the stack pointer. -/
-theorem ctr_sdepth : sdepth ctrFramed = 3408 := by lit_decide
+theorem ctr_sdepth : sdepth ctrFn = 3408 := by lit_decide
 
-theorem ctr_ok : ∀ s, ctrF.pre s → ∃ t s', Exec isa ctrFramed s t s' ∧ abiPreserved s s' ∧ ctrF.post s s' :=
+theorem ctrFramed_ok : ∀ s, ctrF.pre s → ∃ t s', Exec isa ctrFramed s t s' ∧ abiPreserved s s' ∧ ctrF.post s s' :=
   (ctrFramed_sk.of_implies ctrF_implies).1
 
-theorem ctr_ct : ConstantTime isa ctrF.pre ctrF.pub ctrFramed :=
-  (ctrFramed_sk.of_implies ctrF_implies).2.1
+/-- `vg_camellia_ctr` as emitted: its clearing keeps `ctrF`, whose
+postcondition reads only memory. -/
+theorem ctr_ok : ∀ s, ctrF.pre s → ∃ t s', Exec isa ctrFn s t s' ∧ abiPreserved s s' ∧ ctrF.post s s' :=
+  Scrub.scrubAll_ok ⟨by decide, by decide, by decide⟩ ctrFramed_ok fun _ _ _ h hm => by
+    simp only [ctrF, hm] at h ⊢; exact h
+
+theorem ctr_ct : ConstantTime isa ctrF.pre ctrF.pub ctrFn :=
+  Scrub.scrubAll_ct ⟨by decide, by decide, by decide⟩ (ctrFramed_sk.of_implies ctrF_implies).2.1
 
 /-! ## The contract -/
 
@@ -363,7 +370,7 @@ theorem subkeys_of {s₀ : State} (hp : KPre s₀) {rs : List Region} {m₀ m : 
 
 /-- A call's frame, within the regions it was given and the stack. -/
 theorem call_frame {s₀ s s' : State} (hsp : s.sp = s₀.sp) {wr : List Region}
-    (hf : Frame (wr ++ [below s.sp (sdepth ctrFramed)]) s.mem s'.mem) :
+    (hf : Frame (wr ++ [below s.sp (sdepth ctrFn)]) s.mem s'.mem) :
     Frame (wr ++ [kStk s₀]) s.mem s'.mem := by
   rw [ctr_sdepth, hsp] at hf; exact hf
 
@@ -502,7 +509,7 @@ structure KWhole (s₀ s : State) : Prop where
   blocks : Spec.Cbc.blocksAt s.mem (fD s₀) (fN s₀) = Spec.Ctr.crypt (kCiph s₀) (fIv0 s₀) (fBlks s₀)
   ctr : bytesAt s.mem (fIv s₀) 16 = Spec.Ctr.next (fIv0 s₀) (fN s₀)
 
-theorem ctr_hd : sdepth ctrFramed < 2 ^ 64 := by rw [ctr_sdepth]; decide
+theorem ctr_hd : sdepth ctrFn < 2 ^ 64 := by rw [ctr_sdepth]; decide
 
 theorem whole_wp {s₀ : State} (hp : KPre s₀) {s : State} (h : KSetup s₀ s) (hsp : s.sp = s₀.sp) :
     WP isa ctrCall s (KWhole s₀) := by
@@ -896,7 +903,7 @@ theorem final_rel {s₀ s₀' : State} (h0 : ctrFinalPPC64LE.pre s₀) (h0' : ct
       obtain ⟨rfl, rfl⟩ := h
       exact ⟨wp_sp (setup_wp hp), wp_sp (setup_wp hp')⟩
   -- The whole blocks.
-  have r₂ := (RelCT.callEx (k := ctrF) (n := "vg_camellia_ctr_core") ctr_ok ctr_ct
+  have r₂ := (RelCT.callEx (k := ctrF) (n := "vg_camellia_ctr") ctr_ok ctr_ct
     (P := fun a b => (KSetup s₀ a ∧ a.sp = s₀.sp) ∧ (KSetup s₀' b ∧ b.sp = s₀'.sp)) fun a b ⟨ha, hb⟩ => by
       obtain ⟨pa, ca, wa⟩ := whole_pre hp ha.1 ha.2
       obtain ⟨pb, cb, wb⟩ := whole_pre hp' hb.1 hb.2
@@ -931,7 +938,7 @@ theorem final_rel {s₀ s₀' : State} (h0 : ctrFinalPPC64LE.pre s₀) (h0' : ct
       (F₁ := fun (s : State) => KArgs s₀ s ∧ s.sp = s₀.sp) (F₂ := fun (s : State) => KArgs s₀' s ∧ s.sp = s₀'.sp)
       fun a b h => ⟨WP.mono (wp_sp (tail_args_wp hp h.1.1)) fun _ x => ⟨x.1, x.2.trans h.1.2⟩,
         WP.mono (wp_sp (tail_args_wp hp' h.2.1)) fun _ x => ⟨x.1, x.2.trans h.2.2⟩⟩
-    have a₂ := (RelCT.callEx (k := ctrF) (n := "vg_camellia_ctr_core") ctr_ok ctr_ct
+    have a₂ := (RelCT.callEx (k := ctrF) (n := "vg_camellia_ctr") ctr_ok ctr_ct
       (P := fun a b => (KArgs s₀ a ∧ a.sp = s₀.sp) ∧ (KArgs s₀' b ∧ b.sp = s₀'.sp)) fun a b ⟨ha, hb⟩ => by
         obtain ⟨pa, ca, wa⟩ := tail_pre hp ha.1 ha.2
         obtain ⟨pb, cb, wb⟩ := tail_pre hp' hb.1 hb.2

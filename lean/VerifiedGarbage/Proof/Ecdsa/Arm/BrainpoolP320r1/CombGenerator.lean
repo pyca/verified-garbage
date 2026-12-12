@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombH
-public import VerifiedGarbage.Proof.Ecdsa.Arm.HComb
+public import VerifiedGarbage.Proof.Ecdsa.Arm.HCombSS
 public import VerifiedGarbage.Impl.NatPairs
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP320r1.ArmComb
 public import VerifiedGarbage.Proof.Ecdsa.Arm.Main
@@ -17,7 +17,8 @@ public import VerifiedGarbage.Proof.Weierstrass.Arm.LadderP
 public import VerifiedGarbage.Proof.Framework.ConstMem
 public import VerifiedGarbage.TCB.Arm.Target
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
-public import VerifiedGarbage.Proof.BrainpoolP320r1.HComb
+public import VerifiedGarbage.Proof.BrainpoolP320r1.HComb2
+import VerifiedGarbage.Proof.BrainpoolP320r1.Prime
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Weierstrass.BytesLen
 
@@ -45,16 +46,21 @@ theorem comb_layout (u : Bool := false) : Layout (brainpoolp320r1CombWith u) := 
   · exact ⟨by decide +revert,by decide +revert⟩
   all_goals decide +kernel +revert
 
+theorem comb_spec : Proof.BrainpoolP320r1.hcomb2Spec = TCombSS.sSpec 6 26 4 := by decide
+
 theorem comb_config (hC : Law Spec.BrainpoolP320r1.curve) (u : Bool := false) :
-    HConfig (brainpoolp320r1CombWith u) Spec.BrainpoolP320r1.curve
-      (ptN Spec.BrainpoolP320r1.curve Proof.BrainpoolP320r1.hcombP) hcomb 2
+    HConfigR (brainpoolp320r1CombWith u) Spec.BrainpoolP320r1.curve
+      (ptN Spec.BrainpoolP320r1.curve Proof.BrainpoolP320r1.hcomb2P) (hcomb2.take 26) 2
       ((VG.Impl.Ecdsa.Arm.brainpoolp320r1With u).sl VG.Impl.Ecdsa.Arm.DX) where
   layout := comb_layout u
   fieldK := rfl
   fieldM := rfl
   modulus := Mont.brainpoolp320r1p_ok
   unit := unitMod_pow_two (by decide +kernel +revert) _
-  hamb := Proof.BrainpoolP320r1.hcombOk hC
+  hamb := by
+    have h := Proof.BrainpoolP320r1.hcomb2Rows hC
+    rw [comb_spec] at h
+    exact TCombSS.hambOk_of_gRows h
   one_lt := by decide +kernel +revert
   one := toM_one (unitMod_pow_two (by decide +kernel +revert) _)
   w2 := by decide +revert
@@ -63,7 +69,6 @@ theorem comb_config (hC : Law Spec.BrainpoolP320r1.curve) (u : Bool := false) :
   J2 := by decide +revert
   J8 := by decide +revert
   st10 := by decide +revert
-  rowWrap := by decide +revert
   encRound := by decide +revert
   bitsEnd := by decide +revert
   bitsApart := by decide +kernel +revert
@@ -74,9 +79,48 @@ theorem comb_config (hC : Law Spec.BrainpoolP320r1.curve) (u : Bool := false) :
   encEntry := by decide +revert
   encH := by decide +revert
 
-theorem comb_words_length : brainpoolp320r1CombWords.length = 14720 := by
+theorem top_layout (u : Bool := false) : Layout ((brainpoolp320r1CombWith u).topK 4) := by
+  refine ⟨by decide +revert,by decide +revert,?_,?_,?_,?_,?_⟩
+  · exact ⟨by decide +revert,by decide +revert⟩
+  all_goals decide +kernel +revert
+
+theorem top_config (u : Bool := false) :
+    TCombSS.TConfig ((brainpoolp320r1CombWith u).topK 4) Spec.BrainpoolP320r1.curve 2
+      ((VG.Impl.Ecdsa.Arm.brainpoolp320r1With u).sl VG.Impl.Ecdsa.Arm.DX + 2 * (brainpoolp320r1CombWith u).J * ((brainpoolp320r1CombWith u).w - 4)) where
+  layout := top_layout u
+  fieldK := rfl
+  fieldM := rfl
+  modulus := Mont.brainpoolp320r1p_ok
+  unit := unitMod_pow_two (by decide +kernel +revert) _
+  one_lt := by decide +kernel +revert
+  one := toM_one (unitMod_pow_two (by decide +kernel +revert) _)
+  w2 := by decide +revert
+  w9 := by decide +revert
+  st10 := by decide +revert
+  bitsEnd := by decide +revert
+  bitsApart := by decide +kernel +revert
+  encWs := by decide +revert
+  encEntry := by decide +revert
+  encH := by decide +revert
+
+theorem comb_top (hC : Law Spec.BrainpoolP320r1.curve) (u : Bool := false) :
+    TCombSS.STop (brainpoolp320r1CombWith u) Spec.BrainpoolP320r1.curve (ptN Spec.BrainpoolP320r1.curve Proof.BrainpoolP320r1.hcomb2P) hcomb2
+      ((VG.Impl.Ecdsa.Arm.brainpoolp320r1With u).sl VG.Impl.Ecdsa.Arm.DX) 4 where
+  cfg := comb_config hC u
+  top := top_config u
+  rows := by
+    have h := Proof.BrainpoolP320r1.hcomb2Rows hC
+    rw [comb_spec] at h
+    exact h
+  ww := by decide +revert
+  off := by decide +revert
+  topOff := by decide +revert
+
+theorem comb_words_length : brainpoolp320r1CombWords.length = 8400 := by
   unfold brainpoolp320r1CombWords
-  rw [tcombWords_length (H := 64) (J := 23) (by rfl) (by decide)]
+  rw [← List.take_append_drop 26 hcomb2, tcombWords, List.flatMap_append, List.length_append]
+  rw [← tcombWords, ← tcombWords, tcombWords_length (H := 32) (J := 26) (by rfl) (by decide),
+    tcombWords_length (H := 8) (J := 1) (by rfl) (by decide)]
 
 @[irreducible] def combSatMem : Mem := constMem 0x100000 brainpoolp320r1CombWords
 
@@ -89,7 +133,7 @@ def combSatState : State where
   c := false
   v := false
   mem := combSatMem
-  rd := [⟨0x12000,40⟩,⟨0x14000,40⟩,⟨0x16000,40⟩,⟨0x20000,4⟩,⟨0x100000,117760⟩]
+  rd := [⟨0x12000,40⟩,⟨0x14000,40⟩,⟨0x16000,40⟩,⟨0x20000,4⟩,⟨0x100000,67200⟩]
   wr := [⟨0x10000,80⟩,⟨0,8192⟩]
   syms _ := 0x100000
 
@@ -108,15 +152,26 @@ set_option exponentiation.threshold 512
 namespace VG.Proof.Ecdsa.Arm.BrainpoolP320r1
 open VG VG.Arm VG.Impl.Ecdsa.Arm VG.Impl.Weierstrass.Arm
 open VG.Proof.Mont VG.Proof.Mont.Arm VG.Proof.Weierstrass VG.Proof.Weierstrass.Arm
-open VG.Proof.Weierstrass.Arm.TComb
+open VG.Proof.Weierstrass.Arm.TComb VG.Proof.Weierstrass.Arm.TCombS
 
 theorem comb_words_eq (u : Bool) : tableWords (brainpoolp320r1CombWith u) Spec.BrainpoolP320r1.curve
-    VG.Impl.BrainpoolP320r1.hcomb = brainpoolp320r1CombWords := by
+    VG.Impl.BrainpoolP320r1.hcomb2 = brainpoolp320r1CombWords := by
   unfold brainpoolp320r1CombWords
   rfl
 
 theorem comb_writes_cover (u : Bool) : ∀ w ∈ hPrepWf (brainpoolp320r1With u) ++ writes (brainpoolp320r1CombWith u),
     ∃ v ∈ genW (brainpoolp320r1With u), v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide +kernel +revert
+
+theorem comb_fix_cover (u : Bool) : ∀ w ∈ hfixW (brainpoolp320r1With u), ∃ v ∈ genW (brainpoolp320r1With u),
+    v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by cases u <;> decide +kernel
+
+theorem comb_k_apart (u : Bool) : ∀ w ∈ genW (brainpoolp320r1With u),
+    (brainpoolp320r1With u).sl K + 8 * (brainpoolp320r1With u).n ≤ w.1 ∨ w.1 + w.2 ≤ (brainpoolp320r1With u).sl K := by
+  cases u <;> decide +kernel
+
+/-- No scalar below `n` makes the comb's last addition exceptional. -/
+theorem comb_last : evCheck Spec.BrainpoolP320r1.curve.n 186196856840871864116555931861766296856595874819483353093177741902717470467398540833638414366327 6 (fun e => evDig 6 0 e) 1 = true := by
+  decide +kernel
 
 /-- The comb as a generator, from `k` in `K`, with the constants in place. -/
 theorem comb_body_ok (hC : Law Spec.BrainpoolP320r1.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
@@ -127,10 +182,19 @@ theorem comb_body_ok (hC : Law Spec.BrainpoolP320r1.curve) {u : Bool} {s : State
     (hk : sv (brainpoolp320r1With u) base s K = k) (hkl : k < 2 ^ (8 * Spec.BrainpoolP320r1.curve.len)) :
     WP isa (combGeneratorBrainpoolP320r1With u) s (GeneratorPostW (brainpoolp320r1With u) base k (genW (brainpoolp320r1With u)) s) := by
   rw [← comb_words_eq u] at ht hd
-  exact hGen_ok (brainpoolp320r1With_ok u) (by cases u <;> decide) (VG.Proof.BrainpoolP320r1.Arm.comb_config hC u) hC
-    rfl rfl (comb_writes_cover u) (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) hs hf F ht sym hd
-    (by decide) (by decide) hk (fun h => nomatch h)
-    (.inr ⟨by simp only [Bool.false_eq_true, ↓reduceIte]; exact hkl, by cases u <;> decide⟩)
+  obtain hT := (VG.Proof.BrainpoolP320r1.Arm.comb_top hC u)
+  obtain hc0 : (brainpoolp320r1With u).hC0 (2 * ((brainpoolp320r1CombWith u).w * (brainpoolp320r1CombWith u).J + 4)) =
+      186196856840871864116555931861766296856595874819483353093177741902717470467398540833638414366327 := by cases u <;> decide +kernel
+  obtain hw : (brainpoolp320r1CombWith u).w = 6 := by cases u <;> rfl
+  refine hGenSS_ok (brainpoolp320r1With_ok u) (by cases u <;> decide) hT hC
+    (hsafe2A_of_prime hC hT.rows.onP hT.rows.dbl hT.rows.ord VG.Proof.BrainpoolP320r1.n_prime (by cases u <;> decide))
+    (fun h => by cases u <;> (revert h; rw [Impl.Weierstrass.CombForm.ofA, ite_eq_right (by decide), ite_eq_right (by decide)]; nofun)) rfl rfl (comb_writes_cover u) (comb_fix_cover u)
+    (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide +kernel)
+    (fix := none) trivial (by cases u <;> decide +kernel) ?_
+    hs hf F ht sym hd (by decide) (by decide) (comb_k_apart u) hk (by cases u <;> exact hkl)
+  rw [hc0, hw]
+  intro k _ _
+  cases u <;> exact safe_of_evCheck comb_last (k % Spec.BrainpoolP320r1.curve.n) (Nat.mod_lt _ (by decide))
 
 theorem comb_save_apart (u : Bool) : ∀ w ∈ (genW (brainpoolp320r1With u)),
     mulGSaveBrainpoolP320r1With u + 36 ≤ w.1 ∨ w.1 + w.2 ≤ mulGSaveBrainpoolP320r1With u := by

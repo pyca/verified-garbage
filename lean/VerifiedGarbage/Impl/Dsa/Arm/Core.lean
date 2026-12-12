@@ -51,12 +51,10 @@ def power (len expLen : Nat) (modulus : Field) (a e : Pointer) (output : Nat) : 
 more than a value's `2 n`. -/
 def expWords2 (n : Nat) : Nat := min 8 (2 * n)
 
-/-- What `powers2` runs before its call: the table, `R mod m` and the exponents shifted to the top
-of their `expWords2 n` words. -/
+/-- What `powers2` runs before its call: the table and `R mod m`, by a call of `vg_dsa_table2_{n}`
+(`Pow.callT`), and the exponents shifted to the top of their `expWords2 n` words. -/
 def powersPre (n w : Nat) : Prog isa :=
-  .seq (table2 umaal n) <|
-  .seq (mul umaal (contextMod n) invO (accS n) (resS n) (rrS n) (oneS n))
-    (preShift2 n (expWords2 n) (16 * (expWords2 n - w)))
+  .seq (Pow.callT umaal n) (preShift2 n (expWords2 n) (16 * (expWords2 n - w)))
 
 /-- `[slot 9] = [slot 8]^E · [slot 28]^E2 mod m` for the exponents of `w` words in slots 11 and 29
 (`w ≤ expWords2 n`): the table and `R mod m`, then the exponents shifted to the top of their words and the

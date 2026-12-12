@@ -1,19 +1,19 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.Arm.HCombW
+public import VerifiedGarbage.Impl.Ecdsa.Arm.HCombSSW
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP512r1.Arm
-public import VerifiedGarbage.Impl.BrainpoolP512r1.HCombTable
+public import VerifiedGarbage.Impl.BrainpoolP512r1.HComb2Table
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Impl.EcKey.Arm
 public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
 /-! # brainpoolP512r1's generator by Hamburg's signed comb on 32-bit ARM
 
-Hamburg's comb with the addition inlined (`Impl/Weierstrass/Arm/TCombHI.lean`,
-`Cfg.hGenW`; brainpoolP512r1's eight-word coordinates do not fit the point
-functions') of `37` combs of `7` teeth `2` bits apart, with brainpoolP512r1's
-tables (`Impl/BrainpoolP512r1/HCombTable.lean`, the other targets'), and
-signing, public-key derivation and verification with it in place of the
+Hamburg's comb with one XYZZ accumulator and the formulas inlined
+(`Impl/Weierstrass/Arm/TCombSSI.lean`, `Cfg.hGenSSW`; brainpoolP512r1's eight-word coordinates do not fit
+the point functions') of `42` combs of `6` teeth `2` bits apart and a top comb of `4`, with the curve's
+tables (`Impl/BrainpoolP512r1/HComb2Table.lean`), on the bits of `k mod n`, which no scalar below `n` needs
+a fix after (`O`'s `Y` alone), and signing, public-key derivation and verification with it in place of the
 ladder for `[k]G`, from `k` (or `u`) in `K`. -/
 
 @[expose] public section
@@ -25,25 +25,26 @@ at `ZERO` (the bits of `B` are in the windows' table); its field
 multiplications by `vg_brainpoolp512r1_mul_mod_p_umaal` if `u`. -/
 def brainpoolp512r1CombWith (u : Bool) : TCombCfg :=
   let c := VG.Impl.Ecdsa.Arm.brainpoolp512r1With u
-  { L := c.ladderCfg, F := c.SP, w := 7, J := 37, tsym := "VG_BRAINPOOLP512R1_HCOMB"
+  { L := c.ladderCfg, F := c.SP, w := 6, J := 42, tsym := "VG_BRAINPOOLP512R1_HCOMB"
     start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO,
-    neg := c.sl VG.Impl.Ecdsa.Arm.DX, u := u, qBase := c.sl VG.Impl.Ecdsa.Arm.TX }
+    neg := c.sl VG.Impl.Ecdsa.Arm.DX, u := u, qBase := c.sl VG.Impl.Ecdsa.Arm.TX, xyzz := true }
 
 def brainpoolp512r1Comb : TCombCfg := brainpoolp512r1CombWith false
 
 /-- The table's words, in Montgomery's form. -/
 @[irreducible] def brainpoolp512r1CombWords : List (BitVec 64) :=
-  VG.Impl.Weierstrass.tcombWords 8 (2^512) VG.Spec.BrainpoolP512r1.curve.p VG.Impl.BrainpoolP512r1.hcomb
+  VG.Impl.Weierstrass.tcombWords 8 (2^512) VG.Spec.BrainpoolP512r1.curve.p VG.Impl.BrainpoolP512r1.hcomb2
 
 def brainpoolp512r1CombConsts : List (String × List (BitVec 64)) :=
   [(brainpoolp512r1Comb.tsym,brainpoolp512r1CombWords)]
 
 /-- The comb's code, from `k` in `K`: `vg_brainpoolp512r1_mul_g`'s body. -/
 def combGeneratorBrainpoolP512r1With (u : Bool) : Prog VG.Arm.isa :=
-  (VG.Impl.Ecdsa.Arm.brainpoolp512r1With u).hGenW (brainpoolp512r1CombWith u) 2 VG.Impl.Ecdsa.Arm.K
+  (VG.Impl.Ecdsa.Arm.brainpoolp512r1With u).hGenSSW (brainpoolp512r1CombWith u) 4 VG.Impl.Ecdsa.Arm.K none
 
-/-- Where `vg_brainpoolp512r1_mul_g` keeps the callee-saved registers: past the numbered slots, as `vg_<curve>_mul`'s. -/
-def mulGSaveBrainpoolP512r1With (u : Bool) : Nat := (VG.Impl.Ecdsa.Arm.brainpoolp512r1With u).sl VG.Impl.Ecdsa.Arm.nslots
+/-- Where `vg_brainpoolp512r1_mul_g` keeps the callee-saved registers: past `PT`'s first word, which the comb
+leaves alone (its accumulator is in the slots past the numbered ones), as `vg_p521_mul_g`'s. -/
+def mulGSaveBrainpoolP512r1With (u : Bool) : Nat := (VG.Impl.Ecdsa.Arm.brainpoolp512r1With u).sl VG.Impl.Ecdsa.Arm.PT + 8
 
 /-- `vg_brainpoolp512r1_mul_g`, or with `u` `vg_brainpoolp512r1_mul_g_umaal`: the comb as a function. -/
 def mulGFnBrainpoolP512r1With (u : Bool) : Prog VG.Arm.isa :=

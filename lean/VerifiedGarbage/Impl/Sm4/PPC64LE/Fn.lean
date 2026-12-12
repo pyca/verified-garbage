@@ -82,9 +82,7 @@ def ofbFinal : Prog isa :=
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 3296 .r7 408 Impl.Sm4.PPC64LE.ofbFinal)
 
 /-- `vg_sm4_ctr`, as emitted. -/
-def ctr : Prog isa :=
-  scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v12, .v13, .v14, .v15], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3296 .r7 408 Impl.Sm4.PPC64LE.ctr)
+def ctr : Prog isa := Impl.Sm4.PPC64LE.ctrFn
 
 /-- `vg_sm4_ctr_final`, as emitted. -/
 def ctrFinal : Prog isa :=

@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
 /-! # P-384's generator by Hamburg's signed comb on 32-bit ARM
 
-Hamburg's comb (`Impl/Weierstrass/Arm/TCombH.lean`, `Cfg.hGenS`: one Jacobian accumulator, its combs from the
+Hamburg's comb (`Impl/Weierstrass/Arm/TCombH.lean`, `Cfg.hGenS`: one XYZZ accumulator, its combs from the
 top down, with incomplete additions and no tail) of `32` combs of `6` teeth `2` bits apart, with P-384's
 tables (`Impl/P384/HComb6Table.lean`), on the bits of `k mod n`, then the results of the scalars below
 `2^384` its last addition cannot give (`k mod n` one of `717`, `n - 717`), and signing, public-key derivation and verification with it in place of the
@@ -25,7 +25,7 @@ def p384CombWith (u : Bool) : TCombCfg :=
   let c := VG.Impl.Ecdsa.Arm.p384With u
   { L := c.ladderCfg, F := c.SP, w := 6, J := 32, tsym := "VG_P384_HCOMB"
     start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO,
-    neg := c.sl VG.Impl.Ecdsa.Arm.ACC, u := u }
+    neg := c.sl VG.Impl.Ecdsa.Arm.ACC, u := u, xyzz := true }
 
 def p384Comb : TCombCfg := p384CombWith false
 

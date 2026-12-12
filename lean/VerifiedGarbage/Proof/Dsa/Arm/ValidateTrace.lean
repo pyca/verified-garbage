@@ -244,21 +244,6 @@ theorem power_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len expLe
     (Pow.call_ok w₂ (by omega_arith) n0 n48 (by omega_arith) ek V₂ m₂ P₂.hodd) fun t₁ t₂ ⟨y₁, _⟩ ⟨y₂, _⟩ => ?_
   exact SameTrace.of_relCT (store_relCT len output) (agree0 y₁ y₂)
 
-/-- The table, `R mod m` and the exponents' pre-shift of `powers2`, from the working space's base. -/
-theorem powersPre_relCT (n w : Nat) :
-    RelCT isa (VG.Arm.Taint.Agree (wsT false false)) (Core.powersPre umaal n w) fun _ _ => True := by
-  obtain ⟨h₁, H₁⟩ := mul_check (umaal := umaal) false false
-  obtain ⟨h₀, H₀⟩ := mulC_check (umaal := umaal)
-  obtain ⟨h₂, H₂⟩ := tableFill_check (umaal := umaal) n tableOps
-  unfold Core.powersPre table2
-  refine RelCT.seq (relCT_of_check (σ := wsT false false)
-    (h := .seq (wsT false false) h₀ (.seq (wsT false false) h₀ (.seq (wsT false false) h₀ h₂)))
-    (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _ _) H₀)
-      (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _ _) H₀)
-        (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _ _) H₀) H₂))))
-    (RelCT.seq (relCT_of_check (σ := wsT false false) (h := h₁)
-      (check_erased_map (mul_eraseOff ..) (wsT_noBase _ _) H₁)) (preShift2_relCT n _ _))
-
 /-- What a run of `powers` keeps that its trace needs: the working space. -/
 theorem powers_ws {len n size m w : Nat} {base : Addr} {s : State} (h : Context n m base size s)
     (hn48 : n ≤ 48) (hw0 : 0 < w) (hw8 : w ≤ 8) (hwn : w ≤ 2 * n)
@@ -269,7 +254,7 @@ theorem powers_ws {len n size m w : Nat} {base : Addr} {s : State} (h : Context 
   unfold Core.powers
   split
   · unfold Core.powers2
-    exact WP.seq (WP.mono (powersPre_ok h hone hr2) fun _ ⟨d, T, _⟩ =>
+    exact WP.seq (WP.mono (powersPre_ok h hn48 hone hr2) fun _ ⟨d, T, _⟩ =>
       WP.mono (Pow.call2_ok (e := Core.expWords2 n) (k := 16 * w) d.ws d.size_le d.n0 hn48
         (by rw [e8]; omega_arith) d.modulus d.gt_one d.inverse T (by omega_arith) (by omega_arith))
         fun _ ⟨wt, _⟩ => wt)
@@ -288,8 +273,14 @@ theorem powers_trace {len n size₁ size₂ m₁ m₂ w : Nat} {base : Addr} {s�
   unfold Core.powers
   split
   · unfold Core.powers2
-    refine SameTrace.seq (SameTrace.of_relCT (powersPre_relCT n _) (agree0 c₁.ws c₂.ws))
-      (powersPre_ok c₁ one₁ rr₁) (powersPre_ok c₂ one₂ rr₂) fun _ _ ⟨d₁, T₁, _⟩ ⟨d₂, T₂, _⟩ => ?_
+    unfold Core.powersPre
+    refine SameTrace.seq (SameTrace.seq
+      (Pow.callT_trace c₁.ws c₂.ws c₁.size_le c₂.size_le c₁.modulus c₁.gt_one c₁.inverse one₁ rr₁
+        c₂.modulus c₂.gt_one c₂.inverse one₂ rr₂ c₁.n0 hn48)
+      (Pow.callT_ok c₁.ws c₁.size_le c₁.n0 hn48 c₁.modulus c₁.gt_one c₁.inverse one₁ rr₁)
+      (Pow.callT_ok c₂.ws c₂.size_le c₂.n0 hn48 c₂.modulus c₂.gt_one c₂.inverse one₂ rr₂)
+      fun _ _ ⟨w₁, _⟩ ⟨w₂, _⟩ => SameTrace.of_relCT (preShift2_relCT n _ _) (agree0 w₁ w₂))
+      (powersPre_ok c₁ hn48 one₁ rr₁) (powersPre_ok c₂ hn48 one₂ rr₂) fun _ _ ⟨d₁, T₁, _⟩ ⟨d₂, T₂, _⟩ => ?_
     exact Pow.call2_trace d₁.ws d₂.ws d₁.size_le d₂.size_le d₁.modulus d₁.gt_one d₁.inverse T₁
       d₂.modulus d₂.gt_one d₂.inverse T₂ d₁.n0 hn48 (by rw [e8]; omega_arith) (by omega_arith) (by omega_arith)
   · exact SameTrace.of_relCT (exponentiate2_relCT n _) (agree0 c₁.ws c₂.ws)

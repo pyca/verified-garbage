@@ -112,7 +112,7 @@ open VG.Proof.Weierstrass.Arm.TComb VG.Proof.Weierstrass.Arm.TCombHI Spec.Weiers
 then Hamburg's comb of `K` with the addition inlined, which leaves
 `[2 B + 1 - 2^N]P = [k]G` in `R` (`hamb_final_mod`). -/
 theorem hGenW_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weierstrass.Point c.C}
-    {tbl : List (List (Nat × Nat))} {st : Nat} (h : HConfigI K c.C P tbl st c.hbW (c.sl ACC))
+    {tbl : List (List (Nat × Nat))} {st : Nat} (h : HConfigI K c.C P tbl st c.hbW (c.sl ACC)) (hw : 16 * K.L.M.n * K.H * 4194304 % 4294967296 = 0)
     (hC : Law c.C)
     (hL : K.L = c.ladderCfg) (hz : K.zero = c.sl ZERO)
     (hNn : K.w * st * K.J ≤ 64 * (c.n + 1)) (hN1 : 1 ≤ K.w * st * K.J)
@@ -160,7 +160,7 @@ theorem hGenW_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weier
   have htu := ht.of_frame (by rw [ku.rd, ku.wr]) frame (by simpa only [List.mem_singleton, forall_eq] using hd)
   have hd4 : Region.Disjoint ⟨T, 8 * (tableWords K c.C tbl).length⟩ ⟨base, 4096⟩ :=
     hd.sub_right (Region.sub_prefix (by decide))
-  refine WP.mono (combHI_ok K h hC hsu hfu (by rw [hL]; exact modP_of hc Fu.mp) htu (by rw [syu]; exact sym) hd4
+  refine WP.mono (combHI_ok K h hw hC hsu hfu (by rw [hL]; exact modP_of hc Fu.mp) htu (by rw [syu]; exact sym) hd4
     (by rw [hz, hL]; exact Fu.zero) (fun q hq => bu q (Nat.lt_of_lt_of_le hq hNn)) (by rw [hL]; exact Fu.ap)
     (by rw [hL]; exact Fu.b3p) (bm := c.mont c.C.b) (by rw [hL]; rfl))
     fun t ⟨rk, ut, mt, lt, rep⟩ => ?_
@@ -178,7 +178,7 @@ theorem hGenW_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weier
 and one accumulator in `Cfg.accW` (`combBI_ok`), for a curve `HSafe` holds
 of. -/
 theorem hGenWB_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weierstrass.Point c.C}
-    {tbl : List (List (Nat × Nat))} {st : Nat} (h : HConfigI K c.C P tbl st c.hbW (c.sl ACC))
+    {tbl : List (List (Nat × Nat))} {st : Nat} (h : HConfigI K c.C P tbl st c.hbW (c.sl ACC)) (hw : 16 * K.L.M.n * K.H * 4194304 % 4294967296 = 0)
     (hC : Law c.C) (hA : VG.Proof.Weierstrass.Arm.TCombAI.AccOk K (c.sl ACC) c.accW)
     (hS : VG.Proof.Weierstrass.HSafe c.C K.J K.w st)
     (encTop : encodable (BitVec.ofNat 32 (4194304 * st)) = true)
@@ -230,7 +230,7 @@ theorem hGenWB_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weie
   have htu := ht.of_frame (by rw [ku.rd, ku.wr]) frame (by simpa only [List.mem_singleton, forall_eq] using hd)
   have hd4 : Region.Disjoint ⟨T, 8 * (tableWords K c.C tbl).length⟩ ⟨base, 4096⟩ :=
     hd.sub_right (Region.sub_prefix (by decide))
-  refine WP.mono (VG.Proof.Weierstrass.Arm.TCombAI.combBI_ok K h hA hC hS encTop hsu hfu (by rw [hL]; exact modP_of hc Fu.mp) htu (by rw [syu]; exact sym) hd4
+  refine WP.mono (VG.Proof.Weierstrass.Arm.TCombAI.combBI_ok K h hw hA hC hS encTop hsu hfu (by rw [hL]; exact modP_of hc Fu.mp) htu (by rw [syu]; exact sym) hd4
     (by rw [hz, hL]; exact Fu.zero) (fun q hq => bu q (Nat.lt_of_lt_of_le hq hNn)) (by rw [hL]; exact Fu.ap)
     (by rw [hL]; exact Fu.b3p) (bm := c.mont c.C.b) (by rw [hL]; rfl))
     fun t ⟨rk, ut, mt, lt, rep⟩ => ?_

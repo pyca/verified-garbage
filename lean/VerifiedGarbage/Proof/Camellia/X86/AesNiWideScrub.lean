@@ -82,10 +82,10 @@ theorem ctr_scrubbed :
     Impl.Camellia.X86.AesNiWide.Fn.modeWords (ctrOut _) (by decide) residue.2.2
 
 /-- `Spec.Camellia.ctrApi`'s function as emitted, as `vg_camellia_ctr_final`
-calls it: on its contract with the 1576 bytes of stack that call leaves it
+calls it: on its contract with the 1580 bytes of stack that call leaves it
 (`Proof.Camellia.X86.CtrFinal.calleeK`). -/
 theorem ctr_fnK :
-    Verified X86.target Impl.Camellia.X86.AesNiWide.Fn.ctr (Proof.Camellia.ctrContractSk X86.abi 1576) :=
+    Verified X86.target Impl.Camellia.X86.AesNiWide.Fn.ctr (Proof.Camellia.ctrContractSk X86.abi 1580) :=
   Verified.scrubSel ScrubAbi.plain Proof.Camellia.X86.AesNiWide.Modes.ctr_framedK (by decide) (by decide)
     (by decide) rfl (postOut_of_local ScrubAbi.plain (Proof.Camellia.ctrPostOut_local _))
 

@@ -16,7 +16,8 @@ where its Rust caller cannot clear it (`RISCV64.NoResidue`), as
   is zero and `t1` points into the frame (`sd` takes no base `sp` in the
   model): in a frame of 128 bytes or more, 64 bytes a pass of a loop that
   moves `t1` and counts its passes in `t2` (`frameBody`); or only some of
-  them, unrolled (`scrubSel`);
+  them (`scrubSel`), a run of 16 doublewords or more by the same loop
+  (`runL`);
 * the caller-saved integer registers `a1`–`a7` and `t0`–`t6`, with
   `li r, 0`, and the bits of `a0`, the result, above its `retBits` low ones,
   which it leaves as the psABI requires (`retFix`).
@@ -114,13 +115,41 @@ def wipeSel : List (Nat × List (Nat × Nat)) → Prog isa
 def scrubTailSel (fs : List (Nat × List (Nat × Nat))) : Prog isa :=
   .seq (.block [zeroR .t0]) (.seq (wipeSel fs) (.block (scratchRegs.map zeroR)))
 
-/-- `c`, then the clearing of the runs of `fs` and of the caller-saved registers, but `a0`:
-what the residue analysis sees, which leaves `a0` to `retFix`. -/
+/-- `c`, then the clearing of the runs of `fs` and of the caller-saved registers, but `a0`,
+each run unrolled: what the residue analysis sees, which leaves `a0` to `retFix`. The code
+(`scrubSelBodyL`) loops over long runs instead, and ends in the same state. -/
 def scrubSelBody (fs : List (Nat × List (Nat × Nat))) (c : Prog isa) : Prog isa :=
   .seq c (scrubTailSel fs)
 
+/-- The run `(k, n)` of a frame at `sp`, from `t1` its base: from 16 doublewords on, by
+`frameBody`'s loop from `t1 = sp + 8k` (`wipePass`, its passes counted in `t2`), then the
+rest, then `t1` back to the base; a shorter one unrolled. -/
+def runL (k n : Nat) : Prog isa :=
+  if 16 ≤ n then
+    .seq (.block [.addSp .t1 (8 * k), .li .t2 ((n / 8 : Nat) : Int)])
+      (.seq (.loop (.block wipePass) (.nonzero .t2)) (.block (stores 0 (n % 8) ++ [.addSp .t1 0])))
+  else .block (stores k n)
+
+/-- The runs `rs` of a frame, each by `runL`. -/
+def runsL : List (Nat × Nat) → Prog isa
+  | [] => .block []
+  | (k, n) :: rs => .seq (runL k n) (runsL rs)
+
+/-- `wipeSel`, its runs by `runsL`. -/
+def wipeSelL : List (Nat × List (Nat × Nat)) → Prog isa
+  | [] => .block []
+  | (b, rs) :: bs => .frame (.alloc b) (.seq (.block [.addSp .t1 0]) (.seq (runsL rs) (wipeSelL bs))) (.free b)
+
+/-- `scrubTailSel`, its frames by `wipeSelL`. -/
+def scrubTailSelL (fs : List (Nat × List (Nat × Nat))) : Prog isa :=
+  .seq (.block [zeroR .t0]) (.seq (wipeSelL fs) (.block (scratchRegs.map zeroR)))
+
+/-- `scrubSelBody`, its runs by `runL`. -/
+def scrubSelBodyL (fs : List (Nat × List (Nat × Nat))) (c : Prog isa) : Prog isa :=
+  .seq c (scrubTailSelL fs)
+
 /-- `c`, then the clearing of the runs of `fs`, then `retFix`. -/
 def scrubSel (retBits : Nat) (fs : List (Nat × List (Nat × Nat))) (c : Prog isa) : Prog isa :=
-  .seq (scrubSelBody fs c) (.block (retFix retBits))
+  .seq (scrubSelBodyL fs c) (.block (retFix retBits))
 
 end VG.Impl.Scrub.RISCV64
