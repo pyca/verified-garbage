@@ -726,4 +726,86 @@ theorem stepSS_ok (h : STop K C P tbl hb w') (hC : Law C) (ha3 : AM3 C) {g : Pro
 
 end
 
+/-! ## A round -/
+
+section
+open VG.Proof.X25519.Arm VG.Proof.Weierstrass.Arm.TCombA
+variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {hb w' : Nat}
+
+/-- A round's full combs from `J - 1` down, after `[z₀]P` and the top comb. -/
+theorem loopSS_ok (h : STop K C P tbl hb w') (hC : Law C) (ha3 : AM3 C) {g : Prop} {s₀ : State}
+    {base T : Addr} {B i : Nat}
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K C (tbl.take K.J)).length⟩ ⟨base, 4096⟩)
+    (hdw : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩)
+    (hi : i < 2) {z₀ : Int}
+    (safe : ∀ j, 1 ≤ j → j ≤ K.J → g →
+      zmul (z₀ + gPart B (sTs K.w K.J w') i j) P ≠ .infinity ∧
+      zmul (z₀ + gPart B (sTs K.w K.J w') i j) P ≠ zmul (hDig B K.w 2 (j - 1) i) P)
+    {s : State} (I : SSInv K C P tbl base T B hb w' s₀ g (z₀ + gPart B (sTs K.w K.J w') i K.J)
+      (TCombCfg.hctr K.J i) s) :
+    WP isa (.loop (K.stepSS hb) .ne) s fun t =>
+      SSInv K C P tbl base T B hb w' s₀ g (z₀ + gPart B (sTs K.w K.J w') i 0) (TCombCfg.hctr 0 i) t := by
+  have hJ2 := h.cfg.J2
+  refine countLoop_ok (Inv := fun j t => SSInv K C P tbl base T B hb w' s₀ g
+    (z₀ + gPart B (sTs K.w K.J w') i j) (TCombCfg.hctr j i) t) (fun j t h1 h2 L => ?_) (fun t L => L)
+    (by omega_using [hJ2]) I
+  obtain e : TCombCfg.hctr (j - 1 + 1) i = TCombCfg.hctr j i := by rw [Nat.sub_add_cancel h1]
+  obtain eP : z₀ + gPart B (sTs K.w K.J w') i j + hDig B K.w 2 (j - 1) i = z₀ + gPart B (sTs K.w K.J w') i (j - 1) := by
+    rw [gPart_stepS h1 h2]; omega_using []
+  refine WP.mono (stepSS_ok h hC ha3 (c := j - 1) (by rw [e]; exact L) (safe j h1 h2) hi (by omega_using [h1, h2])
+    hd hdw) fun t' ⟨I', z'⟩ => ⟨by rw [eP] at I'; exact I', z'⟩
+
+/-- `Z` for round `1`, from `r11 = J + 2²² i`. -/
+theorem topFirst_ok (K : TCombCfg) {s : State} {v : Nat} (eJ : encodable (BitVec.ofNat 32 K.J) = true)
+    (hv : v < 2 ^ 32) (ht : TCombCfg.hctr K.J 1 < 2 ^ 32) (g : s.gpr .r11 = BitVec.ofNat 32 v) :
+    WP isa (.block K.topFirst) s fun t => t.z = decide (v = TCombCfg.hctr K.J 1) ∧ RegOnly [.r4] s t := by
+  unfold TCombCfg.topFirst
+  refine wp_mov (op2_imm (by decide)) fun s₁ u₁ => wp_dp (op2_imm eJ) fun s₂ u₂ => wp_cmp (op2_reg _ _) fun s₃ f₃ z₃ =>
+    WP.block_nil ⟨?_, ⟨(u₁.rest (by simp)).trans ((u₂.rest (by simp)).trans (f₃.rest _)),
+      by rw [f₃.mem, u₂.mem, u₁.mem]⟩⟩
+  rw [z₃, u₂.other .r11 (by decide), u₁.other .r11 (by decide), g, u₂.gpr, dpVal, u₁.gpr, ← BitVec.ofNat_add,
+    show 4194304 + K.J = TCombCfg.hctr K.J 1 by rw [TCombCfg.hctr, Nat.add_comm, Nat.mul_one]]
+  exact ofNat_sub_beq hv ht
+
+/-- Round `i`'s top comb (`r11 = J + 2²² i`): its signed entry loaded into `P`
+in round `1`, else added to `[z]P`, exact where `g` makes it so. -/
+theorem topSS_ok (h : STop K C P tbl hb w') (hC : Law C) (ha3 : AM3 C) {g : Prop} {s₀ s : State}
+    {base T : Addr} {B i : Nat} {z : Int}
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K C (tbl.take K.J)).length⟩ ⟨base, 4096⟩)
+    (hdw : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩) (hi : i < 2)
+    (ab : ABase K C (tbl.take K.J) base T B hb 2 s₀ (TCombCfg.hctr K.J i) s) (top : TIn K C tbl base T B hb w' s)
+    (hacc : i = 0 → PLt K C base s.mem K.P ∧ (g → JAt K C base s K.P (zmul z P)))
+    (safe : i = 0 → g → zmul z P ≠ .infinity ∧ zmul z P ≠ zmul (gDig B (K.J * K.w) w' i) P) :
+    WP isa (K.topSS hb w') s fun t =>
+      SSInv K C P tbl base T B hb w' s₀ g ((if i = 1 then 0 else z) + gPart B (sTs K.w K.J w') i K.J)
+        (TCombCfg.hctr K.J i) t := by
+  apply WP.of_syms
+  unfold TCombCfg.topSS
+  obtain hh := h.cfg
+  have hJ8 := hh.J8
+  have hl : tbl.length = K.J + 1 := by rw [h.rows.len, sSpec_length]
+  obtain hP := h.rows.onP
+  obtain hww := h.ww
+  obtain hw2 := h.top.w2
+  obtain hkM : 2 ^ (w' - 1) * 2 ^ (K.w - w') = 2 ^ (K.w - 1) := by
+    rw [← Nat.pow_add]; congr 1; change 2 ≤ w' at hw2; omega_using [hww, hw2]
+  obtain hfr : ∀ j < K.J, (tbl.getD j []).length = 2 ^ (w' - 1) * 2 ^ (K.w - w') := fun j hj => by
+    rw [hkM]
+    have := h.rows.lenR j (by rw [sSpec_length]; omega_using [hj])
+    rwa [sSpec_lo hj] at this
+  obtain htop : (tbl.getD K.J []).length = 2 ^ (w' - 1) := by
+    have := h.rows.lenR K.J (by rw [sSpec_length]; omega_using [])
+    rwa [sSpec_top] at this
+  obtain hw : tableWords (K.topK w') C (topTbl (2 ^ (w' - 1)) (2 ^ (K.w - w')) K.J tbl) = tableWords K C tbl :=
+    topTbl_words _ _ _ _ _ _ tbl hl hfr
+  obtain hJ8' : K.J < 256 := hJ8
+  refine WP.seq (WP.mono_syms (hentryT_ok (K.topK w') h.top hC (F := topTbl (2 ^ (w' - 1)) (2 ^ (K.w - w')) K.J tbl)
+    (J' := K.J * 2 ^ (K.w - w') + 1) (j := K.J * 2 ^ (K.w - w')) (c := K.J) top hi (show K.J < K.J + 1 by omega_using [])
+    ab.r11 hJ8' hdw (by rw [hw]; exact top.table) (topTbl_length _ _ _ _ hl)
+    (topTbl_rows _ _ _ _ hl hfr htop) (by omega_using []) h.off (by rw [hw]; exact hdw)
+    (top_entryJ h.rows hww (2 ^ (K.w - w')) B i)) fun v ⟨kv, ov, _, lv, pv, zv, pk⟩ syv => ?_)
+  sorry
+
+end
+
 end VG.Proof.Weierstrass.Arm.TCombSS
