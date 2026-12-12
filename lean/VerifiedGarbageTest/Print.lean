@@ -286,6 +286,21 @@ def selOpsA : Prog AArch64.isa :=
   "        r\".inst 0xcb100130\ncbz x16, 20f\nb {vg_g}\n20:\nb {vg_f}\",\n" ++
   "        vg_g = sym super::m::vg_g,\n        vg_f = sym super::m::vg_f,\n    )\n"
 
+/-- How many `sym` operands of `naked_asm!` the Rust text `t` names `vg_f`. -/
+def symOps (t : String) : Nat := (t.splitOn "vg_f = sym").length - 1
+
+-- The same on x86, Arm and RISC-V: a function whose address the code forms
+-- (`symPush`, `adrSym`, `lla`) and that it jumps to is one operand.
+#guard symOps (Rust.asmOf (.of X86.target X86.emitter) (X86.printer.function
+  (.seq (.frame (.symPush .eax "vg_f") (.block []) (.free 4)) (Code.tail (.jmpSym "vg_f" true) (.block [])) :
+    Prog X86.isa)) (fun _ => "m") "super") == 1
+#guard symOps (Rust.asmOf (.of Arm.target Arm.emitter) (Arm.printer.function
+  (.seq (.block [.adrSym .r12 "vg_f"]) (Code.tail (.bSym "vg_f" true) (.block [])) : Prog Arm.isa))
+  (fun _ => "m") "super") == 1
+#guard symOps (Rust.asmOf (.of RISCV64.target RISCV64.emitter) (RISCV64.printer.function
+  (.seq (.block [.lla .t2 "vg_f"]) (Code.tail (.tailSym "vg_f" true) (.block [])) : Prog RISCV64.isa))
+  (fun _ => "m") "super") == 1
+
 /-! `Rust.newCalls`: the functions called, through every code of each. -/
 
 #guard Rust.callNames (callsFG [("k", .call "g" (.block [])), ("f", .block []), ("g", .block [])]) == ["k", "g", "f"]
