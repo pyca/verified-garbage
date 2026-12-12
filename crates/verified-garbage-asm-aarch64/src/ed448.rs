@@ -298,6 +298,10 @@ pub(crate) mod vg_ed448_r56_add_affine;
 pub(crate) mod vg_ed448_r56_comb_base;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed448_r56_double_neon.rs"]
+pub(crate) mod vg_ed448_r56_double_neon;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed448_r56_point_add.rs"]
 pub(crate) mod vg_ed448_r56_point_add;
 
