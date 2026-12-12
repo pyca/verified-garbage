@@ -1,5 +1,6 @@
 module
 
+public import Aesop.BuiltinRules
 public import VerifiedGarbage.Impl.MillerRabin.X86_64.Round
 public import VerifiedGarbage.Proof.Bignum.X86_64.CrtSel
 public import VerifiedGarbage.Proof.Bignum.X86_64.Mont
@@ -21,15 +22,54 @@ import VerifiedGarbage.Proof.MillerRabin.Representation
 import VerifiedGarbage.Proof.MillerRabin.X86_64.CallStack
 import VerifiedGarbage.Proof.MillerRabin.X86_64.Context
 import VerifiedGarbage.Proof.MillerRabin.X86_64.Core
-import VerifiedGarbage.Proof.MillerRabin.X86_64.NormalizeCT
 import VerifiedGarbage.Proof.MillerRabin.X86_64.NormalizeContext
 import VerifiedGarbage.Proof.MillerRabin.X86_64.StackContext
 import VerifiedGarbage.Proof.MillerRabin.X86_64.Stage
+import VerifiedGarbage.Proof.RsaKeyGen.Hdr
 import VerifiedGarbage.Proof.RsaKeyGen.Table
+meta import Aesop.BuiltinRules
 meta import VerifiedGarbage.Impl.MillerRabin.X86_64.Round
+meta import VerifiedGarbage.Proof.Bignum.X86_64.CrtSel
 meta import VerifiedGarbage.Proof.Bignum.X86_64.Mont
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.RsaKeyGen.Hdr
+meta import VerifiedGarbage.Proof.RsaKeyGen.X86_64.CTBase
+
+/-! # Normalization observes only the public workspace and limb count -/
+
+@[expose] public section
+
+namespace VG.Proof.MillerRabin.X86_64
+
+open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
+open VG.Proof.RsaKeyGen.X86_64 VG.Impl.MillerRabin.X86_64 VG.Impl.Bignum
+
+structure NormalizePub where
+  B : Addr
+  wr : List Region
+  w : Nat
+
+def NormalizePre (p : NormalizePub) (s : State) : Prop :=
+  KW p.B p.wr ∧ HP p.B p.wr [(sW, BitVec.ofNat 64 p.w)] s
+
+theorem normalize_ct : RelCT isa (Two NormalizePre) (.block normalize) fun _ _ => True := by
+  apply kt_ct NormalizePub.B NormalizePub.wr [sW]
+    (fun p => [(sW, BitVec.ofNat 64 p.w)]) []
+  · simp only [List.mem_singleton]
+    rintro j rfl
+    decide
+  · intro p
+    rfl
+  · intro p s h
+    exact h
+  · intro p s t hs ht r hr
+    cases hr
+  · taint_decide
+
+end VG.Proof.MillerRabin.X86_64
+
+end
 
 /-! # Shared Miller–Rabin core: constant time on x86-64
 
