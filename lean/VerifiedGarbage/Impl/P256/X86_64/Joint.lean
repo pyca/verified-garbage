@@ -21,12 +21,12 @@ def p256GTab : CombData :=
   { w := 9, tbl := oddRows Impl.P256.p256G9, start := Impl.P256.p256G9Start, tsym := "VG_P256_GTAB" }
 
 /-- P-256 for verification: `p256` with the table of its generator digits
-(`gtab`) and without the comb, which only signing and key generation run. -/
-def p256v : Cfg := { p256 with comb := none, gtab := some p256GTab }
+(`gtab`) in place of the signed comb's, which only signing and key generation run. -/
+def p256v : Cfg := { p256 with gtab := some p256GTab, gtop := none, hmb := 0, hfix := [] }
 
 /-- `p256v` multiplying with BMI2 and ADX, the parts of its verification that do not
 compute the points calls of functions its AVX512_IFMA variant shares (`verifyShared`). -/
-def p256vx : Cfg := { p256x with comb := none, gtab := some p256GTab, verifyShared := true }
+def p256vx : Cfg := { p256x with gtab := some p256GTab, gtop := none, hmb := 0, hfix := [], verifyShared := true }
 
 /-- The top digit's additions run in the loop's first iteration, rather
 than in a copy of them before it (`peel`), which would write the digits'

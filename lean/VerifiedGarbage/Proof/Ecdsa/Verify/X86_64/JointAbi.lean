@@ -143,7 +143,6 @@ namespace VG.Proof.Ecdsa.Verify.X86_64
 
 open VG VG.X86_64 Spec.Weierstrass Spec.Ecdsa
 open VG.Impl.Ecdsa.X86_64 (p256)
-open VG.Proof.Ecdsa.X86_64 (TblHeld p256W p256W_length p256_combConsts satMem satMem_held)
 
 /-- Whether the signature at `sig` of the hash at `digest` is valid for the
 public key at `pk`, as the specification says. -/
@@ -379,7 +378,8 @@ open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Proof.Weierstrass VG.Proof.Ecdh.X86_64
 open VG.Impl.P256.X86_64 (p256v p256vx p256GTab)
 open VG.Proof.Weierstrass.X86_64 (InvSounds)
 
-theorem p256v_ok (hI : InvSounds) : CfgOk p256v := cfgOk_gtab (p256_ok hI) _
+theorem p256v_ok (hI : InvSounds) : CfgOk p256v :=
+  { p256_ok hI with comb := fun _ hd => (by cases hd), comb_am3 := fun _ hd => (by cases hd) }
 
 theorem p256vx_ok (hI : InvSounds) : CfgOk p256vx :=
   { p256x_ok hI with comb := fun _ hd => (by cases hd), comb_am3 := fun _ hd => (by cases hd) }

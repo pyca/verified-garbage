@@ -62,19 +62,19 @@ def publicKeyP256AdxErased : Prog isa := Code.erase publicKeyP256Adx
 
 materialize_shared publicKeyP256AdxErased
 
-/-- `InlineOkN`, calls nested two deep (`vg_p256_mul_base_adx` calls the
-products), checked once for every theorem that needs it. -/
+/-- `InlineOkN`, calls nested two deep (`vg_p256_mul_base_adx` calls the comb's
+additions and doubling), checked once for every theorem that needs it. -/
 theorem pk_inlineOk_adx : publicKeyP256Adx.InlineOkN 2 = true := by lit_decide
 
 /-- The public key inlined at every depth is the code the proofs run. -/
 theorem pk_inlineAll_adx : publicKeyP256Adx.inlineAll = publicKeyI p256x := by kernel_rfl
 
 theorem pk_x86_adx (hL : Weierstrass.Law Spec.P256.curve)
-    (hT : Weierstrass.CombOkW Spec.P256.curve 7 37 Impl.P256.p256Comb7 Impl.P256.p256Comb7Start)
     (hI : Weierstrass.X86_64.InvSounds)
     (s : State) (hs : pkX86_64.pre s) :
     ∃ t s', Exec isa publicKeyP256Adx.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' :=
-  pk_x86_of (p256x_ok hI) hL ⟨(p256_tbls hL hT).1, fun _ h => by cases h⟩ p256x_mulBase (fun _ h => { pre_of h with }) (fun _ _ => post_of rfl) pk_inlineAll_adx
+  pk_x86_of (p256x_ok hI) hL ⟨fun _ h => (by cases h), fun _ h => by cases h⟩ (p256x_mulBase hL hI)
+    (fun _ h => { pre_of h with }) (fun _ _ => post_of rfl) pk_inlineAll_adx
     pk_inlineOk_adx (by
       rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [loadsMxcsr_erase]]
       show publicKeyP256AdxErased.allInstrs _ = true
@@ -82,23 +82,26 @@ theorem pk_x86_adx (hL : Weierstrass.Law Spec.P256.curve)
 
 
 theorem pk_ct_adx : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyP256Adx :=
-  VG.Taint.constantTime_mapBlocks (c' := publicKeyP256AdxErased) (taintSym_eraseInv ["VG_P256_COMB"])
+  VG.Taint.constantTime_mapBlocks (c' := publicKeyP256AdxErased) (taintSym_eraseInv ["VG_P256_COMB", "VG_P256_COMB_TOP"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) rfl
-    (fun _ _ _ _ ⟨h0, h1, h2, h3, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
+    (fun _ _ _ _ ⟨h0, h1, h2, h3, hsy, hsyT⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · exact h1
       · exact h2
       · exact h3
-      · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩)
+      · exact h0, fun n hn => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+        rcases hn with rfl | rfl
+        · exact hsy
+        · exact hsyT⟩)
     rfl (by taint_decide)
 
 theorem pk_verified_adx (hL : Weierstrass.Law Spec.P256.curve)
-    (hT : Weierstrass.CombOkW Spec.P256.curve 7 37 Impl.P256.p256Comb7 Impl.P256.p256Comb7Start)
     (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeyP256Adx
       (Spec.EcKey.P256.inst.publicKeyContract (X86_64.abi.withConsts p256.combConsts) 16) :=
-  Verified.of_inlineAll_ct pk_inlineOk_adx (by decide) (pk_x86_adx hL hT hI) pk_ct_adx implies16
+  Verified.of_inlineAll_ct pk_inlineOk_adx (by decide) (pk_x86_adx hL hI) pk_ct_adx implies16
     (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patch
 
 
@@ -108,14 +111,13 @@ theorem publicKeyAdx_codeSp : (publicKeyP256Adx).all (fun i => !VG.X86_64.isa.wr
 /-- `vg_ec_p256_public_key_adx` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP256Adx`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
 theorem publicKeyAdx_scrubbed (hL : Weierstrass.Law Spec.P256.curve)
-    (hT : Weierstrass.CombOkW Spec.P256.curve 7 37 Impl.P256.p256Comb7 Impl.P256.p256Comb7Start)
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP256Adx
       (Spec.EcKey.P256.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p256.combConsts) 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P256.publicKeyApi)
     { code := publicKeyP256Adx
       stack := 16
-      verified := pk_verified_adx hL hT hI
+      verified := pk_verified_adx hL hI
       spSafe := publicKeyAdx_codeSp } .avx (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P256.inst 16 Impl.Ecdsa.X86_64.p256.combConsts)
 
 theorem publicKeyAdx_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP256Adx.all (fun i => !VG.X86_64.isa.writesSp i) = true :=

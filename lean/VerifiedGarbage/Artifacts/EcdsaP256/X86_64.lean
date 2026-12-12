@@ -108,18 +108,18 @@ open VG.Proof.HmacTable.X86_64 (tables names)
 open VG.Proof.Variants.MdHash.X86_64 (variants)
 
 def artifacts : List (Artifact X86_64.target) :=
-  if hv : OK variants ∧ "VG_P256_COMB" ∉ names variants then [
+  if hv : OK variants ∧ "VG_P256_COMB" ∉ names variants ∧ "VG_P256_COMB_TOP" ∉ names variants then [
     Spec.Ecdsa.Rfc6979.Curves.p256SignApi.artifact X86_64.target
       { tables := [("hmac", tables variants)]
-        code := Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p256Of false hasLaw.law (Proof.P256.combOk7 hasLaw.law) hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p256.tries variants)
-        verified := Proof.Ecdsa.Rfc6979.X86_64.p256T_scrubbed false hasLaw.law (Proof.P256.combOk7 hasLaw.law) hasLaw.inv variants hv Proof.HmacTable.X86_64.variants_up
-        spSafe := Proof.Ecdsa.Rfc6979.X86_64.p256T_spSafe false hasLaw.law (Proof.P256.combOk7 hasLaw.law) hasLaw.inv variants },
+        code := Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p256Of false hasLaw.law hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p256.tries variants)
+        verified := Proof.Ecdsa.Rfc6979.X86_64.p256T_scrubbed false hasLaw.law hasLaw.inv variants hv Proof.HmacTable.X86_64.variants_up
+        spSafe := Proof.Ecdsa.Rfc6979.X86_64.p256T_spSafe false hasLaw.law hasLaw.inv variants },
     Spec.Ecdsa.Rfc6979.Curves.p256SignApi.artifact X86_64.target
       { suffix := "_adx"
         tables := [("hmac", tables variants)]
-        code := Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p256Of true hasLaw.law (Proof.P256.combOk7 hasLaw.law) hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p256.tries variants)
-        verified := Proof.Ecdsa.Rfc6979.X86_64.p256T_scrubbed true hasLaw.law (Proof.P256.combOk7 hasLaw.law) hasLaw.inv variants hv Proof.HmacTable.X86_64.variants_up
-        spSafe := Proof.Ecdsa.Rfc6979.X86_64.p256T_spSafe true hasLaw.law (Proof.P256.combOk7 hasLaw.law) hasLaw.inv variants }]
+        code := Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p256Of true hasLaw.law hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p256.tries variants)
+        verified := Proof.Ecdsa.Rfc6979.X86_64.p256T_scrubbed true hasLaw.law hasLaw.inv variants hv Proof.HmacTable.X86_64.variants_up
+        spSafe := Proof.Ecdsa.Rfc6979.X86_64.p256T_spSafe true hasLaw.law hasLaw.inv variants }]
   else []
 
 end VG.Artifacts.EcdsaP256.X86_64.Rfc6979
