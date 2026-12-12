@@ -54,6 +54,7 @@ pub(crate) unsafe extern "C" fn vg_ec_p224_public_key(out: *mut [u8; 57], d: *co
 .inst 0xd344fc22,0x8a050042,0x39179222,0xd345fc22,0x8a050042,0x39179622,0xd346fc22,0x8a050042
 .inst 0x39179a22,0xd347fc22,0x8a050042,0x39179e22
 cbnz x19, 20b
+.inst 0xf9421001,0xf9024001,0xf9421401,0xf9024401,0xf9421801,0xf9024801,0xf9421c01,0xf9024c01
 bl {vg_p224_comb}
 .inst 0xf9402001,0xf9050401,0xf9402401,0xf9050801,0xf9402801,0xf9050c01,0xf9402c01,0xf9051001
 .inst 0xf9412001,0xf9051401,0xf9412401,0xf9051801,0xf9412801,0xf9051c01,0xf9412c01,0xf9052001
@@ -99,13 +100,9 @@ bl {vg_p224_mul4_mod_p}
 pub(crate) mod vg_p224_comb;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p224_comb_madd.rs"]
+pub(crate) mod vg_p224_comb_madd;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p224_mul4_mod_p.rs"]
 pub(crate) mod vg_p224_mul4_mod_p;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_proj_add.rs"]
-pub(crate) mod vg_p224_proj_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_proj_add_affine.rs"]
-pub(crate) mod vg_p224_proj_add_affine;
