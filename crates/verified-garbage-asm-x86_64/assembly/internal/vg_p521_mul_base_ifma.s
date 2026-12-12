@@ -131,7 +131,7 @@ vg_p521_mul_base_ifma:
 	vmovdqu64 YMMWORD PTR [rdi+6016], ymm9
 	vmovdqu64 YMMWORD PTR [rdi+6080], ymm10
 	mov r13, r12
-	add rbx, 44
+	add rbx, 46
 	call {vg_p521_hcomb_point_ifma}
 	vmovdqu64 YMMWORD PTR [rdi+5472], ymm0
 	vmovdqu64 YMMWORD PTR [rdi+5536], ymm1
@@ -144,7 +144,7 @@ vg_p521_mul_base_ifma:
 	vmovdqu64 YMMWORD PTR [rdi+5984], ymm8
 	vmovdqu64 YMMWORD PTR [rdi+6048], ymm9
 	vmovdqu64 YMMWORD PTR [rdi+6112], ymm10
-	sub rbx, 44
+	sub rbx, 46
 	add rbx, 1
 	call {vg_p521_hcomb_point_ifma}
 	vmovdqu64 YMMWORD PTR [rdi+3328], ymm0
@@ -159,7 +159,7 @@ vg_p521_mul_base_ifma:
 	vmovdqu64 YMMWORD PTR [rdi+3904], ymm9
 	vmovdqu64 YMMWORD PTR [rdi+3968], ymm10
 	mov r13, r12
-	add rbx, 44
+	add rbx, 46
 	call {vg_p521_hcomb_point_ifma}
 	vmovdqu64 YMMWORD PTR [rdi+3360], ymm0
 	vmovdqu64 YMMWORD PTR [rdi+3424], ymm1
@@ -172,7 +172,7 @@ vg_p521_mul_base_ifma:
 	vmovdqu64 YMMWORD PTR [rdi+3872], ymm8
 	vmovdqu64 YMMWORD PTR [rdi+3936], ymm9
 	vmovdqu64 YMMWORD PTR [rdi+4000], ymm10
-	sub rbx, 44
+	sub rbx, 46
 	vbroadcasti64x4 zmm31, YMMWORD PTR [r10+160]
 	vmovdqu64 zmm0, ZMMWORD PTR [rdi+3328]
 	vmovdqu64 zmm22, ZMMWORD PTR [rdi+5440]
@@ -306,7 +306,7 @@ vg_p521_mul_base_ifma:
 	mov QWORD PTR [r10+288], r12
 	mov QWORD PTR [r10+296], r12
 	add rbx, 1
-	cmp rbx, 44
+	cmp rbx, 46
 	je 21f
 	call {vg_p521_hcomb_point_ifma}
 	vmovdqu64 YMMWORD PTR [rdi+3328], ymm0
@@ -321,7 +321,7 @@ vg_p521_mul_base_ifma:
 	vmovdqu64 YMMWORD PTR [rdi+3904], ymm9
 	vmovdqu64 YMMWORD PTR [rdi+3968], ymm10
 	mov r13, r12
-	add rbx, 44
+	add rbx, 46
 	call {vg_p521_hcomb_point_ifma}
 	vmovdqu64 YMMWORD PTR [rdi+3360], ymm0
 	vmovdqu64 YMMWORD PTR [rdi+3424], ymm1
@@ -334,7 +334,7 @@ vg_p521_mul_base_ifma:
 	vmovdqu64 YMMWORD PTR [rdi+3872], ymm8
 	vmovdqu64 YMMWORD PTR [rdi+3936], ymm9
 	vmovdqu64 YMMWORD PTR [rdi+4000], ymm10
-	sub rbx, 44
+	sub rbx, 46
 21:
 	vbroadcasti64x4 zmm29, YMMWORD PTR [r10+160]
 	vmovdqu64 zmm0, ZMMWORD PTR [rdi+4032]
@@ -832,7 +832,7 @@ vg_p521_mul_base_ifma:
 	vpermq zmm22, zmm22, 21
 	vpsubq zmm22, zmm22, zmm23
 	vmovdqu64 ZMMWORD PTR [rdi+5376], zmm22
-	cmp rbx, 44
+	cmp rbx, 46
 	jne 20b
 	vmovdqu64 zmm0, ZMMWORD PTR [rdi+4032]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdi+4096]
