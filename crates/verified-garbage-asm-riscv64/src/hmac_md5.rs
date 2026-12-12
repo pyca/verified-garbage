@@ -63,7 +63,11 @@ bnez t3, 28b
 27:
 .base64 "ZoWBRROGCwGTBgAE"
 call {vg_md5_update_core}
-.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bASDMAwGgzuMBoM8jAcDPQwIgz2MCAM8DAdJYYFCLXEKgyMwUwAjNFMAIzhTACM8UwAjMFMCIzRTAiM4UwIjPFMCIzBTBCM0UwQjOFMEIzxTBCMwUwYjNFMGIzhTBiM8UwYjMFMIIzRTCCM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBCM8bASDMAwGgzuMBoM8jAcDPQwIgz2MCAM8DAdJYYFCLXEKgwqDiUM="
+29:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 29b
+.base64 "IzBTACM0UwAKgyM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
 .option pop"#,
         vg_md5_init_core = sym super::md5::vg_md5_init_core::vg_md5_init_core,
         vg_md5_update_core = sym super::md5::vg_md5_update_core::vg_md5_update_core,

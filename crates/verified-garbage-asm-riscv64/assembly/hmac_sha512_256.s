@@ -143,6 +143,9 @@ vg_hmac_sha512_256_init:
 	addi t0, zero, 0
 	addi sp, sp, -480
 	addi t1, sp, 0
+	addi t1, sp, 0
+	addi t2, zero, 3
+29:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -151,24 +154,12 @@ vg_hmac_sha512_256_init:
 	sd t0, 40(t1)
 	sd t0, 48(t1)
 	sd t0, 56(t1)
-	sd t0, 64(t1)
-	sd t0, 72(t1)
-	sd t0, 80(t1)
-	sd t0, 88(t1)
-	sd t0, 96(t1)
-	sd t0, 104(t1)
-	sd t0, 112(t1)
-	sd t0, 120(t1)
-	sd t0, 128(t1)
-	sd t0, 136(t1)
-	sd t0, 144(t1)
-	sd t0, 152(t1)
-	sd t0, 160(t1)
-	sd t0, 168(t1)
-	sd t0, 176(t1)
-	sd t0, 184(t1)
-	sd t0, 192(t1)
-	sd t0, 200(t1)
+	addi t1, t1, 64
+	addi t2, t2, -1
+	bnez t2, 29b
+	sd t0, 0(t1)
+	sd t0, 8(t1)
+	addi t1, sp, 0
 	sd t0, 432(t1)
 	sd t0, 440(t1)
 	sd t0, 448(t1)

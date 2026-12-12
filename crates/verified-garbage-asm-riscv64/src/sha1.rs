@@ -186,7 +186,11 @@ call {vg_sha1_init_core}
 call {vg_sha1_update_core}
 .base64 "YoXuhWaG"
 call {vg_sha1_finalize_core}
-.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBIMwjAWDOwwGgzwMBwM9jAeDPQwIAzyMBklhgUItcQqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIjMFMEIzRTBCM4UwQjPFMEIzBTBiM0UwYjOFMGIzxTBiMwUwgjNFMIIzRTDiM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.base64 "AUMjMGwAIzRsACM4bAAjPGwAIzBsAiM0bAIjOGwCIzxsAiMwbAQjNGwEIzhsBIMwjAWDOwwGgzwMBwM9jAeDPQwIAzyMBklhgUItcQqDCoOJQw=="
+20:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 20b
+.base64 "IzBTACM0UwAKgyM0Uw4jOFMOIzxTDiMwUxAjNFMQIzhTECM8UxAVYYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
 .option pop"#,
         vg_sha1_init_core = sym super::sha1::vg_sha1_init_core::vg_sha1_init_core,
         vg_sha1_update_core = sym super::sha1::vg_sha1_update_core::vg_sha1_update_core,
