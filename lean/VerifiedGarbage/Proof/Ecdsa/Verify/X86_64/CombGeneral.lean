@@ -24,13 +24,12 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
 /-!
 # ECDSA verification on x86-64 with a comb for any `a`
 
-`Cfg.verifyG d s` (`Impl/Ecdsa/Verify/X86_64/CombGeneral.lean`) is
-`Cfg.verify` with `[u]G` by the signature's signed comb for any `a`
-(`Cfg.hPrep` of `U`, then `Cfg.gMulG d s`), so its proof is `verify_ok`'s
+`Cfg.verifyGW gm` (`Impl/Ecdsa/Verify/X86_64/CombGeneral.lean`) is
+`Cfg.verify` with `[u]G` by `gm` from `U`, so its proof (`verifyGM_ok`) is `verify_ok`'s
 (`Proof/Ecdsa/Verify/X86_64/Main.lean`) with the points' (`pointsGM_ok`),
 which is `pointsL_ok`'s (`Proof/Ecdsa/Verify/X86_64/Final.lean`) with `[u]G`
-by `gMulH_ok'` (`Proof/Ecdsa/X86_64/CombGeneral.lean`) from the tables of
-`d`, which the configuration declares as its `gtab` (`tbl_of_held_mem`).
+by any `gm` that meets `GMulSrc` (`Proof/Ecdsa/X86_64/CombGeneral.lean`), such as the
+signed comb with a top comb (`gMulHT_src`).
 -/
 
 @[expose] public section
@@ -463,14 +462,5 @@ theorem verifyGM_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {gm : Pr
       sv c (s₀.gpr .rcx) s₃ RZ ≠ 0 ∧ Fin.ofNat c.C.n xo = Fin.ofNat c.C.n (sigR c s₀)
   · rw [ite_eq_left (decide_eq_true (hiff.mpr h)), ite_eq_left h]
   · rw [ite_eq_right (fun h' => h (hiff.mp (of_decide_eq_true h'))), ite_eq_right h]
-
-/-- `verifyGM_ok` for the signed comb of `d` (`gMulH_src`). -/
-theorem verifyG_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st : Nat} {G' : Point c.C}
-    (hd : HCombOk c d st G') (hcd : c.gtab = some d) {s₀ : State}
-    (hp : VPre c s₀) (hnc : Mont.callOf c.MH = none) (hncP : Mont.callOf c.MP' = none) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW c (.seq (c.hPrep d st (c.sl U)) (c.gMulG d st))).inline s₀ fun s' =>
-      (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ VPost c s₀ s' :=
-  verifyGM_ok hc hC (by have := hd.n8; omega_arith) (gMulH_src hc hC hd hcd hncP (src := U) (by decide) (by decide))
-    hp hnc hncP
 
 end VG.Proof.Ecdsa.Verify.X86_64

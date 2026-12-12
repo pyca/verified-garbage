@@ -5,7 +5,7 @@ public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP256r1.X86_64
 
 /-! # brainpoolP256r1 on x86-64
 
-Verification computes `[u]G` by the signature's signed comb (`Cfg.verifyG`, from
+Verification computes `[u]G` by the signature's signed comb (`Cfg.verifyGW`, from
 `VG_BRAINPOOLP256R1_COMB`) and `[v]Q` by the window method for any `a` (`Cfg.mulVA`). -/
 
 @[expose] public section

@@ -489,12 +489,6 @@ def combCfgG (d : CombData) (s : Nat) : TCombCfg :=
     kbytes := c.hcombN d s
     J := s * c.hcombNc d s }
 
-/-- `k + c₀` from `src` to the window method's `winK` (`n + 1` words), and its
-bits to the table of `k`'s bits (`bitsAt n 0`, `64 (n + 1)` bytes, into the
-next table's): what the signed comb of `d` reads. -/
-def hPrep (d : CombData) (s src : Nat) : Prog isa :=
-  .seq (.block (WinCfg.addConst c.n src c.winK (c.hcombC0 d s))) (bits c.winK (bitsAt c.n 0) (8 * (c.n + 1)))
-
 /-- `k + c₀` from `src` to `T0` (`n + 1` words, into `T1`), and the bits of
 its `n` low words to the table of `k`'s bits: what the signed comb of `d`
 reads, for `k < n`, whose `k + c₀` is below `2^N ≤ 2^(64 n)`
