@@ -100,7 +100,7 @@ theorem vecBody_run {n : Nat} {s : State} {A B : Spec.Sha3.State} (hp : Vec.Pair
 /-- The third state's lanes, before round `r`. -/
 abbrev Third (r : Nat) (s : State) (A : Spec.Sha3.State) : Prop := Gen.Lanes conf.pd r s A
 
-def mode : Mode := ⟨.x30, 0, 3⟩
+def mode : Mode := ⟨.x30, 0, 3, []⟩
 
 /-- The registers the rounds write: all but `x30`. -/
 def writes : Nat := 0xfffffff
@@ -134,8 +134,8 @@ theorem genRound_run {r : Nat} (hr : r < 2) {s : State} {A : Spec.Sha3.State} (h
     (hs : ∀ k < 3, InRegions s.wr (s.gpr .x30 + BitVec.ofNat 64 (8 * k)) 8) :
     ∃ t, runBlock isa (conf.round r) s = some t ∧ Third (r + 1) t (core A) ∧ GKeep s t := by
   obtain ⟨t, x, l, k⟩ := Gen.round_ok (Gen.pd_lt conf) (m := mode) (w := writes) (by decide) hr (gen_rounds_ok _ hr) (s := s)
-    ⟨by decide, fun k hk => by rw [mode_base]; exact hs k hk⟩ hl
-  refine ⟨t, x, l, ⟨k.gpr _ (by decide), k.v, k.rd, k.wr, k.sp, ?_⟩⟩
+    ⟨by decide, fun k hk _ => by rw [mode_base]; exact hs k hk, by decide, .inl rfl⟩ hl
+  refine ⟨t, x, l, ⟨k.gpr _ (by decide), k.v_eq rfl, k.rd, k.wr, k.sp, ?_⟩⟩
   have := k.frame
   rw [slotR, mode_base] at this
   exact this
