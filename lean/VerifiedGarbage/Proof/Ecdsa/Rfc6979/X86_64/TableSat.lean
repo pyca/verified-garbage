@@ -354,6 +354,103 @@ theorem sat_one {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash} (hO : 
        exact Region.disjoint_of_sep (by
          simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega))
 
+/-- `symT`, but `n₂` at `0x200000`: the addresses of a second table of constants. -/
+def symT2 (vs : List MdHash) (n₂ : String) (n : String) : Addr := if n = n₂ then 0x200000 else symT vs n
+
+/-- `satT` with the symbols of `symT2`. -/
+def satT2 (vs : List MdHash) (w : MdHash) (m₀ : Mem) (Q : Nat) (Tr : List Region) (n₂ : String) : State where
+  gpr r := match r with
+    | .rdi => 0x1000 | .rsi => 0x2000 | .rdx => 0x3000 | .rcx => BitVec.ofNat 64 w.H.D | .r8 => 0x8000
+    | .r9 => 0x300000 | .rsp => 0x20000 | _ => 0
+  cf := none
+  zf := none
+  sf := none
+  of := none
+  mem := put6 m₀ 0x300000 (symT2 vs n₂ w.H.hmacInitAnyN) (symT2 vs n₂ w.H.updN) (symT2 vs n₂ w.H.hmacFinN)
+    (BitVec.ofNat 64 (Spec.HashTable.index w.mgf.G)) (BitVec.ofNat 64 w.mgf.G.len)
+    (BitVec.ofNat 64 (Spec.HmacTable.blockSize w.mgf.G))
+  rd := [⟨0x2000, Q⟩, ⟨0x3000, w.H.D⟩, ⟨0x300000, 48⟩] ++ Tr
+  wr := [⟨0x1000, 2 * Q⟩, ⟨0x8000, 8192⟩]
+  syms := symT2 vs n₂
+
+theorem satT2_held (vs : List MdHash) (w : MdHash) (m₀ : Mem) (Q : Nat) (Tr : List Region) (n₂ : String) :
+    Abi.tableHeld 64 (satT2 vs w m₀ Q Tr n₂).mem 0x300000 (FnTable.words isa (satT2 vs w m₀ Q Tr n₂) (tableOf w)) :=
+  put6_held (ws := [symT2 vs n₂ w.H.hmacInitAnyN, symT2 vs n₂ w.H.updN, symT2 vs n₂ w.H.hmacFinN,
+    BitVec.ofNat 64 (Spec.HashTable.index w.mgf.G), BitVec.ofNat 64 w.mgf.G.len,
+    BitVec.ofNat 64 (Spec.HmacTable.blockSize w.mgf.G)]) rfl
+
+theorem symT2_distinct {vs : List MdHash} {n₂ : String} (hl : (names vs).length < 2 ^ 32) (hna : n₂ ∉ names vs) :
+    (names vs).Pairwise fun f g => f ≠ g → symT2 vs n₂ f ≠ symT2 vs n₂ g :=
+  (symT_distinct hl).imp_of_mem fun {f g} hf hg h hne => by
+    have e1 : f ≠ n₂ := fun e => hna (e ▸ hf)
+    have e2 : g ≠ n₂ := fun e => hna (e ▸ hg)
+    simp only [symT2, e1, e2, ite_false]; exact h hne
+
+theorem constRegions_symT2 (vs : List MdHash) (n n₂ : String) (W W₂ : List (BitVec 64)) (hna : n ∉ names vs)
+    (hn : n ≠ n₂) :
+    Abi.constRegions (fun name => symT2 vs n₂ name) [(n, W), (n₂, W₂)] =
+      [⟨0x100000, 8 * W.length⟩, ⟨0x200000, 8 * W₂.length⟩] := by
+  simp only [Abi.constRegions, List.map_cons, List.map_nil, symT2, symT, hna, hn, ite_false, ite_true]
+
+/-- `sat_one` for two tables of constants, at `0x100000` and `0x200000`. -/
+theorem sat_two {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash} (hO : OK vs) {n n₂ : String}
+    {W W₂ : List (BitVec 64)} (m₀ : Mem) (hna : n ∉ names vs) (hna₂ : n₂ ∉ names vs) (hn : n ≠ n₂)
+    (hW : 8 * W.length ≤ 0x100000) (hW₂ : 8 * W₂.length ≤ 0x100000)
+    (hheld : ∀ i < W.length, m₀.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = W.getD i 0)
+    (hheld₂ : ∀ i < W₂.length, m₀.readW (0x200000 + BitVec.ofNat 64 (8 * i)) 64 = W₂.getD i 0)
+    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) :
+    ∃ s, (specK T [(n, W), (n₂, W₂)] vs).pre s := by
+  obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
+  have hw := hO.2.2.2 w hv
+  refine ⟨satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩, ⟨0x200000, 8 * W₂.length⟩] n₂, ?_⟩
+  sig_pre [Spec.Ecdsa.Rfc6979.TableInstance.signContract, Spec.Ecdsa.Rfc6979.TableInstance.signSig,
+    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
+    X86_64.abi, X86_64.argRegs, Abi.withConsts, stackBelow, stackT, String.reduceEq, Option.map_some,
+    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', hsw, tableRegion_eq,
+    List.append_nil, names_eq]
+  have hD : w.H.D ≤ 64 := by have := w.ok.hDN; have := w.ok.N_le; omega_arith
+  have hDn : (BitVec.ofNat 64 w.H.D).toNat = w.H.D := by rw [BitVec.toNat_ofNat]; omega_using [hD]
+  have hsym : symT2 vs n₂ n = 0x100000 := by simp only [symT2, symT, hna, hn, ite_false]
+  have hsym₂ : symT2 vs n₂ n₂ = 0x200000 := by simp only [symT2, ite_true]
+  have hG : Spec.HmacTable.hashAt 64 (satT2 vs w m₀ T.ecdsa.curve.len
+      [⟨0x100000, 8 * W.length⟩, ⟨0x200000, 8 * W₂.length⟩] n₂).mem 0x300000 =
+      some w.mgf.G := hashAt_tableOf (held_tableOf (satT2_held vs w m₀ _ _ _)).2.1
+  simp only [hsw, hDn, satT2] at hG ⊢
+  sig_and_intros
+  all_goals try (intro c hc; simp only [List.mem_cons, List.not_mem_nil, or_false] at hc; rcases hc with rfl | rfl)
+  all_goals try (intro t ht
+                 rw [constRegions_symT2 vs n n₂ W W₂ hna hn] at ht
+                 simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+                 rcases ht with rfl | rfl)
+  all_goals first
+    | decide
+    | (intro i hi
+       dsimp only at hi ⊢
+       rw [hsym, put6_below (by bv_omega)]
+       exact hheld i hi)
+    | (intro i hi
+       dsimp only at hi ⊢
+       rw [hsym₂, put6_below (by bv_omega)]
+       exact hheld₂ i hi)
+    | (show (1048576 : BitVec 64).toNat % 64 = 0; decide)
+    | (show (2097152 : BitVec 64).toNat % 64 = 0; decide)
+    | (refine ⟨show (1048576 : BitVec 64).toNat + 8 * W.length ≤ 2 ^ 64 by bv_omega, ?_, ?_, ?_, ?_⟩ <;>
+       exact Region.disjoint_of_sep (by
+         simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega))
+    | (refine ⟨show (2097152 : BitVec 64).toNat + 8 * W₂.length ≤ 2 ^ 64 by bv_omega, ?_, ?_, ?_, ?_⟩ <;>
+       exact Region.disjoint_of_sep (by
+         simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega))
+    | exact (constRegions_symT2 vs n n₂ W W₂ hna hn).symm
+    | exact ⟨tableOf w, List.mem_map_of_mem hv, satT2_held vs w m₀ _ _ _⟩
+    | (rw [List.append_eq, List.append_nil]; exact symT2_distinct hO.2.1 hna₂)
+    | rfl
+    | exact Region.disjoint_of_sep (by
+        simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega)
+    | (intro H hH
+       obtain rfl := Option.some.inj (hH.symm.trans hG)
+       exact ⟨w.mgf.len.symm, by rw [hw.hmac]; rfl⟩)
+    | bv_omega
+
 theorem sat_nil {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash} (hO : OK vs)
     (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) : ∃ s, (specK T [] vs).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
