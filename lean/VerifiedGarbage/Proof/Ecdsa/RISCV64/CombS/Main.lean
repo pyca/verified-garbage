@@ -786,4 +786,183 @@ theorem zeroFixR_ok {C : Curve} (hL : Law C) (hu : UnitMod C.p (2 ^ 256)) {s : S
 
 end
 
+/-! ## The rounds -/
+
+section
+open VG.Impl.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.RISCV64
+open VG.Spec.Weierstrass (Curve Fe Point)
+
+/-- The signed entry as `entryS_ok` leaves it: the entry, or its reflection
+for a clear top tooth. -/
+theorem signed_entry {C : Curve} (hu : UnitMod C.p (2 ^ 256)) (e : Nat × Nat) (top : Bool) :
+    Point.affine (toM C.p (2 ^ 256) (montOf C.p e.1))
+      (toM C.p (2 ^ 256) (if !top then (0 + C.p - montOf C.p e.2) % C.p else montOf C.p e.2)) =
+      if top then ptN C e else negPt (ptN C e) := by
+  have hp0 : 0 < C.p := Nat.pos_of_ne_zero (NeZero.ne C.p)
+  rw [show montOf C.p e.1 = e.1 * 2 ^ (64 * 4) % C.p from rfl, toM_mont hu]
+  cases top
+  · simp only [Bool.not_false, ↓reduceIte, Bool.false_eq_true]
+    rw [toM_sub (A := 0) (B := montOf C.p e.2) (Nat.le_of_lt (Nat.lt_of_lt_of_le
+        (Nat.mod_lt _ hp0) (Nat.le_of_eq (Nat.zero_add _).symm))),
+      toM_zero, show montOf C.p e.2 = e.2 * 2 ^ (64 * 4) % C.p from rfl, toM_mont hu]
+    simp only [ptN, negPt]
+    -- `-lia`: Lean 4.36's `grind` builds a proof the kernel rejects from `lia`
+    -- over `Fin` of a non-literal modulus (lean4#15857, fixed in 4.37).
+    rw [show (0 : Fe C) - Fin.ofNat C.p e.2 = -Fin.ofNat C.p e.2 by grind -lia]
+  · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+    rw [show montOf C.p e.2 = e.2 * 2 ^ (64 * 4) % C.p from rfl, toM_mont hu]
+    rfl
+
+/-- What the rounds read, as the body's start `s₀` holds it. -/
+structure SPre (C : Curve) (base T : Addr) (s₀ : State) : Prop where
+  s4 : s₀.gpr .s4 = T
+  zero : wordsVal s₀.mem base 160 4 = 0
+  one : wordsVal s₀.mem base 224 4 = 2 ^ 256 % C.p
+  a : tmv C 4 base s₀ 256 = Fin.ofNat C.p C.a
+  alt : wordsVal s₀.mem base 256 4 < C.p
+
+/-- What the rounds write. -/
+abbrev roundW : List (Nat × Nat) := [(512, 544), (3840, 256)]
+
+/-- What the comb needs of the curve, its field and its table of `J` rows of
+32 entries and the top comb's row, of the widths `sSpec 6 J w'`. -/
+structure SCfg (C : Curve) (F : Field) (P : Point C) (tbl : List (List (Nat × Nat))) (J w' : Nat) : Prop where
+  law : Law C
+  field : FieldOk F
+  k : F.S.k = 4
+  m : F.S.m = C.p
+  unit : UnitMod C.p (2 ^ 256)
+  rows : GRows C P (sSpec 6 J w') tbl
+  w'ok : w' = 2 ∨ w' = 3 ∨ w' = 4 ∨ w' = 5 ∨ w' = 6
+  J1 : 1 ≤ J
+  bits : 12 * J + 2 * w' ≤ 256
+  plt : C.p < 2 ^ 256
+
+theorem SCfg.len {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat × Nat))} {J w' : Nat}
+    (h : SCfg C F P tbl J w') : tbl.length = J + 1 := by rw [h.rows.len, sSpec_length]
+
+theorem SCfg.lenR {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat × Nat))} {J w' : Nat}
+    (h : SCfg C F P tbl J w') : ∀ j < J, (tbl.getD j []).length = 32 := fun j hj => by
+  have := h.rows.lenR j (by rw [sSpec_length]; omega_using [hj])
+  rwa [sSpec_lo hj] at this
+
+theorem SCfg.lenT {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat × Nat))} {J w' : Nat}
+    (h : SCfg C F P tbl J w') : (tbl.getD J []).length = 2 ^ (w' - 1) := by
+  have := h.rows.lenR J (by rw [sSpec_length]; omega_using [])
+  rwa [sSpec_top] at this
+
+/-- The table's words. -/
+abbrev sWords (p : Nat) (tbl : List (List (Nat × Nat))) : List (BitVec 64) :=
+  Impl.Weierstrass.tcombWords 4 (2 ^ 256) p tbl
+
+/-- Its number of words. -/
+abbrev sNw (tbl : List (List (Nat × Nat))) (J : Nat) : Nat := (32 * J + (tbl.getD J []).length) * 8
+
+/-- At counter `s1 = j` in a round: the accumulator holds `[z]P`. -/
+structure SInvR (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (J : Nat) (base T : Addr)
+    (s₀ s : State) (z : Int) (j : Nat) : Prop where
+  ws : WsReg s base
+  ctr : s.gpr .s1 = BitVec.ofNat 64 j
+  keep : Kc s₀ s
+  unch : Unch base roundW s₀.mem s.mem
+  tab : TabS (sNw tbl J) (sWords C.p tbl) s base T
+  acc : ZAtR C base s (zmul z P)
+
+/-- `B`, as the body's start holds it. -/
+abbrev bOfS (m : Mem) (base : Addr) : Nat := wordsVal m base 1536 5
+
+/-- Comb `j - 1` of round `i`: `s1 -= 1`, its entry added, for a sum `[z]P`
+neither `O` nor the entry. -/
+theorem stepS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat × Nat))} {J w' : Nat}
+    (h : SCfg C F P tbl J w') {base T : Addr} {s₀ : State} (hP : SPre C base T s₀) {i j : Nat} (hi : i < 2)
+    (hj1 : 1 ≤ j) (hj : j ≤ J) {z : Int} {s : State} (hI : SInvR C P tbl J base T s₀ s z j)
+    (h0 : zmul z P ≠ .infinity) (hne : zmul z P ≠ zmul (hDig (bOfS s₀.mem base) 6 2 (j - 1) i) P) :
+    WP isa (Impl.Ecdsa.RISCV64.CombS.Cfg.step (c4 F) 6 i) s fun s' =>
+      SInvR C P tbl J base T s₀ s' (z + hDig (bOfS s₀.mem base) 6 2 (j - 1) i) (j - 1) := by
+  have hn := hI.ws.nowrap
+  have hb := h.bits
+  have hp0 : 0 < C.p := Nat.pos_of_ne_zero (NeZero.ne C.p)
+  obtain hP0 := h.rows.onP
+  obtain uS : ∀ d, d + 32 ≤ 512 ∨ 1056 ≤ d → d + 32 ≤ 3840 →
+      wordsVal s.mem base d 4 = wordsVal s₀.mem base d 4 := fun d h1 h2 =>
+    hI.unch.wordsVal (by simp; omega_using [h1, h2]) (by omega_using [h2])
+  obtain hB : wordsVal s.mem base 1536 5 = bOfS s₀.mem base := hI.unch.wordsVal (by simp) (by omega_using [])
+  rw [Impl.Ecdsa.RISCV64.CombS.Cfg.step]
+  -- `s1 -= 1`, and the comb's first bit.
+  refine WP.seq (wp_decCounter hj1 hI.ctr fun s₁ u₁ => wp_li (imm := 12) (by decide) fun s₂ u₂ =>
+    CombH.wp_mul fun s₃ u₃ => wp_addi (imm := i) (by omega_using [hi]) fun s₄ u₄ => WP.block_nil ?_)
+  obtain r₄ : Rest [.s1, .t1, .t0] s s₄ :=
+    ((u₁.rest (ws := [.s1, .t1, .t0]) (by decide)).trans ((u₂.rest (ws := [.s1, .t1, .t0]) (by decide)).trans
+    ((u₃.rest (ws := [.s1, .t1, .t0]) (by decide)).trans (u₄.rest (ws := [.s1, .t1, .t0]) (by decide))))).mono
+      (by decide)
+  obtain m₄ : s₄.mem = s.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+  obtain hw₄ := hI.ws.of_kc (Kc.of_rest r₄)
+  obtain c₄ : s₄.gpr .s1 = BitVec.ofNat 64 (j - 1) := by
+    rw [u₄.other .s1 (by decide), u₃.other .s1 (by decide), u₂.other .s1 (by decide), u₁.gpr]
+  obtain p₄ : s₄.gpr .t0 = BitVec.ofNat 64 (12 * (j - 1) + i) := by
+    rw [u₄.gpr, u₃.gpr, u₂.other .s1 (by decide), u₁.gpr, u₂.gpr,
+      CombH.bv_mul (by omega_using [hj, hb]) (by decide) (by omega_using [hj, hb]), BitVec.ofNat_add_ofNat,
+      Nat.mul_comm]
+  obtain e4 : s₄.gpr .s4 = T := by
+    rw [r₄.gpr _ (by decide), hI.keep.gpr _ (by decide) (by decide), hP.s4]
+  obtain hT₄ : TabS (sNw tbl J) (sWords C.p tbl) s₄ base T := hI.tab.of_mem r₄.rd fun x _ => by rw [m₄]
+  -- The entry.
+  refine WP.seq (WP.mono (entryS_ok F h.field h.k h.m (w := 6) (by decide) h.len h.lenR rfl hp0 h.plt hw₄
+    (pos := 12 * (j - 1) + i) (by omega_using [hj, hb, hi]) p₄ hT₄ (j := j - 1) (by omega_using [hj])
+    (by rw [h.lenR (j - 1) (by omega_using [hj, hj1])])
+    (fun s' h1 h2 => WP.mono (rowStep_ok (c := j - 1) (by omega_using [hj, hb]) (by rw [h1, c₄]))
+      fun s'' ⟨a, r, m⟩ => ⟨by rw [a, h2, e4], r, m⟩)
+    (B := bOfS s₀.mem base) (c := j - 1) (i := i) (fun b _ => by
+      rw [m₄, hB, show 12 * (j - 1) + i + b = 2 * 6 * (j - 1) + i + b by omega_using []])
+    (by rw [m₄, uS 160 (by omega_using []) (by omega_using []), hP.zero])) fun s₅ ⟨dx₅, dy₅, U₅, K₅⟩ => ?_)
+  obtain hw₅ := hw₄.of_kp K₅
+  generalize hE : combAt tbl (j - 1) (hIdx (bOfS s₀.mem base) 6 2 (j - 1) i) = E at dx₅ dy₅
+  -- The entry's point.
+  obtain hEpt : Point.affine (tmv C 4 base s₅ 608) (tmv C 4 base s₅ 640) =
+      zmul (hDig (bOfS s₀.mem base) 6 2 (j - 1) i) P := by
+    simp only [tmv]
+    rw [dx₅, dy₅, signed_entry h.unit E, ← hE,
+      hDig_pt (hambOk_of_gRows h.rows) (by decide) (by omega_using [hj, hj1]) (bOfS s₀.mem base) i]
+    have tk : (tbl.take J).getD (j - 1) [] = tbl.getD (j - 1) [] := by
+      simp only [List.getD_eq_getElem?_getD, List.getElem?_take, show j - 1 < J by omega_using [hj, hj1], ↓reduceIte]
+    simp only [combAt, tk]
+  obtain e₅ : ∀ x ∈ [512, 544, 576, 704], wordsVal s₅.mem base x 4 = wordsVal s.mem base x 4 := by
+    intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rw [← m₄]
+    rcases hx with rfl | rfl | rfl | rfl <;> exact U₅.wordsVal (by simp) (by omega_using [])
+  obtain za₅ : ZAtR C base s₅ (zmul z P) := hI.acc.congr e₅
+  -- The addition.
+  refine WP.mono (zmaddR_ok h.law F h.field h.k h.m h.unit hw₅ za₅ (fun x hx => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl
+      · rw [dx₅]; exact Nat.mod_lt _ hp0
+      · rw [dy₅]; split <;> exact Nat.mod_lt _ hp0)
+    (h.law.onCurve_zmul hP0 _) (by rw [hEpt]; exact h.law.onCurve_zmul hP0 _) h0 (by rw [hEpt]; exact hne))
+    fun s₆ ⟨K₆, U₆, za₆⟩ => ?_
+  rw [hEpt, h.law.add_zmul hP0] at za₆
+  obtain U₄ : Unch base roundW s₀.mem s₄.mem := by rw [m₄]; exact hI.unch
+  refine ⟨hw₅.of_kp K₆, by rw [K₆.gpr _ (by decide), K₅.gpr _ (by decide), c₄],
+    ((hI.keep.trans (Kc.of_rest r₄)).trans K₅.kc).trans K₆.kc,
+    ((U₄.trans U₅).trans U₆).cover (by decide),
+    (hT₄.of_unch K₅.rd (by decide) U₅).of_unch K₆.rd (by decide) U₆, za₆⟩
+
+/-- A round's full combs from `J - 1` down. -/
+theorem stepLoopS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat × Nat))} {J w' : Nat}
+    (h : SCfg C F P tbl J w') {base T : Addr} {s₀ : State} (hP : SPre C base T s₀) {i : Nat} (hi : i < 2)
+    (f : Nat → Int) (hf : ∀ j, 1 ≤ j → j ≤ J → f (j - 1) = f j + hDig (bOfS s₀.mem base) 6 2 (j - 1) i)
+    (hs : ∀ j, 1 ≤ j → j ≤ J → zmul (f j) P ≠ .infinity ∧
+      zmul (f j) P ≠ zmul (hDig (bOfS s₀.mem base) 6 2 (j - 1) i) P)
+    {s : State} (hI : SInvR C P tbl J base T s₀ s (f J) J) :
+    WP isa (.loop (Impl.Ecdsa.RISCV64.CombS.Cfg.step (c4 F) 6 i) more) s fun s' =>
+      SInvR C P tbl J base T s₀ s' (f 0) 0 := by
+  have hb := h.bits
+  refine countLoop_ok (Inv := fun j s' => SInvR C P tbl J base T s₀ s' (f j) j) (fun j s' hi' => hi'.ctr)
+    (fun j s' h1 h2 hi' => ?_) (fun s' hi' => hi') h.J1 (by omega_using [hb]) hI
+  obtain ⟨n0, n1⟩ := hs j h1 h2
+  refine WP.mono (stepS_ok h hP hi h1 h2 hi' n0 n1) fun t ht => ?_
+  rw [hf j h1 h2]; exact ht
+
+end
+
 end VG.Proof.Ecdsa.RISCV64.CombS
