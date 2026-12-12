@@ -16,6 +16,8 @@ import VerifiedGarbage.TCB.RISCV64.Print
 meta import VerifiedGarbage.TCB.RISCV64.Print
 import VerifiedGarbage.Artifacts.Ct.RISCV64
 meta import VerifiedGarbage.Artifacts.Ct.RISCV64
+import VerifiedGarbage.Impl.Select.X86_64
+meta import VerifiedGarbage.Impl.Select.X86_64
 
 /-!
 # Golden tests for the trusted printers
@@ -275,6 +277,25 @@ def selOpsA : Prog AArch64.isa :=
   "        concat!(\"add x16, x16, \", vg_sym_pageoff!(\"{vg_f}\")),\n" ++
   "        r\".inst 0xcb100130\ncbz x16, 20f\nb {vg_g}\n20:\nb {vg_f}\",\n" ++
   "        vg_g = sym super::m::vg_g,\n        vg_f = sym super::m::vg_f,\n    )\n"
+
+/-- Three candidates of a selector (`Impl/Select/X86_64.lean`). -/
+def selFs : List (String × Prog isa) :=
+  [("vg_f", .block [.mov .rax (.imm 1)]), ("vg_g", .block [.mov .rax (.imm 2)]), ("vg_h", .block [.mov .rax (.imm 3)])]
+
+-- The selector compares `r11` with the address of each candidate but the
+-- last, and jumps to the first equal, or to the last.
+#guard text (printer.function (Impl.Select.X86_64.code (· == 1) selFs)) ==
+  ["lea r10, <riprel vg_f>", "// cmp r11, r10", ".byte 0x4d,0x39,0xd3", "je 20f",
+    "lea r10, <riprel vg_g>", "// cmp r11, r10", ".byte 0x4d,0x39,0xd3", "je 22f",
+    "jmp <sym vg_h>", "22:", "jmp <sym vg_g>", "20:", "jmp <sym vg_f>"]
+-- Every call of it prints the same, whichever candidates it may reach.
+#guard printer.function (Impl.Select.X86_64.code (· == 0) selFs) ==
+  printer.function (Impl.Select.X86_64.code (· == 2) selFs)
+-- Only the candidates it may reach count toward its caller's CPU features.
+#guard Code.requiresDedup isa (Impl.Select.X86_64.call "vg_select" 1
+    [("vg_f", .block [.andn .rax .rbx .rcx]), ("vg_g", .block [.mov .rax (.imm 2)])]) (fun _ => false) == []
+#guard Code.requiresDedup isa (Impl.Select.X86_64.call "vg_select" 0
+    [("vg_f", .block [.andn .rax .rbx .rcx]), ("vg_g", .block [.mov .rax (.imm 2)])]) (fun _ => false) == ["bmi1"]
 
 /-! `Rust.newCalls`: the functions called, through every code of each. -/
 
