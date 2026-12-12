@@ -392,53 +392,53 @@ vg_x25519_base:
 	lui a4, 0
 	addiw a4, a4, 0
 	sw a4, 764(a3)
-	lui a4, 59269
-	addiw a4, a4, -748
+	lui a4, 18636
+	addiw a4, a4, 1107
 	sw a4, 64(a3)
-	lui a4, 152099
-	addiw a4, a4, 639
+	lui a4, 453947
+	addiw a4, a4, -673
 	sw a4, 68(a3)
-	lui a4, 724337
-	addiw a4, a4, 1309
+	lui a4, 45275
+	addiw a4, a4, 895
 	sw a4, 72(a3)
-	lui a4, 52686
-	addiw a4, a4, -1462
+	lui a4, 411698
+	addiw a4, a4, 1887
 	sw a4, 76(a3)
-	lui a4, 577950
-	addiw a4, a4, -1092
+	lui a4, 708860
+	addiw a4, a4, -890
 	sw a4, 80(a3)
-	lui a4, 391648
-	addiw a4, a4, 1244
+	lui a4, 494877
+	addiw a4, a4, 1362
 	sw a4, 84(a3)
-	lui a4, 214434
-	addiw a4, a4, -1260
+	lui a4, 290247
+	addiw a4, a4, -1938
 	sw a4, 88(a3)
-	lui a4, 42111
-	addiw a4, a4, 1382
+	lui a4, 372885
+	addiw a4, a4, -219
 	sw a4, 92(a3)
-	lui a4, 114447
-	addiw a4, a4, 1772
+	lui a4, 787327
+	addiw a4, a4, 1075
 	sw a4, 96(a3)
-	lui a4, 676747
-	addiw a4, a4, 1447
+	lui a4, 208361
+	addiw a4, a4, 1220
 	sw a4, 100(a3)
-	lui a4, 373398
-	addiw a4, a4, -1733
+	lui a4, 343106
+	addiw a4, a4, 81
 	sw a4, 104(a3)
-	lui a4, 95100
-	addiw a4, a4, -1872
+	lui a4, 590889
+	addiw a4, a4, 1449
 	sw a4, 108(a3)
-	lui a4, 635549
-	addiw a4, a4, -1543
+	lui a4, 741873
+	addiw a4, a4, 98
 	sw a4, 112(a3)
-	lui a4, 202438
-	addiw a4, a4, -1641
+	lui a4, 50390
+	addiw a4, a4, 1373
 	sw a4, 116(a3)
-	lui a4, 219248
-	addiw a4, a4, 638
+	lui a4, 325412
+	addiw a4, a4, 1842
 	sw a4, 120(a3)
-	lui a4, 37940
-	addiw a4, a4, 1846
+	lui a4, 329334
+	addiw a4, a4, 1047
 	sw a4, 124(a3)
 	lui a4, 0
 	addiw a4, a4, 1
@@ -464,39 +464,38 @@ vg_x25519_base:
 	lui a4, 0
 	addiw a4, a4, 0
 	sw a4, 156(a3)
-	lui a4, 283157
-	addiw a4, a4, 613
+	lui a4, 675472
+	addiw a4, a4, 1599
 	sw a4, 160(a3)
-	lui a4, 840964
-	addiw a4, a4, 1802
+	lui a4, 605298
+	addiw a4, a4, -211
 	sw a4, 164(a3)
-	lui a4, 49146
-	addiw a4, a4, -521
+	lui a4, 127753
+	addiw a4, a4, 1020
 	sw a4, 168(a3)
-	lui a4, 1023042
-	addiw a4, a4, 501
+	lui a4, 995740
+	addiw a4, a4, -599
 	sw a4, 172(a3)
-	lui a4, 928872
-	addiw a4, a4, -439
+	lui a4, 538996
+	addiw a4, a4, 1423
 	sw a4, 176(a3)
-	lui a4, 58152
-	addiw a4, a4, 273
+	lui a4, 569854
+	addiw a4, a4, 1039
 	sw a4, 180(a3)
-	lui a4, 861116
-	addiw a4, a4, 288
+	lui a4, 570748
+	addiw a4, a4, 963
 	sw a4, 184(a3)
-	lui a4, 231641
-	addiw a4, a4, 1414
+	lui a4, 472823
+	addiw a4, a4, -1643
 	sw a4, 188(a3)
 	addi s1, zero, 0
 	lla s2, {VG_ED25519_COMB}
+	addi s5, zero, 4
 20:
-	srli a1, s1, 1
-	add a1, a3, a1
+21:
+	add a1, a3, s1
 	lbu a2, 1152(a1)
-	andi t0, s1, 1
-	slli t0, t0, 2
-	srl a4, a2, t0
+	srl a4, a2, s5
 	andi a4, a4, 15
 	addi a0, zero, 0
 	addi a4, a4, -8
@@ -2997,7 +2996,254 @@ vg_x25519_base:
 	sd t6, 184(a3)
 	addi s1, s1, 1
 	addi s2, s2, 768
-	addi a4, s1, -64
+	addi a4, s1, -32
+	bnez a4, 21b
+	bnez s5, 22f
+	j 23f
+22:
+	addi s6, zero, 4
+24:
+	call {vg_ed25519_verify_double_xyz}
+	addi s6, s6, -1
+	bnez s6, 24b
+	ld t3, 512(a3)
+	ld t4, 520(a3)
+	ld t5, 528(a3)
+	ld t6, 536(a3)
+	addi a4, zero, 0
+	addi a5, zero, 0
+	addi a6, zero, 0
+	ld t0, 416(a3)
+	mul a7, t0, t3
+	mulhu t0, t0, t3
+	add a4, a4, a7
+	sltu a7, a4, a7
+	add t0, t0, a7
+	add a5, a5, t0
+	sltu t0, a5, t0
+	add a6, a6, t0
+	sd a4, 864(a3)
+	addi a4, zero, 0
+	ld t0, 424(a3)
+	mul a7, t0, t3
+	mulhu t0, t0, t3
+	add a5, a5, a7
+	sltu a7, a5, a7
+	add t0, t0, a7
+	add a6, a6, t0
+	sltu t0, a6, t0
+	add a4, a4, t0
+	ld t0, 416(a3)
+	mul a7, t0, t4
+	mulhu t0, t0, t4
+	add a5, a5, a7
+	sltu a7, a5, a7
+	add t0, t0, a7
+	add a6, a6, t0
+	sltu t0, a6, t0
+	add a4, a4, t0
+	sd a5, 872(a3)
+	addi a5, zero, 0
+	ld t0, 432(a3)
+	mul a7, t0, t3
+	mulhu t0, t0, t3
+	add a6, a6, a7
+	sltu a7, a6, a7
+	add t0, t0, a7
+	add a4, a4, t0
+	sltu t0, a4, t0
+	add a5, a5, t0
+	ld t0, 424(a3)
+	mul a7, t0, t4
+	mulhu t0, t0, t4
+	add a6, a6, a7
+	sltu a7, a6, a7
+	add t0, t0, a7
+	add a4, a4, t0
+	sltu t0, a4, t0
+	add a5, a5, t0
+	ld t0, 416(a3)
+	mul a7, t0, t5
+	mulhu t0, t0, t5
+	add a6, a6, a7
+	sltu a7, a6, a7
+	add t0, t0, a7
+	add a4, a4, t0
+	sltu t0, a4, t0
+	add a5, a5, t0
+	sd a6, 880(a3)
+	addi a6, zero, 0
+	ld t0, 440(a3)
+	mul a7, t0, t3
+	mulhu t0, t0, t3
+	add a4, a4, a7
+	sltu a7, a4, a7
+	add t0, t0, a7
+	add a5, a5, t0
+	sltu t0, a5, t0
+	add a6, a6, t0
+	ld t0, 432(a3)
+	mul a7, t0, t4
+	mulhu t0, t0, t4
+	add a4, a4, a7
+	sltu a7, a4, a7
+	add t0, t0, a7
+	add a5, a5, t0
+	sltu t0, a5, t0
+	add a6, a6, t0
+	ld t0, 424(a3)
+	mul a7, t0, t5
+	mulhu t0, t0, t5
+	add a4, a4, a7
+	sltu a7, a4, a7
+	add t0, t0, a7
+	add a5, a5, t0
+	sltu t0, a5, t0
+	add a6, a6, t0
+	ld t0, 416(a3)
+	mul a7, t0, t6
+	mulhu t0, t0, t6
+	add a4, a4, a7
+	sltu a7, a4, a7
+	add t0, t0, a7
+	add a5, a5, t0
+	sltu t0, a5, t0
+	add a6, a6, t0
+	sd a4, 888(a3)
+	addi a4, zero, 0
+	ld t0, 440(a3)
+	mul a7, t0, t4
+	mulhu t0, t0, t4
+	add a5, a5, a7
+	sltu a7, a5, a7
+	add t0, t0, a7
+	add a6, a6, t0
+	sltu t0, a6, t0
+	add a4, a4, t0
+	ld t0, 432(a3)
+	mul a7, t0, t5
+	mulhu t0, t0, t5
+	add a5, a5, a7
+	sltu a7, a5, a7
+	add t0, t0, a7
+	add a6, a6, t0
+	sltu t0, a6, t0
+	add a4, a4, t0
+	ld t0, 424(a3)
+	mul a7, t0, t6
+	mulhu t0, t0, t6
+	add a5, a5, a7
+	sltu a7, a5, a7
+	add t0, t0, a7
+	add a6, a6, t0
+	sltu t0, a6, t0
+	add a4, a4, t0
+	sd a5, 896(a3)
+	addi a5, zero, 0
+	ld t0, 440(a3)
+	mul a7, t0, t5
+	mulhu t0, t0, t5
+	add a6, a6, a7
+	sltu a7, a6, a7
+	add t0, t0, a7
+	add a4, a4, t0
+	sltu t0, a4, t0
+	add a5, a5, t0
+	ld t0, 432(a3)
+	mul a7, t0, t6
+	mulhu t0, t0, t6
+	add a6, a6, a7
+	sltu a7, a6, a7
+	add t0, t0, a7
+	add a4, a4, t0
+	sltu t0, a4, t0
+	add a5, a5, t0
+	sd a6, 904(a3)
+	addi a6, zero, 0
+	ld t0, 440(a3)
+	mul a7, t0, t6
+	mulhu t0, t0, t6
+	add a4, a4, a7
+	sltu a7, a4, a7
+	add t0, t0, a7
+	add a5, a5, t0
+	sltu t0, a5, t0
+	add a6, a6, t0
+	sd a4, 912(a3)
+	addi a4, zero, 0
+	sd a5, 920(a3)
+	addi a5, zero, 0
+	addi a4, zero, 38
+	ld t3, 864(a3)
+	ld a7, 896(a3)
+	mul t0, a7, a4
+	mulhu a1, a7, a4
+	add t3, t3, t0
+	sltu a5, t3, t0
+	ld t4, 872(a3)
+	ld a7, 904(a3)
+	mul t0, a7, a4
+	mulhu a2, a7, a4
+	add t4, t4, t0
+	sltu a6, t4, t0
+	add t4, t4, a1
+	sltu a7, t4, a1
+	add a6, a6, a7
+	add t4, t4, a5
+	sltu a7, t4, a5
+	add a6, a6, a7
+	ld t5, 880(a3)
+	ld a7, 912(a3)
+	mul t0, a7, a4
+	mulhu a1, a7, a4
+	add t5, t5, t0
+	sltu a5, t5, t0
+	add t5, t5, a2
+	sltu a7, t5, a2
+	add a5, a5, a7
+	add t5, t5, a6
+	sltu a7, t5, a6
+	add a5, a5, a7
+	ld t6, 888(a3)
+	ld a7, 920(a3)
+	mul t0, a7, a4
+	mulhu a2, a7, a4
+	add t6, t6, t0
+	sltu a6, t6, t0
+	add t6, t6, a1
+	sltu a7, t6, a1
+	add a6, a6, a7
+	add t6, t6, a5
+	sltu a7, t6, a5
+	add a6, a6, a7
+	add a5, a2, a6
+	mul a7, a5, a4
+	add t3, t3, a7
+	sltu t0, t3, a7
+	add t4, t4, t0
+	sltu t0, t4, t0
+	add t5, t5, t0
+	sltu t0, t5, t0
+	add t6, t6, t0
+	sltu a5, t6, t0
+	mul a7, a5, a4
+	add t3, t3, a7
+	sltu t0, t3, a7
+	add t4, t4, t0
+	sltu t0, t4, t0
+	add t5, t5, t0
+	sltu t0, t5, t0
+	add t6, t6, t0
+	sltu a5, t6, t0
+	sd t3, 160(a3)
+	sd t4, 168(a3)
+	sd t5, 176(a3)
+	sd t6, 184(a3)
+	addi s5, zero, 0
+	addi s1, zero, 0
+	lla s2, {VG_ED25519_COMB}
+	addi a4, zero, 1
+23:
 	bnez a4, 20b
 	ld t3, 128(a3)
 	ld a7, 96(a3)
@@ -3099,7 +3345,7 @@ vg_x25519_base:
 	call {vg_gf25519_r32_pow250}
 	addi a3, a0, 0
 	addi t1, zero, 5
-21:
+25:
 	ld t3, 544(a3)
 	ld t4, 552(a3)
 	ld t5, 560(a3)
@@ -3332,7 +3578,7 @@ vg_x25519_base:
 	sd t5, 560(a3)
 	sd t6, 568(a3)
 	addi t1, t1, -1
-	bnez t1, 21b
+	bnez t1, 25b
 	addi a0, a3, 0
 	addi a1, zero, 544
 	addi a2, zero, 544
