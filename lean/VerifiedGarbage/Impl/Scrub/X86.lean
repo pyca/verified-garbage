@@ -14,7 +14,7 @@ where its Rust caller cannot clear it (`X86.NoResidue`):
   xmm0` (and `mov ecx, 0` if a frame's size is not a multiple of 16), then,
   in each frame, `movdqu [esp + 16k], xmm0` for every 16 bytes of it, and
   `mov [esp + off], ecx` for each doubleword left over (`zeroFrame`), or,
-  in a frame of at least 1024 bytes, those of its top `b % 64` bytes, then
+  in a frame of at least 128 bytes, those of its top `b % 64` bytes, then
   a loop of four `movdqu [ecx + 16k], xmm0` for the rest, `ecx` from the
   top of the frame down to `esp`, which leaves `ecx` zero (`zeroFrameP`);
 * the result's bits above its `retBits` low ones (`edx`, or `edx` and `eax`,
@@ -69,9 +69,8 @@ def stores4 (k₀ : Nat) : Nat → List Instr
 zero: by 16 at a time, then the doublewords left over. -/
 def zeroFrame (b : Nat) : List Instr := stores16 0 (b / 16) ++ stores4 (4 * (b / 16)) (b % 16 / 4)
 
-/-- The fewest 16-byte granules of a frame (1024 bytes) that a loop zeroes:
-fewer take little more code as stores, and no branch. -/
-def loopMin : Nat := 64
+/-- The fewest 16-byte granules of a frame (128 bytes) that a loop zeroes. -/
+def loopMin : Nat := 8
 
 /-- One iteration of `zeroLoop`: `ecx` 64 bytes lower, the 64 bytes there
 zeroed, and ZF set if `ecx` has reached `esp`. -/

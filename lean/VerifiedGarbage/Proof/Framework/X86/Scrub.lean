@@ -865,7 +865,7 @@ and the return addresses of its calls. `scrubAll rb n c` is `c`, then a frame
 of the `n` bytes below `esp` zeroed (`wipeBelow`), then `tail rb`. The
 model's frames are of less than a page, so the wipe is in nested frames of
 the sizes `chunks n`, each of at most 4080 bytes, zeroed by 16 bytes at a
-time and then by doublewords, or, in a frame of at least 1024 bytes, its top
+time and then by doublewords, or, in a frame of at least 128 bytes, its top
 bytes so and the rest by a loop of 64 bytes an iteration (`zeroFrameP`,
 `loop_run`), which changes only `ecx` and the flags besides (`wipe`): when
 the frames are released, every
@@ -1343,7 +1343,7 @@ theorem zeroFrameP_run (q : BitVec 32) (b : Nat) (hq : q.toNat + b ≤ 2 ^ 32) (
   unfold zeroFrameP frameTrP
   split
   · rename_i hl
-    have hl' : 64 ≤ b / 16 := hl
+    have hl' : 8 ≤ b / 16 := hl
     obtain ⟨k, hk⟩ : ∃ k, b / 64 = k + 1 := ⟨b / 64 - 1, by omega_using [hl']⟩
     have hA := stores16_run q b hq (b % 64 / 16) (4 * (b / 64)) u (by omega_using []) h0 h1 hw
     have hB := stores4_run q b hq (b % 16 / 4) (4 * (b / 16))
