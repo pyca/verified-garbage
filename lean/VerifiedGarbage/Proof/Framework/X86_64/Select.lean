@@ -812,25 +812,64 @@ theorem Insens.sig {A : Abi isa} (hA : AbiInsens A) {sig : Sig} {pre : Curry (si
       hA.pub s₁ s₂ u₁ u₂ h₁ h₂]
     exact hp
 
+/-- The state `prefixed`'s comparisons leave, from `s`. -/
+abbrev preState (n : String) (fs : List (String × Prog isa)) (k : Nat) (s : State) : State :=
+  selState (s.setReg .r11 (s.syms n)) fs k
+
+theorem scr_preState (n : String) (fs : List (String × Prog isa)) (k : Nat) (s : State) :
+    Scr s (preState n fs k s) :=
+  (Scr.setReg11 s _).trans (scr_selState _ fs k)
+
+/-- Every run of `prefixed` is one of its code from `preState`, with the same leakage. -/
+theorem exec_prefixed_iff {n : String} {fs : List (String × Prog isa)} {k : Nat} {c : Prog isa} {s s' : State}
+    {t : List Leak} : Exec isa (prefixed n fs k c) s t s' ↔ Exec isa c (preState n fs k s) t s' := by
+  refine ⟨fun e => ?_, fun e => .seq (t₁ := []) (.block (execBlock_prefixed s n fs k)) e⟩
+  cases e with
+  | seq a b =>
+    rw [Exec.block_iff, execBlock_prefixed, Option.some.injEq, Prod.mk.injEq] at a
+    obtain ⟨rfl, rfl⟩ := a
+    exact b
+
+/-- Correctness of `prefixed`, from its code's, against a contract that reads
+neither `r10`, `r11` nor the flags. -/
+theorem correct_prefixed {n : String} {fs : List (String × Prog isa)} {k : Nat} {c : Prog isa}
+    {K : Contract isa} (hK : Insens K)
+    (h : ∀ s, K.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ K.post s s') :
+    ∀ s, K.pre s → ∃ t s', Exec isa (prefixed n fs k c) s t s' ∧ abiPreserved s s' ∧ K.post s s' := by
+  intro s hp
+  have hs := scr_preState n fs k s
+  obtain ⟨t, s', e, ha, hq⟩ := h _ (hK.pre _ _ hs hp)
+  exact ⟨_, _, exec_prefixed_iff.mpr e, hs.abiPreserved ha, hK.post _ _ _ hs hq⟩
+
+/-- Constant time of `prefixed`, from its code's. -/
+theorem ct_prefixed {n : String} {fs : List (String × Prog isa)} {k : Nat} {c : Prog isa}
+    {K : Contract isa} (hK : Insens K) (h : ConstantTime isa K.pre K.pub c) :
+    ConstantTime isa K.pre K.pub (prefixed n fs k c) := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' p₁ p₂ hp e₁ e₂
+  have hs₁ := scr_preState n fs k s₁
+  have hs₂ := scr_preState n fs k s₂
+  exact h _ _ _ _ _ _ (hK.pre _ _ hs₁ p₁) (hK.pre _ _ hs₂ p₂) (hK.pub _ _ _ _ hs₁ hs₂ hp)
+    (exec_prefixed_iff.mp e₁) (exec_prefixed_iff.mp e₂)
+
+/-- Two runs of `prefixed` from states of a contract that reads neither `r10`,
+`r11` nor the flags are two runs of its code: what holds of the code's holds
+of it. -/
+theorem relCT_prefixed {n : String} {fs : List (String × Prog isa)} {k : Nat} {c : Prog isa}
+    {K : Contract isa} (hK : Insens K) {Q : State → State → Prop}
+    (h : RelCT isa (fun s₁ s₂ => K.pre s₁ ∧ K.pre s₂ ∧ K.pub s₁ s₂) c Q) :
+    RelCT isa (fun s₁ s₂ => K.pre s₁ ∧ K.pre s₂ ∧ K.pub s₁ s₂) (prefixed n fs k c) Q := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨p₁, p₂, hp⟩ e₁ e₂
+  have hs₁ := scr_preState n fs k s₁
+  have hs₂ := scr_preState n fs k s₂
+  exact h _ _ _ _ _ _ ⟨hK.pre _ _ hs₁ p₁, hK.pre _ _ hs₂ p₂, hK.pub _ _ _ _ hs₁ hs₂ hp⟩
+    (exec_prefixed_iff.mp e₁) (exec_prefixed_iff.mp e₂)
+
 /-- Code verified against a contract that does not read `r10`, `r11` or the
 flags is verified against it with the comparisons of a selector before it:
 `prefixed`, which proofs of its callers run in place of a call through the
 selector. -/
 theorem _root_.VG.X86_64.Verified.prefixed {n : String} {fs : List (String × Prog isa)} {k : Nat} {c : Prog isa}
-    {K : Contract isa} (h : Verified target c K) (hK : Insens K) : Verified target (prefixed n fs k c) K := by
-  have hs : ∀ s, Scr s (selState (s.setReg .r11 (s.syms n)) fs k) := fun s =>
-    (Scr.setReg11 s _).trans (scr_selState _ fs k)
-  refine ⟨fun s hp => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' p₁ p₂ hp e₁ e₂ => ?_, h.2.2⟩
-  · obtain ⟨t, s', e, ha, hq⟩ := h.1 _ (hK.pre _ _ (hs s) hp)
-    exact ⟨_, _, .seq (.block (execBlock_prefixed s n fs k)) e, (hs s).abiPreserved ha,
-      hK.post _ _ _ (hs s) hq⟩
-  · cases e₁ with
-    | seq a₁ b₁ =>
-    cases e₂ with
-    | seq a₂ b₂ =>
-    rw [Exec.block_iff, execBlock_prefixed, Option.some.injEq, Prod.mk.injEq] at a₁ a₂
-    obtain ⟨rfl, rfl⟩ := a₁
-    obtain ⟨rfl, rfl⟩ := a₂
-    rw [h.2.1 _ _ _ _ _ _ (hK.pre _ _ (hs s₁) p₁) (hK.pre _ _ (hs s₂) p₂) (hK.pub _ _ _ _ (hs s₁) (hs s₂) hp) b₁ b₂]
+    {K : Contract isa} (h : Verified target c K) (hK : Insens K) : Verified target (prefixed n fs k c) K :=
+  ⟨correct_prefixed hK h.1, ct_prefixed hK h.2.1, h.2.2⟩
 
 end VG.X86_64.Select

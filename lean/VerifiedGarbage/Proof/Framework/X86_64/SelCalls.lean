@@ -47,6 +47,24 @@ def SelNames (N : List String) (fs : List (String × Prog isa)) : Prop :=
 def SymsDistinct (N : List String) (σ : String → BitVec 64) : Prop :=
   ∀ f ∈ N, ∀ g ∈ N, f ≠ g → σ f ≠ σ g
 
+/-- `SymsDistinct` from the statement `Abi.withTables` (and the contracts of
+functions that call through selectors) make of the functions they name:
+`fns.Pairwise fun f g => f ≠ g → fnAddr s f ≠ fnAddr s g`. -/
+theorem symsDistinct_of_pairwise {N : List String} {σ : String → BitVec 64}
+    (h : N.Pairwise fun f g => f ≠ g → σ f ≠ σ g) : SymsDistinct N σ := by
+  intro f hf g hg hne
+  induction N with
+  | nil => simp at hf
+  | cons x xs ih =>
+    rw [List.pairwise_cons] at h
+    rcases List.mem_cons.mp hf with e₁ | hf'
+    · rcases List.mem_cons.mp hg with e₂ | hg'
+      · exact absurd (e₁.trans e₂.symm) hne
+      · subst e₁; exact h.1 g hg' hne
+    · rcases List.mem_cons.mp hg with e₂ | hg'
+      · subst e₂; exact fun e => h.1 f hf' hne.symm e.symm
+      · exact ih h.2 hf' hg'
+
 /-- The instructions of a call through a selector that are not its candidates'. -/
 def SelInstr (i : Instr) : Prop :=
   (∃ m, i = .mov .r11 (.mem m)) ∨ (∃ f, i = .leaSym .r10 f) ∨ i = .alu .cmp .r11 (.reg .r10) ∨
