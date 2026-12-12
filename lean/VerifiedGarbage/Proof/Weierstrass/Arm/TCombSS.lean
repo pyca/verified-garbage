@@ -37,6 +37,7 @@ namespace VG.Proof.Weierstrass.Arm.TCombSS
 open VG VG.Arm VG.Impl.Weierstrass VG.Impl.Weierstrass.Arm VG.Impl.Weierstrass.Arm.Point VG.Impl.Mont.Arm
 open VG.Proof.Mont VG.Proof.Mont.Arm VG.Proof.Weierstrass VG.Proof.Weierstrass.Arm
 open VG.Proof.Weierstrass.Arm.TComb VG.Proof.Weierstrass.Arm.TCombH VG.Proof.Weierstrass.Arm.TCombS
+open VG.Proof.Weierstrass.Arm.Point
 open VG.Proof.X25519.Arm (Rest Upd wp_mov wp_dp wp_movw op2_imm op2_reg dpVal addr_toNat)
 open Spec.Weierstrass
 
@@ -312,7 +313,7 @@ theorem selectRowT_ok (K : TCombCfg) {s : State} {base X : Addr} {size a j : Nat
   · exact ((O₁.mono (Nat.le_refl _) (by omega_using [])).trans
       (I.unch.mono (Nat.le_refl _) (by omega_using []))).trans O₃
 
-theorem selectTableT_ok (K : TCombCfg) {s : State} {base T : Addr} {size a j R p : Nat}
+theorem selectTableT_ok (K : TCombCfg) {s : State} {base T : Addr} {size a j J' R p : Nat}
     {tbl : List (List (Nat × Nat))}
     (hs : Scr s base size) (hq : K.Q.x+24*K.L.M.n≤size)
     (hzle : K.zero+8*K.L.M.n≤size)
@@ -321,7 +322,7 @@ theorem selectTableT_ok (K : TCombCfg) {s : State} {base T : Addr} {size a j R p
     (hn : 1≤K.L.M.n) (hH : K.H+1<2^31) (ha : a≤K.H)
     (ga : s.gpr .r9=BitVec.ofNat 32 a) (hoff : 16*K.L.M.n*K.H*j<2^32)
     (hT : TableMem s T (tcombWords K.L.M.n R p tbl)) (sym : State.addr (s.syms K.tsym)=T)
-    (hJ : tbl.length=K.J) (hRows : ∀ j<K.J,(tbl.getD j []).length=K.H) (hj : j<K.J)
+    (hJ : tbl.length=J') (hRows : ∀ j<J',(tbl.getD j []).length=K.H) (hj : j<J')
     (hp : 0<p) (hpfit : p≤2^(64*K.L.M.n))
     (hd : Region.Disjoint ⟨T,8*(tcombWords K.L.M.n R p tbl).length⟩ ⟨base,size⟩)
     (es : encodable (BitVec.ofNat 32 (16*K.L.M.n))=true)
@@ -357,5 +358,156 @@ theorem selectTableT_ok (K : TCombCfg) {s : State} {base T : Addr} {size a j R p
     row.1 row.2.1 row.2.2 es eh) fun t ⟨x,y,z,keep,unch⟩ => ?_
   exact ⟨by rw [x,entry.1],by rw [y,entry.2],z,keep,unch⟩
 
+
+
+/-- `HConfig`'s side conditions of a comb's code, without its table's: those
+the signed entry at a constant row needs, for the top comb (`J = 1`). -/
+structure TConfig (K : TCombCfg) (C : Curve) (st hb : Nat) : Prop where
+  layout : Layout K
+  fieldK : K.F.k = K.L.M.n
+  fieldM : K.F.m = C.p
+  modulus : VG.Proof.Weierstrass.Arm.Mont.ModOk K.L.M.n C.p
+  unit : UnitMod C.p (2 ^ (64 * K.L.M.n))
+  one_lt : K.one < C.p
+  one : toM C.p (2 ^ (64 * K.L.M.n)) K.one = 1
+  w2 : 2 ≤ K.w
+  w9 : K.w < 9
+  st10 : st ≤ 1023
+  bitsEnd : hb + K.w * st * K.J ≤ 4096
+  bitsApart : ∀ r ∈ writes K, hb + K.w * st * K.J ≤ r.1 ∨ r.1 + r.2 ≤ hb
+  encWs : encodable (BitVec.ofNat 32 (K.w * st)) = true
+  encEntry : encodable (BitVec.ofNat 32 (16 * K.L.M.n)) = true
+  encH : encodable (BitVec.ofNat 32 (K.H + 1)) = true
+  qBase : K.qBase = Impl.Weierstrass.Point.qAt K.L.M.n := by rfl
+
+theorem TConfig.loopApart {K : TCombCfg} {C : Curve} {st hb : Nat} (h : TConfig K C st hb) :
+    ∀ r ∈ loopWrites K, hb + K.w * st * K.J ≤ r.1 ∨ r.1 + r.2 ≤ hb := by
+  intro r hr
+  obtain ⟨t, ht, h1, h2⟩ := h.layout.loop_cover r hr
+  rcases h.bitsApart t ht with e | e
+  · exact .inl (by omega_using [e, h1])
+  · exact .inr (by omega_using [e, h2])
+
+theorem TConfig.halfBound {K : TCombCfg} {C : Curve} {st hb : Nat} (h : TConfig K C st hb) : K.H + 1 < 2 ^ 31 := by
+  have hw := h.w9
+  have bound : K.H ≤ 2 ^ 8 := Nat.pow_le_pow_right (by decide) (by omega_using [hw])
+  omega_using [bound]
+
+theorem TConfig.keep {K : TCombCfg} {C : Curve} {st hb : Nat} (h : TConfig K C st hb) {base T : Addr}
+    {ws : List (BitVec 64)} {B a b : Nat} {s t : State} {rs : List Reg}
+    (i : HInputs K base T ws B hb (K.w * st * K.J) a b s)
+    (hd : Region.Disjoint ⟨T, 8 * ws.length⟩ ⟨base, 4096⟩)
+    (keep : Rest rs s t) (r12 : Reg.r12 ∉ rs) (mem : Unch base (loopWrites K) s.mem t.mem)
+    (syms : t.syms = s.syms) : HInputs K base T ws B hb (K.w * st * K.J) a b t :=
+  i.keep h.layout h.loopApart h.bitsEnd hd keep r12 mem syms
+
+/-- The entry of comb `c` in round `i` (`r11 = c + 2²² i`), signed, in the
+point functions' `Q`: `[hDig B w st 0 i]P`. -/
+theorem hentryT_ok (K : TCombCfg) {C : Curve} {P : Point C} {F : List (List (Nat × Nat))} {st hb : Nat}
+    (h : TConfig K C st hb) (hC : Law C) {s : State} {base T : Addr} {ws : List (BitVec 64)} {B i j J' a b : Nat}
+    (inp : HInputs K base T ws B hb (K.w * st * K.J) a b s) (hi : i < st) (hc : 0 < K.J)
+    (gc : s.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr 0 i))
+    (hd : Region.Disjoint ⟨T, 8 * ws.length⟩ ⟨base, 4096⟩)
+    (htF : TableMem s T (tableWords K C F)) (hFl : F.length = J') (hFr : ∀ j < J', (F.getD j []).length = K.H)
+    (hj : j < J') (hoff : 16 * K.L.M.n * K.H * j < 2 ^ 32)
+    (hdF : Region.Disjoint ⟨T, 8 * (tableWords K C F).length⟩ ⟨base, 4096⟩)
+    {D : Int} (hE : zmul D P = if hTop B K.w st 0 i then ptN C (combAt F j (hIdx B K.w st 0 i))
+      else negPt (ptN C (combAt F j (hIdx B K.w st 0 i)))) :
+    WP isa (K.hentryT hb st (16 * K.L.M.n * K.H * j)) s fun t =>
+      Rest VG.Proof.Weierstrass.Arm.Mont.callClob s t ∧ Unch base (loopWrites K) s.mem t.mem ∧
+      (∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) ∧
+      (∀ x ∈ [K.Q.x, K.Q.y, K.Q.z], wordsVal t.mem base x K.L.M.n < C.p) ∧
+      Rep C (tmv C K.L.M.n base t K.Q.x) (tmv C K.L.M.n base t K.Q.y) (tmv C K.L.M.n base t K.Q.z)
+        (zmul D P) ∧ tmv C K.L.M.n base t K.Q.z = 1 ∧
+      (∀ x ∈ [K.P.x, K.P.y, K.P.z, K.O.x, K.O.y, K.O.z], wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) := by
+  unfold TCombCfg.hentryT
+  obtain hp : 0 < C.p := Nat.pos_of_ne_zero (NeZero.ne C.p)
+  obtain hfit : C.p ≤ 2 ^ (64 * K.L.M.n) := Nat.le_of_lt h.modulus.m_lt
+  have lo := h.layout.low
+  obtain hl := lay_nums h.layout.n3 h.layout.n6
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at lo
+  obtain ⟨rx, ry, rz, zlo, nlo⟩ := lo
+  obtain qx : K.Q.x = Impl.Weierstrass.Point.qAt K.L.M.n := by simp only [TCombCfg.Q, ptAt, h.qBase]
+  have hbE := h.bitsEnd
+  obtain hc8 : 0 < 256 := by decide
+  obtain hi10 : i < 1024 := by have := h.st10; omega_using [hi, this]
+  refine WP.seq (WP.mono_syms (hdigit_ok K inp.scr h.w2 h.w9 h.encWs hi hc hbE hc8 hi10 gc inp.bits)
+    fun u ⟨gu, ku⟩ syu => ?_)
+  obtain iu : HInputs K base T ws B hb (K.w * st * K.J) a b u :=
+    h.keep inp hd ku.keep (by decide) (by rw [ku.mem]; exact Unch.refl _ _ _) syu
+  obtain hidx := hIdx_lt B K.w st 0 i
+  obtain htFu : TableMem u T (tableWords K C F) :=
+    ⟨htF.fit, by rw [ku.keep.rd, ku.keep.wr]; exact htF.readable, by rw [ku.mem]; exact htF.words⟩
+  obtain hHd : K.H = 2 ^ (K.w - 1) := rfl
+  refine WP.seq (WP.mono_syms (selectTableT_ok K (a := hIdx B K.w st 0 i + 1) iu.scr
+    (by simp only [TCombCfg.Q, ptAt, h.qBase]; omega_using [hl]) (by omega_using [hl, zlo])
+    (.inl (by rw [qx]; exact Nat.le_trans zlo (oAt_le_qAt _))) (Nat.lt_of_lt_of_le h.one_lt hfit) iu.zero
+    (by have := h.layout.n3; omega_using [this]) h.halfBound (by omega_using [hidx, hHd]) gu
+    hoff htFu iu.symbol hFl hFr hj hp hfit hdF h.encEntry h.encH) fun v ⟨xv, yv, zv, kv, ov⟩ syv => ?_)
+  simp only [Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel] at xv yv zv
+  obtain ouv := ov.unch.cover (h.layout.q_cover h.qBase)
+  obtain iv : HInputs K base T ws B hb (K.w * st * K.J) a b v := h.keep iu hd kv (by decide) ouv syv
+  obtain ylt : wordsVal v.mem base K.Q.y K.L.M.n < C.p := by rw [yv]; exact Nat.mod_lt _ hp
+  obtain oldR : ∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z],
+      wordsVal v.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n := by
+    intro x hx
+    obtain lowx := h.layout.low x (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl <;> simp)
+    rw [ov.wordsVal (.inl (by rw [qx]; exact Nat.le_trans lowx (oAt_le_qAt _)))
+      (by have := inp.scr.nowrap; omega_using [hl, lowx]), ku.mem]
+  obtain hbL := h.loopApart
+  obtain mask : ∀ a, Rest VG.Proof.Weierstrass.Arm.Mont.callClob v a →
+      Unch base [(K.neg, 8 * K.L.M.n), (VG.Impl.Weierstrass.Arm.Mont.own K.L.M.n, 64 * K.L.M.n)] v.mem a.mem →
+      WP isa (.block (K.hsignMask hb st)) a fun b =>
+        b.gpr .r10 = (if hTop B K.w st 0 i = true then 0 else BitVec.allOnes 32) ∧ RegOnly [.r4, .r10] a b := by
+    intro a keep mem
+    refine hsignMask_ok K (iv.scr.of_rest keep (by decide)) (by have := h.w2; omega_using [this]) h.encWs hi hc
+      hbE hc8 hi10 (by rw [keep.gpr .r11 (by decide), kv.gpr .r11 (by decide), ku.keep.gpr .r11 (by decide), gc])
+      fun q hq => ?_
+    obtain mem' := mem.cover h.layout.sub_cover
+    obtain ap : ∀ w ∈ loopWrites K, hb + q + 1 ≤ w.1 ∨ w.1 + w.2 ≤ hb + q := fun w hw =>
+      (hbL w hw).elim (fun e => .inl (by omega_using [e, hq])) (fun e => .inr (by omega_using [e]))
+    rw [mem'.byte ap (by omega_using [hbE, hq]), iv.bits q hq]
+  refine WP.mono (negate_ok K (hTop B K.w st 0 i = true) h.layout h.qBase iv.scr iv.far
+    h.fieldM h.fieldK h.modulus iv.zero ylt mask) fun t ⟨kt, ot, rt, xt, yt, zt, pt⟩ => ?_
+  obtain ku' : Rest VG.Proof.Weierstrass.Arm.Mont.callClob s u := ku.keep.mono (by
+    simp [VG.Proof.Weierstrass.Arm.Mont.callClob, VG.Proof.Mont.Arm.clob])
+  obtain kv' : Rest VG.Proof.Weierstrass.Arm.Mont.callClob u v := kv.mono (by
+    simp [VG.Proof.Weierstrass.Arm.Mont.callClob, VG.Proof.Mont.Arm.clob])
+  refine ⟨ku'.trans (kv'.trans kt), ?_, fun x hx => (rt x hx).trans (oldR x hx), ?_, ?_, ?_, ?_⟩
+  · have ou : Unch base (loopWrites K) s.mem u.mem := by rw [ku.mem]; exact Unch.refl _ _ _
+    exact (ou.trans (ouv.trans ot)).cover fun w hw => ⟨w, by
+      simpa only [List.mem_append, or_self] using hw, Nat.le_refl _, Nat.le_refl _⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    rw [xt, yt, zt, xv, zv]
+    refine ⟨Nat.mod_lt _ hp, ?_, h.one_lt⟩
+    split
+    · exact ylt
+    · exact Nat.mod_lt _ hp
+  · obtain hR : Rep C (toM C.p (2 ^ (64 * K.L.M.n)) (wordsVal v.mem base K.Q.x K.L.M.n))
+        (toM C.p (2 ^ (64 * K.L.M.n)) (wordsVal v.mem base K.Q.y K.L.M.n))
+        (toM C.p (2 ^ (64 * K.L.M.n)) (wordsVal v.mem base K.Q.z K.L.M.n))
+        (ptN C (combAt F j (hIdx B K.w st 0 i))) := by
+      rw [xv, yv, zv, toM_mont h.unit, toM_mont h.unit, h.one]
+      exact rep_affine' hC _ _
+    show Rep C (toM _ _ _) (toM _ _ _) (toM _ _ _) _
+    rw [xt, yt, zt, hE]
+    cases ht : hTop B K.w st 0 i
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      rw [toM_negY ylt]
+      exact Rep.negY hR
+    · simp only [↓reduceIte]
+      exact hR
+  · show toM _ _ _ = 1
+    rw [zt, zv, h.one]
+  · intro x hx
+    obtain px : x + 8 * K.L.M.n ≤ K.Q.x := by
+      rw [qx]
+      simp only [TCombCfg.P, TCombCfg.O, ptAt, List.mem_cons, List.not_mem_nil, or_false] at hx
+      simp only [Impl.Weierstrass.Point.elemBytes] at hl
+      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> (try simp only [Impl.Weierstrass.Point.elemBytes]) <;>
+        omega_using [hl]
+    rw [pt x hx, ov.wordsVal (.inl px) (by have := inp.scr.nowrap; omega_using [hl, px, qx]), ku.mem]
 
 end VG.Proof.Weierstrass.Arm.TCombSS
