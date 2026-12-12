@@ -251,4 +251,54 @@ theorem hsafeT_tsTop {nf w t : Nat} (hw : 1 ≤ w) (ht : 1 ≤ t) (hnf : 1 ≤ n
       refine ⟨h1, ?_⟩
       rwa [gStart_tsTop (by omega), tsTop_getD_full (by omega), gDig_full] at h2
 
+/-! ## The comb of `tsTop` for the bits of `k + c₀` -/
+
+/-- `n ∣ x` from `n ∣ 2 x`, for odd `n`. -/
+private theorem dvd_of_dvd_two_odd {n : Nat} (hodd : n % 2 = 1) {x : Int} (h : (n : Int) ∣ 2 * x) :
+    (n : Int) ∣ x := by
+  have e : x = ((n + 1) / 2 : Nat) * (2 * x) - (n : Int) * x := by
+    have : (((n + 1) / 2 : Nat) : Int) * 2 = (n : Int) + 1 := by omega
+    rw [← Int.mul_assoc, this, Int.add_mul, Int.one_mul]; omega
+  rw [e]
+  exact Int.dvd_sub (Int.dvd_mul_of_dvd_right h) (Int.dvd_mul_right _ _)
+
+/-- `2 (B mod 2^N) + 1 - 2^N = 2 k - n` for `B = k + c₀`, `c₀ = (2^N - 1 - n) / 2`, `k < n ≤ 2^N`,
+`n` odd, `1 ≤ N`. -/
+theorem total_k {N n k : Nat} (hk : k < n) (hN : n ≤ 2 ^ N) (hodd : n % 2 = 1) (hN1 : 1 ≤ N) :
+    2 * (((k + (2 ^ N - 1 - n) / 2) % 2 ^ N : Nat) : Int) + 1 - 2 ^ N = 2 * (k : Int) - n := by
+  rw [show (2 : Int) ^ N = ((2 ^ N : Nat) : Int) from (Int.natCast_pow 2 _).symm]
+  have hev : 2 ^ N = 2 ^ (N - 1) * 2 := by rw [← Nat.pow_succ]; congr 1; omega
+  generalize 2 ^ (N - 1) = X at hev
+  generalize 2 ^ N = M at hN hev ⊢
+  rw [Nat.mod_eq_of_lt (by omega)]
+  have e0 : 2 * (k + (M - 1 - n) / 2) + 1 + n = 2 * k + M := by omega
+  omega
+
+/-- The comb of `tsTop nf w t` over the bits of `B = k + c₀` (`N = 2 (nf w + t)`, `k < n ≤ 2^N < 2 n`):
+safe (`HSafeT`) where `n ∤ k - d` for its last digit `d`, and both rounds give `2 k - n`. -/
+theorem hsafeT_tsTop_k {nf w t k : Nat} (hw : 1 ≤ w) (ht : 1 ≤ t) (hnf : 1 ≤ nf)
+    (hn : 2 ^ (2 * (nf * w + t)) < 2 * C.n) (hN : C.n ≤ 2 ^ (2 * (nf * w + t))) (hodd : C.n % 2 = 1)
+    (hk : k < C.n) :
+    HSafeT C (k + (2 ^ (2 * (nf * w + t)) - 1 - C.n) / 2)
+        ((k + (2 ^ (2 * (nf * w + t)) - 1 - C.n) / 2) / 2 ^ (2 * (nf * w))) w t 2 nf (2 * (nf * w))
+        (¬ (C.n : Int) ∣ ((k : Int) - hDig (k + (2 ^ (2 * (nf * w + t)) - 1 - C.n) / 2) w 2 0 0)) ∧
+      hHiT (k + (2 ^ (2 * (nf * w + t)) - 1 - C.n) / 2)
+        ((k + (2 ^ (2 * (nf * w + t)) - 1 - C.n) / 2) / 2 ^ (2 * (nf * w))) w t 2 nf (2 * (nf * w)) 0 =
+        2 * (k : Int) - C.n := by
+  generalize hB : k + (2 ^ (2 * (nf * w + t)) - 1 - C.n) / 2 = B
+  have hT : 2 * ((B % 2 ^ (2 * (nf * w + t)) : Nat) : Int) + 1 - 2 ^ (2 * (nf * w + t)) = 2 * (k : Int) - C.n := by
+    rw [← hB]; exact total_k hk hN hodd (by omega)
+  refine ⟨hsafeT_tsTop hw ht hnf hn hodd B fun hg hd => hg ?_, by rw [hHiT_zero_tsTop, hT]⟩
+  have h := gTotal (B := B) (ts0 := tsTop nf w t) (ts1 := tsTop nf w t) (Or.inl rfl)
+  rw [tsTop_sum, show nf * w + t + (nf * w + t) = 2 * (nf * w + t) by omega, hT] at h
+  have hs := gPart_step (B := B) (ts := tsTop nf w t) (i := 0) (j := 1) (Nat.le_refl _)
+    (by rw [tsTop_length]; omega)
+  have hd0 := gDig_full B w 0 0
+  rw [Nat.zero_mul] at hd0
+  rw [Nat.sub_self, gStart_zero, tsTop_getD_full hnf, hd0] at hs
+  obtain ⟨m, hm⟩ := hd
+  refine dvd_of_dvd_two_odd hodd ⟨m + 1, ?_⟩
+  rw [Int.mul_add, Int.mul_one]
+  omega
+
 end VG.Proof.Weierstrass

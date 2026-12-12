@@ -178,7 +178,6 @@ structure TCombFixedZ (K : TCombCfg) (C : Curve) (base : Addr) (size : Nat) (s�
   ro_lt : ∀ x ∈ combRo K.toComb, wordsVal s₀.mem base x K.M.n < C.p
   zero : wordsVal s₀.mem base K.zero K.M.n = 0
   bits : ∀ t < K.kbytes, s₀.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0
-  k_lt : k < 2 ^ K.kbytes
   tsym : s₀.syms K.tsym = T
   tbl : TblMem s₀ T ws
   out : ∀ i < ws.length, ∀ b < 8, size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)

@@ -483,7 +483,7 @@ theorem mulBaseHJ_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Poin
   -- The comb, from the bits of `B = (k + c₀) mod 2^N`.
   obtain hF : TCombFixedZ (c.combCfgHJ h) c.C base size s₃ ((k + c.hcombC0 h.d h.s) % 2 ^ c.hcombN h.d h.s)
       (s.syms h.d.tsym) (tcombWords (c.combCfgHJ h).M.n (2 ^ (64 * (c.combCfgHJ h).M.n)) c.C.p h.d.tbl) := by
-    refine ⟨fun x hx => ?_, hz₃, fun t ht => ?_, Nat.mod_lt _ (Nat.two_pow_pos _),
+    refine ⟨fun x hx => ?_, hz₃, fun t ht => ?_,
       by rw [sy₃, sy₂, sy₁]; rfl, hTM₃, hout⟩
     · simp only [combRo, TCombCfg.toComb, Cfg.combCfgHJ, Cfg.combCfg, Cfg.rcbSlots, List.mem_cons,
         List.not_mem_nil, or_false] at hx
