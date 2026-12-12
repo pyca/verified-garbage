@@ -199,4 +199,19 @@ theorem of_evCheck {n c0 L : Nat} {f : Nat → Int} {a ai : Int} (hchk : evCheck
   rw [← h2, Int.toNat_natCast, he] at this
   simp at this
 
+/-- If the first digit of `k + c₀` is `k - base`, its value `d` determines
+`k = d + base`. Check the possible digits by their `t` even bits instead of
+enumerating the whole interval of scalars. -/
+theorem firstDigit_ne {t c0 k : Nat} (base : Nat) (allowed : Int → Prop)
+    (check : ∀ e < 2 ^ t, let d := evDig t 0 e
+      0 ≤ d + base → evBits t ((d + base).toNat + c0) = e → allowed d)
+    (exclude : ¬ allowed ((k : Int) - base)) :
+    hDig (k + c0) t 2 0 0 ≠ (k : Int) - base := by
+  rw [hDig_evBits (L := t) _ (by omega_using [])]
+  intro he
+  have h := check _ (evBits_lt t (k + c0))
+  dsimp only at h
+  rw [he, Int.sub_add_cancel, Int.toNat_natCast] at h
+  exact exclude (h (Int.natCast_nonneg _) rfl)
+
 end VG.Proof.Weierstrass

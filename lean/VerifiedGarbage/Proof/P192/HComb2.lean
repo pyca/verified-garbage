@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Weierstrass.HambDec
 public import VerifiedGarbage.Impl.P192.HComb2Table
 public import VerifiedGarbage.Proof.Weierstrass.HambShort
 public import VerifiedGarbage.Proof.Weierstrass.HambCheck
@@ -386,82 +387,19 @@ theorem mulN4811 (hL : Law Spec.P192.curve) :
   rw [mul_n_sub_of_half hL hT.onP hT.dbl hT.ord (by decide +kernel), mul4811 hL, negPt_ptN (by decide +kernel)]
   exact congrArg (ptN Spec.P192.curve) (by decide +kernel)
 
-private theorem hcomb2Lo0 : ∀ k < 1000, k + 0 < 5462 → k + 0 ≠ 4811 →
-    hDig (k + 0 + 15803701167580335640596114407) 7 2 0 0 ≠ ((k + 0 : Nat) : Int) := by
-  decide +kernel
-
-private theorem hcomb2Lo1 : ∀ k < 1000, k + 1000 < 5462 → k + 1000 ≠ 4811 →
-    hDig (k + 1000 + 15803701167580335640596114407) 7 2 0 0 ≠ ((k + 1000 : Nat) : Int) := by
-  decide +kernel
-
-private theorem hcomb2Lo2 : ∀ k < 1000, k + 2000 < 5462 → k + 2000 ≠ 4811 →
-    hDig (k + 2000 + 15803701167580335640596114407) 7 2 0 0 ≠ ((k + 2000 : Nat) : Int) := by
-  decide +kernel
-
-private theorem hcomb2Lo3 : ∀ k < 1000, k + 3000 < 5462 → k + 3000 ≠ 4811 →
-    hDig (k + 3000 + 15803701167580335640596114407) 7 2 0 0 ≠ ((k + 3000 : Nat) : Int) := by
-  decide +kernel
-
-private theorem hcomb2Lo4 : ∀ k < 1000, k + 4000 < 5462 → k + 4000 ≠ 4811 →
-    hDig (k + 4000 + 15803701167580335640596114407) 7 2 0 0 ≠ ((k + 4000 : Nat) : Int) := by
-  decide +kernel
-
-private theorem hcomb2Lo5 : ∀ k < 1000, k + 5000 < 5462 → k + 5000 ≠ 4811 →
-    hDig (k + 5000 + 15803701167580335640596114407) 7 2 0 0 ≠ ((k + 5000 : Nat) : Int) := by
-  decide +kernel
-
-private theorem hcomb2Hi0 : ∀ j < 1000, j + 0 < 5462 → j + 0 ≠ 4810 →
-    hDig (Spec.P192.curve.n - 1 - (j + 0) + 15803701167580335640596114407) 7 2 0 0 ≠ ((Spec.P192.curve.n - 1 - (j + 0) : Nat) : Int) - Spec.P192.curve.n := by
-  decide +kernel
-
-private theorem hcomb2Hi1 : ∀ j < 1000, j + 1000 < 5462 → j + 1000 ≠ 4810 →
-    hDig (Spec.P192.curve.n - 1 - (j + 1000) + 15803701167580335640596114407) 7 2 0 0 ≠ ((Spec.P192.curve.n - 1 - (j + 1000) : Nat) : Int) - Spec.P192.curve.n := by
-  decide +kernel
-
-private theorem hcomb2Hi2 : ∀ j < 1000, j + 2000 < 5462 → j + 2000 ≠ 4810 →
-    hDig (Spec.P192.curve.n - 1 - (j + 2000) + 15803701167580335640596114407) 7 2 0 0 ≠ ((Spec.P192.curve.n - 1 - (j + 2000) : Nat) : Int) - Spec.P192.curve.n := by
-  decide +kernel
-
-private theorem hcomb2Hi3 : ∀ j < 1000, j + 3000 < 5462 → j + 3000 ≠ 4810 →
-    hDig (Spec.P192.curve.n - 1 - (j + 3000) + 15803701167580335640596114407) 7 2 0 0 ≠ ((Spec.P192.curve.n - 1 - (j + 3000) : Nat) : Int) - Spec.P192.curve.n := by
-  decide +kernel
-
-private theorem hcomb2Hi4 : ∀ j < 1000, j + 4000 < 5462 → j + 4000 ≠ 4810 →
-    hDig (Spec.P192.curve.n - 1 - (j + 4000) + 15803701167580335640596114407) 7 2 0 0 ≠ ((Spec.P192.curve.n - 1 - (j + 4000) : Nat) : Int) - Spec.P192.curve.n := by
-  decide +kernel
-
-private theorem hcomb2Hi5 : ∀ j < 1000, j + 5000 < 5462 → j + 5000 ≠ 4810 →
-    hDig (Spec.P192.curve.n - 1 - (j + 5000) + 15803701167580335640596114407) 7 2 0 0 ≠ ((Spec.P192.curve.n - 1 - (j + 5000) : Nat) : Int) - Spec.P192.curve.n := by
-  decide +kernel
-
 /-- The comb's first digit `d` (of `B = k + c₀`, `c₀ = (2^192 - 1 - n) / 2`)
 is `k` only for `k = 4811`, ... -/
 theorem hcomb2Lo : ∀ k < 5462, k ≠ 4811 → hDig (k + 15803701167580335640596114407) 7 2 0 0 ≠ (k : Int) := by
-  intro k hk h1
-  obtain ⟨i, r, hr, rfl⟩ : ∃ i r, r < 1000 ∧ k = r + 1000 * i := ⟨k / 1000, k % 1000, Nat.mod_lt _ (by decide), by omega⟩
-  have hi : i < 6 := by omega
-  rcases i with _ | _ | _ | _ | _ | _ | i
-  · exact hcomb2Lo0 r hr hk h1
-  · exact hcomb2Lo1 r hr hk h1
-  · exact hcomb2Lo2 r hr hk h1
-  · exact hcomb2Lo3 r hr hk h1
-  · exact hcomb2Lo4 r hr hk h1
-  · exact hcomb2Lo5 r hr hk h1
-  · omega
+  intro k _ h
+  rw [← Int.sub_zero (k : Int)]
+  exact firstDigit_ne 0 (fun d => d = 4811) (by decide +kernel) (by omega)
 
 /-- ... and `k - n` only for `k = n - 4811`. -/
 theorem hcomb2Hi : ∀ j < 5462, j ≠ 4810 →
     hDig (Spec.P192.curve.n - 1 - j + 15803701167580335640596114407) 7 2 0 0 ≠ ((Spec.P192.curve.n - 1 - j : Nat) : Int) - Spec.P192.curve.n := by
-  intro k hk h1
-  obtain ⟨i, r, hr, rfl⟩ : ∃ i r, r < 1000 ∧ k = r + 1000 * i := ⟨k / 1000, k % 1000, Nat.mod_lt _ (by decide), by omega⟩
-  have hi : i < 6 := by omega
-  rcases i with _ | _ | _ | _ | _ | _ | i
-  · exact hcomb2Hi0 r hr hk h1
-  · exact hcomb2Hi1 r hr hk h1
-  · exact hcomb2Hi2 r hr hk h1
-  · exact hcomb2Hi3 r hr hk h1
-  · exact hcomb2Hi4 r hr hk h1
-  · exact hcomb2Hi5 r hr hk h1
-  · omega
+  intro j hj h
+  exact firstDigit_ne Spec.P192.curve.n (fun d => d = -4811) (by decide +kernel) (by
+    have hn : 5462 < Spec.P192.curve.n := by decide +kernel
+    omega)
 
 end VG.Proof.P192
