@@ -9,15 +9,13 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 import VerifiedGarbage.Proof.Ecdsa.RISCV64.Comb.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
-public import VerifiedGarbage.Proof.Ecdsa.RISCV64.CombH.Main
-public import VerifiedGarbage.Proof.Ecdsa.RISCV64.CombH.Acc4
+public import VerifiedGarbage.Proof.Ecdsa.RISCV64.CombS.Main
 import VerifiedGarbage.Proof.P256.Order
-public import VerifiedGarbage.Proof.P256.HComb
-import VerifiedGarbage.Proof.Weierstrass.CombForm
+public import VerifiedGarbage.Proof.P256.HComb6
+import VerifiedGarbage.Proof.P256.Prime
 public import VerifiedGarbage.Proof.Framework.RISCV64.TaintSym
 import VerifiedGarbage.Proof.Weierstrass.PointFacts
-meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.CombH.Main
-meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.CombH.Acc4
+meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.CombS.Main
 meta import VerifiedGarbage.Proof.P256.Order
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.P256.Tail
 meta import VerifiedGarbage.Proof.Framework.RISCV64.TaintSym
@@ -34,9 +32,9 @@ section
 # `vg_p256_mul_g` on RISC-V: the contract
 
 `vg_p256_mul_g(ws = a0)`, an internal function: `vg_p256_mul`'s contract
-(`mulRVc`) for `Q = G`, which it does not read, with the table of Hamburg's
-comb (`VG_P256_HCOMB`, its only readable region): `mulGRVc`. `mulG_rv` proves
-it from `CombH.bodyA_ok` and `CombH.hamb_rep`, around the table's address
+(`mulRVc`) for `Q = G`, which it does not read, with the table of the
+comb (`VG_P256_HCOMB6`, its only readable region): `mulGRVc`. `mulG_rv` proves
+it from `CombS.bodyS_ok` and `hamb_final`, around the table's address
 (`lla`, first), the saves of `s0`, `s1`, `ra` and `s4` (past the numbered
 slots) and their loads.
 -/
@@ -49,11 +47,11 @@ open VG VG.RISCV64 VG.RISCV64.Steps VG.Impl.Ecdsa.RISCV64.Comb VG.Proof.Mont VG.
 open VG.Impl.Weierstrass VG.Impl.Weierstrass.RISCV64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.RISCV64
 open VG.Proof.Ecdsa.RISCV64.P256 (W MC coordAt_eq represents_of_rep unit)
-open VG.Proof.Ecdsa.RISCV64.CombH (bodyWA)
+open VG.Proof.Ecdsa.RISCV64.CombS (bodyWS)
 open VG.Spec.Weierstrass (Curve Fe Point)
 
 /-- The table's region, at the address `lla` gives its symbol. -/
-abbrev tabRegion (s : State) : Region := ⟨s.syms p256Sym, 77824⟩
+abbrev tabRegion (s : State) : Region := ⟨s.syms p256Sym, 43136⟩
 
 /-- `vg_p256_mul_g(ws = a0)`: the table its only readable region, its words
 there, at a multiple of 64, apart from the working space; `b` in Montgomery's
@@ -62,39 +60,43 @@ def mulGRVc : Contract isa where
   pre s := s.rd = [tabRegion s] ∧ s.wr = [⟨s.gpr .a0, 8192⟩] ∧ (s.gpr .a0).toNat + 8192 ≤ 2 ^ 64 ∧
     (s.gpr .a0).toNat % 8 = 0 ∧ MC.ConstsOk (s.gpr .a0) s.mem ∧
     wordsVal s.mem (s.gpr .a0) 1344 4 = W.b * 2 ^ 256 % W.p ∧
-    (∀ i < 9728, s.mem.readW (s.syms p256Sym + BitVec.ofNat 64 (8 * i)) 64 = p256CombWords.getD i 0) ∧
-    (s.syms p256Sym).toNat % 64 = 0 ∧ (s.syms p256Sym).toNat + 77824 ≤ 2 ^ 64 ∧
+    (∀ i < 5392, s.mem.readW (s.syms p256Sym + BitVec.ofNat 64 (8 * i)) 64 = p256CombWords.getD i 0) ∧
+    (s.syms p256Sym).toNat % 64 = 0 ∧ (s.syms p256Sym).toNat + 43136 ≤ 2 ^ 64 ∧
     Region.Disjoint (tabRegion s) ⟨s.gpr .a0, 8192⟩
   post s s' := MC.ResultInRange (MC.scalar (s.gpr .a0) s.mem) (Spec.Weierstrass.G W) (s.gpr .a0) s.mem s'.mem
   pub s₁ s₂ := s₁.sp = s₂.sp ∧ s₁.gpr .a0 = s₂.gpr .a0 ∧ s₁.syms p256Sym = s₂.syms p256Sym
 
-theorem combWords_eq : p256CombWords = CombH.hWords W.p Impl.P256.hcomb := by unfold p256CombWords; rfl
+theorem combWords_eq : p256CombWords = CombS.sWords W.p Impl.P256.hcomb6 := by unfold p256CombWords; rfl
 
-/-- P-256's form: Algorithms 5 and 4, for `a = -3`. -/
-theorem form_eq : Impl.Weierstrass.CombForm.ofA W.p W.a = .m3 := by
-  unfold Impl.Weierstrass.CombForm.ofA
-  rw [CombH.ite_f (by decide), CombH.ite_t (by decide)]
+/-- The rows' starts and widths. -/
+theorem comb_spec : VG.Proof.P256.hcomb6Spec = sSpec 6 21 2 := by decide
 
-/-- What Hamburg's comb needs of P-256. -/
-theorem hcfg (hL : Law W) : CombH.HCfg W p256Field .m3 (ptN W VG.Proof.P256.hcombP) Impl.P256.hcomb 19 :=
-  ⟨hL, form_eq ▸ formOk_ofA W, VG.Proof.Ecdsa.RISCV64.P256.field_ok, rfl, rfl, unit,
-    VG.Proof.P256.hcombOk hL, by decide, by decide, by decide⟩
+/-- What the comb needs of P-256. -/
+theorem scfg (hL : Law W) :
+    CombS.SCfg W p256Field (ptN W VG.Proof.P256.hcomb6P) Impl.P256.hcomb6 21 2 :=
+  ⟨hL, VG.Proof.Ecdsa.RISCV64.P256.field_ok, rfl, rfl, unit,
+    by rw [← comb_spec]; exact VG.Proof.P256.hcomb6Rows hL, by decide, by decide, by decide, by decide⟩
 
-/-- What the incomplete additions of the accumulators need of P-256. -/
-theorem hsafe (hL : Law W) : CombH.HSafe W 19 :=
-  ⟨by have h := formOk_ofA W; rw [form_eq] at h; exact h, CombH.mul_n_half hL (hcfg hL).hamb.onP (hcfg hL).hamb.dbl (hcfg hL).hamb.ord,
-    by decide, VG.Proof.P256.n_cop, by decide, by decide, by decide, by decide⟩
+/-- No scalar below `n` makes the comb's last addition exceptional. -/
+theorem comb_last :
+    evCheck W.n ((2 ^ (2 * (6 * 21 + 2)) - 1 - W.n) / 2) 6 (fun e => 2 * evDig 6 0 e) ((W.n + 1) / 2 : Nat) = true := by
+  decide +kernel
+
+/-- The table's number of words. -/
+theorem nw_eq : CombS.sNw Impl.P256.hcomb6 21 = 5392 := by decide
 
 /-- The table, apart from the working space. -/
 theorem tabOk_of_pre {s : State} {base : Addr} (hrd : (tabRegion s) ∈ s.rd)
-    (hheld : ∀ i < 9728, s.mem.readW (s.syms p256Sym + BitVec.ofNat 64 (8 * i)) 64 = p256CombWords.getD i 0)
-    (hal : (s.syms p256Sym).toNat % 64 = 0) (hfit : (s.syms p256Sym).toNat + 77824 ≤ 2 ^ 64)
-    (hd : Region.Disjoint (tabRegion s) ⟨base, 8192⟩) : CombH.TabH 19 (CombH.hWords W.p Impl.P256.hcomb) s base (s.syms p256Sym) where
-  held i hi := by rw [hheld i hi, combWords_eq]
+    (hheld : ∀ i < 5392, s.mem.readW (s.syms p256Sym + BitVec.ofNat 64 (8 * i)) 64 = p256CombWords.getD i 0)
+    (hal : (s.syms p256Sym).toNat % 64 = 0) (hfit : (s.syms p256Sym).toNat + 43136 ≤ 2 ^ 64)
+    (hd : Region.Disjoint (tabRegion s) ⟨base, 8192⟩) :
+    CombS.TabS (CombS.sNw Impl.P256.hcomb6 21) (CombS.sWords W.p Impl.P256.hcomb6) s base (s.syms p256Sym) where
+  held i hi := by rw [nw_eq] at hi; rw [hheld i hi, combWords_eq]
   al := hal
-  rd := hrd
-  fit := hfit
+  rd := by rw [nw_eq]; exact hrd
+  fit := by rw [nw_eq]; exact hfit
   far d hd' := by
+    rw [nw_eq] at hd'
     obtain hc : (tabRegion s).Contains (s.syms p256Sym + BitVec.ofNat 64 d) 1 :=
       Offset.contains_base _ (by omega_using [hd']) (by omega_using [hd'])
     have := hd _ hc
@@ -105,12 +107,12 @@ theorem tabOk_of_pre {s : State} {base : Addr} (hrd : (tabRegion s) ∈ s.rd)
 abbrev savesG : List (Nat × Nat) := [(1504, 8), (1512, 8), (1520, 8), (1528, 8)]
 
 /-- What the function writes is its own working space or the result's. -/
-theorem keepsG_of_unch {ws : Addr} {m m' : Mem} (hu : Unch ws (savesG ++ bodyWA) m m') : MC.Keeps ws m m' := by
+theorem keepsG_of_unch {ws : Addr} {m m' : Mem} (hu : Unch ws (savesG ++ bodyWS) m m') : MC.Keeps ws m m' := by
   intro i hi hown hp
   have h8 : Impl.Weierstrass.Mont.wsBytes = 8192 := rfl
   refine hu _ fun w hw => ?_
   rw [show ws + BitVec.ofNat 64 i = off ws i from rfl, ofs_off0 ws (by omega_using [hi, h8])]
-  obtain hw' := (by decide : ∀ w ∈ savesG ++ bodyWA, (w.1 = 512 ∧ w.2 = 544) ∨ 1504 ≤ w.1) w hw
+  obtain hw' := (by decide : ∀ w ∈ savesG ++ bodyWS, (w.1 = 512 ∧ w.2 = 544) ∨ 1504 ≤ w.1) w hw
   simp only [Impl.Weierstrass.Mul.Curve.Own, Impl.Weierstrass.Mul.Curve.slot, Impl.Weierstrass.Mul.Curve.tmpAt,
     Impl.Weierstrass.Mul.Curve.bitsAt, Impl.Weierstrass.Mul.Curve.pAt, Impl.Weierstrass.Mul.Curve.ptBytes,
     MC, Impl.Weierstrass.Mul.p256, true_and] at hown hp
@@ -120,16 +122,16 @@ theorem keepsG_of_unch {ws : Addr} {m m' : Mem} (hu : Unch ws (savesG ++ bodyWA)
 /-- `vg_p256_mul_g` meets `mulGRVc`, given the group law. -/
 theorem mulG_rv (hL : Law W) (s : State) (hs : mulGRVc.pre s) :
     ∃ t s', Exec isa mulGP256 s t s' ∧ abiPreserved s s' ∧ mulGRVc.post s s' := by
-  obtain ⟨hrd, hwr, hfit, hal, ⟨-, hz, hone, ha, -⟩, hbp, hheld, htal, htfit, hdisj⟩ := hs
-  generalize hb : s.gpr .a0 = base at hwr hfit hal hz hone ha hbp hdisj
-  have hT₀ : CombH.TabH 19 (CombH.hWords W.p Impl.P256.hcomb) s base (s.syms p256Sym) :=
+  obtain ⟨hrd, hwr, hfit, hal, ⟨-, hz, hone, ha, -⟩, -, hheld, htal, htfit, hdisj⟩ := hs
+  generalize hb : s.gpr .a0 = base at hwr hfit hal hz hone ha hdisj
+  have hT₀ : CombS.TabS (CombS.sNw Impl.P256.hcomb6 21) (CombS.sWords W.p Impl.P256.hcomb6) s base (s.syms p256Sym) :=
     tabOk_of_pre (by rw [hrd]; exact List.mem_singleton_self _) hheld htal htfit hdisj
   have hwr' : (⟨base, 8192⟩ : Region) ∈ s.wr := by rw [hwr]; exact List.mem_singleton_self _
   have dq : ∀ x, MC.toPoint.dec x = toM W.p (2 ^ 256) x :=
     VG.Proof.Weierstrass.Point.dec_eq MC.toPoint hL.one_ne_zero (VG.Proof.Weierstrass.Point.fermat_of_law hL) unit
   suffices h : WP isa mulGP256 s fun s' => abiPreserved s s' ∧ mulGRVc.post s s' by
     obtain ⟨t, s', he, h⟩ := h; exact ⟨t, s', he, h⟩
-  rw [mulGP256, CombH.Cfg.combFnA, show p256.mulSave = 1504 from rfl]
+  rw [mulGP256, CombS.Cfg.combFn, show p256.mulSave = 1504 from rfl]
   refine WP.seq (WP.cons exec_lla ?_)
   generalize hs₀ : s.write .t0 (s.syms p256Sym) = s₀
   have u₀ : Upd s s₀ .t0 (s.syms p256Sym) := hs₀ ▸ Upd.write _ _ _
@@ -160,7 +162,7 @@ theorem mulG_rv (hL : Law W) (s : State) (hs : mulGRVc.pre s) :
   have cs : ∀ d, d < 4096 → MC.toPoint.coordAt s.mem base d = wordsVal s.mem base d 4 := fun d hd =>
     coordAt_eq s.mem base (by omega_using [hd])
   have tm : ∀ x, toM W.p (2 ^ 256) (x * 2 ^ (64 * 4) % W.p) = Fin.ofNat W.p x := fun x => toM_mont unit
-  have hT₆ : CombH.TabH 19 (CombH.hWords W.p Impl.P256.hcomb) s₆ base (s.syms p256Sym) :=
+  have hT₆ : CombS.TabS (CombS.sNw Impl.P256.hcomb6 21) (CombS.sWords W.p Impl.P256.hcomb6) s₆ base (s.syms p256Sym) :=
     hT₀.of_unch (by rw [u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, u₀.rd]) (by decide) O₄
   have hz₆ : wordsVal s₆.mem base 160 4 = 0 := by rw [e₆ 160 (by omega_using []), ← cs 160 (by omega_using [])]; exact hz
   have h1₆ : wordsVal s₆.mem base 224 4 = 2 ^ 256 % W.p := by
@@ -169,20 +171,20 @@ theorem mulG_rv (hL : Law W) (s : State) (hs : mulGRVc.pre s) :
     simp only [Impl.Weierstrass.Mul.Curve.mont, Nat.one_mul]; rfl
   have ha₆ : wordsVal s₆.mem base 256 4 = W.a * 2 ^ (64 * 4) % W.p := by
     rw [e₆ 256 (by omega_using []), ← cs 256 (by omega_using [])]; exact ha
-  have hb₆ : wordsVal s₆.mem base 1344 4 = W.b * 2 ^ (64 * 4) % W.p := by
-    rw [e₆ 1344 (by omega_using [])]; exact hbp
   -- The body.
-  refine WP.seq (WP.mono (CombH.bodyA_ok (F := p256Field) (hcfg hL) (hsafe hL) hw₆ (by rw [u₆.gpr, u₅.other _ (by decide), g₄, u₀.gpr]) hT₆ hz₆ h1₆
-    (by simp only [tmv]; rw [ha₆]; exact tm _) (by simp only [tmv]; rw [hb₆]; exact tm _)
-    (by rw [ha₆]; exact Nat.mod_lt _ (by decide)) (by rw [hb₆]; exact Nat.mod_lt _ (by decide))
-    (CombH.hC0_fits W.n (by decide)))
+  have hR := (scfg hL).rows
+  refine WP.seq (WP.mono (CombS.bodyS_ok (F := p256Field) (scfg hL)
+    (SSafe.of_prime hL hR.onP hR.dbl hR.ord VG.Proof.P256.n_prime (by decide) (by decide)) hw₆
+    (by rw [u₆.gpr, u₅.other _ (by decide), g₄, u₀.gpr])
+    hT₆ hz₆ h1₆ (by simp only [tmv]; rw [ha₆]; exact tm _) (by rw [ha₆]; exact Nat.mod_lt _ (by decide))
+    (CombS.sC0_fits (w := 6) (J := 21) (w' := 2) W.n (by decide)))
     fun s₇ ⟨K₇, U₇, _, lt₇, R₇⟩ => ?_)
   have hw₇ := hw₆.of_kc K₇
   -- The loads.
   have far : ∀ d ∈ [1504, 1512, 1520, 1528], word s₇.mem base d = word s₄.mem base d := fun d hd => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
     rw [U₇.word (fun w hw => by
-      simp only [bodyWA, List.mem_cons, List.not_mem_nil, or_false] at hw
+      simp only [bodyWS, List.mem_cons, List.not_mem_nil, or_false] at hw
       rcases hw with rfl | rfl | rfl <;> simp only <;> omega_using [hd]) (by omega_using [hd]), m₆]
   have w28 : word s₇.mem base 1528 = s.gpr .s4 := by rw [far 1528 (by simp), m₄, word_writeW_self]
   have w20 : word s₇.mem base 1520 = s.gpr .ra := by
@@ -234,9 +236,12 @@ theorem mulG_rv (hL : Law W) (s : State) (hs : mulGRVc.pre s) :
     · show _ < W.p; rw [Impl.Weierstrass.Point.Curve.pointAt, x1]; exact lt₇.2.1
     · show _ < W.p; rw [Impl.Weierstrass.Point.Curve.pointAt, x2]; exact lt₇.2.2
     · rw [Impl.Weierstrass.Point.Curve.pointAt, x0, x1, x2, dq, dq, dq]
-      rw [CombH.hamb_rep (hcfg hL) (b := 256) (by decide) (by decide) (by decide)
-        (k := wordsVal s₆.mem base 1056 4) (by rw [← e]; exact hkn)] at R₇
-      exact represents_of_rep R₇
+      have hk6 : wordsVal s₆.mem base 1056 4 < W.n := by rw [← e]; exact hkn
+      have R := R₇ (lastSafe_of_evCheck (by decide) (by decide) (by decide) (by decide) comb_last hk6)
+      rw [gTotal _ (.inl rfl), sTs_sum, show 6 * 21 + 2 + (6 * 21 + 2) = 2 * (6 * 21 + 2) from rfl,
+        show Impl.Ecdsa.RISCV64.CombS.sC0 W.n 6 21 2 = (2 ^ (2 * (6 * 21 + 2)) - 1 - W.n) / 2 from rfl,
+        hamb_final hL hR.onP hR.dbl hR.ord hk6 (by decide) (by decide) (by decide)] at R
+      exact represents_of_rep R
 
 end VG.Proof.Ecdsa.RISCV64.Comb
 
@@ -268,9 +273,9 @@ open VG.Proof.Ecdh.RISCV64.P256 (TailConsts tailW tailWith_ok coord_sv point_eq 
 space at `base`. -/
 structure TabAt (base : Addr) (s : State) : Prop where
   rd : tabRegion s ∈ s.rd
-  held : ∀ i < 9728, s.mem.readW (s.syms p256Sym + BitVec.ofNat 64 (8 * i)) 64 = p256CombWords.getD i 0
+  held : ∀ i < 5392, s.mem.readW (s.syms p256Sym + BitVec.ofNat 64 (8 * i)) 64 = p256CombWords.getD i 0
   al : (s.syms p256Sym).toNat % 64 = 0
-  fit : (s.syms p256Sym).toNat + 77824 ≤ 2 ^ 64
+  fit : (s.syms p256Sym).toNat + 43136 ≤ 2 ^ 64
   disj : Region.Disjoint (tabRegion s) ⟨base, 8192⟩
 
 /-- The table survives what changes memory only in the working space. -/
@@ -282,7 +287,7 @@ theorem TabAt.of_mem {base : Addr} {s s' : State} (h : TabAt base s) (hsy : s'.s
   rw [hsy, ← h.held i hi]
   refine Mem.readW_congr fun b hb => hm _ ?_
   rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
-  exact hT.far _ (by omega_using [hi, hb])
+  exact hT.far _ (by rw [nw_eq]; omega_using [hi, hb])
 
 theorem TabAt.of_unch {base : Addr} {s s' : State} (h : TabAt base s) (hsy : s'.syms = s.syms) (hrd : s'.rd = s.rd)
     {W' : List (Nat × Nat)} (hW : ∀ w ∈ W', w.1 + w.2 ≤ 8192) (hu : Unch base W' s.mem s'.mem) : TabAt base s' :=
@@ -325,13 +330,8 @@ theorem TabAt.of_frame {base : Addr} {s s' : State} (h : TabAt base s) (hsy : s'
   rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat, Mem.sub_ofNat_toNat _ (by omega_using [hi, hb])]
   omega_using [hi, hb]
 
-theorem hcomb_len : Impl.P256.hcomb.length = 19 := by decide
-
-theorem hcomb_lenH : ∀ j < 19, (Impl.P256.hcomb.getD j []).length = 64 := by decide
-
-theorem combWords_length : p256CombWords.length = 9728 := by
-  rw [combWords_eq]
-  exact tcombWords_length hcomb_len hcomb_lenH
+theorem combWords_length : p256CombWords.length = 5392 := by
+  rw [combWords_eq, CombS.sWords_length (J := 21) (by decide) (by decide), nw_eq]
 
 /-- A memory holding the table at `0x100000`, for the witnesses of the
 contracts with it (irreducible: unfolding it in a definitional check would

@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.RISCV64.VerifyJ
 public import VerifiedGarbage.Impl.Ecdsa.RISCV64.Comb
 public import VerifiedGarbage.Impl.Ecdsa.RISCV64.Comb.P384
+public import VerifiedGarbage.Impl.Ecdsa.RISCV64.Comb.P256
 public import VerifiedGarbage.Impl.Ecdh.P256.RISCV64
 public import VerifiedGarbage.Impl.Ecdsa.P384.RISCV64Window
 

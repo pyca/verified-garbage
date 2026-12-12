@@ -43,8 +43,8 @@ mod vg_p224_sqrt;
 pub use vg_p224_sqrt::VG_P224_SQRT;
 
 #[rustfmt::skip]
-mod vg_p256_hcomb;
-pub use vg_p256_hcomb::VG_P256_HCOMB;
+mod vg_p256_hcomb6;
+pub use vg_p256_hcomb6::VG_P256_HCOMB6;
 
 #[rustfmt::skip]
 mod vg_p384_hcomb6;
