@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.Ecdsa.Arm.HComb
 public import VerifiedGarbage.Impl.NatPairs
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP224r1.ArmComb
 public import VerifiedGarbage.Proof.Ecdsa.Arm.Main
+import VerifiedGarbage.Proof.Ecdsa.Arm.GenCall
+import VerifiedGarbage.Proof.BrainpoolP224r1.Arm.CombLit
 import VerifiedGarbage.Proof.Ecdsa.Arm.BrainpoolP224r1.Verified
 import VerifiedGarbage.Proof.Weierstrass.BytesLen
 import VerifiedGarbage.Proof.Framework.PlainSimp
@@ -116,18 +118,39 @@ theorem comb_writes_cover (u : Bool) : ∀ w ∈ hPrepWf (brainpoolp224r1With u)
     ∃ v ∈ genW (brainpoolp224r1With u), v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide +kernel +revert
 
 /-- The comb as a generator, from `k` in `K`, with the constants in place. -/
+theorem comb_body_ok (hC : Law Spec.BrainpoolP224r1.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
+    (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
+    (F : Fixed (brainpoolp224r1With u) base g s.mem)
+    (ht : TableMem s T brainpoolp224r1CombWords) (sym : State.addr (s.syms (brainpoolp224r1CombWith u).tsym) = T)
+    (hd : Region.Disjoint ⟨T, 8 * brainpoolp224r1CombWords.length⟩ ⟨base, 4096⟩)
+    (hk : sv (brainpoolp224r1With u) base s K = k) (hkl : k < 2 ^ (8 * Spec.BrainpoolP224r1.curve.len)) :
+    WP isa (combGeneratorBrainpoolP224r1With u) s (GeneratorPostW (brainpoolp224r1With u) base k (genW (brainpoolp224r1With u)) s) := by
+  rw [← comb_words_eq u] at ht hd
+  exact hGen_ok (brainpoolp224r1With_ok u) (by cases u <;> decide) (VG.Proof.BrainpoolP224r1.Arm.comb_config hC u) hC
+    rfl rfl (comb_writes_cover u) (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) hs hf F ht sym hd
+    (by decide) (by decide) hk (fun _ => Nat.lt_trans hkl (by cases u <;> decide))
+    (.inl (by simp only [↓reduceIte]; exact Nat.mod_lt _ (by cases u <;> decide)))
+
+theorem comb_save_apart (u : Bool) : ∀ w ∈ (genW (brainpoolp224r1With u)),
+    mulGSaveBrainpoolP224r1With u + 36 ≤ w.1 ∨ w.1 + w.2 ≤ mulGSaveBrainpoolP224r1With u := by
+  cases u <;> decide +kernel
+
+theorem comb_save_cover (u : Bool) :
+    ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp (brainpoolp224r1With u).ladderCfg (brainpoolp224r1With u).wk ++ genX (brainpoolp224r1With u),
+      v.1 ≤ mulGSaveBrainpoolP224r1With u ∧ mulGSaveBrainpoolP224r1With u + 36 ≤ v.1 + v.2 := by
+  cases u <;> decide +kernel
+
+/-- The comb as a generator, by a call of `vg_brainpoolp224r1_mul_g`, from `k` in `K`, with the constants in place. -/
 theorem comb_generator_ok (hC : Law Spec.BrainpoolP224r1.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
     (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
     (F : Fixed (brainpoolp224r1With u) base g s.mem)
     (ht : TableMem s T brainpoolp224r1CombWords) (sym : State.addr (s.syms (brainpoolp224r1CombWith u).tsym) = T)
     (hd : Region.Disjoint ⟨T, 8 * brainpoolp224r1CombWords.length⟩ ⟨base, 4096⟩)
     (hk : sv (brainpoolp224r1With u) base s K = k) (hkl : k < 2 ^ (8 * Spec.BrainpoolP224r1.curve.len)) :
-    WP isa (mulGeneratorBrainpoolP224r1With u) s (GeneratorPost (brainpoolp224r1With u) base k s) := by
-  rw [← comb_words_eq u] at ht hd
-  exact hGen_ok (brainpoolp224r1With_ok u) (by cases u <;> decide) (VG.Proof.BrainpoolP224r1.Arm.comb_config hC u) hC
-    rfl rfl (comb_writes_cover u) (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) hs hf F ht sym hd
-    (by decide) (by decide) hk (fun _ => Nat.lt_trans hkl (by cases u <;> decide))
-    (.inl (by simp only [↓reduceIte]; exact Nat.mod_lt _ (by cases u <;> decide)))
+    WP isa (mulGeneratorBrainpoolP224r1With u) s (GeneratorPost (brainpoolp224r1With u) base k s) :=
+  callGen_comb_ok (brainpoolp224r1With_ok u) _ (Impl.Weierstrass.Arm.mulGFnBrainpoolP224r1_noFrames u) (by cases u <;> decide)
+    (by cases u <;> decide) (by cases u <;> decide) (comb_save_apart u) (comb_save_cover u) (genW_cover _)
+    hs hf F ht sym hd hk fun hs₂ hf₂ F₂ ht₂ sym₂ hk₂ => comb_body_ok hC hs₂ hf₂ F₂ ht₂ sym₂ hd hk₂ hkl
 
 /-- Setup and bit extraction preserve the ROM used by either signing or key generation. -/
 theorem comb_generator_stage (hC : Law Spec.BrainpoolP224r1.curve) {u : Bool} {s₀ s : State} {base T : Addr} {A : Args}

@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP256r1.ArmComb
-import VerifiedGarbage.Proof.BrainpoolP256r1.Arm.CombLit
+public import VerifiedGarbage.Proof.BrainpoolP256r1.Arm.CombLit
 meta import VerifiedGarbage.Impl.Ecdsa.BrainpoolP256r1.ArmComb
 meta import VerifiedGarbage.Proof.BrainpoolP256r1.Arm.CombLit
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
