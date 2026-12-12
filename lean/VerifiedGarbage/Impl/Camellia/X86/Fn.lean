@@ -23,7 +23,7 @@ implementation `core` of `vg_camellia_ctr`'s code as `name`, and zeroing the
 doublewords `ws` that the residue analysis finds it may leave different with
 it. -/
 def ctrFinal (name : String) (core : Prog isa) (ws : List Nat) : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 1660 ws
+  Impl.Scrub.X86.scrubSel 0 1664 ws
     (Impl.StackScratch.X86.withStackScratchWiped 60 5 8 (Impl.Camellia.X86.ctrFinal name core))
 
 end VG.Impl.Camellia.X86.Fn

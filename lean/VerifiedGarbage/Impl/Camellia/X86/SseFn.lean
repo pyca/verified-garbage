@@ -17,18 +17,16 @@ cleared, so that it returns without secret residue.
 A function's frame is larger than its working space and header need where
 that puts the working space at a multiple of 16 when `esp` is one at the
 call: its slots, which every round loads and stores, then cross no page, or
-line of the cache. `ctrFramed`'s frame has no bytes to spare:
-`vg_camellia_ctr_final` calls it from a frame of its own. -/
+line of the cache. `vg_camellia_ctr_final` calls `Fn.ctr`,
+`vg_camellia_ctr` itself, from a frame that leaves the working space 4
+bytes off that multiple: the library calls it only on a message's last
+partial block. -/
 
 @[expose] public section
 
 namespace VG.Impl.Camellia.X86.Sse
 
 open VG.X86
-
-/-- `vg_camellia_ctr`'s code, with its working space on the stack: called
-as an internal function of its own, `vg_camellia_ctr_core`. -/
-def ctrFramed : Prog isa := Impl.StackScratch.X86.withStackScratchWiped 1572 5 386 ctr
 
 namespace Fn
 
@@ -42,11 +40,11 @@ def ecbWords : List Nat := [0, 1, 2, 3, 4, 5, 6, 393]
 /-- And of the other functions' 1580. -/
 def modeWords : List Nat := [0, 1, 2, 3, 4, 5, 6, 7, 394]
 
-/-- And of the 1660 bytes of `vg_camellia_ctr_final` calling `ctrFramed`:
-where the core calls the block function, the header of that call's frame,
-and that call's frame and `vg_camellia_ctr_final`'s own above it. -/
+/-- And of the 1664 bytes of `vg_camellia_ctr_final` calling `Fn.ctr`:
+that call's frame and `vg_camellia_ctr_final`'s own above it (`Fn.ctr`
+zeroes what it leaves below them itself). -/
 def ctrFinalWords : List Nat :=
-  [0, 1, 2, 3, 4, 5, 6, 7, 394, 395, 396, 397, 398, 399, 400, 401, 402, 403, 404, 405, 406]
+  [395, 396, 397, 398, 399, 400, 401, 402, 403, 404, 405, 406, 407]
 
 /-- `Spec.Camellia.ecbEncryptApi`'s function as emitted. -/
 def ecbEncrypt : Prog isa :=

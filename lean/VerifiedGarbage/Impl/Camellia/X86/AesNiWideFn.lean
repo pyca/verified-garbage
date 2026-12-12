@@ -39,11 +39,11 @@ of its working space's frame, and the frame's last doubleword, which
 nothing writes. -/
 def modeWords : List Nat := [1, 2, 3, 4, 5, 6, 7, 222]
 
-/-- And of the 1660 bytes of `vg_camellia_ctr_final` calling `Fn.ctr`:
-the header of that call's frame, and that call's frame and
-`vg_camellia_ctr_final`'s own above it. -/
+/-- And of the 1664 bytes of `vg_camellia_ctr_final` calling `Fn.ctr`:
+that call's frame and `vg_camellia_ctr_final`'s own above it (`Fn.ctr`
+zeroes what it leaves below them itself). -/
 def ctrFinalWords : List Nat :=
-  [173, 174, 175, 176, 177, 178, 179, 394, 395, 396, 397, 398, 399, 400, 401, 402, 403, 404, 405, 406]
+  [395, 396, 397, 398, 399, 400, 401, 402, 403, 404, 405, 406, 407]
 
 /-- `Spec.Camellia.cbcDecryptChainedApi`'s function as emitted. -/
 def cbcDecryptChained : Prog isa :=
