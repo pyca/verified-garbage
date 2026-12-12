@@ -394,29 +394,37 @@ vg_ec_p384_public_key:
 	stw %r11, 3356(%r3)
 	li %r31, 0
 25:
-	li %r4, 14
+	addi %r6, %r31, -13
+	cmpldi %cr0, %r6, 0
+	beq %cr0, 26f
+	addi %r12, %r31, 0
+	b 27f
+26:
+	li %r12, 16
+27:
+	li %r4, 28
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
 	li %r9, 0
 	add %r9, %r9, %r9
-	lbz %r5, 891(%r4)
+	lbz %r5, 903(%r4)
 	add %r9, %r9, %r5
 	add %r9, %r9, %r9
-	lbz %r5, 889(%r4)
+	lbz %r5, 899(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 895(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 891(%r4)
 	add %r9, %r9, %r5
 	add %r9, %r9, %r9
 	lbz %r5, 887(%r4)
 	add %r9, %r9, %r5
 	add %r9, %r9, %r9
-	lbz %r5, 885(%r4)
-	add %r9, %r9, %r5
-	add %r9, %r9, %r9
 	lbz %r5, 883(%r4)
 	add %r9, %r9, %r5
-	add %r9, %r9, %r9
-	lbz %r5, 881(%r4)
-	add %r9, %r9, %r5
-	lbz %r10, 893(%r4)
+	lbz %r10, 907(%r4)
 	addi %r10, %r10, -1
 	rldicl %r10, %r10, 6, 58
 	xor %r9, %r9, %r10
@@ -427,7 +435,7 @@ vg_ec_p384_public_key:
 	addis %r8, %r8, ({VG_P384_HCOMB}
 	addi %r8, %r8, ({VG_P384_HCOMB}
 	li %r4, 6144
-	mulld %r4, %r4, %r31
+	mulld %r4, %r4, %r12
 	add %r8, %r8, %r4
 	vxor %v0, %v0, %v0
 	vxor %v1, %v1, %v1
@@ -436,7 +444,7 @@ vg_ec_p384_public_key:
 	vxor %v4, %v4, %v4
 	vxor %v5, %v5, %v5
 	li %r7, 1
-26:
+28:
 	xor %r10, %r9, %r7
 	addi %r10, %r10, -1
 	rldicl %r10, %r10, 1, 63
@@ -465,7 +473,7 @@ vg_ec_p384_public_key:
 	addi %r7, %r7, 1
 	addi %r6, %r7, -65
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 26b
+	bne %cr0, 28b
 	li %r4, 3120
 	stxvd2x 32, %r3, %r4
 	li %r4, 3136
@@ -596,10 +604,10 @@ vg_ec_p384_public_key:
 	li %r5, 208
 	li %r6, 3168
 	bl {vg_p384_sub_mod_p}
-	li %r4, 14
+	li %r4, 28
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
-	lbz %r4, 893(%r4)
+	lbz %r4, 907(%r4)
 	addi %r10, %r4, -1
 	ld %r4, 3168(%r3)
 	ld %r5, 1456(%r3)
@@ -637,14 +645,14 @@ vg_ec_p384_public_key:
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 3208(%r3)
-	addi %r6, %r31, -27
+	addi %r6, %r31, -13
 	cmpldi %cr0, %r6, 0
-	beq %cr0, 27f
-	cmpldi %cr0, %r31, 0
 	beq %cr0, 29f
+	cmpldi %cr0, %r31, 0
+	beq %cr0, 211f
 	bl {vg_p384_point_jmadd}
-	b 210f
-29:
+	b 212f
+211:
 	ld %r4, 3120(%r3)
 	std %r4, 2976(%r3)
 	ld %r4, 3128(%r3)
@@ -681,9 +689,9 @@ vg_ec_p384_public_key:
 	std %r4, 3104(%r3)
 	ld %r4, 3256(%r3)
 	std %r4, 3112(%r3)
-210:
-	b 28f
-27:
+212:
+	b 210f
+29:
 	ld %r4, 3120(%r3)
 	std %r4, 2832(%r3)
 	ld %r4, 3128(%r3)
@@ -720,38 +728,45 @@ vg_ec_p384_public_key:
 	std %r4, 2960(%r3)
 	ld %r4, 3256(%r3)
 	std %r4, 2968(%r3)
-28:
+210:
 	addi %r31, %r31, 1
-	addi %r6, %r31, -28
+	addi %r6, %r31, -14
 	cmpldi %cr0, %r6, 0
 	bne %cr0, 25b
 	bl {vg_p384_point_jdbl}
-	bl {vg_p384_point_jdbl_o}
 	li %r31, 0
-211:
-	li %r4, 14
+213:
+	addi %r6, %r31, -13
+	cmpldi %cr0, %r6, 0
+	beq %cr0, 214f
+	addi %r12, %r31, 0
+	b 215f
+214:
+	li %r12, 15
+215:
+	li %r4, 28
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
 	li %r9, 0
 	add %r9, %r9, %r9
-	lbz %r5, 890(%r4)
+	lbz %r5, 902(%r4)
 	add %r9, %r9, %r5
 	add %r9, %r9, %r9
-	lbz %r5, 888(%r4)
+	lbz %r5, 898(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 894(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 890(%r4)
 	add %r9, %r9, %r5
 	add %r9, %r9, %r9
 	lbz %r5, 886(%r4)
 	add %r9, %r9, %r5
 	add %r9, %r9, %r9
-	lbz %r5, 884(%r4)
-	add %r9, %r9, %r5
-	add %r9, %r9, %r9
 	lbz %r5, 882(%r4)
 	add %r9, %r9, %r5
-	add %r9, %r9, %r9
-	lbz %r5, 880(%r4)
-	add %r9, %r9, %r5
-	lbz %r10, 892(%r4)
+	lbz %r10, 906(%r4)
 	addi %r10, %r10, -1
 	rldicl %r10, %r10, 6, 58
 	xor %r9, %r9, %r10
@@ -762,7 +777,7 @@ vg_ec_p384_public_key:
 	addis %r8, %r8, ({VG_P384_HCOMB}
 	addi %r8, %r8, ({VG_P384_HCOMB}
 	li %r4, 6144
-	mulld %r4, %r4, %r31
+	mulld %r4, %r4, %r12
 	add %r8, %r8, %r4
 	vxor %v0, %v0, %v0
 	vxor %v1, %v1, %v1
@@ -771,7 +786,7 @@ vg_ec_p384_public_key:
 	vxor %v4, %v4, %v4
 	vxor %v5, %v5, %v5
 	li %r7, 1
-212:
+216:
 	xor %r10, %r9, %r7
 	addi %r10, %r10, -1
 	rldicl %r10, %r10, 1, 63
@@ -800,7 +815,7 @@ vg_ec_p384_public_key:
 	addi %r7, %r7, 1
 	addi %r6, %r7, -65
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 212b
+	bne %cr0, 216b
 	li %r4, 3120
 	stxvd2x 32, %r3, %r4
 	li %r4, 3136
@@ -931,10 +946,10 @@ vg_ec_p384_public_key:
 	li %r5, 208
 	li %r6, 3168
 	bl {vg_p384_sub_mod_p}
-	li %r4, 14
+	li %r4, 28
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
-	lbz %r4, 892(%r4)
+	lbz %r4, 906(%r4)
 	addi %r10, %r4, -1
 	ld %r4, 3168(%r3)
 	ld %r5, 1456(%r3)
@@ -972,18 +987,550 @@ vg_ec_p384_public_key:
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 3208(%r3)
-	addi %r6, %r31, -27
+	addi %r6, %r31, -13
 	cmpldi %cr0, %r6, 0
-	beq %cr0, 213f
+	beq %cr0, 217f
 	bl {vg_p384_point_jmadd}
-	b 214f
-213:
+	b 218f
+217:
 	bl {vg_p384_point_jmadd_o}
-214:
+218:
 	addi %r31, %r31, 1
-	addi %r6, %r31, -28
+	addi %r6, %r31, -14
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 211b
+	bne %cr0, 213b
+	bl {vg_p384_point_jdbl}
+	li %r31, 0
+219:
+	addi %r6, %r31, -13
+	cmpldi %cr0, %r6, 0
+	beq %cr0, 220f
+	addi %r12, %r31, 0
+	b 221f
+220:
+	li %r12, 14
+221:
+	li %r4, 28
+	mulld %r4, %r4, %r31
+	add %r4, %r3, %r4
+	li %r9, 0
+	add %r9, %r9, %r9
+	lbz %r5, 901(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 897(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 893(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 889(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 885(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 881(%r4)
+	add %r9, %r9, %r5
+	lbz %r10, 905(%r4)
+	addi %r10, %r10, -1
+	rldicl %r10, %r10, 6, 58
+	xor %r9, %r9, %r10
+	addi %r9, %r9, 1
+	bcl 20, 31, 2f
+2:
+	mflr %r8
+	addis %r8, %r8, ({VG_P384_HCOMB}
+	addi %r8, %r8, ({VG_P384_HCOMB}
+	li %r4, 6144
+	mulld %r4, %r4, %r12
+	add %r8, %r8, %r4
+	vxor %v0, %v0, %v0
+	vxor %v1, %v1, %v1
+	vxor %v2, %v2, %v2
+	vxor %v3, %v3, %v3
+	vxor %v4, %v4, %v4
+	vxor %v5, %v5, %v5
+	li %r7, 1
+222:
+	xor %r10, %r9, %r7
+	addi %r10, %r10, -1
+	rldicl %r10, %r10, 1, 63
+	li %r5, 0
+	subf %r10, %r10, %r5
+	mtvsrd 51, %r10
+	vspltw %v19, %v19, 0
+	lxvd2x 50, %r8, %r5
+	addi %r8, %r8, 16
+	vsel %v0, %v0, %v18, %v19
+	lxvd2x 50, %r8, %r5
+	addi %r8, %r8, 16
+	vsel %v1, %v1, %v18, %v19
+	lxvd2x 50, %r8, %r5
+	addi %r8, %r8, 16
+	vsel %v2, %v2, %v18, %v19
+	lxvd2x 50, %r8, %r5
+	addi %r8, %r8, 16
+	vsel %v3, %v3, %v18, %v19
+	lxvd2x 50, %r8, %r5
+	addi %r8, %r8, 16
+	vsel %v4, %v4, %v18, %v19
+	lxvd2x 50, %r8, %r5
+	addi %r8, %r8, 16
+	vsel %v5, %v5, %v18, %v19
+	addi %r7, %r7, 1
+	addi %r6, %r7, -65
+	cmpldi %cr0, %r6, 0
+	bne %cr0, 222b
+	li %r4, 3120
+	stxvd2x 32, %r3, %r4
+	li %r4, 3136
+	stxvd2x 33, %r3, %r4
+	li %r4, 3152
+	stxvd2x 34, %r3, %r4
+	li %r4, 3168
+	stxvd2x 35, %r3, %r4
+	li %r4, 3184
+	stxvd2x 36, %r3, %r4
+	li %r4, 3200
+	stxvd2x 37, %r3, %r4
+	lis %r11, 0
+	ori %r11, %r11, 1
+	stw %r11, 3216(%r3)
+	lis %r11, -1
+	ori %r11, %r11, 65535
+	stw %r11, 3220(%r3)
+	lis %r11, -1
+	ori %r11, %r11, 65535
+	stw %r11, 3224(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3228(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 1
+	stw %r11, 3232(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3236(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3240(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3244(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3248(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3252(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3256(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3260(%r3)
+	li %r7, 0
+	xor %r10, %r9, %r7
+	addi %r10, %r10, -1
+	rldicl %r10, %r10, 1, 63
+	li %r5, 0
+	subf %r10, %r10, %r5
+	ld %r4, 3168(%r3)
+	ld %r5, 3216(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3168(%r3)
+	ld %r4, 3176(%r3)
+	ld %r5, 3224(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3176(%r3)
+	ld %r4, 3184(%r3)
+	ld %r5, 3232(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3184(%r3)
+	ld %r4, 3192(%r3)
+	ld %r5, 3240(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3192(%r3)
+	ld %r4, 3200(%r3)
+	ld %r5, 3248(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3200(%r3)
+	ld %r4, 3208(%r3)
+	ld %r5, 3256(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3208(%r3)
+	ld %r4, 3216(%r3)
+	ld %r5, 208(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3216(%r3)
+	ld %r4, 3224(%r3)
+	ld %r5, 216(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3224(%r3)
+	ld %r4, 3232(%r3)
+	ld %r5, 224(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3232(%r3)
+	ld %r4, 3240(%r3)
+	ld %r5, 232(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3240(%r3)
+	ld %r4, 3248(%r3)
+	ld %r5, 240(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3248(%r3)
+	ld %r4, 3256(%r3)
+	ld %r5, 248(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3256(%r3)
+	li %r4, 1456
+	li %r5, 208
+	li %r6, 3168
+	bl {vg_p384_sub_mod_p}
+	li %r4, 28
+	mulld %r4, %r4, %r31
+	add %r4, %r3, %r4
+	lbz %r4, 905(%r4)
+	addi %r10, %r4, -1
+	ld %r4, 3168(%r3)
+	ld %r5, 1456(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3168(%r3)
+	ld %r4, 3176(%r3)
+	ld %r5, 1464(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3176(%r3)
+	ld %r4, 3184(%r3)
+	ld %r5, 1472(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3184(%r3)
+	ld %r4, 3192(%r3)
+	ld %r5, 1480(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3192(%r3)
+	ld %r4, 3200(%r3)
+	ld %r5, 1488(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3200(%r3)
+	ld %r4, 3208(%r3)
+	ld %r5, 1496(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3208(%r3)
+	addi %r6, %r31, -13
+	cmpldi %cr0, %r6, 0
+	beq %cr0, 223f
+	bl {vg_p384_point_jmadd}
+	b 224f
+223:
+	bl {vg_p384_point_jmadd_o}
+224:
+	addi %r31, %r31, 1
+	addi %r6, %r31, -14
+	cmpldi %cr0, %r6, 0
+	bne %cr0, 219b
+	bl {vg_p384_point_jdbl}
+	li %r31, 0
+225:
+	addi %r6, %r31, -13
+	cmpldi %cr0, %r6, 0
+	beq %cr0, 226f
+	addi %r12, %r31, 0
+	b 227f
+226:
+	li %r12, 13
+227:
+	li %r4, 28
+	mulld %r4, %r4, %r31
+	add %r4, %r3, %r4
+	li %r9, 0
+	add %r9, %r9, %r9
+	lbz %r5, 900(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 896(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 892(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 888(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 884(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 880(%r4)
+	add %r9, %r9, %r5
+	lbz %r10, 904(%r4)
+	addi %r10, %r10, -1
+	rldicl %r10, %r10, 6, 58
+	xor %r9, %r9, %r10
+	addi %r9, %r9, 1
+	bcl 20, 31, 2f
+2:
+	mflr %r8
+	addis %r8, %r8, ({VG_P384_HCOMB}
+	addi %r8, %r8, ({VG_P384_HCOMB}
+	li %r4, 6144
+	mulld %r4, %r4, %r12
+	add %r8, %r8, %r4
+	vxor %v0, %v0, %v0
+	vxor %v1, %v1, %v1
+	vxor %v2, %v2, %v2
+	vxor %v3, %v3, %v3
+	vxor %v4, %v4, %v4
+	vxor %v5, %v5, %v5
+	li %r7, 1
+228:
+	xor %r10, %r9, %r7
+	addi %r10, %r10, -1
+	rldicl %r10, %r10, 1, 63
+	li %r5, 0
+	subf %r10, %r10, %r5
+	mtvsrd 51, %r10
+	vspltw %v19, %v19, 0
+	lxvd2x 50, %r8, %r5
+	addi %r8, %r8, 16
+	vsel %v0, %v0, %v18, %v19
+	lxvd2x 50, %r8, %r5
+	addi %r8, %r8, 16
+	vsel %v1, %v1, %v18, %v19
+	lxvd2x 50, %r8, %r5
+	addi %r8, %r8, 16
+	vsel %v2, %v2, %v18, %v19
+	lxvd2x 50, %r8, %r5
+	addi %r8, %r8, 16
+	vsel %v3, %v3, %v18, %v19
+	lxvd2x 50, %r8, %r5
+	addi %r8, %r8, 16
+	vsel %v4, %v4, %v18, %v19
+	lxvd2x 50, %r8, %r5
+	addi %r8, %r8, 16
+	vsel %v5, %v5, %v18, %v19
+	addi %r7, %r7, 1
+	addi %r6, %r7, -65
+	cmpldi %cr0, %r6, 0
+	bne %cr0, 228b
+	li %r4, 3120
+	stxvd2x 32, %r3, %r4
+	li %r4, 3136
+	stxvd2x 33, %r3, %r4
+	li %r4, 3152
+	stxvd2x 34, %r3, %r4
+	li %r4, 3168
+	stxvd2x 35, %r3, %r4
+	li %r4, 3184
+	stxvd2x 36, %r3, %r4
+	li %r4, 3200
+	stxvd2x 37, %r3, %r4
+	lis %r11, 0
+	ori %r11, %r11, 1
+	stw %r11, 3216(%r3)
+	lis %r11, -1
+	ori %r11, %r11, 65535
+	stw %r11, 3220(%r3)
+	lis %r11, -1
+	ori %r11, %r11, 65535
+	stw %r11, 3224(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3228(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 1
+	stw %r11, 3232(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3236(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3240(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3244(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3248(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3252(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3256(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 3260(%r3)
+	li %r7, 0
+	xor %r10, %r9, %r7
+	addi %r10, %r10, -1
+	rldicl %r10, %r10, 1, 63
+	li %r5, 0
+	subf %r10, %r10, %r5
+	ld %r4, 3168(%r3)
+	ld %r5, 3216(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3168(%r3)
+	ld %r4, 3176(%r3)
+	ld %r5, 3224(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3176(%r3)
+	ld %r4, 3184(%r3)
+	ld %r5, 3232(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3184(%r3)
+	ld %r4, 3192(%r3)
+	ld %r5, 3240(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3192(%r3)
+	ld %r4, 3200(%r3)
+	ld %r5, 3248(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3200(%r3)
+	ld %r4, 3208(%r3)
+	ld %r5, 3256(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3208(%r3)
+	ld %r4, 3216(%r3)
+	ld %r5, 208(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3216(%r3)
+	ld %r4, 3224(%r3)
+	ld %r5, 216(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3224(%r3)
+	ld %r4, 3232(%r3)
+	ld %r5, 224(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3232(%r3)
+	ld %r4, 3240(%r3)
+	ld %r5, 232(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3240(%r3)
+	ld %r4, 3248(%r3)
+	ld %r5, 240(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3248(%r3)
+	ld %r4, 3256(%r3)
+	ld %r5, 248(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3256(%r3)
+	li %r4, 1456
+	li %r5, 208
+	li %r6, 3168
+	bl {vg_p384_sub_mod_p}
+	li %r4, 28
+	mulld %r4, %r4, %r31
+	add %r4, %r3, %r4
+	lbz %r4, 904(%r4)
+	addi %r10, %r4, -1
+	ld %r4, 3168(%r3)
+	ld %r5, 1456(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3168(%r3)
+	ld %r4, 3176(%r3)
+	ld %r5, 1464(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3176(%r3)
+	ld %r4, 3184(%r3)
+	ld %r5, 1472(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3184(%r3)
+	ld %r4, 3192(%r3)
+	ld %r5, 1480(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3192(%r3)
+	ld %r4, 3200(%r3)
+	ld %r5, 1488(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3200(%r3)
+	ld %r4, 3208(%r3)
+	ld %r5, 1496(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 3208(%r3)
+	addi %r6, %r31, -13
+	cmpldi %cr0, %r6, 0
+	beq %cr0, 229f
+	bl {vg_p384_point_jmadd}
+	b 230f
+229:
+	bl {vg_p384_point_jmadd_o}
+230:
+	addi %r31, %r31, 1
+	addi %r6, %r31, -14
+	cmpldi %cr0, %r6, 0
+	bne %cr0, 225b
 	bl {vg_p384_point_jtoh}
 	bl {vg_p384_point_jtoh_o}
 	ld %r4, 2832(%r3)
