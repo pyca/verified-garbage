@@ -63,11 +63,10 @@ namespace TCombGroup
 variable (g : TCombGroup)
 
 /-- `x21` = the address of the group's row `x19` (the table's row `row + x19`), from the static
-`tsym`'s, through `x17` (and `x16`, for a row past the first). -/
+`tsym`'s, through `x17`: row `x19`'s address, then `row` rows further for a group past the first. -/
 def selSetupG : List Instr :=
-  if g.row = 0 then g.K.selSetupW
-  else [.adrSym .x21 g.K.tsym, .movz .x .x17 (BitVec.ofNat 16 g.K.tblBytes) 0, .addImm .x .x16 .x19 g.row,
-    .mul .x .x17 .x16 .x17, .add .x .x21 .x21 .x17]
+  g.K.selSetupW ++ if g.row = 0 then [] else
+    [.movz .x .x17 (BitVec.ofNat 16 (g.row * g.K.tblBytes)) 0, .add .x .x21 .x21 .x17]
 
 /-- Comb `x19`'s digit in round `i` (in `x2`), its row's address in `x21` and the broadcasts of
 its magnitude, for the woven selection. -/
