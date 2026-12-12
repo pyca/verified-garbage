@@ -903,7 +903,7 @@ section
 variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb bAt : Nat} {A : Pt}
 
 /-- Comb `c` of round `i`: its entry, then the branch, then the counter. -/
-theorem stepBI_ok (h : HConfigI K C P tbl st hb bAt) (hA : AccOk K bAt A) (hC : Law C) (hS : HSafe C K.J K.w st)
+theorem stepBI_ok (h : HConfigI K C P tbl st hb bAt) (hw : 16 * K.L.M.n * K.H * 4194304 % 4294967296 = 0) (hA : AccOk K bAt A) (hC : Law C) (hS : HSafe C K.J K.w st)
     {s₀ s : State} {base T : Addr} {B i c : Nat}
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩)
     (hi : i < st) (hc : c < K.J) (I : BInvI K C P tbl base T B hb st bAt A s₀ i c s) :
@@ -917,7 +917,7 @@ theorem stepBI_ok (h : HConfigI K C P tbl st hb bAt) (hA : AccOk K bAt A) (hC : 
   have hs10 := h.st10
   obtain hc8 : c < 256 := by omega_using [hc, hJ8]
   obtain hi10 : i < 1024 := by omega_using [hi, hs10]
-  refine WP.seq (WP.mono_syms (hentryF_ok K h hC Ib.inp hi hc Ib.r11 hd)
+  refine WP.seq (WP.mono_syms (hentryF_ok K h hC Ib.inp hi hc Ib.r11 hd hw)
     fun v ⟨kv, ov, rv, lv, pv, zv⟩ syv => ?_)
   obtain gv : v.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [kv.gpr .r11 (by decide), Ib.r11]
   obtain iv := keepA h hA Ib.inp hd kv (by decide) (unch_lwA_of ov) syv
@@ -990,7 +990,7 @@ theorem stepBI_ok (h : HConfigI K C P tbl st hb bAt) (hA : AccOk K bAt A) (hC : 
   · intro _; exact (qw.1.congr qa).congr (by rw [kt.mem])
 
 /-- A round's combs from the first up. -/
-theorem stepLoopBI_ok (h : HConfigI K C P tbl st hb bAt) (hA : AccOk K bAt A) (hC : Law C)
+theorem stepLoopBI_ok (h : HConfigI K C P tbl st hb bAt) (hw : 16 * K.L.M.n * K.H * 4194304 % 4294967296 = 0) (hA : AccOk K bAt A) (hC : Law C)
     (hS : HSafe C K.J K.w st) {s₀ s : State} {base T : Addr} {B i : Nat}
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩)
     (hi : i < st) (I : BInvI K C P tbl base T B hb st bAt A s₀ i 0 s) :
@@ -999,7 +999,7 @@ theorem stepLoopBI_ok (h : HConfigI K C P tbl st hb bAt) (hA : AccOk K bAt A) (h
   refine countLoop_ok (Inv := fun j t => BInvI K C P tbl base T B hb st bAt A s₀ i (K.J - j) t)
     (n := K.J) (fun j t h1 h2 L => ?_) (fun t L => by rw [Nat.sub_zero] at L; exact L) (by omega_using [hJ2])
     (by rw [Nat.sub_self]; exact I)
-  refine WP.mono (stepBI_ok h hA hC hS (c := K.J - j) hd hi (by omega_using [h1, h2]) L)
+  refine WP.mono (stepBI_ok h hw hA hC hS (c := K.J - j) hd hi (by omega_using [h1, h2]) L)
     fun t' ⟨I', z'⟩ => ⟨?_, ?_⟩
   · rw [show K.J - (j - 1) = K.J - j + 1 by omega_using [h1, h2]]; exact I'
   · rw [z']; exact decide_eq_decide.mpr ⟨fun e => by omega_using [e, h1, h2], fun e => by omega_using [e, h1, h2]⟩
@@ -1014,7 +1014,7 @@ def BRoundsI (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat × 
 
 /-- Round `k - 1`: the doublings (below round `st - 1`), its combs, and the
 counter. -/
-theorem roundBI_ok (h : HConfigI K C P tbl st hb bAt) (hA : AccOk K bAt A) (hC : Law C)
+theorem roundBI_ok (h : HConfigI K C P tbl st hb bAt) (hw : 16 * K.L.M.n * K.H * 4194304 % 4294967296 = 0) (hA : AccOk K bAt A) (hC : Law C)
     (hS : HSafe C K.J K.w st) {s₀ : State} {base T : Addr} {B k : Nat}
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩) (h1 : 1 ≤ k) (h2 : k ≤ st)
     {s : State} (I : BRoundsI K C P tbl base T B hb st bAt A s₀ k s) :
@@ -1061,7 +1061,7 @@ theorem roundBI_ok (h : HConfigI K C P tbl st hb bAt) (hA : AccOk K bAt A) (hC :
             ← hC.add_zmul hP]
           exact rv
   refine WP.seq (WP.mono_syms hI0 fun v Iv syv => ?_)
-  refine WP.seq (WP.mono_syms (stepLoopBI_ok h hA hC hS hd (by omega_using [h1, h2]) (Iv syv))
+  refine WP.seq (WP.mono_syms (stepLoopBI_ok h hw hA hC hS hd (by omega_using [h1, h2]) (Iv syv))
     fun w Iw _ => ?_)
   obtain ⟨Iwb, Iwp, Iwr, Iwq⟩ := Iw
   refine WP.mono_syms (endA_ok (i := k - 1) (by have := h.st10; omega_using [h1, h2, this]) h.encJ Iwb.r11)
@@ -1090,7 +1090,7 @@ end
 the `w st J` bits of `B` at `hb`, reduced, with only the registers of
 `powClob`, `bAt`, the ladder's writes and `A` changed. -/
 theorem combBI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb bAt : Nat}
-    {A : Pt} (h : HConfigI K C P tbl st hb bAt) (hA : AccOk K bAt A) (hC : Law C) (hS : HSafe C K.J K.w st)
+    {A : Pt} (h : HConfigI K C P tbl st hb bAt) (hw : 16 * K.L.M.n * K.H * 4194304 % 4294967296 = 0) (hA : AccOk K bAt A) (hC : Law C) (hS : HSafe C K.J K.w st)
     (encTop : encodable (BitVec.ofNat 32 (4194304 * st)) = true) {s : State} {base T : Addr} {B : Nat}
     (hs : Scr s base 4096) (hf : Far s base 8192) (hM : ModOkW K.L.M 4096 C.p s.mem base)
     (ht : TableMem s T (tableWords K C tbl)) (sym : State.addr (s.syms K.tsym) = T)
@@ -1168,7 +1168,7 @@ theorem combBI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Na
   obtain I₀ : BRoundsI K C P tbl base T B hb st bAt A u' st u' :=
     ⟨⟨iu, gu', Rest.refl _ _, Unch.refl _ _ _⟩, fun g => absurd g (Nat.lt_irrefl _)⟩
   refine WP.seq (WP.mono_syms (countLoop_ok (Inv := BRoundsI K C P tbl base T B hb st bAt A u')
-    (fun k t h1 h2 I => roundBI_ok h hA hC hS hd h1 h2 I) (fun t I => I) h.st1 I₀) fun t ⟨Ib, Ia⟩ syt => ?_)
+    (fun k t h1 h2 I => roundBI_ok h hw hA hC hS hd h1 h2 I) (fun t I => I) h.st1 I₀) fun t ⟨Ib, Ia⟩ syt => ?_)
   obtain ⟨ja, jr, -⟩ := Ia h.st1
   obtain hP := h.hamb.onP
   have hJ2 := h.J2
