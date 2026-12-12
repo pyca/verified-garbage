@@ -119,7 +119,14 @@ vg_ed448_public_key_umaal:
 	add r1, sp, #24
 	ldr r2, [sp, #256]
 	add r2, r2, #0
-	bl {vg_ed448_scalar_base_umaal}
+	movw r3, #:lower16:({vg_gf448_r16_mul_umaal}
+	movt r3, #:upper16:({vg_gf448_r16_mul_umaal}
+2:
+	add r3, pc
+3:
+	add r12, sp, #8
+	str r3, [r12, #0]
+	bl {vg_ed448_scalar_base}
 	add r12, sp, #0
 	movw r0, #0
 	str r0, [r12, #24]
@@ -595,7 +602,14 @@ vg_ed448_sign_cached_umaal:
 	add r1, r1, #57
 	ldr r2, [sp, #292]
 	add r2, r2, #0
-	bl {vg_ed448_scalar_base_umaal}
+	movw r3, #:lower16:({vg_gf448_r16_mul_umaal}
+	movt r3, #:upper16:({vg_gf448_r16_mul_umaal}
+2:
+	add r3, pc
+3:
+	add r12, sp, #8
+	str r3, [r12, #0]
+	bl {vg_ed448_scalar_base}
 	ldr r0, [sp, #292]
 	add r0, r0, #0
 	movw r1, #0
@@ -1326,6 +1340,13 @@ vg_ed448_public_key:
 	add r1, sp, #24
 	ldr r2, [sp, #256]
 	add r2, r2, #0
+	movw r3, #:lower16:({vg_gf448_r16_mul}
+	movt r3, #:upper16:({vg_gf448_r16_mul}
+2:
+	add r3, pc
+3:
+	add r12, sp, #8
+	str r3, [r12, #0]
 	bl {vg_ed448_scalar_base}
 	add r12, sp, #0
 	movw r0, #0
@@ -1802,6 +1823,13 @@ vg_ed448_sign_cached:
 	add r1, r1, #57
 	ldr r2, [sp, #292]
 	add r2, r2, #0
+	movw r3, #:lower16:({vg_gf448_r16_mul}
+	movt r3, #:upper16:({vg_gf448_r16_mul}
+2:
+	add r3, pc
+3:
+	add r12, sp, #8
+	str r3, [r12, #0]
 	bl {vg_ed448_scalar_base}
 	ldr r0, [sp, #292]
 	add r0, r0, #0

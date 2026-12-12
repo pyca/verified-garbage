@@ -10,6 +10,8 @@ import VerifiedGarbage.Proof.Sha3.Arm.Stream.Pad
 import VerifiedGarbage.Proof.Ed25519.Arm.Whole.EntryCT
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 public import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Sig
+public import VerifiedGarbage.TCB.Registration
 
 /-!
 # Ed448 public-key derivation on ARMv7: constant time, and `Verified`
@@ -28,10 +30,13 @@ specification (`BaseCombOk`) as a hypothesis.
 namespace VG.Proof.Ed448.Arm.PublicKey
 
 open VG VG.Arm VG.Impl.Ed448.Arm.PublicKey VG.Impl.Ed25519.Arm.Whole
-open VG.Proof.Ed25519.Arm (Whole.rel_wp Whole.setup_ct Whole.callEx Whole.CallReady
+open VG.Proof.Ed25519.Arm (Whole.rel_wp Whole.setup_ct Whole.callEx Whole.CallReady Whole.keepSym
+  Whole.quiet_block_ct Whole.frame_store_ct
   Whole.block_cons_ct Whole.block_nil_ct Whole.zeroWords_ct Whole.wrap_ct Whole.base
   Whole.bodyRd Whole.bodyWr Whole.valid)
 open VG.Proof.Ed448 (BaseCombOk)
+open VG.Proof.Ed448.Arm (baseSlotLocal baseSlotR baseSlot_ok scalarBaseS_ok scalarBaseS_ct scalarBaseS_noFrames)
+open VG.Proof.Arm (Contract.slot_pub)
 
 variable {fv : Bool}
 
@@ -126,13 +131,12 @@ def sqz_ready (hL : L.Ok) (he : t.sp = L.E) (hs : Slots L sqzValues sqzStack t) 
     BitVec.add_zero] at h0 h1 h2 h3 a0 a1
   exact ⟨[kArgs L 8], sqzWr L, sqz_pre hL he h0 h1 h2 h3 a0 a1, sqz_covers L, sqz_writes L⟩
 
-def base_ready (hL : L.Ok) (hs : Slots L baseValues [] t) :
-    Whole.CallReady scalarBaseLocal L.E L.inputs L.outputs t := by
+theorem base_args (hs : Slots L baseValues [] t) : BaseArgs L t := by
   have h0 := hs.1 (.r0, .caller 0 0) (by simp [baseValues])
   have h1 := hs.1 (.r1, .frame HASH) (by simp [baseValues])
   have h2 := hs.1 (.r2, .caller 2 0) (by simp [baseValues])
   simp only [argValue, Lay.value, BitVec.add_zero] at h0 h1 h2
-  exact ⟨[⟨hq L, 57⟩], L.outputs, base_pre hL ⟨h0, h1, h2⟩, base_covers L, base_writes L⟩
+  exact ⟨h0, h1, h2⟩
 
 end
 
@@ -166,14 +170,75 @@ theorem sqz_ct (hL : L.Ok) : RelCT isa (Two L g₁ g₂ m₁ m₂ (Slots L sqzVa
       ht 0 (by decide), ht 1 (by decide)⟩
   · simp [sqzValues, linkRegs]
 
-theorem base_ct (hl : BaseCombOk) (hL : L.Ok) : RelCT isa (Two L g₁ g₂ m₁ m₂ (Slots L baseValues []))
-    (.call ("vg_ed448_scalar_base" ++ Impl.X448.Arm.suffix fv) (Impl.Ed448.Arm.scalarBase fv))
-    (Two L g₁ g₂ m₁ m₂ fun _ => True) := by
-  apply call_ct (scalarBase_ok hl) scalarBase_ct base_noFrames (fun _ _ h => base_ready hL h)
-  · intro a b ar aw br bw hsp hg ht
-    exact ⟨hg (.r0, .caller 0 0) (by simp [baseValues]), hg (.r1, .frame HASH) (by simp [baseValues]),
-      hg (.r2, .caller 2 0) (by simp [baseValues]), hsp⟩
-  · simp [baseValues, linkRegs]
+/-- The multiplication's address in its slot of the frame, and the address `T`. -/
+def SlotHeld (L : Lay) (fv : Bool) (T : BitVec 32) (t : State) : Prop :=
+  t.mem.readW (State.addr L.E + BitVec.ofNat 64 Impl.Ed448.Arm.BASESLOT) 32 = t.syms (Impl.X448.Arm.mulName fv) ∧
+    t.syms (Impl.X448.Arm.mulName fv) = T
+
+theorem baseSlot_step (hL : L.Ok) {g : Reg → BitVec 32} {m : Mem} {T : BitVec 32} {t : State}
+    (h : (Ctx L g m t ∧ Slots L baseValues [] t) ∧ t.syms (Impl.X448.Arm.mulName fv) = T) :
+    WP isa (.block (Impl.Ed448.Arm.baseSlot fv)) t fun u =>
+      Ctx L g m u ∧ Slots L baseValues [] u ∧ SlotHeld L fv T u :=
+  WP.mono_syms (baseSlot_ok h.1.1 hL.top) fun u ⟨hu, _, hm, hg⟩ hyu => by
+    refine ⟨hu, ⟨fun p hp => ?_, fun j hj => absurd hj (Nat.not_lt_zero _)⟩, hm, by rw [hyu]; exact h.2⟩
+    have hr : p.1 ≠ .r3 ∧ p.1 ≠ .r12 := by
+      simp only [baseValues, List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl | rfl <;> decide
+    rw [hg p.1 hr.1 hr.2]
+    exact h.1.2.1 p hp
+
+/-- The call of `vg_ed448_scalar_base`, the multiplication's address `T`
+stored in the frame first. -/
+theorem baseS_ct (hl : BaseCombOk) (hL : L.Ok) (T : BitVec 32) :
+    RelCT isa (fun a b => Two L g₁ g₂ m₁ m₂ (Slots L baseValues []) a b ∧
+        a.syms (Impl.X448.Arm.mulName fv) = T ∧ b.syms (Impl.X448.Arm.mulName fv) = T)
+      (.seq (.block (Impl.Ed448.Arm.baseSlot fv)) (.call "vg_ed448_scalar_base" (Impl.Ed448.Arm.scalarBaseSlot fv)))
+      (Two L g₁ g₂ m₁ m₂ fun _ => True) := by
+  have hb : RelCT isa (fun a b => a.sp = b.sp) (.block (Impl.Ed448.Arm.baseSlot fv)) (fun a b => a.sp = b.sp) :=
+    VG.Proof.Ed25519.Arm.Whole.block_append_ct (xs := [.adrSym .r3 (Impl.X448.Arm.mulName fv)])
+      (Whole.quiet_block_ct _ (fun i hi s => by rw [List.mem_singleton.mp hi]; rfl))
+      (Whole.frame_store_ct Impl.Ed448.Arm.BASESLOT 0 .r3)
+  have hm : RelCT isa (fun a b => ((Ctx L g₁ m₁ a ∧ Slots L baseValues [] a) ∧ a.syms (Impl.X448.Arm.mulName fv) = T) ∧
+        ((Ctx L g₂ m₂ b ∧ Slots L baseValues [] b) ∧ b.syms (Impl.X448.Arm.mulName fv) = T))
+      (.block (Impl.Ed448.Arm.baseSlot fv))
+      (fun a b => (Ctx L g₁ m₁ a ∧ Slots L baseValues [] a ∧ SlotHeld L fv T a) ∧
+        (Ctx L g₂ m₂ b ∧ Slots L baseValues [] b ∧ SlotHeld L fv T b)) :=
+    Whole.rel_wp (hb.mono (fun _ _ h => h.1.1.1.sp.trans h.2.1.1.sp.symm) (fun _ _ _ => trivial))
+      (fun _ h => baseSlot_step hL h) (fun _ h => baseSlot_step hL h)
+  have get : ∀ {g : Reg → BitVec 32} {m : Mem} {a : State}, Ctx L g m a ∧ Slots L baseValues [] a ∧ SlotHeld L fv T a →
+      Whole.CallReady (baseSlotLocal fv) L.E L.inputs L.outputs a := fun ⟨ca, sa, sla⟩ =>
+    ⟨_, _, baseS_pre hL ca (base_args sa) sla.1, baseS_covers L, base_writes L⟩
+  have hc : RelCT isa (fun a b => (Ctx L g₁ m₁ a ∧ Slots L baseValues [] a ∧ SlotHeld L fv T a) ∧
+        (Ctx L g₂ m₂ b ∧ Slots L baseValues [] b ∧ SlotHeld L fv T b))
+      (.call "vg_ed448_scalar_base" (Impl.Ed448.Arm.scalarBaseSlot fv)) (Two L g₁ g₂ m₁ m₂ fun _ => True) := by
+    refine Whole.rel_wp ?_ (fun t h => WP.mono ((get h).wp h.1 (scalarBaseS_ok hl) scalarBaseS_noFrames)
+      fun _ hu => ⟨hu, trivial⟩) (fun t h => WP.mono ((get h).wp h.1 (scalarBaseS_ok hl) scalarBaseS_noFrames)
+      fun _ hu => ⟨hu, trivial⟩)
+    refine Whole.callEx (scalarBaseS_ok hl) (scalarBaseS_ct hl) fun a b h => ?_
+    obtain ⟨⟨ca, sa, sla⟩, ⟨cb, sb, slb⟩⟩ := h
+    have ea := base_args sa
+    have eb := base_args sb
+    obtain ⟨cva, wa⟩ := Whole.CallReady.covers_state ca
+      (⟨[⟨hq L, 57⟩] ++ [baseSlotR L.E], L.outputs, baseS_pre hL ca ea sla.1, baseS_covers L, base_writes L⟩ :
+        Whole.CallReady (baseSlotLocal fv) L.E L.inputs L.outputs a)
+    obtain ⟨cvb, wb⟩ := Whole.CallReady.covers_state cb
+      (⟨[⟨hq L, 57⟩] ++ [baseSlotR L.E], L.outputs, baseS_pre hL cb eb slb.1, baseS_covers L, base_writes L⟩ :
+        Whole.CallReady (baseSlotLocal fv) L.E L.inputs L.outputs b)
+    refine ⟨_, _, _, _, baseS_pre hL ca ea sla.1, baseS_pre hL cb eb slb.1,
+      Contract.slot_pub (k := VG.Proof.Ed448.Arm.scalarBaseLocal) (rd := [⟨hq L, 57⟩]) (wr := L.outputs)
+        (rd' := [⟨hq L, 57⟩]) (wr' := L.outputs) (r := baseSlotR L.E) (r' := baseSlotR L.E) ⟨?_, ?_, ?_, ?_⟩ ?_,
+      cva, wa, cvb, wb⟩
+    · show a.callEntry.gpr .r0 = b.callEntry.gpr .r0
+      rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), ea.1, eb.1]
+    · show a.callEntry.gpr .r1 = b.callEntry.gpr .r1
+      rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), ea.2.1, eb.2.1]
+    · show a.callEntry.gpr .r2 = b.callEntry.gpr .r2
+      rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), ea.2.2, eb.2.2]
+    · show a.callEntry.sp = b.callEntry.sp
+      rw [State.callEntry_sp, State.callEntry_sp, ca.sp, cb.sp]
+    · show a.callEntry.syms _ = b.callEntry.syms _
+      rw [VG.Proof.Arm.call_syms (call_callEntry a), VG.Proof.Arm.call_syms (call_callEntry b), sla.2, slb.2]
+  exact RelCT.seq (hm.mono (fun _ _ h => ⟨⟨h.1.1, h.2.1⟩, ⟨h.1.2, h.2.2⟩⟩) (fun _ _ h => h)) hc
 
 /-! ## The blocks -/
 
@@ -245,8 +310,10 @@ theorem wipe_ct (hL : L.Ok) : RelCT isa (Two L g₁ g₂ m₁ m₂ fun _ => True
 
 /-! ## The whole function -/
 
-theorem body_ct (hl : BaseCombOk) (hL : L.Ok) (ha : Arguments L m₁) (hb : Arguments L m₂) :
-    RelCT isa (Two L g₁ g₂ m₁ m₂ fun _ => True) (body fv) (Two L g₁ g₂ m₁ m₂ fun _ => True) := by
+theorem body_ct (hl : BaseCombOk) (hL : L.Ok) (ha : Arguments L m₁) (hb : Arguments L m₂) (T : BitVec 32) :
+    RelCT isa (fun a b => Two L g₁ g₂ m₁ m₂ (fun _ => True) a b ∧
+      a.syms (Impl.X448.Arm.mulName fv) = T ∧ b.syms (Impl.X448.Arm.mulName fv) = T)
+      (body fv) (Two L g₁ g₂ m₁ m₂ fun _ => True) := by
   have z := setup_ct (g₁ := g₁) (g₂ := g₂) hL ha hb zeroValues []
     (by decide) (by simp [zeroValues, Whole.valid]) (by simp [zeroValues])
     (by simp [zeroValues, preserved]) (by decide) (by simp) (by simp)
@@ -265,29 +332,40 @@ theorem body_ct (hl : BaseCombOk) (hL : L.Ok) (ha : Arguments L m₁) (hb : Argu
   have b := setup_ct (g₁ := g₁) (g₂ := g₂) hL ha hb baseValues []
     (by decide) (by simp [baseValues, Whole.valid, HASH]) (by simp [baseValues])
     (by simp [baseValues, preserved]) (by decide) (by simp) (by simp)
-  exact ((z.seq (zero_ct hL)).seq ((a.seq (abs_ct hL)).seq ((p.seq (pad_ct hL)).seq (q.seq (sqz_ct hL))))).seq
-    ((prune_ct hL).seq ((b.seq (base_ct hl hL)).seq (wipe_ct hL)))
+  let n := Impl.X448.Arm.mulName fv
+  exact (Whole.keepSym n T ((z.seq (zero_ct hL)).seq ((a.seq (abs_ct hL)).seq ((p.seq (pad_ct hL)).seq
+    (q.seq (sqz_ct hL)))))).seq ((Whole.keepSym n T (prune_ct hL)).seq
+    (((Whole.keepSym n T b).seq (baseS_ct hl hL T)).seq (wipe_ct hL)))
+
+/-- `pkLocal`'s public relation, and the same field multiplication's
+address, which `vg_ed448_scalar_base` calls by it. -/
+def pkPub (fv : Bool) (s t : State) : Prop :=
+  pkLocal.pub s t ∧ s.syms (Impl.X448.Arm.mulName fv) = t.syms (Impl.X448.Arm.mulName fv)
+
+/-- `pkLocal`, for runs with the same multiplication's address. -/
+def pkLocalF (fv : Bool) : Contract isa := { pkLocal with pub := pkPub fv }
 
 theorem lay_eq {s t : State} (hp : pkLocal.pub s t) : lay s = lay t := by
   obtain ⟨sp, h0, h1, h2⟩ := hp
   simp only [lay, Whole.base, sp, h0, h1, h2]
 
-theorem publicKey_ct (hl : BaseCombOk) : ConstantTime isa pkLocal.pre pkLocal.pub (code fv) := by
-  refine Whole.wrap_ct (by decide : 3 ≤ 6) (fun _ _ hp => hp.1)
+theorem publicKey_ct (hl : BaseCombOk) : ConstantTime isa pkLocal.pre (pkPub fv) (code fv) := by
+  refine Whole.wrap_ct (by decide : 3 ≤ 6) (fun _ _ hp => hp.1.1)
     (fun _ hs => entry_below hs) ?_ (by intro s hs j hj h4; omega) ?_ ?_
   · intro s _
     simp only [Nat.reduceSub, Nat.mul_zero, Nat.add_zero]
     exact Nat.le_of_lt s.sp.isLt
   · intro s hs p hp
     exact WP.mono (body_ok hl (entry_ctx hs hp) (lay_ok hs) (entry_args (entry_below hs) hp)) fun _ _ => trivial
-  · intro s t hs ht hp
+  · intro s t hs ht ⟨hp, hy⟩
     rintro a b ta tb a' b' ⟨p, q, hpa, hqb, rfl, rfl⟩ ea eb
     have he := lay_eq hp
     have hq : Ctx (lay s) t.gpr q.mem (q.withRegions (Whole.bodyRd t) (Whole.bodyWr t)) :=
       he ▸ entry_ctx ht hqb
     have hqa : Arguments (lay s) q.mem := he ▸ entry_args (entry_below ht) hqb
-    exact ⟨(body_ct hl (lay_ok hs) (entry_args (entry_below hs) hpa) hqa _ _ _ _ _ _
-      ⟨⟨entry_ctx hs hpa, trivial⟩, ⟨hq, trivial⟩⟩ ea eb).1, trivial⟩
+    exact ⟨(body_ct hl (lay_ok hs) (entry_args (entry_below hs) hpa) hqa (s.syms (Impl.X448.Arm.mulName fv))
+      _ _ _ _ _ _ ⟨⟨⟨entry_ctx hs hpa, trivial⟩, ⟨hq, trivial⟩⟩, by show p.syms _ = _; rw [hpa.step.syms]; rfl,
+        by show q.syms _ = _; rw [hqb.step.syms, hy]; rfl⟩ ea eb).1, trivial⟩
 
 def satState : State where
   gpr r := match r with | .r0 => 0x1000 | .r1 => 0x2000 | .r2 => 0x4000 | _ => 0
@@ -305,12 +383,24 @@ theorem pk_implies : pkLocal.Implies (Spec.Ed448.publicKeyContract Arm.abi 280) 
     Spec.Ed448.scratchWords, pkLocal, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr]
     [satState] using satState
 
+theorem pk_implies_fns :
+    (pkLocalF fv).Implies (Spec.Ed448.publicKeyContract (Arm.abi.withFns [Impl.X448.Arm.mulName fv]) 280) where
+  pre := pk_implies.pre
+  post := pk_implies.post
+  pub s t hs ht h := by
+    sig_pub [Spec.Ed448.publicKeyContract, Spec.Ed448.publicKeySig, Abi.withFns,
+      Spec.Ed448.scratchWords, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] at h
+    obtain ⟨sp, sy, h0, h1, h2⟩ := h
+    exact ⟨⟨sp, h0, h1, h2⟩, sy⟩
+  sat := pk_implies.sat
+
 /-- `vg_ed448_public_key` on ARMv7, given the reference comb's agreement
-with the specification. -/
+with the specification, whose multiplication's address is public. -/
 theorem publicKey_verified (hl : BaseCombOk) :
-    Verified Arm.target (code fv) (Spec.Ed448.publicKeyContract Arm.abi 280) :=
-  Verified.of_implies
-    (Verified.of_correct (fun _ h => publicKey_ok hl h) (publicKey_ct hl) (.refl pk_implies.sat_left))
-    pk_implies
+    Verified Arm.target (code fv) (Spec.Ed448.publicKeyContract (Arm.abi.withFns [Impl.X448.Arm.mulName fv]) 280) := by
+  have hk := pk_implies_fns (fv := fv)
+  refine Verified.of_correct ?_ ?_ hk
+  · intro s h; exact publicKey_ok hl h
+  · exact publicKey_ct hl
 
 end VG.Proof.Ed448.Arm.PublicKey

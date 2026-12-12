@@ -88,10 +88,15 @@ def baseArgs : List Instr := setup [(.r0, .caller 0 0), (.r1, .frame HASH), (.r2
 /-- The frame from `HASH` on, cleared. -/
 def wipe : List Instr := zeroWords 6 56
 
+/-- The call of `vg_ed448_scalar_base`, the multiplication's address at
+`sp + BASESLOT`, in the outgoing stack arguments' bytes that no call
+uses (`Impl.Ed448.Arm.baseSlot`). -/
+def baseCall (u : Bool) : Prog isa :=
+  .seq (.block baseArgs) <| .seq (.block (Impl.Ed448.Arm.baseSlot u))
+    (.call "vg_ed448_scalar_base" (Impl.Ed448.Arm.scalarBaseSlot u))
+
 def body (u : Bool) : Prog isa :=
-  .seq hash <| .seq prune <|
-  .seq (callWith baseArgs ("vg_ed448_scalar_base" ++ Impl.X448.Arm.suffix u) (Impl.Ed448.Arm.scalarBase u))
-    (.block wipe)
+  .seq hash <| .seq prune <| .seq (baseCall u) (.block wipe)
 
 /-- `vg_ed448_public_key`. -/
 def code (u : Bool) : Prog isa := wrap 3 (body u)

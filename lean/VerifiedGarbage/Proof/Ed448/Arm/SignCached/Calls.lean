@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Ed448.Arm.ScalarLit
 import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Wipe
 public import VerifiedGarbage.Proof.Ed448.Arm.PublicKey.Base
 public import VerifiedGarbage.Proof.Framework.Arm.Contract
+public import VerifiedGarbage.Proof.Framework.Arm.ViaSlot
 import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Wrap
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Ed448.Arm.BaseEncode
@@ -61,6 +62,8 @@ open VG.Proof.Ed448.Arm.Shake (Slot valid Kit Args argVal kWr kArgs valid_const 
   frame_bytes bytes_setup)
 open VG.Proof.Ed448.Arm (scalarReduceLocal scalarReduce_ok scalarBaseLocal scalarBase_ok scalarMulAddLocal
   scalarMulAdd_ok)
+open VG.Proof.Ed448.Arm (baseSlotLocal baseSlotR baseSlot_ok scalarBaseS_ok scalarBaseS_noFrames)
+open VG.Proof.Arm (Contract.slot_pre Contract.slot_post slotReg slotAddr)
 open VG.Proof.Ed448 (BaseCombOk)
 
 variable {fv : Bool}
@@ -160,8 +163,6 @@ theorem reduceR_step (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀) :
 
 /-! ## `R` -/
 
-theorem base_noFrames : (Impl.Ed448.Arm.scalarBase fv).noFrames = true := PublicKey.base_noFrames
-
 def BaseArgs (L : Lay) (t : State) : Prop :=
   t.gpr .r0 = L.out ∧ t.gpr .r1 = L.out + BitVec.ofNat 32 57 ∧ t.gpr .r2 = L.scr
 
@@ -191,10 +192,44 @@ theorem base_writes (L : Lay) : ∀ r ∈ [L.R0, L.SCR],
   · exact .inr ⟨L.OUT, out_in L, r0_within L⟩
   · exact .inr ⟨L.SCR, scr_in L, scr_within L⟩
 
+theorem slot_addrSC (hL : L.Ok) :
+    State.addr (L.E + BitVec.ofNat 32 Impl.Ed448.Arm.BASESLOT) =
+      State.addr L.E + BitVec.ofNat 64 Impl.Ed448.Arm.BASESLOT :=
+  addr_add (by have := hL.top; simp only [Impl.Ed448.Arm.BASESLOT]; omega_using [this])
+
+/-- The precondition of the call, its slot holding the multiplication's address. -/
+theorem baseS_pre (hL : L.Ok) (hc : Ctx L g m₀ t) (ha : BaseArgs L t)
+    (hm : t.mem.readW (State.addr L.E + BitVec.ofNat 64 Impl.Ed448.Arm.BASESLOT) 32 =
+      t.syms (Impl.X448.Arm.mulName fv)) :
+    (baseSlotLocal fv).pre (t.callEntry.withRegions ([L.ob 57 57] ++ [baseSlotR L.E]) [L.R0, L.SCR]) := by
+  have hs : slotReg Impl.Ed448.Arm.BASESLOT t.callEntry = baseSlotR L.E := by
+    simp only [slotReg, slotAddr, baseSlotR, State.callEntry_sp, hc.sp, slot_addrSC hL]
+  rw [← hs]
+  refine Contract.slot_pre (base_pre hL ha) ?_ ?_
+  · rw [show slotAddr Impl.Ed448.Arm.BASESLOT t.callEntry = (baseSlotR L.E).base from congrArg Region.base hs,
+      State.callEntry_mem]
+    exact hm
+  · intro w hw
+    rw [hs]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl
+    · exact (hL.ko.sub_left (Offset.sub_base _ (by decide : Impl.Ed448.Arm.BASESLOT + 4 ≤ 280))).sub_right
+        (r0_sub L)
+    · exact hL.kc.sub_left (Offset.sub_base _ (by decide : Impl.Ed448.Arm.BASESLOT + 4 ≤ 280))
+
+theorem baseS_covers (L : Lay) :
+    Covers (([L.ob 57 57] ++ [baseSlotR L.E]) ++ [L.R0, L.SCR]) (L.inputs ++ Whole.FR L.E :: L.outputs) := by
+  refine Shake.covers_of fun r hr => ?_
+  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl
+  · exact .inr ⟨L.OUT, List.mem_append_right _ (out_in L), Lay.Ok.ob_within (by decide)⟩
+  · exact .inl ⟨Impl.Ed448.Arm.BASESLOT, rfl, by change Impl.Ed448.Arm.BASESLOT + 4 ≤ 248; decide⟩
+  · exact .inr ⟨L.OUT, List.mem_append_right _ (out_in L), r0_within L⟩
+  · exact .inr ⟨L.SCR, List.mem_append_right _ (scr_in L), scr_within L⟩
+
 theorem base_step (hl : BaseCombOk) (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀) :
-    WP isa (callWith baseArgs ("vg_ed448_scalar_base" ++ Impl.X448.Arm.suffix fv)
-        (Impl.Ed448.Arm.scalarBase fv)) t fun u =>
-      Ctx L g m₀ u ∧ Frame (W L [L.R0, L.SCR]) t.mem u.mem ∧
+    WP isa (baseCall fv) t fun u =>
+      Ctx L g m₀ u ∧ Frame (W L [baseSlotR L.E, L.R0, L.SCR]) t.mem u.mem ∧
       Spec.Ed448.bytesAt u.mem (State.addr L.out) 57 =
         Spec.Ed448.scalarBase (Spec.Ed448.bytesAt t.mem (State.addr L.out + BitVec.ofNat 64 57) 57) := by
   refine WP.seq (WP.mono (hL.kit.setup_ok hc ha
@@ -211,12 +246,24 @@ theorem base_step (hl : BaseCombOk) (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Argu
     rw [List.mem_singleton.mp hr]; exact (hL.ko.sub_left (Region.sub_prefix (by decide))).symm.sub_left
       (Lay.Ok.ob_sub (by decide))) (by change 57 ≤ 2 ^ 64; decide)
   simp only at he
-  refine Whole.call_ok hu (scalarBase_ok hl) base_noFrames (base_pre hL ⟨h0, h1, h2⟩) (base_covers L)
-    (base_writes L) fun v hv hf hp => ⟨hv, W.call (by simp) hm hf, ?_⟩
-  change Spec.Ed448.bytesAt v.mem (State.addr (u.callEntry.gpr .r0)) 57 =
-    Spec.Ed448.scalarBase (Spec.Ed448.bytesAt u.mem (State.addr (u.callEntry.gpr .r1)) 57) at hp
+  refine WP.seq (WP.mono (baseSlot_ok (fv := fv) hu (by have := hL.top; omega_using [this]))
+    fun w ⟨hw, hf, hsl, hg⟩ => ?_)
+  have e0 : w.gpr .r0 = L.out := (hg .r0 (by decide) (by decide)).trans h0
+  have e1 : w.gpr .r1 = L.out + BitVec.ofNat 32 57 := (hg .r1 (by decide) (by decide)).trans h1
+  have e2 : w.gpr .r2 = L.scr := (hg .r2 (by decide) (by decide)).trans h2
+  have he' := frame_bytes hf (D := L.ob 57 57) (fun r hr => by
+    rw [List.mem_singleton.mp hr]
+    exact hL.ob_stk (d := Impl.Ed448.Arm.BASESLOT) (k := 4) (by decide) (by decide)) (by change 57 ≤ 2 ^ 64; decide)
+  simp only at he'
+  refine Whole.call_ok hw (scalarBaseS_ok hl) scalarBaseS_noFrames (baseS_pre hL hw ⟨e0, e1, e2⟩ hsl)
+    (baseS_covers L) (base_writes L) fun v hv hf' hp => ⟨hv, W.call (by simp) hm ?_, ?_⟩
+  · exact (hf.mono fun r hr => List.mem_cons.mpr (.inl (List.mem_singleton.mp hr))).trans
+      (hf'.mono fun r hr => List.mem_cons_of_mem _ hr)
+  have hp := Contract.slot_post hp
+  change Spec.Ed448.bytesAt v.mem (State.addr (w.callEntry.gpr .r0)) 57 =
+    Spec.Ed448.scalarBase (Spec.Ed448.bytesAt w.mem (State.addr (w.callEntry.gpr .r1)) 57) at hp
   rw [State.callEntry_gpr _ (by decide : Reg.r0 ∉ linkRegs),
-    State.callEntry_gpr _ (by decide : Reg.r1 ∉ linkRegs), h0, h1, hL.ob_addr (by decide), he] at hp
+    State.callEntry_gpr _ (by decide : Reg.r1 ∉ linkRegs), e0, e1, hL.ob_addr (by decide), he', he] at hp
   exact hp
 
 /-! ## `k` -/

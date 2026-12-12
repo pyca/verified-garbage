@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.X448.Arm
 public import VerifiedGarbage.Impl.Ed448.Comb
 public import VerifiedGarbage.Spec.Ed448
+public import VerifiedGarbage.Impl.ICall.Arm
 
 /-!
 # Ed448 base-point multiplication on ARMv7
@@ -199,5 +200,23 @@ def baseEncode (u : Bool) : Prog isa :=
 /-- `vg_ed448_scalar_base(out = r0, scalar = r1, scratch = r2)`. -/
 def scalarBase (u : Bool) : Prog isa :=
   .seq (.block baseEntry) <| .seq baseBits <| .seq (combLoop u) (baseEncode u)
+
+/-! ## The code for either multiplication -/
+
+/-- Where in its caller's frame `vg_ed448_scalar_base` finds the field's
+multiplication's address: `sp + 8`, which the callers' frames do not use
+while it runs. -/
+def BASESLOT : Nat := 8
+
+/-- `vg_ed448_scalar_base`, the same code for either multiplication of the
+field: it calls it by the address at `sp + BASESLOT`
+(`ldr r12, [sp, #8]; blx r12`, `Code.viaSlotAt`). -/
+def scalarBaseSlot (u : Bool) : Prog isa :=
+  VG.Impl.Arm.Code.viaSlotAt (Impl.X448.Arm.mulName u) BASESLOT (scalarBase u)
+
+/-- The multiplication's address stored at `sp + BASESLOT`, by its caller,
+after it has set up the arguments (`r0`–`r2`): through `r3` and `r12`. -/
+def baseSlot (u : Bool) : List Instr :=
+  [.adrSym .r3 (Impl.X448.Arm.mulName u), .addSp .r12 BASESLOT, .str .r3 .r12 0]
 
 end VG.Impl.Ed448.Arm

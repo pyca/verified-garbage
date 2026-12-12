@@ -98,10 +98,17 @@ def mulAddArgs : List Instr :=
 /-- The locals from `HASH` on, cleared. -/
 def wipe : List Instr := zeroWords 2 60
 
+/-- The call of `vg_ed448_scalar_base`, the multiplication's address at
+`sp + BASESLOT`, in the hash's bytes, which `r` has been reduced from and
+the challenge's hash overwrites (`Impl.Ed448.Arm.baseSlot`). -/
+def baseCall (u : Bool) : Prog isa :=
+  .seq (.block baseArgs) <| .seq (.block (Impl.Ed448.Arm.baseSlot u))
+    (.call "vg_ed448_scalar_base" (Impl.Ed448.Arm.scalarBaseSlot u))
+
 def body (u : Bool) : Prog isa :=
   .seq (.block (hdrAt 4 HDR)) <| .seq seedHash <| .seq prune <| .seq nonceHash <|
   .seq (callWith reduceRArgs "vg_ed448_scalar_reduce" Impl.Ed448.Arm.scalarReduce) <|
-  .seq (callWith baseArgs ("vg_ed448_scalar_base" ++ Impl.X448.Arm.suffix u) (Impl.Ed448.Arm.scalarBase u)) <|
+  .seq (baseCall u) <|
   .seq chalHash <|
   .seq (callWith reduceKArgs "vg_ed448_scalar_reduce" Impl.Ed448.Arm.scalarReduce) <|
   .seq (callWith mulAddArgs "vg_ed448_scalar_mul_add" Impl.Ed448.Arm.scalarMulAdd) (.block wipe)
