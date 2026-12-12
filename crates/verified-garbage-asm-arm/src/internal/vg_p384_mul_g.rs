@@ -1959,7 +1959,11 @@ ldr r8, [r12, #2240]
 ldr r9, [r12, #2244]
 ldr r11, [r12, #2252]
 ldr lr, [r12, #2256]
-bx lr",
+bx lr
+98:
+mov r0, r0
+99:
+.space 398 + ((99b - 98b) - 2) / 2 * (-10) - (99b - 98b)",
         vg_p384_sub_mod_p = sym crate::ec_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,
         vg_p384_point_zmadd = sym crate::ec_p384::vg_p384_point_zmadd::vg_p384_point_zmadd,
         vg_p384_point_zdbl = sym crate::ec_p384::vg_p384_point_zdbl::vg_p384_point_zdbl,

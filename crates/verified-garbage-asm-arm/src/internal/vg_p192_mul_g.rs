@@ -1348,7 +1348,11 @@ ldr r8, [r12, #1160]
 ldr r9, [r12, #1164]
 ldr r11, [r12, #1172]
 ldr lr, [r12, #1176]
-bx lr",
+bx lr
+98:
+mov r0, r0
+99:
+.space 380 + ((99b - 98b) - 2) / 2 * (-12) - (99b - 98b)",
         vg_p192_sub_mod_p = sym crate::ec_p192::vg_p192_sub_mod_p::vg_p192_sub_mod_p,
         vg_p192_point_zmadd = sym crate::ec_p192::vg_p192_point_zmadd::vg_p192_point_zmadd,
         vg_p192_point_zdbl = sym crate::ec_p192::vg_p192_point_zdbl::vg_p192_point_zdbl,

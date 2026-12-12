@@ -1265,7 +1265,11 @@ ldr r8, [r12, #1520]
 ldr r9, [r12, #1524]
 ldr r11, [r12, #1532]
 ldr lr, [r12, #1536]
-bx lr",
+bx lr
+98:
+mov r0, r0
+99:
+.space 540 + ((99b - 98b) - 2) / 2 * (-12) - (99b - 98b)",
         vg_p256_sub_mod_p = sym crate::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,
         vg_p256_point_zmadd = sym crate::ec_p256::vg_p256_point_zmadd::vg_p256_point_zmadd,
         vg_p256_point_zdbl = sym crate::ec_p256::vg_p256_point_zdbl::vg_p256_point_zdbl,
