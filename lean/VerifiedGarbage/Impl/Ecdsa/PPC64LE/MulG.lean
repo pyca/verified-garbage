@@ -38,6 +38,14 @@ def gFn (m : Prog isa) : Prog isa :=
 /-- A call of the comb `m` as `vg_<curve>_mul_g`. -/
 def gCall (m : Prog isa) : Prog isa := .call s!"vg_{c.SP.curve}_mul_g" (c.gFn m)
 
+/-- `hGen` with the comb called (`gCall`). -/
+def hGenG (K : TCombCfg) (s : Nat) (red : Bool) (src : Nat) : Prog isa :=
+  .seq (c.hPrep (K.w * s * K.J) red src) (c.gCall (K.combH (c.sl DX) s c.hForm (c.mont c.C.b)))
+
+/-- `hGenW` with the comb called (`gCall`). -/
+def hGenWG (K : TCombCfg) (s src : Nat) : Prog isa :=
+  .seq (c.hPrepW (K.w * s * K.J) src) (c.gCall (K.combHI c.hbW s c.hForm (c.sl ACC) (c.mont c.C.b)))
+
 /-- `hGenA` with the comb called (`gCall`). -/
 def hGenAG (K : TCombCfg) (s : Nat) (red : Bool) (src : Nat) : Prog isa :=
   .seq (c.hPrep (K.w * s * K.J) red src) (c.gCall (K.combB (c.sl DX) s c.hForm (c.mont c.C.b)))

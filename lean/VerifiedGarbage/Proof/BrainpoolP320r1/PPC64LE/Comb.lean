@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombH
-public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.HComb
+public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.MulG
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP320r1.PPC64LEComb
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.LadPow
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Stages
@@ -73,7 +73,7 @@ theorem comb_words_length : brainpoolp320r1CombWords.length = 14720 := by
   unfold brainpoolp320r1CombWords
   rw [tcombWords_length (H := 64) (J := 23) (by rfl) (by decide)]
 
-theorem comb_writes_cover : ∀ w ∈ hPrepWf brainpoolp320r1 ++ writes brainpoolp320r1Comb,
+theorem comb_writes_cover : ∀ w ∈ hPrepWf brainpoolp320r1 ++ (brainpoolp320r1.gAt, 16) :: writes brainpoolp320r1Comb,
     ∃ v ∈ ladWp (ladderAt brainpoolp320r1 GX GY) ++ genX brainpoolp320r1, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 
 set_option exponentiation.threshold 512 in
@@ -85,13 +85,13 @@ theorem comb_gen_ok (hC : Law Spec.BrainpoolP320r1.curve) {s : State} {base : Ad
     (hd : Region.Disjoint ⟨T, 8 * brainpoolp320r1CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv brainpoolp320r1 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.BrainpoolP320r1.curve.len)) :
-    WP isa (brainpoolp320r1.hGen brainpoolp320r1Comb 2 false src) s (GeneratorPost brainpoolp320r1 base k (G Spec.BrainpoolP320r1.curve) s) := by
+    WP isa (brainpoolp320r1.hGenG brainpoolp320r1Comb 2 false src) s (GeneratorPost brainpoolp320r1 base k (G Spec.BrainpoolP320r1.curve) s) := by
   have eC : brainpoolp320r1.C = Spec.BrainpoolP320r1.curve := rfl
   have ht' : TableMem s T (tableWords brainpoolp320r1Comb brainpoolp320r1.C hcomb) := by
     rw [eC, comb_words_eq]; exact ht
   have hd' : Region.Disjoint ⟨T, 8 * (tableWords brainpoolp320r1Comb brainpoolp320r1.C hcomb).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
-  exact hGen_ok brainpoolp320r1_ok (by decide) (comb_config hC) hC rfl rfl rfl rfl (by decide) comb_writes_cover
+  exact hGenG_ok brainpoolp320r1_ok (by decide) (comb_config hC) hC rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) hw ht' sym hd' F'.zero F'.ap F'.b3p hsrc1 hsrc2 hk F'.mn
     (fun h => nomatch h)
     (.inr ⟨by simp only [Bool.false_eq_true, ↓reduceIte]; exact hkl, by decide⟩)
