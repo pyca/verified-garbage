@@ -14,15 +14,15 @@ dbl-2008-s-1 for `a = -3` (`dblZF`) keep it where the Jacobian formulas
 (`maddJF`, `dblJF`) keep `InvJ` (`InvZ.madd`, `InvZ.dbl`), and `InvZ.out`
 gives back a projective representative.
 
-Moved verbatim out of `Proof/Weierstrass/X86_64/TCombHJ.lean` (#7268), in its
-namespace, so that other targets can use it without importing x86-64 modules.
+Moved out of `Proof/Weierstrass/X86_64/TCombHJ.lean` (#7268), from its namespace
+`X86_64` to `VG.Proof.Weierstrass`, so that other targets can use it without
+importing x86-64 modules.
 -/
 
 @[expose] public section
 
-namespace VG.Proof.Weierstrass.X86_64
+namespace VG.Proof.Weierstrass
 
-open VG.Proof.Weierstrass
 open Spec.Weierstrass
 
 variable {C : Curve}
@@ -130,4 +130,4 @@ theorem InvZ.out (hC : Law C) {X Y ZZ ZZZ : Fe C} {Q : Point C} (h : InvZ C X Y 
         grind
       · rw [hY]; grind
 
-end VG.Proof.Weierstrass.X86_64
+end VG.Proof.Weierstrass
