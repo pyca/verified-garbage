@@ -105,6 +105,9 @@ structure HashOk (Gh : Hash) where
     (.seq (.block [scr .a0 sState]) (Impl.MdStream.RISCV64.initWords Gh.iv)) hc).isSome = true
   cert3 : ∀ dst, ∃ hc, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s6])
     (.block ([scr .s1 sState, scr .s3 dst] ++ Impl.MdStream.RISCV64.outBE Gh.k)) hc).isSome = true
+  /-- The same, into the address in `s4` (`hashL`). -/
+  cert3L : ∃ hc, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s6, .s4])
+    (.block ([scr .s1 sState, .addi .s3 .s4 0] ++ Impl.MdStream.RISCV64.outBE Gh.k)) hc).isSome = true
 
 /-! ## The pieces -/
 
@@ -346,6 +349,84 @@ theorem hash_vp {F Q : State → State → Prop} {c : State → Cfg} {dst : Nat}
     VP F (hash Gh dst) Q :=
   VP.assoc (VP.seq (hash1_vp HO hF)
     (VP.assoc (VP.seq (VP.seq (hash2a_vp hF) (hash2b_vp HO hF)) (hash3_vp HO hF hm hd1 hd2 k))))
+
+/-- As `hash3_vp`, into the address in `s4`. -/
+theorem hash3L_vp {F Q : State → State → Prop} {c : State → Cfg} {dst : Nat} {msg : State → List Byte}
+    (hF : ∀ σ s, F σ s → SS G STK σ (c σ) s) (h4 : ∀ σ s, F σ s → s.gpr .s4 = G.sa dst)
+    (hm : ∀ σ s, F σ s → (msg σ).length < 56 ∧ Spec.Rsa.bytesAt s.mem (G.sa sMsg) 64 = blk HO.md (msg σ))
+    (hd1 : sCS + 80 ≤ dst) (hd2 : dst + 32 ≤ 2048)
+    (k : ∀ σ s t, F σ s → Keep hashRegs s t → t.sp = s.sp →
+      Frame (G.rss [(sState, 32), (sCS, 80), (dst, 4 * Gh.k)]) s.mem t.mem →
+      Spec.Rsa.bytesAt t.mem (G.sa dst) (4 * Gh.k) = HO.H (msg σ) → Q σ t) :
+    VP (H2 HO (G := G) F) (.block ([scr .s1 sState, .addi .s3 .s4 0] ++ Impl.MdStream.RISCV64.outBE Gh.k)) Q := by
+  refine VP.pub (H2.pub HO hF) [.s4] HO.cert3L (fun σ₁ σ₂ s₁ s₂ ⟨a₀, ha, Ka, _⟩ ⟨b₀, hb, Kb, _⟩ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      rw [Ka.gpr (by decide), Kb.gpr (by decide), h4 _ _ ha, h4 _ _ hb]) fun σ s hs => ?_
+  obtain ⟨s₀, hs₀, K, sp₀, F₀, St⟩ := hs
+  obtain h := hF σ s₀ hs₀
+  have gi := h.gi
+  have fit := gi.scrFit
+  have hE := gi.hEnd_le
+  have big := gi.scrBig
+  have ln := gi.lens
+  have hk := HO.hk
+  have hk0 := HO.hk0
+  obtain h6 : s.gpr .s6 = G.scr := by rw [K.gpr (by decide)]; exact gi.s6
+  obtain h4' : s.gpr .s4 = G.sa dst := by rw [K.gpr (by decide)]; exact h4 σ s₀ hs₀
+  have n0 : sState = 384 := rfl
+  have n2 : sCS = 416 := rfl
+  have hE' : hEnd = 280 := rfl
+  simp only [scr, List.cons_append, List.nil_append]
+  refine wp_addi (show sState < 2048 by decide) fun s₁ u₁ => wp_mv fun s₂ u₂ => ?_
+  obtain a1 : s₂.gpr .s1 = G.sa sState := by rw [u₂.other _ (by decide), u₁.gpr, h6]
+  obtain a3 : s₂.gpr .s3 = G.sa dst := by rw [u₂.gpr, u₁.other _ (by decide), h4']
+  obtain rd₂ : s₂.rd = s₀.rd := by rw [u₂.rd, u₁.rd, K.2.1]
+  obtain wr₂ : s₂.wr = s₀.wr := by rw [u₂.wr, u₁.wr, K.2.2]
+  refine WP.mono (outBE_ok (n := Gh.k) (by omega) s₂
+    (by rw [a1, rd₂, wr₂]; exact gi.inRdWr (by omega) (by omega))
+    (by rw [a3, wr₂]; exact gi.inScr (by omega) (by omega))
+    (by rw [a1, a3]; exact gi.sdisj (by omega) (by omega) (by omega)))
+    fun t ⟨g, rd, wr, sp, m⟩ => ?_
+  rw [a1, a3, u₂.mem, u₁.mem] at m
+  obtain mt : t.mem = VG.WriteBytes.writeBytes s.mem (G.sa dst) (HO.md.digest (HO.md.stateAt s.mem (G.sa sState))) := by
+    rw [m, HO.digest]
+  obtain dl : (HO.md.digest (HO.md.stateAt s.mem (G.sa sState))).length = 4 * Gh.k := by
+    rw [HO.digest, flat_length]
+  refine k σ s₀ t hs₀ ⟨fun r hr => ?_, by rw [rd, rd₂], by rw [wr, wr₂]⟩
+    (by rw [sp, u₂.sp, u₁.sp, sp₀]) ?_ ?_
+  · have h1 : r ≠ .s1 := fun e => hr (by rw [e]; decide)
+    obtain h3 : r ≠ .s3 := fun e => hr (by rw [e]; decide)
+    obtain ht1 : r ≠ .t1 := fun e => hr (by rw [e]; decide)
+    obtain ht2 : r ≠ .t2 := fun e => hr (by rw [e]; decide)
+    rw [g r ht1 ht2, u₂.other _ h3, u₁.other _ h1, K.gpr (fun e => hr (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ e)))]
+  · show Frame [G.rs sState 32, G.rs sCS 80, G.rs dst (4 * Gh.k)] _ _
+    refine (F₀.sub fun r hr => ?_).trans ?_
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact ⟨G.rs sState 32, List.mem_cons_self, Offset.sub _ (Nat.le_refl _) (by omega)⟩
+      · exact ⟨G.rs sCS 80, by simp, fun _ h => h⟩
+    · rw [mt]
+      refine (VG.WriteBytes.writeBytes_frame _ _ _ (R := G.rs dst (4 * Gh.k)) ?_).mono (by simp)
+      rw [dl]; exact Region.contains_self _ _
+  · obtain ⟨ml, hb⟩ := hm σ s₀ hs₀
+    obtain e := VG.Proof.Sha256.Stream.bytesAt_writeBytes s.mem (G.sa dst) 0
+      (HO.md.digest (HO.md.stateAt s.mem (G.sa sState))) (by rw [dl]; omega)
+    rw [BitVec.add_zero, Nat.zero_add, dl] at e
+    show Spec.Sha256.bytesAt _ _ _ = _
+    rw [mt, e, St, blockAt_eq HO hb, ← HO.hash _ ml]; rfl
+
+/-- `hashL Gh`: as `hash_vp`, into the address `G.sa dst` in `s4`, which the hash keeps. -/
+theorem hashL_vp {F Q : State → State → Prop} {c : State → Cfg} {dst : Nat} {msg : State → List Byte}
+    (hF : ∀ σ s, F σ s → SS G STK σ (c σ) s) (h4 : ∀ σ s, F σ s → s.gpr .s4 = G.sa dst)
+    (hm : ∀ σ s, F σ s → (msg σ).length < 56 ∧ Spec.Rsa.bytesAt s.mem (G.sa sMsg) 64 = blk HO.md (msg σ))
+    (hd1 : sCS + 80 ≤ dst) (hd2 : dst + 32 ≤ 2048)
+    (k : ∀ σ s t, F σ s → Keep hashRegs s t → t.sp = s.sp →
+      Frame (G.rss [(sState, 32), (sCS, 80), (dst, 4 * Gh.k)]) s.mem t.mem →
+      Spec.Rsa.bytesAt t.mem (G.sa dst) (4 * Gh.k) = HO.H (msg σ) → Q σ t) :
+    VP F (hashL Gh) Q :=
+  VP.assoc (VP.seq (hash1_vp HO hF)
+    (VP.assoc (VP.seq (VP.seq (hash2a_vp hF) (hash2b_vp HO hF))
+      (hash3L_vp HO hF h4 hm hd1 hd2 k))))
 
 end
 
