@@ -12,7 +12,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_parameter_candidate_sieved_umaal() {
     core::arch::naked_asm!(
-        r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
+        r".p2align 5
+push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 sub sp, sp, #72
 add r12, sp, #0
 str r0, [r12, #4]
@@ -686,8 +687,7 @@ ldr r10, [sp, #40]
 ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
-bx lr
-.p2align 5",
+bx lr",
         vg_ffdh_phase_run_umaal = sym crate::ffdh::vg_ffdh_phase_run_umaal::vg_ffdh_phase_run_umaal,
         VG_FFDH_TRIAL_PRIMES = sym crate::consts::VG_FFDH_TRIAL_PRIMES,
     )

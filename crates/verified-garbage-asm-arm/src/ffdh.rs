@@ -19311,7 +19311,8 @@ bx lr",
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_parameters(out: *mut u8, out_len: usize, used: *mut [u64; 1], bits: usize, generator: u32, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, r9, r10, r11, r12, lr}}
+        r".p2align 5
+push {{r4, r9, r10, r11, r12, lr}}
 ldr r4, [sp, #44]
 str r0, [r4, #40]
 str r2, [r4, #48]
@@ -19547,8 +19548,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr
-.p2align 5",
+bx lr",
         vg_ffdh_parameter_candidate_sieved = sym super::ffdh::vg_ffdh_parameter_candidate_sieved::vg_ffdh_parameter_candidate_sieved,
     )
 }

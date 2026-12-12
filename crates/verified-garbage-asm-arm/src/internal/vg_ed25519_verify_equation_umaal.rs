@@ -12,7 +12,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed25519_verify_equation_umaal() {
     core::arch::naked_asm!(
-        r"str r4, [r3, #0]
+        r".p2align 5
+str r4, [r3, #0]
 str r5, [r3, #4]
 str r6, [r3, #8]
 str r7, [r3, #12]
@@ -8523,8 +8524,7 @@ ldr r9, [r0, #20]
 ldr r10, [r0, #24]
 ldr r11, [r0, #28]
 mov r0, r1
-bx lr
-.p2align 5",
+bx lr",
         vg_gf25519_r16_freeze = sym crate::ed25519::vg_gf25519_r16_freeze::vg_gf25519_r16_freeze,
         vg_gf25519_r16_mul_umaal = sym crate::ed25519::vg_gf25519_r16_mul_umaal::vg_gf25519_r16_mul_umaal,
         vg_gf25519_r16_sqr16_umaal = sym crate::ed25519::vg_gf25519_r16_sqr16_umaal::vg_gf25519_r16_sqr16_umaal,

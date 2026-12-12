@@ -11,7 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_phase_run() {
     core::arch::naked_asm!(
-        r"add r12, sp, #0
+        r".p2align 5
+add r12, sp, #0
 str lr, [r12, #68]
 ldr r0, [sp, #0]
 ldr r6, [sp, #12]
@@ -1722,8 +1723,7 @@ cmp r3, #4
 243:
 beq 241b
 ldr lr, [sp, #68]
-bx lr
-.p2align 5",
+bx lr",
         vg_rsa_mont_mul = sym crate::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
         vg_miller_rabin_round = sym crate::dsa::vg_miller_rabin_round::vg_miller_rabin_round,
     )
