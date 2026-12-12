@@ -48,10 +48,11 @@ theorem hcomb6R0 : (List.range 43).all (fun c => decCheck (hd0 (c * 6 + 12)) 264
 /-- `c₀ = (2^528 - 1 - n) / 2`: the comb reads `B = k + c₀`. -/
 def hc0 : Nat := (2 ^ 528 - 1 - Spec.P521.curve.n) / 2
 
+-- A single digit reads only six even bits. Only the two-digit check needs all twelve.
 theorem hcomb6Low :
-    evCheck Spec.P521.curve.n hc0 12 (fun e => evDig 6 0 e) ((Spec.P521.curve.n + 1) / 2 : Nat) = true ∧
+    evCheck Spec.P521.curve.n hc0 6 (fun e => evDig 6 0 e) ((Spec.P521.curve.n + 1) / 2 : Nat) = true ∧
     evCheck Spec.P521.curve.n hc0 12 (fun e => evDig 6 0 e + 2 * evDig 6 1 e) ((Spec.P521.curve.n + 1) / 2 : Nat) = true ∧
-    evCheck Spec.P521.curve.n hc0 12 (fun e => evDig 6 0 e) 1 = true := by
+    evCheck Spec.P521.curve.n hc0 6 (fun e => evDig 6 0 e) 1 = true := by
   decide +kernel
 
 theorem qsum_dsum (g : Nat → Int) (M : Nat) : qsum g M = dsum g 0 M :=
@@ -184,7 +185,8 @@ theorem hcomb6Safe {k : Nat} (hk : k < Spec.P521.curve.n) :
     have hz : 2 * hHi B 6 2 44 1 + hPartT B 6 2 44 0 j =
         qsum (fun q => 2 * hEps B (q * 2 + 1) + (if j * 6 ≤ q then hEps B (q * 2 + 0) else 0)) 264 := by
       rw [hHi_one, hRound_qsum, hPartT_qsum B 6 44 0 j hj, qsum_two, ← qsum_add]
-    have d0 := hDig_evBits (t := 6) (c := 0) (L := 12) B (by decide)
+    have d0 := hDig_evBits (t := 6) (c := 0) (L := 6) B (by decide)
+    have d0pair := hDig_evBits (t := 6) (c := 0) (L := 12) B (by decide)
     have d1 := hDig_evBits (t := 6) (c := 1) (L := 12) B (by decide)
     obtain ⟨c1, c2, c3⟩ := hcomb6Low
     have hinv : (Spec.P521.curve.n : Int) ∣ 2 * (((Spec.P521.curve.n + 1) / 2 : Nat) : Int) - 1 :=
@@ -216,7 +218,7 @@ theorem hcomb6Safe {k : Nat} (hk : k < Spec.P521.curve.n) :
           rw [show 2 - 1 = 1 from rfl] at hs hd
           rw [hs] at hsum
           refine of_evCheck c2 hinv hk ?_
-          rw [← hBk, ← d0, ← d1]
+          rw [← hBk, ← d0pair, ← d1]
           have := Int.dvd_add hd (Int.dvd_refl (Spec.P521.curve.n : Int))
           rw [show 2 * hHi B 6 2 44 1 + hPartT B 6 2 44 0 2 - hDig B 6 2 1 0 + Spec.P521.curve.n =
             2 * k - (hDig B 6 2 0 0 + 2 * hDig B 6 2 1 0) by omega_using [hsum]] at this
