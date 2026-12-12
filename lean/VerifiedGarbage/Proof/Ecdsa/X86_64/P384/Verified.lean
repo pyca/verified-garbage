@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.Lit
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.Lit
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
+import VerifiedGarbage.Proof.Ecdsa.X86_64.MulBaseH
 public import VerifiedGarbage.Proof.Ecdsa.Contract
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.LitErase
 import VerifiedGarbage.Proof.P384.Point
@@ -418,7 +419,7 @@ theorem p384s_hfacts (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve
   w := by decide
   nc := by rw [p384s_nc]; decide
   N := by decide +kernel
-  n2 := by decide +kernel
+  nlt := by decide +kernel
   am3 := by unfold AM3; decide +kernel
   ord := hO
   fix f hf := by
@@ -426,7 +427,8 @@ theorem p384s_hfacts (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve
     rcases hf with rfl | rfl
     · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mul717 hL⟩
     · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mulN717 hL⟩
-  safe := p384h_safe
+  hsafe := hsafe_of_bound (by decide +kernel) rfl (by decide) (by rw [p384s_nc]; decide) (by decide +kernel)
+    (by decide +kernel) p384h_safe
 
 theorem p384s_tbls (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) : CombTbls p384s := by
   refine ⟨fun _ h => (by cases h), fun _ h => ?_⟩

@@ -66,23 +66,30 @@ structure CombOk (c : Cfg) (d : CombData) : Prop where
 /-- What `vg_<curve>_mul_base`'s signed comb of `h` (`Cfg.mulBaseH`) needs
 of the curve, over `P` (`2 P = G`): its tables right (`HambOk`) and the
 configuration's `gtab`, two rounds, `w` teeth (at least four, so that the
-digits read below the temporary area), `N = 64 n` bits with `2^N < 2 n`, `a =
+digits read below the temporary area), `N ≤ 64 n` bits with `n < 2^N`, `a =
 -3` and every point but `O` of order `n`; the results it selects, `[k]G` for
-each `(k, x, y)` of `h.fix`; and for every other `k < n`, the last addition
-adding no point to itself (`n ∤ k - d`, for its digit `d`). -/
+each `(k, x, y)` of `h.fix`; and for every other `k < n`, no mixed addition
+of the comb, from the bits of `B = k + c₀`, adding a point to itself or to
+`O` (`hsafe`: `HSafe` of `Proof/Weierstrass/X86_64/TCombHJ.lean`, which
+`hsafe_of_bound` gives where `2^N < 2 n`). -/
 structure HCombJFacts (c : Cfg) (h : HCombData) (P : Point c.C) : Prop where
   hamb : HambOk c.C P (c.hcombNc h.d h.s) h.d.w h.s h.d.tbl
   gtab : c.gtab = some h.d
   s2 : h.s = 2
   w : 4 ≤ h.d.w ∧ h.d.w < 9
   nc : 2 ≤ c.hcombNc h.d h.s ∧ c.hcombNc h.d h.s < 2 ^ 31
-  N : c.hcombN h.d h.s = 64 * c.n
-  n2 : 2 ^ c.hcombN h.d h.s < 2 * c.C.n
+  N : c.hcombN h.d h.s ≤ 64 * c.n
+  nlt : c.C.n < 2 ^ c.hcombN h.d h.s
   am3 : AM3 c.C
   ord : PrimeOrder c.C
   fix : ∀ f ∈ h.fix, f.1 < c.C.n ∧ f.2.1 < c.C.p ∧ f.2.2 < c.C.p ∧ mul f.1 (G c.C) = ptN c.C f.2
-  safe : ∀ k < c.C.n, (∀ f ∈ h.fix, f.1 ≠ k) →
-    ¬ (c.C.n : Int) ∣ ((k : Int) - hDig (k + c.hcombC0 h.d h.s) h.d.w h.s 0 0)
+  hsafe : ∀ k < c.C.n, (∀ f ∈ h.fix, f.1 ≠ k) →
+    ∀ i < h.s, ∀ j, 1 ≤ j → j ≤ c.hcombNc h.d h.s → (j < c.hcombNc h.d h.s ∨ i + 1 < h.s) →
+      ¬ (c.C.n : Int) ∣ (2 * hHi ((k + c.hcombC0 h.d h.s) % 2 ^ c.hcombN h.d h.s) h.d.w h.s (c.hcombNc h.d h.s) (i + 1) +
+        hPartT ((k + c.hcombC0 h.d h.s) % 2 ^ c.hcombN h.d h.s) h.d.w h.s (c.hcombNc h.d h.s) i j) ∧
+      ¬ (c.C.n : Int) ∣ (2 * hHi ((k + c.hcombC0 h.d h.s) % 2 ^ c.hcombN h.d h.s) h.d.w h.s (c.hcombNc h.d h.s) (i + 1) +
+        hPartT ((k + c.hcombC0 h.d h.s) % 2 ^ c.hcombN h.d h.s) h.d.w h.s (c.hcombNc h.d h.s) i j -
+        hDig ((k + c.hcombC0 h.d h.s) % 2 ^ c.hcombN h.d h.s) h.d.w h.s (j - 1) i)
 
 /-- `HCombJFacts` for some `P`. -/
 def HCombJOk (c : Cfg) (h : HCombData) : Prop := ∃ P, HCombJFacts c h P

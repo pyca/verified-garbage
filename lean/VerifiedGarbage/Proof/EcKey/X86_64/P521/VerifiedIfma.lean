@@ -57,13 +57,33 @@ materialize_shared publicKeyP521IfmaErased
 needs it. -/
 theorem pk_inlineOk_ifma : publicKeyP521Ifma.InlineOkN 2 = true := by lit_decide
 
-theorem pk_inlineAll_ifma : publicKeyP521Ifma.inlineAll = publicKeyP p521x mulBaseP521Ifma.inline := by kernel_rfl
+theorem pk_inlineAll_ifma : publicKeyP521Ifma.inlineAll = publicKeyP p521xs mulBaseP521Ifma.inline := by kernel_rfl
 
-theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P521.curve)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
-    (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64.pre s) :
-    ∃ t s', Exec isa publicKeyP521Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (p521x_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hT) (pre_of_x hs)
+theorem pre_ofXS {s : State} (h : pkX86_64S.pre s) : PkPre p521xs s := by
+  obtain ⟨h1, h2, h3, h4, h5, -, -, h8, h9, held, fit, hdw⟩ := h
+  refine ⟨by rw [h1, p521xs_combConsts, p521s_constRegions, show p521xs.C.len = 66 from rfl]; simp only [
+    List.cons_append, List.nil_append], h2, h3, h4, h5, h8, h9, ?_⟩
+  rw [TblsHeld, p521xs_combConsts]
+  refine ⟨fun c hc => ?_, fun t ht => ?_⟩
+  · simp only [List.mem_singleton] at hc; subst hc; exact held
+  · simp only [p521s_constRegions, List.mem_singleton] at ht; subst ht
+    refine ⟨fit, fun r hr => hdw r ?_⟩
+    rw [h2] at hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+    rcases hr with h | h <;> simp [h]
+
+theorem post_ofXS {s s' : State} (h : PkPost p521xs s s') : pkX86_64S.post s s' := by
+  unfold PkPost at h
+  dsimp only [pkX86_64S, pkX86_64]
+  revert h
+  generalize hq : pk s.mem (s.gpr .rsi) = q
+  rw [show Spec.EcKey.publicKey p521xs.C (dk p521xs s) = pk s.mem (s.gpr .rsi) from rfl, hq]
+  rcases q with _ | _ | ⟨x, y⟩ <;> exact id
+
+theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
+    (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64S.pre s) :
+    ∃ t s', Exec isa publicKeyP521Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64S.post s s' := by
+  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (p521xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hO) (pre_ofXS hs)
   rw [← pk_inlineAll_ifma] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk_ifma
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk_ifma)).2.2
@@ -73,7 +93,7 @@ theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P521.curve)
     rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [loadsMxcsr_erase]]
     show publicKeyP521IfmaErased.allInstrs _ = true
     lit_decide) he
-    ⟨fun r hr => ?_, ?_⟩, post_of_x hpost⟩
+    ⟨fun r hr => ?_, ?_⟩, post_ofXS hpost⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
@@ -90,11 +110,11 @@ theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P521.curve)
       · exact hro
       · exact hrs) (by decide)
 
-theorem pk_ct_ifma : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyP521Ifma := by
-  obtain ⟨_, hc⟩ : ∃ h, ((taintSym ["VG_P521_COMB"]).check
+theorem pk_ct_ifma : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP521Ifma := by
+  obtain ⟨_, hc⟩ : ∃ h, ((taintSym ["VG_P521_HCOMB6"]).check
       (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) publicKeyP521Ifma h).isSome = true := by
-    taint_decide_sum [Proof.P521.X86_64.combGXSum, Proof.P521.X86_64.invPXSum]
-  refine VG.Taint.constantTime (A := taintSym ["VG_P521_COMB"]) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) ?_ hc
+    taint_decide_sum [Proof.P521.X86_64.invPXSumS]
+  refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB6"]) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) ?_ hc
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
@@ -103,30 +123,27 @@ theorem pk_ct_ifma : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyP521Ifm
       · exact h3
       · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
 
-theorem pk_verified_ifma (hL : Weierstrass.Law Spec.P521.curve)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
+theorem pk_verified_ifma (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeyP521Ifma
-      (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521.combConsts) 16) :=
-  Verified.of_inlineAll_ct pk_inlineOk_ifma (by decide) (pk_x86_ifma hL hT hI) pk_ct_ifma implies16
-    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patch
-
+      (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts) 16) :=
+  Verified.of_inlineAll_ct pk_inlineOk_ifma (by decide) (pk_x86_ifma hL hO hI) pk_ct_ifma implies16S
+    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patchS
 
 theorem publicKeyIfma_codeSp : (publicKeyP521Ifma).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ec_p521_public_key_ifma` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP521Ifma`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
-theorem publicKeyIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
+theorem publicKeyIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521Ifma
-      (Spec.EcKey.P521.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521.combConsts) 16) 32 :=
+      (Spec.EcKey.P521.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi)
     { code := publicKeyP521Ifma
       stack := 16
-      verified := pk_verified_ifma hL hT hI
-      spSafe := publicKeyIfma_codeSp } .evex (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 16 Impl.Ecdsa.X86_64.p521.combConsts)
+      verified := pk_verified_ifma hL hO hI
+      spSafe := publicKeyIfma_codeSp } .evex (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 16 Impl.Ecdsa.X86_64.p521s.combConsts)
 
 theorem publicKeyIfma_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP521Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe publicKeyIfma_codeSp

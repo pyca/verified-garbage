@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64
 public import VerifiedGarbage.Impl.P521.CombTable75
+public import VerifiedGarbage.Impl.P521.HComb6Table
 
 /-! # ECDSA over P-521 on x86-64: nine-word field elements and scalars -/
 
@@ -26,6 +27,16 @@ def p521 : Cfg where
   inverse := some Impl.Weierstrass.Inverse.p521
   invShared := true
   checkPoint := some Impl.Weierstrass.CheckPoint.p521
+
+/-- Hamburg's signed comb of `44` combs of `6` teeth in `2` rounds over the
+`528` bits of `k + c₀`: none of its additions fails for any `k < n`
+(`Proof/P521/HComb6Safe.lean`), so it sets no result after them. -/
+def p521h : HCombData := ⟨⟨6, Impl.P521.hcomb6, (0, 0), "VG_P521_HCOMB6", true, false⟩, 2, []⟩
+
+/-- `p521` with `vg_p521_mul_base` by the signed comb of `p521h` (`Cfg.hcomb`,
+its tables the `gtab`): the signature's, the public key's and the
+deterministic signature's. -/
+def p521s : Cfg := { p521 with comb := none, gtab := some p521h.d, hcomb := some p521h }
 
 /-- `Cfg.middle` for nine words (`affineOn` is false), but its steps modulo `n`
 (`r`, `k R`, and the checks), which do not depend on BMI2 and ADX, are a call
@@ -52,7 +63,7 @@ def Cfg.signP521By (c : Cfg) (P : Prog isa) : Prog isa :=
   .call "vg_ecdsa_p521_sign_scalar" (.seq c.nPow c.scalar)
 
 /-- `vg_ecdsa_p521_sign`. -/
-def signP521 : Prog isa := p521.signP521By p521.gMulKC
+def signP521 : Prog isa := p521s.signP521By p521s.gMulKC
 
 /-- P-521 multiplying modulo `p` with BMI2 and ADX (`Mod.adx`), and selecting
 the comb's entries with AVX2 (`TCombCfg.avx2`), with the parts of the verification that do not

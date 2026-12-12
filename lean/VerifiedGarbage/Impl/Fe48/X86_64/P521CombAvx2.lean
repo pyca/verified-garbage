@@ -5,11 +5,10 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.CombAvx2
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521Comb
 
 /-!
-# P-521 on x86-64 with AVX2: multiples of the generator
+# P-521 on x86-64 with AVX2: the comb's accumulator and additions
 
-`[k]G` for a secret `k`, with elements of nine limbs of 58 bits (`P521Avx2.lean`), from the comb's table
-(`VG_P521_COMB`), by its 75 Booth digits of the odd one of `k` and `n - k`, one at a time: no addition is then of a point
-to itself or to its negative.
+The accumulator and additions of `[k]G` with elements of nine limbs of 58 bits (`P521Avx2.lean`), which the signed comb
+(`P521HCombAvx2.lean`) adds its entries with.
 
 The accumulator is `(X, Y)` with `ZZ = Z²` and `ZZZ = Z³`, in slot `SA` as `[ZZ, ZZZ, Y, X]`. An addition of `(x, y)` is
 12 products, in three vectors, as with AVX512_IFMA (`Comb.lean`): its first two, `ZZ x` and `ZZZ y`, are done with the
@@ -27,8 +26,8 @@ open VG VG.X86_64 VG.Impl.Mont VG.Impl.Mont.X86_64 VG.Impl.Weierstrass VG.Impl.W
 
 /-! ## The working space
 
-The constants (`knum`) and the mask that keeps the accumulator at `KC + 160`; the entry selected; the odd scalar after a
-word of zeros, so that Booth's digit `j` is the byte at bit `7 j + 63`. -/
+The constants (`knum`) and the mask that keeps the accumulator at `KC + 160`; the entry selected; the scalar's words
+(`P521HComb.lean`). -/
 
 def KC : Nat := 2560
 def EN : Nat := 2880
@@ -47,14 +46,6 @@ def out : List Instr := CombAvx2.out 9 SLOTS
 
 def index : List Instr := CombAvx2.index
 
-/-- The point of digit `rbx` into slot `SE`, as `(x, y, 0, 0)`: its entry selected to `EN` (zeros for a digit of zero), and
-its limbs. -/
-def pointCode : List Instr :=
-  Fe48.X86_64.Comb.booth KD ++ index ++ P521.Comb.table ++ selPassY EN 64 144 5 (qY 9) ++
-    ([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 EN))] : List Instr) ++ gEnt ++ saveE
-
-def point : Prog isa := .call "vg_p521_comb_point_avx2" (.block pointCode)
-
 /-! ## The loop -/
 
 /-- The accumulator `(x, y)`, with `ZZ = ZZZ = 1`, from slot `SE`, and the mask that keeps it, for an addition that only
@@ -67,19 +58,5 @@ def set : List Instr :=
     ([.alu32 .xor .r12 (.reg .r12), .alu .sub .r12 (.imm 1)] : List Instr)
 
 def putKeep : List Instr := CombAvx2.putKeep 160
-
-/-- The point of digit `rbx` added, and the next one selected, if there is one. -/
-def step : Prog isa := CombAvx2.step 9 SLOTS 160 75 point mul4
-
-/-- The odd scalar, the constants and the first digit. -/
-def init : List Instr :=
-  ([.alu32 .xor .rax (.reg .rax), .store (sc KD) .rax] : List Instr) ++ copy 9 (KD + 8) KS ++ oddScalar 9 Spec.P521.curve.n (KD + 8) S1 ++
-    setConst 24 KC knum ++ ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KC)), .alu32 .xor .rbx (.reg .rbx)] : List Instr)
-
-/-- `[k]G` into `R`, in projective coordinates, for the `k` at `KS`, below the order and not zero. -/
-def comb (M : Mod) : Prog isa :=
-  .seq (.block init) <|
-  .seq point <| .seq (.block set) <| .seq (.loop step .ne) <| .seq (.block out) <| .seq mul4 <| .seq (toW M) <|
-  .block (Mont.X86_64.sub M S1 280 RY ++ Fe48.X86_64.Comb.parity KS ++ sel 9 RY RY S1)
 
 end VG.Impl.Fe48.X86_64.P521.Avx2.Comb
