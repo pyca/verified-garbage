@@ -151,7 +151,7 @@ def publicKeyBrainpoolP256r1Erased : Prog isa := Code.erase publicKeyBrainpoolP2
 
 materialize_shared publicKeyBrainpoolP256r1Erased
 
-/-- `InlineOkN`, calls nested two deep (`vg_brainpoolp256r1_add_complete` calls `vg_brainpoolp256r1_mul_p`). -/
+/-- `InlineOkN`, calls nested two deep (`vg_brainpoolp256r1_comb_g` calls `vg_brainpoolp256r1_mul_p`). -/
 theorem pk_inlineOk : publicKeyBrainpoolP256r1.InlineOkN 2 = true := by lit_decide
 
 /-- Inlined at every depth, the code the proofs run: the signature's `[k]G` by the signed comb. -/
@@ -228,7 +228,13 @@ theorem sat_spec :
     Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP256r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
     X86_64.argRegs, bp256_combConsts, Abi.withConsts, bp256_constRegions, Abi.constsHeld, stackBelow]
   sig_and_intros
-  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | exact heldT | decide
+  all_goals try simp only [String.reduceEq, ↓reduceIte]
+  all_goals first
+    | with_reducible exact brainpoolp256r1SatMem_held
+    | with_reducible exact brainpoolp256r1SatMem_heldT
+    | exact Region.disjoint_of_sep (by decide)
+    | rfl
+    | decide
 
 theorem sat_spec16 :
     (Spec.EcKey.BrainpoolP256r1.inst.publicKeyContract (X86_64.abi.withConsts brainpoolp256r1S.combConsts) 16).pre satState := by
@@ -240,7 +246,13 @@ theorem sat_spec16 :
     Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP256r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
     X86_64.argRegs, bp256_combConsts, Abi.withConsts, bp256_constRegions, Abi.constsHeld, stackBelow]
   sig_and_intros
-  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | exact heldT | decide
+  all_goals try simp only [String.reduceEq, ↓reduceIte]
+  all_goals first
+    | with_reducible exact brainpoolp256r1SatMem_held
+    | with_reducible exact brainpoolp256r1SatMem_heldT
+    | exact Region.disjoint_of_sep (by decide)
+    | rfl
+    | decide
 
 theorem implies :
     pkX86_64.Implies (Spec.EcKey.BrainpoolP256r1.inst.publicKeyContract (X86_64.abi.withConsts brainpoolp256r1S.combConsts)) where

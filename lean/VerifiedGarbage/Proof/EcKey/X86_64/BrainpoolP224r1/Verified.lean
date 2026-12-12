@@ -60,7 +60,7 @@ section
 The facts of `Spec.EcKey.BrainpoolP224r1.inst.publicKeyContract` for x86-64, under the
 calling convention with the signed comb's tables (`Abi.withConsts brainpoolp224r1S.combConsts`),
 by name: `vg_ec_brainpoolp224r1_public_key(out = rdi, d = rsi, scratch = rdx)`, the result in
-`eax`, and the tables at the address of the static `VG_BRAINPOOLP224R1_COMB`.
+`eax`, and the tables at the addresses of the statics `VG_BRAINPOOLP224R1_COMB` and `VG_BRAINPOOLP224R1_COMB_TOP`.
 -/
 
 @[expose] public section
@@ -89,7 +89,8 @@ def pkX86_64 : Contract X86_64.isa where
     | some (.affine x y) => (s'.gpr .rax).setWidth 32 = 1 ∧ bytesAt s'.mem (s.gpr .rdi) 57 = encodePoint (.affine x y)
     | _ => (s'.gpr .rax).setWidth 32 = 0 ∧ bytesAt s'.mem (s.gpr .rdi) 57 = List.replicate 57 0
   pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
-    s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.syms "VG_BRAINPOOLP224R1_COMB" = s₂.syms "VG_BRAINPOOLP224R1_COMB"
+    s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.syms "VG_BRAINPOOLP224R1_COMB" = s₂.syms "VG_BRAINPOOLP224R1_COMB" ∧
+    s₁.syms "VG_BRAINPOOLP224R1_COMB_TOP" = s₂.syms "VG_BRAINPOOLP224R1_COMB_TOP"
 
 end VG.Proof.EcKey.X86_64.BrainpoolP224r1
 
@@ -119,11 +120,12 @@ open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.BrainpoolP224r1
 
 /-- The words' facts the witness needs. -/
 theorem bp224_combConsts :
-    brainpoolp224r1S.combConsts = [("VG_BRAINPOOLP224R1_COMB", brainpoolp224r1W)] := rfl
+    brainpoolp224r1S.combConsts = [("VG_BRAINPOOLP224R1_COMB", brainpoolp224r1W), ("VG_BRAINPOOLP224R1_COMB_TOP", brainpoolp224r1TW)] := rfl
 
 theorem bp224_constRegions (f : String → BitVec 64) :
-    Abi.constRegions f [("VG_BRAINPOOLP224R1_COMB", brainpoolp224r1W)] = [⟨f "VG_BRAINPOOLP224R1_COMB", 65536⟩] := by
-  rw [Abi.constRegions_cons, Abi.constRegions_nil, brainpoolp224r1W_length]
+    Abi.constRegions f [("VG_BRAINPOOLP224R1_COMB", brainpoolp224r1W), ("VG_BRAINPOOLP224R1_COMB_TOP", brainpoolp224r1TW)] =
+      [⟨f "VG_BRAINPOOLP224R1_COMB", 36864⟩, ⟨f "VG_BRAINPOOLP224R1_COMB_TOP", 512⟩] := by
+  rw [Abi.constRegions_cons, Abi.constRegions_cons, Abi.constRegions_nil, brainpoolp224r1W_length, brainpoolp224r1TW_length]
 
 theorem pre_of {s : State} (h : pkX86_64.pre s) : PkPre brainpoolp224r1S s := by
   obtain ⟨h1, h2, h3, h4, h5, -, -, h8, h9, hT⟩ := h
@@ -149,18 +151,18 @@ def publicKeyBrainpoolP224r1Erased : Prog isa := Code.erase publicKeyBrainpoolP2
 
 materialize_shared publicKeyBrainpoolP224r1Erased
 
-/-- `InlineOkN`, calls nested two deep (`vg_brainpoolp224r1_add_complete` calls `vg_brainpoolp224r1_mul_p`). -/
+/-- `InlineOkN`, calls nested two deep (`vg_brainpoolp224r1_comb_g` calls `vg_brainpoolp224r1_mul_p`). -/
 theorem pk_inlineOk : publicKeyBrainpoolP224r1.InlineOkN 2 = true := by lit_decide
 
 /-- Inlined at every depth, the code the proofs run: the signature's `[k]G` by the signed comb. -/
 private theorem pk_inlineAll : publicKeyBrainpoolP224r1.joinCalls.inlineAll =
-    publicKeyP brainpoolp224r1S (Code.seq (brainpoolp224r1S.hPrep brainpoolp224r1Comb 2 (brainpoolp224r1S.sl K))
-      (brainpoolp224r1S.gMulG brainpoolp224r1Comb 2) : Prog isa).inline := by kernel_rfl
+    publicKeyP brainpoolp224r1S (Code.seq (brainpoolp224r1S.hPrepT brainpoolp224r1Comb 2 4 (brainpoolp224r1S.sl K))
+      (brainpoolp224r1S.gMulGT brainpoolp224r1Comb 2 4 brainpoolp224r1Top.1) : Prog isa).inline := by kernel_rfl
 
 theorem pk_x86 (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64.pre s) :
     ∃ t s', Exec isa publicKeyBrainpoolP224r1.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (brainpoolp224r1S_ok hI) hL
-    (gMulH_gMul (brainpoolp224r1S_ok hI) hL (brainpoolp224r1S_hcomb hL) rfl (by decide)) (pre_of hs)
+    (GMulSrc.gMul (brainpoolp224r1S_src hI hL (by decide) (by decide))) (pre_of hs)
   replace he := SameRuns.of_joinCalls pk_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk)).2.2
@@ -187,15 +189,19 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstra
       · exact hrs) (by decide)
 
 theorem pk_ct : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyBrainpoolP224r1 :=
-  VG.Taint.constantTime_mapBlocks (c' := publicKeyBrainpoolP224r1Erased) (taintSym_eraseInv ["VG_BRAINPOOLP224R1_COMB"])
+  VG.Taint.constantTime_mapBlocks (c' := publicKeyBrainpoolP224r1Erased) (taintSym_eraseInv ["VG_BRAINPOOLP224R1_COMB", "VG_BRAINPOOLP224R1_COMB_TOP"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) rfl
-    (fun _ _ _ _ ⟨h0, h1, h2, h3, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
+    (fun _ _ _ _ ⟨h0, h1, h2, h3, hsy, hsyT⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · exact h1
       · exact h2
       · exact h3
-      · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩)
+      · exact h0, fun n hn => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+        rcases hn with rfl | rfl
+        · exact hsy
+        · exact hsyT⟩)
     rfl (by taint_decide)
 
 /-- A state satisfying the precondition: the tables at `0x100000`. -/
@@ -208,29 +214,45 @@ def satState : State where
   sf := none
   of := none
   mem := brainpoolp224r1SatMem
-  rd := [⟨0x2000, 28⟩, ⟨0x100000, 65536⟩]
+  rd := [⟨0x2000, 28⟩, ⟨0x100000, 36864⟩, ⟨0x200000, 512⟩]
   wr := [⟨0x1000, 57⟩, ⟨0x8000, 8192⟩]
-  syms _ := 0x100000
+  syms n := if n = "VG_BRAINPOOLP224R1_COMB_TOP" then 0x200000 else 0x100000
 
 theorem sat_spec :
     (Spec.EcKey.BrainpoolP224r1.inst.publicKeyContract (X86_64.abi.withConsts brainpoolp224r1S.combConsts)).pre satState := by
   have held : ∀ i < brainpoolp224r1W.length, satState.mem.readW (satState.syms "VG_BRAINPOOLP224R1_COMB" +
       BitVec.ofNat 64 (8 * i)) 64 = brainpoolp224r1W.getD i 0 := brainpoolp224r1SatMem_held
+  have heldT : ∀ i < brainpoolp224r1TW.length, satState.mem.readW (satState.syms "VG_BRAINPOOLP224R1_COMB_TOP" +
+      BitVec.ofNat 64 (8 * i)) 64 = brainpoolp224r1TW.getD i 0 := brainpoolp224r1SatMem_heldT
   sig_pre [Spec.EcKey.BrainpoolP224r1.inst, Spec.EcKey.Instance.publicKeyContract,
     Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP224r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
     X86_64.argRegs, bp224_combConsts, Abi.withConsts, bp224_constRegions, Abi.constsHeld, stackBelow]
   sig_and_intros
-  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
+  all_goals try simp only [String.reduceEq, ↓reduceIte]
+  all_goals first
+    | with_reducible exact brainpoolp224r1SatMem_held
+    | with_reducible exact brainpoolp224r1SatMem_heldT
+    | exact Region.disjoint_of_sep (by decide)
+    | rfl
+    | decide
 
 theorem sat_spec16 :
     (Spec.EcKey.BrainpoolP224r1.inst.publicKeyContract (X86_64.abi.withConsts brainpoolp224r1S.combConsts) 16).pre satState := by
   have held : ∀ i < brainpoolp224r1W.length, satState.mem.readW (satState.syms "VG_BRAINPOOLP224R1_COMB" +
       BitVec.ofNat 64 (8 * i)) 64 = brainpoolp224r1W.getD i 0 := brainpoolp224r1SatMem_held
+  have heldT : ∀ i < brainpoolp224r1TW.length, satState.mem.readW (satState.syms "VG_BRAINPOOLP224R1_COMB_TOP" +
+      BitVec.ofNat 64 (8 * i)) 64 = brainpoolp224r1TW.getD i 0 := brainpoolp224r1SatMem_heldT
   sig_pre [Spec.EcKey.BrainpoolP224r1.inst, Spec.EcKey.Instance.publicKeyContract,
     Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP224r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
     X86_64.argRegs, bp224_combConsts, Abi.withConsts, bp224_constRegions, Abi.constsHeld, stackBelow]
   sig_and_intros
-  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
+  all_goals try simp only [String.reduceEq, ↓reduceIte]
+  all_goals first
+    | with_reducible exact brainpoolp224r1SatMem_held
+    | with_reducible exact brainpoolp224r1SatMem_heldT
+    | exact Region.disjoint_of_sep (by decide)
+    | rfl
+    | decide
 
 theorem implies :
     pkX86_64.Implies (Spec.EcKey.BrainpoolP224r1.inst.publicKeyContract (X86_64.abi.withConsts brainpoolp224r1S.combConsts)) where
@@ -238,21 +260,31 @@ theorem implies :
     sig_pre [Spec.EcKey.BrainpoolP224r1.inst, Spec.EcKey.Instance.publicKeyContract,
       Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP224r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
       X86_64.argRegs, bp224_combConsts, Abi.withConsts, bp224_constRegions, Abi.constsHeld, stackBelow] at h
-    obtain ⟨hd, hheld, hfit, hdw, hdr, -, ht, hw, h1, h2, h3, r1, -, r3, f0, -, f2⟩ := h
+    obtain ⟨hd, hheld, hheldT, hfit, hdw, hdr, hfitT, hdwT, hdrT, -, -, ht, hw, h1, h2, h3, r1, -, r3, f0, -, f2⟩ := h
     refine ⟨?_, hw, h2, h1, h3, r1, r3, f0, f2, ⟨?_, ?_⟩⟩
-    · rw [← List.take_append_drop (s.rd.length - 1) s.rd, ht, hd, bp224_combConsts, bp224_constRegions]
+    · rw [← List.take_append_drop (s.rd.length - 2) s.rd, ht, hd, bp224_combConsts, bp224_constRegions]
     · rw [bp224_combConsts]
       intro c hc
-      simp only [List.mem_singleton] at hc; subst hc; exact hheld
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with rfl | rfl
+      · exact hheld
+      · exact hheldT
     · rw [bp224_combConsts, bp224_constRegions]
       intro t htm
-      simp only [List.mem_singleton] at htm; subst htm
-      refine ⟨hfit, fun r hr => ?_⟩
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl
-      · exact hdw _ (by rw [hw]; simp)
-      · exact hdw _ (by rw [hw]; simp)
-      · exact hdr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at htm
+      rcases htm with rfl | rfl
+      · refine ⟨hfit, fun r hr => ?_⟩
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl
+        · exact hdw _ (by rw [hw]; simp)
+        · exact hdw _ (by rw [hw]; simp)
+        · exact hdr
+      · refine ⟨hfitT, fun r hr => ?_⟩
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl
+        · exact hdwT _ (by rw [hw]; simp)
+        · exact hdwT _ (by rw [hw]; simp)
+        · exact hdrT
   post := by
     intro s s' _ h
     sig_post [Spec.EcKey.BrainpoolP224r1.inst, Spec.EcKey.Instance.publicKeyContract,
@@ -266,8 +298,8 @@ theorem implies :
     sig_pub [Spec.EcKey.BrainpoolP224r1.inst, Spec.EcKey.Instance.publicKeyContract,
       Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP224r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
       X86_64.argRegs, bp224_combConsts, Abi.withConsts] at h
-    obtain ⟨h0, hs, h1, h2, h3⟩ := h
-    exact ⟨h0, h1, h2, h3, hs⟩
+    obtain ⟨h0, hs, hsT, h1, h2, h3⟩ := h
+    exact ⟨h0, h1, h2, h3, hs, hsT⟩
   sat := ⟨satState, sat_spec⟩
 
 /-- The contract with 16 bytes of stack, for the calls' return addresses. -/
