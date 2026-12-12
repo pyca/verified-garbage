@@ -68,6 +68,22 @@ call {vg_inv4}
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_p256_comb_dbl.rs"]
+pub(crate) mod vg_p256_comb_dbl;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p256_comb_dbl_adx.rs"]
+pub(crate) mod vg_p256_comb_dbl_adx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p256_comb_madd.rs"]
+pub(crate) mod vg_p256_comb_madd;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p256_comb_madd_adx.rs"]
+pub(crate) mod vg_p256_comb_madd_adx;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p256_mul_base.rs"]
 pub(crate) mod vg_p256_mul_base;
 

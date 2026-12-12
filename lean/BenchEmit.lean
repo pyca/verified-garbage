@@ -135,7 +135,7 @@ import VerifiedGarbage.Artifacts.X448.X86_64
 import VerifiedGarbage.Artifacts.Zeroize.X86_64
 
 /-! Bench-only prototype emitter: every x86-64 artifact, with `vg_p256_mul_base` and
-`vg_p256_mul_base_adx` replaced by the XYZZ comb of 18×7+2 over `hcomb7`. Unverified; never merged. -/
+`vg_p256_mul_base_adx` replaced by the XYZZ comb of 18×7+2 over `hcomb7`, its additions and doublings called. Unverified; never merged. -/
 
 namespace VG.BenchEmit
 open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64
@@ -144,32 +144,33 @@ def d6 : CombData := { w := 7, tbl := VG.Impl.P256.hcomb7.take 18, start := (0, 
 def top6 : String × List (Nat × Nat) := ("VG_P256_COMB_TOP", VG.Impl.P256.hcomb7.getD 18 [])
 
 section
-variable (K : TCombCfg)
-/-- The XYZZ comb of `TCombHJ`, its entries selected by `TComb`'s `select` (AVX2 when `K.avx2`). -/
+variable (K : TCombCfg) (sel : TCombCfg → Prog isa) (sfx : String)
+def maddC : Prog isa := .call ("vg_p256_comb_madd" ++ sfx) (fprogB K.M (maddZ K.SZ K.A K.EZ K.D))
+def dblC : Prog isa := .call ("vg_p256_comb_dbl" ++ sfx) K.dblHJ
 def stepS (s i : Nat) : Prog isa :=
   .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.hdigit s i)) <|
-  .seq (.block K.select) <|
+  .seq (sel K) <|
   .seq (.block (K.hnegY s i)) <|
-  .seq (fprogB K.M (maddZ K.SZ K.A K.EZ K.D)) <|
+  .seq (maddC K sfx) <|
   .block (K.copyZ ++ [.alu .test .rbx (.reg .rbx)])
 def stepTopS (Kt : TCombCfg) (s i : Nat) : Prog isa :=
   .seq (.block ([.mov32 .rbx (.imm 0)] ++ Kt.hdigit s i)) <|
-  .seq (.block Kt.select) <|
+  .seq (sel Kt) <|
   .seq (.block (Kt.hnegY s i)) <|
-  .seq (fprogB K.M (maddZ K.SZ K.A K.EZ K.D)) <|
+  .seq (maddC K sfx) <|
   .block K.copyZ
 def roundsS (Kt : TCombCfg) (s : Nat) : Nat → Prog isa
   | 0 => .block []
-  | i + 1 => .seq K.dblHJ <| .seq (stepTopS K Kt s i) <|
+  | i + 1 => .seq (dblC K sfx) <| .seq (stepTopS K sel sfx Kt s i) <|
       .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s)))]) <|
-      .seq (.loop (stepS K s i) .ne) (roundsS Kt s i)
+      .seq (.loop (stepS K sel sfx s i) .ne) (roundsS Kt s i)
 def combS (Kt : TCombCfg) (s : Nat) : Prog isa :=
   .seq (.block ([.mov32 .rbx (.imm 0)] ++ Kt.hdigit s (s - 1))) <|
-  .seq (.block Kt.select) <|
+  .seq (sel Kt) <|
   .seq (.block (Kt.hnegY s (s - 1) ++ copyPt K.M.n K.A K.E ++ copy K.M.n K.S.t5 K.E.z ++
     [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s)))])) <|
-  .seq (.loop (stepS K s (s - 1)) .ne) <|
-  .seq (roundsS K Kt s (s - 1)) <|
+  .seq (.loop (stepS K sel sfx s (s - 1)) .ne) <|
+  .seq (roundsS K sel sfx Kt s (s - 1)) <|
   .seq (fprogB K.cold K.outOpsZ) (.block K.outFix)
 end
 
@@ -179,7 +180,7 @@ def bodyOf (c0 : Cfg) (avx : Bool) : Prog isa :=
   .seq (.block (c.mulBaseSaved.map fun p => .store { base := .rdi, disp := p.2 } p.1)) <|
   .seq (.block (setConst c.n (c.sl AP) (c.mont c.C.a))) <|
   .seq (c.hPrepT d6 2 2 (c.sl K)) <|
-  .seq (if avx then combS KK (KK.topCfg 2 2 top6.1) 2 else c.gMulGT d6 2 2 top6.1) <|
+  .seq (combS KK (fun K => if avx then .block K.select else K.selectL) (if avx then "_adx" else "") (KK.topCfg 2 2 top6.1) 2) <|
   .seq (.block (c.hfixOne (2731, VG.Impl.P256.hcomb7G2731.1, VG.Impl.P256.hcomb7G2731.2) ++
     c.hfixOne (c.C.n - 2731, VG.Impl.P256.hcomb7G2731.1, c.C.p - VG.Impl.P256.hcomb7G2731.2))) <|
   .block (c.mulBaseSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
