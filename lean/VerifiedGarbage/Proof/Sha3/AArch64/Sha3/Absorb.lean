@@ -233,7 +233,7 @@ theorem absorbBlocks_ok (o : State) (hp : blocksK.pre o) :
     WP isa absorbBlocks o fun t => abiPreserved o t ∧ blocksK.post o t := by
   have hb := rt_bounds hp
   have hpre := hp
-  obtain ⟨hrd, hwr, d1, d2, d3, hrt, hle⟩ := hp
+  obtain ⟨hrd, hwr, d1, d2, d3, hrt, hle, -⟩ := hp
   have hs : Space o (o.gpr .x4) := ⟨fun k n h => ⟨⟨o.gpr .x0, 200⟩, by simp [hwr], Offset.contains_base _ h (by omega)⟩,
     fun k n h => ⟨⟨o.gpr .x4, 512⟩, by simp [hwr], Offset.contains_base _ h (by omega)⟩, d1⟩
   unfold absorbBlocks

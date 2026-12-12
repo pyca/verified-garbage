@@ -73,7 +73,8 @@ def blocksK : Contract isa where
     let data : Region := ⟨s.gpr .x2, (s.gpr .x3).toNat⟩
     let scratch : Region := ⟨s.gpr .x4, 512⟩
     s.rd = [data] ∧ s.wr = [state, scratch] ∧ state.Disjoint scratch ∧ data.Disjoint state ∧ data.Disjoint scratch ∧
-      (s.gpr .x1).toNat ∈ rates ∧ (s.gpr .x1).toNat ≤ (s.gpr .x3).toNat
+      (s.gpr .x1).toNat ∈ rates ∧ (s.gpr .x1).toNat ≤ (s.gpr .x3).toNat ∧
+      32 ≤ s.sp.toNat ∧ data.Disjoint ⟨s.sp - 32, 32⟩
   post s s' :=
     ∃ n, 0 < n ∧ (s.gpr .x1).toNat * n ≤ (s.gpr .x3).toNat ∧
       s'.gpr .x0 = BitVec.ofNat 64 ((s.gpr .x3).toNat - (s.gpr .x1).toNat * n) ∧

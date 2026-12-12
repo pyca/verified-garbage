@@ -128,24 +128,24 @@ def xofFinalizeOwn : Clear :=
    []⟩
 
 /-- `vg_sha3_*_update` and `vg_shake*_update`: `Instances.absorb`, its
-registers cleared but the position it returns, and its 656 bytes of stack
+registers cleared but the position it returns, and its 688 bytes of stack
 zeroed. -/
 def update (c : Callee) (rate : Nat) : Prog isa :=
-  scrubAll 656 64 (updateOwn.union c.clear) (Instances.absorb c rate)
+  scrubAll 688 64 (updateOwn.union c.clear) (Instances.absorb c rate)
 
 /-- `vg_sha3_*_finalize`: `Instances.finalize`, its registers cleared and its
-688 bytes of stack zeroed. -/
+720 bytes of stack zeroed. -/
 def finalize (c : Callee) (rate len : Nat) : Prog isa :=
-  scrubAll 688 0 (finalizeOwn.union c.clear) (Instances.finalize c rate len)
+  scrubAll 720 0 (finalizeOwn.union c.clear) (Instances.finalize c rate len)
 
 /-- `vg_shake*_finalize`: `Instances.xofFinalize`, its registers cleared and
-its 656 bytes of stack zeroed. -/
+its 688 bytes of stack zeroed. -/
 def xofFinalize (c : Callee) (rate : Nat) : Prog isa :=
-  scrubAll 656 0 (xofFinalizeOwn.union c.clear) (Instances.xofFinalize c rate)
+  scrubAll 688 0 (xofFinalizeOwn.union c.clear) (Instances.xofFinalize c rate)
 
 /-- `vg_shake*_squeeze`: `Instances.xofSqueeze`, its registers cleared but
-the position it returns, and its 656 bytes of stack zeroed. -/
+the position it returns, and its 688 bytes of stack zeroed. -/
 def xofSqueeze (c : Callee) (rate : Nat) : Prog isa :=
-  scrubAll 656 64 (finalizeOwn.union c.clear) (Instances.xofSqueeze c rate)
+  scrubAll 688 64 (finalizeOwn.union c.clear) (Instances.xofSqueeze c rate)
 
 end VG.Impl.Sha3.AArch64.Fn
