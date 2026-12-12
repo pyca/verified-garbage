@@ -39,7 +39,10 @@ runs them (`VG.Emit.run`'s `--part`), on the crates themselves: it writes (or
 checks) all of those targets' crates, as `Emit.lean` does, which is slower but
 exact. A registration file of a Go target (`VG.Emit.goTargets`:
 `Go.X86_64Go`) is always emitted that way, with every registration file
-of its target: a Go package's two files have the functions of them all. It is a convenience while iterating, not a replacement: `Emit.lean
+of its target: a Go package's two files have the functions of them all. So is
+each Go target's registration file that imports one given (the Go package has
+the functions of the registration files it lists: `Go.X86_64Go` lists
+`EcdsaP384.X86_64`), so that a change to them reaches its package too. It is a convenience while iterating, not a replacement: `Emit.lean
 --check`, which CI runs, checks every artifact and every file.
 -/
 
@@ -249,6 +252,7 @@ def main (args : List String) : IO UInt32 := do
   -- An x86-64 dispatcher may call `vg_mcdt_enter` (`Rust.checkMcdt`), so the
   -- registration that has it comes with every x86-64 one; its files are
   -- compared as the others are.
+  let given := names
   let names := if names.any (·.endsWith ".X86_64") && !names.contains "Mcdt.X86_64" then
     names ++ ["Mcdt.X86_64"] else names
   let all ← VG.Emit.registrations
@@ -267,8 +271,23 @@ def main (args : List String) : IO UInt32 := do
   -- A Go target's files are those of every registration file of the target.
   let mut problems := (regs.filter isGo).map fun m =>
     s!"{m} is of a Go target, whose files have the functions of all its registration files"
+  -- And they have the functions of the registration files a Go target's
+  -- registration file imports: one given here (but the `Mcdt.X86_64` added
+  -- above, which every x86-64 one imports) changes that Go package too.
+  let givenMods := given.map (s!"VerifiedGarbage.Artifacts.{·}")
+  let mut goUsing : List String := []
+  for g in all.filter fun m => isGo m && !regs.contains m do
+    let text ← IO.FS.readFile (g.replace "." "/" ++ ".lean")
+    let imports := (text.splitOn "\n").filterMap fun l =>
+      match (l.trimAscii.toString.splitOn " ").filter (· ≠ "") with
+      | ["import", m] | ["public", "import", m] => some m
+      | _ => none
+    if let some m := givenMods.find? imports.contains then
+      goUsing := goUsing ++ [g]
+      problems := problems ++
+        [s!"{g} imports {m}: its Go package has the functions of {m}"]
   let fast := regs.filter (!isGo ·)
-  let mut slow := regs.filter isGo
+  let mut slow := regs.filter isGo ++ goUsing
   -- The fast path: the other registration files given, alone, into `out`.
   unless fast.isEmpty do
     let driver := emit / "One.lean"
@@ -288,7 +307,7 @@ def main (args : List String) : IO UInt32 := do
       unless ← apply check pairs do return 1
     | .error ps =>
       problems := problems ++ ps
-      slow := regs
+      slow := regs ++ goUsing
   if slow.isEmpty then return 0
   -- Otherwise every registration file of each target directory given, as
   -- `Emit.lean` runs them (`VG.Emit.parts`, `VG.Emit.run`'s `--part`), into
