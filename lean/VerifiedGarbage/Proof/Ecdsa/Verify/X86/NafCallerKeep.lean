@@ -1,5 +1,14 @@
 module
 
+public import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
+meta import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
+public import VerifiedGarbage.Proof.Ecdsa.X86.CombTaint
+meta import VerifiedGarbage.Proof.Ecdsa.X86.CombTaint
+public import VerifiedGarbage.Proof.Weierstrass.X86.MontLit.P256
+meta import VerifiedGarbage.Proof.Weierstrass.X86.MontLit.P256
+public import VerifiedGarbage.Impl.Ecdsa.P256.X86Comb
+meta import VerifiedGarbage.Impl.Ecdsa.P256.X86Comb
+
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombTailCT
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.WindowPoints
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.Points
@@ -7,7 +16,6 @@ import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafDigitChecks
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafPrepChecks
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafWindowChecks
-import VerifiedGarbage.Proof.Ecdsa.X86.CombFinishCT
 import VerifiedGarbage.Proof.Ecdsa.X86.CombLit
 import VerifiedGarbage.Proof.Weierstrass.X86.TComb
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombTailCT
@@ -17,7 +25,6 @@ meta import VerifiedGarbage.Proof.Framework.X86.CallWith
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafDigitChecks
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafPrepChecks
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafWindowChecks
-meta import VerifiedGarbage.Proof.Ecdsa.X86.CombFinishCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.CombLit
 meta import VerifiedGarbage.Proof.Weierstrass.X86.TComb
 import VerifiedGarbage.Proof.Framework.Lit
@@ -28,14 +35,10 @@ public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombFrontCT
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombCT
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafMulReady
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombPointTail
-import VerifiedGarbage.Proof.Ecdsa.X86.CombCT
-import VerifiedGarbage.Proof.Ecdsa.X86.CombCode
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombFrontCT
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombCT
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafMulReady
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombPointTail
-meta import VerifiedGarbage.Proof.Ecdsa.X86.CombCT
-meta import VerifiedGarbage.Proof.Ecdsa.X86.CombCode
 
 /-! ### `Ecdsa.Verify.X86.NafCallerInput`, which only this module used -/
 

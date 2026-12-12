@@ -1,13 +1,16 @@
 module
 
+public import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
+public import VerifiedGarbage.Proof.Ecdsa.X86.CombTaint
+public import VerifiedGarbage.Proof.Weierstrass.X86.MontLit.P256
+public import VerifiedGarbage.Impl.Ecdsa.P256.X86Comb
+
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafCallerKeep
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombPointTail
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafMulTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombCT
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombTailCT
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombPointTail
-import VerifiedGarbage.Proof.Ecdsa.X86.CombCT
-import VerifiedGarbage.Proof.Ecdsa.X86.CombCode
 
 @[expose] public section
 

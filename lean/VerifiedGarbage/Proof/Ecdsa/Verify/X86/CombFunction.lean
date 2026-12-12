@@ -1,9 +1,16 @@
 module
 
+public import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
+meta import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
+public import VerifiedGarbage.Proof.Ecdsa.X86.CombTaint
+meta import VerifiedGarbage.Proof.Ecdsa.X86.CombTaint
+public import VerifiedGarbage.Proof.Weierstrass.X86.MontLit.P256
+meta import VerifiedGarbage.Proof.Weierstrass.X86.MontLit.P256
+public import VerifiedGarbage.Impl.Ecdsa.P256.X86Comb
+meta import VerifiedGarbage.Impl.Ecdsa.P256.X86Comb
+
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombCT
-public import VerifiedGarbage.Proof.Ecdsa.X86.CombCode
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombCT
-meta import VerifiedGarbage.Proof.Ecdsa.X86.CombCode
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombBodyCT
 import VerifiedGarbage.Proof.Ecdsa.X86.CombFacts
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombMain
@@ -11,7 +18,6 @@ public import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafDigitChecks
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafPrepChecks
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafWindowChecks
-import VerifiedGarbage.Proof.Ecdsa.X86.CombFinishCT
 import VerifiedGarbage.Proof.Ecdsa.X86.CombLit
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombBodyCT
@@ -21,7 +27,6 @@ meta import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafDigitChecks
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafPrepChecks
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafWindowChecks
-meta import VerifiedGarbage.Proof.Ecdsa.X86.CombFinishCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.CombLit
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Lit

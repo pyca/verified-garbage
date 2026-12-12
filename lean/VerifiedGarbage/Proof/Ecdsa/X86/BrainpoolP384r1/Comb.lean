@@ -61,9 +61,10 @@ theorem comb_facts (hL : Law brainpoolp384r1Comb.C) : SFacts brainpoolp384r1Comb
   have hR : GRows Spec.BrainpoolP384r1.curve (ptN Spec.BrainpoolP384r1.curve Proof.BrainpoolP384r1.hcomb2P) (sSpec 6 31 6)
       Impl.BrainpoolP384r1.hcomb2 := by
     rw [← comb_spec]; exact Proof.BrainpoolP384r1.hcomb2Rows hL
-  exact ⟨rfl, by decide, by decide, by decide, by decide, by decide, by decide, by decide, ⟨_, hR⟩,
+  exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, ⟨_, hR⟩,
     SSafe.of_prime hL hR.onP hR.dbl hR.ord Proof.BrainpoolP384r1.n_prime (by decide) (by decide),
-    fun _ hk => lastSafe_of_evCheck (by decide) (by decide) (by decide) (by decide) comb_last hk⟩
+    fun _ hk _ => lastSafe_of_evCheck (by decide) (by decide) (by decide) (by decide) comb_last hk,
+    fun _ _ _ h => by cases h⟩
 
 theorem brainpoolp384r1Comb_tables (hL : Law brainpoolp384r1Comb.C) : CombTbls brainpoolp384r1Comb := by
   intro d hd
@@ -81,7 +82,7 @@ theorem brainpoolp384r1W_length : brainpoolp384r1W.length = 12288 :=
   (tcombWords_length_sum _ _ _ _).trans (by decide)
 
 /-- The comb's code, and its pieces. -/
-def sprepCode : Prog isa := brainpoolp384r1Comb.sPrep (Cfg.sN 31 6)
+def sprepCode : Prog isa := brainpoolp384r1Comb.sPrep (Cfg.sN 6 31 6)
 def scombCode : Prog isa := brainpoolp384r1Comb.scomb brainpoolp384r1d 31 6
 def topPtrCode : Prog isa := .block ((brainpoolp384r1Comb.scombCfg brainpoolp384r1d 31 6).topPtr 31 brainpoolp384r1Comb.sPtr)
 def top1Code : Prog isa := (brainpoolp384r1Comb.scombCfg brainpoolp384r1d 31 6).topS 31 6 1 brainpoolp384r1Comb.sPtr true
@@ -134,6 +135,7 @@ theorem combCT : CombSCT brainpoolp384r1Comb brainpoolp384r1d 31 6 where
     change SpOk scombCode 20
     exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
   short := rfl
+  fix := fun _ _ _ h => by cases h
 
 /-- The constant time of the comb, as the stages take it. -/
 theorem brainpoolp384r1Comb_gMul (hL : Law brainpoolp384r1Comb.C) {scratchSecond : Bool} :

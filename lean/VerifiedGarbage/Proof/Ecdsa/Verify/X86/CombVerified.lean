@@ -20,7 +20,7 @@ namespace VG.Proof.Ecdsa.Verify.X86
 open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Ecdsa.X86 VG.Proof.Weierstrass
 
 def vCombSatState : State := { combSatState with
-  rd := [⟨0x1000, 65⟩, ⟨0x2000, 32⟩, ⟨0x3000, 64⟩, ⟨0x100000, 151552⟩]
+  rd := [⟨0x1000, 65⟩, ⟨0x2000, 32⟩, ⟨0x3000, 64⟩, ⟨0x100000, 73856⟩]
   wr := [⟨0x4000, 8192⟩, ⟨0x20004, 16⟩] }
 
 theorem vCombSat_spec : vCombSpec.pre vCombSatState := by
@@ -107,7 +107,7 @@ theorem vComb_verified (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.
 /-- A state satisfying `verifyHashContract`'s precondition: `vCombSatState`'s
 memory and table, with five arguments, `0x3000` bytes of hash at `0x2000`. -/
 def vCombHashSatState : State := { combSatState with
-  rd := [⟨0x1000, 65⟩, ⟨0x2000, 0x3000⟩, ⟨0x4000, 64⟩, ⟨0x100000, 151552⟩]
+  rd := [⟨0x1000, 65⟩, ⟨0x2000, 0x3000⟩, ⟨0x4000, 64⟩, ⟨0x100000, 73856⟩]
   wr := [⟨0x8000, 8192⟩, ⟨0x20004, 20⟩] }
 
 theorem vCombHashSat_pre :

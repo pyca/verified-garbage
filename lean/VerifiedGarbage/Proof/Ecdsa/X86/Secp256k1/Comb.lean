@@ -59,9 +59,10 @@ theorem comb_facts (hL : Law secp256k1Comb.C) : SFacts secp256k1Comb secp256k1d 
   have hR : GRows Spec.Secp256k1.curve (ptN Spec.Secp256k1.curve Proof.Secp256k1.hcomb2P) (sSpec 6 21 2)
       Impl.Secp256k1.hcomb2 := by
     rw [← comb_spec]; exact Proof.Secp256k1.hcomb2Rows hL
-  exact ⟨rfl, by decide, by decide, by decide, by decide, by decide, by decide, by decide, ⟨_, hR⟩,
+  exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, ⟨_, hR⟩,
     SSafe.of_prime hL hR.onP hR.dbl hR.ord Proof.Secp256k1.n_prime (by decide) (by decide),
-    fun _ hk => lastSafe_of_evCheck (by decide) (by decide) (by decide) (by decide) comb_last hk⟩
+    fun _ hk _ => lastSafe_of_evCheck (by decide) (by decide) (by decide) (by decide) comb_last hk,
+    fun _ _ _ h => by cases h⟩
 
 theorem secp256k1Comb_tables (hL : Law secp256k1Comb.C) : CombTbls secp256k1Comb := by
   intro d hd
@@ -79,7 +80,7 @@ theorem secp256k1W_length : secp256k1W.length = 5392 :=
   (tcombWords_length_sum _ _ _ _).trans (by decide)
 
 /-- The comb's code, and its pieces. -/
-def sprepCode : Prog isa := secp256k1Comb.sPrep (Cfg.sN 21 2)
+def sprepCode : Prog isa := secp256k1Comb.sPrep (Cfg.sN 6 21 2)
 def scombCode : Prog isa := secp256k1Comb.scomb secp256k1d 21 2
 def topPtrCode : Prog isa := .block ((secp256k1Comb.scombCfg secp256k1d 21 2).topPtr 21 secp256k1Comb.sPtr)
 def top1Code : Prog isa := (secp256k1Comb.scombCfg secp256k1d 21 2).topS 21 2 1 secp256k1Comb.sPtr true
@@ -132,6 +133,7 @@ theorem combCT : CombSCT secp256k1Comb secp256k1d 21 2 where
     change SpOk scombCode 20
     exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
   short := rfl
+  fix := fun _ _ _ h => by cases h
 
 /-- The constant time of the comb, as the stages take it. -/
 theorem secp256k1Comb_gMul (hL : Law secp256k1Comb.C) (hI : Inv.InvSounds) {scratchSecond : Bool} :

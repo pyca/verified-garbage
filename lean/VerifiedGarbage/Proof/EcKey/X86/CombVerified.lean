@@ -12,7 +12,7 @@ namespace VG.Proof.EcKey.X86
 open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Ecdsa.X86 VG.Proof.Weierstrass
 
 def pkCombSatState : State := { combSatState with
-  rd := [⟨0x2000, 32⟩, ⟨0x100000, 151552⟩]
+  rd := [⟨0x2000, 32⟩, ⟨0x100000, 73856⟩]
   wr := [⟨0x1000, 65⟩, ⟨0x3000, 8192⟩, ⟨0x20004, 12⟩] }
 
 theorem pkCombSat_spec : pkCombSpec.pre pkCombSatState := by
