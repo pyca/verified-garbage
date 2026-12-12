@@ -28,15 +28,13 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 #guard go (.addRsp 64) = ["ADJSP $-64"]
 #guard go (.push [.rbx, .r12]) = ["PUSHQ BX", "PUSHQ R12"]
 #guard go (.pop .rbx 2) = ["POPQ BX", "POPQ BX"]
--- A call through a register or memory is Go's instruction, not its bytes,
--- so that the assembler and linker see it (`-spectre=ret` rewrites
--- `CALL R11` and refuses `CALL 16(SP)`), with the model's bytes.
+-- A call through a register is Go's instruction, not its bytes, so that the
+-- assembler and linker see it (`-spectre=ret` makes it a retpoline), with the
+-- model's bytes; one through memory, which `-spectre=ret` refuses, is refused.
 #guard go (.callr .r11) = ["CALL R11"]
-#guard go (.callm { base := .rsp, disp := 16 }) = ["CALL 16(SP)"]
-#guard go (.callm { base := .rbx, index := some .rcx, scale := 8, disp := -8 }) = ["CALL -8(BX)(CX*8)"]
 #guard (X86_64Go.Instr.goCode (.callr .r11)).map (fun | .code _ b => b | _ => []) = [[0x41, 0xff, 0xd3]]
 #guard (X86_64Go.printer.unencodable (.callr .r11)).isNone
-#guard (X86_64Go.printer.unencodable (.callm { base := .rsp, disp := 16 })).isNone
+#guard (X86_64Go.printer.unencodable (.callm { base := .rsp, disp := 16 })).isSome
 #guard (X86_64Go.printer.unencodable (.mov .rax (.reg .rbx))).isNone
 
 -- The stack a function with `n` arguments on the stack may use, with its stub

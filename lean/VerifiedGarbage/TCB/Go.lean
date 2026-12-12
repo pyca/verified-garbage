@@ -90,6 +90,24 @@ slice, `paramOf`), a result other than a `u32`, an
 implementation chosen by vendor, `extra` features or microarchitecture, and
 what the architecture refuses (`Arch.refuse`, `Arch.refuseLine`).
 
+## The callers of the stubs
+
+The architectures' stack checks (`checkStackBudget`, "Stack" in
+`TCB/X86_64/Go/Emit.lean` and `TCB/AArch64/Go/Emit.lean`) take a `NOSPLIT`
+chain to start at a stub: that the stub's caller checks its own stack, so
+that Go guarantees `StackNosplitBase` bytes below the stub's caller's frame.
+Go's linker cannot check that for the code's indirect calls, whose targets'
+stack it does not count, so it is the emitter's to make sure of:
+
+* the stubs are unexported (`goName`: `vg…`), in a package whose every file
+  is the emitter's (`generatedDir`, `Emit.syncGo`), so that only that
+  package's Go code calls them, which is the dispatchers;
+* that code has no `//go:nosplit` function (`Arch.files` refuses it), so
+  each dispatcher checks its own stack;
+* each dispatcher is `//go:noinline`, so that Go's compiler does not inline
+  it into a caller in another package, which could be `//go:nosplit` and
+  would then call the stub itself.
+
 ## Who sets the mode
 
 `Arch.mode` (`Rust.ModeOwner`) says who sets the mode the code's timing
@@ -564,6 +582,7 @@ def Arch.useVars (pkg : String) (dispatched : List (Stub × List Stub)) : String
   "}\n"
 
 /-- The dispatcher of a function whose implementations are `ss`, in order,
+`//go:noinline` (see "The callers of the stubs"),
 and then `base`, which needs no feature, documented as the Rust emitter
 documents its dispatcher: the base's documentation, for the largest stack of
 its implementations and without CPU features. -/
@@ -599,7 +618,7 @@ def Arch.dispatcher (base : Stub) (ss : List Stub) : String :=
       String.join (ss.map fun s =>
         s!"\tif {useVar base.art s.art} \{\n\t\t{goName s.art.name}({args})\n\t\treturn\n\t}\n") ++
       s!"\t{goName b.name}({args})\n"
-  s!"\n{goDoc (autoName b) doc}" ++
+  s!"\n{goDoc (autoName b) doc}//\n//go:noinline\n" ++
   s!"func {autoName b}({base.decl}) {if ret then "uint32 " else ""}\{\n" ++ body ++ "}\n"
 
 /-! ## A package's files -/
@@ -669,6 +688,10 @@ def Arch.files (pkg : String) (as : List (Artifact A.target.toTarget)) :
     (if useVars.isEmpty then "" else s!"\nimport \"{depsImport}\"\n") ++ useVars ++
     String.join (stubs.map A.stubDecl) ++ String.join dispatchers ++
     (if A.hasOk && !dispatchers.isEmpty then "\n" ++ A.modeCheck pkg else "")
+  -- No function of the package is `NOSPLIT` but the stubs (see
+  -- "The callers of the stubs").
+  if (go.splitOn "go:nosplit").length > 1 then
+    throw s!"{t}: the Go code of the package {pkg} has a //go:nosplit function"
   return [(s!"{packageDir pkg}/vg_{A.goarch}.s", asm),
     (s!"{packageDir pkg}/vg_{A.goarch}.go", go)]
 

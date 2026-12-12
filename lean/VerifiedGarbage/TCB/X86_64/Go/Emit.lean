@@ -29,14 +29,16 @@ But it follows only the direct calls it sees: an indirect call's target is
 taken to be a function that checks its own stack ("Assume that
 indirect/closure calls are always to splittable functions, so they just need
 enough room to call morestack", `stackCheckEdges`), whose frame it does not
-count. The code makes indirect calls (`callr`, `callm`: through tables of
+count. The code makes indirect calls (`callr`: through tables of
 functions and slots), so the linker's check would pass a chain over the limit.
 The emitter checks it instead (`checkStackBudget`): a function's stack
 (`Artifact.stack`, which `Rust.checkStack` checks covers every call and frame
 its code may make, through each candidate of each indirect call:
 `Rust.stackSeen`'s `.icall` case takes the most of them), with its stub's
 (`stubStack`), must be at most 792 bytes, which Go guarantees below the stack
-pointer of a function it calls.
+pointer of a function it calls. That takes the chain to start at the stub,
+whose callers check their own stacks, which `TCB/Go.lean` makes sure of ("The
+callers of the stubs").
 
 ## Stubs
 

@@ -67,7 +67,9 @@ function whose stack, with the stub's frame and what it reserves below it for
 the function's stack arguments and its saved frame pointer (`stubStack`,
 which grows with the number of stack arguments), is over that
 (`checkStackBudget`): for a chain of direct calls the linker would refuse it
-too, but for one through an indirect call only the emitter does.
+too, but for one through an indirect call only the emitter does. That takes
+the chain to start at the stub, whose callers check their own stacks, which
+`TCB/Go.lean` makes sure of ("The callers of the stubs").
 
 ## Stubs
 
