@@ -24,6 +24,7 @@ open Spec.Weierstrass Weierstrass
 
 theorem ladRep_n : (ladRep Spec.P521.curve (Fin.ofNat _ Spec.P521.curve.gx)
     (Fin.ofNat _ Spec.P521.curve.gy) 1 Spec.P521.curve.n 521 521).2.2 = 0 := by
+  rw [← beq_iff_eq, ← ladZero_eq]
   decide +kernel
 
 theorem mul_n_of (hC : Law Spec.P521.curve) : mul Spec.P521.curve.n (G Spec.P521.curve) = .infinity :=

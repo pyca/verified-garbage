@@ -448,7 +448,7 @@ def gChecks (C : Curve) (N nb : Nat) (gh : Nat × Nat) (pw : List (Nat × Nat)) 
   let P := powerAt pw
   let lt := fun (q : Nat × Nat) => decide (q.1 < C.p) && decide (q.2 < C.p)
   lt gh && onCurve C (ptN C gh) && decide (C.n < 2 ^ nb) &&
-  (ladRep C (Fin.ofNat C.p gh.1) (Fin.ofNat C.p gh.2) 1 C.n nb nb).2.2 == 0 &&
+  ladZero C (Fin.ofNat C.p gh.1) (Fin.ofNat C.p gh.2) 1 C.n nb &&
   decide (2 ≤ N) && P 0 == gh && P 1 == (C.gx, C.gy) &&
   (List.range N).all (fun q => lt (P q)) &&
   (List.range (N - 1)).all (fun q => tangentOk C.p C.a (P q).1 (P q).2 (P (q + 1)).1 (P (q + 1)).2) &&
@@ -558,7 +558,7 @@ theorem gRows_of_check (hC : Law C) {N nb : Nat} {gh : Nat × Nat} {pw : List (N
   · have := hpow 1 (by omega_using [hN])
     rw [Int.pow_one, show (2 : Int) = 1 + 1 from rfl, ← hC.add_zmul hon, zmul_one, hp1] at this
     exact this
-  · exact mul_of_ladRep hC hon (rep_affine' hC _ _) hnb hlad
+  · exact mul_of_ladRep hC hon (rep_affine' hC _ _) hnb (beq_iff_eq.mp (by rw [← ladZero_eq]; exact hlad))
 
 /-- A comb's point: its row's entry, negated for a clear top tooth. -/
 theorem gDig_pt {P : Point C} {spec : List (Nat × Nat)} {rows : List (List (Nat × Nat))} (hR : GRows C P spec rows)

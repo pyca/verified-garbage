@@ -60,7 +60,7 @@ def hambChecks (C : Curve) (nc t s nb : Nat) (gh : Nat × Nat) (pw zs tbl : List
   let N := nc * L
   let lt := fun (q : Nat × Nat) => decide (q.1 < C.p) && decide (q.2 < C.p)
   lt gh && onCurve C (ptN C gh) && decide (C.n < 2 ^ nb) &&
-  (ladRep C (Fin.ofNat C.p gh.1) (Fin.ofNat C.p gh.2) 1 C.n nb nb).2.2 == 0 &&
+  ladZero C (Fin.ofNat C.p gh.1) (Fin.ofNat C.p gh.2) 1 C.n nb &&
   decide (2 ≤ t) && decide (1 ≤ s) && decide (1 ≤ nc) &&
   hPw pw L 0 == gh && hPw pw L 1 == (C.gx, C.gy) &&
   (List.range N).all (fun q => lt (hPw pw L q)) &&
@@ -229,7 +229,7 @@ theorem hambOk_of_check (hC : Law C) {nc t s nb : Nat} {gh : Nat × Nat} {pw zs 
     rw [Int.pow_one, show (2 : Int) = 1 + 1 from rfl, ← hC.add_zmul hon, zmul_one, hp1] at this
     exact this
   · -- `[n]P = O`.
-    exact mul_of_ladRep hC hon (rep_affine' hC _ _) hnb hlad
+    exact mul_of_ladRep hC hon (rep_affine' hC _ _) hnb (beq_iff_eq.mp (by rw [← ladZero_eq]; exact hlad))
 
 
 
