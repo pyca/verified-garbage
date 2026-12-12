@@ -301,7 +301,7 @@ theorem sq (hc : CfgOk c) : c.sPtr + 4 ≤ size := by
 /-- What the comb needs of its table's values. -/
 theorem sVals (hc : CfgOk c) {d : CombData} {J w' : Nat} {P : Point c.C} (hR : GRows c.C P (sSpec 6 J w') d.tbl) :
     HVals (c.scombCfg d J w') c.C P 2 J (d.tbl.take J) :=
-  { hamb := hambOk_of_gRows (w := 6) hR
+  { hamb := hambOk_of_gRowsS (w := 6) hR
     unit := unitMod_pow_two hc.p_odd _
     one_lt := mont_lt hc 1
     one := by
