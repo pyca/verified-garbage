@@ -1514,6 +1514,10 @@ pub(crate) mod vg_ed25519_verify_equation;
 pub(crate) mod vg_ed25519_verify_equation_umaal;
 
 #[rustfmt::skip]
+#[path = "internal/vg_gf25519_r16_freeze.rs"]
+pub(crate) mod vg_gf25519_r16_freeze;
+
+#[rustfmt::skip]
 #[path = "internal/vg_gf25519_r16_mul.rs"]
 pub(crate) mod vg_gf25519_r16_mul;
 
