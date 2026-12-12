@@ -93,7 +93,7 @@ theorem pts_okU (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {E : Nat}
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ hp0
   obtain tblLe : ∀ w ∈ [(bitsAt c.n 0, 64 * c.n)], w.1 + w.2 ≤ size := fun w hw => by
     rw [List.mem_singleton.mp hw]; exact bitsAt_le c h7 (by decide)
-  obtain apL : ∀ {i : Nat}, i < 45 → i ∉ ACC :: PT :: ladIx → ∀ w ∈ Point.ladWp (ladderAt c GX GY) ++ genX c,
+  obtain apL : ∀ {i : Nat}, i < 45 → i ∉ ACC :: PT :: XM :: ladIx → ∀ w ∈ Point.ladWp (ladderAt c GX GY) ++ genX c,
       c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := fun hi hl =>
     apart_append (apart_ladWp h3 h7 hi (nmem_of hl (by decide))) (apart_genX h7 hi (nmem_of hl (by decide)))
   rw [pts]
