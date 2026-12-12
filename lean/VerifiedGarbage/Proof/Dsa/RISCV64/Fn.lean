@@ -107,20 +107,12 @@ theorem parameterSearch_stub_side :
   lit_decide
 
 open Impl.Dsa.RISCV64.ParameterSearch (Geo) in
-/-- A width's hashes of `X`, which do not call the tests. -/
-theorem pHashes_fill (g : Geo) (qn pn : String) (qc pc : Prog isa) :
-    ∀ m, Fill 0 [] (g.pHashes m) ({ g with qName := qn, qCode := qc, pName := pn, pCode := pc }.pHashes m)
-  | 0 => .refl _
-  | m + 1 => .seq (pHashes_fill g qn pn qc pc m) (by fill_calls)
-
-open Impl.Dsa.RISCV64.ParameterSearch (Geo) in
 /-- A width of the search, with its probable-prime tests filled: whatever
 the width, so that the code it shares (its hash function's) is one term. -/
 theorem generate_fill (g : Geo) {qn pn : String} {qc pc : Prog isa} (hq : Fill 0 [] g.qCode qc)
     (hp : Fill 0 [] g.pCode pc) :
     Fill 0 [] g.generate { g with qName := qn, qCode := qc, pName := pn, pCode := pc }.generate := by
   fill_calls
-  all_goals exact pHashes_fill g qn pn qc pc _
 
 /-- A probable-prime test with the round `round` is its code with the stub,
 filled. -/

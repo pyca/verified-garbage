@@ -40,7 +40,7 @@ padding, and q's bytes at `sQ`.
 /-! ## DSA parameter search on RISC-V: `seed + offset + j`
 
 As on PPC64LE (`Proof/Dsa/PPC64LE/Gen/Add.lean` and `PHash.lean`'s
-`seedAdd_vp`). The loop of `seedAdd` adds `a2` to the `a3` big-endian bytes
+`seedAdd_vp`), with the addend in `s5` (`seedAddL_vp`). The loop of `seedAddL` adds `a2` to the `a3` big-endian bytes
 ending at `a0`, a byte at a time from the last, the carry and the addend's
 higher bytes on in `a2` (`addLoop_ok`), against
 `Spec.Dsa.encodeBE n (decodeBE bytes + addend)`
@@ -249,41 +249,46 @@ abbrev seedPlus (G : GP) (sd : List Byte) (v : Nat) : List Byte := Spec.Dsa.enco
 theorem GP.qLen_cases (G : GP) : G.qLen = 20 ∨ G.qLen = 32 := by
   simp only [GP.qLen, Spec.Dsa.generationQLen]; split <;> simp
 
-/-- `offset + j` added to the seed at `sMsg`. -/
-theorem seedAdd_vp {j off : Nat}
-    (hO : fOffset ∈ c.LS) (hOv : c.V fOffset = BitVec.ofNat 64 off) (hj : j < 2048) (hoff : off + j < 2 ^ 32)
+/-- `s5 = v` added to the seed at `sMsg`, keeping all but `a0`–`a3`. -/
+theorem seedAddL_vp {F Q : State → State → Prop} {v : Nat}
+    (hF : ∀ σ s, F σ s → St G c X σ s) (h5 : ∀ σ s, F σ s → s.gpr .s5 = BitVec.ofNat 64 v) (hv : v < 2 ^ 32)
     {sd : List Byte} (hsd : (sMsg, sd) ∈ c.cl) (hsl : sd.length = G.qLen) {cl' : Claims}
-    (hcl : ∀ x ∈ cl', x ∈ c.cl ∧ Apart sMsg G.qLen x) :
-    VP (St G c X) (seedAdd G.qLen j)
-      (St G { c with cl := (sMsg, seedPlus G sd (off + j)) :: cl' } X) := by
-  unfold seedAdd
+    (hcl : ∀ x ∈ cl', x ∈ c.cl ∧ Apart sMsg G.qLen x)
+    (k : ∀ σ s t, F σ s → St G { c with cl := (sMsg, seedPlus G sd v) :: cl' } X σ t →
+      Keep [.a0, .a2, .a3, .a0, .a1, .a2, .a3] s t → Q σ t) :
+    VP F (seedAddL G.qLen) Q := by
+  unfold seedAddL
   have hq := G.qLen_cases
   obtain hq0 : 0 < G.qLen := by omega
-  let M : State → State → Prop := fun σ s => St G c X σ s ∧ s.gpr .a0 = G.sa (sMsg + G.qLen - 1) ∧
-    s.gpr .a2 = BitVec.ofNat 64 (off + j) ∧ s.gpr .a3 = BitVec.ofNat 64 G.qLen
-  refine VP.seq (G := M) (VP.pub (SS.pub (c := fun _ => c) fun σ s h => h.1) []
-    ⟨VG.Taint.hintOfSize VG.RISCV64.taint 64 (Taint.ofRegs [.s6])
-      (.block [scr .a0 (sMsg + G.qLen - 1), ld .a2 fOffset, .addi .a2 .a2 j, .li .a3 G.qLen]), by kernel_rfl⟩
-    (fun _ _ _ _ _ _ _ h => absurd h (by simp)) fun σ s ⟨h, x⟩ => ?_) ?_
-  · simp only [scr]
-    refine wp_addi (by simp only [sMsg]; omega) fun s₁ u₁ => ?_
-    obtain h₁ := h.of_upd u₁ (by decide)
-    refine h₁.ldK (o := fOffset) (by decide) (by decide) ((h₁.gi.slotV hO).trans hOv) (by decide)
-      fun s₂ h₂ u₂ => ?_
-    refine wp_addi hj fun s₃ u₃ => ?_
-    obtain h₃ := h₂.of_upd u₃ (by decide)
-    refine wp_li (by omega) fun t u => WP.block_nil ⟨⟨h₃.of_upd u (by decide), x⟩, ?_, ?_, ?_⟩
-    · rw [u.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, h.gi.s6]
-    · rw [u.other _ (by decide), u₃.gpr, u₂.gpr, BitVec.ofNat_add]
+  let M : State → State → Prop := fun σ s => ∃ s₀, F σ s₀ ∧ Keep [.a0, .a2, .a3] s₀ s ∧ s.sp = s₀.sp ∧
+    s.mem = s₀.mem ∧ St G c X σ s ∧ s.gpr .a0 = G.sa (sMsg + G.qLen - 1) ∧ s.gpr .a2 = BitVec.ofNat 64 v ∧
+    s.gpr .a3 = BitVec.ofNat 64 G.qLen
+  refine VP.seq (G := M) (VP.pub (SS.pub (c := fun _ => c) fun σ s h => (hF σ s h).1) [.s5]
+    ⟨VG.Taint.hintOfSize VG.RISCV64.taint 64 (Taint.ofRegs [.s6, .s5])
+      (.block [scr .a0 (sMsg + G.qLen - 1), .addi .a2 .s5 0, .li .a3 G.qLen]), by kernel_rfl⟩
+    (fun σ₁ σ₂ s₁ s₂ h₁ h₂ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; rw [h5 _ _ h₁, h5 _ _ h₂]) fun σ s hs => ?_) ?_
+  · obtain ⟨h, x⟩ := hF σ s hs
+    simp only [scr]
+    refine wp_addi (by simp only [sMsg]; omega) fun s₁ u₁ => wp_mv fun s₂ u₂ => wp_li (by omega) fun t u =>
+      WP.block_nil ⟨s, hs, ⟨fun r hr => ?_, by rw [u.rd, u₂.rd, u₁.rd], by rw [u.wr, u₂.wr, u₁.wr]⟩,
+        by rw [u.sp, u₂.sp, u₁.sp], by rw [u.mem, u₂.mem, u₁.mem],
+        ⟨((h.of_upd u₁ (by decide)).of_upd u₂ (by decide)).of_upd u (by decide), x⟩, ?_, ?_, ?_⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      rw [u.other _ hr.2.2, u₂.other _ hr.2.1, u₁.other _ hr.1]
+    · rw [u.other _ (by decide), u₂.other _ (by decide), u₁.gpr, h.gi.s6]
+    · rw [u.other _ (by decide), u₂.gpr, u₁.other _ (by decide), h5 σ s hs]
     · rw [u.gpr]
-  refine VP.pub (G := G) (fun σ s ⟨⟨h, _⟩, _⟩ => ⟨h.gi.s6, by rw [h.gi.sp, ← h.gi.hG]; rfl⟩) [.a0, .a2, .a3]
+  refine VP.pub (G := G) (fun σ s ⟨_, _, _, _, _, ⟨h, _⟩, _⟩ => ⟨h.gi.s6, by rw [h.gi.sp, ← h.gi.hG]; rfl⟩)
+    [.a0, .a2, .a3]
     ⟨VG.Taint.hintOfSize VG.RISCV64.taint 64 (Taint.ofRegs [.s6, .a0, .a2, .a3])
-      (Impl.Bignum.RISCV64.countLoop .a3 addStep), by kernel_rfl⟩ (fun σ₁ σ₂ s₁ s₂ ⟨_, a0, a2, a3⟩ ⟨_, b0, b2, b3⟩ r hr => by
+      (Impl.Bignum.RISCV64.countLoop .a3 addStep), by kernel_rfl⟩
+    (fun σ₁ σ₂ s₁ s₂ ⟨_, _, _, _, _, _, a0, a2, a3⟩ ⟨_, _, _, _, _, _, b0, b2, b3⟩ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
       · rw [a0, b0]
       · rw [a2, b2]
-      · rw [a3, b3]) fun σ s ⟨⟨h, x⟩, r0, r2, r3⟩ => ?_
+      · rw [a3, b3]) fun σ s ⟨s₀, h₀, K₀, _, _, ⟨h, x⟩, r0, r2, r3⟩ => ?_
   have gi := h.gi
   have big := gi.scrBig
   have fit := gi.scrFit
@@ -295,8 +300,8 @@ theorem seedAdd_vp {j off : Nat}
   obtain hw : InRegions s.wr (G.sa sMsg) G.qLen := gi.inScr (by omega) (by omega)
   refine (addLoop_ok (base := G.sa sMsg) hq0 (by omega) (by
       rw [GP.sa, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := sMsg) (by omega),
-        Nat.mod_eq_of_lt (by omega)]; omega) hoff hw (by rw [r0, GP.sa_add]; congr 2; omega) r2 r3).mono
-    fun t ⟨e, f, K, sp⟩ => ⟨?_, x⟩
+        Nat.mod_eq_of_lt (by omega)]; omega) hv hw (by rw [r0, GP.sa_add]; congr 2; omega) r2 r3).mono
+    fun t ⟨e, f, K, sp⟩ => k σ s₀ t h₀ ⟨?_, x⟩ (K₀.trans K)
   obtain b := h.sb (sMsg, sd) hsd
   rw [hsl] at b
   rw [b] at e
@@ -624,12 +629,14 @@ end
 
 /-! # DSA parameter search on RISC-V: X
 
-As on PPC64LE (`Proof/Dsa/PPC64LE/Gen/PHash.lean`, `PX.lean`). `pHash j`
-(`pHash_vp`): the seed copied to `sMsg`, `offset + j` added to it
-(`seedAdd_vp`, big-endian modulo `2^(8 seedlen)`), and its hash into its
-place in X. `pHashes m` (`pHashes_vp`): the first `m` hashes of X, each just
-below the one before, in one claim (`accB`) whose value is the sum of the
-contributions (`accB_value`); `pX` (`pX_vp`): X's top bit set.
+As on PPC64LE (`Proof/Dsa/PPC64LE/Gen/PHash.lean`, `PX.lean`), by a loop. Its
+step (`pStep_vp`), hash `i`: the seed copied to `sMsg`, `offset + i` (in `s5`)
+added to it (`seedAddL_vp`, big-endian modulo `2^(8 seedlen)`), and its hash
+into its place in X (in `s4`, `hashL_vp`), then `s4` and `s5` at the next
+hash's. The loop (`pHashesL_vp`): the first `i` hashes of X, each just below
+the one before, in one claim (`accB`) whose value is the sum of the
+contributions (`accB_value`), after `i` steps (`LSt`); `pX` (`pX_vp`): X's top
+bit set.
 -/
 
 @[expose] public section
@@ -643,82 +650,6 @@ open VG.Proof.Dsa.Generation (contributions pDigest)
 
 section
 variable {G : GP} {c : Cfg} {X : State → Prop}
-
-/-- The hash of the seed at `k` plus `off + j`, to its place in X. -/
-theorem pHash_vp {g : Geo} (HO : HashOk g.G) {j : Nat}
-    (hp : g.pLen = G.pLen) (hq : g.qLen = G.qLen) (hk4 : 4 * g.G.k = G.qLen) (hwl : G.randB.length = G.randLen)
-    {k off : Nat} (hk : k + G.qLen ≤ G.randLen) (hS : fSeed ∈ c.LS) (hSv : c.V fSeed = G.rand + BitVec.ofNat 64 k)
-    (hO : fOffset ∈ c.LS) (hOv : c.V fOffset = BitVec.ofNat 64 off) (hj : j < 2048) (hoff : off + j < 2 ^ 32)
-    (hd1 : sCS + 80 ≤ sX + G.pLen - (j + 1) * G.qLen) (hd2 : sX + G.pLen - (j + 1) * G.qLen + 32 ≤ 2048)
-    (hpad : (sMsg + G.qLen, padTail HO.md G.qLen) ∈ c.cl) {cl' : Claims}
-    (hcl : ∀ x ∈ cl', x ∈ c.cl ∧ Apart sMsg 64 x ∧ Apart sState 32 x ∧ Apart sCS 80 x ∧
-      Apart (sX + G.pLen - (j + 1) * G.qLen) G.qLen x) :
-    VP (St G c X) (g.pHash j)
-      (St G { c with cl := (sMsg + G.qLen, padTail HO.md G.qLen) :: (sX + G.pLen - (j + 1) * G.qLen,
-        HO.H (seedPlus G (seedAt G k) (off + j))) :: cl' } X) := by
-  have hqc2 := G.qLen_cases
-  have hq0 : 0 < G.qLen := by omega
-  have hq56 : G.qLen < 56 := by omega
-  have pl := padTail_length HO.md hq56 rfl
-  have hsl : (seedAt G k).length = G.qLen := by
-    simp only [seedAt, List.length_take, List.length_drop, hwl]; omega
-  have spl : (seedPlus G (seedAt G k) (off + j)).length = G.qLen := VG.Proof.Dsa.encodeBE_length _ _
-  have hHl : (HO.H (seedPlus G (seedAt G k) (off + j))).length = G.qLen := by
-    rw [HO.hash _ (by omega), HO.md.digest_length, hk4]
-  have nM : sMsg = 320 := rfl
-  have nS : sState = 384 := rfl
-  have nC : sCS = 416 := rfl
-  have nE : hEnd = 280 := rfl
-  generalize hpd : padTail HO.md G.qLen = pad at hpad pl
-  unfold Geo.pHash
-  simp only [Impl.Rsa.RISCV64.Keys.seqs]
-  rw [hq, hp]
-  let c1 : Cfg := { c with cl := (sMsg, seedAt G k) :: (sMsg + G.qLen, pad) :: cl' }
-  let c2 : Cfg := { c with cl := (sMsg, seedPlus G (seedAt G k) (off + j)) :: (sMsg + G.qLen, pad) :: cl' }
-  refine VP.seq (G := St G c1 X) ?_ (VP.seq (G := St G c2 X) ?_ ?_)
-  · -- The seed.
-    refine copyIn_vp (c := fun _ => c) (fun σ s h => h.1) hq0 (by omega) (by decide) (by decide) (by decide)
-      (P := G.rand + BitVec.ofNat 64 k) (fun σ s h => (h.1.gi.slotV hS).trans hSv)
-      (fun σ s h => by have := q_bounds G h.1.gi; simp only [ClOk, List.length_replicate]; omega)
-      (fun σ s h => h.1.gi.seedSrc hk hq0) fun σ s t ⟨h, x⟩ h' _ e => ⟨?_, x⟩
-    rw [h.gi.seedBytes hk hq0] at e
-    have qB := q_bounds G h.gi
-    refine (h'.addCl (o := sMsg) (bs := seedAt G k) (by rw [hsl]; exact e)
-      (by simp only [ClOk, hsl]; omega)).mono (fun o ho => ⟨ho, rfl⟩) (fun y hy => ?_)
-      (fun j hj => ⟨hj, rfl⟩) (fun d hd => ⟨hd, rfl⟩)
-    rcases List.mem_cons.mp hy with rfl | hy
-    · exact List.mem_cons_self
-    refine List.mem_cons_of_mem _ (List.mem_filter.mpr ?_)
-    rcases List.mem_cons.mp hy with rfl | hy
-    · exact ⟨hpad, by simp only [Apart, decide_eq_true_eq]; omega⟩
-    · obtain ⟨m, a, -⟩ := hcl y hy
-      exact ⟨m, by simp only [Apart, decide_eq_true_eq] at a ⊢; omega⟩
-  · -- `offset + j`.
-    exact seedAdd_vp (c := c1) hO hOv hj hoff (by simp [c1]) hsl fun y hy => by
-      rcases List.mem_cons.mp hy with rfl | hy
-      · exact ⟨by simp [c1], .inr (by omega)⟩
-      · obtain ⟨m, a, _⟩ := hcl y hy; exact ⟨by simp [c1, hy], by simp only [Apart] at a ⊢; omega⟩
-  · -- The hash.
-    refine hash_vp HO (c := fun _ => c2) (fun σ s h => h.1) (msg := fun _ => seedPlus G (seedAt G k) (off + j))
-      (dst := sX + G.pLen - (j + 1) * G.qLen) (fun σ s ⟨h, _⟩ => ⟨by omega, ?_⟩) hd1 hd2
-      fun σ s t ⟨h, x⟩ K sp f e => ⟨?_, x⟩
-    · exact h.blk_bytes (md := HO.md) (by simp [c2]) spl (by rw [hpd]; simp [c2])
-    have qB := q_bounds G h.gi
-    refine h.of_scrs K sp (os := [(sState, 32), (sCS, 80), (sX + G.pLen - (j + 1) * G.qLen, 4 * g.G.k)])
-      (fun p hp => ?_) (f.mono fun r hr => List.mem_append_left _ hr) fun y hy => ?_
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl <;> simp only [ClOk, List.length_replicate, hk4] <;> omega
-    rcases List.mem_cons.mp hy with rfl | hy
-    · refine .inl ⟨by simp [c2], fun p hp => ?_⟩
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl <;> simp only [Apart, pl, hk4] <;> omega
-    rcases List.mem_cons.mp hy with rfl | hy
-    · rw [hk4] at e
-      exact .inr ⟨by rw [hHl]; exact e, by simp only [ClOk, hHl]; omega⟩
-    · obtain ⟨m, a, b, d, d'⟩ := hcl y hy
-      refine .inl ⟨by simp [c2, hy], fun p hp => ?_⟩
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl <;> simp only [Apart, hk4] at a b d d' ⊢ <;> omega
 
 end
 
@@ -800,54 +731,204 @@ theorem SB.join {m : Mem} {cl : Claims} (h : SB G m cl) {o : Nat} {a b : List By
 abbrev pCfg (c : Cfg) (HO : HashOk Gh) (G : GP) (k off m : Nat) (rest : Claims) : Cfg :=
   { c with cl := (sMsg + G.qLen, padTail HO.md G.qLen) :: (pStart G m, accB HO G k off m) :: rest }
 
-/-- The first `m` hashes of X. -/
-theorem pHashes_vp {g : Geo} (HO : HashOk g.G) {c : Cfg} {X : State → Prop}
-    (hp : g.pLen = G.pLen) (hq : g.qLen = G.qLen) (hk4 : 4 * g.G.k = G.qLen) (hwl : G.randB.length = G.randLen)
-    {k off n : Nat} (hk : k + G.qLen ≤ G.randLen) (hS : fSeed ∈ c.LS) (hSv : c.V fSeed = G.rand + BitVec.ofNat 64 k)
-    (hO : fOffset ∈ c.LS) (hOv : c.V fOffset = BitVec.ofNat 64 off) (hn : n < 2048) (hoff : off + n < 2 ^ 32)
-    (hnq : n * G.qLen ≤ G.pLen + 64) (hp384 : G.pLen ≤ 384) {rest : Claims}
+/-- A stage of X's loop after `i` hashes: the next hash's place in `s4`, its addend in `s5`. -/
+abbrev LSt (c : Cfg) (HO : HashOk Gh) (G : GP) (k off : Nat) (rest : Claims) (X : State → Prop) (i : Nat)
+    (σ s : State) : Prop :=
+  St G (pCfg c HO G k off i rest) X σ s ∧ s.gpr .s4 = G.sa (pStart G (i + 1)) ∧
+    s.gpr .s5 = BitVec.ofNat 64 (off + i)
+
+theorem ofNat_sub_bne {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
+    (BitVec.ofNat 64 a - BitVec.ofNat 64 b != 0) = decide (a ≠ b) := by
+  by_cases h : a = b
+  · subst h; simp
+  · have hne : BitVec.ofNat 64 a - BitVec.ofNat 64 b ≠ 0 := fun e => h (by
+      have e' : BitVec.ofNat 64 a = BitVec.ofNat 64 b := by
+        have := BitVec.sub_add_cancel (BitVec.ofNat 64 a) (BitVec.ofNat 64 b)
+        rw [e] at this; simpa using this.symm
+      have := congrArg BitVec.toNat e'
+      rwa [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at this)
+    rw [show (BitVec.ofNat 64 a - BitVec.ofNat 64 b != 0) = true from bne_iff_ne.mpr hne]
+    simp [h]
+
+/-- Hash `i` of X: the seed copied to `sMsg`, `offset + i` added to it, its hash into its place in X,
+then the next place and addend, and `t2 = 0` after the last. -/
+theorem pStep_vp {g : Geo} (HO : HashOk g.G) {c : Cfg} {X : State → Prop}
+    (hq : g.qLen = G.qLen) (hk4 : 4 * g.G.k = G.qLen) (hwl : G.randB.length = G.randLen)
+    (hcount : g.count = cnt G)
+    {k off i : Nat} (hk : k + G.qLen ≤ G.randLen) (hS : fSeed ∈ c.LS) (hSv : c.V fSeed = G.rand + BitVec.ofNat 64 k)
+    (hO : fOffset ∈ c.LS) (hOv : c.V fOffset = BitVec.ofNat 64 off) (hN : cnt G + 1 < 2048)
+    (hoff : off + (cnt G + 1) < 2 ^ 32) (hi : i < cnt G + 1) (hnq : (cnt G + 1) * G.qLen ≤ G.pLen + 64)
+    (hp384 : G.pLen ≤ 384) {rest : Claims}
     (hrest : ∀ x ∈ rest, Apart sMsg 64 x ∧ Apart sState 32 x ∧ Apart sCS 80 x ∧
-      Apart (pStart G n) (n * G.qLen) x) :
-    ∀ m ≤ n, VP (St G (pCfg c HO G k off 0 rest) X) (g.pHashes m) (St G (pCfg c HO G k off m rest) X)
-  | 0, _ => VP.block_nil fun _ _ h => h
-  | m + 1, hm => by
-    have ih := pHashes_vp (X := X) HO hp hq hk4 hwl hk hS hSv hO hOv hn hoff hnq hp384 hrest m (by omega)
-    refine VP.seq ih ?_
-    have hqc2 := G.qLen_cases
-    have nX : sX = 576 := rfl
-    have nS : sState = 384 := rfl
-    have nC : sCS = 416 := rfl
-    have nM : sMsg = 320 := rfl
-    have nE : hEnd = 280 := rfl
-    have hHl : ∀ j, (hX HO G k off j).length = G.qLen := fun j => by
-      rw [hX, HO.hash _ (by rw [VG.Proof.Dsa.encodeBE_length]; omega), HO.md.digest_length, hk4]
-    have al := accB_length HO hHl m
-    have hm1 : (m + 1) * G.qLen = m * G.qLen + G.qLen := Nat.succ_mul _ _
-    have hmn : (m + 1) * G.qLen ≤ n * G.qLen := Nat.mul_le_mul_right _ hm
-    have e1 : pStart G (m + 1) + G.qLen = pStart G m := by
-      simp only [pStart]; omega
-    refine (pHash_vp (c := pCfg c HO G k off m rest) (j := m) HO hp hq hk4 hwl hk hS hSv hO hOv (by omega)
-      (by omega) (by omega) (by omega) (by simp) (cl' := (pStart G m, accB HO G k off m) :: rest)
-      fun x hx => ?_).mono (fun _ _ h => h) fun σ s ⟨h, x⟩ => ⟨h.reclaim fun y hy => ?_, x⟩
-    · rcases List.mem_cons.mp hx with rfl | hx
-      · refine ⟨by simp, ?_, ?_, ?_, ?_⟩ <;> simp only [Apart, al, pStart] <;> omega
-      · obtain ⟨a, b, d, d'⟩ := hrest x hx
-        refine ⟨by simp [hx], a, b, d, ?_⟩
-        simp only [Apart, pStart] at d' ⊢
-        omega
-    · have sb := h.sb
-      have cl := h.clOk
+      Apart (pStart G (cnt G + 1)) ((cnt G + 1) * G.qLen) x) :
+    VP (LSt c HO G k off rest X i) g.pStep fun σ s =>
+      isa.eval (.nonzero .t2) s = some (decide (i + 1 ≠ cnt G + 1)) ∧ LSt c HO G k off rest X (i + 1) σ s := by
+  have hqc2 := G.qLen_cases
+  have hq0 : 0 < G.qLen := by omega
+  have hq56 : G.qLen < 56 := by omega
+  have nX : sX = 576 := rfl
+  have nS : sState = 384 := rfl
+  have nC : sCS = 416 := rfl
+  have nM : sMsg = 320 := rfl
+  have nE : hEnd = 280 := rfl
+  have pl := padTail_length HO.md hq56 rfl
+  have hsl : (seedAt G k).length = G.qLen := by
+    simp only [seedAt, List.length_take, List.length_drop, hwl]; omega
+  have spl : (seedPlus G (seedAt G k) (off + i)).length = G.qLen := VG.Proof.Dsa.encodeBE_length _ _
+  have hHl : ∀ j, (hX HO G k off j).length = G.qLen := fun j => by
+    rw [hX, HO.hash _ (by rw [VG.Proof.Dsa.encodeBE_length]; omega), HO.md.digest_length, hk4]
+  have al := accB_length HO hHl i
+  have hm1 : (i + 1) * G.qLen = i * G.qLen + G.qLen := Nat.succ_mul _ _
+  have hm2 : (i + 1 + 1) * G.qLen = (i + 1) * G.qLen + G.qLen := Nat.succ_mul _ _
+  have hmn : (i + 1) * G.qLen ≤ (cnt G + 1) * G.qLen := Nat.mul_le_mul_right _ hi
+  have e1 : pStart G (i + 1) + G.qLen = pStart G i := by simp only [pStart]; omega
+  have e2 : pStart G (i + 1) = pStart G (i + 1 + 1) + G.qLen := by simp only [pStart]; omega
+  unfold Geo.pStep
+  simp only [Impl.Rsa.RISCV64.Keys.seqs]
+  rw [hq, hcount]
+  let c0 : Cfg := pCfg c HO G k off i rest
+  let c1 : Cfg := { c0 with cl := (sMsg, seedAt G k) :: (sMsg + G.qLen, padTail HO.md G.qLen) ::
+    (pStart G i, accB HO G k off i) :: rest }
+  let c2 : Cfg := { c0 with cl := (sMsg, seedPlus G (seedAt G k) (off + i)) :: (sMsg + G.qLen, padTail HO.md G.qLen) ::
+    (pStart G i, accB HO G k off i) :: rest }
+  let c3 : Cfg := { c0 with cl := (sMsg + G.qLen, padTail HO.md G.qLen) :: (pStart G (i + 1), hX HO G k off i) ::
+    (pStart G i, accB HO G k off i) :: rest }
+  let R : Nat → State → Prop := fun v s =>
+    s.gpr .s4 = G.sa (pStart G (i + 1)) ∧ s.gpr .s5 = BitVec.ofNat 64 v
+  refine VP.seq (G := fun σ s => St G c1 X σ s ∧ R (off + i) s) ?_
+    (VP.seq (G := fun σ s => St G c2 X σ s ∧ R (off + i) s) ?_
+      (VP.seq (G := fun σ s => St G c3 X σ s ∧ R (off + i) s) ?_ ?_))
+  · -- The seed.
+    refine copyIn_vp (c := fun _ => c0) (fun σ s h => h.1.1) hq0 (by omega) (by decide) (by decide) (by decide)
+      (P := G.rand + BitVec.ofNat 64 k) (fun σ s h => (h.1.1.gi.slotV hS).trans hSv)
+      (fun σ s h => by have := q_bounds G h.1.1.gi; simp only [ClOk, List.length_replicate]; omega)
+      (fun σ s h => h.1.1.gi.seedSrc hk hq0) fun σ s t ⟨⟨h, x⟩, r4, r5⟩ h' K e =>
+        ⟨⟨?_, x⟩, by rw [K.gpr (by decide), r4], by rw [K.gpr (by decide), r5]⟩
+    rw [h.gi.seedBytes hk hq0] at e
+    have qB := q_bounds G h.gi
+    refine (h'.addCl (o := sMsg) (bs := seedAt G k) (by rw [hsl]; exact e)
+      (by simp only [ClOk, hsl]; omega)).mono (fun o ho => ⟨ho, rfl⟩) (fun y hy => ?_)
+      (fun j hj => ⟨hj, rfl⟩) (fun d hd => ⟨hd, rfl⟩)
+    rcases List.mem_cons.mp hy with rfl | hy
+    · exact List.mem_cons_self
+    refine List.mem_cons_of_mem _ (List.mem_filter.mpr ?_)
+    rcases List.mem_cons.mp hy with rfl | hy
+    · exact ⟨by simp [c0], by simp only [Apart, decide_eq_true_eq]; omega⟩
+    rcases List.mem_cons.mp hy with rfl | hy
+    · exact ⟨by simp [c0], by simp only [Apart, decide_eq_true_eq, al, pStart]; omega⟩
+    · obtain ⟨a, -⟩ := hrest y hy
+      exact ⟨by simp [c0, hy], by simp only [Apart, decide_eq_true_eq] at a ⊢; omega⟩
+  · -- `offset + i`.
+    refine seedAddL_vp (c := c1) (v := off + i) (fun σ s h => h.1) (fun σ s h => h.2.2) (by omega)
+      (by simp [c1]) hsl (cl' := (sMsg + G.qLen, padTail HO.md G.qLen) :: (pStart G i, accB HO G k off i) :: rest)
+      (fun y hy => ?_) fun σ s t h h' K => ⟨h', by rw [K.gpr (by decide), h.2.1], by rw [K.gpr (by decide), h.2.2]⟩
+    rcases List.mem_cons.mp hy with rfl | hy
+    · exact ⟨by simp [c1], .inr (by omega)⟩
+    rcases List.mem_cons.mp hy with rfl | hy
+    · exact ⟨by simp [c1], by simp only [Apart, al, pStart]; omega⟩
+    · obtain ⟨a, -⟩ := hrest y hy
+      exact ⟨by simp [c1, hy], by simp only [Apart] at a ⊢; omega⟩
+  · -- The hash.
+    refine hashL_vp HO (c := fun _ => c2) (fun σ s h => h.1.1) (fun σ s h => h.2.1)
+      (msg := fun _ => seedPlus G (seedAt G k) (off + i)) (dst := pStart G (i + 1))
+      (fun σ s ⟨⟨h, _⟩, _⟩ => ⟨by omega, h.blk_bytes (md := HO.md) (by simp [c2]) spl (by simp [c2])⟩)
+      (by simp only [pStart]; omega) (by simp only [pStart]; omega) fun σ s t ⟨⟨h, x⟩, r4, r5⟩ K sp f e =>
+        ⟨⟨?_, x⟩, by rw [K.gpr (by decide), r4], by rw [K.gpr (by decide), r5]⟩
+    have qB := q_bounds G h.gi
+    refine h.of_scrs K sp (os := [(sState, 32), (sCS, 80), (pStart G (i + 1), 4 * g.G.k)])
+      (fun p hp => ?_) (f.mono fun r hr => List.mem_append_left _ hr) fun y hy => ?_
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl | rfl <;> simp only [ClOk, List.length_replicate, hk4, pStart] <;> omega
+    rcases List.mem_cons.mp hy with rfl | hy
+    · refine .inl ⟨by simp [c2], fun p hp => ?_⟩
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl | rfl <;> simp only [Apart, pl, hk4, pStart] <;> omega
+    rcases List.mem_cons.mp hy with rfl | hy
+    · rw [hk4] at e
+      exact .inr ⟨by rw [hHl]; exact e, by simp only [ClOk, hHl, pStart]; omega⟩
+    rcases List.mem_cons.mp hy with rfl | hy
+    · refine .inl ⟨by simp [c2], fun p hp => ?_⟩
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl | rfl <;> simp only [Apart, al, hk4, pStart] <;> omega
+    · obtain ⟨a, b, d, d'⟩ := hrest y hy
+      refine .inl ⟨by simp [c2, hy], fun p hp => ?_⟩
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl | rfl <;> simp only [Apart, hk4, pStart] at a b d d' ⊢ <;> omega
+  · -- The next place and addend, and the end.
+    refine VP.pub (SS.pub (c := fun _ => c3) fun σ s h => h.1.1) [.s4, .s5]
+      ⟨VG.Taint.hintOfSize VG.RISCV64.taint 64 (Taint.ofRegs [.s6, .s4, .s5])
+        (.block [.addi .s4 .s4 (-(G.qLen : Int)), .addi .s5 .s5 (1 : Nat), ld .t3 fOffset, .sub .t2 .s5 .t3,
+          .addi .t2 .t2 (-((cnt G + 1 : Nat) : Int))]), by kernel_rfl⟩
+      (fun σ₁ σ₂ s₁ s₂ h₁ h₂ r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · rw [h₁.2.1, h₂.2.1]
+        · rw [h₁.2.2, h₂.2.2]) fun σ s ⟨⟨h, x⟩, r4, r5⟩ => ?_
+    refine wp_subi (imm := G.qLen) (by omega) fun s₁ u₁ => wp_addi (imm := 1) (by decide) fun s₂ u₂ => ?_
+    obtain h₂ := (h.of_upd u₁ (by decide)).of_upd u₂ (by decide)
+    refine h₂.ldK (o := fOffset) (by decide) (by decide) ((h₂.gi.slotV hO).trans hOv) (by decide)
+      fun s₃ h₃ u₃ => wp_sub fun s₄ u₄ => wp_subi (imm := cnt G + 1) (by omega) fun t u => WP.block_nil ⟨?_, ⟨?_, x⟩, ?_, ?_⟩
+    · show isa.eval (.nonzero .t2) t = _
+      rw [eval_nonzero, u.gpr, u₄.gpr, u₃.gpr, u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), r5,
+        ← BitVec.ofNat_add, show off + i + 1 = off + (i + 1) by omega, BitVec.ofNat_add,
+        BitVec.add_comm (BitVec.ofNat 64 off), BitVec.add_sub_cancel, ofNat_sub_bne (by omega) (by omega)]
+    · obtain h₅ := (h₃.of_upd u₄ (by decide)).of_upd u (by decide)
+      refine h₅.reclaim fun y hy => ?_
+      have sb := h₅.sb
+      have cl := h₅.clOk
+      have al1 := accB_length HO hHl (i + 1)
       simp only [List.mem_cons] at hy
       rcases hy with rfl | rfl | hy
-      · exact ⟨sb _ (by simp), cl _ (by simp)⟩
-      · have j := sb.join (o := pStart G (m + 1)) (a := hX HO G k off m) (b := accB HO G k off m)
-          (by simp [pStart]) (by rw [hHl, e1]; simp)
+      · exact ⟨sb _ (by simp [c3]), cl _ (by simp [c3])⟩
+      · have j := sb.join (o := pStart G (i + 1)) (a := hX HO G k off i) (b := accB HO G k off i)
+          (by simp [c3]) (by rw [hHl, e1]; simp [c3])
         refine ⟨j, ?_⟩
-        have qB := q_bounds G h.gi
-        show ClOk G (pStart G (m + 1), hX HO G k off m ++ accB HO G k off m)
-        rw [ClOk, List.length_append, hHl, accB_length HO hHl]
+        have qB := q_bounds G h₅.gi
+        show ClOk G (pStart G (i + 1), hX HO G k off i ++ accB HO G k off i)
+        rw [ClOk, List.length_append, hHl, al]
         simp only [pStart]; omega
-      · exact ⟨sb _ (by simp [hy]), cl _ (by simp [hy])⟩
+      · exact ⟨sb _ (by simp [c3, hy]), cl _ (by simp [c3, hy])⟩
+    · rw [u.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, r4,
+        e2, ← GP.sa_add, BitVec.add_sub_cancel]
+    · rw [u.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), r5,
+        ← BitVec.ofNat_add, Nat.add_assoc]
+
+/-- X's hashes, by the loop: hash `i` at `pStart G (i + 1)`. -/
+theorem pHashesL_vp {g : Geo} (HO : HashOk g.G) {c : Cfg} {X : State → Prop}
+    (hp : g.pLen = G.pLen) (hq : g.qLen = G.qLen) (hk4 : 4 * g.G.k = G.qLen) (hwl : G.randB.length = G.randLen)
+    (hcount : g.count = cnt G)
+    {k off : Nat} (hk : k + G.qLen ≤ G.randLen) (hS : fSeed ∈ c.LS) (hSv : c.V fSeed = G.rand + BitVec.ofNat 64 k)
+    (hO : fOffset ∈ c.LS) (hOv : c.V fOffset = BitVec.ofNat 64 off) (hN : cnt G + 1 < 2048)
+    (hoff : off + (cnt G + 1) < 2 ^ 32) (hnq : (cnt G + 1) * G.qLen ≤ G.pLen + 64)
+    (hle : G.pLen ≤ (cnt G + 1) * G.qLen) (hp384 : G.pLen ≤ 384) {rest : Claims}
+    (hrest : ∀ x ∈ rest, Apart sMsg 64 x ∧ Apart sState 32 x ∧ Apart sCS 80 x ∧
+      Apart (pStart G (cnt G + 1)) ((cnt G + 1) * G.qLen) x) :
+    VP (St G (pCfg c HO G k off 0 rest) X)
+      (.seq (.block [scr .s4 (sX + g.pLen - g.qLen), ld .s5 fOffset]) (.loop g.pStep (.nonzero .t2)))
+      (St G (pCfg c HO G k off (cnt G + 1) rest) X) := by
+  have hqc2 := G.qLen_cases
+  have nX : sX = 576 := rfl
+  rw [hp, hq]
+  refine VP.seq (G := LSt c HO G k off rest X 0) (VP.pub (SS.pub (c := fun _ => pCfg c HO G k off 0 rest)
+      fun σ s h => h.1) [] ⟨VG.Taint.hintOfSize VG.RISCV64.taint 64 (Taint.ofRegs [.s6])
+        (.block [scr .s4 (sX + G.pLen - G.qLen), ld .s5 fOffset]), by kernel_rfl⟩
+      (fun _ _ _ _ _ _ _ h => absurd h (by simp)) fun σ s ⟨h, x⟩ => ?_) ?_
+  · simp only [scr]
+    refine wp_addi (by omega) fun s₁ u₁ => ?_
+    obtain h₁ := h.of_upd u₁ (by decide)
+    refine h₁.ldK (o := fOffset) (by decide) (by decide) ((h₁.gi.slotV hO).trans hOv) (by decide)
+      fun t h₂ u₂ => WP.block_nil ⟨⟨h₂, x⟩, ?_, ?_⟩
+    · rw [u₂.other _ (by decide), u₁.gpr, h.gi.s6, Nat.zero_add, pStart, Nat.one_mul]
+    · rw [u₂.gpr, Nat.add_zero]
+  refine (VP.loop (I := fun n σ s => n ≤ cnt G + 1 ∧ LSt c HO G k off rest X (cnt G + 1 - n) σ s)
+    (Q := LSt c HO G k off rest X (cnt G + 1)) (fun n => ?_) (cnt G)).mono
+    (fun σ s h => ⟨Nat.le_refl _, by rw [Nat.sub_self]; exact h⟩) fun σ s h => h.1
+  refine VP.intro (P := n + 1 ≤ cnt G + 1) (F := LSt c HO G k off rest X (cnt G + 1 - (n + 1))) fun hn => ?_
+  refine (pStep_vp HO hq hk4 hwl hcount hk hS hSv hO hOv hN hoff (i := cnt G + 1 - (n + 1)) (by omega) hnq hp384
+    hrest).mono (fun _ _ h => h) fun σ s ⟨ev, h⟩ => ⟨?_, fun h0 => ?_, fun hp0 => ⟨by omega, ?_⟩⟩
+  · rw [ev]; congr 1; simp only [decide_eq_decide]; omega
+  · subst h0; rwa [show cnt G + 1 - (0 + 1) + 1 = cnt G + 1 by omega] at h
+  · rwa [show cnt G + 1 - (n + 1) + 1 = cnt G + 1 - n by omega] at h
 
 theorem top_memory {m : Mem} {op : Addr} {n : Nat} (hn : 1 ≤ n) (hn64 : n < 2 ^ 64) :
     Spec.Rsa.bytesAt (m.writeW op (m op ||| 128#8)) op n = topCut (Spec.Rsa.bytesAt m op n) 7 := by
@@ -965,9 +1046,8 @@ theorem pX_vp {g : Geo} (HO : HashOk g.G) {c : Cfg} {X : State → Prop}
   have hd : pStart G (cnt G + 1) + ((cnt G + 1) * G.qLen - G.pLen) = sX := by simp only [pStart]; omega
   have k8 := kB_ge G.pLen
   unfold Geo.pX
-  rw [hcount]
-  refine VP.seq (pHashes_vp HO hp hq hk4 hwl hk hS hSv hO hOv hc.2.2.1 (by omega) hc.1 hc.2.2.2 hrest _
-    (Nat.le_refl _)) ?_
+  refine VP.seq (pHashesL_vp HO hp hq hk4 hwl hcount hk hS hSv hO hOv hc.2.2.1 hoff hc.1 hc.2.1 hc.2.2.2
+    hrest) ?_
   refine topX_vp (c := fun _ => pCfg c HO G k off (cnt G + 1) rest) (fun σ s h => h.1) (N := G.pLen)
     (by omega) (by omega) (bs := (accB HO G k off (cnt G + 1)).drop ((cnt G + 1) * G.qLen - G.pLen))
     (fun σ s ⟨h, _⟩ => ?_) fun σ s t ⟨h, x⟩ K sp f e => ⟨?_, x⟩

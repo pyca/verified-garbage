@@ -65,6 +65,8 @@ def sha1Ok : HashOk sha1 where
     (.seq (.block [scr .a0 sState]) (Impl.MdStream.RISCV64.initWords sha1.iv)), by kernel_rfl⟩
   cert3 dst := ⟨VG.Taint.hintOfSize VG.RISCV64.taint 64 (Taint.ofRegs [.s6])
     (.block ([scr .s1 sState, scr .s3 dst] ++ Impl.MdStream.RISCV64.outBE 5)), by kernel_rfl⟩
+  cert3L := ⟨VG.Taint.hintOfSize VG.RISCV64.taint 64 (Taint.ofRegs [.s6, .s4])
+    (.block ([scr .s1 sState, .addi .s3 .s4 0] ++ Impl.MdStream.RISCV64.outBE 5)), by kernel_rfl⟩
 
 def sha256Ok : HashOk sha256 where
   md := Proof.Sha256.md
@@ -88,6 +90,8 @@ def sha256Ok : HashOk sha256 where
     (.seq (.block [scr .a0 sState]) (Impl.MdStream.RISCV64.initWords sha256.iv)), by kernel_rfl⟩
   cert3 dst := ⟨VG.Taint.hintOfSize VG.RISCV64.taint 64 (Taint.ofRegs [.s6])
     (.block ([scr .s1 sState, scr .s3 dst] ++ Impl.MdStream.RISCV64.outBE 8)), by kernel_rfl⟩
+  cert3L := ⟨VG.Taint.hintOfSize VG.RISCV64.taint 64 (Taint.ofRegs [.s6, .s4])
+    (.block ([scr .s1 sState, .addi .s3 .s4 0] ++ Impl.MdStream.RISCV64.outBE 8)), by kernel_rfl⟩
 
 theorem sha1_length (bs : List Byte) : (Spec.Sha1.hash bs).length = 20 := by
   rw [Proof.Sha1.hash_eq]; exact Proof.Sha1.md.digest_length _
