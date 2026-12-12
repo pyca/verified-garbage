@@ -230,7 +230,8 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | adox d s => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
   | cmov _ d s => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
   | push _ => cases hs
-  | callr _ | callm _ | jmpSym _ _ => cases hs
+  | callr _ | callm _ => cases hs
+  | jmpSym _ _ => cases hs; exact h
   | pop _ _ => cases hs
   | subRsp _ | addRsp _ => cases hs
 
