@@ -29,6 +29,7 @@ structure X2Permutation where
   code : Prog isa
   /-- The code callers call: `Impl.Sha3.AArch64.Neon.X2.call sha3`'s. -/
   code_eq : code = Impl.Sha3.AArch64.Neon.X2.code sha3
-  verified : Verified AArch64.target code (Proof.Sha3.permuteX2Contract AArch64.abi)
+  /-- Its scalar code uses the 32 bytes below the stack pointer. -/
+  verified : Verified AArch64.target code (Proof.Sha3.permuteX2Contract AArch64.abi 32)
 
 end VG.Proof.Sha3.AArch64

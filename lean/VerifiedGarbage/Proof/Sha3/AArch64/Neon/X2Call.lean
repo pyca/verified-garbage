@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2
 import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Sha3.AArch64.Call
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
@@ -29,16 +30,17 @@ def volatile : List Reg :=
 theorem volatile_or : ∀ r : Reg, r ∉ volatile → r = .x30 ∨ (r ∈ preserved ∧ r ≠ .x30 ∧ r ∉ linkRegs) := by
   intro r h; cases r <;> revert h <;> decide
 
-theorem noFrames : ∀ sha3, (code sha3).noFrames = true := by
+private theorem depth : ∀ sha3, (code sha3).aarch64Depth ≤ 2 := by
   intro sha3; cases sha3 <;> lit_decide
 
 theorem callAny_ok (sha3 : Bool) {s : State} {rp rb : Reg} {off : Nat} {p q : Addr} {A B : Spec.Sha3.State}
     (hoff : off < 8190) (h8 : off % 8 = 0) (hrp : rp ≠ .x1) (hrb : rb ∉ volatile) (hrb30 : rb ≠ .x30)
     (hp : s.gpr rp = p) (hq : s.gpr rb + BitVec.ofNat 64 off = q) (hd : (pairR p).Disjoint (callR q))
+    (hsp : 32 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 32, 32⟩) (hqk : (callR q).Disjoint ⟨s.sp - 32, 32⟩)
     (hP : PairAt s.mem p A B) (hc : Covers [pairR p, callR q] s.wr) :
     WP isa (Impl.Sha3.AArch64.Neon.X2.call sha3 rp rb off) s fun t => RegKeep volatile s t ∧
       (∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) ∧
-      Frame [pairR p, callR q] s.mem t.mem ∧ PairAt t.mem p (keccakF A) (keccakF B) := by
+      Frame [pairR p, callR q, ⟨s.sp - 32, 32⟩] s.mem t.mem ∧ PairAt t.mem p (keccakF A) (keccakF B) := by
   have hrb1 : rb ≠ .x1 ∧ rb ≠ .x0 := ⟨fun e => hrb (by rw [e]; decide), fun e => hrb (by rw [e]; decide)⟩
   have sub : Covers [pairR p, scrR q] [pairR p, callR q] := by
     intro a n ⟨R, hR, hcn⟩
@@ -50,12 +52,13 @@ theorem callAny_ok (sha3 : Bool) {s : State} {rp rb : Reg} {off : Nat} {p q : Ad
   have slot : InRegions s.wr (q + BitVec.ofNat 64 128) 8 :=
     hc _ _ ⟨callR q, by simp, Offset.contains_base _ (by decide) (by decide)⟩
   have dps : (pairR p).Disjoint (scrR q) := fun a h1 h2 => hd a h1 (Region.sub_prefix (by decide) a h2)
-  have dslot : ∀ r ∈ [pairR p, scrR q], (Region.mk (q + BitVec.ofNat 64 128) 8).Disjoint r := by
+  have dslot : ∀ r ∈ [pairR p, scrR q, ⟨s.sp - 32, 32⟩], (Region.mk (q + BitVec.ofNat 64 128) 8).Disjoint r := by
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
+    rcases hr with rfl | rfl | rfl
     · exact fun a h1 h2 => hd a h2 (Offset.sub_base (k := 136) _ (by decide) a h1)
     · exact Offset.disjoint_base _ (by decide) (by decide)
+    · exact hqk.sub_left (Offset.sub_base (k := 136) _ (by decide))
   unfold Impl.Sha3.AArch64.Neon.X2.call
   refine WP.seq (wp_addImm (by omega) fun t₁ d₁ => wp_addImm (by omega) fun t₂ d₂ => ?_)
   have x1 : t₂.gpr .x1 = q := by
@@ -85,10 +88,13 @@ theorem callAny_ok (sha3 : Bool) {s : State} {rp rb : Reg} {off : Nat} {p q : Ad
     exact ⟨R, List.mem_append_right _ hR, hh⟩
   have e0 : t₄.callEntry.gpr .x0 = p := by rw [State.callEntry_gpr _ (by decide), x0]
   have e1 : t₄.callEntry.gpr .x1 = q := by rw [State.callEntry_gpr _ (by decide), x1']
-  refine WP.seq (WP.callV (k := x2K) (code_ok sha3) (rd := []) (wr := [pairR p, scrR q])
+  refine WP.seq (callVD (k := x2K) (code_ok sha3) (rd := []) (wr := [pairR p, scrR q])
     ⟨rfl, by simp only [State.withRegions_wr, State.withRegions_gpr, e0, e1], by
-      simp only [State.withRegions_gpr, e0, e1]; exact dps⟩
-    hcr hcov (fun t₅ rd₅ wr₅ sp₅ f₅ g₅ _ v₅ post => ?_) (noFrames sha3))
+      simp only [State.withRegions_gpr, e0, e1]; exact dps, by
+      simp only [State.withRegions_sp, State.callEntry_sp, sp₄]; exact hsp, by
+      simp only [State.withRegions_sp, State.callEntry_sp, State.withRegions_gpr, e0, sp₄]; exact hpk⟩
+    hcr hcov (D := 32) (by have := depth sha3; omega) (by decide) (fun t₅ rd₅ wr₅ sp₅ f₅ g₅ v₅ post => ?_))
+  rw [sp₄] at f₅
   simp only [x2K, State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem, e0] at post
   have hA := stateX2_of_pairAt P₄
   rw [hA.1, hA.2] at post
@@ -115,10 +121,11 @@ theorem callAny_ok (sha3 : Bool) {s : State} {rp rb : Reg} {off : Nat} {p q : Ad
   · rw [d₆.mem]
     refine (f₄.sub fun r hr => ?_).trans (f₅.sub fun r hr => ?_)
     · rw [List.mem_singleton] at hr; subst hr; exact ⟨_, by simp, fun _ h => h⟩
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
+    · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl
       · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
       · exact ⟨callR q, by simp, Region.sub_prefix (by decide)⟩
+      · exact ⟨_, by simp, fun _ h => h⟩
   · rw [d₆.mem, ← post.1, ← post.2]
     exact pairAt_stateX2 _ _
 
