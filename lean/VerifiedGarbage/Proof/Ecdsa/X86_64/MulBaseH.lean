@@ -508,7 +508,7 @@ theorem mulBaseHJ_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Poin
     show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₃.mem _ (c.sl EM) c.n) = _
     have e' : h.dblA = true := e
     simp only [e₃, e', ↓reduceIte]; exact toM_cmont hc _⟩
-  refine WP.seq (WP.mono_syms (combHJ_ok (tcombLayHJ hc hf) hC hf.ord (hValsHJ hc hf) hc.p_lt hDb hs₃
+  refine WP.seq (WP.mono_syms (combHJ_ok (tcombLayHJ hc hf) hC (zDvd_of_hVals hC hf.ord (hValsHJ hc hf)) (hValsHJ hc hf) hc.p_lt hDb hs₃
     (modP_of hc hmp₃) hF rfl (hcombN_eqHJ h) (by show h.d.w * h.s < 2 ^ 31; rw [hf.s2]; omega_arith) (by show c.n ≤ 10; omega_arith)
     (by rw [hf.s2]; decide) hnc.1 hnc.2
     hsafe)

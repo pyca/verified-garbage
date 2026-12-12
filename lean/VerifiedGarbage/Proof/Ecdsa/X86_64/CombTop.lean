@@ -134,7 +134,7 @@ structure HCombTOk (c : Cfg) (d : CombData) (s t : Nat) (rowT : List (Nat × Nat
   n2 : 2 ^ hcombNT d s t < 2 * c.C.n
   nle : c.C.n ≤ 2 ^ hcombNT d s t
   n8 : c.n ≤ 8
-  ord : PrimeOrder c.C
+  npr : IsPrime c.C.n
   /-- The last addition, of comb `0`'s digit `d` in round `0`, is of distinct points: `n ∤ k - d`. -/
   safe : ∀ k < c.C.n, ¬ (c.C.n : Int) ∣ ((k : Int) - hDig (k + c.hcombC0T d s t) d.w s 0 0)
 
@@ -252,7 +252,7 @@ theorem gMulGT_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat} 
   -- The comb.
   refine WP.mono (combHJT_ok (B := k + c.hcombC0T d 2 t) (nc := nf) (q := 2 * (nf * d.w))
       (g := k < c.C.n ∧ ¬ (c.C.n : Int) ∣ ((k : Int) - hDig (k + c.hcombC0T d 2 t) d.w 2 0 0))
-      hL hLt hC hd.ord hV hVt hc.p_lt hDb hs (modP_of hc hmp) hF hFT (by rw [← hnf]; rfl) rfl
+      hL hLt hC (zDvd_of_ord hC hd.hamb.onP hd.hamb.ord (ne_inf_of_dbl hd.hamb.dbl) hd.npr) hV hVt hc.p_lt hDb hs (modP_of hc hmp) hF hFT (by rw [← hnf]; rfl) rfl
       (show d.w * 2 < 2 ^ 31 by omega_arith) (by omega_arith) (show c.n ≤ 10 by omega_arith) (by decide) hnc.1 hnc.2 ?_)
     fun s' ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', fun hlt => ?_⟩
   · rintro ⟨hk, hg⟩

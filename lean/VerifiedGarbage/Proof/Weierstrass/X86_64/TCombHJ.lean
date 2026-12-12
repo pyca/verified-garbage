@@ -397,10 +397,15 @@ theorem HInvJ.movRbx {K : TCombCfg} {base : Addr} {size B : Nat} {T : Addr} {ws 
     fun q hq => by rw [m]; exact hI.bits q hq, hI.tbl.unch (by rw [k.2.2.1, k.2.2.2]) fun _ _ _ _ => by rw [m],
     by rw [sy]; exact hI.syms⟩
 
+/-- `ZDvd` for the comb's point, in a group of prime order. -/
+theorem zDvd_of_hVals {K : TCombCfg} {P : Point C} {nc st : Nat} {tbl : List (List (Nat × Nat))} (hC : Law C)
+    (hO : PrimeOrder C) (hV : HVals K C P nc st tbl) : ZDvd C P :=
+  fun _ _ e => zmul_dvd hC hO hV.hamb.onP (ne_inf_of_dbl hV.hamb.dbl) e
+
 /-- Comb `j - 1` of round `i`: its entry added to `A` by the mixed addition,
 where `g` holds the sum before it neither `O` nor the entry. -/
 theorem stepHJ_ok {K : TCombCfg} {base : Addr} {size B nc st i : Nat} {T : Addr} {P : Point C}
-    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hO : PrimeOrder C)
+    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hO : ZDvd C P)
     (hV : HVals K C P nc st tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State}
     (hF : TCombFixedZ K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (hJ : K.J = st * nc) (hws : K.w * st < 2 ^ 31) (hi : i < st) (h10 : K.M.n ≤ 10)
@@ -526,8 +531,8 @@ theorem stepHJ_ok {K : TCombCfg} {base : Addr} {size B nc st i : Nat} {T : Addr}
       (tmv C K.M.n base s₃ K.A.z) (tmv C K.M.n base s₃ K.S.t5) (zmul z P) := by
     rw [tA _ (by simp), tA _ (by simp), tA _ (by simp), tZ]; exact hI.rep hg
   obtain hQ0 : zmul z P ≠ .infinity := fun e => hn0 (by
-    have := zmul_dvd hC hO hP hP0 (a := z) (b := 0) (by rw [e, zmul_zero']); simpa using this)
-  obtain hne' : zmul z P ≠ zmul (hDig B K.w st (j - 1) i) P := fun e => hne (zmul_dvd hC hO hP hP0 e)
+    have := hO z 0 (by rw [e, zmul_zero']); simpa using this)
+  obtain hne' : zmul z P ≠ zmul (hDig B K.w st (j - 1) i) P := fun e => hne (hO _ _ e)
   obtain hon : onCurve C (zmul (hDig B K.w st (j - 1) i) P) = true := hC.onCurve_zmul hP _
   rw [hQa] at hon hne'
   obtain h := InvZ.maddAny hC (hC.onCurve_zmul hP z) hon hrepA hQ0 hne'
@@ -549,7 +554,7 @@ structure TopFixedZ (K Kt : TCombCfg) (base : Addr) (size : Nat) (s₀ : State) 
 `hDig B' t st 0 i` of the rows over `[2^q]P` (`hVt`), added to `A`. -/
 theorem stepTop_ok {K : TCombCfg} {base : Addr} {size B B' nc st i t q : Nat} {T Tt : Addr} {P : Point C}
     {tsT : String} {tbl rowT : List (List (Nat × Nat))} (hL : TCombLay K size)
-    (hLt : TCombLay (K.topCfg st t tsT) size) (hC : Law C) (hO : PrimeOrder C)
+    (hLt : TCombLay (K.topCfg st t tsT) size) (hC : Law C) (hO : ZDvd C P)
     (hV : HVals K C P nc st tbl) (hVt : HValsR (K.topCfg st t tsT) C (zmul (2 ^ q) P) 1 st rowT)
     (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State}
     (hF : TCombFixedZ K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
@@ -675,8 +680,8 @@ theorem stepTop_ok {K : TCombCfg} {base : Addr} {size B B' nc st i t q : Nat} {T
       (tmv C K.M.n base s₃ K.A.z) (tmv C K.M.n base s₃ K.S.t5) (zmul z P) := by
     rw [tA _ (by simp), tA _ (by simp), tA _ (by simp), tZ]; exact hI.rep hg
   obtain hQ0 : zmul z P ≠ .infinity := fun e => hn0 (by
-    have := zmul_dvd hC hO hP hP0 (a := z) (b := 0) (by rw [e, zmul_zero']); simpa using this)
-  obtain hne' : zmul z P ≠ zmul (hDig B' t st 0 i * 2 ^ q) P := fun e => hne (zmul_dvd hC hO hP hP0 e)
+    have := hO z 0 (by rw [e, zmul_zero']); simpa using this)
+  obtain hne' : zmul z P ≠ zmul (hDig B' t st 0 i * 2 ^ q) P := fun e => hne (hO _ _ e)
   obtain hon : onCurve C (zmul (hDig B' t st 0 i * 2 ^ q) P) = true := hC.onCurve_zmul hP _
   rw [hQa] at hon hne'
   obtain h := InvZ.maddAny hC (hC.onCurve_zmul hP z) hon hrepA hQ0 hne'
@@ -764,7 +769,7 @@ theorem dblHJ_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr} {P
 
 /-- A round's combs from `n` down: their entries added to `A`. -/
 theorem roundLoopJ_ok {K : TCombCfg} {base : Addr} {size B nc st i : Nat} {T : Addr} {P : Point C}
-    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hO : PrimeOrder C)
+    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hO : ZDvd C P)
     (hV : HVals K C P nc st tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State}
     (hF : TCombFixedZ K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (hJ : K.J = st * nc) (hws : K.w * st < 2 ^ 31) (hi : i < st) (h10 : K.M.n ≤ 10)
@@ -789,7 +794,7 @@ theorem roundLoopJ_ok {K : TCombCfg} {base : Addr} {size B nc st i : Nat} {T : A
 /-- The rounds `i - 1` down to `0`, each after a doubling: from `A = [hHi i]P`,
 `A = [hHi 0]P` (where `g` holds). -/
 theorem roundsHJ_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr} {P : Point C}
-    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hO : PrimeOrder C)
+    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hO : ZDvd C P)
     (hV : HVals K C P nc st tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State} (hDb : HDblOk K C base s₀)
     (hF : TCombFixedZ K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (hJ : K.J = st * nc) (hws : K.w * st < 2 ^ 31) (h10 : K.M.n ≤ 10) (hnc1 : 1 ≤ nc) (hnc31 : nc < 2 ^ 31)
@@ -819,7 +824,7 @@ theorem roundsHJ_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr}
 
 /-- A round's full combs from `n` down, from `x`: their entries added to `A`. -/
 theorem roundLoopJT_ok {K : TCombCfg} {base : Addr} {size B nc st i : Nat} {T : Addr} {P : Point C}
-    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hO : PrimeOrder C)
+    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hO : ZDvd C P)
     (hV : HVals K C P nc st tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State}
     (hF : TCombFixedZ K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (hJ : K.J = st * nc) (hws : K.w * st < 2 ^ 31) (hi : i < st) (h10 : K.M.n ≤ 10)
@@ -845,7 +850,7 @@ theorem roundLoopJT_ok {K : TCombCfg} {base : Addr} {size B nc st i : Nat} {T : 
 `A = [hHiT i]P`, `A = [hHiT 0]P` (where `g` holds). -/
 theorem roundsHJT_ok {K : TCombCfg} {base : Addr} {size B B' nc st t q : Nat} {T Tt : Addr} {P : Point C}
     {tsT : String} {tbl rowT : List (List (Nat × Nat))} (hL : TCombLay K size)
-    (hLt : TCombLay (K.topCfg st t tsT) size) (hC : Law C) (hO : PrimeOrder C)
+    (hLt : TCombLay (K.topCfg st t tsT) size) (hC : Law C) (hO : ZDvd C P)
     (hV : HVals K C P nc st tbl) (hVt : HValsR (K.topCfg st t tsT) C (zmul (2 ^ q) P) 1 st rowT)
     (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State} (hDb : HDblOk K C base s₀)
     (hF : TCombFixedZ K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
@@ -1025,7 +1030,7 @@ theorem outZ_ok {K : TCombCfg} {base : Addr} {size : Nat} (hL : TCombLay K size)
 signed comb with XYZZ additions (`combHJ`), from the bits of `B` at
 `K.bits` (`w J` of them); only `powClob` and `tcombW` change. -/
 theorem combHJ_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr} {P : Point C}
-    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hO : PrimeOrder C)
+    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hO : ZDvd C P)
     (hV : HVals K C P nc st tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hDb : HDblOk K C base s)
     (hs : Scr s base size)
     (hM : ModOkW K.M size C.p s.mem base)
@@ -1148,7 +1153,7 @@ of `B` (the full combs') and of `B'` (the top comb's, its rows over `[2^q]P`), `
 in projective coordinates where `g` holds. -/
 theorem combHJT_ok {K : TCombCfg} {base : Addr} {size B B' nc st t q : Nat} {T Tt : Addr} {P : Point C}
     {tsT : String} {tbl rowT : List (List (Nat × Nat))} (hL : TCombLay K size)
-    (hLt : TCombLay (K.topCfg st t tsT) size) (hC : Law C) (hO : PrimeOrder C)
+    (hLt : TCombLay (K.topCfg st t tsT) size) (hC : Law C) (hO : ZDvd C P)
     (hV : HVals K C P nc st tbl) (hVt : HValsR (K.topCfg st t tsT) C (zmul (2 ^ q) P) 1 st rowT)
     (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hDb : HDblOk K C base s)
     (hs : Scr s base size) (hM : ModOkW K.M size C.p s.mem base)

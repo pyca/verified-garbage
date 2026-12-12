@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Weierstrass.HambShort
 public import VerifiedGarbage.Proof.Weierstrass.Booth
 public import VerifiedGarbage.Proof.Weierstrass.Hamburg
 public import VerifiedGarbage.Proof.Weierstrass.HambCheckS
+public import VerifiedGarbage.Proof.Framework.IsPrime
 
 /-!
 # A signed comb of full combs and a narrower top comb
@@ -300,5 +301,89 @@ theorem hsafeT_tsTop_k {nf w t k : Nat} (hw : 1 ≤ w) (ht : 1 ≤ t) (hnf : 1 �
   refine dvd_of_dvd_two_odd hodd ⟨m + 1, ?_⟩
   rw [Int.mul_add, Int.mul_one]
   omega
+
+private theorem hEps_pm' (B p : Nat) : hEps B p = 1 ∨ hEps B p = -1 := by
+  unfold hEps; split <;> simp
+
+/-- `|d| ≤ 1365` for the first digit of a comb of `6` teeth in `2` rounds. -/
+theorem hDig62_le (B : Nat) : -1365 ≤ hDig B 6 2 0 0 ∧ hDig B 6 2 0 0 ≤ 1365 := by
+  have e0 := hEps_pm' B ((0 * 6 + 0) * 2 + 0)
+  have e1 := hEps_pm' B ((0 * 6 + 1) * 2 + 0)
+  have e2 := hEps_pm' B ((0 * 6 + 2) * 2 + 0)
+  have e3 := hEps_pm' B ((0 * 6 + 3) * 2 + 0)
+  have e4 := hEps_pm' B ((0 * 6 + 4) * 2 + 0)
+  have e5 := hEps_pm' B ((0 * 6 + 5) * 2 + 0)
+  simp only [hDig, isum]
+  omega
+
+/-- The last addition of a comb of `6` teeth in `2` rounds is of distinct points for every
+`k < n` (`n ∤ k - d`, `d` its first digit, at most `1365`) where it is for the `k` and `n - k`
+below `1366`, which the kernel checks. -/
+theorem safe62_of_checks {n c0 : Nat} (hn : 2732 < n)
+    (hlo : ∀ k < 1366, hDig (k + c0) 6 2 0 0 ≠ k)
+    (hhi : ∀ j < 1366, 1 ≤ j → hDig (n - j + c0) 6 2 0 0 ≠ -(j : Int)) :
+    ∀ k < n, ¬ (n : Int) ∣ ((k : Int) - hDig (k + c0) 6 2 0 0) := by
+  intro k hk ⟨m, hm⟩
+  obtain ⟨b1, b2⟩ := hDig62_le (k + c0)
+  have hm01 : m = 0 ∨ m = 1 := by
+    rcases Int.lt_or_le m 0 with h | h
+    · have : (n : Int) * m ≤ -(n : Int) := by
+        have := Int.mul_le_mul_of_nonneg_left (show m ≤ -1 by omega) (Int.natCast_nonneg n); omega
+      omega
+    · rcases Int.lt_or_le 1 m with h' | h'
+      · have : (n : Int) * 2 ≤ (n : Int) * m := Int.mul_le_mul_of_nonneg_left (by omega) (Int.natCast_nonneg n)
+        omega
+      · omega
+  rcases hm01 with rfl | rfl
+  · exact hlo k (by omega) (by omega)
+  · have := hhi (n - k) (by omega) (by omega)
+    rw [show n - (n - k) = k by omega] at this
+    exact this (by omega)
+
+/-! ## Multiples of the comb's point -/
+
+/-- Integer multiples of `P` agree only for integers congruent modulo `n`: what the comb's
+incomplete additions need of its point. -/
+def ZDvd (C : Curve) (P : Point C) : Prop := ∀ a b : Int, zmul a P = zmul b P → (C.n : Int) ∣ a - b
+
+theorem cop_of_isPrime {n : Nat} (h : IsPrime n) : ∀ m, 0 < m → m < n → Nat.gcd m n = 1 := by
+  intro m h0 h1
+  rcases h.2 _ (Nat.gcd_dvd_right m n) with e | e
+  · exact e
+  · have : n ∣ m := e ▸ Nat.gcd_dvd_left m n
+    exact absurd (Nat.le_of_dvd h0 this) (Nat.not_le.mpr h1)
+
+/-- `ZDvd` for a point `P` with `[n]P = O`, `n` prime (`Law.zmul_dvd`'s proof, for `P`). -/
+theorem zDvd_of_ord (hC : Law C) {P : Point C} (hP : onCurve C P = true) (hn : mul C.n P = .infinity)
+    (hP0 : P ≠ .infinity) (hpr : IsPrime C.n) : ZDvd C P := by
+  intro a b h
+  have hn0 : 0 < C.n := by have := hpr.1; omega
+  obtain ⟨A, _, f, hf⟩ := hC.group
+  have hinf : f .infinity = 0 := by
+    have := hf.mul hP 0
+    rw [show mul 0 P = .infinity by rw [Spec.Weierstrass.mul]; simp,
+      Int.natCast_zero, Lean.Grind.IntModule.zero_zsmul] at this
+    exact this
+  have hng : (C.n : Int) • f P = 0 := by rw [← hf.mul hP, hn, hinf]
+  have hab : (a - b) • f P = 0 := by
+    have h' := congrArg f h
+    rw [hC.group_zmul hf hP, hC.group_zmul hf hP] at h'
+    rw [Int.sub_eq_add_neg, Lean.Grind.IntModule.add_zsmul, Lean.Grind.IntModule.neg_zsmul, h']
+    grind
+  have habs : ((a - b).natAbs : Int) • f P = 0 := by
+    rcases Int.natAbs_eq (a - b) with e | e
+    · rw [← e]; exact hab
+    · have : ((a - b).natAbs : Int) = -(a - b) := by omega
+      rw [this, Lean.Grind.IntModule.neg_zsmul, hab]; grind
+  rw [← Int.natAbs_dvd_natAbs]
+  simp only [Int.natAbs_natCast]
+  refine Classical.byContradiction fun hnd => ?_
+  have hm : 0 < (a - b).natAbs % C.n := Nat.pos_of_ne_zero fun h0 => hnd (Nat.dvd_of_mod_eq_zero h0)
+  have hg1 : Nat.gcd ((a - b).natAbs) C.n = 1 := by
+    rw [Nat.gcd_comm, Nat.gcd_rec]
+    exact cop_of_isPrime hpr _ hm (Nat.mod_lt _ hn0)
+  have h1 := zsmul_gcd_eq_zero (f P) _ _ habs hng
+  rw [hg1, Int.natCast_one, Lean.Grind.IntModule.one_zsmul] at h1
+  exact hP0 (hf.inj (P := P) (Q := .infinity) hP rfl (h1.trans hinf.symm))
 
 end VG.Proof.Weierstrass
