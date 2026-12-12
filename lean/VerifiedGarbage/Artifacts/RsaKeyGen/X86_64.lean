@@ -22,7 +22,7 @@ public def artifacts : List (Artifact X86_64.target) :=
   (VG.Proof.Variants.MillerRabin.X86_64.variants.flatMap fun (v : Proof.MillerRabin.X86_64.RoundImpl) => [
     Spec.RsaKeyGen.keySearchApi.artifact X86_64.target {
       suffix := v.suffix
-      code := Impl.RsaKeyGen.X86_64.Fn.keySearch v.level (Proof.RsaKeyGen.X86_64.Generate.searchCall v)
+      code := Impl.RsaKeyGen.X86_64.Fn.keySearchVia v.level v.mmName v.mmBody v.name v.code
       verified := Proof.RsaKeyGen.X86_64.SearchScrub.keySearch_scrubbed v
       publicOutOk := Proof.RsaKeyGen.X86_64.SearchScrub.keySearch_public v
       spSafe := Proof.RsaKeyGen.X86_64.SearchScrub.keySearch_spSafe v }])

@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_rsa_prime_search.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_rsa_prime_search_shared.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_rsa_prime_search:
+vg_rsa_prime_search_shared:
 	sub rsp, 160
 	mov QWORD PTR [rsp+32], r12
 	mov r12, rsp
@@ -57,7 +57,7 @@ vg_rsa_prime_search:
 	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [r12+120]
 	mov QWORD PTR [rsp+32], rax
-	call {vg_rsa_keygen_candidate}
+	call {vg_rsa_keygen_candidate_shared}
 	add rsp, 40
 	mov eax, eax
 	cmp rax, 1

@@ -4,6 +4,11 @@ public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.RsaKeyGen.X86_64.KeyInit
 public import VerifiedGarbage.Impl.RsaKeyGen.X86_64.Generate
 public import VerifiedGarbage.Impl.RsaKeyGen.X86_64.Key
+public import VerifiedGarbage.Impl.RsaKeyGen.X86_64.Search
+public import VerifiedGarbage.Impl.RsaKeyGen.X86_64.SharedCandidate
+public import VerifiedGarbage.Impl.MillerRabin.X86_64.Caller
+public import VerifiedGarbage.Impl.Bignum.X86_64.MontFn
+public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
 
 /-! # RSA key generation on x86-64: the functions as emitted
 
@@ -22,9 +27,37 @@ open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 /-- `Spec.RsaKeyGen.keyInitApi`'s function as emitted. -/
 def keyInit : Prog isa := scrubAll .sse 32 0 KeyInit.init
 
-/-- `Spec.RsaKeyGen.keySearchApi`'s function as emitted, over the call of the
-prime search `search`, its cleanup at the level `v`. -/
-def keySearch (v : VecLevel) (search : Prog isa) : Prog isa :=
-  scrubAll v 32 552 (Generate.code search (.call "vg_rsa_keygen_key" Key.codeCall))
+/-- A call of the function `n`, whose code is `c`, through the slot `d`
+bytes above the stack pointer. -/
+def slotAt (d : Nat) (n : String) (c : Prog isa) : Prog isa :=
+  .icall (.callm { base := .rsp, disp := (d : Int) }) n c (.block [])
+
+/-- The slots of the Montgomery multiplication and of the Miller–Rabin round
+from the candidate: `keySearchVia` stores them above its two stack arguments
+(24 and 32 bytes above the stack pointer at `keySearchShared`'s entry), which
+calls the search from its frame (160 bytes and 48 more), and the search the
+candidate from its own (160 and 40 more). -/
+def mulSlot : Nat := 24 + 160 + 48 + 8 + 160 + 40 + 8
+
+/-- `vg_rsa_generate_shared`: key generation, its candidate calling the
+Montgomery multiplication `mulName` (code `mul`) and the Miller–Rabin round
+`roundName` (code `round`) through slots. Its code is the same whatever they
+are. -/
+def keySearchShared (mulName : String) (mul : Prog isa) (roundName : String) (round : Prog isa) : Prog isa :=
+  Generate.code (.call "vg_rsa_prime_search_shared" (Search.code (.call "vg_rsa_keygen_candidate_shared"
+    (Candidate.codeWith (fun o a b => .seq (.block (Bignum.X86_64.MontFn.args o a b)) (slotAt mulSlot mulName mul))
+      (.seq (.block MillerRabin.X86_64.Caller.save) (.seq (slotAt (mulSlot + 8) roundName round)
+        (.block MillerRabin.X86_64.Caller.restore)))))))
+    (.call "vg_rsa_keygen_key" Key.codeCall)
+
+/-- `Spec.RsaKeyGen.keySearchApi`'s function as emitted, over the Montgomery
+multiplication `mulName` (code `mul`) and the Miller–Rabin round `roundName`
+(code `round`), its cleanup at the level `v`: it calls `keySearchShared` with
+their addresses. Its frame (40 bytes), its call (8) and `keySearchShared`
+(552) use 600 bytes of stack. -/
+def keySearchVia (v : VecLevel) (mulName : String) (mul : Prog isa) (roundName : String) (round : Prog isa) :
+    Prog isa :=
+  scrubAll v 32 600 (ForwardCall.X86_64.forwardS 40 2 [mulName, roundName] "vg_rsa_generate_shared"
+    (keySearchShared mulName mul roundName round))
 
 end VG.Impl.RsaKeyGen.X86_64.Fn
