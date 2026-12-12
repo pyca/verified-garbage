@@ -308,4 +308,70 @@ theorem hentryT_ok (K : TCombCfg) {C : Curve} {P : Point C} {F : List (List (Nat
 
 end
 
+/-! ## The rounds -/
+
+section
+variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {hb hbT : Nat}
+
+/-- Before comb `j - 1` of a round (`r31 = j`): the inputs of the full combs
+(`K`) and of the top comb (`Kt`, of `B'` at `hbT`) kept, `P` holding a
+Jacobian triple of `[z]P`, `Q` below `p`. -/
+structure SInv (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (Kt : TCombCfg)
+    (ws : List (BitVec 64)) (base T : Addr) (B B' hb hbT : Nat) (s₀ : State) (z : Int) (j : Nat) (s : State) :
+    Prop where
+  ab : ABase K C tbl base T B hb 2 s₀ s
+  top : HInputs Kt base T ws B' hbT (Kt.w * 2 * Kt.J) (C.a * 2 ^ (64 * K.L.M.n) % C.p)
+    ((CombForm.ofA C.p C.a).b3 C.b * 2 ^ (64 * K.L.M.n) % C.p) s
+  r31 : s.gpr .r31 = BitVec.ofNat 64 j
+  acc : JAt K C base s K.P (zmul z P)
+  q : QOk K C base s
+
+/-- `SInv` after a step that changed only `fnClob` and `loopWrites`. -/
+theorem SInv.next (h : HConfig K C P tbl 2 hb) {Kt : TCombCfg} (hT : TConfig Kt C 2 hbT)
+    (hLw : loopWrites Kt = loopWrites K) {ws : List (BitVec 64)} {base T : Addr} {B B' : Nat}
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩)
+    (hdw : Region.Disjoint ⟨T, 8 * ws.length⟩ ⟨base, 8192⟩)
+    {s₀ s t : State} {z z' : Int} {j j' : Nat} (I : SInv K C P tbl Kt ws base T B B' hb hbT s₀ z j s)
+    (k : Rk powClob s t) (U : Unch base (loopWrites K) s.mem t.mem) (sy : t.syms = s.syms)
+    (g : t.gpr .r31 = BitVec.ofNat 64 j') (ja : JAt K C base t K.P (zmul z' P)) (lq : QOk K C base t) :
+    SInv K C P tbl Kt ws base T B B' hb hbT s₀ z' j' t :=
+  ⟨I.ab.next h hd k U sy, hT.keep I.top hdw k (by decide) (by rw [hLw]; exact U) sy, g, ja, lq⟩
+
+/-- Comb `j - 1` of round `i`: `r31 -= 1`, its entry added to `P`, for a sum
+`[z]P` neither `O` nor the entry. -/
+theorem stepS_ok (h : HConfig K C P tbl 2 hb) (hC : Law C) {Kt : TCombCfg} (hT : TConfig Kt C 2 hbT)
+    (hLw : loopWrites Kt = loopWrites K) {ws : List (BitVec 64)} {base T : Addr} {B B' i j : Nat}
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩)
+    (hdw : Region.Disjoint ⟨T, 8 * ws.length⟩ ⟨base, 8192⟩)
+    {s₀ s : State} {z : Int} (I : SInv K C P tbl Kt ws base T B B' hb hbT s₀ z j s)
+    (hi : i < 2) (hj : 1 ≤ j) (hJ : j ≤ K.J)
+    (h0 : zmul z P ≠ .infinity) (hne : zmul z P ≠ zmul (hDig B K.w 2 (j - 1) i) P) :
+    WP isa (K.stepS hb i) s fun t =>
+      SInv K C P tbl Kt ws base T B B' hb hbT s₀ (z + hDig B K.w 2 (j - 1) i) (j - 1) t := by
+  apply WP.of_syms
+  unfold TCombCfg.stepS
+  refine WP.seq (wp_decCounter hj I.r31 (WP.block_nil ?_))
+  generalize hu : s.write .r31 (BitVec.ofNat 64 (j - 1)) = u
+  obtain ku : Kp [.r31] s u := by rw [← hu]; exact Kp.write _ _ (by decide)
+  obtain gu : u.gpr .r31 = BitVec.ofNat 64 (j - 1) := by rw [← hu]; simp only [write_gpr, ite_true]
+  obtain mu : u.mem = s.mem := by rw [← hu]; rfl
+  obtain syu : u.syms = s.syms := by rw [← hu]; rfl
+  obtain Iu : SInv K C P tbl Kt ws base T B B' hb hbT s₀ z (j - 1) u :=
+    I.next h hT hLw hd hdw (ku.rk (by decide)) (by rw [mu]; exact Unch.refl _ _ _) syu gu
+      (I.acc.congr (by rw [mu])) (I.q.congr (by rw [mu]))
+  obtain hP := h.hamb.onP
+  refine WP.seq (WP.mono_syms (hentry_ok K h hC Iu.ab.inp hi (by omega_using [hj, hJ]) gu hd)
+    fun v ⟨kv, ov, _, lv, pv, zv, pk⟩ syv => ?_)
+  obtain iv := h.keep Iu.ab.inp hd kv (by decide) ov syv
+  obtain epv : PV K v.mem base K.P = PV K u.mem base K.P := PV.of_words fun x hx => pk x (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢; rcases hx with rfl | rfl | rfl <;> simp)
+  obtain qv : QAt K C base v (zmul (hDig B K.w 2 (j - 1) i) P) := ⟨⟨lv, zv⟩, ⟨lv, pv⟩⟩
+  refine WP.mono_syms (jmaddPA_ok h hC iv (hC.onCurve_zmul hP _) (hC.onCurve_zmul hP _)
+    (Iu.acc.congr epv) qv h0 hne) fun t ⟨kt, ut, _, qt, _, pt⟩ syt _ => ?_
+  refine Iu.next h hT hLw hd hdw ((kv.mono (by decide)).trans (kt.mono (by decide)))
+    (unch_lw ov ut) (by rw [syt, syv]) (by rw [kt.g, kv.g]; exact gu) ?_ (qv.1.congr qt)
+  rw [← hC.add_zmul hP]; exact pt
+
+end
+
 end VG.Proof.Weierstrass.PPC64LE.TCombS
