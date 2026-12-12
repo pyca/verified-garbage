@@ -146,9 +146,8 @@ theorem update_side (v : Permutation) (rate : Nat) :
     (absorb_all v.callee rate (sideAll_union_left (absorb_own rate)) (sideAll_union_right v.scrub)
       fun n code h => sideAll_union_right (v.blocksScrub n code h)) (by decide)
   simp only [Impl.Sha3.AArch64.Instances.absorb, Impl.Sha3.AArch64.Instances.update,
-    Impl.StackScratch.AArch64.withStackScratch, Code.aarch64Depth, Instr.frameUnits]
-  have := v.absorb_depth
-  omega
+    Impl.StackScratch.AArch64.withStackScratch, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.reduceDiv]
+  exact Nat.mul_le_mul_left 16 (Nat.add_le_add_right v.absorb_depth 40)
 
 theorem finalize_side (v : Permutation) (rate len : Nat) :
     scrubSide (Impl.Sha3.AArch64.Instances.finalize v.callee rate len) 720 0
@@ -157,9 +156,8 @@ theorem finalize_side (v : Permutation) (rate len : Nat) :
     (finalize_all v.callee rate len (sideAll_union_left (finalize_own rate len))
       (sideAll_union_right v.scrub)) (by decide)
   simp only [Impl.Sha3.AArch64.Instances.finalize, Impl.Sha3.AArch64.Instances.finBody,
-    Impl.StackScratch.AArch64.withStackScratch, Code.aarch64Depth, Instr.frameUnits]
-  have := v.pad_depth; have := v.squeeze_depth
-  omega
+    Impl.StackScratch.AArch64.withStackScratch, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero, Nat.reduceDiv]
+  exact Nat.mul_le_mul_left 16 (Nat.add_le_add_right (Nat.max_le.mpr ⟨v.pad_depth, v.squeeze_depth⟩) _)
 
 theorem xofFinalize_side (v : Permutation) (rate : Nat) :
     scrubSide (Impl.Sha3.AArch64.Instances.xofFinalize v.callee rate) 688 0
@@ -168,9 +166,8 @@ theorem xofFinalize_side (v : Permutation) (rate : Nat) :
     (xofFinalize_all v.callee rate (sideAll_union_left (xofFinalize_own rate))
       (sideAll_union_right v.scrub)) (by decide)
   simp only [Impl.Sha3.AArch64.Instances.xofFinalize, Impl.StackScratch.AArch64.withStackScratch,
-    Code.aarch64Depth, Instr.frameUnits]
-  have := v.pad_depth
-  omega
+    Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.reduceDiv]
+  exact Nat.mul_le_mul_left 16 (Nat.add_le_add_right v.pad_depth 40)
 
 theorem xofSqueeze_side (v : Permutation) (rate : Nat) :
     scrubSide (Impl.Sha3.AArch64.Instances.xofSqueeze v.callee rate) 688 64
@@ -179,9 +176,8 @@ theorem xofSqueeze_side (v : Permutation) (rate : Nat) :
     (xofSqueeze_all v.callee rate (sideAll_union_left (xofSqueeze_own rate))
       (sideAll_union_right v.scrub)) (by decide)
   simp only [Impl.Sha3.AArch64.Instances.xofSqueeze, Impl.StackScratch.AArch64.withStackScratch,
-    Code.aarch64Depth, Instr.frameUnits]
-  have := v.squeeze_depth
-  omega
+    Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.reduceDiv]
+  exact Nat.mul_le_mul_left 16 (Nat.add_le_add_right v.squeeze_depth 40)
 
 /-! ## The sponge's functions, in a function that calls them
 

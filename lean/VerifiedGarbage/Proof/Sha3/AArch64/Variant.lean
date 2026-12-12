@@ -298,46 +298,41 @@ theorem fdepth_of_noFrames {c : Prog isa} (h : c.noFrames = true) : c.aarch64Dep
 
 theorem Permutation.tryBlocks_depth (v : Permutation) : (Impl.Sha3.AArch64.Stream.tryBlocks v.callee).aarch64Depth ≤ 2 := by
   rcases h : v.callee.blocks with _ | ⟨n, code⟩
-  · simp only [Impl.Sha3.AArch64.Stream.tryBlocks, h, Code.aarch64Depth]; omega
-  · simp only [Impl.Sha3.AArch64.Stream.tryBlocks, h, Code.aarch64Depth]
-    have := v.blocksDepth n code h
-    omega
+  · simp only [Impl.Sha3.AArch64.Stream.tryBlocks, h, Code.aarch64Depth]; decide
+  · simp only [Impl.Sha3.AArch64.Stream.tryBlocks, h, Code.aarch64Depth, Nat.max_le,
+      v.blocksDepth n code h, Nat.zero_le, and_self]
 
 theorem Permutation.absorbMain_depth (v : Permutation) :
     (Impl.Sha3.AArch64.Stream.absorbMainWith v.callee).aarch64Depth ≤ 2 := by
-  simp only [Impl.Sha3.AArch64.Stream.absorbMainWith, Impl.Sha3.AArch64.Stream.absorbBodyWith, Impl.Sha3.AArch64.Stream.permuteAtWith, Code.aarch64Depth]
-  have := v.depth; have := v.tryBlocks_depth
-  omega
+  simp only [Impl.Sha3.AArch64.Stream.absorbMainWith, Impl.Sha3.AArch64.Stream.absorbBodyWith,
+    Impl.Sha3.AArch64.Stream.permuteAtWith, Code.aarch64Depth, Nat.max_le, v.depth, v.tryBlocks_depth,
+    Nat.zero_le, and_self]
 
 theorem Permutation.absorb_depth (v : Permutation) :
     (Impl.Sha3.AArch64.Stream.absorbWith v.callee).aarch64Depth ≤ 3 := by
   simp only [Impl.Sha3.AArch64.Stream.absorbWith, Code.aarch64Depth, Instr.frameUnits]
-  have := v.absorbMain_depth
-  omega
+  exact Nat.add_le_add_right v.absorbMain_depth 1
 
 theorem Permutation.padMain_depth (v : Permutation) :
     (Impl.Sha3.AArch64.Stream.padMainWith v.callee).aarch64Depth ≤ 2 := by
-  simp only [Impl.Sha3.AArch64.Stream.padMainWith, Code.aarch64Depth]
-  have := v.depth
-  omega
+  simp only [Impl.Sha3.AArch64.Stream.padMainWith, Code.aarch64Depth, Nat.max_le, v.depth,
+    Nat.zero_le, and_self]
 
 theorem Permutation.pad_depth (v : Permutation) :
     (Impl.Sha3.AArch64.Stream.padWith v.callee).aarch64Depth ≤ 3 := by
   simp only [Impl.Sha3.AArch64.Stream.padWith, Code.aarch64Depth, Instr.frameUnits]
-  have := v.padMain_depth
-  omega
+  exact Nat.add_le_add_right v.padMain_depth 1
 
 theorem Permutation.squeezeMain_depth (v : Permutation) :
     (Impl.Sha3.AArch64.Stream.squeezeMainWith v.callee).aarch64Depth ≤ 2 := by
-  simp only [Impl.Sha3.AArch64.Stream.squeezeMainWith, Impl.Sha3.AArch64.Stream.squeezeBodyWith, Impl.Sha3.AArch64.Stream.permuteAtWith, Code.aarch64Depth]
-  have := v.depth
-  omega
+  simp only [Impl.Sha3.AArch64.Stream.squeezeMainWith, Impl.Sha3.AArch64.Stream.squeezeBodyWith,
+    Impl.Sha3.AArch64.Stream.permuteAtWith, Code.aarch64Depth, Nat.max_le, v.depth,
+    Nat.zero_le, and_self]
 
 theorem Permutation.squeeze_depth (v : Permutation) :
     (Impl.Sha3.AArch64.Stream.squeezeWith v.callee).aarch64Depth ≤ 3 := by
   simp only [Impl.Sha3.AArch64.Stream.squeezeWith, Code.aarch64Depth, Instr.frameUnits]
-  have := v.squeezeMain_depth
-  omega
+  exact Nat.add_le_add_right v.squeezeMain_depth 1
 
 theorem Permutation.tryBlocks_noDit (v : Permutation) :
     (Impl.Sha3.AArch64.Stream.tryBlocks v.callee).all (fun i => !i.touchesDit) = true := by
