@@ -11,8 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_p384_comb_point() {
     core::arch::naked_asm!(
-        r".inst 0x4e083fc2,0xd37df043,0xcb030003,0x91170063,0xf9400063,0x92401461,0x92401c63,0xf9018003
-.inst 0xd2800710,0xcb020210,0xd2802eb1,0x9b117e11,0xd34cfe31,0xd2800162,0x9b027e22,0xcb020210
+        r".inst 0x4e083fc2,0xd37df043,0xcb030003,0x91172063,0xf9400063,0x92401461,0x92401c63,0xf9018003
+.inst 0xd2800730,0xcb020210,0xd28004b1,0x9b117e11,0xd348fe31,0xd28000e2,0x9b027e22,0xcb020210
 .inst 0xd2830002,0x9b027e10",
         concat!("adrp x2, ", vg_sym_page!("{VG_P384_COMB}")),
         concat!("add x2, x2, ", vg_sym_pageoff!("{VG_P384_COMB}")),

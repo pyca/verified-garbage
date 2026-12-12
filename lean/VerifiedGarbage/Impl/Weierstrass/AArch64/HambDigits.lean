@@ -89,4 +89,30 @@ def prog (Bs : List Reg) (tmp acc t2 ptr ctr : Reg) (n kat c0 nc t s DW : Nat) (
   .seq (.loop (.block (body Bs tmp acc t2 ptr ctr nc t s ord)) (.nonzero .x ctr)) <|
   .block (post acc t2 nc s DW)
 
+/-! ## Words of the entry and the sign alone
+
+A comb that takes whether to double and which comb from its public count of digits reads only a word's entry and
+sign: `wordS` and `progS` write those alone, with neither bit `8` nor the comb. -/
+
+/-- `word` without bit `8` and the comb: the entry's number and the sign. -/
+def wordS (Bs : List Reg) (tmp acc t2 ptr : Reg) (t s : Nat) (ord : List Nat) (x : Nat) : List Instr :=
+  let c := ord.getD x 0
+  [.movz .x acc 0 0] ++
+  ((List.range t).flatMap fun j =>
+    let q := (c * t + j) * s
+    [.andImm tmp (Bs.getD (q / 64) .x0) 1 ((64 - q % 64) % 64) 0, .logicRor .orr .x acc acc tmp ((q % 64 + 64 - j) % 64)]) ++
+  [.lsr .x t2 acc (t - 1), .subImm .x t2 t2 1, .logic .eor .x acc acc t2, .andImm acc acc 1 0 (t - 2),
+   .andImm t2 t2 1 0 0, .logicRor .orr .x acc acc t2 57, .str .x acc ptr (8 * x)]
+
+/-- `body` of `wordS`. -/
+def bodyS (Bs : List Reg) (tmp acc t2 ptr ctr : Reg) (nc t s : Nat) (ord : List Nat) : List Instr :=
+  (List.range nc).flatMap (wordS Bs tmp acc t2 ptr t s ord) ++ shift Bs ++
+  [.subImm .x ptr ptr (8 * nc), .subImm .x ctr ctr 1]
+
+/-- `prog` of `wordS`: the words of the entries and the signs, and the word of zero after the last. -/
+def progS (Bs : List Reg) (tmp acc t2 ptr ctr : Reg) (n kat c0 nc t s DW : Nat) (ord : List Nat) : Prog isa :=
+  .seq (.block (pre Bs tmp ptr ctr n kat c0 nc s DW)) <|
+  .seq (.loop (.block (bodyS Bs tmp acc t2 ptr ctr nc t s ord)) (.nonzero .x ctr)) <|
+  .block [.movz .x acc 0 0, .str .x acc .x0 (DW + 8 * (nc * s))]
+
 end VG.Impl.Weierstrass.AArch64.HambDigits

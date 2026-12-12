@@ -143,6 +143,28 @@ def Op.body : Op → List Instr
   | .add => zero7 ++ ld2 PA tl 0 ++ ld2 PB d6 0 ++ adds true tl tl d6 ++ ([.adc .x .x6 .x7 .x7] : List Instr) ++ csub
   | .sub => zero7 ++ ld2 PA tl 0 ++ ld2 PB d6 0 ++ subs true tl tl d6 ++ ([.sbc .x .x24 .x7 .x7] : List Instr) ++ prime ++ adds true tl tl ps
 
+/-- Twice the number at `[rb, #b]` added to `vs` (`more2`'s, from another address). -/
+def more2At (rb : Reg) (b : Nat) : List Instr :=
+  ld2 rb d6 b ++ adds true d6 d6 d6 ++ ([.adc .x .x24 .x7 .x7] : List Instr) ++ adds true vs vs (ds ++ [.x7, .x7])
+
+/-- The product of the numbers at `[ra, #a]` and `[rb, #b]`, and the square of the one at `[ra, #a]`. -/
+def prodCAt (ra : Reg) (a : Nat) (rb : Reg) (b : Nat) : List Instr := zero7 ++ ld2 rb bs b ++ rows ra a
+def sqrCAt (ra : Reg) (a : Nat) : List Instr := zero7 ++ ld2 ra bs a ++ square
+
+/-- `Op.body` with its operands at `[ra, #a]` and `[rb, #b]` rather than where `PA` and `PB` point to: what a block of
+operations inline runs, with no pointers to set. -/
+def Op.bodyAt (ra : Reg) (a : Nat) (rb : Reg) (b : Nat) : Op → List Instr
+  | .mul => prodCAt ra a rb b ++ fold .x7 ++ fold3 ++ csub
+  | .muln => prodCAt ra a rb b ++ fold .x7 ++ fold3 ++ neg
+  | .mul32 => prodCAt ra a rb b ++ fold .x7 ++ fold3 ++ half3 ++ csub
+  | .mulw => prodCAt ra a rb b ++ moreW ++ fold .x20 ++ fold3 ++ csub
+  | .wmul => prodCAt ra a rb b
+  | .sqr => sqrCAt ra a ++ fold .x7 ++ fold3 ++ csub
+  | .sqr2 => sqrCAt ra a ++ fold .x7 ++ more2At rb b ++ fold3 ++ csub
+  | .wsqr => sqrCAt ra a
+  | .add => zero7 ++ ld2 ra tl a ++ ld2 rb d6 b ++ adds true tl tl d6 ++ ([.adc .x .x6 .x7 .x7] : List Instr) ++ csub
+  | .sub => zero7 ++ ld2 ra tl a ++ ld2 rb d6 b ++ subs true tl tl d6 ++ ([.sbc .x .x24 .x7 .x7] : List Instr) ++ prime ++ adds true tl tl ps
+
 /-- Whether the result is the twelve words at `WIDE`. -/
 def Op.wide (k : Op) : Bool := k == .wmul || k == .wsqr
 
