@@ -9,9 +9,9 @@ import VerifiedGarbage.Proof.Framework.GetElem
 # P-256 public keys on AArch64: the contract the proof is written against
 
 The facts of `Spec.EcKey.P256.inst.publicKeyContract` for AArch64, under the
-calling convention with the comb's tables (`Abi.withConsts p256.combConsts`),
+calling convention with the comb's tables (`Abi.withConsts combCfg.combConsts`),
 by name: `vg_ec_p256_public_key(out = x0, d = x1, scratch = x2)`, the result
-in `w0`, and the tables at the address of the static `p256.tsym`.
+in `w0`, and the tables at the address of the static `combCfg.tsym`.
 -/
 
 @[expose] public section
@@ -19,7 +19,7 @@ in `w0`, and the tables at the address of the static `p256.tsym`.
 namespace VG.Proof.EcKey.AArch64
 
 open VG VG.AArch64 Spec.Weierstrass Spec.EcKey
-open VG.Impl.Ecdsa.AArch64 (p256)
+open VG.Impl.P256.HCombW (combCfg)
 open VG.Proof.Ecdsa.AArch64 (TblHeld p256_combConsts p256_combWords_length satMem satMem_held)
 
 /-- The public key of the private key at `d`, as the specification computes it. -/
@@ -31,7 +31,7 @@ def pkAArch64 : Contract AArch64.isa where
     let out : Region := ⟨s.gpr .x0, 65⟩
     let d : Region := ⟨s.gpr .x1, 32⟩
     let scratch : Region := ⟨s.gpr .x2, 8192⟩
-    s.rd = [d, ⟨s.syms p256.tsym, 8 * p256.combWords.length⟩] ∧ s.wr = [out, scratch] ∧
+    s.rd = [d, ⟨s.syms combCfg.tsym, 8 * combCfg.combWords.length⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ d.Disjoint scratch ∧
       (s.gpr .x0).toNat + 65 ≤ 2 ^ 64 ∧ (s.gpr .x2).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeld s [out, scratch]
   post s s' :=
@@ -39,19 +39,19 @@ def pkAArch64 : Contract AArch64.isa where
     | some (.affine x y) => (s'.gpr .x0).setWidth 32 = 1 ∧ bytesAt s'.mem (s.gpr .x0) 65 = encodePoint (.affine x y)
     | _ => (s'.gpr .x0).setWidth 32 = 0 ∧ bytesAt s'.mem (s.gpr .x0) 65 = List.replicate 65 0
   pub s₁ s₂ := s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.gpr .x2 = s₂.gpr .x2 ∧
-    s₁.sp = s₂.sp ∧ s₁.syms p256.tsym = s₂.syms p256.tsym
+    s₁.sp = s₂.sp ∧ s₁.syms combCfg.tsym = s₂.syms combCfg.tsym
 
 /-- The shared contract's precondition, from its facts. -/
 theorem spec_pre {s : State}
-    (hrd : s.rd = [⟨s.gpr .x1, 32⟩, ⟨s.syms p256.tsym, 8 * p256.combWords.length⟩])
+    (hrd : s.rd = [⟨s.gpr .x1, 32⟩, ⟨s.syms combCfg.tsym, 8 * combCfg.combWords.length⟩])
     (hw : s.wr = [⟨s.gpr .x0, 65⟩, ⟨s.gpr .x2, 8192⟩])
     (h1 : Region.Disjoint ⟨s.gpr .x0, 65⟩ ⟨s.gpr .x1, 32⟩)
     (h2 : Region.Disjoint ⟨s.gpr .x0, 65⟩ ⟨s.gpr .x2, 8192⟩)
     (h3 : Region.Disjoint ⟨s.gpr .x1, 32⟩ ⟨s.gpr .x2, 8192⟩)
     (f0 : (s.gpr .x0).toNat + 65 ≤ 2 ^ 64) (f1 : (s.gpr .x1).toNat + 32 ≤ 2 ^ 64)
     (f2 : (s.gpr .x2).toNat + 8192 ≤ 2 ^ 64) (ht : TblHeld s [⟨s.gpr .x0, 65⟩, ⟨s.gpr .x2, 8192⟩])
-    (hal : (s.syms p256.tsym).toNat % 64 = 0) :
-    (Spec.EcKey.P256.inst.publicKeyContract (AArch64.abi.withConsts p256.combConsts)).pre s := by
+    (hal : (s.syms combCfg.tsym).toNat % 64 = 0) :
+    (Spec.EcKey.P256.inst.publicKeyContract (AArch64.abi.withConsts combCfg.combConsts)).pre s := by
   sig_pre [Spec.EcKey.P256.inst, Spec.EcKey.Instance.publicKeyContract,
     Spec.EcKey.Instance.publicKeySig, Spec.P256.curve, Spec.EcKey.scratchWords, AArch64.abi,
     AArch64.argRegs, p256_combConsts, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
@@ -64,15 +64,15 @@ def satState : State where
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x8000 | _ => 0
   sp := 0x20000
   mem := satMem
-  rd := [⟨0x2000, 32⟩, ⟨0x100000, 151552⟩]
+  rd := [⟨0x2000, 32⟩, ⟨0x100000, 43136⟩]
   wr := [⟨0x1000, 65⟩, ⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
 theorem sat_spec :
-    (Spec.EcKey.P256.inst.publicKeyContract (AArch64.abi.withConsts p256.combConsts)).pre satState := by
+    (Spec.EcKey.P256.inst.publicKeyContract (AArch64.abi.withConsts combCfg.combConsts)).pre satState := by
   have hl := p256_combWords_length
-  have held : ∀ i < p256.combWords.length, satState.mem.readW (satState.syms p256.tsym +
-      BitVec.ofNat 64 (8 * i)) 64 = p256.combWords.getD i 0 := satMem_held
+  have held : ∀ i < combCfg.combWords.length, satState.mem.readW (satState.syms combCfg.tsym +
+      BitVec.ofNat 64 (8 * i)) 64 = combCfg.combWords.getD i 0 := satMem_held
   refine spec_pre (by rw [hl]; rfl) rfl (Region.disjoint_of_sep (by decide))
     (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide)) (by decide) (by decide)
     (by decide) ⟨held, ?_, ?_⟩ (by decide)
@@ -82,7 +82,7 @@ theorem sat_spec :
     rintro r (rfl | rfl) <;> exact Region.disjoint_of_sep (by decide)
 
 theorem implies : pkAArch64.Implies
-    (Spec.EcKey.P256.inst.publicKeyContract (AArch64.abi.withConsts p256.combConsts)) where
+    (Spec.EcKey.P256.inst.publicKeyContract (AArch64.abi.withConsts combCfg.combConsts)) where
   pre s h := by
     sig_pre [Spec.EcKey.P256.inst, Spec.EcKey.Instance.publicKeyContract,
       Spec.EcKey.Instance.publicKeySig, Spec.P256.curve, Spec.EcKey.scratchWords, AArch64.abi,

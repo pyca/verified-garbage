@@ -8,8 +8,7 @@ import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.Scrub
 import VerifiedGarbage.Proof.Weierstrass.AArch64.InvInterface
 import VerifiedGarbage.Impl.Ecdsa.AArch64.VerifyHash
 import VerifiedGarbage.Proof.P256.GTable9
-import VerifiedGarbage.Proof.P256.Comb7
-import VerifiedGarbage.Proof.Ecdsa.AArch64.BoothVerified
+import VerifiedGarbage.Proof.Ecdsa.AArch64.HCombWVerified
 import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.Allocated
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.AllocatedVerified
 import VerifiedGarbage.Proof.Framework.Registration
@@ -33,7 +32,7 @@ import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.InvAllocated
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.P256Bounds
 import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowBase
 import VerifiedGarbage.Proof.EcKey.AArch64.Lit
-import VerifiedGarbage.Proof.Ecdsa.AArch64.BoothLit
+import VerifiedGarbage.Proof.Ecdsa.AArch64.HCombWLit
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Impl.Ecdsa.P256.AArch64
 import VerifiedGarbage.Proof.Divstep.Bound
@@ -50,8 +49,8 @@ import VerifiedGarbage.Proof.Divstep.Word
 import VerifiedGarbage.Proof.EcKey.AArch64.Verified
 import VerifiedGarbage.Proof.EcKey.PublicKey
 import VerifiedGarbage.Proof.Ecdh.AArch64.Peer
-import VerifiedGarbage.Proof.Ecdsa.AArch64.BoothContract
-import VerifiedGarbage.Proof.Ecdsa.AArch64.BoothTiming
+import VerifiedGarbage.Proof.Ecdsa.AArch64.HCombWContract
+import VerifiedGarbage.Proof.Ecdsa.AArch64.HCombWTiming
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Finish
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Lays
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Middle
@@ -84,7 +83,7 @@ import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNafDigits
 import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNafExec
 import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNafInit
 import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNafPrep
-import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.CombProduction
+import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.HCombWProduction
 import VerifiedGarbage.Proof.Weierstrass.AArch64.InvEarlyCheck
 import VerifiedGarbage.Proof.Weierstrass.AArch64.InvEarlyFinish
 import VerifiedGarbage.Proof.Weierstrass.AArch64.InvEarlyTiming
@@ -135,8 +134,7 @@ def artifacts : List (Artifact AArch64.target) := [
   Spec.Ecdsa.Rfc6979.Curves.p256SignApi.artifact AArch64.target {
     tables := [("hmac", tables variants)]
     code := Impl.Ecdsa.Rfc6979.AArch64.Fn.p256 hashes
-    verified := (Proof.Ecdsa.Rfc6979.AArch64.p256Sign_scrubbed hasLaw.law hasLaw.inv
-      (Proof.P256.combOk7 hasLaw.law)) }]
+    verified := (Proof.Ecdsa.Rfc6979.AArch64.p256Sign_scrubbed hasLaw.law hasLaw.inv) }]
 
 end VG.Artifacts.EcdsaP256.AArch64.Rfc6979
 

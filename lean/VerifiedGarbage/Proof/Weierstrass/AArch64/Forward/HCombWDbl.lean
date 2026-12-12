@@ -1,12 +1,12 @@
 module
 
-public import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.CombArithmetic
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.HCombW
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.OptimizeK
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.Snapshot
 import VerifiedGarbage.Proof.Ed25519.AArch64.RowAcc
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.CombArithmetic
+meta import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.HCombW
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.OptimizeK
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.Snapshot
 meta import VerifiedGarbage.Proof.Ed25519.AArch64.RowAcc
@@ -15,12 +15,14 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 
 @[expose] public section
 
-namespace VG.Proof.Weierstrass.AArch64.Forward.CombOut
+/-! The certificate of P-256's woven comb's forwarded `dbl` program. -/
+
+namespace VG.Proof.Weierstrass.AArch64.Forward.HCombWDbl
 open VG VG.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 open VG.Proof.Weierstrass.AArch64.Forward
 
-def original := CombArithmetic.original .out
-def optimized := CombArithmetic.optimized .out
+def original := HCombW.original .dbl
+def optimized := HCombW.optimized .dbl
 materialize_value leftCode := original
 forward_state rightCode.lit := optimized
 theorem rightCode.lit_eq : optimized=rightCode.lit := optimize_of_lit leftCode.lit_eq (by kernel_rfl)
@@ -45,10 +47,10 @@ theorem clob : ∀ r∈optimized.flatMap instrClob,r∈VG.Proof.Mont.AArch64.clo
 theorem checked : OptChecked 8192 original optimized :=
   ⟨rfl,wf,writes_of_bound leftBound,writes_of_bound rightBound⟩
 
-theorem caseProof : CombArithmetic.Case .out where
+theorem caseProof : HCombW.Case .dbl where
   checked := checked
   leftBound := leftBound
   rightBound := rightBound
   clob := clob
 
-end VG.Proof.Weierstrass.AArch64.Forward.CombOut
+end VG.Proof.Weierstrass.AArch64.Forward.HCombWDbl

@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.P256.Booth
+public import VerifiedGarbage.Impl.P256.HCombW
 public import VerifiedGarbage.Impl.EcKey.Compressed.AArch64
 public import VerifiedGarbage.Impl.EcKey.Compressed.AArch64.Decompress
 public import VerifiedGarbage.Impl.Scrub.AArch64
@@ -39,7 +39,7 @@ def publicKeyP256 : Prog VG.AArch64.isa :=
      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22,
       .v23, .v24, .v25, .v26, .v27, .v28, .v29, .v30, .v31],
      []⟩
-    Impl.P256.Booth.publicKey
+    Impl.P256.HCombW.publicKey
 
 /-- `vg_ec_p256_compress_public_key`: its code, then the registers it writes cleared, but its
 result. -/
