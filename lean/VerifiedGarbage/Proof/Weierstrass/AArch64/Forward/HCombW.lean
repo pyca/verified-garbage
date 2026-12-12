@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.P256.CombArithmetic
+public import VerifiedGarbage.Impl.P256.HCombW
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.OptimizeOk
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.JacTiming
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Blocks
@@ -8,12 +8,15 @@ import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.Double
 
 @[expose] public section
 
-namespace VG.Proof.Weierstrass.AArch64.Forward.CombArithmetic
+/-! The forwarded field programs of P-256's woven comb (`Impl.P256.HCombW.program`) refine `fprogB`'s,
+from a certificate per program (`Case`). -/
+
+namespace VG.Proof.Weierstrass.AArch64.Forward.HCombW
 open VG VG.AArch64 VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 open VG.Proof.Mont VG.Proof.Mont.AArch64
-open VG.Impl.P256.CombArithmetic
+open VG.Impl.P256.HCombW
 
-def original (k : Kind) := fprog VG.Impl.P256.CombArithmetic.K.M (operations k)
+def original (k : Kind) := fprog VG.Impl.P256.HCombW.K.M (operations k)
 def optimized (k : Kind) := VG.Impl.Weierstrass.AArch64.Forward.optimize (original k)
 
 structure Case (k : Kind) where
@@ -55,4 +58,4 @@ theorem field_ok (certs : Cases) {M : Mod} {base : Addr} {size m : Nat} [NeZero 
   · rw [program,ite_eq_right sel]
     exact hb
 
-end VG.Proof.Weierstrass.AArch64.Forward.CombArithmetic
+end VG.Proof.Weierstrass.AArch64.Forward.HCombW

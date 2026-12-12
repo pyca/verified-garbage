@@ -9,10 +9,10 @@ public import VerifiedGarbage.Proof.Ecdsa.Contract
 # ECDSA over P-256 on AArch64: the contract the proof is written against
 
 The facts of `Proof.Ecdsa.Instance.signContract Spec.Ecdsa.P256.inst` for AArch64, under the
-calling convention with the comb's tables (`Abi.withConsts p256.combConsts`),
+calling convention with the comb's tables (`Abi.withConsts combCfg.combConsts`),
 by name: `vg_ecdsa_p256_sign(out = x0, d = x1, digest = x2, k = x3,
 scratch = x4)`, the result in `w0`, and the tables at the address of the
-static `p256.tsym`.
+static `combCfg.tsym`.
 -/
 
 @[expose] public section
@@ -20,7 +20,7 @@ static `p256.tsym`.
 namespace VG.Proof.Ecdsa.AArch64
 
 open VG VG.AArch64 Spec.Weierstrass Spec.Ecdsa
-open VG.Impl.Ecdsa.AArch64 (p256)
+open VG.Impl.P256.HCombW (combCfg)
 
 /-- The signature of the arguments, as the specification computes it. -/
 abbrev sig (m : Mem) (d digest k : Addr) : Option (Nat × Nat) :=
@@ -34,7 +34,7 @@ def signAArch64 : Contract AArch64.isa where
     let digest : Region := ⟨s.gpr .x2, 32⟩
     let k : Region := ⟨s.gpr .x3, 32⟩
     let scratch : Region := ⟨s.gpr .x4, 8192⟩
-    s.rd = [d, digest, k, ⟨s.syms p256.tsym, 8 * p256.combWords.length⟩] ∧ s.wr = [out, scratch] ∧
+    s.rd = [d, digest, k, ⟨s.syms combCfg.tsym, 8 * combCfg.combWords.length⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ out.Disjoint digest ∧ out.Disjoint k ∧
       d.Disjoint scratch ∧ digest.Disjoint scratch ∧ k.Disjoint scratch ∧
       (s.gpr .x0).toNat + 64 ≤ 2 ^ 64 ∧ (s.gpr .x4).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeld s [out, scratch]
@@ -44,6 +44,6 @@ def signAArch64 : Contract AArch64.isa where
     | none => (s'.gpr .x0).setWidth 32 = 0 ∧ bytesAt s'.mem (s.gpr .x0) 64 = List.replicate 64 0
   pub s₁ s₂ := s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.gpr .x2 = s₂.gpr .x2 ∧
     s₁.gpr .x3 = s₂.gpr .x3 ∧ s₁.gpr .x4 = s₂.gpr .x4 ∧ s₁.sp = s₂.sp ∧
-    s₁.syms p256.tsym = s₂.syms p256.tsym
+    s₁.syms combCfg.tsym = s₂.syms combCfg.tsym
 
 end VG.Proof.Ecdsa.AArch64
