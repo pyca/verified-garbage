@@ -6,55 +6,65 @@
 
 vg_p521_hcomb_point_ifma:
 	mov rax, rbx
-	sub rax, 44
-	sbb rcx, rcx
-	mov rdx, rcx
-	add rdx, 1
-	and rcx, 44
-	add rax, rcx
+	and rax, 15
 	mov rcx, rax
-	shl rcx, 1
+	shl rcx, 5
 	add rcx, rax
-	shl rcx, 2
-	add rcx, rdx
+	add rcx, rax
+	add rcx, rax
+	add rcx, 4
+	mov rdx, rbx
+	shr rdx, 4
+	sub rcx, rdx
 	mov rdx, rcx
 	shr rdx, 3
 	add rdx, rdi
 	mov rax, QWORD PTR [rdx+3024]
 	and rcx, 7
 	shr rax, cl
-	and rax, 1365
-	mov rdx, rax
-	shr rdx, 1
-	or rax, rdx
-	and rax, 819
-	mov rdx, rax
-	shr rdx, 2
-	or rax, rdx
-	and rax, 3855
+	mov rcx, rax
+	and rcx, 1
 	mov rdx, rax
 	shr rdx, 4
-	or rax, rdx
-	and rax, 255
+	and rdx, 2
+	or rcx, rdx
 	mov rdx, rax
-	shr rdx, 5
+	shr rdx, 8
+	and rdx, 4
+	or rcx, rdx
+	mov rdx, rax
+	shr rdx, 12
+	and rdx, 8
+	or rcx, rdx
+	mov rdx, rax
+	shr rdx, 16
+	and rdx, 16
+	or rcx, rdx
+	mov rdx, rax
+	shr rdx, 20
+	and rdx, 32
+	or rcx, rdx
+	mov rdx, rax
+	shr rdx, 24
+	and rdx, 64
+	or rcx, rdx
+	mov rax, rcx
+	mov rdx, rax
+	shr rdx, 6
 	sub rdx, 1
 	mov r9, rdx
-	and rdx, 31
-	and rax, 31
+	and rdx, 63
+	and rax, 63
 	xor rax, rdx
 	add rax, 1
 	mov r8, rax
 	sub r8, 1
 	sbb r12, r12
 	mov rax, rbx
-	sub rax, 44
-	sbb rcx, rcx
-	and rcx, 44
-	add rax, rcx
-	mov ecx, 4608
+	and rax, 15
+	mov ecx, 9216
 	mul rcx
-	lea rdx, {VG_P521_HCOMB6}
+	lea rdx, {VG_P521_HCOMB7}
 	add rdx, rax
 	mov rax, r8
 	shl rax, 63
@@ -91,6 +101,13 @@ vg_p521_hcomb_point_ifma:
 	sub rcx, rax
 	vmovq xmm14, rcx
 	vpbroadcastq zmm14, xmm14
+	mov rax, r8
+	shl rax, 58
+	shr rax, 63
+	xor ecx, ecx
+	sub rcx, rax
+	vmovq xmm15, rcx
+	vpbroadcastq zmm15, xmm15
 	mov r11, rdi
 	add r11, 7232
 	mov ecx, 9
@@ -110,6 +127,22 @@ vg_p521_hcomb_point_ifma:
 	vpternlogd zmm2, zmm3, zmm12, 216
 	vpternlogd zmm1, zmm2, zmm13, 216
 	vpternlogd zmm0, zmm1, zmm14, 216
+	vmovdqu32 zmm1, ZMMWORD PTR [rdx+4608]
+	vmovdqu32 zmm2, ZMMWORD PTR [rdx+5184]
+	vpternlogd zmm1, zmm2, zmm12, 216
+	vmovdqu32 zmm2, ZMMWORD PTR [rdx+5760]
+	vmovdqu32 zmm3, ZMMWORD PTR [rdx+6336]
+	vpternlogd zmm2, zmm3, zmm12, 216
+	vpternlogd zmm1, zmm2, zmm13, 216
+	vmovdqu32 zmm2, ZMMWORD PTR [rdx+6912]
+	vmovdqu32 zmm3, ZMMWORD PTR [rdx+7488]
+	vpternlogd zmm2, zmm3, zmm12, 216
+	vmovdqu32 zmm3, ZMMWORD PTR [rdx+8064]
+	vmovdqu32 zmm4, ZMMWORD PTR [rdx+8640]
+	vpternlogd zmm3, zmm4, zmm12, 216
+	vpternlogd zmm2, zmm3, zmm13, 216
+	vpternlogd zmm1, zmm2, zmm14, 216
+	vpternlogd zmm0, zmm1, zmm15, 216
 	vmovdqu32 ZMMWORD PTR [r11], zmm0
 	add rdx, 64
 	add r11, 64

@@ -1204,6 +1204,110 @@ def r15 : List (Nat × Nat) := nat_pairs% [
 def tbl7 : List (List (Nat × Nat)) := [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15]
 end VG.Bench7
 
+namespace VG.Impl.Fe48.X86_64.P521.HComb7
+open VG.Impl.Rsa.X86_64.CrtIfma (at_)
+open VG VG.X86_64 VG.Impl.Mont VG.Impl.Mont.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64
+open VG.Impl.Fe48.X86_64.Comb
+open VG.Impl.Fe48.X86_64.P521.Comb (KC EN KD RI E4 mul8)
+
+def c0 : Nat := (2 ^ 560 - 1 - Spec.P521.curve.n) / 2
+
+/-- Digit `rbx = 16 k + c` (`c < 16`): comb `c` of round `4 - k`, teeth at bits `35 c + 4 - k + 5 t`. -/
+def digit : List Instr :=
+  [.mov .rax (.reg .rbx), .alu .and .rax (.imm 15), .mov .rcx (.reg .rax), .shift .shl .rcx 5,
+    .alu .add .rcx (.reg .rax), .alu .add .rcx (.reg .rax), .alu .add .rcx (.reg .rax),
+    .alu .add .rcx (.imm 4), .mov .rdx (.reg .rbx), .shift .shr .rdx 4, .alu .sub .rcx (.reg .rdx),
+    .mov .rdx (.reg .rcx), .shift .shr .rdx 3, .alu .add .rdx (.reg .rdi), .mov .rax (.mem (at_ .rdx KD)),
+    .alu .and .rcx (.imm 7), .shiftCl .shr .rax, .mov .rcx (.reg .rax), .alu .and .rcx (.imm 1)] ++
+  ((List.range 6).flatMap fun t => let t := t + 1
+    [.mov .rdx (.reg .rax), .shift .shr .rdx (4 * t), .alu .and .rdx (.imm (BitVec.ofNat 32 (2 ^ t))),
+      .alu .or .rcx (.reg .rdx)]) ++
+  [.mov .rax (.reg .rcx),
+    .mov .rdx (.reg .rax), .shift .shr .rdx 6, .alu .sub .rdx (.imm 1), .mov .r9 (.reg .rdx),
+    .alu .and .rdx (.imm 63), .alu .and .rax (.imm 63), .alu .xor .rax (.reg .rdx), .alu .add .rax (.imm 1)]
+
+/-- `rdx` at the table of comb `rbx mod 16`. -/
+def table : List Instr :=
+  [.mov .rax (.reg .rbx), .alu .and .rax (.imm 15), .mov32 .rcx (.imm 9216), .mul .rcx, .leaSym .rdx "VG_P521_HCOMB7",
+    .alu .add .rdx (.reg .rax)]
+
+def select : Prog isa :=
+  .seq (rowsN 6 2 9 E4) <|
+  .block (([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 E4))] : List Instr) ++
+    ([0, 64, 80].flatMap fun c => tree 144 10 2 c 0 ++ ([.vmovdqu32Store (sc (EN + c)) .xmm0] : List Instr)) ++ ([.vop .vzeroupper] : List Instr))
+
+def point : Prog isa := .call "vg_p521_hcomb_point_ifma" <|
+  .seq (.block (digit ++ index ++ table)) <| .seq select <|
+  .block (([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 EN))] : List Instr) ++ gEnt ++ signE)
+
+section
+variable (n base : Nat)
+/-! The doubling of both accumulators, in slot `SB` (both halves): `Comb.dw0`–`dw4` on `zmm`. -/
+def dz0 : List Instr := limbs n [ms true 31 2] fun i => let t := (2 * n + ·)
+  [ld true n base i SB i, ad true (t 0) i i, pm true (t 0) (t 0) 2 2 2 2, bd true i (t 0) 31, bd true (n + i) (t 0) 31]
+def dz1 : List Instr := limbs n [ms true 29 1, ms true 30 4, ms true 31 8] fun i => let t := (2 * n + ·)
+  [ld true n base (t 0) SB i, pm true (t 1) i 0 0 0 0, pm true (n + i) i 1 1 1 1, pm true i (t 0) 3 3 3 3, su true (t 2) i (t 1), ad true (t 1) i (t 1), ad true (t 3) (t 0) (t 0),
+    pm true (t 4) (t 0) 0 0 0 0, bd true i (t 2) 29, bd true i (t 3) 30, bd true i (n + i) 31, bd true (n + i) (t 1) 29, bd true (n + i) (t 4) 31]
+def dz2 : List Instr := limbs n [ms true 29 1, ms true 30 6] fun i => let t := (2 * n + ·)
+  [st true n base ST i i, ld true n base (t 0) SB i, ad true (t 1) i i, ad true (t 1) (t 1) i, pm true (t 1) (t 1) 0 0 0 0, st true n base SE i (t 1), pm true i i 2 2 2 2,
+    bd true i (t 1) 29, mv true (n + i) (t 1), bd true (n + i) (t 0) 30]
+def dz3 : List Instr := limbs n [ms true 29 1, ms true 30 8] fun i => let t := (2 * n + ·)
+  [ld true n base (t 0) ST i, pm true (t 4) (t 0) 3 3 3 3, pm true (t 0) (t 0) 1 1 1 1, pm true (t 1) i 0 0 0 0, ad true (t 2) (t 0) (t 0), su true (t 2) (t 1) (t 2),
+    su true (t 3) (t 0) (t 2), bd true i (t 2) 30, bd true i (t 4) 29, st true n base SB i i, ld true n base i SE i, pm true i i 0 0 0 0, mv true (n + i) (t 3)]
+def dz4 : List Instr := limbs n [ms true 31 4] fun i => let t := (2 * n + ·)
+  [ld true n base (t 0) SB i, pm true (t 1) i 0 0 0 0, su true (t 1) (t 1) (t 0), bd true (t 0) (t 1) 31, st true n base SB i (t 0)]
+def cpy (f g : Nat) : List Instr := (List.range n).flatMap fun i => [ld true n base i f i, st true n base g i i]
+/-- `[_, _, R, P]` into slot `SB` for the entries in slot `SE` and the accumulators in slot `SA`, after the products of `madd1`. -/
+def prep2 : List Instr := limbs n [] fun i => let t := (2 * n + ·)
+  [pm true (t 0) i 0 0 1 0, ld true n base (t 1) SA i, su true (t 0) (t 0) (t 1), st true n base SB i (t 0)]
+end
+
+def dbl2 : Prog isa :=
+  .seq (.block (cpy 11 SLOTS SA SB ++ rhoZ 11 RI ++ dz0 11 SLOTS)) <| .seq mul8 <| .seq (.block (dz1 11 SLOTS)) <| .seq mul8 <|
+  .seq (.block (dz2 11 SLOTS)) <| .seq mul8 <| .seq (.block (dz3 11 SLOTS)) <| .seq mul8 <| .block (dz4 11 SLOTS ++ cpy 11 SLOTS SB SA)
+
+def HOLD : Nat := 7808
+
+/-- Lane 0's point of digit `rbx + o` into the 352 bytes at `HOLD`. -/
+def sel0 (o : Nat) : Prog isa :=
+  .seq (.block [.alu .add .rbx (.imm (BitVec.ofNat 32 o))]) <| .seq point <|
+  .block (((List.range 11).map fun i => .evStore (at_ .rdi (HOLD + 32 * i)) (v i)) ++ [.alu .sub .rbx (.imm (BitVec.ofNat 32 o))])
+
+/-- Lane 0's from `HOLD` and lane 1's point of digit `rbx + o` into slot `SE`. -/
+def sel1 (o : Nat) : Prog isa :=
+  .seq (.block (((List.range 11).map fun i => .evLoad (v i) (at_ .rdi (HOLD + 32 * i))) ++ saveH 11 SLOTS SE 0 ++
+    [.alu .add .rbx (.imm (BitVec.ofNat 32 o))])) <| .seq point <|
+  .block (saveH 11 SLOTS SE 1 ++ [.alu .sub .rbx (.imm (BitVec.ofNat 32 o))])
+
+/-- Entry `rbx` added (its `R`, `P` in slot `SB`), entry `rbx + 1` (in slot `SE`) prepared, and entry `rbx + 2` selected
+into slot `SE`, if below `E`: lane 0's before the addition, lane 1's after it. -/
+def stepL (E : Nat) : Prog isa :=
+  .seq (.block (putKeep ++ [.alu .cmp .rbx (.imm (BitVec.ofNat 32 (E - 2)))])) <| .seq (.ite .b (sel0 2) (.block [])) <|
+  .seq (madd 11 SLOTS true mul8) <|
+  .seq (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 (E - 2)))]) <| .seq (.ite .b (sel1 10) (.block [])) <|
+  .block [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 E))]
+
+def round (k : Nat) : Prog isa :=
+  .seq dbl2 <| .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (16 * k)))]) <| .seq (pair 11 SLOTS 8 point) <|
+  .seq (.block (madd1 11 SLOTS true)) <| .seq mul8 <| .seq (.block (prep2 11 SLOTS)) <|
+  .seq (.block [.alu .add .rbx (.imm 1)]) <| .seq (pair 11 SLOTS 8 point) <| .seq (.block [.alu .sub .rbx (.imm 1)]) <|
+  .loop (stepL (16 * k + 8)) .ne
+
+def first : Prog isa := .seq (pairF 11 SLOTS 8 ST point) (.block [.alu .add .rbx (.imm 1)])
+def set : Prog isa := .seq (pair 11 SLOTS 8 point) (.block (start1 11 SLOTS ++ rhoZ 11 RI ++ start2 11 SLOTS))
+
+def init : List Instr :=
+  WinCfg.addConst 9 KS KD c0 ++ setConst 11 RI 1 ++ setConst 34 KC knum ++
+    ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KC)), .alu32 .xor .rbx (.reg .rbx), .alu32 .xor .r13 (.reg .r13)] : List Instr)
+
+def comb (M : Mod) : Prog isa :=
+  .seq (.block init) <| .seq first <| .seq set <|
+  .seq (.block [.alu .add .rbx (.imm 1)]) <| .seq (pair 11 SLOTS 8 point) <| .seq (.block [.alu .sub .rbx (.imm 1)]) <|
+  .seq (.loop (stepL 8) .ne) <|
+  .seq (round 1) <| .seq (round 2) <| .seq (round 3) <| .seq (round 4) <|
+  .seq (sum 11 SLOTS mul4 SLOTS RI) (toW M)
+end VG.Impl.Fe48.X86_64.P521.HComb7
+
 namespace VG.BenchEmit
 open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont
 open VG.Bench7 (tbl7)
@@ -1216,8 +1320,14 @@ def scalarBody : Prog isa :=
   .seq (c.mulBaseH h7) <|
   .block (c.mulBaseSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
 
+def ifmaBody : Prog isa :=
+  .seq (.block (p521xs.mulBaseSaved.map fun p => .store { base := .rdi, disp := p.2 } p.1)) <|
+  .seq (VG.Impl.Fe48.X86_64.P521.HComb7.comb p521xs.MP') <|
+  .block (p521xs.mulBaseSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
+
 def subst : Prog isa → Prog isa
-  | .call f b => if f == "vg_p521_mul_base" then .call f scalarBody else .call f (subst b)
+  | .call f b => if f == "vg_p521_mul_base" then .call f scalarBody
+      else if f == "vg_p521_mul_base_ifma" then .call f ifmaBody else .call f (subst b)
   | .seq a b => .seq (subst a) (subst b)
   | .loop b c => .loop (subst b) c
   | .ite c a b => .ite c (subst a) (subst b)
@@ -1225,7 +1335,7 @@ def subst : Prog isa → Prog isa
   | p => p
 
 def hasMB : Prog isa → Bool
-  | .call f b => f == "vg_p521_mul_base" || hasMB b
+  | .call f b => f == "vg_p521_mul_base" || f == "vg_p521_mul_base_ifma" || hasMB b
   | .seq a b => hasMB a || hasMB b
   | .loop b _ => hasMB b
   | .ite _ a b => hasMB a || hasMB b
