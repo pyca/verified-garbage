@@ -18,9 +18,9 @@ namespace VG.Proof.Sha3.AArch64.Scalar
 open VG VG.AArch64
 open VG.Impl.Sha3.AArch64.Scalar
 
--- The rounds need the working space's address (`v30`) public, and keep `x28` and every vector
+-- The rounds spill to their own frame, at the stack pointer, and keep `x28` and every vector
 -- register but the two they use.
-taint_summary Sums.rounds : VectorTaint.taint (Taint.ofRegs [], RegSet.ofList [VReg.v30]) Impl.Sha3.AArch64.Scalar.core
+taint_summary Sums.rounds : VectorTaint.taint (Taint.ofRegs [], RegSet.ofList []) Impl.Sha3.AArch64.Scalar.core
   keeping ((VectorTaint.ofRegs [.x28]).1,
     RegSet.ofList [VReg.v0, .v1, .v2, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v29, .v30])
 
@@ -57,11 +57,11 @@ def backend : Permutation where
   scrub := by lit_decide
   blocksScrub := by intro _ _ h; cases h; lit_decide
   ok := fun s h => permute_ok s h
-  noFrames := by lit_decide
+  depth := by lit_decide
   noDit := by lit_decide
   callerSums := callerSums
   blocksOk := by intro _ _ h s hp; cases h; exact absorbBlocks_ok s hp
-  blocksNoFrames := by intro _ _ h; cases h; lit_decide
+  blocksDepth := by intro _ _ h; cases h; lit_decide
   blocksNoDit := by intro _ _ h; cases h; lit_decide
   absorbTaint := by sponge_taint_decide Sums
   padTaint := by sponge_taint_decide Sums

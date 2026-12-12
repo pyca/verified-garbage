@@ -45,6 +45,10 @@ abbrev OR : Region := ⟨outp s₀, outn s₀⟩
 abbrev CR : Region := ⟨scrp s₀, 640⟩
 /-- The frame saving `x30`, below the stack pointer. -/
 abbrev KR : Region := ⟨s₀.sp - 16, 16⟩
+/-- The permutation's frame, below the stack pointer. -/
+abbrev PK : Region := ⟨s₀.sp - 32, 32⟩
+/-- All the stack the function uses. -/
+abbrev KA : Region := ⟨s₀.sp - 48, 48⟩
 /-- The initial state. -/
 abbrev S₀ : Spec.Sha3.State := stateAt s₀.mem (stp s₀)
 
@@ -58,17 +62,27 @@ structure SPre (s₀ : State) : Prop where
   o_c : (OR s₀).Disjoint (CR s₀)
   rate_mem : rate s₀ ∈ rates
   pos_le : pos₀ s₀ ≤ rate s₀
+  sp32 : 32 ≤ s₀.sp.toNat
+  pk_st : (PK s₀).Disjoint (SR s₀)
+  pk_o : (PK s₀).Disjoint (OR s₀)
+  pk_c : (PK s₀).Disjoint (CR s₀)
 
-/-- The frame is below the stack pointer, and disjoint from the buffers. -/
+/-- The stack is below the stack pointer, and disjoint from the buffers. -/
 structure Stack (s₀ : State) : Prop where
-  sp16 : 16 ≤ s₀.sp.toNat
-  st : (KR s₀).Disjoint (SR s₀)
-  o : (KR s₀).Disjoint (OR s₀)
-  c : (KR s₀).Disjoint (CR s₀)
+  sp48 : 48 ≤ s₀.sp.toNat
+  st : (KA s₀).Disjoint (SR s₀)
+  o : (KA s₀).Disjoint (OR s₀)
+  c : (KA s₀).Disjoint (CR s₀)
+
+theorem Stack.sub {s₀ : State} (hs : Stack s₀) {R : Region} (h : R.Sub (KA s₀)) :
+    R.Disjoint (SR s₀) ∧ R.Disjoint (OR s₀) ∧ R.Disjoint (CR s₀) :=
+  ⟨hs.st.sub_left h, hs.o.sub_left h, hs.c.sub_left h⟩
 
 theorem pre_of {s₀ : State} (h : Proof.Sha3.squeezeAArch64.pre s₀) : SPre s₀ ∧ Stack s₀ := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
-  exact ⟨⟨h1, h2, h3, h4, h5, h10, h11⟩, ⟨h6, h7, h8, h9⟩⟩
+  have hs : Stack s₀ := ⟨h6, h7, h8, h9⟩
+  obtain ⟨a, b, c⟩ := hs.sub (below_sub (sp := s₀.sp) (a := 32) (b := 48) (by decide) (by decide))
+  exact ⟨⟨h1, h2, h3, h4, h5, h10, h11, by omega, a, b, c⟩, hs⟩
 
 theorem SPre.rate_pos {s₀ : State} (hp : SPre s₀) : 0 < rate s₀ ∧ rate s₀ ≤ 200 := by
   have := Proof.Sha3.rate_bounds hp.rate_mem
@@ -93,7 +107,7 @@ structure Inv (s₀ : State) (i k pos : Nat) (s : State) : Prop where
   x23 : s.gpr .x23 = outp s₀ + BitVec.ofNat 64 i
   x24 : s.gpr .x24 = BitVec.ofNat 64 (outn s₀ - i)
   sp : s.sp = s₀.sp
-  frame : Frame [SR s₀, OR s₀, CR s₀] s₀.mem s.mem
+  frame : Frame [SR s₀, OR s₀, CR s₀, PK s₀] s₀.mem s.mem
   saved : Saved (scrp s₀) s₀.gpr s.mem
   vcs : ∀ r ∈ preservedV, (s.v r).extractLsb' 0 64 = (s₀.v r).extractLsb' 0 64
   untouched : ∀ r ∈ VG.Proof.Sha3.AArch64.untouched, s.gpr r = s₀.gpr r
@@ -163,7 +177,7 @@ theorem permute_ok (v : Permutation) {s₀ : State} (hp : SPre s₀) {i k : Nat}
   have e200 : Region.Sub ⟨stp s₀, 200⟩ (SR s₀) := fun _ h => h
   have e512 : Region.Sub ⟨scrp s₀, 512⟩ (CR s₀) := Region.sub_prefix (by omega_arith)
   refine permuteAt_ok v (st := stp s₀) (scr := scrp s₀) (by rw [u₁.other _ (by decide), hI.x19])
-    (by rw [u₁.other _ (by decide), hI.x20]) (hp.st_c.sub_right e512) ?_
+    (by rw [u₁.other _ (by decide), hI.x20]) (hp.st_c.sub_right e512) (by rw [u₁.sp, hI.sp]; exact hp.sp32) ?_
     fun s' rd' wr' sp' cs' vc' hf hst => ?_
   · rw [u₁.wr, hI.wr, hp.wr]
     apply Covers.of_sub
@@ -172,13 +186,15 @@ theorem permute_ok (v : Permutation) {s₀ : State} (hp : SPre s₀) {i k : Nat}
     rcases hr with rfl | rfl
     · exact ⟨SR s₀, by simp, 0, by simp, by simp⟩
     · exact ⟨CR s₀, by simp, 0, by simp, by simp⟩
+  rw [u₁.sp, hI.sp] at hf
   have cs : ∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s₁.gpr r := cs'
-  have hd : ∀ r ∈ [(⟨stp s₀, 200⟩ : Region), ⟨scrp s₀, 512⟩], (OR s₀).Disjoint r := by
+  have hd : ∀ r ∈ [(⟨stp s₀, 200⟩ : Region), ⟨scrp s₀, 512⟩, PK s₀], (OR s₀).Disjoint r := by
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
+    rcases hr with rfl | rfl | rfl
     · exact hp.st_o.symm
     · exact hp.o_c.sub_right e512
+    · exact hp.pk_o.symm
   refine ⟨hI.i_le, by rw [hI.hi, Nat.mul_succ]; rfl, Nat.zero_le _, rd'.trans (u₁.rd.trans hI.rd),
     wr'.trans (u₁.wr.trans hI.wr), ?_, ?_, ?_, ?_, ?_, ?_, by rw [sp', u₁.sp, hI.sp], ?_, ?_, (fun r hr => by rw [vc' r hr, u₁.vec]; exact hI.vcs r hr), (fun r hr => by
       have hn : r ∈ preserved ∧ r ≠ .x30 ∧ r ≠ .x22 :=
@@ -192,15 +208,16 @@ theorem permute_ok (v : Permutation) {s₀ : State} (hp : SPre s₀) {i k : Nat}
   · rw [cs _ (by decide) (by decide), u₁.gpr]; rfl
   · rw [cs _ (by decide) (by decide), u₁.other _ (by decide), hI.x23]
   · rw [cs _ (by decide) (by decide), u₁.other _ (by decide), hI.x24]
-  · have hfs : Frame [SR s₀, OR s₀, CR s₀] s₁.mem s'.mem := by
+  · have hfs : Frame [SR s₀, OR s₀, CR s₀, PK s₀] s₁.mem s'.mem := by
       refine hf.sub fun r hr => ?_
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
+      rcases hr with rfl | rfl | rfl
       · exact ⟨SR s₀, by simp, e200⟩
       · exact ⟨CR s₀, by simp, e512⟩
+      · exact ⟨PK s₀, by simp, fun _ h => h⟩
     rw [u₁.mem] at hfs
     exact hI.frame.trans hfs
-  · exact Saved.permute (by rw [u₁.mem]; exact hI.saved) hp.st_c hf
+  · exact Saved.permute (by rw [u₁.mem]; exact hI.saved) hp.st_c hp.pk_c hf
   · rw [hst, u₁.mem, hI.state, iterF_succ]
   · refine Eq.trans (hf.bytes (R := OR s₀) hd (Nat.le_of_lt (outn_lt s₀)) (by have := hI.i_le; omega_arith : j < outn s₀)) ?_
     rw [u₁.mem]; exact hI.out j hj
@@ -466,16 +483,19 @@ abbrev inner (s₀ : State) : State :=
 
 theorem correct (v : Permutation) {s₀ : State} (hp : SPre s₀) (hs : Stack s₀) :
     WP isa (squeezeWith v.callee) s₀ fun s' => abiPreserved s₀ s' ∧ Proof.Sha3.squeezeAArch64.post s₀ s' := by
-  have hpi : SPre (inner s₀) := ⟨hp.rd, hp.wr, hp.st_o, hp.st_c, hp.o_c, hp.rate_mem, hp.pos_le⟩
-  have e : stateAt (inner s₀).mem (stp s₀) = stateAt s₀.mem (stp s₀) := write_frame_state hs.st
-  refine WP.frameReg (hn := by rw [v.squeezeMain_depth]; decide) hs.sp16 (fun R hR => ?_) 
+  obtain ⟨a, b, c⟩ := hs.sub (below_body (sp := s₀.sp) (n := 32))
+  obtain ⟨hst, ho, hc⟩ := hs.sub (below_frame s₀.sp 32 (by decide))
+  have hpi : SPre (inner s₀) := ⟨hp.rd, hp.wr, hp.st_o, hp.st_c, hp.o_c, hp.rate_mem, hp.pos_le,
+    sp_inner hs.sp48, a, b, c⟩
+  have e : stateAt (inner s₀).mem (stp s₀) = stateAt s₀.mem (stp s₀) := write_frame_state hst
+  refine WP.frameReg (hn := by have := v.squeezeMain_depth; omega) (by omega_using [hs.sp48]) (fun R hR => ?_)
     (WP.mono ((correctMain v) hpi) fun s' ⟨hk, hsp, hv, hpost⟩ mm u f => ?_)
   · rw [hp.wr] at hR
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
     rcases hR with rfl | rfl | rfl
-    · exact hs.st
-    · exact hs.o
-    · exact hs.c
+    · exact hst
+    · exact ho
+    · exact hc
   · obtain ⟨h1, h2, h3⟩ := hpost
     refine ⟨⟨fun r hr => ?_, rfl, hv⟩, ?_, h2, fun d => ?_⟩
     · by_cases h30 : r = .x30
@@ -486,11 +506,11 @@ theorem correct (v : Permutation) {s₀ : State} (hp : SPre s₀) (hs : Stack s�
       have := h1
       rw [show stateAt (inner s₀).mem (inner s₀ |>.gpr .x0) = stateAt s₀.mem (stp s₀) from e] at this
       exact Eq.trans (List.map_congr_left fun i hi =>
-        lost_byte (R := OR s₀) f hs.o.symm (List.mem_range.mp hi)) this
+        lost_byte (R := OR s₀) f ho.symm (List.mem_range.mp hi)) this
     · have := h3 d
       rw [show stateAt (inner s₀).mem (inner s₀ |>.gpr .x0) = stateAt s₀.mem (stp s₀) from e] at this
       rw [Proof.Sha3.stateAt_congr (m := s'.mem) (m' := mm) (p := s₀.gpr .x0) fun i hi =>
-        lost_byte (R := SR s₀) f hs.st.symm hi]
+        lost_byte (R := SR s₀) f hst.symm hi]
       exact this
 
 /-! ## Constant time -/

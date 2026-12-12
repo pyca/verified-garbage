@@ -57,12 +57,12 @@ theorem Contract.d8_sat {n : String} {k : Contract isa} {s : State}
 
 theorem callD8_ok (v : Permutation) {s : State} {st scr : Addr} (h0 : s.gpr .x0 = st)
     (h1 : s.gpr .x1 = scr) (hd : D8 v.callee.name s)
-    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩)
+    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩) (hsp : 32 ≤ s.sp.toNat)
     (hw : Covers [⟨st, 200⟩, ⟨scr, 512⟩] s.wr) {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
       (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
       (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
-      Frame [⟨st, 200⟩, ⟨scr, 512⟩] s.mem s'.mem →
+      Frame [⟨st, 200⟩, ⟨scr, 512⟩, ⟨s.sp - 32, 32⟩] s.mem s'.mem →
       stateAt s'.mem st = keccakF (stateAt s.mem st) → Q s') :
     WP isa v.callee.viaD8 s Q := by
   unfold Callee.viaD8
@@ -77,11 +77,11 @@ theorem callD8_ok (v : Permutation) {s : State} {st scr : Addr} (h0 : s.gpr .x0 
     (c := v.callee.code) (by show some (s'.gpr .x16) = _; rw [e])
     (by simp [icallTarget, isa, hy]) ?_
   refine call_ok v (by rw [hg _ (by decide)]; exact h0) (by rw [hg _ (by decide)]; exact h1) d₁
-    (by rw [← hs']; exact hw) fun t rd wr sp cs vc fr eq => ?_
+    (by rw [← hs']; exact hsp) (by rw [← hs']; exact hw) fun t rd wr sp cs vc fr eq => ?_
   have hm : s'.mem = s.mem := by rw [← hs']; rfl
   have hv : s'.v = s.v := by rw [← hs']; rfl
   refine hQ t (by rw [rd, ← hs']; rfl) (by rw [wr, ← hs']; rfl) (by rw [sp, ← hs']; rfl)
-    (fun r hr h30 => ?_) (by rw [← hv]; exact vc) (by rw [← hm]; exact fr) (by rw [eq, hm])
+    (fun r hr h30 => ?_) (by rw [← hv]; exact vc) (by rw [← hm, show s.sp = s'.sp by rw [← hs']; rfl]; exact fr) (by rw [eq, hm])
   rw [cs r hr h30, hg r (fun h => by subst h; exact absurd hr (by decide))]
 
 end VG.Proof.Sha3.AArch64

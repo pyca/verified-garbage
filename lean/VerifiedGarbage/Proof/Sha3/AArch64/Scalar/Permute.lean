@@ -328,23 +328,23 @@ open VG VG.AArch64 VG.Impl.Sha3.AArch64.Scalar
 open VG.Proof.Sha3.AArch64
 open VG.Spec.Sha3 (keccakF stateAt)
 
-/-- Loading the state at the pointer in `x16`, then the 24 rounds, with the working space at the
-address in `v30`. -/
+/-- Loading the state at the pointer in `x16`, then the 24 rounds, whose frame is the 32 bytes below
+the stack pointer. -/
 theorem run_ok {o s : State} (hc : Ctx o s) {stride off : Nat} (hd : stride % 8 = 0) (ho : off % 8 = 0)
-    (hs : stride ≤ 16) (hoff : off < 16) {w : Addr} (hw : vdword (s.v .v30) 0 = w)
+    (hs : stride ≤ 16) (hoff : off < 16)
     (hin : ∀ i < 25, InRegions (s.rd ++ s.wr) (s.gpr .x16 + BitVec.ofNat 64 (stride * i + off)) 8)
-    (hsp : ∀ k < 4, InRegions s.wr (w + BitVec.ofNat 64 (8 * k)) 8) {Q : State → Prop}
+    (hsp : 32 ≤ s.sp.toNat) {Q : State → Prop}
     (hQ : ∀ t, Ctx o t → Lanes t (keccakF (stateFrom s.mem (s.gpr .x16) stride off)) →
-      (∀ r ∈ argVec, t.v r = s.v r) → Env s t → Frame [⟨w, 32⟩] s.mem t.mem → Q t) :
+      (∀ r ∈ argVec, t.v r = s.v r) → Env s t → Frame [⟨s.sp - 32, 32⟩] s.mem t.mem → Q t) :
     WP isa (.block (load .x16 stride off)) s fun t => WP isa callCore t Q := by
   refine WP.mono (load_ok (A := stateFrom s.mem (s.gpr .x16) stride off) b16 hd ho hs hoff hin
     fun i hi => (stateFrom_get _ _ _ _ hi).symm) fun t ⟨hl, h⟩ => ?_
-  refine callCore_ok hl (fun k hk => by rw [h.v, hw, h.env.wr]; exact hsp k hk) fun v hv k => ?_
+  refine callCore_ok hl (by rw [h.env.sp]; exact hsp) fun v hv k => ?_
   refine hQ v ((hc.ofV h.v h.env (h.other _ (by decide))).core k) hv (fun r hr => ?_) (h.env.trans ⟨k.rd, k.wr, k.sp⟩) ?_
   · have : r ≠ .v27 ∧ r ≠ .v28 := by revert r; decide
     rw [k.v r this.1 this.2, h.v]
   · have := k.frame
-    rw [h.v, hw, h.mem] at this
+    rw [h.env.sp, h.mem] at this
     exact this
 
 /-- Storing the lanes the rounds leave, at the pointer in the low doubleword of `n`. -/
@@ -368,7 +368,7 @@ theorem put_ok {o t : State} (c : Ctx o t) {A : Spec.Sha3.State} (l : Lanes t A)
 
 theorem permute_ok (s : State) (hp : Proof.Sha3.permuteAArch64.pre s) :
     WP isa permute s fun t => abiPreserved s t ∧ Proof.Sha3.permuteAArch64.post s t := by
-  obtain ⟨hrd, hwr, hdis⟩ := hp
+  obtain ⟨hrd, hwr, hdis, hsp⟩ := hp
   have inS : ∀ i < 25, InRegions s.wr (s.gpr .x0 + BitVec.ofNat 64 (8 * i + 0)) 8 := fun i hi =>
     ⟨⟨s.gpr .x0, 200⟩, by simp [hwr], Offset.contains_base _ (by omega) (by omega)⟩
   unfold permute
@@ -376,18 +376,15 @@ theorem permute_ok (s : State) (hp : Proof.Sha3.permuteAArch64.pre s) :
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (enter_ok s) fun t₁ ⟨c₁, g₁, m₁⟩ => ?_
-  have inW : ∀ k < 4, InRegions s.wr (s.gpr .x1 + BitVec.ofNat 64 (8 * k)) 8 := fun k hk =>
-    ⟨⟨s.gpr .x1, 512⟩, by simp [hwr], Offset.contains_base _ (by omega) (by omega)⟩
-  refine wp_dup fun t₂ d₂ => wp_dup fun t₃ d₃ => wp_umov fun t₄ d₄ => ?_
-  have c₄ : Ctx s t₄ := ((c₁.dup (by decide) d₂).dup (by decide) d₃).upd d₄
-  have v29 : vdword (t₄.v .v29) 0 = s.gpr .x0 := by rw [d₄.vec, d₃.other _ (by decide), d₂.v, g₁]
-  have v30 : vdword (t₄.v .v30) 0 = s.gpr .x1 := by rw [d₄.vec, d₃.v, d₂.gpr, g₁]
-  have x16 : t₄.gpr .x16 = s.gpr .x0 := by rw [d₄.gpr, d₃.other _ (by decide), d₂.v, g₁]
-  have m₄ : t₄.mem = s.mem := by rw [d₄.mem, d₃.mem, d₂.mem, m₁]
+  refine wp_dup fun t₂ d₂ => wp_umov fun t₄ d₄ => ?_
+  have c₄ : Ctx s t₄ := (c₁.dup (by decide) d₂).upd d₄
+  have v29 : vdword (t₄.v .v29) 0 = s.gpr .x0 := by rw [d₄.vec, d₂.v, g₁]
+  have x16 : t₄.gpr .x16 = s.gpr .x0 := by rw [d₄.gpr, d₂.v, g₁]
+  have m₄ : t₄.mem = s.mem := by rw [d₄.mem, d₂.mem, m₁]
   have inr : ∀ a, InRegions s.wr a 8 → InRegions (t₄.rd ++ t₄.wr) a 8 := fun a ⟨R, hR, hc⟩ =>
     ⟨R, List.mem_append_right _ (by rw [c₄.env.wr]; exact hR), hc⟩
-  refine WP.mono (run_ok c₄ (by decide) (by decide) (by decide) (by decide) v30
-    (fun i hi => by rw [x16]; exact inr _ (inS i hi)) (fun k hk => by rw [c₄.env.wr]; exact inW k hk)
+  refine WP.mono (run_ok c₄ (by decide) (by decide) (by decide) (by decide)
+    (fun i hi => by rw [x16]; exact inr _ (inS i hi)) (by rw [c₄.env.sp]; exact hsp)
     fun t₅ c₅ l₅ a₅ e₅ f₅ => ?_) fun _ h => WP.seq h
   · rw [x16, m₄, stateFrom_stateAt] at l₅
     simp only [List.cons_append, List.nil_append]
