@@ -117,8 +117,9 @@ theorem generate_fill (g : Geo) {qn pn : String} {qc pc : Prog isa} (hq : Fill 0
 /-- A probable-prime test with the round `round` is its code with the stub,
 filled. -/
 theorem prime_fill {round : Prog isa} (bits : Nat) (suffix : String) (h : calleeSide round 96 = true) :
-    Fill 0 [] (Impl.Dsa.RISCV64.ProbablePrime.code bits "vg_miller_rabin_round" (holeStub 96))
-      (Impl.Dsa.RISCV64.ProbablePrime.code bits ("vg_miller_rabin_round" ++ suffix) round) := by
+    Fill 0 [] (Impl.Dsa.RISCV64.ProbablePrime.code bits "vg_dsa_probable_prime" "vg_miller_rabin_round" (holeStub 96))
+      (Impl.Dsa.RISCV64.ProbablePrime.code bits ("vg_dsa_probable_prime" ++ suffix) ("vg_miller_rabin_round" ++ suffix)
+        round) := by
   fill_calls
 
 /-- The parameter search with the round `round` is its code with the stub,

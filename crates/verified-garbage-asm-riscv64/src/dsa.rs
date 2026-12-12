@@ -3840,6 +3840,10 @@ pub(crate) mod vg_dsa_check_parameters;
 pub(crate) mod vg_dsa_derive_key_checked;
 
 #[rustfmt::skip]
+#[path = "internal/vg_dsa_probable_prime.rs"]
+pub(crate) mod vg_dsa_probable_prime;
+
+#[rustfmt::skip]
 #[path = "internal/vg_dsa_probable_prime_1024.rs"]
 pub(crate) mod vg_dsa_probable_prime_1024;
 
