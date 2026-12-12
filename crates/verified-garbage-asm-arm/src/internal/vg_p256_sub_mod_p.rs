@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_p256_sub_mod_p() {
     core::arch::naked_asm!(
-        r"mov r12, r0
+        r"b.w 97f
+.space 32
+97:
+mov r12, r0
 str r4, [r12, #4040]
 str r5, [r12, #4044]
 str r6, [r12, #4048]
@@ -439,6 +442,7 @@ ldr r7, [r12, #4052]
 ldr r8, [r12, #4056]
 ldr r9, [r12, #4060]
 ldr lr, [r12, #4064]
-bx lr",
+bx lr
+.space 28",
     )
 }
