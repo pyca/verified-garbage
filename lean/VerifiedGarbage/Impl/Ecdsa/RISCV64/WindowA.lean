@@ -51,21 +51,11 @@ def zeroPt : Pt := c.pt ZERO ZERO ZERO
 /-- `o = p`. -/
 def copyPt (o p : Pt) : List Instr := copy c.n o.x p.x ++ copy c.n o.y p.y ++ copy c.n o.z p.z
 
-/-- `a6` at entry `15 - s1`: `s0 + jt + 24 n (15 - s1)`, through `t0` and
-`t1`. -/
-def entPtr : List Instr :=
-  [.li .t1 15, .sub .t1 .t1 ctr, .li .t0 (Verify.Cfg.jb c), .mul .t0 .t0 .t1] ++ addAt .a6 wb c.jt ++
-    [.add .a6 .a6 .t0]
-
-/-- The point `p` in slots to the entry at `a6`. -/
-def storeAt (p : Pt) : List Instr :=
-  Verify.Cfg.copyTo c.n 0 p.x ++ Verify.Cfg.copyTo c.n (8 * c.n) p.y ++ Verify.Cfg.copyTo c.n (16 * c.n) p.z
-
 /-- One addition, for `s1 = j`: `T = D + Q`, then `s1 = j - 1`, `T` stored
 to entry `16 - j` and `D = T`. -/
 def addStep : Prog isa :=
   .seq (Verify.Cfg.addPt c (c.pt DX DY DZ) (c.pt RX RY ONEP) (c.pt TX TY TZ))
-    (.block (decCounter :: entPtr c ++ storeAt c (c.pt TX TY TZ) ++ copyPt c (c.pt DX DY DZ) (c.pt TX TY TZ)))
+    (.block (decCounter :: Window.Cfg.entPtr c ++ Window.Cfg.storeAt c (c.pt TX TY TZ) ++ copyPt c (c.pt DX DY DZ) (c.pt TX TY TZ)))
 
 /-- The table: `O`, `Q`, then `[e]Q` for `e = 2 … 15` by a loop of fourteen
 additions. -/

@@ -7,6 +7,8 @@ public import VerifiedGarbage.Proof.Ecdsa.RISCV64.Comb.Main
 public import VerifiedGarbage.Proof.Weierstrass.Joint
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.RISCV64.Exec
+import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 import VerifiedGarbage.Proof.Weierstrass.RISCV64.Ladder
 
 /-!
@@ -17,6 +19,8 @@ of `n` words:
 
 * `copyTo_ok`, `storePt_ok`: a point's slots to an entry of the table, through
   `a6 = s0 + c.jt` (`wp_addAt`);
+* `entPtr_ok`, `storeAt_ok`: the same for the windows' table loops
+  (`Window.Cfg.entPtr`), `a6` at the entry the counter gives;
 * `jstep`, `jp_zero`, `jp_top`: the points of the steps, `[u >>> 2 j]G +
   [v >>> 2 j]Q`;
 * `window_ok`: the window's entry number `4 u_j + v_j`;
@@ -59,14 +63,14 @@ theorem wp_addAt {s : State} {is : List Instr} {Q : State → Prop} {rd base : R
 theorem copyTo_ok : ∀ (k : Nat) {s : State} {base : Addr} {J o a : Nat},
     WsReg s base → s.gpr .a6 = base + BitVec.ofNat 64 J → o % 8 = 0 → a % 8 = 0 → J % 8 = 0 →
     J + o + 8 * k ≤ 8192 → o + 8 * k ≤ 4095 → a + 8 * k ≤ 4095 → a + 8 * k ≤ J →
-    WP isa (.block (Cfg.copyTo k o a)) s fun s' =>
+    WP isa (.block (Window.Cfg.copyTo k o a)) s fun s' =>
       wordsVal s'.mem base (J + o) k = wordsVal s.mem base a k ∧ Rest [.t0] s s' ∧
       Outside base (J + o) (8 * k) s.mem s'.mem
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => WP.block_nil ⟨rfl, Rest.refl _ _, Outside.refl _ _ _ _⟩
   | k + 1, s, base, J, o, a, hw, h6, ho8, ha8, hJ8, hJ, ho, ha, haJ => by
     have hn := hw.nowrap
     have hal := hw.al
-    rw [Cfg.copyTo, List.append_assoc]
+    rw [Window.Cfg.copyTo, List.append_assoc]
     refine ldAt_ws hw (by omega_using [ha]) ha8 fun s₁ u₁ => ?_
     obtain K₁ := u₁.rest (ws := [.t0]) (by decide)
     obtain hw₁ := hw.of_rest K₁
@@ -129,6 +133,65 @@ theorem storePt_ok (c : Cfg) {s : State} {base : Addr} (hw : WsReg s base) {e : 
       O₄.wordsVal (by omega_using [hz]) (by omega_using [hz]), O₃.wordsVal (by omega_using [hz]) (by omega_using [hz]), m₂]
   · rw [← m₂]
     exact ((O₃.mono (by omega_using []) (by omega_using [])).trans (O₄.mono (by omega_using []) (by omega_using []))).trans
+      (O₅.mono (by omega_using []) (by omega_using []))
+
+private theorem ofNat_sub64 {a b : Nat} (h : b ≤ a) (ha : a < 2 ^ 64) :
+    BitVec.ofNat 64 a - BitVec.ofNat 64 b = BitVec.ofNat 64 (a - b) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  omega_using [h, ha]
+
+private theorem wp_mulW {is : List Instr} {s : State} {Q : State → Prop} {d n m : Reg}
+    (k : ∀ s', Upd s s' d (s.gpr n * s.gpr m) → WP isa (.block is) s' Q) :
+    WP isa (.block (.mul d n m :: is)) s Q :=
+  WP.cons exec_mul (k _ (Upd.write _ _ _))
+
+/-- `a6` at entry `e` of the table at `c.jt`, for `s1 = 15 - e` (the windows' table loops). -/
+theorem entPtr_ok (c : Cfg) {s : State} {base : Addr} (hw : WsReg s base) (hn : 24 * c.n < 2048) (hJ : c.jt < 6141)
+    {e : Nat} (he : e ≤ 15) (h1 : s.gpr .s1 = BitVec.ofNat 64 (15 - e)) {is : List Instr} {Q : State → Prop}
+    (k : ∀ s', Rest [.t0, .t1, .a6] s s' → s'.gpr .a6 = base + BitVec.ofNat 64 (c.jt + 24 * c.n * e) →
+      s'.mem = s.mem → WP isa (.block is) s' Q) :
+    WP isa (.block (Window.Cfg.entPtr c ++ is)) s Q := by
+  simp only [Window.Cfg.entPtr, List.append_assoc, List.cons_append, List.nil_append]
+  refine wp_li (by decide) fun s₁ u₁ => wp_sub fun s₂ u₂ => wp_li (imm := Window.Cfg.eb c) hn fun s₃ u₃ =>
+    wp_mulW fun s₄ u₄ => wp_addAt hJ fun s₅ u₅ => wp_add fun s₆ u₆ => k s₆ ?_ ?_ ?_
+  · exact (u₁.rest (ws := [.t0, .t1, .a6]) (by decide)).trans ((u₂.rest (by decide)).trans ((u₃.rest (by decide)).trans
+      ((u₄.rest (by decide)).trans ((u₅.rest (by decide)).trans (u₆.rest (by decide))))))
+  · rw [u₆.gpr, u₅.gpr, u₅.other .t0 (by decide), u₄.gpr, u₄.other .s0 (by decide), u₃.gpr, u₃.other .t1 (by decide),
+      u₃.other .s0 (by decide), u₂.gpr, u₂.other .s0 (by decide), u₁.gpr, u₁.other .s1 (by decide), u₁.other .s0 (by decide),
+      h1, hw.s0, ofNat_sub64 (by omega_using [he]) (by decide), Nat.sub_sub_self he, ← BitVec.ofNat_mul,
+      show Window.Cfg.eb c = 24 * c.n from rfl, BitVec.ofNat_add, BitVec.add_assoc]
+  · rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+
+/-- The point `p` in slots below the entry at `a6 = s0 + J` to it. -/
+theorem storeAt_ok (c : Cfg) {s : State} {base : Addr} (hw : WsReg s base) {J : Nat}
+    (h6 : s.gpr .a6 = base + BitVec.ofNat 64 J) (hJ8 : J % 8 = 0) (hJ : J + 24 * c.n ≤ 8192) (hn : 24 * c.n ≤ 4095)
+    {p : Pt} (hx : p.x % 8 = 0 ∧ p.x + 8 * c.n ≤ 4095 ∧ p.x + 8 * c.n ≤ J)
+    (hy : p.y % 8 = 0 ∧ p.y + 8 * c.n ≤ 4095 ∧ p.y + 8 * c.n ≤ J)
+    (hz : p.z % 8 = 0 ∧ p.z + 8 * c.n ≤ 4095 ∧ p.z + 8 * c.n ≤ J) :
+    WP isa (.block (Window.Cfg.storeAt c p)) s fun s' =>
+      wordsVal s'.mem base J c.n = wordsVal s.mem base p.x c.n ∧
+      wordsVal s'.mem base (J + 8 * c.n) c.n = wordsVal s.mem base p.y c.n ∧
+      wordsVal s'.mem base (J + 16 * c.n) c.n = wordsVal s.mem base p.z c.n ∧
+      Rest [.t0] s s' ∧ Outside base J (24 * c.n) s.mem s'.mem := by
+  have hn' := hw.nowrap
+  rw [Window.Cfg.storeAt, List.append_assoc]
+  refine WP.block_append (WP.mono (copyTo_ok c.n hw (J := J) (o := 0) (a := p.x) h6 (by decide) hx.1 hJ8
+    (by omega_using [hJ]) (by omega_using [hn]) (by omega_using [hx]) (by omega_using [hx])) fun s₃ ⟨e₃, r₃, O₃⟩ => ?_)
+  rw [Nat.add_zero] at e₃ O₃
+  obtain hw₃ := hw.of_rest r₃
+  refine WP.block_append (WP.mono (copyTo_ok c.n hw₃ (J := J) (o := 8 * c.n) (a := p.y)
+    (by rw [r₃.gpr _ (by decide), h6]) (by omega_using []) hy.1 hJ8 (by omega_using [hJ]) (by omega_using [hn])
+    (by omega_using [hy]) (by omega_using [hy])) fun s₄ ⟨e₄, r₄, O₄⟩ => ?_)
+  obtain hw₄ := hw₃.of_rest r₄
+  refine WP.mono (copyTo_ok c.n hw₄ (J := J) (o := 16 * c.n) (a := p.z)
+    (by rw [r₄.gpr _ (by decide), r₃.gpr _ (by decide), h6]) (by omega_using []) hz.1 hJ8 (by omega_using [hJ])
+    (by omega_using [hn]) (by omega_using [hz]) (by omega_using [hz]))
+    fun s₅ ⟨e₅, r₅, O₅⟩ => ⟨?_, ?_, ?_, r₃.trans (r₄.trans r₅), ?_⟩
+  · rw [O₅.wordsVal (by omega_using []) (by omega_using [hJ]), O₄.wordsVal (by omega_using []) (by omega_using [hJ]), e₃]
+  · rw [O₅.wordsVal (by omega_using []) (by omega_using [hJ]), e₄, O₃.wordsVal (by omega_using [hy]) (by omega_using [hy])]
+  · rw [e₅, O₄.wordsVal (by omega_using [hz]) (by omega_using [hz]), O₃.wordsVal (by omega_using [hz]) (by omega_using [hz])]
+  · exact ((O₃.mono (by omega_using []) (by omega_using [])).trans (O₄.mono (by omega_using []) (by omega_using []))).trans
       (O₅.mono (by omega_using []) (by omega_using []))
 
 /-! ## The points -/
