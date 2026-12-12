@@ -10,6 +10,9 @@ public import VerifiedGarbage.Proof.Weierstrass.XyzzAny
 public import VerifiedGarbage.Proof.Weierstrass.HambTop
 import VerifiedGarbage.Proof.Weierstrass.XyzzIP
 import VerifiedGarbage.Proof.Weierstrass.HambTwo
+import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombJStep
+import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombJOut
+import VerifiedGarbage.Proof.Weierstrass.CombFrame
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Fprog
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Unch
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Copy
@@ -784,5 +787,264 @@ theorem dblStepHJ_ok {K : TCombCfg} {base : Addr} {size B B' st t rT : Nat} {T :
   obtain h := InvZ.dblAny hC (hC.onCurve_zmul hP z) (hI.rep hg)
   rw [← hF'.a, ← Z.val, hC.add_zmul hP, ← Int.two_mul] at h
   exact h
+
+/-- The top comb's digit over `[2^q]P` as a multiple of `P` (`hTopD`). -/
+theorem hC_zmul_mul_top (hC : Law C) {P : Point C} (hP : onCurve C P = true) {B' t st q i : Nat} :
+    zmul (hDig B' t st 0 i) (zmul (2 ^ q) P) = zmul (hTopD B' t st q i) P := by
+  rw [hC.zmul_mul hP]; rfl
+
+/-- The top comb of round `i`: its entry (`topEntry`, the digit `hTopD B' t st q i` from the row of
+`[2^q]P`) added to `A`. -/
+theorem topStepHJ_ok {K : TCombCfg} {base : Addr} {size B B' nc st t i q : Nat} {T : Addr} {P : Point C}
+    {tbl : List (List (Nat × Nat))} {row : List (Nat × Nat)} (hO : HOk K C size nc st)
+    (hOt : HOk (K.topCfg st t) C size 1 st) (hV : HVals K C P nc st tbl)
+    (hR : HRows C (zmul (2 ^ q) P) 1 t st [row]) (hOr : ZDvd C P) (hkb : K.kbytes = K.w * K.J)
+    (hr : K.topRow st t < 2 ^ 16) {s₀ : State} (hs₀ : Scr s₀ base size) (hM₀ : ModOkA K.M size C.p s₀.mem base)
+    (hF : HFixedZ K C base size st t s₀ B B' T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)
+      (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p [row]) (K.topRow st t * (K.topCfg st t).tblBytes))
+    (hi : i < st) {g : Prop} {j : Nat} {z : Int} {s : State}
+    (hsafe : g → ¬ (C.n : Int) ∣ z ∧ ¬ (C.n : Int) ∣ (z - hTopD B' t st q i))
+    (hI : HInvZ K C base size P s₀ s g z j) :
+    WP isa (K.topEntry st t i) s fun s₃ => WP isa K.maddHJ s₃ fun s' =>
+      HInvZ K C base size P s₀ s' g (z + hTopD B' t st q i) 0 := by
+  have hL := hO.lay
+  obtain hp0 : 0 < C.p := Nat.lt_of_le_of_lt (Nat.zero_le _) hV.one_lt
+  obtain hNZ : NeZero C.p := ⟨by omega_using [hp0]⟩
+  obtain hF' := hF.of_unch hL hOt.lay hkb hs₀ hM₀ hI.unch hI.syms (by rw [hI.keep.rd, hI.keep.wr])
+  unfold TCombCfg.topEntry
+  refine WP.seq (WP.mono_syms (hentryRow_ok (K := K.topCfg st t) (B := B') hOt
+      (selectL_ok _ hOt.n8 hOt.xy) hR hV.unit hV.one_lt hV.one hI.scr hI.mod hi hr hF'.tbits hF'.zero
+      hF'.tsym hF'.tblT hF'.outT)
+    fun s₁ h₁ sy₁ => WP.seq (WP.mono_syms h₁ fun s₂ h₂ sy₂ => WP.mono_syms h₂ fun s₃ E₃ sy₃ => ?_))
+  dsimp only [TCombCfg.topCfg] at E₃
+  have rep := E₃.rep
+  rw [hC_zmul_mul_top hO.law hV.hamb.onP] at rep
+  exact zsum_ok hL hO.A hO.law hOr hV.hamb.onP hV.unit hI E₃.scr E₃.unch
+    (E₃.keep.mono fun r hr => (List.mem_cons.mp hr).elim (fun h => h ▸ combClob_tcombClob _ (by simp [combClob]))
+      id) E₃.x19 E₃.lt rep E₃.z (by rw [sy₃, sy₂, sy₁]) hsafe
+
+/-- What every round of the comb needs. -/
+structure HCombZ (K : TCombCfg) (C : Curve) (base : Addr) (size nc st t q : Nat) (P : Point C)
+    (tbl : List (List (Nat × Nat))) (row : List (Nat × Nat)) : Prop where
+  O : HOk K C size nc st
+  Ot : HOk (K.topCfg st t) C size 1 st
+  V : HVals K C P nc st tbl
+  R : HRows C (zmul (2 ^ q) P) 1 t st [row]
+  ord : ZDvd C P
+  kb : K.kbytes = K.w * K.J
+  r : K.topRow st t < 2 ^ 16
+  nc1 : 1 ≤ nc
+
+/-- The rounds `i - 1` down to `0`, each after a doubling: from `A = [hHiT i]P`,
+`A = [hHiT 0]P` where `g` holds. -/
+theorem roundsHJT_ok {K : TCombCfg} {base : Addr} {size B B' nc st t q : Nat} {T : Addr} {P : Point C}
+    {tbl : List (List (Nat × Nat))} {row : List (Nat × Nat)} (h : HCombZ K C base size nc st t q P tbl row)
+    {s₀ : State} (hs₀ : Scr s₀ base size) (hM₀ : ModOkA K.M size C.p s₀.mem base)
+    (hF : HFixedZ K C base size st t s₀ B B' T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)
+      (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p [row]) (K.topRow st t * (K.topCfg st t).tblBytes))
+    {g : Prop} (hsafe : HSafeT C B B' K.w t st nc q g) :
+    ∀ i, i < st → ∀ {j : Nat} {s : State},
+      HInvZ K C base size P s₀ s g (hHiT B B' K.w t st nc q i) j →
+      WP isa (K.roundsHJT st t i) s fun s' => ∃ j', HInvZ K C base size P s₀ s' g (hHiT B B' K.w t st nc q 0) j'
+  | 0, _, j, s, hI => WP.block_nil ⟨j, hI⟩
+  | i + 1, hi, j, s, hI => by
+    obtain hp0 : 0 < C.p := Nat.lt_of_le_of_lt (Nat.zero_le _) h.V.one_lt
+    obtain hNZ : NeZero C.p := ⟨by omega_using [hp0]⟩
+    rw [TCombCfg.roundsHJT]
+    refine WP.seq (WP.mono (dblStepHJ_ok h.O.lay h.Ot.lay h.O.A h.O.law h.V.hamb.onP h.V.unit h.kb hs₀ hM₀ hF hI)
+      fun s₁ I₁ => ?_)
+    refine WP.seq (WP.mono (topStepHJ_ok h.O h.Ot h.V h.R h.ord h.kb h.r hs₀ hM₀ hF (i := i) (by omega_using [hi])
+      (fun hg => (hsafe hg).1 i hi) I₁) fun s₂ h₂ => WP.seq (WP.mono h₂ fun s₃ I₃ => ?_))
+    refine WP.seq (WP.mono (fullHJ_ok h.O h.Ot.lay h.V h.ord h.kb hs₀ hM₀ hF (i := i) (by omega_using [hi]) h.nc1
+      (fun hg j h1 h2 => (hsafe hg).2 i (by omega_using [hi]) j h1 h2) I₃) fun s₄ I₄ => ?_)
+    rw [show 2 * hHiT B B' K.w t st nc q (i + 1) + hTopD B' t st q i + hRound B K.w st nc i =
+      hHiT B B' K.w t st nc q i by rw [hHiT_step (r := i) (by omega_using [hi])]; omega_using []] at I₄
+    exact roundsHJT_ok h hs₀ hM₀ hF hsafe i (by omega_using [hi]) I₄
+
+/-- `A` in homogeneous coordinates (`ztohIP`), with `Y = 1` where `Z = 0` (`outFix`). -/
+theorem outZHJ_ok {K : TCombCfg} {base : Addr} {size : Nat} {P Q : Point C} (hL : TCombLay K size)
+    (hA : CombA K.toComb) (hC : Law C) (hunit : UnitMod C.p (2 ^ (64 * K.M.n))) (hone_lt : K.one < C.p)
+    (hone : toM C.p (2 ^ (64 * K.M.n)) K.one = 1) (hpn : C.p < 2 ^ (64 * K.M.n)) [NeZero C.p]
+    {s₀ : State} (hs₀ : Scr s₀ base size) (hM₀ : ModOkA K.M size C.p s₀.mem base)
+    (hz₀ : wordsVal s₀.mem base K.zero K.M.n = 0) {g : Prop} {z : Int} {j : Nat} {s : State}
+    (hI : HInvZ K C base size P s₀ s g z j) (hQ : zmul z P = Q) :
+    WP isa (.seq (fprogB K.M (ztohIP K.A K.zzz)) (.block K.outFix)) s fun s' =>
+      KeepRegs (tcombClob K.M.n) s₀ s' ∧ Unch base (tcombW K) s₀.mem s'.mem ∧ ModOkA K.M size C.p s'.mem base ∧
+      (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
+      (g → Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z) Q) := by
+  have hn := hs₀.nowrap
+  have hn0 := hM₀.n0
+  have hnd := hL.comb.nodup
+  dsimp only [TCombCfg.toComb] at hnd
+  simp only [combWs, rcbW, List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons,
+    List.not_mem_nil, or_false, not_or] at hnd
+  obtain hle : ∀ x, x ∈ combSlots K.toComb → x + 8 * K.M.n ≤ size := fun x hx => hL.comb.lay.le x hx
+  obtain hmoW := tcombW_mo hL hM₀
+  refine WP.seq (WP.mono (ztohHJ_ok hL hA hunit hI.scr hI.mod hI.lt) fun s₂ Z => ?_)
+  obtain U₂ : Unch base (tcombW K) s₀.mem s₂.mem := (hI.unch.trans Z.unch).mono fun w hw => by
+    rcases List.mem_append.mp hw with hw | hw
+    · exact hw
+    · exact List.mem_append_left _ hw
+  obtain hz₂ : wordsVal s₂.mem base K.zero K.M.n = 0 := by
+    rw [U₂.wordsVal (tcombW_ro hL (x := K.zero) (by simp [combRo, TCombCfg.toComb]))
+      (by have := hle K.zero (by tcomb_mem); omega_arith), hz₀]
+  obtain ayz : K.A.y + 8 * K.M.n ≤ K.zero ∨ K.zero + 8 * K.M.n ≤ K.A.y := by
+    have := combW_ro hL.comb (x := K.zero) (by simp [combRo, TCombCfg.toComb]) (K.A.y, 8 * K.M.n)
+      (by simp [combW, combWs, TCombCfg.toComb])
+    dsimp only [TCombCfg.toComb] at this; omega_arith
+  refine WP.mono (outFix_ok K Z.scr hn0 (Nat.lt_trans hone_lt hpn) (hle _ (by tcomb_mem))
+    (hle _ (by tcomb_mem)) (hle _ (by tcomb_mem)) (hA.sl _ (by tcomb_mem)) (hA.sl _ (by tcomb_mem))
+    (hA.sl _ (by tcomb_mem)) ayz hz₂) fun s₃ ⟨ey₃, k₃, O₃⟩ => ?_
+  obtain b64 : ∀ x ∈ combSlots K.toComb, x + 8 * K.M.n ≤ 2 ^ 64 := fun x hx => by
+    have := hle x hx; omega_using [this, hn]
+  obtain ex₃ : wordsVal s₃.mem base K.A.x K.M.n = wordsVal s₂.mem base K.A.x K.M.n :=
+    O₃.wordsVal (hL.comb.apart₂ (by tcomb_mem) (by tcomb_mem) (by nd_find hnd)) (b64 _ (by tcomb_mem))
+  obtain ez₃ : wordsVal s₃.mem base K.A.z K.M.n = wordsVal s₂.mem base K.A.z K.M.n :=
+    O₃.wordsVal (hL.comb.apart₂ (by tcomb_mem) (by tcomb_mem) (by nd_find hnd)) (b64 _ (by tcomb_mem))
+  obtain hAyW : (K.A.y, 8 * K.M.n) ∈ tcombW K := List.mem_append_left _ (by
+    simp only [combW, combWs, List.mem_append, List.mem_map, List.mem_cons, List.not_mem_nil, or_false,
+      TCombCfg.toComb]; simp)
+  obtain U₃ : Unch base (tcombW K) s₀.mem s₃.mem := (U₂.trans O₃.unch).mono fun w hw => by
+    rcases List.mem_append.mp hw with h | h
+    · exact h
+    · rw [List.mem_singleton.mp h]; exact hAyW
+  refine ⟨?_, U₃, hM₀.unch U₃ hmoW hn, fun x hx => ?_, fun hg => ?_⟩
+  · exact (hI.keep.trans (Z.keep.mono fun r hr =>
+      combClob_tcombClob r (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_right _ hr))))).trans
+      (k₃.mono fun r hr => tcombClob_sub _ hL.n8 r (by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> simp))
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl
+    · rw [ex₃]; exact Z.lt _ (by simp)
+    · rw [ey₃]; split
+      · exact hone_lt
+      · exact Z.lt _ (by simp)
+    · rw [ez₃]; exact Z.lt _ (by simp)
+  · obtain hy : tmv C K.M.n base s₃ K.A.y = if tmv C K.M.n base s₂ K.A.z = 0 then 1
+        else tmv C K.M.n base s₂ K.A.y := by
+      show toM _ _ _ = _
+      rw [ey₃]
+      by_cases h : wordsVal s₂.mem base K.A.z K.M.n = 0
+      · have h' : tmv C K.M.n base s₂ K.A.z = 0 := by show toM _ _ _ = 0; rw [h]; exact toM_zero _ _
+        simp only [h, h', ↓reduceIte]; exact hone
+      · have h' : tmv C K.M.n base s₂ K.A.z ≠ 0 := fun h0 =>
+          h ((toM_eq_zero_iff hunit (Z.lt _ (by simp))).mp h0)
+        simp only [h, h', ↓reduceIte]
+    obtain ex : tmv C K.M.n base s₃ K.A.x = tmv C K.M.n base s₂ K.A.x := by
+      show toM _ _ _ = toM _ _ _; rw [ex₃]
+    obtain ez : tmv C K.M.n base s₃ K.A.z = tmv C K.M.n base s₂ K.A.z := by
+      show toM _ _ _ = toM _ _ _; rw [ez₃]
+    have v := Z.val
+    simp only [Prod.mk.injEq] at v
+    rw [hy, ex, ez, v.1, v.2.1, v.2.2.1, ← hQ]
+    exact InvZ.out hC (hI.rep hg)
+
+/-- `[hHiT 0]P` into `A`, in homogeneous coordinates where `g` holds (`HSafeT`), by the XYZZ
+comb with a narrower top comb (`combHJT`), from the bits of `B` at `K.bits` (`w J` of them) and of
+`B'` at the top comb's (`t st`), with `a R mod p` in `S.a`; only `tcombClob` and `tcombW` change. -/
+theorem combHJT_ok {K : TCombCfg} {base : Addr} {size B B' nc st t q : Nat} {T : Addr} {P : Point C}
+    {tbl : List (List (Nat × Nat))} {row : List (Nat × Nat)} (h : HCombZ K C base size nc st t q P tbl row)
+    {s : State} (hs : Scr s base size) (hM : ModOkA K.M size C.p s.mem base)
+    (hF : HFixedZ K C base size st t s B B' T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)
+      (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p [row]) (K.topRow st t * (K.topCfg st t).tblBytes))
+    (hst : 1 ≤ st) {g : Prop} (hsafe : HSafeT C B B' K.w t st nc q g) :
+    WP isa (K.combHJT st t) s fun s' => KeepRegs (tcombClob K.M.n) s s' ∧
+      Unch base (tcombW K) s.mem s'.mem ∧ ModOkA K.M size C.p s'.mem base ∧
+      (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
+      (g → Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z)
+        (zmul (hHiT B B' K.w t st nc q 0) P)) := by
+  have hn := hs.nowrap
+  have hL := h.O.lay
+  have hA := h.O.A
+  obtain hp0 : 0 < C.p := Nat.lt_of_le_of_lt (Nat.zero_le _) h.V.one_lt
+  obtain hNZ : NeZero C.p := ⟨by omega_using [hp0]⟩
+  obtain hle : ∀ x, x ∈ combSlots K.toComb → x + 8 * K.M.n ≤ size := fun x hx => hL.comb.lay.le x hx
+  have hnd := hL.comb.nodup
+  dsimp only [TCombCfg.toComb] at hnd
+  simp only [combWs, rcbW, List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons,
+    List.not_mem_nil, or_false, not_or] at hnd
+  obtain hsz : size ≤ 2 ^ 64 := by omega_using [hn]
+  unfold TCombCfg.combHJT
+  refine WP.seq ?_
+  unfold TCombCfg.topEntry
+  refine WP.seq (WP.mono_syms (hentryRow_ok (K := K.topCfg st t) (B := B') h.Ot
+      (selectL_ok _ h.Ot.n8 h.Ot.xy) h.R h.V.unit h.V.one_lt h.V.one hs hM (i := st - 1) (by omega_using [hst])
+      h.r hF.tbits hF.zero hF.tsym hF.tblT hF.outT)
+    fun s₁ h₁ sy₁ => WP.seq (WP.mono_syms h₁ fun s₂ h₂ sy₂ => WP.mono_syms h₂ fun s₃ E₃ sy₃ => ?_))
+  dsimp only [TCombCfg.topCfg] at E₃
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (copyPt_ok E₃.scr (n := K.M.n) (o := K.A) (a := K.E) (fun x hx => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> exact hle _ (by tcomb_mem))
+    (fun x hx => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> exact hA.sl _ (by tcomb_mem))
+    (fun x hx y hy hxy => hL.comb.apart₂ (by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hx; rcases hx with rfl | rfl | rfl <;> tcomb_mem)
+      (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
+          rcases hy with rfl | rfl | rfl | rfl | rfl | rfl <;> tcomb_mem) hxy)
+    (fun x hx => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
+      rcases hx with rfl | rfl | rfl <;> hnd_ne hnd)
+    ⟨by hnd_ne hnd, by hnd_ne hnd, by hnd_ne hnd⟩) fun s₄' ⟨ex₄, ey₄, ez₄, k₄', O₄'⟩ sy₄' => ?_
+  obtain hs₄' := E₃.scr.of_keepRegs k₄' (by decide)
+  refine WP.mono_syms (copy_ok K.M.n hs₄' (o := K.zzz) (a := K.E.z) (hle _ (by simp only [TCombCfg.zzz]; tcomb_mem))
+    (hle _ (by tcomb_mem)) (hA.sl _ (by simp only [TCombCfg.zzz]; tcomb_mem)) (hA.sl _ (by tcomb_mem))
+    (by have := hL.comb.apart₂ (x := K.zzz) (y := K.E.z) (by simp only [TCombCfg.zzz]; tcomb_mem) (by tcomb_mem)
+          (by simp only [TCombCfg.zzz]; hnd_ne hnd)
+        dsimp only [TCombCfg.toComb] at this; omega_using [this])) fun s₄ ⟨e₅, k₅, O₅⟩ sy₅ => ?_
+  obtain b64 : ∀ x ∈ combSlots K.toComb, x + 8 * K.M.n ≤ 2 ^ 64 := fun x hx => by
+    have := hle x hx; omega_using [this, hn]
+  obtain hA5 : ∀ x ∈ [K.A.x, K.A.y, K.A.z, K.E.z], wordsVal s₄.mem base x K.M.n = wordsVal s₄'.mem base x K.M.n := by
+    intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl <;>
+      exact O₅.wordsVal (hL.comb.apart₂ (by tcomb_mem) (by simp only [TCombCfg.zzz]; tcomb_mem)
+        (by simp only [TCombCfg.zzz]; hnd_ne hnd)) (b64 _ (by tcomb_mem))
+  obtain ezE : wordsVal s₄'.mem base K.E.z K.M.n = wordsVal s₃.mem base K.E.z K.M.n :=
+    O₄'.wordsVal (fun w hw => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl | rfl <;>
+        exact hL.comb.apart₂ (by tcomb_mem) (by tcomb_mem) (by hnd_ne hnd)) (b64 _ (by tcomb_mem))
+  obtain hEW := entryW_sub (K := K.toComb)
+  dsimp only [TCombCfg.toComb] at hEW
+  obtain hzW : (K.zzz, 8 * K.M.n) ∈ combW K.toComb := combW_of_ws (by simp only [TCombCfg.zzz]; tcomb_mem)
+  obtain U : Unch base (combW K.toComb) s.mem s₄.mem :=
+    (((E₃.unch.mono hEW).trans (O₄'.mono (combSelW_A_sub (K := K.toComb)))).trans
+      (O₅.unch.mono fun w hw => by rw [List.mem_singleton.mp hw]; exact hzW)).mono fun w hw => by
+        rcases List.mem_append.mp hw with h | h
+        · rcases List.mem_append.mp h with h | h <;> exact h
+        · exact h
+  obtain hmoW := tcombW_mo hL hM
+  obtain I₄ : HInvZ K C base size P s s₄ g
+      (2 * hHiT B B' K.w t st nc q (st - 1 + 1) + hTopD B' t st q (st - 1)) 0 := by
+    rw [Nat.sub_add_cancel hst, hHiT_top, Int.mul_zero, Int.zero_add]
+    refine ⟨hs₄'.of_keepRegs k₅ (by decide), by rw [k₅.gpr _ (by decide), k₄'.gpr _ (by decide), E₃.x19], ?_,
+      (Unch.mono U fun w hw => List.mem_append_left _ hw), hM.unch U (fun w hw => hmoW w (List.mem_append_left _ hw)) hn,
+      fun x hx => ?_, fun _ => ?_, by rw [sy₅, sy₄', sy₃, sy₂, sy₁]⟩
+    · exact (E₃.keep.mono fun r hr => (List.mem_cons.mp hr).elim (fun h => h ▸ combClob_tcombClob _
+        (by simp [combClob])) id).trans ((k₄'.trans k₅).mono fun r hr => by
+          simp only [List.mem_singleton] at hr; subst hr; exact tcombClob_sub _ hL.n8 _ (by simp))
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl | rfl
+      · rw [hA5 _ (by simp), ex₄]; exact E₃.lt _ (by simp)
+      · rw [hA5 _ (by simp), ey₄]; exact E₃.lt _ (by simp)
+      · rw [hA5 _ (by simp), ez₄]; exact E₃.lt _ (by simp)
+      · rw [e₅, ezE]; exact E₃.lt _ (by simp)
+    · have e : ∀ {x y : Nat}, wordsVal s₄.mem base x K.M.n = wordsVal s₃.mem base y K.M.n →
+          tmv C K.M.n base s₄ x = tmv C K.M.n base s₃ y := fun h => by show toM _ _ _ = toM _ _ _; rw [h]
+      rw [e (by rw [hA5 _ (by simp), ex₄]), e (by rw [hA5 _ (by simp), ey₄]), e (by rw [hA5 _ (by simp), ez₄]),
+        e (by rw [e₅, ezE]), E₃.z]
+      have r := E₃.rep
+      rw [E₃.z, hC_zmul_mul_top h.O.law h.V.hamb.onP] at r
+      exact InvZ.of_rep1 r
+  refine WP.seq (WP.mono (fullHJ_ok h.O h.Ot.lay h.V h.ord h.kb hs hM hF (i := st - 1) (by omega_using [hst]) h.nc1
+    (fun hg j h1 h2 => (hsafe hg).2 (st - 1) (by omega_using [hst]) j h1 h2) I₄) fun s₅ I₅ => ?_)
+  rw [show 2 * hHiT B B' K.w t st nc q (st - 1 + 1) + hTopD B' t st q (st - 1) + hRound B K.w st nc (st - 1) =
+      hHiT B B' K.w t st nc q (st - 1) by rw [hHiT_step (r := st - 1) (by omega_using [hst])]; omega_using []] at I₅
+  refine WP.seq (WP.mono (roundsHJT_ok h hs hM hF hsafe (st - 1) (by omega_using [hst]) I₅) fun s₆ ⟨_, I₆⟩ => ?_)
+  exact outZHJ_ok hL hA h.O.law h.V.unit h.V.one_lt h.V.one h.O.pn hs hM hF.zero I₆ rfl
 
 end VG.Proof.Weierstrass.AArch64
