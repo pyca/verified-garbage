@@ -109,7 +109,7 @@ def hsignMask (s : Nat) : List Instr :=
 /-- Comb `esi`'s signed entry into `E`: its table's entry selected, and
 `y = -y` (through `[neg]`, with zero at `zero`) for a clear top tooth. -/
 def hentry (s : Nat) : Prog isa :=
-  .seq (.block (K.hdigit s)) <| .seq (.block K.select) <|
+  .seq (.block (K.hdigit s)) <| .seq (.block K.selectR) <|
   .seq (Mont.subCall K.F K.neg K.zero K.E.y) <|
   .seq (.block (K.hsignMask s)) (.block (sel (2 * K.M.n) K.E.y K.E.y K.neg))
 

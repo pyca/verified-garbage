@@ -85,7 +85,7 @@ structure SFacts (c : Cfg) (d : CombData) (J w' : Nat) : Prop where
   bits : 2 * (d.w * J + w') ≤ 64 * c.n
   n4 : 2 * (d.w * J + w') % 4 = 0
   k4 : 2 * d.w * J % 4 = 0
-  ev : c.n % 2 = 0
+  ev : c.rowR = true ∨ c.n % 2 = 0
   nN : c.C.n ≤ 2 ^ (2 * (d.w * J + w'))
   red : c.n ≤ 8 ∧ (if c.combShort then 2 ^ (8 * c.C.len) else 2 ^ (64 * c.n)) ≤ 2 * c.C.n
   rows : ∃ P, GRows c.C P (sSpec d.w J w') d.tbl
@@ -146,6 +146,11 @@ theorem CfgOk.withShort (h : CfgOk c) (o : Option (Nat × Nat)) : CfgOk { c with
 
 /-- ... and with the scalars its comb cannot give or not (`fix`). -/
 theorem CfgOk.withFix (h : CfgOk c) (o : Option (Nat × Nat × Nat)) : CfgOk { c with fix := o } := by
+  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+
+/-- ... and with its rows selected from the counter's low byte or not (`rowR`). -/
+theorem CfgOk.withRowR (h : CfgOk c) (b : Bool) : CfgOk { c with rowR := b } := by
   rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
   exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
 

@@ -1067,7 +1067,8 @@ theorem hcombHLay {d : CombData} (hc : CfgOk c) (hw : 7 ≤ d.w ∧ d.w < 9) :
   · have : 14 * c.hamNc d.w ≤ c.hamN d.w := by
       unfold Cfg.hamN; exact Nat.mul_le_mul_right _ (by omega_using [hw.1])
     omega_using [h7, this, hN2, hw.2]
-  · show 16 * c.n * 2 ^ (d.w - 1) * 4194304 % 4294967296 = 0
+  · refine Or.inr ?_
+    show 16 * c.n * 2 ^ (d.w - 1) * 4194304 % 4294967296 = 0
     obtain ⟨u, hu⟩ : ∃ u, d.w - 1 = 6 + u := ⟨d.w - 7, by omega_using [hw.1]⟩
     rw [hu, Nat.pow_add, show 16 * c.n * (2 ^ 6 * 2 ^ u) * 4194304 = c.n * 2 ^ u * 4294967296 by
       rw [show (4294967296 : Nat) = 16 * 2 ^ 6 * 4194304 by decide]; ac_rfl]

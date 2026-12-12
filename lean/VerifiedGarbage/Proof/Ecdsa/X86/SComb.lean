@@ -127,12 +127,15 @@ theorem scombLay {d : CombData} (hc : CfgOk c) (hw : 6 ≤ d.w ∧ d.w ≤ 8) {J
     omega_using [this]
 
 /-- The comb's configuration, for `HLay`: two rounds of `J` combs, the rows a
-multiple of `2^10` bytes apart. -/
+multiple of `2^10` bytes apart (for an even `n`) or selected from the counter's low byte (`rowR`). -/
 theorem scombHLay {d : CombData} (hc : CfgOk c) (hw : 6 ≤ d.w ∧ d.w ≤ 8) {J w' : Nat} (hJ : 1 ≤ J ∧ J < 256)
-    (hk4 : 2 * d.w * J % 4 = 0) (hN : Cfg.sN d.w J w' ≤ 64 * c.n) (hN4 : Cfg.sN d.w J w' % 4 = 0) (hev : c.n % 2 = 0) :
+    (hk4 : 2 * d.w * J % 4 = 0) (hN : Cfg.sN d.w J w' ≤ 64 * c.n) (hN4 : Cfg.sN d.w J w' % 4 = 0) (hev : c.rowR = true ∨ c.n % 2 = 0) :
     HLay (c.scombCfg d J w') size 2 J := by
   refine ⟨scombLay hc hw hJ hk4 hN hN4, rfl, by show 2 * d.w * J = d.w * 2 * J; rw [Nat.mul_comm 2 d.w],
     by show 2 ≤ d.w; omega_using [hw.1], by decide, by decide, hJ.1, hJ.2, ?_⟩
+  rcases hev with hR | hev
+  · exact Or.inl hR
+  refine Or.inr ?_
   show 16 * c.n * 2 ^ (d.w - 1) * 4194304 % 4294967296 = 0
   obtain ⟨u, hu⟩ : ∃ u, c.n = 2 * u := ⟨c.n / 2, by omega_using [hev]⟩
   obtain ⟨v, hv⟩ : ∃ v, d.w - 1 = 5 + v := ⟨d.w - 6, by omega_using [hw.1]⟩
@@ -336,7 +339,7 @@ theorem sWords {d : CombData} {J w' : Nat} {P : Point c.C} (hR : GRows c.C P (sS
 `Cfg.sPrep`: `R = [k]G` for any `k` congruent to a `k' < n` with
 `B = k' + c₀`, but the scalars of `Cfg.fix`. -/
 theorem scomb_ok (hc : CfgOk c) (hC : Law c.C) {d : CombData} {J w' : Nat} (hSF : SFacts c d J w')
-    (hN4 : Cfg.sN d.w J w' % 4 = 0) (hev : c.n % 2 = 0) {base : Addr} {s : State} (hs : Scr s base size)
+    (hN4 : Cfg.sN d.w J w' % 4 = 0) (hev : c.rowR = true ∨ c.n % 2 = 0) {base : Addr} {s : State} (hs : Scr s base size)
     (hM : ModOkW c.MP' size c.C.p s.mem base) {B : Nat} {T : Addr}
     (hF : TCombFixed (c.scombCfg d J w') c.C base size s (B % 2 ^ (2 * d.w * J)) T (c.combWords d))
     (hB : ∀ t < Cfg.sN d.w J w' + 1, s.mem (off base (c.sBits (Cfg.sN d.w J w') + t)) = if B.testBit t then 1 else 0)

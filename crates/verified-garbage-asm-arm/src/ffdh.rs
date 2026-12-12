@@ -19547,7 +19547,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_ffdh_parameter_candidate_sieved = sym super::ffdh::vg_ffdh_parameter_candidate_sieved::vg_ffdh_parameter_candidate_sieved,
     )
 }
@@ -19567,3 +19568,11 @@ pub(crate) mod vg_ffdh_parameter_candidate_sieved;
 #[rustfmt::skip]
 #[path = "internal/vg_ffdh_parameter_candidate_sieved_umaal.rs"]
 pub(crate) mod vg_ffdh_parameter_candidate_sieved_umaal;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ffdh_phase_run.rs"]
+pub(crate) mod vg_ffdh_phase_run;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ffdh_phase_run_umaal.rs"]
+pub(crate) mod vg_ffdh_phase_run_umaal;

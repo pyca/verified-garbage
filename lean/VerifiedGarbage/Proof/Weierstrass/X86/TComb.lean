@@ -290,29 +290,65 @@ theorem selSetup_ok (K : TCombCfg) {s : State} {base : Addr} {size v j : Nat} {T
     simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.gpr_setFlags, hr.1, hr.2.1, hr.2.2,
       ite_false]
 
+/-- `selSetupR`: `selSetup`'s, with the row of `esi`'s low byte when `rowR`. -/
+theorem selSetupR_ok (K : TCombCfg) {s : State} {base : Addr} {size v j : Nat} {T : BitVec 32}
+    (hs : Scr s base size) (hptr : K.ptr + 4 ≤ size) (hb : s.gpr .esi = BitVec.ofNat 32 v)
+    (hrow : (if K.rowR then v % 256 else v) * K.tblBytes % 2 ^ 32 = j * K.tblBytes % 2 ^ 32)
+    (hT : s.mem.readW (off base K.ptr) 32 = T) (htb : K.tblBytes < 2 ^ 32) :
+    WP isa (.block K.selSetupR) s fun t => t.gpr .edx = T + BitVec.ofNat 32 (j * K.tblBytes) ∧
+      CKeeps [.eax, .ecx, .edx] s t := by
+  unfold TCombCfg.selSetupR
+  cases hR : K.rowR
+  · simp only [hR, Bool.false_eq_true, ↓reduceIte] at hrow ⊢
+    exact selSetup_ok K hs hptr hb hrow hT htb
+  simp only [hR, ↓reduceIte] at hrow ⊢
+  have hea : (s.gpr .edi + BitVec.ofNat 32 K.ptr).setWidth 64 = off base K.ptr :=
+    hs.ea (d := K.ptr) (by omega_using [hptr])
+  have hread := hs.read hptr
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
+    execAlu, execMul, State.load32, State.ea, sc, at_, hb, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
+    RegUpd.gpr_setFlags, RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.mem_setReg,
+    RegUpd.rd_setFlags, RegUpd.wr_setFlags, RegUpd.mem_setFlags, RegUpd.mem_arithFlags, RegUpd.rd_arithFlags,
+    RegUpd.wr_arithFlags, hea, hread, hT,
+    Option.map_some, Option.bind_some, ite_true, ite_false, reduceCtorEq,
+    Option.some.injEq, exists_eq_left']
+  refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
+  · congr 1
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_ofNat, BitVec.toNat_and]
+    rw [Nat.mod_eq_of_lt htb, show BitVec.toNat (255 : BitVec 32) = 2 ^ 8 - 1 from rfl,
+      Nat.and_two_pow_sub_one_eq_mod, Nat.mod_mod_of_dvd _ (by decide : 2 ^ 8 ∣ 2 ^ 32)]
+    exact hrow
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.gpr_setFlags, hr.1, hr.2.1, hr.2.2,
+      ite_false]
+
 /-- The retained table pointer addresses every entry; the scalar magnitude
-only controls masks. The selected point is neutral when its magnitude is zero. -/
-theorem select_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+only controls masks. The selected point is neutral when its magnitude is zero.
+For any setup that sets `edx` to the table's address. -/
+theorem selectWith_ok (K : TCombCfg) {setup : List Instr} {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     (hn : 1 ≤ K.M.n ∧ K.M.n ≤ 12) (hH : K.H < 2 ^ 31) (htb : K.tblBytes < 2 ^ 32)
-    (hptr : K.ptr + 4 ≤ size) (hexy : K.E.y = K.E.x + 8 * K.M.n)
+    (hexy : K.E.y = K.E.x + 8 * K.M.n)
     (hy : K.E.y + 8 * K.M.n ≤ size) (hz : K.E.z + 8 * K.M.n ≤ size)
     (hxz : K.E.x + 16 * K.M.n ≤ K.E.z ∨ K.E.z + 8 * K.M.n ≤ K.E.x)
     (hzero : K.zero + 8 * K.M.n ≤ size)
     (h0xy : K.zero + 8 * K.M.n ≤ K.E.x ∨ K.E.x + 16 * K.M.n ≤ K.zero)
     (h0z : K.zero + 8 * K.M.n ≤ K.E.z ∨ K.E.z + 8 * K.M.n ≤ K.zero)
     (hone : K.one < 2 ^ (64 * K.M.n)) (h0 : wordsVal s.mem base K.zero K.M.n = 0)
-    {v j a : Nat} {T : BitVec 32} (hb : s.gpr .esi = BitVec.ofNat 32 v)
-    (hrow : v * K.tblBytes % 2 ^ 32 = j * K.tblBytes % 2 ^ 32) (h8 : s.gpr .ebx = BitVec.ofNat 32 a) (ha : a ≤ K.H)
-    (hT : s.mem.readW (off base K.ptr) 32 = T)
+    {j a : Nat} {T : BitVec 32}
+    (hset : WP isa (.block setup) s fun t => t.gpr .edx = T + BitVec.ofNat 32 (j * K.tblBytes) ∧
+      CKeeps [.eax, .ecx, .edx] s t)
+    (h8 : s.gpr .ebx = BitVec.ofNat 32 a) (ha : a ≤ K.H)
     (hreg : InRegions (s.rd ++ s.wr) ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64) K.tblBytes)
     (hX : ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64).toNat + K.tblBytes ≤ 2 ^ 32)
     (hout : ∀ d < K.tblBytes, size ≤ ofs base ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64 + BitVec.ofNat 64 d)) :
-    WP isa (.block K.select) s
+    WP isa (.block (setup ++ K.selPass ++ K.selOne)) s
       (SelPost K base s a ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64)) := by
   have hnw := hs.nowrap
   have htbe : K.tblBytes = 16 * K.M.n * K.H := rfl
-  rw [TCombCfg.select, WP.block_append_iff, WP.block_append_iff]
-  refine WP.mono (selSetup_ok K hs hptr hb hrow hT htb) fun s₁ ⟨x₁, k₁⟩ => ?_
+  rw [WP.block_append_iff, WP.block_append_iff]
+  refine WP.mono hset fun s₁ ⟨x₁, k₁⟩ => ?_
   have hs₁ := hs.of_keeps k₁.keeps (by decide)
   have h8₁ : s₁.gpr .ebx = BitVec.ofNat 32 a := by rw [k₁.1 _ (by decide), h8]
   have hr : ∀ e < K.H, ∀ c < K.M.n, InRegions (s₁.rd ++ s₁.wr)
@@ -362,6 +398,49 @@ theorem select_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Sc
     exact (U₂.trans U₃).mono fun w hw => by
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
       rcases hw with h | h | h | h <;> simp [h]
+
+/-- `select`: `selectWith_ok` for `selSetup`. -/
+theorem select_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+    (hn : 1 ≤ K.M.n ∧ K.M.n ≤ 12) (hH : K.H < 2 ^ 31) (htb : K.tblBytes < 2 ^ 32)
+    (hptr : K.ptr + 4 ≤ size) (hexy : K.E.y = K.E.x + 8 * K.M.n)
+    (hy : K.E.y + 8 * K.M.n ≤ size) (hz : K.E.z + 8 * K.M.n ≤ size)
+    (hxz : K.E.x + 16 * K.M.n ≤ K.E.z ∨ K.E.z + 8 * K.M.n ≤ K.E.x)
+    (hzero : K.zero + 8 * K.M.n ≤ size)
+    (h0xy : K.zero + 8 * K.M.n ≤ K.E.x ∨ K.E.x + 16 * K.M.n ≤ K.zero)
+    (h0z : K.zero + 8 * K.M.n ≤ K.E.z ∨ K.E.z + 8 * K.M.n ≤ K.zero)
+    (hone : K.one < 2 ^ (64 * K.M.n)) (h0 : wordsVal s.mem base K.zero K.M.n = 0)
+    {v j a : Nat} {T : BitVec 32} (hb : s.gpr .esi = BitVec.ofNat 32 v)
+    (hrow : v * K.tblBytes % 2 ^ 32 = j * K.tblBytes % 2 ^ 32) (h8 : s.gpr .ebx = BitVec.ofNat 32 a) (ha : a ≤ K.H)
+    (hT : s.mem.readW (off base K.ptr) 32 = T)
+    (hreg : InRegions (s.rd ++ s.wr) ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64) K.tblBytes)
+    (hX : ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64).toNat + K.tblBytes ≤ 2 ^ 32)
+    (hout : ∀ d < K.tblBytes, size ≤ ofs base ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64 + BitVec.ofNat 64 d)) :
+    WP isa (.block K.select) s
+      (SelPost K base s a ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64)) :=
+  selectWith_ok K hs hn hH htb hexy hy hz hxz hzero h0xy h0z hone h0 (selSetup_ok K hs hptr hb hrow hT htb)
+    h8 ha hreg hX hout
+
+/-- `selectR`: `selectWith_ok` for `selSetupR`. -/
+theorem selectR_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+    (hn : 1 ≤ K.M.n ∧ K.M.n ≤ 12) (hH : K.H < 2 ^ 31) (htb : K.tblBytes < 2 ^ 32)
+    (hptr : K.ptr + 4 ≤ size) (hexy : K.E.y = K.E.x + 8 * K.M.n)
+    (hy : K.E.y + 8 * K.M.n ≤ size) (hz : K.E.z + 8 * K.M.n ≤ size)
+    (hxz : K.E.x + 16 * K.M.n ≤ K.E.z ∨ K.E.z + 8 * K.M.n ≤ K.E.x)
+    (hzero : K.zero + 8 * K.M.n ≤ size)
+    (h0xy : K.zero + 8 * K.M.n ≤ K.E.x ∨ K.E.x + 16 * K.M.n ≤ K.zero)
+    (h0z : K.zero + 8 * K.M.n ≤ K.E.z ∨ K.E.z + 8 * K.M.n ≤ K.zero)
+    (hone : K.one < 2 ^ (64 * K.M.n)) (h0 : wordsVal s.mem base K.zero K.M.n = 0)
+    {v j a : Nat} {T : BitVec 32} (hb : s.gpr .esi = BitVec.ofNat 32 v)
+    (hrow : (if K.rowR then v % 256 else v) * K.tblBytes % 2 ^ 32 = j * K.tblBytes % 2 ^ 32)
+    (h8 : s.gpr .ebx = BitVec.ofNat 32 a) (ha : a ≤ K.H)
+    (hT : s.mem.readW (off base K.ptr) 32 = T)
+    (hreg : InRegions (s.rd ++ s.wr) ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64) K.tblBytes)
+    (hX : ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64).toNat + K.tblBytes ≤ 2 ^ 32)
+    (hout : ∀ d < K.tblBytes, size ≤ ofs base ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64 + BitVec.ofNat 64 d)) :
+    WP isa (.block K.selectR) s
+      (SelPost K base s a ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64)) :=
+  selectWith_ok K hs hn hH htb hexy hy hz hxz hzero h0xy h0z hone h0 (selSetupR_ok K hs hptr hb hrow hT htb)
+    h8 ha hreg hX hout
 
 end VG.Proof.Weierstrass.X86
 

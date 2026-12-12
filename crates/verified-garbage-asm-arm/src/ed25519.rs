@@ -1448,7 +1448,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
@@ -1512,6 +1513,10 @@ pub(crate) mod vg_ed25519_verify_equation;
 #[rustfmt::skip]
 #[path = "internal/vg_ed25519_verify_equation_umaal.rs"]
 pub(crate) mod vg_ed25519_verify_equation_umaal;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf25519_r16_freeze.rs"]
+pub(crate) mod vg_gf25519_r16_freeze;
 
 #[rustfmt::skip]
 #[path = "internal/vg_gf25519_r16_mul.rs"]

@@ -183,6 +183,9 @@ structure Cfg where
   `e` and `n - e` (and no other below `n`), with `[e]G = (x, y)`: the code sets
   `R` to `[e]G` or `[n - e]G` for them after the comb (`Cfg.sFix`). -/
   fix : Option (Nat × Nat × Nat) := none
+  /-- Whether the comb's rows are selected from its counter's low byte alone
+  (`TCombCfg.rowR`), for rows whose bytes `2²²` times are not a multiple of `2³²`. -/
+  rowR : Bool := false
 
 namespace Cfg
 
@@ -244,6 +247,7 @@ def combCfg (d : CombData) : TCombCfg where
   one := c.mont 1
   F := c.SP
   ptr := combPtr
+  rowR := c.rowR
 
 /-- Whether Hamburg's comb covers only the `8 len` bits of the curve's
 scalars (`Cfg.hamNc`), where they are shorter than their `64 n` bits: `B = k + c₀`
