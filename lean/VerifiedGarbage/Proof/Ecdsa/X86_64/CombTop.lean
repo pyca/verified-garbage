@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.Bits
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Unch
+import VerifiedGarbage.Proof.Weierstrass.WinJacMath
 
 /-!
 # x86-64: the signed comb with XYZZ additions and a narrower top comb, for `[k]G`
@@ -252,7 +253,7 @@ theorem gMulGT_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat} 
   -- The comb.
   refine WP.mono (combHJT_ok (B := k + c.hcombC0T d 2 t) (nc := nf) (q := 2 * (nf * d.w))
       (g := k < c.C.n ∧ ¬ (c.C.n : Int) ∣ ((k : Int) - hDig (k + c.hcombC0T d 2 t) d.w 2 0 0))
-      hL hLt hC (zDvd_of_ord hC hd.hamb.onP hd.hamb.ord (ne_inf_of_dbl hd.hamb.dbl) hd.npr) hV hVt hc.p_lt hDb hs (modP_of hc hmp) hF hFT (by rw [← hnf]; rfl) rfl
+      hL hLt hC (zDvd_of_ord hC hd.hamb.onP hd.hamb.ord (Window5.ne_inf_of_dbl hd.hamb.dbl) hd.npr) hV hVt hc.p_lt hDb hs (modP_of hc hmp) hF hFT (by rw [← hnf]; rfl) rfl
       (show d.w * 2 < 2 ^ 31 by omega_arith) (by omega_arith) (show c.n ≤ 10 by omega_arith) (by decide) hnc.1 hnc.2 ?_)
     fun s' ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', fun hlt => ?_⟩
   · rintro ⟨hk, hg⟩
