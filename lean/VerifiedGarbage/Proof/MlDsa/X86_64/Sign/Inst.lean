@@ -150,8 +150,7 @@ def prims_okWithS (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) (vs : Bool
     (hsl : SlotsOk (primsWith v.code vs Q.callee) SL) :
     PrimsOk (primsWith v.code vs Q.callee) signStack SL where
   sl := hsl
-  perm := Q
-  keccak := ⟨rfl, rfl, rfl⟩
+  keccak := Proof.MlKem.X86_64.SpongeOk.of_permutation Q
   ntt := calleeOf v.ok.ntt
   invNtt := calleeOf v.ok.invNtt
   mul := calleeOf v.ok.mul

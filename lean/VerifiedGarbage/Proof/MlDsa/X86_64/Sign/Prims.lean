@@ -155,15 +155,14 @@ structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   hD' : D < 2 ^ 32
   /-- `SL` names the variant's callees. -/
   sl : SlotsOk P SL
-  /-- The permutation of the sponge functions. -/
-  perm : Proof.Sha3.X86_64.Permutation
-  /-- The sponge functions are `perm`'s. -/
-  keccak : P.absorb = Impl.Sha3.X86_64.Stream.absorbWith perm.callee ∧
-    P.pad = Impl.Sha3.X86_64.Stream.padWith perm.callee ∧ P.squeeze = Impl.Sha3.X86_64.Stream.squeezeWith perm.callee
+  /-- The sponge functions are verified against their contracts: those over
+  any implementation of Keccak-f[1600] (`SpongeOk.of_permutation`), or calls of
+  them through a selector. -/
+  keccak : Proof.MlKem.X86_64.SpongeOk P.absorb P.pad P.squeeze
 
 /-- The sponge functions of `P`, which `SL` names. -/
-theorem PrimsOk.kok {P : Prims} {D : Nat} {SL : List String} (hP : PrimsOk P D SL) : KOk P SL hP.perm :=
-  ⟨hP.keccak.1, hP.keccak.2.1, hP.keccak.2.2, hP.sl.absorb, hP.sl.pad, hP.sl.squeeze⟩
+theorem PrimsOk.kok {P : Prims} {D : Nat} {SL : List String} (hP : PrimsOk P D SL) : KOk P SL :=
+  ⟨hP.keccak.absorb, hP.keccak.pad, hP.keccak.squeeze, hP.sl.absorb, hP.sl.pad, hP.sl.squeeze⟩
 
 /-! ## The arguments of a call -/
 
