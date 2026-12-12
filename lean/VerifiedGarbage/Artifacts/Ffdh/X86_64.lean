@@ -119,7 +119,7 @@ public def artifacts : List (Artifact X86_64.target) :=
       spSafe := Proof.Ffdh.X86_64.RoundScrub.precompute_spSafe v }),
     Spec.Ffdh.cachedKeySearchApi.artifact X86_64.target {
       suffix := v.suffix
-      code := Impl.Ffdh.X86_64.Fn.cachedKeySearch v.level ("vg_ffdh_generate_key_cached" ++ v.suffix) v.mm
+      code := Impl.Ffdh.X86_64.Fn.cachedKeySearchVia v.level v.mmName v.mmBody
       verified := Proof.Ffdh.X86_64.RoundScrub.key_scrubbed v
       spSafe := Proof.Ffdh.X86_64.RoundScrub.key_spSafe v }]) ++
   direct ++

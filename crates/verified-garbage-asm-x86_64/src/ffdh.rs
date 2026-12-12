@@ -446,85 +446,19 @@ pub const VG_FFDH_GENERATE_KEY_SEARCH_CACHED_ADX_FEATURES: verified_garbage_cpu:
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `x`, `y`, `used`, `scratch` and `state` must not overlap each other, `domain`, `rand`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `x`, `y`, `used`, `domain`, `rand`, `scratch`, `state` and `ctx` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `x`, `y`, `used`, `domain`, `rand`, `scratch`, `state` and `ctx` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ffdh_generate_key_search_cached_adx(x: *mut u8, x_len: usize, y: *mut u8, y_len: usize, used: *mut [u64; 1], domain: *const u8, domain_len: usize, p_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16], ctx: *const u64, ctx_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SItEJDhMiWAgSYnESYl8JChJiVQkME2JRCR4TYlMJDhMi1QkCEyLXCQYSItEJCBIi0wkKEiLdCQwTYlUJEBNiVwkSEmJRCRQSYlMJGBJiXQkaDHASYlEJFg="
-20:
-.base64 "SYsEJEiFwA=="
-je 21f
-.base64 "SYtEJAhIhcA="
-je 23f
-.base64 "SYtEJFBJO0QkEA=="
-jb 25f
-.base64 "SIPsOEmLfCQoSYt0JBBJi1QkMEmLTCQQTYtEJDhNi0wkQEmLRCRITYtUJGBNi1wkaEiJNCRIiXQkEEiJRCQITIlUJBhMiVwkIEiLRCR4SIlEJChIi4QkgAAAAEiJRCQw"
-call {vg_ffdh_generate_key_cached_adx}
-.base64 "SIPEOInASYtMJBBJi1QkSEmLdCRQTYtEJFhIAcpIKc5JAchJiVQkSEmJdCRQTYlEJFhIg/gB"
-je 27f
-.base64 "SIP4Ag=="
-je 29f
-.base64 "SIP4Aw=="
-je 211f
-.base64 "McBJiQQkSYlEJAhJiUQkGLgDAAAASYlEJHBMiedIi3coSItPEDHA"
-213:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 213b
-.base64 "SIt3MEiLTxAxwA=="
-214:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 214b
-jmp 212f
-211:
-.base64 "SYsEJEiD6AFJiQQkuIAAAABJiUQkCLgEAAAASYlEJHA="
-212:
-jmp 210f
-29:
-.base64 "SYtEJAhIg+gBSYlEJAi4BAAAAEmJRCRw"
-210:
-jmp 28f
-27:
-.base64 "McBJiQQkSYlEJAhJiUQkGLgBAAAASYlEJHA="
-28:
-jmp 26f
-25:
-.base64 "SYtEJBBJiUQkGDHASYlEJHBMiedIi3coSItPEDHA"
-215:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 215b
-.base64 "SIt3MEiLTxAxwA=="
-216:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 216b
-26:
-jmp 24f
-23:
-.base64 "McBJiQQkSYlEJAhJiUQkGLgDAAAASYlEJHBMiedIi3coSItPEDHA"
-217:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 217b
-.base64 "SIt3MEiLTxAxwA=="
-218:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 218b
-24:
-jmp 22f
-21:
-.base64 "McBJiQQkSYlEJAhJiUQkGLgDAAAASYlEJHBMiedIi3coSItPEDHA"
-219:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 219b
-.base64 "SIt3MEiLTxAxwA=="
-220:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 220b
-22:
-.base64 "SYtEJHBIg/gE"
-je 20b
-.base64 "SYtUJHhJi0wkWEmLRCRwTYtkJCBIiQpmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7EDzD39EJDDzD39EJCDzD39EJBDzD38EJEiDxEBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SIPsWEiLRCRgSIkEJEiLRCRoSIlEJAhIi0QkcEiJRCQQSItEJHhIiUQkGEiLhCSAAAAASIlEJCBIi4QkiAAAAEiJRCQoSIuEJJAAAABIiUQkMEiLhCSYAAAASIlEJDhIi4QkoAAAAEiJRCRA"
+lea rax, [rip + {vg_rsa_mont_mul_adx}]
+.base64 "SIlEJEg="
+call {vg_ffdh_generate_key_search_cached_shared}
+.base64 "SIPEWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHEoAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_ffdh_generate_key_cached_adx = sym super::ffdh::vg_ffdh_generate_key_cached_adx::vg_ffdh_generate_key_cached_adx,
+        vg_ffdh_generate_key_search_cached_shared = sym super::ffdh::vg_ffdh_generate_key_search_cached_shared::vg_ffdh_generate_key_search_cached_shared,
+        vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
     )
 }
 
@@ -928,84 +862,18 @@ jmp 281f
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `x`, `y`, `used`, `scratch` and `state` must not overlap each other, `domain`, `rand`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `x`, `y`, `used`, `domain`, `rand`, `scratch`, `state` and `ctx` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `x`, `y`, `used`, `domain`, `rand`, `scratch`, `state` and `ctx` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ffdh_generate_key_search_cached(x: *mut u8, x_len: usize, y: *mut u8, y_len: usize, used: *mut [u64; 1], domain: *const u8, domain_len: usize, p_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16], ctx: *const u64, ctx_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SItEJDhMiWAgSYnESYl8JChJiVQkME2JRCR4TYlMJDhMi1QkCEyLXCQYSItEJCBIi0wkKEiLdCQwTYlUJEBNiVwkSEmJRCRQSYlMJGBJiXQkaDHASYlEJFg="
-20:
-.base64 "SYsEJEiFwA=="
-je 21f
-.base64 "SYtEJAhIhcA="
-je 23f
-.base64 "SYtEJFBJO0QkEA=="
-jb 25f
-.base64 "SIPsOEmLfCQoSYt0JBBJi1QkMEmLTCQQTYtEJDhNi0wkQEmLRCRITYtUJGBNi1wkaEiJNCRIiXQkEEiJRCQITIlUJBhMiVwkIEiLRCR4SIlEJChIi4QkgAAAAEiJRCQw"
-call {vg_ffdh_generate_key_cached}
-.base64 "SIPEOInASYtMJBBJi1QkSEmLdCRQTYtEJFhIAcpIKc5JAchJiVQkSEmJdCRQTYlEJFhIg/gB"
-je 27f
-.base64 "SIP4Ag=="
-je 29f
-.base64 "SIP4Aw=="
-je 211f
-.base64 "McBJiQQkSYlEJAhJiUQkGLgDAAAASYlEJHBMiedIi3coSItPEDHA"
-213:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 213b
-.base64 "SIt3MEiLTxAxwA=="
-214:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 214b
-jmp 212f
-211:
-.base64 "SYsEJEiD6AFJiQQkuIAAAABJiUQkCLgEAAAASYlEJHA="
-212:
-jmp 210f
-29:
-.base64 "SYtEJAhIg+gBSYlEJAi4BAAAAEmJRCRw"
-210:
-jmp 28f
-27:
-.base64 "McBJiQQkSYlEJAhJiUQkGLgBAAAASYlEJHA="
-28:
-jmp 26f
-25:
-.base64 "SYtEJBBJiUQkGDHASYlEJHBMiedIi3coSItPEDHA"
-215:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 215b
-.base64 "SIt3MEiLTxAxwA=="
-216:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 216b
-26:
-jmp 24f
-23:
-.base64 "McBJiQQkSYlEJAhJiUQkGLgDAAAASYlEJHBMiedIi3coSItPEDHA"
-217:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 217b
-.base64 "SIt3MEiLTxAxwA=="
-218:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 218b
-24:
-jmp 22f
-21:
-.base64 "McBJiQQkSYlEJAhJiUQkGLgDAAAASYlEJHBMiedIi3coSItPEDHA"
-219:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 219b
-.base64 "SIt3MEiLTxAxwA=="
-220:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 220b
-22:
-.base64 "SYtEJHBIg/gE"
-je 20b
-.base64 "SYtUJHhJi0wkWEmLRCRwTYtkJCBIiQpmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7EDzD39EJDDzD39EJCDzD39EJBDzD38EJEiDxEBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SIPsWEiLRCRgSIkEJEiLRCRoSIlEJAhIi0QkcEiJRCQQSItEJHhIiUQkGEiLhCSAAAAASIlEJCBIi4QkiAAAAEiJRCQoSIuEJJAAAABIiUQkMEiLhCSYAAAASIlEJDhIi4QkoAAAAEiJRCRA"
+lea rax, [rip + {vg_rsa_mont_mul}]
+.base64 "SIlEJEg="
+call {vg_ffdh_generate_key_search_cached_shared}
+.base64 "SIPEWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHEoAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_ffdh_generate_key_cached = sym super::ffdh::vg_ffdh_generate_key_cached::vg_ffdh_generate_key_cached,
+        vg_ffdh_generate_key_search_cached_shared = sym super::ffdh::vg_ffdh_generate_key_search_cached_shared::vg_ffdh_generate_key_search_cached_shared,
+        vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
     )
 }
 
@@ -5312,12 +5180,12 @@ pub(crate) mod vg_ffdh_early_check;
 pub(crate) mod vg_ffdh_exp_ifma;
 
 #[rustfmt::skip]
-#[path = "internal/vg_ffdh_generate_key_cached.rs"]
-pub(crate) mod vg_ffdh_generate_key_cached;
+#[path = "internal/vg_ffdh_generate_key_cached_shared.rs"]
+pub(crate) mod vg_ffdh_generate_key_cached_shared;
 
 #[rustfmt::skip]
-#[path = "internal/vg_ffdh_generate_key_cached_adx.rs"]
-pub(crate) mod vg_ffdh_generate_key_cached_adx;
+#[path = "internal/vg_ffdh_generate_key_search_cached_shared.rs"]
+pub(crate) mod vg_ffdh_generate_key_search_cached_shared;
 
 #[rustfmt::skip]
 #[path = "internal/vg_ffdh_generate_parameters_shared.rs"]

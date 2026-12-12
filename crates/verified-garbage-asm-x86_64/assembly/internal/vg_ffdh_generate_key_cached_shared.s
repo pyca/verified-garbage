@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_ffdh_generate_key_cached.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_ffdh_generate_key_cached_shared.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_ffdh_generate_key_cached:
+vg_ffdh_generate_key_cached_shared:
 	mov rax, QWORD PTR [rsp+32]
 	mov r10, QWORD PTR [rsp+8]
 	mov r11, QWORD PTR [rsp+16]
@@ -449,7 +449,7 @@ vg_ffdh_generate_key_cached:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
-	call {vg_rsa_mont_mul}
+	call QWORD PTR [rsp+144]
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
@@ -481,7 +481,7 @@ vg_ffdh_generate_key_cached:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
-	call {vg_rsa_mont_mul}
+	call QWORD PTR [rsp+144]
 	mov rax, QWORD PTR [rdi+208]
 	sub rax, 1
 	mov QWORD PTR [rdi+208], rax
@@ -490,7 +490,7 @@ vg_ffdh_generate_key_cached:
 	mov edx, 6
 	mov ecx, 4
 	mov r8d, 7
-	call {vg_rsa_mont_mul}
+	call QWORD PTR [rsp+144]
 	mov rdx, QWORD PTR [rsp+48]
 	mov QWORD PTR [rdi+136], rdx
 	mov rdx, QWORD PTR [rdx+16]
@@ -506,7 +506,7 @@ vg_ffdh_generate_key_cached:
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_mont_mul}
+	call QWORD PTR [rsp+144]
 	mov r8, QWORD PTR [rdi+104]
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
@@ -644,7 +644,7 @@ vg_ffdh_generate_key_cached:
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 5
-	call {vg_rsa_mont_mul}
+	call QWORD PTR [rsp+144]
 	mov rax, QWORD PTR [rdi+168]
 	sub rax, 1
 	mov QWORD PTR [rdi+168], rax
@@ -652,7 +652,7 @@ vg_ffdh_generate_key_cached:
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 7
-	call {vg_rsa_mont_mul}
+	call QWORD PTR [rsp+144]
 	mov rax, QWORD PTR [rdi+128]
 	mov rdx, QWORD PTR [rax+152]
 	mov QWORD PTR [rax+176], rdx

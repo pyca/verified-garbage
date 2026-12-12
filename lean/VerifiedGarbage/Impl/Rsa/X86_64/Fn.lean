@@ -9,6 +9,7 @@ public import VerifiedGarbage.Impl.Rsa.X86_64.CheckKey
 public import VerifiedGarbage.Impl.Bignum.X86_64.MontFn
 public import VerifiedGarbage.Impl.Bignum.X86_64.MontFnAdx
 public import VerifiedGarbage.Impl.Bignum.X86_64.R2Adx
+public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
 
 /-! # RSA's key functions on x86-64: the functions as emitted
 
@@ -37,11 +38,30 @@ def publicPrecompute : Prog isa := scrubAll .sse 32 8 (Precompute.code mmBase)
 /-- `Spec.Rsa.publicPrecomputeApi`'s function with ADX as emitted. -/
 def publicPrecomputeAdx : Prog isa := scrubAll .sse 32 8 (Precompute.code mmAdx (R2Adx.choice mmAdx))
 
+/-- Montgomery multiplication as a call, through the slot `[rsp + d]`, of the
+function `name`, whose code is `body`. -/
+def mmSlot (d : Nat) (name : String) (body : Prog isa) (o a b : Nat) : Prog isa :=
+  .seq (.block (MontFn.args o a b)) (.icall (.callm { base := .rsp, disp := (d : Int) }) name body (.block []))
+
+/-- `vg_rsa_private_precompute_shared`: `PrivPre.code`, calling the
+Montgomery multiplication `name` (code `body`) through the slot above its
+four stack arguments. Its code is the same whatever the multiplication is. -/
+def privatePrecomputeShared (name : String) (body : Prog isa) : Prog isa :=
+  PrivPre.code (mmSlot 40 name body)
+
+/-- `Spec.Rsa.privatePrecomputeApi`'s function as emitted over the Montgomery
+multiplication `name` (code `body`): it calls `privatePrecomputeShared` with
+the multiplication's address. Its frame (40 bytes), its call (8) and
+`privatePrecomputeShared` (8) use 56 bytes of stack. -/
+def privatePrecomputeVia (name : String) (body : Prog isa) : Prog isa :=
+  scrubAll .sse 32 56 (ForwardCall.X86_64.forwardS 40 4 [name] "vg_rsa_private_precompute_shared"
+    (privatePrecomputeShared name body))
+
 /-- `Spec.Rsa.privatePrecomputeApi`'s function as emitted. -/
-def privatePrecompute : Prog isa := scrubAll .sse 32 8 (PrivPre.code mmBase)
+def privatePrecompute : Prog isa := privatePrecomputeVia "vg_rsa_mont_mul" MontFn.mulBase
 
 /-- `Spec.Rsa.privatePrecomputeApi`'s function with ADX as emitted. -/
-def privatePrecomputeAdx : Prog isa := scrubAll .sse 32 8 (PrivPre.code mmAdx)
+def privatePrecomputeAdx : Prog isa := privatePrecomputeVia "vg_rsa_mont_mul_adx" MontFn.mulAdx
 
 /-- `Spec.Rsa.crtValuesApi`'s function as emitted. -/
 def crtValues : Prog isa := scrubAll .sse 32 16 Keys.CrtValues.codeCall
