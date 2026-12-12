@@ -477,7 +477,7 @@ vg_p224_mul_base:
 	mov QWORD PTR [rdi+784], rax
 	mov rax, QWORD PTR [rdi+600]
 	mov QWORD PTR [rdi+792], rax
-	call {vg_p224_comb_double}
+	call {vg_p224_win_add}
 	mov rax, QWORD PTR [rdi+608]
 	mov QWORD PTR [rdi+512], rax
 	mov rax, QWORD PTR [rdi+616]
