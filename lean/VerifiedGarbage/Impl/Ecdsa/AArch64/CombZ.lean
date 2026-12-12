@@ -21,7 +21,7 @@ at the first table of bits), the accumulator's `ZZZ` in `D.x`. -/
 def cfgZ (c : Cfg) (nf : Nat) : TCombCfg := { GeneralSum.combCfg c with w := 6, J := 2 * nf, kbytes := 12 * nf }
 
 /-- `c₀ = (2^N - 1 - n) / 2` for the `N = 2 (6 nf + t)` bits the comb reads. -/
-def c0 (c : Cfg) (nf t : Nat) : Nat := (2 ^ (2 * (6 * nf + t)) - 1 - c.C.n) / 2
+def c0 (c : Cfg) (nf t : Nat) : Nat := (2 ^ (2 * (nf * 6 + t)) - 1 - c.C.n) / 2
 
 /-- `[k]G`: `k + c₀` (`n + 1` words) into `T0`'s and `T1`'s slots, its bits to the first table of
 bits, then the comb. -/
