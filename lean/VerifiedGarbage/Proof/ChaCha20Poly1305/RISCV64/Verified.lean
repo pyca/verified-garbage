@@ -1528,7 +1528,9 @@ theorem seal_correct {s₀ : State} (hp : APre true s₀) :
           rwa [show s₀.gpr .t6 = s₀.gpr .a4 from hp.inPlace] at this) (Nat.le_of_lt (fit_d' s₀))
     show Spec.ChaCha20Poly1305.encrypt (K s₀) (N s₀) (A s₀) (D s₀) =
       (bytesAt s'.mem (dp s₀) (L s₀), bytesAt s'.mem (tp s₀) 16)
-    rw [hm, u₇.mem, d₆, t₆, c₅, Spec.ChaCha20Poly1305.encrypt, macData_eq, length_encrypt,
+    rw [hm, u₇.mem, d₆, t₆, c₅]
+    dsimp only [Spec.ChaCha20Poly1305.encrypt]
+    rw [macData_eq, length_encrypt,
       Proof.Poly1305.length_bytesAt, Proof.Poly1305.length_bytesAt]
 
 
