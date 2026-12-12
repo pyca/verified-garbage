@@ -8,10 +8,10 @@ import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 /-!
 # Calls through selectors (AArch64)
 
-A call of a selector (`Impl.Select.AArch64.selCall`) that passes in `r` the
-address of `sel`, one of its functions `pre ++ (sel, b) :: post`, at an
-address apart from those of the functions before it, runs as the call of
-`sel` (`Exec.selCall_iff`): it compares the address with each of `pre`'s,
+A call of a selector (`Impl.Select.AArch64.selCall`) of the functions
+`pre ++ (sel, b) :: post`, from a state where the selector loads `sel`'s
+address (`Loc`), apart from those of the functions before it, runs as the
+call of `sel` (`Exec.selCall_iff`): it loads the address, compares the address with each of `pre`'s,
 leaking a branch not taken for each, takes the branch to `sel`'s tail jump
 (if `post` is not empty), and runs `b` from the state the tail jump leaves.
 That is the state the call of `sel` itself enters it in, from `s.dropSel`:
@@ -22,8 +22,8 @@ contract never constrains) it knows of the call through the selector
 (`WP.selCall`, `RelCT.selCall`): the analogue for selectors of
 `WP.icalls_of_call` and `RelCT.icalls_of_call`.
 
-`r` is not `x16`, `x17` or `x30`, which the call writes before the selector
-reads `r`.
+The selector loads the address from where its callers leave it, which the
+call does not change (`execBlock_load_lane`, `execBlock_load_slot`).
 -/
 
 @[expose] public section
@@ -59,6 +59,14 @@ def State.dropSel (s : State) : State :=
 @[simp] theorem State.dropSel_zf (s : State) : s.dropSel.zf = s.zf := rfl
 @[simp] theorem State.dropSel_vf (s : State) : s.dropSel.vf = s.vf := rfl
 
+/-- A tail jump's veneer leaves what it leaves whatever `x17` held. -/
+theorem tailJmp_write_x17 (s : State) (sz : Size) (v : BitVec sz.bits) :
+    tailJmp (s.write sz .x17 v) = tailJmp s := by
+  simp only [tailJmp, State.write]
+  congr 1
+  funext r
+  by_cases h : r = .x17 <;> simp [h]
+
 /-- The call of a function from `s.dropSel` enters it in the state the call
 of a selector from `s`, then its tail jump, does. -/
 theorem call_dropSel (s : State) : call s.dropSel = (call s).map tailJmp := by
@@ -67,12 +75,12 @@ theorem call_dropSel (s : State) : call s.dropSel = (call s).map tailJmp := by
   funext r
   by_cases h30 : r = .x30 <;> by_cases h16 : r = .x16 <;> by_cases h17 : r = .x17 <;> simp_all
 
-/-- The comparison of `r` with `n`'s address leaves their difference in
-`x16`. -/
-theorem execBlock_cmpTo {r : Reg} (hr : r ≠ .x16) (n : String) (s : State) :
-    execBlock isa (cmpTo r n) s =
-      some ((s.write .x .x16 (s.syms n)).write .x .x16 (s.gpr r - s.syms n), []) := by
-  simp [cmpTo, execBlock, isa, reduceExec, addrs, State.read, State.write, hr]
+/-- The comparison of the address in `x16` with `n`'s leaves their
+difference in `x17`. -/
+theorem execBlock_cmpTo (n : String) (s : State) :
+    execBlock isa (cmpTo n) s =
+      some ((s.write .x .x17 (s.syms n)).write .x .x17 (s.gpr .x16 - s.syms n), []) := by
+  simp [cmpTo, execBlock, isa, reduceExec, addrs, State.read, State.write]
 
 /-- The leaks of a selector's run reaching the function after `k` others, of
 which there are more iff `more`. -/
@@ -111,71 +119,71 @@ theorem Exec.ite_invA {k : Cond} {th el : Prog isa} {s s' : State} {t : List Lea
   | iteT hc h => exact .inl ⟨_, hc, h, rfl⟩
   | iteF hc h => exact .inr ⟨_, hc, h, rfl⟩
 
-/-- **A selector's run**: from a state where `r` holds `sel`'s address,
+/-- **A selector's comparisons**: from a state where `x16` holds `sel`'s address,
 apart from each of `pre`'s, the run of `sel`'s code from the state the tail
 jump leaves, after a branch not taken for each of `pre` and the branch to
 `sel`'s tail jump, if there are functions after it. -/
-theorem Exec.selectCode_iff {r : Reg} (hr : r ≠ .x16) {sel : String} {b : Prog isa}
+theorem Exec.selectChain_iff {sel : String} {b : Prog isa}
     {post : List (String × Prog isa)} :
-    ∀ (pre : List (String × Prog isa)) {s s' : State} {t : List Leak}, s.gpr r = s.syms sel →
+    ∀ (pre : List (String × Prog isa)) {s s' : State} {t : List Leak}, s.gpr .x16 = s.syms sel →
       (∀ p ∈ pre, s.syms p.1 ≠ s.syms sel) →
-      (Exec isa (selectCode r sel (pre ++ (sel, b) :: post)) s t s' ↔
+      (Exec isa (selectChain sel (pre ++ (sel, b) :: post)) s t s' ↔
         ∃ tb, Exec isa b (tailJmp s) tb s' ∧ t = selTrace pre.length (!post.isEmpty) ++ tb)
   | [], s, s', t, hs, _ => by
     cases post with
     | nil =>
-      simp only [List.nil_append, selectCode, Exec.jumpTo_iff, selTrace, List.length_nil,
+      simp only [List.nil_append, selectChain, Exec.jumpTo_iff, selTrace, List.length_nil,
         List.replicate_zero, List.isEmpty_nil, Bool.not_true, Bool.false_eq_true, ↓reduceIte,
         List.append_nil, List.nil_append]
       exact ⟨fun h => ⟨t, h, rfl⟩, fun ⟨_, h, e⟩ => e ▸ h⟩
     | cons c cs =>
-      simp only [List.nil_append, selectCode, selTrace, List.length_nil, List.replicate_zero,
+      simp only [List.nil_append, selectChain, selTrace, List.length_nil, List.replicate_zero,
         List.isEmpty_cons, Bool.not_false, ↓reduceIte, List.nil_append]
       constructor
       · intro h
         obtain ⟨t₁, t₂, m, h₁, h₂, rfl⟩ := Exec.seq_invA h
-        rw [Exec.block_iff, execBlock_cmpTo hr] at h₁
+        rw [Exec.block_iff, execBlock_cmpTo] at h₁
         obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h₁)
         rcases Exec.ite_invA h₂ with ⟨t', -, hj, rfl⟩ | ⟨t', hc, -, -⟩
-        · exact ⟨_, by rwa [Exec.jumpTo_iff, tailJmp_write_x16, tailJmp_write_x16] at hj, rfl⟩
+        · exact ⟨_, by rwa [Exec.jumpTo_iff, tailJmp_write_x17, tailJmp_write_x17] at hj, rfl⟩
         · simp [eval, State.read, State.write, hs] at hc
       · rintro ⟨tb, h, rfl⟩
-        refine Exec.seq (t₁ := []) (Exec.block (execBlock_cmpTo hr _ _)) (Exec.iteT ?_ ?_)
+        refine Exec.seq (t₁ := []) (Exec.block (execBlock_cmpTo _ _)) (Exec.iteT ?_ ?_)
         · simp [eval, State.read, State.write, hs]
-        · rwa [Exec.jumpTo_iff, tailJmp_write_x16, tailJmp_write_x16]
+        · rwa [Exec.jumpTo_iff, tailJmp_write_x17, tailJmp_write_x17]
   | p :: pre, s, s', t, hs, hp => by
     obtain ⟨n, bn⟩ := p
-    have hne : s.gpr r - s.syms n ≠ 0 := by
+    have hne : s.gpr .x16 - s.syms n ≠ 0 := by
       rw [hs]; intro h
       have h' := congrArg (· + s.syms n) h
       simp only [BitVec.sub_add_cancel] at h'
       exact hp _ (List.mem_cons_self ..) (by simpa using h'.symm)
-    generalize hs₁ : (s.write .x .x16 (s.syms n)).write .x .x16 (s.gpr r - s.syms n) = s₁
-    have g₁ : s₁.gpr r = s₁.syms sel := by
-      rw [← hs₁]; simp [State.write, hr, hs]
+    generalize hs₁ : (s.write .x .x17 (s.syms n)).write .x .x17 (s.gpr .x16 - s.syms n) = s₁
+    have g₁ : s₁.gpr .x16 = s₁.syms sel := by
+      rw [← hs₁]; simp [State.write, hs]
     have y₁ : s₁.syms = s.syms := by rw [← hs₁]; rfl
-    have ih := fun t => Exec.selectCode_iff (hr := hr) (b := b) (post := post) pre (s := s₁) (s' := s') (t := t) g₁
+    have ih := fun t => Exec.selectChain_iff (b := b) (post := post) pre (s := s₁) (s' := s') (t := t) g₁
       (fun q (hq : q ∈ pre) => by rw [y₁]; exact hp q (List.mem_cons_of_mem _ hq))
     have hl : ∃ c cs, pre ++ (sel, b) :: post = c :: cs := by
       cases pre <;> exact ⟨_, _, rfl⟩
     obtain ⟨c, cs, hl⟩ := hl
-    simp only [List.cons_append, hl, selectCode]
+    simp only [List.cons_append, hl, selectChain]
     rw [hl] at ih
     constructor
     · intro h
       obtain ⟨t₁, t₂, m, h₁, h₂, rfl⟩ := Exec.seq_invA h
-      rw [Exec.block_iff, execBlock_cmpTo hr, hs₁] at h₁
+      rw [Exec.block_iff, execBlock_cmpTo, hs₁] at h₁
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h₁)
       rcases Exec.ite_invA h₂ with ⟨t', hc, -, -⟩ | ⟨t', -, hj, rfl⟩
       · rw [← hs₁] at hc; simp [eval, State.read, State.write] at hc; exact absurd (by rw [hc]; simp) hne
       · obtain ⟨tb, hb, rfl⟩ := (ih _).mp hj
         refine ⟨tb, ?_, by simp [selTrace, List.replicate_succ]⟩
-        rwa [← hs₁, tailJmp_write_x16, tailJmp_write_x16] at hb
+        rwa [← hs₁, tailJmp_write_x17, tailJmp_write_x17] at hb
     · rintro ⟨tb, h, rfl⟩
-      refine Exec.seq (t₁ := []) (Exec.block (by rw [execBlock_cmpTo hr, hs₁])) ?_
+      refine Exec.seq (t₁ := []) (Exec.block (by rw [execBlock_cmpTo, hs₁])) ?_
       refine Exec.iteF ?_ ((ih _).mpr ⟨tb, ?_, rfl⟩)
       · rw [← hs₁]; simp only [eval, State.read, State.write]; simpa using hne
-      · rwa [← hs₁, tailJmp_write_x16, tailJmp_write_x16]
+      · rwa [← hs₁, tailJmp_write_x17, tailJmp_write_x17]
 
 
 /-- A call's run: its function's from the state the call enters it in, with
@@ -192,29 +200,61 @@ theorem Exec.call_iffA {n : String} {b : Prog isa} {s s' : State} {t : List Leak
   · rintro ⟨s₂, hb, hr⟩
     simpa [isa] using Exec.call (M := isa) (name := n) (call_callEntry s) hb hr
 
+/-- **A selector's run**: the load of the address, then its comparisons. -/
+theorem Exec.selectCode_iff {loc : Loc} {sel : String} {b : Prog isa} {pre post : List (String × Prog isa)}
+    {s s' : State} {t tl : List Leak} (hl : execBlock isa [loc.load] s = some (s.write .x .x16 (s.syms sel), tl))
+    (hp : ∀ p ∈ pre, s.syms p.1 ≠ s.syms sel) :
+    Exec isa (selectCode loc sel (pre ++ (sel, b) :: post)) s t s' ↔
+      ∃ tb, Exec isa b (tailJmp s) tb s' ∧ t = tl ++ (selTrace pre.length (!post.isEmpty) ++ tb) := by
+  have g : (s.write .x .x16 (s.syms sel)).gpr .x16 = (s.write .x .x16 (s.syms sel)).syms sel := by
+    simp [State.write]
+  have hc := fun t => Exec.selectChain_iff (b := b) (post := post) pre (s := s.write .x .x16 (s.syms sel))
+    (s' := s') (t := t) g hp
+  constructor
+  · intro h
+    obtain ⟨t₁, t₂, m, h₁, h₂, rfl⟩ := Exec.seq_invA h
+    rw [Exec.block_iff, hl] at h₁
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h₁)
+    obtain ⟨tb, hb, rfl⟩ := (hc _).mp h₂
+    exact ⟨tb, by rwa [tailJmp_write_x16] at hb, rfl⟩
+  · rintro ⟨tb, hb, rfl⟩
+    exact .seq (.block hl) ((hc _).mpr ⟨tb, by rwa [tailJmp_write_x16], rfl⟩)
+
+/-- The load of the address from the low half of `v`, which holds `n`'s. -/
+theorem execBlock_load_lane {v : VReg} {n : String} {s : State} (h : (s.v v).extractLsb' 0 64 = s.syms n) :
+    execBlock isa [(Loc.lane v).load] s = some (s.write .x .x16 (s.syms n), []) := by
+  simp [Loc.load, execBlock, isa, reduceExec, addrs, Size.bits, h]
+
+/-- The load of the address from the doubleword at `sp + off`, which holds
+`n`'s. -/
+theorem execBlock_load_slot {off : Nat} {n : String} {s : State} (ho : off % 8 = 0 ∧ off < 32768)
+    (h : s.load (s.sp + BitVec.ofNat 64 off) 8 = some (s.syms n)) :
+    execBlock isa [(Loc.slot off).load] s =
+      some (s.write .x .x16 (s.syms n), [.addr (s.sp + BitVec.ofNat 64 off)]) := by
+  simp [Loc.load, execBlock, isa, reduceExec, addrs, ho, h]
+
 /-- The return from a function a tail jump reached checks the link register,
 which the tail jump keeps. -/
 theorem ret_tailJmp (s₁ s₂ : State) : ret (tailJmp s₁) s₂ = ret s₁ s₂ := by
   simp [ret, tailJmp]
 
 /-- **A call through a selector runs as the call of the function whose
-address it passes**, from `s.dropSel`, after the selector's branches. -/
-theorem Exec.selCall_iff {name : String} {r : Reg} (h16 : r ≠ .x16) (h17 : r ≠ .x17) (h30 : r ≠ .x30)
-    {sel : String} {b : Prog isa} {pre post : List (String × Prog isa)} {s s' : State} {t : List Leak}
-    (hs : s.gpr r = s.syms sel) (hp : ∀ p ∈ pre, s.syms p.1 ≠ s.syms sel) :
-    Exec isa (selCall name r sel (pre ++ (sel, b) :: post)) s t s' ↔
-      ∃ tb, Exec isa (.call sel b) s.dropSel tb s' ∧ t = selTrace pre.length (!post.isEmpty) ++ tb := by
+address it is given**, from `s.dropSel`, after the selector's load and
+branches. -/
+theorem Exec.selCall_iff {name : String} {loc : Loc} {sel : String} {b : Prog isa}
+    {pre post : List (String × Prog isa)} {s s' : State} {t tl : List Leak}
+    (hl : execBlock isa [loc.load] s.callEntry = some (s.callEntry.write .x .x16 (s.syms sel), tl))
+    (hp : ∀ p ∈ pre, s.syms p.1 ≠ s.syms sel) :
+    Exec isa (selCall name loc sel (pre ++ (sel, b) :: post)) s t s' ↔
+      ∃ tb, Exec isa (.call sel b) s.dropSel tb s' ∧ t = tl ++ (selTrace pre.length (!post.isEmpty) ++ tb) := by
   obtain ⟨s₁, hc⟩ : ∃ s₁, call s = some s₁ := ⟨_, rfl⟩
   have hd : call s.dropSel = some (tailJmp s₁) := by rw [call_dropSel, hc]; rfl
-  have g₁ : s₁.gpr r = s₁.syms sel := by
-    simp only [call, Option.some.injEq] at hc; subst hc; simp [h16, h17, h30, hs]
-  have y₁ : s₁.syms = s.syms := by simp only [call, Option.some.injEq] at hc; subst hc; rfl
-  have hsel := fun t s₂ => Exec.selectCode_iff (s := s₁) (s' := s₂) (t := t) (b := b) (post := post) h16 pre g₁
-    (fun q hq => by rw [y₁]; exact hp q hq)
-  rw [selCall, Exec.call_iffA]
   have e₁ : s.callEntry = s₁ := Option.some.inj hc
   have e₂ : s.dropSel.callEntry = tailJmp s₁ := Option.some.inj hd
-  rw [e₁]
+  have hsel := fun t s₂ => Exec.selectCode_iff (s := s.callEntry) (s' := s₂) (t := t) (b := b) (post := post)
+    (pre := pre) hl hp
+  rw [selCall, Exec.call_iffA]
+  rw [e₁] at hsel ⊢
   constructor
   · rintro ⟨s₂, hb, hr⟩
     obtain ⟨tb, hb', rfl⟩ := (hsel _ _).mp hb
@@ -226,28 +266,31 @@ theorem Exec.selCall_iff {name : String} {r : Reg} (h16 : r ≠ .x16) (h17 : r �
 
 /-- What the call of `sel` from `s.dropSel` reaches, the call through the
 selector from `s` does. -/
-theorem WP.selCall {name : String} {r : Reg} (h16 : r ≠ .x16) (h17 : r ≠ .x17) (h30 : r ≠ .x30)
-    {sel : String} {b : Prog isa} {pre post : List (String × Prog isa)} {s : State} {Q : State → Prop}
-    (hs : s.gpr r = s.syms sel) (hp : ∀ p ∈ pre, s.syms p.1 ≠ s.syms sel)
-    (h : WP isa (.call sel b) s.dropSel Q) :
-    WP isa (selCall name r sel (pre ++ (sel, b) :: post)) s Q := by
+theorem WP.selCall {name : String} {loc : Loc} {sel : String} {b : Prog isa}
+    {pre post : List (String × Prog isa)} {s : State} {tl : List Leak} {Q : State → Prop}
+    (hl : execBlock isa [loc.load] s.callEntry = some (s.callEntry.write .x .x16 (s.syms sel), tl))
+    (hp : ∀ p ∈ pre, s.syms p.1 ≠ s.syms sel) (h : WP isa (.call sel b) s.dropSel Q) :
+    WP isa (selCall name loc sel (pre ++ (sel, b) :: post)) s Q := by
   obtain ⟨t, s', e, hq⟩ := h
-  exact ⟨_, s', (Exec.selCall_iff h16 h17 h30 hs hp).mpr ⟨t, e, rfl⟩, hq⟩
+  exact ⟨_, s', (Exec.selCall_iff hl hp).mpr ⟨t, e, rfl⟩, hq⟩
 
-/-- Two runs of a call through a selector, from states where `r` holds
-`sel`'s address, apart from each of `pre`'s, leak the same, and end related,
-where two runs of the call of `sel` from the states with the selector's
-unknowns dropped do. -/
-theorem RelCT.selCall {name : String} {r : Reg} (h16 : r ≠ .x16) (h17 : r ≠ .x17) (h30 : r ≠ .x30)
-    {sel : String} {b : Prog isa} {pre post : List (String × Prog isa)} {P P' Q : State → State → Prop}
+/-- Two runs of a call through a selector, from states where it loads
+`sel`'s address, apart from each of `pre`'s, with the same leaks, leak the
+same, and end related, where two runs of the call of `sel` from the states
+with the selector's unknowns dropped do. -/
+theorem RelCT.selCall {name : String} {loc : Loc} {sel : String} {b : Prog isa}
+    {pre post : List (String × Prog isa)} {P P' Q : State → State → Prop}
     (h : RelCT isa P' (.call sel b) Q) (hP : ∀ s₁ s₂, P s₁ s₂ → P' s₁.dropSel s₂.dropSel)
-    (hs : ∀ s₁ s₂, P s₁ s₂ → (s₁.gpr r = s₁.syms sel ∧ ∀ p ∈ pre, s₁.syms p.1 ≠ s₁.syms sel) ∧
-      (s₂.gpr r = s₂.syms sel ∧ ∀ p ∈ pre, s₂.syms p.1 ≠ s₂.syms sel)) :
-    RelCT isa P (selCall name r sel (pre ++ (sel, b) :: post)) Q := by
+    (hs : ∀ s₁ s₂, P s₁ s₂ → ∃ tl,
+      (execBlock isa [loc.load] s₁.callEntry = some (s₁.callEntry.write .x .x16 (s₁.syms sel), tl) ∧
+        ∀ p ∈ pre, s₁.syms p.1 ≠ s₁.syms sel) ∧
+      (execBlock isa [loc.load] s₂.callEntry = some (s₂.callEntry.write .x .x16 (s₂.syms sel), tl) ∧
+        ∀ p ∈ pre, s₂.syms p.1 ≠ s₂.syms sel)) :
+    RelCT isa P (selCall name loc sel (pre ++ (sel, b) :: post)) Q := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
-  obtain ⟨⟨a₁, b₁⟩, a₂, b₂⟩ := hs _ _ hp
-  obtain ⟨u₁, f₁, rfl⟩ := (Exec.selCall_iff h16 h17 h30 a₁ b₁).mp e₁
-  obtain ⟨u₂, f₂, rfl⟩ := (Exec.selCall_iff h16 h17 h30 a₂ b₂).mp e₂
+  obtain ⟨tl, ⟨a₁, b₁⟩, a₂, b₂⟩ := hs _ _ hp
+  obtain ⟨u₁, f₁, rfl⟩ := (Exec.selCall_iff a₁ b₁).mp e₁
+  obtain ⟨u₂, f₂, rfl⟩ := (Exec.selCall_iff a₂ b₂).mp e₂
   obtain ⟨rfl, hq⟩ := h _ _ _ _ _ _ (hP _ _ hp) f₁ f₂
   exact ⟨rfl, hq⟩
 
