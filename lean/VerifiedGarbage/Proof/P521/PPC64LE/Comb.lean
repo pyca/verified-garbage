@@ -97,8 +97,8 @@ theorem comb_words_length : p521CombWords.length = 25344 := by
   unfold p521CombWords
   rw [tcombWords_length (H := 32) (J := 44) (by rfl) (by decide)]
 
-theorem comb_writes_cover : ∀ w ∈ hPrepWf p521 ++ [(p521.hbW, 64 * (p521.n + 1))] ++ (p521.gAt, 16) :: ladWx p521Comb.L ++
-    slW p521 [RY] ++ slW p521 [DX, ACC, TX, TY, TZ, RX, RY, RZ],
+theorem comb_writes_cover : ∀ w ∈ slW p521 [PT] ++ (p521.gAt, 16) :: (hPrepWf p521 ++ [(p521.hbW, 64 * (p521.n + 1))] ++
+    ladWx p521Comb.L ++ slW p521 [RY]),
     ∃ v ∈ ladWp (ladderAt p521 GX GY) ++ genX p521, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 
 set_option exponentiation.threshold 1024 in
@@ -117,7 +117,14 @@ theorem comb_safe : ∀ k < 2 ^ (8 * p521.C.len), (∀ f ∈ ([] : List (Nat × 
   rw [e] at h
   exact h
 
-theorem comb_src_apart : ∀ src < 45, PT < src → ∀ w ∈ ladWx p521Comb.L, ∀ i ∈ [src, ONEP],
+set_option exponentiation.threshold 1024 in
+/-- `comb_safe` for `k mod n`. -/
+theorem comb_safeR : ∀ k < p521.C.n,
+    HSafeZ p521.C (k + p521.hC0 (p521Comb.w * 2 * p521Comb.J)) p521Comb.w 2 p521Comb.J True := fun k hk => by
+  have h := comb_safe k (Nat.lt_of_lt_of_le hk (by decide)) (by simp)
+  rwa [Nat.mod_eq_of_lt hk] at h
+
+theorem comb_apart : ∀ w ∈ ladWx p521Comb.L, ∀ i ∈ [PT, ONEP],
     p521.sl i + 8 * p521.n ≤ w.1 ∨ w.1 + w.2 ≤ p521.sl i := by decide
 
 set_option exponentiation.threshold 1024 in
@@ -129,18 +136,18 @@ theorem comb_gen_ok (hC : Law Spec.P521.curve) {s : State} {base : Addr}
     (hd : Region.Disjoint ⟨T, 8 * p521CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : PT < src) (hsrc2 : src < 45) (hk : sv p521 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.P521.curve.len)) :
-    WP isa (p521.hGenZG p521Comb 2 src p521CombRed []) s (GeneratorPost p521 base k (G Spec.P521.curve) s) := by
+    WP isa (p521.hGenZGFrom p521Comb 2 src p521CombRed) s (GeneratorPost p521 base k (G Spec.P521.curve) s) := by
   have eC : p521.C = Spec.P521.curve := rfl
   have ht' : TableMem s T (tableWords p521Comb p521.C hcomb6) := by
     rw [eC, comb_words_eq]; exact ht
   have hd' : Region.Disjoint ⟨T, 8 * (tableWords p521Comb p521.C hcomb6).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
   obtain hT := Proof.P521.hcomb6Ok hC
-  exact hGenZG_ok p521_ok (comb_config hC) hC (by unfold AM3; decide)
+  exact hGenZGFrom_ok p521_ok (comb_config hC) hC (by unfold AM3; decide)
     (HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide) VG.Proof.P521.n_prime (by decide) (by decide)) rfl rfl rfl rfl rfl comb_writes_cover
-    (by decide) hsrc1 hsrc2 (comb_src_apart src hsrc2 hsrc1) (by decide) (by decide) (by decide) (by simp) comb_safe hw ht' sym hd'
+    (by decide) hsrc1 hsrc2 comb_apart (by decide) (by decide) (by decide) comb_safeR hw ht' sym hd'
     F'.zero (by unfold sv Cfg.mont; rw [F'.onep, Nat.one_mul]; rfl) F'.mn (ms := p521CombRed) (by decide) hk
-    (Nat.lt_of_lt_of_le hkl (by decide)) hkl
+    (Nat.lt_of_lt_of_le hkl (by decide))
 
 set_option exponentiation.threshold 1024 in
 /-- The comb as the generator of the stages after the setup and the

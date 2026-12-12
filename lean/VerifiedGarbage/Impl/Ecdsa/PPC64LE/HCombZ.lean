@@ -70,6 +70,17 @@ def hGenZG (K : TCombCfg) (s src : Nat) (ms : List Nat) (fix : List (Nat × Nat 
   .seq (.block (c.hRedZ src ms)) <| .seq (c.hPrepW (K.w * s * K.J) PT) <|
   .seq (c.gCall (.seq (K.combZ c.hbW s) (fprog K.F K.outOpsZ))) (.block (c.hTailZ src fix))
 
+/-- `R = [k]G` by `combZ` of `s` rounds, all in `vg_<curve>_mul_g` (`gCall`), from `k` in `PT`,
+for a curve with no fix-ups: `k mod n` into `PT` (`hRedZ`), `B` and its bits (`hPrepW`), the comb and
+its output, then `Y = R mod p` where `Z = 0` (`hTailZ`). -/
+def hGenZGP (K : TCombCfg) (s : Nat) (ms : List Nat) : Prog isa :=
+  c.gCall (.seq (.block (c.hRedZ PT ms)) <| .seq (c.hPrepW (K.w * s * K.J) PT) <|
+    .seq (K.combZ c.hbW s) <| .seq (fprog K.F K.outOpsZ) (.block (c.hTailZ PT [])))
+
+/-- `hGenZGP` from `k` at `src`: `k` to `PT`, then the call. -/
+def hGenZGFrom (K : TCombCfg) (s src : Nat) (ms : List Nat) : Prog isa :=
+  .seq (.block (copy c.n (c.sl PT) (c.sl src))) (c.hGenZGP K s ms)
+
 end Cfg
 
 end VG.Impl.Ecdsa.PPC64LE
