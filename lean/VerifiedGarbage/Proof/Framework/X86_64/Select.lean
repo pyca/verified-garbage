@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.Call
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubChecks
 public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.TCB.X86_64.Target
+public import VerifiedGarbage.TCB.Registration
 
 /-!
 # Calls through a selector (x86-64)
@@ -638,6 +639,99 @@ theorem depth_prefixed (n : String) (fs : List (String × Prog isa)) (k : Nat) (
 
 theorem x86_64Depth_prefixed (n : String) (fs : List (String × Prog isa)) (k : Nat) (c : Prog isa) :
     (prefixed n fs k c).x86_64Depth = c.x86_64Depth := Nat.zero_max _
+
+/-! ## Selectors without the code they never jump to
+
+A jump the model does not take faults, so the code after it never runs: the
+selector with that code left out (`codeAtP`) has the same runs
+(`execEq_codeAt`, `ExecEq`), and so does code calling it. Proofs of code
+that calls selectors are about that code (`Slotted`), whose instructions are
+those of the candidates it may reach: what a run of it is is what a run of
+the code emitted is. -/
+
+/-- `c` and `c'` have the same runs. -/
+def ExecEq (c c' : Prog isa) : Prop := ∀ s t s', Exec isa c s t s' ↔ Exec isa c' s t s'
+
+namespace ExecEq
+
+theorem refl (c : Prog isa) : ExecEq c c := fun _ _ _ => Iff.rfl
+
+theorem symm {c c' : Prog isa} (h : ExecEq c c') : ExecEq c' c := fun s t s' => (h s t s').symm
+
+theorem seq {a a' b b' : Prog isa} (ha : ExecEq a a') (hb : ExecEq b b') : ExecEq (.seq a b) (.seq a' b') :=
+  fun _ _ _ => ⟨fun e => by cases e with | seq e₁ e₂ => exact .seq ((ha _ _ _).mp e₁) ((hb _ _ _).mp e₂),
+    fun e => by cases e with | seq e₁ e₂ => exact .seq ((ha _ _ _).mpr e₁) ((hb _ _ _).mpr e₂)⟩
+
+theorem ite {t t' e e' : Prog isa} (k : Cond) (ht : ExecEq t t') (he : ExecEq e e') :
+    ExecEq (.ite k t e) (.ite k t' e') :=
+  fun _ _ _ => ⟨fun x => by
+      cases x with
+      | iteT h x => exact .iteT h ((ht _ _ _).mp x)
+      | iteF h x => exact .iteF h ((he _ _ _).mp x),
+    fun x => by
+      cases x with
+      | iteT h x => exact .iteT h ((ht _ _ _).mpr x)
+      | iteF h x => exact .iteF h ((he _ _ _).mpr x)⟩
+
+theorem call {b b' : Prog isa} (n n' : String) (hb : ExecEq b b') : ExecEq (.call n b) (.call n' b') :=
+  fun _ _ _ => ⟨fun e => by cases e with | call h₁ h₂ h₃ => exact .call h₁ ((hb _ _ _).mp h₂) h₃,
+    fun e => by cases e with | call h₁ h₂ h₃ => exact .call h₁ ((hb _ _ _).mpr h₂) h₃⟩
+
+theorem frame {b b' : Prog isa} (i j : Instr) (hb : ExecEq b b') : ExecEq (.frame i b j) (.frame i b' j) :=
+  fun _ _ _ => ⟨fun e => by cases e with | frame h₁ h₂ h₃ => exact .frame h₁ ((hb _ _ _).mp h₂) h₃,
+    fun e => by cases e with | frame h₁ h₂ h₃ => exact .frame h₁ ((hb _ _ _).mpr h₂) h₃⟩
+
+theorem loop_of {b b' : Prog isa} {k : Cond} (hb : ∀ s t s', Exec isa b s t s' → Exec isa b' s t s')
+    {s s' : State} {t : List Leak} (e : Exec isa (.loop b k) s t s') : Exec isa (.loop b' k) s t s' := by
+  generalize hl : (Code.loop b k : Prog isa) = L at e
+  induction e with
+  | block | seq | iteT | iteF | call | frame | icall | icallNext => cases hl
+  | loopExit h₁ h₂ => cases hl; exact .loopExit (hb _ _ _ h₁) h₂
+  | loopNext h₁ h₂ _ _ ih => cases hl; exact .loopNext (hb _ _ _ h₁) h₂ (ih rfl)
+
+theorem loop {b b' : Prog isa} (k : Cond) (hb : ExecEq b b') : ExecEq (.loop b k) (.loop b' k) :=
+  fun _ _ _ => ⟨loop_of fun _ _ _ => (hb _ _ _).mp, loop_of fun _ _ _ => (hb _ _ _).mpr⟩
+
+/-- Code that has the same runs is verified as it is, and returns without
+residue as it does. -/
+theorem verifiedScrubbed {c c' : Prog isa} (h : ExecEq c c') {k : Contract isa} {rb : Nat}
+    (hv : VerifiedScrubbed target c k rb) : VerifiedScrubbed target c' k rb := by
+  obtain ⟨⟨hc, hct, hsat⟩, hr, ha⟩ := hv
+  refine ⟨⟨fun s hp => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' p₁ p₂ hp e₁ e₂ => ?_, hsat⟩, ?_, ?_⟩
+  · obtain ⟨t, s', e, h₁, h₂⟩ := hc s hp
+    exact ⟨t, s', (h _ _ _).mp e, h₁, h₂⟩
+  · exact hct _ _ _ _ _ _ p₁ p₂ hp ((h _ _ _).mpr e₁) ((h _ _ _).mpr e₂)
+  · exact fun s₁ s₂ t₁ t₂ s₁' s₂' p₁ p₂ hp ho hu e₁ e₂ =>
+      hr s₁ s₂ t₁ t₂ s₁' s₂' p₁ p₂ hp ho hu ((h _ _ _).mpr e₁) ((h _ _ _).mpr e₂)
+  · exact fun ty f hf hk s t s' hp e => ha ty f hf hk s t s' hp ((h _ _ _).mpr e)
+
+end ExecEq
+
+/-- `codeAt`, with the code after each tail jump the model does not take left out. -/
+def codeAtP (reach : Nat → Bool) (j : Nat) : List (String × Prog isa) → Prog isa
+  | [] => .block []
+  | [(f, c)] => Code.tail (.jmpSym f (reach j)) (bif reach j then c else .block [])
+  | (f, c) :: fs =>
+    .seq (.block (cmpAddr f)) (.ite .e (Code.tail (.jmpSym f (reach j)) (bif reach j then c else .block []))
+      (codeAtP reach (j + 1) fs))
+
+theorem execEq_tail (f : String) (b : Bool) (c : Prog isa) :
+    ExecEq (Code.tail (Instr.jmpSym f b : Instr) c) (Code.tail (Instr.jmpSym f b : Instr) (bif b then c else .block [])) := by
+  cases b
+  · intro s t s'
+    refine ⟨fun e => ?_, fun e => ?_⟩ <;>
+    · cases e with
+      | seq e₁ _ =>
+        rw [Exec.block_iff] at e₁
+        simp [execBlock, isa, exec] at e₁
+  · exact ExecEq.refl _
+
+theorem execEq_codeAt (reach : Nat → Bool) : ∀ (j : Nat) (fs : List (String × Prog isa)),
+    ExecEq (codeAt reach j fs) (codeAtP reach j fs)
+  | _, [] => ExecEq.refl _
+  | j, [(f, c)] => execEq_tail f (reach j) c
+  | j, (f, c) :: g :: gs =>
+    ExecEq.seq (ExecEq.refl _) (ExecEq.ite .e (execEq_tail f (reach j) c) (execEq_codeAt reach (j + 1) (g :: gs)))
 
 /-! ## Verified code, with a selector before it -/
 
