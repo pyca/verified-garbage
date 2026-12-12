@@ -14,10 +14,8 @@ vg_keccak_absorb_blocks:
 	dup v22.2d, x25
 	dup v23.2d, x26
 	dup v24.2d, x27
-	dup v25.2d, x28
-	dup v26.2d, x30
+	dup v25.2d, x30
 	dup v29.2d, x0
-	dup v30.2d, x4
 	dup v0.2d, x1
 	dup v1.2d, x2
 	dup v2.2d, x3
@@ -133,7 +131,6 @@ vg_keccak_absorb_blocks:
 	umov x17, v0.d[0]
 	add x16, x16, x17
 	dup v1.2d, x16
-	umov x28, v30.d[0]
 	bl {vg_keccak_f1600_lanes}
 	umov x16, v2.d[0]
 	umov x17, v0.d[0]
@@ -199,8 +196,7 @@ vg_keccak_absorb_blocks:
 	umov x25, v22.d[0]
 	umov x26, v23.d[0]
 	umov x27, v24.d[0]
-	umov x28, v25.d[0]
-	umov x30, v26.d[0]
+	umov x30, v25.d[0]
 	umov x0, v2.d[0]
 	ret
 	.p2align 6
