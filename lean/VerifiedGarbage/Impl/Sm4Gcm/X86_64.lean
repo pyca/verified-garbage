@@ -13,9 +13,8 @@ the verified `vg_sm4_expand_key`, `vg_sm4_ctr32` and `vg_ghash`, as AES-GCM's
 they share everything that does not encrypt: SM4-GCM's key context has
 AES-GCM's layout, the hash subkey at `ctx + 240`, so the pieces that only
 hash (`absorb`, `flush`, `lens`, `j0`, …), compare tags (`recv`, `cmp`) or
-copy them (`tagOut`) are AES-GCM's, and so are `vg_sm4_gcm_stream_init` and
-`vg_sm4_gcm_stream_aad`, which only hash. They take AES-GCM's callees
-(`Callees`), of which they call only `vg_ghash` (`gh`).
+copy them (`tagOut`) are AES-GCM's. SM4-GCM starts a message and absorbs
+additional data with AES-GCM's functions, which only hash.
 
 What differs:
 

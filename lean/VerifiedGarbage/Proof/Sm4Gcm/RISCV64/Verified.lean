@@ -545,8 +545,8 @@ a state satisfying each precondition, and the shared contracts of
 (`Proof/Sm4Gcm/Scratch.lean`), with the 3248 bytes of stack that
 `vg_sm4_ctr32`'s frame takes (the deepest of the callees'). Then each
 function in a frame that allocates its working space, as AES-GCM's
-(`Proof/AesGcm/RISCV64/Verified.lean`); `vg_sm4_gcm_stream_init` and
-`vg_sm4_gcm_stream_aad` are AES-GCM's.
+(`Proof/AesGcm/RISCV64/Verified.lean`). SM4-GCM starts a message and absorbs
+additional data with AES-GCM's functions.
 -/
 
 @[expose] public section

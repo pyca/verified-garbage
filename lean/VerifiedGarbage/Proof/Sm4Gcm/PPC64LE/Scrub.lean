@@ -16,8 +16,7 @@ import VerifiedGarbage.Proof.Gcm.PPC64LE.Vpmsum.Lit
 # SM4-GCM on PPC64LE, without secret residue
 
 Each function keeps its working space in two frames, one inside the other
-(the GHASH space `W` and SM4's `X`; `vg_sm4_gcm_stream_init` and
-`vg_sm4_gcm_stream_aad`, AES-GCM's functions, only `W`), which it does not
+(the GHASH space `W` and SM4's `X`), which it does not
 zero: the tail after it wipes the whole stack its frames use, its contract's
 `stack`, and clears the volatile registers it may write
 (`PPC64LE.Scrub.verifiedScrubbedAll`). Their postconditions read the memory on return
@@ -48,14 +47,6 @@ theorem sealOut (stack : Nat) :
 theorem openOut (stack : Nat) :
     PostOut (Spec.Sm4.Gcm.openContract PPC64LE.abi stack) (Spec.Sm4.Gcm.openSig.retBits 64) :=
   postOut_of_local (leak := some _) ScrubAbi.plain (Proof.Sm4Gcm.openPostOut_local _)
-
-theorem streamInitOut (stack : Nat) :
-    PostOut (Spec.Gcm.streamInitContract PPC64LE.abi stack) (Spec.Gcm.streamInitSig.retBits 64) :=
-  postOut_of_local (leak := none) ScrubAbi.plain (Proof.AesGcm.streamInitPostOut_local _)
-
-theorem streamAadOut (stack : Nat) :
-    PostOut (Spec.Gcm.streamAadContract PPC64LE.abi stack) (Spec.Gcm.streamAadSig.retBits 64) :=
-  postOut_of_local (leak := none) ScrubAbi.plain (Proof.AesGcm.streamAadPostOut_local _)
 
 theorem streamEncryptOut (stack : Nat) :
     PostOut (Spec.Sm4.Gcm.streamCryptSig.contract PPC64LE.abi
@@ -131,26 +122,8 @@ theorem open_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     3792 allBut (openOut _) (by dsimp only; lit_decide)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
-/-- `vg_sm4_gcm_stream_init` as emitted (`Impl.Sm4Gcm.PPC64LE.Fn.streamInit`)
-meets its contract in constant time and returns without secret residue. -/
-theorem streamInit_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
-    VerifiedScrubbed PPC64LE.target Impl.Sm4Gcm.PPC64LE.Fn.streamInit
-      (Spec.Gcm.streamInitContract PPC64LE.abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.streamInitApi) {
-      code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r7 Impl.AesGcm.PPC64LE.streamInit
-      verified := Proof.AesGcm.PPC64LE.streamInit_framed }
-    320 allBut (streamInitOut _) (by dsimp only; lit_decide)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
-/-- `vg_sm4_gcm_stream_aad` as emitted (`Impl.Sm4Gcm.PPC64LE.Fn.streamAad`) meets
-its contract in constant time and returns without secret residue. -/
-theorem streamAad_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
-    VerifiedScrubbed PPC64LE.target Impl.Sm4Gcm.PPC64LE.Fn.streamAad
-      (Spec.Gcm.streamAadContract PPC64LE.abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.streamAadApi) {
-      code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r8 Impl.AesGcm.PPC64LE.streamAad
-      verified := Proof.AesGcm.PPC64LE.streamAad_framed }
-    320 allBut (streamAadOut _) (by dsimp only; lit_decide)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
 /-- `vg_sm4_gcm_stream_encrypt` as emitted

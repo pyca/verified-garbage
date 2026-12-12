@@ -52,10 +52,6 @@ of `vg_sm4_ctr32` for `init`, and `v` of `vg_ghash` and `ci` for the others
   (`Proof.AesGcm.X86.Scrub.stub`, whose code is `.block []`), filled first,
   by `vg_ghash`'s own facts (`GhashImpl.scrub`, its stack, 0) and `Fill`,
   which `fill_calls` proves the same way.
-
-`vg_sm4_gcm_stream_init` and `vg_sm4_gcm_stream_aad`, AES-GCM's code with
-AES-GCM's contracts, are AES-GCM's theorems
-(`Proof.AesGcm.X86.Scrub.streamInit_scrubbed`, `streamAad_scrubbed`).
 -/
 
 @[expose] public section

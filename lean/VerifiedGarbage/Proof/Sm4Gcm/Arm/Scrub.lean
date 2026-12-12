@@ -50,10 +50,6 @@ theorem seal_ok : CodeOk (withStackScratch 800 4 Impl.Sm4Gcm.Arm.«seal») 2320 
 
 theorem open_ok : CodeOk (withStackScratch 800 5 Impl.Sm4Gcm.Arm.«open») 2320 := by lit_decide
 
-theorem streamInit_ok : CodeOk (withStackScratch 784 0 Impl.Sm4Gcm.Arm.streamInit) 2304 := by lit_decide
-
-theorem streamAad_ok : CodeOk (withStackScratch 784 2 Impl.Sm4Gcm.Arm.streamAad) 2304 := by lit_decide
-
 theorem streamEncrypt_ok : CodeOk (withStackScratch 800 4 Impl.Sm4Gcm.Arm.streamEncrypt) 2320 := by
   lit_decide
 
@@ -95,22 +91,6 @@ theorem «open» : VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.«open» (Spec.Sm4
     (postOut_of_local (leak := some (Spec.Sm4.Gcm.openLeak abi.ptrBits)) ScrubAbi.plain
       (Proof.Sm4Gcm.openPostOut_local _))
     (scrubSideF_of Scrub.open_ok (by decide) _)
-
-/-- `vg_sm4_gcm_stream_init`. -/
-theorem streamInit :
-    VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.streamInit (Spec.Gcm.streamInitContract abi 2304) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.streamInitApi)
-    { code := withStackScratch 784 0 Impl.Sm4Gcm.Arm.streamInit, verified := streamInit_framed }
-    (postOut_of_local (leak := none) ScrubAbi.plain (Proof.AesGcm.streamInitPostOut_local _))
-    (scrubSideF_of Scrub.streamInit_ok (by decide) _)
-
-/-- `vg_sm4_gcm_stream_aad`. -/
-theorem streamAad :
-    VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.streamAad (Spec.Gcm.streamAadContract abi 2304) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.streamAadApi)
-    { code := withStackScratch 784 2 Impl.Sm4Gcm.Arm.streamAad, verified := streamAad_framed }
-    (postOut_of_local (leak := none) ScrubAbi.plain (Proof.AesGcm.streamAadPostOut_local _))
-    (scrubSideF_of Scrub.streamAad_ok (by decide) _)
 
 /-- `vg_sm4_gcm_stream_encrypt`. -/
 theorem streamEncrypt :

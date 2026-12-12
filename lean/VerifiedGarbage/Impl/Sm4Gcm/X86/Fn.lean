@@ -16,8 +16,7 @@ registers a callee may change cleared but the `rb` bits of the result, so
 that it returns without secret residue. `init` takes the implementations of
 the key schedule and of `vg_sm4_ctr32` it calls, and the others those of
 `vg_ghash` (`Callees`) and of `vg_sm4_ctr32`, so that each is emitted with
-each variant. `vg_sm4_gcm_stream_init` and `vg_sm4_gcm_stream_aad` are
-AES-GCM's as emitted (`Impl.AesGcm.X86.Fn`).
+each variant.
 -/
 
 @[expose] public section

@@ -10,8 +10,8 @@ public import VerifiedGarbage.Impl.Sm4.PPC64LE.ExpandKey
 The SM4-GCM functions of `Spec/Sm4/Gcm/Contract.lean`: AES-GCM's code
 (`Impl/AesGcm/PPC64LE.lean`, whose description of the working space, the
 registers and the pieces applies here too), with SM4's key context and
-functions. `vg_sm4_gcm_stream_init` and `vg_sm4_gcm_stream_aad`, which read
-only the hash subkey, are AES-GCM's functions themselves.
+functions. SM4-GCM starts a message and absorbs additional data with
+AES-GCM's functions, which read only the hash subkey.
 
 * The key context is SM4's 128-byte schedule, then, at AES-GCM's offset, the
   hash subkey: `H` is at `ctx + 240`, where AES-GCM's GHASH pieces read it.
@@ -25,8 +25,8 @@ only the hash subkey, are AES-GCM's functions themselves.
   own: a frame is less than a page, too small for both), kept in `r28`. They
   preserve the nonvolatile registers and need no stack, so the functions use
   none but the frames holding `W` and `X`.
-* There is no number of rounds: the arguments of every function but
-  `stream_init` and `stream_aad` are one register earlier than AES-GCM's.
+* There is no number of rounds: the arguments of every function are one
+  register earlier than AES-GCM's.
 -/
 
 @[expose] public section

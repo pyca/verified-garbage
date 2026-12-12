@@ -28,12 +28,6 @@ public def artifacts : List (Artifact PPC64LE.target) := [
   Spec.Sm4.Gcm.openApi.artifact PPC64LE.target {
     code := Impl.Sm4Gcm.PPC64LE.Fn.open
     verified := Proof.Sm4Gcm.PPC64LE.Scrub.open_scrubbed },
-  Spec.Sm4.Gcm.streamInitApi.artifact PPC64LE.target {
-    code := Impl.Sm4Gcm.PPC64LE.Fn.streamInit
-    verified := Proof.Sm4Gcm.PPC64LE.Scrub.streamInit_scrubbed },
-  Spec.Sm4.Gcm.streamAadApi.artifact PPC64LE.target {
-    code := Impl.Sm4Gcm.PPC64LE.Fn.streamAad
-    verified := Proof.Sm4Gcm.PPC64LE.Scrub.streamAad_scrubbed },
   Spec.Sm4.Gcm.streamEncryptApi.artifact PPC64LE.target {
     code := Impl.Sm4Gcm.PPC64LE.Fn.streamEncrypt
     verified := Proof.Sm4Gcm.PPC64LE.Scrub.streamEncrypt_scrubbed },

@@ -48,30 +48,6 @@ def artifacts (n : GhashName) : List (Artifact X86_64.target) :=
     code := Impl.Sm4Gcm.X86_64.Fn.«open» (sm4Level v) v.callees
     verified := Proof.Sm4Gcm.X86_64.open_scrubbed v
     spSafe := Proof.Sm4Gcm.X86_64.open_spSafeFn v },
-  Spec.Sm4.Gcm.streamInitApi.artifact X86_64.target
-    (match (ghOf n).gh.free with
-    | some f =>
-      { suffix := n.impl.suffix
-        code := Impl.AesGcm.X86_64.Fn.streamInit ((ghOf n).lv .sse) 240 (ghOf n).callees
-        verified := Proof.AesGcm.X86_64.Scrub.sm4StreamInitF_scrubbed n f
-        spSafe := Proof.AesGcm.X86_64.Scrub.sm4StreamInitF_spSafeFn n }
-    | none =>
-      { suffix := n.impl.suffix
-        code := Impl.AesGcm.X86_64.Fn.streamInit ((ghOf n).lv .sse) 784 (ghOf n).callees
-        verified := Proof.AesGcm.X86_64.Scrub.sm4StreamInit_scrubbed n
-        spSafe := Proof.AesGcm.X86_64.Scrub.sm4StreamInit_spSafeFn n }),
-  Spec.Sm4.Gcm.streamAadApi.artifact X86_64.target
-    (match (ghOf n).gh.free with
-    | some f =>
-      { suffix := n.impl.suffix
-        code := Impl.AesGcm.X86_64.Fn.streamAad ((ghOf n).lv .sse) 192 (ghOf n).callees
-        verified := Proof.AesGcm.X86_64.Scrub.sm4StreamAadF_scrubbed n f
-        spSafe := Proof.AesGcm.X86_64.Scrub.sm4StreamAadF_spSafeFn n }
-    | none =>
-      { suffix := n.impl.suffix
-        code := Impl.AesGcm.X86_64.Fn.streamAad ((ghOf n).lv .sse) 784 (ghOf n).callees
-        verified := Proof.AesGcm.X86_64.Scrub.sm4StreamAad_scrubbed n
-        spSafe := Proof.AesGcm.X86_64.Scrub.sm4StreamAad_spSafeFn n }),
   Spec.Sm4.Gcm.streamEncryptApi.artifact X86_64.target {
     suffix := v.gh.suffix
     code := Impl.Sm4Gcm.X86_64.Fn.streamEncrypt (sm4Level v) v.callees

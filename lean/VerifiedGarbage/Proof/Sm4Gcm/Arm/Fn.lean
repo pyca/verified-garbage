@@ -432,47 +432,6 @@ def initArm : Contract isa where
   post s s' := KeyRepr s'.mem (State.addr (s.gpr .r1)) (bytesAt s.mem (State.addr (s.gpr .r0)) 16)
   pub s₁ s₂ := s₁.sp = s₂.sp ∧ s₁.gpr .r0 = s₂.gpr .r0 ∧ s₁.gpr .r1 = s₂.gpr .r1 ∧ s₁.gpr .r2 = s₂.gpr .r2
 
-/-- `vg_sm4_gcm_stream_init(ctx = r0, nonce = r1, nonce_len = r2, state = r3, scratch = [sp])`. -/
-def streamInitArm : Contract isa where
-  pre s :=
-    let ctx : Region := ⟨State.addr (s.gpr .r0), 256⟩
-    let nonce : Region := ⟨State.addr (s.gpr .r1), (s.gpr .r2).toNat⟩
-    let st : Region := ⟨State.addr (s.gpr .r3), 80⟩
-    let scr : Region := ⟨State.addr (arg s 0), 768⟩
-    s.rd = [ctx, nonce, args s 1] ∧ s.wr = [st, scr] ∧
-      ctx.Disjoint st ∧ ctx.Disjoint scr ∧ nonce.Disjoint st ∧ nonce.Disjoint scr ∧ st.Disjoint scr ∧
-      st.Disjoint (args s 1) ∧ scr.Disjoint (args s 1) ∧
-      (bel s).Disjoint ctx ∧ (bel s).Disjoint nonce ∧ (bel s).Disjoint st ∧ (bel s).Disjoint scr ∧
-      (s.gpr .r0).toNat + 256 ≤ 2 ^ 32 ∧ (s.gpr .r1).toNat + (s.gpr .r2).toNat ≤ 2 ^ 32 ∧
-      (s.gpr .r3).toNat + 80 ≤ 2 ^ 32 ∧ (arg s 0).toNat + 768 ≤ 2 ^ 32 ∧ 1520 ≤ s.sp.toNat ∧
-      s.sp.toNat + 4 ≤ 2 ^ 32
-  post s s' := ∀ ciph, StreamRepr s'.mem (State.addr (s.gpr .r3)) ciph (ctxH s.mem (State.addr (s.gpr .r0)))
-    (bytesAt s.mem (State.addr (s.gpr .r1)) (s.gpr .r2).toNat) [] []
-  pub s₁ s₂ := s₁.sp = s₂.sp ∧ s₁.gpr .r0 = s₂.gpr .r0 ∧ s₁.gpr .r1 = s₂.gpr .r1 ∧ s₁.gpr .r2 = s₂.gpr .r2 ∧
-    s₁.gpr .r3 = s₂.gpr .r3 ∧ arg s₁ 0 = arg s₂ 0
-
-/-- `vg_sm4_gcm_stream_aad(ctx = r0, state = r1, aad_len = r3:r2, data = [sp], len = [sp + 4],
-scratch = [sp + 8])`. -/
-def streamAadArm : Contract isa where
-  pre s :=
-    let ctx : Region := ⟨State.addr (s.gpr .r0), 256⟩
-    let st : Region := ⟨State.addr (s.gpr .r1), 80⟩
-    let data : Region := ⟨State.addr (arg s 0), (arg s 1).toNat⟩
-    let scr : Region := ⟨State.addr (arg s 2), 768⟩
-    s.rd = [ctx, data, args s 3] ∧ s.wr = [st, scr] ∧
-      ctx.Disjoint st ∧ ctx.Disjoint scr ∧ data.Disjoint st ∧ data.Disjoint scr ∧ st.Disjoint scr ∧
-      st.Disjoint (args s 3) ∧ scr.Disjoint (args s 3) ∧
-      (bel s).Disjoint ctx ∧ (bel s).Disjoint data ∧ (bel s).Disjoint st ∧ (bel s).Disjoint scr ∧
-      (s.gpr .r0).toNat + 256 ≤ 2 ^ 32 ∧ (s.gpr .r1).toNat + 80 ≤ 2 ^ 32 ∧
-      (arg s 0).toNat + (arg s 1).toNat ≤ 2 ^ 32 ∧ (arg s 2).toNat + 768 ≤ 2 ^ 32 ∧ 1520 ≤ s.sp.toNat ∧
-      s.sp.toNat + 12 ≤ 2 ^ 32
-  post s s' := ∀ ciph iv a, StreamRepr s.mem (State.addr (s.gpr .r1)) ciph (ctxH s.mem (State.addr (s.gpr .r0))) iv a [] →
-    (s.gpr .r3 ++ s.gpr .r2) = BitVec.ofNat 64 a.length →
-    StreamRepr s'.mem (State.addr (s.gpr .r1)) ciph (ctxH s.mem (State.addr (s.gpr .r0))) iv
-      (a ++ bytesAt s.mem (State.addr (arg s 0)) (arg s 1).toNat) []
-  pub s₁ s₂ := s₁.sp = s₂.sp ∧ s₁.gpr .r0 = s₂.gpr .r0 ∧ s₁.gpr .r1 = s₂.gpr .r1 ∧ s₁.gpr .r2 = s₂.gpr .r2 ∧
-    s₁.gpr .r3 = s₂.gpr .r3 ∧ arg s₁ 0 = arg s₂ 0 ∧ arg s₁ 1 = arg s₂ 1 ∧ arg s₁ 2 = arg s₂ 2
-
 /-- What `vg_sm4_gcm_stream_encrypt` and `vg_sm4_gcm_stream_decrypt` need:
 `(ctx = r0, state = r1, aad_len = r3:r2, text_len = [sp + 4]:[sp], data = [sp + 8], len = [sp + 12],
 scratch = [sp + 16])`. -/
