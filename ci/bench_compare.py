@@ -164,7 +164,7 @@ TARGET = pathlib.Path("bench-target").resolve()
 # and the groups of X25519 and Ed25519 that read Ed25519's comb table.
 # They run from `--copies` copies of each binary.
 FRESH_COPIES = re.compile(
-    r"^(?:ec_p521_public_key|ecdsa_p521_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
+    r"^(?:.*$|ec_p521_public_key|ecdsa_p521_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
     r"|ecdsa_brainpoolp(?:384|512)r1_.*_sign|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
     r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|ecdsa_\w+_verify(?:_prehashed)?$|x25519_(?:public_key|generate)$|ed25519_(?:keygen|sign)$)")
@@ -173,7 +173,7 @@ FRESH_COPIES = re.compile(
 # whose benchmarks hold those groups. The binary sets up every selected
 # benchmark before criterion's filter applies (RSA keys of up to 4096 bits
 # among them), which took about 110 s of each copy's run with every module.
-FRESH_COPIES_MODULES = ("ecdsa_p521 ecdsa_brainpoolp384r1 ecdsa_brainpoolp512r1 chacha20poly1305 aes_gcm sha512 mlkem sha256"
+FRESH_COPIES_MODULES = ("sha3 md5 sha1 blake2 poly1305 hmac_sha256 mldsa44 ecdsa_p521 ecdsa_brainpoolp384r1 ecdsa_brainpoolp512r1 chacha20poly1305 aes_gcm sha512 mlkem sha256"
                         " ecdsa_p192 ecdsa_p224 ecdsa_p256 ecdsa_p384 ecdsa_secp256k1 ecdsa_brainpoolp224r1"
                         " ecdsa_brainpoolp256r1 ecdsa_brainpoolp320r1 x25519 ed25519")
 
