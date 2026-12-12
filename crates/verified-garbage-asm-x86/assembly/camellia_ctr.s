@@ -6257,16 +6257,8 @@ vg_camellia_ctr_final_aesni:
 	movdqu XMMWORD PTR [esp+28], xmm0
 	movdqu XMMWORD PTR [esp+44], xmm0
 	lea esp, [esp+60]
-	lea esp, [esp-1660]
+	lea esp, [esp-1664]
 	mov ecx, 0
-	mov DWORD PTR [esp+692], ecx
-	mov DWORD PTR [esp+696], ecx
-	mov DWORD PTR [esp+700], ecx
-	mov DWORD PTR [esp+704], ecx
-	mov DWORD PTR [esp+708], ecx
-	mov DWORD PTR [esp+712], ecx
-	mov DWORD PTR [esp+716], ecx
-	mov DWORD PTR [esp+1576], ecx
 	mov DWORD PTR [esp+1580], ecx
 	mov DWORD PTR [esp+1584], ecx
 	mov DWORD PTR [esp+1588], ecx
@@ -6279,7 +6271,8 @@ vg_camellia_ctr_final_aesni:
 	mov DWORD PTR [esp+1616], ecx
 	mov DWORD PTR [esp+1620], ecx
 	mov DWORD PTR [esp+1624], ecx
-	lea esp, [esp+1660]
+	mov DWORD PTR [esp+1628], ecx
+	lea esp, [esp+1664]
 	mov eax, 0
 	mov edx, 0
 	xor ecx, ecx
@@ -6325,7 +6318,7 @@ vg_camellia_ctr_final:
 	push edx
 	push ecx
 	push eax
-	call {vg_camellia_ctr_core}
+	call {vg_camellia_ctr}
 	pop eax
 	pop eax
 	pop eax
@@ -6352,7 +6345,7 @@ vg_camellia_ctr_final:
 	push edx
 	push ecx
 	push eax
-	call {vg_camellia_ctr_core}
+	call {vg_camellia_ctr}
 	pop eax
 	pop eax
 	pop eax
@@ -6386,17 +6379,8 @@ vg_camellia_ctr_final:
 	movdqu XMMWORD PTR [esp+28], xmm0
 	movdqu XMMWORD PTR [esp+44], xmm0
 	lea esp, [esp+60]
-	lea esp, [esp-1660]
+	lea esp, [esp-1664]
 	mov ecx, 0
-	mov DWORD PTR [esp], ecx
-	mov DWORD PTR [esp+4], ecx
-	mov DWORD PTR [esp+8], ecx
-	mov DWORD PTR [esp+12], ecx
-	mov DWORD PTR [esp+16], ecx
-	mov DWORD PTR [esp+20], ecx
-	mov DWORD PTR [esp+24], ecx
-	mov DWORD PTR [esp+28], ecx
-	mov DWORD PTR [esp+1576], ecx
 	mov DWORD PTR [esp+1580], ecx
 	mov DWORD PTR [esp+1584], ecx
 	mov DWORD PTR [esp+1588], ecx
@@ -6409,7 +6393,8 @@ vg_camellia_ctr_final:
 	mov DWORD PTR [esp+1616], ecx
 	mov DWORD PTR [esp+1620], ecx
 	mov DWORD PTR [esp+1624], ecx
-	lea esp, [esp+1660]
+	mov DWORD PTR [esp+1628], ecx
+	lea esp, [esp+1664]
 	mov eax, 0
 	mov edx, 0
 	xor ecx, ecx

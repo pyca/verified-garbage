@@ -634,21 +634,22 @@ theorem ctr_framed :
     (Proof.Camellia.ctrPre_local _)
     (Proof.Camellia.ctrPost_local _) (Proof.Camellia.ctrPostOut_local _) (frameSat_ctr _)
 
-/-- `vg_camellia_ctr_final` calls `ctr` with 1576 bytes of stack. -/
+/-- `vg_camellia_ctr_final` calls `ctr` with 1580 bytes of stack. -/
 theorem frameSat_ctrK (post : Spec.Camellia.ctrSig.Post X86.abi.ptrBits) :
     ∃ s, (Spec.Camellia.ctrSig.contract X86.abi (pre := Spec.Camellia.ctrPre X86.abi.ptrBits) (post := post)
-      (writeArgs := true) (stack := 1576)).pre s := by
+      (writeArgs := true) (stack := 1580)).pre s := by
   implies_sat [Spec.Camellia.ctrSig, Spec.Camellia.ctrPre, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     [frameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using frameSat
 
-/-- `ctr` with its working space on the stack, and the stack of
-`vg_camellia_ctr_final`'s call. -/
+/-- `ctr` with its working space on the stack, in the frame of
+`vg_camellia_ctr`'s (`ctr_framed`), on its contract on the subkeys, as
+`vg_camellia_ctr_final` calls it. -/
 theorem ctr_framedK :
-    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 1572 5 386 ctr)
-      (Proof.Camellia.ctrContractSk X86.abi 1576) :=
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 1576 5 386 ctr)
+      (Proof.Camellia.ctrContractSk X86.abi 1580) :=
   X86.Verified.stackScratchWiped (sig := Spec.Camellia.ctrSig) (nm := "scratch") (e := .u64)
     (n := 193) (pre := Spec.Camellia.ctrPre X86.abi.ptrBits) (post := Proof.Camellia.ctrPostSk X86.abi.ptrBits)
-    (wa := true) (stack := 4) (bytes := 1572) ctr_verified (by decide) (by lit_decide) (by lit_decide)
+    (wa := true) (stack := 4) (bytes := 1576) ctr_verified (by decide) (by lit_decide) (by lit_decide)
     (by decide) (Proof.Camellia.ctrPre_local _) (Proof.Camellia.ctrPost_local _)
     (Proof.Camellia.ctrPostOut_local _) (frameSat_ctrK _)
 

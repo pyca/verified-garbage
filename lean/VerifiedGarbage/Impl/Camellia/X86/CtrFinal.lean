@@ -13,10 +13,8 @@ it with a buffer of its own on the stack, `save`, the sixth argument, of 32
 bytes: the caller's callee-saved registers, then a block of the code's own.
 It is AES-CTR's final function's (`Impl/AesCtr/X86/Final.lean`) with
 Camellia's arguments, around calls of an implementation of
-`vg_camellia_ctr`'s code, an internal function `name` with the code `core`
-(the baseline's: `vg_camellia_ctr_core`, `Sse.ctrFramed`, `vg_camellia_ctr`'s
-framed by its own working space on the stack, without the cleanup of the
-registers and the stack that `vg_camellia_ctr` ends with), its five arguments
+`vg_camellia_ctr`, the function `name` with the code `core` (the
+baseline's: `vg_camellia_ctr` itself, `Sse.Fn.ctr`), its five arguments
 pushed in a frame of their own (`ctrCall`):
 
 1. our caller's `ebx`, `esi`, `edi` and `ebp` saved in `save`;
