@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64.Avx2
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384HCombAvx2
 import VerifiedGarbage.Proof.Ecdsa.X86_64.MulBaseH
 import VerifiedGarbage.Proof.P384.HComb6
+import VerifiedGarbage.Proof.P384.HCombK1
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.VerifiedIfma
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.Verified
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.VerifiedAdx
@@ -73,16 +74,12 @@ theorem n6 : p384s.n = 6 := rfl
 
 theorem fixed_mbWA : FixedOk p384s mbWA := by unfold FixedOk; decide
 
-theorem c0_eq : VG.Impl.Fe48.X86_64.P384.HComb.c0 = 694062309031186191973521007654973366310363626097168182086 := by
-  decide +kernel
-
-/-- The comb's last addition is of distinct points but for the scalars of `p384h.fix`. -/
-theorem safeA {k : Nat} (hk : k < Cv.n) (hf : ∀ f ∈ p384h.fix, f.1 ≠ k) :
-    ¬ (Cv.n : Int) ∣ ((k : Int) - hDig (k + VG.Impl.Fe48.X86_64.P384.HComb.c0) 6 2 0 0) := by
-  have := p384h_safe k hk hf
-  rw [p384s_c0] at this
-  rw [c0_eq]
-  exact this
+theorem fix_okA (hL : Law Spec.P384.curve) : ∀ f ∈ Impl.Fe48.X86_64.P384.HComb.fix,
+    f.1 < p384s.C.n ∧ f.2.1 < p384s.C.p ∧ f.2.2 < p384s.C.p ∧ mul f.1 (G p384s.C) = ptN p384s.C f.2 := fun f hf => by
+  simp only [Impl.Fe48.X86_64.P384.HComb.fix, List.mem_cons, List.not_mem_nil, or_false] at hf
+  rcases hf with rfl | rfl
+  · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mulK1 hL⟩
+  · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mulNK1 hL⟩
 
 theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) :
     GMul p384s true mulBaseP384Avx2NoAdx.inline mbWA := by
@@ -95,7 +92,7 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
   have hn := hs.nowrap
   have hsz : size = 8192 := rfl
   show WP isa (.seq (.block (Spill.saveCode .rdi mulBaseSavedP384Avx2)) (.seq (Impl.Fe48.X86_64.P384.Avx2.HComb.comb p384s.MP').inline
-    (.block (p384h.fix.flatMap p384s.hfixOne ++ Spill.restoreCode .rdi mulBaseSavedP384Avx2)))) s _
+    (.block (Impl.Fe48.X86_64.P384.HComb.fix.flatMap p384s.hfixOne ++ Spill.restoreCode .rdi mulBaseSavedP384Avx2)))) s _
   refine WP.seq (WP.mono_syms (Spill.save_ok .rdi mulBaseSavedP384Avx2 s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
   · rw [hs.rdi]
     have := saved_atA q hq
@@ -122,9 +119,9 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
   have hs₂ : Scr s₂ base size := hs₁.of_keepRegs K₂ (by decide)
   have hk₂ : wordsVal s₂.mem base (p384s.sl K) p384s.n = kv p384s s₀ := (U₂.wordsVal (by decide) (by decide)).trans hk
   rw [WP.block_append_iff]
-  refine WP.mono (hfixes_ok hc hL (Q := 0 < kv p384s s₀ ∧ ∀ f ∈ p384h.fix, f.1 ≠ kv p384s s₀) _
-      (p384s_hfacts hL hO).fix hs₂ hk₂ L₂ fun hkn ⟨q0, q1⟩ => by
-    have := R₂ q0 hkn (safeA hkn q1)
+  refine WP.mono (hfixes_ok hc hL (Q := 0 < kv p384s s₀ ∧ kv p384s s₀ ≠ Impl.Fe48.X86_64.P384.HComb.k1 ∧
+      kv p384s s₀ ≠ Spec.P384.curve.n - Impl.Fe48.X86_64.P384.HComb.k1) _ (fix_okA hL) hs₂ hk₂ L₂ fun hkn ⟨q0, q1, q2⟩ => by
+    have := R₂ q0 hkn q1 q2
     rw [← tm6 (s := s₂) n6, ← tm6 (s := s₂) n6, ← tm6 (s := s₂) n6] at this
     exact this) fun s₃ ⟨K₃, U₃, L₃, R₃⟩ => ?_
   have U₂₃ : Unch base mbWA s.mem s₃.mem := ((U₁.trans U₂).trans U₃).cover (by decide)
@@ -149,9 +146,11 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
     · exact gs r h
     · rw [go r h, K₂₃.gpr r hr, g₁]
   · have := R₃ h' (by
-      by_cases e : ∃ f ∈ p384h.fix, f.1 = kv p384s s₀
-      · exact .inr e
-      · exact .inl ⟨h, fun f hf e' => e ⟨f, hf, e'⟩⟩)
+      by_cases e1 : kv p384s s₀ = Impl.Fe48.X86_64.P384.HComb.k1
+      · exact .inr ⟨_, List.mem_cons_self .., e1.symm⟩
+      · by_cases e2 : kv p384s s₀ = Spec.P384.curve.n - Impl.Fe48.X86_64.P384.HComb.k1
+        · exact .inr ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), e2.symm⟩
+        · exact .inl ⟨h, e1, e2⟩)
     have e (x : Nat) : tmv p384s.C p384s.n base s' x = tmv p384s.C p384s.n base s₃ x := by unfold tmv; rw [ms]
     rw [e, e, e]
     exact this

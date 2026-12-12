@@ -28,7 +28,7 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 
 `Cfg.mulBaseH h` (`Impl/Ecdsa/X86_64.lean`): `k + c₀` into `DX` (`n + 1`
 words, `DX`'s slot and `DY`'s), the table of the bits of its low `n` words,
-`b R mod p` in `EM`, the signed comb with Jacobian additions
+`b R mod p` in `EM`, the signed comb with XYZZ additions
 (`TCombCfg.combHJ`, `combHJ_ok`) and the results it cannot give
 (`Cfg.hfixOne`). The comb's mixed additions are safe, with two rounds, but
 at the last for the scalars whose last digit `d` has `n ∣ k - d`

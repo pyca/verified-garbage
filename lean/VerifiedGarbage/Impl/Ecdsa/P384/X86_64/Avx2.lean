@@ -17,11 +17,11 @@ def mulBaseSavedP384Avx2 : List (Reg × Nat) := Cfg.saved.map fun (r, d) => (r, 
 /-- `vg_p384_mul_base_avx2_noadx`: the signed comb of `VG_P384_HCOMB6` in vectors
 (`Fe48.X86_64.P384.Avx2.HComb`), with the baseline's products (`p384s`, without
 BMI2 and ADX), then the results for the scalars its last addition fails for
-(`hfixOne` of `p384h.fix`). -/
+(`hfixOne` of `Fe48.X86_64.P384.HComb.fix`). -/
 def mulBaseP384Avx2NoAdx : Prog isa :=
   .seq (.block (mulBaseSavedP384Avx2.map fun p => .store { base := .rdi, disp := p.2 } p.1)) <|
   .seq (Impl.Fe48.X86_64.P384.Avx2.HComb.comb p384s.MP') <|
-  .block (p384h.fix.flatMap p384s.hfixOne ++
+  .block (Impl.Fe48.X86_64.P384.HComb.fix.flatMap p384s.hfixOne ++
     mulBaseSavedP384Avx2.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
 
 /-- A call of `vg_p384_mul_base_avx2_noadx`. -/
