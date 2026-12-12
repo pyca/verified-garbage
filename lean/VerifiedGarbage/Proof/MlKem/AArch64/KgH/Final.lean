@@ -563,8 +563,8 @@ theorem keyGenWith_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.
     (symbols : ∀ name ∈ restSymbols, σ.syms name = τ.syms name)
     (dσ : Proof.Sha3.AArch64.D8 v.callee.name σ) (dτ : Proof.Sha3.AArch64.D8 v.callee.name τ) (called : σ.syms v.callee.name = τ.syms v.callee.name)
     (qa : Code.IcallsP (· = v.callee.name) (FixedHashCallers.kgAUsing hash P))
-    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
-    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 1)
+    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 3)
+    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 3)
     (ha : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3])
       (Code.eraseI (FixedHashCallers.kgAUsing hash P)) h).isSome = true)
     (hpre : PreTaint sha3 P)
@@ -643,8 +643,8 @@ theorem keyGenP_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.Has
     (dσ : Proof.Sha3.AArch64.D8 v.callee.name σ) (dτ : Proof.Sha3.AArch64.D8 v.callee.name τ) (called : σ.syms v.callee.name = τ.syms v.callee.name)
     (qa : Code.IcallsP (· = v.callee.name) (FixedHashCallers.kgAUsing hash P))
     (qm : Code.IcallsP (· = v.callee.name) (seqs (tailMid v.callee P)))
-    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
-    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 1)
+    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 3)
+    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 3)
     (ha : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3])
       (Code.eraseI (FixedHashCallers.kgAUsing hash P)) h).isSome = true)
     (hpre : PreTaint sha3 P)
@@ -664,8 +664,8 @@ theorem keyGenP_ct (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn
     (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
       [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     (hw : P.Wf) (hr : Noise.Room P) (hk3 : 3 ≤ P.k)
-    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
-    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 1)
+    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 3)
+    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 3)
     (qa : Code.IcallsP (· = v.callee.name) (FixedHashCallers.kgAUsing hash P))
     (qm : Code.IcallsP (· = v.callee.name) (seqs (tailMid v.callee P)))
     (ha : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3])
@@ -820,12 +820,12 @@ theorem kgFin1024_taint : ∃ h, ((VectorSymbols.analysis restSymbols).check
     (.block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024 ++ Kem16.kgEpi Impl.MlKem1024.AArch64.lay1024)) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem kgPre768_depth : (Kem16P.kgPre sha3 lay768).aarch64Depth ≤ 1 := by
+theorem kgPre768_depth : (Kem16P.kgPre sha3 lay768).aarch64Depth ≤ 3 := by
   cases sha3
   · decide
   · decide
 
-theorem kgPre1024_depth : (Kem16P.kgPre sha3 Impl.MlKem1024.AArch64.lay1024).aarch64Depth ≤ 1 := by
+theorem kgPre1024_depth : (Kem16P.kgPre sha3 Impl.MlKem1024.AArch64.lay1024).aarch64Depth ≤ 3 := by
   cases sha3
   · decide
   · decide

@@ -117,16 +117,16 @@ theorem jPrfs1024_depth {sha3 : Bool} :
 
 theorem jTopFrom768_depth (v : Proof.Sha3.AArch64.Permutation) :
     (Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee lay768 (nJ lay768)).aarch64Depth ≤ 8 :=
-  Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
     (e := Impl.MlKem.AArch64.Kem16P.jTopFrom hole lay768 (nJ lay768))
-    (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel)
+    (by kernel_rfl) v.depth (by decide +kernel)
 
 theorem jTopFrom1024_depth (v : Proof.Sha3.AArch64.Permutation) :
     (Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee Impl.MlKem1024.AArch64.lay1024
       (nJ Impl.MlKem1024.AArch64.lay1024)).aarch64Depth ≤ 8 :=
-  Code.aarch64Depth_le_of_fillHoles (n := v.callee.name)
+  Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
     (e := Impl.MlKem.AArch64.Kem16P.jTopFrom hole Impl.MlKem1024.AArch64.lay1024 (nJ Impl.MlKem1024.AArch64.lay1024))
-    (by kernel_rfl) (Proof.Sha3.AArch64.fdepth_of_noFrames v.noFrames) (by decide +kernel)
+    (by kernel_rfl) v.depth (by decide +kernel)
 
 /-! ## `dk` followed by `Â` and the flag -/
 
@@ -277,7 +277,7 @@ structure MatInst (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (P : KemLay
     (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))
   hfin : finalCount P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) =
     Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))
-  depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing (fixedHash v.callee) P).aarch64Depth ≤ 1
+  depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing (fixedHash v.callee) P).aarch64Depth ≤ 3
   depthM : (Impl.MlKem.AArch64.Kem16P.matrixP sha3 P (Impl.MlKem.AArch64.Kem16.jSrc P)
     (.block Impl.MlKem.AArch64.Kem16.tailJ)).aarch64Depth ≤ 8
   ct : ConstantTime isa (Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (decapsAArch64S P))).pre

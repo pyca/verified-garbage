@@ -111,7 +111,7 @@ theorem prfOutCall_relCT (bt N : Nat) (h4 : 4096 ≤ Impl.MlKem.AArch64.Kem16P.b
 
 theorem SlotLay.callLay {p a b st R Bf : Addr} {s : State} (h : SlotLay p a b st R Bf s) :
     CallLay p (p + 1536) st s :=
-  ⟨rfl, h.dPS, h.dPC, h.dSC, h.fC, h.cov⟩
+  ⟨rfl, h.dPS, h.dPC, h.dSC, h.fC, h.cov, h.sp, h.fP, h.fS⟩
 
 /-- **A PRF slot** leaks only its public pointers. -/
 theorem slotPrf_relCT (sd bt : Nat) {N : Nat} (hN : N < 256)
@@ -266,7 +266,7 @@ theorem prepareP_ok (L : KemLay) (sd bt : Nat) {s : State} {p seed outA outB tab
       (Prepared3 (seedState s.mem seed a L.k) (seedState s.mem seed b L.k) oa ob p outA outB table s) := by
   refine WP.mono_syms (startP_ok (sha3 := sha3) (a := a) (b := b) (m := m) L sd bt hN hbo hss hsb h.ptr h.seedPtr
     h.readable h.separate hh.lay hh.h28 hR hsd' hB) fun u ⟨ku, fu, _, u19, _, buA, buB, _⟩ sy => ?_
-  exact ⟨ku, Context.frameP h.context ku.rd ku.wr fu hh.tS hh.tF hh.tB, u19, by rw [ku.get .x27 (by decide)]; exact h.outLeft,
+  exact ⟨ku, Context.frameP h.context ku.rd ku.wr ku.sp fu hh.tS hh.tF hh.tB, u19, by rw [ku.get .x27 (by decide)]; exact h.outLeft,
     by rw [ku.get .x27 (by decide)]; exact h.outRight, by rw [sy]; exact h.symbol, fun i hi => buA.byte hi,
     fun i hi => buB.byte hi⟩
 

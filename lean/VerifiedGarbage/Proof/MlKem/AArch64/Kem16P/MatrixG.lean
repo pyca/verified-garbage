@@ -161,6 +161,7 @@ structure GIn (p seed out table st K B₀ : Addr) (s : State) : Prop where
   lay : LayG p st K B₀ s
   tW : ∀ r ∈ gStartW p st K B₀ s.sp, (Region.mk table 4096).Disjoint r
   sW : ∀ r ∈ gStartW p st K B₀ s.sp, (Region.mk seed 32).Disjoint r
+  seedK : (Region.mk seed 32).Disjoint ⟨s.sp - 32, 32⟩
 
 /-- The singleton's state, sampling entry `e` after the pairs hashing `ek`. -/
 theorem singleton_gIn {s₀ s : State} (hp : Pre P (enL P) s₀) (hk : Stk128 P (enL P) s₀) {e : Nat}
@@ -215,7 +216,8 @@ theorem singleton_gIn {s₀ s : State} (hp : Pre P (enL P) s₀) (hk : Stk128 P 
     rw [kb.sp] at hr
     exact gWrites_far hp hk he (o := SB) (l := 32) (by lom) (by constructor <;> lom) (by lom) (by lom)
       (by lom) (by lom) r (List.mem_append_left _ hr)
-  refine ⟨kb.x27, kb.x26, fun j hj => ?_, singleton_context hp he kb tb.t, rfl, lay, tW, sW⟩
+  refine ⟨kb.x27, kb.x26, fun j hj => ?_, singleton_context hp he kb tb.t, rfl, lay, tW, sW,
+    scr_stk hp kb (o := SB) (l := 32) (by lom)⟩
   rw [ptr_add]
   exact in_R (cov_sr hp kb (o := SB) (l := 32) (by lom)) (k := 8 * j) (by omega_arith) (by omega_arith)
 
@@ -246,7 +248,8 @@ theorem singleton_stepG {s₀ s : State} (hp : Pre P (enL P) s₀) (hk : Stk128 
     rfl rfl rfl gi.readable (sdisj hp (by lom) (by lom) (by lom))
     (sdisj hp (o₂ := AH + 1024 * e) (l₂ := 1024) (by lom) (by lom) (by lom)) (Hybrid.x24_bit h)
     gi.context rfl gi.lay gi.tW gi.sW
-    (sdisj hp (o₁ := TP P + 168 * 0) (l₁ := 672) (o₂ := AH + 1024 * e) (l₂ := 1024) (by lom) (by lom) (by lom)) rfl)
+    (sdisj hp (o₁ := TP P + 168 * 0) (l₁ := 672) (o₂ := AH + 1024 * e) (l₂ := 1024) (by lom) (by lom) (by lom)) rfl
+    (by rw [kb.sp]; exact (hk.R hp.scb (hp.fs (o := AH + 1024 * e) (l := 1024) (by lom))).symm))
     fun t ht sy => ?_
   obtain seed : Paired.seedBytes s.mem (sA (enL P) s₀ SB) e P.k = matSeed ρ (e / P.k) (e % P.k) := by
     simp only [Paired.seedBytes, h.rho, matSeed]
@@ -260,7 +263,7 @@ theorem singleton_stepG {s₀ s : State} (hp : Pre P (enL P) s₀) (hk : Stk128 
   obtain fr : Frame (gWritesM P s₀ e) s.mem t.mem := by
     obtain f := ht.frame; rw [kb.sp] at f; exact f
   refine ⟨mG, ⟨key, r, ?_⟩, ⟨BInvW.singletonG hp hk he h ht, f2.sub (gAfter_sub hp he), fun N hN => ?_⟩,
-    ⟨⟨?_, ?_, by rw [sy]; exact tb.t.apart⟩, by rw [sy]; exact tb.stk⟩, ht.keep.get .x30⟩
+    ⟨⟨?_, ?_, by rw [sy]; exact tb.t.apart, by rw [sy]; exact tb.t.stk⟩, by rw [sy]; exact tb.stk⟩, ht.keep.get .x30⟩
   · rw [bytesAt_frame f1 (fun r hr => gWrites_far hp hk he (o := MB) (l := 32) (by lom)
       (by constructor <;> lom) (by lom) (by lom) (by lom) (by lom) r (List.mem_append_left _ hr)) (by decide)]
     exact hm

@@ -58,7 +58,16 @@ variable {P : KemLay}
 def pairWrites (s₀ : State) (e : Nat) : List Region :=
   Paired.stepWrites (kA s₀ 3+BitVec.ofNat 64 SS)
     (kA s₀ 3+BitVec.ofNat 64 (AH+1024*e))
-    (kA s₀ 3+BitVec.ofNat 64 (AH+1024*(e+1)))
+    (kA s₀ 3+BitVec.ofNat 64 (AH+1024*(e+1))) s₀.sp
+
+/-- The permutation's frame is in the stack the function may use. -/
+theorem stk_sub (s₀ : State) : Region.Sub ⟨s₀.sp - 32, 32⟩ (below s₀.sp 48) :=
+  below_sub (sp := s₀.sp) (a := 32) (b := 48) (by decide) (by decide)
+
+/-- A buffer of the scratch argument is apart from the permutation's frame. -/
+theorem stkR {s₀ : State} (hp : Pre P s₀) {o l : Nat} (f : o+l≤kL P 3) :
+    (R (kA s₀) 3 o l).Disjoint ⟨s₀.sp - 32, 32⟩ :=
+  (below_R hp (by decide) f).sub_right (stk_sub s₀)
 
 theorem pair_far {s₀ : State} (hp : Pre P s₀) {e : Nat} (he : e+1<P.k*P.k)
     {b o l : Nat} (hb : b<4) (hf : o+l≤kL P b)
@@ -68,16 +77,17 @@ theorem pair_far {s₀ : State} (hp : Pre P s₀) {e : Nat} (he : e+1<P.k*P.k)
   have hw := hp.wf
   intro r hr
   simp only [pairWrites,Paired.stepWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl|rfl|rfl
+  rcases hr with rfl|rfl|rfl|rfl
   · exact hp.args.rdisj hb (by decide) hf (by kl) (by rcases hs with hs|hs <;> omega_using [hs])
   · exact hp.args.rdisj hb (by decide) hf (by simp only [kL]; lom)
       (by rcases hs with hs|hs <;> omega_using [hs])
   · exact hp.args.rdisj hb (by decide) hf (by simp only [kL]; lom)
       (by rcases hs with hs|hs <;> omega_using [hs])
+  · exact (below_R hp hb hf).sub_right (stk_sub s₀)
 
 def lastWrites (s₀ : State) (e : Nat) : List Region :=
   Paired.fullWrites (kA s₀ 3+BitVec.ofNat 64 SS)
-    (kA s₀ 3+BitVec.ofNat 64 (AH+1024*e))
+    (kA s₀ 3+BitVec.ofNat 64 (AH+1024*e)) s₀.sp
 
 theorem last_far {s₀ : State} (hp : Pre P s₀) {e : Nat} (he : e<P.k*P.k)
     {b o l : Nat} (hb : b<4) (hf : o+l≤kL P b)
@@ -87,10 +97,11 @@ theorem last_far {s₀ : State} (hp : Pre P s₀) {e : Nat} (he : e<P.k*P.k)
   have hw := hp.wf
   intro r hr
   simp only [lastWrites,Paired.fullWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl|rfl
+  rcases hr with rfl|rfl|rfl
   · exact hp.args.rdisj hb (by decide) hf (by kl) (by rcases hs with hs|hs <;> omega_using [hs])
   · exact hp.args.rdisj hb (by decide) hf (by simp only [kL]; lom)
       (by rcases hs with hs|hs <;> omega_using [hs])
+  · exact (below_R hp hb hf).sub_right (stk_sub s₀)
 
 theorem last_kb {s₀ s t : State} (hp : Pre P s₀) {e : Nat} (he : e<P.k*P.k)
     (h : KB P s₀ s) (hk : Keep Paired.pairRegs s t) (hf : Frame (lastWrites s₀ e) s.mem t.mem) :
@@ -127,7 +138,8 @@ theorem BInvW.singleton {w16 : Bool} {s₀ s t : State} (hp : Pre P s₀) {e : N
       (kA s₀ 3+BitVec.ofNat 64 SS) (kA s₀ 3+BitVec.ofNat 64 (AH+1024*e)) s t) :
     BInvW w16 P s₀ (e+1) t := by
   have hw := hp.wf
-  have fr : Frame (lastWrites s₀ e) s.mem t.mem := ht.frame
+  have fr : Frame (lastWrites s₀ e) s.mem t.mem := by
+    have f := ht.frame; rw [h.kb.sp] at f; exact f
   have old {i : Nat} (hi : i<e) := last_far hp he (b:=3) (o:=AH+1024*i) (l:=1024)
     (by decide) (by simp only [kL]; lom) (.inr (by lom))
   refine ⟨last_kb hp he h.kb ht.keep fr,?_,?_,?_,?_,?_⟩
@@ -168,6 +180,7 @@ structure MatrixTable (P : KemLay) (s₀ s : State) : Prop where
  artifact : Rej8.TableArtifact s.mem (s.syms "VG_MLKEM_REJ_SHUFFLE")
  readable : Covers [⟨s.syms "VG_MLKEM_REJ_SHUFFLE",4096⟩] (s.rd++s.wr)
  apart : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨kA s₀ 3,P.scl⟩
+ stk : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨s₀.sp - 32, 32⟩
 
 end VG.Proof.MlKem.AArch64.KeyGen
 
@@ -206,7 +219,10 @@ theorem pair_context {s₀ s : State} (hp : Pre P s₀) {e : Nat} (he : e+1<P.k*
       (kA s₀ 3+BitVec.ofNat 64 (AH+1024*e))
       (kA s₀ 3+BitVec.ofNat 64 (AH+1024*(e+1))) (s.syms "VG_MLKEM_REJ_SHUFFLE") s := by
     refine ⟨cov_w hp h (b:=3) (o:=SS) (l:=2048) (by decide) f0,cov_w hp h (b:=3) (o:=AH+1024*e) (l:=1024) (by decide) f1,
-      cov_w hp h (b:=3) (o:=AH+1024*(e+1)) (l:=1024) (by decide) f2,?_,?_,?_,tab,tr,apart f0,apart f1,apart f2⟩
+      cov_w hp h (b:=3) (o:=AH+1024*(e+1)) (l:=1024) (by decide) f2,?_,?_,?_,tab,tr,apart f0,apart f1,apart f2,
+      by rw [h.sp]; exact Nat.le_trans (by decide) hp.sp48,
+      by rw [h.sp]; exact stkR hp f0, by rw [h.sp]; exact stkR hp f1, by rw [h.sp]; exact stkR hp f2,
+      by rw [h.sp]; exact tb.stk⟩
     · exact hp.args.rdisj (b₁:=3) (b₂:=3) (o₁:=SS) (l₁:=2048) (o₂:=AH+1024*e) (l₂:=1024) (by decide) (by decide) f0 f1 (by lom)
     · exact hp.args.rdisj (b₁:=3) (b₂:=3) (o₁:=SS) (l₁:=2048) (o₂:=AH+1024*(e+1)) (l₂:=1024) (by decide) (by decide) f0 f2 (by lom)
     · exact hp.args.rdisj (b₁:=3) (b₂:=3) (o₁:=AH+1024*e) (l₁:=1024) (o₂:=AH+1024*(e+1)) (l₂:=1024) (by decide) (by decide) f1 f2 (by omega_using [])
@@ -236,7 +252,9 @@ theorem singleton_context {s₀ s : State} (hp : Pre P s₀) {e : Nat} (he : e<P
     refine ⟨cov_w hp h (b:=3) (o:=SS) (l:=2048) (by decide) f0,
       cov_w hp h (b:=3) (o:=AH+1024*e) (l:=1024) (by decide) f1,
       hp.args.rdisj (b₁:=3) (b₂:=3) (o₁:=SS) (l₁:=2048) (o₂:=AH+1024*e) (l₂:=1024)
-        (by decide) (by decide) f0 f1 (by lom),tb.artifact,tb.readable,?_,?_⟩
+        (by decide) (by decide) f0 f1 (by lom),tb.artifact,tb.readable,?_,?_,
+      by rw [h.sp]; exact Nat.le_trans (by decide) hp.sp48,
+      by rw [h.sp]; exact stkR hp f0, by rw [h.sp]; exact stkR hp f1, by rw [h.sp]; exact tb.stk⟩
     · exact tb.apart.sub_right (Offset.sub_base (kA s₀ 3) f0)
     · exact tb.apart.sub_right (Offset.sub_base (kA s₀ 3) f1)
   exact ctx
@@ -276,7 +294,8 @@ theorem last_input {s₀ s : State} (hp : Pre P s₀) {e : Nat} (he : e<P.k*P.k)
       (s.syms "VG_MLKEM_REJ_SHUFFLE") s := by
   have hw := hp.wf
   refine ⟨(by rw [h.x27]),(by rw [h.x27]),(by rw [h.x27]),?_,
-    hp.args.rdisj (b₁:=3) (b₂:=3) (o₁:=SB) (l₁:=32) (o₂:=SS) (l₂:=2048) (by decide) (by decide) (by kl) (by kl) (by decide),singleton_context hp he h tb,rfl⟩
+    hp.args.rdisj (b₁:=3) (b₂:=3) (o₁:=SB) (l₁:=32) (o₂:=SS) (l₂:=2048) (by decide) (by decide) (by kl) (by kl) (by decide),singleton_context hp he h tb,rfl,
+    by rw [h.sp]; exact stkR hp (o:=SB) (l:=32) (by kl)⟩
   intro j hj
   rw [ptr_add]
   exact in_R (cov_r hp h (b:=3) (o:=SB) (l:=32) (by decide) (by kl)) (k:=8*j) (by omega_using [hj]) (by omega_using [])
@@ -1213,7 +1232,8 @@ theorem hash_inputK {s₀ s : State} (hp : Pre P s₀) (hk : Stk128K P s₀) {e 
 theorem matrixTable_of {s₀ s : State} (hp : Pre P s₀) (h : KB P s₀ s) (ta : Tables s) : MatrixTable P s₀ s := by
   obtain scratch : Covers [⟨kA s₀ 3, P.scl⟩] s.wr := by
     simpa only [R, ptr_zero] using cov_w hp h (b := 3) (o := 0) (l := P.scl) (by decide) (by kl)
-  exact ⟨ta.shuffle, ta.shuffleRead, apart_of_covers ta.shuffleApart scratch⟩
+  exact ⟨ta.shuffle, ta.shuffleRead, apart_of_covers ta.shuffleApart scratch,
+    by rw [← h.sp]; exact ta.shuffleStack.sub_right (below_sub (sp := s.sp) (a := 32) (b := 48) (by decide) (by decide))⟩
 
 /-- The writes of a hashing pair lie in `scratch` and the frame. -/
 theorem pairH_wr {s₀ s : State} (hp : Pre P s₀) (hk : KB P s₀ s) {e : Nat} (he : e+1<P.k*P.k) :
@@ -1229,10 +1249,12 @@ theorem pairH_wr {s₀ s : State} (hp : Pre P s₀) (hk : KB P s₀ s) {e : Nat}
   intro q hq
   simp only [pairWritesH, Hybrid.pairWrites3, Paired.stepWrites, List.mem_append, List.mem_cons,
     List.not_mem_nil, or_false] at hq
-  rcases hq with (rfl | rfl | rfl) | rfl | rfl
+  rcases hq with (rfl | rfl | rfl | rfl) | rfl | rfl
   · exact ⟨_, sc, R.sub (A := kA s₀) (b := 3) (o := SS) (l := 2048) fP⟩
   · exact ⟨_, sc, R.sub (A := kA s₀) (b := 3) (o := AH+1024*e) (l := 1024) f1⟩
   · exact ⟨_, sc, R.sub (A := kA s₀) (b := 3) (o := AH+1024*(e+1)) (l := 1024) f2⟩
+  · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
+      by rw [hk.sp]; exact below_sub (sp := s₀.sp) (a := 32) (b := 128) (by decide) (by decide)⟩
   · exact ⟨_, sc, by rw [stR_scratch]; exact R.sub fS⟩
   · exact ⟨_, List.mem_append_right _ (by rw [hk.sp]; exact List.mem_singleton_self _), fun _ h => h⟩
 
@@ -1312,10 +1334,11 @@ theorem matrix_singletonF {s₀ s : State} (hp : Pre P s₀) {e : Nat} (he : e<P
       rw [h.acc]
       by_cases hh : allOk P s₀ e
       · rw [ite_eq_left hh]; exact Or.inr rfl
-      · rw [ite_eq_right hh]; exact Or.inl rfl)) fun t ht sy=>?_
+      · rw [ite_eq_right hh]; exact Or.inl rfl)
+    (by rw [h.kb.sp]; exact stkR hp (o:=SB) (l:=32) (by kl))) fun t ht sy=>?_
   have out := ht.outcome
   simp only [Paired.seedBytes,h.rho] at out
-  exact ⟨h.singleton hp he out, out.frame, out.keep, sy⟩
+  exact ⟨h.singleton hp he out, by have f := out.frame; rw [h.kb.sp] at f; exact f, out.keep, sy⟩
 
 /-- **The final entry** of an odd matrix, between the rows of `t̂`. -/
 theorem last_step {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) {r h : Nat}
@@ -1356,12 +1379,13 @@ theorem last_step {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) {r h : 
       bytesAt_frame (p := kA s₀ 1 + BitVec.ofNat 64 0) (len := P.ekLen) fr
         (last_far hp he (b := 1) (o := 0) (l := kL P 1) (by decide) (by omega_arith) (.inl (by decide)))
         (by have := kL_le hw 1; simp only [kL] at this; omega_arith)]
-  · exact H.tables.frame sy kt.rd kt.wr kt.sp (fr.sub fun q hq => by
-      rw [kb.wr, hp.wr]
+  · exact H.tables.frameStack sy kt.rd kt.wr kt.sp (fr.sub fun q hq => by
+      rw [kb.wr, hp.wr, kb.sp]
       simp only [lastWrites, Paired.fullWrites, List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl
+      rcases hq with rfl | rfl | rfl
       · exact ⟨⟨kA s₀ 3, kL P 3⟩, by simp, R.sub (A := kA s₀) (b := 3) (o := SS) (l := 2048) (by kl)⟩
       · exact ⟨⟨kA s₀ 3, kL P 3⟩, by simp, R.sub (A := kA s₀) (b := 3) (o := AH+1024*(P.k*P.k-1)) (l := 1024)
-          (matrixEntry_fit hw he)⟩)
+          (matrixEntry_fit hw he)⟩
+      · exact ⟨below s₀.sp 48, by simp, stk_sub s₀⟩)
 
 end VG.Proof.MlKem.AArch64.KeyGen

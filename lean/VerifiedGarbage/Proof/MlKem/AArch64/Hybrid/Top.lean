@@ -547,7 +547,7 @@ def entryContractS (base : Contract isa) : Contract isa where
   pub s t := base.pub s t ∧ ∀c∈constants,s.syms c.1=t.syms c.1
 
 theorem consts16 {s : State} (h : ConstsOk constants 128 s) : ConstsOk constants 48 s ∧ TStk s := by
-  have sub : Region.Sub ⟨s.sp - BitVec.ofNat 64 16, 16⟩ (frame s.sp) := below_sub (by decide) (by decide)
+  have sub : Region.Sub ⟨s.sp - BitVec.ofNat 64 48, 48⟩ (frame s.sp) := below_sub (by decide) (by decide)
   have st : ∀ t ∈ constRegs constants s, t.Disjoint (frame s.sp) := fun t ht =>
     (h.2.2.1 t ht).2.2 _ (by simp [abi, stackBelow])
   refine ⟨⟨h.1, h.2.1, fun t ht => ⟨(h.2.2.1 t ht).1, (h.2.2.1 t ht).2.1, fun r hr => ?_⟩, h.2.2.2⟩, ?_⟩
