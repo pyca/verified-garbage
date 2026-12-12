@@ -129,10 +129,11 @@ bits from the top comb's first, and its table at `tsym`: with `rbx = 0`, its
 digit, selection and negation (`hdigit`, `selectL`, `hnegY`) are the top
 comb's. -/
 
-/-- The top comb's configuration: `t` teeth, bits from the top comb's (`J / s` full
-combs of `w s` bits below it), its table at `tsym`. -/
+/-- The top comb's configuration: `t` teeth, one comb a round (`J = s`, its `t s`
+bits), its bits from the top comb's (`J / s` full combs of `w s` bits below
+it), its table at `tsym`. -/
 def topCfg (s t : Nat) (tsym : String) : TCombCfg :=
-  { K with w := t, bits := K.bits + K.J / s * (K.w * s), tsym := tsym }
+  { K with w := t, J := s, kbytes := t * s, bits := K.bits + K.J / s * (K.w * s), tsym := tsym }
 
 /-- The top comb of round `i` (`Kt`, `rbx = 0`): its entry, negated if its top tooth
 is clear, added to `A` by the mixed addition, then `A = D` (and `ZZZ = neg`). -/
