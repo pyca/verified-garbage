@@ -45,8 +45,8 @@ parts that the inversions share in functions. -/
 def brainpoolp320r1F : Cfg := { brainpoolp320r1 with fns := some "brainpoolp320r1" }
 def brainpoolp320r1SF : Cfg := { brainpoolp320r1S with fns := some "brainpoolp320r1" }
 
-/-- `vg_brainpoolp320r1_comb_g`'s call, its products inline. -/
-def brainpoolp320r1CombG : Prog isa := brainpoolp320r1S.gMulGTC brainpoolp320r1Comb 2 4 brainpoolp320r1Top.1
+/-- `vg_brainpoolp320r1_comb_g`'s call, its products calls of `vg_brainpoolp320r1_mul_p`. -/
+def brainpoolp320r1CombG : Prog isa := brainpoolp320r1SF.gMulGTC brainpoolp320r1Comb 2 4 brainpoolp320r1Top.1
 
 /-- `vg_ecdsa_brainpoolp320r1_sign`, its `[k]G` by the bits of `k + c₀` (`Cfg.hPrepT`) and
 the comb (`Cfg.signGW`), with its products in functions. -/
