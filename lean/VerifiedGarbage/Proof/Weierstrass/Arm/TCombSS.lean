@@ -637,6 +637,26 @@ section
 open VG.Proof.X25519.Arm VG.Proof.Weierstrass.Arm.TCombA
 variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {hb w' : Nat}
 
+/-- The full combs' rows are the table `HambOk` wants. -/
+theorem hambOk_of_gRows {C : Curve} {P : Point C} {w J w' : Nat} {tbl : List (List (Nat × Nat))}
+    (hR : GRows C P (sSpec w J w') tbl) : HambOk C P J w 2 (tbl.take J) := by
+  have hl : tbl.length = J + 1 := by rw [hR.len, sSpec_length]
+  have tk : ∀ c < J, (tbl.take J).getD c [] = tbl.getD c [] := fun c hc => by
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_take, hc, ↓reduceIte]
+  refine ⟨by simp only [List.length_take, hl]; omega_using [], fun c hc => ?_, fun c hc m hm => ?_,
+    fun c hc m hm => ?_, hR.onP, hR.dbl, hR.ord⟩
+  · rw [tk c hc]
+    have := hR.lenR c (by rw [sSpec_length]; omega_using [hc])
+    rwa [sSpec_lo hc] at this
+  · simp only [combAt]; rw [tk c hc]
+    have := hR.lt c (by rw [sSpec_length]; omega_using [hc]) m (by rw [sSpec_lo hc]; exact hm)
+    exact this
+  · simp only [combAt]; rw [tk c hc]
+    have := hR.entry c (by rw [sSpec_length]; omega_using [hc]) m (by rw [sSpec_lo hc]; exact hm)
+    rw [sSpec_lo hc] at this
+    simp only [combAt] at this
+    rw [← this, hVal, hValQ, Nat.mul_assoc]
+
 /-- What the comb with a narrower top comb needs, but the scalar's bits and
 the state: the full combs' configuration, of the table's first `J` rows; the
 top comb's code's; the rows. -/

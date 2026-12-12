@@ -465,4 +465,13 @@ theorem hcomb2Rows (hL : Law Spec.P256.curve) :
     GRows Spec.P256.curve (ptN Spec.P256.curve hcomb2P) hcomb2Spec Impl.P256.hcomb2 :=
   gRows_of_check hL hcomb2Checks
 
+/-- The comb's first digit, of `k + c₀` (`c₀ = (2^256 - 1 - n) / 2`), is never `k` for `k < 342`... -/
+theorem hcomb2Lo : ∀ k < 342, hDig (k + 13479973330436769029640167161636514720752401848517662473422308797783) 5 2 0 0 ≠ (k : Int) := by
+  decide +kernel
+
+/-- ... nor `k - n` for `k > n - 343`: P-256's comb has no scalar whose last addition would double. -/
+theorem hcomb2Hi : ∀ j < 342,
+    hDig (Spec.P256.curve.n - 1 - j + 13479973330436769029640167161636514720752401848517662473422308797783) 5 2 0 0 ≠ ((Spec.P256.curve.n - 1 - j : Nat) : Int) - Spec.P256.curve.n := by
+  decide +kernel
+
 end VG.Proof.P256

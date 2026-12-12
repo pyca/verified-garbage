@@ -13,6 +13,7 @@ import VerifiedGarbage.Proof.Ecdsa.Arm.Fixed
 import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
 
 /-!
 # `[k]G` by the signed comb with a narrower top comb, from a slot, on 32-bit ARM
@@ -270,6 +271,49 @@ theorem hGenSS_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.C
     rw [this]
     exact Int.dvd_add hdv (Int.dvd_refl _)
 
+
+end
+
+
+section
+open VG.Proof.Weierstrass
+
+private theorem hDig52_bound (B : Nat) : -341 ≤ hDig B 5 2 0 0 ∧ hDig B 5 2 0 0 ≤ 341 := by
+  have e0 := hEps_pm B ((0 * 5 + 0) * 2 + 0)
+  have e1 := hEps_pm B ((0 * 5 + 1) * 2 + 0)
+  have e2 := hEps_pm B ((0 * 5 + 2) * 2 + 0)
+  have e3 := hEps_pm B ((0 * 5 + 3) * 2 + 0)
+  have e4 := hEps_pm B ((0 * 5 + 4) * 2 + 0)
+  simp only [hDig, isum]
+  omega
+
+/-- The comb of five teeth and two rounds gives `[k]G` for every `k < 2^L ≤ 2 n`
+where its first digit `d` is never `k` (`lo`) nor `k - n` (`hi`): `n ∤ k mod n - d`. -/
+theorem safe52 {n c0 L : Nat} (hn : 342 ≤ n) (hL : 2 ^ L ≤ 2 * n)
+    (lo : ∀ k < 342, hDig (k + c0) 5 2 0 0 ≠ (k : Int))
+    (hi : ∀ j < 342, hDig (n - 1 - j + c0) 5 2 0 0 ≠ ((n - 1 - j : Nat) : Int) - n) :
+    ∀ k < 2 ^ L, ¬ (n : Int) ∣ (((k % n : Nat) : Int) - hDig (k % n + c0) 5 2 0 0) := by
+  intro k _
+  have hkn : k % n < n := Nat.mod_lt _ (by omega)
+  generalize k % n = r at hkn ⊢
+  intro ⟨m, hmm⟩
+  obtain ⟨b1, b2⟩ := hDig52_bound (r + c0)
+  generalize hdd : hDig (r + c0) 5 2 0 0 = d at b1 b2 hmm
+  have hm01 : m = 0 ∨ m = 1 := by
+    rcases Int.lt_or_le m 1 with h | h
+    · have : 0 ≤ m := by
+        by_contra hneg
+        have := Int.mul_le_mul_of_nonneg_left (show m ≤ -1 by omega) (show (0 : Int) ≤ n by omega)
+        omega
+      omega
+    · rcases Int.lt_or_le m 2 with h' | h'
+      · omega
+      · have := Int.mul_le_mul_of_nonneg_left h' (show (0 : Int) ≤ n by omega)
+        omega
+  rcases hm01 with rfl | rfl
+  · exact lo r (by omega) (by rw [hdd]; omega)
+  · refine hi (n - 1 - r) (by omega) ?_
+    rw [show n - 1 - (n - 1 - r) = r by omega, hdd]; omega
 
 end
 
