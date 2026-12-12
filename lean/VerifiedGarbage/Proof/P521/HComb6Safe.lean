@@ -16,7 +16,7 @@ digits are still at most `(4^264 - 1) / 3` (round `1`, digits `±1`) or
 has digits of the comb's shape (`decCheck`), but for the additions of combs
 `1` and `0` of round `0`, where the sum is `2 k - n` less the low combs'
 digits: there it checks that no `k < n` gives a multiple of `n`
-(`evCheck`). So with one sum (round `1`'s combs, a doubling, round `0`'s),
+(`low_ne`, `evCheck`). So with one sum (round `1`'s combs, a doubling, round `0`'s),
 no addition of the comb fails for any `k < n` (`hcomb6Safe`). With two
 sums, one per round, each from comb `0` up (`hLo`), neither sum's additions
 fail (`hcomb6Up`), nor does their last, `A₀ + 2 A₁` (`hcomb6Diff`): `A₀ - 2 A₁`
@@ -60,10 +60,59 @@ private theorem hcomb6R0 : decCheck lowDigits 264 Spec.P521.curve.n 128 (fun _ =
 /-- `c₀ = (2^528 - 1 - n) / 2`: the comb reads `B = k + c₀`. -/
 def hc0 : Nat := (2 ^ 528 - 1 - Spec.P521.curve.n) / 2
 
--- A single digit reads only six even bits. Only the two-digit check needs all twelve.
+/-- The next digit only changes bits above the six even bits of the
+first digit. Its magnitude is less than 2^24. -/
+private theorem secondDigit (B : Nat) :
+    (hDig B 6 2 1 0).natAbs ≤ 16777216 ∧ hDig B 6 2 1 0 % 4096 = 0 := by
+  rw [hDig_scale]
+  have h := sgnSum_bound (e := fun j => hEps B ((1 * 6 + j) * 2 + 0))
+    (fun _ => hEps_pm _ _) (s := 2) (by decide) 6
+  omega_using [h]
+
+private theorem evBits_mod (L B : Nat) : evBits L (B % 4 ^ L) = evBits L B := by
+  induction L generalizing B with
+  | zero => rfl
+  | succ L ih =>
+    rw [Nat.pow_succ, evBits, Nat.mod_mod_of_dvd _ (Nat.dvd_mul_left_of_dvd (by decide) _),
+      Nat.mod_mul_left_div_self, ih, evBits]
+
+/-- For each of the 64 possible low digits, the solution of
+`2 x = n + d` is too far from either end to wrap when we add the next
+digit, and does not have the bits that produced `d`. -/
+private theorem lowSolutions : ∀ e < 64,
+    let d := evDig 6 0 e
+    let x := (Spec.P521.curve.n + d : Int).toNat / 2
+    2 * (x : Int) = Spec.P521.curve.n + d ∧ 16777216 ≤ x ∧
+      x + 16777216 < Spec.P521.curve.n ∧ evBits 6 (x + hc0) ≠ e := by
+  decide +kernel
+
+/-- Shifting a solution by the next digit (or zero) preserves the low
+bits. Cancellation modulo the odd order therefore rules out both sums. -/
+private theorem low_ne {k : Nat} (hk : k < Spec.P521.curve.n) {B : Nat} (hB : B = k + hc0)
+    {y : Int} (hy : y.natAbs ≤ 16777216 ∧ y % 4096 = 0)
+    (hd : (Spec.P521.curve.n : Int) ∣ 2 * k - (hDig B 6 2 0 0 + 2 * y)) :
+    False := by
+  let e := evBits 6 B
+  let x := (Spec.P521.curve.n + evDig 6 0 e : Int).toNat / 2
+  obtain ⟨hx, hl, hu, he⟩ := lowSolutions e (evBits_lt 6 B)
+  change 2 * (x : Int) = Spec.P521.curve.n + evDig 6 0 e at hx
+  change 16777216 ≤ x at hl
+  change x + 16777216 < Spec.P521.curve.n at hu
+  have hd0 : hDig B 6 2 0 0 = evDig 6 0 e := hDig_evBits B (by decide)
+  have hv : (Spec.P521.curve.n : Int) ∣ (k : Int) - x - y := by
+    apply hdvd_two (by decide +kernel)
+    rw [show 2 * ((k : Int) - x - y) =
+        2 * k - (hDig B 6 2 0 0 + 2 * y) - Spec.P521.curve.n by omega_using [hx, hd0]]
+    exact Int.dvd_sub hd (Int.dvd_refl _)
+  obtain ⟨hb, hm⟩ := hy
+  have hz := Int.eq_zero_of_dvd_of_natAbs_lt_natAbs hv (by omega_using [hk, hl, hu, hb])
+  apply he
+  change evBits 6 (x + hc0) = evBits 6 B
+  rw [← evBits_mod 6 (x + hc0), ← evBits_mod 6 B]
+  refine congrArg (evBits 6) ?_
+  omega_using [hm, hz, hB]
+
 theorem hcomb6Low :
-    evCheck Spec.P521.curve.n hc0 6 (fun e => evDig 6 0 e) ((Spec.P521.curve.n + 1) / 2 : Nat) = true ∧
-    evCheck Spec.P521.curve.n hc0 12 (fun e => evDig 6 0 e + 2 * evDig 6 1 e) ((Spec.P521.curve.n + 1) / 2 : Nat) = true ∧
     evCheck Spec.P521.curve.n hc0 6 (fun e => evDig 6 0 e) 1 = true := by
   decide +kernel
 
@@ -218,11 +267,6 @@ theorem hcomb6Safe {k : Nat} (hk : k < Spec.P521.curve.n) :
         qsum (fun q => 2 * hEps B (q * 2 + 1) + (if j * 6 ≤ q then hEps B (q * 2 + 0) else 0)) 264 := by
       rw [hHi_one, hRound_qsum, hPartT_qsum B 6 44 0 j hj, qsum_two, ← qsum_add]
     have d0 := hDig_evBits (t := 6) (c := 0) (L := 6) B (by decide)
-    have d0pair := hDig_evBits (t := 6) (c := 0) (L := 12) B (by decide)
-    have d1 := hDig_evBits (t := 6) (c := 1) (L := 12) B (by decide)
-    obtain ⟨c1, c2, c3⟩ := hcomb6Low
-    have hinv : (Spec.P521.curve.n : Int) ∣ 2 * (((Spec.P521.curve.n + 1) / 2 : Nat) : Int) - 1 :=
-      ⟨1, by decide +kernel⟩
     have hodd : Spec.P521.curve.n % 2 = 1 := by decide +kernel
     refine ⟨fun hd => ?_, fun hd => ?_⟩
     · by_cases h2 : 2 ≤ j
@@ -232,8 +276,8 @@ theorem hcomb6Safe {k : Nat} (hk : k < Spec.P521.curve.n) :
         exact mem0z (hEps_pm _ _) (hEps_pm _ _) _ _
       · obtain rfl : j = 1 := by omega_using [h2, hj1]
         rw [hsum] at hd
-        refine of_evCheck c1 hinv hk ?_
-        rw [← hBk, ← d0]
+        refine low_ne hk hBk (y := 0) (by decide) ?_
+        rw [Int.mul_zero, Int.add_zero]
         have := Int.dvd_add hd (Int.dvd_refl (Spec.P521.curve.n : Int))
         rw [show 2 * (k : Int) - Spec.P521.curve.n - hDig B 6 2 0 0 + Spec.P521.curve.n =
           2 * k - hDig B 6 2 0 0 by omega_using []] at this
@@ -249,8 +293,7 @@ theorem hcomb6Safe {k : Nat} (hk : k < Spec.P521.curve.n) :
           have hs := hPartT_step (B := B) (t := 6) (s := 2) (nc := 44) (i := 0) (j := 2) (by decide) (by decide)
           rw [show 2 - 1 = 1 from rfl] at hs hd
           rw [hs] at hsum
-          refine of_evCheck c2 hinv hk ?_
-          rw [← hBk, ← d0pair, ← d1]
+          refine low_ne hk hBk (secondDigit B) ?_
           have := Int.dvd_add hd (Int.dvd_refl (Spec.P521.curve.n : Int))
           rw [show 2 * hHi B 6 2 44 1 + hPartT B 6 2 44 0 2 - hDig B 6 2 1 0 + Spec.P521.curve.n =
             2 * k - (hDig B 6 2 0 0 + 2 * hDig B 6 2 1 0) by omega_using [hsum]] at this
@@ -260,7 +303,7 @@ theorem hcomb6Safe {k : Nat} (hk : k < Spec.P521.curve.n) :
           have := Int.dvd_add hd (Int.dvd_refl (Spec.P521.curve.n : Int))
           rw [show 2 * (k : Int) - Spec.P521.curve.n - hDig B 6 2 0 0 - hDig B 6 2 0 0 + Spec.P521.curve.n =
             2 * (k - hDig B 6 2 0 0) by omega_using []] at this
-          refine of_evCheck (a := 1) c3 ⟨0, by decide⟩ hk ?_
+          refine of_evCheck (a := 1) hcomb6Low ⟨0, by decide⟩ hk ?_
           rw [← hBk, ← d0, Int.one_mul]
           exact hdvd_two hodd this
   · -- Round `1`.
