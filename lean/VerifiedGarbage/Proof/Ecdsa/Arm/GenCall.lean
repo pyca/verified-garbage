@@ -33,7 +33,7 @@ open VG VG.Arm VG.Impl.Mont.Arm VG.Impl.Mont VG.Impl.Weierstrass.Arm VG.Impl.Wei
 open VG.Impl.Ecdsa.Arm
 open VG.Proof.Mont.Arm VG.Proof.Mont VG.Proof.Weierstrass.Arm VG.Proof.Weierstrass Spec.Weierstrass
 open VG.Proof.X25519.Arm (Rest Upd wp_mov op2_reg)
-open VG.Proof.Weierstrass.Arm.TComb (TableMem)
+open VG.Proof.Weierstrass.Arm.TComb (TableMem outside_frame)
 
 variable {c : Cfg}
 
@@ -138,5 +138,115 @@ theorem genFnOf_ok {o : Nat} {W : List (Nat × Nat)} {body : Prog isa} {Q : Stat
       K₃.gpr _ (by decide), K₂.gpr _ (by decide), u₁.gpr]
   · rw [M₄]
     exact U₂.trans U₃
+
+/-- What `GeneratorPostW` states of the memory on return. -/
+abbrev GenOut (c : Cfg) (base : Addr) (k : Nat) (t : State) : Prop :=
+  ModOkW c.MP' size c.C.p t.mem base ∧
+  (∀ x ∈ [c.sl RX,c.sl RY,c.sl RZ],wordsVal t.mem base x c.n<c.C.p) ∧
+  Rep c.C (tmv c.C c.n base t (c.sl RX)) (tmv c.C c.n base t (c.sl RY))
+    (tmv c.C c.n base t (c.sl RZ)) (mul k (G c.C))
+
+theorem GenOut.of_mem {base : Addr} {k : Nat} {t t' : State} (h : t'.mem = t.mem) (g : GenOut c base k t) :
+    GenOut c base k t' := by
+  obtain ⟨m, l, r⟩ := g
+  refine ⟨by rw [h]; exact m, by rw [h]; exact l, ?_⟩
+  show Rep _ (toM _ _ (wordsVal t'.mem _ _ _)) (toM _ _ (wordsVal t'.mem _ _ _)) (toM _ _ (wordsVal t'.mem _ _ _)) _
+  rw [h]; exact r
+
+/-- `[k]G` by a call of `vg_<curve>_mul_g` (`callGen name (genFnOf o body)`),
+from the working space at `r12`, for a body that gives `GeneratorPostW` with
+writes `W` apart from `o`'s 36 bytes, from a state that differs from the
+call's only in those bytes, the registers and the call's: `GeneratorPost`,
+`W` and `o`'s bytes being within what the generator may write. -/
+theorem callGen_ok {o : Nat} {W : List (Nat × Nat)} {body : Prog isa} (name : String)
+    (hnf : (genFnOf o body).noFrames = true)
+    (ho : o + 36 ≤ 4096) (hoW : ∀ w ∈ W, o + 36 ≤ w.1 ∨ w.1 + w.2 ≤ o)
+    (hoC : ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp c.ladderCfg c.wk ++ genX c,
+      v.1 ≤ o ∧ o + 36 ≤ v.1 + v.2)
+    (hWC : ∀ w ∈ W, ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp c.ladderCfg c.wk ++ genX c,
+      v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
+    {k : Nat} {s : State} {base : Addr} (hs : Scr s base size) (hf : Far s base 8192)
+    (hB : ∀ {s₂ : State}, Scr s₂ base size → Far s₂ base 8192 → s₂.rd = s.rd → s₂.wr = s.wr →
+      s₂.syms = s.syms → Unch base [(o, 36)] s.mem s₂.mem →
+      WP isa body s₂ (GeneratorPostW c base k W s₂)) :
+    WP isa (callGen name (genFnOf o body)) s (GeneratorPost c base k s) := by
+  rw [callGen]
+  refine WP.seq (WP.mono_syms (Q := fun s₄ => Rest [.r10, .r0] s s₄ ∧ s₄.gpr .r10 = s.gpr .lr ∧
+      s₄.gpr .r0 = s.gpr .r12 ∧ s₄.mem = s.mem)
+    (wp_mov (op2_reg _ _) fun s₃ u₃ => wp_mov (op2_reg _ _) fun s₄ u₄ => WP.block_nil
+      ⟨(u₃.rest (by simp)).trans (u₄.rest (by simp)), by rw [u₄.other _ (by decide), u₃.gpr],
+        by rw [u₄.gpr, u₃.other _ (by decide)], by rw [u₄.mem, u₃.mem]⟩)
+    fun s₄ ⟨k₄, g10, g0, m₄⟩ sy₄ => ?_)
+  obtain hb : ∀ t : State, t.gpr .r0 = s.gpr .r12 → State.addr (t.gpr .r0) = base := fun t h => by
+    rw [h]; exact hs.wb
+  refine WP.seq (WP.callCalls (k := ⟨fun t => t.gpr .r0 = s.gpr .r12 ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
+        t.mem = s.mem ∧ t.syms = s.syms,
+      fun t t' => t'.gpr .r12 = t.gpr .r0 ∧ Unch base ((o, 36) :: W) t.mem t'.mem ∧ GenOut c base k t',
+      fun _ _ => True, none⟩)
+    (fun t ⟨h0, hrd, hwr, hm, hsy⟩ => by
+      obtain hft : Far t base 8192 := ⟨by rw [hwr]; exact hf.wr, hf.nowrap⟩
+      obtain ⟨tr, t', he, A, R12, -, -, U, G⟩ := genFnOf_ok (Q := GenOut c base k) ho hoW
+        (fun h g => g.of_mem h) (hb t h0) hft
+        (fun {s₂} hs₂ hf₂ hrd₂ hwr₂ hsy₂ hu₂ => WP.mono
+          (hB hs₂ hf₂ (by rw [hrd₂, hrd]) (by rw [hwr₂, hwr]) (by rw [hsy₂, hsy]) (by rw [← hm]; exact hu₂))
+          fun t₃ ⟨K₃, U₃, G₃⟩ => ⟨K₃, U₃, G₃⟩)
+      exact ⟨tr, t', he, A, R12, U, G⟩)
+    (rd := s₄.rd) (wr := s₄.wr)
+    ⟨by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g0],
+      by rw [State.withRegions_rd, k₄.rd], by rw [State.withRegions_wr, k₄.wr],
+      by rw [State.withRegions_mem, State.callEntry_mem, m₄], by rw [← sy₄]; rfl⟩
+    (Covers.refl _) (Covers.refl _) ?_ hnf)
+  intro s₇ r₇ w₇ p₇ _ hp₇ _ ⟨R, U, G⟩
+  simp only [State.withRegions_mem, State.callEntry_mem, State.withRegions_gpr] at R U G
+  rw [State.callEntry_gpr _ (by decide), g0] at R
+  refine wp_mov (op2_reg _ _) fun s₈ u₈ => WP.block_nil ?_
+  have hm : s₈.mem = s₇.mem := u₈.mem
+  refine GeneratorPostW.post (W := (o, 36) :: W) (fun w hw => ?_) ⟨⟨fun r hr => ?_, by rw [u₈.rd, r₇, k₄.rd],
+    by rw [u₈.wr, w₇, k₄.wr], by rw [u₈.sp, p₇, k₄.sp]⟩, by rw [hm, ← m₄]; exact U, ?_⟩
+  · rcases List.mem_cons.mp hw with rfl | hw
+    · exact hoC
+    · exact hWC w hw
+  · by_cases hlr : r = .lr
+    · subst hlr
+      rw [u₈.gpr, hp₇ _ (by decide) (by decide), g10]
+    by_cases h12 : r = .r12
+    · subst h12
+      rw [u₈.other _ (by decide), R]
+    exfalso; apply hr; revert hlr h12; cases r <;> simp [powClob, VG.Proof.Mont.Arm.clob]
+  · exact GenOut.of_mem (t := s₇.withRegions s₄.rd s₄.wr) (by rw [hm, State.withRegions_mem]) G
+
+/-- `callGen_ok` for a comb whose correctness (`hB`) is that of a state with
+the working space at `r12`, the constants, the table and `k` at `K`: the
+function's stores to `o`'s bytes keep them. -/
+theorem callGen_comb_ok (hc : CfgOk c) {o : Nat} {W : List (Nat × Nat)} {body : Prog isa} (name : String)
+    (hnf : (genFnOf o body).noFrames = true)
+    (ho : o + 36 ≤ 4096) (ho12 : c.sl 12 ≤ o) (hoK : c.sl K + 8 * c.n ≤ o ∨ o + 36 ≤ c.sl K)
+    (hoW : ∀ w ∈ W, o + 36 ≤ w.1 ∨ w.1 + w.2 ≤ o)
+    (hoC : ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp c.ladderCfg c.wk ++ genX c,
+      v.1 ≤ o ∧ o + 36 ≤ v.1 + v.2)
+    (hWC : ∀ w ∈ W, ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp c.ladderCfg c.wk ++ genX c,
+      v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
+    {ws : List (BitVec 64)} {tsym : String} {k : Nat} {s : State} {base T : Addr}
+    (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
+    (F : Fixed c base g s.mem) (ht : TableMem s T ws) (sym : State.addr (s.syms tsym) = T)
+    (hd : Region.Disjoint ⟨T, 8 * ws.length⟩ ⟨base, 4096⟩) (hk : sv c base s K = k)
+    (hB : ∀ {s₂ : State}, Scr s₂ base size → Far s₂ base 8192 → Fixed c base g s₂.mem →
+      TableMem s₂ T ws → State.addr (s₂.syms tsym) = T → sv c base s₂ K = k →
+      WP isa body s₂ (GeneratorPostW c base k W s₂)) :
+    WP isa (callGen name (genFnOf o body)) s (GeneratorPost c base k s) := by
+  have h7 := hc.n10
+  have hnw := hs.nowrap
+  refine callGen_ok name hnf ho hoW hoC hWC hs hf fun {s₂} hs₂ hf₂ hrd hwr hsy U => hB hs₂ hf₂ ?_ ?_ ?_ ?_
+  · refine F.unch h7 hnw (fun w hw => ?_) U
+    rw [List.mem_singleton.mp hw]; exact .inr ho12
+  · obtain frame : Frame [⟨base, 4096⟩] s.mem s₂.mem := outside_frame
+      (U.outside (o := 0) (n := 4096) fun w hw => by
+        rw [List.mem_singleton.mp hw]; exact ⟨Nat.zero_le _, by dsimp only; omega_using [ho]⟩)
+      (Nat.le_refl _)
+    exact ht.of_frame (by rw [hrd, hwr]) frame (by simpa only [List.mem_singleton, forall_eq] using hd)
+  · rw [hsy]; exact sym
+  · rw [← hk]
+    exact U.wordsVal (fun w hw => by rw [List.mem_singleton.mp hw]; exact hoK)
+      (by have := sl_le c h7 (i := K) (by decide); omega_arith)
 
 end VG.Proof.Ecdsa.Arm

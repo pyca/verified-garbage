@@ -7,6 +7,8 @@ import VerifiedGarbage.Proof.Weierstrass.Law3
 public import VerifiedGarbage.Impl.NatPairs
 public import VerifiedGarbage.Impl.Ecdsa.P256.ArmComb
 public import VerifiedGarbage.Proof.Ecdsa.Arm.Main
+import VerifiedGarbage.Proof.Ecdsa.Arm.GenCall
+import VerifiedGarbage.Proof.P256.Arm.CombLit
 import VerifiedGarbage.Proof.Ecdsa.Arm.P256.Umaal
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
@@ -117,14 +119,14 @@ theorem comb_words_eq (u : Bool) : tableWords (p256CombWith u) Spec.P256.curve
 theorem comb_writes_cover (u : Bool) : ∀ w ∈ hPrepWf (p256With u) ++ writes (p256CombWith u),
     ∃ v ∈ genW (p256With u), v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide +kernel +revert
 
-/-- The comb as a generator, from `k` in `K`, with the constants in place. -/
-theorem comb_generator_ok (hC : Law Spec.P256.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
+/-- The comb's code, from `k` in `K`, with the constants in place. -/
+theorem comb_body_ok (hC : Law Spec.P256.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
     (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
     (F : Fixed (p256With u) base g s.mem)
     (ht : TableMem s T p256CombWords) (sym : State.addr (s.syms (p256CombWith u).tsym) = T)
     (hd : Region.Disjoint ⟨T, 8 * p256CombWords.length⟩ ⟨base, 4096⟩)
     (hk : sv (p256With u) base s K = k) (hkl : k < 2 ^ (8 * Spec.P256.curve.len)) :
-    WP isa (mulGeneratorP256With u) s (GeneratorPost (p256With u) base k s) := by
+    WP isa (combGeneratorP256With u) s (GeneratorPostW (p256With u) base k (genW (p256With u)) s) := by
   rw [← comb_words_eq u] at ht hd
   obtain hT := (VG.Proof.P256.Arm.comb_config hC u).hamb
   exact hGenA_ok (p256With_ok u) (by cases u <;> decide) (VG.Proof.P256.Arm.comb_config hC u) hC
@@ -133,6 +135,27 @@ theorem comb_generator_ok (hC : Law Spec.P256.curve) {u : Bool} {s : State} {bas
     rfl rfl (comb_writes_cover u) (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) hs hf F ht sym hd
     (by decide) (by decide) hk (fun h => nomatch h)
     (.inr ⟨by simp only [Bool.false_eq_true, ↓reduceIte]; exact hkl, by cases u <;> decide⟩)
+
+theorem comb_save_apart (u : Bool) : ∀ w ∈ genW (p256With u),
+    mulGSaveP256With u + 36 ≤ w.1 ∨ w.1 + w.2 ≤ mulGSaveP256With u := by
+  cases u <;> decide +kernel
+
+theorem comb_save_cover (u : Bool) :
+    ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp (p256With u).ladderCfg (p256With u).wk ++ genX (p256With u),
+      v.1 ≤ mulGSaveP256With u ∧ mulGSaveP256With u + 36 ≤ v.1 + v.2 := by
+  cases u <;> decide +kernel
+
+/-- The comb as a generator, by a call of `vg_p256_mul_g`, from `k` in `K`, with the constants in place. -/
+theorem comb_generator_ok (hC : Law Spec.P256.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
+    (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
+    (F : Fixed (p256With u) base g s.mem)
+    (ht : TableMem s T p256CombWords) (sym : State.addr (s.syms (p256CombWith u).tsym) = T)
+    (hd : Region.Disjoint ⟨T, 8 * p256CombWords.length⟩ ⟨base, 4096⟩)
+    (hk : sv (p256With u) base s K = k) (hkl : k < 2 ^ (8 * Spec.P256.curve.len)) :
+    WP isa (mulGeneratorP256With u) s (GeneratorPost (p256With u) base k s) :=
+  callGen_comb_ok (p256With_ok u) _ (Impl.Weierstrass.Arm.mulGFnP256_noFrames u) (by cases u <;> decide)
+    (by cases u <;> decide) (by cases u <;> decide) (comb_save_apart u) (comb_save_cover u) (genW_cover _)
+    hs hf F ht sym hd hk fun hs₂ hf₂ F₂ ht₂ sym₂ hk₂ => comb_body_ok hC hs₂ hf₂ F₂ ht₂ sym₂ hd hk₂ hkl
 
 /-- Setup and bit extraction preserve the ROM used by either signing or key generation. -/
 theorem comb_generator_stage (hC : Law Spec.P256.curve) {u : Bool} {s₀ s : State} {base T : Addr} {A : Args}

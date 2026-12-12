@@ -110,9 +110,6 @@ theorem hGenWC_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weie
     (hSc : HambS c.C P K.J K.w st S)
     (encTop : encodable (BitVec.ofNat 32 (4194304 * st)) = true)
     (hL : K.L = c.ladderCfg) (hz : K.zero = c.sl ZERO)
-    (hcover : ∀ w ∈ hPrepWWf c ++ [(c.sl ACC, 8 * c.n)] ++ VG.Proof.Weierstrass.Arm.TCombAI.wA K c.accW,
-      ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp c.ladderCfg c.wk ++ genX c,
-      v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
     (hNn : K.w * st * K.J ≤ 64 * (c.n + 1)) (hN1 : 1 ≤ K.w * st * K.J)
     (hlenN : 8 * c.C.len < K.w * st * K.J)
     {s : State} {base T : Addr} (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
@@ -121,7 +118,9 @@ theorem hGenWC_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weie
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K c.C (tbl ++ S)).length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : PT < src) (hsrc2 : src < 45) (hk : sv c base s src = k)
     (hkl : k < 2 ^ (8 * c.C.len)) :
-    WP isa (c.hGenWC K st src) s (GeneratorPost c base k s) := by
+    WP isa (c.hGenWC K st src) s
+      (GeneratorPostW c base k (hPrepWWg c ++ ((c.sl ACC, 8 * K.L.M.n) ::
+        VG.Proof.Weierstrass.Arm.TCombAI.lwA K c.accW)) s) := by
   have h7 := hc.n10
   have hnw := hs.nowrap
   have hpw : 2 ^ (K.w * st * K.J) ≤ 2 ^ (64 * (c.n + 1)) := Nat.pow_le_pow_right (by decide) hNn
@@ -161,21 +160,8 @@ theorem hGenWC_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weie
     (by rw [hz, hL]; exact Fu.zero) (fun q hq => bu q (Nat.lt_of_lt_of_le hq hNn)) (by rw [hL]; exact Fu.ap)
     (by rw [hL]; exact Fu.b3p) (bm := c.mont c.C.b) (by rw [hL]; rfl))
     fun t ⟨rk, ut, mt, lt, rep⟩ => ?_
-  obtain U1 : Unch base (VG.Proof.Weierstrass.Arm.Point.ladWp c.ladderCfg c.wk ++ genX c) s.mem u.mem :=
-    (unch_hPrepWWf (by omega_using [hn2]) ou).cover fun w hw =>
-      hcover w (List.mem_append_left _ (List.mem_append_left _ hw))
-  obtain U2 : Unch base (VG.Proof.Weierstrass.Arm.Point.ladWp c.ladderCfg c.wk ++ genX c) u.mem t.mem := by
-    rw [hL] at ut
-    refine ut.cover fun w hw => ?_
-    rcases List.mem_cons.mp hw with rfl | hw
-    · exact hcover _ (List.mem_append_left _ (List.mem_append_right _ (List.mem_singleton_self _)))
-    · rcases List.mem_append.mp hw with hw | hw
-      · rw [hL] at hw
-        exact ⟨w, List.mem_append_left _ (List.mem_append_left _ hw), Nat.le_refl _, Nat.le_refl _⟩
-      · exact hcover _ (List.mem_append_right _ hw)
   refine ⟨(ku.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans rk,
-    (U1.trans U2).cover fun w hw => ⟨w, by simpa only [List.mem_append, or_self] using hw, Nat.le_refl _,
-      Nat.le_refl _⟩,
+    (unch_hPrepWWg (by omega_using [hn2]) ou).trans ut,
     by rw [hL] at mt; exact mt, by rw [hL] at lt; exact lt, ?_⟩
   rw [hL, hHi_zero, Nat.mul_assoc K.J, Nat.mul_comm K.J] at rep
   unfold Cfg.hC0 at rep

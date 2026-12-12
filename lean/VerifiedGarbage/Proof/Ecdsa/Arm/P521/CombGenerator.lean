@@ -7,6 +7,8 @@ import VerifiedGarbage.Proof.P521.Prime
 import VerifiedGarbage.Proof.Weierstrass.Law3
 public import VerifiedGarbage.Impl.Ecdsa.P521.ArmComb
 public import VerifiedGarbage.Proof.Ecdsa.Arm.Main
+import VerifiedGarbage.Proof.Ecdsa.Arm.GenCall
+import VerifiedGarbage.Proof.P521.Arm.CombLit
 import VerifiedGarbage.Proof.Ecdsa.Arm.P521.Umaal
 import VerifiedGarbage.Proof.Ecdsa.Arm.P521.Verified
 import VerifiedGarbage.Proof.Weierstrass.Arm.MontModuli
@@ -131,10 +133,24 @@ theorem comb_words_eq (u : Bool) : tableWords (p521CombWith u) Spec.P521.curve
   unfold p521CombWords
   rfl
 
-theorem comb_writes_cover (u : Bool) : ∀ w ∈ hPrepWWf (p521With u) ++ [((p521With u).sl ACC, 8 * (p521With u).n)] ++
-      VG.Proof.Weierstrass.Arm.TCombAI.wA (p521CombWith u) (p521With u).accW,
+/-- What the comb writes (`hGenWC_ok`). -/
+abbrev combW (u : Bool) : List (Nat × Nat) :=
+  hPrepWWg (p521With u) ++ (((p521With u).sl ACC, 8 * (p521CombWith u).L.M.n) ::
+    VG.Proof.Weierstrass.Arm.TCombAI.lwA (p521CombWith u) (p521With u).accW)
+
+theorem comb_writes_cover (u : Bool) : ∀ w ∈ combW u,
     ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp (p521With u).ladderCfg (p521With u).wk ++
-      genX (p521With u), v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide +kernel +revert
+      genX (p521With u), v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by
+  cases u <;> decide +kernel
+
+theorem comb_save_apart (u : Bool) : ∀ w ∈ combW u,
+    mulGSaveP521With u + 36 ≤ w.1 ∨ w.1 + w.2 ≤ mulGSaveP521With u := by
+  cases u <;> decide +kernel
+
+theorem comb_save_cover (u : Bool) :
+    ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp (p521With u).ladderCfg (p521With u).wk ++ genX (p521With u),
+      v.1 ≤ mulGSaveP521With u ∧ mulGSaveP521With u + 36 ≤ v.1 + v.2 := by
+  cases u <;> decide +kernel
 
 /-- The comb's accumulator, in the three slots past the numbered ones. -/
 theorem comb_acc (u : Bool) :
@@ -154,21 +170,34 @@ theorem comb_acc (u : Bool) :
   sg := by cases u <;> exact ⟨by decide, by decide⟩
   s3 := by cases u <;> exact ⟨by decide, by decide⟩
 
-/-- The comb as a generator, from `k` in `K`, with the constants in place. -/
+/-- The comb's code, from `k` in `K`, with the constants in place. -/
+theorem comb_body_ok (hC : Law Spec.P521.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
+    (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
+    (F : Fixed (p521With u) base g s.mem)
+    (ht : TableMem s T p521CombWords) (sym : State.addr (s.syms (p521CombWith u).tsym) = T)
+    (hd : Region.Disjoint ⟨T, 8 * p521CombWords.length⟩ ⟨base, 8192⟩)
+    (hk : sv (p521With u) base s K = k) (hkl : k < 2 ^ (8 * Spec.P521.curve.len)) :
+    WP isa (combGeneratorP521With u) s (GeneratorPostW (p521With u) base k (combW u) s) := by
+  rw [← comb_words_eq u] at ht hd
+  obtain hT := (VG.Proof.P521.Arm.comb_config hC u).hamb
+  exact hGenWC_ok (p521With_ok u) (by cases u <;> decide) (VG.Proof.P521.Arm.comb_config hC u) hC
+    (comb_acc u) (VG.Proof.Weierstrass.HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide)
+      VG.Proof.P521.n_prime (by decide) (by cases u <;> decide)) (VG.Proof.P521.hcomb4Ok hC).2 (by decide)
+    rfl rfl (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) hs hf F ht sym
+    hd (by decide) (by decide) hk hkl
+
+/-- The comb as a generator, by a call of `vg_p521_mul_g`, from `k` in `K`, with the constants in place. -/
 theorem comb_generator_ok (hC : Law Spec.P521.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
     (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
     (F : Fixed (p521With u) base g s.mem)
     (ht : TableMem s T p521CombWords) (sym : State.addr (s.syms (p521CombWith u).tsym) = T)
     (hd : Region.Disjoint ⟨T, 8 * p521CombWords.length⟩ ⟨base, 8192⟩)
     (hk : sv (p521With u) base s K = k) (hkl : k < 2 ^ (8 * Spec.P521.curve.len)) :
-    WP isa (mulGeneratorP521With u) s (GeneratorPost (p521With u) base k s) := by
-  rw [← comb_words_eq u] at ht hd
-  obtain hT := (VG.Proof.P521.Arm.comb_config hC u).hamb
-  exact hGenWC_ok (p521With_ok u) (by cases u <;> decide) (VG.Proof.P521.Arm.comb_config hC u) hC
-    (comb_acc u) (VG.Proof.Weierstrass.HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide)
-      VG.Proof.P521.n_prime (by decide) (by cases u <;> decide)) (VG.Proof.P521.hcomb4Ok hC).2 (by decide)
-    rfl rfl (comb_writes_cover u) (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) hs hf F ht sym
-    hd (by decide) (by decide) hk hkl
+    WP isa (mulGeneratorP521With u) s (GeneratorPost (p521With u) base k s) :=
+  callGen_comb_ok (p521With_ok u) _ (Impl.Weierstrass.Arm.mulGFnP521_noFrames u) (by cases u <;> decide)
+    (by cases u <;> decide) (by cases u <;> decide) (comb_save_apart u) (comb_save_cover u) (comb_writes_cover u)
+    hs hf F ht sym (hd.sub_right (Region.sub_prefix (by decide))) hk
+    fun hs₂ hf₂ F₂ ht₂ sym₂ hk₂ => comb_body_ok hC hs₂ hf₂ F₂ ht₂ sym₂ hd hk₂ hkl
 
 /-- Setup and bit extraction preserve the ROM used by either signing or key generation. -/
 theorem comb_generator_stage (hC : Law Spec.P521.curve) {u : Bool} {s₀ s : State} {base T : Addr} {A : Args}
