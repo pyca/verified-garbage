@@ -472,6 +472,106 @@ theorem Verified.forwardR {name x : String} {xs : List String} {body : Prog isa}
     rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1, psp,
       hct _ _ _ _ _ _ (entryR_pre hk hl hb hb1 hpre h₁) (entryR_pre hk hl hb hb1 hpre h₂) hpS f₁ f₂]
 
+/-- `K` on the states where `P` holds. -/
+def _root_.VG.Contract.restrict (K : Contract isa) (P : State → Prop) : Contract isa :=
+  { K with pre := fun s => K.pre s ∧ P s }
+
+/-- `Verified.forwardR`, for a body verified (with the slots) on the states
+where `Dist` holds of the functions' addresses, as it does of the states of
+`K'`: a body that calls through selectors, whose candidates `K'` says are at
+distinct addresses. -/
+theorem Verified.forwardRSel {name x : String} {xs : List String} {body : Prog isa}
+    {Dist : (String → BitVec 64) → Prop} {K' : Contract isa}
+    (h : SlotVerified body ((sig.contract abi pre post wa stack leak).restrict fun s => Dist s.syms) j (x :: xs))
+    (hk : (sig.words abi.ptrBits).length ≤ 6) (hl : Sig.noLists sig.params = true)
+    (hb : 8 * (j + (x :: xs).length) ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0)
+    (hst : stack + bytes + 16 ≤ 2 ^ 64)
+    (hsp : body.all (fun i => !isa.writesSp i) = true) (hd : body.x86_64Depth ≤ stack)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₂ →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
+    (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
+    (hleak : LeakLocalP pre leak)
+    (hK'pre : ∀ s, K'.pre s → (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s ∧ Dist s.syms)
+    (hK'post : ∀ s s', (sig.contract abi pre post wa (stack + bytes + 8) leak).post s s' → K'.post s s')
+    (hK'pub : ∀ s₁ s₂, K'.pub s₁ s₂ →
+      (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8) leak).pub s₁ s₂)
+    (hsat : ∃ s, K'.pre s) :
+    Verified target (Impl.ForwardCall.X86_64.forwardAt bytes j (x :: xs) name body) K' := by
+  obtain ⟨hcor, hct⟩ := h
+  have hsafe := SpSafe.of_all hsp
+  obtain ⟨hb, hb1, hb2⟩ := hb
+  have hb0 : 0 < bytes := by simp only [List.length_cons] at hb; omega_using [hb]
+  have hE : ∀ s, (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s → Dist s.syms →
+      (((sig.contract abi pre post wa stack leak).restrict fun s => Dist s.syms).withSlots j (x :: xs)).pre
+        (entryR bytes j (x :: xs) s) := fun s hs hD => by
+    obtain ⟨a, b, c⟩ := entryR_pre hk hl hb hb1 hpre hs
+    exact ⟨a, ⟨b, by show Dist (dropSlot _).syms; rw [dropSlot_syms, (entryR_ok hb hb1 s).syms]; exact hD⟩, c⟩
+  have hrun : ∀ s, (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s → Dist s.syms → ∃ t s₃,
+      Exec isa body (entryR bytes j (x :: xs) s) t s₃ ∧
+      ((sig.contract abi pre post wa stack leak).withSlots j (x :: xs)).post (entryR bytes j (x :: xs) s) s₃ ∧
+      Exec isa (Impl.ForwardCall.X86_64.forwardAt bytes j (x :: xs) name body) s
+        (fwdTraceR bytes j (x :: xs) (s.gpr .rsp) t) (fwdFinal bytes s s₃) ∧
+      abiPreserved s (fwdFinal bytes s s₃) ∧
+      Frame [⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩] s₃.mem (fwdFinal bytes s s₃).mem ∧
+      (fwdFinal bytes s s₃).gpr .rax = s₃.gpr .rax := by
+    intro s hs hD
+    obtain ⟨t, s₃, he, ha, hq⟩ := hcor _ (hE s hs hD)
+    obtain ⟨hex, ha', hm', hr⟩ := forwardR_run hk hl ⟨hb, hb0, hb1, hb2⟩ hst hsafe hd hs he ha
+    exact ⟨t, s₃, he, hq, hex, ha', by rw [hm']; exact VG.X86_64.lose_frame _ _ _ _, hr⟩
+  have hP : ∀ s, (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s →
+      Curry.apply (sig.words abi.ptrBits) pre (regArgs sig s) s.mem := fun s hs =>
+    ((pre_regs hk hl).mp hs).2.2.2.2.2.2
+  refine ⟨fun s hs' => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁' h₂' hp e₁ e₂ => ?_, hsat⟩
+  · obtain ⟨hs, hD⟩ := hK'pre s hs'
+    obtain ⟨t, s₃, -, hq, hex, ha, hmem, hrax⟩ := hrun s hs hD
+    refine ⟨_, _, hex, ha, hK'post _ _ ?_⟩
+    rw [post_regs hk]
+    change (sig.contract abi pre post wa stack leak).post (dropSlot (entryR bytes j (x :: xs) s)) (dropSlot s₃) at hq
+    rw [post_regs hk, regArgs_dropR, (entryR_ok hb hb1 s).args sig] at hq
+    rw [hrax]
+    have hl' := regArgs_length sig s hk
+    have h₄ := hpost _ _ s.mem _ _ hl' (hP s hs) (entryR_buf hk hl hb hb1 hs) hq
+    refine hpostOut _ _ _ _ _ hl' (hP s hs) (fun b hb' a ha' => ?_) h₄
+    obtain ⟨hr, hd'⟩ := room hk hl hs
+    refine (hmem a fun r' hr' hc => ?_).symm
+    simp only [List.mem_singleton] at hr'; subst hr'
+    exact hd' b hb' a (below_sub (a := bytes) (by omega_using []) (by have := (s.gpr .rsp).isLt; omega_using [this, hr]) a hc) ha'
+  · obtain ⟨h₁, d₁⟩ := hK'pre s₁ h₁'
+    obtain ⟨h₂, d₂⟩ := hK'pre s₂ h₂'
+    obtain ⟨hp, hfn⟩ := pub_withFns.mp (hK'pub _ _ hp)
+    obtain ⟨u₁, r₁, f₁, -, x₁, -⟩ := hrun s₁ h₁ d₁
+    obtain ⟨u₂, r₂, f₂, -, x₂, -⟩ := hrun s₂ h₂ d₂
+    have E₁ := entryR_ok hb hb1 s₁
+    have E₂ := entryR_ok hb hb1 s₂
+    obtain ⟨⟨⟨psp, pmx⟩, plk⟩, pargs⟩ := (pubL_regs hk hl).mp hp
+    have hpS : ((sig.contract abi pre post wa stack leak).withSlots j (x :: xs)).pub
+        (entryR bytes j (x :: xs) s₁) (entryR bytes j (x :: xs) s₂) := by
+      refine ⟨(pubL_regs hk hl).mpr ⟨⟨⟨?_, ?_⟩, fun f hf => ?_⟩, ?_⟩, fun n hn => ?_⟩
+      · rw [dropSlot_gpr, dropSlot_gpr, E₁.rsp, E₂.rsp, psp]
+      · rw [dropSlot_mxcsr, dropSlot_mxcsr, E₁.mxcsr, E₂.mxcsr, pmx]
+      · have L : ∀ s, (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s →
+            Curry.apply (sig.words abi.ptrBits) f (regArgs sig s) (entryR bytes j (x :: xs) s).mem =
+              Curry.apply (sig.words abi.ptrBits) f (regArgs sig s) s.mem := fun s hs =>
+          hleak f hf _ _ _ (regArgs_length sig s hk) (hP s hs) (entryR_buf hk hl hb hb1 hs)
+            (fun r hr => by rw [Sig.lists_of_noLists _ _ _ _ hl] at hr; simp at hr)
+        rw [regArgs_dropR, regArgs_dropR, E₁.args sig, E₂.args sig]
+        exact (L s₁ h₁).trans ((plk f hf).trans (L s₂ h₂).symm)
+      · rw [regArgs_dropR, regArgs_dropR, E₁.args sig, E₂.args sig]; exact pargs
+      · rw [E₁.syms, E₂.syms]; exact hfn n hn
+    rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1, psp,
+      hct _ _ _ _ _ _ (hE s₁ h₁ d₁) (hE s₂ h₂ d₂) hpS f₁ f₂]
+
+
 open Scrub VG.Impl.Scrub.X86_64 in
 /-- `verifiedScrubbedSlotted` for a function whose arguments are all in
 registers. -/
