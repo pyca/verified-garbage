@@ -512,6 +512,81 @@ def fmt_time(ns):
     return f"{ns:.0f} ns"
 
 
+
+def shift_main(args, base, head, shifts):
+    """Bench branch only: builds each side with each of `shifts` bytes of
+    padding ahead of the library's code (`VG_BENCH_PAD`, in the benchmark
+    crate), and runs the selected groups from `--copies` fresh copies of each,
+    interleaved, reporting the fastest time of each group, side and shift."""
+    modules = selected_modules(head, args.modules)
+    binaries = {}
+    for side, checkout, bench in (("base", base, head / "bench"), ("head", head, None)):
+        crate = stage(checkout, bench)
+        for n in shifts:
+            built = bench_run.build(crate, {**os.environ, "CARGO_TARGET_DIR": str(TARGET), "VG_BENCH_PAD": str(n)})
+            binary = TARGET / f"primitives-{side}-{n}"
+            shutil.copy2(built, binary)
+            if args.arch:
+                check_arch(str(binary), args.arch)
+            binaries[side, n] = binary
+            print(f"built {side} with {n} bytes of padding", file=sys.stderr)
+    listed, _owner = list_groups(str(binaries["head", shifts[0]]), modules)
+    groups = sorted(matching_groups(listed, args.groups) if args.groups.strip() else listed)
+    work = args.work_dir.resolve()
+    shutil.rmtree(work, ignore_errors=True)
+    best = {}
+    order = list(binaries)
+    for c in range(args.copies):
+        rot = order[c % len(order):] + order[:c % len(order)]
+        for key in rot:
+            side, n = key
+            copy = fresh_copy(str(binaries[key]), c)
+            try:
+                times = run(str(copy), work / f"{side}-{n}-{c}", VG, args, base if side == "base" else head,
+                            modules, groups)
+            finally:
+                copy.unlink()
+            for bench_id, t in times.items():
+                best.setdefault(bench_id, {}).setdefault(key, []).append(t)
+    lines = [f"## Placement: {len(shifts)} paddings of each side, fastest of {args.copies} fresh copies\n",
+             "| Benchmark | " + " | ".join(f"base+{n}" for n in shifts) + " | " +
+             " | ".join(f"head+{n}" for n in shifts) + " | base range | head range | head min vs base min |",
+             "|---|" + "--:|" * (2 * len(shifts) + 3)]
+    for bench_id in sorted(best, key=bench_key):
+        row = best[bench_id]
+        b = [min(row[("base", n)]) for n in shifts if ("base", n) in row]
+        h = [min(row[("head", n)]) for n in shifts if ("head", n) in row]
+        cells = [fmt_time(min(row[k])) if k in row else "" for k in
+                 [("base", n) for n in shifts] + [("head", n) for n in shifts]]
+        lines.append(f"| `{bench_id[0]}/{bench_id[1]}` | " + " | ".join(cells) +
+                     f" | {fmt_time(min(b))} – {fmt_time(max(b))} ({max(b) / min(b) - 1:.1%})"
+                     f" | {fmt_time(min(h))} – {fmt_time(max(h))} ({max(h) / min(h) - 1:.1%})"
+                     f" | {min(h) / min(b) - 1:+.1%} |")
+    lines.append("\nWhere each variant's `vg_<curve>_mul` and field multiplications start:\n")
+    lines.append("```")
+    for key in order:
+        try:
+            out = subprocess.run(["nm", str(binaries[key])], capture_output=True, text=True).stdout
+            addrs = sorted(l.split()[0][-6:] + " " + l.split()[-1].split("vg_")[-1] for l in out.splitlines()
+                           if re.search(r"vg_(brainpoolp224r1|brainpoolp256r1|secp256k1)_mul(_mod_p)?$", l))
+            lines.append(f"{key[0]}+{key[1]}: " + ", ".join(addrs))
+        except OSError as e:
+            lines.append(f"{key[0]}+{key[1]}: nm failed: {e}")
+    lines.append("```")
+    lines.append("\nEvery copy's time (ns), by side and padding:\n")
+    lines.append("```")
+    for bench_id in sorted(best, key=bench_key):
+        for key in order:
+            ts = best[bench_id].get(key, [])
+            lines.append(f"{bench_id[0]}/{bench_id[1]} {key[0]}+{key[1]}: " + " ".join(f"{t:.0f}" for t in ts))
+    lines.append("```")
+    report = "\n".join(lines) + "\n"
+    print(report)
+    if args.summary:
+        with args.summary.open("a") as f:
+            f.write(report)
+    return 0
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("base", type=pathlib.Path)
@@ -549,6 +624,9 @@ def main():
         p.error("--shard must be i/n with 1 <= i <= n")
 
     base, head = args.base.resolve(), args.head.resolve()
+    shifts_file = head / "ci/bench_shifts.txt"
+    if shifts_file.exists():
+        return shift_main(args, base, head, [int(x) for x in shifts_file.read_text().split()])
     modules = {"head": selected_modules(head, args.modules), "base": selected_modules(base, args.modules)}
     if modules["head"] is None or (args.modules and set(modules["head"].split()) != set(args.modules.split())):
         p.error("head's benchmark registry does not use the selected modules")

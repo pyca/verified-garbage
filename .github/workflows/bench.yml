@@ -136,7 +136,7 @@ jobs:
     # x86-64 configurations past it again, and AES-GCM's from copies did once
     # more: BENCHMARKS_PER_JOB (ci/bench_arches.py) splits a run of every
     # benchmark into shards.
-    timeout-minutes: 30
+    timeout-minutes: 120
     # With an empty image the job runs directly on the runner.
     container:
       image: ${{ matrix.image || '' }}
