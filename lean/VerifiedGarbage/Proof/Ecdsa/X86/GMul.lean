@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.Framework.X86.Call
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
 import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
 import VerifiedGarbage.Proof.Ecdsa.X86.HComb
+import VerifiedGarbage.Proof.Ecdsa.X86.SComb
 
 /-!
 # ECDSA on x86 (32-bit): `[k]G`
@@ -189,10 +190,72 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
   by_cases hham : d.ham = true
   · -- Hamburg's signed comb, from the bits of `B = k + c₀`, with its form's `b3 R mod p` in `EM`.
     rw [ite_eq_left hham] at hsp ⊢
-    obtain ⟨hw7, hHF⟩ := (hT d hcd).2 hham
+    obtain ⟨hTn, hTs⟩ := (hT d hcd).2 hham
     refine WP.seq (WP.mono (combPrepare_ok hc hcd (c.combForm.b3 c.C.b) hs F hkl ht₀ hTM hout hap hsp20)
       fun s₁ ⟨k₁, hs₁, M₁, hF, U₁, e₁⟩ => ?_)
     have hn₁ := hs₁.nowrap
+    obtain hsp' := hsp.right
+    revert hsp'
+    cases hsh : c.short with
+    | some p =>
+    -- The comb of `TCombCfg.combS`, from the bits of `B = (k mod n) + c₀`.
+    obtain ⟨J, w'⟩ := p
+    intro hsp'
+    change SpOk (.seq (c.sPrep (Cfg.sN J w')) (c.scomb d J w')) 20 at hsp'
+    change WP isa (.seq (c.sPrep (Cfg.sN J w')) (c.scomb d J w')) s₁ _
+    obtain hSF := hTs J w' hsh
+    obtain ⟨hn8, hred2⟩ := hSF.red
+    obtain hN1 : 1 ≤ Cfg.sN J w' := by unfold Cfg.sN; have := hSF.jb.1; omega_using [this]
+    obtain hNn : Cfg.sN J w' ≤ 64 * c.n := hSF.bits
+    refine WP.seq (WP.mono (sPrep_ok hc hN1 hNn hn8 hs₁ hkl hF.bits) fun s₂ ⟨hB, k₂, U₂, _⟩ => ?_)
+    have hs₂ := hs₁.of_keeps k₂ (by decide)
+    have hF₂ := sFixed hc hs₁ hF U₂ k₂ hB
+    have M₂ : ModOkW c.MP' size c.C.p s₂.mem base :=
+      M₁.unch U₂ (apart_hPrepW hc (i := MP) (by decide)) (by have := sl_le c h7 (i := MP) (by decide); omega_using [hn₁, this])
+    refine WP.mono (scomb_ok hc hC hSF hSF.n4 hSF.ev hs₂ M₂ hF₂ hB hsp'.right)
+      fun s' ⟨K', U', M', L', R'⟩ => ⟨((hkeep k₁).trans (k₂.mono fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [powClob, clob])).trans K', ?_, M', L',
+        fun hk2 => ?_⟩
+    · change Unch base ((slW c [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] ++
+        wkW c) ++ [(c.sPtr, 4)]) s₂.mem s'.mem at U'
+      refine cover U₁ (Unch.cover (U₂.trans U') fun w hw => ?_)
+      rcases List.mem_append.mp hw with hw | hw
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+        rcases hw with rfl | rfl
+        · exact ⟨_, List.mem_append_left _ (List.mem_append_right _ (List.mem_cons_self ..)),
+            Nat.le_refl _, Nat.le_refl _⟩
+        · exact ⟨_, List.mem_append_right _ (by simp), Nat.le_refl _, Nat.le_refl _⟩
+      rcases List.mem_append.mp hw with hw | hw
+      · exact ⟨w, List.mem_append_left _ hw, Nat.le_refl _, Nat.le_refl _⟩
+      · rw [List.mem_singleton.mp hw]
+        exact ⟨(bitsAt c.n 3, 64 * c.n + 68), List.mem_append_right _ (by simp),
+          by show bitsAt c.n 3 ≤ bitsAt c.n 3 + 64 * c.n + 64; omega_using [],
+          by show bitsAt c.n 3 + 64 * c.n + 64 + 4 ≤ bitsAt c.n 3 + (64 * c.n + 68); omega_using []⟩
+    · have hk2n : k < 2 * c.C.n := by
+        cases hcs : c.combShort
+        · rw [hcs, ite_eq_right (by decide)] at hred2; omega_using [hred2, hkl]
+        · rw [hcs, ite_eq_left rfl] at hred2; omega_using [hred2, hk2 hcs]
+      have hk' : (if c.C.n ≤ k then k - c.C.n else k) < c.C.n := by
+        split <;> rename_i h <;> omega_using [hk2n, h]
+      have hkk : (if c.C.n ≤ k then k - c.C.n else k) % c.C.n = k % c.C.n := by
+        split
+        · rename_i h
+          rw [Nat.mod_eq_of_lt (by omega_using [hk2n, h]), Nat.mod_eq_sub_mod h,
+            Nat.mod_eq_of_lt (by omega_using [hk2n, h])]
+        · rfl
+      refine R' k _ hk' hkk ?_
+      have hnN : c.C.n ≤ 2 ^ Cfg.sN J w' := hSF.nN
+      apply Nat.mod_eq_of_lt
+      unfold Cfg.hC0
+      generalize (if c.C.n ≤ k then k - c.C.n else k) = K' at hk'
+      generalize 2 ^ Cfg.sN J w' = X at hnN ⊢
+      omega_using [hk', hnN]
+    | none =>
+    intro hsp'
+    obtain ⟨hw7, hHF⟩ := hTn hsh
+    change SpOk (.seq (c.hPrep d.w) (c.hcomb d)) 20 at hsp'
+    change WP isa (.seq (c.hPrep d.w) (c.hcomb d)) s₁ _
     have hred : c.combShort = true → c.C.n < 2 ^ (8 * c.C.len) := fun h => (hd.shortOf hcd h).2
     refine WP.seq (WP.mono (hPrep_ok hc hd.w (fun h => (hd.shortOf hcd h).1) (fun h => (hd.redOf hcd h).1) hs₁ hkl
       hF.bits) fun s₂ ⟨hB, k₂, U₂, _⟩ => ?_)
@@ -210,7 +273,7 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
       rw [U₂.wordsVal (apart_hPrepW hc (i := EM) (by decide))
         (by have := sl_le c h7 (i := EM) (by decide); omega_using [hn₁, this])]
       exact e₁
-    refine WP.mono (hcomb_ok hc hC ⟨hw7, hd.w.2⟩ hHF hs₂ M₂ (hamN_n hc hd.w.1 hred) hF₂ hb3 hsp.right.right)
+    refine WP.mono (hcomb_ok hc hC ⟨hw7, hd.w.2⟩ hHF hs₂ M₂ (hamN_n hc hd.w.1 hred) hF₂ hb3 hsp'.right)
       fun s' ⟨K', U', M', L', R'⟩ => ⟨((hkeep k₁).trans (k₂.mono fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [powClob, clob])).trans K', ?_, M', L',
@@ -250,7 +313,7 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
       exact ⟨_, List.mem_append_right _ (List.mem_cons_self ..), Nat.le_refl _,
         by dsimp only; omega_using [hz]⟩
   · -- Complete additions, with `3b R mod p` in `EM`.
-    have htop := hd.top (Bool.not_eq_true _ ▸ hjac)
+    have htop := hd.top hham' (Bool.not_eq_true _ ▸ hjac)
     rw [ite_eq_right hjac] at hsp ⊢
     refine WP.seq (WP.mono (combPrepare_ok hc hcd (3 * c.C.b) hs F hkl ht₀ hTM hout hap hsp20)
       fun s₁ ⟨k₁, hs₁, M₁, hF, U₁, e₁⟩ => ?_)

@@ -220,7 +220,7 @@ def satBase : State where
   wr := []
 
 /-- The tables at `0x100000`, over `satMem`. -/
-@[irreducible] def vSatMem : Mem := tblMem brainpoolp256r1W 77824 satMem
+@[irreducible] def vSatMem : Mem := tblMem brainpoolp256r1W 43136 satMem
 
 theorem vSatMem_held : ∀ i < brainpoolp256r1W.length,
     vSatMem.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = brainpoolp256r1W.getD i 0 := by
@@ -232,7 +232,7 @@ def vSatTbl : State := { satBase with mem := vSatMem, syms := fun _ => 0x100000 
 
 theorem vSat_arg (j : Nat) (hj : j < 5) : arg vSatTbl j = arg satBase j := by
   have outside : ∀ j < 5, ∀ b < 4,
-      77824 ≤ (argAddr satBase j + BitVec.ofNat 64 b - 0x100000).toNat := by decide
+      43136 ≤ (argAddr satBase j + BitVec.ofNat 64 b - 0x100000).toNat := by decide
   unfold arg
   apply Mem.readW_congr
   intro b hb
@@ -242,7 +242,7 @@ theorem vSat_arg (j : Nat) (hj : j < 5) : arg vSatTbl j = arg satBase j := by
 
 /-- A state satisfying the precondition. -/
 def vSatState : State := { vSatTbl with
-  rd := [⟨0x1000, 65⟩, ⟨0x2000, 32⟩, ⟨0x3000, 64⟩, ⟨0x100000, 77824⟩]
+  rd := [⟨0x1000, 65⟩, ⟨0x2000, 32⟩, ⟨0x3000, 64⟩, ⟨0x100000, 43136⟩]
   wr := [⟨0x4000, 8192⟩, ⟨0x20004, 16⟩] }
 
 theorem vSat_spec : vSpec.pre vSatState := by
@@ -323,7 +323,7 @@ theorem verify_verified (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : 
 /-- A state satisfying `verifyHashContract`'s precondition: the tables, with five arguments,
 `0x3000` bytes of hash at `0x2000`. -/
 def vHashSatState : State := { vSatTbl with
-  rd := [⟨0x1000, 65⟩, ⟨0x2000, 0x3000⟩, ⟨0x4000, 64⟩, ⟨0x100000, 77824⟩]
+  rd := [⟨0x1000, 65⟩, ⟨0x2000, 0x3000⟩, ⟨0x4000, 64⟩, ⟨0x100000, 43136⟩]
   wr := [⟨0x8000, 8192⟩, ⟨0x20004, 20⟩] }
 
 theorem vHashSat_pre :

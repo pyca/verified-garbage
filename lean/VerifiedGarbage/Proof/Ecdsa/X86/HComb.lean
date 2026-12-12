@@ -644,17 +644,15 @@ theorem hS_testBit (a b : Nat) {N t : Nat} (ht : t < N) : (hS a b 0 N).testBit t
     rw [Nat.testBit_mod_two_pow, decide_eq_true ht, Bool.true_and]
   rw [e (hS a b 0 N), e (a + b), hS, Nat.add_zero, ← Nat.add_mod]
 
-/-- `Cfg.hPrep` with `k mod n` first (`combRed`): the bits of `B = k' + c₀` at
-`hamBits w` (`hamN w` of them), for `k' = k - n` if `k ≥ n`, else `k`, from the
-table of `k`'s bits, writing only the working space and the bytes from the
-fourth table of bits. -/
-theorem hPrepRed_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) (hred : c.combRed = true)
-    (hr : c.n ≤ 8 ∧ 8 * c.C.len + 2 * w ≤ 64 * c.n + 1)
+/-- `Cfg.prepRed`: the bits of `B = k' + c₀` at `sBits N` (`N` of them), for
+`k' = k - n` if `k ≥ n`, else `k`, from the table of `k`'s bits, writing only
+the working space and the bytes from the fourth table of bits. -/
+theorem prepRed_ok (hc : CfgOk c) {N : Nat} (hN1 : 1 ≤ N) (hNn : N ≤ 64 * c.n) (hn8 : c.n ≤ 8)
     {s : State} {base : Addr} (hs : Scr s base size) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
     (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) :
-    WP isa (c.hPrep w) s fun s' =>
-      (∀ t < c.hamN w, s'.mem (off base (c.hamBits w + t)) =
-        if ((if c.C.n ≤ k then k - c.C.n else k) + c.hC0 (c.hamN w)).testBit t then 1 else 0) ∧
+    WP isa (c.prepRed N) s fun s' =>
+      (∀ t < N, s'.mem (off base (c.sBits N + t)) =
+        if ((if c.C.n ≤ k then k - c.C.n else k) + c.hC0 N).testBit t then 1 else 0) ∧
       Keeps [.eax, .ebx, .ecx, .edx, .esi] s s' ∧
       Unch base [(c.wk, 64 * c.n), (bitsAt c.n 3, 64 * c.n + 68)] s.mem s'.mem ∧ s'.gpr .esi = 0 := by
   have h7 := hc.n10
@@ -662,24 +660,17 @@ theorem hPrepRed_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) (hred : c.
   have hn := hs.nowrap
   have hn3 := hc.n_ge
   have hnl := hc.n_lt
-  have h8 := hc.len8
-  obtain ⟨hn8, hlen⟩ := hr
-  obtain ⟨hN1, hN2⟩ := hamN_short c hw.1 (combRed_short c hred)
-  unfold Cfg.hPrep
-  rw [hred]
-  simp only [↓reduceIte]
-  have hbe : c.hamBits w = bitsAt c.n 3 + (4 - c.hamN w % 4) % 4 := rfl
+  unfold Cfg.prepRed
+  have hbe : c.sBits N = bitsAt c.n 3 + (4 - N % 4) % 4 := rfl
   have hWe : c.hWords = bitsAt c.n 3 + 64 * c.n + 4 := rfl
-  generalize c.hamN w = N at hN1 hN2 hbe ⊢
-  generalize c.hamBits w = hb at hbe ⊢
+  generalize c.sBits N = hb at hbe ⊢
   generalize c.hWords = W at hWe ⊢
   have hb3 : (4 - N % 4) % 4 ≤ 3 := by omega_using []
   obtain e3 : bitsAt c.n 3 = 4096 + (64 * c.n + 4) * 3 := bitsAt_eq c 3
   obtain e0 : bitsAt c.n 0 = 4096 := by rw [bitsAt_eq]; omega_using []
   obtain eDX : c.wk = 4096 - 64 * c.n := wk_eq c
   obtain hsz : size = 8192 := rfl
-  have hNn : N ≤ 64 * c.n := by omega_using [hN2, hlen]
-  have hC0' : c.hC0 N < 2 ^ (N - 1) := hC0_lt c (by omega_using [hN1, h8])
+  have hC0' : c.hC0 N < 2 ^ (N - 1) := hC0_lt c hN1
   have hC0 : c.hC0 N < 2 ^ (64 * c.n) :=
     Nat.lt_of_lt_of_le hC0' (Nat.pow_le_pow_right (by decide) (by omega_using [hNn]))
   generalize c.hC0 N = C0 at hC0 hC0' ⊢
@@ -761,7 +752,7 @@ theorem hPrepRed_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) (hred : c.
       O₆ _ (by rw [ho, eDX, hWe, e3]; omega_using [ht, hNn])]
     exact hK₅ t (by omega_using [ht, hNn])
   refine WP.mono (hadd_ok hs₈ (src := some c.wk) (dst := hb) (m := N) (X := Kr) (Y := C0) (cin := 0)
-    (by omega_using [hN1, h8]) (by omega_using [hNn, h7]) (by rw [hsz]; omega_using [hbx, hW8, hNn])
+    (by omega_using [hN1]) (by omega_using [hNn, h7]) (by rw [hsz]; omega_using [hbx, hW8, hNn])
     (fun a ha => by
       cases ha
       exact ⟨by rw [eDX, hsz]; omega_using [h7, hNn], .inl (by rw [eDX, hbe, e3]; omega_using [hNn])⟩)
@@ -784,6 +775,72 @@ theorem hPrepRed_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) (hred : c.
       by rw [hbe]; omega_using [hb3]⟩
   · exact ⟨(bitsAt c.n 3, 64 * c.n + 68), by simp, by rw [hbe]; omega_using [],
       by rw [hbe]; omega_using [hb3, hNn]⟩
+
+/-- `Cfg.hPrep` with `k mod n` first (`combRed`): `prepRed_ok`, for its `N`
+bits. -/
+theorem hPrepRed_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w ∧ w < 9) (hred : c.combRed = true)
+    (hr : c.n ≤ 8 ∧ 8 * c.C.len + 2 * w ≤ 64 * c.n + 1)
+    {s : State} {base : Addr} (hs : Scr s base size) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
+    (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) :
+    WP isa (c.hPrep w) s fun s' =>
+      (∀ t < c.hamN w, s'.mem (off base (c.hamBits w + t)) =
+        if ((if c.C.n ≤ k then k - c.C.n else k) + c.hC0 (c.hamN w)).testBit t then 1 else 0) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .esi] s s' ∧
+      Unch base [(c.wk, 64 * c.n), (bitsAt c.n 3, 64 * c.n + 68)] s.mem s'.mem ∧ s'.gpr .esi = 0 := by
+  have h8 := hc.len8
+  obtain ⟨hN1, hN2⟩ := hamN_short c hw.1 (combRed_short c hred)
+  unfold Cfg.hPrep
+  rw [hred]
+  simp only [↓reduceIte]
+  exact prepRed_ok hc (by omega_using [hN1, h8]) (by omega_using [hN2, hr.2]) hr.1 hs hkl ht₀
+
+/-- `Cfg.sPrep`: `prepRed_ok`'s `N` bits of `B`, and a zero past them: the
+bits of `B mod 2^N`. -/
+theorem sPrep_ok (hc : CfgOk c) {N : Nat} (hN1 : 1 ≤ N) (hNn : N ≤ 64 * c.n) (hn8 : c.n ≤ 8)
+    {s : State} {base : Addr} (hs : Scr s base size) {k : Nat} (hkl : k < 2 ^ (64 * c.n))
+    (ht₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if k.testBit t then 1 else 0) :
+    WP isa (c.sPrep N) s fun s' =>
+      (∀ t < N + 1, s'.mem (off base (c.sBits N + t)) =
+        if (((if c.C.n ≤ k then k - c.C.n else k) + c.hC0 N) % 2 ^ N).testBit t then 1 else 0) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .esi] s s' ∧
+      Unch base [(c.wk, 64 * c.n), (bitsAt c.n 3, 64 * c.n + 68)] s.mem s'.mem ∧ s'.gpr .esi = 0 := by
+  have h7 := hc.n10
+  have hn := hs.nowrap
+  obtain e3 : bitsAt c.n 3 = 4096 + (64 * c.n + 4) * 3 := bitsAt_eq c 3
+  obtain hsz : size = 8192 := rfl
+  have hbe : c.sBits N = bitsAt c.n 3 + (4 - N % 4) % 4 := rfl
+  have hb3 : (4 - N % 4) % 4 ≤ 3 := by omega_using []
+  have hsb : c.sBits N + N + 1 ≤ bitsAt c.n 3 + (64 * c.n + 68) := by rw [hbe]; omega_using [hb3, hNn]
+  have hs8 : c.sBits N + N + 1 ≤ size := by rw [hsz]; omega_using [hsb, e3, h7]
+  unfold Cfg.sPrep
+  refine WP.seq (WP.mono (prepRed_ok hc hN1 hNn hn8 hs hkl ht₀) fun s₁ ⟨b₁, k₁, U₁, i₁⟩ => ?_)
+  have hs₁ := hs.of_keeps k₁ (by decide)
+  refine wp_movi fun s₂ u₂ => ?_
+  have hs₂ := hs₁.of_keeps u₂.keeps (by decide)
+  refine wp_store8 (r := .al) (hs₂.ea (d := c.sBits N + N) (by omega_using [hs8]))
+    (hs₂.write (d := c.sBits N + N) (n := 1) hs8) fun s₃ w₃ => WP.block_nil ⟨fun t ht => ?_, ?_, ?_,
+      by rw [w₃.gpr, u₂.other _ (by decide), i₁]⟩
+  · by_cases htN : t = N
+    · subst htN
+      rw [w₃.mem, writeW8_self, Nat.testBit_mod_two_pow, decide_eq_false (Nat.lt_irrefl _), Bool.false_and]
+      change (s₂.gpr .eax).setWidth 8 = _
+      rw [u₂.gpr]; rfl
+    · rw [w₃.mem, writeW8_outside s₂.mem base (d := c.sBits N + N) _ (by omega_using [hs8, hn]) _
+        (.inl (by rw [ofs_off0 base (by omega_using [hs8, hn, ht])]; omega_using [htN, ht])), u₂.mem,
+        Nat.testBit_mod_two_pow, decide_eq_true (show t < N by omega_using [ht, htN]), Bool.true_and]
+      exact b₁ t (by omega_using [ht, htN])
+  · exact (k₁.trans ((u₂.keeps.mono (by decide)).trans (w₃.keeps _))).mono (by decide)
+  · refine (U₁.trans (show Unch base [(c.sBits N + N, 1)] s₁.mem s₃.mem from fun x hx => by
+      have h := hx _ (List.mem_singleton_self _)
+      dsimp only at h
+      rw [w₃.mem, writeW8_outside s₂.mem base (d := c.sBits N + N) _ (by omega_using [hs8, hn]) _ h,
+        u₂.mem])).cover
+      fun v hv => ?_
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hv
+    rcases hv with rfl | rfl | rfl
+    · exact ⟨(c.wk, 64 * c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨(bitsAt c.n 3, 64 * c.n + 68), by simp, Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨(bitsAt c.n 3, 64 * c.n + 68), by simp, by rw [hbe]; omega_using [], by omega_using [hsb]⟩
 
 /-- `Cfg.hPrep` for short scalars without `k mod n`: the bits of `B = k + c₀`
 at `hamBits w` (`hamN w` of them), from the table of `k`'s bits, writing only

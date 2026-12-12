@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Weierstrass.X86.TCombJ
 public import VerifiedGarbage.Impl.Weierstrass.X86.TCombC
+public import VerifiedGarbage.Impl.Weierstrass.X86.TCombS
 public import VerifiedGarbage.Impl.Weierstrass.CombForm
 public import VerifiedGarbage.Impl.Weierstrass.X86.LadderP
 public import VerifiedGarbage.Impl.Weierstrass.X86.InvCfg
@@ -173,6 +174,11 @@ structure Cfg where
   table, so that the tops' accumulator is not doubled (`TCombCfg.combC`): its
   `N` bits are the two rounds' (`Cfg.hamN`). -/
   hc4 : Bool := false
+  /-- For Hamburg's comb, `(J, w')` where it is the comb of `TCombCfg.combS`
+  (`Cfg.scomb`): in each of two rounds, `J` combs of six teeth and a top comb
+  of `w'`, into one XYZZ accumulator, the comb's table its `J` rows and the
+  top comb's. -/
+  short : Option (Nat × Nat) := none
 
 namespace Cfg
 
@@ -255,7 +261,10 @@ def hamN (w : Nat) : Nat := 2 * w * c.hamNc w
 
 /-- Where Hamburg's comb reads the bits of `B`: past the table of the bits of
 `n - 2`, ending at a multiple of four bytes. -/
-def hamBits (w : Nat) : Nat := bitsAt c.n 3 + (4 - c.hamN w % 4) % 4
+def sBits (N : Nat) : Nat := bitsAt c.n 3 + (4 - N % 4) % 4
+
+/-- Where Hamburg's comb of `w` teeth reads the bits of `B`. -/
+def hamBits (w : Nat) : Nat := c.sBits (c.hamN w)
 
 /-- Hamburg's comb, on the comb's layout, reading `B`'s bits at `hamBits`. -/
 def hcombCfg (d : CombData) : TCombCfg :=
@@ -276,6 +285,20 @@ def hC0 (N : Nat) : Nat := (2 ^ N - 1 - c.C.n) / 2
 `k mod n`: past the `64 n + 4` bytes of the fourth table of bits. -/
 def hWords : Nat := bitsAt c.n 3 + 64 * c.n + 4
 
+/-- The `N` bits of `B = (k mod n) + c₀` at `sBits N`, for `k < 2 n`: the
+bits of `T = k + 2^(64 n) - n` to the working space (`hadd`, from those of
+`2^(64 n) - n`), whose carry is `k ≥ n`, by which `hsel` keeps `T`'s or takes
+`k`'s, and `c₀`'s bits (`n` words) at `sBits N`, to which they are added. -/
+def prepRed (N : Nat) : Prog isa :=
+  .seq (.block (setConst c.n c.hWords (2 ^ (64 * c.n) - c.C.n))) <|
+  .seq (bits c.hWords (Mont.own c.n) (8 * c.n)) <|
+  .seq (.block [.mov .ecx (.imm 0)]) <|
+  .seq (hadd (some (bitsAt c.n 0)) (Mont.own c.n) (64 * c.n)) <|
+  .seq (hsel (bitsAt c.n 0) (Mont.own c.n) (64 * c.n)) <|
+  .seq (.block (setConst c.n c.hWords (c.hC0 N))) <|
+  .seq (bits c.hWords (c.sBits N) (8 * c.n)) <|
+  .seq (.block [.mov .ecx (.imm 0)]) (hadd (some (Mont.own c.n)) (c.sBits N) N)
+
 /-- The bits of `B = k + c₀` at `hamBits w`, from those of `k`: `c₀`'s (`n + 1`
 words in the working space) to `hamBits w`, then `k`'s added to its first `64 n`, and the
 carry to the rest. Where the comb takes `k mod n` first (`combRed`, `k < 2 n`),
@@ -285,15 +308,7 @@ the bits of `T = k + 2^(64 n) - n` go to the working space (`hadd`, from those o
 scalars otherwise (`combShort`), `c₀`'s bits (`n` words in the working space)
 go to `hamBits w`, and `k`'s are added to its `N` bits. -/
 def hPrep (w : Nat) : Prog isa :=
-  if c.combRed then
-    .seq (.block (setConst c.n c.hWords (2 ^ (64 * c.n) - c.C.n))) <|
-    .seq (bits c.hWords (Mont.own c.n) (8 * c.n)) <|
-    .seq (.block [.mov .ecx (.imm 0)]) <|
-    .seq (hadd (some (bitsAt c.n 0)) (Mont.own c.n) (64 * c.n)) <|
-    .seq (hsel (bitsAt c.n 0) (Mont.own c.n) (64 * c.n)) <|
-    .seq (.block (setConst c.n c.hWords (c.hC0 (c.hamN w)))) <|
-    .seq (bits c.hWords (c.hamBits w) (8 * c.n)) <|
-    .seq (.block [.mov .ecx (.imm 0)]) (hadd (some (Mont.own c.n)) (c.hamBits w) (c.hamN w))
+  if c.combRed then c.prepRed (c.hamN w)
   else if c.combShort then
     .seq (.block (setConst c.n (Mont.own c.n) (c.hC0 (c.hamN w)))) <|
     .seq (bits (Mont.own c.n) (c.hamBits w) (8 * c.n)) <|
@@ -338,13 +353,37 @@ def hcomb (d : CombData) : Prog isa :=
   | .m3 => (c.hcombCfg d).combB 2 (c.hamNc d.w) c.combForm
   | _ => (c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm
 
+/-- The bits of the comb of `TCombCfg.combS`, `J` combs of six teeth and a top
+comb of `w'` in each of its two rounds. -/
+def sN (J w' : Nat) : Nat := 2 * (6 * J + w')
+
+/-- Where it keeps its top comb's row's address: the word past the bits of
+`prepRed`'s numbers. -/
+def sPtr : Nat := bitsAt c.n 3 + 64 * c.n + 64
+
+/-- Its bits: those of `B = (k mod n) + c₀` (`prepRed`), and a zero past them,
+which its top comb's last digit of round `1` reads as its digit's top half's
+byte. -/
+def sPrep (N : Nat) : Prog isa :=
+  .seq (c.prepRed N) (.block [.mov .eax (.imm 0), .store8 (sc (c.sBits N + N)) .al])
+
+/-- Its configuration: the comb's layout, its `2 J` combs of six teeth reading
+`12 J` bits at `sBits`. -/
+def scombCfg (d : CombData) (J w' : Nat) : TCombCfg :=
+  { c.combCfg d with bits := c.sBits (sN J w'), kbytes := 12 * J, w := 6, J := 2 * J }
+
+/-- The comb of `TCombCfg.combS`, `(J, w')`. -/
+def scomb (d : CombData) (J w' : Nat) : Prog isa := (c.scombCfg d J w').combS J w' c.sPtr
+
 /-- The curve's comb, with what its addition reads in `EM` (`b`, or `3b` for
 the complete addition; for Hamburg's comb, its form's `CombForm.b3`): the code
 of `vg_<curve>_comb`. Hamburg's comb first writes the bits of `B = k + c₀`
 (`hPrep`). -/
 def combBody (d : CombData) : Prog isa :=
   if d.ham then .seq (.block (setConst c.n (c.sl EM) (c.mont (c.combForm.b3 c.C.b))))
-    (.seq (c.hPrep d.w) (c.hcomb d))
+    (match c.short with
+      | some (J, w') => .seq (c.sPrep (sN J w')) (c.scomb d J w')
+      | none => .seq (c.hPrep d.w) (c.hcomb d))
   else if d.jac then .seq (.block (setConst c.n (c.sl EM) (c.mont c.C.b))) (c.combCfg d).combJ
   else .seq (.block (setConst c.n (c.sl EM) (c.mont (3 * c.C.b)))) (c.combCfg d).comb
 

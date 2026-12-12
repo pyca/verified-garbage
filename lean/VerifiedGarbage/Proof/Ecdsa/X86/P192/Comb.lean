@@ -50,7 +50,7 @@ theorem p192Comb_shape : CombOk p192Comb p192d :=
   ⟨show 1 ≤ 7 ∧ 7 < 9 by decide,
     show 64 * 3 ≤ 7 * 28 ∧ 7 * 28 ≤ 64 * 3 + 8 by decide,
     fun h => Bool.noConfusion h,
-    fun _ => show 7 * (28 - 1) ≤ 64 * 3 ∧ 64 * 3 < 7 * 28 by decide,
+    fun _ _ => show 7 * (28 - 1) ≤ 64 * 3 ∧ 64 * 3 < 7 * 28 by decide,
     fun _ h => absurd h (by decide),
     fun _ h _ => absurd h (by decide)⟩
 
@@ -59,9 +59,9 @@ theorem p192Comb_tables (hL : Law p192Comb.C) : CombTbls p192Comb := by
   have he : p192d = d := Option.some.inj hd
   subst d
   have hT := Proof.P192.hcombOk hL
-  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, HFacts.of2 rfl ⟨_, hT⟩ (fun _ =>
+  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨fun _ => ⟨by decide, HFacts.of2 rfl ⟨_, hT⟩ (fun _ =>
     ⟨HSafe.of_prime hL hT.onP hT.dbl hT.ord (by unfold AM3; decide) Proof.P192.n_prime (by decide) (by decide),
-      by decide⟩)⟩⟩
+      by decide⟩)⟩, fun _ _ h => nomatch (show (none : Option (Nat × Nat)) = some _ from h)⟩⟩
 
 abbrev p192W : List (BitVec 64) := p192Comb.combWords p192d
 

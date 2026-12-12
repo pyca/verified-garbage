@@ -50,7 +50,7 @@ theorem p384Comb_shape : CombOk p384Comb p384d :=
   ⟨show 1 ≤ 7 ∧ 7 < 9 by decide,
     show 64 * 6 ≤ 7 * 55 ∧ 7 * 55 ≤ 64 * 6 + 8 by decide,
     fun h => Bool.noConfusion h,
-    fun _ => show 7 * (55 - 1) ≤ 64 * 6 ∧ 64 * 6 < 7 * 55 by decide,
+    fun _ _ => show 7 * (55 - 1) ≤ 64 * 6 ∧ 64 * 6 < 7 * 55 by decide,
     fun _ h => absurd h (by decide),
     fun _ h _ => absurd h (by decide)⟩
 
@@ -68,7 +68,7 @@ theorem p384Comb_tables (hL : Law p384Comb.C) : CombTbls p384Comb := by
   have he : p384d = d := Option.some.inj hd
   subst d
   have hT := Proof.P384.hcomb4Ok hL
-  refine ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, ?_⟩⟩
+  refine ⟨fun h => Bool.noConfusion h, fun _ => ⟨fun _ => ⟨by decide, ?_⟩, fun _ _ h => nomatch (show (none : Option (Nat × Nat)) = some _ from h)⟩⟩
   rw [HFacts, ite_eq_left (show p384Comb.hc4 = true from rfl)]
   exact ⟨_, _, _, rfl, hT.1, hT.2, combForm_m3,
     HSafe.of_prime hL hT.1.onP hT.1.dbl hT.1.ord (by unfold AM3; decide) Proof.P384.n_prime

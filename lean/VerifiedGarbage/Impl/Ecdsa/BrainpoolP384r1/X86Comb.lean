@@ -1,19 +1,19 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP384r1.X86
-public import VerifiedGarbage.Impl.BrainpoolP384r1.HCombTable
+public import VerifiedGarbage.Impl.BrainpoolP384r1.HComb2Table
 
-/-! # brainpoolP384r1's fixed-base comb on 32-bit x86: Hamburg's signed comb of seven teeth -/
+/-! # brainpoolP384r1's fixed-base comb on 32-bit x86: the comb of `TCombCfg.combS` -/
 
 @[expose] public section
 
 namespace VG.Impl.Ecdsa.X86
 open VG.X86
 
-/-- The comb's tables, for Hamburg's signed comb (two rounds of 28 combs). -/
-def brainpoolp384r1d : CombData := ⟨7, Impl.BrainpoolP384r1.hcomb, (0, 0), "VG_BRAINPOOLP384R1_COMB", false, true⟩
+/-- The comb's table: 31 rows of six teeth and the top comb's of 6 (`TCombCfg.combS`). -/
+def brainpoolp384r1d : CombData := ⟨6, Impl.BrainpoolP384r1.hcomb2, (0, 0), "VG_BRAINPOOLP384R1_COMB", false, true⟩
 
-def brainpoolp384r1Comb : Cfg := { brainpoolp384r1 with comb := some brainpoolp384r1d }
+def brainpoolp384r1Comb : Cfg := { brainpoolp384r1 with comb := some brainpoolp384r1d, short := some (31, 6) }
 
 /-- `vg_ecdsa_brainpoolp384r1_sign_k`. -/
 def signBrainpoolP384r1Comb : Prog isa := brainpoolp384r1Comb.signComb

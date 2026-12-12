@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Weierstrass.Booth
 public import VerifiedGarbage.Proof.Weierstrass.Hamburg
 public import VerifiedGarbage.Proof.Weierstrass.JacIP
 public import VerifiedGarbage.Proof.Weierstrass.HambCheckS
+public import VerifiedGarbage.Proof.Weierstrass.HambShortS
 public import VerifiedGarbage.Proof.Weierstrass.X86.TComb
 
 public import VerifiedGarbage.Proof.Weierstrass.Law3
@@ -27,7 +28,7 @@ structure CombOk (c : Cfg) (d : CombData) : Prop where
   w : 1 ≤ d.w ∧ d.w < 9
   cover : 64 * c.n ≤ d.w * c.combJ d.w ∧ d.w * c.combJ d.w ≤ 64 * c.n + 8
   jac : d.jac = true → d.w * c.combJ d.w ≤ 64 * c.n + 4
-  top : d.jac = false → d.w * (c.combJ d.w - 1) ≤ 64 * c.n ∧ 64 * c.n < d.w * c.combJ d.w
+  top : d.ham = false → d.jac = false → d.w * (c.combJ d.w - 1) ≤ 64 * c.n ∧ 64 * c.n < d.w * c.combJ d.w
   /-- Where Hamburg's comb covers short scalars (`Cfg.combShort`: the curve's
   scalars are shorter than their `64 n` bits): its bits are at most `k`'s, and
   `n < 2^(8 len)`. -/
@@ -59,15 +60,40 @@ theorem HFacts.of2 {c : Cfg} {d : CombData} (h4 : c.hc4 = false)
     (hS : c.combForm = .m3 → HSafe c.C (c.hamNc d.w) d.w 2 ∧ 2 ≤ c.hamNc d.w) : HFacts c d := by
   unfold HFacts; rw [h4]; exact ⟨hP, hS⟩
 
+/-- What the comb of `TCombCfg.combS` (`Cfg.short = some (J, w')`) needs of
+its table and the curve: six teeth, `J` combs and a top comb of `w'` whose
+`N = 2 (6 J + w')` bits are at most `k`'s words' and room for `n`; the words
+`Cfg.prepRed` expands fit before the fourth table of bits ends, and `k`,
+below `2^(8 len)` for short scalars (`Cfg.combShort`) and else `2^(64 n)`, is
+below `2 n`; the table's rows (`sSpec`) are `P`'s, the group's facts
+(`SSafe`), and the last addition exact for every `k < n`. -/
+structure SFacts (c : Cfg) (d : CombData) (J w' : Nat) : Prop where
+  w6 : d.w = 6
+  wq : 2 ≤ w' ∧ w' ≤ 8
+  jb : 1 ≤ J ∧ J < 256
+  bits : 2 * (6 * J + w') ≤ 64 * c.n
+  n4 : 2 * (6 * J + w') % 4 = 0
+  ev : c.n % 2 = 0
+  nN : c.C.n ≤ 2 ^ (2 * (6 * J + w'))
+  red : c.n ≤ 8 ∧ (if c.combShort then 2 ^ (8 * c.C.len) else 2 ^ (64 * c.n)) ≤ 2 * c.C.n
+  rows : ∃ P, GRows c.C P (sSpec 6 J w') d.tbl
+  safe : SSafe c.C (2 * (6 * J + w'))
+  last : ∀ k < c.C.n, ¬ (c.C.n : Int) ∣
+    (2 * gPart (k + (2 ^ (2 * (6 * J + w')) - 1 - c.C.n) / 2) (sTs 6 J w') 1 0 +
+      gPart (k + (2 ^ (2 * (6 * J + w')) - 1 - c.C.n) / 2) (sTs 6 J w') 0 1 -
+      gDig (k + (2 ^ (2 * (6 * J + w')) - 1 - c.C.n) / 2) 0 6 0)
+
 /-- What the comb needs of its tables: they are `G`'s, and for the comb with
 Booth's digits and Jacobian additions, `G` has the prime order `n` (no digit's
 term meets the sum below it) and `a = -3`. Hamburg's signed comb (`d.ham`) has
 at least seven teeth (its code finds a table's row by a shift) and the tables
-`HFacts` asks for. -/
+`HFacts` asks for, or, for the comb of `TCombCfg.combS` (`Cfg.short`),
+`SFacts`. -/
 def CombTbls (c : Cfg) : Prop :=
   ∀ d, c.comb = some d → (d.ham = false → CombOkW c.C d.w (c.combJ d.w) d.tbl d.start ∧
     (d.jac = true → BoothOk c.C d.w (c.combJ d.w) (2 ^ (64 * c.n)) ∧ AM3 c.C)) ∧
-    (d.ham = true → 7 ≤ d.w ∧ HFacts c d)
+    (d.ham = true → (c.short = none → 7 ≤ d.w ∧ HFacts c d) ∧
+      ∀ J w', c.short = some (J, w') → SFacts c d J w')
 
 variable {c : Cfg}
 
@@ -97,6 +123,11 @@ theorem Cfg.sh_withComb4 (c : Cfg) (d : CombData) : Cfg.sh { c with comb := some
 /-- A curve the proof supports, with a comb: its tables change nothing of what the proof needs
 of the curve. -/
 theorem CfgOk.withComb (h : CfgOk c) (d : CombData) : CfgOk { c with comb := some d } := by
+  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+
+/-- ... and with the comb of `TCombCfg.combS` or not (`short`). -/
+theorem CfgOk.withShort (h : CfgOk c) (o : Option (Nat × Nat)) : CfgOk { c with short := o } := by
   rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
   exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
 

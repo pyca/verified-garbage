@@ -48,7 +48,7 @@ theorem brainpoolp320r1Comb_shape : CombOk brainpoolp320r1Comb brainpoolp320r1d 
   ⟨show 1 ≤ 7 ∧ 7 < 9 by decide,
     show 64 * 5 ≤ 7 * 46 ∧ 7 * 46 ≤ 64 * 5 + 8 by decide,
     fun h => Bool.noConfusion h,
-    fun _ => show 7 * (46 - 1) ≤ 64 * 5 ∧ 64 * 5 < 7 * 46 by decide,
+    fun _ _ => show 7 * (46 - 1) ≤ 64 * 5 ∧ 64 * 5 < 7 * 46 by decide,
     fun _ h => absurd h (by decide),
     fun _ h _ => absurd h (by decide)⟩
 
@@ -56,7 +56,7 @@ theorem brainpoolp320r1Comb_tables (hL : Law brainpoolp320r1Comb.C) : CombTbls b
   intro d hd
   have he : brainpoolp320r1d = d := Option.some.inj hd
   subst d
-  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, HFacts.of2 rfl ⟨_, Proof.BrainpoolP320r1.hcombOk hL⟩ (fun h => nomatch h.symm.trans (show _ = VG.Impl.Weierstrass.CombForm.gen from rfl))⟩⟩
+  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨fun _ => ⟨by decide, HFacts.of2 rfl ⟨_, Proof.BrainpoolP320r1.hcombOk hL⟩ (fun h => nomatch h.symm.trans (show _ = VG.Impl.Weierstrass.CombForm.gen from rfl))⟩, fun _ _ h => nomatch (show (none : Option (Nat × Nat)) = some _ from h)⟩⟩
 
 abbrev brainpoolp320r1W : List (BitVec 64) := brainpoolp320r1Comb.combWords brainpoolp320r1d
 

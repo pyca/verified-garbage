@@ -57,7 +57,7 @@ theorem p521Comb_shape : CombOk p521Comb p521d :=
   ⟨show 1 ≤ 7 ∧ 7 < 9 by decide,
     show 64 * 9 ≤ 7 * 83 ∧ 7 * 83 ≤ 64 * 9 + 8 by decide,
     fun h => Bool.noConfusion h,
-    fun _ => show 7 * (83 - 1) ≤ 64 * 9 ∧ 64 * 9 < 7 * 83 by decide,
+    fun _ _ => show 7 * (83 - 1) ≤ 64 * 9 ∧ 64 * 9 < 7 * 83 by decide,
     fun _ _ => ⟨by decide, by decide +kernel⟩,
     fun _ _ h => absurd h (by decide)⟩
 
@@ -75,7 +75,7 @@ theorem p521Comb_tables (hL : Law p521Comb.C) : CombTbls p521Comb := by
   have he : p521d = d := Option.some.inj hd
   subst d
   have hT := Proof.P521.hcomb4Ok hL
-  refine ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, ?_⟩⟩
+  refine ⟨fun h => Bool.noConfusion h, fun _ => ⟨fun _ => ⟨by decide, ?_⟩, fun _ _ h => nomatch (show (none : Option (Nat × Nat)) = some _ from h)⟩⟩
   rw [HFacts, ite_eq_left (show p521Comb.hc4 = true from rfl)]
   exact ⟨_, _, _, rfl, hT.1, hT.2, combForm_m3,
     HSafe.of_prime hL hT.1.onP hT.1.dbl hT.1.ord (by unfold AM3; decide +kernel) Proof.P521.n_prime
