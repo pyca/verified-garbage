@@ -31,11 +31,20 @@ is printed as Go instructions:
   GOT (`TCB/X86_64/Go/Target.lean`);
 * the return, `RET`.
 
+* a call through a register or memory (`callr`, `callm`), `CALL R11` or
+  `CALL 16(SP)` (`callGo`), as Go's assembler writes it, not its bytes, so
+  that the assembler and linker see an indirect call: the linker records it
+  (`R_CALLIND`), and `-spectre=ret` rewrites `CALL reg` to a call of the
+  runtime's retpoline thunk (`runtime·retpolineR11`) and refuses `CALL mem`
+  ("non-retpoline-compatible", `cmd/internal/obj/x86/asm6.go`), where its
+  bytes would have left an unmitigated indirect branch without a word. The
+  linker does not count the stack of the function such a call reaches
+  (`cmd/link/internal/ld/stackcheck.go` takes an indirect call's target to
+  be a function that checks its own stack): the emitter does
+  (`TCB/X86_64/Go/Emit.lean`, "Stack").
+
 The printer is partial, and the emitter refuses code with an instruction it
-refuses (`Printer.unencodable`): what the System V printer refuses, and a
-call through a register or memory (`callr`, `callm`), whose stack the
-linker would not count and which no Go stub needs (they refuse tables of
-functions).
+refuses (`Printer.unencodable`): what the System V printer refuses.
 -/
 
 @[expose] public section
@@ -75,8 +84,25 @@ def frameGo : Instr → Option (List String)
   | .addRsp bytes => some [s!"ADJSP $-{bytes}"]
   | _ => none
 
-/-- The lines of an instruction: a frame's as Go instructions (`frameGo`),
-and otherwise each instruction of its encoding as its bytes (`bytesLine`);
+/-- A memory operand as Go writes it: `disp(BASE)`, and `(INDEX*scale)`
+after it if it has an index. A bare register (`SP`) is the hardware's. -/
+def _root_.VG.X86_64.MemOp.go (m : MemOp) : String :=
+  s!"{m.disp}({m.base.go})" ++ match m.index with
+    | some i => s!"({i.go}*{m.scale})"
+    | none => ""
+
+/-- The Go instruction of a call through a register or memory, which the
+assembler and linker must see (see the module docs); `none` for every other
+instruction. Go's assembler may encode `CALL 16(SP)` with another
+displacement size than the model's encoding: the same instruction. -/
+def callGo : Instr → Option (List String)
+  | .callr r => some [s!"CALL {r.go}"]
+  | .callm m => some [s!"CALL {m.go}"]
+  | _ => none
+
+/-- The lines of an instruction: a frame's and an indirect call's as Go
+instructions (`frameGo`, `callGo`), and otherwise each instruction of its
+encoding as its bytes (`bytesLine`);
 each a `Line.code` with the bytes of the model's encoding (`Instr.encode`).
 An instruction with no encoding is its text, which the emitter refuses
 (`unencodable`), but `leaSym`, which `symLines` prints. -/
@@ -84,7 +110,7 @@ def Instr.goCode (i : Instr) : List Line :=
   match i.encode with
   | none => i.asm.map .text
   | some bs =>
-    match frameGo i with
+    match frameGo i <|> callGo i with
     | some gs => if gs.length == bs.length then (gs.zip bs).map fun (g, b) => .code g b
       else i.asm.map .text
     | none => if i.asm.length == bs.length then (i.asm.zip bs).map fun (t, b) => .code (bytesLine t b) b
@@ -118,7 +144,6 @@ def printer : Printer isa where
   unencodable i := X86_64.printer.unencodable i <|>
     match i with
     | .leaSym .. => none
-    | .callr _ | .callm _ => some "it calls through a register or memory, which no Go stub needs"
     | _ => (Instr.goCode i).findSome? fun
       | .text t => some s!"the Go printer cannot write `{t}`"
       | _ => none

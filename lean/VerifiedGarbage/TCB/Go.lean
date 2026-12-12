@@ -83,8 +83,9 @@ features each artifact declares are those its code requires, every
 instruction is one the printer can print, the calls and frames take no more
 stack than the contract is for, the implementations of a function have its
 signature and a dispatcher that may choose each, …), and refuses what a
-stub cannot call (`checkStub`): tables of functions, functions of public
-address, a parameter that is not an integer, an array or a slice (a Go
+stub cannot call (`checkStub`): tables of functions (a function whose code
+takes the addresses of functions itself, `Artifact.fns`, needs nothing of the
+stub and has one), a parameter that is not an integer, an array or a slice (a Go
 slice, `paramOf`), a result other than a `u32`, an
 implementation chosen by vendor, `extra` features or microarchitecture, and
 what the architecture refuses (`Arch.refuse`, `Arch.refuseLine`).
@@ -380,7 +381,9 @@ def Stub.hasRet (s : Stub) : Bool := s.art.sig.ret.isSome
 /-- `a` has a stub: why it has none, if not. -/
 def Arch.checkStub (a : EmitArtifact) : Except String Unit := do
   let t := a.target.name
-  unless a.tables.isEmpty && a.fns.isEmpty do
+  -- A table of functions is an argument, which Go has no value for; the
+  -- functions whose addresses the code takes itself (`a.fns`) are not.
+  unless a.tables.isEmpty do
     throw s!"{t}: {a.name} takes tables of functions, which a Go stub cannot pass"
   unless a.vendor.isNone && a.extra.isEmpty && a.notWith.isEmpty do
     throw s!"{t}: {a.name} is chosen by vendor, extra features or microarchitecture, which the \

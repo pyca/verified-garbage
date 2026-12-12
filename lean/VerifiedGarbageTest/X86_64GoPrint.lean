@@ -28,9 +28,23 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 #guard go (.addRsp 64) = ["ADJSP $-64"]
 #guard go (.push [.rbx, .r12]) = ["PUSHQ BX", "PUSHQ R12"]
 #guard go (.pop .rbx 2) = ["POPQ BX", "POPQ BX"]
--- A call through a register is refused.
-#guard (X86_64Go.printer.unencodable (.callr .rax)).isSome
+-- A call through a register or memory is Go's instruction, not its bytes,
+-- so that the assembler and linker see it (`-spectre=ret` rewrites
+-- `CALL R11` and refuses `CALL 16(SP)`), with the model's bytes.
+#guard go (.callr .r11) = ["CALL R11"]
+#guard go (.callm { base := .rsp, disp := 16 }) = ["CALL 16(SP)"]
+#guard go (.callm { base := .rbx, index := some .rcx, scale := 8, disp := -8 }) = ["CALL -8(BX)(CX*8)"]
+#guard (X86_64Go.Instr.goCode (.callr .r11)).map (fun | .code _ b => b | _ => []) = [[0x41, 0xff, 0xd3]]
+#guard (X86_64Go.printer.unencodable (.callr .r11)).isNone
+#guard (X86_64Go.printer.unencodable (.callm { base := .rsp, disp := 16 })).isNone
 #guard (X86_64Go.printer.unencodable (.mov .rax (.reg .rbx))).isNone
+
+-- The stack a function with `n` arguments on the stack may use, with its stub
+-- (its frame, the saved frame pointer, the return address and a retpoline
+-- thunk's call): 792 bytes in all, Go's linker's limit for a NOSPLIT chain.
+#guard X86_64Go.stubStack 0 = 32 && X86_64Go.stubStack 2 = 48
+#guard X86_64Go.fitsBudget 760 0 && !X86_64Go.fitsBudget 761 0
+#guard X86_64Go.fitsBudget 744 2 && !X86_64Go.fitsBudget 745 2
 
 -- A stub that runs `vg_mcdt_enter`: MXCSR saved before anything, the
 -- arguments from Go's argument frame in the System V registers, in order (a
