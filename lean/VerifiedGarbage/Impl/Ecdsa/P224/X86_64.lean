@@ -19,8 +19,7 @@ def p224HComb : CombData :=
 /-- P-224 as the code has it. `[k]G` for the signature and the public key is a
 call of `vg_p224_mul_base` (`Cfg.mulBase`), by the signed comb of 16 combs of
 7 teeth, 2 bits apart, from the tables of `p224HComb` (`gtab`, `hmb`): 31
-mixed additions and a doubling, the doubling a call of the window method's
-addition `vg_p224_win_add`, which has the same code (`combDblWinAdd`). -/
+mixed additions and a doubling. -/
 def p224 : Cfg where
   n := 4
   C := Spec.P224.curve
@@ -32,7 +31,6 @@ def p224 : Cfg where
   affine := true
   decFn := some "vg_p224_mul_p"
   checkPoint := some Impl.Weierstrass.CheckPoint.p224
-  combDblWinAdd := true
 
 /-- `vg_ecdsa_p224_sign`. -/
 def signP224 : Prog isa := p224.sign
