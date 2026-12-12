@@ -346,6 +346,45 @@ theorem Exec.dropUntaken {c : Prog isa} {s s' : State} {t : List Leak} (e : Exec
   | icall h₁ h₂ e h₃ _ => exact .icall h₁ h₂ e h₃
   | icallNext h₁ h₂ e _ => exact .icallNext h₁ h₂ e
 
+/-- **Every run of code without the bodies of the tail jumps the model does
+not take is one of the code**: a jump left alone in its block faults, so a
+run never reaches what was dropped. -/
+theorem Exec.of_dropUntaken : ∀ {c : Prog isa} {s s' : State} {t : List Leak},
+    Exec isa (Code.dropUntaken c) s t s' → Exec isa c s t s'
+  | .block _, _, _, _, e => e
+  | .seq a b, _, _, _, e => by
+    cases hu : Code.isUntaken a
+    · simp only [Code.dropUntaken, hu] at e
+      cases e with
+      | seq e₁ e₂ => exact .seq (Exec.of_dropUntaken e₁) (Exec.of_dropUntaken e₂)
+    · simp only [Code.dropUntaken, hu] at e
+      exact absurd e (Code.not_exec_untaken hu)
+  | .ite _ _ _, _, _, _, e => by
+    cases e with
+    | iteT h e => exact .iteT h (Exec.of_dropUntaken e)
+    | iteF h e => exact .iteF h (Exec.of_dropUntaken e)
+  | .loop b cd, s, s', t, e => by
+    change Exec isa (.loop (Code.dropUntaken b) cd) s t s' at e
+    generalize hK : (Code.loop (Code.dropUntaken b) cd : Prog isa) = K at e
+    induction e with
+    | loopExit f h => cases hK; exact .loopExit (Exec.of_dropUntaken f) h
+    | loopNext f h _ _ ihr => cases hK; exact .loopNext (Exec.of_dropUntaken f) h (ihr rfl)
+    | _ => cases hK
+  | .call _ _, _, _, _, e => by
+    cases e with
+    | call hc e hr => exact .call hc (Exec.of_dropUntaken e) hr
+  | .frame _ _ _, _, _, _, e => by
+    cases e with
+    | frame hp e hq => exact .frame hp (Exec.of_dropUntaken e) hq
+  | .icall .., _, _, _, e => e
+
+/-- Code runs as it does without the bodies of the tail jumps the model does
+not take: what holds of the runs of one holds of the other's, correctness
+(a run exists) as well as constant time. -/
+theorem Exec.dropUntaken_iff {c : Prog isa} {s s' : State} {t : List Leak} :
+    Exec isa (Code.dropUntaken c) s t s' ↔ Exec isa c s t s' :=
+  ⟨Exec.of_dropUntaken, Exec.dropUntaken⟩
+
 /-- What two runs of code without the bodies of the tail jumps the model does
 not take leak, and end in, two runs of the code do. -/
 theorem RelCT.of_dropUntaken {P Q : State → State → Prop} {c : Prog isa}
