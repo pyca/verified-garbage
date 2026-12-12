@@ -106,7 +106,7 @@ theorem derive_scrubbed [c : CompressImpl] (v : Proof.Blake2.X86_64.Backend) (na
     VerifiedScrubbed target (Impl.Argon2.X86_64.Fn.derive (v.level.join c.level) name (HPrime.hash v))
       (Spec.Argon2.deriveApi.contract (X86_64.abi.withFns (fns name (HPrime.hash v))) 488) 0 := by
   refine verifiedScrubbedSlotted (sig := Spec.Argon2.deriveSig) (stack := 344) (bytes := 136) (v.level.join c.level)
-    (verified v name) (slotted _ name (HPrime.hash v)) (code_spSafe v name)
+    (verified (HPrime.hashImpl v) name) (slotted _ name (HPrime.hash v)) (code_spSafe (HPrime.hashImpl v) name)
     (calleeSide_of_fill (derive_fill v name (calleeSide_mono (level_join_right v.level c.level) (Nat.le_refl _) c.side)
       (calleeSide_mono (level_join_left v.level c.level) (Nat.le_refl _) v.side)) (Nat.zero_le _) stub_side)
     (by decide) (by simp only [List.length_cons, List.length_nil]; decide) (by decide) ?_ ?_ ?_ contract_sat144 ?_
@@ -158,6 +158,6 @@ end
 
 theorem derive_spSafe [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) (lv : VecLevel) :
     (Impl.Argon2.X86_64.Fn.derive lv name (HPrime.hash v)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((slotted _ name (HPrime.hash v)).all (fun _ => rfl) (code_spSafe v name)))
+  scrubKs_spSafe (forwardS_spSafe ((slotted _ name (HPrime.hash v)).all (fun _ => rfl) (code_spSafe (HPrime.hashImpl v) name)))
 
 end VG.Proof.Argon2.X86_64.Derive

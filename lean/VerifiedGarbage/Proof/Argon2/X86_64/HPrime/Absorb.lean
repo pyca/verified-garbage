@@ -159,13 +159,13 @@ namespace VG.Proof.Argon2.X86_64.HPrime
 open VG VG.X86_64 VG.Impl.Argon2.X86_64.HPrime
 open VG.Spec.Blake2 (b Repr bytesAt)
 
-theorem absorbFixed_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
+theorem absorbFixed_ok (H : HashImpl) (s : State)
     (h0 : Spec.Blake2.HashValue 64) (offset size : Nat)
     (offsetLower : 768 ≤ offset) (sizeBound : offset + size ≤ 16384)
     (repr : Repr b h0 s.mem (s.gpr .rbx) [])
     (hwr : (⟨s.gpr .rbx, 16384⟩ : Region) ∈ s.wr)
     (stackWork : (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rbx, 16384⟩) :
-    WP isa (absorbFixed (hash v) offset size) s fun t =>
+    WP isa (absorbFixed H.hash offset size) s fun t =>
       Repr b h0 t.mem (s.gpr .rbx) (bytesAt s.mem (s.gpr .rbx + BitVec.ofNat 64 offset) size) ∧
       Keeps s t := by
   unfold absorbFixed
@@ -196,7 +196,7 @@ theorem absorbFixed_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
   have sd : (below (u.gpr .rsp) 16).Disjoint ⟨u.gpr .rdx, (u.gpr .rcx).toNat⟩ := by
     rw [sp, hu.data, len]
     exact stackWork.sub_right (Offset.sub_base _ sizeBound)
-  refine (update_ok v u h0 [] hr hc hb wr cover ds dw sw sd).mono ?_
+  refine (update_ok H u h0 [] hr hc hb wr cover ds dw sw sd).mono ?_
   rintro t ⟨repr', regs, rd, wr', frame⟩
   simp only [p, hu.data, len, hu.mem, List.nil_append] at repr'
   refine ⟨repr', fun r hr => (regs r hr).trans ?_, rd.trans hu.rd, wr'.trans hu.wr, ?_⟩

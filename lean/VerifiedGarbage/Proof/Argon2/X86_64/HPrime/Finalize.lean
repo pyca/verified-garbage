@@ -79,13 +79,13 @@ theorem finalize_call_hyps (s u : State) (hu : FinalizeArgs s u)
     exact ⟨r, List.mem_append_right _ hr, hc⟩
   exact ⟨hp, cover, writes⟩
 
-theorem finalize_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
+theorem finalize_ok (H : HashImpl) (s : State)
     (h0 : Spec.Blake2.HashValue 64) (d : List Byte)
     (repr : Repr b h0 s.mem (s.gpr .rbx) d)
     (count : s.gpr .rsi = BitVec.ofNat 64 d.length) (bound : d.length < 2 ^ 64)
     (hwr : (⟨s.gpr .rbx, 16384⟩ : Region) ∈ s.wr)
     (stackWork : (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rbx, 16384⟩) :
-    WP isa (finalize (hash v)) s fun t =>
+    WP isa (finalize H.hash) s fun t =>
       bytesAt t.mem (s.gpr .rbx + 768) 64 = Spec.Blake2.finalHash b h0 d ∧
       (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       Frame [⟨s.gpr .rbx, 192⟩, ⟨s.gpr .rbx + 768, 64⟩,
@@ -110,8 +110,8 @@ theorem finalize_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
       (mem := s.mem) _ repr
     intro i hi
     rw [callEntry_byte u retState (show 192 ≤ 2 ^ 64 by decide) hi, hu.mem]
-  refine WP.call (k := Proof.Blake2.finalizeX86_64 b) v.finalize_correct (hash_ok v).finalizeNoSp
-    (by change 8 * (hash v).finalize.depth + 16 < 2 ^ 64; rw [(hash_ok v).finalizeDepth]; decide)
+  refine WP.call (k := Proof.Blake2.finalizeX86_64 b) H.finalize_correct H.ok.finalizeNoSp
+    (by change 8 * H.hash.finalize.depth + 16 < 2 ^ 64; rw [H.ok.finalizeDepth]; decide)
     hp cover writes ?_
   intro t rd wr cs frame keep ⟨t', hm, hg, post⟩
   simp only [Proof.Blake2.finalizeX86_64, State.withRegions_gpr, State.withRegions_mem,
@@ -122,7 +122,7 @@ theorem finalize_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     exact hu.other r hn.1 hn.2.1 hn.2.2
-  · change Frame (_ ++ [below (u.gpr .rsp) (8 * ((hash v).finalize.depth + 1))]) u.mem t.mem at frame
-    simpa only [(hash_ok v).finalizeDepth, sp, hu.mem, List.cons_append, List.nil_append] using frame
+  · change Frame (_ ++ [below (u.gpr .rsp) (8 * (H.hash.finalize.depth + 1))]) u.mem t.mem at frame
+    simpa only [H.ok.finalizeDepth, sp, hu.mem, List.cons_append, List.nil_append] using frame
 
 end VG.Proof.Argon2.X86_64.HPrime

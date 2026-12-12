@@ -112,6 +112,44 @@ theorem hash_ok (v : Proof.Blake2.X86_64.Backend) : HashOk (hash v) := by
       finalize, bufLen, pad, zeroLoop, compressLast, compressWith, Code.depth, v.callee.depth]
     rfl
 
+/-- The BLAKE2b streaming functions H′ and the derivation call, and what
+their proofs use of them: their contracts (`HashOk`, `update_correct`, …),
+and of their code only facts that hold of it called through a selector too
+(`prefixed`, `Proof/Framework/X86_64/Select.lean`). `init` is
+`vg_blake2b_init_core`'s code (`init_eq`), which the proofs evaluate. -/
+structure HashImpl where
+  hash : Impl.Argon2.X86_64.HPrime.Hash
+  init_eq : hash.init = Impl.Blake2.X86_64.Stream.init Spec.Blake2.b
+  ok : HashOk hash
+  update_correct : ∀ st, (Proof.Blake2.updateX86_64 Spec.Blake2.b).pre st →
+    ∃ t s', Exec isa hash.update st t s' ∧ abiPreserved st s' ∧
+      (Proof.Blake2.updateX86_64 Spec.Blake2.b).post st s'
+  finalize_correct : ∀ st, (Proof.Blake2.finalizeX86_64 Spec.Blake2.b).pre st →
+    ∃ t s', Exec isa hash.finalize st t s' ∧ abiPreserved st s' ∧
+      (Proof.Blake2.finalizeX86_64 Spec.Blake2.b).post st s'
+  updateCT : ConstantTime isa (Proof.Blake2.updateX86_64 Spec.Blake2.b).pre
+    (Proof.Blake2.updateX86_64 Spec.Blake2.b).pub hash.update
+  finalizeCT : ConstantTime isa (Proof.Blake2.finalizeX86_64 Spec.Blake2.b).pre
+    (Proof.Blake2.finalizeX86_64 Spec.Blake2.b).pub hash.finalize
+  updateMxcsr : hash.update.allInstrs (fun i => !loadsMxcsr i) = true
+  finalizeMxcsr : hash.finalize.allInstrs (fun i => !loadsMxcsr i) = true
+  updateSpSafe : hash.update.all (fun i => !isa.writesSp i) = true
+  finalizeSpSafe : hash.finalize.all (fun i => !isa.writesSp i) = true
+
+/-- The backend `v`'s streaming functions, called directly. -/
+def hashImpl (v : Proof.Blake2.X86_64.Backend) : HashImpl where
+  hash := hash v
+  init_eq := rfl
+  ok := hash_ok v
+  update_correct := v.update_correct
+  finalize_correct := v.finalize_correct
+  updateCT := v.updateCT
+  finalizeCT := v.finalizeCT
+  updateMxcsr := v.updateMxcsr
+  finalizeMxcsr := v.finalizeMxcsr
+  updateSpSafe := v.updateSpSafe
+  finalizeSpSafe := v.finalizeSpSafe
+
 end VG.Proof.Argon2.X86_64.HPrime
 end
 
@@ -174,23 +212,24 @@ theorem init_call_hyps (s u : State) (hu : InitArgs s u)
     exact ⟨⟨s.gpr .rbx, 16384⟩, hu.wr.symm ▸ hwr, 0, (BitVec.add_zero _).symm, by change 192 ≤ 16384; decide⟩
   exact ⟨hp, cover, writes⟩
 
-theorem init_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
+theorem init_ok (H : HashImpl) (s : State)
     (hlen : 1 ≤ (s.gpr .rsi).toNat ∧ (s.gpr .rsi).toNat ≤ 64)
     (hwr : (⟨s.gpr .rbx, 16384⟩ : Region) ∈ s.wr)
     (hret : (below (s.gpr .rsp) 8).Disjoint ⟨s.gpr .rbx, 192⟩) :
-    WP isa (init (hash v)) s fun t =>
+    WP isa (init H.hash) s fun t =>
       Spec.Blake2.Repr Spec.Blake2.b (Spec.Blake2.init Spec.Blake2.b (s.gpr .rsi).toNat 0)
         t.mem (s.gpr .rbx) [] ∧
       (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       Frame [⟨s.gpr .rbx, 192⟩, below (s.gpr .rsp) 8] s.mem t.mem := by
   unfold init
+  rw [H.init_eq]
   refine WP.seq ((initArgs_ok s).mono fun u hu => ?_)
   have hsp : u.gpr .rsp = s.gpr .rsp := hu.other _ (by decide) (by decide) (by decide)
   have hlen' : u.gpr .rsi = s.gpr .rsi := hu.other _ (by decide) (by decide) (by decide)
   have g : ∀ r, r ≠ .rsp → u.callEntry.gpr r = u.gpr r := fun r hr => State.callEntry_gpr u hr
   obtain ⟨hp, cover, writes⟩ := init_call_hyps s u hu hlen hwr hret
   refine WP.call (k := Proof.Blake2.initX86_64 Spec.Blake2.b)
-    Proof.Blake2.X86_64.Stream.initB_correct (hash_ok v).initNoSp
+    Proof.Blake2.X86_64.Stream.initB_correct (H.init_eq ▸ H.ok.initNoSp)
     (by decide) hp cover writes ?_
   intro t rd wr cs frame keep ⟨t', hm, hg, post⟩
   have post' := post

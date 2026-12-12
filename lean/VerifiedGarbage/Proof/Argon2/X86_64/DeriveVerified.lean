@@ -140,13 +140,13 @@ open VG VG.X86_64
 
 local notation "property" => (fun i => !isa.writesSp i)
 
-theorem initial_spSafe (v : Proof.Blake2.X86_64.Backend) :
-    (Impl.Argon2.X86_64.Initial.code (HPrime.hash v)).all property = true := by
-  have init : (HPrime.hash v).init.all property = true := by
-    change (Impl.Blake2.X86_64.Stream.init Spec.Blake2.b).all _ = true
+theorem initial_spSafe (H : HPrime.HashImpl) :
+    (Impl.Argon2.X86_64.Initial.code H.hash).all property = true := by
+  have init : H.hash.init.all property = true := by
+    rw [H.init_eq]; change (Impl.Blake2.X86_64.Stream.init Spec.Blake2.b).all _ = true
     lit_decide
-  have update : (HPrime.hash v).update.all property = true := v.updateSpSafe
-  have finalize : (HPrime.hash v).finalize.all property = true := v.finalizeSpSafe
+  have update : H.hash.update.all property = true := H.updateSpSafe
+  have finalize : H.hash.finalize.all property = true := H.finalizeSpSafe
   simp only [Impl.Argon2.X86_64.Initial.code, Impl.Argon2.X86_64.Initial.start,
     Impl.Argon2.X86_64.Initial.absorb, Impl.Argon2.X86_64.Initial.finish,
     Impl.Argon2.X86_64.HPrime.init, Impl.Argon2.X86_64.HPrime.absorbFixed,
@@ -155,12 +155,12 @@ theorem initial_spSafe (v : Proof.Blake2.X86_64.Backend) :
   rw [init, update, finalize]
   lit_decide
 
-theorem memory_spSafe (v : Proof.Blake2.X86_64.Backend) (name : String) :
-    (Impl.Argon2.X86_64.MemoryInit.code name (HPrime.hash v)).all property = true := by
+theorem memory_spSafe (H : HPrime.HashImpl) (name : String) :
+    (Impl.Argon2.X86_64.MemoryInit.code name H.hash).all property = true := by
   simp only [Impl.Argon2.X86_64.MemoryInit.code, Impl.Argon2.X86_64.MemoryInit.clear,
     Impl.Argon2.X86_64.MemoryInit.lane, Impl.Argon2.X86_64.MemoryInit.block,
     Impl.Argon2.X86_64.Caller.call, Code.all]
-  rw [HPrime.spSafe v]
+  rw [HPrime.spSafe H]
   lit_decide
 
 theorem frame_spSafe (body : Prog isa) (rs : List Reg) (h : body.all property = true)
@@ -195,15 +195,15 @@ theorem fill_spSafe [CompressImpl] : Impl.Argon2.X86_64.FillIterations.loop.all 
   rw [compressor_spSafe]
   lit_decide
 
-theorem code_spSafe [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) :
-    (Impl.Argon2.X86_64.Derive.code name (HPrime.hash v)).all property = true := by
+theorem code_spSafe [CompressImpl] (H : HPrime.HashImpl) (name : String) :
+    (Impl.Argon2.X86_64.Derive.code name H.hash).all property = true := by
   unfold Impl.Argon2.X86_64.Derive.code
   apply frame_spSafe (safe := by decide)
   simp only [Impl.Argon2.X86_64.Derive.body, Impl.Argon2.X86_64.InitialBody.code,
     Impl.Argon2.X86_64.InitFill.code, Impl.Argon2.X86_64.FillFinish.code,
     Impl.Argon2.X86_64.Finish.code, Impl.Argon2.X86_64.FinalOutput.code,
     Impl.Argon2.X86_64.Caller.call, Code.all]
-  rw [initial_spSafe v, memory_spSafe v name, HPrime.spSafe v, fill_spSafe]
+  rw [initial_spSafe H, memory_spSafe H name, HPrime.spSafe H, fill_spSafe]
   lit_decide
 
 end VG.Proof.Argon2.X86_64.Derive
@@ -377,14 +377,14 @@ theorem parameters_ready {s t : State} {p : Params}
     (keeps : Divide.Keeps Parameters.changed s t) : InitialBody.Ready p t :=
   h.of_state (parameters_frame p keeps) length
 
-theorem parameters_body_ok [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String)
+theorem parameters_body_ok [CompressImpl] (H : HPrime.HashImpl) (name : String)
     (s : State) (p : Params) (parameters : Parameters.Ready p s)
     (body : InitialBody.Ready p (dimensionState s p)) :
     WP isa (.seq Impl.Argon2.X86_64.Parameters.code
-      (Impl.Argon2.X86_64.InitialBody.code name (HPrime.hash v))) s (InitialBody.Done s · p) := by
+      (Impl.Argon2.X86_64.InitialBody.code name H.hash)) s (InitialBody.Done s · p) := by
   refine WP.seq ((Parameters.code_ok s p parameters).mono ?_)
   rintro a ⟨length, keeps⟩
-  refine (InitialBody.code_ok v name a p (parameters_ready body length keeps)).mono ?_
+  refine (InitialBody.code_ok H name a p (parameters_ready body length keeps)).mono ?_
   intro t done
   have bp := keeps.regs .rbp (by decide)
   have sp := keeps.regs .rsp (by decide)
@@ -785,11 +785,11 @@ theorem private_body_ready {s t : State} (h : AbiEnvironment s)
   · rw [← Proof.Argon2.blocks_lanes (abiParams s) h.valid.1]; exact words.blocks
   · exact RegUpd.gpr_setReg_self ..
 
-theorem private_pipeline_ok [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String)
+theorem private_pipeline_ok [CompressImpl] (H : HPrime.HashImpl) (name : String)
     (s t : State) (h : AbiEnvironment s) (prepared : PrivatePrepared (prologueState s) t) :
     WP isa (.seq Impl.Argon2.X86_64.Parameters.code
-      (Impl.Argon2.X86_64.InitialBody.code name (HPrime.hash v))) t (InitialBody.Done t · (abiParams s)) :=
-  parameters_body_ok v name t (abiParams s) (private_parameters h prepared) (private_body_ready h prepared)
+      (Impl.Argon2.X86_64.InitialBody.code name H.hash)) t (InitialBody.Done t · (abiParams s)) :=
+  parameters_body_ok H name t (abiParams s) (private_parameters h prepared) (private_body_ready h prepared)
 
 end VG.Proof.Argon2.X86_64.Derive
 end
@@ -1006,12 +1006,12 @@ theorem private_body_frame {s t u : State} (h : AbiEnvironment s)
     · exact ⟨below ((prologueState s).gpr .rsp) 24, by simp [bodyWrites], fun _ h => h⟩
     · exact ⟨⟨(prologueState s).gpr .rsp, 272⟩, by simp [bodyWrites], Region.sub_prefix (by decide)⟩
 
-theorem body_ok [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) (s : State) (h : AbiEnvironment s) :
-    WP isa (Impl.Argon2.X86_64.Derive.body name (HPrime.hash v)) (prologueState s) (BodyDone s) := by
+theorem body_ok [CompressImpl] (H : HPrime.HashImpl) (name : String) (s : State) (h : AbiEnvironment s) :
+    WP isa (Impl.Argon2.X86_64.Derive.body name H.hash) (prologueState s) (BodyDone s) := by
   unfold Impl.Argon2.X86_64.Derive.body
   refine WP.seq ((prologue_prepare s h).mono ?_)
   intro t prepared
-  refine (private_pipeline_ok v name s t h prepared).mono ?_
+  refine (private_pipeline_ok H name s t h prepared).mono ?_
   intro u done
   exact ⟨private_done_post h prepared done, done.sp.trans prepared.sp,
     done.rd.trans prepared.rd, done.wr.trans prepared.wr, private_body_frame h prepared done⟩
@@ -1130,16 +1130,16 @@ theorem return_post_lost {s t : State} (h : AbiEnvironment s) (done : BodyDone s
   simp only [Spec.Blake2.bytesAt]
   exact List.map_congr_left fun i hi => lost_byte fm hd (List.mem_range.mp hi)
 
-theorem code_wp [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) (s : State)
+theorem code_wp [CompressImpl] (H : HPrime.HashImpl) (name : String) (s : State)
     (pre : (Spec.Argon2.deriveContract X86_64.abi 344).pre s) :
-    WP isa (Impl.Argon2.X86_64.Derive.code name (HPrime.hash v)) s fun t =>
+    WP isa (Impl.Argon2.X86_64.Derive.code name H.hash) s fun t =>
       (Spec.Argon2.deriveContract X86_64.abi 344).post s t ∧
       (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ Frame (wholeWrites s) s.mem t.mem := by
   have h := abi_environment s pre
   unfold Impl.Argon2.X86_64.Derive.code
   apply frame_ok s Impl.Argon2.X86_64.Derive.saved _ _ (by decide)
     (by have space := h.stack; change 320 ≤ (s.gpr .rsp).toNat; omega_using [space])
-  refine (body_ok v name s h).mono ?_
+  refine (body_ok H name s h).mono ?_
   intro t done
   refine ⟨done.sp, done.wr, fun m u fm => ⟨return_post_lost h done fm, ?_, ?_⟩⟩
   · have restored := frame_restored s t Impl.Argon2.X86_64.Derive.saved (by decide) (by decide)
@@ -1218,10 +1218,10 @@ structure ParametersRelated (p : Params) (s t : State) : Prop where
   right : Parameters.Ready p t
   body : InitialBody.ReviewedRelated p (dimensionState s p) (dimensionState t p)
 
-theorem parameters_body_rel [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) (p : Params) :
+theorem parameters_body_rel [CompressImpl] (H : HPrime.HashImpl) (name : String) (p : Params) :
     RelCT isa (ParametersRelated p)
       (.seq Impl.Argon2.X86_64.Parameters.code
-        (Impl.Argon2.X86_64.InitialBody.code name (HPrime.hash v))) (fun _ _ => True) := by
+        (Impl.Argon2.X86_64.InitialBody.code name H.hash)) (fun _ _ => True) := by
   have preparation := (Parameters.code_rel.mono (P' := ParametersRelated p)
     (fun s t h => by
       have left := dimension_frame s p
@@ -1229,7 +1229,7 @@ theorem parameters_body_rel [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (na
       exact left.bp.symm.trans (h.body.hashing.bp.trans right.bp))
     (fun _ _ h => h)).wpDep (fun s t h =>
       ⟨Parameters.code_ok s p h.left, Parameters.code_ok t p h.right⟩)
-  refine preparation.seq ((InitialBody.reviewed_rel v name p).mono ?_ (fun _ _ h => h))
+  refine preparation.seq ((InitialBody.reviewed_rel H name p).mono ?_ (fun _ _ h => h))
   rintro a b ⟨_, s, t, h, ⟨length₁, keeps₁⟩, ⟨length₂, keeps₂⟩⟩
   exact h.body.of_state (parameters_frame p keeps₁) (parameters_frame p keeps₂) length₁ length₂
 
@@ -1352,13 +1352,13 @@ open VG VG.X86_64
 
 local notation "property" => (fun i => !loadsMxcsr i)
 
-theorem initial_mxcsr (v : Proof.Blake2.X86_64.Backend) :
-    (Impl.Argon2.X86_64.Initial.code (HPrime.hash v)).allInstrs property = true := by
-  have init : (HPrime.hash v).init.allInstrs property = true := by
-    change (Impl.Blake2.X86_64.Stream.init Spec.Blake2.b).allInstrs _ = true
+theorem initial_mxcsr (H : HPrime.HashImpl) :
+    (Impl.Argon2.X86_64.Initial.code H.hash).allInstrs property = true := by
+  have init : H.hash.init.allInstrs property = true := by
+    rw [H.init_eq]; change (Impl.Blake2.X86_64.Stream.init Spec.Blake2.b).allInstrs _ = true
     lit_decide
-  have update : (HPrime.hash v).update.allInstrs property = true := v.updateMxcsr
-  have finalize : (HPrime.hash v).finalize.allInstrs property = true := v.finalizeMxcsr
+  have update : H.hash.update.allInstrs property = true := H.updateMxcsr
+  have finalize : H.hash.finalize.allInstrs property = true := H.finalizeMxcsr
   simp only [Impl.Argon2.X86_64.Initial.code, Impl.Argon2.X86_64.Initial.start,
     Impl.Argon2.X86_64.Initial.absorb, Impl.Argon2.X86_64.Initial.finish,
     Impl.Argon2.X86_64.HPrime.init, Impl.Argon2.X86_64.HPrime.absorbFixed,
@@ -1367,12 +1367,12 @@ theorem initial_mxcsr (v : Proof.Blake2.X86_64.Backend) :
   rw [init, update, finalize]
   lit_decide
 
-theorem memory_mxcsr (v : Proof.Blake2.X86_64.Backend) (name : String) :
-    (Impl.Argon2.X86_64.MemoryInit.code name (HPrime.hash v)).allInstrs property = true := by
+theorem memory_mxcsr (H : HPrime.HashImpl) (name : String) :
+    (Impl.Argon2.X86_64.MemoryInit.code name H.hash).allInstrs property = true := by
   simp only [Impl.Argon2.X86_64.MemoryInit.code, Impl.Argon2.X86_64.MemoryInit.clear,
     Impl.Argon2.X86_64.MemoryInit.lane, Impl.Argon2.X86_64.MemoryInit.block,
     Impl.Argon2.X86_64.Caller.call, Code.allInstrs]
-  rw [HPrime.code_mxcsr v]
+  rw [HPrime.code_mxcsr H]
   lit_decide
 
 theorem frame_ctlC (body : Prog isa) (rs : List Reg) (h : ctlC body = true) :
@@ -1381,11 +1381,11 @@ theorem frame_ctlC (body : Prog isa) (rs : List Reg) (h : ctlC body = true) :
   | nil => simpa [Impl.Argon2.X86_64.Derive.frame, ctlC, loadsMxcsr] using h
   | cons r rs ih => simpa [Impl.Argon2.X86_64.Derive.frame, ctlC, loadsMxcsr] using ih
 
-theorem finish_mxcsr (v : Proof.Blake2.X86_64.Backend) (name : String) :
-    (Impl.Argon2.X86_64.Finish.code name (HPrime.hash v)).allInstrs property = true := by
+theorem finish_mxcsr (H : HPrime.HashImpl) (name : String) :
+    (Impl.Argon2.X86_64.Finish.code name H.hash).allInstrs property = true := by
   simp only [Impl.Argon2.X86_64.Finish.code, Impl.Argon2.X86_64.FinalOutput.code,
     Impl.Argon2.X86_64.Caller.call, Code.allInstrs]
-  rw [HPrime.code_mxcsr v]
+  rw [HPrime.code_mxcsr H]
   lit_decide
 
 /-- The filling passes keep MXCSR's control bits: their calls of G do
@@ -1406,15 +1406,15 @@ theorem fill_ctlC [CompressImpl] : ctlC Impl.Argon2.X86_64.FillIterations.loop =
   rw [compressor_ctl]
   lit_decide
 
-theorem code_ctl [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) :
-    ctlOk (Impl.Argon2.X86_64.Derive.code name (HPrime.hash v)) = true := by
+theorem code_ctl [CompressImpl] (H : HPrime.HashImpl) (name : String) :
+    ctlOk (Impl.Argon2.X86_64.Derive.code name H.hash) = true := by
   apply ctlOk_of_ctlC
   unfold Impl.Argon2.X86_64.Derive.code
   apply frame_ctlC
   simp only [Impl.Argon2.X86_64.Derive.body, Impl.Argon2.X86_64.InitialBody.code,
     Impl.Argon2.X86_64.InitFill.code, Impl.Argon2.X86_64.FillFinish.code, ctlC]
-  rw [ctlC_of_allInstrs (initial_mxcsr v), ctlC_of_allInstrs (memory_mxcsr v name),
-    ctlC_of_allInstrs (finish_mxcsr v name), fill_ctlC]
+  rw [ctlC_of_allInstrs (initial_mxcsr H), ctlC_of_allInstrs (memory_mxcsr H name),
+    ctlC_of_allInstrs (finish_mxcsr H name), fill_ctlC]
   lit_decide
 
 end VG.Proof.Argon2.X86_64.Derive
@@ -1455,12 +1455,12 @@ namespace VG.Proof.Argon2.X86_64.Derive
 
 open VG VG.X86_64
 
-theorem code_correct [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) (s : State)
+theorem code_correct [CompressImpl] (H : HPrime.HashImpl) (name : String) (s : State)
     (pre : (Spec.Argon2.deriveContract X86_64.abi 344).pre s) :
-    ∃ tr t, Exec isa (Impl.Argon2.X86_64.Derive.code name (HPrime.hash v)) s tr t ∧
+    ∃ tr t, Exec isa (Impl.Argon2.X86_64.Derive.code name H.hash) s tr t ∧
       abiPreserved s t ∧ (Spec.Argon2.deriveContract X86_64.abi 344).post s t := by
-  obtain ⟨tr, t, run, post, regs, frame⟩ := code_wp v name s pre
-  refine ⟨tr, t, run, abiPreserved_of_ctl (code_ctl v name) run ⟨regs, ?_⟩, post⟩
+  obtain ⟨tr, t, run, post, regs, frame⟩ := code_wp H name s pre
+  refine ⟨tr, t, run, abiPreserved_of_ctl (code_ctl H name) run ⟨regs, ?_⟩, post⟩
   have h := abi_environment s pre
   apply frame.readW (r := ⟨s.gpr .rsp, 8⟩) (Region.contains_self _ _) ?_ (by decide)
   intro r hr
@@ -1531,8 +1531,8 @@ def AbiRelated (s t : State) : Prop := AbiEnvironment s ∧ AbiEnvironment t ∧
 
 def PrologueRelated (a b : State) : Prop := ∃ s t, AbiRelated s t ∧ a = prologueState s ∧ b = prologueState t
 
-theorem body_rel [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) :
-    RelCT isa PrologueRelated (Impl.Argon2.X86_64.Derive.body name (HPrime.hash v)) (fun _ _ => True) := by
+theorem body_rel [CompressImpl] (H : HPrime.HashImpl) (name : String) :
+    RelCT isa PrologueRelated (Impl.Argon2.X86_64.Derive.body name H.hash) (fun _ _ => True) := by
   have preparation := (prepare_rel.mono (P' := PrologueRelated) (by
       rintro a b ⟨s, t, h, rfl, rfl⟩
       rw [prologue_sp, prologue_sp, h.2.2.sp]) (fun _ _ h => h)).wpDep (F := fun a b =>
@@ -1542,19 +1542,19 @@ theorem body_rel [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String
         (prologue_prepare t h.2.1).mono (fun _ prepared => ⟨t, rfl, h.2.1, prepared⟩)⟩)
   unfold Impl.Argon2.X86_64.Derive.body
   apply preparation.seq
-  apply (RelCT.exists_ (fun p => parameters_body_rel v name p)).mono ?_ (fun _ _ h => h)
+  apply (RelCT.exists_ (fun p => parameters_body_rel H name p)).mono ?_ (fun _ _ h => h)
   rintro a b ⟨_, x, y, ⟨s, t, h, rfl, rfl⟩,
     ⟨u, hu, _, prepared₁⟩, ⟨w, hw, _, prepared₂⟩⟩
   have left : PrivatePrepared (prologueState s) a := prepared₁
   have right : PrivatePrepared (prologueState t) b := prepared₂
   exact ⟨abiParams s, private_parameters_related h.1 h.2.1 h.2.2 left right⟩
 
-theorem code_ct [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) :
+theorem code_ct [CompressImpl] (H : HPrime.HashImpl) (name : String) :
     ConstantTime isa (Spec.Argon2.deriveContract X86_64.abi 344).pre
       (Spec.Argon2.deriveContract X86_64.abi 344).pub
-      (Impl.Argon2.X86_64.Derive.code name (HPrime.hash v)) := by
+      (Impl.Argon2.X86_64.Derive.code name H.hash) := by
   have full := frame_rel Impl.Argon2.X86_64.Derive.saved _ AbiRelated
-    (fun _ _ h => h.2.2.sp) (body_rel v name)
+    (fun _ _ h => h.2.2.sp) (body_rel H name)
   exact (full.mono (fun s t h =>
     ⟨abi_environment s h.1, abi_environment t h.2.1, abi_public s t h.2.2⟩)
     (fun _ _ h => h)).constantTime
@@ -1568,9 +1568,9 @@ namespace VG.Proof.Argon2.X86_64.Derive
 
 open VG VG.X86_64
 
-theorem verified [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) :
-    Verified X86_64.target (Impl.Argon2.X86_64.Derive.code name (HPrime.hash v))
+theorem verified [CompressImpl] (H : HPrime.HashImpl) (name : String) :
+    Verified X86_64.target (Impl.Argon2.X86_64.Derive.code name H.hash)
       (Spec.Argon2.deriveContract X86_64.abi 344) :=
-  ⟨code_correct v name, code_ct v name, contract_sat⟩
+  ⟨code_correct H name, code_ct H name, contract_sat⟩
 
 end VG.Proof.Argon2.X86_64.Derive

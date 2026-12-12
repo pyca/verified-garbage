@@ -57,14 +57,14 @@ structure UpdateReady (s : State) : Prop where
   stackWork : (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rbx, 16384⟩
   stackData : (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rdx, (s.gpr .rcx).toNat⟩
 
-theorem update_keeps (v : Proof.Blake2.X86_64.Backend) (s : State) (h : UpdateReady s) :
-    WP isa (update (hash v)) s (Keeps s) := by
+theorem update_keeps (H : HashImpl) (s : State) (h : UpdateReady s) :
+    WP isa (update H.hash) s (Keeps s) := by
   unfold update
   refine WP.seq ((updateArgs_ok s).mono fun u hu => ?_)
   obtain ⟨pre, cover, writes⟩ := update_call_hyps s u hu h.work h.data
     h.dataState h.dataScratch h.stackWork h.stackData
-  refine WP.call (k := Proof.Blake2.updateX86_64 Spec.Blake2.b) v.update_correct (hash_ok v).updateNoSp
-    (by change 8 * (hash v).update.depth + 16 < 2 ^ 64; rw [(hash_ok v).updateDepth]; decide)
+  refine WP.call (k := Proof.Blake2.updateX86_64 Spec.Blake2.b) H.update_correct H.ok.updateNoSp
+    (by change 8 * H.hash.update.depth + 16 < 2 ^ 64; rw [H.ok.updateDepth]; decide)
     pre cover writes ?_
   intro t rd wr regs frame _ _
   refine ⟨fun r hr => ?_, rd.trans hu.rd, wr.trans hu.wr, ?_⟩
@@ -73,21 +73,21 @@ theorem update_keeps (v : Proof.Blake2.X86_64.Backend) (s : State) (h : UpdateRe
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     exact (regs r hr).trans (hu.other r hn.1 hn.2)
   · apply update_frame
-    change Frame (_ ++ [below (u.gpr .rsp) (8 * ((hash v).update.depth + 1))]) u.mem t.mem at frame
-    simpa only [(hash_ok v).updateDepth, hu.other .rsp (by decide) (by decide), hu.mem,
+    change Frame (_ ++ [below (u.gpr .rsp) (8 * (H.hash.update.depth + 1))]) u.mem t.mem at frame
+    simpa only [H.ok.updateDepth, hu.other .rsp (by decide) (by decide), hu.mem,
       List.cons_append, List.nil_append] using frame
 
-theorem update_rel (v : Proof.Blake2.X86_64.Backend) {P : State → State → Prop}
+theorem update_rel (H : HashImpl) {P : State → State → Prop}
     (hP : ∀ s₁ s₂, P s₁ s₂ → UpdateReady s₁ ∧ UpdateReady s₂ ∧
       s₁.gpr .rbx = s₂.gpr .rbx ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
       s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .rsp = s₂.gpr .rsp) :
-    RelCT isa P (update (hash v)) fun _ _ => True := by
+    RelCT isa P (update H.hash) fun _ _ => True := by
   have args := (RelCT.taint (A := taint) (P := P) (Taint.ofRegs [])
     (fun _ _ _ => Taint.agree_ofRegs (by simp)) (c := .block updateArgs) (by taint_decide)).wpDep
     (F := UpdateArgs) fun s₁ s₂ _ => ⟨updateArgs_ok s₁, updateArgs_ok s₂⟩
-  have call := RelCT.callEx (n := (hash v).updateName) (k := Proof.Blake2.updateX86_64 Spec.Blake2.b)
+  have call := RelCT.callEx (n := H.hash.updateName) (k := Proof.Blake2.updateX86_64 Spec.Blake2.b)
     (P := fun s₁ s₂ => True ∧ ∃ σ₁ σ₂, P σ₁ σ₂ ∧ UpdateArgs σ₁ s₁ ∧ UpdateArgs σ₂ s₂)
-    v.update_correct v.updateCT
+    H.update_correct H.updateCT
     fun s₁ s₂ ⟨_, σ₁, σ₂, hp, h₁, h₂⟩ => by
       obtain ⟨p₁, p₂, base, count, data, len, sp⟩ := hP _ _ hp
       obtain ⟨pre₁, cover₁, writes₁⟩ := update_call_hyps σ₁ s₁ h₁ p₁.work p₁.data
@@ -128,19 +128,21 @@ structure InitReady (s : State) : Prop where
   work : (⟨s.gpr .rbx, 16384⟩ : Region) ∈ s.wr
   stack : (below (s.gpr .rsp) 8).Disjoint ⟨s.gpr .rbx, 192⟩
 
-theorem init_keeps (v : Proof.Blake2.X86_64.Backend) (s : State) (h : InitReady s) :
-    WP isa (init (hash v)) s (Keeps s) :=
-  (init_ok v s h.length h.work h.stack).mono fun _ ⟨_, regs, rd, wr, frame⟩ =>
+theorem init_keeps (H : HashImpl) (s : State) (h : InitReady s) :
+    WP isa (init H.hash) s (Keeps s) :=
+  (init_ok H s h.length h.work h.stack).mono fun _ ⟨_, regs, rd, wr, frame⟩ =>
     ⟨regs, rd, wr, init_frame _ _ frame⟩
 
-theorem init_rel (v : Proof.Blake2.X86_64.Backend) {P : State → State → Prop}
+theorem init_rel (H : HashImpl) {P : State → State → Prop}
     (hP : ∀ s₁ s₂, P s₁ s₂ → InitReady s₁ ∧ InitReady s₂ ∧
       s₁.gpr .rbx = s₂.gpr .rbx ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rsp = s₂.gpr .rsp) :
-    RelCT isa P (init (hash v)) fun _ _ => True := by
+    RelCT isa P (init H.hash) fun _ _ => True := by
+  unfold init
+  rw [H.init_eq]
   have args := (RelCT.taint (A := taint) (P := P) (Taint.ofRegs [])
     (fun _ _ _ => Taint.agree_ofRegs (by simp)) (c := .block initArgs) (by taint_decide)).wpDep
     (F := InitArgs) fun s₁ s₂ _ => ⟨initArgs_ok s₁, initArgs_ok s₂⟩
-  have call := RelCT.callEx (n := (hash v).initName) (k := Proof.Blake2.initX86_64 Spec.Blake2.b)
+  have call := RelCT.callEx (n := H.hash.initName) (k := Proof.Blake2.initX86_64 Spec.Blake2.b)
     (P := fun s₁ s₂ => True ∧ ∃ σ₁ σ₂, P σ₁ σ₂ ∧ InitArgs σ₁ s₁ ∧ InitArgs σ₂ s₂)
     Proof.Blake2.X86_64.Stream.initB_correct Proof.Blake2.X86_64.Stream.initB_ct
     fun s₁ s₂ ⟨_, σ₁, σ₂, hp, h₁, h₂⟩ => by
@@ -181,13 +183,13 @@ theorem FinalizeReady.keeps {s t : State} (h : FinalizeReady s) (k : Keeps s t) 
   · rw [k.wr, k.rbx]; exact h.work
   · rw [k.rsp, k.rbx]; exact h.stack
 
-theorem finalize_keeps (v : Proof.Blake2.X86_64.Backend) (s : State) (h : FinalizeReady s) :
-    WP isa (finalize (hash v)) s (Keeps s) := by
+theorem finalize_keeps (H : HashImpl) (s : State) (h : FinalizeReady s) :
+    WP isa (finalize H.hash) s (Keeps s) := by
   unfold finalize
   refine WP.seq ((finalizeArgs_ok s).mono fun u hu => ?_)
   obtain ⟨pre, cover, writes⟩ := finalize_call_hyps s u hu h.work h.stack
-  refine WP.call (k := Proof.Blake2.finalizeX86_64 Spec.Blake2.b) v.finalize_correct (hash_ok v).finalizeNoSp
-    (by change 8 * (hash v).finalize.depth + 16 < 2 ^ 64; rw [(hash_ok v).finalizeDepth]; decide)
+  refine WP.call (k := Proof.Blake2.finalizeX86_64 Spec.Blake2.b) H.finalize_correct H.ok.finalizeNoSp
+    (by change 8 * H.hash.finalize.depth + 16 < 2 ^ 64; rw [H.ok.finalizeDepth]; decide)
     pre cover writes ?_
   intro t rd wr regs frame _ _
   refine ⟨fun r hr => ?_, rd.trans hu.rd, wr.trans hu.wr, ?_⟩
@@ -196,20 +198,20 @@ theorem finalize_keeps (v : Proof.Blake2.X86_64.Backend) (s : State) (h : Finali
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     exact (regs r hr).trans (hu.other r hn.1 hn.2.1 hn.2.2)
   · apply finalize_frame
-    change Frame (_ ++ [below (u.gpr .rsp) (8 * ((hash v).finalize.depth + 1))]) u.mem t.mem at frame
-    simpa only [(hash_ok v).finalizeDepth, hu.other .rsp (by decide) (by decide) (by decide), hu.mem,
+    change Frame (_ ++ [below (u.gpr .rsp) (8 * (H.hash.finalize.depth + 1))]) u.mem t.mem at frame
+    simpa only [H.ok.finalizeDepth, hu.other .rsp (by decide) (by decide) (by decide), hu.mem,
       List.cons_append, List.nil_append] using frame
 
-theorem finalize_rel (v : Proof.Blake2.X86_64.Backend) {P : State → State → Prop}
+theorem finalize_rel (H : HashImpl) {P : State → State → Prop}
     (hP : ∀ s₁ s₂, P s₁ s₂ → FinalizeReady s₁ ∧ FinalizeReady s₂ ∧
       s₁.gpr .rbx = s₂.gpr .rbx ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rsp = s₂.gpr .rsp) :
-    RelCT isa P (finalize (hash v)) fun _ _ => True := by
+    RelCT isa P (finalize H.hash) fun _ _ => True := by
   have args := (RelCT.taint (A := taint) (P := P) (Taint.ofRegs [])
     (fun _ _ _ => Taint.agree_ofRegs (by simp)) (c := .block finalizeArgs) (by taint_decide)).wpDep
     (F := FinalizeArgs) fun s₁ s₂ _ => ⟨finalizeArgs_ok s₁, finalizeArgs_ok s₂⟩
-  have call := RelCT.callEx (n := (hash v).finalizeName) (k := Proof.Blake2.finalizeX86_64 Spec.Blake2.b)
+  have call := RelCT.callEx (n := H.hash.finalizeName) (k := Proof.Blake2.finalizeX86_64 Spec.Blake2.b)
     (P := fun s₁ s₂ => True ∧ ∃ σ₁ σ₂, P σ₁ σ₂ ∧ FinalizeArgs σ₁ s₁ ∧ FinalizeArgs σ₂ s₂)
-    v.finalize_correct v.finalizeCT
+    H.finalize_correct H.finalizeCT
     fun s₁ s₂ ⟨_, σ₁, σ₂, hp, h₁, h₂⟩ => by
       obtain ⟨p₁, p₂, base, count, sp⟩ := hP _ _ hp
       obtain ⟨pre₁, cover₁, writes₁⟩ := finalize_call_hyps σ₁ s₁ h₁ p₁.work p₁.stack
@@ -298,32 +300,32 @@ theorem keeps_rel {F : State → Prop} (stable : Stable F) {P : State → State 
   (ct.wpDep wp).mono (fun _ _ h => h) fun _ _ ⟨_, _, _, hp, k₁, k₂⟩ =>
     (pre _ _ hp).keeps stable k₁ k₂
 
-theorem stable_init_rel (v : Proof.Blake2.X86_64.Backend) {F : State → Prop} (stable : Stable F) :
+theorem stable_init_rel (H : HashImpl) {F : State → Prop} (stable : Stable F) :
     RelCT isa (fun s₁ s₂ => Related F s₁ s₂ ∧
       (1 ≤ (s₁.gpr .rsi).toNat ∧ (s₁.gpr .rsi).toNat ≤ 64) ∧ s₁.gpr .rsi = s₂.gpr .rsi)
-      (init (hash v)) (Related F) := by
+      (init H.hash) (Related F) := by
   have ready (s : State) (hs : F s) (len : 1 ≤ (s.gpr .rsi).toNat ∧ (s.gpr .rsi).toNat ≤ 64) :
       InitReady s := by
     have h := stable.ready s hs
     exact ⟨len, h.work, (h.stack.sub_left (below_sub (by decide) (by decide))).sub_right
       (Region.sub_prefix (by decide))⟩
-  apply keeps_rel stable (init_rel v ?_) ?_ (fun _ _ h => h.1)
+  apply keeps_rel stable (init_rel H ?_) ?_ (fun _ _ h => h.1)
   · intro s₁ s₂ ⟨h, len, eq⟩
     exact ⟨ready s₁ h.1 len, ready s₂ h.2.1 (by rw [← eq]; exact len),
       h.2.2 _ (by decide), eq, h.2.2 _ (by decide)⟩
   · intro s₁ s₂ ⟨h, len, eq⟩
-    exact ⟨init_keeps v s₁ (ready s₁ h.1 len),
-      init_keeps v s₂ (ready s₂ h.2.1 (by rw [← eq]; exact len))⟩
+    exact ⟨init_keeps H s₁ (ready s₁ h.1 len),
+      init_keeps H s₂ (ready s₂ h.2.1 (by rw [← eq]; exact len))⟩
 
-theorem stable_finalize_rel (v : Proof.Blake2.X86_64.Backend) {F : State → Prop} (stable : Stable F) :
+theorem stable_finalize_rel (H : HashImpl) {F : State → Prop} (stable : Stable F) :
     RelCT isa (fun s₁ s₂ => Related F s₁ s₂ ∧ s₁.gpr .rsi = s₂.gpr .rsi)
-      (finalize (hash v)) (Related F) := by
-  apply keeps_rel stable (finalize_rel v ?_) ?_ (fun _ _ h => h.1)
+      (finalize H.hash) (Related F) := by
+  apply keeps_rel stable (finalize_rel H ?_) ?_ (fun _ _ h => h.1)
   · intro s₁ s₂ ⟨h, count⟩
     exact ⟨stable.ready _ h.1, stable.ready _ h.2.1,
       h.2.2 _ (by decide), count, h.2.2 _ (by decide)⟩
   · intro s₁ s₂ ⟨h, _⟩
-    exact ⟨finalize_keeps v s₁ (stable.ready _ h.1), finalize_keeps v s₂ (stable.ready _ h.2.1)⟩
+    exact ⟨finalize_keeps H s₁ (stable.ready _ h.1), finalize_keeps H s₂ (stable.ready _ h.2.1)⟩
 
 end VG.Proof.Argon2.X86_64.HPrime
 end
@@ -362,25 +364,25 @@ theorem fixed_ready {s t : State} {offset size : Nat} (ready : FinalizeReady s)
   · rw [k.rsp, h.data, len]
     exact ready.stack.sub_right (Offset.sub_base _ hi)
 
-theorem absorbFixed_keeps (v : Proof.Blake2.X86_64.Backend) (s : State) (offset size : Nat)
+theorem absorbFixed_keeps (H : HashImpl) (s : State) (offset size : Nat)
     (ready : FinalizeReady s) (lo : 768 ≤ offset) (hi : offset + size ≤ 16384) :
-    WP isa (absorbFixed (hash v) offset size) s (Keeps s) := by
+    WP isa (absorbFixed H.hash offset size) s (Keeps s) := by
   unfold absorbFixed
   refine WP.seq ((fixedArgs_ok s offset size (by omega_using [hi]) (by omega_using [hi])).mono fun u hu => ?_)
-  exact (update_keeps v u (fixed_ready ready hu lo hi)).mono fun _ h => hu.keeps.trans h
+  exact (update_keeps H u (fixed_ready ready hu lo hi)).mono fun _ h => hu.keeps.trans h
 
-theorem absorbFixed_rel (v : Proof.Blake2.X86_64.Backend) (offset size : Nat)
+theorem absorbFixed_rel (H : HashImpl) (offset size : Nat)
     (lo : 768 ≤ offset) (hi : offset + size ≤ 16384)
     (ct : ∃ hint, (taint.check (Taint.ofRegs []) (.block (fixedArgs offset size)) hint).isSome = true)
     {F : State → Prop} (stable : Stable F) :
-    RelCT isa (Related F) (absorbFixed (hash v) offset size) (Related F) := by
+    RelCT isa (Related F) (absorbFixed H.hash offset size) (Related F) := by
   obtain ⟨_, ct⟩ := ct
   have args := (RelCT.taint (A := taint) (P := Related F) (Taint.ofRegs [])
     (fun _ _ _ => Taint.agree_ofRegs (by simp)) (c := .block (fixedArgs offset size))
     ct).wpDep (F := fun s t => FixedArgs s t offset size)
     fun s₁ s₂ _ => ⟨fixedArgs_ok s₁ offset size (by omega_using [hi]) (by omega_using [hi]),
       fixedArgs_ok s₂ offset size (by omega_using [hi]) (by omega_using [hi])⟩
-  have call := update_rel v (P := fun s₁ s₂ => True ∧
+  have call := update_rel H (P := fun s₁ s₂ => True ∧
       ∃ σ₁ σ₂, Related F σ₁ σ₂ ∧ FixedArgs σ₁ s₁ offset size ∧ FixedArgs σ₂ s₂ offset size)
     fun s₁ s₂ ⟨_, σ₁, σ₂, hp, h₁, h₂⟩ => by
       have base := hp.2.2 .rbx (by decide)
@@ -389,8 +391,8 @@ theorem absorbFixed_rel (v : Proof.Blake2.X86_64.Backend) (offset size : Nat)
         by rw [h₁.keeps.rbx, h₂.keeps.rbx, base], by rw [h₁.count, h₂.count],
         by rw [h₁.data, h₂.data, base], by rw [h₁.size, h₂.size], by rw [h₁.keeps.rsp, h₂.keeps.rsp, sp]⟩
   exact keeps_rel stable (args.seq call)
-    (fun s₁ s₂ hp => ⟨absorbFixed_keeps v s₁ offset size (stable.ready _ hp.1) lo hi,
-      absorbFixed_keeps v s₂ offset size (stable.ready _ hp.2.1) lo hi⟩) (fun _ _ h => h)
+    (fun s₁ s₂ hp => ⟨absorbFixed_keeps H s₁ offset size (stable.ready _ hp.1) lo hi,
+      absorbFixed_keeps H s₂ offset size (stable.ready _ hp.2.1) lo hi⟩) (fun _ _ h => h)
 
 end VG.Proof.Argon2.X86_64.HPrime
 
@@ -431,13 +433,13 @@ theorem count64_rel {F : State → Prop} (stable : Stable F) :
   exact ct.mono (fun _ _ h => h) fun _ _ ⟨_, _, _, hp, k₁, k₂⟩ =>
     ⟨hp.keeps stable k₁.1 k₂.1, k₁.2.trans k₂.2.symm⟩
 
-theorem next_rel (v : Proof.Blake2.X86_64.Backend) {F : State → Prop} (stable : Stable F) :
+theorem next_rel (H : HashImpl) {F : State → Prop} (stable : Stable F) :
     RelCT isa (fun s₁ s₂ => Related F s₁ s₂ ∧
       (1 ≤ (s₁.gpr .rsi).toNat ∧ (s₁.gpr .rsi).toNat ≤ 64) ∧ s₁.gpr .rsi = s₂.gpr .rsi)
-      (next (hash v)) (Related F) :=
-  (stable_init_rel v stable).seq
-    ((absorbFixed_rel v 768 64 (by decide) (by decide) ⟨_, by taint_decide⟩ stable).seq
-      ((count64_rel stable).seq (stable_finalize_rel v stable)))
+      (next H.hash) (Related F) :=
+  (stable_init_rel H stable).seq
+    ((absorbFixed_rel H 768 64 (by decide) (by decide) ⟨_, by taint_decide⟩ stable).seq
+      ((count64_rel stable).seq (stable_finalize_rel H stable)))
 
 end VG.Proof.Argon2.X86_64.HPrime
 end
@@ -490,18 +492,18 @@ theorem input_ready {s t : State} (ready : FirstReady s) (h : InputArgs s t) : U
   · rw [k.rbx, k.rsp]; exact ready.space.stackWork
   · rw [h.data, h.size, k.rsp]; exact ready.stackData
 
-theorem absorbInput_keeps (v : Proof.Blake2.X86_64.Backend) (s : State) (h : FirstReady s) :
-    WP isa (absorbInput (hash v)) s (Keeps s) := by
+theorem absorbInput_keeps (H : HashImpl) (s : State) (h : FirstReady s) :
+    WP isa (absorbInput H.hash) s (Keeps s) := by
   unfold absorbInput
   refine WP.seq ((inputArgs_ok s).mono fun u hu => ?_)
-  exact (update_keeps v u (input_ready h hu)).mono fun _ ht => hu.keeps.trans ht
+  exact (update_keeps H u (input_ready h hu)).mono fun _ ht => hu.keeps.trans ht
 
-theorem absorbInput_rel (v : Proof.Blake2.X86_64.Backend) :
-    RelCT isa (Related FirstReady) (absorbInput (hash v)) (Related FirstReady) := by
+theorem absorbInput_rel (H : HashImpl) :
+    RelCT isa (Related FirstReady) (absorbInput H.hash) (Related FirstReady) := by
   have args := (RelCT.taint (A := taint) (P := Related FirstReady) (Taint.ofRegs [])
     (fun _ _ _ => Taint.agree_ofRegs (by simp)) (c := .block inputArgs) (by taint_decide)).wpDep
     (F := InputArgs) fun s₁ s₂ _ => ⟨inputArgs_ok s₁, inputArgs_ok s₂⟩
-  have call := update_rel v (P := fun s₁ s₂ => True ∧
+  have call := update_rel H (P := fun s₁ s₂ => True ∧
       ∃ σ₁ σ₂, Related FirstReady σ₁ σ₂ ∧ InputArgs σ₁ s₁ ∧ InputArgs σ₂ s₂)
     fun _ _ ⟨_, _, _, hp, h₁, h₂⟩ => by
       exact ⟨input_ready hp.1 h₁, input_ready hp.2.1 h₂,
@@ -511,7 +513,7 @@ theorem absorbInput_rel (v : Proof.Blake2.X86_64.Backend) :
         by rw [h₁.size, h₂.size]; exact hp.2.2 _ (by decide),
         by rw [h₁.keeps.rsp, h₂.keeps.rsp]; exact hp.2.2 _ (by decide)⟩
   exact keeps_rel first_stable (args.seq call)
-    (fun s₁ s₂ hp => ⟨absorbInput_keeps v s₁ hp.1, absorbInput_keeps v s₂ hp.2.1⟩) (fun _ _ h => h)
+    (fun s₁ s₂ hp => ⟨absorbInput_keeps H s₁ hp.1, absorbInput_keeps H s₂ hp.2.1⟩) (fun _ _ h => h)
 
 end VG.Proof.Argon2.X86_64.HPrime
 end
@@ -562,11 +564,11 @@ theorem inputCount_rel :
   refine ⟨hp.keeps first_stable k₁ k₂, ?_⟩
   rw [c₁, c₂, hp.2.2 .r13 (by decide)]
 
-theorem first_rel (v : Proof.Blake2.X86_64.Backend) :
-    RelCT isa (Related FirstReady) (first (hash v)) (Related FirstReady) :=
-  chooseFirst_rel.seq ((stable_init_rel v first_stable).seq
-    ((absorbFixed_rel v 832 4 (by decide) (by decide) ⟨_, by taint_decide⟩ first_stable).seq
-    ((absorbInput_rel v).seq (inputCount_rel.seq (stable_finalize_rel v first_stable)))))
+theorem first_rel (H : HashImpl) :
+    RelCT isa (Related FirstReady) (first H.hash) (Related FirstReady) :=
+  chooseFirst_rel.seq ((stable_init_rel H first_stable).seq
+    ((absorbFixed_rel H 832 4 (by decide) (by decide) ⟨_, by taint_decide⟩ first_stable).seq
+    ((absorbInput_rel H).seq (inputCount_rel.seq (stable_finalize_rel H first_stable)))))
 
 end VG.Proof.Argon2.X86_64.HPrime
 end
@@ -654,29 +656,29 @@ namespace VG.Proof.Argon2.X86_64.HPrime
 
 open VG VG.X86_64 VG.Impl.Argon2.X86_64.HPrime
 
-theorem chainBody_rel (v : Proof.Blake2.X86_64.Backend) :
+theorem chainBody_rel (H : HashImpl) :
     RelCT isa (Related LoopReady)
       (.seq (.block [.mov32 .rsi (.imm 64)])
-        (.seq (next (hash v)) (.seq emitPrefix (.block [.alu .cmp .r15 (.imm 65)]))))
+        (.seq (next H.hash) (.seq emitPrefix (.block [.alu .cmp .r15 (.imm 65)]))))
       (fun s₁ s₂ => Related OutputReady s₁ s₂ ∧ s₁.cf = s₂.cf ∧
         s₁.cf = some (decide ((s₁.gpr .r15).toNat < 65))) :=
-  (count64_init_rel loop_stable).seq ((next_rel v loop_stable).seq
+  (count64_init_rel loop_stable).seq ((next_rel H loop_stable).seq
     (emit_rel.seq (compare_rel output_stable)))
 
-theorem chainStep_ready (v : Proof.Blake2.X86_64.Backend) (s : State) (h : LoopReady s) :
+theorem chainStep_ready (H : HashImpl) (s : State) (h : LoopReady s) :
     WP isa (.seq (.block [.mov32 .rsi (.imm 64)])
-      (.seq (next (hash v)) (.seq emitPrefix (.block [.alu .cmp .r15 (.imm 65)])))) s (ChainStep s) := by
+      (.seq (next H.hash) (.seq emitPrefix (.block [.alu .cmp .r15 (.imm 65)])))) s (ChainStep s) := by
   have space := h.1.space.prefix (show 32 ≤ (s.gpr .r15).toNat by have := h.2; omega_using [this])
-  exact chainStep_ok v s space.work space.out space.sep space.stackWork
+  exact chainStep_ok H s space.work space.out space.sep space.stackWork
 
-theorem chain_rel (v : Proof.Blake2.X86_64.Backend) :
-    RelCT isa (Related LoopReady) (chain (hash v))
+theorem chain_rel (H : HashImpl) :
+    RelCT isa (Related LoopReady) (chain H.hash)
       (fun s₁ s₂ => Related OutputReady s₁ s₂ ∧ (s₁.gpr .r15).toNat ≤ 64) := by
   let I := fun n s₁ s₂ => Related LoopReady s₁ s₂ ∧ (s₁.gpr .r15).toNat = n
-  have step (n : Nat) := ((chainBody_rel v).mono (P' := I n)
+  have step (n : Nat) := ((chainBody_rel H).mono (P' := I n)
     (fun _ _ h => h.1) (fun _ _ h => h)).wpDep
-    (fun s₁ s₂ hp => ⟨chainStep_ready v s₁ hp.1.1, chainStep_ready v s₂ hp.1.2.1⟩)
-  have loops (n : Nat) : RelCT isa (I n) (chain (hash v))
+    (fun s₁ s₂ hp => ⟨chainStep_ready H s₁ hp.1.1, chainStep_ready H s₂ hp.1.2.1⟩)
+  have loops (n : Nat) : RelCT isa (I n) (chain H.hash)
       (fun s₁ s₂ => Related OutputReady s₁ s₂ ∧ (s₁.gpr .r15).toNat ≤ 64) := by
     unfold chain
     apply RelCT.loop (M := isa) I ?_ n
@@ -734,12 +736,12 @@ theorem Compared.long {s t : State} (h : Compared s t) (flag : isa.eval .b s = s
     contradiction
   exact ⟨⟨h.1.1, n⟩, ⟨h.1.2.1, by rw [← h.1.2.2 .r15 (by decide)]; exact n⟩, h.1.2.2⟩
 
-theorem maybeChain_rel (v : Proof.Blake2.X86_64.Backend) :
-    RelCT isa Compared (.ite .b (.block []) (chain (hash v)))
+theorem maybeChain_rel (H : HashImpl) :
+    RelCT isa Compared (.ite .b (.block []) (chain H.hash))
       (fun s₁ s₂ => Related OutputReady s₁ s₂ ∧ (s₁.gpr .r15).toNat ≤ 64) :=
   RelCT.ite (fun _ _ h => by simp only [eval, h.2.1])
     (RelCT.block_nil fun _ _ ⟨h, flag⟩ => ⟨h.1, h.short flag⟩)
-    ((chain_rel v).mono (fun _ _ ⟨h, flag⟩ => h.long flag) (fun _ _ h => h))
+    ((chain_rel H).mono (fun _ _ ⟨h, flag⟩ => h.long flag) (fun _ _ h => h))
 
 theorem lastCount_ok (s : State) : WP isa (.block [.mov .rsi (.reg .r15)]) s fun t =>
     Keeps s t ∧ t.gpr .rsi = s.gpr .r15 := by
@@ -765,17 +767,17 @@ theorem lastCount_rel :
   exact ⟨hp.keeps output_stable k₁ k₂, by rw [n₁]; exact ⟨hp.1.positive, bound⟩,
     by rw [n₁, n₂]; exact hp.2.2 _ (by decide)⟩
 
-theorem extendDigest_rel (v : Proof.Blake2.X86_64.Backend) :
-    RelCT isa (Related LoopReady) (extendDigest (hash v)) (Related OutputReady) :=
+theorem extendDigest_rel (H : HashImpl) :
+    RelCT isa (Related LoopReady) (extendDigest H.hash) (Related OutputReady) :=
   emit_rel.seq ((compare_rel output_stable).seq
-    ((maybeChain_rel v).seq (lastCount_rel.seq (next_rel v output_stable))))
+    ((maybeChain_rel H).seq (lastCount_rel.seq (next_rel H output_stable))))
 
-theorem finishOutput_rel (v : Proof.Blake2.X86_64.Backend) :
-    RelCT isa (Related OutputReady) (finishOutput (hash v)) (AgreeRegs publicRegs) := by
-  have branches : RelCT isa Compared (.ite .b (.block []) (extendDigest (hash v))) (Related OutputReady) :=
+theorem finishOutput_rel (H : HashImpl) :
+    RelCT isa (Related OutputReady) (finishOutput H.hash) (AgreeRegs publicRegs) := by
+  have branches : RelCT isa Compared (.ite .b (.block []) (extendDigest H.hash)) (Related OutputReady) :=
     RelCT.ite (fun _ _ h => by simp only [eval, h.2.1])
       (RelCT.block_nil fun _ _ h => h.1.1)
-      ((extendDigest_rel v).mono (fun _ _ ⟨h, flag⟩ => h.long flag) (fun _ _ h => h))
+      ((extendDigest_rel H).mono (fun _ _ ⟨h, flag⟩ => h.long flag) (fun _ _ h => h))
   exact (compare_rel output_stable).seq (branches.seq
     (copyRemaining_rel.mono (fun _ _ h => h.2.2) (fun _ _ h => h)))
 
@@ -818,8 +820,8 @@ theorem setup_ready {s t : State} (h : localContract.pre s) (ht : Setup s t) : F
   · rw [ht.input, ht.length, ht.workspace]; exact dw
   · rw [sp, ht.input, ht.length]; exact sd
 
-theorem code_ct (v : Proof.Blake2.X86_64.Backend) :
-    ConstantTime isa localContract.pre localContract.pub (code (hash v)) := by
+theorem code_ct (H : HashImpl) :
+    ConstantTime isa localContract.pre localContract.pub (code H.hash) := by
   let P := fun s₁ s₂ => localContract.pre s₁ ∧ localContract.pre s₂ ∧ localContract.pub s₁ s₂
   have setupCT := (setup_rel.mono (P' := P) (fun s₁ s₂ hp => by
       obtain ⟨di, si, dx, cx, r8, sp⟩ := hp.2.2
@@ -831,13 +833,13 @@ theorem code_ct (v : Proof.Blake2.X86_64.Backend) :
   have start : RelCT isa P (.block setup) (Related FirstReady) :=
     setupCT.mono (fun _ _ h => h) fun _ _ ⟨pub, _, _, hp, h₁, h₂⟩ =>
       ⟨setup_ready hp.1 h₁, setup_ready hp.2.1 h₂, pub⟩
-  have firstCT := (first_rel v).mono (fun _ _ h => h)
+  have firstCT := (first_rel H).mono (fun _ _ h => h)
     (fun _ _ h => (show Related OutputReady _ _ from ⟨h.1.toOutputReady, h.2.1.toOutputReady, h.2.2⟩))
   have restoreCT := restore_rel.mono (P' := AgreeRegs publicRegs) (fun _ _ hp => by
       intro r hr
       simp only [List.mem_singleton] at hr; subst r
       exact hp _ (by decide)) (fun _ _ h => h)
-  exact (start.seq (firstCT.seq ((finishOutput_rel v).seq restoreCT))).constantTime
+  exact (start.seq (firstCT.seq ((finishOutput_rel H).seq restoreCT))).constantTime
 
 end VG.Proof.Argon2.X86_64.HPrime
 end
@@ -848,13 +850,13 @@ namespace VG.Proof.Argon2.X86_64.HPrime
 
 open VG VG.X86_64 VG.Impl.Argon2.X86_64.HPrime
 
-theorem spSafe (v : Proof.Blake2.X86_64.Backend) : (code (hash v)).all (fun i => !isa.writesSp i) = true := by
-  have init : (hash v).init.all (fun i => !isa.writesSp i) = true := by
+theorem spSafe (H : HashImpl) : (code H.hash).all (fun i => !isa.writesSp i) = true := by
+  have init : H.hash.init.all (fun i => !isa.writesSp i) = true := by
     apply Code.all_of_allInstrs
-    change (Impl.Blake2.X86_64.Stream.init Spec.Blake2.b).allInstrs _ = true
+    rw [H.init_eq]; change (Impl.Blake2.X86_64.Stream.init Spec.Blake2.b).allInstrs _ = true
     lit_decide
-  have update : (hash v).update.all (fun i => !isa.writesSp i) = true := v.updateSpSafe
-  have finalize : (hash v).finalize.all (fun i => !isa.writesSp i) = true := v.finalizeSpSafe
+  have update : H.hash.update.all (fun i => !isa.writesSp i) = true := H.updateSpSafe
+  have finalize : H.hash.finalize.all (fun i => !isa.writesSp i) = true := H.finalizeSpSafe
   simp only [code, setup, saved, first, chooseLength, Impl.Argon2.X86_64.HPrime.init,
     initArgs, absorbFixed, fixedArgs, Impl.Argon2.X86_64.HPrime.update, updateArgs,
     absorbInput, inputArgs, finishInput, Impl.Argon2.X86_64.HPrime.finalize, finalizeArgs,

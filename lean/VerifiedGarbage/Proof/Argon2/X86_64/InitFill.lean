@@ -287,15 +287,15 @@ structure BlockDone (s t : State) (column : Nat) : Prop where
   frame : Frame [⟨s.gpr .r14, 1024⟩, ⟨s.gpr .rbx, 16384⟩,
     below (s.gpr .rsp) 24, ⟨s.gpr .rbp + 64, 8⟩] s.mem t.mem
 
-theorem block_ok (v : Proof.Blake2.X86_64.Backend) (name : String)
+theorem block_ok (H : HPrime.HashImpl) (name : String)
     (s : State) (column : Nat) (h : BlockReady s) :
-    WP isa (block name (HPrime.hash v) column) s (fun t => BlockDone s t column) := by
+    WP isa (block name H.hash column) s (fun t => BlockDone s t column) := by
   unfold block
   refine WP.seq ((blockArgs_ok s column
     (by simpa only [show BitVec.ofNat 64 64 = (64 : Addr) from rfl] using h.prefix 64 (by decide))
     (by simpa only [show BitVec.ofNat 64 68 = (68 : Addr) from rfl] using h.prefix 68 (by decide))).mono ?_)
   intro a ha
-  refine (hPrime_call_ok v name a (ha.ready h) ha.inputLength ha.outputLength).mono ?_
+  refine (hPrime_call_ok H name a (ha.ready h) ha.inputLength ha.outputLength).mono ?_
   intro t ht
   refine ⟨?_, fun r hr => (ht.regs r hr).trans (ha.regs r hr),
     ht.rd.trans ha.rd, ht.wr.trans ha.wr, ?_⟩
@@ -460,13 +460,13 @@ theorem frame_widen {m m' : Mem} {p : Addr} {d : Nat} {work stack headRegion : R
   · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ (List.mem_singleton_self _))), fun _ h => h⟩
 
-theorem lane_ok (v : Proof.Blake2.X86_64.Backend) (name : String)
+theorem lane_ok (H : HPrime.HashImpl) (name : String)
     (s : State) (memory : Addr) (bytes d : Nat) (space : Space s memory bytes)
     (dst : s.gpr .r14 = memory + BitVec.ofNat 64 d) (bound : d + 2048 ≤ bytes) :
-    WP isa (lane name (HPrime.hash v)) s (LaneDone s) := by
+    WP isa (lane name H.hash) s (LaneDone s) := by
   obtain ready := space.blockReady dst (by omega_arith)
   unfold lane
-  refine WP.seq ((block_ok v name s 0 ready).mono ?_)
+  refine WP.seq ((block_ok H name s 0 ready).mono ?_)
   intro a ha
   obtain spaceA := space.same ha.wr (ha.regs .rbp (by decide))
     (ha.regs .rbx (by decide)) (ha.regs .rsp (by decide))
@@ -484,7 +484,7 @@ theorem lane_ok (v : Proof.Blake2.X86_64.Backend) (name : String)
   obtain dstB : b.gpr .r14 = memory + BitVec.ofNat 64 (d + 1024) := by
     rw [base, dst, BitVec.ofNat_add, BitVec.add_assoc]; rfl
   obtain readyB := spaceB.blockReady dstB (by omega_arith)
-  refine WP.seq ((block_ok v name b 1 readyB).mono ?_)
+  refine WP.seq ((block_ok H name b 1 readyB).mono ?_)
   intro c hc
   refine (laneEnd_ok c).mono ?_
   intro t ht
@@ -916,12 +916,12 @@ structure LoopI (s₀ : State) (memory : Addr) (lanes q j : Nat) (h0 : List Byte
   initialized : Initialized s.mem memory lanes q j h0
   hash : bytesAt s.mem (s.gpr .rbp) 64 = h0
 
-theorem lane_step (v : Proof.Blake2.X86_64.Backend) (name : String)
+theorem lane_step (H : HPrime.HashImpl) (name : String)
     (s₀ s : State) (memory : Addr) (lanes q j : Nat) (h0 : List Byte)
     (space : Space s₀ memory (1024 * (lanes * q))) (hj : j < lanes)
     (lanesBound : lanes < 2 ^ 64) (hq : 2 ≤ q)
     (h : LoopI s₀ memory lanes q j h0 s) :
-    WP isa (lane name (HPrime.hash v)) s fun t =>
+    WP isa (lane name H.hash) s fun t =>
       LoopI s₀ memory lanes q (j + 1) h0 t ∧
       t.zf = some (decide (lanes - (j + 1) = 0)) := by
   obtain spaceS := space.keeps h.keeps
@@ -929,7 +929,7 @@ theorem lane_step (v : Proof.Blake2.X86_64.Backend) (name : String)
     obtain mul := Nat.mul_le_mul_right q (show j + 1 ≤ lanes by omega_arith)
     rw [Nat.add_mul, Nat.one_mul] at mul
     omega_arith
-  refine (lane_ok v name s memory (1024 * (lanes * q)) (1024 * (j * q))
+  refine (lane_ok H name s memory (1024 * (lanes * q)) (1024 * (j * q))
     spaceS h.destination endBound).mono ?_
   intro t ht
   obtain kt := ht.keeps memory _ _ h.destination endBound
@@ -957,7 +957,7 @@ theorem lane_step (v : Proof.Blake2.X86_64.Backend) (name : String)
     · intro eq; rw [eq]; rfl
   exact ⟨next, zf⟩
 
-theorem lanesLoop_ok (v : Proof.Blake2.X86_64.Backend) (name : String)
+theorem lanesLoop_ok (H : HPrime.HashImpl) (name : String)
     (s₀ : State) (memory : Addr) (lanes q : Nat) (h0 : List Byte)
     (space : Space s₀ memory (1024 * (lanes * q))) (lo : 1 ≤ lanes)
     (lanesBound : lanes < 2 ^ 64) (hq : 2 ≤ q)
@@ -966,13 +966,13 @@ theorem lanesLoop_ok (v : Proof.Blake2.X86_64.Backend) (name : String)
     (stride : s₀.gpr .r13 = BitVec.ofNat 64 (1024 * q))
     (initialized : Initialized s₀.mem memory lanes q 0 h0)
     (hash : bytesAt s₀.mem (s₀.gpr .rbp) 64 = h0) :
-    WP isa (.loop (lane name (HPrime.hash v)) .ne) s₀ (LoopI s₀ memory lanes q lanes h0) := by
+    WP isa (.loop (lane name H.hash) .ne) s₀ (LoopI s₀ memory lanes q lanes h0) := by
   refine WP.loop (M := isa)
     (fun n s => ∃ j, n = lanes - j ∧ j < lanes ∧ LoopI s₀ memory lanes q j h0 s)
     ?_ lanes s₀ ⟨0, by omega_arith, lo, by omega_arith, by simpa using dst, laneReg,
       by simpa only [Nat.sub_zero] using remaining, stride, Keeps.refl _ _ _, initialized, hash⟩
   rintro n s ⟨j, rfl, hj, h⟩
-  refine (lane_step v name s₀ s memory lanes q j h0 space hj lanesBound hq h).mono ?_
+  refine (lane_step H name s₀ s memory lanes q j h0 space hj lanesBound hq h).mono ?_
   intro t ⟨next, zf⟩
   by_cases done : j + 1 = lanes
   · refine .inl ⟨?_, done ▸ next⟩
@@ -1012,7 +1012,7 @@ theorem Cleared.word {s t : State} {memory : Addr} {blocks d : Nat}
   intro r hr; simp only [List.mem_singleton] at hr; subst r
   exact space.frameMatrix
 
-theorem code_ok (v : Proof.Blake2.X86_64.Backend) (name : String)
+theorem code_ok (H : HPrime.HashImpl) (name : String)
     (s : State) (memory : Addr) (lanes q : Nat) (lo : 1 ≤ lanes) (hq : 2 ≤ q)
     (lanesBound : lanes < 2 ^ 64) (space : Space s memory (1024 * (lanes * q)))
     (memoryRead : InRegions (s.rd ++ s.wr) (s.gpr .rbp + 232) 8)
@@ -1022,7 +1022,7 @@ theorem code_ok (v : Proof.Blake2.X86_64.Backend) (name : String)
     (lanesWord : wordAt s VG.Impl.Argon2.X86_64.Initial.lanesOffset = BitVec.ofNat 64 lanes)
     (blocksWord : wordAt s blocksOffset = BitVec.ofNat 64 (lanes * q))
     (laneLength : s.gpr .r13 = BitVec.ofNat 64 q) :
-    WP isa (code name (HPrime.hash v)) s fun t =>
+    WP isa (code name H.hash) s fun t =>
       Initialized t.mem memory lanes q lanes (bytesAt s.mem (s.gpr .rbp) 64) ∧
       t.gpr .rbp = s.gpr .rbp ∧ t.gpr .rbx = s.gpr .rbx ∧ t.gpr .rsp = s.gpr .rsp ∧
       t.gpr .r13 = BitVec.ofNat 64 (1024 * q) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
@@ -1058,7 +1058,7 @@ theorem code_ok (v : Proof.Blake2.X86_64.Backend) (name : String)
   obtain bxB := hb.other .rbx (by decide) (by decide) (by decide) (by decide)
   obtain spB := hb.other .rsp (by decide) (by decide) (by decide) (by decide)
   obtain spaceB := spaceA.same hb.wr bpB bxB spB
-  refine (lanesLoop_ok v name b memory lanes q (bytesAt s.mem (s.gpr .rbp) 64)
+  refine (lanesLoop_ok H name b memory lanes q (bytesAt s.mem (s.gpr .rbp) 64)
     spaceB lo lanesBound hq hb.destination hb.lane hb.remaining hb.stride ?_ ?_).mono ?_
   · rw [hb.mem, ha.mem]
     exact initialized_zero s.mem memory lanes q space.bound _
@@ -1134,14 +1134,14 @@ namespace VG.Proof.Argon2.X86_64.MemoryInit
 open VG VG.X86_64
 open VG.Impl.Argon2.X86_64.HPrime (code)
 
-theorem hPrime_call_rel (v : Proof.Blake2.X86_64.Backend) (name : String)
+theorem hPrime_call_rel (H : HPrime.HashImpl) (name : String)
     {P : State → State → Prop}
     (pre : ∀ s t, P s t → CallReady s ∧ CallReady t ∧
       s.gpr .rsi = 72 ∧ t.gpr .rsi = 72 ∧ s.gpr .rcx = 1024 ∧ t.gpr .rcx = 1024 ∧
       s.gpr .rdi = t.gpr .rdi ∧ s.gpr .rdx = t.gpr .rdx ∧
       s.gpr .r8 = t.gpr .r8 ∧ s.gpr .rsp = t.gpr .rsp) :
-    RelCT isa P (.call name (code (HPrime.hash v))) (fun _ _ => True) := by
-  apply RelCT.callEx (k := HPrime.localContract) (HPrime.code_correct v) (HPrime.code_ct v)
+    RelCT isa P (.call name (code H.hash)) (fun _ _ => True) := by
+  apply RelCT.callEx (k := HPrime.localContract) (HPrime.code_correct H) (HPrime.code_ct H)
   intro s t hp
   obtain ⟨hs, ht, ls, lt, os, ot, di, dx, r8, sp⟩ := pre s t hp
   obtain ⟨ps, cs, ws⟩ := hPrime_call_hyps s hs ls os
@@ -1179,17 +1179,17 @@ theorem blockArgs_rel (column : Nat)
   exact RelCT.taint (A := taint) (Taint.ofRegs calleeSaved)
     (fun _ _ h => Taint.agree_ofRegs h) check
 
-theorem block_rel (v : Proof.Blake2.X86_64.Backend) (name : String) (column : Nat)
+theorem block_rel (H : HPrime.HashImpl) (name : String) (column : Nat)
     (ct : ∃ hint, (taint.check (Taint.ofRegs calleeSaved)
       (.block (blockArgs column)) hint).isSome = true) :
     RelCT isa (fun s t => BlockReady s ∧ BlockReady t ∧ AgreeSaved s t)
-      (block name (HPrime.hash v) column) AgreeSaved := by
+      (block name H.hash column) AgreeSaved := by
   let P := fun s t => BlockReady s ∧ BlockReady t ∧ AgreeSaved s t
   obtain args := ((blockArgs_rel column ct).mono (P' := P) (fun _ _ h => h.2.2)
     (fun _ _ h => h)).wpDep (fun s t hp => by
       exact ⟨blockArgs_ok s column (hp.1.prefix 64 (by decide)) (hp.1.prefix 68 (by decide)),
         blockArgs_ok t column (hp.2.1.prefix 64 (by decide)) (hp.2.1.prefix 68 (by decide))⟩)
-  obtain call := hPrime_call_rel v name (P := fun a b =>
+  obtain call := hPrime_call_rel H name (P := fun a b =>
       True ∧ ∃ s t, P s t ∧ BlockArgs s a column ∧ BlockArgs t b column) (by
     intro a b h
     obtain ⟨_, s, t, hp, ha, hb⟩ := h
@@ -1201,7 +1201,7 @@ theorem block_rel (v : Proof.Blake2.X86_64.Backend) (name : String) (column : Na
     · exact (ha.regs .rsp (by decide)).trans
         ((hp.2.2 .rsp (by decide)).trans (hb.regs .rsp (by decide)).symm))
   obtain full := (args.seq call).wpDep (fun s t hp =>
-    ⟨block_ok v name s column hp.1, block_ok v name t column hp.2.1⟩)
+    ⟨block_ok H name s column hp.1, block_ok H name t column hp.2.1⟩)
   exact full.mono (fun _ _ h => h) (by
     intro a b h
     obtain ⟨_, s, t, hp, ha, hb⟩ := h
@@ -1234,19 +1234,19 @@ theorem BlockDone.laneReady {s t : State} {column : Nat} {memory : Addr} {bytes 
   ⟨ready.space.same h.wr (h.regs .rbp (by decide)) (h.regs .rbx (by decide))
     (h.regs .rsp (by decide)), (h.regs .r14 (by decide)).trans ready.destination⟩
 
-theorem block_lane_rel (v : Proof.Blake2.X86_64.Backend) (name : String) (column : Nat)
+theorem block_lane_rel (H : HPrime.HashImpl) (name : String) (column : Nat)
     (ct : ∃ hint, (taint.check (Taint.ofRegs calleeSaved)
       (.block (blockArgs column)) hint).isSome = true)
     (memory : Addr) (bytes d : Nat) (bound : d + 1024 ≤ bytes) :
-    RelCT isa (RelatedLane memory bytes d) (block name (HPrime.hash v) column)
+    RelCT isa (RelatedLane memory bytes d) (block name H.hash column)
       (RelatedLane memory bytes d) := by
-  obtain h := ((block_rel v name column ct).mono
+  obtain h := ((block_rel H name column ct).mono
     (P' := RelatedLane memory bytes d) (fun _ _ hp =>
       ⟨hp.1.space.blockReady hp.1.destination bound,
         hp.2.1.space.blockReady hp.2.1.destination bound, hp.2.2⟩)
     (fun _ _ h => h)).wpDep (fun s t hp =>
-      ⟨block_ok v name s column (hp.1.space.blockReady hp.1.destination bound),
-        block_ok v name t column (hp.2.1.space.blockReady hp.2.1.destination bound)⟩)
+      ⟨block_ok H name s column (hp.1.space.blockReady hp.1.destination bound),
+        block_ok H name t column (hp.2.1.space.blockReady hp.2.1.destination bound)⟩)
   exact h.mono (fun _ _ h => h) (by
     intro a b h
     obtain ⟨pub, s, t, hp, ha, hb⟩ := h
@@ -1281,12 +1281,12 @@ theorem laneEnd_rel : RelCT isa AgreeSaved
     (fun _ _ h => Taint.agree_ofRegs h) calleeSaved
   taint_decide
 
-theorem lane_rel (v : Proof.Blake2.X86_64.Backend) (name : String)
+theorem lane_rel (H : HPrime.HashImpl) (name : String)
     (memory : Addr) (bytes d : Nat) (bound : d + 2048 ≤ bytes) :
-    RelCT isa (RelatedLane memory bytes d) (lane name (HPrime.hash v)) AgreeSaved := by
-  exact (block_lane_rel v name 0 ⟨_, by taint_decide⟩ memory bytes d (by omega_arith)).seq
+    RelCT isa (RelatedLane memory bytes d) (lane name H.hash) AgreeSaved := by
+  exact (block_lane_rel H name 0 ⟨_, by taint_decide⟩ memory bytes d (by omega_arith)).seq
     ((advance_lane_rel memory bytes d).seq
-    ((block_lane_rel v name 1 ⟨_, by taint_decide⟩ memory bytes (d + 1024) (by omega_arith)).seq
+    ((block_lane_rel H name 1 ⟨_, by taint_decide⟩ memory bytes (d + 1024) (by omega_arith)).seq
       (laneEnd_rel.mono (fun _ _ h => h.2.2) (fun _ _ h => h))))
 
 end VG.Proof.Argon2.X86_64.MemoryInit
@@ -1298,17 +1298,17 @@ namespace VG.Proof.Argon2.X86_64.MemoryInit
 
 open VG VG.X86_64 VG.Impl.Argon2.X86_64.MemoryInit
 
-theorem lanesLoop_rel (v : Proof.Blake2.X86_64.Backend) (name : String)
+theorem lanesLoop_rel (H : HPrime.HashImpl) (name : String)
     (s₁ s₂ : State) (memory : Addr) (lanes q : Nat) (h₁ h₂ : List Byte)
     (space₁ : Space s₁ memory (1024 * (lanes * q)))
     (space₂ : Space s₂ memory (1024 * (lanes * q)))
     (lo : 1 ≤ lanes) (lanesBound : lanes < 2 ^ 64) (hq : 2 ≤ q) :
     RelCT isa (fun s t => LoopI s₁ memory lanes q 0 h₁ s ∧
       LoopI s₂ memory lanes q 0 h₂ t ∧ AgreeSaved s t)
-      (.loop (lane name (HPrime.hash v)) .ne) AgreeSaved := by
+      (.loop (lane name H.hash) .ne) AgreeSaved := by
   let I := fun n s t => ∃ j, n = lanes - j ∧ j < lanes ∧
     LoopI s₁ memory lanes q j h₁ s ∧ LoopI s₂ memory lanes q j h₂ t ∧ AgreeSaved s t
-  obtain steps : ∀ n, RelCT isa (I n) (lane name (HPrime.hash v)) fun a b =>
+  obtain steps : ∀ n, RelCT isa (I n) (lane name H.hash) fun a b =>
       isa.eval .ne a = isa.eval .ne b ∧
       (isa.eval .ne a = some false → AgreeSaved a b) ∧
       (isa.eval .ne a = some true → ∃ m < n, I m a b) := by
@@ -1321,10 +1321,10 @@ theorem lanesLoop_rel (v : Proof.Blake2.X86_64.Backend) (name : String)
     obtain related : RelatedLane memory (1024 * (lanes * q)) (1024 * (j * q)) s t :=
       ⟨⟨space₁.keeps hs.keeps, hs.destination⟩,
         ⟨space₂.keeps ht.keeps, ht.destination⟩, pub⟩
-    obtain ⟨trace, pubNext⟩ := lane_rel v name memory _ _ bound _ _ _ _ _ _ related e₁ e₂
-    obtain ⟨_, a', ea, ha⟩ := lane_step v name s₁ s memory lanes q j h₁
+    obtain ⟨trace, pubNext⟩ := lane_rel H name memory _ _ bound _ _ _ _ _ _ related e₁ e₂
+    obtain ⟨_, a', ea, ha⟩ := lane_step H name s₁ s memory lanes q j h₁
       space₁ hj lanesBound hq hs
-    obtain ⟨_, b', eb, hb⟩ := lane_step v name s₂ t memory lanes q j h₂
+    obtain ⟨_, b', eb, hb⟩ := lane_step H name s₂ t memory lanes q j h₂
       space₂ hj lanesBound hq ht
     obtain ⟨-, rfl⟩ := Exec.det e₁ ea
     obtain ⟨-, rfl⟩ := Exec.det e₂ eb
@@ -1467,24 +1467,24 @@ theorem Setup.agree {s t a b : State} {memory : Addr} {lanes q : Nat}
   exact (ha.other r h14 h12 h15 h13).trans
     ((hp r (included r hr h14 h12 h15 h13)).trans (hb.other r h14 h12 h15 h13).symm)
 
-theorem lanesLoop_ready_rel (v : Proof.Blake2.X86_64.Backend) (name : String)
+theorem lanesLoop_ready_rel (H : HPrime.HashImpl) (name : String)
     (memory : Addr) (lanes q : Nat) (lo : 1 ≤ lanes) (lanesBound : lanes < 2 ^ 64)
     (hq : 2 ≤ q) :
     RelCT isa (fun s t => LoopReady memory lanes q s ∧ LoopReady memory lanes q t ∧
-      AgreeSaved s t) (.loop (lane name (HPrime.hash v)) .ne) AgreeSaved := by
+      AgreeSaved s t) (.loop (lane name H.hash) .ne) AgreeSaved := by
   intro s t ts tt a b hp es et
   have initial {s : State} (h : LoopReady memory lanes q s) :
       LoopI s memory lanes q 0 (bytesAt s.mem (s.gpr .rbp) 64) s :=
     ⟨by omega_arith, by simpa using h.destination, h.lane,
       by simpa only [Nat.sub_zero] using h.remaining, h.stride, Keeps.refl _ _ _,
       h.initialized, rfl⟩
-  exact lanesLoop_rel v name s t memory lanes q _ _ hp.1.space hp.2.1.space lo
+  exact lanesLoop_rel H name s t memory lanes q _ _ hp.1.space hp.2.1.space lo
     lanesBound hq _ _ _ _ _ _ ⟨initial hp.1, initial hp.2.1, hp.2.2⟩ es et
 
-theorem code_ct (v : Proof.Blake2.X86_64.Backend) (name : String)
+theorem code_ct (H : HPrime.HashImpl) (name : String)
     (memory : Addr) (lanes q : Nat) (lo : 1 ≤ lanes) (lanesBound : lanes < 2 ^ 64)
     (hq : 2 ≤ q) :
-    ConstantTime isa (Ready memory lanes q) AgreeBases (code name (HPrime.hash v)) := by
+    ConstantTime isa (Ready memory lanes q) AgreeBases (code name H.hash) := by
   let P := fun s t => Ready memory lanes q s ∧ Ready memory lanes q t ∧ AgreeBases s t
   obtain blocksPositive : 1 ≤ lanes * q := by
     obtain mul := Nat.mul_le_mul_right q lo
@@ -1512,7 +1512,7 @@ theorem code_ct (v : Proof.Blake2.X86_64.Backend) (name : String)
     obtain ⟨_, c, d, hp, ha, hb⟩ := h
     obtain ⟨pub, s, t, hst, hc, hd⟩ := hp
     exact ⟨ha.loopReady hst.1 hc, hb.loopReady hst.2.1 hd, ha.agree hb pub⟩)
-  exact (cleared.seq (prepared.seq (lanesLoop_ready_rel v name memory lanes q lo
+  exact (cleared.seq (prepared.seq (lanesLoop_ready_rel H name memory lanes q lo
     lanesBound hq))).constantTime
 
 end VG.Proof.Argon2.X86_64.MemoryInit
@@ -1536,11 +1536,11 @@ structure Done (s t : State) (memory : Addr) (lanes q : Nat) : Prop where
   frame : Frame [⟨memory, 1024 * (lanes * q)⟩, ⟨s.gpr .rbx, 16384⟩,
     below (s.gpr .rsp) 24, ⟨s.gpr .rbp + 64, 8⟩] s.mem t.mem
 
-theorem complete_ok (v : Proof.Blake2.X86_64.Backend) (name : String) (s : State)
+theorem complete_ok (H : HPrime.HashImpl) (name : String) (s : State)
     (memory : Addr) (lanes q : Nat) (ready : Ready memory lanes q s)
     (positive : 1 ≤ lanes) (lanesBound : lanes < 2 ^ 64) (minimum : 2 ≤ q) :
-    WP isa (Impl.Argon2.X86_64.MemoryInit.code name (HPrime.hash v)) s (Done s · memory lanes q) :=
-  (code_ok v name s memory lanes q positive minimum lanesBound ready.space ready.memoryRead ready.lanesRead
+    WP isa (Impl.Argon2.X86_64.MemoryInit.code name H.hash) s (Done s · memory lanes q) :=
+  (code_ok H name s memory lanes q positive minimum lanesBound ready.space ready.memoryRead ready.lanesRead
     ready.blocksRead ready.memoryWord ready.lanesWord ready.blocksWord ready.laneLength).mono
       (fun _ h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2⟩)
 
@@ -1999,8 +1999,8 @@ theorem writes_eq (s t : State) (p : Params) (bp : t.gpr .rbp = s.gpr .rbp) (sp 
   unfold writes
   rw [bp, sp, base, work, output]
 
-theorem code_ok [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) (s : State) (p : Params) (h : Ready p s) :
-    WP isa (Impl.Argon2.X86_64.InitFill.code name (HPrime.hash v)) s (Done s · p) := by
+theorem code_ok [CompressImpl] (H : HPrime.HashImpl) (name : String) (s : State) (p : Params) (h : Ready p s) :
+    WP isa (Impl.Argon2.X86_64.InitFill.code name H.hash) s (Done s · p) := by
   have params := h.environment.parameters
   obtain q : 2 ≤ p.laneLen := by
     obtain segments := Proof.Argon2.laneLen_segments p params.lanesPositive
@@ -2008,7 +2008,7 @@ theorem code_ok [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String)
     omega_arith
   obtain blocks := Proof.Argon2.lastIndex_bounds p params.lanesPositive params.segment_bound.1 0 params.lanesPositive
   unfold Impl.Argon2.X86_64.InitFill.code
-  refine WP.seq ((MemoryInit.complete_ok v name s (FillKernel.matrix s) p.lanes p.laneLen h.initializing
+  refine WP.seq ((MemoryInit.complete_ok H name s (FillKernel.matrix s) p.lanes p.laneLen h.initializing
     params.lanesPositive (Nat.lt_trans params.lanesBound (by decide)) q).mono ?_)
   intro a initialized
   obtain setupReady := initialized_setup h initialized
@@ -2024,7 +2024,7 @@ theorem code_ok [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String)
     exact initialized.initialized.represents params.lanesPositive (by omega_arith)
   refine WP.seq ((FillSetup.code_ok a p setupReady).mono ?_)
   intro b prepared
-  refine (FillFinish.code_ok v name b p (prepared.finish_ready setupReady (initialized_output h initialized) h.positive)
+  refine (FillFinish.code_ok H name b p (prepared.finish_ready setupReady (initialized_output h initialized) h.positive)
     (initMemory p (bytesAt s.mem (s.gpr .rbp) 64)) (prepared.represents setupReady _ rep)).mono ?_
   intro t filled
   obtain bp := prepared.regs .rbp (by simp [calleeSaved]) (by decide) (by decide) (by decide) (by decide)

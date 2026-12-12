@@ -84,7 +84,7 @@ theorem update_call_hyps (s u : State) (hu : UpdateArgs s u)
       exact ⟨r', List.mem_append_right _ hr', hc'⟩
   exact ⟨hp, cover, writes⟩
 
-theorem update_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
+theorem update_ok (H : HashImpl) (s : State)
     (h0 : Spec.Blake2.HashValue 64) (d : List Byte)
     (repr : Repr b h0 s.mem (s.gpr .rbx) d)
     (count : s.gpr .rsi = BitVec.ofNat 64 d.length)
@@ -95,7 +95,7 @@ theorem update_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
     (dataScratch : (⟨s.gpr .rdx, (s.gpr .rcx).toNat⟩ : Region).Disjoint ⟨s.gpr .rbx + 192, 576⟩)
     (stackWork : (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rbx, 16384⟩)
     (stackData : (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rdx, (s.gpr .rcx).toNat⟩) :
-    WP isa (update (hash v)) s fun t =>
+    WP isa (update H.hash) s fun t =>
       Repr b h0 t.mem (s.gpr .rbx) (d ++ bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat) ∧
       (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       Frame [⟨s.gpr .rbx, 192⟩, ⟨s.gpr .rbx + 192, 576⟩, below (s.gpr .rsp) 16] s.mem t.mem := by
@@ -126,8 +126,8 @@ theorem update_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
     apply Proof.Blake2.bytesAt_congr
     intro i hi
     rw [callEntry_byte u retData (Nat.le_of_lt (s.gpr .rcx).isLt) hi, hu.mem]
-  refine WP.call (k := Proof.Blake2.updateX86_64 b) v.update_correct (hash_ok v).updateNoSp
-    (by change 8 * (hash v).update.depth + 16 < 2 ^ 64; rw [(hash_ok v).updateDepth]; decide)
+  refine WP.call (k := Proof.Blake2.updateX86_64 b) H.update_correct H.ok.updateNoSp
+    (by change 8 * H.hash.update.depth + 16 < 2 ^ 64; rw [H.ok.updateDepth]; decide)
     hp cover writes ?_
   intro t rd wr cs frame keep ⟨t', hm, hg, post⟩
   simp only [Proof.Blake2.updateX86_64, State.withRegions_gpr, State.withRegions_mem,
@@ -141,7 +141,7 @@ theorem update_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     exact hu.other r hn.1 hn.2
-  · change Frame (_ ++ [below (u.gpr .rsp) (8 * ((hash v).update.depth + 1))]) u.mem t.mem at frame
-    simpa only [(hash_ok v).updateDepth, sp, hu.mem, List.cons_append, List.nil_append] using frame
+  · change Frame (_ ++ [below (u.gpr .rsp) (8 * (H.hash.update.depth + 1))]) u.mem t.mem at frame
+    simpa only [H.ok.updateDepth, sp, hu.mem, List.cons_append, List.nil_append] using frame
 
 end VG.Proof.Argon2.X86_64.HPrime

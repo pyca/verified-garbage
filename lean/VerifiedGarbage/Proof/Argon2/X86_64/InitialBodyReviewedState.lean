@@ -403,12 +403,12 @@ theorem InputReady.bytes_keeps {s t : State} {po lo : Nat} (h : InputReady s po 
     change (wordAt s lo).toNat ≤ 2 ^ 64
     exact Nat.le_of_lt (wordAt s lo).isLt)
 
-theorem absorb_ok (v : Proof.Blake2.X86_64.Backend) (s : State) (po lo : Nat)
+theorem absorb_ok (H : HPrime.HashImpl) (s : State) (po lo : Nat)
     (h : InputReady s po lo) (d : List Byte)
     (repr : Repr b (Spec.Blake2.init b 64 0) s.mem (s.gpr .rbx) d)
     (count : s.gpr .r12 = BitVec.ofNat 64 d.length)
     (bound : d.length + 4 + (wordAt s lo).toNat < 2 ^ 64) :
-    WP isa (absorb (HPrime.hash v) po lo) s fun t =>
+    WP isa (absorb H.hash po lo) s fun t =>
       Repr b (Spec.Blake2.init b 64 0) t.mem (t.gpr .rbx)
         (appendInput d (inputBytes s po lo)) ∧
       t.gpr .r12 = BitVec.ofNat 64 (appendInput d (inputBytes s po lo)).length ∧ Keeps s t := by
@@ -435,7 +435,7 @@ theorem absorb_ok (v : Proof.Blake2.X86_64.Backend) (s : State) (po lo : Nat)
   obtain sdA : (below (a.gpr .rsp) 16).Disjoint ⟨a.gpr .rdx, (a.gpr .rcx).toNat⟩ := by
     rw [ha.pointer, lenA, ka.rbx.symm]
     exact hA.space.stackWork.sub_right (Offset.sub_base _ (by decide))
-  refine WP.seq ((HPrime.update_ok v a _ d (ha.repr _ _ repr)
+  refine WP.seq ((HPrime.update_ok H a _ d (ha.repr _ _ repr)
     (ha.count.trans count) (by rw [lenA]; omega_using [bound]) hA.space.work dataA dsA dwA
     hA.space.stackWork sdA).mono ?_)
   rintro u ⟨reprU, regsU, rdU, wrU, frameU⟩
@@ -477,7 +477,7 @@ theorem absorb_ok (v : Proof.Blake2.X86_64.Backend) (s : State) (po lo : Nat)
     exact h.work.sub_right (Offset.sub_base _ (by decide))
   obtain sdX : (below (x.gpr .rsp) 16).Disjoint ⟨x.gpr .rdx, (x.gpr .rcx).toNat⟩ := by
     rw [srcX, lenX, ksx.rsp]; exact h.stack.symm
-  refine WP.seq ((HPrime.update_ok v x _ _ reprX countX
+  refine WP.seq ((HPrime.update_ok H x _ _ reprX countX
     (by rw [prefixLen, lenX]; exact bound) hX.space.work coverX dsX dwX hX.space.stackWork sdX).mono ?_)
   rintro y ⟨reprY, regsY, rdY, wrY, frameY⟩
   obtain ky : Keeps x y := Keeps.of_hash ⟨regsY, rdY, wrY, HPrime.update_frame _ _ frameY⟩
@@ -545,8 +545,8 @@ theorem initialCount_ok (s : State) :
   refine ⟨rfl, rfl, fun r _ h12 _ => ?_, rfl, rfl, Frame.refl _ _⟩
   simp only [RegUpd.gpr_setReg, h12, ite_false]
 
-theorem start_ok (v : Proof.Blake2.X86_64.Backend) (s : State) (h : Space s) :
-    WP isa (start (HPrime.hash v)) s fun t =>
+theorem start_ok (H : HPrime.HashImpl) (s : State) (h : Space s) :
+    WP isa (start H.hash) s fun t =>
       Repr b (Spec.Blake2.init b 64 0) t.mem (t.gpr .rbx) (headerBytes s) ∧
       t.gpr .r12 = 24 ∧ Keeps s t := by
   unfold start headerCode
@@ -556,7 +556,7 @@ theorem start_ok (v : Proof.Blake2.X86_64.Backend) (s : State) (h : Space s) :
   obtain hA := h.keeps ka
   obtain retA : (below (a.gpr .rsp) 8).Disjoint ⟨a.gpr .rbx, 192⟩ := (hA.stackWork.sub_left (below_sub (by decide) (by decide))).sub_right
     (Region.sub_prefix (by decide : 192 ≤ 16384))
-  refine WP.seq ((HPrime.init_ok v a (by rw [lenA]; exact ⟨by decide, by decide⟩)
+  refine WP.seq ((HPrime.init_ok H a (by rw [lenA]; exact ⟨by decide, by decide⟩)
     hA.work retA).mono ?_)
   rintro u ⟨reprU, regsU, rdU, wrU, frameU⟩
   obtain ku : Keeps a u := Keeps.of_hash ⟨regsU, rdU, wrU, HPrime.init_frame _ _ frameU⟩
@@ -580,7 +580,7 @@ theorem start_ok (v : Proof.Blake2.X86_64.Backend) (s : State) (h : Space s) :
   obtain headW : bytesAt w.mem (w.gpr .rbx + 768) 24 = headerBytes s := by
     rw [kw.rbx, memW, headerMem_bytes]
     exact headerBytes_keeps h ksu
-  refine WP.seq ((HPrime.absorbFixed_ok v w _ 768 24 (by decide) (by decide)
+  refine WP.seq ((HPrime.absorbFixed_ok H w _ 768 24 (by decide) (by decide)
     reprW hW.work hW.stackWork).mono ?_)
   rintro x ⟨reprX, kx'⟩
   obtain kx := Keeps.of_hash kx'
@@ -641,10 +641,10 @@ theorem finishOutput_ok (s : State) :
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   simp only [RegUpd.gpr_setReg, hn, h14, ite_false]
 
-theorem finish_ok (v : Proof.Blake2.X86_64.Backend) (s : State) (h : Space s)
+theorem finish_ok (H : HPrime.HashImpl) (s : State) (h : Space s)
     (d : List Byte) (repr : Repr b (Spec.Blake2.init b 64 0) s.mem (s.gpr .rbx) d)
     (count : s.gpr .r12 = BitVec.ofNat 64 d.length) (bound : d.length < 2 ^ 64) :
-    WP isa (finish (HPrime.hash v)) s fun t =>
+    WP isa (finish H.hash) s fun t =>
       bytesAt t.mem (s.gpr .rbp) 64 = Spec.Blake2.finalHash b (Spec.Blake2.init b 64 0) d ∧
       Finished s t := by
   unfold finish
@@ -654,7 +654,7 @@ theorem finish_ok (v : Proof.Blake2.X86_64.Backend) (s : State) (h : Space s)
   obtain hA := h.keeps ka
   obtain reprA : Repr b (Spec.Blake2.init b 64 0) a.mem (a.gpr .rbx) d := by
     rw [memA, ka.rbx]; exact repr
-  refine WP.seq ((HPrime.finalize_ok v a _ d reprA (countA.trans count) bound
+  refine WP.seq ((HPrime.finalize_ok H a _ d reprA (countA.trans count) bound
     hA.work hA.stackWork).mono ?_)
   rintro u ⟨digestU, regsU, rdU, wrU, frameU⟩
   obtain ku : Keeps a u := Keeps.of_hash ⟨regsU, rdU, wrU, HPrime.finalize_frame _ _ frameU⟩
@@ -758,24 +758,24 @@ theorem Finished.before {s u t : State} (k : Keeps s u) (f : Finished u t) : Fin
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
     exact hr.elim Or.inl (fun h => Or.inr (Or.inl h))
 
-theorem remaining_ok (v : Proof.Blake2.X86_64.Backend) (ps : List (Nat × Nat))
+theorem remaining_ok (H : HPrime.HashImpl) (ps : List (Nat × Nat))
     (s : State) (space : Space s) (ready : ∀ p ∈ ps, InputReady s p.1 p.2)
     (d : List Byte) (repr : Repr b (Spec.Blake2.init b 64 0) s.mem (s.gpr .rbx) d)
     (count : s.gpr .r12 = BitVec.ofNat 64 d.length)
     (bound : d.length + inputSize s ps < 2 ^ 64) :
-    WP isa (remaining (HPrime.hash v) ps) s fun t =>
+    WP isa (remaining H.hash ps) s fun t =>
       bytesAt t.mem (s.gpr .rbp) 64 =
         Spec.Blake2.finalHash b (Spec.Blake2.init b 64 0) (message s ps d) ∧ Finished s t := by
   induction ps generalizing s d with
   | nil =>
-    exact finish_ok v s space d repr count (by simpa only [inputSize, List.map_nil,
+    exact finish_ok H s space d repr count (by simpa only [inputSize, List.map_nil,
       List.sum_nil, Nat.add_zero] using bound)
   | cons p ps ih =>
     obtain hp := ready p (by simp only [List.mem_cons, true_or])
     obtain tailReady : ∀ q ∈ ps, InputReady s q.1 q.2 := fun q hq =>
       ready q (List.mem_cons_of_mem p hq)
     have size : inputSize s (p :: ps) = 4 + (wordAt s p.2).toNat + inputSize s ps := rfl
-    refine WP.seq ((absorb_ok v s p.1 p.2 hp d repr count (by rw [size] at bound; omega_using [bound])).mono ?_)
+    refine WP.seq ((absorb_ok H s p.1 p.2 hp d repr count (by rw [size] at bound; omega_using [bound])).mono ?_)
     rintro u ⟨reprU, countU, ku⟩
     refine (ih u (space.keeps ku) (fun q hq => (tailReady q hq).keeps ku)
       _ reprU countU ?_).mono ?_
@@ -787,13 +787,13 @@ theorem remaining_ok (v : Proof.Blake2.X86_64.Backend) (ps : List (Nat × Nat))
       rw [message_keeps ps _ tailReady ku] at digestT
       exact digestT
 
-theorem code_ok (v : Proof.Blake2.X86_64.Backend) (s : State) (space : Space s)
+theorem code_ok (H : HPrime.HashImpl) (s : State) (space : Space s)
     (ready : ∀ p ∈ inputs, InputReady s p.1 p.2) :
-    WP isa (code (HPrime.hash v)) s fun t =>
+    WP isa (code H.hash) s fun t =>
       bytesAt t.mem (s.gpr .rbp) 64 =
         Spec.Argon2.H 64 (message s inputs (headerBytes s)) ∧ Finished s t := by
-  change WP isa (.seq (start (HPrime.hash v)) (remaining (HPrime.hash v) inputs)) s _
-  refine WP.seq ((start_ok v s space).mono ?_)
+  change WP isa (.seq (start H.hash) (remaining H.hash inputs)) s _
+  refine WP.seq ((start_ok H s space).mono ?_)
   rintro u ⟨reprU, countU, ku⟩
   obtain count : u.gpr .r12 = BitVec.ofNat 64 (headerBytes s).length := by
     rw [headerBytes_length]; exact countU
@@ -808,7 +808,7 @@ theorem code_ok (v : Proof.Blake2.X86_64.Backend) (s : State) (space : Space s)
       (4 + (wordAt s saltLenOffset).toNat + (4 + (wordAt s secretLenOffset).toNat +
       (4 + (wordAt s adLenOffset).toNat + 0)))) < 2 ^ 64
     omega_using [hp, hs, hk, ha]
-  refine (remaining_ok v inputs u (space.keeps ku) (fun p hp => (ready p hp).keeps ku)
+  refine (remaining_ok H inputs u (space.keeps ku) (fun p hp => (ready p hp).keeps ku)
     _ reprU count (by rw [inputSize_keeps inputs ready ku]; exact bound)).mono ?_
   rintro t ⟨digestT, ft⟩
   refine ⟨?_, ft.before ku⟩
@@ -819,15 +819,15 @@ theorem code_ok (v : Proof.Blake2.X86_64.Backend) (s : State) (space : Space s)
 
 /-- The public header is supplied by the enclosing argument-validation proof.
 The byte-string contents remain unrestricted. -/
-theorem initialHash_ok (v : Proof.Blake2.X86_64.Backend) (s : State) (space : Space s)
+theorem initialHash_ok (H : HPrime.HashImpl) (s : State) (space : Space s)
     (ready : ∀ p ∈ inputs, InputReady s p.1 p.2) (p : Spec.Argon2.Params)
     (header : headerBytes s = Proof.Argon2.initialHeader p) :
-    WP isa (code (HPrime.hash v)) s fun t =>
+    WP isa (code H.hash) s fun t =>
       bytesAt t.mem (s.gpr .rbp) 64 = Spec.Argon2.initialHash p
         (inputBytes s passwordOffset passwordLenOffset) (inputBytes s saltOffset saltLenOffset)
         (inputBytes s secretOffset secretLenOffset) (inputBytes s adOffset adLenOffset) ∧
       Finished s t := by
-  refine (code_ok v s space ready).mono ?_
+  refine (code_ok H s space ready).mono ?_
   rintro t ⟨digest, frame⟩
   refine ⟨?_, frame⟩
   rw [header] at digest
@@ -982,12 +982,12 @@ theorem hash_frame {s t : State} {p : Params} (h : InitFill.Ready p s) (done : I
   · exact ⟨below (s.gpr .rsp) 24, by simp [InitFill.writes], below_sub (by decide) (by decide)⟩
   · exact ⟨⟨s.gpr .rbp, 72⟩, by simp [InitFill.writes], Region.sub_prefix (by decide)⟩
 
-theorem code_ok [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) (s : State) (p : Params) (h : Ready p s) :
-    WP isa (Impl.Argon2.X86_64.InitialBody.code name (HPrime.hash v)) s (Done s · p) := by
+theorem code_ok [CompressImpl] (H : HPrime.HashImpl) (name : String) (s : State) (p : Params) (h : Ready p s) :
+    WP isa (Impl.Argon2.X86_64.InitialBody.code name H.hash) s (Done s · p) := by
   unfold Impl.Argon2.X86_64.InitialBody.code
-  refine WP.seq ((Initial.initialHash_ok v s h.hashSpace h.inputs p h.header).mono ?_)
+  refine WP.seq ((Initial.initialHash_ok H s h.hashSpace h.inputs p h.header).mono ?_)
   rintro a ⟨digest, hashed⟩
-  refine (InitFill.code_ok v name a p (hashed_ready h.filling h.hashSpace hashed)).mono ?_
+  refine (InitFill.code_ok H name a p (hashed_ready h.filling h.hashSpace hashed)).mono ?_
   intro t filled
   obtain base : FillKernel.matrix a = FillKernel.matrix s := hashed.frame_word h.hashSpace 232 (by decide) (by decide)
   obtain work : FinalOutput.work a = FinalOutput.work s := hashed.frame_word h.hashSpace 248 (by decide) (by decide)
@@ -1293,17 +1293,17 @@ theorem digestLength_rel : RelCT isa Related (.block [.mov32 .rsi (.imm 64)])
   rintro a b ⟨_, s, t, hp, ⟨la, _, ka⟩, ⟨lb, _, kb⟩⟩
   exact ⟨hp.keeps (Keeps.of_hash ka) (Keeps.of_hash kb), la, lb⟩
 
-theorem init_hash_rel (v : Proof.Blake2.X86_64.Backend) :
+theorem init_hash_rel (H : HPrime.HashImpl) :
     RelCT isa (fun s t => Related s t ∧ s.gpr .rsi = 64 ∧ t.gpr .rsi = 64)
-      (Impl.Argon2.X86_64.HPrime.init (HPrime.hash v)) Related := by
+      (Impl.Argon2.X86_64.HPrime.init H.hash) Related := by
   have ready (s : State) (h : Ready s) (len : s.gpr .rsi = 64) : HPrime.InitReady s :=
     ⟨by rw [len]; decide, h.space.work,
       (h.space.stackWork.sub_left (below_sub (by decide) (by decide))).sub_right (Region.sub_prefix (by decide))⟩
-  obtain ct := HPrime.init_rel v (P := fun s t => Related s t ∧ s.gpr .rsi = 64 ∧ t.gpr .rsi = 64)
+  obtain ct := HPrime.init_rel H (P := fun s t => Related s t ∧ s.gpr .rsi = 64 ∧ t.gpr .rsi = 64)
     (fun s t ⟨h, ls, lt⟩ => ⟨ready s h.left ls, ready t h.right lt,
       h.bx, ls.trans lt.symm, h.sp⟩)
   obtain result := hash_keeps_rel [] (by simp) ct (fun _ _ h => ⟨h.1, by simp [HPrime.AgreeRegs]⟩)
-    (fun s t ⟨h, ls, lt⟩ => ⟨HPrime.init_keeps v s (ready s h.left ls), HPrime.init_keeps v t (ready t h.right lt)⟩)
+    (fun s t ⟨h, ls, lt⟩ => ⟨HPrime.init_keeps H s (ready s h.left ls), HPrime.init_keeps H t (ready t h.right lt)⟩)
   exact result.mono (fun _ _ h => h) (fun _ _ h => h.1)
 
 theorem header_state_rel : RelCT isa Related headerCode Related := by
@@ -1312,14 +1312,14 @@ theorem header_state_rel : RelCT isa Related headerCode Related := by
       ⟨headerWords_ok s 6 (by decide) h.left.space, headerWords_ok t 6 (by decide) h.right.space⟩)
   exact ct.mono (fun _ _ h => h) (fun _ _ ⟨_, _, _, hp, ⟨_, ka⟩, ⟨_, kb⟩⟩ => hp.keeps ka kb)
 
-theorem fixed_header_rel (v : Proof.Blake2.X86_64.Backend) :
-    RelCT isa Related (Impl.Argon2.X86_64.HPrime.absorbFixed (HPrime.hash v) 768 24) Related := by
+theorem fixed_header_rel (H : HPrime.HashImpl) :
+    RelCT isa Related (Impl.Argon2.X86_64.HPrime.absorbFixed H.hash 768 24) Related := by
   obtain args := (RelCT.taint (A := taint) (P := Related) (Taint.ofRegs [])
     (fun _ _ _ => Taint.agree_ofRegs (by simp))
     (c := .block (Impl.Argon2.X86_64.HPrime.fixedArgs 768 24)) (by taint_decide)).wpDep
     (fun s t _ => ⟨HPrime.fixedArgs_ok s 768 24 (by decide) (by decide),
       HPrime.fixedArgs_ok t 768 24 (by decide) (by decide)⟩)
-  obtain call := HPrime.update_rel v (P := fun a b => True ∧ ∃ s t, Related s t ∧
+  obtain call := HPrime.update_rel H (P := fun a b => True ∧ ∃ s t, Related s t ∧
       HPrime.FixedArgs s a 768 24 ∧ HPrime.FixedArgs t b 768 24)
     (fun a b ⟨_, s, t, hp, ha, hb⟩ => ⟨HPrime.fixed_ready (finalize_ready hp.left) ha (by decide) (by decide),
       HPrime.fixed_ready (finalize_ready hp.right) hb (by decide) (by decide),
@@ -1327,8 +1327,8 @@ theorem fixed_header_rel (v : Proof.Blake2.X86_64.Backend) :
       by rw [ha.data, hb.data, hp.bx], by rw [ha.size, hb.size], by rw [ha.keeps.rsp, hb.keeps.rsp, hp.sp]⟩)
   obtain ct := args.seq call
   obtain result := hash_keeps_rel [] (by simp) ct (fun _ _ h => ⟨h, by simp [HPrime.AgreeRegs]⟩)
-    (fun s t h => ⟨HPrime.absorbFixed_keeps v s 768 24 (finalize_ready h.left) (by decide) (by decide),
-      HPrime.absorbFixed_keeps v t 768 24 (finalize_ready h.right) (by decide) (by decide)⟩)
+    (fun s t h => ⟨HPrime.absorbFixed_keeps H s 768 24 (finalize_ready h.left) (by decide) (by decide),
+      HPrime.absorbFixed_keeps H t 768 24 (finalize_ready h.right) (by decide) (by decide)⟩)
   exact result.mono (fun _ _ h => h) (fun _ _ h => h.1)
 
 theorem initialCount_rel : RelCT isa Related (.block [.mov32 .r12 (.imm 24)]) (RelatedRegs [.r12]) := by
@@ -1343,10 +1343,10 @@ theorem initialCount_rel : RelCT isa Related (.block [.mov32 .r12 (.imm 24)]) (R
   simp only [List.mem_singleton] at hr; subst r
   exact la.trans lb.symm
 
-theorem start_rel (v : Proof.Blake2.X86_64.Backend) :
-    RelCT isa Related (start (HPrime.hash v)) (RelatedRegs [.r12]) :=
-  digestLength_rel.seq ((init_hash_rel v).seq (header_state_rel.seq
-    ((fixed_header_rel v).seq initialCount_rel)))
+theorem start_rel (H : HPrime.HashImpl) :
+    RelCT isa Related (start H.hash) (RelatedRegs [.r12]) :=
+  digestLength_rel.seq ((init_hash_rel H).seq (header_state_rel.seq
+    ((fixed_header_rel H).seq initialCount_rel)))
 
 end VG.Proof.Argon2.X86_64.Initial
 end
@@ -1374,14 +1374,14 @@ theorem finishCount_rel : RelCT isa (RelatedRegs [.r12]) (.block [.mov .rsi (.re
     exact hp.2 _ (by simp)
   · rw [ca, cb]; exact hp.2 _ (by simp)
 
-theorem finalize_hash_rel (v : Proof.Blake2.X86_64.Backend) :
+theorem finalize_hash_rel (H : HPrime.HashImpl) :
     RelCT isa (fun s t => RelatedRegs [.r12] s t ∧ s.gpr .rsi = t.gpr .rsi)
-      (Impl.Argon2.X86_64.HPrime.finalize (HPrime.hash v)) Related := by
-  obtain ct := HPrime.finalize_rel v (P := fun s t => RelatedRegs [.r12] s t ∧ s.gpr .rsi = t.gpr .rsi)
+      (Impl.Argon2.X86_64.HPrime.finalize H.hash) Related := by
+  obtain ct := HPrime.finalize_rel H (P := fun s t => RelatedRegs [.r12] s t ∧ s.gpr .rsi = t.gpr .rsi)
     (fun s t h => ⟨finalize_ready h.1.1.left, finalize_ready h.1.1.right, h.1.1.bx, h.2, h.1.1.sp⟩)
   obtain result := hash_keeps_rel [] (by simp) ct (fun _ _ h => ⟨h.1.1, by simp [HPrime.AgreeRegs]⟩)
-    (fun s t h => ⟨HPrime.finalize_keeps v s (finalize_ready h.1.1.left),
-      HPrime.finalize_keeps v t (finalize_ready h.1.1.right)⟩)
+    (fun s t h => ⟨HPrime.finalize_keeps H s (finalize_ready h.1.1.left),
+      HPrime.finalize_keeps H t (finalize_ready h.1.1.right)⟩)
   exact result.mono (fun _ _ h => h) (fun _ _ h => h.1)
 
 theorem finishOutput_rel : RelCT isa Related
@@ -1404,9 +1404,9 @@ theorem copy_digest_rel : RelCT isa (HPrime.AgreeRegs [.rbx, .r14, .rax])
   RelCT.taint (A := taint) (Taint.ofRegs [.rbx, .r14, .rax])
     (fun _ _ h => Taint.agree_ofRegs h) (by taint_decide)
 
-theorem finish_rel (v : Proof.Blake2.X86_64.Backend) :
-    RelCT isa (RelatedRegs [.r12]) (finish (HPrime.hash v)) (fun _ _ => True) :=
-  finishCount_rel.seq ((finalize_hash_rel v).seq (finishOutput_rel.seq copy_digest_rel))
+theorem finish_rel (H : HPrime.HashImpl) :
+    RelCT isa (RelatedRegs [.r12]) (finish H.hash) (fun _ _ => True) :=
+  finishCount_rel.seq ((finalize_hash_rel H).seq (finishOutput_rel.seq copy_digest_rel))
 
 end VG.Proof.Argon2.X86_64.Initial
 end
@@ -1424,25 +1424,25 @@ open VG VG.X86_64 VG.Impl.Argon2.X86_64.Initial
 def PrefixRelated (lo : Nat) (a b : State) : Prop :=
   True ∧ ∃ s t, RelatedRegs [.r12] s t ∧ LengthArgs s lo a ∧ LengthArgs t lo b
 
-theorem prefix_rel (v : Proof.Blake2.X86_64.Backend) (lo : Nat) (slot : lo ∈ slots)
+theorem prefix_rel (H : HPrime.HashImpl) (lo : Nat) (slot : lo ∈ slots)
     (bound : lo + 8 ≤ 272)
     (check : ∃ hint, (taint.check (Taint.ofRegs [.rbp, .rbx]) (.block (lengthArgs lo)) hint).isSome = true) :
     RelCT isa (RelatedRegs [.r12])
-      (.seq (.block (lengthArgs lo)) (Impl.Argon2.X86_64.HPrime.update (HPrime.hash v))) (LengthRelated lo) := by
+      (.seq (.block (lengthArgs lo)) (Impl.Argon2.X86_64.HPrime.update H.hash)) (LengthRelated lo) := by
   obtain args := ((lengthArgs_rel lo check).mono (P' := RelatedRegs [.r12])
     (fun _ _ h => ⟨h.1.bp, h.1.bx⟩) (fun _ _ h => h)).wpDep
     (fun s t h => ⟨lengthArgs_ok s lo (h.1.left.space.readable lo slot)
       (by simpa using h.1.left.space.write 792 4 (by decide)),
       lengthArgs_ok t lo (h.1.right.space.readable lo slot)
       (by simpa using h.1.right.space.write 792 4 (by decide))⟩)
-  obtain call := HPrime.update_rel v (P := PrefixRelated lo) (fun a b ⟨_, s, t, hp, ha, hb⟩ =>
+  obtain call := HPrime.update_rel H (P := PrefixRelated lo) (fun a b ⟨_, s, t, hp, ha, hb⟩ =>
     ⟨prefix_update_ready hp.1.left.space ha, prefix_update_ready hp.1.right.space hb,
       by rw [ha.keeps.rbx, hb.keeps.rbx, hp.1.bx], by rw [ha.count, hb.count]; exact hp.2 _ (by simp),
       by rw [ha.pointer, hb.pointer, hp.1.bx], by rw [ha.size, hb.size],
       by rw [ha.keeps.rsp, hb.keeps.rsp, hp.1.sp]⟩)
   obtain called := call.wpDep (fun a b ⟨_, s, t, hp, ha, hb⟩ =>
-    ⟨HPrime.update_keeps v a (prefix_update_ready hp.1.left.space ha),
-      HPrime.update_keeps v b (prefix_update_ready hp.1.right.space hb)⟩)
+    ⟨HPrime.update_keeps H a (prefix_update_ready hp.1.left.space ha),
+      HPrime.update_keeps H b (prefix_update_ready hp.1.right.space hb)⟩)
   obtain finished := called.mono (fun _ _ h => h) (fun a b h => by
     obtain ⟨_, x, y, ⟨_, s, t, hp, ha, hb⟩, ka, kb⟩ := h
     obtain rel := hp.1.keeps ha.keeps hb.keeps
@@ -1463,15 +1463,15 @@ theorem prefix_rel (v : Proof.Blake2.X86_64.Backend) (lo : Nat) (slot : lo ∈ s
 def InputRelated (lo po : Nat) (a b : State) : Prop :=
   True ∧ ∃ s t, LengthRelated lo s t ∧ InputArgs s a po ∧ InputArgs t b po
 
-theorem input_rel (v : Proof.Blake2.X86_64.Backend) (po lo : Nat) (input : (po, lo) ∈ inputs)
+theorem input_rel (H : HPrime.HashImpl) (po lo : Nat) (input : (po, lo) ∈ inputs)
     (check : ∃ hint, (taint.check (Taint.ofRegs [.rbp]) (.block (inputArgs po)) hint).isSome = true) :
     RelCT isa (LengthRelated lo)
-      (.seq (.block (inputArgs po)) (Impl.Argon2.X86_64.HPrime.update (HPrime.hash v))) (LengthRelated lo) := by
+      (.seq (.block (inputArgs po)) (Impl.Argon2.X86_64.HPrime.update H.hash)) (LengthRelated lo) := by
   obtain args := ((inputArgs_rel po check).mono (P' := LengthRelated lo)
     (fun _ _ h => h.related.1.bp) (fun _ _ h => h)).wpDep
     (fun s t h => ⟨inputArgs_ok s po (h.related.1.left.space.readable po (h.related.1.left.inputs _ input).pointerSlot),
       inputArgs_ok t po (h.related.1.right.space.readable po (h.related.1.right.inputs _ input).pointerSlot)⟩)
-  obtain call := HPrime.update_rel v (P := InputRelated lo po) (fun a b ⟨_, s, t, hp, ha, hb⟩ =>
+  obtain call := HPrime.update_rel H (P := InputRelated lo po) (fun a b ⟨_, s, t, hp, ha, hb⟩ =>
     ⟨input_update_ready (hp.related.1.left.inputs _ input) hp.leftLength ha,
       input_update_ready (hp.related.1.right.inputs _ input) hp.rightLength hb,
       by rw [ha.keeps.rbx, hb.keeps.rbx, hp.related.1.bx],
@@ -1480,8 +1480,8 @@ theorem input_rel (v : Proof.Blake2.X86_64.Backend) (po lo : Nat) (input : (po, 
       by rw [ha.length, hb.length]; exact hp.related.2 .r14 (by simp),
       by rw [ha.keeps.rsp, hb.keeps.rsp, hp.related.1.sp]⟩)
   obtain called := call.wpDep (fun a b ⟨_, s, t, hp, ha, hb⟩ =>
-    ⟨HPrime.update_keeps v a (input_update_ready (hp.related.1.left.inputs _ input) hp.leftLength ha),
-      HPrime.update_keeps v b (input_update_ready (hp.related.1.right.inputs _ input) hp.rightLength hb)⟩)
+    ⟨HPrime.update_keeps H a (input_update_ready (hp.related.1.left.inputs _ input) hp.leftLength ha),
+      HPrime.update_keeps H b (input_update_ready (hp.related.1.right.inputs _ input) hp.rightLength hb)⟩)
   obtain finished := called.mono (fun _ _ h => h) (fun a b h => by
     obtain ⟨_, x, y, ⟨_, s, t, hp, ha, hb⟩, ka, kb⟩ := h
     obtain left := hp.related.1.left.inputs _ input
@@ -1517,18 +1517,18 @@ theorem addCount_rel (lo : Nat) :
   simp only [List.mem_singleton] at hr; subst r
   rw [ca, cb, hp.related.2 .r12 (by simp), hp.related.2 .r14 (by simp)]
 
-theorem absorb_rel (v : Proof.Blake2.X86_64.Backend) (po lo : Nat) (input : (po, lo) ∈ inputs)
+theorem absorb_rel (H : HPrime.HashImpl) (po lo : Nat) (input : (po, lo) ∈ inputs)
     (lengthCheck : ∃ hint, (taint.check (Taint.ofRegs [.rbp, .rbx]) (.block (lengthArgs lo)) hint).isSome = true)
     (pointerCheck : ∃ hint, (taint.check (Taint.ofRegs [.rbp]) (.block (inputArgs po)) hint).isSome = true) :
-    RelCT isa (RelatedRegs [.r12]) (absorb (HPrime.hash v) po lo) (RelatedRegs [.r12]) := by
+    RelCT isa (RelatedRegs [.r12]) (absorb H.hash po lo) (RelatedRegs [.r12]) := by
   obtain slot : lo ∈ slots := by
     obtain all : ∀ p ∈ inputs, p.2 ∈ slots := by decide
     exact all _ input
   obtain bound : lo + 8 ≤ 272 := by
     obtain all : ∀ d ∈ slots, d + 8 ≤ 272 := by decide
     exact all lo slot
-  exact ((prefix_rel v lo slot bound lengthCheck).seq
-    (((input_rel v po lo input pointerCheck).seq (addCount_rel lo)).assoc)).assoc
+  exact ((prefix_rel H lo slot bound lengthCheck).seq
+    (((input_rel H po lo input pointerCheck).seq (addCount_rel lo)).assoc)).assoc
 
 end VG.Proof.Argon2.X86_64.Initial
 end
@@ -1539,14 +1539,14 @@ namespace VG.Proof.Argon2.X86_64.Initial
 
 open VG VG.X86_64 VG.Impl.Argon2.X86_64.Initial
 
-theorem code_rel (v : Proof.Blake2.X86_64.Backend) :
-    RelCT isa Related (code (HPrime.hash v)) (fun _ _ => True) :=
-  (start_rel v).seq
-    ((absorb_rel v passwordOffset passwordLenOffset (by decide) ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩).seq
-    ((absorb_rel v saltOffset saltLenOffset (by decide) ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩).seq
-    ((absorb_rel v secretOffset secretLenOffset (by decide) ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩).seq
-    ((absorb_rel v adOffset adLenOffset (by decide) ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩).seq
-      (finish_rel v)))))
+theorem code_rel (H : HPrime.HashImpl) :
+    RelCT isa Related (code H.hash) (fun _ _ => True) :=
+  (start_rel H).seq
+    ((absorb_rel H passwordOffset passwordLenOffset (by decide) ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩).seq
+    ((absorb_rel H saltOffset saltLenOffset (by decide) ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩).seq
+    ((absorb_rel H secretOffset secretLenOffset (by decide) ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩).seq
+    ((absorb_rel H adOffset adLenOffset (by decide) ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩).seq
+      (finish_rel H)))))
 
 end VG.Proof.Argon2.X86_64.Initial
 end
@@ -1570,14 +1570,14 @@ namespace VG.Proof.Argon2.X86_64.FinalCall
 open VG VG.X86_64
 open VG.Impl.Argon2.X86_64.HPrime (code)
 
-theorem hPrime_call_rel (v : Proof.Blake2.X86_64.Backend) (name : String) (len : Nat)
+theorem hPrime_call_rel (H : HPrime.HashImpl) (name : String) (len : Nat)
     {P : State → State → Prop}
     (pre : ∀ s t, P s t → CallReady len s ∧ CallReady len t ∧
       s.gpr .rsi = 1024 ∧ t.gpr .rsi = 1024 ∧ s.gpr .rcx = BitVec.ofNat 64 len ∧ t.gpr .rcx = BitVec.ofNat 64 len ∧
       s.gpr .rdi = t.gpr .rdi ∧ s.gpr .rdx = t.gpr .rdx ∧
       s.gpr .r8 = t.gpr .r8 ∧ s.gpr .rsp = t.gpr .rsp) :
-    RelCT isa P (.call name (code (HPrime.hash v))) (fun _ _ => True) := by
-  apply RelCT.callEx (k := HPrime.localContract) (HPrime.code_correct v) (HPrime.code_ct v)
+    RelCT isa P (.call name (code H.hash)) (fun _ _ => True) := by
+  apply RelCT.callEx (k := HPrime.localContract) (HPrime.code_correct H) (HPrime.code_ct H)
   intro s t hp
   obtain ⟨hs, ht, ls, lt, os, ot, di, dx, r8, sp⟩ := pre s t hp
   obtain ⟨ps, cs, ws⟩ := hPrime_call_hyps len s hs ls os
@@ -1645,9 +1645,9 @@ theorem args_rel (p : Params) : RelCT isa (Related p)
     ha.work.trans (hp.works.trans hb.work.symm),
     (ha.regs .rsp (by simp [calleeSaved])).trans (hp.stacks.trans (hb.regs .rsp (by simp [calleeSaved])).symm)⟩
 
-theorem code_rel (v : Proof.Blake2.X86_64.Backend) (name : String) (p : Params) :
-    RelCT isa (Related p) (Impl.Argon2.X86_64.FinalOutput.code name (HPrime.hash v)) (fun _ _ => True) :=
-  (args_rel p).seq (FinalCall.hPrime_call_rel v name p.tagLen (fun _ _ h =>
+theorem code_rel (H : HPrime.HashImpl) (name : String) (p : Params) :
+    RelCT isa (Related p) (Impl.Argon2.X86_64.FinalOutput.code name H.hash) (fun _ _ => True) :=
+  (args_rel p).seq (FinalCall.hPrime_call_rel H name p.tagLen (fun _ _ h =>
     ⟨h.left, h.right, h.leftInputLength, h.rightInputLength, h.leftOutputLength, h.rightOutputLength,
       h.inputs, h.outputs, h.works, h.stacks⟩))
 
@@ -1671,9 +1671,9 @@ structure Related (p : Params) (leftMemory rightMemory : Array Block) (s t : Sta
   leftMatrix : Proof.Argon2.Represents s.mem (matrix s) p.blocks leftMemory
   rightMatrix : Proof.Argon2.Represents t.mem (matrix t) p.blocks rightMemory
 
-theorem code_rel (v : Proof.Blake2.X86_64.Backend) (name : String) (p : Params)
+theorem code_rel (H : HPrime.HashImpl) (name : String) (p : Params)
     (leftMemory rightMemory : Array Block) :
-    RelCT isa (Related p leftMemory rightMemory) (Impl.Argon2.X86_64.Finish.code name (HPrime.hash v))
+    RelCT isa (Related p leftMemory rightMemory) (Impl.Argon2.X86_64.Finish.code name H.hash)
       (fun _ _ => True) := by
   intro s t ts tt a b hp ea eb
   cases ea with
@@ -1699,7 +1699,7 @@ theorem code_rel (v : Proof.Blake2.X86_64.Backend) (name : String) (p : Params)
             (hp.outputs.trans (frame_word hp.right.reduction doneB 256 (by decide)).symm),
           (frame_word hp.left.reduction doneA 248 (by decide)).trans
             (hp.works.trans (frame_word hp.right.reduction doneB 248 (by decide)).symm)⟩
-      obtain ⟨outputTrace, _⟩ := FinalOutput.code_rel v name p _ _ _ _ _ _ finalRelated outputA outputB
+      obtain ⟨outputTrace, _⟩ := FinalOutput.code_rel H name p _ _ _ _ _ _ finalRelated outputA outputB
       exact ⟨by rw [reduceTrace, outputTrace], trivial⟩
 
 end VG.Proof.Argon2.X86_64.Finish
@@ -2165,9 +2165,9 @@ structure Related (p : Params) (leftState rightState : FillState) (s t : State) 
   indices : (Proof.Argon2.iterations p 0 p.passes leftState).indices =
     (Proof.Argon2.iterations p 0 p.passes rightState).indices
 
-theorem code_rel [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) (p : Params)
+theorem code_rel [CompressImpl] (H : HPrime.HashImpl) (name : String) (p : Params)
     (leftState rightState : FillState) :
-    RelCT isa (Related p leftState rightState) (Impl.Argon2.X86_64.FillFinish.code name (HPrime.hash v))
+    RelCT isa (Related p leftState rightState) (Impl.Argon2.X86_64.FillFinish.code name H.hash)
       (fun _ _ => True) := by
   intro s t ts tt a b hp ea eb
   cases ea with
@@ -2198,7 +2198,7 @@ theorem code_rel [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String
           (doneA.frame_word hp.left.filling 248 (by decide) (by decide)).trans
             (hp.works.trans (doneB.frame_word hp.right.filling 248 (by decide) (by decide)).symm),
           doneA.represented, doneB.represented⟩
-      obtain ⟨finishTrace, _⟩ := Finish.code_rel v name p _ _ _ _ _ _ _ _ finalRelated finishA finishB
+      obtain ⟨finishTrace, _⟩ := Finish.code_rel H name p _ _ _ _ _ _ _ _ finalRelated finishA finishB
       exact ⟨by rw [fillTrace, finishTrace], trivial⟩
 
 end VG.Proof.Argon2.X86_64.FillFinish
@@ -2224,8 +2224,8 @@ structure Related (p : Params) (s t : State) : Prop where
   indices : (Proof.Argon2.iterations p 0 p.passes (initial p s)).indices =
     (Proof.Argon2.iterations p 0 p.passes (initial p t)).indices
 
-theorem code_rel [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) (p : Params) :
-    RelCT isa (Related p) (Impl.Argon2.X86_64.InitFill.code name (HPrime.hash v)) (fun _ _ => True) := by
+theorem code_rel [CompressImpl] (H : HPrime.HashImpl) (name : String) (p : Params) :
+    RelCT isa (Related p) (Impl.Argon2.X86_64.InitFill.code name H.hash) (fun _ _ => True) := by
   intro s t ts tt a b hp ea eb
   have params := hp.left.environment.parameters
   obtain q : 2 ≤ p.laneLen := by
@@ -2247,11 +2247,11 @@ theorem code_rel [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String
   | seq initA restA =>
     cases eb with
     | seq initB restB =>
-      obtain initTrace := MemoryInit.code_ct v name (FillKernel.matrix s) p.lanes p.laneLen
+      obtain initTrace := MemoryInit.code_ct H name (FillKernel.matrix s) p.lanes p.laneLen
         params.lanesPositive lanesBound q _ _ _ _ _ _ hp.left.initializing rightReady pub initA initB
-      obtain ⟨_, sa, runA, doneA⟩ := MemoryInit.complete_ok v name s (FillKernel.matrix s) p.lanes p.laneLen
+      obtain ⟨_, sa, runA, doneA⟩ := MemoryInit.complete_ok H name s (FillKernel.matrix s) p.lanes p.laneLen
         hp.left.initializing params.lanesPositive lanesBound q
-      obtain ⟨_, sb, runB, doneB⟩ := MemoryInit.complete_ok v name t (FillKernel.matrix t) p.lanes p.laneLen
+      obtain ⟨_, sb, runB, doneB⟩ := MemoryInit.complete_ok H name t (FillKernel.matrix t) p.lanes p.laneLen
         hp.right.initializing params.lanesPositive lanesBound q
       obtain ⟨_, rfl⟩ := Exec.det initA runA
       obtain ⟨_, rfl⟩ := Exec.det initB runB
@@ -2287,7 +2287,7 @@ theorem code_rel [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String
               preparedBases, preparedStacks, matrices, outputs, works,
               preparedA.represents (initialized_setup hp.left doneA) _ (initialized_represents hp.left doneA),
               preparedB.represents (initialized_setup hp.right doneB) _ (initialized_represents hp.right doneB), hp.indices⟩
-          obtain ⟨fillTrace, _⟩ := FillFinish.code_rel v name p (initial p s) (initial p t) _ _ _ _ _ _ related fillA fillB
+          obtain ⟨fillTrace, _⟩ := FillFinish.code_rel H name p (initial p s) (initial p t) _ _ _ _ _ _ related fillA fillB
           exact ⟨by rw [initTrace, setupTrace, fillTrace], trivial⟩
 
 end VG.Proof.Argon2.X86_64.InitFill
@@ -2317,13 +2317,13 @@ structure Related (p : Params) (s t : State) : Prop where
   indices : (Proof.Argon2.iterations p 0 p.passes (initial p s)).indices =
     (Proof.Argon2.iterations p 0 p.passes (initial p t)).indices
 
-theorem code_rel [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) (p : Params) :
-    RelCT isa (Related p) (Impl.Argon2.X86_64.InitialBody.code name (HPrime.hash v)) (fun _ _ => True) := by
-  obtain hashed := ((Initial.code_rel v).mono (P' := Related p) (fun _ _ h => h.hashing)
+theorem code_rel [CompressImpl] (H : HPrime.HashImpl) (name : String) (p : Params) :
+    RelCT isa (Related p) (Impl.Argon2.X86_64.InitialBody.code name H.hash) (fun _ _ => True) := by
+  obtain hashed := ((Initial.code_rel H).mono (P' := Related p) (fun _ _ h => h.hashing)
     (fun _ _ h => h)).wpDep (fun s t h =>
-      ⟨Initial.initialHash_ok v s h.left.hashSpace h.left.inputs p h.left.header,
-        Initial.initialHash_ok v t h.right.hashSpace h.right.inputs p h.right.header⟩)
-  refine hashed.seq ((InitFill.code_rel v name p).mono ?_ (fun _ _ h => h))
+      ⟨Initial.initialHash_ok H s h.left.hashSpace h.left.inputs p h.left.header,
+        Initial.initialHash_ok H t h.right.hashSpace h.right.inputs p h.right.header⟩)
+  refine hashed.seq ((InitFill.code_rel H name p).mono ?_ (fun _ _ h => h))
   rintro a b ⟨_, s, t, hp, ⟨da, ha⟩, ⟨db, hb⟩⟩
   obtain baseA : FillKernel.matrix a = FillKernel.matrix s := ha.frame_word hp.left.hashSpace 232 (by decide) (by decide)
   obtain baseB : FillKernel.matrix b = FillKernel.matrix t := hb.frame_word hp.right.hashSpace 232 (by decide) (by decide)
@@ -2376,9 +2376,9 @@ theorem ReviewedRelated.related {p : Params} {s t : State} (h : ReviewedRelated 
   rw [Proof.Argon2.iterations_fill, Proof.Argon2.iterations_fill]
   exact indices
 
-theorem reviewed_rel [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) (p : Params) :
-    RelCT isa (ReviewedRelated p) (Impl.Argon2.X86_64.InitialBody.code name (HPrime.hash v)) (fun _ _ => True) :=
-  (code_rel v name p).mono (fun _ _ h => h.related) (fun _ _ h => h)
+theorem reviewed_rel [CompressImpl] (H : HPrime.HashImpl) (name : String) (p : Params) :
+    RelCT isa (ReviewedRelated p) (Impl.Argon2.X86_64.InitialBody.code name H.hash) (fun _ _ => True) :=
+  (code_rel H name p).mono (fun _ _ h => h.related) (fun _ _ h => h)
 
 end VG.Proof.Argon2.X86_64.InitialBody
 end

@@ -217,7 +217,7 @@ theorem InputArgs.keeps {s t : State} (h : InputArgs s t) : Keeps s t := by
 
 open VG.Spec.Blake2 (b Repr bytesAt)
 
-theorem absorbInput_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
+theorem absorbInput_ok (H : HashImpl) (s : State)
     (h0 : Spec.Blake2.HashValue 64) (headBytes : List Byte) (prefixLen : headBytes.length = 4)
     (repr : Repr b h0 s.mem (s.gpr .rbx) headBytes) (len : (s.gpr .r13).toNat < 2 ^ 32)
     (hwr : (⟨s.gpr .rbx, 16384⟩ : Region) ∈ s.wr)
@@ -225,7 +225,7 @@ theorem absorbInput_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
     (dataWork : (⟨s.gpr .r12, (s.gpr .r13).toNat⟩ : Region).Disjoint ⟨s.gpr .rbx, 16384⟩)
     (stackWork : (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rbx, 16384⟩)
     (stackData : (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .r12, (s.gpr .r13).toNat⟩) :
-    WP isa (absorbInput (hash v)) s fun t =>
+    WP isa (absorbInput H.hash) s fun t =>
       Repr b h0 t.mem (s.gpr .rbx) (headBytes ++ bytesAt s.mem (s.gpr .r12) (s.gpr .r13).toNat) ∧
       Keeps s t := by
   unfold absorbInput
@@ -247,7 +247,7 @@ theorem absorbInput_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
     rw [ku.rbx, ku.rsp]; exact stackWork
   have sd : (below (u.gpr .rsp) 16).Disjoint ⟨u.gpr .rdx, (u.gpr .rcx).toNat⟩ := by
     rw [hu.data, hu.size, ku.rsp]; exact stackData
-  refine (update_ok v u h0 headBytes repr' count bound wr cover ds dw sw sd).mono ?_
+  refine (update_ok H u h0 headBytes repr' count bound wr cover ds dw sw sd).mono ?_
   rintro t ⟨result, regs, rd, wr', frame⟩
   refine ⟨?_, ku.trans ⟨regs, rd, wr', update_frame _ _ frame⟩⟩
   simpa only [ku.rbx, hu.mem, hu.data, hu.size] using result
@@ -406,18 +406,18 @@ open VG VG.X86_64 VG.Impl.Argon2.X86_64.HPrime
 open VG.Spec.Blake2 (b Repr bytesAt)
 open VG.Proof.MdStream.X86_64 (wp_mov32i)
 
-theorem next_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
+theorem next_ok (H : HashImpl) (s : State)
     (hlen : 1 ≤ (s.gpr .rsi).toNat ∧ (s.gpr .rsi).toNat ≤ 64)
     (hwr : (⟨s.gpr .rbx, 16384⟩ : Region) ∈ s.wr)
     (stackWork : (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rbx, 16384⟩) :
-    WP isa (next (hash v)) s fun t =>
+    WP isa (next H.hash) s fun t =>
       (bytesAt t.mem (s.gpr .rbx + 768) 64).take (s.gpr .rsi).toNat =
         Spec.Argon2.H (s.gpr .rsi).toNat (bytesAt s.mem (s.gpr .rbx + 768) 64) ∧ Keeps s t := by
   unfold next
   have retSub : Region.Sub (below (s.gpr .rsp) 8) (below (s.gpr .rsp) 16) := below_sub (by decide) (by decide)
   have retState := (stackWork.sub_left retSub).sub_right
     (Region.sub_prefix (base := s.gpr .rbx) (len := 192) (len' := 16384) (by decide))
-  refine WP.seq ((init_ok v s hlen hwr retState).mono ?_)
+  refine WP.seq ((init_ok H s hlen hwr retState).mono ?_)
   rintro a ⟨reprA, regsA, rdA, wrA, frameA⟩
   have ka : Keeps s a := ⟨regsA, rdA, wrA, init_frame _ _ frameA⟩
   have digest : bytesAt a.mem (a.gpr .rbx + 768) 64 = bytesAt s.mem (s.gpr .rbx + 768) 64 := by
@@ -435,7 +435,7 @@ theorem next_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
   have wrA' : (⟨a.gpr .rbx, 16384⟩ : Region) ∈ a.wr := by rw [ka.rbx, ka.wr]; exact hwr
   have swA : (below (a.gpr .rsp) 16).Disjoint ⟨a.gpr .rbx, 16384⟩ := by
     rw [ka.rbx, ka.rsp]; exact stackWork
-  refine WP.seq ((absorbFixed_ok v a _ 768 64 (by decide) (by decide) reprA' wrA' swA).mono ?_)
+  refine WP.seq ((absorbFixed_ok H a _ 768 64 (by decide) (by decide) reprA' wrA' swA).mono ?_)
   rintro u ⟨reprU, ku⟩
   have ksu := ka.trans ku
   have reprU' : Repr b (Spec.Blake2.init b (s.gpr .rsi).toNat 0) u.mem (u.gpr .rbx)
@@ -462,7 +462,7 @@ theorem next_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
   have wrW : (⟨w.gpr .rbx, 16384⟩ : Region) ∈ w.wr := by rw [ksw.rbx, ksw.wr]; exact hwr
   have swW : (below (w.gpr .rsp) 16).Disjoint ⟨w.gpr .rbx, 16384⟩ := by
     rw [ksw.rbx, ksw.rsp]; exact stackWork
-  refine (finalize_ok v w _ _ reprW count bound wrW swW).mono ?_
+  refine (finalize_ok H w _ _ reprW count bound wrW swW).mono ?_
   rintro t ⟨out, regsT, rdT, wrT, frameT⟩
   refine ⟨?_, ksw.trans ⟨regsT, rdT, wrT, finalize_frame _ _ frameT⟩⟩
   have result := congrArg (List.take (s.gpr .rsi).toNat) out
@@ -495,13 +495,13 @@ structure ChainStep (s t : State) : Prop where
     (Spec.Argon2.H 64 (bytesAt s.mem (s.gpr .rbx + 768) 64)).take 32
   cf : t.cf = some (decide ((s.gpr .r15 - 32).toNat < 65))
 
-theorem chainStep_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
+theorem chainStep_ok (H : HashImpl) (s : State)
     (work : (⟨s.gpr .rbx, 16384⟩ : Region) ∈ s.wr)
     (out : ∀ i < 32, InRegions s.wr (s.gpr .r14 + BitVec.ofNat 64 i) 1)
     (sep : (⟨s.gpr .rbx, 16384⟩ : Region).Disjoint ⟨s.gpr .r14, 32⟩)
     (stackWork : (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rbx, 16384⟩) :
     WP isa (.seq (.block [.mov32 .rsi (.imm 64)])
-      (.seq (next (hash v)) (.seq emitPrefix (.block [.alu .cmp .r15 (.imm 65)]))))
+      (.seq (next H.hash) (.seq emitPrefix (.block [.alu .cmp .r15 (.imm 65)]))))
       s (ChainStep s) := by
   refine WP.seq (wp_mov32i fun a ha _ _ => WP.block_nil ?_)
   have ka : Keeps s a := by
@@ -515,7 +515,7 @@ theorem chainStep_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
   have stackA : (below (a.gpr .rsp) 16).Disjoint ⟨a.gpr .rbx, 16384⟩ := by
     rw [ka.rbx, ka.rsp]; exact stackWork
   have lengthA : (a.gpr .rsi).toNat = 64 := by rw [ha.gpr]; rfl
-  refine WP.seq ((next_ok v a (by rw [lengthA]; decide) workA stackA).mono ?_)
+  refine WP.seq ((next_ok H a (by rw [lengthA]; decide) workA stackA).mono ?_)
   rintro u ⟨du, ku⟩
   have ksu := ka.trans ku
   have dstU : u.gpr .r14 = s.gpr .r14 := ksu.regs _ (by decide)
@@ -640,7 +640,7 @@ theorem ChainResult.cons {s u t : State} {n : Nat} (step : ChainStep s u)
       base, step.digest]
     rw [Proof.Argon2.chainPrefixes]
 
-theorem chain_ok (v : Proof.Blake2.X86_64.Backend) (n lastLen : Nat) (s : State)
+theorem chain_ok (H : HashImpl) (n lastLen : Nat) (s : State)
     (positive : 1 ≤ n) (last : 33 ≤ lastLen ∧ lastLen ≤ 64)
     (bound : 32 * n + lastLen < 2 ^ 64)
     (count : s.gpr .r15 = BitVec.ofNat 64 (32 * n + lastLen))
@@ -649,14 +649,14 @@ theorem chain_ok (v : Proof.Blake2.X86_64.Backend) (n lastLen : Nat) (s : State)
     (sep : (⟨s.gpr .rbx, 16384⟩ : Region).Disjoint ⟨s.gpr .r14, 32 * n⟩)
     (stackWork : (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rbx, 16384⟩)
     (stackOut : (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .r14, 32 * n⟩) :
-    WP isa (chain (hash v)) s (ChainResult s n) := by
+    WP isa (chain H.hash) s (ChainResult s n) := by
   induction n generalizing s with
   | zero => omega
   | succ n ih =>
     have out32 : ∀ i < 32, InRegions s.wr (s.gpr .r14 + BitVec.ofNat 64 i) 1 :=
       fun i hi => out i (by omega_using [hi])
     have sep32 := sep.sub_right (Region.sub_prefix (show 32 ≤ 32 * (n + 1) by omega_using []))
-    obtain ⟨trace, u, run, step⟩ := chainStep_ok v s work out32 sep32 stackWork
+    obtain ⟨trace, u, run, step⟩ := chainStep_ok H s work out32 sep32 stackWork
     have base := step.regs .rbx (by decide) (by decide) (by decide)
     have sp := step.regs .rsp (by decide) (by decide) (by decide)
     have countU : u.gpr .r15 = BitVec.ofNat 64 (32 * n + lastLen) := by
@@ -1001,13 +1001,13 @@ open VG VG.X86_64 VG.Impl.Argon2.X86_64.HPrime
 open VG.Spec.Blake2 (b Repr bytesAt)
 open VG.Proof.MdStream.X86_64 (wp_mov wp_addi)
 
-theorem finishInput_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
+theorem finishInput_ok (H : HashImpl) (s : State)
     (h0 : Spec.Blake2.HashValue 64) (d : List Byte)
     (repr : Repr b h0 s.mem (s.gpr .rbx) d)
     (length : d.length = 4 + (s.gpr .r13).toNat) (bound : (s.gpr .r13).toNat < 2 ^ 32)
     (hwr : (⟨s.gpr .rbx, 16384⟩ : Region) ∈ s.wr)
     (stackWork : (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rbx, 16384⟩) :
-    WP isa (finishInput (hash v)) s fun t =>
+    WP isa (finishInput H.hash) s fun t =>
       bytesAt t.mem (s.gpr .rbx + 768) 64 = Spec.Blake2.finalHash b h0 d ∧ Keeps s t := by
   unfold finishInput
   refine WP.seq (wp_mov fun a ha _ _ => wp_addi fun u hu => WP.block_nil ?_)
@@ -1026,7 +1026,7 @@ theorem finishInput_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
   obtain wr : (⟨u.gpr .rbx, 16384⟩ : Region) ∈ u.wr := by rw [ku.rbx, ku.wr]; exact hwr
   obtain sw : (below (u.gpr .rsp) 16).Disjoint ⟨u.gpr .rbx, 16384⟩ := by
     rw [ku.rbx, ku.rsp]; exact stackWork
-  refine (finalize_ok v u h0 d repr' count len wr sw).mono ?_
+  refine (finalize_ok H u h0 d repr' count len wr sw).mono ?_
   rintro t ⟨out, regs, rd, wr', frame⟩
   refine ⟨?_, ku.trans ⟨regs, rd, wr', finalize_frame _ _ frame⟩⟩
   simpa only [ku.rbx] using out
@@ -1041,7 +1041,7 @@ namespace VG.Proof.Argon2.X86_64.HPrime
 open VG VG.X86_64 VG.Impl.Argon2.X86_64.HPrime
 open VG.Spec.Blake2 (b Repr bytesAt)
 
-theorem first_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
+theorem first_ok (H : HashImpl) (s : State)
     (hlen : 1 ≤ (s.gpr .r15).toNat ∧ (s.gpr .r15).toNat < 2 ^ 32)
     (len : (s.gpr .r13).toNat < 2 ^ 32)
     (headBytes : bytesAt s.mem (s.gpr .rbx + 832) 4 = Spec.Argon2.le32 (s.gpr .r15).toNat)
@@ -1050,7 +1050,7 @@ theorem first_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
     (dataWork : (⟨s.gpr .r12, (s.gpr .r13).toNat⟩ : Region).Disjoint ⟨s.gpr .rbx, 16384⟩)
     (stackWork : (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .rbx, 16384⟩)
     (stackData : (below (s.gpr .rsp) 16).Disjoint ⟨s.gpr .r12, (s.gpr .r13).toNat⟩) :
-    WP isa (first (hash v)) s fun t =>
+    WP isa (first H.hash) s fun t =>
       (bytesAt t.mem (s.gpr .rbx + 768) 64).take (min (s.gpr .r15).toNat 64) =
         Spec.Argon2.H (min (s.gpr .r15).toNat 64)
           (Spec.Argon2.le32 (s.gpr .r15).toNat ++ bytesAt s.mem (s.gpr .r12) (s.gpr .r13).toNat) ∧
@@ -1066,7 +1066,7 @@ theorem first_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
   obtain retA : (below (a.gpr .rsp) 8).Disjoint ⟨a.gpr .rbx, 192⟩ :=
     (swA.sub_left (below_sub (by decide) (by decide))).sub_right (Region.sub_prefix (by decide))
   obtain lenA : 1 ≤ (a.gpr .rsi).toNat ∧ (a.gpr .rsi).toNat ≤ 64 := by rw [na]; omega_arith
-  refine WP.seq ((init_ok v a lenA wrA retA).mono ?_)
+  refine WP.seq ((init_ok H a lenA wrA retA).mono ?_)
   rintro u ⟨reprU, regsU, rdU, wrU, frameU⟩
   obtain ku : Keeps a u := ⟨regsU, rdU, wrU, init_frame _ _ frameU⟩
   obtain ksu := ka.trans ku
@@ -1077,7 +1077,7 @@ theorem first_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
     rw [ksu.rbx, ksu.rsp]; exact stackWork
   obtain headU : bytesAt u.mem (u.gpr .rbx + 832) 4 = Spec.Argon2.le32 (s.gpr .r15).toNat := by
     rw [ksu.rbx, ksu.prefix stackWork]; exact headBytes
-  refine WP.seq ((absorbFixed_ok v u _ 832 4 (by decide) (by decide) reprU' wrU' swU).mono ?_)
+  refine WP.seq ((absorbFixed_ok H u _ 832 4 (by decide) (by decide) reprU' wrU' swU).mono ?_)
   rintro w ⟨reprW, kw⟩
   obtain ksw := ksu.trans kw
   obtain r12 : w.gpr .r12 = s.gpr .r12 := ksw.regs _ (by decide)
@@ -1102,7 +1102,7 @@ theorem first_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
     rw [r12, r13]
     exact ksw.bytes _ (show (s.gpr .r13).toNat ≤ 2 ^ 64 by omega_arith)
       (dataWork.sub_right (Region.sub_prefix (by decide))) stackData.symm
-  refine WP.seq ((absorbInput_ok v w _ _ headLen reprW' (by rw [r13]; exact len)
+  refine WP.seq ((absorbInput_ok H w _ _ headLen reprW' (by rw [r13]; exact len)
     wrW dataW dwW swW sdW).mono ?_)
   rintro x ⟨reprX, kx⟩
   obtain ksx := ksw.trans kx
@@ -1117,7 +1117,7 @@ theorem first_ok (v : Proof.Blake2.X86_64.Backend) (s : State)
   obtain wrX : (⟨x.gpr .rbx, 16384⟩ : Region) ∈ x.wr := by rw [ksx.rbx, ksx.wr]; exact hwr
   obtain swX : (below (x.gpr .rsp) 16).Disjoint ⟨x.gpr .rbx, 16384⟩ := by
     rw [ksx.rsp, ksx.rbx]; exact stackWork
-  refine (finishInput_ok v x _ _ reprX' length (by rw [r13X]; exact len) wrX swX).mono ?_
+  refine (finishInput_ok H x _ _ reprX' length (by rw [r13X]; exact len) wrX swX).mono ?_
   rintro t ⟨out, kt⟩
   refine ⟨?_, ksx.trans kt⟩
   obtain result := congrArg (List.take (min (s.gpr .r15).toNat 64)) out
@@ -1140,11 +1140,11 @@ open VG.Proof.MdStream.X86_64 (wp_mov wp_cmpi)
 open VG.Spec.Blake2 (bytesAt)
 open VG.Proof.Argon2 (chainDigest chainPrefixes)
 
-theorem maybeChain_ok (v : Proof.Blake2.X86_64.Backend) (n lastLen : Nat) (s : State)
+theorem maybeChain_ok (H : HashImpl) (n lastLen : Nat) (s : State)
     (space : Space s (32 * n + lastLen)) (last : 33 ≤ lastLen ∧ lastLen ≤ 64)
     (count : s.gpr .r15 = BitVec.ofNat 64 (32 * n + lastLen))
     (cf : s.cf = some (decide (32 * n + lastLen < 65))) :
-    WP isa (.ite .b (.block []) (chain (hash v))) s (ChainResult s n) := by
+    WP isa (.ite .b (.block []) (chain H.hash)) s (ChainResult s n) := by
   refine WP.ite (decide (32 * n + lastLen < 65)) (by simp only [eval, cf]) ?_ ?_
   · intro h
     obtain hn : n = 0 := by have := of_decide_eq_true h; omega_arith
@@ -1153,12 +1153,12 @@ theorem maybeChain_ok (v : Proof.Blake2.X86_64.Backend) (n lastLen : Nat) (s : S
   · intro h
     obtain hn : 1 ≤ n := by have := of_decide_eq_false h; omega_arith
     obtain p := space.prefix (show 32 * n ≤ 32 * n + lastLen by omega_arith)
-    exact chain_ok v n lastLen s hn last space.bound count p.work p.out p.sep p.stackWork p.stackOut
+    exact chain_ok H n lastLen s hn last space.bound count p.work p.out p.sep p.stackWork p.stackOut
 
-theorem extendDigest_ok (v : Proof.Blake2.X86_64.Backend) (n lastLen : Nat) (s : State)
+theorem extendDigest_ok (H : HashImpl) (n lastLen : Nat) (s : State)
     (space : Space s (32 * (n + 1) + lastLen)) (last : 33 ≤ lastLen ∧ lastLen ≤ 64)
     (count : s.gpr .r15 = BitVec.ofNat 64 (32 * (n + 1) + lastLen)) :
-    WP isa (extendDigest (hash v)) s fun t =>
+    WP isa (extendDigest H.hash) s fun t =>
       Written s ((bytesAt s.mem (s.gpr .rbx + 768) 64).take 32 ++
         chainPrefixes n (bytesAt s.mem (s.gpr .rbx + 768) 64)) t ∧
       (bytesAt t.mem (s.gpr .rbx + 768) 64).take lastLen =
@@ -1184,7 +1184,7 @@ theorem extendDigest_ok (v : Proof.Blake2.X86_64.Backend) (n lastLen : Nat) (s :
   obtain countU : u.gpr .r15 = BitVec.ofNat 64 (32 * n + lastLen) := (congrFun gu _).trans countA
   obtain cfU : u.cf = some (decide (32 * n + lastLen < 65)) := by
     rw [cf, countA, BitVec.toNat_ofNat, Nat.mod_eq_of_lt spaceA.bound]; rfl
-  refine WP.seq ((maybeChain_ok v n lastLen u (spaceA.keeps ku) last countU cfU).mono ?_)
+  refine WP.seq ((maybeChain_ok H n lastLen u (spaceA.keeps ku) last countU cfU).mono ?_)
   intro w hw
   obtain ww := (Written.of_chain hw).before_keeps ku
   obtain digestU : bytesAt u.mem (u.gpr .rbx + 768) 64 = bytesAt s.mem (s.gpr .rbx + 768) 64 := by
@@ -1213,7 +1213,7 @@ theorem extendDigest_ok (v : Proof.Blake2.X86_64.Backend) (n lastLen : Nat) (s :
   obtain spaceX := spaceW.keeps kx
   obtain lenX : (x.gpr .rsi).toNat = lastLen := by
     rw [hx.gpr, countW, BitVec.toNat_ofNat, Nat.mod_eq_of_lt spaceW.bound]
-  refine (next_ok v x (by rw [lenX]; omega_arith) spaceX.work spaceX.stackWork).mono ?_
+  refine (next_ok H x (by rw [lenX]; omega_arith) spaceX.work spaceX.stackWork).mono ?_
   rintro t ⟨dt, kt⟩
   obtain wwt := Written.of_keeps (kx.trans kt)
   obtain written := space.join wsw wwt (by rw [produced, List.length_nil]; omega_arith)
@@ -1223,12 +1223,12 @@ theorem extendDigest_ok (v : Proof.Blake2.X86_64.Backend) (n lastLen : Nat) (s :
     exact dt
   · rw [kt.regs _ (by decide), kx.regs _ (by decide)]; exact countW
 
-theorem longOutput_ok (v : Proof.Blake2.X86_64.Backend) (n lastLen : Nat) (s : State)
+theorem longOutput_ok (H : HashImpl) (n lastLen : Nat) (s : State)
     (space : Space s (32 * (n + 1) + lastLen)) (last : 33 ≤ lastLen ∧ lastLen ≤ 64)
     (count : s.gpr .r15 = BitVec.ofNat 64 (32 * (n + 1) + lastLen)) :
-    WP isa (.seq (extendDigest (hash v)) copyRemaining) s fun t =>
+    WP isa (.seq (extendDigest H.hash) copyRemaining) s fun t =>
       Written s (Spec.Argon2.longHash lastLen (n + 1) (bytesAt s.mem (s.gpr .rbx + 768) 64)) t := by
-  refine WP.seq ((extendDigest_ok v n lastLen s space last count).mono ?_)
+  refine WP.seq ((extendDigest_ok H n lastLen s space last count).mono ?_)
   rintro u ⟨written, digest, remaining⟩
   obtain len : ((bytesAt s.mem (s.gpr .rbx + 768) 64).take 32 ++
       chainPrefixes n (bytesAt s.mem (s.gpr .rbx + 768) 64)).length = 32 * (n + 1) := by
@@ -1257,11 +1257,11 @@ open VG VG.X86_64 VG.Impl.Argon2.X86_64.HPrime
 open VG.Proof.MdStream.X86_64 (wp_cmpi)
 open VG.Spec.Blake2 (bytesAt)
 
-theorem finishOutput_ok (v : Proof.Blake2.X86_64.Backend) (s : State) (n : Nat) (input : List Byte)
+theorem finishOutput_ok (H : HashImpl) (s : State) (n : Nat) (input : List Byte)
     (space : Space s n) (positive : 1 ≤ n) (count : s.gpr .r15 = BitVec.ofNat 64 n)
     (digest : (bytesAt s.mem (s.gpr .rbx + 768) 64).take (min n 64) =
       Spec.Argon2.H (min n 64) (Spec.Argon2.le32 n ++ input)) :
-    WP isa (finishOutput (hash v)) s (Written s (Spec.Argon2.hPrime n input)) := by
+    WP isa (finishOutput H.hash) s (Written s (Spec.Argon2.hPrime n input)) := by
   unfold finishOutput
   refine WP.seq (wp_cmpi fun u gu mu ru wu cf _ => WP.block_nil ?_)
   obtain ku : Keeps s u := ⟨fun r _ => congrFun gu r, ru, wu, by rw [mu]; exact Frame.refl _ _⟩
@@ -1293,7 +1293,7 @@ theorem finishOutput_ok (v : Proof.Blake2.X86_64.Backend) (s : State) (n : Nat) 
     obtain spaceU : Space u (32 * (q + 1) + lastLen) := by rw [size]; exact space.keeps ku
     obtain countLong : u.gpr .r15 = BitVec.ofNat 64 (32 * (q + 1) + lastLen) := by rw [size]; exact countU
     apply WP.seq_iff.mp
-    refine (longOutput_ok v q lastLen u spaceU ⟨bounds.2.1, bounds.2.2.1⟩ countLong).mono ?_
+    refine (longOutput_ok H q lastLen u spaceU ⟨bounds.2.1, bounds.2.2.1⟩ countLong).mono ?_
     intro t ht
     obtain result := ht.before_keeps ku
     obtain digestU : bytesAt u.mem (u.gpr .rbx + 768) 64 =
@@ -1316,8 +1316,8 @@ namespace VG.Proof.Argon2.X86_64.HPrime
 open VG VG.X86_64 VG.Impl.Argon2.X86_64.HPrime
 open VG.Spec.Blake2 (bytesAt)
 
-theorem code_wp (v : Proof.Blake2.X86_64.Backend) (s : State) (pre : localContract.pre s) :
-    WP isa (code (hash v)) s fun t => localContract.post s t ∧
+theorem code_wp (H : HashImpl) (s : State) (pre : localContract.pre s) :
+    WP isa (code H.hash) s fun t => localContract.post s t ∧
       (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧
       Frame [outputR s, workR s, stackR s] s.mem t.mem := by
   obtain ⟨rd, wr, len, lo, hi, dw, ow, sd, so, sw, _, _⟩ := pre
@@ -1356,7 +1356,7 @@ theorem code_wp (v : Proof.Blake2.X86_64.Backend) (s : State) (pre : localContra
       exact ⟨outputR s, List.mem_cons_self .., Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
     · rw [ha.workspace, ha.output]; exact ow.symm
     · rw [sp, ha.output]; exact so
-  refine WP.seq ((first_ok v a (by rw [ha.remaining]; exact ⟨lo, hi⟩)
+  refine WP.seq ((first_ok H a (by rw [ha.remaining]; exact ⟨lo, hi⟩)
     (by rw [ha.length]; exact len) headA workA dataA dwA swA sdA).mono ?_)
   rintro b ⟨digestB, kb⟩
   obtain spaceB := spaceA.keeps kb
@@ -1367,7 +1367,7 @@ theorem code_wp (v : Proof.Blake2.X86_64.Backend) (s : State) (pre : localContra
         (Spec.Argon2.le32 (s.gpr .rcx).toNat ++ bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat) := by
     rw [kb.rbx]
     simpa only [ha.remaining, inputA] using digestB
-  refine WP.seq ((finishOutput_ok v b (s.gpr .rcx).toNat
+  refine WP.seq ((finishOutput_ok H b (s.gpr .rcx).toNat
     (bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat) spaceB lo countB digestB').mono ?_)
   intro x hx
   obtain baseB : b.gpr .rbx = s.gpr .r8 := kb.rbx.trans ha.workspace
@@ -1422,13 +1422,13 @@ theorem code_wp (v : Proof.Blake2.X86_64.Backend) (s : State) (pre : localContra
     · exact ⟨stackR s, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)), fun _ h => h⟩
     · exact ⟨outputR s, List.mem_cons_self .., fun _ h => h⟩
 
-theorem code_mxcsr (v : Proof.Blake2.X86_64.Backend) :
-    (code (hash v)).allInstrs (fun i => !loadsMxcsr i) = true := by
-  obtain init : (hash v).init.allInstrs (fun i => !loadsMxcsr i) = true := by
-    change (Impl.Blake2.X86_64.Stream.init Spec.Blake2.b).allInstrs _ = true
+theorem code_mxcsr (H : HashImpl) :
+    (code H.hash).allInstrs (fun i => !loadsMxcsr i) = true := by
+  obtain init : H.hash.init.allInstrs (fun i => !loadsMxcsr i) = true := by
+    rw [H.init_eq]; change (Impl.Blake2.X86_64.Stream.init Spec.Blake2.b).allInstrs _ = true
     lit_decide
-  have update : (hash v).update.allInstrs (fun i => !loadsMxcsr i) = true := v.updateMxcsr
-  have finalize : (hash v).finalize.allInstrs (fun i => !loadsMxcsr i) = true := v.finalizeMxcsr
+  have update : H.hash.update.allInstrs (fun i => !loadsMxcsr i) = true := H.updateMxcsr
+  have finalize : H.hash.finalize.allInstrs (fun i => !loadsMxcsr i) = true := H.finalizeMxcsr
   simp only [code, setup, saved, first, chooseLength, Impl.Argon2.X86_64.HPrime.init,
     initArgs, absorbFixed, fixedArgs, Impl.Argon2.X86_64.HPrime.update, updateArgs,
     absorbInput, inputArgs, finishInput, Impl.Argon2.X86_64.HPrime.finalize, finalizeArgs,
@@ -1437,10 +1437,10 @@ theorem code_mxcsr (v : Proof.Blake2.X86_64.Backend) :
   rw [init, update, finalize]
   decide +kernel
 
-theorem code_correct (v : Proof.Blake2.X86_64.Backend) (s : State) (pre : localContract.pre s) :
-    ∃ tr t, Exec isa (code (hash v)) s tr t ∧ abiPreserved s t ∧ localContract.post s t := by
-  obtain ⟨tr, t, run, post, regs, frame⟩ := code_wp v s pre
-  refine ⟨tr, t, run, abiPreserved_of_exec (code_mxcsr v) run ⟨regs, ?_⟩, post⟩
+theorem code_correct (H : HashImpl) (s : State) (pre : localContract.pre s) :
+    ∃ tr t, Exec isa (code H.hash) s tr t ∧ abiPreserved s t ∧ localContract.post s t := by
+  obtain ⟨tr, t, run, post, regs, frame⟩ := code_wp H s pre
+  refine ⟨tr, t, run, abiPreserved_of_exec (code_mxcsr H) run ⟨regs, ?_⟩, post⟩
   apply frame.readW (r := retR s) (Region.contains_self _ _) ?_ (by decide)
   intro r hr
   obtain ⟨_, _, _, _, _, _, _, _, _, _, retOut, retWork⟩ := pre

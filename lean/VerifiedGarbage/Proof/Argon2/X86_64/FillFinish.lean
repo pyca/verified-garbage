@@ -68,14 +68,14 @@ open VG VG.X86_64
 open VG.Impl.Argon2.X86_64.HPrime
 open VG.Spec.Blake2 (bytesAt)
 
-theorem hPrime_nosp (v : Proof.Blake2.X86_64.Backend) : NoSp (code (HPrime.hash v)) := by
+theorem hPrime_nosp (H : HPrime.HashImpl) : NoSp (code H.hash) := by
   have all (c : Prog isa) (h : NoSp c) : c.allInstrs (fun i => !Taint.clobbers i .rsp) = true := by
     rw [Code.allInstrs_eq, List.all_eq_true]
     intro i hi; simp only [h i hi, Bool.not_false]
-  have hi := all _ (HPrime.hash_ok v).initNoSp
-  have hu := all _ (HPrime.hash_ok v).updateNoSp
-  have hf := all _ (HPrime.hash_ok v).finalizeNoSp
-  have check : (code (HPrime.hash v)).allInstrs (fun i => !Taint.clobbers i .rsp) = true := by
+  have hi := all _ H.ok.initNoSp
+  have hu := all _ H.ok.updateNoSp
+  have hf := all _ H.ok.finalizeNoSp
+  have check : (code H.hash).allInstrs (fun i => !Taint.clobbers i .rsp) = true := by
     simp only [code, setup, saved, first, chooseLength, init, initArgs, absorbFixed,
       fixedArgs, update, updateArgs, absorbInput, inputArgs, finishInput, finalize,
       finalizeArgs, finishOutput, extendDigest, emitPrefix, copy, copyByte, chain,
@@ -86,11 +86,11 @@ theorem hPrime_nosp (v : Proof.Blake2.X86_64.Backend) : NoSp (code (HPrime.hash 
   intro i hi
   simpa only [Bool.not_eq_true'] using check i hi
 
-theorem hPrime_depth (v : Proof.Blake2.X86_64.Backend) : (code (HPrime.hash v)).depth = 2 := by
+theorem hPrime_depth (H : HPrime.HashImpl) : (code H.hash).depth = 2 := by
   simp only [code, first, chooseLength, init, absorbFixed, update, absorbInput,
     finishInput, finalize, finishOutput, extendDigest, emitPrefix, copy, chain,
-    next, copyRemaining, Impl.Argon2.X86_64.Caller.call, Code.depth, (HPrime.hash_ok v).initDepth,
-    (HPrime.hash_ok v).updateDepth, (HPrime.hash_ok v).finalizeDepth]
+    next, copyRemaining, Impl.Argon2.X86_64.Caller.call, Code.depth, H.ok.initDepth,
+    H.ok.updateDepth, H.ok.finalizeDepth]
   rfl
 
 structure CallReady (s : State) : Prop where
@@ -143,12 +143,12 @@ theorem hPrime_call_hyps (s : State) (h : CallReady s)
     · exact h.output p n ⟨_, List.mem_singleton_self _, hc⟩
     · exact ⟨_, h.work, hc⟩
 
-theorem hPrime_call_ok (v : Proof.Blake2.X86_64.Backend) (name : String)
+theorem hPrime_call_ok (H : HPrime.HashImpl) (name : String)
     (s : State) (h : CallReady s) (inputLength : s.gpr .rsi = 72)
     (outputLength : s.gpr .rcx = 1024) :
-    WP isa (.call name (code (HPrime.hash v))) s (Called s) := by
+    WP isa (.call name (code H.hash)) s (Called s) := by
   obtain ⟨pre, cover, writes⟩ := hPrime_call_hyps s h inputLength outputLength
-  refine WP.call (k := HPrime.localContract) (HPrime.code_correct v) (hPrime_nosp v)
+  refine WP.call (k := HPrime.localContract) (HPrime.code_correct H) (hPrime_nosp H)
     (by rw [hPrime_depth]; decide) pre cover writes ?_
   intro t rd wr regs frame _ ⟨u, memU, regsU, digest⟩
   have inputBytes : bytesAt s.callEntry.mem (s.gpr .rdi) 72 = bytesAt s.mem (s.gpr .rdi) 72 := by
@@ -245,12 +245,12 @@ theorem hPrime_call_hyps (len : Nat) (s : State) (h : CallReady len s)
     · exact h.output p n ⟨_, List.mem_singleton_self _, hc⟩
     · exact ⟨_, h.work, hc⟩
 
-theorem hPrime_call_ok (v : Proof.Blake2.X86_64.Backend) (name : String)
+theorem hPrime_call_ok (H : HPrime.HashImpl) (name : String)
     (len : Nat) (s : State) (h : CallReady len s) (inputLength : s.gpr .rsi = 1024)
     (outputLength : s.gpr .rcx = BitVec.ofNat 64 len) :
-    WP isa (.call name (code (HPrime.hash v))) s (Called len s) := by
+    WP isa (.call name (code H.hash)) s (Called len s) := by
   obtain ⟨pre, cover, writes⟩ := hPrime_call_hyps len s h inputLength outputLength
-  refine WP.call (k := HPrime.localContract) (HPrime.code_correct v) (MemoryInit.hPrime_nosp v)
+  refine WP.call (k := HPrime.localContract) (HPrime.code_correct H) (MemoryInit.hPrime_nosp H)
     (by rw [MemoryInit.hPrime_depth]; decide) pre cover writes ?_
   intro t rd wr regs frame _ ⟨u, memU, regsU, digest⟩
   have inputBytes : bytesAt s.callEntry.mem (s.gpr .rdi) 1024 = bytesAt s.mem (s.gpr .rdi) 1024 := by
@@ -1830,15 +1830,15 @@ structure Done (s t : State) (p : Params) (memory : Array Block) : Prop where
   wr : t.wr = s.wr
   frame : Frame [⟨output s, p.tagLen⟩, ⟨work s, 16384⟩, below (s.gpr .rsp) 24] s.mem t.mem
 
-theorem code_ok (v : Proof.Blake2.X86_64.Backend) (name : String) (s : State) (p : Params)
+theorem code_ok (H : HPrime.HashImpl) (name : String) (s : State) (p : Params)
     (h : Ready p s) (memory : Array Block)
     (block : blockAt s.mem (ReductionState.matrix s) = Proof.Argon2.reduction p memory 0 p.lanes zeroBlock) :
-    WP isa (Impl.Argon2.X86_64.FinalOutput.code name (HPrime.hash v)) s (Done s · p memory) := by
+    WP isa (Impl.Argon2.X86_64.FinalOutput.code name H.hash) s (Done s · p memory) := by
   unfold Impl.Argon2.X86_64.FinalOutput.code
   refine WP.seq ((args_ok s h.reads).mono ?_)
   intro a args
   have length := args.outputLength.trans h.tagWord
-  refine (FinalCall.hPrime_call_ok v name p.tagLen a (args.ready h) args.inputLength length).mono ?_
+  refine (FinalCall.hPrime_call_ok H name p.tagLen a (args.ready h) args.inputLength length).mono ?_
   intro t called
   refine ⟨?_, fun r hr => (called.regs r hr).trans (args.regs r hr), called.rd.trans args.keeps.rd,
     called.wr.trans args.keeps.wr, ?_⟩
@@ -1874,14 +1874,14 @@ structure Done (s t : State) (p : Params) (memory : Array Block) : Prop where
   wr : t.wr = s.wr
   frame : Frame (writes s p) s.mem t.mem
 
-theorem code_ok (v : Proof.Blake2.X86_64.Backend) (name : String) (s : State) (p : Params)
+theorem code_ok (H : HPrime.HashImpl) (name : String) (s : State) (p : Params)
     (h : Ready p s) (memory : Array Block)
     (represented : Proof.Argon2.Represents s.mem (matrix s) p.blocks memory) :
-    WP isa (Impl.Argon2.X86_64.Finish.code name (HPrime.hash v)) s (Done s · p memory) := by
+    WP isa (Impl.Argon2.X86_64.Finish.code name H.hash) s (Done s · p memory) := by
   unfold Impl.Argon2.X86_64.Finish.code
   refine WP.seq ((FinalReduction.code_ok s p h.reduction memory represented).mono ?_)
   intro a reduced
-  refine (FinalOutput.code_ok v name a p (output_ready h reduced) memory reduced.represented.accumulator).mono ?_
+  refine (FinalOutput.code_ok H name a p (output_ready h reduced) memory reduced.represented.accumulator).mono ?_
   intro t written
   have output : FinalOutput.output a = FinalOutput.output s := frame_word h.reduction reduced 256 (by decide)
   have work : FinalOutput.work a = FinalOutput.work s := frame_word h.reduction reduced 248 (by decide)
@@ -1967,14 +1967,14 @@ structure Done (s t : State) (p : Params) (state : FillState) : Prop where
   wr : t.wr = s.wr
   frame : Frame (writes s p) s.mem t.mem
 
-theorem code_ok [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) (s : State) (p : Params)
+theorem code_ok [CompressImpl] (H : HPrime.HashImpl) (name : String) (s : State) (p : Params)
     (h : Ready p s) (state : FillState)
     (represented : Proof.Argon2.Represents s.mem (matrix s) p.blocks state.memory) :
-    WP isa (Impl.Argon2.X86_64.FillFinish.code name (HPrime.hash v)) s (Done s · p state) := by
+    WP isa (Impl.Argon2.X86_64.FillFinish.code name H.hash) s (Done s · p state) := by
   unfold Impl.Argon2.X86_64.FillFinish.code
   refine WP.seq ((FillIterations.loop_ok p.passes s p 0 h.filling state represented h.positive (Nat.zero_add _)).mono ?_)
   intro a filled
-  refine (Finish.code_ok v name a p (finish_ready h.filling h.finish filled) _ filled.represented).mono ?_
+  refine (Finish.code_ok H name a p (finish_ready h.filling h.finish filled) _ filled.represented).mono ?_
   intro t finished
   have output : FinalOutput.output a = FinalOutput.output s := filled.frame_word h.filling 256 (by decide) (by decide)
   have work : FinalOutput.work a = FinalOutput.work s := filled.frame_word h.filling 248 (by decide) (by decide)
