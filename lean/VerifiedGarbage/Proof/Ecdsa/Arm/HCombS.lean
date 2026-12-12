@@ -461,7 +461,7 @@ section
 variable {c : Cfg}
 open Spec.Weierstrass VG.Proof.Weierstrass.Arm.TComb VG.Proof.Weierstrass.Arm.TCombH VG.Proof.Weierstrass.Arm.TCombS
 
-private theorem dvd_of_dvd_two' {n : Nat} (hodd : n % 2 = 1) {x : Int} (h : (n : Int) ∣ 2 * x) : (n : Int) ∣ x := by
+theorem dvd_of_dvd_two_odd {n : Nat} (hodd : n % 2 = 1) {x : Int} (h : (n : Int) ∣ 2 * x) : (n : Int) ∣ x := by
   have e : x = ((n + 1) / 2 : Nat) * (2 * x) - (n : Int) * x := by
     have : (((n + 1) / 2 : Nat) : Int) * 2 = (n : Int) + 1 := by omega_using [hodd]
     rw [← Int.mul_assoc, this, Int.add_mul, Int.one_mul]; omega_using []
@@ -579,7 +579,7 @@ theorem hGenS_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.C}
     have hHe : hHi (k % c.C.n + c.hC0 (K.w * 2 * K.J)) K.w 2 K.J 0 = 2 * ((k % c.C.n : Nat) : Int) - c.C.n :=
       hHi_zero_eq' hkn (by rw [e2]; exact hNC) hc.n_odd (by rw [e2]; exact hN1) (by rw [e2]; rfl)
     rw [SGood, hHe]
-    refine fun hdv => hd' (dvd_of_dvd_two' hc.n_odd ?_)
+    refine fun hdv => hd' (dvd_of_dvd_two_odd hc.n_odd ?_)
     have : 2 * (((k % c.C.n : Nat) : Int) - hDig (k % c.C.n + c.hC0 (K.w * 2 * K.J)) K.w 2 0 0) =
         (2 * ((k % c.C.n : Nat) : Int) - c.C.n - 2 * hDig (k % c.C.n + c.hC0 (K.w * 2 * K.J)) K.w 2 0 0) + c.C.n := by
       omega_using []

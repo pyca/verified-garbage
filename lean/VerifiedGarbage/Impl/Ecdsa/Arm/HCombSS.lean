@@ -14,17 +14,28 @@ give (`hfixS`). -/
 
 namespace VG.Impl.Ecdsa.Arm
 
-open VG.Arm VG.Impl.Weierstrass VG.Impl.Weierstrass.Arm
+open VG.Arm VG.Impl.Weierstrass VG.Impl.Weierstrass.Arm VG.Impl.Mont.Arm
 
 namespace Cfg
 
 variable (c : Cfg)
 
+/-- `Y = R mod p` where `Z = 0`, as for `O`: `hfixS`'s end, for a comb whose
+last addition is exact for every scalar. -/
+def hfixZ : List Instr :=
+  setConst c.n (c.sl TZ) (c.mont 1) ++ c.nonzero (c.sl RZ) ++ notMask .r5 ++
+    sel (2 * c.n) (c.sl RY) (c.sl RY) (c.sl TZ)
+
 /-- `R = [k]G` by the comb `K` with a top comb of `w'` teeth, for `k < 2 n` at
-`src`, then the results it cannot give, for `[k₁]G = (x, y)`. -/
-def hGenSS (K : TCombCfg) (w' src k1 x y : Nat) : Prog isa :=
+`src`, then the results it cannot give: for `fix = (k₁, x, y)` with
+`[k₁]G = (x, y)` those of `k ≡ ±k₁` (`hfixS`), and `O`'s `Y` (`hfixZ` alone
+where there are none). -/
+def hGenSS (K : TCombCfg) (w' src : Nat) (fix : Option (Nat × Nat × Nat)) : Prog isa :=
   .seq (c.hPrep (2 * (K.w * K.J + w')) true src) <|
-  .seq (K.combSS (c.sl DX) w' c.hForm (c.mont c.C.b)) (.block (c.hfixS src k1 x y))
+  .seq (K.combSS (c.sl DX) w' c.hForm (c.mont c.C.b)) <|
+  .block (match fix with
+    | none => c.hfixZ
+    | some f => c.hfixS src f.1 f.2.1 f.2.2)
 
 end Cfg
 
