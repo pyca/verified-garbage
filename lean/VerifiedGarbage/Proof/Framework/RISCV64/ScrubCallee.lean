@@ -70,6 +70,64 @@ theorem scrubAll_ct {k : Contract isa} {c : Prog isa} {stack : Nat} (h16 : stack
   cases e₂ with | seq a₂ b₂ =>
   rw [hct _ _ _ _ _ _ h₁ h₂ hp a₁ a₂, tl _ _ _ h₁ a₁ _ _ b₁, tl _ _ _ h₂ a₂ _ _ b₂, hpub _ _ hp]
 
+/-! ## A cleanup that clears no stack
+
+`scrubAll rb 0` clears only registers, so it needs nothing of `sp`. -/
+
+theorem tail_run_nil {rb : Nat} (hrb : rb ≤ 64) (u : State) :
+    Exec isa (scrubTail rb []) u (tailTr [] u.sp) { u with gpr := finG rb u.gpr } := by
+  have h₀ : execBlock isa [zeroR .t0] u =
+      some ({ u with gpr := fun r => if r ∈ [Reg.t0] then 0 else u.gpr r }, []) := zeroRs_run [.t0] u
+  generalize hu₁ : ({ u with gpr := fun r => if r ∈ [Reg.t0] then 0 else u.gpr r } : State) = u₁ at h₀
+  have hsp : u₁.sp = u.sp := by rw [← hu₁]
+  have hg₁ : ∀ r, r ≠ .t0 → u₁.gpr r = u.gpr r := fun r hr => by rw [← hu₁]; simp [hr]
+  have hw : Exec isa (wipe []) u₁ [] u₁ := .block rfl
+  have hc := execBlock_append (M := isa) (retFix rb) (scratchRegs.map zeroR) u₁
+  rw [retFix_run hrb, Option.bind_some, zeroRs_run] at hc
+  have e := Exec.seq (.block h₀) (.seq hw (.block hc))
+  have eg : (fun r => if r ∈ scratchRegs then 0 else
+      (fun r => if r = Reg.a0 then fixA rb (u₁.gpr .a0) else u₁.gpr r) r) = finG rb u.gpr := by
+    funext r
+    simp only [finG]
+    by_cases h : r ∈ scratchRegs
+    · simp [h]
+    · have h0 : r ≠ .t0 := fun e => h (e ▸ by decide)
+      simp only [h, ite_false, hg₁ r h0, hg₁ .a0 (by decide)]
+  have et : ([] ++ ([] ++ ([] ++ []))) = tailTr [] u.sp := by
+    simp [tailTr, wipeTr]
+  simp only at e
+  rw [eg, et] at e
+  subst hu₁
+  exact e
+
+/-- `scrubAll_ok` for a cleanup that clears no stack. -/
+theorem scrubAll0_ok {k : Contract isa} {c : Prog isa}
+    (hok : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
+    (hpost : ∀ s u u', k.pre s → k.post s u → u'.mem = u.mem → k.post s u') :
+    ∀ s, k.pre s → ∃ t s', Exec isa (scrubAll 0 0 c) s t s' ∧ abiPreserved s s' ∧ k.post s s' := by
+  intro s hs
+  obtain ⟨t, u, he, ha, hq⟩ := hok s hs
+  have e := tail_run_nil (rb := 0) (by decide) u
+  refine ⟨_, _, .seq he e, ⟨fun r hr => ?_, ha.2.1, ?_⟩, hpost s u _ hs hq rfl⟩
+  · obtain ⟨h1, h2⟩ := not_scratch_preserved r hr
+    show finG 0 u.gpr r = _
+    simp only [finG, h1, h2, ite_false]
+    exact ha.1 r hr
+  · show finG 0 u.gpr .ra = _
+    simp only [finG, show Reg.ra ∉ scratchRegs by decide, ite_false, show Reg.ra ≠ .a0 by decide]
+    exact ha.2.2
+
+/-- `scrubAll_ct` for a cleanup that clears no stack. -/
+theorem scrubAll0_ct {k : Contract isa} {c : Prog isa}
+    (hct : ConstantTime isa k.pre k.pub c) (hpub : ∀ a b, k.pub a b → a.sp = b.sp)
+    (hsp : ∀ s t u, k.pre s → Exec isa c s t u → u.sp = s.sp) :
+    ConstantTime isa k.pre k.pub (scrubAll 0 0 c) := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂
+  cases e₁ with | seq a₁ b₁ =>
+  cases e₂ with | seq a₂ b₂ =>
+  rw [hct _ _ _ _ _ _ h₁ h₂ hp a₁ a₂, (Exec.det b₁ (tail_run_nil (by decide) _)).1,
+    (Exec.det b₂ (tail_run_nil (by decide) _)).1, hsp _ _ _ h₁ a₁, hsp _ _ _ h₂ a₂, hpub _ _ hp]
+
 /-! ## Buffers apart from the cleared stack
 
 The postconditions of the modes read the chaining value and the blocks, which
