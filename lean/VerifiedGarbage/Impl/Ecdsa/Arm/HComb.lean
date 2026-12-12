@@ -80,26 +80,38 @@ combs in ascending order into one Jacobian accumulator (`TCombCfg.combB`), from
 def hGenA (K : TCombCfg) (s : Nat) (red : Bool) (src : Nat) : Prog isa :=
   .seq (c.hPrep (K.w * s * K.J) red src) (K.combB (c.sl DX) s c.hForm (c.mont c.C.b))
 
-/-- For `f = (k, x, y, z)`: `R = (x R : y R : z R) mod p` if the scalar at
-`src` is `k`, else kept: `[src] - k mod 2^(64 n)` into `TX` (by the words of
-`2^(64 n) - k` at `DX`), the mask of its being zero in `r10` (`nonzero`'s
-complement), the point to `T`, and `R` or `T` by the mask. -/
-def hfixOne (src : Nat) (f : Nat × Nat × Nat × Nat) : List Instr :=
-  setConst c.n (c.sl DX) ((2 ^ (64 * c.n) - f.1) % 2 ^ (64 * c.n)) ++
-  addWords (c.sl TX) (c.sl src) (c.sl DX) (2 * c.n) (2 * c.n) ++
-  c.nonzero (c.sl TX) ++
-  ([.mov .r4 (.imm 0), .dp .sub .r10 .r4 (.reg .r5), .dp .sub .r10 .r10 (.imm 1)] : List Instr) ++
-  setConst c.n (c.sl TX) (c.mont f.2.1) ++ setConst c.n (c.sl TY) (c.mont f.2.2.1) ++
-  setConst c.n (c.sl TZ) (c.mont f.2.2.2) ++
-  selPt c.n (c.pt RX RY RZ) (c.pt RX RY RZ) (c.pt TX TY TZ)
+/-- `r5` all ones iff the scalar at `src` is not `v`: `[src] - v mod 2^(64 n)`
+into `TX` (by the words of `2^(64 n) - v` at `DX`), and the mask of its
+being nonzero (`nonzero`). -/
+def neMask (src v : Nat) : List Instr :=
+  setConst c.n (c.sl DX) ((2 ^ (64 * c.n) - v) % 2 ^ (64 * c.n)) ++
+  addWords (c.sl TX) (c.sl src) (c.sl DX) (2 * c.n) (2 * c.n) ++ c.nonzero (c.sl TX)
+
+/-- `r10 = ¬r`, through `r4`. -/
+def notMask (r : Reg) : List Instr := [.mov .r4 (.imm 0), .dp .sub .r10 .r4 (.reg r), .dp .sub .r10 .r10 (.imm 1)]
+
+/-- The results the comb of two rounds cannot give, for `[k₁]G = (x, y)`:
+`R = (x R : y R : R) mod p` for the scalar at `src` one of `k₁` and `n + k₁`,
+`(x R : -y R : R)` for `n - k₁` (the masks of its being neither in `r7`, and
+not the last in `r8`), then `Y = R mod p` where `Z = 0`, as for `O`. -/
+def hfixS (src k1 x y : Nat) : List Instr :=
+  c.neMask src k1 ++ ([.mov .r7 (.reg .r5)] : List Instr) ++
+  c.neMask src (c.C.n + k1) ++ ([.dp .and .r7 .r7 (.reg .r5)] : List Instr) ++
+  c.neMask src (c.C.n - k1) ++ ([.mov .r8 (.reg .r5)] : List Instr) ++
+  setConst c.n (c.sl TY) (c.mont y) ++ setConst c.n (c.sl TZ) (c.mont (c.C.p - y)) ++
+  notMask .r8 ++ sel (2 * c.n) (c.sl TY) (c.sl TY) (c.sl TZ) ++
+  setConst c.n (c.sl TX) (c.mont x) ++ setConst c.n (c.sl TZ) (c.mont 1) ++
+  ([.dp .and .r5 .r7 (.reg .r8)] : List Instr) ++ notMask .r5 ++
+  selPt c.n (c.pt RX RY RZ) (c.pt RX RY RZ) (c.pt TX TY TZ) ++
+  c.nonzero (c.sl RZ) ++ notMask .r5 ++ sel (2 * c.n) (c.sl RY) (c.sl RY) (c.sl TZ)
 
 /-- `R = [k]G` by the comb `K` of two rounds and `N = 2 w J` bits with one
 accumulator and no tail (`TCombCfg.combS`), on the bits of `k mod n + c₀`, for
-`k < 2 n` at `src`, then the results of the scalars `fix` (`hfixOne`): those
-whose last addition the comb cannot make, and those of `[k]G = O`. -/
-def hGenS (K : TCombCfg) (src : Nat) (fix : List (Nat × Nat × Nat × Nat)) : Prog isa :=
+`k < 2 n` at `src`, then the results the comb cannot give (`hfixS`), for
+`[k₁]G = (x, y)`. -/
+def hGenS (K : TCombCfg) (src k1 x y : Nat) : Prog isa :=
   .seq (c.hPrep (K.w * 2 * K.J) true src) <|
-  .seq (K.combS (c.sl DX) 2 c.hForm (c.mont c.C.b)) (.block (fix.flatMap (c.hfixOne src)))
+  .seq (K.combS (c.sl DX) 2 c.hForm (c.mont c.C.b)) (.block (c.hfixS src k1 x y))
 
 end Cfg
 

@@ -12,7 +12,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 Hamburg's comb (`Impl/Weierstrass/Arm/TCombH.lean`, `Cfg.hGenS`: one Jacobian accumulator, its combs from the
 top down, with incomplete additions and no tail) of `32` combs of `6` teeth `2` bits apart, with P-384's
 tables (`Impl/P384/HComb6Table.lean`), on the bits of `k mod n`, then the results of the scalars below
-`2^384` its last addition cannot give (`k mod n` one of `717`, `n - 717`) and of `[k]G = O`, and signing, public-key derivation and verification with it in place of the
+`2^384` its last addition cannot give (`k mod n` one of `717`, `n - 717`), and signing, public-key derivation and verification with it in place of the
 ladder for `[k]G`, from `k` (or `u`) in `K`. -/
 
 @[expose] public section
@@ -35,18 +35,10 @@ def p384Comb : TCombCfg := p384CombWith false
 def p384CombConsts : List (String × List (BitVec 64)) :=
   [(p384Comb.tsym,p384CombWords)]
 
-/-- The scalars below `2^384` whose `[k]G` the comb's last addition cannot
-give, `k mod n` one of `717` and `n - 717`, and those of `[k]G = O`, with
-`[k]G` (`(x, y, 1)`, affine; `(0, 1, 0)` for `O`). -/
-def p384Fix : List (Nat × Nat × Nat × Nat) :=
-  [(0, 0, 1, 0), (717, VG.Impl.P384.hcomb6G717.1, VG.Impl.P384.hcomb6G717.2, 1),
-    (VG.Spec.P384.curve.n - 717, VG.Impl.P384.hcomb6G717.1, VG.Spec.P384.curve.p - VG.Impl.P384.hcomb6G717.2, 1),
-    (VG.Spec.P384.curve.n, 0, 1, 0),
-    (VG.Spec.P384.curve.n + 717, VG.Impl.P384.hcomb6G717.1, VG.Impl.P384.hcomb6G717.2, 1)]
-
 /-- The comb's code, from `k` in `K`: `vg_p384_mul_g`'s body. -/
 def combGeneratorP384With (u : Bool) : Prog VG.Arm.isa :=
-  (VG.Impl.Ecdsa.Arm.p384With u).hGenS (p384CombWith u) VG.Impl.Ecdsa.Arm.K p384Fix
+  (VG.Impl.Ecdsa.Arm.p384With u).hGenS (p384CombWith u) VG.Impl.Ecdsa.Arm.K 717
+    VG.Impl.P384.hcomb6G717.1 VG.Impl.P384.hcomb6G717.2
 
 /-- Where `vg_p384_mul_g` keeps the callee-saved registers: past the numbered slots, as `vg_<curve>_mul`'s. -/
 def mulGSaveP384With (u : Bool) : Nat := (VG.Impl.Ecdsa.Arm.p384With u).sl VG.Impl.Ecdsa.Arm.nslots

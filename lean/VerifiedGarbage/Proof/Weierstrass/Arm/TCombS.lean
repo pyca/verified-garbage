@@ -19,8 +19,9 @@ mixed addition, `P` doubled between the rounds, then to homogeneous
 coordinates and `R = P`. For `2^N < 2 n` (`HSafe2`), every addition is of
 points neither `O` nor equal (`hamb2_r1`, `hamb2_r0`) but the last, which is
 when `n ∤ hHi 0 - 2 d` for the last comb's digit `d` (`hamb2_last`); with
-`n ∤ hHi 0` too (`SGood`), `R = [hHi 0]P` (`combS_ok`). Whatever the scalar,
-`R`'s words are reduced: the caller sets the result where `SGood` fails.
+`R` holds `jtoh` of a Jacobian triple of `[hHi 0]P` (`OAt`, `combS_ok`), whose
+`Y` the caller sets where `Z = 0` (`rep_of_invJ`). Whatever the scalar, `R`'s
+words are reduced: the caller sets the result where `SGood` fails.
 -/
 
 -- separate module: the comb's code, on any layout and curve, apart from the ECDSA
@@ -47,9 +48,37 @@ structure HSafe2 (C : Curve) (J w : Nat) : Prop where
   bound : 2 ^ (J * w * 2) < 2 * C.n
 
 /-- The scalars whose `[k]G` the comb gives: its last addition is of distinct
-points, and the sum is not `O`. -/
+points. -/
 def SGood (C : Curve) (B w J : Nat) : Prop :=
-  ¬ (C.n : Int) ∣ (hHi B w 2 J 0 - 2 * hDig B w 2 0 0) ∧ ¬ (C.n : Int) ∣ hHi B w 2 J 0
+  ¬ (C.n : Int) ∣ (hHi B w 2 J 0 - 2 * hDig B w 2 0 0)
+
+/-- A point holds `jtoh` of a Jacobian triple of `A`: `(X Z, Y, Z³)`, which
+stands for `A` (`OAt.rep`) once `Y` is a nonzero where `Z = 0`, as for `A = O`. -/
+def OAt (K : TCombCfg) (C : Curve) (base : Addr) (s : State) (p : Pt) (A : Point C) : Prop :=
+  PLt K C base s.mem p ∧ ∃ X Y Z : Fe C, InvJ C X Y Z A ∧ tmv C K.L.M.n base s p.x = X * Z ∧
+    tmv C K.L.M.n base s p.y = Y ∧ tmv C K.L.M.n base s p.z = Z * Z * Z
+
+theorem OAt.congr {K : TCombCfg} {C : Curve} {base : Addr} {s t : State} {p p' : Pt} {A : Point C}
+    (e : PV K t.mem base p = PV K s.mem base p') (h : OAt K C base s p' A) : OAt K C base t p A := by
+  refine ⟨h.1.congr e, ?_⟩
+  simp only [PV, Prod.mk.injEq] at e
+  obtain ⟨ex, ey, ez⟩ := e
+  obtain ⟨X, Y, Z, hJ, hx, hy, hz⟩ := h.2
+  exact ⟨X, Y, Z, hJ, by show toM _ _ _ = _; rw [ex]; exact hx, by show toM _ _ _ = _; rw [ey]; exact hy,
+    by show toM _ _ _ = _; rw [ez]; exact hz⟩
+
+/-- `(X Z, Y', Z³)` stands for `A`, for `Y' = Y` where `Z³ ≠ 0`, and a nonzero where it is. -/
+theorem rep_of_invJ {C : Curve} (hC : Law C) {X Y Z Y' : Fe C} {A : Point C} (h : InvJ C X Y Z A)
+    (hY : Z * Z * Z = 0 → Y' ≠ 0) (hY' : Z * Z * Z ≠ 0 → Y' = Y) : Rep C (X * Z) Y' (Z * Z * Z) A := by
+  by_cases hZ : Z = 0
+  · subst hZ
+    have hA : A = .infinity := InvJ.eq_infinity h
+    subst hA
+    exact ⟨by grind, hY (by grind), by grind⟩
+  · rw [hY' (cube_ne_zero hC hZ)]
+    rcases h with ⟨-, h0⟩ | h
+    · exact absurd h0 hZ
+    · exact h
 
 section
 variable {C : Curve} {J w : Nat}
@@ -136,10 +165,9 @@ theorem dblPG_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s : S
 where `g` (for `A` not `O`). -/
 theorem tohPG_ok (h : HConfig K C P tbl st hb) {s : State} {base T : Addr} {B : Nat}
     (iv : HCurveInputs K C tbl base T B hb st s) {A : Point C} {g : Prop}
-    (lp : PLt K C base s.mem K.P) (jp : g → JAt K C base s K.P A) (lq : PLt K C base s.mem K.Q)
-    (hA0 : g → A ≠ .infinity) :
+    (lp : PLt K C base s.mem K.P) (jp : g → JAt K C base s K.P A) (lq : PLt K C base s.mem K.Q) :
     WP isa (opsCall K.F "jtoh" (jtohIP sId pId) K.u) s fun t => Rest [.r10, .r0, .r1, .r2, .r3] s t ∧
-      Unch base (loopWrites K) s.mem t.mem ∧ PLt K C base t.mem K.P ∧ (g → HAt K C base t K.P A) := by
+      Unch base (loopWrites K) s.mem t.mem ∧ PLt K C base t.mem K.P ∧ (g → OAt K C base t K.P A) := by
   refine WP.mono (callW4_ok h.layout h.qBase iv.scr iv.far h.fieldM h.fieldK h.modulus "jtoh" tohP_okW
     (bounds8 h iv lp lq)) fun t ⟨kt, ut, _, _, _, _, vt⟩ => ?_
   obtain lt : PLt K C base t.mem K.P := pLt_of fun j h1 h2 => (vt j h2 (by
@@ -151,9 +179,10 @@ theorem tohPG_ok (h : HConfig K C P tbl st hb) {s : State} {base T : Addr} {B : 
   obtain e5 := (vt 5 (by decide) (by decide)).2
   obtain r := tohP_run (Eb K.L.M.n C.p false s.mem base)
   rw [Prod.mk.injEq, Prod.mk.injEq] at r
-  show Rep C (toM _ _ _) (toM _ _ _) (toM _ _ _) _
-  rw [← eb_P0, ← eb_P1, ← eb_P2, e3, e4, e5, r.1, r.2.1, r.2.2, eb_P0, eb_P1, eb_P2]
-  exact invJ_rep (jp hg).2 (hA0 hg)
+  refine ⟨_, _, _, (jp hg).2, ?_, ?_, ?_⟩ <;> show toM _ _ _ = _
+  · rw [← eb_P0, e3, r.1, eb_P0, eb_P2]
+  · rw [← eb_P1, e4, r.2.1, eb_P1]
+  · rw [← eb_P2, e5, r.2.2, eb_P2]
 
 end
 
@@ -421,9 +450,7 @@ theorem combS_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat
     WP isa (K.combS hb 2 (CombForm.ofA C.p C.a) bm) s fun t =>
       Rest powClob s t ∧ Unch base (writes K) s.mem t.mem ∧
       (∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal t.mem base x K.L.M.n < C.p) ∧
-      (SGood C B K.w K.J →
-        Rep C (tmv C K.L.M.n base t K.L.R.x) (tmv C K.L.M.n base t K.L.R.y) (tmv C K.L.M.n base t K.L.R.z)
-          (zmul (hHi B K.w 2 K.J 0) P)) := by
+      (SGood C B K.w K.J → OAt K C base t K.L.R (zmul (hHi B K.w 2 K.J 0) P)) := by
   apply WP.of_syms
   unfold TCombCfg.combS
   have hk3 := h.layout.n3
@@ -509,7 +536,7 @@ theorem combS_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat
       · exact r0d hj
       · obtain rfl : j = 1 := by omega_using [hj, j1]
         rw [hamb2_last (by omega_using [hJ2])]
-        exact hg.1
+        exact hg
     · obtain ⟨r1, r1d⟩ := hamb2_r1 (B := B) hw1 hS.bound j1 (jt rfl)
       rw [hHi_top, Int.mul_zero, Int.zero_add]
       exact ⟨zmul_ne_inf_of hC hP h2 hS r1, zmul_ne_of hC hP h2 hS r1d⟩
@@ -521,7 +548,7 @@ theorem combS_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat
     (fun k t h1 h2 I => roundS_ok h hC hS.am3 hd h1 h2 (safe k h1 h2) I) (fun t I => I) (by decide) I₀)
     fun v I sv => ?_)
   rw [SRounds, ite_eq_left rfl] at I
-  refine WP.seq (WP.mono_syms (tohPG_ok h I.ab.inp I.lp I.acc I.lq fun hg => zmul_ne_inf_of hC hP h2 hS hg.2)
+  refine WP.seq (WP.mono_syms (tohPG_ok h I.ab.inp I.lp I.acc I.lq)
     fun w ⟨kw, uw, lw, jw⟩ sw => ?_)
   obtain iw := h.keep I.ab.inp hd kw (by decide) uw sw
   refine WP.mono (copy4_ok h.layout h.qBase iw.scr .r .p) fun t ⟨kt, ut, ct⟩ _ =>
@@ -529,6 +556,6 @@ theorem combS_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat
       (kt.mono (by simp [powClob, VG.Proof.Mont.Arm.clob]))),
       (I.ab.unch.trans ((unch_lw uw ut).cover h.layout.loop_cover)).cover fun r hr => ⟨r, by
         simpa only [List.mem_append, or_self] using hr, Nat.le_refl _, Nat.le_refl _⟩,
-      lw.congr (p' := K.P) (ct .r), fun hg => (HAt.congr (p' := K.P) (ct .r) (jw hg)).2⟩
+      lw.congr (p' := K.P) (ct .r), fun hg => OAt.congr (p' := K.P) (ct .r) (jw hg)⟩
 
 end VG.Proof.Weierstrass.Arm.TCombS
