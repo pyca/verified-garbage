@@ -1600,20 +1600,28 @@ pub(crate) mod vg_brainpoolp384r1_mul_mod_p;
 pub(crate) mod vg_brainpoolp384r1_mul_mod_p_umaal;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp384r1_point_add.rs"]
-pub(crate) mod vg_brainpoolp384r1_point_add;
+#[path = "internal/vg_brainpoolp384r1_point_jdbla.rs"]
+pub(crate) mod vg_brainpoolp384r1_point_jdbla;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp384r1_point_add_affine.rs"]
-pub(crate) mod vg_brainpoolp384r1_point_add_affine;
+#[path = "internal/vg_brainpoolp384r1_point_jdbla_umaal.rs"]
+pub(crate) mod vg_brainpoolp384r1_point_jdbla_umaal;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp384r1_point_add_affine_umaal.rs"]
-pub(crate) mod vg_brainpoolp384r1_point_add_affine_umaal;
+#[path = "internal/vg_brainpoolp384r1_point_jmadd.rs"]
+pub(crate) mod vg_brainpoolp384r1_point_jmadd;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp384r1_point_add_umaal.rs"]
-pub(crate) mod vg_brainpoolp384r1_point_add_umaal;
+#[path = "internal/vg_brainpoolp384r1_point_jmadd_umaal.rs"]
+pub(crate) mod vg_brainpoolp384r1_point_jmadd_umaal;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp384r1_point_jtoh.rs"]
+pub(crate) mod vg_brainpoolp384r1_point_jtoh;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp384r1_point_jtoh_umaal.rs"]
+pub(crate) mod vg_brainpoolp384r1_point_jtoh_umaal;
 
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp384r1_sub_mod_p.rs"]
