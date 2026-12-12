@@ -411,4 +411,103 @@ theorem hcomb6Diff {k : Nat} (hk : k < Spec.P521.curve.n) :
   rw [bne_self_eq_false, a1, a2, a3, a4] at hi
   exact absurd hi (by decide)
 
+/-! ## Chains over half of the combs
+
+With four accumulators, each round's combs are added in two chains, combs
+`0` to `21` and `22` to `43`, and the two chains' sums are then added. The
+low chain's sums are `hcomb6Up`'s; the high chain's are `4^132` times sums
+below `n` in size (`hcomb6Hi`); and the low chain's sum less the high
+chain's has every digit `±1` (`hcomb6LoHi`). -/
+
+theorem ndvd_two_pow {n : Nat} (hodd : n % 2 = 1) {x : Int} : ∀ a, (n : Int) ∣ 2 ^ a * x → (n : Int) ∣ x
+  | 0, h => by rwa [Int.pow_zero, Int.one_mul] at h
+  | a + 1, h => ndvd_two_pow hodd a (hdvd_two hodd (by rwa [Int.pow_succ, Int.mul_comm (2 ^ a) 2, Int.mul_assoc] at h))
+
+theorem n_odd' : Spec.P521.curve.n % 2 = 1 := by decide +kernel
+
+/-- A sum of digits that are zero below `132` is no multiple of `n` if the
+digits from `132` on give none. -/
+theorem ndvd_shift {g : Nat → Int} (hg : ∀ q < 132, g q = 0)
+    (h : ¬ (Spec.P521.curve.n : Int) ∣ qsum (fun x => g (132 + x)) 132) :
+    ¬ (Spec.P521.curve.n : Int) ∣ qsum g 264 := fun d => by
+  rw [show (264 : Nat) = 132 + 132 from rfl, qsum_shift, qsum_zero hg, Int.zero_add] at d
+  exact h (ndvd_two_pow n_odd' _ d)
+
+private theorem memHi {y : Int} (hy : y = 1 ∨ y = -1) (j x : Nat) :
+    (if 132 + x < (22 + j) * 6 then y else 0) + -(if 132 + x < 22 * 6 then y else 0) ∈ hu (j * 6) x := by
+  rw [ite_eq_right (show ¬ 132 + x < 22 * 6 by omega_using []), Int.neg_zero, Int.add_zero]
+  unfold hu
+  by_cases hx : x < j * 6
+  · rw [ite_eq_left (show 132 + x < (22 + j) * 6 by omega_using [hx]), ite_eq_left hx]; exact (pm_cases hy hy).2.2.2.1
+  · rw [ite_eq_right (show ¬ 132 + x < (22 + j) * 6 by omega_using [hx]), ite_eq_right hx]; decide
+
+private theorem memHiD {y z : Int} (hy : y = 1 ∨ y = -1) (hz : z = 1 ∨ z = -1) (j x : Nat) :
+    (if 132 + x < (22 + j) * 6 then y else 0) + -(if 132 + x < 22 * 6 then y else 0) +
+      -(if (22 + j) * 6 ≤ 132 + x ∧ 132 + x < (22 + j) * 6 + 6 then z else 0) ∈ hu (j * 6 + 6) x := by
+  rw [ite_eq_right (show ¬ 132 + x < 22 * 6 by omega_using []), Int.neg_zero, Int.add_zero]
+  unfold hu
+  by_cases hx : x < j * 6
+  · rw [ite_eq_left (show 132 + x < (22 + j) * 6 by omega_using [hx]),
+      ite_eq_right (show ¬ ((22 + j) * 6 ≤ 132 + x ∧ 132 + x < (22 + j) * 6 + 6) by omega_using [hx]),
+      ite_eq_left (show x < j * 6 + 6 by omega_using [hx]), Int.neg_zero, Int.add_zero]
+    exact (pm_cases hy hy).2.2.2.1
+  · rw [ite_eq_right (show ¬ 132 + x < (22 + j) * 6 by omega_using [hx]), Int.zero_add]
+    by_cases hx' : x < j * 6 + 6
+    · rw [ite_eq_left (show (22 + j) * 6 ≤ 132 + x ∧ 132 + x < (22 + j) * 6 + 6 by omega_using [hx, hx']), ite_eq_left hx']
+      exact (pm_cases hz hz).2.2.2.2
+    · rw [ite_eq_right (show ¬ ((22 + j) * 6 ≤ 132 + x ∧ 132 + x < (22 + j) * 6 + 6) by omega_using [hx']), ite_eq_right hx']
+      decide
+
+/-- The high chain of round `i` (combs `22` on): before comb `22 + j`
+(`1 ≤ j ≤ 22`), its sum is no multiple of `n`, nor (`j < 22`) is it less
+comb `22 + j`'s digit. -/
+theorem hcomb6Hi (B i : Nat) {j : Nat} (hj1 : 1 ≤ j) (hj : j ≤ 22) :
+    ¬ (Spec.P521.curve.n : Int) ∣ (hLo B 6 i (22 + j) - hLo B 6 i 22) ∧
+      (j < 22 → ¬ (Spec.P521.curve.n : Int) ∣ (hLo B 6 i (22 + j) - hLo B 6 i 22 - hDig B 6 2 (22 + j) i)) := by
+  have e1 := hLo_qsum B 6 i (M := 264) (22 + j) (by omega_using [hj])
+  have e0 := hLo_qsum B 6 i (M := 264) 22 (by decide)
+  refine ⟨fun hd => ?_, fun hjn hd => ?_⟩
+  · rw [e1, e0, Int.sub_eq_add_neg, ← qsum_neg, ← qsum_add] at hd
+    refine ndvd_shift (fun q hq => ?_) ?_ hd
+    · rw [ite_eq_left (show q < (22 + j) * 6 by omega_using [hq]), ite_eq_left (show q < 22 * 6 by omega_using [hq])]
+      exact Int.add_right_neg _
+    · rw [← qsum_ext (M := 264) (by decide) fun q hq => by
+        rw [ite_eq_right (show ¬ 132 + q < (22 + j) * 6 by omega_using [hq, hj]),
+          ite_eq_right (show ¬ 132 + q < 22 * 6 by omega_using [hq]), Int.neg_zero, Int.add_zero]]
+      refine ndvdU (c := j - 1) (by omega_using [hj]) (fun q => ?_)
+      rw [show (j - 1) * 6 + 6 = j * 6 by omega_using [hj1]]
+      exact memHi (hEps_pm _ _) _ _
+  · rw [e1, e0, hDig_qsumN B 6 (22 + j) i (M := 264) (by omega_using [hjn]), Int.sub_eq_add_neg, Int.sub_eq_add_neg,
+      ← qsum_neg, ← qsum_add, ← qsum_neg, ← qsum_add] at hd
+    refine ndvd_shift (fun q hq => ?_) ?_ hd
+    · rw [ite_eq_left (show q < (22 + j) * 6 by omega_using [hq]), ite_eq_left (show q < 22 * 6 by omega_using [hq]),
+        ite_eq_right (show ¬ ((22 + j) * 6 ≤ q ∧ q < (22 + j) * 6 + 6) by omega_using [hq]), Int.add_right_neg,
+        Int.neg_zero, Int.add_zero]
+    · rw [← qsum_ext (M := 264) (by decide) fun q hq => by
+        rw [ite_eq_right (show ¬ 132 + q < (22 + j) * 6 by omega_using [hq, hjn]),
+          ite_eq_right (show ¬ 132 + q < 22 * 6 by omega_using [hq]),
+          ite_eq_right (show ¬ ((22 + j) * 6 ≤ 132 + q ∧ 132 + q < (22 + j) * 6 + 6) by omega_using [hq, hjn]),
+          Int.neg_zero, Int.add_zero, Int.add_zero]]
+      exact ndvdU (c := j) (by omega_using [hjn]) (fun q => memHiD (hEps_pm _ _) (hEps_pm _ _) _ _)
+
+/-- Round `i`'s low chain's sum less its high chain's is no multiple of `n`:
+the two chains' sums are not the same point, so adding them is safe. -/
+theorem hcomb6LoHi (B i : Nat) :
+    ¬ (Spec.P521.curve.n : Int) ∣ (hLo B 6 i 22 - (hLo B 6 i 44 - hLo B 6 i 22)) := fun hd => by
+  rw [hLo_qsum B 6 i (M := 264) 44 (by decide), hLo_qsum B 6 i (M := 264) 22 (by decide), Int.sub_eq_add_neg,
+    Int.sub_eq_add_neg, ← qsum_neg, ← qsum_add, ← qsum_neg, ← qsum_add] at hd
+  refine ndvdU (c := 43) (by decide) (fun q => ?_) hd
+  have hy := hEps_pm B (q * 2 + i)
+  unfold hu
+  by_cases hq : q < 264
+  · rw [ite_eq_left (show q < 43 * 6 + 6 by omega_using [hq]), ite_eq_left (show q < 44 * 6 by omega_using [hq])]
+    by_cases h2 : q < 22 * 6
+    · rw [ite_eq_left h2]
+      rcases hy with h | h <;> rw [h] <;> decide
+    · rw [ite_eq_right h2]
+      rcases hy with h | h <;> rw [h] <;> decide
+  · rw [ite_eq_right (show ¬ q < 43 * 6 + 6 by omega_using [hq]), ite_eq_right (show ¬ q < 44 * 6 by omega_using [hq]),
+      ite_eq_right (show ¬ q < 22 * 6 by omega_using [hq])]
+    decide
+
 end VG.Proof.P521
