@@ -622,7 +622,7 @@ cmp r11, r4
 beq 23f
 mov r10, lr
 mov r0, r12
-bl {vg_p192_point_jmadd}
+bl {vg_p192_point_zmadd}
 mov lr, r10
 b 24f
 23:
@@ -662,6 +662,18 @@ ldr r4, [r12, #3640]
 str r4, [r12, #3568]
 ldr r4, [r12, #3644]
 str r4, [r12, #3572]
+ldr r4, [r12, #3624]
+str r4, [r12, #3480]
+ldr r4, [r12, #3628]
+str r4, [r12, #3484]
+ldr r4, [r12, #3632]
+str r4, [r12, #3488]
+ldr r4, [r12, #3636]
+str r4, [r12, #3492]
+ldr r4, [r12, #3640]
+str r4, [r12, #3496]
+ldr r4, [r12, #3644]
+str r4, [r12, #3500]
 24:
 25:
 sub r11, r11, #1
@@ -968,7 +980,7 @@ eor r4, r4, r5
 str r4, [r12, #3620]
 mov r10, lr
 mov r0, r12
-bl {vg_p192_point_jmadd}
+bl {vg_p192_point_zmadd}
 mov lr, r10
 and r4, r11, #255
 cmp r4, #0
@@ -977,7 +989,7 @@ cmp r11, #0
 beq 27f
 mov r10, lr
 mov r0, r12
-bl {vg_p192_point_jdbl}
+bl {vg_p192_point_zdbl}
 mov lr, r10
 sub r11, r11, #4194304
 add r11, r11, #13
@@ -986,7 +998,7 @@ cmp r11, #0
 bne 21b
 mov r10, lr
 mov r0, r12
-bl {vg_p192_point_jtoh}
+bl {vg_p192_point_ztoh}
 mov lr, r10
 ldr r4, [r12, #3504]
 str r4, [r12, #400]
@@ -1428,9 +1440,9 @@ ldr r11, [r12, #1172]
 ldr lr, [r12, #1176]
 bx lr",
         vg_p192_sub_mod_p = sym crate::ec_p192::vg_p192_sub_mod_p::vg_p192_sub_mod_p,
-        vg_p192_point_jmadd = sym crate::ec_p192::vg_p192_point_jmadd::vg_p192_point_jmadd,
-        vg_p192_point_jdbl = sym crate::ec_p192::vg_p192_point_jdbl::vg_p192_point_jdbl,
-        vg_p192_point_jtoh = sym crate::ec_p192::vg_p192_point_jtoh::vg_p192_point_jtoh,
+        vg_p192_point_zmadd = sym crate::ec_p192::vg_p192_point_zmadd::vg_p192_point_zmadd,
+        vg_p192_point_zdbl = sym crate::ec_p192::vg_p192_point_zdbl::vg_p192_point_zdbl,
+        vg_p192_point_ztoh = sym crate::ec_p192::vg_p192_point_ztoh::vg_p192_point_ztoh,
         VG_P192_HCOMB = sym crate::consts::VG_P192_HCOMB,
     )
 }
