@@ -137,7 +137,7 @@ include X in
 /-- The copy and SM4's counter mode on it. -/
 theorem tagCall_ok {o : Nat} (ho : o = 0 ∨ o = 112) {H Y J : Block} {aLen cLen : Nat} {m₀ : Mem} {s : State}
     (h : TagMid V sp H Y J aLen cLen m₀ s) (hxw : Covers [xR (V .r28)] s.wr) :
-    WP isa (.seq (.block (tagArgs o)) Impl.Sm4.PPC64LE.ctr32) s (TagOut V sp o H Y J aLen cLen m₀) := by
+    WP isa (.seq (.block (tagArgs o)) Impl.Sm4Gcm.PPC64LE.ctrCall) s (TagOut V sp o H Y J aLen cLen m₀) := by
   have he := h.env
   have hoW : o + 16 ≤ 16 ∨ (96 ≤ o ∧ o + 16 ≤ 288) := by omega_using [ho]
   refine WP.seq (WP.mono (tagArgs_ok (by omega_using [ho]) (by omega_using [ho]) he) fun s₂ ⟨hm₂, a3, a4, a5, a6, a7, hg₂, hk₂⟩ => ?_)
