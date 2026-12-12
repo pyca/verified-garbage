@@ -386,7 +386,7 @@ theorem p521s_hfacts (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve
   nc := by rw [p521s_nc]; decide
   N := by decide +kernel
   nlt := by decide +kernel
-  am3 := by unfold AM3; decide +kernel
+  am3 := fun _ => by unfold AM3; decide +kernel
   ord := hO
   fix f hf := absurd hf List.not_mem_nil
   hsafe k hk _ := by

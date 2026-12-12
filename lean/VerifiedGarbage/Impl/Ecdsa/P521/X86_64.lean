@@ -31,7 +31,7 @@ def p521 : Cfg where
 /-- Hamburg's signed comb of `44` combs of `6` teeth in `2` rounds over the
 `528` bits of `k + c₀`: none of its additions fails for any `k < n`
 (`Proof/P521/HComb6Safe.lean`), so it sets no result after them. -/
-def p521h : HCombData := ⟨⟨6, Impl.P521.hcomb6, (0, 0), "VG_P521_HCOMB6", true, false⟩, 2, []⟩
+def p521h : HCombData := ⟨⟨6, Impl.P521.hcomb6, (0, 0), "VG_P521_HCOMB6", true, false⟩, 2, [], false⟩
 
 /-- `p521` with `vg_p521_mul_base` by the signed comb of `p521h` (`Cfg.hcomb`,
 its tables the `gtab`): the signature's, the public key's and the

@@ -420,7 +420,7 @@ theorem p384s_hfacts (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve
   nc := by rw [p384s_nc]; decide
   N := by decide +kernel
   nlt := by decide +kernel
-  am3 := by unfold AM3; decide +kernel
+  am3 := fun _ => by unfold AM3; decide +kernel
   ord := hO
   fix f hf := by
     simp only [p384h, List.mem_cons, List.not_mem_nil, or_false] at hf

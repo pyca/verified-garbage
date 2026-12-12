@@ -75,6 +75,10 @@ structure TCombCfg where
   during window `j`'s addition (`TCombCfg.combJP`), where that code is
   eligible (`TCombCfg.pipeOk`). -/
   pipe : Bool := false
+  /-- Whether the signed comb with XYZZ additions doubles by the formulas for
+  any `a` (`dblZA`, `a` read from `S.a`) rather than those for `a = -3`
+  (`dblZ`). -/
+  dblA : Bool := false
   /-- The function of the products of what the comb with Jacobian additions
   runs once, after its loop (`coldMod`), if any. -/
   coldFn : Option String := none
