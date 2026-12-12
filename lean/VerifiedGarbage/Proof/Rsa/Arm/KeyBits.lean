@@ -1,6 +1,6 @@
 module
 
-import VerifiedGarbage.Proof.Rsa.KeyBits32
+public import VerifiedGarbage.Proof.Rsa.KeyBits32
 public import VerifiedGarbage.Proof.Rsa.Arm.KeyOps
 import VerifiedGarbage.Proof.Rsa.Arm.ShiftRight
 import VerifiedGarbage.Proof.Rsa.KeyWorkspace
