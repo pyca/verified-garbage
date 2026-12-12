@@ -15,12 +15,15 @@ public import VerifiedGarbage.Proof.Ed448.Arm.Verify.Hash
 public import VerifiedGarbage.Proof.Ed448.Arm.ScalarVerified
 import VerifiedGarbage.Proof.Ed25519.Arm.Whole.WrapCT
 import VerifiedGarbage.Proof.Ed25519.Arm.Whole.BlocksCT
+import VerifiedGarbage.Proof.Ed25519.Arm.Whole.EntryCT
 import VerifiedGarbage.Proof.Framework.Sig
 public import VerifiedGarbage.Proof.Ed448.Arm.VerifyLocal
 public import VerifiedGarbage.Impl.Ed448.Arm.Verify
 import VerifiedGarbage.Proof.Ed448.Arm.VerifyLit
 import VerifiedGarbage.Proof.Ed448.Arm.PublicKey.Hash
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
+public import VerifiedGarbage.Proof.Framework.Arm.ViaSlot
+public import VerifiedGarbage.TCB.Registration
 
 /-! ### `Ed448.Arm.Verify.Body`, which only this module used -/
 
@@ -44,6 +47,8 @@ open VG.Proof.Ed448.Arm.Shake (Slot valid)
 open VG VG.Arm VG.Impl.Ed448.Arm.Verify VG.Impl.Ed25519.Arm.Whole
 open VG.Proof.Ed25519.Arm (Whole.Within Whole.FR Whole.call_ok)
 open VG.Proof.Ed448.Arm (verifyEquationLocal scalarReduceLocal scalarReduce_ok)
+open VG.Proof.Arm (Contract.slot Contract.slot_pre Contract.slot_post Contract.slot_pub slotReg slotAddr Exec.viaSlotAt_ok
+  ConstantTime.viaSlotAt noFrames_viaSlotAt)
 
 variable {fv : Bool}
 
@@ -162,36 +167,124 @@ theorem equation_writes (L : Lay) : ∀ r ∈ [L.SCR],
 /-- `1` if `b`, else `0`. -/
 def signWord (b : Bool) : BitVec 32 := if b then 1 else 0
 
+/-! ## The multiplication's address, for `vg_ed448_verify_equation` -/
+
+/-- The slot of the frame that holds the field's multiplication's address. -/
+def slotR (L : Lay) : Region := ⟨State.addr L.E + BitVec.ofNat 64 MULSLOT, 4⟩
+
+theorem slotWithin (L : Lay) : Whole.Within (slotR L) L.FR := ⟨MULSLOT, rfl, by change 220 + 4 ≤ 248; decide⟩
+
+theorem slot_disjoint_k (L : Lay) : (slotR L).Disjoint (kReg L) :=
+  Offset.disjoint _ (by right; decide) (by decide) (by decide)
+
+theorem slot_disjoint_scr (hL : L.Ok) : (slotR L).Disjoint L.SCR :=
+  hL.kc.sub_left (Offset.sub_base _ (by decide : MULSLOT + 4 ≤ 280))
+
+theorem slot_out_args (L : Lay) : (slotR L).Disjoint ⟨State.addr L.E, 24⟩ :=
+  Offset.disjoint_base _ (by decide) (by decide)
+
+/-- The multiplication's address, stored in the frame. -/
+theorem mulSlot_ok (hc : Ctx L g m₀ t) (hL : L.Ok) :
+    WP isa (.block (mulSlot fv)) t fun u => Ctx L g m₀ u ∧ Frame [slotR L] t.mem u.mem ∧
+      u.mem.readW (State.addr L.E + BitVec.ofNat 64 MULSLOT) 32 = u.syms (Impl.X448.Arm.mulName fv) := by
+  have hw : InRegions t.wr (State.addr L.E + BitVec.ofNat 64 MULSLOT) 4 :=
+    hc.writable_frame (Offset.contains_base _ (by decide) (by decide))
+  have ha : State.addr (L.E + BitVec.ofNat 32 MULSLOT) = State.addr L.E + BitVec.ofNat 64 MULSLOT :=
+    hL.kit.frame_addr (by decide)
+  apply WP.of_runBlock
+  simp only [mulSlot, runBlock_cons, runStep_some, runBlock_nil, exec, show MULSLOT < 256 by decide,
+    show (0 : Nat) < 4096 by decide, ite_true, State.store32, RegUpd.gpr_setReg, RegUpd.wr_setReg,
+    RegUpd.sp_setReg, reduceCtorEq, ite_false, BitVec.add_zero, hc.sp, ha, hw, RegUpd.mem_setReg,
+    Option.some.injEq, exists_eq_left']
+  refine ⟨hc.of_frame rfl rfl hc.sp.symm (fun r hr _ => ?_) (ws := [slotR L])
+      ((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _))
+      (fun R hR => by rw [List.mem_singleton.mp hR]; exact .inl (slotWithin L).sub),
+    (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _),
+    by rw [Mem.readW_writeW_self32]; rfl⟩
+  have h0 : r ≠ .r0 := fun h => by subst h; exact (by decide : Reg.r0 ∉ preserved) hr
+  have h12 : r ≠ .r12 := fun h => by subst h; exact (by decide : Reg.r12 ∉ preserved) hr
+  simp only [RegUpd.gpr_setReg_of_ne _ _ h12, RegUpd.gpr_setReg_of_ne _ _ h0]
+
+/-- The lifted contract of `vg_ed448_verify_equation`, which calls the
+multiplication by the slot. -/
+abbrev eqSlot (fv : Bool) : Contract isa :=
+  Contract.slot (Impl.X448.Arm.mulName fv) MULSLOT verifyEquationLocal
+
+theorem equation_icallFree : VG.Proof.Arm.Code.icallFree (Impl.Ed448.Arm.verifyEquation fv) = true := by
+  cases fv <;> lit_decide
+
+theorem equationS_noFrames : (equation fv).noFrames = true := by
+  rw [equation, noFrames_viaSlotAt]; exact equation_noFrames
+
+theorem equationS_ok (hv : EqOk fv) : ∀ s, (eqSlot fv).pre s →
+    ∃ tr s', Exec isa (equation fv) s tr s' ∧ abiPreserved s s' ∧ (eqSlot fv).post s s' :=
+  Exec.viaSlotAt_ok (by decide) equation_noFrames hv
+
+theorem equationS_ct (hv : EqOk fv) (hct : EqCT fv) :
+    ConstantTime isa (eqSlot fv).pre (eqSlot fv).pub (equation fv) :=
+  ConstantTime.viaSlotAt (by decide) equation_icallFree equation_noFrames hv hct fun _ _ h => h.2.2.2.2.1
+
+/-- The precondition of the call, its slot holding the multiplication's address. -/
+theorem equationS_pre (hL : L.Ok) (hc : Ctx L g m₀ t) (ha : EqArgs L t)
+    (hm : t.mem.readW (State.addr L.E + BitVec.ofNat 64 MULSLOT) 32 = t.syms (Impl.X448.Arm.mulName fv)) :
+    (eqSlot fv).pre (t.callEntry.withRegions ([L.PK, L.SIG, kReg L] ++ [slotR L]) [L.SCR]) := by
+  have hs : slotReg MULSLOT t.callEntry = slotR L := by
+    simp only [slotReg, slotAddr, slotR, State.callEntry_sp, hc.sp, hL.kit.frame_addr (by decide : MULSLOT < 272)]
+  rw [← hs]
+  refine Contract.slot_pre (equation_pre hL ha) ?_ ?_
+  · rw [show slotAddr MULSLOT t.callEntry = (slotR L).base from congrArg Region.base hs, State.callEntry_mem]
+    exact hm
+  · intro w hw; rw [List.mem_singleton.mp hw, hs]; exact slot_disjoint_scr hL
+
+theorem equationS_covers (L : Lay) :
+    Covers (([L.PK, L.SIG, kReg L] ++ [slotR L]) ++ [L.SCR]) (L.inputs ++ Whole.FR L.E :: L.outputs) := by
+  refine Shake.covers_of fun r hr => ?_
+  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl
+  · exact .inr ⟨L.PK, by simp [Lay.inputs], 0, (BitVec.add_zero _).symm, by simp⟩
+  · exact .inr ⟨L.SIG, by simp [Lay.inputs], 0, (BitVec.add_zero _).symm, by simp⟩
+  · exact .inl (kWithin L)
+  · exact .inl (slotWithin L)
+  · exact .inr ⟨L.SCR, by simp [Lay.outputs], 0, (BitVec.add_zero _).symm, by simp⟩
+
 theorem equation_step (hv : EqOk fv) (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀) :
-    WP isa (callWith equationArgs ("vg_ed448_verify_equation" ++ Impl.X448.Arm.suffix fv)
-        (Impl.Ed448.Arm.verifyEquation fv)) t fun u =>
+    WP isa (equationCall fv) t fun u =>
       Ctx L g m₀ u ∧ u.gpr .r0 = signWord (Spec.Ed448.verifyEquation
         (Spec.Ed448.bytesAt m₀ (State.addr L.pk) 57) (Spec.Ed448.bytesAt m₀ (State.addr L.sig) 114)
         (Spec.Ed448.bytesAt t.mem (State.addr L.E + BitVec.ofNat 64 K) 57)) := by
-  refine WP.seq (WP.mono (setup_ok hc hL ha
+  refine WP.seq (WP.mono_syms (WP.mono (mulSlot_ok (fv := fv) hc hL) fun t' h => h) fun t' ⟨hc', hf', hm'⟩ hy' => ?_)
+  have hkt : Spec.Ed448.bytesAt t'.mem (State.addr L.E + BitVec.ofNat 64 K) 57 =
+      Spec.Ed448.bytesAt t.mem (State.addr L.E + BitVec.ofNat 64 K) 57 :=
+    Shake.frame_bytes hf' (D := kReg L) (fun r hr => by rw [List.mem_singleton.mp hr]; exact (slot_disjoint_k L).symm)
+      (by change 57 ≤ 2 ^ 64; decide)
+  refine WP.seq (WP.mono_syms (WP.mono (setup_ok hc' hL ha
     (args := [(.r0, .caller 0 0), (.r1, .caller 5 0), (.r2, .frame K), (.r3, scr 0)]) (stk := [])
     (by decide) (by simp [valid, scr, SC, Slot, K]) (by simp [preserved]) (by decide) (by simp))
-    fun u ⟨hu, hm, hs, _⟩ => ?_)
+    fun u h => h) fun u ⟨hu, hm, hs, _⟩ hyu => ?_)
   have h0 := hs (.r0, .caller 0 0) (by simp)
   have h1 := hs (.r1, .caller 5 0) (by simp)
   have h2 := hs (.r2, .frame K) (by simp)
   have h3 := hs (.r3, scr 0) (by simp)
   simp only [argValue, scr, Lay.value, BitVec.add_zero] at h0 h1 h2 h3
   have hk : Spec.Ed448.bytesAt u.mem (State.addr L.E + BitVec.ofNat 64 K) 57 =
-      Spec.Ed448.bytesAt t.mem (State.addr L.E + BitVec.ofNat 64 K) 57 :=
+      Spec.Ed448.bytesAt t'.mem (State.addr L.E + BitVec.ofNat 64 K) 57 :=
     Shake.bytes_setup hm (D := kReg L) (Offset.base_disjoint _ (by decide) (by decide)) (by change 57 ≤ 2 ^ 64; decide)
+  have hsl : u.mem.readW (State.addr L.E + BitVec.ofNat 64 MULSLOT) 32 = u.syms (Impl.X448.Arm.mulName fv) := by
+    rw [hm.readW (r := slotR L) (Region.contains_self _ _)
+      (fun r hr => by rw [List.mem_singleton.mp hr]; exact slot_out_args L) (by decide), hyu, hm']
   have hpk : Spec.Ed448.bytesAt u.mem (State.addr L.pk) 57 = Spec.Ed448.bytesAt m₀ (State.addr L.pk) 57 :=
     hu.input_bytes hL (r := L.PK) (by simp [Lay.inputs]) (by change 57 ≤ 2 ^ 64; decide)
   have hsg : Spec.Ed448.bytesAt u.mem (State.addr L.sig) 114 = Spec.Ed448.bytesAt m₀ (State.addr L.sig) 114 :=
     hu.input_bytes hL (r := L.SIG) (by simp [Lay.inputs]) (by change 114 ≤ 2 ^ 64; decide)
-  refine Whole.call_ok hu hv equation_noFrames (equation_pre hL ⟨h0, h1, h2, h3⟩) (equation_covers L)
-    (equation_writes L) fun v hv' _ hp => ⟨hv', ?_⟩
+  refine Whole.call_ok hu (equationS_ok hv) equationS_noFrames (equationS_pre hL hu ⟨h0, h1, h2, h3⟩ hsl)
+    (equationS_covers L) (equation_writes L) fun v hv' _ hp => ⟨hv', ?_⟩
+  have hp := Contract.slot_post hp
   change v.gpr .r0 = if Spec.Ed448.verifyEquation
     (Spec.Ed448.bytesAt u.mem (State.addr (u.callEntry.gpr .r0)) 57)
     (Spec.Ed448.bytesAt u.mem (State.addr (u.callEntry.gpr .r1)) 114)
     (Spec.Ed448.bytesAt u.mem (State.addr (u.callEntry.gpr .r2)) 57) then 1 else 0 at hp
   rw [State.callEntry_gpr _ (by decide : Reg.r0 ∉ linkRegs), State.callEntry_gpr _ (by decide : Reg.r1 ∉ linkRegs),
-    State.callEntry_gpr _ (by decide : Reg.r2 ∉ linkRegs), h0, h1, h2, hL.kit.frame_addr (by decide), hk] at hp
+    State.callEntry_gpr _ (by decide : Reg.r2 ∉ linkRegs), h0, h1, h2, hL.kit.frame_addr (by decide), hk, hkt] at hp
   rw [hp, hpk, hsg]
   rfl
 
@@ -226,9 +319,9 @@ theorem body_noFrames : (body fv).noFrames = true := by
   simp only [Impl.Ed448.Arm.Verify.body, Impl.Ed448.Arm.Verify.hash, Impl.Ed448.Arm.Shake.zeroState,
     Impl.Ed448.Arm.Shake.absorb, Impl.Ed448.Arm.Shake.pad, Impl.Ed448.Arm.Shake.squeeze, callWith,
     Code.noFrames, Bool.and_self]
-  rw [PublicKey.absorb_noFrames, PublicKey.pad_noFrames, PublicKey.squeeze_noFrames, reduce_noFrames,
-    equation_noFrames]
-  rfl
+  rw [PublicKey.absorb_noFrames, PublicKey.pad_noFrames, PublicKey.squeeze_noFrames, reduce_noFrames]
+  simp only [equationCall, callWith, Code.noFrames, Bool.true_and]
+  exact equationS_noFrames
 
 end VG.Proof.Ed448.Arm.Verify
 
@@ -294,6 +387,14 @@ def verifyLocal : Contract isa where
       Spec.Ed448.bytesAt t.mem (State.addr (t.gpr .r3)) (stackArg t 0).toNat ∧
     Spec.Ed448.bytesAt s.mem (State.addr (stackArg s 1)) 114 =
       Spec.Ed448.bytesAt t.mem (State.addr (stackArg t 1)) 114
+
+/-- `verifyLocal`'s public relation, and the same field multiplication's
+address, which `vg_ed448_verify_equation` calls by it. -/
+def verifyPub (fv : Bool) (s t : State) : Prop :=
+  verifyLocal.pub s t ∧ s.syms (Impl.X448.Arm.mulName fv) = t.syms (Impl.X448.Arm.mulName fv)
+
+/-- `verifyLocal`, for runs with the same multiplication's address. -/
+def verifyLocalF (fv : Bool) : Contract isa := { verifyLocal with pub := verifyPub fv }
 
 def lay (s : State) : Lay :=
   ⟨s.gpr .r0, s.gpr .r1, s.gpr .r2, s.gpr .r3, stackArg s 0, stackArg s 1, stackArg s 2, Whole.base s⟩
@@ -518,7 +619,8 @@ namespace VG.Proof.Ed448.Arm.Verify
 
 open VG VG.Arm VG.Impl.Ed448.Arm.Verify VG.Impl.Ed25519.Arm.Whole
 open VG.Impl.Ed448.Arm.Shake (firstArgs nextArgs absorb)
-open VG.Proof.Ed25519.Arm (Whole.FR Whole.Within Whole.call_ok Whole.rel_wp Whole.callEx Whole.CallReady)
+open VG.Proof.Ed25519.Arm (Whole.FR Whole.Within Whole.call_ok Whole.rel_wp Whole.callEx Whole.CallReady
+  Whole.keepSym Whole.quiet_block_ct Whole.frame_store_ct)
 open VG.Proof.Ed448.Arm.Shake (Slot valid Kit argVal Two Slots valid_const valid_frame frame_within)
 open VG.Proof.Ed448.Arm (verifyEquationLocal scalarReduceLocal scalarReduce_ok scalarReduce_ct)
 
@@ -655,33 +757,65 @@ theorem equation_setup (hL : L.Ok) {g : Reg → BitVec 32} {m : Mem} (ha : Argum
   exact ⟨hu, ⟨h0, h1, h2, h3⟩,
     hu.input_bytes hL (r := L.SIG) (by simp [Lay.inputs]) (by change 114 ≤ 2 ^ 64; decide), hk.trans h.2⟩
 
+/-- The multiplication's address in its slot of the frame, and the address `T`. -/
+def SlotHeld (L : Lay) (fv : Bool) (T : BitVec 32) (t : State) : Prop :=
+  t.mem.readW (State.addr L.E + BitVec.ofNat 64 MULSLOT) 32 = t.syms (Impl.X448.Arm.mulName fv) ∧
+    t.syms (Impl.X448.Arm.mulName fv) = T
+
+theorem mulSlot_reduced (hL : L.Ok) {g : Reg → BitVec 32} {m : Mem} {T : BitVec 32} {t : State}
+    (h : Reduced L g m t) (hy : t.syms (Impl.X448.Arm.mulName fv) = T) :
+    WP isa (.block (mulSlot fv)) t fun u => Reduced L g m u ∧ SlotHeld L fv T u :=
+  WP.mono_syms (mulSlot_ok h.1 hL) fun u ⟨hu, hf, hm⟩ hyu => ⟨⟨hu,
+    (Shake.frame_bytes hf (D := kReg L) (fun r hr => by rw [List.mem_singleton.mp hr]; exact (slot_disjoint_k L).symm)
+      (by change 57 ≤ 2 ^ 64; decide)).trans h.2⟩, hm, by rw [hyu]; exact hy⟩
+
+theorem equationS_setup (hL : L.Ok) {g : Reg → BitVec 32} {m : Mem} (ha : Arguments L m) {T : BitVec 32}
+    {t : State} (h : Reduced L g m t ∧ SlotHeld L fv T t) :
+    WP isa (.block equationArgs) t fun u => EqReady L g m u ∧ SlotHeld L fv T u := by
+  refine WP.mono_syms (WP.and (equation_setup hL ha h.1) (setup_ok h.1.1 hL ha
+    (args := [(.r0, .caller 0 0), (.r1, .caller 5 0), (.r2, .frame K), (.r3, scr 0)]) (stk := [])
+    (by decide) (by simp [valid, scr, SC, Slot, K]) (by simp [preserved]) (by decide) (by simp)))
+    fun u ⟨hu, _, hm, _⟩ hy => ⟨hu, ?_, by rw [hy]; exact h.2.2⟩
+  rw [hm.readW (r := slotR L) (Region.contains_self _ _)
+    (fun r hr => by rw [List.mem_singleton.mp hr]; exact slot_out_args L) (by decide), hy]
+  exact h.2.1
+
 /-- The call of `vg_ed448_verify_equation`: the two runs give it the same signature and the same
-challenge, the hash of the same inputs. -/
+challenge, the hash of the same inputs, and the same multiplication, by its address `T`. -/
 theorem equation_ct (hv : EqOk fv) (hct : EqCT fv) (hL : L.Ok) (ha : Arguments L m₁) (hb : Arguments L m₂)
-    (hin : SameIn L m₁ m₂) :
-    RelCT isa (fun a b => Reduced L g₁ m₁ a ∧ Reduced L g₂ m₂ b)
-      (callWith equationArgs ("vg_ed448_verify_equation" ++ Impl.X448.Arm.suffix fv)
-        (Impl.Ed448.Arm.verifyEquation fv)) (fun _ _ => True) := by
+    (hin : SameIn L m₁ m₂) (T : BitVec 32) :
+    RelCT isa (fun a b => (Reduced L g₁ m₁ a ∧ Reduced L g₂ m₂ b) ∧
+        a.syms (Impl.X448.Arm.mulName fv) = T ∧ b.syms (Impl.X448.Arm.mulName fv) = T)
+      (equationCall fv) (fun _ _ => True) := by
   let args : List (Reg × Value) := [(.r0, .caller 0 0), (.r1, .caller 5 0), (.r2, .frame K), (.r3, scr 0)]
-  have hs : RelCT isa (fun a b => Reduced L g₁ m₁ a ∧ Reduced L g₂ m₂ b) (.block equationArgs)
-      (fun a b => EqReady L g₁ m₁ a ∧ EqReady L g₂ m₂ b) :=
+  have hm : RelCT isa (fun a b => (Reduced L g₁ m₁ a ∧ a.syms (Impl.X448.Arm.mulName fv) = T) ∧
+        (Reduced L g₂ m₂ b ∧ b.syms (Impl.X448.Arm.mulName fv) = T)) (.block (mulSlot fv))
+      (fun a b => (Reduced L g₁ m₁ a ∧ SlotHeld L fv T a) ∧ (Reduced L g₂ m₂ b ∧ SlotHeld L fv T b)) :=
+    Whole.rel_wp (((VG.Proof.Ed25519.Arm.Whole.block_append_ct (xs := [.adrSym .r0 (Impl.X448.Arm.mulName fv)])
+        (Whole.quiet_block_ct _ (fun i hi s => by rw [List.mem_singleton.mp hi]; rfl))
+        (Whole.frame_store_ct MULSLOT 0 .r0))).mono
+          (fun _ _ h => h.1.1.1.sp.trans h.2.1.1.sp.symm) (fun _ _ _ => trivial))
+      (fun _ h => mulSlot_reduced hL h.1 h.2) (fun _ h => mulSlot_reduced hL h.1 h.2)
+  have hs : RelCT isa (fun a b => (Reduced L g₁ m₁ a ∧ SlotHeld L fv T a) ∧ (Reduced L g₂ m₂ b ∧ SlotHeld L fv T b))
+      (.block equationArgs)
+      (fun a b => (EqReady L g₁ m₁ a ∧ SlotHeld L fv T a) ∧ (EqReady L g₂ m₂ b ∧ SlotHeld L fv T b)) :=
     Whole.rel_wp ((hL.kit.setup_ct ha hb args [] (by decide) (by simp [args, valid, scr, SC, Slot, K])
       (by simp [args, preserved]) (by decide) (by simp)).mono
-        (fun _ _ h => ⟨⟨h.1.1, trivial⟩, ⟨h.2.1, trivial⟩⟩) (fun _ _ _ => trivial))
-      (fun _ h => equation_setup hL ha h) (fun _ h => equation_setup hL hb h)
-  refine hs.seq (Whole.callEx hv hct fun a b h => ?_)
-  obtain ⟨⟨ca, aa, sa, ka⟩, ⟨cb, ab, sb, kb⟩⟩ := h
-  let ra : Whole.CallReady verifyEquationLocal L.E L.inputs L.outputs a :=
-    ⟨[L.PK, L.SIG, kReg L], [L.SCR], equation_pre hL aa, equation_covers L, equation_writes L⟩
-  let rb : Whole.CallReady verifyEquationLocal L.E L.inputs L.outputs b :=
-    ⟨[L.PK, L.SIG, kReg L], [L.SCR], equation_pre hL ab, equation_covers L, equation_writes L⟩
-  obtain ⟨cva, wa⟩ := ra.covers_state ca
-  obtain ⟨cvb, wb⟩ := rb.covers_state cb
+        (fun _ _ h => ⟨⟨h.1.1.1, trivial⟩, ⟨h.2.1.1, trivial⟩⟩) (fun _ _ _ => trivial))
+      (fun _ h => equationS_setup hL ha h) (fun _ h => equationS_setup hL hb h)
+  refine (hm.mono (fun _ _ h => ⟨⟨h.1.1, h.2.1⟩, ⟨h.1.2, h.2.2⟩⟩) (fun _ _ h => h)).seq (hs.seq (Whole.callEx (equationS_ok hv) (equationS_ct hv hct) fun a b h => ?_))
+  obtain ⟨⟨⟨ca, aa, sa, ka⟩, sla, ya⟩, ⟨⟨cb, ab, sb, kb⟩, slb, yb⟩⟩ := h
+  have pa := equationS_pre hL ca aa sla
+  have pb := equationS_pre hL cb ab slb
+  obtain ⟨cva, wa⟩ := (Whole.CallReady.mk (k := eqSlot fv) _ _ pa (equationS_covers L) (equation_writes L)).covers_state ca
+  obtain ⟨cvb, wb⟩ := (Whole.CallReady.mk (k := eqSlot fv) _ _ pb (equationS_covers L) (equation_writes L)).covers_state cb
   have ea : ∀ r, r ∉ linkRegs → (a.callEntry.withRegions [L.PK, L.SIG, kReg L] [L.SCR]).gpr r = a.gpr r :=
     fun r hr => by rw [State.withRegions_gpr, State.callEntry_gpr _ hr]
   have eb : ∀ r, r ∉ linkRegs → (b.callEntry.withRegions [L.PK, L.SIG, kReg L] [L.SCR]).gpr r = b.gpr r :=
     fun r hr => by rw [State.withRegions_gpr, State.callEntry_gpr _ hr]
-  refine ⟨_, _, _, _, ra.pre, rb.pre, ?_, cva, wa, cvb, wb⟩
+  refine ⟨_, _, _, _, pa, pb, VG.Proof.Arm.Contract.slot_pub ?_ (by
+    show a.callEntry.syms _ = b.callEntry.syms _
+    rw [VG.Proof.Arm.call_syms (call_callEntry a), VG.Proof.Arm.call_syms (call_callEntry b), ya, yb]), cva, wa, cvb, wb⟩
   simp only [verifyEquationLocal]
   rw [ea .r0 (by decide), ea .r1 (by decide), ea .r2 (by decide), ea .r3 (by decide),
     eb .r0 (by decide), eb .r1 (by decide), eb .r2 (by decide), eb .r3 (by decide),
@@ -693,8 +827,9 @@ theorem equation_ct (hv : EqOk fv) (hct : EqCT fv) (hL : L.Ok) (ha : Arguments L
 /-! ## The body -/
 
 theorem body_ct (hv : EqOk fv) (hct : EqCT fv) (hL : L.Ok) (ha : Arguments L m₁) (hb : Arguments L m₂)
-    (hin : SameIn L m₁ m₂) :
-    RelCT isa (T2 L g₁ g₂ m₁ m₂ fun _ => True) (body fv) (fun _ _ => True) := by
+    (hin : SameIn L m₁ m₂) (T : BitVec 32) :
+    RelCT isa (fun a b => T2 L g₁ g₂ m₁ m₂ (fun _ => True) a b ∧
+      a.syms (Impl.X448.Arm.mulName fv) = T ∧ b.syms (Impl.X448.Arm.mulName fv) = T) (body fv) (fun _ _ => True) := by
   have h := hL.kit.hdr_ct (g₁ := g₁) (g₂ := g₂) ha hb (j := 2) (off := HDR) (by decide) hL.cl (by decide)
   have hh : RelCT isa (T2 L g₁ g₂ m₁ m₂ fun s =>
         Spec.Ed448.bytesAt s.mem (State.addr L.E + BitVec.ofNat 64 HDR) 10 = hdrBytes L)
@@ -708,7 +843,9 @@ theorem body_ct (hv : EqOk fv) (hct : EqCT fv) (hL : L.Ok) (ha : Arguments L m�
       (fun _ _ _ => trivial))
       (fun _ h => WP.mono (reduce_step h.1 hL ha) fun _ ⟨hu, hk⟩ => ⟨hu, hk.trans (congrArg _ h.2)⟩)
       (fun _ h => WP.mono (reduce_step h.1 hL hb) fun _ ⟨hu, hk⟩ => ⟨hu, hk.trans (congrArg _ h.2)⟩)
-  exact h.seq (hh.seq (hr.seq (equation_ct hv hct hL ha hb hin)))
+  let n := Impl.X448.Arm.mulName fv
+  exact (Whole.keepSym n T h).seq ((Whole.keepSym n T hh).seq ((Whole.keepSym n T hr).seq
+    (equation_ct hv hct hL ha hb hin T)))
 
 end VG.Proof.Ed448.Arm.Verify
 
@@ -782,50 +919,51 @@ theorem saved_inputs_eq {s t p q : State} (hs : verifyLocal.pre s) (ht : verifyL
 
 /-- The frame around the body is constant time, for a context of fewer than 256 bytes. -/
 theorem inner_ct (hv : EqOk fv) (hct : EqCT fv) :
-    ConstantTime isa (fun s => verifyLocal.pre s ∧ (s.gpr .r2).toNat < 256) verifyLocal.pub (wrap 6 (body fv)) := by
-  refine Whole.wrap_ct (by decide : 6 ≤ 6) (fun _ _ hp => hp.1) (fun _ hs => entry_below hs.1)
+    ConstantTime isa (fun s => verifyLocal.pre s ∧ (s.gpr .r2).toNat < 256) (verifyPub fv) (wrap 6 (body fv)) := by
+  refine Whole.wrap_ct (by decide : 6 ≤ 6) (fun _ _ hp => hp.1.1) (fun _ hs => entry_below hs.1)
     (fun _ hs => by have := entry_top hs.1; omega_using [this]) (fun _ hs => entry_read hs.1) ?_ ?_
   · intro s hs p hp
     exact WP.mono (body_ok hv (entry_ctx hs.1 hp) (lay_ok hs.1 hs.2) (entry_args hs.1 hp)) fun _ _ => trivial
-  · intro s t hs ht hp
+  · intro s t hs ht ⟨hp, hy⟩
     rintro a b ta tb a' b' ⟨p, q, hpa, hqb, rfl, rfl⟩ ea eb
     have he := lay_eq hp
     have hq : Ctx (lay s) t.gpr q.mem (q.withRegions (Whole.bodyRd t) (Whole.bodyWr t)) :=
       he ▸ entry_ctx ht.1 hqb
     have hqa : Arguments (lay s) q.mem := he ▸ entry_args ht.1 hqb
     exact ⟨(body_ct hv hct (lay_ok hs.1 hs.2) (entry_args hs.1 hpa) hqa
-      (saved_inputs_eq hs.1 ht.1 hp hpa hqb) _ _ _ _ _ _
-      ⟨⟨entry_ctx hs.1 hpa, trivial⟩, ⟨hq, trivial⟩⟩ ea eb).1, trivial⟩
+      (saved_inputs_eq hs.1 ht.1 hp hpa hqb) (s.syms (Impl.X448.Arm.mulName fv)) _ _ _ _ _ _
+      ⟨⟨⟨entry_ctx hs.1 hpa, trivial⟩, ⟨hq, trivial⟩⟩, by show p.syms _ = _; rw [hpa.step.syms]; rfl,
+        by show q.syms _ = _; rw [hqb.step.syms, hy]; rfl⟩ ea eb).1, trivial⟩
 
-theorem checked_pub {s t : State} (h : verifyLocal.pub s t) : verifyLocal.pub (checked s) (checked t) := h
+theorem checked_pub {s t : State} (h : verifyPub fv s t) : verifyPub fv (checked s) (checked t) := h
 
 theorem checked_lt {s : State} (h : isa.eval .eq (checked s) = some true) : (s.gpr .r2).toNat < 256 := by
   rw [VG.Proof.X25519.Arm.eval_eq, checked_z, shr8_eq_zero] at h
   exact of_decide_eq_true (Option.some.inj h)
 
-theorem verify_ct (hv : EqOk fv) (hct : EqCT fv) : ConstantTime isa verifyLocal.pre verifyLocal.pub (code fv) := by
+theorem verify_ct (hv : EqOk fv) (hct : EqCT fv) : ConstantTime isa verifyLocal.pre (verifyPub fv) (code fv) := by
   apply RelCT.constantTime (Q := fun _ _ => True)
   unfold Impl.Ed448.Arm.Verify.code
   have hblk := ((Whole.quiet_block_ct check (by
       intro i hi s
       simp only [check, List.mem_cons, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl <;> rfl)).mono
-    (P' := fun s₁ s₂ => verifyLocal.pre s₁ ∧ verifyLocal.pre s₂ ∧ verifyLocal.pub s₁ s₂)
-    (fun _ _ h => h.2.2.1) (fun _ _ _ => trivial)).wpDep (F := fun σ s' => s' = checked σ)
+    (P' := fun s₁ s₂ => verifyLocal.pre s₁ ∧ verifyLocal.pre s₂ ∧ verifyPub fv s₁ s₂)
+    (fun _ _ h => h.2.2.1.1) (fun _ _ _ => trivial)).wpDep (F := fun σ s' => s' = checked σ)
       (fun s₁ s₂ _ => ⟨check_exec s₁, check_exec s₂⟩)
   refine RelCT.seq hblk (RelCT.ite ?_ ?_ ?_)
   · rintro _ _ ⟨_, σ₁, σ₂, hp, rfl, rfl⟩
-    rw [VG.Proof.X25519.Arm.eval_eq, VG.Proof.X25519.Arm.eval_eq, checked_z, checked_z, hp.2.2.2.2.2.1]
+    rw [VG.Proof.X25519.Arm.eval_eq, VG.Proof.X25519.Arm.eval_eq, checked_z, checked_z, hp.2.2.1.2.2.2.1]
   · rintro _ _ t₁ t₂ s₁' s₂' ⟨⟨_, σ₁, σ₂, hp, rfl, rfl⟩, hev⟩ e₁ e₂
     have l₁ := checked_lt hev
-    have l₂ : (σ₂.gpr .r2).toNat < 256 := hp.2.2.2.2.2.1 ▸ l₁
+    have l₂ : (σ₂.gpr .r2).toNat < 256 := hp.2.2.1.2.2.2.1 ▸ l₁
     exact ⟨inner_ct hv hct _ _ _ _ _ _ ⟨checked_pre hp.1, l₁⟩ ⟨checked_pre hp.2.1, l₂⟩
       (checked_pub hp.2.2) e₁ e₂, trivial⟩
   · refine ((Whole.quiet_block_ct [.movw .r0 0] (by
       intro i hi s
       rw [List.mem_singleton.mp hi]; rfl)).mono ?_ (fun _ _ _ => trivial))
     rintro _ _ ⟨⟨_, σ₁, σ₂, hp, rfl, rfl⟩, _⟩
-    exact hp.2.2.1
+    exact hp.2.2.1.1
 
 /-! ## The contract -/
 
@@ -889,12 +1027,31 @@ theorem verify_implies : verifyLocal.Implies (Spec.Ed448.verifyContract Arm.abi 
         Spec.Ed448.scratchWords, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, verifySatState]
       decide +kernel
 
+theorem verify_implies_fns :
+    (verifyLocalF fv).Implies (Spec.Ed448.verifyContract (Arm.abi.withFns [Impl.X448.Arm.mulName fv]) 280) where
+  pre := verify_implies.pre
+  post := verify_implies.post
+  pub s t hs ht h := by
+    sig_pub [Spec.Ed448.verifyContract, Spec.Ed448.verifySig, Abi.withFns,
+      Spec.Ed448.scratchWords, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] at h
+    obtain ⟨sp, sy, bytes, h0, h1, h2, h3, a0, a1, a2⟩ := h
+    have hb := byteMap_inj bytes
+    obtain ⟨first, sig⟩ := List.append_inj' hb (by
+      simp only [Spec.Ed448.bytesAt, List.length_map, List.length_range])
+    obtain ⟨first, msg⟩ := List.append_inj' first (by
+      simp only [Spec.Ed448.bytesAt, List.length_map, List.length_range, a0])
+    obtain ⟨pk, ctx⟩ := List.append_inj' first (by
+      simp only [Spec.Ed448.bytesAt, List.length_map, List.length_range, h2])
+    exact ⟨⟨sp, h0, h1, h2, h3, a0, a1, a2, pk, ctx, msg, sig⟩, sy⟩
+  sat := verify_implies.sat
+
 /-- `vg_ed448_verify` on ARMv7, for any code of `vg_ed448_verify_equation`
-meeting its contract. -/
+meeting its contract, whose multiplication's address is public. -/
 theorem verify_verified (hv : EqOk fv) (hct : EqCT fv) :
-    Verified Arm.target (code fv) (Spec.Ed448.verifyContract Arm.abi 280) :=
-  Verified.of_implies
-    (Verified.of_correct (fun _ h => verify_ok hv h) (verify_ct hv hct) (.refl verify_implies.sat_left))
-    verify_implies
+    Verified Arm.target (code fv) (Spec.Ed448.verifyContract (Arm.abi.withFns [Impl.X448.Arm.mulName fv]) 280) := by
+  have hk := verify_implies_fns (fv := fv)
+  refine Verified.of_correct ?_ ?_ hk
+  · intro s h; exact verify_ok hv h
+  · exact verify_ct hv hct
 
 end VG.Proof.Ed448.Arm.Verify
