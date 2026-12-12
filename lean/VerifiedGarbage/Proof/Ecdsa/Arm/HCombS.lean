@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Ecdsa.Arm.Fixed
 import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
 
 /-!
 # `[k]G` by the signed comb with one accumulator, from a slot, on 32-bit ARM
@@ -341,7 +342,8 @@ theorem hGenS_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.C}
     {fix : List (Nat × Nat × Nat × Nat)}
     (hfix : ∀ f ∈ fix, f.1 < 2 ^ (64 * c.n) ∧ Rep c.C (Fin.ofNat c.C.p f.2.1) (Fin.ofNat c.C.p f.2.2.1)
         (Fin.ofNat c.C.p f.2.2.2) (mul f.1 (G c.C)))
-    (hsafe : ∀ k < 2 * c.C.n, (∀ f ∈ fix, f.1 ≠ k) → k % c.C.n ≠ 0 ∧
+    (hlen2 : 2 ^ (8 * c.C.len) ≤ 2 * c.C.n)
+    (hsafe : ∀ k < 2 ^ (8 * c.C.len), (∀ f ∈ fix, f.1 ≠ k) → k % c.C.n ≠ 0 ∧
       ¬ (c.C.n : Int) ∣ (((k % c.C.n : Nat) : Int) - hDig (k % c.C.n + c.hC0 (K.w * 2 * K.J)) K.w 2 0 0))
     {s : State} {base T : Addr} (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
     (F : Fixed c base g s.mem) (ht : TableMem s T (tableWords K c.C tbl))
@@ -349,10 +351,11 @@ theorem hGenS_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.C}
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K c.C tbl).length⟩ ⟨base, 4096⟩)
     {src k : Nat} (hsrc1 : PT < src) (hsrc2 : src < 45)
     (hsrcA : ∀ w ∈ genW c, c.sl src + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl src)
-    (hk : sv c base s src = k) (hk2 : k < 2 * c.C.n) :
+    (hk : sv c base s src = k) (hkl : k < 2 ^ (8 * c.C.len)) :
     WP isa (c.hGenS K src fix) s (GeneratorPostW c base k (genW c) s) := by
   have h7 := hc.n10
   have hnw := hs.nowrap
+  have hk2 : k < 2 * c.C.n := Nat.lt_of_lt_of_le hkl hlen2
   have hpw : 2 ^ (K.w * 2 * K.J) ≤ 2 ^ (64 * (c.n + 1)) := Nat.pow_le_pow_right (by decide) hNn
   have hNC : c.C.n ≤ 2 ^ (K.w * 2 * K.J) :=
     Nat.le_of_lt (Nat.lt_of_lt_of_le hc.n_enc (Nat.pow_le_pow_right (by decide) hlenN))
@@ -416,7 +419,7 @@ theorem hGenS_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.C}
   by_cases hx : ∃ f ∈ fix, f.1 = k
   · exact .inr hx
   · refine .inl ?_
-    obtain ⟨h0, hd'⟩ := hsafe k hk2 fun f hf e => hx ⟨f, hf, e⟩
+    obtain ⟨h0, hd'⟩ := hsafe k hkl fun f hf e => hx ⟨f, hf, e⟩
     have e2 : K.J * K.w * 2 = K.w * 2 * K.J := by rw [Nat.mul_assoc, Nat.mul_comm]
     have hHe : hHi (k % c.C.n + c.hC0 (K.w * 2 * K.J)) K.w 2 K.J 0 = 2 * ((k % c.C.n : Nat) : Int) - c.C.n :=
       hHi_zero_eq' hkn (by rw [e2]; exact hNC) hc.n_odd (by rw [e2]; exact hN1) (by rw [e2]; rfl)
@@ -442,6 +445,108 @@ theorem hGenS_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.C}
         · have := Int.mul_le_mul_of_nonneg_left h1 (show (0:Int) ≤ c.C.n by omega_using [])
           omega_using [this, hm, hkn]
       exact this
+
+end
+
+section
+open VG.Proof.Weierstrass
+
+private theorem hDig62_bound' (B : Nat) : -1365 ≤ hDig B 6 2 0 0 ∧ hDig B 6 2 0 0 ≤ 1365 := by
+  have e0 := hEps_pm B ((0 * 6 + 0) * 2 + 0)
+  have e1 := hEps_pm B ((0 * 6 + 1) * 2 + 0)
+  have e2 := hEps_pm B ((0 * 6 + 2) * 2 + 0)
+  have e3 := hEps_pm B ((0 * 6 + 3) * 2 + 0)
+  have e4 := hEps_pm B ((0 * 6 + 4) * 2 + 0)
+  have e5 := hEps_pm B ((0 * 6 + 5) * 2 + 0)
+  simp only [hDig, isum]
+  omega
+
+/-- The comb of six teeth and two rounds gives `[k]G`, for `k < 2^L ≤ 2 n`,
+but for `k mod n` one of `0`, `k₁` and `n - k₁`, where its first digit `d`
+is `k` only for `k₁` (`lo`), and `k - n` only for `n - k₁` (`hi`): `n ∤ k mod n - d`. -/
+theorem safe62 {n c0 k1 L : Nat} (hn : 1366 ≤ n) (hL : 2 ^ L ≤ 2 * n) (hk1 : 1 ≤ k1) (hk1' : k1 < 1366)
+    (h2 : 2 ^ L ≤ 2 * n - k1)
+    (lo : ∀ k < 1366, k ≠ k1 → hDig (k + c0) 6 2 0 0 ≠ (k : Int))
+    (hi : ∀ j < 1366, j ≠ k1 - 1 → hDig (n - 1 - j + c0) 6 2 0 0 ≠ ((n - 1 - j : Nat) : Int) - n) :
+    ∀ k < 2 ^ L, k ≠ 0 → k ≠ k1 → k ≠ n - k1 → k ≠ n → k ≠ n + k1 →
+      k % n ≠ 0 ∧ ¬ (n : Int) ∣ (((k % n : Nat) : Int) - hDig (k % n + c0) 6 2 0 0) := by
+  intro k hk a0 a1 a2 a3 a4
+  have hk2 : k < 2 * n := Nat.lt_of_lt_of_le hk hL
+  have hm : k % n = k ∨ (n ≤ k ∧ k % n = k - n) := by
+    by_cases h : k < n
+    · exact .inl (Nat.mod_eq_of_lt h)
+    · exact .inr ⟨Nat.le_of_not_lt h,
+        by rw [Nat.mod_eq_sub_mod (Nat.le_of_not_lt h), Nat.mod_eq_of_lt (show k - n < n by omega)]⟩
+  have hkn : k % n < n := Nat.mod_lt _ (by omega)
+  generalize k % n = r at hm hkn ⊢
+  refine ⟨fun h => by rcases hm with e | e <;> omega, ?_⟩
+  intro ⟨m, hmm⟩
+  obtain ⟨b1, b2⟩ := hDig62_bound' (r + c0)
+  generalize hdd : hDig (r + c0) 6 2 0 0 = d at b1 b2 hmm
+  have hm01 : m = 0 ∨ m = 1 := by
+    rcases Int.lt_or_le m 1 with h | h
+    · have : 0 ≤ m := by
+        by_contra hneg
+        have := Int.mul_le_mul_of_nonneg_left (show m ≤ -1 by omega) (show (0 : Int) ≤ n by omega)
+        omega
+      omega
+    · rcases Int.lt_or_le m 2 with h' | h'
+      · omega
+      · have := Int.mul_le_mul_of_nonneg_left h' (show (0 : Int) ≤ n by omega)
+        omega
+  rcases hm01 with rfl | rfl
+  · have e : (r : Int) = d := by omega
+    refine lo r (by omega) (fun e' => ?_) (by rw [hdd]; exact e.symm)
+    rcases hm with e1 | e1 <;> omega
+  · have e : (r : Int) = n + d := by omega
+    refine hi (n - 1 - r) (by omega) (fun e' => ?_) ?_
+    · rcases hm with e1 | e1 <;> omega
+    · rw [show n - 1 - (n - 1 - r) = r by omega, hdd]; omega
+
+end
+
+section
+open Spec.Weierstrass VG.Proof.Weierstrass.Arm.TCombS
+
+/-- `HSafe2` of a curve of prime order whose `G` is `2 P`. -/
+theorem hsafe2_of_prime {C : Curve} (hC : Law C) {P : Point C} (hP : onCurve C P = true)
+    (h2 : Spec.Weierstrass.add P P = G C) (hn : mul C.n P = .infinity) (ha : AM3 C) (hp : IsPrime C.n)
+    (hodd : C.n % 2 = 1) {J w : Nat} (hb : 2 ^ (J * w * 2) < 2 * C.n) : HSafe2 C J w :=
+  have h := HSafe.of_prime (J := 1) (w := 0) (st := 0) hC hP h2 hn ha hp hodd
+    (show 2 ^ 0 ≤ C.n from Nat.lt_of_lt_of_le (by decide) hp.1)
+  ⟨h.am3, h.nG, h.n0, h.cop, h.odd, hb⟩
+
+end
+
+section
+open Spec.Weierstrass
+
+/-- `[a]G = [b]G` for `a ≡ b (mod n)`, by `hamb_final_mod` twice. -/
+theorem mul_eq_of_mod {C : Curve} (hC : Law C) {P : Point C} (hP : onCurve C P = true)
+    (h2 : Spec.Weierstrass.add P P = G C) (hn : mul C.n P = .infinity) (hodd : C.n % 2 = 1) {N a b : Nat}
+    (hN : C.n ≤ 2 ^ N) (hN1 : 1 ≤ N) (hb : b + (2 ^ N - 1 - C.n) / 2 < 2 ^ N) (hab : b % C.n = a % C.n) :
+    mul a (G C) = mul b (G C) :=
+  (hamb_final_mod hC hP h2 hn hb hN hN1 hodd hab).symm.trans (hamb_final_mod hC hP h2 hn hb hN hN1 hodd rfl)
+
+/-- The fixes of the comb of two rounds, for `k < 2^L ≤ 2 n`: `0` and `n`
+(`O`), `k₁` and `n + k₁` (`[k₁]G`), `n - k₁` (`-[k₁]G`). -/
+theorem fix5_ok {C : Curve} (hC : Law C) {P : Point C} (hP : onCurve C P = true)
+    (h2 : Spec.Weierstrass.add P P = G C) (hn : mul C.n P = .infinity) (hodd : C.n % 2 = 1) {N k1 x y : Nat}
+    (hN : C.n ≤ 2 ^ N) (hN1 : 1 ≤ N) (hk1 : k1 + (2 ^ N - 1 - C.n) / 2 < 2 ^ N) (h0 : 0 + (2 ^ N - 1 - C.n) / 2 < 2 ^ N)
+    (hG : mul k1 (G C) = ptN C (x, y)) (hneg : mul (C.n - k1) (G C) = ptN C (x, C.p - y)) :
+    ∀ f ∈ [(0, 0, 1, 0), (k1, x, y, 1), (C.n - k1, x, C.p - y, 1), (C.n, 0, 1, 0), (C.n + k1, x, y, 1)],
+      Rep C (Fin.ofNat C.p f.2.1) (Fin.ofNat C.p f.2.2.1) (Fin.ofNat C.p f.2.2.2) (mul f.1 (G C)) := by
+  have m0 : mul 0 (G C) = .infinity := by rw [Spec.Weierstrass.mul]; simp
+  intro f hf
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+  rcases hf with rfl | rfl | rfl | rfl | rfl
+  · rw [m0]; exact rep_infinity' hC
+  · rw [hG]; exact rep_affine' hC _ _
+  · rw [hneg]; exact rep_affine' hC _ _
+  · rw [mul_eq_of_mod hC hP h2 hn hodd hN hN1 h0 (by rw [Nat.zero_mod, Nat.mod_self]), m0]
+    exact rep_infinity' hC
+  · rw [mul_eq_of_mod hC hP h2 hn hodd hN hN1 hk1 (by rw [Nat.add_mod_left]), hG]
+    exact rep_affine' hC _ _
 
 end
 

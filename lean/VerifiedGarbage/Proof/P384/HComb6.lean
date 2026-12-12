@@ -773,4 +773,14 @@ theorem mulN717 (hL : Law Spec.P384.curve) :
   rw [mul_n_sub_of_half hL hT.onP hT.dbl hT.ord (by decide +kernel), mul717 hL, negPt_ptN (by decide +kernel)]
   exact congrArg (ptN Spec.P384.curve) (by decide +kernel)
 
+/-- The comb's first digit `d` (of `B = k + c₀`, `c₀ = (2^384 - 1 - n) / 2`)
+is `k` only for `k = 717`, ... -/
+theorem hcomb6Lo : ∀ k < 1366, k ≠ 717 → hDig (k + 694062309031186191973521007654973366310363626097168182086) 6 2 0 0 ≠ (k : Int) := by
+  decide +kernel
+
+/-- ... and `k - n` only for `k = n - 717`. -/
+theorem hcomb6Hi : ∀ j < 1366, j ≠ 716 →
+    hDig (Spec.P384.curve.n - 1 - j + 694062309031186191973521007654973366310363626097168182086) 6 2 0 0 ≠ ((Spec.P384.curve.n - 1 - j : Nat) : Int) - Spec.P384.curve.n := by
+  decide +kernel
+
 end VG.Proof.P384

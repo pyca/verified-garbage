@@ -35,11 +35,14 @@ def p384Comb : TCombCfg := p384CombWith false
 def p384CombConsts : List (String × List (BitVec 64)) :=
   [(p384Comb.tsym,p384CombWords)]
 
-/-- The scalars whose `[k]G` the comb's last addition cannot give, and `0`,
-with `[k]G` (`(x, y, 1)`, affine; `(0, 1, 0)` for `O`). -/
+/-- The scalars below `2^384` whose `[k]G` the comb's last addition cannot
+give, `k mod n` one of `717` and `n - 717`, and those of `[k]G = O`, with
+`[k]G` (`(x, y, 1)`, affine; `(0, 1, 0)` for `O`). -/
 def p384Fix : List (Nat × Nat × Nat × Nat) :=
   [(0, 0, 1, 0), (717, VG.Impl.P384.hcomb6G717.1, VG.Impl.P384.hcomb6G717.2, 1),
-    (VG.Spec.P384.curve.n - 717, VG.Impl.P384.hcomb6G717.1, VG.Spec.P384.curve.p - VG.Impl.P384.hcomb6G717.2, 1)]
+    (VG.Spec.P384.curve.n - 717, VG.Impl.P384.hcomb6G717.1, VG.Spec.P384.curve.p - VG.Impl.P384.hcomb6G717.2, 1),
+    (VG.Spec.P384.curve.n, 0, 1, 0),
+    (VG.Spec.P384.curve.n + 717, VG.Impl.P384.hcomb6G717.1, VG.Impl.P384.hcomb6G717.2, 1)]
 
 /-- The comb's code, from `k` in `K`: `vg_p384_mul_g`'s body. -/
 def combGeneratorP384With (u : Bool) : Prog VG.Arm.isa :=
