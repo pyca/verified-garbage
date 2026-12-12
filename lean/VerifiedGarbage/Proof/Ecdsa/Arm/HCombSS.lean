@@ -165,13 +165,24 @@ theorem c0_arith {k n N : Nat} (hk : k < n) (hN : n ≤ 2 ^ N) (hodd : n % 2 = 1
   have e0 : 2 * (k + (M - 1 - n) / 2) + 1 + n = 2 * k + M := by omega_using [hk, hN, hodd, hev]
   omega_using [e0]
 
+/-- `HSafe2A` of a curve of prime order whose `G` is `2 P`. -/
+theorem hsafe2A_of_prime {C : Curve} (hC : Law C) {P : Point C} (hP : onCurve C P = true)
+    (h2 : Spec.Weierstrass.add P P = G C) (hn : mul C.n P = .infinity) (hp : IsPrime C.n)
+    (hodd : C.n % 2 = 1) : HSafe2A C :=
+  ⟨nG_of hC hP h2 hn, Nat.lt_of_lt_of_le (by decide) hp.1, fun m h0 h1 => by
+    rcases hp.2 _ (Nat.gcd_dvd_right m C.n) with h | h
+    · exact h
+    · have : C.n ∣ m := h ▸ Nat.gcd_dvd_left m C.n
+      exact absurd (Nat.le_of_dvd h0 this) (Nat.not_le.mpr h1), hodd⟩
+
 /-- `[k]G` by `Cfg.hGenSS`, for `k < 2 n`: the bits of `B = k mod n + c₀` at
 `DX`, the comb with a narrower top comb (`combSS_ok`), which leaves `jtoh` of
 a Jacobian triple of `[2 B + 1 - 2^N]P = [k]G` in `R` but for the scalars
 `fix` lists, then those, and `Y` where `Z = 0` (`fix_ok`). -/
 theorem hGenSS_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.C} {w' : Nat}
     {tbl : List (List (Nat × Nat))} (hT : STop K c.C P tbl (c.sl DX) w') (hC : Law c.C)
-    (hS : HSafe2 c.C K.J K.w) (hL : K.L = c.ladderCfg) (hz : K.zero = c.sl ZERO)
+    (hS : HSafe2A c.C) (hfm : Impl.Weierstrass.CombForm.ofA c.C.p c.C.a = .m3 → AM3 c.C) (hL : K.L = c.ladderCfg)
+    (hz : K.zero = c.sl ZERO)
     (hcover : ∀ w ∈ hPrepWf c ++ writes K, ∃ v ∈ genW c, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
     (hcoverF : ∀ w ∈ hfixW c, ∃ v ∈ genW c, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
     (hNn : 2 * (K.w * K.J + w') ≤ 64 * (c.n + 1)) (hN1 : 1 ≤ 2 * (K.w * K.J + w'))
@@ -224,7 +235,7 @@ theorem hGenSS_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.C
     (Nat.le_refl _)
   have htu := ht.of_frame (by rw [ku.rd, ku.wr]) frame (by simpa only [List.mem_singleton, forall_eq] using hd)
   simp only [↓reduceIte] at bu hB
-  refine WP.seq (WP.mono (combSS_ok K hT hC hS hN (B := k % c.C.n + c.hC0 (2 * (K.w * K.J + w'))) hsu hfu htu
+  refine WP.seq (WP.mono (combSS_ok K hT hC hS hfm hN (B := k % c.C.n + c.hC0 (2 * (K.w * K.J + w'))) hsu hfu htu
     (by rw [syu]; exact sym) hd (by rw [hz, hL]; exact Fu.zero)
     (fun q hq => bu q (Nat.lt_of_lt_of_le hq hNn)) (by rw [hL]; exact Fu.ap) (by rw [hL]; exact Fu.b3p)
     (bm := c.mont c.C.b) (by rw [hL]; rfl))

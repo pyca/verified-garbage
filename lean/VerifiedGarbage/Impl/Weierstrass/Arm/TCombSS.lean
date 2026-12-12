@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.Arm.TCombH
+public import VerifiedGarbage.Impl.Weierstrass.DblAny
 
 /-!
 # Hamburg's signed comb with one accumulator and a narrower top comb, on 32-bit ARM
@@ -70,11 +71,19 @@ def stepSS (hb : Nat) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (K.hentry hb 2) <|
   .seq (opsCall K.F "jmadd" (jmaddIP sId pId qId) K.u) (.block hlast)
 
+/-- `P = 2 P` in place, by the form `f`: for `a = -3` (`.m3`) `dblJMulT`
+(`vg_<curve>_point_jdbl`), else the doubling for any `a`, `dblJAIP`
+(`vg_<curve>_point_jdbla`), which reads `a` from the point functions' slot. -/
+def dblOf (f : CombForm) : Prog isa :=
+  match f with
+  | .m3 => opsCall K.F "jdbl" (dblJMulT sId pId) K.u
+  | _ => opsCall K.F "jdbla" (dblJAIP sId pId) K.u
+
 /-- Round `i` (`r11 = J + 2²² i`): its top comb, its combs from `J - 1` down,
 then for round `1` `P` doubled and `r11 = J`, and `Z` for round `0`. -/
-def roundSS (hb w' : Nat) : Prog isa :=
+def roundSS (hb w' : Nat) (f : CombForm) : Prog isa :=
   .seq (K.topSS hb w') <| .seq (.loop (K.stepSS hb) .ne) <| .seq (.block [testCounter]) <|
-  .ite .eq (.block []) <| .seq (opsCall K.F "jdbl" (dblJMulT sId pId) K.u) <|
+  .ite .eq (.block []) <| .seq (K.dblOf f) <|
   .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J)),
     testCounter]
 
@@ -83,7 +92,7 @@ def roundSS (hb w' : Nat) : Prog isa :=
 def combSS (hb w' : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
   .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 4194304)),
     .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))])) <|
-  .seq (.loop (K.roundSS hb w') .ne) <|
+  .seq (.loop (K.roundSS hb w' f) .ne) <|
   .seq (opsCall K.F "jtoh" (jtohIP sId pId) K.u) (.block (copyPt K.L.M.n K.L.R K.P))
 
 end TCombCfg
