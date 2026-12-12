@@ -8,6 +8,8 @@ public import VerifiedGarbage.Proof.Weierstrass.HambShortS
 public import VerifiedGarbage.Proof.Weierstrass.X86.TComb
 
 public import VerifiedGarbage.Proof.Weierstrass.Law3
+public import VerifiedGarbage.Proof.Framework.X86.NoXmm
+public import VerifiedGarbage.Impl.Weierstrass.XyzzIP
 import VerifiedGarbage.Proof.Ecdsa.X86.Stages
 import VerifiedGarbage.Proof.Ecdsa.X86.Lays
 
@@ -95,6 +97,10 @@ structure SFacts (c : Cfg) (d : CombData) (J w' : Nat) : Prop where
       gPart (k + (2 ^ (2 * (d.w * J + w')) - 1 - c.C.n) / 2) (sTs d.w J w') 0 1 -
       gDig (k + (2 ^ (2 * (d.w * J + w')) - 1 - c.C.n) / 2) 0 d.w 0)
   fix : ∀ e x y, c.fix = some (e, x, y) → FixOk c e x y
+  /-- For the comb's additions woven with the selection (`Cfg.woven`): at most six
+  accumulators, a full comb before the last, and calls that keep the XMM registers. -/
+  woven : c.woven = true → c.n ≤ 6 ∧ 2 ≤ J ∧ ∀ op ∈ maddZIP (c.scombCfg d J w').S (c.scombCfg d J w').A
+    (c.scombCfg d J w').E (c.scombCfg d J w').D.x, VG.X86.NoXmm.scalarP (opCode (c.scombCfg d J w').F op) = true
 
 /-- What the comb needs of its tables: they are `G`'s, and for the comb with
 Booth's digits and Jacobian additions, `G` has the prime order `n` (no digit's
@@ -146,6 +152,11 @@ theorem CfgOk.withShort (h : CfgOk c) (o : Option (Nat × Nat)) : CfgOk { c with
 
 /-- ... and with the scalars its comb cannot give or not (`fix`). -/
 theorem CfgOk.withFix (h : CfgOk c) (o : Option (Nat × Nat × Nat)) : CfgOk { c with fix := o } := by
+  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+
+/-- ... and with its additions woven with the selection or not (`woven`). -/
+theorem CfgOk.withWoven (h : CfgOk c) (b : Bool) : CfgOk { c with woven := b } := by
   rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
   exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
 

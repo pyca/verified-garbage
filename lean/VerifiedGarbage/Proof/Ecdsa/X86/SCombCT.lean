@@ -117,6 +117,8 @@ structure CombSCT (c : Cfg) (d : CombData) (J w' : Nat) : Prop where
       (.block (c.scombCfg d J w').outFix)) (fun _ _ => True)
   sp : SpOk ((c.scombCfg d J w').combS J w' c.sPtr) 20
   short : c.short = some (J, w')
+  /-- The comb of `TCombCfg.combS`, not the woven one. -/
+  woven : c.woven = false
   fix : ∀ e x y, c.fix = some (e, x, y) → RelCT isa (VG.X86.Taint.Agree (τr [.edi]))
     (.block (c.sFix (Cfg.sN d.w J w') e x y)) (fun _ _ => True)
 
@@ -360,12 +362,16 @@ theorem gMulS_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.comb 
   have dy : y.gpr .edi = t₀.gpr .edi := by rw [L₂.1 _ nd, K₂.1 _ nd']
   have qx : x.gpr .esp = s₀.gpr .esp := by rw [L₁.1 _ ne, K₁.1 _ ne']
   have qy : y.gpr .esp = t₀.gpr .esp := by rw [L₂.1 _ ne, K₂.1 _ ne']
+  have eS : c.scomb d J w' = (c.scombCfg d J w').combS J w' c.sPtr := by
+    unfold Cfg.scomb; rw [ct.woven]; rfl
+  have spS : SpOk (c.scomb d J w') 20 := by rw [eS]; exact ct.sp
   have combRel : RelCT isa (fun u v => u = x ∧ v = y) (c.scomb d J w') (fun _ _ => True) := by
     intro u₀ v₀ tu tv u₁ v₁ huv g₁ g₂
     obtain ⟨hx, hy⟩ := huv
     rw [hx] at g₁
     rw [hy] at g₂
-    unfold Cfg.scomb TCombCfg.combS at g₁ g₂
+    rw [eS] at g₁ g₂
+    unfold TCombCfg.combS at g₁ g₂
     refine ((((ct.init scratchSecond).mono (P' := fun u v => u = x ∧ v = y) (fun u v h => by
         rcases h with ⟨rfl, rfl⟩
         exact combFixed_agree wf₁ wf₂ X₁ X₂ wx wy dx dy qx qy hw he (i₁.trans i₂.symm) G₁.tsym G₂.tsym)
@@ -392,8 +398,8 @@ theorem gMulS_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.comb 
     refine (RelCT.seq (combRel.wp (F₁ := fun u => Scr u base size) (F₂ := fun v => Scr v base size)
       (fun u v h => by
         rcases h with ⟨rfl, rfl⟩
-        exact ⟨WP.mono (scomb_ok hc hC hSF hN4 hSF.ev X₁ N₁ G₁ B₁ ct.sp) fun t ht => X₁.of_keeps ht.1 (by decide),
-          WP.mono (scomb_ok hc hC hSF hN4 hSF.ev X₂ N₂ G₂ B₂ ct.sp) fun t ht => X₂.of_keeps ht.1 (by decide)⟩))
+        exact ⟨WP.mono (scomb_ok hc hC hSF hN4 hSF.ev X₁ N₁ G₁ B₁ spS) fun t ht => X₁.of_keeps ht.1 (by decide),
+          WP.mono (scomb_ok hc hC hSF hN4 hSF.ev X₂ N₂ G₂ B₂ spS) fun t ht => X₂.of_keeps ht.1 (by decide)⟩))
       ((ct.fix e xf yf hfx).mono (fun u v h => hedi h.2.1 h.2.2) (fun _ _ h => h))) _ _ _ _ _ _ ⟨rfl, rfl⟩ f₁ f₂
 
 end VG.Proof.Ecdsa.X86

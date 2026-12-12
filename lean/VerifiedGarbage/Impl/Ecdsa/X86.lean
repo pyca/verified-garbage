@@ -186,6 +186,9 @@ structure Cfg where
   /-- Whether the comb's rows are selected from its counter's low byte alone
   (`TCombCfg.rowR`), for rows whose bytes `2²²` times are not a multiple of `2³²`. -/
   rowR : Bool := false
+  /-- Whether that comb weaves each full addition with the next comb's selection and runs its
+  rounds as one loop (`TCombCfg.combSW`, its row's address kept past `Cfg.sPtr`). -/
+  woven : Bool := false
 
 namespace Cfg
 
@@ -380,8 +383,9 @@ teeth reading `2 w J` bits at `sBits`. -/
 def scombCfg (d : CombData) (J w' : Nat) : TCombCfg :=
   { c.combCfg d with bits := c.sBits (sN d.w J w'), kbytes := 2 * d.w * J, w := d.w, J := 2 * J }
 
-/-- The comb of `TCombCfg.combS`, `(J, w')`. -/
-def scomb (d : CombData) (J w' : Nat) : Prog isa := (c.scombCfg d J w').combS J w' c.sPtr
+/-- The comb of `TCombCfg.combS`, `(J, w')`, or of `TCombCfg.combSW` (`woven`). -/
+def scomb (d : CombData) (J w' : Nat) : Prog isa :=
+  if c.woven then (c.scombCfg d J w').combSW J w' c.sPtr (c.sPtr + 4) else (c.scombCfg d J w').combS J w' c.sPtr
 
 /-- The four bytes `4 i` to `4 i + 3` of the table of the bits of `v`, as a
 word: its bits `4 i` to `4 i + 3`, one a byte. -/

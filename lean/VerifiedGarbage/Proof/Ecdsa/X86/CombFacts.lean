@@ -84,7 +84,8 @@ theorem comb_facts (hL : Law p256Comb.C) : SFacts p256Comb p256d 18 2 := by
     fun _ _ _ h => by
       cases h
       exact ⟨by decide, by decide, by decide, ⟨by decide, by decide⟩, Proof.P256.mul2731 hL,
-        Proof.P256.mulN2731 hL⟩⟩
+        Proof.P256.mulN2731 hL⟩,
+    fun h => by cases h⟩
 
 theorem p256Comb_tables (hL : Law p256Comb.C) : CombTbls p256Comb := by
   intro d hd
@@ -157,6 +158,7 @@ theorem combCT : CombSCT p256Comb p256d 18 2 where
     change SpOk scombCode 20
     exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
   short := rfl
+  woven := rfl
   fix := fun _ _ _ h => by
     cases h
     change RelCT isa _ fixCode _
