@@ -210,29 +210,42 @@ structure VerifiedScrubbed (T : Target) (c : Prog T.isa) (k : Contract T.isa) (r
   retAbi : RetAbi T c k
 
 /-- The calling convention with the addresses of the functions `fns` public
-(`ISA.fnAddr`), which an indirect call observes (`Exec.icall`): where each
-function is does not depend on the data a function works on. -/
+(`ISA.fnAddr`, `fns_public%`), which an indirect call observes
+(`Exec.icall`): where each function is does not depend on the data a function
+works on. -/
 def Abi.withFns {M : ISA} (A : Abi M) (fns : List String) : Abi M :=
   match fns with
   | [] => A
-  | fns => { A with pub s₁ s₂ := A.pub s₁ s₂ ∧ ∀ f ∈ fns, M.fnAddr s₁ f = M.fnAddr s₂ f }
+  | fns => { A with pub s₁ s₂ := A.pub s₁ s₂ ∧ fns_public% M s₁ s₂ fns }
 
-/-- `Abi.withFns`, where the functions `fns` of distinct names are also at
-distinct addresses (`fns_distinct%`, as `Abi.withTables` assumes of the
-functions of its tables, and for the same reasons). A function that calls
-through a selector (`Code.tail` in `TCB/Code.lean`) needs it: the selector
-compares the address it is given with that of each function it may jump to,
-and a proof that it jumps to the one whose address it is given needs every
-other's to differ. So every function a selector may jump to (the variant of
-every implementation of its slot) is among the `fns` of the contract of a
-function that calls it, a `withDistinctFns`, unless it is one of the
-functions of the function's tables of functions, which `Abi.withTables`
-makes distinct. It assumes no more
-of where functions are than `Abi.withTables` already does. -/
+/-- The calling convention where the functions `fns` are at public
+(`fns_public%`) and, those of distinct names, distinct addresses
+(`fns_distinct%`), as `Abi.withTables` assumes of the functions of its
+tables, and for the same reasons. A function that calls through a selector
+(`Code.tail` in `TCB/Code.lean`) needs both: the selector forms the address
+of each function it may jump to itself (`lea`, `adr`) and compares it with
+the one it is given, and a proof that it jumps to the one whose address it is
+given needs every other's to differ; the address it formed stays in a
+register or a stack slot, which returning without secret residue
+(`Target.noResidue`) compares between two runs, as the constant-time check
+compares the outcomes of the comparisons. So every function a selector may
+jump to (the variant of every implementation of its slot) is among the `fns`
+of the contract of a function that calls it, a `withDistinctFns`, unless it
+is one of the functions of the function's tables of functions, which
+`Abi.withTables` makes distinct. It assumes no more of where functions are
+than `Abi.withTables` already does.
+
+It is not `Abi.withFns`, and it does not name the artifact's `fns`
+(`Artifact.fns`): no caller passes these addresses (a Go stub could not,
+`Go.Arch.checkStub`), the code forms them. A contract that also takes
+addresses of functions as arguments composes it with `Abi.withFns`. -/
 def Abi.withDistinctFns {M : ISA} (A : Abi M) (fns : List String) : Abi M :=
   match fns with
   | [] => A
-  | fns => { A.withFns fns with wf ws n s := A.wf ws n s ∧ fns_distinct% M s fns }
+  | fns =>
+    { A with
+      wf ws n s := A.wf ws n s ∧ fns_distinct% M s fns
+      pub s₁ s₂ := A.pub s₁ s₂ ∧ fns_public% M s₁ s₂ fns }
 
 /-- A verified function of the target `target`, ready to be emitted into the
 Rust crate. -/
@@ -263,7 +276,7 @@ structure Artifact (target : Target) where
   `((target.abi.withConsts consts).withFns fns).withTables api.sig tables`. -/
   tables : List (String × List FnTable) := []
   /-- The functions whose addresses the contract makes public
-  (`Abi.withFns`, `Abi.withDistinctFns`), each an artifact or an internal function of the target
+  (`Abi.withFns`), each an artifact or an internal function of the target
   (`Rust.checkFns`). -/
   fns : List String := []
   code : Prog target.isa

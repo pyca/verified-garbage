@@ -214,12 +214,11 @@ elab_rules : tactic
       g.assign cs
     | none => evalTactic (← `(tactic| exact []))
 
-/-- The functions `fns` of the first application `Abi.withFns A fns` (or
-`Abi.withDistinctFns A fns`) in `e` that has neither loose bound variables
-nor metavariables. -/
+/-- The functions `fns` of the first application `Abi.withFns A fns` in `e`
+that has neither loose bound variables nor metavariables. -/
 def findFns? (e : Expr) : Option Expr :=
-  (e.find? fun e => (e.isAppOfArity ``Abi.withFns 3 || e.isAppOfArity ``Abi.withDistinctFns 3) &&
-    !e.hasLooseBVars && !e.hasMVar).map (·.appArg!)
+  (e.find? fun e => e.isAppOfArity ``Abi.withFns 3 && !e.hasLooseBVars && !e.hasMVar).map
+    (·.appArg!)
 
 /-- The functions of public address of the calling convention `A`: those of
 the first application of `Abi.withFns` in it, with its head unfolded until
