@@ -743,7 +743,7 @@ vg_secp256k1_mul_g:
 	beq 23f
 	mov r10, lr
 	mov r0, r12
-	bl {vg_secp256k1_point_jmadd}
+	bl {vg_secp256k1_point_zmadd}
 	mov lr, r10
 	b 24f
 23:
@@ -795,6 +795,22 @@ vg_secp256k1_mul_g:
 	str r4, [r12, #3416]
 	ldr r4, [r12, #3516]
 	str r4, [r12, #3420]
+	ldr r4, [r12, #3488]
+	str r4, [r12, #3296]
+	ldr r4, [r12, #3492]
+	str r4, [r12, #3300]
+	ldr r4, [r12, #3496]
+	str r4, [r12, #3304]
+	ldr r4, [r12, #3500]
+	str r4, [r12, #3308]
+	ldr r4, [r12, #3504]
+	str r4, [r12, #3312]
+	ldr r4, [r12, #3508]
+	str r4, [r12, #3316]
+	ldr r4, [r12, #3512]
+	str r4, [r12, #3320]
+	ldr r4, [r12, #3516]
+	str r4, [r12, #3324]
 24:
 25:
 	sub r11, r11, #1
@@ -1176,7 +1192,7 @@ vg_secp256k1_mul_g:
 	str r4, [r12, #3484]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_secp256k1_point_jmadd}
+	bl {vg_secp256k1_point_zmadd}
 	mov lr, r10
 	and r4, r11, #255
 	cmp r4, #0
@@ -1185,7 +1201,7 @@ vg_secp256k1_mul_g:
 	beq 27f
 	mov r10, lr
 	mov r0, r12
-	bl {vg_secp256k1_point_jdbla}
+	bl {vg_secp256k1_point_zdbla}
 	mov lr, r10
 	sub r11, r11, #4194304
 	add r11, r11, #21
@@ -1194,7 +1210,7 @@ vg_secp256k1_mul_g:
 	bne 21b
 	mov r10, lr
 	mov r0, r12
-	bl {vg_secp256k1_point_jtoh}
+	bl {vg_secp256k1_point_ztoh}
 	mov lr, r10
 	ldr r4, [r12, #3328]
 	str r4, [r12, #512]

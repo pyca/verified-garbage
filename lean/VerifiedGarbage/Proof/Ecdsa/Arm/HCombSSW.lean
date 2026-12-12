@@ -185,8 +185,8 @@ theorem hGenSSW_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.
   rw [hL] at lt rep
   -- `R = [k]G` where the comb's last addition is safe.
   obtain hR : SGoodS c.C (k % c.C.n + c.hC0 (2 * (K.w * K.J + w'))) K.w K.J w' →
-      ∃ X Y Z : Fe c.C, InvJ c.C X Y Z (mul k (G c.C)) ∧ tmv c.C c.n base t (c.sl RX) = X * Z ∧
-        tmv c.C c.n base t (c.sl RY) = Y ∧ tmv c.C c.n base t (c.sl RZ) = Z * Z * Z := fun hg => by
+      VG.Proof.Weierstrass.Arm.TCombS.JOut c.C (tmv c.C c.n base t (c.sl RX)) (tmv c.C c.n base t (c.sl RY))
+        (tmv c.C c.n base t (c.sl RZ)) (mul k (G c.C)) := fun hg => by
     have R' := (rep hg).2
     rw [gTotal _ (.inl rfl), sTs_sum, show K.w * K.J + w' + (K.w * K.J + w') = 2 * (K.w * K.J + w') by
       omega_using []] at R'

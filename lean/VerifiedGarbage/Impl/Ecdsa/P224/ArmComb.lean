@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
 /-! # P-224's generator by Hamburg's signed comb on 32-bit ARM
 
-Hamburg's comb (`Impl/Weierstrass/Arm/TCombSS.lean`, `Cfg.hGenSS`: one Jacobian accumulator, its combs from
+Hamburg's comb (`Impl/Weierstrass/Arm/TCombSS.lean`, `Cfg.hGenSS`: one XYZZ accumulator, its combs from
 the top down, with incomplete additions and no tail) of `18` combs of `6` teeth `2` bits apart and a top comb
 of `4`, with P-224's tables (`Impl/P224/HComb2Table.lean`), on the bits of `k mod n`, then the results of the
 scalars below `2^224` its last addition cannot give (`k mod n` one of `1235`, `n - 1235`), and signing, public-key derivation and verification with it in
@@ -25,7 +25,7 @@ def p224CombWith (u : Bool) : TCombCfg :=
   let c := VG.Impl.Ecdsa.Arm.p224With u
   { L := c.ladderCfg, F := c.SP, w := 6, J := 18, tsym := "VG_P224_HCOMB"
     start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO,
-    neg := c.sl VG.Impl.Ecdsa.Arm.ACC, u := u }
+    neg := c.sl VG.Impl.Ecdsa.Arm.ACC, u := u, xyzz := true }
 
 def p224Comb : TCombCfg := p224CombWith false
 

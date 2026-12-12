@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
 /-! # brainpoolP320r1's generator by Hamburg's signed comb on 32-bit ARM
 
-Hamburg's comb (`Impl/Weierstrass/Arm/TCombSS.lean`, `Cfg.hGenSS`: one Jacobian accumulator, its combs from
+Hamburg's comb (`Impl/Weierstrass/Arm/TCombSS.lean`, `Cfg.hGenSS`: one XYZZ accumulator, its combs from
 the top down, with incomplete additions, the doubling for any `a`, and no tail) of `26` combs of `6` teeth `2`
 bits apart and a top comb of `4`, with the curve's tables (`Impl/BrainpoolP320r1/HComb2Table.lean`), on the bits of
 `k mod n`, which no scalar below `n` needs a fix after (`O`'s `Y` alone), and signing, public-key derivation
@@ -25,7 +25,7 @@ def brainpoolp320r1CombWith (u : Bool) : TCombCfg :=
   let c := VG.Impl.Ecdsa.Arm.brainpoolp320r1With u
   { L := c.ladderCfg, F := c.SP, w := 6, J := 26, tsym := "VG_BRAINPOOLP320R1_HCOMB"
     start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO,
-    neg := c.sl VG.Impl.Ecdsa.Arm.ACC, u := u }
+    neg := c.sl VG.Impl.Ecdsa.Arm.ACC, u := u, xyzz := true }
 
 def brainpoolp320r1Comb : TCombCfg := brainpoolp320r1CombWith false
 

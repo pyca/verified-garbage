@@ -157,6 +157,8 @@ theorem comb_top (hC : Law Spec.BrainpoolP512r1.curve) (u : Bool := false) :
   ww := by decide +revert
   off := by decide +revert
   topOff := by decide +revert
+  zok := ⟨by cases u <;> decide, by cases u <;> decide, by cases u <;> decide,
+      by cases u <;> decide⟩
 
 set_option exponentiation.threshold 512 in
 theorem comb_words_length : brainpoolp512r1CombWords.length = 21632 := by

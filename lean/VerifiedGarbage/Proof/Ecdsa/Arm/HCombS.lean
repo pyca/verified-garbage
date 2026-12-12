@@ -221,8 +221,8 @@ theorem hfixS_ok (hc : CfgOk c) (hC : Law c.C) {s : State} {base : Addr} (hs : S
     (hlt : ∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s.mem base x c.n < c.C.p)
     (hG : mul k1 (G c.C) = ptN c.C (x, y)) (hGn : mul (c.C.n - k1) (G c.C) = ptN c.C (x, c.C.p - y))
     (hG2 : mul (c.C.n + k1) (G c.C) = mul k1 (G c.C)) {Q : Prop}
-    (hR : Q → ∃ X Y Z : Fe c.C, InvJ c.C X Y Z (mul k (G c.C)) ∧ tmv c.C c.n base s (c.sl RX) = X * Z ∧
-      tmv c.C c.n base s (c.sl RY) = Y ∧ tmv c.C c.n base s (c.sl RZ) = Z * Z * Z) :
+    (hR : Q → VG.Proof.Weierstrass.Arm.TCombS.JOut c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
+      (tmv c.C c.n base s (c.sl RZ)) (mul k (G c.C))) :
     WP isa (.block (c.hfixS src k1 x y)) s fun t =>
       Rest [.r4, .r5, .r6, .r7, .r8, .r10] s t ∧ Unch base (hfixW c) s.mem t.mem ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal t.mem base x c.n < c.C.p) ∧
@@ -435,7 +435,7 @@ theorem hfixS_ok (hc : CfgOk c) (hC : Law c.C) {s : State} {base : Addr} (hs : S
           · rw [e, hG2, hG]
           · exact absurd e e2
         rw [hk']; exact rep_affine' hC _ _
-    · obtain ⟨X, Y, Z, hJ, hx, hy, hz⟩ := hR (hq.resolve_right hE)
+    · obtain hJO := hR (hq.resolve_right hE)
       have hb : (!decide ((k ≠ k1 ∧ k ≠ c.C.n + k1) ∧ k ≠ c.C.n - k1)) = false := by
         simp only [not_or] at hE
         simp [hE.1, hE.2.1, hE.2.2]
@@ -445,15 +445,13 @@ theorem hfixS_ok (hc : CfgOk c) (hC : Law c.C) {s : State} {base : Addr} (hs : S
         rw [fY, z17, hb, y16, hb]
         by_cases e0 : sv c base s RZ = 0 <;> simp [e0]
       have zlt : sv c base s RZ < c.C.p := hlt _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
-      rw [eX, eZ, show toM c.C.p (2 ^ (64 * c.n)) (sv c base s RX) = X * Z from hx,
-        show toM c.C.p (2 ^ (64 * c.n)) (sv c base s RZ) = Z * Z * Z from hz]
-      refine VG.Proof.Weierstrass.Arm.TCombS.rep_of_invJ hC hJ (fun h0 => ?_) (fun h0 => ?_)
-      · have : sv c base s RZ = 0 := (toM_eq_zero_iff hpR zlt).mp (by rw [← h0]; exact hz)
+      rw [eX, eZ]
+      refine VG.Proof.Weierstrass.Arm.TCombS.rep_of_jout hC hJO (fun h0 => ?_) (fun h0 => ?_)
+      · have : sv c base s RZ = 0 := (toM_eq_zero_iff hpR zlt).mp h0
         rw [eY, ite_eq_left this, toM_cmont hc]
         exact hC.one_ne_zero
-      · have : sv c base s RZ ≠ 0 := fun e => h0 (by rw [← hz]; exact (toM_eq_zero_iff hpR zlt).mpr e)
+      · have : sv c base s RZ ≠ 0 := fun e => h0 ((toM_eq_zero_iff hpR zlt).mpr e)
         rw [eY, ite_eq_right this]
-        exact hy
 
 end
 
@@ -553,8 +551,8 @@ theorem hGenS_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.C}
   rw [hL] at lt rep
   -- `R = [k]G` where the comb's last addition is safe.
   obtain hR : SGood c.C (k % c.C.n + c.hC0 (K.w * 2 * K.J)) K.w K.J →
-      ∃ X Y Z : Fe c.C, InvJ c.C X Y Z (mul k (G c.C)) ∧ tmv c.C c.n base t (c.sl RX) = X * Z ∧
-        tmv c.C c.n base t (c.sl RY) = Y ∧ tmv c.C c.n base t (c.sl RZ) = Z * Z * Z := fun hg => by
+      VG.Proof.Weierstrass.Arm.TCombS.JOut c.C (tmv c.C c.n base t (c.sl RX)) (tmv c.C c.n base t (c.sl RY))
+        (tmv c.C c.n base t (c.sl RZ)) (mul k (G c.C)) := fun hg => by
     have R' := (rep hg).2
     rw [hHi_zero, Nat.mul_assoc K.J, Nat.mul_comm K.J] at R'
     unfold Cfg.hC0 at R'

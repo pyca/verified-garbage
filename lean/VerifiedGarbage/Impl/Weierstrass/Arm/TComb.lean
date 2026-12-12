@@ -28,6 +28,10 @@ structure TCombCfg where
  whose coordinates fit them, else three slots of the inlined addition
  (`Impl/Weierstrass/Arm/TCombI.lean`). -/
  qBase : Nat := Impl.Weierstrass.Point.qAt L.M.n
+ /-- Whether the one-accumulator combs keep their accumulator in XYZZ
+ coordinates (`Impl/Weierstrass/XyzzIP.lean`), its `ZZZ` in a slot of its own,
+ rather than in Jacobian ones. -/
+ xyzz : Bool := false
 
 namespace TCombCfg
 variable (K : TCombCfg)
