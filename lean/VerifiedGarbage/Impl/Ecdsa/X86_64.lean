@@ -556,12 +556,14 @@ def combCfgGT (d : CombData) (s : Nat) (ap : Nat := AP) (fn : Option String := n
     J := s * d.tbl.length
     kbytes := d.w * (s * d.tbl.length)
     dblA := true
-    xyzzFn := fn }
+    xyzzFn := fn
+    xyzzSfx := c.fnSuffix }
 
-/-- `R = [k]G` by the signed comb with a top comb of `t` teeth, its table at `tsT`. -/
+/-- `R = [k]G` by the signed comb with a top comb of `t` teeth, its table at `tsT`: its full
+combs pipelined where `d` asks for it (`pipe`) and the comb can (`TCombCfg.combHJTV`). -/
 def gMulGT (d : CombData) (s t : Nat) (tsT : String) (ap : Nat := AP) (fn : Option String := none) :
     Prog isa :=
-  (c.combCfgGT d s ap fn).combHJT ((c.combCfgGT d s ap fn).topCfg s t tsT) s
+  (c.combCfgGT d s ap fn).combHJTV ((c.combCfgGT d s ap fn).topCfg s t tsT) s
 
 /-- The teeth of a top comb of the row `row`, of `2^(t - 1)` entries. -/
 def topTeeth (row : List (Nat × Nat)) : Nat := row.length.log2 + 1

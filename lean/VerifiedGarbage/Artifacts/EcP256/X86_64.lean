@@ -124,12 +124,12 @@ public def artifacts : List (Artifact X86_64.target) :=
   Compressed.artifacts ++ [
   Spec.EcKey.P256.publicKeyApi.artifact X86_64.target
     { code := Impl.EcKey.X86_64.Fn.publicKeyP256
-      verified := Proof.EcKey.X86_64.publicKey_scrubbed hasLaw.law (Proof.P256.combOk7 hasLaw.law) hasLaw.inv
+      verified := Proof.EcKey.X86_64.publicKey_scrubbed hasLaw.law hasLaw.inv
       spSafe := Proof.EcKey.X86_64.publicKey_spSafe },
   Spec.EcKey.P256.publicKeyApi.artifact X86_64.target
     { suffix := "_adx"
       code := Impl.EcKey.X86_64.Fn.publicKeyP256Adx
-      verified := Proof.EcKey.X86_64.publicKeyAdx_scrubbed hasLaw.law (Proof.P256.combOk7 hasLaw.law) hasLaw.inv
+      verified := Proof.EcKey.X86_64.publicKeyAdx_scrubbed hasLaw.law hasLaw.inv
       spSafe := Proof.EcKey.X86_64.publicKeyAdx_spSafe }] ++
   Validate.artifacts
 

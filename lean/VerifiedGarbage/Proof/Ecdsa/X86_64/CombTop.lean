@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombGeneral
-public import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombHJ
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombHJP
 public import VerifiedGarbage.Proof.Weierstrass.HambTop
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Fixed
 import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
@@ -267,7 +267,7 @@ theorem gMulGT_okG (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat}
       · exact Or.inr (by dsimp only; omega_arith)
     · rw [hwJ] at hq; rw [hbT]; omega_arith
   -- The comb.
-  refine WP.mono (combHJT_ok (B := k + c.hcombC0T d 2 t) (nc := nf) (q := 2 * (nf * d.w))
+  refine WP.mono (combHJTV_ok (B := k + c.hcombC0T d 2 t) (nc := nf) (q := 2 * (nf * d.w))
       (g := k < c.C.n ∧ ¬ (c.C.n : Int) ∣ ((k : Int) - hDig (k + c.hcombC0T d 2 t) d.w 2 0 0))
       hL hLt hC (zDvd_of_ord hC hd.hamb.onP hd.hamb.ord (Window5.ne_inf_of_dbl hd.hamb.dbl) hd.npr) hV hVt hc.p_lt hDb hs (modP_of hc hmp) hF hFT (by rw [← hnf]; rfl) rfl
       (show d.w * 2 < 2 ^ 31 by omega_arith) (by omega_arith) (show c.n ≤ 10 by omega_arith) (by decide) hnc.1 hnc.2 ?_)
