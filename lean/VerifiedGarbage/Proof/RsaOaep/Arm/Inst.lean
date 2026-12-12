@@ -19,6 +19,9 @@ import VerifiedGarbage.Proof.RsaOaep.Arm.Calls
 import VerifiedGarbage.Proof.RsaPss.Arm.Step
 import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.VPSlot
+public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Slot
+public import VerifiedGarbage.Proof.Framework.Arm.SigWrap
 meta import VerifiedGarbage.Impl.RsaOaep.Arm
 
 /-! ### `RsaOaep.Arm.EncBody`, which only this module used -/
@@ -66,16 +69,25 @@ variable (h : OHash)
 /-- A stage, with what follows it, keeping the addresses of the statics. -/
 abbrev Sy (F : State → State → Prop) (σ s : State) : Prop := F σ s ∧ s.syms = σ.syms
 
+/-- The start's slot of `r10`, in its push, holds `a`. -/
+abbrev KA (P : EP) (a : BitVec 32) (σ : State) : Prop :=
+  σ.mem.readW ((P.lay h.H.D).fr ((P.lay h.H.D).F + 40)) 32 = a
+
 /-- After the checks, when the message fits, with the label's hash function
-`h` and MGF1's `g`. -/
+`h` and MGF1's `g`, calling `c` by the address its push saved. -/
 theorem main_vp (P : EP) (g : OHash) {f : Fns} (hT : ∀ σ, P.T σ → TabFacts g.H f P.tab P.ai P.au P.af σ)
     (hTL : ∀ σ, P.TL σ → TabFacts h.H f P.tabL P.aiL P.auL P.afL σ)
-    (fne : f.init ≠ [] ∧ f.upd ≠ [] ∧ f.fin ≠ []) (c : PdImpl) :
-    VP (Sy (E0 h P)) (encMain h.H f c.name c.code) (Sy (Fin h g P)) := by
+    (fne : f.init ≠ [] ∧ f.upd ≠ [] ∧ f.fin ≠ []) (c : PdImpl) (a : BitVec 32) :
+    VP (fun σ s => Sy (E0 h P) σ s ∧ KA h P a σ ∧ s.syms c.name = a) (encMain h.H f c.name c.code)
+      (fun σ s => Sy (Fin h g P) σ s ∧ KA h P a σ ∧ s.syms c.name = a) := by
   show VP _ (.seq (encEm h.H f) (.seq (.block (dbArgs h.H 3)) (.seq (mgfXor f 17) (.seq (.block (seedArgs h.H 3))
-    (.seq (mgfXor f 17) (.seq (.block pubArgs) (.call c.name c.code))))))) _
-  refine (em_vp h P hTL fne).seq (VP.assoc (VP.assoc (VP.assoc ?_)))
-  exact (vp_unassoc (vp_unassoc (mask_vp h g P hT fne))).seq (VP.syms ((pa_vp h g P).seq (call_vp h g P c)))
+    (.seq (mgfXor f 17) (.seq (.block pubArgs) (Impl.Arm.callSlot c.name oFn c.code))))))) _
+  refine ((em_vp h P hTL fne).withK (KA h P a) c.name a).seq (VP.assoc (VP.assoc (VP.assoc ?_)))
+  exact ((vp_unassoc (vp_unassoc (mask_vp h g P hT fne))).withK (KA h P a) c.name a).seq
+    (((VP.syms (pa_vp h g P)).withK (KA h P a) c.name a).seq
+      (VP.callSlot (by decide) ((VP.syms (call_vp h g P c)).withK (KA h P a) c.name a)
+        (fun σ s hs => by rw [hs.2.2, ← hs.2.1]; exact hs.1.1.1.1.1.st.slot)
+        (fun _ _ _ _ h₁ h₂ => ⟨h₁.1.1.1.1.1.st.sp.trans h₂.1.1.1.1.1.st.sp.symm, h₁.2.2.trans h₂.2.2.symm⟩)))
 
 /-- The digest length of the label's hash function's table to `r1`. -/
 theorem len_vp (P : EP) {f : Fns} (hTL : ∀ σ, P.TL σ → TabFacts h.H f P.tabL P.aiL P.auL P.afL σ) :
@@ -115,22 +127,29 @@ theorem encTail_D {G G' : Impl.Pbkdf2.Stream.Arm.Hash} (hD : G.D = G'.D) (f : Fn
     encTail G f n c = encTail G' f n c := by
   simp only [encTail, encMain, encEm, encChk, seedSet, lhSet, dbArgs, seedArgs, hD]
 
-/-- The body. -/
+/-- The body, calling `c` by the address its push saved. -/
 theorem body_vp (P : EP) (g : OHash) {f : Fns} (hT : ∀ σ, P.T σ → TabFacts g.H f P.tab P.ai P.au P.af σ)
     (hTL : ∀ σ, P.TL σ → TabFacts h.H f P.tabL P.aiL P.auL P.afL σ)
-    (fne : f.init ≠ [] ∧ f.upd ≠ [] ∧ f.fin ≠ []) (c : PdImpl) :
-    VP (Sy (S h P)) (encBody f c.name c.code) (Sy (Fin h g P)) := by
+    (fne : f.init ≠ [] ∧ f.upd ≠ [] ∧ f.fin ≠ []) (c : PdImpl) (a : BitVec 32) :
+    VP (fun σ s => Sy (S h P) σ s ∧ KA h P a σ ∧ s.syms c.name = a) (encBody f c.name c.code)
+      (Sy (Fin h g P)) := by
   show VP _ (.seq (.block (lenLoad 16)) (byLen (fun d => encTail (ofLen d) f c.name c.code) lens)) _
-  refine (VP.syms (len_vp h P hTL)).seq (byLen_vp (D := h.H.D) (by have := h.D_le; omega_using [this]) (fun _ _ hs => hs.1.2)
-    (fun σ s v ⟨⟨⟨hi, st⟩, r1⟩, sy⟩ => ⟨⟨⟨hi, st.regs rfl rfl rfl rfl⟩, r1⟩, sy⟩) ?_ h.lens lens_certs)
+  refine VP.mono (G := fun σ s => Sy (Fin h g P) σ s ∧ KA h P a σ ∧ s.syms c.name = a)
+    (((VP.syms (len_vp h P hTL)).withK (KA h P a) c.name a).seq (byLen_vp (D := h.H.D)
+    (by have := h.D_le; omega_using [this]) (fun _ _ hs => hs.1.1.2)
+    (fun σ s v ⟨⟨⟨⟨hi, st⟩, r1⟩, sy⟩, k⟩ => ⟨⟨⟨⟨hi, st.regs rfl rfl rfl rfl⟩, r1⟩, sy⟩, k⟩) ?_ h.lens
+    lens_certs)) (fun _ _ h => h) fun _ _ h => h.1
   show VP _ (encTail (ofLen h.H.D) f c.name c.code) _
   rw [encTail_D (G := ofLen h.H.D) (G' := h.H) rfl]
   show VP _ (.seq (.block (encChk h.H)) (.ite .ne encFail (encMain h.H f c.name c.code))) _
-  refine ((VP.syms (chk_vp h P)).mono (fun _ _ ⟨⟨s', _⟩, sy⟩ => ⟨s', sy⟩) fun _ _ x => x).seq
+  refine (((VP.syms (chk_vp h P)).withK (KA h P a) c.name a).mono
+    (fun _ _ ⟨⟨⟨s', _⟩, sy⟩, k⟩ => ⟨⟨s', sy⟩, k⟩) fun _ _ x => x).seq
     (VP.ite (fun _ _ _ _ h₁ h₂ => by
-      rw [VG.Proof.X25519.Arm.eval_ne, VG.Proof.X25519.Arm.eval_ne, h₁.1.2.2, h₂.1.2.2])
-    ((VP.syms (fail_vp h g P)).mono (fun _ _ ⟨⟨a, b⟩, c⟩ => ⟨⟨a, c⟩, b⟩) fun _ _ x => x) ?_)
-  refine (main_vp h P g hT hTL fne c).mono (fun σ s ⟨⟨⟨hc, hi, z⟩, sy⟩, e⟩ => ⟨⟨hc, hi, ?_⟩, sy⟩) fun _ _ hh => hh
+      rw [VG.Proof.X25519.Arm.eval_ne, VG.Proof.X25519.Arm.eval_ne, h₁.1.1.2.2, h₂.1.1.2.2])
+    (((VP.syms (fail_vp h g P)).withK (KA h P a) c.name a).mono
+      (fun _ _ ⟨⟨⟨a, b⟩, k⟩, c⟩ => ⟨⟨⟨a, c⟩, b⟩, k⟩) fun _ _ x => x) ?_)
+  refine (main_vp h P g hT hTL fne c a).mono
+    (fun σ s ⟨⟨⟨⟨hc, hi, z⟩, sy⟩, k⟩, e⟩ => ⟨⟨⟨hc, hi, ?_⟩, sy⟩, k⟩) fun _ _ hh => hh
   rw [VG.Proof.X25519.Arm.eval_ne, z] at e
   simpa using e
 
@@ -321,10 +340,10 @@ section
 The frames around the body (`wrap_ok`, `wrap_ct`) and the result as the
 shared contract states it, for the label's hash function the one whose table
 the stack argument 12 is and MGF1's the one whose table the stack argument
-13 is (`tabFacts_entered`): `vg_rsa_oaep_encrypt_precomputed`, calling a
-precomputed public operation `c`, with both hash functions any of the tables
-of `vs`, is verified, given a state that meets the contract (`EncSat.lean`):
-`encrypt_verified`.
+13 is (`tabFacts_entered`): the body of `vg_rsa_oaep_encrypt_precomputed`,
+calling a precomputed public operation `c` by the address the wrapper leaves
+it, with both hash functions any of the tables of `vs`, meets the body's
+contract (`code_ok`, `code_ct`).
 -/
 
 @[expose] public section
@@ -389,8 +408,22 @@ theorem entered_state (hc : Coh vs) {s s' : State} (hs : (espec vs).pre s) {w w�
   rw [w₁.g.glen] at hi
   exact ⟨⟨hi, ⟨hi.ok, hi.ok.sp, rfl, rfl, Frame.refl _ _⟩⟩, rfl⟩
 
-theorem code_ok (hc : Coh vs) (c : PdImpl) {s : State} (hs : (espec vs).pre s) :
-    WP isa (encryptCode vs c) s fun t => abiPreserved s t ∧ (espec vs).post s t := by
+/-- The body's contract: the shared one, with the public operation's address
+in `r10`, and public. -/
+abbrev bodySpec (n : String) : Contract isa :=
+  Proof.Arm.Contract.reg n .r10 (Spec.RsaOaep.encryptMdTablesContract
+    ((abi.withFns [n]).withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables vs), ("mgf1", tables vs)])
+    stackBytes)
+
+/-- The body's start holds its caller's `r10` in the push's slot. -/
+theorem entered_ka {s s' : State} {w w₁ : TVar} (hsp : 56 + frameBytes ≤ s.sp.toNat) :
+    KA w₁.g (epw (vs := vs) s s' w w₁) (s.gpr .r10) (entered frameBytes s) := by
+  simp only [KA, ep_lay]
+  exact entered_slot hsp
+
+theorem code_ok (hc : Coh vs) (c : PdImpl) {s : State} (h' : (bodySpec (vs := vs) c.name).pre s) :
+    WP isa (encryptCode vs c) s fun t => abiPreserved s t ∧ (bodySpec (vs := vs) c.name).post s t := by
+  have hs : (espec vs).pre s := h'.1
   obtain ⟨⟨T₁, hT₁, hhL⟩, ⟨T, hT, hh⟩, -, hfitL, hfit⟩ := spec_tab hs
   obtain ⟨w₁, hw₁, rfl⟩ := List.mem_map.mp hT₁
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
@@ -402,7 +435,8 @@ theorem code_ok (hc : Coh vs) (c : PdImpl) {s : State} (hs : (espec vs).pre s) :
   obtain hsp' : 56 + frameBytes ≤ s.sp.toNat := by simp only [stackBytes] at hsp; omega_using [hsp]
   refine WP.mono (wrap_ok (by decide) (by omega_using [hsp']) (W := ((epw (vs := vs) s s w w₁).lay w₁.g.H.D).W)
     (Q := fun r m => Res w₁.g w.g (epw (vs := vs) s s w w₁) (entered frameBytes s) m r) (fun r hr => ?_)
-    (WP.mono ((body_vp w₁.g (epw (vs := vs) s s w w₁) w.g (fun _ x => x) (fun _ x => x) (fne_of hw) c).wp _ _ st)
+    (WP.mono ((body_vp w₁.g (epw (vs := vs) s s w w₁) w.g (fun _ x => x) (fun _ x => x) (fne_of hw) c
+        (s.syms c.name)).wp _ _ ⟨st, (entered_ka hsp').trans h'.2, rfl⟩)
       fun u hu => ⟨hu.1.1.2.frame, hu.1.2⟩)
     (hQ := fun _ m₁ m₂ hf hres hp => by
       have fit := hin.ok.fits (epw (vs := vs) s s w w₁).OUT (List.mem_append_right _ List.mem_cons_self)
@@ -411,7 +445,7 @@ theorem code_ok (hc : Coh vs) (c : PdImpl) {s : State} (hs : (espec vs).pre s) :
           (ro := ((epw (vs := vs) s s w w₁).lay w₁.g.H.D).ro) (rw := ((epw (vs := vs) s s w w₁).lay w₁.g.H.D).rw)
           hin.ok hsp' (R := (epw (vs := vs) s s w w₁).OUT) (Or.inr (by simp)))
         (by change (epw (vs := vs) s s w w₁).OUT.len ≤ 2 ^ 64; omega_using [fit]) (hres hp)))
-    fun t ⟨abi, res⟩ => ⟨abi, ?_⟩
+    fun t ⟨abi, res⟩ => ⟨abi, (?_ : (espec vs).post s t)⟩
   · rw [pushRegion_eq (F := frameBytes) (A := 56) (argv := (epw (vs := vs) s s w w₁).argv)
       (ro := ((epw (vs := vs) s s w w₁).lay w₁.g.H.D).ro) (rw := ((epw (vs := vs) s s w w₁).lay w₁.g.H.D).rw) hsp']
     exact hin.ok.push_apart r hr
@@ -444,8 +478,14 @@ theorem code_ok (hc : Coh vs) (c : PdImpl) {s : State} (hs : (espec vs).pre s) :
 theorem map_toNat_inj {w : Nat} {a b : List (BitVec w)} (hab : a.map (·.toNat) = b.map (·.toNat)) : a = b :=
   (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 hab
 
-theorem code_ct (hc : Coh vs) (c : PdImpl) : ConstantTime isa (espec vs).pre (espec vs).pub (encryptCode vs c) := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂
+theorem code_ct (hc : Coh vs) (c : PdImpl) :
+    ConstantTime isa (bodySpec (vs := vs) c.name).pre (bodySpec (vs := vs) c.name).pub (encryptCode vs c) := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁' h₂' hp' e₁ e₂
+  have h₁ : (espec vs).pre s₁ := h₁'.1
+  have h₂ : (espec vs).pre s₂ := h₂'.1
+  have hp : (espec vs).pub s₁ s₂ := (Proof.Arm.SigWrap.pub_withFnsT hp'.1).1
+  have hs₁ : 56 + frameBytes ≤ s₁.sp.toNat := by have := spec_sp h₁; simp only [stackBytes] at this; omega_using [this]
+  have hs₂ : 56 + frameBytes ≤ s₂.sp.toNat := by have := spec_sp h₂; simp only [stackBytes] at this; omega_using [this]
   obtain ⟨⟨T₁, hT₁, hhL₁⟩, ⟨T, hT, hh₁⟩, -, -, -⟩ := spec_tab h₁
   obtain ⟨w₁, hw₁, rfl⟩ := List.mem_map.mp hT₁
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
@@ -477,19 +517,15 @@ theorem code_ct (hc : Coh vs) (c : PdImpl) : ConstantTime isa (espec vs).pre (es
     (fun a b hh => by rw [hh.1, hh.2]; exact hsp)
     (fun a b hh => by rw [hh.1]; simp only [stackBytes] at hsp1; omega_using [hsp1]) ?_
     s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
-  refine (body_vp w₁.g (epw (vs := vs) s₁ s₁ w w₁) w.g (fun _ x => x) (fun _ x => x) (fne_of hw) c).ct.mono ?_
-    fun _ _ _ => trivial
+  refine (body_vp w₁.g (epw (vs := vs) s₁ s₁ w w₁) w.g (fun _ x => x) (fun _ x => x) (fne_of hw) c
+    (s₁.syms c.name)).ct.mono ?_ fun _ _ _ => trivial
   rintro a b ⟨x, y, ⟨hx, hy⟩, ha, hb⟩
   rw [ha, hb, hx, hy]
-  exact ⟨_, _, entered_state hc h₁ hw hw₁ hh₁ hhL₁ (s' := s₁) (fun _ _ => rfl),
-    by rw [hep]; exact entered_state hc h₂ hw hw₁ hh₂ hhL₂ (s' := s₁) hsy'⟩
-
-/-- `vg_rsa_oaep_encrypt_precomputed`, calling `c`, with both hash functions
-any of the tables of `vs`, meets the shared contract (satisfiable,
-`EncSat.lean`). -/
-theorem encrypt_verified (hc : Coh vs) (hsat : ∃ s, (espec vs).pre s) (c : PdImpl) :
-    Verified target (encryptCode vs c) (espec vs) :=
-  ⟨fun _ hs => let ⟨t, s', he, hq⟩ := code_ok hc c hs; ⟨t, s', he, hq.1, hq.2⟩, code_ct hc c, hsat⟩
+  exact ⟨_, _, ⟨entered_state hc h₁ hw hw₁ hh₁ hhL₁ (s' := s₁) (fun _ _ => rfl),
+      (entered_ka hs₁).trans h₁'.2, rfl⟩, by
+    rw [hep]
+    exact ⟨entered_state hc h₂ hw hw₁ hh₂ hhL₂ (s' := s₁) hsy',
+      (entered_ka hs₂).trans (h₂'.2.trans hp'.2.symm), hp'.2.symm⟩⟩
 
 end VG.Proof.RsaOaep.Arm.Enc
 
@@ -504,7 +540,8 @@ section
 /-!
 # RSAES-OAEP encryption with a precomputed public key on ARMv7: the contract is satisfiable
 
-A state that meets `encryptMdTablesContract` (`encrypt_sat`), with both hash
+A state that meets `encryptMdTablesContract` at the wrapper's stack
+(`encrypt_sat`), with both hash
 functions the table of any `w` of `vs`: a modulus of 64 bytes, `e` of one
 byte, an empty label and message, the seed of the hash function's digest
 length, the working space it needs, the precomputed values' 16 words, the
@@ -548,7 +585,8 @@ def satState (D : Nat) : State where
   wr := [⟨0x1000, 64⟩, ⟨0x10000, 2080 * 8⟩]
 
 theorem encrypt_sat {vs : List TVar} {w : TVar} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 24) :
-    ∃ s, (spec (tables vs)).pre s := by
+    ∃ s, (Spec.RsaOaep.encryptMdTablesContract
+      (abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables vs), ("mgf1", tables vs)]) 352).pre s := by
   obtain hha : ∀ s : State, Spec.MdHashTable.hashAt 32 (withTable s vs w).mem (State.addr (0x300000 : BitVec 32)) =
       some w.g.G := fun s => hashAt_tableOf (by decide) (held_tableOf (by decide) (withTable_held s vs w)).2.1
   obtain hl' : w.g.G.len ∈ Impl.RsaOaep.Arm.lens := w.g.glen ▸ w.g.lens
@@ -638,8 +676,8 @@ end
 What the registrations check of the hash functions whose tables a function
 takes (`OK`), and the instances' proofs against the contracts the
 registrations state, with both hash functions any of the tables: decryption
-(`dec_ok`) and encryption (`enc_ok`); decryption with the key's precomputed
-values is a wrapper, whose theorem is in `Fn.lean`.
+(`dec_ok`); decryption with the key's precomputed values and encryption
+are wrappers, whose theorems are in `Fn.lean`.
 -/
 
 @[expose] public section
@@ -664,10 +702,5 @@ operation over `c`. -/
 theorem dec_ok (vs : List TVar) (hok : OK vs) (c : Proof.Rsa.Arm.CrtImpl) :
     Verified target (Dec.decCode vs c) (Dec.dspec vs) :=
   Dec.dec_verified hok.1 (let ⟨_, hw⟩ := hok.mem; Dec.dec_sat hw hok.2.1) c
-
-/-- `vg_rsa_oaep_encrypt_precomputed`, with the tables of `vs`, calling `c`. -/
-theorem enc_ok (vs : List TVar) (hok : OK vs) (c : RsaPkcs1Sig.Arm.PdImpl) :
-    Verified target (Enc.encryptCode vs c) (Enc.espec vs) :=
-  Enc.encrypt_verified hok.1 (let ⟨_, hw⟩ := hok.mem; Enc.encrypt_sat hw hok.2.1) c
 
 end VG.Proof.RsaOaep.Arm

@@ -33,11 +33,12 @@ for code whose hash functions and RSA operation are variables
 (`code_okT`), from what each hash function states of its own code
 (`PssHash.scrub`, `HashTable.Arm.fnsOf_scrub`) and each CRT implementation
 of its own (`CrtImpl.pdOk`, `privCodeP_ok`): no hash function's code is
-evaluated. Decryption is a wrapper around a body shared by every private
-operation, which it calls by its address (`CodeOkT.sigWrap`, the call by
+evaluated. Each is a wrapper around a body shared by every RSA operation,
+which it calls by its address (`CodeOkT.sigWrap`, the call by
 `CodeOkT.callSlot`), so its contract makes that address public
 (`Arm.Scrub.verifiedScrubbedAllFns`); the wrapper's correctness needs its
-contract to read memory only within its buffers and tables (`local_ok`).
+contract to read memory only within its buffers and tables (`eLocal_ok`,
+`local_ok`).
 Their postconditions read the memory on return only within `out` and
 decryption's `msg_len`, as on PPC64LE (`Proof/RsaOaep/PPC64LE/Scrub.lean`).
 -/
@@ -57,11 +58,11 @@ theorem writtenDecrypt_of {m₁ m₂ : Mem} {o l : Addr} {n : Nat} {r : BitVec 3
     (h : Spec.RsaOaep.writtenDecrypt m₁ o l n r v) : Spec.RsaOaep.writtenDecrypt m₂ o l n r v := by
   cases v <;> simpa only [Spec.RsaOaep.writtenDecrypt, e, el] using h
 
-theorem encryptOut (ts : List FnTable) (stack : Nat) :
+theorem encryptOut (n : String) (ts : List FnTable) (stack : Nat) :
     PostOut (Spec.RsaOaep.encryptMdTablesContract
-        (abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", ts), ("mgf1", ts)]) stack)
+        ((abi.withFns [n]).withTables Spec.RsaOaep.encryptMdTablesSig [("hash", ts), ("mgf1", ts)]) stack)
       (Spec.RsaOaep.encryptMdTablesSig.retBits 32) :=
-  postOut_of_local_pre (leak := some _) (ScrubAbi.plain.tables _ _) fun vs m m₁ m₂ r hl => by
+  postOut_of_local_pre (leak := some _) ((ScrubAbi.plain.withFns [n]).tables _ _) fun vs m m₁ m₂ r hl => by
       revert vs; refine forall_length (n := 18) ?_
       intro out outLen _ nLen _ _ _ _ _ _ _ _ _ _ _ _ _ _ hp hb h
       simp only [Spec.RsaOaep.encryptMdTablesSig, Sig.bufs, List.mem_cons, forall_eq_or_imp, Elem.size] at hb
@@ -72,7 +73,7 @@ theorem encryptOut (ts : List FnTable) (stack : Nat) :
         [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ m₂ r
       dsimp only [Curry.apply, ArgWord.ofRaw] at hp h ⊢
       have e' := bytesAt_of (n := (nLen.setWidth _).toNat) hb.1
-        (by rw [← hp.2.1]; exact toNat_sw_le _ (ScrubAbi.plain.tables _ _) outLen)
+        (by rw [← hp.2.1]; exact toNat_sw_le _ ((ScrubAbi.plain.withFns [n]).tables _ _) outLen)
       exact fun H G h1 h2 h3 => written_of e' (h H G h1 h2 h3)
 
 theorem decryptOut (n : String) (ts : List FnTable) (stack : Nat) :
@@ -144,10 +145,11 @@ theorem names_tableFns (vs : List TVar) :
   simp only [tableFns, List.flatMap_cons, List.flatMap_nil, List.append_nil, List.mem_append]
   exact .inl (by simpa only [names, List.flatMap, List.mem_flatten, List.mem_map] using hf)
 
-/-- Encryption's code, for any functions of the tables and public operation. -/
+/-- Encryption's body, for any functions of the tables and public
+operation, which it calls by its address. -/
 theorem encrypt_okT {f : Impl.RsaOaep.Arm.Fns} {T : List String} {N : String} {C : Prog isa}
     (hi : ∀ p ∈ f.init, CodeOk p.2 0 ∧ p.1 ∈ T) (hu : ∀ p ∈ f.upd, CodeOk p.2 0 ∧ p.1 ∈ T)
-    (hf : ∀ p ∈ f.fin, CodeOk p.2 0 ∧ p.1 ∈ T) (hc : CodeOk C 104) :
+    (hf : ∀ p ∈ f.fin, CodeOk p.2 0 ∧ p.1 ∈ T) (hc : CodeOk C 104) (hn : N ∈ T) :
     CodeOkT (Impl.RsaOaep.Arm.encryptPrecomputed f N C) 288 T := by
   code_okT
 
@@ -161,7 +163,7 @@ theorem decrypt_okT {f : Impl.RsaOaep.Arm.Fns} {T : List String} {N : String} {C
 
 theorem frameOk_3776 : FrameOk 3776 := by decide
 
-theorem frameOk_288 : FrameOk 288 := by decide
+theorem frameOk_352 : FrameOk 352 := by decide
 
 /-! ## Decryption's wrapper -/
 
@@ -300,6 +302,159 @@ theorem local_ok : Proof.Arm.SigWrap.SigLocal 32 Spec.RsaOaep.decryptPrecomputed
         (by simp only [Spec.Rsa.privatePrecomputedWords] at hpl; omega)
       simp only [agree_bytes bN, agree_bytes bE, ePre]
 
+/-! ## Encryption's wrapper -/
+
+def ePre (pb : Nat) : Curry (Spec.RsaOaep.encryptMdTablesSig.words pb) (Mem → Prop) :=
+  fun _out outLen _n nLen _e eLen _label _labelLen _msg _msgLen _seed seedLen _scratch
+      scratchLen _pre preLen hash _mgf1 m =>
+    Spec.Rsa.lenValid nLen.toNat ∧ outLen.toNat = nLen.toNat ∧ 1 ≤ eLen.toNat ∧
+      eLen.toNat ≤ nLen.toNat ∧ Spec.RsaPss.publicScratchWords nLen.toNat ≤ scratchLen.toNat ∧
+      preLen.toNat = Spec.Rsa.precomputedWords nLen.toNat ∧ Spec.RsaOaep.seedLenMdOk pb m hash seedLen
+
+def ePost (pb : Nat) : Spec.RsaOaep.encryptMdTablesSig.Post pb :=
+  fun out _outLen n nLen e eLen label labelLen msg msgLen seed _seedLen _scratch
+      _scratchLen pre preLen hash mgf1 m m' r =>
+    ∀ H G, Spec.MdHashTable.hashAt pb m hash = some H →
+      Spec.MdHashTable.hashAt pb m mgf1 = some G →
+      Spec.Rsa.publicPrecompute (Spec.Rsa.bytesAt m n nLen.toNat) = some (Spec.Rsa.wordsAt m pre preLen.toNat) →
+        Spec.Rsa.written m' out nLen.toNat r
+          (Spec.RsaOaep.encrypt H G (Spec.Rsa.bytesAt m n nLen.toNat) (Spec.Rsa.bytesAt m e eLen.toNat)
+            (Spec.Rsa.bytesAt m label labelLen.toNat) (Spec.Rsa.bytesAt m msg msgLen.toNat)
+            (Spec.Rsa.bytesAt m seed H.len))
+
+def eLeak (pb : Nat) : Curry (Spec.RsaOaep.encryptMdTablesSig.words pb) (Mem → List Nat) :=
+  fun _out _outLen n nLen e eLen _label _labelLen _msg _msgLen _seed _seedLen
+      _scratch _scratchLen pre preLen _hash _mgf1 m =>
+    (Spec.Rsa.bytesAt m n nLen.toNat ++ Spec.Rsa.bytesAt m e eLen.toNat).map (·.toNat) ++
+      (Spec.Rsa.wordsAt m pre preLen.toNat).map (·.toNat)
+
+theorem eContract_eq (n : String) (ts : List FnTable) (stack : Nat) :
+    Spec.RsaOaep.encryptMdTablesContract
+        ((abi.withFns [n]).withTables Spec.RsaOaep.encryptMdTablesSig [("hash", ts), ("mgf1", ts)]) stack =
+      Spec.RsaOaep.encryptMdTablesSig.contract
+        ((abi.withFns [n]).withTables Spec.RsaOaep.encryptMdTablesSig [("hash", ts), ("mgf1", ts)])
+        (ePre 32) (ePost 32) true stack (some (eLeak 32)) := rfl
+
+/-- What encryption's contract reads of memory, it reads in the buffers and
+tables. -/
+theorem eLocal_ok : Proof.Arm.SigWrap.SigLocal 32 Spec.RsaOaep.encryptMdTablesSig (ePre 32) (ePost 32)
+    (some (eLeak 32)) where
+  lists m m' vs := Proof.Arm.SigWrap.lists_indep _ _ _ _ _ rfl
+  descs vs := Proof.Arm.SigWrap.descs_nil' _ _ _ rfl
+  preIn
+    | [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hT, gT], m, m', _, ha, h => by
+      have hl : ∀ r ∈ Sig.lists 32 m Spec.RsaOaep.encryptMdTablesSig.params
+          [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hT, gT], ∀ a, r.Contains a 1 → m a = m' a :=
+        fun r hr => ha r (List.mem_append_right _ hr)
+      simp only [Spec.RsaOaep.encryptMdTablesSig, Spec.MdHashTable.param, Sig.lists, List.mem_cons,
+        List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hl
+      change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m at h
+      change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m'
+      dsimp only [Curry.apply, ArgWord.ofRaw, ePre] at h ⊢
+      exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, fun H hH =>
+        h.2.2.2.2.2.2 H (by rw [← hashAt_agree hl.1]; exact hH)⟩
+  postIn
+    | [o, oL, n, nL, e, eL, lb, lbL, ms, msL, sd, sdL, sc, scL, pr, prL, hT, gT], m, m', _, _, _, ha, hp, h => by
+      have hb := fun b hb => Proof.Arm.SigWrap.Agree.buf ha (b := b) hb
+      simp only [Spec.RsaOaep.encryptMdTablesSig, Spec.MdHashTable.param, Sig.bufs, List.mem_cons,
+        List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+      obtain ⟨-, bN, bE, bL, bM, bS, -, bP⟩ := hb
+      have hl : ∀ r ∈ Sig.lists 32 m Spec.RsaOaep.encryptMdTablesSig.params
+          [o, oL, n, nL, e, eL, lb, lbL, ms, msL, sd, sdL, sc, scL, pr, prL, hT, gT],
+          ∀ a, r.Contains a 1 → m a = m' a :=
+        fun r hr => ha r (List.mem_append_right _ hr)
+      simp only [Spec.RsaOaep.encryptMdTablesSig, Spec.MdHashTable.param, Sig.lists, List.mem_cons,
+        List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hl
+      change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m' at hp
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _]
+        _ _ _ _ _ at h
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _]
+        _ _ _ _ _
+      dsimp only [Curry.apply, ArgWord.ofRaw, ePre, ePost] at hp h ⊢
+      have eH := hashAt_agree hl.1
+      have eG := hashAt_agree hl.2
+      intro H G hH hG hk
+      have hlen := hp.2.2.2.2.2.2 H hH
+      have bs := agree_bytes bS
+      rw [hlen] at bs
+      rw [eH] at hH
+      rw [eG] at hG
+      simp only [agree_bytes bN, agree_words bP] at hk
+      have r := h H G hH hG hk
+      simp only [agree_bytes bN, agree_bytes bE, agree_bytes bL, agree_bytes bM, bs]
+      exact r
+  postOut
+    | [o, oL, n, nL, e, eL, lb, lbL, ms, msL, sd, sdL, sc, scL, pr, prL, hT, gT], m, m₁, m₂, r, _, hp, hb, h => by
+      have bO : ∀ a, Region.Contains ⟨o, oL.toNat * 1⟩ a 1 → m₁ a = m₂ a :=
+        hb _ (by simp [Spec.RsaOaep.encryptMdTablesSig, Sig.bufs, Elem.size])
+      change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ at hp
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _]
+        _ _ _ m₁ r at h
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _]
+        _ _ _ m₂ r
+      dsimp only [Curry.apply, ArgWord.ofRaw, ePre, ePost] at hp h ⊢
+      have e' := bytesAt_of (n := (nL.setWidth 32).toNat) bO (by rw [← hp.2.1]; exact sw_le oL)
+      exact fun H G h1 h2 h3 => written_of e' (h H G h1 h2 h3)
+  leak f hf
+    | [o, oL, n, nL, e, eL, lb, lbL, ms, msL, sd, sdL, sc, scL, pr, prL, hT, gT], m, m', _, ha, _ => by
+      cases hf
+      have hb := fun b hb => Proof.Arm.SigWrap.Agree.buf ha (b := b) hb
+      simp only [Spec.RsaOaep.encryptMdTablesSig, Spec.MdHashTable.param, Sig.bufs, List.mem_cons,
+        List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+      obtain ⟨-, bN, bE, -, -, -, -, bP⟩ := hb
+      change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ = _
+      change _ = @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _
+      dsimp only [Curry.apply, ArgWord.ofRaw, eLeak]
+      simp only [agree_bytes bN, agree_bytes bE, agree_words bP]
+
+/-- Encryption's tables' words fit their parameters'. -/
+theorem eTablesFit (vs : List TVar) :
+    Proof.Arm.SigWrap.TablesFit Spec.RsaOaep.encryptMdTablesSig [("hash", tables vs), ("mgf1", tables vs)] := by
+  intro t ht
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+  rcases ht with rfl | rfl
+  · refine ⟨_, rfl, fun T hT => ?_⟩
+    obtain ⟨w, -, rfl⟩ := List.mem_map.mp hT
+    exact Nat.le_of_eq rfl
+  · refine ⟨_, rfl, fun T hT => ?_⟩
+    obtain ⟨w, -, rfl⟩ := List.mem_map.mp hT
+    exact Nat.le_of_eq rfl
+
+theorem eWrapOk (vs : List TVar) (n : String) :
+    Proof.Arm.SigWrap.WrapOk
+      ((abi.withFns [n]).withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables vs), ("mgf1", tables vs)])
+      Spec.RsaOaep.encryptMdTablesSig n (ePre 32) (ePost 32) (some (eLeak 32)) 14
+      Proof.RsaOaep.Arm.Enc.stackBytes where
+  abi := (Proof.Arm.SigWrap.WrapAbi.withFns (List.mem_singleton_self _) _).withTables (eTablesFit vs)
+  loc := eLocal_ok
+  all := by
+    show (Proof.Arm.SigWrap.widthsOf 32 Spec.RsaOaep.encryptMdTablesSig).all (fun w => w = 32 ∨ w = 64) = true
+    decide
+  tk := by
+    show Proof.Arm.SigWrap.total (Proof.Arm.SigWrap.widthsOf 32 Spec.RsaOaep.encryptMdTablesSig) = 4 * 14
+    decide
+  k0 := by decide
+  kb := by decide
+  enc := by decide
+  st0 := by decide
+
+/-- `vg_rsa_oaep_encrypt_precomputed`, calling `c`, with both hash functions
+any of the tables of `vs`: the body shared by every `c`, called with `c`'s
+address, meets the shared contract with that address public. -/
+theorem eWrapped_verified {vs : List TVar} (hok : OK vs) (c : RsaPkcs1Sig.Arm.PdImpl)
+    (hst : FrameStack.armStack (Proof.RsaOaep.Arm.Enc.encryptCode vs c) ≤ Proof.RsaOaep.Arm.Enc.stackBytes) :
+    Verified target (Impl.Arm.sigWrap 14 c.name Impl.RsaOaep.Arm.encBodyName (Proof.RsaOaep.Arm.Enc.encryptCode vs c))
+      (Spec.RsaOaep.encryptMdTablesContract
+        ((abi.withFns [c.name]).withTables Spec.RsaOaep.encryptMdTablesSig
+          [("hash", tables vs), ("mgf1", tables vs)])
+        (Proof.RsaOaep.Arm.Enc.stackBytes + (8 + Impl.Arm.wrapBytes 14))) :=
+  Proof.Arm.SigWrap.sigWrap_verified (eWrapOk vs c.name)
+    (fun _ h => let ⟨t, s', he, hq⟩ := Proof.RsaOaep.Arm.Enc.code_ok hok.1 c h; ⟨t, s', he, hq.1, hq.2⟩)
+    (Proof.RsaOaep.Arm.Enc.code_ct hok.1 c) hst
+    (let ⟨_, hw⟩ := hok.mem; let ⟨s, h⟩ := Proof.RsaOaep.Arm.Enc.encrypt_sat hw hok.2.1; ⟨s, h⟩)
+
+/-! ## Decryption's tables -/
+
 /-- The tables' words fit their parameters'. -/
 theorem tablesFit (vs : List TVar) :
     Proof.Arm.SigWrap.TablesFit Spec.RsaOaep.decryptPrecomputedMdTablesSig
@@ -380,12 +535,14 @@ theorem encryptPrecomputed (vs : List TVar) (hok : OK vs) (v : CrtImpl) :
     VerifiedScrubbed target
       (Impl.RsaOaep.Arm.Fn.encryptPrecomputed (fnsOf vs) (pdOfCrt v).name (pdOfCrt v).code)
       (Spec.RsaOaep.encryptMdTablesContract
-        (abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables vs), ("mgf1", tables vs)]) 288) 32 :=
+        ((abi.withFns [(pdOfCrt v).name]).withTables Spec.RsaOaep.encryptMdTablesSig
+          [("hash", tables vs), ("mgf1", tables vs)]) 352) 32 :=
   have hs := fnsOf_scrub (names_tableFns vs)
-  verifiedScrubbedAll (api := Spec.RsaOaep.encryptMdTablesApi)
-    { tables := [("hash", tables vs), ("mgf1", tables vs)]
-      code := Proof.RsaOaep.Arm.Enc.encryptCode vs (pdOfCrt v)
-      verified := enc_ok vs hok (pdOfCrt v) }
-    (encryptOut _ _) (scrubSideF_ofT (encrypt_okT hs.1 hs.2.1 hs.2.2 v.pdOk) frameOk_288)
+  have hb := encrypt_okT (T := [(pdOfCrt v).name] ++ tableFns [("hash", tables vs), ("mgf1", tables vs)])
+    (fns_right hs.1) (fns_right hs.2.1) (fns_right hs.2.2) v.pdOk
+    (List.mem_append_left _ (List.mem_singleton_self _))
+  verifiedScrubbedAllFns (A := abi) (fns := [(pdOfCrt v).name]) (ts := [("hash", tables vs), ("mgf1", tables vs)])
+    (sig := Spec.RsaOaep.encryptMdTablesSig) ScrubAbi.plain (eWrapped_verified hok (pdOfCrt v) hb.1)
+    (encryptOut _ _ _) (CodeOkT.sigWrap (k := 14) hb).1 frameOk_352 (fnsCall_of (CodeOkT.sigWrap hb)) rfl
 
 end VG.Proof.RsaOaep.Arm.Fn

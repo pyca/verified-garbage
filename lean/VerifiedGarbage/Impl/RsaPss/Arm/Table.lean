@@ -138,10 +138,17 @@ def signTab : Prog isa := .seq (.block (idxLoad 22)) (byLen (fun i => signBody f
 /-- `vg_rsa_pss_sign`, calling a checked private operation by its name. -/
 def sign : Prog isa := wrap frameBytes (signTab f g privN privC)
 
-/-- `signBody`, calling `vg_rsa_private_checked_precomputed` with `pre`. -/
+/-- Signing's body, the same for every private operation. -/
+def signBodyName : String := "vg_rsa_pss_sign_precomputed_body"
+
+/-- `signBody`, calling `vg_rsa_private_checked_precomputed` with `pre`, by
+its address, which the caller leaves in `r10` and the push saves at
+`Impl.RsaOaep.Arm.oFn` (`Impl.Arm.callSlot`), so that the body is the same
+code for every private operation (`signBodyName`), which `Fn` wraps for
+each. -/
 def signBodyP : Prog isa :=
   seqs [.block (signChk H), .block (params ++ saltFits),
-    .ite .ne signFail (seqs [signEnc f g H, .block privArgsP, .call privN privC])]
+    .ite .ne signFail (seqs [signEnc f g H, .block privArgsP, Impl.Arm.callSlot privN Impl.RsaOaep.Arm.oFn privC])]
 
 /-- `signTab`, calling `vg_rsa_private_checked_precomputed`. -/
 def signTabP : Prog isa := .seq (.block (idxLoad 22)) (byLen (fun i => signBodyP f g (ofIdx i) privN privC) idxs)

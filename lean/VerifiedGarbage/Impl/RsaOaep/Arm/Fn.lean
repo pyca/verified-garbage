@@ -14,11 +14,11 @@ of its tables) kept the key's values, the encoded message and the hash
 functions' states, then the registers a callee may change set to constants,
 but the 32 bits of the result, and the flags. Each takes the functions it
 calls: those of every table (`f`) and the RSA operation, as its
-registration maps over their implementations. Decryption is a wrapper
-(`Impl.Arm.sigWrap`) around a body that is the same code for every private
-operation, which it calls by the address the wrapper leaves it: its frames
-and the wrapper's use 3776 bytes, which its contract reserves and its
-cleanup zeroes.
+registration maps over their implementations. Each is a wrapper
+(`Impl.Arm.sigWrap`) around a body that is the same code for every RSA
+operation, which it calls by the address the wrapper leaves it.
+Decryption's frames and the wrapper's use 3776 bytes, encryption's 352,
+which their contracts reserve and their cleanups zero.
 -/
 
 @[expose] public section
@@ -34,8 +34,9 @@ def decryptPrecomputed (f : Fns) (privN : String) (privC : Prog isa) : Prog isa 
   scrubAll 32 3776 (Impl.Arm.sigWrap 23 privN decBodyName (decryptP f privN privC))
 
 /-- `vg_rsa_oaep_encrypt_precomputed`, calling a precomputed public
-operation (`pubC`, by its name `pubN`). -/
+operation (`pubC`, by its name `pubN`): the body shared by every `pubC`,
+called with `pubC`'s address and its 14 stack arguments again. -/
 def encryptPrecomputed (f : Fns) (pubN : String) (pubC : Prog isa) : Prog isa :=
-  scrubAll 32 288 (Impl.RsaOaep.Arm.encryptPrecomputed f pubN pubC)
+  scrubAll 32 352 (Impl.Arm.sigWrap 14 pubN encBodyName (Impl.RsaOaep.Arm.encryptPrecomputed f pubN pubC))
 
 end VG.Impl.RsaOaep.Arm.Fn
