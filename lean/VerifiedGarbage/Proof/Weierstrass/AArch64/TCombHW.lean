@@ -652,4 +652,32 @@ theorem prepG_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : Na
   exact ((k₁.mono fun r hr => by revert r; decide).trans (k₂.mono fun r hr => by revert r; decide)).trans
     ((k₃.mono fun r hr => by revert r; decide).trans (k₄.keeps.mono fun _ h => absurd h List.not_mem_nil))
 
+
+/-- `x30` written keeps the invariant (`tcombClob` holds `x30`). -/
+theorem HInvZ.write30 {K : TCombCfg} {base : Addr} {size : Nat} {P : Point C} {s₀ t : State} {g : Prop}
+    {z : Int} {j : Nat} (hI : HInvZ K C base size P s₀ t g z j) (v : BitVec 64) :
+    HInvZ K C base size P s₀ (t.write .x .x30 v) g z j := by
+  have e : ∀ r, r ≠ .x30 → (t.write .x .x30 v).gpr r = t.gpr r := fun r hr => by
+    simp only [RegUpd.gpr_write, hr, ite_false]
+  refine ⟨⟨by rw [e _ (by decide)]; exact hI.scr.x0, hI.scr.wr, hI.scr.nowrap, hI.scr.enc⟩,
+    by rw [e _ (by decide)]; exact hI.x19, ⟨fun r hr => ?_, hI.keep.rd, hI.keep.wr, hI.keep.sp⟩, hI.unch, hI.mod,
+    hI.lt, hI.rep, hI.syms⟩
+  rw [e r (fun h => hr (by rw [h]; simp [tcombClob]))]
+  exact hI.keep.gpr r hr
+
+/-- An entry in `E`: affine, representing `[z']P`, reduced. -/
+structure HEntZ (K : TCombCfg) (C : Curve) (base : Addr) (P : Point C) (s : State) (z' : Int) : Prop where
+  lt : ∀ x ∈ [K.E.x, K.E.y, K.E.z], wordsVal s.mem base x K.M.n < C.p
+  rep : Rep C (tmv C K.M.n base s K.E.x) (tmv C K.M.n base s K.E.y) (tmv C K.M.n base s K.E.z) (zmul z' P)
+  z : tmv C K.M.n base s K.E.z = 1
+
+/-- The entry holds in a state with the same words in `E`. -/
+theorem HEntZ.of_eq {K : TCombCfg} {base : Addr} {P : Point C} {s t : State} {z' : Int}
+    (h : HEntZ K C base P s z') (he : ∀ x ∈ [K.E.x, K.E.y, K.E.z], wordsVal t.mem base x K.M.n =
+      wordsVal s.mem base x K.M.n) : HEntZ K C base P t z' := by
+  have e : ∀ x ∈ [K.E.x, K.E.y, K.E.z], tmv C K.M.n base t x = tmv C K.M.n base s x := fun x hx => by
+    show toM _ _ _ = toM _ _ _; rw [he x hx]
+  refine ⟨fun x hx => by rw [he x hx]; exact h.lt x hx, ?_, by rw [e _ (by simp)]; exact h.z⟩
+  rw [e _ (by simp), e _ (by simp), e _ (by simp)]; exact h.rep
+
 end VG.Proof.Weierstrass.AArch64
