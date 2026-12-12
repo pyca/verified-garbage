@@ -100,7 +100,7 @@ theorem vecBody_run {n : Nat} {s : State} {A B : Spec.Sha3.State} (hp : Vec.Pair
 /-- The third state's lanes, before round `r`. -/
 abbrev Third (r : Nat) (s : State) (A : Spec.Sha3.State) : Prop := Gen.Lanes conf.pd r s A
 
-def mode : Mode := ⟨.x30, 0, 4, []⟩
+def mode : Mode := ⟨.x30, 0, 4, [], false⟩
 
 /-- The registers the rounds write: all but `x28` and `x30`. -/
 def writes : Nat := 0x7ffffff

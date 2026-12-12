@@ -32,9 +32,11 @@ open VG.Proof.Sha3 (stateX2At)
 /-- The working space. -/
 def scrR (q : Addr) : Region := ⟨q, 128⟩
 
-/-- The contract, in registers. -/
+/-- The contract, in registers: the scalar code also uses the 32 bytes below
+the stack pointer. -/
 def x2K : Contract isa where
-  pre s := s.rd = [] ∧ s.wr = [pairR (s.gpr .x0), scrR (s.gpr .x1)] ∧ (pairR (s.gpr .x0)).Disjoint (scrR (s.gpr .x1))
+  pre s := s.rd = [] ∧ s.wr = [pairR (s.gpr .x0), scrR (s.gpr .x1)] ∧ (pairR (s.gpr .x0)).Disjoint (scrR (s.gpr .x1)) ∧
+    32 ≤ s.sp.toNat ∧ (pairR (s.gpr .x0)).Disjoint ⟨s.sp - 32, 32⟩
   post s s' := stateX2At s'.mem (s.gpr .x0) 0 = keccakF (stateX2At s.mem (s.gpr .x0) 0) ∧
     stateX2At s'.mem (s.gpr .x0) 1 = keccakF (stateX2At s.mem (s.gpr .x0) 1)
   pub s₁ s₂ := s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.sp = s₂.sp
@@ -53,7 +55,7 @@ private theorem readable {o t : State} (h1 : t.wr = o.wr) {a : Addr} {n : Nat} :
   fun ⟨R, hR, hc⟩ => ⟨R, List.mem_append_right _ (by rw [h1]; exact hR), hc⟩
 
 theorem vector_ok (s : State) (hp : x2K.pre s) : WP isa vector s fun t => abiPreserved s t ∧ x2K.post s t := by
-  obtain ⟨hrd, hwr, hdis⟩ := hp
+  obtain ⟨hrd, hwr, hdis, -⟩ := hp
   have inS : ∀ k n, k + n ≤ 400 → InRegions s.wr (s.gpr .x0 + BitVec.ofNat 64 k) n := fun k n h =>
     ⟨pairR (s.gpr .x0), by simp [hwr], Offset.contains_base _ h (by omega)⟩
   have inW : ∀ k n, k + n ≤ 128 → InRegions s.wr (s.gpr .x1 + BitVec.ofNat 64 k) n := fun k n h =>
@@ -113,27 +115,22 @@ theorem stateFrom_x2 (m : Mem) (p : Addr) (k : Nat) : Scalar.stateFrom m p 16 (8
   rw [stateX2_get m p hi]
 
 theorem scalar_ok (s : State) (hp : x2K.pre s) : WP isa scalar s fun t => abiPreserved s t ∧ x2K.post s t := by
-  obtain ⟨hrd, hwr, hdis⟩ := hp
+  obtain ⟨hrd, hwr, -, hsp, hds⟩ := hp
   have inS : ∀ i < 25, ∀ k < 2, InRegions s.wr (s.gpr .x0 + BitVec.ofNat 64 (16 * i + 8 * k)) 8 := fun i hi k hk =>
     ⟨pairR (s.gpr .x0), by simp [hwr], Offset.contains_base _ (by omega) (by omega)⟩
-  have inW : ∀ k < 4, InRegions s.wr (s.gpr .x1 + BitVec.ofNat 64 (8 * k)) 8 := fun k hk =>
-    ⟨scrR (s.gpr .x1), by simp [hwr], Offset.contains_base _ (by omega) (by omega)⟩
   unfold scalar
   refine WP.seq ?_
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (Scalar.enter_ok s) fun t₁ ⟨c₁, g₁, m₁⟩ => ?_
-  refine Scalar.wp_dup fun t₂ d₂ => Scalar.wp_dup fun t₃ d₃ => Scalar.wp_umov fun t₄ d₄ => ?_
-  have c₄ : Scalar.Ctx s t₄ := ((c₁.dup (by decide) d₂).dup (by decide) d₃).upd d₄
-  have v29 : vdword (t₄.v .v29) 0 = s.gpr .x0 := by rw [d₄.vec, d₃.other _ (by decide), d₂.v, g₁]
-  have v30 : vdword (t₄.v .v30) 0 = s.gpr .x1 := by rw [d₄.vec, d₃.v, d₂.gpr, g₁]
-  have x16 : t₄.gpr .x16 = s.gpr .x0 := by rw [d₄.gpr, d₃.other _ (by decide), d₂.v, g₁]
-  have m₄ : t₄.mem = s.mem := by rw [d₄.mem, d₃.mem, d₂.mem, m₁]
+  refine Scalar.wp_dup fun t₂ d₂ => Scalar.wp_umov fun t₄ d₄ => ?_
+  have c₄ : Scalar.Ctx s t₄ := (c₁.dup (by decide) d₂).upd d₄
+  have v29 : vdword (t₄.v .v29) 0 = s.gpr .x0 := by rw [d₄.vec, d₂.v, g₁]
+  have x16 : t₄.gpr .x16 = s.gpr .x0 := by rw [d₄.gpr, d₂.v, g₁]
+  have m₄ : t₄.mem = s.mem := by rw [d₄.mem, d₂.mem, m₁]
   have iS : ∀ {t : State}, Scalar.Ctx s t → t.gpr .x16 = s.gpr .x0 → ∀ i < 25, ∀ k < 2,
       InRegions t.wr (t.gpr .x16 + BitVec.ofNat 64 (16 * i + 8 * k)) 8 := fun c h i hi k hk => by
     rw [h, c.env.wr]; exact inS i hi k hk
-  have iW : ∀ {t : State}, Scalar.Ctx s t → ∀ k < 4, InRegions t.wr (s.gpr .x1 + BitVec.ofNat 64 (8 * k)) 8 := fun c k hk => by
-    rw [c.env.wr]; exact inW k hk
   have rd : ∀ {t : State} {a : Addr} {n : Nat}, InRegions t.wr a n → InRegions (t.rd ++ t.wr) a n :=
     fun ⟨R, hR, hc⟩ => ⟨R, List.mem_append_right _ hR, hc⟩
   -- Storing what the rounds leave.
@@ -152,16 +149,15 @@ theorem scalar_ok (s : State) (hp : x2K.pre s) : WP isa scalar s fun t => abiPre
         obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hr
         have := List.mem_range.mp hj
         exact Offset.disjoint _ (by omega) (by omega) (by omega)) (by decide)
-  have work : ∀ {m m' : Mem}, Frame [⟨s.gpr .x1, 32⟩] m m' → ∀ i < 25, ∀ k < 2,
+  have work : ∀ {m m' : Mem}, Frame [⟨s.sp - 32, 32⟩] m m' → ∀ i < 25, ∀ k < 2,
       m'.readW (s.gpr .x0 + BitVec.ofNat 64 (16 * i + 8 * k)) 64 = m.readW (s.gpr .x0 + BitVec.ofNat 64 (16 * i + 8 * k)) 64 :=
     fun f i hi k hk => f.readW (r := pairR (s.gpr .x0)) (Offset.contains_base _ (by omega) (by omega))
-      (fun r hr => by
-        rw [List.mem_singleton] at hr; subst hr
-        exact fun a h1 h2 => hdis a h1 (Region.sub_prefix (base := s.gpr .x1) (len := 32) (len' := 128) (by decide) a h2)) (by decide)
-  refine WP.mono (Scalar.run_ok c₄ (stride := 16) (off := 0) (by decide) (by decide) (by decide) (by decide) v30
-    (fun i hi => rd (iS c₄ x16 i hi 0 (by decide))) (iW c₄) fun t₅ c₅ l₅ a₅ e₅ f₅ => ?_) fun _ h => WP.seq h
+      (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hds) (by decide)
+  refine WP.mono (Scalar.run_ok c₄ (stride := 16) (off := 0) (by decide) (by decide) (by decide) (by decide)
+    (fun i hi => rd (iS c₄ x16 i hi 0 (by decide))) (by rw [c₄.env.sp]; exact hsp) fun t₅ c₅ l₅ a₅ e₅ f₅ => ?_)
+    fun _ h => WP.seq h
   rw [x16, m₄] at l₅
-  rw [m₄] at f₅
+  rw [m₄, c₄.env.sp] at f₅
   refine WP.seq ?_
   simp only [List.cons_append, List.nil_append]
   refine st (k := 0) (by decide) c₅ l₅ (by rw [a₅ _ (by decide), v29]) fun t₆ c₆ v₆ x₆ r₆ f₆ => ?_
@@ -172,9 +168,10 @@ theorem scalar_ok (s : State) (hp : x2K.pre s) : WP isa scalar s fun t => abiPre
       rw [Nat.mul_one] at h1 h2
       rw [h1, h2]
   refine WP.mono (Scalar.run_ok c₆ (stride := 16) (off := 8) (by decide) (by decide) (by decide) (by decide)
-    (by rw [v₆, a₅ _ (by decide), v30]) (fun i hi => rd (iS c₆ x₆ i hi 1 (by decide))) (iW c₆)
+    (fun i hi => rd (iS c₆ x₆ i hi 1 (by decide))) (by rw [c₆.env.sp]; exact hsp)
     fun t₇ c₇ l₇ a₇ e₇ f₇ => ?_) fun _ h => WP.seq h
   rw [x₆, e₆] at l₇
+  rw [c₆.env.sp] at f₇
   refine st (k := 1) (by decide) c₇ l₇ (by rw [a₇ _ (by decide), v₆, a₅ _ (by decide), v29]) fun t₈ c₈ v₈ x₈ r₈ f₈ => ?_
   refine WP.mono (Scalar.exit_ok c₈) fun t₉ h => ⟨h.1, ?_⟩
   simp only [x2K]
@@ -213,7 +210,7 @@ def sat : State where
   rd := []
   wr := [⟨0x1000, 400⟩, ⟨0x2000, 128⟩]
 
-theorem verified (sha3 : Bool) : Verified AArch64.target (code sha3) (Proof.Sha3.permuteX2Contract AArch64.abi) :=
+theorem verified (sha3 : Bool) : Verified AArch64.target (code sha3) (Proof.Sha3.permuteX2Contract AArch64.abi 32) :=
   Verified.of_correct (T := AArch64.target) (k := x2K) (code_ok sha3) (code_ct sha3) (by
     contract_implies [Proof.Sha3.permuteX2Contract, Proof.Sha3.permuteX2Sig, x2K, pairR, scrR, AArch64.abi, AArch64.argRegs]
       [sat] using sat)
