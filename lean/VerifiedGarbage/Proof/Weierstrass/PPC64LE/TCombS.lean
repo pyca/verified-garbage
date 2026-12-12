@@ -1235,4 +1235,64 @@ theorem lastSafe_of_evCheck {n w J w' : Nat} (hw : 1 ≤ w) (hJ : 1 ≤ J) (hodd
   rw [e3]
   exact Int.dvd_add hd (Int.dvd_refl _)
 
+/-- `evCheck` but for the scalars `ex`, which the code sets after the comb. -/
+def evCheckEx (n c0 L : Nat) (f : Nat → Int) (ai : Int) (ex : List Nat) : Bool :=
+  (List.range (2 ^ L)).all fun e =>
+    ex.contains ((f e * ai) % (n : Int)).toNat || evBits L (((f e * ai) % (n : Int)).toNat + c0) != e
+
+theorem of_evCheckEx {n c0 L : Nat} {f : Nat → Int} {a ai : Int} {ex : List Nat}
+    (hchk : evCheckEx n c0 L f ai ex = true)
+    (hinv : (n : Int) ∣ a * ai - 1) {k : Nat} (hk : k < n) (hex : k ∉ ex)
+    (hd : (n : Int) ∣ a * k - f (evBits L (k + c0))) : False := by
+  generalize he : evBits L (k + c0) = e at hd
+  have hlt : e < 2 ^ L := he ▸ evBits_lt L (k + c0)
+  have h1 : (n : Int) ∣ (k : Int) - f e * ai := by
+    have e1 : (k : Int) - f e * ai = ai * (a * k - f e) - (a * ai - 1) * k := by grind
+    rw [e1]
+    exact Int.dvd_sub (Int.dvd_mul_of_dvd_right hd) (Int.dvd_mul_of_dvd_left hinv)
+  have h2 : ((k : Int) % n) = (f e * ai) % n := Int.emod_eq_emod_iff_emod_sub_eq_zero.mpr (Int.emod_eq_zero_of_dvd h1)
+  rw [Int.emod_eq_of_lt (Int.natCast_nonneg k) (by omega_using [hk])] at h2
+  unfold evCheckEx at hchk
+  rw [List.all_eq_true] at hchk
+  have := hchk e (List.mem_range.mpr hlt)
+  rw [← h2, Int.toNat_natCast, he] at this
+  simp only [Bool.or_eq_true, List.contains_iff_mem, bne_iff_ne, ne_eq, not_true_eq_false, or_false] at this
+  exact hex this
+
+/-- `lastSafe_of_evCheck` but for the scalars `ex`. -/
+theorem lastSafe_of_evCheckEx {n w J w' : Nat} {ex : List Nat} (hw : 1 ≤ w) (hJ : 1 ≤ J) (hodd : n % 2 = 1)
+    (hnN : n ≤ 2 ^ (2 * (w * J + w')))
+    (hchk : evCheckEx n ((2 ^ (2 * (w * J + w')) - 1 - n) / 2) w (fun e => 2 * evDig w 0 e) ((n + 1) / 2 : Nat)
+      ex = true)
+    {k : Nat} (hk : k < n) (hex : k ∉ ex) :
+    ¬ (n : Int) ∣ (2 * gPart (k + (2 ^ (2 * (w * J + w')) - 1 - n) / 2) (sTs w J w') 1 0 +
+      gPart (k + (2 ^ (2 * (w * J + w')) - 1 - n) / 2) (sTs w J w') 0 1 -
+      gDig (k + (2 ^ (2 * (w * J + w')) - 1 - n) / 2) 0 w 0) := by
+  intro hd
+  generalize hX : 2 ^ (2 * (w * J + w')) = X at hnN hchk hd
+  generalize hB : k + (X - 1 - n) / 2 = B at hd
+  have hBX : B < X := by omega_using [hB, hk, hnN]
+  have el := gamb_last (B := B) (ts0 := sTs w J w') (ts1 := sTs w J w') (by rw [sTs_length]; omega_using [])
+  rw [sTs_lo (by omega_using [hJ])] at el
+  have hXi : (2 : Int) ^ (2 * (w * J + w')) = (X : Int) := by rw [← hX]; push_cast; rfl
+  rw [el, gTotal B (.inl rfl), sTs_sum,
+    show w * J + w' + (w * J + w') = 2 * (w * J + w') by omega_using [], hX, Nat.mod_eq_of_lt hBX, hXi] at hd
+  have hwJ : 1 * 1 ≤ w * J := Nat.mul_le_mul hw hJ
+  have hX2 : X % 2 = 0 := by
+    rw [← hX, show 2 * (w * J + w') = (2 * (w * J + w') - 1) + 1 by omega_using [hwJ], Nat.pow_succ,
+      Nat.mul_mod_left]
+  have e0 : 2 * B + 1 + n = 2 * k + X := by omega_using [hB, hk, hnN, hodd, hX2]
+  have e1 := congrArg (fun x : Nat => (x : Int)) e0
+  push_cast at e1
+  have hinv : (n : Int) ∣ 2 * (((n + 1) / 2 : Nat) : Int) - 1 :=
+    ⟨1, by have : 2 * ((n + 1) / 2) = n + 1 := by omega_using [hodd]
+           have e2 := congrArg (fun x : Nat => (x : Int)) this
+           push_cast at e2; omega_using [e2]⟩
+  refine of_evCheckEx (a := 2) hchk hinv hk hex ?_
+  rw [hB, ← hDig_evBits (c := 0) (L := w) B (by omega_using []), hDig_g, Nat.zero_mul]
+  have e3 : (2 : Int) * k - 2 * gDig B 0 w 0 =
+      (2 * (B : Int) + 1 - X - 2 * gDig B 0 w 0) + n := by omega_using [e1]
+  rw [e3]
+  exact Int.dvd_add hd (Int.dvd_refl _)
+
 end VG.Proof.Weierstrass.PPC64LE.TCombS

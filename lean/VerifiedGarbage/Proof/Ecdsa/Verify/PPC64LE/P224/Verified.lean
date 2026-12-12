@@ -132,6 +132,7 @@ theorem combPts_ok (hC : Law Spec.P224.curve) {s₀ : State} {T : Addr}
   obtain ht₂ : TableMem s T p224CombWords :=
     ht.unch (by rw [K.rk.rd, K.rk.wr]) K.whole (by decide) hd
   exact Proof.P224.PPC64LE.comb_gen_ok hC K.ws K.fixed ht₂ (by rw [sy, sym]) hd (by decide) (by decide) hu hk
+    (by decide) (by decide)
 
 
 /-- The tables of constants the verification reads: the comb's, and the
@@ -235,7 +236,7 @@ def vSatC : State where
   lr := satState.lr
   sp := satState.sp
   mem := vSatMem2
-  rd := satState.rd ++ [⟨0x100000, 8 * 8192⟩, ⟨0x200000, 8 * (17 * 4)⟩]
+  rd := satState.rd ++ [⟨0x100000, 8 * 4672⟩, ⟨0x200000, 8 * (17 * 4)⟩]
   wr := satState.wr
   syms := vSyms
 
@@ -282,7 +283,7 @@ theorem verify_verified (hL : Weierstrass.Law Spec.P224.curve) :
 /-- A state satisfying `verifyHashContract`'s precondition with the tables, with an empty hash. -/
 def hSatC : State :=
   let h := Hash.hashSatState 28
-  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 8192⟩, ⟨0x200000, 8 * (17 * 4)⟩], syms := vSyms }
+  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 4672⟩, ⟨0x200000, 8 * (17 * 4)⟩], syms := vSyms }
 
 theorem verifyHash_sat :
     ∃ s, (Spec.Ecdsa.P224.inst.verifyHashContract (PPC64LE.abi.withConsts vK) 112).pre s := by
