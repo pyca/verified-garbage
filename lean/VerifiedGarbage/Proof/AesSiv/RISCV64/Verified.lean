@@ -156,7 +156,7 @@ theorem decrypt_correct (s : State) (hs : (Proof.AesSiv.decryptScratchContract R
     RISCV64.abi, RISCV64.argRegs, List.getD]
   intro _
   simp only [cxOf] at hr hd
-  rw [Spec.Siv.decryptWith_eq, Spec.Siv.openWith]
+  rw [Spec.Siv.decryptWith_eq]; dsimp only [Spec.Siv.openWith]
   have hl : ∀ x : List Byte, x.length = (s.gpr .a5).toNat → x.map (fun _ => (0 : Byte)) =
       Spec.Siv.zeros (s.gpr .a5).toNat := fun x hx => by
     rw [List.map_const', hx]; rfl

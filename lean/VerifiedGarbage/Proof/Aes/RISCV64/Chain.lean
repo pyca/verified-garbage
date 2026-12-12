@@ -140,7 +140,7 @@ theorem encrypt_eq (ciph : Spec.Cmac.Cipher) :
       (List.range xs.length).map fun j => Spec.Cmac.chain ciph c (xs.take (j + 1))
   | [], _ => rfl
   | x :: xs, c => by
-    rw [Spec.Cbc.encrypt, encrypt_eq ciph xs, List.length_cons, List.range_succ_eq_map, List.map_cons,
+    dsimp only [Spec.Cbc.encrypt]; rw [encrypt_eq ciph xs, List.length_cons, List.range_succ_eq_map, List.map_cons,
       List.map_map]
     simp only [List.take_succ_cons, Spec.Cmac.chain, List.foldl_cons, Function.comp_def, List.take_zero,
       List.foldl_nil, cbcXor_comm]

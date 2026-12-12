@@ -120,7 +120,7 @@ theorem expandKey_step : (fun ((k : Schedule), xL, xR) j =>
   funext ⟨k, xL, xR⟩ j; rfl
 
 theorem expandKey_eq (key : List Byte) : expandKey key = (ksIter key 521).1 := by
-  rewrite [expandKey, ksIter, ← expandKey_step, ← keyed]
+  rewrite [expandKey]; dsimp only; rewrite [ksIter, ← expandKey_step, ← keyed]
   -- Of any state: the kernel would evaluate the 521 steps to take this one apart.
   generalize List.foldl _ _ _ = st
   obtain ⟨_, _, _⟩ := st

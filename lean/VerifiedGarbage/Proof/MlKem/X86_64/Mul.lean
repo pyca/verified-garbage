@@ -129,7 +129,8 @@ theorem baseW {a0 a1 b0 b1 g : BitVec 16} {x0 x1 y0 y1 γ : Zq} (ha0 : a0.toNat 
     generalize g.toInt = Gi at *
     refine ⟨-3327 * M4 + 169 * k4 + 49 * (M3 + M2) + k3 + k2 + M1 * kG + γ.val * k1, ?_⟩
     simp only [Int.natCast_add, Int.natCast_mul]
-    grind
+    -- `-lia`: Lean 4.37's kernel recurses too deeply checking `lia`'s certificate here.
+    grind -lia
   · rw [val_add', val_mul, val_mul, val_mul, mulmod, ← Nat.add_mod]; exact Int.natCast_emod _ _
   · generalize (montW (montW a0 b1 + montW a1 b0) r2W).toInt = M4 at *
     generalize (montW a0 b1).toInt = N1 at *

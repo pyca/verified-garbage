@@ -200,8 +200,9 @@ theorem ctrs_ok {c : Cx} (L : Lay c) {s : State} (E : Env c s) {N : Addr} (hN : 
       rfl
     have hl := length_bytesAt s.mem N c.nl
     rw [hm₂, show c.W + BitVec.ofNat 64 49 = c.W + BitVec.ofNat 64 48 + BitVec.ofNat 64 1 by rw [add_ofNat_assoc],
-      bytesAt_writeBytes_at _ _ _ (by rw [length_bytesAt]; omega_arith) (by first | decide | omega), length_bytesAt, hz, hNs,
-      Spec.Ccm.ctrBlock, hl, be_zero, show 1 + c.nl = c.nl + 1 by omega_arith]
+      bytesAt_writeBytes_at _ _ _ (by rw [length_bytesAt]; omega_arith) (by first | decide | omega), length_bytesAt, hz, hNs]
+    dsimp only [Spec.Ccm.ctrBlock]
+    rw [hl, be_zero, show 1 + c.nl = c.nl + 1 by omega_arith]
     simp only [Spec.Ccm.zeros, List.take_succ_cons, List.take_zero, List.drop_succ_cons, List.drop_replicate,
       List.cons_append, List.nil_append]
 

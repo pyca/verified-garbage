@@ -114,7 +114,7 @@ theorem entry_ok {M : CtxMode} {body : Prog isa} (h : RecordOk M body) {s : Stat
   have dst : bytesAt z.mem (D s) (N s) = bytesAt v.mem (D s) (N s) :=
     bytesAt_frame fr (fun b hb => by obtain rfl := List.mem_singleton.mp hb; exact p.td.symm) (by have := C.data.ok.lt; omega_arith)
   unfold EntryPost
-  rw [Spec.Gcm.encryptWith,mem,tagOut,tag,dst,ct,Proof.Gcm.fullTag_eq,Proof.Gcm.length_gctr,length_bytesAt,length_bytesAt]
+  dsimp only [Spec.Gcm.encryptWith]; rw [mem,tagOut,tag,dst,ct,Proof.Gcm.fullTag_eq,Proof.Gcm.length_gctr,length_bytesAt,length_bytesAt]
   simp only [Prod.mk.injEq,true_and]
   rw [List.take_of_length_le (by rw [Cmac.toBytes_length])]
 

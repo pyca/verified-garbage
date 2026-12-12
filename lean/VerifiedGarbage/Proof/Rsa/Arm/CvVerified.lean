@@ -25,7 +25,7 @@ import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Bignum.Arm.UmaalArithmetic
 public import VerifiedGarbage.Proof.Rsa.CrtValuesMask
 public import VerifiedGarbage.Spec.Rsa
-import VerifiedGarbage.Proof.Rsa.CrtValuesMath
+public import VerifiedGarbage.Proof.Rsa.CrtValuesMath
 public import Aesop.BuiltinRules
 import VerifiedGarbage.Proof.Framework.GetElem
 public import VerifiedGarbage.Proof.Rsa.Arm.CvLoad
