@@ -286,4 +286,17 @@ def exponentiate2 (n expWords : Nat) : Prog isa :=
   .seq (.loop (windowStep2 umaal n expWords) .ne)
     (mul umaal (contextMod n) invO (accS n) (resS n) (resS n) (oneS n))
 
+/-- The windows of a product of two powers, `[resS] = [baseS]^[expS] · [base2S]^[exp2S] mod m` from
+the table (`table2`) and `R mod m` in `resS`, as many as `lr` says, and its last product; the
+exponents, `expWords` words each, are consumed. -/
+def windows2 (n expWords : Nat) : Prog isa :=
+  .seq (.loop (windowStep2 umaal n expWords) .ne) (mul umaal (contextMod n) invO (accS n) (resS n) (resS n) (oneS n))
+
+/-- Both exponents, `expWords` words each, shifted up `k` windows (two bits each), the bits shifted
+out dropped: an exponent below `2^(32 expWords - 2k)` is then at the top of its words. -/
+def preShift2 (n expWords k : Nat) : Prog isa :=
+  if k = 0 then .block []
+  else .seq (.block [.movw .lr (BitVec.ofNat 16 k)])
+    (.loop (.seq (window2 n expWords) (.block [.subs .lr .lr (.imm 1)])) .ne)
+
 end VG.Impl.Mont.Arm.Dynamic

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Dsa.Arm.Core
 public import VerifiedGarbage.Impl.Dsa.Arm.Entry
 
 /-! # DSA domain checking and key derivation on ARMv7
@@ -38,7 +39,7 @@ def dispatch (sized : Nat → Nat → Prog isa) : List (Nat × Nat) → Prog isa
   | (pLen, qLen) :: rest =>
     .seq (Entry.widthMatch pLen qLen) (.ite .eq (sized pLen qLen) (dispatch sized rest))
 
-def widths : List (Nat × Nat) := [(128, 20), (256, 28), (256, 32), (384, 32), (256, 20)]
+def widths : List (Nat × Nat) := Core.widths
 
 /-- The shape check also clamps a digest length, which generation never
 reads: it is given the public p_len. -/

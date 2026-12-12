@@ -960,7 +960,7 @@ theorem verify_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q G Y R S D 
   refine WP.seq (WP.mono (power2_ok (output := Impl.Dsa.Layout.t) S₄.ws (by omega_arith) Sc.wp q4 qp qw (n₄ Ip).toReady
     (n₄ Ig).toReady (localReady (o := Impl.Dsa.Layout.u) S₄.ws (by omega_arith) (by omega_arith) (by omega_arith))
     (n₄ Iy).toReady (localReady (o := Impl.Dsa.Layout.v) S₄.ws (by omega_arith) (by omega_arith) (by omega_arith))
-    (n₄ Ip).value hP hPo (by omega_arith) (by omega_arith) (by omega_arith)) fun v₇ ⟨B₇, St₇⟩ => ?_)
+    (n₄ Ip).value hP hPo (by omega_arith) (by omega_arith) (by omega_arith) q32) fun v₇ ⟨B₇, St₇⟩ => ?_)
   rw [(n₄ Ig).value, (n₄ Iy).value, local_operand S₄.ws (by omega_arith), local_operand S₄.ws (by omega_arith),
     U₄, V₄] at B₇
   obtain S₇ := S₄.stage St₇

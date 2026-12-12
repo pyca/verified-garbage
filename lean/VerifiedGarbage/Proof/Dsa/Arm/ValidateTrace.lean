@@ -244,6 +244,56 @@ theorem power_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len expLe
     (Pow.call_ok w₂ (by omega_arith) n0 n48 (by omega_arith) ek V₂ m₂ P₂.hodd) fun t₁ t₂ ⟨y₁, _⟩ ⟨y₂, _⟩ => ?_
   exact SameTrace.of_relCT (store_relCT len output) (agree0 y₁ y₂)
 
+/-- The table, `R mod m` and the exponents' pre-shift of `powers2`, from the working space's base. -/
+theorem powersPre_relCT (n w : Nat) :
+    RelCT isa (VG.Arm.Taint.Agree (wsT false false)) (Core.powersPre umaal n w) fun _ _ => True := by
+  obtain ⟨h₁, H₁⟩ := mul_check (umaal := umaal) false false
+  obtain ⟨h₀, H₀⟩ := mulC_check (umaal := umaal)
+  obtain ⟨h₂, H₂⟩ := tableFill_check (umaal := umaal) n tableOps
+  unfold Core.powersPre table2
+  refine RelCT.seq (relCT_of_check (σ := wsT false false)
+    (h := .seq (wsT false false) h₀ (.seq (wsT false false) h₀ (.seq (wsT false false) h₀ h₂)))
+    (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _ _) H₀)
+      (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _ _) H₀)
+        (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _ _) H₀) H₂))))
+    (RelCT.seq (relCT_of_check (σ := wsT false false) (h := h₁)
+      (check_erased_map (mul_eraseOff ..) (wsT_noBase _ _) H₁)) (preShift2_relCT n _ _))
+
+/-- What a run of `powers` keeps that its trace needs: the working space. -/
+theorem powers_ws {len n size m w : Nat} {base : Addr} {s : State} (h : Context n m base size s)
+    (hn48 : n ≤ 48) (hw0 : 0 < w) (hw8 : w ≤ 8) (hwn : w ≤ 2 * n)
+    (hone : val32 s.mem base (slot n 6) (2 * n) = 1)
+    (hr2 : val32 s.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m) :
+    WP isa (Core.powers umaal len n w) s fun t => Ws t base size := by
+  have e8 : Core.expWords2 n = min 8 (2 * n) := rfl
+  unfold Core.powers
+  split
+  · unfold Core.powers2
+    exact WP.seq (WP.mono (powersPre_ok h hone hr2) fun _ ⟨d, T, _⟩ =>
+      WP.mono (Pow.call2_ok (e := Core.expWords2 n) (k := 16 * w) d.ws d.size_le d.n0 hn48
+        (by rw [e8]; omega_arith) d.modulus d.gt_one d.inverse T (by omega_arith) (by omega_arith))
+        fun _ ⟨wt, _⟩ => wt)
+  · exact WP.mono (exponentiate2_ok h hw0 hwn (by omega_arith) hone hr2) fun _ ⟨c, _⟩ => c.ws
+
+/-- Two runs of `powers` from contexts at the same base leak the same trace. -/
+theorem powers_trace {len n size₁ size₂ m₁ m₂ w : Nat} {base : Addr} {s₁ s₂ : State}
+    (c₁ : Context n m₁ base size₁ s₁) (c₂ : Context n m₂ base size₂ s₂)
+    (hn48 : n ≤ 48) (hw0 : 0 < w) (hw8 : w ≤ 8) (hwn : w ≤ 2 * n)
+    (one₁ : val32 s₁.mem base (slot n 6) (2 * n) = 1)
+    (rr₁ : val32 s₁.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m₁)
+    (one₂ : val32 s₂.mem base (slot n 6) (2 * n) = 1)
+    (rr₂ : val32 s₂.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m₂) :
+    SameTrace isa (Core.powers umaal len n w) s₁ s₂ := by
+  have e8 : Core.expWords2 n = min 8 (2 * n) := rfl
+  unfold Core.powers
+  split
+  · unfold Core.powers2
+    refine SameTrace.seq (SameTrace.of_relCT (powersPre_relCT n _) (agree0 c₁.ws c₂.ws))
+      (powersPre_ok c₁ one₁ rr₁) (powersPre_ok c₂ one₂ rr₂) fun _ _ ⟨d₁, T₁, _⟩ ⟨d₂, T₂, _⟩ => ?_
+    exact Pow.call2_trace d₁.ws d₂.ws d₁.size_le d₂.size_le d₁.modulus d₁.gt_one d₁.inverse T₁
+      d₂.modulus d₂.gt_one d₂.inverse T₂ d₁.n0 hn48 (by rw [e8]; omega_arith) (by omega_arith) (by omega_arith)
+  · exact SameTrace.of_relCT (exponentiate2_relCT n _) (agree0 c₁.ws c₂.ws)
+
 /-- The product of two powers: its five loads, the context it sets up and
 the product, from the working space's base alone. -/
 theorem power2_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len expLen n m₁ m₂ output : Nat} {modulus : Field}
@@ -253,7 +303,8 @@ theorem power2_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len expL
     (Rd₁ : Ready s₁ base b2 expLen) (Rd₂ : Ready s₂ base b2 expLen)
     (hem : PtrEq base s₁ s₂ (.input modulus)) (hea : PtrEq base s₁ s₂ a) (heb : PtrEq base s₁ s₂ b)
     (hec : PtrEq base s₁ s₂ a2) (hed : PtrEq base s₁ s₂ b2)
-    (he4 : 4 ≤ expLen) (he : expLen ≤ len) (hwe : expLen % 4 = 0) (hm : m₁ = m₂) :
+    (he4 : 4 ≤ expLen) (he : expLen ≤ len) (hwe : expLen % 4 = 0) (hm : m₁ = m₂)
+    (hq32 : expLen ≤ 32) :
     SameTrace isa (Core.power2 umaal len expLen modulus a b a2 b2 output) s₁ s₂ := by
   unfold Core.power2
   dsimp only
@@ -299,10 +350,10 @@ theorem power2_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len expL
     (Rb₂.keep_rest E₂ (O := L₂) (hO := arith_hdr)) he4 he hwe fun y₁ y₂ k₁ k₂ V₁ V₂ => ?_
   have run : ∀ {y : State} {size m : Nat}, Ws y base size → 12016 ≤ size →
       val32 y.mem base (slot n 0) (2 * n) = m → 1 < m → m % 2 = 1 →
-      WP isa (.seq (VG.Impl.Dsa.Arm.Context.call umaal n) (exponentiate2 umaal n ((expLen + 3) / 4))) y
+      WP isa (.seq (VG.Impl.Dsa.Arm.Context.call umaal n) (Core.powers umaal len n ((expLen + 3) / 4))) y
         fun t => Ws t base size := fun wy hz V h1 ho =>
     WP.seq (WP.mono (Context.call_ok wy (by omega_arith) n0 n48 V h1 ho) fun _ ⟨c, one, rr, _, _⟩ =>
-      WP.mono (exponentiate2_ok c (by omega_arith) ek (by omega_arith) one rr) fun _ ⟨ct, _⟩ => ct.ws)
+      powers_ws c n48 (by omega_arith) (by omega_arith) (by omega_arith) one rr)
   refine SameTrace.seq (SameTrace.seq (Context.call_trace k₁ k₂ (by omega_arith) (by omega_arith) n0 n48
       (by rw [show modS n = slot n 0 from rfl, V₁]; exact P₁.hodd)
       (by rw [show modS n = slot n 0 from rfl, V₁]; exact P₁.hm1)
@@ -311,7 +362,8 @@ theorem power2_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len expL
       (by rw [show modS n = slot n 0 from rfl, V₁, V₂, hm]))
       (Context.call_ok k₁ (by omega_arith) n0 n48 V₁ P₁.hm1 P₁.hodd)
       (Context.call_ok k₂ (by omega_arith) n0 n48 V₂ P₂.hm1 P₂.hodd)
-      fun _ _ ⟨c₁, _⟩ ⟨c₂, _⟩ => SameTrace.of_relCT (exponentiate2_relCT n _) (agree0 c₁.ws c₂.ws))
+      fun u₁ u₂ ⟨c₁, one₁, rr₁, _⟩ ⟨c₂, one₂, rr₂, _⟩ =>
+        powers_trace c₁ c₂ n48 (by omega_arith) (by omega_arith) (by omega_arith) one₁ rr₁ one₂ rr₂)
     (run k₁ z₁ V₁ P₁.hm1 P₁.hodd) (run k₂ z₂ V₂ P₂.hm1 P₂.hodd) fun _ _ t₁ t₂ => ?_
   exact SameTrace.of_relCT (store_relCT len output) (agree0 t₁ t₂)
 
