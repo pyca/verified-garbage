@@ -51,7 +51,7 @@ namespace TCombCfg
 variable (K : TCombCfg)
 
 /-- The top comb: `w'` teeth, the same table. -/
-def topK (w' : Nat) : TCombCfg := { K with w := w' }
+def topK (w' : Nat) : TCombCfg := { K with w := w', J := 1 }
 
 /-- The top comb's row, in rows of `2^(w' - 1)` entries: past the `J` rows of
 `2^(w - 1)`. -/
@@ -74,12 +74,29 @@ def stepS (hb i : Nat) : Prog isa :=
 def roundS (hb w' i : Nat) (fst : Bool) : Prog isa :=
   .seq (K.topS hb w' i fst) <| .seq (.block [.li .r31 K.J]) (.loop (K.stepS hb i) more)
 
+/-- `r9` the bitwise or of the `k` words at `o` (`r9 = 0` exactly when they
+are all zero), through `r5`. -/
+def orWords (o : Nat) : Nat → List Instr
+  | 0 => [.li .r9 0]
+  | k + 1 => orWords o k ++ [.load .d .r5 wb (o + 8 * k), .logic .or .r9 .r9 .r5]
+
+/-- `r9 = (r9 >> 1) | (r9 & 1)`: below `2^63`, and zero exactly when `r9` was,
+through `r6`. -/
+def halve : List Instr := [.lsl .r6 .r9 63, .lsr .d .r6 .r6 63, .lsr .d .r9 .r9 1, .logic .or .r9 .r9 .r6]
+
+/-- `R = (0 : 1 : 0)` if its `Z` is zero (the sum was `O`, whose Jacobian
+`Z` is zero), with `1` from `Q`'s `Z` (an entry's, Montgomery's one). -/
+def zeroFix : List Instr :=
+  orWords K.L.R.z K.L.M.n ++ halve ++ [.li .r7 0] ++ eqMask .r7 ++ sel K.L.M.n K.L.R.x K.L.R.x K.zero ++
+    sel K.L.M.n K.L.R.y K.L.R.y K.Q.z ++ sel K.L.M.n K.L.R.z K.L.R.z K.zero
+
 /-- The comb: `a` and `3b` to the point functions' slots, round `1`, `P`
-doubled in place, round `0`, then `R = P` in homogeneous coordinates. -/
+doubled in place, round `0`, then `R = P` in homogeneous coordinates, or
+`(0 : 1 : 0)` for `O`. -/
 def combS (hb w' : Nat) : Prog isa :=
   .seq (.block (ladderSetup K.L)) <| .seq (K.roundS hb w' 1 true) <|
   .seq (opsCall K.F "jdbla" (dblJAIP sId pId)) <| .seq (K.roundS hb w' 0 false) <|
-  .seq (opsCall K.F "jtoh" (jtohIP sId pId)) (.block (copyPt K.L.M.n K.L.R K.P))
+  .seq (opsCall K.F "jtoh" (jtohIP sId pId)) (.block (copyPt K.L.M.n K.L.R K.P ++ K.zeroFix))
 
 end TCombCfg
 
