@@ -13,6 +13,7 @@ import VerifiedGarbage.Proof.MlKem.X86_64.YLanes
 public import VerifiedGarbage.Proof.Sha3.X86_64.X4.Wp
 public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
 public import VerifiedGarbage.Proof.MlKem.X86_64.FragC
+public import VerifiedGarbage.Proof.MlKem.X86_64.KCall
 public import VerifiedGarbage.Proof.Framework.Bitslice.Lanes
 public import VerifiedGarbage.Proof.Framework.CallLay
 public import VerifiedGarbage.Proof.Framework.Range
@@ -92,11 +93,17 @@ structure Callee8 (c : Prog isa) : Prop where
   mx : c.allInstrs (fun i => !touchesMxcsr i) = true
   depth : c.depth ≤ 3
 
-/-- The sponge functions of `P` are those over an implementation of
-Keccak-f[1600], with the names its callers call them by. -/
-def KeccakOk (P : Prims) : Prop := ∃ Q : Proof.Sha3.X86_64.Permutation,
-  P.absorb = Impl.Sha3.X86_64.Stream.absorbWith Q.callee ∧ P.pad = Impl.Sha3.X86_64.Stream.padWith Q.callee ∧
-    P.squeeze = Impl.Sha3.X86_64.Stream.squeezeWith Q.callee ∧ P.ksfx = Q.callee.suffix
+/-- The sponge functions of `P` are verified against their contracts, and never
+load MXCSR or write `rsp` (`Proof.MlKem.X86_64.SpongeOk`): those over any
+implementation of Keccak-f[1600] (`KeccakOk.of_permutation`), or calls of them
+through a selector. -/
+abbrev KeccakOk (P : Prims) : Prop := Proof.MlKem.X86_64.SpongeOk P.absorb P.pad P.squeeze
+
+/-- The sponge functions over an implementation of Keccak-f[1600]. -/
+theorem KeccakOk.of_permutation {P : Prims} (Q : Proof.Sha3.X86_64.Permutation)
+    (ha : P.absorb = Impl.Sha3.X86_64.Stream.absorbWith Q.callee) (hp : P.pad = Impl.Sha3.X86_64.Stream.padWith Q.callee)
+    (hs : P.squeeze = Impl.Sha3.X86_64.Stream.squeezeWith Q.callee) : KeccakOk P := by
+  rw [KeccakOk, ha, hp, hs]; exact Proof.MlKem.X86_64.SpongeOk.of_permutation Q
 
 /-- Verified implementations of the primitives key generation calls. -/
 structure PrimsOk (P : Prims) : Prop where

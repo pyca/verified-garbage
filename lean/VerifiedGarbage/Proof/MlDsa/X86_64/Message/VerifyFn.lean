@@ -102,15 +102,13 @@ theorem verify0_depth {p : Params} (h3 : Sign.Ok3 p) :
     decide ((Impl.MlDsa.X86_64.Verify.verify P0 p).depth ≤ 4) = true := by
   rcases h3 with rfl | rfl | rfl <;> decide +kernel
 
-/-- `mc` of the sponge's functions, from their permutation. -/
+/-- `mc` of the sponge's functions, from their contracts' facts. -/
 theorem keccak_m {P : Prims} (hK : Verify.KeccakOk P) {mc : Prog isa → Bool}
     (h : ∀ {c : Prog isa}, NoSp c → c.depth ≤ 3 → mc c = true) :
-    mc P.absorb = true ∧ mc P.pad = true ∧ mc P.squeeze = true := by
-  obtain ⟨Q, ha, hp, hs⟩ := hK
-  rw [ha, hp, hs]
-  exact ⟨h (Proof.MlKem.X86_64.absorbWith_nosp Q) (by rw [Proof.MlKem.X86_64.absorbWith_depth]; decide),
-    h (Proof.Sha3.X86_64.Instances.pad_nosp Q) (by rw [Proof.Sha3.X86_64.Instances.pad_depth]; decide),
-    h (Proof.Sha3.X86_64.Instances.squeeze_nosp Q) (by rw [Proof.Sha3.X86_64.Instances.squeeze_depth]; decide)⟩
+    mc P.absorb = true ∧ mc P.pad = true ∧ mc P.squeeze = true :=
+  ⟨h hK.absorb.nosp (Nat.le_trans hK.absorb.depth (by decide)),
+    h hK.pad.nosp (Nat.le_trans hK.pad.depth (by decide)),
+    h hK.squeeze.nosp (Nat.le_trans hK.squeeze.depth (by decide))⟩
 
 /-- `mc` of every primitive, from what `PrimsOk` says of it. -/
 theorem primsM_of {P : Prims} (C : PrimsOk P) {mc : Prog isa → Bool}
