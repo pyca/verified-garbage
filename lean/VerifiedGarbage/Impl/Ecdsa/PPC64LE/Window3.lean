@@ -30,9 +30,7 @@ variable (c : Impl.Ecdsa.PPC64LE.Cfg)
 
 /-- The table: `O`, `P`, and `[e]P` for `e = 2 … 7`. -/
 def build3 (gx gy bp : Nat) : Prog isa :=
-  .seq (.block (copyPt c (entry c 0) (c.pt ZERO ONEP ZERO) ++ copyPt c (entry c 1) (c.pt gx gy ONEP) ++
-    copyPt c (dPt c) (c.pt gx gy ONEP)))
-    (adds c gx gy bp 6)
+  buildWith c gx gy (fprog c.SP (rcb3 (slots c bp) (dPt c) (c.pt gx gy ONEP) (tPt c))) 8
 
 /-- `R = 8 R`: to Jacobian coordinates in `D`, three doublings (`D` to `T`,
 back, and to `T` again), back to `R` from `T`, then `Y = 1` where `Z` is

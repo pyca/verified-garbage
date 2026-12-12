@@ -28,7 +28,7 @@ is `r3` plus a constant, plus `3 j` for the window's bits.
 namespace VG.Impl.Ecdsa.PPC64LE.WindowA
 
 open VG.PPC64LE VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.PPC64LE VG.Impl.Ecdsa.PPC64LE
-open VG.Impl.Ecdsa.PPC64LE.Window.Cfg (slots entry zeroPt rPt dPt tPt copyPt select3 scanEntry)
+open VG.Impl.Ecdsa.PPC64LE.Window.Cfg (slots entry zeroPt rPt dPt tPt copyPt select3 scanEntry buildWith)
 
 namespace Cfg
 
@@ -36,9 +36,7 @@ variable (c : Impl.Ecdsa.PPC64LE.Cfg)
 
 /-- The table: `O`, `P`, and `[e]P` for `e = 2 … 7`. -/
 def build3 (gx gy b3 : Nat) : Prog isa :=
-  .seq (.block (copyPt c (entry c 0) (c.pt ZERO ONEP ZERO) ++ copyPt c (entry c 1) (c.pt gx gy ONEP) ++
-    copyPt c (dPt c) (c.pt gx gy ONEP)))
-    (adds c gx gy b3 6)
+  buildWith c gx gy (fprog c.SP (rcb (slots c b3) (dPt c) (c.pt gx gy ONEP) (tPt c))) 8
 
 /-- `R = 8 R`, by three doublings for any `a` (`D` to `T`, back, and to `T`
 again), back to `R` from `T`, then `Y = 1` where `Z` is zero. -/
