@@ -186,7 +186,7 @@ theorem verifyRV_implies : verifyRV.Implies (Proof.Ecdsa.verifyContract Spec.Ecd
 
 /-- A state satisfying the precondition with the table. -/
 def verifySatC : State :=
-  { verifySat with mem := Comb.combSatMem, rd := verifySat.rd ++ [⟨0x100000, 65536⟩], syms := fun _ => 0x100000 }
+  { verifySat with mem := Comb.combSatMem, rd := verifySat.rd ++ [⟨0x100000, 37376⟩], syms := fun _ => 0x100000 }
 
 theorem verify_sat : (Proof.Ecdsa.verifyContract Spec.Ecdsa.P224.inst
     (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.Comb.p224CombConsts)).pre verifySatC := by
