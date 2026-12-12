@@ -752,7 +752,7 @@ theorem loopSS_ok (h : STop K C P tbl hb w') (hC : Law C) (ha3 : AM3 C) {g : Pro
   obtain e : TCombCfg.hctr (j - 1 + 1) i = TCombCfg.hctr j i := by rw [Nat.sub_add_cancel h1]
   obtain eP : z₀ + gPart B (sTs K.w K.J w') i j + hDig B K.w 2 (j - 1) i = z₀ + gPart B (sTs K.w K.J w') i (j - 1) := by
     rw [gPart_stepS h1 h2]; omega_using []
-  refine WP.mono (stepSS_ok h hC ha3 (c := j - 1) (by rw [e]; exact L) (safe j h1 h2) hi (by omega_using [h1, h2])
+  refine WP.mono (stepSS_ok h hC ha3 (s₀ := s₀) (c := j - 1) (by rw [e]; exact L) (safe j h1 h2) hi (by omega_using [h1, h2])
     hd hdw) fun t' ⟨I', z'⟩ => ⟨by rw [eP] at I'; exact I', z'⟩
 
 /-- `Z` for round `1`, from `r11 = J + 2²² i`. -/
@@ -781,6 +781,7 @@ theorem topSS_ok (h : STop K C P tbl hb w') (hC : Law C) (ha3 : AM3 C) {g : Prop
         (TCombCfg.hctr K.J i) t := by
   apply WP.of_syms
   unfold TCombCfg.topSS
+  rw [h.topOff]
   obtain hh := h.cfg
   have hJ8 := hh.J8
   have hl : tbl.length = K.J + 1 := by rw [h.rows.len, sSpec_length]
@@ -798,13 +799,57 @@ theorem topSS_ok (h : STop K C P tbl hb w') (hC : Law C) (ha3 : AM3 C) {g : Prop
     rwa [sSpec_top] at this
   obtain hw : tableWords (K.topK w') C (topTbl (2 ^ (w' - 1)) (2 ^ (K.w - w')) K.J tbl) = tableWords K C tbl :=
     topTbl_words _ _ _ _ _ _ tbl hl hfr
-  obtain hJ8' : K.J < 256 := hJ8
   refine WP.seq (WP.mono_syms (hentryT_ok (K.topK w') h.top hC (F := topTbl (2 ^ (w' - 1)) (2 ^ (K.w - w')) K.J tbl)
     (J' := K.J * 2 ^ (K.w - w') + 1) (j := K.J * 2 ^ (K.w - w')) (c := K.J) top hi (show K.J < K.J + 1 by omega_using [])
-    ab.r11 hJ8' hdw (by rw [hw]; exact top.table) (topTbl_length _ _ _ _ hl)
+    ab.r11 (by exact hJ8) hdw (by rw [hw]; exact top.table) (topTbl_length _ _ _ _ hl)
     (topTbl_rows _ _ _ _ hl hfr htop) (by omega_using []) h.off (by rw [hw]; exact hdw)
     (top_entryJ h.rows hww (2 ^ (K.w - w')) B i)) fun v ⟨kv, ov, _, lv, pv, zv, pk⟩ syv => ?_)
-  sorry
+  obtain gv : v.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr K.J i) := by rw [kv.gpr .r11 (by decide), ab.r11]
+  obtain abv := ab.next hh hd (kv.mono (by simp [VG.Proof.Weierstrass.Arm.Mont.callClob, powClob,
+    VG.Proof.Mont.Arm.clob])) ov gv syv
+  obtain Tv := top.keep h hdw kv (by decide) ov syv
+  obtain epv : PV K v.mem base K.P = PV K s.mem base K.P := PV.of_words fun x hx => pk x (by
+    change x ∈ [K.P.x, K.P.y, K.P.z, K.O.x, K.O.y, K.O.z]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢; rcases hx with rfl | rfl | rfl <;> simp)
+  obtain qv : QAt K C base v (zmul (gDig B (K.J * K.w) w' i) P) := ⟨⟨lv, zv⟩, ⟨lv, pv⟩⟩
+  obtain hs10 := hh.st10
+  obtain hv32 : TCombCfg.hctr K.J i < 2 ^ 32 := by unfold TCombCfg.hctr; omega_using [hJ8, hi]
+  obtain ht32 : TCombCfg.hctr K.J 1 < 2 ^ 32 := by unfold TCombCfg.hctr; omega_using [hJ8]
+  refine WP.seq (WP.mono_syms (topFirst_ok K hh.encJ hv32 ht32 gv) fun w ⟨zw, kw⟩ syw => ?_)
+  obtain mw : w.mem = v.mem := kw.mem
+  obtain abw := abv.next hh hd (kw.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob]))
+    (by rw [mw]; exact Unch.refl _ _ _) (by rw [kw.keep.gpr .r11 (by decide), gv]) syw
+  obtain Tw := Tv.keep h hdw kw.keep (by decide) (by rw [mw]; exact Unch.refl _ _ _) syw
+  obtain ewv : ∀ p, PV K w.mem base p = PV K v.mem base p := fun p => by rw [mw]
+  obtain qw : QAt K C base w (zmul (gDig B (K.J * K.w) w' i) P) := QAt.congr (s := v) (ewv _) qv
+  rw [gPart_topS]
+  by_cases hf : i = 1
+  · subst hf
+    apply WP.ite true (by change some w.z = some true; rw [zw, decide_eq_true rfl])
+    · intro _
+      refine WP.mono_syms (copy4_ok hh.layout hh.qBase abw.inp.scr .p .q) fun a ⟨ka, ua, ca⟩ sya _ =>
+        ⟨abw.next hh hd (ka.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) ua
+          (by rw [ka.gpr .r11 (by decide)]; exact abw.r11) sya,
+          Tw.keep h hdw ka (by decide) ua sya, qw.1.1.congr (ca .p), fun _ => ?_, qw.1.1.congr (ca .q)⟩
+      simp only [↓reduceIte, Int.zero_add]
+      exact qw.jat.congr (ca .p)
+    · intro e; cases e
+  · obtain hi0 : i = 0 := by omega_using [hi, hf]
+    apply WP.ite false (by
+      change some w.z = some false
+      rw [zw, decide_eq_false (by unfold TCombCfg.hctr; omega_using [hf, hJ8, hi])])
+    · intro e; cases e
+    · intro _
+      obtain ⟨lp, ja⟩ := hacc hi0
+      obtain epw : PV K w.mem base K.P = PV K s.mem base K.P := (ewv _).trans epv
+      refine WP.mono_syms (jmaddPG_ok hh hC ha3 abw.inp (hC.onCurve_zmul hP _) (hC.onCurve_zmul hP _)
+        (lp.congr epw) (fun hg => (ja hg).congr epw) qw (safe hi0))
+        fun a ⟨ka, ua, _, qa, la, jaa⟩ sya _ =>
+        ⟨abw.next hh hd (ka.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) ua
+          (by rw [ka.gpr .r11 (by decide)]; exact abw.r11) sya,
+          Tw.keep h hdw ka (by decide) ua sya, la, fun hg => ?_, qw.1.1.congr qa⟩
+      rw [ite_eq_right hf, ← hC.add_zmul hP]
+      exact jaa hg
 
 end
 
