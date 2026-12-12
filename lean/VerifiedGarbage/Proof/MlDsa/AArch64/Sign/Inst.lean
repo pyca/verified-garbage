@@ -1,40 +1,63 @@
 module
 
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentMaskCall
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Depth
-import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Unpack
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.RejNttCT
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.ExpandMask
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallInitial
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentMask
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Prims
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejThree
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.AddSub
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.W1
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Neon.Ntt
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Pack.Hint
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.KeygenPack
-import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Ntt
-import VerifiedGarbage.Proof.MlDsa.Sign.Bounds
-import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.HintPack
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.KeygenPackVerified
-import VerifiedGarbage.Proof.MlDsa.AArch64.Round.NormLt
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.AddSubVerified
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejVerified
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.W1
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.AddSub
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.KeygenPack
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentMask
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejThree
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.W1
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Pack.Hint
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Call
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallInitial
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentMemory
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.RejNttCT
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Prims
+public import VerifiedGarbage.Proof.MlDsa.ResidentMaskContract
 import Std.Tactic.BVDecide.Normalize.Prop
-import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
-import VerifiedGarbage.TCB.Axioms
+import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Mul
+import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit
+import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Ntt
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.AddSubVerified
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.KeygenPackVerified
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentMaskVerified
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejVerified
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.W1
+import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.HintPack
+import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
+import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Unpack
 import VerifiedGarbage.Proof.MlDsa.AArch64.Round.Arith
 import VerifiedGarbage.Proof.MlDsa.AArch64.Round.Basic
+import VerifiedGarbage.Proof.MlDsa.AArch64.Round.NormLt
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Depth
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.ExpandMask
 import VerifiedGarbage.Proof.MlDsa.Round.Ones
-import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
-import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit
-import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
+import VerifiedGarbage.Proof.MlDsa.Sign.Bounds
+import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
+import VerifiedGarbage.TCB.Axioms
+
+/-! ## MlDsa.AArch64.Optimized.ResidentMaskCall -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentMask
+open VG VG.AArch64 VG.Spec.MlDsa
+
+/-- The inline paired sampler uses no stack frame; it may be called from any
+of the existing ML-DSA caller stack budgets. -/
+theorem pair_callee {S : Nat} (hS : S<2^64) :
+    CalleeOk S Impl.MlDsa.AArch64.Optimized.ResidentMask.raw
+      (expandMaskPairContract AArch64.abi S) :=
+  CalleeOk.of_verified hS pair_verified (by omega_using []) (by
+    have h : Impl.MlDsa.AArch64.Optimized.ResidentMask.raw.aarch64Depth=0 := by decide
+    rw [h]; omega_using []) (by lit_decide)
+
+end VG.Proof.MlDsa.AArch64.Optimized.ResidentMask
+
+end
 
 /-!
 # ML-DSA signing on AArch64: the primitives it calls

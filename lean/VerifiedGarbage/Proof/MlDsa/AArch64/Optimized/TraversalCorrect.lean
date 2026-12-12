@@ -1,11 +1,28 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Traversal
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TraversalChecked
-import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
 import VerifiedGarbage.Proof.Framework.GetElem
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.PlainSimp
+import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
+
+/-! ## MlDsa.AArch64.Optimized.TraversalChecked -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Traversal
+
+theorem outer_checked :
+    Schedule.check key mask ((List.range 8).map outerSlice) = some standardOuter := by
+  decide +kernel
+
+theorem inner_checked :
+    Schedule.check key mask ((List.range 8).map innerSlice) = some standardInner := by
+  decide +kernel
+
+end VG.Proof.MlDsa.AArch64.Optimized.Traversal
+
+end
 
 /-! ## From `TraversalSpec.lean` -/
 

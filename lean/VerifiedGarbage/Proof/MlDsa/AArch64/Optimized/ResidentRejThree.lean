@@ -1,21 +1,427 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejThree
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejPrefix
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejRows
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejDone
-public import VerifiedGarbage.Proof.Sha3.AArch64.Hybrid.X3Call
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejRowStep
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejEpi
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentBytes
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejState
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rej4
+public import VerifiedGarbage.Proof.Sha3.AArch64.Hybrid.X3Call
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
-import VerifiedGarbage.Proof.MlKem.AArch64.Vec
 import VerifiedGarbage.Proof.Framework.AArch64.SimdMem64
 import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Boundary
 import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Range
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentBytes
+import VerifiedGarbage.Proof.MlKem.AArch64.Vec
+import VerifiedGarbage.Proof.Sha3.AArch64.Neon.Pair
+import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
+import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Boundary
+import VerifiedGarbage.Proof.Sha3.AArch64.Sums
+
+/-! ## From `ResidentRejFlagsSemantic.lean` -/
+
+-- Formerly `VerifiedGarbage/Proof/MlDsa/AArch64/Optimized/ResidentRejFlags.lean`, which only this module imported.
+section
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64
+open VG.Spec.MlDsa (Zq)
+
+def foldedFlags (C : Nat→BitVec 64) (n : Nat) : BitVec 64 :=
+ (List.range n).foldl (fun a i=>a|||C (i+1)) (C 0)
+
+theorem foldedFlags_succ (C : Nat→BitVec 64) (n : Nat) :
+    foldedFlags C (n+1)=foldedFlags C n|||C (n+1) := by
+  simp only [foldedFlags,List.range_succ,List.foldl_append,List.foldl_cons,List.foldl_nil]
+
+def flagStep (i : Nat) : List Instr :=
+ [.ldr .x .x6 .x19 (7904+8*(i+1)),.logic .orr .x .x27 .x27 .x6]
+
+theorem flagStep_ok {s : State} {i : Nat} (hi : i<3) {b : Addr} (hb : s.gpr .x19=b)
+    (hr : InRegions (s.rd++s.wr) (b+BitVec.ofNat 64 (7904+8*(i+1))) 8) :
+    WP isa (.block (flagStep i)) s fun t=>Only [.x6,.x27] s t ∧
+      t.gpr .x27=s.gpr .x27|||s.mem.readW (b+BitVec.ofNat 64 (7904+8*(i+1))) 64 := by
+  unfold flagStep
+  refine wp_ldrx (by omega_using [hi]) (by rw [hb]) hr fun a ha h6=>
+    wp_orr fun t ht h27=>wp_nil ⟨(ha.trans ht).mono (by decide),?_⟩
+  rw [h27,h6,ha.get .x27]
+
+theorem flagsTailN_ok {n : Nat} (hn : n≤3) {s : State} {b : Addr} (hb : s.gpr .x19=b) {C : Nat→BitVec 64}
+    (hc : ∀i<n+1,s.mem.readW (b+BitVec.ofNat 64 (7904+8*i)) 64=C i) (h27 : s.gpr .x27=C 0)
+    (hr : ∀i<n+1,InRegions (s.rd++s.wr) (b+BitVec.ofNat 64 (7904+8*i)) 8) :
+    WP isa (.block ((List.range n).flatMap flagStep)) s fun t=>Only [.x6,.x27] s t ∧
+      t.gpr .x27=foldedFlags C n := by
+  refine wp_range_flatMap (M := isa) (N := n)
+    (fun k t=>Only [.x6,.x27] s t ∧ t.gpr .x27=foldedFlags C k)
+    (fun k t hk ht=>?_) n (Nat.le_refl _) s ⟨Only.refl _ _,h27⟩
+  refine WP.mono (flagStep_ok (s := t) (i := k) (b := b) (by omega_using [hn, hk]) (by rw [ht.1.get .x19]; exact hb)
+    (by rw [ht.1.rd,ht.1.wr]; exact hr (k+1) (by omega_using [hk]))) fun u ⟨hu,he⟩=>?_
+  refine ⟨(ht.1.trans hu).mono (by decide),?_⟩
+  rw [he,ht.2,ht.1.mem,hc (k+1) (by omega_using [hk]),foldedFlags_succ]
+
+theorem foldedFlags_zero (C : Nat → BitVec 64) (n : Nat) :
+    foldedFlags C n=0#64 ↔ ∀i<n+1,C i=0#64 := by
+  induction n with
+  | zero =>
+    change C 0=0#64 ↔ ∀i<1,C i=0#64
+    constructor
+    · intro h i hi
+      have hi0 : i=0 := by omega_using [hi]
+      subst i
+      exact h
+    · intro h; exact h 0 (by decide)
+  | succ n ih =>
+    rw [foldedFlags_succ,BitVec.or_eq_zero_iff,ih]
+    constructor
+    · rintro ⟨h,hLast⟩ i hi
+      by_cases he : i=n+1
+      · subst i; exact hLast
+      · exact h i (by omega_using [hi, he])
+    · intro h
+      exact ⟨fun i hi => h i (by omega_using [hi]),h (n+1) (by omega_using [])⟩
+
+theorem foldedFlags_bound (C : Nat → BitVec 64) (n : Nat)
+    (hc : ∀i<n+1,(C i).toNat≤256) : (foldedFlags C n).toNat<512 := by
+  induction n with
+  | zero => change (C 0).toNat<512; have:=hc 0 (by decide); omega_using [this]
+  | succ n ih =>
+    rw [foldedFlags_succ,BitVec.toNat_or]
+    exact Nat.or_lt_two_pow (n := 9) (ih (fun i hi => hc i (by omega_using [hi])))
+      (by have:=hc (n+1) (by omega_using []); omega_using [this])
+
+theorem smallFlag_status (x : BitVec 64) (hx : x.toNat<512) :
+    (x-1#64)>>>63 = if x=0#64 then 1#64 else 0#64 := by
+  by_cases hz : x=0#64
+  · subst x; decide
+  · rw [ite_eq_right hz]
+    have hn : x.toNat≠0 := by intro h; exact hz (BitVec.eq_of_toNat_eq h)
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_ushiftRight,BitVec.toNat_sub,BitVec.toNat_ofNat]
+    omega
+
+theorem Rows.of_control {v blocks : Nat} {σ s t : State} {L : Nat → List Zq} {rs : List Reg}
+    (h : Rows v blocks σ L s) (ht : Only rs s t)
+    (hregs : ∀r∈[Reg.x19,.x20,.x21,.x30],r∉rs) : Rows v blocks σ L t := by
+  refine ⟨h.env.lowStep (rs := []) (by rw [ht.mem]; exact Frame.refl _ _) (by simp)
+    ht.rd ht.wr ht.sp (fun r hr => ht.get r (hregs r hr)),h.blockBound,?_,?_,?_,h.length,?_,?_⟩
+  · simpa only [ht.mem] using h.pairs
+  · simpa only [ht.mem] using h.third
+  · simpa only [ht.mem] using h.bytes
+  · simpa only [ht.mem] using h.counts
+  · simpa only [ht.mem] using h.stored
+
+def flagsCode (n : Nat) : List Instr :=
+  .ldr .x .x27 .x19 7904::(List.range n).flatMap flagStep
+
+theorem flagsRows_ok {v blocks : Nat} {σ s : State} {L : Nat → List Zq}
+    (hp : Pre v σ) (h : Rows v blocks σ L s) :
+    WP isa (.block (flagsCode (v-1))) s fun t => Rows v blocks σ L t ∧
+      t.gpr .x27=foldedFlags (fun k => s.mem.readW (countP σ k) 64) (v-1) := by
+  have hv : 0<v ∧ v≤4 := by have:=hp.streams; omega_using [this]
+  have hr (i : Nat) (hi : i<v) : InRegions (s.rd++s.wr) (countP σ i) 8 :=
+    in_scr_rd hp h.env.wr (by unfold Impl.MlDsa.AArch64.Optimized.ResidentRej.counts; omega_using [hv, hi])
+  unfold flagsCode
+  refine wp_ldrx (a := countP σ 0) (by decide) (by rw [h.env.x19]; rfl)
+    (hr 0 hv.1) fun a ha h27 => ?_
+  refine WP.mono (flagsTailN_ok (n := v-1) (by omega_using [hv]) (s := a) (b := scr σ)
+    (by rw [ha.get .x19]; exact h.env.x19)
+    (C := fun k => s.mem.readW (countP σ k) 64)
+    (fun i _ => by rw [ha.mem]; rfl) h27
+    (fun i hi => by rw [ha.rd,ha.wr]; exact hr i (by omega_using [hv, hi]))) fun t ⟨ht,he⟩ => ?_
+  refine ⟨h.of_control ((ha.trans ht).mono (by decide :
+    [Reg.x27]++[.x6,.x27] ⊆ [.x6,.x27])) ?_,he⟩
+  intro r hrmem
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hrmem
+  rcases hrmem with rfl | rfl | rfl | rfl <;> decide
+
+end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+end
+
+end
+
+@[expose] public section
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+open VG VG.AArch64
+open VG.Spec.MlDsa (Zq)
+
+structure Flags (v : Nat) (L : Nat → List Zq) (s : State) : Prop where
+  bound : (s.gpr .x27).toNat<512
+  zero : s.gpr .x27=0#64 ↔ ∀k<v,(L k).length=256
+
+theorem flagsSemantic_ok {v blocks : Nat} {σ s : State} {L : Nat → List Zq}
+    (hp : Pre v σ) (h : Rows v blocks σ L s) :
+    WP isa (.block (flagsCode (v-1))) s fun t => Rows v blocks σ L t ∧ Flags v L t := by
+  refine WP.mono (flagsRows_ok hp h) fun t ⟨ht,hf⟩ => ⟨ht,?_,?_⟩
+  · rw [hf]
+    apply foldedFlags_bound
+    intro k hk
+    have hkv : k<v := by have:=hp.streams; omega_using [hk, this]
+    rw [h.counts k hkv]
+    omega_using []
+  · rw [hf,foldedFlags_zero]
+    constructor
+    · intro hz k hk
+      have he := congrArg BitVec.toNat (hz k (by have:=hp.streams; omega_using [hk]))
+      rw [h.counts k hk] at he
+      have := h.length k hk
+      change 256-(L k).length=0 at he
+      omega_using [this, he]
+    · intro hz k hk
+      have hkv : k<v := by have:=hp.streams; omega_using [hk, this]
+      apply BitVec.eq_of_toNat_eq
+      rw [h.counts k hkv,hz k hkv]
+      rfl
+
+end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+
+end
+
+/-! ## From `ResidentRejDone.lean` -/
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+open VG VG.AArch64
+open VG.Proof.MlDsa.Sample
+
+/-- Parsing complete: this predicate does not require the optional sixth block to exist. -/
+structure Done (v : Nat) (σ s : State) : Prop where
+  env : Env v σ s
+  length : ∀k<v,(prefixRow σ k 1008).length≤256
+  counts : ∀k<v,(s.mem.readW (countP σ k) 64).toNat=256-(prefixRow σ k 1008).length
+  stored : ∀k<v,Stored s.mem (polyP σ k) (prefixRow σ k 1008)
+  flags : Flags v (fun k => prefixRow σ k 1008) s
+
+theorem prefixRow_full (σ : State) (k : Nat)
+    (h : (prefixRow σ k 840).length=256) : prefixRow σ k 1008=prefixRow σ k 840 := by
+  change rnFold [] (streamBytes σ k 0 (840+168))=prefixRow σ k 840
+  rw [streamBytes_append,rnFold_append _ _ _ (by rw [streamBytes_length])]
+  exact rnFold_full h _
+
+theorem Rows.done {v blocks : Nat} {σ s : State}
+    (h : Rows v blocks σ (fun k => prefixRow σ k 1008) s)
+    (hf : Flags v (fun k => prefixRow σ k 1008) s) : Done v σ s :=
+  ⟨h.env,h.length,h.counts,h.stored,hf⟩
+
+theorem Rows.early_done {v : Nat} {σ s : State}
+    (h : Rows v 5 σ (fun k => prefixRow σ k 840) s)
+    (hf : Flags v (fun k => prefixRow σ k 840) s) (hz : s.gpr .x27=0#64) : Done v σ s := by
+  have hfull := hf.zero.mp hz
+  have he (k : Nat) (hk : k<v) : prefixRow σ k 1008=prefixRow σ k 840 :=
+    prefixRow_full σ k (hfull k hk)
+  refine ⟨h.env,?_,?_,?_,hf.bound,?_⟩
+  · intro k hk; rw [he k hk]; exact h.length k hk
+  · intro k hk; rw [he k hk]; exact h.counts k hk
+  · intro k hk; rw [he k hk]; exact h.stored k hk
+  · constructor
+    · intro _ k hk; rw [he k hk]; exact hfull k hk
+    · intro _; exact hz
+
+end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+
+end
+
+end
+
+/-! ## From `ResidentRejRestoreV.lean` -/
+
+@[expose] public section
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+open VG VG.AArch64
+open VG.Proof.Sha3.AArch64.Neon
+open VG.Impl.Sha3.AArch64.Sha3.Vector (vreg)
+open VG.Impl.MlDsa.AArch64.Sample.Rej4 (restoreV oSave)
+open VG.Proof.MlDsa.AArch64.Sample.Rej4 (restoreV_step)
+
+theorem restoreV_with {κ : BitVec 64} {v : Nat} {σ s : State} (he : EnvAt κ v σ s)
+    (hr : ∀d n,d+n≤8192 → InRegions (s.rd++s.wr) (at' σ d) n) :
+    WP isa (.block restoreV) s fun t => RegKeep [.x8] s t ∧ t.mem = s.mem ∧
+      ∀ i < 8,vdword (t.v (vreg (8+i))) 0 = vdword (σ.v (vreg (8+i))) 0 := by
+  unfold restoreV
+  refine wp_range_flatMap (M := isa)
+    (fun k t => RegKeep [.x8] s t ∧ t.mem = s.mem ∧
+      ∀ i < k,vdword (t.v (vreg (8+i))) 0 = vdword (σ.v (vreg (8+i))) 0)
+    (fun k t hk ⟨ht,hm,hvals⟩ => ?_) 8 (Nat.le_refl _) s
+    ⟨RegKeep.refl _ _,rfl,fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
+  refine WP.mono (restoreV_step hk ((ht.gpr .x19 (by decide)).trans he.x19)
+    (by rw [ht.rd,ht.wr]; exact hr _ _ (by dsimp only [oSave]; omega_using [hk])))
+      fun u ⟨hu,hmu,hvu,hother⟩ => ?_
+  refine ⟨(ht.trans hu).mono (by simp),hmu.trans hm,fun i hi => ?_⟩
+  by_cases heq : i = k
+  · subst i
+    rw [hvu,hm]
+    exact he.savedV k hk
+  · rw [hother (vreg (8+i)) (fun h => heq (by
+      have e := (vreg_inj (8+i) (by omega_using [hk, hi]) (8+k) (by omega_using [hk])).mp h
+      omega_using [e]))]
+    exact hvals i (by omega_using [hi, heq])
+end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+
+end
+
+/-! ## From `ResidentRejRestoreG.lean` -/
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64 (Only wp_ldrx)
+open VG.Impl.MlDsa.AArch64.Sample.Rej4 (restoreG oSave saved)
+open VG.Proof.MlDsa.AArch64.Sample.Rej4 (saved_inj)
+
+/-- Restore x20 through x28 while keeping the scratch base in x19. -/
+theorem restoreG_with {κ : BitVec 64} {v : Nat} {σ s : State} (he : EnvAt κ v σ s)
+    (hr : ∀d n,d+n≤8192 → InRegions (s.rd++s.wr) (at' σ d) n) :
+    WP isa (.block restoreG) s fun t => Only (saved.drop 1) s t ∧
+      ∀ i < 9,t.gpr (saved[i+1]!) = σ.gpr (saved[i+1]!) := by
+  unfold restoreG
+  rw [List.map_eq_flatMap]
+  refine wp_range_flatMap (M := isa)
+    (fun k t => Only (saved.drop 1) s t ∧ ∀ i < k,t.gpr (saved[i+1]!) = σ.gpr (saved[i+1]!))
+    (fun k t hk ⟨ht,hvals⟩ => ?_) 9 (Nat.le_refl _) s
+    ⟨Only.refl _ _,fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
+  have hin : InRegions (t.rd++t.wr) (at' σ (oSave+8*(k+1))) 8 := by
+    rw [ht.rd,ht.wr]
+    exact hr _ _ (by dsimp only [oSave]; omega_using [hk])
+  refine wp_ldrx ⟨by dsimp only [oSave]; omega_using [],by dsimp only [oSave]; omega_using [hk]⟩
+    (by rw [ht.get .x19,he.x19]; rfl) hin fun u hu eu => WP.block_nil_iff.mpr ⟨?_,fun i hi => ?_⟩
+  · exact (ht.trans hu).mono (by
+      intro r hr
+      rcases List.mem_append.mp hr with hr | hr
+      · exact hr
+      · rw [List.mem_singleton.mp hr]
+        exact (by
+          have hm : ∀ j < 9,saved[j+1]! ∈ saved.drop 1 := by decide
+          exact hm k hk))
+  · by_cases heq : i = k
+    · subst i
+      rw [eu,ht.mem]
+      exact he.savedG (k+1) (by omega_using [hk])
+    · rw [hu.get (saved[i+1]!) (by
+        simp only [List.mem_singleton,saved_inj (i+1) (by omega_using [hk, hi]) (k+1) (by omega_using [hk])]
+        omega_using [heq])]
+      exact hvals i (by omega_using [hi, heq])
+end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+
+end
+
+/-! ## From `ResidentRejEpi.lean` -/
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64 (wp_mov wp_ldrx)
+open VG.Impl.MlDsa.AArch64.Sample.Rej4 (epi oSave saved)
+open VG.Proof.MlDsa.AArch64.Sample.Rej4 (saved_ne19)
+
+theorem epi_with {κ : BitVec 64} {v : Nat} {σ s : State} (he : EnvAt κ v σ s)
+    (hr : ∀d n,d+n≤8192 → InRegions (s.rd++s.wr) (at' σ d) n) :
+    WP isa (.block epi) s fun t => abiPreserved σ t ∧ t.mem = s.mem ∧ t.gpr .x0 = s.gpr .x27 ∧
+      t.rd = s.rd ∧ t.wr = s.wr := by
+  unfold epi
+  rw [List.append_assoc,List.append_assoc,WP.block_append_iff]
+  refine wp_mov fun s1 h1 e1 => WP.block_nil_iff.mpr ?_
+  have he1 := he.lowStep (rs := []) (by rw [h1.mem]; exact Frame.refl _ _) (by simp)
+    h1.rd h1.wr h1.sp (fun r hr => h1.get r (by
+      simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl <;> decide))
+  rw [WP.block_append_iff]
+  refine WP.mono (restoreV_with he1 (by intro d n hn; rw [h1.rd,h1.wr]; exact hr d n hn)) fun s2 ⟨h2,m2,v2⟩ => ?_
+  have he2 := he1.lowStep (rs := []) (by rw [m2]; exact Frame.refl _ _) (by simp)
+    h2.rd h2.wr h2.sp (fun r hr => h2.gpr r (by
+      simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl <;> decide))
+  rw [WP.block_append_iff]
+  refine WP.mono (restoreG_with he2 (by intro d n hn; rw [h2.rd,h2.wr,h1.rd,h1.wr]; exact hr d n hn)) fun s3 ⟨h3,g3⟩ => ?_
+  refine wp_ldrx (a := at' σ oSave) ⟨by decide,by decide⟩ (by rw [h3.get .x19,he2.x19]; rfl)
+    (by rw [h3.rd,h3.wr,h2.rd,h2.wr,h1.rd,h1.wr]; exact hr oSave 8 (by decide))
+    fun t h4 e4 => WP.block_nil_iff.mpr ⟨⟨?_,?_,?_⟩,?_,?_,?_,?_⟩
+  · intro r hr
+    have hs : ∀ r ∈ preserved,r = .x19 ∨ r = .x30 ∨ ∃ i < 9,r = saved[i+1]! := by decide
+    rcases hs r hr with rfl | rfl | ⟨i,hi,rfl⟩
+    · rw [e4,h3.mem,m2,h1.mem]
+      exact he.savedG 0 (by decide)
+    · rw [h4.get .x30,h3.get .x30,h2.gpr .x30 (by decide),he1.x30]
+    · rw [h4.get (saved[i+1]!) (by simpa only [List.mem_singleton] using saved_ne19 i hi)]
+      exact g3 i hi
+  · exact h4.sp.trans (h3.sp.trans (h2.sp.trans he1.sp))
+  · intro r hr
+    have hs : ∀ r ∈ preservedV,∃ i < 8,r = VG.Impl.Sha3.AArch64.Sha3.Vector.vreg (8+i) := by decide
+    obtain ⟨i,hi,rfl⟩ := hs r hr
+    rw [h4.vcs _ hr,h3.vcs _ hr]
+    exact v2 i hi
+  · exact h4.mem.trans (h3.mem.trans (m2.trans h1.mem))
+  · rw [h4.get .x0,h3.get .x0,h2.gpr .x0 (by decide),e1]
+  · exact h4.rd.trans (h3.rd.trans (h2.rd.trans h1.rd))
+  · exact h4.wr.trans (h3.wr.trans (h2.wr.trans h1.wr))
+end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+
+end
+
+end
+
+/-! ## MlDsa.AArch64.Optimized.ResidentRejRowStep -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+open VG VG.AArch64
+open VG.Proof.MlDsa.Sample
+open VG.Spec.MlDsa (Zq)
+
+def updateRow (L : Nat → List Zq) (k : Nat) (R : List Zq) : Nat → List Zq :=
+  fun j => if j=k then R else L j
+
+theorem rowStep_ok {v blocks k off n : Nat} {σ s : State} {L : Nat → List Zq}
+    (hp : Pre v σ) (h : Rows v blocks σ L s) (hk : k<v) (hptr : Ptrs σ off k s)
+    (hn : off+3*n≤168*blocks) (hmod : n%4=0) (variant : Nat) :
+    WP isa (Impl.MlDsa.AArch64.Optimized.ResidentRej.segment variant n) s fun t =>
+      Rows v blocks σ (updateRow L k (rowResult σ k off n (L k))) t ∧
+      Ptrs σ off (k+1) t ∧ t.gpr .x27=s.gpr .x27-BitVec.ofNat 64 1 := by
+  refine WP.mono (segmentEnv_ok hp h.env hk hptr (by have:=h.blockBound; omega_using [hn, this]) hmod
+    (h.length k hk) (h.counts k hk) (h.stored k hk) variant)
+    fun t ⟨he,hf,hc,hs,hptr',h27⟩ => ?_
+  rw [segmentResult_rows h hk hn] at hc hs
+  refine ⟨⟨he,h.blockBound,?_,(segment_third_keep hp hk hf).trans h.third,?_,?_,?_,?_⟩,hptr',h27⟩
+  · intro p hpv
+    exact segment_pair_keep hp hk hpv hf (h.pairs p hpv)
+  · intro j hj d hd
+    rw [segment_buffer_keep hp hk hj (by have:=h.blockBound; omega_using [hd, this]) hf]
+    exact h.bytes j hj d hd
+  · intro j hj
+    by_cases heq : j=k
+    · subst j
+      simpa only [updateRow,ite_true,rowResult,Spec.MlDsa.n] using rnFold_length_le (h.length k hk) (streamBytes σ k off (3*n))
+    · simpa only [updateRow,ite_eq_right_iff.mpr (fun ht => False.elim (heq ht))] using h.length j hj
+  · intro j hj
+    by_cases heq : j=k
+    · subst j
+      simpa only [updateRow,ite_true] using hc
+    · rw [segment_count_keep hp hk hj heq hf]
+      simpa only [updateRow,ite_eq_right_iff.mpr (fun ht => False.elim (heq ht))] using h.counts j hj
+  · intro j hj
+    by_cases heq : j=k
+    · subst j
+      simpa only [updateRow,ite_true] using hs
+    · have hx := segment_stored_keep hp hk hj heq hf (h.length j hj) (h.stored j hj)
+      simpa only [updateRow,ite_eq_right_iff.mpr (fun ht => False.elim (heq ht))] using hx
+
+end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
+
+end
 
 /-! # ML-DSA on AArch64: three polynomials of the matrix at a time are correct -/
 

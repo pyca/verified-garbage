@@ -1,23 +1,149 @@
 module
 
-public import VerifiedGarbage.Proof.Dsa.PPC64LE.Gen.Init
+public import VerifiedGarbage.Impl.Dsa.PPC64LE.Derive
 public import VerifiedGarbage.Impl.Dsa.PPC64LE.Fn
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
-public import VerifiedGarbage.Proof.Dsa.PPC64LE.Derive.Verified
-public import VerifiedGarbage.Proof.Dsa.PPC64LE.RandomSign.Verified
-public import VerifiedGarbage.Proof.Dsa.PPC64LE.Generate.Verified
-public import VerifiedGarbage.Proof.Dsa.PPC64LE.Validate.Verified
-public import VerifiedGarbage.Proof.Dsa.PPC64LE.Prevalidated.Verified
-public import VerifiedGarbage.Proof.Dsa.PPC64LE.PrevalidatedSign.Verified
+public import VerifiedGarbage.Impl.Dsa.PPC64LE.Prevalidated
+public import VerifiedGarbage.Impl.Dsa.PPC64LE.RandomSign
+public import VerifiedGarbage.Proof.Dsa.PPC64LE.Gen.Init
 public import VerifiedGarbage.Proof.Dsa.PPC64LE.Gen.Instances
-public import VerifiedGarbage.Proof.Variants.MillerRabin.PPC64LE
-public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.Dsa.PPC64LE.Generate.Verified
+public import VerifiedGarbage.Proof.Dsa.PPC64LE.Prevalidated.Contract
+public import VerifiedGarbage.Proof.Dsa.PPC64LE.PrevalidatedSign.Verified
+public import VerifiedGarbage.Proof.Dsa.PPC64LE.Random.Save
+public import VerifiedGarbage.Proof.Dsa.PPC64LE.Validate.Verified
 public import VerifiedGarbage.Proof.Dsa.ParameterPublic
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.Mem
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.Variants.MillerRabin.PPC64LE
+public import VerifiedGarbage.Spec.Dsa.Derive
+public import VerifiedGarbage.Spec.Dsa.Prevalidated
+public import VerifiedGarbage.Spec.Dsa.PrevalidatedSign
+public import VerifiedGarbage.TCB.PPC64LE.Target
+import VerifiedGarbage.Proof.Dsa.PPC64LE.Derive.CT
+import VerifiedGarbage.Proof.Dsa.PPC64LE.Derive.Fn
+import VerifiedGarbage.Proof.Dsa.PPC64LE.Derive.Implies
+import VerifiedGarbage.Proof.Dsa.PPC64LE.Prevalidated.CT
+import VerifiedGarbage.Proof.Dsa.PPC64LE.Prevalidated.Implies
+import VerifiedGarbage.Proof.Dsa.PPC64LE.Prevalidated.Setup
+import VerifiedGarbage.Proof.Dsa.PPC64LE.RandomSign.CT
+import VerifiedGarbage.Proof.Dsa.PPC64LE.Validate.Spec
+import VerifiedGarbage.Proof.Dsa.PPC64LE.VerifyFn
 import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
+
+/-!
+# `vg_dsa_derive_key` on PPC64LE: verified against the shared contract
+
+`dContract` states the shared contract on the registers and the stack
+(`deriveKey_implies`, `Derive/Implies.lean`); with correctness
+(`deriveKey_correct`) and constant time (`deriveKey_ct`), `Derive.derive` is
+verified (`deriveKey_verified`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Dsa.PPC64LE
+
+open VG VG.PPC64LE VG.Impl.Dsa.PPC64LE
+
+/-- `vg_dsa_derive_key`. -/
+theorem deriveKey_verified : Verified target Derive.derive (Spec.Dsa.deriveKeyContract abi) :=
+  Verified.of_correct deriveKey_correct deriveKey_ct deriveKey_implies
+
+end VG.Proof.Dsa.PPC64LE
+
+end
+
+/-! ### `Dsa.PPC64LE.Prevalidated.Fn`, which only this module used -/
+
+section
+
+/-!
+# DSA prevalidated verification on PPC64LE: the function
+
+`prevalidated_correct`: `vg_dsa_verify_prevalidated` meets `vpContract`. The
+key passes `KeyOk` (`validate_spec`), so after `vg_dsa_verify`'s entry,
+`Prevalidated.setup` leaves what `checkKey` would (`setup_ok`), and the rest
+is verification's (`verifyLike_ok`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Dsa.PPC64LE
+
+open VG VG.PPC64LE VG.Impl.Dsa.PPC64LE
+
+theorem prevalidated_correct (s : State) (h : vpContract.pre s) :
+    ∃ tr t, Exec isa Prevalidated.verify s tr t ∧ abiPreserved s t ∧ vpContract.post s t := by
+  show WP isa Prevalidated.verify s fun t => abiPreserved s t ∧ vContract.post s t
+  obtain ⟨hp, hval⟩ := h
+  have hv := hp.2.2.2.2.2.2.2.2.2.2.2.1
+  have hkl := hp.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hK : KeyOk s.mem (layOf s) (s.gpr .r3) := by
+    have e := validate_spec (m := s.mem) (L := layOf s) (key := s.gpr .r3) hv
+    rw [show 3 * (layOf s).pl + (layOf s).ql = (s.gpr .r4).toNat by simp only [layOf]; omega_using [hkl]] at e
+    exact of_decide_eq_true (e.symm.trans hval)
+  unfold Prevalidated.verify
+  exact verifyLike_ok (X := Prevalidated.setup) (V := True)
+    (fun hL hs hr h2 hd hk hV hrest _ => setup_ok hL hs hr h2 hd hk (hV trivial) hrest) hp fun _ => hK
+
+end VG.Proof.Dsa.PPC64LE
+
+end
+
+end
+
+/-!
+# `vg_dsa_verify_prevalidated` on PPC64LE: verified against the shared contract
+
+`vpContract` states the shared contract on the registers and the stack
+(`prevalidated_implies`, `Prevalidated/Implies.lean`); with correctness
+(`prevalidated_correct`) and constant time (`prevalidated_ct`),
+`Prevalidated.verify` is verified (`prevalidated_verified`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Dsa.PPC64LE
+
+open VG VG.PPC64LE VG.Impl.Dsa.PPC64LE
+
+/-- `vg_dsa_verify_prevalidated`. -/
+theorem prevalidated_verified :
+    Verified target Prevalidated.verify (Spec.Dsa.verifyPrevalidatedContract abi) :=
+  Verified.of_correct prevalidated_correct prevalidated_ct prevalidated_implies
+
+end VG.Proof.Dsa.PPC64LE
+
+end
+
+/-!
+# `vg_dsa_sign_random_prevalidated` on PPC64LE: verified against the shared contract
+
+`rsContract` states the shared contract on the registers and the stack
+(`randomSign_implies`); with correctness (`randomSign_correct`) and constant
+time (`randomSign_ct`), `RandomSign.code` is verified with its 304 bytes of
+stack (`randomSign_verified`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Dsa.PPC64LE
+
+open VG VG.PPC64LE
+
+/-- `vg_dsa_sign_random_prevalidated`. -/
+theorem randomSign_verified :
+    Verified target Impl.Dsa.PPC64LE.RandomSign.code (Spec.Dsa.randomSignPrevalidatedContract abi rsStack) :=
+  Verified.of_correct RS.randomSign_correct RS.randomSign_ct randomSign_implies
+
+end VG.Proof.Dsa.PPC64LE
+
+end
 
 /-!
 # DSA on PPC64LE, without secret residue

@@ -410,15 +410,20 @@ theorem flip4_lt : ∀ M U, flip4 M U < 2 ^ (M * 2)
     rw [flip4, h4]
     omega_using [this]
 
-theorem flip4_flip4 : ∀ M U, flip4 M (flip4 M U) = U % 2 ^ (M * 2)
-  | 0, _ => by rw [Nat.zero_mul, Nat.pow_zero, Nat.mod_one]; rfl
+/-- Adding two modulo four toggles the high bit of each base-four digit.
+Undo all toggles at once with the mask obtained from zero. -/
+theorem flip4_xor : ∀ M U, flip4 M U ^^^ flip4 M 0 = U % 2 ^ (M * 2)
+  | 0, _ => by rw [Nat.zero_mul, Nat.pow_zero, Nat.mod_one]; simp only [flip4, Nat.xor_self]
   | M + 1, U => by
     have h4 : 2 ^ ((M + 1) * 2) = 4 * 2 ^ (M * 2) := by rw [Nat.succ_mul, Nat.pow_add, Nat.mul_comm]
-    have e1 : flip4 (M + 1) U % 4 = (U % 4 + 2) % 4 := by rw [flip4]; omega_using []
-    have e2 : flip4 (M + 1) U / 4 = flip4 M (U / 4) := by rw [flip4]; omega_using []
-    show (flip4 (M + 1) U % 4 + 2) % 4 + 4 * flip4 M (flip4 (M + 1) U / 4) = _
-    rw [e1, e2, flip4_flip4 M (U / 4), h4, Nat.mod_mul,
-      show ((U % 4 + 2) % 4 + 2) % 4 = U % 4 by omega_using []]
+    have lo (u : Nat) : flip4 (M + 1) u % 4 = (u % 4 + 2) % 4 := by rw [flip4]; omega_using []
+    have hi (u : Nat) : flip4 (M + 1) u / 4 = flip4 M (u / 4) := by rw [flip4]; omega_using []
+    have digit : ∀ r < 4, ((r + 2) % 4) ^^^ 2 = r := by decide
+    have xlo (a b : Nat) : (a ^^^ b) % 4 = a % 4 ^^^ b % 4 := Nat.xor_mod_two_pow (n := 2)
+    have xhi (a b : Nat) : (a ^^^ b) / 4 = a / 4 ^^^ b / 4 := Nat.xor_div_two_pow (n := 2)
+    rw [← Nat.mod_add_div (flip4 (M + 1) U ^^^ flip4 (M + 1) 0) 4, xlo, xhi,
+      lo, lo, hi, hi, Nat.zero_div, flip4_xor M (U / 4), show (0 % 4 + 2) % 4 = 2 from rfl,
+      digit _ (Nat.mod_lt _ (by decide)), h4, Nat.mod_mul]
 
 /-- `4^264`, as an integer. -/
 def t528 : Int := 2 ^ 528
@@ -431,7 +436,7 @@ def diffCheck : Bool :=
     let num : Int := ((i : Int) - 128) * Spec.P521.curve.n - hS 264
     let U : Int := num / 2 + 2 * hS 264
     num % 2 != 0 || decide (U < 0) || decide (t528 ≤ U) ||
-      let B := flip4 264 U.toNat; !(decide (hc0 ≤ B) && decide (B < hc0 + Spec.P521.curve.n))
+      let B := U.toNat ^^^ flip4 264 0; !(decide (hc0 ≤ B) && decide (B < hc0 + Spec.P521.curve.n))
 
 theorem hcomb6DiffChk : diffCheck = true := by decide +kernel
 
@@ -470,7 +475,7 @@ theorem hcomb6Diff {k : Nat} (hk : k < Spec.P521.curve.n) :
   have hF := hW_flip4 264 (k + hc0)
   have hFl := flip4_lt 264 (k + hc0)
   rw [hW2, Int.mul_emod_right, Int.mul_ediv_cancel_left _ (by decide), hF, Int.toNat_natCast,
-    flip4_flip4] at hi
+    flip4_xor] at hi
   have hlt : k + hc0 < 2 ^ (264 * 2) := by
     have := hc0_two
     rw [show 264 * 2 = 528 from rfl]

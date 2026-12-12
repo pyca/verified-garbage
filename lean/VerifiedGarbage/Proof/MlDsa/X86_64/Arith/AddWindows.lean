@@ -348,14 +348,14 @@ theorem order_ok {k : Nat} (hk : k < 4) (s : State) :
       EOnly true [.xmm3, .xmm0, .xmm1, .xmm2] s s' := by
   have e : ∀ a b : Nat → BitVec 128, perm2Lanes a b 0x20 0 = a 0 ∧ perm2Lanes a b 0x20 1 = b 0 ∧ perm2Lanes a b 0x31 0 = a 1 ∧
     perm2Lanes a b 0x31 1 = b 1 := fun _ _ => ⟨rfl, rfl, rfl, rfl⟩
-  rcases cases4 hk with rfl | rfl | rfl | rfl
-  all_goals
-    refine WP.of_runBlock ?_
-    simp only [order, rE, List.getD_cons_zero, List.getD_cons_succ, runBlock_cons, runStep_some, runBlock_nil, exec, VOp.exec,
-      Option.some.injEq, exists_eq_left', e]
-    refine ⟨⟨fun l _ => ?_, fun l _ => ?_, fun l _ => ?_, fun l _ => ?_⟩, ⟨rfl, rfl, rfl, rfl, rfl⟩, fun r hr l _ => ?_⟩
-    on_goal 5 => simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr; simp only [State.lane_setV256, hr, ite_false]
-    all_goals simp only [State.lane_setV256, ite_true, ite_false, reduceCtorEq]
+  have ne : ∀ k < 4, rE k ≠ .xmm3 ∧ rE k ≠ .xmm0 ∧ rE k ≠ .xmm1 := by decide
+  obtain ⟨h3, h0, h1⟩ := ne k hk
+  refine WP.of_runBlock ?_
+  simp only [order, runBlock_cons, runStep_some, runBlock_nil, exec, VOp.exec,
+    Option.some.injEq, exists_eq_left', e]
+  refine ⟨⟨fun l _ => ?_, fun l _ => ?_, fun l _ => ?_, fun l _ => ?_⟩, ⟨rfl, rfl, rfl, rfl, rfl⟩, fun r hr l _ => ?_⟩
+  on_goal 5 => simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr; simp only [State.lane_setV256, hr, ite_false]
+  all_goals simp only [State.lane_setV256, h3, h0, h1, ite_true, ite_false, reduceCtorEq]
 
 /-- The doublewords `X i` of `4 · wid` bytes of sums, from words, to registers in order. -/
 theorem sums_ok {k : Nat} (hk : k < 4) {s : State} {X : Nat → Nat} (he : ∀ l < Ln y, ∀ w < 8, (word (s.lane (rE k) l) w).toNat = X (16 * l + 2 * w))

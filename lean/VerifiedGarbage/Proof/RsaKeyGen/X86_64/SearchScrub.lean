@@ -1,15 +1,34 @@
 module
 
-public import VerifiedGarbage.Proof.RsaKeyGen.KeySearchPublic
 public import VerifiedGarbage.Impl.RsaKeyGen.X86_64.Fn
-public import VerifiedGarbage.Proof.RsaKeyGen.X86_64.Generate.Verified
-public import VerifiedGarbage.Proof.Rsa.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 public import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
+public import VerifiedGarbage.Proof.Rsa.X86_64.Scrub
+public import VerifiedGarbage.Proof.RsaKeyGen.KeySearchPublic
+public import VerifiedGarbage.Proof.RsaKeyGen.X86_64.Generate.CT
+public import VerifiedGarbage.Proof.RsaKeyGen.X86_64.Generate.Implies
+import VerifiedGarbage.Proof.Ffdh.X86_64.Scrub
+import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.SlottedTac
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Ffdh.X86_64.Scrub
+
+/-! # The verified key search, for every arithmetic backend -/
+
+@[expose] public section
+
+namespace VG.Proof.RsaKeyGen.X86_64.Generate
+
+open VG VG.X86_64 VG.Proof.MillerRabin.X86_64
+
+/-- The controller, given the key's proof (`Key.keyProof`, which the
+registration file imports). -/
+theorem gen_verified [Key.KeyProof] (v : RoundImpl) :
+    Verified target (genCode v) (Proof.RsaKeyGen.keySearchAskedContract abi stackUse) :=
+  Verified.of_correct (gen_correct v) (gen_constantTime v) gen_implies
+
+end VG.Proof.RsaKeyGen.X86_64.Generate
+
+end
 
 /-!
 # RSA key generation's search on x86-64, without secret residue

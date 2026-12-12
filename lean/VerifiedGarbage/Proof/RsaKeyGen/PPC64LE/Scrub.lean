@@ -1,20 +1,42 @@
 module
 
 public import VerifiedGarbage.Impl.RsaKeyGen.PPC64LE.Fn
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
-public import VerifiedGarbage.Proof.Rsa.PPC64LE.Scrub
-public import VerifiedGarbage.Proof.RsaKeyGen.PPC64LE.KeyInit
-public import VerifiedGarbage.Proof.RsaKeyGen.KeySearchPublic
-public import VerifiedGarbage.Proof.MillerRabin.PPC64LE.Backend
-public import VerifiedGarbage.Proof.Variants.MillerRabin.PPC64LE
 public import VerifiedGarbage.Impl.RsaKeyGen.TrialTable32
-public import VerifiedGarbage.Proof.RsaKeyGen.PPC64LE.Generate.Verified
-public import VerifiedGarbage.Proof.Rsa.PPC64LE.IbInverse
 public import VerifiedGarbage.Proof.Divstep.TcSBounds
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.Mem
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.MillerRabin.PPC64LE.Backend
+public import VerifiedGarbage.Proof.Rsa.PPC64LE.IbInverse
+public import VerifiedGarbage.Proof.Rsa.PPC64LE.Scrub
+public import VerifiedGarbage.Proof.RsaKeyGen.KeySearchPublic
+public import VerifiedGarbage.Proof.RsaKeyGen.PPC64LE.Generate.CT
+public import VerifiedGarbage.Proof.RsaKeyGen.PPC64LE.Generate.Correct
+public import VerifiedGarbage.Proof.RsaKeyGen.PPC64LE.Generate.Implies
+public import VerifiedGarbage.Proof.RsaKeyGen.PPC64LE.KeyInit
+public import VerifiedGarbage.Proof.Variants.MillerRabin.PPC64LE
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.Offset
+
+/-! # The verified key search, for every arithmetic backend (PPC64LE) -/
+
+@[expose] public section
+
+namespace VG.Proof.RsaKeyGen.PPC64LE.Generate
+
+open VG VG.PPC64LE
+open VG.Proof.MillerRabin.PPC64LE (RoundImpl)
+open VG.Proof.Rsa.PPC64LE (InvLaw)
+
+/-- The controller, given the inverse's law (`InvLaw`, whose instance the
+registration file imports). -/
+theorem gen_verified [InvLaw] (v : RoundImpl) :
+    Verified target (genCode v) (Proof.RsaKeyGen.keySearchAskedContract (abi.withConsts tables) stackUse) :=
+  Verified.of_correct (gen_correct v) (gen_constantTime v) gen_implies
+
+end VG.Proof.RsaKeyGen.PPC64LE.Generate
+
+end
 
 /-!
 # RSA key generation on PPC64LE, without secret residue
