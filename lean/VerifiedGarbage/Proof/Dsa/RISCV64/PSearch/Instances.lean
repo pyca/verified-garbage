@@ -32,15 +32,16 @@ def geo (pLen qLen : Nat) (G : Hash) (v : RoundImpl) (ck : Prog isa) : Geo where
   qLen := qLen
   G := G
   qName := s!"vg_dsa_probable_prime_{8 * qLen}" ++ v.suffix
-  qCode := Impl.Dsa.RISCV64.ProbablePrime.code (8 * qLen) v.name v.code
+  qCode := Impl.Dsa.RISCV64.ProbablePrime.code (8 * qLen) ("vg_dsa_probable_prime" ++ v.suffix) v.name v.code
   pName := s!"vg_dsa_probable_prime_{8 * pLen}" ++ v.suffix
-  pCode := Impl.Dsa.RISCV64.ProbablePrime.code (8 * pLen) v.name v.code
+  pCode := Impl.Dsa.RISCV64.ProbablePrime.code (8 * pLen) ("vg_dsa_probable_prime" ++ v.suffix) v.name v.code
   checkName := "vg_dsa_check_parameters"
   checkCode := ck
 
 theorem primeOk (v : RoundImpl) (bits : Nat) (hb : VG.Proof.Dsa.RISCV64.Prime.Bits bits := by decide) :
-    PrimeOk (Impl.Dsa.RISCV64.ProbablePrime.layout bits) (Impl.Dsa.RISCV64.ProbablePrime.code bits v.name v.code) :=
-  ⟨VG.Proof.Dsa.RISCV64.Prime.verified v bits hb, VG.Proof.Dsa.RISCV64.Prime.stack_le v bits⟩
+    PrimeOk (Impl.Dsa.RISCV64.ProbablePrime.layout bits)
+      (Impl.Dsa.RISCV64.ProbablePrime.code bits ("vg_dsa_probable_prime" ++ v.suffix) v.name v.code) :=
+  ⟨VG.Proof.Dsa.RISCV64.Prime.verified v _ bits hb, VG.Proof.Dsa.RISCV64.Prime.stack_le v _ bits⟩
 
 /-- A test's layout in the working space of a `pLen`-byte search. -/
 theorem primeLay_ok (pL bits : Nat)

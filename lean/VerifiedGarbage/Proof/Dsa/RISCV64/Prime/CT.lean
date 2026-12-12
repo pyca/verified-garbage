@@ -620,12 +620,13 @@ section
 /-!
 # DSA's probable-prime test on RISC-V: correctness
 
-As on PPC64LE (`Proof/Dsa/PPC64LE/Prime/*.lean`). `CIn bits s`: the
-contract's precondition (with the table's region readable too), as the
-proofs use it (`cin_of_pre`); `Shape`: what the code needs of each width
-(`shape_of`). `entry_ok`: our caller's registers saved in `ws` from
-`saveOff` (`Spill.save_ok`), the round's registers and the header's values
-(`values_ok`), stored (`Spill.save_ok` again), and the arrays' addresses
+As on PPC64LE (`Proof/Dsa/PPC64LE/Prime/*.lean`), for the test every width
+calls, `shared`. `CIn bits s`: its precondition: the per-width functions'
+contract's (`Prime/Verified.lean`), with 496 bytes of stack, the table's
+region readable too, and the width's parameters in `a5`–`a7`; `Shape`:
+what the code needs of each width (`shape_of`). `entry_ok`: our caller's
+registers saved in `ws` from `saveOff` (`Spill.save_ok`), the round's
+registers and the header's values, from the parameters (`values_ok`), stored (`Spill.save_ok` again), and the arrays' addresses
 (RSA's `Cand.hdrs_ok`): `EntryPost`, with the header `Hdr`.
 -/
 
@@ -654,14 +655,14 @@ abbrev Bits (bits : Nat) : Prop := bits = 160 ∨ bits = 256 ∨ bits = 1024 ∨
 abbrev cW (s : State) : Region := ⟨s.gpr .a0, (s.gpr .a1).toNat * 8⟩
 abbrev cR (s : State) : Region := ⟨s.gpr .a2, (s.gpr .a3).toNat⟩
 abbrev cU (s : State) : Region := ⟨s.gpr .a4, 8⟩
-abbrev cS (s : State) : Region := ⟨s.sp - 512#64, 512⟩
+abbrev cS (s : State) : Region := ⟨s.sp - 496#64, 496⟩
 
 theorem sub96 (s : State) : Region.Sub (below s.sp 96) (cS s) := below_sub (by decide) (by decide)
 
 /-- The contract's precondition. -/
 structure CIn (bits : Nat) (s : State) : Prop where
   sp16 : s.sp.toNat % 16 = 0
-  spLo : 512 ≤ s.sp.toNat
+  spLo : 496 ≤ s.sp.toNat
   rd : cR s ∈ s.rd
   wr : s.wr = [cW s, cU s]
   wR : (cW s).Disjoint (cR s)
@@ -678,13 +679,9 @@ structure CIn (bits : Nat) (s : State) : Prop where
   bl : Spec.Dsa.bitLength (Proof.Dsa.ProbablePrime.candidateAt (layout bits) s.mem (s.gpr .a0)) = bits
   alW : (s.gpr .a0).toNat % 8 = 0
   alU : (s.gpr .a4).toNat % 8 = 0
-
-theorem cin_of_pre (bits : Nat) (s : State) (h : (Proof.Dsa.ProbablePrime.contract (layout bits) abi 512).pre s) :
-    CIn bits s := by
-  sig_pre [Proof.Dsa.ProbablePrime.contract, Proof.Dsa.ProbablePrime.sig, abi, argRegs] at h
-  obtain ⟨sp16, spLo, rd, wr, wR, wU, rU, sW, sR, sU, fw, fr, fu, size, odd, bl, alW, alU⟩ := h
-  exact ⟨sp16, spLo, by rw [rd]; exact List.mem_singleton_self _, wr, wR, wU, rU, sW, sR, sU, fw, fr, fu, size,
-    odd, bl, alW, alU⟩
+  a5 : s.gpr .a5 = BitVec.ofNat 64 (words bits)
+  a6 : s.gpr .a6 = BitVec.ofNat 64 (len bits)
+  a7 : s.gpr .a7 = BitVec.ofNat 64 (count bits + checks bits)
 
 /-- What the code needs of a width: the immediates fit, and the witness's
 top word is word `t` with `b` bits. -/
@@ -731,23 +728,6 @@ abbrev wsB (σ : State) : Addr := σ.gpr .a0 + BitVec.ofNat 64 keyOff
 /-- The registers `values` writes. -/
 def valRegs : List Reg := [.s6, .a7, .t0, .s5, .t1, .t2, .t3, .t4, .t5, .t6]
 
-theorem mask_val {b : Nat} (hb1 : 1 ≤ b) (hb : b ≤ 64) :
-    (BitVec.ofNat 64 0 - BitVec.ofNat 64 1) >>> (64 - b) = BitVec.ofNat 64 (2 ^ b - 1) := by
-  apply BitVec.eq_of_toNat_eq
-  obtain h2 : 2 ^ b ≤ 2 ^ 64 := Nat.pow_le_pow_right (by decide) hb
-  obtain h3 : (2 : Nat) ^ 64 = 2 ^ b * 2 ^ (64 - b) := by rw [← Nat.pow_add]; congr 1; omega
-  obtain e1 : (BitVec.ofNat 64 0 - BitVec.ofNat 64 1).toNat = 2 ^ 64 - 1 := by decide
-  rw [BitVec.toNat_ushiftRight, e1, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, Nat.mod_eq_of_lt (by omega)]
-  have hX1 : 1 ≤ 2 ^ b := Nat.one_le_two_pow
-  have hP1 : 1 ≤ 2 ^ (64 - b) := Nat.one_le_two_pow
-  rw [h3]
-  generalize 2 ^ b = X at *
-  generalize 2 ^ (64 - b) = P at *
-  obtain hXP : P ≤ X * P := Nat.le_mul_of_pos_left _ (by omega)
-  apply Nat.div_eq_of_lt_le
-  · rw [Nat.sub_mul, Nat.one_mul]; omega
-  · rw [Nat.sub_add_cancel hX1]; omega
-
 /-- The header's values in the registers, for the working space at `ws`. -/
 structure HRegs (bits : Nat) (ws : Addr) (g : Reg → BitVec 64) : Prop where
   s6 : g .s6 = ws + BitVec.ofNat 64 keyOff
@@ -761,23 +741,20 @@ structure HRegs (bits : Nat) (ws : Addr) (g : Reg → BitVec 64) : Prop where
   t5 : g .t5 = BitVec.ofNat 64 (draw bits)
   t6 : g .t6 = BitVec.ofNat 64 (2 ^ topBits bits - 1)
 
-/-- The header's values into registers. -/
-theorem values_ok {bits : Nat} (hs : Shape bits) (s : State) :
-    WP isa (.block (values bits)) s fun v => (HRegs bits (s.gpr .a0) v.gpr ∧ v.mem = s.mem) ∧ Keep valRegs s v := by
-  have hkw := hs.kw
-  have hst := hs.stride
-  have hcnt := hs.cnt
-  have hchk := hs.chk
-  have hdrw := hs.drw
-  obtain hw : words bits < 2048 := by have := hs.w48; omega
-  have hmk := hs.maskb
+theorem exec_srlR {s : State} {d n m : Reg} :
+    exec (.shiftReg .srl .d d n m) s = some (s.write d (s.gpr n >>> ((s.gpr m).toNat % 64))) := rfl
+
+/-- The header's values into registers, from the parameters. -/
+theorem values_ok {bits : Nat} (hb : Bits bits) (s : State) (h5 : s.gpr .a5 = BitVec.ofNat 64 (words bits))
+    (h6 : s.gpr .a6 = BitVec.ofNat 64 (len bits)) (h7 : s.gpr .a7 = BitVec.ofNat 64 (count bits + checks bits)) :
+    WP isa (.block values) s fun v => (HRegs bits (s.gpr .a0) v.gpr ∧ v.mem = s.mem) ∧ Keep valRegs s v := by
   refine WP.keep _ ?_ (by rfl) (by rfl)
   simp only [values, keyOff, hdrBytes]
-  brun [hkw, hst, hcnt, hchk, hdrw, hw, hmk, exec_shift_d, exec_li]
+  brun [exec_srlR, h5, h6, h7, exec_li, exec_shift_d]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> gsimp
   · rfl
   · simp only [off, slot, hdrBytes, keyOff, Nat.zero_mul, Nat.add_zero, Offset.add_add]
-  · exact mask_val hs.b1 hs.b64
+  all_goals rcases hb with rfl | rfl | rfl | rfl | rfl <;> decide
 
 /-- The working space is writable and does not wrap. -/
 theorem scr_of {bits : Nat} {σ s : State} (h : CIn bits σ) (hwr : s.wr = σ.wr) :
@@ -826,6 +803,7 @@ structure EntryPost (bits : Nat) (σ s : State) : Prop where
   t0 : s.gpr .t0 = BitVec.ofNat 64 (words bits)
   s5 : s.gpr .s5 = BitVec.ofNat 64 (8 * (words bits + 2))
   a0 : s.gpr .a0 = σ.gpr .a0
+  a6 : s.gpr .a6 = σ.gpr .a6
   svd : Spill.Saved (σ.gpr .a0) σ.gpr savedSlots s.mem
   hdr : Hdr bits (wsB σ) (σ.gpr .a2) (σ.gpr .a3) s.mem
   cnt : word s.mem (wsB σ) (8 * hTrial) = BitVec.ofNat 64 (count bits)
@@ -856,8 +834,9 @@ theorem wp_sp_syms {c : Prog isa} {s : State} {Q : State → Prop}
   exact ⟨t, s', he, hq (RISCV64.Exec.sp he) (RISCV64.Exec.syms he)⟩
 
 /-- The entry: the registers saved, the round's registers and the header. -/
-theorem entry_ok {bits : Nat} (hs : Shape bits) {σ : State} (h : CIn bits σ) :
-    WP isa (.block (setup bits)) σ (EntryPost bits σ) := by
+theorem entry_ok {bits : Nat} (hb : Bits bits) {σ : State} (h : CIn bits σ) :
+    WP isa (.block setup) σ (EntryPost bits σ) := by
+  obtain hs := shape_of hb
   have hsz := h.size
   have hfw := h.fw
   have hkey := hs.key
@@ -875,7 +854,7 @@ theorem entry_ok {bits : Nat} (hs : Shape bits) {σ : State} (h : CIn bits σ) :
     inWs _ (by have := savedSlots_in p hp; simp only [saveOff, keyOff] at *; omega)) ?_
   generalize hM : Spill.saveMem σ.mem (σ.gpr .a0) σ.gpr savedSlots = M
   rw [WP.block_append_iff]
-  refine WP.mono (values_ok hs _) fun v ⟨⟨hr, vm⟩, kv⟩ => ?_
+  refine WP.mono (values_ok hb _ h.a5 h.a6 h.a7) fun v ⟨⟨hr, vm⟩, kv⟩ => ?_
   have v6 : v.gpr .s6 = wsB σ := hr.s6
   have vwr : v.wr = σ.wr := kv.2.2
   refine Spill.save_ok (b := .s6) (l := hdrSlots) (by rw [v6]; exact Spill.al8 h.alW (by decide))
@@ -916,7 +895,8 @@ theorem entry_ok {bits : Nat} (hs : Shape bits) {σ : State} (h : CIn bits σ) :
     Offset.disjoint _ (.inl (by decide)) (by simp only [saveOff, keyOff] at *; omega)
       (by simp only [keyOff] at *; omega)
   refine ⟨(tg _ (by decide)).trans v6, (tg _ (by decide)).trans hr.a7, (tg _ (by decide)).trans hr.t0,
-    (tg _ (by decide)).trans hr.s5, (tg _ (by decide)).trans (kv.gpr (by decide)), ?_, hd,
+    (tg _ (by decide)).trans hr.s5, (tg _ (by decide)).trans (kv.gpr (by decide)),
+    (tg _ (by decide)).trans (kv.gpr (by decide)), ?_, hd,
     (sv .t4 _ (by decide)).trans hr.t4, ?_, tsp, kt.2.1.trans kv.2.1, kt.2.2.trans vwr, tsy⟩
   · have s₀ : Spill.Saved (σ.gpr .a0) σ.gpr savedSlots M := by
       rw [← hM]; exact Spill.saveMem_saved savedSlots_fits _ _ _
@@ -974,7 +954,7 @@ theorem cand_keep {bits : Nat} {σ s : State} (ep : EntryPost bits σ s) {n : Na
 
 /-- The candidate into array 0. -/
 theorem loadC_ok {bits : Nat} (hs : Shape bits) {σ s : State} (h : CIn bits σ) (ep : EntryPost bits σ s) :
-    WP isa (loadC bits) s fun t =>
+    WP isa loadC s fun t =>
       (A t.mem (wsB σ) (words bits) 0 = cand bits σ ∧
         Outside (wsB σ) (slot (words bits) 0) (8 * words bits) s.mem t.mem) ∧
       Keep [.s7, .s8, .a0, .s0, .t3, .t4, .t5] s t := by
@@ -988,7 +968,7 @@ theorem loadC_ok {bits : Nat} (hs : Shape bits) {σ s : State} (h : CIn bits σ)
   obtain hl2 : len bits < 2048 := by omega
   unfold loadC
   refine WP.seq (WP.mono (WP.keep [.s7, .s8] (Q := fun (u : State) => u.gpr .s7 = off (σ.gpr .a0) 0 ∧
-      u.gpr .s8 = BitVec.ofNat 64 (len bits) ∧ u.mem = s.mem) (by brun [ep.a0, hl2]) (by rfl) (by rfl))
+      u.gpr .s8 = BitVec.ofNat 64 (len bits) ∧ u.mem = s.mem) (by brun [ep.a0, ep.a6, h.a6, hl2, BitVec.add_zero]) (by rfl) (by rfl))
     fun u ⟨⟨u7, u8, um⟩, ku⟩ => ?_)
   obtain eu : Env u (wsB σ) (8 * keyWords bits) (words bits) := e.keep ku (by decide)
   refine WP.mono (loadN_ok (k := len bits) eu.hs eu.a7 u7 u8 eu.t0 hlen1 hlen (by omega) (by simp only [slot, hdrBytes]; omega)
@@ -1017,7 +997,7 @@ structure Tab (s : State) : Prop where
     TrialTable32.packed.getD i 0
   wr : ∀ r ∈ s.wr, Region.Disjoint ⟨s.syms TrialTable32.symbol, 8 * 1024⟩ r
 
-theorem tab_of {σ : State} (hk : ConstsOk K 512 σ) : Tab σ := by
+theorem tab_of {st : Nat} {σ : State} (hk : ConstsOk K st σ) : Tab σ := by
   have hm : (TrialTable32.symbol, TrialTable32.packed) ∈ K := List.mem_cons_self
   have hl := VG.Proof.RsaKeyGen.TrialTable32.packed_length
   refine ⟨hl ▸ hk.fit hm, by have := hk.aligned hm; omega, hl ▸ hk.mem_rd hm,
@@ -1154,14 +1134,27 @@ structure MP (bits : Nat) (σ s x : State) : Prop where
 
 /-- The offset of a witness's top word, in the word trial division read its
 count from. -/
+theorem topSet_ok {s : State} {B : Addr} {Z w v : Nat} (e : Env s B Z w)
+    (hk : word s.mem B (8 * hK) = BitVec.ofNat 64 (v + 8)) :
+    WP isa (.block topOffCode) s fun x =>
+      (x.mem = s.mem.writeW (off B (8 * hTopOff)) (BitVec.ofNat 64 v)) ∧ Keep [.t2] s x := by
+  have hsc := e.hs
+  have hZ : 256 + 28 * (8 * (w + 2)) ≤ Z := e.hZ
+  simp only [word, off, hK] at hk
+  refine WP.keep _ ?_ (by rfl) (by rfl)
+  simp only [topOffCode, ldh, sth, hK, hTopOff]
+  brun [e.s6, hk, hsc.ld (d := 216) (n := 8) (by omega), hsc.al8 (d := 216) (by omega) (by decide),
+    hsc.st (d := 128) (n := 8) (by omega), hsc.al8 (d := 128) (by omega) (by decide)]
+  rw [show BitVec.ofNat 64 (v + 8) - 8#64 = BitVec.ofNat 64 v by bv_omega]
+
 theorem topOff_ok {bits : Nat} {σ s : State} (h : BIn bits σ s) :
-    WP isa (.block [.li .t2 (topOff bits), sth .t2 hTopOff]) s (MP bits σ s) := by
+    WP isa (.block topOffCode) s (MP bits σ s) := by
   have e := h.env
   obtain sh := shape_of h.hb
   have cin := h.cin
   have hnw := e.hs.nowrap
   have hZ : 256 + 28 * (8 * (words bits + 2)) ≤ 8 * keyWords bits := e.hZ
-  refine wp_sp_syms (WP.mono (setHdr_ok (v := topOff bits) (i := hTopOff) e sh.toff (by decide))
+  refine wp_sp_syms (WP.mono (topSet_ok (v := topOff bits) e (by rw [h.hdr.k, sh.hdraw, sh.hoff, Nat.mul_add, Nat.mul_one]))
     fun x ⟨xm, kx⟩ xsp _ => ?_)
   obtain ho := VG.Proof.Mont.writeW_outside s.mem (wsB σ) (d := 8 * hTopOff) (BitVec.ofNat 64 (topOff bits))
     (by simp only [hTopOff]; omega)
@@ -1247,7 +1240,7 @@ theorem res_mr {bits : Nat} {σ : State} (hb : Bits bits) (cin : CIn bits σ)
 and the blinded Miller–Rabin loop. -/
 theorem mr_ok (Ri : RoundImpl) {bits : Nat} {σ s : State} (h : BIn bits σ s)
     (hc : Spec.RsaKeyGen.obviouslyComposite bits (cand bits σ) = false) :
-    WP isa (.seq (.block [.li .t2 (topOff bits), sth .t2 hTopOff])
+    WP isa (.seq (.block topOffCode)
       (.seq montPrep (VG.Impl.MillerRabin.RISCV64.Blinded.millerRabin Ri.name Ri.code))) s (BOut bits σ s) := by
   refine WP.seq (WP.mono (topOff_ok h) fun x hx => ?_)
   refine WP.seq (WP.mono (montPrep_ctx hx) fun v ⟨bc, hu, ht, vsp, vrd, vwr, fv⟩ => ?_)
@@ -1274,7 +1267,7 @@ theorem bin_after_trial {bits : Nat} {σ s u : State} (h : BIn bits σ s) (um : 
 
 /-- The body. -/
 theorem body_ok (Ri : RoundImpl) {bits : Nat} {σ s : State} (h : BIn bits σ s) :
-    WP isa (body bits Ri.name Ri.code) s (BOut bits σ s) := by
+    WP isa (body Ri.name Ri.code) s (BOut bits σ s) := by
   obtain ⟨hbig, -, -, -⟩ := cand_facts h.hb h.cin
   unfold body
   refine WP.seq (WP.mono (VG.Proof.RsaKeyGen.RISCV64.Cand.TrialOk.trial_divOk.ok h.div)
@@ -1404,7 +1397,7 @@ def Kept (bits : Nat) (σ : State) (m : Mem) : Prop :=
 
 /-- After the entry and the candidate's load: the body's context, the saved
 registers, and the bytes of `ws` kept. -/
-theorem after_loadC {bits : Nat} (hb : Bits bits) {σ s₁ s₂ : State} (h : CIn bits σ) (hk : ConstsOk K 512 σ)
+theorem after_loadC {bits : Nat} (hb : Bits bits) {σ s₁ s₂ : State} (h : CIn bits σ) (hk : Tab σ)
     (ep : EntryPost bits σ s₁)
     (hl : (A s₂.mem (wsB σ) (words bits) 0 = cand bits σ ∧
         Outside (wsB σ) (slot (words bits) 0) (8 * words bits) s₁.mem s₂.mem) ∧
@@ -1428,7 +1421,7 @@ theorem after_loadC {bits : Nat} (hb : Bits bits) {σ s₁ s₂ : State} (h : CI
   obtain fW := f₁.trans f₂'
   obtain bin : BIn bits σ s₂ := by
     refine ⟨hb, h, (env_of hs h ep).keep k₂ (by decide), ep.hdr.keep fun d hd => ?_, ?_, c₂,
-      (tab_of hk).frame fW (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact (tab_of hk).wr _ hW)
+      hk.frame fW (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hk.wr _ hW)
         (sy₂.trans ep.syms) (k₂.2.1.trans ep.rd) (k₂.2.2.trans ep.wr), ?_, sy₂.trans ep.syms,
       sp₂.trans ep.sp, k₂.2.1.trans ep.rd, k₂.2.2.trans ep.wr⟩
     · have : d + 8 ≤ 256 := by revert d; decide
@@ -1475,7 +1468,7 @@ theorem saved_body {bits : Nat} {σ s t : State} (h : CIn bits σ) (bo : BOut bi
 /-- The body and the exit, from the body's context. -/
 theorem tail_ok (Ri : RoundImpl) {bits : Nat} {σ s₂ : State} (h : CIn bits σ) (bin : BIn bits σ s₂)
     (sv₂ : Spill.Saved (σ.gpr .a0) σ.gpr savedSlots s₂.mem) (kept : Kept bits σ s₂.mem) :
-    WP isa (.seq (body bits Ri.name Ri.code) exit) s₂ (COut bits σ) := by
+    WP isa (.seq (body Ri.name Ri.code) exit) s₂ (COut bits σ) := by
   have hsz := h.size
   have hfw := h.fw
   refine WP.seq (WP.mono (body_ok Ri bin) fun t bo => ?_)
@@ -1493,10 +1486,10 @@ theorem tail_ok (Ri : RoundImpl) {bits : Nat} {σ s₂ : State} (h : CIn bits σ
   rw [e₃, e₂, kept i hi (by omega)]
 
 theorem code_ok (Ri : RoundImpl) {bits : Nat} (hb : Bits bits) {σ : State} (h : CIn bits σ)
-    (hk : ConstsOk K 512 σ) : WP isa (code bits Ri.name Ri.code) σ (COut bits σ) := by
+    (hk : Tab σ) : WP isa (shared Ri.name Ri.code) σ (COut bits σ) := by
   obtain hs := shape_of hb
-  unfold code
-  refine WP.seq (WP.mono (entry_ok hs h) fun s₁ ep => ?_)
+  unfold shared
+  refine WP.seq (WP.mono (entry_ok hb h) fun s₁ ep => ?_)
   refine WP.seq (wp_sp_syms (WP.mono (loadC_ok hs h ep) fun s₂ hl sp₂ sy₂ => ?_))
   obtain ⟨bin, sv₂, kept⟩ := after_loadC hb h hk ep hl sp₂ sy₂
   exact tail_ok Ri h bin sv₂ kept
@@ -1554,7 +1547,7 @@ structure PD where
 structure P0 (bits : Nat) (d : PD) (σ : State) : Prop where
   hb : Bits bits
   cin : CIn bits σ
-  hk : ConstsOk K 512 σ
+  hk : Tab σ
   a0 : σ.gpr .a0 = d.a0
   a1 : σ.gpr .a1 = d.a1
   a2 : σ.gpr .a2 = d.a2
@@ -1631,13 +1624,12 @@ theorem E2t.bin {bits : Nat} {d : PD} {u : State} (h : E2t bits d u) : ∃ σ, P
   exact ⟨σ, p, bin_after_trial b um ug urd uwr usp usy⟩
 
 /-- The offset of the witness's top word: no secret is involved. -/
-theorem topOff_taint {bits : Nat} (hb : Bits bits) : ∃ hc, (VG.Taint.check taint (VG.RISCV64.Taint.ofRegs
-    [.a7, .s5, .t0, .s6]) (.block [.li .t2 (topOff bits), sth .t2 hTopOff]) hc).isSome = true := by
-  rcases hb with rfl | rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
+theorem topOff_taint : ∃ hc, (VG.Taint.check taint (VG.RISCV64.Taint.ofRegs
+    [.a7, .s5, .t0, .s6]) (.block topOffCode) hc).isSome = true := ⟨_, by taint_decide⟩
 
 /-- The body. -/
-theorem body_ct (Ri : RoundImpl) {bits : Nat} (hb : Bits bits) :
-    RelCT isa (Two (E2 bits)) (body bits Ri.name Ri.code) fun _ _ => True := by
+theorem body_ct (Ri : RoundImpl) {bits : Nat} :
+    RelCT isa (Two (E2 bits)) (body Ri.name Ri.code) fun _ _ => True := by
   have pT : Pins (E2t bits) [.a7, .s5, .t0, .s6] :=
     pins_env' dB (fun _ => keyWords bits) (fun _ => words bits) PD.sp fun d u h => by
       obtain ⟨σ, p, b⟩ := h.bin
@@ -1645,7 +1637,7 @@ theorem body_ct (Ri : RoundImpl) {bits : Nat} (hb : Bits bits) :
   have pX : Pins (E2x bits) [.a7, .s5, .t0, .s6] :=
     pins_env' dB (fun _ => keyWords bits) (fun _ => words bits) PD.sp fun d x ⟨σ, s, p, hx⟩ => by
       rw [← p.wsB]; exact ⟨hx.env, hx.sp.trans p.sp⟩
-  obtain ⟨_, hTop⟩ := topOff_taint hb
+  obtain ⟨_, hTop⟩ := topOff_taint
   unfold body
   refine RelCT.seq (two_post (Ψ := E2t bits)
     (VG.Proof.RsaKeyGen.RISCV64.Cand.TrialOk.trial_divOk.ct fun s₁ s₂ ⟨d, ⟨σ₁, p₁, b₁, _⟩, ⟨σ₂, p₂, b₂, _⟩⟩ => ?_)
@@ -1674,37 +1666,40 @@ theorem body_ct (Ri : RoundImpl) {bits : Nat} (hb : Bits bits) :
   rw [← hB, ← p.a2, ← p.a3, ← p.c, ← p.tape, ← p.sp]
   exact ⟨bc, hu, ht, vsp⟩
 
-theorem code_ct (Ri : RoundImpl) {bits : Nat} (hb : Bits bits) :
-    RelCT isa (Two (P0 bits)) (code bits Ri.name Ri.code) fun _ _ => True := by
-  obtain ⟨_, hE⟩ : ∃ hc, (VG.Taint.check taint (VG.RISCV64.Taint.ofRegs [.a0, .a1, .a2, .a3, .a4])
-      (.block (setup bits)) hc).isSome = true := by
-    rcases hb with rfl | rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
-  obtain ⟨_, hL⟩ : ∃ hc, (VG.Taint.check taint (VG.RISCV64.Taint.ofRegs [.a0, .a7, .s5, .t0, .s6])
-      (loadC bits) hc).isSome = true := by
-    rcases hb with rfl | rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
-  have pP : Pins (P0 bits) [.a0, .a1, .a2, .a3, .a4] := by
+theorem code_ct (Ri : RoundImpl) {bits : Nat} :
+    RelCT isa (Two (P0 bits)) (shared Ri.name Ri.code) fun _ _ => True := by
+  obtain ⟨_, hE⟩ : ∃ hc, (VG.Taint.check taint (VG.RISCV64.Taint.ofRegs [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7])
+      (.block setup) hc).isSome = true := ⟨_, by taint_decide⟩
+  obtain ⟨_, hL⟩ : ∃ hc, (VG.Taint.check taint (VG.RISCV64.Taint.ofRegs [.a0, .a6, .a7, .s5, .t0, .s6])
+      loadC hc).isSome = true := ⟨_, by taint_decide⟩
+  have pP : Pins (P0 bits) [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7] := by
     intro d σ₁ σ₂ p₁ p₂
     refine ⟨p₁.sp.trans p₂.sp.symm, fun r hr => ?_⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · rw [p₁.a0, p₂.a0]
     · rw [p₁.a1, p₂.a1]
     · rw [p₁.a2, p₂.a2]
     · rw [p₁.a3, p₂.a3]
     · rw [p₁.a4, p₂.a4]
-  have p1 : Pins (E1 bits) [.a0, .a7, .s5, .t0, .s6] := by
-    have hr : ∀ d s, E1 bits d s → s.gpr .a0 = d.a0 ∧ s.gpr .a7 = off (dB d) (slot (words bits) 0) ∧
+    · rw [p₁.cin.a5, p₂.cin.a5]
+    · rw [p₁.cin.a6, p₂.cin.a6]
+    · rw [p₁.cin.a7, p₂.cin.a7]
+  have p1 : Pins (E1 bits) [.a0, .a6, .a7, .s5, .t0, .s6] := by
+    have hr : ∀ d s, E1 bits d s → s.gpr .a0 = d.a0 ∧ s.gpr .a6 = BitVec.ofNat 64 (len bits) ∧
+        s.gpr .a7 = off (dB d) (slot (words bits) 0) ∧
         s.gpr .s5 = BitVec.ofNat 64 (8 * (words bits + 2)) ∧ s.gpr .t0 = BitVec.ofNat 64 (words bits) ∧
         s.gpr .s6 = dB d ∧ s.sp = d.sp := fun d s ⟨σ, p, ep⟩ => by
       rw [← p.wsB]
-      exact ⟨ep.a0.trans p.a0, ep.a7, ep.s5, ep.t0, ep.s6, ep.sp.trans p.sp⟩
+      exact ⟨ep.a0.trans p.a0, ep.a6.trans p.cin.a6, ep.a7, ep.s5, ep.t0, ep.s6, ep.sp.trans p.sp⟩
     intro d s₁ s₂ h₁ h₂
-    obtain ⟨a0, a7, a5, at0, a6, asp⟩ := hr d s₁ h₁
-    obtain ⟨b0, b7, b5, bt0, b6, bsp⟩ := hr d s₂ h₂
+    obtain ⟨a0, a6', a7, a5, at0, a6, asp⟩ := hr d s₁ h₁
+    obtain ⟨b0, b6', b7, b5, bt0, b6, bsp⟩ := hr d s₂ h₂
     refine ⟨asp.trans bsp.symm, fun r hr => ?_⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
     · rw [a0, b0]
+    · rw [a6', b6']
     · rw [a7, b7]
     · rw [a5, b5]
     · rw [at0, bt0]
@@ -1719,13 +1714,13 @@ theorem code_ct (Ri : RoundImpl) {bits : Nat} (hb : Bits bits) :
     refine ⟨x₁.1.2.1.trans (p₁.sp.trans (x₂.1.2.1.trans p₂.sp).symm), fun r hr => ?_⟩
     simp only [List.mem_singleton] at hr; subst hr
     rw [x₁.2.2.2.1, x₂.2.2.2.1, p₁.a4, p₂.a4]
-  unfold code
+  unfold shared
   refine RelCT.seq (two_post (Ψ := E1 bits) (two_taint _ pP hE) fun d σ p =>
-    WP.mono (entry_ok (shape_of p.hb) p.cin) fun s ep => ⟨σ, p, ep⟩) ?_
+    WP.mono (entry_ok p.hb p.cin) fun s ep => ⟨σ, p, ep⟩) ?_
   refine RelCT.seq (two_post (Ψ := E2 bits) (two_taint _ p1 hL) fun d s ⟨σ, p, ep⟩ =>
     wp_sp_syms (WP.mono (loadC_ok (shape_of p.hb) p.cin ep) fun s₂ hl sp₂ sy₂ =>
       ⟨σ, p, after_loadC p.hb p.cin p.hk ep hl sp₂ sy₂⟩)) ?_
-  refine RelCT.seq (two_post (Ψ := E3 bits) (body_ct Ri hb) fun d s ⟨σ, p, bin, sv, _⟩ =>
+  refine RelCT.seq (two_post (Ψ := E3 bits) (body_ct Ri) fun d s ⟨σ, p, bin, sv, _⟩ =>
     WP.mono (body_ok Ri bin) fun t bo => ⟨σ, s, p, sv, bo⟩) ?_
   unfold exit
   refine RelCT.seq (two_post (Ψ := E4 bits) (two_taint _ p3 (by taint_decide)) fun d t ⟨σ, s, p, sv, bo⟩ =>
