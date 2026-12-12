@@ -34,8 +34,6 @@ structure Lay where
   len : Nat
   ws : Nat
   shape : Shape := .base
-  /-- Array pointers by doublings (`addMul`) rather than one addition per array. -/
-  doubling : Bool := false
 
 /-- Argument `i`. -/
 def argOp (i : Nat) : MemOp := at_ .esp (4 + 4 * i)
@@ -58,19 +56,13 @@ def Shape.extra : Shape → Reg → List Instr
 its argument at `L.len`, `argAt (L.len - 1) 1`, for `1 ≤ L.len`), for the shape. -/
 def bytesB (r : Reg) : List Instr := PublicRt.widthB (L.len - 1) r ++ L.shape.extra r
 
-/-- `r += j t`, from `j`'s low bit up: `t` added for each one bit, doubled for the next bit and
-halved back after it, so `t` is kept; about `2 log₂ j` instructions. `fuel` bounds the recursion
-(`j` is enough); out of fuel, `t` is added `j` times. -/
-def addMul (r t : Reg) : Nat → Nat → List Instr
-  | 0, j => List.replicate j (.alu .add r (.reg t))
-  | fuel + 1, j =>
-    (if j % 2 = 1 then [.alu .add r (.reg t)] else []) ++
-    (if j / 2 = 0 then [] else .alu .add t (.reg t) :: addMul r t fuel (j / 2) ++ [.shift .shr t 1])
-
-/-- `r = edi + hdr + j (B + 8)`, array `j`, and `t = B + 8`. -/
+/-- `r = edi + hdr + j (B + 8)`, array `j`, and `t = B + 8` but where `r` is `edi` itself, by one
+product into `t`, which then changes (for `j ≥ 2`; `PublicRt.mulPtr` otherwise). -/
 def arrPtr (r : Reg) (j : Nat) (t : Reg) : List Instr :=
-  bytesB L t ++ [.alu .add t (.imm 8), .mov r (.reg .edi), .alu .add r (.imm (BitVec.ofNat 32 hdr))] ++
-    addMul r t (if L.doubling then j else 0) j
+  bytesB L t ++ [.alu .add t (.imm 8)] ++
+    (if r = .edi ∧ 2 ≤ j then
+      [.imul3 t t (BitVec.ofNat 32 j), .alu .add r (.reg t), .alu .add r (.imm (BitVec.ofNat 32 hdr))]
+    else PublicRt.mulPtr r t j hdr)
 
 /-- `r = B`, or `B + 4` with the extra word. -/
 def count (r : Reg) (extra : Bool) : List Instr :=
@@ -200,8 +192,7 @@ def eqSFast (d a b : Nat) : Prog isa :=
 
 /-- The first `n` arrays zeroed. -/
 def zeroArrays (n : Nat) : Prog isa :=
-  .seq (.block (arrPtr L .ebp 0 .edx ++ [.mov .ecx (.imm 0)] ++ List.replicate n (.alu .add .ecx (.reg .edx)) ++
-      [.mov .eax (.imm 0)]))
+  .seq (.block (arrPtr L .ebp 0 .edx ++ [.imul3 .ecx .edx (BitVec.ofNat 32 n)] ++ [.mov .eax (.imm 0)]))
     CrtRt.zeroLoop
 
 /-- `[j]` zeroed, `w + 1` words. -/

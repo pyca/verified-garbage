@@ -16,7 +16,8 @@ reduction, a remainder below `L < 2⁴⁴⁶` at `o` doubled, plus the next bit 
 the input, then `o + (2⁴⁴⁸ - 1 - L) + 1` computed at `SD`, whose carry out is
 1 exactly when the doubled remainder is at least `L`, and selected with a
 mask. The input's bytes are read from the top, at `t3` (counted by `t4`, the
-byte in `t5`).
+byte in `t5`), and each byte's bits from the top, a bit an iteration (counted
+by `a7`).
 
 Multiply-add reduces `k`, `s` and `r` modulo `L` into `SK`, `SS` and `SA`,
 multiplies the first two with X448's rows (its field multiplication without
@@ -28,7 +29,7 @@ for the bytes, so `scratch` is rounded up to a multiple of 8 (`align`), and
 the inputs are read a byte at a time and the result written a byte at a time
 (`storeLE32`). The functions use only caller-saved registers and no stack:
 `out` stays in `a0`, which the field code never writes, and the pointers to
-`s` and `r` in `t6` and `t2`. The only branches are on the byte counter, and
+`s` and `r` in `t6` and `t2`. The only branches are on the byte and bit counters, and
 every address is a pointer plus a constant or the counter, so only the
 pointers can affect timing.
 -/
@@ -74,11 +75,20 @@ def scalarBit (o j : Nat) : List Instr :=
 /-- The next byte from the top, at `t3 + t4 - 1`, into `t5`. -/
 def scalarRead : List Instr := [.addi .t4 .t4 (-1), .add .a4 .t3 .t4, .load .b .t5 .a4 0]
 
-def scalarByte (o : Nat) : List Instr := scalarRead ++ (List.range 8).reverse.flatMap (scalarBit o)
+/-- Bit 7 of `t5` into the remainder at `o`, then `t5` shifted left, kept a byte, so that its next
+bit is bit 7, and `a7` counted down. -/
+def scalarBitStep (o : Nat) : List Instr :=
+  scalarBit o 7 ++ [.shift .sll .d .t5 .t5 1, .logicImm .and .t5 .t5 255, .addi .a7 .a7 (-1)]
+
+/-- The byte in `t5` into the remainder at `o`, from its top bit, a bit an iteration. -/
+def scalarBits (o : Nat) : Prog isa :=
+  .seq (.block [.li .a7 8]) (.loop (.block (scalarBitStep o)) (.nonzero .a7))
+
+def scalarByte (o : Nat) : Prog isa := .seq (.block scalarRead) (scalarBits o)
 
 /-- The `n` bytes at `t3` modulo `L`, into the remainder at `o`. -/
 def scalarEngine (o n : Nat) : Prog isa :=
-  .seq (.block ([.li .a4 0] ++ storeN .a4 o 14 ++ [.li .t4 n])) (.loop (.block (scalarByte o)) (.nonzero .t4))
+  .seq (.block ([.li .a4 0] ++ storeN .a4 o 14 ++ [.li .t4 n])) (.loop (scalarByte o) (.nonzero .t4))
 
 /-! ## The output -/
 

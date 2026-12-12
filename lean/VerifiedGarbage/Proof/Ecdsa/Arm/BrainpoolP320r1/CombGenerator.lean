@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.Ecdsa.Arm.HComb
 public import VerifiedGarbage.Impl.NatPairs
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP320r1.ArmComb
 public import VerifiedGarbage.Proof.Ecdsa.Arm.Main
+import VerifiedGarbage.Proof.Ecdsa.Arm.GenCall
+import VerifiedGarbage.Proof.BrainpoolP320r1.Arm.CombLit
 import VerifiedGarbage.Proof.Ecdsa.Arm.BrainpoolP320r1.Verified
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
@@ -117,18 +119,39 @@ theorem comb_writes_cover (u : Bool) : ∀ w ∈ hPrepWf (brainpoolp320r1With u)
     ∃ v ∈ genW (brainpoolp320r1With u), v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide +kernel +revert
 
 /-- The comb as a generator, from `k` in `K`, with the constants in place. -/
+theorem comb_body_ok (hC : Law Spec.BrainpoolP320r1.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
+    (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
+    (F : Fixed (brainpoolp320r1With u) base g s.mem)
+    (ht : TableMem s T brainpoolp320r1CombWords) (sym : State.addr (s.syms (brainpoolp320r1CombWith u).tsym) = T)
+    (hd : Region.Disjoint ⟨T, 8 * brainpoolp320r1CombWords.length⟩ ⟨base, 4096⟩)
+    (hk : sv (brainpoolp320r1With u) base s K = k) (hkl : k < 2 ^ (8 * Spec.BrainpoolP320r1.curve.len)) :
+    WP isa (combGeneratorBrainpoolP320r1With u) s (GeneratorPostW (brainpoolp320r1With u) base k (genW (brainpoolp320r1With u)) s) := by
+  rw [← comb_words_eq u] at ht hd
+  exact hGen_ok (brainpoolp320r1With_ok u) (by cases u <;> decide) (VG.Proof.BrainpoolP320r1.Arm.comb_config hC u) hC
+    rfl rfl (comb_writes_cover u) (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) hs hf F ht sym hd
+    (by decide) (by decide) hk (fun h => nomatch h)
+    (.inr ⟨by simp only [Bool.false_eq_true, ↓reduceIte]; exact hkl, by cases u <;> decide⟩)
+
+theorem comb_save_apart (u : Bool) : ∀ w ∈ (genW (brainpoolp320r1With u)),
+    mulGSaveBrainpoolP320r1With u + 36 ≤ w.1 ∨ w.1 + w.2 ≤ mulGSaveBrainpoolP320r1With u := by
+  cases u <;> decide +kernel
+
+theorem comb_save_cover (u : Bool) :
+    ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp (brainpoolp320r1With u).ladderCfg (brainpoolp320r1With u).wk ++ genX (brainpoolp320r1With u),
+      v.1 ≤ mulGSaveBrainpoolP320r1With u ∧ mulGSaveBrainpoolP320r1With u + 36 ≤ v.1 + v.2 := by
+  cases u <;> decide +kernel
+
+/-- The comb as a generator, by a call of `vg_brainpoolp320r1_mul_g`, from `k` in `K`, with the constants in place. -/
 theorem comb_generator_ok (hC : Law Spec.BrainpoolP320r1.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
     (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
     (F : Fixed (brainpoolp320r1With u) base g s.mem)
     (ht : TableMem s T brainpoolp320r1CombWords) (sym : State.addr (s.syms (brainpoolp320r1CombWith u).tsym) = T)
     (hd : Region.Disjoint ⟨T, 8 * brainpoolp320r1CombWords.length⟩ ⟨base, 4096⟩)
     (hk : sv (brainpoolp320r1With u) base s K = k) (hkl : k < 2 ^ (8 * Spec.BrainpoolP320r1.curve.len)) :
-    WP isa (mulGeneratorBrainpoolP320r1With u) s (GeneratorPost (brainpoolp320r1With u) base k s) := by
-  rw [← comb_words_eq u] at ht hd
-  exact hGen_ok (brainpoolp320r1With_ok u) (by cases u <;> decide) (VG.Proof.BrainpoolP320r1.Arm.comb_config hC u) hC
-    rfl rfl (comb_writes_cover u) (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) hs hf F ht sym hd
-    (by decide) (by decide) hk (fun h => nomatch h)
-    (.inr ⟨by simp only [Bool.false_eq_true, ↓reduceIte]; exact hkl, by cases u <;> decide⟩)
+    WP isa (mulGeneratorBrainpoolP320r1With u) s (GeneratorPost (brainpoolp320r1With u) base k s) :=
+  callGen_comb_ok (brainpoolp320r1With_ok u) _ (Impl.Weierstrass.Arm.mulGFnBrainpoolP320r1_noFrames u) (by cases u <;> decide)
+    (by cases u <;> decide) (by cases u <;> decide) (comb_save_apart u) (comb_save_cover u) (genW_cover _)
+    hs hf F ht sym hd hk fun hs₂ hf₂ F₂ ht₂ sym₂ hk₂ => comb_body_ok hC hs₂ hf₂ F₂ ht₂ sym₂ hd hk₂ hkl
 
 /-- Setup and bit extraction preserve the ROM used by either signing or key generation. -/
 theorem comb_generator_stage (hC : Law Spec.BrainpoolP320r1.curve) {u : Bool} {s₀ s : State} {base T : Addr} {A : Args}

@@ -49,7 +49,7 @@ pub unsafe fn vg_chacha20_set_nonce_auto(_dit: verified_garbage_cpu::Dit<'_>, st
 ///
 /// Contract: `VG.Spec.ChaCha20.applyContract`. Constant time: only the pointers, `len` and the number of bytes of keystream left in `*state` (`VG.Spec.ChaCha20.leftAt`: 64 × (2³² − `c`) for the initial block counter `c`, less the bytes applied since) may affect timing, not the key, the nonce, the keystream or the data. The function may leak that number.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_chacha20_apply_sve2` if the CPU supports its features (`VG_CHACHA20_APPLY_SVE2_FEATURES`); `vg_chacha20_apply_neon` if detection reports some CPU feature; or else `vg_chacha20_apply`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_chacha20_apply_sve2` if the CPU supports its features (`VG_CHACHA20_APPLY_SVE2_FEATURES`); or else `vg_chacha20_apply`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -73,11 +73,6 @@ pub unsafe fn vg_chacha20_apply_auto(_dit: verified_garbage_cpu::Dit<'_>, state:
             || cpu.contains(crate::chacha20::VG_CHACHA20_APPLY_SVE2_FEATURES)
         {
             return crate::chacha20::vg_chacha20_apply_sve2;
-        }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::chacha20::vg_chacha20_apply_neon;
         }
         crate::chacha20::vg_chacha20_apply
     }

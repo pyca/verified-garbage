@@ -1,12 +1,14 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombHI
-public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.HCombW
+public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.MulG
+import VerifiedGarbage.Proof.P521.Prime
+import VerifiedGarbage.Proof.Weierstrass.Law3
 public import VerifiedGarbage.Impl.Ecdsa.P521.PPC64LEComb
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.LadPow
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Stages
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P521
-public import VerifiedGarbage.Proof.P521.HComb
+public import VerifiedGarbage.Proof.P521.HComb4
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.Weierstrass.Env
 import VerifiedGarbage.Proof.Weierstrass.BytesLen
@@ -53,14 +55,14 @@ theorem comb_layout : LayoutI p521Comb where
 set_option exponentiation.threshold 1024 in
 theorem comb_config (hC : Law Spec.P521.curve) :
     HConfigI p521Comb Spec.P521.curve (ptN Spec.P521.curve Proof.P521.hcombP)
-      hcomb 2 p521.hbW (p521.sl ACC) where
+      hcomb4 4 p521.hbW (p521.sl ACC) where
   layout := comb_layout
   fieldK := rfl
   fieldM := rfl
   modulus := modP p521_ok
   odd := p521_ok.p_odd
   unit := unitMod_pow_two p521_ok.p_odd _
-  hamb := Proof.P521.hcombOk hC
+  hamb := (Proof.P521.hcomb4Ok hC).1
   one_lt := Nat.mod_lt _ (by decide)
   one := toM_one (unitMod_pow_two p521_ok.p_odd _)
   w2 := by decide
@@ -82,18 +84,37 @@ theorem comb_config (hC : Law Spec.P521.curve) :
   bBits := by decide
 
 set_option exponentiation.threshold 1024 in
-theorem comb_words_eq : tableWords p521Comb Spec.P521.curve hcomb = p521CombWords := by
+theorem comb_words_eq : tableWords p521Comb Spec.P521.curve (hcomb4 ++ hcomb4S) = p521CombWords := by
   unfold p521CombWords
   rfl
 
 set_option exponentiation.threshold 1024 in
-theorem comb_words_length : p521CombWords.length = 43776 := by
+theorem comb_words_length : p521CombWords.length = 25344 := by
   unfold p521CombWords
-  rw [tcombWords_length (H := 64) (J := 38) (by rfl) (by decide)]
+  rw [tcombWords_length (H := 64) (J := 22) (by rfl) (by decide)]
 
 theorem comb_writes_cover : ∀ w ∈ hPrepWf p521 ++ [(p521.hbW, 64 * (p521.n + 1))] ++
-    (p521.sl ACC, 8 * p521.n) :: ladWx p521Comb.L, ∃ v ∈ ladWp (ladderAt p521 GX GY) ++ genX p521,
-    v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
+    (p521.gAt, 16) :: (p521.sl ACC, 8 * p521.n) :: VG.Proof.Weierstrass.PPC64LE.TCombAI.lwA p521Comb p521.accW,
+    ∃ v ∈ ladWp (ladderAt p521 GX GY) ++ genX p521, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
+
+/-- The accumulator's three slots, past the numbered ones. -/
+theorem comb_acc : VG.Proof.Weierstrass.PPC64LE.TCombAI.AccOk p521Comb (p521.sl ACC) p521.hbW p521.accW where
+  bits := by decide
+  le := by decide
+  al := by decide
+  ne := by decide
+  sl := by decide
+  mo := by decide
+  tmp := by decide
+  b := by decide
+  zero := by decide
+  wx := by decide
+  mR := ⟨by decide, by decide⟩
+  mA := ⟨by decide, by decide⟩
+  dR := ⟨by decide, by decide⟩
+  dA := ⟨by decide, by decide⟩
+  sg := ⟨by decide, by decide⟩
+  s3 := ⟨by decide, by decide⟩
 
 set_option exponentiation.threshold 1024 in
 /-- The comb as a generator, from `k < 2^(8 len)` in the slot `src`, with the
@@ -104,14 +125,17 @@ theorem comb_gen_ok (hC : Law Spec.P521.curve) {s : State} {base : Addr} (hw : W
     (hd : Region.Disjoint ⟨T, 8 * p521CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv p521 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.P521.curve.len)) :
-    WP isa (p521.hGenW p521Comb 2 src) s
+    WP isa (p521.hGenWCG p521Comb 4 src) s
       (GeneratorPost p521 base k (G Spec.P521.curve) s) := by
   have eC : p521.C = Spec.P521.curve := rfl
-  have ht' : TableMem s T (tableWords p521Comb p521.C hcomb) := by
+  have ht' : TableMem s T (tableWords p521Comb p521.C (hcomb4 ++ hcomb4S)) := by
     rw [eC, comb_words_eq]; exact ht
-  have hd' : Region.Disjoint ⟨T, 8 * (tableWords p521Comb p521.C hcomb).length⟩ ⟨base, 8192⟩ := by
+  have hd' : Region.Disjoint ⟨T, 8 * (tableWords p521Comb p521.C (hcomb4 ++ hcomb4S)).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
-  exact hGenW_ok p521_ok (by decide) (comb_config hC) hC rfl rfl rfl rfl (by decide) comb_writes_cover
+  obtain hT := (comb_config hC).hamb
+  exact hGenWCG_ok p521_ok (by decide) (comb_config hC) hC comb_acc
+    (VG.Proof.Weierstrass.HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide)
+      VG.Proof.P521.n_prime (by decide) (by decide)) (VG.Proof.P521.hcomb4Ok hC).2 (by decide) rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) hw ht' sym hd' F'.zero F'.ap F'.b3p hsrc1 hsrc2 hk hkl
 
 set_option exponentiation.threshold 1024 in

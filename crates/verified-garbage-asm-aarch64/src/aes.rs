@@ -174,24 +174,12 @@ pub(crate) mod vg_aes_cfb128_decrypt_aes_core;
 pub(crate) mod vg_aes_cfb128_decrypt_core;
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_cfb128_decrypt_neon_core.rs"]
-pub(crate) mod vg_aes_cfb128_decrypt_neon_core;
-
-#[rustfmt::skip]
 #[path = "internal/vg_aes_cfb128_encrypt_aes_core.rs"]
 pub(crate) mod vg_aes_cfb128_encrypt_aes_core;
 
 #[rustfmt::skip]
 #[path = "internal/vg_aes_cfb128_encrypt_core.rs"]
 pub(crate) mod vg_aes_cfb128_encrypt_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_cfb128_encrypt_neon_core.rs"]
-pub(crate) mod vg_aes_cfb128_encrypt_neon_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_ctr32.rs"]
-pub(crate) mod vg_aes_ctr32;
 
 #[rustfmt::skip]
 #[path = "internal/vg_aes_ctr32_aes.rs"]
@@ -202,10 +190,6 @@ pub(crate) mod vg_aes_ctr32_aes;
 pub(crate) mod vg_aes_ctr32_neon;
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_ctr32_to.rs"]
-pub(crate) mod vg_aes_ctr32_to;
-
-#[rustfmt::skip]
 #[path = "internal/vg_aes_ctr32_to_aes.rs"]
 pub(crate) mod vg_aes_ctr32_to_aes;
 
@@ -214,20 +198,12 @@ pub(crate) mod vg_aes_ctr32_to_aes;
 pub(crate) mod vg_aes_ctr32_to_neon;
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_decrypt_blocks.rs"]
-pub(crate) mod vg_aes_decrypt_blocks;
-
-#[rustfmt::skip]
 #[path = "internal/vg_aes_decrypt_blocks_aes.rs"]
 pub(crate) mod vg_aes_decrypt_blocks_aes;
 
 #[rustfmt::skip]
 #[path = "internal/vg_aes_decrypt_blocks_neon.rs"]
 pub(crate) mod vg_aes_decrypt_blocks_neon;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_encrypt_blocks.rs"]
-pub(crate) mod vg_aes_encrypt_blocks;
 
 #[rustfmt::skip]
 #[path = "internal/vg_aes_encrypt_blocks_aes.rs"]

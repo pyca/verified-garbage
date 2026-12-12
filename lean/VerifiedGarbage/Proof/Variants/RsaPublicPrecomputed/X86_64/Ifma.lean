@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.Rsa.X86_64.PublicImpl
 public import VerifiedGarbage.Proof.Bignum.X86_64.FoldedBackend
+public import VerifiedGarbage.Proof.Bignum.X86_64.MontFnAdxMont
 public import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.PubCT
 public import VerifiedGarbage.Impl.Rsa.X86_64.PubIfma
 public import VerifiedGarbage.Proof.Bignum.Amm52
@@ -69,10 +70,11 @@ namespace VG.Proof.Variants.RsaPublicPrecomputed.X86_64.Ifma
 open VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64
 
 /-- The code: the multiplications and the conversions of the vector code and the ADX exponentiation are calls. -/
-def code : Prog isa := Impl.Rsa.X86_64.PubIfma.checked Mont.adxSquare.mm Impl.Rsa.X86_64.PubIfma.ammCall
-  Impl.Rsa.X86_64.PubIfma.to52Call (Impl.Rsa.X86_64.Folded.expCall Mont.adxSquare.mm)
+def code : Prog isa := Impl.Rsa.X86_64.PubIfma.checked
+  (Impl.Bignum.X86_64.MontFn.call "vg_rsa_mont_mul_adx" Impl.Bignum.X86_64.MontFn.mulAdx)
+  Impl.Rsa.X86_64.PubIfma.ammCall Impl.Rsa.X86_64.PubIfma.to52Call
 
-theorem inlined : code.inline = Impl.Rsa.X86_64.PubIfma.checked Mont.adxSquare.mm := by
+theorem inlined : code.inline = Impl.Rsa.X86_64.PubIfma.checked Mont.fnAdx.mm := by
   unfold code; kernel_rfl
 
 /-- The tests of the code's instructions, in one walk. -/
@@ -82,13 +84,14 @@ theorem code_bits : code.InlineOkB (bMx + bSp + bNs) = true ∧ code.depth ≤ 1
 
 theorem ok : ∀ s, pdContract.clear.pre s → ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ pdChkContract.post s s' :=
   ok_of_inline (k := ⟨pdContract.pre, pdChkContract.post, pdContract.pub, none⟩) (Code.inlineOk_of_B code_bits.1)
-    (inlined ▸ Ifma.Pub.checked_correct _ (by decide +kernel)) pdChk_patch
+    (inlined ▸ Ifma.Pub.checked_correct Mont.fnAdx (by decide +kernel)) pdChk_patch
 
 theorem ct : ConstantTime isa pdContract.clear.pre pdContract.pub code :=
   ct_of_inline (k := pdContract) (Code.inlineOk_of_B code_bits.1)
-    (fun s h => let ⟨t, s', e, _⟩ := Ifma.Pub.checked_correct Mont.adxSquare (by decide +kernel) s h
+    (fun s h => let ⟨t, s', e, _⟩ := Ifma.Pub.checked_correct Mont.fnAdx (by decide +kernel) s h
       ⟨t, s', inlined ▸ e⟩)
-    (fun _ _ h => h.1 .rsp (by simp)) (inlined ▸ Ifma.Pub.checked_ct _ FoldedPublic.adx_final_ct)
+    (fun _ _ h => h.1 .rsp (by simp))
+    (inlined ▸ Ifma.Pub.checked_ct _ Mont.fnAdx_final_ct)
 
 def variant : PublicImpl where
   name := "vg_rsa_public_precomputed_checked" ++ "_ifma"

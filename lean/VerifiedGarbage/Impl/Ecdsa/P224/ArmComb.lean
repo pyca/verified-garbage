@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
 /-! # P-224's generator by Hamburg's signed comb on 32-bit ARM
 
-Hamburg's comb (`Impl/Weierstrass/Arm/TCombH.lean`, `Cfg.hGen`) of `16` combs
+Hamburg's comb (`Impl/Weierstrass/Arm/TCombH.lean`, `Cfg.hGenA`: its combs in ascending order, with incomplete additions) of `16` combs
 of `7` teeth `2` bits apart, with P-224's tables
 (`Impl/P224/HCombTable.lean`, the other targets'), and signing,
 public-key derivation and verification with it in place of the ladder for
@@ -35,9 +35,20 @@ def p224Comb : TCombCfg := p224CombWith false
 def p224CombConsts : List (String × List (BitVec 64)) :=
   [(p224Comb.tsym,p224CombWords)]
 
-/-- `R = [k]G` by the comb, from `k` in `K`. -/
+/-- The comb's code, from `k` in `K`: `vg_p224_mul_g`'s body. -/
+def combGeneratorP224With (u : Bool) : Prog VG.Arm.isa :=
+  (VG.Impl.Ecdsa.Arm.p224With u).hGenA (p224CombWith u) 2 true VG.Impl.Ecdsa.Arm.K
+
+/-- Where `vg_p224_mul_g` keeps the callee-saved registers: past the numbered slots, as `vg_<curve>_mul`'s. -/
+def mulGSaveP224With (u : Bool) : Nat := (VG.Impl.Ecdsa.Arm.p224With u).sl VG.Impl.Ecdsa.Arm.nslots
+
+/-- `vg_p224_mul_g`, or with `u` `vg_p224_mul_g_umaal`: the comb as a function. -/
+def mulGFnP224With (u : Bool) : Prog VG.Arm.isa :=
+  VG.Impl.Ecdsa.Arm.genFnOf (mulGSaveP224With u) (combGeneratorP224With u)
+
+/-- `R = [k]G` by a call of `vg_p224_mul_g` (`_umaal` if `u`), from `k` in `K`. -/
 def mulGeneratorP224With (u : Bool) : Prog VG.Arm.isa :=
-  (VG.Impl.Ecdsa.Arm.p224With u).hGen (p224CombWith u) 2 true VG.Impl.Ecdsa.Arm.K
+  VG.Impl.Ecdsa.Arm.callGen (if u then "vg_p224_mul_g_umaal" else "vg_p224_mul_g") (mulGFnP224With u)
 
 def mulGeneratorP224 : Prog VG.Arm.isa := mulGeneratorP224With false
 

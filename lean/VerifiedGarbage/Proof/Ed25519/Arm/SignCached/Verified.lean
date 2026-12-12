@@ -84,7 +84,7 @@ abbrev ORIGINALARGS : Region := ⟨State.addr L.E + BitVec.ofNat 64 280, 8⟩
 abbrev ARGS : Region := ⟨State.addr L.E + BitVec.ofNat 64 248, 24⟩
 abbrev FR : Region := Whole.FR L.E
 /-- The comb's tables. -/
-abbrev TB : Region := ⟨State.addr L.T, 98304⟩
+abbrev TB : Region := ⟨State.addr L.T, 49152⟩
 def inputs : List Region := [L.SEED, L.PK, L.MSG, L.ORIGINALARGS, L.TB, L.ARGS]
 def outputs : List Region := [L.OUT, L.SCR]
 def value (j : Nat) : BitVec 32 :=
@@ -103,7 +103,7 @@ structure Ok : Prop where
   nm : L.msg.toNat + L.len.toNat ≤ 2 ^ 32
   ns : L.seed.toNat + L.seedLen ≤ 2 ^ 32
   nc : L.scr.toNat + 8192 ≤ 2 ^ 32
-  tfit : L.T.toNat + 98304 ≤ 2 ^ 32
+  tfit : L.T.toNat + 49152 ≤ 2 ^ 32
 end Lay
 
 /-- The scratch allocation leaves enough address space for either hash prefix. -/
@@ -491,7 +491,7 @@ theorem base_noFrames : (scalarBase umaal).noFrames = true := by cases umaal <;>
 
 /-- The comb's tables at `L.T` in `m`. -/
 def Tbl (L : Lay) (m : Mem) : Prop :=
-  ∀ j < 64 * 192, m.readW (State.addr L.T + BitVec.ofNat 64 (8 * j)) 64 = VG.Impl.Ed25519.Arm.combWord j
+  ∀ j < 64 * 96, m.readW (State.addr L.T + BitVec.ofNat 64 (8 * j)) 64 = VG.Impl.Ed25519.Arm.combWord j
 
 variable {L : Lay} {g : Reg → BitVec 32} {m₀ : Mem} {s : State}
 
@@ -1945,8 +1945,8 @@ def signLocalWith (n : Nat) (key : State → Prop) (post : State → State → P
       (s.gpr .r2).toNat + 32 ≤ 2 ^ 32 ∧ (s.gpr .r3).toNat + (stackArg s 0).toNat ≤ 2 ^ 32 ∧
       (stackArg s 1).toNat + 8192 ≤ 2 ^ 32 ∧ 280 ≤ s.sp.toNat ∧ s.sp.toNat + 8 ≤ 2 ^ 32 ∧
       key s ∧
-      (s.syms VG.Impl.Ed25519.Arm.combSym).toNat + 98304 ≤ 2 ^ 32 ∧
-      (∀ j < 64 * 192, s.mem.readW (State.addr (s.syms VG.Impl.Ed25519.Arm.combSym) +
+      (s.syms VG.Impl.Ed25519.Arm.combSym).toNat + 49152 ≤ 2 ^ 32 ∧
+      (∀ j < 64 * 96, s.mem.readW (State.addr (s.syms VG.Impl.Ed25519.Arm.combSym) +
         BitVec.ofNat 64 (8 * j)) 64 = VG.Impl.Ed25519.Arm.combWord j) ∧
       tb.Disjoint out ∧ tb.Disjoint scr ∧ tb.Disjoint stk
   post := post

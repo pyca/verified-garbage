@@ -7648,1569 +7648,11 @@ cbnz x10, 2173b
 /// * `ctx` must not overlap `key` (distinct Rust objects never do).
 /// * Neither `key` nor `ctx` may overlap the 2576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_init_neon(key: *const u8, key_len: usize, ctx: *mut [u64; 32]) {
-    core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x910003f0,0xf90003fe,0x4e083d30,0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_aes_ctr32_neon}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_aes_ctr32_neon}")),
-        r".inst 0x4e081e09
-bl {vg_aes_gcm_init_core}
-.inst 0xf94007f0,0x4e081e09,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c29,0xd2800000
-.inst 0xd12843ff,0x6f00e41f,0x910003e9,0xd280050a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x912843ff,0xd65f03c0
-.p2align 6",
-        vg_aes_gcm_init_core = sym super::aes::vg_aes_gcm_init_core::vg_aes_gcm_init_core,
-        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
-    )
-}
-
-/// Starts an incremental AES-GCM encryption or decryption (NIST SP 800-38D §7): with the key context `*ctx` that `vg_aes_gcm_init` wrote, makes the streaming state `*state` represent the message with the IV the `nonce_len` bytes at `nonce`, and no additional data or text yet. Continue with `vg_aes_gcm_stream_aad`, then `vg_aes_gcm_stream_encrypt` or `vg_aes_gcm_stream_decrypt`, then `vg_aes_gcm_stream_finish` or `vg_aes_gcm_stream_verify`, with the same key context.
-///
-/// The function checks no length: GCM requires a nonce of 1 to `2^61 - 1` bytes (§5.2.1.1), which the caller must check.
-///
-/// Contract: `VG.Spec.Gcm.streamInitContract`. The streaming state is `J₀`, the GHASH accumulator, a partial block, the next counter block and a keystream block (`VG.Spec.Gcm.StreamRepr`). Constant time: only the pointers and `nonce_len` may affect timing, not the key context or the nonce.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `ctx` must be valid for reads of 256 bytes.
-/// * `nonce` must be valid for reads of `nonce_len` bytes.
-/// * `state` must be valid for reads and writes of 80 bytes.
-/// * `state` must not overlap `ctx` or `nonce` (distinct Rust objects never do).
-/// * None of `ctx`, `nonce` and `state` may overlap the 2576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-#[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_init_neon(ctx: *const [u64; 32], nonce: *const u8, nonce_len: usize, state: *mut [u64; 10]) {
-    core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
-        r".inst 0x4e081e08
-bl {vg_aes_gcm_stream_init_core}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd12843ff,0x6f00e41f,0x910003e9,0xd280050a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x912843ff,0xd65f03c0
-.p2align 6",
-        vg_aes_gcm_stream_init_core = sym super::aes::vg_aes_gcm_stream_init_core::vg_aes_gcm_stream_init_core,
-        vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-    )
-}
-
-/// Absorbs additional data into an incremental AES-GCM encryption or decryption: with the key context `*ctx`, if the streaming state `*state` represents a message with `aad_len` bytes (modulo 2⁶⁴) of additional data and no text yet, it then represents that message with the `len` bytes at `data` appended to its additional data. All of the additional data comes before the text (§7.1 step 5): after text, the state represents no message.
-///
-/// Contract: `VG.Spec.Gcm.streamAadContract`. Constant time: only the pointers, `aad_len` and `len` may affect timing, not the key context, the state or the data.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `ctx` must be valid for reads of 256 bytes.
-/// * `state` must be valid for reads and writes of 80 bytes.
-/// * `data` must be valid for reads of `len` bytes.
-/// * `state` must not overlap `ctx` or `data` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 2576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-#[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_aad_neon(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, data: *const u8, len: usize) {
-    core::arch::naked_asm!(
-        r".inst 0xd10043ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
-        r".inst 0x4e081e08
-bl {vg_aes_gcm_stream_aad_core}
-.inst 0xf94007f0,0x4e081e08,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0xd2800000
-.inst 0xd12843ff,0x6f00e41f,0x910003e9,0xd280050a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x912843ff,0xd65f03c0
-.p2align 6",
-        vg_aes_gcm_stream_aad_core = sym super::aes::vg_aes_gcm_stream_aad_core::vg_aes_gcm_stream_aad_core,
-        vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-    )
-}
-
-/// Encrypts the next piece of the text of an incremental AES-GCM encryption (NIST SP 800-38D §7.1): with the key context `*ctx` that `vg_aes_gcm_init` wrote for `rounds` rounds, if the streaming state `*state` represents a message with `aad_len` bytes of additional data and the ciphertext of exactly `text_len` bytes of plaintext so far, encrypts the `len` bytes at `data` in place, as the continuation of that plaintext, and the state then represents the message with them appended.
-///
-/// The function checks no length: GCM requires at most `2^36 - 32` bytes of text and at most `2^61 - 1` bytes of additional data (§5.2.1.1), which the caller must check.
-///
-/// Contract: `VG.Spec.Gcm.streamEncryptContract`. Constant time: only the pointers, `rounds`, `aad_len`, `text_len` and `len` may affect timing, not the key context, the state or the data.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `ctx` must be valid for reads of 256 bytes.
-/// * `state` must be valid for reads and writes of 80 bytes.
-/// * `data` must be valid for reads and writes of `len` bytes.
-/// * `rounds` must be 10, 12 or 14.
-/// * `state` and `data` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-#[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_encrypt_neon(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
-    core::arch::naked_asm!(
-        r".inst 0xd10083ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
-        r".inst 0x4e081e08,0x4e083d30,0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_aes_ctr32_neon}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_aes_ctr32_neon}")),
-        r".inst 0x4e081e09
-bl {vg_aes_gcm_stream_encrypt_core}
-.inst 0xf94007f0,0x4e081e08,0xf9400bf0,0x4e081e09,0xf94003fe,0x910083ff,0xd2800001,0xd2800002
-.inst 0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a
-.inst 0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400
-.inst 0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410
-.inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418
-.inst 0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f
-.inst 0x4e181c28,0x4e181c29,0xd2800000,0xd12883ff,0x6f00e41f,0x910003e9,0xd280050a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
-.p2align 6",
-        vg_aes_gcm_stream_encrypt_core = sym super::aes::vg_aes_gcm_stream_encrypt_core::vg_aes_gcm_stream_encrypt_core,
-        vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
-    )
-}
-
-/// Decrypts the next piece of the text of an incremental AES-GCM decryption (NIST SP 800-38D §7.2): with the key context `*ctx` that `vg_aes_gcm_init` wrote for `rounds` rounds, if the streaming state `*state` represents a message with `aad_len` bytes of additional data and exactly `text_len` bytes of ciphertext so far, decrypts the `len` bytes of ciphertext at `data` in place, as the continuation of that ciphertext, and the state then represents the message with them appended. The plaintext is not authenticated until `vg_aes_gcm_stream_verify` has returned 1.
-///
-/// The function checks no length: GCM requires at most `2^36 - 32` bytes of text and at most `2^61 - 1` bytes of additional data (§5.2.1.1), which the caller must check.
-///
-/// Contract: `VG.Spec.Gcm.streamDecryptContract`. Constant time: only the pointers, `rounds`, `aad_len`, `text_len` and `len` may affect timing, not the key context, the state or the data.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `ctx` must be valid for reads of 256 bytes.
-/// * `state` must be valid for reads and writes of 80 bytes.
-/// * `data` must be valid for reads and writes of `len` bytes.
-/// * `rounds` must be 10, 12 or 14.
-/// * `state` and `data` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-#[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_decrypt_neon(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
-    core::arch::naked_asm!(
-        r".inst 0xd10083ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
-        r".inst 0x4e081e08,0x4e083d30,0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_aes_ctr32_neon}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_aes_ctr32_neon}")),
-        r".inst 0x4e081e09
-bl {vg_aes_gcm_stream_decrypt_core}
-.inst 0xf94007f0,0x4e081e08,0xf9400bf0,0x4e081e09,0xf94003fe,0x910083ff,0xd2800001,0xd2800002
-.inst 0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a
-.inst 0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400
-.inst 0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410
-.inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418
-.inst 0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f
-.inst 0x4e181c28,0x4e181c29,0xd2800000,0xd12883ff,0x6f00e41f,0x910003e9,0xd280050a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
-.p2align 6",
-        vg_aes_gcm_stream_decrypt_core = sym super::aes::vg_aes_gcm_stream_decrypt_core::vg_aes_gcm_stream_decrypt_core,
-        vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
-    )
-}
-
-/// Finishes an incremental AES-GCM encryption or decryption (NIST SP 800-38D §7.1 steps 5–6, §7.2 steps 6–7): with the key context `*ctx` that `vg_aes_gcm_init` wrote for `rounds` rounds, if the streaming state `*state` represents a message with `aad_len` bytes of additional data and exactly `text_len` bytes of ciphertext, writes its 128-bit tag to `*tag`. A shorter tag is the first bytes of this one; to check a received tag, use `vg_aes_gcm_stream_verify`.
-///
-/// Contract: `VG.Spec.Gcm.streamFinishContract`. Constant time: only the pointers, `rounds`, `aad_len` and `text_len` may affect timing, not the key context or the state.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `ctx` must be valid for reads of 256 bytes.
-/// * `state` must be valid for reads and writes of 80 bytes.
-/// * `tag` must be valid for reads and writes of 16 bytes.
-/// * `rounds` must be 10, 12 or 14.
-/// * The contents of `state` on return are unspecified.
-/// * `state` and `tag` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-#[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_finish_neon(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *mut [u8; 16]) {
-    core::arch::naked_asm!(
-        r".inst 0xd10083ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
-        r".inst 0x4e081e08,0x4e083d30,0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_aes_ctr32_neon}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_aes_ctr32_neon}")),
-        r".inst 0x4e081e09
-bl {vg_aes_gcm_stream_finish_core}
-.inst 0xf94007f0,0x4e081e08,0xf9400bf0,0x4e081e09,0xf94003fe,0x910083ff,0xd2800001,0xd2800002
-.inst 0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a
-.inst 0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400
-.inst 0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410
-.inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418
-.inst 0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f
-.inst 0x4e181c28,0x4e181c29,0xd2800000,0xd12883ff,0x6f00e41f,0x910003e9,0xd280050a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
-.p2align 6",
-        vg_aes_gcm_stream_finish_core = sym super::aes::vg_aes_gcm_stream_finish_core::vg_aes_gcm_stream_finish_core,
-        vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
-    )
-}
-
-/// Finishes an incremental AES-GCM decryption and checks its tag (NIST SP 800-38D §7.2 steps 6–8): with the key context `*ctx` that `vg_aes_gcm_init` wrote for `rounds` rounds and the received tag the `tag_len` bytes at `tag`, if the streaming state `*state` represents a message with `aad_len` bytes of additional data and exactly `text_len` bytes of ciphertext, returns 1 if `tag_len` is between 4 and 16 and the received tag is the first `tag_len` bytes of the message's 128-bit tag, and 0 otherwise. The tags are compared without a branch.
-///
-/// Contract: `VG.Spec.Gcm.streamVerifyContract`. Constant time: only the pointers, `rounds`, `aad_len`, `text_len` and `tag_len` may affect timing, not the key context, the state or the tags.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `ctx` must be valid for reads of 256 bytes.
-/// * `state` must be valid for reads and writes of 80 bytes.
-/// * `tag` must be valid for reads of `tag_len` bytes.
-/// * `rounds` must be 10, 12 or 14.
-/// * The contents of `state` on return are unspecified.
-/// * `state` must not overlap `ctx` or `tag` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-#[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_verify_neon(ctx: *const [u64; 32], rounds: usize, state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *const u8, tag_len: usize) -> u32 {
-    core::arch::naked_asm!(
-        r".inst 0xd10083ff,0x910003f0,0xf90003fe,0x4e083d10,0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
-        r".inst 0x4e081e08,0x4e083d30,0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_aes_ctr32_neon}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_aes_ctr32_neon}")),
-        r".inst 0x4e081e09
-bl {vg_aes_gcm_stream_verify_core}
-.inst 0xf94007f0,0x4e081e08,0xf9400bf0,0x4e081e09,0xf94003fe,0x910083ff,0xd2800001,0xd2800002
-.inst 0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a
-.inst 0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400
-.inst 0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410
-.inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418
-.inst 0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f
-.inst 0x4e181c28,0x4e181c29,0x11000000,0xd12883ff,0x6f00e41f,0x910003e9,0xd280050a
-20:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
-.p2align 6",
-        vg_aes_gcm_stream_verify_core = sym super::aes::vg_aes_gcm_stream_verify_core::vg_aes_gcm_stream_verify_core,
-        vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
-    )
-}
-
-/// `vg_aes_gcm_seal_gather` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealGatherPreparedContract`.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `ctx` must be valid for reads of 392 bytes.
-/// * `nonce` must be valid for reads of `nonce_len` bytes.
-/// * `aad` must be valid for reads of `aad_len` bytes.
-/// * `src` must be valid for reads of `2 * size_of::<usize>() * src_count` bytes, and each slice it lists for reads of its length in bytes.
-/// * `dst` must be valid for reads and writes of `len` bytes.
-/// * `tag` must be valid for reads and writes of 16 bytes.
-/// * `rounds` must be 10, 12 or 14.
-/// * The slices `src` lists must be `len` bytes long in all.
-/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
-/// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src`, the slices `src` lists or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 2704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-#[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_gather_prepared_neon(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const [usize; 2], src_count: usize, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
-    core::arch::naked_asm!(
-        r".inst 0xf94007e9,0xd34afd29
-cbnz x9, 20f
-.inst 0xd10083ff,0x910003f0,0xf9000a1e,0xf94017f1,0xf9000211,0xf9401bf1,0xf9000611,0xf94013eb
-cbz x7, 22f
-23:
-.inst 0xf94000cc,0xf94004cd,0x910040c6,0xd344fdae
-cbz x14, 24f
-25:
-.inst 0x3dc00180,0x3d800160,0x9100418c,0x9100416b,0xd10005ce
-cbnz x14, 25b
-24:
-.inst 0xd28001ef,0x8a0f01ad
-cbz x13, 26f
-.inst 0xd343fdae
-cbz x14, 27f
-28:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 28b
-27:
-.inst 0xd342fdae
-cbz x14, 29f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-29:
-cbz x13, 210f
-211:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 211b
-210:
-26:
-.inst 0xd10004e7
-cbnz x7, 23b
-22:
-.inst 0x6f00e400,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011
-.inst 0xf94013e6,0x910000c7
-bl {vg_aes_gcm_seal_contiguous_prepared_neon}
-.inst 0xf9400bfe,0x910083ff
-21:
-.inst 0xd65f03c0
-20:
-.inst 0xd12883ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0xf9451bf1,0xf9000a11
-.inst 0x910083f1,0xf9000e11,0xf9400fe9,0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a,0xa90cf93c
-.inst 0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036,0xf9006e64,0xf9007265,0xf9007666
-.inst 0xf9007a67,0x91000057,0x91000078,0x9100007a,0xd280001b,0xf900aa66,0xf900ae67,0xf94003e9
-.inst 0xf9007669,0xf94007e9,0xf9007a69,0xf9400bea,0xf9007e6a,0x9100015c,0xd1003309
-cbz x9, 212f
-.inst 0xd2800009,0xf9000289,0xf9000689,0xd344ff03,0x910002e2,0x9103c2a0,0x91000281,0x91080264
-.inst 0xd37cec69,0x8b0902f7,0xd28001ea,0x8a0a0319
-bl {vg_ghash_neon}
-.inst 0x910002ec,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 214f
-.inst 0xd342fdae
-cbz x14, 215f
-.inst 0xd343fdae
-cbz x14, 217f
-218:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 218b
-217:
-.inst 0xd342fdae
-cbz x14, 219f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-219:
-cbz x13, 220f
-221:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 221b
-220:
-b 216f
-215:
-222:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 222b
-216:
-214:
-cbz x25, 223f
-.inst 0xd2800023
-b 224f
-223:
-.inst 0xd2800003
-224:
-.inst 0x9103c2a0,0x91000281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xd37df369,0xdac00d29,0xf9003269,0xd37df349,0xdac00d29,0xf9003669,0xd2800023,0x9103c2a0
-.inst 0x91000281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-b 213f
-212:
-.inst 0xb94002e9,0xb94006ea,0xb9400aeb,0x52a0200c,0xb9000289,0xb900068a,0xb9000a8b,0xb9000e8c
-213:
-.inst 0xb9400289,0xb940068a,0xb9400a8b,0xb9400e8c,0x5ac0098c,0x1100058c,0x5ac0098c,0xb9003289
-.inst 0xb900368a,0xb9003a8b,0xb9003e8c,0xd2800009,0xf9000a89,0xf9000e89,0xf9406e77,0xf9407278
-.inst 0xd2800019,0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69,0x8b0902f7
-.inst 0xcb090318
-bl {vg_ghash_neon}
-.inst 0x9100828b,0x910002ec,0x9100030d
-cbz x13, 225f
-.inst 0xd342fdae
-cbz x14, 226f
-.inst 0xd343fdae
-cbz x14, 228f
-229:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 229b
-228:
-.inst 0xd342fdae
-cbz x14, 230f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-230:
-cbz x13, 231f
-232:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 232b
-231:
-b 227f
-226:
-233:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 233b
-227:
-225:
-.inst 0xf9407279,0xd28001e9,0x8a090339,0x9100828c,0xd2800009,0xf9003269,0xf9003669,0x9101826b
-.inst 0x9100032d
-cbz x13, 234f
-.inst 0xd342fdae
-cbz x14, 235f
-.inst 0xd343fdae
-cbz x14, 237f
-238:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 238b
-237:
-.inst 0xd342fdae
-cbz x14, 239f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-239:
-cbz x13, 240f
-241:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 241b
-240:
-b 236f
-235:
-242:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 242b
-236:
-234:
-cbz x25, 243f
-.inst 0xd2800023
-b 244f
-243:
-.inst 0xd2800003
-244:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xf940aa7b,0xf940ae7c,0xf940767a,0xf900b27a,0xd2800019
-cbz x28, 245f
-246:
-.inst 0xf9400377,0xf9400778,0x9100437b
-cbz x25, 247f
-.inst 0xd2800209,0xcb190129,0xd344ff0a
-cbnz x10, 248f
-.inst 0xcb18012b,0xd37ffd6b
-cbz x11, 250f
-.inst 0x9100012a
-b 251f
-250:
-.inst 0x9100030a
-251:
-b 249f
-248:
-.inst 0x9100012a
-249:
-.inst 0x9101028b,0x8b19016b,0x8b0a0339,0xd28001e9,0x8a090339
-cbz x10, 252f
-253:
-.inst 0x394002ed,0x3940016e,0x4a0e01ad,0x3900034d,0x910006f7,0x9100056b,0x9100075a,0xd1000718
-.inst 0xd100054a
-cbnz x10, 253b
-252:
-247:
-cbz x24, 254f
-.inst 0xd344ff04,0x910002e3,0x910002a0,0x910002c1,0x9100c282,0x91080265,0xd37cec89,0x8b0902f7
-.inst 0xcb090318,0x91000346,0x8b09035a
-bl {vg_aes_ctr32_to_neon}
-cbz x24, 255f
-cbz x24, 256f
-.inst 0xd2800024,0xd2800009,0xf9002289,0xf9002689
-b 257f
-256:
-.inst 0xd2800004
-257:
-.inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0x91010283
-bl {vg_aes_ctr32_neon}
-.inst 0x9100030a,0x91000319,0x9101028b
-cbz x10, 258f
-259:
-.inst 0x394002ed,0x3940016e,0x4a0e01ad,0x3900034d,0x910006f7,0x9100056b,0x9100075a,0xd1000718
-.inst 0xd100054a
-cbnz x10, 259b
-258:
-255:
-254:
-.inst 0xd100079c
-cbnz x28, 246b
-245:
-.inst 0xf940b277,0xcb170358,0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69
-.inst 0x8b0902f7,0xcb090318
-bl {vg_ghash_neon}
-.inst 0x9100828b,0x910002ec,0x9100030d
-cbz x13, 260f
-.inst 0xd342fdae
-cbz x14, 261f
-.inst 0xd343fdae
-cbz x14, 263f
-264:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 264b
-263:
-.inst 0xd342fdae
-cbz x14, 265f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-265:
-cbz x13, 266f
-267:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 267b
-266:
-b 262f
-261:
-268:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 268b
-262:
-260:
-.inst 0x91000319,0x9100828c,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 269f
-.inst 0xd342fdae
-cbz x14, 270f
-.inst 0xd343fdae
-cbz x14, 272f
-273:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 273b
-272:
-.inst 0xd342fdae
-cbz x14, 274f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-274:
-cbz x13, 275f
-276:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 276b
-275:
-b 271f
-270:
-277:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 277b
-271:
-269:
-cbz x25, 278f
-.inst 0xd2800023
-b 279f
-278:
-.inst 0xd2800003
-279:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xf940727a,0xf9407a7b,0xd37df349,0xdac00d29,0xf9003269,0xd37df369,0xdac00d29,0xf9003669
-.inst 0xd2800023,0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xf9400a89,0xf9000269,0xf9400e89,0xf9000669,0x910002a0,0x910002c1,0x91000282,0x91000263
-.inst 0xd2800024,0x91080265
-bl {vg_aes_ctr32_neon}
-.inst 0xf9407e7c,0xf9400269,0xf9000389,0xf9400669,0xf9000789,0xa948d674,0xa949de76,0xa94ae678
-.inst 0xa94bee7a,0xa94cfa7c,0xf9404273,0x912883ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
-.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
-.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
-.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
-.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd12883ff
-.inst 0x6f00e41f,0x910003e9,0xd280050a
-280:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 280b
-.inst 0x3d80013f,0x3d80053f,0x912883ff
-b 21b
-.p2align 6",
-        vg_aes_gcm_seal_contiguous_prepared_neon = sym super::gcm::vg_aes_gcm_seal_contiguous_prepared_neon,
-        vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32_to_neon = sym super::aes::vg_aes_ctr32_to_neon::vg_aes_ctr32_to_neon,
-        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
-    )
-}
-
-/// `vg_aes_gcm_seal_contiguous` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealContiguousPreparedContract`.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `ctx` must be valid for reads of 392 bytes.
-/// * `nonce` must be valid for reads of `nonce_len` bytes.
-/// * `aad` must be valid for reads of `aad_len` bytes.
-/// * `src` must be valid for reads of `len` bytes, and `dst` for reads and writes of `len` bytes. The two pointers must be identical or their regions disjoint.
-/// * `tag` must be valid for reads and writes of 16 bytes.
-/// * `rounds` must be 10, 12 or 14.
-/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
-/// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src` when distinct from `dst` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst` and `tag` may overlap the 2672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-#[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_contiguous_prepared_neon(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
-    core::arch::naked_asm!(
-        r".inst 0xd10083ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011,0xf9000a11
-.inst 0xd12883ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1,0xf9000a11
-.inst 0xf9400be9,0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133
-.inst 0x91004274,0x91000015,0x91000036,0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057
-.inst 0x91000078,0x9100007a,0xd280001b,0xf900aa67,0xf94003e9,0xf9007a69,0xf94007ea,0xf9007e6a
-.inst 0x9100015c,0xd1003309
-cbz x9, 20f
-.inst 0xd2800009,0xf9000289,0xf9000689,0xd344ff03,0x910002e2,0x9103c2a0,0x91000281,0x91080264
-.inst 0xd37cec69,0x8b0902f7,0xd28001ea,0x8a0a0319
-bl {vg_ghash_neon}
-.inst 0x910002ec,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 22f
-.inst 0xd342fdae
-cbz x14, 23f
-.inst 0xd343fdae
-cbz x14, 25f
-26:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 26b
-25:
-.inst 0xd342fdae
-cbz x14, 27f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-27:
-cbz x13, 28f
-29:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 29b
-28:
-b 24f
-23:
-210:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 210b
-24:
-22:
-cbz x25, 211f
-.inst 0xd2800023
-b 212f
-211:
-.inst 0xd2800003
-212:
-.inst 0x9103c2a0,0x91000281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xd37df369,0xdac00d29,0xf9003269,0xd37df349,0xdac00d29,0xf9003669,0xd2800023,0x9103c2a0
-.inst 0x91000281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-b 21f
-20:
-.inst 0xb94002e9,0xb94006ea,0xb9400aeb,0x52a0200c,0xb9000289,0xb900068a,0xb9000a8b,0xb9000e8c
-21:
-.inst 0xb9400289,0xb940068a,0xb9400a8b,0xb9400e8c,0x5ac0098c,0x1100058c,0x5ac0098c,0xb9003289
-.inst 0xb900368a,0xb9003a8b,0xb9003e8c,0xd2800009,0xf9000a89,0xf9000e89,0xf9406e77,0xf9407278
-.inst 0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69,0x8b0902f7,0xcb090318
-cbz x3, 213f
-bl {vg_ghash_neon}
-213:
-cbz x24, 214f
-.inst 0x91000319,0x910002ec,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 215f
-.inst 0xd342fdae
-cbz x14, 216f
-.inst 0xd343fdae
-cbz x14, 218f
-219:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 219b
-218:
-.inst 0xd342fdae
-cbz x14, 220f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-220:
-cbz x13, 221f
-222:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 222b
-221:
-b 217f
-216:
-223:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 223b
-217:
-215:
-cbz x25, 224f
-.inst 0xd2800023
-b 225f
-224:
-.inst 0xd2800003
-225:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-214:
-.inst 0xf9407677,0xf9407a78,0xf940aa7a,0xf900b27a,0xd2800019
-cbz x24, 226f
-.inst 0xd344ff04,0x910002e3,0x910002a0,0x910002c1,0x9100c282,0x91080265,0xd37cec89,0x8b0902f7
-.inst 0xcb090318,0x91000346,0x8b09035a
-cbz x4, 227f
-bl {vg_aes_ctr32_to_neon}
-227:
-cbz x24, 228f
-cbz x24, 229f
-.inst 0xd2800024,0xd2800009,0xf9002289,0xf9002689
-b 230f
-229:
-.inst 0xd2800004
-230:
-.inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0x91010283
-bl {vg_aes_ctr32_neon}
-.inst 0x9100030a,0x91000319,0x9101028b,0xd343ff0c
-cbnz x12, 231f
-.inst 0xd342ff0c
-cbnz x12, 233f
-cbz x10, 235f
-236:
-.inst 0x394002ed,0x3940016e,0x4a0e01ad,0x3900034d,0x910006f7,0x9100056b,0x9100075a,0xd1000718
-.inst 0xd100054a
-cbnz x10, 236b
-235:
-b 234f
-233:
-.inst 0xd100130c,0x8b0c02e0,0x8b0c0161,0x8b0c0342,0xb94002ed,0xb940016e,0x4a0e01ad,0xb940000e
-.inst 0xb940002f,0x4a0f01ce,0xb900034d,0xb900004e,0x8b1802f7,0x8b18035a,0xd2800018
-234:
-b 232f
-231:
-.inst 0xd100230c,0x8b0c02e0,0x8b0c0161,0x8b0c0342,0xf94002ed,0xf940016e,0xca0e01ad,0xf940000e
-.inst 0xf940002f,0xca0f01ce,0xf900034d,0xf900004e,0x8b1802f7,0x8b18035a,0xd2800018
-232:
-228:
-226:
-.inst 0xf940b277,0xcb170358,0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69
-.inst 0x8b0902f7,0xcb090318
-cbz x3, 237f
-bl {vg_ghash_neon}
-237:
-cbz x24, 238f
-.inst 0x91000319,0x910002ec,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 239f
-.inst 0xd342fdae
-cbz x14, 240f
-.inst 0xd343fdae
-cbz x14, 242f
-243:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 243b
-242:
-.inst 0xd342fdae
-cbz x14, 244f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-244:
-cbz x13, 245f
-246:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 246b
-245:
-b 241f
-240:
-247:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 247b
-241:
-239:
-cbz x25, 248f
-.inst 0xd2800023
-b 249f
-248:
-.inst 0xd2800003
-249:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-238:
-.inst 0xf940727a,0xf9407a7b,0xd37df349,0xdac00d29,0xf9003269,0xd37df369,0xdac00d29,0xf9003669
-.inst 0xd2800023,0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0x910002a0,0x910002c1,0x91000282,0x91004283,0xd2800024,0x91080265,0xf9407e66
-bl {vg_aes_ctr32_to_neon}
-.inst 0xa948d674,0xa949de76,0xa94ae678,0xa94bee7a,0xa94cfa7c,0xf9404273,0x912883ff,0xd2800001
-.inst 0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009
-.inst 0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011
-.inst 0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407
-.inst 0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417
-.inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
-.inst 0xea01003f,0xd2800000,0xd12883ff,0x6f00e41f,0x910003e9,0xd280050a
-250:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 250b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0x910083ff,0xd65f03c0
-.p2align 6",
-        vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32_to_neon = sym super::aes::vg_aes_ctr32_to_neon::vg_aes_ctr32_to_neon,
-        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
-    )
-}
-
-/// `vg_aes_gcm_open` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openPreparedContract`.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `ctx` must be valid for reads of 392 bytes.
-/// * `nonce` must be valid for reads of `nonce_len` bytes.
-/// * `aad` must be valid for reads of `aad_len` bytes.
-/// * `data` must be valid for reads and writes of `len` bytes.
-/// * `tag` must be valid for reads of `tag_len` bytes.
-/// * `rounds` must be 10, 12 or 14.
-/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
-/// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2624 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-#[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_open_prepared_neon(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
-    core::arch::naked_asm!(
-        r".inst 0xd10083ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011,0xf9000a11
-.inst 0xd12883ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1,0xf9000a11
-.inst 0xf9400be9,0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133
-.inst 0x91004274,0x91000015,0x91000036,0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057
-.inst 0x91000078,0x9100007a,0xd280001b,0xf94007ea,0xf9007e6a,0x9100015c,0xf94003ec,0xd100138a
-.inst 0xd28001a9,0xeb09014a,0xd2800009,0xd280002a,0x9a8a2129
-cbz x9, 20f
-.inst 0xd344ff8d
-cbz x13, 22f
-.inst 0x3dc00180,0x3d800260
-b 23f
-22:
-.inst 0x9100026b,0x9100038d
-cbz x13, 24f
-25:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 25b
-24:
-23:
-.inst 0xd1003309
-cbz x9, 26f
-.inst 0xd2800009,0xf9000289,0xf9000689,0xd344ff03,0x910002e2,0x9103c2a0,0x91000281,0x91080264
-.inst 0xd37cec69,0x8b0902f7,0xd28001ea,0x8a0a0319
-bl {vg_ghash_neon}
-.inst 0x910002ec,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 28f
-.inst 0xd342fdae
-cbz x14, 29f
-.inst 0xd343fdae
-cbz x14, 211f
-212:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 212b
-211:
-.inst 0xd342fdae
-cbz x14, 213f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-213:
-cbz x13, 214f
-215:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 215b
-214:
-b 210f
-29:
-216:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 216b
-210:
-28:
-cbz x25, 217f
-.inst 0xd2800023
-b 218f
-217:
-.inst 0xd2800003
-218:
-.inst 0x9103c2a0,0x91000281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xd37df369,0xdac00d29,0xf9003269,0xd37df349,0xdac00d29,0xf9003669,0xd2800023,0x9103c2a0
-.inst 0x91000281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-b 27f
-26:
-.inst 0xb94002e9,0xb94006ea,0xb9400aeb,0x52a0200c,0xb9000289,0xb900068a,0xb9000a8b,0xb9000e8c
-27:
-.inst 0xb9400289,0xb940068a,0xb9400a8b,0xb9400e8c,0x5ac0098c,0x1100058c,0x5ac0098c,0xb9003289
-.inst 0xb900368a,0xb9003a8b,0xb9003e8c,0xd2800009,0xf9000a89,0xf9000e89,0xf9406e77,0xf9407278
-.inst 0xd2800019,0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69,0x8b0902f7
-.inst 0xcb090318
-bl {vg_ghash_neon}
-.inst 0x9100828b,0x910002ec,0x9100030d
-cbz x13, 219f
-.inst 0xd342fdae
-cbz x14, 220f
-.inst 0xd343fdae
-cbz x14, 222f
-223:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 223b
-222:
-.inst 0xd342fdae
-cbz x14, 224f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-224:
-cbz x13, 225f
-226:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 226b
-225:
-b 221f
-220:
-227:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 227b
-221:
-219:
-.inst 0xf9407269,0xd28001ea,0x8a0a0139,0xf9407a7a,0xd280001b,0xf940767c
-cbz x26, 228f
-cbz x27, 230f
-.inst 0xd2800019
-230:
-b 229f
-228:
-.inst 0xd2800019
-229:
-.inst 0x9100828c,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 231f
-.inst 0xd342fdae
-cbz x14, 232f
-.inst 0xd343fdae
-cbz x14, 234f
-235:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 235b
-234:
-.inst 0xd342fdae
-cbz x14, 236f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-236:
-cbz x13, 237f
-238:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 238b
-237:
-b 233f
-232:
-239:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 239b
-233:
-231:
-cbz x25, 240f
-.inst 0xd2800023
-b 241f
-240:
-.inst 0xd2800003
-241:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xd28001e9,0x8a090379,0x91000397,0x91000358
-cbz x26, 242f
-.inst 0xd2800209,0xcb190129,0xd344ff0a
-cbnz x10, 243f
-.inst 0xcb18012b,0xd37ffd6b
-cbz x11, 245f
-.inst 0x9100012a
-b 246f
-245:
-.inst 0x9100030a
-246:
-b 244f
-243:
-.inst 0x9100012a
-244:
-.inst 0x8b19028b,0x9100816b,0x910002ec,0x9100014d
-cbz x13, 247f
-248:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 248b
-247:
-.inst 0x8b0a02f7,0xcb0a0318,0x8b0a0329,0xd1004129
-cbz x9, 249f
-.inst 0xd2800003
-b 250f
-249:
-.inst 0xd2800023
-250:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91008282
-bl {vg_ghash_neon}
-.inst 0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69,0x8b0902f7,0xcb090318
-bl {vg_ghash_neon}
-.inst 0x9100828b,0x910002ec,0x9100030d
-cbz x13, 251f
-.inst 0xd342fdae
-cbz x14, 252f
-.inst 0xd343fdae
-cbz x14, 254f
-255:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 255b
-254:
-.inst 0xd342fdae
-cbz x14, 256f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-256:
-cbz x13, 257f
-258:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 258b
-257:
-b 253f
-252:
-259:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 259b
-253:
-251:
-242:
-.inst 0xf940727a,0xf9407a7b
-cbz x27, 260f
-.inst 0xd28001e9,0x8a090379
-b 261f
-260:
-.inst 0xd28001e9,0x8a090359
-261:
-.inst 0x9100828c,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 262f
-.inst 0xd342fdae
-cbz x14, 263f
-.inst 0xd343fdae
-cbz x14, 265f
-266:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 266b
-265:
-.inst 0xd342fdae
-cbz x14, 267f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-267:
-cbz x13, 268f
-269:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 269b
-268:
-b 264f
-263:
-270:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 270b
-264:
-262:
-cbz x25, 271f
-.inst 0xd2800023
-b 272f
-271:
-.inst 0xd2800003
-272:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xd37df349,0xdac00d29,0xf9003269,0xd37df369,0xdac00d29,0xf9003669,0xd2800023,0x9103c2a0
-.inst 0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xf9400a89,0xf9003a69,0xf9400e89,0xf9003e69,0x910002a0,0x910002c1,0x91000282,0x9101c263
-.inst 0xd2800024,0x91080265
-bl {vg_aes_ctr32_neon}
-.inst 0xf9407e7c,0xd344ff89
-cbz x9, 273f
-.inst 0xf9403a69,0xf940026a,0xca0a0129,0xf9403e6a,0xf940066b,0xca0b014a,0xaa0a0129,0xd280000b
-.inst 0xd100056c,0xab0c0129,0xba0b016a
-b 274f
-273:
-.inst 0xd2800009,0xf9008269,0xf9008669,0xf9008a69,0xf9008e69,0x9104426b,0x9100026c,0x9100038d
-cbz x13, 275f
-276:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 276b
-275:
-.inst 0x9104026b,0x9101c26c,0x9100038d
-cbz x13, 277f
-278:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 278b
-277:
-.inst 0xf9408269,0xf9408a6a,0xca0a0129,0xf940866a,0xf9408e6b,0xca0b014a,0xaa0a0129,0xd280000b
-.inst 0xd100056c,0xab0c0129,0xba0b016a
-274:
-.inst 0xd280003b,0xcb0a037b
-cbz x27, 279f
-.inst 0xf9407677,0xf9407a78,0xd2800019,0xd344ff04,0x910002e3,0x910002a0,0x910002c1,0x9100c282
-.inst 0x91080265,0xd37cec89,0x8b0902f7,0xcb090318
-bl {vg_aes_ctr32_neon}
-cbz x24, 280f
-.inst 0xd2800024,0xd2800009,0xf9002289,0xf9002689
-b 281f
-280:
-.inst 0xd2800004
-281:
-.inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0x91010283
-bl {vg_aes_ctr32_neon}
-.inst 0x9101028b,0x910002ec,0x9100030d
-cbz x13, 282f
-.inst 0xd342fdae
-cbz x14, 283f
-.inst 0xd343fdae
-cbz x14, 285f
-286:
-.inst 0xf940018e,0xf940016f,0xca0f01ce,0xf900018e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 286b
-285:
-.inst 0xd342fdae
-cbz x14, 287f
-.inst 0xb940018e,0xb940016f,0x4a0f01ce,0xb900018e,0x9100118c,0x9100116b,0xd10011ad
-287:
-cbz x13, 288f
-289:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 289b
-288:
-b 284f
-283:
-290:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 290b
-284:
-282:
-279:
-.inst 0x91000360
-b 21f
-20:
-.inst 0xd2800000
-21:
-.inst 0xa948d674,0xa949de76,0xa94ae678,0xa94bee7a,0xa94cfa7c,0xf9404273,0x912883ff,0xd2800001
-.inst 0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009
-.inst 0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011
-.inst 0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407
-.inst 0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417
-.inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
-.inst 0xea01003f,0x11000000,0xd12883ff,0x6f00e41f,0x910003e9,0xd280050a
-291:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 291b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0x910083ff,0xd65f03c0
-.p2align 6",
-        vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
-    )
-}
-
-/// `vg_aes_gcm_open_to` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openToPreparedContract`.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `ctx` must be valid for reads of 392 bytes.
-/// * `nonce` must be valid for reads of `nonce_len` bytes.
-/// * `aad` must be valid for reads of `aad_len` bytes.
-/// * `src` must be valid for reads of `len` bytes.
-/// * `dst` must be valid for reads and writes of `dst_len` bytes.
-/// * `tag` must be valid for reads of `tag_len` bytes.
-/// * `rounds` must be 10, 12 or 14.
-/// * `dst_len` must equal `len`.
-/// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
-/// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 2656 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-#[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_aes_gcm_open_to_prepared_neon(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
-    core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0x910003f0,0xf9401bf1,0xf9000211,0xf9401ff1,0xf9000611,0xf94023f1,0xf9000a11
-.inst 0xf94027f1,0xf9000e11,0x91040011,0xf9001211,0xd128c3ff,0x910003f0,0xf9451bf1,0xf9000211
-.inst 0xf9451ff1,0xf9000611,0xf94523f1,0xf9000a11,0xf94527f1,0xf9000e11,0x9100c3f1,0xf9001211
-.inst 0xf94013e9,0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133
-.inst 0x91004274,0x91000015,0x91000036,0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057
-.inst 0x91000078,0x9100007a,0xd280001b,0xf94003ea,0xf900a26a,0xf9400fea,0xf9007e6a,0x9100015c
-.inst 0xf9400bec,0xd100138a,0xd28001a9,0xeb09014a,0xd2800009,0xd280002a,0x9a8a2129
-cbz x9, 20f
-.inst 0xd344ff8d
-cbz x13, 22f
-.inst 0x3dc00180,0x3d800260
-b 23f
-22:
-.inst 0x9100026b,0x9100038d
-cbz x13, 24f
-25:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 25b
-24:
-23:
-.inst 0xd1003309
-cbz x9, 26f
-.inst 0xd2800009,0xf9000289,0xf9000689,0xd344ff03,0x910002e2,0x9103c2a0,0x91000281,0x91080264
-.inst 0xd37cec69,0x8b0902f7,0xd28001ea,0x8a0a0319
-bl {vg_ghash_neon}
-.inst 0x910002ec,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 28f
-.inst 0xd342fdae
-cbz x14, 29f
-.inst 0xd343fdae
-cbz x14, 211f
-212:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 212b
-211:
-.inst 0xd342fdae
-cbz x14, 213f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-213:
-cbz x13, 214f
-215:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 215b
-214:
-b 210f
-29:
-216:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 216b
-210:
-28:
-cbz x25, 217f
-.inst 0xd2800023
-b 218f
-217:
-.inst 0xd2800003
-218:
-.inst 0x9103c2a0,0x91000281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xd37df369,0xdac00d29,0xf9003269,0xd37df349,0xdac00d29,0xf9003669,0xd2800023,0x9103c2a0
-.inst 0x91000281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-b 27f
-26:
-.inst 0xb94002e9,0xb94006ea,0xb9400aeb,0x52a0200c,0xb9000289,0xb900068a,0xb9000a8b,0xb9000e8c
-27:
-.inst 0xb9400289,0xb940068a,0xb9400a8b,0xb9400e8c,0x5ac0098c,0x1100058c,0x5ac0098c,0xb9003289
-.inst 0xb900368a,0xb9003a8b,0xb9003e8c,0xd2800009,0xf9000a89,0xf9000e89,0xf9406e77,0xf9407278
-.inst 0xd2800019,0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69,0x8b0902f7
-.inst 0xcb090318
-bl {vg_ghash_neon}
-.inst 0x9100828b,0x910002ec,0x9100030d
-cbz x13, 219f
-.inst 0xd342fdae
-cbz x14, 220f
-.inst 0xd343fdae
-cbz x14, 222f
-223:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 223b
-222:
-.inst 0xd342fdae
-cbz x14, 224f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-224:
-cbz x13, 225f
-226:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 226b
-225:
-b 221f
-220:
-227:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 227b
-221:
-219:
-.inst 0xf9407269,0xd28001ea,0x8a0a0139,0xf9407a7a,0xd280001b,0xf940767c
-cbz x26, 228f
-cbz x27, 230f
-.inst 0xd2800019
-230:
-b 229f
-228:
-.inst 0xd2800019
-229:
-.inst 0x9100828c,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 231f
-.inst 0xd342fdae
-cbz x14, 232f
-.inst 0xd343fdae
-cbz x14, 234f
-235:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 235b
-234:
-.inst 0xd342fdae
-cbz x14, 236f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-236:
-cbz x13, 237f
-238:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 238b
-237:
-b 233f
-232:
-239:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 239b
-233:
-231:
-cbz x25, 240f
-.inst 0xd2800023
-b 241f
-240:
-.inst 0xd2800003
-241:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xd28001e9,0x8a090379,0x91000397,0x91000358
-cbz x26, 242f
-.inst 0xd2800209,0xcb190129,0xd344ff0a
-cbnz x10, 243f
-.inst 0xcb18012b,0xd37ffd6b
-cbz x11, 245f
-.inst 0x9100012a
-b 246f
-245:
-.inst 0x9100030a
-246:
-b 244f
-243:
-.inst 0x9100012a
-244:
-.inst 0x8b19028b,0x9100816b,0x910002ec,0x9100014d
-cbz x13, 247f
-248:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 248b
-247:
-.inst 0x8b0a02f7,0xcb0a0318,0x8b0a0329,0xd1004129
-cbz x9, 249f
-.inst 0xd2800003
-b 250f
-249:
-.inst 0xd2800023
-250:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91008282
-bl {vg_ghash_neon}
-.inst 0xd344ff03,0x910002e2,0x9103c2a0,0x91004281,0x91080264,0xd37cec69,0x8b0902f7,0xcb090318
-bl {vg_ghash_neon}
-.inst 0x9100828b,0x910002ec,0x9100030d
-cbz x13, 251f
-.inst 0xd342fdae
-cbz x14, 252f
-.inst 0xd343fdae
-cbz x14, 254f
-255:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 255b
-254:
-.inst 0xd342fdae
-cbz x14, 256f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-256:
-cbz x13, 257f
-258:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 258b
-257:
-b 253f
-252:
-259:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 259b
-253:
-251:
-242:
-.inst 0xf940727a,0xf9407a7b
-cbz x27, 260f
-.inst 0xd28001e9,0x8a090379
-b 261f
-260:
-.inst 0xd28001e9,0x8a090359
-261:
-.inst 0x9100828c,0xd2800009,0xf9003269,0xf9003669,0x9101826b,0x9100032d
-cbz x13, 262f
-.inst 0xd342fdae
-cbz x14, 263f
-.inst 0xd343fdae
-cbz x14, 265f
-266:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 266b
-265:
-.inst 0xd342fdae
-cbz x14, 267f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-267:
-cbz x13, 268f
-269:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 269b
-268:
-b 264f
-263:
-270:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 270b
-264:
-262:
-cbz x25, 271f
-.inst 0xd2800023
-b 272f
-271:
-.inst 0xd2800003
-272:
-.inst 0x9103c2a0,0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xd37df349,0xdac00d29,0xf9003269,0xd37df369,0xdac00d29,0xf9003669,0xd2800023,0x9103c2a0
-.inst 0x91004281,0x91080264,0x91018262
-bl {vg_ghash_neon}
-.inst 0xf9400a89,0xf9003a69,0xf9400e89,0xf9003e69,0x910002a0,0x910002c1,0x91000282,0x9101c263
-.inst 0xd2800024,0x91080265
-bl {vg_aes_ctr32_neon}
-.inst 0xf9407e7c,0xd344ff89
-cbz x9, 273f
-.inst 0xf9403a69,0xf940026a,0xca0a0129,0xf9403e6a,0xf940066b,0xca0b014a,0xaa0a0129,0xd280000b
-.inst 0xd100056c,0xab0c0129,0xba0b016a
-b 274f
-273:
-.inst 0xd2800009,0xf9008269,0xf9008669,0xf9008a69,0xf9008e69,0x9104426b,0x9100026c,0x9100038d
-cbz x13, 275f
-276:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 276b
-275:
-.inst 0x9104026b,0x9101c26c,0x9100038d
-cbz x13, 277f
-278:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 278b
-277:
-.inst 0xf9408269,0xf9408a6a,0xca0a0129,0xf940866a,0xf9408e6b,0xca0b014a,0xaa0a0129,0xd280000b
-.inst 0xd100056c,0xab0c0129,0xba0b016a
-274:
-.inst 0xd280003b,0xcb0a037b
-cbz x27, 279f
-.inst 0xf9407677,0xf9407a78,0xd2800019,0xf940a27a,0xd344ff04,0x910002e3,0x910002a0,0x910002c1
-.inst 0x9100c282,0x91080265,0xd37cec89,0x8b0902f7,0xcb090318,0x91000346,0x8b09035a
-bl {vg_aes_ctr32_to_neon}
-cbz x24, 281f
-.inst 0xd2800024,0xd2800009,0xf9002289,0xf9002689
-b 282f
-281:
-.inst 0xd2800004
-282:
-.inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0x91010283
-bl {vg_aes_ctr32_neon}
-.inst 0x9101028c,0x910002eb,0x9100030d
-cbz x13, 283f
-.inst 0xd342fdae
-cbz x14, 284f
-.inst 0xd343fdae
-cbz x14, 286f
-287:
-.inst 0xf940018e,0xf940016f,0xca0f01ce,0xf900018e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 287b
-286:
-.inst 0xd342fdae
-cbz x14, 288f
-.inst 0xb940018e,0xb940016f,0x4a0f01ce,0xb900018e,0x9100118c,0x9100116b,0xd10011ad
-288:
-cbz x13, 289f
-290:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 290b
-289:
-b 285f
-284:
-291:
-.inst 0x3940018e,0x3940016f,0x4a0f01ce,0x3900018e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 291b
-285:
-283:
-.inst 0x9100034b,0x9101028c,0x9100030d
-cbz x13, 292f
-.inst 0xd342fdae
-cbz x14, 293f
-.inst 0xd343fdae
-cbz x14, 295f
-296:
-.inst 0xf940018e,0xf900016e,0x9100218c,0x9100216b,0xd10021ad,0xd343fdae
-cbnz x14, 296b
-295:
-.inst 0xd342fdae
-cbz x14, 297f
-.inst 0xb940018e,0xb900016e,0x9100118c,0x9100116b,0xd10011ad
-297:
-cbz x13, 298f
-299:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 299b
-298:
-b 294f
-293:
-2100:
-.inst 0x3940018e,0x3900016e,0x9100058c,0x9100056b,0xd10005ad
-cbnz x13, 2100b
-294:
-292:
-b 280f
-279:
-.inst 0xf940a269,0xf9407a6a,0xd280000b
-cbz x10, 2101f
-2102:
-.inst 0x3900012b,0x91000529,0xd100054a
-cbnz x10, 2102b
-2101:
-280:
-.inst 0x91000360
-b 21f
-20:
-.inst 0xd2800000,0xf940a269,0xf9407a6a,0xd280000b
-cbz x10, 2103f
-2104:
-.inst 0x3900012b,0x91000529,0xd100054a
-cbnz x10, 2104b
-2103:
-21:
-.inst 0xa948d674,0xa949de76,0xa94ae678,0xa94bee7a,0xa94cfa7c,0xf9404273,0x9128c3ff,0xd2800001
-.inst 0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009
-.inst 0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011
-.inst 0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407
-.inst 0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417
-.inst 0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
-.inst 0xea01003f,0x11000000,0xd128c3ff,0x6f00e41f,0x910003e9,0xd280050a
-2105:
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
-cbnz x10, 2105b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9128c3ff,0x9100c3ff,0xd65f03c0
-.p2align 6",
-        vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
-        vg_aes_ctr32_to_neon = sym super::aes::vg_aes_ctr32_to_neon::vg_aes_ctr32_to_neon,
-    )
-}
-
-/// The AES-GCM key setup: writes the key context of the `key_len`-byte AES key at `key` to `*ctx`: its key schedule for `Nr = key_len / 4 + 6` rounds (FIPS 197 §5.2, as `vg_aes_expand_key` writes it) in the first `16 * (Nr + 1)` bytes, and the hash subkey `H = CIPH_K(0¹²⁸)` (NIST SP 800-38D §7.1 step 1) in bytes 240–255. The other bytes are unspecified. The other `vg_aes_gcm_*` functions read it, with `Nr` as their `rounds`.
-///
-/// Contract: `VG.Spec.Gcm.initContract`. The key context is `VG.Spec.Gcm.KeyRepr`. Constant time: only the pointers and `key_len` may affect timing, not the key.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `key` must be valid for reads of `key_len` bytes.
-/// * `ctx` must be valid for reads and writes of 256 bytes.
-/// * `key_len` must be 16, 24 or 32.
-/// * `ctx` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `ctx` may overlap the 2576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-#[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_init(key: *const u8, key_len: usize, ctx: *mut [u64; 32]) {
     core::arch::naked_asm!(
         r".inst 0xd10043ff,0x910003f0,0xf90003fe,0x4e083d30,0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_aes_ctr32}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_aes_ctr32}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_aes_ctr32_neon}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_aes_ctr32_neon}")),
         r".inst 0x4e081e09
 bl {vg_aes_gcm_init_core}
 .inst 0xf94007f0,0x4e081e09,0xf94003fe,0x910043ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
@@ -9226,7 +7668,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x912843ff,0xd65f03c0
 .p2align 6",
         vg_aes_gcm_init_core = sym super::aes::vg_aes_gcm_init_core::vg_aes_gcm_init_core,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
     )
 }
 
@@ -9331,8 +7773,8 @@ pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_encrypt(ctx: *const [u64; 32],
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
         r".inst 0x4e081e08,0x4e083d30,0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_aes_ctr32}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_aes_ctr32}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_aes_ctr32_neon}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_aes_ctr32_neon}")),
         r".inst 0x4e081e09
 bl {vg_aes_gcm_stream_encrypt_core}
 .inst 0xf94007f0,0x4e081e08,0xf9400bf0,0x4e081e09,0xf94003fe,0x910083ff,0xd2800001,0xd2800002
@@ -9349,7 +7791,7 @@ cbnz x10, 20b
 .p2align 6",
         vg_aes_gcm_stream_encrypt_core = sym super::aes::vg_aes_gcm_stream_encrypt_core::vg_aes_gcm_stream_encrypt_core,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
     )
 }
 
@@ -9376,8 +7818,8 @@ pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_decrypt(ctx: *const [u64; 32],
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
         r".inst 0x4e081e08,0x4e083d30,0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_aes_ctr32}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_aes_ctr32}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_aes_ctr32_neon}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_aes_ctr32_neon}")),
         r".inst 0x4e081e09
 bl {vg_aes_gcm_stream_decrypt_core}
 .inst 0xf94007f0,0x4e081e08,0xf9400bf0,0x4e081e09,0xf94003fe,0x910083ff,0xd2800001,0xd2800002
@@ -9394,7 +7836,7 @@ cbnz x10, 20b
 .p2align 6",
         vg_aes_gcm_stream_decrypt_core = sym super::aes::vg_aes_gcm_stream_decrypt_core::vg_aes_gcm_stream_decrypt_core,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
     )
 }
 
@@ -9420,8 +7862,8 @@ pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_finish(ctx: *const [u64; 32], 
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
         r".inst 0x4e081e08,0x4e083d30,0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_aes_ctr32}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_aes_ctr32}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_aes_ctr32_neon}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_aes_ctr32_neon}")),
         r".inst 0x4e081e09
 bl {vg_aes_gcm_stream_finish_core}
 .inst 0xf94007f0,0x4e081e08,0xf9400bf0,0x4e081e09,0xf94003fe,0x910083ff,0xd2800001,0xd2800002
@@ -9438,7 +7880,7 @@ cbnz x10, 20b
 .p2align 6",
         vg_aes_gcm_stream_finish_core = sym super::aes::vg_aes_gcm_stream_finish_core::vg_aes_gcm_stream_finish_core,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
     )
 }
 
@@ -9464,8 +7906,8 @@ pub(crate) unsafe extern "C" fn vg_aes_gcm_stream_verify(ctx: *const [u64; 32], 
         concat!("adrp x16, ", vg_sym_page!("{vg_ghash_neon}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_ghash_neon}")),
         r".inst 0x4e081e08,0x4e083d30,0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_aes_ctr32}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_aes_ctr32}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_aes_ctr32_neon}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_aes_ctr32_neon}")),
         r".inst 0x4e081e09
 bl {vg_aes_gcm_stream_verify_core}
 .inst 0xf94007f0,0x4e081e08,0xf9400bf0,0x4e081e09,0xf94003fe,0x910083ff,0xd2800001,0xd2800002
@@ -9482,7 +7924,7 @@ cbnz x10, 20b
 .p2align 6",
         vg_aes_gcm_stream_verify_core = sym super::aes::vg_aes_gcm_stream_verify_core::vg_aes_gcm_stream_verify_core,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
     )
 }
 
@@ -9690,7 +8132,7 @@ cbnz x10, 253b
 cbz x24, 254f
 .inst 0xd344ff04,0x910002e3,0x910002a0,0x910002c1,0x9100c282,0x91080265,0xd37cec89,0x8b0902f7
 .inst 0xcb090318,0x91000346,0x8b09035a
-bl {vg_aes_ctr32_to}
+bl {vg_aes_ctr32_to_neon}
 cbz x24, 255f
 cbz x24, 256f
 .inst 0xd2800024,0xd2800009,0xf9002289,0xf9002689
@@ -9699,7 +8141,7 @@ b 257f
 .inst 0xd2800004
 257:
 .inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0x91010283
-bl {vg_aes_ctr32}
+bl {vg_aes_ctr32_neon}
 .inst 0x9100030a,0x91000319,0x9101028b
 cbz x10, 258f
 259:
@@ -9780,7 +8222,7 @@ bl {vg_ghash_neon}
 bl {vg_ghash_neon}
 .inst 0xf9400a89,0xf9000269,0xf9400e89,0xf9000669,0x910002a0,0x910002c1,0x91000282,0x91000263
 .inst 0xd2800024,0x91080265
-bl {vg_aes_ctr32}
+bl {vg_aes_ctr32_neon}
 .inst 0xf9407e7c,0xf9400269,0xf9000389,0xf9400669,0xf9000789,0xa948d674,0xa949de76,0xa94ae678
 .inst 0xa94bee7a,0xa94cfa7c,0xf9404273,0x912883ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004
 .inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
@@ -9797,8 +8239,8 @@ b 21b
 .p2align 6",
         vg_aes_gcm_seal_contiguous_prepared = sym super::gcm::vg_aes_gcm_seal_contiguous_prepared,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32_to = sym super::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32_to_neon = sym super::aes::vg_aes_ctr32_to_neon::vg_aes_ctr32_to_neon,
+        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
     )
 }
 
@@ -9918,7 +8360,7 @@ cbz x24, 226f
 .inst 0xd344ff04,0x910002e3,0x910002a0,0x910002c1,0x9100c282,0x91080265,0xd37cec89,0x8b0902f7
 .inst 0xcb090318,0x91000346,0x8b09035a
 cbz x4, 227f
-bl {vg_aes_ctr32_to}
+bl {vg_aes_ctr32_to_neon}
 227:
 cbz x24, 228f
 cbz x24, 229f
@@ -9928,7 +8370,7 @@ b 230f
 .inst 0xd2800004
 230:
 .inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0x91010283
-bl {vg_aes_ctr32}
+bl {vg_aes_ctr32_neon}
 .inst 0x9100030a,0x91000319,0x9101028b,0xd343ff0c
 cbnz x12, 231f
 .inst 0xd342ff0c
@@ -9996,7 +8438,7 @@ bl {vg_ghash_neon}
 .inst 0xd2800023,0x9103c2a0,0x91004281,0x91080264,0x91018262
 bl {vg_ghash_neon}
 .inst 0x910002a0,0x910002c1,0x91000282,0x91004283,0xd2800024,0x91080265,0xf9407e66
-bl {vg_aes_ctr32_to}
+bl {vg_aes_ctr32_to_neon}
 .inst 0xa948d674,0xa949de76,0xa94ae678,0xa94bee7a,0xa94cfa7c,0xf9404273,0x912883ff,0xd2800001
 .inst 0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009
 .inst 0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011
@@ -10010,8 +8452,8 @@ cbnz x10, 250b
 .inst 0x3d80013f,0x3d80053f,0x912883ff,0x910083ff,0xd65f03c0
 .p2align 6",
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32_to = sym super::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32_to_neon = sym super::aes::vg_aes_ctr32_to_neon::vg_aes_ctr32_to_neon,
+        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
     )
 }
 
@@ -10277,7 +8719,7 @@ bl {vg_ghash_neon}
 bl {vg_ghash_neon}
 .inst 0xf9400a89,0xf9003a69,0xf9400e89,0xf9003e69,0x910002a0,0x910002c1,0x91000282,0x9101c263
 .inst 0xd2800024,0x91080265
-bl {vg_aes_ctr32}
+bl {vg_aes_ctr32_neon}
 .inst 0xf9407e7c,0xd344ff89
 cbz x9, 273f
 .inst 0xf9403a69,0xf940026a,0xca0a0129,0xf9403e6a,0xf940066b,0xca0b014a,0xaa0a0129,0xd280000b
@@ -10303,7 +8745,7 @@ cbnz x13, 278b
 cbz x27, 279f
 .inst 0xf9407677,0xf9407a78,0xd2800019,0xd344ff04,0x910002e3,0x910002a0,0x910002c1,0x9100c282
 .inst 0x91080265,0xd37cec89,0x8b0902f7,0xcb090318
-bl {vg_aes_ctr32}
+bl {vg_aes_ctr32_neon}
 cbz x24, 280f
 .inst 0xd2800024,0xd2800009,0xf9002289,0xf9002689
 b 281f
@@ -10311,7 +8753,7 @@ b 281f
 .inst 0xd2800004
 281:
 .inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0x91010283
-bl {vg_aes_ctr32}
+bl {vg_aes_ctr32_neon}
 .inst 0x9101028b,0x910002ec,0x9100030d
 cbz x13, 282f
 .inst 0xd342fdae
@@ -10357,7 +8799,7 @@ cbnz x10, 291b
 .inst 0x3d80013f,0x3d80053f,0x912883ff,0x910083ff,0xd65f03c0
 .p2align 6",
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
     )
 }
 
@@ -10626,7 +9068,7 @@ bl {vg_ghash_neon}
 bl {vg_ghash_neon}
 .inst 0xf9400a89,0xf9003a69,0xf9400e89,0xf9003e69,0x910002a0,0x910002c1,0x91000282,0x9101c263
 .inst 0xd2800024,0x91080265
-bl {vg_aes_ctr32}
+bl {vg_aes_ctr32_neon}
 .inst 0xf9407e7c,0xd344ff89
 cbz x9, 273f
 .inst 0xf9403a69,0xf940026a,0xca0a0129,0xf9403e6a,0xf940066b,0xca0b014a,0xaa0a0129,0xd280000b
@@ -10652,7 +9094,7 @@ cbnz x13, 278b
 cbz x27, 279f
 .inst 0xf9407677,0xf9407a78,0xd2800019,0xf940a27a,0xd344ff04,0x910002e3,0x910002a0,0x910002c1
 .inst 0x9100c282,0x91080265,0xd37cec89,0x8b0902f7,0xcb090318,0x91000346,0x8b09035a
-bl {vg_aes_ctr32_to}
+bl {vg_aes_ctr32_to_neon}
 cbz x24, 281f
 .inst 0xd2800024,0xd2800009,0xf9002289,0xf9002689
 b 282f
@@ -10660,7 +9102,7 @@ b 282f
 .inst 0xd2800004
 282:
 .inst 0x910002a0,0x910002c1,0x9100c282,0x91080265,0x91010283
-bl {vg_aes_ctr32}
+bl {vg_aes_ctr32_neon}
 .inst 0x9101028c,0x910002eb,0x9100030d
 cbz x13, 283f
 .inst 0xd342fdae
@@ -10745,8 +9187,8 @@ cbnz x10, 2105b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9128c3ff,0x9100c3ff,0xd65f03c0
 .p2align 6",
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
-        vg_aes_ctr32_to = sym super::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
+        vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
+        vg_aes_ctr32_to_neon = sym super::aes::vg_aes_ctr32_to_neon::vg_aes_ctr32_to_neon,
     )
 }
 

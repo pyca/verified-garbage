@@ -729,7 +729,8 @@ theorem zeroAbove_ok {s : State} {B : Addr} {Z len N : Nat}
   have nowrap := h.ws.workspace.nowrap
   simp only [S] at fit
   refine VG.Proof.Rsa.X86.KeyRt.arrPtr_ok (VG.Proof.Rsa.X86.KeyRt.lenSrc h) h.lenLe h.edi (by decide)
-    (by decide) (by omega_using [fit, nowrap]) fun u K m p e => ?_
+    (by decide) (by omega_using [fit, nowrap]) fun u K m p e' => ?_
+  obtain e := e' (by decide)
   refine wp_addS rfl fun u₁ U₁ _ => wp_subS rfl fun u₂ U₂ _ => wp_movS rfl fun u₃ U₃ _ => ?_
   have K₃ : Keeps [.eax, .ecx, .edx] s u₃ :=
     ((K.mono (by decide)).trans ((U₁.keeps.trans U₂.keeps).mono (by decide))).trans (U₃.keeps.mono (by decide))

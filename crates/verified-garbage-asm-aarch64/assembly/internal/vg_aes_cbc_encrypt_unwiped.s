@@ -33,7 +33,7 @@ vg_aes_cbc_encrypt_unwiped:
 	add x2, x22, #0
 	movz x3, #1, lsl #0
 	add x4, x24, #0
-	bl {vg_aes_encrypt_blocks}
+	bl {vg_aes_encrypt_blocks_neon}
 	ldr x9, [x22, #0]
 	str x9, [x21, #0]
 	ldr x9, [x22, #8]

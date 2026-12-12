@@ -22,6 +22,8 @@ Jacobian) adds it exactly, for every comb but those few at the top that
 break the bound.
 -/
 
+-- separate module: the lemma every target's comb with incomplete additions shares.
+
 @[expose] public section
 
 namespace VG.Proof.Weierstrass
@@ -155,6 +157,291 @@ theorem hamb_safe_acc {n t s : Nat} (hs : 1 ≤ s) (ht : 1 ≤ t) {c : Nat} (hc 
   exact not_dvd_of_odd (sgnSum_odd (hSgn_pm B s i) hs _ hk) (by omega_using [h1, hn'])
     (by omega_using [h2, hn'])
 
+
+/-! ## One accumulator over the rounds
+
+The comb may also add every round into one Jacobian accumulator `A`, by
+Horner's rule (`A = 2 A` between two rounds), with each round's top comb left
+out, and add the top combs into an accumulator `T` of their own, by Horner's
+rule too: only `A + T`, at the end, then needs the complete addition. Before
+comb `c` (below the top) of round `i`, `A` is `2 hAccJ (i + 1) + hPre i c`,
+which, `± hDig c i`, is odd and below `2^(s (nc - 1) t)` in magnitude
+(`hamb_acc_safe`); before round `i`'s top comb, `T` is `2 hAccT (i + 1)`,
+which, `± hDig (nc - 1) i`, is `2^((nc - 1) t s)` times an odd number below
+`2^(t s)` in magnitude (`hamb_top_safe`). An odd `n` divides neither when
+those bounds are at most `n`. -/
+
+/-- `Σ_{q<k} 2^(q s)`. -/
+def gsum (s k : Nat) : Int := isum (fun q => (2 : Int) ^ (q * s)) k
+
+/-- Sums of `±1` at the positions `q s`, `q < k`, are bounded by the sum of
+the positive ones. -/
+theorem sgnSum_le {e : Nat → Int} (he : ∀ q, e q = 1 ∨ e q = -1) (s : Nat) :
+    ∀ k, -gsum s k ≤ sgnSum e s k ∧ sgnSum e s k ≤ gsum s k
+  | 0 => by simp [sgnSum, gsum, isum]
+  | k + 1 => by
+    obtain ⟨h1, h2⟩ := sgnSum_le he s k
+    have hp : (0 : Int) ≤ 2 ^ (k * s) := Int.le_of_lt (Int.pow_pos (by decide))
+    unfold sgnSum gsum at *
+    rw [isum, isum]
+    rcases he k with h | h <;> rw [h] <;> omega_using [h1, h2, hp]
+
+theorem gsum_nonneg (s : Nat) : ∀ k, 0 ≤ gsum s k
+  | 0 => by simp [gsum, isum]
+  | k + 1 => by
+    have := gsum_nonneg s k
+    have hp : (0 : Int) ≤ 2 ^ (k * s) := Int.le_of_lt (Int.pow_pos (by decide))
+    unfold gsum at *
+    rw [isum]
+    omega_using [this, hp]
+
+theorem gsum_mono (s : Nat) {a b : Nat} (h : a ≤ b) :
+    gsum s a ≤ gsum s b := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
+  induction d with
+  | zero => exact Int.le_refl _
+  | succ d ih =>
+    have hp : (0 : Int) ≤ 2 ^ ((a + d) * s) := Int.le_of_lt (Int.pow_pos (by decide))
+    have := ih (Nat.le_add_right a d)
+    unfold gsum at *
+    rw [← Nat.add_assoc, isum]
+    omega_using [this, hp]
+
+/-- `(2^s - 1) Σ_{q<k} 2^(q s) = 2^(k s) - 1`. -/
+theorem gsum_geom (s : Nat) : ∀ k, (2 ^ s - 1) * gsum s k = 2 ^ (k * s) - 1
+  | 0 => by simp [gsum, isum]
+  | k + 1 => by
+    have ih := gsum_geom s k
+    unfold gsum at *
+    rw [isum, Int.mul_add, ih, Nat.succ_mul, Int.pow_add]
+    grind
+
+/-- `Σ_{x<m} 2^x X_x` for `|X_x| ≤ G` is at most `(2^m - 1) G` in magnitude. -/
+theorem isum_pow_bound {X : Nat → Int} {G : Int} (hG : 0 ≤ G) (h : ∀ x, -G ≤ X x ∧ X x ≤ G) :
+    ∀ m, -((2 ^ m - 1) * G) ≤ isum (fun x => 2 ^ x * X x) m ∧ isum (fun x => 2 ^ x * X x) m ≤ (2 ^ m - 1) * G
+  | 0 => by simp [isum]
+  | m + 1 => by
+    obtain ⟨h1, h2⟩ := isum_pow_bound hG h m
+    obtain ⟨x1, x2⟩ := h m
+    have hp : (0 : Int) ≤ 2 ^ m := Int.le_of_lt (Int.pow_pos (by decide))
+    have a1 : 2 ^ m * X m ≤ 2 ^ m * G := Int.mul_le_mul_of_nonneg_left x2 hp
+    have a2 : 2 ^ m * -G ≤ 2 ^ m * X m := Int.mul_le_mul_of_nonneg_left x1 hp
+    have e : ((2 : Int) ^ (m + 1) - 1) * G = ((2 : Int) ^ m - 1) * G + 2 ^ m * G := by
+      rw [Int.pow_succ]; grind
+    rw [Int.mul_neg] at a2
+    rw [isum, e]
+    omega_using [h1, h2, a1, a2]
+
+/-- An odd `n` dividing `2^a v` divides `v`. -/
+theorem dvd_of_dvd_two_pow {n : Nat} (hodd : n % 2 = 1) {v : Int} : ∀ a, (n : Int) ∣ 2 ^ a * v → (n : Int) ∣ v
+  | 0, h => by simpa using h
+  | a + 1, h => by
+    refine dvd_of_dvd_two_pow hodd a ?_
+    obtain ⟨x, hx⟩ := h
+    refine ⟨(n + 1) / 2 * x - 2 ^ a * v, ?_⟩
+    have hn : ((n : Int) + 1) / 2 * 2 = n + 1 := by omega_using [hodd]
+    have e : (2 : Int) ^ (a + 1) * v = 2 * (2 ^ a * v) := by rw [Int.pow_succ]; grind
+    rw [e] at hx
+    -- `2 (2^a v) = n x`, so `2^a v = ((n + 1) / 2) n x - n 2^a v`.
+    have : (2 : Int) ^ a * v = ((n : Int) + 1) / 2 * (2 * (2 ^ a * v)) - n * (2 ^ a * v) := by
+      rw [← Int.mul_assoc, Int.mul_comm (((n : Int) + 1) / 2) 2, Int.mul_comm 2, hn]; grind
+    rw [this, hx]; grind
+
+/-- Round `r` and those above it, but their top combs, by Horner's rule:
+`Σ_{r≤k<s} 2^(k-r) hPre k (nc - 1)`. -/
+def hAccJ (B t s nc r : Nat) : Int := isum (fun x => 2 ^ x * hPre B t s (r + x) (nc - 1)) (s - r)
+
+/-- The top combs of round `r` and those above it, by Horner's rule. -/
+def hAccT (B t s nc r : Nat) : Int := isum (fun x => 2 ^ x * hDig B t s (nc - 1) (r + x)) (s - r)
+
+theorem hAccJ_top (B t s nc : Nat) : hAccJ B t s nc s = 0 := by simp [hAccJ, isum]
+
+theorem hAccT_top (B t s nc : Nat) : hAccT B t s nc s = 0 := by simp [hAccT, isum]
+
+theorem hAccJ_step {B t s nc r : Nat} (hr : r < s) :
+    hAccJ B t s nc r = hPre B t s r (nc - 1) + 2 * hAccJ B t s nc (r + 1) := by
+  unfold hAccJ
+  rw [show s - r = s - (r + 1) + 1 by omega_using [hr], isum_succ', ← isum_mul_left]
+  simp only [Nat.add_zero, Int.pow_zero, Int.one_mul]
+  exact congrArg _ (isum_congr fun x _ => by
+    rw [Int.pow_succ, show r + (x + 1) = r + 1 + x by omega_using []]
+    rw [Int.mul_comm (2 ^ x : Int) 2, Int.mul_assoc])
+
+theorem hAccT_step {B t s nc r : Nat} (hr : r < s) :
+    hAccT B t s nc r = hDig B t s (nc - 1) r + 2 * hAccT B t s nc (r + 1) := by
+  unfold hAccT
+  rw [show s - r = s - (r + 1) + 1 by omega_using [hr], isum_succ', ← isum_mul_left]
+  simp only [Nat.add_zero, Int.pow_zero, Int.one_mul]
+  exact congrArg _ (isum_congr fun x _ => by
+    rw [Int.pow_succ, show r + (x + 1) = r + 1 + x by omega_using []]
+    rw [Int.mul_comm (2 ^ x : Int) 2, Int.mul_assoc])
+
+theorem hPre_succ (B t s i c : Nat) : hPre B t s i (c + 1) = hPre B t s i c + hDig B t s c i := rfl
+
+/-- The two accumulators add up to the rounds' sum. -/
+theorem hHi_split {B t s nc : Nat} (hnc : 1 ≤ nc) (r : Nat) :
+    hHi B t s nc r = hAccJ B t s nc r + hAccT B t s nc r := by
+  unfold hHi hAccJ hAccT
+  rw [← isum_add_fn]
+  refine isum_congr fun x _ => ?_
+  rw [← Int.mul_add, hRound, show nc = nc - 1 + 1 by omega_using [hnc], isum]
+  rfl
+
+theorem hPre_odd {B t s i c : Nat} (hs : 1 ≤ s) (ht : 1 ≤ t) (hc : 1 ≤ c) : hPre B t s i c % 2 = 1 := by
+  rw [hPre_zero_add]
+  exact sgnSum_odd (hSgn_pm B s i) hs _ (Nat.mul_le_mul hc ht)
+
+theorem hPre_bound (B t s i c : Nat) :
+    -gsum s (c * t) ≤ hPre B t s i c ∧ hPre B t s i c ≤ gsum s (c * t) := by
+  rw [hPre_zero_add]
+  exact sgnSum_le (hSgn_pm B s i) s _
+
+theorem hAccJ_bound {B t s nc : Nat} (r : Nat) :
+    -((2 ^ (s - r) - 1) * gsum s ((nc - 1) * t)) ≤ hAccJ B t s nc r ∧
+      hAccJ B t s nc r ≤ (2 ^ (s - r) - 1) * gsum s ((nc - 1) * t) :=
+  isum_pow_bound (gsum_nonneg s _) (fun x => hPre_bound B t s (r + x) (nc - 1)) (s - r)
+
+theorem hAccJ_odd {B t s nc r : Nat} (hs : 1 ≤ s) (ht : 1 ≤ t) (hnc : 2 ≤ nc) (hr : r < s) :
+    hAccJ B t s nc r % 2 = 1 := by
+  rw [hAccJ_step hr]
+  have := hPre_odd (B := B) (i := r) hs ht (show 1 ≤ nc - 1 by omega_using [hnc])
+  omega_using [this]
+
+/-- Before comb `c` (below the top) of round `i`, the accumulator `±` the
+comb's digit, and for `c ≥ 1` or a round below the first, the accumulator
+itself, are not multiples of an odd `n ≥ 2^(s (nc - 1) t)`. -/
+theorem hamb_acc_safe {n t s nc : Nat} (hs : 1 ≤ s) (ht : 1 ≤ t) (hnc : 2 ≤ nc) (hodd : n % 2 = 1)
+    (hn : 2 ^ ((nc - 1) * t * s) ≤ n) {i c : Nat} (hi : i < s) (hc : c + 1 < nc) (B : Nat)
+    {σ : Int} (hσ : σ = 1 ∨ σ = -1) :
+    ¬ (n : Int) ∣ 2 * hAccJ B t s nc (i + 1) + (hPre B t s i c + σ * hDig B t s c i) ∧
+      ((1 ≤ c ∨ i + 1 < s) → ¬ (n : Int) ∣ 2 * hAccJ B t s nc (i + 1) + hPre B t s i c) := by
+  have hG := gsum_geom s ((nc - 1) * t)
+  generalize hGv : gsum s ((nc - 1) * t) = G at hG
+  have hG0 : 0 ≤ G := hGv ▸ gsum_nonneg s _
+  have hns : (2 : Int) ^ ((nc - 1) * t * s) ≤ n := by exact_mod_cast hn
+  have hpow : (2 : Int) ^ (s - (i + 1)) * 2 ≤ 2 ^ s := by
+    rw [← Int.pow_succ]
+    have := Nat.pow_le_pow_right (n := 2) (by decide) (show s - (i + 1) + 1 ≤ s by omega_using [hi])
+    exact_mod_cast this
+  have hpos : (0 : Int) < 2 ^ (s - (i + 1)) := Int.pow_pos (by decide)
+  -- `2 |hAccJ| + G ≤ (2^s - 1) G = 2^(s (nc - 1) t) - 1 < n`.
+  have hJ := hAccJ_bound (B := B) (t := t) (s := s) (nc := nc) (i + 1)
+  rw [hGv] at hJ
+  have hmul : ((2 : Int) ^ (s - (i + 1)) * 2) * G ≤ 2 ^ s * G := Int.mul_le_mul_of_nonneg_right hpow hG0
+  have hjb : 2 * ((2 ^ (s - (i + 1)) - 1) * G) + G ≤ (2 ^ s - 1) * G := by grind
+  rw [Int.mul_comm (2 ^ (s - (i + 1)) : Int) 2] at hmul
+  have hcap : (2 ^ s - 1) * G < n := by rw [hG, show (nc - 1) * t * s = (nc - 1) * t * s from rfl] at *; omega_using [hG, hns]
+  have hJo := hAccJ_bound (B := B) (t := t) (s := s) (nc := nc) (i + 1)
+  rw [hGv] at hJo
+  obtain ⟨j1, j2⟩ := hJo
+  have hevenJ : (2 * hAccJ B t s nc (i + 1)) % 2 = 0 := by omega_using []
+  constructor
+  · -- `hPre ± hDig` is odd and at most `G` in magnitude.
+    have heq := hPre_add B t s i c σ
+    have he : ∀ q, (if q < c * t then hSgn B s i q else σ * hSgn B s i q) = 1 ∨
+        (if q < c * t then hSgn B s i q else σ * hSgn B s i q) = -1 := fun q => by
+      split
+      · exact hSgn_pm B s i q
+      · rcases hσ with rfl | rfl <;> rcases hSgn_pm B s i q with h | h <;> rw [h] <;> decide
+    obtain ⟨b1, b2⟩ := sgnSum_le he s ((c + 1) * t)
+    have hmono := gsum_mono s (Nat.mul_le_mul_right t (show c + 1 ≤ nc - 1 by omega_using [hc]))
+    rw [hGv] at hmono
+    have hodd' := sgnSum_odd he hs ((c + 1) * t) (Nat.mul_le_mul (Nat.le_add_left 1 c) ht)
+    rw [← heq] at b1 b2 hodd'
+    generalize hPre B t s i c + σ * hDig B t s c i = X at b1 b2 hodd'
+    generalize hAccJ B t s nc (i + 1) = Jv at j1 j2 hevenJ
+    exact not_dvd_of_odd (by omega_using [hodd', hevenJ]) (by omega_using [b1, j1, hmono, hjb, hcap])
+      (by omega_using [b2, j2, hmono, hjb, hcap])
+  · intro hci
+    have hb := hPre_bound B t s i c
+    have hmono := gsum_mono s (Nat.mul_le_mul_right t (show c ≤ nc - 1 by omega_using [hc]))
+    rw [hGv] at hmono
+    obtain ⟨b1, b2⟩ := hb
+    rcases hci with hc1 | hi1
+    · have hodd' := hPre_odd (B := B) (i := i) hs ht hc1
+      generalize hPre B t s i c = X at b1 b2 hodd'
+      generalize hAccJ B t s nc (i + 1) = Jv at j1 j2 hevenJ
+      exact not_dvd_of_odd (by omega_using [hodd', hevenJ]) (by omega_using [b1, j1, hmono, hjb, hcap])
+        (by omega_using [b2, j2, hmono, hjb, hcap])
+    · -- `c = 0` or not: `hPre` is `0` or odd; for `c = 0`, `2 hAccJ` with `hAccJ` odd.
+      rcases Nat.eq_zero_or_pos c with rfl | hc1
+      · have h0 : hPre B t s i 0 = 0 := rfl
+        rw [h0, Int.add_zero]
+        have hjo := hAccJ_odd (B := B) hs ht hnc hi1
+        intro hd
+        refine not_dvd_of_odd hjo (by omega_using [j1, hjb, hcap, hG0]) (by omega_using [j2, hjb, hcap, hG0])
+          (dvd_of_dvd_two_pow hodd 1 (by simpa using hd))
+      · have hodd' := hPre_odd (B := B) (i := i) hs ht hc1
+        generalize hPre B t s i c = X at b1 b2 hodd'
+        generalize hAccJ B t s nc (i + 1) = Jv at j1 j2 hevenJ
+        exact not_dvd_of_odd (by omega_using [hodd', hevenJ]) (by omega_using [b1, j1, hmono, hjb, hcap])
+          (by omega_using [b2, j2, hmono, hjb, hcap])
+
+/-- Comb `c`'s digit is `2^(c t s)` times the signs of its teeth. -/
+theorem hDig_scale (B t s c i : Nat) :
+    hDig B t s c i = 2 ^ (c * t * s) * sgnSum (fun j => hEps B ((c * t + j) * s + i)) s t := by
+  unfold hDig sgnSum
+  rw [← isum_mul_left]
+  refine isum_congr fun j _ => ?_
+  rw [Nat.add_mul, Int.pow_add]; grind
+
+/-- Before round `i`'s top comb, the tops' accumulator `±` its digit, and for
+a round below the first, the accumulator itself, are not multiples of an odd
+`n ≥ 2^(t s)`. -/
+theorem hamb_top_safe {n t s nc : Nat} (hs : 1 ≤ s) (ht : 1 ≤ t) (hodd : n % 2 = 1)
+    (hn : 2 ^ (t * s) ≤ n) {i : Nat} (hi : i < s) (B : Nat) {σ : Int} (hσ : σ = 1 ∨ σ = -1) :
+    ¬ (n : Int) ∣ 2 * hAccT B t s nc (i + 1) + σ * hDig B t s (nc - 1) i ∧
+      (i + 1 < s → ¬ (n : Int) ∣ 2 * hAccT B t s nc (i + 1)) := by
+  -- Every top digit is `2^((nc - 1) t s)` times the signs of its teeth.
+  let u : Nat → Int := fun k => sgnSum (fun j => hEps B (((nc - 1) * t + j) * s + k)) s t
+  have hu : ∀ k, hDig B t s (nc - 1) k = 2 ^ ((nc - 1) * t * s) * u k := fun k => hDig_scale B t s (nc - 1) k
+  have hepm : ∀ k j, hEps B (((nc - 1) * t + j) * s + k) = 1 ∨ hEps B (((nc - 1) * t + j) * s + k) = -1 :=
+    fun k j => by unfold hEps; split <;> simp
+  have hW : ∀ r, hAccT B t s nc r = 2 ^ ((nc - 1) * t * s) * isum (fun x => 2 ^ x * u (r + x)) (s - r) := by
+    intro r
+    unfold hAccT
+    rw [← isum_mul_left]
+    exact isum_congr fun x _ => by rw [hu]; grind
+  have hG := gsum_geom s t
+  generalize hGv : gsum s t = G at hG
+  have hG0 : 0 ≤ G := hGv ▸ gsum_nonneg s _
+  have hub : ∀ k, -G ≤ u k ∧ u k ≤ G := fun k => hGv ▸ sgnSum_le (hepm k) s t
+  have huo : ∀ k, u k % 2 = 1 := fun k => sgnSum_odd (hepm k) hs t ht
+  have hWb := isum_pow_bound hG0 (fun x => hub (i + 1 + x)) (s - (i + 1))
+  have hns : (2 : Int) ^ (t * s) ≤ n := by exact_mod_cast hn
+  have hpow : (2 : Int) ^ (s - (i + 1)) * 2 ≤ 2 ^ s := by
+    rw [← Int.pow_succ]
+    have := Nat.pow_le_pow_right (n := 2) (by decide) (show s - (i + 1) + 1 ≤ s by omega_using [hi])
+    exact_mod_cast this
+  have hmul : ((2 : Int) ^ (s - (i + 1)) * 2) * G ≤ 2 ^ s * G := Int.mul_le_mul_of_nonneg_right hpow hG0
+  have hjb : 2 * ((2 ^ (s - (i + 1)) - 1) * G) + G ≤ (2 ^ s - 1) * G := by grind
+  have hcap : (2 ^ s - 1) * G < n := by omega_using [hG, hns]
+  obtain ⟨w1, w2⟩ := hWb
+  constructor
+  · intro hd
+    rw [hW, hu, ← Int.mul_assoc, Int.mul_comm 2, Int.mul_assoc, Int.mul_left_comm σ, ← Int.mul_add] at hd
+    have hd' := dvd_of_dvd_two_pow hodd _ hd
+    obtain ⟨b1, b2⟩ := hub i
+    have hσb : -G ≤ σ * u i ∧ σ * u i ≤ G := by rcases hσ with rfl | rfl <;> omega_using [b1, b2]
+    have hσo : (σ * u i) % 2 = 1 := by rcases hσ with rfl | rfl <;> have := huo i <;> omega_using [this]
+    generalize σ * u i = X at hσb hσo hd'
+    generalize isum (fun x => 2 ^ x * u (i + 1 + x)) (s - (i + 1)) = Wv at w1 w2 hd'
+    exact not_dvd_of_odd (by omega_using [hσo]) (by omega_using [hσb, w1, hjb, hcap])
+      (by omega_using [hσb, w2, hjb, hcap]) hd'
+  · intro hi1 hd
+    rw [hW, ← Int.mul_assoc, Int.mul_comm 2, Int.mul_assoc] at hd
+    have hd' := dvd_of_dvd_two_pow hodd 1 (by simpa using dvd_of_dvd_two_pow hodd _ hd)
+    -- `W = u (i + 1) + 2 (…)`: odd.
+    have hWo : isum (fun x => 2 ^ x * u (i + 1 + x)) (s - (i + 1)) % 2 = 1 := by
+      rw [show s - (i + 1) = s - (i + 2) + 1 by omega_using [hi1], isum_succ']
+      simp only [Int.pow_zero, Int.one_mul, Nat.add_zero]
+      have hrest : isum (fun x => 2 ^ (x + 1) * u (i + 1 + (x + 1))) (s - (i + 2)) =
+          2 * isum (fun x => 2 ^ x * u (i + 1 + (x + 1))) (s - (i + 2)) := by
+        rw [← isum_mul_left]; exact isum_congr fun x _ => by rw [Int.pow_succ]; grind
+      rw [hrest]; have := huo (i + 1); omega_using [this]
+    generalize isum (fun x => 2 ^ x * u (i + 1 + x)) (s - (i + 1)) = Wv at w1 w2 hd' hWo
+    exact not_dvd_of_odd hWo (by omega_using [w1, hjb, hcap, hG0]) (by omega_using [w2, hjb, hcap, hG0]) hd'
+
 /-! ## As points -/
 
 variable {C : Curve}
@@ -200,5 +487,80 @@ theorem hamb_ne (hC : Law C) {P : Point C} (hP : onCurve C P = true)
     · have h0 : zmul 0 P = .infinity := by simp [zmul, Spec.Weierstrass.mul]
       have := hC.zmul_dvd_half hP h2 hn hn0 hcop (h.trans h0.symm)
       rwa [Int.sub_zero] at this
+
+/-- `hamb_acc_safe` as points: before comb `c` (below the top) of round `i`,
+the one accumulator `[2 hAccJ (i + 1) + hPre i c]P` is not `±` the comb's point,
+and, for `c ≥ 1` or a round below the first, not the point at infinity. -/
+theorem hamb_acc_ne (hC : Law C) {P : Point C} (hP : onCurve C P = true)
+    (h2 : Spec.Weierstrass.add P P = G C) (hn : mul C.n (G C) = .infinity) (hn0 : 0 < C.n)
+    (hcop : ∀ m, 0 < m → m < C.n → Nat.gcd m C.n = 1) (hodd : C.n % 2 = 1) {t s nc : Nat}
+    (hs : 1 ≤ s) (ht : 1 ≤ t) (hnc : 2 ≤ nc) (hcn : 2 ^ ((nc - 1) * t * s) ≤ C.n) {i c : Nat}
+    (hi : i < s) (hc : c + 1 < nc) (B : Nat) :
+    zmul (2 * hAccJ B t s nc (i + 1) + hPre B t s i c) P ≠ zmul (hDig B t s c i) P ∧
+      zmul (2 * hAccJ B t s nc (i + 1) + hPre B t s i c) P ≠ negPt (zmul (hDig B t s c i) P) ∧
+      ((1 ≤ c ∨ i + 1 < s) → zmul (2 * hAccJ B t s nc (i + 1) + hPre B t s i c) P ≠ .infinity) := by
+  refine ⟨fun h => ?_, fun h => ?_, fun hci h => ?_⟩
+  · refine (hamb_acc_safe hs ht hnc hodd hcn hi hc B (σ := -1) (Or.inr rfl)).1 ?_
+    have := hC.zmul_dvd_half hP h2 hn hn0 hcop h
+    rwa [Int.neg_one_mul, ← Int.add_assoc, ← Int.sub_eq_add_neg]
+  · refine (hamb_acc_safe hs ht hnc hodd hcn hi hc B (σ := 1) (Or.inl rfl)).1 ?_
+    rw [← zmul_neg] at h
+    have := hC.zmul_dvd_half hP h2 hn hn0 hcop h
+    rw [Int.one_mul, ← Int.add_assoc]
+    rwa [Int.sub_neg] at this
+  · refine (hamb_acc_safe hs ht hnc hodd hcn hi hc B (σ := 1) (Or.inl rfl)).2 hci ?_
+    have h0 : zmul 0 P = .infinity := by simp [zmul, Spec.Weierstrass.mul]
+    have := hC.zmul_dvd_half hP h2 hn hn0 hcop (h.trans h0.symm)
+    rwa [Int.sub_zero] at this
+
+/-- `hamb_top_safe` as points: before round `i`'s top comb, the tops'
+accumulator `[2 hAccT (i + 1)]P` is not `±` its point, and, below the first
+round, not the point at infinity. -/
+theorem hamb_top_ne (hC : Law C) {P : Point C} (hP : onCurve C P = true)
+    (h2 : Spec.Weierstrass.add P P = G C) (hn : mul C.n (G C) = .infinity) (hn0 : 0 < C.n)
+    (hcop : ∀ m, 0 < m → m < C.n → Nat.gcd m C.n = 1) (hodd : C.n % 2 = 1) {t s nc : Nat}
+    (hs : 1 ≤ s) (ht : 1 ≤ t) (hcn : 2 ^ (t * s) ≤ C.n) {i : Nat} (hi : i < s) (B : Nat) :
+    zmul (2 * hAccT B t s nc (i + 1)) P ≠ zmul (hDig B t s (nc - 1) i) P ∧
+      zmul (2 * hAccT B t s nc (i + 1)) P ≠ negPt (zmul (hDig B t s (nc - 1) i) P) ∧
+      (i + 1 < s → zmul (2 * hAccT B t s nc (i + 1)) P ≠ .infinity) := by
+  refine ⟨fun h => ?_, fun h => ?_, fun hi1 h => ?_⟩
+  · refine (hamb_top_safe (nc := nc) hs ht hodd hcn hi B (σ := -1) (Or.inr rfl)).1 ?_
+    have := hC.zmul_dvd_half hP h2 hn hn0 hcop h
+    rwa [Int.neg_one_mul, ← Int.sub_eq_add_neg]
+  · refine (hamb_top_safe (nc := nc) hs ht hodd hcn hi B (σ := 1) (Or.inl rfl)).1 ?_
+    rw [← zmul_neg] at h
+    have := hC.zmul_dvd_half hP h2 hn hn0 hcop h
+    rw [Int.one_mul]
+    rwa [Int.sub_neg] at this
+  · refine (hamb_top_safe (nc := nc) hs ht hodd hcn hi B (σ := 1) (Or.inl rfl)).2 hi1 ?_
+    have h0 : zmul 0 P = .infinity := by simp [zmul, Spec.Weierstrass.mul]
+    have := hC.zmul_dvd_half hP h2 hn hn0 hcop (h.trans h0.symm)
+    rwa [Int.sub_zero] at this
+
+/-- `hamb_top_ne` times `2^i`: before round `i`'s top comb, `T` is not `±` its
+entry, and below the first round, not the point at infinity. -/
+theorem hamb_topC_ne (hC : Law C) {P : Point C} (hP : onCurve C P = true)
+    (h2 : Spec.Weierstrass.add P P = G C) (hn : mul C.n (G C) = .infinity) (hn0 : 0 < C.n)
+    (hcop : ∀ m, 0 < m → m < C.n → Nat.gcd m C.n = 1) (hodd : C.n % 2 = 1) {t s nc : Nat}
+    (hs : 1 ≤ s) (ht : 1 ≤ t) (hcn : 2 ^ (t * s) ≤ C.n) {i : Nat} (hi : i < s) (B : Nat) :
+    zmul (2 ^ i * (2 * hAccT B t s nc (i + 1))) P ≠ zmul (2 ^ i * hDig B t s (nc - 1) i) P ∧
+      zmul (2 ^ i * (2 * hAccT B t s nc (i + 1))) P ≠ negPt (zmul (2 ^ i * hDig B t s (nc - 1) i) P) ∧
+      (i + 1 < s → zmul (2 ^ i * (2 * hAccT B t s nc (i + 1))) P ≠ .infinity) := by
+  refine ⟨fun h => ?_, fun h => ?_, fun hi1 h => ?_⟩
+  · refine (hamb_top_safe (nc := nc) hs ht hodd hcn hi B (σ := -1) (Or.inr rfl)).1 ?_
+    have := hC.zmul_dvd_half hP h2 hn hn0 hcop h
+    rw [← Int.mul_sub] at this
+    have := dvd_of_dvd_two_pow hodd i this
+    rwa [Int.neg_one_mul, ← Int.sub_eq_add_neg]
+  · refine (hamb_top_safe (nc := nc) hs ht hodd hcn hi B (σ := 1) (Or.inl rfl)).1 ?_
+    rw [← zmul_neg] at h
+    have := hC.zmul_dvd_half hP h2 hn hn0 hcop h
+    rw [show ∀ a b : Int, 2 ^ i * a - -(2 ^ i * b) = 2 ^ i * (a + 1 * b) from fun a b => by grind] at this
+    exact dvd_of_dvd_two_pow hodd i this
+  · refine (hamb_top_safe (nc := nc) hs ht hodd hcn hi B (σ := 1) (Or.inl rfl)).2 hi1 ?_
+    have h0 : zmul 0 P = .infinity := by simp [zmul, Spec.Weierstrass.mul]
+    have := hC.zmul_dvd_half hP h2 hn hn0 hcop (h.trans h0.symm)
+    rw [Int.sub_zero] at this
+    exact dvd_of_dvd_two_pow hodd i this
 
 end VG.Proof.Weierstrass

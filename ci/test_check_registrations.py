@@ -287,6 +287,57 @@ class Targets(unittest.TestCase):
 
 
 
+class Go(unittest.TestCase):
+    GOOD = ("module\n\npublic import VerifiedGarbage.TCB.X86_64.Go.Target\n"
+            "public import VerifiedGarbage.Spec.A\n"
+            "import VerifiedGarbage.Artifacts.A.X86_64\n"
+            "import VerifiedGarbage.Artifacts.B.X86_64\n"
+            "import VerifiedGarbage.Proof.Framework.X86_64.Go.OfSysV\n\n/-! # Go on amd64 -/\n\n"
+            "namespace VG.Artifacts.Go.X86_64Go\n\n"
+            "public def artifacts : List (Artifact X86_64Go.target) :=\n"
+            "  Artifact.toGoX86_64s\n    [Spec.A.fApi, Spec.B.gApi]\n"
+            "    (A.X86_64.artifacts ++\n      B.X86_64.artifacts)\n\n"
+            "spec_apis artifacts\n\nend VG.Artifacts.Go.X86_64Go\n")
+
+    def problems(self, text, name="X86_64Go", alg="Go"):
+        with tree({f"VerifiedGarbage/Artifacts/{alg}/{name}.lean": text}) as d:
+            return (check_registrations.problems(pathlib.Path(d)) +
+                    check_registrations.private_problems(pathlib.Path(d)))
+
+    def test_bindings(self):
+        self.assertEqual(self.problems(self.GOOD), [])
+        arm = self.GOOD.replace("X86_64", "AArch64").replace("OfSysV", "OfAapcs")
+        self.assertEqual(self.problems(arm, "AArch64Go"), [])
+        one = self.GOOD.replace(" ++\n      B.X86_64.artifacts", "")
+        self.assertEqual(self.problems(one), [])
+
+    def test_another_file(self):
+        # A Go target has one registration file, `Artifacts/Go/<T>Go.lean`.
+        [p] = self.problems(self.GOOD.replace("Artifacts.Go.", "Artifacts.A."), alg="A")
+        self.assertIn("a registration file of a Go target is", p)
+
+    def test_another_target(self):
+        [p] = self.problems(self.GOOD.replace("B.X86_64.artifacts", "B.AArch64.artifacts"))
+        self.assertIn("a registration file of a Go target is", p)
+
+    def test_another_function(self):
+        [p] = self.problems(self.GOOD.replace("Artifact.toGoX86_64s", "List.map f"))
+        self.assertIn("a registration file of a Go target is", p)
+
+    def test_an_artifact_of_its_own(self):
+        [p] = self.problems(self.GOOD.replace("B.X86_64.artifacts)", "B.X86_64.artifacts ++ [x])"))
+        self.assertIn("a registration file of a Go target is", p)
+
+    def test_a_definition(self):
+        [p] = self.problems(self.GOOD.replace("public def artifacts", "def more : Nat := 1\n\n"
+                                              "public def artifacts"))
+        self.assertIn("a registration file of a Go target is", p)
+
+    def test_private(self):
+        [p] = self.problems(self.GOOD.replace("import VerifiedGarbage.Proof", "public import VerifiedGarbage.Proof"))
+        self.assertIn("a public import of a proof", p)
+
+
 class Private(unittest.TestCase):
     GOOD = ("module\n\npublic import VerifiedGarbage.TCB.X86_64.Target\n"
             "public import VerifiedGarbage.Spec.A.Contract\n"

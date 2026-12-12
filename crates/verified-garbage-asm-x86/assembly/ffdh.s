@@ -382,29 +382,15 @@ vg_ffdh_check_domain:
 252:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 254:
 	mov DWORD PTR [ebp], eax
@@ -413,23 +399,12 @@ vg_ffdh_check_domain:
 	jne 254b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 9
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+12]
 	mov ecx, DWORD PTR [esp+16]
 	add esi, ecx
@@ -444,34 +419,15 @@ vg_ffdh_check_domain:
 	jne 255b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 14
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 256:
 	mov DWORD PTR [ebp], eax
@@ -480,104 +436,41 @@ vg_ffdh_check_domain:
 	jne 256b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov eax, edi
+	imul eax, edx, 14
+	add eax, edi
 	add eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov ecx, 1
 	mov DWORD PTR [eax], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 14
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov eax, edi
+	imul eax, edx, 15
+	add eax, edi
 	add eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov edi, eax
 	mov ecx, 0
 257:
@@ -630,30 +523,15 @@ vg_ffdh_check_domain:
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 260:
 	mov DWORD PTR [ebp], eax
@@ -662,24 +540,12 @@ vg_ffdh_check_domain:
 	jne 260b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 10
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+20]
 	mov ecx, DWORD PTR [esp+24]
 	add esi, ecx
@@ -694,54 +560,23 @@ vg_ffdh_check_domain:
 	jne 261b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 14
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 262:
 	mov eax, DWORD PTR [esi]
@@ -755,55 +590,23 @@ vg_ffdh_check_domain:
 	mov DWORD PTR [edi+12], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 10
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 15
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 263:
 	mov eax, DWORD PTR [esi]
@@ -823,31 +626,15 @@ vg_ffdh_check_domain:
 	je 266f
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 11
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 268:
 	mov DWORD PTR [ebp], eax
@@ -856,25 +643,12 @@ vg_ffdh_check_domain:
 	jne 268b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 11
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+28]
 	mov ecx, DWORD PTR [esp+32]
 	add esi, ecx
@@ -889,36 +663,15 @@ vg_ffdh_check_domain:
 	jne 269b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 16
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 270:
 	mov DWORD PTR [ebp], eax
@@ -927,85 +680,33 @@ vg_ffdh_check_domain:
 	jne 270b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov eax, edi
+	imul eax, edx, 16
+	add eax, edi
 	add eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov ecx, 2
 	mov DWORD PTR [eax], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 16
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 11
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 271:
 	mov eax, DWORD PTR [esi]
@@ -1019,56 +720,23 @@ vg_ffdh_check_domain:
 	mov DWORD PTR [edi+12], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 11
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 15
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 272:
 	mov eax, DWORD PTR [esi]
@@ -1082,25 +750,12 @@ vg_ffdh_check_domain:
 	and ecx, DWORD PTR [edi+12]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov eax, edi
+	imul eax, edx, 11
+	add eax, edi
 	add eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov eax, DWORD PTR [eax]
 	and eax, 1
 	mov edx, 0
@@ -1111,41 +766,22 @@ vg_ffdh_check_domain:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 11
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
 	mov ebx, edi
 	add ebx, 3336
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 275:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -1162,50 +798,23 @@ vg_ffdh_check_domain:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 15
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 276:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -1221,10 +830,7 @@ vg_ffdh_check_domain:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -1240,61 +846,28 @@ vg_ffdh_check_domain:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 6
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 3
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 17
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 277:
 	mov DWORD PTR [ebp], eax
@@ -1303,53 +876,23 @@ vg_ffdh_check_domain:
 	jne 277b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 6
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 17
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 278:
 	mov eax, DWORD PTR [esi]
@@ -1363,53 +906,23 @@ vg_ffdh_check_domain:
 	mov ebx, ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 17
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 6
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 279:
 	mov eax, DWORD PTR [esi]
@@ -1445,39 +958,22 @@ vg_ffdh_check_domain:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
 	mov ebx, edi
 	add ebx, 3336
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 283:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -1494,45 +990,23 @@ vg_ffdh_check_domain:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 284:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -1548,39 +1022,23 @@ vg_ffdh_check_domain:
 	call {vg_ffdh_window_q_wide}
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 6
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 3
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 285:
 	mov eax, DWORD PTR [esi]
@@ -1594,39 +1052,23 @@ vg_ffdh_check_domain:
 	mov ebx, ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 3
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 6
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 286:
 	mov eax, DWORD PTR [esi]
@@ -1754,29 +1196,15 @@ vg_ffdh_check_public:
 	mov DWORD PTR [esp+72], eax
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 20:
 	mov DWORD PTR [ebp], eax
@@ -1785,23 +1213,12 @@ vg_ffdh_check_public:
 	jne 20b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 9
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+12]
 	mov ecx, DWORD PTR [esp+16]
 	add esi, ecx
@@ -1816,34 +1233,15 @@ vg_ffdh_check_public:
 	jne 21b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 14
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 22:
 	mov DWORD PTR [ebp], eax
@@ -1852,104 +1250,41 @@ vg_ffdh_check_public:
 	jne 22b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov eax, edi
+	imul eax, edx, 14
+	add eax, edi
 	add eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov ecx, 1
 	mov DWORD PTR [eax], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 14
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov eax, edi
+	imul eax, edx, 15
+	add eax, edi
 	add eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov edi, eax
 	mov ecx, 0
 23:
@@ -2002,32 +1337,15 @@ vg_ffdh_check_public:
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 12
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 26:
 	mov DWORD PTR [ebp], eax
@@ -2036,26 +1354,12 @@ vg_ffdh_check_public:
 	jne 26b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 12
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+36]
 	mov ecx, DWORD PTR [esp+40]
 	add esi, ecx
@@ -2070,56 +1374,23 @@ vg_ffdh_check_public:
 	jne 27b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 14
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 12
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 28:
 	mov eax, DWORD PTR [esi]
@@ -2133,57 +1404,23 @@ vg_ffdh_check_public:
 	mov DWORD PTR [edi+12], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 12
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 15
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 29:
 	mov eax, DWORD PTR [esi]
@@ -2222,39 +1459,22 @@ vg_ffdh_check_public:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
 	mov ebx, edi
 	add ebx, 3336
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 215:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -2271,47 +1491,23 @@ vg_ffdh_check_public:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 12
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 216:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -2327,39 +1523,23 @@ vg_ffdh_check_public:
 	call {vg_ffdh_window_q_wide}
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 6
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 3
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 217:
 	mov eax, DWORD PTR [esi]
@@ -2373,39 +1553,23 @@ vg_ffdh_check_public:
 	mov ebx, ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 3
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 6
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 218:
 	mov eax, DWORD PTR [esi]
@@ -2520,29 +1684,15 @@ vg_ffdh_check_private:
 	mov DWORD PTR [esp+72], eax
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 20:
 	mov DWORD PTR [ebp], eax
@@ -2551,23 +1701,12 @@ vg_ffdh_check_private:
 	jne 20b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 9
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+12]
 	mov ecx, DWORD PTR [esp+16]
 	add esi, ecx
@@ -2582,34 +1721,15 @@ vg_ffdh_check_private:
 	jne 21b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 14
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 22:
 	mov DWORD PTR [ebp], eax
@@ -2618,104 +1738,41 @@ vg_ffdh_check_private:
 	jne 22b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov eax, edi
+	imul eax, edx, 14
+	add eax, edi
 	add eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov ecx, 1
 	mov DWORD PTR [eax], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 14
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov eax, edi
+	imul eax, edx, 15
+	add eax, edi
 	add eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov edi, eax
 	mov ecx, 0
 23:
@@ -2768,30 +1825,15 @@ vg_ffdh_check_private:
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 26:
 	mov DWORD PTR [ebp], eax
@@ -2800,24 +1842,12 @@ vg_ffdh_check_private:
 	jne 26b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 10
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+20]
 	mov ecx, DWORD PTR [esp+24]
 	add esi, ecx
@@ -2832,32 +1862,15 @@ vg_ffdh_check_private:
 	jne 27b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 12
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 28:
 	mov DWORD PTR [ebp], eax
@@ -2866,26 +1879,12 @@ vg_ffdh_check_private:
 	jne 28b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 12
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+36]
 	mov ecx, DWORD PTR [esp+40]
 	add esi, ecx
@@ -2900,33 +1899,15 @@ vg_ffdh_check_private:
 	jne 29b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 13
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 210:
 	mov DWORD PTR [ebp], eax
@@ -2935,27 +1916,12 @@ vg_ffdh_check_private:
 	jne 210b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 13
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+44]
 	mov ecx, DWORD PTR [esp+48]
 	add esi, ecx
@@ -2974,36 +1940,15 @@ vg_ffdh_check_private:
 	je 212f
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 16
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 214:
 	mov DWORD PTR [ebp], eax
@@ -3012,30 +1957,12 @@ vg_ffdh_check_private:
 	jne 214b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 16
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+28]
 	mov ecx, DWORD PTR [esp+32]
 	add esi, ecx
@@ -3055,61 +1982,23 @@ vg_ffdh_check_private:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 15
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 16
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 216:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -3124,52 +2013,23 @@ vg_ffdh_check_private:
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 13
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 217:
 	mov eax, DWORD PTR [esi]
@@ -3184,37 +2044,15 @@ vg_ffdh_check_private:
 213:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 17
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 218:
 	mov DWORD PTR [ebp], eax
@@ -3223,60 +2061,23 @@ vg_ffdh_check_private:
 	jne 218b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 17
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 13
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 219:
 	mov eax, DWORD PTR [esi]
@@ -3290,59 +2091,23 @@ vg_ffdh_check_private:
 	mov DWORD PTR [edi+12], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 13
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 16
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 220:
 	mov eax, DWORD PTR [esi]
@@ -3359,56 +2124,23 @@ vg_ffdh_check_private:
 	je 221f
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 14
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 12
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 223:
 	mov eax, DWORD PTR [esi]
@@ -3422,57 +2154,23 @@ vg_ffdh_check_private:
 	mov DWORD PTR [edi+12], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 12
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 15
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 224:
 	mov eax, DWORD PTR [esi]
@@ -3487,37 +2185,15 @@ vg_ffdh_check_private:
 	mov DWORD PTR [edi+8], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 17
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 225:
 	mov DWORD PTR [ebp], eax
@@ -3526,86 +2202,33 @@ vg_ffdh_check_private:
 	jne 225b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov eax, edi
+	imul eax, edx, 17
+	add eax, edi
 	add eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov ecx, 2
 	mov DWORD PTR [eax], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 10
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 17
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 226:
 	mov eax, DWORD PTR [esi]
@@ -3619,57 +2242,23 @@ vg_ffdh_check_private:
 	mov ebx, ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 17
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 227:
 	mov eax, DWORD PTR [esi]
@@ -3687,39 +2276,22 @@ vg_ffdh_check_private:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
 	mov ebx, edi
 	add ebx, 3336
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 230:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -3739,39 +2311,22 @@ vg_ffdh_check_private:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
 	mov ebx, edi
 	add ebx, 3336
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 231:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -3788,45 +2343,23 @@ vg_ffdh_check_private:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 232:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -3841,28 +2374,15 @@ vg_ffdh_check_private:
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 233:
 	mov DWORD PTR [ebp], eax
@@ -3871,28 +2391,15 @@ vg_ffdh_check_private:
 	jne 233b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 8
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add ebx, edx
 	mov ecx, DWORD PTR [esp+48]
 	sub ebx, ecx
@@ -3911,48 +2418,23 @@ vg_ffdh_check_private:
 229:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 6
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 12
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 235:
 	mov eax, DWORD PTR [esi]
@@ -3966,48 +2448,23 @@ vg_ffdh_check_private:
 	mov ebx, ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 12
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 6
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 236:
 	mov eax, DWORD PTR [esi]
@@ -4119,29 +2576,15 @@ vg_ffdh_exchange:
 	mov DWORD PTR [esp+72], eax
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 20:
 	mov DWORD PTR [ebp], eax
@@ -4150,23 +2593,12 @@ vg_ffdh_exchange:
 	jne 20b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 9
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+12]
 	mov ecx, DWORD PTR [esp+16]
 	add esi, ecx
@@ -4181,34 +2613,15 @@ vg_ffdh_exchange:
 	jne 21b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 14
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 22:
 	mov DWORD PTR [ebp], eax
@@ -4217,104 +2630,41 @@ vg_ffdh_exchange:
 	jne 22b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov eax, edi
+	imul eax, edx, 14
+	add eax, edi
 	add eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov ecx, 1
 	mov DWORD PTR [eax], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 14
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov eax, edi
+	imul eax, edx, 15
+	add eax, edi
 	add eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov edi, eax
 	mov ecx, 0
 23:
@@ -4368,39 +2718,22 @@ vg_ffdh_exchange:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
 	mov ebx, edi
 	add ebx, 3336
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 26:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -4416,25 +2749,15 @@ vg_ffdh_exchange:
 	call {vg_ffdh_prepare_wide}
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 5
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 27:
 	mov DWORD PTR [ebp], eax
@@ -4443,19 +2766,12 @@ vg_ffdh_exchange:
 	jne 27b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+36]
 	mov ecx, DWORD PTR [esp+40]
 	add esi, ecx
@@ -4470,28 +2786,15 @@ vg_ffdh_exchange:
 	jne 28b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 29:
 	mov DWORD PTR [ebp], eax
@@ -4500,28 +2803,15 @@ vg_ffdh_exchange:
 	jne 29b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 8
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add ebx, edx
 	mov ecx, DWORD PTR [esp+48]
 	sub ebx, ecx
@@ -4539,50 +2829,23 @@ vg_ffdh_exchange:
 	call {vg_ffdh_window_top_wide}
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 14
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 6
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 211:
 	mov eax, DWORD PTR [esi]
@@ -4596,51 +2859,23 @@ vg_ffdh_exchange:
 	mov DWORD PTR [edi+12], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 6
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 15
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 212:
 	mov eax, DWORD PTR [esi]
@@ -4656,55 +2891,23 @@ vg_ffdh_exchange:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 6
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 19
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 213:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -4719,39 +2922,15 @@ vg_ffdh_exchange:
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 19
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, DWORD PTR [edi+8]
 214:
 	mov eax, DWORD PTR [ebp]
@@ -4764,33 +2943,12 @@ vg_ffdh_exchange:
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 19
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	add esi, ecx
 	sub esi, 1
 215:
@@ -4895,29 +3053,15 @@ vg_ffdh_derive_public:
 	mov DWORD PTR [esp+72], eax
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 20:
 	mov DWORD PTR [ebp], eax
@@ -4926,23 +3070,12 @@ vg_ffdh_derive_public:
 	jne 20b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 9
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+12]
 	mov ecx, DWORD PTR [esp+16]
 	add esi, ecx
@@ -4957,34 +3090,15 @@ vg_ffdh_derive_public:
 	jne 21b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 14
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 22:
 	mov DWORD PTR [ebp], eax
@@ -4993,104 +3107,41 @@ vg_ffdh_derive_public:
 	jne 22b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov eax, edi
+	imul eax, edx, 14
+	add eax, edi
 	add eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov ecx, 1
 	mov DWORD PTR [eax], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 14
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov eax, edi
+	imul eax, edx, 15
+	add eax, edi
 	add eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov edi, eax
 	mov ecx, 0
 23:
@@ -5143,30 +3194,15 @@ vg_ffdh_derive_public:
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 26:
 	mov DWORD PTR [ebp], eax
@@ -5175,24 +3211,12 @@ vg_ffdh_derive_public:
 	jne 26b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 10
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+20]
 	mov ecx, DWORD PTR [esp+24]
 	add esi, ecx
@@ -5207,33 +3231,15 @@ vg_ffdh_derive_public:
 	jne 27b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 13
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 28:
 	mov DWORD PTR [ebp], eax
@@ -5242,27 +3248,12 @@ vg_ffdh_derive_public:
 	jne 28b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 13
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+44]
 	mov ecx, DWORD PTR [esp+48]
 	add esi, ecx
@@ -5281,36 +3272,15 @@ vg_ffdh_derive_public:
 	je 210f
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 16
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 212:
 	mov DWORD PTR [ebp], eax
@@ -5319,30 +3289,12 @@ vg_ffdh_derive_public:
 	jne 212b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 16
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+28]
 	mov ecx, DWORD PTR [esp+32]
 	add esi, ecx
@@ -5362,61 +3314,23 @@ vg_ffdh_derive_public:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 15
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 16
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 214:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -5431,52 +3345,23 @@ vg_ffdh_derive_public:
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 13
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 215:
 	mov eax, DWORD PTR [esi]
@@ -5491,37 +3376,15 @@ vg_ffdh_derive_public:
 211:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 17
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 216:
 	mov DWORD PTR [ebp], eax
@@ -5530,60 +3393,23 @@ vg_ffdh_derive_public:
 	jne 216b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 17
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 13
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 217:
 	mov eax, DWORD PTR [esi]
@@ -5597,59 +3423,23 @@ vg_ffdh_derive_public:
 	mov DWORD PTR [edi+12], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 13
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 16
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 218:
 	mov eax, DWORD PTR [esi]
@@ -5666,37 +3456,15 @@ vg_ffdh_derive_public:
 	je 219f
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 17
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 221:
 	mov DWORD PTR [ebp], eax
@@ -5705,86 +3473,33 @@ vg_ffdh_derive_public:
 	jne 221b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov eax, edi
+	imul eax, edx, 17
+	add eax, edi
 	add eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov ecx, 2
 	mov DWORD PTR [eax], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 10
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 17
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 222:
 	mov eax, DWORD PTR [esi]
@@ -5798,57 +3513,23 @@ vg_ffdh_derive_public:
 	mov ebx, ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 17
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 223:
 	mov eax, DWORD PTR [esi]
@@ -5866,39 +3547,22 @@ vg_ffdh_derive_public:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
 	mov ebx, edi
 	add ebx, 3336
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 226:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -5918,39 +3582,22 @@ vg_ffdh_derive_public:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
 	mov ebx, edi
 	add ebx, 3336
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 227:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -5967,45 +3614,23 @@ vg_ffdh_derive_public:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 228:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -6020,28 +3645,15 @@ vg_ffdh_derive_public:
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 229:
 	mov DWORD PTR [ebp], eax
@@ -6050,28 +3662,15 @@ vg_ffdh_derive_public:
 	jne 229b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 8
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add ebx, edx
 	mov ecx, DWORD PTR [esp+48]
 	sub ebx, ecx
@@ -6090,50 +3689,23 @@ vg_ffdh_derive_public:
 225:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 14
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 6
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 231:
 	mov eax, DWORD PTR [esi]
@@ -6147,51 +3719,23 @@ vg_ffdh_derive_public:
 	mov DWORD PTR [edi+12], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 6
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 15
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 232:
 	mov eax, DWORD PTR [esi]
@@ -6207,55 +3751,23 @@ vg_ffdh_derive_public:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 6
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 19
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 233:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -6270,39 +3782,15 @@ vg_ffdh_derive_public:
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 19
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, DWORD PTR [edi+8]
 234:
 	mov eax, DWORD PTR [ebp]
@@ -6315,33 +3803,12 @@ vg_ffdh_derive_public:
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 19
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	add esi, ecx
 	sub esi, 1
 235:
@@ -6364,39 +3831,15 @@ vg_ffdh_derive_public:
 	mov DWORD PTR [edi+8], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 19
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, DWORD PTR [edi+8]
 236:
 	mov eax, DWORD PTR [ebp]
@@ -6409,33 +3852,12 @@ vg_ffdh_derive_public:
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov esi, edi
+	imul esi, edx, 19
+	add esi, edi
 	add esi, 3336
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
-	add esi, edx
 	add esi, ecx
 	sub esi, 1
 237:
@@ -6990,29 +4412,15 @@ vg_ffdh_generate_key_precompute:
 	mov DWORD PTR [ecx+20], eax
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 255:
 	mov DWORD PTR [ebp], eax
@@ -7021,23 +4429,12 @@ vg_ffdh_generate_key_precompute:
 	jne 255b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 9
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+12]
 	mov ecx, DWORD PTR [esp+16]
 	add esi, ecx
@@ -7052,34 +4449,15 @@ vg_ffdh_generate_key_precompute:
 	jne 256b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 14
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 257:
 	mov DWORD PTR [ebp], eax
@@ -7088,104 +4466,41 @@ vg_ffdh_generate_key_precompute:
 	jne 257b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov eax, edi
+	imul eax, edx, 14
+	add eax, edi
 	add eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov ecx, 1
 	mov DWORD PTR [eax], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 14
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov eax, edi
+	imul eax, edx, 15
+	add eax, edi
 	add eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov edi, eax
 	mov ecx, 0
 258:
@@ -7238,30 +4553,15 @@ vg_ffdh_generate_key_precompute:
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
-	shr ecx, 3
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
+	and ecx, -8
 	mov eax, 0
 261:
 	mov DWORD PTR [ebp], eax
@@ -7270,24 +4570,12 @@ vg_ffdh_generate_key_precompute:
 	jne 261b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 10
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov esi, DWORD PTR [esp+20]
 	mov ecx, DWORD PTR [esp+24]
 	add esi, ecx
@@ -7303,39 +4591,22 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
 	mov ebx, edi
 	add ebx, 3336
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 263:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -7352,10 +4623,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 0
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -7364,29 +4632,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 9
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 264:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -7402,10 +4656,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -7414,24 +4665,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 4
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 265:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -7447,10 +4689,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -7466,34 +4705,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 6
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 4
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 3
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 2
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -7502,26 +4728,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 6
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 266:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -7537,45 +4752,23 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 267:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -7591,10 +4784,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -7610,37 +4800,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 4
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 3
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -7649,27 +4823,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 7
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 268:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -7688,10 +4850,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -7707,32 +4866,14 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
@@ -7743,10 +4884,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 4
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -7755,27 +4893,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 7
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 270:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -7791,10 +4917,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -7803,25 +4926,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 271:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -7837,10 +4950,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -7856,41 +4966,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 5
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -7899,28 +4989,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 272:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -7939,10 +5016,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -7958,32 +5032,14 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
@@ -7994,10 +5050,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 6
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -8006,27 +5059,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 7
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 274:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -8042,10 +5083,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -8054,25 +5092,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 275:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -8088,10 +5116,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -8107,41 +5132,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 7
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -8150,28 +5155,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 276:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -8187,10 +5179,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 4
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -8199,25 +5188,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 277:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -8233,10 +5212,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -8252,41 +5228,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 8
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -8295,28 +5251,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 278:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -8332,10 +5275,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 5
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -8344,25 +5284,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 279:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -8378,10 +5308,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -8397,41 +5324,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 9
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -8440,28 +5347,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 280:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -8480,10 +5374,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -8499,32 +5390,14 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
@@ -8535,10 +5408,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 10
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -8547,27 +5417,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 7
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 282:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -8583,10 +5441,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -8595,25 +5450,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 283:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -8629,10 +5474,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -8648,41 +5490,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 11
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -8691,28 +5513,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 284:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -8728,10 +5537,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 4
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -8740,25 +5546,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 285:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -8774,10 +5570,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -8793,41 +5586,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 12
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -8836,28 +5609,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 286:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -8873,10 +5633,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 5
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -8885,25 +5642,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 287:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -8919,10 +5666,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -8938,41 +5682,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 13
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -8981,28 +5705,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 288:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -9018,10 +5729,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 6
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -9030,25 +5738,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 289:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -9064,10 +5762,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -9083,41 +5778,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 14
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -9126,28 +5801,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 290:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -9163,10 +5825,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 7
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -9175,25 +5834,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 291:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -9209,10 +5858,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -9228,41 +5874,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 15
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -9271,28 +5897,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 292:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -9308,10 +5921,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 8
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -9320,25 +5930,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 293:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -9354,10 +5954,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -9373,41 +5970,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 16
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -9416,28 +5993,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 294:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -9453,10 +6017,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 9
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -9465,25 +6026,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 295:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -9499,10 +6050,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -9518,41 +6066,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 17
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -9561,28 +6089,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 296:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -9601,10 +6116,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -9620,32 +6132,14 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
@@ -9656,10 +6150,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 18
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -9668,27 +6159,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 7
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 298:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -9704,10 +6183,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -9716,25 +6192,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 299:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -9750,10 +6216,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -9769,41 +6232,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 19
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -9812,28 +6255,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2100:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -9849,10 +6279,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 4
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -9861,25 +6288,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2101:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -9895,10 +6312,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -9914,41 +6328,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 20
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -9957,28 +6351,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2102:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -9994,10 +6375,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 5
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -10006,25 +6384,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2103:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -10040,10 +6408,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -10059,41 +6424,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 21
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -10102,28 +6447,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2104:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -10139,10 +6471,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 6
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -10151,25 +6480,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2105:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -10185,10 +6504,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -10204,41 +6520,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 22
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -10247,28 +6543,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2106:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -10284,10 +6567,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 7
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -10296,25 +6576,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2107:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -10330,10 +6600,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -10349,41 +6616,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 23
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -10392,28 +6639,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2108:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -10429,10 +6663,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 8
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -10441,25 +6672,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2109:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -10475,10 +6696,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -10494,41 +6712,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 24
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -10537,28 +6735,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2110:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -10574,10 +6759,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 9
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -10586,25 +6768,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2111:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -10620,10 +6792,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -10639,41 +6808,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 25
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -10682,28 +6831,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2112:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -10719,10 +6855,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 10
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -10731,25 +6864,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2113:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -10765,10 +6888,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -10784,41 +6904,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 26
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -10827,28 +6927,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2114:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -10864,10 +6951,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 11
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -10876,25 +6960,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2115:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -10910,10 +6984,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -10929,41 +7000,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 27
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -10972,28 +7023,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2116:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -11009,10 +7047,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 12
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -11021,25 +7056,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2117:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -11055,10 +7080,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -11074,41 +7096,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 28
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -11117,28 +7119,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2118:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -11154,10 +7143,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 13
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -11166,25 +7152,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2119:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -11200,10 +7176,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -11219,41 +7192,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 29
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -11262,28 +7215,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2120:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -11299,10 +7239,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 14
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -11311,25 +7248,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2121:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -11345,10 +7272,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -11364,41 +7288,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 30
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -11407,28 +7311,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2122:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -11444,10 +7335,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 15
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -11456,25 +7344,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2123:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -11490,10 +7368,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -11509,41 +7384,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 31
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -11552,28 +7407,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2124:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -11589,10 +7431,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 16
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -11601,25 +7440,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2125:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -11635,10 +7464,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -11654,41 +7480,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 32
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -11697,28 +7503,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2126:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -11734,10 +7527,7 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 17
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -11746,25 +7536,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 3336
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2127:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
@@ -11780,10 +7560,7 @@ vg_ffdh_generate_key_precompute:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, DWORD PTR [esp+108]
 	mov DWORD PTR [esp+4], eax
 	mov DWORD PTR [esp], edi
@@ -11799,41 +7576,21 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 3336
 	add eax, edx
 	mov DWORD PTR [esp+20], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 8
+	add eax, 3336
 	mov DWORD PTR [esp+24], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 5
+	add eax, 3336
 	mov DWORD PTR [esp+28], eax
-	mov eax, 3336
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
+	imul eax, edx, 7
+	add eax, 3336
 	mov DWORD PTR [esp+32], eax
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov eax, 33
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mul edx
 	mov ecx, DWORD PTR [esp+56]
 	add eax, ecx
@@ -11842,28 +7599,15 @@ vg_ffdh_generate_key_precompute:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
+	imul ebp, edx, 8
+	add ebp, edi
 	add ebp, 3336
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
-	shr edi, 3
-	add edi, edi
-	add edi, edi
-	add edi, edi
+	and edi, -8
 2128:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]

@@ -533,15 +533,15 @@ theorem zeroAcc_ok : ∀ k, k ≤ 18 → ∀ (s : State),
     · obtain rfl : i = k := by omega_using [hi, hik]
       simp only [vpr_writeV, ite_true]
 
-/-- The row's address (row `j`, in `r31`) in `r8`, the accumulators zero,
+/-- The row's address (row `j`, in `row`) in `r8`, the accumulators zero,
 and `r7 = 1`. -/
-theorem selectSetup_ok (K : TCombCfg) {s : State} {j : Nat} (hn : K.L.M.n ≤ 18)
-    (gj : s.gpr .r31 = BitVec.ofNat 64 j) (hrow : 16 * K.L.M.n * K.H < 2 ^ 15) :
-    WP isa (.block K.selectSetup) s fun t =>
+theorem selectSetupR_ok (K : TCombCfg) {s : State} {j : Nat} {row : Reg} (hr4 : row ≠ .r4) (hr8 : row ≠ .r8)
+    (hn : K.L.M.n ≤ 18) (gj : s.gpr row = BitVec.ofNat 64 j) (hrow : 16 * K.L.M.n * K.H < 2 ^ 15) :
+    WP isa (.block (K.selectSetupR row)) s fun t =>
       t.gpr .r8 = s.syms K.tsym + BitVec.ofNat 64 (16 * K.L.M.n * K.H * j) ∧
       t.gpr .r7 = 1 ∧ (∀ i < K.L.M.n, t.vpr (TCombCfg.accV i) = 0) ∧
       Rk [.r4, .r7, .r8, .r11] s t ∧ t.mem = s.mem := by
-  unfold TCombCfg.selectSetup
+  unfold TCombCfg.selectSetupR
   simp only [List.cons_append, List.nil_append]
   refine wp_step (exec_adrSym (d := .r8) (by decide)) ?_
   generalize hs₁ : ({ s.write .r8 (s.syms K.tsym) with lr := s.unknowns 0, unknowns := fun i => s.unknowns (i + 1) } : State) = s₁
@@ -554,14 +554,14 @@ theorem selectSetup_ok (K : TCombCfg) {s : State} {j : Nat} (hn : K.L.M.n ≤ 18
   refine wp_step exec_add ?_
   generalize hs₄ : ((s₁.write .r4 (BitVec.ofNat 64 (16 * K.L.M.n * K.H))).write .r4
     ((s₁.write .r4 (BitVec.ofNat 64 (16 * K.L.M.n * K.H))).gpr .r4 *
-      (s₁.write .r4 (BitVec.ofNat 64 (16 * K.L.M.n * K.H))).gpr .r31)).write .r8 _ = s₄
+      (s₁.write .r4 (BitVec.ofNat 64 (16 * K.L.M.n * K.H))).gpr row)).write .r8 _ = s₄
   obtain k₄ : Kp [.r4, .r8] s₁ s₄ := by
     rw [← hs₄]
     exact ((Kp.write _ _ (by decide)).trans (Kp.write _ _ (by decide))).trans (Kp.write _ _ (by decide))
   obtain g₄ : s₄.gpr .r8 = s.syms K.tsym + BitVec.ofNat 64 (16 * K.L.M.n * K.H * j) := by
     rw [← hs₄]
-    simp only [write_gpr, ite_true, reduceCtorEq, ite_false]
-    rw [g₁, k₁.g, gj, ← BitVec.ofNat_mul]
+    simp only [write_gpr, ite_true, reduceCtorEq, ite_false, hr4]
+    rw [g₁, k₁.gpr row (by simp [hr8]), gj, ← BitVec.ofNat_mul]
   obtain m₄ : s₄.mem = s.mem := by rw [← hs₄]; exact m₁
   refine wp_append (WP.mono (zeroAcc_ok K.L.M.n hn s₄) fun s₅ ⟨z₅, k₅, m₅⟩ => ?_)
   refine wp_step (exec_li (by decide)) (WP.block_nil ?_)
@@ -569,6 +569,15 @@ theorem selectSetup_ok (K : TCombCfg) {s : State} {j : Nat} (hn : K.L.M.n ≤ 18
   refine ⟨by rw [k₅.g, g₄], rfl, fun i hi => by rw [vpr_write]; exact z₅ i hi, ?_, by rw [m₅, m₄]⟩
   exact (k₁.mono (by decide)).trans ((k₄.rk (rs' := [.r4, .r7, .r8, .r11])).trans
     ((k₅.rk (rs' := [.r4, .r7, .r8, .r11])).trans ((Kp.write s₅ 1 (rs := [.r7]) (by decide)).rk)))
+
+/-- `selectSetupR_ok` of the row in `r31`. -/
+theorem selectSetup_ok (K : TCombCfg) {s : State} {j : Nat} (hn : K.L.M.n ≤ 18)
+    (gj : s.gpr .r31 = BitVec.ofNat 64 j) (hrow : 16 * K.L.M.n * K.H < 2 ^ 15) :
+    WP isa (.block K.selectSetup) s fun t =>
+      t.gpr .r8 = s.syms K.tsym + BitVec.ofNat 64 (16 * K.L.M.n * K.H * j) ∧
+      t.gpr .r7 = 1 ∧ (∀ i < K.L.M.n, t.vpr (TCombCfg.accV i) = 0) ∧
+      Rk [.r4, .r7, .r8, .r11] s t ∧ t.mem = s.mem :=
+  selectSetupR_ok K (by decide) (by decide) hn gj hrow
 
 theorem write16_outside (m : Mem) (base : Addr) {d : Nat} (v : BitVec (8 * 16)) (h : d + 16 ≤ 2 ^ 64) :
     Outside base d 16 m (m.write (off base d) 16 v) := by
@@ -708,15 +717,16 @@ theorem selectTail_ok (K : TCombCfg) {s : State} {base : Addr} {a : Nat}
 
 /-- The whole selection: entry `a - 1` of the row at `X`, affine, or
 `(0 : 1 : 0)` for `a = 0`. -/
-theorem selectRow_ok (K : TCombCfg) {s : State} {base X : Addr} {a j : Nat}
+theorem selectRowR_ok (K : TCombCfg) {s : State} {base X : Addr} {a j : Nat} {row : Reg}
+    (hr4 : row ≠ .r4) (hr8 : row ≠ .r8)
     (hw : WsReg s base) (hq4 : K.Q.x % 4 = 0) (hz4 : K.zero % 4 = 0)
     (hq : K.Q.x + 24 * K.L.M.n ≤ 8192) (hzle : K.zero + 8 * K.L.M.n ≤ 8192)
     (hza : K.zero + 8 * K.L.M.n ≤ K.Q.x ∨ K.Q.x + 24 * K.L.M.n ≤ K.zero)
     (hone : K.one < 2 ^ (64 * K.L.M.n)) (hz : wordsVal s.mem base K.zero K.L.M.n = 0)
     (hn18 : K.L.M.n ≤ 18) (hH : K.H + 1 ≤ 2 ^ 15) (hrow : 16 * K.L.M.n * K.H < 2 ^ 15) (ha : a ≤ K.H)
-    (ga : s.gpr .r9 = BitVec.ofNat 64 a) (gj : s.gpr .r31 = BitVec.ofNat 64 j)
+    (ga : s.gpr .r9 = BitVec.ofNat 64 a) (gj : s.gpr row = BitVec.ofNat 64 j)
     (hX : s.syms K.tsym + BitVec.ofNat 64 (16 * K.L.M.n * K.H * j) = X) (R : RowOk K s base X) :
-    WP isa K.select s fun t =>
+    WP isa (K.selectR row) s fun t =>
       wordsVal t.mem base K.Q.x K.L.M.n =
         (if a = 0 then 0 else wordsVal s.mem X (16 * K.L.M.n * (a - 1)) K.L.M.n) ∧
       wordsVal t.mem base K.Q.y K.L.M.n =
@@ -725,9 +735,9 @@ theorem selectRow_ok (K : TCombCfg) {s : State} {base X : Addr} {a j : Nat}
       Rk [.r4, .r5, .r6, .r7, .r8, .r10, .r11] s t ∧ Outside base K.Q.x (24 * K.L.M.n) s.mem t.mem := by
   have hy : K.Q.y = K.Q.x + 8 * K.L.M.n := rfl
   have hn := hw.nowrap
-  unfold TCombCfg.select
+  unfold TCombCfg.selectR
   rw [WP.seq_iff]
-  refine WP.mono (selectSetup_ok K hn18 gj hrow) fun s₁ ⟨p₁, g₁, z₁, k₁, m₁⟩ => ?_
+  refine WP.mono (selectSetupR_ok K hr4 hr8 hn18 gj hrow) fun s₁ ⟨p₁, g₁, z₁, k₁, m₁⟩ => ?_
   obtain R₁ : RowOk K s₁ base X := ⟨R.fit, by rw [k₁.rd, k₁.wr]; exact R.readable, R.apart⟩
   rw [WP.seq_iff]
   refine WP.mono (scan_loop_ok K (a := a) R₁ (by rw [p₁]; exact hX) hn18 hH ha
@@ -807,6 +817,50 @@ theorem selectRow_ok (K : TCombCfg) {s : State} {base X : Addr} {a j : Nat}
 
 /-- The selection from the table's row `j`: its entry `a - 1`, affine, or
 `(0 : 1 : 0)` for `a = 0`. -/
+theorem selectTableR_ok (K : TCombCfg) {s : State} {base T : Addr} {a j R p J : Nat} {row : Reg}
+    (hr4 : row ≠ .r4) (hr8 : row ≠ .r8)
+    {tbl : List (List (Nat × Nat))}
+    (hw : WsReg s base) (hq4 : K.Q.x % 4 = 0) (hz4 : K.zero % 4 = 0)
+    (hq : K.Q.x + 24 * K.L.M.n ≤ 8192) (hzle : K.zero + 8 * K.L.M.n ≤ 8192)
+    (hza : K.zero + 8 * K.L.M.n ≤ K.Q.x ∨ K.Q.x + 24 * K.L.M.n ≤ K.zero)
+    (hone : K.one < 2 ^ (64 * K.L.M.n)) (hz : wordsVal s.mem base K.zero K.L.M.n = 0)
+    (hn1 : 1 ≤ K.L.M.n) (hn18 : K.L.M.n ≤ 18) (hH : K.H + 1 ≤ 2 ^ 15) (hrow : 16 * K.L.M.n * K.H < 2 ^ 15)
+    (ha : a ≤ K.H) (ga : s.gpr .r9 = BitVec.ofNat 64 a) (gj : s.gpr row = BitVec.ofNat 64 j)
+    (hT : TableMem s T (tcombWords K.L.M.n R p tbl)) (sym : s.syms K.tsym = T)
+    (hJ : tbl.length = J) (hRows : ∀ j < J, (tbl.getD j []).length = K.H) (hj : j < J)
+    (hJ32 : J < 2 ^ 32) (hp : 0 < p) (hpfit : p ≤ 2 ^ (64 * K.L.M.n))
+    (hd : Region.Disjoint ⟨T, 8 * (tcombWords K.L.M.n R p tbl).length⟩ ⟨base, 8192⟩) :
+    WP isa (K.selectR row) s fun t =>
+      wordsVal t.mem base K.Q.x K.L.M.n = (if a = 0 then 0 else (combAt tbl j (a - 1)).1 * R % p) ∧
+      wordsVal t.mem base K.Q.y K.L.M.n = (if a = 0 then K.one else (combAt tbl j (a - 1)).2 * R % p) ∧
+      wordsVal t.mem base K.Q.z K.L.M.n = (if a = 0 then 0 else K.one) ∧
+      Rk [.r4, .r5, .r6, .r7, .r8, .r10, .r11] s t ∧ Outside base K.Q.x (24 * K.L.M.n) s.mem t.mem := by
+  obtain total := table_bytes (n := K.L.M.n) (R := R) (p := p) hJ hRows
+  obtain hHp : 1 ≤ K.H := Nat.two_pow_pos _
+  obtain span : 16 * K.L.M.n * K.H * j + 16 * K.L.M.n * K.H ≤ 8 * (tcombWords K.L.M.n R p tbl).length := by
+    rw [total, ← Nat.mul_succ]
+    exact Nat.mul_le_mul_left _ hj
+  have fit := hT.fit
+  obtain hpos : 16 ≤ 16 * K.L.M.n * K.H := Nat.le_trans (by omega_using [hn1]) (Nat.le_mul_of_pos_right _ hHp)
+  obtain hb : 16 * K.L.M.n * K.H * J ≤ 2 ^ 15 * 2 ^ 32 := Nat.mul_le_mul (Nat.le_of_lt hrow) (Nat.le_of_lt hJ32)
+  rw [total] at span fit
+  let X := T + BitVec.ofNat 64 (16 * K.L.M.n * K.H * j)
+  obtain row : RowOk K s base X := by
+    have rd := hT.readable
+    rw [total] at rd hd
+    refine ⟨?_, CallLay.inRegions_sub rd span (by omega_using [hq, hzle, hza, hn1, hn18, hH, hrow, ha, hj, hJ32, total, hHp, span, fit, hpos, hb]), hd.sub_left (Offset.sub_base T span)⟩
+    dsimp only [X]
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hq, hzle, hza, hn1, hn18, hH, hrow, ha, hj, total, hHp, span, fit, hpos, hb] : 16 * K.L.M.n * K.H * j < 2 ^ 64),
+      Nat.mod_eq_of_lt (by omega_using [hq, hzle, hza, hn1, hn18, hH, hrow, ha, hj, total, hHp, span, fit, hpos, hb] : T.toNat + 16 * K.L.M.n * K.H * j < 2 ^ 64)]
+    omega_using [hq, hzle, hza, hn1, hn18, hH, hrow, ha, hj, total, hHp, span, fit, hpos, hb]
+  obtain entry := tcombWords_entry hT.words hJ hRows hj (show a - 1 < K.H by omega_using [ha, hHp])
+    (Nat.lt_of_lt_of_le (Nat.mod_lt _ hp) hpfit) (Nat.lt_of_lt_of_le (Nat.mod_lt _ hp) hpfit)
+  rw [Nat.mul_comm j (16 * K.L.M.n * K.H)] at entry
+  refine WP.mono (selectRowR_ok K hr4 hr8 hw hq4 hz4 hq hzle hza hone hz hn18 hH hrow ha ga gj
+    (by rw [sym]) row) fun t ⟨x, y, z, keep, unch⟩ => ?_
+  exact ⟨by rw [x, entry.1], by rw [y, entry.2], z, keep, unch⟩
+
+/-- `selectTableR_ok` of the row in `r31`. -/
 theorem selectTable_ok (K : TCombCfg) {s : State} {base T : Addr} {a j R p : Nat}
     {tbl : List (List (Nat × Nat))}
     (hw : WsReg s base) (hq4 : K.Q.x % 4 = 0) (hz4 : K.zero % 4 = 0)
@@ -823,31 +877,9 @@ theorem selectTable_ok (K : TCombCfg) {s : State} {base T : Addr} {a j R p : Nat
       wordsVal t.mem base K.Q.x K.L.M.n = (if a = 0 then 0 else (combAt tbl j (a - 1)).1 * R % p) ∧
       wordsVal t.mem base K.Q.y K.L.M.n = (if a = 0 then K.one else (combAt tbl j (a - 1)).2 * R % p) ∧
       wordsVal t.mem base K.Q.z K.L.M.n = (if a = 0 then 0 else K.one) ∧
-      Rk [.r4, .r5, .r6, .r7, .r8, .r10, .r11] s t ∧ Outside base K.Q.x (24 * K.L.M.n) s.mem t.mem := by
-  obtain total := table_bytes (n := K.L.M.n) (R := R) (p := p) hJ hRows
-  obtain hHp : 1 ≤ K.H := Nat.two_pow_pos _
-  obtain span : 16 * K.L.M.n * K.H * j + 16 * K.L.M.n * K.H ≤ 8 * (tcombWords K.L.M.n R p tbl).length := by
-    rw [total, ← Nat.mul_succ]
-    exact Nat.mul_le_mul_left _ hj
-  have fit := hT.fit
-  obtain hpos : 16 ≤ 16 * K.L.M.n * K.H := Nat.le_trans (by omega_using [hn1]) (Nat.le_mul_of_pos_right _ hHp)
-  obtain hb : 16 * K.L.M.n * K.H * K.J ≤ 2 ^ 15 * 2 ^ 32 := Nat.mul_le_mul (Nat.le_of_lt hrow) (Nat.le_of_lt hJ32)
-  rw [total] at span fit
-  let X := T + BitVec.ofNat 64 (16 * K.L.M.n * K.H * j)
-  obtain row : RowOk K s base X := by
-    have rd := hT.readable
-    rw [total] at rd hd
-    refine ⟨?_, CallLay.inRegions_sub rd span (by omega_using [hq, hzle, hza, hn1, hn18, hH, hrow, ha, hj, hJ32, total, hHp, span, fit, hpos, hb]), hd.sub_left (Offset.sub_base T span)⟩
-    dsimp only [X]
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hq, hzle, hza, hn1, hn18, hH, hrow, ha, hj, total, hHp, span, fit, hpos, hb] : 16 * K.L.M.n * K.H * j < 2 ^ 64),
-      Nat.mod_eq_of_lt (by omega_using [hq, hzle, hza, hn1, hn18, hH, hrow, ha, hj, total, hHp, span, fit, hpos, hb] : T.toNat + 16 * K.L.M.n * K.H * j < 2 ^ 64)]
-    omega_using [hq, hzle, hza, hn1, hn18, hH, hrow, ha, hj, total, hHp, span, fit, hpos, hb]
-  obtain entry := tcombWords_entry hT.words hJ hRows hj (show a - 1 < K.H by omega_using [ha, hHp])
-    (Nat.lt_of_lt_of_le (Nat.mod_lt _ hp) hpfit) (Nat.lt_of_lt_of_le (Nat.mod_lt _ hp) hpfit)
-  rw [Nat.mul_comm j (16 * K.L.M.n * K.H)] at entry
-  refine WP.mono (selectRow_ok K hw hq4 hz4 hq hzle hza hone hz hn18 hH hrow ha ga gj
-    (by rw [sym]) row) fun t ⟨x, y, z, keep, unch⟩ => ?_
-  exact ⟨by rw [x, entry.1], by rw [y, entry.2], z, keep, unch⟩
+      Rk [.r4, .r5, .r6, .r7, .r8, .r10, .r11] s t ∧ Outside base K.Q.x (24 * K.L.M.n) s.mem t.mem :=
+  selectTableR_ok K (by decide) (by decide) hw hq4 hz4 hq hzle hza hone hz hn1 hn18 hH hrow ha ga gj hT sym hJ hRows
+    hj hJ32 hp hpfit hd
 
 /-- `r9 = Σ_{i<k} 2^i v (d + i)` from the bytes `v (d + i)` at `bits + d + i`
 from `r4`. -/
@@ -1260,7 +1292,9 @@ theorem negate_ok (K : TCombCfg) {s : State} {base : Addr} {m : Nat} {sm : Prog 
       wordsVal t.mem base K.Q.x K.L.M.n = wordsVal s.mem base K.Q.x K.L.M.n ∧
       wordsVal t.mem base K.Q.y K.L.M.n =
         (if positive then wordsVal s.mem base K.Q.y K.L.M.n else (m - wordsVal s.mem base K.Q.y K.L.M.n) % m) ∧
-      wordsVal t.mem base K.Q.z K.L.M.n = wordsVal s.mem base K.Q.z K.L.M.n := by
+      wordsVal t.mem base K.Q.z K.L.M.n = wordsVal s.mem base K.Q.z K.L.M.n ∧
+      (∀ x ∈ [K.P.x, K.P.y, K.P.z, K.O.x, K.O.y, K.O.z],
+        wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) := by
   obtain ⟨hqx, hqy, hqz, hqa, hown, hown', -, -, hq4⟩ := q_lay h
   have := lay_lin h.point.k3 h.point.k6
   have low := h.low
@@ -1289,7 +1323,7 @@ theorem negate_ok (K : TCombCfg) {s : State} {base : Addr} {m : Nat} {sm : Prog 
     simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
     rcases hx with rfl | rfl | rfl <;>
       exact ⟨.inr (by omega_using [hqx, hqy, hqz, hneg]), .inl (by omega_using [hqx, hqy, hqz, hqa, hown])⟩
-  refine ⟨(ku.rk).trans ((kv.rk (by decide)).trans (kt.rk (by decide))), ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨(ku.rk).trans ((kv.rk (by decide)).trans (kt.rk (by decide))), ?_, ?_, ?_, ?_, ?_, ?_⟩
   · have ov : Unch base [(K.neg, 8 * K.L.M.n), (own K.L.M.n, 64 * K.L.M.n)] s.mem v.mem := by rw [mv]; exact ou
     apply (ov.trans ot.unch).cover
     intro w hw'
@@ -1317,6 +1351,15 @@ theorem negate_ok (K : TCombCfg) {s : State} {base : Addr} {m : Nat} {sm : Prog 
     rw [qo]
     by_cases hp : positive <;> simp [hp]
   · rw [ot.wordsVal (by omega_using [hqy, hqz]) (by omega_using [hqz, hqa, hown, hown']), qold _ (by simp)]
+  · intro x hx
+    obtain geom : oAt K.L.M.n ≤ x ∧ x + 8 * K.L.M.n ≤ K.Q.x := by
+      obtain ⟨-, -, he, -, -, -, hp, ho, -, -⟩ := lay_nums h.point.k3 h.point.k6
+      simp only [TCombCfg.P, TCombCfg.O, ptAt, List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> omega_using [he, hp, ho, hqx]
+    rw [ot.wordsVal (.inl (by omega_using [geom, hqy])) (by omega_using [hqx, hqa, hown, hown', geom]), mv]
+    apply ou.wordsVal _ (by omega_using [hqx, hqa, hown, hown', geom])
+    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨.inr (by omega_using [hneg, geom]), .inl (by omega_using [hqx, hqa, hown, geom])⟩
 
 /-- The entry of digit `j`, signed, in the point functions' `Q`. -/
 theorem entry_ok (K : TCombCfg) {C : Curve} {tbl : List (List (Nat × Nat))} {start : Nat × Nat}
@@ -1382,7 +1425,7 @@ theorem entry_ok (K : TCombCfg) {C : Curve} {tbl : List (List (Nat × Nat))} {st
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hw'
         rcases hw' with rfl | rfl <;> (right; dsimp only; omega_using [hl, hqx, hqa, hown, hown', rx, ry, rz, zlo, nlo, hbits, hb4, hb])) (by omega_using [hbits, hb]), iv.bits b hb]
   refine WP.mono (negate_ok K (K.H ≤ combWin K.w k j) h.layout iv.wsr h.fieldM h.fieldK h.modulus iv.zero ylt mask)
-    fun t ⟨kt, ot, rt, xt, yt, zt⟩ => ?_
+    fun t ⟨kt, ot, rt, xt, yt, zt, _⟩ => ?_
   refine ⟨((ku.rk (rs' := fnClob)).trans ((kv.mono (by decide)).trans kt)), ?_,
     fun x hx => (rt x hx).trans (oldR x hx), ?_, ?_⟩
   · have ou : Unch base (loopWrites K) s.mem u.mem := by rw [mu]; exact Unch.refl _ _ _

@@ -17,6 +17,6 @@ def sve2 : Proof.ChaCha20.AArch64.XorImpl := .sve2
 /-- Every implementation, best first: each function generic over them is
 emitted with each (the registration files that import this), and its
 dispatcher tries them in this order. -/
-def variants := [sve2, neon, scalar]
+def variants := [sve2, neon]
 
 end VG.Proof.Variants.ChaCha20Xor.AArch64

@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Impl.Weierstrass.Arm.TComb
 public import VerifiedGarbage.Impl.Weierstrass.CombForm
+public import VerifiedGarbage.Impl.Weierstrass.JacMul
+public import VerifiedGarbage.Impl.Weierstrass.JacIP
 
 /-!
 # `[k]G` by Hamburg's signed comb, on 32-bit ARM
@@ -140,6 +142,82 @@ entry is in the program once. -/
 def combH (hb s : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
   .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 (4194304 * (s - 1)))),
     .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))])) (.loop (K.roundH hb s f) .ne)
+
+end TCombCfg
+
+/-! ## One Jacobian accumulator, with incomplete additions
+
+The rounds `s - 1` down to `0`, each round's combs from the first up, into
+two Jacobian accumulators: `A`, in the point functions' `P`, for every comb
+but the top one of its round, and `T`, in their `O`, for the top combs.
+Round `s - 1`'s comb `0` and its top comb are loaded; every other comb is
+added in place by the incomplete mixed addition (`vg_<curve>_point_jmadd`
+into `P`, `vg_<curve>_point_jmadd_o` into `O`), which
+`Proof/Weierstrass/HambSafe.lean` (`hamb_acc_ne`, `hamb_top_ne`) shows exact.
+Between the rounds, both are doubled in place by the `a = -3` Jacobian
+doubling (`vg_<curve>_point_jdbl`, `_jdbl_o`), exact on every point. At the
+end both go to homogeneous coordinates in place (`vg_<curve>_point_jtoh`,
+`_jtoh_o`), `Q = T`, and `R = A + T` by the complete addition. -/
+
+/-- The point function `vg_<curve>_point_<nm>` made of `ops`, called on the
+working space at `r12`, keeping `lr` in `r10`. -/
+def opsCall (S : Impl.Weierstrass.Mont.Modulus) (nm : String) (ops : List FOp) (u : Bool) : Prog isa :=
+  .seq (.block [.mov .r10 (.reg .lr), .mov .r0 (.reg wb)]) <|
+    .seq (.call s!"vg_{S.curve}_point_{nm}{if u then "_umaal" else ""}" (Point.fnOps S false ops u))
+      (.block [.mov .lr (.reg .r10)])
+
+/-- `Z` for `c = v`, in `r11 = c + 2²² i`, through `r4`. -/
+def hcIs (v : Nat) : List Instr := [.dp .and .r4 .r11 (.imm 255), .cmp .r4 (.imm (BitVec.ofNat 32 v))]
+
+/-- `Z` for `r11 = c + 2²² i`, through `r4`. -/
+def hIs (c i : Nat) : List Instr :=
+  [.mov .r4 (.imm (BitVec.ofNat 32 (4194304 * i))), .dp .add .r4 .r4 (.imm (BitVec.ofNat 32 c)),
+    .cmp .r11 (.reg .r4)]
+
+namespace TCombCfg
+
+variable (K : TCombCfg)
+
+/-- Comb `c` of round `i` (`r11 = c + 2²² i`): its signed entry to `Q`; the
+top comb loaded to `T` in round `s - 1`, else added to it; any other loaded
+to `A` for comb `0` of round `s - 1`, else added to it; then `r11 += 1`, and
+`Z` for `c + 1 = J`. -/
+def stepB (hb s : Nat) : Prog isa :=
+  .seq (K.hentry hb s) <| .seq (.block (hcIs (K.J - 1))) <|
+  .seq (.ite .eq
+    (.seq (.block (hIs (K.J - 1) (s - 1))) (.ite .eq (.block (copyPt K.L.M.n K.O K.Q))
+      (opsCall K.F "jmadd_o" (jmaddIP sId oId qId) K.u)))
+    (.seq (.block (hIs 0 (s - 1))) (.ite .eq (.block (copyPt K.L.M.n K.P K.Q))
+      (opsCall K.F "jmadd" (jmaddIP sId pId qId) K.u)))) <|
+  .block ([.dp .add .r11 .r11 (.imm 1)] ++ hcIs K.J)
+
+/-- `A = 2 A` and `T = 2 T`, in place. -/
+def dblB : Prog isa :=
+  .seq (opsCall K.F "jdbl" (dblJMulT sId pId) K.u) (opsCall K.F "jdbl_o" (dblJMulT sId oId) K.u)
+
+/-- Round `i`, from `r11 = 2²² (i + 1)`: `r11 = 2²² i`; `A` and `T` doubled
+but before round `s - 1`; its combs (`stepB`); then `r11 = 2²² i`, and `Z`
+for round `0`. -/
+def roundB (hb s : Nat) : Prog isa :=
+  .seq (.block (.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)) :: hIs 0 (s - 1))) <|
+  .seq (.ite .eq (.block []) K.dblB) <|
+  .seq (.loop (K.stepB hb s) .ne) <|
+  .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 K.J)), testCounter]
+
+/-- `R = A + T`: both to homogeneous coordinates in place, `Q = T`, then the
+complete addition of the form `f`. -/
+def sumB (f : CombForm) : Prog isa :=
+  .seq (opsCall K.F "jtoh" (jtohIP sId pId) K.u) <|
+  .seq (opsCall K.F "jtoh_o" (jtohIP sId oId) K.u) <|
+  .seq (.block (copyPt K.L.M.n K.Q K.O)) <|
+  .seq (formCall K.F f false K.u) (.block (copyPt K.L.M.n K.L.R K.O))
+
+/-- Hamburg's signed comb with one Jacobian accumulator, by the form `f`
+(`a = -3`): `a` and `3b` (`b`, `bm`) to the point functions' slots, the
+rounds `s - 1` down to `0` (`roundB`) from `r11 = 2²² s`, then `R = A + T`. -/
+def combB (hb s : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
+  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 (4194304 * s)))])) <|
+  .seq (.loop (K.roundB hb s) .ne) (K.sumB f)
 
 end TCombCfg
 

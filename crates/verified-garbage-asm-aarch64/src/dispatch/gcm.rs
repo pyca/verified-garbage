@@ -6,7 +6,7 @@
 ///
 /// Contract: `VG.Spec.Gcm.initContract`. The key context is `VG.Spec.Gcm.KeyRepr`. Constant time: only the pointers and `key_len` may affect timing, not the key.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_init_aes` if the CPU supports its features (`VG_AES_GCM_INIT_AES_FEATURES`); `vg_aes_gcm_init_neon` if detection reports some CPU feature; or else `vg_aes_gcm_init`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_init_aes` if the CPU supports its features (`VG_AES_GCM_INIT_AES_FEATURES`); or else `vg_aes_gcm_init`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -31,11 +31,6 @@ pub unsafe fn vg_aes_gcm_init_auto(_dit: verified_garbage_cpu::Dit<'_>, key: *co
             || cpu.contains(crate::gcm::VG_AES_GCM_INIT_AES_FEATURES)
         {
             return crate::gcm::vg_aes_gcm_init_aes;
-        }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::gcm::vg_aes_gcm_init_neon;
         }
         crate::gcm::vg_aes_gcm_init
     }
@@ -64,7 +59,7 @@ pub unsafe fn vg_aes_gcm_init_auto(_dit: verified_garbage_cpu::Dit<'_>, key: *co
 ///
 /// Contract: `VG.Spec.Gcm.streamInitContract`. The streaming state is `J₀`, the GHASH accumulator, a partial block, the next counter block and a keystream block (`VG.Spec.Gcm.StreamRepr`). Constant time: only the pointers and `nonce_len` may affect timing, not the key context or the nonce.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_stream_init_aes` if the CPU supports its features (`VG_AES_GCM_STREAM_INIT_AES_FEATURES`); `vg_aes_gcm_stream_init_neon` if detection reports some CPU feature; or else `vg_aes_gcm_stream_init`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_stream_init_aes` if the CPU supports its features (`VG_AES_GCM_STREAM_INIT_AES_FEATURES`); or else `vg_aes_gcm_stream_init`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -89,11 +84,6 @@ pub unsafe fn vg_aes_gcm_stream_init_auto(_dit: verified_garbage_cpu::Dit<'_>, c
             || cpu.contains(crate::gcm::VG_AES_GCM_STREAM_INIT_AES_FEATURES)
         {
             return crate::gcm::vg_aes_gcm_stream_init_aes;
-        }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::gcm::vg_aes_gcm_stream_init_neon;
         }
         crate::gcm::vg_aes_gcm_stream_init
     }
@@ -120,7 +110,7 @@ pub unsafe fn vg_aes_gcm_stream_init_auto(_dit: verified_garbage_cpu::Dit<'_>, c
 ///
 /// Contract: `VG.Spec.Gcm.streamAadContract`. Constant time: only the pointers, `aad_len` and `len` may affect timing, not the key context, the state or the data.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_stream_aad_aes` if the CPU supports its features (`VG_AES_GCM_STREAM_AAD_AES_FEATURES`); `vg_aes_gcm_stream_aad_neon` if detection reports some CPU feature; or else `vg_aes_gcm_stream_aad`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_stream_aad_aes` if the CPU supports its features (`VG_AES_GCM_STREAM_AAD_AES_FEATURES`); or else `vg_aes_gcm_stream_aad`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -145,11 +135,6 @@ pub unsafe fn vg_aes_gcm_stream_aad_auto(_dit: verified_garbage_cpu::Dit<'_>, ct
             || cpu.contains(crate::gcm::VG_AES_GCM_STREAM_AAD_AES_FEATURES)
         {
             return crate::gcm::vg_aes_gcm_stream_aad_aes;
-        }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::gcm::vg_aes_gcm_stream_aad_neon;
         }
         crate::gcm::vg_aes_gcm_stream_aad
     }
@@ -178,7 +163,7 @@ pub unsafe fn vg_aes_gcm_stream_aad_auto(_dit: verified_garbage_cpu::Dit<'_>, ct
 ///
 /// Contract: `VG.Spec.Gcm.streamEncryptContract`. Constant time: only the pointers, `rounds`, `aad_len`, `text_len` and `len` may affect timing, not the key context, the state or the data.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_stream_encrypt_aes` if the CPU supports its features (`VG_AES_GCM_STREAM_ENCRYPT_AES_FEATURES`); `vg_aes_gcm_stream_encrypt_neon` if detection reports some CPU feature; or else `vg_aes_gcm_stream_encrypt`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_stream_encrypt_aes` if the CPU supports its features (`VG_AES_GCM_STREAM_ENCRYPT_AES_FEATURES`); or else `vg_aes_gcm_stream_encrypt`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -204,11 +189,6 @@ pub unsafe fn vg_aes_gcm_stream_encrypt_auto(_dit: verified_garbage_cpu::Dit<'_>
             || cpu.contains(crate::gcm::VG_AES_GCM_STREAM_ENCRYPT_AES_FEATURES)
         {
             return crate::gcm::vg_aes_gcm_stream_encrypt_aes;
-        }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::gcm::vg_aes_gcm_stream_encrypt_neon;
         }
         crate::gcm::vg_aes_gcm_stream_encrypt
     }
@@ -237,7 +217,7 @@ pub unsafe fn vg_aes_gcm_stream_encrypt_auto(_dit: verified_garbage_cpu::Dit<'_>
 ///
 /// Contract: `VG.Spec.Gcm.streamDecryptContract`. Constant time: only the pointers, `rounds`, `aad_len`, `text_len` and `len` may affect timing, not the key context, the state or the data.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_stream_decrypt_aes` if the CPU supports its features (`VG_AES_GCM_STREAM_DECRYPT_AES_FEATURES`); `vg_aes_gcm_stream_decrypt_neon` if detection reports some CPU feature; or else `vg_aes_gcm_stream_decrypt`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_stream_decrypt_aes` if the CPU supports its features (`VG_AES_GCM_STREAM_DECRYPT_AES_FEATURES`); or else `vg_aes_gcm_stream_decrypt`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -264,11 +244,6 @@ pub unsafe fn vg_aes_gcm_stream_decrypt_auto(_dit: verified_garbage_cpu::Dit<'_>
         {
             return crate::gcm::vg_aes_gcm_stream_decrypt_aes;
         }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::gcm::vg_aes_gcm_stream_decrypt_neon;
-        }
         crate::gcm::vg_aes_gcm_stream_decrypt
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
@@ -294,7 +269,7 @@ pub unsafe fn vg_aes_gcm_stream_decrypt_auto(_dit: verified_garbage_cpu::Dit<'_>
 ///
 /// Contract: `VG.Spec.Gcm.streamFinishContract`. Constant time: only the pointers, `rounds`, `aad_len` and `text_len` may affect timing, not the key context or the state.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_stream_finish_aes` if the CPU supports its features (`VG_AES_GCM_STREAM_FINISH_AES_FEATURES`); `vg_aes_gcm_stream_finish_neon` if detection reports some CPU feature; or else `vg_aes_gcm_stream_finish`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_stream_finish_aes` if the CPU supports its features (`VG_AES_GCM_STREAM_FINISH_AES_FEATURES`); or else `vg_aes_gcm_stream_finish`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -322,11 +297,6 @@ pub unsafe fn vg_aes_gcm_stream_finish_auto(_dit: verified_garbage_cpu::Dit<'_>,
         {
             return crate::gcm::vg_aes_gcm_stream_finish_aes;
         }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::gcm::vg_aes_gcm_stream_finish_neon;
-        }
         crate::gcm::vg_aes_gcm_stream_finish
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
@@ -352,7 +322,7 @@ pub unsafe fn vg_aes_gcm_stream_finish_auto(_dit: verified_garbage_cpu::Dit<'_>,
 ///
 /// Contract: `VG.Spec.Gcm.streamVerifyContract`. Constant time: only the pointers, `rounds`, `aad_len`, `text_len` and `tag_len` may affect timing, not the key context, the state or the tags.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_stream_verify_aes` if the CPU supports its features (`VG_AES_GCM_STREAM_VERIFY_AES_FEATURES`); `vg_aes_gcm_stream_verify_neon` if detection reports some CPU feature; or else `vg_aes_gcm_stream_verify`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_stream_verify_aes` if the CPU supports its features (`VG_AES_GCM_STREAM_VERIFY_AES_FEATURES`); or else `vg_aes_gcm_stream_verify`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -380,11 +350,6 @@ pub unsafe fn vg_aes_gcm_stream_verify_auto(_dit: verified_garbage_cpu::Dit<'_>,
         {
             return crate::gcm::vg_aes_gcm_stream_verify_aes;
         }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::gcm::vg_aes_gcm_stream_verify_neon;
-        }
         crate::gcm::vg_aes_gcm_stream_verify
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
@@ -408,7 +373,7 @@ pub unsafe fn vg_aes_gcm_stream_verify_auto(_dit: verified_garbage_cpu::Dit<'_>,
 
 /// `vg_aes_gcm_seal_gather` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealGatherPreparedContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_seal_gather_prepared_aes_sha3` if the CPU supports its features (`VG_AES_GCM_SEAL_GATHER_PREPARED_AES_SHA3_FEATURES`); `vg_aes_gcm_seal_gather_prepared_aes` if the CPU supports its features (`VG_AES_GCM_SEAL_GATHER_PREPARED_AES_FEATURES`); `vg_aes_gcm_seal_gather_prepared_neon` if detection reports some CPU feature; or else `vg_aes_gcm_seal_gather_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_seal_gather_prepared_aes_sha3` if the CPU supports its features (`VG_AES_GCM_SEAL_GATHER_PREPARED_AES_SHA3_FEATURES`); `vg_aes_gcm_seal_gather_prepared_aes` if the CPU supports its features (`VG_AES_GCM_SEAL_GATHER_PREPARED_AES_FEATURES`); or else `vg_aes_gcm_seal_gather_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -445,11 +410,6 @@ pub unsafe fn vg_aes_gcm_seal_gather_prepared_auto(_dit: verified_garbage_cpu::D
         {
             return crate::gcm::vg_aes_gcm_seal_gather_prepared_aes;
         }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::gcm::vg_aes_gcm_seal_gather_prepared_neon;
-        }
         crate::gcm::vg_aes_gcm_seal_gather_prepared
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
@@ -473,7 +433,7 @@ pub unsafe fn vg_aes_gcm_seal_gather_prepared_auto(_dit: verified_garbage_cpu::D
 
 /// `vg_aes_gcm_seal_contiguous` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.sealContiguousPreparedContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_seal_contiguous_prepared_aes_sha3` if the CPU supports its features (`VG_AES_GCM_SEAL_CONTIGUOUS_PREPARED_AES_SHA3_FEATURES`); `vg_aes_gcm_seal_contiguous_prepared_aes` if the CPU supports its features (`VG_AES_GCM_SEAL_CONTIGUOUS_PREPARED_AES_FEATURES`); `vg_aes_gcm_seal_contiguous_prepared_neon` if detection reports some CPU feature; or else `vg_aes_gcm_seal_contiguous_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_seal_contiguous_prepared_aes_sha3` if the CPU supports its features (`VG_AES_GCM_SEAL_CONTIGUOUS_PREPARED_AES_SHA3_FEATURES`); `vg_aes_gcm_seal_contiguous_prepared_aes` if the CPU supports its features (`VG_AES_GCM_SEAL_CONTIGUOUS_PREPARED_AES_FEATURES`); or else `vg_aes_gcm_seal_contiguous_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -508,11 +468,6 @@ pub unsafe fn vg_aes_gcm_seal_contiguous_prepared_auto(_dit: verified_garbage_cp
         {
             return crate::gcm::vg_aes_gcm_seal_contiguous_prepared_aes;
         }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::gcm::vg_aes_gcm_seal_contiguous_prepared_neon;
-        }
         crate::gcm::vg_aes_gcm_seal_contiguous_prepared
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
@@ -536,7 +491,7 @@ pub unsafe fn vg_aes_gcm_seal_contiguous_prepared_auto(_dit: verified_garbage_cp
 
 /// `vg_aes_gcm_open` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openPreparedContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_open_prepared_aes_sha3` if the CPU supports its features (`VG_AES_GCM_OPEN_PREPARED_AES_SHA3_FEATURES`); `vg_aes_gcm_open_prepared_aes` if the CPU supports its features (`VG_AES_GCM_OPEN_PREPARED_AES_FEATURES`); `vg_aes_gcm_open_prepared_neon` if detection reports some CPU feature; or else `vg_aes_gcm_open_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_open_prepared_aes_sha3` if the CPU supports its features (`VG_AES_GCM_OPEN_PREPARED_AES_SHA3_FEATURES`); `vg_aes_gcm_open_prepared_aes` if the CPU supports its features (`VG_AES_GCM_OPEN_PREPARED_AES_FEATURES`); or else `vg_aes_gcm_open_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -571,11 +526,6 @@ pub unsafe fn vg_aes_gcm_open_prepared_auto(_dit: verified_garbage_cpu::Dit<'_>,
         {
             return crate::gcm::vg_aes_gcm_open_prepared_aes;
         }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::gcm::vg_aes_gcm_open_prepared_neon;
-        }
         crate::gcm::vg_aes_gcm_open_prepared
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
@@ -599,7 +549,7 @@ pub unsafe fn vg_aes_gcm_open_prepared_auto(_dit: verified_garbage_cpu::Dit<'_>,
 
 /// `vg_aes_gcm_open_to` with a 392-byte context from `vg_aes_gcm_prepare`. Computes the same result, using the AES key schedule and hash subkey in its first 256 bytes, and may read the prepared powers its count says are present. The powers remain secret; how many are present may affect timing; all other memory, aliasing and constant-time requirements are unchanged. Contract: `VG.Spec.Gcm.openToPreparedContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_open_to_prepared_aes_sha3` if the CPU supports its features (`VG_AES_GCM_OPEN_TO_PREPARED_AES_SHA3_FEATURES`); `vg_aes_gcm_open_to_prepared_aes` if the CPU supports its features (`VG_AES_GCM_OPEN_TO_PREPARED_AES_FEATURES`); `vg_aes_gcm_open_to_prepared_neon` if detection reports some CPU feature; or else `vg_aes_gcm_open_to_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_aes_gcm_open_to_prepared_aes_sha3` if the CPU supports its features (`VG_AES_GCM_OPEN_TO_PREPARED_AES_SHA3_FEATURES`); `vg_aes_gcm_open_to_prepared_aes` if the CPU supports its features (`VG_AES_GCM_OPEN_TO_PREPARED_AES_FEATURES`); or else `vg_aes_gcm_open_to_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -635,11 +585,6 @@ pub unsafe fn vg_aes_gcm_open_to_prepared_auto(_dit: verified_garbage_cpu::Dit<'
             || cpu.contains(crate::gcm::VG_AES_GCM_OPEN_TO_PREPARED_AES_FEATURES)
         {
             return crate::gcm::vg_aes_gcm_open_to_prepared_aes;
-        }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::gcm::vg_aes_gcm_open_to_prepared_neon;
         }
         crate::gcm::vg_aes_gcm_open_to_prepared
     }

@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.HComb
+public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.MulG
 public import VerifiedGarbage.Impl.Ecdsa.P224.PPC64LE
 public import VerifiedGarbage.Impl.P224.HCombTable
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.EcKey.PPC64LE
 
 /-! # P-224's generator by Hamburg's signed comb on PPC64LE
 
-Hamburg's comb (`Impl/Weierstrass/PPC64LE/TCombH.lean`, `Cfg.hGen`) of `16`
+Hamburg's comb (`Impl/Weierstrass/PPC64LE/TCombH.lean`, `Cfg.hGenAG`, called as `vg_p224_mul_g`: its combs in ascending order, with incomplete additions) of `16`
 combs of `7` teeth `2` bits apart, with P-224's tables
 (`Impl/P224/HCombTable.lean`), for `[k]G` in the
 signatures and public keys (`k` in `K`) and the verification (`u` in `XM`),
@@ -37,11 +37,11 @@ def p224CombConsts : List (String × List (BitVec 64)) := [(p224Comb.tsym, p224C
 
 /-- `R = [k]G` by the comb, from `k` in `K`. -/
 def mulGeneratorP224 : Prog VG.PPC64LE.isa :=
-  VG.Impl.Ecdsa.PPC64LE.p224.hGen p224Comb 2 true VG.Impl.Ecdsa.PPC64LE.K
+  VG.Impl.Ecdsa.PPC64LE.p224.hGenAG p224Comb 2 true VG.Impl.Ecdsa.PPC64LE.K
 
 /-- `R = [u]G` by the comb, from `u` in `XM` (the verification's `U`). -/
 def mulGeneratorVP224 : Prog VG.PPC64LE.isa :=
-  VG.Impl.Ecdsa.PPC64LE.p224.hGen p224Comb 2 true VG.Impl.Ecdsa.PPC64LE.XM
+  VG.Impl.Ecdsa.PPC64LE.p224.hGenAG p224Comb 2 true VG.Impl.Ecdsa.PPC64LE.XM
 
 end VG.Impl.Weierstrass.PPC64LE
 

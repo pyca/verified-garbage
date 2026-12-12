@@ -189,7 +189,7 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
   by_cases hham : d.ham = true
   · -- Hamburg's signed comb, from the bits of `B = k + c₀`, with its form's `b3 R mod p` in `EM`.
     rw [ite_eq_left hham] at hsp ⊢
-    obtain ⟨hw7, P, hP⟩ := (hT d hcd).2 hham
+    obtain ⟨hw7, hHF⟩ := (hT d hcd).2 hham
     refine WP.seq (WP.mono (combPrepare_ok hc hcd (c.combForm.b3 c.C.b) hs F hkl ht₀ hTM hout hap hsp20)
       fun s₁ ⟨k₁, hs₁, M₁, hF, U₁, e₁⟩ => ?_)
     have hn₁ := hs₁.nowrap
@@ -210,7 +210,7 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
       rw [U₂.wordsVal (apart_hPrepW hc (i := EM) (by decide))
         (by have := sl_le c h7 (i := EM) (by decide); omega_using [hn₁, this])]
       exact e₁
-    refine WP.mono (hcomb_ok hc hC ⟨hw7, hd.w.2⟩ hP hs₂ M₂ (hamN_n hc hd.w.1 hred) hF₂ hb3 hsp.right.right)
+    refine WP.mono (hcomb_ok hc hC ⟨hw7, hd.w.2⟩ hHF hs₂ M₂ (hamN_n hc hd.w.1 hred) hF₂ hb3 hsp.right.right)
       fun s' ⟨K', U', M', L', R'⟩ => ⟨((hkeep k₁).trans (k₂.mono fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [powClob, clob])).trans K', ?_, M', L',

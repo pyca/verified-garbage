@@ -2,6 +2,8 @@ module
 public import VerifiedGarbage.Proof.Ecdsa.X86.Fixed
 public import VerifiedGarbage.Proof.Weierstrass.Booth
 public import VerifiedGarbage.Proof.Weierstrass.Hamburg
+public import VerifiedGarbage.Proof.Weierstrass.JacIP
+public import VerifiedGarbage.Proof.Weierstrass.HambCheckS
 public import VerifiedGarbage.Proof.Weierstrass.X86.TComb
 
 public import VerifiedGarbage.Proof.Weierstrass.Law3
@@ -37,15 +39,35 @@ structure CombOk (c : Cfg) (d : CombData) : Prop where
   red : d.ham = true → 8 * c.C.len < 64 * c.n → c.hamN d.w ≤ 8 * c.C.len →
     c.n ≤ 8 ∧ 2 ^ (8 * c.C.len) ≤ 2 * c.C.n
 
+/-- What Hamburg's comb needs of its tables: in two rounds (`combH`, `combB`),
+that they are `P = [1/2]G`'s (`HambOk`), and for `a = -3`, whose comb adds
+by the incomplete additions, at least two combs a round, below `n` but the top
+one (`HSafe`); in four rounds (`hc4`, `combC`, for `a = -3`), `HambOk` of the
+combs' rows, half as many, and `HambS` of the top comb's scaled rows after
+them, with `HSafe`. -/
+def HFacts (c : Cfg) (d : CombData) : Prop :=
+  if c.hc4 = true then
+    ∃ P tbl S, d.tbl = tbl ++ S ∧ HambOk c.C P (c.hamNc d.w / 2) d.w 4 tbl ∧
+      HambS c.C P (c.hamNc d.w / 2) d.w 4 S ∧ c.combForm = .m3 ∧ HSafe c.C (c.hamNc d.w / 2) d.w 4 ∧
+      2 ≤ c.hamNc d.w / 2 ∧ c.hamNc d.w % 2 = 0
+  else (∃ P, HambOk c.C P (c.hamNc d.w) d.w 2 d.tbl) ∧
+    (c.combForm = .m3 → HSafe c.C (c.hamNc d.w) d.w 2 ∧ 2 ≤ c.hamNc d.w)
+
+/-- `HFacts` in two rounds. -/
+theorem HFacts.of2 {c : Cfg} {d : CombData} (h4 : c.hc4 = false)
+    (hP : ∃ P, HambOk c.C P (c.hamNc d.w) d.w 2 d.tbl)
+    (hS : c.combForm = .m3 → HSafe c.C (c.hamNc d.w) d.w 2 ∧ 2 ≤ c.hamNc d.w) : HFacts c d := by
+  unfold HFacts; rw [h4]; exact ⟨hP, hS⟩
+
 /-- What the comb needs of its tables: they are `G`'s, and for the comb with
 Booth's digits and Jacobian additions, `G` has the prime order `n` (no digit's
 term meets the sum below it) and `a = -3`. Hamburg's signed comb (`d.ham`) has
-at least seven teeth (its code finds a table's row by a shift) and tables of
-`P = [1/2]G` (`HambOk`, two rounds). -/
+at least seven teeth (its code finds a table's row by a shift) and the tables
+`HFacts` asks for. -/
 def CombTbls (c : Cfg) : Prop :=
   ∀ d, c.comb = some d → (d.ham = false → CombOkW c.C d.w (c.combJ d.w) d.tbl d.start ∧
     (d.jac = true → BoothOk c.C d.w (c.combJ d.w) (2 ^ (64 * c.n)) ∧ AM3 c.C)) ∧
-    (d.ham = true → 7 ≤ d.w ∧ ∃ P, HambOk c.C P (c.hamNc d.w) d.w 2 d.tbl)
+    (d.ham = true → 7 ≤ d.w ∧ HFacts c d)
 
 variable {c : Cfg}
 
@@ -70,9 +92,16 @@ theorem CombOk.redOf {d : CombData} (hd : CombOk c d) (hcd : c.comb = some d) (h
 /-- A comb changes nothing of the bits the signature drops from its digest. -/
 theorem Cfg.sh_withComb (c : Cfg) (d : CombData) : Cfg.sh { c with comb := some d } = c.sh := rfl
 
+theorem Cfg.sh_withComb4 (c : Cfg) (d : CombData) : Cfg.sh { c with comb := some d, hc4 := true } = c.sh := rfl
+
 /-- A curve the proof supports, with a comb: its tables change nothing of what the proof needs
 of the curve. -/
 theorem CfgOk.withComb (h : CfgOk c) (d : CombData) : CfgOk { c with comb := some d } := by
+  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+
+/-- ... and with its comb in four rounds or not (`hc4`). -/
+theorem CfgOk.withHc4 (h : CfgOk c) (b : Bool) : CfgOk { c with hc4 := b } := by
   rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
   exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
 

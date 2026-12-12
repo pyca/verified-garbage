@@ -33,7 +33,7 @@ vg_aes_ctr_core:
 	add x3, x22, #0
 	add x4, x10, #0
 	add x5, x24, #0
-	bl {vg_aes_ctr32}
+	bl {vg_aes_ctr32_neon}
 	ldr x9, [x24, #2048]
 	sub x23, x23, x9
 	lsl x9, x9, #4

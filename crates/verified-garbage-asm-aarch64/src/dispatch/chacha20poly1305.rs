@@ -6,7 +6,7 @@
 ///
 /// Contract: `VG.Spec.ChaCha20Poly1305.sealContract`. Constant time: only the pointers and the lengths may affect timing, not the key, the nonce or the data. The block counter wraps around beyond 2³²-1 blocks of data (RFC 8439's `P_MAX`), which the caller must not exceed for the construction to be secure.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_chacha20_poly1305_seal_sve2` if the CPU supports its features (`VG_CHACHA20_POLY1305_SEAL_SVE2_FEATURES`); `vg_chacha20_poly1305_seal_neon` if detection reports some CPU feature; or else `vg_chacha20_poly1305_seal`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_chacha20_poly1305_seal_sve2` if the CPU supports its features (`VG_CHACHA20_POLY1305_SEAL_SVE2_FEATURES`); or else `vg_chacha20_poly1305_seal`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -34,11 +34,6 @@ pub unsafe fn vg_chacha20_poly1305_seal_auto(_dit: verified_garbage_cpu::Dit<'_>
         {
             return crate::chacha20poly1305::vg_chacha20_poly1305_seal_sve2;
         }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::chacha20poly1305::vg_chacha20_poly1305_seal_neon;
-        }
         crate::chacha20poly1305::vg_chacha20_poly1305_seal
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
@@ -64,7 +59,7 @@ pub unsafe fn vg_chacha20_poly1305_seal_auto(_dit: verified_garbage_cpu::Dit<'_>
 ///
 /// Contract: `VG.Spec.ChaCha20Poly1305.openZeroContract`. Constant time but for the result: only the pointers, the lengths and whether the function returns 1 or 0 may affect timing, not the key, the nonce, the additional data, the tag or the data.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_chacha20_poly1305_open_sve2` if the CPU supports its features (`VG_CHACHA20_POLY1305_OPEN_SVE2_FEATURES`); `vg_chacha20_poly1305_open_neon` if detection reports some CPU feature; or else `vg_chacha20_poly1305_open`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_chacha20_poly1305_open_sve2` if the CPU supports its features (`VG_CHACHA20_POLY1305_OPEN_SVE2_FEATURES`); or else `vg_chacha20_poly1305_open`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -92,11 +87,6 @@ pub unsafe fn vg_chacha20_poly1305_open_auto(_dit: verified_garbage_cpu::Dit<'_>
         {
             return crate::chacha20poly1305::vg_chacha20_poly1305_open_sve2;
         }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::chacha20poly1305::vg_chacha20_poly1305_open_neon;
-        }
         crate::chacha20poly1305::vg_chacha20_poly1305_open
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
@@ -122,7 +112,7 @@ pub unsafe fn vg_chacha20_poly1305_open_auto(_dit: verified_garbage_cpu::Dit<'_>
 ///
 /// Contract: `VG.Spec.ChaCha20Poly1305.openToContract`. Constant time but for the result: only the pointers, the lengths and whether the function returns 1 or 0 may affect timing, not the key, the nonce, the additional data, the tag or the data.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_chacha20_poly1305_open_to_sve2` if the CPU supports its features (`VG_CHACHA20_POLY1305_OPEN_TO_SVE2_FEATURES`); `vg_chacha20_poly1305_open_to_neon` if detection reports some CPU feature; or else `vg_chacha20_poly1305_open_to`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_chacha20_poly1305_open_to_sve2` if the CPU supports its features (`VG_CHACHA20_POLY1305_OPEN_TO_SVE2_FEATURES`); or else `vg_chacha20_poly1305_open_to`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -153,11 +143,6 @@ pub unsafe fn vg_chacha20_poly1305_open_to_auto(_dit: verified_garbage_cpu::Dit<
         {
             return crate::chacha20poly1305::vg_chacha20_poly1305_open_to_sve2;
         }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::chacha20poly1305::vg_chacha20_poly1305_open_to_neon;
-        }
         crate::chacha20poly1305::vg_chacha20_poly1305_open_to
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
@@ -183,7 +168,7 @@ pub unsafe fn vg_chacha20_poly1305_open_to_auto(_dit: verified_garbage_cpu::Dit<
 ///
 /// Contract: `VG.Spec.ChaCha20Poly1305.sealGatherContract`. Constant time: only the pointers, the lengths, `src_count` and where the slices are (their addresses and lengths) may affect timing, not the key, the nonce, the additional data or the data.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_chacha20_poly1305_seal_gather_sve2` if the CPU supports its features (`VG_CHACHA20_POLY1305_SEAL_GATHER_SVE2_FEATURES`); `vg_chacha20_poly1305_seal_gather_neon` if detection reports some CPU feature; or else `vg_chacha20_poly1305_seal_gather`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_chacha20_poly1305_seal_gather_sve2` if the CPU supports its features (`VG_CHACHA20_POLY1305_SEAL_GATHER_SVE2_FEATURES`); or else `vg_chacha20_poly1305_seal_gather`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -213,11 +198,6 @@ pub unsafe fn vg_chacha20_poly1305_seal_gather_auto(_dit: verified_garbage_cpu::
             || cpu.contains(crate::chacha20poly1305::VG_CHACHA20_POLY1305_SEAL_GATHER_SVE2_FEATURES)
         {
             return crate::chacha20poly1305::vg_chacha20_poly1305_seal_gather_sve2;
-        }
-        if const { verified_garbage_cpu::COMPILED.0 != 0 }
-            || cpu.0 != 0
-        {
-            return crate::chacha20poly1305::vg_chacha20_poly1305_seal_gather_neon;
         }
         crate::chacha20poly1305::vg_chacha20_poly1305_seal_gather
     }

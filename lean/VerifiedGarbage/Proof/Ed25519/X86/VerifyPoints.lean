@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Ed25519.X86.WindowLoop
 public import VerifiedGarbage.Impl.Ed25519.X86.Verify
 import VerifiedGarbage.Proof.Ed25519.X86.ScalarBaseMain
+import VerifiedGarbage.Proof.Ed25519.X86.PointDecode
 import VerifiedGarbage.Proof.Ed25519.Window
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
@@ -64,15 +65,14 @@ theorem pointEqual_ok {x : BitVec 32} {s : State} (hc : Ctx x s) :
     WP isa pointEqual s fun t => IKeep x s t ∧ t.gpr .eax = signWord
       (Spec.Ed25519.pointEqual (point (env s.mem x) 0 1 2 3) (point (env s.mem x) 4 5 6 7)) := by
   have ev := eqOps_eval (env s.mem x)
-  refine WP.seq ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (fieldCode_ok pointEqualOps hc) fun a ⟨ka, ea⟩ => Wp.wp_movi fun b u => WP.block_nil ?_
-  have kb := (IKeep.of_field ka).trans (IKeep.of_counter u)
+  refine WP.seq (WP.seq (WP.mono (fieldCalls_ok pointEqualOps (by decide) hc) fun a ⟨ka, ea⟩ =>
+    Wp.wp_movi fun b u => WP.block_nil ?_))
+  have kb := ka.trans (IKeep.of_counter u)
   have cb : Ctx x b := (IKeep.of_counter u).ctx (ka.ctx hc)
-  have e8 : env b.mem x 8 = env s.mem x 0 * env s.mem x 6 := by rw [u.mem, ea, ev.1]
-  have e9 : env b.mem x 9 = env s.mem x 4 * env s.mem x 2 := by rw [u.mem, ea, ev.2.1]
-  have e10 : env b.mem x 10 = env s.mem x 1 * env s.mem x 6 := by rw [u.mem, ea, ev.2.2.1]
-  have e11 : env b.mem x 11 = env s.mem x 5 * env s.mem x 2 := by rw [u.mem, ea, ev.2.2.2]
+  have e8 : env b.mem x 8 = env s.mem x 0 * env s.mem x 6 := by rw [u.mem, ea 8 (by decide), ev.1]
+  have e9 : env b.mem x 9 = env s.mem x 4 * env s.mem x 2 := by rw [u.mem, ea 9 (by decide), ev.2.1]
+  have e10 : env b.mem x 10 = env s.mem x 1 * env s.mem x 6 := by rw [u.mem, ea 10 (by decide), ev.2.2.1]
+  have e11 : env b.mem x 11 = env s.mem x 5 * env s.mem x 2 := by rw [u.mem, ea 11 (by decide), ev.2.2.2]
   -- Before the first pass (`n = 2`) and the second (`n = 1`).
   let I : Nat → State → Prop := fun n t => IKeep x s t ∧ Ctx x t ∧ t.gpr .esi = BitVec.ofNat 32 n ∧
     ((n = 2 ∧ env t.mem x 8 = env s.mem x 0 * env s.mem x 6 ∧ env t.mem x 9 = env s.mem x 4 * env s.mem x 2 ∧

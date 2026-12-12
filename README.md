@@ -381,7 +381,7 @@ provider built on it.
 
 <td>✅ AES-NI, VAES, AVX2</td>
 
-<td>✅ AES, PMULL, NEON</td>
+<td>✅ AES, PMULL</td>
 
 <td>✅</td>
 
@@ -727,7 +727,7 @@ provider built on it.
 
 <td>✅ AES-NI, VAES, AVX-512F, AVX2</td>
 
-<td>✅ AES, PMULL, SHA extensions, NEON</td>
+<td>✅ AES, PMULL, SHA extensions</td>
 
 <td>✅</td>
 
@@ -747,7 +747,7 @@ provider built on it.
 
 <td>✅ AES-NI, VAES, AVX2</td>
 
-<td>✅ AES, PMULL, NEON</td>
+<td>✅ AES, PMULL</td>
 
 <td>✅</td>
 
@@ -767,7 +767,7 @@ provider built on it.
 
 <td>✅ AES-NI, VAES, AVX2</td>
 
-<td>✅ AES, PMULL, NEON</td>
+<td>✅ AES, PMULL</td>
 
 <td>✅</td>
 
@@ -787,7 +787,7 @@ provider built on it.
 
 <td>✅ AES-NI, VAES, AVX2</td>
 
-<td>✅ AES, PMULL, NEON</td>
+<td>✅ AES, PMULL</td>
 
 <td>✅</td>
 
@@ -807,7 +807,7 @@ provider built on it.
 
 <td>✅ AES-NI, VAES, AVX2</td>
 
-<td>✅ AES, PMULL, NEON</td>
+<td>✅ AES, PMULL</td>
 
 <td>✅</td>
 
@@ -827,7 +827,7 @@ provider built on it.
 
 <td>✅ AES-NI, VAES, AVX2</td>
 
-<td>✅ AES, PMULL, NEON</td>
+<td>✅ AES, PMULL</td>
 
 <td>✅</td>
 
@@ -847,7 +847,7 @@ provider built on it.
 
 <td>✅ AES-NI, VAES, PCLMULQDQ, VPCLMULQDQ, AVX-512F, AVX-512BW, AVX2</td>
 
-<td>✅ AES, PMULL, NEON</td>
+<td>✅ AES, PMULL</td>
 
 <td>✅</td>
 
@@ -1127,7 +1127,7 @@ provider built on it.
 
 <td>✅ AVX-512F, AVX-512VL, AVX2</td>
 
-<td>✅ SVE2, NEON</td>
+<td>✅ SVE2</td>
 
 <td>✅</td>
 
@@ -1473,7 +1473,7 @@ provider built on it.
 
 <td>✅ AES-NI</td>
 
-<td>✅ AES, PMULL, NEON</td>
+<td>✅ AES, PMULL</td>
 
 <td>✅</td>
 
@@ -1493,7 +1493,7 @@ provider built on it.
 
 <td>✅ AES-NI, VAES, PCLMULQDQ, VPCLMULQDQ, AVX2</td>
 
-<td>✅ AES, PMULL, SHA extensions, NEON</td>
+<td>✅ AES, PMULL, SHA extensions</td>
 
 <td>✅</td>
 
@@ -1513,7 +1513,7 @@ provider built on it.
 
 <td>✅ AES-NI, VAES, PCLMULQDQ, VPCLMULQDQ, AVX-512F, AVX-512BW, AVX2</td>
 
-<td>✅ AES, PMULL, SHA extensions, NEON</td>
+<td>✅ AES, PMULL, SHA extensions</td>
 
 <td>✅</td>
 
@@ -1533,7 +1533,7 @@ provider built on it.
 
 <td>✅ AES-NI, VAES, AVX2</td>
 
-<td>✅ AES, PMULL, NEON</td>
+<td>✅ AES, PMULL</td>
 
 <td>✅</td>
 
@@ -1553,7 +1553,7 @@ provider built on it.
 
 <td>✅ AES-NI, VAES, AVX2</td>
 
-<td>✅ AES, PMULL, NEON</td>
+<td>✅ AES, PMULL</td>
 
 <td>✅</td>
 
@@ -1573,7 +1573,7 @@ provider built on it.
 
 <td>✅ AVX-512F, AVX-512 IFMA, AVX-512VL, AVX2</td>
 
-<td>✅ SVE2, NEON</td>
+<td>✅ SVE2</td>
 
 <td>✅ umaal</td>
 

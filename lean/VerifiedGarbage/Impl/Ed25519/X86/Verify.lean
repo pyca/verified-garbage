@@ -25,9 +25,9 @@ def equalStep : Prog isa :=
     (.block [.mov .eax (.imm 0), .mov .esi (.imm 0), .alu .test .esi (.reg .esi)]))
 
 /-- `eax = 1` if the points in slots 0–3 and 4–7 are equal (`X₁Z₂ = X₂Z₁` and `Y₁Z₂ = Y₂Z₁`):
-the two comparisons, by two passes of `equalStep`. -/
+the two comparisons, by two passes of `equalStep`. The products are calls (`fieldCalls`). -/
 def pointEqual : Prog isa :=
-  .seq (.block (fieldCode pointEqualOps ++ [.mov .esi (.imm 2)])) (.loop equalStep .ne)
+  .seq (.seq (fieldCalls pointEqualOps) (.block [.mov .esi (.imm 2)])) (.loop equalStep .ne)
 
 /-- Returns 1 in `eax` if `[S]B = R + [k]A`, for `A` at byte 7680 and `R` at byte 7808: the
 windows' `[k]A - [S]B` compared with `-R`. -/

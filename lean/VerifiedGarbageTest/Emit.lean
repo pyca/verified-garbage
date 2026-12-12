@@ -80,8 +80,11 @@ open VG.Emit
     _root_.VG.TargetArtifacts.of _root_.VG.AArch64.target _root_.VG.AArch64.emitter [\n    \
     (\"VerifiedGarbage.Artifacts.Sha3.AArch64\", _root_.VG.Artifacts.Sha3.AArch64.artifacts)]]\n\
   \n\
+  def go : List _root_.VG.Go.Artifacts := []\n\
+  \n\
   #assert_standard_axioms all\n\
-  #assert_no_compiler_overrides all run\n\
+  #assert_standard_axioms go\n\
+  #assert_no_compiler_overrides all go run\n\
   #assert_spec_origin\n\
   #assert_spec_apis\n  \
     _root_.VG.Artifacts.Sha3.X86_64.artifacts\n  \
@@ -90,9 +93,17 @@ open VG.Emit
   end VG.Emit\n\
   \n\
   def main (args : List String) : IO UInt32 :=\n  \
-    VG.Emit.run VG.Emit.all args\n\
+    VG.Emit.run VG.Emit.all VG.Emit.go args\n\
   \n\
   end\n"
+-- A Go target's (`goTargets`) are bound to its `Go.Arch`, of its own module, in `go`.
+#guard (driver ["VerifiedGarbage.Artifacts.Go.X86_64Go"]).toOption.any fun d =>
+  (d.splitOn "public import VerifiedGarbage.TCB.X86_64.Go.Emit\n").length == 2 &&
+  (d.splitOn "def all : List _root_.VG.TargetArtifacts := []\n").length == 2 &&
+  (d.splitOn "def go : List _root_.VG.Go.Artifacts := [\n  \
+    _root_.VG.Go.Artifacts.of _root_.VG.X86_64Go.arch [\n    \
+    (\"VerifiedGarbage.Artifacts.Go.X86_64Go\", \
+    _root_.VG.Artifacts.Go.X86_64Go.artifacts)]]\n").length == 2
 #guard (driver []).toOption.any fun d =>
   (d.splitOn "def all : List _root_.VG.TargetArtifacts := []\n").length == 2
 #guard (driver ["VerifiedGarbage.Artifacts.Sha3"]).toOption.isNone
@@ -109,14 +120,20 @@ open VG.Emit
        ("X86_64", ["VerifiedGarbage.Artifacts.Sha3.X86_64", "VerifiedGarbage.Artifacts.Sha256.X86_64"])]
 #guard (parts ["VerifiedGarbage.Artifacts.Sha3"]).toOption.isNone
 
-/-- `parseArgs`, with the directory as a string. -/
-def args (as : List String) : Option (Bool × Option String × String) :=
-  (parseArgs as).map fun (c, p, d) => (c, p, d.toString)
+/-- `parseArgs`, with the directories as strings. -/
+def args (as : List String) : Option (Bool × Option String × String × String) :=
+  (parseArgs as).map fun a => (a.check, a.part, a.dir.toString, a.goDir.toString)
 
-#guard args [] == some (false, none, "../crates")
-#guard args ["--check", "--part", "f", "d"] == some (true, some "f", "d")
-#guard args ["--part", "f"] == some (false, some "f", "../crates")
-#guard args ["a", "b"] == none
+#guard args [] == some (false, none, "../crates", "../go")
+#guard args ["--check", "--part", "f", "d"] == some (true, some "f", "d", "d/../go")
+#guard args ["--part", "f"] == some (false, some "f", "../crates", "../go")
+#guard args ["a", "b"] == some (false, none, "a", "b")
+#guard args ["a", "b", "c"] == none
+
+-- What a part emitted, as `finish` reads it.
+#guard (readParts [partLines [("x86_64", "c")] ["internal/generated/nistec/vg_amd64.s"], partLines [] []]).toOption ==
+  some ([[("x86_64", "c")], []], ["internal/generated/nistec/vg_amd64.s"])
+#guard (readParts ["x86_64\tc\n"]).toOption.isNone
 
 -- A target whose artifacts two parts emitted.
 #guard inTwoParts [[("x86_64", "c")], [("aarch64", "c")]] == none

@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Mont.Arm.Words
 public import VerifiedGarbage.Proof.Mont.Words32
 public import VerifiedGarbage.Proof.Ecdsa.Arm.Main
 public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombH
+public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombA
 import VerifiedGarbage.Proof.X25519.Arm.Instr
 import VerifiedGarbage.Proof.Bignum.Arm.AddCarry
 import VerifiedGarbage.Proof.Weierstrass.Arm.Const
@@ -408,6 +409,23 @@ theorem genW_sub (c : Cfg) :
 
 section
 open VG.Proof.Weierstrass.Arm.TComb VG.Proof.Weierstrass.Arm.TCombH Spec.Weierstrass
+/-- `GeneratorPost`, with the generator's writes within `W`. -/
+def GeneratorPostW (c : Cfg) (base : Addr) (k : Nat) (W : List (Nat × Nat)) (s t : State) : Prop :=
+  Rest powClob s t ∧ Unch base W s.mem t.mem ∧ ModOkW c.MP' size c.C.p t.mem base ∧
+  (∀ x ∈ [c.sl RX,c.sl RY,c.sl RZ],wordsVal t.mem base x c.n<c.C.p) ∧
+  Rep c.C (tmv c.C c.n base t (c.sl RX)) (tmv c.C c.n base t (c.sl RY))
+    (tmv c.C c.n base t (c.sl RZ)) (mul k (G c.C))
+
+theorem GeneratorPostW.post {c : Cfg} {base : Addr} {k : Nat} {W : List (Nat × Nat)} {s t : State}
+    (hW : ∀ w ∈ W, ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp c.ladderCfg c.wk ++ genX c,
+      v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
+    (h : GeneratorPostW c base k W s t) : GeneratorPost c base k s t :=
+  ⟨h.1, h.2.1.cover hW, h.2.2⟩
+
+theorem genW_cover (c : Cfg) : ∀ w ∈ genW c, ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp c.ladderCfg c.wk ++ genX c,
+    v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 :=
+  fun w hw => ⟨w, genW_sub c w hw, Nat.le_refl _, Nat.le_refl _⟩
+
 
 /-- `[k]G` by `Cfg.hGen`: the bits of `B = k' + c₀` at `DX`, for `k' = k` or
 (`red`) `k mod n`, then Hamburg's comb of `K`, which leaves `[2 B + 1 - 2^N]P
@@ -425,7 +443,7 @@ theorem hGen_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weiers
     (hk2 : red = true → k < 2 * c.C.n)
     (hk' : (if red then k % c.C.n else k) < c.C.n ∨
       ((if red then k % c.C.n else k) < 2 ^ (8 * c.C.len) ∧ 8 * c.C.len < K.w * st * K.J)) :
-    WP isa (c.hGen K st red src) s (GeneratorPost c base k s) := by
+    WP isa (c.hGen K st red src) s (GeneratorPostW c base k (genW c) s) := by
   have h7 := hc.n10
   have hnw := hs.nowrap
   have hpw : 2 ^ (K.w * st * K.J) ≤ 2 ^ (64 * (c.n + 1)) := Nat.pow_le_pow_right (by decide) hNn
@@ -469,7 +487,79 @@ theorem hGen_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weiers
     fun t ⟨rk, ut, lt, rep⟩ => ?_
   have UW := ((unch_hPrepWf hn2 ou).trans ut).cover hcover
   have Ft := F.unch h7 hnw ((fixedOk_slWkP h7 (by decide)).append (fixedOk_slW (by decide))) UW
-  refine ⟨(ku.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans rk, UW.mono (genW_sub c),
+  refine ⟨(ku.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans rk, UW,
+    modP_of hc Ft.mp, by rw [hL] at lt; exact lt, ?_⟩
+  rw [hL, hHi_zero, Nat.mul_assoc K.J, Nat.mul_comm K.J] at rep
+  unfold Cfg.hC0 at rep
+  rw [hamb_final_mod hC h.hamb.onP h.hamb.dbl h.hamb.ord (by unfold Cfg.hC0 at hB; exact hB) hNC hN1
+    hc.n_odd hkk] at rep
+  exact rep
+
+
+/-- `[k]G` by `Cfg.hGenA`: `hGen_ok`, by the comb with incomplete additions (`combB_ok`), for a
+curve `HSafe` holds of. `[k]G` by `Cfg.hGen`: the bits of `B = k' + c₀` at `DX`, for `k' = k` or
+(`red`) `k mod n`, then Hamburg's comb of `K`, which leaves `[2 B + 1 - 2^N]P
+= [k]G` in `R` (`hamb_final_mod`). -/
+theorem hGenA_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weierstrass.Point c.C}
+    {tbl : List (List (Nat × Nat))} {st : Nat} (h : HConfig K c.C P tbl st (c.sl DX)) (hC : Law c.C)
+    (hS : VG.Proof.Weierstrass.HSafe c.C K.J K.w st)
+    (encTop : encodable (BitVec.ofNat 32 (4194304 * st)) = true)
+    (hL : K.L = c.ladderCfg) (hz : K.zero = c.sl ZERO)
+    (hcover : ∀ w ∈ hPrepWf c ++ writes K, ∃ v ∈ genW c, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
+    (hNn : K.w * st * K.J ≤ 64 * (c.n + 1)) (hN1 : 1 ≤ K.w * st * K.J) (hlenN : 8 * c.C.len ≤ K.w * st * K.J)
+    {s : State} {base T : Addr} (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
+    (F : Fixed c base g s.mem) (ht : TableMem s T (tableWords K c.C tbl))
+    (sym : State.addr (s.syms K.tsym) = T)
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K c.C tbl).length⟩ ⟨base, 4096⟩)
+    {src k : Nat} {red : Bool} (hsrc1 : PT < src) (hsrc2 : src < 45) (hk : sv c base s src = k)
+    (hk2 : red = true → k < 2 * c.C.n)
+    (hk' : (if red then k % c.C.n else k) < c.C.n ∨
+      ((if red then k % c.C.n else k) < 2 ^ (8 * c.C.len) ∧ 8 * c.C.len < K.w * st * K.J)) :
+    WP isa (c.hGenA K st red src) s (GeneratorPostW c base k (genW c) s) := by
+  have h7 := hc.n10
+  have hnw := hs.nowrap
+  have hpw : 2 ^ (K.w * st * K.J) ≤ 2 ^ (64 * (c.n + 1)) := Nat.pow_le_pow_right (by decide) hNn
+  have hNC : c.C.n ≤ 2 ^ (K.w * st * K.J) :=
+    Nat.le_of_lt (Nat.lt_of_lt_of_le hc.n_enc (Nat.pow_le_pow_right (by decide) hlenN))
+  have hB : (if red then k % c.C.n else k) + c.hC0 (K.w * st * K.J) < 2 ^ (K.w * st * K.J) := by
+    have hpow : 2 ^ (K.w * st * K.J) = 2 * 2 ^ (K.w * st * K.J - 1) := by
+      rw [← Nat.pow_succ']; congr 1; omega_using [hN1]
+    have hk'' : (if red then k % c.C.n else k) < c.C.n ∨
+        (if red then k % c.C.n else k) < 2 ^ (K.w * st * K.J - 1) :=
+      hk'.imp_right fun ⟨a, b⟩ => Nat.lt_of_lt_of_le a (Nat.pow_le_pow_right (by decide) (by omega_using [b]))
+    unfold Cfg.hC0
+    generalize (if red then k % c.C.n else k) = k' at hk'' ⊢
+    omega_using [hk'', hNC, hpow]
+  obtain eDX : c.sl DX = 64 + 8 * c.n * 17 := sl_eq c DX
+  obtain eTX : c.sl TX = 64 + 8 * c.n * 20 := sl_eq c TX
+  obtain eACC : c.sl ACC = 64 + 8 * c.n * 29 := sl_eq c ACC
+  obtain e12 : c.sl 12 = 64 + 8 * c.n * 12 := sl_eq c 12
+  obtain hsz : size = 4096 := rfl
+  unfold Cfg.hGenA
+  refine WP.seq (WP.mono_syms (hPrep_ok hc hn2 hs hf hsrc1 hsrc2 hk hk2
+    (Nat.lt_of_le_of_lt (Nat.le_add_left _ _) (Nat.lt_of_lt_of_le hB hpw)) (Nat.lt_of_lt_of_le hB hpw))
+    fun u ⟨bu, ku, ou⟩ syu => ?_)
+  have hsu := hs.of_rest ku (by decide)
+  have hfu := hf.of_rest ku
+  obtain hWF : FixedOk c (hPrepW c) := fun w hw => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl <;> exact .inr (by dsimp only; omega_using [eDX, eTX, eACC, e12])
+  have Fu := F.unch h7 hnw hWF ou
+  obtain frame : Frame [⟨base, 4096⟩] s.mem u.mem := outside_frame
+    (ou.outside (o := 0) (n := 4096) fun w hw => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl | rfl <;> exact ⟨Nat.zero_le _, by dsimp only; omega_using [eDX, eTX, eACC, h7]⟩)
+    (Nat.le_refl _)
+  have htu := ht.of_frame (by rw [ku.rd, ku.wr]) frame (by simpa only [List.mem_singleton, forall_eq] using hd)
+  have hkk : (if red then k % c.C.n else k) % c.C.n = k % c.C.n := by
+    cases red <;> simp only [Bool.false_eq_true, ↓reduceIte, Nat.mod_mod]
+  refine WP.mono (VG.Proof.Weierstrass.Arm.TCombA.combB_ok K h hC hS encTop hsu hfu htu (by rw [syu]; exact sym) hd (by rw [hz, hL]; exact Fu.zero)
+    (fun q hq => bu q (Nat.lt_of_lt_of_le hq hNn)) (by rw [hL]; exact Fu.ap) (by rw [hL]; exact Fu.b3p)
+    (bm := c.mont c.C.b) (by rw [hL]; rfl))
+    fun t ⟨rk, ut, lt, rep⟩ => ?_
+  have UW := ((unch_hPrepWf hn2 ou).trans ut).cover hcover
+  have Ft := F.unch h7 hnw ((fixedOk_slWkP h7 (by decide)).append (fixedOk_slW (by decide))) UW
+  refine ⟨(ku.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans rk, UW,
     modP_of hc Ft.mp, by rw [hL] at lt; exact lt, ?_⟩
   rw [hL, hHi_zero, Nat.mul_assoc K.J, Nat.mul_comm K.J] at rep
   unfold Cfg.hC0 at rep

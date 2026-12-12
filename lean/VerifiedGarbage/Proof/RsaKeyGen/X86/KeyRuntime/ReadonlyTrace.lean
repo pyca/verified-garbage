@@ -367,7 +367,7 @@ theorem smallConstant_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32) 
   unfold smallConstant
   refine WP.seq (WP.mono (constant_ok h (by decide) (1 : BitVec 32)) fun u ⟨hu, Ou, one, Ku⟩ => ?_)
   change num u.mem B n aT1 = 1 at one
-  refine hu.ptr_ok (arr aT1) (by decide) (by decide)
+  refine hu.ptr_ok (arr aT1) (r := .ebp) (t := .edx) (by decide) (by decide)
     (by simp only [arr, offset_array, Width.words]; unfold S at fit; omega_arith)
     fun v Kv mv Pv => ?_
   have hv := hu.keep Kv (by rw [mv]; exact Outside.refl _ _ _ _)
@@ -737,7 +737,7 @@ theorem topBit_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32) :
   have positive := h.wpos
   have nowrap := h.old.workspace.nowrap
   unfold topBit
-  refine h.ptr_ok (arr aN) (by decide) (by decide)
+  refine h.ptr_ok (arr aN) (r := .ebp) (t := .edx) (by decide) (by decide)
     (by simp only [arr, offset_array, Width.words]; unfold VG.Proof.Rsa.X86.Keys.S at fits; omega_using [fits, nowrap])
     fun u Ku mu Pu => ?_
   obtain hu := h.keep Ku (by rw [mu]; exact Outside.refl _ _ _ _)

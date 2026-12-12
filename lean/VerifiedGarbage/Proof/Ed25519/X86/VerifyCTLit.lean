@@ -25,7 +25,7 @@ meta import VerifiedGarbage.Proof.Framework.X86.Lit
 
 namespace VG.Proof.Ed25519.X86
 open VG VG.X86 VG.Impl.Ed25519.X86
-materialize_code pointEqualFirst := (.block (fieldCode pointEqualOps ++ fieldEqual 8 9) : Prog isa)
+materialize_code pointEqualFirst := (.seq (fieldCalls pointEqualOps) (.block (fieldEqual 8 9)) : Prog isa)
 materialize_code pointEqualSecond := (.block (fieldEqual 10 11) : Prog isa)
 materialize_code verifyFinishBlock := (.block verifyFinish : Prog isa)
 materialize_code verifyReadA := (.block (pointTableRead 7680) : Prog isa)

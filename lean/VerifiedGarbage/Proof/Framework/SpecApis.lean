@@ -128,6 +128,92 @@ partial def forallProof (α P : Expr) (leaf : Expr → MetaM Expr) (e : Expr) : 
     if let some e' ← Meta.unfoldDefinition? e then return ← forallProof α P leaf e'
     forallElems α P (← listElems e) leaf
 
+/-- A proof that `xs[i]` is in the literal list of `xs`, which are `Api`s. -/
+def memLit (xs : Array Expr) (i : Nat) : MetaM Expr := do
+  let api := mkConst `VG.Api
+  let mut p := mkApp3 (mkConst ``List.Mem.head [1]) api xs[i]!
+    (← Meta.mkListLit api (xs.toList.drop (i + 1)))
+  for j in (List.range i).reverse do
+    p := mkApp5 (mkConst ``List.Mem.tail [1]) api xs[i]! xs[j]!
+      (← Meta.mkListLit api (xs.toList.drop (j + 1))) p
+  return p
+
+/-- The constants that the list `e` appends, if it is one of them or lists of them
+appended. -/
+partial def appended? (e : Expr) : Option (Array Name) :=
+  match e.consumeMData.getAppFnArgs with
+  | (``HAppend.hAppend, #[_, _, _, _, a, b]) => return (← appended? a) ++ (← appended? b)
+  | _ => match e.consumeMData with
+    | .const b _ => some #[b]
+    | _ => none
+
+/-- A proof of `∀ a ∈ e, apiOf a ∈ specs`, with `specs`, for a list `e` of `appended?`
+constants (of elements of type `α`), each of which has `spec_apis`'s theorem
+(`b_specApis`): `specs` is the `Api`s of them all. None for any other list. -/
+partial def baseProof? (e α : Expr) (apiOf : Expr → Expr) : MetaM (Option (Expr × Expr)) := do
+  let some bs := appended? e | return none
+  let env ← getEnv
+  let api := mkConst `VG.Api
+  -- The `Api`s that each constant's theorem states.
+  let mut stated : Std.HashMap Name (Array Expr) := {}
+  let mut xs : Array Expr := #[]
+  for b in bs do
+    let thm := b.appendAfter "_specApis"
+    unless env.contains thm do return none
+    let .forallE _ _ (.forallE _ _ c _) _ ← Meta.inferType (mkConst thm) | return none
+    let (``Membership.mem, #[_, _, _, specs, _]) := c.getAppFnArgs | return none
+    if specs.hasLooseBVars then return none
+    let ys ← listElems specs
+    stated := stated.insert b ys
+    for y in ys do unless xs.contains y do xs := xs.push y
+  let specs ← Meta.mkListLit api xs.toList
+  if let #[b] := bs then return some (mkConst (b.appendAfter "_specApis"), specs)
+  let P ← Meta.withLocalDeclD `a α fun a => do
+    Meta.mkLambdaFVars #[a] (← Meta.mkAppM ``Membership.mem #[specs, apiOf a])
+  let Q ← Meta.withLocalDeclD `x api fun x => do
+    Meta.mkLambdaFVars #[x] (← Meta.mkAppM ``Membership.mem #[specs, x])
+  let rec go (e : Expr) : MetaM Expr := do
+    match e.consumeMData.getAppFnArgs with
+    | (``HAppend.hAppend, #[_, _, _, _, a, b]) =>
+      let iff ← Meta.mkAppOptM ``List.forall_mem_append #[α, P, a, b]
+      let some (_, r) := (← Meta.inferType iff).iff? | throwError "not an iff:{indentExpr iff}"
+      iffMpr iff (mkApp4 (mkConst ``And.intro) (r.getArg! 0) (r.getArg! 1) (← go a) (← go b))
+    | _ =>
+      let b := e.consumeMData.constName!
+      -- Each `Api` its theorem states is one of `specs`.
+      let sub ← forallElems api Q stated[b]! fun y => memLit xs (xs.idxOf y)
+      Meta.withLocalDeclD `a α fun a => do
+        Meta.withLocalDeclD `h (← Meta.mkAppM ``Membership.mem #[e, a]) fun h => do
+          let stated := mkApp2 (mkConst (b.appendAfter "_specApis")) a h
+          Meta.mkLambdaFVars #[a, h] (mkApp2 sub (apiOf a) stated)
+  return some (← go e, specs)
+
+/-- The statement and proof of `spec_apis`'s theorem for a list `e` (of elements of
+type `α`) that is `g … base`, where the list `base`, a constant or constants appended,
+has that theorem of each (`baseProof?`) and `g` a theorem `g_specApis` that the `Api`s of
+its result are among those of its last argument, given what `g` is, but for it that
+theorem of it: a registration file's whose artifacts are those of others (a Go target's,
+`Artifact.toGoX86_64s`), which it cannot evaluate. None for any other list. -/
+def derived? (e α : Expr) (apiOf : Expr → Expr) : MetaM (Option (Expr × Expr)) := do
+  let some body ← Meta.unfoldDefinition? e | return none
+  let body := body.consumeMData
+  let (.const g _, args) := (body.getAppFn, body.getAppArgs) | return none
+  let some base := args.back? | return none
+  let gThm := g.appendAfter "_specApis"
+  unless (← getEnv).contains gThm do return none
+  let (``List, #[β]) := (← instantiateMVars (← Meta.whnf (← Meta.inferType base))).getAppFnArgs
+    | return none
+  let apiOfBase ← match β.getAppFnArgs with
+    | (`VG.Api, #[]) => pure fun a => a
+    | (`VG.Artifact, #[T]) => pure fun a => mkApp2 (mkConst `VG.Artifact.api) T a
+    | _ => return none
+  let some (h, specs) ← baseProof? base β apiOfBase | return none
+  let value ← Meta.mkAppM gThm (args.pop.push h)
+  let type ← Meta.withLocalDeclD `a α fun a => do
+    Meta.mkForallFVars #[a] (← mkArrow (← Meta.mkAppM ``Membership.mem #[e, a])
+      (← Meta.mkAppM ``Membership.mem #[specs, apiOf a]))
+  return some (type, value)
+
 /-- `spec_apis artifacts`, after a registration file's list of artifacts
 (`List (Artifact T)`, or a list of `Api`s): declares the theorem `artifacts_specApis` that the `Api` of each is
 one of a list of `Api`s that `Spec/` declares (`isSpecApi`). -/
@@ -142,6 +228,9 @@ elab "spec_apis " id:ident : command => liftTermElabM do
     | (`VG.Api, #[]) => pure fun a => a
     | (`VG.Artifact, #[T]) => pure fun a => mkApp2 (mkConst `VG.Artifact.api) T a
     | _ => throwErrorAt id "not a list of artifacts or of `Api`s"
+  if let some (type, value) ← derived? e α apiOf then
+    addDecl <| .thmDecl { name := n.appendAfter "_specApis", levelParams := [], type, value }
+    return
   -- The `Api`s its elements have (`specs`), found as it is proven that each is one of them
   -- (`hs`): both to be filled in once all are.
   let specs ← Meta.mkFreshExprSyntheticOpaqueMVar (mkApp (mkConst ``List [1]) api)
@@ -167,13 +256,8 @@ elab "spec_apis " id:ident : command => liftTermElabM do
     throwErrorAt id m!"these artifacts' `Api`s are not ones `Spec/` declares:{
       MessageData.joinSep (bad.toList.map fun a => m!"{indentExpr a}") ""}"
   specs.mvarId!.assign (← Meta.mkListLit api xs.toList)
-  for h : i in [:xs.size] do
-    let mut p := mkApp3 (mkConst ``List.Mem.head [1]) api xs[i]
-      (← Meta.mkListLit api (xs.toList.drop (i + 1)))
-    for j in (List.range i).reverse do
-      p := mkApp5 (mkConst ``List.Mem.tail [1]) api xs[i] xs[j]!
-        (← Meta.mkListLit api (xs.toList.drop (j + 1))) p
-    (← hs.get)[i]!.mvarId!.assign p
+  for i in [:xs.size] do
+    (← hs.get)[i]!.mvarId!.assign (← memLit xs i)
   let value ← instantiateMVars proof
   let P ← instantiateMVars P
   let type ← Meta.withLocalDeclD `a α fun a => do

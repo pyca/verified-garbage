@@ -11,6 +11,8 @@ import VerifiedGarbage.Proof.Secp256k1.Point
 import VerifiedGarbage.Proof.Ecdsa.Arm.Secp256k1.Verified
 import VerifiedGarbage.Proof.Framework.PlainSimp
 public import VerifiedGarbage.Proof.Ecdsa.Arm.Main
+import VerifiedGarbage.Proof.Ecdsa.Arm.GenCall
+import VerifiedGarbage.Proof.Ecdsa.Arm.Secp256k1.CombLit
 
 /-! ### `Secp256k1.Arm.CombCorrect`, which only this module used -/
 
@@ -98,18 +100,39 @@ theorem comb_writes_cover (u : Bool) : ∀ w ∈ hPrepWf (secp256k1With u) ++ wr
     ∃ v ∈ genW (secp256k1With u), v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide +kernel +revert
 
 /-- The comb as a generator, from `k` in `K`, with the constants in place. -/
+theorem comb_body_ok (hC : Law Spec.Secp256k1.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
+    (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
+    (F : Fixed (secp256k1With u) base g s.mem)
+    (ht : TableMem s T secp256k1CombWords) (sym : State.addr (s.syms (secp256k1CombWith u).tsym) = T)
+    (hd : Region.Disjoint ⟨T, 8 * secp256k1CombWords.length⟩ ⟨base, 4096⟩)
+    (hk : sv (secp256k1With u) base s K = k) (hkl : k < 2 ^ (8 * Spec.Secp256k1.curve.len)) :
+    WP isa (combGeneratorSecp256k1With u) s (GeneratorPostW (secp256k1With u) base k (genW (secp256k1With u)) s) := by
+  rw [← comb_words_eq u] at ht hd
+  exact hGen_ok (secp256k1With_ok u) (by cases u <;> decide) (VG.Proof.Secp256k1.Arm.comb_config hC u) hC
+    rfl rfl (comb_writes_cover u) (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) hs hf F ht sym hd
+    (by decide) (by decide) hk (fun h => nomatch h)
+    (.inr ⟨by simp only [Bool.false_eq_true, ↓reduceIte]; exact hkl, by cases u <;> decide⟩)
+
+theorem comb_save_apart (u : Bool) : ∀ w ∈ (genW (secp256k1With u)),
+    mulGSaveSecp256k1With u + 36 ≤ w.1 ∨ w.1 + w.2 ≤ mulGSaveSecp256k1With u := by
+  cases u <;> decide +kernel
+
+theorem comb_save_cover (u : Bool) :
+    ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp (secp256k1With u).ladderCfg (secp256k1With u).wk ++ genX (secp256k1With u),
+      v.1 ≤ mulGSaveSecp256k1With u ∧ mulGSaveSecp256k1With u + 36 ≤ v.1 + v.2 := by
+  cases u <;> decide +kernel
+
+/-- The comb as a generator, by a call of `vg_secp256k1_mul_g`, from `k` in `K`, with the constants in place. -/
 theorem comb_generator_ok (hC : Law Spec.Secp256k1.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
     (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
     (F : Fixed (secp256k1With u) base g s.mem)
     (ht : TableMem s T secp256k1CombWords) (sym : State.addr (s.syms (secp256k1CombWith u).tsym) = T)
     (hd : Region.Disjoint ⟨T, 8 * secp256k1CombWords.length⟩ ⟨base, 4096⟩)
     (hk : sv (secp256k1With u) base s K = k) (hkl : k < 2 ^ (8 * Spec.Secp256k1.curve.len)) :
-    WP isa (mulGeneratorSecp256k1With u) s (GeneratorPost (secp256k1With u) base k s) := by
-  rw [← comb_words_eq u] at ht hd
-  exact hGen_ok (secp256k1With_ok u) (by cases u <;> decide) (VG.Proof.Secp256k1.Arm.comb_config hC u) hC
-    rfl rfl (comb_writes_cover u) (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) hs hf F ht sym hd
-    (by decide) (by decide) hk (fun h => nomatch h)
-    (.inr ⟨by simp only [Bool.false_eq_true, ↓reduceIte]; exact hkl, by cases u <;> decide⟩)
+    WP isa (mulGeneratorSecp256k1With u) s (GeneratorPost (secp256k1With u) base k s) :=
+  callGen_comb_ok (secp256k1With_ok u) _ (Impl.Weierstrass.Arm.mulGFnSecp256k1_noFrames u) (by cases u <;> decide)
+    (by cases u <;> decide) (by cases u <;> decide) (comb_save_apart u) (comb_save_cover u) (genW_cover _)
+    hs hf F ht sym hd hk fun hs₂ hf₂ F₂ ht₂ sym₂ hk₂ => comb_body_ok hC hs₂ hf₂ F₂ ht₂ sym₂ hd hk₂ hkl
 
 /-- Setup and bit extraction preserve the ROM used by either signing or key generation. -/
 theorem comb_generator_stage (hC : Law Spec.Secp256k1.curve) {u : Bool} {s₀ s : State} {base T : Addr} {A : Args}

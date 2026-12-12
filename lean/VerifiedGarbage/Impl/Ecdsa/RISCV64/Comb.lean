@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.Ecdsa.P384.RISCV64
 public import VerifiedGarbage.Impl.P384.HCombTable
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Impl.Weierstrass.CombForm
+public import VerifiedGarbage.Impl.Weierstrass.JacMul
 
 /-!
 # `[k]G` by signed combs on RISC-V
@@ -262,6 +263,84 @@ def combFn (sym : String) (f : CombForm) (nc c0 : Nat) : Prog isa :=
   .seq (body c f nc c0) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s4 .s0 (c.mulSave + 24) ++
     ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
 
+/-! ### One accumulator over the rounds, for `a = -3`
+
+`combFnA`, for the curves with `a = -3`, adds the entries of the combs
+below the top one of every round into one Jacobian accumulator `J` (slots
+49 to 51, past `B`), by the incomplete mixed addition `maddJ` in place,
+doubled in place (`dblJMul`) between the rounds; and the top combs' into
+another, in `T`'s slots. In a round the combs go up (`posA`), so that the
+accumulator before each addition is a sum of the lower combs' digits, which
+`Proof/Weierstrass/HambSafe.lean` shows is never `O` nor `±` the entry. At
+the end both go to projective coordinates (`fromJ`, in place) and `R` is
+their sum by the complete addition (Algorithm 4). For the counter `q` after
+the decrement:
+
+* `q = nc` (round 1's top comb): `T = D`;
+* `q = 0` (round 0's): `T = T + D`;
+* `q = 2 nc - 1` (round 1's first comb): `J = D`;
+* `q = nc - 1` (round 0's first): `J = 2 J`, `T = 2 T`, then `J = J + D`;
+* else `J = J + D`.
+
+Slots 49 to 51 are past `mulSave` and `B`, in the tail of the working space
+that `vg_<curve>_mul_g`'s contract leaves to it (`Mul.Curve.Own`, `tail`). -/
+
+/-- `pos` with the combs of a round in ascending order: for `q = s1`, the
+round `i = [q ≥ nc]`, the comb `c = nc - 1 - (q - nc i)` to `t5` and
+`p = 14 c + i` to `t0`. -/
+def posA (nc : Nat) : List Instr :=
+  liAt .t0 nc ++
+  [.sltu .t1 ctr .t0, .logicImm .xor .t1 .t1 1, .mul .t2 .t1 .t0, .sub .t5 ctr .t2] ++ liAt .t2 (nc - 1) ++
+  [.sub .t5 .t2 .t5, .shift .sll .d .t0 .t5 4, .shift .sll .d .t2 .t5 1, .sub .t0 .t0 .t2, .add .t0 .t0 .t1]
+
+/-- `select` by `posA`. -/
+def selectA (nc : Nat) : List Instr :=
+  posA nc ++ window c ++ digit c ++ (List.range 6).flatMap Comb.Cfg.maskOfBit ++ row c ++
+    (List.range (2 * c.n)).flatMap (Comb.Cfg.scanWord c) ++ copy c.n (c.sl DZ) (c.sl ONEP)
+
+/-- The accumulator of the combs below the top. -/
+def accJ : Pt := c.pt 49 50 51
+
+/-- `o = a`, the three coordinates. -/
+def cpPt (o a : Pt) : List Instr := copy c.n o.x a.x ++ copy c.n o.y a.y ++ copy c.n o.z a.z
+
+/-- After the signed entry `D`, by the counter `q`: the top combs' entries
+into `T`, the others' into `J`, both doubled before round 0's first comb, by
+the field `F`'s functions and the temporaries of `S`. -/
+def tailA (F : Field) (S : RcbSlots) (J : Pt) (nc : Nat) : Prog isa :=
+  .seq (.block (liAt .t0 nc)) <|
+  .ite (.eq ctr .t0) (.block (cpPt c (c.pt TX TY TZ) (c.pt DX DY DZ))) <|
+  .seq (.block [.li .t0 0]) <|
+  .ite (.eq ctr .t0) (fprog F (maddJ S (c.pt TX TY TZ) (c.pt DX DY DZ) (c.pt TX TY TZ))) <|
+  .seq (.block (liAt .t0 (2 * nc - 1))) <|
+  .ite (.eq ctr .t0) (.block (cpPt c J (c.pt DX DY DZ))) <|
+  .seq (.block (liAt .t0 (nc - 1))) <|
+  .seq (.ite (.eq ctr .t0)
+    (.seq (fprog F (dblJMul S J J)) (fprog F (dblJMul S (c.pt TX TY TZ) (c.pt TX TY TZ)))) (.block [])) <|
+  fprog F (maddJ S J (c.pt DX DY DZ) J)
+
+/-- One step, from `s1 = j`: `s1 -= 1`, the signed entry `D`, then `tailA`. -/
+def stepA (nc : Nat) : Prog isa :=
+  .seq (.block (decCounter :: selectA c nc)) (.seq (Comb.Cfg.negate c) (tailA c c.FP c.rcb3Slots (accJ c) nc))
+
+/-- `J` and `T` to projective coordinates in place, then `R = J + T` by the
+complete addition for `a = -3` (`b` in `S.b3`). -/
+def endA (F : Field) (S : RcbSlots) (J : Pt) : Prog isa :=
+  .seq (fprog F (fromJ S J (c.pt ZERO ZERO ZERO) J)) <|
+  .seq (fprog F (fromJ S (c.pt TX TY TZ) (c.pt ZERO ZERO ZERO) (c.pt TX TY TZ)))
+    (fprog F (CombForm.m3.ops false S J (c.pt TX TY TZ) (c.pt RX RY RZ)))
+
+/-- The comb's body: `B`, the `2 nc` steps, then `R = J + T`. -/
+def bodyA (nc c0 : Nat) : Prog isa :=
+  .seq (.seq (.block (prep c c0 ++ [.li ctr (2 * nc)])) (.loop (stepA c nc) more)) (endA c c.FP c.rcb3Slots (accJ c))
+
+/-- `combFn` by `bodyA`. -/
+def combFnA (sym : String) (nc c0 : Nat) : Prog isa :=
+  .seq (.block ([.lla .t0 sym] ++ sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
+    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s0 .a0 0, .addi .s4 .t0 0])) <|
+  .seq (bodyA c nc c0) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s4 .s0 (c.mulSave + 24) ++
+    ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
+
 end Cfg
 
 /-- `c₀ = (2^N - 1 - n) / 2` for the order `n` and the comb's `N = 14 nc`
@@ -286,11 +365,10 @@ def p256Sym : String := "VG_P256_HCOMB"
 
 def p256CombConsts : List (String × List (BitVec 64)) := [(p256Sym, p256CombWords)]
 
-/-- `vg_p256_mul_g`: Hamburg's comb of 19 combs, with the mixed addition
-for `a = -3`. -/
+/-- `vg_p256_mul_g`: Hamburg's comb of 19 combs, with one accumulator over
+the rounds (`CombH.Cfg.combFnA`, for `a = -3`). -/
 def mulGP256 : Prog isa :=
-  CombH.Cfg.combFn p256 p256Sym (CombForm.ofA Spec.P256.curve.p Spec.P256.curve.a) 19
-    (CombH.hC0 Spec.P256.curve.n 19)
+  CombH.Cfg.combFnA p256 p256Sym 19 (CombH.hC0 Spec.P256.curve.n 19)
 
 /-- The name of `vg_p256_mul_g`. -/
 def mulGP256Name : String := "vg_p256_mul_g"
@@ -307,11 +385,10 @@ def p384Sym : String := "VG_P384_HCOMB"
 
 def p384CombConsts : List (String × List (BitVec 64)) := [(p384Sym, p384CombWords)]
 
-/-- `vg_p384_mul_g`: Hamburg's comb of 28 combs, with the mixed addition
-for `a = -3`. -/
+/-- `vg_p384_mul_g`: Hamburg's comb of 28 combs, with one accumulator over
+the rounds (`CombH.Cfg.combFnA`, for `a = -3`). -/
 def mulGP384 : Prog isa :=
-  CombH.Cfg.combFn p384 p384Sym (CombForm.ofA Spec.P384.curve.p Spec.P384.curve.a) 28
-    (CombH.hC0 Spec.P384.curve.n 28)
+  CombH.Cfg.combFnA p384 p384Sym 28 (CombH.hC0 Spec.P384.curve.n 28)
 
 /-- The name of `vg_p384_mul_g`. -/
 def mulGP384Name : String := "vg_p384_mul_g"

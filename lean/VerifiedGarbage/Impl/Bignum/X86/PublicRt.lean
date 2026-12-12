@@ -37,13 +37,23 @@ def numOff : Nat := 256
 
 /-- `r = B`, the bytes of a number, from `n_len`, with `k` words pushed. -/
 def widthB (k : Nat) (r : Reg) : List Instr :=
-  [.mov r (.mem (argAt k 1)), .alu .add r (.imm 7), .shift .shr r 3, .alu .add r (.reg r),
-    .alu .add r (.reg r), .alu .add r (.reg r)]
+  [.mov r (.mem (argAt k 1)), .alu .add r (.imm 7), .alu .and r (.imm 0xFFFFFFF8)]
+
+/-- `r = edi + c + j t`, `t` kept: one product (`imul`), but `j` additions where they are no longer
+(`j < 2`) or `r` is `edi`. -/
+def mulPtr (r t : Reg) (j c : Nat) : List Instr :=
+  if r = .edi ∨ j < 2 then
+    [.mov r (.reg .edi), .alu .add r (.imm (BitVec.ofNat 32 c))] ++ List.replicate j (.alu .add r (.reg t))
+  else [.imul3 r t (BitVec.ofNat 32 j), .alu .add r (.reg .edi), .alu .add r (.imm (BitVec.ofNat 32 c))]
+
+/-- `r = c + j t`, `t` kept: one product, but `j` additions where they are no longer (`j < 2`). -/
+def mulOff (r t : Reg) (j c : Nat) : List Instr :=
+  if j < 2 then .mov r (.imm (BitVec.ofNat 32 c)) :: List.replicate j (.alu .add r (.reg t))
+  else [.imul3 r t (BitVec.ofNat 32 j), .alu .add r (.imm (BitVec.ofNat 32 c))]
 
 /-- `r = edi + 256 + j B`, a pointer to number `j`, and `t = B`. -/
 def slotPtr (r : Reg) (j : Nat) (t : Reg) : List Instr :=
-  widthB 0 t ++ [.mov r (.reg .edi), .alu .add r (.imm (BitVec.ofNat 32 numOff))] ++
-    List.replicate j (.alu .add r (.reg t))
+  widthB 0 t ++ mulPtr r t j numOff
 
 /-- Number `j` zeroed. -/
 def zero (j : Nat) : Prog isa :=
@@ -106,8 +116,7 @@ def doubleStep (ws : Nat := 8) : Prog isa :=
   .seq double (.seq (reduce ws) (.seq (select 5 4 ws) (.block [.alu .sub .esi (.imm 1)])))
 
 /-- `eax = 256 + j B`, the offset of number `j`, from `edx = B`. -/
-def offEax (j : Nat) : List Instr :=
-  .mov .eax (.imm (BitVec.ofNat 32 numOff)) :: List.replicate j (.alu .add .eax (.reg .edx))
+def offEax (j : Nat) : List Instr := mulOff .eax .edx j numOff
 
 /-- The arguments of `vg_rsa_mont_mul_at` for the numbers `o`, `a` and `b`, stored
 into the frame at `esp`: `ws` (`edi`), `ws_len`, the width, `m`, `inv`, `s`,

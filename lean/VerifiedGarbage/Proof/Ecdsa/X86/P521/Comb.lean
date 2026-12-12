@@ -7,7 +7,8 @@ public import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.P521.Verified
 public import VerifiedGarbage.Impl.Ecdsa.P521.X86Comb
 public import VerifiedGarbage.Proof.Framework.X86.SseTaintMono
-import VerifiedGarbage.Proof.P521.HComb
+import VerifiedGarbage.Proof.P521.HComb4
+import VerifiedGarbage.Proof.P521.Prime
 import VerifiedGarbage.Proof.Weierstrass.HambCheck
 import VerifiedGarbage.Proof.Ecdsa.X86.P521.CombLit
 import VerifiedGarbage.Proof.Weierstrass.X86.MontLit.P521
@@ -22,7 +23,8 @@ meta import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.P521.Verified
 meta import VerifiedGarbage.Impl.Ecdsa.P521.X86Comb
 meta import VerifiedGarbage.Proof.Framework.X86.SseTaintMono
-meta import VerifiedGarbage.Proof.P521.HComb
+meta import VerifiedGarbage.Proof.P521.HComb4
+meta import VerifiedGarbage.Proof.P521.Prime
 meta import VerifiedGarbage.Proof.Weierstrass.HambCheck
 meta import VerifiedGarbage.Proof.Ecdsa.X86.P521.CombLit
 meta import VerifiedGarbage.Proof.Weierstrass.X86.MontLit.P521
@@ -49,7 +51,7 @@ namespace VG.Proof.Ecdsa.X86.P521
 open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Mont.X86 VG.Proof.Mont
 open VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass Spec.Weierstrass
 
-theorem p521Comb_ok : CfgOk p521Comb := (p521_ok).withComb p521d
+theorem p521Comb_ok : CfgOk p521Comb := ((p521_ok).withComb p521d).withHc4 true
 
 theorem p521Comb_shape : CombOk p521Comb p521d :=
   ⟨show 1 ≤ 7 ∧ 7 < 9 by decide,
@@ -59,20 +61,33 @@ theorem p521Comb_shape : CombOk p521Comb p521d :=
     fun _ _ => ⟨by decide, by decide +kernel⟩,
     fun _ _ h => absurd h (by decide)⟩
 
+/-- `a = -3`: the comb adds by the incomplete additions. -/
+theorem combForm_m3 : p521Comb.combForm = .m3 := by
+  unfold Cfg.combForm VG.Impl.Weierstrass.CombForm.ofA
+  split
+  · rename_i h; exact absurd h (by decide +kernel)
+  · split
+    · rfl
+    · rename_i h; exact absurd h (by decide +kernel)
+
 theorem p521Comb_tables (hL : Law p521Comb.C) : CombTbls p521Comb := by
   intro d hd
   have he : p521d = d := Option.some.inj hd
   subst d
-  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, _, Proof.P521.hcombOk hL⟩⟩
+  have hT := Proof.P521.hcomb4Ok hL
+  refine ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, ?_⟩⟩
+  rw [HFacts, ite_eq_left (show p521Comb.hc4 = true from rfl)]
+  exact ⟨_, _, _, rfl, hT.1, hT.2, combForm_m3,
+    HSafe.of_prime hL hT.1.onP hT.1.dbl hT.1.ord (by unfold AM3; decide +kernel) Proof.P521.n_prime
+      (by decide +kernel) (by decide +kernel), by decide, by decide⟩
 
 abbrev p521W : List (BitVec 64) := p521Comb.combWords p521d
 
 theorem p521Comb_consts : p521Comb.combConsts = [("VG_P521_COMB", p521W)] := rfl
 
-theorem p521W_length : p521W.length = 43776 :=
+theorem p521W_length : p521W.length = 25344 :=
   (Proof.Weierstrass.tcombWords_length (n := p521Comb.n) (R := p521Comb.R) (p := p521Comb.C.p)
-    (H := 64) (tbl := Impl.P521.hcomb) (Proof.Weierstrass.hamb_shape_of_check Proof.P521.hcombChecks).1
-    (Proof.Weierstrass.hamb_shape_of_check Proof.P521.hcombChecks).2).trans rfl
+    (H := 64) (J := 22) (tbl := Impl.P521.hcomb4 ++ Impl.P521.hcomb4S) (by rfl) (by decide)).trans rfl
 
 /-- The bits of `B = k + c₀`. -/
 def hprepCode : Prog isa := p521Comb.hPrep p521d.w
@@ -80,14 +95,16 @@ materialize_code hprepCode
 
 /-- Hamburg's comb, and its pieces. -/
 def hcombCode : Prog isa :=
-  (p521Comb.hcombCfg p521d).combH 2 (p521Comb.hamNc p521d.w) p521Comb.combForm
-def hstepCode : Prog isa :=
-  (p521Comb.hcombCfg p521d).stepH 2 (p521Comb.hamNc p521d.w) p521Comb.combForm
-def htailCode : Prog isa :=
-  hTail (p521Comb.hcombCfg p521d) (p521Comb.hamNc p521d.w) p521Comb.combForm
+  (p521Comb.hcombCfg p521d).combC 4 (p521Comb.hamNc p521d.w / 2) p521Comb.combForm
+def hheadCode : Prog isa := (p521Comb.hcombCfg p521d).headC 4
+def hstepCode : Prog isa := (p521Comb.hcombCfg p521d).stepC 4 (p521Comb.hamNc p521d.w / 2)
+def htailCode : Prog isa := Impl.Weierstrass.X86.TCombCfg.tailB (p521Comb.hamNc p521d.w / 2)
+def hsumCode : Prog isa := (p521Comb.hcombCfg p521d).sumB p521Comb.combForm
 materialize_code hcombCode
+materialize_code hheadCode
 materialize_code hstepCode
 materialize_code htailCode
+materialize_code hsumCode
 
 /-! The field functions modulo `p`, analysed once from what is public on
 entry to their calls from an iteration (`combCallτ`), for each place of the
@@ -113,29 +130,42 @@ theorem combCT : CombHamCT p521Comb p521d where
   hprep := by
     change RelCT isa _ hprepCode _
     exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  init := fun b => by
-    cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  step := fun b => by
-    change RelCT isa _ hstepCode _
-    cases b
-    · obtain ⟨_, hc⟩ : ∃ h, (sseTaint.check (combτAt false) hstepCode h).isSome = true := by
-        native_taint_decide_sum [mulSumF, addSumF, subSumF]
-      exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) hc
-    · obtain ⟨_, hc⟩ : ∃ h, (sseTaint.check (combτAt true) hstepCode h).isSome = true := by
-        native_taint_decide_sum [mulSumT, addSumT, subSumT]
-      exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) hc
-  tail := fun b => by
-    change RelCT isa _ htailCode _
-    cases b
-    · obtain ⟨_, hc⟩ : ∃ h, (sseTaint.check (combτAt false) htailCode h).isSome = true := by
-        native_taint_decide_sum [mulSumF, addSumF, subSumF]
-      exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) hc
-    · obtain ⟨_, hc⟩ : ∃ h, (sseTaint.check (combτAt true) htailCode h).isSome = true := by
-        native_taint_decide_sum [mulSumT, addSumT, subSumT]
-      exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) hc
-  sp := by
-    change SpOk hcombCode 20
-    exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
+  comb := HCombRel.ofC rfl {
+    init := fun b => by
+      cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
+    head := fun b => by
+      change RelCT isa _ hheadCode _
+      cases b
+      · obtain ⟨_, hc⟩ : ∃ h, (sseTaint.check (combτAt false) hheadCode h).isSome = true := by
+          native_taint_decide_sum [mulSumF, addSumF, subSumF]
+        exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) hc
+      · obtain ⟨_, hc⟩ : ∃ h, (sseTaint.check (combτAt true) hheadCode h).isSome = true := by
+          native_taint_decide_sum [mulSumT, addSumT, subSumT]
+        exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) hc
+    step := fun b => by
+      change RelCT isa _ hstepCode _
+      cases b
+      · obtain ⟨_, hc⟩ : ∃ h, (sseTaint.check (combτAt false) hstepCode h).isSome = true := by
+          native_taint_decide_sum [mulSumF, addSumF, subSumF]
+        exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) hc
+      · obtain ⟨_, hc⟩ : ∃ h, (sseTaint.check (combτAt true) hstepCode h).isSome = true := by
+          native_taint_decide_sum [mulSumT, addSumT, subSumT]
+        exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) hc
+    tail := fun b => by
+      change RelCT isa _ htailCode _
+      cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
+    sum := fun b => by
+      change RelCT isa _ hsumCode _
+      cases b
+      · obtain ⟨_, hc⟩ : ∃ h, (sseTaint.check (combτAt false) hsumCode h).isSome = true := by
+          native_taint_decide_sum [mulSumF, addSumF, subSumF]
+        exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) hc
+      · obtain ⟨_, hc⟩ : ∃ h, (sseTaint.check (combτAt true) hsumCode h).isSome = true := by
+          native_taint_decide_sum [mulSumT, addSumT, subSumT]
+        exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) hc
+    sp := by
+      change SpOk hcombCode 20
+      exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩ }
 
 /-- The constant time of the comb, as the stages take it. -/
 theorem p521Comb_gMul (hL : Law p521Comb.C) {scratchSecond : Bool} :

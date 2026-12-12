@@ -49,14 +49,10 @@ theorem offEax_ok {s : State} {is : List Instr} {Q : State → Prop} {len j : Na
       WP isa (.block is) u Q) :
     WP isa (.block (offEax j ++ is)) s Q := by
   obtain hw := wb_le hl
-  simp only [offEax, List.cons_append]
-  refine wp_movS rfl fun s₁ u₁ _ => adds_ok (r := .eax) (t := .edx) (by decide) j fun u K m e => ?_
-  refine kk u (u₁.keeps.trans K) (by rw [m, u₁.mem]) ?_
-  rw [e, u₁.gpr, u₁.other _ (by decide), hedx]
+  simp only [offEax]
+  refine mulOff_ok (by decide) j numOff (by omega_using [hj]) fun u K m e => kk u K m ?_
   apply BitVec.eq_of_toNat_eq
-  have : j * wb len ≤ 8 * 1024 := Nat.mul_le_mul hj hw
-  simp only [BitVec.toNat_add, BitVec.toNat_ofNat, numAt, numOff]
-  rw [Nat.mod_eq_of_lt (a := wb len) (by omega_using [hw]), Nat.mod_eq_of_lt (a := j * wb len) (by omega_using [this])]
+  rw [e, hedx, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := wb len) (by omega_using [hw])]
 
 /-- A store into the frame at `esp`. -/
 theorem frame_store {t : State} {P : Addr} (hP : (t.gpr .esp).setWidth 64 = P) (hesp : (t.gpr .esp).toNat + 36 ≤ 2 ^ 32)

@@ -74,6 +74,36 @@ at `src`. -/
 def hGen (K : TCombCfg) (s : Nat) (red : Bool) (src : Nat) : Prog isa :=
   .seq (c.hPrep (K.w * s * K.J) red src) (K.combH (c.sl DX) s c.hForm (c.mont c.C.b))
 
+/-- `R = [k]G` by the comb `K` of `s` rounds and `N = w s J` bits, its
+combs in ascending order into one Jacobian accumulator (`TCombCfg.combB`), from
+`k` at `src`. -/
+def hGenA (K : TCombCfg) (s : Nat) (red : Bool) (src : Nat) : Prog isa :=
+  .seq (c.hPrep (K.w * s * K.J) red src) (K.combB (c.sl DX) s c.hForm (c.mont c.C.b))
+
 end Cfg
+
+/-! ## `vg_<curve>_mul_g`
+
+The comb as a function of its own, which signing, the public key and the
+verification call rather than each holding a copy: from the working space at
+`r0`, the callee-saved registers kept in its words from `o` (and `r10` in
+`lr`, which the comb's own calls keep), as `mulFnOf` keeps them. -/
+
+/-- Where `genFnOf` keeps the callee-saved registers but `r10`, from `o`. -/
+def genSaved (o : Nat) : List (Reg × Nat) := (Cfg.saved.filter (·.1 != .r10)).map fun (r, d) => (r, o + d)
+
+/-- `vg_<curve>_mul_g`: `body` from the working space at `r0`, the registers
+kept in `genSaved o`. -/
+def genFnOf (o : Nat) (body : Prog isa) : Prog isa :=
+  .seq (.block (.mov wb (.reg .r0) :: (genSaved o).map fun (r, d) => .str r wb d)) <|
+  .seq (.block [.mov .lr (.reg .r10)]) <|
+  .seq body <|
+  .seq (.block [.mov .r10 (.reg .lr)]) (.block ((genSaved o).map fun (r, d) => .ldr r wb d))
+
+/-- A call of `fn`, named `name`, on the working space at `r12`, `lr` kept in
+`r10` across it. -/
+def callGen (name : String) (fn : Prog isa) : Prog isa :=
+  .seq (.block [.mov .r10 (.reg .lr), .mov .r0 (.reg wb)]) <|
+  .seq (.call name fn) (.block [.mov .lr (.reg .r10)])
 
 end VG.Impl.Ecdsa.Arm

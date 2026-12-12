@@ -136,6 +136,11 @@ def selectSetup : List Instr :=
   [.adrSym .r8 K.tsym, .li .r4 (16 * K.L.M.n * K.H), .mul .r4 .r4 .r31, .add .r8 .r8 .r4] ++
     (List.range K.L.M.n).map (fun i => .vop (.logic .xor (accV i) (accV i) (accV i))) ++ [.li .r7 1]
 
+/-- `selectSetup`, of the row in `row`. -/
+def selectSetupR (row : Reg) : List Instr :=
+  [.adrSym .r8 K.tsym, .li .r4 (16 * K.L.M.n * K.H), .mul .r4 .r4 row, .add .r8 .r8 .r4] ++
+    (List.range K.L.M.n).map (fun i => .vop (.logic .xor (accV i) (accV i) (accV i))) ++ [.li .r7 1]
+
 /-- The accumulators to `Q`'s `x` and `y`, through `r4`. -/
 def selectStore : List Instr :=
   (List.range K.L.M.n).flatMap fun i => [.li .r4 (K.Q.x + 16 * i), .stxvd2x (accV i) wb .r4]
@@ -148,6 +153,12 @@ def selectTail : List Instr :=
 /-- The entry of magnitude `r9` of row `r31` into `Q`. -/
 def select : Prog isa :=
   .seq (.block K.selectSetup) (.seq (.loop (.block K.selectBody) (.nonzero .d .r6))
+    (.block (K.selectStore ++ K.selectTail)))
+
+/-- `select`, of the row in `row`: the entry of magnitude `r9` of that row
+into `Q`. -/
+def selectR (row : Reg) : Prog isa :=
+  .seq (.block (K.selectSetupR row)) (.seq (.loop (.block K.selectBody) (.nonzero .d .r6))
     (.block (K.selectStore ++ K.selectTail)))
 
 /-- The mask `r10` of the window's top bit being clear (the digit is

@@ -54,7 +54,7 @@ def p521 (hL : Weierstrass.Law Spec.P521.curve) : RfcCurve where
   sizes := ⟨rfl, rfl, Proof.Ecdsa.X86.P521.p521_nBits⟩
   n_lt := by decide +kernel
   sh := 7
-  sh_eq := (Proof.Ecdsa.X86.Cfg.sh_withComb Impl.Ecdsa.X86.p521 Impl.Ecdsa.X86.p521d).trans Proof.Ecdsa.X86.P521.p521_sh
+  sh_eq := (Proof.Ecdsa.X86.Cfg.sh_withComb4 Impl.Ecdsa.X86.p521 Impl.Ecdsa.X86.p521d).trans Proof.Ecdsa.X86.P521.p521_sh
   coreN := "vg_ecdsa_p521_sign_k"
   coreC := Impl.Ecdsa.X86.signP521Comb
   coreX := coreX_comb (Proof.Ecdsa.X86.P521.p521Comb_ok) hL (Proof.Ecdsa.X86.P521.p521Comb_tables hL) rfl Proof.Ecdsa.X86.P521.p521Comb_shape

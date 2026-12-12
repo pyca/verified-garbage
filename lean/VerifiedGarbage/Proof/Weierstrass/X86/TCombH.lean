@@ -634,8 +634,8 @@ theorem HCore.regs {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size 
 `s₃`, where only the entry's slots changed. -/
 theorem addH_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size st nc B : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} (hH : HLay K size st nc) (hC : Law C) (hV : HVals K C P st nc tbl)
-    {s₀ s s₃ : State} (hM : ModOkW K.M size C.p s₀.mem base)
-    (hF : TCombFixed K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
+    {s₀ s s₃ : State} (hM : ModOkW K.M size C.p s₀.mem base) {ws : List (BitVec 64)}
+    (hF : TCombFixed K C base size s₀ B T ws)
     {f : CombForm} (hf : FormOk C f) (hb3 : tmv C K.M.n base s₀ K.S.b3 = Fin.ofNat C.p (f.b3 C.b))
     (aff : Bool) {z z' : Int} {j j' : Nat} (hI : HCore K C P base size s₀ z j s)
     (E₃ : EPost K C P base size z' s s₃) (hz : aff = true → tmv C K.M.n base s₃ K.E.z = 1)

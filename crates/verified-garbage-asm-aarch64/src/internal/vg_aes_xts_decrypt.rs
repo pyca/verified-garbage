@@ -22,7 +22,7 @@ cbz x23, 20f
 cbnz x23, 21b
 .inst 0x910001d6,0x910001f7,0xf9440309,0xf90002a9,0xf9440709,0xf90006a9,0x91000260,0x91000281
 .inst 0x910002c2,0x910002e3,0x91000304
-bl {vg_aes_decrypt_blocks}
+bl {vg_aes_decrypt_blocks_neon}
 22:
 .inst 0xf94002c9,0xf94002aa,0xca0a0129,0xf90002c9,0xf94006c9,0xf94006aa,0xca0a0129,0xf90006c9
 .inst 0xf94002a9,0xf94006aa,0xab090129,0xba0a014a,0xd28010eb,0xd280000c,0x9a8c216b,0xca0b0129
@@ -31,6 +31,6 @@ cbnz x23, 22b
 20:
 .inst 0xf9440b13,0xf9440f14,0xf9441315,0xf9441716,0xf9441b17,0xf9441f1e,0xf9442318,0xd65f03c0
 .p2align 6",
-        vg_aes_decrypt_blocks = sym crate::aes::vg_aes_decrypt_blocks::vg_aes_decrypt_blocks,
+        vg_aes_decrypt_blocks_neon = sym crate::aes::vg_aes_decrypt_blocks_neon::vg_aes_decrypt_blocks_neon,
     )
 }

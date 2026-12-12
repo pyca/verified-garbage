@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.X86.TCombJ
-public import VerifiedGarbage.Impl.Weierstrass.X86.TCombH
+public import VerifiedGarbage.Impl.Weierstrass.X86.TCombC
 public import VerifiedGarbage.Impl.Weierstrass.CombForm
 public import VerifiedGarbage.Impl.Weierstrass.X86.LadderP
 public import VerifiedGarbage.Impl.Weierstrass.X86.InvCfg
@@ -168,6 +168,11 @@ structure Cfg where
   (`Impl/Weierstrass/X86/Inv.lean`, for a curve of four words, `n = 4`),
   else by the powers. -/
   divsteps : Bool := false
+  /-- Whether Hamburg's comb runs in four rounds of half as many combs, with
+  the top comb's rows scaled by `2`, `4` and `8` after the combs' rows in its
+  table, so that the tops' accumulator is not doubled (`TCombCfg.combC`): its
+  `N` bits are the two rounds' (`Cfg.hamN`). -/
+  hc4 : Bool := false
 
 namespace Cfg
 
@@ -323,13 +328,23 @@ def tableAddr : Prog isa :=
 /-- The formulas of Hamburg's comb's additions, by the curve's `a`. -/
 def combForm : CombForm := CombForm.ofA c.C.p c.C.a
 
+/-- Hamburg's comb of the curve's form: for `a = -3`, with one Jacobian
+accumulator and incomplete additions (`TCombCfg.combB`, or in four rounds with
+the tops undoubled, `TCombCfg.combC`, for `hc4`), else with complete additions
+(`TCombCfg.combH`). -/
+def hcomb (d : CombData) : Prog isa :=
+  if c.hc4 then (c.hcombCfg d).combC 4 (c.hamNc d.w / 2) c.combForm else
+  match c.combForm with
+  | .m3 => (c.hcombCfg d).combB 2 (c.hamNc d.w) c.combForm
+  | _ => (c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm
+
 /-- The curve's comb, with what its addition reads in `EM` (`b`, or `3b` for
 the complete addition; for Hamburg's comb, its form's `CombForm.b3`): the code
 of `vg_<curve>_comb`. Hamburg's comb first writes the bits of `B = k + c₀`
 (`hPrep`). -/
 def combBody (d : CombData) : Prog isa :=
   if d.ham then .seq (.block (setConst c.n (c.sl EM) (c.mont (c.combForm.b3 c.C.b))))
-    (.seq (c.hPrep d.w) ((c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm))
+    (.seq (c.hPrep d.w) (c.hcomb d))
   else if d.jac then .seq (.block (setConst c.n (c.sl EM) (c.mont c.C.b))) (c.combCfg d).combJ
   else .seq (.block (setConst c.n (c.sl EM) (c.mont (3 * c.C.b)))) (c.combCfg d).comb
 

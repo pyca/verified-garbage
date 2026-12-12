@@ -191,6 +191,11 @@ def step (τ : T) : Instr → Option T
     if d != .esp && memPub τ m then some { τ with regs := set τ d false, bases := kill τ d } else none
   | .store8 m r => storeStep τ m 1 (pub τ r.reg) []
   | .mul r => some (mulStep τ r)
+  -- `imul3 d r v`: `d` and the flags are functions of the old `r` (SF and
+  -- ZF become undefined in both runs).
+  | .imul3 d r _ =>
+    if d != .esp then some { τ with regs := set τ d (pub τ r), flags := pub τ r, bases := kill τ d }
+    else none
   -- A frame's push and pop are analysed by the `push` and `pop` hooks
   -- (`pushStep`, `popStep`), not here; the SSE instructions are not analysed.
   | .symPush .. | .push _ | .pop .. | .alloc _ | .free _ | .callr _ | .movdquLoad .. | .movdquStore .. | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .xop _ | .mop _ | .mmxStore .. | .mmxEnter | .emms

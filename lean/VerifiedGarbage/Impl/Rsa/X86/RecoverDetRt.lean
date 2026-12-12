@@ -85,7 +85,7 @@ open VG.Impl.Rsa.X86.KeyRt (Lay Shape arrPtr bytesB sub3 copy sel half bitOf set
 open VG.Impl.Rsa.X86.Recover (sMask aN aW nArr wZ wE wD wM wMod wT entry prodCount)
 
 /-- The modulus's length (argument 5) and the working space (argument 10), with `k` words pushed. -/
-def lay (shape : Shape) (k : Nat := 0) : Lay := { len := 5 + k, ws := 10 + k, shape, doubling := true }
+def lay (shape : Shape) (k : Nat := 0) : Lay := { len := 5 + k, ws := 10 + k, shape }
 
 /-- The numbers modulo `n`. -/
 abbrev nar : Lay := lay .narrow

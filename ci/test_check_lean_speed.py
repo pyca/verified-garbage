@@ -53,5 +53,34 @@ class NativeHints(unittest.TestCase):
                                        "theorem t := VG.native_taint_decide_lemma\n"), [])
 
 
+class HeavyHubs(unittest.TestCase):
+    HEAVY = "VerifiedGarbage.Proof.A.Heavy"
+
+    def hubs(self, extra: dict[str, list[str]]) -> list[str]:
+        # HEAVY imports heavy algebra and has exactly HEAVY_IMPORTERS importers,
+        # the most the check allows: one more importer that counts makes it a
+        # hub. Each test adds the modules of `extra` and sees whether they count.
+        imports = {self.HEAVY: ["Mathlib.Tactic.Ring"]}
+        imports |= {f"VerifiedGarbage.Proof.A.M{i}": [self.HEAVY]
+                    for i in range(check_lean_speed.HEAVY_IMPORTERS)}
+        return [m for m, _, _ in check_lean_speed.heavy_hubs(imports | extra)]
+
+    def test_a_proof_counts(self):
+        self.assertEqual(self.hubs({"VerifiedGarbage.Proof.A.More": [self.HEAVY]}), [self.HEAVY])
+
+    def test_a_registration_does_not(self):
+        self.assertEqual(self.hubs({"VerifiedGarbage.Artifacts.A.X86_64": [self.HEAVY]}), [])
+
+    def test_nor_one_a_go_registration_imports(self):
+        self.assertEqual(self.hubs({
+            "VerifiedGarbage.Artifacts.A.X86_64": [self.HEAVY],
+            "VerifiedGarbage.Artifacts.Go.X86_64Go": ["VerifiedGarbage.Artifacts.A.X86_64"]}), [])
+
+    def test_one_a_proof_imports_does(self):
+        self.assertEqual(self.hubs({
+            "VerifiedGarbage.Artifacts.A.X86_64": [self.HEAVY],
+            "VerifiedGarbage.Proof.A.More": ["VerifiedGarbage.Artifacts.A.X86_64"]}), [self.HEAVY])
+
+
 if __name__ == "__main__":
     unittest.main()

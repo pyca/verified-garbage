@@ -40,6 +40,8 @@ import VerifiedGarbage.Proof.Ed25519.X86.RecoverCTBlocks
 import VerifiedGarbage.Proof.Ed25519.X86.ScalarBaseMain
 import VerifiedGarbage.Proof.Ed25519.X86.CommonMemory
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
+import VerifiedGarbage.Proof.X25519.X86.Field32.Pow250Sum
+import VerifiedGarbage.Proof.Ed25519.X86.PointDecode
 meta import VerifiedGarbage.Proof.Ed25519.X86.VerifyDecode
 meta import VerifiedGarbage.Proof.Ed25519.X86.VerifyScalar
 meta import VerifiedGarbage.Proof.Ed25519.X86.VerifyFinish
@@ -55,6 +57,7 @@ meta import VerifiedGarbage.Proof.Ed25519.X86.CommonMemory
 meta import VerifiedGarbage.Proof.Ed25519.X86.ScalarCodec
 meta import VerifiedGarbage.Proof.Framework.X86.Syms
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
+meta import VerifiedGarbage.Proof.X25519.X86.Field32.Pow250Sum
 meta import VerifiedGarbage.Proof.Ed25519.X86.VerifyLit
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Framework.X86.NativeHintData
@@ -609,30 +612,37 @@ theorem equalStep_ct (base : BitVec 32) (P Q : Edwards.EPoint VG.Proof.Ed25519.d
     exact fun _ _ _ => regsTaint_agree (by simp)
 
 /-- The comparison branches on whether the points represented are equal. -/
-theorem pointEqualRep_ct (base : BitVec 32) (P Q : Edwards.EPoint VG.Proof.Ed25519.dZ) :
-    RelCT isa (fun s t => EqRepPre base P Q s ∧ EqRepPre base P Q t)
+theorem pointEqualRep_ct {s₀ t₀ : State} (hf : VerifyCTFacts s₀ t₀) (P Q : Edwards.EPoint VG.Proof.Ed25519.dZ) :
+    RelCT isa (fun s t => (EqRepPre (arg s₀ 3) P Q s ∧ Saved s₀ (arg s₀ 3) s) ∧
+        (EqRepPre (arg s₀ 3) P Q t ∧ Saved t₀ (arg t₀ 3) t))
       Impl.Ed25519.X86.pointEqual (fun _ _ => True) := by
-  have ht : RelCT isa (fun s t => EqRepPre base P Q s ∧ EqRepPre base P Q t)
-      (.block (fieldCode pointEqualOps ++ [.mov .esi (.imm 2)])) (fun _ _ => True) := by
-    apply VG.RelCT.taint (A := taint) (regsTaint [.edi]) _ (by native_taint_decide)
-    exact fun _ _ h => edi_agree h.1.1.edi h.2.1.edi
-  have hw (s : State) (h : EqRepPre base P Q s) :
-      WP isa (.block (fieldCode pointEqualOps ++ [.mov .esi (.imm 2)])) s (EqLoopCT base P Q 2) := by
-    rw [WP.block_append_iff]
-    refine WP.mono (fieldCode_ok pointEqualOps h.1) fun a ⟨ka, ea⟩ => Wp.wp_movi fun t u => WP.block_nil ?_
-    have ev := ctEqualOps_eval (env s.mem base)
+  -- The products are calls, so the check starts from the call's taint (`callTaint₀`).
+  have ht : RelCT isa (fun s t => (EqRepPre (arg s₀ 3) P Q s ∧ Saved s₀ (arg s₀ 3) s) ∧
+        (EqRepPre (arg s₀ 3) P Q t ∧ Saved t₀ (arg t₀ 3) t))
+      (.seq (fieldCalls pointEqualOps) (.block [.mov .esi (.imm 2)])) (fun _ _ => True) := by
+    obtain ⟨_, hc⟩ : ∃ h, (taint.check callTaint₀
+        (.seq (fieldCalls pointEqualOps) (.block [.mov .esi (.imm 2)])) h).isSome = true := by
+      native_taint_decide_sum [VG.Proof.X25519.X86.gfMulSum]
+    exact VG.RelCT.taint (A := taint) callTaint₀ (fun _ _ h => callTaint₀_agree (hf.callPre h.1.2 h.2.2)) hc
+  have hw (s : State) (h : EqRepPre (arg s₀ 3) P Q s) :
+      WP isa (.seq (fieldCalls pointEqualOps) (.block [.mov .esi (.imm 2)])) s (EqLoopCT (arg s₀ 3) P Q 2) := by
+    refine WP.seq (WP.mono (fieldCalls_ok pointEqualOps (by decide) h.1) fun a ⟨ka, ea⟩ =>
+      Wp.wp_movi fun t u => WP.block_nil ?_)
+    have ev := ctEqualOps_eval (env s.mem (arg s₀ 3))
     refine ⟨(IKeep.of_counter u).ctx (ka.ctx h.1), u.gpr, .inl ⟨rfl, ?_, ?_⟩⟩
-    · rw [u.mem, ea, ev.1, ev.2.1]; exact VG.Proof.Ed25519.repP_cross_x h.2.1 h.2.2
-    · rw [u.mem, ea, ev.2.2.1, ev.2.2.2]; exact VG.Proof.Ed25519.repP_cross_y h.2.1 h.2.2
-  have hp := VG.RelCT.wp ht (fun s t h => ⟨hw s h.1, hw t h.2⟩)
+    · rw [u.mem, ea 8 (by decide), ea 9 (by decide), ev.1, ev.2.1]
+      exact VG.Proof.Ed25519.repP_cross_x h.2.1 h.2.2
+    · rw [u.mem, ea 10 (by decide), ea 11 (by decide), ev.2.2.1, ev.2.2.2]
+      exact VG.Proof.Ed25519.repP_cross_y h.2.1 h.2.2
+  have hp := VG.RelCT.wp ht (fun s t h => ⟨hw s h.1.1, hw t h.2.1⟩)
   rw [Impl.Ed25519.X86.pointEqual]
   refine VG.RelCT.seq (hp.mono (fun _ _ h => h) (fun _ _ h => h.2))
-    (VG.RelCT.loop (M := isa) (body := equalStep) (c := .ne) (Q := fun _ _ => True) (fun (n : Nat) (s t : State) => EqLoopCT base P Q n s ∧ EqLoopCT base P Q n t)
+    (VG.RelCT.loop (M := isa) (body := equalStep) (c := .ne) (Q := fun _ _ => True) (fun (n : Nat) (s t : State) => EqLoopCT (arg s₀ 3) P Q n s ∧ EqLoopCT (arg s₀ 3) P Q n t)
       (fun n => ?_) 2)
   -- One pass: the same branch in both runs, and the next pass's facts.
-  have step (s : State) (h : EqLoopCT base P Q n s) : WP isa equalStep s fun t =>
+  have step (s : State) (h : EqLoopCT (arg s₀ 3) P Q n s) : WP isa equalStep s fun t =>
       isa.eval .ne t = some (decide (eqCond P Q n ∧ n - 1 ≠ 0)) ∧
-      (eqCond P Q n ∧ n - 1 ≠ 0 → EqLoopCT base P Q (n - 1) t) := by
+      (eqCond P Q n ∧ n - 1 ≠ 0 → EqLoopCT (arg s₀ 3) P Q (n - 1) t) := by
     have hn : 1 ≤ n ∧ n ≤ 2 := by rcases h.2.2 with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide
     refine WP.mono (equalStep_ok h.1 hn.1 hn.2 h.2.1) fun t ⟨k, yes, no⟩ => ?_
     by_cases c : eqCond P Q n
@@ -643,7 +653,7 @@ theorem pointEqualRep_ct (base : BitVec 32) (P Q : Edwards.EPoint VG.Proof.Ed255
       · exact absurd rfl hn1
     · obtain ⟨_, rz⟩ := no (fun e => c (h.cond.mp e))
       exact ⟨by rw [rz]; simp [c], fun ⟨c', _⟩ => absurd c' c⟩
-  refine (VG.RelCT.wp (equalStep_ct base P Q n) fun s t h => ⟨step s h.1, step t h.2⟩).mono
+  refine (VG.RelCT.wp (equalStep_ct (arg s₀ 3) P Q n) fun s t h => ⟨step s h.1, step t h.2⟩).mono
     (fun _ _ h => h) fun s t ⟨_, ⟨es, ns⟩, ⟨et, nt⟩⟩ => ⟨es.trans et.symm, fun _ => trivial, fun e => ?_⟩
   rw [es] at e
   have c := of_decide_eq_true (Option.some.inj e)
@@ -680,10 +690,12 @@ theorem verifyEquationPoints_ct {s₀ t₀ : State} (h : VerifyCTFacts s₀ t₀
     windowMultiply_ok hu hx.1 hA hx.2.1 hx.2.2.1 hx.2.2.2
   have nw (u x : State) (hx : WinCtx u Aa r x ∧ Rep (point (env x.mem (arg u 3)) 0 1 2 3)
       (verificationChallenge u • Aa + verificationScalar u • (-baseAff))) :
-      WP isa (.block negR) x
-        (EqRepPre (arg u 3) (verificationChallenge u • Aa + verificationScalar u • (-baseAff)) (-Ra)) :=
+      WP isa (.block negR) x fun t =>
+        EqRepPre (arg u 3) (verificationChallenge u • Aa + verificationScalar u • (-baseAff)) (-Ra) t ∧
+          Saved u (arg u 3) t :=
     WP.mono (negR_ok hx.1.ctx) fun t ⟨kt, qt, pt⟩ =>
-      ⟨kt.ctx hx.1.ctx, by rw [pt]; exact hx.2.proj, by rw [qt, hx.1.r]; exact hR.neg.proj⟩
+      ⟨⟨kt.ctx hx.1.ctx, by rw [pt]; exact hx.2.proj, by rw [qt, hx.1.r]; exact hR.neg.proj⟩,
+        hx.1.saved.ikeep hx.1.ctx.fit kt⟩
   rw [verifyEquationPoints]
   refine seq_runs (bTable_ct h a r) (fun x hx => bw s₀ x (verify_pre h.left) hx)
     (fun y hy => bw t₀ y (verify_pre h.right) hy) ?_
@@ -692,10 +704,10 @@ theorem verifyEquationPoints_ct {s₀ t₀ : State} (h : VerifyCTFacts s₀ t₀
   refine seq_runs (VG.RelCT.taint (A := taint) (regsTaint [.edi])
     (fun _ _ hh => agree_one (saved_edi h hh.1.1.saved hh.2.1.saved)) (by native_taint_decide))
     (fun x hx => nw s₀ x hx) (fun y hy => nw t₀ y hy) ?_
-  refine (pointEqualRep_ct (arg s₀ 3) (verificationChallenge s₀ • Aa + verificationScalar s₀ • (-baseAff))
-    (-Ra)).mono (fun x y hh => ⟨hh.1, ?_⟩) (fun _ _ h => h)
+  refine (pointEqualRep_ct h (verificationChallenge s₀ • Aa + verificationScalar s₀ • (-baseAff))
+    (-Ra)).mono (fun x y hh => ⟨hh.1, ?_, hh.2.2⟩) (fun _ _ h => h)
   rw [h.args 3 (by decide), h.challengeNat, h.scalarNat]
-  exact hh.2
+  exact hh.2.1
 
 end VG.Proof.Ed25519.X86
 
