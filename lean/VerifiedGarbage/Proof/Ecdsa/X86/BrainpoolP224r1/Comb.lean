@@ -56,8 +56,7 @@ theorem brainpoolp224r1Comb_tables (hL : Law brainpoolp224r1Comb.C) : CombTbls b
   intro d hd
   have he : brainpoolp224r1d = d := Option.some.inj hd
   subst d
-  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, ⟨_, Proof.BrainpoolP224r1.hcombOk hL⟩,
-    fun h => nomatch h.symm.trans (show _ = VG.Impl.Weierstrass.CombForm.gen from rfl)⟩⟩
+  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, HFacts.of2 rfl ⟨_, Proof.BrainpoolP224r1.hcombOk hL⟩ (fun h => nomatch h.symm.trans (show _ = VG.Impl.Weierstrass.CombForm.gen from rfl))⟩⟩
 
 abbrev brainpoolp224r1W : List (BitVec 64) := brainpoolp224r1Comb.combWords brainpoolp224r1d
 
@@ -89,7 +88,7 @@ theorem combCT : CombHamCT brainpoolp224r1Comb brainpoolp224r1d where
   hprep := by
     change RelCT isa _ hprepCode _
     exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  comb := HCombRel.ofH (fun h => nomatch h.symm.trans (show _ = VG.Impl.Weierstrass.CombForm.gen from rfl)) {
+  comb := HCombRel.ofH rfl (fun h => nomatch h.symm.trans (show _ = VG.Impl.Weierstrass.CombForm.gen from rfl)) {
     init := fun b => by
       cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
     step := fun b => by

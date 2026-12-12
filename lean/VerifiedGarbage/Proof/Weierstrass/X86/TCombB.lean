@@ -949,8 +949,8 @@ variable {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size st nc B : 
 /-- `A = A + D`: both to homogeneous coordinates in place, `E = D`, and the
 complete addition. -/
 theorem sumB_ok (hH : HLay K size st nc) (hC : Law C) (hV : HVals K C P st nc tbl) {s₀ : State}
-    (hM : ModOkW K.M size C.p s₀.mem base)
-    (hF : TCombFixed K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
+    (hM : ModOkW K.M size C.p s₀.mem base) {ws : List (BitVec 64)}
+    (hF : TCombFixed K C base size s₀ B T ws)
     {f : CombForm} (hf : FormOk C f) (hb3 : tmv C K.M.n base s₀ K.S.b3 = Fin.ofNat C.p (f.b3 C.b))
     {s : State} {j : Nat} (I : HPre K base size s₀ j s) {a d : Int}
     (ja : JA K C base s K.A (zmul a P)) (jd : JA K C base s K.D (zmul d P))

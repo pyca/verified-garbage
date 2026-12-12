@@ -59,9 +59,9 @@ theorem p192Comb_tables (hL : Law p192Comb.C) : CombTbls p192Comb := by
   have he : p192d = d := Option.some.inj hd
   subst d
   have hT := Proof.P192.hcombOk hL
-  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, ⟨_, hT⟩, fun _ =>
+  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, HFacts.of2 rfl ⟨_, hT⟩ (fun _ =>
     ⟨HSafe.of_prime hL hT.onP hT.dbl hT.ord (by unfold AM3; decide) Proof.P192.n_prime (by decide) (by decide),
-      by decide⟩⟩⟩
+      by decide⟩)⟩⟩
 
 abbrev p192W : List (BitVec 64) := p192Comb.combWords p192d
 
@@ -104,7 +104,7 @@ theorem combCT : CombHamCT p192Comb p192d where
   hprep := by
     change RelCT isa _ hprepCode _
     exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  comb := HCombRel.ofB combForm_m3 {
+  comb := HCombRel.ofB rfl combForm_m3 {
     init := fun b => by
       cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
     head := fun b => by

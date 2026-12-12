@@ -5,7 +5,7 @@ import VerifiedGarbage.Proof.Ecdsa.X86.GMul
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.P384.Verified
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86Comb
-import VerifiedGarbage.Proof.P384.HComb
+import VerifiedGarbage.Proof.P384.HComb4
 import VerifiedGarbage.Proof.P384.Prime
 import VerifiedGarbage.Proof.Weierstrass.HambCheck
 import VerifiedGarbage.Proof.Ecdsa.X86.P384.CombLit
@@ -18,7 +18,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.X86.CombHamCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.P384.Verified
 meta import VerifiedGarbage.Impl.Ecdsa.P384.X86Comb
-meta import VerifiedGarbage.Proof.P384.HComb
+meta import VerifiedGarbage.Proof.P384.HComb4
 meta import VerifiedGarbage.Proof.P384.Prime
 meta import VerifiedGarbage.Proof.Weierstrass.HambCheck
 meta import VerifiedGarbage.Proof.Ecdsa.X86.P384.CombLit
@@ -44,7 +44,7 @@ namespace VG.Proof.Ecdsa.X86.P384
 open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Mont.X86 VG.Proof.Mont
 open VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass Spec.Weierstrass
 
-theorem p384Comb_ok : CfgOk p384Comb := (p384_ok).withComb p384d
+theorem p384Comb_ok : CfgOk p384Comb := ((p384_ok).withComb p384d).withHc4 true
 
 theorem p384Comb_shape : CombOk p384Comb p384d :=
   ⟨show 1 ≤ 7 ∧ 7 < 9 by decide,
@@ -53,41 +53,6 @@ theorem p384Comb_shape : CombOk p384Comb p384d :=
     fun _ => show 7 * (55 - 1) ≤ 64 * 6 ∧ 64 * 6 < 7 * 55 by decide,
     fun _ h => absurd h (by decide),
     fun _ h _ => absurd h (by decide)⟩
-
-theorem p384Comb_tables (hL : Law p384Comb.C) : CombTbls p384Comb := by
-  intro d hd
-  have he : p384d = d := Option.some.inj hd
-  subst d
-  have hT := Proof.P384.hcombOk hL
-  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, ⟨_, hT⟩, fun _ =>
-    ⟨HSafe.of_prime hL hT.onP hT.dbl hT.ord (by unfold AM3; decide) Proof.P384.n_prime (by decide) (by decide),
-      by decide⟩⟩⟩
-
-abbrev p384W : List (BitVec 64) := p384Comb.combWords p384d
-
-theorem p384Comb_consts : p384Comb.combConsts = [("VG_P384_COMB", p384W)] := rfl
-
-theorem p384W_length : p384W.length = 21504 :=
-  (Proof.Weierstrass.tcombWords_length (n := p384Comb.n) (R := p384Comb.R) (p := p384Comb.C.p)
-    (H := 64) (tbl := Impl.P384.hcomb) (Proof.Weierstrass.hamb_shape_of_check Proof.P384.hcombChecks).1
-    (Proof.Weierstrass.hamb_shape_of_check Proof.P384.hcombChecks).2).trans rfl
-
-/-- The bits of `B = k + c₀`. -/
-def hprepCode : Prog isa := p384Comb.hPrep p384d.w
-materialize_code hprepCode
-
-/-- Hamburg's comb, and its pieces. -/
-def hcombCode : Prog isa :=
-  (p384Comb.hcombCfg p384d).combB 2 (p384Comb.hamNc p384d.w) p384Comb.combForm
-def hheadCode : Prog isa := (p384Comb.hcombCfg p384d).headB 2
-def hstepCode : Prog isa := (p384Comb.hcombCfg p384d).stepB 2 (p384Comb.hamNc p384d.w)
-def htailCode : Prog isa := Impl.Weierstrass.X86.TCombCfg.tailB (p384Comb.hamNc p384d.w)
-def hsumCode : Prog isa := (p384Comb.hcombCfg p384d).sumB p384Comb.combForm
-materialize_code hcombCode
-materialize_code hheadCode
-materialize_code hstepCode
-materialize_code htailCode
-materialize_code hsumCode
 
 /-- `a = -3`: the comb adds by the incomplete additions. -/
 theorem combForm_m3 : p384Comb.combForm = .m3 := by
@@ -98,13 +63,49 @@ theorem combForm_m3 : p384Comb.combForm = .m3 := by
     · rfl
     · rename_i h; exact absurd h (by decide)
 
+theorem p384Comb_tables (hL : Law p384Comb.C) : CombTbls p384Comb := by
+  intro d hd
+  have he : p384d = d := Option.some.inj hd
+  subst d
+  have hT := Proof.P384.hcomb4Ok hL
+  refine ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, ?_⟩⟩
+  rw [HFacts, ite_eq_left (show p384Comb.hc4 = true from rfl)]
+  exact ⟨_, _, _, rfl, hT.1, hT.2, combForm_m3,
+    HSafe.of_prime hL hT.1.onP hT.1.dbl hT.1.ord (by unfold AM3; decide) Proof.P384.n_prime
+      (by decide) (by decide), by decide, by decide⟩
+
+abbrev p384W : List (BitVec 64) := p384Comb.combWords p384d
+
+theorem p384Comb_consts : p384Comb.combConsts = [("VG_P384_COMB", p384W)] := rfl
+
+theorem p384W_length : p384W.length = 13056 :=
+  (Proof.Weierstrass.tcombWords_length (n := p384Comb.n) (R := p384Comb.R) (p := p384Comb.C.p)
+    (H := 64) (J := 17) (tbl := Impl.P384.hcomb4 ++ Impl.P384.hcomb4S) (by rfl) (by decide)).trans rfl
+
+/-- The bits of `B = k + c₀`. -/
+def hprepCode : Prog isa := p384Comb.hPrep p384d.w
+materialize_code hprepCode
+
+/-- Hamburg's comb, and its pieces. -/
+def hcombCode : Prog isa :=
+  (p384Comb.hcombCfg p384d).combC 4 (p384Comb.hamNc p384d.w / 2) p384Comb.combForm
+def hheadCode : Prog isa := (p384Comb.hcombCfg p384d).headC 4
+def hstepCode : Prog isa := (p384Comb.hcombCfg p384d).stepC 4 (p384Comb.hamNc p384d.w / 2)
+def htailCode : Prog isa := Impl.Weierstrass.X86.TCombCfg.tailB (p384Comb.hamNc p384d.w / 2)
+def hsumCode : Prog isa := (p384Comb.hcombCfg p384d).sumB p384Comb.combForm
+materialize_code hcombCode
+materialize_code hheadCode
+materialize_code hstepCode
+materialize_code htailCode
+materialize_code hsumCode
+
 /-- The taint checks of the comb's code. -/
 theorem combCT : CombHamCT p384Comb p384d where
   prep := RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
   hprep := by
     change RelCT isa _ hprepCode _
     exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  comb := HCombRel.ofB combForm_m3 {
+  comb := HCombRel.ofC rfl {
     init := fun b => by
       cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
     head := fun b => by

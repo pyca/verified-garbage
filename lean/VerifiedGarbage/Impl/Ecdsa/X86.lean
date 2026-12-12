@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.X86.TCombJ
-public import VerifiedGarbage.Impl.Weierstrass.X86.TCombB
+public import VerifiedGarbage.Impl.Weierstrass.X86.TCombC
 public import VerifiedGarbage.Impl.Weierstrass.CombForm
 public import VerifiedGarbage.Impl.Weierstrass.X86.LadderP
 public import VerifiedGarbage.Impl.Weierstrass.X86.InvCfg
@@ -168,6 +168,11 @@ structure Cfg where
   (`Impl/Weierstrass/X86/Inv.lean`, for a curve of four words, `n = 4`),
   else by the powers. -/
   divsteps : Bool := false
+  /-- Whether Hamburg's comb runs in four rounds of half as many combs, with
+  the top comb's rows scaled by `2`, `4` and `8` after the combs' rows in its
+  table, so that the tops' accumulator is not doubled (`TCombCfg.combC`): its
+  `N` bits are the two rounds' (`Cfg.hamN`). -/
+  hc4 : Bool := false
 
 namespace Cfg
 
@@ -324,9 +329,11 @@ def tableAddr : Prog isa :=
 def combForm : CombForm := CombForm.ofA c.C.p c.C.a
 
 /-- Hamburg's comb of the curve's form: for `a = -3`, with one Jacobian
-accumulator and incomplete additions (`TCombCfg.combB`), else with complete
-additions (`TCombCfg.combH`). -/
+accumulator and incomplete additions (`TCombCfg.combB`, or in four rounds with
+the tops undoubled, `TCombCfg.combC`, for `hc4`), else with complete additions
+(`TCombCfg.combH`). -/
 def hcomb (d : CombData) : Prog isa :=
+  if c.hc4 then (c.hcombCfg d).combC 4 (c.hamNc d.w / 2) c.combForm else
   match c.combForm with
   | .m3 => (c.hcombCfg d).combB 2 (c.hamNc d.w) c.combForm
   | _ => (c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm
