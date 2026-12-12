@@ -275,18 +275,6 @@ theorem termsXor_withKey (W : Nat → BitVec 128) (l : List (Nat × Nat)) :
       termsXor V (u :: k) = ((V u.1).getLsbD u.2 ^^ termsXor V k) := fun _ _ _ => rfl
     rw [e1, e2, e2, e2, ih, BitVec.getLsbD_xor, Bool.xor_assoc]
 
-theorem mixL_mem (cs : List Nat) (f : Bool) {j p : Nat} : ∀ t ∈ mixL cs f j p, t.1 < 8 := by
-  intro t ht
-  simp only [mixL, List.mem_flatMap, List.mem_map, List.mem_range] at ht
-  obtain ⟨i, _, b, hb, rfl⟩ := ht
-  revert hb
-  have : ∀ c j, ∀ b ∈ mulT c j, b < 8 := by
-    intro c j b hb
-    unfold mulT at hb
-    simp only [List.getD_eq_getElem?_getD] at hb
-    split at hb <;> (rcases j with _ | _ | _ | _ | _ | _ | _ | _ | j <;> simp at hb <;> omega)
-  exact this _ _ b
-
 theorem mc_mem : ∀ i < 4, mcCoeffs.getD i 0 ∈ [0x02, 0x03, 0x01, 0x0e, 0x0b, 0x0d, 0x09] := by decide
 theorem imc_mem : ∀ i < 4, invMcCoeffs.getD i 0 ∈ [0x02, 0x03, 0x01, 0x0e, 0x0b, 0x0d, 0x09] := by decide
 
