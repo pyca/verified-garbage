@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.Ffdh.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 public import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.SlottedTac
 
 /-!
 # FFDH's functions over the Miller–Rabin round on x86-64, without secret residue
@@ -60,31 +61,134 @@ theorem precompute_spSafe (v : RoundImpl) :
     (Impl.Ffdh.X86_64.Fn.generationPrecompute v.level v.mm).all (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe (Cached.precomputeCode_sp v)
 
+/-- `parameterSearch`'s state: a word of it. -/
+theorem state_word {m₁ m₂ : Mem} {o : Addr} (d : Nat) (hd : d + 8 ≤ 128)
+    (h : ∀ a, Region.Contains ⟨o, 128⟩ a 1 → m₁ a = m₂ a) :
+    m₂.readW (o + BitVec.ofNat 64 d) 64 = m₁.readW (o + BitVec.ofNat 64 d) 64 :=
+  Mem.readW_congr fun t ht => by
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+    exact (h _ (Scrub.contains_of (by omega))).symm
+
 theorem key_stub :
-    stubSideG (Impl.Ffdh.X86_64.Cached.Search.code (.call "a" (Cached.attemptWith stubMM .call))) VecLevel.sse.level
-      mmStack 72 [] = true := by lit_decide
+    stubCalleeG (Impl.Ffdh.X86_64.Cached.Search.code (.call "a" (Cached.attemptWith stubMM .call))) VecLevel.sse.level
+      mmStack 72 = true := by lit_decide
+
+/-- The search `cachedKeySearchVia` calls is the search over `v`, its
+multiplications made through the slot. -/
+theorem key_slotted (v : RoundImpl) :
+    Slotted (slotOffs 9 [v.mmName]) 0 (Cached.SearchProof.keyCode v)
+      (Impl.Ffdh.X86_64.Fn.cachedKeyShared v.mmName v.mmBody) := by
+  unfold Cached.SearchProof.keyCode Cached.SearchProof.attemptCall Cached.attemptCode Cached.attemptWith
+    Impl.Ffdh.X86_64.Fn.cachedKeyShared
+  rw [v.mmEq]
+  slotted
+
+/-- `Spec.Ffdh.cachedKeySearchContract`'s postcondition, of what it reads. -/
+def KeyPosted (pLen : Nat) (dom : List Byte) (keys scalars : Nat) (tape x y : List Byte)
+    (state used : List (BitVec 64)) (r : BitVec 32) : Prop :=
+  let result := Spec.Ffdh.vettedKeySearch (Spec.Ffdh.domainOf pLen dom) pLen ⟨keys, scalars⟩ tape
+  r.toNat = result.status ∧
+  (match result.outcome with
+    | .accepted sx sy => x = Spec.Rsa.i2osp sx pLen ∧ y = Spec.Rsa.i2osp sy pLen
+    | _ => x = List.replicate pLen 0 ∧ y = List.replicate pLen 0) ∧
+  state = [BitVec.ofNat 64 result.retries.keys, BitVec.ofNat 64 result.retries.scalars, BitVec.ofNat 64 pLen,
+    BitVec.ofNat 64 (if result.status = 0 then pLen else 0)] ∧
+  used = [BitVec.ofNat 64 result.used]
 
 /-- `Spec.Ffdh.cachedKeySearchApi`'s function as emitted over `v` meets its
 contract in constant time and returns without secret residue. -/
 theorem key_scrubbed (v : RoundImpl) :
-    VerifiedScrubbed target
-      (Impl.Ffdh.X86_64.Fn.cachedKeySearch v.level ("vg_ffdh_generate_key_cached" ++ v.suffix) v.mm)
-      (Spec.Ffdh.cachedKeySearchApi.contract X86_64.abi 72) 32 :=
-  verifiedScrubbedAllFillG (api := Spec.Ffdh.cachedKeySearchApi)
-    { code := Cached.SearchProof.keyCode v
-      verified := Cached.SearchProof.key_verified v
-      spSafe := Cached.SearchProof.keyCode_sp v } _
-    (Proof.Ffdh.X86_64.Scrub.cachedKeySearchOut _)
-    (by
+    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.cachedKeySearchVia v.level v.mmName v.mmBody)
+      (Spec.Ffdh.cachedKeySearchApi.contract (X86_64.abi.withFns [v.mmName]) 168) 32 := by
+  refine verifiedScrubbedSlotted (sig := Spec.Ffdh.cachedKeySearchSig) (stack := 72) (bytes := 88) v.level
+    (Cached.SearchProof.key_verified v) (key_slotted v) (Cached.SearchProof.keyCode_sp v)
+    (calleeSide_of_fillG (by
       have hm := v.mmSide
       unfold Cached.SearchProof.keyCode Cached.SearchProof.attemptCall Cached.attemptCode Cached.attemptWith
-      fill_gen)
-    (Nat.zero_le _) (Nat.le_refl _) (ha := key_stub)
+      fill_gen) (Nat.zero_le _) key_stub) (by show 6 ≤ 15; decide)
+    (by simp only [List.length_cons, List.length_nil]; show 8 * (9 + 1) ≤ 88 ∧ _; decide) (by decide)
+    (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
+    (fun vs m m₁ m₂ r hl hp hb h => ?_) Cached.SearchProof.key_sat168 (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
+  · match vs, hl with
+    | [x, xLen, y, yLen, used, dom, domLen, pLen, rand, randLen, scr, scrLen, state, ctx, ctxLen], _ =>
+      simp only [Spec.Ffdh.cachedKeySearchSig, Spec.Ffdh.keySearchSig, Sig.bufs, List.cons_append, List.nil_append,
+        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+      obtain ⟨-, -, -, hd, -, -, hs, hc⟩ := hb
+      obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10⟩ := h
+      have ed : Spec.Rsa.bytesAt m₂ dom domLen.toNat = Spec.Rsa.bytesAt m₁ dom domLen.toNat := Scrub.bytesAt_of hd
+      have ec : Spec.Rsa.wordsAt m₂ ctx ctxLen.toNat = Spec.Rsa.wordsAt m₁ ctx ctxLen.toNat := Scrub.wordsAt_of hc
+      have e0 := state_word 0 (by decide) hs
+      rw [show state + BitVec.ofNat 64 0 = state from BitVec.add_zero _] at e0
+      have e8 : m₂.readW (state + 8) 64 = m₁.readW (state + 8) 64 := state_word 8 (by decide) hs
+      have e16 : m₂.readW (state + 16) 64 = m₁.readW (state + 16) 64 := state_word 16 (by decide) hs
+      refine ⟨a1, a2, a3, a4, a5, ?_, ?_, ?_, ?_, ?_⟩
+      · show Spec.Ffdh.domainValid _ (Spec.Rsa.bytesAt m₂ dom domLen.toNat) = true
+        rw [ed]; exact a6
+      · show (m₂.readW state 64).toNat ≤ 128
+        rw [e0]; exact a7
+      · show (m₂.readW (state + 8) 64).toNat ≤ 128
+        rw [e8]; exact a8
+      · show m₂.readW (state + 16) 64 = _
+        rw [e16]; exact a9
+      · show Spec.Ffdh.generationContextAt m₂ ctx ctxLen.toNat pLen.toNat (Spec.Rsa.bytesAt m₂ dom domLen.toNat)
+        unfold Spec.Ffdh.generationContextAt at a10 ⊢
+        rw [ed, ec]; exact a10
+  · match vs, hl with
+    | [x, xLen, y, yLen, used, dom, domLen, pLen, rand, randLen, scr, scrLen, state, ctx, ctxLen], _ =>
+      simp only [Spec.Ffdh.cachedKeySearchSig, Spec.Ffdh.keySearchSig, Sig.bufs, List.cons_append, List.nil_append,
+        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+      obtain ⟨-, -, -, hd, hr, -, hs, -⟩ := hb
+      have e0 := state_word 0 (by decide) hs
+      rw [show state + BitVec.ofNat 64 0 = state from BitVec.add_zero _] at e0
+      have e8 : m₂.readW (state + 8) 64 = m₁.readW (state + 8) 64 := state_word 8 (by decide) hs
+      have e16 : m₂.readW (state + 16) 64 = m₁.readW (state + 16) 64 := state_word 16 (by decide) hs
+      have h' : KeyPosted pLen.toNat (Spec.Rsa.bytesAt m₁ dom domLen.toNat) (m₁.readW state 64).toNat
+        (m₁.readW (state + 8) 64).toNat (Spec.Rsa.bytesAt m₁ rand randLen.toNat) (Spec.Rsa.bytesAt m' x pLen.toNat)
+        (Spec.Rsa.bytesAt m' y pLen.toNat) (Spec.Rsa.wordsAt m' state 4) (Spec.Rsa.wordsAt m' used 1) r := h
+      show KeyPosted pLen.toNat (Spec.Rsa.bytesAt m₂ dom domLen.toNat) (m₂.readW state 64).toNat
+        (m₂.readW (state + 8) 64).toNat (Spec.Rsa.bytesAt m₂ rand randLen.toNat) (Spec.Rsa.bytesAt m' x pLen.toNat)
+        (Spec.Rsa.bytesAt m' y pLen.toNat) (Spec.Rsa.wordsAt m' state 4) (Spec.Rsa.wordsAt m' used 1) r
+      rw [Scrub.bytesAt_of hd, Scrub.bytesAt_of hr, e0, e8]
+      exact h'
+  · match vs, hl with
+    | [x, xLen, y, yLen, used, dom, domLen, pLen, rand, randLen, scr, scrLen, state, ctx, ctxLen], _ =>
+      simp only [Spec.Ffdh.cachedKeySearchSig, Spec.Ffdh.keySearchSig, Sig.bufs, List.cons_append, List.nil_append,
+        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+      obtain ⟨hx, hy, hu, -, -, -, hs, -⟩ := hb
+      obtain ⟨-, -, ex, ey, -⟩ := hp
+      have ex' : xLen.toNat = pLen.toNat := ex
+      have ey' : yLen.toNat = pLen.toNat := ey
+      have h' : KeyPosted pLen.toNat (Spec.Rsa.bytesAt m dom domLen.toNat) (m.readW state 64).toNat
+        (m.readW (state + 8) 64).toNat (Spec.Rsa.bytesAt m rand randLen.toNat) (Spec.Rsa.bytesAt m₁ x pLen.toNat)
+        (Spec.Rsa.bytesAt m₁ y pLen.toNat) (Spec.Rsa.wordsAt m₁ state 4) (Spec.Rsa.wordsAt m₁ used 1) r := h
+      show KeyPosted pLen.toNat (Spec.Rsa.bytesAt m dom domLen.toNat) (m.readW state 64).toNat
+        (m.readW (state + 8) 64).toNat (Spec.Rsa.bytesAt m rand randLen.toNat) (Spec.Rsa.bytesAt m₂ x pLen.toNat)
+        (Spec.Rsa.bytesAt m₂ y pLen.toNat) (Spec.Rsa.wordsAt m₂ state 4) (Spec.Rsa.wordsAt m₂ used 1) r
+      rw [ex'] at hx
+      rw [ey'] at hy
+      rw [Scrub.bytesAt_of hx, Scrub.bytesAt_of hy, Scrub.wordsAt_of hs, Scrub.wordsAt_of hu]
+      exact h'
+  · obtain rfl := Option.some.inj hf
+    match vs, hl with
+    | [x, xLen, y, yLen, used, dom, domLen, pLen, rand, randLen, scr, scrLen, state, ctx, ctxLen], _ =>
+      simp only [Spec.Ffdh.cachedKeySearchSig, Spec.Ffdh.keySearchSig, Sig.bufs, List.cons_append, List.nil_append,
+        List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+      obtain ⟨-, -, -, hd, hr, -, hs, -⟩ := hb
+      have e0 := state_word 0 (by decide) hs
+      rw [show state + BitVec.ofNat 64 0 = state from BitVec.add_zero _] at e0
+      have e8 : m₂.readW (state + 8) 64 = m₁.readW (state + 8) 64 := state_word 8 (by decide) hs
+      have e16 : m₂.readW (state + 16) 64 = m₁.readW (state + 16) 64 := state_word 16 (by decide) hs
+      show (Spec.Rsa.bytesAt m₁ dom domLen.toNat).map (·.toNat) ++ (Spec.Rsa.wordsAt m₁ state 4).map (·.toNat) ++
+          (Spec.Ffdh.vettedKeySearch (Spec.Ffdh.domainOf pLen.toNat (Spec.Rsa.bytesAt m₁ dom domLen.toNat)) pLen.toNat
+            ⟨(m₁.readW state 64).toNat, (m₁.readW (state + 8) 64).toNat⟩ (Spec.Rsa.bytesAt m₁ rand randLen.toNat)).statuses =
+        (Spec.Rsa.bytesAt m₂ dom domLen.toNat).map (·.toNat) ++ (Spec.Rsa.wordsAt m₂ state 4).map (·.toNat) ++
+          (Spec.Ffdh.vettedKeySearch (Spec.Ffdh.domainOf pLen.toNat (Spec.Rsa.bytesAt m₂ dom domLen.toNat)) pLen.toNat
+            ⟨(m₂.readW state 64).toNat, (m₂.readW (state + 8) 64).toNat⟩ (Spec.Rsa.bytesAt m₂ rand randLen.toNat)).statuses
+      rw [Scrub.bytesAt_of hd, Scrub.bytesAt_of hr, Scrub.wordsAt_of hs, e0, e8]
 
 theorem key_spSafe (v : RoundImpl) :
-    (Impl.Ffdh.X86_64.Fn.cachedKeySearch v.level ("vg_ffdh_generate_key_cached" ++ v.suffix) v.mm).all
-      (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (Cached.SearchProof.keyCode_sp v)
+    (Impl.Ffdh.X86_64.Fn.cachedKeySearchVia v.level v.mmName v.mmBody).all (fun i => !isa.writesSp i) = true :=
+  scrubKs_spSafe (forwardS_spSafe ((key_slotted v).all (fun _ => rfl) (Cached.SearchProof.keyCode_sp v)))
 
 /-- The stack the round and the multiplication (both called) need. -/
 def searchStack : String → Nat := fun s => if s = "r" then 128 else if s = "prep" then 16 else 8
@@ -146,14 +250,6 @@ theorem search_slotted (v : RoundImpl) :
       (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.ite _ (.seq (.refl _)
         (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.ite _ (.seq (.refl _)
           (phase (phase (phase (.refl _))))) (.refl _))))))) (.refl _))))))) (.refl _))) (.refl _))))) (.refl _))))))) (.refl _)
-
-/-- `parameterSearch`'s state: a word of it. -/
-theorem state_word {m₁ m₂ : Mem} {o : Addr} (d : Nat) (hd : d + 8 ≤ 128)
-    (h : ∀ a, Region.Contains ⟨o, 128⟩ a 1 → m₁ a = m₂ a) :
-    m₂.readW (o + BitVec.ofNat 64 d) 64 = m₁.readW (o + BitVec.ofNat 64 d) 64 :=
-  Mem.readW_congr fun t ht => by
-    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
-    exact (h _ (Scrub.contains_of (by omega))).symm
 
 /-- `sievedParameterSearchAskedContract`'s postcondition, of what it reads. -/
 def Posted (bits gen outLen attempts : Nat) (tape out : List Byte) (used state : List (BitVec 64)) (r : BitVec 32) : Prop :=

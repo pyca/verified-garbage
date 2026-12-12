@@ -77,4 +77,12 @@ theorem ctr_scrubbed :
       verified := Proof.Sm4.X86.AesNiWide.Modes.ctr_framed }
     Impl.Sm4.X86.AesNiWide.Fn.modeWords (ctrOut _) (by decide) residue.2.2
 
+/-- `Spec.Sm4.ctrApi`'s function as emitted, as `vg_sm4_ctr_final` calls it:
+on its contract with the 1516 bytes of stack that call leaves it
+(`Proof.Sm4.X86.CtrFinal.calleeK`). -/
+theorem ctr_fnK :
+    Verified X86.target Impl.Sm4.X86.AesNiWide.Fn.ctr (Spec.Sm4.ctrContract X86.abi 1516) :=
+  Verified.scrubSel ScrubAbi.plain Proof.Sm4.X86.AesNiWide.Modes.ctr_framedK (by decide) (by decide)
+    (by decide) rfl (postOut_of_local ScrubAbi.plain (Proof.Sm4.ctrPostOut_local _))
+
 end VG.Proof.Sm4.X86.AesNiWide.Scrub

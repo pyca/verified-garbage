@@ -2252,7 +2252,7 @@ vg_sm4_ctr_final_aesni:
 	push ebx
 	push edx
 	push eax
-	call {vg_sm4_ctr_core_aesni}
+	call {vg_sm4_ctr_aesni}
 	pop eax
 	pop eax
 	pop eax
@@ -2276,7 +2276,7 @@ vg_sm4_ctr_final_aesni:
 	push ebx
 	push edx
 	push eax
-	call {vg_sm4_ctr_core_aesni}
+	call {vg_sm4_ctr_aesni}
 	pop eax
 	pop eax
 	pop eax
@@ -2370,7 +2370,7 @@ vg_sm4_ctr_final:
 	push ebx
 	push edx
 	push eax
-	call {vg_sm4_ctr_core}
+	call {vg_sm4_ctr}
 	pop eax
 	pop eax
 	pop eax
@@ -2394,7 +2394,7 @@ vg_sm4_ctr_final:
 	push ebx
 	push edx
 	push eax
-	call {vg_sm4_ctr_core}
+	call {vg_sm4_ctr}
 	pop eax
 	pop eax
 	pop eax

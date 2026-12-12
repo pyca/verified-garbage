@@ -198,11 +198,9 @@ addend's higher octets on in `a2`. -/
 def addStep : List Instr :=
   [.load .b .a1 .a0 0, .add .a1 .a1 .a2, .store .b .a1 .a0 0, .shift .srl .d .a2 .a1 8, .addi .a0 .a0 (-1)]
 
-/-- `offset + j` (the state word `fOffset` plus `j`) added to the `n`-octet
-seed at `sMsg`, modulo `2^(8 n)`. -/
-def seedAdd (n j : Nat) : Prog isa :=
-  .seq (.block [scr .a0 (sMsg + n - 1), ld .a2 fOffset, .addi .a2 .a2 j, .li .a3 n])
-    (countLoop .a3 addStep)
+/-- `s5` added to the `n`-octet seed at `sMsg`, modulo `2^(8 n)`. -/
+def seedAddL (n : Nat) : Prog isa :=
+  .seq (.block [scr .a0 (sMsg + n - 1), .addi .a2 .s5 0, .li .a3 n]) (countLoop .a3 addStep)
 
 /-! ## Hashes -/
 
@@ -228,6 +226,13 @@ def hash (G : Hash) (dst : Nat) : Prog isa := seqs [
   .block [scr .a0 sState, scr .a1 sMsg, .li .a2 1, scr .a3 sCS],
   .call G.name G.code,
   .block ([scr .s1 sState, scr .s3 dst] ++ VG.Impl.MdStream.RISCV64.outBE G.k)]
+
+/-- `hash G dst`, into the address in `s4` instead of `S + dst`. -/
+def hashL (G : Hash) : Prog isa := seqs [
+  .block [scr .a0 sState], VG.Impl.MdStream.RISCV64.initWords G.iv,
+  .block [scr .a0 sState, scr .a1 sMsg, .li .a2 1, scr .a3 sCS],
+  .call G.name G.code,
+  .block ([scr .s1 sState, .addi .s3 .s4 0] ++ VG.Impl.MdStream.RISCV64.outBE G.k)]
 
 /-- The block's padding after a message of `n < 56` octets. -/
 def padInit (n : Nat) : List Instr :=
@@ -339,20 +344,19 @@ def qPart : Prog isa := seqs [
     .load .b .t2 .s6 (sQ + g.qLen - 1), .logicImm .or .t2 .t2 1, .store .b .t2 .s6 (sQ + g.qLen - 1)],
   test g.pLen sQ g.qLen g.qName g.qCode]
 
-/-- The hash of `seed + offset + j`, into its place in `X`. -/
-def pHash (j : Nat) : Prog isa := seqs [
+/-- A hash of `X`: of `seed + s5`, into the address in `s4`; then `s4` at the next hash's place
+below, `s5` the next addend, and `t2 = 0` after the last, `seed + offset + count`. -/
+def pStep : Prog isa := seqs [
   copyN [ld .a0 fSeed] [scr .a1 sMsg] g.qLen,
-  seedAdd g.qLen j,
-  hash g.G (sX + g.pLen - (j + 1) * g.qLen)]
+  seedAddL g.qLen,
+  hashL g.G,
+  .block [.addi .s4 .s4 (-(g.qLen : Int)), .addi .s5 .s5 (1 : Nat), ld .t3 fOffset, .sub .t2 .s5 .t3,
+    .addi .t2 .t2 (-((g.count + 1 : Nat) : Int))]]
 
-/-- The first `m` hashes of `X`. -/
-def pHashes : Nat → Prog isa
-  | 0 => .block []
-  | m + 1 => .seq (pHashes m) (g.pHash m)
-
-/-- `X`: the hashes, the top bit set. -/
+/-- `X`: the hashes of `seed + offset + j` for `j ≤ count`, hash `j` at
+`sX + p_len − (j + 1) q_len`, by a loop, the top bit set. -/
 def pX : Prog isa :=
-  .seq (g.pHashes (g.count + 1))
+  .seq (.seq (.block [scr .s4 (sX + g.pLen - g.qLen), ld .s5 fOffset]) (.loop g.pStep (.nonzero .t2)))
     (.block [.load .b .t2 .s6 sX, .logicImm .or .t2 .t2 0x80, .store .b .t2 .s6 sX])
 
 /-- A counter's candidate: `fP` := 0 if the tape ran out, 1 if it is a

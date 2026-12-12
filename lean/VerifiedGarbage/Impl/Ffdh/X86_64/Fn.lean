@@ -46,11 +46,27 @@ Montgomery multiplication `mul`, its cleanup at the level `v`. -/
 def generationPrecompute (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
   scrubAll v 32 8 (Cached.Precompute.code mul (r2 mul .call))
 
-/-- `Spec.Ffdh.cachedKeySearchApi`'s function as emitted, over the
-Montgomery multiplication `mul`, calling its attempt as `name`. -/
-def cachedKeySearch (v : VecLevel) (name : String) (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  scrubAll v 32 72
-    (Cached.Search.code (.call name (Cached.Generate.code mul (r2 mul .call) .call)))
+/-- The Montgomery multiplication `name`, whose code is `body`, called
+through the slot `cachedKeySearch` stores above its nine stack arguments,
+from the attempt `cachedKeyShared` calls from its frame of 56 bytes. -/
+def cachedMulSlot (name : String) (body : Prog isa) (o a b : Nat) : Prog isa :=
+  .seq (.block (Bignum.X86_64.MontFn.args o a b))
+    (.icall (.callm { base := .rsp, disp := ((8 * 10 + 56 + 8 : Nat) : Int) }) name body (.block []))
+
+/-- `vg_ffdh_generate_key_search_cached_shared`: the search, calling the
+Montgomery multiplication through a slot. Its code is the same whatever the
+multiplication is. -/
+def cachedKeyShared (name : String) (body : Prog isa) : Prog isa :=
+  Cached.Search.code (.call "vg_ffdh_generate_key_cached_shared"
+    (Cached.Generate.code (cachedMulSlot name body) (r2 (cachedMulSlot name body) .call) .call))
+
+/-- `Spec.Ffdh.cachedKeySearchApi`'s function as emitted, over the Montgomery
+multiplication `name`, whose code is `body`: it calls `cachedKeyShared` with
+its address. Its frame (88 bytes), its call (8) and `cachedKeyShared` (72)
+use 168 bytes of stack. -/
+def cachedKeySearchVia (v : VecLevel) (name : String) (body : Prog isa) : Prog isa :=
+  scrubAll v 32 168 (ForwardCall.X86_64.forwardS 88 9 [name] "vg_ffdh_generate_key_search_cached_shared"
+    (cachedKeyShared name body))
 
 /-- A call of the function `n`, whose code is `c`, through slot `i` above the
 four stack arguments of `searchShared`, from its frame of 32 bytes. -/

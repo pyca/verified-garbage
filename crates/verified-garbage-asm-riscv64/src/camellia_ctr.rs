@@ -308,10 +308,10 @@ pub(crate) unsafe extern "C" fn vg_camellia_ctr_final(schedule: *const [u8; 272]
         r#".option push
 .option arch, +m, +c
 .base64 "XXGKhyOwFwCE5yO4JwEjvDcBI7BHAyO0VwMjuGcDI7x3A6qELoqyir6Lk1JHABOTQgAziWYAswlnQBaH"
-call {vg_camellia_ctr_core}
+call {vg_camellia_ctr}
 beqz s3, 20f
 .base64 "gUIjsFsEI7RbBCaF0oVWhpOGCwQFRw=="
-call {vg_camellia_ctr_core}
+call {vg_camellia_ctr}
 .base64 "k4MLBA=="
 21:
 .base64 "g0IJAAPDAwCzwmIAIwBZAAUJhQP9GQ=="
@@ -327,10 +327,6 @@ bnez t2, 22b
 bnez t2, 23b
 .base64 "IzBTACM0UwATAQFRQQETAQF/AUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
-        vg_camellia_ctr_core = sym super::camellia_ctr::vg_camellia_ctr_core::vg_camellia_ctr_core,
+        vg_camellia_ctr = sym super::camellia_ctr::vg_camellia_ctr,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_ctr_core.rs"]
-pub(crate) mod vg_camellia_ctr_core;

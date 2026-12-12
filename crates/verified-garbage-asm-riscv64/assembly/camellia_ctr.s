@@ -2651,7 +2651,7 @@ vg_camellia_ctr_final:
 	add s2, a3, t1
 	sub s3, a4, t1
 	addi a4, t0, 0
-	call {vg_camellia_ctr_core}
+	call {vg_camellia_ctr}
 	beqz s3, 20f
 	addi t0, zero, 0
 	sd t0, 64(s7)
@@ -2661,7 +2661,7 @@ vg_camellia_ctr_final:
 	addi a2, s5, 0
 	addi a3, s7, 64
 	addi a4, zero, 1
-	call {vg_camellia_ctr_core}
+	call {vg_camellia_ctr}
 	addi t2, s7, 64
 21:
 	lbu t0, 0(s2)

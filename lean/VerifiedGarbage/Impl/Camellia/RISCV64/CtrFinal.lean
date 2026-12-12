@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Camellia.RISCV64.Modes
 public import VerifiedGarbage.Impl.AesCtr.RISCV64.Final
+public import VerifiedGarbage.Impl.Scrub.RISCV64
 
 /-!
 # Camellia-CTR of a message's last piece: RISC-V implementation
@@ -12,9 +13,9 @@ it with a buffer of its own on the stack, `save`, of 80 bytes, passed in
 `a5`: the return address and the caller's callee-saved registers, then a
 block of the code's own. It is AES-CTR's final function's
 (`Impl/AesCtr/RISCV64/Final.lean`) with Camellia's arguments, around calls
-of `vg_camellia_ctr`'s code, as the internal `vg_camellia_ctr_core` (`Impl.Camellia.RISCV64.ctr`;
-the exported `vg_camellia_ctr` also clears what it leaves), which keeps its own
-working space on the stack below:
+of `vg_camellia_ctr` as emitted (`ctrFn`: `Impl.Camellia.RISCV64.ctr` and the
+cleanup that clears what it leaves), which keeps its own working space on the
+stack below:
 
 1. the registers saved in `save` (AES-CFB's final functions' slots,
    `finalSaved`), and the arguments kept in `s1` (schedule), `s4` (rounds),
@@ -43,6 +44,10 @@ open VG.Impl.AesCfb.RISCV64 (finalSaved finalRestore)
 open VG.Impl.AesCtr.RISCV64 (zeroSlots tailKey)
 open VG.Impl.Modes.RISCV64 (xorStep)
 
+/-- `vg_camellia_ctr` as emitted (`Fn.ctr`): the code and its cleanup, over
+the 3264 bytes of stack it uses. -/
+def ctrFn : Prog isa := Impl.Scrub.RISCV64.scrubAll 0 3264 ctr
+
 /-- The registers saved in `save`, at `a5`. -/
 def ctrFinalSave : List Instr := finalSaved.map fun (r, d) => .store .d r .a5 d
 
@@ -69,12 +74,12 @@ def ctrFinalTailArgs : List Instr :=
 /-- The partial last block: the output block `CIPH_K(Tₙ₊₁)` in the block of
 `save`, and its first `u` bytes XORed into the data. -/
 def ctrFinalTail : Prog isa :=
-  .seq (.block ctrFinalTailArgs) (.seq (.call "vg_camellia_ctr_core" ctr)
+  .seq (.block ctrFinalTailArgs) (.seq (.call "vg_camellia_ctr" ctrFn)
     (.seq (.block tailKey) (.loop (.block xorStep) (.nonzero .s3))))
 
 /-- `vg_camellia_ctr_final`. -/
 def ctrFinal : Prog isa :=
-  .seq (.block ctrFinalSetup) (.seq (.call "vg_camellia_ctr_core" ctr)
+  .seq (.block ctrFinalSetup) (.seq (.call "vg_camellia_ctr" ctrFn)
     (.seq (.ite (.zero .s3) (.block []) ctrFinalTail) (.block finalRestore)))
 
 end VG.Impl.Camellia.RISCV64

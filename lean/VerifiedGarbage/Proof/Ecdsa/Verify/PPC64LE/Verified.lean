@@ -38,7 +38,6 @@ public import VerifiedGarbage.Spec.P256
 public import VerifiedGarbage.TCB.PPC64LE.Isa
 public import VerifiedGarbage.Proof.Framework.PowLit
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TComb
-import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombJ
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P256.Window
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.Pow
 meta import VerifiedGarbage.Spec.Ecdsa.Generic
@@ -49,7 +48,6 @@ meta import VerifiedGarbage.Proof.Framework.PowLit
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.VerifiedAll
 meta import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TComb
 meta import VerifiedGarbage.Proof.P256.PPC64LE.Comb
-meta import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombJ
 meta import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P256.Window
 meta import VerifiedGarbage.Proof.Weierstrass.PPC64LE.Pow
 
@@ -87,7 +85,7 @@ open VG.Impl.Ecdsa.Verify.PPC64LE (U V UX UY UZ RM')
 theorem pointsP256_eq : pointsP256 =
     .seq (bits (p256.sl U) (bitsAt p256.n 0) (8 * p256.n)) (.seq
       (.block (VG.Impl.Mont.PPC64LE.setConst p256.n (p256.sl EM) (p256.mont p256.C.b)))
-      (.seq mulGeneratorP256 (.seq (.block (Cfg.save p256)) (.seq (bits (p256.sl V) (bitsAt p256.n 0) (8 * p256.n))
+      (.seq mulGeneratorVP256 (.seq (.block (Cfg.save p256)) (.seq (bits (p256.sl V) (bitsAt p256.n 0) (8 * p256.n))
         (.seq (p256.winCall (Window.Cfg.mul p256 PX PY EM)) (Cfg.sum p256)))))) := rfl
 
 /-- `[u]G + [v]Q` by the comb and windows, with the comb's table at `T`. -/
@@ -96,21 +94,11 @@ theorem combPts_ok (hC : Law Spec.P256.curve) {s₀ : State} {T : Addr}
     (hd : Region.Disjoint ⟨T, 8 * p256CombWords.length⟩ ⟨s₀.gpr .r6, 8192⟩) :
     PtsOk p256 s₀ pointsP256 := by
   rw [pointsP256_eq]
-  refine CombWin.kit_pts_ok Window.kit (by decide) (Or.inl ⟨rfl, rfl⟩) (by decide) hC
-    fun {s k} K sy hk bits => ?_
+  refine CombWin.kit_pts_okU Window.kit (by decide) (Or.inl ⟨rfl, rfl⟩) (by decide) hC
+    fun {s k} K sy hk _ hu => ?_
   obtain ht₂ : TableMem s T p256CombWords :=
     ht.unch (by rw [K.rk.rd, K.rk.wr]) K.whole (by decide) hd
-  obtain ht' : TableMem s T (TComb.tableWords p256Comb Spec.P256.curve VG.Impl.P256.p256Comb7) := by
-    rw [Proof.P256.PPC64LE.comb_words_eq]; exact ht₂
-  obtain hd' : Region.Disjoint ⟨T, 8 * (TComb.tableWords p256Comb Spec.P256.curve VG.Impl.P256.p256Comb7).length⟩
-      ⟨s₀.gpr .r6, 8192⟩ := by
-    rw [Proof.P256.PPC64LE.comb_words_eq]; exact hd
-  exact WP.mono (TCombJ.combJ_ok p256Comb (Proof.P256.PPC64LE.comb_jconfig hC) hC
-    p256_ok.onG K.ws ht' (by rw [sy, sym]) hd'
-    hk K.fixed.zero (fun i hi => bits i (by
-      have : i < 8 * Spec.P256.curve.len := hi
-      exact Nat.lt_of_lt_of_le this (by decide))) K.fixed.ap K.fixed.b3p)
-    fun s₃ ⟨k₃, U₃, L₃, R₃⟩ => ⟨k₃, U₃.cover Proof.P256.PPC64LE.comb_writes_cover, L₃, R₃⟩
+  exact Proof.P256.PPC64LE.comb_gen_ok hC K.ws K.fixed ht₂ (by rw [sy, sym]) hd (by decide) (by decide) hu hk
 
 end VG.Proof.Ecdsa.Verify.PPC64LE.P256
 
@@ -275,7 +263,7 @@ def vSatC : State where
   lr := satState.lr
   sp := satState.sp
   mem := vSatMem2
-  rd := satState.rd ++ [⟨0x100000, 8 * 18944⟩, ⟨0x200000, 8 * (17 * 4)⟩]
+  rd := satState.rd ++ [⟨0x100000, 8 * 5392⟩, ⟨0x200000, 8 * (17 * 4)⟩]
   wr := satState.wr
   syms := vSyms
 
@@ -322,7 +310,7 @@ theorem verify_verified (hL : Weierstrass.Law Spec.P256.curve) :
 /-- A state satisfying `verifyHashContract`'s precondition with the tables, with an empty hash. -/
 def hSatC : State :=
   let h := Hash.hashSatState 32
-  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 18944⟩, ⟨0x200000, 8 * (17 * 4)⟩], syms := vSyms }
+  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 5392⟩, ⟨0x200000, 8 * (17 * 4)⟩], syms := vSyms }
 
 theorem verifyHash_sat :
     ∃ s, (Spec.Ecdsa.P256.inst.verifyHashContract (PPC64LE.abi.withConsts vK) 112).pre s := by

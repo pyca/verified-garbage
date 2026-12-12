@@ -58,7 +58,7 @@ def cfbEncryptFinal : Prog isa := scrubAll 0 3264 Impl.Camellia.RISCV64.cfbEncry
 def cfbDecryptFinal : Prog isa := scrubAll 0 3264 Impl.Camellia.RISCV64.cfbDecryptFinal
 
 /-- `vg_camellia_ctr`, as emitted. -/
-def ctr : Prog isa := scrubAll 0 3264 Impl.Camellia.RISCV64.ctr
+def ctr : Prog isa := Impl.Camellia.RISCV64.ctrFn
 
 /-- `vg_camellia_ctr_final`, as emitted. -/
 def ctrFinal : Prog isa :=

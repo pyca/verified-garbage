@@ -2022,3 +2022,7 @@ pub(crate) mod vg_triple_des_passes_decrypt;
 #[rustfmt::skip]
 #[path = "internal/vg_triple_des_passes_encrypt.rs"]
 pub(crate) mod vg_triple_des_passes_encrypt;
+
+#[rustfmt::skip]
+#[path = "internal/vg_triple_des_transpose.rs"]
+pub(crate) mod vg_triple_des_transpose;

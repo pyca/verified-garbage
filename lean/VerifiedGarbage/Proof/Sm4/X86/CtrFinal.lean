@@ -64,8 +64,8 @@ of 32 bytes, for its caller's registers and a block of its own, its
 arguments read only (`verified_wide`: the shared contract with `save`,
 `finalScratchContract`, by `wide_implies`, from `wideX86`, which has them
 writable), as a caller of any implementation of `vg_sm4_ctr`'s code
-(`CtrImpl`; the baseline's is `vg_sm4_ctr`'s framed by its own working space
-on the stack, `ctrFramed`), through its contract, `Spec.Sm4.ctrContract`
+(`CtrImpl`; each is `vg_sm4_ctr` as emitted, `Impl.Sm4.X86.Fn.ctr` or its
+AES-NI variant's), through its contract, `Spec.Sm4.ctrContract`
 (`CCall.callPre`, `calleeK_post`, `calleeK_pub`, from `Sig.contract`'s form
 for arguments on the stack). It is AES-CTR's final function's proof
 (`Proof/AesCtr/X86/Final.lean`) with SM4's arguments:
@@ -221,7 +221,7 @@ theorem verified_wide {c : Prog isa} (h : ∀ s, ctrFinalX86.pre s → ∃ t s',
 
 /-! ## The callee -/
 
-open VG.Impl.Sm4.X86 (ctrFramed ctrCall ctrFinalSave ctrFinalArgs ctrFinalTest ctrFinalTailArgs ctrFinalXorArgs
+open VG.Impl.Sm4.X86 (ctrCall ctrFinalSave ctrFinalArgs ctrFinalTest ctrFinalTailArgs ctrFinalXorArgs
   ctrFinalRestore ctrFinalTail ctrFinal)
 
 /-- The contract `vg_sm4_ctr` is called by. -/
@@ -263,14 +263,6 @@ structure CtrImpl where
     (Impl.StackScratch.X86.withStackScratchWiped 56 4 8 (ctrFinal name code))) hc).any (RTaint.done 0) = true
 
 variable {ci : CtrImpl}
-
-theorem ctr_stack : stackUse ctrFramed = 1516 := by
-  obtain h : stackUse Impl.Sm4.X86.ctr = 20 := by lit_decide
-  simp only [ctrFramed, Impl.StackScratch.X86.withStackScratchWiped, Impl.StackScratch.X86.withStackScratch,
-    stackUse, h, X86.frameBytes]
-  decide
-
-theorem ctr_nosp : NoSp ctrFramed := NoSp.of_all (by unfold ctrFramed; lit_decide)
 
 theorem sw32 (x : BitVec 32) : (x.setWidth 64).setWidth 32 = x := by
   apply BitVec.eq_of_toNat_eq; simp

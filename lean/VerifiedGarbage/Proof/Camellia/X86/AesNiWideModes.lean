@@ -401,12 +401,12 @@ theorem wide_implies_ctr :
   · sig_implies_sat [Proof.Camellia.ctrScratchContract, Proof.Camellia.ctrScratchSig, Spec.Camellia.ctrSig, Proof.Camellia.ctrPostSk, Spec.Camellia.ctrPre, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, ctrPost]
       [satState, arg, argAddr, Mem.readW, Mem.read] using satState
 
-/-- The four bytes below `esp` are apart from what the 692 below it are. -/
-theorem below4_of_692 {E : BitVec 32} {R : Region} (hlo : 692 ≤ E.toNat)
-    (h : Region.Disjoint ⟨E.setWidth 64 - 692#64, 692⟩ R) : Region.Disjoint ⟨E.setWidth 64 - 4#64, 4⟩ R := by
-  have hs := VG.X86.below_sub (sp := E) (a := 4) (b := 692) (by decide) hlo
-  have e : below E 692 = ⟨E.setWidth 64 - 692#64, 692⟩ := by
-    show (⟨(E - BitVec.ofNat 32 692).setWidth 64, 692⟩ : Region) = _
+/-- The four bytes below `esp` are apart from what the 688 below it are. -/
+theorem below4_of_688 {E : BitVec 32} {R : Region} (hlo : 688 ≤ E.toNat)
+    (h : Region.Disjoint ⟨E.setWidth 64 - 688#64, 688⟩ R) : Region.Disjoint ⟨E.setWidth 64 - 4#64, 4⟩ R := by
+  have hs := VG.X86.below_sub (sp := E) (a := 4) (b := 688) (by decide) hlo
+  have e : below E 688 = ⟨E.setWidth 64 - 688#64, 688⟩ := by
+    show (⟨(E - BitVec.ofNat 32 688).setWidth 64, 688⟩ : Region) = _
     rw [VG.X86.Taint.sub_setWidth hlo]
   have e4 : below E 4 = ⟨E.setWidth 64 - 4#64, 4⟩ := by
     show (⟨(E - BitVec.ofNat 32 4).setWidth 64, 4⟩ : Region) = _
@@ -415,7 +415,7 @@ theorem below4_of_692 {E : BitVec 32} {R : Region} (hlo : 692 ≤ E.toNat)
   exact h.sub_left hs
 
 theorem wide_implies_ctrK :
-    (wideContract ctrPost).Implies (Proof.Camellia.ctrScratchContract X86.abi 107 692) := by
+    (wideContract ctrPost).Implies (Proof.Camellia.ctrScratchContract X86.abi 107 688) := by
   refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
   · intro s h
     sig_pre [Proof.Camellia.ctrScratchContract, Proof.Camellia.ctrScratchSig, Spec.Camellia.ctrSig, Proof.Camellia.ctrPostSk, Spec.Camellia.ctrPre, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, ctrPost] at h
@@ -427,12 +427,12 @@ theorem wide_implies_ctrK :
       | with_reducible assumption
       | with_reducible exact Region.Disjoint.symm ‹_›
       | omega
-      | with_reducible (refine below4_of_692 (by assumption) ?_; assumption)
+      | with_reducible (refine below4_of_688 (by assumption) ?_; assumption)
       | (simp only [Nat.mul_comm] at *
          first
            | with_reducible assumption
            | with_reducible exact Region.Disjoint.symm ‹_›
-           | with_reducible (refine below4_of_692 (by assumption) ?_; assumption))
+           | with_reducible (refine below4_of_688 (by assumption) ?_; assumption))
   · sig_implies_post [Proof.Camellia.ctrScratchContract, Proof.Camellia.ctrScratchSig, Spec.Camellia.ctrSig, Proof.Camellia.ctrPostSk, Spec.Camellia.ctrPre, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, ctrPost, ciph, invCiph, ivAt, dataAt]
   · sig_implies_pub [Proof.Camellia.ctrScratchContract, Proof.Camellia.ctrScratchSig, Spec.Camellia.ctrSig, Proof.Camellia.ctrPostSk, Spec.Camellia.ctrPre, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, ctrPost]
   · sig_implies_sat [Proof.Camellia.ctrScratchContract, Proof.Camellia.ctrScratchSig, Spec.Camellia.ctrSig, Proof.Camellia.ctrPostSk, Spec.Camellia.ctrPre, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, ctrPost]
@@ -558,17 +558,18 @@ theorem frameSat_ctrK (post : Spec.Camellia.ctrSig.Post X86.abi.ptrBits) :
   implies_sat [Spec.Camellia.ctrSig, Spec.Camellia.ctrPre, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     [frameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using frameSat
 
-theorem ctr_verifiedK : Verified X86.target ctr (Proof.Camellia.ctrScratchContract X86.abi 107 692) :=
+theorem ctr_verifiedK : Verified X86.target ctr (Proof.Camellia.ctrScratchContract X86.abi 107 688) :=
   fb_verified (fun _ hs => ctr_wp_x86 hs) ctr_ct (fun _ _ _ _ _ _ h => h) wide_implies_ctrK
 
-/-- `ctr` with its working space on the stack, and the stack of
+/-- `ctr` with its working space on the stack, in the frame of
+`vg_camellia_ctr`'s (`ctr_framed`), and the stack of
 `vg_camellia_ctr_final`'s call. -/
 theorem ctr_framedK :
-    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 884 5 214 ctr)
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 888 5 214 ctr)
       (Proof.Camellia.ctrContractSk X86.abi 1576) :=
   X86.Verified.stackScratchWiped (sig := Spec.Camellia.ctrSig) (nm := "scratch") (e := .u64)
     (n := 107) (pre := Spec.Camellia.ctrPre X86.abi.ptrBits) (post := Proof.Camellia.ctrPostSk X86.abi.ptrBits)
-    (wa := true) (stack := 692) (bytes := 884) ctr_verifiedK (by decide) (by lit_decide) (by lit_decide)
+    (wa := true) (stack := 688) (bytes := 888) ctr_verifiedK (by decide) (by lit_decide) (by lit_decide)
     (by decide) (Proof.Camellia.ctrPre_local _) (Proof.Camellia.ctrPost_local _)
     (Proof.Camellia.ctrPostOut_local _) (frameSat_ctrK _)
 

@@ -208,10 +208,10 @@ pub(crate) unsafe extern "C" fn vg_sm4_ctr_final(schedule: *const [u8; 128], ctr
         r#".option push
 .option arch, +m, +c
 .base64 "XXEKhyMwFwAE5yM4JwEjPDcBIzBHAyM0VwMjOGcDIzx3A6qEroq6i5PSRgATk0IAMwlmALOJZkCWhg=="
-call {vg_sm4_ctr_core}
+call {vg_sm4_ctr}
 beqz s3, 20f
 .base64 "gUIjsFsEI7RbBCaF1oUThgsEhUY="
-call {vg_sm4_ctr_core}
+call {vg_sm4_ctr}
 .base64 "k4MLBA=="
 21:
 .base64 "g0IJAAPDAwCzwmIAIwBZAAUJhQP9GQ=="
@@ -227,10 +227,6 @@ bnez t2, 22b
 bnez t2, 23b
 .base64 "EwEBUEEBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
-        vg_sm4_ctr_core = sym super::sm4_ctr::vg_sm4_ctr_core::vg_sm4_ctr_core,
+        vg_sm4_ctr = sym super::sm4_ctr::vg_sm4_ctr,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_ctr_core.rs"]
-pub(crate) mod vg_sm4_ctr_core;
