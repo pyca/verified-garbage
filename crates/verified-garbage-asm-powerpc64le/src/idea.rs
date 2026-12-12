@@ -137,3 +137,7 @@ bne %cr0, 21b
 .base64 "AAAAOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_idea_modes_crypt.rs"]
+pub(crate) mod vg_idea_modes_crypt;
