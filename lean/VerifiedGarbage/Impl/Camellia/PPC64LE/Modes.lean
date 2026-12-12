@@ -19,9 +19,9 @@ registers, and restores `r28` after them.
 
 `dirCore d`: Camellia's core for the modes, its subkeys in the order of the
 direction `d`: encryption's for CBC encryption, OFB and CFB, decryption's
-for CBC decryption. `prepare` inlines the body of `vg_camellia_prepare_keys`
-(`Prepared.lean`), which sets the masks and builds the table of bitsliced
-subkeys, once; `crypt` calls `vg_camellia_crypt_prepared`, which transforms
+for CBC decryption. `prepare` calls `vg_camellia_modes_prepare`, which runs
+the body of `vg_camellia_prepare_keys` (`Prepared.lean`), setting the masks
+and building the table of bitsliced subkeys, once; `crypt` calls `vg_camellia_crypt_prepared`, which transforms
 the eight blocks of the tail buffer in place: CBC and CFB decryption and
 CTR take eight blocks a step while eight are left, then one
 (`Impl/Modes/PPC64LE/Wide.lean`). Preparing the key costs about as much as
@@ -70,14 +70,21 @@ def dirBit : Dir → Nat
   | .encrypt => 0
   | .decrypt => 1
 
-/-- `vg_camellia_prepare_keys`'s body (schedule = r3, rounds = r4, decrypt =
-r5, ws = r6), the modes' state, `r3` and the number of rounds kept in `r9`–`r12`
-and `r0`, and `sb` in `r6`. -/
-def prepareCore (d : Dir) : Prog isa :=
-  .seq (.block [mov .r6 .r5, mov .r4 .r28, .li .r5 (dirBit d), mov .r9 .r29, mov .r10 .r30,
-      mov .r11 .r31, mov .r12 .r3, mov .r0 .r28])
+/-- The code of `vg_camellia_modes_prepare(decrypt = r5, sb = r6)`:
+`vg_camellia_prepare_keys`'s body (schedule = r3, rounds = r4, decrypt = r5,
+ws = r6), the modes' state, `r3` and the number of rounds kept meanwhile in
+`r9`–`r12` and `r0` (which the call leaves unknown, so they are set after
+it), and `sb` in `r6`. -/
+def prepareBody : Prog isa :=
+  .seq (.block [mov .r4 .r28, mov .r9 .r29, mov .r10 .r30, mov .r11 .r31, mov .r12 .r3, mov .r0 .r28])
     (.seq prepareKeys
       (.block [mov .r5 .r6, mov .r3 .r12, mov .r28 .r0, mov .r29 .r9, mov .r30 .r10, mov .r31 .r11]))
+
+/-- The preparation for the direction `d`: `sb` in `r6`, `d`'s bit in `r5`,
+and a call of `vg_camellia_modes_prepare`, one internal function that every
+mode calls. -/
+def prepareCore (d : Dir) : Prog isa :=
+  .seq (.block [mov .r6 .r5, .li .r5 (dirBit d)]) (.call "vg_camellia_modes_prepare" prepareBody)
 
 /-- A call of `vg_camellia_crypt_prepared(r28, sb, slots)`, `r3` kept in `r10`
 and `sb` in `r6`, which the function does not write. -/
