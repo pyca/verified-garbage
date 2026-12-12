@@ -470,45 +470,103 @@ abbrev RD (b : Addr) (o : Nat) : List Region := [⟨b + BitVec.ofNat 64 o, 56⟩
 section
 variable {b : Addr}
 
-/-- The bits `js` of the byte in `t5`, in turn. -/
-theorem scalarBits_ok {o : Nat} (ho : Rem o) {w : Nat} (hw : w < 256) :
-    ∀ (js : List Nat), (∀ j ∈ js, j < 8) → ∀ {s : State}, Ctx b s → (s.gpr .t5).toNat = w →
-      V s.mem b o < L →
-      WP isa (.block (js.flatMap (scalarBit o))) s fun t =>
-        Rest [.a2, .a4, .a5, .t0] s t ∧ Frame (RD b o) s.mem t.mem ∧
-        V t.mem b o = js.foldl (fun v j => (2 * v + w / 2 ^ j % 2) % L) (V s.mem b o)
-  | [], _, _, _, _, _ => WP.block_nil ⟨Rest.refl _ _, Frame.refl _ _, List.foldl_nil.symm⟩
-  | j :: js, hj, s, hc, h16, hr => by
-    rw [List.flatMap_cons]
-    refine WP.append (scalarBit_ok ho hc hw (hj j List.mem_cons_self) h16 hr) fun t ⟨rt, ft, vt⟩ => ?_
-    refine WP.mono (scalarBits_ok ho hw js (fun j h => hj j (List.mem_cons_of_mem _ h))
-      (hc.of_rest rt (by decide)) (by rw [rt.gpr _ (by decide), h16])
-      (by rw [vt]; exact Nat.mod_lt _ Proof.Ed448.order_pos))
-      fun u ⟨ru, fu, vu⟩ => ⟨rt.trans ru, ft.trans fu, by rw [vu, vt]; rfl⟩
+/-- Bit `7 - i` of a byte is bit 7 of the byte shifted left `i` times, kept a byte. -/
+theorem byte_shl_bit (w : Nat) {i : Nat} (hi : i < 8) : w * 2 ^ i % 256 / 2 ^ 7 % 2 = w / 2 ^ (7 - i) % 2 := by
+  rw [show (256 : Nat) = 2 ^ 7 * 2 from rfl, Nat.mod_mul_right_div_self, Nat.mod_mod]
+  have e7 : (2 : Nat) ^ 7 = 2 ^ i * 2 ^ (7 - i) := by
+    rw [← Nat.pow_add, show i + (7 - i) = 7 by omega_using [hi]]
+  rw [e7, ← Nat.div_div_eq_div_mul, Nat.mul_div_cancel _ (Nat.two_pow_pos i)]
+
+theorem take_rev8 : ∀ i < 8, (List.range 8).reverse.take (i + 1) = (List.range 8).reverse.take i ++ [7 - i] := by
+  decide
+
+theorem foldl_bits_lt (w : Nat) :
+    ∀ (js : List Nat) (v : Nat), v < L → js.foldl (fun v j => (2 * v + w / 2 ^ j % 2) % L) v < L
+  | [], _, hv => hv
+  | _ :: js, _, _ => foldl_bits_lt w js _ (Nat.mod_lt _ Proof.Ed448.order_pos)
+
+/-- What the bit loop keeps with `n` bits of the byte `w` left. -/
+structure BitInv (b : Addr) (o w : Nat) (s0 : State) (n : Nat) (t : State) : Prop where
+  pos : 1 ≤ n
+  le : n ≤ 8
+  rest : Rest [.a2, .a4, .a5, .a7, .t0, .t5] s0 t
+  frame : Frame (RD b o) s0.mem t.mem
+  a7 : t.gpr .a7 = BitVec.ofNat 64 n
+  t5 : (t.gpr .t5).toNat = w * 2 ^ (8 - n) % 256
+  val : V t.mem b o =
+    ((List.range 8).reverse.take (8 - n)).foldl (fun v j => (2 * v + w / 2 ^ j % 2) % L) (V s0.mem b o)
+
+/-- The byte `w` in `t5`, from its top bit, into the remainder at `o`. -/
+theorem scalarBits_ok {o : Nat} (ho : Rem o) {w : Nat} (hw : w < 256) {s : State} (hc : Ctx b s)
+    (h16 : (s.gpr .t5).toNat = w) (hr : V s.mem b o < L) :
+    WP isa (scalarBits o) s fun t =>
+      Rest [.a2, .a4, .a5, .a7, .t0, .t5] s t ∧ Frame (RD b o) s.mem t.mem ∧
+      V t.mem b o = ((List.range 8).reverse).foldl (fun v j => (2 * v + w / 2 ^ j % 2) % L) (V s.mem b o) := by
+  unfold scalarBits
+  refine WP.seq (wp_li (by decide) fun s0 u0 => WP.block_nil ?_)
+  have i8 : BitInv b o w s 8 s0 :=
+    ⟨by decide, Nat.le_refl _, u0.rest (by decide), by rw [u0.mem]; exact Frame.refl _ _, u0.gpr,
+      by rw [u0.other _ (by decide), h16, Nat.sub_self, Nat.pow_zero, Nat.mul_one, Nat.mod_eq_of_lt hw],
+      by rw [u0.mem, Nat.sub_self, List.take_zero, List.foldl_nil]⟩
+  refine WP.loop (M := isa) (BitInv b o w s) ?_ 8 s0 i8
+  intro n t h
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by have := h.pos; omega_using [this]⟩
+  have hk : k < 8 := by have := h.le; omega_using [this]
+  have hct : Ctx b t := hc.of_rest h.rest (by decide)
+  obtain hw' : w * 2 ^ (8 - (k + 1)) % 256 < 256 := Nat.mod_lt _ (by decide)
+  obtain hvl : V t.mem b o < L := by rw [h.val]; exact foldl_bits_lt w _ _ hr
+  unfold scalarBitStep
+  refine WP.append (scalarBit_ok ho hct hw' (by decide) h.t5 hvl) fun t1 ⟨r1, f1, v1⟩ => ?_
+  refine wp_sll (by decide) fun t2 u2 => wp_andi (by decide) fun t3 u3 => wp_subi (by decide) fun t4 u4 =>
+    WP.block_nil ?_
+  obtain r4 : Rest [.a2, .a4, .a5, .a7, .t0, .t5] t t4 :=
+    (r1.mono (by decide)).trans ((u2.rest (by decide)).trans ((u3.rest (by decide)).trans (u4.rest (by decide))))
+  obtain m4 : t4.mem = t1.mem := by rw [u4.mem, u3.mem, u2.mem]
+  obtain e7 : t4.gpr .a7 = BitVec.ofNat 64 k := by
+    rw [u4.gpr, u3.other _ (by decide), u2.other _ (by decide), r1.gpr _ (by decide), h.a7,
+      ofNat_sub_one (by omega_using []) (by omega_using [hk]), Nat.add_sub_cancel]
+  obtain e5 : (t4.gpr .t5).toNat = w * 2 ^ (8 - k) % 256 := by
+    rw [u4.other _ (by decide), u3.gpr, u2.gpr, r1.gpr _ (by decide), BitVec.toNat_and,
+      show (BitVec.ofInt 64 255).toNat = 2 ^ 8 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
+      BitVec.toNat_shiftLeft, h.t5, Nat.shiftLeft_eq, Nat.pow_one,
+      Nat.mod_eq_of_lt (show w * 2 ^ (8 - (k + 1)) % 256 * 2 < 2 ^ 64 by omega_using [hw'])]
+    have e : 8 - k = (8 - (k + 1)) + 1 := by omega_using [hk]
+    rw [show (2 : Nat) ^ 8 = 256 from rfl, e, Nat.pow_succ, ← Nat.mul_assoc, Nat.mod_mul_mod]
+  obtain ev : V t4.mem b o =
+      ((List.range 8).reverse.take (8 - k)).foldl (fun v j => (2 * v + w / 2 ^ j % 2) % L) (V s.mem b o) := by
+    rw [m4, v1, h.val, show 8 - k = (8 - (k + 1)) + 1 by omega_using [hk],
+      take_rev8 _ (by omega_using [hk]), List.foldl_append, List.foldl_cons, List.foldl_nil,
+      byte_shl_bit w (by omega_using [hk])]
+  have hz : (t4.gpr .a7 != 0) = decide (k ≠ 0) := by rw [e7, ofNat_ne_zero (by omega_using [hk])]
+  rw [eval_nonzero, hz]
+  by_cases hk0 : k = 0
+  · subst hk0
+    exact .inl ⟨by simp, h.rest.trans r4, h.frame.trans (by rw [m4]; exact f1), by rw [ev, Nat.sub_zero, show (List.range 8).reverse.take 8 = (List.range 8).reverse by decide]⟩
+  · exact .inr ⟨by simp [hk0], k, by omega_using [],
+      ⟨by omega_using [hk0], by omega_using [hk], h.rest.trans r4, h.frame.trans (by rw [m4]; exact f1), e7, e5, ev⟩⟩
 
 /-- One byte: `t4` counted down, the byte at `t3 + t4` into the remainder. -/
 theorem scalarByte_ok {o : Nat} (ho : Rem o) {s : State} (hc : Ctx b s) {p : Addr} (h14 : s.gpr .t3 = p)
     {n : Nat} (hn : n + 1 < 2 ^ 15) (h15 : s.gpr .t4 = BitVec.ofNat 64 (n + 1))
     (hin : InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 n) 1) (hr : V s.mem b o < L) :
-    WP isa (.block (scalarByte o)) s fun t =>
-      Rest [.a2, .a4, .a5, .t0, .t4, .t5] s t ∧ Frame (RD b o) s.mem t.mem ∧
+    WP isa (scalarByte o) s fun t =>
+      Rest [.a2, .a4, .a5, .a7, .t0, .t4, .t5] s t ∧ Frame (RD b o) s.mem t.mem ∧
       t.gpr .t4 = BitVec.ofNat 64 n ∧
       V t.mem b o = (256 * V s.mem b o + (s.mem (p + BitVec.ofNat 64 n)).toNat) % L := by
   unfold scalarByte scalarRead
-  simp only [List.cons_append, List.nil_append]
-  refine wp_subi (by decide) fun s1 u1 => wp_add fun s2 u2 => ?_
+  refine WP.seq (wp_subi (by decide) fun s1 u1 => wp_add fun s2 u2 => ?_)
   have e15 : s1.gpr .t4 = BitVec.ofNat 64 n := by
     rw [u1.gpr, h15, ofNat_sub_one (by omega_using []) (by omega_using [hn]), Nat.add_sub_cancel]
   refine wp_lbz (a := p + BitVec.ofNat 64 n) (by decide)
     (by rw [BitVec.add_zero, u2.gpr, u1.other .t3 (by decide), h14, e15])
-    (by rw [u2.rd, u2.wr, u1.rd, u1.wr]; exact hin) fun s3 u3 => ?_
+    (by rw [u2.rd, u2.wr, u1.rd, u1.wr]; exact hin) fun s3 u3 => WP.block_nil ?_
   have hr3 : Rest [.a4, .t4, .t5] s s3 :=
     (u1.rest (by decide)).trans ((u2.rest (by decide)).trans (u3.rest (by decide)))
   have hm3 : s3.mem = s.mem := by rw [u3.mem, u2.mem, u1.mem]
   have hw := (s.mem (p + BitVec.ofNat 64 n)).isLt
   have h16 : (s3.gpr .t5).toNat = (s.mem (p + BitVec.ofNat 64 n)).toNat := by
     rw [u3.gpr, u2.mem, u1.mem, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [])]
-  refine WP.mono (scalarBits_ok ho hw _ (fun j hj => by simpa using hj) (hc.of_rest hr3 (by decide)) h16
+  refine WP.mono (scalarBits_ok ho hw (hc.of_rest hr3 (by decide)) h16
     (by rw [hm3]; exact hr)) fun t ⟨rt, ft, vt⟩ => ⟨(hr3.mono (by decide)).trans (rt.mono (by decide)),
       by rw [hm3] at ft; exact ft, by rw [rt.gpr _ (by decide), u3.other _ (by decide), u2.other _ (by decide), e15], ?_⟩
   rw [vt, hm3]
@@ -533,7 +591,7 @@ theorem bytesAt_drop (m : Mem) (p : Addr) {N n : Nat} (hn : n < N) :
 structure EngInv (b p : Addr) (o N : Nat) (s0 : State) (n : Nat) (t : State) : Prop where
   le : n ≤ N
   pos : 1 ≤ n
-  rest : Rest [.a2, .a4, .a5, .t0, .t4, .t5] s0 t
+  rest : Rest [.a2, .a4, .a5, .a7, .t0, .t4, .t5] s0 t
   frame : Frame (RD b o) s0.mem t.mem
   t4 : t.gpr .t4 = BitVec.ofNat 64 n
   val : V t.mem b o = decodeLE ((bytesAt s0.mem p N).drop n) % L
@@ -544,7 +602,7 @@ theorem engine_ok {o : Nat} (ho : Rem o) {N : Nat} (hN : 1 ≤ N) (hN' : N < 204
     (hin : ∀ i < N, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 i) 1)
     (hd : ∀ i < N, ∀ r ∈ RD b o, ¬ r.Contains (p + BitVec.ofNat 64 i) 1) :
     WP isa (scalarEngine o N) s fun t =>
-      Rest [.a2, .a4, .a5, .t0, .t4, .t5] s t ∧ Frame (RD b o) s.mem t.mem ∧
+      Rest [.a2, .a4, .a5, .a7, .t0, .t4, .t5] s t ∧ Frame (RD b o) s.mem t.mem ∧
       V t.mem b o = decodeLE (bytesAt s.mem p N) % L := by
   have hf := ho.fits
   unfold scalarEngine
@@ -776,7 +834,7 @@ theorem inputs_ok {s : State} (hc : Ctx b s) {pk ps pr : Addr} (h14 : s.gpr .t3 
     (dk : (⟨pk, 57⟩ : Region).Disjoint ⟨b, 2048⟩) (ds : (⟨ps, 57⟩ : Region).Disjoint ⟨b, 2048⟩)
     (dr : (⟨pr, 57⟩ : Region).Disjoint ⟨b, 2048⟩) :
     WP isa scalarInputs s fun t =>
-      Rest [.a2, .a4, .a5, .t0, .t3, .t4, .t5] s t ∧ Frame [LOW b] s.mem t.mem ∧
+      Rest [.a2, .a4, .a5, .a7, .t0, .t3, .t4, .t5] s t ∧ Frame [LOW b] s.mem t.mem ∧
       V t.mem b SK = decodeLE (bytesAt s.mem pk 57) % L ∧ V t.mem b SS = decodeLE (bytesAt s.mem ps 57) % L ∧
       V t.mem b SA = decodeLE (bytesAt s.mem pr 57) % L := by
   have hK := SK_eq
