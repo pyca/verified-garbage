@@ -151,6 +151,15 @@ theorem getD_mem' {α : Type} {l : List α} {j : Nat} {d : α} (h : j < l.length
 theorem zmul_one (P : Point C) : zmul 1 P = P := by
   rw [show (1 : Int) = ((1 : Nat) : Int) from rfl, zmul_natCast, mul_one_pt]
 
+/-- The ladder depends on the half-generator and the curve, so other table
+layouts for the same point can reuse its kernel check. -/
+theorem ladZero_of_hambChecks {nc t s nb : Nat} {gh : Nat × Nat} {pw zs tbl : List (List (Nat × Nat))}
+    (h : hambChecks C nc t s nb gh pw zs tbl = true) :
+    ladZero C (Fin.ofNat C.p gh.1) (Fin.ofNat C.p gh.2) 1 C.n nb = true := by
+  simp only [hambChecks, Bool.and_eq_true, and_assoc] at h
+  obtain ⟨-, -, -, -, ladder, -⟩ := h
+  exact ladder
+
 /-- The checks give the tables' shape: `nc` tables of `2^(t-1)` entries. -/
 theorem hamb_shape_of_check {nc t s nb : Nat} {gh : Nat × Nat} {pw zs tbl : List (List (Nat × Nat))}
     (h : hambChecks C nc t s nb gh pw zs tbl = true) :

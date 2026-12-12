@@ -161,6 +161,8 @@ def hcomb5Zs : List (List (Nat × Nat)) := [
   hcomb5ZsR0, hcomb5ZsR1, hcomb5ZsR2, hcomb5ZsR3, hcomb5ZsR4, hcomb5ZsR5, hcomb5ZsR6, hcomb5ZsR7, hcomb5ZsR8, hcomb5ZsR9, hcomb5ZsR10, hcomb5ZsR11, hcomb5ZsR12, hcomb5ZsR13, hcomb5ZsR14]
 
 theorem hcomb5Checks : hambChecks Spec.P521.curve 15 7 5 521 hcombP hcomb5Pw hcomb5Zs Impl.P521.hcomb5 = true := by
+  simp only [hambChecks,
+    ladZero_of_hambChecks hcombChecks, Bool.and_true]
   decide +kernel
 
 theorem hcomb5Ok (hL : Law Spec.P521.curve) :

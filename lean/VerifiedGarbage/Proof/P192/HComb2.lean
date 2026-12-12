@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.P192.HComb
 import VerifiedGarbage.Proof.Weierstrass.HambDec
 public import VerifiedGarbage.Impl.P192.HComb2Table
 public import VerifiedGarbage.Proof.Weierstrass.HambShort
@@ -349,6 +350,8 @@ def hcomb2Zs : List (List (Nat × Nat)) := [
 
 theorem hcomb2Checks :
     gChecks Spec.P192.curve 192 192 hcomb2P hcomb2Pw hcomb2Spec hcomb2Zs Impl.P192.hcomb2 = true := by
+  simp only [gChecks, show hcomb2P = hcombP from rfl,
+    ladZero_of_hambChecks hcombChecks, Bool.and_true]
   decide +kernel
 
 theorem hcomb2Rows (hL : Law Spec.P192.curve) :

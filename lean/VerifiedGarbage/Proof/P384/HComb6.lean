@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.P384.HComb
 import VerifiedGarbage.Proof.Weierstrass.HambDec
 public import VerifiedGarbage.Impl.P384.HComb6Table
 public import VerifiedGarbage.Proof.Weierstrass.HambCheck
@@ -739,6 +740,8 @@ def hcomb6Zs : List (List (Nat × Nat)) := [
 
 
 theorem hcomb6Checks : hambChecks Spec.P384.curve 32 6 2 384 hcomb6P hcomb6Pw hcomb6Zs Impl.P384.hcomb6 = true := by
+  simp only [hambChecks, show hcomb6P = hcombP from rfl,
+    ladZero_of_hambChecks hcombChecks, Bool.and_true]
   decide +kernel
 
 theorem hcomb6Ok (hL : Law Spec.P384.curve) :

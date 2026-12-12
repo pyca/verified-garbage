@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.P521.HComb
 public import VerifiedGarbage.Impl.P521.HComb6Table
 public import VerifiedGarbage.Proof.Weierstrass.HambCheck
 public import VerifiedGarbage.Spec.P521
@@ -999,6 +1000,8 @@ def hcomb6Zs : List (List (Nat × Nat)) := [
   hcomb6ZsR0, hcomb6ZsR1, hcomb6ZsR2, hcomb6ZsR3, hcomb6ZsR4, hcomb6ZsR5, hcomb6ZsR6, hcomb6ZsR7, hcomb6ZsR8, hcomb6ZsR9, hcomb6ZsR10, hcomb6ZsR11, hcomb6ZsR12, hcomb6ZsR13, hcomb6ZsR14, hcomb6ZsR15, hcomb6ZsR16, hcomb6ZsR17, hcomb6ZsR18, hcomb6ZsR19, hcomb6ZsR20, hcomb6ZsR21, hcomb6ZsR22, hcomb6ZsR23, hcomb6ZsR24, hcomb6ZsR25, hcomb6ZsR26, hcomb6ZsR27, hcomb6ZsR28, hcomb6ZsR29, hcomb6ZsR30, hcomb6ZsR31, hcomb6ZsR32, hcomb6ZsR33, hcomb6ZsR34, hcomb6ZsR35, hcomb6ZsR36, hcomb6ZsR37, hcomb6ZsR38, hcomb6ZsR39, hcomb6ZsR40, hcomb6ZsR41, hcomb6ZsR42, hcomb6ZsR43]
 
 theorem hcomb6Checks : hambChecks Spec.P521.curve 44 6 2 521 hcomb6P hcomb6Pw hcomb6Zs Impl.P521.hcomb6 = true := by
+  simp only [hambChecks, show hcomb6P = hcombP from rfl,
+    ladZero_of_hambChecks hcombChecks, Bool.and_true]
   decide +kernel
 
 theorem hcomb6Ok (hL : Law Spec.P521.curve) :
