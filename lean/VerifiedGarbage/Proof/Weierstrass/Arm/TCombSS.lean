@@ -509,4 +509,126 @@ theorem hentryT_ok (K : TCombCfg) {C : Curve} {P : Point C} {F : List (List (Nat
         omega_using [hl]
     rw [pt x hx, ov.wordsVal (.inl px) (by have := inp.scr.nowrap; omega_using [hl, px, qx]), ku.mem]
 
+/-! ## The widths -/
+
+/-- The rows' starts (in teeth) and widths: `J` combs of `w`, then one of `w'`. -/
+def sSpec (w J w' : Nat) : List (Nat × Nat) := (List.range J).map (fun c => (c * w, w)) ++ [(J * w, w')]
+
+/-- A round's widths. -/
+def sTs (w J w' : Nat) : List Nat := List.replicate J w ++ [w']
+
+theorem sSpec_length (w J w' : Nat) : (sSpec w J w').length = J + 1 := by simp [sSpec]
+
+theorem sSpec_lo {w J w' c : Nat} (hc : c < J) : (sSpec w J w').getD c (0, 0) = (c * w, w) := by
+  simp only [sSpec, List.getD_eq_getElem?_getD]
+  rw [List.getElem?_append_left (by simpa using hc)]
+  simp [hc]
+
+theorem sSpec_top (w J w' : Nat) : (sSpec w J w').getD J (0, 0) = (J * w, w') := by
+  simp only [sSpec, List.getD_eq_getElem?_getD]
+  rw [List.getElem?_append_right (by simp)]
+  simp
+
+theorem sTs_length (w J w' : Nat) : (sTs w J w').length = J + 1 := by simp [sTs]
+
+theorem sTs_lo {w J w' c : Nat} (hc : c < J) : (sTs w J w').getD c 0 = w := by
+  simp only [sTs, List.getD_eq_getElem?_getD]
+  rw [List.getElem?_append_left (by simpa using hc)]
+  simp [hc]
+
+theorem sTs_top (w J w' : Nat) : (sTs w J w').getD J 0 = w' := by
+  simp only [sTs, List.getD_eq_getElem?_getD]
+  rw [List.getElem?_append_right (by simp)]
+  simp
+
+theorem sTs_sum (w J w' : Nat) : (sTs w J w').sum = w * J + w' := by
+  simp [sTs, List.sum_replicate_nat, Nat.mul_comm]
+
+theorem sTs_start {w J w' : Nat} : ∀ {c : Nat}, c ≤ J → gStart (sTs w J w') c = c * w
+  | 0, _ => by rw [gStart_zero, Nat.zero_mul]
+  | c + 1, hc => by
+    rw [gStart_succ (by rw [sTs_length]; omega_using [hc]), sTs_start (by omega_using [hc]),
+      sTs_lo (by omega_using [hc]), Nat.succ_mul]
+
+theorem sTs_teeth {w J w' : Nat} (hw : 1 ≤ w) (hw' : 1 ≤ w') : TeethOk (sTs w J w') := by
+  intro c hc
+  rw [sTs_length] at hc
+  by_cases h : c < J
+  · rw [sTs_lo h]; exact hw
+  · obtain rfl : c = J := by omega_using [h, hc]
+    rw [sTs_top]; exact hw'
+
+/-- A full comb's digit, in either form. -/
+theorem hDig_g (B w c i : Nat) : hDig B w 2 c i = gDig B (c * w) w i := rfl
+
+/-- The full combs' digits: steps of `gPart`. -/
+theorem gPart_stepS {B w J w' i j : Nat} (h1 : 1 ≤ j) (hj : j ≤ J) :
+    gPart B (sTs w J w') i (j - 1) = gPart B (sTs w J w') i j + hDig B w 2 (j - 1) i := by
+  rw [gPart_step h1 (by rw [sTs_length]; omega_using [hj]), sTs_start (by omega_using [hj]),
+    sTs_lo (by omega_using [h1, hj]), hDig_g, Int.add_comm]
+
+/-- The top comb alone. -/
+theorem gPart_topS (B w J w' i : Nat) : gPart B (sTs w J w') i J = gDig B (J * w) w' i := by
+  have e := gPart_step (B := B) (ts := sTs w J w') (i := i) (j := J + 1) (by omega_using [])
+    (by rw [sTs_length])
+  rw [Nat.add_sub_cancel] at e
+  rw [e, sTs_start (Nat.le_refl _), sTs_top, show J + 1 = (sTs w J w').length by rw [sTs_length], gPart_top,
+    Int.add_zero]
+
+/-! ## The rows -/
+
+
+/-! ## The top comb's entry -/
+
+theorem hTop_shiftJ {B J w w' i : Nat} (hw : w' ≤ w) :
+    hTop (B >>> (2 * (J * (w - w')))) w' 2 J i = gTop B (J * w) w' i := by
+  simp only [hTop, gTop, Nat.testBit_shiftRight]
+  congr 1
+  have e : J * (w - w') + J * w' = J * w := by rw [← Nat.mul_add, Nat.sub_add_cancel hw]
+  rw [show J * w' * 2 = 2 * (J * w') by omega_using []]
+  omega_using [e]
+
+theorem hIdx_shiftJ {B J w w' i : Nat} (hw : w' ≤ w) :
+    hIdx (B >>> (2 * (J * (w - w')))) w' 2 J i = gEnt B (J * w) w' i := by
+  have e : J * (w - w') + J * w' = J * w := by rw [← Nat.mul_add, Nat.sub_add_cancel hw]
+  have el : hLow (B >>> (2 * (J * (w - w')))) w' 2 J i = gLow B (J * w) w' i := hornerS_congr fun j _ => by
+    simp only [hBitN, Nat.testBit_shiftRight]
+    congr 2
+    rw [show J * w' * 2 = 2 * (J * w') by omega_using []]
+    omega_using [e]
+  simp only [hIdx, gEnt, el, hTop_shiftJ hw]
+
+/-- The top comb's entry, comb `J` of the shifted bits, from row `J M` of the
+table in rows of `k`. -/
+theorem top_entryJ {C : Curve} {P : Point C} {w J w' : Nat} {tbl : List (List (Nat × Nat))}
+    (hR : GRows C P (sSpec w J w') tbl) (hw : w' ≤ w) (M B i : Nat) :
+    zmul (gDig B (J * w) w' i) P =
+      if hTop (B >>> (2 * (J * (w - w')))) w' 2 J i then
+        ptN C (combAt (topTbl (2 ^ (w' - 1)) M J tbl) (J * M) (hIdx (B >>> (2 * (J * (w - w')))) w' 2 J i))
+      else negPt (ptN C (combAt (topTbl (2 ^ (w' - 1)) M J tbl) (J * M)
+        (hIdx (B >>> (2 * (J * (w - w')))) w' 2 J i))) := by
+  have hl : tbl.length = J + 1 := by rw [hR.len, sSpec_length]
+  have := gDig_pt hR (r := J) (by rw [sSpec_length]; omega_using []) B i
+  rw [sSpec_top] at this
+  rw [this, hTop_shiftJ hw, hIdx_shiftJ hw, topTbl_top _ _ _ _ hl]
+
+/-- A table's words' prefix. -/
+theorem TableMem.append_left {s : State} {T : Addr} {ws ws' : List (BitVec 64)} (h : TableMem s T (ws ++ ws')) :
+    TableMem s T ws := by
+  obtain hfit := h.fit
+  rw [List.length_append] at hfit
+  obtain rd := CallLay.inRegions_sub (off := 0) (l := 8 * ws.length) h.readable
+    (by rw [List.length_append]; omega_using []) (by rw [List.length_append]; omega_using [hfit])
+  rw [show T + BitVec.ofNat 64 0 = T from BitVec.add_zero T] at rd
+  refine ⟨by omega_using [hfit], rd, fun i hi => ?_⟩
+  rw [h.words i (by rw [List.length_append]; omega_using [hi])]
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_append_left hi]
+
+/-- The full combs' table is a prefix of the whole. -/
+theorem tableWords_take (K : TCombCfg) (C : Curve) {tbl : List (List (Nat × Nat))} {J : Nat}
+    (hl : tbl.length = J + 1) :
+    tableWords K C tbl = tableWords K C (tbl.take J) ++ tableWords K C [tbl.getD J []] := by
+  conv => lhs; rw [take_getD_eq (d := []) hl]
+  simp only [tableWords, tcombWords, List.flatMap_append]
+
 end VG.Proof.Weierstrass.Arm.TCombSS
