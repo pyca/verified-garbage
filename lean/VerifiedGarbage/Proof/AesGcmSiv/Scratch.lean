@@ -81,10 +81,9 @@ def openRoundsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
     (stack := stack)
     (leak := some (openLeak A.ptrBits))
 
-/-- `Spec.GcmSiv.sealContract` from `sealRoundsContract`. -/
-theorem seal_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (sealRoundsContract A stack)) : Verified T c (Spec.GcmSiv.sealContract A stack) :=
-  h.post_mono fun schedule rounds _ _ _ _ _ _ m _ _ hp key hl hk => by
+/-- `Spec.GcmSiv.sealPost` from `sealRoundsPost`. -/
+theorem sealPostImp (pb : Nat) : sealSig.PostImp pb (sealRoundsPost pb) (Spec.GcmSiv.sealPost pb) :=
+  fun schedule rounds _ _ _ _ _ _ m _ _ hp key hl hk => by
     dsimp only [sealRoundsPost, Spec.GcmSiv.sealPost] at hp ⊢
     have hr : rounds.toNat = Aes.rounds (key.length / 4) := hk.2.1
     have hw := hk.2.2
@@ -100,10 +99,14 @@ theorem seal_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
     rw [e]
     exact h'
 
-/-- `Spec.GcmSiv.openContract` from `openRoundsContract`. -/
-theorem open_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (openRoundsContract A stack)) : Verified T c (Spec.GcmSiv.openContract A stack) :=
-  h.post_mono fun schedule rounds _ _ _ _ _ _ m _ _ hp key hl hk => by
+/-- `Spec.GcmSiv.sealContract` from `sealRoundsContract`. -/
+theorem seal_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
+    (h : Verified T c (sealRoundsContract A stack)) : Verified T c (Spec.GcmSiv.sealContract A stack) :=
+  h.post_mono (sealPostImp _)
+
+/-- `Spec.GcmSiv.openPost` from `openRoundsPost`. -/
+theorem openPostImp (pb : Nat) : openSig.PostImp pb (openRoundsPost pb) (Spec.GcmSiv.openPost pb) :=
+  fun schedule rounds _ _ _ _ _ _ m _ _ hp key hl hk => by
     dsimp only [openRoundsPost, Spec.GcmSiv.openPost] at hp ⊢
     have hr : rounds.toNat = Aes.rounds (key.length / 4) := hk.2.1
     have hw := hk.2.2
@@ -120,6 +123,11 @@ theorem open_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
     -- is, the elaborator would evaluate the decryption as far as its first comparison
     generalize decryptWith _ _ _ _ _ _ = res at hp ⊢
     cases res <;> exact hp g
+
+/-- `Spec.GcmSiv.openContract` from `openRoundsContract`. -/
+theorem open_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
+    (h : Verified T c (openRoundsContract A stack)) : Verified T c (Spec.GcmSiv.openContract A stack) :=
+  h.post_mono (openPostImp _)
 
 end VG.Proof.AesGcmSiv
 
