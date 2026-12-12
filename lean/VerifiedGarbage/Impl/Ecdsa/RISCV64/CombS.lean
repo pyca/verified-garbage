@@ -42,7 +42,7 @@ plus a constant (plus a row's bytes times the counter).
 namespace VG.Impl.Ecdsa.RISCV64.CombS
 
 open VG.RISCV64 VG.Impl.Weierstrass VG.Impl.Weierstrass.RISCV64 VG.Impl.Ecdsa.RISCV64
-open VG.Impl.Ecdsa.RISCV64.Comb (KC treeRegs tree)
+open VG.Impl.Ecdsa.RISCV64.Comb (KC treeRegs treeAt)
 open VG.Impl.Ecdsa.RISCV64.CombH (horner)
 
 namespace Cfg
@@ -59,9 +59,10 @@ def digit (w : Nat) : List Instr :=
   [.shift .srl .d .t4 .t3 (65 - w), .logic .xor .t2 .t2 .t4]
 
 /-- Quadword `q` of the entry among the `2^L` at `a0` selected by the masks of
-the number's bits, to `D`'s word `q`. -/
+the number's bits, to `D`'s word `q`; by `treeAt`, as a row of six-word
+entries passes offset 2047 (the same code as `tree` where it does not). -/
 def scan (L q : Nat) : List Instr :=
-  tree .a0 (Comb.Cfg.eb c) L (8 * q) treeRegs ++ sdAt .t0 wb (c.sl DX + 8 * q)
+  treeAt .a0 (Comb.Cfg.eb c) L (8 * q) treeRegs ++ sdAt .t0 wb (c.sl DX + 8 * q)
 
 /-- The bytes of a row of `2^(w - 1)` entries. -/
 def rowBytes (w : Nat) : Nat := 2 ^ (w - 1) * Comb.Cfg.eb c

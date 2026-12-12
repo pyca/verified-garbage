@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Weierstrass.Words
 import VerifiedGarbage.Proof.Framework.Apart
 import VerifiedGarbage.Proof.Ecdh.RISCV64.Bytes
+import VerifiedGarbage.Proof.Ecdsa.RISCV64.Joint.Table
 
 /-!
 # The signed comb with one XYZZ accumulator and a narrower top comb on RISC-V, for four-word coordinates
@@ -275,7 +276,7 @@ theorem scanL_ok {nw words} {base T : Addr} {j t L q : Nat} (hL : L ≤ 5) (hq :
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases this with rfl | rfl | rfl | rfl | rfl <;>
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-  refine WP.block_append (WP.mono (Comb.tree_ok .a0 64 t L (8 * q) .t0 [.t1, .t2, .t3, .t4, .t5, .t6] s
+  refine WP.block_append (WP.mono (Joint.treeAt_ok .a0 64 t L (8 * q) .t0 [.t1, .t2, .t3, .t4, .t5, .t6] s
     (by simp only [List.length_cons, List.length_nil]; omega_using [hL]) (by decide)
     hne hm (by omega_using [hq, h2L])
     (fun e he => by

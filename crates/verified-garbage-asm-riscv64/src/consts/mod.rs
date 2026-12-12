@@ -47,8 +47,8 @@ mod vg_p256_hcomb;
 pub use vg_p256_hcomb::VG_P256_HCOMB;
 
 #[rustfmt::skip]
-mod vg_p384_hcomb;
-pub use vg_p384_hcomb::VG_P384_HCOMB;
+mod vg_p384_hcomb6;
+pub use vg_p384_hcomb6::VG_P384_HCOMB6;
 
 #[rustfmt::skip]
 mod vg_p521_hcomb;
