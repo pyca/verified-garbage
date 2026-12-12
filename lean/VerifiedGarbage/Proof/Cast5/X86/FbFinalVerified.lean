@@ -77,7 +77,7 @@ sixth argument: `ModeFns.MPre true` with the data `len` bytes. -/
 structure FPre (s : State) : Prop where
   rdEq : s.rd = rdF s
   wrEq : s.wr = wrF s
-  sp : 4 ≤ (s.gpr .esp).toNat
+  sp : 8 ≤ (s.gpr .esp).toNat
   espFit : (s.gpr .esp).toNat + 28 ≤ 2 ^ 32
   nv : (arg s 1).toNat = 12 ∨ (arg s 1).toNat = 16
   fitK : (arg s 0).toNat + 128 ≤ 2 ^ 32
@@ -141,8 +141,8 @@ structure GFPre (tab : Bool) (b n : Nat) (s : State) : Prop where
   dKs : (keyA s).Disjoint (stkG n s)
 
 /-- `FPre` is the precondition for a core with the table, 304 bytes of
-working space and four bytes of stack. -/
-theorem FPre.gen {s : State} (h : FPre s) : GFPre true 304 4 s :=
+working space and eight bytes of stack. -/
+theorem FPre.gen {s : State} (h : FPre s) : GFPre true 304 8 s :=
   ⟨h.rdEq, h.wrEq, h.sp, h.espFit, h.nv, h.fitK, h.fitV, h.fitD, h.fitS, fun _ => ⟨h.fitT, h.held, h.dTw, h.dTs⟩,
     h.dDS, h.dVS, h.dVD, h.dKw, h.dAw, h.dRw, h.dSw, h.dKs⟩
 
@@ -352,7 +352,7 @@ theorem final_pre {post : Spec.Cast5.cfbFinalSig.Post X86.abi.ptrBits} (s : Stat
     -, dRV, dRD, dRS, -, dBK, dBV, dBD, dBS, -, fK, fV, fD, fS, nv⟩ := h
   have hrd : s.rd = [keyA s, tabA s] := by
     rw [← List.take_append_drop (s.rd.length - 1) s.rd, htake, hdrop]; rfl
-  have be : below (s.gpr .esp) 4 = ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ := by
+  have be : below (s.gpr .esp) 8 = ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 8, 8⟩ := by
     simp only [below, VG.X86.Taint.sub_setWidth h4]
   have mV : ivA s ∈ s.wr := by rw [hwr]; exact List.mem_cons_self
   have mD : dataF s ∈ s.wr := by rw [hwr]; exact List.mem_cons_of_mem _ List.mem_cons_self
@@ -361,8 +361,8 @@ theorem final_pre {post : Spec.Cast5.cfbFinalSig.Post X86.abi.ptrBits} (s : Stat
   refine ⟨⟨rfl, rfl, h4, (by show (s.gpr .esp).toNat + 28 ≤ 2 ^ 32; omega_using [hsp]), nv, fK, fV, fD, fS, fitT,
     (fun i hi => held i (by rw [x1234_length] at hi; exact hi)), dDS, dVS, dVD,
     (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_), (fun r hr => ?_),
-    (by show Region.Disjoint _ (below (s.gpr .esp) 4); rw [be]; exact dBK.symm),
-    (by show Region.Disjoint _ (below (s.gpr .esp) 4); rw [be]; exact dTB)⟩, hrd,
+    (by show Region.Disjoint _ (below (s.gpr .esp) 8); rw [be]; exact dBK.symm),
+    (by show Region.Disjoint _ (below (s.gpr .esp) 8); rw [be]; exact dTB)⟩, hrd,
     hwr⟩
   all_goals
     simp only [State.withRegions_wr, wrF, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -379,9 +379,9 @@ theorem final_pre {post : Spec.Cast5.cfbFinalSig.Post X86.abi.ptrBits} (s : Stat
   · exact dRD
   · exact dRV
   · exact dRS
-  · show Region.Disjoint (below (s.gpr .esp) 4) _; rw [be]; exact dBD
-  · show Region.Disjoint (below (s.gpr .esp) 4) _; rw [be]; exact dBV
-  · show Region.Disjoint (below (s.gpr .esp) 4) _; rw [be]; exact dBS
+  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBD
+  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBV
+  · show Region.Disjoint (below (s.gpr .esp) 8) _; rw [be]; exact dBS
 
 theorem final_pub {post : Spec.Cast5.cfbFinalSig.Post X86.abi.ptrBits} {postX : State → State → Prop} (s₁ s₂ : State)
     (_ : (fbK Spec.Cast5.cfbFinalSig (Spec.Cast5.cfbFinalPre X86.abi.ptrBits) post).pre s₁)
@@ -451,7 +451,7 @@ theorem final_sat {post : Spec.Cast5.cfbFinalSig.Post X86.abi.ptrBits} :
 
 theorem final_frameSat (post : Spec.Cast5.cfbFinalSig.Post X86.abi.ptrBits) :
     ∃ s, (Spec.Cast5.cfbFinalSig.contract (X86.abi.withConsts xEcbConsts) (Spec.Cast5.cfbFinalPre X86.abi.ptrBits) post true
-      336).pre s := by
+      340).pre s := by
   refine ⟨ModeFns.frameSat true, ?_⟩
   have a0 : arg (ModeFns.frameSat true) 0 = 0x1000 := (ModeFns.frameSat_arg true 0 (by decide)).trans (by decide)
   have a1 : arg (ModeFns.frameSat true) 1 = 16 := (ModeFns.frameSat_arg true 1 (by decide)).trans (by decide)
@@ -484,10 +484,10 @@ theorem cfbEncryptFinal_verified :
 /-- The final CFB64 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 332 5 76 cfbEncryptFinal)
-      (Proof.Cast5.cfbEncryptFinalRoundsContract (X86.abi.withConsts xEcbConsts) 336) :=
+      (Proof.Cast5.cfbEncryptFinalRoundsContract (X86.abi.withConsts xEcbConsts) 340) :=
   X86.Verified.stackScratchWipedC (c₀ := (x1234Sym, x1234)) (cs := []) (sig := Spec.Cast5.cfbFinalSig)
     (nm := "scratch") (e := .u64) (n := 38) (pre := Spec.Cast5.cfbFinalPre X86.abi.ptrBits)
-    (post := Proof.Cast5.cfbEncFinalPost X86.abi.ptrBits) (wa := true) (stack := 4) (bytes := 332)
+    (post := Proof.Cast5.cfbEncFinalPost X86.abi.ptrBits) (wa := true) (stack := 8) (bytes := 332)
     cfbEncryptFinal_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun vs m₁ m₂ hl _ h => Proof.Cast5.cfbFinalPre_local _ vs m₁ m₂ hl h)
     (Proof.Cast5.cfbEncFinalPost_local _) (Proof.Cast5.cfbEncFinalPostOut_local _) (final_frameSat _)
@@ -503,10 +503,10 @@ theorem cfbDecryptFinal_verified :
 /-- The final CFB64 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 332 5 76 cfbDecryptFinal)
-      (Proof.Cast5.cfbDecryptFinalRoundsContract (X86.abi.withConsts xEcbConsts) 336) :=
+      (Proof.Cast5.cfbDecryptFinalRoundsContract (X86.abi.withConsts xEcbConsts) 340) :=
   X86.Verified.stackScratchWipedC (c₀ := (x1234Sym, x1234)) (cs := []) (sig := Spec.Cast5.cfbFinalSig)
     (nm := "scratch") (e := .u64) (n := 38) (pre := Spec.Cast5.cfbFinalPre X86.abi.ptrBits)
-    (post := Proof.Cast5.cfbDecFinalPost X86.abi.ptrBits) (wa := true) (stack := 4) (bytes := 332)
+    (post := Proof.Cast5.cfbDecFinalPost X86.abi.ptrBits) (wa := true) (stack := 8) (bytes := 332)
     cfbDecryptFinal_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun vs m₁ m₂ hl _ h => Proof.Cast5.cfbFinalPre_local _ vs m₁ m₂ hl h)
     (Proof.Cast5.cfbDecFinalPost_local _) (Proof.Cast5.cfbDecFinalPostOut_local _) (final_frameSat _)
@@ -547,10 +547,10 @@ theorem ofbFinal_verified :
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 332 5 76 ofbFinal)
-      (Proof.Cast5.ofbFinalRoundsContract (X86.abi.withConsts xEcbConsts) 336) :=
+      (Proof.Cast5.ofbFinalRoundsContract (X86.abi.withConsts xEcbConsts) 340) :=
   X86.Verified.stackScratchWipedC (c₀ := (x1234Sym, x1234)) (cs := []) (sig := Spec.Cast5.ofbFinalSig)
     (nm := "scratch") (e := .u64) (n := 38) (pre := Spec.Cast5.ofbFinalPre X86.abi.ptrBits)
-    (post := Proof.Cast5.ofbFinalPost X86.abi.ptrBits) (wa := true) (stack := 4) (bytes := 332)
+    (post := Proof.Cast5.ofbFinalPost X86.abi.ptrBits) (wa := true) (stack := 8) (bytes := 332)
     ofbFinal_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun vs m₁ m₂ hl _ h => Proof.Cast5.ofbFinalPre_local _ vs m₁ m₂ hl h)
     (Proof.Cast5.ofbFinalPost_local _) (Proof.Cast5.ofbFinalPostOut_local _) (final_frameSat _)
