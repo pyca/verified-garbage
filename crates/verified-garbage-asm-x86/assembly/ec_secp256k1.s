@@ -485,7 +485,53 @@ vg_ec_secp256k1_public_key:
 	test esi, esi
 	jne 22b
 	call {vg_secp256k1_comb}
-	call {vg_secp256k1_inv_mod_p}
+	mov eax, -769313487
+	mov DWORD PTR [edi+1824], eax
+	mov eax, 0
+	mov DWORD PTR [edi+1828], eax
+	mov eax, -1779011328
+	mov DWORD PTR [edi+1832], eax
+	mov eax, 733078327
+	mov DWORD PTR [edi+1836], eax
+	mov eax, 750336
+	mov DWORD PTR [edi+1840], eax
+	mov eax, 256
+	mov DWORD PTR [edi+1844], eax
+	mov eax, 0
+	mov DWORD PTR [edi+1848], eax
+	mov eax, 0
+	mov DWORD PTR [edi+1852], eax
+	mov eax, 0
+	mov DWORD PTR [edi+1856], eax
+	mov eax, -977
+	mov DWORD PTR [edi+1860], eax
+	mov eax, 1779011326
+	mov DWORD PTR [edi+1864], eax
+	mov eax, -733078328
+	mov DWORD PTR [edi+1868], eax
+	mov eax, -750337
+	mov DWORD PTR [edi+1872], eax
+	mov eax, -257
+	mov DWORD PTR [edi+1876], eax
+	mov eax, -1
+	mov DWORD PTR [edi+1880], eax
+	mov eax, -1
+	mov DWORD PTR [edi+1884], eax
+	mov eax, -1
+	mov DWORD PTR [edi+1888], eax
+	call {vg_inv256_mod_p}
+	mov eax, 1640
+	mov ecx, 1576
+	mov edx, 992
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_secp256k1_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
 	mov eax, 992
 	mov ecx, 512
 	mov edx, 1152
