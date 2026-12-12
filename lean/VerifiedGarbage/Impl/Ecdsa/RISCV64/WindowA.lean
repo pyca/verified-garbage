@@ -18,7 +18,8 @@ Montgomery's form, the result in `R`), with the curve's Jacobian doubling
    table is (`Verify.Cfg.storePt`): `O = (0 : 1 : 0)` and `Q = (x : y : 1)`,
    then `[e]Q = [e - 1]Q + Q` by a loop of fourteen complete additions
    (`Verify.Cfg.addPt`, `rcb` or, for `a = -3`, `rcb3`) in the slots `D` and
-   `T`, each stored through `a6` at the entry the counter `s1` gives;
+   `T`, each stored through `a6` at the entry the counter `s1` gives (for
+   brainpoolP256r1, where the loop measured slower, unrolled: `mulFnU`);
 2. from `R = O`, for the windows `j` from `16 n - 1` down to `0`,
    `R = 16 R + [k_j]Q`:
    * the nibble `k_j` (`nibble`) and the masks of its four bits, then the
@@ -63,6 +64,20 @@ def build : Prog isa :=
   .seq (.block (Verify.Cfg.storePt c 0 (c.pt ZERO ONEP ZERO) ++ Verify.Cfg.storePt c 1 (c.pt RX RY ONEP) ++
     copyPt c (c.pt DX DY DZ) (c.pt RX RY ONEP) ++ [.li ctr 14])) (.loop (addStep c) more)
 
+/-- `[e + 2]Q = [e + 1]Q + Q` in `T` from `D`, stored, and `D = T`, for
+`e` from 0 up to `e`. -/
+def adds : Nat → Prog isa
+  | 0 => .block []
+  | e + 1 => .seq (adds e) <|
+    .seq (Verify.Cfg.addPt c (c.pt DX DY DZ) (c.pt RX RY ONEP) (c.pt TX TY TZ))
+      (.block (Verify.Cfg.storePt c (e + 2) (c.pt TX TY TZ) ++ copyPt c (c.pt DX DY DZ) (c.pt TX TY TZ)))
+
+/-- `build` with the fourteen additions unrolled, for a curve where the loop
+measured slower (brainpoolP256r1). -/
+def buildU : Prog isa :=
+  .seq (.block (Verify.Cfg.storePt c 0 (c.pt ZERO ONEP ZERO) ++ Verify.Cfg.storePt c 1 (c.pt RX RY ONEP) ++
+    copyPt c (c.pt DX DY DZ) (c.pt RX RY ONEP))) (adds c 14)
+
 /-- The nibble `k_j` of `k` into `t2`, for `j` in `s1`: the word `j >>> 4`
 shifted right by `4 j` (modulo 64), and four bits of it. -/
 def nibble : List Instr :=
@@ -95,11 +110,17 @@ def step : Prog isa :=
   .seq (Verify.Cfg.addPt c (c.pt RX RY RZ) (c.pt c.EX c.EY c.EZ) (c.pt TX TY TZ))
     (.block (copyPt c (c.pt RX RY RZ) (c.pt TX TY TZ)))
 
-/-- The body: the table, `R = O`, then the windows. -/
-def body : Prog isa :=
-  .seq (build c) <|
+/-- The body after the table `bld`: `R = O`, then the windows. -/
+def bodyOf (bld : Prog isa) : Prog isa :=
+  .seq bld <|
   .seq (.block (copyPt c (c.pt RX RY RZ) (c.pt ZERO ONEP ZERO) ++ [.li ctr (windows c)]))
     (.loop (step c dbl) more)
+
+/-- The body: the table, `R = O`, then the windows. -/
+def body : Prog isa := bodyOf c dbl (build c)
+
+/-- `body` with the table's additions unrolled (`buildU`). -/
+def bodyU : Prog isa := bodyOf c dbl (buildU c)
 
 /-- `vg_<curve>_mul(ws = a0)`: `s0`, `s1` and `ra` kept around the body, as
 `Cfg.mulFn` does, with the working space's base in `s0`. -/
@@ -107,6 +128,13 @@ def mulFn : Prog isa :=
   .seq (.block (sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++ sdAt .ra .a0 (c.mulSave + 16) ++
     [.addi .s0 .a0 0])) <|
   .seq (body c dbl) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s1 .s0 (c.mulSave + 8) ++
+    ldAt .s0 .s0 c.mulSave))
+
+/-- `mulFn` with the table's additions unrolled (`bodyU`). -/
+def mulFnU : Prog isa :=
+  .seq (.block (sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++ sdAt .ra .a0 (c.mulSave + 16) ++
+    [.addi .s0 .a0 0])) <|
+  .seq (bodyU c dbl) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s1 .s0 (c.mulSave + 8) ++
     ldAt .s0 .s0 c.mulSave))
 
 end Cfg
