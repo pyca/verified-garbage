@@ -675,6 +675,44 @@ theorem Exec.ofSel₂ (hP : P.Ok) : ∀ (d : Nat) (c : Prog isa), Code.icallFree
     simp only [Code.icallFree, Bool.false_eq_true] at hc
 
 
+/-! ## Two kinds of sites in the same code -/
+
+/-- The sites of `P` for the functions `inP` gives, and those of `Q` for the
+others: code that calls some functions through selectors that load their
+addresses one way and others another, the same frames counted by both. -/
+def SelSpec.both (P Q : SelSpec) (inP : String → Bool) : SelSpec where
+  site d m b := if inP m then P.site d m b else Q.site d m b
+  push := Q.push
+  I d s := P.I d s ∧ Q.I d s
+  K c := P.K c ∧ Q.K c
+  leak d m sp := if inP m then P.leak d m sp else Q.leak d m sp
+
+theorem SelSpec.both_ok {P Q : SelSpec} {inP : String → Bool} (hP : P.Ok) (hQ : Q.Ok)
+    (hpush : P.push = Q.push) : (SelSpec.both P Q inP).Ok where
+  K_seq h := ⟨⟨(hP.K_seq h.1).1, (hQ.K_seq h.2).1⟩, ⟨(hP.K_seq h.1).2, (hQ.K_seq h.2).2⟩⟩
+  K_ite h := ⟨⟨(hP.K_ite h.1).1, (hQ.K_ite h.2).1⟩, ⟨(hP.K_ite h.1).2, (hQ.K_ite h.2).2⟩⟩
+  K_loop h := ⟨hP.K_loop h.1, hQ.K_loop h.2⟩
+  K_call h := ⟨hP.K_call h.1, hQ.K_call h.2⟩
+  K_frame h := ⟨hP.K_frame h.1, hQ.K_frame h.2⟩
+  I_exec hk e hi := ⟨hP.I_exec hk.1 e hi.1, hQ.I_exec hk.2 e hi.2⟩
+  I_withU u hi := ⟨hP.I_withU u hi.1, hQ.I_withU u hi.2⟩
+  I_call hc hi := ⟨hP.I_call hc hi.1, hQ.I_call hc hi.2⟩
+  I_push {d i _ _} hc hi := ⟨by
+      have h := hP.I_push hc hi.1
+      show P.I (d + Q.push i) _
+      rw [← hpush]; exact h, hQ.I_push hc hi.2⟩
+  site_ok {d m b c'} hs := by
+    simp only [SelSpec.both] at hs ⊢
+    cases hm : inP m
+    · rw [hm] at hs
+      obtain ⟨name, loc, pre, post, h₁, h₂, h₃⟩ := hQ.site_ok hs
+      exact ⟨name, loc, pre, post, h₁, h₂, fun s hi => by
+        simp only [hm, Bool.false_eq_true, ↓reduceIte]; exact h₃ s hi.2⟩
+    · rw [hm] at hs
+      obtain ⟨name, loc, pre, post, h₁, h₂, h₃⟩ := hP.site_ok hs
+      exact ⟨name, loc, pre, post, h₁, h₂, fun s hi => by
+        simp only [hm, ↓reduceIte]; exact h₃ s hi.1⟩
+
 /-! ## The lift -/
 
 /-- The contract `k` of code made to call through selectors where `P` says:

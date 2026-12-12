@@ -89,10 +89,13 @@ theorem SelOk.push {L : List (String × Sel)} {i : Instr} {s s' : State} (hc : i
     (h : SelOk L s) : SelOk L s' := by
   unfold SelOk at h ⊢; rw [push_syms hc]; exact h
 
-/-- Where code calls through selectors by the addresses in vector registers. -/
-def laneSpec (L : List (String × Sel)) : SelSpec where
+/-- Where code calls through selectors by the addresses in vector registers,
+with frames of `push` bytes each (which the vector registers do not care
+about; given, for the sites of another kind in the same code,
+`SelSpec.both`). -/
+def laneSpec (L : List (String × Sel)) (push : Instr → Nat := fun _ => 0) : SelSpec where
   site _ m b := (L.lookup m).map fun sl => selCall sl.name (.lane sl.v) m (withBody m b sl.cands)
-  push _ := 0
+  push := push
   I _ s := SelDL L s ∧ SelOk L s
   K c := ∀ i ∈ instrs c, NoSelW L i
   leak _ _ _ := []
@@ -112,7 +115,7 @@ theorem viaSelAt_eq (L : List (String × Sel)) :
     simp only [Code.viaSelAt, Code.viaSel, ← viaSelAt_eq L (d + (laneSpec L).push _) b]
   | _, .icall .. => rfl
 
-theorem laneSpec_ok {L : List (String × Sel)} (hw : SelWf L) : (laneSpec L).Ok where
+theorem laneSpec_ok {L : List (String × Sel)} {push : Instr → Nat} (hw : SelWf L) : (laneSpec L push).Ok where
   K_seq h := ⟨fun i hi => h i (List.mem_append_left _ hi), fun i hi => h i (List.mem_append_right _ hi)⟩
   K_ite h := ⟨fun i hi => h i (List.mem_append_left _ hi), fun i hi => h i (List.mem_append_right _ hi)⟩
   K_loop h := h
