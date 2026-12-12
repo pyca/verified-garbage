@@ -711,7 +711,7 @@ eor r4, r4, r5
 str r4, [r12, #1644]
 add r8, r8, #144
 add r7, r7, #1
-cmp r7, #33
+cmp r7, #65
 bne 23b
 movw r4, #0
 movt r4, #0
