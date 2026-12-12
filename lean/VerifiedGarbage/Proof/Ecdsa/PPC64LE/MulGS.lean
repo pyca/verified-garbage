@@ -131,14 +131,14 @@ theorem hGenSG_ok (hc : CfgOk c) (hn4 : 4 ≤ c.n) {K : TCombCfg} {P : Spec.Weie
     exact rep
 
 /-- What `Cfg.hRedT` writes: `DX` and the word after it, `TMP` and `PT`. -/
-abbrev hRedW (c : Cfg) : List (Nat × Nat) := [(c.sl DX, 8 * (c.n + 1)), (c.sl TMP, 8 * c.n), (c.sl PT, 8 * c.n)]
+abbrev hRedTW (c : Cfg) : List (Nat × Nat) := [(c.sl DX, 8 * (c.n + 1)), (c.sl TMP, 8 * c.n), (c.sl PT, 8 * c.n)]
 
 /-- `k mod n` into `PT`, for `k < 2n` in `DX`: `hRed_ok` after the copy. -/
 theorem hRedT_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Ws s base size) (h3 : At s base .r3 0)
     {k : Nat} (hk : wordsVal s.mem base (c.sl DX) c.n = k)
     (hmn : sv c base s MN = c.C.n) (hk2 : k < 2 * c.C.n) :
     WP isa (.block c.hRedT) s fun t =>
-      sv c base t PT = k % c.C.n ∧ Kp [.r4, .r7, .r10, .r11, .r12] s t ∧ Unch base (hRedW c) s.mem t.mem := by
+      sv c base t PT = k % c.C.n ∧ Kp [.r4, .r7, .r10, .r11, .r12] s t ∧ Unch base (hRedTW c) s.mem t.mem := by
   have h7 := hc.n10
   have h0 := hc.n0
   have hn := hs.nowrap
@@ -193,8 +193,8 @@ theorem hRedT_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Ws s base size) 
       simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw
       rcases hw with rfl | rfl | rfl
       · exact ⟨_, List.mem_cons_self .., by dsimp only; omega_arith, by dsimp only; omega_arith⟩
-      · exact ⟨_, by simp [hRedW], Nat.le_refl _, Nat.le_refl _⟩
-      · exact ⟨_, by simp [hRedW], Nat.le_refl _, Nat.le_refl _⟩
+      · exact ⟨_, by simp [hRedTW], Nat.le_refl _, Nat.le_refl _⟩
+      · exact ⟨_, by simp [hRedTW], Nat.le_refl _, Nat.le_refl _⟩
 
 /-- `Cfg.hPrepWR`: the bits of `B = k mod n + c₀` in the fifth table of bits,
 from `k < 2n` in `DX`. -/
@@ -204,7 +204,7 @@ theorem hPrepWR_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Ws s base size
     (hB : k % c.C.n + c.hC0 N < 2 ^ (64 * (c.n + 1))) :
     WP isa (c.hPrepWR N) s fun t =>
       (∀ q < 64 * (c.n + 1), t.mem (off base (c.hbW + q)) = if (k % c.C.n + c.hC0 N).testBit q then 1 else 0) ∧
-      Kp [.r4, .r5, .r6, .r7, .r10, .r11, .r12, .r31] s t ∧ Unch base (hRedW c ++ hPrepWW c) s.mem t.mem := by
+      Kp [.r4, .r5, .r6, .r7, .r10, .r11, .r12, .r31] s t ∧ Unch base (hRedTW c ++ hPrepWW c) s.mem t.mem := by
   unfold Cfg.hPrepWR
   refine WP.seq (WP.mono (hRedT_ok hc hs h3 hk hmn hk2) fun u ⟨vu, ku, ou⟩ => ?_)
   refine WP.mono (hPrepW_ok hc (ku.ws hs) (ku.at h3) (src := PT) (by decide) (by decide) vu hc0 hB)
@@ -212,14 +212,14 @@ theorem hPrepWR_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Ws s base size
 
 /-- What `Cfg.hPrepWR` writes, slot by slot (`hPrepWf`), and the fifth table
 of bits. -/
-theorem unch_hRedWf (hn4 : 4 ≤ c.n) {base : Addr} {m m' : Mem} (h : Unch base (hRedW c ++ hPrepWW c) m m') :
+theorem unch_hRedWf (hn4 : 4 ≤ c.n) {base : Addr} {m m' : Mem} (h : Unch base (hRedTW c ++ hPrepWW c) m m') :
     Unch base (hPrepWf c ++ [(c.hbW, 64 * (c.n + 1))]) m m' := by
   obtain eACC : c.sl ACC = 64 + 8 * c.n * 29 := sl_eq c ACC
   obtain ePT : c.sl PT = 64 + 8 * c.n * 30 := sl_eq c PT
   have h1 : Unch base ([] ++ (c.sl DX, 8 * c.n * 10) ::
       [(c.sl ACC, 8 * c.n * 2), (c.sl TMP, 8 * c.n), (c.hbW, 64 * (c.n + 1))]) m m' :=
     h.cover fun w hw => by
-      simp only [hRedW, hPrepWW, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw
+      simp only [hRedTW, hPrepWW, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw
       rcases hw with (rfl | rfl | rfl) | (rfl | rfl | rfl)
       · exact ⟨(c.sl DX, 8 * c.n * 10), by simp, Nat.le_refl _, by dsimp only; omega_using [hn4]⟩
       · exact ⟨(c.sl TMP, 8 * c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
@@ -249,7 +249,7 @@ theorem hGenSWGFrom_ok (hc : CfgOk c) (hn4 : 4 ≤ c.n) {K : TCombCfg} {P : Spec
         gDig (k' + c.hC0 (2 * (K.w * K.J + w'))) 0 K.w 0))
     (hKn : K.L.M.n = c.n) (hRx : K.L.R.x = c.sl RX) (hRy : K.L.R.y = c.sl RY) (hRz : K.L.R.z = c.sl RZ)
     (hapart : ∀ x ∈ [K.zero, K.L.S.a, K.L.S.b3], x + 8 * c.n ≤ c.gAt ∧
-      ∀ w ∈ hRedW c ++ hPrepWW c, x + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ x)
+      ∀ w ∈ hRedTW c ++ hPrepWW c, x + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ x)
     (hcover : ∀ w ∈ [(c.sl DX, 8 * c.n)] ++ (c.gAt, 16) ::
       (hPrepWf c ++ [(c.hbW, 64 * (c.n + 1))] ++ lwA K c.accW),
       ∃ v ∈ ladWp (ladderAt c GX GY) ++ genX c, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
@@ -296,7 +296,7 @@ theorem hGenSWGFrom_ok (hc : CfgOk c) (hn4 : 4 ≤ c.n) {K : TCombCfg} {P : Spec
   obtain O₁ : Unch base [(c.sl DX, 8 * c.n)] s.mem s₁.mem := o₁.unch
   -- What the copy, the saves and the preparation leave: `zero`, `a` and `3b`.
   obtain keep : ∀ (t u : State), Unch base [(c.gAt, 16)] s₁.mem t.mem →
-      Unch base (hRedW c ++ hPrepWW c) t.mem u.mem → ∀ x ∈ [K.zero, K.L.S.a, K.L.S.b3],
+      Unch base (hRedTW c ++ hPrepWW c) t.mem u.mem → ∀ x ∈ [K.zero, K.L.S.a, K.L.S.b3],
       wordsVal u.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n := fun t u O ou x hx => by
     obtain ⟨hx1, hx2⟩ := hapart x hx
     rw [hKn, ou.wordsVal hx2 (by omega_arith),
@@ -308,9 +308,9 @@ theorem hGenSWGFrom_ok (hc : CfgOk c) (hn4 : 4 ≤ c.n) {K : TCombCfg} {P : Spec
   obtain hL : ∀ r, r ∉ powClob → r ∉ linkRegs := fun r hr h => hr (by
     simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl <;> decide)
-  obtain hWb : ∀ w ∈ hRedW c ++ hPrepWW c, w.1 + w.2 ≤ 8192 := by
+  obtain hWb : ∀ w ∈ hRedTW c ++ hPrepWW c, w.1 + w.2 ≤ 8192 := by
     intro w hw'
-    simp only [hRedW, hPrepWW, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw'
+    simp only [hRedTW, hPrepWW, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw'
     rcases hw' with (rfl | rfl | rfl) | (rfl | rfl | rfl) <;> dsimp only <;> omega_arith
   refine WP.mono (gCall_of hL (by decide) hw₁ hWg
     (P := fun t => (∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal t.mem base x K.L.M.n < c.C.p) ∧
