@@ -2,6 +2,7 @@ import VerifiedGarbage.TCB.Emit
 import VerifiedGarbage.TCB.AArch64.Print
 import VerifiedGarbage.Impl.Ecdsa.AArch64.CombZ
 import VerifiedGarbage.Impl.P256.HComb6Table
+import VerifiedGarbage.Impl.Weierstrass.AArch64.Forward
 import VerifiedGarbage.Artifacts.Aes.AArch64
 import VerifiedGarbage.Artifacts.AesCbc.AArch64
 import VerifiedGarbage.Artifacts.AesCcm.AArch64
@@ -140,7 +141,34 @@ open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass
 
 def p256z : Cfg := { p256 with tbl := VG.Impl.P256.hcomb6, start := (0, 0) }
 
-def newBody : Prog isa := Impl.Ecdsa.AArch64.combFn (.lane .v29) (Impl.Ecdsa.AArch64.CombZ.comb p256z 21 2)
+/-- Field programs as one forwarded block, as the Booth comb's `CombArithmetic`. -/
+def fwd (M : VG.Impl.Mont.Mod) (ops : List FOp) : Prog isa := .block (Forward.optimize (fprog M ops))
+
+section
+variable (K : TCombCfg)
+def stepF (s i : Nat) : Prog isa :=
+  .seq (.block (decCounter :: K.hdigit s i)) <| .seq K.selectL <| .seq (.block (K.hnegY s i))
+    (fwd K.M (maddZIP K.S K.A K.E K.zzz))
+def fullF (s i : Nat) : Prog isa :=
+  .seq (.block [.movz .x .x19 (BitVec.ofNat 16 (K.J / s)) 0]) (.loop (stepF K s i) (.nonzero .x .x19))
+def roundsF (s t : Nat) : Nat → Prog isa
+  | 0 => .block []
+  | i + 1 => .seq (fwd K.M (dblZAIP K.S K.A K.zzz)) <| .seq (K.topEntry s t i) <|
+      .seq (fwd K.M (maddZIP K.S K.A K.E K.zzz)) <| .seq (fullF K s i) (roundsF s t i)
+def combF (s t : Nat) : Prog isa :=
+  .seq (K.topEntry s t (s - 1)) <|
+  .seq (.block (copyPt K.M.n K.A K.E ++ copy K.M.n K.zzz K.E.z)) <|
+  .seq (fullF K s (s - 1)) <|
+  .seq (roundsF K s t (s - 1)) <|
+  .seq (fwd K.M (ztohIP K.A K.zzz)) (.block K.outFix)
+end
+
+def combZF (c : Cfg) (nf t : Nat) : Prog isa :=
+  .seq (.block (WinCfg.addConst c.n (c.sl K) (c.sl T0) (Impl.Ecdsa.AArch64.CombZ.c0 c nf t))) <|
+  .seq (bits (c.sl T0) (bitsAt c.n 0) (8 * (c.n + 1))) <|
+  combF (Impl.Ecdsa.AArch64.CombZ.cfgZ c nf) 2 t
+
+def newBody : Prog isa := Impl.Ecdsa.AArch64.combFn (.lane .v29) (combZF p256z 21 2)
 
 def subst : Prog isa → Prog isa
   | .call f b => if f == "vg_p256_comb" then .call f newBody else .call f (subst b)
