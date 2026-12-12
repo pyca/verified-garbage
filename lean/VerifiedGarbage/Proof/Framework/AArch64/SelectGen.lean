@@ -47,8 +47,9 @@ structure SelSpec where
   I : Nat → State → Prop
   /-- Code whose runs keep `I`. -/
   K : Prog isa → Prop
-  /-- What a selector's load leaks at depth `d`, from the stack pointer. -/
-  leak : Nat → Addr → List Leak
+  /-- What the load of the selector of `m`'s calls leaks at depth `d`, from
+  the stack pointer. -/
+  leak : Nat → String → Addr → List Leak
 
 /-- What `Verified.viaSel` needs of where code calls through selectors. -/
 structure SelSpec.Ok (P : SelSpec) : Prop where
@@ -64,7 +65,7 @@ structure SelSpec.Ok (P : SelSpec) : Prop where
   site_ok : ∀ {d m b c'}, P.site d m b = some c' → ∃ name loc pre post,
     c' = selCall name loc m (pre ++ (m, b) :: post) ∧ (∀ q ∈ pre, q.1 ≠ m) ∧
     ∀ s, P.I d s → (∀ q ∈ pre, s.syms q.1 ≠ s.syms m) ∧
-      execBlock isa [loc.load] s.callEntry = some (s.callEntry.write .x .x16 (s.syms m), P.leak d s.sp)
+      execBlock isa [loc.load] s.callEntry = some (s.callEntry.write .x .x16 (s.syms m), P.leak d m s.sp)
 
 /-- The run of a call from other unknowns, entering the callee in the state
 it does with other unknowns. -/
@@ -262,6 +263,16 @@ theorem split_unique {m : String} {b b' : Prog isa} :
       (fun x hx => hp' x (List.mem_cons_of_mem _ hx))
     exact ⟨by rw [h.1, h₁], h₂⟩
 
+
+theorem withBody_eq {m : String} {b b₀ : Prog isa} {post : List (String × Prog isa)} :
+    ∀ {pre : List (String × Prog isa)}, (∀ q ∈ pre, q.1 ≠ m) →
+      withBody m b (pre ++ (m, b₀) :: post) = pre ++ (m, b) :: post
+  | [], _ => by simp [withBody]
+  | q :: pre, h => by
+    obtain ⟨n, c⟩ := q
+    have hn : n ≠ m := h _ (List.mem_cons_self ..)
+    simp only [List.cons_append, withBody, hn, ↓reduceIte, List.cons.injEq, true_and]
+    exact withBody_eq fun q hq => h q (List.mem_cons_of_mem _ hq)
 
 /-- A push from states with the same stack pointer leaves the same. -/
 theorem push_sp_same {i : Instr} {s₁ s₂ s₁' s₂' : State} (h₁ : isa.push i s₁ = some s₁') (h₂ : isa.push i s₂ = some s₂')

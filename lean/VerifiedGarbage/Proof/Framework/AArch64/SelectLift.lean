@@ -41,16 +41,6 @@ def SelWf (L : List (String × Sel)) : Prop :=
 /-- Instruction `i` writes none of the registers of `L`'s selectors. -/
 def NoSelW (L : List (String × Sel)) (i : Instr) : Prop := ∀ p ∈ L, vclobbers i p.2.v = false
 
-theorem withBody_eq {m : String} {b b₀ : Prog isa} {post : List (String × Prog isa)} :
-    ∀ {pre : List (String × Prog isa)}, (∀ q ∈ pre, q.1 ≠ m) →
-      withBody m b (pre ++ (m, b₀) :: post) = pre ++ (m, b) :: post
-  | [], _ => by simp [withBody]
-  | q :: pre, h => by
-    obtain ⟨n, c⟩ := q
-    have hn : n ≠ m := h _ (List.mem_cons_self ..)
-    simp only [List.cons_append, withBody, hn, ↓reduceIte, List.cons.injEq, true_and]
-    exact withBody_eq fun q hq => h q (List.mem_cons_of_mem _ hq)
-
 theorem lookup_mem' {L : List (String × Sel)} {m : String} {v : Sel} (h : L.lookup m = some v) :
     (m, v) ∈ L := by
   induction L with
@@ -105,7 +95,7 @@ def laneSpec (L : List (String × Sel)) : SelSpec where
   push _ := 0
   I _ s := SelDL L s ∧ SelOk L s
   K c := ∀ i ∈ instrs c, NoSelW L i
-  leak _ _ := []
+  leak _ _ _ := []
 
 theorem viaSelAt_eq (L : List (String × Sel)) :
     ∀ (d : Nat) (c : Prog isa), Code.viaSelAt L c = Code.viaSel (laneSpec L).site (laneSpec L).push d c
