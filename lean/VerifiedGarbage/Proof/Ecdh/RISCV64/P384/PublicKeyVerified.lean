@@ -207,7 +207,7 @@ theorem pkRV_implies : pkRV.Implies (Spec.EcKey.P384.inst.publicKeyContract RISC
 
 /-- A state satisfying the precondition with the table. -/
 def pkSatC : State :=
-  { pkSat with mem := VG.Proof.Ecdsa.RISCV64.P384.Comb.combSatMem, rd := pkSat.rd ++ [⟨0x100000, 172032⟩], syms := fun _ => 0x100000 }
+  { pkSat with mem := VG.Proof.Ecdsa.RISCV64.P384.Comb.combSatMem, rd := pkSat.rd ++ [⟨0x100000, 98304⟩], syms := fun _ => 0x100000 }
 
 theorem pk_sat : (Spec.EcKey.P384.inst.publicKeyContract
     (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.Comb.p384CombConsts)).pre pkSatC := by

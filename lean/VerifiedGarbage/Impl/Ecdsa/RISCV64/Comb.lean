@@ -4,7 +4,6 @@ public import VerifiedGarbage.Impl.Ecdsa.P256.RISCV64
 public import VerifiedGarbage.Impl.Ecdh.RISCV64
 public import VerifiedGarbage.Impl.P256.HCombTable
 public import VerifiedGarbage.Impl.Ecdsa.P384.RISCV64
-public import VerifiedGarbage.Impl.P384.HCombTable
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Impl.Weierstrass.CombForm
 public import VerifiedGarbage.Impl.Weierstrass.JacMul
@@ -372,25 +371,5 @@ def mulGP256 : Prog isa :=
 
 /-- The name of `vg_p256_mul_g`. -/
 def mulGP256Name : String := "vg_p256_mul_g"
-
-/-! ## P-384 -/
-
-/-- The table's symbol. -/
-def p384Sym : String := "VG_P384_HCOMB"
-
-/-- The words of P-384's tables for Hamburg's comb (`Impl/P384/HCombTable.lean`,
-28 combs), in Montgomery's form. -/
-@[irreducible] def p384CombWords : List (BitVec 64) :=
-  tcombWords 6 (2 ^ 384) Spec.P384.curve.p Impl.P384.hcomb
-
-def p384CombConsts : List (String × List (BitVec 64)) := [(p384Sym, p384CombWords)]
-
-/-- `vg_p384_mul_g`: Hamburg's comb of 28 combs, with one accumulator over
-the rounds (`CombH.Cfg.combFnA`, for `a = -3`). -/
-def mulGP384 : Prog isa :=
-  CombH.Cfg.combFnA p384 p384Sym 28 (CombH.hC0 Spec.P384.curve.n 28)
-
-/-- The name of `vg_p384_mul_g`. -/
-def mulGP384Name : String := "vg_p384_mul_g"
 
 end VG.Impl.Ecdsa.RISCV64.Comb

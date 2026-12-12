@@ -16,6 +16,7 @@ public meta import VerifiedGarbage.Proof.Framework.RISCV64.TaintMono
 public import VerifiedGarbage.Proof.Framework.RISCV64.TaintSym
 public meta import VerifiedGarbage.Proof.Framework.RISCV64.TaintSym
 meta import VerifiedGarbage.Impl.Ecdsa.RISCV64.Comb
+meta import VerifiedGarbage.Impl.Ecdsa.RISCV64.Comb.P384
 meta import VerifiedGarbage.Impl.Weierstrass.Layout.Mont
 meta import VerifiedGarbage.Proof.Weierstrass.RISCV64.P384Order.Lit
 public import VerifiedGarbage.Proof.Weierstrass.RISCV64.P384Order.Fn
