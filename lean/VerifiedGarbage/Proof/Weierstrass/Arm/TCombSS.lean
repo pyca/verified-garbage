@@ -631,4 +631,99 @@ theorem tableWords_take (K : TCombCfg) (C : Curve) {tbl : List (List (Nat × Nat
   conv => lhs; rw [take_getD_eq (d := []) hl]
   simp only [tableWords, tcombWords, List.flatMap_append]
 
+/-! ## The comb's configuration and invariant -/
+
+section
+open VG.Proof.X25519.Arm VG.Proof.Weierstrass.Arm.TCombA
+variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {hb w' : Nat}
+
+/-- What the comb with a narrower top comb needs, but the scalar's bits and
+the state: the full combs' configuration, of the table's first `J` rows; the
+top comb's code's; the rows. -/
+structure STop (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (hb w' : Nat) : Prop where
+  cfg : HConfig K C P (tbl.take K.J) 2 hb
+  top : TConfig (K.topK w') C 2 (hb + 2 * K.J * (K.w - w'))
+  rows : GRows C P (sSpec K.w K.J w') tbl
+  ww : w' ≤ K.w
+  off : 16 * K.L.M.n * (K.topK w').H * (K.J * 2 ^ (K.w - w')) < 2 ^ 32
+  topOff : K.topOff = 16 * K.L.M.n * (K.topK w').H * (K.J * 2 ^ (K.w - w'))
+
+/-- The top comb's inputs: the bits from `2 J (w - w')`, the whole table. -/
+abbrev TIn (K : TCombCfg) (C : Curve) (tbl : List (List (Nat × Nat))) (base T : Addr) (B hb w' : Nat)
+    (s : State) : Prop :=
+  HInputs (K.topK w') base T (tableWords K C tbl) (B >>> (2 * (K.J * (K.w - w')))) (hb + 2 * K.J * (K.w - w'))
+    ((K.topK w').w * 2 * (K.topK w').J) (C.a * 2 ^ (64 * K.L.M.n) % C.p)
+    ((CombForm.ofA C.p C.a).b3 C.b * 2 ^ (64 * K.L.M.n) % C.p) s
+
+theorem TIn.keep (h : STop K C P tbl hb w') {base T : Addr} {B : Nat} {s t : State} {rs : List Reg}
+    (i : TIn K C tbl base T B hb w' s) (hdw : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩)
+    (keep : Rest rs s t) (r12 : Reg.r12 ∉ rs) (mem : Unch base (loopWrites K) s.mem t.mem)
+    (syms : t.syms = s.syms) : TIn K C tbl base T B hb w' t :=
+  h.top.keep i hdw keep r12 mem syms
+
+/-- The accumulator's invariant: the full combs' and the top comb's inputs,
+`P`'s words reduced and, where `g`, a Jacobian triple of `[z]P`; `Q` reduced. -/
+structure SSInv (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (base T : Addr)
+    (B hb w' : Nat) (s₀ : State) (g : Prop) (z : Int) (j : Nat) (s : State) : Prop where
+  ab : ABase K C (tbl.take K.J) base T B hb 2 s₀ j s
+  top : TIn K C tbl base T B hb w' s
+  lp : PLt K C base s.mem K.P
+  acc : g → JAt K C base s K.P (zmul z P)
+  lq : PLt K C base s.mem K.Q
+
+/-- Comb `c` of round `i`, from `r11 = c + 1 + 2²² i`: its signed entry added
+to `P` in place, exact where `g` makes it so, and `Z` for `c = 0`. -/
+theorem stepSS_ok (h : STop K C P tbl hb w') (hC : Law C) (ha3 : AM3 C) {g : Prop}
+    {s₀ s : State} {base T : Addr} {B i c : Nat} {z : Int}
+    (I : SSInv K C P tbl base T B hb w' s₀ g z (TCombCfg.hctr (c + 1) i) s)
+    (safe : g → zmul z P ≠ .infinity ∧ zmul z P ≠ zmul (hDig B K.w 2 c i) P)
+    (hi : i < 2) (hc : c < K.J)
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K C (tbl.take K.J)).length⟩ ⟨base, 4096⟩)
+    (hdw : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩) :
+    WP isa (K.stepSS hb) s fun t =>
+      SSInv K C P tbl base T B hb w' s₀ g (z + hDig B K.w 2 c i) (TCombCfg.hctr c i) t ∧ t.z = decide (c = 0) := by
+  apply WP.of_syms
+  unfold TCombCfg.stepSS
+  obtain hh := h.cfg
+  have hJ8 := hh.J8
+  obtain hP := h.rows.onP
+  obtain hc8 : c < 256 := by omega_using [hc, hJ8]
+  obtain e1 : TCombCfg.hctr (c + 1) i - 1 = TCombCfg.hctr c i := by unfold TCombCfg.hctr; omega_using []
+  obtain dec : WP isa (.block [decCounter]) s fun u =>
+      u.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i) ∧ RegOnly [.r11] s u :=
+    wp_decCounter (by unfold TCombCfg.hctr; omega_using []) I.ab.r11 fun u up =>
+      WP.block_nil ⟨by rw [up.gpr, e1], ⟨up.rest (by simp), up.mem⟩⟩
+  refine WP.seq (WP.mono_syms dec fun u ⟨gu, ku⟩ syu => ?_)
+  obtain Iu : ABase K C (tbl.take K.J) base T B hb 2 s₀ (TCombCfg.hctr c i) u :=
+    I.ab.next hh hd (ku.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) (by rw [ku.mem]; exact Unch.refl _ _ _)
+      gu syu
+  obtain Tu := I.top.keep h hdw ku.keep (by decide) (by rw [ku.mem]; exact Unch.refl _ _ _) syu
+  refine WP.seq (WP.mono_syms (hentry_ok K hh hC Iu.inp hi hc gu hd) fun v ⟨kv, ov, rv, lv, pv, zv, pk⟩ syv => ?_)
+  obtain gv : v.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [kv.gpr .r11 (by decide), gu]
+  obtain iv := hh.keep Iu.inp hd kv (by decide) ov syv
+  obtain Tv := Tu.keep h hdw kv (by decide) ov syv
+  obtain epv : PV K v.mem base K.P = PV K u.mem base K.P := PV.of_words fun x hx => pk x (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢; rcases hx with rfl | rfl | rfl <;> simp)
+  obtain qv : QAt K C base v (zmul (hDig B K.w 2 c i) P) := ⟨⟨lv, zv⟩, ⟨lv, pv⟩⟩
+  obtain epw : PV K v.mem base K.P = PV K s.mem base K.P := epv.trans (by rw [ku.mem])
+  refine WP.seq (WP.mono_syms (jmaddPG_ok hh hC ha3 iv (hC.onCurve_zmul hP _) (hC.onCurve_zmul hP _)
+    (I.lp.congr epw) (fun hg => (I.acc hg).congr epw) qv safe) fun a ⟨ka, ua, _, qa, la, ja⟩ sya => ?_)
+  obtain ga : a.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [ka.gpr .r11 (by decide), gv]
+  refine WP.mono_syms (hlast_ok hc8 ga) fun t ⟨zt, kt⟩ syt _ => ⟨⟨?_, ?_, ?_, ?_, ?_⟩, zt⟩
+  · refine Iu.next hh hd ?_ ?_ (by rw [kt.keep.gpr .r11 (by decide), ga]) (by rw [syt, sya, syv])
+    · exact (kv.mono (by simp [VG.Proof.Weierstrass.Arm.Mont.callClob, powClob, VG.Proof.Mont.Arm.clob])).trans
+        ((ka.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans
+        (kt.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])))
+    · rw [kt.mem]
+      exact unch_lw ov ua
+  · refine (Tv.keep h hdw ka (by decide) ua sya).keep h hdw kt.keep (by decide) ?_ syt
+    rw [kt.mem]; exact Unch.refl _ _ _
+  · exact la.congr (p' := K.P) (by rw [kt.mem])
+  · intro hg
+    rw [← Int.add_comm (hDig B K.w 2 c i) z, Int.add_comm, ← hC.add_zmul hP]
+    exact (ja hg).congr (by rw [kt.mem])
+  · exact (qv.1.1.congr qa).congr (p' := K.Q) (by rw [kt.mem])
+
+end
+
 end VG.Proof.Weierstrass.Arm.TCombSS
