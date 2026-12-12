@@ -248,6 +248,37 @@ theorem ztohHJ_ok {K : TCombCfg} {size : Nat} {base : Addr} (hL : TCombLay K siz
 
 /-! ## The top comb's entry, from a row of the table -/
 
+/-- What the top comb's entry needs of its configuration (`TCombLay`'s, for as few as two teeth). -/
+structure TCombLayR (K : TCombCfg) (size : Nat) : Prop where
+  comb : CombLay K.toComb size
+  w : 2 ≤ K.w ∧ K.w < 9
+  kbytes : K.kbytes ≤ K.w * K.J
+  bits : K.bits + K.kbytes + 8 * K.zw ≤ size
+  bitsw : K.bits + K.w * K.J ≤ 4096
+  bits_w : ∀ w ∈ combW K.toComb, K.bits + K.kbytes + 8 * K.zw ≤ w.1 ∨ w.1 + w.2 ≤ K.bits
+  n8 : K.M.n ≤ 9
+  e16 : K.E.x % 16 = 0 ∧ (K.M.n % 2 = 0 → K.E.y % 16 = 0)
+  tbl : 16 * K.M.n * K.H ≤ 32768 ∧ K.tblBytes < 65536
+
+theorem TCombLay.toR {K : TCombCfg} {size : Nat} (h : TCombLay K size) : TCombLayR K size :=
+  ⟨h.comb, ⟨by have := h.w; omega_using [this], h.w.2⟩, h.kbytes, h.bits, h.bitsw, h.bits_w, h.n8, h.e16, h.tbl⟩
+
+theorem combW_bitsR {K : TCombCfg} {size : Nat} (hL : TCombLayR K size) {t : Nat} (ht : t < K.w * K.J) :
+    ∀ w ∈ combW K.toComb, K.bits + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ K.bits + t := by
+  have : K.w * K.J ≤ K.kbytes + 8 * K.zw := by unfold TCombCfg.zw; have := hL.kbytes; omega_using []
+  intro w hw; have := hL.bits_w w hw; omega_arith
+
+/-- `HOk`, for the top comb (`TCombLayR`). -/
+structure HOkR (K : TCombCfg) (C : Curve) (size nc st : Nat) : Prop where
+  lay : TCombLayR K size
+  A : CombA K.toComb
+  law : Law C
+  pn : C.p < 2 ^ (64 * K.M.n)
+  J : K.J = st * nc
+  ws : K.w * st < 65536
+  n8 : K.M.n ≤ 8
+  xy : K.E.y = K.E.x + 8 * K.M.n
+
 /-- After the top comb's entry: `E` represents `Q`, affine, `x19 = 0`, and only `E`, `-y`, the
 temporary area and `x19` changed. -/
 structure HEntryPostT (K : TCombCfg) (C : Curve) (base : Addr) (size : Nat) (Q : Point C) (s s' : State) :
@@ -265,7 +296,7 @@ structure HEntryPostT (K : TCombCfg) (C : Curve) (base : Addr) (size : Nat) (Q :
 `x19 = 0` and its entry selected from row `r` of the table (`x19 = r`, the row `row` at
 `T + r tblBytes`), negated for a clear top tooth: `E` represents `[hDig B w st 0 i]P`. -/
 theorem hentryRow_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B st i r : Nat} {T : Addr}
-    {P : Point C} {row : List (Nat × Nat)} (hO : HOk K C size 1 st) {sel : Prog isa} (hsel : TSelOk K sel)
+    {P : Point C} {row : List (Nat × Nat)} (hO : HOkR K C size 1 st) {sel : Prog isa} (hsel : TSelOk K sel)
     (hR : HRows C P 1 K.w st [row]) (hunit : UnitMod C.p (2 ^ (64 * K.M.n))) (hone_lt : K.one < C.p)
     (hone : toM C.p (2 ^ (64 * K.M.n)) K.one = 1) {s : State} (hs : Scr s base size)
     (hM : ModOkA K.M size C.p s.mem base) (hi : i < st) (hr : r < 2 ^ 16)
@@ -619,7 +650,7 @@ structure HFixedZ (K : TCombCfg) (C : Curve) (base : Addr) (size st t : Nat) (s�
 
 /-- What the comb reads holds after any change of what it writes. -/
 theorem HFixedZ.of_unch {K : TCombCfg} {base : Addr} {size st t B B' rT : Nat} {T : Addr}
-    {wsF wsT : List (BitVec 64)} (hL : TCombLay K size) (hLt : TCombLay (K.topCfg st t) size)
+    {wsF wsT : List (BitVec 64)} (hL : TCombLay K size) (hLt : TCombLayR (K.topCfg st t) size)
     (hkb : K.kbytes = K.w * K.J) {s₀ s : State} (hF : HFixedZ K C base size st t s₀ B B' T wsF wsT rT)
     (hs : Scr s₀ base size) (hM : ModOkA K.M size C.p s₀.mem base) (U : Unch base (tcombW K) s₀.mem s.mem)
     (hsy : s.syms = s₀.syms) (hrw : s.rd ++ s.wr = s₀.rd ++ s₀.wr) :
@@ -645,7 +676,7 @@ theorem HFixedZ.of_unch {K : TCombCfg} {base : Addr} {size st t B B' rT : Nat} {
   · show toM _ _ _ = _; rw [hro _ (by tcomb_mem)]; exact hF.a
   · rw [U.byte (hapW (combW_bits hL hq)) (by omega_using [hbl, hz', hq, hn])]
     exact hF.bits q hq
-  · rw [U.byte (hapW (combW_bits hLt hq)) (by omega_using [hblt, hzt, hq, hn])]
+  · rw [U.byte (hapW (combW_bitsR hLt hq)) (by omega_using [hblt, hzt, hq, hn])]
     exact hF.tbits q hq
 
 /-! ## The steps -/
@@ -654,7 +685,7 @@ theorem HFixedZ.of_unch {K : TCombCfg} {base : Addr} {size st t B B' rT : Nat} {
 the sum before it neither `O` nor the entry. -/
 theorem stepHJ_ok {K : TCombCfg} {base : Addr} {size B B' nc st t i rT : Nat} {T : Addr} {P : Point C}
     {tbl : List (List (Nat × Nat))} {wsT : List (BitVec 64)} (hO : HOk K C size nc st)
-    (hLt : TCombLay (K.topCfg st t) size) (hV : HVals K C P nc st tbl) (hOr : ZDvd C P)
+    (hLt : TCombLayR (K.topCfg st t) size) (hV : HVals K C P nc st tbl) (hOr : ZDvd C P)
     (hkb : K.kbytes = K.w * K.J) {s₀ : State} (hs₀ : Scr s₀ base size) (hM₀ : ModOkA K.M size C.p s₀.mem base)
     (hF : HFixedZ K C base size st t s₀ B B' T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) wsT rT)
     (hi : i < st) {g : Prop} {j : Nat} {z : Int} {s : State} (hj : 1 ≤ j) (hjn : j ≤ nc)
@@ -713,7 +744,7 @@ theorem HInvZ.setX19 {K : TCombCfg} {base : Addr} {size : Nat} {P : Point C} {s�
 /-- The full combs of round `i` from `n` down: their digits added to `A`. -/
 theorem fullLoopHJ_ok {K : TCombCfg} {base : Addr} {size B B' nc st t i rT : Nat} {T : Addr} {P : Point C}
     {tbl : List (List (Nat × Nat))} {wsT : List (BitVec 64)} (hO : HOk K C size nc st)
-    (hLt : TCombLay (K.topCfg st t) size) (hV : HVals K C P nc st tbl) (hOr : ZDvd C P)
+    (hLt : TCombLayR (K.topCfg st t) size) (hV : HVals K C P nc st tbl) (hOr : ZDvd C P)
     (hkb : K.kbytes = K.w * K.J) {s₀ : State} (hs₀ : Scr s₀ base size) (hM₀ : ModOkA K.M size C.p s₀.mem base)
     (hF : HFixedZ K C base size st t s₀ B B' T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) wsT rT)
     (hi : i < st) {g : Prop} {z₀ : Int} {n : Nat} (hn1 : 1 ≤ n) (hnn : n ≤ nc)
@@ -739,7 +770,7 @@ theorem fullLoopHJ_ok {K : TCombCfg} {base : Addr} {size B B' nc st t i rT : Nat
 /-- The full combs of round `i`, from the last: `x19 = nc`, then the loop. -/
 theorem fullHJ_ok {K : TCombCfg} {base : Addr} {size B B' nc st t i rT : Nat} {T : Addr} {P : Point C}
     {tbl : List (List (Nat × Nat))} {wsT : List (BitVec 64)} (hO : HOk K C size nc st)
-    (hLt : TCombLay (K.topCfg st t) size) (hV : HVals K C P nc st tbl) (hOr : ZDvd C P)
+    (hLt : TCombLayR (K.topCfg st t) size) (hV : HVals K C P nc st tbl) (hOr : ZDvd C P)
     (hkb : K.kbytes = K.w * K.J) {s₀ : State} (hs₀ : Scr s₀ base size) (hM₀ : ModOkA K.M size C.p s₀.mem base)
     (hF : HFixedZ K C base size st t s₀ B B' T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) wsT rT)
     (hi : i < st) (hnc1 : 1 ≤ nc) {g : Prop} {z₀ : Int} {j : Nat}
@@ -760,7 +791,7 @@ theorem fullHJ_ok {K : TCombCfg} {base : Addr} {size B B' nc st t i rT : Nat} {T
 
 /-- `(A, zzz) = 2 (A, zzz)`. -/
 theorem dblStepHJ_ok {K : TCombCfg} {base : Addr} {size B B' st t rT : Nat} {T : Addr} {P : Point C}
-    {wsF wsT : List (BitVec 64)} (hL : TCombLay K size) (hLt : TCombLay (K.topCfg st t) size)
+    {wsF wsT : List (BitVec 64)} (hL : TCombLay K size) (hLt : TCombLayR (K.topCfg st t) size)
     (hA : CombA K.toComb) (hC : Law C) (hP : onCurve C P = true) (hunit : UnitMod C.p (2 ^ (64 * K.M.n)))
     [NeZero C.p] (hkb : K.kbytes = K.w * K.J) {s₀ : State} (hs₀ : Scr s₀ base size)
     (hM₀ : ModOkA K.M size C.p s₀.mem base) (hF : HFixedZ K C base size st t s₀ B B' T wsF wsT rT)
@@ -797,7 +828,7 @@ theorem hC_zmul_mul_top (hC : Law C) {P : Point C} (hP : onCurve C P = true) {B'
 `[2^q]P`) added to `A`. -/
 theorem topStepHJ_ok {K : TCombCfg} {base : Addr} {size B B' nc st t i q : Nat} {T : Addr} {P : Point C}
     {tbl : List (List (Nat × Nat))} {row : List (Nat × Nat)} (hO : HOk K C size nc st)
-    (hOt : HOk (K.topCfg st t) C size 1 st) (hV : HVals K C P nc st tbl)
+    (hOt : HOkR (K.topCfg st t) C size 1 st) (hV : HVals K C P nc st tbl)
     (hR : HRows C (zmul (2 ^ q) P) 1 t st [row]) (hOr : ZDvd C P) (hkb : K.kbytes = K.w * K.J)
     (hr : K.topRow st t < 2 ^ 16) {s₀ : State} (hs₀ : Scr s₀ base size) (hM₀ : ModOkA K.M size C.p s₀.mem base)
     (hF : HFixedZ K C base size st t s₀ B B' T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)
@@ -827,7 +858,7 @@ theorem topStepHJ_ok {K : TCombCfg} {base : Addr} {size B B' nc st t i q : Nat} 
 structure HCombZ (K : TCombCfg) (C : Curve) (base : Addr) (size nc st t q : Nat) (P : Point C)
     (tbl : List (List (Nat × Nat))) (row : List (Nat × Nat)) : Prop where
   O : HOk K C size nc st
-  Ot : HOk (K.topCfg st t) C size 1 st
+  Ot : HOkR (K.topCfg st t) C size 1 st
   V : HVals K C P nc st tbl
   R : HRows C (zmul (2 ^ q) P) 1 t st [row]
   ord : ZDvd C P
