@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Ecdsa.RISCV64.CombH.Main
 public import VerifiedGarbage.Proof.Weierstrass.HambSafe
+public import VerifiedGarbage.Proof.Weierstrass.HambCheckS
 public import VerifiedGarbage.Proof.Weierstrass.JacMadd
 public import VerifiedGarbage.Proof.Weierstrass.JacAdd
 public import VerifiedGarbage.Impl.Weierstrass.JacMul
@@ -132,7 +133,7 @@ theorem hCmbA_hi {nc q : Nat} (h : nc ≤ q) : hCmbA nc q = nc - 1 - (q - nc) :=
 theorem hCmbA_lo {nc q : Nat} (h : q < nc) : hCmbA nc q = nc - 1 - q := by
   unfold hCmbA hCmb; rw [hRnd_lo h, Nat.mul_zero, Nat.sub_zero]
 
-theorem hPre_zero (B i : Nat) : hPre B 7 2 i 0 = 0 := rfl
+theorem hPre_zero (B t s i : Nat) : hPre B t s i 0 = 0 := rfl
 
 /-- Before the addition of step `q`'s digit to `J`. -/
 theorem aJ_pre {B nc q : Nat} (hq : q < 2 * nc) (hne : q + 1 ≠ nc) :
@@ -456,6 +457,265 @@ theorem fromJIP_run {R : Type _} [Lean.Grind.CommRing R] (S : RcbSlots) (p z : P
   have g2_4 := Ne.symm h2_4
   have g3_4 := Ne.symm h3_4
   simp only [fromJ, runOps, List.foldl, FOp.run, Fun.update_apply, *, ↓reduceIte]
+
+end
+
+/-! ## Four rounds, the top combs scaled
+
+P-521's comb (`Impl/Ecdsa/RISCV64/CombU.lean`) has 4 rounds: step `q`'s round
+is `hRnd4 nc q` (`⌊q / nc⌋`), its comb `hCmb4 nc q`, ascending in a round. The
+top comb's entries of round `i` are read already scaled by `2^i` (the table's
+rows past the combs', `HambS`), so `T` sums them without doublings. -/
+
+section
+
+open VG.Proof.Weierstrass
+open VG.Proof.Weierstrass (hAccJ_step hAccT_step hAccJ_top hAccT_top hPre_succ hHi_split hamb_top_safe
+  dvd_of_dvd_two_pow zmul_neg)
+open VG.Spec.Weierstrass (Curve Fe Point)
+
+/-- The round of step `q`, for `q < 4 nc`. -/
+def hRnd4 (nc q : Nat) : Nat := if q < nc then 0 else if q < 2 * nc then 1 else if q < 3 * nc then 2 else 3
+
+/-- The comb of step `q`: a round's combs ascending as `q` goes down. -/
+def hCmb4 (nc q : Nat) : Nat := nc - 1 - (q - nc * hRnd4 nc q)
+
+theorem hRnd4_lt (nc q : Nat) : hRnd4 nc q < 4 := by
+  unfold hRnd4
+  by_cases h1 : q < nc
+  · rw [ite_t h1]; decide
+  by_cases h2 : q < 2 * nc
+  · rw [ite_f h1, ite_t h2]; decide
+  by_cases h3 : q < 3 * nc
+  · rw [ite_f h1, ite_f h2, ite_t h3]; decide
+  · rw [ite_f h1, ite_f h2, ite_f h3]; decide
+
+theorem hRnd4_bounds {nc q : Nat} (hq : q < 4 * nc) : nc * hRnd4 nc q ≤ q ∧ q < nc * hRnd4 nc q + nc := by
+  unfold hRnd4
+  by_cases h1 : q < nc
+  · rw [ite_t h1]; omega_using [h1]
+  by_cases h2 : q < 2 * nc
+  · rw [ite_f h1, ite_t h2]; omega_using [h1, h2]
+  by_cases h3 : q < 3 * nc
+  · rw [ite_f h1, ite_f h2, ite_t h3]; omega_using [h2, h3]
+  · rw [ite_f h1, ite_f h2, ite_f h3]; omega_using [h3, hq]
+
+/-- The round is the `k` whose combs' steps hold `q`. -/
+theorem hRnd4_eq {nc q k : Nat} (hk : k < 4) (h1 : nc * k ≤ q) (h2 : q < nc * k + nc) : hRnd4 nc q = k := by
+  unfold hRnd4
+  rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega_using [hk]) with rfl | rfl | rfl | rfl
+  · rw [ite_t (by omega_using [h2])]
+  · rw [ite_f (by omega_using [h1]), ite_t (by omega_using [h2])]
+  · rw [ite_f (by omega_using [h1]), ite_f (by omega_using [h1]), ite_t (by omega_using [h2])]
+  · rw [ite_f (by omega_using [h1]), ite_f (by omega_using [h1]), ite_f (by omega_using [h1])]
+
+theorem hCmb4_lt {nc q : Nat} (hq : q < 4 * nc) : hCmb4 nc q < nc := by
+  have := hRnd4_bounds hq; unfold hCmb4; omega_using [this, hq]
+
+/-- What `J` stands for with `j` steps left: before step `j - 1` of round
+`i` and comb `c`, the rounds above by Horner's rule, doubled and with round
+`i`'s combs below `c` once `c ≥ 1`; at the end, every round's combs below
+the top. -/
+def aJ4 (B nc j : Nat) : Int :=
+  if j = 0 then hAccJ B 7 4 nc 0 else
+  if hCmb4 nc (j - 1) = 0 then hAccJ B 7 4 nc (hRnd4 nc (j - 1) + 1)
+  else 2 * hAccJ B 7 4 nc (hRnd4 nc (j - 1) + 1) + hPre B 7 4 (hRnd4 nc (j - 1)) (hCmb4 nc (j - 1))
+
+/-- What `T` stands for with `j` steps left: the top combs of the rounds
+above step `j - 1`'s, each scaled by `2^` its round; at the end, all of them. -/
+def aT4 (B nc j : Nat) : Int :=
+  if j = 0 then hAccT B 7 4 nc 0 else 2 ^ hRnd4 nc (j - 1) * (2 * hAccT B 7 4 nc (hRnd4 nc (j - 1) + 1))
+
+/-- The step after a step with an offset in its round stays in the round. -/
+theorem hRnd4_pred {nc q : Nat} (hq : q < 4 * nc) (h : nc * hRnd4 nc q < q) :
+    hRnd4 nc (q - 1) = hRnd4 nc q ∧ hCmb4 nc (q - 1) = hCmb4 nc q + 1 := by
+  obtain ⟨b1, b2⟩ := hRnd4_bounds hq
+  have e := hRnd4_eq (nc := nc) (q := q - 1) (hRnd4_lt nc q)
+    (by generalize nc * hRnd4 nc q = a at h ⊢; omega_using [h])
+    (by generalize nc * hRnd4 nc q = a at b2 ⊢; omega_using [b2, h])
+  refine ⟨e, ?_⟩
+  unfold hCmb4; rw [e]
+  generalize nc * hRnd4 nc q = a at b1 b2 h ⊢
+  omega_using [b1, b2, h]
+
+/-- The step after a round's top comb is the first of the round below. -/
+theorem hRnd4_top {nc q : Nat} (h1 : 1 ≤ nc) (h0 : 1 ≤ q) (h : q = nc * hRnd4 nc q) :
+    hRnd4 nc (q - 1) + 1 = hRnd4 nc q ∧ hCmb4 nc (q - 1) = 0 := by
+  have hi : 1 ≤ hRnd4 nc q := by
+    rcases Nat.eq_zero_or_pos (hRnd4 nc q) with e | e
+    · rw [e, Nat.mul_zero] at h; omega_using [h, h0]
+    · exact e
+  have hk : hRnd4 nc q - 1 < 4 := by have := hRnd4_lt nc q; omega_using [this]
+  have m : nc * (hRnd4 nc q - 1) = nc * hRnd4 nc q - nc := Nat.mul_sub_one nc _
+  have hle : nc ≤ nc * hRnd4 nc q := Nat.le_mul_of_pos_right nc hi
+  have e := hRnd4_eq (nc := nc) (q := q - 1) (k := hRnd4 nc q - 1) hk
+    (by rw [m]; generalize nc * hRnd4 nc q = a at h hle ⊢; omega_using [h, hle, h1, h0])
+    (by rw [m]; generalize nc * hRnd4 nc q = a at h hle ⊢; omega_using [h, hle, h1])
+  refine ⟨by omega_using [e, hi], ?_⟩
+  unfold hCmb4; rw [e, m]
+  generalize nc * hRnd4 nc q = a at h hle ⊢
+  omega_using [h, hle, h1, h0]
+
+/-- The comb is the top one exactly at a round's start. -/
+theorem hCmb4_top_iff {nc q : Nat} (hq : q < 4 * nc) (h1 : 1 ≤ nc) :
+    hCmb4 nc q = nc - 1 ↔ q = nc * hRnd4 nc q := by
+  have b := hRnd4_bounds hq; unfold hCmb4; omega_using [b, h1]
+
+/-- The comb is the first one exactly at a round's end. -/
+theorem hCmb4_zero_iff {nc q : Nat} (hq : q < 4 * nc) (h1 : 1 ≤ nc) :
+    hCmb4 nc q = 0 ↔ q + 1 = nc * hRnd4 nc q + nc := by
+  have b := hRnd4_bounds hq; unfold hCmb4; omega_using [b, h1]
+
+/-- Before the addition of step `q`'s digit to `J`, after the doubling for
+a round's first comb. -/
+theorem aJ4_pre {B nc q : Nat} (hc : hCmb4 nc q ≠ 0) :
+    aJ4 B nc (q + 1) = 2 * hAccJ B 7 4 nc (hRnd4 nc q + 1) + hPre B 7 4 (hRnd4 nc q) (hCmb4 nc q) := by
+  unfold aJ4; rw [ite_f (by omega_using []), Nat.add_sub_cancel, ite_f hc]
+
+theorem aJ4_dbl {B nc q : Nat} (hc : hCmb4 nc q = 0) :
+    2 * aJ4 B nc (q + 1) = 2 * hAccJ B 7 4 nc (hRnd4 nc q + 1) + hPre B 7 4 (hRnd4 nc q) (hCmb4 nc q) := by
+  unfold aJ4; rw [ite_f (by omega_using []), Nat.add_sub_cancel, ite_t hc, hc, hPre_zero]; omega_using []
+
+/-- After the addition of step `q`'s digit (not a top comb's) to `J`. -/
+theorem aJ4_post {B nc q : Nat} (hq : q < 4 * nc) (ht : q ≠ nc * hRnd4 nc q) :
+    aJ4 B nc q = 2 * hAccJ B 7 4 nc (hRnd4 nc q + 1) + hPre B 7 4 (hRnd4 nc q) (hCmb4 nc q + 1) := by
+  have b := hRnd4_bounds hq
+  have hlt : nc * hRnd4 nc q < q := by omega_using [b, ht]
+  obtain ⟨e1, e2⟩ := hRnd4_pred hq hlt
+  unfold aJ4
+  rw [ite_f (by omega_using [hlt]), e2, ite_f (by omega_using []), e1]
+
+/-- A top comb leaves `J`. -/
+theorem aJ4_top {B nc q : Nat} (hq : q < 4 * nc) (h2 : 2 ≤ nc) (ht : q = nc * hRnd4 nc q) :
+    aJ4 B nc (q + 1) = aJ4 B nc q := by
+  have hc : hCmb4 nc q = nc - 1 := (hCmb4_top_iff hq (by omega_using [h2])).mpr ht
+  rw [aJ4_pre (by omega_using [hc, h2]), hc]
+  have hs := hAccJ_step (B := B) (t := 7) (s := 4) (nc := nc) (r := hRnd4 nc q) (hRnd4_lt nc q)
+  unfold aJ4
+  rcases Nat.eq_zero_or_pos q with rfl | hq0
+  · rw [ite_t rfl]
+    rw [show hRnd4 nc 0 = 0 by unfold hRnd4; rw [ite_t (by omega_using [h2])]] at hs ⊢
+    omega_using [hs]
+  · obtain ⟨e1, e2⟩ := hRnd4_top (by omega_using [h2]) hq0 ht
+    rw [ite_f (by omega_using [hq0]), ite_t e2, e1]
+    omega_using [hs]
+
+/-- The first step's digit. -/
+theorem aJ4_first {B nc : Nat} (h2 : 2 ≤ nc) :
+    aJ4 B nc (4 * nc - 1) = hDig B 7 4 (hCmb4 nc (4 * nc - 1)) (hRnd4 nc (4 * nc - 1)) := by
+  have hr : hRnd4 nc (4 * nc - 1) = 3 := by
+    unfold hRnd4; rw [ite_f (by omega_using [h2]), ite_f (by omega_using [h2]), ite_f (by omega_using [h2])]
+  have hc : hCmb4 nc (4 * nc - 1) = 0 := by unfold hCmb4; rw [hr]; omega_using [h2]
+  have hr' : hRnd4 nc (4 * nc - 1 - 1) = 3 := by
+    unfold hRnd4; rw [ite_f (by omega_using [h2]), ite_f (by omega_using [h2]), ite_f (by omega_using [h2])]
+  have hc' : hCmb4 nc (4 * nc - 1 - 1) = 1 := by unfold hCmb4; rw [hr']; omega_using [h2]
+  unfold aJ4
+  rw [ite_f (by omega_using [h2]), hc', ite_f (by decide), hr', hr, hc, show (3 + 1 : Nat) = 4 from rfl,
+    hAccJ_top, show (1 : Nat) = 0 + 1 from rfl, hPre_succ, hPre_zero]
+  omega_using []
+
+/-- At the end, every round's combs below the top. -/
+theorem aJ4_zero (B nc : Nat) : aJ4 B nc 0 = hAccJ B 7 4 nc 0 := by unfold aJ4; rw [ite_t rfl]
+
+/-- Before a top comb's scaled digit is added to `T`. -/
+theorem aT4_pre {B nc q : Nat} :
+    aT4 B nc (q + 1) = 2 ^ hRnd4 nc q * (2 * hAccT B 7 4 nc (hRnd4 nc q + 1)) := by
+  unfold aT4; rw [ite_f (by omega_using []), Nat.add_sub_cancel]
+
+/-- After it. -/
+theorem aT4_post {B nc q : Nat} (hq : q < 4 * nc) (h2 : 2 ≤ nc) (ht : q = nc * hRnd4 nc q) :
+    aT4 B nc q = 2 ^ hRnd4 nc q * (2 * hAccT B 7 4 nc (hRnd4 nc q + 1)) +
+      2 ^ hRnd4 nc q * hDig B 7 4 (nc - 1) (hRnd4 nc q) := by
+  have hs := hAccT_step (B := B) (t := 7) (s := 4) (nc := nc) (r := hRnd4 nc q) (hRnd4_lt nc q)
+  rcases Nat.eq_zero_or_pos q with rfl | hq0
+  · have r0 : hRnd4 nc 0 = 0 := hRnd4_eq (by decide) (by omega_using []) (by omega_using [h2])
+    rw [r0] at hs ⊢
+    unfold aT4
+    rw [ite_t rfl, hs]
+    simp only [Int.pow_zero, Int.one_mul]
+    omega_using []
+  · obtain ⟨e1, -⟩ := hRnd4_top (by omega_using [h2]) hq0 ht
+    unfold aT4
+    rw [ite_f (by omega_using [hq0])]
+    generalize hR : hRnd4 nc (q - 1) = r at e1
+    have p : (2 : Int) ^ hRnd4 nc q = 2 ^ r * 2 := by rw [← e1, Int.pow_succ]
+    rw [e1, hs, p]
+    grind
+
+/-- The first top comb's digit. -/
+theorem aT4_first {B nc : Nat} (h2 : 2 ≤ nc) :
+    aT4 B nc (3 * nc) = 2 ^ hRnd4 nc (3 * nc) * hDig B 7 4 (nc - 1) (hRnd4 nc (3 * nc)) := by
+  have hr : hRnd4 nc (3 * nc) = 3 := by
+    unfold hRnd4; rw [ite_f (by omega_using [h2]), ite_f (by omega_using [h2]), ite_f (by omega_using [h2])]
+  have := aT4_post (B := B) (q := 3 * nc) (by omega_using [h2]) h2 (by rw [hr]; omega_using [])
+  rw [this, hr, show (3 + 1 : Nat) = 4 from rfl, hAccT_top]; omega_using []
+
+/-- Steps but the top combs leave `T`. -/
+theorem aT4_mid {B nc q : Nat} (hq : q < 4 * nc) (ht : q ≠ nc * hRnd4 nc q) :
+    aT4 B nc (q + 1) = aT4 B nc q := by
+  have b := hRnd4_bounds hq
+  obtain ⟨e1, -⟩ := hRnd4_pred hq (by omega_using [b, ht])
+  unfold aT4
+  rw [ite_f (by omega_using []), ite_f (by omega_using [b, ht]), Nat.add_sub_cancel, e1]
+
+theorem aT4_zero (B nc : Nat) : aT4 B nc 0 = hAccT B 7 4 nc 0 := by unfold aT4; rw [ite_t rfl]
+
+theorem aJ4_aT4 {B nc : Nat} (h2 : 2 ≤ nc) : aJ4 B nc 0 + aT4 B nc 0 = hHi B 7 4 nc 0 := by
+  rw [aJ4_zero, aT4_zero, hHi_split (by omega_using [h2])]
+
+variable {C : Curve}
+
+/-- What the incomplete additions need of the curve with 4 rounds of 7 teeth. -/
+structure HSafe4 (C : Curve) (nc : Nat) : Prop where
+  am3 : AM3 C
+  ord : Spec.Weierstrass.mul C.n (Spec.Weierstrass.G C) = .infinity
+  pos : 0 < C.n
+  cop : ∀ m, 0 < m → m < C.n → Nat.gcd m C.n = 1
+  odd : C.n % 2 = 1
+  span : 2 ^ ((nc - 1) * 7 * 4) ≤ C.n
+  top : 2 ^ (7 * 4) ≤ C.n
+  nc2 : 2 ≤ nc
+
+theorem zmul_ne_inf4 (hL : Law C) {P : Point C} {nc : Nat} {tbl : List (List (Nat × Nat))}
+    (hH : HambOk C P nc 7 4 tbl) (hS : HSafe4 C nc) {v : Int} (h : ¬ (C.n : Int) ∣ v) : zmul v P ≠ .infinity := by
+  intro e
+  have h0 : zmul 0 P = .infinity := by simp [zmul, Spec.Weierstrass.mul]
+  have := hL.zmul_dvd_half hH.onP hH.dbl hS.ord hS.pos hS.cop (e.trans h0.symm)
+  rw [Int.sub_zero] at this
+  exact h this
+
+theorem aJ4_zero_ne (hL : Law C) {P : Point C} {nc : Nat} {tbl : List (List (Nat × Nat))}
+    (hH : HambOk C P nc 7 4 tbl) (hS : HSafe4 C nc) (B : Nat) : zmul (aJ4 B nc 0) P ≠ .infinity := by
+  have h2 := hS.nc2
+  refine zmul_ne_inf4 hL hH hS ?_
+  have := (hamb_acc_safe (by decide) (by decide) h2 hS.odd hS.span (i := 0) (c := nc - 2) (by decide)
+    (by omega_using [h2]) B (σ := 1) (Or.inl rfl)).1
+  rw [aJ4_zero, hAccJ_step (r := 0) (by decide), show nc - 1 = nc - 2 + 1 by omega_using [h2], hPre_succ]
+  rw [Int.one_mul] at this
+  intro hd; apply this
+  have e2 : hPre B 7 4 0 (nc - 2) + hDig B 7 4 (nc - 2) 0 + 2 * hAccJ B 7 4 nc (0 + 1) =
+      2 * hAccJ B 7 4 nc (0 + 1) + (hPre B 7 4 0 (nc - 2) + hDig B 7 4 (nc - 2) 0) := by omega_using []
+  rwa [e2] at hd
+
+theorem aT4_zero_ne (hL : Law C) {P : Point C} {nc : Nat} {tbl : List (List (Nat × Nat))}
+    (hH : HambOk C P nc 7 4 tbl) (hS : HSafe4 C nc) (B : Nat) : zmul (aT4 B nc 0) P ≠ .infinity := by
+  refine zmul_ne_inf4 hL hH hS ?_
+  have := (hamb_top_safe (nc := nc) (by decide) (by decide) hS.odd hS.top (i := 0) (by decide) B (σ := 1)
+    (Or.inl rfl)).1
+  rw [aT4_zero, hAccT_step (r := 0) (by decide)]
+  rw [Int.one_mul] at this
+  intro hd; apply this
+  rwa [show hDig B 7 4 (nc - 1) 0 + 2 * hAccT B 7 4 nc (0 + 1) =
+    2 * hAccT B 7 4 nc (0 + 1) + hDig B 7 4 (nc - 1) 0 by omega_using []] at hd
+
+/-- `hamb_top_ne` times `2^i`: before round `i`'s top comb, `T` is not `±`
+its scaled entry, and below the first round, not the point at infinity. -/
+theorem hamb_top4_ne (hL : Law C) {P : Point C} {nc : Nat} {tbl : List (List (Nat × Nat))}
+    (hH : HambOk C P nc 7 4 tbl) (hS : HSafe4 C nc) {i : Nat} (hi : i < 4) (B : Nat) :
+    zmul (2 ^ i * (2 * hAccT B 7 4 nc (i + 1))) P ≠ zmul (2 ^ i * hDig B 7 4 (nc - 1) i) P ∧
+      zmul (2 ^ i * (2 * hAccT B 7 4 nc (i + 1))) P ≠ negPt (zmul (2 ^ i * hDig B 7 4 (nc - 1) i) P) ∧
+      (i + 1 < 4 → zmul (2 ^ i * (2 * hAccT B 7 4 nc (i + 1))) P ≠ .infinity) :=
+  hamb_topC_ne hL hH.onP hH.dbl hS.ord hS.pos hS.cop hS.odd (by decide) (by decide) hS.top hi B
 
 end
 
