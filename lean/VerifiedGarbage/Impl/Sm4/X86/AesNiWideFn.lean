@@ -33,10 +33,10 @@ open VG.X86
 namespace Fn
 
 /-- The doublewords of the 760 bytes of stack below `esp` that the residue
-analysis finds each function may leave different in two runs: the header
-of its working space's frame, and the frame's last doubleword, which
+analysis finds each function may leave different in two runs: where the
+core calls the block function, the header of its working space's frame, and the frame's last doubleword, which
 nothing writes. -/
-def modeWords : List Nat := [1, 2, 3, 4, 5, 6, 189]
+def modeWords : List Nat := [0, 1, 2, 3, 4, 5, 6, 189]
 
 /-- And of the 1592 bytes of `vg_sm4_ctr_final` calling `Fn.ctr`: the
 header of that call's frame, and what the baseline's leaves of its own. -/

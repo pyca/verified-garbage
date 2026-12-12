@@ -46,7 +46,7 @@ which the code uses four.
 namespace VG.Proof.Variants.Sm4Ctr32.X86.AesNi
 
 open VG VG.X86 VG.Impl.Sm4.X86.AesNiWide VG.Proof.Sm4.X86.AesNiWide.Modes
-open VG.Proof.Sm4.X86.AesNiWide (coreSpec)
+open VG.Proof.Sm4.X86.AesNiWide (coreSpecInline)
 
 /-- The data XORed with the encrypted counter blocks, and `inc₃₂ⁿ` of the
 counter block, as GCM's blocks. -/
@@ -57,13 +57,23 @@ def ctr32Post (s s' : State) : Prop :=
     Spec.Gcm.blockAt s'.mem ((arg s 1).setWidth 64) =
       Nat.repeat Spec.Gcm.inc32 (arg s 3).toNat (Spec.Gcm.blockAt s.mem ((arg s 1).setWidth 64))
 
+/-- The modes' precondition, of the core with the block function inlined:
+the cores differ only in `crypt`, which it does not mention. -/
+theorem seqPre_inline {M : Impl.Modes.Mode} {s : State}
+    (h : Proof.Modes.X86.SeqPre (core .encrypt) M s) : Proof.Modes.X86.SeqPre (coreInline .encrypt) M s := by
+  obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22,
+    ⟨l1, l2, l3, l4⟩⟩ := h
+  exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22,
+    ⟨l1, l2, l3, l4⟩⟩
+
 theorem ctr32_wp_x86 {s₀ : State} (hp : (fbX86 ctr32Post).pre s₀) :
     WP isa ctr32 s₀ fun s' => abiPreserved s₀ s' ∧ (fbX86 ctr32Post).post s₀ s' :=
-  WP.mono (Proof.Modes.X86.ctr32Levels_wp (coreSpec .encrypt) rfl (levels_fit _) (seqPre_of .encrypt rfl hp)
-    (keyArgs_of .encrypt hp))
+  WP.mono (Proof.Modes.X86.ctr32Levels_wp (coreSpecInline .encrypt) (gs := levels)
+    (k := Spec.Sm4.scheduleAt s₀.mem ((arg s₀ 0).setWidth 64)) rfl (by exact levels_fit .encrypt)
+    (seqPre_inline (seqPre_of .encrypt rfl hp)) (by exact keyArgs_of .encrypt hp))
     fun _ ⟨h1, h2, h3⟩ => by
       simp only [Proof.Modes.X86.blocks0, Proof.Modes.X86.iv0, Proof.Modes.X86.Dp, Proof.Modes.X86.P,
-        Proof.Modes.X86.N, core_ka, Nat.reduceAdd, data_eq, iv_eq, cipher_enc] at h2 h3
+        Proof.Modes.X86.N] at h2 h3
       refine ⟨h1, ?_, h3⟩
       rw [Proof.Modes.gcmBlocks_eq, Proof.Modes.gcmBlocks_eq]
       exact h2
