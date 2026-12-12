@@ -44,9 +44,9 @@ section
 # A PRF slot leaks only public pointers
 
 As `Hybrid.step3_relCT`: the PRF's padded block (`prfBlock`) by the taint
-analysis from `x28`, the call by `Hybrid.x3call_relCT`, and the squeeze's tail
+analysis from `x27`, the call by `Hybrid.x3call_relCT`, and the squeeze's tail
 with the copy of the PRF output (`prfOut`) by the taint analysis from `x19`,
-`x20`, `x21` and `x28`. Each piece differs from one output to another only in
+`x20`, `x21` and `x27`. Each piece differs from one output to another only in
 immediates and offsets, which the analysis does not read: it checks one copy
 without them (`Code.eraseOff`).
 -/
@@ -74,33 +74,33 @@ theorem prfWords_eraseOff (sd : Nat) (dst : Reg) (off : Nat → Nat) (N : Nat) :
 
 /-- The call of `prfBlock` leaks only its public pointers. -/
 theorem prfBlockCall_relCT (sd N : Nat) {σ₁ σ₂ : State} (sp : σ₁.sp = σ₂.sp)
-    (h19 : σ₁.gpr .x19 = σ₂.gpr .x19) (h28 : σ₁.gpr .x28 = σ₂.gpr .x28) :
+    (h19 : σ₁.gpr .x19 = σ₂.gpr .x19) (h28 : σ₁.gpr .x27 = σ₂.gpr .x27) :
     RelCT isa (Eq2 σ₁ σ₂) (Impl.MlKem.AArch64.Kem16P.prfBlockCall sd N) TT := by
-  have hr : ∀ r ∈ [Reg.x19, .x28], σ₁.gpr r = σ₂.gpr r := by
+  have hr : ∀ r ∈ [Reg.x19, .x27], σ₁.gpr r = σ₂.gpr r := by
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact h19
     · exact h28
   by_cases hs : sd < 4096
-  · obtain ⟨hc, h⟩ : ∃ hc, (taint.check (Taint.ofRegs [.x19, .x28])
+  · obtain ⟨hc, h⟩ : ∃ hc, (taint.check (Taint.ofRegs [.x19, .x27])
         (Code.eraseOff (Impl.MlKem.AArch64.Kem16P.prfBlockCall 0 0)) hc).isSome = true := ⟨_, by taint_decide⟩
-    exact rel_taint [.x19, .x28] sp hr ⟨hc, VG.AArch64.Taint.isSome_check_of_eraseOff (by
+    exact rel_taint [.x19, .x27] sp hr ⟨hc, VG.AArch64.Taint.isSome_check_of_eraseOff (by
       simp only [Impl.MlKem.AArch64.Kem16P.prfBlockCall, Code.eraseOff, Impl.MlKem.AArch64.ptrTo, ite_eq_left hs,
         ite_eq_left (show (0 : Nat) < 4096 by decide), List.map_append, List.map_cons, List.map_nil, Instr.eraseOff]) h⟩
-  · obtain ⟨hc, h⟩ : ∃ hc, (taint.check (Taint.ofRegs [.x19, .x28])
+  · obtain ⟨hc, h⟩ : ∃ hc, (taint.check (Taint.ofRegs [.x19, .x27])
         (Code.eraseOff (Impl.MlKem.AArch64.Kem16P.prfBlockCall 4096 0)) hc).isSome = true := ⟨_, by taint_decide⟩
-    exact rel_taint [.x19, .x28] sp hr ⟨hc, VG.AArch64.Taint.isSome_check_of_eraseOff (by
+    exact rel_taint [.x19, .x27] sp hr ⟨hc, VG.AArch64.Taint.isSome_check_of_eraseOff (by
       simp only [Impl.MlKem.AArch64.Kem16P.prfBlockCall, Code.eraseOff, Impl.MlKem.AArch64.ptrTo, ite_eq_right hs,
         ite_eq_right (show ¬ (4096 : Nat) < 4096 by decide), List.map_append, List.map_cons, List.map_nil, Instr.eraseOff]) h⟩
 
 /-- The call of `prfOut` leaks only its public pointers. -/
 theorem prfOutCall_relCT (bt N : Nat) (h4 : 4096 ≤ Impl.MlKem.AArch64.Kem16P.bufOff bt N) {σ₁ σ₂ : State}
-    (sp : σ₁.sp = σ₂.sp) (h19 : σ₁.gpr .x19 = σ₂.gpr .x19) (h28 : σ₁.gpr .x28 = σ₂.gpr .x28) :
+    (sp : σ₁.sp = σ₂.sp) (h19 : σ₁.gpr .x19 = σ₂.gpr .x19) (h28 : σ₁.gpr .x27 = σ₂.gpr .x27) :
     RelCT isa (Eq2 σ₁ σ₂) (Impl.MlKem.AArch64.Kem16P.prfOutCall bt N) TT := by
   have hs : ¬ Impl.MlKem.AArch64.Kem16P.bufOff bt N < 4096 := Nat.not_lt.mpr h4
-  obtain ⟨hc, h⟩ : ∃ hc, (taint.check (Taint.ofRegs [.x19, .x28])
+  obtain ⟨hc, h⟩ : ∃ hc, (taint.check (Taint.ofRegs [.x19, .x27])
       (Code.eraseOff (Impl.MlKem.AArch64.Kem16P.prfOutCall 4096 0)) hc).isSome = true := ⟨_, by taint_decide⟩
-  exact rel_taint [.x19, .x28] sp (by
+  exact rel_taint [.x19, .x27] sp (by
       intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact h19
@@ -116,8 +116,8 @@ theorem SlotLay.callLay {p a b st R Bf : Addr} {s : State} (h : SlotLay p a b st
 /-- **A PRF slot** leaks only its public pointers. -/
 theorem slotPrf_relCT (sd bt : Nat) {N : Nat} (hN : N < 256)
     (h4 : 4096 ≤ Impl.MlKem.AArch64.Kem16P.bufOff bt N) {σ₁ σ₂ : State} {p a b st R Bf : Addr}
-    (h19₁ : σ₁.gpr .x19 = p) (h20₁ : σ₁.gpr .x20 = a) (h21₁ : σ₁.gpr .x21 = b) (h28₁ : σ₁.gpr .x28 = st)
-    (h19₂ : σ₂.gpr .x19 = p) (h20₂ : σ₂.gpr .x20 = a) (h21₂ : σ₂.gpr .x21 = b) (h28₂ : σ₂.gpr .x28 = st)
+    (h19₁ : σ₁.gpr .x19 = p) (h20₁ : σ₁.gpr .x20 = a) (h21₁ : σ₁.gpr .x21 = b) (h28₁ : σ₁.gpr .x27 = st)
+    (h19₂ : σ₂.gpr .x19 = p) (h20₂ : σ₂.gpr .x20 = a) (h21₂ : σ₂.gpr .x21 = b) (h28₂ : σ₂.gpr .x27 = st)
     (sp : σ₁.sp = σ₂.sp) (hR : st + BitVec.ofNat 64 sd = R) (hsd' : sd + 32 ≤ 32768)
     {A₁ B₁ A₂ B₂ : Spec.Sha3.State} (pair₁ : PairAt σ₁.mem p A₁ B₁) (pair₂ : PairAt σ₂.mem p A₂ B₂)
     (hl₁ : SlotLay p a b st R Bf σ₁) (hl₂ : SlotLay p a b st R Bf σ₂) :
@@ -141,8 +141,8 @@ theorem slotPrf_relCT (sd bt : Nat) {N : Nat} (hN : N < 256)
   have c₂ := hl₂.callLay.frame ku₂.wr ku₂.sp
   have u19₁ : u₁.gpr .x19 = p := by rw [ku₁.get .x19, h19₁]
   have u19₂ : u₂.gpr .x19 = p := by rw [ku₂.get .x19, h19₂]
-  have u28₁ : u₁.gpr .x28 = st := by rw [ku₁.get .x28, h28₁]
-  have u28₂ : u₂.gpr .x28 = st := by rw [ku₂.get .x28, h28₂]
+  have u28₁ : u₁.gpr .x27 = st := by rw [ku₁.get .x27, h28₁]
+  have u28₂ : u₂.gpr .x27 = st := by rw [ku₂.get .x27, h28₂]
   refine rel_seq (x3call_relCT (sha3 := sha3) c₁ c₂ u19₁ u19₂ u28₁ u28₂ (by rw [ku₁.sp, ku₂.sp, sp]))
     (Hybrid.x3call_ok (sha3 := sha3) (S := stateAt u₁.mem st) u19₁ c₁.hq u28₁ pu₁ rfl c₁.d01 c₁.d02 c₁.d12 c₁.f2 c₁.cov)
     (Hybrid.x3call_ok (sha3 := sha3) (S := stateAt u₂.mem st) u19₂ c₂.hq u28₂ pu₂ rfl c₂.d01 c₂.d02 c₂.d12 c₂.f2 c₂.cov)
@@ -167,8 +167,8 @@ theorem slotPrf_relCT (sd bt : Nat) {N : Nat} (hN : N < 256)
   exact prfOutCall_relCT bt N h4 (by rw [kw₁.sp, kw₂.sp, k₁.sp, k₂.sp, sp])
     (by rw [kw₁.get .x19, kw₂.get .x19, k₁.get .x19 (by simp [Hybrid.clobbered]),
       k₂.get .x19 (by simp [Hybrid.clobbered]), h19₁, h19₂])
-    (by rw [kw₁.get .x28, kw₂.get .x28, k₁.get .x28 (by simp [Hybrid.clobbered]),
-      k₂.get .x28 (by simp [Hybrid.clobbered]), h28₁, h28₂])
+    (by rw [kw₁.get .x27, kw₂.get .x27, k₁.get .x27 (by simp [Hybrid.clobbered]),
+      k₂.get .x27 (by simp [Hybrid.clobbered]), h28₁, h28₂])
 
 end VG.Proof.MlKem.AArch64.Kem16P
 
@@ -204,7 +204,7 @@ theorem pstep_relCT (sd bt : Nat) {init₁ init₂ s₁ s₂ : State} {p st R B�
     {A₁ B₁ A₂ B₂ : Spec.Sha3.State} {N₀ m k : Nat} (hk : k < 3) (hN : N₀ + 2 < 256)
     (h4 : 4096 ≤ Impl.MlKem.AArch64.Kem16P.bufOff bt N₀)
     (hl₁ : SqLayP p st R B₀ init₁) (hl₂ : SqLayP p st R B₀ init₂)
-    (e28₁ : init₁.gpr .x28 = st) (e28₂ : init₂.gpr .x28 = st) (sp : init₁.sp = init₂.sp)
+    (e28₁ : init₁.gpr .x27 = st) (e28₂ : init₂.gpr .x27 = st) (sp : init₁.sp = init₂.sp)
     (hR : st + BitVec.ofNat 64 sd = R) (hsd' : sd + 32 ≤ 32768)
     (h₁ : SInvP init₁ p st R B₀ A₁ B₁ N₀ m k s₁) (h₂ : SInvP init₂ p st R B₀ A₂ B₂ N₀ m k s₂) :
     RelCT isa (Eq2 s₁ s₂) (Impl.MlKem.AArch64.Kem16P.stepP sha3 sd bt N₀ m k) TT := by
@@ -212,8 +212,8 @@ theorem pstep_relCT (sd bt : Nat) {init₁ init₂ s₁ s₂ : State} {p st R B�
   split
   · exact slotPrf_relCT (sha3 := sha3) sd bt (N := N₀ + k) (by omega_using [hk, hN])
       (by simp only [Impl.MlKem.AArch64.Kem16P.bufOff] at h4 ⊢; omega_using [h4])
-      h₁.ptr h₁.pa h₁.pb (by rw [h₁.keep.get .x28]; exact e28₁)
-      h₂.ptr h₂.pa h₂.pb (by rw [h₂.keep.get .x28]; exact e28₂)
+      h₁.ptr h₁.pa h₁.pb (by rw [h₁.keep.get .x27]; exact e28₁)
+      h₂.ptr h₂.pa h₂.pb (by rw [h₂.keep.get .x27]; exact e28₂)
       (by rw [h₁.keep.sp, h₂.keep.sp, sp]) hR hsd' h₁.pair h₂.pair
       ((hl₁.frame h₁.keep.rd h₁.keep.wr h₁.keep.sp).slotLay hk)
       ((hl₂.frame h₂.keep.rd h₂.keep.wr h₂.keep.sp).slotLay hk)
@@ -234,7 +234,7 @@ theorem squeezeP_relCT (sd bt : Nat) {s₁ s₂ : State} {p st R B₀ : Addr}
     (hbo : Impl.MlKem.AArch64.Kem16P.bufOff bt (N₀ + 2) < 65536)
     (h4 : 4096 ≤ Impl.MlKem.AArch64.Kem16P.bufOff bt N₀)
     (hl₁ : SqLayP p st R B₀ s₁) (hl₂ : SqLayP p st R B₀ s₂)
-    (e28₁ : s₁.gpr .x28 = st) (e28₂ : s₂.gpr .x28 = st) (sp : s₁.sp = s₂.sp)
+    (e28₁ : s₁.gpr .x27 = st) (e28₂ : s₂.gpr .x27 = st) (sp : s₁.sp = s₂.sp)
     (hR : st + BitVec.ofNat 64 sd = R) (hsd' : sd + 32 ≤ 32768)
     (hB : st + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff bt N₀) = B₀)
     (h₁ : SInvP s₁ p st R B₀ A₁ B₁ N₀ m 0 s₁) (h₂ : SInvP s₂ p st R B₀ A₂ B₂ N₀ m 0 s₂) :
@@ -264,8 +264,8 @@ theorem prepareP_ok (L : KemLay) (sd bt : Nat) {s : State} {p seed outA outB tab
       (Prepared3 (seedState s.mem seed a L.k) (seedState s.mem seed b L.k) oa ob p outA outB table s) := by
   refine WP.mono_syms (startP_ok (sha3 := sha3) (a := a) (b := b) (m := m) L sd bt hN hbo hss hsb h.ptr h.seedPtr
     h.readable h.separate hh.lay hh.h28 hR hsd' hB) fun u ⟨ku, fu, _, u19, _, buA, buB, _⟩ sy => ?_
-  exact ⟨ku, Context.frameP h.context ku.rd ku.wr fu hh.tS hh.tF hh.tB, u19, by rw [ku.get .x28 (by decide)]; exact h.outLeft,
-    by rw [ku.get .x28 (by decide)]; exact h.outRight, by rw [sy]; exact h.symbol, fun i hi => buA.byte hi,
+  exact ⟨ku, Context.frameP h.context ku.rd ku.wr fu hh.tS hh.tF hh.tB, u19, by rw [ku.get .x27 (by decide)]; exact h.outLeft,
+    by rw [ku.get .x27 (by decide)]; exact h.outRight, by rw [sy]; exact h.symbol, fun i hi => buA.byte hi,
     fun i hi => buB.byte hi⟩
 
 /-- The start of a PRF pair. -/
@@ -280,7 +280,7 @@ theorem prepareP_relCT (L : KemLay) (sd bt : Nat) {σ₁ σ₂ : State} {p seed 
     (hB : st + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff bt N₀) = B₀)
     (sp : σ₁.sp = σ₂.sp) :
     RelCT isa (Eq2 σ₁ σ₂) (prepareP sha3 L sd bt sb ss a b N₀ m) TT := by
-  have b28 : σ₁.gpr .x28 = σ₂.gpr .x28 := by rw [hh₁.h28, hh₂.h28]
+  have b28 : σ₁.gpr .x27 = σ₂.gpr .x27 := by rw [hh₁.h28, hh₂.h28]
   have initCT : RelCT isa (Eq2 σ₁ σ₂) (Impl.MlKem.AArch64.Paired.initCall sb ss a b L.k) TT := by
     intro t v tr ur t' v' hh et ev
     obtain ⟨rfl, rfl⟩ := hh
@@ -293,7 +293,7 @@ theorem prepareP_relCT (L : KemLay) (sd bt : Nat) {σ₁ σ₂ : State} {p seed 
       hh₂.lay.scratch h₂.separate)
     fun u₁ u₂ ⟨ku₁, _, _, h19₁, h20₁, h21₁, _, pair₁⟩ ⟨ku₂, _, _, h19₂, h20₂, h21₂, _, pair₂⟩ => ?_
   · exact squeezeP_relCT (sha3 := sha3) sd bt hN hbo h4 (hh₁.lay.frame ku₁.rd ku₁.wr ku₁.sp) (hh₂.lay.frame ku₂.rd ku₂.wr ku₂.sp)
-      (by rw [ku₁.get .x28]; exact hh₁.h28) (by rw [ku₂.get .x28]; exact hh₂.h28)
+      (by rw [ku₁.get .x27]; exact hh₁.h28) (by rw [ku₂.get .x27]; exact hh₂.h28)
       (by rw [ku₁.sp, ku₂.sp, sp]) hR hsd' hB
       (sinvP_zero h19₁ h20₁ h21₁ pair₁) (sinvP_zero h19₂ h20₂ h21₂ pair₂)
 

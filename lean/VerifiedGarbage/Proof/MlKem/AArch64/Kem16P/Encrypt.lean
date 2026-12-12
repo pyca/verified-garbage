@@ -108,8 +108,8 @@ theorem outBuf_ok {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (h : 
   rw [ht]
   simp only [seqs]
   -- The pointers and `SamplePolyCBD₂`.
-  have sample : WP isa (.seq (.block (Impl.MlKem.AArch64.ptrTo .x0 .x28 (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N) ++
-      Impl.MlKem.AArch64.ptrTo .x1 .x28 T)) Impl.MlKem.AArch64.Noise.cbdCall) s fun v =>
+  have sample : WP isa (.seq (.block (Impl.MlKem.AArch64.ptrTo .x0 .x27 (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N) ++
+      Impl.MlKem.AArch64.ptrTo .x1 .x27 T)) Impl.MlKem.AArch64.Noise.cbdCall) s fun v =>
       Kept [R (kA s₀) L.sc T 1024] s v ∧
       PolyIsW (cw true) v.mem (sA L s₀ T)
         (samplePolyCBD 2 (bytesAt s.mem (sA L s₀ (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N)) 128)) := by
@@ -117,7 +117,7 @@ theorem outBuf_ok {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (h : 
     have ou : Only [.x0, .x1] s u := (ha.trans hu).mono (by simp)
     have ku : Kept [R (kA s₀) L.sc T 1024] s u := Kept.of_keep ou.keep ou.mem (by decide)
     exact cbdW_call (by rw [hu.get .x0 (by decide), ea, e28 h])
-      (by rw [eu, ha.get .x28 (by decide), e28 h]) dBT
+      (by rw [eu, ha.get .x27 (by decide), e28 h]) dBT
       (by rw [ou.rd, ou.wr, bR (by decide)]; exact Covers.cons (Covers.head cB) (Covers.right cT))
       (by rw [ou.wr]; exact cT)
       (fun v kv pv => ⟨ku.trans kv, by simpa only [ou.mem] using pv⟩)
@@ -282,7 +282,7 @@ theorem v_tailE {s₀ s : State} (hp : Pre P L s₀)
     (t₀ : PolyIsW 16 s.mem (sA L s₀ (TP P)) (KPke.dotK T (encY rv) P.k))
     (e2 : PolyIsW 16 s.mem (sA L s₀ (EP P)) (cbd rv (2 * P.k))) :
     WPs [Ntt16.Readonly.nttInvAtWithW (TP P) NS,Kem16.addWAt (TP P) (EP P),
-      Kem16.widenAt (TP P) (PP P),ddAt .x28 MB 1 (EP P),addAt (PP P) (EP P),
+      Kem16.widenAt (TP P) (PP P),ddAt .x27 MB 1 (EP P),addAt (PP P) (EP P),
       P.ceLAt (PP P) P.dv .x24 (0+32*P.du*P.k)] s
       (fun t => VInvW P L s₀ M kC co mE mB v rv mv P.k P.k t ∧
         bytesAt t.mem (kA s₀ (L.slot kC)+BitVec.ofNat 64 (co+32*P.du*P.k)) (32*P.dv)=
@@ -343,7 +343,7 @@ theorem v_restE {s₀ s : State} (hp : Pre P L s₀)
     (hcT : Covers [⟨s.syms "VG_MLKEM_GAMMA",512⟩] (s.rd++s.wr))
     (ha : ∀r∈encW P L s₀ kC co, (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint r)
     (e2 : PolyIsW 16 s.mem (sA L s₀ (EP P)) (cbd rv (2 * P.k))) :
-    WP isa (Impl.MlKem.AArch64.Kem16P.vRestP P .x19 0 .x28 MB .x24 0) s
+    WP isa (Impl.MlKem.AArch64.Kem16P.vRestP P .x19 0 .x27 MB .x24 0) s
       (fun t => VInvW P L s₀ M kC co mE mB v rv mv P.k P.k t ∧
         bytesAt t.mem (kA s₀ (L.slot kC)+BitVec.ofNat 64 (co+32*P.du*P.k)) (32*P.dv)=
           compressEncode P.dv (vPoly P T rv mv)) := by
@@ -410,7 +410,7 @@ theorem fused_u_rowE {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (h
     (B : EncPtr L s₀ kE eo kC co v) (hi : i<P.k)
     (h : EInvW true P L s₀ M kC co mE mB v rv mv P.k i s)
     {F G : (Nat × Nat) → Poly}
-    (hd : DotW.LoopDataW s Ma.base .x28 (s.gpr .x28+BitVec.ofNat 64 (TP P)) (s.syms "VG_MLKEM_GAMMA")
+    (hd : DotW.LoopDataW s Ma.base .x27 (s.gpr .x27+BitVec.ofNat 64 (TP P)) (s.syms "VG_MLKEM_GAMMA")
       (uTerms P Ma i) (Dot.polyValues F) (Dot.polyValues G) Dot.gammaValues)
     (hsum : Dot.polySum (uTerms P Ma i) F G = KPke.dotK (fun j => aMW true M mB j i) (encY rv) P.k)
     (ht : Optimized.TransformTables s)
@@ -549,7 +549,7 @@ theorem after_noiseP {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P)
     (ha : ∀r∈encW P L s₀ kC co, (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint r)
     (hE : PolyIsW 16 s.mem (sA L s₀ (EP P)) (cbd rv (2 * P.k))) :
     WP isa (seqs (((List.range P.k).map (Kem16.uRow P Ma .x24 0)) ++
-      [Impl.MlKem.AArch64.Kem16P.vRestP P .x19 0 .x28 MB .x24 0])) s
+      [Impl.MlKem.AArch64.Kem16P.vRestP P .x19 0 .x27 MB .x24 0])) s
       (fun t => VInvW P L s₀ M kC co s.mem mB v rv mv P.k P.k t ∧
         bytesAt t.mem (kA s₀ (L.slot kC)+BitVec.ofNat 64 (co+32*P.du*P.k)) (32*P.dv)=
           compressEncode P.dv (vPoly P T rv mv)) := by
@@ -742,7 +742,7 @@ theorem rest_bounds (hw : P.Wf) (hr : Noise.Room P) : Impl.MlKem.AArch64.Kem16P.
 /-- The shared function's entry. -/
 theorem restEnter_ok {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P)
     (h : KB P L s₀ s) :
-    WP isa (.block (((List.range 3).map fun k => .str .x (Impl.MlKem.AArch64.Kem16P.restOwn.getD k .x0) .x28
+    WP isa (.block (((List.range 3).map fun k => .str .x (Impl.MlKem.AArch64.Kem16P.restOwn.getD k .x0) .x27
         (Impl.MlKem.AArch64.Kem16P.restSave P + 8 * k)) ++
       ([Impl.MlKem.AArch64.mov .x19 .x0, Impl.MlKem.AArch64.mov .x24 .x1] : List Instr))) s fun t =>
       KB P L (atX19 s₀ (s.gpr .x0)) t ∧ t.gpr .x24 = s.gpr .x1 ∧ Frame [restR P L s₀] s.mem t.mem ∧
@@ -753,8 +753,8 @@ theorem restEnter_ok {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P)
   rw [WP.block_append_iff]
   have hin : ∀ k < 3, InRegions s.wr (kA s₀ L.sc + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.restSave P + 8 * k)) 8 :=
     fun k hk => in_R (cov_w hp h ⟨hp.scw, hp.scb⟩ hf) (k := 8 * k) (n := 8) (by omega_arith) (by decide)
-  refine WP.mono (WP.preservedV (KeyGen.saves_ok (kA s₀ L.sc) .x28 (Impl.MlKem.AArch64.Kem16P.restSave P)
-    Impl.MlKem.AArch64.Kem16P.restOwn (by simpa [Impl.MlKem.AArch64.Kem16P.restOwn] using h3) h8 3 (by decide) h.x28 hin) (hc := rfl))
+  refine WP.mono (WP.preservedV (KeyGen.saves_ok (kA s₀ L.sc) .x27 (Impl.MlKem.AArch64.Kem16P.restSave P)
+    Impl.MlKem.AArch64.Kem16P.restOwn (by simpa [Impl.MlKem.AArch64.Kem16P.restOwn] using h3) h8 3 (by decide) h.x27 hin) (hc := rfl))
     fun s₁ ⟨⟨g₁, r₁, w₁, p₁, z₁, f₁⟩, v₁⟩ => wp_mov fun s₂ h₂ e₂ => wp_mov fun s₃ h₃ e₃ => wp_nil ?_
   have k₁ : Keep [] s s₁ := ⟨fun r _ => by rw [g₁], r₁, w₁, p₁, v₁⟩
   have k₃ : Keep [.x19, .x24] s s₃ := (k₁.trans (h₂.keep.trans h₃.keep)).mono
@@ -790,29 +790,29 @@ theorem restEnter_ok {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P)
 theorem restLeave_ok {s₀ s u : State} {v : BitVec 64} (hp : Pre P L s₀) (hr : Noise.Room P)
     (hs : KB P L s₀ s)
     (h : KB P L (atX19 s₀ v) u) (hz : RestSaved P L s₀ s u.mem) :
-    WP isa (.block ((List.range 3).map fun k => .ldr .x (Impl.MlKem.AArch64.Kem16P.restOwn.getD k .x0) .x28
+    WP isa (.block ((List.range 3).map fun k => .ldr .x (Impl.MlKem.AArch64.Kem16P.restOwn.getD k .x0) .x27
         (Impl.MlKem.AArch64.Kem16P.restSave P + 8 * k))) u fun t =>
       KB P L s₀ t ∧ t.gpr .x24 = s.gpr .x24 ∧ t.gpr .x30 = s.gpr .x30 ∧ t.mem = u.mem := by
   have hw := hp.wf
   obtain ⟨h8, h3⟩ := rest_bounds hw hr
   have hf := rest_fits hp hr
-  have h28 : u.gpr .x28 = kA s₀ L.sc := by rw [h.x28, kA_atX19]
+  have h28 : u.gpr .x27 = kA s₀ L.sc := by rw [h.x27, kA_atX19]
   have cv : Covers [restR P L s₀] (u.rd ++ u.wr) := by
     have := cov_r (pre_atX19 hp v) h hp.scb hf
     rwa [kA_atX19] at this
-  have ld : ∀ k < 3, ∀ {w : State}, w.rd = u.rd ∧ w.wr = u.wr ∧ w.mem = u.mem ∧ w.gpr .x28 = kA s₀ L.sc →
-      w.gpr .x28 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.restSave P + 8 * k) =
+  have ld : ∀ k < 3, ∀ {w : State}, w.rd = u.rd ∧ w.wr = u.wr ∧ w.mem = u.mem ∧ w.gpr .x27 = kA s₀ L.sc →
+      w.gpr .x27 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.restSave P + 8 * k) =
         kA s₀ L.sc + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.restSave P + 8 * k) ∧
       InRegions (w.rd ++ w.wr) (kA s₀ L.sc + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.restSave P + 8 * k)) 8 ∧
       w.mem.readW (kA s₀ L.sc + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.restSave P + 8 * k)) 64 =
         s.gpr (Impl.MlKem.AArch64.Kem16P.restOwn.getD k .x0) :=
     fun k hk {w} ⟨hr, hw, hm, h28⟩ =>
       ⟨by rw [h28], by rw [hr, hw]; exact in_R cv (by omega_arith) (by decide), by rw [hm]; exact hz k hk⟩
-  have st : ∀ {w w' : State} {r : Reg}, Only [r] w w' → r ≠ .x28 →
-      w.rd = u.rd ∧ w.wr = u.wr ∧ w.mem = u.mem ∧ w.gpr .x28 = kA s₀ L.sc →
-      w'.rd = u.rd ∧ w'.wr = u.wr ∧ w'.mem = u.mem ∧ w'.gpr .x28 = kA s₀ L.sc :=
+  have st : ∀ {w w' : State} {r : Reg}, Only [r] w w' → r ≠ .x27 →
+      w.rd = u.rd ∧ w.wr = u.wr ∧ w.mem = u.mem ∧ w.gpr .x27 = kA s₀ L.sc →
+      w'.rd = u.rd ∧ w'.wr = u.wr ∧ w'.mem = u.mem ∧ w'.gpr .x27 = kA s₀ L.sc :=
     fun h hr ⟨a, b, c, d⟩ => ⟨by rw [h.rd, a], by rw [h.wr, b], by rw [h.mem, c],
-      by rw [h.get .x28 (by simpa using Ne.symm hr), d]⟩
+      by rw [h.get .x27 (by simpa using Ne.symm hr), d]⟩
   rw [show List.range 3 = [0, 1, 2] from rfl]
   simp only [List.map_cons, List.map_nil]
   have l₁ := ld 0 (by decide) (w := u) ⟨rfl, rfl, rfl, h28⟩

@@ -306,32 +306,33 @@ theorem apart_R {s₀ : State} (hp : Pre P s₀) {i b o l : Nat} (hi : i ≤ P.k
 
 /-! ## The end -/
 
-theorem pres_own : ∀ r ∈ preserved, r ∉ own → r ∉ [Reg.x0, .x30, .x24, .x25, .x26, .x27, .x28] := by decide
+theorem pres_own : ∀ r ∈ preserved, r ∉ own → r ∉ [Reg.x0, .x30, .x24, .x25, .x26, .x27] := by decide
 
 /-- Our caller's registers back, and the result. -/
 theorem restore_ok {s₀ : State} (hp : Pre P s₀) {u : State} (hk : KB P s₀ u) :
-    WP isa (.block [mov .x0 .x24, .ldr .x .x30 .x28 (SV P + 40), .ldr .x .x24 .x28 (SV P),
-      .ldr .x .x25 .x28 (SV P + 8), .ldr .x .x26 .x28 (SV P + 16), .ldr .x .x27 .x28 (SV P + 24),
-      .ldr .x .x28 .x28 (SV P + 32)]) u fun u' =>
+    WP isa (.block [mov .x0 .x24, .ldr .x .x30 .x27 (SV P + 32), .ldr .x .x24 .x27 (SV P),
+      .ldr .x .x25 .x27 (SV P + 8), .ldr .x .x26 .x27 (SV P + 16), .ldr .x .x27 .x27 (SV P + 24)]) u fun u' =>
       abiPreserved s₀ u' ∧ u'.gpr .x0 = u.gpr .x24 ∧ u'.mem = u.mem := by
   have hw := hp.wf
   have hsv : SV P % 8 = 0 ∧ SV P + 48 ≤ 32768 := by lom
   have cv := cov_r hp hk (b := 3) (o := SV P) (l := 48) (by decide) hp.sv
-  have ld : ∀ k < 6, ∀ {w : State}, w.rd = u.rd ∧ w.wr = u.wr ∧ w.mem = u.mem ∧ w.gpr .x28 = kA s₀ 3 →
-      w.gpr .x28 + BitVec.ofNat 64 (SV P + 8 * k) = kA s₀ 3 + BitVec.ofNat 64 (SV P + 8 * k) ∧
+  have ld : ∀ k < 5, ∀ {w : State}, w.rd = u.rd ∧ w.wr = u.wr ∧ w.mem = u.mem ∧ w.gpr .x27 = kA s₀ 3 →
+      w.gpr .x27 + BitVec.ofNat 64 (SV P + 8 * k) = kA s₀ 3 + BitVec.ofNat 64 (SV P + 8 * k) ∧
       InRegions (w.rd ++ w.wr) (kA s₀ 3 + BitVec.ofNat 64 (SV P + 8 * k)) 8 ∧
       w.mem.readW (kA s₀ 3 + BitVec.ofNat 64 (SV P + 8 * k)) 64 = s₀.gpr (own.getD k .x0) :=
-    fun k hk' {w} ⟨hr, hw, hm, h28⟩ =>
-      ⟨by rw [h28], by rw [hr, hw]; exact in_R cv (by omega_using [hk']) (by decide), by rw [hm]; exact hk.sv k hk'⟩
-  have st : ∀ {w w' : State} {r : Reg}, Only [r] w w' → r ≠ .x28 →
-      w.rd = u.rd ∧ w.wr = u.wr ∧ w.mem = u.mem ∧ w.gpr .x28 = kA s₀ 3 →
-      w'.rd = u.rd ∧ w'.wr = u.wr ∧ w'.mem = u.mem ∧ w'.gpr .x28 = kA s₀ 3 :=
+    fun k hk' {w} ⟨hr, hw, hm, h27⟩ =>
+      ⟨by rw [h27], by rw [hr, hw]; exact in_R cv (by omega_using [hk']) (by decide), by
+        rw [hm, hk.sv k (by omega_using [hk'])]
+        rcases (by omega_using [hk'] : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4) with rfl | rfl | rfl | rfl | rfl <;> rfl⟩
+  have st : ∀ {w w' : State} {r : Reg}, Only [r] w w' → r ≠ .x27 →
+      w.rd = u.rd ∧ w.wr = u.wr ∧ w.mem = u.mem ∧ w.gpr .x27 = kA s₀ 3 →
+      w'.rd = u.rd ∧ w'.wr = u.wr ∧ w'.mem = u.mem ∧ w'.gpr .x27 = kA s₀ 3 :=
     fun h hr ⟨a, b, c, d⟩ => ⟨by rw [h.rd, a], by rw [h.wr, b], by rw [h.mem, c],
-      by rw [h.get .x28 (by simpa using Ne.symm hr), d]⟩
+      by rw [h.get .x27 (by simpa using Ne.symm hr), d]⟩
   refine wp_mov fun s₁ h₁ e₁ => ?_
-  have g₁ := st h₁ (by decide) ⟨rfl, rfl, rfl, hk.x28⟩
-  have l₁ := ld 5 (by decide) g₁
-  refine wp_ldrx (a := kA s₀ 3 + BitVec.ofNat 64 (SV P + 8 * 5)) (by kl) l₁.1 l₁.2.1 fun s₂ h₂ e₂ => ?_
+  have g₁ := st h₁ (by decide) ⟨rfl, rfl, rfl, hk.x27⟩
+  have l₁ := ld 4 (by decide) g₁
+  refine wp_ldrx (a := kA s₀ 3 + BitVec.ofNat 64 (SV P + 8 * 4)) (by kl) l₁.1 l₁.2.1 fun s₂ h₂ e₂ => ?_
   have g₂ := st h₂ (by decide) g₁
   have l₂ := ld 0 (by decide) g₂
   refine wp_ldrx (a := kA s₀ 3 + BitVec.ofNat 64 (SV P + 8 * 0)) (by kl) l₂.1 l₂.2.1 fun s₃ h₃ e₃ => ?_
@@ -343,24 +344,20 @@ theorem restore_ok {s₀ : State} (hp : Pre P s₀) {u : State} (hk : KB P s₀ 
   refine wp_ldrx (a := kA s₀ 3 + BitVec.ofNat 64 (SV P + 8 * 2)) (by kl) l₄.1 l₄.2.1 fun s₅ h₅ e₅ => ?_
   have g₅ := st h₅ (by decide) g₄
   have l₅ := ld 3 (by decide) g₅
-  refine wp_ldrx (a := kA s₀ 3 + BitVec.ofNat 64 (SV P + 8 * 3)) (by kl) l₅.1 l₅.2.1 fun s₆ h₆ e₆ => ?_
-  have g₆ := st h₆ (by decide) g₅
-  have l₆ := ld 4 (by decide) g₆
-  refine wp_ldrx (a := kA s₀ 3 + BitVec.ofNat 64 (SV P + 8 * 4)) (by kl) l₆.1 l₆.2.1 fun s₇ h₇ e₇ =>
+  refine wp_ldrx (a := kA s₀ 3 + BitVec.ofNat 64 (SV P + 8 * 3)) (by kl) l₅.1 l₅.2.1 fun s₆ h₆ e₆ =>
     wp_nil ?_
-  have o₇ : Only [.x0, .x30, .x24, .x25, .x26, .x27, .x28] u s₇ :=
-    ((((((h₁.trans h₂).trans h₃).trans h₄).trans h₅).trans h₆).trans h₇).mono
-  refine ⟨⟨fun r hr => ?_, by rw [o₇.sp, hk.sp], fun r hr => (o₇.vcs r hr).trans (hk.vcs r hr)⟩, ?_, o₇.mem⟩
+  have o₆ : Only [.x0, .x30, .x24, .x25, .x26, .x27] u s₆ :=
+    (((((h₁.trans h₂).trans h₃).trans h₄).trans h₅).trans h₆).mono
+  refine ⟨⟨fun r hr => ?_, by rw [o₆.sp, hk.sp], fun r hr => (o₆.vcs r hr).trans (hk.vcs r hr)⟩, ?_, o₆.mem⟩
   · by_cases ho : r ∈ own
-    · rcases mem6 ho with rfl | rfl | rfl | rfl | rfl | rfl
-      · rw [h₇.get .x24, h₆.get .x24, h₅.get .x24, h₄.get .x24, e₃]; exact l₂.2.2
-      · rw [h₇.get .x25, h₆.get .x25, h₅.get .x25, e₄]; exact l₃.2.2
-      · rw [h₇.get .x26, h₆.get .x26, e₅]; exact l₄.2.2
-      · rw [h₇.get .x27, e₆]; exact l₅.2.2
-      · rw [e₇]; exact l₆.2.2
-      · rw [h₇.get .x30, h₆.get .x30, h₅.get .x30, h₄.get .x30, h₃.get .x30, e₂]; exact l₁.2.2
-    · rw [o₇.get r (pres_own r hr ho), hk.cs r hr ho]
-  · rw [h₇.get .x0, h₆.get .x0, h₅.get .x0, h₄.get .x0, h₃.get .x0, h₂.get .x0, e₁]
+    · rcases mem5 ho with rfl | rfl | rfl | rfl | rfl
+      · rw [h₆.get .x24, h₅.get .x24, h₄.get .x24, e₃]; exact l₂.2.2
+      · rw [h₆.get .x25, h₅.get .x25, e₄]; exact l₃.2.2
+      · rw [h₆.get .x26, e₅]; exact l₄.2.2
+      · rw [e₆]; exact l₅.2.2
+      · rw [h₆.get .x30, h₅.get .x30, h₄.get .x30, h₃.get .x30, e₂]; exact l₁.2.2
+    · rw [o₆.get r (pres_own r hr ho), hk.cs r hr ho]
+  · rw [h₆.get .x0, h₅.get .x0, h₄.get .x0, h₃.get .x0, h₂.get .x0, e₁]
 
 /-- A region apart from what `EndInvW` (`Kem16/KgCommon.lean`) describes. -/
 abbrev Far (P : KemLay) (s₀ : State) (r : Region) : Prop :=
@@ -501,16 +498,17 @@ structure Pre (P : KemLay) (L : Layout) (s₀ : State) : Prop where
   scl : L.len L.sc = P.scl
   wf : P.Wf
 
-/-- Our caller's `x24`–`x28` and `x30`, saved in `scratch`. -/
+/-- Our caller's `x24`–`x27` and `x30`, saved in `scratch`, and pointer 2 after them (`A2`). -/
 def Saved (P : KemLay) (L : Layout) (s₀ : State) (m : Mem) : Prop :=
-  ∀ k < 6, m.readW (kA s₀ L.sc + BitVec.ofNat 64 (SV P + 8 * k)) 64 = s₀.gpr (kemOwn.getD k .x0)
+  ∀ k < 6, m.readW (kA s₀ L.sc + BitVec.ofNat 64 (SV P + 8 * k)) 64 =
+    s₀.gpr ((kemOwn ++ [argReg (L.slot 2)]).getD k .x0)
 
 /-- From the prologue on. -/
 structure KB (P : KemLay) (L : Layout) (s₀ s : State) : Prop where
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
-  ptr : ∀ k < 4, s.gpr (slotReg k) = kA s₀ (L.slot k)
+  ptr : ∀ k < 4, k ≠ 2 → s.gpr (slotReg k) = kA s₀ (L.slot k)
   cs : ∀ r ∈ preserved, r ∉ kemOwn → s.gpr r = s₀.gpr r
   sv : Saved P L s₀ s.mem
   ro : ∀ b < L.nrd, bytesAt s.mem (kA s₀ b) (L.len b) = bytesAt s₀.mem (kA s₀ b) (L.len b)
@@ -520,10 +518,14 @@ structure KB (P : KemLay) (L : Layout) (s₀ s : State) : Prop where
 
 variable {L : Layout}
 
-theorem KB.x28 {s₀ s : State} (h : KB P L s₀ s) : s.gpr .x28 = kA s₀ L.sc := h.ptr 3 (by decide)
-theorem KB.x25 {s₀ s : State} (h : KB P L s₀ s) : s.gpr .x25 = kA s₀ (L.slot 0) := h.ptr 0 (by decide)
-theorem KB.x26 {s₀ s : State} (h : KB P L s₀ s) : s.gpr .x26 = kA s₀ (L.slot 1) := h.ptr 1 (by decide)
-theorem KB.x27 {s₀ s : State} (h : KB P L s₀ s) : s.gpr .x27 = kA s₀ (L.slot 2) := h.ptr 2 (by decide)
+theorem KB.x27 {s₀ s : State} (h : KB P L s₀ s) : s.gpr .x27 = kA s₀ L.sc := h.ptr 3 (by decide) (by decide)
+theorem KB.x25 {s₀ s : State} (h : KB P L s₀ s) : s.gpr .x25 = kA s₀ (L.slot 0) := h.ptr 0 (by decide) (by decide)
+theorem KB.x26 {s₀ s : State} (h : KB P L s₀ s) : s.gpr .x26 = kA s₀ (L.slot 1) := h.ptr 1 (by decide) (by decide)
+
+/-- Pointer 2, kept in `scratch`. -/
+theorem KB.a2 {s₀ s : State} (h : KB P L s₀ s) :
+    s.mem.readW (s.gpr .x27 + BitVec.ofNat 64 (A2 P)) 64 = kA s₀ (L.slot 2) := by
+  rw [h.x27]; exact h.sv 5 (by decide)
 
 theorem slot_pres {k : Nat} (hk : k < 4) : slotReg k ∈ preserved ∧ slotReg k ≠ .x30 := by
   rcases (by omega_arith : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> decide
@@ -555,7 +557,7 @@ theorem KB.frame {s₀ s s' : State} (h : KB P L s₀ s) {rs : List Region} {reg
     (hk : Keep regs s s') (hf : Frame rs s.mem s'.mem) (hr : ∀ r ∈ keptK, r ∉ regs)
     (hd : ∀ r ∈ rs, Safe P L s₀ r) : KB P L s₀ s' :=
   ⟨by rw [hk.rd, h.rd], by rw [hk.wr, h.wr], by rw [hk.sp, h.sp],
-    fun k hk' => by rw [hk.get _ (hr _ (slot_keptK k hk')), h.ptr k hk'],
+    fun k hk' h2 => by rw [hk.get _ (hr _ (slot_keptK k hk')), h.ptr k hk' h2],
     fun r hp ho => by rw [hk.get r (hr r (pres_keptK r hp ho)), h.cs r hp ho],
     h.sv.frame hf fun r hr => (hd r hr).1,
     fun b hb => by
@@ -571,7 +573,7 @@ not callee-saved. -/
 theorem KB.call {s₀ s s' : State} (h : KB P L s₀ s) {rs : List Region} (hk : Kept rs s s')
     (hd : ∀ r ∈ rs, Safe P L s₀ r) : KB P L s₀ s' :=
   ⟨by rw [hk.rd, h.rd], by rw [hk.wr, h.wr], by rw [hk.sp, h.sp],
-    fun k hk' => by rw [hk.cs _ (slot_pres hk').1 (slot_pres hk').2, h.ptr k hk'],
+    fun k hk' h2 => by rw [hk.cs _ (slot_pres hk').1 (slot_pres hk').2, h.ptr k hk' h2],
     fun r hp ho => by rw [hk.cs r hp (fun e => ho (by rw [e]; decide)), h.cs r hp ho],
     h.sv.frame hk.frame fun r hr => (hd r hr).1,
     fun b hb => by
@@ -652,11 +654,11 @@ theorem sdisj {s₀ : State} (hp : Pre P L s₀) {o₁ l₁ o₂ l₂ : Nat} (f�
   hp.args.rdisj hp.scb hp.scb (hp.fs f₁) (hp.fs f₂) (.inl rfl) (.inr h)
 
 theorem hsetup {s₀ s : State} (hp : Pre P L s₀) (h : KB P L s₀ s) {rate : Nat} (hr : rate ∈ Spec.Sha3.rates) :
-    HSetup .x28 ST WK rate s := by
+    HSetup .x27 ST WK rate s := by
   have hw := hp.wf
   obtain f : ∀ {o l : Nat}, o + l ≤ 840 → o + l ≤ SV P + 48 := fun h => by lom
-  obtain e : ∀ o l, (⟨s.gpr .x28 + BitVec.ofNat 64 o, l⟩ : Region) = R (kA s₀) L.sc o l := fun o l => by
-    rw [h.x28]
+  obtain e : ∀ o l, (⟨s.gpr .x27 + BitVec.ofNat 64 o, l⟩ : Region) = R (kA s₀) L.sc o l := fun o l => by
+    rw [h.x27]
   refine ⟨by decide, by decide, by decide, hr, ?_, by rw [h.sp]; exact hp.sp16, ?_, ?_, ?_⟩
   · rw [e, e]; exact sdisj hp (f (by decide)) (f (by decide)) (by decide)
   · rw [e]; exact stk_R hp h hp.scb (hp.fs (f (by decide)))
@@ -665,13 +667,13 @@ theorem hsetup {s₀ s : State} (hp : Pre P L s₀) (h : KB P L s₀ s) {rate : 
 
 /-- A piece at bytes `[o, o + l)` of the buffer in `slotReg k`, apart from the
 Keccak state and working space. -/
-theorem pieceOk {s₀ s : State} (hp : Pre P L s₀) (h : KB P L s₀ s) {w : Bool} {k o l : Nat} (hk : k < 4)
+theorem pieceOk {s₀ s : State} (hp : Pre P L s₀) (h : KB P L s₀ s) {w : Bool} {k o l : Nat} (hk : k < 4) (h2 : k ≠ 2)
     (f : o + l ≤ L.len (L.slot k)) (hs : L.slot k ≠ L.sc ∨ 840 ≤ o) (hl : l < 65536)
-    (hw : w = true → L.nrd ≤ L.slot k) : PieceOk .x28 ST WK s w ⟨slotReg k, o, l⟩ := by
+    (hw : w = true → L.nrd ≤ L.slot k) : PieceOk .x27 ST WK s w ⟨slotReg k, o, l⟩ := by
   obtain hb := hp.lt hk
-  obtain eb : preg s ⟨slotReg k, o, l⟩ = R (kA s₀) (L.slot k) o l := by simp only [preg, h.ptr k hk]
-  obtain e : ∀ o l, (⟨s.gpr .x28 + BitVec.ofNat 64 o, l⟩ : Region) = R (kA s₀) L.sc o l := fun o l => by
-    rw [h.x28]
+  obtain eb : preg s ⟨slotReg k, o, l⟩ = R (kA s₀) (L.slot k) o l := by simp only [preg, h.ptr k hk h2]
+  obtain e : ∀ o l, (⟨s.gpr .x27 + BitVec.ofNat 64 o, l⟩ : Region) = R (kA s₀) L.sc o l := fun o l => by
+    rw [h.x27]
   obtain ho : o < 65536 := by have := hp.args.len _ hb; omega_arith
   obtain fs : ∀ {o l : Nat}, o + l ≤ 840 → o + l ≤ L.len L.sc := fun h => hp.fs (by have := hp.wf; lom)
   refine ⟨slot_pres hk, ho, hl, ?_, ?_, ?_, ?_⟩
@@ -694,17 +696,17 @@ theorem pieceOk {s₀ s : State} (hp : Pre P L s₀) (h : KB P L s₀ s) {w : Bo
 /-- An output of a hash: bytes `[o, o + l)` of a written buffer, apart from
 the saved registers. -/
 def OutOk (P : KemLay) (L : Layout) (p : Piece) : Prop :=
-  ∃ k o l, p = ⟨slotReg k, o, l⟩ ∧ k < 4 ∧ L.nrd ≤ L.slot k ∧ o + l ≤ L.len (L.slot k) ∧
+  ∃ k o l, p = ⟨slotReg k, o, l⟩ ∧ k < 4 ∧ k ≠ 2 ∧ L.nrd ≤ L.slot k ∧ o + l ≤ L.len (L.slot k) ∧
     (L.slot k ≠ L.sc ∨ SV P + 48 ≤ o ∨ o + l ≤ SV P)
 
 /-- A hash keeps what holds throughout. -/
 theorem KB.hash {s₀ s s' : State} (hp : Pre P L s₀) (h : KB P L s₀ s) {outs : List Piece}
-    (hk : Kept (STr .x28 ST s :: WKr .x28 WK s :: below s.sp 16 :: outs.map (preg s)) s s')
+    (hk : Kept (STr .x27 ST s :: WKr .x27 WK s :: below s.sp 16 :: outs.map (preg s)) s s')
     (ho : ∀ p ∈ outs, OutOk P L p) : KB P L s₀ s' := by
   have hw := hp.wf
   refine h.call hk fun r hr => ?_
-  obtain e : ∀ o l, (⟨s.gpr .x28 + BitVec.ofNat 64 o, l⟩ : Region) = R (kA s₀) L.sc o l := fun o l => by
-    rw [h.x28]
+  obtain e : ∀ o l, (⟨s.gpr .x27 + BitVec.ofNat 64 o, l⟩ : Region) = R (kA s₀) L.sc o l := fun o l => by
+    rw [h.x27]
   rcases List.mem_cons.mp hr with rfl | hr
   · rw [VG.Proof.MlKem.AArch64.STr, e]; exact safe_scr hp (by lom)
   rcases List.mem_cons.mp hr with rfl | hr
@@ -712,8 +714,8 @@ theorem KB.hash {s₀ s s' : State} (hp : Pre P L s₀) (h : KB P L s₀ s) {out
   rcases List.mem_cons.mp hr with rfl | hr
   · rw [h.sp]; exact safe_below hp
   obtain ⟨p, hp', rfl⟩ := List.mem_map.mp hr
-  obtain ⟨k, o, l, rfl, hk, hw, f, hs⟩ := ho p hp'
-  simp only [preg, h.ptr k hk]
+  obtain ⟨k, o, l, rfl, hk, h2, hw, f, hs⟩ := ho p hp'
+  simp only [preg, h.ptr k hk h2]
   exact safe_R hp ⟨hw, hp.lt hk⟩ f hs
 
 /-! ## The prologue and the epilogue -/
@@ -732,29 +734,32 @@ theorem cov_w₀ {s₀ : State} (hp : Pre P L s₀) {b o l : Nat} (hb : L.nrd �
 structure AfterPro (P : KemLay) (L : Layout) (s₀ s : State) : Prop where
   kb : KB P L s₀ s
   x24 : s.gpr .x24 = 1
-  keep : Keep [.x25, .x26, .x27, .x28, .x24] s₀ s
+  keep : Keep [.x25, .x26, .x27, .x24] s₀ s
   mem : s.mem = s₀.mem ∨ Frame [svR P L s₀] s₀.mem s.mem
 
-theorem pres_pro : ∀ r ∈ preserved, r ∉ kemOwn → r ∉ [Reg.x25, .x26, .x27, .x28, .x24] := by decide
+theorem pres_pro : ∀ r ∈ preserved, r ∉ kemOwn → r ∉ [Reg.x25, .x26, .x27, .x24] := by decide
 
 theorem prologue_ok {s₀ : State} (hp : Pre P L s₀) :
     WP isa (.block (P.kemPrologue L.sc [L.slot 0, L.slot 1, L.slot 2, L.slot 3])) s₀ (AfterPro P L s₀) := by
   have hw := hp.wf
   rw [KemLay.kemPrologue, List.append_assoc, WP.block_append_iff]
-  obtain hin : ∀ k < kemOwn.length, InRegions s₀.wr (kA s₀ L.sc + BitVec.ofNat 64 (SV P + 8 * k)) 8 :=
+  obtain hl : (kemOwn ++ [argReg ([L.slot 0, L.slot 1, L.slot 2, L.slot 3].getD 2 0)]).length = 6 := rfl
+  obtain hin : ∀ k < (kemOwn ++ [argReg ([L.slot 0, L.slot 1, L.slot 2, L.slot 3].getD 2 0)]).length,
+      InRegions s₀.wr (kA s₀ L.sc + BitVec.ofNat 64 (SV P + 8 * k)) 8 :=
     fun k hk => in_R (cov_w₀ hp ⟨hp.scw, hp.scb⟩ (o := SV P) (l := 48) hp.sv) (k := 8 * k)
-      (n := 8) (by simp only [kemOwn, List.length_cons, List.length_nil] at hk; omega_arith) (by decide)
-  obtain hsv : SV P + 8 * kemOwn.length ≤ 32768 := by simp only [kemOwn, List.length_cons, List.length_nil]; lom
-  refine WP.mono (WP.preservedV (KeyGen.saves_ok (kA s₀ L.sc) (argReg L.sc) (SV P) kemOwn hsv (by lom) 6
-    (by decide) rfl hin) (hc := rfl))
+      (n := 8) (by rw [hl] at hk; omega_arith) (by decide)
+  obtain hsv : SV P + 8 * (kemOwn ++ [argReg ([L.slot 0, L.slot 1, L.slot 2, L.slot 3].getD 2 0)]).length ≤ 32768 := by
+    rw [hl]; lom
+  refine WP.mono (WP.preservedV (KeyGen.saves_ok (kA s₀ L.sc) (argReg L.sc) (SV P) _ hsv (by lom) 6
+    (by rw [hl]) rfl hin) (hc := rfl))
     fun s₁ ⟨⟨g₁, r₁, w₁, p₁, z₁, f₁⟩, hv₁⟩ => ?_
-  rw [show List.range 4 = [0, 1, 2, 3] from rfl]
+  rw [hl] at f₁
   simp only [List.map_cons, List.map_nil, List.cons_append, List.nil_append, List.getD_cons_zero,
-    List.getD_cons_succ]
-  refine wp_mov fun s₂ h₂ e₂ => wp_mov fun s₃ h₃ e₃ => wp_mov fun s₄ h₄ e₄ => wp_mov fun s₅ h₅ e₅ =>
+    List.getD_cons_succ] at z₁ ⊢
+  refine wp_mov fun s₂ h₂ e₂ => wp_mov fun s₃ h₃ e₃ => wp_mov fun s₅ h₅ e₅ =>
     wp_movz fun s₆ h₆ e₆ => wp_nil ?_
-  obtain o₆ : Only [.x25, .x26, .x27, .x28, .x24] s₁ s₆ := ((((h₂.trans h₃).trans h₄).trans h₅).trans h₆).mono
-  obtain k₆ : Keep [.x25, .x26, .x27, .x28, .x24] s₀ s₆ :=
+  obtain o₆ : Only [.x25, .x26, .x27, .x24] s₁ s₆ := (((h₂.trans h₃).trans h₅).trans h₆).mono
+  obtain k₆ : Keep [.x25, .x26, .x27, .x24] s₀ s₆ :=
     ⟨fun r hr => by rw [o₆.get r hr, g₁], by rw [o₆.rd, r₁], by rw [o₆.wr, w₁], by rw [o₆.sp, p₁], fun r hr => (o₆.vcs r hr).trans (hv₁ r hr)⟩
   obtain a : ∀ (b : Nat) {w w' : State} {r : Reg}, Only [r] w w' → r ∈ [Reg.x24, .x25, .x26, .x27, .x28] →
       w'.gpr (argReg b) = w.gpr (argReg b) := fun b _ _ r h hr => h.get _ fun h' => by
@@ -763,17 +768,15 @@ theorem prologue_ok {s₀ : State} (hp : Pre P L s₀) :
     rcases mem5 hr with rfl | rfl | rfl | rfl | rfl
     exacts [this.1 e, this.2.1 e, this.2.2.1 e, this.2.2.2.1 e, this.2.2.2.2 e]
   obtain v₁ : ∀ b, s₁.gpr (argReg b) = kA s₀ b := fun b => by rw [g₁]; rfl
-  refine ⟨⟨k₆.rd, k₆.wr, k₆.sp, fun k hk => ?_, fun r hr ho => k₆.get r (pres_pro r hr ho), fun k hk => ?_,
+  refine ⟨⟨k₆.rd, k₆.wr, k₆.sp, fun k hk h2 => ?_, fun r hr ho => k₆.get r (pres_pro r hr ho), fun k hk => ?_,
     fun b hb => ?_, hp.args.len, (fun hb => by have := hp.scw; have := hp.scb; omega_arith), k₆.vcs⟩, by rw [e₆]; rfl, k₆,
     .inr (by rw [o₆.mem]; exact f₁)⟩
-  · rcases (by omega_arith : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
-    · rw [h₆.get (slotReg 0) (by decide), h₅.get (slotReg 0) (by decide), h₄.get (slotReg 0) (by decide),
+  · rcases (by omega_arith : k = 0 ∨ k = 1 ∨ k = 3) with rfl | rfl | rfl
+    · rw [h₆.get (slotReg 0) (by decide), h₅.get (slotReg 0) (by decide),
         h₃.get (slotReg 0) (by decide), e₂, v₁]
-    · rw [h₆.get (slotReg 1) (by decide), h₅.get (slotReg 1) (by decide), h₄.get (slotReg 1) (by decide),
+    · rw [h₆.get (slotReg 1) (by decide), h₅.get (slotReg 1) (by decide),
         e₃, a _ h₂ (by decide), v₁]
-    · rw [h₆.get (slotReg 2) (by decide), h₅.get (slotReg 2) (by decide), e₄, a _ h₃ (by decide),
-        a _ h₂ (by decide), v₁]
-    · rw [h₆.get (slotReg 3) (by decide), e₅, a _ h₄ (by decide), a _ h₃ (by decide), a _ h₂ (by decide), v₁]
+    · rw [h₆.get (slotReg 3) (by decide), e₅, a _ h₃ (by decide), a _ h₂ (by decide), v₁]
   · rw [o₆.mem]; exact z₁ k hk
   · rw [o₆.mem]
     exact bytesAt_frame f₁ (fun r hr => by
@@ -789,21 +792,23 @@ theorem epilogue_ok {s₀ : State} (hp : Pre P L s₀) {u : State} (hk : KB P L 
   have hw := hp.wf
   obtain h8 : SV P % 8 = 0 ∧ SV P + 48 ≤ 32768 := by lom
   obtain cv := cov_sr hp hk (o := SV P) (l := 48) (Nat.le_refl _)
-  obtain ld : ∀ k < 6, ∀ {w : State}, w.rd = u.rd ∧ w.wr = u.wr ∧ w.mem = u.mem ∧ w.gpr .x28 = kA s₀ L.sc →
-      w.gpr .x28 + BitVec.ofNat 64 (SV P + 8 * k) = kA s₀ L.sc + BitVec.ofNat 64 (SV P + 8 * k) ∧
+  obtain ld : ∀ k < 5, ∀ {w : State}, w.rd = u.rd ∧ w.wr = u.wr ∧ w.mem = u.mem ∧ w.gpr .x27 = kA s₀ L.sc →
+      w.gpr .x27 + BitVec.ofNat 64 (SV P + 8 * k) = kA s₀ L.sc + BitVec.ofNat 64 (SV P + 8 * k) ∧
       InRegions (w.rd ++ w.wr) (kA s₀ L.sc + BitVec.ofNat 64 (SV P + 8 * k)) 8 ∧
       w.mem.readW (kA s₀ L.sc + BitVec.ofNat 64 (SV P + 8 * k)) 64 = s₀.gpr (kemOwn.getD k .x0) :=
-    fun k hk' {w} ⟨hr, hw, hm, h28⟩ =>
-      ⟨by rw [h28], by rw [hr, hw]; exact in_R cv (by omega_arith) (by decide), by rw [hm]; exact hk.sv k hk'⟩
-  obtain st : ∀ {w w' : State} {r : Reg}, Only [r] w w' → r ≠ .x28 →
-      w.rd = u.rd ∧ w.wr = u.wr ∧ w.mem = u.mem ∧ w.gpr .x28 = kA s₀ L.sc →
-      w'.rd = u.rd ∧ w'.wr = u.wr ∧ w'.mem = u.mem ∧ w'.gpr .x28 = kA s₀ L.sc :=
+    fun k hk' {w} ⟨hr, hw, hm, h27⟩ =>
+      ⟨by rw [h27], by rw [hr, hw]; exact in_R cv (by omega_arith) (by decide), by
+        rw [hm, hk.sv k (by omega_arith)]
+        rcases (by omega_arith : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4) with rfl | rfl | rfl | rfl | rfl <;> rfl⟩
+  obtain st : ∀ {w w' : State} {r : Reg}, Only [r] w w' → r ≠ .x27 →
+      w.rd = u.rd ∧ w.wr = u.wr ∧ w.mem = u.mem ∧ w.gpr .x27 = kA s₀ L.sc →
+      w'.rd = u.rd ∧ w'.wr = u.wr ∧ w'.mem = u.mem ∧ w'.gpr .x27 = kA s₀ L.sc :=
     fun h hr ⟨a, b, c, d⟩ => ⟨by rw [h.rd, a], by rw [h.wr, b], by rw [h.mem, c],
-      by rw [h.get .x28 (by simpa using Ne.symm hr), d]⟩
-  rw [KemLay.kemEpilogue, show List.range 6 = [0, 1, 2, 3, 4, 5] from rfl]
+      by rw [h.get .x27 (by simpa using Ne.symm hr), d]⟩
+  rw [KemLay.kemEpilogue, show List.range 5 = [0, 1, 2, 3, 4] from rfl]
   simp only [List.map_cons, List.map_nil]
   refine wp_mov fun s₁ h₁ e₁ => ?_
-  obtain g₁ := st h₁ (by decide) ⟨rfl, rfl, rfl, hk.x28⟩
+  obtain g₁ := st h₁ (by decide) ⟨rfl, rfl, rfl, hk.x27⟩
   obtain l₁ := ld 0 (by decide) g₁
   refine wp_ldrx (a := kA s₀ L.sc + BitVec.ofNat 64 (SV P + 8 * 0)) (by lom) l₁.1 l₁.2.1 fun s₂ h₂ e₂ => ?_
   obtain g₂ := st h₂ (by decide) g₁
@@ -817,31 +822,24 @@ theorem epilogue_ok {s₀ : State} (hp : Pre P L s₀) {u : State} (hk : KB P L 
   refine wp_ldrx (a := kA s₀ L.sc + BitVec.ofNat 64 (SV P + 8 * 3)) (by lom) l₄.1 l₄.2.1 fun s₅ h₅ e₅ => ?_
   obtain g₅ := st h₅ (by decide) g₄
   obtain l₅ := ld 4 (by decide) g₅
-  refine wp_ldrx (a := kA s₀ L.sc + BitVec.ofNat 64 (SV P + 8 * 4)) (by lom) l₅.1 l₅.2.1 fun s₆ h₆ e₆ => ?_
-  obtain g₆ := st h₆ (by decide) g₅
-  obtain l₆ := ld 5 (by decide) g₆
-  refine wp_ldrx (a := kA s₀ L.sc + BitVec.ofNat 64 (SV P + 8 * 5)) (by lom) l₆.1 l₆.2.1 fun s₇ h₇ e₇ =>
+  refine wp_ldrx (a := kA s₀ L.sc + BitVec.ofNat 64 (SV P + 8 * 4)) (by lom) l₅.1 l₅.2.1 fun s₆ h₆ e₆ =>
     wp_nil ?_
-  obtain o₇ : Only [.x0, .x24, .x30, .x25, .x26, .x27, .x28] u s₇ :=
-    ((((((h₁.trans h₂).trans h₃).trans h₄).trans h₅).trans h₆).trans h₇).mono
-  refine ⟨⟨fun r hr => ?_, by rw [o₇.sp, hk.sp], fun r hr => (o₇.vcs r hr).trans (hk.vcs r hr)⟩, ?_, o₇.mem⟩
+  obtain o₆ : Only [.x0, .x24, .x30, .x25, .x26, .x27] u s₆ :=
+    (((((h₁.trans h₂).trans h₃).trans h₄).trans h₅).trans h₆).mono
+  refine ⟨⟨fun r hr => ?_, by rw [o₆.sp, hk.sp], fun r hr => (o₆.vcs r hr).trans (hk.vcs r hr)⟩, ?_, o₆.mem⟩
   · by_cases ho : r ∈ kemOwn
-    · rcases mem6 ho with rfl | rfl | rfl | rfl | rfl | rfl
-      · rw [h₇.get .x24 (by decide), h₆.get .x24 (by decide), h₅.get .x24 (by decide),
-          h₄.get .x24 (by decide), h₃.get .x24 (by decide)]
+    · rcases mem5 ho with rfl | rfl | rfl | rfl | rfl
+      · rw [h₆.get .x24 (by decide), h₅.get .x24 (by decide), h₄.get .x24 (by decide), h₃.get .x24 (by decide)]
         exact e₂.trans l₁.2.2
-      · rw [h₇.get .x30 (by decide), h₆.get .x30 (by decide), h₅.get .x30 (by decide),
-          h₄.get .x30 (by decide)]
+      · rw [h₆.get .x30 (by decide), h₅.get .x30 (by decide), h₄.get .x30 (by decide)]
         exact e₃.trans l₂.2.2
-      · rw [h₇.get .x25 (by decide), h₆.get .x25 (by decide), h₅.get .x25 (by decide)]
+      · rw [h₆.get .x25 (by decide), h₅.get .x25 (by decide)]
         exact e₄.trans l₃.2.2
-      · rw [h₇.get .x26 (by decide), h₆.get .x26 (by decide)]
+      · rw [h₆.get .x26 (by decide)]
         exact e₅.trans l₄.2.2
-      · rw [h₇.get .x27 (by decide)]
-        exact e₆.trans l₅.2.2
-      · exact e₇.trans l₆.2.2
-    · rw [o₇.get r (by revert r; decide), hk.cs r hr ho]
-  · rw [h₇.get .x0 (by decide), h₆.get .x0 (by decide), h₅.get .x0 (by decide), h₄.get .x0 (by decide),
+      · exact e₆.trans l₅.2.2
+    · rw [o₆.get r (by revert r; decide), hk.cs r hr ho]
+  · rw [h₆.get .x0 (by decide), h₅.get .x0 (by decide), h₄.get .x0 (by decide),
       h₃.get .x0 (by decide), h₂.get .x0 (by decide), e₁]
 
 end VG.Proof.MlKem.AArch64.Kem

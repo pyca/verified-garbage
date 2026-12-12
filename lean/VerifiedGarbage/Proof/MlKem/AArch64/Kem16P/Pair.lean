@@ -52,7 +52,7 @@ theorem pairP_iff (sb ss off sd bt : Nat) (L : KemLay) (a N₀ m : Nat) (s : Sta
 /-- A PRF pair's memory beyond `Paired.BeginInput`. -/
 structure PrfInput (p outA outB table st R B₀ : Addr) (s : State) : Prop where
   lay : SqLayP p st R B₀ s
-  h28 : s.gpr .x28 = st
+  h28 : s.gpr .x27 = st
   tS : (Region.mk table 4096).Disjoint (stR st)
   tF : (Region.mk table 4096).Disjoint (frame s.sp)
   aS : (polyRegion outA).Disjoint (stR st)
@@ -106,8 +106,8 @@ theorem beginP_ok {w16 : Bool} (L : KemLay) (sd bt : Nat) {s : State}
       (BeginPPostW w16 (seedState s.mem seed a L.k) (seedState s.mem seed b L.k) p outA outB table st R B₀ N₀ m s))
     (fun u ⟨ku, fu, svu, u19, pu, buA, buB, pfu⟩ sy => by
       refine WP.mono (Paired.parse_ok hoa hob
-        ⟨Context.frameP ctx ku.rd ku.wr fu hh.tS hh.tF hh.tB, u19, by rw [ku.get .x28 (by decide)]; exact h.outLeft,
-          by rw [ku.get .x28 (by decide)]; exact h.outRight, by rw [sy]; exact h.symbol, fun i hi => buA.byte hi,
+        ⟨Context.frameP ctx ku.rd ku.wr fu hh.tS hh.tF hh.tB, u19, by rw [ku.get .x27 (by decide)]; exact h.outLeft,
+          by rw [ku.get .x27 (by decide)]; exact h.outRight, by rw [sy]; exact h.symbol, fun i hi => buA.byte hi,
           fun i hi => buB.byte hi⟩ pu svu) fun t ht' => ?_
       obtain fut : Frame (stepWrites p outA outB) u.mem t.mem := ht'.frame
       refine ⟨(ku.trans ht'.keep).mono (by simp [beginRegs3]),

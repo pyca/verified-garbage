@@ -54,12 +54,12 @@ def hashPairs (S : HSrc) : Nat := blocks S / 3
 (at `scratch + ST`, `ST = 0`). -/
 def absorbWords (r : Reg) (eo n : Nat) : List Instr :=
   (List.range n).flatMap fun w =>
-    [.ldr .x .x9 r (eo + 8 * w), .ldr .x .x10 .x28 (8 * w), .logic .eor .x .x9 .x9 .x10,
-      .str .x .x9 .x28 (8 * w)]
+    [.ldr .x .x9 r (eo + 8 * w), .ldr .x .x10 .x27 (8 * w), .logic .eor .x .x9 .x9 .x10,
+      .str .x .x9 .x27 (8 * w)]
 
 /-- XOR the byte `value` into byte `off` of `scratch`. -/
 def xorByte (off value : Nat) : List Instr :=
-  [.ldrb .x9 .x28 off, .movz .x .x10 (BitVec.ofNat 16 value) 0, .logic .eor .x .x9 .x9 .x10, .strb .x9 .x28 off]
+  [.ldrb .x9 .x27 off, .movz .x .x10 (BitVec.ofNat 16 value) 0, .logic .eor .x .x9 .x9 .x10, .strb .x9 .x27 off]
 
 /-- Block `b` of `pad(M)` (rate 136, suffix `S.sfx`) into the third state. -/
 def absorbBlock (S : HSrc) (b : Nat) : List Instr :=
@@ -71,7 +71,7 @@ def absorbBlock (S : HSrc) (b : Nat) : List Instr :=
 (`ST = 0`) and its working space at `x19 + 1536`, keeping `x30` after it. -/
 def x3call (sha3 : Bool) (via : Bool := false) : Prog isa :=
   .seq (.block [.addImm .x .x2 .x19 1536, .str .x .x30 .x2 128, .addImm .x .x0 .x19 0,
-      .addImm .x .x1 .x28 0])
+      .addImm .x .x1 .x27 0])
     (.seq (Impl.Sha3.AArch64.callAs via 8 (Impl.Sha3.AArch64.Hybrid.X3.name sha3) (Impl.Sha3.AArch64.Hybrid.X3.code sha3))
       (.block [.ldr .x .x30 .x19 1664]))
 
@@ -113,12 +113,12 @@ def pair3 (sha3 : Bool) (L : KemLay) (S : HSrc) (a i : Nat) (w16 : Bool := false
 
 /-- The prologue, `m`, the all-zero third state and `ρ`. -/
 def startH (L : KemLay) : Prog isa :=
-  .block (L.kemPrologue 4 [0,2,3,4] ++ copy32 .x1 0 .x28 MB ++ zeroState .x28 KEM.ST ++
-    copy32 .x25 (384*L.k) .x28 SB)
+  .block (L.kemPrologue 4 [0,2,3,4] ++ copy32 .x1 0 .x27 MB ++ zeroState .x27 KEM.ST ++
+    copy32 .x25 (384*L.k) .x27 SB)
 
 /-- `H(ek)` into `HB`, and `G(m ‖ H(ek))` into `key` and `RB`. -/
 def tailH (hash : FixedHashCallers.HashFn) : Prog isa :=
-  .seq (.block (copy32 .x28 KEM.ST .x28 HB))
-    (hash .x28 KEM.ST WK 72 6 [⟨.x28,MB,32⟩,⟨.x28,HB,32⟩] [⟨.x26,0,32⟩,⟨.x28,RB,32⟩])
+  .seq (.block (copy32 .x27 KEM.ST .x27 HB))
+    (hash .x27 KEM.ST WK 72 6 [⟨.x27,MB,32⟩,⟨.x27,HB,32⟩] [⟨.x26,0,32⟩,⟨.x27,RB,32⟩])
 
 end VG.Impl.MlKem.AArch64.Hybrid

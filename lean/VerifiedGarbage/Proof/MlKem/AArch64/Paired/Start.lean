@@ -47,7 +47,7 @@ def initCallRegs : List Reg := [.x2,.x19,.x20,.x21,.x22,.x6,.x8,.x9,.x10,.x16,.x
 /-- The call of `pairInit`, with the registers saved before it (as `init_ok`). -/
 theorem initCall_ok {s : State} {p seed : Addr} {ss sb a b k : Nat}
     (hss : ss < 65536) (hsb : sb+32≤32768)
-    (hp : s.gpr .x28+BitVec.ofNat 64 ss=p) (ha : s.gpr .x28+BitVec.ofNat 64 sb=seed)
+    (hp : s.gpr .x27+BitVec.ofNat 64 ss=p) (ha : s.gpr .x27+BitVec.ofNat 64 sb=seed)
     (hin : ∀j<4, InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8)
     (hc : Covers [⟨p,2048⟩] s.wr) (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩) :
     WP isa (Impl.MlKem.AArch64.Paired.initCall sb ss a b k) s fun t =>
@@ -57,9 +57,9 @@ theorem initCall_ok {s : State} {p seed : Addr} {ss sb a b k : Nat}
   have iw {o l : Nat} (h : o+l≤2048) := Noise.inScratch hc h (by decide)
   have sub {o n : Nat} (h : o+n≤2048) : Region.Sub ⟨p+BitVec.ofNat 64 o,n⟩ ⟨p,2048⟩ := Offset.sub_base p h
   have subP : Region.Sub (pairR p) ⟨p,2048⟩ := Region.sub_prefix (by decide : 400≤2048)
-  have prep : WP isa (.block (Impl.MlKem.AArch64.ptrTo .x2 .x28 ss ++
+  have prep : WP isa (.block (Impl.MlKem.AArch64.ptrTo .x2 .x27 ss ++
       ((Impl.MlKem.AArch64.Paired.saved.zipIdx.map fun (r,i) => .str .x r .x2 (1800+8*i)) ++
-      (Impl.MlKem.AArch64.mov .x19 .x2 :: (Impl.MlKem.AArch64.ptrTo .x8 .x28 sb ++
+      (Impl.MlKem.AArch64.mov .x19 .x2 :: (Impl.MlKem.AArch64.ptrTo .x8 .x27 sb ++
         [.movz .x .x9 (BitVec.ofNat 16 ((a%k)+256*(a/k))) 0,
           .movz .x .x10 (BitVec.ofNat 16 ((b%k)+256*(b/k))) 0]))))) s fun w =>
       Keep [.x2,.x19,.x8,.x9,.x10] s w ∧ Frame [Noise.savedR p] s.mem w.mem ∧ Noise.Saved p s w.mem ∧
@@ -77,7 +77,7 @@ theorem initCall_ok {s : State} {p seed : Addr} {ss sb a b k : Nat}
     · rw [hm]; intro j hj
       rw [sv j hj,hu.get _ (by rcases (by omega_using [hj] : j=0 ∨ j=1 ∨ j=2 ∨ j=3 ∨ j=4 ∨ j=5) with rfl|rfl|rfl|rfl|rfl|rfl <;> decide)]
     · rw [hw.get .x19,hz.get .x19,hy.get .x19,ex,kv.get .x2,eu]; exact hp
-    · rw [hw.get .x8,hz.get .x8,ey,hx.get .x28,kv.get .x28,hu.get .x28]; exact ha
+    · rw [hw.get .x8,hz.get .x8,ey,hx.get .x27,kv.get .x27,hu.get .x27]; exact ha
     · rw [hw.get .x9,ez]
     · rw [ew]
   refine WP.seq (WP.mono prep fun w ⟨kw,fw,sw,w19,w8,w9,w10⟩ => ?_)
@@ -122,8 +122,8 @@ def startRegs : List Reg := initRegs++squeezeRegs
 
 theorem start_ok {s : State} {p seed : Addr} {sb ss a b k : Nat}
     (hss : ss<65536) (hsb : sb+32≤32768) (h8 : sb%8=0)
-    (hp : s.gpr .x28+BitVec.ofNat 64 ss=p)
-    (ha : s.gpr .x28+BitVec.ofNat 64 sb=seed)
+    (hp : s.gpr .x27+BitVec.ofNat 64 ss=p)
+    (ha : s.gpr .x27+BitVec.ofNat 64 sb=seed)
     (hin : ∀j<4, InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8)
     (hc : Covers [⟨p,2048⟩] s.wr)
     (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩) :

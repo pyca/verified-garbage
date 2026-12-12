@@ -68,7 +68,7 @@ open VG.Spec.Sha3 (bytesAt stateAt Repr)
 variable {P : KemLay}
 
 /-- 0 `ek`, 1 `m` (read); 2 `key`, 3 `ct`, 4 `scratch` (written); `ek`, `key`,
-`ct` and `scratch` kept in `x25`–`x28`. -/
+`ct` and `scratch` kept in `x25`–`x27`. -/
 def enL (P : KemLay) : Layout where
   nb := 5
   nrd := 2

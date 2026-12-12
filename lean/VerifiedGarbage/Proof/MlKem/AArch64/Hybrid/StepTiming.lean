@@ -25,7 +25,7 @@ meta import VerifiedGarbage.Proof.Framework.RegSet
 The taint analysis does not follow `vg_keccak_f1600_x3`'s frame (its
 pointers come back from the stack), so the squeezes are checked in pieces
 (`step3_relCT`): the XOR of a block of `ek` and the call's set-up by the taint
-analysis, from the pointers in `x19`, `x25` and `x28`; the call by its own
+analysis, from the pointers in `x19`, `x25` and `x27`; the call by its own
 constant-time proof (`RelCT.call`, from `X3.ct`), whose public arguments
 are those pointers in both runs; and the rest by the taint analysis again,
 from `x19`, `x20`, `x21`, which the call keeps.
@@ -60,7 +60,7 @@ theorem CallLay.frame {p q st : Addr} {s t : State} (h : CallLay p q st s) (hw :
 
 /-- The call's set-up. -/
 def preCode : List Instr :=
-  [.addImm .x .x2 .x19 1536, .str .x .x30 .x2 128, .addImm .x .x0 .x19 0, .addImm .x .x1 .x28 0]
+  [.addImm .x .x2 .x19 1536, .str .x .x30 .x2 128, .addImm .x .x0 .x19 0, .addImm .x .x1 .x27 0]
 
 theorem x3call_eq : (Impl.MlKem.AArch64.Hybrid.x3call sha3) =
     .seq (.block preCode) (.seq (.call (Impl.Sha3.AArch64.Hybrid.X3.name sha3)
@@ -75,7 +75,7 @@ structure PreX3 (p q st : Addr) (s s₄ : State) : Prop where
   wr : s₄.wr = s.wr
   sp : s₄.sp = s.sp
 
-theorem pre_ok {s : State} {p q st : Addr} (hp : s.gpr .x19 = p) (hst : s.gpr .x28 = st)
+theorem pre_ok {s : State} {p q st : Addr} (hp : s.gpr .x19 = p) (hst : s.gpr .x27 = st)
     (h : CallLay p q st s) : WP isa (.block preCode) s (PreX3 p q st s) := by
   have hslotR : (callR q).Contains (q + BitVec.ofNat 64 128) 8 := Offset.contains_base q (by decide) (by decide)
   have hslot : InRegions s.wr (q + BitVec.ofNat 64 128) 8 := h.cov _ _ ⟨callR q, by simp, hslotR⟩
@@ -129,11 +129,11 @@ theorem call_keeps {s s₄ : State} {p q st : Addr} (h : CallLay p q st s) (h₄
 
 /-- **The call** leaks only its public pointers. -/
 theorem x3call_relCT {σ₁ σ₂ : State} {p q st : Addr} (h₁ : CallLay p q st σ₁) (h₂ : CallLay p q st σ₂)
-    (p₁ : σ₁.gpr .x19 = p) (p₂ : σ₂.gpr .x19 = p) (s₁ : σ₁.gpr .x28 = st) (s₂ : σ₂.gpr .x28 = st)
+    (p₁ : σ₁.gpr .x19 = p) (p₂ : σ₂.gpr .x19 = p) (s₁ : σ₁.gpr .x27 = st) (s₂ : σ₂.gpr .x27 = st)
     (sp : σ₁.sp = σ₂.sp) :
     RelCT isa (Eq2 σ₁ σ₂) (Impl.MlKem.AArch64.Hybrid.x3call sha3) TT := by
   rw [x3call_eq]
-  refine rel_seq (rel_taint [.x19, .x28] sp (by
+  refine rel_seq (rel_taint [.x19, .x27] sp (by
       intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · rw [p₁, p₂]
@@ -182,8 +182,8 @@ def absorbCall : Prog isa :=
 /-- The XOR of a block leaks only its public pointers, if a partial block's does. -/
 theorem absorbStep_relCT (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {σ₁ σ₂ : State} {blk : Nat}
     (sp : σ₁.sp = σ₂.sp) (h19 : σ₁.gpr .x19 = σ₂.gpr .x19) (hr : σ₁.gpr S.r = σ₂.gpr S.r)
-    (h28 : σ₁.gpr .x28 = σ₂.gpr .x28)
-    (habs : ∃ h, (taint.check (Taint.ofRegs [S.r, .x28])
+    (h28 : σ₁.gpr .x27 = σ₂.gpr .x27)
+    (habs : ∃ h, (taint.check (Taint.ofRegs [S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock S blk)) h).isSome = true) :
     RelCT isa (Eq2 σ₁ σ₂) (Impl.MlKem.AArch64.Hybrid.absorbStep S blk) TT := by
   unfold Impl.MlKem.AArch64.Hybrid.absorbStep
@@ -197,13 +197,13 @@ theorem absorbStep_relCT (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {σ
         unfold Impl.MlKem.AArch64.ptrTo; split <;> rfl⟩)
       (wp_ptrTo' hn (by omega) fun t k e => ⟨k, e⟩) (wp_ptrTo' hn (by omega) fun t k e => ⟨k, e⟩)
       fun u₁ u₂ ⟨k₁, e₁⟩ ⟨k₂, e₂⟩ => ?_
-    exact rel_taint [.x1, .x19, .x28] (by rw [k₁.sp, k₂.sp, sp]) (by
+    exact rel_taint [.x1, .x19, .x27] (by rw [k₁.sp, k₂.sp, sp]) (by
       intro r h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h
       rcases h with rfl | rfl | rfl
       · rw [e₁, e₂, hr]
       · rw [k₁.get .x19, k₂.get .x19, h19]
-      · rw [k₁.get .x28, k₂.get .x28, h28]) ⟨_, by taint_decide⟩
-  · exact rel_taint [S.r, .x28] sp (by
+      · rw [k₁.get .x27, k₂.get .x27, h28]) ⟨_, by taint_decide⟩
+  · exact rel_taint [S.r, .x27] sp (by
       intro r h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h
       rcases h with rfl | rfl
       · exact hr
@@ -213,15 +213,15 @@ theorem absorbStep_relCT (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {σ
 theorem step3_relCT (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {σ₁ σ₂ : State} {p a b e st : Addr}
     {A₁ B₁ A₂ B₂ : Spec.Sha3.State} {E₁ E₂ : List Byte} {blk : Nat}
     (h19₁ : σ₁.gpr .x19 = p) (h20₁ : σ₁.gpr .x20 = a) (h21₁ : σ₁.gpr .x21 = b)
-    (h25₁ : σ₁.gpr S.r + BitVec.ofNat 64 S.base = e) (h28₁ : σ₁.gpr .x28 = st)
+    (h25₁ : σ₁.gpr S.r + BitVec.ofNat 64 S.base = e) (h28₁ : σ₁.gpr .x27 = st)
     (h19₂ : σ₂.gpr .x19 = p) (h20₂ : σ₂.gpr .x20 = a) (h21₂ : σ₂.gpr .x21 = b)
-    (h25₂ : σ₂.gpr S.r + BitVec.ofNat 64 S.base = e) (h28₂ : σ₂.gpr .x28 = st) (sp : σ₁.sp = σ₂.sp)
+    (h25₂ : σ₂.gpr S.r + BitVec.ofNat 64 S.base = e) (h28₂ : σ₂.gpr .x27 = st) (sp : σ₁.sp = σ₂.sp)
     (hb : 136 * blk < S.len)
     (hE₁ : bytesAt σ₁.mem e S.len = E₁) (hst₁ : stateAt σ₁.mem st = hstate E₁ blk (dB S))
     (hE₂ : bytesAt σ₂.mem e S.len = E₂) (hst₂ : stateAt σ₂.mem st = hstate E₂ blk (dB S))
     (pair₁ : PairAt σ₁.mem p A₁ B₁) (pair₂ : PairAt σ₂.mem p A₂ B₂)
     (hl₁ : StepLay S p a b e st σ₁) (hl₂ : StepLay S p a b e st σ₂)
-    (habs : ∃ h, (taint.check (Taint.ofRegs [S.r, .x28])
+    (habs : ∃ h, (taint.check (Taint.ofRegs [S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock S blk)) h).isSome = true) :
     RelCT isa (Eq2 σ₁ σ₂) (Impl.MlKem.AArch64.Hybrid.step3 sha3 S blk) TT := by
   unfold Impl.MlKem.AArch64.Hybrid.step3
@@ -243,8 +243,8 @@ theorem step3_relCT (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {σ₁ �
   have c₂ := hl₂.callLay.frame ku₂.wr ku₂.sp
   have u19₁ : u₁.gpr .x19 = p := by rw [ku₁.get .x19, h19₁]
   have u19₂ : u₂.gpr .x19 = p := by rw [ku₂.get .x19, h19₂]
-  have u28₁ : u₁.gpr .x28 = st := by rw [ku₁.get .x28, h28₁]
-  have u28₂ : u₂.gpr .x28 = st := by rw [ku₂.get .x28, h28₂]
+  have u28₁ : u₁.gpr .x27 = st := by rw [ku₁.get .x27, h28₁]
+  have u28₂ : u₂.gpr .x27 = st := by rw [ku₂.get .x27, h28₂]
   refine rel_seq (x3call_relCT (sha3 := sha3) c₁ c₂ u19₁ u19₂ u28₁ u28₂ (by rw [ku₁.sp, ku₂.sp, sp]))
     (x3call_ok (sha3 := sha3) (S := stateAt u₁.mem st) u19₁ c₁.hq u28₁ pu₁ rfl c₁.d01 c₁.d02 c₁.d12 c₁.f2 c₁.cov)
     (x3call_ok (sha3 := sha3) (S := stateAt u₂.mem st) u19₂ c₂.hq u28₂ pu₂ rfl c₂.d01 c₂.d02 c₂.d12 c₂.f2 c₂.cov)
@@ -296,10 +296,10 @@ theorem sstep_relCT (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {init₁
     {p e st : Addr} {E₁ E₂ : List Byte} {A₁ B₁ A₂ B₂ : Spec.Sha3.State} {j m k : Nat} (hk : k < 3)
     (hb : k < m → 136 * (j + k) < S.len)
     (hl₁ : SqLay S p e st init₁) (hl₂ : SqLay S p e st init₂)
-    (e25₁ : init₁.gpr S.r + BitVec.ofNat 64 S.base = e) (e28₁ : init₁.gpr .x28 = st)
-    (e25₂ : init₂.gpr S.r + BitVec.ofNat 64 S.base = e) (e28₂ : init₂.gpr .x28 = st) (sp : init₁.sp = init₂.sp)
+    (e25₁ : init₁.gpr S.r + BitVec.ofNat 64 S.base = e) (e28₁ : init₁.gpr .x27 = st)
+    (e25₂ : init₂.gpr S.r + BitVec.ofNat 64 S.base = e) (e28₂ : init₂.gpr .x27 = st) (sp : init₁.sp = init₂.sp)
     (h₁ : SInvM S init₁ p e st E₁ A₁ B₁ j m k s₁) (h₂ : SInvM S init₂ p e st E₂ A₂ B₂ j m k s₂)
-    (habs : k < m → ∃ h, (taint.check (Taint.ofRegs [S.r, .x28])
+    (habs : k < m → ∃ h, (taint.check (Taint.ofRegs [S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock S (j + k))) h).isSome = true) :
     RelCT isa (Eq2 s₁ s₂) (Impl.MlKem.AArch64.Hybrid.stepM sha3 S j m k) TT := by
   unfold Impl.MlKem.AArch64.Hybrid.stepM
@@ -307,9 +307,9 @@ theorem sstep_relCT (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {init₁
   · rename_i hkm
     have hm : min k m = k := Nat.min_eq_left (Nat.le_of_lt hkm)
     exact step3_relCT (sha3 := sha3) S hS h₁.ptr h₁.pa h₁.pb (by rw [hS.keep h₁.keep (by decide) (by decide)]; exact e25₁)
-      (by rw [h₁.keep.get .x28]; exact e28₁)
+      (by rw [h₁.keep.get .x27]; exact e28₁)
       h₂.ptr h₂.pa h₂.pb (by rw [hS.keep h₂.keep (by decide) (by decide)]; exact e25₂)
-      (by rw [h₂.keep.get .x28]; exact e28₂)
+      (by rw [h₂.keep.get .x27]; exact e28₂)
       (by rw [h₁.keep.sp, h₂.keep.sp, sp]) (hb hkm) h₁.ek (by rw [h₁.hash, hm]) h₂.ek
       (by rw [h₂.hash, hm]) h₁.pair h₂.pair
       ((hl₁.frame h₁.keep.rd h₁.keep.wr h₁.keep.sp).stepLay hk)
@@ -322,10 +322,10 @@ theorem squeezeM_relCT (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {s₁
     {E₁ E₂ : List Byte} {A₁ B₁ A₂ B₂ : Spec.Sha3.State} {j m : Nat}
     (hb : ∀ k < m, k < 3 → 136 * (j + k) < S.len)
     (hl₁ : SqLay S p e st s₁) (hl₂ : SqLay S p e st s₂)
-    (e25₁ : s₁.gpr S.r + BitVec.ofNat 64 S.base = e) (e28₁ : s₁.gpr .x28 = st)
-    (e25₂ : s₂.gpr S.r + BitVec.ofNat 64 S.base = e) (e28₂ : s₂.gpr .x28 = st) (sp : s₁.sp = s₂.sp)
+    (e25₁ : s₁.gpr S.r + BitVec.ofNat 64 S.base = e) (e28₁ : s₁.gpr .x27 = st)
+    (e25₂ : s₂.gpr S.r + BitVec.ofNat 64 S.base = e) (e28₂ : s₂.gpr .x27 = st) (sp : s₁.sp = s₂.sp)
     (h₁ : SInvM S s₁ p e st E₁ A₁ B₁ j m 0 s₁) (h₂ : SInvM S s₂ p e st E₂ A₂ B₂ j m 0 s₂)
-    (habs : ∀ blk, 136 * blk < S.len → ∃ h, (taint.check (Taint.ofRegs [S.r, .x28])
+    (habs : ∀ blk, 136 * blk < S.len → ∃ h, (taint.check (Taint.ofRegs [S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock S blk)) h).isSome = true) :
     RelCT isa (Eq2 s₁ s₂) (Impl.MlKem.AArch64.Hybrid.squeezeM sha3 S j m) TT := by
   unfold Impl.MlKem.AArch64.Hybrid.squeezeM

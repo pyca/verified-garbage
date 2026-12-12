@@ -679,7 +679,7 @@ variable {P : KemLay} {L : Layout}
 
 theorem fusedW_ok {s₀ s : State} (hp : Pre P L s₀) {off : Nat} (ho : PO P off)
     (hk : KB P L s₀ s) (terms : List (Nat × Nat)) {F G : (Nat × Nat) → Poly}
-    (hd : DotW.LoopDataW s .x28 .x28 (s.gpr .x28+BitVec.ofNat 64 off) (s.syms "VG_MLKEM_GAMMA") terms
+    (hd : DotW.LoopDataW s .x27 .x27 (s.gpr .x27+BitVec.ofNat 64 off) (s.syms "VG_MLKEM_GAMMA") terms
       (Dot.polyValues F) (Dot.polyValues G) Dot.gammaValues) :
     WP isa (Kem16.dotAt off terms) s fun t =>
       KB P L s₀ t ∧ Frame [R (kA s₀) L.sc off 1024] s.mem t.mem ∧
@@ -696,9 +696,9 @@ theorem fusedW_ok {s₀ s : State} (hp : Pre P L s₀) {off : Nat} (ho : PO P of
 /-- `fusedW_ok` with the first factors at a base register `bf`. -/
 theorem fusedWB_ok {s₀ s : State} (hp : Pre P L s₀) {off : Nat} (ho : PO P off)
     (hk : KB P L s₀ s) {bf : Reg} (terms : List (Nat × Nat)) {F G : (Nat × Nat) → Poly}
-    (hd : DotW.LoopDataW s bf .x28 (s.gpr .x28+BitVec.ofNat 64 off) (s.syms "VG_MLKEM_GAMMA") terms
+    (hd : DotW.LoopDataW s bf .x27 (s.gpr .x27+BitVec.ofNat 64 off) (s.syms "VG_MLKEM_GAMMA") terms
       (Dot.polyValues F) (Dot.polyValues G) Dot.gammaValues) :
-    WP isa (DotW.dotW .x28 bf .x28 off terms) s fun t =>
+    WP isa (DotW.dotW .x27 bf .x27 off terms) s fun t =>
       KB P L s₀ t ∧ Frame [R (kA s₀) L.sc off 1024] s.mem t.mem ∧
       PolyIsW 16 t.mem (sA L s₀ off) (Dot.polySum terms F G) ∧ t.gpr .x24 = s.gpr .x24 := by
   have hw := hp.wf
@@ -762,7 +762,7 @@ theorem addW_read_ok {s₀ : State} (hp : Pre P L s₀) {f g : Nat} (hf : PO P f
   obtain kb₂ := hk.block (h₁.trans h₂).keep (by rw [h₂.mem, h₁.mem]) (by decide)
   obtain m₂ : s₂.mem = s.mem := by rw [h₂.mem, h₁.mem]
   obtain x0 : s₂.gpr .x0 = sA L s₀ f := by rw [h₂.get .x0, e₁, e28 hk]
-  obtain x1 : s₂.gpr .x1 = sA L s₀ g := by rw [e₂, h₁.get .x28, e28 hk]
+  obtain x1 : s₂.gpr .x1 = sA L s₀ g := by rw [e₂, h₁.get .x27, e28 hk]
   obtain cw := cov_s hp kb₂ ff
   obtain cr := cov_r hp kb₂ hp.scb fg
   refine WP.mono (AddSubW.addW_ok ⟨fun j hj => ?_, fun j hj => ?_, ?_, ?_, ?_⟩) fun s₃ ⟨k₃,f₃,p₃⟩ => ?_
@@ -792,7 +792,7 @@ theorem widenW_ok {s₀ : State} (hp : Pre P L s₀) {f g : Nat} (hf : PO P f) (
   obtain kb₂ := hk.block (h₁.trans h₂).keep (by rw [h₂.mem, h₁.mem]) (by decide)
   obtain m₂ : s₂.mem = s.mem := by rw [h₂.mem, h₁.mem]
   obtain x0 : s₂.gpr .x0 = sA L s₀ f := by rw [h₂.get .x0, e₁, e28 hk]
-  obtain x1 : s₂.gpr .x1 = sA L s₀ g := by rw [e₂, h₁.get .x28, e28 hk]
+  obtain x1 : s₂.gpr .x1 = sA L s₀ g := by rw [e₂, h₁.get .x27, e28 hk]
   obtain cw := cov_s hp kb₂ fg
   obtain cr := cov_sr hp kb₂ ff
   refine WP.mono (Widen16.widen_ok (F := F) ⟨?_, fun j hj => ?_, fun j hj => ?_, ?_⟩) fun s₃ ⟨k₃,f₃,p₃⟩ => ?_
@@ -816,7 +816,7 @@ theorem narrowW_ok {s₀ : State} (hp : Pre P L s₀) {f g : Nat} (hf : PO P f) 
   obtain kb₂ := hk.block (h₁.trans h₂).keep (by rw [h₂.mem, h₁.mem]) (by decide)
   obtain m₂ : s₂.mem = s.mem := by rw [h₂.mem, h₁.mem]
   obtain x0 : s₂.gpr .x0 = sA L s₀ f := by rw [h₂.get .x0, e₁, e28 hk]
-  obtain x1 : s₂.gpr .x1 = sA L s₀ g := by rw [e₂, h₁.get .x28, e28 hk]
+  obtain x1 : s₂.gpr .x1 = sA L s₀ g := by rw [e₂, h₁.get .x27, e28 hk]
   obtain cw := cov_s hp kb₂ fg
   obtain cr := cov_sr hp kb₂ ff
   refine WP.mono (Narrow16.narrow_ok (F := F) ⟨?_, fun j hj => ?_, fun j hj => ?_, ?_⟩) fun s₃ ⟨k₃,f₃,p₃⟩ => ?_
@@ -845,7 +845,7 @@ theorem dec12W_at {s₀ : State} (hp : Pre P L s₀) {k o off : Nat} (hk4 : k < 
   obtain kb₂ := hk.block (h₁.trans h₂).keep (by rw [h₂.mem, h₁.mem]) (by decide)
   obtain m₂ : s₂.mem = s.mem := by rw [h₂.mem, h₁.mem]
   obtain x0 : s₂.gpr .x0 = kA s₀ (L.slot k) + BitVec.ofNat 64 o := by rw [h₂.get .x0, e₁, hx]
-  obtain x1 : s₂.gpr .x1 = sA L s₀ off := by rw [e₂, h₁.get .x28, e28 hk]
+  obtain x1 : s₂.gpr .x1 = sA L s₀ off := by rw [e₂, h₁.get .x27, e28 hk]
   obtain cw := cov_s hp kb₂ fo
   obtain cr := cov_r hp kb₂ hb f
   refine WP.mono (Codec12W.decW_ok ⟨fun j n hj => ?_, fun j hj => ?_, ?_⟩) fun s₃ ⟨k₃,f₃,p₃⟩ => ?_
@@ -1022,7 +1022,7 @@ theorem fused_readyW {s₀ s : State} (hp : Pre P L s₀) (hk : KB P L s₀ s)
     (ht : Dot.GammaArtifact s.mem (s.syms "VG_MLKEM_GAMMA"))
     (hc : Covers [⟨s.syms "VG_MLKEM_GAMMA",512⟩] (s.rd++s.wr))
     (ha : (polyRegion (sA L s₀ off)).Disjoint ⟨s.syms "VG_MLKEM_GAMMA",512⟩) :
-    DotW.ReadyW s (s.gpr .x28+BitVec.ofNat 64 off) (s.syms "VG_MLKEM_GAMMA") terms F G := by
+    DotW.ReadyW s (s.gpr .x27+BitVec.ofNat 64 off) (s.syms "VG_MLKEM_GAMMA") terms F G := by
   refine ⟨hn,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,hc,ht⟩
   · intro fg hh; have := (hf fg hh).le; kom
   · intro fg hh; have := (hg fg hh).le; kom
@@ -1068,7 +1068,7 @@ theorem u_readyW {s₀ s : State} (hp : Pre P L s₀) {M : MatLoc} {Ma : Kem16.M
     (ht : Dot.GammaArtifact s.mem (s.syms "VG_MLKEM_GAMMA"))
     (hc : Covers [⟨s.syms "VG_MLKEM_GAMMA",512⟩] (s.rd++s.wr))
     (ha : (polyRegion (sA L s₀ (TP P))).Disjoint ⟨s.syms "VG_MLKEM_GAMMA",512⟩) :
-    DotW.ReadyWB s Ma.base (s.gpr .x28+BitVec.ofNat 64 (TP P)) (s.syms "VG_MLKEM_GAMMA")
+    DotW.ReadyWB s Ma.base (s.gpr .x27+BitVec.ofNat 64 (TP P)) (s.syms "VG_MLKEM_GAMMA")
       (uTerms P Ma i) (uFW Ma s) (uGW L s₀ s) := by
   have hw := hp.wf
   have term : ∀fg∈uTerms P Ma i, ∃j<P.k, fg=(Ma.off P j i,yOff P j) := by
@@ -1224,7 +1224,7 @@ theorem decoded_readyW {s₀ s : State} (hp : Pre P L s₀)
     (ht : Dot.GammaArtifact s.mem (s.syms "VG_MLKEM_GAMMA"))
     (hc : Covers [⟨s.syms "VG_MLKEM_GAMMA",512⟩] (s.rd++s.wr))
     (ha : (polyRegion (sA L s₀ (TP P))).Disjoint ⟨s.syms "VG_MLKEM_GAMMA",512⟩) :
-    DotW.ReadyW s (s.gpr .x28+BitVec.ofNat 64 (TP P)) (s.syms "VG_MLKEM_GAMMA")
+    DotW.ReadyW s (s.gpr .x27+BitVec.ofNat 64 (TP P)) (s.syms "VG_MLKEM_GAMMA")
       (decodedTerms P) (decodedF T) (decodedG P Y) := by
   have hw := hp.wf
   have h0 : 0<P.k := hw.facts.1

@@ -67,8 +67,8 @@ theorem prepareM_ok (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcO
       (Prepared3 (seedState s.mem seed a L.k) (seedState s.mem seed b L.k) oa ob p outA outB table s) := by
   refine WP.mono_syms (startM_ok (sha3 := sha3) (a := a) (b := b) L S hS hss hsb h.ptr h.seedPtr h.readable h.separate
     hh.lay hh.h25 hh.h28 hb hash hE) fun u ⟨ku, fu, _, u19, _, buA, buB, _, _⟩ sy => ?_
-  exact ⟨ku, Context.frame3 h.context ku.rd ku.wr fu hh.tS hh.tF, u19, by rw [ku.get .x28 (by decide)]; exact h.outLeft,
-    by rw [ku.get .x28 (by decide)]; exact h.outRight, by rw [sy]; exact h.symbol, fun i hi => buA.byte hi,
+  exact ⟨ku, Context.frame3 h.context ku.rd ku.wr fu hh.tS hh.tF, u19, by rw [ku.get .x27 (by decide)]; exact h.outLeft,
+    by rw [ku.get .x27 (by decide)]; exact h.outRight, by rw [sy]; exact h.symbol, fun i hi => buA.byte hi,
     fun i hi => buB.byte hi⟩
 
 /-- The start of a hashing pair. -/
@@ -81,10 +81,10 @@ theorem prepareM_relCT (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : S
     (hash₁ : stateAt σ₁.mem st = hstate E₁ j (dB S)) (hE₁ : bytesAt σ₁.mem e S.len = E₁)
     (hash₂ : stateAt σ₂.mem st = hstate E₂ j (dB S)) (hE₂ : bytesAt σ₂.mem e S.len = E₂)
     (sp : σ₁.sp = σ₂.sp)
-    (habs : ∀ blk, 136 * blk < S.len → ∃ h, (taint.check (Taint.ofRegs [S.r, .x28])
+    (habs : ∀ blk, 136 * blk < S.len → ∃ h, (taint.check (Taint.ofRegs [S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock S blk)) h).isSome = true) :
     RelCT isa (Eq2 σ₁ σ₂) (prepareMCode sha3 L S sb ss a b j m) TT := by
-  have b28 : σ₁.gpr .x28 = σ₂.gpr .x28 := by rw [hh₁.h28, hh₂.h28]
+  have b28 : σ₁.gpr .x27 = σ₂.gpr .x27 := by rw [hh₁.h28, hh₂.h28]
   have initCT : RelCT isa (Eq2 σ₁ σ₂) (Impl.MlKem.AArch64.Paired.initCall sb ss a b L.k) TT := by
     intro t v tr ur t' v' hh et ev
     obtain ⟨rfl, rfl⟩ := hh
@@ -109,8 +109,8 @@ theorem prepareM_relCT (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : S
       rw [VG.Proof.MlKem.bytesAt_frame fi₂ (fun r hr => by
         rw [List.mem_singleton.mp hr]; exact hh₂.lay.dEP) (by have := hS.lim; omega_using [this]), hE₂]
     exact squeezeM_relCT (sha3 := sha3) S hS hb (hh₁.lay.frame ku₁.rd ku₁.wr ku₁.sp) (hh₂.lay.frame ku₂.rd ku₂.wr ku₂.sp)
-      (by rw [hS.keep ku₁ (by decide) (by decide)]; exact hh₁.h25) (by rw [ku₁.get .x28]; exact hh₁.h28)
-      (by rw [hS.keep ku₂ (by decide) (by decide)]; exact hh₂.h25) (by rw [ku₂.get .x28]; exact hh₂.h28)
+      (by rw [hS.keep ku₁ (by decide) (by decide)]; exact hh₁.h25) (by rw [ku₁.get .x27]; exact hh₁.h28)
+      (by rw [hS.keep ku₂ (by decide) (by decide)]; exact hh₂.h25) (by rw [ku₂.get .x27]; exact hh₂.h28)
       (by rw [ku₁.sp, ku₂.sp, sp])
       (sinvM_zero S h19₁ h20₁ h21₁ pair₁ hs₁ he₁) (sinvM_zero S h19₂ h20₂ h21₂ pair₂ hs₂ he₂) habs
 
@@ -125,7 +125,7 @@ theorem beginM_relCT {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HS
     (sp : σ₁.sp = σ₂.sp)
     (seedA : seedState σ₁.mem seed a L.k = seedState σ₂.mem seed a L.k)
     (seedB : seedState σ₁.mem seed b L.k = seedState σ₂.mem seed b L.k)
-    (habs : ∀ blk, 136 * blk < S.len → ∃ h, (taint.check (Taint.ofRegs [S.r, .x28])
+    (habs : ∀ blk, 136 * blk < S.len → ∃ h, (taint.check (Taint.ofRegs [S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock S blk)) h).isSome = true) :
     RelCT isa (fun t v => t = σ₁ ∧ v = σ₂) (beginMCode sha3 L S sb ss a b j m oa ob w16)
       (fun t v => BeginMPostW w16 S (seedState σ₁.mem seed a L.k) (seedState σ₁.mem seed b L.k) p outA outB table e st E₁ j m σ₁ t ∧
@@ -166,7 +166,7 @@ theorem pairMCode_relCT {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid
     (sp : σ₁.sp = σ₂.sp)
     (seedA : seedState σ₁.mem seed a L.k = seedState σ₂.mem seed a L.k)
     (seedB : seedState σ₁.mem seed (a+1) L.k = seedState σ₂.mem seed (a+1) L.k)
-    (habs : ∀ blk, 136 * blk < S.len → ∃ h, (taint.check (Taint.ofRegs [S.r, .x28])
+    (habs : ∀ blk, 136 * blk < S.len → ∃ h, (taint.check (Taint.ofRegs [S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock S blk)) h).isSome = true) :
     RelCT isa (fun t v => t = σ₁ ∧ v = σ₂)
       (.seq (beginMCode sha3 L S sb ss a (a+1) j m oa ob w16) (finishCode sha3 w16))

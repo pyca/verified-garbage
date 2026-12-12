@@ -11,8 +11,8 @@ public import VerifiedGarbage.Proof.MlKem.AArch64.HashProof
 For a well-formed parameter set `P` (ML-KEM-768 or ML-KEM-1024): the
 per-target contract, the arguments as buffers (`kA`, `kL`: 0 `seed`, 1 `ek`,
 2 `dk`, 3 `scratch`), and what holds from the prologue to the epilogue
-(`KB`): the pointers in `x25`–`x28`, our caller's registers saved in
-`scratch`, the other callee-saved registers, and the seed.
+(`KB`): `seed`, `ek` and `scratch` in `x25`–`x27`, our caller's registers and
+`dk` saved in `scratch`, the other callee-saved registers, and the seed.
 -/
 
 @[expose] public section
@@ -70,12 +70,11 @@ def kL (P : KemLay) : Nat → Nat
   | 2 => P.dkLen
   | _ => P.scl
 
-/-- The register we keep each in. -/
+/-- The register we keep each in, but `dk` (2), which we keep in `scratch` (`DK`). -/
 def breg : Nat → Reg
   | 0 => .x25
   | 1 => .x26
-  | 2 => .x27
-  | _ => .x28
+  | _ => .x27
 
 /-- The arguments' regions `⟨A b, len b⟩` (for `b < nb`) are pairwise
 disjoint, at most 64 KiB, and apart from the 16 bytes below `sp`. -/
@@ -131,13 +130,13 @@ theorem pre_of (hP : P.Wf) {s₀ : State} (h : (keyGenAArch64 P).pre s₀) : Pre
 
 /-! ## What holds throughout -/
 
-/-- Our caller's `x24`–`x28` and `x30`, saved in `scratch`. -/
+/-- Our caller's `x24`–`x27` and `x30`, saved in `scratch`, and `dk` after them (`DK`). -/
 def Saved (P : KemLay) (s₀ : State) (m : Mem) : Prop :=
   ∀ k < 6, m.readW (kA s₀ 3 + BitVec.ofNat 64 (SV P + 8 * k)) 64 =
-    s₀.gpr ([Reg.x24, .x25, .x26, .x27, .x28, .x30].getD k .x0)
+    s₀.gpr (kgSaved.getD k .x0)
 
 /-- The registers the function keeps for itself. -/
-abbrev own : List Reg := [.x24, .x25, .x26, .x27, .x28, .x30]
+abbrev own : List Reg := [.x24, .x25, .x26, .x27, .x30]
 
 /-- From the prologue on. -/
 structure KB (P : KemLay) (s₀ s : State) : Prop where
@@ -146,18 +145,21 @@ structure KB (P : KemLay) (s₀ s : State) : Prop where
   sp : s.sp = s₀.sp
   x25 : s.gpr .x25 = kA s₀ 0
   x26 : s.gpr .x26 = kA s₀ 1
-  x27 : s.gpr .x27 = kA s₀ 2
-  x28 : s.gpr .x28 = kA s₀ 3
+  x27 : s.gpr .x27 = kA s₀ 3
   cs : ∀ r ∈ preserved, r ∉ own → s.gpr r = s₀.gpr r
   sv : Saved P s₀ s.mem
   seed : bytesAt s.mem (kA s₀ 0 + BitVec.ofNat 64 0) 64 = bytesAt s₀.mem (kA s₀ 0 + BitVec.ofNat 64 0) 64
   vcs : ∀ r ∈ preservedV, (s.v r).extractLsb' 0 64 = (s₀.v r).extractLsb' 0 64
 
-theorem KB.breg {s₀ s : State} (h : KB P s₀ s) : ∀ {b : Nat}, b < 4 → s.gpr (breg b) = kA s₀ b
-  | 0, _ => h.x25
-  | 1, _ => h.x26
-  | 2, _ => h.x27
-  | 3, _ => h.x28
+theorem KB.breg {s₀ s : State} (h : KB P s₀ s) : ∀ {b : Nat}, b < 4 → b ≠ 2 → s.gpr (breg b) = kA s₀ b
+  | 0, _, _ => h.x25
+  | 1, _, _ => h.x26
+  | 3, _, _ => h.x27
+
+/-- `dk`, kept in `scratch`. -/
+theorem KB.dk {s₀ s : State} (h : KB P s₀ s) :
+    s.mem.readW (s.gpr .x27 + BitVec.ofNat 64 (DK P)) 64 = kA s₀ 2 := by
+  rw [h.x27]; exact h.sv 5 (by decide)
 
 /-- The saved registers are bytes `[SV, SV P + 48)` of `scratch`. -/
 abbrev svR (P : KemLay) (s₀ : State) : Region := R (kA s₀) 3 (SV P) 48
@@ -182,7 +184,7 @@ theorem KB.frame {s₀ s s' : State} (h : KB P s₀ s) {rs : List Region} {regs 
     (hd : ∀ r ∈ rs, (svR P s₀).Disjoint r ∧ (R (kA s₀) 0 0 64).Disjoint r) : KB P s₀ s' :=
   ⟨by rw [hk.rd, h.rd], by rw [hk.wr, h.wr], by rw [hk.sp, h.sp],
     by rw [hk.get .x25 (hr _ (by decide)), h.x25], by rw [hk.get .x26 (hr _ (by decide)), h.x26],
-    by rw [hk.get .x27 (hr _ (by decide)), h.x27], by rw [hk.get .x28 (hr _ (by decide)), h.x28],
+    by rw [hk.get .x27 (hr _ (by decide)), h.x27],
     fun r hp ho => by rw [hk.get r (hr r (pres_kept r hp ho)), h.cs r hp ho],
     h.sv.frame hf fun r hr => (hd r hr).1,
     by rw [bytesAt_frame hf (fun r hr => (hd r hr).2) (by decide), h.seed], fun r hr => (hk.vcs r hr).trans (h.vcs r hr)⟩
@@ -197,7 +199,7 @@ theorem KB.call {s₀ s s' : State} (h : KB P s₀ s) {rs : List Region} (hk : K
     (hd : ∀ r ∈ rs, (svR P s₀).Disjoint r ∧ (R (kA s₀) 0 0 64).Disjoint r) : KB P s₀ s' :=
   ⟨by rw [hk.rd, h.rd], by rw [hk.wr, h.wr], by rw [hk.sp, h.sp],
     by rw [hk.cs _ (by decide) (by decide), h.x25], by rw [hk.cs _ (by decide) (by decide), h.x26],
-    by rw [hk.cs _ (by decide) (by decide), h.x27], by rw [hk.cs _ (by decide) (by decide), h.x28],
+    by rw [hk.cs _ (by decide) (by decide), h.x27],
     fun r hp ho => by
       rw [hk.cs r hp (fun e => ho (by rw [e]; decide)), h.cs r hp ho],
     h.sv.frame hk.frame fun r hr => (hd r hr).1,
@@ -252,9 +254,9 @@ theorem cov_r {s₀ s : State} (hp : Pre P s₀) (h : KB P s₀ s) {b o l : Nat}
   all_goals simp
 
 theorem hsetup {s₀ s : State} (hp : Pre P s₀) (h : KB P s₀ s) {rate : Nat} (hr : rate ∈ Spec.Sha3.rates) :
-    HSetup .x28 ST WK rate s := by
-  have e : ∀ o l, (⟨s.gpr .x28 + BitVec.ofNat 64 o, l⟩ : Region) = R (kA s₀) 3 o l := fun o l => by
-    rw [h.x28]
+    HSetup .x27 ST WK rate s := by
+  have e : ∀ o l, (⟨s.gpr .x27 + BitVec.ofNat 64 o, l⟩ : Region) = R (kA s₀) 3 o l := fun o l => by
+    rw [h.x27]
   have f : ∀ {o l : Nat}, o + l ≤ 840 → o + l ≤ kL P 3 := fun h => by have := hp.wf; simp only [kL]; lom
   refine ⟨by decide, by decide, by decide, hr, ?_, by rw [h.sp]; exact hp.sp16, ?_, ?_, ?_⟩
   · rw [e, e]; exact hp.args.rdisj (by decide) (by decide) (f (by decide)) (f (by decide)) (by decide)
@@ -264,18 +266,18 @@ theorem hsetup {s₀ s : State} (hp : Pre P s₀) (h : KB P s₀ s) {rate : Nat}
 
 /-- A piece at bytes `[o, o + l)` of argument `b`, apart from the Keccak
 state and working space. -/
-theorem pieceOk {s₀ s : State} (hp : Pre P s₀) (h : KB P s₀ s) {w : Bool} {b o l : Nat} (hb : b < 4)
+theorem pieceOk {s₀ s : State} (hp : Pre P s₀) (h : KB P s₀ s) {w : Bool} {b o l : Nat} (hb : b < 4) (h2 : b ≠ 2)
     (f : o + l ≤ kL P b) (hs : b ≠ 3 ∨ 840 ≤ o) (hl : l < 65536) (hw : w = true → 1 ≤ b) :
-    PieceOk .x28 ST WK s w ⟨breg b, o, l⟩ := by
-  have eb : preg s ⟨breg b, o, l⟩ = R (kA s₀) b o l := by simp only [preg, h.breg hb]
-  have e : ∀ o l, (⟨s.gpr .x28 + BitVec.ofNat 64 o, l⟩ : Region) = R (kA s₀) 3 o l := fun o l => by
-    rw [h.x28]
+    PieceOk .x27 ST WK s w ⟨breg b, o, l⟩ := by
+  have eb : preg s ⟨breg b, o, l⟩ = R (kA s₀) b o l := by simp only [preg, h.breg hb h2]
+  have e : ∀ o l, (⟨s.gpr .x27 + BitVec.ofNat 64 o, l⟩ : Region) = R (kA s₀) 3 o l := fun o l => by
+    rw [h.x27]
   have ho : o < 65536 := by
     have := hp.wf
     rcases (by omega_using [hb] : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3) with rfl | rfl | rfl | rfl <;> simp only [kL] at f <;> lom
   refine ⟨?_, ho, hl, ?_, ?_, ?_, ?_⟩
   · dsimp only
-    rcases (by omega_using [hb] : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3) with rfl | rfl | rfl | rfl <;> decide
+    rcases (by omega_using [hb, h2] : b = 0 ∨ b = 1 ∨ b = 3) with rfl | rfl | rfl <;> decide
   · rw [eb, VG.Proof.MlKem.AArch64.STr, e]
     exact hp.args.rdisj hb (by decide) f (by have := hp.wf; simp only [kL]; lom) (by simp only [KG.ST]; omega_using [hs])
   · rw [eb, VG.Proof.MlKem.AArch64.WKr, e]

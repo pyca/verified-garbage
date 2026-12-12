@@ -60,8 +60,8 @@ structure LastReadyW (w16 : Bool) (B : List Byte) (p out : Addr) (s t : State) :
 theorem lastCode_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss a k off : Nat}
     (hss : ss<4096) (hsb : sb+32≤32768) (h8 : sb%8=0) (hoff : off<65536)
     (hk : 0<k) (hk256 : k≤256)
-    (hp : s.gpr .x28+BitVec.ofNat 64 ss=p) (hseed : s.gpr .x28+BitVec.ofNat 64 sb=seed)
-    (hout : s.gpr .x28+BitVec.ofNat 64 off=out)
+    (hp : s.gpr .x27+BitVec.ofNat 64 ss=p) (hseed : s.gpr .x27+BitVec.ofNat 64 sb=seed)
+    (hout : s.gpr .x27+BitVec.ofNat 64 off=out)
     (hin : ∀j<4,InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8)
     (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩)
     (hseedOut : (Region.mk seed 32).Disjoint (polyRegion out))
@@ -82,8 +82,8 @@ theorem lastCode_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss a 
           (LastReadyW w16 (seedBytes s.mem seed a k) p out s) := by
         refine WP.ite (u.gpr .x22 == 0) (eval_zero _ _) (fun _ => ?_) (fun hz => ?_)
         · refine WP.mono (fullSampleCode_ok (sha3 := sha3) hss hsb h8 hoff hk hk256 hu.ptr
-            (by rw [hu.keep.get .x28]; exact hp) (by rw [hu.keep.get .x28]; exact hseed)
-            (by rw [hu.keep.get .x28]; exact hout)
+            (by rw [hu.keep.get .x27]; exact hp) (by rw [hu.keep.get .x27]; exact hseed)
+            (by rw [hu.keep.get .x27]; exact hout)
             (by rw [hu.keep.rd,hu.keep.wr]; exact hin) hu.context.scratch hu.context.output
             hsep ctx.apart hu.saved (by rw [sy,ht]; exact hu.context.artifact)
             (by rw [sy,ht]; exact hu.context.readable) (by rw [sy,ht]; exact ctx.tableScratch)

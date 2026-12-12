@@ -69,10 +69,10 @@ def prfWordBy (rb : Reg) (sd : Nat) (w4 : Instr) (dst : Reg) (off : Nat → Nat)
   else if k = 16 then [.movz .x .x9 0x8000 3, .str .x .x9 dst (off k)]
   else [.movz .x .x9 0 0, .str .x .x9 dst (off k)]
 
-/-- `prfWordBy` with `r` at `x28 + sd` (`RB` here, `σ` at `KG.SG` in key generation) and `N`
+/-- `prfWordBy` with `r` at `x27 + sd` (`RB` here, `σ` at `KG.SG` in key generation) and `N`
 an immediate. -/
 def prfWord (sd : Nat) (dst : Reg) (off : Nat → Nat) (N k : Nat) : List Instr :=
-  prfWordBy .x28 sd (.movz .x .x9 (BitVec.ofNat 16 (N + 0x1f00)) 0) dst off k
+  prfWordBy .x27 sd (.movz .x .x9 (BitVec.ofNat 16 (N + 0x1f00)) 0) dst off k
 
 /-- The 25 words of `PRF₂(r, N)`'s padded block to `dst + off 0`, …. -/
 def prfWords (sd : Nat) (dst : Reg) (off : Nat → Nat) (N : Nat) : List Instr :=
@@ -81,20 +81,20 @@ def prfWords (sd : Nat) (dst : Reg) (off : Nat → Nat) (N : Nat) : List Instr :
 /-- `PRF₂(r, N)`'s padded block into the third state at `ST`, `r` at `x1` and `N` and its
 suffix in `x2`. -/
 def prfBlock : List Instr :=
-  (List.range 25).flatMap (prfWordBy .x1 0 (mov .x9 .x2) .x28 (fun k => KEM.ST + 8 * k))
+  (List.range 25).flatMap (prfWordBy .x1 0 (mov .x9 .x2) .x27 (fun k => KEM.ST + 8 * k))
 
 /-- The call of `prfBlock`, one function for all PRF slots. -/
 def prfBlockCall (sd N : Nat) : Prog isa :=
-  .seq (.block (ptrTo .x1 .x28 sd ++ [.movz .x .x2 (BitVec.ofNat 16 (N + 0x1f00)) 0]))
+  .seq (.block (ptrTo .x1 .x27 sd ++ [.movz .x .x2 (BitVec.ofNat 16 (N + 0x1f00)) 0]))
     (Paired.linked "vg_mlkem_prf_block" (.block prfBlock))
 
 /-- The first 128 bytes of the third state to the buffer at `x2`. -/
 def prfOut : List Instr :=
-  (List.range 16).flatMap fun k => [.ldr .x .x9 .x28 (KEM.ST + 8 * k), .str .x .x9 .x2 (8 * k)]
+  (List.range 16).flatMap fun k => [.ldr .x .x9 .x27 (KEM.ST + 8 * k), .str .x .x9 .x2 (8 * k)]
 
 /-- The call of `prfOut` for buffer `N`, one function for all PRF slots. -/
 def prfOutCall (bt N : Nat) : Prog isa :=
-  .seq (.block (ptrTo .x2 .x28 (bufOff bt N))) (Paired.linked "vg_mlkem_prf_out" (.block prfOut))
+  .seq (.block (ptrTo .x2 .x27 (bufOff bt N))) (Paired.linked "vg_mlkem_prf_out" (.block prfOut))
 
 /-- A main squeeze computing `PRF₂(r, N)` in the third state. -/
 def slotPrf (sha3 : Bool) (sd bt N : Nat) (via : Bool := false) : Prog isa :=
@@ -134,7 +134,7 @@ def stepB (sha3 : Bool) (sd N : Nat) (via : Bool := false) : Prog isa := .seq (.
 `PRF₂(r, N₀)`, `PRF₂(r, N₀ + 1)` and `PRF₂(r, N₀ + 2)` into buffers `N₀`, …. -/
 def lastP (sha3 : Bool) (L : KemLay) (N₀ : Nat) (via : Bool := false) : Prog isa :=
   let a := L.k*L.k-1
-  seqs [.block (Paired.init SB SS a a L.k ++ ptrTo .x21 .x28 (bufOff (TP L) N₀)),
+  seqs [.block (Paired.init SB SS a a L.k ++ ptrTo .x21 .x27 (bufOff (TP L) N₀)),
     .seq (stepB (via := via) sha3 RB N₀) (.seq (stepB (via := via) sha3 RB (N₀ + 1)) (stepB (via := via) sha3 RB (N₀ + 2))),
     .block Rej8.rejConsts,
     Paired.reject 400 (AH+1024*a) .x22 true,
@@ -182,18 +182,18 @@ two in its third. -/
 second state of the pair at `x19`, through `x9`: `m` from `MB`, `H(ek)` from
 `HB`, the suffix and the final bit `0x80` of byte 71, or zero. -/
 def gWord (k : Nat) : List Instr :=
-  if k < 4 then [.ldr .x .x9 .x28 (MB + 8 * k), .str .x .x9 .x19 (8 + 16 * k)]
-  else if k < 8 then [.ldr .x .x9 .x28 (HB + 8 * (k - 4)), .str .x .x9 .x19 (8 + 16 * k)]
+  if k < 4 then [.ldr .x .x9 .x27 (MB + 8 * k), .str .x .x9 .x19 (8 + 16 * k)]
+  else if k < 8 then [.ldr .x .x9 .x27 (HB + 8 * (k - 4)), .str .x .x9 .x19 (8 + 16 * k)]
   else if k = 8 then [.movz .x .x9 6 0, .movk .x .x9 0x8000 3, .str .x .x9 .x19 (8 + 16 * k)]
   else [.movz .x .x9 0 0, .str .x .x9 .x19 (8 + 16 * k)]
 
 /-- `H(ek)`, the first 32 bytes of the third state, into `HB`, then the second
 state of the pair set to `G(m ‖ H(ek))`'s padded block. -/
-def gBlock : List Instr := copy32 .x28 KEM.ST .x28 HB ++ (List.range 25).flatMap gWord
+def gBlock : List Instr := copy32 .x27 KEM.ST .x27 HB ++ (List.range 25).flatMap gWord
 
 /-- `G`'s output, the first 64 bytes of the second state as the squeeze left
 them in its stream buffer (`x19 + 904`): the key to `x26` and `r` to `RB`. -/
-def gOut : List Instr := copy32 .x19 904 .x26 0 ++ copy32 .x19 936 .x28 RB
+def gOut : List Instr := copy32 .x19 904 .x26 0 ++ copy32 .x19 936 .x27 RB
 
 /-- The singleton's first main squeeze, `G` in its second state: the pair's
 two-state permutation. -/
@@ -210,7 +210,7 @@ def stepBX (sha3 : Bool) (sd bt N N' : Nat) (via : Bool := false) : Prog isa :=
 `PRF₂(r, N₀ + 2)` and `PRF₂(r, N₀ + 3)` in its second. -/
 def lastG (sha3 : Bool) (L : KemLay) (a N₀ : Nat) (via : Bool := false) : Prog isa :=
   seqs [.block (Paired.init SB SS a a L.k), stepG (via := via) sha3,
-    .seq (.block (ptrTo .x21 .x28 (bufOff (TP L) (N₀ + 2))))
+    .seq (.block (ptrTo .x21 .x27 (bufOff (TP L) (N₀ + 2))))
       (.seq (stepBX (via := via) sha3 RB (TP L) N₀ (N₀ + 2)) (stepBX (via := via) sha3 RB (TP L) (N₀ + 1) (N₀ + 3))),
     .block Rej8.rejConsts,
     Paired.reject 400 (AH+1024*a) .x22 true,
@@ -244,7 +244,7 @@ def matrixG (sha3 : Bool) (L : KemLay) (S : Hybrid.HSrc) (via : Bool := false) :
 
 /-- `SamplePolyCBD₂` of buffer `N` into its polynomial, transformed for `ŷ`. -/
 def outBuf (L : KemLay) (N : Nat) : Prog isa :=
-  seqs [.block (ptrTo .x0 .x28 (bufOff (TP L) N) ++ ptrTo .x1 .x28 (target L N)), Noise.cbdCall,
+  seqs [.block (ptrTo .x0 .x27 (bufOff (TP L) N) ++ ptrTo .x1 .x27 (target L N)), Noise.cbdCall,
     if N < L.k then nttAtWithW (target L N) NS else .block []]
 
 /-- The noise, the first `n ≥ 2k` PRF outputs in their buffers. -/
@@ -265,7 +265,7 @@ def vRestP (L : KemLay) (ek : Reg) (eo : Nat) (m : Reg) (mo : Nat) (ct : Reg) (c
 /-- The noise, `u` and `v`, the first `n` PRF outputs in their buffers (and `e₂` at `EP` if it
 is not one of them), `ek` at `x19`, the ciphertext at `x24` and `Â` at `M`. -/
 def encryptRestP (L : KemLay) (n : Nat) (M : MatAt := .scratch) : Prog isa :=
-  .seq (noiseP L n) (seqs (((List.range L.k).map (uRow L M .x24 0)) ++ [vRestP L .x19 0 .x28 MB .x24 0]))
+  .seq (noiseP L n) (seqs (((List.range L.k).map (uRow L M .x24 0)) ++ [vRestP L .x19 0 .x27 MB .x24 0]))
 
 /-- Where `encryptRestBody` saves its registers: past those `kemPrologue` saves. -/
 def restSave (L : KemLay) : Nat := SV L + 48
@@ -275,17 +275,17 @@ def restOwn : List Reg := [.x30, .x24, .x19]
 
 /-- `encryptRestP`, `ek` at `x0` and the ciphertext at `x1`, keeping `restOwn`. -/
 def encryptRestBody (L : KemLay) (n : Nat) (M : MatAt := .scratch) : Prog isa :=
-  .seq (.block (((List.range 3).map fun k => .str .x (restOwn.getD k .x0) .x28 (restSave L + 8 * k)) ++
+  .seq (.block (((List.range 3).map fun k => .str .x (restOwn.getD k .x0) .x27 (restSave L + 8 * k)) ++
       ([mov .x19 .x0, mov .x24 .x1] : List Instr)))
     (.seq (encryptRestP L n M)
-      (.block ((List.range 3).map fun k => .ldr .x (restOwn.getD k .x0) .x28 (restSave L + 8 * k))))
+      (.block ((List.range 3).map fun k => .ldr .x (restOwn.getD k .x0) .x27 (restSave L + 8 * k))))
 
 /-- The encryption after the matrix: `e₂` if the matrix did not compute it (`e2P`, outside the
 shared function, as it calls a Keccak backend's permutation), then one function for the
 encapsulation and the decapsulation, whose name includes every parameter that determines its code. -/
 def encryptRestCall (prf : Nat → Nat → Prog isa) (L : KemLay) (n : Nat) (ek : Reg) (eo : Nat) (ct : Reg)
-    (co : Nat) (M : MatAt := .scratch) : Prog isa :=
-  .seq (e2P prf L n) (.seq (.block (ptrTo .x0 ek eo ++ ptrTo .x1 ct co))
+    (co : Nat) (M : MatAt := .scratch) (ctLd : Bool := false) : Prog isa :=
+  .seq (e2P prf L n) (.seq (.block (ptrTo .x0 ek eo ++ if ctLd then [.ldr .x .x1 ct co] else ptrTo .x1 ct co))
     (.call (s!"vg_mlkem{256 * L.k}_enc_rest{M.tag}_{n}") (encryptRestBody L n M)))
 
 /-! ## Encapsulation and decapsulation -/
@@ -297,7 +297,7 @@ abbrev gAt (hash : FixedHashCallers.HashFn) : Prog isa := Hybrid.tailH hash
 computing PRF outputs, then the noise, `u`, `v` and the epilogue. -/
 def encaps (sha3 : Bool) (hash : FixedHashCallers.HashFn) (prf : Nat → Nat → Prog isa) (L : KemLay) (via : Bool := false) : Prog isa :=
   .seq (Hybrid.startH L) (.seq (matrixP (via := via) sha3 L (Hybrid.ekSrc L) (gAt hash))
-    (.seq (encryptRestCall prf L (placed L (Hybrid.hashPairs (Hybrid.ekSrc L))) .x25 0 .x27 0)
+    (.seq (encryptRestCall prf L (placed L (Hybrid.hashPairs (Hybrid.ekSrc L))) .x25 0 .x27 (KEM.A2 L) (ctLd := true))
       (.block L.kemEpilogue)))
 
 /-- `vg_mlkem<n>_encaps_h`: `encaps` after `hArgs`, which ignores `h` (`H(ek)` is hashed in the pairs
@@ -310,7 +310,7 @@ the singleton computing `G` and PRF outputs, the pairs computing the rest
 (`matrixG`), then the noise, `u`, `v` and the epilogue. -/
 def encapsG (sha3 : Bool) (prf : Nat → Nat → Prog isa) (L : KemLay) (via : Bool := false) : Prog isa :=
   .seq (Hybrid.startH L) (.seq (matrixG (via := via) sha3 L (Hybrid.ekSrc L))
-    (.seq (encryptRestCall prf L (placedG L (Hybrid.hashPairs (Hybrid.ekSrc L))) .x25 0 .x27 0)
+    (.seq (encryptRestCall prf L (placedG L (Hybrid.hashPairs (Hybrid.ekSrc L))) .x25 0 .x27 (KEM.A2 L) (ctLd := true))
       (.block L.kemEpilogue)))
 
 /-- `encapsG` after `hArgs`, which ignores `h`. -/
@@ -320,7 +320,7 @@ def encapsHG (sha3 : Bool) (prf : Nat → Nat → Prog isa) (L : KemLay) (via : 
 /-- Decapsulation after the matrix: re-encryption from the first `n` PRF
 outputs in their buffers, and the selection (`Kem16.deRest`). -/
 def deRestP (prf : Nat → Nat → Prog isa) (L : KemLay) (n : Nat) (M : MatAt := .scratch) : Prog isa :=
-  seqs [encryptRestCall prf L n .x25 (384 * L.k) .x28 (CB L) M, L.deCmp, .block (deSel ++ L.kemEpilogue)]
+  seqs [encryptRestCall prf L n .x25 (384 * L.k) .x27 (CB L) M, L.deCmp, .block (deSel L ++ L.kemEpilogue)]
 
 /-- The decapsulation: `m'`, `G` and `z ‖ c` to `scratch`, the pairs hashing
 `z ‖ c`, `J(z ‖ c)` to `JB` (`Kem16.tailJ`), the pairs and singleton computing
@@ -336,7 +336,7 @@ def kgTarget (L : KemLay) (N : Nat) : Nat := if N < L.k then KG.sOff L N else no
 
 /-- `SamplePolyCBD₂` of buffer `N` (from `KG.TP`) into its polynomial, transformed. -/
 def kgOut (L : KemLay) (N : Nat) : Prog isa :=
-  seqs [.block (ptrTo .x0 .x28 (bufOff (KG.TP L) N) ++ ptrTo .x1 .x28 (kgTarget L N)), Noise.cbdCall,
+  seqs [.block (ptrTo .x0 .x27 (bufOff (KG.TP L) N) ++ ptrTo .x1 .x27 (kgTarget L N)), Noise.cbdCall,
     nttAtWithW (kgTarget L N) KG.NS]
 
 /-- Pair `p` of key generation's matrix (`Kem16.kgPair`, which absorbs no block of
@@ -351,8 +351,8 @@ all-zero third state (`Kem16.kgPre`). -/
 def kgPre (sha3 : Bool) (L : KemLay) (via : Bool := false) : Prog isa :=
   seqs (((List.range 6).map (kgOut L)) ++
     ((List.range (L.k - 3)).map fun i => Noise.noisePairWith (via := via) sha3 nttAtWithW L true (6 + 2 * i)) ++
-    ((List.range L.k).map fun j => enc12WAt (KG.sOff L j) .x27 (384 * j)) ++
-    [.block (zeroState .x28 KG.ST)])
+    ((List.range L.k).map fun j => enc12WArg (KG.sOff L j) (KG.DK L) (384 * j)) ++
+    [.block (zeroState .x27 KG.ST)])
 
 /-- The matrix after its first two pairs, each row of `t̂` as soon as its
 entries are sampled (`Kem16.kgMatrixRows`). -/

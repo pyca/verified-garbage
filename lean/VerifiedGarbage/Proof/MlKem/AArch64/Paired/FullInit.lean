@@ -134,12 +134,12 @@ open Noise (savedR Saved saves_ok)
 
 theorem reinit_ok {s : State} {p seed : Addr} {ss sb a b k : Nat}
     (hss : ss < 65536) (hsb : sb+32≤32768) (h8 : sb%8=0)
-    (hp : s.gpr .x28+BitVec.ofNat 64 ss=p)
-    (ha : s.gpr .x28+BitVec.ofNat 64 sb=seed)
+    (hp : s.gpr .x27+BitVec.ofNat 64 ss=p)
+    (ha : s.gpr .x27+BitVec.ofNat 64 sb=seed)
     (hin : ∀j<4, InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8)
     (hwr : ∀j<25, InRegions s.wr (wordAddr p j) 16)
     (hap : (Region.mk seed 32).Disjoint (pairR p)) :
-    WP isa (.block (ptrTo .x2 .x28 ss ++
+    WP isa (.block (ptrTo .x2 .x27 ss ++
       ([mov .x19 .x2] : List Instr) ++ Impl.MlKem.AArch64.Paired.initCore sb a b k ++
       ([.addImm .x .x20 .x19 400,.addImm .x .x21 .x19 904,.movz .x .x22 3 0,.movz .x .x22 5 0] : List Instr))) s fun t =>
       Keep initRegs s t ∧ Frame [pairR p] s.mem t.mem ∧
@@ -153,7 +153,7 @@ theorem reinit_ok {s : State} {p seed : Addr} {ss sb a b k : Nat}
   rw [WP.block_append_iff]
   refine WP.mono (WP.preservedV (initCore_ok hsb h8
     (by rw [ew,eu]; exact hp)
-    (by rw [hw.get .x28 (by decide),hu.get .x28 (by decide)]; exact ha)
+    (by rw [hw.get .x27 (by decide),hu.get .x27 (by decide)]; exact ha)
     (fun j hj => by rw [hw.rd,hw.wr,hu.rd,hu.wr]; exact hin j hj)
     (fun j hj => by rw [hw.wr,hu.wr]; exact hwr j hj) hap)
     (hc := by rfl)) fun z ⟨⟨kz,fz,pz⟩,vz⟩ => ?_
@@ -199,7 +199,7 @@ theorem Flags.frame {p : Addr} {s : State} {m m' : Mem} (h : Flags p s m)
 
 theorem fullInit_eq {sb ss a k : Nat} (hss : ss<4096) :
     Impl.MlKem.AArch64.Paired.fullInit sb ss a k =
-      ([.str .x .x22 .x19 1848,.str .x .x23 .x19 1856] : List Instr) ++ ptrTo .x2 .x28 ss ++
+      ([.str .x .x22 .x19 1848,.str .x .x23 .x19 1856] : List Instr) ++ ptrTo .x2 .x27 ss ++
       ([mov .x19 .x2] : List Instr) ++ Impl.MlKem.AArch64.Paired.initCore sb a a k ++
       ([.addImm .x .x20 .x19 400,.addImm .x .x21 .x19 904,.movz .x .x22 3 0,.movz .x .x22 5 0] : List Instr) := by
   simp only [Impl.MlKem.AArch64.Paired.fullInit,Impl.MlKem.AArch64.Paired.init,
@@ -209,8 +209,8 @@ theorem fullInit_eq {sb ss a k : Nat} (hss : ss<4096) :
 
 theorem fullInit_ok {s : State} {p seed : Addr} {sb ss a k : Nat}
     (hss : ss<4096) (hsb : sb+32≤32768) (h8 : sb%8=0)
-    (hp : s.gpr .x19=p) (hbase : s.gpr .x28+BitVec.ofNat 64 ss=p)
-    (hseed : s.gpr .x28+BitVec.ofNat 64 sb=seed)
+    (hp : s.gpr .x19=p) (hbase : s.gpr .x27+BitVec.ofNat 64 ss=p)
+    (hseed : s.gpr .x27+BitVec.ofNat 64 sb=seed)
     (hin : ∀j<4, InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8)
     (hc : Covers [⟨p,2048⟩] s.wr) (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩) :
     WP isa (.block (Impl.MlKem.AArch64.Paired.fullInit sb ss a k)) s fun t =>
@@ -239,7 +239,7 @@ theorem fullInit_ok {s : State} {p seed : Addr} {sb ss a k : Nat}
     · rw [Mem.readW_writeW_sep (Offset.sep p (d := 1848) (e := 1856) (n := 8) (k := 8)
         (by decide) (by decide) (by decide)) (by decide),Mem.readW_writeW_self64]
     · exact Mem.readW_writeW_self64 _ _ _
-  change WP isa (.block (ptrTo .x2 .x28 ss ++ ([mov .x19 .x2] ++
+  change WP isa (.block (ptrTo .x2 .x27 ss ++ ([mov .x19 .x2] ++
     (Impl.MlKem.AArch64.Paired.initCore sb a a k ++
     [.addImm .x .x20 .x19 400,.addImm .x .x21 .x19 904,.movz .x .x22 3 0,.movz .x .x22 5 0])))) v _
   rw [← List.append_assoc,← List.append_assoc]

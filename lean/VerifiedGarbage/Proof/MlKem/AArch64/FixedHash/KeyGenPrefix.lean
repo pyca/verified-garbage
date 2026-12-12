@@ -9,14 +9,14 @@ open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KG VG.Spec.MlKem
 open VG.Spec.Sha3 (bytesAt)
 variable {P : KemLay}
 theorem g_using_ok (hash : FixedHash.HashFn) {n : String}
- (hG : FixedHash.HashCorrect hash n .x28 ST WK 72 6
-  [⟨.x25,0,32⟩,⟨.x28,BK,1⟩] [⟨.x28,SB,32⟩,⟨.x28,SG,32⟩]) {s₀ : State} (hp : Pre P s₀) {s : State} (h : AfterPro P s₀ s)
+ (hG : FixedHash.HashCorrect hash n .x27 ST WK 72 6
+  [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩]) {s₀ : State} (hp : Pre P s₀) {s : State} (h : AfterPro P s₀ s)
  (hd : Proof.Sha3.AArch64.D8 n s) :
     WP isa (FixedHashCallers.kgGUsing hash) s (AfterA P s₀) := by
   have hw := hp.wf
   have f : ∀ {o l : Nat}, o + l ≤ 960 → o + l ≤ kL P 3 := fun h => by simp only [kL]; lom
-  have e : ∀ o, s.gpr .x28 + BitVec.ofNat 64 o = kA s₀ 3 + BitVec.ofNat 64 o := fun o => by
-    rw [h.kb.x28]
+  have e : ∀ o, s.gpr .x27 + BitVec.ofNat 64 o = kA s₀ 3 + BitVec.ofNat 64 o := fun o => by
+    rw [h.kb.x27]
   refine WP.mono (hG (hsetup hp h.kb (by decide : 72 ∈ Spec.Sha3.rates)) hd (by decide) (by simp)
     (fun p hp' => ?_) (fun p hp' => ?_) ?_) fun s' ⟨k', o'⟩ => ?_
   · rcases mem2' hp' with rfl | rfl
@@ -32,7 +32,7 @@ theorem g_using_ok (hash : FixedHash.HashFn) {n : String}
     rcases mem2' hp' with rfl | rfl
     · exact ⟨3, SB, 32, rfl, by decide, by decide, f (by decide), .inr (.inr (by lom))⟩
     · exact ⟨3, SG, 32, rfl, by decide, by decide, f (by decide), .inr (.inr (by lom))⟩
-  have msg : (List.map (pbytes s) [⟨.x25, 0, 32⟩, ⟨.x28, BK, 1⟩]).flatten =
+  have msg : (List.map (pbytes s) [⟨.x25, 0, 32⟩, ⟨.x27, BK, 1⟩]).flatten =
       dB s₀ ++ [BitVec.ofNat 8 P.k] := by
     simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil, pbytes,
       h.kb.x25, e]
@@ -45,8 +45,8 @@ theorem g_using_ok (hash : FixedHash.HashFn) {n : String}
   · rw [o₂, KPke.kgSigma, hG]; rfl
 
  theorem a_using_ok (hash : FixedHash.HashFn) {n : String}
- (hG : FixedHash.HashCorrect hash n .x28 ST WK 72 6
-  [⟨.x25,0,32⟩,⟨.x28,BK,1⟩] [⟨.x28,SB,32⟩,⟨.x28,SG,32⟩])
+ (hG : FixedHash.HashCorrect hash n .x27 ST WK 72 6
+  [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
  {s₀ : State} (hp : Pre P s₀) (hd : Proof.Sha3.AArch64.D8 n s₀) :
  WP isa (FixedHashCallers.kgAUsing hash P) s₀ (AfterA P s₀) :=
  WP.seq (WP.mono_syms (prologue_ok hp) fun _ h sy=>g_using_ok hash hG hp h (hd.of h.kb.vcs sy))

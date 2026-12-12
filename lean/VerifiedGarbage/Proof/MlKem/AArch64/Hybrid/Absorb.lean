@@ -99,26 +99,26 @@ theorem covers_in {X : List Region} {p : Addr} {len : Nat} (hc : Covers [⟨p, l
 theorem absorbWord_ok {s : State} {r : Reg} {eo off : Nat} (heo : eo % 8 = 0 ∧ eo < 4096 * 8)
     (hoff : off % 8 = 0 ∧ off < 4096 * 8)
     (hr : InRegions (s.rd ++ s.wr) (s.gpr r + BitVec.ofNat 64 eo) 8)
-    (hw : InRegions s.wr (s.gpr .x28 + BitVec.ofNat 64 off) 8) :
-    WP isa (.block ([.ldr .x .x9 r eo, .ldr .x .x10 .x28 off, .logic .eor .x .x9 .x9 .x10,
-      .str .x .x9 .x28 off] : List Instr)) s fun t =>
+    (hw : InRegions s.wr (s.gpr .x27 + BitVec.ofNat 64 off) 8) :
+    WP isa (.block ([.ldr .x .x9 r eo, .ldr .x .x10 .x27 off, .logic .eor .x .x9 .x9 .x10,
+      .str .x .x9 .x27 off] : List Instr)) s fun t =>
       Keep [.x9, .x10] s t ∧
-        t.mem = s.mem.writeW (s.gpr .x28 + BitVec.ofNat 64 off)
+        t.mem = s.mem.writeW (s.gpr .x27 + BitVec.ofNat 64 off)
           (s.mem.readW (s.gpr r + BitVec.ofNat 64 eo) 64 ^^^
-            s.mem.readW (s.gpr .x28 + BitVec.ofNat 64 off) 64) := by
+            s.mem.readW (s.gpr .x27 + BitVec.ofNat 64 off) 64) := by
   refine wp_ldrx (a := s.gpr r + BitVec.ofNat 64 eo) heo rfl hr fun a ha ea => ?_
-  refine wp_ldrx (a := s.gpr .x28 + BitVec.ofNat 64 off) hoff (by rw [ha.get .x28])
+  refine wp_ldrx (a := s.gpr .x27 + BitVec.ofNat 64 off) hoff (by rw [ha.get .x27])
     (by rw [ha.rd, ha.wr]; exact inRW hw) fun b hb eb => ?_
   refine wp_eor fun c hc ec => ?_
   have hh := (ha.trans hb).trans hc
-  refine wp_strx hoff (by rw [hh.get .x28]) (by rw [hh.wr]; exact hw) fun t ht => wp_nil ?_
+  refine wp_strx hoff (by rw [hh.get .x27]) (by rw [hh.wr]; exact hw) fun t ht => wp_nil ?_
   refine ⟨(hh.keep.trans ht.keep).mono (by simp), ?_⟩
   rw [ht.mem, ec, hb.get .x9, ea, eb, hc.mem, hb.mem, ha.mem]
 
 /-- The `n` words at `e + eo` (`e` in `r`) XORed into the state at `st`. -/
 theorem absorbWords_ok {s : State} {r : Reg} {e st : Addr} {eo n : Nat} (hr9 : r ∉ [.x9, .x10])
     (he : s.gpr r = e)
-    (hs : s.gpr .x28 = st) (hn : n ≤ 25) (heo : eo % 8 = 0) (hlim : eo + 8 * n ≤ 32768)
+    (hs : s.gpr .x27 = st) (hn : n ≤ 25) (heo : eo % 8 = 0) (hlim : eo + 8 * n ≤ 32768)
     (hr : ∀ w < n, InRegions (s.rd ++ s.wr) (e + BitVec.ofNat 64 (eo + 8 * w)) 8)
     (hw : Covers [stR st] s.wr) (hd : (stR st).Disjoint ⟨e + BitVec.ofNat 64 eo, 8 * n⟩) :
     WP isa (.block (Impl.MlKem.AArch64.Hybrid.absorbWords r eo n)) s fun t =>
@@ -131,7 +131,7 @@ theorem absorbWords_ok {s : State} {r : Reg} {e st : Addr} {eo n : Nat} (hr9 : r
     (fun w t hw' ⟨kt, ft, st'⟩ => ?_) n (Nat.le_refl _) s
     ⟨Keep.refl _ _, Frame.refl _ _, by simp only [Nat.mul_zero]; rfl⟩
   have t25 : t.gpr r = e := (kt.gpr r hr9).trans he
-  have t28 : t.gpr .x28 = st := (kt.get .x28).trans hs
+  have t28 : t.gpr .x27 = st := (kt.get .x27).trans hs
   have cst : (stR st).Contains (st + BitVec.ofNat 64 (8 * w)) 8 :=
     Offset.contains_base st (by omega_using [hn, hw']) (by omega_using [hn, hw'])
   refine WP.mono (absorbWord_ok (eo := eo + 8 * w) (off := 8 * w) ⟨by omega_using [heo], by omega_using [hlim, hw']⟩ ⟨by omega_using [], by omega_using [hn, hw']⟩
@@ -153,19 +153,19 @@ theorem absorbWords_ok {s : State} {r : Reg} {e st : Addr} {eo n : Nat} (hr9 : r
 
 theorem padCode_eq (pos sfx : Nat) :
     Impl.MlKem.AArch64.Hybrid.xorByte pos sfx ++ Impl.MlKem.AArch64.Hybrid.xorByte 135 128 =
-      FixedHash.padCode .x28 0 136 pos sfx := by
+      FixedHash.padCode .x27 0 136 pos sfx := by
   simp only [FixedHash.padCode, FixedHash.xorByteCode, Impl.MlKem.AArch64.Hybrid.xorByte, Nat.zero_add]
 
 /-- What the code needs of the message `S`: its register is kept by the
 calls around it, and its words are within reach of `ldr`. -/
 structure SrcOk (S : Impl.MlKem.AArch64.Hybrid.HSrc) : Prop where
-  reg : S.r = .x25 ∨ S.r = .x26 ∨ S.r = .x28
+  reg : S.r = .x25 ∨ S.r = .x26 ∨ S.r = .x27
   h8 : S.len % 8 = 0
   b8 : S.base % 8 = 0
   lim : S.base + S.len ≤ 32768
 
 theorem SrcOk.keep {S : Impl.MlKem.AArch64.Hybrid.HSrc} (h : SrcOk S) {rs : List Reg} {s t : State}
-    (k : Keep rs s t) (h25 : .x25 ∉ rs) (h28 : .x28 ∉ rs) (h26 : .x26 ∉ rs := by decide) :
+    (k : Keep rs s t) (h25 : .x25 ∉ rs) (h28 : .x27 ∉ rs) (h26 : .x26 ∉ rs := by decide) :
     t.gpr S.r = s.gpr S.r := by
   rcases h.reg with e | e | e <;> rw [e]
   · exact k.gpr _ h25
@@ -178,7 +178,7 @@ theorem SrcOk.not9 {S : Impl.MlKem.AArch64.Hybrid.HSrc} (h : SrcOk S) : S.r ∉ 
 /-- Block `b` of `pad(E)` XORed into the state: once permuted, the next state. -/
 theorem absorbBlock_ok (S : Impl.MlKem.AArch64.Hybrid.HSrc) {s : State} {e st : Addr} {E : List Byte}
     {b : Nat} (hS : SrcOk S)
-    (he : s.gpr S.r + BitVec.ofNat 64 S.base = e) (hs : s.gpr .x28 = st) (hb : 136 * b < S.len)
+    (he : s.gpr S.r + BitVec.ofNat 64 S.base = e) (hs : s.gpr .x27 = st) (hb : 136 * b < S.len)
     (hE : bytesAt s.mem e S.len = E) (hst : stateAt s.mem st = hstate E b (dB S))
     (hr : Covers [⟨e, S.len⟩] (s.rd ++ s.wr))
     (hw : Covers [stR st] s.wr) (hd : (stR st).Disjoint ⟨e, S.len⟩) :
@@ -210,8 +210,8 @@ theorem absorbBlock_ok (S : Impl.MlKem.AArch64.Hybrid.HSrc) {s : State} {e st : 
       (by omega_using [hb8]) (by omega_using [hb, hlim])
       (fun w hw' => by rw [Nat.add_assoc, pa]; exact rd (by omega_using [hw'])) hw
       (by rw [pa]; exact hd.sub_right (Offset.sub_base e (by omega_using [hb])))) fun t ⟨kt, ft, mt⟩ => ?_
-    have t28 : t.gpr .x28 = st := (kt.get .x28).trans hs
-    refine WP.mono (FixedHash.pad_ok (s := t) (sc := .x28) (st := 0) (rate := 136)
+    have t28 : t.gpr .x27 = st := (kt.get .x27).trans hs
+    refine WP.mono (FixedHash.pad_ok (s := t) (sc := .x27) (st := 0) (rate := 136)
       (pos := S.len - 136 * b) (sfx := S.sfx) (by decide) (by decide) (by decide) (by decide)
       (by omega_using [hpart]) (by decide)
       (by rw [kt.wr, t28, ptr_zero]; exact hw)) fun u ⟨ku, fu, mu⟩ => ?_

@@ -58,7 +58,7 @@ theorem PO.ns {s₀ : State} (hp : Pre P L s₀) {off : Nat} (h : PO P off) :
   sdisj hp h.le (by kom) (.inr (by obtain ⟨h, -⟩ := h; kom))
 
 theorem e28 {s₀ s : State} (hk : KB P L s₀ s) (o : Nat) :
-    s.gpr .x28 + BitVec.ofNat 64 o = sA L s₀ o := by rw [hk.x28]
+    s.gpr .x27 + BitVec.ofNat 64 o = sA L s₀ o := by rw [hk.x27]
 
 /-- What `(prfCbdWith keccak.callee)` writes. -/
 abbrev pcW (L : Layout) (s₀ : State) (off : Nat) : List Region :=
@@ -74,7 +74,7 @@ theorem acc_ok {s₀ : State} (hp : Pre P L s₀) {op : Poly → Poly → Poly} 
       WP isa (.call name c) s Q)
     {f g : Nat} (hf : PO P f) (hg : PO P g) (d : f + 1024 ≤ g ∨ g + 1024 ≤ f) {s : State} (hk : KB P L s₀ s)
     (rf : Reduced s.mem (sA L s₀ f)) (rg : Reduced s.mem (sA L s₀ g)) :
-    WP isa (.seq (.block (ptrTo .x0 .x28 f ++ ptrTo .x1 .x28 g)) (.call name c)) s fun s' =>
+    WP isa (.seq (.block (ptrTo .x0 .x27 f ++ ptrTo .x1 .x27 g)) (.call name c)) s fun s' =>
       KB P L s₀ s' ∧ Frame [R (kA s₀) L.sc f 1024] s.mem s'.mem ∧
       PolyIs s'.mem (sA L s₀ f) (op (polyAt s.mem (sA L s₀ f)) (polyAt s.mem (sA L s₀ g))) ∧
       s'.gpr .x24 = s.gpr .x24 := by
@@ -84,7 +84,7 @@ theorem acc_ok {s₀ : State} (hp : Pre P L s₀) {op : Poly → Poly → Poly} 
     fun s₂ h₂ e₂ => ?_)
   have kb₂ := hk.block (h₁.trans h₂).keep (by rw [h₂.mem, h₁.mem]) (by decide)
   have m₂ : s₂.mem = s.mem := by rw [h₂.mem, h₁.mem]
-  refine hc (f := sA L s₀ f) (g := sA L s₀ g) (by rw [h₂.get .x0, e₁, e28 hk]) (by rw [e₂, h₁.get .x28, e28 hk])
+  refine hc (f := sA L s₀ f) (g := sA L s₀ g) (by rw [h₂.get .x0, e₁, e28 hk]) (by rw [e₂, h₁.get .x27, e28 hk])
     (sdisj hp ff fg d) (by rw [m₂]; exact rf) (by rw [m₂]; exact rg)
     (covers_cons (cov_sr hp kb₂ fg) (cov_sr hp kb₂ ff)) (cov_s hp kb₂ ff) fun s₃ k₃ p₃ => ?_
   refine ⟨kb₂.call k₃ fun r hr => by rw [List.mem_singleton.mp hr]; exact hf.safe hp,
@@ -252,7 +252,7 @@ theorem ddWith_ok {s₀ : State} (hp : Pre P L s₀) {name : String} {code : Pro
     (by rw [h₄.get .x0, h₃.get .x0, h₂.get .x0, e₁, hk.ptr k hk4])
     (by rw [h₄.get .x1, h₃.get .x1, e₂]; exact imm16 wd')
     (by rw [h₄.get .x2, e₃]; exact wd)
-    (by rw [e₄, h₃.get .x28, h₂.get .x28, h₁.get .x28, e28 hk]) hd
+    (by rw [e₄, h₃.get .x27, h₂.get .x27, h₁.get .x27, e28 hk]) hd
     (hp.args.rdisj hb hp.scb f (hp.fs fo) (.inr (.inr hp.scw)) hs)
     (covers_cons (cov_r hp kb₄ hb f) (cov_sr hp kb₄ fo)) (cov_s hp kb₄ fo) fun s₅ k₅ p₅ => ?_
   refine ⟨kb₄.call k₅ fun r hr => by rw [List.mem_singleton.mp hr]; exact ho.safe hp,

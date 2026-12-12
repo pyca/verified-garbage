@@ -15,12 +15,12 @@ open VG.Spec.Sha3 (bytesAt absorb pad)
 variable {P : KemLay} {L : Layout}
 
 def PrfHashValid (hash : Prog isa) (n : String) : Prop :=
- ∀{s : State}, HSetup .x28 ST WK 136 s→ Proof.Sha3.AArch64.D8 n s →
- (∀p∈[Piece.mk .x28 RB 33],PieceOk .x28 ST WK s false p)→
- (∀p∈[Piece.mk .x28 PB 128],PieceOk .x28 ST WK s true p)→
+ ∀{s : State}, HSetup .x27 ST WK 136 s→ Proof.Sha3.AArch64.D8 n s →
+ (∀p∈[Piece.mk .x27 RB 33],PieceOk .x27 ST WK s false p)→
+ (∀p∈[Piece.mk .x27 PB 128],PieceOk .x27 ST WK s true p)→
  WP isa hash s fun t=>
-  Kept (STr .x28 ST s :: WKr .x28 WK s :: below s.sp 16 :: [preg s ⟨.x28,PB,128⟩]) s t ∧
-  Outs s t.mem 136 (absorb 136 (pad 136 (BitVec.ofNat 8 31) (bytesAt s.mem (s.gpr .x28+BitVec.ofNat 64 RB) 33))) 0 [⟨.x28,PB,128⟩]
+  Kept (STr .x27 ST s :: WKr .x27 WK s :: below s.sp 16 :: [preg s ⟨.x27,PB,128⟩]) s t ∧
+  Outs s t.mem 136 (absorb 136 (pad 136 (BitVec.ofNat 8 31) (bytesAt s.mem (s.gpr .x27+BitVec.ofNat 64 RB) 33))) 0 [⟨.x27,PB,128⟩]
 
 theorem prfCbd_using_ok (hash : Prog isa) {n : String} (valid : PrfHashValid hash n) {s₀ : State} (hp : Pre P L s₀) {N off : Nat} (hN : N < 256) (ho : PO P off) {s : State}
     (hk : KB P L s₀ s) {rv : List Byte} (hr : bytesAt s.mem (sA L s₀ RB) 32 = rv)
@@ -32,7 +32,7 @@ theorem prfCbd_using_ok (hash : Prog isa) {n : String} (valid : PrfHashValid has
   have hsl : ∀ {o l : Nat}, o + l ≤ SV P + 48 → o + l ≤ L.len L.sc := hp.fs
   -- `N` after `r`
   refine WP.seq (WP.of_syms (wp_movz fun s₁ h₁ e₁ => wp_strb (a := sA L s₀ (RB + 32)) (by decide)
-    (by rw [h₁.get .x28, e28 hk]) (by
+    (by rw [h₁.get .x27, e28 hk]) (by
       rw [h₁.wr]; exact in_R (cov_s hp hk (o := RB + 32) (l := 1) (by kom)) (k := 0) (by decide)
         (by decide)) fun s₂ h₂ => wp_nil ?_))
   intro y₂
@@ -64,7 +64,7 @@ theorem prfCbd_using_ok (hash : Prog isa) {n : String} (valid : PrfHashValid has
       rw [List.mem_singleton.mp hp']
       exact pieceOk (k := 3) hp kb₂ (by decide) (hsl (by kom)) (.inr (by decide)) (by decide)
         (fun _ => hp.scw)) ) fun s₃ ⟨k₃, o₃⟩ => ?_)
-  have kb₃ : KB P L s₀ s₃ := kb₂.hash (outs := [⟨.x28,PB,128⟩]) hp k₃ fun p hp' => by
+  have kb₃ : KB P L s₀ s₃ := kb₂.hash (outs := [⟨.x27,PB,128⟩]) hp k₃ fun p hp' => by
     rw [List.mem_singleton.mp hp']
     exact ⟨3, PB, 128, rfl, by decide, hp.scw, hsl (by kom), .inr (.inr (by kom))⟩
   have prf₃ : bytesAt s₃.mem (sA L s₀ PB) 128 = prf 2 rv (BitVec.ofNat 8 N) := by
@@ -74,13 +74,13 @@ theorem prfCbd_using_ok (hash : Prog isa) {n : String} (valid : PrfHashValid has
     rw [o, prf_eq]; rfl
   have k₃' := k₃
   simp only [VG.Proof.MlKem.AArch64.STr, VG.Proof.MlKem.AArch64.WKr, preg,
-    kb₂.x28, kb₂.sp] at k₃'
+    kb₂.x27, kb₂.sp] at k₃'
   -- `SamplePolyCBD₂`
   refine WP.seq (wp_ptrTo (by decide) (by decide) fun s₄ h₄ e₄ => wp_ptrTo' (by decide)
     (by obtain ⟨-, h⟩ := ho; kom) fun s₅ h₅ e₅ => ?_)
   have kb₅ := kb₃.block (h₄.trans h₅).keep (by rw [h₅.mem, h₄.mem]) (by decide)
   refine cbdW_call (b := sA L s₀ PB) (f := sA L s₀ off)
-    (by rw [h₅.get .x0, e₄, e28 kb₃]) (by rw [e₅, h₄.get .x28, e28 kb₃])
+    (by rw [h₅.get .x0, e₄, e28 kb₃]) (by rw [e₅, h₄.get .x27, e28 kb₃])
     (sdisj hp (by kom) fo (.inl (by obtain ⟨h, -⟩ := ho; kom)))
     (covers_cons (cov_sr hp kb₅ (o := PB) (l := 128) (by kom)) (cov_sr hp kb₅ fo))
     (cov_s hp kb₅ fo) fun s₆ k₆ p₆ => ?_

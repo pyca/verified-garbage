@@ -57,8 +57,8 @@ theorem lastTail_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : State}
     {p seed out table : Addr} {sb ss a off : Nat} {B : List Byte}
     (hss : ss < 4096) (hsb : sb + 32 ≤ 32768) (h8 : sb % 8 = 0) (hoff : off < 65536)
     (hk : 0 < L.k) (hk256 : L.k ≤ 256)
-    (hp : s.gpr .x28 + BitVec.ofNat 64 ss = p) (hseed : s.gpr .x28 + BitVec.ofNat 64 sb = seed)
-    (hout : s.gpr .x28 + BitVec.ofNat 64 off = out)
+    (hp : s.gpr .x27 + BitVec.ofNat 64 ss = p) (hseed : s.gpr .x27 + BitVec.ofNat 64 sb = seed)
+    (hout : s.gpr .x27 + BitVec.ofNat 64 off = out)
     (hin : ∀ j < 4, InRegions (s.rd ++ s.wr) (seed + BitVec.ofNat 64 (8 * j)) 8)
     (hsep : (Region.mk seed 32).Disjoint ⟨p, 2048⟩)
     (hseedOut : (Region.mk seed 32).Disjoint (polyRegion out))
@@ -84,7 +84,7 @@ theorem lastTail_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : State}
     exact ⟨⟨p, 2048⟩, by simp [fullWrites], Offset.sub_base p (by decide)⟩)
   obtain ctv := ctx.frame kv.rd kv.wr fvBig
   obtain v19 : v.gpr .x19 = p := (kv.get .x19).trans u19
-  obtain v28 : v.gpr .x28 = s.gpr .x28 := (kv.get .x28).trans (ku.get .x28)
+  obtain v28 : v.gpr .x27 = s.gpr .x27 := (kv.get .x27).trans (ku.get .x27)
   obtain v16 : v.gpr .x16 = table := by rw [tv, syv, ht]
   obtain streamV : ∀ i < 504, v.mem ((p + 400) + BitVec.ofNat 64 i) = xofByte B i := by
     intro i hi
@@ -132,7 +132,7 @@ theorem lastTail_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : State}
         ReducedW (cw w16) t.mem out ∧
         t.gpr .x24 = s.gpr .x24 &&& BitVec.ofNat 64 (if (sampleAfter [] (xofByte B) 280).length = 256 then 1 else 0)) := by
     refine WP.ite (w.gpr .x22 == 0) (eval_zero _ _) (fun _ => ?_) (fun hz => ?_)
-    · obtain w28 : w.gpr .x28 = s.gpr .x28 := (h.keep.get .x28).trans v28
+    · obtain w28 : w.gpr .x27 = s.gpr .x27 := (h.keep.get .x27).trans v28
       refine WP.mono (Paired.fullSampleCode_ok (sha3 := sha3) hss hsb h8 hoff hk hk256 w19
           (by rw [w28]; exact hp) (by rw [w28]; exact hseed) (by rw [w28]; exact hout)
           (by rw [kw.rd, kw.wr]; exact hin) ctw.scratch ctw.output
@@ -323,7 +323,7 @@ theorem stepBX_ok (L : Impl.MlKem.AArch64.KemLay) {initial s : State} {p st K B�
     {A : Spec.Sha3.State} {N₀ j N N' : Nat}
     (hNj : N = N₀ + j) (hN'j : N' = N₀ + j + 2) (hj : j < 2) (hN : N₀ + 3 < 256)
     (hbo : Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) (N₀ + 1) < 65536)
-    (hl : LayG p st K B₀ initial) (h28 : initial.gpr .x28 = st)
+    (hl : LayG p st K B₀ initial) (h28 : initial.gpr .x27 = st)
     (hB : st + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) = B₀)
     (h : GInvB initial p st B₀ A N₀ j s) :
     WP isa (Impl.MlKem.AArch64.Kem16P.stepBX sha3 Impl.MlKem.AArch64.KEM.RB (Impl.MlKem.AArch64.KEM.TP L) N N') s
@@ -337,7 +337,7 @@ theorem stepBX_ok (L : Impl.MlKem.AArch64.KemLay) {initial s : State} {p st K B�
   obtain ea : blockAt (p + 400) (j + 1) = p + BitVec.ofNat 64 (400 + 168 * (j + 1)) := blockAt_eq p 400 (j + 1)
   obtain cP : Covers [pairR p] s.wr := by
     simpa only [BitVec.add_zero, pairR] using cov_scratch (o := 0) (n := 400) hls.scratch (by decide)
-  obtain s28 : s.gpr .x28 = st := (h.keep.get .x28).trans h28
+  obtain s28 : s.gpr .x27 = st := (h.keep.get .x27).trans h28
   refine WP.seq (WP.mono (reinitB_ok (N := N₀ + j + 2) (by omega_arith) h.ptr
     (by rw [s28]) pair cP (hls.dPR.sub_left subP) (Covers.right hls.rout))
     fun u ⟨ku, fu, pu⟩ => ?_)
@@ -350,7 +350,7 @@ theorem stepBX_ok (L : Impl.MlKem.AArch64.KemLay) {initial s : State} {p st K B�
     (N := N₀ + j) (by omega_arith)
     (by simp only [Impl.MlKem.AArch64.Kem16P.bufOff] at hbo ⊢; omega_arith)
     ((ku.get .x19).trans h.ptr) ((ku.get .x20).trans h.pa) ((ku.get .x21).trans h.pb)
-    ((ku.get .x28).trans s28) rfl (by decide) hB' pu (hlu.slotLay hj))
+    ((ku.get .x27).trans s28) rfl (by decide) hB' pu (hlu.slotLay hj))
     fun t ⟨kt, ft, pt, at', bt, t20, t21, rt⟩ => ?_
   -- What the step wrote.
   obtain bs := buf672_sub B₀ (k := j + 2) (by omega_arith)
@@ -459,7 +459,7 @@ theorem lastGStart_ok (L : Impl.MlKem.AArch64.KemLay) {s : State} {p seed st K B
     {rest : Prog isa} {Q : State → Prop}
     (hN : N₀ + 3 < 256) (hbo : Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) (N₀ + 2) < 65536)
     (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (h8 : sb % 8 = 0)
-    (h28 : s.gpr .x28 = st) (h26 : s.gpr .x26 = K)
+    (h28 : s.gpr .x27 = st) (h26 : s.gpr .x26 = K)
     (hp : st + BitVec.ofNat 64 ss = p) (hseed : st + BitVec.ofNat 64 sb = seed)
     (hin : ∀ j < 4, InRegions (s.rd ++ s.wr) (seed + BitVec.ofNat 64 (8 * j)) 8)
     (hsep : (Region.mk seed 32).Disjoint ⟨p, 2048⟩) (hl : LayG p st K B₀ s)
@@ -467,7 +467,7 @@ theorem lastGStart_ok (L : Impl.MlKem.AArch64.KemLay) {s : State} {p seed st K B
     (k : ∀ t, GStartPost L.k p seed st K B₀ a N₀ s t → t.syms = s.syms → WP isa rest t Q) :
     WP isa (.seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a a L.k))
       (.seq (Impl.MlKem.AArch64.Kem16P.stepG sha3)
-        (.seq (.seq (.block (Impl.MlKem.AArch64.ptrTo .x21 .x28
+        (.seq (.seq (.block (Impl.MlKem.AArch64.ptrTo .x21 .x27
             (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) (N₀ + 2))))
           (.seq (Impl.MlKem.AArch64.Kem16P.stepBX sha3 Impl.MlKem.AArch64.KEM.RB (Impl.MlKem.AArch64.KEM.TP L) N₀ (N₀ + 2))
             (Impl.MlKem.AArch64.Kem16P.stepBX sha3 Impl.MlKem.AArch64.KEM.RB (Impl.MlKem.AArch64.KEM.TP L) (N₀ + 1) (N₀ + 3))))
@@ -484,7 +484,7 @@ theorem lastGStart_ok (L : Impl.MlKem.AArch64.KemLay) {s : State} {p seed st K B
     (Offset.disjoint_base p (by decide) (by decide)))
     fun u ⟨ku, fu, sv, h19, h20, h21, _, pair⟩ syu => ?_)
   obtain hlu := hl.frame ku.rd ku.wr ku.sp
-  obtain u28 : u.gpr .x28 = st := (ku.get .x28).trans h28
+  obtain u28 : u.gpr .x27 = st := (ku.get .x27).trans h28
   -- What `G` reads, as the initialization left it.
   obtain dI : ∀ {x : Addr}, (Region.mk x 32).Disjoint ⟨p, 2048⟩ →
       ∀ r ∈ [Noise.savedR p, pairR p], (Region.mk x 32).Disjoint r := by
@@ -502,16 +502,16 @@ theorem lastGStart_ok (L : Impl.MlKem.AArch64.KemLay) {s : State} {p seed st K B
     (by rw [h21]; exact (BitVec.add_zero _).symm) u28 ((ku.get .x26).trans h26) (b := blockAt (p + 904) 0) (blockAt_eq p 904 0).symm pair hlu.gLay)
     fun v ⟨kv, fv, pv, av, v20, _, keyv, rv⟩ syv => ?_)
   rw [eM, eH] at keyv rv
-  obtain v28 : v.gpr .x28 = st := (kv.get .x28).trans u28
-  refine WP.seq (WP.seq (WP.mono_syms (wp_ptrTo' (d := .x21) (b := .x28)
-    (Q := fun w => Only [.x21] v w ∧ w.gpr .x21 = v.gpr .x28 +
+  obtain v28 : v.gpr .x27 = st := (kv.get .x27).trans u28
+  refine WP.seq (WP.seq (WP.mono_syms (wp_ptrTo' (d := .x21) (b := .x27)
+    (Q := fun w => Only [.x21] v w ∧ w.gpr .x21 = v.gpr .x27 +
       BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) (N₀ + 2)))
     (by decide) hbo fun w ow e21 => ⟨ow, e21⟩) fun w ⟨ow, e21⟩ syw => ?_))
   have mw : w.mem = v.mem := ow.mem
   obtain kw : Keep startBRegs s w := ((ku.trans kv).trans ow.keep).mono
     (by simp [startBRegs, Paired.initRegs, stepRegs, Hybrid.clobbered])
   obtain hlw := hl.frame kw.rd kw.wr kw.sp
-  obtain w28 : w.gpr .x28 = st := (kw.get .x28).trans h28
+  obtain w28 : w.gpr .x27 = st := (kw.get .x27).trans h28
   obtain h0 : GInvB w p st B₀ (Paired.seedState s.mem seed a L.k) N₀ 0 w := by
     refine ⟨Keep.refl _ _, by rw [mw]; exact pv, ?_, ?_, ?_, Frame.refl _ _, fun j hj => ?_,
       fun j hj => absurd hj (Nat.not_lt_zero _)⟩
@@ -629,7 +629,7 @@ structure GPost (w16 : Bool) (B : List Byte) (p out st K B₀ : Addr) (N₀ : Na
 theorem lastG_ok (L : Impl.MlKem.AArch64.KemLay) {s : State} {p seed out table st K B₀ : Addr} {a N₀ : Nat}
     (hN : N₀ + 3 < 256) (hbo : Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) (N₀ + 2) < 65536)
     (hoff : Impl.MlKem.AArch64.KEM.AH + 1024 * a < 65536) (hk : 0 < L.k) (hk256 : L.k ≤ 256)
-    (h28 : s.gpr .x28 = st) (h26 : s.gpr .x26 = K)
+    (h28 : s.gpr .x27 = st) (h26 : s.gpr .x26 = K)
     (hp : st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.SS = p)
     (hseed : st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.SB = seed)
     (hout : st + BitVec.ofNat 64 (Impl.MlKem.AArch64.KEM.AH + 1024 * a) = out)

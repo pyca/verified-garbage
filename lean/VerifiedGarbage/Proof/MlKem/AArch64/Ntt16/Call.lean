@@ -189,9 +189,9 @@ theorem inv_correct : ∀ s, (contract nttInv Inverse.name invBytes Inverse.word
 theorem call_ok {op : Poly → Poly} {fn name : String} {n : Nat} {W : List (BitVec 64)} {c : Prog isa}
     (hv : ∀ s, (contract op name n W).pre s → ∃ tr s', Exec isa c s tr s' ∧ abiPreserved s s' ∧ (contract op name n W).post s s')
     (hn : c.noFrames = true) {s : State} {off : Nat} {f w : Addr} {F : Poly} (ho : off < 65536)
-    (hf : s.gpr .x28 + BitVec.ofNat 64 off = f) (hp : PolyIsW 16 s.mem f F) (hw : Covers [⟨f, 512⟩] s.wr)
+    (hf : s.gpr .x27 + BitVec.ofNat 64 off = f) (hp : PolyIsW 16 s.mem f F) (hw : Covers [⟨f, 512⟩] s.wr)
     (hr : Ready name n W s f w) :
-    WP isa (.seq (.block (ptrTo .x0 .x28 off)) (.call fn c)) s fun t =>
+    WP isa (.seq (.block (ptrTo .x0 .x27 off)) (.call fn c)) s fun t =>
       Kept [⟨f, 512⟩] s t ∧ PolyIsW 16 t.mem f (op F) := by
   refine WP.seq (WP.mono_syms (wp_ptrTo' (by decide) ho fun s₁ h₁ e₁ => And.intro h₁ e₁) fun s₁ ⟨h₁, e₁⟩ hy => ?_)
   have c0 : s₁.callEntry.gpr .x0 = f := (State.callEntry_gpr s₁ (by decide)).trans (e₁.trans hf)
@@ -212,13 +212,13 @@ theorem call_ok {op : Poly → Poly} {fn name : String} {n : Nat} {W : List (Bit
     exact h₁.gpr r fun h => by rw [List.mem_singleton.1 h] at h1; exact absurd h1 (by decide)
 
 theorem nttAtWithW_ok {s : State} {off ns : Nat} {f w : Addr} {F : Poly} (ho : off < 65536)
-    (hf : s.gpr .x28 + BitVec.ofNat 64 off = f) (hp : PolyIsW 16 s.mem f F) (hw : Covers [⟨f, 512⟩] s.wr)
+    (hf : s.gpr .x27 + BitVec.ofNat 64 off = f) (hp : PolyIsW 16 s.mem f F) (hw : Covers [⟨f, 512⟩] s.wr)
     (hr : FwdReady s f w) :
     WP isa (Readonly.nttAtWithW off ns) s fun t => Kept [⟨f, 512⟩] s t ∧ PolyIsW 16 t.mem f (ntt F) :=
   call_ok fwd_correct (by lit_decide) ho hf hp hw hr
 
 theorem nttInvAtWithW_ok {s : State} {off ns : Nat} {f w : Addr} {F : Poly} (ho : off < 65536)
-    (hf : s.gpr .x28 + BitVec.ofNat 64 off = f) (hp : PolyIsW 16 s.mem f F) (hw : Covers [⟨f, 512⟩] s.wr)
+    (hf : s.gpr .x27 + BitVec.ofNat 64 off = f) (hp : PolyIsW 16 s.mem f F) (hw : Covers [⟨f, 512⟩] s.wr)
     (hr : InvReady s f w) :
     WP isa (Readonly.nttInvAtWithW off ns) s fun t => Kept [⟨f, 512⟩] s t ∧ PolyIsW 16 t.mem f (nttInv F) :=
   call_ok inv_correct (by lit_decide) ho hf hp hw hr

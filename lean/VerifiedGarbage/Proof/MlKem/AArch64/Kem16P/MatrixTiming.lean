@@ -52,7 +52,7 @@ section
 # The singleton computing PRF outputs leaks only public pointers and the public seed
 
 As `Paired.lastCode_relCT`: its start and three main squeezes (`lastPrep`) by
-one taint analysis from `x28` of a copy without immediates and offsets, which
+one taint analysis from `x27` of a copy without immediates and offsets, which
 are all that tell its squeezes apart, then the rejection, the full sampler and
 the restore as there.
 -/
@@ -68,7 +68,7 @@ open VG.Proof.MlKem.AArch64.Paired (LastInput seedBytes fullWrites exec_post seq
 
 /-- The singleton's start, three main squeezes and constants. -/
 def lastPrep (sha3 : Bool) (sb ss a k bo N₀ : Nat) : Prog isa :=
-  .seq (.seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a a k ++ Impl.MlKem.AArch64.ptrTo .x21 .x28 bo))
+  .seq (.seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a a k ++ Impl.MlKem.AArch64.ptrTo .x21 .x27 bo))
     (.seq (Impl.MlKem.AArch64.Kem16P.stepB sha3 Impl.MlKem.AArch64.KEM.RB N₀) (.seq (Impl.MlKem.AArch64.Kem16P.stepB sha3 Impl.MlKem.AArch64.KEM.RB (N₀ + 1))
       (Impl.MlKem.AArch64.Kem16P.stepB sha3 Impl.MlKem.AArch64.KEM.RB (N₀ + 2)))))
     (.block Impl.MlKem.AArch64.Rej8.rejConsts)
@@ -82,15 +82,15 @@ theorem lastPrep_erase {sb ss a k bo N₀ : Nat} (hss : ss < 4096) (hbo : 4096 �
   rfl
 
 theorem lastPrep_ct {sb ss a k bo N₀ : Nat} (hss : ss < 4096) (hbo : 4096 ≤ bo) :
-    ConstantTime isa (fun _ => True) (VG.AArch64.Taint.Agree (Taint.ofRegs [.x28]))
+    ConstantTime isa (fun _ => True) (VG.AArch64.Taint.Agree (Taint.ofRegs [.x27]))
       (lastPrep sha3 sb ss a k bo N₀) := by
   cases sha3
   · -- The call of the paired Keccak by its summary (`X2Sums.erased`).
-    obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x28])
+    obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x27])
         (Code.eraseOff (lastPrep false 0 0 0 1 4096 0)) hc).isSome = true := by
       taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erased]
-    exact Paired.vct_eraseOff_eq [.x28] (lastPrep_erase (sha3 := false) hss hbo) h
-  · apply ct_eraseOff_eq [.x28] (d := Code.eraseOff (lastPrep true 0 0 0 1 4096 0)) (lastPrep_erase (sha3 := true) hss hbo)
+    exact Paired.vct_eraseOff_eq [.x27] (lastPrep_erase (sha3 := false) hss hbo) h
+  · apply ct_eraseOff_eq [.x27] (d := Code.eraseOff (lastPrep true 0 0 0 1 4096 0)) (lastPrep_erase (sha3 := true) hss hbo)
     taint_decide
 
 /-- After `lastPrep`: what the rejection needs. -/
@@ -108,8 +108,8 @@ theorem lastPrepP_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State}
     (hk : 0 < L.k) (hk256 : L.k ≤ 256)
     (ps : LastInput sb ss off p seed out table s)
     (hl : LayB p R B₀ s) (ap : BufApart p seed out table R B₀)
-    (hR : s.gpr .x28 + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.RB = R)
-    (hB : s.gpr .x28 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) = B₀) :
+    (hR : s.gpr .x27 + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.RB = R)
+    (hB : s.gpr .x27 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) = B₀) :
     WP isa (lastPrep sha3 sb ss a L.k (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) N₀) s
       (LastPreparedP w16 (xofByte (seedBytes s.mem seed a L.k)) p out table s) := by
   refine WP.seq (WP.mono_syms (startB_ok (sha3 := sha3) L (a := a) hN hbo hss hsb h8 ps.ptr ps.seedPtr ps.readable
@@ -152,16 +152,16 @@ theorem lastStartP_relCT (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : Sta
     (hk : 0 < L.k) (hk256 : L.k ≤ 256)
     (ps : LastInput sb ss off p seed out table s) (pu : LastInput sb ss off p seed out table u)
     (hls : LayB p R B₀ s) (hlu : LayB p R B₀ u) (ap : BufApart p seed out table R B₀)
-    (hR : s.gpr .x28 + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.RB = R)
-    (hB : s.gpr .x28 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) = B₀)
-    (sp : s.sp = u.sp) (base : s.gpr .x28 = u.gpr .x28)
+    (hR : s.gpr .x27 + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.RB = R)
+    (hB : s.gpr .x27 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) = B₀)
+    (sp : s.sp = u.sp) (base : s.gpr .x27 = u.gpr .x27)
     (seedEq : seedBytes s.mem seed a L.k = seedBytes u.mem seed a L.k) :
     RelCT isa (fun t v => t = s ∧ v = u)
       (lastStartP sha3 sb ss a L.k off (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) N₀ w16)
       (fun t v => LastStartPostP w16 (xofByte (seedBytes s.mem seed a L.k)) p out table R B₀ N₀ s t ∧
         LastStartPostP w16 (xofByte (seedBytes u.mem seed a L.k)) p out table R B₀ N₀ u v) := by
-  have hRu : u.gpr .x28 + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.RB = R := by rw [← base]; exact hR
-  have hBu : u.gpr .x28 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) = B₀ := by
+  have hRu : u.gpr .x27 + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.RB = R := by rw [← base]; exact hR
+  have hBu : u.gpr .x27 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) = B₀ := by
     rw [← base]; exact hB
   let Rr := fun t v : State => LastPreparedP w16 (xofByte (seedBytes s.mem seed a L.k)) p out table s t ∧
     LastPreparedP w16 (xofByte (seedBytes u.mem seed a L.k)) p out table u v
@@ -178,8 +178,8 @@ theorem lastStartP_relCT (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : Sta
         (Impl.MlKem.AArch64.Paired.reject 400 off .x22 w16)) (fun _ _ => True) := by
     refine RelCT.seq start ?_
     intro t v tr ur t' v' h et ev
-    have ht28 := h.1.keep.get .x28
-    have hv28 := h.2.keep.get .x28
+    have ht28 := h.1.keep.get .x27
+    have hv28 := h.2.keep.get .x27
     have rr := reject_relCT (by decide) hoff (by decide : Reg.x22 ≠ .x3 ∧ Reg.x22 ≠ .x4)
       (by rw [h.1.pointer, ht28, ps.outPtr]; exact h.1.env)
       (by rw [h.2.pointer, hv28, pu.outPtr]; rw [seedEq]; exact h.2.env)
@@ -204,8 +204,8 @@ theorem afterStartP {w16 : Bool} {s t : State} {p seed out table R B₀ : Addr}
     (h : LastInput sb ss off p seed out table s)
     (ht : LastStartPostP w16 B p out table R B₀ N₀ s t)
     (sy : t.syms = s.syms) : LastInput sb ss off p seed out table t :=
-  ⟨by rw [ht.keep.get .x28]; exact h.ptr, by rw [ht.keep.get .x28]; exact h.seedPtr,
-   by rw [ht.keep.get .x28]; exact h.outPtr, by rw [ht.keep.rd, ht.keep.wr]; exact h.readable,
+  ⟨by rw [ht.keep.get .x27]; exact h.ptr, by rw [ht.keep.get .x27]; exact h.seedPtr,
+   by rw [ht.keep.get .x27]; exact h.outPtr, by rw [ht.keep.rd, ht.keep.wr]; exact h.readable,
    h.separate, ht.context, by rw [sy]; exact h.symbol⟩
 
 theorem LastStartPostP.seed {w16 : Bool} {s t : State} {p seed out table R B₀ : Addr} {a k N₀ : Nat}
@@ -243,9 +243,9 @@ theorem lastCodeP_relCT (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : Stat
     (ps : LastInput sb ss off p seed out table s) (pu : LastInput sb ss off p seed out table u)
     (ho : (Region.mk seed 32).Disjoint (polyRegion out))
     (hls : LayB p R B₀ s) (hlu : LayB p R B₀ u) (ap : BufApart p seed out table R B₀)
-    (hR : s.gpr .x28 + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.RB = R)
-    (hB : s.gpr .x28 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) = B₀)
-    (sp : s.sp = u.sp) (base : s.gpr .x28 = u.gpr .x28)
+    (hR : s.gpr .x27 + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.RB = R)
+    (hB : s.gpr .x27 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) = B₀)
+    (sp : s.sp = u.sp) (base : s.gpr .x27 = u.gpr .x27)
     (seedEq : seedBytes s.mem seed a L.k = seedBytes u.mem seed a L.k) :
     RelCT isa (fun t v => t = s ∧ v = u)
       (lastCodeP sha3 sb ss a L.k off (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) N₀ w16) (fun _ _ => True) := by
@@ -275,7 +275,7 @@ theorem lastCodeP_relCT (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : Stat
       have hh := fullSampleCode_relCT (sha3 := sha3) hss hsb h8 hoff hk hk256
         (afterStartP ps ht h.1.2.2.1) (afterStartP pu hv h.1.2.2.2) ht.ptr hv.ptr ht.saved hv.saved
         (ht.keep.sp.trans (sp.trans hv.keep.sp.symm))
-        (by rw [ht.keep.get .x28, hv.keep.get .x28, base])
+        (by rw [ht.keep.get .x27, hv.keep.get .x27, base])
         (by rw [ht.seed ps.separate ho ap.seed, hv.seed pu.separate ho ap.seed, seedEq])
         t v tr ur t' v' ⟨rfl, rfl⟩ et ev
       exact ⟨hh.1, hh.2.1.keep.sp.trans ((ht.keep.sp.trans (sp.trans hv.keep.sp.symm)).trans hh.2.2.keep.sp.symm),
@@ -428,7 +428,7 @@ theorem plainPairP_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L �
     rw [h₁.b.rho, ba SB, h₂.b.rho]
   have ct := Paired.pair_relCT (sha3 := sha3) (w16 := true) (L := P) (kg := false) (a := e) (by decide) (by decide) (by decide)
     (by change AH + 1024 * e < 65536; lom) (by change AH + 1024 * (e + 1) < 65536; lom) ps pu
-    (by rw [h₁.b.kb.sp, h₂.b.kb.sp, sm.sp]) (by rw [h₁.b.kb.x28, h₂.b.kb.x28, sm.base]) (seeds e) (seeds (e + 1))
+    (by rw [h₁.b.kb.sp, h₂.b.kb.sp, sm.sp]) (by rw [h₁.b.kb.x27, h₂.b.kb.x27, sm.base]) (seeds e) (seeds (e + 1))
   have ht := exec_post (paired_stepQ (sha3 := sha3) hp he hc h₁ t₁) et
   have hv := exec_post (paired_stepQ (sha3 := sha3) hq he hc h₂ t₂) eu
   exact ⟨(ct _ _ _ _ _ _ ⟨rfl, rfl⟩ et eu).1, ⟨_, ht.1⟩, ⟨_, hv.1⟩, ht.2.1, hv.2.1,
@@ -462,7 +462,7 @@ theorem lastQ_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre
     rw [h₁.b.rho, ba SB, h₂.b.rho]
   have ct := Paired.lastCode_relCT (sha3 := sha3) (w16 := true) (by decide) (by decide) (by decide) (by lom) (by lom) (by lom)
     ps pu (sdisj hp (by lom) (by lom) (by lom))
-    (by rw [h₁.b.kb.sp, h₂.b.kb.sp, sm.sp]) (by rw [h₁.b.kb.x28, h₂.b.kb.x28, sm.base]) seed
+    (by rw [h₁.b.kb.sp, h₂.b.kb.sp, sm.sp]) (by rw [h₁.b.kb.x27, h₂.b.kb.x27, sm.base]) seed
   have ht := exec_post (singleton_stepQ (sha3 := sha3) hp he hc h₁ t₁) et
   have hv := exec_post (singleton_stepQ (sha3 := sha3) hq he hc h₂ t₂) eu
   exact ⟨(ct _ _ _ _ _ _ ⟨rfl, rfl⟩ et eu).1, ⟨_, ht.1⟩, ⟨_, hv.1⟩, ht.2, hv.2,
@@ -505,7 +505,7 @@ theorem lastPP_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (
     (by decide) hoff hk1 (by omega_arith) ps pu (sdisj hp (o₂ := AH + 1024 * (P.k * P.k - 1)) (l₂ := 1024)
       (by lom) (by lom) (by lom))
     ls lu (apart_of hp hN t₁) (e28 h₁.b.kb RB) (e28 h₁.b.kb _)
-    (by rw [h₁.b.kb.sp, h₂.b.kb.sp, sm.sp]) (by rw [h₁.b.kb.x28, h₂.b.kb.x28, sm.base]) seed
+    (by rw [h₁.b.kb.sp, h₂.b.kb.sp, sm.sp]) (by rw [h₁.b.kb.x27, h₂.b.kb.x27, sm.base]) seed
   rw [lastP_eq] at et eu
   exact ⟨(ct _ _ _ _ _ _ ⟨rfl, rfl⟩ et eu).1, ⟨_, ht.1⟩, ⟨_, hv.1⟩, ht.2.1, hv.2.1,
     by rw [Exec.syms et, Exec.syms eu]; exact sh⟩
@@ -535,7 +535,7 @@ theorem relCT_syms {c : Prog isa} {Pr Q : State → State → Prop} {s₀ u₀ :
 theorem matrixP_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L τ)
     (hk : Stk128 P L σ) (hk' : Stk128 P L τ) (hM : Hybrid.MsgOk P L M σ) (hM' : Hybrid.MsgOk P L M τ)
     (sm : Same L M σ τ) (ho : Hybrid.HashOk P M.S) {m n : Mem} {ρ Eσ Eτ : List Byte} {s₀ u₀ : State}
-    (habs : ∀ blk, 136 * blk < M.S.len → ∃ h, (taint.check (Taint.ofRegs [M.S.r, .x28])
+    (habs : ∀ blk, 136 * blk < M.S.len → ∃ h, (taint.check (Taint.ofRegs [M.S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock M.S blk)) h).isSome = true)
     {between : Prog isa}
     (hb : RelCT isa (fun s u => HRel true P L M σ τ m n ρ Eσ Eτ (2 * Impl.MlKem.AArch64.Hybrid.hashPairs M.S)

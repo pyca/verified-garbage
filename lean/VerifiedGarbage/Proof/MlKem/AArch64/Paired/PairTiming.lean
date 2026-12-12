@@ -687,7 +687,7 @@ open VG VG.AArch64 VG.Impl.MlKem.AArch64
 theorem pairCode_relCT {w16 : Bool} {s u : State} {p seed outA outB table : Addr} {sb ss a b k oa ob : Nat}
     (hss : ss<65536) (hsb : sb+32≤32768) (h8 : sb%8=0) (hoa : oa<65536) (hob : ob<65536)
     (ps : BeginInput sb ss oa ob p seed outA outB table s) (pu : BeginInput sb ss oa ob p seed outA outB table u)
-    (sp : s.sp=u.sp) (base : s.gpr .x28=u.gpr .x28)
+    (sp : s.sp=u.sp) (base : s.gpr .x27=u.gpr .x27)
     (seedA : seedState s.mem seed a k=seedState u.mem seed a k)
     (seedB : seedState s.mem seed b k=seedState u.mem seed b k) :
     RelCT isa (fun t v=>t=s ∧ v=u) (.seq (beginCode sha3 sb ss a b k oa ob w16) (finishCode sha3 w16)) (fun _ _=>True) := by
@@ -736,7 +736,7 @@ theorem pair_relCT {w16 : Bool} {s u : State} {L : KemLay} {kg : Bool} {a : Nat}
       ((if kg then KG.AH else KEM.AH)+1024*a) ((if kg then KG.AH else KEM.AH)+1024*(a+1)) p seed outA outB table s)
     (pu : BeginInput (if kg then KG.SB else KEM.SB) (if kg then KG.SS else KEM.SS)
       ((if kg then KG.AH else KEM.AH)+1024*a) ((if kg then KG.AH else KEM.AH)+1024*(a+1)) p seed outA outB table u)
-    (sp : s.sp=u.sp) (base : s.gpr .x28=u.gpr .x28)
+    (sp : s.sp=u.sp) (base : s.gpr .x27=u.gpr .x27)
     (seedA : seedState s.mem seed a L.k=seedState u.mem seed a L.k)
     (seedB : seedState s.mem seed (a+1) L.k=seedState u.mem seed (a+1) L.k) :
     RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.pair sha3 L kg a w16) (fun _ _=>True) := by

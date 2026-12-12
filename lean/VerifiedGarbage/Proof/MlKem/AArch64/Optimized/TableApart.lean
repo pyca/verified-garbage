@@ -57,7 +57,7 @@ theorem imm64 {n : Nat} (hn : n < 65536) :
 
 theorem initCore_ok {s : State} {p a : Addr} {sb n : Nat}
     (hn : n+1 < 256) (hoff : sb+32 ≤ 32768) (halign : sb%8=0)
-    (hp : s.gpr .x19=p) (ha : s.gpr .x28+BitVec.ofNat 64 sb=a)
+    (hp : s.gpr .x19=p) (ha : s.gpr .x27+BitVec.ofNat 64 sb=a)
     (hin : ∀ j<4, InRegions (s.rd++s.wr) (a+BitVec.ofNat 64 (8*j)) 8)
     (hw : ∀ j<25, InRegions s.wr (wordAddr p j) 16)
     (hsep : (Region.mk a 32).Disjoint (pairR p)) :
@@ -65,14 +65,14 @@ theorem initCore_ok {s : State} {p a : Addr} {sb n : Nat}
       RegKeep [.x6,.x7] s t ∧ Frame [pairR p] s.mem t.mem ∧
       PairAt t.mem p (seedState s.mem a n) (seedState s.mem a (n+1)) := by
   change WP isa (.block (zeroStates ++
-    (((List.range 4).flatMap fun j => [.ldr .x .x6 .x28 (sb+8*j),
+    (((List.range 4).flatMap fun j => [.ldr .x .x6 .x27 (sb+8*j),
       .vop (.dup .d2 .v0 .x6),.strq .v0 .x19 (16*j)]) ++
     (tailWords n ++ [.movz .x .x6 0x8000 3,.vop (.dup .d2 .v0 .x6),.strq .v0 .x19 256])))) s _
   rw [WP.block_append_iff]
   refine WP.mono (zeros_ok hp hw) fun z ⟨hz,hfz,hzero⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (seedWords_ok (rb := .x28) (by decide) hoff halign ((hz.gpr .x19 (by simp)).trans hp)
-    (by rw [hz.gpr .x28 (by simp)]; exact ha)
+  refine WP.mono (seedWords_ok (rb := .x27) (by decide) hoff halign ((hz.gpr .x19 (by simp)).trans hp)
+    (by rw [hz.gpr .x27 (by simp)]; exact ha)
     (fun j hj => by rw [hz.rd,hz.wr]; exact hin j hj)
     (fun j hj => by rw [hz.wr]; exact hw j (by omega))
     (hsep.sub_right (Region.sub_prefix (by decide : 64≤400)))) fun v ⟨hv,hfv,hvals⟩ => ?_
@@ -124,15 +124,15 @@ def initRegs : List Reg := [.x2,.x19,.x20,.x21,.x6,.x7]
 
 theorem init_ok {s : State} {p a : Addr} {ss sb n : Nat}
     (hss : ss < 65536) (hn : n+1<256) (hsb : sb+32≤32768) (h8 : sb%8=0)
-    (hp : s.gpr .x28+BitVec.ofNat 64 ss=p)
-    (ha : s.gpr .x28+BitVec.ofNat 64 sb=a)
+    (hp : s.gpr .x27+BitVec.ofNat 64 ss=p)
+    (ha : s.gpr .x27+BitVec.ofNat 64 sb=a)
     (hin : ∀j<4, InRegions (s.rd++s.wr) (a+BitVec.ofNat 64 (8*j)) 8)
     (hwr : ∀j<25, InRegions s.wr (wordAddr p j) 16)
     (hsv : ∀j<6, InRegions s.wr (p+BitVec.ofNat 64 (1800+8*j)) 8)
     (has : (Region.mk a 32).Disjoint (savedR p))
     (hap : (Region.mk a 32).Disjoint (pairR p))
     (hps : (savedR p).Disjoint (pairR p)) :
-    WP isa (.block (ptrTo .x2 .x28 ss ++
+    WP isa (.block (ptrTo .x2 .x27 ss ++
       (Paired.saved.zipIdx.map fun (r,i) => .str .x r .x2 (1800+8*i)) ++
       ([mov .x19 .x2] : List Instr) ++ Impl.MlKem.AArch64.Noise.initCore sb n ++
       ([.addImm .x .x20 .x19 400,.addImm .x .x21 .x19 528] : List Instr))) s fun t =>
@@ -155,7 +155,7 @@ theorem init_ok {s : State} {p a : Addr} {ss sb n : Nat}
   rw [WP.block_append_iff]
   refine WP.mono (WP.preservedV (initCore_ok hn hsb h8
     (by rw [ew,kv.gpr .x2 (by simp),eu]; exact hp)
-    (by rw [hw.get .x28 (by decide),kv.gpr .x28 (by simp),hu.get .x28 (by decide)]; exact ha)
+    (by rw [hw.get .x27 (by decide),kv.gpr .x27 (by simp),hu.get .x27 (by decide)]; exact ha)
     (fun j hj => by rw [hw.rd,hw.wr,kv.rd,kv.wr,hu.rd,hu.wr]; exact hin j hj)
     (fun j hj => by rw [hw.wr,kv.wr,hu.wr]; exact hwr j hj) hap)
     (hc := by rfl)) fun z ⟨⟨kz,fz,pz⟩,vz⟩ => ?_

@@ -24,11 +24,11 @@ def deCmpBody : List Instr :=
 
 /-- Eight bytes of `K'` or `K̄` into `key`, through the mask in `x10`. -/
 def deSelWord (k : Nat) : List Instr :=
-  [.ldr .x .x12 .x28 (KP + 8 * k), .ldr .x .x13 .x28 (JB + 8 * k), .logic .eor .x .x12 .x12 .x13,
-    .logic .and .x .x12 .x12 .x10, .logic .eor .x .x12 .x12 .x13, .str .x .x12 .x27 (8 * k)]
+  [.ldr .x .x12 .x27 (KP + 8 * k), .ldr .x .x13 .x27 (JB + 8 * k), .logic .eor .x .x12 .x12 .x13,
+    .logic .and .x .x12 .x12 .x10, .logic .eor .x .x12 .x12 .x13, .str .x .x12 .x14 (8 * k)]
 
-/-- `K'` or `K̄` into `key`. -/
-def deSel : List Instr := (List.range 4).flatMap deSelWord
+/-- `K'` or `K̄` into `key`, whose pointer is in `scratch` (`A2`). -/
+def deSel (L : KemLay) : List Instr := .ldr .x .x14 .x27 (A2 L) :: (List.range 4).flatMap deSelWord
 
 namespace KemLay
 
@@ -38,7 +38,7 @@ variable (L : KemLay)
 ones if it is 0 (`c = c'`), and 0 otherwise (`(x ∨ -x) >> 63` is 1 exactly
 when `x ≠ 0`). -/
 def deCmp : Prog isa :=
-  .seq (.block (ptrTo .x0 .x26 0 ++ ptrTo .x1 .x28 (CB L) ++
+  .seq (.block (ptrTo .x0 .x26 0 ++ ptrTo .x1 .x27 (CB L) ++
       ([.movz .x .x2 (BitVec.ofNat 16 (L.ctLen / 8)) 0, .movz .x .x10 0 0] : List Instr))) <|
   .seq (.loop (.block deCmpBody) (.nonzero .x .x2))
     (.block [.movz .x .x11 0 0, .sub .x .x11 .x11 .x10, .logic .orr .x .x10 .x10 .x11, .lsr .x .x10 .x10 63,

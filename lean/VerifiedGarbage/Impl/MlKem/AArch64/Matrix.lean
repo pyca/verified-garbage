@@ -34,9 +34,9 @@ open VG VG.AArch64 VG.Impl.MlKem.AArch64
 the key in `dk`, and the flag, after them, set to `x24`. -/
 def keepMat (L : KemLay) : Prog isa :=
   .ite (.zero .x .x24) (.block [])
-    (.seq (seqs ((List.range (L.k * L.k)).map fun e =>
-        Impl.MlDsa.AArch64.PreparedKey.copy (.x27, L.dkLen + 512 * e) (.x28, KG.AH + 1024 * e) 512))
-      (.block [.str .x .x24 .x27 (L.dkLen + 512 * L.k * L.k)]))
+    (.seq (.block [.ldr .x .x3 .x27 (KG.DK L)]) (.seq (seqs ((List.range (L.k * L.k)).map fun e =>
+        Impl.MlDsa.AArch64.PreparedKey.copy (.x3, L.dkLen + 512 * e) (.x27, KG.AH + 1024 * e) 512))
+      (.block [.str .x .x24 .x3 (L.dkLen + 512 * L.k * L.k)])))
 
 /-- `keyGen`, keeping `Â` after the key (`keepMat`) before the epilogue. -/
 def keyGenM (sha3 : Bool) (hash : FixedHashCallers.HashFn) (c : Impl.Sha3.AArch64.Callee) (L : KemLay)
@@ -74,8 +74,8 @@ def jPrfBody (sha3 : Bool) (via : Bool := false) : Prog isa :=
 /-- `jPrfBody`'s arguments for block `b`: the pair, `r`, `N = 2b` with its
 suffix, the block and the first buffer. -/
 def jArgs (L : KemLay) (b : Nat) : List Instr :=
-  ptrTo .x0 .x28 KEM.SS ++ ptrTo .x1 .x28 KEM.RB ++ [.movz .x .x2 (BitVec.ofNat 16 (2 * b + 0x1f00)) 0] ++
-    ptrTo .x3 .x28 (KEM.CB L - 32 + 136 * b) ++ ptrTo .x4 .x28 (bufOff (KEM.TP L) (2 * b))
+  ptrTo .x0 .x27 KEM.SS ++ ptrTo .x1 .x27 KEM.RB ++ [.movz .x .x2 (BitVec.ofNat 16 (2 * b + 0x1f00)) 0] ++
+    ptrTo .x3 .x27 (KEM.CB L - 32 + 136 * b) ++ ptrTo .x4 .x27 (bufOff (KEM.TP L) (2 * b))
 
 /-- Block `b` of `z ‖ c` and `PRF₂(r, 2b)`, `PRF₂(r, 2b + 1)` into their
 buffers, by `jPrfBody`, one function for every block. -/

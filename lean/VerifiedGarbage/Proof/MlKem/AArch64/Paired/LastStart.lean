@@ -48,20 +48,20 @@ variable {sha3 : Bool}
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 open VG.Impl.MlKem.AArch64
 
-def fullEntry (buf out : Nat) : List Instr := ptrTo .x3 .x28 out ++
+def fullEntry (buf out : Nat) : List Instr := ptrTo .x3 .x27 out ++
   [.addImm .x .x2 .x19 buf,.movz .x .x4 256 0,.movz .x .x5 280 0,
    .movz .x .x9 3329 0,.movz .x .x10 15 0]
 
 theorem fullEntry_ok {w16 : Bool} (s : State) {buf out : Nat} (hb : buf<4096) (ho : out<65536)
     {B : Nat → Byte} (hp : Rej8.EnvW w16 280 B (s.gpr .x19+BitVec.ofNat 64 buf)
-      (s.gpr .x28+BitVec.ofNat 64 out) s) (hc : Rej8.Constants s) :
+      (s.gpr .x27+BitVec.ofNat 64 out) s) (hc : Rej8.Constants s) :
     WP isa (.block (fullEntry buf out)) s fun u =>
       Only [.x2,.x3,.x4,.x5,.x9,.x10] s u ∧
-      Rej8.EntryW w16 [] 280 B (s.gpr .x19+BitVec.ofNat 64 buf) (s.gpr .x28+BitVec.ofNat 64 out) u := by
+      Rej8.EntryW w16 [] 280 B (s.gpr .x19+BitVec.ofNat 64 buf) (s.gpr .x27+BitVec.ofNat 64 out) u := by
   have hw : WP isa (.block (fullEntry buf out)) s fun u =>
       Only [.x2,.x3,.x4,.x5,.x9,.x10] s u ∧
       u.gpr .x2=s.gpr .x19+BitVec.ofNat 64 buf ∧
-      u.gpr .x3=s.gpr .x28+BitVec.ofNat 64 out ∧
+      u.gpr .x3=s.gpr .x27+BitVec.ofNat 64 out ∧
       (u.gpr .x4).toNat=256 ∧ (u.gpr .x5).toNat=280 ∧
       (u.gpr .x9).toNat=q ∧ (u.gpr .x10).toNat=15 := by
     refine wp_ptrTo (by decide) ho fun a ha ea => wp_addImm hb fun b hb eb =>
@@ -240,7 +240,7 @@ def prepWrites (p : Addr) : List Region := [⟨p+1408,8⟩,⟨p+1240,8⟩]
 def prepRegs : List Reg := [.x2,.x3,.x4,.x5,.x9,.x10,.x16]
 
 theorem fullPrep_ok {w16 : Bool} {s : State} {p out : Addr} {off : Nat} {B : Nat → Byte}
-    (hoff : off<65536) (hp : s.gpr .x19=p) (hout : s.gpr .x28+BitVec.ofNat 64 off=out)
+    (hoff : off<65536) (hp : s.gpr .x19=p) (hout : s.gpr .x27+BitVec.ofNat 64 off=out)
     (hc : Covers [⟨p,2048⟩] s.wr) (ho : Covers [⟨out,1024⟩] s.wr)
     (hd : (Region.mk p 2048).Disjoint ⟨out,1024⟩)
     (bytes : ∀i<840,s.mem ((p+400)+BitVec.ofNat 64 i)=B i)
@@ -289,12 +289,12 @@ theorem fullPrep_ok {w16 : Bool} {s : State} {p out : Addr} {off : Nat} {B : Nat
         rcases hr with rfl | rfl <;> exact Offset.disjoint p (by decide) (by decide) (by decide)
       exact (fc.bytes hsep (by change 840≤2^64; decide) hi).trans (bytes i hi))
     (fun _ hm => ready.read hm) (fun _ hm => ready.artifact.vector hm) (fun _ hm => ready.disjoint hm)
-  have env' : Rej8.EnvW w16 280 B (c.gpr .x19+400) (c.gpr .x28+BitVec.ofNat 64 off) c := by
-    rw [pc.get .x19,pc.get .x28,hp,hout]; exact env
+  have env' : Rej8.EnvW w16 280 B (c.gpr .x19+400) (c.gpr .x27+BitVec.ofNat 64 off) c := by
+    rw [pc.get .x19,pc.get .x27,hp,hout]; exact env
   refine WP.mono (fullEntry_ok c (by decide) hoff env' cc) fun u ⟨ku,eu⟩ => ?_
   refine ⟨(pc.trans ku.keep).mono (by decide),?_,?_,(ku.get .x16).trans c16⟩
   · rw [ku.mem]; exact fc
-  · rw [pc.get .x19,pc.get .x28,hp,hout] at eu
+  · rw [pc.get .x19,pc.get .x27,hp,hout] at eu
     exact eu
 
 end VG.Proof.MlKem.AArch64.Paired
@@ -317,8 +317,8 @@ def fullStartRegs : List Reg := initRegs++singleRegs
 
 theorem fullStart_ok {s initial : State} {p seed : Addr} {sb ss a k : Nat}
     (hss : ss<4096) (hsb : sb+32≤32768) (h8 : sb%8=0)
-    (hp : s.gpr .x19=p) (hbase : s.gpr .x28+BitVec.ofNat 64 ss=p)
-    (hseed : s.gpr .x28+BitVec.ofNat 64 sb=seed)
+    (hp : s.gpr .x19=p) (hbase : s.gpr .x27+BitVec.ofNat 64 ss=p)
+    (hseed : s.gpr .x27+BitVec.ofNat 64 sb=seed)
     (hin : ∀j<4, InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8)
     (hc : Covers [⟨p,2048⟩] s.wr) (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩)
     (sv : Noise.Saved p initial s.mem) :
@@ -418,8 +418,8 @@ structure FullPostW (w16 : Bool) (B : Nat → Byte) (p out : Addr) (initial s u 
 theorem fullSampleCode_ok {w16 : Bool} {s initial : State} {p seed out : Addr} {sb ss off a k : Nat}
     (hss : ss<4096) (hsb : sb+32≤32768) (h8 : sb%8=0) (hoff : off<65536)
     (hk : 0<k) (hk256 : k≤256)
-    (hp : s.gpr .x19=p) (hbase : s.gpr .x28+BitVec.ofNat 64 ss=p)
-    (hseed : s.gpr .x28+BitVec.ofNat 64 sb=seed) (hout : s.gpr .x28+BitVec.ofNat 64 off=out)
+    (hp : s.gpr .x19=p) (hbase : s.gpr .x27+BitVec.ofNat 64 ss=p)
+    (hseed : s.gpr .x27+BitVec.ofNat 64 sb=seed) (hout : s.gpr .x27+BitVec.ofNat 64 off=out)
     (hin : ∀j<4,InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8)
     (hc : Covers [⟨p,2048⟩] s.wr) (ho : Covers [⟨out,1024⟩] s.wr)
     (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩)
@@ -436,7 +436,7 @@ theorem fullSampleCode_ok {w16 : Bool} {s initial : State} {p seed out : Addr} {
       (FullPostW w16 (xofByte (seedBytes s.mem seed a k)) p out initial s))
     (fun b ⟨kb,fb,svb,flagsb,b19,_,_,blocks⟩ sy => by
       refine WP.seq (WP.mono (fullPrep_ok (w16 := w16) hoff b19
-        (by rw [kb.get .x28]; exact hout) (by rw [kb.wr]; exact hc) (by rw [kb.wr]; exact ho) hd
+        (by rw [kb.get .x27]; exact hout) (by rw [kb.wr]; exact hc) (by rw [kb.wr]; exact ho) hd
         (fun i hi => blocks.xof hk hk256 hi)
         (by rw [sy]; exact tab.frame fb (by simpa using ts))
         (by rw [sy,kb.rd,kb.wr]; exact tr) (by rw [sy]; exact ts) (by rw [sy]; exact to)) fun c ⟨kc,fc,entry,_⟩ => ?_)
@@ -520,8 +520,8 @@ structure LastStartPostW (w16 : Bool) (B : Nat→Byte) (p out table : Addr) (s t
 theorem lastStart_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss a k off : Nat}
     (hss : ss<65536) (hsb : sb+32≤32768) (h8 : sb%8=0) (hoff : off<65536)
     (hk : 0<k) (hk256 : k≤256)
-    (hp : s.gpr .x28+BitVec.ofNat 64 ss=p) (hseed : s.gpr .x28+BitVec.ofNat 64 sb=seed)
-    (hout : s.gpr .x28+BitVec.ofNat 64 off=out)
+    (hp : s.gpr .x27+BitVec.ofNat 64 ss=p) (hseed : s.gpr .x27+BitVec.ofNat 64 sb=seed)
+    (hout : s.gpr .x27+BitVec.ofNat 64 off=out)
     (hin : ∀j<4,InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8)
     (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩)
     (ctx : SingleContext p out table s) (ht : s.syms "VG_MLKEM_REJ_SHUFFLE"=table) :
@@ -544,7 +544,7 @@ theorem lastStart_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss a
         exact ⟨⟨p,2048⟩,by simp [fullWrites],Offset.sub_base p (by decide)⟩)
       have ctv := cu.frame kv.rd kv.wr fvBig
       have v19 : v.gpr .x19=p := (kv.get .x19).trans u19
-      have v28 : v.gpr .x28=s.gpr .x28 := (kv.get .x28).trans (ku.get .x28)
+      have v28 : v.gpr .x27=s.gpr .x27 := (kv.get .x27).trans (ku.get .x27)
       have v16 : v.gpr .x16=table := by rw [tv,syv,sy,ht]
       have stream : ∀i<504,v.mem ((p+400)+BitVec.ofNat 64 i)=xofByte (seedBytes s.mem seed a k) i := by
         intro i hi

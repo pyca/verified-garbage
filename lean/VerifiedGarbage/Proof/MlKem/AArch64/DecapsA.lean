@@ -55,7 +55,7 @@ open VG.Spec.Sha3 (bytesAt stateAt Repr)
 
 variable {P : KemLay}
 
-/-- 0 `dk`, 1 `ct` (read); 2 `key`, 3 `scratch` (written), kept in `x25`–`x28`. -/
+/-- 0 `dk`, 1 `ct` (read); 2 `key`, 3 `scratch` (written), kept in `x25`–`x27`. -/
 def deL (P : KemLay) : Layout where
   nb := 4
   nrd := 2

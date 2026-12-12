@@ -11,10 +11,11 @@ public import VerifiedGarbage.Impl.MlKem.AArch64.Sample
 `(L.keyGenWith c)(seed = x0, ek = x1, dk = x2, scratch = x3) -> x0`:
 `KeyGen_internal(d, z)` (FIPS 203 Algorithms 16 and 13) of the parameter set
 `L` (`KemLay`) with `d ‖ z` at `seed`, as calls of the
-verified primitives and Keccak functions. We keep `seed`, `ek`, `dk` and
-`scratch` in `x25`–`x28` and the AND of `sample_ntt`'s results in `x24`
-(callee-saved, so the callees keep them), and save our caller's values of
-them and of `x30` in `scratch`.
+verified primitives and Keccak functions. We keep `seed`, `ek` and `scratch`
+in `x25`–`x27`, `dk` in `scratch` (`DK`), and the AND of `sample_ntt`'s
+results in `x24` (callee-saved, so the callees keep them), and save our
+caller's values of them and of `x30` in `scratch`. No instruction names
+`x28`, which Go's arm64 keeps its `g` in at every instruction.
 
 1. `(ρ, σ) = G(d ‖ k)`, into `ρ ‖ j ‖ i` (the seed of `Â[i, j]`) and
    `σ ‖ N` (the input of `PRF(σ, N)`) in `scratch`.
@@ -64,6 +65,8 @@ def EP : Nat := SH L + 1024 * L.k
 def TP : Nat := EP L + 1024
 def PP : Nat := TP L + 1024
 def SV : Nat := PP L + 1024
+/-- Where `dk` is kept, after our caller's registers. -/
+def DK : Nat := SV L + 40
 
 /-- `Â[i, j]`. -/
 def aOff (i j : Nat) : Nat := AH + 1024 * (L.k * i + j)
@@ -78,16 +81,18 @@ open KG
 def copy32 (sb : Reg) (so : Nat) (db : Reg) (dO : Nat) : List Instr :=
   (List.range 4).flatMap fun k => [.ldr .x .x9 sb (so + 8 * k), .str .x .x9 db (dO + 8 * k)]
 
+/-- What the prologue saves in `scratch`: our caller's registers, then `dk` (`DK`). -/
+def kgSaved : List Reg := [.x24, .x25, .x26, .x27, .x30, .x2]
+
 namespace KemLay
 
 variable (L : KemLay)
 
-/-- Save our caller's registers, keep the pointers, and store the byte `k`. -/
+/-- Save our caller's registers and `dk` (at `DK`), keep the other pointers, and store the byte `k`. -/
 def kgPrologue : List Instr :=
-  [.str .x .x24 .x3 (SV L), .str .x .x25 .x3 (SV L + 8), .str .x .x26 .x3 (SV L + 16),
-    .str .x .x27 .x3 (SV L + 24), .str .x .x28 .x3 (SV L + 32), .str .x .x30 .x3 (SV L + 40), mov .x25 .x0,
-    mov .x26 .x1, mov .x27 .x2, mov .x28 .x3, .movz .x .x24 1 0, .movz .x .x9 (BitVec.ofNat 16 L.k) 0,
-    .strb .x9 .x28 BK]
+  (List.range 6).map (fun k => .str .x (kgSaved.getD k .x0) .x3 (SV L + 8 * k)) ++
+    [mov .x25 .x0, mov .x26 .x1, mov .x27 .x3, .movz .x .x24 1 0, .movz .x .x9 (BitVec.ofNat 16 L.k) 0,
+      .strb .x9 .x27 BK]
 
 end KemLay
 

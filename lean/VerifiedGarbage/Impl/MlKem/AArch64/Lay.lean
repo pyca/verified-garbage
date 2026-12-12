@@ -45,7 +45,7 @@ structure KemLay where
 
 /-- `f ← f + g`, for polynomials at offsets of `scratch`. -/
 def addAt (f g : Nat) : Prog isa :=
-  .seq (.block (ptrTo .x0 .x28 f ++ ptrTo .x1 .x28 g)) (.call "vg_mlkem_add" add)
+  .seq (.block (ptrTo .x0 .x27 f ++ ptrTo .x1 .x27 g)) (.call "vg_mlkem_add" add)
 
 namespace KemLay
 

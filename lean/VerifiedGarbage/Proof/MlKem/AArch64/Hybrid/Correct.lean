@@ -63,8 +63,8 @@ abbrev tailW (P : KemLay) (s₀ : State) : List Region :=
 
 /-- The tail, after the first `n` entries of `Â`, with what it writes. -/
 theorem tailHN_ok {w16 : Bool} (hash : FixedHash.HashFn) {nm : String}
-    (hG : FixedHash.HashCorrect hash nm .x28 ST WK 72 6 [⟨.x28,MB,32⟩,⟨.x28,HB,32⟩]
-      [⟨.x26,0,32⟩,⟨.x28,RB,32⟩])
+    (hG : FixedHash.HashCorrect hash nm .x27 ST WK 72 6 [⟨.x27,MB,32⟩,⟨.x27,HB,32⟩]
+      [⟨.x26,0,32⟩,⟨.x27,RB,32⟩])
     {s₀ sB : State} (hp : Pre P (enL P) s₀) {ρ : List Byte} {n : Nat} (hn : n ≤ P.k*P.k)
     (hB : BInvW w16 P (enL P) s₀ sB.mem ρ n sB)
     (hm : bytesAt sB.mem (sA (enL P) s₀ MB) 32 = mE s₀)
@@ -77,7 +77,7 @@ theorem tailHN_ok {w16 : Bool} (hash : FixedHash.HashFn) {nm : String}
   -- `H(ek)`
   refine WP.seq (WP.mono_syms (KeyGen.copy_ok (S := kA s₀ 4) (D := kA s₀ 4) (so := KEM.ST) (dO := HB)
     (by decide) (by decide) (by decide) (by decide) (sdisj hp (by lom) (by lom) (by lom))
-    hB.kb.x28 hB.kb.x28 (cov_sr hp hB.kb (by lom)) (cov_s hp hB.kb (by lom)))
+    hB.kb.x27 hB.kb.x27 (cov_sr hp hB.kb (by lom)) (cov_s hp hB.kb (by lom)))
     fun s₃ ⟨k₁, f₁, b₁⟩ sy₃ => ?_)
   obtain kb₃ := hB.kb.frame k₁ f₁ (by decide) fun r hr => by
     rw [List.mem_singleton.mp hr]; exact safe_scr hp (by lom)
@@ -111,7 +111,7 @@ theorem tailHN_ok {w16 : Bool} (hash : FixedHash.HashFn) {nm : String}
     rcases mem2' hp' with rfl | rfl
     · exact ⟨1, 0, 32, rfl, by decide, by enk, by enk, .inl (by enk)⟩
     · exact ⟨3, RB, 32, rfl, by decide, by enk, by enk, .inr (.inr (by enk))⟩
-  obtain msg : (List.map (pbytes s₃) [⟨.x28, MB, 32⟩, ⟨.x28, HB, 32⟩]).flatten = mE s₀ ++ H (ekE P s₀) := by
+  obtain msg : (List.map (pbytes s₃) [⟨.x27, MB, 32⟩, ⟨.x27, HB, 32⟩]).flatten = mE s₀ ++ H (ekE P s₀) := by
     simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil, pbytes,
       e28 kb₃]
     rw [m₃, h₃]
@@ -125,7 +125,7 @@ theorem tailHN_ok {w16 : Bool} (hash : FixedHash.HashFn) {nm : String}
     rw [← e28 kb₃, o₂]; show _ = (G (mE s₀ ++ H (ekE P s₀))).2; rw [hG']; rfl
   have k₄' := k₄
   simp only [VG.Proof.MlKem.AArch64.STr, VG.Proof.MlKem.AArch64.WKr, preg, List.map_cons, List.map_nil,
-    kb₃.x28, kb₃.x26, kb₃.sp] at k₄'
+    kb₃.x27, kb₃.x26, kb₃.sp] at k₄'
   obtain far₄ : ∀ {o l : Nat}, o + l ≤ SV P + 48 → 840 ≤ o → (o + l ≤ RB ∨ RB + 32 ≤ o) →
       ∀ r ∈ [Region.mk (kA s₀ (enL P).sc + BitVec.ofNat 64 KEM.ST) 200,
         ⟨kA s₀ (enL P).sc + BitVec.ofNat 64 WK, 640⟩, below s₀.sp 16,

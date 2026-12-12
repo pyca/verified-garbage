@@ -44,7 +44,7 @@ inductive MatAt where
 
 /-- The register `Â`'s offsets are from. -/
 def MatAt.base : MatAt → Reg
-  | .scratch => .x28
+  | .scratch => .x27
   | .key => .x19
 
 /-- The offset of `Â[i, j]` from `base`. -/
@@ -59,7 +59,7 @@ def MatAt.tag : MatAt → String
 
 /-- Row `i` of `u`: `NTT⁻¹(Σⱼ Âⱼᵢ ∘ ŷⱼ) + e₁[i]`, widened, compressed and encoded, `Â` read from `M`. -/
 def uRow (L : KemLay) (M : MatAt) (ct : Reg) (co i : Nat) : Prog isa :=
-  seqs [DotW.dotW .x28 M.base .x28 (TP L) ((List.range L.k).map fun j => (M.off L j i, yOff L j)),
+  seqs [DotW.dotW .x27 M.base .x27 (TP L) ((List.range L.k).map fun j => (M.off L j i, yOff L j)),
     nttInvAtWithW (TP L) NS, addWAt (TP L) (noiseOff L i), widenAt (TP L) (PP L),
     L.ceLAt (PP L) L.du ct (co + 32 * L.du * i)]
 
@@ -69,21 +69,21 @@ def copyN (n : Nat) (sb : Reg) (so : Nat) (db : Reg) (dO : Nat) : List Instr :=
 
 /-- `J`'s message `z ‖ c`, copied to `scratch` just below `c'`'s buffer (`CB`),
 absorbed with SHAKE256's suffix `0x1f` by the matrix's first pairs. -/
-def jSrc (L : KemLay) : Hybrid.HSrc := ⟨.x28, CB L - 32, 32 + L.ctLen, 0x1f⟩
+def jSrc (L : KemLay) : Hybrid.HSrc := ⟨.x27, CB L - 32, 32 + L.ctLen, 0x1f⟩
 
 /-- The all-zero third state, `z` (from `dk`) and `c` to `scratch`. -/
 def startJ (L : KemLay) : List Instr :=
-  zeroState .x28 ST ++ copy32 .x25 (768 * L.k + 64) .x28 (CB L - 32) ++
-    copyN (L.ctLen / 8) .x26 0 .x28 (CB L)
+  zeroState .x27 ST ++ copy32 .x25 (768 * L.k + 64) .x27 (CB L - 32) ++
+    copyN (L.ctLen / 8) .x26 0 .x27 (CB L)
 
 /-- `K̄ = J(z ‖ c)`, the first 32 bytes of the third state, into `JB`. -/
-def tailJ : List Instr := copy32 .x28 ST .x28 JB
+def tailJ : List Instr := copy32 .x27 ST .x27 JB
 
 /-- Row `i` of `t̂ = Â ∘ ŝ + ê`, encoded into the public and private keys. -/
 def kgRow (L : KemLay) (i : Nat) : Prog isa :=
   seqs [dotAt (KG.TP L) ((List.range L.k).map fun j => (KG.aOff L i j, KG.sOff L j)),
     addWAt (KG.TP L) (noiseOff L i), enc12WAt (KG.TP L) .x26 (384 * i),
-    enc12WAt (KG.TP L) .x27 (384 * L.k + 384 * i)]
+    enc12WArg (KG.TP L) (KG.DK L) (384 * L.k + 384 * i)]
 
 /-- `ek`, absorbed into the third state for `H(ek)` (SHA3-256) in key generation. -/
 def kgSrc (L : KemLay) : Hybrid.HSrc := ⟨.x26, 0, L.ekLen, 6⟩
@@ -107,22 +107,22 @@ def kgRows (L : KemLay) (a b : Nat) : List (Prog isa) := (List.range' a (b - a))
 
 /-- The single-state permutation of the third state, at `ST`, with its working space at `WK`. -/
 def kgPerm (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  .seq (.block (ptrTo .x0 .x28 KG.ST ++ ptrTo .x1 .x28 KG.WK)) c.viaD8
+  .seq (.block (ptrTo .x0 .x27 KG.ST ++ ptrTo .x1 .x27 KG.WK)) c.viaD8
 
 /-- `H(ek)` and `z` into `dk`. -/
 def kgFin (L : KemLay) : List Instr :=
-  copy32 .x28 KG.ST .x27 (768 * L.k + 32) ++ copy32 .x25 32 .x27 (768 * L.k + 64)
+  .ldr .x .x10 .x27 (KG.DK L) :: (copy32 .x27 KG.ST .x10 (768 * L.k + 32) ++ copy32 .x25 32 .x10 (768 * L.k + 64))
 
 /-- The epilogue: the result from `x24`, and our caller's registers back. -/
 def kgEpi (L : KemLay) : List Instr :=
-  [mov .x0 .x24, .ldr .x .x30 .x28 (KG.SV L + 40), .ldr .x .x24 .x28 (KG.SV L),
-    .ldr .x .x25 .x28 (KG.SV L + 8), .ldr .x .x26 .x28 (KG.SV L + 16),
-    .ldr .x .x27 .x28 (KG.SV L + 24), .ldr .x .x28 .x28 (KG.SV L + 32)]
+  [mov .x0 .x24, .ldr .x .x30 .x27 (KG.SV L + 32), .ldr .x .x24 .x27 (KG.SV L),
+    .ldr .x .x25 .x27 (KG.SV L + 8), .ldr .x .x26 .x27 (KG.SV L + 16),
+    .ldr .x .x27 .x27 (KG.SV L + 24)]
 
 /-- `ρ` into both keys, the blocks of `pad(ek)` the matrix did not absorb, each
 followed by the permutation `c`, then `fin`. -/
 def kgTailWith (c : Impl.Sha3.AArch64.Callee) (L : KemLay) (fin : List (Prog isa)) : Prog isa :=
-  seqs ([.block (copy32 .x28 KG.SB .x26 (384 * L.k) ++ copy32 .x28 KG.SB .x27 (768 * L.k))] ++
+  seqs ([.block (copy32 .x27 KG.SB .x26 (384 * L.k) ++ .ldr .x .x10 .x27 (KG.DK L) :: copy32 .x27 KG.SB .x10 (768 * L.k))] ++
     ((List.range' (hashedBy L (L.k * L.k / 2)) (Hybrid.blocks (kgSrc L) - hashedBy L (L.k * L.k / 2))).map
       fun b => .seq (.block (Hybrid.absorbBlock (kgSrc L) b)) (kgPerm c)) ++ fin)
 
