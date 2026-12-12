@@ -22,24 +22,25 @@ Montgomery's form, 144 bytes), 9216 bytes a row.
 Montgomery's form, to limbs (`convIn`). Then, for the counter `s1 = j` from
 76 down to 1, a step:
 
-1. for `j = 38`, between the rounds, `R = 2 R` (`D = R`, then `R + D` by
-   Algorithm 4 for `a = -3`);
-2. `s1 -= 1`, and for `q = s1`, the comb and the bit (`CombH.Cfg.pos`), the
-   window of `B` (`CombH.Cfg.window`), its six low teeth and the top
-   tooth's mask `σ` (all ones for a clear top tooth), kept at `MS` across
-   the calls, and the masks of the entry's number's six bits;
-3. each of the entry's 18 quadwords selected from row `c`'s 64 entries
+1. `s1 -= 1`, and for `q = s1`, the round and the comb, a round's combs in
+   ascending order (`CombH.Cfg.posA`), the window of `B`
+   (`CombH.Cfg.window`), its six low teeth and the top tooth's mask `σ` (all
+   ones for a clear top tooth), kept at `MS` across the calls, and the masks
+   of the entry's number's six bits;
+2. each of the entry's 18 quadwords selected from row `c`'s 64 entries
    without a secret address (`scanWord`): eight groups of eight entries,
    each by `Comb.tree` over the masks of bits 0 to 2 at `a7`, which steps
    through the groups, then the pairs, the fours and the two by the masks of
    bits 3, 4 and 5 (`groups`); the entry to `D`'s first two slots;
-4. `D`'s coordinates to limbs (`toU`), `Z = 1`, `-y` (the field's
-   subtraction from zero, into `T`'s first slot) and `y = -y` by `σ`;
-5. `R = D` for the first entry (`q = 75`), else `T = R + D` by Algorithm 5
-   (the mixed addition for `a = -3`, `b` in limbs at `UB`), copied to `R`.
+3. `D`'s coordinates to limbs (`toU`), `Z = 1`, `-y` (the field's
+   subtraction from zero, into `ACC`'s slot) and `y = -y` by `σ`;
+4. as `CombH.Cfg.tailA` adds it: the top combs' entries into `T`, the
+   others' into the Jacobian accumulator `J` (slots 53 to 55, past `UC`),
+   both doubled between the rounds, by the incomplete additions for
+   `a = -3`.
 
-`R` then goes back to Montgomery's form (`convOut`), as `vg_p521_mul`'s does.
-
+At the end `R = J + T` by Algorithm 4 (`CombH.Cfg.endA`, `b` in limbs at
+`UB`), back in Montgomery's form (`convOut`), as `vg_p521_mul`'s does.
 The only branches are on the counter, and every address is `s0` plus a
 constant (plus `8 (p >>> 6)` for the window's words) or the table's address
 plus a constant (plus `9216 c`): only the pointers may affect timing. The
@@ -54,7 +55,6 @@ open VG.RISCV64 VG.Impl.Weierstrass VG.Impl.Weierstrass.RISCV64 VG.Impl.Ecdsa.RI
 open VG.Impl.Ecdsa.RISCV64.WindowU (c F S toU setIn UONE UA UB convOut)
 open VG.Impl.Ecdsa.RISCV64.Comb (KC maskReg treeRegs pick tree)
 open VG.Impl.Ecdsa.RISCV64.CombH (horner)
-open VG.Impl.Ecdsa.RISCV64.WindowA.Cfg (copyPt)
 
 /-- The combs. -/
 def nc : Nat := 38
@@ -93,37 +93,25 @@ def row : List Instr :=
   [.shift .sll .d .t0 .t5 13, .shift .sll .d .t1 .t5 10, .add .t0 .t0 .t1, .add .a0 .s4 .t0]
 
 /-- The entry of the step, in Montgomery's form, to `D`'s first two slots:
-its comb and bit, the window, the digit, the masks, the row and the 18
-quadwords. -/
-def select : List Instr :=
-  CombH.Cfg.pos nc ++ CombH.Cfg.window c ++ digit ++ (List.range 6).flatMap Comb.Cfg.maskOfBit ++ row ++
+its comb and bit (a round's combs in ascending order), the window, the
+digit, the masks, the row and the 18 quadwords. -/
+def selectA : List Instr :=
+  CombH.Cfg.posA nc ++ CombH.Cfg.window c ++ digit ++ (List.range 6).flatMap Comb.Cfg.maskOfBit ++ row ++
     (List.range 18).flatMap scanWord
 
 /-- `D`: the entry in limbs with `Z = 1`, and `y = -y` by the mask at `MS`. -/
 def entry : Prog isa :=
   progs [toU (c.sl DX) (c.sl DX), toU (c.sl DY) (c.sl DY), .block (copy 9 (c.sl DZ) (c.sl UONE)),
-    subCall F (c.sl TX) (c.sl ZERO) (c.sl DY),
-    .block (ldAt .a7 wb MS ++ sel 9 (c.sl DY) (c.sl DY) (c.sl TX))]
+    subCall F (c.sl ACC) (c.sl ZERO) (c.sl DY),
+    .block (ldAt .a7 wb MS ++ sel 9 (c.sl DY) (c.sl DY) (c.sl ACC))]
 
-/-- `T = R + D` by the form for `a = -3` (`D` affine if `aff`: Algorithm 5,
-else 4; `b` in limbs at `UB`), copied to `R`. -/
-def addR (aff : Bool) : Prog isa :=
-  .seq (fprog F (CombForm.m3.ops aff S (c.pt RX RY RZ) (c.pt DX DY DZ) (c.pt TX TY TZ)))
-    (.block (copyPt c (c.pt RX RY RZ) (c.pt TX TY TZ)))
+/-- The accumulator of the combs below the top, past `UC`'s slot. -/
+def accJ : Pt := c.pt 53 54 55
 
-/-- `R = 2 R`: `D = R`, then `R = R + D`. -/
-def dbl : Prog isa :=
-  .seq (.block (copyPt c (c.pt DX DY DZ) (c.pt RX RY RZ))) (addR false)
-
-/-- One step, from `s1 = j`: `R = 2 R` for `j = 38`, `s1 -= 1`, the signed
-entry `D`, then `R = D` for the first, else `R = R + D`. -/
-def step : Prog isa :=
-  .seq (.block (liAt .t0 nc)) <|
-  .seq (.ite (.eq ctr .t0) dbl (.block [])) <|
-  .seq (.block (decCounter :: select)) <|
-  .seq entry <|
-  .seq (.block (liAt .t0 (2 * nc - 1)))
-    (.ite (.eq ctr .t0) (.block (copyPt c (c.pt RX RY RZ) (c.pt DX DY DZ))) (addR true))
+/-- One step, from `s1 = j`: `s1 -= 1`, the signed entry `D`, then
+`CombH.Cfg.tailA`. -/
+def stepA : Prog isa :=
+  .seq (.block (decCounter :: selectA)) (.seq entry (CombH.Cfg.tailA c F S accJ nc))
 
 /-- In: one, `a` and `b` to limbs (`b` into `UB`, for Algorithms 4 and 5). -/
 def convIn : Prog isa :=
@@ -133,13 +121,13 @@ def convIn : Prog isa :=
 /-- `c₀` for P-521's order and 38 combs. -/
 def c0 : Nat := CombH.hC0 Spec.P521.curve.n nc
 
-/-- The comb's body: `B = k + c₀`, the constants to limbs, then the 76
-steps. -/
-def body : Prog isa :=
-  .seq (.block (CombH.Cfg.prep c c0)) <|
-  .seq convIn <|
-  .seq (.block [.li ctr (2 * nc)])
-    (.loop step more)
+/-- The comb's body: `B = k + c₀`, the constants to limbs, the 76 steps,
+then `R = J + T`. -/
+def bodyA : Prog isa :=
+  .seq (.seq (.block (CombH.Cfg.prep c c0)) <|
+    .seq convIn <|
+    .seq (.block [.li ctr (2 * nc)])
+      (.loop stepA more)) (CombH.Cfg.endA c F S accJ)
 
 /-- The table's symbol. -/
 def p521Sym : String := "VG_P521_HCOMB"
@@ -157,7 +145,7 @@ space's base in `s0`, and `R` back in Montgomery's form. -/
 def mulGP521 : Prog isa :=
   .seq (.block ([.lla .t0 p521Sym] ++ sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
     sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s0 .a0 0, .addi .s4 .t0 0])) <|
-  .seq body <|
+  .seq bodyA <|
   .seq convOut (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s4 .s0 (c.mulSave + 24) ++
     ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
 
