@@ -69,11 +69,11 @@ theorem keyChecks_ok {sp : BitVec 32} {σ : State} (S : SIn base bytes len args 
   have O₂' : Outside base 0 bytes u.mem v.mem := O₂.mono (by omega_using []) (by
     have := (h.fits (j := 0) (by decide)).1; simp only [numAt, numOff] at this; omega_using [this])
   have uv : ∀ j, j ≤ 4 → val32 v.mem base (numAt len j) (nw len) = val32 u.mem base (numAt len j) (nw len) :=
-    fun j hj => O₂.val32 (.inr (by simp only [numAt, numOff]; omega_using [])) (by
+    fun j hj => VG.Proof.Mont.Outside.val32 O₂ (.inr (by simp only [numAt, numOff]; omega_using [])) (by
       have := (h.fits (j := j) (by omega_using [hj])).1; simp only [nw, wb] at *; omega_using [nw', this])
   exact ⟨Su.keep K₂ (by decide) (by decide) O₂', by rw [Z, V0, V4], by rw [uv 0 (by decide), V0],
     by rw [uv 4 (by decide), V4], by rw [uv 3 (by decide), V3],
-    by rw [O₂.val32 (.inl (by decide)) (by decide), O₁.val32 (.inl (by simp only [numOff]; omega_using [])) (by decide)]⟩
+    by rw [VG.Proof.Mont.Outside.val32 O₂ (.inl (by decide)) (by decide), O₁.val32 (.inl (by simp only [numOff]; omega_using [])) (by decide)]⟩
 
 theorem sized_relCT (hbytes : bytes = (args 9).toNat * 8) (sp : BitVec 32) :
     RelCT isa (fun s t => SIn base bytes len args sp s ∧ SIn base bytes len args sp t ∧
