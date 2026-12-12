@@ -86,6 +86,8 @@ structure TCombCfg where
   mixed addition and its doubling, `vg_<curve>_comb_madd` and `vg_<curve>_comb_dbl`
   (`TCombCfg.xcall`), so that its loops share their code; inline if none. -/
   xyzzFn : Option String := none
+  /-- The suffix of those functions' names (`_adx`). -/
+  xyzzSfx : String := ""
 
 /-- The accumulators of the selection: `xmm0`, `xmm1`, …, sixteen bytes of the
 entry each. -/

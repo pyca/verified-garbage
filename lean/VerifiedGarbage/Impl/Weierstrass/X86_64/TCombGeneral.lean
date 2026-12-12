@@ -58,6 +58,11 @@ def selectL : Prog isa :=
   .seq (.block (K.selSetup ++ K.selInitL)) <| .seq (.loop (.block K.selBodyL) .ne) <|
   .block ((List.range K.M.n).map (fun c => .movdquStore (sc (K.E.x + 16 * c)) (selAcc c)) ++ K.selOne)
 
+/-- The selection of the top comb's entries, and of the first full comb's of each round
+in the pipelined comb (`TCombHJ.lean`): written out with AVX2 (`select`) in the pipelined comb (`pipe`),
+else a loop (`selectL`). -/
+def selH : Prog isa := if K.pipe then .block K.select else K.selectL
+
 /-- `D = A + E` by the complete addition, a call `fn` of `rcb` (inline if
 none), with `3 b R mod p` (`b3`) put in `neg` first. -/
 def genAdd (b3 : Nat) (fn : Option String) : Prog isa :=
