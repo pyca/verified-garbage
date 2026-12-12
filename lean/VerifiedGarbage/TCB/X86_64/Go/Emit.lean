@@ -37,8 +37,8 @@ bytes, and:
    System V argument registers, in the order of the signature's words
    (`X86_64.argRegs`, `X86_64.abi`), a 32-bit one with `MOVL`;
 4. calls the function;
-5. runs `LFENCE`, restores MXCSR (`LDMXCSR 0(SP)`), and stores the result and
-   `ok = true`.
+5. runs `LFENCE`, restores MXCSR (`LDMXCSR 0(SP)`), and stores the result,
+   if the function returns one, and `ok = true`.
 
 Steps 1, 2 and 5 are Intel's prologue and epilogue for the instructions
 MXCSR-configuration-dependent timing affects ("MCDT" in
@@ -79,16 +79,20 @@ def stub (fn : String) (frame : Frame) (enter : Option String) : String :=
     if w.size == 4 then s!"\tMOVL {w.name}+{o}(FP), {Reg.go reg}\n"
     else s!"\tMOVQ {w.name}+{o}(FP), {Reg.go reg}\n"
   let call (n : String) := s!"\tCALL {local_ n}\n"
-  let r := frame.ret
-  let ok := frame.ok.getD (r + 4)
+  -- The result `ret` is stored only if the function returns one; `ok` is
+  -- always in the frame (`Frame.of`, with `Arch.hasOk`).
+  let ret (v : String) := match frame.ret with
+    | some r => s!"\tMOVL {v}, ret+{r}(FP)\n"
+    | none => ""
+  let ok := frame.ok.getD 0
   s!"\tSTMXCSR 0(SP)\n" ++
   (match enter with
     | some e => call e ++ "\tCMPL AX, $1\n\tJNE mode_failed\n"
     | none => "") ++
   String.join loads ++ call fn ++
-  s!"\tLFENCE\n\tLDMXCSR 0(SP)\n\tMOVL AX, ret+{r}(FP)\n\tMOVB $1, ok+{ok}(FP)\n\tRET\n" ++
+  "\tLFENCE\n\tLDMXCSR 0(SP)\n" ++ ret "AX" ++ s!"\tMOVB $1, ok+{ok}(FP)\n\tRET\n" ++
   (if enter.isSome then
-    s!"mode_failed:\n\tLDMXCSR 0(SP)\n\tMOVL $0, ret+{r}(FP)\n\tMOVB $0, ok+{ok}(FP)\n\tRET\n"
+    "mode_failed:\n\tLDMXCSR 0(SP)\n" ++ ret "$0" ++ s!"\tMOVB $0, ok+{ok}(FP)\n\tRET\n"
   else "")
 
 /-- Go's ABI0 on amd64, for the Go emitter. -/

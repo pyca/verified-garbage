@@ -72,8 +72,8 @@ contracts let it write anything below its stack pointer
 2. moves the stack pointer down 16 bytes (`SUB $16, RSP`), below the saved
    frame pointer, which the function's stack then does not reach;
 3. calls the function (`BL`);
-4. moves the stack pointer back (`ADD $16, RSP`), and stores the result
-   (`MOVW R0, ret+off(FP)`).
+4. moves the stack pointer back (`ADD $16, RSP`), and stores the result, if
+   the function returns one (`MOVW R0, ret+off(FP)`).
 
 What the function leaves below the stack pointer is what its caller left
 there and public data (`AArch64.NoResidue`). It leaves `x28` (`g`), `x29`
@@ -116,7 +116,7 @@ def stub (fn : String) (frame : Frame) (_enter : Option String) : String :=
     else s!"\tMOVD {w.name}+{o}(FP), {reg.go}\n"
   String.join loads ++
   s!"\tSUB $16, RSP\n\tBL {local_ fn}\n\tADD $16, RSP\n" ++
-  s!"\tMOVW R0, ret+{frame.ret}(FP)\n\tRET\n"
+  (match frame.ret with | some r => s!"\tMOVW R0, ret+{r}(FP)\n" | none => "") ++ "\tRET\n"
 
 /-- Go's ABI0 on arm64, for the Go emitter. -/
 def arch : Arch where

@@ -77,7 +77,7 @@ signature and a dispatcher that may choose each, …), and refuses what a
 stub cannot call (`checkStub`): tables of functions, functions of public
 address, a parameter that is not an integer, an array or a slice (a Go
 slice, `paramOf`), more
-arguments than argument registers, a result that is not a `u32`, an
+arguments than argument registers, a result other than a `u32`, an
 implementation chosen by vendor, `extra` features or microarchitecture, and
 what the architecture refuses (`Arch.refuse`, `Arch.refuseLine`).
 
@@ -180,24 +180,32 @@ def paramsOf (sig : Sig) : Except String (List GoParam) := sig.params.mapM param
 def roundUp (n a : Nat) : Nat := (n + a - 1) / a * a
 
 /-- A stub's ABI0 argument frame: each word the stub passes with its offset
-(every word aligned to its size, in order); the offset of the result `ret`, a `uint32` (after them,
-aligned to 8); that of `ok`, a `bool` right after it, if the stub has one;
-and the frame's size (the last result's end, unaligned, as Go's `vet`
-asmdecl expects). -/
+(every word aligned to its size, in order); the offset of the result `ret`,
+a `uint32`, if the function returns one, and that of `ok`, a `bool`, if the
+stub has one, the results starting after the arguments, aligned to 8, `ok`
+right after `ret`; and the frame's size: the last result's end, or with no
+result the last argument's, unaligned, as Go's `vet` asmdecl computes it
+(`asmParseDecl`: it aligns the offset to the pointer size only before
+results, and does not align the end). -/
 structure Frame where
   args : List (Word × Nat)
-  ret : Nat
+  ret : Option Nat
   ok : Option Nat
   size : Nat
   deriving Repr, DecidableEq
 
-/-- The argument frame of a stub of the words `ws`, with `ok` or not. -/
-def Frame.of (ws : List Word) (ok : Bool) : Frame :=
+/-- The argument frame of a stub of the words `ws`, with the result `ret` or
+not, and with `ok` or not. -/
+def Frame.of (ws : List Word) (ret ok : Bool) : Frame :=
   let (args, end_) := ws.foldl (init := ([], 0)) fun (acc, off) w =>
     let o := roundUp off w.size
     (if w.pass then acc ++ [(w, o)] else acc, o + w.size)
   let r := roundUp end_ 8
-  { args, ret := r, ok := if ok then some (r + 4) else none, size := if ok then r + 5 else r + 4 }
+  let okOff := if ret then r + 4 else r
+  { args
+    ret := if ret then some r else none
+    ok := if ok then some okOff else none
+    size := if ok then okOff + 1 else if ret then r + 4 else end_ }
 
 /-- The words of a function's name that Go writes in capitals, as it does
 initialisms (`ECDH`, `AVX2`): add a new algorithm's or feature's here. One
@@ -279,8 +287,8 @@ structure Arch where
   stubFrame : Nat
   /-- The body of the stub of the file-local function `fn`, after its
   `TEXT`: it loads the arguments of `frame` into the calling convention's
-  registers, calls `fn`, and stores its result, and `ok` if `frame` has
-  one. With `enter`, the file-local function that sets the mode
+  registers, calls `fn`, and stores its result if `frame` has one, and `ok`
+  if `frame` has one. With `enter`, the file-local function that sets the mode
   (`ModeOwner.stub`), which it calls first. -/
   stub : (fn : String) → (frame : Frame) → (enter : Option String) → String
   /-- What `Arch.dispatchers`' `modeCheck` says the mode is, in a panic and
@@ -337,6 +345,10 @@ structure Stub where
 /-- The words of the stub's argument frame. -/
 def Stub.words (s : Stub) : List Word := s.params.flatMap (·.words)
 
+/-- Whether the function returns a result, a `u32` (after `checkStub`),
+which the stub returns as `ret`. -/
+def Stub.hasRet (s : Stub) : Bool := s.art.sig.ret.isSome
+
 /-- `a` has a stub: why it has none, if not. -/
 def Arch.checkStub (a : EmitArtifact) : Except String Unit := do
   let t := a.target.name
@@ -345,8 +357,8 @@ def Arch.checkStub (a : EmitArtifact) : Except String Unit := do
   unless a.vendor.isNone && a.extra.isEmpty && a.notWith.isEmpty do
     throw s!"{t}: {a.name} is chosen by vendor, extra features or microarchitecture, which the \
       Go dispatcher does not choose by"
-  unless a.sig.ret == some .u32 do
-    throw s!"{t}: {a.name} does not return a u32"
+  unless a.sig.ret == some .u32 || a.sig.ret.isNone do
+    throw s!"{t}: {a.name} returns a result other than a u32"
   let ps ← paramsOf a.sig
   let ws := (ps.flatMap (·.words)).filter (·.pass)
   unless ws.length == (a.sig.words 64).length do
@@ -369,24 +381,34 @@ def Arch.stubOf (needs : EmitArtifact → Bool) (a : EmitArtifact) : Stub :=
 /-- The parameters of the stub's Go declaration. -/
 def Stub.decl (s : Stub) : String := ", ".intercalate (s.params.map fun p => s!"{p.name} {p.ty}")
 
-/-- The results of a stub's Go declaration. -/
-def Arch.results : String := if A.hasOk then "(ret uint32, ok bool)" else "(ret uint32)"
+/-- The results of the Go declaration of a stub that returns `ret` or not:
+`ret`, and `ok` where the stubs have it. -/
+def Arch.results (ret : Bool) : String :=
+  match ret, A.hasOk with
+  | true, true => "(ret uint32, ok bool)"
+  | true, false => "(ret uint32)"
+  | false, true => "(ok bool)"
+  | false, false => ""
+
+/-- A Go signature's parameters and its results `res`, if any. -/
+def withResults (params res : String) : String :=
+  if res.isEmpty then s!"({params})" else s!"({params}) {res}"
 
 /-- The text of the stub of the function `name`, whose Go parameters are
-`decl` and whose argument words are `ws`: before it, as Go's generated
-assembly has them, its declaration and the CPU features it requires
-(`needs`). -/
-def Arch.stubAsm (name decl : String) (ws : List Word) (needs : List String)
+`decl`, whose argument words are `ws` and which returns `ret` or not: before
+it, as Go's generated assembly has them, its declaration and the CPU
+features it requires (`needs`). -/
+def Arch.stubAsm (name decl : String) (ws : List Word) (ret : Bool) (needs : List String)
     (enter : Option String) : String :=
-  let frame := Frame.of ws A.hasOk
+  let frame := Frame.of ws ret A.hasOk
   let features := ", ".intercalate (needs.map featureName)
-  s!"\n// func {goName name}({decl}) {A.results}\n" ++
+  s!"\n// func {goName name}{withResults decl (A.results ret)}\n" ++
   (if needs.isEmpty then "" else s!"// Requires: {features}\n") ++
   s!"TEXT ·{goName name}(SB), NOSPLIT, ${A.stubFrame}-{frame.size}\n" ++
   A.stub name frame enter
 
 def Arch.stubText (s : Stub) : String :=
-  A.stubAsm s.art.name s.decl s.words s.art.features s.enter
+  A.stubAsm s.art.name s.decl s.words s.hasRet s.art.features s.enter
 
 /-! ## Documentation -/
 
@@ -427,11 +449,15 @@ def insertBeforeSafety (doc p : String) : String :=
 which it does unless it calls the function that sets the mode and that
 function returns 0. -/
 def Arch.okDoc (s : Stub) : String :=
-  match s.enter with
-  | some enter =>
+  match s.enter, s.hasRet with
+  | some enter, true =>
     s!"This is its ABI0 stub, which returns ok false and ret 0, without running it, if and \
       only if {enter} returns 0: if {A.modeDoc}; and otherwise ok true and ret what it returns."
-  | none => "This is its ABI0 stub, which returns ok true and ret what it returns."
+  | some enter, false =>
+    s!"This is its ABI0 stub, which returns ok false, without running it, if and only if \
+      {enter} returns 0: if {A.modeDoc}; and otherwise runs it and returns ok true."
+  | none, true => "This is its ABI0 stub, which returns ok true and ret what it returns."
+  | none, false => "This is its ABI0 stub, which runs it and returns ok true."
 
 /-- The stub's Go declaration, with its function's documentation as the
 Rust emitter writes it (but the bytes it writes, which the Go package has no
@@ -440,7 +466,8 @@ def Arch.stubDecl (s : Stub) : String :=
   let a := s.art
   let doc := Rust.fullDoc.fullDocWith a a.name a.stack [] a.features (Rust.residueDoc [a])
   let doc := if A.hasOk then insertBeforeSafety doc (A.okDoc s) else doc
-  s!"\n{goDoc (goName a.name) doc}//\n//go:noescape\nfunc {goName a.name}({s.decl}) {A.results}\n"
+  s!"\n{goDoc (goName a.name) doc}//\n//go:noescape\nfunc {goName a.name}\
+    {withResults s.decl (A.results s.hasRet)}\n"
 
 /-! ## Dispatchers -/
 
@@ -524,17 +551,25 @@ def Arch.dispatcher (base : Stub) (ss : List Stub) : String :=
       s!", and panics ({modeCheckName}) if its stub did not run it: if {A.modeDoc}."
     else ".")
   let doc := Rust.fullDoc.fullDocWith b s!"{b.name}_auto" stack [] [] (note :: Rust.residueDoc all)
-  let body := if A.hasOk then
-      "\tvar r uint32\n\tvar ok bool\n\t" ++
+  let ret := base.hasRet
+  let body := match A.hasOk, ret with
+    | true, _ =>
+      let res := if ret then "r, ok" else "ok"
+      (if ret then "\tvar r uint32\n" else "") ++ "\tvar ok bool\n\t" ++
       String.join (ss.map fun s =>
-        s!"if {useVar base.art s.art} \{\n\t\tr, ok = {goName s.art.name}({args})\n\t} else ") ++
-      s!"\{\n\t\tr, ok = {goName b.name}({args})\n\t}\n\t{modeCheckName}(ok)\n\treturn r\n"
-    else
+        s!"if {useVar base.art s.art} \{\n\t\t{res} = {goName s.art.name}({args})\n\t} else ") ++
+      s!"\{\n\t\t{res} = {goName b.name}({args})\n\t}\n\t{modeCheckName}(ok)\n" ++
+      (if ret then "\treturn r\n" else "")
+    | false, true =>
       String.join (ss.map fun s =>
         s!"\tif {useVar base.art s.art} \{\n\t\treturn {goName s.art.name}({args})\n\t}\n") ++
       s!"\treturn {goName b.name}({args})\n"
+    | false, false =>
+      String.join (ss.map fun s =>
+        s!"\tif {useVar base.art s.art} \{\n\t\t{goName s.art.name}({args})\n\t\treturn\n\t}\n") ++
+      s!"\t{goName b.name}({args})\n"
   s!"\n{goDoc (autoName b) doc}" ++
-  s!"func {autoName b}({base.decl}) uint32 \{\n" ++ body ++ "}\n"
+  s!"func {autoName b}({base.decl}) {if ret then "uint32 " else ""}\{\n" ++ body ++ "}\n"
 
 /-! ## A package's files -/
 
