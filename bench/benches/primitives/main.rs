@@ -803,3 +803,36 @@ fn all(c: &mut Criterion) {
 
 criterion_group!(benches, all);
 criterion_main!(benches);
+
+// Bench branch only: `VG_BENCH_PAD` bytes of padding in the benchmark crate's
+// code, which the linker places ahead of the library's, to measure how the
+// library's speed depends on where its code lands (ci/bench_compare.py's
+// shift mode). Never merged.
+const fn bench_pad() -> usize {
+    let s = match option_env!("VG_BENCH_PAD") {
+        Some(s) => s.as_bytes(),
+        None => b"0",
+    };
+    let mut n = 0;
+    let mut i = 0;
+    while i < s.len() {
+        n = n * 10 + (s[i] - b'0') as usize;
+        i += 1;
+    }
+    n
+}
+const BENCH_PAD: usize = bench_pad();
+core::arch::global_asm!(
+    ".pushsection .text.vg_bench_pad,\"ax\",@progbits",
+    ".globl vg_bench_pad",
+    ".p2align 6",
+    "vg_bench_pad:",
+    ".skip {n} + 64",
+    ".popsection",
+    n = const BENCH_PAD,
+);
+unsafe extern "C" {
+    fn vg_bench_pad();
+}
+#[used]
+static VG_BENCH_PAD_KEEP: unsafe extern "C" fn() = vg_bench_pad;
