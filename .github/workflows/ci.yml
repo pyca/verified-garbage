@@ -464,8 +464,11 @@ jobs:
       # register, which Go's runtime allows of assembly that keeps it across a
       # call (lean/VerifiedGarbage/TCB/X86_64/Go/Target.lean says why), and
       # which the analyzer, a heuristic for hand-written frames, reports.
+      # Lint takes under half a minute and Test about two on amd64 (SDE),
+      # so a step past its timeout is hung, not slow.
       - name: Lint
         working-directory: go
+        timeout-minutes: 5
         run: |
           test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
           GOARCH=amd64 go vet -framepointer=false ./...
@@ -477,6 +480,7 @@ jobs:
       # every function has one implementation, natively.
       - name: Test
         working-directory: go
+        timeout-minutes: 15
         run: |
           cov=$RUNNER_TEMP/cov
           mkdir -p "$cov/native"
