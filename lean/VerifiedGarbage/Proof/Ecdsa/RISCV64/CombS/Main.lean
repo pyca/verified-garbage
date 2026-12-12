@@ -1,0 +1,296 @@
+module
+
+public import VerifiedGarbage.Impl.Ecdsa.RISCV64.CombS
+public import VerifiedGarbage.Proof.Ecdsa.RISCV64.CombH.Acc4
+public import VerifiedGarbage.Proof.Weierstrass.HambShortS
+public import VerifiedGarbage.Proof.Weierstrass.XyzzIP
+import VerifiedGarbage.Proof.Framework.RISCV64.Exec
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Weierstrass.Words
+import VerifiedGarbage.Proof.Framework.Apart
+import VerifiedGarbage.Proof.Ecdh.RISCV64.Bytes
+
+/-!
+# The signed comb with one XYZZ accumulator and a narrower top comb on RISC-V, for four-word coordinates
+
+`Impl/Ecdsa/RISCV64/CombS.lean`'s comb on four-word coordinates (`c4 F`:
+P-256's slots, with `F`'s functions), from `CombH`'s lemmas
+(`Proof/Ecdsa/RISCV64/CombH/Main.lean`) and the comb's math
+(`Proof/Weierstrass/HambShort.lean`, `Proof/Weierstrass/HambShortS.lean`):
+
+* The entry of a comb of `w` teeth: the digit of the window at its first bit
+  (`digitW_ok`, `teethW_eq`), the masks of its number's bits (`masksL_ok`),
+  the table of `J` rows of 32 entries and the top comb's row (`TabS`,
+  `entryS_word`), the scans of a row (`scansL_ok`), and the signed entry
+  (`entryS_ok`).
+* The XYZZ formulas on `R` and `ZZZ` at `TX`'s slot (`ZAtR`): the mixed
+  addition (`zmaddR_ok`), the doubling (`zdblR_ok`), the conversion
+  (`ztohR_ok`) and `O`'s fix (`zeroFixR_ok`).
+* The rounds (`stepS_ok`, `topS_ok`, `roundS_ok`) and the body (`bodyS_ok`):
+  `R` represents `[2 gPart 1 + gPart 0]P`, `[k]G` (`gTotal`), when the last
+  addition is exact.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Ecdsa.RISCV64.CombS
+
+open VG VG.RISCV64 VG.RISCV64.Steps VG.Impl.Ecdsa.RISCV64 VG.Impl.Weierstrass.RISCV64 VG.Proof.Mont
+open VG.Proof.Weierstrass.RISCV64 (maskOf WsReg sd_ws copy_ok)
+open VG.Proof.X25519.RISCV64 (Rest)
+open VG.Proof.Weierstrass (Unch hIdx hTop hLow hBitN hornerS combAt)
+open VG.Proof.Ecdsa.RISCV64.Comb (entAddr selRegs montOf)
+open VG.Impl.Ecdsa.RISCV64.Comb (maskReg treeRegs)
+open VG.Proof.Ecdsa.RISCV64.CombH (c4 horner_ok top_fact)
+
+/-! ## The digit of a comb of `w` teeth -/
+
+/-- The entry's number from the low teeth and the top tooth's mask. -/
+theorem idx_factW {w : Nat} (hw : w = 2 ∨ w = 3 ∨ w = 4 ∨ w = 5 ∨ w = 6 ∨ w = 7) :
+    ∀ l < 2 ^ (w - 1), ∀ b : Bool,
+      BitVec.ofNat 64 l ^^^ (maskOf (!b) >>> (65 - w)) = BitVec.ofNat 64 (if b then l else 2 ^ (w - 1) - 1 - l) := by
+  rcases hw with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+/-- The low teeth of the window `x`, `w - 1` of them. -/
+abbrev lowW (w : Nat) (x : BitVec 64) : Nat := hornerS (fun q => (x.getLsbD q).toNat) 2 0 (w - 1)
+
+/-- The digit of the window in `t6` for `w` teeth: the entry's number in `t2`,
+the top tooth's mask in `PT`'s first word. -/
+theorem digitW_ok {w : Nat} (hw : w = 2 ∨ w = 3 ∨ w = 4 ∨ w = 5 ∨ w = 6 ∨ w = 7) {s : State} {base : Addr}
+    (hws : WsReg s base) :
+    WP isa (.block (Impl.Ecdsa.RISCV64.CombS.Cfg.digit p256 w)) s fun s' =>
+      s'.gpr .t2 = BitVec.ofNat 64 (if (s.gpr .t6).getLsbD (2 * (w - 1)) then lowW w (s.gpr .t6)
+        else 2 ^ (w - 1) - 1 - lowW w (s.gpr .t6)) ∧
+      word s'.mem base 1024 = maskOf (!(s.gpr .t6).getLsbD (2 * (w - 1))) ∧
+      Outside base 1024 8 s.mem s'.mem ∧ Rest [.t1, .t2, .t3, .t4] s s' := by
+  have hn := hws.nowrap
+  obtain hw7 : w ≤ 7 := by omega_using [hw]
+  obtain hw2 : 2 ≤ w := by omega_using [hw]
+  rw [Impl.Ecdsa.RISCV64.CombS.Cfg.digit, show p256.sl PT = 1024 from rfl,
+    VG.Proof.Weierstrass.RISCV64.sdAt_lo (by decide)]
+  simp only [List.append_assoc, List.cons_append, List.nil_append]
+  refine WP.block_append (WP.mono (horner_ok (w - 1) 0 (by omega_using [hw7])) fun s₁ ⟨v₁, r₁, m₁⟩ => ?_)
+  refine wp_srl (by omega_using [hw7]) fun s₂ u₂ => wp_andi (by decide) fun s₃ u₃ =>
+    wp_subi (imm := 1) (by decide) fun s₄ u₄ => ?_
+  obtain hw₄ : WsReg s₄ base := hws.of_rest (((r₁.mono (ws' := [.t1, .t2, .t3]) (by decide)).trans
+    ((u₂.rest (ws := [.t1, .t2, .t3]) (by decide)).trans ((u₃.rest (by decide)).trans (u₄.rest (by decide))))))
+  obtain a4 : s₄.gpr .t3 = maskOf (!(s.gpr .t6).getLsbD (2 * (w - 1))) := by
+    rw [u₄.gpr, u₃.gpr, u₂.gpr, r₁.gpr .t6 (by decide), show BitVec.ofInt 64 1 = 1 from rfl,
+      VG.Proof.Weierstrass.RISCV64.and1, ← BitVec.testBit_toNat, top_fact]
+  refine sd_ws hw₄ (d := 1024) (by decide) (by decide) fun s₅ u₅ => ?_
+  refine wp_srl (by omega_using [hw2]) fun s₆ u₆ => wp_xor fun s₇ u₇ => WP.block_nil ⟨?_, ?_, ?_, ?_⟩
+  · have hl : lowW w (s.gpr .t6) < 2 ^ (w - 1) :=
+      VG.Proof.Weierstrass.hornerS_lt (fun _ => Bool.toNat_le _) 2 0 (w - 1)
+    rw [u₇.gpr, u₆.gpr, u₆.other .t2 (by decide), u₅.gpr, a4, u₄.other .t2 (by decide),
+      u₃.other .t2 (by decide), u₂.other .t2 (by decide), v₁]
+    exact idx_factW hw _ hl _
+  · rw [u₇.mem, u₆.mem, u₅.mem, word_writeW_self, a4]
+  · rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, m₁]; exact writeW_outside _ _ _ (by omega_using [])
+  · exact (r₁.mono (by decide)).trans ((u₂.rest (by decide)).trans ((u₃.rest (by decide)).trans
+      ((u₄.rest (by decide)).trans (((u₅.rest []).mono (by decide)).trans ((u₆.rest (by decide)).trans
+        (u₇.rest (by decide)))))))
+
+/-- The digit of comb `c` (of `w` teeth) in round `i` from the window at
+`p = 2 w c + i`: `hIdx` and `hTop`. -/
+theorem teethW_eq {w : Nat} (hw1 : 1 ≤ w) {x : BitVec 64} {B c i : Nat}
+    (hx : ∀ b < 2 * w - 1, x.getLsbD b = B.testBit (2 * w * c + i + b)) :
+    (if x.getLsbD (2 * (w - 1)) then lowW w x else 2 ^ (w - 1) - 1 - lowW w x) = hIdx B w 2 c i ∧
+      x.getLsbD (2 * (w - 1)) = hTop B w 2 c i := by
+  have hl : lowW w x = hLow B w 2 c i := by
+    unfold lowW hLow
+    refine VG.Proof.Weierstrass.hornerS_congr fun j hj => ?_
+    show (x.getLsbD (0 + j * 2)).toNat = hBitN B (c * w * 2 + i + j * 2)
+    rw [hx _ (by omega_using [hj, hw1]), hBitN, show 2 * w * c + i + (0 + j * 2) = c * w * 2 + i + j * 2 by
+      rw [Nat.mul_comm 2 w, Nat.mul_comm (w * 2) c, Nat.mul_assoc]; omega_using []]
+  have ht : x.getLsbD (2 * (w - 1)) = hTop B w 2 c i := by
+    rw [hx _ (by omega_using [hw1]), hTop, show 2 * w * c + i + 2 * (w - 1) = c * w * 2 + i + (w - 1) * 2 by
+      rw [Nat.mul_comm 2 w, Nat.mul_comm (w * 2) c, Nat.mul_assoc, Nat.mul_comm 2 (w - 1)]]
+  refine ⟨?_, ht⟩
+  rw [hIdx, ← ht, ← hl]
+
+/-! ## The masks -/
+
+/-- The masks of the bits `0 … L - 1` of `t2` into `a1`, … -/
+theorem masksL_ok : ∀ L ≤ 6, ∀ {s : State},
+    WP isa (.block ((List.range L).flatMap Impl.Ecdsa.RISCV64.Comb.Cfg.maskOfBit)) s fun s' =>
+      (∀ c < L, s'.gpr (maskReg c) = maskOf ((s.gpr .t2).getLsbD c)) ∧
+        Rest [.a1, .a2, .a3, .a4, .a5, .a6] s s' ∧ s'.mem = s.mem
+  | 0, _, s => WP.block_nil ⟨fun c hc => absurd hc (Nat.not_lt_zero _), Rest.refl _ _, rfl⟩
+  | L + 1, hL, s => by
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
+    refine WP.block_append (WP.mono (masksL_ok L (by omega_using [hL])) fun s₁ ⟨v₁, r₁, m₁⟩ => ?_)
+    rw [← List.append_nil (Impl.Ecdsa.RISCV64.Comb.Cfg.maskOfBit L)]
+    refine Comb.maskOfBit_ok (b := L) (by omega_using [hL]) fun s₂ v₂ r₂ m₂ => WP.block_nil ⟨?_, ?_, ?_⟩
+    · obtain t2 : s₁.gpr .t2 = s.gpr .t2 := r₁.gpr .t2 (by decide)
+      intro c hc
+      by_cases hcL : c < L
+      · rw [r₂.gpr _ (by
+          have h1 : maskReg c ≠ maskReg L := by
+            have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 ∨ c = 4 := by omega_using [hcL, hL]
+            have : L = 1 ∨ L = 2 ∨ L = 3 ∨ L = 4 ∨ L = 5 := by omega_using [hcL, hL]
+            rcases this with rfl | rfl | rfl | rfl | rfl <;>
+              rcases ‹c = 0 ∨ _› with rfl | rfl | rfl | rfl | rfl <;> first | decide | omega_using [hcL]
+          simpa using h1), v₁ c hcL]
+      · obtain rfl : c = L := by omega_using [hc, hcL]
+        rw [v₂, t2]
+    · exact r₁.trans (r₂.mono (by
+        have : L = 0 ∨ L = 1 ∨ L = 2 ∨ L = 3 ∨ L = 4 ∨ L = 5 := by omega_using [hL]
+        rcases this with rfl | rfl | rfl | rfl | rfl | rfl <;> decide))
+    · rw [m₂, m₁]
+
+/-! ## The table -/
+
+/-- What the comb needs of the table of `nw` words `words` at `T`, for the
+working space at `base`. -/
+structure TabS (nw : Nat) (words : List (BitVec 64)) (s : State) (base T : Addr) : Prop where
+  held : ∀ i < nw, s.mem.readW (T + BitVec.ofNat 64 (8 * i)) 64 = words.getD i 0
+  al : T.toNat % 64 = 0
+  rd : (⟨T, 8 * nw⟩ : Region) ∈ s.rd
+  fit : T.toNat + 8 * nw ≤ 2 ^ 64
+  far : ∀ d < 8 * nw, 8192 ≤ ofs base (T + BitVec.ofNat 64 d)
+
+/-- Memory changed only in the working space keeps the table. -/
+theorem TabS.of_mem {nw words} {s s' : State} {base T : Addr} (h : TabS nw words s base T) (hrd : s'.rd = s.rd)
+    (hm : ∀ x, 8192 ≤ ofs base x → s'.mem x = s.mem x) : TabS nw words s' base T where
+  held i hi := by
+    rw [← h.held i hi]
+    refine Mem.readW_congr fun b hb => hm _ ?_
+    rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+    exact h.far _ (by omega_using [hi, hb])
+  al := h.al
+  rd := hrd ▸ h.rd
+  fit := h.fit
+  far := h.far
+
+theorem TabS.of_outside {nw words} {s s' : State} {base T : Addr} (h : TabS nw words s base T) (hrd : s'.rd = s.rd)
+    {o n : Nat} (hon : o + n ≤ 8192) (ho : Outside base o n s.mem s'.mem) : TabS nw words s' base T :=
+  h.of_mem hrd fun x hx => ho x (.inr (by omega_using [hon, hx]))
+
+/-- Memory but the working space keeps the table. -/
+theorem TabS.of_unch {nw words} {s s' : State} {base T : Addr} (h : TabS nw words s base T) (hrd : s'.rd = s.rd)
+    {W : List (Nat × Nat)} (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8192) (hu : Unch base W s.mem s'.mem) :
+    TabS nw words s' base T :=
+  h.of_mem hrd fun x hx => hu.far fun w hw => by have := hW w hw; omega_using [hx, this]
+
+theorem take_getD_eqS {α : Type} {l : List α} {J : Nat} {d : α} (hl : l.length = J + 1) :
+    l = l.take J ++ [l.getD J d] := by
+  apply List.ext_getElem (by simp [hl])
+  intro i h1 h2
+  by_cases hi : i < J
+  · rw [List.getElem_append_left (by simp only [List.length_take]; omega_using [hi, hl]), List.getElem_take]
+  · obtain rfl : i = J := by omega_using [hi, h1, hl]
+    rw [List.getElem_append_right (by simp only [List.length_take]; omega_using [hl])]
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h1, Option.getD_some,
+      List.length_take, Nat.min_eq_left (show i ≤ l.length by omega_using [hl]), Nat.sub_self,
+      List.getElem_singleton]
+
+theorem getD_app_lS {α : Type} {l r : List α} {i : Nat} {d : α} (h : i < l.length) :
+    (l ++ r).getD i d = l.getD i d := by
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_append_left h]
+
+theorem getD_app_rS {α : Type} {l r : List α} {i : Nat} {d : α} (h : l.length ≤ i) :
+    (l ++ r).getD i d = r.getD (i - l.length) d := by
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_append_right h]
+
+/-- Quadword `q` of entry `e` of row `j` of a table of `J` rows of 32 entries
+and a last row: the words of `x`, then of `y`, in Montgomery's form. -/
+theorem tcombS_getD {p J : Nat} {tbl : List (List (Nat × Nat))} (hl : tbl.length = J + 1)
+    (hr : ∀ j < J, (tbl.getD j []).length = 32) {j e q : Nat} (hj : j ≤ J)
+    (he : e < (tbl.getD j []).length) (hq : q < 8) :
+    (Impl.Weierstrass.tcombWords 4 (2 ^ 256) p tbl).getD (j * 256 + e * 8 + q) 0 =
+      if q < 4 then Impl.Weierstrass.wordOf (montOf p (combAt tbl j e).1) q
+      else Impl.Weierstrass.wordOf (montOf p (combAt tbl j e).2) (q - 4) := by
+  have ht : (tbl.take J).length = J := by simp only [List.length_take]; omega_using [hl]
+  have tk : ∀ j' < J, (tbl.take J).getD j' [] = tbl.getD j' [] := fun j' hj' => by
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_take, hj', ↓reduceIte]
+  have hr' : ∀ j' < J, ((tbl.take J).getD j' []).length = 32 := fun j' hj' => by rw [tk j' hj']; exact hr j' hj'
+  have hlenA : (Impl.Weierstrass.tcombWords 4 (2 ^ 256) p (tbl.take J)).length = J * 256 := by
+    unfold Impl.Weierstrass.tcombWords
+    rw [VG.Proof.Weierstrass.length_flatMap_uniform _ (32 * (2 * 4)) _ fun t ht' => by
+      obtain ⟨j', hj', rfl⟩ := List.getElem_of_mem ht'
+      rw [ht] at hj'
+      have := hr' j' hj'
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega_using [hj', ht]), Option.getD_some] at this
+      rw [VG.Proof.Weierstrass.length_flatMap_uniform _ (2 * 4) _ fun xy _ =>
+        VG.Proof.Weierstrass.tcombWords_entry_len 4 _ p xy, this], ht]
+  have hsplit := take_getD_eqS (d := ([] : List (Nat × Nat))) hl
+  have hW : Impl.Weierstrass.tcombWords 4 (2 ^ 256) p tbl = Impl.Weierstrass.tcombWords 4 (2 ^ 256) p (tbl.take J) ++
+      Impl.Weierstrass.tcombWords 4 (2 ^ 256) p [tbl.getD J []] := by
+    conv => lhs; rw [hsplit]
+    unfold Impl.Weierstrass.tcombWords
+    rw [List.flatMap_append]
+  rw [hW]
+  rcases Nat.lt_or_ge j J with hjJ | hjJ
+  · have heA : e < 32 := by rw [hr j hjJ] at he; exact he
+    rw [getD_app_lS (by rw [hlenA]; omega_using [hjJ, heA, hq])]
+    have := VG.Proof.Weierstrass.tcombWords_getD (n := 4) (R := 2 ^ 256) (p := p) ht hr' hjJ heA hq
+    rw [show j * 256 + e * 8 + q = j * (32 * (2 * 4)) + e * (2 * 4) + q by omega_using [], this]
+    unfold combAt
+    rw [tk j hjJ]
+  · obtain rfl : j = J := by omega_using [hj, hjJ]
+    rw [getD_app_rS (by rw [hlenA]; omega_using []), hlenA,
+      show j * 256 + e * 8 + q - j * 256 = 0 * ((tbl.getD j []).length * (2 * 4)) + e * (2 * 4) + q by
+        omega_using []]
+    have := VG.Proof.Weierstrass.tcombWords_getD (n := 4) (R := 2 ^ 256) (p := p) (J := 1)
+      (tbl := [tbl.getD j []]) rfl (fun j' hj' => by
+        cases j' with
+        | zero => rfl
+        | succ k => exact absurd hj' (by omega_using []))
+      (j := 0) Nat.one_pos he hq
+    rw [this]
+    unfold combAt
+    rw [List.getD_cons_zero]
+
+/-- The address of quadword `q` of entry `e` of the row at `T + 2048 j`. -/
+theorem entAddr_rowS (T : Addr) (j q e : Nat) :
+    entAddr (T + BitVec.ofNat 64 (2048 * j)) q e = T + BitVec.ofNat 64 (8 * (j * 256 + e * 8 + q)) := by
+  rw [entAddr, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+  congr 2
+  omega_using []
+
+/-! ## The scans -/
+
+/-- Quadword `q` of entry `t % 2^L` of the row at `a0`, to `D`'s word `q`. -/
+theorem scanL_ok {nw words} {base T : Addr} {j t L q : Nat} (hL : L ≤ 5) (hq : q < 8)
+    (hrow : ∀ e < 2 ^ L, 8 * (j * 256 + e * 8 + q) + 8 ≤ 8 * nw) {s : State} (hw : WsReg s base)
+    (hT : TabS nw words s base T) (h0 : s.gpr .a0 = T + BitVec.ofNat 64 (2048 * j))
+    (hm : ∀ c < L, s.gpr (maskReg c) = maskOf (t.testBit c)) :
+    WP isa (.block (Impl.Ecdsa.RISCV64.CombS.Cfg.scan p256 L q)) s fun s' =>
+      s'.mem = s.mem.writeW (off base (608 + 8 * q)) (s.mem.readW (entAddr (s.gpr .a0) q (t % 2 ^ L)) 64) ∧
+      Keep treeRegs s s' := by
+  have hn := hw.nowrap
+  have hf := hT.fit
+  have hal := hT.al
+  have heb : Impl.Ecdsa.RISCV64.Comb.Cfg.eb p256 = 64 := rfl
+  have h2L : 2 ^ L ≤ 32 := Nat.le_trans (Nat.pow_le_pow_right (by decide) hL) (by decide)
+  rw [Impl.Ecdsa.RISCV64.CombS.Cfg.scan, heb, show p256.sl DX = 608 from rfl,
+    VG.Proof.Weierstrass.RISCV64.sdAt_lo (by omega_using [hq])]
+  obtain hne : ∀ r ∈ Reg.t0 :: [Reg.t1, .t2, .t3, .t4, .t5, .t6], r ≠ .a0 ∧ ∀ c < L, r ≠ maskReg c := by
+    intro r hr
+    refine ⟨?_, fun c hc => ?_⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    · have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 ∨ c = 4 := by omega_using [hc, hL]
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases this with rfl | rfl | rfl | rfl | rfl <;>
+        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+  refine WP.block_append (WP.mono (Comb.tree_ok .a0 64 t L (8 * q) .t0 [.t1, .t2, .t3, .t4, .t5, .t6] s
+    (by simp only [List.length_cons, List.length_nil]; omega_using [hL]) (by decide)
+    hne hm (by omega_using [hq, h2L])
+    (fun e he => by
+      rw [h0, show T + BitVec.ofNat 64 (2048 * j) + BitVec.ofNat 64 (8 * q + 64 * e) = entAddr (T + BitVec.ofNat 64 (2048 * j)) q e from rfl,
+        entAddr_rowS]
+      obtain hd := hrow e he
+      refine ⟨?_, ⟨_, List.mem_append_left _ hT.rd, Offset.contains_base T hd (by omega_using [hd, hf])⟩⟩
+      obtain ev : (T + BitVec.ofNat 64 (8 * (j * 256 + e * 8 + q))).toNat = T.toNat + 8 * (j * 256 + e * 8 + q) := by
+        rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show 8 * (j * 256 + e * 8 + q) < 2 ^ 64 by
+          omega_using [hd, hf]), Nat.mod_eq_of_lt (by omega_using [hd, hf])]
+      rw [ev]
+      omega_using [hal])) fun s₁ ⟨v₁, k₁, m₁⟩ => ?_)
+  obtain hw₁ : WsReg s₁ base := ⟨by rw [k₁.gpr (by decide), hw.s0], by rw [k₁.2.2]; exact hw.wr, hw.nowrap, hw.al⟩
+  refine sd_ws hw₁ (by omega_using [hq]) (by omega_using []) fun s₂ u₂ => WP.block_nil ⟨?_, ?_⟩
+  · rw [u₂.mem, m₁, v₁]
+  · exact (k₁.trans (rs' := []) ⟨fun r _ => congrFun u₂.gpr r, u₂.rd, u₂.wr⟩).mono (by decide)
+
+end VG.Proof.Ecdsa.RISCV64.CombS
