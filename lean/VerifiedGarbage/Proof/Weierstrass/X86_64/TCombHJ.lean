@@ -816,6 +816,100 @@ theorem roundsHJ_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr}
       rw [hHi_step (r := i) (by omega_using [hi])]; omega_using []] at I₃
     exact roundsHJ_ok hL hC hO hV hpn hDb hF hJ hws h10 hnc1 hnc31 hsafe i (by omega_using [hi]) I₃
 
+/-! ## With a narrower top comb -/
+
+/-- The top comb's digit of round `i`: of the bits `B'` from its first, over `[2^q]P`. -/
+def hTopD (B' t st q i : Nat) : Int := hDig B' t st 0 i * 2 ^ q
+
+/-- The rounds from `r` on, with a top comb, by Horner's rule: `Σ_{r≤i<st} 2^(i-r) (hRound i + top i)`. -/
+def hHiT (B B' w t st nf q r : Nat) : Int :=
+  isum (fun x => 2 ^ x * (hRound B w st nf (r + x) + hTopD B' t st q (r + x))) (st - r)
+
+theorem hHiT_top (B B' w t st nf q : Nat) : hHiT B B' w t st nf q st = 0 := by simp [hHiT, isum]
+
+theorem hHiT_step {B B' w t st nf q r : Nat} (hr : r < st) :
+    hHiT B B' w t st nf q r = hRound B w st nf r + hTopD B' t st q r + 2 * hHiT B B' w t st nf q (r + 1) := by
+  unfold hHiT
+  rw [show st - r = (st - (r + 1)) + 1 by omega_using [hr], isum_succ', ← isum_mul_left]
+  simp only [Nat.add_zero, Int.pow_zero, Int.one_mul]
+  congr 1
+  refine isum_congr fun x _ => ?_
+  rw [show r + (x + 1) = r + 1 + x by omega_using [], Int.pow_succ]
+  grind
+
+/-- The sums of the comb with a top comb never meet a multiple of `n` where `g` holds:
+before the top comb's addition of each round but the first (after the doubling), and
+before the addition of full comb `j - 1` of each round. -/
+def HSafeT (C : Curve) (B B' w t st nf q : Nat) (g : Prop) : Prop :=
+  g → (∀ i, i + 1 < st → ¬ (C.n : Int) ∣ 2 * hHiT B B' w t st nf q (i + 1) ∧
+      ¬ (C.n : Int) ∣ (2 * hHiT B B' w t st nf q (i + 1) - hTopD B' t st q i)) ∧
+    (∀ i < st, ∀ j, 1 ≤ j → j ≤ nf →
+      ¬ (C.n : Int) ∣ (2 * hHiT B B' w t st nf q (i + 1) + hTopD B' t st q i + hPartT B w st nf i j) ∧
+      ¬ (C.n : Int) ∣ (2 * hHiT B B' w t st nf q (i + 1) + hTopD B' t st q i + hPartT B w st nf i j -
+        hDig B w st (j - 1) i))
+
+/-- A round's full combs from `n` down, from `x`: their entries added to `A`. -/
+theorem roundLoopJT_ok {K : TCombCfg} {base : Addr} {size B nc st i : Nat} {T : Addr} {P : Point C}
+    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hO : PrimeOrder C)
+    (hV : HVals K C P nc st tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State}
+    (hF : TCombFixedZ K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
+    (hJ : K.J = st * nc) (hws : K.w * st < 2 ^ 31) (hi : i < st) (h10 : K.M.n ≤ 10)
+    {g : Prop} {x : Int} {n : Nat} (hn1 : 1 ≤ n) (hnn : n ≤ nc)
+    (hsafe : g → ∀ j, 1 ≤ j → j ≤ n → ¬ (C.n : Int) ∣ (x + hPartT B K.w st nc i j) ∧
+      ¬ (C.n : Int) ∣ (x + hPartT B K.w st nc i j - hDig B K.w st (j - 1) i)) {s : State}
+    (hI : HInvJ K C base size B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) P s₀ s g
+      (x + hPartT B K.w st nc i n) n) :
+    WP isa (.loop (K.stepHJ st i).inline .ne) s fun s' =>
+      HInvJ K C base size B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) P s₀ s' g
+        (x + hRound B K.w st nc i) 0 :=
+  countLoop_ok (Inv := fun j s => HInvJ K C base size B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) P s₀ s g
+      (x + hPartT B K.w st nc i j) j) (n := n)
+    (fun j s h1 h2 I => WP.mono (stepHJ_ok hL hC hO hV hpn hF hJ hws hi h10 h1 (Nat.le_trans h2 hnn)
+      (fun hg => hsafe hg j h1 h2) I) fun s' ⟨I', z'⟩ => by
+        refine ⟨?_, z'⟩
+        have e : x + hPartT B K.w st nc i j + hDig B K.w st (j - 1) i = x + hPartT B K.w st nc i (j - 1) := by
+          rw [hPartT_step h1 (Nat.le_trans h2 hnn)]; omega_using []
+        rw [e] at I'; exact I')
+    (fun s I => by rw [hPartT_zero] at I; exact I) hn1 hI
+
+/-- The rounds `i - 1` down to `0` with a top comb, each after a doubling: from
+`A = [hHiT i]P`, `A = [hHiT 0]P` (where `g` holds). -/
+theorem roundsHJT_ok {K : TCombCfg} {base : Addr} {size B B' nc st t q : Nat} {T Tt : Addr} {P : Point C}
+    {tsT : String} {tbl rowT : List (List (Nat × Nat))} (hL : TCombLay K size)
+    (hLt : TCombLay (K.topCfg st t tsT) size) (hC : Law C) (hO : PrimeOrder C)
+    (hV : HVals K C P nc st tbl) (hVt : HValsR (K.topCfg st t tsT) C (zmul (2 ^ q) P) 1 st rowT)
+    (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State} (hDb : HDblOk K C base s₀)
+    (hF : TCombFixedZ K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
+    (hFT : TopFixedZ K (K.topCfg st t tsT) base size s₀ B' Tt (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p rowT))
+    (hJ : K.J = st * nc) (hws : K.w * st < 2 ^ 31) (hwt : t * st < 2 ^ 31) (h10 : K.M.n ≤ 10)
+    (hnc1 : 1 ≤ nc) (hnc31 : nc < 2 ^ 31) {g : Prop} (hsafe : HSafeT C B B' K.w t st nc q g) :
+    ∀ i, i < st → ∀ {j : Nat} {s : State},
+      HInvJ K C base size B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) P s₀ s g
+        (hHiT B B' K.w t st nc q i) j →
+      WP isa (K.roundsHJT (K.topCfg st t tsT) st i).inline s fun s' => ∃ j',
+        HInvJ K C base size B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) P s₀ s' g
+          (hHiT B B' K.w t st nc q 0) j'
+  | 0, _, j, s, hI => WP.block_nil ⟨j, hI⟩
+  | i + 1, hi, j, s, hI => by
+    obtain hJd : K.J / st = nc := by rw [hJ]; exact Nat.mul_div_cancel_left nc (by omega_using [hi])
+    show WP isa (.seq K.dblHJ.inline (.seq (K.stepTop (K.topCfg st t tsT) st i).inline
+      (.seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / st)))])
+      (.seq (.loop (K.stepHJ st i).inline .ne) (K.roundsHJT (K.topCfg st t tsT) st i).inline)))) s _
+    rw [hJd]
+    refine WP.seq (WP.mono (dblHJ_ok hL hC hV hDb hF hI) fun s₁ I₁ => ?_)
+    refine WP.seq (WP.mono (stepTop_ok hL hLt hC hO hV hVt hpn hF hFT hwt (by omega_using [hi]) h10
+      (fun hg => (hsafe hg).1 i hi) I₁) fun s₂ I₂ => ?_)
+    refine WP.seq (WP.mono (I₂.movRbx hnc31) fun s₃ I₃ => ?_)
+    obtain I₃' : HInvJ K C base size B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) P s₀ s₃ g
+        ((2 * hHiT B B' K.w t st nc q (i + 1) + hTopD B' t st q i) + hPartT B K.w st nc i nc) nc := by
+      rw [hPartT_top, Int.add_zero]; exact I₃
+    refine WP.seq (WP.mono (roundLoopJT_ok hL hC hO hV hpn hF hJ hws (by omega_using [hi]) h10
+      hnc1 (Nat.le_refl _) (fun hg j h1 h2 => (hsafe hg).2 i (by omega_using [hi]) j h1 h2) I₃') fun s₄ I₄ => ?_)
+    rw [show 2 * hHiT B B' K.w t st nc q (i + 1) + hTopD B' t st q i + hRound B K.w st nc i =
+        hHiT B B' K.w t st nc q i by rw [hHiT_step (r := i) (by omega_using [hi])]; omega_using []] at I₄
+    exact roundsHJT_ok hL hLt hC hO hV hVt hpn hDb hF hFT hJ hws hwt h10 hnc1 hnc31 hsafe i
+      (by omega_using [hi]) I₄
+
 /-- What the comb's loop leaves for `outZ_ok`: `A` and `S.t5` XYZZ coordinates of `Q`
 (where `g` holds), and only `powClob` and `tcombW` changed. -/
 structure OutZPre (K : TCombCfg) (C : Curve) (base : Addr) (size : Nat) (s s₂ : State) (g : Prop)
