@@ -41,6 +41,7 @@ public import VerifiedGarbage.Spec.TripleDes.Contract
 import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.RISCV64.ScrubCallee
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 meta import VerifiedGarbage.Spec.TripleDes.Contract
 meta import VerifiedGarbage.TCB.RISCV64.Target
@@ -464,8 +465,9 @@ end
 /-!
 # Streaming TDEA-CMAC on RISC-V: the calls
 
-The calls of the verified key expansion (`keyCall`, by `Key.contract`,
-with `WP.call`: it uses no stack) and serial ECB encryption (`ecbCall`, of
+The calls of the verified key expansion (`keyCall`, of
+`vg_triple_des_expand_key` as emitted, by `Key.contract`, with `WP.call`: it
+uses no stack) and serial ECB encryption (`ecbCall`, of
 `vg_triple_des_ecb_encrypt_serial`, by `Ecb.ecbC`, with `WP.callAny`: it
 uses the 944 bytes below the stack pointer, `ecb_sdepth`), as the streaming functions make them: the key
 expansion writes the schedule at the start of the state `S`, and ECB
@@ -481,8 +483,6 @@ the call), and that two calls with the same arguments leak the same
 namespace VG.Proof.CmacTripleDes.Stream.RISCV64
 
 open VG VG.RISCV64
-
-theorem expandKey_noFrames : Impl.TripleDes.RISCV64.Key.expandKey.noFrames = true := by lit_decide
 
 /-- ECB's frame uses the 944 bytes of stack its contract reserves. -/
 theorem ecb_sdepth : sdepth (Impl.TripleDes.RISCV64.Ecb.ecb .encrypt) = 944 := by decide +kernel
@@ -538,11 +538,29 @@ theorem KArgs.covers {s : State} {K S : Addr} {KL : Nat} (h : KArgs s K S KL) :
     subst hr
     exact ⟨_, h.writes, 0, by simp, by show 0 + 384 ≤ 416; decide⟩
 
+/-- `vg_triple_des_expand_key` as emitted meets the key expansion's contract:
+its cleanup clears only registers (`Scrub.scrubAll0_ok`). -/
+theorem expandKeyFn_correct : ∀ s, Proof.TripleDes.RISCV64.Key.contract.pre s → ∃ t s',
+    Exec isa Impl.TripleDes.RISCV64.Fn.expandKey s t s' ∧ abiPreserved s s' ∧
+      Proof.TripleDes.RISCV64.Key.contract.post s s' :=
+  Scrub.scrubAll0_ok (Proof.TripleDes.RISCV64.Key.correct (by lit_decide) (by lit_decide))
+    fun _ _ _ _ hq hm => by
+      simp only [Proof.TripleDes.RISCV64.Key.contract] at hq ⊢
+      rw [hm]; exact hq
+
+theorem expandKeyFn_ct : ConstantTime isa Proof.TripleDes.RISCV64.Key.contract.pre
+    Proof.TripleDes.RISCV64.Key.contract.pub Impl.TripleDes.RISCV64.Fn.expandKey :=
+  Scrub.scrubAll0_ct Proof.TripleDes.RISCV64.Key.constantTime (fun _ _ h => h.2.2.2)
+    fun s t u hs he => by
+      obtain ⟨_, _, he', ha, -⟩ := Proof.TripleDes.RISCV64.Key.correct (by lit_decide) (by lit_decide) s hs
+      rw [(Exec.det he he').2]; exact ha.2.1
+
+theorem expandKeyFn_noFrames : Impl.TripleDes.RISCV64.Fn.expandKey.noFrames = true := by lit_decide
+
 theorem key_call {s : State} {K S : Addr} {KL : Nat} (h : KArgs s K S KL) :
     WP isa Impl.CmacTripleDes.Stream.RISCV64.keyCall s (KPost s K S KL) := by
   refine WP.call (k := Proof.TripleDes.RISCV64.Key.contract)
-    (Proof.TripleDes.RISCV64.Key.correct (by lit_decide) (by lit_decide)) h.pre h.covers.1 h.covers.2 ?_
-    expandKey_noFrames
+    expandKeyFn_correct h.pre h.covers.1 h.covers.2 ?_ expandKeyFn_noFrames
   intro s' hrd hwr hsp hf hsaved _ hpost
   refine ⟨hrd, hwr, hsp, hsaved, hf, ?_⟩
   simp only [Proof.TripleDes.RISCV64.Key.contract, State.withRegions_gpr, State.withRegions_mem,
@@ -554,8 +572,7 @@ theorem key_call {s : State} {K S : Addr} {KL : Nat} (h : KArgs s K S KL) :
 theorem key_rel {K S : Addr} {KL : Nat} {P : State → State → Prop}
     (h : ∀ s₁ s₂, P s₁ s₂ → KArgs s₁ K S KL ∧ KArgs s₂ K S KL ∧ s₁.sp = s₂.sp) :
     RelCT isa P Impl.CmacTripleDes.Stream.RISCV64.keyCall fun _ _ => True := by
-  refine RelCT.call (Proof.TripleDes.RISCV64.Key.correct (by lit_decide) (by lit_decide))
-    Proof.TripleDes.RISCV64.Key.constantTime [⟨K, KL⟩] [⟨S, 384⟩] fun s₁ s₂ hp => ?_
+  refine RelCT.call expandKeyFn_correct expandKeyFn_ct [⟨K, KL⟩] [⟨S, 384⟩] fun s₁ s₂ hp => ?_
   obtain ⟨h₁, h₂, hsp⟩ := h s₁ s₂ hp
   refine ⟨h₁.pre, h₂.pre, ?_, h₁.covers.1, h₁.covers.2, h₂.covers.1, h₂.covers.2⟩
   simp only [Proof.TripleDes.RISCV64.Key.contract, State.withRegions_gpr, State.withRegions_sp,
