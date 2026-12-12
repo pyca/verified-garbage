@@ -172,9 +172,10 @@ def runLen (ks : List Nat) (o : Nat) : Nat → Nat
 /-- The granules of one iteration of a loop. -/
 def loopG (w : Bool) : Nat := if w then 8 else 4
 
-/-- The fewest granules in a row (1024 bytes) that a loop zeroes: fewer take
-little more code as stores, and no branch. -/
-def loopMin : Nat := 64
+/-- The fewest granules in a row (768 bytes) that a loop zeroes: in shorter
+runs (SHA-3's 640 bytes, BLAKE2's 512 and 576) a loop measured up to 3%
+slower on short messages. -/
+def loopMin : Nat := 48
 
 /-- `stores16`, but runs of at least `loopMin` granules are zeroed by
 `zeroLoop`, all but the last few. `f` bounds the pieces. -/
