@@ -443,7 +443,7 @@ theorem hGen_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weiers
     (hk2 : red = true → k < 2 * c.C.n)
     (hk' : (if red then k % c.C.n else k) < c.C.n ∨
       ((if red then k % c.C.n else k) < 2 ^ (8 * c.C.len) ∧ 8 * c.C.len < K.w * st * K.J)) :
-    WP isa (c.hGen K st red src) s (GeneratorPost c base k s) := by
+    WP isa (c.hGen K st red src) s (GeneratorPostW c base k (genW c) s) := by
   have h7 := hc.n10
   have hnw := hs.nowrap
   have hpw : 2 ^ (K.w * st * K.J) ≤ 2 ^ (64 * (c.n + 1)) := Nat.pow_le_pow_right (by decide) hNn
@@ -487,7 +487,7 @@ theorem hGen_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weiers
     fun t ⟨rk, ut, lt, rep⟩ => ?_
   have UW := ((unch_hPrepWf hn2 ou).trans ut).cover hcover
   have Ft := F.unch h7 hnw ((fixedOk_slWkP h7 (by decide)).append (fixedOk_slW (by decide))) UW
-  refine ⟨(ku.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans rk, UW.mono (genW_sub c),
+  refine ⟨(ku.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans rk, UW,
     modP_of hc Ft.mp, by rw [hL] at lt; exact lt, ?_⟩
   rw [hL, hHi_zero, Nat.mul_assoc K.J, Nat.mul_comm K.J] at rep
   unfold Cfg.hC0 at rep

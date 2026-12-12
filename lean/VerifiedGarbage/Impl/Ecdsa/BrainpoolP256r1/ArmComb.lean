@@ -35,9 +35,20 @@ def brainpoolp256r1Comb : TCombCfg := brainpoolp256r1CombWith false
 def brainpoolp256r1CombConsts : List (String × List (BitVec 64)) :=
   [(brainpoolp256r1Comb.tsym,brainpoolp256r1CombWords)]
 
-/-- `R = [k]G` by the comb, from `k` in `K`. -/
-def mulGeneratorBrainpoolP256r1With (u : Bool) : Prog VG.Arm.isa :=
+/-- The comb's code, from `k` in `K`: `vg_brainpoolp256r1_mul_g`'s body. -/
+def combGeneratorBrainpoolP256r1With (u : Bool) : Prog VG.Arm.isa :=
   (VG.Impl.Ecdsa.Arm.brainpoolp256r1With u).hGen (brainpoolp256r1CombWith u) 2 false VG.Impl.Ecdsa.Arm.K
+
+/-- Where `vg_brainpoolp256r1_mul_g` keeps the callee-saved registers: past the numbered slots, as `vg_<curve>_mul`'s. -/
+def mulGSaveBrainpoolP256r1With (u : Bool) : Nat := (VG.Impl.Ecdsa.Arm.brainpoolp256r1With u).sl VG.Impl.Ecdsa.Arm.nslots
+
+/-- `vg_brainpoolp256r1_mul_g`, or with `u` `vg_brainpoolp256r1_mul_g_umaal`: the comb as a function. -/
+def mulGFnBrainpoolP256r1With (u : Bool) : Prog VG.Arm.isa :=
+  VG.Impl.Ecdsa.Arm.genFnOf (mulGSaveBrainpoolP256r1With u) (combGeneratorBrainpoolP256r1With u)
+
+/-- `R = [k]G` by a call of `vg_brainpoolp256r1_mul_g` (`_umaal` if `u`), from `k` in `K`. -/
+def mulGeneratorBrainpoolP256r1With (u : Bool) : Prog VG.Arm.isa :=
+  VG.Impl.Ecdsa.Arm.callGen (if u then "vg_brainpoolp256r1_mul_g_umaal" else "vg_brainpoolp256r1_mul_g") (mulGFnBrainpoolP256r1With u)
 
 def mulGeneratorBrainpoolP256r1 : Prog VG.Arm.isa := mulGeneratorBrainpoolP256r1With false
 
