@@ -306,12 +306,14 @@ theorem storeW_ok (K : TCombCfg) (hn2 : K.M.n % 2 = 0) {s : State} {base : Addr}
   rw [O₄ x (by omega_using [hx]), O₃ x (by omega_using [hx])]
 
 
+theorem x21_not_clob : ∀ n ≤ 4, Reg.x21 ∉ clob n := by decide
+
 /-- The entry of comb `c` (`x19 = c`) of round `i`, its table's entry stored to `E` (affine,
 `Z` one), negated for a clear top tooth (`hnegY`): `E` represents `[hDig B w st c i]P`. The tail
 of `hentry_ok`, for the woven selection. -/
 theorem hnegW_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : Nat}
     {P : Point C} {tbl : List (List (Nat × Nat))} (hO : HOk K C size nc st)
-    (hV : HVals K C P nc st tbl) {s₂ : State} (hs₂ : Scr s₂ base size)
+    (hV : HVals K C P nc st tbl) (hn4' : K.M.n ≤ 4) {s₂ : State} (hs₂ : Scr s₂ base size)
     (hM₂ : ModOkA K.M size C.p s₂.mem base) (hi : i < st) (hc : c < nc) (hx : s₂.gpr .x19 = BitVec.ofNat 64 c)
     (hbits : ∀ q < K.w * K.J, s₂.mem (off base (K.bits + q)) = if B.testBit q then 1 else 0)
     (hz₂ : wordsVal s₂.mem base K.zero K.M.n = 0)
@@ -319,7 +321,8 @@ theorem hnegW_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : Na
     (ey₂ : wordsVal s₂.mem base K.E.y K.M.n = (combAt tbl c (hIdx B K.w st c i)).2 * 2 ^ (64 * K.M.n) % C.p)
     (ez₂ : tmv C K.M.n base s₂ K.E.z = 1) (ezl : wordsVal s₂.mem base K.E.z K.M.n < C.p) :
     WP isa (.block (K.hnegY st i)) s₂ fun s' =>
-      HEntryPost K C base size (zmul (hDig B K.w st c i) P) s₂ s' ∧ tmv C K.M.n base s' K.E.z = 1 := by
+      HEntryPost K C base size (zmul (hDig B K.w st c i) P) s₂ s' ∧ tmv C K.M.n base s' K.E.z = 1 ∧
+      s'.gpr .x21 = s₂.gpr .x21 := by
   have hn := hs₂.nowrap
   have hL := hO.lay
   have hA := hO.A
@@ -422,7 +425,7 @@ theorem hnegW_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : Na
     show Rep C (toM _ _ _) (toM _ _ _) 1 _
     rw [ex₂, ey₂, toM_mont hV.unit, toM_mont hV.unit]
     exact rep_affine' hO.law _ _
-  refine ⟨⟨hs₄.of_keepRegs k₅ (by decide), ?_, hk, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨⟨hs₄.of_keepRegs k₅ (by decide), ?_, hk, ?_, ?_, ?_⟩, ?_, ?_⟩
   · rw [k₅.gpr _ (by decide), k₄.gpr _ (by decide), k₃.gpr _ (x19_not_clob _)]
   · refine ((U₃.trans (m₄ ▸ O₅.unch)).mono ?_)
     intro w hw
@@ -461,6 +464,7 @@ theorem hnegW_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : Na
       exact hR
   · show toM _ _ _ = 1
     rw [vz]; exact ez₂
+  · rw [k₅.gpr _ (by decide), k₄.gpr _ (by decide), k₃.gpr _ (x21_not_clob _ hn4')]
 
 
 
@@ -577,6 +581,18 @@ theorem WP.nox30 {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s
   have := List.all_eq_true.mp hc i hi
   simpa using this
 
+/-- Code of `scalOk` instructions keeps the table's register. -/
+theorem WP.scal21 {mc : List Instr} {W : Nat} (hck : mc.all (VG.AArch64.Interleave.scalOk .x0 .x21 W) = true)
+    {s : State} {Q : State → Prop} (h : WP isa (.block mc) s Q) :
+    WP isa (.block mc) s fun s' => Q s' ∧ s'.gpr .x21 = s.gpr .x21 := by
+  induction mc generalizing s with
+  | nil => exact WP.block_nil_iff.mpr ⟨WP.block_nil_iff.mp h, rfl⟩
+  | cons i is ih =>
+    simp only [List.all_cons, Bool.and_eq_true] at hck
+    obtain ⟨s₁, he, h₁⟩ := WP.block_cons_iff.mp h
+    obtain hk := VG.AArch64.Interleave.scal_keeps hck.1 he
+    exact WP.block_cons_iff.mpr ⟨s₁, he, WP.mono (ih hck.2 h₁) fun s' ⟨hq, e⟩ => ⟨hq, e.trans hk.hxt⟩⟩
+
 theorem v29_not_sel : ∀ c ≤ 4, VReg.v29 ∉ (selA c).wr ++ (selB c).wr := by decide
 
 /-- The woven addition's body from `u`, with the table at `x21` apart from the working space and
@@ -592,16 +608,19 @@ theorem wovenMadd_ok (K : TCombCfg) {size : Nat} {mc : List Instr} (hck : HWChec
       q.syms = u.syms → WP isa (.block mc) q Q) :
     WP isa (.block (K.maddW mc)) u fun t => Q t ∧
       (∀ i < K.M.n, t.v ((selA K.M.n).acc.getD i .v0) = if 1 ≤ a then ldE K.M.n 0 u a i .x21 else 0) ∧
-      t.v .v29 = u.v .v29 ∧ t.v .v19 = u.v .v19 ∧ t.gpr .x30 = u.gpr .x30 := by
+      t.v .v29 = u.v .v29 ∧ t.v .v19 = u.v .v19 ∧ t.gpr .x30 = u.gpr .x30 ∧
+      t.v .v18 = u.v .v18 ∧ t.v .v28 = u.v .v28 ∧ t.gpr .x21 = u.gpr .x21 := by
   unfold TCombCfg.maddW
   refine VG.AArch64.Interleave.WP.weave_tab hck.scal hck.vec (tabApart_of hs hx hout) ?_
   refine WP.mono_syms (passV_ok K (tb := .x21) (o := 0) (c := K.M.n) hck.n4 (by omega_using []) (by decide) ha hH2
     hH hHlt h18 h19 h28 fun e he i hi => by rw [hx]; exact tbl_region hreg (by omega_using []) e he i hi)
-    fun q ⟨vq, _, q19, _, kq⟩ syq => ?_
-  refine WP.mono (WP.nox30 (WP.novec (h q kq.mem (fun r => kq.gpr r List.not_mem_nil) kq.rd kq.wr kq.sp syq)
+    fun q ⟨vq, q18, q19, q28, kq⟩ syq => ?_
+  refine WP.mono (WP.nox30 (WP.novec (WP.scal21 hck.scal
+    (h q kq.mem (fun r => kq.gpr r List.not_mem_nil) kq.rd kq.wr kq.sp syq))
     hck.mcv) (by simpa only [instrs] using hck.mc30) rfl)
-    fun t ⟨⟨ht, tv⟩, t30⟩ => ⟨ht, fun i hi => by rw [tv, vq i hi], ?_, by rw [tv, q19],
-      by rw [t30, kq.gpr _ List.not_mem_nil]⟩
+    fun t ⟨⟨⟨ht, t21⟩, tv⟩, t30⟩ => ⟨ht, fun i hi => by rw [tv, vq i hi], ?_, by rw [tv, q19],
+      by rw [t30, kq.gpr _ List.not_mem_nil], by rw [tv, q18], by rw [tv, q28],
+      by rw [t21, kq.gpr _ List.not_mem_nil]⟩
   rw [tv, kq.v _ (v29_not_sel _ hck.n4)]
 
 
@@ -757,6 +776,15 @@ structure HWStep (K : TCombCfg) (C : Curve) (size nc st : Nat) (P : Point C) (tb
   ar : FieldCompilerCorrect arM size
   blk : arM K.M (maddZIP K.S K.A K.E K.zzz) = .block mc
   ck : HWChecks K size mc
+  negv : ∀ i < st, (K.hnegY st i).all (fun x => (vdstOf x).isNone) = true
+
+/-- Ready for a woven selection of the table's row `c` (an addition after the last comb weaves one
+whose result is unused): its address in `x21`, and the broadcasts of a magnitude. -/
+structure HWReady (K : TCombCfg) (T : Addr) (s : State) (c : Nat) : Prop where
+  x21 : s.gpr .x21 = T + BitVec.ofNat 64 (c * K.tblBytes)
+  v18 : s.v .v18 = dup2 2
+  v28 : s.v .v28 = dup2 1
+  v19 : ∃ a ≤ K.H, s.v .v19 = dup2 (BitVec.ofNat 64 a)
 
 /-- The woven step of comb `j` of round `i` (`1 ≤ j < nc`, its entry in `E`): `A += E`, woven
 with comb `j - 1`'s selection, then its entry in `E`, where `g` holds the sum before it neither
@@ -772,7 +800,7 @@ theorem stepG_ok {K : TCombCfg} {base : Addr} {size B B' nc st t i rT : Nat} {T 
     (hI : HInvZ K C base size P s₀ s g z j) (hE : HEntZ K C base P s (hDig B K.w st j i)) :
     WP isa ((TCombGroup.mk K 0).stepG st i (K.maddCallW name mc)) s fun s' =>
       HInvZ K C base size P s₀ s' g (z + hDig B K.w st j i) (j - 1) ∧
-      HEntZ K C base P s' (hDig B K.w st (j - 1) i) := by
+      HEntZ K C base P s' (hDig B K.w st (j - 1) i) ∧ HWReady K T s' (j - 1) := by
   have hO := h.O
   have hV := h.V
   have hn := hI.scr.nowrap
@@ -852,7 +880,7 @@ theorem stepG_ok {K : TCombCfg} {base : Addr} {size B B' nc st t i rT : Nat} {T 
     (by rw [maddEntry_v _ (by decide)]; exact v28₂) (by rw [hrdwr]; exact hreg) hout
     (Q := fun t => HInvZ K C base size P s₀ t g (z + hDig B K.w st j i) (j - 1) ∧
       ∀ x ∈ [K.E.x, K.E.y, K.E.z], wordsVal t.mem base x K.M.n = wordsVal s.mem base x K.M.n)
-    fun q qm qg qrd qwr qsp qsy => ?_) fun t ⟨⟨It, Et⟩, acc, _, _, t30⟩ => ⟨t30, ?_⟩
+    fun q qm qg qrd qwr qsp qsy => ?_) fun t ⟨⟨It, Et⟩, acc, _, t19, t30, t18, t28, t21⟩ => ⟨t30, ?_⟩
   · -- `A += E`.
     rw [← h.blk]
     have qm' : q.mem = s.mem := qm.trans hm₂
@@ -871,7 +899,7 @@ theorem stepG_ok {K : TCombCfg} {base : Addr} {size B B' nc st t i rT : Nat} {T 
   refine WP.mono_syms (storeW_ok K h.ck.n2 It'.scr (a := hIdx B K.w st (j - 1) i + 1) (r := maddEntry s₂)
     (tb := .x21) (fun i' hi' => by rw [show (t.write .x .x30 _).v = t.v from rfl, acc i' hi']; simp only [hidx1, ↓reduceIte])
     (hE3 _ (by simp)).1 (hE3 _ (by simp)).1 ⟨hL.e16.1, hL.e16.2 h.ck.n2⟩ hap.1)
-    fun sS ⟨exS, eyS, kS, _, US, hsS⟩ syS => ?_
+    fun sS ⟨exS, eyS, kS, vS, US, hsS⟩ syS => ?_
   obtain IS : HInvZ K C base size P s₀ sS g (z + hDig B K.w st j i) (j - 1) :=
     It'.entry hL hsS (US.mono fun w hw => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hw ⊢; rcases hw with h | h <;> simp [h])
@@ -892,9 +920,16 @@ theorem stepG_ok {K : TCombCfg} {base : Addr} {size B B' nc st t i rT : Nat} {T 
         · exact hap.2.1.symm
         · exact hap.2.2.symm) (by have := (hE3 K.E.z (by simp)).1; omega_using [this, hn]),
       show (t.write .x .x30 _).mem = t.mem from rfl, Et _ (by simp)]
-  refine WP.mono_syms (hnegW_ok hO hV hsS IS.mod hi (c := j - 1) (by omega_using [hjn]) IS.x19 hFS.bits
+  refine WP.mono_syms (Mont.WP.block_novec (fun x hx => Option.isNone_iff_eq_none.mp
+      (List.all_eq_true.mp (h.negv i hi) x hx))
+    (hnegW_ok hO hV hn4 hsS IS.mod hi (c := j - 1) (by omega_using [hjn]) IS.x19 hFS.bits
     hFS.zero (by rw [exS, hentx]) (by rw [eyS, henty])
-    (by show toM _ _ _ = _; rw [ezS]; exact hE.z) (by rw [ezS]; exact hE.lt _ (by simp)))
-    fun s' ⟨EP, ez'⟩ sy' => ⟨IS.entry hL EP.scr EP.unch EP.keep EP.x19 sy', ⟨EP.lt, EP.rep, ez'⟩⟩
+    (by show toM _ _ _ = _; rw [ezS]; exact hE.z) (by rw [ezS]; exact hE.lt _ (by simp))))
+    fun s' ⟨⟨EP, ez', e21⟩, v'⟩ sy' => ⟨IS.entry hL EP.scr EP.unch EP.keep EP.x19 sy', ⟨EP.lt, EP.rep, ez'⟩,
+      ⟨by rw [e21, kS.gpr _ List.not_mem_nil, show (t.write .x .x30 ((t.v .v29).extractLsb' 0 64)).gpr .x21 =
+          t.gpr .x21 by simp only [RegUpd.gpr_write]; rfl, t21, hu21],
+        by rw [v', vS]; show t.v .v18 = _; rw [t18, maddEntry_v _ (by decide), v18₂],
+        by rw [v', vS]; show t.v .v28 = _; rw [t28, maddEntry_v _ (by decide), v28₂],
+        ⟨_, hmag, by rw [v', vS]; show t.v .v19 = _; rw [t19, maddEntry_v _ (by decide), v19₂]⟩⟩⟩
 
 end VG.Proof.Weierstrass.AArch64
