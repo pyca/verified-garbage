@@ -217,6 +217,23 @@ def Abi.withFns {M : ISA} (A : Abi M) (fns : List String) : Abi M :=
   | [] => A
   | fns => { A with pub s₁ s₂ := A.pub s₁ s₂ ∧ ∀ f ∈ fns, M.fnAddr s₁ f = M.fnAddr s₂ f }
 
+/-- `Abi.withFns`, where the functions `fns` of distinct names are also at
+distinct addresses (`fns_distinct%`, as `Abi.withTables` assumes of the
+functions of its tables, and for the same reasons). A function that calls
+through a selector (`Code.tail` in `TCB/Code.lean`) needs it: the selector
+compares the address it is given with that of each function it may jump to,
+and a proof that it jumps to the one whose address it is given needs every
+other's to differ. So every function a selector may jump to (the variant of
+every implementation of its slot) is among the `fns` of the contract of a
+function that calls it, a `withDistinctFns`, unless it is one of the
+functions of the function's tables of functions, which `Abi.withTables`
+makes distinct. It assumes no more
+of where functions are than `Abi.withTables` already does. -/
+def Abi.withDistinctFns {M : ISA} (A : Abi M) (fns : List String) : Abi M :=
+  match fns with
+  | [] => A
+  | fns => { A.withFns fns with wf ws n s := A.wf ws n s ∧ fns_distinct% M s fns }
+
 /-- A verified function of the target `target`, ready to be emitted into the
 Rust crate. -/
 structure Artifact (target : Target) where
@@ -246,7 +263,7 @@ structure Artifact (target : Target) where
   `((target.abi.withConsts consts).withFns fns).withTables api.sig tables`. -/
   tables : List (String × List FnTable) := []
   /-- The functions whose addresses the contract makes public
-  (`Abi.withFns`), each an artifact or an internal function of the target
+  (`Abi.withFns`, `Abi.withDistinctFns`), each an artifact or an internal function of the target
   (`Rust.checkFns`). -/
   fns : List String := []
   code : Prog target.isa

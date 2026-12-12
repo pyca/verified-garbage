@@ -362,6 +362,22 @@ def Sig.wordIndex : List (String × Param) → String → Option Nat
   | [], _ => none
   | (n, p) :: ps, x => if n = x then some 0 else (Sig.wordIndex ps x).map (· + (p.words 64).length)
 
+/-- `fns_distinct% M s fns`: the functions `fns` of distinct names are at
+distinct addresses in the state `s` (`ISA.fnAddr`), `fns.Pairwise fun f g =>
+f ≠ g → M.fnAddr s f ≠ M.fnAddr s g`. It is the one statement of what
+`Abi.withTables` and `Abi.withDistinctFns` assume of the functions they name,
+written once so that the two cannot differ; a notation, which elaborates to
+that term, so that the contracts are the terms they were. Distinct functions,
+whose code is not empty, are at distinct addresses: the emitter emits each
+function once, under its own name, as a function of its own (an artifact or
+an internal function, `Rust.checkUnique`, `Rust.internalsOf`), never as
+another name of one; rustc emits a naked function as assembly, which LLVM's
+merging of identical functions does not see; and a linker that folds
+functions of identical code into one, identical code folding, which rustc
+does not ask for, must not be used (see "Tables of functions" above). -/
+macro "fns_distinct% " M:term:max s:term:max fns:term:max : term =>
+  `(List.Pairwise (fun f g => f ≠ g → ISA.fnAddr $M $s f ≠ ISA.fnAddr $M $s g) $fns)
+
 def Abi.withTables {M : ISA} (A : Abi M) (sig : Sig) (ts : List (String × List FnTable)) : Abi M :=
   match ts with
   | [] => A
@@ -376,7 +392,7 @@ def Abi.withTables {M : ISA} (A : Abi M) (sig : Sig) (ts : List (String × List 
           | none => False
           | some vals => ∀ t ∈ ts, ∃ p, arg (vals s) t.1 = some p ∧
               ∃ T ∈ t.2, Abi.tableHeld A.ptrBits (A.mem s) p (T.words M s)) ∧
-        fns.Pairwise fun f g => f ≠ g → M.fnAddr s f ≠ M.fnAddr s g
+        fns_distinct% M s fns
       pub s₁ s₂ := A.pub s₁ s₂ ∧ (∀ f ∈ fns, M.fnAddr s₁ f = M.fnAddr s₂ f) ∧
         match A.args ((sig.words A.ptrBits).map (·.bits A.ptrBits)) with
         | none => False
