@@ -381,14 +381,15 @@ open VG.PPC64LE
 
 /-- The registers the tail after `c`, with the levels `cs` of stack, clears:
 the volatile ones `c` may write, and `r0` and `r12` when there are levels
-(the wipe's zero and base) or `r0` when CA is cleared (`addc r0, r0, r0`). -/
+(the wipe's zero and base), `r11` when the wipe loops (its count), or `r0`
+when CA is cleared (`addc r0, r0, r0`). -/
 def Clear.of (c : Prog isa) (cs : List Nat) : Clear :=
   let g := gWrites c
   let lv := !cs.isEmpty
   let ca := caWrites c
   { r0 := lv || ca || g.contains .r0
     r3 := g.contains .r3
-    gs := scratchRegs.filter fun r => g.contains r || (lv && r == .r12)
+    gs := scratchRegs.filter fun r => g.contains r || (lv && r == .r12) || (wipeLoops cs && r == .r11)
     ca := ca
     vs := vregs.filter fun v => (vWrites c).contains v
     fs := fregs.filter fun f => (fWrites c).contains f }
@@ -401,10 +402,11 @@ instance (cl : Clear) (r : Reg) : Decidable (cl.Zeroes r) := by
 
 /-- What the clearing needs of `cl` to run: `r0` zeroed when there are
 levels or CA to clear, `r12` among those it zeroes when there are levels,
-and only scratch registers among `gs`. -/
+`r11` when the wipe loops, and only scratch registers among `gs`. -/
 structure Clear.WF (cl : Clear) (cs : List Nat) : Prop where
   r0 : cs ≠ [] ∨ cl.ca = true → cl.r0 = true
   r12 : cs ≠ [] → .r12 ∈ cl.gs
+  r11 : wipeLoops cs = true → .r11 ∈ cl.gs
   gs : ∀ r ∈ cl.gs, r ∈ scratchRegs
 
 /-- Code keeps what `cl` does not clear: the volatile registers but `r3`, `r3`
@@ -427,6 +429,7 @@ theorem Clear.of_wf (c : Prog isa) (cs : List Nat) : (Clear.of c cs).WF cs where
     cases cs with
     | nil => exact absurd rfl h
     | cons => simp [Clear.of, scratchRegs]
+  r11 h := by simp [Clear.of, scratchRegs, h]
   gs r h := by simp only [Clear.of, List.mem_filter] at h; exact h.1
 
 theorem Clear.of_keep (c : Prog isa) (cs : List Nat) : (Clear.of c cs).Keeps c := by

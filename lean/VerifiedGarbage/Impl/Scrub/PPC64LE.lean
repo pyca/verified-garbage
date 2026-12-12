@@ -122,6 +122,11 @@ def zeroRegionL (n : Nat) : Prog isa :=
       (.seq (.loop (.block blockPass) (.nonzero .d .r11))
         (.block (stores 0 ((n - 128 * ((n - 128) / 128)) / 8))))
 
+/-- Whether the wipe of the levels `cs` may loop (in a region of
+`loopMin` bytes or more), and so writes `r11`, which the clearing then
+zeroes. -/
+def wipeLoops (cs : List Nat) : Bool := cs.any (loopMin ≤ ·)
+
 /-- A frame of `b` bytes whose region, the `b - 32` bytes below the stack
 pointer, it zeroes. -/
 def wipeFrame (b : Nat) : Prog isa :=
