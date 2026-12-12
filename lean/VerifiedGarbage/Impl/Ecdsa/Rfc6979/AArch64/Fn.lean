@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.AArch64
 public import VerifiedGarbage.Impl.Pbkdf2.Md.AnyKey.AArch64
-public import VerifiedGarbage.Impl.P256.Booth
+public import VerifiedGarbage.Impl.P256.HCombW
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP256r1.AArch64.Comb
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP320r1.AArch64.Comb
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP384r1.AArch64.Comb
@@ -52,8 +52,8 @@ def sign (E : Impl.Ecdsa.AArch64.Cfg) (big : Bool) (sh tries : Nat) (coreN : Str
 
 /-- `vg_ecdsa_p256_sign`, with the tables of `hs`. -/
 def p256 (hs : List Hash) : Prog isa :=
-  sign Impl.Ecdsa.AArch64.p256 false 0 8
-    "vg_ecdsa_p256_sign_k" Impl.P256.Booth.sign hs
+  sign Impl.P256.HCombW.combCfg false 0 8
+    "vg_ecdsa_p256_sign_k" Impl.P256.HCombW.sign hs
 
 /-- `vg_ecdsa_p384_sign`, with the tables of `hs`. -/
 def p384 (hs : List Hash) : Prog isa :=
