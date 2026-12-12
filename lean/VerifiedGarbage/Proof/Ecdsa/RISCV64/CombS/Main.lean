@@ -1117,4 +1117,149 @@ theorem roundS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat �
 
 end
 
+/-! ## The body -/
+
+section
+open VG.Impl.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.RISCV64
+open VG.Spec.Weierstrass (Curve Fe Point)
+
+/-- What the body writes. -/
+abbrev bodyWS : List (Nat × Nat) := [(1536, 40), (512, 544), (3840, 256)]
+
+/-- `B = k + c₀` at `KC`. -/
+theorem prepS_ok (F : Field) {s : State} {base : Addr} (hw : WsReg s base) {c0 : Nat}
+    (hc0 : c0 + 2 ^ (64 * 4) ≤ 2 ^ (64 * 5)) :
+    WP isa (.block (Impl.Ecdsa.RISCV64.CombH.Cfg.prep (c4 F) c0)) s fun s' =>
+      bOfS s'.mem base = wordsVal s.mem base 1056 4 + c0 ∧ Rest [.t0, .t1, .t2, .t3, .t4] s s' ∧
+      Unch base [(608, 40), (1536, 40)] s.mem s'.mem := by
+  have hn := hw.nowrap
+  rw [(show Impl.Ecdsa.RISCV64.CombH.Cfg.prep (c4 F) c0 = Impl.Ecdsa.RISCV64.CombH.Cfg.prep p256 c0 from rfl).trans
+    (show Impl.Ecdsa.RISCV64.CombH.Cfg.prep p256 c0 = Impl.Ecdh.RISCV64.setConst 5 608 c0 ++
+      Impl.Ecdsa.RISCV64.CombH.Cfg.addWords p256 5 from rfl)]
+  refine WP.block_append (WP.mono (VG.Proof.Weierstrass.RISCV64.setConst_ok 5 hw (o := 608) (x := c0) (by decide)
+    (by decide)) fun s₁ ⟨r₁, O₁, e₁⟩ => ?_)
+  obtain hw₁ := hw.of_rest r₁
+  refine WP.mono (CombH.addWords_ok 5 (by decide) hw₁) fun s₂ ⟨v₂, c₂, r₂, O₂⟩ => ?_
+  obtain hk : wordsVal s₁.mem base 1056 4 = wordsVal s.mem base 1056 4 :=
+    O₁.wordsVal (by omega_using []) (by omega_using [])
+  refine ⟨?_, (r₁.mono (by decide)).trans r₂ |>.mono (by decide), O₁.unch.trans O₂.unch⟩
+  have hl := wordsVal_lt s.mem base 1056 4
+  have hv := wordsVal_lt s₂.mem base 1536 5
+  simp only [CombH.kLow, show min 5 4 = 4 from rfl, hk] at v₂
+  rw [e₁] at v₂
+  show wordsVal s₂.mem base 1536 5 = _
+  generalize 2 ^ (64 * 5) = W at hc0 v₂ hv
+  generalize 2 ^ (64 * 4) = W' at hc0 hl
+  rw [Nat.mod_eq_of_lt (show c0 < W by omega_using [hc0, hl])] at v₂
+  rcases Nat.lt_or_ge (s₂.gpr .t3).toNat 1 with hc | hc
+  · rw [show (s₂.gpr .t3).toNat = 0 by omega_using [hc], Nat.mul_zero, Nat.add_zero] at v₂; exact v₂
+  · exfalso
+    have : W * 1 ≤ W * (s₂.gpr .t3).toNat := Nat.mul_le_mul_left _ hc
+    omega_using [v₂, this, hl, hc0, hv]
+
+/-- The comb's body: `B = k + c₀` at `KC`, round `1`, the doubling, round `0`,
+then `R` in homogeneous coordinates: `[2 gPart 1 + gPart 0]P` (`gTotal`), for
+`B` whose last addition is exact (`hlast`). -/
+theorem bodyS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat × Nat))} {J w' : Nat}
+    (h : SCfg C F P tbl J w') (hS : SSafe C (2 * (6 * J + w'))) {s : State} {base T : Addr} (hw : WsReg s base)
+    (h2 : s.gpr .s4 = T) (hT : TabS (sNw tbl J) (sWords C.p tbl) s base T) (hz : wordsVal s.mem base 160 4 = 0)
+    (hone : wordsVal s.mem base 224 4 = 2 ^ 256 % C.p) (ha : tmv C 4 base s 256 = Fin.ofNat C.p C.a)
+    (hap : wordsVal s.mem base 256 4 < C.p) {c0 : Nat} (hc0 : c0 + 2 ^ (64 * 4) ≤ 2 ^ (64 * 5))
+    (hlast : ¬ (C.n : Int) ∣ (2 * gPart (wordsVal s.mem base 1056 4 + c0) (sTs 6 J w') 1 0 +
+      gPart (wordsVal s.mem base 1056 4 + c0) (sTs 6 J w') 0 1 - gDig (wordsVal s.mem base 1056 4 + c0) 0 6 0)) :
+    WP isa (Impl.Ecdsa.RISCV64.CombS.Cfg.body (c4 F) 6 J w' c0) s fun s' =>
+      Kc s s' ∧ Unch base bodyWS s.mem s'.mem ∧ TabS (sNw tbl J) (sWords C.p tbl) s' base T ∧
+      (∀ x ∈ [512, 544, 576], wordsVal s'.mem base x 4 < C.p) ∧
+      Rep C (tmv C 4 base s' 512) (tmv C 4 base s' 544) (tmv C 4 base s' 576)
+        (zmul (2 * gPart (wordsVal s.mem base 1056 4 + c0) (sTs 6 J w') 1 0 +
+          gPart (wordsVal s.mem base 1056 4 + c0) (sTs 6 J w') 0 0) P) := by
+  have hn := hw.nowrap
+  have hJ1 := h.J1
+  have hp0 : 0 < C.p := Nat.pos_of_ne_zero (NeZero.ne C.p)
+  obtain hP0 := h.rows.onP
+  obtain h2P := h.rows.dbl
+  generalize hBd : wordsVal s.mem base 1056 4 + c0 = B at hlast ⊢
+  rw [Impl.Ecdsa.RISCV64.CombS.Cfg.body]
+  -- `B`.
+  refine WP.seq (WP.mono (prepS_ok F hw hc0) fun s₁ ⟨hB₁, r₁, U₁⟩ => ?_)
+  rw [hBd] at hB₁
+  obtain hw₁ := hw.of_rest r₁
+  obtain e₁ : ∀ d, d + 32 ≤ 608 ∨ 648 ≤ d → d + 32 ≤ 1536 ∨ 1576 ≤ d → d + 32 ≤ 4096 →
+      wordsVal s₁.mem base d 4 = wordsVal s.mem base d 4 := fun d h1 h2 h3 =>
+    U₁.wordsVal (by simp; omega_using [h1, h2]) (by omega_using [h3])
+  obtain hP : SPre C base T s₁ := ⟨by rw [r₁.gpr _ (by decide), h2],
+    by rw [e₁ 160 (by omega_using []) (by omega_using []) (by omega_using []), hz],
+    by rw [e₁ 224 (by omega_using []) (by omega_using []) (by omega_using []), hone],
+    by simp only [tmv]; rw [e₁ 256 (by omega_using []) (by omega_using []) (by omega_using [])]; exact ha,
+    by rw [e₁ 256 (by omega_using []) (by omega_using []) (by omega_using [])]; exact hap⟩
+  obtain hT₁ : TabS (sNw tbl J) (sWords C.p tbl) s₁ base T := hT.of_unch r₁.rd (by decide) U₁
+  have hBs : bOfS s₁.mem base = B := hB₁
+  -- The facts of the rounds.
+  obtain hteeth := sTs_teeth (J := J) (w := 6) (w' := w') (by decide) (by have := h.w'ok; omega_using [this])
+  obtain hn2 : 2 ^ ((sTs 6 J w').sum + (sTs 6 J w').sum) < 2 * C.n := by
+    rw [sTs_sum, show 6 * J + w' + (6 * J + w') = 2 * (6 * J + w') by omega_using []]
+    exact hS.bound
+  obtain hlen : 1 ≤ (sTs 6 J w').length := by rw [sTs_length]; omega_using []
+  -- Round 1.
+  refine WP.seq (WP.mono (roundS_ok h hP (i := 1) (fst := true) (z := 0) (by decide) hw₁
+    (CombH.bv_of rfl) (Kc.refl _) (Unch.refl _ _ _) hT₁ (fun e => absurd e (by decide)) (fun j h1 h2 => ?_))
+    fun s₂ I₂ => ?_)
+  · rw [hBs]
+    obtain ⟨n1, n2⟩ := gamb_r1 (B := B) hteeth (Nat.le_refl _) hn2 h1 (by rw [sTs_length]; omega_using [h2])
+    simp only [↓reduceIte, Int.zero_add]
+    refine ⟨zmul_ne_inf_of_ndvd h.law hP0 h2P hS n1, zmul_ne_of_ndvd h.law hP0 h2P hS ?_⟩
+    rwa [sTs_start (by omega_using [h2]), sTs_lo (by omega_using [h1, h2]), ← hDig_g] at n2
+  simp only [↓reduceIte, Int.zero_add, hBs] at I₂
+  -- The doubling.
+  obtain uS₂ : ∀ d, d + 32 ≤ 512 ∨ 1056 ≤ d → d + 32 ≤ 3840 →
+      wordsVal s₂.mem base d 4 = wordsVal s₁.mem base d 4 := fun d h1 h2 =>
+    I₂.unch.wordsVal (by simp; omega_using [h1, h2]) (by omega_using [h2])
+  refine WP.seq (WP.mono (zdblR_ok h.law F h.field h.k h.m h.unit I₂.ws I₂.acc (h.law.onCurve_zmul hP0 _)
+    (by simp only [tmv]; rw [uS₂ 256 (by omega_using []) (by omega_using [])]; exact hP.a)
+    (by rw [uS₂ 256 (by omega_using []) (by omega_using [])]; exact hP.alt)) fun s₃ ⟨K₃, U₃, za₃⟩ => ?_)
+  rw [h.law.add_zmul hP0, show gPart B (sTs 6 J w') 1 0 + gPart B (sTs 6 J w') 1 0 =
+    2 * gPart B (sTs 6 J w') 1 0 by omega_using []] at za₃
+  obtain hw₃ := I₂.ws.of_kp K₃
+  obtain U₁₃ : Unch base roundW s₁.mem s₃.mem := (I₂.unch.trans U₃).cover (by decide)
+  -- Round 0.
+  obtain r0 := fun j (h1 : 1 ≤ j) (h2 : j ≤ (sTs 6 J w').length) =>
+    gamb_r0 (B := B) hteeth hteeth hlen (.inl rfl) hn2 hS.odd h1 h2
+  refine WP.seq (WP.mono (roundS_ok h hP (i := 0) (fst := false) (z := 2 * gPart B (sTs 6 J w') 1 0) (by decide) hw₃
+    (by rw [K₃.gpr _ (by decide)]; exact I₂.ctr) (I₂.keep.trans K₃.kc) U₁₃ (I₂.tab.of_unch K₃.rd (by decide) U₃)
+    (fun _ => ⟨za₃, ?_, ?_⟩) (fun j h1 h2 => ?_)) fun s₄ I₄ => ?_)
+  · obtain ⟨n1, -⟩ := r0 (J + 1) (by omega_using []) (by rw [sTs_length])
+    rw [show J + 1 = (sTs 6 J w').length by rw [sTs_length], gPart_top, Int.add_zero] at n1
+    exact zmul_ne_inf_of_ndvd h.law hP0 h2P hS n1
+  · rw [hBs]
+    obtain ⟨-, n2⟩ := r0 (J + 1) (by omega_using []) (by rw [sTs_length])
+    obtain n2 := n2 (by omega_using [hJ1])
+    rw [Nat.add_sub_cancel, show J + 1 = (sTs 6 J w').length by rw [sTs_length], gPart_top,
+      Int.add_zero, sTs_start (Nat.le_refl _), sTs_top] at n2
+    exact zmul_ne_of_ndvd h.law hP0 h2P hS n2
+  · rw [hBs]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    obtain ⟨n1, n2⟩ := r0 j h1 (by rw [sTs_length]; omega_using [h2])
+    refine ⟨zmul_ne_inf_of_ndvd h.law hP0 h2P hS n1, zmul_ne_of_ndvd h.law hP0 h2P hS ?_⟩
+    by_cases hj : 2 ≤ j
+    · obtain n2 := n2 hj
+      rwa [sTs_start (by omega_using [h2]), sTs_lo (by omega_using [h1, h2]), ← hDig_g] at n2
+    · obtain rfl : j = 1 := by omega_using [hj, h1]
+      rw [hDig_g, Nat.sub_self, Nat.zero_mul]
+      exact hlast
+  simp only [Bool.false_eq_true, ↓reduceIte, hBs] at I₄
+  -- Homogeneous coordinates, and `O`.
+  refine WP.seq (WP.mono (ztohR_ok h.law F h.field h.k h.m h.unit I₄.ws I₄.acc) fun s₅ ⟨K₅, U₅, lt₅, R₅⟩ => ?_)
+  obtain hw₅ := I₄.ws.of_kp K₅
+  obtain U₁₅ : Unch base roundW s₁.mem s₅.mem := (I₄.unch.trans U₅).cover (by decide)
+  obtain uS₅ : ∀ d, d + 32 ≤ 512 ∨ 1056 ≤ d → d + 32 ≤ 3840 →
+      wordsVal s₅.mem base d 4 = wordsVal s₁.mem base d 4 := fun d h1 h2 =>
+    U₁₅.wordsVal (by simp; omega_using [h1, h2]) (by omega_using [h2])
+  refine WP.mono (zeroFixR_ok h.law h.unit hw₅ lt₅ (by rw [uS₅ 160 (by omega_using []) (by omega_using []), hP.zero])
+    (by rw [uS₅ 224 (by omega_using []) (by omega_using []), hP.one]) R₅) fun s₆ ⟨r₆, U₆, lt₆, R₆⟩ => ?_
+  exact ⟨((Kc.of_rest r₁).trans ((I₄.keep.trans K₅.kc).trans (Kc.of_rest r₆))),
+    ((U₁.trans (U₁₅.trans U₆)).cover (by decide)),
+    ((I₄.tab.of_unch K₅.rd (by decide) U₅).of_unch r₆.rd (by decide) U₆), lt₆, R₆⟩
+
+end
+
 end VG.Proof.Ecdsa.RISCV64.CombS
