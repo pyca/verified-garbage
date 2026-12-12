@@ -23,8 +23,8 @@ of nine 58-bit limbs equal modulo `p` to what they stand for:
 3. `R` back in Montgomery's form (`fromU`): multiplied by `2⁵⁵` and packed.
 
 The only branch is on the counter, and the field functions' on the pointers;
-every address is `s0` plus a constant, plus `8 (j >>> 4)` for the nibble's
-word.
+every address is `s0` plus a constant, plus `24 n (15 - s1)` for the entry
+the table's loop stores and `8 (j >>> 4)` for the nibble's word.
 -/
 
 @[expose] public section
@@ -55,18 +55,18 @@ def S : RcbSlots := { c.rcbSlots with a := c.sl UA, b3 := c.sl UB }
 /-- `o = p + q` by the complete addition for any `a`. -/
 def addPt (p q o : Pt) : Prog isa := fprog F (rcb S p q o)
 
-/-- `[e + 2]Q = [e + 1]Q + Q` in `T` from `D`, stored, and `D = T`, for
-`e` from 0 up to `e`. -/
-def adds : Nat → Prog isa
-  | 0 => .block []
-  | e + 1 => .seq (adds e) <|
-    .seq (addPt (c.pt DX DY DZ) (c.pt RX RY UONE) (c.pt TX TY TZ))
-      (.block (Verify.Cfg.storePt c (e + 2) (c.pt TX TY TZ) ++ copyPt c (c.pt DX DY DZ) (c.pt TX TY TZ)))
+/-- One addition of the table's loop, for `s1 = j`: `T = D + Q`, then
+`s1 = j - 1`, `T` stored to entry `16 - j` and `D = T`. -/
+def addStep : Prog isa :=
+  .seq (addPt (c.pt DX DY DZ) (c.pt RX RY UONE) (c.pt TX TY TZ))
+    (.block (decCounter :: Window.Cfg.entPtr c ++ Window.Cfg.storeAt c (c.pt TX TY TZ) ++
+      copyPt c (c.pt DX DY DZ) (c.pt TX TY TZ)))
 
-/-- The table: `O`, `Q`, then `[e]Q` for `e = 2 … 15`. -/
+/-- The table: `O`, `Q`, then `[e]Q` for `e = 2 … 15` by a loop of fourteen
+additions. -/
 def build : Prog isa :=
   .seq (.block (Verify.Cfg.storePt c 0 (c.pt ZERO UONE ZERO) ++ Verify.Cfg.storePt c 1 (c.pt RX RY UONE) ++
-    copyPt c (c.pt DX DY DZ) (c.pt RX RY UONE))) (adds 14)
+    copyPt c (c.pt DX DY DZ) (c.pt RX RY UONE) ++ [.li ctr 14])) (.loop addStep more)
 
 /-- `[o] = [a]`'s residue, packed. -/
 def packCall (o a : Nat) : Prog isa := callOp (F.S.fn "pack") P521Unsat.packFn P521Unsat.packFn o a 0
