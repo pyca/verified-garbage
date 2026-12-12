@@ -71,6 +71,9 @@ structure TCombCfg where
   J : Nat
   start : Nat × Nat
   one : Nat
+  /-- The signed comb's row from `esi`'s low byte alone (`selectR`), for rows whose
+  bytes `2²²` times are not a multiple of `2³²`. -/
+  rowR : Bool := false
 
 /-- The accumulators of the selection: `xmm0`, `xmm1`, …, sixteen bytes of the
 entry each. -/
@@ -132,6 +135,13 @@ def selSetup : List Instr :=
   [.mov .eax (.reg .esi), .mov .ecx (.imm (BitVec.ofNat 32 K.tblBytes)), .mul .ecx,
     .mov .edx (.mem (sc K.ptr)), .alu .add .edx (.reg .eax)]
 
+/-- `selSetup`, but with `esi`'s low byte alone for the row when `rowR`. -/
+def selSetupR : List Instr :=
+  if K.rowR then
+    [.mov .eax (.reg .esi), .alu .and .eax (.imm 255), .mov .ecx (.imm (BitVec.ofNat 32 K.tblBytes)), .mul .ecx,
+      .mov .edx (.mem (sc K.ptr)), .alu .add .edx (.reg .eax)]
+  else K.selSetup
+
 /-- Pieces `c₀ …` (`cnt` of them) of the entry of the table at `edx` for the magnitude in `ebx`
 into `E`'s `x` and `y`: the accumulators cleared, every entry kept under its mask, and stored. -/
 def selPassAt (c₀ cnt : Nat) : List Instr :=
@@ -154,6 +164,9 @@ def selOne : List Instr :=
 
 /-- The entry of table `esi` for the magnitude in `ebx` into `E`. -/
 def select : List Instr := K.selSetup ++ K.selPass ++ K.selOne
+
+/-- `select` through `selSetupR`. -/
+def selectR : List Instr := K.selSetupR ++ K.selPass ++ K.selOne
 
 /-- The digit's magnitude into `eax` and `ebx`: its window and `|k - H|`. -/
 def digit : List Instr := winIndex K.w ++ hornerBits K.bits K.w ++ magnitudeH K.H

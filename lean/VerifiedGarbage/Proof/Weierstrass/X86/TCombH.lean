@@ -61,6 +61,19 @@ theorem hctr_row {m c i : Nat} (hm : m * 4194304 % 4294967296 = 0) :
     Nat.mul_mod i, show (4194304 * m) % 2 ^ 32 = 0 by rw [Nat.mul_comm]; exact hm, Nat.mul_zero,
     Nat.zero_mod, Nat.add_zero, Nat.mod_mod]
 
+/-- The row `selSetupR` takes from the counter `esi = c + 2²² i`, for `c < 256`: comb `c`'s,
+from its low byte when `rowR`, else for rows of `m` bytes with `2³²` dividing `2²² m`. -/
+theorem hctr_rowR {K : TCombCfg} {c i : Nat} (hc : c < 256)
+    (hm : K.rowR = true ∨ K.tblBytes * 4194304 % 4294967296 = 0) :
+    (if K.rowR then TCombCfg.hctr c i % 256 else TCombCfg.hctr c i) * K.tblBytes % 2 ^ 32 =
+      c * K.tblBytes % 2 ^ 32 := by
+  cases hR : K.rowR
+  · simp only [hR, Bool.false_eq_true, false_or, ↓reduceIte] at hm ⊢
+    exact hctr_row hm
+  · simp only [↓reduceIte]
+    rw [TCombCfg.hctr, show c + 4194304 * i = c + 256 * (16384 * i) by omega_using [],
+      Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hc]
+
 /-- `ZF` of a comparison of two numbers below `2³²`: whether they are equal. -/
 theorem ofNat_sub_beq {a b : Nat} (ha : a < 2 ^ 32) (hb : b < 2 ^ 32) :
     (BitVec.ofNat 32 a - BitVec.ofNat 32 b == 0) = decide (a = b) := by
@@ -264,7 +277,8 @@ theorem hsignMask_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs :
 /-- The signed comb's layout: the comb's (`TCombLay`), its `J` the `st nc`
 combs of all rounds, its table of bits the `w st nc` bits of `B`, at most
 1023 rounds of at most 255 combs of at least two teeth, and rows of tables
-that `2²²` times are a multiple of `2³²`. -/
+that `2²²` times are a multiple of `2³²` unless they are selected from the counter's low byte
+(`rowR`). -/
 structure HLay (K : TCombCfg) (size st nc : Nat) : Prop where
   lay : TCombLay K size
   J : K.J = st * nc
@@ -274,7 +288,7 @@ structure HLay (K : TCombCfg) (size st nc : Nat) : Prop where
   st10 : st ≤ 1023
   nc1 : 1 ≤ nc
   nc8 : nc < 256
-  rowWrap : K.tblBytes * 4194304 % 4294967296 = 0
+  rowWrap : K.rowR = true ∨ K.tblBytes * 4194304 % 4294967296 = 0
 
 /-- What the signed comb needs of its tables `tbl` (affine points, whose
 Montgomery forms `tcombWords` are in memory) and of `P`: Hamburg's (`HambOk`),
@@ -346,7 +360,8 @@ theorem hentryT_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size 
     (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
     (hM : ModOkW K.M size C.p s.mem base) (hi : i < st) (hc : c < nc)
     (hx : s.gpr .esi = BitVec.ofNat 32 (TCombCfg.hctr c i))
-    (hrow : TCombCfg.hctr c i * K.tblBytes % 2 ^ 32 = c * K.tblBytes % 2 ^ 32)
+    (hrow : (if K.rowR then TCombCfg.hctr c i % 256 else TCombCfg.hctr c i) * K.tblBytes % 2 ^ 32 =
+      c * K.tblBytes % 2 ^ 32)
     (hbits : ∀ t < K.kbytes, s.mem (off base (K.bits + t)) = if B.testBit t then 1 else 0)
     (hz : wordsVal s.mem base K.zero K.M.n = 0) (hTs : (s.mem.readW (off base K.ptr) 32).setWidth 64 = T)
     (hTM : TblMem s T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
@@ -435,7 +450,7 @@ theorem hentryT_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size 
     (K.E.y, 8 * K.M.n) (by simp [combW, combWs, TCombCfg.toComb])
   have h0z := combW_ro hL.comb (x := K.zero) (by simp [combRo, TCombCfg.toComb])
     (K.E.z, 8 * K.M.n) (by simp [combW, combWs, TCombCfg.toComb])
-  refine WP.seq (WP.mono (select_ok K hs₁ hnn (by omega_using [hHle]) (by have := hL.tbl; omega_using [this]) hL.ptr_le hexy hEy hEz
+  refine WP.seq (WP.mono (selectR_ok K hs₁ hnn (by omega_using [hHle]) (by have := hL.tbl; omega_using [this]) hL.ptr_le hexy hEy hEz
     (by
       have := ap (x := K.E.x) (y := K.E.z) (by tcomb_mem) (by tcomb_mem) (by nd_ne hnd)
       have := ap (x := K.E.y) (y := K.E.z) (by tcomb_mem) (by tcomb_mem) (by nd_ne hnd); omega_arith) hzl (by dsimp only [TCombCfg.toComb] at h0x h0y; omega_using [hexy, h0x, h0y]) h0z (Nat.lt_trans hone_lt hpn)
@@ -611,7 +626,7 @@ theorem hentry_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size B
     WP isa (K.hentry st) s fun s' => EPost K C P base size (hDig B K.w st c i) s s' ∧
       tmv C K.M.n base s' K.E.z = 1 :=
   hentryT_ok hH.lay.elay hH.w2 (Nat.le_of_eq hH.kbytes.symm) hH.st10 hH.nc8 hC hV.hamb.len hV.hamb.lenH hV.hamb.lt
-    hV.unit hV.one_lt hV.one hV.fn hpn hs hM hi hc hx (hctr_row hH.rowWrap) hbits hz hTs hTM hout
+    hV.unit hV.one_lt hV.one hV.fn hpn hs hM hi hc hx (hctr_rowR (by have := hH.nc8; omega_arith) hH.rowWrap) hbits hz hTs hTM hout
     (hDig_pt hV.hamb (by have := hH.w2; omega_arith) hc B i)
 
 theorem EPost.flags {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size : Nat} {z' : Int}
