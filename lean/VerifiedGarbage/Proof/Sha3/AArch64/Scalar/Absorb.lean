@@ -141,6 +141,7 @@ structure LInv (o : State) (k : Nat) (s : State) : Prop where
   ctx : Ctx o s
   lanes : Lanes s (absorbed (rt o) o.mem (o.gpr .x2) (stateAt o.mem (o.gpr .x0)) k)
   v29 : vdword (s.v .v29) 0 = o.gpr .x0
+  v30 : vdword (s.v .v30) 0 = o.gpr .x4
   v0 : vdword (s.v .v0) 0 = o.gpr .x1
   v1 : vdword (s.v .v1) 0 = o.gpr .x2 + BitVec.ofNat 64 (rt o * k)
   v2 : vdword (s.v .v2) 0 = BitVec.ofNat 64 (ln o - rt o * k)
@@ -180,34 +181,41 @@ theorem step_ok {o : State} (hp : blocksK.pre o) {k : Nat} {s : State} (hI : LIn
     congr 1
     simp [rt]
   have m₇ : s₇.mem = s.mem := by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, w₂.mem, u₁.mem]
-  refine WP.seq (callCore_ok l₇ fun s₈ l₈ k₈ => ?_)
+  have w30 : vdword (s₇.v .v30) 0 = o.gpr .x4 := by rw [hv7 _ (by decide), hI.v30]
+  have hsc : SpaceV s₇ := fun j hj => by
+    rw [w30, c₇.env.wr, hwr]
+    exact ⟨⟨o.gpr .x4, 512⟩, by simp, Offset.contains_base _ (by omega) (by omega)⟩
+  refine WP.seq (callCore_ok l₇ hsc fun s₈ l₈ k₈ => ?_)
   refine wp_umov fun s₉ u₉ => wp_umov fun s₁₀ u₁₀ => wp_sub fun s₁₁ u₁₁ => wp_dup fun s₁₂ u₁₂ => wp_sub fun s₁₃ u₁₃ =>
     wp_lsr (by decide) fun s₁₄ u₁₄ => wp_nil ?_
-  have hv8 : ∀ r, r ≠ .v1 → r ≠ .v27 → r ≠ .v28 → r ∉ spills → s₈.v r = s.v r := fun r h1 h2 h3 h4 => by
-    rw [k₈.v r h2 h3 h4, hv7 r h1]
+  have hv8 : ∀ r, r ≠ .v1 → r ≠ .v27 → r ≠ .v28 → s₈.v r = s.v r := fun r h1 h2 h3 => by rw [k₈.v r h2 h3, hv7 r h1]
   have hx16 : s₁₁.gpr .x16 = BitVec.ofNat 64 (ln o - rt o * (k + 1)) := by
-    rw [u₁₁.gpr, u₁₀.other _ (by decide), u₉.gpr, u₁₀.gpr, u₉.vec, hv8 _ (by decide) (by decide) (by decide) (by decide),
-      hv8 _ (by decide) (by decide) (by decide) (by decide), hI.v2, hI.v0]
+    rw [u₁₁.gpr, u₁₀.other _ (by decide), u₉.gpr, u₁₀.gpr, u₉.vec, hv8 _ (by decide) (by decide) (by decide),
+      hv8 _ (by decide) (by decide) (by decide), hI.v2, hI.v0]
     have : o.gpr .x1 = BitVec.ofNat 64 (rt o) := by simp [rt]
     rw [this, sub_ofNat (by omega)]
     congr 1; omega
   have vf : ∀ r, r ≠ .v2 → s₁₄.v r = s₈.v r := fun r hr => by
     rw [u₁₄.vec, u₁₃.vec, u₁₂.other r hr, u₁₁.vec, u₁₀.vec, u₉.vec]
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · exact ((((((c₇.core k₈).upd u₉).upd u₁₀).upd u₁₁).dup (by decide) u₁₂).upd u₁₃).upd u₁₄
   · rw [absorbed_succ, show bytesAt o.mem (o.gpr .x2 + BitVec.ofNat 64 (rt o * k)) (rt o) =
         bytesAt o.mem (o.gpr .x2 + BitVec.ofNat 64 (rt o * k)) (8 * (rt o / 8)) by rw [show 8 * (rt o / 8) = rt o by omega],
       ← xorWords_eq]
     exact lanes_upd (lanes_upd (fun i hi => by
       rw [u₁₂.gpr]; exact (lanes_upd (lanes_upd (lanes_upd l₈ u₉) u₁₀) u₁₁ : Lanes s₁₁ _) i hi) u₁₃) u₁₄
-  · rw [vf _ (by decide), hv8 _ (by decide) (by decide) (by decide) (by decide), hI.v29]
-  · rw [vf _ (by decide), hv8 _ (by decide) (by decide) (by decide) (by decide), hI.v0]
-  · rw [vf _ (by decide), k₈.v _ (by decide) (by decide) (by decide), hv1]
+  · rw [vf _ (by decide), hv8 _ (by decide) (by decide) (by decide), hI.v29]
+  · rw [vf _ (by decide), hv8 _ (by decide) (by decide) (by decide), hI.v30]
+  · rw [vf _ (by decide), hv8 _ (by decide) (by decide) (by decide), hI.v0]
+  · rw [vf _ (by decide), k₈.v _ (by decide) (by decide), hv1]
   · rw [u₁₄.vec, u₁₃.vec, u₁₂.v, hx16]
   · have e : s₁₄.mem = s₈.mem := by rw [u₁₄.mem, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem]
-    rw [e, k₈.mem, m₇]
-    exact hI.frame
-  · rw [u₁₄.gpr, u₁₃.gpr, u₁₂.gpr, hx16, u₁₁.other _ (by decide), u₁₀.gpr, u₉.vec, hv8 _ (by decide) (by decide) (by decide) (by decide), hI.v0]
+    have f := k₈.frame
+    rw [w30, m₇] at f
+    rw [e]
+    exact hI.frame.trans (f.sub fun r hr => ⟨⟨o.gpr .x4, 512⟩, by simp, by
+      rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by decide)⟩)
+  · rw [u₁₄.gpr, u₁₃.gpr, u₁₂.gpr, hx16, u₁₁.other _ (by decide), u₁₀.gpr, u₉.vec, hv8 _ (by decide) (by decide) (by decide), hI.v0]
 
 theorem absorbBlocks_ok (o : State) (hp : blocksK.pre o) :
     WP isa absorbBlocks o fun t => abiPreserved o t ∧ blocksK.post o t := by
@@ -221,11 +229,11 @@ theorem absorbBlocks_ok (o : State) (hp : blocksK.pre o) :
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (enter_ok o) fun t₁ ⟨c₁, g₁, m₁⟩ => ?_
-  refine wp_dup fun t₂ d₂ => wp_dup fun t₄ d₄ => wp_dup fun t₅ d₅ => wp_dup fun t₆ d₆ => wp_umov fun t₇ d₇ => ?_
-  have c₇ : Ctx o t₇ := ((((c₁.dup (by decide) d₂).dup (by decide) d₄).dup (by decide) d₅).dup (by decide) d₆).upd d₇
-  have m₇ : t₇.mem = o.mem := by rw [d₇.mem, d₆.mem, d₅.mem, d₄.mem, d₂.mem, m₁]
+  refine wp_dup fun t₂ d₂ => wp_dup fun t₃ d₃ => wp_dup fun t₄ d₄ => wp_dup fun t₅ d₅ => wp_dup fun t₆ d₆ => wp_umov fun t₇ d₇ => ?_
+  have c₇ : Ctx o t₇ := (((((c₁.dup (by decide) d₂).dup (by decide) d₃).dup (by decide) d₄).dup (by decide) d₅).dup (by decide) d₆).upd d₇
+  have m₇ : t₇.mem = o.mem := by rw [d₇.mem, d₆.mem, d₅.mem, d₄.mem, d₃.mem, d₂.mem, m₁]
   have x16 : t₇.gpr .x16 = o.gpr .x0 := by
-    rw [d₇.gpr, d₆.other _ (by decide), d₅.other _ (by decide), d₄.other _ (by decide), d₂.v, g₁]
+    rw [d₇.gpr, d₆.other _ (by decide), d₅.other _ (by decide), d₄.other _ (by decide), d₃.other _ (by decide), d₂.v, g₁]
   refine WP.mono (load_ok (s := t₇) (stride := 8) (off := 0) (A := stateAt o.mem (o.gpr .x0)) b16 rfl rfl (by decide) (by decide)
     (fun i hi => ?_) (fun i hi => ?_)) fun t₈ ⟨l₈, h₈⟩ => ?_
   · obtain ⟨R, hR, hc⟩ := inS i hi
@@ -233,11 +241,12 @@ theorem absorbBlocks_ok (o : State) (hp : blocksK.pre o) :
     exact ⟨R, List.mem_append_right _ (by rw [c₇.env.wr]; exact hR), hc⟩
   · rw [x16, m₇, ← stateFrom_stateAt, stateFrom_get _ _ _ _ hi]
   have hI : LInv o 0 t₈ := by
-    refine ⟨c₇.ofV h₈.v h₈.env (h₈.other _ (by decide)), l₈, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [h₈.v, d₇.vec, d₆.other _ (by decide), d₅.other _ (by decide), d₄.other _ (by decide), d₂.v, g₁]
-    · rw [h₈.v, d₇.vec, d₆.other _ (by decide), d₅.other _ (by decide), d₄.v, d₂.gpr, g₁]
-    · rw [h₈.v, d₇.vec, d₆.other _ (by decide), d₅.v, d₄.gpr, d₂.gpr, g₁]; simp
-    · rw [h₈.v, d₇.vec, d₆.v, d₅.gpr, d₄.gpr, d₂.gpr, g₁]; simp [ln]
+    refine ⟨c₇.ofV h₈.v h₈.env (h₈.other _ (by decide)), l₈, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [h₈.v, d₇.vec, d₆.other _ (by decide), d₅.other _ (by decide), d₄.other _ (by decide), d₃.other _ (by decide), d₂.v, g₁]
+    · rw [h₈.v, d₇.vec, d₆.other _ (by decide), d₅.other _ (by decide), d₄.other _ (by decide), d₃.v, d₂.gpr, g₁]
+    · rw [h₈.v, d₇.vec, d₆.other _ (by decide), d₅.other _ (by decide), d₄.v, d₃.gpr, d₂.gpr, g₁]
+    · rw [h₈.v, d₇.vec, d₆.other _ (by decide), d₅.v, d₄.gpr, d₃.gpr, d₂.gpr, g₁]; simp
+    · rw [h₈.v, d₇.vec, d₆.v, d₅.gpr, d₄.gpr, d₃.gpr, d₂.gpr, g₁]; simp [ln]
     · rw [h₈.mem, m₇]; exact Frame.refl _ _
   let Q : State → Prop := fun s => ∃ k, 0 < k ∧ rt o * k ≤ ln o ∧ LInv o k s
   refine WP.seq (WP.mono (Q := Q) ?_ fun t₉ ⟨k, hk0, hk, hL⟩ => ?_)

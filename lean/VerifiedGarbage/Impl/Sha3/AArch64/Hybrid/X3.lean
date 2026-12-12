@@ -104,9 +104,9 @@ def vector : Prog isa :=
 
 open VG.Impl.Sha3.AArch64.Scalar (save restore load store callCore)
 
-/-- One state after another: `v29` and `v31` hold `states` and `state` (`scratch` is not used). -/
+/-- One state after another: `v29`, `v30` and `v31` hold `states`, `scratch` and `state`. -/
 def scalar : Prog isa :=
-  .seq (.block (save ++ [.vop (.dup .d2 .v29 .x0), .vop (.dup .d2 .v31 .x1),
+  .seq (.block (save ++ [.vop (.dup .d2 .v29 .x0), .vop (.dup .d2 .v30 .x2), .vop (.dup .d2 .v31 .x1),
     .umov .x .x16 .v29 0] ++ load .x16 16 0))
   (.seq callCore
   (.seq (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 16 0 ++ load .x16 16 8))

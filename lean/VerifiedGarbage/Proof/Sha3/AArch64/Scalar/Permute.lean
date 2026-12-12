@@ -259,8 +259,7 @@ structure Ctx (o s : State) : Prop where
   x28 : s.gpr .x28 = o.gpr .x28
 
 theorem keptVec_ne : ∀ i < 10, keptVec i ≠ .v27 ∧ keptVec i ≠ .v28 ∧ keptVec i ≠ .v29 ∧ keptVec i ≠ .v30 ∧
-    keptVec i ≠ .v31 ∧ keptVec i ≠ .v0 ∧ keptVec i ≠ .v1 ∧ keptVec i ≠ .v2 ∧ keptVec i ∉ preservedV ∧
-    keptVec i ∉ spills := by decide
+    keptVec i ≠ .v31 ∧ keptVec i ≠ .v0 ∧ keptVec i ≠ .v1 ∧ keptVec i ≠ .v2 ∧ keptVec i ∉ preservedV := by decide
 
 /-- The vector registers that hold arguments. -/
 def argVec : List VReg := [.v0, .v1, .v2, .v29, .v30, .v31]
@@ -281,15 +280,15 @@ theorem Ctx.dup {o s t : State} (h : Ctx o s) {d : VReg} (hd : d ∈ argVec) {x 
     by rw [u.gpr]; exact h.x28⟩
 
 theorem Ctx.core {o s t : State} (h : Ctx o s) (k : CoreKeep s t) : Ctx o t :=
-  ⟨h.saved.congr fun i hi => k.v _ (keptVec_ne i hi).1 (keptVec_ne i hi).2.1 (keptVec_ne i hi).2.2.2.2.2.2.2.2.2,
-    fun r hr => (k.v r (by rintro rfl; exact absurd hr (by decide)) (by rintro rfl; exact absurd hr (by decide))
-      (fun hs => absurd hr (by revert hs; revert r; decide))).trans (h.vp r hr),
+  ⟨h.saved.congr fun i hi => k.v _ (keptVec_ne i hi).1 (keptVec_ne i hi).2.1,
+    fun r hr => (k.v r (by rintro rfl; exact absurd hr (by decide)) (by rintro rfl; exact absurd hr (by decide))).trans
+      (h.vp r hr),
     h.env.trans ⟨k.rd, k.wr, k.sp⟩, k.x28.trans h.x28⟩
 
 /-- Entry: the registers saved. -/
 theorem enter_ok (s : State) : WP isa (.block save) s fun t => Ctx s t ∧ t.gpr = s.gpr ∧ t.mem = s.mem :=
   WP.mono (save_ok s) fun _ ⟨h1, h2, h3, h4, h5⟩ =>
-    ⟨⟨h1, fun r hr => h5 r fun i hi e => (keptVec_ne i hi).2.2.2.2.2.2.2.2.1 (e ▸ hr), h4, by rw [h2]⟩, h2, h3⟩
+    ⟨⟨h1, fun r hr => h5 r fun i hi e => (keptVec_ne i hi).2.2.2.2.2.2.2.2 (e ▸ hr), h4, by rw [h2]⟩, h2, h3⟩
 
 /-- Exit: the registers restored. -/
 theorem exit_ok {o s : State} (h : Ctx o s) : WP isa (.block restore) s fun t =>
@@ -329,20 +328,24 @@ open VG VG.AArch64 VG.Impl.Sha3.AArch64.Scalar
 open VG.Proof.Sha3.AArch64
 open VG.Spec.Sha3 (keccakF stateAt)
 
-/-- Loading the state at the pointer in `x16`, then the 24 rounds. -/
+/-- Loading the state at the pointer in `x16`, then the 24 rounds, with the working space at the
+address in `v30`. -/
 theorem run_ok {o s : State} (hc : Ctx o s) {stride off : Nat} (hd : stride % 8 = 0) (ho : off % 8 = 0)
-    (hs : stride ≤ 16) (hoff : off < 16)
-    (hin : ∀ i < 25, InRegions (s.rd ++ s.wr) (s.gpr .x16 + BitVec.ofNat 64 (stride * i + off)) 8) {Q : State → Prop}
+    (hs : stride ≤ 16) (hoff : off < 16) {w : Addr} (hw : vdword (s.v .v30) 0 = w)
+    (hin : ∀ i < 25, InRegions (s.rd ++ s.wr) (s.gpr .x16 + BitVec.ofNat 64 (stride * i + off)) 8)
+    (hsp : ∀ k < 4, InRegions s.wr (w + BitVec.ofNat 64 (8 * k)) 8) {Q : State → Prop}
     (hQ : ∀ t, Ctx o t → Lanes t (keccakF (stateFrom s.mem (s.gpr .x16) stride off)) →
-      (∀ r ∈ argVec, t.v r = s.v r) → Env s t → t.mem = s.mem → Q t) :
+      (∀ r ∈ argVec, t.v r = s.v r) → Env s t → Frame [⟨w, 32⟩] s.mem t.mem → Q t) :
     WP isa (.block (load .x16 stride off)) s fun t => WP isa callCore t Q := by
   refine WP.mono (load_ok (A := stateFrom s.mem (s.gpr .x16) stride off) b16 hd ho hs hoff hin
     fun i hi => (stateFrom_get _ _ _ _ hi).symm) fun t ⟨hl, h⟩ => ?_
-  refine callCore_ok hl fun v hv k => ?_
+  refine callCore_ok hl (fun k hk => by rw [h.v, hw, h.env.wr]; exact hsp k hk) fun v hv k => ?_
   refine hQ v ((hc.ofV h.v h.env (h.other _ (by decide))).core k) hv (fun r hr => ?_) (h.env.trans ⟨k.rd, k.wr, k.sp⟩) ?_
-  · have : r ≠ .v27 ∧ r ≠ .v28 ∧ r ∉ spills := by revert r; decide
-    rw [k.v r this.1 this.2.1 this.2.2, h.v]
-  · rw [k.mem, h.mem]
+  · have : r ≠ .v27 ∧ r ≠ .v28 := by revert r; decide
+    rw [k.v r this.1 this.2, h.v]
+  · have := k.frame
+    rw [h.v, hw, h.mem] at this
+    exact this
 
 /-- Storing the lanes the rounds leave, at the pointer in the low doubleword of `n`. -/
 theorem put_ok {o t : State} (c : Ctx o t) {A : Spec.Sha3.State} (l : Lanes t A) {n : VReg} {p : Addr}
@@ -373,15 +376,18 @@ theorem permute_ok (s : State) (hp : Proof.Sha3.permuteAArch64.pre s) :
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (enter_ok s) fun t₁ ⟨c₁, g₁, m₁⟩ => ?_
-  refine wp_dup fun t₂ d₂ => wp_umov fun t₄ d₄ => ?_
-  have c₄ : Ctx s t₄ := (c₁.dup (by decide) d₂).upd d₄
-  have v29 : vdword (t₄.v .v29) 0 = s.gpr .x0 := by rw [d₄.vec, d₂.v, g₁]
-  have x16 : t₄.gpr .x16 = s.gpr .x0 := by rw [d₄.gpr, d₂.v, g₁]
-  have m₄ : t₄.mem = s.mem := by rw [d₄.mem, d₂.mem, m₁]
+  have inW : ∀ k < 4, InRegions s.wr (s.gpr .x1 + BitVec.ofNat 64 (8 * k)) 8 := fun k hk =>
+    ⟨⟨s.gpr .x1, 512⟩, by simp [hwr], Offset.contains_base _ (by omega) (by omega)⟩
+  refine wp_dup fun t₂ d₂ => wp_dup fun t₃ d₃ => wp_umov fun t₄ d₄ => ?_
+  have c₄ : Ctx s t₄ := ((c₁.dup (by decide) d₂).dup (by decide) d₃).upd d₄
+  have v29 : vdword (t₄.v .v29) 0 = s.gpr .x0 := by rw [d₄.vec, d₃.other _ (by decide), d₂.v, g₁]
+  have v30 : vdword (t₄.v .v30) 0 = s.gpr .x1 := by rw [d₄.vec, d₃.v, d₂.gpr, g₁]
+  have x16 : t₄.gpr .x16 = s.gpr .x0 := by rw [d₄.gpr, d₃.other _ (by decide), d₂.v, g₁]
+  have m₄ : t₄.mem = s.mem := by rw [d₄.mem, d₃.mem, d₂.mem, m₁]
   have inr : ∀ a, InRegions s.wr a 8 → InRegions (t₄.rd ++ t₄.wr) a 8 := fun a ⟨R, hR, hc⟩ =>
     ⟨R, List.mem_append_right _ (by rw [c₄.env.wr]; exact hR), hc⟩
-  refine WP.mono (run_ok c₄ (by decide) (by decide) (by decide) (by decide)
-    (fun i hi => by rw [x16]; exact inr _ (inS i hi))
+  refine WP.mono (run_ok c₄ (by decide) (by decide) (by decide) (by decide) v30
+    (fun i hi => by rw [x16]; exact inr _ (inS i hi)) (fun k hk => by rw [c₄.env.wr]; exact inW k hk)
     fun t₅ c₅ l₅ a₅ e₅ f₅ => ?_) fun _ h => WP.seq h
   · rw [x16, m₄, stateFrom_stateAt] at l₅
     simp only [List.cons_append, List.nil_append]
