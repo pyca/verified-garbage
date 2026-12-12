@@ -530,13 +530,14 @@ end
 /-!
 # The comb's loop
 
-The mixed additions (both inline in the shared comb main loop) add an affine cached point exactly as the specification's `pointAdd`;
-`combNeg` negates the selected entry under its sign's mask; the doublings are
-calls of `vg_ed25519_r32_double`, RFC 8032's (`pointDouble_rep`); after step
-`j`, the accumulator `A` (slots 0–3)
-represents `[G + Σ_{i < j} d_{2i+1} 256^i]B` and `B` (slots 17–20) represents
-`[G + Σ_{i < j} d_{2i} 256^i]B` (`Proof/Ed25519/CombDigits.lean`); at the end,
-`16 A + B` is the scalar's multiple.
+The mixed addition (inline in the shared comb main loop) adds an affine cached point exactly as
+the specification's `pointAdd`; `combNeg` negates the selected entry under its sign's mask; the
+doublings are calls of `vg_ed25519_r32_double`, RFC 8032's (`pointDouble_rep`). After step `j`
+of the pass of the digits `d_{2i+p}`, from the accumulator (slots 0–3) `[A₀]B`, it represents
+`[A₀ + Σ_{i < j} d_{2i+p} 256^i]B` (`CombInv`, `passSumZ`): the first pass, of the odd digits,
+starts at `[G]B`, the second, of the even ones, at sixteen times the first's result, and
+`[G]B` added to the second's result gives the scalar's multiple (`comb_total`,
+`Proof/Ed25519/CombDigits.lean`).
 -/
 
 @[expose] public section
@@ -563,11 +564,8 @@ theorem MulKeep.of_digit {x : BitVec 32} {s t : State} (hc : Ctx x s) (h : Digit
 theorem MulKeep.of_sel {x : BitVec 32} {s t : State} (hc : Ctx x s) (k : Keep s t)
     (h : SelFrame x s.mem t.mem) : MulKeep x s t :=
   ⟨k.edi, k.esp, k.rd, k.wr, h.sub fun r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    refine ⟨sub x 24 7144, List.mem_cons_self .., ?_⟩
-    rcases hr with rfl | rfl
-    · exact sub_sub hc.fit (by decide) (by decide) (by decide)
-    · exact sub_sub hc.fit (by decide) (by decide) (by decide)⟩
+    rw [List.mem_singleton.mp hr]
+    exact ⟨sub x 24 7144, List.mem_cons_self .., sub_sub hc.fit (by decide) (by decide) (by decide)⟩⟩
 
 /-- The tables survive the comb's writes, to the workspace and the stack a call uses. -/
 theorem TblAt.mulkeep {x P : BitVec 32} {s t : State} (h : TblAt x P s) (hc : Ctx x s)
@@ -611,9 +609,8 @@ theorem CombKeep.of_digit {calls : Bool} {x : BitVec 32} {s t : State} (hc : Ctx
 theorem CombKeep.of_sel {calls : Bool} {x : BitVec 32} {s t : State} (hc : Ctx x s calls)
     (k : Keep s t) (h : SelFrame x s.mem t.mem) : CombKeep x s t :=
   ⟨k.edi, k.esp, k.rd, k.wr, h.sub fun r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    refine ⟨sub x 24 7144, List.mem_singleton_self _, ?_⟩
-    rcases hr with rfl | rfl <;> exact sub_sub hc.fit (by decide) (by decide) (by decide)⟩
+    rw [List.mem_singleton.mp hr]
+    exact ⟨sub x 24 7144, List.mem_singleton_self _, sub_sub hc.fit (by decide) (by decide) (by decide)⟩⟩
 
 theorem CombKeep.bit {calls : Bool} {x : BitVec 32} {s t : State} (h : CombKeep x s t)
     (hc : Ctx x s calls) (i : Nat) (hi : i < 512) :
@@ -653,39 +650,6 @@ theorem affInline_ok {calls : Bool} {s : State} {x : BitVec 32} (hc : Ctx x s ca
     have hd' := hd op hop
     rw [← he] at hd'
     omega_using [hi, hd']
-
-/-! ## The mixed additions -/
-
-theorem addEven_formula (e : Env) :
-    point (evalOps addEvenOps e) 17 18 19 20 =
-      Point32.mixedResult (e 17) (e 18) (e 19) (e 20) (e 13) (e 14) (e 15) := rfl
-
-theorem mixed_eval {e : Env} {a b c : Slot} {q : Spec.Ed25519.Point}
-    (hq : cachedAt e a b c = cache q) (p : Spec.Ed25519.Point) (hz : q.Z = 1) :
-    Point32.mixedResult p.X p.Y p.Z p.T (e a) (e b) (e c) = Spec.Ed25519.pointAdd p q := by
-  obtain h4 : e a = q.Y - q.X := congrArg Spec.Ed25519.Point.X hq
-  obtain h5 : e b = q.Y + q.X := congrArg Spec.Ed25519.Point.Y hq
-  obtain h6 : e c = q.T * 2 * Spec.Ed25519.d := congrArg Spec.Ed25519.Point.Z hq
-  rw [h4, h5, h6, Point32.mixedResult_eq p q hz]
-
-theorem addEven_ok {calls : Bool} {s : State} {x : BitVec 32} (hc : Ctx x s calls)
-    (q : Spec.Ed25519.Point) (hq : cachedAt (env s.mem x) 13 14 15 = cache q) (hz : q.Z = 1) :
-    WP isa (.block (fieldCode addEvenOps)) s fun t =>
-      FieldKeep x s t ∧ point (env t.mem x) 17 18 19 20 =
-        Spec.Ed25519.pointAdd (point (env s.mem x) 17 18 19 20) q ∧
-      ∀ i : Slot, (i.val < 8 ∨ 13 ≤ i.val ∧ i.val < 17 ∨ 21 ≤ i.val) →
-        env t.mem x i = env s.mem x i := by
-  refine WP.mono (fieldCode_ok addEvenOps hc) fun t ⟨hk, hv⟩ => ?_
-  rw [hv]
-  refine ⟨hk, (addEven_formula _).trans (mixed_eval hq (point (env s.mem x) 17 18 19 20) hz),
-    fun i hi => ?_⟩
-  apply evalOps_unchanged
-  intro op hop h
-  have : ∀ op ∈ addEvenOps, (8 ≤ (fieldDest op).val ∧ (fieldDest op).val < 13) ∨
-      (17 ≤ (fieldDest op).val ∧ (fieldDest op).val < 21) := by decide
-  have := this op hop
-  rw [← h] at this
-  omega_arith
 
 /-! ## The negations -/
 
@@ -786,15 +750,12 @@ theorem digit_env {x : BitVec 32} {m m' : Mem} (hf : Frame [sub x 1024 136] m m'
     wd_frame1 hf hx (by decide) (by simp only [offset]; omega_arith) (Or.inl (by simp only [offset]; omega_arith)))
 
 theorem sel_env {x : BitVec 32} {m m' : Mem} (hf : SelFrame x m m') (hx : x.toNat + 8192 ≤ 2 ^ 32)
-    (i : Slot) (hi : i.val < 4 ∨ (7 ≤ i.val ∧ i.val < 13) ∨ 16 ≤ i.val) : env m' x i = env m x i := by
+    (i : Slot) (hi : i.val < 4 ∨ 7 ≤ i.val) : env m' x i = env m x i := by
   have hl := i.isLt
   exact congrArg VG.Proof.X25519.toFe (fe_frame fun k hk => wd_frame hf fun r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact sub_disj (by simp only [offset]; omega_arith) (by simp only [offset]; omega_arith)
-        (by simp only [offset]; omega_arith)
-    · exact sub_disj (by simp only [offset]; omega_arith) (by simp only [offset]; omega_arith)
-        (by simp only [offset]; omega_arith))
+    rw [List.mem_singleton.mp hr]
+    exact sub_disj (by simp only [offset]; omega_arith) (by simp only [offset]; omega_arith)
+      (by simp only [offset]; omega_arith))
 
 theorem combNext_ok {s : State} {j : Nat} (hj : j < 32) (h : s.gpr .esi = BitVec.ofNat 32 j) :
     WP isa (.block [.alu .add .esi (.imm 1), .alu .cmp .esi (.imm 32)]) s fun t =>
@@ -809,214 +770,146 @@ theorem combNext_ok {s : State} {j : Nat} (hj : j < 32) (h : s.gpr .esi = BitVec
   rw [zt, e, show (32 : BitVec 32) = BitVec.ofNat 32 32 from rfl, Wp.sub_beq (by omega_arith) (by omega_arith)]
   rfl
 
-/-- The loop's invariant, after `j` steps, with the tables' address `P`. -/
-structure CombInv (x : BitVec 32) (s₀ : State) (S : Nat) (P : BitVec 32) (j : Nat) (s : State) :
-    Prop where
+/-- `Σ_{j < c} d_{2j+p} 256^j`: the digits of a pass, the odd ones (`p = 1`) or the even ones. -/
+def passSumZ (S p : Nat) : Nat → ℤ
+  | 0 => 0
+  | c + 1 => passSumZ S p c + sdig S (2 * c + p) * 256 ^ c
+
+theorem passSumZ_one (S : Nat) : ∀ c, passSumZ S 1 c = oddSumZ S c
+  | 0 => rfl
+  | c + 1 => by rw [passSumZ, oddSumZ, passSumZ_one S c]
+
+theorem passSumZ_zero (S : Nat) : ∀ c, passSumZ S 0 c = evenSumZ S c
+  | 0 => rfl
+  | c + 1 => by rw [passSumZ, evenSumZ, passSumZ_zero S c]; rfl
+
+/-- The loop's invariant, after `j` steps of the pass of the digits `d_{2j+p}`, from the
+accumulator `[A₀]B`, with the tables' address `P`. -/
+structure CombInv (x : BitVec 32) (s₀ : State) (S p : Nat) (A₀ : ℤ) (P : BitVec 32) (j : Nat)
+    (s : State) : Prop where
   bound : j ≤ 32
   keep : CombKeep x s₀ s
   counter : s.gpr .esi = BitVec.ofNat 32 j
   ptr : wd s.mem x combTbl = P
+  nib : wd s.mem x combNibAt = BitVec.ofNat 32 (7168 + 4 * p)
   zero : env s.mem x 21 = 0
   d : env s.mem x 16 = Spec.Ed25519.d
-  odd : Rep (point (env s.mem x) 0 1 2 3) ((combGVal + oddSumZ S j) • baseAff)
-  even : Rep (point (env s.mem x) 17 18 19 20) ((combGVal + evenSumZ S j) • baseAff)
+  acc : Rep (point (env s.mem x) 0 1 2 3) ((A₀ + passSumZ S p j) • baseAff)
 
 private theorem dis_odd : ∀ ab ∈ [((4 : Slot), (5 : Slot)), (6, 8)], ab.1 ≠ ab.2 := by
   intro ab hab; simp only [List.mem_cons, List.not_mem_nil, or_false] at hab
   rcases hab with rfl | rfl <;> decide
 
-private theorem dis_even : ∀ ab ∈ [((13 : Slot), (14 : Slot)), (15, 8)], ab.1 ≠ ab.2 := by
-  intro ab hab; simp only [List.mem_cons, List.not_mem_nil, or_false] at hab
-  rcases hab with rfl | rfl <;> decide
-
-theorem combStep_ok {x P : BitVec 32} {s₀ s : State} (hc₀ : Ctx x s₀ false) {S j : Nat}
+theorem combStep_ok {x P : BitVec 32} {s₀ s : State} (hc₀ : Ctx x s₀ false) {S p : Nat} {A₀ : ℤ}
+    (hp : p < 2) {j : Nat}
     (hb : ∀ q < 256, s₀.mem (addr x (7168 + q)) = BitVec.ofNat 8 ((S / 2 ^ q) % 2))
     (ht₀ : TblAt x P s₀)
-    (h : CombInv x s₀ S P j s) (hj : j < 32) :
+    (h : CombInv x s₀ S p A₀ P j s) (hj : j < 32) :
     WP isa combStep s fun t => isa.eval .ne t = some (!decide (j + 1 = 32)) ∧
-      CombInv x s₀ S P (j + 1) t := by
+      CombInv x s₀ S p A₀ P (j + 1) t := by
   obtain hc := h.keep.ctx hc₀
   have hfit := hc.fit
   obtain bits : ∀ q < 256, s.mem (addr x (7168 + q)) = BitVec.ofNat 8 ((S / 2 ^ q) % 2) :=
     fun q hq => (h.keep.bit hc₀ q (by omega_arith)).trans (hb q hq)
   rw [combStep]
-  obtain no := nib_lt S (2 * j + 1)
-  obtain ne := nib_lt S (2 * j)
-  -- Both digits' masks.
-  refine WP.seq (WP.mono (combDigits_ok hc hj h.counter bits) fun a ⟨ka, ma⟩ => ?_)
+  obtain nn := nib_lt S (2 * j + p)
+  -- The digit's masks.
+  refine WP.seq (WP.mono (combDigits_ok hc hj hp h.counter h.nib bits) fun a ⟨ka, ma⟩ => ?_)
   obtain ca := ka.keep.ctx hc
   obtain ea : env a.mem x = env s.mem x := digit_env ka.frame hfit
   obtain pa : wd a.mem x combTbl = P :=
     (wd_frame1 ka.frame hfit (by decide) (by decide) (Or.inr (by decide))).trans h.ptr
   obtain ta : TblAt x P a := ht₀.combkeep hc₀ (h.keep.trans (CombKeep.of_digit hc ka))
-  -- Both entries.
-  refine WP.seq (WP.mono (combSelect_ok ca (mag_lt no) (mag_lt ne) ⟨ma.oddMask, ma.evenMask⟩ hj
-    (ka.keep.esi.trans h.counter) pa ta) fun b ⟨bo, be, kb, fb⟩ => ?_)
+  -- Its entry.
+  refine WP.seq (WP.mono (combSelect_ok ca (mag_lt nn) ma.mags hj (ka.keep.esi.trans h.counter) pa ta)
+    fun b ⟨bo, kb, fb⟩ => ?_)
   obtain cb := kb.ctx ca
-  obtain eb : ∀ i : Slot, (i.val < 4 ∨ (7 ≤ i.val ∧ i.val < 13) ∨ 16 ≤ i.val) →
-      env b.mem x i = env s.mem x i := fun i hi => by rw [sel_env fb hfit i hi, ea]
+  obtain eb : ∀ i : Slot, (i.val < 4 ∨ 7 ≤ i.val) → env b.mem x i = env s.mem x i := fun i hi => by
+    rw [sel_env fb hfit i hi, ea]
   obtain sb : ∀ o, 1024 ≤ o → o + 4 ≤ 8192 → wd b.mem x o = wd a.mem x o := fun o h1 h2 =>
     wd_frame fb fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact sub_disj (by omega_arith) (by simp only [offset]; omega_arith) (Or.inr (by simp only [offset]; omega_arith))
-      · exact sub_disj (by omega_arith) (by simp only [offset]; omega_arith) (Or.inr (by simp only [offset]; omega_arith))
-  -- The even entry, negated for a negative digit, and added inline.
-  refine WP.seq ?_
-  simp only [List.append_assoc]
-  rw [WP.block_append_iff]
-  refine WP.mono (combNeg_ok cb 13 14 15 (by decide) (by decide) (decide (nib S (2 * j) < 8))
-    (by rw [sb _ (by decide) (by decide)]; exact ma.evenSign) dis_even) fun f ⟨kf, vf⟩ => ?_
-  obtain ⟨qe, hqe, hqez, hrqe⟩ := combEntry_ok j (nib S (2 * j)) hj ne
+      rw [List.mem_singleton.mp hr]
+      exact sub_disj (by omega_arith) (by simp only [offset]; omega_arith) (Or.inr (by simp only [offset]; omega_arith))
+  -- Negated for a negative digit.
+  refine WP.seq (WP.mono (combNeg_ok cb 4 5 6 (by decide) (by decide) (decide (nib S (2 * j + p) < 8))
+    (by rw [sb _ (by decide) (by decide)]; exact ma.sign) dis_odd) fun c ⟨kc, vc⟩ => ?_)
+  obtain ⟨q, hq, hqz, hrq⟩ := combEntry_ok j (nib S (2 * j + p)) hj nn
   obtain b21 : env b.mem x 21 = 0 := (eb 21 (by decide)).trans h.zero
-  obtain fe' : cachedAt (env f.mem x) 13 14 15 = cache qe := by
-    rw [vf, neg_env _ _ _ _ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) b21,
-      be, ← hqe]
-    by_cases hlt : nib S (2 * j) < 8 <;> simp only [hlt, decide_true, decide_false, ↓reduceIte,
+  obtain co : cachedAt (env c.mem x) 4 5 6 = cache q := by
+    rw [vc, neg_env _ _ _ _ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) b21,
+      bo, ← hq]
+    by_cases hlt : nib S (2 * j + p) < 8 <;> simp only [hlt, decide_true, decide_false, ↓reduceIte,
       Bool.false_eq_true]
-  obtain ef : ∀ i : Slot, (i.val < 8 ∨ 16 ≤ i.val) → env f.mem x i = env b.mem x i := fun i hi => by
-    rw [vf, neg_other _ _ _ _ _ i (fun e => by subst e; revert hi; decide)
-      (fun e => by subst e; revert hi; decide) (fun e => by subst e; revert hi; decide)
-      (fun e => by subst e; revert hi; decide)]
-  obtain cf := kf.ctx cb
-  rw [WP.block_append_iff]
-  refine WP.mono (addEven_ok cf qe fe' hqez) fun g ⟨kg, gp, gh⟩ => ?_
-  obtain cg := kg.ctx cf
-  -- The odd entry, negated for a negative digit.
-  obtain eg : ∀ i : Slot, (i.val < 8 ∨ i.val = 16 ∨ 21 ≤ i.val) → env g.mem x i = env b.mem x i :=
-    fun i hi => by rw [gh i (by omega_arith), ef i (by omega_arith)]
-  obtain sg : wd g.mem x combOddSign = wd b.mem x combOddSign := by
-    rw [wd_frame1 kg.frame hfit (by decide) (by decide) (Or.inr (by decide)),
-      wd_frame1 kf.frame hfit (by decide) (by decide) (Or.inr (by decide))]
-  refine WP.mono (combNeg_ok cg 4 5 6 (by decide) (by decide) (decide (nib S (2 * j + 1) < 8))
-    (by rw [sg, sb _ (by decide) (by decide)]; exact ma.oddSign) dis_odd) fun c ⟨kc, vc⟩ => ?_
-  obtain ⟨qo, hqo, hqoz, hrqo⟩ := combEntry_ok j (nib S (2 * j + 1)) hj no
-  obtain co : cachedAt (env c.mem x) 4 5 6 = cache qo := by
-    obtain g456 : cachedAt (env g.mem x) 4 5 6 = cachedAt (env b.mem x) 4 5 6 := by
-      simp only [cachedAt, eg 4 (by decide), eg 5 (by decide), eg 6 (by decide)]
-    rw [vc, neg_env _ _ _ _ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      ((eg 21 (by decide)).trans b21), g456, bo, ← hqo]
-    by_cases hlt : nib S (2 * j + 1) < 8 <;> simp only [hlt, decide_true, decide_false, ↓reduceIte,
-      Bool.false_eq_true]
-  obtain ec : ∀ i : Slot, (i.val < 4 ∨ 9 ≤ i.val) → env c.mem x i = env g.mem x i := fun i hi => by
+  obtain ec : ∀ i : Slot, (i.val < 4 ∨ 9 ≤ i.val) → env c.mem x i = env b.mem x i := fun i hi => by
     rw [vc, neg_other _ _ _ _ _ i (fun e => by subst e; revert hi; decide)
       (fun e => by subst e; revert hi; decide) (fun e => by subst e; revert hi; decide)
       (fun e => by subst e; revert hi; decide)]
-  obtain cc := kc.ctx cg
-  -- Added by a call of `vg_ed25519_r32_add_affine`.
+  obtain cc := kc.ctx cb
+  -- Added inline.
   obtain c4 := congrArg Spec.Ed25519.Point.X co
   obtain c5 := congrArg Spec.Ed25519.Point.Y co
   obtain c6 := congrArg Spec.Ed25519.Point.Z co
   simp only [cachedAt, cache] at c4 c5 c6
-  refine WP.seq (WP.mono (affInline_ok cc qo hqoz c4 c5 c6) fun d ⟨kd, dp, dh⟩ => ?_)
+  refine WP.seq (WP.mono (affInline_ok cc q hqz c4 c5 c6) fun d ⟨kd, dp, dh⟩ => ?_)
   obtain d19 : d.gpr .esi = BitVec.ofNat 32 j := by
-    rw [kd.keep.esi, kc.keep.esi, kg.keep.esi, kf.keep.esi, kb.esi, ka.keep.esi, h.counter]
+    rw [kd.keep.esi, kc.keep.esi, kb.esi, ka.keep.esi, h.counter]
   refine WP.mono (combNext_ok hj d19) fun t ⟨t19, t8, tedi, tesp, trd, twr, tmem⟩ => ⟨t8, ?_⟩
   obtain kdt : CombKeep x d t := ⟨tedi, tesp, trd, twr, by rw [tmem]; exact Frame.refl _ _⟩
-  obtain kst : CombKeep x s t := (((((((CombKeep.of_digit hc ka).trans (CombKeep.of_sel ca kb fb)).trans
-    (CombKeep.of_field cb kf)).trans (CombKeep.of_field cf kg)).trans (CombKeep.of_field cg kc)).trans
-    (CombKeep.of_field cc kd)).trans kdt)
-  obtain pc : point (env c.mem x) 0 1 2 3 = point (env s.mem x) 0 1 2 3 := by
-    simp only [point, ec 0 (by decide), ec 1 (by decide), ec 2 (by decide), ec 3 (by decide),
-      eg 0 (by decide), eg 1 (by decide), eg 2 (by decide), eg 3 (by decide),
-      eb 0 (by decide), eb 1 (by decide), eb 2 (by decide), eb 3 (by decide)]
-  obtain pf : point (env f.mem x) 17 18 19 20 = point (env s.mem x) 17 18 19 20 := by
-    simp only [point, ef 17 (by decide), ef 18 (by decide), ef 19 (by decide), ef 20 (by decide),
-      eb 17 (by decide), eb 18 (by decide), eb 19 (by decide), eb 20 (by decide)]
-  obtain pd : point (env d.mem x) 17 18 19 20 = point (env g.mem x) 17 18 19 20 := by
-    simp only [point, dh 17 (by decide), dh 18 (by decide), dh 19 (by decide), dh 20 (by decide),
-      ec 17 (by decide), ec 18 (by decide), ec 19 (by decide), ec 20 (by decide)]
-  obtain pt : wd t.mem x combTbl = P := by
-    rw [tmem, wd_frame1 kd.frame hfit (by decide) (by decide) (Or.inr (by decide)),
-      wd_frame1 kc.frame hfit (by decide) (by decide) (Or.inr (by decide)),
-      wd_frame1 kg.frame hfit (by decide) (by decide) (Or.inr (by decide)),
-      wd_frame1 kf.frame hfit (by decide) (by decide) (Or.inr (by decide)),
-      sb _ (by decide) (by decide)]
-    exact pa
-  refine ⟨by omega_arith, h.keep.trans kst, t19, pt, ?_, ?_, ?_, ?_⟩
-  · rw [tmem, dh 21 (by decide), ec 21 (by decide), eg 21 (by decide)]
+  obtain kst : CombKeep x s t := (((((CombKeep.of_digit hc ka).trans (CombKeep.of_sel ca kb fb)).trans
+    (CombKeep.of_field cb kc)).trans (CombKeep.of_field cc kd)).trans kdt)
+  obtain wdt : ∀ o, 928 ≤ o → o + 4 ≤ 8192 → wd t.mem x o = wd b.mem x o := fun o h1 h2 => by
+    rw [tmem, wd_frame1 kd.frame hfit (by decide) h2 (Or.inr (by omega_arith)),
+      wd_frame1 kc.frame hfit (by decide) h2 (Or.inr (by omega_arith))]
+  refine ⟨by omega_arith, h.keep.trans kst, t19, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [wdt _ (by decide) (by decide), sb _ (by decide) (by decide)]; exact pa
+  · rw [wdt _ (by decide) (by decide), sb _ (by decide) (by decide),
+      wd_frame1 ka.frame hfit (by decide) (by decide) (Or.inr (by decide))]
+    exact h.nib
+  · rw [tmem, dh 21 (by decide), ec 21 (by decide)]
     exact b21
-  · rw [tmem, dh 16 (by decide), ec 16 (by decide), eg 16 (by decide), eb 16 (by decide)]
+  · rw [tmem, dh 16 (by decide), ec 16 (by decide), eb 16 (by decide)]
     exact h.d
-  · rw [tmem, dp, pc, oddSumZ, ← add_assoc, add_smul]
-    exact pointAdd_rep h.odd hrqo
-  · rw [tmem, pd, gp, pf, evenSumZ, ← add_assoc, add_smul]
-    exact pointAdd_rep h.even hrqe
+  · obtain pc : point (env c.mem x) 0 1 2 3 = point (env s.mem x) 0 1 2 3 := by
+      simp only [point, ec 0 (by decide), ec 1 (by decide), ec 2 (by decide), ec 3 (by decide),
+        eb 0 (by decide), eb 1 (by decide), eb 2 (by decide), eb 3 (by decide)]
+    rw [tmem, dp, pc, passSumZ, ← add_assoc, add_smul]
+    exact pointAdd_rep h.acc hrq
 
-/-! ## The start and the end -/
-
-theorem combInit_ok {s : State} {x : BitVec 32} (hc : Ctx x s false) :
-    WP isa (.block combInit) s fun t => CombKeep x s t ∧
-      wd t.mem x combTbl = wd s.mem x combTbl ∧ env t.mem x 21 = 0 ∧
-      env t.mem x 16 = env s.mem x 16 ∧
-      point (env t.mem x) 0 1 2 3 = combG ∧ point (env t.mem x) 17 18 19 20 = combG ∧
-      t.gpr .esi = BitVec.ofNat 32 0 := by
-  rw [combInit, WP.block_append_iff]
-  refine WP.mono (fieldCode_ok _ hc) fun a ⟨ka, va⟩ => ?_
-  refine Wp.wp_movi fun t ht => WP.block_nil ?_
-  refine ⟨(CombKeep.of_field hc ka).trans ⟨ht.other .edi (by decide), ht.other .esp (by decide), ht.rd,
-      ht.wr, by rw [ht.mem]; exact Frame.refl _ _⟩,
-    by rw [ht.mem]; exact wd_frame1 ka.frame hc.fit (by decide) (by decide) (Or.inr (by decide)),
-    ?_, ?_, ?_, ?_, ht.gpr⟩ <;> rw [ht.mem, va] <;> rfl
-
-theorem combFinish_ok {s : State} {x : BitVec 32} (hc : Ctx x s) {v w : ℤ}
-    (hd : env s.mem x 16 = Spec.Ed25519.d)
-    (ha : Rep (point (env s.mem x) 0 1 2 3) (v • baseAff))
-    (hb : Rep (point (env s.mem x) 17 18 19 20) (w • baseAff)) :
-    WP isa combFinish s fun t =>
-      Rep (point (env t.mem x) 0 1 2 3) ((16 * v + w) • baseAff) ∧ MulKeep x s t := by
-  rw [combFinish]
-  refine WP.seq (WP.mono (double4_ok hc ha) fun b ⟨kb, bp, bh⟩ => ?_)
-  obtain cb := kb.ctx hc
-  refine WP.seq (WP.mono (fieldCode_ok [.copy 4 17, .copy 5 18, .copy 6 19, .copy 7 20] cb)
-    fun c ⟨kc, vc⟩ => ?_)
-  obtain cc := kc.ctx cb
-  obtain cd : env c.mem x 16 = Spec.Ed25519.d := by
-    rw [vc, show evalOps [.copy 4 17, .copy 5 18, .copy 6 19, .copy 7 20] (env b.mem x) 16 =
-      env b.mem x 16 from rfl, bh 16 (by decide), hd]
-  refine WP.mono (pointAddCall_ok cc cd) fun t ⟨kt, tp, _⟩ => ?_
-  refine ⟨?_, ((MulKeep.of_ikeep hc kb).trans (MulKeep.of_field cb kc)).trans (MulKeep.of_call cc kt)⟩
-  obtain p0 : point (env c.mem x) 0 1 2 3 = point (env b.mem x) 0 1 2 3 := by rw [vc]; rfl
-  obtain p4 : point (env c.mem x) 4 5 6 7 = point (env s.mem x) 17 18 19 20 := by
-    rw [vc]
-    show point (env b.mem x) 17 18 19 20 = _
-    simp only [point, bh 17 (by decide), bh 18 (by decide), bh 19 (by decide), bh 20 (by decide)]
-  rw [tp, p0, p4, ← zsmul_16]
-  exact pointAdd_rep bp hb
-
-theorem combMain_ok {s : State} {x P : BitVec 32} (hc : Ctx x s false) {S : Nat}
+theorem combMain_ok {s : State} {x P : BitVec 32} (hc : Ctx x s false) {S p : Nat} {A₀ : ℤ} (hp : p < 2)
     (hb : ∀ q < 256, s.mem (addr x (7168 + q)) = BitVec.ofNat 8 ((S / 2 ^ q) % 2))
-    (hd : env s.mem x 16 = Spec.Ed25519.d) (hp : wd s.mem x combTbl = P) (ht : TblAt x P s) :
-    WP isa combMain s fun t => CombInv x s S P 32 t := by
+    (hd : env s.mem x 16 = Spec.Ed25519.d) (hP : wd s.mem x combTbl = P) (ht : TblAt x P s)
+    (hn : wd s.mem x combNibAt = BitVec.ofNat 32 (7168 + 4 * p)) (hz : env s.mem x 21 = 0)
+    (ha : Rep (point (env s.mem x) 0 1 2 3) (A₀ • baseAff)) :
+    WP isa combMain s fun t => CombInv x s S p A₀ P 32 t := by
   rw [combMain]
-  refine WP.seq (WP.mono (combInit_ok hc) fun b ⟨kb, bt, bz, bd, bp, bq, b19⟩ => ?_)
-  obtain hg : Rep combG (((combGVal : ℤ) + 0) • baseAff) := by
-    rw [add_zero, natCast_zsmul]; exact combG_ok
-  obtain init : CombInv x s S P 0 b :=
-    ⟨by decide, kb, b19, bt.trans hp, bz, bd.trans hd, by rw [bp]; exact hg, by rw [bq]; exact hg⟩
-  obtain hl : WP isa (.loop combStep .ne) b fun t => CombInv x s S P 32 t := by
-    apply WP.loop (fun n t => CombInv x s S P (32 - n) t ∧ 0 < n ∧ n ≤ 32) (n := 32)
-    · intro n t ⟨hi, hn0, hn⟩
-      obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega_arith⟩
-      refine WP.mono (combStep_ok hc hb ht hi (by omega_arith)) fun u ⟨u8, hu⟩ => ?_
-      by_cases hk : k = 0
-      · subst hk
-        exact Or.inl ⟨by rw [u8]; rfl, hu⟩
-      · refine Or.inr ⟨by rw [u8, show 32 - (k + 1) + 1 = 32 - k by omega_arith,
-          decide_eq_false (show 32 - k ≠ 32 by omega_arith)]; rfl, k, by omega_arith, ?_, by omega_arith, by omega_arith⟩
-        rw [show 32 - k = 32 - (k + 1) + 1 by omega_arith]; exact hu
-    · exact ⟨init, by decide, by decide⟩
-  exact hl
+  refine WP.seq (Wp.wp_movi fun b hb' => WP.block_nil ?_)
+  obtain init : CombInv x s S p A₀ P 0 b :=
+    ⟨by decide, ⟨hb'.other .edi (by decide), hb'.other .esp (by decide), hb'.rd, hb'.wr,
+      by rw [hb'.mem]; exact Frame.refl _ _⟩, hb'.gpr, by rw [hb'.mem]; exact hP,
+      by rw [hb'.mem]; exact hn, by rw [hb'.mem]; exact hz, by rw [hb'.mem]; exact hd,
+      by rw [hb'.mem, passSumZ, add_zero]; exact ha⟩
+  apply WP.loop (fun n t => CombInv x s S p A₀ P (32 - n) t ∧ 0 < n ∧ n ≤ 32) (n := 32)
+  · intro n t ⟨hi, hn0, hn⟩
+    obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega_arith⟩
+    refine WP.mono (combStep_ok hc hp hb ht hi (by omega_arith)) fun u ⟨u8, hu⟩ => ?_
+    by_cases hk : k = 0
+    · subst hk
+      exact Or.inl ⟨by rw [u8]; rfl, hu⟩
+    · refine Or.inr ⟨by rw [u8, show 32 - (k + 1) + 1 = 32 - k by omega_arith,
+        decide_eq_false (show 32 - k ≠ 32 by omega_arith)]; rfl, k, by omega_arith, ?_, by omega_arith, by omega_arith⟩
+      rw [show 32 - k = 32 - (k + 1) + 1 by omega_arith]; exact hu
+  · exact ⟨init, by decide, by decide⟩
 
-/-- The shared loop uses only its four-byte return address on the stack. -/
-theorem combMainCall_ok {s : State} {x P : BitVec 32} (hc : Ctx x s) {S : Nat}
+/-- A pass, a call of the main loop, uses only its four-byte return address on the stack. -/
+theorem combMainCall_ok {s : State} {x P : BitVec 32} (hc : Ctx x s) {S p : Nat} {A₀ : ℤ} (hp : p < 2)
     (hb : ∀ q < 256, s.mem (addr x (7168 + q)) = BitVec.ofNat 8 ((S / 2 ^ q) % 2))
-    (hd : env s.mem x 16 = Spec.Ed25519.d) (hp : wd s.mem x combTbl = P) (ht : TblAt x P s)
-    (hts : (TBL (P.setWidth 64)).Disjoint (callStk s)) :
-    WP isa (.call "vg_ed25519_comb_main" combMain) s fun t =>
-      env t.mem x 16 = Spec.Ed25519.d ∧
-      Rep (point (env t.mem x) 0 1 2 3) (((combGVal : ℤ) + oddSumZ S 32) • baseAff) ∧
-      Rep (point (env t.mem x) 17 18 19 20) (((combGVal : ℤ) + evenSumZ S 32) • baseAff) ∧ MulKeep x s t := by
+    (hd : env s.mem x 16 = Spec.Ed25519.d) (hP : wd s.mem x combTbl = P) (ht : TblAt x P s)
+    (hts : (TBL (P.setWidth 64)).Disjoint (callStk s))
+    (hn : wd s.mem x combNibAt = BitVec.ofNat 32 (7168 + 4 * p)) (hz : env s.mem x 21 = 0)
+    (ha : Rep (point (env s.mem x) 0 1 2 3) (A₀ • baseAff)) :
+    WP isa combMainCall s fun t =>
+      env t.mem x 16 = Spec.Ed25519.d ∧ env t.mem x 21 = 0 ∧ wd t.mem x combTbl = P ∧
+      Rep (point (env t.mem x) 0 1 2 3) ((A₀ + passSumZ S p 32) • baseAff) ∧ MulKeep x s t := by
   obtain ⟨hE, hdis⟩ := hc.stk rfl le_rfl
   have fs : Frame [below (s.gpr .esp) 4] s.mem s.callEntry.mem := by
     rw [State.callEntry_mem]
@@ -1049,8 +942,10 @@ theorem combMainCall_ok {s : State} {x P : BitVec 32} (hc : Ctx x s) {S : Nat}
     rw [← ht.words i hi]
     exact fs8.readW (r := TBL (P.setWidth 64)) (Offset.contains_base _ (by omega_arith) (by omega_arith))
       (by intro r hr; rw [List.mem_singleton.mp hr]; exact hts) (by decide)
-  obtain ⟨tr, u, eu, hi⟩ := combMain_ok he be (by rw [sameEnv]; exact hd)
-    ((sameWord combTbl (by decide)).trans hp) te
+  rw [combMainCall]
+  obtain ⟨tr, u, eu, hi⟩ := combMain_ok he hp be (by rw [sameEnv]; exact hd)
+    ((sameWord combTbl (by decide)).trans hP) te ((sameWord combNibAt (by decide)).trans hn)
+    (by rw [sameEnv]; exact hz) (by rw [sameEnv]; exact ha)
   have wsSub : (sub x 24 7144).Sub (scR 8192 x) := by
     rw [scR_eq]; exact sub_sub hc.fit (by decide) (by decide) (by decide)
   have retSub : (⟨(s.callEntry.gpr .esp).setWidth 64, 4⟩ : Region).Sub (callStk s) := by
@@ -1061,10 +956,11 @@ theorem combMainCall_ok {s : State} {x P : BitVec 32} (hc : Ctx x s) {S : Nat}
       (by intro r hr; rw [List.mem_singleton.mp hr]; exact ((hdis.sub_left wsSub).sub_right retSub).symm) (by decide)
   have er : isa.ret s.callEntry u = some (u.setReg .esp (u.gpr .esp + 4)) := by
     simp only [isa, VG.X86.ret, hi.keep.esp, retWord, and_self, ite_true]
-  refine ⟨_, _, Exec.call (call_callEntry s) eu er, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, _, Exec.call (call_callEntry s) eu er, ?_, ?_, ?_, ?_, ?_⟩
   · rw [RegUpd.mem_setReg]; exact hi.d
-  · rw [RegUpd.mem_setReg]; exact hi.odd
-  · rw [RegUpd.mem_setReg]; exact hi.even
+  · rw [RegUpd.mem_setReg]; exact hi.zero
+  · rw [RegUpd.mem_setReg]; exact hi.ptr
+  · rw [RegUpd.mem_setReg]; exact hi.acc
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · rw [RegUpd.gpr_setReg_of_ne u _ (by decide), hi.keep.edi, State.callEntry_gpr s (by decide)]
     · rw [RegUpd.gpr_setReg_self, hi.keep.esp, State.callEntry_esp, BitVec.sub_add_cancel]
@@ -1074,17 +970,97 @@ theorem combMainCall_ok {s : State} {x P : BitVec 32} (hc : Ctx x s) {S : Nat}
       exact (fs8.mono (by intro r hr; rw [List.mem_singleton.mp hr]; exact List.mem_cons_of_mem _ (List.mem_singleton_self _))).trans
         (hi.keep.frame.mono (by intro r hr; rw [List.mem_singleton.mp hr]; exact List.mem_cons_self ..))
 
+/-! ## The passes -/
+
+/-- The offset of a pass's bits to the word at `combNibAt`. -/
+theorem combNib_ok {s : State} {x : BitVec 32} (hc : Ctx x s) (o : Nat) :
+    WP isa (.block (combNib o)) s fun t => MulKeep x s t ∧ Frame [sub x combNibAt 4] s.mem t.mem ∧
+      wd t.mem x combNibAt = BitVec.ofNat 32 o := by
+  refine Wp.wp_movi fun a ha => ?_
+  refine Wp.wp_stm ((updKeep ha).ctx hc).edi (((updKeep ha).ctx hc).inW (by decide) (by decide))
+    fun t ht => WP.block_nil ?_
+  have ft : Frame [sub x combNibAt 4] s.mem t.mem := by
+    rw [ht.mem, ha.mem]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  refine ⟨⟨by rw [ht.gpr, ha.other .edi (by decide)], by rw [ht.gpr, ha.other .esp (by decide)],
+    by rw [ht.rd, ha.rd], by rw [ht.wr, ha.wr], ft.sub fun r hr => by
+      rw [List.mem_singleton.mp hr]
+      exact ⟨sub x 24 7144, List.mem_cons_self .., sub_sub hc.fit (by decide) (by decide) (by decide)⟩⟩, ft, ?_⟩
+  rw [ht.mem, wd_write_self, ha.gpr]
+
 theorem combMultiply_ok {s : State} {x P : BitVec 32} (hc : Ctx x s) {S : Nat} (hS : S < 2 ^ 256)
     (hb : ∀ q < 256, s.mem (addr x (7168 + q)) = BitVec.ofNat 8 ((S / 2 ^ q) % 2))
     (hd : env s.mem x 16 = Spec.Ed25519.d) (hp : wd s.mem x combTbl = P) (ht : TblAt x P s)
     (hts : (TBL (P.setWidth 64)).Disjoint (callStk s)) :
     WP isa combMultiply s fun t =>
       Rep (point (env t.mem x) 0 1 2 3) (S • baseAff) ∧ MulKeep x s t := by
+  have hfit := hc.fit
+  have stk : ∀ {t : State}, MulKeep x s t → callStk t = callStk s := fun k => by simp only [callStk, k.esp]
   rw [combMultiply]
-  refine WP.seq (WP.mono (combMainCall_ok hc hb hd hp ht hts) fun t ⟨td, odd, even, tk⟩ => ?_)
-  refine WP.mono (combFinish_ok (tk.ctx hc) td odd even) fun u ⟨hu, ku⟩ => ⟨?_, tk.trans ku⟩
-  rw [comb_total hS, natCast_zsmul] at hu
-  exact hu
+  -- The accumulator at `[G]B`, and the odd digits' offset.
+  refine WP.seq ?_
+  rw [combInit, WP.block_append_iff]
+  refine WP.mono (fieldCode_ok _ hc) fun a ⟨ka, va⟩ => ?_
+  obtain ca := ka.ctx hc
+  refine WP.mono (combNib_ok ca 7172) fun b ⟨kb, fb, nb⟩ => ?_
+  obtain kab : MulKeep x s b := (MulKeep.of_field hc ka).trans kb
+  obtain cb := kab.ctx hc
+  have eb : env b.mem x = evalOps ([.const 21 0] ++ constPointOps combG) (env s.mem x) := by
+    rw [← va]
+    funext i
+    have hl := i.isLt
+    exact congrArg VG.Proof.X25519.toFe (fe_frame1 fb hfit (by decide) (by simp only [offset]; omega_arith)
+      (Or.inl (by simp only [offset, combNibAt]; omega_arith)))
+  -- The odd digits' pass.
+  refine WP.seq (WP.mono (combMainCall_ok cb (p := 1) (A₀ := combGVal) (by decide)
+    (fun q hq => (kab.bit hc q (by omega_arith)).trans (hb q hq))
+    (by rw [eb]; exact hd)
+    (by rw [wd_frame1 fb hfit (by decide) (by decide) (Or.inl (by decide)),
+      wd_frame1 ka.frame hfit (by decide) (by decide) (Or.inr (by decide))]; exact hp)
+    (ht.mulkeep hc hts kab) (by rw [stk kab]; exact hts) nb (by rw [eb]; rfl)
+    (by rw [eb]; show Rep combG _; rw [natCast_zsmul]; exact combG_ok)) fun c ⟨cd, cz, cP, cacc, kc⟩ => ?_)
+  obtain kac : MulKeep x s c := kab.trans kc
+  obtain cc := kac.ctx hc
+  -- Four doublings.
+  refine WP.seq (WP.mono (double4_ok cc cacc) fun e ⟨ke, ep, eh⟩ => ?_)
+  obtain kae : MulKeep x s e := kac.trans (MulKeep.of_ikeep cc ke)
+  obtain ce := kae.ctx hc
+  -- The even digits' offset and pass.
+  refine WP.seq (WP.mono (combNib_ok ce 7168) fun f ⟨kf, ff, nf⟩ => ?_)
+  obtain kaf : MulKeep x s f := kae.trans kf
+  obtain cf := kaf.ctx hc
+  have ef : ∀ i : Slot, env f.mem x i = env e.mem x i := fun i => by
+    have hl := i.isLt
+    exact congrArg VG.Proof.X25519.toFe (fe_frame1 ff hfit (by decide) (by simp only [offset]; omega_arith)
+      (Or.inl (by simp only [offset, combNibAt]; omega_arith)))
+  obtain fP : wd f.mem x combTbl = P := by
+    rw [wd_frame1 ff hfit (by decide) (by decide) (Or.inl (by decide)),
+      wd_frame1s cc ke.frame (by decide) (by decide) (Or.inr (by decide))]
+    exact cP
+  obtain e16 : ∀ q : ℤ, (16 : Nat) • (q • baseAff) = (16 * q) • baseAff := fun q => by
+    rw [← natCast_zsmul, smul_smul]; rfl
+  refine WP.seq (WP.mono (combMainCall_ok cf (p := 0) (A₀ := 16 * ((combGVal : ℤ) + passSumZ S 1 32))
+    (by decide) (fun q hq => (kaf.bit hc q (by omega_arith)).trans (hb q hq))
+    (by rw [ef, eh 16 (by decide)]; exact cd) fP (ht.mulkeep hc hts kaf)
+    (by rw [stk kaf]; exact hts) nf (by rw [ef, eh 21 (by decide)]; exact cz)
+    (by simp only [point, ef]; rw [← e16]; exact ep)) fun g ⟨gd, _, _, gacc, kg⟩ => ?_)
+  obtain kag : MulKeep x s g := kaf.trans kg
+  obtain cg := kag.ctx hc
+  -- `[G]B` added.
+  refine WP.seq (WP.mono (fieldCode_ok _ cg) fun k ⟨kk, vk⟩ => ?_)
+  obtain ck := kk.ctx cg
+  obtain kd : env k.mem x 16 = Spec.Ed25519.d := by rw [vk]; exact gd
+  refine WP.mono (pointAddCall_ok ck kd) fun t ⟨kt, tp, _⟩ => ⟨?_, (kag.trans (MulKeep.of_field cg kk)).trans
+    (MulKeep.of_call ck kt)⟩
+  obtain p0 : point (env k.mem x) 0 1 2 3 = point (env g.mem x) 0 1 2 3 := by rw [vk]; rfl
+  obtain p4 : point (env k.mem x) 4 5 6 7 = combG := by rw [vk]; rfl
+  have hg : Rep combG ((combGVal : ℤ) • baseAff) := by rw [natCast_zsmul]; exact combG_ok
+  have hsum := pointAdd_rep gacc hg
+  rw [← add_smul, show 16 * ((combGVal : ℤ) + passSumZ S 1 32) + passSumZ S 0 32 + combGVal =
+    16 * ((combGVal : ℤ) + oddSumZ S 32) + (combGVal + evenSumZ S 32) by
+      rw [passSumZ_one, passSumZ_zero]; ring, comb_total hS, natCast_zsmul] at hsum
+  rw [tp, p0, p4]
+  exact hsum
 
 end VG.Proof.Ed25519.X86
 

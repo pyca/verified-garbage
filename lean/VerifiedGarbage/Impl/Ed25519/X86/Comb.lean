@@ -6,38 +6,36 @@ public import VerifiedGarbage.Impl.Ed25519.X86.PointSelect
 public import VerifiedGarbage.Impl.Ed25519.X86.FieldMemory
 
 /-!
-# Ed25519: base-point multiplication with a comb, two digits per table
+# Ed25519: base-point multiplication with a comb
 
 The scalar's 64 nibbles `n_i` (from its bits, expanded one per byte at byte
 7168 of the workspace) give `[s]B = Σ d_i [16^i]B + [17 G]B` for the digits
 `d_i = n_i - 8`, from `-8` to `7`, and `G = 8 Σ_{j < 32} 256^j`. Table `j`
-holds `[k]([256^j]B)` for `k ≤ 8` (`combCached`), affine and cached. Step `j`
-selects from table `j` the entries of both digits that use it, `d_{2j+1}` and
-`d_{2j}`, sharing each candidate's load between the two selections, and
-adds them, or their negations, to two accumulators, which start at `[G]B`:
-`A` (slots 0–3) for the odd digits and `B` (slots 17–20) for the even ones.
-At the end, `[s]B = 16 A + B`: four doublings and one addition. That is 64
-additions of affine cached points (seven multiplications each), four
-doublings and one addition, as ref10's `ge_scalarmult_base` (and so
-OpenSSL's) does with its signed radix-16 table. Both additions are inline
-in the shared main loop, `vg_ed25519_comb_main`. `B` is added first because
-the odd addition's temporary slots include `B`'s selected entry. The final
-four doublings call `vg_ed25519_r32_double`, and the final addition calls
-`vg_ed25519_r32_point_add`.
+holds `[k]([256^j]B)` for `k ≤ 8` (`combCached`), affine and cached. The
+accumulator, in slots 0–3, starts at `[G]B`; a pass of the shared main loop,
+`vg_ed25519_comb_main`, adds to it, for each table `j`, the entry of one digit
+that uses it, or its negation: `d_{2j+1}` in the first pass, `d_{2j}` in the
+second. Four doublings between the passes, and an addition of `[G]B` after
+them, give `[s]B = 16 ([G]B + Σ_j [d_{2j+1} 256^j]B) + Σ_j [d_{2j} 256^j]B +
+[G]B`. That is 64 additions of affine cached points (seven multiplications
+each), four doublings and one addition, as ref10's `ge_scalarmult_base` (and
+so OpenSSL's) does with its signed radix-16 table. The addition of an entry is
+inline in the main loop, which makes no calls; the doublings call
+`vg_ed25519_r32_double`, and the last addition `vg_ed25519_r32_point_add`.
 
 The digits are secret: their entries are selected in constant time. The
-masks of the nine magnitudes `k = 0 … 8` of each digit (all ones exactly for
-`|d|`) are stored in the workspace (`combOddMasks`, `combEvenMasks`). The 32
-tables (of the entries `k = 1 … 8`, 768 bytes each) are the static `combSym`
-(`combWords`), whose address the function stores at byte `combTbl` of the
-workspace (`combAddr`). Each word of a candidate is loaded from the table once,
-ANDed with both digits' masks and ORed into `ebx` (odd) and `ebp` (even): every
-entry of the table is read, at addresses from the static's and the loop's
-counter. Each entry is negated, or not, with the mask of its digit's sign
-(`combOddSign`, `combEvenSign`: all ones if the nibble is below 8), by
-exchanging `Y - X` and `Y + X` and choosing between `2dT` and its negation.
-The loop's counter `esi`, which is also the table index, is public, and so are
-the addresses of the bits (`edi + 8 esi` plus a constant).
+masks of the nine magnitudes `k = 0 … 8` of the digit (all ones exactly for
+`|d|`) are stored in the workspace (`combMasks`). The 32 tables (of the
+entries `k = 1 … 8`, 768 bytes each) are the static `combSym` (`combWords`),
+whose address the function stores at byte `combTbl` of the workspace
+(`combAddr`). Each word of a candidate is loaded from the table, ANDed with
+the digit's mask and ORed into `ebx`: every entry of the table is read, at
+addresses from the static's and the loop's counter. The entry is negated, or
+not, with the mask of its digit's sign (`combSignAt`: all ones if the nibble
+is below 8), by exchanging `Y - X` and `Y + X` and choosing between `2dT` and
+its negation. The loop's counter `esi`, which is also the table index, is
+public, and so are the addresses of the bits (`edi + 8 esi` plus the pass's
+offset, which the word at `combNibAt` holds).
 -/
 
 @[expose] public section
@@ -47,34 +45,26 @@ namespace VG.Impl.Ed25519.X86
 open VG.X86
 open VG.Impl.X25519.X86 (sc at_)
 
-/-- Byte of the workspace holding the odd digit's nine masks, a word each. -/
-def combOddMasks : Nat := 1024
+/-- Byte of the workspace holding the digit's nine masks, a word each. -/
+def combMasks : Nat := 1024
 
-/-- Byte of the workspace holding the even digit's nine masks. -/
-def combEvenMasks : Nat := 1088
+/-- Byte of the workspace holding the mask of the digit's sign. -/
+def combSignAt : Nat := 1152
 
-/-- Byte of the workspace holding the mask of the odd digit's sign. -/
-def combOddSign : Nat := 1152
-
-/-- Byte of the workspace holding the mask of the even digit's sign. -/
-def combEvenSign : Nat := 1156
-
-/-- The same addition, of the even digits' entry in slots 13–15 to their accumulator in
-slots 17–20. -/
-def addEvenOps : List FieldOp := [
-  .sub 8 18 17, .mul 8 8 13, .add 9 18 17, .mul 9 9 14, .mul 10 20 15, .add 11 19 19,
-  .add 12 9 8, .sub 8 9 8, .add 9 11 10, .sub 10 11 10,
-  .mul 17 8 10, .mul 18 9 12, .mul 19 10 9, .mul 20 8 12]
+/-- Byte of the workspace holding the pass's offset of the bits: 7172 for the odd digits, 7168
+for the even ones. -/
+def combNibAt : Nat := 1164
 
 /-- Four doublings, calls of `vg_ed25519_r32_double`, with the counter `esi`. -/
 def double4 : Prog isa :=
   .seq (.block [.mov .esi (.imm 4)]) (.loop (.seq Point32.doubleCall (.block [.alu .sub .esi (.imm 1)])) .ne)
 
-/-- `edx = edi + 8 esi`: the bits of the table `esi`'s digits are at `edx + 7168` (even) and
-`edx + 7172` (odd). -/
+/-- `edx = edi + 8 esi` plus the pass's offset (the word at `combNibAt`): the bits of the
+digit of table `esi` are at `edx`. -/
 def combBits : List Instr :=
   [.mov .edx (.reg .esi), .alu .add .edx (.reg .edx), .alu .add .edx (.reg .edx),
-    .alu .add .edx (.reg .edx), .alu .add .edx (.reg .edi)]
+    .alu .add .edx (.reg .edx), .alu .add .edx (.reg .edi), .mov .eax (.mem (sc combNibAt)),
+    .alu .add .edx (.reg .eax)]
 
 /-- `eax` = the nibble `b₀ + 2b₁ + 4b₂ + 8b₃` of the bits at `edx + o`, by Horner's rule. -/
 def combNibble (o : Nat) : List Instr :=
@@ -98,11 +88,9 @@ def combMask (masks k : Nat) : List Instr :=
 /-- The masks of the nine candidates. -/
 def combMaskAll (masks : Nat) : List Instr := (List.range 9).flatMap (combMask masks)
 
-/-- The odd digit `d_{2j+1}` (bits at `edx + 7172`): its sign's and magnitudes' masks; then
-the even digit `d_{2j}` (bits at `edx + 7168`): its masks. -/
+/-- The digit of table `esi` (bits at `edx`): its sign's and magnitudes' masks. -/
 def combDigits : List Instr :=
-  combBits ++ combNibble 7172 ++ combSign combOddSign ++ combMaskAll combOddMasks ++
-    combNibble 7168 ++ combSign combEvenSign ++ combMaskAll combEvenMasks
+  combBits ++ combNibble 0 ++ combSign combSignAt ++ combMaskAll combMasks
 
 /-- Word `w` of a field element. -/
 def feWord (v : Spec.X25519.Fe) (w : Nat) : BitVec 32 := BitVec.ofNat 32 (v.val / (2 ^ 32) ^ w)
@@ -142,38 +130,31 @@ def tblAddr : List Instr :=
   [.mov .eax (.reg .esi)] ++ List.replicate 8 (.alu .add .eax (.reg .eax)) ++
     [.mov .ecx (.mem (sc combTbl))] ++ List.replicate 3 (.alu .add .ecx (.reg .eax))
 
-/-- Word `w` of candidate `k`, at `ecx + d`: loaded, masked with each digit's mask and ORed into
-`ebx` (odd) and `ebp` (even). -/
+/-- Word `w` of candidate `k`, at `ecx + d`: loaded, masked with the digit's mask and ORed into
+`ebx`. -/
 def selectCand (d k : Nat) : List Instr :=
-  [.mov .eax (.mem (at_ .ecx d)), .mov .edx (.reg .eax),
-    .alu .and .eax (.mem (sc (combOddMasks + 4 * k))),
-    .alu .and .edx (.mem (sc (combEvenMasks + 4 * k))),
-    .alu .or .ebx (.reg .eax), .alu .or .ebp (.reg .edx)]
+  [.mov .eax (.mem (at_ .ecx d)), .alu .and .eax (.mem (sc (combMasks + 4 * k))), .alu .or .ebx (.reg .eax)]
 
-/-- The start of word `w`'s selections: `1` for `|d| = 0` in word 0 of the identity's `Y - X`
+/-- The start of word `w`'s selection: `1` for `|d| = 0` in word 0 of the identity's `Y - X`
 and `Y + X` (`one`), else `0`. -/
 def selectStart (one : Bool) (w : Nat) : List Instr :=
-  if one && w == 0 then
-    [.mov .ebx (.mem (sc combOddMasks)), .alu .and .ebx (.imm 1),
-      .mov .ebp (.mem (sc combEvenMasks)), .alu .and .ebp (.imm 1)]
-  else [.mov .ebx (.imm 0), .mov .ebp (.imm 0)]
+  if one && w == 0 then [.mov .ebx (.mem (sc combMasks)), .alu .and .ebx (.imm 1)]
+  else [.mov .ebx (.imm 0)]
 
-/-- Word `w` of entry `|d|`'s coordinate `c` (at `ecx + 256 c`) for both digits, to bytes
-`o + 4w` (odd) and `e + 4w` (even); entry 0's (the identity's) is `1` (if `one`) or `0`. -/
-def selectWord (one : Bool) (c o e w : Nat) : List Instr :=
+/-- Word `w` of entry `|d|`'s coordinate `c` (at `ecx + 256 c`), to byte `o + 4w`; entry 0's
+(the identity's) is `1` (if `one`) or `0`. -/
+def selectWord (one : Bool) (c o w : Nat) : List Instr :=
   selectStart one w ++
     (List.range 8).flatMap (fun m => selectCand (256 * c + 32 * m + 4 * w) (m + 1)) ++
-    [.store (sc (o + 4 * w)) .ebx, .store (sc (e + 4 * w)) .ebp]
+    [.store (sc (o + 4 * w)) .ebx]
 
-/-- Coordinate `c` of entry `|d|` for both digits, to bytes `o` (odd) and `e` (even). -/
-def selectField (one : Bool) (c o e : Nat) : List Instr :=
-  (List.range 8).flatMap fun w => selectWord one c o e w
+/-- Coordinate `c` of entry `|d|`, to byte `o`. -/
+def selectField (one : Bool) (c o : Nat) : List Instr :=
+  (List.range 8).flatMap fun w => selectWord one c o w
 
-/-- The entries of both digits from table `esi`: the odd one to slots 4–6, the even one to
-slots 13–15. -/
+/-- The digit's entry from table `esi`, to slots 4–6. -/
 def combSelect : List Instr :=
-  tblAddr ++ selectField true 0 (offset 4) (offset 13) ++
-    selectField true 1 (offset 5) (offset 14) ++ selectField false 2 (offset 6) (offset 15)
+  tblAddr ++ selectField true 0 (offset 4) ++ selectField true 1 (offset 5) ++ selectField false 2 (offset 6)
 
 /-- The cached point in slots `a`, `b`, `c` negated if its digit is negative, that is if the
 mask of its sign at byte `sign` is all ones: `[Y - X, Y + X, 2dT]` becomes
@@ -182,30 +163,37 @@ zero in slot 21). -/
 def combNeg (a b c : Slot) (sign : Nat) : List Instr :=
   fieldCode [.sub 8 21 c] ++ [.mov .ecx (.mem (sc sign))] ++ swapFields [(a, b), (c, 8)]
 
-/-- Step `esi = j`: both digits' entries of table `j`, negated for negative digits, added to
-their accumulators, `B`'s first. ZF is clear while another step follows. -/
+/-- Step `esi = j`: the digit's entry of table `j`, negated for a negative digit, added to the
+accumulator. ZF is clear while another step follows. -/
 def combStep : Prog isa :=
   .seq (.block combDigits) <|
   .seq (.block combSelect) <|
-  .seq (.block (combNeg 13 14 15 combEvenSign ++ fieldCode addEvenOps ++ combNeg 4 5 6 combOddSign)) <|
+  .seq (.block (combNeg 4 5 6 combSignAt)) <|
   .seq (.block (fieldCode pointAddAffineOps)) <|
   .block [.alu .add .esi (.imm 1), .alu .cmp .esi (.imm 32)]
 
-/-- Both accumulators at `[G]B`, zero in slot 21, and the counter. -/
+/-- A pass: the 32 tables' digits, for scalar bits expanded from byte 7168 at the offset the
+word at `combNibAt` holds, added to the accumulator in slots 0–3, with zero in slot 21 and the
+tables' address at `combTbl`. This loop makes no calls. -/
+def combMain : Prog isa := .seq (.block [.mov .esi (.imm 0)]) (.loop combStep .ne)
+
+/-- A call of the main loop. -/
+def combMainCall : Prog isa := .call "vg_ed25519_comb_main" combMain
+
+/-- The offset of the pass's bits to the word at `combNibAt`. -/
+def combNib (o : Nat) : List Instr := [.mov .eax (.imm (BitVec.ofNat 32 o)), .store (sc combNibAt) .eax]
+
+/-- The accumulator at `[G]B`, zero in slot 21, and the first pass's offset. -/
 def combInit : List Instr :=
-  fieldCode ([.const 21 0] ++ constPointOps combG ++
-    [.const 17 combG.X, .const 18 combG.Y, .const 19 combG.Z, .const 20 combG.T]) ++
-    [.mov .esi (.imm 0)]
+  fieldCode ([.const 21 0] ++ constPointOps combG) ++ combNib 7172
 
-/-- `16 A + B` into slots 0–3 (with `d` in slot 16). -/
-def combFinish : Prog isa :=
-  .seq double4 (.seq (.block (fieldCode [.copy 4 17, .copy 5 18, .copy 6 19, .copy 7 20])) Point32.addCall)
+/-- `[G]B` into slots 4–7, the second point of `vg_ed25519_r32_point_add`. -/
+def combLast : List Instr := fieldCode [.const 4 combG.X, .const 5 combG.Y, .const 6 combG.Z, .const 7 combG.T]
 
-/-- The two digit sums, for scalar bits expanded from byte 7168, `d` in slot 16,
-and the tables' address at `combTbl`. This loop makes no calls. -/
-def combMain : Prog isa := .seq (.block combInit) (.loop combStep .ne)
-
-/-- `[s]B` into slots 0–3: the shared main loop, followed by its final doublings and addition. -/
-def combMultiply : Prog isa := .seq (.call "vg_ed25519_comb_main" combMain) combFinish
+/-- `[s]B` into slots 0–3 (with `d` in slot 16): the odd digits' pass, four doublings, the even
+digits' pass, and the addition of `[G]B`. -/
+def combMultiply : Prog isa :=
+  .seq (.block combInit) <| .seq combMainCall <| .seq double4 <| .seq (.block (combNib 7168)) <|
+  .seq combMainCall <| .seq (.block combLast) Point32.addCall
 
 end VG.Impl.Ed25519.X86
