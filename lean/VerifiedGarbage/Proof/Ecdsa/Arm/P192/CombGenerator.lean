@@ -192,9 +192,8 @@ theorem comb_body_ok (hC : Law Spec.P192.curve) {u : Bool} {s : State} {base T :
     cases u <;> exact mul_eq_of_mod hC hT.rows.onP hT.rows.dbl hT.rows.ord (by decide) (N := 192) (by decide +kernel)
       (by decide) (by decide +kernel) (Nat.add_mod_left _ _).symm
   refine hGenSS_ok (p192With_ok u) (by cases u <;> decide) hT hC
-    (hsafe2_of_prime hC hT.rows.onP hT.rows.dbl hT.rows.ord (by unfold AM3; decide) VG.Proof.P192.n_prime (by decide)
-      (by cases u <;> decide))
-    rfl rfl (comb_writes_cover u) (comb_fix_cover u) (by cases u <;> decide) (by cases u <;> decide)
+    (hsafe2A_of_prime hC hT.rows.onP hT.rows.dbl hT.rows.ord VG.Proof.P192.n_prime (by cases u <;> decide))
+    (fun _ => by cases u <;> (unfold AM3; decide)) rfl rfl (comb_writes_cover u) (comb_fix_cover u) (by cases u <;> decide) (by cases u <;> decide)
     (by cases u <;> decide) (by cases u <;> decide +kernel)
     (fix := some (4811, VG.Impl.P192.hcomb2G4811.1, VG.Impl.P192.hcomb2G4811.2))
     ⟨by cases u <;> decide +kernel, hG, hGn, hG2⟩ (by cases u <;> decide +kernel) ?_
