@@ -26,7 +26,7 @@ variable (c : Cfg)
 /-- `R = [k]G` by `combS` of `J` combs of `w` teeth and a top comb of `w'`,
 from `k < 2n` at `src`, the comb called (`gCall`). -/
 def hGenSG (K : TCombCfg) (w' src : Nat) : Prog isa :=
-  .seq (c.hPrep (2 * (K.w * K.J + w')) true src) (c.gCall (K.combS (c.sl DX) w'))
+  .seq (c.hPrep (2 * (K.w * K.J + w')) true src) (c.gCall (K.combS (c.sl DX) w' c.hForm (c.mont c.C.b)))
 
 end Cfg
 
