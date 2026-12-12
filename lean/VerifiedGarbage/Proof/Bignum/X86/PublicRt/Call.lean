@@ -96,13 +96,17 @@ theorem rtBody_noSp : NoSp Sse2.atBody := VG.Proof.Mont.X86.Sse2.atBody_NoSp
 
 theorem rtBody_stackUse : stackUse Sse2.atBody = 56 := VG.Proof.Mont.X86.Sse2.atBody_stack
 
+theorem mulOff_noSp (j c : Nat) : (mulOff .eax .edx j c).all (fun i => !Taint.clobbers i .esp) = true := by
+  unfold mulOff
+  split
+  · simp only [List.all_cons, List.all_replicate]; split <;> rfl
+  · rfl
+
 theorem mulBody_noSp (o a b : Nat) (wl : Nat := 9) :
     NoSp (.seq (.block (mulArgs o a b wl)) (.call "vg_rsa_mont_mul_at" Sse2.atBody)) := by
   apply NoSp.of_all
-  have e : (!Taint.clobbers (Instr.alu AluOp.add Reg.eax (Src.reg Reg.edx)) Reg.esp) = true := rfl
   rw [Code.allInstrs_eq]
-  simp only [instrs, mulArgs, widthB, offEax, List.all_append, List.all_cons, List.all_nil, List.all_replicate, e,
-    ite_self]
+  simp only [instrs, mulArgs, widthB, List.all_append, List.all_cons, List.all_nil, offEax, mulOff_noSp]
   rw [← Code.allInstrs_eq]
   rw [show Sse2.atBody.allInstrs (fun i => !Taint.clobbers i .esp)=true from VG.Proof.Mont.X86.Sse2.atBody_allNoSp]
   rfl

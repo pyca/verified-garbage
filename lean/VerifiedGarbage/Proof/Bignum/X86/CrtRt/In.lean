@@ -25,7 +25,7 @@ namespace VG.Proof.Bignum.X86.CrtRt
 
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Bignum.X86.CrtRt VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Proof.Mont.X86.Rt
-open VG.Proof.Bignum.X86.PublicRt (wb wb_le wb_ge adds_ok wp_shr widthB_ok)
+open VG.Proof.Bignum.X86.PublicRt (wb wb_le wb_ge adds_ok wp_shr widthB_ok mulPtr_ok)
 open VG.Impl.Bignum.X86.PublicRt (argAt widthB)
 
 /-- The modulus's words of 64 bits. -/
@@ -81,21 +81,23 @@ theorem widthC_ok {k len : Nat} {c : Ctx} {r : Reg}
   | wide => exact widthB_ok hr hl kk
   | half =>
     simp only [widthC, List.append_assoc, List.cons_append, List.nil_append]
-    refine widthB_ok hr hl fun s₁ K₁ m₁ e₁ => wp_shr (by decide) fun s₂ u₂ => wp_addS rfl fun s₃ u₃ _ => ?_
-    refine wp_shr (by decide) fun s₄ u₄ => wp_addS rfl fun s₅ u₅ _ => wp_addS rfl fun s₆ u₆ _ => ?_
-    refine wp_addS rfl fun s₇ u₇ _ => ?_
-    have w : ∀ {a b c : State}, Keeps [r] a b → Keeps [r] b c → Keeps [r] a c := fun h₁ h₂ => h₁.trans h₂
-    refine kk s₇ (w (w (w (w (w (w K₁ u₂.keeps) u₃.keeps) u₄.keeps) u₅.keeps) u₆.keeps) u₇.keeps)
-      (by rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, m₁]) ?_
-    rw [u₇.gpr, u₆.gpr, u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr, e₁]
+    refine widthB_ok hr hl fun s₁ K₁ m₁ e₁ => wp_addS rfl fun s₂ u₂ _ => wp_andi fun s₃ u₃ =>
+      PublicRt.wp_shr (by decide) fun s₄ u₄ => ?_
+    refine kk s₄ (((K₁.trans u₂.keeps).trans u₃.keeps).trans u₄.keeps)
+      (by rw [u₄.mem, u₃.mem, u₂.mem, m₁]) ?_
+    rw [u₄.gpr, u₃.gpr, u₂.gpr, e₁]
+    have hm : (0xFFFFFFF0 : BitVec 32) = BitVec.allOnes 32 <<< 4 := by decide
+    rw [hm, ← BitVec.shiftLeft_ushiftRight]
     apply BitVec.eq_of_toNat_eq
     have hw := wb_le hl
-    have e1 : (1 : BitVec 32).toNat = 1 := rfl
-    simp only [BitVec.toNat_add, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, e1]
+    have e8 : (8 : BitVec 32).toNat = 8 := rfl
+    simp only [BitVec.toNat_add, BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat,
+      Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq, e8]
     simp only [wb, bc, mw] at *
     have : Spec.Rsa.modulusWords len ≤ 128 := by simp only [Spec.Rsa.modulusWords]; omega_using [hl]
     rw [Nat.mod_eq_of_lt (a := 8 * Spec.Rsa.modulusWords len) (by omega_using [hw])]
-    omega_using []
+    rw [Nat.mod_eq_of_lt (a := 8 * Spec.Rsa.modulusWords len + 8) (by omega_using [this])]
+    omega_using [this]
 
 /-- `strideC c t`: `t = st len c`. -/
 theorem strideC_ok {len : Nat} {c : Ctx} {t : Reg}
@@ -129,22 +131,20 @@ theorem ptrTo_ok {base : Addr} {len : Nat} {x : Loc} {r t : Reg} (hrt : r ≠ t)
     simp only [lo] at hx ⊢
     rw [Nat.mod_eq_of_lt (a := o) (by omega_using [hx])]
   | slot c j =>
-    simp only [ptrTo, List.append_assoc, List.cons_append, List.nil_append]
-    refine strideC_ok hr hl fun s₁ K₁ m₁ e₁ => wp_movS rfl fun s₂ u₂ _ => wp_addS rfl fun s₃ u₃ _ => ?_
-    refine adds_ok hrt j fun u K m e => ?_
-    have et : s₃.gpr t = BitVec.ofNat 32 (st len c) := by
-      rw [u₃.other _ hrt.symm, u₂.other _ hrt.symm, e₁]
-    have edi₁ : s₁.gpr .edi = s.gpr .edi := K₁.1 _ (by simp [hte.symm])
-    have K₃ : Keeps [r] s₁ u := (u₂.keeps.trans u₃.keeps).trans K
-    refine kk u ((K₁.mono (by simp)).trans (K₃.mono (by simp))) (by rw [m, u₃.mem, u₂.mem, m₁]) ?_
-    rw [PtrAt, e, u₃.gpr, u₂.gpr, et, edi₁]
+    simp only [ptrTo, List.append_assoc]
     have := bc_le hl c
     have hS : (BitVec.ofNat 32 (st len c)).toNat = st len c := by
       rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by simp only [st]; omega_using [this])
     simp only [lo] at hx ⊢
-    simp only [BitVec.toNat_add, BitVec.toNat_ofNat, hS, hedi]
-    rw [Nat.mod_eq_of_lt (a := numBase) (by simp only [numBase]; omega_using []),
-      Nat.mod_eq_of_lt (a := j * st len c) (by omega_using [hx]), Nat.mod_add_mod, Nat.add_assoc]
+    have hpos : 0 < st len c := by simp only [st]; omega_using []
+    have hj : j < 2 ^ 32 := by
+      have := Nat.le_mul_of_pos_right j hpos; omega_using [hx, this]
+    refine strideC_ok hr hl fun s₁ K₁ m₁ e₁ => mulPtr_ok hrt j numBase hj fun u K m e => ?_
+    have edi₁ : s₁.gpr .edi = s.gpr .edi := K₁.1 _ (by simp [hte.symm])
+    refine kk u ((K₁.mono (by simp)).trans (K.mono (by simp))) (by rw [m, m₁]) ?_
+    rw [PtrAt, e, e₁, edi₁, hS, hedi]
+    simp only [lo]
+    omega_using []
 
 /-- `cntTo n r`: `r = cb len n`. -/
 theorem cntTo_ok {len : Nat} {n : Cnt} {r : Reg}

@@ -309,7 +309,7 @@ namespace VG.Proof.Bignum.X86.CrtRt
 
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Bignum.X86 VG.Impl.Bignum.X86.CrtRt VG.Proof.Mont
 open VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt VG.Proof.Bignum.X86 VG.Proof.Bignum.X86.RtCall
-open VG.Proof.Bignum.X86.PublicRt (adds_ok frame_store frame_other argAt_alloc)
+open VG.Proof.Bignum.X86.PublicRt (adds_ok mulOff_ok frame_store frame_other argAt_alloc)
 open VG.Impl.Bignum.X86.PublicRt (argAt)
 open VG.Proof.Rsa.MontMul (scratchBytes)
 
@@ -319,14 +319,14 @@ theorem offIn_ok {s : State} {is : List Instr} {Q : State → Prop} {c : Ctx} {j
     (kk : ∀ u, Keeps [.eax] s u → u.mem = s.mem → u.gpr .eax = BitVec.ofNat 32 (numBase + j * t) →
       WP isa (.block is) u Q) :
     WP isa (.block (offIn (.slot c j) ++ is)) s Q := by
-  simp only [offIn, List.cons_append]
-  refine wp_movS rfl fun s₁ u₁ _ => adds_ok (r := .eax) (t := .edx) (by decide) j fun u K m e => ?_
-  refine kk u (u₁.keeps.trans K) (by rw [m, u₁.mem]) ?_
-  rw [e, u₁.gpr, u₁.other _ (by decide), hedx]
+  simp only [offIn]
+  refine mulOff_ok (r := .eax) (t := .edx) (by decide) j numBase (by omega_using [hj]) fun u K m e => ?_
+  refine kk u K m ?_
   apply BitVec.eq_of_toNat_eq
   have : j * t ≤ 28 * 2080 := Nat.mul_le_mul hj ht
-  simp only [BitVec.toNat_add, BitVec.toNat_ofNat, numBase]
-  rw [Nat.mod_eq_of_lt (a := t) (by omega_using [ht]), Nat.mod_eq_of_lt (a := j * t) (by omega_using [this])]
+  rw [e, hedx]
+  simp only [BitVec.toNat_ofNat, numBase]
+  rw [Nat.mod_eq_of_lt (a := t) (by omega_using [ht])]
 
 theorem mulArgs_ok {f : State} {len : Nat} {c : Ctx} {o a b : Nat} {wsLen : BitVec 32}
     (hr1 : readSrc f (.mem (argAt 9 1)) = some (BitVec.ofNat 32 len))
@@ -468,11 +468,10 @@ theorem bc_eq_cwc (len : Nat) (c : Ctx) : bc len c = 4 * cwc len c := by
 theorem mulBody_noSp (c : Ctx) (o a b : Nat) :
     NoSp (.seq (.block (mulArgs c o a b)) (.call "vg_rsa_mont_mul_at" Sse2.atBody) : Prog isa) := by
   apply NoSp.of_all
-  have e : (!Taint.clobbers (Instr.alu AluOp.add Reg.eax (Src.reg Reg.edx)) Reg.esp) = true := rfl
   rw [Code.allInstrs_eq]
   cases c <;>
   simp only [instrs, mulArgs, widthC, VG.Impl.Bignum.X86.PublicRt.widthB, offIn, List.all_append, List.all_cons,
-    List.all_nil, List.all_replicate, e, ite_self] <;>
+    List.all_nil, VG.Proof.Bignum.X86.PublicRt.mulOff_noSp] <;>
   rw [← Code.allInstrs_eq] <;>
   rw [show Sse2.atBody.allInstrs (fun i => !Taint.clobbers i .esp)=true from VG.Proof.Mont.X86.Sse2.atBody_allNoSp] <;> rfl
 

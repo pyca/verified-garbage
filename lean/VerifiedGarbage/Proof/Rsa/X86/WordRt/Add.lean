@@ -56,7 +56,7 @@ theorem addHead_ok {s : State} {is : List Instr} {Q : State → Prop} (h : RtWs 
   obtain pp₃ : PtrAt u₃ B .ebp (arr (kw len) t) := by rw [PtrAt, K₃.1 _ (by decide)]; exact p₂
   obtain pa₅ : PtrAt u₅ B .eax (arr (kw len) t + 4 * wq a) := by
     rw [PtrAt, U₅.gpr, U₄.gpr, U₄.other _ (by decide), BitVec.toNat_add, pp₃, e₃, BitVec.toNat_ofNat,
-      Nat.mod_eq_of_lt (a := 4 * wq a) (by have := hm.le; omega_arith)]
+      Nat.mod_eq_of_lt (a := 4 * wq a) (by have := hm.le; have := VG.Proof.Rsa.X86.KeyRt.kw_bound h.lenLe; omega_arith)]
     omega_using []
   refine wp_movS (readSrc_ptr ws₅ pa₅ (d := 0) (by omega_using [hw, ft])) fun u₆ U₆ _ => wp_addS rfl fun u₇ U₇ c₇ => ?_
   refine wp_sbbS rfl c₇ fun u₈ U₈ _ => wp_movS rfl fun u₉ U₉ _ => ?_

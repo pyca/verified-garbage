@@ -73,24 +73,19 @@ theorem zeroArrays_ok {s : State} (h : RtWs L s B Z len N) {n : Nat} (hn : 0 < n
   unfold zeroArrays
   simp only [List.append_assoc, List.cons_append, List.nil_append]
   refine WP.seq (arrPtr_ok hl hle h.edi (by decide) (by decide) (by rw [a0]; decide)
-    fun u₁ K₁ m₁ p₁ e₁ => wp_movS rfl fun u₂ U₂ _ => ?_)
-  refine VG.Proof.Bignum.X86.PublicRt.adds_ok (r := .ecx) (t := .edx) (by decide) n fun u₃ K₃ m₃ e₃ =>
-    wp_movS rfl fun u₄ U₄ _ => WP.block_nil ?_
+    fun u₁ K₁ m₁ p₁ e₁ => wp_imul3 fun u₃ U₃ => wp_movS rfl fun u₄ U₄ _ => WP.block_nil ?_)
   have K : Keeps [.eax, .ecx, .edx, .ebp] s u₄ :=
-    (((K₁.mono (by decide)).trans (U₂.keeps.mono (by decide))).trans (K₃.mono (by decide))).trans
-      (U₄.keeps.mono (by decide))
-  have m : u₄.mem = s.mem := by rw [U₄.mem, m₃, U₂.mem, m₁]
-  have edx₂ : (u₂.gpr .edx).toNat = 4 * kw len + 8 := by rw [U₂.other _ (by decide)]; exact e₁
+    ((K₁.mono (by decide)).trans (U₃.keeps.mono (by decide))).trans (U₄.keeps.mono (by decide))
+  have m : u₄.mem = s.mem := by rw [U₄.mem, U₃.mem, m₁]
+  have hn32 : n < 2 ^ 32 := by
+    have := Nat.le_mul_of_pos_right n (show 0 < kw len + 2 by omega_using [])
+    omega_using [this, fits, le, nw]
   have ecx : (u₄.gpr .ecx).toNat = 4 * (n * (kw len + 2)) := by
-    rw [U₄.other _ (by decide), e₃, U₂.gpr, edx₂]
-    simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
-    rw [show (0 : BitVec 32).toNat = 0 from rfl]
-    rw [e8, Nat.mod_eq_of_lt (a := 4 * (n * (kw len + 2))) (by omega_using [fits, le, nw])]
-    simp only [Nat.zero_add]
-    rw [Nat.mod_eq_of_lt (by omega_using [fits, le, nw])]
+    rw [U₄.other _ (by decide), U₃.gpr, BitVec.toNat_mul, e₁ (by decide), BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn32,
+      Nat.mul_comm, e8, Nat.mod_eq_of_lt (by omega_using [fits, le, nw])]
   refine WP.mono (VG.Proof.Bignum.X86.PublicRt.zeroLoop_ok (h.rt.of_keeps K) (x := arr (kw len) 0)
     (N := n * (kw len + 2)) pos (by rw [a0]; omega_using [fits, le])
-    (by rw [PtrAt, U₄.other _ (by decide), K₃.1 _ (by decide), U₂.other _ (by decide)]; exact p₁)
+    (by rw [PtrAt, U₄.other _ (by decide), U₃.other _ (by decide)]; exact p₁)
     ecx U₄.gpr) fun t ⟨O, V, Kt⟩ => ?_
   rw [m] at O
   have Kall : Keeps [.eax, .ecx, .edx, .ebp] s t := K.trans (Kt.mono (by decide))

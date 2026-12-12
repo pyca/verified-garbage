@@ -428,9 +428,9 @@ theorem topH_ok {s : State} {is : List Instr} {Q : State → Prop} {B : Addr} {Z
   obtain et₃ : u₃.gpr t = u₂.gpr t := U₃.other _ hrt.symm
   rw [PtrAt, U₅.gpr, U₄.gpr, U₃.gpr, et₃, e₂]
   obtain h4 : (BitVec.ofNat 32 (4 * wq a)).toNat = 4 * wq a := by
-    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by have := hm.le; omega_arith)
+    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by have := hm.le; have := VG.Proof.Rsa.X86.KeyRt.kw_bound h.lenLe; omega_arith)
   obtain hi4 : (BitVec.ofNat 32 (4 * i)).toNat = 4 * i := by
-    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by have := hm.le; omega_arith)
+    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by have := hm.le; have := VG.Proof.Rsa.X86.KeyRt.kw_bound h.lenLe; omega_arith)
   rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_add, hp₂, h4, hi4]
   have := B.isLt
   omega_using [hi, hw, fit, nw]

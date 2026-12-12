@@ -57,6 +57,49 @@ theorem adds_ok {r t : Reg} (hrt : r ≠ t) (j : Nat)
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
     rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, Nat.succ_mul, Nat.add_comm]
+/-- `mulPtr r t j c`: `r = edi + c + j t`. -/
+theorem mulPtr_ok {r t : Reg} (hrt : r ≠ t) (j c : Nat) (hj : j < 2 ^ 32)
+    (k : ∀ u, Keeps [r] s u → u.mem = s.mem →
+      (u.gpr r).toNat = ((s.gpr .edi).toNat + c + j * (s.gpr t).toNat) % 2 ^ 32 → WP isa (.block is) u Q) :
+    WP isa (.block (mulPtr r t j c ++ is)) s Q := by
+  unfold mulPtr
+  split
+  · simp only [List.cons_append, List.nil_append]
+    refine wp_movS rfl fun s₁ u₁ _ => wp_addS rfl fun s₂ u₂ _ => adds_ok hrt j fun u K m e => ?_
+    refine k u ((u₁.keeps.trans u₂.keeps).trans K) (by rw [m, u₂.mem, u₁.mem]) ?_
+    rw [e, u₂.gpr, u₁.gpr, u₂.other _ hrt.symm, u₁.other _ hrt.symm]
+    simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
+    omega_using []
+  rename_i hre
+  have hre : r ≠ .edi := fun h => hre (Or.inl h)
+  simp only [List.cons_append, List.nil_append]
+  refine wp_imul3 fun s₁ u₁ => wp_addS rfl fun s₂ u₂ _ => wp_addS rfl fun s₃ u₃ _ => ?_
+  refine k s₃ ((u₁.keeps.trans u₂.keeps).trans u₃.keeps) (by rw [u₃.mem, u₂.mem, u₁.mem]) ?_
+  rw [u₃.gpr, u₂.gpr, u₁.gpr, u₁.other _ (Ne.symm hre)]
+  simp only [BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_ofNat]
+  rw [Nat.mod_eq_of_lt (a := j) hj, Nat.mul_comm (s.gpr t).toNat j]
+  omega_using []
+
+/-- `mulOff r t j c`: `r = c + j t`. -/
+theorem mulOff_ok {r t : Reg} (hrt : r ≠ t) (j c : Nat) (hj : j < 2 ^ 32)
+    (k : ∀ u, Keeps [r] s u → u.mem = s.mem →
+      (u.gpr r).toNat = (c + j * (s.gpr t).toNat) % 2 ^ 32 → WP isa (.block is) u Q) :
+    WP isa (.block (mulOff r t j c ++ is)) s Q := by
+  unfold mulOff
+  split
+  · simp only [List.cons_append]
+    refine wp_movS rfl fun s₁ u₁ _ => adds_ok hrt j fun u K m e => ?_
+    refine k u (u₁.keeps.trans K) (by rw [m, u₁.mem]) ?_
+    rw [e, u₁.gpr, u₁.other _ hrt.symm]
+    simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
+    omega_using []
+  simp only [List.cons_append, List.nil_append]
+  refine wp_imul3 fun s₁ u₁ => wp_addS rfl fun s₂ u₂ _ => ?_
+  refine k s₂ (u₁.keeps.trans u₂.keeps) (by rw [u₂.mem, u₁.mem]) ?_
+  rw [u₂.gpr, u₁.gpr]
+  simp only [BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_ofNat]
+  rw [Nat.mod_eq_of_lt (a := j) hj, Nat.mul_comm (s.gpr t).toNat j]
+  omega_using []
 end
 
 /-- `widthB k r`: `r = B`. -/
@@ -65,19 +108,18 @@ theorem widthB_ok {s : State} {is : List Instr} {Q : State → Prop} {k len : Na
     (kk : ∀ t, Keeps [r] s t → t.mem = s.mem → t.gpr r = BitVec.ofNat 32 (wb len) → WP isa (.block is) t Q) :
     WP isa (.block (widthB k r ++ is)) s Q := by
   simp only [widthB, List.cons_append, List.nil_append]
-  refine wp_movS hr fun s₁ u₁ _ => wp_addS rfl fun s₂ u₂ _ => wp_shr (by decide) fun s₃ u₃ => ?_
-  refine wp_addS rfl fun s₄ u₄ _ => wp_addS rfl fun s₅ u₅ _ => wp_addS rfl fun s₆ u₆ _ => ?_
-  have w : ∀ {a b c : State}, Keeps [r] a b → Keeps [r] b c → Keeps [r] a c := fun h₁ h₂ => h₁.trans h₂
-  refine kk s₆ (w (w (w (w (w u₁.keeps u₂.keeps) u₃.keeps) u₄.keeps) u₅.keeps) u₆.keeps)
-    (by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]) ?_
-  rw [u₆.gpr, u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr, u₁.gpr]
+  refine wp_movS hr fun s₁ u₁ _ => wp_addS rfl fun s₂ u₂ _ => wp_andi fun s₃ u₃ => ?_
+  refine kk s₃ ((u₁.keeps.trans u₂.keeps).trans u₃.keeps) (by rw [u₃.mem, u₂.mem, u₁.mem]) ?_
+  rw [u₃.gpr, u₂.gpr, u₁.gpr]
+  have hm : (0xFFFFFFF8 : BitVec 32) = BitVec.allOnes 32 <<< 3 := by decide
+  rw [hm, ← BitVec.shiftLeft_ushiftRight]
   apply BitVec.eq_of_toNat_eq
   have h7 : (BitVec.ofNat 32 len + 7).toNat = len + 7 := by
     have e7 : (7 : BitVec 32).toNat = 7 := rfl
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, e7, Nat.mod_eq_of_lt (a := len) (by omega_using [hl])]
     omega_using [hl]
-  simp only [BitVec.toNat_add, BitVec.toNat_ushiftRight, h7, BitVec.toNat_ofNat, wb, Spec.Rsa.modulusWords,
-    Nat.shiftRight_eq_div_pow]
+  simp only [BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, h7, BitVec.toNat_ofNat, wb, Spec.Rsa.modulusWords,
+    Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]
   omega_using []
 
 /-- `slotPtr r j t`: `r = edi + 256 + j B`, `t = B`. -/
@@ -88,21 +130,14 @@ theorem slotPtr_ok {s : State} {is : List Instr} {Q : State → Prop} {base : Ad
       u.gpr t = BitVec.ofNat 32 (wb len) → WP isa (.block is) u Q) :
     WP isa (.block (slotPtr r j t ++ is)) s Q := by
   have hw := wb_le hl
-  simp only [slotPtr, List.append_assoc, List.cons_append]
-  refine widthB_ok hr hl fun s₁ K₁ m₁ e₁ => wp_movS rfl fun s₂ u₂ _ => wp_addS rfl fun s₃ u₃ _ => ?_
-  refine adds_ok hrt j fun u K m e => ?_
-  have et : s₃.gpr t = BitVec.ofNat 32 (wb len) := by
-    rw [u₃.other _ hrt.symm, u₂.other _ hrt.symm, e₁]
+  simp only [slotPtr, List.append_assoc]
+  refine widthB_ok hr hl fun s₁ K₁ m₁ e₁ => mulPtr_ok hrt j numOff (by omega_using [hj]) fun u K m e => ?_
   have edi₁ : s₁.gpr .edi = s.gpr .edi := K₁.1 _ (by simp [hte.symm])
-  have K₃ : Keeps [r] s₁ u := (u₂.keeps.trans u₃.keeps).trans K
-  refine kk u ((K₁.mono (by simp)).trans (K₃.mono (by simp)))
-    (by rw [m, u₃.mem, u₂.mem, m₁]) ?_ (by rw [K.1 _ (by simp [hrt.symm]), et])
-  rw [PtrAt, e, u₃.gpr, u₂.gpr, et, edi₁]
-  have : j * wb len ≤ 8 * 1024 := Nat.mul_le_mul hj hw
   have hB : (BitVec.ofNat 32 (wb len)).toNat = wb len := by
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega_using [hw])
-  simp only [BitVec.toNat_add, BitVec.toNat_ofNat, hB, hedi, numAt, numOff]
-  rw [Nat.mod_eq_of_lt (a := 256) (by omega_using []), Nat.mod_eq_of_lt (a := j * wb len) (by omega_using [this]), Nat.mod_add_mod,
-    Nat.add_assoc]
+  refine kk u ((K₁.mono (by simp)).trans (K.mono (by simp)))
+    (by rw [m, m₁]) ?_ (by rw [K.1 _ (by simp [hrt.symm]), e₁])
+  rw [PtrAt, e, e₁, edi₁, hB, hedi, numAt, numOff]
+  omega_using []
 
 end VG.Proof.Bignum.X86.PublicRt

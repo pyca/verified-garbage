@@ -77,8 +77,7 @@ def preArg : Nat := 18
 /-- `r = Bc`, the bytes of a number of the context, with `k` words pushed. -/
 def widthC (k : Nat) : Ctx → Reg → List Instr
   | .wide, r => widthB k r
-  | .half, r => widthB k r ++ [.shift .shr r 3, .alu .add r (.imm 1), .shift .shr r 1,
-      .alu .add r (.reg r), .alu .add r (.reg r), .alu .add r (.reg r)]
+  | .half, r => widthB k r ++ [.alu .add r (.imm 8), .alu .and r (.imm 0xFFFFFFF0), .shift .shr r 1]
 
 /-- `t = 2 Bc + 32`, the stride of the context's slots. -/
 def strideC (c : Ctx) (t : Reg) : List Instr :=
@@ -92,8 +91,7 @@ def mulA : Loc := .fixed mulAOff
 
 /-- `r` points to the number; `t` changes. -/
 def ptrTo : Loc → Reg → Reg → List Instr
-  | .slot c j, r, t => strideC c t ++ [.mov r (.reg .edi), .alu .add r (.imm (BitVec.ofNat 32 numBase))] ++
-      List.replicate j (.alu .add r (.reg t))
+  | .slot c j, r, t => strideC c t ++ PublicRt.mulPtr r t j numBase
   | .fixed o, r, _ => [.mov r (.reg .edi), .alu .add r (.imm (BitVec.ofNat 32 o))]
 
 /-- A count of bytes: `k Bc + e` for `k` one or two. -/
@@ -220,7 +218,7 @@ def loadTop (x : Loc) (n : Cnt) (p l : Nat) : Prog isa :=
 
 /-- `eax` the offset of the number, from `edx` the stride. -/
 def offIn : Loc → List Instr
-  | .slot _ j => .mov .eax (.imm (BitVec.ofNat 32 numBase)) :: List.replicate j (.alu .add .eax (.reg .edx))
+  | .slot _ j => PublicRt.mulOff .eax .edx j numBase
   | .fixed o => [.mov .eax (.imm (BitVec.ofNat 32 o))]
 
 /-- The arguments of `vg_rsa_mont_mul_at` in the context `c`, for the slots `o`,
