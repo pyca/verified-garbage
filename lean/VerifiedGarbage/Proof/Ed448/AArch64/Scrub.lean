@@ -46,24 +46,24 @@ namespace VG.Proof.Ed448.AArch64.Scrub
 open VG.AArch64 VG.AArch64.Scrub
 
 theorem publicKeyOk : ScrubAllOk
-    (Spec.Ed448.publicKeyContract (AArch64.abi.withConsts Impl.X448.AArch64.Base.combConsts) 400)
-    400 (Spec.Ed448.publicKeySig.retBits AArch64.abi.ptrBits) :=
+    (Spec.Ed448.publicKeyContract (AArch64.abi.withConsts Impl.X448.AArch64.Base.combConsts) 432)
+    432 (Spec.Ed448.publicKeySig.retBits AArch64.abi.ptrBits) :=
   scrubAllOk_consts (sig := Spec.Ed448.publicKeySig)
-    (c₀ := (Impl.X448.AArch64.Base.combSym, Impl.X448.AArch64.Base.combWords)) (cs := []) (W := 400)
+    (c₀ := (Impl.X448.AArch64.Base.combSym, Impl.X448.AArch64.Base.combWords)) (cs := []) (W := 432)
     (by decide) (by decide) (Nat.le_refl _) (WholeLocal.publicKeyPostOut_local _)
 
 theorem signCachedOk : ScrubAllOk
-    (Spec.Ed448.signCachedContract (AArch64.abi.withConsts Impl.X448.AArch64.Base.combConsts) 400)
-    400 (Spec.Ed448.signCachedSig.retBits AArch64.abi.ptrBits) :=
+    (Spec.Ed448.signCachedContract (AArch64.abi.withConsts Impl.X448.AArch64.Base.combConsts) 432)
+    432 (Spec.Ed448.signCachedSig.retBits AArch64.abi.ptrBits) :=
   scrubAllOk_consts (sig := Spec.Ed448.signCachedSig)
-    (c₀ := (Impl.X448.AArch64.Base.combSym, Impl.X448.AArch64.Base.combWords)) (cs := []) (W := 400)
+    (c₀ := (Impl.X448.AArch64.Base.combSym, Impl.X448.AArch64.Base.combWords)) (cs := []) (W := 432)
     (by decide) (by decide) (Nat.le_refl _) (WholeLocal.signCachedPostOut_local _)
 
 theorem verifyOk : ScrubAllOk
-    (Spec.Ed448.verifyContract (AArch64.abi.withConsts Impl.Ed448.AArch64.Sparse.baseConsts) 400)
-    400 (Spec.Ed448.verifySig.retBits AArch64.abi.ptrBits) :=
+    (Spec.Ed448.verifyContract (AArch64.abi.withConsts Impl.Ed448.AArch64.Sparse.baseConsts) 432)
+    432 (Spec.Ed448.verifySig.retBits AArch64.abi.ptrBits) :=
   scrubAllOk_consts (sig := Spec.Ed448.verifySig)
-    (c₀ := (Impl.Ed448.AArch64.Sparse.baseSym, Impl.Ed448.AArch64.Sparse.baseWords)) (cs := []) (W := 400)
+    (c₀ := (Impl.Ed448.AArch64.Sparse.baseSym, Impl.Ed448.AArch64.Sparse.baseWords)) (cs := []) (W := 432)
     (by decide) (by decide) (Nat.le_refl _) (WholeLocal.verifyPostOut_local _)
 
 /-! ## What the cleanup needs of the code -/
@@ -120,7 +120,7 @@ private theorem sponge_side (v : Permutation) :
     sideAll_noDit_of_calleeSide (squeezeWith_side v (own := Impl.Sha3.AArch64.Fn.finalizeOwn) (by decide))⟩
 
 theorem publicKey_side (v : Permutation) :
-    sideAll (fun i => !i.writesDit) (PublicKey.publicKeyWith v.callee) = true ∧ 16 * (PublicKey.publicKeyWith v.callee).aarch64Depth ≤ 352 := by
+    sideAll (fun i => !i.writesDit) (PublicKey.publicKeyWith v.callee) = true ∧ 16 * (PublicKey.publicKeyWith v.callee).aarch64Depth ≤ 384 := by
   have h := stub_side
   simp only [Bool.and_eq_true] at h
   obtain ⟨ha, hp, hs⟩ := sponge_side v
@@ -132,7 +132,7 @@ theorem publicKey_side (v : Permutation) :
     (by decide)
 
 theorem signCached_side (v : Permutation) :
-    sideAll (fun i => !i.writesDit) (SignCached.signCachedWith v.callee) = true ∧ 16 * (SignCached.signCachedWith v.callee).aarch64Depth ≤ 352 := by
+    sideAll (fun i => !i.writesDit) (SignCached.signCachedWith v.callee) = true ∧ 16 * (SignCached.signCachedWith v.callee).aarch64Depth ≤ 384 := by
   have h := stub_side
   simp only [Bool.and_eq_true] at h
   obtain ⟨ha, hp, hs⟩ := sponge_side v
@@ -144,7 +144,7 @@ theorem signCached_side (v : Permutation) :
     (by decide)
 
 theorem verify_side (v : Permutation) :
-    sideAll (fun i => !i.writesDit) (Verify.verifyWith v.callee) = true ∧ 16 * (Verify.verifyWith v.callee).aarch64Depth ≤ 352 := by
+    sideAll (fun i => !i.writesDit) (Verify.verifyWith v.callee) = true ∧ 16 * (Verify.verifyWith v.callee).aarch64Depth ≤ 384 := by
   have h := stub_side
   simp only [Bool.and_eq_true] at h
   obtain ⟨ha, hp, hs⟩ := sponge_side v
@@ -225,8 +225,8 @@ open VG.Proof.Sha3.AArch64 (Permutation)
 
 theorem publicKey (v : Permutation) :
     VerifiedScrubbed target (Impl.Ed448.AArch64.Fn.publicKey v.callee)
-      (Spec.Ed448.publicKeyContract ((abi.withConsts Impl.X448.AArch64.Base.combConsts).withFns (Impl.Ed448.AArch64.Fn.addrs v.callee)) 400) 0 :=
-  Proof.Sha3.AArch64.verifiedScrubbedEntryAll (sig := Spec.Ed448.publicKeySig) (stack := 352) (F := 48)
+      (Spec.Ed448.publicKeyContract ((abi.withConsts Impl.X448.AArch64.Base.combConsts).withFns (Impl.Ed448.AArch64.Fn.addrs v.callee)) 432) 0 :=
+  Proof.Sha3.AArch64.verifiedScrubbedEntryAll (sig := Spec.Ed448.publicKeySig) (stack := 384) (F := 48)
     (Scrub.addrs_frame v.callee) (by decide) rfl
     (Proof.Ed448.AArch64.PublicKey.publicKey_verified v Proof.Ed448.AArch64.scalarBase_baseOk) (Scrub.publicKey_via v.callee) (Scrub.publicKey_side v).1 (Scrub.publicKey_side v).2
     (Nat.le_of_ble_eq_true rfl) rfl (fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h)
@@ -235,8 +235,8 @@ theorem publicKey (v : Permutation) :
 
 theorem signCached (v : Permutation) :
     VerifiedScrubbed target (Impl.Ed448.AArch64.Fn.signCached v.callee)
-      (Spec.Ed448.signCachedContract ((abi.withConsts Impl.X448.AArch64.Base.combConsts).withFns (Impl.Ed448.AArch64.Fn.addrs v.callee)) 400) 0 :=
-  Proof.Sha3.AArch64.verifiedScrubbedEntryAll (sig := Spec.Ed448.signCachedSig) (stack := 352) (F := 48)
+      (Spec.Ed448.signCachedContract ((abi.withConsts Impl.X448.AArch64.Base.combConsts).withFns (Impl.Ed448.AArch64.Fn.addrs v.callee)) 432) 0 :=
+  Proof.Sha3.AArch64.verifiedScrubbedEntryAll (sig := Spec.Ed448.signCachedSig) (stack := 384) (F := 48)
     (Scrub.addrs_frame v.callee) (by decide) rfl
     (Proof.Ed448.AArch64.SignCached.signCached_verified v Proof.Ed448.AArch64.scalarBase_baseOk) (Scrub.signCached_via v.callee) (Scrub.signCached_side v).1 (Scrub.signCached_side v).2
     (Nat.le_of_ble_eq_true rfl) rfl (WholeLocal.signCachedPre_local _)
@@ -245,8 +245,8 @@ theorem signCached (v : Permutation) :
 
 theorem verify (v : Permutation) :
     VerifiedScrubbed target (Impl.Ed448.AArch64.Fn.verify v.callee)
-      (Spec.Ed448.verifyContract ((abi.withConsts Impl.Ed448.AArch64.Sparse.baseConsts).withFns (Impl.Ed448.AArch64.Fn.addrs v.callee)) 400) 32 :=
-  Proof.Sha3.AArch64.verifiedScrubbedEntryAll (sig := Spec.Ed448.verifySig) (stack := 352) (F := 48)
+      (Spec.Ed448.verifyContract ((abi.withConsts Impl.Ed448.AArch64.Sparse.baseConsts).withFns (Impl.Ed448.AArch64.Fn.addrs v.callee)) 432) 32 :=
+  Proof.Sha3.AArch64.verifiedScrubbedEntryAll (sig := Spec.Ed448.verifySig) (stack := 384) (F := 48)
     (Scrub.addrs_frame v.callee) (by decide) rfl
     (Proof.Ed448.AArch64.Verify.verify_verified v
       (Proof.Ed448.AArch64.Sparse.verified_eqOk Proof.Ed448.recover_ok)) (Scrub.verify_via v.callee) (Scrub.verify_side v).1 (Scrub.verify_side v).2

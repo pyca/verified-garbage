@@ -82,7 +82,7 @@ end VG.Impl.Ed448.AArch64.PublicKey
 namespace VG.Impl.Ed448.AArch64.Fn
 
 /-- `vg_ed448_public_key`: `PublicKey.publicKeyWith`, its registers cleared and
-its 400 bytes of stack zeroed. -/
+its 432 bytes of stack zeroed. -/
 def publicKey (c : Impl.Sha3.AArch64.Callee) : Prog AArch64.isa :=
   whole c 0 "vg_ed448_public_key_core" (PublicKey.publicKeyWith c (via := true))
 

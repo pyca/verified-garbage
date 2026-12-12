@@ -75,10 +75,10 @@ theorem zeroWords_ok {s : State} {E : Addr} (he : s.sp = E)
         · exact hu.words j (by omega_using [hj, hjn])
         · exact Offset.sep _ (by omega_using [hjn]) (by omega_using [hn, hj]) (by omega_using [hn])
 
-theorem Ctx.zeroWords {E : Addr} {g : Reg → BitVec 64} {v : VReg → BitVec 128}
-    {m₀ : Mem} {rd wr : List Region} {s : State} (hc : Ctx E g v m₀ rd wr s)
+theorem CtxK.zeroWords {k : Nat} {E : Addr} {g : Reg → BitVec 64} {v : VReg → BitVec 128}
+    {m₀ : Mem} {rd wr : List Region} {s : State} (hc : CtxK k E g v m₀ rd wr s)
     {start count : Nat} (hn : start + count ≤ 32) :
-    WP isa (.block (zeroWords start count)) s fun t => Ctx E g v m₀ rd wr t ∧
+    WP isa (.block (zeroWords start count)) s fun t => CtxK k E g v m₀ rd wr t ∧
       Frame [⟨E + BitVec.ofNat 64 (8 * start), 8 * count⟩] s.mem t.mem ∧
       ∀ j < count, t.mem.readW (E + BitVec.ofNat 64 (8 * (start + j))) 64 = 0 := by
   refine WP.mono (zeroWords_ok hc.sp (by rw [hc.wr]; exact List.mem_cons_self) start count hn)

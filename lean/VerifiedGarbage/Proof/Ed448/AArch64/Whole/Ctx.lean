@@ -171,7 +171,7 @@ call's arguments.
 namespace VG.Proof.Ed448.AArch64.Whole
 
 open VG VG.AArch64 VG.Impl.Ed448.AArch64.Whole
-open VG.Proof.Ed25519.AArch64.Whole (Within FR ARGS CK)
+open VG.Proof.Ed25519.AArch64.Whole (Within FR ARGS CK48)
 
 structure Env where
   E : Addr
@@ -199,16 +199,16 @@ structure Env.Ok (V : Env) : Prop where
   args : ARGS V.E ∈ V.ins
   ls : ∀ p ∈ V.ls, p.1 % 8 = 0 ∧ p.1 + 8 ≤ 256
   fo : ∀ R ∈ V.outs, (FR V.E).Disjoint R
-  co : ∀ R ∈ V.outs, (CK V.E).Disjoint R
-  e16 : 16 ≤ V.E.toNat
+  co : ∀ R ∈ V.outs, (CK48 V.E).Disjoint R
+  e48 : 48 ≤ V.E.toNat
   tin : TBL V.T V.words ∈ V.ins
   tfr : (TBL V.T V.words).Disjoint (FR V.E)
-  tck : (TBL V.T V.words).Disjoint (CK V.E)
+  tck : (TBL V.T V.words).Disjoint (CK48 V.E)
   tout : ∀ R ∈ V.outs, (TBL V.T V.words).Disjoint R
   tfit : V.T.toNat + 8 * V.words.length ≤ 2 ^ 64
 
 abbrev WCtx (V : Env) (g : Reg → Addr) (vec : VReg → BitVec 128) (m₀ : Mem) (t : State) : Prop :=
-  VG.Proof.Ed25519.AArch64.Whole.Ctx V.E g vec m₀ V.ins V.outs t ∧ Kept V.E t.mem V.ls ∧
+  VG.Proof.Ed25519.AArch64.Whole.CtxK 48 V.E g vec m₀ V.ins V.outs t ∧ Kept V.E t.mem V.ls ∧
     t.syms V.sym = V.T
 
 variable {V : Env} {g : Reg → Addr} {vec : VReg → BitVec 128} {m₀ : Mem} {t u : State}
@@ -216,15 +216,15 @@ variable {V : Env} {g : Reg → Addr} {vec : VReg → BitVec 128} {m₀ : Mem} {
 theorem slot_sub_fr (E : Addr) {d : Nat} (h : d + 8 ≤ 256) : Region.Sub (slot E d) (FR E) :=
   Offset.sub_base _ h
 
-theorem slot_ck (E : Addr) {d : Nat} (h : d + 8 ≤ 256) : (slot E d).Disjoint (CK E) :=
-  ((Offset.below_disjoint E (m := 16) (l := 256) (by decide)).sub_right (slot_sub_fr E h)).symm
+theorem slot_ck (E : Addr) {d : Nat} (h : d + 8 ≤ 256) : (slot E d).Disjoint (CK48 E) :=
+  ((Offset.below_disjoint E (m := 48) (l := 256) (by decide)).sub_right (slot_sub_fr E h)).symm
 
 /-- A region within the locals, apart from the kept words. -/
 def Apart (V : Env) (r : Region) : Prop := Within r (FR V.E) ∧ ∀ p ∈ V.ls, (slot V.E p.1).Disjoint r
 
 /-- Writes within `outs`, the locals apart from the kept words, and the frame of a callee. -/
 theorem kept_frame (hV : V.Ok) {m m' : Mem} (h : Kept V.E m V.ls) {ws : List Region}
-    (hf : Frame (ws ++ [CK V.E]) m m') (hw : ∀ r ∈ ws, Apart V r ∨ ∃ R ∈ V.outs, Within r R) :
+    (hf : Frame (ws ++ [CK48 V.E]) m m') (hw : ∀ r ∈ ws, Apart V r ∨ ∃ R ∈ V.outs, Within r R) :
     Kept V.E m' V.ls := by
   refine h.frame hf fun p hp r hr => ?_
   have hl := hV.ls p hp
@@ -291,19 +291,19 @@ theorem wsetup_ok (hV : V.Ok) (hc : WCtx V g vec m₀ t) {args : List (Reg × Sr
   obtain ⟨p, hp, heq⟩ := List.mem_map.mp hm
   exact hr p hp (heq ▸ hpres)
 
-/-- A call of verified code with at most one frame. -/
+/-- A call of verified code with at most three frames. -/
 theorem wcall (hV : V.Ok) (h : WCtx V g vec m₀ t)
     {name : String} {c : Prog isa} {k : Contract isa}
     (hv : ∀ s, k.pre s → ∃ trace s', Exec isa c s trace s' ∧ abiPreserved s s' ∧ k.post s s')
-    (hd : c.aarch64Depth ≤ 1)
+    (hd : c.aarch64Depth ≤ 3)
     {rd' wr' : List Region} (hpre : k.pre (t.callEntry.withRegions rd' wr'))
     (hcov : Covers (rd' ++ wr') (V.ins ++ FR V.E :: V.outs))
     (hw : ∀ r ∈ wr', Apart V r ∨ ∃ R ∈ V.outs, Within r R)
     {Q : State → Prop}
-    (hQ : ∀ u, WCtx V g vec m₀ u → Frame (wr' ++ [CK V.E]) t.mem u.mem →
+    (hQ : ∀ u, WCtx V g vec m₀ u → Frame (wr' ++ [CK48 V.E]) t.mem u.mem →
       k.post (t.callEntry.withRegions rd' wr') (u.withRegions rd' wr') → Q u) :
     WP isa (.call name c) t Q :=
-  WP.mono_syms (VG.Proof.Ed25519.AArch64.Whole.call_okF h.1 hv hd hpre hcov
+  WP.mono_syms (VG.Proof.Ed25519.AArch64.Whole.call_okK h.1 hv (by omega_using [hd]) (by decide) hpre hcov
     (fun r hr => (hw r hr).imp And.left id) fun u hu hf hp =>
       fun hsy => hQ u ⟨hu, kept_frame hV h.2.1 hf hw, by rw [hsy]; exact h.2.2⟩ hf hp)
     fun _ hq hsy => hq hsy
