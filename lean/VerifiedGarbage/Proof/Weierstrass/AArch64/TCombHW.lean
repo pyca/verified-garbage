@@ -680,4 +680,39 @@ theorem HEntZ.of_eq {K : TCombCfg} {base : Addr} {P : Point C} {s t : State} {z'
   refine ⟨fun x hx => by rw [he x hx]; exact h.lt x hx, ?_, by rw [e _ (by simp)]; exact h.z⟩
   rw [e _ (by simp), e _ (by simp), e _ (by simp)]; exact h.rep
 
+
+/-- The table's row `c < nc` and its bytes: readable, and past the working space. -/
+theorem rowW_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size nc st : Nat} {s : State} {T : Addr}
+    {tbl : List (List (Nat × Nat))} (hV : HVals K C P nc st tbl)
+    (hTM : TblMem s T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
+    (hout : ∀ i < (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl).length, ∀ b < 8,
+      size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) {c : Nat} (hc : c < nc) :
+    InRegions (s.rd ++ s.wr) (T + BitVec.ofNat 64 (c * K.tblBytes)) (16 * K.M.n * K.H) ∧
+    ∀ b < K.tblBytes, size ≤ ofs base (T + BitVec.ofNat 64 (c * K.tblBytes) + BitVec.ofNat 64 b) := by
+  obtain hHd : K.H = 2 ^ (K.w - 1) := rfl
+  obtain hlen := tcombWords_length (n := K.M.n) (R := 2 ^ (64 * K.M.n)) (p := C.p) hV.hamb.len hV.hamb.lenH
+  obtain e : 16 * K.M.n * K.H = 8 * (K.H * (2 * K.M.n)) := by
+    rw [Nat.mul_comm K.H, ← Nat.mul_assoc, ← Nat.mul_assoc]
+  obtain h2 := Nat.mul_le_mul_right (16 * K.M.n * K.H) (show c + 1 ≤ nc from hc)
+  rw [Nat.succ_mul] at h2
+  refine ⟨?_, fun b hb => ?_⟩
+  · obtain ⟨r, hr, hcn⟩ := hTM.rd
+    refine ⟨r, hr, Region.contains_off hcn ?_⟩
+    rw [hlen, TCombCfg.tblBytes, ← hHd, Nat.mul_left_comm 8 nc, ← e]
+    omega_using [h2]
+  · obtain h := hout ((c * K.tblBytes + b) / 8) (by
+      rw [hlen, ← hHd]
+      obtain eT : K.tblBytes = 8 * (K.H * (2 * K.M.n)) := by rw [TCombCfg.tblBytes, e]
+      rw [eT] at hb ⊢
+      generalize K.H * (2 * K.M.n) = q at hb ⊢
+      refine (Nat.div_lt_iff_lt_mul (by decide)).mpr ?_
+      obtain h4 := Nat.mul_le_mul_right (8 * q) (show c + 1 ≤ nc from hc)
+      rw [Nat.succ_mul] at h4
+      obtain e2 : nc * q * 8 = nc * (8 * q) := by rw [Nat.mul_assoc, Nat.mul_comm q 8]
+      rw [e2]
+      omega_using [h4, hb]) ((c * K.tblBytes + b) % 8) (Nat.mod_lt _ (by decide))
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add, Nat.div_add_mod] at h
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+    exact h
+
 end VG.Proof.Weierstrass.AArch64
