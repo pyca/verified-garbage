@@ -143,6 +143,10 @@ mod vg_p256_comb;
 pub use vg_p256_comb::VG_P256_COMB;
 
 #[rustfmt::skip]
+mod vg_p256_comb_top;
+pub use vg_p256_comb_top::VG_P256_COMB_TOP;
+
+#[rustfmt::skip]
 mod vg_p256_gtab;
 pub use vg_p256_gtab::VG_P256_GTAB;
 
