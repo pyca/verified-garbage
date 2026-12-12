@@ -87,7 +87,7 @@ def maskArgs : List Instr :=
 
 /-- Once the lengths are equal. -/
 def rest (pdName : String) (pd : Prog isa) : Prog isa :=
-  .seq (.block callArgs) (.seq (.call pdName pd) (.seq (.block encArgs) (.seq encode
+  .seq (.block callArgs) (.seq (Impl.Arm.callSlot pdName Precomputed.oPd pd) (.seq (.block encArgs) (.seq encode
     (.seq (.block cmpArgs) (.seq Bignum.Arm.compareBytes (.seq (.block result) (.seq (.block copyArgs)
       (.seq Bignum.Arm.copyBytes (.seq (.block maskArgs) (.seq Bignum.Arm.maskBytes
         (.block [.mov .r0 (.reg .r3)])))))))))))
@@ -100,5 +100,8 @@ def body (pdName : String) (pd : Prog isa) : Prog isa :=
 /-- `vg_rsa_pkcs1_recover_precomputed`, calling a precomputed public
 operation (`pd`) by its name. -/
 def code (pdName : String) (pd : Prog isa) : Prog isa := wrap frameBytes (body pdName pd)
+
+/-- The body's name, the same for every `pd`. -/
+def bodyName : String := "vg_rsa_pkcs1_recover_precomputed_body"
 
 end VG.Impl.RsaPkcs1Sig.Arm.RecoverPrecomputed

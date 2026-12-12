@@ -9,6 +9,12 @@ import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Mem
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Callees
 public import VerifiedGarbage.Proof.Rsa.Arm.Stage.VP
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Vp
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.VPSlot
+import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Slot
+import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
+public import VerifiedGarbage.Proof.Framework.Arm.ViaReg
+public import VerifiedGarbage.Proof.Framework.Arm.ViaSlot
+public import VerifiedGarbage.Proof.Framework.Arm.SigWrap
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Rsa.Contract
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.EncodeTaint
@@ -1219,14 +1225,30 @@ theorem mask_vp : VP (C10 P) Impl.Bignum.Arm.maskBytes (C11 P) :=
 theorem fin_vp : VP (C11 P) (.block [.mov .r0 (.reg .r3)]) (Fin P) :=
   VP.taint [] fin_taint (fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil) fun _ _ h => fin_wp h
 
-theorem rest_vp (c : PdImpl) :
-    VP (fun σ s => H2 P σ s ∧ isa.eval .ne s = some false) (rest c.name c.code) (Fin P) :=
-  callArgs_vp.seq ((call_vp c).seq (encArgs_vp.seq (encode_vp.seq (cmpArgs_vp.seq (compare_vp.seq
-    (result_vp.seq (copyArgs_vp.seq (copy_vp.seq (maskArgs_vp.seq (mask_vp.seq fin_vp))))))))))
+/-- The start's slot of `r10`, in its push, holds `a`. -/
+abbrev KA (P : EP) (a : BitVec 32) (σ : State) : Prop := σ.mem.readW (P.lay.fr (P.lay.F + 40)) 32 = a
 
-theorem body_vp (c : PdImpl) : VP (S P) (body c.name c.code) (Fin P) :=
-  lenCheck_vp.seq (cmp_vp.seq (VP.ite (fun _ _ _ _ h₁ h₂ => by
-    rw [Proof.X25519.Arm.eval_ne, Proof.X25519.Arm.eval_ne, h₁.2, h₂.2]) fail_vp (rest_vp c)))
+theorem slot_of {n : String} {a : BitVec 32} {σ s : State} (h : S P σ s) (hk : KA P a σ) (ha : s.syms n = a) :
+    s.load32 (VG.Proof.Arm.slotAddr Impl.RsaPkcs1Sig.Arm.Precomputed.oPd s) = some (s.syms n) := by
+  rw [ha, ← hk]; exact h.2.slot
+
+theorem rest_vp (c : PdImpl) (a : BitVec 32) :
+    VP (fun σ s => (H2 P σ s ∧ isa.eval .ne s = some false) ∧ KA P a σ ∧ s.syms c.name = a) (rest c.name c.code)
+      (fun σ s => Fin P σ s ∧ KA P a σ ∧ s.syms c.name = a) :=
+  (callArgs_vp.withK (KA P a) c.name a).seq ((VP.callSlot (by decide) ((call_vp c).withK (KA P a) c.name a)
+    (fun _ _ h => slot_of h.1.1.1 h.2.1 h.2.2)
+    (fun _ _ _ _ h₁ h₂ => ⟨S_sp h₁.1.1.1 h₂.1.1.1, h₁.2.2.trans h₂.2.2.symm⟩)).seq
+    ((encArgs_vp.seq (encode_vp.seq (cmpArgs_vp.seq (compare_vp.seq
+      (result_vp.seq (copyArgs_vp.seq (copy_vp.seq (maskArgs_vp.seq (mask_vp.seq fin_vp))))))))).withK
+        (KA P a) c.name a))
+
+theorem body_vp (c : PdImpl) (a : BitVec 32) :
+    VP (fun σ s => S P σ s ∧ KA P a σ ∧ s.syms c.name = a) (body c.name c.code)
+      (fun σ s => Fin P σ s ∧ KA P a σ ∧ s.syms c.name = a) :=
+  (lenCheck_vp.withK (KA P a) c.name a).seq ((cmp_vp.withK (KA P a) c.name a).seq (VP.ite
+    (fun _ _ _ _ h₁ h₂ => by rw [Proof.X25519.Arm.eval_ne, Proof.X25519.Arm.eval_ne, h₁.1.2, h₂.1.2])
+    ((fail_vp.withK (KA P a) c.name a).mono (fun _ _ ⟨⟨h, k, y⟩, e⟩ => ⟨⟨h, e⟩, k, y⟩) fun _ _ h => h)
+    ((rest_vp c a).mono (fun _ _ ⟨⟨h, k, y⟩, e⟩ => ⟨⟨h, e⟩, k, y⟩) fun _ _ h => h)))
 
 end VG.Proof.RsaPkcs1Sig.Arm.Rc
 
@@ -1261,21 +1283,32 @@ theorem spec_sp {s : State} (h : spec.pre s) : stackBytes ≤ s.sp.toNat := by
     argRegs, reduceClassify, Loc.val] at h
   exact h.1
 
-theorem code_ok (c : PdImpl) {s : State} (h : spec.pre s) :
-    WP isa (code c.name c.code) s fun t => abiPreserved s t ∧ spec.post s t := by
+/-- The body's contract: the shared one, with `pd`'s address in `r10`, and public. -/
+abbrev bodySpec (n : String) : Contract isa :=
+  Proof.Arm.Contract.reg n .r10 (Spec.RsaPkcs1Sig.recoverPrecomputedContract (abi.withFns [n]) stackBytes)
+
+theorem entered_ka {s : State} (hsp : 56 + frameBytes ≤ s.sp.toNat) :
+    KA (ep s) (s.gpr .r10) (entered frameBytes s) := by
+  show (entered frameBytes s).mem.readW ((ep s).lay.fr (frameBytes + 40)) 32 = _
+  rw [ep_lay]; exact entered_slot hsp
+
+theorem code_ok (c : PdImpl) {s : State} (h' : (bodySpec c.name).pre s) :
+    WP isa (code c.name c.code) s fun t => abiPreserved s t ∧ (bodySpec c.name).post s t := by
+  have h : spec.pre s := h'.1
   obtain hs := spec_sp h
   obtain hin := in_of_pre h
   obtain st := entered_state h
   obtain hsp : 56 + frameBytes ≤ s.sp.toNat := by simp only [stackBytes] at hs; omega_using [hs]
   refine WP.mono (wrap_ok (by decide) (by omega_using [hsp]) (W := (ep s).lay.W)
     (Q := fun r m => Res (ep s) (entered frameBytes s) m r) (fun r hr => ?_)
-    (WP.mono ((body_vp c).wp _ _ st) fun u hu => ⟨hu.1.2.frame, hu.2⟩)
+    (WP.mono ((body_vp c (s.syms c.name)).wp _ _ ⟨st, (entered_ka hsp).trans h'.2, rfl⟩)
+      fun u hu => ⟨hu.1.1.2.frame, hu.1.2⟩)
     (hQ := fun _ m₁ m₂ hf hres nB hl hp hh hid => by
       have ok : (layOf frameBytes 36 (ep s).argv [(ep s).N, (ep s).E, (ep s).SIG, (ep s).PRE] [(ep s).OUT, (ep s).SCR] s 104).Ok (entered frameBytes s) := by
         rw [← ep_lay]; exact hin.ok
       have fit := ok.fits (ep s).OUT (List.mem_append_right _ List.mem_cons_self)
       exact written_frame hf (released_apart ok hsp (R := (ep s).OUT) (Or.inr (by simp)))
-        (by change (ep s).OUT.len ≤ 2 ^ 64; omega_using [fit]) (hres nB hl hp hh hid))) fun t ⟨abi, res⟩ => ⟨abi, ?_⟩
+        (by change (ep s).OUT.len ≤ 2 ^ 64; omega_using [fit]) (hres nB hl hp hh hid))) fun t ⟨abi, res⟩ => ⟨abi, (?_ : spec.post s t)⟩
   · rw [pushRegion_eq (F := frameBytes) (A := 36) (argv := (ep s).argv)
       (ro := [(ep s).N, (ep s).E, (ep s).SIG, (ep s).PRE]) (rw := [(ep s).OUT, (ep s).SCR]) hsp]
     exact hin.ok.push_apart r hr
@@ -1313,8 +1346,12 @@ theorem ep_eq {s₁ s₂ : State} (hp : spec.pub s₁ s₂) : ep s₁ = ep s₂ 
   rw [show State.addr (stackArg s₂ 0) = BitVec.setWidth 64 (stackArg s₂ 0) from rfl, he,
     show State.addr (stackArg s₂ 7) = BitVec.setWidth 64 (stackArg s₂ 7) from rfl, hw']
 
-theorem code_ct (c : PdImpl) : ConstantTime isa spec.pre spec.pub (code c.name c.code) := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂
+theorem code_ct (c : PdImpl) :
+    ConstantTime isa (bodySpec c.name).pre (bodySpec c.name).pub (code c.name c.code) := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁' h₂' hp' e₁ e₂
+  have h₁ : spec.pre s₁ := h₁'.1
+  have h₂ : spec.pre s₂ := h₂'.1
+  have hp : spec.pub s₁ s₂ := (Proof.Arm.SigWrap.pub_withFns hp'.1).1
   obtain hep := ep_eq hp
   obtain hsp : s₁.sp = s₂.sp := by
     sig_pub [Spec.RsaPkcs1Sig.recoverPrecomputedContract, Spec.RsaPkcs1Sig.recoverPrecomputedSig, abi,
@@ -1324,9 +1361,13 @@ theorem code_ct (c : PdImpl) : ConstantTime isa spec.pre spec.pub (code c.name c
     (fun a b h => by rw [h.1, h.2]; exact hsp)
     (fun a b h => by rw [h.1]; have := spec_sp h₁; simp only [stackBytes] at this; omega_using [this]) ?_
     s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
-  refine (body_vp (P := ep s₁) c).ct.mono ?_ fun _ _ _ => trivial
+  have hs₁ := spec_sp h₁
+  have hs₂ := spec_sp h₂
+  simp only [stackBytes] at hs₁ hs₂
+  refine (body_vp (P := ep s₁) c (s₁.syms c.name)).ct.mono ?_ fun _ _ _ => trivial
   rintro a b ⟨_, _, ⟨rfl, rfl⟩, rfl, rfl⟩
-  exact ⟨_, _, entered_state h₁, by rw [hep]; exact entered_state h₂⟩
+  exact ⟨_, _, ⟨entered_state h₁, (entered_ka (by omega_using [hs₁])).trans h₁'.2, rfl⟩, by
+    rw [hep]; exact ⟨entered_state h₂, (entered_ka (by omega_using [hs₂])).trans (h₂'.2.trans hp'.2.symm), hp'.2.symm⟩⟩
 
 /-- A state that meets the shared contract: a modulus of 64 bytes, `e` of one
 byte, SHA-256 (`out` of 32 bytes), an empty signature, and the stack
@@ -1351,15 +1392,100 @@ def satState : State where
   rd := [⟨0x2000, 64⟩, ⟨0x2100, 1⟩, ⟨0x3100, 0⟩, ⟨0x7000, 128⟩, ⟨0x8000, 36⟩]
   wr := [⟨0x1000, 32⟩, ⟨0x4000, 8448⟩]
 
-theorem sat : ∃ s, spec.pre s := by
+theorem sat0 : ∃ s, (Spec.RsaPkcs1Sig.recoverPrecomputedContract abi 2288).pre s := by
   sig_implies_sat [Spec.RsaPkcs1Sig.recoverPrecomputedContract, Spec.RsaPkcs1Sig.recoverPrecomputedSig, abi,
     argRegs, reduceClassify, Loc.val, State.addr]
     [satState, stackArg, stackArgAddr, Mem.readW, Mem.read, Spec.Rsa.lenValid, Spec.Rsa.scratchWords,
       Spec.Rsa.precomputedWords, Spec.Rsa.modulusWords, Spec.RsaPkcs1Sig.Hash.ofId,
       Spec.RsaPkcs1Sig.Hash.len] using satState
 
-/-- `vg_rsa_pkcs1_recover_precomputed`, calling `c`, meets the shared contract. -/
-theorem code_verified (c : PdImpl) : Verified target (code c.name c.code) spec :=
-  ⟨fun _ h => let ⟨t, s', he, hq⟩ := code_ok c h; ⟨t, s', he, hq.1, hq.2⟩, code_ct c, sat⟩
+theorem sat (n : String) :
+    ∃ s, (Spec.RsaPkcs1Sig.recoverPrecomputedContract (abi.withFns [n]) (stackBytes + (8 + Impl.Arm.wrapBytes 9))).pre s :=
+  let ⟨s, h⟩ := sat0; ⟨s, h⟩
+
+/-! ## The wrapper -/
+
+/-- The shared contract's precondition, postcondition and leakage. -/
+def rPre (pb : Nat) : Curry (Spec.RsaPkcs1Sig.recoverPrecomputedSig.words pb) (Mem → Prop) :=
+  fun _out outLen _n nLen _e eLen hash _sig _sigLen _scratch scratchLen _pre preLen _ =>
+    Spec.Rsa.lenValid nLen.toNat ∧ 1 ≤ eLen.toNat ∧ eLen.toNat ≤ nLen.toNat ∧
+      (∃ h, Spec.RsaPkcs1Sig.Hash.ofId hash.toNat = some h ∧ outLen.toNat = h.len) ∧
+      Spec.Rsa.publicScratchWords nLen.toNat ≤ scratchLen.toNat ∧
+      preLen.toNat = Spec.Rsa.precomputedWords nLen.toNat
+
+def rPost (pb : Nat) : Spec.RsaPkcs1Sig.recoverPrecomputedSig.Post pb :=
+  fun out outLen n nLen e eLen hash sig sigLen _scratch _scratchLen pre preLen m m' r =>
+    Spec.Rsa.publicPrecompute (Spec.Rsa.bytesAt m n nLen.toNat) = some (Spec.Rsa.wordsAt m pre preLen.toNat) →
+      ∀ h, Spec.RsaPkcs1Sig.Hash.ofId hash.toNat = some h →
+        Spec.Rsa.written m' out outLen.toNat r
+          (Spec.RsaPkcs1Sig.recover (Spec.Rsa.bytesAt m n nLen.toNat) (Spec.Rsa.bytesAt m e eLen.toNat) h
+            (Spec.Rsa.bytesAt m sig sigLen.toNat))
+
+def rLeak (pb : Nat) : Curry (Spec.RsaPkcs1Sig.recoverPrecomputedSig.words pb) (Mem → List Nat) :=
+  fun _out _outLen n nLen e eLen _hash sig sigLen _scratch _scratchLen pre preLen m =>
+    (Spec.Rsa.bytesAt m n nLen.toNat ++ Spec.Rsa.bytesAt m e eLen.toNat ++ Spec.Rsa.bytesAt m sig sigLen.toNat).map
+      (·.toNat) ++ (Spec.Rsa.wordsAt m pre preLen.toNat).map (·.toNat)
+
+/-- What the contract reads of memory, it reads in the buffers. -/
+theorem local_ok : Proof.Arm.SigWrap.SigLocal 32 Spec.RsaPkcs1Sig.recoverPrecomputedSig (rPre 32) (rPost 32)
+    (some (rLeak 32)) where
+  lists m m' vs := by
+    rw [Proof.Arm.SigWrap.lists_nil _ _ _ _ rfl, Proof.Arm.SigWrap.lists_nil _ _ _ _ rfl]
+  descs vs := Proof.Arm.SigWrap.descs_nil _ _ _ rfl
+  preIn
+    | [_, _, _, _, _, _, _, _, _, _, _, _, _], _, _, _, _, h => h
+  postIn
+    | [o, oL, n, nL, e, eL, _, g, gL, _, _, p, pL], m, m', _, _, _, ha, _, h => by
+      have hb := fun b hb => Proof.Arm.SigWrap.Agree.buf ha (b := b) hb
+      simp only [Spec.RsaPkcs1Sig.recoverPrecomputedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size] at hb
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ _ _ at h
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ _ _
+      dsimp only [Curry.apply, ArgWord.ofRaw, rPost] at h ⊢
+      simp only [agree_bytes hb.2.1, agree_bytes hb.2.2.1, agree_bytes hb.2.2.2.1, agree_words hb.2.2.2.2.2]
+      exact h
+  postOut
+    | [o, oL, _, _, _, _, _, _, _, _, _, _, _], m, m₁, m₂, r, _, _, hb, h => by
+      have ho : ∀ a, Region.Contains ⟨o, oL.toNat * 1⟩ a 1 → m₁ a = m₂ a :=
+        hb _ (by simp [Spec.RsaPkcs1Sig.recoverPrecomputedSig, Sig.bufs, Elem.size])
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ m₁ r at h
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ m₂ r
+      dsimp only [Curry.apply, ArgWord.ofRaw, rPost] at h ⊢
+      exact fun hP H hH => Proof.Rsa.Arm.Scrub.written_of (agree_bytes ho) (h hP H hH)
+  leak f hf
+    | [o, oL, n, nL, e, eL, _, g, gL, _, _, p, pL], m, m', _, ha, _ => by
+      cases hf
+      have hb := fun b hb => Proof.Arm.SigWrap.Agree.buf ha (b := b) hb
+      simp only [Spec.RsaPkcs1Sig.recoverPrecomputedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size] at hb
+      change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ = _
+      change _ = @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _
+      dsimp only [Curry.apply, ArgWord.ofRaw, rLeak]
+      simp only [agree_bytes hb.2.1, agree_bytes hb.2.2.1, agree_bytes hb.2.2.2.1, agree_words hb.2.2.2.2.2]
+
+theorem wrapOk (n : String) :
+    Proof.Arm.SigWrap.WrapOk (abi.withFns [n]) Spec.RsaPkcs1Sig.recoverPrecomputedSig n (rPre 32) (rPost 32)
+      (some (rLeak 32)) 9 stackBytes where
+  abi := Proof.Arm.SigWrap.WrapAbi.withFns (List.mem_singleton_self _) _
+  loc := local_ok
+  all := by
+    show (Proof.Arm.SigWrap.widthsOf 32 Spec.RsaPkcs1Sig.recoverPrecomputedSig).all (fun w => w = 32 ∨ w = 64) = true
+    decide
+  tk := by
+    show Proof.Arm.SigWrap.total (Proof.Arm.SigWrap.widthsOf 32 Spec.RsaPkcs1Sig.recoverPrecomputedSig) = 4 * 9
+    decide
+  k0 := by decide
+  kb := by decide
+  enc := by decide
+  st0 := by decide
+
+/-- `vg_rsa_pkcs1_recover_precomputed`, calling `c`: the body shared by every
+`c`, called with `c`'s address, meets the shared contract with `c`'s address
+public. -/
+theorem wrapped_verified (c : PdImpl) (hst : FrameStack.armStack (code c.name c.code) ≤ stackBytes) :
+    Verified target (Impl.Arm.sigWrap 9 c.name bodyName (code c.name c.code))
+      (Spec.RsaPkcs1Sig.recoverPrecomputedContract (abi.withFns [c.name]) (stackBytes + (8 + Impl.Arm.wrapBytes 9))) :=
+  Proof.Arm.SigWrap.sigWrap_verified (wrapOk c.name)
+    (fun _ h => let ⟨t, s', he, hq⟩ := code_ok c h; ⟨t, s', he, hq.1, hq.2⟩) (code_ct c) hst (sat c.name)
 
 end VG.Proof.RsaPkcs1Sig.Arm.Rc

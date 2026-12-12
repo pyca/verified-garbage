@@ -16,6 +16,8 @@ public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Entry
 public import VerifiedGarbage.Spec.RsaPkcs1Sig.Contract
 public import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Offset
+public import VerifiedGarbage.Proof.Rsa.Arm.Stage.VPSlot
+import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Slot
 
 /-! ### `RsaPkcs1Sig.Arm.SgCall`, which this module and modules that import it used -/
 
@@ -1103,14 +1105,28 @@ theorem wipe_vp : VP (R3 P) Impl.Bignum.Arm.maskBytes (R4 P) :=
 theorem fin_vp : VP (R4 P) (.block [.mov .r0 (.reg .r3)]) (Fin P) :=
   VP.taint [] fin_taint (fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil) fun _ _ h => fin_wp h
 
-theorem rest_vp (v : Proof.Rsa.Arm.CrtImpl) :
-    VP (fun σ s => E3 P σ s ∧ isa.eval .eq s = some false)
-      (rest P.pc (privN P.pc v) (privC P.pc v)) (Fin P) :=
-  callArgs_vp.seq ((call_vpG v).seq (wipeArgs_vp.seq (wipe_vp.seq fin_vp)))
+/-- The start's slot of `r10`, in its push, holds `a`. -/
+abbrev KA (P : EP) (a : BitVec 32) (σ : State) : Prop := σ.mem.readW (P.lay.fr (P.lay.F + 40)) 32 = a
 
-theorem body_vp (v : Proof.Rsa.Arm.CrtImpl) :
-    VP (S P) (body P.pc (privN P.pc v) (privC P.pc v)) (Fin P) :=
-  encArgs_vp.seq (encode_vp.seq (cmp_vp.seq (VP.ite (fun σ₁ σ₂ _ _ h₁ h₂ => by
-    rw [Proof.X25519.Arm.eval_eq, Proof.X25519.Arm.eval_eq, h₁.2, h₂.2, enc_isNone P σ₁ σ₂]) fail_vp (rest_vp v))))
+theorem slot_of {n : String} {a : BitVec 32} {σ s : State} (h : S P σ s) (hk : KA P a σ) (ha : s.syms n = a) :
+    s.load32 (VG.Proof.Arm.slotAddr oPriv s) = some (s.syms n) := by
+  rw [ha, ← hk]; exact h.2.slot
+
+theorem rest_vp (v : Proof.Rsa.Arm.CrtImpl) (a : BitVec 32) :
+    VP (fun σ s => (E3 P σ s ∧ isa.eval .eq s = some false) ∧ KA P a σ ∧ s.syms (privN P.pc v) = a)
+      (rest P.pc (privN P.pc v) (privC P.pc v)) (fun σ s => Fin P σ s ∧ KA P a σ ∧ s.syms (privN P.pc v) = a) :=
+  (callArgs_vp.withK (KA P a) _ a).seq ((VP.callSlot (by decide) ((call_vpG v).withK (KA P a) _ a)
+    (fun _ _ h => slot_of h.1.1.1 h.2.1 h.2.2)
+    (fun _ _ _ _ h₁ h₂ => ⟨S_sp h₁.1.1.1 h₂.1.1.1, h₁.2.2.trans h₂.2.2.symm⟩)).seq
+    ((wipeArgs_vp.seq (wipe_vp.seq fin_vp)).withK (KA P a) _ a))
+
+theorem body_vp (v : Proof.Rsa.Arm.CrtImpl) (a : BitVec 32) :
+    VP (fun σ s => S P σ s ∧ KA P a σ ∧ s.syms (privN P.pc v) = a) (body P.pc (privN P.pc v) (privC P.pc v))
+      (fun σ s => Fin P σ s ∧ KA P a σ ∧ s.syms (privN P.pc v) = a) :=
+  (encArgs_vp.withK (KA P a) _ a).seq ((encode_vp.withK (KA P a) _ a).seq ((cmp_vp.withK (KA P a) _ a).seq
+    (VP.ite (fun σ₁ σ₂ _ _ h₁ h₂ => by
+      rw [Proof.X25519.Arm.eval_eq, Proof.X25519.Arm.eval_eq, h₁.1.2, h₂.1.2, enc_isNone P σ₁ σ₂])
+      ((fail_vp.withK (KA P a) _ a).mono (fun _ _ ⟨⟨h, k, y⟩, e⟩ => ⟨⟨h, e⟩, k, y⟩) fun _ _ h => h)
+      ((rest_vp v a).mono (fun _ _ ⟨⟨h, k, y⟩, e⟩ => ⟨⟨h, e⟩, k, y⟩) fun _ _ h => h))))
 
 end VG.Proof.RsaPkcs1Sig.Arm.Sg
