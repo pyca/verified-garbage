@@ -125,7 +125,7 @@ theorem gMulRcb_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.com
   have hout₂ : ∀ i < (c.combWords d).length, ∀ b < 8,
       size ≤ ofs base ((g₂ .eax).setWidth 64 + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
     rw [← hg]; exact hout
-  have htop := hd.top hj
+  have htop := hd.top hh hj
   have hL := tcombLay hc hd
   have hV := tcombVals hc hC ((hT d hcd).1 hh).1
   have hedi : ∀ {x y : State}, Scr x base size → Scr y base size →

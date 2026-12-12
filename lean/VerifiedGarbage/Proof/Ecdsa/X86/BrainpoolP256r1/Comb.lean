@@ -1,26 +1,24 @@
 module
 
-public import VerifiedGarbage.Proof.Ecdsa.X86.CombHamCT
+public import VerifiedGarbage.Proof.Ecdsa.X86.SCombCT
 import VerifiedGarbage.Proof.Ecdsa.X86.GMul
+import VerifiedGarbage.Proof.Ecdsa.X86.SComb
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.BrainpoolP256r1.Verified
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP256r1.X86Comb
-import VerifiedGarbage.Proof.BrainpoolP256r1.HComb
-import VerifiedGarbage.Proof.Weierstrass.HambCheck
+public import VerifiedGarbage.Proof.BrainpoolP256r1.HComb2
+import VerifiedGarbage.Proof.BrainpoolP256r1.Prime
+import VerifiedGarbage.Proof.Weierstrass.HambShortS
 import VerifiedGarbage.Proof.Ecdsa.X86.BrainpoolP256r1.CombLit
-import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86.Lit
 import VerifiedGarbage.Proof.Weierstrass.X86.LadderP
-meta import VerifiedGarbage.Proof.Ecdsa.X86.CombHamCT
+meta import VerifiedGarbage.Proof.Ecdsa.X86.SCombCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.BrainpoolP256r1.Verified
 meta import VerifiedGarbage.Impl.Ecdsa.BrainpoolP256r1.X86Comb
-meta import VerifiedGarbage.Proof.BrainpoolP256r1.HComb
-meta import VerifiedGarbage.Proof.Weierstrass.HambCheck
 meta import VerifiedGarbage.Proof.Ecdsa.X86.BrainpoolP256r1.CombLit
-meta import VerifiedGarbage.Proof.Weierstrass.TCombWords
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86.Lit
@@ -30,9 +28,10 @@ meta import VerifiedGarbage.Proof.Framework.X86.NativeHintData
 /-!
 # ECDSA over brainpoolP256r1 on x86 (32-bit): the comb
 
-brainpoolP256r1 with Hamburg's signed comb of seven teeth (`brainpoolp256r1Comb`): the
-comb's shape and tables, the taint checks of its code and of the stages of
-the signature around it, and the stack the signature uses.
+brainpoolP256r1 with the comb of one accumulator (`TCombCfg.combS`: 21 combs of six
+teeth and a top comb of 2, `brainpoolp256r1Comb`): the comb's shape and tables, the taint
+checks of its code and of the stages of the signature around it, and the
+stack the signature uses.
 -/
 
 @[expose] public section
@@ -42,70 +41,103 @@ namespace VG.Proof.Ecdsa.X86.BrainpoolP256r1
 open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Mont.X86 VG.Proof.Mont
 open VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass Spec.Weierstrass
 
-theorem brainpoolp256r1Comb_ok (hI : Inv.InvSounds) : CfgOk brainpoolp256r1Comb := (brainpoolp256r1_ok hI).withComb brainpoolp256r1d
+theorem brainpoolp256r1Comb_ok (hI : Inv.InvSounds) : CfgOk brainpoolp256r1Comb := ((brainpoolp256r1_ok hI).withComb brainpoolp256r1d).withShort _
 
 theorem brainpoolp256r1Comb_shape : CombOk brainpoolp256r1Comb brainpoolp256r1d :=
-  ⟨show 1 ≤ 7 ∧ 7 < 9 by decide,
-    show 64 * 4 ≤ 7 * 37 ∧ 7 * 37 ≤ 64 * 4 + 8 by decide,
-    fun h => Bool.noConfusion h,
-    fun _ => show 7 * (37 - 1) ≤ 64 * 4 ∧ 64 * 4 < 7 * 37 by decide,
-    fun _ h => absurd h (by decide),
-    fun _ h _ => absurd h (by decide)⟩
+  ⟨by decide, by decide, fun h => Bool.noConfusion h, fun h => Bool.noConfusion h,
+    fun _ h => absurd h (by decide), fun _ h _ => absurd h (by decide)⟩
+
+theorem comb_spec : Proof.BrainpoolP256r1.hcomb2Spec = sSpec 6 21 2 := by decide
+
+/-- No scalar below `n` makes the comb's last addition exceptional. -/
+theorem comb_last :
+    evCheck Spec.BrainpoolP256r1.curve.n ((2 ^ (2 * (6 * 21 + 2)) - 1 - Spec.BrainpoolP256r1.curve.n) / 2) 6
+      (fun e => 2 * evDig 6 0 e) ((Spec.BrainpoolP256r1.curve.n + 1) / 2 : Nat) = true := by
+  decide +kernel
+
+theorem comb_facts (hL : Law brainpoolp256r1Comb.C) : SFacts brainpoolp256r1Comb brainpoolp256r1d 21 2 := by
+  have hR : GRows Spec.BrainpoolP256r1.curve (ptN Spec.BrainpoolP256r1.curve Proof.BrainpoolP256r1.hcomb2P) (sSpec 6 21 2)
+      Impl.BrainpoolP256r1.hcomb2 := by
+    rw [← comb_spec]; exact Proof.BrainpoolP256r1.hcomb2Rows hL
+  exact ⟨rfl, by decide, by decide, by decide, by decide, by decide, by decide, by decide, ⟨_, hR⟩,
+    SSafe.of_prime hL hR.onP hR.dbl hR.ord Proof.BrainpoolP256r1.n_prime (by decide) (by decide),
+    fun _ hk => lastSafe_of_evCheck (by decide) (by decide) (by decide) (by decide) comb_last hk⟩
 
 theorem brainpoolp256r1Comb_tables (hL : Law brainpoolp256r1Comb.C) : CombTbls brainpoolp256r1Comb := by
   intro d hd
   have he : brainpoolp256r1d = d := Option.some.inj hd
   subst d
-  exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨by decide, HFacts.of2 rfl ⟨_, Proof.BrainpoolP256r1.hcombOk hL⟩ (fun h => nomatch h.symm.trans (show _ = VG.Impl.Weierstrass.CombForm.gen from rfl))⟩⟩
+  refine ⟨fun h => Bool.noConfusion h, fun _ => ⟨fun h => absurd h (by decide), fun J w' h => ?_⟩⟩
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj (show some (21, 2) = some (J, w') from h))
+  exact comb_facts hL
 
 abbrev brainpoolp256r1W : List (BitVec 64) := brainpoolp256r1Comb.combWords brainpoolp256r1d
 
 theorem brainpoolp256r1Comb_consts : brainpoolp256r1Comb.combConsts = [("VG_BRAINPOOLP256R1_COMB", brainpoolp256r1W)] := rfl
 
-theorem brainpoolp256r1W_length : brainpoolp256r1W.length = 9728 :=
-  (Proof.Weierstrass.tcombWords_length (n := brainpoolp256r1Comb.n) (R := brainpoolp256r1Comb.R) (p := brainpoolp256r1Comb.C.p)
-    (H := 64) (tbl := Impl.BrainpoolP256r1.hcomb) (Proof.Weierstrass.hamb_shape_of_check Proof.BrainpoolP256r1.hcombChecks).1
-    (Proof.Weierstrass.hamb_shape_of_check Proof.BrainpoolP256r1.hcombChecks).2).trans rfl
+theorem brainpoolp256r1W_length : brainpoolp256r1W.length = 5392 :=
+  (tcombWords_length_sum _ _ _ _).trans (by decide)
 
-/-- The bits of `B = k + c₀`. -/
-def hprepCode : Prog isa := brainpoolp256r1Comb.hPrep brainpoolp256r1d.w
-materialize_code hprepCode
-
-/-- Hamburg's comb, and its pieces. -/
-def hcombCode : Prog isa :=
-  (brainpoolp256r1Comb.hcombCfg brainpoolp256r1d).combH 2 (brainpoolp256r1Comb.hamNc brainpoolp256r1d.w) brainpoolp256r1Comb.combForm
-def hstepCode : Prog isa :=
-  (brainpoolp256r1Comb.hcombCfg brainpoolp256r1d).stepH 2 (brainpoolp256r1Comb.hamNc brainpoolp256r1d.w) brainpoolp256r1Comb.combForm
-def htailCode : Prog isa :=
-  hTail (brainpoolp256r1Comb.hcombCfg brainpoolp256r1d) (brainpoolp256r1Comb.hamNc brainpoolp256r1d.w) brainpoolp256r1Comb.combForm
-materialize_code hcombCode
-materialize_code hstepCode
-materialize_code htailCode
+/-- The comb's code, and its pieces. -/
+def sprepCode : Prog isa := brainpoolp256r1Comb.sPrep (Cfg.sN 21 2)
+def scombCode : Prog isa := brainpoolp256r1Comb.scomb brainpoolp256r1d 21 2
+def topPtrCode : Prog isa := .block ((brainpoolp256r1Comb.scombCfg brainpoolp256r1d 21 2).topPtr 21 brainpoolp256r1Comb.sPtr)
+def top1Code : Prog isa := (brainpoolp256r1Comb.scombCfg brainpoolp256r1d 21 2).topS 21 2 1 brainpoolp256r1Comb.sPtr true
+def top0Code : Prog isa := (brainpoolp256r1Comb.scombCfg brainpoolp256r1d 21 2).topS 21 2 0 brainpoolp256r1Comb.sPtr false
+def stepCode : Prog isa := (brainpoolp256r1Comb.scombCfg brainpoolp256r1d 21 2).stepS
+def dblCode : Prog isa := Impl.Weierstrass.X86.fprog (brainpoolp256r1Comb.scombCfg brainpoolp256r1d 21 2).F
+  (Impl.Weierstrass.dblZAIP (brainpoolp256r1Comb.scombCfg brainpoolp256r1d 21 2).S (brainpoolp256r1Comb.scombCfg brainpoolp256r1d 21 2).A
+    (brainpoolp256r1Comb.scombCfg brainpoolp256r1d 21 2).D.x)
+def tailCode : Prog isa :=
+  .seq (Impl.Weierstrass.X86.fprog (brainpoolp256r1Comb.scombCfg brainpoolp256r1d 21 2).F (Impl.Weierstrass.ztohIP (brainpoolp256r1Comb.scombCfg brainpoolp256r1d 21 2).A
+    (brainpoolp256r1Comb.scombCfg brainpoolp256r1d 21 2).D.x)) (.block (brainpoolp256r1Comb.scombCfg brainpoolp256r1d 21 2).outFix)
+materialize_code sprepCode
+materialize_code scombCode
+materialize_code topPtrCode
+materialize_code top1Code
+materialize_code top0Code
+materialize_code stepCode
+materialize_code dblCode
+materialize_code tailCode
 
 /-- The taint checks of the comb's code. -/
-theorem combCT : CombHamCT brainpoolp256r1Comb brainpoolp256r1d where
+theorem combCT : CombSCT brainpoolp256r1Comb brainpoolp256r1d 21 2 where
   prep := RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  hprep := by
-    change RelCT isa _ hprepCode _
+  sprep := by
+    change RelCT isa _ sprepCode _
     exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-  comb := HCombRel.ofH rfl (fun h => nomatch h.symm.trans (show _ = VG.Impl.Weierstrass.CombForm.gen from rfl)) {
-    init := fun b => by
-      cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
-    step := fun b => by
-      change RelCT isa _ hstepCode _
-      cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
-    tail := fun b => by
-      change RelCT isa _ htailCode _
-      cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
-    sp := by
-      change SpOk hcombCode 20
-      exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩ }
+  init := fun b => by
+    change RelCT isa _ topPtrCode _
+    cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
+  top1 := fun b => by
+    change RelCT isa _ top1Code _
+    cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
+  top0 := fun b => by
+    change RelCT isa _ top0Code _
+    cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
+  mov1 := fun b => by
+    cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
+  mov0 := fun b => by
+    cases b <;> exact RelCT.taint (A := taint) _ (fun _ _ h => h) (by native_taint_decide)
+  step := fun b => by
+    change RelCT isa _ stepCode _
+    cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
+  dbl := fun b => by
+    change RelCT isa _ dblCode _
+    cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
+  tail := fun b => by
+    change RelCT isa _ tailCode _
+    cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
+  sp := by
+    change SpOk scombCode 20
+    exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
+  short := rfl
 
 /-- The constant time of the comb, as the stages take it. -/
 theorem brainpoolp256r1Comb_gMul (hL : Law brainpoolp256r1Comb.C) (hI : Inv.InvSounds) {scratchSecond : Bool} :
     GMulRel brainpoolp256r1Comb brainpoolp256r1d scratchSecond :=
   GMulRel.of_body (d := brainpoolp256r1d) (brainpoolp256r1Comb_ok hI) rfl
-    (gMulHam_rel (brainpoolp256r1Comb_ok hI) hL (brainpoolp256r1Comb_tables hL) rfl brainpoolp256r1Comb_shape rfl combCT)
+    (gMulS_rel (brainpoolp256r1Comb_ok hI) hL (brainpoolp256r1Comb_tables hL) rfl rfl combCT)
 
 def signPrepCode : Prog isa := brainpoolp256r1Comb.signPrep
 def signTailCode : Prog isa := brainpoolp256r1Comb.signTail

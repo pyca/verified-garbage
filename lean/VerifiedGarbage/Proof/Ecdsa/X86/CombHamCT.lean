@@ -101,6 +101,8 @@ structure CombHamCT (c : Cfg) (d : CombData) : Prop where
     (.block (Impl.Weierstrass.X86.setConst c.n (c.sl EM) (c.mont (c.combForm.b3 c.C.b)))) (fun _ _ => True)
   hprep : RelCT isa (VG.X86.Taint.Agree (τr [.edi])) (c.hPrep d.w) (fun _ _ => True)
   comb : HCombRel c d
+  /-- Hamburg's comb, not the comb of `TCombCfg.combS`. -/
+  short : c.short = none := by rfl
 
 variable {c : Cfg} {d : CombData} {scratchSecond : Bool}
 
@@ -426,10 +428,11 @@ theorem gMulHam_rel (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.com
     (hd : CombOk c d) (hh : d.ham = true) (ct : CombHamCT c d) : GMulRelB c d scratchSecond := by
   intro base g₁ g₂ s₀ t₀ k₁ k₂ hs₁ hs₂ F₁ F₂ hk₁ hk₂ hb₁ hb₂ hTM₁ hTM₂ hout hap₁ hap₂ hsp₁ hsp₂ hg wf₁
     wf₂ hw he
-  obtain ⟨hw7, hHF⟩ := (hT d hcd).2 hh
+  obtain ⟨hw7, hHF⟩ := ((hT d hcd).2 hh).1 ct.short
   have h7 := hc.n10
   unfold Cfg.combBody
   rw [ite_eq_left hh]
+  simp only [ct.short]
   have hout₂ : ∀ i < (c.combWords d).length, ∀ b < 8,
       size ≤ ofs base ((g₂ .eax).setWidth 64 + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
     rw [← hg]; exact hout
