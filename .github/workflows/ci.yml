@@ -474,7 +474,8 @@ jobs:
           GOARCH=riscv64 go vet ./...
       - uses: ./.github/actions/sde
         if: ${{ matrix.arch == 'amd64' }}
-      # On amd64, natively and under SDE presenting Ice Lake; on arm64, where
+      # On amd64, natively and under SDE presenting Ice Lake (ci/sde_exec.sh,
+      # which says how it handles SDE's deadlock at exit); on arm64, where
       # every function has one implementation, natively.
       - name: Test
         working-directory: go
@@ -486,7 +487,7 @@ jobs:
           dirs=$cov/native
           if [ "${{ matrix.arch }}" = amd64 ]; then
             mkdir -p "$cov/icx"
-            go test -cover -coverpkg=./... -short -exec "$SDE -icx --" ./... \
+            go test -cover -coverpkg=./... -short -exec "$GITHUB_WORKSPACE/ci/sde_exec.sh" ./... \
               -args -test.gocoverdir="$cov/icx"
             dirs=$dirs,$cov/icx
           fi
