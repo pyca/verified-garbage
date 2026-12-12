@@ -78,7 +78,12 @@ theorem ibfly_ok (ho : o < 2048) (h5 : s.gpr .a2 = x) (h7 : s.gpr .a4 = z)
             (s.mem.readW (x + BitVec.ofNat 64 o) 32).setWidth 64).setWidth 32)).writeW (x + BitVec.ofNat 64 o)
           ((barM (z * ((s.mem.readW (x + BitVec.ofNat 64 o) 32).setWidth 64 - (s.mem.readW x 32).setWidth 64 +
             213056))).setWidth 32) := by
-  crun [ibflyBody, barrettM, barM, barQ, kept, ho, h5, h7, h8, h9, h12, ia, ib, oa, ob, ax, ay,
+  simp only [ibflyBody, List.append_assoc]
+  refine WP.block_append ?_
+  crun [ho, h5, h7, h12, ia, ib, oa, ax, ay]
+  refine Ntt.barrettM_ok (by decide) (by decide) (by simp [h8]) (by simp [h9]) fun s₁ k₁ => ?_
+  have g₁ := k₁.other
+  crun [ho, kept, k₁.gpr, g₁, k₁.mem, k₁.rd, k₁.wr, k₁.sp, h5, h7, h8, h9, h12, ob, ay,
     List.forall_mem_cons, List.not_mem_nil, false_imp_iff, List.cons_append, List.nil_append]
   simp [Mem.writeW, Mem.readW, Mem.read]
 
