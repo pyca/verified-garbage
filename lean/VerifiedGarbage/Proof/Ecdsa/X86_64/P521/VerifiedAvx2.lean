@@ -64,7 +64,7 @@ namespace NoAdx
 /-! ## Without ADX: the comb in vectors with the baseline's products (`p521`) -/
 
 /-- What `vg_p521_mul_base_avx2_noadx` writes: the comb's, and where it keeps the callee-saved registers. -/
-abbrev mbW : List (Nat × Nat) := (2152, 72) :: VG.Proof.Fe48.X86_64.P521.Avx2.Comb.fW
+abbrev mbW : List (Nat × Nat) := (2152, 72) :: VG.Proof.Fe48.X86_64.P521.Avx2.HComb.fW
 
 theorem fixed_mbW : FixedOk p521s mbW := by unfold FixedOk; decide
 
@@ -110,7 +110,7 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
   have sv₂ : Spill.Saved s₂.mem base s.gpr p521s.mulBaseSaved := fun q hq => by
     have := saved_at q hq
     refine (U₂.word (d := q.2) (fun w hw => ?_) (by omega_using [hn, this])).trans (sv₁ q hq)
-    have ap : 2224 ≤ w.1 ∨ w.1 + w.2 ≤ 2152 := (by decide : ∀ w ∈ VG.Proof.Fe48.X86_64.P521.Avx2.Comb.fW, 2224 ≤ w.1 ∨ w.1 + w.2 ≤ 2152) w hw
+    have ap : 2224 ≤ w.1 ∨ w.1 + w.2 ≤ 2152 := (by decide : ∀ w ∈ VG.Proof.Fe48.X86_64.P521.Avx2.HComb.fW, 2224 ≤ w.1 ∨ w.1 + w.2 ≤ 2152) w hw
     omega_using [ap, this]
   have rdi₂ : s₂.gpr .rdi = base := by rw [K₂.gpr _ (by decide), g₁, hs.rdi]
   refine WP.mono_syms (Spill.restore_ok .rdi p521s.mulBaseSaved s.gpr s₂ (by decide) (fun q hq => ?_) (by rw [rdi₂]; exact sv₂))
