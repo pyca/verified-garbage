@@ -1,7 +1,7 @@
 import VerifiedGarbage.TCB.Emit
 import VerifiedGarbage.TCB.AArch64.Print
 import VerifiedGarbage.Impl.Ecdsa.AArch64.CombZ
-import VerifiedGarbage.Impl.P256.HComb6Table
+import VerifiedGarbage.Impl.P256.HComb7Table
 import VerifiedGarbage.Impl.Weierstrass.AArch64.Forward
 import VerifiedGarbage.Artifacts.Aes.AArch64
 import VerifiedGarbage.Artifacts.AesCbc.AArch64
@@ -134,12 +134,12 @@ import VerifiedGarbage.Artifacts.X448.AArch64
 import VerifiedGarbage.Artifacts.Zeroize.AArch64
 
 /-! Bench-only prototype emitter: every AArch64 artifact, with `vg_p256_comb`'s body replaced
-by the XYZZ comb of 21×6+2 over `hcomb6`. Unverified; never merged. -/
+by the XYZZ comb of 18×7+2 over `hcomb7` (no `[2731]G` fix). Unverified; never merged. -/
 
 namespace VG.BenchEmit
 open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 
-def p256z : Cfg := { p256 with tbl := VG.Impl.P256.hcomb6, start := (0, 0) }
+def p256z : Cfg := { p256 with tbl := VG.Impl.P256.hcomb7, start := (0, 0) }
 
 /-- Field programs as one forwarded block, as the Booth comb's `CombArithmetic`. -/
 def fwd (M : VG.Impl.Mont.Mod) (ops : List FOp) : Prog isa := .block (Forward.optimize (fprog M ops))
@@ -163,12 +163,16 @@ def combF (s t : Nat) : Prog isa :=
   .seq (fwd K.M (ztohIP K.A K.zzz)) (.block K.outFix)
 end
 
-def combZF (c : Cfg) (nf t : Nat) : Prog isa :=
-  .seq (.block (WinCfg.addConst c.n (c.sl K) (c.sl T0) (Impl.Ecdsa.AArch64.CombZ.c0 c nf t))) <|
-  .seq (bits (c.sl T0) (bitsAt c.n 0) (8 * (c.n + 1))) <|
-  combF (Impl.Ecdsa.AArch64.CombZ.cfgZ c nf) 2 t
+def cfg7 (c : Cfg) (nf : Nat) : TCombCfg :=
+  { Impl.Ecdsa.Verify.AArch64.GeneralSum.combCfg c with w := 7, J := 2 * nf, kbytes := 14 * nf }
 
-def newBody : Prog isa := Impl.Ecdsa.AArch64.combFn (.lane .v29) (combZF p256z 21 2)
+/-- Generic field programs (the first prototype's), seven teeth. -/
+def combZ7 (c : Cfg) (nf t : Nat) : Prog isa :=
+  .seq (.block (WinCfg.addConst c.n (c.sl K) (c.sl T0) ((2 ^ (2 * (nf * 7 + t)) - 1 - c.C.n) / 2))) <|
+  .seq (bits (c.sl T0) (bitsAt c.n 0) (8 * (c.n + 1))) <|
+  TCombCfg.combHJT (cfg7 c nf) 2 t
+
+def newBody : Prog isa := Impl.Ecdsa.AArch64.combFn (.lane .v29) (combZ7 p256z 18 2)
 
 def subst : Prog isa → Prog isa
   | .call f b => if f == "vg_p256_comb" then .call f newBody else .call f (subst b)
