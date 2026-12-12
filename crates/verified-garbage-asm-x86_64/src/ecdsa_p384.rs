@@ -157,7 +157,7 @@ call {vg_ecdsa_p384_verify_tail_adx}
         vg_p384_table_entry_ifma = sym super::ecdh_p384::vg_p384_table_entry_ifma::vg_p384_table_entry_ifma,
         vg_p384_double_ifma = sym super::ecdh_p384::vg_p384_double_ifma::vg_p384_double_ifma,
         vg_p384_add_or_set_ifma = sym super::ecdsa_p384::vg_p384_add_or_set_ifma::vg_p384_add_or_set_ifma,
-        vg_p384_mul4_ifma = sym super::ec_p384::vg_p384_mul4_ifma::vg_p384_mul4_ifma,
+        vg_p384_mul4_ifma = sym super::ecdh_p384::vg_p384_mul4_ifma::vg_p384_mul4_ifma,
         vg_p384_result_ifma = sym super::ecdh_p384::vg_p384_result_ifma::vg_p384_result_ifma,
         vg_p384_joint = sym super::ecdsa_p384::vg_p384_joint::vg_p384_joint,
         vg_ecdsa_p384_verify_tail_adx = sym super::ecdsa_p384::vg_ecdsa_p384_verify_tail_adx::vg_ecdsa_p384_verify_tail_adx,
@@ -319,7 +319,7 @@ call {vg_ecdsa_p384_verify_tail}
         vg_p384_table_entry_avx2 = sym super::ecdh_p384::vg_p384_table_entry_avx2::vg_p384_table_entry_avx2,
         vg_p384_double_avx2 = sym super::ecdh_p384::vg_p384_double_avx2::vg_p384_double_avx2,
         vg_p384_add_or_set_avx2 = sym super::ecdsa_p384::vg_p384_add_or_set_avx2::vg_p384_add_or_set_avx2,
-        vg_p384_mul4_avx2 = sym super::ec_p384::vg_p384_mul4_avx2::vg_p384_mul4_avx2,
+        vg_p384_mul4_avx2 = sym super::ecdh_p384::vg_p384_mul4_avx2::vg_p384_mul4_avx2,
         vg_p384_result_avx2 = sym super::ecdh_p384::vg_p384_result_avx2::vg_p384_result_avx2,
         vg_p384_joint = sym super::ecdsa_p384::vg_p384_joint::vg_p384_joint,
         vg_ecdsa_p384_verify_tail = sym super::ecdsa_p384::vg_ecdsa_p384_verify_tail::vg_ecdsa_p384_verify_tail,
@@ -419,7 +419,7 @@ call {vg_ecdsa_p384_verify_tail}
 }
 
 /// The CPU features `vg_ecdsa_p384_sign_ifma` requires (`Artifact.features`).
-pub const VG_ECDSA_P384_SIGN_IFMA_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512IFMA | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX);
+pub const VG_ECDSA_P384_SIGN_IFMA_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX);
 
 /// Deterministic ECDSA signature generation over P-384 with HMAC over the hash function of the table `hmac` (RFC 6979 §3.2; FIPS 186-5 §6.4.1): with the private key `d` (48 bytes, most significant first), signs the hash at `digest` (`digest_len` bytes, the hash function's output), deriving the per-message secret number `k` from the key and the hash. Returns 1 and writes `r` then `s` (48 bytes each, most significant first) to `*out`; or returns 0 and writes zeros to `*out` if `d` is not in `[1, n-1]`, or if none of the first 8 candidates for `k` is suitable (which does not happen in practice).
 ///
@@ -440,7 +440,7 @@ pub const VG_ECDSA_P384_SIGN_IFMA_FEATURES: verified_garbage_cpu::Features = ver
 /// * `out` and `scratch` must not overlap each other, `d`, `digest` or `hmac` (distinct Rust objects never do).
 /// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the return address on the stack or the 640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
-/// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `avx512ifma`, `avx512bw`, `bmi2` and `adx` target features.
+/// * The CPU must support the `avx`, `avx512f`, `avx2`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign_ifma(out: *mut [u8; 96], d: *const [u8; 48], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
@@ -487,7 +487,7 @@ jne 21b
 }
 
 /// The CPU features `vg_ecdsa_p384_sign_avx2` requires (`Artifact.features`).
-pub const VG_ECDSA_P384_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
+pub const VG_ECDSA_P384_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX);
 
 /// Deterministic ECDSA signature generation over P-384 with HMAC over the hash function of the table `hmac` (RFC 6979 §3.2; FIPS 186-5 §6.4.1): with the private key `d` (48 bytes, most significant first), signs the hash at `digest` (`digest_len` bytes, the hash function's output), deriving the per-message secret number `k` from the key and the hash. Returns 1 and writes `r` then `s` (48 bytes each, most significant first) to `*out`; or returns 0 and writes zeros to `*out` if `d` is not in `[1, n-1]`, or if none of the first 8 candidates for `k` is suitable (which does not happen in practice).
 ///
@@ -508,7 +508,7 @@ pub const VG_ECDSA_P384_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = ver
 /// * `out` and `scratch` must not overlap each other, `d`, `digest` or `hmac` (distinct Rust objects never do).
 /// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the return address on the stack or the 640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
-/// * The CPU must support the `avx` and `avx2` target features.
+/// * The CPU must support the `avx`, `avx2`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign_avx2(out: *mut [u8; 96], d: *const [u8; 48], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(

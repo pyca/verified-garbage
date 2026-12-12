@@ -9,7 +9,7 @@ vg_ec_p384_public_key_ifma:
 	mov rcx, rsi
 	mov rdx, rsi
 	call {vg_p384_setup}
-	call {vg_p384_mul_base_ifma}
+	call {vg_p384_mul_base_adx}
 	mov rax, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+880], rax
 	mov rax, QWORD PTR [rdi+72]
@@ -227,7 +227,7 @@ vg_ec_p384_public_key_avx2:
 	mov rcx, rsi
 	mov rdx, rsi
 	call {vg_p384_setup}
-	call {vg_p384_mul_base_avx2_noadx}
+	call {vg_p384_mul_base_adx}
 	mov rax, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+880], rax
 	mov rax, QWORD PTR [rdi+72]

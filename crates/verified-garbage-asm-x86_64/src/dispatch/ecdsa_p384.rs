@@ -86,8 +86,6 @@ pub unsafe fn vg_ecdsa_p384_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pub
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_ecdsa_p384_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [u8; 96], d: *const [u8; 48], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
-    // SAFETY: it takes no argument and writes no memory but its stack.
-    verified_garbage_cpu::mcdt_entered(unsafe { crate::mcdt::vg_mcdt_enter() });
     /// The type of the implementations.
     type Impl = unsafe extern "sysv64" fn(out: *mut [u8; 96], d: *const [u8; 48], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
