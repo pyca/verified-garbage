@@ -501,20 +501,21 @@ theorem ctr_framed :
 
 `vg_sm4_ctr_final` calls `vg_sm4_ctr`'s code through `Spec.Sm4.ctrContract`
 with 1516 bytes of stack (`Proof.Sm4.X86.CtrFinal.calleeK`): the frame of
-752 bytes, and 764 below it, of which the code uses four. -/
+756 bytes, `vg_sm4_ctr_aesni`'s (`ctr_framed`), and 760 below it, of which the
+code uses four. -/
 
-/-- The four bytes below `esp` are apart from what the 764 below it are. -/
-theorem below4_of_764 {E : BitVec 32} {R : Region} (hlo : 764 ≤ E.toNat)
-    (h : Region.Disjoint ⟨E.setWidth 64 - 764#64, 764⟩ R) : Region.Disjoint ⟨(E - 4#32).setWidth 64, 4⟩ R := by
-  have hs := VG.X86.below_sub (sp := E) (a := 4) (b := 764) (by decide) hlo
-  have e : below E 764 = ⟨E.setWidth 64 - 764#64, 764⟩ := by
-    show (⟨(E - BitVec.ofNat 32 764).setWidth 64, 764⟩ : Region) = _
+/-- The four bytes below `esp` are apart from what the 760 below it are. -/
+theorem below4_of_760 {E : BitVec 32} {R : Region} (hlo : 760 ≤ E.toNat)
+    (h : Region.Disjoint ⟨E.setWidth 64 - 760#64, 760⟩ R) : Region.Disjoint ⟨(E - 4#32).setWidth 64, 4⟩ R := by
+  have hs := VG.X86.below_sub (sp := E) (a := 4) (b := 760) (by decide) hlo
+  have e : below E 760 = ⟨E.setWidth 64 - 760#64, 760⟩ := by
+    show (⟨(E - BitVec.ofNat 32 760).setWidth 64, 760⟩ : Region) = _
     rw [VG.X86.Taint.sub_setWidth hlo]
   rw [e] at hs
   exact h.sub_left hs
 
 theorem wide_implies_ctrK :
-    (wideContract ctrPost).Implies (Proof.Sm4.ctrScratchContract X86.abi 91 764) := by
+    (wideContract ctrPost).Implies (Proof.Sm4.ctrScratchContract X86.abi 91 760) := by
   refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
   · intro s h
     sig_pre [Proof.Sm4.ctrScratchContract, Proof.Sm4.ctrScratchSig, Spec.Sm4.ctrSig, Proof.Sm4.ctrPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, below, ctrPost] at h
@@ -526,12 +527,12 @@ theorem wide_implies_ctrK :
       | with_reducible assumption
       | with_reducible exact Region.Disjoint.symm ‹_›
       | omega_arith
-      | with_reducible (refine below4_of_764 (by assumption) ?_; assumption)
+      | with_reducible (refine below4_of_760 (by assumption) ?_; assumption)
       | (simp only [Nat.mul_comm] at *
          first
            | with_reducible assumption
            | with_reducible exact Region.Disjoint.symm ‹_›
-           | with_reducible (refine below4_of_764 (by assumption) ?_; assumption))
+           | with_reducible (refine below4_of_760 (by assumption) ?_; assumption))
   · sig_implies_post [Proof.Sm4.ctrScratchContract, Proof.Sm4.ctrScratchSig, Spec.Sm4.ctrSig, Proof.Sm4.ctrPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, below, ctrPost, ciph, ivAt, dataAt]
   · sig_implies_pub [Proof.Sm4.ctrScratchContract, Proof.Sm4.ctrScratchSig, Spec.Sm4.ctrSig, Proof.Sm4.ctrPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, below, ctrPost]
   · sig_implies_sat [Proof.Sm4.ctrScratchContract, Proof.Sm4.ctrScratchSig, Spec.Sm4.ctrSig, Proof.Sm4.ctrPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, below, ctrPost]
@@ -542,17 +543,18 @@ theorem frameSat_ctrK (post : Spec.Sm4.ctrSig.Post X86.abi.ptrBits) :
   implies_sat [Spec.Sm4.ctrSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     [frameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using frameSat
 
-theorem ctr_verifiedK : Verified X86.target ctr (Proof.Sm4.ctrScratchContract X86.abi 91 764) :=
+theorem ctr_verifiedK : Verified X86.target ctr (Proof.Sm4.ctrScratchContract X86.abi 91 760) :=
   fb_verified (fun _ hs => ctr_wp_x86 hs) ctr_ct (fun _ _ _ _ _ _ h => h) wide_implies_ctrK
 
-/-- `ctr` with its working space on the stack, and the stack of
-`vg_sm4_ctr_final`'s call. -/
+/-- `ctr` with its working space on the stack, in the frame of
+`vg_sm4_ctr_aesni`'s (`ctr_framed`), and the stack of `vg_sm4_ctr_final`'s
+call. -/
 theorem ctr_framedK :
-    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 752 4 182 ctr)
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 756 4 182 ctr)
       (Spec.Sm4.ctrContract X86.abi 1516) :=
   X86.Verified.stackScratchWiped (sig := Spec.Sm4.ctrSig) (nm := "scratch") (e := .u64)
-    (n := 91) (post := Proof.Sm4.ctrPost X86.abi.ptrBits) (wa := true) (stack := 764)
-    (bytes := 752) ctr_verifiedK (by decide) (by lit_decide) (by lit_decide) (by decide)
+    (n := 91) (post := Proof.Sm4.ctrPost X86.abi.ptrBits) (wa := true) (stack := 760)
+    (bytes := 756) ctr_verifiedK (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Sm4.ctrPost_local _) (Proof.Sm4.ctrPostOut_local _) (frameSat_ctrK _)
 
