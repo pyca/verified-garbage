@@ -327,4 +327,126 @@ theorem hamb2_last (hnc : 1 ≤ nc) :
   rw [e1, e2]
   omega_using []
 
+/-! ## Every addition of the comb -/
+
+/-- The sums of the comb never meet a multiple of `n` where `g` holds: before
+the addition of comb `j - 1` of round `i` (`j < nc` in the first round, whose
+last comb's entry starts the sum), the sum is not `O`, and not the entry. -/
+def HSafeZ (C : Spec.Weierstrass.Curve) (B w st nc : Nat) (g : Prop) : Prop :=
+  g → ∀ i < st, ∀ j, 1 ≤ j → j ≤ nc → (j < nc ∨ i + 1 < st) →
+    ¬ (C.n : Int) ∣ (2 * hHi B w st nc (i + 1) + hPartT B w st nc i j) ∧
+    ¬ (C.n : Int) ∣ (2 * hHi B w st nc (i + 1) + hPartT B w st nc i j - hDig B w st (j - 1) i)
+
+/-- With two rounds, every mixed addition of the comb is safe (`HSafeZ`)
+where the last is: where `n ∤ hHi 0 - 2 d` for the last digit `d`. -/
+theorem hsafeZ_two {C : Spec.Weierstrass.Curve} {B t nc st : Nat} (h2 : st = 2) (ht : 1 ≤ t) (hnc : 1 ≤ nc)
+    (hn : 2 ^ (nc * t * st) < 2 * C.n) (hodd : C.n % 2 = 1) :
+    HSafeZ C B t st nc (¬ (C.n : Int) ∣ (hHi B t st nc 0 - 2 * hDig B t st 0 0)) := by
+  subst h2
+  intro g i hi j hj1 hjn hor
+  obtain rfl | rfl : i = 0 ∨ i = 1 := by omega_using [hi]
+  · obtain ⟨a, b⟩ := hamb2_r0 (B := B) ht hn hodd hj1 hjn
+    refine ⟨a, fun hd => ?_⟩
+    by_cases h2 : 2 ≤ j
+    · exact b h2 hd
+    · obtain rfl : j = 1 := by omega_using [h2, hj1]
+      rw [hamb2_last hnc] at hd
+      exact g hd
+  · have hj : j < nc := by omega_using [hor]
+    obtain ⟨a, b⟩ := hamb2_r1 (B := B) ht hn hj1 hj
+    rw [show (1 : Nat) + 1 = 2 from rfl, hHi_top, Int.mul_zero, Int.zero_add]
+    exact ⟨a, b⟩
+
+/-- `n ∣ 2 x` gives `n ∣ x` for odd `n`. -/
+theorem dvd_of_dvd_two {n : Nat} (hodd : n % 2 = 1) {x : Int} (h : (n : Int) ∣ 2 * x) : (n : Int) ∣ x := by
+  have e : x = ((n + 1) / 2 : Nat) * (2 * x) - (n : Int) * x := by
+    have : (((n + 1) / 2 : Nat) : Int) * 2 = (n : Int) + 1 := by omega_using [hodd]
+    rw [← Int.mul_assoc, this, Int.add_mul, Int.one_mul]; omega_using []
+  rw [e]
+  exact Int.dvd_sub (Int.dvd_mul_of_dvd_right h) (Int.dvd_mul_right _ _)
+
+/-- `hHi 0 = 2 k - n` for the bits of `B = k + c₀`, `k < n ≤ 2^N`, `n` odd. -/
+theorem hHi_zero_eq {B t s nc n k : Nat} (hk : k < n) (hN : n ≤ 2 ^ (nc * t * s)) (hodd : n % 2 = 1)
+    (hN1 : 1 ≤ nc * t * s) (hB : B = k + (2 ^ (nc * t * s) - 1 - n) / 2) :
+    hHi B t s nc 0 = 2 * (k : Int) - n := by
+  rw [hHi_zero, show (2 : Int) ^ (nc * t * s) = ((2 ^ (nc * t * s) : Nat) : Int) from
+    (Int.natCast_pow 2 _).symm]
+  have hev : 2 ^ (nc * t * s) = 2 ^ (nc * t * s - 1) * 2 := by
+    rw [← Nat.pow_succ]; congr 1; omega_using [hN1]
+  generalize 2 ^ (nc * t * s - 1) = X at hev
+  generalize 2 ^ (nc * t * s) = M at hN hB hev ⊢
+  have hM : B < M := by omega_using [hk, hN, hodd, hB]
+  rw [Nat.mod_eq_of_lt hM, hB]
+  have e0 : 2 * (k + (M - 1 - n) / 2) + 1 + n = 2 * k + M := by omega_using [hk, hN, hodd, hev]
+  omega_using [e0]
+
+/-- The comb of two rounds of `N = 2 nc t` bits, `n < 2^N < 2 n`, on the bits
+of `k + c₀` for `k < n`: every addition is safe where `n ∤ k - d` for its
+first digit `d`. -/
+theorem hsafeZ_of_bound {C : Spec.Weierstrass.Curve} {t nc k : Nat} (hodd : C.n % 2 = 1) (ht : 1 ≤ t)
+    (hnc : 1 ≤ nc) (n2 : 2 ^ (nc * t * 2) < 2 * C.n) (nlt : C.n < 2 ^ (nc * t * 2)) (hk : k < C.n) :
+    HSafeZ C (k + (2 ^ (nc * t * 2) - 1 - C.n) / 2) t 2 nc
+      (¬ (C.n : Int) ∣ ((k : Int) - hDig (k + (2 ^ (nc * t * 2) - 1 - C.n) / 2) t 2 0 0)) := by
+  intro g
+  refine hsafeZ_two rfl ht hnc n2 hodd fun hd => g ?_
+  obtain hN1 : 1 ≤ nc * t * 2 := Nat.mul_pos (Nat.mul_pos hnc ht) (by decide)
+  rw [hHi_zero_eq hk (Nat.le_of_lt nlt) hodd hN1 rfl] at hd
+  refine dvd_of_dvd_two hodd ?_
+  have : 2 * ((k : Int) - hDig (k + (2 ^ (nc * t * 2) - 1 - C.n) / 2) t 2 0 0) =
+      (2 * (k : Int) - C.n - 2 * hDig (k + (2 ^ (nc * t * 2) - 1 - C.n) / 2) t 2 0 0) + C.n := by omega_using []
+  rw [this]
+  exact Int.dvd_add hd (Int.dvd_refl _)
+
+/-- The first digit of a comb of six teeth two bits apart is at most `1365`. -/
+theorem hDig62_le (B : Nat) : -1365 ≤ hDig B 6 2 0 0 ∧ hDig B 6 2 0 0 ≤ 1365 := by
+  have e0 := hEps_pm B ((0 * 6 + 0) * 2 + 0)
+  have e1 := hEps_pm B ((0 * 6 + 1) * 2 + 0)
+  have e2 := hEps_pm B ((0 * 6 + 2) * 2 + 0)
+  have e3 := hEps_pm B ((0 * 6 + 3) * 2 + 0)
+  have e4 := hEps_pm B ((0 * 6 + 4) * 2 + 0)
+  have e5 := hEps_pm B ((0 * 6 + 5) * 2 + 0)
+  simp only [hDig, isum]
+  omega
+
+/-- The comb of six teeth and two rounds gives `[k]G`, for `k < 2^L ≤ 2 n`,
+but for `k mod n` one of `k₁` and `n - k₁`, where its first digit `d`
+is `k` only for `k₁` (`lo`), and `k - n` only for `n - k₁` (`hi`): `n ∤ k mod n - d`. -/
+theorem safe62 {n c0 k1 L : Nat} (hn : 1366 ≤ n) (hL : 2 ^ L ≤ 2 * n) (hk1 : 1 ≤ k1) (hk1' : k1 < 1366)
+    (h2 : 2 ^ L ≤ 2 * n - k1)
+    (lo : ∀ k < 1366, k ≠ k1 → hDig (k + c0) 6 2 0 0 ≠ (k : Int))
+    (hi : ∀ j < 1366, j ≠ k1 - 1 → hDig (n - 1 - j + c0) 6 2 0 0 ≠ ((n - 1 - j : Nat) : Int) - n) :
+    ∀ k < 2 ^ L, k ≠ k1 → k ≠ n + k1 → k ≠ n - k1 →
+      ¬ (n : Int) ∣ (((k % n : Nat) : Int) - hDig (k % n + c0) 6 2 0 0) := by
+  intro k hk a1 a4 a2
+  have hk2 : k < 2 * n := Nat.lt_of_lt_of_le hk hL
+  have hm : k % n = k ∨ (n ≤ k ∧ k % n = k - n) := by
+    by_cases h : k < n
+    · exact .inl (Nat.mod_eq_of_lt h)
+    · exact .inr ⟨Nat.le_of_not_lt h,
+        by rw [Nat.mod_eq_sub_mod (Nat.le_of_not_lt h), Nat.mod_eq_of_lt (show k - n < n by omega)]⟩
+  have hkn : k % n < n := Nat.mod_lt _ (by omega)
+  generalize k % n = r at hm hkn ⊢
+  intro ⟨m, hmm⟩
+  obtain ⟨b1, b2⟩ := hDig62_le (r + c0)
+  generalize hdd : hDig (r + c0) 6 2 0 0 = d at b1 b2 hmm
+  have hm01 : m = 0 ∨ m = 1 := by
+    rcases Int.lt_or_le m 1 with h | h
+    · have : 0 ≤ m := by
+        refine Classical.byContradiction fun hneg => ?_
+        have := Int.mul_le_mul_of_nonneg_left (show m ≤ -1 by omega) (show (0 : Int) ≤ n by omega)
+        omega
+      omega
+    · rcases Int.lt_or_le m 2 with h' | h'
+      · omega
+      · have := Int.mul_le_mul_of_nonneg_left h' (show (0 : Int) ≤ n by omega)
+        omega
+  rcases hm01 with rfl | rfl
+  · have e : (r : Int) = d := by omega
+    refine lo r (by omega) (fun e' => ?_) (by rw [hdd]; exact e.symm)
+    rcases hm with e1 | e1 <;> omega
+  · have e : (r : Int) = n + d := by omega
+    refine hi (n - 1 - r) (by omega) (fun e' => ?_) ?_
+    · rcases hm with e1 | e1 <;> omega
+    · rw [show n - 1 - (n - 1 - r) = r by omega, hdd]; omega
+
 end VG.Proof.Weierstrass

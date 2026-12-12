@@ -4,6 +4,8 @@ module
 -- other targets' combs cannot import (one target's module never imports another's).
 
 public import VerifiedGarbage.Proof.Weierstrass.JacMadd
+public import VerifiedGarbage.Proof.Weierstrass.Env
+public import VerifiedGarbage.Impl.Weierstrass.Xyzz
 
 /-!
 # XYZZ coordinates
@@ -129,5 +131,35 @@ theorem InvZ.out (hC : Law C) {X Y ZZ ZZZ : Fe C} {Q : Point C} (h : InvZ C X Y 
       · have : X * Z * (Z * Z) = x * (Z * Z * Z) * (Z * Z) := by rw [hX]
         grind
       · rw [hY]; grind
+
+/-! ## The formulas on numbered slots -/
+
+open VG.Impl.Weierstrass
+
+/-- `maddZ` on numbered slots: the sum's `(X, Y, ZZ)` at `6 … 8` and its `ZZZ` at `5`. -/
+def maddZN : List FOp := maddZ ⟨9, 10, 0, 1, 2, 3, 4, 5⟩ ⟨11, 12, 13⟩ ⟨14, 15, 16⟩ ⟨6, 7, 8⟩
+
+theorem maddZN_ok : NumOk maddZN := ⟨by decide, by decide, by decide⟩
+
+theorem maddZN_out5 : 5 ∈ maddZN.map FOp.out := by decide
+
+theorem maddZ_eq (S : RcbSlots) (p q o : Pt) : maddZ S p q o = ofN maddZN S p q o := rfl
+
+theorem maddZN_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
+    (runOps maddZN e 6, runOps maddZN e 7, runOps maddZN e 8, runOps maddZN e 5) =
+      maddZF (e 11) (e 12) (e 13) (e 14) (e 15) (e 16) := rfl
+
+/-- `dblZ` on numbered slots. -/
+def dblZN : List FOp := dblZ ⟨9, 10, 0, 1, 2, 3, 4, 5⟩ ⟨11, 12, 13⟩ ⟨14, 15, 16⟩ ⟨6, 7, 8⟩
+
+theorem dblZN_ok : NumOk dblZN := ⟨by decide, by decide, by decide⟩
+
+theorem dblZN_out5 : 5 ∈ dblZN.map FOp.out := by decide
+
+theorem dblZ_eq (S : RcbSlots) (p q o : Pt) : dblZ S p q o = ofN dblZN S p q o := rfl
+
+theorem dblZN_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
+    (runOps dblZN e 6, runOps dblZN e 7, runOps dblZN e 8, runOps dblZN e 5) =
+      dblZF (e 11) (e 12) (e 13) (e 16) := rfl
 
 end VG.Proof.Weierstrass

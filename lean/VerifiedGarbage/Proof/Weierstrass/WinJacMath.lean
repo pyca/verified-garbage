@@ -216,4 +216,12 @@ theorem mul_mul (hC : Law C) {P : Point C} (hP : onCurve C P = true) (a b : Nat)
   | succ a ih =>
     rw [← hC.add_mul_mul (hC.onCurve_mul hP b) a 1, mul_one_pt, ih, hC.add_mul_mul hP, Nat.succ_mul]
 
+theorem zmul_zero' (P : Point C) : zmul 0 P = .infinity := by
+  rw [show (0 : Int) = ((0 : Nat) : Int) from rfl, zmul_natCast, mul_zero_pt]
+
+/-- `2 P = G` makes `P` other than `O`. -/
+theorem ne_inf_of_dbl {P : Point C} (h : Spec.Weierstrass.add P P = G C) : P ≠ .infinity := fun e => by
+  rw [e, show Spec.Weierstrass.add (.infinity : Point C) .infinity = .infinity from rfl] at h
+  simp [G] at h
+
 end VG.Proof.Weierstrass.Window5

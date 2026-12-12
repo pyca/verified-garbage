@@ -589,62 +589,6 @@ theorem hGenS_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.C}
 end
 
 section
-open VG.Proof.Weierstrass
-
-private theorem hDig62_bound' (B : Nat) : -1365 ≤ hDig B 6 2 0 0 ∧ hDig B 6 2 0 0 ≤ 1365 := by
-  have e0 := hEps_pm B ((0 * 6 + 0) * 2 + 0)
-  have e1 := hEps_pm B ((0 * 6 + 1) * 2 + 0)
-  have e2 := hEps_pm B ((0 * 6 + 2) * 2 + 0)
-  have e3 := hEps_pm B ((0 * 6 + 3) * 2 + 0)
-  have e4 := hEps_pm B ((0 * 6 + 4) * 2 + 0)
-  have e5 := hEps_pm B ((0 * 6 + 5) * 2 + 0)
-  simp only [hDig, isum]
-  omega
-
-/-- The comb of six teeth and two rounds gives `[k]G`, for `k < 2^L ≤ 2 n`,
-but for `k mod n` one of `k₁` and `n - k₁`, where its first digit `d`
-is `k` only for `k₁` (`lo`), and `k - n` only for `n - k₁` (`hi`): `n ∤ k mod n - d`. -/
-theorem safe62 {n c0 k1 L : Nat} (hn : 1366 ≤ n) (hL : 2 ^ L ≤ 2 * n) (hk1 : 1 ≤ k1) (hk1' : k1 < 1366)
-    (h2 : 2 ^ L ≤ 2 * n - k1)
-    (lo : ∀ k < 1366, k ≠ k1 → hDig (k + c0) 6 2 0 0 ≠ (k : Int))
-    (hi : ∀ j < 1366, j ≠ k1 - 1 → hDig (n - 1 - j + c0) 6 2 0 0 ≠ ((n - 1 - j : Nat) : Int) - n) :
-    ∀ k < 2 ^ L, k ≠ k1 → k ≠ n + k1 → k ≠ n - k1 →
-      ¬ (n : Int) ∣ (((k % n : Nat) : Int) - hDig (k % n + c0) 6 2 0 0) := by
-  intro k hk a1 a4 a2
-  have hk2 : k < 2 * n := Nat.lt_of_lt_of_le hk hL
-  have hm : k % n = k ∨ (n ≤ k ∧ k % n = k - n) := by
-    by_cases h : k < n
-    · exact .inl (Nat.mod_eq_of_lt h)
-    · exact .inr ⟨Nat.le_of_not_lt h,
-        by rw [Nat.mod_eq_sub_mod (Nat.le_of_not_lt h), Nat.mod_eq_of_lt (show k - n < n by omega)]⟩
-  have hkn : k % n < n := Nat.mod_lt _ (by omega)
-  generalize k % n = r at hm hkn ⊢
-  intro ⟨m, hmm⟩
-  obtain ⟨b1, b2⟩ := hDig62_bound' (r + c0)
-  generalize hdd : hDig (r + c0) 6 2 0 0 = d at b1 b2 hmm
-  have hm01 : m = 0 ∨ m = 1 := by
-    rcases Int.lt_or_le m 1 with h | h
-    · have : 0 ≤ m := by
-        by_contra hneg
-        have := Int.mul_le_mul_of_nonneg_left (show m ≤ -1 by omega) (show (0 : Int) ≤ n by omega)
-        omega
-      omega
-    · rcases Int.lt_or_le m 2 with h' | h'
-      · omega
-      · have := Int.mul_le_mul_of_nonneg_left h' (show (0 : Int) ≤ n by omega)
-        omega
-  rcases hm01 with rfl | rfl
-  · have e : (r : Int) = d := by omega
-    refine lo r (by omega) (fun e' => ?_) (by rw [hdd]; exact e.symm)
-    rcases hm with e1 | e1 <;> omega
-  · have e : (r : Int) = n + d := by omega
-    refine hi (n - 1 - r) (by omega) (fun e' => ?_) ?_
-    · rcases hm with e1 | e1 <;> omega
-    · rw [show n - 1 - (n - 1 - r) = r by omega, hdd]; omega
-
-end
-
-section
 open Spec.Weierstrass VG.Proof.Weierstrass.Arm.TCombS
 
 /-- `HSafe2` of a curve of prime order whose `G` is `2 P`. -/

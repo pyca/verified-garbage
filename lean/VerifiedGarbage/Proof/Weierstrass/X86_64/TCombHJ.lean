@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombJ
 public import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
 public import VerifiedGarbage.Proof.Weierstrass.Xyzz
 public import VerifiedGarbage.Proof.Weierstrass.XyzzAny
+public import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombHJ
 import VerifiedGarbage.Proof.Weierstrass.X86_64.FprogJ
 import VerifiedGarbage.Proof.Weierstrass.WinJacMath
@@ -29,7 +30,7 @@ round but the first starting with a doubling (`dblZ_ok`, `InvZ.dbl`). The
 mixed addition needs `A` other than `O` and other than the entry: where the
 sums before and after it differ modulo the order `n` of `P` from zero and
 each other (`zmul_dvd`), which the caller proves for the scalars it cares
-about, those where `g` holds (`HSafe`). The invariant (`HInvJ`) holds the
+about, those where `g` holds (`HSafeZ`). The invariant (`HInvJ`) holds the
 point only where `g` does; `combHJ_ok` gives `A = [hHi 0]P` in projective
 coordinates there (`outZ_ok`).
 -/
@@ -41,52 +42,10 @@ namespace VG.Proof.Weierstrass.X86_64
 open VG VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont VG.Impl.Weierstrass.X86_64 VG.Impl.Weierstrass
 open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass
 open VG.Proof.X25519.X86_64 (Keeps Keeps.trans Keeps.mono)
-open VG.Proof.Weierstrass.Window5 (zmul_dvd mul_zero_pt)
+open VG.Proof.Weierstrass.Window5 (zmul_dvd mul_zero_pt zmul_zero' ne_inf_of_dbl)
 open Spec.Weierstrass
 
 variable {C : Curve}
-
-/-- The sums of the comb never meet a multiple of `n` where `g` holds: before
-the addition of comb `j - 1` of round `i` (`j < nc` in the first round, whose
-last comb's entry `A` starts from), the sum is not `O`, and not the entry. -/
-def HSafe (C : Curve) (B w st nc : Nat) (g : Prop) : Prop :=
-  g → ∀ i < st, ∀ j, 1 ≤ j → j ≤ nc → (j < nc ∨ i + 1 < st) →
-    ¬ (C.n : Int) ∣ (2 * hHi B w st nc (i + 1) + hPartT B w st nc i j) ∧
-    ¬ (C.n : Int) ∣ (2 * hHi B w st nc (i + 1) + hPartT B w st nc i j - hDig B w st (j - 1) i)
-
-theorem zmul_zero' (P : Point C) : zmul 0 P = .infinity := by
-  rw [show (0 : Int) = ((0 : Nat) : Int) from rfl, zmul_natCast, mul_zero_pt]
-
-/-- `2 P = G` makes `P` other than `O`. -/
-theorem ne_inf_of_dbl {P : Point C} (h : Spec.Weierstrass.add P P = G C) : P ≠ .infinity := fun e => by
-  rw [e, add_infinity_infinity] at h
-  simp [G] at h
-
-/-- `maddZ` on numbered slots: the sum's `(X, Y, ZZ)` at `6 … 8` and its `ZZZ` at `5`. -/
-def maddZN : List FOp := maddZ ⟨9, 10, 0, 1, 2, 3, 4, 5⟩ ⟨11, 12, 13⟩ ⟨14, 15, 16⟩ ⟨6, 7, 8⟩
-
-theorem maddZN_ok : NumOk maddZN := ⟨by decide, by decide, by decide⟩
-
-theorem maddZN_out5 : 5 ∈ maddZN.map FOp.out := by decide
-
-theorem maddZ_eq (S : RcbSlots) (p q o : Pt) : maddZ S p q o = ofN maddZN S p q o := rfl
-
-theorem maddZN_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
-    (runOps maddZN e 6, runOps maddZN e 7, runOps maddZN e 8, runOps maddZN e 5) =
-      maddZF (e 11) (e 12) (e 13) (e 14) (e 15) (e 16) := rfl
-
-/-- `dblZ` on numbered slots. -/
-def dblZN : List FOp := dblZ ⟨9, 10, 0, 1, 2, 3, 4, 5⟩ ⟨11, 12, 13⟩ ⟨14, 15, 16⟩ ⟨6, 7, 8⟩
-
-theorem dblZN_ok : NumOk dblZN := ⟨by decide, by decide, by decide⟩
-
-theorem dblZN_out5 : 5 ∈ dblZN.map FOp.out := by decide
-
-theorem dblZ_eq (S : RcbSlots) (p q o : Pt) : dblZ S p q o = ofN dblZN S p q o := rfl
-
-theorem dblZN_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
-    (runOps dblZN e 6, runOps dblZN e 7, runOps dblZN e 8, runOps dblZN e 5) =
-      dblZF (e 11) (e 12) (e 13) (e 16) := rfl
 
 def dblZAN : List FOp := dblZA ⟨9, 10, 0, 1, 2, 3, 4, 5⟩ ⟨11, 12, 13⟩ ⟨14, 15, 16⟩ ⟨6, 7, 8⟩
 
@@ -773,7 +732,7 @@ theorem roundLoopJ_ok {K : TCombCfg} {base : Addr} {size B nc st i : Nat} {T : A
     (hV : HVals K C P nc st tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State}
     (hF : TCombFixedZ K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (hJ : K.J = st * nc) (hws : K.w * st < 2 ^ 31) (hi : i < st) (h10 : K.M.n ≤ 10)
-    {g : Prop} (hsafe : HSafe C B K.w st nc g) {n : Nat} (hn1 : 1 ≤ n) (hnn : n ≤ nc)
+    {g : Prop} (hsafe : HSafeZ C B K.w st nc g) {n : Nat} (hn1 : 1 ≤ n) (hnn : n ≤ nc)
     (htop : n < nc ∨ i + 1 < st) {s : State}
     (hI : HInvJ K C base size B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) P s₀ s g
       (2 * hHi B K.w st nc (i + 1) + hPartT B K.w st nc i n) n) :
@@ -798,7 +757,7 @@ theorem roundsHJ_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr}
     (hV : HVals K C P nc st tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State} (hDb : HDblOk K C base s₀)
     (hF : TCombFixedZ K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (hJ : K.J = st * nc) (hws : K.w * st < 2 ^ 31) (h10 : K.M.n ≤ 10) (hnc1 : 1 ≤ nc) (hnc31 : nc < 2 ^ 31)
-    {g : Prop} (hsafe : HSafe C B K.w st nc g) :
+    {g : Prop} (hsafe : HSafeZ C B K.w st nc g) :
     ∀ i, i < st → ∀ {j : Nat} {s : State},
       HInvJ K C base size B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) P s₀ s g (hHi B K.w st nc i) j →
       WP isa (K.roundsHJ st i).inline s fun s' => ∃ j',
@@ -1036,7 +995,7 @@ theorem combHJ_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr} {
     (hM : ModOkW K.M size C.p s.mem base)
     (hF : TCombFixedZ K C base size s B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
     (hJ : K.J = st * nc) (hkb : K.kbytes = K.w * K.J) (hws : K.w * st < 2 ^ 31) (h10 : K.M.n ≤ 10)
-    (hst : 1 ≤ st) (hnc2 : 2 ≤ nc) (hnc31 : nc < 2 ^ 31) {g : Prop} (hsafe : HSafe C B K.w st nc g) :
+    (hst : 1 ≤ st) (hnc2 : 2 ≤ nc) (hnc31 : nc < 2 ^ 31) {g : Prop} (hsafe : HSafeZ C B K.w st nc g) :
     WP isa (K.combHJ st).inline s fun s' => KeepRegs (powClob K.M.n) s s' ∧
       Unch base (tcombW K) s.mem s'.mem ∧ ModOkW K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
