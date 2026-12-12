@@ -56,7 +56,7 @@ constants; with either multiplication of the field.
 namespace VG.Proof.Ecdsa.Arm.BrainpoolP320r1.Scrub
 
 open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack
-open VG.Proof.Ecdsa.Rfc6979.Arm (signCodeT brainpoolp320r1CombCurve brainpoolp320r1T_verified
+open VG.Proof.Ecdsa.Rfc6979.Arm (signCodeT innerCodeT brainpoolp320r1CombCurve brainpoolp320r1T_verified
   brainpoolp320r1CombCurveU brainpoolp320r1UT_verified stackT)
 open VG.Proof.HmacTable.Arm (tables vars)
 
@@ -95,9 +95,17 @@ theorem signCode_eq (hC : Weierstrass.Law Spec.BrainpoolP320r1.curve) :
     signCodeT (brainpoolp320r1CombCurve hC) Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries vars =
       (Impl.Ecdsa.Arm.Fn.signCfgBrainpoolP320r1 (Proof.HmacTable.Arm.fnsOf vars) false).sign := rfl
 
+theorem innerCode_eq (hC : Weierstrass.Law Spec.BrainpoolP320r1.curve) :
+    innerCodeT (brainpoolp320r1CombCurve hC) Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries vars =
+      (Impl.Ecdsa.Arm.Fn.signCfgBrainpoolP320r1 (Proof.HmacTable.Arm.fnsOf vars) false).inner := rfl
+
 theorem signCodeU_eq (hC : Weierstrass.Law Spec.BrainpoolP320r1.curve) :
     signCodeT (brainpoolp320r1CombCurveU hC) Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries vars =
       (Impl.Ecdsa.Arm.Fn.signCfgBrainpoolP320r1 (Proof.HmacTable.Arm.fnsOf vars) true).sign := rfl
+
+theorem innerCodeU_eq (hC : Weierstrass.Law Spec.BrainpoolP320r1.curve) :
+    innerCodeT (brainpoolp320r1CombCurveU hC) Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries vars =
+      (Impl.Ecdsa.Arm.Fn.signCfgBrainpoolP320r1 (Proof.HmacTable.Arm.fnsOf vars) true).inner := rfl
 
 end VG.Proof.Ecdsa.Arm.BrainpoolP320r1.Scrub
 
@@ -136,26 +144,30 @@ theorem verifyBrainpoolP320r1U (hC : Weierstrass.Law Spec.BrainpoolP320r1.curve)
 theorem signBrainpoolP320r1 (hC : Weierstrass.Law Spec.BrainpoolP320r1.curve) :
     VerifiedScrubbed target (Impl.Ecdsa.Arm.Fn.signBrainpoolP320r1 (HmacTable.Arm.fnsOf HmacTable.Arm.vars))
       (Ecdsa.Rfc6979.Arm.specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1
-        (Ecdsa.Rfc6979.Arm.brainpoolp320r1CombCurve hC).coreConsts HmacTable.Arm.vars) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1SignApi)
-    { tables := [("hmac", HmacTable.Arm.tables HmacTable.Arm.vars)]
-      code := Ecdsa.Rfc6979.Arm.signCodeT (Ecdsa.Rfc6979.Arm.brainpoolp320r1CombCurve hC) Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries HmacTable.Arm.vars
-      verified := Ecdsa.Rfc6979.Arm.brainpoolp320r1T_verified hC }
+        (Ecdsa.Rfc6979.Arm.brainpoolp320r1CombCurve hC).coreConsts HmacTable.Arm.vars
+        (Ecdsa.Rfc6979.Arm.brainpoolp320r1CombCurve hC).coreN) 32 :=
+  verifiedScrubbedAllFns (A := abi.withConsts _) (ScrubAbi.consts _)
+    (Ecdsa.Rfc6979.Arm.brainpoolp320r1T_verified hC
+      (Ecdsa.Rfc6979.Arm.Scrub.inner_stack_of (BrainpoolP320r1.Scrub.innerCode_eq hC) rfl BrainpoolP320r1.Scrub.signCore_ok))
     (Ecdsa.Rfc6979.Arm.Scrub.signOut Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1
-      (Ecdsa.Rfc6979.Arm.brainpoolp320r1CombCurve hC).coreConsts HmacTable.Arm.vars)
-    (Ecdsa.Rfc6979.Arm.Scrub.sign_side_of (BrainpoolP320r1.Scrub.signCode_eq hC) rfl BrainpoolP320r1.Scrub.signCore_ok)
+      (Ecdsa.Rfc6979.Arm.brainpoolp320r1CombCurve hC).coreConsts HmacTable.Arm.vars (Ecdsa.Rfc6979.Arm.brainpoolp320r1CombCurve hC).coreN)
+    (Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (BrainpoolP320r1.Scrub.signCode_eq hC) rfl BrainpoolP320r1.Scrub.signCore_ok).1
+    Ecdsa.Rfc6979.Arm.Scrub.frameOk_560
+    (Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (BrainpoolP320r1.Scrub.signCode_eq hC) rfl BrainpoolP320r1.Scrub.signCore_ok).2 rfl
 
 /-- `vg_ecdsa_brainpoolp320r1_sign_umaal`, given the group law. -/
 theorem signBrainpoolP320r1U (hC : Weierstrass.Law Spec.BrainpoolP320r1.curve) :
     VerifiedScrubbed target (Impl.Ecdsa.Arm.Fn.signBrainpoolP320r1U (HmacTable.Arm.fnsOf HmacTable.Arm.vars))
       (Ecdsa.Rfc6979.Arm.specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1
-        (Ecdsa.Rfc6979.Arm.brainpoolp320r1CombCurveU hC).coreConsts HmacTable.Arm.vars) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1SignApi)
-    { tables := [("hmac", HmacTable.Arm.tables HmacTable.Arm.vars)]
-      code := Ecdsa.Rfc6979.Arm.signCodeT (Ecdsa.Rfc6979.Arm.brainpoolp320r1CombCurveU hC) Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries HmacTable.Arm.vars
-      verified := Ecdsa.Rfc6979.Arm.brainpoolp320r1UT_verified hC }
+        (Ecdsa.Rfc6979.Arm.brainpoolp320r1CombCurveU hC).coreConsts HmacTable.Arm.vars
+        (Ecdsa.Rfc6979.Arm.brainpoolp320r1CombCurveU hC).coreN) 32 :=
+  verifiedScrubbedAllFns (A := abi.withConsts _) (ScrubAbi.consts _)
+    (Ecdsa.Rfc6979.Arm.brainpoolp320r1UT_verified hC
+      (Ecdsa.Rfc6979.Arm.Scrub.inner_stack_of (BrainpoolP320r1.Scrub.innerCodeU_eq hC) rfl BrainpoolP320r1.Scrub.signCoreU_ok))
     (Ecdsa.Rfc6979.Arm.Scrub.signOut Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1
-      (Ecdsa.Rfc6979.Arm.brainpoolp320r1CombCurveU hC).coreConsts HmacTable.Arm.vars)
-    (Ecdsa.Rfc6979.Arm.Scrub.sign_side_of (BrainpoolP320r1.Scrub.signCodeU_eq hC) rfl BrainpoolP320r1.Scrub.signCoreU_ok)
+      (Ecdsa.Rfc6979.Arm.brainpoolp320r1CombCurveU hC).coreConsts HmacTable.Arm.vars (Ecdsa.Rfc6979.Arm.brainpoolp320r1CombCurveU hC).coreN)
+    (Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (BrainpoolP320r1.Scrub.signCodeU_eq hC) rfl BrainpoolP320r1.Scrub.signCoreU_ok).1
+    Ecdsa.Rfc6979.Arm.Scrub.frameOk_560
+    (Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (BrainpoolP320r1.Scrub.signCodeU_eq hC) rfl BrainpoolP320r1.Scrub.signCoreU_ok).2 rfl
 
 end VG.Proof.Ecdsa.Arm.Fn

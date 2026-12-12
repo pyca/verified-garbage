@@ -21,6 +21,13 @@ signature with a given `k` (`vg_ecdsa_<curve>_sign_k`), which reads `Q`
 bytes of the digest and of `k`, and takes their leftmost `qlen` bits
 (`bits2int`, a right shift by `sh = 8 Q - qlen` bits).
 
+`Cfg.sign` is a wrapper of four instructions around the body (`Cfg.inner`,
+the internal function `vg_ecdsa_<curve>_sign_rfc6979`): it pushes `scratch`
+and the table again as the body's stack arguments, puts `core`'s address in
+`r3`, which the body keeps in its frame (`fCore`), and calls it. The body
+calls `core` indirectly, through that address, so that the variants of
+`core` (`umaal`'s and the baseline's) share one body.
+
 One body serves every hash function: the digest length `D` and HMAC's block
 size `B` are the table's words of data 4 and 5 (at `hmac + 16` and
 `hmac + 20`), which the code reads from the table wherever it needs them, as
@@ -53,7 +60,7 @@ digest if `big` (68 bytes each), `T` (136 bytes), the length of `T`, our
 caller's `r4`–`r11` and `lr`, and the pointer `digest`. The functions we
 call preserve `r4`–`r11`, which hold what lives across the calls: `out` and
 `d` in `r4` and `r5`, the table in `r6`, the frame in `r8`, the number of
-candidates left in `r9` and `scratch` in `r11`. Each call's arguments beyond
+candidates left in `r9` and `scratch` in `r11`; `core`'s address is at `fCore`. Each call's arguments beyond
 `r0`–`r3` are pushed by a frame of its own, as on main: `push {r12, lr}` for
 HMAC's `init` and for `core`, `push {r1, r7, r10, r12}` for `update` and
 `push {r10, r12}` for HMAC's `finalize`, so that the stack pointer stays
@@ -106,6 +113,8 @@ def fTlen : Nat := 464
 def fSave : Nat := 468
 /-- The pointer `digest`. -/
 def fDigest : Nat := 504
+/-- The address of `core`, which the caller passes in `r3`. -/
+def fCore : Nat := 508
 /-- The frame's size, a multiple of 8. -/
 def frameBytes : Nat := 512
 /-- The words the wipe clears: the frame below the saved registers. -/
@@ -161,6 +170,8 @@ structure Cfg where
   /-- The signature with a given `k`, and its name. -/
   coreN : String
   coreC : Prog isa
+  /-- The name of the body (`inner`), the same for every `core`. -/
+  bodyN : String
 
 namespace Cfg
 
@@ -177,8 +188,8 @@ def fDg : Nat := if c.big then fXc else fX
 the frame, and the frame's base to `r8`. -/
 def prologue : List Instr :=
   .addSp .r12 0 :: saved.map (fun p => .str p.1 .r12 p.2) ++
-    ([.mov .r4 (.reg .r0), .mov .r5 (.reg .r1), .str .r2 .r12 fDigest, .ldr .r11 .r12 frameBytes,
-      .ldr .r6 .r12 (frameBytes + 4), .mov .r8 (.reg .r12)] : List Instr)
+    ([.mov .r4 (.reg .r0), .mov .r5 (.reg .r1), .str .r2 .r12 fDigest, .str .r3 .r12 fCore,
+      .ldr .r11 .r12 frameBytes, .ldr .r6 .r12 (frameBytes + 4), .mov .r8 (.reg .r12)] : List Instr)
 
 /-- Our caller's registers back, through `r12` (the frame's base). -/
 def epilogue : List Instr := saved.map fun p => .ldr p.1 .r12 p.2
@@ -404,12 +415,18 @@ def again : List Instr := [.mov .r7 (imm 1), .cmp .r7 (imm 0)]
 /-- `Z` set: stop. -/
 def stop : List Instr := [.mov .r7 (imm 0), .cmp .r7 (imm 0)]
 
+/-- The call of `core`, by its address in the frame, in a frame of
+`{scratch, lr}`. -/
+def coreCall : Prog isa :=
+  .seq (.block [.ldr .lr .r8 fCore]) (.frame (.push [.r12, .lr]) (Code.icalls (.blx .lr) [(c.coreN, c.coreC)])
+    (.pop .r12 8))
+
 /-- One candidate: `cand`, `core` with it, then, if it failed and candidates
 are left, step h.3. -/
 def tryOne : Prog isa :=
   .seq c.cand
   (.seq (.block c.coreArgs)
-  (.seq (.frame (.push [.r12, .lr]) (.call c.coreN c.coreC) (.pop .r12 8))
+  (.seq c.coreCall
   (.seq (.block goOn)
     (.ite .ne (.seq c.rekey (.block again)) (.block stop)))))
 
@@ -437,8 +454,22 @@ def body : Prog isa :=
   (.seq (.loop c.tryOne .ne)
     wipe)))))))
 
-/-- `vg_ecdsa_<curve>_sign`. -/
-def sign : Prog isa := .frame (.alloc frameBytes) c.body (.free frameBytes)
+/-- The body of `vg_ecdsa_<curve>_sign`, which calls `core` by the address
+in `r3`: the same code for every `core`. -/
+def inner : Prog isa := .frame (.alloc frameBytes) c.body (.free frameBytes)
+
+/-- The call of `inner`: `scratch` and the table pushed again as its stack
+arguments, and `core`'s address in `r3`. -/
+def innerArgs : List Instr := [.ldrSp .r12 8, .ldrSp .lr 12, .adrSym .r3 c.coreN]
+
+/-- `vg_ecdsa_<curve>_sign`: `inner` with `core`'s address, in a frame
+keeping `lr`. -/
+def sign : Prog isa :=
+  .frame (.push [.r12, .lr])
+    (.seq (.block c.innerArgs)
+    (.seq (.frame (.push [.r12, .lr]) (.call c.bodyN c.inner) (.pop .r12 8))
+      (.block [.ldrSp .lr 4])))
+    (.pop .r12 8)
 
 end Cfg
 

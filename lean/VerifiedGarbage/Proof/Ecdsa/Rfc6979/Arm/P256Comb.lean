@@ -111,6 +111,7 @@ def p256CombCurveWith (hL : Weierstrass.Law Spec.P256.curve) (u : Bool) : RfcCur
     exact post
   coreCT := p256_comb_core_ctWith u (by cases u; exacts [combSign_ct, combSignU_ct])
   coreStack := by cases u <;> lit_decide
+  bodyN := "vg_ecdsa_p256_sign_rfc6979"
   blk := by rfcT_decide
 
 /-- P-256 with the generator comb, with the group law `hL`. -/
@@ -121,16 +122,18 @@ def p256CombCurveU (hL : Weierstrass.Law Spec.P256.curve) : RfcCurve := p256Comb
 
 /-! ## With the tables of every hash function with HMAC -/
 
-theorem p256T_verified (hL : Weierstrass.Law Spec.P256.curve) :
+theorem p256T_verified (hL : Weierstrass.Law Spec.P256.curve)
+    (hst : VG.Arm.FrameStack.armStack (innerCodeT (p256CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.p256.tries HmacTable.Arm.vars) ≤ 544) :
     Verified Arm.target (signCodeT (p256CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.p256.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p256 (p256CombCurve hL).coreConsts HmacTable.Arm.vars) :=
-  twoT_verified ⟨rfl, by decide, by decide⟩ rfl (by decide) rfl (by decide) (by decide) (by decide)
+      (specK Spec.Ecdsa.Rfc6979.Curves.p256 (p256CombCurve hL).coreConsts HmacTable.Arm.vars (p256CombCurve hL).coreN) :=
+  twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
     (by rw [Proof.P256.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
 
-theorem p256UT_verified (hL : Weierstrass.Law Spec.P256.curve) :
+theorem p256UT_verified (hL : Weierstrass.Law Spec.P256.curve)
+    (hst : VG.Arm.FrameStack.armStack (innerCodeT (p256CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.p256.tries HmacTable.Arm.vars) ≤ 544) :
     Verified Arm.target (signCodeT (p256CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.p256.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p256 (p256CombCurveU hL).coreConsts HmacTable.Arm.vars) :=
-  twoT_verified ⟨rfl, by decide, by decide⟩ rfl (by decide) rfl (by decide) (by decide) (by decide)
+      (specK Spec.Ecdsa.Rfc6979.Curves.p256 (p256CombCurveU hL).coreConsts HmacTable.Arm.vars (p256CombCurveU hL).coreN) :=
+  twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
     (by rw [Proof.P256.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
 
 end VG.Proof.Ecdsa.Rfc6979.Arm

@@ -267,6 +267,9 @@ structure Lay (dn : Nat) where
   f : Fns
   /-- The addresses of `F`'s HMAC functions, public. -/
   fa : String → BitVec 32
+  /-- The name of `core`, and its address, public. -/
+  coN : String := ""
+  co : BitVec 32 := 0
 
 namespace Lay
 
@@ -469,6 +472,9 @@ structure Ctx {dn : Nat} (L : Lay dn) (g : Reg → BitVec 32) (m₀ : Mem) (t : 
   tabD : m₀.readW (tA L.tab Impl.Ecdsa.Rfc6979.Arm.tD) 32 = BitVec.ofNat 32 L.F.H.D
   tabB : m₀.readW (tA L.tab Impl.Ecdsa.Rfc6979.Arm.tB) 32 = BitVec.ofNat 32 L.F.H.B
   fsy : ∀ n ∈ [L.F.hiAnyN, L.F.H.updN, L.F.hfN], t.syms n = L.fa n
+  /-- The address of `core`, at the frame's top. -/
+  pCo : t.mem.readW (L.B + BitVec.ofNat 64 (24 + Impl.Ecdsa.Rfc6979.Arm.fCore)) 32 = L.co
+  coSy : t.syms L.coN = L.co
 
 theorem Safe.sub_frame {dn : Nat} {L : Lay dn} {r : Region} (h : Safe L r) :
     ∃ R ∈ [L.OUT, L.SCR, L.STK], Region.Sub r R := by
@@ -493,7 +499,7 @@ theorem keep (hL : L.Ok) (hc : Ctx L g m₀ t) (hrd : t'.rd = t.rd) (hwr : t'.wr
     (hp _ (by decide)).trans hc.r5, (hp _ (by decide)).trans hc.r6, (hp _ (by decide)).trans hc.r8,
     (hp _ (by decide)).trans hc.r11, fun p hp' => ?_, ?_, hc.frame.trans (hf.sub fun r hr => (hs r hr).sub_frame),
     fun c hc' => by rw [hsy]; exact hc.sy c hc',hc.held, by rw [hsy]; exact hc.tabOk,
-    by rw [hsy]; exact hc.tabMem, hc.tabD, hc.tabB, by rw [hsy]; exact hc.fsy⟩
+    by rw [hsy]; exact hc.tabMem, hc.tabD, hc.tabB, by rw [hsy]; exact hc.fsy, ?_, by rw [hsy]; exact hc.coSy⟩
   · have ho := saved_off p hp'
     rw [hf.readW (r := ⟨L.B + BitVec.ofNat 64 492, 44⟩) (Offset.contains _ (by omega_using [ho]) (by omega_using [ho])
       (by have := hL.B_fit; omega_using [])) (fun r hr => hL.top_safe (hs r hr)) (by decide)]
@@ -501,6 +507,9 @@ theorem keep (hL : L.Ok) (hc : Ctx L g m₀ t) (hrd : t'.rd = t.rd) (hwr : t'.wr
   · rw [hf.readW (r := ⟨L.B + BitVec.ofNat 64 492, 44⟩) (Offset.contains _ (by decide) (by decide)
       (by have := hL.B_fit; omega_using [])) (fun r hr => hL.top_safe (hs r hr)) (by decide)]
     exact hc.pDg
+  · rw [hf.readW (r := ⟨L.B + BitVec.ofNat 64 492, 44⟩) (Offset.contains _ (by decide) (by decide)
+      (by have := hL.B_fit; omega_using [])) (fun r hr => hL.top_safe (hs r hr)) (by decide)]
+    exact hc.pCo
 
 /-- An update of one register, not one that holds a pointer. -/
 theorem upd (hc : Ctx L g m₀ t) {d : Reg} {v : BitVec 32} (u : UpdS t t' d v) (hd : d ∉ ptrRegs) :
@@ -511,7 +520,8 @@ theorem upd (hc : Ctx L g m₀ t) {d : Reg} {v : BitVec 32} (u : UpdS t t' d v) 
     (u.other _ (fun e => hd (e ▸ by decide))).trans hc.r11, fun p hp => by rw [u.mem]; exact hc.saved p hp,
     by rw [u.mem]; exact hc.pDg, by rw [u.mem]; exact hc.frame,fun c hc' => by rw [u.syms]; exact hc.sy c hc',
     hc.held, by rw [u.syms]; exact hc.tabOk, by rw [u.syms]; exact hc.tabMem, hc.tabD, hc.tabB,
-    by rw [u.syms]; exact hc.fsy⟩
+    by rw [u.syms]; exact hc.fsy, by rw [u.mem]; exact hc.pCo,
+    by rw [u.syms]; exact hc.coSy⟩
 
 /-- A byte of `d`, as on entry. -/
 theorem d_byte (hL : L.Ok) (hc : Ctx L g m₀ t) {i : Nat} (hi : i < L.q) :
@@ -670,6 +680,7 @@ def cfgC (E : Impl.Ecdsa.Arm.Cfg) (big : Bool) (sh : Nat) : Cfg where
   tries := 8
   coreN := ""
   coreC := .block []
+  bodyN := ""
 
 /-- The taint checks of the blocks whose contents depend on the curve: they
 address memory only from the registers that hold the pointers. -/
@@ -729,6 +740,8 @@ structure RfcCurve where
   coreCT : ConstantTime isa (coreK E coreConsts).pre (coreK E coreConsts).pub coreC
   /-- It uses no stack. -/
   coreStack : VG.Arm.FrameStack.armStack coreC = 0
+  /-- The name of the body, which calls `core` by its address. -/
+  bodyN : String
   /-- The taint checks of the curve's blocks. -/
   blk : RfcT (cfgC E big sh)
 
@@ -1077,6 +1090,7 @@ def cfgOf (P : RfcHash) : Cfg where
   tries := P.I.tries
   coreN := P.R.coreN
   coreC := P.R.coreC
+  bodyN := P.R.bodyN
 
 theorem cfgOf_len (P : RfcHash) : (cfgOf P).len = P.Q := rfl
 
