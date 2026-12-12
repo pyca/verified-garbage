@@ -20,10 +20,11 @@ multiplications' accumulator and temporary, and together the product of a
 squaring (`MontSqr.lean`'s `sqrTail`, with array 5, free between windows, its
 temporary).
 
-Each byte of the exponent is two windows: four Montgomery squares of `a`,
-then `a := a T_d` for the window's digit `d`, `T_d` selected by a masked scan
-of the whole table (`WinSelect.lean`), so that no address and no branch
-depends on `d`.
+Each byte of the exponent is two windows, one loop of them (`windowW`), as
+`powWin57`'s: four Montgomery squares of `a`, counted down in `s10`, then
+`a := a T_d` for the window's digit `d` (`digit`, from `s10`), `T_d` selected
+by a masked scan of the whole table (`WinSelect.lean`), so that no address and
+no branch depends on `d`.
 
 For `w = 8 q`, `2 ≤ q ≤ 6` (moduli of 1024 to 3072 bits), `powWin57` is used
 instead, with the windows' arithmetic in radix `2⁵⁷` (`Pow57.lean`) and the
@@ -72,22 +73,6 @@ def table : Prog isa :=
 (`WinSelect.lean`). -/
 def select : Prog isa := .seq (.block [.addi .t6 .a1 0]) (WinSelect.winSelect 5 8)
 
-/-- One window, its digit at the top of `s7`: four squares, `a := a T_d`,
-then `s7 := s7 << 4`. -/
-def window : Prog isa :=
-  .seq (sqrOp 6 6 5) (.seq (sqrOp 6 6 5) (.seq (sqrOp 6 6 5) (.seq (sqrOp 6 6 5)
-    (.seq (.block [.shift .srl .d .a1 .s7 60]) (.seq select (.seq (montOp 6 6 5)
-      (.block [.shift .sll .d .s7 .s7 4])))))))
-
-/-- The two windows of the byte at `s9`, `s9` advanced. -/
-def byteWin : Prog isa :=
-  .seq (.block [.load .b .s7 .s9 0, .shift .sll .d .s7 .s7 56, .addi .s9 .s9 1]) (.seq window window)
-
-/-- `x^d mod m` into array 4, for `d`'s `s10` bytes at `s9`: the table, the
-windows of every byte, then out of Montgomery form. -/
-def powWin : Prog isa :=
-  .seq table (.seq (.loop (.seq byteWin (.block [.addi .s10 .s10 (-1)])) (.nonzero .s10)) (montOp 4 6 7))
-
 /-- `t0 := w`, from the arrays' size `s5 = 8 (w + 2)`. -/
 def wOfSize : List Instr := [.shift .srl .d .t0 .s5 3, .addi .t0 .t0 (-2)]
 
@@ -126,6 +111,18 @@ def window57 : Prog isa :=
 /-- Out of Montgomery form: `A R'⁻¹` (at most `m`) into array 6, then reduced, by `R² mod m` and 1, into array 4. -/
 def exit57 : Prog isa :=
   .seq one (.seq (copy 5 7) (.seq mulE (.seq pack (.seq one (.seq (montOp 6 6 1) (montOp 4 7 6))))))
+
+/-- A window, `s10` four times the windows left: four squares, counting `s10` down, then
+`a := a T_d` for the window's digit (`digit`). -/
+def windowW : Prog isa :=
+  .seq (.loop (.seq (sqrOp 6 6 5) (.block [.addi .s10 .s10 (-1), .logicImm .and .t2 .s10 3])) (.nonzero .t2))
+    (.seq (.block digit) (.seq (WinSelect.winSelect 5 8) (montOp 6 6 5)))
+
+/-- `x^d mod m` into array 4, for `d`'s `s10` bytes at `s9`: the table, the
+windows of every byte (`s10` four times the windows left), then out of
+Montgomery form. -/
+def powWin : Prog isa :=
+  .seq table (.seq (.block [.shift .sll .d .s10 .s10 3]) (.seq (.loop windowW (.nonzero .s10)) (montOp 4 6 7)))
 
 /-- `powWin` in radix `2⁵⁷`, for `w = 8 q` with `2 ≤ q ≤ 6`. -/
 def powWin57 : Prog isa :=

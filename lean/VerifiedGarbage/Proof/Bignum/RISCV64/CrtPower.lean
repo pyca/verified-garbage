@@ -1200,7 +1200,7 @@ theorem powerG_ok {pc : Bool} {s : State} {B BX D : Addr} {Z ZX w wX k xj oD oLe
     (hC : wordsVal s.mem BX (slot wX 6) (w * nChunks ((k + 7) / 8) w) = Cv)
     (hoD : oD + 8 ≤ ZX) (hoD8 : oD % 8 = 0) (hoD' : oD < 2048) (hoL : oLen + 8 ≤ ZX) (hoL8 : oLen % 8 = 0)
     (hoL' : oLen < 2048) (hDw : Mont.word s.mem BX oD = D) (hLw : Mont.word s.mem BX oLen = BitVec.ofNat 64 L)
-    (hL : 1 ≤ L) (hL' : L < 2 ^ 63) (hrd : ∀ i < L, InRegions (s.rd ++ s.wr) (off D i) 1)
+    (hL : 1 ≤ L) (hL' : L < 2 ^ 61) (hrd : ∀ i < L, InRegions (s.rd ++ s.wr) (off D i) 1)
     (hDsep : ∀ i < L, ∀ x, ofs B x < Z → off D i ≠ x)
     (hR2 : pc = true → ∃ b, R2C s B BX (s.gpr .t6) Z w Pv b) :
     WP isa (Crt.powerG pc xj oD oLen) s fun t =>
@@ -1264,7 +1264,7 @@ theorem power_ok {s : State} {B BX D : Addr} {Z ZX w wX k xj oD oLen L Pv Cv : N
     (hC : wordsVal s.mem BX (slot wX 6) (w * nChunks ((k + 7) / 8) w) = Cv)
     (hoD : oD + 8 ≤ ZX) (hoD8 : oD % 8 = 0) (hoD' : oD < 2048) (hoL : oLen + 8 ≤ ZX) (hoL8 : oLen % 8 = 0)
     (hoL' : oLen < 2048) (hDw : Mont.word s.mem BX oD = D) (hLw : Mont.word s.mem BX oLen = BitVec.ofNat 64 L)
-    (hL : 1 ≤ L) (hL' : L < 2 ^ 63) (hrd : ∀ i < L, InRegions (s.rd ++ s.wr) (off D i) 1)
+    (hL : 1 ≤ L) (hL' : L < 2 ^ 61) (hrd : ∀ i < L, InRegions (s.rd ++ s.wr) (off D i) 1)
     (hDsep : ∀ i < L, ∀ x, ofs B x < Z → off D i ≠ x) :
     WP isa (Crt.power xj oD oLen) s fun t =>
       (wordsVal t.mem B (slot w 4) w = Cv ^ Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem D L) % Pv ∧
