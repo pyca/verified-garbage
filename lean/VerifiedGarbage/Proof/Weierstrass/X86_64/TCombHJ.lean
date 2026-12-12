@@ -818,36 +818,6 @@ theorem roundsHJ_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr}
 
 /-! ## With a narrower top comb -/
 
-/-- The top comb's digit of round `i`: of the bits `B'` from its first, over `[2^q]P`. -/
-def hTopD (B' t st q i : Nat) : Int := hDig B' t st 0 i * 2 ^ q
-
-/-- The rounds from `r` on, with a top comb, by Horner's rule: `Σ_{r≤i<st} 2^(i-r) (hRound i + top i)`. -/
-def hHiT (B B' w t st nf q r : Nat) : Int :=
-  isum (fun x => 2 ^ x * (hRound B w st nf (r + x) + hTopD B' t st q (r + x))) (st - r)
-
-theorem hHiT_top (B B' w t st nf q : Nat) : hHiT B B' w t st nf q st = 0 := by simp [hHiT, isum]
-
-theorem hHiT_step {B B' w t st nf q r : Nat} (hr : r < st) :
-    hHiT B B' w t st nf q r = hRound B w st nf r + hTopD B' t st q r + 2 * hHiT B B' w t st nf q (r + 1) := by
-  unfold hHiT
-  rw [show st - r = (st - (r + 1)) + 1 by omega_using [hr], isum_succ', ← isum_mul_left]
-  simp only [Nat.add_zero, Int.pow_zero, Int.one_mul]
-  congr 1
-  refine isum_congr fun x _ => ?_
-  rw [show r + (x + 1) = r + 1 + x by omega_using [], Int.pow_succ]
-  grind
-
-/-- The sums of the comb with a top comb never meet a multiple of `n` where `g` holds:
-before the top comb's addition of each round but the first (after the doubling), and
-before the addition of full comb `j - 1` of each round. -/
-def HSafeT (C : Curve) (B B' w t st nf q : Nat) (g : Prop) : Prop :=
-  g → (∀ i, i + 1 < st → ¬ (C.n : Int) ∣ 2 * hHiT B B' w t st nf q (i + 1) ∧
-      ¬ (C.n : Int) ∣ (2 * hHiT B B' w t st nf q (i + 1) - hTopD B' t st q i)) ∧
-    (∀ i < st, ∀ j, 1 ≤ j → j ≤ nf →
-      ¬ (C.n : Int) ∣ (2 * hHiT B B' w t st nf q (i + 1) + hTopD B' t st q i + hPartT B w st nf i j) ∧
-      ¬ (C.n : Int) ∣ (2 * hHiT B B' w t st nf q (i + 1) + hTopD B' t st q i + hPartT B w st nf i j -
-        hDig B w st (j - 1) i))
-
 /-- A round's full combs from `n` down, from `x`: their entries added to `A`. -/
 theorem roundLoopJT_ok {K : TCombCfg} {base : Addr} {size B nc st i : Nat} {T : Addr} {P : Point C}
     {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C) (hO : PrimeOrder C)

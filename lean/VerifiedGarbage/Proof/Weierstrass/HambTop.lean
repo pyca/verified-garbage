@@ -144,4 +144,111 @@ theorem hRows_top (hC : Law C) {P : Point C} {spec : List (Nat × Nat)} {rows : 
     simp only [Nat.zero_mul, Int.pow_zero, Int.one_mul]
     rw [Int.mul_comm, show b * 2 = 2 * b by omega]
 
+/-- The top comb's digit of round `i`: of the bits `B'` from its first, over `[2^q]P`. -/
+def hTopD (B' t st q i : Nat) : Int := hDig B' t st 0 i * 2 ^ q
+
+/-- The rounds from `r` on, with a top comb, by Horner's rule: `Σ_{r≤i<st} 2^(i-r) (hRound i + top i)`. -/
+def hHiT (B B' w t st nf q r : Nat) : Int :=
+  isum (fun x => 2 ^ x * (hRound B w st nf (r + x) + hTopD B' t st q (r + x))) (st - r)
+
+theorem hHiT_top (B B' w t st nf q : Nat) : hHiT B B' w t st nf q st = 0 := by simp [hHiT, isum]
+
+theorem hHiT_step {B B' w t st nf q r : Nat} (hr : r < st) :
+    hHiT B B' w t st nf q r = hRound B w st nf r + hTopD B' t st q r + 2 * hHiT B B' w t st nf q (r + 1) := by
+  unfold hHiT
+  rw [show st - r = (st - (r + 1)) + 1 by omega, isum_succ', ← isum_mul_left]
+  simp only [Nat.add_zero, Int.pow_zero, Int.one_mul]
+  congr 1
+  refine isum_congr fun x _ => ?_
+  rw [show r + (x + 1) = r + 1 + x by omega, Int.pow_succ]
+  grind
+
+/-- The sums of the comb with a top comb never meet a multiple of `n` where `g` holds:
+before the top comb's addition of each round but the first (after the doubling), and
+before the addition of full comb `j - 1` of each round. -/
+def HSafeT (C : Curve) (B B' w t st nf q : Nat) (g : Prop) : Prop :=
+  g → (∀ i, i + 1 < st → ¬ (C.n : Int) ∣ 2 * hHiT B B' w t st nf q (i + 1) ∧
+      ¬ (C.n : Int) ∣ (2 * hHiT B B' w t st nf q (i + 1) - hTopD B' t st q i)) ∧
+    (∀ i < st, ∀ j, 1 ≤ j → j ≤ nf →
+      ¬ (C.n : Int) ∣ (2 * hHiT B B' w t st nf q (i + 1) + hTopD B' t st q i + hPartT B w st nf i j) ∧
+      ¬ (C.n : Int) ∣ (2 * hHiT B B' w t st nf q (i + 1) + hTopD B' t st q i + hPartT B w st nf i j -
+        hDig B w st (j - 1) i))
+
+
+/-! ## Two rounds of `tsTop`: the total and the additions' safety -/
+
+section
+variable (B nf w t : Nat)
+
+/-- The top comb's digit, of the bits from `2b` (`b = nf w`) over `[2^(2b)]P`, is `HambShort`'s. -/
+theorem hTopD_eq (i : Nat) :
+    hTopD (B / 2 ^ (2 * (nf * w))) t 2 (2 * (nf * w)) i = gDig B (nf * w) t i := by
+  rw [hTopD, gDig_top, Int.mul_comm]
+
+/-- A round: the uniform comb's full combs and the top comb's digit, `HambShort`'s round of `tsTop`. -/
+theorem round_tsTop (i : Nat) :
+    hRound B w 2 nf i + hTopD (B / 2 ^ (2 * (nf * w))) t 2 (2 * (nf * w)) i = gPart B (tsTop nf w t) i 0 := by
+  rw [gPart_tsTop B nf w t (Nat.zero_le _), hPartT_zero, hTopD_eq]
+
+theorem hHiT_one_tsTop :
+    hHiT B (B / 2 ^ (2 * (nf * w))) w t 2 nf (2 * (nf * w)) 1 = gPart B (tsTop nf w t) 1 0 := by
+  simp only [hHiT, Nat.reduceSub, isum, Int.pow_zero, Int.one_mul, Int.zero_add, Nat.add_zero, round_tsTop]
+
+/-- Both rounds: `2 (B mod 2^N) + 1 - 2^N` for `N = 2 (nf w + t)`, the bits the comb reads. -/
+theorem hHiT_zero_tsTop :
+    hHiT B (B / 2 ^ (2 * (nf * w))) w t 2 nf (2 * (nf * w)) 0 =
+      2 * ((B % 2 ^ (2 * (nf * w + t)) : Nat) : Int) + 1 - 2 ^ (2 * (nf * w + t)) := by
+  have h := gTotal (B := B) (ts0 := tsTop nf w t) (ts1 := tsTop nf w t) (Or.inl rfl)
+  rw [tsTop_sum, show nf * w + t + (nf * w + t) = 2 * (nf * w + t) by omega] at h
+  rw [← h]
+  simp only [hHiT, Nat.sub_zero, isum, Int.pow_zero, Int.one_mul, Int.zero_add, Nat.zero_add, Int.pow_one,
+    round_tsTop]
+  omega
+
+end
+
+/-- The additions of the comb of `tsTop` never meet a multiple of `n` but perhaps the last, comb
+`0`'s of round `0` (`HambShort`'s `gamb_r1` and `gamb_r0`, for `2^N < 2 n`): `HSafeT` where `g`
+also says the last does not. -/
+theorem hsafeT_tsTop {nf w t : Nat} (hw : 1 ≤ w) (ht : 1 ≤ t) (hnf : 1 ≤ nf)
+    (hn : 2 ^ (2 * (nf * w + t)) < 2 * C.n) (hodd : C.n % 2 = 1) (B : Nat) {g : Prop}
+    (hlast : g → ¬ (C.n : Int) ∣ (2 * gPart B (tsTop nf w t) 1 0 + gPart B (tsTop nf w t) 0 1 - hDig B w 2 0 0)) :
+    HSafeT C B (B / 2 ^ (2 * (nf * w))) w t 2 nf (2 * (nf * w)) g := by
+  have hT : TeethOk (tsTop nf w t) := fun c hc => by
+    rw [tsTop_length] at hc
+    rcases Nat.lt_or_ge c nf with h | h
+    · rw [tsTop_getD_full h]; exact hw
+    · rw [show c = nf by omega, tsTop_getD_top]; exact ht
+  have hN : 2 ^ ((tsTop nf w t).sum + (tsTop nf w t).sum) < 2 * C.n := by
+    rw [tsTop_sum, show nf * w + t + (nf * w + t) = 2 * (nf * w + t) by omega]; exact hn
+  have hlen := tsTop_length nf w t
+  intro hg
+  refine ⟨fun i hi => ?_, fun i hi j hj1 hjn => ?_⟩
+  · obtain rfl : i = 0 := by omega
+    obtain ⟨h1, h2⟩ := gamb_r0 (B := B) hT hT (by rw [hlen]; omega) (Or.inl rfl) hN hodd
+      (j := nf + 1) (by omega) (by rw [hlen]; exact Nat.le_refl _)
+    rw [hHiT_one_tsTop]
+    have e0 : gPart B (tsTop nf w t) 0 (nf + 1) = 0 := by simp [gPart, hlen, isum]
+    rw [e0, Int.add_zero] at h1 h2
+    refine ⟨h1, ?_⟩
+    have h2' := h2 (by omega)
+    rwa [show nf + 1 - 1 = nf by omega, gStart_tsTop (Nat.le_refl _), tsTop_getD_top, ← hTopD_eq] at h2'
+  · rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
+    · rw [hHiT_one_tsTop, Int.add_assoc, show hTopD (B / 2 ^ (2 * (nf * w))) t 2 (2 * (nf * w)) 0 +
+          hPartT B w 2 nf 0 j = gPart B (tsTop nf w t) 0 j by rw [gPart_tsTop B nf w t hjn, hTopD_eq, Int.add_comm]]
+      obtain ⟨h1, h2⟩ := gamb_r0 (B := B) hT hT (by rw [hlen]; omega) (Or.inl rfl) hN hodd
+        (j := j) hj1 (by rw [hlen]; omega)
+      refine ⟨h1, ?_⟩
+      rcases Nat.lt_or_ge 1 j with hj2 | hj2
+      · have h2' := h2 hj2
+        rwa [gStart_tsTop (by omega), tsTop_getD_full (by omega), gDig_full] at h2'
+      · obtain rfl : j = 1 := by omega
+        exact hlast hg
+    · rw [show (1 + 1 : Nat) = 2 from rfl, hHiT_top, Int.mul_zero, Int.zero_add,
+        show hTopD (B / 2 ^ (2 * (nf * w))) t 2 (2 * (nf * w)) 1 + hPartT B w 2 nf 1 j =
+          gPart B (tsTop nf w t) 1 j by rw [gPart_tsTop B nf w t hjn, hTopD_eq, Int.add_comm]]
+      obtain ⟨h1, h2⟩ := gamb_r1 (B := B) hT (Nat.le_refl _) hN hj1 (by rw [hlen]; omega)
+      refine ⟨h1, ?_⟩
+      rwa [gStart_tsTop (by omega), tsTop_getD_full (by omega), gDig_full] at h2
+
 end VG.Proof.Weierstrass
