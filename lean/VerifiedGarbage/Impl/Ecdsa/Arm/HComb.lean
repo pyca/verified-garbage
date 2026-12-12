@@ -80,12 +80,20 @@ combs in ascending order into one Jacobian accumulator (`TCombCfg.combB`), from
 def hGenA (K : TCombCfg) (s : Nat) (red : Bool) (src : Nat) : Prog isa :=
   .seq (c.hPrep (K.w * s * K.J) red src) (K.combB (c.sl DX) s c.hForm (c.mont c.C.b))
 
-/-- `r5` all ones iff the scalar at `src` is not `v`: `[src] - v mod 2^(64 n)`
-into `TX` (by the words of `2^(64 n) - v` at `DX`), and the mask of its
-being nonzero (`nonzero`). -/
+/-- One word of `neMask`: `r5 |= [a + 4 j] ^ v_j`, the word `j` of `v`
+through `r4`, the word at `a` through `r6`. -/
+def xorStep (a v j : Nat) : List Instr :=
+  movImm (v >>> (32 * j)) ++ ([.ldr .r6 wb (a + 4 * j), .dp .eor .r6 .r6 (.reg .r4), .dp .orr .r5 .r5 (.reg .r6)] : List Instr)
+
+/-- `r5` all ones iff it is not zero, through `r4` (`nonzero`'s end). -/
+def nzTail : List Instr :=
+  [.mov .r4 (.imm 0), .dp .sub .r4 .r4 (.reg .r5), .dp .orr .r4 .r4 (.reg .r5), .mov .r4 (.shifted .r4 .lsr 31),
+    .mov .r5 (.imm 0), .dp .sub .r5 .r5 (.reg .r4)]
+
+/-- `r5` all ones iff the scalar at `src` is not `v`: the `or` of its words'
+`xor`s with `v`'s (`xorStep`), and whether that is nonzero (`nzTail`). -/
 def neMask (src v : Nat) : List Instr :=
-  setConst c.n (c.sl DX) ((2 ^ (64 * c.n) - v) % 2 ^ (64 * c.n)) ++
-  addWords (c.sl TX) (c.sl src) (c.sl DX) (2 * c.n) (2 * c.n) ++ c.nonzero (c.sl TX)
+  ([.mov .r5 (.imm 0)] : List Instr) ++ (List.range (2 * c.n)).flatMap (xorStep (c.sl src) v) ++ nzTail
 
 /-- `r10 = ¬r`, through `r4`. -/
 def notMask (r : Reg) : List Instr := [.mov .r4 (.imm 0), .dp .sub .r10 .r4 (.reg r), .dp .sub .r10 .r10 (.imm 1)]

@@ -35,7 +35,7 @@ open VG VG.Arm VG.Impl.Ecdsa.Arm VG.Proof.Mont VG.Proof.Mont.Arm
 open VG.Impl.Mont.Arm (wb setConst)
 open VG.Impl.Weierstrass.Arm (sel selPt bits TCombCfg)
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.Arm
-open VG.Proof.X25519.Arm (Rest Upd Mupd wp_ldr wp_str wp_mov wp_dp op2_reg op2_imm)
+open VG.Proof.X25519.Arm (Rest Upd Mupd wp_ldr wp_str wp_mov wp_dp wp_movw op2_reg op2_imm op2_lsr)
 
 section
 variable {c : Cfg}
@@ -95,65 +95,116 @@ theorem notMask_ok {s : State} {r : Reg} (hr : r ≠ .r4) {P : Prop} [Decidable 
       decide
   · exact (u₁.rest (by simp)).trans ((u₂.rest (by simp)).trans (u₃.rest (by simp)))
 
+/-- The words of a number are its digits. -/
+theorem val32_digit (m : Mem) (base : Addr) : ∀ (o k j : Nat), j < k →
+    (val32 m base o k >>> (32 * j)) % 2 ^ 32 = w32 m base (o + 4 * j)
+  | o, k + 1, 0, _ => by
+    simp only [val32, Nat.mul_zero, Nat.shiftRight_zero, Nat.add_zero, Nat.add_mul_mod_self_left]
+    exact Nat.mod_eq_of_lt (m.readW (off base o) 32).isLt
+  | o, k + 1, j + 1, h => by
+    have hw : w32 m base o < 2 ^ 32 := (m.readW (off base o) 32).isLt
+    rw [val32, show 32 * (j + 1) = 32 + 32 * j by omega_using [], Nat.shiftRight_add,
+      Nat.shiftRight_eq_div_pow (w32 m base o + _) 32, Nat.add_mul_div_left _ _ (by decide),
+      Nat.div_eq_of_lt hw, Nat.zero_add, val32_digit m base (o + 4) k j (by omega_using [h]),
+      show o + 4 + 4 * j = o + 4 * (j + 1) by omega_using []]
+
+/-- The `xor`s of `neMask`. -/
+theorem xorSteps_ok {s : State} {base : Addr} (hs : Scr s base size) {a v : Nat} :
+    ∀ k, a + 4 * k ≤ size →
+    WP isa (.block ((List.range k).flatMap (Cfg.xorStep a v))) s fun s' =>
+      (s'.gpr .r5 = 0 ↔ s.gpr .r5 = 0 ∧ ∀ j < k, w32 s.mem base (a + 4 * j) = (v >>> (32 * j)) % 2 ^ 32) ∧
+      Rest [.r4, .r5, .r6] s s' ∧ s'.mem = s.mem
+  | 0, _ => WP.block_nil ⟨⟨fun h => ⟨h, fun _ hj => absurd hj (Nat.not_lt_zero _)⟩, fun h => h.1⟩,
+      Rest.refl _ _, rfl⟩
+  | k + 1, hk => by
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
+    refine VG.Proof.X25519.Arm.WP.append (xorSteps_ok hs k (by omega_using [hk])) fun s₁ ⟨e₁, k₁, m₁⟩ => ?_
+    obtain hs₁ := hs.of_rest k₁ (by decide)
+    simp only [Cfg.xorStep, VG.Impl.Mont.Arm.movImm, List.cons_append, List.nil_append]
+    refine wp_movw fun s₂ u₂ => wp_movt fun s₃ u₃ => ?_
+    obtain hs₃ := hs₁.of_rest ((u₂.rest (ws := [.r4]) (by simp)).trans (u₃.rest (by simp))) (by decide)
+    refine wp_ldr (hs.off_lt (by omega_using [hk])) (hs₃.ea (by omega_using [hk]))
+      (hs₃.read (d := a + 4 * k) (n := 4) (by omega_using [hk])) fun s₄ u₄ => ?_
+    refine wp_dp (op2_reg _ _) fun s₅ u₅ => wp_dp (op2_reg _ _) fun s₆ u₆ => WP.block_nil
+      ⟨?_, k₁.trans ((u₂.rest (by simp)).trans ((u₃.rest (by simp)).trans ((u₄.rest (by simp)).trans
+        ((u₅.rest (by simp)).trans (u₆.rest (by simp)))))), by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, m₁]⟩
+    obtain hor : ∀ x y : BitVec 32, x ||| y = 0 ↔ x = 0 ∧ y = 0 := fun _ _ => BitVec.or_eq_zero_iff
+    obtain hx : ∀ x y : BitVec 32, x ^^^ y = 0 ↔ x = y := fun _ _ => BitVec.xor_eq_zero_iff
+    obtain r4 : s₄.gpr .r4 = BitVec.ofNat 32 (v >>> (32 * k)) := by
+      rw [u₄.other _ (by decide), u₃.gpr, u₂.gpr, movImm_val]
+    obtain r5 : s₅.gpr .r5 = s₁.gpr .r5 := by
+      rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide)]
+    rw [u₆.gpr, VG.Proof.X25519.Arm.dpVal, hor, r5, e₁, u₅.gpr, VG.Proof.X25519.Arm.dpVal,
+      hx, u₄.gpr, r4, u₃.mem, u₂.mem, m₁]
+    obtain hw : (s.mem.readW (off base (a + 4 * k)) 32 = BitVec.ofNat 32 (v >>> (32 * k))) ↔
+        w32 s.mem base (a + 4 * k) = (v >>> (32 * k)) % 2 ^ 32 :=
+      ⟨fun h => by simp only [w32, h, BitVec.toNat_ofNat], fun h => BitVec.eq_of_toNat_eq (by
+        rw [BitVec.toNat_ofNat]; exact h)⟩
+    rw [hw]
+    constructor
+    · intro ⟨⟨h₀, h⟩, hw'⟩
+      refine ⟨h₀, fun j hj => ?_⟩
+      rcases Nat.lt_or_ge j k with hj' | hj'
+      · exact h j hj'
+      · obtain rfl : j = k := by omega_using [hj, hj']
+        exact hw'
+    · intro ⟨h₀, h⟩
+      exact ⟨⟨h₀, fun j hj => h j (by omega_using [hj])⟩, h k (by omega_using [])⟩
+
+/-- `nzTail`: `r5` all ones iff it was not zero. -/
+theorem nzTail_ok {s : State} :
+    WP isa (.block Cfg.nzTail) s fun s' =>
+      s'.gpr .r5 = mask32 (s.gpr .r5 ≠ 0) ∧ Rest [.r4, .r5] s s' ∧ s'.mem = s.mem := by
+  unfold Cfg.nzTail
+  refine wp_mov (op2_imm (by decide)) fun s₃ u₃ => ?_
+  refine wp_dp (op2_reg _ _) fun s₄ u₄ => ?_
+  refine wp_dp (op2_reg _ _) fun s₅ u₅ => ?_
+  refine wp_mov (op2_lsr (by decide)) fun s₆ u₆ => ?_
+  refine wp_mov (op2_imm (by decide)) fun s₇ u₇ => ?_
+  refine wp_dp (op2_reg _ _) fun s₈ u₈ => WP.block_nil ⟨?_, ?_, ?_⟩
+  · have r5₅ : s₅.gpr .r5 = s.gpr .r5 := by
+      rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide)]
+    obtain r4₆ : s₆.gpr .r4 = if s.gpr .r5 = 0 then 0 else 1 := by
+      rw [u₆.gpr, u₅.gpr, VG.Proof.X25519.Arm.dpVal, u₄.gpr, VG.Proof.X25519.Arm.dpVal, u₃.gpr,
+        u₄.other _ (by decide), u₃.other _ (by decide), negOr_shr]
+    rw [u₈.gpr, VG.Proof.X25519.Arm.dpVal, u₇.gpr, u₇.other _ (by decide), r4₆]
+    have : (if s.gpr .r5 = 0 then (0 : BitVec 32) else 1) = if decide (s.gpr .r5 ≠ 0) then 1 else 0 := by
+      by_cases h : s.gpr .r5 = 0 <;> simp [h]
+    rw [this, neg_bit32]
+    simp only [mask32, decide_eq_true_eq]
+  · exact (u₃.rest (by simp)).trans ((u₄.rest (by simp)).trans
+      ((u₅.rest (by simp)).trans ((u₆.rest (by simp)).trans ((u₇.rest (by simp)).trans (u₈.rest (by simp))))))
+  · rw [u₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem]
+
 /-- `r5` all ones iff the scalar `k` at `src` is not `v`. -/
 theorem neMask_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size) {src k : Nat}
-    (hsrc1 : PT < src) (hsrc2 : src < 45) (hk : sv c base s src = k) {v : Nat} (hv : v < 2 ^ (64 * c.n)) :
+    (_hsrc1 : PT < src) (hsrc2 : src < 45) (hk : sv c base s src = k) {v : Nat} (hv : v < 2 ^ (64 * c.n)) :
     WP isa (.block (c.neMask src v)) s fun t =>
       t.gpr .r5 = mask32 (k ≠ v) ∧ Rest [.r4, .r5, .r6] s t ∧ Unch base (slW c [DX, TX]) s.mem t.mem := by
-  have h7 := hc.n10
-  have h0 := hc.n0
-  have hn := hs.nowrap
-  obtain eDX : c.sl DX = 64 + 8 * c.n * 17 := sl_eq c DX
-  obtain eTX : c.sl TX = 64 + 8 * c.n * 20 := sl_eq c TX
-  obtain eS : c.sl src = 64 + 8 * c.n * src := sl_eq c src
-  obtain hPT : PT = 30 := rfl
-  obtain hs1 : 8 * c.n * 31 ≤ 8 * c.n * src := Nat.mul_le_mul_left _ (by omega_using [hsrc1, hPT])
-  obtain hs2 : 8 * c.n * src ≤ 8 * c.n * 44 := Nat.mul_le_mul_left _ (by omega_using [hsrc2])
-  obtain hsz : size = 4096 := rfl
+  obtain fs := sl_fit hc hsrc2
   obtain e2n : 32 * (2 * c.n) = 64 * c.n := by omega_using []
   unfold Cfg.neMask
-  simp only [List.append_assoc]
+  simp only [List.cons_append, List.nil_append]
+  refine wp_mov (op2_imm (by decide)) fun s₁ u₁ => ?_
+  obtain hs₁ := hs.of_rest (u₁.rest (ws := [.r5]) (by simp)) (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (setConst_ok hs (n := c.n) (o := c.sl DX) (x := (2 ^ (64 * c.n) - v) % 2 ^ (64 * c.n))
-    (by omega_using [eDX, hsz, h7]) (Nat.mod_lt _ (Nat.two_pow_pos _))) fun s₁ ⟨v₁, k₁, o₁⟩ => ?_
-  have hs₁ := hs.of_rest k₁ (by decide)
-  rw [WP.block_append_iff]
-  refine WP.mono (addWords_ok (d := c.sl TX) (a := c.sl src) (b := c.sl DX) (mb := 2 * c.n) (2 * c.n) hs₁
-    (by omega_using [eTX, hsz, h7]) (by omega_using [eS, hs2, hsz, h7]) (by omega_using [eDX, hsz, h7])
-    (.inl (by omega_using [eTX, eS, hs1])) (.inr (by omega_using [eTX, eDX])))
-    fun s₂ ⟨v₂, c₂, k₂, o₂⟩ => ?_
-  have hs₂ := hs₁.of_rest k₂ (by decide)
-  obtain vS₁ : val32 s₁.mem base (c.sl src) (2 * c.n) = k := by
-    rw [o₁.val32 (.inr (by omega_using [eDX, eS, hs1])) (by omega_using [eS, hs2, hsz, h7, hn]),
-      ← wordsVal_eq_val32]
-    exact hk
-  obtain vD : val32 s₁.mem base (c.sl DX) (2 * c.n) = (2 ^ (64 * c.n) - v) % 2 ^ (64 * c.n) := by
-    rw [← wordsVal_eq_val32]; exact v₁
-  obtain hkl : k < 2 ^ (64 * c.n) := by rw [← vS₁, ← e2n]; exact val32_lt _ _ _ _
-  obtain zeroIff : wordsVal s₂.mem base (c.sl TX) c.n = 0 ↔ k = v := by
-    rw [Nat.min_self, vD, vS₁, e2n] at v₂
-    obtain hT := val32_lt s₂.mem base (c.sl TX) (2 * c.n)
-    rw [e2n] at hT
-    rw [wordsVal_eq_val32]
-    generalize val32 s₂.mem base (c.sl TX) (2 * c.n) = T at v₂ hT ⊢
-    generalize (s₂.gpr .r6).toNat = r at v₂ c₂
-    generalize 2 ^ (64 * c.n) = Q at v₂ hT hkl hv
-    by_cases h0f : v = 0
-    · rw [h0f, Nat.sub_zero, Nat.mod_self] at v₂
-      rw [h0f]
-      rcases Nat.le_one_iff_eq_zero_or_eq_one.mp c₂ with rfl | rfl <;> omega_using [v₂, hT, hkl]
-    · rw [Nat.mod_eq_of_lt (by omega_using [h0f, hv])] at v₂
-      rcases Nat.le_one_iff_eq_zero_or_eq_one.mp c₂ with rfl | rfl <;> omega_using [v₂, hT, hkl, hv, h0f]
-  refine WP.mono (nonzero_ok c hs₂ h0 (a := c.sl TX) (by omega_using [eTX, hsz, h7])) fun t ⟨m₃, k₃, mem₃⟩ =>
-    ⟨?_, (k₁.mono (by simp)).trans ((k₂.mono (by simp)).trans (k₃.mono (by simp))), ?_⟩
+  refine WP.mono (xorSteps_ok hs₁ (a := c.sl src) (v := v) (2 * c.n) (by omega_using [fs])) fun s₂ ⟨e₂, k₂, m₂⟩ => ?_
+  refine WP.mono nzTail_ok fun t ⟨m₃, k₃, mem₃⟩ =>
+    ⟨?_, (u₁.rest (by simp)).trans ((k₂.mono (by simp)).trans (k₃.mono (by simp))), ?_⟩
   · rw [m₃]
-    simp only [mask32, ne_eq, zeroIff]
-  · rw [mem₃]
-    exact Unch.cover (o₁.unch.trans o₂.unch) fun w hw => by
-      simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw
-      rcases hw with rfl | rfl
-      · exact ⟨_, List.mem_cons_self .., Nat.le_refl _, Nat.le_refl _⟩
-      · exact ⟨(c.sl TX, 8 * c.n), by simp, Nat.le_refl _, by dsimp only; omega_using []⟩
+    obtain hz : s₂.gpr .r5 = 0 ↔ k = v := by
+      rw [e₂, u₁.gpr, u₁.mem, ← hk]
+      show _ ↔ wordsVal _ _ _ _ = v
+      rw [wordsVal_eq_val32]
+      constructor
+      · intro ⟨_, h⟩
+        exact val32_of_shifts _ _ _ _ _ (by rw [e2n]; exact hv) h
+      · intro h
+        refine ⟨rfl, fun j hj => ?_⟩
+        rw [← h, val32_digit _ _ _ _ _ hj]
+    simp only [mask32, ne_eq, hz]
+  · rw [mem₃, m₂, u₁.mem]
+    exact Unch.refl _ _ _
 
 end
 
