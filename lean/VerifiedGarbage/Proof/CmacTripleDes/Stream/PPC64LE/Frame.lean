@@ -5,6 +5,8 @@ public import VerifiedGarbage.TCB.PPC64LE.Target
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Spec.Cmac.TripleDesContract
 import VerifiedGarbage.Proof.Framework.PPC64LE.Call
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubCallee
+import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -256,6 +258,17 @@ namespace VG.Proof.CmacTripleDes.Stream.PPC64LE
 
 open VG VG.PPC64LE VG.Impl.CmacTripleDes.Stream.PPC64LE
 
+/-- `vg_triple_des_expand_key` as emitted meets the key expansion's contract:
+its clearing zeroes only volatile registers (`Scrub.scrubAll_ok`). -/
+private theorem expandKeyFn_correct : ∀ s, Proof.TripleDes.PPC64LE.Key.contract.pre s → ∃ t s',
+    Exec isa Impl.TripleDes.PPC64LE.Fn.expandKey s t s' ∧ abiPreserved s s' ∧
+      Proof.TripleDes.PPC64LE.Key.contract.post s s' := by
+  unfold Impl.TripleDes.PPC64LE.Fn.expandKey
+  exact Scrub.scrubAll_ok ⟨by decide, by decide, by decide⟩ Proof.TripleDes.PPC64LE.Key.correct
+    fun _ _ _ h hm => by simp only [Proof.TripleDes.PPC64LE.Key.contract, hm] at h ⊢; exact h
+
+private theorem expandKeyFn_noFrames : Impl.TripleDes.PPC64LE.Fn.expandKey.noFrames = true := by lit_decide
+
 /-- The key expansion's call, with the key at `r3` (`len` bytes, in `r4`)
 and the schedule at `r5`, within the 416 bytes at `S`. -/
 theorem keyCall_wp {s : State} {K S : Addr} {len : Nat} (h3 : s.gpr .r3 = K) (h4 : s.gpr .r4 = BitVec.ofNat 64 len)
@@ -271,8 +284,8 @@ theorem keyCall_wp {s : State} {K S : Addr} {len : Nat} (h3 : s.gpr .r3 = K) (h4
   have c5 := State.callEntry_gpr s (r := .r5) (by decide)
   have hlt : (s.gpr .r4).toNat = len := by rw [h4, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlen]
   have sub : Region.Sub ⟨S, 384⟩ ⟨S, 416⟩ := Region.sub_prefix (by decide)
-  refine WP.call (k := Proof.TripleDes.PPC64LE.Key.contract) Proof.TripleDes.PPC64LE.Key.correct
-    (rd := [⟨K, len⟩]) (wr := [⟨S, 384⟩]) ?_ ?_ ?_ ?_
+  refine WP.call (k := Proof.TripleDes.PPC64LE.Key.contract) expandKeyFn_correct
+    (rd := [⟨K, len⟩]) (wr := [⟨S, 384⟩]) ?_ ?_ ?_ ?_ expandKeyFn_noFrames
   · simp only [Proof.TripleDes.PPC64LE.Key.contract, State.withRegions_gpr, State.withRegions_rd,
       State.withRegions_wr, c3, c4, c5, h3, hlt, h5]
     exact ⟨trivial, trivial, hd.sub_right sub, hv⟩
