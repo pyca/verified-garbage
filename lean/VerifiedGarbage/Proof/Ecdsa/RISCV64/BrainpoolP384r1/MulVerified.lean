@@ -116,7 +116,7 @@ theorem mul_rv (hL : VG.Proof.Weierstrass.Law W) (s : State) (hs : mulRVc.pre s)
   -- The saves and `s0 = a0`.
   suffices h : WP isa mulBrainpoolP384r1 s fun s' => abiPreserved s s' ∧ mulRVc.post s s' by
     obtain ⟨t, s', he, h⟩ := h; exact ⟨t, s', he, h⟩
-  rw [mulBrainpoolP384r1, WindowA.Cfg.mulFn, show brainpoolp384r1.mulSave = 2224 from rfl]
+  rw [mulBrainpoolP384r1, WindowA.Cfg.mulFnU, show brainpoolp384r1.mulSave = 2224 from rfl]
   simp only [List.append_assoc]
   rw [← List.append_nil (ldAt .s0 .s0 2224)]
   refine WP.seq (sdAt_a0 hb hwr' hal (by decide) (d := 2224) (by decide) (by decide) fun s₁ u₁ => ?_)

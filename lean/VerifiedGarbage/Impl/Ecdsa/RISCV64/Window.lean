@@ -15,7 +15,8 @@ public import VerifiedGarbage.Impl.Ecdsa.RISCV64.Comb
    each): `O = (0 : 1 : 0)` and `Q = (x : y : 1)` copied in, then
    `[e]Q = [e - 1]Q + Q` by a loop of fourteen complete additions in the
    slots `D` and `T`, each stored through `a6` at the entry the counter `s1`
-   gives (`entPtr`, for the table at `c.jt`, which is 2048);
+   gives (`entPtr`, for the table at `c.jt`, which is 2048); for P-192,
+   where the loop measured slower, unrolled (`mulFnU`);
 3. from `R = O`, for the windows `j` from `16 n - 1` down to `0` (the
    counter `s1 = j + 1`, then `j`), `R = 16 R + [k_j]Q` for the nibble
    `k_j` of `k`:
@@ -96,6 +97,18 @@ def build : Prog isa :=
     copyPt c (c.pt DX DY DZ) (c.pt RX RY ONEP) ++ [.li ctr 14]))
     (.loop (addStep c) more)
 
+/-- `[e]Q = [e - 1]Q + Q`, for `e` from 2 up to `e + 1`. -/
+def adds : Nat → Prog isa
+  | 0 => .block []
+  | e + 1 => .seq (adds e) (addPt c (entry c (e + 1)) (entry c 1) (entry c (e + 2)))
+
+/-- `build` with the fourteen additions unrolled, for a curve where the loop
+measured slower (P-192). -/
+def buildU : Prog isa :=
+  .seq (.block (Ecdh.RISCV64.setConst c.n (c.sl 40) (Ecdh.RISCV64.Cfg.mont c c.C.b) ++
+    copyPt c (entry c 0) (c.pt ZERO ONEP ZERO) ++ copyPt c (entry c 1) (c.pt RX RY ONEP)))
+    (adds c 14)
+
 /-- The nibble `k_j` of `k` into `t2`, for `j` in `s1`: the word `j >>> 4`
 shifted right by `4 j` (modulo 64), and four bits of it. -/
 def nibble : List Instr :=
@@ -131,11 +144,17 @@ def step : Prog isa :=
   .seq (addPt c (c.pt RX RY RZ) (c.pt EX EY EZ) (c.pt TX TY TZ))
     (.block (copyPt c (c.pt RX RY RZ) (c.pt TX TY TZ)))
 
-/-- The body: the table, `R = O`, then the windows. -/
-def body : Prog isa :=
-  .seq (build c) <|
+/-- The body after the table `bld`: `R = O`, then the windows. -/
+def bodyOf (bld : Prog isa) : Prog isa :=
+  .seq bld <|
   .seq (.block (copyPt c (c.pt RX RY RZ) (c.pt ZERO ONEP ZERO) ++ [.li ctr (windows c)]))
     (.loop (step c) more)
+
+/-- The body: the table, `R = O`, then the windows. -/
+def body : Prog isa := bodyOf c (build c)
+
+/-- `body` with the table's additions unrolled (`buildU`). -/
+def bodyU : Prog isa := bodyOf c (buildU c)
 
 /-- `vg_<curve>_mul(ws = a0)`: `s0`, `s1` and `ra` kept around the body, as
 `Cfg.mulFn` does, with the working space's base in `s0`. -/
@@ -143,6 +162,13 @@ def mulFn : Prog isa :=
   .seq (.block (sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++ sdAt .ra .a0 (c.mulSave + 16) ++
     [.addi .s0 .a0 0])) <|
   .seq (body c) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s1 .s0 (c.mulSave + 8) ++
+    ldAt .s0 .s0 c.mulSave))
+
+/-- `mulFn` with the table's additions unrolled (`bodyU`). -/
+def mulFnU : Prog isa :=
+  .seq (.block (sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++ sdAt .ra .a0 (c.mulSave + 16) ++
+    [.addi .s0 .a0 0])) <|
+  .seq (bodyU c) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s1 .s0 (c.mulSave + 8) ++
     ldAt .s0 .s0 c.mulSave))
 
 end Cfg

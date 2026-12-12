@@ -19,7 +19,8 @@ Montgomery's form, the result in `R`), with the curve's Jacobian doubling
    then `[e]Q = [e - 1]Q + Q` by a loop of fourteen complete additions
    (`Verify.Cfg.addPt`, `rcb` or, for `a = -3`, `rcb3`) in the slots `D` and
    `T`, each stored through `a6` at the entry the counter `s1` gives (for
-   brainpoolP256r1, where the loop measured slower, unrolled: `mulFnU`);
+   brainpoolP256r1 and brainpoolP384r1, where the loop measured slower,
+   unrolled: `mulFnU`);
 2. from `R = O`, for the windows `j` from `16 n - 1` down to `0`,
    `R = 16 R + [k_j]Q`:
    * the nibble `k_j` (`nibble`) and the masks of its four bits, then the
@@ -73,7 +74,7 @@ def adds : Nat → Prog isa
       (.block (Verify.Cfg.storePt c (e + 2) (c.pt TX TY TZ) ++ copyPt c (c.pt DX DY DZ) (c.pt TX TY TZ)))
 
 /-- `build` with the fourteen additions unrolled, for a curve where the loop
-measured slower (brainpoolP256r1). -/
+measured slower (brainpoolP256r1, brainpoolP384r1). -/
 def buildU : Prog isa :=
   .seq (.block (Verify.Cfg.storePt c 0 (c.pt ZERO ONEP ZERO) ++ Verify.Cfg.storePt c 1 (c.pt RX RY ONEP) ++
     copyPt c (c.pt DX DY DZ) (c.pt RX RY ONEP))) (adds c 14)
