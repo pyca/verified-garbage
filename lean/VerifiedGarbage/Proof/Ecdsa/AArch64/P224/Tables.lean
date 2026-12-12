@@ -46,12 +46,12 @@ theorem tcombWords_length_sum (n R p : Nat) (tbl : List (List (Nat × Nat))) :
     | cons q t ih' => simp only [List.flatMap_cons, List.length_append, ih', List.length_map, List.length_range,
         List.length_cons, Nat.mul_succ]; omega_using []
 
-theorem p224_tbl_entries : (Impl.P224.hcomb54.map List.length).sum = 296 := by decide
+theorem p224_tbl_entries : (Impl.P224.hcomb5.map List.length).sum = 354 := by decide
 
-/-- `p224.combWords` has `(12 · 16 + 13 · 8) · 8` words. -/
-theorem p224_combWords_length : p224.combWords.length = 2368 := by
+/-- `p224.combWords` has `(22 · 16 + 2) · 8` words. -/
+theorem p224_combWords_length : p224.combWords.length = 2832 := by
   rw [Impl.Ecdsa.AArch64.Cfg.combWords, tcombWords_length_sum]
-  show 2 * 4 * (Impl.P224.hcomb54.map List.length).sum = 2368
+  show 2 * 4 * (Impl.P224.hcomb5.map List.length).sum = 2832
   rw [p224_tbl_entries]
 
 /-- The memory of the contracts' witnesses: the tables at `0x100000`

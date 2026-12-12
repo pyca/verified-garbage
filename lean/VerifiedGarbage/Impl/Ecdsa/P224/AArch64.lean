@@ -28,11 +28,24 @@ def paddP224 : Weierstrass.AArch64.AddFn :=
 /-- The comb's 22 full combs of 5 teeth 2 bits apart and its top comb of 2 (`CombW.cfg`). -/
 def cfg5P224 : TCombCfg := CombW.cfg p224 5 22
 
+/-- Whether a field program is the comb's mixed addition (by its code: field operations have no equality). -/
+def maddSelP224 (M : VG.Impl.Mont.Mod) (ops : List FOp) : Prop :=
+  M.n = 4 ∧ fprog M ops = fprog cfg5P224.M (maddZIP cfg5P224.S cfg5P224.A cfg5P224.E cfg5P224.zzz)
+
+instance (M : VG.Impl.Mont.Mod) (ops : List FOp) : Decidable (maddSelP224 M ops) := by
+  unfold maddSelP224; infer_instance
+
+/-- The comb's mixed addition forwarded (`Forward.optimize`), any other field program by `fprogB`. -/
+def programP224 (M : VG.Impl.Mont.Mod) (ops : List FOp) : Prog isa :=
+  if maddSelP224 M ops then .block (Forward.optimize (fprog M ops)) else fprogB M ops
+
+/-- The mixed addition's forwarded field program. -/
+def mixedP224 : List Instr :=
+  Forward.optimize (fprog cfg5P224.M (maddZIP cfg5P224.S cfg5P224.A cfg5P224.E cfg5P224.zzz))
+
 /-- The woven mixed addition, a call of `vg_p224_comb_madd`: the forwarded `maddZIP`, woven with
 the selection pass of a full comb's 16 entries, `x30` kept in lane 0 of `v29`. -/
-def maddP224 : Prog isa :=
-  cfg5P224.maddCallW "vg_p224_comb_madd"
-    (Forward.optimize (fprog cfg5P224.M (maddZIP cfg5P224.S cfg5P224.A cfg5P224.E cfg5P224.zzz)))
+def maddP224 : Prog isa := cfg5P224.maddCallW "vg_p224_comb_madd" mixedP224
 
 /-- The doubling's and the conversion's field programs: products by calls of
 `vg_p224_mul4_mod_p`, `x30` kept in lane 0 of `v29`. -/
