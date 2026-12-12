@@ -40,7 +40,7 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 -- it requires.
 #guard X86_64Go.arch.stubAsm "vg_f" "out *[48]byte, n uint32, p []byte"
     [⟨"out", 8, true⟩, ⟨"n", 4, true⟩, ⟨"p_base", 8, true⟩, ⟨"p_len", 8, true⟩, ⟨"p_cap", 8, false⟩]
-    ["avx2", "sse4.1"]
+    true ["avx2", "sse4.1"]
     (some "vg_mcdt_enter") =
   "\n// func vgF(out *[48]byte, n uint32, p []byte) (ret uint32, ok bool)\n\
    // Requires: AVX2, SSE41\n\
@@ -67,7 +67,7 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 
 -- One that does not still saves MXCSR, and restores it after `LFENCE`: the
 -- function's own code may have changed its status flags.
-#guard X86_64Go.arch.stubAsm "vg_g" "a *[66]byte" [⟨"a", 8, true⟩] [] none =
+#guard X86_64Go.arch.stubAsm "vg_g" "a *[66]byte" [⟨"a", 8, true⟩] true [] none =
   "\n// func vgG(a *[66]byte) (ret uint32, ok bool)\n\
    TEXT ·vgG(SB), NOSPLIT, $8-13\n\
    \tSTMXCSR 0(SP)\n\
@@ -77,6 +77,28 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
    \tLDMXCSR 0(SP)\n\
    \tMOVL AX, ret+8(FP)\n\
    \tMOVB $1, ok+12(FP)\n\
+   \tRET\n"
+
+-- A function with no result: the stub returns `ok` alone, right after the
+-- arguments (aligned to 8), on both of its paths.
+#guard X86_64Go.arch.stubAsm "vg_h" "a *[66]byte, n uint32" [⟨"a", 8, true⟩, ⟨"n", 4, true⟩]
+    false [] (some "vg_mcdt_enter") =
+  "\n// func vgH(a *[66]byte, n uint32) (ok bool)\n\
+   TEXT ·vgH(SB), NOSPLIT, $8-17\n\
+   \tSTMXCSR 0(SP)\n\
+   \tCALL vg_mcdt_enter<>(SB)\n\
+   \tCMPL AX, $1\n\
+   \tJNE mode_failed\n\
+   \tMOVQ a+0(FP), DI\n\
+   \tMOVL n+8(FP), SI\n\
+   \tCALL vg_h<>(SB)\n\
+   \tLFENCE\n\
+   \tLDMXCSR 0(SP)\n\
+   \tMOVB $1, ok+16(FP)\n\
+   \tRET\n\
+   mode_failed:\n\
+   \tLDMXCSR 0(SP)\n\
+   \tMOVB $0, ok+16(FP)\n\
    \tRET\n"
 
 -- Names as Go writes them: initialisms in capitals, and the variable of an
