@@ -31,7 +31,9 @@ indirect/closure calls are always to splittable functions, so they just need
 enough room to call morestack", `stackCheckEdges`), whose frame it does not
 count. The code makes indirect calls (`callr`: through tables of
 functions and slots), so the linker's check would pass a chain over the limit.
-The emitter checks it instead (`checkStackBudget`): a function's stack
+The emitter checks it instead, as on every architecture
+(`Go.Arch.checkStackBudget`, "The callers of the stubs" in `TCB/Go.lean`),
+from this architecture's `stubStack` and `nosplitLimit`: a function's stack
 (`Artifact.stack`, which `Rust.checkStack` checks covers every call and frame
 its code may make, through each candidate of each indirect call:
 `Rust.stackSeen`'s `.icall` case takes the most of them), with its stub's
@@ -134,19 +136,6 @@ amd64: `StackNosplitBase` (800 bytes), less the call into the stub (see
 "Stack"). -/
 def nosplitLimit : Nat := 792
 
-/-- Whether a function whose stack is `stack` bytes, with `n` arguments on the
-stack, fits with its stub in what the linker allows (see "Stack"). -/
-def fitsBudget (stack n : Nat) : Bool := stack + stubStack n ≤ nosplitLimit
-
-/-- Why `a`'s stack and its stub's do not fit what the linker allows (see
-"Stack"), or `none`. -/
-def checkStackBudget (a : EmitArtifact) : Option String :=
-  let n := (a.sig.words 64).length - argRegs.length
-  let st := stubStack n
-  if fitsBudget a.stack n then none else
-    some s!"uses {a.stack} bytes of stack, which with its stub's {st} is over the \
-      {nosplitLimit} bytes the Go linker allows a NOSPLIT chain"
-
 /-- The body of the stub of the file-local function `fn` (see "Stubs"). -/
 def stub (fn : String) (frame : Frame) (enter : Option String) : String :=
   let call (n : String) := s!"\tCALL {local_ n}\n"
@@ -187,6 +176,7 @@ def arch : Arch where
   stubFrame n := 8 * n + 8
   stub := stub
   modeDoc := "MXCSR's control bits are not the default"
-  refuse := checkStackBudget
+  stubStack := stubStack
+  nosplitLimit := nosplitLimit
 
 end VG.X86_64Go

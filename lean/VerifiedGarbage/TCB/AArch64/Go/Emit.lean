@@ -11,9 +11,11 @@ writes the artifacts of the Go ABI0 target on arm64 with
 (`TCB/AArch64/Go/Target.lean`): its printer (`TCB/AArch64/Go/Print.lean`),
 its stubs, and what it refuses: a function any of whose lines names `R28`
 (a branch on `x28`, which the printer's check of instructions does not see:
-`namesR28`), one whose stack is over what the linker allows a `NOSPLIT`
-chain (`checkStackBudget`), and one with more arguments on the stack than
-the stub has registers to copy them by (`stackRegs`).
+`namesR28`), and one with more arguments on the stack than the stub has
+registers to copy them by (`stackRegs`); and the stack of its stubs
+(`stubStack`, `nosplitLimit`), from which `TCB/Go.lean` refuses, on every
+architecture, a function whose stack is over what the linker allows a
+`NOSPLIT` chain (`Go.Arch.checkStackBudget`).
 
 Each verified function is a file-local `NOSPLIT|NOFRAME|TOPFRAME` function.
 Its code writes the stack pointer only in its frames (`alloc`, `free`; the
@@ -66,7 +68,8 @@ below the stack pointer where arm64 saves the frame pointer
 function whose stack, with the stub's frame and what it reserves below it for
 the function's stack arguments and its saved frame pointer (`stubStack`,
 which grows with the number of stack arguments), is over that
-(`checkStackBudget`): for a chain of direct calls the linker would refuse it
+(`Go.Arch.checkStackBudget`, which `TCB/Go.lean` runs on every function of
+every architecture): for a chain of direct calls the linker would refuse it
 too, but for one through an indirect call only the emitter does. That takes
 the chain to start at the stub, whose callers check their own stacks, which
 `TCB/Go.lean` makes sure of ("The callers of the stubs").
@@ -148,27 +151,18 @@ the link register and 8 more for the frame pointer (`preprocess`'s
 (`stackBelow`: 16 with no stack argument). -/
 def stubStack (n : Nat) : Nat := 32 + stackBelow n
 
-/-- The number of `a`'s arguments that AAPCS64 passes on the stack. -/
-def stackArgs (a : EmitArtifact) : Nat := (a.sig.words 64).length - argRegs.length
-
 /-- The most stack a chain of `NOSPLIT` functions from a stub may use on
 arm64: `StackNosplitBase` (800 bytes), less the call into the stub, as the
 linker's check counts it (`cmd/link/internal/ld/stackcheck.go`). -/
 def nosplitLimit : Nat := 792
 
-/-- Why `a`'s stack and its stub's do not fit what the linker allows (see
-"Stack"), or `none`. -/
-def checkStackBudget (a : EmitArtifact) : Option String :=
-  let st := stubStack (stackArgs a)
-  if a.stack + st ≤ nosplitLimit then none else
-    some s!"uses {a.stack} bytes of stack, which with its stub's {st} is over the \
-      {nosplitLimit} bytes the Go linker allows a NOSPLIT chain"
-
 /-- Why the stub cannot pass `a`'s arguments (more on the stack than
-`stackRegs`), or its stack does not fit (`checkStackBudget`), or `none`. -/
+`stackRegs`), or `none`. Its stack is checked on every architecture
+(`Go.Arch.checkStackBudget`). -/
 def refuse (a : EmitArtifact) : Option String :=
-  if stackArgs a ≤ stackRegs.length then checkStackBudget a else
-    some s!"takes {stackArgs a} arguments on the stack, more than the {stackRegs.length} \
+  let n := (a.sig.words 64).length - argRegs.length
+  if n ≤ stackRegs.length then none else
+    some s!"takes {n} arguments on the stack, more than the {stackRegs.length} \
       registers its stub copies them by"
 
 /-- The body of the stub of the file-local function `fn` (see "Stubs"). -/
@@ -196,6 +190,8 @@ def arch : Arch where
   argRegs := argRegs.length
   stubFrame _ := 16
   stub := stub
+  stubStack := stubStack
+  nosplitLimit := nosplitLimit
   refuse := refuse
   refuseLine l := if namesR28 l then
     some "names x28, which holds Go's g at every instruction" else none

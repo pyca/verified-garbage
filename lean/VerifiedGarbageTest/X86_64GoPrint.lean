@@ -2,6 +2,10 @@ module
 
 import VerifiedGarbage.TCB.X86_64.Go.Emit
 meta import VerifiedGarbage.TCB.X86_64.Go.Emit
+import VerifiedGarbage.Artifacts.Md5.X86_64
+meta import VerifiedGarbage.Artifacts.Md5.X86_64
+import VerifiedGarbage.Proof.Framework.X86_64.Go.OfSysV
+meta import VerifiedGarbage.Proof.Framework.X86_64.Go.OfSysV
 
 /-!
 # Golden tests for the x86-64 Go printer and emitter
@@ -41,8 +45,29 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 -- (its frame, the saved frame pointer, the return address and a retpoline
 -- thunk's call): 792 bytes in all, Go's linker's limit for a NOSPLIT chain.
 #guard X86_64Go.stubStack 0 = 32 && X86_64Go.stubStack 2 = 48
-#guard X86_64Go.fitsBudget 760 0 && !X86_64Go.fitsBudget 761 0
-#guard X86_64Go.fitsBudget 744 2 && !X86_64Go.fitsBudget 745 2
+#guard X86_64Go.arch.fitsBudget 760 0 && !X86_64Go.arch.fitsBudget 761 0
+#guard X86_64Go.arch.fitsBudget 744 2 && !X86_64Go.arch.fitsBudget 745 2
+
+/-- MD5's x86-64 artifact, as one of the Go target. -/
+def md5 : Option EmitArtifact :=
+  Artifacts.Md5.X86_64.artifacts.head?.map fun a => .of X86_64Go.emitter a.toGoX86_64
+
+/-- Whether `checkStub` refuses MD5's artifact for its stack, on amd64 with
+the limit `limit` for a `NOSPLIT` chain: as on every architecture, from the
+architecture's `stubStack` and `nosplitLimit` (`Go.Arch.checkStackBudget`). -/
+def refusedForStack (limit : Nat) : Bool :=
+  match md5 with
+  | some a => match ({ X86_64Go.arch with nosplitLimit := limit } : Arch).checkStub a with
+    | .error e => (e.splitOn "NOSPLIT").length > 1
+    | .ok _ => false
+  | none => false
+
+-- `checkStub` lets MD5's function through with its stack and its stub's at
+-- the limit, and refuses it one byte under: no architecture can leave the
+-- check out (its three arguments are all in registers).
+#guard md5.any fun a => !refusedForStack (a.stack + X86_64Go.stubStack 0) &&
+  refusedForStack (a.stack + X86_64Go.stubStack 0 - 1)
+#guard md5.any fun a => (X86_64Go.arch.checkStub a).toBool
 
 -- A stub that runs `vg_mcdt_enter`: MXCSR saved before anything, the
 -- arguments from Go's argument frame in the System V registers, in order (a

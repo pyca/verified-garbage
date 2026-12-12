@@ -88,16 +88,32 @@ takes the addresses of functions itself, `Artifact.fns`, needs nothing of the
 stub and has one), a parameter that is not an integer, an array or a slice (a Go
 slice, `paramOf`), a result other than a `u32`, an
 implementation chosen by vendor, `extra` features or microarchitecture, and
-what the architecture refuses (`Arch.refuse`, `Arch.refuseLine`).
+a function whose stack, with its stub's, is over what the linker allows a
+`NOSPLIT` chain (`Arch.checkStackBudget`, on every architecture: see "The
+callers of the stubs"), and what the architecture refuses (`Arch.refuse`,
+`Arch.refuseLine`).
 
 ## The callers of the stubs
 
-The architectures' stack checks (`checkStackBudget`, "Stack" in
-`TCB/X86_64/Go/Emit.lean` and `TCB/AArch64/Go/Emit.lean`) take a `NOSPLIT`
-chain to start at a stub: that the stub's caller checks its own stack, so
-that Go guarantees `StackNosplitBase` bytes below the stub's caller's frame.
-Go's linker cannot check that for the code's indirect calls, whose targets'
-stack it does not count, so it is the emitter's to make sure of:
+Go's linker checks that a chain of `NOSPLIT` functions fits in the
+`StackNosplitBase` bytes Go guarantees below the stack pointer of a function
+that checks its own stack, but it follows only the direct calls it sees: it
+takes an indirect call's target to check its own stack, and does not count its
+frame (`cmd/link/internal/ld/stackcheck.go`, `stackCheckEdges`). The code
+makes indirect calls (through tables of functions and slots), so the
+linker's check would pass a chain over the limit. The emitter checks it
+instead, on every architecture (`Arch.checkStackBudget`, which `checkStub`
+runs on every function, and which an architecture cannot leave out: its
+`stubStack` and `nosplitLimit` have no default): a function's stack
+(`Artifact.stack`, which `Rust.checkStack` checks covers every call and
+frame its code may make, through each candidate of each indirect call:
+`Rust.stackSeen`'s `.icall` case takes the most of them), with its stub's
+(`Arch.stubStack`), must be at most `Arch.nosplitLimit` bytes ("Stack" in
+`TCB/X86_64/Go/Emit.lean` and `TCB/AArch64/Go/Emit.lean` say what each
+architecture's are). That takes the chain to start at a stub: that the
+stub's caller checks its own stack, so that Go guarantees `StackNosplitBase`
+bytes below the stub's caller's frame. Go's linker cannot check that either,
+so it is the emitter's to make sure of:
 
 * the stubs are unexported (`goName`: `vg…`), in a package whose every file
   is the emitter's (`generatedDir`, `Emit.syncGo`), so that only that
@@ -341,12 +357,41 @@ structure Arch where
   /-- What `Arch.dispatchers`' `modeCheck` says the mode is, in a panic and
   in documentation, where a stub sets it (`ModeOwner.stub`). -/
   modeDoc : String := ""
-  /-- Why Go cannot call `a` on this architecture, or `none`. -/
+  /-- The stack the stub of a function with `n` arguments on the stack uses
+  below its caller's stack pointer, with what a call it makes may take beyond
+  the function's own stack (see "The callers of the stubs"). It has no
+  default: every architecture states it, and `checkStub` checks it. -/
+  stubStack : (n : Nat) → Nat
+  /-- The most stack a chain of `NOSPLIT` functions from a stub may use:
+  `StackNosplitBase`, less what the linker's check takes off for the call into
+  the stub (see "The callers of the stubs"). It has no default. -/
+  nosplitLimit : Nat
+  /-- Why Go cannot call `a` on this architecture, or `none`: what only this
+  architecture refuses, besides the stack every architecture's stubs are
+  checked for (`Arch.checkStackBudget`). -/
   refuse : EmitArtifact → Option String := fun _ => none
   /-- Why a line of a function's Go text cannot be in it, or `none`. -/
   refuseLine : String → Option String := fun _ => none
 
 variable (A : Arch)
+
+/-- The number of `a`'s arguments that the calling convention passes on the
+stack (`Arch.argRegs`). -/
+def Arch.stackArgs (a : EmitArtifact) : Nat := (a.sig.words 64).length - A.argRegs
+
+/-- Whether a function whose stack is `stack` bytes, with `n` arguments on the
+stack, fits with its stub in what the linker allows a `NOSPLIT` chain (see
+"The callers of the stubs"). -/
+def Arch.fitsBudget (stack n : Nat) : Bool := stack + A.stubStack n ≤ A.nosplitLimit
+
+/-- Why `a`'s stack and its stub's do not fit what the linker allows a
+`NOSPLIT` chain (see "The callers of the stubs"), or `none`. `checkStub` runs
+it on every function of every architecture. -/
+def Arch.checkStackBudget (a : EmitArtifact) : Option String :=
+  let n := A.stackArgs a
+  if A.fitsBudget a.stack n then none else
+    some s!"uses {a.stack} bytes of stack, which with its stub's {A.stubStack n} is over the \
+      {A.nosplitLimit} bytes the Go linker allows a NOSPLIT chain"
 
 /-- The variable of `deps` that says whether the CPU has the feature `f`
 (`ISA.requires`'s names; see the module docs): `deps.X86HasAVX512IFMA`, as
@@ -415,6 +460,8 @@ def Arch.checkStub (a : EmitArtifact) : Except String Unit := do
   for p in ps do
     unless goIdent p.name do
       throw s!"{t}: {a.name}'s parameter {p.name} is not a Go identifier the stub may use"
+  if let some why := A.checkStackBudget a then
+    throw s!"{t}: {a.name} {why}"
   if let some why := A.refuse a then
     throw s!"{t}: {a.name} {why}"
 
