@@ -2913,10 +2913,6 @@ pub(crate) mod vg_rsa_private_crt_precomputed_ifma;
 pub(crate) mod vg_rsa_private_crt_precomputed_ifma512;
 
 #[rustfmt::skip]
-#[path = "internal/vg_rsa_public_exp_adx.rs"]
-pub(crate) mod vg_rsa_public_exp_adx;
-
-#[rustfmt::skip]
 #[path = "internal/vg_rsa_public_precomputed_checked.rs"]
 pub(crate) mod vg_rsa_public_precomputed_checked;
 

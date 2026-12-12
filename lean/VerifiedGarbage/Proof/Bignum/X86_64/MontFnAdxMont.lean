@@ -59,4 +59,9 @@ def Mont.fnAdx : Mont where
       ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
     exact mmFnAdx_ct (by unfold Opnds; decide) (by taint_decide)
 
+/-- The last multiplication of the folded public operation, `Y X R⁻¹`, by a call. -/
+theorem Mont.fnAdx_final_ct :
+    RelCT isa (Two GoodL) (Mont.fnAdx.mm Public.aY Public.aX Public.aY) fun _ _ => True :=
+  RelCT.ofW (mmFnAdx_ct (by unfold Opnds; decide) (by taint_decide))
+
 end VG.Proof.Bignum.X86_64

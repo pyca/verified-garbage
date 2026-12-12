@@ -2,10 +2,12 @@ module
 
 public import VerifiedGarbage.Impl.Rsa.X86_64.PubIfma
 public import VerifiedGarbage.Proof.Bignum.X86_64.AdxSquareBackend
+public import VerifiedGarbage.Proof.Bignum.X86_64.MontFnAdxMont
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Impl.Rsa.X86_64.PubIfma
 meta import VerifiedGarbage.Proof.Bignum.X86_64.AdxSquareBackend
+meta import VerifiedGarbage.Proof.Bignum.X86_64.MontFnAdxMont
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 
@@ -29,7 +31,8 @@ materialize_code exp2048 := Impl.Rsa.X86_64.PubIfma.exp65537 Impl.Rsa.X86_64.Pub
 materialize_code exp3072 := Impl.Rsa.X86_64.PubIfma.exp65537 Impl.Rsa.X86_64.PubIfma.pay3072
 materialize_code exp4096 := Impl.Rsa.X86_64.PubIfma.exp65537 Impl.Rsa.X86_64.PubIfma.pay4096
 
-materialize_code pubIfma := Impl.Rsa.X86_64.PubIfma.checked Mont.adxSquare.mm Impl.Rsa.X86_64.PubIfma.ammCall
-  Impl.Rsa.X86_64.PubIfma.to52Call (Impl.Rsa.X86_64.Folded.expCall Mont.adxSquare.mm)
+materialize_code pubIfma := Impl.Rsa.X86_64.PubIfma.checked
+  (Impl.Bignum.X86_64.MontFn.call "vg_rsa_mont_mul_adx" Impl.Bignum.X86_64.MontFn.mulAdx)
+  Impl.Rsa.X86_64.PubIfma.ammCall Impl.Rsa.X86_64.PubIfma.to52Call
 
 end VG.Proof.Bignum.X86_64.Ifma.Pub
