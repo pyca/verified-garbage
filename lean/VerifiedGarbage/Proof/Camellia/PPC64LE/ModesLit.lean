@@ -16,6 +16,7 @@ meta import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 
 namespace VG
 
+materialize_code Impl.Camellia.PPC64LE.prepareBody
 materialize_code Impl.Camellia.PPC64LE.cbcEncryptChained
 materialize_code Impl.Camellia.PPC64LE.cbcDecryptChained
 materialize_code Impl.Camellia.PPC64LE.ofb
