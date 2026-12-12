@@ -988,6 +988,86 @@ vg_ecdsa_brainpoolp384r1_verify:
 	lis %r11, 17725
 	ori %r11, %r11, 52986
 	stw %r11, 2028(%r3)
+	ld %r4, 1696(%r3)
+	std %r4, 880(%r3)
+	ld %r4, 1704(%r3)
+	std %r4, 888(%r3)
+	ld %r4, 1712(%r3)
+	std %r4, 896(%r3)
+	ld %r4, 1720(%r3)
+	std %r4, 904(%r3)
+	ld %r4, 1728(%r3)
+	std %r4, 912(%r3)
+	ld %r4, 1736(%r3)
+	std %r4, 920(%r3)
+	li %r11, 0
+	std %r11, 928(%r3)
+	addi %r4, %r3, 1504
+	addi %r7, %r3, 112
+	ld %r11, 880(%r3)
+	ld %r12, 0(%r7)
+	subfc %r11, %r12, %r11
+	std %r11, 160(%r3)
+	ld %r11, 888(%r3)
+	ld %r12, 8(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 168(%r3)
+	ld %r11, 896(%r3)
+	ld %r12, 16(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 176(%r3)
+	ld %r11, 904(%r3)
+	ld %r12, 24(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 184(%r3)
+	ld %r11, 912(%r3)
+	ld %r12, 32(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 192(%r3)
+	ld %r11, 920(%r3)
+	ld %r12, 40(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 200(%r3)
+	ld %r11, 928(%r3)
+	addze %r10, %r11
+	li %r11, 0
+	subf %r10, %r10, %r11
+	ld %r11, 880(%r3)
+	ld %r12, 160(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 0(%r4)
+	ld %r11, 888(%r3)
+	ld %r12, 168(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 8(%r4)
+	ld %r11, 896(%r3)
+	ld %r12, 176(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 16(%r4)
+	ld %r11, 904(%r3)
+	ld %r12, 184(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 24(%r4)
+	ld %r11, 912(%r3)
+	ld %r12, 192(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 32(%r4)
+	ld %r11, 920(%r3)
+	ld %r12, 200(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 40(%r4)
 	lis %r11, -29827
 	ori %r11, %r11, 52557
 	stw %r11, 880(%r3)
@@ -1021,36 +1101,36 @@ vg_ecdsa_brainpoolp384r1_verify:
 	lis %r11, -20893
 	ori %r11, %r11, 51563
 	stw %r11, 920(%r3)
-	lis %r11, -18013
+	lis %r11, 14755
 	ori %r11, %r11, 28862
 	stw %r11, 924(%r3)
 	lis %r11, 0
-	ori %r11, %r11, 127
+	ori %r11, %r11, 0
 	stw %r11, 928(%r3)
 	lis %r11, 0
 	ori %r11, %r11, 0
 	stw %r11, 932(%r3)
-	ld %r11, 1696(%r3)
+	ld %r11, 1504(%r3)
 	ld %r12, 880(%r3)
 	addc %r11, %r11, %r12
 	std %r11, 1456(%r3)
-	ld %r11, 1704(%r3)
+	ld %r11, 1512(%r3)
 	ld %r12, 888(%r3)
 	adde %r11, %r11, %r12
 	std %r11, 1464(%r3)
-	ld %r11, 1712(%r3)
+	ld %r11, 1520(%r3)
 	ld %r12, 896(%r3)
 	adde %r11, %r11, %r12
 	std %r11, 1472(%r3)
-	ld %r11, 1720(%r3)
+	ld %r11, 1528(%r3)
 	ld %r12, 904(%r3)
 	adde %r11, %r11, %r12
 	std %r11, 1480(%r3)
-	ld %r11, 1728(%r3)
+	ld %r11, 1536(%r3)
 	ld %r12, 912(%r3)
 	adde %r11, %r11, %r12
 	std %r11, 1488(%r3)
-	ld %r11, 1736(%r3)
+	ld %r11, 1544(%r3)
 	ld %r12, 920(%r3)
 	adde %r11, %r11, %r12
 	std %r11, 1496(%r3)

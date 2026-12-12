@@ -183,6 +183,74 @@ vg_ecdsa_brainpoolp320r1_sign_k:
 	stb %r6, 4743(%r5)
 	cmpldi %cr0, %r31, 0
 	bne %cr0, 23b
+	ld %r4, 1304(%r3)
+	std %r4, 744(%r3)
+	ld %r4, 1312(%r3)
+	std %r4, 752(%r3)
+	ld %r4, 1320(%r3)
+	std %r4, 760(%r3)
+	ld %r4, 1328(%r3)
+	std %r4, 768(%r3)
+	ld %r4, 1336(%r3)
+	std %r4, 776(%r3)
+	li %r11, 0
+	std %r11, 784(%r3)
+	addi %r4, %r3, 1264
+	addi %r7, %r3, 104
+	ld %r11, 744(%r3)
+	ld %r12, 0(%r7)
+	subfc %r11, %r12, %r11
+	std %r11, 144(%r3)
+	ld %r11, 752(%r3)
+	ld %r12, 8(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 152(%r3)
+	ld %r11, 760(%r3)
+	ld %r12, 16(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 160(%r3)
+	ld %r11, 768(%r3)
+	ld %r12, 24(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 168(%r3)
+	ld %r11, 776(%r3)
+	ld %r12, 32(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 176(%r3)
+	ld %r11, 784(%r3)
+	addze %r10, %r11
+	li %r11, 0
+	subf %r10, %r10, %r11
+	ld %r11, 744(%r3)
+	ld %r12, 144(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 0(%r4)
+	ld %r11, 752(%r3)
+	ld %r12, 152(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 8(%r4)
+	ld %r11, 760(%r3)
+	ld %r12, 160(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 16(%r4)
+	ld %r11, 768(%r3)
+	ld %r12, 168(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 24(%r4)
+	ld %r11, 776(%r3)
+	ld %r12, 176(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 32(%r4)
 	lis %r11, 23965
 	ori %r11, %r11, 13943
 	stw %r11, 744(%r3)
@@ -210,32 +278,32 @@ vg_ecdsa_brainpoolp320r1_sign_k:
 	lis %r11, -7007
 	ori %r11, %r11, 55332
 	stw %r11, 776(%r3)
-	lis %r11, -27056
+	lis %r11, 5712
 	ori %r11, %r11, 56431
 	stw %r11, 780(%r3)
 	lis %r11, 0
-	ori %r11, %r11, 1
+	ori %r11, %r11, 0
 	stw %r11, 784(%r3)
 	lis %r11, 0
 	ori %r11, %r11, 0
 	stw %r11, 788(%r3)
-	ld %r11, 1304(%r3)
+	ld %r11, 1264(%r3)
 	ld %r12, 744(%r3)
 	addc %r11, %r11, %r12
 	std %r11, 1224(%r3)
-	ld %r11, 1312(%r3)
+	ld %r11, 1272(%r3)
 	ld %r12, 752(%r3)
 	adde %r11, %r11, %r12
 	std %r11, 1232(%r3)
-	ld %r11, 1320(%r3)
+	ld %r11, 1280(%r3)
 	ld %r12, 760(%r3)
 	adde %r11, %r11, %r12
 	std %r11, 1240(%r3)
-	ld %r11, 1328(%r3)
+	ld %r11, 1288(%r3)
 	ld %r12, 768(%r3)
 	adde %r11, %r11, %r12
 	std %r11, 1248(%r3)
-	ld %r11, 1336(%r3)
+	ld %r11, 1296(%r3)
 	ld %r12, 776(%r3)
 	adde %r11, %r11, %r12
 	std %r11, 1256(%r3)

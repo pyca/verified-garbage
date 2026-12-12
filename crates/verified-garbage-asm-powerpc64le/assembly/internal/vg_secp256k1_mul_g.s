@@ -811,93 +811,84 @@ vg_secp256k1_mul_g:
 	std %r4, 592(%r3)
 	ld %r4, 3416(%r3)
 	std %r4, 600(%r3)
-	li %r9, 0
-	ld %r5, 576(%r3)
-	or %r9, %r9, %r5
+	ld %r4, 576(%r3)
 	ld %r5, 584(%r3)
-	or %r9, %r9, %r5
+	or %r4, %r4, %r5
 	ld %r5, 592(%r3)
-	or %r9, %r9, %r5
+	or %r4, %r4, %r5
 	ld %r5, 600(%r3)
-	or %r9, %r9, %r5
-	rldicr %r6, %r9, 63, 0
-	rldicl %r6, %r6, 1, 63
-	rldicl %r9, %r9, 63, 1
-	or %r9, %r9, %r6
-	li %r7, 0
-	xor %r10, %r9, %r7
-	addi %r10, %r10, -1
-	rldicl %r10, %r10, 1, 63
+	or %r4, %r4, %r5
 	li %r5, 0
-	subf %r10, %r10, %r5
-	ld %r4, 512(%r3)
-	ld %r5, 160(%r3)
+	subfc %r5, %r4, %r5
+	subfe %r10, %r10, %r10
+	ld %r4, 160(%r3)
+	ld %r5, 512(%r3)
 	xor %r5, %r5, %r4
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 512(%r3)
-	ld %r4, 520(%r3)
-	ld %r5, 168(%r3)
+	ld %r4, 168(%r3)
+	ld %r5, 520(%r3)
 	xor %r5, %r5, %r4
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 520(%r3)
-	ld %r4, 528(%r3)
-	ld %r5, 176(%r3)
+	ld %r4, 176(%r3)
+	ld %r5, 528(%r3)
 	xor %r5, %r5, %r4
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 528(%r3)
-	ld %r4, 536(%r3)
-	ld %r5, 184(%r3)
+	ld %r4, 184(%r3)
+	ld %r5, 536(%r3)
 	xor %r5, %r5, %r4
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 536(%r3)
-	ld %r4, 544(%r3)
-	ld %r5, 3488(%r3)
+	ld %r4, 3488(%r3)
+	ld %r5, 544(%r3)
 	xor %r5, %r5, %r4
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 544(%r3)
-	ld %r4, 552(%r3)
-	ld %r5, 3496(%r3)
+	ld %r4, 3496(%r3)
+	ld %r5, 552(%r3)
 	xor %r5, %r5, %r4
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 552(%r3)
-	ld %r4, 560(%r3)
-	ld %r5, 3504(%r3)
+	ld %r4, 3504(%r3)
+	ld %r5, 560(%r3)
 	xor %r5, %r5, %r4
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 560(%r3)
-	ld %r4, 568(%r3)
-	ld %r5, 3512(%r3)
+	ld %r4, 3512(%r3)
+	ld %r5, 568(%r3)
 	xor %r5, %r5, %r4
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 568(%r3)
-	ld %r4, 576(%r3)
-	ld %r5, 160(%r3)
+	ld %r4, 160(%r3)
+	ld %r5, 576(%r3)
 	xor %r5, %r5, %r4
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 576(%r3)
-	ld %r4, 584(%r3)
-	ld %r5, 168(%r3)
+	ld %r4, 168(%r3)
+	ld %r5, 584(%r3)
 	xor %r5, %r5, %r4
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 584(%r3)
-	ld %r4, 592(%r3)
-	ld %r5, 176(%r3)
+	ld %r4, 176(%r3)
+	ld %r5, 592(%r3)
 	xor %r5, %r5, %r4
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 592(%r3)
-	ld %r4, 600(%r3)
-	ld %r5, 184(%r3)
+	ld %r4, 184(%r3)
+	ld %r5, 600(%r3)
 	xor %r5, %r5, %r4
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5

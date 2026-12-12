@@ -81,17 +81,6 @@ pub(crate) mod vg_secp256k1_mul_g;
 pub(crate) mod vg_secp256k1_mul_mod_p;
 
 #[rustfmt::skip]
-#[path = "internal/vg_secp256k1_point_a0_add_affine.rs"]
-pub(crate) mod vg_secp256k1_point_a0_add_affine;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_point_add.rs"]
-pub(crate) mod vg_secp256k1_point_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_sub_mod_p.rs"]
-pub(crate) mod vg_secp256k1_sub_mod_p;
-#[rustfmt::skip]
 #[path = "internal/vg_secp256k1_point_jdbla.rs"]
 pub(crate) mod vg_secp256k1_point_jdbla;
 
@@ -102,3 +91,7 @@ pub(crate) mod vg_secp256k1_point_jmadd;
 #[rustfmt::skip]
 #[path = "internal/vg_secp256k1_point_jtoh.rs"]
 pub(crate) mod vg_secp256k1_point_jtoh;
+
+#[rustfmt::skip]
+#[path = "internal/vg_secp256k1_sub_mod_p.rs"]
+pub(crate) mod vg_secp256k1_sub_mod_p;

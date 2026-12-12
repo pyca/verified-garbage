@@ -42,7 +42,7 @@ bne %cr0, 22b
 23:
 .base64 "////OxT6g3ywAoSIJB/lexQqo3wBAOA4ODiGfAATxZhC+IZ4ODjGfAETxZiC8IZ4ODjGfAITxZjC6IZ4ODjGfAMTxZgC4YZ4ODjGfAQTxZhC2YZ4ODjGfAUTxZiC0YZ4ODjGfAYTxZjCyYZ4ODjGfAcTxZgAAD8o"
 bne %cr0, 23b
-.base64 "fYtgPU3Na2FwA2ORO+JgPf7ma2F0A2ORQEpgPXcea2F4A2ORYhhgPaika2F8A2OR/algPSzta2GAA2ORdHBgPcnIa2GEA2ORVQlgPabUa2GIA2ORaHVgPXtHa2GMA2ORjNdgPRDfa2GQA2ORUfhgPUBIa2GUA2ORY65gPWvJa2GYA2ORo7lgPb5wa2GcA2ORAABgPX8Aa2GgA2ORAABgPQAAa2GkA2OREAZj6XADg+kUYGt9sAVj+RgGY+l4A4PpFGFrfbgFY/kgBmPpgAOD6RRha33ABWP5KAZj6YgDg+kUYWt9yAVj+TAGY+mQA4PpFGFrfdAFY/k4BmPpmAOD6RRha33YBWP5oANj6ZQBa33gBWP5OADgOw=="
+.base64 "EAaD6HADg/gYBoPoeAOD+CAGg+iAA4P4KAaD6IgDg/gwBoPokAOD+DgGg+iYA4P4AABgOaADY/ngBYM4cADjOHADY+kAAIfpEFhsfaAAY/l4A2PpCACH6RBZbH2oAGP5gANj6RAAh+kQWWx9sABj+YgDY+kYAIfpEFlsfbgAY/mQA2PpIACH6RBZbH3AAGP5mANj6SgAh+kQWWx9yABj+aADY+mUAUt9AABgOVBYSn1wA2PpoACD6XhajH04UIx9eGJrfQAAZPl4A2PpqACD6XhajH04UIx9eGJrfQgAZPmAA2PpsACD6XhajH04UIx9eGJrfRAAZPmIA2PpuACD6XhajH04UIx9eGJrfRgAZPmQA2PpwACD6XhajH04UIx9eGJrfSAAZPmYA2PpyACD6XhajH04UIx9eGJrfSgAZPl9i2A9Tc1rYXADY5E74mA9/uZrYXQDY5FASmA9dx5rYXgDY5FiGGA9qKRrYXwDY5H9qWA9LO1rYYADY5F0cGA9ychrYYQDY5FVCWA9ptRrYYgDY5FodWA9e0drYYwDY5GM12A9EN9rYZADY5FR+GA9QEhrYZQDY5FjrmA9a8lrYZgDY5GjOWA9vnBrYZwDY5EAAGA9AABrYaADY5EAAGA9AABrYaQDY5HgBWPpcAOD6RRga32wBWP56AVj6XgDg+kUYWt9uAVj+fAFY+mAA4PpFGFrfcAFY/n4BWPpiAOD6RRha33IBWP5AAZj6ZADg+kUYWt90AVj+QgGY+mYA4PpFGFrfdgFY/mgA2PplAFrfeAFY/k4AOA7"
 24:
 .base64 "////OxT6g3ywBYSIJB/lexQqo3wBAOA4ODiGfHADxZhC+IZ4ODjGfHEDxZiC8IZ4ODjGfHIDxZjC6IZ4ODjGfHMDxZgC4YZ4ODjGfHQDxZhC2YZ4ODjGfHUDxZiC0YZ4ODjGfHYDxZjCyYZ4ODjGfHcDxZgAAD8o"
 bne %cr0, 24b
@@ -81,12 +81,16 @@ pub(crate) mod vg_brainpoolp384r1_mul_g;
 pub(crate) mod vg_brainpoolp384r1_mul_mod_p;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp384r1_point_add.rs"]
-pub(crate) mod vg_brainpoolp384r1_point_add;
+#[path = "internal/vg_brainpoolp384r1_point_jdbla.rs"]
+pub(crate) mod vg_brainpoolp384r1_point_jdbla;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp384r1_point_add_affine.rs"]
-pub(crate) mod vg_brainpoolp384r1_point_add_affine;
+#[path = "internal/vg_brainpoolp384r1_point_jmadd.rs"]
+pub(crate) mod vg_brainpoolp384r1_point_jmadd;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp384r1_point_jtoh.rs"]
+pub(crate) mod vg_brainpoolp384r1_point_jtoh;
 
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp384r1_sub_mod_p.rs"]

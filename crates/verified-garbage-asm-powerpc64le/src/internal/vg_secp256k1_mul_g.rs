@@ -75,7 +75,7 @@ bl {vg_secp256k1_point_jmadd}
 .base64 "AAA/KA=="
 bne %cr0, 24b
 bl {vg_secp256k1_point_jtoh}
-.base64 "AA2D6AACg/gIDYPoCAKD+BANg+gQAoP4GA2D6BgCg/ggDYPoIAKD+CgNg+goAoP4MA2D6DACg/g4DYPoOAKD+EANg+hAAoP4SA2D6EgCg/hQDYPoUAKD+FgNg+hYAoP4AAAgOUACo+h4Kyl9SAKj6HgrKX1QAqPoeCspfVgCo+h4Kyl9BvgmeeAPxnhC+Cl5eDMpfQAA4Dh4Oip9//9KOeAPSnkAAKA4UChKfQACg+igAKPoeCKlfDhQpXx4KoR8AAKD+AgCg+ioAKPoeCKlfDhQpXx4KoR8CAKD+BACg+iwAKPoeCKlfDhQpXx4KoR8EAKD+BgCg+i4AKPoeCKlfDhQpXx4KoR8GAKD+CACg+igDaPoeCKlfDhQpXx4KoR8IAKD+CgCg+ioDaPoeCKlfDhQpXx4KoR8KAKD+DACg+iwDaPoeCKlfDhQpXx4KoR8MAKD+DgCg+i4DaPoeCKlfDhQpXx4KoR8OAKD+EACg+igAKPoeCKlfDhQpXx4KoR8QAKD+EgCg+ioAKPoeCKlfDhQpXx4KoR8SAKD+FACg+iwAKPoeCKlfDhQpXx4KoR8UAKD+FgCg+i4AKPoeCKlfDhQpXx4KoR8WAKD+AgQA+imAwh8ABDj6yAAgE4=""#,
+.base64 "AA2D6AACg/gIDYPoCAKD+BANg+gQAoP4GA2D6BgCg/ggDYPoIAKD+CgNg+goAoP4MA2D6DACg/g4DYPoOAKD+EANg+hAAoP4SA2D6EgCg/hQDYPoUAKD+FgNg+hYAoP4QAKD6EgCo+h4K4R8UAKj6HgrhHxYAqPoeCuEfAAAoDgQKKR8EFFKfaAAg+gAAqPoeCKlfDhQpXx4KoR8AAKD+KgAg+gIAqPoeCKlfDhQpXx4KoR8CAKD+LAAg+gQAqPoeCKlfDhQpXx4KoR8EAKD+LgAg+gYAqPoeCKlfDhQpXx4KoR8GAKD+KANg+ggAqPoeCKlfDhQpXx4KoR8IAKD+KgNg+goAqPoeCKlfDhQpXx4KoR8KAKD+LANg+gwAqPoeCKlfDhQpXx4KoR8MAKD+LgNg+g4AqPoeCKlfDhQpXx4KoR8OAKD+KAAg+hAAqPoeCKlfDhQpXx4KoR8QAKD+KgAg+hIAqPoeCKlfDhQpXx4KoR8SAKD+LAAg+hQAqPoeCKlfDhQpXx4KoR8UAKD+LgAg+hYAqPoeCKlfDhQpXx4KoR8WAKD+AgQA+imAwh8ABDj6yAAgE4=""#,
         vg_secp256k1_sub_mod_p = sym crate::ec_secp256k1::vg_secp256k1_sub_mod_p::vg_secp256k1_sub_mod_p,
         vg_secp256k1_point_jmadd = sym crate::ec_secp256k1::vg_secp256k1_point_jmadd::vg_secp256k1_point_jmadd,
         vg_secp256k1_point_jdbla = sym crate::ec_secp256k1::vg_secp256k1_point_jdbla::vg_secp256k1_point_jdbla,
