@@ -235,10 +235,6 @@ pub(crate) mod vg_triple_des_ecb64_encrypt;
 pub(crate) mod vg_triple_des_encrypt_block;
 
 #[rustfmt::skip]
-#[path = "internal/vg_triple_des_expand_key_core.rs"]
-pub(crate) mod vg_triple_des_expand_key_core;
-
-#[rustfmt::skip]
 #[path = "internal/vg_triple_des_pass_decrypt.rs"]
 pub(crate) mod vg_triple_des_pass_decrypt;
 
