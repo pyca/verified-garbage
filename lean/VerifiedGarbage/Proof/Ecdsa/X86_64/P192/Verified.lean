@@ -148,7 +148,7 @@ theorem p192_ok (hI : InvSounds) : BaseCfgOk p192 where
   comb_am3 := fun _ h => by cases h
   even _ := by decide
 
-theorem p192_tbls : CombTbls p192 := fun _ h => by cases h
+theorem p192_tbls : CombTbls p192 := ⟨fun _ h => (by cases h), fun _ h => by cases h⟩
 
 theorem pre_of {s : State} (h : signX86_64.pre s) : Pre p192 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13⟩ := h

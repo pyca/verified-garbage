@@ -146,7 +146,7 @@ theorem secp256k1_ok (hI : InvSounds) : BaseCfgOk secp256k1 where
   comb_am3 := fun _ h => by cases h
   even _ := by decide
 
-theorem secp256k1_tbls : CombTbls secp256k1 := fun _ h => by cases h
+theorem secp256k1_tbls : CombTbls secp256k1 := ⟨fun _ h => (by cases h), fun _ h => by cases h⟩
 
 theorem pre_of {s : State} (h : signX86_64.pre s) : Pre secp256k1 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13⟩ := h

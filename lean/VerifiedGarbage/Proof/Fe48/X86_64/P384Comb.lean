@@ -208,12 +208,12 @@ structure Ent (base T : Addr) (xy : Nat → Nat → Fin p × Fin p) (K : Nat) (s
   dg : wordsVal s.mem base 3968 8 = 2 ^ 64 * K
 
 /-- The vector of the entry at `rdx`. -/
-theorem entry_ok {xy : Nat → Nat → Fin p × Fin p} {s : State} (hc : CR base s) {j e : Nat} {m : Mem} {T : Addr}
-    (tv : xy j e = (Fin.ofNat p (wordsVal m T (6144 * j + 96 * e) 6) * rho, Fin.ofNat p (wordsVal m T (6144 * j + 96 * e + 48) 6) * rho))
-    (hw : ∀ i < 12, word s.mem (s.gpr .rdx) (8 * i) = word m T (6144 * j + 96 * e + 8 * i)) {b : Bool} (h9 : s.gpr .r9 = sg b)
+theorem entry_ok {v : Fin p × Fin p} {s : State} (hc : CR base s) {a : Nat} {m : Mem} {T : Addr}
+    (tv : v = (Fin.ofNat p (wordsVal m T a 6) * rho, Fin.ofNat p (wordsVal m T (a + 48) 6) * rho))
+    (hw : ∀ i < 12, word s.mem (s.gpr .rdx) (8 * i) = word m T (a + 8 * i)) {b : Bool} (h9 : s.gpr .r9 = sg b)
     (hr : ∀ o, o + 8 ≤ 96 → InRegions (s.rd ++ s.wr) (s.gpr .rdx + BitVec.ofNat 64 o) 8) : WP isa (.block limbsV) s fun t => (t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr) ∧
-      ∃ x y, Holds 0 8 t [⟨0, 0, 1⟩, ⟨0, 1, 1⟩] (pX x y) ∧ x * rho = (xy j e).1 ∧ y * rho = sgn b (xy j e).2 := by
-  have wv (o : Nat) (ho : o = 0 ∨ o = 6) : wordsVal s.mem (s.gpr .rdx) (8 * o) 6 = wordsVal m T (6144 * j + 96 * e + 8 * o) 6 :=
+      ∃ x y, Holds 0 8 t [⟨0, 0, 1⟩, ⟨0, 1, 1⟩] (pX x y) ∧ x * rho = v.1 ∧ y * rho = sgn b v.2 := by
+  have wv (o : Nat) (ho : o = 0 ∨ o = 6) : wordsVal s.mem (s.gpr .rdx) (8 * o) 6 = wordsVal m T (a + 8 * o) 6 :=
     words_eq 6 _ _ fun i hi => by
       have := hw (o + i) (by omega)
       rwa [Nat.mul_add, ← Nat.add_assoc] at this
@@ -230,7 +230,7 @@ theorem entry_ok {xy : Nat → Nat → Fin p × Fin p} {s : State} (hc : CR base
 
 theorem point_ok {xy : Nat → Nat → Fin p × Fin p} {K : Nat} {s : State} (hc : CR base s) (hI : Ent base T xy K s) {j : Nat} (hj : j < 55) (hb : s.gpr .rbx = BitVec.ofNat 64 j) :
     WP isa Impl.Fe48.X86_64.P384.Comb.point.inline s fun t => KeepRegs eR s t ∧ Unch base eW s.mem t.mem ∧ t.gpr .r12 = sg (decide (bmag 7 K j = 0)) ∧
-      ∃ x y, Holds 0 8 t [⟨0, 0, 1⟩, ⟨0, 1, 1⟩] (pX x y) ∧ En (C := Cv) xy rho K j x y := by
+      ∃ x y, Holds 0 8 t [⟨0, 0, 1⟩, ⟨0, 1, 1⟩] (pX x y) ∧ En (C := Cv) (Wide.bpt xy K) rho j x y := by
   have hs := hc.scr
   have hT := hI.tab
   have nw := hs.nowrap
@@ -270,7 +270,7 @@ theorem point_ok {xy : Nat → Nat → Fin p × Fin p} {K : Nat} {s : State} (hc
   · rw [kf.gpr _ (by decide), kd.gpr _ (by decide), kc.gpr _ (by decide), kb.gpr _ (by decide)]; exact a9
   · exact ⟨⟨fun r hr => by rw [gg]; exact k1.gpr r hr, gr.trans k1.rd, gw.trans k1.wr⟩, by rw [gm]; exact u1, by rw [gg, kf.gpr _ (by decide), kd.gpr _ (by decide), kc.gpr _ (by decide)]; exact b12, x, y, H, hx, hy⟩
 
-theorem ent_ok {xy : Nat → Nat → Fin p × Fin p} {K : Nat} : EntOk (C := Cv) par0 8 geo base Impl.Fe48.X86_64.P384.Comb.point.inline eW (Ent base T xy K) (2 * 27 + 1) K rho xy where
+theorem ent_ok {xy : Nat → Nat → Fin p × Fin p} {K : Nat} : EntOk (C := Cv) par0 8 geo base Impl.Fe48.X86_64.P384.Comb.point.inline eW (Ent base T xy K) (2 * 27 + 1) rho (Wide.bpt xy K) (Wide.bz K) where
   run _ _ hj r hI hb := point_ok (cr_iff.2 r) hI hj hb
   keep s t h k hU hs := ⟨h.tab.next k hU (by decide) hs, (hU.wordsVal (by decide) (by omega)).trans h.dg⟩
   sep := by unfold Wide.Sep; decide
@@ -292,7 +292,7 @@ theorem two_ok {xy : Nat → Nat → Fin p × Fin p} {K : Nat} {s : State} (hc :
   refine WP.mono h1 fun a ⟨⟨ad, a9, am⟩, ka⟩ => ?_
   have ha := hc.next ka (by decide) (W := []) (by rw [am]; exact Unch.refl _ _ _) (by simp)
   rw [hT.sym] at ad
-  refine WP.mono (entry_ok ha (j := 0) (e := 1) (hT.val 0 (by decide) 1 (by decide)) (fun i hi => ?_) a9 fun o ho => ?_) fun t ⟨⟨tg, tm, tr, tw⟩, x, y, H, hx, hy⟩ =>
+  refine WP.mono (entry_ok ha (hT.val 0 (by decide) 1 (by decide)) (fun i hi => ?_) a9 fun o ho => ?_) fun t ⟨⟨tg, tm, tr, tw⟩, x, y, H, hx, hy⟩ =>
       ⟨⟨fun r hr => by rw [tg]; exact (ka.mono (by decide)).gpr r hr, tr.trans ka.rd, tw.trans ka.wr⟩, by rw [tm, am]; exact Unch.refl _ _ _, x, y, H, hx, hy⟩
   · rw [ad, am, Mont.word, off, Offset.add_add]
   · rw [ad, Offset.add_add, ka.rd, ka.wr]; exact sub_in hT.rd (by omega)

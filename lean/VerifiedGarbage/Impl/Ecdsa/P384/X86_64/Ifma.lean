@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64
-public import VerifiedGarbage.Impl.Fe48.X86_64.P384Comb
+public import VerifiedGarbage.Impl.Fe48.X86_64.P384HComb
 
 /-! # ECDSA over P-384 on x86-64 with AVX512_IFMA: `[k]G` in vectors -/
 
@@ -11,17 +11,23 @@ namespace VG.Impl.Ecdsa.X86_64
 
 open VG.X86_64
 
-/-- `vg_p384_mul_base_ifma`: the comb in vectors, between saving the
-callee-saved registers in `ACC`'s slot and restoring them. -/
+/-- P-384 with AVX512_IFMA: `p384s`, whose table is the signed comb's
+(`VG_P384_HCOMB6`), multiplying with BMI2 and ADX. -/
+def p384xs : Cfg := { p384s with adx := true, avx2 := true }
+
+/-- `vg_p384_mul_base_ifma`: the signed comb in vectors, then the results
+for the scalars its last addition fails for (`hfixOne`), between saving
+the callee-saved registers in `ACC`'s slot and restoring them. -/
 def mulBaseP384Ifma : Prog isa :=
-  .seq (.block (p384x.mulBaseSaved.map fun p => .store { base := .rdi, disp := p.2 } p.1)) <|
-  .seq (Impl.Fe48.X86_64.P384.Comb.comb p384x.MP') <|
-  .block (p384x.mulBaseSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
+  .seq (.block (p384xs.mulBaseSaved.map fun p => .store { base := .rdi, disp := p.2 } p.1)) <|
+  .seq (Impl.Fe48.X86_64.P384.HComb.comb p384xs.MP') <|
+  .block (Impl.Fe48.X86_64.P384.HComb.fix.flatMap p384xs.hfixOne ++
+    p384xs.mulBaseSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
 
 /-- A call of `vg_p384_mul_base_ifma`. -/
 def callMulBaseP384Ifma : Prog isa := .call "vg_p384_mul_base_ifma" mulBaseP384Ifma
 
 /-- `vg_ecdsa_p384_sign_ifma`. -/
-def signP384Ifma : Prog isa := p384x.signBy callMulBaseP384Ifma
+def signP384Ifma : Prog isa := p384xs.signBy callMulBaseP384Ifma
 
 end VG.Impl.Ecdsa.X86_64

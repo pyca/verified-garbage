@@ -13,7 +13,7 @@ namespace VG.Impl.EcKey.X86_64
 open VG.X86_64 VG.Impl.Ecdsa.X86_64
 
 /-- `vg_ec_p384_public_key_ifma`. -/
-def publicKeyP384Ifma : Prog isa := Cfg.publicKeyBy p384x callMulBaseP384Ifma (Cfg.middle p384x)
+def publicKeyP384Ifma : Prog isa := Cfg.publicKeyBy p384xs callMulBaseP384Ifma (Cfg.middle p384xs)
 
 end VG.Impl.EcKey.X86_64
 

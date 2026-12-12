@@ -8,6 +8,8 @@ public import VerifiedGarbage.Proof.Weierstrass.CombW
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvSpec
 public import VerifiedGarbage.Proof.Weierstrass.Law3
 public import VerifiedGarbage.Proof.Weierstrass.Booth
+public import VerifiedGarbage.Proof.Weierstrass.Hamburg
+public import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
 import VerifiedGarbage.Proof.Mont.X86_64.Wide
 import VerifiedGarbage.Proof.X25519.X86_64.Adx.MulProd
 import VerifiedGarbage.Proof.X25519.X86_64.Adx.SqrProd
@@ -61,12 +63,38 @@ structure CombOk (c : Cfg) (d : CombData) : Prop where
   /-- For nine words, the comb's bits end below the temporary area (`tmp_apart_comb`). -/
   w9 : c.n = 9 → 4 ≤ d.w
 
+/-- What `vg_<curve>_mul_base`'s signed comb of `h` (`Cfg.mulBaseH`) needs
+of the curve, over `P` (`2 P = G`): its tables right (`HambOk`) and the
+configuration's `gtab`, two rounds, `w` teeth (at least four, so that the
+digits read below the temporary area), `N = 64 n` bits with `2^N < 2 n`, `a =
+-3` and every point but `O` of order `n`; the results it selects, `[k]G` for
+each `(k, x, y)` of `h.fix`; and for every other `k < n`, the last addition
+adding no point to itself (`n ∤ k - d`, for its digit `d`). -/
+structure HCombJFacts (c : Cfg) (h : HCombData) (P : Point c.C) : Prop where
+  hamb : HambOk c.C P (c.hcombNc h.d h.s) h.d.w h.s h.d.tbl
+  gtab : c.gtab = some h.d
+  s2 : h.s = 2
+  w : 4 ≤ h.d.w ∧ h.d.w < 9
+  nc : 2 ≤ c.hcombNc h.d h.s ∧ c.hcombNc h.d h.s < 2 ^ 31
+  N : c.hcombN h.d h.s = 64 * c.n
+  n2 : 2 ^ c.hcombN h.d h.s < 2 * c.C.n
+  am3 : AM3 c.C
+  ord : PrimeOrder c.C
+  fix : ∀ f ∈ h.fix, f.1 < c.C.n ∧ f.2.1 < c.C.p ∧ f.2.2 < c.C.p ∧ mul f.1 (G c.C) = ptN c.C f.2
+  safe : ∀ k < c.C.n, (∀ f ∈ h.fix, f.1 ≠ k) →
+    ¬ (c.C.n : Int) ∣ ((k : Int) - hDig (k + c.hcombC0 h.d h.s) h.d.w h.s 0 0)
+
+/-- `HCombJFacts` for some `P`. -/
+def HCombJOk (c : Cfg) (h : HCombData) : Prop := ∃ P, HCombJFacts c h P
+
 /-- The comb's tables, if the curve has one, are right (`CombOkW`, which a
 curve's own facts prove, with its group law), and for the comb with Booth's
-digits (`jac`) the curve's order is what it needs (`BoothOk`). -/
+digits (`jac`) the curve's order is what it needs (`BoothOk`); and the
+signed comb's, if `vg_<curve>_mul_base` has one, are (`HCombJOk`). -/
 def CombTbls (c : Cfg) : Prop :=
-  ∀ d, c.comb = some d → CombOkW c.C d.w (c.combJ d.w) d.tbl d.start ∧
-    (d.jac = true → BoothOk c.C d.w (c.combJ d.w) (2 ^ c.combBits))
+  (∀ d, c.comb = some d → CombOkW c.C d.w (c.combJ d.w) d.tbl d.start ∧
+    (d.jac = true → BoothOk c.C d.w (c.combJ d.w) (2 ^ c.combBits))) ∧
+  ∀ h, c.hcomb = some h → HCombJOk c h
 
 /-- What the proof of the code needs of a curve: its field and order are odd
 and fit in `n` words (`n < 10`, so that the slots and tables fit in the

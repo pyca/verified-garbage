@@ -129,9 +129,48 @@ def sum4 : List Instr := limbs n [mk 29 1, mk 30 2] fun i => let t := (2 * n + �
 /-- The limbs at `d`, each in all lanes, into the second vector. -/
 def rhoV (d : Nat) : List Instr := (List.range n).map fun i => .evBroadcastLoad (v (n + i)) (sc (d + 8 * i))
 
-def sum (mul4 : Prog isa) (w d : Nat) : Prog isa :=
-  .seq (.block (part2 n base w ++ sum0 n base)) <| .seq mul4 <| .seq (.block (sum1 n base)) <| .seq mul4 <| .seq (.block (rhoV n d ++ sum2 n base)) <| .seq mul4 <|
+/-- The sum, after `pre`, which leaves the accumulators in slots `SA` and `SB`. -/
+def sumP (pre : List Instr) (mul4 : Prog isa) (d : Nat) : Prog isa :=
+  .seq (.block (pre ++ sum0 n base)) <| .seq mul4 <| .seq (.block (sum1 n base)) <| .seq mul4 <| .seq (.block (rhoV n d ++ sum2 n base)) <| .seq mul4 <|
   .seq (.block (sum3 n base)) <| .seq mul4 <| .seq (.block (sum4 n base)) mul4
+
+def sum (mul4 : Prog isa) (w d : Nat) : Prog isa := sumP n base (part2 n base w) mul4 d
+
+/-! ## The doubling of the second accumulator
+
+Of `[ZZ, ZZZ, Y, X]` in slot `SB`, with `ZZ` and `ZZZ` times `ρ`, and `σ = 1 / ρ` in the second vector: with `U = 2 Y`,
+`V = U²`, `W = U V`, `S = X V` and `M = 3 (X - Z²) (X + Z²)`, it is `X' = M² - 2 S`, `Y' = M (S - X') - W Y`, `ZZ' = V ZZ` and
+`ZZZ' = W ZZZ`, of `Z' = 2 Y Z`. -/
+
+/-- `[ZZ, U, Y, X]` by `[σ, U, σ, σ]`. -/
+def dw0 : List Instr := limbs n [mk 31 2] fun i => let t := (2 * n + ·)
+  [lds n base i SB i, pad (t 0) i i, prm (t 0) (t 0) 2 2 2 2, bl i (t 0) 31, bl (n + i) (t 0) 31]
+
+/-- After `[Z², V, _, _]`: `[X - Z², X, U, V]` by `[X + Z², V, V, ZZ]`. -/
+def dw1 : List Instr := limbs n [mk 29 1, mk 30 4, mk 31 8] fun i => let t := (2 * n + ·)
+  [lds n base (t 0) SB i, prm (t 1) i 0 0 0 0, prm (n + i) i 1 1 1 1, prm i (t 0) 3 3 3 3, psb (t 2) i (t 1), pad (t 1) i (t 1), pad (t 3) (t 0) (t 0),
+    prm (t 4) (t 0) 0 0 0 0, bl i (t 2) 29, bl i (t 3) 30, bl i (n + i) 31, bl (n + i) (t 1) 29, bl (n + i) (t 4) 31]
+
+/-- After `[M / 3, S, W, ZZ']`, which go to slot `ST`, and `M` to slot `SE`: `[M, W, W, W]` by `[M, ZZZ, Y, M]`. -/
+def dw2 : List Instr := limbs n [mk 29 1, mk 30 6] fun i => let t := (2 * n + ·)
+  [sts n base ST i i, lds n base (t 0) SB i, pad (t 1) i i, pad (t 1) (t 1) i, prm (t 1) (t 1) 0 0 0 0, sts n base SE i (t 1), prm i i 2 2 2 2,
+    bl i (t 1) 29, mov (n + i) (t 1), bl (n + i) (t 0) 30]
+
+/-- After `[M², ZZZ', W Y, _]`: `[ZZ', ZZZ', W Y, X']` to slot `SB`, and `M` by `S - X'`. -/
+def dw3 : List Instr := limbs n [mk 29 1, mk 30 8] fun i => let t := (2 * n + ·)
+  [lds n base (t 0) ST i, prm (t 4) (t 0) 3 3 3 3, prm (t 0) (t 0) 1 1 1 1, prm (t 1) i 0 0 0 0, pad (t 2) (t 0) (t 0), psb (t 2) (t 1) (t 2),
+    psb (t 3) (t 0) (t 2), bl i (t 2) 30, bl i (t 4) 29, sts n base SB i i, lds n base i SE i, prm i i 0 0 0 0, mov (n + i) (t 3)]
+
+/-- After `M (S - X')`: `Y'` into slot `SB`. -/
+def dw4 : List Instr := limbs n [mk 31 4] fun i => let t := (2 * n + ·)
+  [lds n base (t 0) SB i, prm (t 1) i 0 0 0 0, psb (t 1) (t 1) (t 0), bl (t 0) (t 1) 31, sts n base SB i (t 0)]
+
+/-- The sum of the first accumulator and twice the second, with `σ` at `e`. -/
+def hsum (mul4 : Prog isa) (w d e : Nat) : Prog isa :=
+  .seq (.block (part2 n base w ++ rhoV n e)) <|
+  .seq (.seq (.block (dw0 n base)) <| .seq mul4 <| .seq (.block (dw1 n base)) <| .seq mul4 <| .seq (.block (dw2 n base)) <| .seq mul4 <|
+    .seq (.block (dw3 n base)) <| .seq mul4 (.block (dw4 n base))) <|
+  sumP n base [] mul4 d
 
 end
 
@@ -158,10 +197,13 @@ def tree (len m : Nat) : Nat → Nat → Nat → List Instr
   | 0, o, r => [.vmovdqu32Load (xr r) (at_ .rdx o)]
   | l + 1, o, r => tree len m l o r ++ tree len m l (o + 2 ^ l * len) (r + 1) ++ [.zop (.vpternlogd (xr r) (xr (r + 1)) (xr (m + l)) 0xD8)]
 
-/-- The `64 c` bytes at `rdx` to `d`, from those of each group of `2^a` entries that the high bits of `r8` choose. -/
-def rows (a c d : Nat) : Prog isa :=
-  .seq (.block ((List.range 6).flatMap mask ++ ([.mov .r11 (.reg .rdi), .alu .add .r11 (.imm (BitVec.ofNat 32 d)), .mov32 .rcx (.imm (BitVec.ofNat 32 c))] : List Instr))) <|
-  .loop (.block (tree (64 * c) (10 + a) (6 - a) 0 0 ++ ([.vmovdqu32Store (at_ .r11 0) .xmm0, .alu .add .rdx (.imm 64), .alu .add .r11 (.imm 64), .alu .sub .rcx (.imm 1)] : List Instr))) .ne
+/-- The `64 c` bytes at `rdx` to `d`, from those of each group of `2^a` entries of `2^b` that the high bits of `r8` choose. -/
+def rowsN (b a c d : Nat) : Prog isa :=
+  .seq (.block ((List.range b).flatMap mask ++ ([.mov .r11 (.reg .rdi), .alu .add .r11 (.imm (BitVec.ofNat 32 d)), .mov32 .rcx (.imm (BitVec.ofNat 32 c))] : List Instr))) <|
+  .loop (.block (tree (64 * c) (10 + a) (b - a) 0 0 ++ ([.vmovdqu32Store (at_ .r11 0) .xmm0, .alu .add .rdx (.imm 64), .alu .add .r11 (.imm 64), .alu .sub .rcx (.imm 1)] : List Instr))) .ne
+
+/-- Of 64 entries. -/
+def rows (a c d : Nat) : Prog isa := rowsN 6 a c d
 
 /-- The masks for the next additions, from `r13` and `r12`. -/
 def putKeep : List Instr :=
@@ -180,15 +222,21 @@ variable (n base D : Nat)
 /-- The vector in half `h` of slot `f`. -/
 def saveH (f h : Nat) : List Instr := (List.range n).map fun i => .evStore (at_ .rdi (base + (64 * n * f + 64 * i) + 32 * h)) (v i)
 
-/-- The points of digits `rbx` and `rbx + D` into slot `SE`, by `ent`, which makes one. -/
-def pair (ent : Prog isa) : Prog isa :=
-  .seq ent <| .seq (.block (saveH n base SE 0 ++ ([.mov .r13 (.reg .r12), .alu .add .rbx (.imm (BitVec.ofNat 32 D))] : List Instr))) <|
-  .seq ent (.block (saveH n base SE 1 ++ ([.alu .sub .rbx (.imm (BitVec.ofNat 32 D))] : List Instr)))
+/-- The points of digits `rbx` and `rbx + D` into slot `f`, by `ent`, which makes one. -/
+def pairF (f : Nat) (ent : Prog isa) : Prog isa :=
+  .seq ent <| .seq (.block (saveH n base f 0 ++ ([.mov .r13 (.reg .r12), .alu .add .rbx (.imm (BitVec.ofNat 32 D))] : List Instr))) <|
+  .seq ent (.block (saveH n base f 1 ++ ([.alu .sub .rbx (.imm (BitVec.ofNat 32 D))] : List Instr)))
 
-/-- The points of digits `rbx` and `rbx + D` added, and the next ones selected, if there are any. -/
-def stepD (ent mul8 : Prog isa) : Prog isa :=
-  .seq (.block (putKeep ++ ([.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 (D + 1)))] : List Instr))) <|
-  .seq (.ite .e (.block []) (pair n base D ent)) <| .seq (madd n base true mul8) (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 (D + 1)))])
+/-- Into slot `SE`. -/
+def pair (ent : Prog isa) : Prog isa := pairF n base D SE ent
+
+/-- The points of digits `rbx` and `rbx + D` added, and the next ones selected, if `rbx` is not then `E`. -/
+def stepE (E : Nat) (ent mul8 : Prog isa) : Prog isa :=
+  .seq (.block (putKeep ++ ([.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm (BitVec.ofNat 32 E))] : List Instr))) <|
+  .seq (.ite .e (.block []) (pair n base D ent)) <| .seq (madd n base true mul8) (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 E))])
+
+/-- The last of them those of digits `D` and `2 D`. -/
+def stepD (ent mul8 : Prog isa) : Prog isa := stepE n base D (D + 1) ent mul8
 
 /-- `ρ`'s limbs, at `d`, each in all lanes, into the second vector. -/
 def rhoZ (d : Nat) : List Instr := (List.range n).flatMap fun i =>

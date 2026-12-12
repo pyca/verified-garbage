@@ -21,6 +21,7 @@ import VerifiedGarbage.Proof.Mont.X86_64.Ops
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Stages
 public import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJacState
+import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
 
 /-! ### `Weierstrass.X86_64.OddScalar`, which only this module used -/
 

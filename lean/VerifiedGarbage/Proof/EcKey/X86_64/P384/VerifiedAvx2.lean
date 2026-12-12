@@ -47,7 +47,7 @@ open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.P384
 
 namespace NoAdx
 
-/-! ## Without ADX: the comb in vectors with the baseline's products (`p384`) -/
+/-! ## Without ADX: the signed comb in vectors with the baseline's products (`p384s`) -/
 
 /-- `publicKeyP384Avx2NoAdx` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its checks of every instruction evaluate
@@ -60,13 +60,12 @@ materialize_shared publicKeyP384Avx2NoAdxErased
 needs it. -/
 theorem pk_inlineOk_avx2 : publicKeyP384Avx2NoAdx.InlineOkN 2 = true := by lit_decide
 
-theorem pk_inlineAll_avx2 : publicKeyP384Avx2NoAdx.inlineAll = publicKeyP p384 mulBaseP384Avx2NoAdx.inline := by kernel_rfl
+theorem pk_inlineAll_avx2 : publicKeyP384Avx2NoAdx.inlineAll = publicKeyP p384s mulBaseP384Avx2NoAdx.inline := by kernel_rfl
 
-theorem pk_x86_avx2 (hL : Weierstrass.Law Spec.P384.curve)
-    (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
-    (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64.pre s) :
-    ∃ t s', Exec isa publicKeyP384Avx2NoAdx.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (p384_ok hI).toBaseCfgOk hL (Proof.Ecdsa.X86_64.P384.NoAdx.mulBaseAvx2_gMul hI hL hT) (VG.Proof.EcKey.X86_64.P384.pre_of hs)
+theorem pk_x86_avx2 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
+    (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64S.pre s) :
+    ∃ t s', Exec isa publicKeyP384Avx2NoAdx.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64S.post s s' := by
+  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (p384s_ok hI).toBaseCfgOk hL (Proof.Ecdsa.X86_64.P384.NoAdx.mulBaseAvx2_gMul hI hL hO) (VG.Proof.EcKey.X86_64.P384.pre_ofS hs)
   rw [← pk_inlineAll_avx2] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk_avx2
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk_avx2)).2.2
@@ -76,7 +75,7 @@ theorem pk_x86_avx2 (hL : Weierstrass.Law Spec.P384.curve)
     rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [loadsMxcsr_erase]]
     show publicKeyP384Avx2NoAdxErased.allInstrs _ = true
     lit_decide) he
-    ⟨fun r hr => ?_, ?_⟩, VG.Proof.EcKey.X86_64.P384.post_of hpost⟩
+    ⟨fun r hr => ?_, ?_⟩, VG.Proof.EcKey.X86_64.P384.post_ofS hpost⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
@@ -93,8 +92,8 @@ theorem pk_x86_avx2 (hL : Weierstrass.Law Spec.P384.curve)
       · exact hro
       · exact hrs) (by decide)
 
-theorem pk_ct_avx2 : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyP384Avx2NoAdx := by
-  refine VG.Taint.constantTime (A := taintSym ["VG_P384_COMB"]) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) ?_ (by taint_decide)
+theorem pk_ct_avx2 : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP384Avx2NoAdx := by
+  refine VG.Taint.constantTime (A := taintSym ["VG_P384_HCOMB6"]) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) ?_ (by taint_decide)
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
@@ -103,13 +102,12 @@ theorem pk_ct_avx2 : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyP384Avx
       · exact h3
       · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
 
-theorem pk_verified_avx2 (hL : Weierstrass.Law Spec.P384.curve)
-    (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
+theorem pk_verified_avx2 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeyP384Avx2NoAdx
-      (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384.combConsts) 16) :=
-  Verified.of_inlineAll_ct pk_inlineOk_avx2 (by decide) (pk_x86_avx2 hL hT hI) pk_ct_avx2 implies16
-    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patch
+      (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 16) :=
+  Verified.of_inlineAll_ct pk_inlineOk_avx2 (by decide) (pk_x86_avx2 hL hO hI) pk_ct_avx2 implies16S
+    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patchS
 
 
 theorem publicKeyAvx2_codeSp : (publicKeyP384Avx2NoAdx).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
@@ -117,16 +115,15 @@ theorem publicKeyAvx2_codeSp : (publicKeyP384Avx2NoAdx).all (fun i => !VG.X86_64
 
 /-- `vg_ec_p384_public_key_avx2` without ADX as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
-theorem publicKeyAvx2_scrubbed (hL : Weierstrass.Law Spec.P384.curve)
-    (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
+theorem publicKeyAvx2_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx
-      (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384.combConsts) 16) 32 :=
+      (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384s.combConsts) 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi)
     { code := publicKeyP384Avx2NoAdx
       stack := 16
-      verified := pk_verified_avx2 hL hT hI
-      spSafe := publicKeyAvx2_codeSp } .avx (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 16 Impl.Ecdsa.X86_64.p384.combConsts)
+      verified := pk_verified_avx2 hL hO hI
+      spSafe := publicKeyAvx2_codeSp } .avx (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 16 Impl.Ecdsa.X86_64.p384s.combConsts)
 
 theorem publicKeyAvx2_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe publicKeyAvx2_codeSp

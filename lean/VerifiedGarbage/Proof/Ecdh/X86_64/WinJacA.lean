@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Ecdsa.X86_64.Fixed
 import VerifiedGarbage.Proof.Ecdh.X86_64.Window
 import VerifiedGarbage.Proof.Weierstrass.X86_64.TComb
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Stages
+import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
 
 /-!
 # ECDH on x86-64: `[d]P` by 5-bit windows with an affine table

@@ -376,38 +376,38 @@ theorem sub_in {L : List Region} {T : Addr} {n o k : Nat} (h : InRegions L T n) 
   let ⟨r, hr, c⟩ := h; ⟨r, hr, Region.contains_off c ho⟩
 
 /-- The first rows of the entries that the high bits choose. -/
-structure SI (a c d : Nat) (base T : Addr) (e : Nat) (s : State) (j : Nat) (t : State) : Prop where
+structure SI (nb a c d : Nat) (base T : Addr) (e : Nat) (s : State) (j : Nat) (t : State) : Prop where
   keep : KeepRegs [.rax, .rcx, .rdx, .r11] s t
   unch : Unch base [(d, 64 * c)] s.mem t.mem
   rdx : t.gpr .rdx = T + BitVec.ofNat 64 (64 * (c - j))
   r11 : t.gpr .r11 = base + BitVec.ofNat 64 (d + 64 * (c - j))
   rcx : t.gpr .rcx = BitVec.ofNat 64 j
-  msk : Msk 10 6 e t
+  msk : Msk 10 nb e t
   val : ∀ i < 8 * (c - j), word t.mem base (d + 8 * i) = s.mem.readW (T + BitVec.ofNat 64 (e / 2 ^ a * (64 * c) + 8 * i)) 64
 
 /-- The selection's loop: a group's place in the table. -/
-theorem grp_le {a c i x : Nat} (hi : i < 2 ^ (6 - a)) (hx : x ≤ 64 * c) : i * (64 * c) + x ≤ 2 ^ (6 - a) * (64 * c) := by
+theorem grp_le {nb a c i x : Nat} (hi : i < 2 ^ (nb - a)) (hx : x ≤ 64 * c) : i * (64 * c) + x ≤ 2 ^ (nb - a) * (64 * c) := by
   have := Nat.mul_le_mul_right (64 * c) hi
   rw [Nat.succ_mul] at this
   omega
 
-theorem grp_lt {a e : Nat} (ha : a ≤ 6) (he : e < 64) : e / 2 ^ a < 2 ^ (6 - a) := by
+theorem grp_lt {nb a e : Nat} (ha : a ≤ nb) (he : e < 2 ^ nb) : e / 2 ^ a < 2 ^ (nb - a) := by
   rw [Nat.div_lt_iff_lt_mul (Nat.two_pow_pos a), ← Nat.pow_add, Nat.sub_add_cancel ha]; exact he
 
-theorem row_ok {a c d : Nat} (ha : a ≤ 6) (hc : c ≤ 9) (hd : d + 64 * c ≤ 8192) {s : State} (hs : Scr s base 8192) {T : Addr} {e j : Nat} (he : e < 64)
-    (hr : InRegions (s.rd ++ s.wr) T (2 ^ (6 - a) * (64 * c))) (hT : Far base T (2 ^ (6 - a) * (64 * c))) (h1 : 1 ≤ j) (hj : j ≤ c) {t : State} (I : SI a c d base T e s j t) :
-    WP isa (.block (tree (64 * c) (10 + a) (6 - a) 0 0 ++ ([.vmovdqu32Store (at_ .r11 0) .xmm0, .alu .add .rdx (.imm 64), .alu .add .r11 (.imm 64), .alu .sub .rcx (.imm 1)] : List Instr))) t
-      fun u => SI a c d base T e s (j - 1) u ∧ u.zf = some (decide (j - 1 = 0)) := by
+theorem row_ok {nb a c d : Nat} (ha : a ≤ nb) (hb6 : nb ≤ 6) (hc : c ≤ 9) (hd : d + 64 * c ≤ 8192) {s : State} (hs : Scr s base 8192) {T : Addr} {e j : Nat} (he : e < 2 ^ nb)
+    (hr : InRegions (s.rd ++ s.wr) T (2 ^ (nb - a) * (64 * c))) (hT : Far base T (2 ^ (nb - a) * (64 * c))) (h1 : 1 ≤ j) (hj : j ≤ c) {t : State} (I : SI nb a c d base T e s j t) :
+    WP isa (.block (tree (64 * c) (10 + a) (nb - a) 0 0 ++ ([.vmovdqu32Store (at_ .r11 0) .xmm0, .alu .add .rdx (.imm 64), .alu .add .r11 (.imm 64), .alu .sub .rcx (.imm 1)] : List Instr))) t
+      fun u => SI nb a c d base T e s (j - 1) u ∧ u.zf = some (decide (j - 1 = 0)) := by
   have ht := hs.of_keepRegs I.keep (by decide)
   have hg := grp_lt ha he
-  rw [show tree (64 * c) (10 + a) (6 - a) 0 0 ++ ([.vmovdqu32Store (at_ .r11 0) .xmm0, .alu .add .rdx (.imm 64), .alu .add .r11 (.imm 64), .alu .sub .rcx (.imm 1)] : List Instr) =
-    (tree (64 * c) (10 + a) (6 - a) 0 0 ++ ([.vmovdqu32Store (at_ .r11 0) .xmm0] : List Instr)) ++ [.alu .add .rdx (.imm 64), .alu .add .r11 (.imm 64), .alu .sub .rcx (.imm 1)] by
+  rw [show tree (64 * c) (10 + a) (nb - a) 0 0 ++ ([.vmovdqu32Store (at_ .r11 0) .xmm0, .alu .add .rdx (.imm 64), .alu .add .r11 (.imm 64), .alu .sub .rcx (.imm 1)] : List Instr) =
+    (tree (64 * c) (10 + a) (nb - a) 0 0 ++ ([.vmovdqu32Store (at_ .r11 0) .xmm0] : List Instr)) ++ [.alu .add .rdx (.imm 64), .alu .add .r11 (.imm 64), .alu .sub .rcx (.imm 1)] by
       rw [List.append_assoc]; rfl, WP.block_append_iff]
-  have hM : Msk 10 (a + (6 - a)) e t := by rw [Nat.add_sub_cancel' ha]; exact I.msk
+  have hM : Msk 10 (a + (nb - a)) e t := by rw [Nat.add_sub_cancel' ha]; exact I.msk
   refine WP.mono (treeSt_ok ht (d := d + 64 * (c - j)) (e := e / 2 ^ a) (A := T + BitVec.ofNat 64 (64 * (c - j))) (by omega) (by omega) (by omega)
     (by rw [ea_at, I.r11, BitVec.add_assoc, BitVec.add_zero]) I.rdx hM.hi fun i hi => ?_) fun u ⟨⟨ku, uu, zu⟩, w⟩ => ?_
   · rw [Offset.add_add]
-    refine sub_in ?_ (n := 2 ^ (6 - a) * (64 * c)) (by have := grp_le (c := c) (x := 64 * (c - j) + 64) hi (by omega); omega)
+    refine sub_in ?_ (n := 2 ^ (nb - a) * (64 * c)) (by have := grp_le (c := c) (x := 64 * (c - j) + 64) hi (by omega); omega)
     rw [I.keep.rd, I.keep.wr]; exact hr
   rw [Nat.mod_eq_of_lt hg] at w
   have h2 : WP isa (.block [.alu .add .rdx (.imm 64), .alu .add .r11 (.imm 64), .alu .sub .rcx (.imm 1)]) u fun v =>
@@ -429,7 +429,7 @@ theorem row_ok {a c d : Nat} (ha : a ≤ 6) (hc : c ≤ 9) (hd : d + 64 * c ≤ 
       · exact ⟨_, List.mem_singleton.2 rfl, by dsimp only; omega, by dsimp only; omega⟩
   · rw [vd, ku.gpr _ (by decide), I.rdx, Offset.add_add]; congr 2; omega
   · rw [v11, ku.gpr _ (by decide), I.r11, Offset.add_add]; congr 2; omega
-  · exact I.msk.keep (a := 0) (b := 7) (fun r hr hb i hi => (zv _ _).trans (zu r hr (by omega) i hi)) (by decide) (by decide)
+  · exact I.msk.keep (a := 0) (b := 7) (fun r hr hb i hi => (zv _ _).trans (zu r hr (by omega) i hi)) (by omega) (by omega)
   · rw [vm]
     by_cases h : i < 8 * (c - j)
     · rw [uu.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only; omega) (by have := hs.nowrap; omega)]
@@ -440,14 +440,14 @@ theorem row_ok {a c d : Nat} (ha : a ≤ 6) (hc : c ≤ 9) (hd : d + 64 * c ≤ 
       rw [this]; congr 3; omega
 
 /-- The entries of the group that the high bits of `e` choose. -/
-theorem rows_ok {a c d : Nat} (ha : a ≤ 6) (hc : 1 ≤ c ∧ c ≤ 9) (hd : d + 64 * c ≤ 8192) {s : State} (hs : Scr s base 8192) {T : Addr} {e : Nat} (he : e < 64)
-    (h8 : Ix (s.gpr .r8) e) (hdx : s.gpr .rdx = T) (hr : InRegions (s.rd ++ s.wr) T (2 ^ (6 - a) * (64 * c))) (hT : Far base T (2 ^ (6 - a) * (64 * c))) :
-    WP isa (rows a c d) s fun t => KeepRegs [.rax, .rcx, .rdx, .r11] s t ∧ Unch base [(d, 64 * c)] s.mem t.mem ∧ Msk 10 6 e t ∧
+theorem rowsN_ok {nb a c d : Nat} (ha : a ≤ nb) (hb6 : nb ≤ 6) (hc : 1 ≤ c ∧ c ≤ 9) (hd : d + 64 * c ≤ 8192) {s : State} (hs : Scr s base 8192) {T : Addr} {e : Nat} (he : e < 2 ^ nb)
+    (h8 : Ix (s.gpr .r8) e) (hdx : s.gpr .rdx = T) (hr : InRegions (s.rd ++ s.wr) T (2 ^ (nb - a) * (64 * c))) (hT : Far base T (2 ^ (nb - a) * (64 * c))) :
+    WP isa (rowsN nb a c d) s fun t => KeepRegs [.rax, .rcx, .rdx, .r11] s t ∧ Unch base [(d, 64 * c)] s.mem t.mem ∧ Msk 10 nb e t ∧
       ∀ i < 8 * c, word t.mem base (d + 8 * i) = s.mem.readW (T + BitVec.ofNat 64 (e / 2 ^ a * (64 * c) + 8 * i)) 64 := by
-  unfold rows
+  unfold rowsN
   refine WP.seq ?_
   rw [WP.block_append_iff]
-  refine WP.mono (masks_ok h8 6 (by decide)) fun a' ⟨va, ma⟩ => ?_
+  refine WP.mono (masks_ok h8 nb hb6) fun a' ⟨va, ma⟩ => ?_
   have h0 : WP isa (.block [.mov .r11 (.reg .rdi), .alu .add .r11 (.imm (BitVec.ofNat 32 d)), .mov32 .rcx (.imm (BitVec.ofNat 32 c))]) a' fun b =>
       (b.gpr .r11 = a'.gpr .rdi + BitVec.ofNat 64 d ∧ b.gpr .rcx = BitVec.ofNat 64 c ∧ b.mem = a'.mem) ∧ KeepRegs [.r11, .rcx] a' b := by
     refine wpk _ ?_ rfl
@@ -458,10 +458,16 @@ theorem rows_ok {a c d : Nat} (ha : a ≤ 6) (hc : 1 ≤ c ∧ c ≤ 9) (hd : d 
     xrun [i1, i2]
   refine WP.mono (zvk rfl h0) fun b ⟨⟨⟨b11, bc, bm⟩, kb⟩, zb⟩ => ?_
   have kab := (va.keep.mono (rs' := [.rax, .rcx, .rdx, .r11]) (by decide)).trans (kb.mono (by decide))
-  refine WP.mono (countLoop_ok (n := c) (Inv := SI a c d base T e s) (Q := SI a c d base T e s 0) (fun j t h1 hj I => row_ok ha hc.2 hd hs he hr hT h1 hj I) (fun t h => h) (by omega)
+  refine WP.mono (countLoop_ok (n := c) (Inv := SI nb a c d base T e s) (Q := SI nb a c d base T e s 0) (fun j t h1 hj I => row_ok ha hb6 hc.2 hd hs he hr hT h1 hj I) (fun t h => h) (by omega)
     ⟨kab, by rw [bm, va.mem]; exact Unch.refl _ _ _, by rw [kb.gpr _ (by decide), va.keep.gpr _ (by decide), hdx, Nat.sub_self, Nat.mul_zero, BitVec.add_zero],
       by rw [b11, va.keep.gpr _ (by decide), hs.rdi, Nat.sub_self, Nat.mul_zero, Nat.add_zero], bc,
-      ma.keep (a := 0) (b := 0) (fun r _ _ i _ => zb _ _) (by decide) (by decide), fun i hi => absurd hi (by omega)⟩) fun t I => ⟨I.keep, I.unch, I.msk, I.val⟩
+      ma.keep (a := 0) (b := 0) (fun r _ _ i _ => zb _ _) (by omega) (by omega), fun i hi => absurd hi (by omega)⟩) fun t I => ⟨I.keep, I.unch, I.msk, I.val⟩
+
+theorem rows_ok {a c d : Nat} (ha : a ≤ 6) (hc : 1 ≤ c ∧ c ≤ 9) (hd : d + 64 * c ≤ 8192) {s : State} (hs : Scr s base 8192) {T : Addr} {e : Nat} (he : e < 64)
+    (h8 : Ix (s.gpr .r8) e) (hdx : s.gpr .rdx = T) (hr : InRegions (s.rd ++ s.wr) T (2 ^ (6 - a) * (64 * c))) (hT : Far base T (2 ^ (6 - a) * (64 * c))) :
+    WP isa (rows a c d) s fun t => KeepRegs [.rax, .rcx, .rdx, .r11] s t ∧ Unch base [(d, 64 * c)] s.mem t.mem ∧ Msk 10 6 e t ∧
+      ∀ i < 8 * c, word t.mem base (d + 8 * i) = s.mem.readW (T + BitVec.ofNat 64 (e / 2 ^ a * (64 * c) + 8 * i)) 64 :=
+  rowsN_ok (nb := 6) ha (Nat.le_refl 6) hc hd hs he h8 hdx hr hT
 end
 
 section

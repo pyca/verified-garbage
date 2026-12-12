@@ -19,6 +19,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
 import VerifiedGarbage.Proof.Weierstrass.JacMadd
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.WindowGeneral
 public import VerifiedGarbage.Proof.Ecdh.X86_64.Window
+import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
 
 /-!
 # ECDSA verification on x86-64 with a comb for any `a`
