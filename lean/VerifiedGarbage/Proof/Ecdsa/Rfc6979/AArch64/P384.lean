@@ -50,9 +50,8 @@ theorem p384_nBits : Spec.Ecdsa.nBits Spec.P384.curve = 384 := by
 
 theorem p384_blk : RfcT (cfgC Impl.Ecdsa.AArch64.p384 false 0) := by rfcT_decide
 
-/-- P-384, with the group law `hL`, the order `hO`, the inversions' soundness `hI` and the comb's tables `hT`. -/
-def p384 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start) : RfcCurve where
+/-- P-384, with the group law `hL`, the order `hO` and the inversions' soundness `hI`. -/
+def p384 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds) : RfcCurve where
   E := Impl.Ecdsa.AArch64.p384
   inst := Spec.Ecdsa.P384.inst
   curve := rfl
@@ -63,17 +62,16 @@ def p384 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spe
   sh_eq := by show 8 * 48 - Spec.Ecdsa.nBits Spec.P384.curve = 0; rw [p384_nBits]
   coreN := "vg_ecdsa_p384_sign_k"
   coreC := Impl.Ecdsa.AArch64.signP384
-  coreX := Proof.Ecdsa.AArch64.P384.sign_a64 hL hO hI hT
+  coreX := Proof.Ecdsa.AArch64.P384.sign_a64 hL hO hI
   coreCT := Proof.Ecdsa.AArch64.P384.sign_ct
   coreNoFrames := by lit_decide
   coreKeepsV := by lit_decide
   blk := p384_blk
 
 /-- `vg_ecdsa_p384_sign`, with the tables of `vs`. -/
-theorem p384T_verified (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start) (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)
+theorem p384T_verified (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds) (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)
     (h : OK vs ∧ "VG_P384_COMB" ∉ Proof.HmacTable.AArch64.names vs) :
-    Verified AArch64.target (signCodeT (p384 hL hO hI hT) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs)
+    Verified AArch64.target (signCodeT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.AArch64.p384.combConsts vs) := by
   have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p384) h.1 Proof.Ecdsa.AArch64.P384.satMem h.2
     (by rw [Proof.Ecdsa.AArch64.P384.p384_combWords_length]; decide) Proof.Ecdsa.AArch64.P384.satMem_held (by decide) rfl
@@ -99,14 +97,14 @@ function: it meets its contract in constant time and returns without secret
 residue. What the cleanup needs of the code is evaluated here, once, with
 nothing in the place of `vg_ecdsa_p384_sign_k`, whose own is evaluated
 apart. -/
-theorem p384Sign_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds) (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start) :
+theorem p384Sign_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target
       (Impl.Ecdsa.Rfc6979.AArch64.Fn.p384 Proof.Variants.MdHash.AArch64.hashes)
       (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.AArch64.p384.combConsts
         Proof.Variants.MdHash.AArch64.variants)
       32 :=
-  Scrub.sign_scrubbed (R := p384 hL hO hI hT)
-    (p384T_verified hL hO hI hT _ ⟨Scrub.variants_ok, of_decide_eq_true (by kernel_rfl)⟩)
+  Scrub.sign_scrubbed (R := p384 hL hO hI)
+    (p384T_verified hL hO hI _ ⟨Scrub.variants_ok, of_decide_eq_true (by kernel_rfl)⟩)
     rfl p384_core_side
     (by kernel_rfl) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
 

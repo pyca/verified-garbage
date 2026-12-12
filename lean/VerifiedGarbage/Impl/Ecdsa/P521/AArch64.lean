@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.AArch64
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.CombCall
 public import VerifiedGarbage.Impl.P521.CombTable75
+public import VerifiedGarbage.Impl.P521.HComb5Table
 public import VerifiedGarbage.Impl.Fe58.AArch64.P521Comb
 public import VerifiedGarbage.Impl.Mont.AArch64.P521
 
@@ -16,7 +17,7 @@ open VG.AArch64 VG.Impl.Mont VG.Impl.Mont.AArch64 VG.Impl.Weierstrass VG.Impl.We
 open VG.Impl.Fe58.AArch64.Area (at_ near)
 
 /-- P-521 as the code has it. -/
-def p521 : Cfg := ⟨9, Spec.P521.curve, Impl.P521.p521Comb75, Impl.P521.p521Comb75Start, "VG_P521_COMB", true,
+def p521 : Cfg := ⟨9, Spec.P521.curve, Impl.P521.hcomb5, Impl.P521.p521Comb75Start, "VG_P521_COMB", true,
   some Impl.Weierstrass.Inverse.p521, none⟩
 
 /-- `[k]G` for `k` from 1 to `n - 1`, in 58-bit limbs in the second half of the working space

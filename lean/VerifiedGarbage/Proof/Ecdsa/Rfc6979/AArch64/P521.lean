@@ -39,8 +39,8 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 P-521 as the proof's curve (`p521`): scalars of 9 words and 66 bytes, longer
 than any hash function's output (`wide`), the order `n` of 521 bits, so that
 the signature drops 7 bits of a 66-byte digest, and `vg_ecdsa_p521_sign`,
-proven correct (given the group law, the inversions' soundness and the comb's
-tables) and constant time against its contract (`coreK` at P-521's sizes,
+proven correct (given the group law and the inversions' soundness) and
+constant time against its contract (`coreK` at P-521's sizes,
 which is `Proof.Ecdsa.AArch64.P521.signAArch64`).
 -/
 
@@ -54,9 +54,8 @@ open VG VG.AArch64
 
 theorem p521_blk : RfcT (cfgC Impl.Ecdsa.AArch64.p521 true 7) := by rfcT_decide
 
-/-- P-521, with the group law `hL`, the order `hO`, the inversions' soundness `hI` and the comb's tables `hT`. -/
-def p521 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) : RfcCurve where
+/-- P-521, with the group law `hL`, the order `hO` and the inversions' soundness `hI`. -/
+def p521 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) : RfcCurve where
   E := Impl.Ecdsa.AArch64.p521
   inst := Spec.Ecdsa.P521.inst
   curve := rfl
@@ -67,17 +66,16 @@ def p521 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spe
   sh_eq := Proof.Ecdsa.AArch64.P521.p521_sh
   coreN := "vg_ecdsa_p521_sign_k"
   coreC := Impl.Ecdsa.AArch64.signP521
-  coreX := Proof.Ecdsa.AArch64.P521.sign_a64 hL hO hI hT
+  coreX := Proof.Ecdsa.AArch64.P521.sign_a64 hL hO hI
   coreCT := Proof.Ecdsa.AArch64.P521.sign_ct
   coreNoFrames := by lit_decide
   coreKeepsV := by lit_decide
   blk := p521_blk
 
 /-- `vg_ecdsa_p521_sign`, with the tables of `vs`. -/
-theorem p521T_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)
+theorem p521T_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)
     (h : OK vs ∧ "VG_P521_COMB" ∉ Proof.HmacTable.AArch64.names vs) :
-    Verified AArch64.target (signCodeT (p521 hL hO hI hT) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs)
+    Verified AArch64.target (signCodeT (p521 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.p521 Impl.Ecdsa.AArch64.p521.combConsts vs) := by
   have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p521) h.1 Proof.Ecdsa.AArch64.P521.satMem h.2
     (by rw [Proof.Ecdsa.AArch64.P521.p521_combWords_length]; decide) Proof.Ecdsa.AArch64.P521.satMem_held (by decide) rfl
@@ -103,14 +101,14 @@ function: it meets its contract in constant time and returns without secret
 residue. What the cleanup needs of the code is evaluated here, once, with
 nothing in the place of `vg_ecdsa_p521_sign_k`, whose own is evaluated
 apart. -/
-theorem p521Sign_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) :
+theorem p521Sign_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target
       (Impl.Ecdsa.Rfc6979.AArch64.Fn.p521 Proof.Variants.MdHash.AArch64.hashes)
       (specK Spec.Ecdsa.Rfc6979.Curves.p521 Impl.Ecdsa.AArch64.p521.combConsts
         Proof.Variants.MdHash.AArch64.variants)
       32 :=
-  Scrub.sign_scrubbed (R := p521 hL hO hI hT)
-    (p521T_verified hL hO hI hT _ ⟨Scrub.variants_ok, of_decide_eq_true (by kernel_rfl)⟩)
+  Scrub.sign_scrubbed (R := p521 hL hO hI)
+    (p521T_verified hL hO hI _ ⟨Scrub.variants_ok, of_decide_eq_true (by kernel_rfl)⟩)
     rfl p521_core_side
     (by kernel_rfl) (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
 

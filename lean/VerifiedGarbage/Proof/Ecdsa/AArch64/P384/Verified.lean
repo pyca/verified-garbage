@@ -5,7 +5,8 @@ public import VerifiedGarbage.Proof.P384.AArch64.Comb
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.PowLit
-import VerifiedGarbage.Proof.P384.Comb7
+import VerifiedGarbage.Proof.P384.HComb5
+import VerifiedGarbage.Proof.Weierstrass.JacIP
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Main
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.P384.Contract
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
@@ -112,7 +113,7 @@ open VG.Impl.Ecdh.AArch64.P384Window (at_)
 open VG.Proof.Mont.AArch64.P384Field (p)
 open VG.Proof.Fe58.AArch64 (M T Kv tR look env)
 open VG.Proof.P384.AArch64 (sl wv sl_w Crv)
-open VG.Proof.P384.AArch64.Comb (Tbs Le tau tw Mu mult_ok bdV)
+open VG.Proof.P384.AArch64.Comb (Tbs Le tau tw Mu mult_ok bdV Hy)
 open VG.Proof.Ecdh.AArch64.Area (Part near_st look_keep)
 open VG.Proof.Ecdh.AArch64.P384.Window (cp_ok out_ok rep_scale r6 r6_inv)
 
@@ -122,17 +123,17 @@ def xy (c : Cfg) (j e : Nat) : Fe c.C × Fe c.C := (Fin.ofNat c.C.p ((combAt c.t
 theorem words_num (m : Mem) (T : Addr) (a : Nat) : wv (fun i => m.readW (T + BitVec.ofNat 64 (a + 8 * i)) 64) 0 6 = wordsVal m T a 6 := by
   simp only [wv, wordsVal, Mont.word, off, Nat.add_assoc, Nat.reduceMul, Nat.reduceAdd, Nat.add_zero, Nat.zero_add]
 
-theorem tbs_of {c : Cfg} (h6 : c.n = 6) (H : Crv c.C) (hs : c.tsym = "VG_P384_COMB") (hJ : c.tbl.length = 55) (hH : ∀ j < 55, (c.tbl.getD j []).length = 64) {base τ : Addr} {s : State}
+theorem tbs_of {c : Cfg} (h6 : c.n = 6) (H : Crv c.C) (hs : c.tsym = "VG_P384_COMB") (hJ : c.tbl.length = 11) (hH : ∀ j < 11, (c.tbl.getD j []).length = 64) {base τ : Addr} {s : State}
     (hy : s.syms c.tsym = τ) (hT : TblMem s τ c.combWords) (ho : ∀ i < c.combWords.length, ∀ b < 8, size ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
     Tbs (base + 4096#64) c.C (xy c) (env (base + 4096#64) s) := by
-  have hl : c.combWords.length = 42240 := by rw [Cfg.combWords, tcombWords_length hJ hH, h6]
+  have hl : c.combWords.length = 8448 := by rw [Cfg.combWords, tcombWords_length hJ hH, h6]
   rw [hl] at ho
   have hr := hT.rd
   rw [hl] at hr
   have hb {j u : Nat} : tau (env (base + 4096#64) s) j + BitVec.ofNat 64 u = τ + BitVec.ofNat 64 (6144 * j + u) := by
     show s.syms "VG_P384_COMB" + BitVec.ofNat 64 (6144 * j) + BitVec.ofNat 64 u = _
     rw [← hs, hy, Offset.add_add]
-  have out {j u : Nat} (hj : j < 55) (hu : u < 6144) : 4096 ≤ ofs (base + 4096#64) (τ + BitVec.ofNat 64 (6144 * j + u)) := by
+  have out {j u : Nat} (hj : j < 11) (hu : u < 6144) : 4096 ≤ ofs (base + 4096#64) (τ + BitVec.ofNat 64 (6144 * j + u)) := by
     have := ho ((6144 * j + u) / 8) (by omega) ((6144 * j + u) % 8) (by omega)
     rw [Offset.add_add, Nat.div_add_mod] at this
     generalize τ + BitVec.ofNat 64 (6144 * j + u) = x at *
@@ -140,7 +141,7 @@ theorem tbs_of {c : Cfg} (h6 : c.n = 6) (H : Crv c.C) (hs : c.tsym = "VG_P384_CO
     rw [VG.Proof.Ecdh.AArch64.Area.sub_sub]
     generalize x - base = y at *
     bv_omega
-  have rd {j u : Nat} (hj : j < 55) (hu : u + 48 ≤ 6144) : tw (env (base + 4096#64) s) (tau (env (base + 4096#64) s) j) u = wordsVal s.mem τ (6144 * j + u) 6 := by
+  have rd {j u : Nat} (hj : j < 11) (hu : u + 48 ≤ 6144) : tw (env (base + 4096#64) s) (tau (env (base + 4096#64) s) j) u = wordsVal s.mem τ (6144 * j + u) 6 := by
     rw [← words_num]
     refine VG.Proof.P384.AArch64.wv_congr fun i _ hi => ?_
     rw [hb, ← Nat.add_assoc]
@@ -150,7 +151,7 @@ theorem tbs_of {c : Cfg} (h6 : c.n = 6) (H : Crv c.C) (hs : c.tsym = "VG_P384_CO
     exact ite_eq_right (Nat.not_lt.2 (out hj (by omega)))
   have hp := H.p
   have p0 : 0 < c.C.p ∧ c.C.p ≤ 2 ^ 384 := by rw [hp]; decide
-  have ent {j e : Nat} (hj : j < 55) (he : e < 64) : wordsVal s.mem τ (6144 * j + 96 * e) 6 = (combAt c.tbl j e).1 * c.R % c.C.p ∧ wordsVal s.mem τ (6144 * j + (96 * e + 48)) 6 = (combAt c.tbl j e).2 * c.R % c.C.p := by
+  have ent {j e : Nat} (hj : j < 11) (he : e < 64) : wordsVal s.mem τ (6144 * j + 96 * e) 6 = (combAt c.tbl j e).1 * c.R % c.C.p ∧ wordsVal s.mem τ (6144 * j + (96 * e + 48)) 6 = (combAt c.tbl j e).2 * c.R % c.C.p := by
     have hx (x : Nat) : x * c.R % c.C.p < 2 ^ (64 * c.n) := Nat.lt_of_lt_of_le (Nat.mod_lt _ p0.1) (by rw [h6]; exact p0.2)
     have := tbl_entry hT hJ hH hj he (hx _) (hx _)
     rw [h6] at this
@@ -171,9 +172,9 @@ theorem tbs_of {c : Cfg} (h6 : c.n = 6) (H : Crv c.C) (hs : c.tsym = "VG_P384_CO
 theorem clob6 : ∀ r ∈ tcombClob 9, r ∈ tcombClob 6 := by decide +kernel
 
 /-- The comb computes `[k]G`. -/
-theorem combPlain_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (hy : c.tsym = "VG_P384_COMB") (hJ : c.tbl.length = 55)
-    (hH : ∀ j < 55, (c.tbl.getD j []).length = 64) {kmax : Nat} (hh : ∀ k, k % 2 = 1 → k < c.C.n → OddComb.Hyp c.C 55 kmax (xy c) k) : CombCorrect c c.combPlain := by
-  intro base k τ s hs hm hf ⟨hk, hn⟩
+theorem combPlain_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (hy : c.tsym = "VG_P384_COMB") (hJ : c.tbl.length = 11)
+    (hH : ∀ j < 11, (c.tbl.getD j []).length = 64) {P : Point c.C} (hh : Hy c.C P (xy c)) : CombCorrect c c.combPlain := by
+  intro base k τ s hs hm hf ⟨hk, _⟩
   have h7 := hc.n10
   have h9 : c.n ≤ 9 := by omega
   have hW : (4096, 4096) ∈ combPW c := List.mem_append_right _ (by simp)
@@ -186,9 +187,8 @@ theorem combPlain_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (
   unfold Cfg.combPlain
   -- The scalar and the order.
   refine WP.seq (WP.block_append_iff.2 (WP.mono_syms (cp_ok (W := [(4096, 4096)]) h6 hs (n := 10) (i := K) (by decide) (by decide) (by decide) (by decide) (List.mem_singleton_self _)) fun s1 ⟨v1, k1, w1⟩ y1 =>
-    WP.mono_syms (cp_ok (W := [(4096, 4096)]) h6 (k1.scr hs) (n := 11) (i := MN) (by decide) (by decide) (by decide) (by decide) (List.mem_singleton_self _)) fun s2 ⟨v2, k2, w2⟩ y2 => ?_))
+    WP.mono_syms (cp_ok (W := [(4096, 4096)]) h6 (k1.scr hs) (n := 11) (i := MN) (by decide) (by decide) (by decide) (by decide) (List.mem_singleton_self _)) fun s2 ⟨_, k2, w2⟩ y2 => ?_))
   have v1 := ((sl_w (n := 10) (by decide) fun i h1 h2 => w2 _ (by omega) (by omega)).trans v1).trans hk
-  have v2 := (v2.trans (sv_unch k1.mem h7 hs.nowrap (by decide) fun w hw => List.mem_singleton.mp hw ▸ .inl (sl_le_half c h7 (i := MN) (by decide) (by decide)))).trans hn
   have q2 := k1.trans k2
   have t2 := tbs_of h6 H hy hJ hH (s := s2) (by rw [y2, y1]; exact hf.tsym) (TblMem.of_unch hf.tbl (by rw [q2.rd, q2.wr]) q2.mem (by decide) hf.out) hf.out
   have q2 := q2.mono fun w hw => List.mem_singleton.mp hw ▸ hW
@@ -196,7 +196,7 @@ theorem combPlain_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (
   refine WP.seq (WP.mono (near_st (W := combPW c) (V := bdV) (Q := fun m => (∀ n < 3, sl m n < p) ∧ (1 ≤ k → k < c.C.n → Rep c.C (Proof.P384.AArch64.ev c.C.p m 0) (Proof.P384.AArch64.ev c.C.p m 1) (Proof.P384.AArch64.ev c.C.p m 2) (mul k (G c.C)))) (q2.scr hs) (fun m hx hm he => ?_) hW)
     fun s3 ⟨⟨m, ⟨l3, r3⟩, g3⟩, k3⟩ => ?_)
   · have e (n : Nat) (h : n < 48) (h8 : n ≠ 8) : sl m n = sl (look (base + 4096#64) s2) n := sl_w h8 fun i h1 h2 => hm i (by omega)
-    refine T.mono (mult_ok H hh hx ((e 11 (by decide) (by decide)).trans v2) (by rw [he]; exact t2)) fun m' h => ⟨⟨h.lt, ?_⟩, h.ln1, ?_⟩
+    refine T.mono (mult_ok H hh hx (by rw [he]; exact t2)) fun m' h => ⟨⟨h.lt, ?_⟩, h.ln1, ?_⟩
     · have := h.r
       rw [(e 10 (by decide) (by decide)).trans v1] at this
       exact this
@@ -237,48 +237,42 @@ theorem plain_r (x : Nat) : Fin.ofNat Spec.P384.curve.p (x * p384RInv % Spec.P38
   rw [Nat.mod_mod, Nat.mod_mul_mod, Nat.mul_assoc, Nat.mul_mod, show p384RInv * p384.R % Spec.P384.curve.p = 1 by decide +kernel, Nat.mul_one, Nat.mod_mod]
 
 /-- What the multiplication needs of P-384 and its table. -/
-theorem hyp_of (hL : Law Spec.P384.curve) (hT : CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
-    (ha : AM3 Spec.P384.curve) {k : Nat} (h : k % 2 = 1) (hk : k < 2 ^ 384) : OddComb.Hyp Spec.P384.curve 55 (2 ^ 384) (xy p384) k where
-  law := hL
-  am3 := ha
-  gen := Proof.P384.onCurve_G
-  booth := Proof.P384.booth hL rfl rfl
-  ord := ⟨383, by decide, by decide +kernel⟩
-  odd := h
-  lt := hk
-  rep j hj e he := by
-    have := hT.entry j hj e he
-    have c : combAt p384.tbl j e = ((combAt Impl.P384.p384Comb7 j e).1 * p384RInv % Spec.P384.curve.p, (combAt Impl.P384.p384Comb7 j e).2 * p384RInv % Spec.P384.curve.p) := by
-      rw [combAt, p384_tbl_row, getD_map _ _ _ (0, 0) (by simp), combAt]
-    unfold xy
-    rw [combPtW, c]
-    show Rep _ (Fin.ofNat _ (_ * _ % _ * _ % _)) (Fin.ofNat _ (_ * _ % _ * _ % _)) _ _
-    rw [plain_r, plain_r, this]
-    exact rep_affine' hL _ _
+theorem hy_of (hL : Law Spec.P384.curve) : ∃ P, Hy Spec.P384.curve P (xy p384) := by
+  have hT := Proof.P384.hcomb5Ok hL
+  refine ⟨ptN Spec.P384.curve Proof.P384.hcombP, ?_⟩
+  have S := HSafe.of_prime hL hT.onP hT.dbl hT.ord (by unfold AM3; decide) Proof.P384.n_prime (by decide) (J := 1) (w := 1) (st := 1) (by decide)
+  refine ⟨⟨hL, S.am3, hT.onP, hT.dbl, hT.ord, S.nG, S.n0, S.cop, S.odd, Proof.P384.AArch64.Comb.one_cert, by decide, rfl⟩, fun j hj e he => ?_⟩
+  have c : combAt p384.tbl j e = ((combAt Impl.P384.hcomb5 (Impl.P384.AArch64.Comb.ord.getD j 0) e).1 * p384RInv % Spec.P384.curve.p,
+      (combAt Impl.P384.hcomb5 (Impl.P384.AArch64.Comb.ord.getD j 0) e).2 * p384RInv % Spec.P384.curve.p) := by
+    rw [combAt, p384_tbl_row hj, getD_map _ _ _ (0, 0) (by simp), combAt]
+  unfold xy
+  rw [hT.entry _ (ord_lt j hj) e he, c]
+  show Rep _ (Fin.ofNat _ (_ * _ % _ * _ % _)) (Fin.ofNat _ (_ * _ % _ * _ % _)) _ _
+  rw [plain_r, plain_r]
+  exact rep_affine' hL _ _
 
-theorem combP384_correct (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start) : CombCorrect p384 combP384 := by
+theorem combP384_correct (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds) :
+    CombCorrect p384 combP384 := by
   have hc := p384_ok hI
   have H := VG.Proof.Ecdh.AArch64.P384.Window.crv hL hO hc.am3
   show CombCorrect p384 p384.combPlain
-  exact combPlain_ok hc.toBaseCfgOk rfl H rfl p384_tbl_len p384_tbl_lenH (fun k h hk => hyp_of hL hT hc.am3 h (Nat.lt_trans hk H.n4))
+  exact combPlain_ok hc.toBaseCfgOk rfl H rfl p384_tbl_len p384_tbl_lenH (hy_of hL).choose_spec
 
 end Comb
 
 /-- A call of `vg_p384_comb` does what the comb does (`combCorrect_call`). -/
-theorem gMulP384_correct (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start) : CombCorrect p384 gMulP384 :=
-  combCorrect_call (comb := combP384) (combP384_correct hL hO hI hT) (by lit_decide)
+theorem gMulP384_correct (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds) :
+    CombCorrect p384 gMulP384 :=
+  combCorrect_call (comb := combP384) (combP384_correct hL hO hI) (by lit_decide)
 
-theorem sign_a64 (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start) (s : State)
+theorem sign_a64 (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds) (s : State)
     (hs : signAArch64.pre s) :
     ∃ t s', Exec isa signP384 s t s' ∧ abiPreserved s s' ∧ signAArch64.post s s' := by
   -- In steps: elaborated in one term, the unifier would compare P-384's
   -- terms before the literals' facts are known.
   have hv : signP384.allInstrs keepsV = true := by lit_decide
   have ht : abiK (.seq p384.middle (.seq p384.nPow p384.scalar)) = true := by lit_decide
-  obtain ⟨t, s', he, hu, hsv, hpost⟩ := signWith_keep (p384_ok hI).toBaseCfgOk hL _ (gMulP384_correct hL hO hI hT) (pre_of hs) (keeps_of ht)
+  obtain ⟨t, s', he, hu, hsv, hpost⟩ := signWith_keep (p384_ok hI).toBaseCfgOk hL _ (gMulP384_correct hL hO hI) (pre_of hs) (keeps_of ht)
   exact ⟨t, s', he, abiPreserved_of_kept he hv hu hsv, hpost⟩
 
 theorem sign_ct : ConstantTime isa signAArch64.pre signAArch64.pub signP384 :=

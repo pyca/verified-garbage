@@ -4,7 +4,8 @@ public import VerifiedGarbage.Proof.Ecdh.AArch64.P521.Area
 public import VerifiedGarbage.Proof.Fe58.AArch64.P521Comb
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.P521.Comb75
+import VerifiedGarbage.Proof.P521.HComb5
+import VerifiedGarbage.Proof.Weierstrass.JacIP
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Main
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.P521.Contract
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -106,7 +107,7 @@ section Comb
 
 open VG.Impl.Fe58.AArch64.Area (at_ near)
 open VG.Proof.Fe58.AArch64 (Crv Two M T wnum wnum_congr sumN Kv tR R55 look env Env)
-open VG.Proof.Fe58.AArch64.Comb (Tbs Tn tau tw Mu mult_ok bdV)
+open VG.Proof.Fe58.AArch64.Comb (Tbs Tn tau tw Mu mult_ok bdV Hy)
 open VG.Proof.Ecdh.AArch64.Area (Part near_st sl9 look_keep)
 open VG.Proof.Ecdh.AArch64.P521.Window (cp_ok two_ok r576 sl_w)
 
@@ -117,17 +118,17 @@ theorem words_num (m : Mem) (T : Addr) (a : Nat) : (wnum fun i => (m.readW (T + 
   simp only [wnum, sumN, wordsVal, Mont.word, off, Nat.add_assoc, Nat.reduceMul, Nat.reduceAdd, Nat.add_zero]
   omega
 
-theorem tbs_of {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hs : c.tsym = "VG_P521_COMB") (hJ : c.tbl.length = 75) (hH : ∀ j < 75, (c.tbl.getD j []).length = 64) {base τ : Addr} {s : State}
+theorem tbs_of {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hs : c.tsym = "VG_P521_COMB") (hJ : c.tbl.length = 15) (hH : ∀ j < 15, (c.tbl.getD j []).length = 64) {base τ : Addr} {s : State}
     (hy : s.syms c.tsym = τ) (hT : TblMem s τ c.combWords) (ho : ∀ i < c.combWords.length, ∀ b < 8, size ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
     Tbs (base + 4096#64) c.C (xy c) (env (base + 4096#64) s) := by
-  have hl : c.combWords.length = 86400 := by rw [Cfg.combWords, tcombWords_length hJ hH, h9]
+  have hl : c.combWords.length = 17280 := by rw [Cfg.combWords, tcombWords_length hJ hH, h9]
   rw [hl] at ho
   have hr := hT.rd
   rw [hl] at hr
   have hb {j u : Nat} : tau (env (base + 4096#64) s) j + BitVec.ofNat 64 u = τ + BitVec.ofNat 64 (9216 * j + u) := by
     show s.syms "VG_P521_COMB" + BitVec.ofNat 64 (9216 * j) + BitVec.ofNat 64 u = _
     rw [← hs, hy, Offset.add_add]
-  have out {j u : Nat} (hj : j < 75) (hu : u < 9216) : 4096 ≤ ofs (base + 4096#64) (τ + BitVec.ofNat 64 (9216 * j + u)) := by
+  have out {j u : Nat} (hj : j < 15) (hu : u < 9216) : 4096 ≤ ofs (base + 4096#64) (τ + BitVec.ofNat 64 (9216 * j + u)) := by
     have := ho ((9216 * j + u) / 8) (by omega) ((9216 * j + u) % 8) (by omega)
     rw [Offset.add_add, Nat.div_add_mod] at this
     generalize τ + BitVec.ofNat 64 (9216 * j + u) = x at *
@@ -135,7 +136,7 @@ theorem tbs_of {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hs : c.tsym = "VG_P521_CO
     rw [VG.Proof.Ecdh.AArch64.Area.sub_sub]
     generalize x - base = y at *
     bv_omega
-  have rd {j u : Nat} (hj : j < 75) (hu : u + 72 ≤ 9216) : (wnum fun i => ((env (base + 4096#64) s).o.readW (tau (env (base + 4096#64) s) j + BitVec.ofNat 64 (u + 8 * i)) 64).toNat) = wordsVal s.mem τ (9216 * j + u) 9 := by
+  have rd {j u : Nat} (hj : j < 15) (hu : u + 72 ≤ 9216) : (wnum fun i => ((env (base + 4096#64) s).o.readW (tau (env (base + 4096#64) s) j + BitVec.ofNat 64 (u + 8 * i)) 64).toNat) = wordsVal s.mem τ (9216 * j + u) 9 := by
     rw [← words_num]
     refine wnum_congr fun i hi => congrArg BitVec.toNat ?_
     rw [hb, ← Nat.add_assoc]
@@ -143,7 +144,7 @@ theorem tbs_of {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hs : c.tsym = "VG_P521_CO
     show (if _ then _ else _) = _
     rw [Offset.add_add, Nat.add_assoc, Nat.add_assoc]
     exact ite_eq_right (Nat.not_lt.2 (out hj (by omega)))
-  have ent {j e : Nat} (hj : j < 75) (he : e < 64) : wordsVal s.mem τ (9216 * j + 144 * e) 9 = (combAt c.tbl j e).1 * c.R % c.C.p ∧ wordsVal s.mem τ (9216 * j + (144 * e + 72)) 9 = (combAt c.tbl j e).2 * c.R % c.C.p := by
+  have ent {j e : Nat} (hj : j < 15) (he : e < 64) : wordsVal s.mem τ (9216 * j + 144 * e) 9 = (combAt c.tbl j e).1 * c.R % c.C.p ∧ wordsVal s.mem τ (9216 * j + (144 * e + 72)) 9 = (combAt c.tbl j e).2 * c.R % c.C.p := by
     have hp := H.p
     have hx (x : Nat) : x * c.R % c.C.p < 2 ^ (64 * c.n) := Nat.lt_trans (Nat.mod_lt _ (by omega)) (by rw [h9]; omega)
     have := tbl_entry hT hJ hH hj he (hx _) (hx _)
@@ -162,9 +163,9 @@ theorem tbs_of {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hs : c.tsym = "VG_P521_CO
   · exact (congrArg (Fin.ofNat c.C.p) ((rd hj (by omega)).trans (ent hj he).2)).trans (val _)
 
 /-- The comb computes `[k]G`. -/
-theorem comb58_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (H : Crv c.C) (hy : c.tsym = "VG_P521_COMB") (hJ : c.tbl.length = 75)
-    (hH : ∀ j < 75, (c.tbl.getD j []).length = 64) {kmax : Nat} (hh : ∀ k, k % 2 = 1 → k < c.C.n → OddComb.Hyp c.C 75 kmax (xy c) k) : CombCorrect c c.comb58 := by
-  intro base k τ s hs hm hf ⟨hk, hn⟩
+theorem comb58_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (H : Crv c.C) (hy : c.tsym = "VG_P521_COMB") (hJ : c.tbl.length = 15)
+    (hH : ∀ j < 15, (c.tbl.getD j []).length = 64) {P : Point c.C} (hh : Hy c.C P (xy c)) : CombCorrect c c.comb58 := by
+  intro base k τ s hs hm hf ⟨hk, _⟩
   have h7 := hc.n10
   have hW : (4096, 4096) ∈ combPW c := List.mem_append_right _ (by simp)
   have hR : ∀ i ∈ [RX, RY, RZ], (c.sl i, 8 * c.n) ∈ combPW c := fun i hi => by
@@ -176,16 +177,15 @@ theorem comb58_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AA
   unfold Cfg.comb58
   -- The scalar and the order.
   refine WP.seq (WP.block_append_iff.2 (WP.mono_syms (cp_ok h9 hs (n := 18) (i := K) (by decide) (by decide) (by decide) (List.mem_singleton_self _)) fun s1 ⟨v1, k1, w1⟩ y1 =>
-    WP.mono_syms (cp_ok h9 (k1.scr hs) (n := 19) (i := MN) (by decide) (by decide) (by decide) (List.mem_singleton_self _)) fun s2 ⟨v2, k2, w2⟩ y2 => ?_))
+    WP.mono_syms (cp_ok h9 (k1.scr hs) (n := 19) (i := MN) (by decide) (by decide) (by decide) (List.mem_singleton_self _)) fun s2 ⟨_, k2, w2⟩ y2 => ?_))
   have v1 := ((sl_w (n := 18) (o := 18) fun i hi => w2 _ (by omega) (by omega)).trans v1).trans hk
-  have v2 := (v2.trans (sv_unch k1.mem h7 hs.nowrap (by decide) fun w hw => List.mem_singleton.mp hw ▸ .inl (sl_le_half c h7 (i := MN) (by decide) (by decide)))).trans hn
   have q2 := k1.trans k2
   have t2 := tbs_of h9 H hy hJ hH (s := s2) (by rw [y2, y1]; exact hf.tsym) (TblMem.of_unch hf.tbl (by rw [q2.rd, q2.wr]) q2.mem (by decide) hf.out) hf.out
   have q2 := q2.mono fun w hw => List.mem_singleton.mp hw ▸ hW
   -- The multiplication.
   refine WP.seq (WP.mono (near_st (W := combPW c) (V := bdV) (Q := fun m => ∃ X Y Z, Two c.C m 22 X ∧ Two c.C m 24 Y ∧ Two c.C m 26 Z ∧ (1 ≤ k → k < c.C.n → Rep c.C X Y Z (mul k (G c.C)))) (q2.scr hs) (fun m hx hm he => ?_) hW)
     fun s3 ⟨⟨m, ⟨X, Y, Z, x3, y3, z3, r3⟩, g3⟩, k3⟩ => ?_)
-  · have h := mult_ok H hh hx (((congrArg _ rfl).trans (sl_w (n := 19) (o := 19) (m' := m) fun i hi => hm _ (by omega))).trans v2) (by rw [he]; exact t2)
+  · have h := mult_ok H hh hx (by rw [he]; exact t2)
     refine T.mono h fun m' h => ⟨?_, h.ln1, ?_⟩
     · have := h.r
       rw [(sl_w (n := 18) (o := 18) (m' := m) fun i hi => hm _ (by omega)).trans v1] at this
@@ -221,47 +221,40 @@ theorem comb58_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AA
     rw [eX, eY]
     exact this
 
+set_option exponentiation.threshold 1024 in
 /-- What the multiplication needs of P-521 and its table. -/
-theorem hyp_of (hL : Law Spec.P521.curve) (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
-    (ha : AM3 Spec.P521.curve) {k m : Nat} (hm : m = 521) (h : k % 2 = 1) (hk : k < 2 ^ m) : OddComb.Hyp Spec.P521.curve 75 (2 ^ m) (xy p521) k where
-  law := hL
-  am3 := ha
-  gen := Proof.P521.onCurve_G
-  booth := Proof.P521.booth (J := 75) hL rfl hm
-  ord := ⟨520, by decide, by decide +kernel⟩
-  odd := h
-  lt := hk
-  rep j hj e he := by
-    have := hT.entry j hj e he
-    unfold xy
-    rw [combPtW, show combAt p521.tbl j e = combAt Impl.P521.p521Comb75 j e from rfl, this]
-    exact rep_affine' hL _ _
+theorem hy_of (hL : Law Spec.P521.curve) : ∃ P, Hy Spec.P521.curve P (xy p521) := by
+  have hT := Proof.P521.hcomb5Ok hL
+  refine ⟨ptN Spec.P521.curve Proof.P521.hcombP, ?_⟩
+  have S := HSafe.of_prime hL hT.onP hT.dbl hT.ord (by unfold AM3; decide +kernel) Proof.P521.n_prime (by decide +kernel) (J := 1) (w := 1) (st := 1) (by decide +kernel)
+  refine ⟨⟨hL, S.am3, hT.onP, hT.dbl, hT.ord, S.nG, S.n0, S.cop, S.odd, VG.Proof.Fe58.AArch64.Comb.one_cert, by decide +kernel, rfl⟩, fun j hj e he => ?_⟩
+  unfold xy
+  have hd : Impl.Fe58.AArch64.Comb.ord.getD j 0 = j := (by decide : ∀ j < 15, Impl.Fe58.AArch64.Comb.ord.getD j 0 = j) j hj
+  rw [hd, show combAt p521.tbl j e = combAt Impl.P521.hcomb5 j e from rfl, hT.entry _ hj e he]
+  exact rep_affine' hL _ _
 
-theorem combP521_correct (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) : CombCorrect p521 combP521 := by
+theorem combP521_correct (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
+    CombCorrect p521 combP521 := by
   have hc := p521_ok hI
-  obtain ⟨m, hm⟩ : ∃ m, m = 521 := ⟨_, rfl⟩
   show CombCorrect p521 p521.comb58
   exact comb58_ok hc.toBaseCfgOk rfl (by decide +kernel) (VG.Proof.Ecdh.AArch64.P521.crv hL hO hc.am3) rfl
-    Proof.P521.p521Comb75_length Proof.P521.p521Comb75_rows
-    (fun k h hk => hyp_of hL hT hc.am3 hm h (Nat.lt_trans hk (by rw [hm]; decide +kernel)))
+    p521_tbl_len p521_tbl_lenH (hy_of hL).choose_spec
 
 end Comb
 
 /-- A call of `vg_p521_comb` does what the comb does (`combCorrect_call`). -/
-theorem gMulP521_correct (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) : CombCorrect p521 gMulP521 :=
-  combCorrect_call (comb := combP521) (combP521_correct hL hO hI hT) (by lit_decide)
+theorem gMulP521_correct (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
+    CombCorrect p521 gMulP521 :=
+  combCorrect_call (comb := combP521) (combP521_correct hL hO hI) (by lit_decide)
 
-theorem sign_a64 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) (s : State)
+theorem sign_a64 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) (s : State)
     (hs : signAArch64.pre s) :
     ∃ t s', Exec isa signP521 s t s' ∧ abiPreserved s s' ∧ signAArch64.post s s' := by
   -- In steps: elaborated in one term, the unifier would compare P-521's
   -- terms before the literals' facts are known.
   have hv : signP521.allInstrs keepsV = true := by lit_decide
   have ht : abiK (.seq p521.middle (.seq p521.nPow p521.scalar)) = true := by lit_decide
-  obtain ⟨t, s', he, hu, hsv, hpost⟩ := signWith_keep (p521_ok hI).toBaseCfgOk hL _ (gMulP521_correct hL hO hI hT) (pre_of hs) (keeps_of ht)
+  obtain ⟨t, s', he, hu, hsv, hpost⟩ := signWith_keep (p521_ok hI).toBaseCfgOk hL _ (gMulP521_correct hL hO hI) (pre_of hs) (keeps_of ht)
   exact ⟨t, s', he, abiPreserved_of_kept he hv hu hsv, hpost⟩
 
 theorem sign_ct : ConstantTime isa signAArch64.pre signAArch64.pub signP521 :=
