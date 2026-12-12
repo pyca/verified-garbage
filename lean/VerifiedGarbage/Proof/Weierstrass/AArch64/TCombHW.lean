@@ -584,4 +584,52 @@ theorem wovenMadd_ok (K : TCombCfg) {size : Nat} {mc : List Instr} (hck : HWChec
       by rw [t30, kq.gpr _ List.not_mem_nil]⟩
   rw [tv, kq.v _ (v29_not_sel _ hck.n4)]
 
+
+/-! ## The woven step -/
+
+/-- Before comb `c`'s woven selection in round `i` (a group in the table's first rows): its digit
+in `x2`, its row's address in `x21`, `x5 = 1` and the broadcasts. -/
+theorem prepG_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : Nat} {T : Addr}
+    (hO : HOk K C size nc st) {s : State} (hs : Scr s base size) (hi : i < st) (hc : c < nc)
+    (hx : s.gpr .x19 = BitVec.ofNat 64 c)
+    (hbits : ∀ q < K.w * K.J, s.mem (off base (K.bits + q)) = if B.testBit q then 1 else 0)
+    (hT : s.syms K.tsym = T) :
+    WP isa (.block ((TCombGroup.mk K 0).prepG st i)) s fun t =>
+      t.gpr .x2 = BitVec.ofNat 64 (hIdx B K.w st c i + 1) ∧
+      t.gpr .x21 = T + BitVec.ofNat 64 (c * K.tblBytes) ∧ t.gpr .x5 = 1 ∧
+      t.v .v19 = dup2 (BitVec.ofNat 64 (hIdx B K.w st c i + 1)) ∧ t.v .v28 = dup2 1 ∧ t.v .v18 = dup2 2 ∧
+      Keeps [.x2, .x3, .x4, .x16, .x17, .x21, .x5] s t ∧ t.syms = s.syms := by
+  have hL := hO.lay
+  have hJ := hO.J
+  have hw := hL.w
+  obtain hzw : K.w * K.J ≤ K.kbytes + 8 * K.zw := by unfold TCombCfg.zw; have := hL.kbytes; omega_using []
+  have hbits' := hL.bits
+  have hbitsw := hL.bitsw
+  obtain hwi : K.w * st * c + K.w * st ≤ K.w * K.J := by
+    have := Nat.mul_le_mul_left (K.w * st) (show c + 1 ≤ nc from hc)
+    rw [Nat.mul_add_one] at this
+    rw [hJ, ← Nat.mul_assoc]; exact this
+  obtain hst4 : K.bits + K.w * st ≤ 4096 := by
+    have : K.w * st ≤ K.w * K.J := by
+      rw [hJ]; exact Nat.mul_le_mul_left _ (Nat.le_mul_of_pos_right st (by omega_using [hc]))
+    omega_using [hbitsw, this]
+  obtain hNb : K.bits + K.w * K.J ≤ size := by omega_using [hzw, hbits']
+  unfold TCombGroup.prepG TCombGroup.selSetupG
+  simp only [↓reduceIte, List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (hdigit_ok K hs (B := B) (c := c) (N := K.w * K.J) (by omega_using [hw]) hw.2 hO.ws hi hwi
+    hNb hst4 hx hbits) fun s₁ ⟨m₁, k₁⟩ sy₁ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (selSetupW_ok K s₁ (c := c) (T := T) (by rw [k₁.gpr _ (by decide), hx]) (by rw [sy₁]; exact hT)
+    hL.tbl.2) fun s₂ ⟨x₂, k₂⟩ sy₂ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (one5_ok s₂) fun s₃ ⟨e₃, k₃⟩ sy₃ => ?_
+  refine WP.mono_syms (bcastV_ok s₃) fun t ⟨v19, v28, v18, k₄⟩ sy₄ => ?_
+  refine ⟨by rw [k₄.gpr _ List.not_mem_nil, k₃.gpr _ (by decide), k₂.gpr _ (by decide)]; exact m₁,
+    by rw [k₄.gpr _ List.not_mem_nil, k₃.gpr _ (by decide)]; exact x₂, by rw [k₄.gpr _ List.not_mem_nil]; exact e₃,
+    by rw [v19, k₃.gpr _ (by decide), k₂.gpr _ (by decide), m₁], by rw [v28, e₃], by rw [v18, e₃]; rfl,
+    ?_, by rw [sy₄, sy₃, sy₂, sy₁]⟩
+  exact ((k₁.mono fun r hr => by revert r; decide).trans (k₂.mono fun r hr => by revert r; decide)).trans
+    ((k₃.mono fun r hr => by revert r; decide).trans (k₄.keeps.mono fun _ h => absurd h List.not_mem_nil))
+
 end VG.Proof.Weierstrass.AArch64
