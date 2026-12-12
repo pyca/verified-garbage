@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombHI
-public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.HCombC
+public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.MulG
 import VerifiedGarbage.Proof.P521.Prime
 import VerifiedGarbage.Proof.Weierstrass.Law3
 public import VerifiedGarbage.Impl.Ecdsa.P521.PPC64LEComb
@@ -94,7 +94,7 @@ theorem comb_words_length : p521CombWords.length = 25344 := by
   rw [tcombWords_length (H := 64) (J := 22) (by rfl) (by decide)]
 
 theorem comb_writes_cover : ∀ w ∈ hPrepWf p521 ++ [(p521.hbW, 64 * (p521.n + 1))] ++
-    (p521.sl ACC, 8 * p521.n) :: VG.Proof.Weierstrass.PPC64LE.TCombAI.lwA p521Comb p521.accW,
+    (p521.gAt, 16) :: (p521.sl ACC, 8 * p521.n) :: VG.Proof.Weierstrass.PPC64LE.TCombAI.lwA p521Comb p521.accW,
     ∃ v ∈ ladWp (ladderAt p521 GX GY) ++ genX p521, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 
 /-- The accumulator's three slots, past the numbered ones. -/
@@ -125,7 +125,7 @@ theorem comb_gen_ok (hC : Law Spec.P521.curve) {s : State} {base : Addr} (hw : W
     (hd : Region.Disjoint ⟨T, 8 * p521CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv p521 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.P521.curve.len)) :
-    WP isa (p521.hGenWC p521Comb 4 src) s
+    WP isa (p521.hGenWCG p521Comb 4 src) s
       (GeneratorPost p521 base k (G Spec.P521.curve) s) := by
   have eC : p521.C = Spec.P521.curve := rfl
   have ht' : TableMem s T (tableWords p521Comb p521.C (hcomb4 ++ hcomb4S)) := by
@@ -133,9 +133,9 @@ theorem comb_gen_ok (hC : Law Spec.P521.curve) {s : State} {base : Addr} (hw : W
   have hd' : Region.Disjoint ⟨T, 8 * (tableWords p521Comb p521.C (hcomb4 ++ hcomb4S)).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
   obtain hT := (comb_config hC).hamb
-  exact hGenWC_ok p521_ok (by decide) (comb_config hC) hC comb_acc
+  exact hGenWCG_ok p521_ok (by decide) (comb_config hC) hC comb_acc
     (VG.Proof.Weierstrass.HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide)
-      VG.Proof.P521.n_prime (by decide) (by decide)) (VG.Proof.P521.hcomb4Ok hC).2 (by decide) rfl rfl rfl rfl (by decide) comb_writes_cover
+      VG.Proof.P521.n_prime (by decide) (by decide)) (VG.Proof.P521.hcomb4Ok hC).2 (by decide) rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) hw ht' sym hd' F'.zero F'.ap F'.b3p hsrc1 hsrc2 hk hkl
 
 set_option exponentiation.threshold 1024 in

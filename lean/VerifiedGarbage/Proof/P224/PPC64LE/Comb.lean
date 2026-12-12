@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombH
-public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.HComb
+public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.MulG
 import VerifiedGarbage.Proof.P224.Prime
 import VerifiedGarbage.Proof.Weierstrass.Law3
 public import VerifiedGarbage.Impl.Ecdsa.P224.PPC64LEComb
@@ -73,7 +73,7 @@ theorem comb_words_length : p224CombWords.length = 8192 := by
   unfold p224CombWords
   rw [tcombWords_length (H := 64) (J := 16) (by rfl) (by decide)]
 
-theorem comb_writes_cover : ∀ w ∈ hPrepWf p224 ++ writes p224Comb,
+theorem comb_writes_cover : ∀ w ∈ hPrepWf p224 ++ (p224.gAt, 16) :: writes p224Comb,
     ∃ v ∈ ladWp (ladderAt p224 GX GY) ++ genX p224, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 
 /-- The comb as a generator, from `k < 2^(8 len)` in the slot `src`, with the
@@ -84,16 +84,16 @@ theorem comb_gen_ok (hC : Law Spec.P224.curve) {s : State} {base : Addr} (hw : W
     (hd : Region.Disjoint ⟨T, 8 * p224CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv p224 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.P224.curve.len)) :
-    WP isa (p224.hGenA p224Comb 2 true src) s (GeneratorPost p224 base k (G Spec.P224.curve) s) := by
+    WP isa (p224.hGenAG p224Comb 2 true src) s (GeneratorPost p224 base k (G Spec.P224.curve) s) := by
   have eC : p224.C = Spec.P224.curve := rfl
   have ht' : TableMem s T (tableWords p224Comb p224.C hcomb) := by
     rw [eC, comb_words_eq]; exact ht
   have hd' : Region.Disjoint ⟨T, 8 * (tableWords p224Comb p224.C hcomb).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
   obtain hT := (comb_config hC).hamb
-  exact hGenA_ok p224_ok (by decide) (comb_config hC) hC
+  exact hGenAG_ok p224_ok (by decide) (comb_config hC) hC
     (VG.Proof.Weierstrass.HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide)
-      VG.Proof.P224.n_prime (by decide) (by decide)) rfl rfl rfl rfl (by decide) comb_writes_cover
+      VG.Proof.P224.n_prime (by decide) (by decide)) rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) hw ht' sym hd' F'.zero F'.ap F'.b3p hsrc1 hsrc2 hk F'.mn
     (fun _ => Nat.lt_of_lt_of_le hkl (by decide))
     (.inl (by simp only [↓reduceIte]; exact Nat.mod_lt _ (by decide)))

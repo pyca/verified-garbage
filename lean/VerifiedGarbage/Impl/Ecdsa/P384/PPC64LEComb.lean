@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.HCombC
+public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.MulG
 public import VerifiedGarbage.Impl.Ecdsa.P384.PPC64LE
 public import VerifiedGarbage.Impl.P384.HComb4Table
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.EcKey.PPC64LE
 
 /-! # P-384's generator by Hamburg's signed comb on PPC64LE
 
-Hamburg's comb (`Impl/Weierstrass/PPC64LE/TCombHC.lean`, `Cfg.hGenC`: its combs in ascending order, with incomplete
+Hamburg's comb (`Impl/Weierstrass/PPC64LE/TCombHC.lean`, `Cfg.hGenCG`, called as `vg_p384_mul_g`: its combs in ascending order, with incomplete
 additions, the top combs summed undoubled) of `14` combs of `7` teeth `4` bits apart, with P-384's tables in four
 rounds and the top comb's scaled rows (`Impl/P384/HComb4Table.lean`), for `[k]G` in the
 signatures and public keys (`k` in `K`) and the verification (`u` in `XM`),
@@ -36,11 +36,11 @@ def p384CombConsts : List (String × List (BitVec 64)) := [(p384Comb.tsym, p384C
 
 /-- `R = [k]G` by the comb, from `k` in `K`. -/
 def mulGeneratorP384 : Prog VG.PPC64LE.isa :=
-  VG.Impl.Ecdsa.PPC64LE.p384.hGenC p384Comb 4 false VG.Impl.Ecdsa.PPC64LE.K
+  VG.Impl.Ecdsa.PPC64LE.p384.hGenCG p384Comb 4 false VG.Impl.Ecdsa.PPC64LE.K
 
 /-- `R = [u]G` by the comb, from `u` in `XM` (the verification's `U`). -/
 def mulGeneratorVP384 : Prog VG.PPC64LE.isa :=
-  VG.Impl.Ecdsa.PPC64LE.p384.hGenC p384Comb 4 false VG.Impl.Ecdsa.PPC64LE.XM
+  VG.Impl.Ecdsa.PPC64LE.p384.hGenCG p384Comb 4 false VG.Impl.Ecdsa.PPC64LE.XM
 
 end VG.Impl.Weierstrass.PPC64LE
 

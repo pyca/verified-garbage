@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.HCombC
+public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.MulG
 public import VerifiedGarbage.Impl.Ecdsa.P521.PPC64LE
 public import VerifiedGarbage.Impl.P521.HComb4Table
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.EcKey.PPC64LE
 /-! # P-521's generator by Hamburg's signed comb on PPC64LE
 
 Hamburg's comb with the addition inlined (`Impl/Weierstrass/PPC64LE/TCombHC.lean`,
-`Cfg.hGenWC`, with incomplete additions, the top combs summed undoubled; P-521's nine-word coordinates do not
+`Cfg.hGenWCG`, called as `vg_p521_mul_g`, with incomplete additions, the top combs summed undoubled; P-521's nine-word coordinates do not
 fit the point functions') of `19` combs of `7` teeth `4` bits apart, with P-521's tables in four rounds and the
 top comb's scaled rows (`Impl/P521/HComb4Table.lean`), for `[k]G` in the signatures and public keys
 (`k` in `K`) and the verification (`u` in `XM`), in place of the ladder. -/
@@ -36,11 +36,11 @@ def p521CombConsts : List (String × List (BitVec 64)) := [(p521Comb.tsym, p521C
 
 /-- `R = [k]G` by the comb, from `k` in `K`. -/
 def mulGeneratorP521 : Prog VG.PPC64LE.isa :=
-  VG.Impl.Ecdsa.PPC64LE.p521.hGenWC p521Comb 4 VG.Impl.Ecdsa.PPC64LE.K
+  VG.Impl.Ecdsa.PPC64LE.p521.hGenWCG p521Comb 4 VG.Impl.Ecdsa.PPC64LE.K
 
 /-- `R = [u]G` by the comb, from `u` in `XM` (the verification's `U`). -/
 def mulGeneratorVP521 : Prog VG.PPC64LE.isa :=
-  VG.Impl.Ecdsa.PPC64LE.p521.hGenWC p521Comb 4 VG.Impl.Ecdsa.PPC64LE.XM
+  VG.Impl.Ecdsa.PPC64LE.p521.hGenWCG p521Comb 4 VG.Impl.Ecdsa.PPC64LE.XM
 
 end VG.Impl.Weierstrass.PPC64LE
 

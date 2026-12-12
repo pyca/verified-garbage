@@ -80,68 +80,11 @@ bne %cr0, 28b
 29:
 .base64 "////OxT6g3zgA4SIJB/lexQqo3wBAOA4ODiGfGACxZhC+IZ4ODjGfGECxZiC8IZ4ODjGfGICxZjC6IZ4ODjGfGMCxZgC4YZ4ODjGfGQCxZhC2YZ4ODjGfGUCxZiC0YZ4ODjGfGYCxZjCyYZ4ODjGfGcCxZgAAD8o"
 bne %cr0, 29b
-.base64 "QAGD6GANg/hIAYPoaA2D+FABg+hwDYP4WAGD6HgNg/hgAYPogA2D+GgBg+iIDYP4cAGD6JANg/h4AYPomA2D+OAAg+igDYP46ACD6KgNg/jwAIPosA2D+PgAg+i4DYP4AAGD6MANg/gIAYPoyA2D+BABg+jQDYP4GAGD6NgNg/ggAYPo4A2D+CgBg+joDYP4MAGD6PANg/g4AYPo+A2D+MBjYD3NWWth4A1jkWjnYD32zWth5A1jkfDMYD0QE2th6A1jkXoQYD3zwmth7A1jkVLIYD1RgWth8A1jkc49YD2Yumth9A1jkcB/YD2TL2th+A1jkQAAYD0AAGth/A1jkQAA4Ds="
+bl {vg_p224_mul_g}
+.base64 "AAKD6GAFg/gIAoPoaAWD+BACg+hwBYP4GAKD6HgFg/ggAoPogAWD+CgCg+iIBYP4MAKD6JAFg/g4AoPomAWD+EACg+jgBIP4SAKD6OgEg/hQAoPo8ASD+FgCg+j4BIP4AABgPQAAa2EAAmORAABgPQAAa2EEAmORAABgPQAAa2EIAmORAABgPQAAa2EMAmORAABgPQAAa2EQAmORAABgPQAAa2EUAmORAABgPQAAa2EYAmORAABgPQAAa2EcAmORAABgPQAAa2EgAmOR//9gPf//a2EkAmOR//9gPf//a2EoAmOR//9gPf//a2EsAmORAABgPQAAa2EwAmORAABgPQAAa2E0AmORAABgPQAAa2E4AmORAABgPQAAa2E8AmORAABgPQAAa2FAAmORAABgPQAAa2FEAmORAABgPQAAa2FIAmORAABgPQAAa2FMAmORAABgPQAAa2FQAmORAABgPQAAa2FUAmORAABgPQAAa2FYAmORAABgPQAAa2FcAmORIADgOw=="
 210:
-.base64 "DgCAONL5hHwUIoN8AAAgORRKKX1rAqSIFCopfRRKKX1pAqSIFCopfRRKKX1nAqSIFCopfRRKKX1lAqSIFCopfRRKKX1jAqSIFCopfRRKKX1hAqSIFCopfW0CRIn//0o5oDZKeXhSKX0BACk5"
-bcl 20, 31, 2f
-2:
-mflr %r8
-addis %r8, %r8, ({VG_P224_HCOMB} - 2b)@ha
-addi %r8, %r8, ({VG_P224_HCOMB} - 2b)@l
-.base64 "ABCAONL5hHwUIgh9xAQAEMQMIRDEFEIQxBxjEAEA4Dg="
-211:
-.base64 "eDoqff//SjngD0p5AACgOFAoSn1nAWp+jJpgEpkuSH4QAAg56pQAEJkuSH4QAAg56pQhEJkuSH4QAAg56pRCEJkuSH4QAAg56pRjEAEA5zi//8c4AAAmKA=="
-bne %cr0, 211b
-.base64 "YA2AOJknA3xwDYA4mScjfIANgDiZJ0N8kA2AOJknY3wAAGA9AABrYaANY5H//2A9//9rYaQNY5H//2A9//9rYagNY5H//2A9//9rYawNY5EAAGA9AABrYbANY5EAAGA9AABrYbQNY5EAAGA9AABrYbgNY5EAAGA9AABrYbwNY5EAAOA4eDoqff//SjngD0p5AACgOFAoSn2ADYPooA2j6HgipXw4UKV8eCqEfIANg/iIDYPoqA2j6HgipXw4UKV8eCqEfIgNg/iQDYPosA2j6HgipXw4UKV8eCqEfJANg/iYDYPouA2j6HgipXw4UKV8eCqEfJgNg/igDYPooACj6HgipXw4UKV8eCqEfKANg/ioDYPoqACj6HgipXw4UKV8eCqEfKgNg/iwDYPosACj6HgipXw4UKV8eCqEfLANg/i4DYPouACj6HgipXw4UKV8eCqEfLgNg/jgA4A4oACgOIANwDg="
-bl {vg_p224_sub_mod_p}
-.base64 "DgCAONL5hHwUIoN8bQKEiP//RDmADYPo4AOj6HgipXw4UKV8eCqEfIANg/iIDYPo6AOj6HgipXw4UKV8eCqEfIgNg/iQDYPo8AOj6HgipXw4UKV8eCqEfJANg/iYDYPo+AOj6HgipXw4UKV8eCqEfJgNg/jx/984AAAmKA=="
-beq %cr0, 212f
-.base64 "AAA/KA=="
-beq %cr0, 214f
-bl {vg_p224_point_jmadd}
-b 215f
-214:
-.base64 "YA2D6AANg/hoDYPoCA2D+HANg+gQDYP4eA2D6BgNg/iADYPoIA2D+IgNg+goDYP4kA2D6DANg/iYDYPoOA2D+KANg+hADYP4qA2D6EgNg/iwDYPoUA2D+LgNg+hYDYP4"
-215:
-b 213f
-212:
-.base64 "YA2D6KAMg/hoDYPoqAyD+HANg+iwDIP4eA2D6LgMg/iADYPowAyD+IgNg+jIDIP4kA2D6NAMg/iYDYPo2AyD+KANg+jgDIP4qA2D6OgMg/iwDYPo8AyD+LgNg+j4DIP4"
-213:
-.base64 "AQD/O/D/3zgAACYo"
-bne %cr0, 210b
-bl {vg_p224_point_jdbl}
-bl {vg_p224_point_jdbl_o}
-.base64 "AADgOw=="
-216:
-.base64 "DgCAONL5hHwUIoN8AAAgORRKKX1qAqSIFCopfRRKKX1oAqSIFCopfRRKKX1mAqSIFCopfRRKKX1kAqSIFCopfRRKKX1iAqSIFCopfRRKKX1gAqSIFCopfWwCRIn//0o5oDZKeXhSKX0BACk5"
-bcl 20, 31, 2f
-2:
-mflr %r8
-addis %r8, %r8, ({VG_P224_HCOMB} - 2b)@ha
-addi %r8, %r8, ({VG_P224_HCOMB} - 2b)@l
-.base64 "ABCAONL5hHwUIgh9xAQAEMQMIRDEFEIQxBxjEAEA4Dg="
-217:
-.base64 "eDoqff//SjngD0p5AACgOFAoSn1nAWp+jJpgEpkuSH4QAAg56pQAEJkuSH4QAAg56pQhEJkuSH4QAAg56pRCEJkuSH4QAAg56pRjEAEA5zi//8c4AAAmKA=="
-bne %cr0, 217b
-.base64 "YA2AOJknA3xwDYA4mScjfIANgDiZJ0N8kA2AOJknY3wAAGA9AABrYaANY5H//2A9//9rYaQNY5H//2A9//9rYagNY5H//2A9//9rYawNY5EAAGA9AABrYbANY5EAAGA9AABrYbQNY5EAAGA9AABrYbgNY5EAAGA9AABrYbwNY5EAAOA4eDoqff//SjngD0p5AACgOFAoSn2ADYPooA2j6HgipXw4UKV8eCqEfIANg/iIDYPoqA2j6HgipXw4UKV8eCqEfIgNg/iQDYPosA2j6HgipXw4UKV8eCqEfJANg/iYDYPouA2j6HgipXw4UKV8eCqEfJgNg/igDYPooACj6HgipXw4UKV8eCqEfKANg/ioDYPoqACj6HgipXw4UKV8eCqEfKgNg/iwDYPosACj6HgipXw4UKV8eCqEfLANg/i4DYPouACj6HgipXw4UKV8eCqEfLgNg/jgA4A4oACgOIANwDg="
-bl {vg_p224_sub_mod_p}
-.base64 "DgCAONL5hHwUIoN8bAKEiP//RDmADYPo4AOj6HgipXw4UKV8eCqEfIANg/iIDYPo6AOj6HgipXw4UKV8eCqEfIgNg/iQDYPo8AOj6HgipXw4UKV8eCqEfJANg/iYDYPo+AOj6HgipXw4UKV8eCqEfJgNg/jx/984AAAmKA=="
-beq %cr0, 218f
-bl {vg_p224_point_jmadd}
-b 219f
-218:
-bl {vg_p224_point_jmadd_o}
-219:
-.base64 "AQD/O/D/3zgAACYo"
-bne %cr0, 216b
-bl {vg_p224_point_jtoh}
-bl {vg_p224_point_jtoh_o}
-.base64 "oAyD6GANg/ioDIPoaA2D+LAMg+hwDYP4uAyD6HgNg/jADIPogA2D+MgMg+iIDYP40AyD6JANg/jYDIPomA2D+OAMg+igDYP46AyD6KgNg/jwDIPosA2D+PgMg+i4DYP4"
-bl {vg_p224_point_a3_add}
-.base64 "oAyD6AACg/ioDIPoCAKD+LAMg+gQAoP4uAyD6BgCg/jADIPoIAKD+MgMg+goAoP40AyD6DACg/jYDIPoOAKD+OAMg+hAAoP46AyD6EgCg/jwDIPoUAKD+PgMg+hYAoP4AAKD6GAFg/gIAoPoaAWD+BACg+hwBYP4GAKD6HgFg/ggAoPogAWD+CgCg+iIBYP4MAKD6JAFg/g4AoPomAWD+EACg+jgBIP4SAKD6OgEg/hQAoPo8ASD+FgCg+j4BIP4AABgPQAAa2EAAmORAABgPQAAa2EEAmORAABgPQAAa2EIAmORAABgPQAAa2EMAmORAABgPQAAa2EQAmORAABgPQAAa2EUAmORAABgPQAAa2EYAmORAABgPQAAa2EcAmORAABgPQAAa2EgAmOR//9gPf//a2EkAmOR//9gPf//a2EoAmOR//9gPf//a2EsAmORAABgPQAAa2EwAmORAABgPQAAa2E0AmORAABgPQAAa2E4AmORAABgPQAAa2E8AmORAABgPQAAa2FAAmORAABgPQAAa2FEAmORAABgPQAAa2FIAmORAABgPQAAa2FMAmORAABgPQAAa2FQAmORAABgPQAAa2FUAmORAABgPQAAa2FYAmORAABgPQAAa2FcAmORIADgOw=="
-220:
 .base64 "////OxT6g3ygBISIJB/lexQqo3wBAOA4ODiGfAAQxZhC+IZ4ODjGfAEQxZiC8IZ4ODjGfAIQxZjC6IZ4ODjGfAMQxZgC4YZ4ODjGfAQQxZhC2YZ4ODjGfAUQxZiC0YZ4ODjGfAYQxZjCyYZ4ODjGfAcQxZgAAD8o"
-bne %cr0, 220b
+bne %cr0, 210b
 bl {vg_p224_windows}
 .base64 "IAOAOGAFoDgAAsA4"
 bl {vg_p224_mul_mod_p}
@@ -237,21 +180,14 @@ bl {vg_p224_sub_mod_n}
         vg_p224_validate = sym super::ec_p224_compressed::vg_p224_validate::vg_p224_validate,
         vg_p224_mul_mod_n = sym super::ecdsa_p224::vg_p224_mul_mod_n::vg_p224_mul_mod_n,
         vg_p224_inv_mod_n = sym super::ecdsa_p224::vg_p224_inv_mod_n::vg_p224_inv_mod_n,
-        vg_p224_sub_mod_p = sym super::ec_p224::vg_p224_sub_mod_p::vg_p224_sub_mod_p,
-        vg_p224_point_jmadd = sym super::ec_p224::vg_p224_point_jmadd::vg_p224_point_jmadd,
-        vg_p224_point_jdbl = sym super::ec_p224::vg_p224_point_jdbl::vg_p224_point_jdbl,
-        vg_p224_point_jdbl_o = sym super::ec_p224::vg_p224_point_jdbl_o::vg_p224_point_jdbl_o,
-        vg_p224_point_jmadd_o = sym super::ec_p224::vg_p224_point_jmadd_o::vg_p224_point_jmadd_o,
-        vg_p224_point_jtoh = sym super::ec_p224::vg_p224_point_jtoh::vg_p224_point_jtoh,
-        vg_p224_point_jtoh_o = sym super::ec_p224::vg_p224_point_jtoh_o::vg_p224_point_jtoh_o,
-        vg_p224_point_a3_add = sym super::ec_p224::vg_p224_point_a3_add::vg_p224_point_a3_add,
+        vg_p224_mul_g = sym super::ec_p224::vg_p224_mul_g::vg_p224_mul_g,
         vg_p224_windows = sym super::ecdh_p224::vg_p224_windows::vg_p224_windows,
         vg_p224_mul_mod_p = sym super::ec_p224::vg_p224_mul_mod_p::vg_p224_mul_mod_p,
         vg_p224_add_mod_p = sym super::ec_p224::vg_p224_add_mod_p::vg_p224_add_mod_p,
+        vg_p224_sub_mod_p = sym super::ec_p224::vg_p224_sub_mod_p::vg_p224_sub_mod_p,
         vg_p224_inv_mod_p = sym super::ec_p224::vg_p224_inv_mod_p::vg_p224_inv_mod_p,
         vg_p224_sub_mod_n = sym super::ecdsa_p224::vg_p224_sub_mod_n::vg_p224_sub_mod_n,
         VG_P224_FRAME_CONSTS = sym super::consts::VG_P224_FRAME_CONSTS,
-        VG_P224_HCOMB = sym super::consts::VG_P224_HCOMB,
     )
 }
 
