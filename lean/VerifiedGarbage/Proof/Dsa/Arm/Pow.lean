@@ -2878,4 +2878,156 @@ theorem pow2K_ct (n e : Nat) :
       · exact E0
       · exact E1)
 
+/-! ## `vg_dsa_table2_{n}` -/
+
+/-- What the table function keeps of its working space: the slots of the context and the
+exponents, and `m'`. -/
+def KeepT (n : Nat) (base : Addr) (m₀ m₁ : Mem) : Prop :=
+  (∀ i q, ((6 ≤ i ∧ i < 9) ∨ i = 11 ∨ (28 ≤ i ∧ i < 30)) → q ≤ 2 * n →
+    val32 m₁ base (slot n i) q = val32 m₀ base (slot n i) q) ∧
+  val32 m₁ base (slot n 0) (2 * n) = val32 m₀ base (slot n 0) (2 * n) ∧ w32 m₁ base invO = w32 m₀ base invO
+
+/-- `vg_dsa_table2_{n}`: the table of the bases in slots 8 and 28 and `R mod m` in slot 9; the
+context and the exponents are kept. -/
+theorem bodyT_ok {s : State} {base : Addr} {size n m : Nat} (E : Entry s base size)
+    (hz : contextBytes n ≤ size) (h16 : contextBytes n < 2 ^ 16) (hn : 0 < n)
+    (hv : val32 s.mem base (slot n 0) (2 * n) = m) (hm1 : 1 < m)
+    (hinv : (m * w32 s.mem base invO + 1) % 2 ^ 16 = 0)
+    (hone : val32 s.mem base (slot n 6) (2 * n) = 1)
+    (hr2 : val32 s.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m) :
+    WP isa (bodyT umaal n) s fun t =>
+      Table2 n m (val32 s.mem base (slot n 8) (2 * n)) (val32 s.mem base (slot n 28) (2 * n)) base t.mem ∧
+      KeepT n base s.mem t.mem ∧ Outs base (scratch n) s.mem t.mem ∧ (∀ r ∈ preserved, t.gpr r = s.gpr r) ∧
+      t.sp = s.sp ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  have nw := E.nowrap
+  have c44 : 44 ≤ contextBytes n := by simp only [contextBytes, slot, stride]; omega_arith
+  unfold bodyT save
+  refine WP.seq (wp_mov (op2_reg s .r0) fun s₁ u₁ => ?_)
+  have w₁ : Ws s₁ base size := ⟨by rw [u₁.gpr]; exact E.wb, u₁.wr ▸ E.wr, nw⟩
+  refine WP.mono (stores_ok slots w₁ (slots_fit (by omega_arith)) slots_apart) fun s₂ ⟨S₂, O₂, R₂⟩ => ?_
+  have w₂ := w₁.of_rest R₂ (by decide)
+  have sb : ∀ i, i < 30 → 44 ≤ slot n i ∧ slot n i + 4 * (2 * n) ≤ 2 ^ 64 := fun i hi => by
+    have b := slot_bound (n := n) hi
+    have hh := slot_header n i
+    have st : stride n = 8 * n + 8 := rfl
+    constructor <;> omega_arith
+  have away : ∀ {i q : Nat}, i < 30 → q ≤ 2 * n →
+      val32 s₂.mem base (slot n i) q = val32 s.mem base (slot n i) q := fun hi hq => by
+    rw [O₂.val32 (fun r hr => .inr (by have := slots_words r hr; have := (sb _ hi).1; omega_arith))
+      (by have := (sb _ hi).2; omega_arith), u₁.mem]
+  obtain inv₂ : w32 s₂.mem base invO = w32 s.mem base invO := by
+    unfold w32
+    rw [outs_readW O₂ (fun r hr => .inl (by have := slots_words r hr; simp only [invO]; omega_arith))
+      (by simp only [invO]; omega_arith), u₁.mem]
+  have c₂ : Context n m base size s₂ :=
+    ⟨w₂, hz, h16, hn, by rw [away (by decide) (Nat.le_refl _)]; exact hv, hm1, by rw [inv₂]; exact hinv⟩
+  have sm := c₂.small
+  obtain nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by omega_arith
+  refine WP.seq (WP.mono (table2_ok c₂ (by rw [away (by decide) (Nat.le_refl _)]; exact hone)
+    (by rw [away (by decide) (Nat.le_refl _)]; exact hr2)) fun s₃ ⟨c₃, T₃, Kp₃, O₃, R₃⟩ => ?_)
+  obtain one₃ : val32 s₃.mem base (slot n 6) (2 * n) = 1 := by
+    rw [Kp₃ 6 (2 * n) (by decide) (Nat.le_refl _), away (by decide) (Nat.le_refl _), hone]
+  obtain rr₃ : val32 s₃.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m := by
+    rw [Kp₃ 7 (2 * n) (by decide) (Nat.le_refl _), away (by decide) (Nat.le_refl _), hr2]
+  refine WP.seq (WP.mono (context_mul_ok c₃ (o := 9) (a := 7) (b := 6) (by decide) (by decide) (by decide)
+    (by rw [one₃]; exact hm1)) fun s₄ ⟨c₄, K₄, lt₄, V₄⟩ => ?_)
+  obtain Y₄ : val32 s₄.mem base (slot n 9) (2 * n) = 2 ^ (64 * n) % m :=
+    mont_one c₂.coprime lt₄ (by rw [V₄, one₃, rr₃, Nat.mul_one, Nat.mod_mod])
+  have keep₄ : ∀ (i q : Nat), ((6 ≤ i ∧ i < 9) ∨ i = 11 ∨ (28 ≤ i ∧ i < 30)) → i ≠ 9 → q ≤ 2 * n →
+      val32 s₄.mem base (slot n i) q = val32 s.mem base (slot n i) q := fun i q hi h9 hq => by
+    rw [K₄.val32 (by omega_arith) hq h9 (by omega_arith) (.inl (by omega_arith)) nw', Kp₃ i q hi hq,
+      away (by omega_arith) hq]
+  have hdr : ∀ {d : Nat}, d + 4 ≤ 44 → s₄.mem.readW (off base d) 32 = s₂.mem.readW (off base d) 32 := fun hd => by
+    rw [outs_readW K₄.mem (by
+        simp only [opRanges, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
+          and_true, slot, stride]
+        omega_arith) (by omega_arith),
+      outs_readW O₃ (by
+        simp only [exponentRanges2, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
+          and_true, slot, stride]
+        omega_arith) (by omega_arith)]
+  refine WP.mono (loads_ok slots c₄.ws (slots_fit (by omega_arith)) slots_r12 slots_nodup) fun t ⟨L, R₅, M₅⟩ =>
+    ⟨⟨fun j hj => ?_, ?_, ?_⟩, ⟨fun i q hi hq => ?_, ?_, ?_⟩, ?_, fun r hr => ?_, ?_, ?_, ?_⟩
+  · rw [M₅, K₄.val32 (by omega_arith) (Nat.le_refl _) (by omega_arith) (by omega_arith) (.inl (by omega_arith)) nw',
+      ← away (i := 8) (by decide) (Nat.le_refl _), ← away (i := 28) (by decide) (Nat.le_refl _)]
+    exact T₃ j hj
+  · rw [M₅]; exact Y₄
+  · rw [M₅, keep₄ 6 (2 * n) (by decide) (by decide) (Nat.le_refl _), hone]
+  · by_cases h9 : i = 9
+    · subst h9; omega_arith
+    · rw [M₅]; exact keep₄ i q hi h9 hq
+  · rw [M₅]; exact c₄.modulus.trans hv.symm
+  · rw [M₅]
+    unfold w32
+    rw [outs_readW K₄.mem (by
+        simp only [opRanges, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
+          and_true, slot, stride, invO]
+        omega_arith) (by simp only [invO]; omega_arith),
+      outs_readW O₃ (by
+        simp only [exponentRanges2, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
+          and_true, slot, stride, invO]
+        omega_arith) (by simp only [invO]; omega_arith)]
+    exact inv₂
+  · have O₂' : Outs base (scratch n) s.mem s₂.mem := by rw [← u₁.mem]; exact outs_within O₂ (words_scratch n)
+    rw [M₅]
+    exact (O₂'.trans (outs_within O₃ (exponent2_scratch n))).trans (outs_within K₄.mem (opRanges9_scratch n))
+  · rw [← slots_regs] at hr
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr
+    have hw := slots_words _ (List.mem_map_of_mem (f := fun x => (x.2, 4)) hx)
+    simp only at hw
+    rw [L x hx, hdr (by omega_arith), S₂ x hx, u₁.other _ (slots_r12 x hx)]
+  · rw [R₅.sp, K₄.rest.sp, R₃.sp, R₂.sp, u₁.sp]
+  · rw [R₅.rd, K₄.rest.rd, R₃.rd, R₂.rd, u₁.rd]
+  · rw [R₅.wr, K₄.rest.wr, R₃.wr, R₂.wr, u₁.wr]
+
+/-- The table function's contract: the context at `r0` (its modulus, `m'`, `R² mod m` and one),
+and the bases in slots 8 and 28. -/
+def tabK (n : Nat) : Contract isa where
+  pre s :=
+    let base := State.addr (s.gpr .r0)
+    let M := val32 s.mem base (slot n 0) (2 * n)
+    s.rd = [] ∧ s.wr = [⟨base, contextBytes n⟩] ∧ (s.gpr .r0).toNat + contextBytes n ≤ 2 ^ 32 ∧
+      1 < M ∧ (M * w32 s.mem base invO + 1) % 2 ^ 16 = 0 ∧ val32 s.mem base (slot n 6) (2 * n) = 1 ∧
+      val32 s.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % M
+  post s t :=
+    let base := State.addr (s.gpr .r0)
+    Table2 n (val32 s.mem base (slot n 0) (2 * n)) (val32 s.mem base (slot n 8) (2 * n))
+        (val32 s.mem base (slot n 28) (2 * n)) base t.mem ∧
+      KeepT n base s.mem t.mem ∧ Outs base (scratch n) s.mem t.mem
+  pub s t := s.gpr .r0 = t.gpr .r0
+
+theorem tabK_correct {n : Nat} (hn : 0 < n) (hn48 : n ≤ 48) (s : State) (h : (tabK n).pre s) :
+    ∃ tr t, Exec isa (bodyT umaal n) s tr t ∧ abiPreserved s t ∧ (tabK n).post s t := by
+  obtain ⟨c44, c12016⟩ := contextBytes_bounds hn48
+  have E : Entry s (State.addr (s.gpr .r0)) (contextBytes n) :=
+    ⟨rfl, ⟨_, Nat.le_refl _, by omega_arith, by rw [h.2.1]; exact List.mem_singleton_self _⟩,
+      by rw [VG.Proof.X25519.Arm.addr_toNat]; exact h.2.2.1⟩
+  obtain ⟨-, -, -, hm1, hinv, hone, hr2⟩ := h
+  obtain ⟨tr, t, ex, T, K, O, P, hsp, -, -⟩ :=
+    bodyT_ok (umaal := umaal) E (Nat.le_refl _) (by omega_arith) hn rfl hm1 hinv hone hr2
+  exact ⟨tr, t, ex, ⟨P, hsp⟩, T, K, O⟩
+
+/-- The table function is constant time: its code depends only on the working space's base. -/
+theorem tabK_ct (n : Nat) :
+    ConstantTime isa (tabK n).pre (tabK n).pub (bodyT umaal n) := by
+  have H : RelCT isa (VG.Arm.Taint.Agree (VG.Arm.Taint.ofRegs [.r0])) (bodyT umaal n) (fun _ _ => True) := by
+    obtain ⟨h₁, H₁⟩ := mul_check (umaal := umaal) false false
+    obtain ⟨h₀, H₀⟩ := mulC_check (umaal := umaal)
+    obtain ⟨h₂, H₂⟩ := tableFill_check (umaal := umaal) n tableOps
+    unfold bodyT table2
+    refine RelCT.seq (relCT_of_check (τ := VG.Arm.Taint.ofRegs [.r0]) (σ := wsT false false)
+      (h := .block []) (by decide)) ?_
+    refine RelCT.seq (relCT_of_check (σ := wsT false false)
+      (h := .seq (wsT false false) h₀ (.seq (wsT false false) h₀ (.seq (wsT false false) h₀ h₂)))
+      (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _ _) H₀)
+        (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _ _) H₀)
+          (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _ _) H₀) H₂)))) ?_
+    refine RelCT.seq (relCT_of_check (σ := wsT false false) (h := h₁)
+      (check_erased_map (mul_eraseOff ..) (wsT_noBase _ _) H₁)) ?_
+    exact (relCT_of_check (τ := wsT false false) (σ := VG.Arm.Taint.ofRegs []) (h := .block [])
+      (by decide)).mono (fun _ _ h => h) fun _ _ _ => trivial
+  refine SameTrace.constantTime fun s₁ s₂ _ _ E0 => ?_
+  exact SameTrace.of_relCT H (VG.Arm.Taint.agree_ofRegs fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact E0)
+
 end VG.Proof.Dsa.Arm.Pow
