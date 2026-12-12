@@ -17,7 +17,8 @@ only the hash subkey, are AES-GCM's functions themselves.
   hash subkey: `H` is at `ctx + 240`, where AES-GCM's GHASH pieces read it.
 * SM4's counter mode (`Impl.Sm4.PPC64LE.ctr32`, `vg_sm4_ctr32`'s code
   before its frame: `schedule = r3, counter = r4, data = r5, n = r6,
-  scratch = r7`) is inlined, and key expansion is a call of
+  scratch = r7`) is one internal function, `vg_sm4_gcm_ctr32`, which every
+  function calls (`ctrCall`), and key expansion is a call of
   `vg_sm4_expand_key_core` (`Impl.Sm4.PPC64LE.expandKey`: `key = r3,
   schedule = r4, scratch = r5`), which `vg_sm4_expand_key` calls too, after
   which `restore` brings back the link register from `W`. Both have their
@@ -39,6 +40,10 @@ open VG.Impl.AesGcm.PPC64LE (mov tO save restore cryptFill splitWhole lens flush
 
 /-! ## Counter mode -/
 
+/-- A call of SM4's counter mode, `vg_sm4_gcm_ctr32(schedule = r3, counter =
+r4, data = r5, n = r6, scratch = r7)`. -/
+def ctrCall : Prog isa := .call "vg_sm4_gcm_ctr32" Impl.Sm4.PPC64LE.ctr32
+
 /-- The arguments of SM4's counter mode but the data and their number: the key
 schedule, the counter block (at `r30 + c`) and the working space. -/
 def ctrArgs (c : Nat) : List Instr :=
@@ -48,7 +53,7 @@ def ctrArgs (c : Nat) : List Instr :=
 `r30 + 48`: `splitWhole` leaves their address in `r5` and number in `r6`. -/
 def cryptWhole : Prog isa :=
   .seq (.block splitWhole)
-    (.ite (.zero .d .r6) (.block []) (.seq (.block (ctrArgs 48)) Impl.Sm4.PPC64LE.ctr32))
+    (.ite (.zero .d .r6) (.block []) (.seq (.block (ctrArgs 48)) ctrCall))
 
 /-- The keystream block zeroed, and the arguments of SM4's counter mode on it. -/
 def tailArgs : List Instr :=
@@ -58,7 +63,7 @@ def tailArgs : List Instr :=
 /-- The last `r25` bytes at `r24`, with a new keystream block. -/
 def cryptTail : Prog isa :=
   .ite (.zero .d .r25) (.block [])
-    (.seq (.seq (.block tailArgs) Impl.Sm4.PPC64LE.ctr32)
+    (.seq (.seq (.block tailArgs) ctrCall)
       (.seq (.block [.addi .r3 .r30 64, mov .r4 .r24, mov .r5 .r25]) Impl.AesGcm.PPC64LE.xorLoop))
 
 def crypt : Prog isa :=
@@ -74,7 +79,7 @@ def tagArgs (o : Nat) : List Instr :=
 
 /-- The tag into `W + o`, after the lengths block of `r24` and `r26` bytes. -/
 def tag (o : Nat) : Prog isa :=
-  .seq (lens 16) (.seq (.block (tagArgs o)) Impl.Sm4.PPC64LE.ctr32)
+  .seq (lens 16) (.seq (.block (tagArgs o)) ctrCall)
 
 /-- The buffered bytes padded and absorbed, and the tag into `W + o`, for
 `aad_len` (`r22`) bytes of additional data and `text_len` (`r23`) of text. -/
@@ -103,7 +108,7 @@ def initArgs : List Instr :=
 def init : Prog isa :=
   .seq (.block initPre)
   (.seq (.call "vg_sm4_expand_key_core" Impl.Sm4.PPC64LE.expandKey)
-  (.seq (.block initArgs) (.seq Impl.Sm4.PPC64LE.ctr32 (.block restore))))
+  (.seq (.block initArgs) (.seq ctrCall (.block restore))))
 
 /-- The entry of `encrypt` and `decrypt`: `(ctx = r3, state = r4, aad_len = r5,
 text_len = r6, data = r7, len = r8, scratch = r9, sm4 = r10)`, kept in `r29`,
