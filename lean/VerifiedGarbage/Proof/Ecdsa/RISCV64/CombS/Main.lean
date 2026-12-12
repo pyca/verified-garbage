@@ -517,49 +517,45 @@ theorem madd_eq (F : Field) : Impl.Ecdsa.RISCV64.CombS.Cfg.madd (c4 F) =
   rw [e1, e2, e3, e4, e5]
 
 /-- `(R, ZZZ) += D` in place by the incomplete mixed addition, for `D` the
-affine point `(x, y)` its slots hold and an accumulator neither `O` nor it. -/
+affine point `(x, y)` its slots hold: when `Q` holds, an accumulator neither
+`O` nor it gives their sum. -/
 theorem zmaddR_ok {C : Curve} (hL : Law C) (F : Field) (hF : FieldOk F) (hk : F.S.k = 4) (hm : F.S.m = C.p)
-    (hu : UnitMod C.p (2 ^ 256)) {s : State} {base : Addr} (hw : WsReg s base) {A : Point C}
-    (za : ZAtR C base s A) (hlt : ∀ x ∈ [608, 640], wordsVal s.mem base x 4 < C.p)
-    (hA : Spec.Weierstrass.onCurve C A = true)
-    (hE : Spec.Weierstrass.onCurve C (.affine (tmv C 4 base s 608) (tmv C 4 base s 640)) = true)
-    (hA0 : A ≠ .infinity) (hne : A ≠ .affine (tmv C 4 base s 608) (tmv C 4 base s 640)) :
+    (hu : UnitMod C.p (2 ^ 256)) {s : State} {base : Addr} (hw : WsReg s base) {A : Point C} {Q : Prop}
+    (hlt : ∀ x ∈ [512, 544, 576, 704, 608, 640], wordsVal s.mem base x 4 < C.p)
+    (hv : Q → ZAtR C base s A ∧ Spec.Weierstrass.onCurve C A = true ∧
+      Spec.Weierstrass.onCurve C (.affine (tmv C 4 base s 608) (tmv C 4 base s 640)) = true ∧
+      A ≠ .infinity ∧ A ≠ .affine (tmv C 4 base s 608) (tmv C 4 base s 640)) :
     WP isa (Impl.Ecdsa.RISCV64.CombS.Cfg.madd (c4 F)) s fun s' =>
       Kp s s' ∧ Unch base [(512, 96), (704, 32), (800, 192), (3840, 256)] s.mem s'.mem ∧
-      ZAtR C base s' (Spec.Weierstrass.add A (.affine (tmv C 4 base s 608) (tmv C 4 base s 640))) := by
+      (∀ x ∈ [512, 544, 576, 704], wordsVal s'.mem base x 4 < C.p) ∧
+      (Q → ZAtR C base s' (Spec.Weierstrass.add A (.affine (tmv C 4 base s 608) (tmv C 4 base s 640)))) := by
   have hn := hw.nowrap
   rw [madd_eq]
-  refine WP.mono (fp4_ok F hF hk hm hu hw _ [512, 544, 576, 704, 608, 640] (by decide) (by decide)
-    (fun x hx => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
-      · exact za.1 _ (by simp)
-      · exact za.1 _ (by simp)
-      · exact za.1 _ (by simp)
-      · exact za.1 _ (by simp)
-      · exact hlt _ (by simp)
-      · exact hlt _ (by simp))
+  refine WP.mono (fp4_ok F hF hk hm hu hw _ [512, 544, 576, 704, 608, 640] (by decide) (by decide) hlt
     (by decide)) fun s' ⟨K, v⟩ => ?_
-  have hv := maddZIP_run p256.rcbSlots ⟨512, 544, 576⟩ ⟨608, 640, 672⟩ 704 (fun w => tmv C 4 base s w) (by decide)
   have hva : ∀ x ∈ [512, 544, 576, 704], x ∈ validAfter (maddZIP p256.rcbSlots ⟨512, 544, 576⟩ ⟨608, 640, 672⟩ 704)
       [512, 544, 576, 704, 608, 640] := by decide
   obtain ⟨l0, e0⟩ := v 512 (hva _ (by simp))
   obtain ⟨l1, e1⟩ := v 544 (hva _ (by simp))
   obtain ⟨l2, e2⟩ := v 576 (hva _ (by simp))
   obtain ⟨l3, e3⟩ := v 704 (hva _ (by simp))
-  refine ⟨K.kp, (show Unch base _ s.mem s'.mem from fun w hw => K.mem w hw).cover (by decide), ?_, ?_⟩
-  · intro x hx
+  obtain bnd : ∀ x ∈ [512, 544, 576, 704], wordsVal s'.mem base x 4 < C.p := by
+    intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
     · exact l0
     · exact l1
     · exact l2
     · exact l3
-  · rw [Prod.mk.injEq, Prod.mk.injEq, Prod.mk.injEq] at hv
-    obtain ⟨vx, vy, vz, vzz⟩ := hv
-    simp only at vx vy vz vzz
-    rw [e0, e1, e2, e3, vx, vy, vz, vzz]
-    exact InvZ.maddAny hL hA hE za.2 hA0 hne
+  refine ⟨K.kp, (show Unch base _ s.mem s'.mem from fun w hw => K.mem w hw).cover (by decide), bnd, fun hq => ?_⟩
+  obtain ⟨za, hA, hE, hA0, hne⟩ := hv hq
+  have hv := maddZIP_run p256.rcbSlots ⟨512, 544, 576⟩ ⟨608, 640, 672⟩ 704 (fun w => tmv C 4 base s w) (by decide)
+  refine ⟨bnd, ?_⟩
+  rw [Prod.mk.injEq, Prod.mk.injEq, Prod.mk.injEq] at hv
+  obtain ⟨vx, vy, vz, vzz⟩ := hv
+  simp only at vx vy vz vzz
+  rw [e0, e1, e2, e3, vx, vy, vz, vzz]
+  exact InvZ.maddAny hL hA hE za.2 hA0 hne
 
 theorem dbl_eq (F : Field) :
     fprog (c4 F).FP (dblZAIP (c4 F).rcbSlots (Impl.Ecdsa.RISCV64.CombS.Cfg.acc (c4 F)) ((c4 F).sl TX)) =
@@ -617,23 +613,23 @@ theorem toh_eq (F : Field) :
 /-- `R` to homogeneous coordinates in place, for any sum: a triple of it, or,
 for `O`, a zero `Z`. -/
 theorem ztohR_ok {C : Curve} (hL : Law C) (F : Field) (hF : FieldOk F) (hk : F.S.k = 4) (hm : F.S.m = C.p)
-    (hu : UnitMod C.p (2 ^ 256)) {s : State} {base : Addr} (hw : WsReg s base) {A : Point C}
-    (za : ZAtR C base s A) :
+    (hu : UnitMod C.p (2 ^ 256)) {s : State} {base : Addr} (hw : WsReg s base) {A : Point C} {Q : Prop}
+    (hlt : ∀ x ∈ [512, 544, 576, 704], wordsVal s.mem base x 4 < C.p) (za : Q → ZAtR C base s A) :
     WP isa (fprog (c4 F).FP (ztohIP (Impl.Ecdsa.RISCV64.CombS.Cfg.acc (c4 F)) ((c4 F).sl TX))) s
       fun s' => Kp s s' ∧ Unch base [(512, 96), (3840, 256)] s.mem s'.mem ∧
         (∀ x ∈ [512, 544, 576], wordsVal s'.mem base x 4 < C.p) ∧
-        (Rep C (tmv C 4 base s' 512) (tmv C 4 base s' 544) (tmv C 4 base s' 576) A ∨
+        (Q → Rep C (tmv C 4 base s' 512) (tmv C 4 base s' 544) (tmv C 4 base s' 576) A ∨
           (A = .infinity ∧ tmv C 4 base s' 576 = 0)) := by
   have hn := hw.nowrap
   rw [toh_eq]
-  refine WP.mono (fp4_ok F hF hk hm hu hw _ [512, 544, 576, 704] (by decide) (by decide) za.1 (by decide))
+  refine WP.mono (fp4_ok F hF hk hm hu hw _ [512, 544, 576, 704] (by decide) (by decide) hlt (by decide))
     fun s' ⟨K, v⟩ => ?_
   have hv := ztohIP_run ⟨512, 544, 576⟩ 704 (fun w => tmv C 4 base s w) (by decide)
   have hva : ∀ x ∈ [512, 544, 576], x ∈ validAfter (ztohIP ⟨512, 544, 576⟩ 704) [512, 544, 576, 704] := by decide
   obtain ⟨l0, e0⟩ := v 512 (hva _ (by simp))
   obtain ⟨l1, e1⟩ := v 544 (hva _ (by simp))
   obtain ⟨l2, e2⟩ := v 576 (hva _ (by simp))
-  refine ⟨K.kp, (show Unch base _ s.mem s'.mem from fun w hw => K.mem w hw).cover (by decide), ?_, ?_⟩
+  refine ⟨K.kp, (show Unch base _ s.mem s'.mem from fun w hw => K.mem w hw).cover (by decide), ?_, fun hq => ?_⟩
   · intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl
@@ -644,7 +640,7 @@ theorem ztohR_ok {C : Curve} (hL : Law C) (F : Field) (hF : FieldOk F) (hk : F.S
     obtain ⟨vx, vy, vz⟩ := hv
     simp only at vx vy vz
     rw [e0, e1, e2, vx, vy, vz]
-    exact invZ_toh hL za.2
+    exact invZ_toh hL (za hq).2
 
 end
 
@@ -664,12 +660,12 @@ theorem zeroFix_eq : Impl.Ecdsa.RISCV64.CombS.Cfg.zeroFix p256 = [.li .t0 0, .lo
 theorem zeroFixR_ok {C : Curve} (hL : Law C) (hu : UnitMod C.p (2 ^ 256)) {s : State} {base : Addr}
     (hw : WsReg s base) (hlt : ∀ x ∈ [512, 544, 576], wordsVal s.mem base x 4 < C.p)
     (hz : wordsVal s.mem base 160 4 = 0) (hone : wordsVal s.mem base 224 4 = 2 ^ 256 % C.p) {A : Point C}
-    (hR : Rep C (tmv C 4 base s 512) (tmv C 4 base s 544) (tmv C 4 base s 576) A ∨
+    {Q : Prop} (hR : Q → Rep C (tmv C 4 base s 512) (tmv C 4 base s 544) (tmv C 4 base s 576) A ∨
       (A = .infinity ∧ tmv C 4 base s 576 = 0)) :
     WP isa (.block (Impl.Ecdsa.RISCV64.CombS.Cfg.zeroFix p256)) s fun s' =>
       Rest [.t0, .t1, .a7] s s' ∧ Unch base [(512, 64)] s.mem s'.mem ∧
       (∀ x ∈ [512, 544, 576], wordsVal s'.mem base x 4 < C.p) ∧
-      Rep C (tmv C 4 base s' 512) (tmv C 4 base s' 544) (tmv C 4 base s' 576) A := by
+      (Q → Rep C (tmv C 4 base s' 512) (tmv C 4 base s' 544) (tmv C 4 base s' 576) A) := by
   have hn := hw.nowrap
   have hp0 : 0 < C.p := Nat.pos_of_ne_zero (NeZero.ne C.p)
   rw [zeroFix_eq]
@@ -760,7 +756,9 @@ theorem zeroFixR_ok {C : Curve} (hL : Law C) (hu : UnitMod C.p (2 ^ 256)) {s : S
       · rw [hone]; exact Nat.mod_lt _ hp0
       · exact hlt _ (by simp)
     · rw [ez]; exact hlt _ (by simp)
-  · simp only [tmv]
+  · intro hq
+    obtain hR := hR hq
+    simp only [tmv]
     rw [e₁₄', e₁₄, ez]
     cases c
     · have hz' : wordsVal s.mem base 576 4 ≠ 0 := fun h => by simp [h] at hc
@@ -860,13 +858,14 @@ abbrev sNw (tbl : List (List (Nat × Nat))) (J : Nat) : Nat := (32 * J + (tbl.ge
 
 /-- At counter `s1 = j` in a round: the accumulator holds `[z]P`. -/
 structure SInvR (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (J : Nat) (base T : Addr)
-    (s₀ s : State) (z : Int) (j : Nat) : Prop where
+    (s₀ s : State) (Q : Prop) (z : Int) (j : Nat) : Prop where
   ws : WsReg s base
   ctr : s.gpr .s1 = BitVec.ofNat 64 j
   keep : Kc s₀ s
   unch : Unch base roundW s₀.mem s.mem
   tab : TabS (sNw tbl J) (sWords C.p tbl) s base T
-  acc : ZAtR C base s (zmul z P)
+  bnd : ∀ x ∈ [512, 544, 576, 704], wordsVal s.mem base x 4 < C.p
+  acc : Q → ZAtR C base s (zmul z P)
 
 /-- `B`, as the body's start holds it. -/
 abbrev bOfS (m : Mem) (base : Addr) : Nat := wordsVal m base 1536 5
@@ -875,10 +874,11 @@ abbrev bOfS (m : Mem) (base : Addr) : Nat := wordsVal m base 1536 5
 neither `O` nor the entry. -/
 theorem stepS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat × Nat))} {J w' : Nat}
     (h : SCfg C F P tbl J w') {base T : Addr} {s₀ : State} (hP : SPre C base T s₀) {i j : Nat} (hi : i < 2)
-    (hj1 : 1 ≤ j) (hj : j ≤ J) {z : Int} {s : State} (hI : SInvR C P tbl J base T s₀ s z j)
-    (h0 : zmul z P ≠ .infinity) (hne : zmul z P ≠ zmul (hDig (bOfS s₀.mem base) 6 2 (j - 1) i) P) :
+    (hj1 : 1 ≤ j) (hj : j ≤ J) {z : Int} {Q Q' : Prop} {s : State} (hI : SInvR C P tbl J base T s₀ s Q z j)
+    (hQ : Q' → Q)
+    (hs : Q' → zmul z P ≠ .infinity ∧ zmul z P ≠ zmul (hDig (bOfS s₀.mem base) 6 2 (j - 1) i) P) :
     WP isa (Impl.Ecdsa.RISCV64.CombS.Cfg.step (c4 F) 6 i) s fun s' =>
-      SInvR C P tbl J base T s₀ s' (z + hDig (bOfS s₀.mem base) 6 2 (j - 1) i) (j - 1) := by
+      SInvR C P tbl J base T s₀ s' Q' (z + hDig (bOfS s₀.mem base) 6 2 (j - 1) i) (j - 1) := by
   have hn := hI.ws.nowrap
   have hb := h.bits
   have hp0 : 0 < C.p := Nat.pos_of_ne_zero (NeZero.ne C.p)
@@ -931,36 +931,42 @@ theorem stepS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat ×
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rw [← m₄]
     rcases hx with rfl | rfl | rfl | rfl <;> exact U₅.wordsVal (by simp) (by omega_using [])
-  obtain za₅ : ZAtR C base s₅ (zmul z P) := hI.acc.congr e₅
   -- The addition.
-  refine WP.mono (zmaddR_ok h.law F h.field h.k h.m h.unit hw₅ za₅ (fun x hx => by
+  refine WP.mono (zmaddR_ok h.law F h.field h.k h.m h.unit hw₅ (Q := Q') (A := zmul z P) (fun x hx => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl
+      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
+      · rw [e₅ 512 (by simp)]; exact hI.bnd _ (by simp)
+      · rw [e₅ 544 (by simp)]; exact hI.bnd _ (by simp)
+      · rw [e₅ 576 (by simp)]; exact hI.bnd _ (by simp)
+      · rw [e₅ 704 (by simp)]; exact hI.bnd _ (by simp)
       · rw [dx₅]; exact Nat.mod_lt _ hp0
       · rw [dy₅]; split <;> exact Nat.mod_lt _ hp0)
-    (h.law.onCurve_zmul hP0 _) (by rw [hEpt]; exact h.law.onCurve_zmul hP0 _) h0 (by rw [hEpt]; exact hne))
-    fun s₆ ⟨K₆, U₆, za₆⟩ => ?_
-  rw [hEpt, h.law.add_zmul hP0] at za₆
+    (fun hq => ⟨(hI.acc (hQ hq)).congr e₅, h.law.onCurve_zmul hP0 _, by rw [hEpt]; exact h.law.onCurve_zmul hP0 _,
+      (hs hq).1, by rw [hEpt]; exact (hs hq).2⟩))
+    fun s₆ ⟨K₆, U₆, bnd₆, za₆⟩ => ?_
   obtain U₄ : Unch base roundW s₀.mem s₄.mem := by rw [m₄]; exact hI.unch
   refine ⟨hw₅.of_kp K₆, by rw [K₆.gpr _ (by decide), K₅.gpr _ (by decide), c₄],
     ((hI.keep.trans (Kc.of_rest r₄)).trans K₅.kc).trans K₆.kc,
     ((U₄.trans U₅).trans U₆).cover (by decide),
-    (hT₄.of_unch K₅.rd (by decide) U₅).of_unch K₆.rd (by decide) U₆, za₆⟩
+    (hT₄.of_unch K₅.rd (by decide) U₅).of_unch K₆.rd (by decide) U₆, bnd₆, fun hq => ?_⟩
+  have z6 := za₆ hq
+  rw [hEpt, h.law.add_zmul hP0] at z6
+  exact z6
 
 /-- A round's full combs from `J - 1` down. -/
 theorem stepLoopS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat × Nat))} {J w' : Nat}
     (h : SCfg C F P tbl J w') {base T : Addr} {s₀ : State} (hP : SPre C base T s₀) {i : Nat} (hi : i < 2)
     (f : Nat → Int) (hf : ∀ j, 1 ≤ j → j ≤ J → f (j - 1) = f j + hDig (bOfS s₀.mem base) 6 2 (j - 1) i)
-    (hs : ∀ j, 1 ≤ j → j ≤ J → zmul (f j) P ≠ .infinity ∧
+    (Q : Nat → Prop) (hQ : ∀ j, 1 ≤ j → j ≤ J → Q (j - 1) → Q j)
+    (hs : ∀ j, 1 ≤ j → j ≤ J → Q (j - 1) → zmul (f j) P ≠ .infinity ∧
       zmul (f j) P ≠ zmul (hDig (bOfS s₀.mem base) 6 2 (j - 1) i) P)
-    {s : State} (hI : SInvR C P tbl J base T s₀ s (f J) J) :
+    {s : State} (hI : SInvR C P tbl J base T s₀ s (Q J) (f J) J) :
     WP isa (.loop (Impl.Ecdsa.RISCV64.CombS.Cfg.step (c4 F) 6 i) more) s fun s' =>
-      SInvR C P tbl J base T s₀ s' (f 0) 0 := by
+      SInvR C P tbl J base T s₀ s' (Q 0) (f 0) 0 := by
   have hb := h.bits
-  refine countLoop_ok (Inv := fun j s' => SInvR C P tbl J base T s₀ s' (f j) j) (fun j s' hi' => hi'.ctr)
+  refine countLoop_ok (Inv := fun j s' => SInvR C P tbl J base T s₀ s' (Q j) (f j) j) (fun j s' hi' => hi'.ctr)
     (fun j s' h1 h2 hi' => ?_) (fun s' hi' => hi') h.J1 (by omega_using [hb]) hI
-  obtain ⟨n0, n1⟩ := hs j h1 h2
-  refine WP.mono (stepS_ok h hP hi h1 h2 hi' n0 n1) fun t ht => ?_
+  refine WP.mono (stepS_ok h hP hi h1 h2 hi' (hQ j h1 h2) (hs j h1 h2)) fun t ht => ?_
   rw [hf j h1 h2]; exact ht
 
 end
@@ -978,7 +984,7 @@ theorem topS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat × 
     (hacc : fst = false → ZAtR C base s (zmul z P) ∧ zmul z P ≠ .infinity ∧
       zmul z P ≠ zmul (gDig (bOfS s₀.mem base) (J * 6) w' i) P) :
     WP isa (Impl.Ecdsa.RISCV64.CombS.Cfg.top (c4 F) 6 J w' i fst) s fun s' =>
-      SInvR C P tbl J base T s₀ s' ((if fst then 0 else z) + gDig (bOfS s₀.mem base) (J * 6) w' i) j₀ := by
+      SInvR C P tbl J base T s₀ s' True ((if fst then 0 else z) + gDig (bOfS s₀.mem base) (J * 6) w' i) j₀ := by
   have hn := hws.nowrap
   have hb := h.bits
   have hJ1 := h.J1
@@ -1059,14 +1065,16 @@ theorem topS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat × 
       rw [e₆, O₅.wordsVal (by omega_using []) (by omega_using []), O₄.wordsVal (by omega_using []) (by omega_using []),
         O₃.wordsVal (by omega_using []) (by omega_using []), one₂]
     obtain r₆ : Rest [.t0] s₂ s₆ := ((r₃.trans r₄).trans (r₅.trans r₆)).mono (by decide)
-    refine ⟨hw₂.of_rest r₆, by rw [r₆.gpr _ (by decide), c₂], k₂.trans (Kc.of_rest r₆),
-      (U₁₂.trans U₆).cover (by decide), hT₂.of_unch r₆.rd (by decide) U₆, ⟨fun x hx => ?_, ?_⟩⟩
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    obtain bnd₆ : ∀ x ∈ [512, 544, 576, 704], wordsVal s₆.mem base x 4 < C.p := by
+      intro x hx
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl | rfl | rfl
       · rw [v512, dx₂]; exact Nat.mod_lt _ hp0
       · rw [v544, dy₂]; split <;> exact Nat.mod_lt _ hp0
       · rw [v576]; exact Nat.mod_lt _ hp0
       · rw [v704]; exact Nat.mod_lt _ hp0
+    refine ⟨hw₂.of_rest r₆, by rw [r₆.gpr _ (by decide), c₂], k₂.trans (Kc.of_rest r₆),
+      (U₁₂.trans U₆).cover (by decide), hT₂.of_unch r₆.rd (by decide) U₆, bnd₆, fun _ => ⟨bnd₆, ?_⟩⟩
     · rw [← hEpt]
       simp only [tmv]
       rw [v512, v544, v576, v704, show 2 ^ 256 % C.p = 1 * 2 ^ 256 % C.p by rw [Nat.one_mul], toM_one h.unit]
@@ -1079,16 +1087,23 @@ theorem topS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat × 
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
       rw [← show s₁.mem = s.mem from u₁.mem]
       rcases hx with rfl | rfl | rfl | rfl <;> exact U₂.wordsVal (by simp) (by omega_using [])
-    refine WP.mono (zmaddR_ok h.law F h.field h.k h.m h.unit hw₂ (za.congr e₂) (fun x hx => by
+    obtain za₂ := za.congr e₂
+    refine WP.mono (zmaddR_ok h.law F h.field h.k h.m h.unit hw₂ (Q := True) (A := zmul z P) (fun x hx => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl
+        rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
+        · exact za₂.1 _ (by simp)
+        · exact za₂.1 _ (by simp)
+        · exact za₂.1 _ (by simp)
+        · exact za₂.1 _ (by simp)
         · rw [dx₂]; exact Nat.mod_lt _ hp0
         · rw [dy₂]; split <;> exact Nat.mod_lt _ hp0)
-      (h.law.onCurve_zmul hP0 _) (by rw [hEpt]; exact h.law.onCurve_zmul hP0 _) n0 (by rw [hEpt]; exact n1))
-      fun s₃ ⟨K₃, U₃, za₃⟩ => ?_
+      (fun _ => ⟨za₂, h.law.onCurve_zmul hP0 _, by rw [hEpt]; exact h.law.onCurve_zmul hP0 _, n0,
+        by rw [hEpt]; exact n1⟩))
+      fun s₃ ⟨K₃, U₃, bnd₃, za₃⟩ => ?_
+    obtain za₃ := za₃ trivial
     rw [hEpt, h.law.add_zmul hP0] at za₃
     exact ⟨hw₂.of_kp K₃, by rw [K₃.gpr _ (by decide), c₂], k₂.trans K₃.kc, (U₁₂.trans U₃).cover (by decide),
-      hT₂.of_unch K₃.rd (by decide) U₃, za₃⟩
+      hT₂.of_unch K₃.rd (by decide) U₃, bnd₃, fun _ => za₃⟩
 
 /-- Round `i`: the top comb, then the full combs from `J - 1` down. -/
 theorem roundS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat × Nat))} {J w' : Nat}
@@ -1097,23 +1112,26 @@ theorem roundS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat �
     (hk : Kc s₀ s) (hu : Unch base roundW s₀.mem s.mem) (hT : TabS (sNw tbl J) (sWords C.p tbl) s base T)
     (hacc : fst = false → ZAtR C base s (zmul z P) ∧ zmul z P ≠ .infinity ∧
       zmul z P ≠ zmul (gDig (bOfS s₀.mem base) (J * 6) w' i) P)
-    (hs : ∀ j, 1 ≤ j → j ≤ J →
+    (Q : Nat → Prop) (hQ : ∀ j, 1 ≤ j → j ≤ J → Q (j - 1) → Q j)
+    (hs : ∀ j, 1 ≤ j → j ≤ J → Q (j - 1) →
       zmul ((if fst then 0 else z) + gPart (bOfS s₀.mem base) (sTs 6 J w') i j) P ≠ .infinity ∧
       zmul ((if fst then 0 else z) + gPart (bOfS s₀.mem base) (sTs 6 J w') i j) P ≠
         zmul (hDig (bOfS s₀.mem base) 6 2 (j - 1) i) P) :
     WP isa (Impl.Ecdsa.RISCV64.CombS.Cfg.round (c4 F) 6 J w' i fst) s fun s' =>
-      SInvR C P tbl J base T s₀ s' ((if fst then 0 else z) + gPart (bOfS s₀.mem base) (sTs 6 J w') i 0) 0 := by
+      SInvR C P tbl J base T s₀ s' (Q 0) ((if fst then 0 else z) + gPart (bOfS s₀.mem base) (sTs 6 J w') i 0) 0 := by
   have hb := h.bits
   rw [Impl.Ecdsa.RISCV64.CombS.Cfg.round]
   refine WP.seq (WP.mono (topS_ok h hP hi hws hc hk hu hT hacc) fun u Iu => ?_)
   refine WP.seq (wp_li (by omega_using [hb]) fun v uv => WP.block_nil ?_)
   obtain rv : Rest [.s1] u v := uv.rest (by decide)
-  obtain Iv : SInvR C P tbl J base T s₀ v ((if fst then 0 else z) + gPart (bOfS s₀.mem base) (sTs 6 J w') i J) J := by
+  obtain Iv : SInvR C P tbl J base T s₀ v (Q J)
+      ((if fst then 0 else z) + gPart (bOfS s₀.mem base) (sTs 6 J w') i J) J := by
     rw [gPart_topS]
     exact ⟨Iu.ws.of_kc (Kc.of_rest rv), uv.gpr, Iu.keep.trans (Kc.of_rest rv), by rw [uv.mem]; exact Iu.unch,
-      Iu.tab.of_mem rv.rd fun x _ => by rw [uv.mem], Iu.acc.congr fun x _ => by rw [uv.mem]⟩
+      Iu.tab.of_mem rv.rd fun x _ => by rw [uv.mem], fun x hx => by rw [uv.mem]; exact Iu.bnd x hx,
+      fun _ => (Iu.acc trivial).congr fun x _ => by rw [uv.mem]⟩
   exact stepLoopS_ok h hP hi (fun j => (if fst then 0 else z) + gPart (bOfS s₀.mem base) (sTs 6 J w') i j)
-    (fun j h1 h2 => by simp only [gPart_stepS h1 h2, Int.add_assoc]) hs Iv
+    (fun j h1 h2 => by simp only [gPart_stepS h1 h2, Int.add_assoc]) Q hQ hs Iv
 
 end
 
@@ -1164,21 +1182,22 @@ theorem bodyS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat ×
     (h : SCfg C F P tbl J w') (hS : SSafe C (2 * (6 * J + w'))) {s : State} {base T : Addr} (hw : WsReg s base)
     (h2 : s.gpr .s4 = T) (hT : TabS (sNw tbl J) (sWords C.p tbl) s base T) (hz : wordsVal s.mem base 160 4 = 0)
     (hone : wordsVal s.mem base 224 4 = 2 ^ 256 % C.p) (ha : tmv C 4 base s 256 = Fin.ofNat C.p C.a)
-    (hap : wordsVal s.mem base 256 4 < C.p) {c0 : Nat} (hc0 : c0 + 2 ^ (64 * 4) ≤ 2 ^ (64 * 5))
-    (hlast : ¬ (C.n : Int) ∣ (2 * gPart (wordsVal s.mem base 1056 4 + c0) (sTs 6 J w') 1 0 +
-      gPart (wordsVal s.mem base 1056 4 + c0) (sTs 6 J w') 0 1 - gDig (wordsVal s.mem base 1056 4 + c0) 0 6 0)) :
+    (hap : wordsVal s.mem base 256 4 < C.p) {c0 : Nat} (hc0 : c0 + 2 ^ (64 * 4) ≤ 2 ^ (64 * 5)) :
     WP isa (Impl.Ecdsa.RISCV64.CombS.Cfg.body (c4 F) 6 J w' c0) s fun s' =>
       Kc s s' ∧ Unch base bodyWS s.mem s'.mem ∧ TabS (sNw tbl J) (sWords C.p tbl) s' base T ∧
       (∀ x ∈ [512, 544, 576], wordsVal s'.mem base x 4 < C.p) ∧
+      (¬ (C.n : Int) ∣ (2 * gPart (wordsVal s.mem base 1056 4 + c0) (sTs 6 J w') 1 0 +
+        gPart (wordsVal s.mem base 1056 4 + c0) (sTs 6 J w') 0 1 - gDig (wordsVal s.mem base 1056 4 + c0) 0 6 0) →
       Rep C (tmv C 4 base s' 512) (tmv C 4 base s' 544) (tmv C 4 base s' 576)
         (zmul (2 * gPart (wordsVal s.mem base 1056 4 + c0) (sTs 6 J w') 1 0 +
-          gPart (wordsVal s.mem base 1056 4 + c0) (sTs 6 J w') 0 0) P) := by
+          gPart (wordsVal s.mem base 1056 4 + c0) (sTs 6 J w') 0 0) P)) := by
   have hn := hw.nowrap
   have hJ1 := h.J1
   have hp0 : 0 < C.p := Nat.pos_of_ne_zero (NeZero.ne C.p)
   obtain hP0 := h.rows.onP
   obtain h2P := h.rows.dbl
-  generalize hBd : wordsVal s.mem base 1056 4 + c0 = B at hlast ⊢
+  generalize hBd : wordsVal s.mem base 1056 4 + c0 = B
+  generalize hL : (¬ (C.n : Int) ∣ (2 * gPart B (sTs 6 J w') 1 0 + gPart B (sTs 6 J w') 0 1 - gDig B 0 6 0)) = hl
   rw [Impl.Ecdsa.RISCV64.CombS.Cfg.body]
   -- `B`.
   refine WP.seq (WP.mono (prepS_ok F hw hc0) fun s₁ ⟨hB₁, r₁, U₁⟩ => ?_)
@@ -1202,8 +1221,8 @@ theorem bodyS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat ×
   obtain hlen : 1 ≤ (sTs 6 J w').length := by rw [sTs_length]; omega_using []
   -- Round 1.
   refine WP.seq (WP.mono (roundS_ok h hP (i := 1) (fst := true) (z := 0) (by decide) hw₁
-    (CombH.bv_of rfl) (Kc.refl _) (Unch.refl _ _ _) hT₁ (fun e => absurd e (by decide)) (fun j h1 h2 => ?_))
-    fun s₂ I₂ => ?_)
+    (CombH.bv_of rfl) (Kc.refl _) (Unch.refl _ _ _) hT₁ (fun e => absurd e (by decide)) (fun _ => True)
+    (fun _ _ _ _ => trivial) (fun j h1 h2 _ => ?_)) fun s₂ I₂ => ?_)
   · rw [hBs]
     obtain ⟨n1, n2⟩ := gamb_r1 (B := B) hteeth (Nat.le_refl _) hn2 h1 (by rw [sTs_length]; omega_using [h2])
     simp only [↓reduceIte, Int.zero_add]
@@ -1214,7 +1233,7 @@ theorem bodyS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat ×
   obtain uS₂ : ∀ d, d + 32 ≤ 512 ∨ 1056 ≤ d → d + 32 ≤ 3840 →
       wordsVal s₂.mem base d 4 = wordsVal s₁.mem base d 4 := fun d h1 h2 =>
     I₂.unch.wordsVal (by simp; omega_using [h1, h2]) (by omega_using [h2])
-  refine WP.seq (WP.mono (zdblR_ok h.law F h.field h.k h.m h.unit I₂.ws I₂.acc (h.law.onCurve_zmul hP0 _)
+  refine WP.seq (WP.mono (zdblR_ok h.law F h.field h.k h.m h.unit I₂.ws (I₂.acc trivial) (h.law.onCurve_zmul hP0 _)
     (by simp only [tmv]; rw [uS₂ 256 (by omega_using []) (by omega_using [])]; exact hP.a)
     (by rw [uS₂ 256 (by omega_using []) (by omega_using [])]; exact hP.alt)) fun s₃ ⟨K₃, U₃, za₃⟩ => ?_)
   rw [h.law.add_zmul hP0, show gPart B (sTs 6 J w') 1 0 + gPart B (sTs 6 J w') 1 0 =
@@ -1226,7 +1245,8 @@ theorem bodyS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat ×
     gamb_r0 (B := B) hteeth hteeth hlen (.inl rfl) hn2 hS.odd h1 h2
   refine WP.seq (WP.mono (roundS_ok h hP (i := 0) (fst := false) (z := 2 * gPart B (sTs 6 J w') 1 0) (by decide) hw₃
     (by rw [K₃.gpr _ (by decide)]; exact I₂.ctr) (I₂.keep.trans K₃.kc) U₁₃ (I₂.tab.of_unch K₃.rd (by decide) U₃)
-    (fun _ => ⟨za₃, ?_, ?_⟩) (fun j h1 h2 => ?_)) fun s₄ I₄ => ?_)
+    (fun _ => ⟨za₃, ?_, ?_⟩) (fun j => j = 0 → hl)
+    (fun j h1 _ _ h0 => absurd h0 (by omega_using [h1])) (fun j h1 h2 hq => ?_)) fun s₄ I₄ => ?_)
   · obtain ⟨n1, -⟩ := r0 (J + 1) (by omega_using []) (by rw [sTs_length])
     rw [show J + 1 = (sTs 6 J w').length by rw [sTs_length], gPart_top, Int.add_zero] at n1
     exact zmul_ne_inf_of_ndvd h.law hP0 h2P hS n1
@@ -1244,11 +1264,11 @@ theorem bodyS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat ×
     · obtain n2 := n2 hj
       rwa [sTs_start (by omega_using [h2]), sTs_lo (by omega_using [h1, h2]), ← hDig_g] at n2
     · obtain rfl : j = 1 := by omega_using [hj, h1]
-      rw [hDig_g, Nat.sub_self, Nat.zero_mul]
-      exact hlast
+      rw [hDig_g, Nat.sub_self, Nat.zero_mul, hL]
+      exact hq rfl
   simp only [Bool.false_eq_true, ↓reduceIte, hBs] at I₄
   -- Homogeneous coordinates, and `O`.
-  refine WP.seq (WP.mono (ztohR_ok h.law F h.field h.k h.m h.unit I₄.ws I₄.acc) fun s₅ ⟨K₅, U₅, lt₅, R₅⟩ => ?_)
+  refine WP.seq (WP.mono (ztohR_ok h.law F h.field h.k h.m h.unit I₄.ws I₄.bnd I₄.acc) fun s₅ ⟨K₅, U₅, lt₅, R₅⟩ => ?_)
   obtain hw₅ := I₄.ws.of_kp K₅
   obtain U₁₅ : Unch base roundW s₁.mem s₅.mem := (I₄.unch.trans U₅).cover (by decide)
   obtain uS₅ : ∀ d, d + 32 ≤ 512 ∨ 1056 ≤ d → d + 32 ≤ 3840 →
@@ -1258,7 +1278,7 @@ theorem bodyS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat ×
     (by rw [uS₅ 224 (by omega_using []) (by omega_using []), hP.one]) R₅) fun s₆ ⟨r₆, U₆, lt₆, R₆⟩ => ?_
   exact ⟨((Kc.of_rest r₁).trans ((I₄.keep.trans K₅.kc).trans (Kc.of_rest r₆))),
     ((U₁.trans (U₁₅.trans U₆)).cover (by decide)),
-    ((I₄.tab.of_unch K₅.rd (by decide) U₅).of_unch r₆.rd (by decide) U₆), lt₆, R₆⟩
+    ((I₄.tab.of_unch K₅.rd (by decide) U₅).of_unch r₆.rd (by decide) U₆), lt₆, fun hq => R₆ fun _ => hq⟩
 
 end
 
