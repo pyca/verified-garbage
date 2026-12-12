@@ -73,7 +73,7 @@ vg_p256_mul_g:
 	ori %r11, %r11, 1565
 	stw %r11, 3580(%r3)
 	li %r31, 0
-	li %r12, 336
+	li %r12, 576
 	li %r4, 4
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
@@ -266,13 +266,16 @@ vg_p256_mul_g:
 	std %r4, 3408(%r3)
 	ld %r4, 3512(%r3)
 	std %r4, 3416(%r3)
-	li %r31, 21
+	li %r31, 18
 21:
 	addi %r31, %r31, -1
-	li %r4, 12
+	li %r4, 14
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
 	li %r9, 0
+	add %r9, %r9, %r9
+	lbz %r5, 619(%r4)
+	add %r9, %r9, %r5
 	add %r9, %r9, %r9
 	lbz %r5, 617(%r4)
 	add %r9, %r9, %r5
@@ -288,9 +291,9 @@ vg_p256_mul_g:
 	add %r9, %r9, %r9
 	lbz %r5, 609(%r4)
 	add %r9, %r9, %r5
-	lbz %r10, 619(%r4)
+	lbz %r10, 621(%r4)
 	addi %r10, %r10, -1
-	rldicl %r10, %r10, 5, 59
+	rldicl %r10, %r10, 6, 58
 	xor %r9, %r9, %r10
 	addi %r9, %r9, 1
 	bcl 20, 31, 2f
@@ -298,7 +301,7 @@ vg_p256_mul_g:
 	mflr %r8
 	addis %r8, %r8, ({VG_P256_COMB}
 	addi %r8, %r8, ({VG_P256_COMB}
-	li %r4, 2048
+	li %r4, 4096
 	mulld %r4, %r4, %r31
 	add %r8, %r8, %r4
 	vxor %v0, %v0, %v0
@@ -327,7 +330,7 @@ vg_p256_mul_g:
 	addi %r8, %r8, 16
 	vsel %v3, %v3, %v18, %v19
 	addi %r7, %r7, 1
-	addi %r6, %r7, -33
+	addi %r6, %r7, -65
 	cmpldi %cr0, %r6, 0
 	bne %cr0, 22b
 	li %r4, 3424
@@ -420,10 +423,10 @@ vg_p256_mul_g:
 	li %r5, 160
 	li %r6, 3456
 	bl {vg_p256_sub_mod_p}
-	li %r4, 12
+	li %r4, 14
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
-	lbz %r4, 619(%r4)
+	lbz %r4, 621(%r4)
 	addi %r10, %r4, -1
 	ld %r4, 3456(%r3)
 	ld %r5, 992(%r3)
@@ -454,7 +457,7 @@ vg_p256_mul_g:
 	bne %cr0, 21b
 	bl {vg_p256_point_jdbla}
 	li %r31, 0
-	li %r12, 336
+	li %r12, 576
 	li %r4, 4
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
@@ -624,13 +627,16 @@ vg_p256_mul_g:
 	xor %r4, %r4, %r5
 	std %r4, 3480(%r3)
 	bl {vg_p256_point_jmadd}
-	li %r31, 21
+	li %r31, 18
 24:
 	addi %r31, %r31, -1
-	li %r4, 12
+	li %r4, 14
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
 	li %r9, 0
+	add %r9, %r9, %r9
+	lbz %r5, 618(%r4)
+	add %r9, %r9, %r5
 	add %r9, %r9, %r9
 	lbz %r5, 616(%r4)
 	add %r9, %r9, %r5
@@ -646,9 +652,9 @@ vg_p256_mul_g:
 	add %r9, %r9, %r9
 	lbz %r5, 608(%r4)
 	add %r9, %r9, %r5
-	lbz %r10, 618(%r4)
+	lbz %r10, 620(%r4)
 	addi %r10, %r10, -1
-	rldicl %r10, %r10, 5, 59
+	rldicl %r10, %r10, 6, 58
 	xor %r9, %r9, %r10
 	addi %r9, %r9, 1
 	bcl 20, 31, 2f
@@ -656,7 +662,7 @@ vg_p256_mul_g:
 	mflr %r8
 	addis %r8, %r8, ({VG_P256_COMB}
 	addi %r8, %r8, ({VG_P256_COMB}
-	li %r4, 2048
+	li %r4, 4096
 	mulld %r4, %r4, %r31
 	add %r8, %r8, %r4
 	vxor %v0, %v0, %v0
@@ -685,7 +691,7 @@ vg_p256_mul_g:
 	addi %r8, %r8, 16
 	vsel %v3, %v3, %v18, %v19
 	addi %r7, %r7, 1
-	addi %r6, %r7, -33
+	addi %r6, %r7, -65
 	cmpldi %cr0, %r6, 0
 	bne %cr0, 25b
 	li %r4, 3424
@@ -778,10 +784,10 @@ vg_p256_mul_g:
 	li %r5, 160
 	li %r6, 3456
 	bl {vg_p256_sub_mod_p}
-	li %r4, 12
+	li %r4, 14
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
-	lbz %r4, 618(%r4)
+	lbz %r4, 620(%r4)
 	addi %r10, %r4, -1
 	ld %r4, 3456(%r3)
 	ld %r5, 992(%r3)
