@@ -35,9 +35,20 @@ def p192Comb : TCombCfg := p192CombWith false
 def p192CombConsts : List (String × List (BitVec 64)) :=
   [(p192Comb.tsym,p192CombWords)]
 
-/-- `R = [k]G` by the comb, from `k` in `K`. -/
-def mulGeneratorP192With (u : Bool) : Prog VG.Arm.isa :=
+/-- The comb's code, from `k` in `K`: `vg_p192_mul_g`'s body. -/
+def combGeneratorP192With (u : Bool) : Prog VG.Arm.isa :=
   (VG.Impl.Ecdsa.Arm.p192With u).hGenA (p192CombWith u) 2 false VG.Impl.Ecdsa.Arm.K
+
+/-- Where `vg_p192_mul_g` keeps the callee-saved registers: past the numbered slots, as `vg_<curve>_mul`'s. -/
+def mulGSaveP192With (u : Bool) : Nat := (VG.Impl.Ecdsa.Arm.p192With u).sl VG.Impl.Ecdsa.Arm.nslots
+
+/-- `vg_p192_mul_g`, or with `u` `vg_p192_mul_g_umaal`: the comb as a function. -/
+def mulGFnP192With (u : Bool) : Prog VG.Arm.isa :=
+  VG.Impl.Ecdsa.Arm.genFnOf (mulGSaveP192With u) (combGeneratorP192With u)
+
+/-- `R = [k]G` by a call of `vg_p192_mul_g` (`_umaal` if `u`), from `k` in `K`. -/
+def mulGeneratorP192With (u : Bool) : Prog VG.Arm.isa :=
+  VG.Impl.Ecdsa.Arm.callGen (if u then "vg_p192_mul_g_umaal" else "vg_p192_mul_g") (mulGFnP192With u)
 
 def mulGeneratorP192 : Prog VG.Arm.isa := mulGeneratorP192With false
 

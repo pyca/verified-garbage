@@ -40,9 +40,20 @@ def p521Comb : TCombCfg := p521CombWith false
 def p521CombConsts : List (String × List (BitVec 64)) :=
   [(p521Comb.tsym,p521CombWords)]
 
-/-- `R = [k]G` by the comb, from `k` in `K`. -/
-def mulGeneratorP521With (u : Bool) : Prog VG.Arm.isa :=
+/-- The comb's code, from `k` in `K`: `vg_p521_mul_g`'s body. -/
+def combGeneratorP521With (u : Bool) : Prog VG.Arm.isa :=
   (VG.Impl.Ecdsa.Arm.p521With u).hGenWC (p521CombWith u) 4 VG.Impl.Ecdsa.Arm.K
+
+/-- Where `vg_p521_mul_g` keeps the callee-saved registers: past `PT`'s first word, which the comb leaves alone (its accumulator is in the slots past the numbered ones). -/
+def mulGSaveP521With (u : Bool) : Nat := (VG.Impl.Ecdsa.Arm.p521With u).sl VG.Impl.Ecdsa.Arm.PT + 8
+
+/-- `vg_p521_mul_g`, or with `u` `vg_p521_mul_g_umaal`: the comb as a function. -/
+def mulGFnP521With (u : Bool) : Prog VG.Arm.isa :=
+  VG.Impl.Ecdsa.Arm.genFnOf (mulGSaveP521With u) (combGeneratorP521With u)
+
+/-- `R = [k]G` by a call of `vg_p521_mul_g` (`_umaal` if `u`), from `k` in `K`. -/
+def mulGeneratorP521With (u : Bool) : Prog VG.Arm.isa :=
+  VG.Impl.Ecdsa.Arm.callGen (if u then "vg_p521_mul_g_umaal" else "vg_p521_mul_g") (mulGFnP521With u)
 
 def mulGeneratorP521 : Prog VG.Arm.isa := mulGeneratorP521With false
 
