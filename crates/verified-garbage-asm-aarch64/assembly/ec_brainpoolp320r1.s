@@ -48,54 +48,7 @@ vg_ec_brainpoolp320r1_public_key:
 	and x2, x2, x5
 	strb w2, [x17, #1871]
 	cbnz x19, 20b
-	ldr x1, [x0, #384]
-	str x1, [x0, #624]
-	ldr x1, [x0, #392]
-	str x1, [x0, #632]
-	ldr x1, [x0, #400]
-	str x1, [x0, #640]
-	ldr x1, [x0, #408]
-	str x1, [x0, #648]
-	ldr x1, [x0, #416]
-	str x1, [x0, #656]
-	ldr x1, [x0, #424]
-	str x1, [x0, #664]
-	ldr x1, [x0, #432]
-	str x1, [x0, #672]
-	ldr x1, [x0, #440]
-	str x1, [x0, #680]
-	ldr x1, [x0, #448]
-	str x1, [x0, #688]
-	ldr x1, [x0, #456]
-	str x1, [x0, #696]
-	movz x1, #13568, lsl #0
-	movk x1, #23663, lsl #16
-	movk x1, #58758, lsl #32
-	movk x1, #25058, lsl #48
-	str x1, [x0, #544]
-	movz x1, #39103, lsl #0
-	movk x1, #28773, lsl #16
-	movk x1, #49089, lsl #32
-	movk x1, #40714, lsl #48
-	str x1, [x0, #552]
-	movz x1, #37132, lsl #0
-	movk x1, #54576, lsl #16
-	movk x1, #1601, lsl #32
-	movk x1, #21989, lsl #48
-	str x1, [x0, #560]
-	movz x1, #16987, lsl #0
-	movk x1, #50131, lsl #16
-	movk x1, #58520, lsl #32
-	movk x1, #61942, lsl #48
-	str x1, [x0, #568]
-	movz x1, #23241, lsl #0
-	movk x1, #3872, lsl #16
-	movk x1, #33054, lsl #32
-	movk x1, #4839, lsl #48
-	str x1, [x0, #576]
-	mov v29.d[0], x30
-	bl {vg_brainpoolp320r1_mul}
-	umov x30, v29.d[0]
+	bl {vg_brainpoolp320r1_comb}
 	ldr x1, [x0, #64]
 	str x1, [x0, #3192]
 	ldr x1, [x0, #72]
@@ -330,7 +283,27 @@ vg_ec_brainpoolp320r1_public_key:
 	movz x15, #0, lsl #0
 	movz x16, #0, lsl #0
 	movz x17, #0, lsl #0
+	movi v0.2d, #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	movi v3.2d, #0
+	movi v4.2d, #0
+	movi v5.2d, #0
+	movi v6.2d, #0
+	movi v7.2d, #0
+	movi v16.2d, #0
+	movi v17.2d, #0
+	movi v18.2d, #0
+	movi v19.2d, #0
+	movi v20.2d, #0
+	movi v21.2d, #0
+	movi v22.2d, #0
+	movi v23.2d, #0
+	movi v24.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
 	movi v27.2d, #0
+	movi v28.2d, #0
 	movi v29.2d, #0
 	movi v30.2d, #0
 	movi v31.2d, #0

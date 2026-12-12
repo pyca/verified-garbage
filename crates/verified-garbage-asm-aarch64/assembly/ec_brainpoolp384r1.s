@@ -48,63 +48,7 @@ vg_ec_brainpoolp384r1_public_key:
 	and x2, x2, x5
 	strb w2, [x17, #2231]
 	cbnz x19, 20b
-	ldr x1, [x0, #448]
-	str x1, [x0, #736]
-	ldr x1, [x0, #456]
-	str x1, [x0, #744]
-	ldr x1, [x0, #464]
-	str x1, [x0, #752]
-	ldr x1, [x0, #472]
-	str x1, [x0, #760]
-	ldr x1, [x0, #480]
-	str x1, [x0, #768]
-	ldr x1, [x0, #488]
-	str x1, [x0, #776]
-	ldr x1, [x0, #496]
-	str x1, [x0, #784]
-	ldr x1, [x0, #504]
-	str x1, [x0, #792]
-	ldr x1, [x0, #512]
-	str x1, [x0, #800]
-	ldr x1, [x0, #520]
-	str x1, [x0, #808]
-	ldr x1, [x0, #528]
-	str x1, [x0, #816]
-	ldr x1, [x0, #536]
-	str x1, [x0, #824]
-	movz x1, #47092, lsl #0
-	movk x1, #53586, lsl #16
-	movk x1, #63914, lsl #32
-	movk x1, #54730, lsl #48
-	str x1, [x0, #640]
-	movz x1, #5431, lsl #0
-	movk x1, #53489, lsl #16
-	movk x1, #16430, lsl #32
-	movk x1, #62905, lsl #48
-	str x1, [x0, #648]
-	movz x1, #15210, lsl #0
-	movk x1, #26029, lsl #16
-	movk x1, #10802, lsl #32
-	movk x1, #22123, lsl #48
-	str x1, [x0, #656]
-	movz x1, #42454, lsl #0
-	movk x1, #3603, lsl #16
-	movk x1, #14190, lsl #32
-	movk x1, #12436, lsl #48
-	str x1, [x0, #664]
-	movz x1, #11832, lsl #0
-	movk x1, #9345, lsl #16
-	movk x1, #37895, lsl #32
-	movk x1, #29244, lsl #48
-	str x1, [x0, #672]
-	movz x1, #9942, lsl #0
-	movk x1, #5531, lsl #16
-	movk x1, #20078, lsl #32
-	movk x1, #17152, lsl #48
-	str x1, [x0, #680]
-	mov v29.d[0], x30
-	bl {vg_brainpoolp384r1_mul}
-	umov x30, v29.d[0]
+	bl {vg_brainpoolp384r1_comb}
 	ldr x1, [x0, #64]
 	str x1, [x0, #3816]
 	ldr x1, [x0, #72]
@@ -363,9 +307,27 @@ vg_ec_brainpoolp384r1_public_key:
 	movz x15, #0, lsl #0
 	movz x16, #0, lsl #0
 	movz x17, #0, lsl #0
+	movi v0.2d, #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	movi v3.2d, #0
+	movi v4.2d, #0
+	movi v5.2d, #0
+	movi v6.2d, #0
+	movi v7.2d, #0
 	movi v16.2d, #0
 	movi v17.2d, #0
+	movi v18.2d, #0
+	movi v19.2d, #0
+	movi v20.2d, #0
+	movi v21.2d, #0
+	movi v22.2d, #0
+	movi v23.2d, #0
+	movi v24.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
 	movi v27.2d, #0
+	movi v28.2d, #0
 	movi v29.2d, #0
 	movi v30.2d, #0
 	movi v31.2d, #0

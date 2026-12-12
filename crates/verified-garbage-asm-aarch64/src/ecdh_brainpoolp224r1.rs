@@ -77,8 +77,12 @@ bl {vg_brainpoolp224r1_prod}
 .p2align 6",
         vg_brainpoolp224r1_setup = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_setup::vg_brainpoolp224r1_setup,
         vg_brainpoolp224r1_check_point = sym super::ec_brainpoolp224r1_compressed::vg_brainpoolp224r1_check_point::vg_brainpoolp224r1_check_point,
-        vg_brainpoolp224r1_mul = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_mul::vg_brainpoolp224r1_mul,
+        vg_brainpoolp224r1_mul = sym super::ecdh_brainpoolp224r1::vg_brainpoolp224r1_mul::vg_brainpoolp224r1_mul,
         vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_brainpoolp224r1_prod = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_prod::vg_brainpoolp224r1_prod,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp224r1_mul.rs"]
+pub(crate) mod vg_brainpoolp224r1_mul;
