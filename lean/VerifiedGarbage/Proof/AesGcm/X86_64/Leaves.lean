@@ -47,6 +47,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Syms
 public import VerifiedGarbage.Proof.AesGcm.X86_64.ScrubStub
 public import VerifiedGarbage.Impl.AesGcm.X86_64.Fn
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.ForwardCall
 
 /-!
 # AES-GCM on x86-64: the prepared, streaming and one-shot functions, without secret residue
@@ -206,22 +207,6 @@ of them, `stitchR`, or 16, `R16`), by the flag or the count on those or on
 the key context: each followed by the clearing of its whole frame, which
 clears `zmm16`–`zmm31` too for the AVX-512 variant's code, which writes
 them. -/
-
-/-- `vg_aes_gcm_open_prepared` of a variant whose loops read the 48 prepared
-powers: by the flag, its code on those or on the key context. -/
-def openRPlain (v : GcmVariant) : Unscrubbed Spec.Gcm.openPreparedApi X86_64.target where
-  suffix := v.impl.suffix
-  code := openCodeF v
-  verified := VG.Proof.AesGcm.Flag.open_keyed (Flag.open_ofB (Or.inr rfl) (openCodeF_verified v))
-  spSafe := openCodeF_spAll v
-
-/-- `vg_aes_gcm_open_prepared` of a variant whose loops read 16 prepared
-powers: by the count, its code on those or on the key context. -/
-def openR16Plain (v : GcmVariant) (r : R16 v) : Unscrubbed Spec.Gcm.openPreparedApi X86_64.target where
-  suffix := v.impl.suffix
-  code := openCodeF16 v
-  verified := VG.Proof.AesGcm.Flag.open_keyed (Flag.open_ofB (Or.inl rfl) (openCodeF16_verified v r))
-  spSafe := openCodeF16_spAll v
 
 end
 
@@ -538,18 +523,6 @@ theorem streamDecryptW_of (v : GcmVariant) (ks : Nat) (hks : ks ≤ v.lv.level)
        verified := VG.Proof.AesGcm.Flag.streamDecrypt_keyed (Flag.streamDecrypt_of_base (streamDecrypt_framed v.impl))
        spSafe := X86_64.withStackArgScratch_spSafe (streamDecrypt_spSafe v.impl) }) v.lv (streamDecryptPreparedOut _) hf hks (Nat.le_refl _) (ha := ha)
 
-theorem openR_of (v : GcmVariant) (s : Bool) (ks : Nat) (hs : v.impl.short = s) (hks : ks ≤ v.lvA.level)
-    (ha : stubSide (Impl.Gcm.X86_64.Flag.onFlag 48 (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCodeP s stub5)) (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCode s stub5))) ks blkN 2632 [] = true) :
-    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.openP v.lvA 48 v.impl.short (v.impl.withBlk (blkR v)) v.impl.callees)
-      (Spec.Gcm.openPreparedApi.contract X86_64.abi 2632) 32 := by
-  rw [← hs] at ha
-  have hp := openCodeP_fill _ (CalleesSide.mono v.lv_le_lvA (withBlk_side v (blkR v) (blkR_sides v))) v.impl.short
-  have hb := openCode_fill _ (CalleesSide.mono v.lv_le_lvA (callees_side v)) v.impl.short
-  have hf := Fill.seq (Fill.block (Impl.Gcm.X86_64.Flag.testFlag 48))
-    (Fill.ite .ae (Fill.seq (Fill.seq (Fill.block []) (Fill.block [])) hp) hb)
-  exact verifiedScrubbedAllFill (api := Spec.Gcm.openPreparedApi) (ks := ks) (n := blkN) (a := Impl.Gcm.X86_64.Flag.onFlag 48 (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCodeP v.impl.short stub5)) (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCode v.impl.short stub5)))
-    (openRPlain v) v.lvA (openPreparedOut _) hf hks (Nat.le_refl _) (ha := ha)
-
 theorem streamEncryptR_of (v : GcmVariant) (ks : Nat) (hks : ks ≤ v.lv.level)
     (ha : stubSide (Impl.Gcm.X86_64.Flag.onFlag 48 (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt stub5)) (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt stub5))) ks blkN 2608 [] = true) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamEncryptP v.lv 48 (v.impl.withBlk (blkR v)) v.impl.callees)
@@ -585,18 +558,6 @@ theorem streamDecryptR_of (v : GcmVariant) (ks : Nat) (hks : ks ≤ v.lv.level)
        spSafe := VG.X86_64.onFlag_spSafe
          (X86_64.withStackArgScratch_spSafe (streamDecryptM_spSafe v.impl (blkR v)))
          (X86_64.withStackArgScratch_spSafe (streamDecrypt_spSafe v.impl)) }) v.lv (streamDecryptPreparedOut _) hf hks (Nat.le_refl _) (ha := ha)
-
-theorem openR16_of (v : GcmVariant) (r : R16 v) (s : Bool) (ks : Nat) (hs : v.impl.short = s) (hks : ks ≤ v.lvA.level)
-    (ha : stubSide (Impl.Gcm.X86_64.Flag.onFlag 16 (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCodeP s stub5)) (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCode s stub5))) ks blkN 2632 [] = true) :
-    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.openP v.lvA 16 v.impl.short (v.impl.withBlk (blkR16 v)) v.impl.callees)
-      (Spec.Gcm.openPreparedApi.contract X86_64.abi 2632) 32 := by
-  rw [← hs] at ha
-  have hp := openCodeP_fill _ (CalleesSide.mono v.lv_le_lvA (withBlk_side v (blkR16 v) (blkR16_sides v))) v.impl.short
-  have hb := openCode_fill _ (CalleesSide.mono v.lv_le_lvA (callees_side v)) v.impl.short
-  have hf := Fill.seq (Fill.block (Impl.Gcm.X86_64.Flag.testFlag 16))
-    (Fill.ite .ae (Fill.seq (Fill.seq (Fill.block []) (Fill.block [])) hp) hb)
-  exact verifiedScrubbedAllFill (api := Spec.Gcm.openPreparedApi) (ks := ks) (n := blkN) (a := Impl.Gcm.X86_64.Flag.onFlag 16 (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCodeP v.impl.short stub5)) (withStackArgScratch 2608 4 (Impl.AesGcm.X86_64.Fn.openCode v.impl.short stub5)))
-    (openR16Plain v r) v.lvA (openPreparedOut _) hf hks (Nat.le_refl _) (ha := ha)
 
 theorem streamEncryptR16_of (v : GcmVariant) (ks : Nat) (hks : ks ≤ v.lv.level)
     (ha : stubSide (Impl.Gcm.X86_64.Flag.onFlag 16 (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt stub5)) (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt stub5))) ks blkN 2608 [] = true) :
@@ -675,19 +636,6 @@ theorem streamDecryptW_scrubbed (v : GcmVariant) :
     · exact streamDecryptW_of _ 2 (GcmImpl.lv_le _ (StitchName.lv .vaesAvx512)).2.2.2 (by lit_decide)
     · exact streamDecryptW_of _ 1 (GcmImpl.lv_le _ (StitchName.lv .aesniAvx)).2.2.2 (by lit_decide)
 
-/-- `Spec.Gcm.openPreparedApi`'s function as emitted over `v` meets its contract in
-constant time and returns without secret residue: `openR_of`, its code over
-stubs evaluated for each kind of interleaved loops. -/
-theorem openR_scrubbed (v : GcmVariant) :
-    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.openP v.lvA 48 v.impl.short (v.impl.withBlk (blkR v)) v.impl.callees)
-      (Spec.Gcm.openPreparedApi.contract X86_64.abi 2632) 32 := by
-  rcases v with ⟨ctr, key, gh, _ | ⟨name, sfx, fs, eP, dP, pP, pR, tP⟩⟩
-  · exact openR_of _ false 1 rfl (GcmImpl.lv_le _ ((VecLevel.sse).join .avx)).2.2.2 (by lit_decide)
-  · cases name
-    · exact openR_of _ false 1 rfl (GcmImpl.lv_le _ ((StitchName.lv .vaes).join .avx)).2.2.2 (by lit_decide)
-    · exact openR_of _ true 2 rfl (GcmImpl.lv_le _ ((StitchName.lv .vaesAvx512).join .avx)).2.2.2 (by lit_decide)
-    · exact openR_of _ false 1 rfl (GcmImpl.lv_le _ ((StitchName.lv .aesniAvx).join .avx)).2.2.2 (by lit_decide)
-
 /-- `Spec.Gcm.streamEncryptPreparedApi`'s function as emitted over `v` meets its contract in
 constant time and returns without secret residue: `streamEncryptR_of`, its code over
 stubs evaluated for each kind of interleaved loops. -/
@@ -713,19 +661,6 @@ theorem streamDecryptR_scrubbed (v : GcmVariant) :
     · exact streamDecryptR_of _ 1 (GcmImpl.lv_le _ (StitchName.lv .vaes)).2.2.2 (by lit_decide)
     · exact streamDecryptR_of _ 2 (GcmImpl.lv_le _ (StitchName.lv .vaesAvx512)).2.2.2 (by lit_decide)
     · exact streamDecryptR_of _ 1 (GcmImpl.lv_le _ (StitchName.lv .aesniAvx)).2.2.2 (by lit_decide)
-
-/-- `Spec.Gcm.openPreparedApi`'s function as emitted over `v` meets its contract in
-constant time and returns without secret residue: `openR16_of`, its code over
-stubs evaluated for each kind of interleaved loops. -/
-theorem openR16_scrubbed (v : GcmVariant) (r : R16 v) :
-    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.openP v.lvA 16 v.impl.short (v.impl.withBlk (blkR16 v)) v.impl.callees)
-      (Spec.Gcm.openPreparedApi.contract X86_64.abi 2632) 32 := by
-  rcases v with ⟨ctr, key, gh, _ | ⟨name, sfx, fs, eP, dP, pP, pR, tP⟩⟩
-  · exact openR16_of _ r false 1 rfl (GcmImpl.lv_le _ ((VecLevel.sse).join .avx)).2.2.2 (by lit_decide)
-  · cases name
-    · exact openR16_of _ r false 1 rfl (GcmImpl.lv_le _ ((StitchName.lv .vaes).join .avx)).2.2.2 (by lit_decide)
-    · exact openR16_of _ r true 2 rfl (GcmImpl.lv_le _ ((StitchName.lv .vaesAvx512).join .avx)).2.2.2 (by lit_decide)
-    · exact openR16_of _ r false 1 rfl (GcmImpl.lv_le _ ((StitchName.lv .aesniAvx).join .avx)).2.2.2 (by lit_decide)
 
 /-- `Spec.Gcm.streamEncryptPreparedApi`'s function as emitted over `v` meets its contract in
 constant time and returns without secret residue: `streamEncryptR16_of`, its code over
@@ -1121,6 +1056,70 @@ theorem openToR16_scrubbed (v : GcmVariant) (r : R16 v) :
       spSafe := openToCodeR16_onFlag_spAll v r } v.lvT (openToPreparedOut _) (openToP_fill 16 _ _ _ _ _ hO hF hS) (width_le v _ (copyW_cases v.impl)) (Nat.le_refl _)
     (ha := ha)
 
+/-! ### `vg_aes_gcm_open_prepared`, as a call of the code `open_to` calls
+
+The function of a variant that reads prepared powers calls the code of
+`open` that `vg_aes_gcm_open_to_prepared` calls (`openFnF`, `openFnF16`,
+`vg_aes_gcm_open_prepared<suffix>_core`), with its stack arguments forwarded
+(`Impl.AesGcm.X86_64.Fn.openFwd`), so that the code is in one function. -/
+
+/-- Code of `open` leaking whether the count is at least `t`, called with its
+stack arguments forwarded, meets `openPreparedApi`'s contract. -/
+theorem openFwd_verified {t : Nat} (ht : t = 16 ∨ t = 48) (f : Impl.AesGcm.X86_64.Fn)
+    (hv : Verified target f.code (VG.Proof.AesGcm.Flag.openRoundsContractB t X86_64.abi 2632))
+    (hsp : f.code.all (fun i => !VG.X86_64.isa.writesSp i) = true) (hd : f.code.x86_64Depth ≤ 2632) :
+    Verified target (Impl.ForwardCall.X86_64.forward 40 4 f.name f.code)
+      (Spec.Gcm.openPreparedContract X86_64.abi 2680) :=
+  VG.Proof.AesGcm.Flag.open_keyed
+    (Verified.forward (sig := Spec.Gcm.openPreparedSig) (bytes := 40) (stack := 2632) (Flag.open_ofB ht hv)
+      (by decide) (by decide) (by decide) (by decide) hsp hd
+      (fun vs m₁ m₂ hl hb _ hp => VG.Proof.AesGcm.Flag.openPreparedPre_local _ vs m₁ m₂ hl hb hp)
+      (fun vs m₁ m₂ m' r hl hb _ hp => VG.Proof.AesGcm.Flag.openPreparedRoundsPost_local _ vs m₁ m₂ m' r hl hb hp)
+      (fun vs m m₁ m₂ r hl _ hb _ hp =>
+        VG.Proof.AesGcm.Flag.openPreparedRoundsPostOut_local _ vs m m₁ m₂ r hl hb hp)
+      Flag.open_satF2680
+      (hleak := fun vs m₁ m₂ hl hb _ => VG.Proof.AesGcm.Flag.openPreparedLeak_local _ vs m₁ m₂ hl hb))
+
+theorem openFwd_fill {k : Nat} {n : String → Nat} (f : Impl.AesGcm.X86_64.Fn)
+    (hO : calleeSide f.code k (n "O") = true) :
+    Fill k n (Impl.ForwardCall.X86_64.forward 40 4 openStubO.name openStubO.code)
+      (Impl.ForwardCall.X86_64.forward 40 4 f.name f.code) :=
+  Fill.frame _ _ (Fill.seq (Fill.block _) (Fill.hole _ _ hO))
+
+/-- `Spec.Gcm.openPreparedApi`'s function over `v` on 48 prepared powers or
+the key context, as emitted (`Impl.AesGcm.X86_64.Fn.openFwd`), meets its
+contract in constant time and returns without secret residue. -/
+theorem openFwdR_scrubbed (v : GcmVariant) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.openFwd v.lvA (openFnF v).fn)
+      (Spec.Gcm.openPreparedApi.contract X86_64.abi 2680) 32 :=
+  verifiedScrubbedAllFill (api := Spec.Gcm.openPreparedApi) (n := openToN) (rb := 32) (stack := 2680) (ks := 0)
+    (a := Impl.ForwardCall.X86_64.forward 40 4 openStubO.name openStubO.code)
+    { suffix := v.impl.suffix
+      code := Impl.ForwardCall.X86_64.forward 40 4 (openFnF v).fn.name (openFnF v).fn.code
+      stack := 2680
+      verified := openFwd_verified (.inr rfl) (openFnF v).fn (openCodeF_verified v) (openCodeF_spAll v)
+        (openCodeF_xdepth v)
+      spSafe := forward_spSafe (openCodeF_spAll v) } v.lvA (openPreparedOut _)
+    (openFwd_fill _ (calleeSide_mono (Nat.le_refl _) (show 2632 ≤ openToN "O" by decide) (openCodeF_side v)))
+    (Nat.zero_le _) (Nat.le_refl _) (ha := by lit_decide)
+
+/-- `Spec.Gcm.openPreparedApi`'s function over `v` on 16 prepared powers or
+the key context, as emitted (`Impl.AesGcm.X86_64.Fn.openFwd`), meets its
+contract in constant time and returns without secret residue. -/
+theorem openFwdR16_scrubbed (v : GcmVariant) (r : R16 v) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.openFwd v.lvA (openFnF16 v r).fn)
+      (Spec.Gcm.openPreparedApi.contract X86_64.abi 2680) 32 :=
+  verifiedScrubbedAllFill (api := Spec.Gcm.openPreparedApi) (n := openToN) (rb := 32) (stack := 2680) (ks := 0)
+    (a := Impl.ForwardCall.X86_64.forward 40 4 openStubO.name openStubO.code)
+    { suffix := v.impl.suffix
+      code := Impl.ForwardCall.X86_64.forward 40 4 (openFnF16 v r).fn.name (openFnF16 v r).fn.code
+      stack := 2680
+      verified := openFwd_verified (.inl rfl) (openFnF16 v r).fn (openCodeF16_verified v r) (openCodeF16_spAll v)
+        (openCodeF16_xdepth v)
+      spSafe := forward_spSafe (openCodeF16_spAll v) } v.lvA (openPreparedOut _)
+    (openFwd_fill _ (calleeSide_mono (Nat.le_refl _) (show 2632 ≤ openToN "O" by decide) (openCodeF16_side v)))
+    (Nat.zero_le _) (Nat.le_refl _) (ha := by lit_decide)
+
 end VG.Proof.AesGcm.X86_64
 
 /-!
@@ -1175,8 +1174,8 @@ theorem streamDecryptW_spSafeFn (v : GcmVariant) :
 /-- `openPreparedApi`'s function over `v`: its code writes the stack pointer only in its frames and
 calls (the registration's `spSafe`). -/
 theorem openR_spSafeFn (v : GcmVariant) :
-    (Impl.AesGcm.X86_64.Fn.openP v.lvA 48 v.impl.short (v.impl.withBlk (blkR v)) v.impl.callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ((openRPlain v).spSafe)
+    (Impl.AesGcm.X86_64.Fn.openFwd v.lvA (openFnF v).fn).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  scrubKs_spSafe (forward_spSafe (openCodeF_spAll v))
 
 /-- `openToPreparedApi`'s function over `v`: its code writes the stack pointer only in its frames
 and calls (the registration's `spSafe`). -/
@@ -1202,8 +1201,8 @@ theorem streamDecryptR_spSafeFn (v : GcmVariant) :
 /-- `openPreparedApi`'s function over `v`, on 16 prepared powers: its code writes the stack pointer
 only in its frames and calls (the registration's `spSafe`). -/
 theorem openR16_spSafeFn (v : GcmVariant) (r : R16 v) :
-    (Impl.AesGcm.X86_64.Fn.openP v.lvA 16 v.impl.short (v.impl.withBlk (blkR16 v)) v.impl.callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ((openR16Plain v r).spSafe)
+    (Impl.AesGcm.X86_64.Fn.openFwd v.lvA (openFnF16 v r).fn).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  scrubKs_spSafe (forward_spSafe (openCodeF16_spAll v))
 
 /-- `openToPreparedApi`'s function over `v`, on 16 prepared powers: its code writes the stack
 pointer only in its frames and calls (the registration's `spSafe`). -/

@@ -11,6 +11,7 @@ public import VerifiedGarbage.Impl.AesGcm.X86_64.OpenTo
 public import VerifiedGarbage.Impl.AesGcm.X86_64.SealGather
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.ForwardCall.X86_64
 
 /-! # AES-GCM on x86-64: the functions as emitted
 
@@ -80,10 +81,12 @@ def streamEncryptW (v : VecLevel) (c : Callees) : Prog isa :=
 def streamDecryptW (v : VecLevel) (c : Callees) : Prog isa :=
   scrubAll v 0 2608 (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamDecrypt c))
 
-/-- `Spec.Gcm.openPreparedApi`'s function, as `sealP`. -/
-def openP (v : VecLevel) (t : Nat) (short : Bool) (cp c : Callees) : Prog isa :=
-  scrubAll v 32 2632 (Impl.Gcm.X86_64.Flag.onFlag t (withStackArgScratch 2608 4 (openCodeP short cp))
-    (withStackArgScratch 2608 4 (openCode short c)))
+/-- `Spec.Gcm.openPreparedApi`'s function on prepared powers as emitted: a
+call of `f`, its code by the count on the powers or on the key context, which
+`vg_aes_gcm_open_to_prepared` calls too, with its four stack arguments
+forwarded in a frame of 40 bytes, which keeps the stack's alignment. -/
+def openFwd (v : VecLevel) (f : Fn) : Prog isa :=
+  scrubAll v 32 2680 (Impl.ForwardCall.X86_64.forward 40 4 f.name f.code)
 
 /-- `Spec.Gcm.streamEncryptPreparedApi`'s function, as `sealP`. -/
 def streamEncryptP (v : VecLevel) (t : Nat) (cp c : Callees) : Prog isa :=

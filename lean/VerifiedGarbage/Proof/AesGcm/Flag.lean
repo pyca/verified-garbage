@@ -371,4 +371,180 @@ theorem openToFlaggedLeak_local (pb : Nat) : ∀ vs m₁ m₂, vs.length = (Spec
     rfl
   · simp only [hr, not_false_eq_true, ↓reduceIte]
 
+/-! ## `open` on a prepared key context, called with its stack arguments forwarded
+
+`openRoundsContract`'s precondition, postcondition and leak read the memory
+on entry only within the function's buffers, as a call that forwards its
+stack arguments needs (`VG.X86_64.Verified.forward`). -/
+
+/-- The count of the prepared key context at `p` depends only on bytes within it. -/
+theorem powerCount_congr {m₁ m₂ : Mem} {p : Addr}
+    (h : ∀ i < 129 * 8, m₂ (p + BitVec.ofNat 64 i) = m₁ (p + BitVec.ofNat 64 i)) :
+    powerCount m₂ p = powerCount m₁ p := by
+  have e : m₂.readW (p + BitVec.ofNat 64 1024) 64 = m₁.readW (p + BitVec.ofNat 64 1024) 64 := by
+    apply Mem.readW_congr
+    intro i hi
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+    exact h (1024 + i) (by omega_using [hi])
+  simp only [Proof.Gcm.powerCount_wide]
+  rw [show (p + 1024 : Addr) = p + BitVec.ofNat 64 1024 from rfl, e]
+
+/-- `PreparedRepr` depends only on bytes within the context. -/
+theorem preparedRepr_congr {m₁ m₂ : Mem} {p : Addr}
+    (h : ∀ i < 129 * 8, m₂ (p + BitVec.ofNat 64 i) = m₁ (p + BitVec.ofNat 64 i))
+    (hr : PreparedRepr m₁ p) : PreparedRepr m₂ p :=
+  (flaggedPowers_congr (t := 0) h ⟨Nat.zero_le _, hr⟩).2
+
+theorem openPreparedPre_local (pb : Nat) : ∀ vs m₁ m₂, vs.length = (openPreparedSig.words pb).length →
+    (∀ b ∈ Sig.bufs openPreparedSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+    Curry.apply (openPreparedSig.words pb) (openPreparedPre pb) vs m₁ →
+      Curry.apply (openPreparedSig.words pb) (openPreparedPre pb) vs m₂ := by
+  intro vs m₁ m₂ hlen hb h
+  obtain ⟨ctx, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 9) hlen
+  replace hlen := Nat.succ.inj hlen
+  iterate 9
+    obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+  obtain rfl := List.eq_nil_of_length_eq_zero hlen
+  simp only [openPreparedSig, Proof.Gcm.wide_words, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+  have hc := AesGcm.agree_of hb.1
+  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
+    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb] (openPreparedPre pb) _ m₁ at h
+  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
+    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb] (openPreparedPre pb) _ m₂
+  dsimp only [Curry.apply, openPreparedPre, ArgWord.ofRaw, IntTy.bits] at h ⊢
+  exact ⟨h.1, preparedRepr_congr hc h.2⟩
+
+theorem openPreparedRoundsPost_local (pb : Nat) : ∀ vs m₁ m₂ m' r, vs.length = (openPreparedSig.words pb).length →
+    (∀ b ∈ Sig.bufs openPreparedSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+    Curry.apply (openPreparedSig.words pb) (AesGcm.openRoundsPost pb) vs m₁ m' r →
+      Curry.apply (openPreparedSig.words pb) (AesGcm.openRoundsPost pb) vs m₂ m' r := by
+  intro vs m₁ m₂ m' r hlen hb h
+  obtain ⟨ctx, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 9) hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨rd, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨nonce, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨nl, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨aad, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨al, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨data, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨len, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨tag, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨tl, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain rfl := List.eq_nil_of_length_eq_zero hlen
+  simp only [openPreparedSig, Proof.Gcm.wide_words, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+  have hc := AesGcm.agree_of hb.1
+  have hN := AesGcm.agree_of hb.2.1
+  have hA := AesGcm.agree_of hb.2.2.1
+  have hD := AesGcm.agree_of hb.2.2.2.1
+  have hT := AesGcm.agree_of hb.2.2.2.2
+  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
+    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb] (AesGcm.openRoundsPost pb) _
+    m₁ m' r at h
+  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
+    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb] (AesGcm.openRoundsPost pb) _
+    m₂ m' r
+  dsimp only [Curry.apply, AesGcm.openRoundsPost, ArgWord.ofRaw, IntTy.bits] at h ⊢
+  intro hr
+  have := Nat.mod_le len.toNat (2 ^ pb)
+  rw [AesGcm.openResult_local (pb := pb) (AesGcm.le15 hr) (fun i hi => hc i (by omega_using [hi])) hN hA hD hT,
+    AesGcm.bytesAt_congr (p := data) (n := (len.setWidth pb).toNat) fun i hi => hD i (by
+      rw [BitVec.toNat_setWidth] at hi; omega_using [this, hi])]
+  exact h hr
+
+/-- `openRoundsPost` reads the memory on return only within the buffers. -/
+theorem openPreparedRoundsPostOut_local (pb : Nat) : ∀ vs m m₁ m₂ r, vs.length = (openPreparedSig.words pb).length →
+    (∀ b ∈ Sig.bufs openPreparedSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+    Curry.apply (openPreparedSig.words pb) (AesGcm.openRoundsPost pb) vs m m₁ r →
+      Curry.apply (openPreparedSig.words pb) (AesGcm.openRoundsPost pb) vs m m₂ r := by
+  intro vs m m₁ m₂ r hlen hb h
+  obtain ⟨ctx, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 9) hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨rd, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨nonce, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨nl, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨aad, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨al, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨data, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨len, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨tag, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨tgl, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain rfl := List.eq_nil_of_length_eq_zero hlen
+  simp only [openPreparedSig, Proof.Gcm.wide_words, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb,
+    ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb] (AesGcm.openRoundsPost pb) _ m m₁ r at h
+  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb,
+    ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb] (AesGcm.openRoundsPost pb) _ m m₂ r
+  dsimp only [Curry.apply, AesGcm.openRoundsPost, ArgWord.ofRaw] at h ⊢
+  intro hr
+  have := Nat.mod_le len.toNat (2 ^ pb)
+  rw [AesGcm.bytesAt_congr (m₁ := m₁) (m₂ := m₂) (p := data) (n := (len.setWidth pb).toNat) fun i hi =>
+      AesGcm.agree_of hb.2.2.2.1 i (by rw [BitVec.toNat_setWidth] at hi; omega_using [this, hi])]
+  exact h hr
+
+theorem openPreparedLeak_local (pb : Nat) : ∀ vs m₁ m₂, vs.length = (openPreparedSig.words pb).length →
+    (∀ b ∈ Sig.bufs openPreparedSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+    Curry.apply (openPreparedSig.words pb) (openPreparedLeak pb) vs m₁ =
+      Curry.apply (openPreparedSig.words pb) (openPreparedLeak pb) vs m₂ := by
+  intro vs m₁ m₂ hlen hb
+  obtain ⟨ctx, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 9) hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨rd, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨nonce, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨nl, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨aad, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨al, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨data, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨len, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨tag, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain ⟨tl, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+  replace hlen := Nat.succ.inj hlen
+  obtain rfl := List.eq_nil_of_length_eq_zero hlen
+  simp only [openPreparedSig, Proof.Gcm.wide_words, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+    forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+  change Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
+    ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb] (openPreparedLeak pb) _ m₁ =
+    Curry.apply [ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr,
+      ArgWord.int pb, ArgWord.addr, ArgWord.int pb, ArgWord.addr, ArgWord.int pb] (openPreparedLeak pb) _ m₂
+  dsimp only [Curry.apply, openPreparedLeak, openLeak, ArgWord.ofRaw, IntTy.bits]
+  obtain hf : flagLeak m₂ ctx = flagLeak m₁ ctx := by
+    simp only [flagLeak, powerCount_congr (AesGcm.agree_of hb.1)]
+  rw [hf]
+  refine congrArg (List.cons _) ?_
+  by_cases hr : (rd.setWidth pb).toNat = 10 ∨ (rd.setWidth pb).toNat = 12 ∨
+    (rd.setWidth pb).toNat = 14
+  · simp only [hr, not_true_eq_false, ↓reduceIte]
+    simp only [AesGcm.openResult_local (pb := pb) (AesGcm.le15 hr) (fun i hi => AesGcm.agree_of hb.1 i (by omega_using [hi]))
+      (AesGcm.agree_of hb.2.1) (AesGcm.agree_of hb.2.2.1) (AesGcm.agree_of hb.2.2.2.1) (AesGcm.agree_of hb.2.2.2.2)]
+  · simp only [hr, not_false_eq_true, ↓reduceIte]
+
 end VG.Proof.AesGcm.Flag

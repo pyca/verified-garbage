@@ -117,8 +117,8 @@ open VG.Proof.AesGcm.X86_64
 def artifactsR (v : GcmVariant) : List (Artifact X86_64.target) := [
   Spec.Gcm.openPreparedApi.artifact X86_64.target {
     suffix := v.impl.suffix
-    code := Impl.AesGcm.X86_64.Fn.openP v.lvA 48 v.impl.short (v.impl.withBlk (blkR v)) v.impl.callees
-    verified := Proof.AesGcm.X86_64.openR_scrubbed v
+    code := Impl.AesGcm.X86_64.Fn.openFwd v.lvA (openFnF v).fn
+    verified := Proof.AesGcm.X86_64.openFwdR_scrubbed v
     spSafe := Proof.AesGcm.X86_64.openR_spSafeFn v },
   Spec.Gcm.openToPreparedApi.artifact X86_64.target {
     suffix := v.impl.suffix
@@ -177,8 +177,8 @@ prepared powers: by the count, those or the ones on the key context. -/
 def artifactsR16W (v : GcmVariant) (r : R16 v) : List (Artifact X86_64.target) := [
   Spec.Gcm.openPreparedApi.artifact X86_64.target {
     suffix := v.impl.suffix
-    code := Impl.AesGcm.X86_64.Fn.openP v.lvA 16 v.impl.short (v.impl.withBlk (blkR16 v)) v.impl.callees
-    verified := Proof.AesGcm.X86_64.openR16_scrubbed v r
+    code := Impl.AesGcm.X86_64.Fn.openFwd v.lvA (openFnF16 v r).fn
+    verified := Proof.AesGcm.X86_64.openFwdR16_scrubbed v r
     spSafe := Proof.AesGcm.X86_64.openR16_spSafeFn v r },
   Spec.Gcm.openToPreparedApi.artifact X86_64.target {
     suffix := v.impl.suffix

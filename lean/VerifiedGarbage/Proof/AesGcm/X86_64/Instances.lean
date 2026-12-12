@@ -1239,9 +1239,8 @@ theorem openCodeF_mx (v : GcmVariant) : (openCodeF v).allInstrs (fun i => !VG.X8
 
 /-- `vg_aes_gcm_open_prepared` of a variant whose loops read the 48 powers,
 for `open_to` to call on a context whose powers are present, as an internal
-function of its own, `vg_aes_gcm_open_prepared<suffix>_core`, with the code
-as it was: the function of that name returns without secret residue
-(`openR_scrubbed`). -/
+function of its own, `vg_aes_gcm_open_prepared<suffix>_core`, which
+`vg_aes_gcm_open_prepared` calls too (`openFwdR_scrubbed`). -/
 def openFnF (v : GcmVariant) : OpenTo.OpenFn Proof.Gcm.X86_64.Stitch.CtxMode.flagged :=
   .ofFlagged ⟨Spec.Gcm.openPreparedApi.name ++ v.impl.suffix ++ "_core", openCodeF v⟩ (openCodeF_verified v)
     (openCodeF_spAll v) (openCodeF_xdepth v) (openCodeF_mx v)
@@ -1427,9 +1426,8 @@ theorem openCodeF16_mx (v : GcmVariant) :
 
 /-- `vg_aes_gcm_open_prepared` of a variant whose loops read 16 powers, for
 `open_to` to call on a context whose count is at least 16, as an internal
-function of its own, `vg_aes_gcm_open_prepared<suffix>_core`, with the code
-as it was: the function of that name returns without secret residue
-(`openR16_scrubbed`). -/
+function of its own, `vg_aes_gcm_open_prepared<suffix>_core`, which
+`vg_aes_gcm_open_prepared` calls too (`openFwdR16_scrubbed`). -/
 def openFnF16 (v : GcmVariant) (r : R16 v) : OpenTo.OpenFn (Proof.Gcm.X86_64.Stitch.CtxMode.flaggedT 16) :=
   .ofFlagged ⟨Spec.Gcm.openPreparedApi.name ++ v.impl.suffix ++ "_core", openCodeF16 v⟩ (openCodeF16_verified v r)
     (openCodeF16_spAll v) (openCodeF16_xdepth v) (openCodeF16_mx v)
