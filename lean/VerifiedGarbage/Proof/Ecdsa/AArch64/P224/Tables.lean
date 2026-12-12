@@ -32,14 +32,27 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
 
 theorem p224_combConsts : p224.combConsts = [(p224.tsym, p224.combWords)] := rfl
 
-theorem p224_tbl_len : Impl.P224.hcomb.length = 16 := by decide
+/-- The words of tables of affine points: `2 n` per entry. -/
+theorem tcombWords_length_sum (n R p : Nat) (tbl : List (List (Nat × Nat))) :
+    (Impl.Weierstrass.tcombWords n R p tbl).length = 2 * n * (tbl.map List.length).sum := by
+  unfold Impl.Weierstrass.tcombWords
+  induction tbl with
+  | nil => simp
+  | cons t tbl ih =>
+    rw [List.flatMap_cons, List.length_append, ih, List.map_cons, List.sum_cons, Nat.mul_add]
+    congr 1
+    induction t with
+    | nil => simp
+    | cons q t ih' => simp only [List.flatMap_cons, List.length_append, ih', List.length_map, List.length_range,
+        List.length_cons, Nat.mul_succ]; omega_using []
 
-theorem p224_tbl_lenH : ∀ j < 16, (Impl.P224.hcomb.getD j []).length = 64 := by decide
+theorem p224_tbl_entries : (Impl.P224.hcomb54.map List.length).sum = 296 := by decide
 
-/-- `p224.combWords` has `16 · 64 · 8` words. -/
-theorem p224_combWords_length : p224.combWords.length = 8192 :=
-  (Proof.Weierstrass.tcombWords_length (n := p224.n) (R := p224.R) (p := p224.C.p)
-    (H := 64) (tbl := p224.tbl) p224_tbl_len p224_tbl_lenH).trans rfl
+/-- `p224.combWords` has `(12 · 16 + 13 · 8) · 8` words. -/
+theorem p224_combWords_length : p224.combWords.length = 2368 := by
+  rw [Impl.Ecdsa.AArch64.Cfg.combWords, tcombWords_length_sum]
+  show 2 * 4 * (Impl.P224.hcomb54.map List.length).sum = 2368
+  rw [p224_tbl_entries]
 
 /-- The memory of the contracts' witnesses: the tables at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the
