@@ -126,7 +126,7 @@ theorem finalPass_read_future (work out aux : Addr) (c : CheckConstants)
   induction u with
   | zero => rfl
   | succ u ih =>
-    rw [finalPassData,checkRun_read_other _ _ _ _ _ _ _
+    dsimp only [finalPassData]; rw [checkRun_read_other _ _ _ _ _ _ _
       (fun j _ => checkSlice_sep out (by omega_using [hk, hu]) hk (by omega_using [hu]) i j),ih (by omega_using [hu])]
 
 /-- Auxiliary input reads survive all final-pass output writes. -/
@@ -185,7 +185,7 @@ theorem finalPass_read_written (work out aux : Addr) (c : CheckConstants)
         (fun j _ => ha.sep (checkAddr_contains aux (by omega_using [hn]) i) (checkAddr_contains out (by omega_using [hn]) j))]
       rw [finalPass_read_future work out aux c d (Nat.le_refl _) (by omega_using [hn]) i,
         finalPass_read_aux work out aux c d (by omega_using [hn]) (by omega_using [hn]) i ha]
-    · rw [finalPassData,checkRun_read_other _ _ _ _ _ _ _
+    · dsimp only [finalPassData]; rw [checkRun_read_other _ _ _ _ _ _ _
         (fun j _ => checkSlice_sep out (by omega_using [hn]) (by omega_using [hn, hk]) he i j)]
       exact ih (by omega_using [hn]) (by omega_using [hk, he])
 

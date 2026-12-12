@@ -411,7 +411,7 @@ theorem finalPass_step (work out aux : Addr) (c : CheckConstants)
       checkRun (fun p => Inverse.rawFinalValues (readPair d.mem (work+BitVec.ofNat 64 (16*u)) 128 p))
         (out+BitVec.ofNat 64 (16*u)) (aux+BitVec.ofNat 64 (16*u)) c
         (finalPassData work out aux c d u) allChecks := by
-  rw [finalPassData,finalPass_readPair work out aux c d (by omega_using [hu]) hu hd]
+  dsimp only [finalPassData]; rw [finalPass_readPair work out aux c d (by omega_using [hu]) hu hd]
 
 end VG.Proof.MlDsa.AArch64.Optimized.Paired
 
