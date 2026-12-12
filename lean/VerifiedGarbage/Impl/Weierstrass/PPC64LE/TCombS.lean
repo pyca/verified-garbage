@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.TCombHC
+public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.TCombJ
 
 /-!
 # Hamburg's signed comb with one accumulator and a narrower top comb, on PPC64LE
@@ -15,8 +16,8 @@ place by the incomplete mixed addition (`vg_<curve>_point_jmadd`), then `P`
 is doubled in place by the doubling for any `a` (`dblJAIP`, dbl-2007-bl,
 `vg_<curve>_point_jdbla`), then round `0`'s combs are added the same way, its
 top comb first. Every addition but the very last is exact
-(`gamb_r1`, `gamb_r0`); the last fails only for two scalars, which the caller
-sets apart. At the end `P` goes to homogeneous coordinates in place
+(`gamb_r1`, `gamb_r0`); the last is exact unless `k ≡ d (mod n)` for the
+bottom comb's round-0 digit `d` (`gamb_last`), which the caller rules out. At the end `P` goes to homogeneous coordinates in place
 (`vg_<curve>_point_jtoh`) and to `R`.
 
 The top comb's row follows the `J` rows of `w` teeth in the same table: it is
@@ -74,21 +75,11 @@ def stepS (hb i : Nat) : Prog isa :=
 def roundS (hb w' i : Nat) (fst : Bool) : Prog isa :=
   .seq (K.topS hb w' i fst) <| .seq (.block [.li .r31 K.J]) (.loop (K.stepS hb i) more)
 
-/-- `r9` the bitwise or of the `k` words at `o` (`r9 = 0` exactly when they
-are all zero), through `r5`. -/
-def orWords (o : Nat) : Nat → List Instr
-  | 0 => [.li .r9 0]
-  | k + 1 => orWords o k ++ [.load .d .r5 wb (o + 8 * k), .logic .or .r9 .r9 .r5]
-
-/-- `r9 = (r9 >> 1) | (r9 & 1)`: below `2^63`, and zero exactly when `r9` was,
-through `r6`. -/
-def halve : List Instr := [.lsl .r6 .r9 63, .lsr .d .r6 .r6 63, .lsr .d .r9 .r9 1, .logic .or .r9 .r9 .r6]
-
 /-- `R = (0 : 1 : 0)` if its `Z` is zero (the sum was `O`, whose Jacobian
-`Z` is zero), with `1` from `Q`'s `Z` (an entry's, Montgomery's one). -/
+`Z` is zero), with `1` from `Q`'s `Z` (an entry's, Montgomery's one): the
+mask of a nonzero `Z` (`zMask`), and `R` kept under it. -/
 def zeroFix : List Instr :=
-  orWords K.L.R.z K.L.M.n ++ halve ++ [.li .r7 0] ++ eqMask .r7 ++ sel K.L.M.n K.L.R.x K.L.R.x K.zero ++
-    sel K.L.M.n K.L.R.y K.L.R.y K.Q.z ++ sel K.L.M.n K.L.R.z K.L.R.z K.zero
+  K.zMask ++ selPt K.L.M.n K.L.R ⟨K.zero, K.Q.z, K.zero⟩ K.L.R
 
 /-- The comb: `a` and `3b` to the point functions' slots, round `1`, `P`
 doubled in place, round `0`, then `R = P` in homogeneous coordinates, or
