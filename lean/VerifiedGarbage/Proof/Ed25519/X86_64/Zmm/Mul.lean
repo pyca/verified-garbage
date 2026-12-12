@@ -1153,7 +1153,7 @@ theorem entry_rep {P : Spec.Ed25519.Point} {v : ℤ} (hP : Rep P (v • baseAff)
     Rep (vAddPt P (negIf (decide (nib S i < 16)) (selEntry j (mag (nib S i)))))
       ((sdig S i * 1024 ^ j + v) • baseAff) := by
   obtain hmag : mag (nib S i) < 17 := by unfold mag nib; split <;> omega_arith
-  obtain ⟨q₀, hq₀, hrq₀⟩ := combCached_ok j (mag (nib S i)) hj hmag
+  obtain ⟨q₀, hq₀, -, hrq₀⟩ := combCached_ok j (mag (nib S i)) hj hmag
   obtain hcc : selEntry j (mag (nib S i)) = cache q₀ := by
     rw [← hq₀, selEntry, ← combCached_T j (mag (nib S i))]; rfl
   let q := if nib S i < 16 then negPoint q₀ else q₀

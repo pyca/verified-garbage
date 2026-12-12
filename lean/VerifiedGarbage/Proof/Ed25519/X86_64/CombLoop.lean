@@ -39,6 +39,10 @@ namespace VG.Proof.Ed25519.X86_64
 open VG VG.X86_64 VG.Impl.Ed25519.X86_64
 open VG.Proof.X25519.X86_64 (off ofs Keeps clob Outside)
 
+export VG.Proof.Ed25519.Comb26 (bits5 digit_bits mag nib oddSum evenSum comb_partial geom combGVal_eq
+  sdig oddSumZ evenSumZ oddSumZ_eq evenSumZ_eq combVal comb_sum topBit nib_51 combValS combValS_sum
+  combValS_25)
+
 /-- The chunk step `c` reads. -/
 def combIdx (c : Nat) : Nat := if c < 26 then 2 * c + 1 else 2 * (c - 26)
 
@@ -106,26 +110,6 @@ theorem combIndex_ok (s : State) {c : Nat} (hc : c < 52) (hb : s.gpr .rbx = BitV
     · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
       simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2, ite_false]
       exact ka.1 r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact hr)
-
-/-- The five low bits of `x`. -/
-theorem bits5 (x : Nat) :
-    x % 32 = ((((x / 16) % 2 * 2 + (x / 8) % 2) * 2 + (x / 4) % 2) * 2 + (x / 2) % 2) * 2 + x % 2 := by
-  rw [show (32 : Nat) = 2 ^ 5 from rfl, Nat.mod_pow_succ, Nat.mod_pow_succ, Nat.mod_pow_succ,
-    Nat.mod_pow_succ, Nat.mod_pow_succ]
-  simp only [Nat.pow_zero, Nat.mod_one, Nat.div_one, Nat.reducePow]
-  generalize x / 16 % 2 = a; generalize x / 8 % 2 = b; generalize x / 4 % 2 = c
-  generalize x / 2 % 2 = d; generalize x % 2 = e
-  omega_arith
-
-theorem digit_bits (S i : Nat) :
-    (S / 32 ^ i) % 32 = (((((S / 2 ^ (5 * i + 4)) % 2 * 2 + (S / 2 ^ (5 * i + 3)) % 2) * 2 +
-      (S / 2 ^ (5 * i + 2)) % 2) * 2 + (S / 2 ^ (5 * i + 1)) % 2) * 2 + (S / 2 ^ (5 * i)) % 2) := by
-  obtain h32 : 32 ^ i = 2 ^ (5 * i) := by rw [pow_mul]; norm_num
-  obtain e : ∀ t, S / 2 ^ (5 * i + t) = S / 32 ^ i / 2 ^ t := fun t => by
-    rw [h32, Nat.div_div_eq_div_mul, ← pow_add]
-  rw [e 4, e 3, e 2, e 1, ← Nat.add_zero (5 * i), e 0]
-  simp only [pow_zero, Nat.div_one, Nat.reducePow]
-  exact bits5 _
 
 theorem combBit_ea {s : State} {base : Addr} (hs : Scratch s base) {i : Nat}
     (hrcx : s.gpr .rcx = BitVec.ofNat 64 (5 * i)) (t : Nat) :
@@ -312,9 +296,6 @@ namespace VG.Proof.Ed25519.X86_64
 open VG VG.X86_64 VG.Impl.Ed25519.X86_64
 open VG.Proof.X25519.X86_64 (off ofs Keeps clob Outside)
 
-/-- The magnitude of the digit `n - 16`. -/
-def mag (n : Nat) : Nat := if n < 16 then 16 - n else n - 16
-
 /-- The mask of the digit `n - 16`'s sign: all ones if it is negative. -/
 def signMask (n : Nat) : BitVec 64 := if n < 16 then BitVec.allOnes 64 else 0
 
@@ -455,128 +436,6 @@ open VG VG.X86_64 VG.Impl.Ed25519.X86_64 VG.Proof.Ed25519 Edwards
 open VG.Proof.X25519.X86_64 (off ofs Keeps clob Outside)
 
 variable {fld : Arith} [EdArith fld]
-
-/-- Digit `i` of `S` in radix 32. -/
-def nib (S i : Nat) : Nat := (S / 32 ^ i) % 32
-
-/-- `Σ_{j < c} n_{2j+1} 1024^j`. -/
-def oddSum (S : Nat) : Nat → Nat
-  | 0 => 0
-  | c + 1 => oddSum S c + nib S (2 * c + 1) * 1024 ^ c
-
-/-- `Σ_{j < c} n_{2j} 1024^j`. -/
-def evenSum (S : Nat) : Nat → Nat
-  | 0 => 0
-  | c + 1 => evenSum S c + nib S (2 * c) * 1024 ^ c
-
-theorem comb_partial (S : Nat) : ∀ n, 32 * oddSum S n + evenSum S n = S % 1024 ^ n
-  | 0 => by simp [oddSum, evenSum, Nat.mod_one]
-  | n + 1 => by
-    obtain ih := comb_partial S n
-    obtain h32 : 1024 ^ n = 32 ^ (2 * n) := by rw [pow_mul]; norm_num
-    obtain hd : S / 32 ^ (2 * n + 1) = S / 32 ^ (2 * n) / 32 := by
-      rw [Nat.div_div_eq_div_mul, ← pow_succ]
-    obtain hm : S % 1024 ^ (n + 1) = S % 1024 ^ n + 1024 ^ n * (S / 1024 ^ n % 1024) := by
-      rw [pow_succ, Nat.mod_mul]
-    simp only [oddSum, evenSum, nib]
-    rw [hm, ← ih, hd, h32]
-    generalize S / 32 ^ (2 * n) = x
-    generalize 32 ^ (2 * n) = y
-    have : x % 1024 = x % 32 + 32 * (x / 32 % 32) := by omega_arith
-    rw [this]; ring
-
-/-- `Σ_{j < c} 1024^j`. -/
-def geom : Nat → Nat
-  | 0 => 0
-  | c + 1 => geom c + 1024 ^ c
-
-theorem combGVal_eq : combGVal = 16 * geom 26 := by decide
-
-/-- The comb's digit `i`: `n_i - 16`, from `-16` to `15`. -/
-def sdig (S i : Nat) : ℤ := (nib S i : ℤ) - 16
-
-/-- `Σ_{j < c} d_{2j+1} 1024^j`. -/
-def oddSumZ (S : Nat) : Nat → ℤ
-  | 0 => 0
-  | c + 1 => oddSumZ S c + sdig S (2 * c + 1) * 1024 ^ c
-
-/-- `Σ_{j < c} d_{2j} 1024^j`. -/
-def evenSumZ (S : Nat) : Nat → ℤ
-  | 0 => 0
-  | c + 1 => evenSumZ S c + sdig S (2 * c) * 1024 ^ c
-
-theorem oddSumZ_eq (S : Nat) : ∀ c, oddSumZ S c = oddSum S c - 16 * geom c
-  | 0 => rfl
-  | c + 1 => by
-    simp only [oddSumZ, oddSum, geom, oddSumZ_eq S c, sdig]
-    push_cast; ring
-
-theorem evenSumZ_eq (S : Nat) : ∀ c, evenSumZ S c = evenSum S c - 16 * geom c
-  | 0 => rfl
-  | c + 1 => by
-    simp only [evenSumZ, evenSum, geom, evenSumZ_eq S c, sdig]
-    push_cast; ring
-
-/-- The accumulator's multiple of `B` after `c` steps. -/
-def combVal (S c : Nat) : ℤ :=
-  if c ≤ 26 then combGVal + oddSumZ S c else 32 * (combGVal + oddSumZ S 26) + combGVal + evenSumZ S (c - 26)
-
-theorem comb_sum {S : Nat} (hS : S < 2 ^ 256) : combVal S 52 = S := by
-  simp only [combVal, show ¬ 52 ≤ 26 by decide, ↓reduceIte, show 52 - 26 = 26 from rfl, oddSumZ_eq,
-    evenSumZ_eq, combGVal_eq]
-  obtain h := comb_partial S 26
-  rw [Nat.mod_eq_of_lt (by have : (2 : Nat) ^ 256 < 1024 ^ 26 := by norm_num
-                           omega_arith)] at h
-  obtain h' : (32 * oddSum S 26 + evenSum S 26 : ℤ) = S := by exact_mod_cast h
-  push_cast
-  linear_combination h'
-
-/-- Bit 255 of `S`, which the comb's start holds (`combStart`). -/
-def topBit (S : Nat) : Bool := decide ((S / 2 ^ 255) % 2 = 1)
-
-/-- The top chunk is the top bit. -/
-theorem nib_51 {S : Nat} (hS : S < 2 ^ 256) : (nib S 51 : ℤ) = if topBit S then 1 else 0 := by
-  obtain h : S / 32 ^ 51 = S / 2 ^ 255 := by norm_num
-  obtain hlt : S / 2 ^ 255 < 2 := by omega_arith
-  obtain hmod : S / 2 ^ 255 % 32 = S / 2 ^ 255 := Nat.mod_eq_of_lt (by omega_arith)
-  by_cases hb : S / 2 ^ 255 % 2 = 1
-  · simp only [nib, topBit, h, hmod, hb, decide_true, ↓reduceIte]
-    rw [show S / 2 ^ 255 = 1 by omega_arith]; rfl
-  · simp only [nib, topBit, h, hmod, hb, decide_false, Bool.false_eq_true, ↓reduceIte]
-    rw [show S / 2 ^ 255 = 0 by omega_arith]; rfl
-
-/-- The accumulator's multiple of `B` after `c` steps, from the start for the top chunk
-(`combStart`), for which five doublings make up for the digits' offset (`combStart_32`); step
-25, the top chunk's, adds nothing. -/
-def combValS (S c : Nat) : ℤ :=
-  if c ≤ 26 then combStartVal (topBit S) + oddSumZ S (min c 25)
-  else 32 * (combStartVal (topBit S) + oddSumZ S 25) + evenSumZ S (c - 26)
-
-theorem combValS_sum {S : Nat} (hS : S < 2 ^ 256) : combValS S 52 • baseAff = (S : ℤ) • baseAff := by
-  obtain hW : ∀ b : Bool, combStartW b + 512 * 1024 ^ 25 = 33 * combGVal + 32 * (if b then 1 else 0) * 1024 ^ 25 := by
-    decide +kernel
-  obtain hW' : ((combStartW (topBit S) : Nat) : ℤ) + 512 * 1024 ^ 25 =
-      33 * combGVal + 32 * (if topBit S then 1 else 0) * 1024 ^ 25 := by
-    have := congrArg (fun n : Nat => (n : ℤ)) (hW (topBit S))
-    simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] at this
-    rw [this]; split <;> simp
-  obtain e : combValS S 52 = (S : ℤ) + ((32 * combStartVal (topBit S) : Nat) : ℤ) -
-      ((combStartW (topBit S) : Nat) : ℤ) := by
-    obtain h := comb_sum hS
-    obtain h51 := nib_51 hS
-    have ho : oddSumZ S 26 = oddSumZ S 25 + sdig S 51 * 1024 ^ 25 := rfl
-    simp only [combVal, combValS, show ¬ 52 ≤ 26 by decide, ↓reduceIte, show 52 - 26 = 26 from rfl,
-      ho, sdig] at h ⊢
-    push_cast
-    linear_combination h + hW' - 32 * 1024 ^ 25 * h51
-  rw [e, sub_smul, add_smul]
-  simp only [natCast_zsmul]
-  rw [combStart_32, add_sub_cancel_right]
-
-/-- Step 25, the top chunk's, keeps the value. -/
-theorem combValS_25 (S : Nat) : combValS S 25 = combValS S 26 := by
-  simp only [combValS, show (25 : Nat) ≤ 26 by decide, le_refl, ↓reduceIte, show min 25 25 = 25 from rfl,
-    show min 26 25 = 25 from rfl]
 
 theorem combIdx_nibS (S c : Nat) (hc : c < 52) (h25 : c ≠ 25) :
     sdig S (combIdx c) * 1024 ^ (combTblIdx c) +
@@ -762,7 +621,7 @@ theorem combAdd_ok {sel : List Instr} (hsel : SelOk sel) {b : State} {base T : A
   obtain ud : env u'.mem base 16 = Spec.Ed25519.d := (eu 16 (by decide)).trans bd
   obtain up : point (env u'.mem base) 0 1 2 3 = point (env b.mem base) 0 1 2 3 := by
     simp only [point, eu 0 (by decide), eu 1 (by decide), eu 2 (by decide), eu 3 (by decide)]
-  obtain ⟨q₀, hq₀, hrq₀⟩ := combCached_ok (combTblIdx c) (mag (nib S (combIdx c))) (combTblIdx_lt hc) hmag
+  obtain ⟨q₀, hq₀, -, hrq₀⟩ := combCached_ok (combTblIdx c) (mag (nib S (combIdx c))) (combTblIdx_lt hc) hmag
   let q := if nib S (combIdx c) < 16 then negPoint q₀ else q₀
   obtain hsel : (⟨env u.mem base 4, env u.mem base 5, env u.mem base 6, 2⟩ : Spec.Ed25519.Point) = cache q₀ := by
     rw [← hq₀]
