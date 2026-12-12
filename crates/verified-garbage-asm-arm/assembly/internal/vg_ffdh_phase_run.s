@@ -5,6 +5,7 @@
 // gives.
 
 vg_ffdh_phase_run:
+	.p2align 5
 	add r12, sp, #0
 	str lr, [r12, #68]
 	ldr r0, [sp, #0]

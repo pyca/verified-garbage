@@ -12,7 +12,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_phase_run_umaal() {
     core::arch::naked_asm!(
-        r"add r12, sp, #0
+        r".p2align 5
+add r12, sp, #0
 str lr, [r12, #68]
 ldr r0, [sp, #0]
 ldr r6, [sp, #12]
