@@ -5,6 +5,9 @@ public import VerifiedGarbage.TCB.AArch64.Isa
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 import VerifiedGarbage.Proof.Framework.AArch64.ResidueTaint
 
+-- separate module: what a run takes of the unknowns, apart from the selectors' lift, for any proof that
+-- compares runs whose unknowns differ
+
 /-!
 # What a run takes of the unknowns (AArch64)
 
