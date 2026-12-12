@@ -39,7 +39,7 @@ def uOps : List FieldOp := [.add 0 2 1, .sub 2 2 1]
 
 /-- The u-coordinate `(Z + Y) / (Z - Y)`, frozen into `FR`. -/
 def uEncode (umaal : Bool) : Prog isa :=
-  .seq (fieldCode false uOps) (.seq (pointAffine umaal) (.block (VG.Impl.Ed25519.Arm.freeze 0)))
+  .seq (fieldCode false uOps) (.seq (pointAffine umaal) (VG.Impl.Ed25519.Arm.freeze 0))
 
 /-- The slots cleared, the scalar copied and clamped, the comb, and the u-coordinate. -/
 def engine (umaal : Bool) : Prog isa :=

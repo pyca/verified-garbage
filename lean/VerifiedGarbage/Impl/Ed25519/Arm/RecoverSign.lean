@@ -19,7 +19,7 @@ def recoverSuccess (umaal : Bool) : Prog isa := .seq (fieldCode umaal recoverSuc
 def recoverInvalid : Prog isa := .block [.mov .r9 (.imm 0)]
 
 def recoverAdjustSign (umaal : Bool) : Prog isa :=
-  .seq (.block (freeze 0 ++ recoverParity))
+  .seq (.seq (freeze 0) (.block recoverParity))
     (.seq (.ite .eq (.block []) (fieldCode false [.const 5 0, .sub 0 5 0])) (recoverSuccess umaal))
 
 def signTest : List Instr := [.ldr .r3 .r0 60, .cmp .r3 (.imm 0)]

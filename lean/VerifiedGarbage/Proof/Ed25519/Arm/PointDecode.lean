@@ -249,8 +249,7 @@ theorem recoverAdjustSign_ok {s : State} {base : BitVec 32} (hc : Ctx base s) (h
     (b : Bool) (hb : s.mem.readW (State.addr base + BitVec.ofNat 64 60) 32 = BitVec.ofNat 32 b.toNat) :
     WP isa (recoverAdjustSign umaal) s fun t => Keep base s t ∧ AllLim t.mem base ∧ t.gpr .r9 = 1 ∧
       point (env t.mem base) 0 1 2 3 = recoveredPoint (signedX (env s.mem base 0) b) (env s.mem base 1) := by
-  refine WP.seq ?_
-  rw [WP.block_append_iff]
+  refine WP.seq (WP.seq ?_)
   refine WP.mono (freeze_ok hc hl 0) fun a ⟨ak, al, ae, af, av⟩ => ?_
   refine WP.mono (recoverParity_ok (ak.ctx hc) b af (ak.sign.trans hb)) fun c ⟨cr, cm, cz⟩ => ?_
   have ck : Keep base s c := ak.trans ⟨cr.mono (by decide), by rw [cm]; exact Frame.refl _ _⟩

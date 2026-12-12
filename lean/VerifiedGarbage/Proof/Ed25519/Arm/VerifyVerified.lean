@@ -76,10 +76,9 @@ def SignCTPre (base : BitVec 32) (b : Bool) (x : Spec.X25519.Fe) (s : State) : P
 
 theorem parityBlockCT_ok {s : State} {base : BitVec 32} (hc : Ctx base s) (hl : AllLim s.mem base)
     (b : Bool) (hb : s.mem.readW (State.addr base + BitVec.ofNat 64 60) 32 = BitVec.ofNat 32 b.toNat) :
-    WP isa (.block (freeze 0 ++ recoverParity)) s fun t =>
+    WP isa (.seq (freeze 0) (.block recoverParity)) s fun t =>
       Ctx base t ∧ t.z = (((env s.mem base 0).val % 2 == 1) == b) := by
-  rw [WP.block_append_iff]
-  refine WP.mono (freeze_ok hc hl 0) fun a ⟨ak, _, _, af, av⟩ => ?_
+  refine WP.seq (WP.mono (freeze_ok hc hl 0) fun a ⟨ak, _, _, af, av⟩ => ?_)
   refine WP.mono (recoverParity_ok (ak.ctx hc) b af (ak.sign.trans hb)) fun t ⟨tr, _, tz⟩ => ?_
   exact ⟨(ak.ctx hc).of_rest tr (by decide), by rw [tz, av]⟩
 
@@ -104,11 +103,11 @@ theorem adjustTail_ct :
 theorem recoverAdjustSign_ct (base : BitVec 32) (b : Bool) (x : Spec.X25519.Fe) :
     CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t) (recoverAdjustSign umaal) (fun _ _ => True) := by
   have ht : CT (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
-      (.block (freeze 0 ++ recoverParity)) (fun _ _ => True) := by
+      (.seq (freeze 0) (.block recoverParity)) (fun _ _ => True) := by
     apply ctRegs [.r0] _ (by native_taint_decide)
     exact fun _ _ h => r0_agree h.1.1.r0 h.2.1.r0
   have hw (s : State) (h : SignCTPre base b x s) :
-      WP isa (.block (freeze 0 ++ recoverParity)) s fun t =>
+      WP isa (.seq (freeze 0) (.block recoverParity)) s fun t =>
         Ctx base t ∧ t.z = ((x.val % 2 == 1) == b) := by
     refine WP.mono (parityBlockCT_ok h.1 h.2.1 b h.2.2.1) fun t ⟨hc, hz⟩ => ?_
     exact ⟨hc, by rw [hz, h.2.2.2]⟩
