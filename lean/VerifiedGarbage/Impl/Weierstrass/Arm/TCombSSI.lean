@@ -1,0 +1,69 @@
+module
+
+public import VerifiedGarbage.Impl.Weierstrass.Arm.TCombSS
+public import VerifiedGarbage.Impl.Weierstrass.Arm.TCombHI
+
+/-!
+# The one-accumulator comb with a narrower top comb, the formulas inlined, on 32-bit ARM
+
+`TCombSS.lean`'s `combSS` for curves whose coordinates do not fit the point
+functions' slots (`TCombHI.lean`): the bits of `B` at `hb`, which may be past
+the first 4096 bytes (`hentryF`), the entry selected to `qBase`, the
+accumulator three slots `A` of the caller's, and its additions, doubling and
+change of coordinates inlined on the ladder's slots (`fprog`).
+-/
+
+@[expose] public section
+
+namespace VG.Impl.Weierstrass.Arm
+
+open VG.Arm VG.Impl.Weierstrass VG.Impl.Mont.Arm
+open Point
+
+namespace TCombCfg
+
+variable (K : TCombCfg)
+
+/-- `hentryF` of the row at the byte offset `off`. -/
+def hentryTF (hb s off : Nat) : Prog isa :=
+  .seq (.block (K.hdigitF hb s)) <| .seq (K.selectT off) <|
+  .seq (Mont.subCall K.F K.neg K.zero K.Q.y K.u) <|
+  .seq (.block (K.hsignMaskF hb s)) (.block (sel (2 * K.L.M.n) K.Q.y K.Q.y K.neg))
+
+/-- Round `i`'s top comb (`r11 = J + 2²² i`): its signed entry to `Q`, loaded
+to `A` in round `1`, else added to it in place. -/
+def topSSI (hb w' : Nat) (A : Pt) : Prog isa :=
+  .seq ((K.topK w').hentryTF (hb + 2 * K.J * (K.w - w')) 2 K.topOff) <| .seq (.block K.topFirst) <|
+  .ite .eq (.block (copyPt K.L.M.n A K.Q)) (fprog K.F (jmaddIP K.L.S A K.Q) K.u)
+
+/-- Comb `c` of round `i`, from `r11 = c + 1 + 2²² i`: `r11 -= 1`, its signed
+entry added to `A` in place, and `Z` for `c = 0`. -/
+def stepSSI (hb : Nat) (A : Pt) : Prog isa :=
+  .seq (.block [decCounter]) <| .seq (K.hentryF hb 2) <|
+  .seq (fprog K.F (jmaddIP K.L.S A K.Q) K.u) (.block hlast)
+
+/-- `A = 2 A` in place, by the form `f`: `dblJMulT` for `a = -3`, else `dblJAIP`. -/
+def dblOfI (f : CombForm) (A : Pt) : Prog isa :=
+  match f with
+  | .m3 => fprog K.F (dblJMulT K.L.S A) K.u
+  | _ => fprog K.F (dblJAIP K.L.S A) K.u
+
+/-- Round `i` (`r11 = J + 2²² i`): its top comb, its combs from `J - 1` down,
+then for round `1` `A` doubled and `r11 = J`, and `Z` for round `0`. -/
+def roundSSI (hb w' : Nat) (f : CombForm) (A : Pt) : Prog isa :=
+  .seq (K.topSSI hb w' A) <| .seq (.loop (K.stepSSI hb A) .ne) <| .seq (.block [testCounter]) <|
+  .ite .eq (.block []) <| .seq (K.dblOfI f A) <|
+  .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J)),
+    testCounter]
+
+/-- The comb, by the form `f` (for `a = -3`, `b`, `bm`, to `bAt`): round `1`,
+then round `0`, then `A` to homogeneous coordinates in place, and `R = A`. -/
+def combSSI (hb w' : Nat) (f : CombForm) (bAt bm : Nat) (A : Pt) : Prog isa :=
+  .seq (.block (K.formSetupI f bAt bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 4194304)),
+    .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))])) <|
+  .seq (.loop (K.roundSSI hb w' f A) .ne) <|
+  .seq (fprog K.F (jtohIP K.L.S A) K.u) (.block (copyPt K.L.M.n K.L.R A))
+
+end TCombCfg
+
+end VG.Impl.Weierstrass.Arm
