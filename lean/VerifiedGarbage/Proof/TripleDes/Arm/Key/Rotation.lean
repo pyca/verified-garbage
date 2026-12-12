@@ -292,17 +292,6 @@ theorem blockAt_writeW (m : Mem) (p : Addr) (x : BitVec 64) :
     hi, ite_true]
   exact byteRev64_byte x i hi
 
-theorem revPair (l r : BitVec 32) : rev r ++ rev l = byteRev64 (l ++ r) := by
-  apply BitVec.eq_of_getLsbD_eq
-  intro i hi
-  have ranges : i < 8 ∨ (8 ≤ i ∧ i < 16) ∨ (16 ≤ i ∧ i < 24) ∨
-      (24 ≤ i ∧ i < 32) ∨ (32 ≤ i ∧ i < 40) ∨ (40 ≤ i ∧ i < 48) ∨
-      (48 ≤ i ∧ i < 56) ∨ 56 ≤ i := by omega_arith
-  rcases ranges with h | h | h | h | h | h | h | h <;>
-    simp (disch := omega_arith) only [rev, byteRev64, BitVec.getLsbD_append,
-      BitVec.getLsbD_extractLsb', ite_eq_left, ite_eq_right, Nat.sub_sub] <;>
-    congr 2 <;> omega_arith
-
 end VG.Proof.TripleDes.Arm
 
 end

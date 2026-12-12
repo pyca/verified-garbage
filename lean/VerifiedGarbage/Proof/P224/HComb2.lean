@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Weierstrass.HambDec
 public import VerifiedGarbage.Impl.P224.HComb2Table
 public import VerifiedGarbage.Proof.Weierstrass.HambShort
 public import VerifiedGarbage.Proof.Weierstrass.HambCheck
@@ -442,11 +443,16 @@ theorem mulN1235 (hL : Law Spec.P224.curve) :
 /-- The comb's first digit `d` (of `B = k + c₀`, `c₀ = (2^224 - 1 - n) / 2`)
 is `k` only for `k = 1235`, ... -/
 theorem hcomb2Lo : ∀ k < 1366, k ≠ 1235 → hDig (k + 2366589668354058090379710443940577) 6 2 0 0 ≠ (k : Int) := by
-  decide +kernel
+  intro k _ h
+  rw [← Int.sub_zero (k : Int)]
+  exact firstDigit_ne 0 (fun d => d = 1235) (by decide +kernel) (by omega)
 
 /-- ... and `k - n` only for `k = n - 1235`. -/
 theorem hcomb2Hi : ∀ j < 1366, j ≠ 1234 →
     hDig (Spec.P224.curve.n - 1 - j + 2366589668354058090379710443940577) 6 2 0 0 ≠ ((Spec.P224.curve.n - 1 - j : Nat) : Int) - Spec.P224.curve.n := by
-  decide +kernel
+  intro j hj h
+  exact firstDigit_ne Spec.P224.curve.n (fun d => d = -1235) (by decide +kernel) (by
+    have hn : 1366 < Spec.P224.curve.n := by decide +kernel
+    omega)
 
 end VG.Proof.P224

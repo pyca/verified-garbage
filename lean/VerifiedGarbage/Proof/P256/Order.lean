@@ -24,6 +24,7 @@ open Spec.Weierstrass Weierstrass
 
 theorem ladRep_n : (ladRep Spec.P256.curve (Fin.ofNat _ Spec.P256.curve.gx)
     (Fin.ofNat _ Spec.P256.curve.gy) 1 Spec.P256.curve.n 256 256).2.2 = 0 := by
+  rw [← beq_iff_eq, ← ladZero_eq]
   decide +kernel
 
 theorem mul_n (hC : Law Spec.P256.curve) : mul Spec.P256.curve.n (G Spec.P256.curve) = .infinity :=

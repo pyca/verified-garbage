@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Weierstrass.HambDec
 public import VerifiedGarbage.Impl.P256.HComb2Table
 public import VerifiedGarbage.Proof.Weierstrass.HambShort
 public import VerifiedGarbage.Spec.P256
@@ -467,11 +468,16 @@ theorem hcomb2Rows (hL : Law Spec.P256.curve) :
 
 /-- The comb's first digit, of `k + c₀` (`c₀ = (2^256 - 1 - n) / 2`), is never `k` for `k < 342`... -/
 theorem hcomb2Lo : ∀ k < 342, hDig (k + 13479973330436769029640167161636514720752401848517662473422308797783) 5 2 0 0 ≠ (k : Int) := by
-  decide +kernel
+  intro k _
+  rw [← Int.sub_zero (k : Int)]
+  exact firstDigit_ne 0 (fun _ => False) (by decide +kernel) id
 
 /-- ... nor `k - n` for `k > n - 343`: P-256's comb has no scalar whose last addition would double. -/
 theorem hcomb2Hi : ∀ j < 342,
     hDig (Spec.P256.curve.n - 1 - j + 13479973330436769029640167161636514720752401848517662473422308797783) 5 2 0 0 ≠ ((Spec.P256.curve.n - 1 - j : Nat) : Int) - Spec.P256.curve.n := by
-  decide +kernel
+  intro j hj
+  exact firstDigit_ne Spec.P256.curve.n (fun d => 0 ≤ d) (by decide +kernel) (by
+    have hn : 342 < Spec.P256.curve.n := by decide +kernel
+    omega)
 
 end VG.Proof.P256

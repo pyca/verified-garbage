@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Weierstrass.HambDec
 public import VerifiedGarbage.Impl.P384.HComb6Table
 public import VerifiedGarbage.Proof.Weierstrass.HambCheck
 public import VerifiedGarbage.Spec.P384
@@ -776,11 +777,16 @@ theorem mulN717 (hL : Law Spec.P384.curve) :
 /-- The comb's first digit `d` (of `B = k + c₀`, `c₀ = (2^384 - 1 - n) / 2`)
 is `k` only for `k = 717`, ... -/
 theorem hcomb6Lo : ∀ k < 1366, k ≠ 717 → hDig (k + 694062309031186191973521007654973366310363626097168182086) 6 2 0 0 ≠ (k : Int) := by
-  decide +kernel
+  intro k _ h
+  rw [← Int.sub_zero (k : Int)]
+  exact firstDigit_ne 0 (fun d => d = 717) (by decide +kernel) (by omega)
 
 /-- ... and `k - n` only for `k = n - 717`. -/
 theorem hcomb6Hi : ∀ j < 1366, j ≠ 716 →
     hDig (Spec.P384.curve.n - 1 - j + 694062309031186191973521007654973366310363626097168182086) 6 2 0 0 ≠ ((Spec.P384.curve.n - 1 - j : Nat) : Int) - Spec.P384.curve.n := by
-  decide +kernel
+  intro j hj h
+  exact firstDigit_ne Spec.P384.curve.n (fun d => d = -717) (by decide +kernel) (by
+    have hn : 1366 < Spec.P384.curve.n := by decide +kernel
+    omega)
 
 end VG.Proof.P384

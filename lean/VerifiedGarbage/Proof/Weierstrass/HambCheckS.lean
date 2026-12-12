@@ -55,9 +55,9 @@ def hambRowChecks (C : Curve) (t s N : Nat) (pw : List (List (Nat × Nat))) (q0 
     (z.getD (j + 1) (0, 0)).1 (z.getD (j + 1) (0, 0)).2) &&
   z.getD (t - 1) (0, 0) == row.getD 0 (0, 0) &&
   (List.range (2 ^ (t - 1) - 1)).all fun m' =>
-    chordOk C.p (row.getD (m' + 1 - 2 ^ (m' + 1).log2) (0, 0)).1 (row.getD (m' + 1 - 2 ^ (m' + 1).log2) (0, 0)).2
+    chordOk C.p (combLookup row (m' + 1 - 2 ^ (m' + 1).log2)).1 (combLookup row (m' + 1 - 2 ^ (m' + 1).log2)).2
       (hPw pw L (q0 + (m' + 1).log2 * s + 1)).1 (hPw pw L (q0 + (m' + 1).log2 * s + 1)).2
-      (row.getD (m' + 1) (0, 0)).1 (row.getD (m' + 1) (0, 0)).2
+      (combLookup row (m' + 1)).1 (combLookup row (m' + 1)).2
 
 /-- `hambChecks`, and the scaled rows `S` through their partial sums `zsS`. -/
 def hambChecksS (C : Curve) (nc t s nb : Nat) (gh : Nat × Nat) (pw zs tbl zsS S : List (List (Nat × Nat))) :
@@ -93,7 +93,7 @@ theorem hamb_row_of_check (hC : Law C) {P : Point C} (hon : onCurve C P = true) 
     row.length = 2 ^ (t - 1) ∧
     (∀ m < 2 ^ (t - 1), (row.getD m (0, 0)).1 < C.p ∧ (row.getD m (0, 0)).2 < C.p) ∧
     ∀ m < 2 ^ (t - 1), zmul (hValQ t s q0 m) P = ptN C (row.getD m (0, 0)) := by
-  simp only [hambRowChecks, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
+  simp only [hambRowChecks, combLookup_eq, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
     decide_eq_true_eq, and_assoc] at h
   obtain ⟨hN, hrl, hrlt, hzl, hzlt, hz0, hzc, hzt, hent⟩ := h
   have hq : ∀ j < t, q0 + j * s < N := fun j hj => by
@@ -157,7 +157,7 @@ theorem hambOkS_of_check (hC : Law C) {nc t s nb : Nat} {gh : Nat × Nat}
   obtain ⟨⟨hm, hSl⟩, hrows⟩ := h
   have hok := hambOk_of_check hC hm
   refine ⟨hok, ?_⟩
-  simp only [hambChecks, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
+  simp only [hambChecks, combLookup_eq, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
     decide_eq_true_eq, and_assoc] at hm
   obtain ⟨-, -, hon, -, -, ht, hs, -, hp0, -, hplt, htan, -⟩ := hm
   have hpow : ∀ q < nc * (t * s), zmul ((2 : Int) ^ q) (ptN C gh) = ptN C (hPw pw (t * s) q) := by
