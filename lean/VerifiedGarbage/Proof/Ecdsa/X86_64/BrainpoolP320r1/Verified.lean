@@ -3,7 +3,10 @@ module
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombGeneral
 import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
-public import VerifiedGarbage.Proof.BrainpoolP320r1.HComb
+public import VerifiedGarbage.Proof.BrainpoolP320r1.HComb2
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombTop
+public import VerifiedGarbage.Proof.Framework.ConstMem
+import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.BrainpoolP320r1.Point
 import VerifiedGarbage.Proof.BrainpoolP320r1.Prime
 import VerifiedGarbage.Proof.Framework.X86_64.Parts
@@ -206,12 +209,47 @@ theorem brainpoolp320r1S_ok (hI : InvSounds) : BaseCfgOk brainpoolp320r1S where
   comb_am3 := fun _ h => by cases h
   even h := absurd h (by decide)
 
-/-- The signed comb: 23 combs of 7 teeth in 2 rounds, `N = 322` bits, its tables
-checked by `Proof.BrainpoolP320r1.hcombOk`. -/
-theorem brainpoolp320r1S_hcomb (hL : Law Spec.BrainpoolP320r1.curve) :
-    HCombOk brainpoolp320r1S brainpoolp320r1Comb 2 (ptN Spec.BrainpoolP320r1.curve Proof.BrainpoolP320r1.hcombP) :=
-  ⟨Proof.BrainpoolP320r1.hcombOk hL, by decide, by decide, by decide, by decide, by decide, by decide, by decide +kernel,
-    by decide⟩
+theorem brainpoolp320r1Comb_len : brainpoolp320r1Comb.tbl.length = 26 := by decide
+
+theorem brainpoolp320r1S_c0 : brainpoolp320r1S.hcombC0T brainpoolp320r1Comb 2 4 =
+    186196856840871864116555931861766296856595874819483353093177741902717470467398540833638414366327 := by
+  decide +kernel
+
+/-- The last addition is of distinct points: the first digit `d` (at most `1365`) is `k mod n`
+for no `k < 1366` nor `n - k`. -/
+theorem brainpoolp320r1S_safe : ∀ k < brainpoolp320r1S.C.n, ¬ (brainpoolp320r1S.C.n : Int) ∣
+    ((k : Int) - hDig (k + brainpoolp320r1S.hcombC0T brainpoolp320r1Comb 2 4) brainpoolp320r1Comb.w 2 0 0) := by
+  rw [brainpoolp320r1S_c0]
+  exact safe62_of_checks (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+/-- The signed comb: 26 combs of 6 teeth and a top comb of 4, in 2 rounds, its tables
+checked by `Proof.BrainpoolP320r1.hcomb2Rows`. -/
+theorem brainpoolp320r1S_htop (hL : Law Spec.BrainpoolP320r1.curve) :
+    HCombTOk brainpoolp320r1S brainpoolp320r1Comb 2 4 brainpoolp320r1Top.2
+      (ptN Spec.BrainpoolP320r1.curve Proof.BrainpoolP320r1.hcomb2P) where
+  hamb := by
+    rw [brainpoolp320r1Comb_len]
+    exact hambOk_of_gRows (Proof.BrainpoolP320r1.hcomb2Rows hL) (nf := 26) (w := 6) (by decide) (by decide)
+  top := by
+    rw [brainpoolp320r1Comb_len]
+    exact hRows_top hL (Proof.BrainpoolP320r1.hcomb2Rows hL) (nf := 26) (b := 156) (t := 4) (by decide) (by decide)
+  s2 := rfl
+  wb := by decide
+  tb := by decide
+  nc := by rw [brainpoolp320r1Comb_len]; decide
+  N := by decide
+  n2 := by decide +kernel
+  nle := by decide +kernel
+  n8 := by decide
+  npr := Proof.BrainpoolP320r1.n_prime
+  safe := brainpoolp320r1S_safe
+
+/-- `[k]G` from slot `src` by the comb with a top comb. -/
+theorem brainpoolp320r1S_src (hI : InvSounds) (hL : Law Spec.BrainpoolP320r1.curve) {src : Nat} (hsrc : src < 45)
+    (hsT : src ≠ TMP) :
+    GMulSrc brainpoolp320r1S (.seq (brainpoolp320r1S.hPrepT brainpoolp320r1Comb 2 4 (brainpoolp320r1S.sl src))
+      (brainpoolp320r1S.gMulGT brainpoolp320r1Comb 2 4 brainpoolp320r1Top.1)) src :=
+  gMulHT_src (brainpoolp320r1S_ok hI) hL (brainpoolp320r1S_htop hL) rfl rfl hsrc hsT
 
 theorem pre_of {s : State} (h : signX86_64.pre s) : Pre brainpoolp320r1S s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit⟩ := h
@@ -228,14 +266,15 @@ theorem sign_inlineOk : signBrainpoolP320r1.InlineOkN 2 = true := by lit_decide
 /-- The signature inlined at every depth is `signGW` with the comb inline,
 the code the proofs run. -/
 private theorem sign_inlineAll : signBrainpoolP320r1.joinCalls.inlineAll =
-    (brainpoolp320r1S.signGW (.seq (brainpoolp320r1S.hPrep brainpoolp320r1Comb 2 (brainpoolp320r1S.sl K)) (brainpoolp320r1S.gMulG brainpoolp320r1Comb 2))).inline := by kernel_rfl
+    (brainpoolp320r1S.signGW (.seq (brainpoolp320r1S.hPrepT brainpoolp320r1Comb 2 4 (brainpoolp320r1S.sl K))
+      (brainpoolp320r1S.gMulGT brainpoolp320r1Comb 2 4 brainpoolp320r1Top.1))).inline := by kernel_rfl
 
 theorem sign_x86 (hL : Law Spec.BrainpoolP320r1.curve)
     (hI : InvSounds) (s : State)
     (hs : signX86_64.pre s) :
     ∃ t s', Exec isa signBrainpoolP320r1.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := signG_ok (brainpoolp320r1S_ok hI) hL (brainpoolp320r1S_hcomb hL) rfl
-    (pre_of hs) (by decide)
+  obtain ⟨t, s', he, hsv, hpost⟩ := signGM_ok (brainpoolp320r1S_ok hI) hL
+    (brainpoolp320r1S_src hI hL (by decide) (by decide)) (pre_of hs)
   replace he := SameRuns.of_joinCalls sign_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signBrainpoolP320r1.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=
@@ -269,7 +308,7 @@ materialize_shared signBrainpoolP320r1Erased
 
 theorem sign_ct : ConstantTime isa signX86_64.pre signX86_64.pub signBrainpoolP320r1 :=
   VG.Taint.constantTime_mapBlocks (c' := signBrainpoolP320r1Erased)
-    (taintSym_eraseInv ["VG_BRAINPOOLP320R1_COMB"])
+    (taintSym_eraseInv ["VG_BRAINPOOLP320R1_COMB", "VG_BRAINPOOLP320R1_COMB_TOP"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) rfl
     (fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -280,8 +319,10 @@ theorem sign_ct : ConstantTime isa signX86_64.pre signX86_64.pub signBrainpoolP3
       · exact h4
       · exact h5
       · exact h0, fun n hn => by
-        simp only [List.mem_singleton] at hn; subst hn
-        exact hsy _ (gtab_mem_consts (c := brainpoolp320r1S) rfl)⟩)
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+        rcases hn with rfl | rfl
+        · exact hsy _ (gtab_mem_consts (c := brainpoolp320r1S) rfl)
+        · exact hsy _ (gtop_mem_consts (c := brainpoolp320r1S) rfl)⟩)
     rfl (by taint_decide)
 
 /-- The output is apart from the calls' return address. -/
@@ -298,5 +339,43 @@ theorem sign_call_x86 (hL : Law Spec.BrainpoolP320r1.curve) (hI : InvSounds) (s 
     ∃ t s', Exec isa signBrainpoolP320r1 s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
   ok_of_inlineAll (k := signX86_64) sign_inlineOk (by decide) (sign_x86 hL hI)
     (fun s b hv u hs hc hp => post_patch s b hv u hs hc hp) s ⟨hs, hc⟩
+
+/-! ## The comb's tables -/
+
+/-- The words of the comb's tables: the full combs' (`VG_BRAINPOOLP320R1_COMB`) and the top
+comb's (`VG_BRAINPOOLP320R1_COMB_TOP`). -/
+abbrev brainpoolp320r1W : List (BitVec 64) :=
+  Impl.Ecdsa.X86_64.brainpoolp320r1S.combWords Impl.Ecdsa.X86_64.brainpoolp320r1Comb
+abbrev brainpoolp320r1TW : List (BitVec 64) :=
+  tcombWords 5 Impl.Ecdsa.X86_64.brainpoolp320r1S.R Spec.BrainpoolP320r1.curve.p [Impl.Ecdsa.X86_64.brainpoolp320r1Top.2]
+
+theorem brainpoolp320r1_combConsts : Impl.Ecdsa.X86_64.brainpoolp320r1S.combConsts =
+    [("VG_BRAINPOOLP320R1_COMB", brainpoolp320r1W), ("VG_BRAINPOOLP320R1_COMB_TOP", brainpoolp320r1TW)] := rfl
+
+/-- `brainpoolp320r1W` has `26 · 32 · 10` words. -/
+theorem brainpoolp320r1W_length : brainpoolp320r1W.length = 8320 :=
+  (Proof.Weierstrass.tcombWords_length (n := 5) (R := Impl.Ecdsa.X86_64.brainpoolp320r1S.R) (p := Spec.BrainpoolP320r1.curve.p)
+    (H := 32) (tbl := Impl.Ecdsa.X86_64.brainpoolp320r1Comb.tbl) brainpoolp320r1Comb_len (by decide)).trans rfl
+
+/-- `brainpoolp320r1TW` has `8 · 10` words. -/
+theorem brainpoolp320r1TW_length : brainpoolp320r1TW.length = 80 :=
+  (Proof.Weierstrass.tcombWords_length (n := 5) (R := Impl.Ecdsa.X86_64.brainpoolp320r1S.R) (p := Spec.BrainpoolP320r1.curve.p)
+    (H := 8) (J := 1) (tbl := [Impl.Ecdsa.X86_64.brainpoolp320r1Top.2]) rfl (by decide)).trans rfl
+
+/-- The memory of the contracts' witnesses: the full combs' table at `0x100000`, the top
+comb's at `0x200000` (irreducible: unfolding it in a definitional check would evaluate the
+tables). -/
+@[irreducible] def brainpoolp320r1SatMem : Mem :=
+  constMem2 0x100000 brainpoolp320r1W 0x200000 brainpoolp320r1TW
+
+theorem brainpoolp320r1SatMem_held : ∀ i < brainpoolp320r1W.length,
+    brainpoolp320r1SatMem.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = brainpoolp320r1W.getD i 0 := by
+  unfold brainpoolp320r1SatMem
+  exact constMem2_held₁ _ _ _ _ (by rw [brainpoolp320r1W_length]; decide) (by rw [brainpoolp320r1TW_length]; decide)
+
+theorem brainpoolp320r1SatMem_heldT : ∀ i < brainpoolp320r1TW.length,
+    brainpoolp320r1SatMem.readW (0x200000 + BitVec.ofNat 64 (8 * i)) 64 = brainpoolp320r1TW.getD i 0 := by
+  unfold brainpoolp320r1SatMem
+  exact constMem2_held₂ _ _ _ _ (by rw [brainpoolp320r1TW_length]; decide)
 
 end VG.Proof.Ecdsa.X86_64.BrainpoolP320r1

@@ -380,7 +380,13 @@ theorem sat_spec16 :
     Spec.BrainpoolP256r1.curve, Spec.Ecdsa.scratchWords, X86_64.abi, X86_64.argRegs, bp_combConsts,
     Abi.withConsts, bp_constRegions, Abi.constsHeld, stackBelow]
   sig_and_intros
-  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | exact heldT | decide
+  all_goals try simp only [String.reduceEq, ↓reduceIte]
+  all_goals first
+    | with_reducible exact satMem_held
+    | with_reducible exact satMem_heldT
+    | exact Region.disjoint_of_sep (by decide)
+    | rfl
+    | decide
 
 /-- The contract with 16 bytes of stack, for the calls' return addresses
 (`vg_brainpoolp256r1_comb_g` calls `vg_brainpoolp256r1_mul_p`). -/

@@ -16,7 +16,7 @@ open VG.X86_64
 
 def verifyBrainpoolP224r1 : Prog isa :=
   Cfg.verifyGW Ecdsa.X86_64.brainpoolp224r1SF
-    (.seq (Ecdsa.X86_64.brainpoolp224r1SF.hPrep Ecdsa.X86_64.brainpoolp224r1Comb 2 (Ecdsa.X86_64.brainpoolp224r1SF.sl U))
+    (.seq (Ecdsa.X86_64.brainpoolp224r1SF.hPrepT Ecdsa.X86_64.brainpoolp224r1Comb 2 4 (Ecdsa.X86_64.brainpoolp224r1SF.sl U))
       Ecdsa.X86_64.brainpoolp224r1CombG)
 
 end VG.Impl.Ecdsa.Verify.X86_64
