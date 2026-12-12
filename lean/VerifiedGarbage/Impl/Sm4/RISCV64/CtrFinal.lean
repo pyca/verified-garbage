@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Sm4.RISCV64.Modes
 public import VerifiedGarbage.Impl.AesCtr.RISCV64.Final
+public import VerifiedGarbage.Impl.Scrub.RISCV64
 
 /-!
 # SM4-CTR of a message's last piece: RISC-V implementation
@@ -11,8 +12,8 @@ code of `vg_sm4_ctr_final`, whose registration frames it with a buffer of
 its own on the stack, `save`, of 80 bytes, passed in `a4`: the return
 address and the caller's callee-saved registers, then a block of the code's
 own. It is AES-CTR's final function's (`Impl/AesCtr/RISCV64/Final.lean`)
-with SM4's arguments, around calls of `vg_sm4_ctr` (`Impl.Sm4.RISCV64.ctr`),
-which keeps its own working space on the stack below:
+with SM4's arguments, around calls of `vg_sm4_ctr` as emitted (`ctrFn`: `Impl.Sm4.RISCV64.ctr` and
+the cleanup that clears what it leaves), which keeps its own working space on the stack below:
 
 1. the registers saved in `save` (AES-CFB's final functions' slots,
    `finalSaved`), and the arguments kept in `s1` (schedule), `s5` (ctr),
@@ -41,6 +42,10 @@ open VG.Impl.AesCfb.RISCV64 (finalSaved finalRestore)
 open VG.Impl.AesCtr.RISCV64 (zeroSlots tailKey)
 open VG.Impl.Modes.RISCV64 (xorStep)
 
+/-- `vg_sm4_ctr` as emitted (`Fn.ctr`): the code and its cleanup, over the
+3248 bytes of stack it uses. -/
+def ctrFn : Prog isa := Impl.Scrub.RISCV64.scrubAll 0 3248 ctr
+
 /-- The registers saved in `save`, at `a4`. -/
 def ctrFinalSave : List Instr := finalSaved.map fun (r, d) => .store .d r .a4 d
 
@@ -67,12 +72,12 @@ def ctrFinalTailArgs : List Instr :=
 /-- The partial last block: the output block `CIPH_K(Tₙ₊₁)` in the block of
 `save`, and its first `u` bytes XORed into the data. -/
 def ctrFinalTail : Prog isa :=
-  .seq (.block ctrFinalTailArgs) (.seq (.call "vg_sm4_ctr_core" ctr)
+  .seq (.block ctrFinalTailArgs) (.seq (.call "vg_sm4_ctr" ctrFn)
     (.seq (.block tailKey) (.loop (.block xorStep) (.nonzero .s3))))
 
 /-- `vg_sm4_ctr_final`. -/
 def ctrFinal : Prog isa :=
-  .seq (.block ctrFinalSetup) (.seq (.call "vg_sm4_ctr_core" ctr)
+  .seq (.block ctrFinalSetup) (.seq (.call "vg_sm4_ctr" ctrFn)
     (.seq (.ite (.zero .s3) (.block []) ctrFinalTail) (.block finalRestore)))
 
 end VG.Impl.Sm4.RISCV64
