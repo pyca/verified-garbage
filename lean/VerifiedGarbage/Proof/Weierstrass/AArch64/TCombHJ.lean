@@ -89,9 +89,9 @@ theorem zσHJ_slots (K : TCombCfg) {i : Nat} (hi : i < 13) : zσHJ K i ∈ combS
 theorem zprog_ok {K : TCombCfg} {size : Nat} {base : Addr} (hL : TCombLay K size) (hA : CombA K.toComb)
     (hm : UnitMod C.p (2 ^ (64 * K.M.n))) [NeZero C.p] {N : List FOp}
     (hN : ∀ op ∈ N, ∀ x ∈ op.out :: op.ins, x < 13) {R : List Nat} (hR : readsOk N R = true)
-    {V : List Nat} {E : Nat → Fin C.p} {s : State}
+    {V : List Nat} {E : Nat → Fin C.p} {s : State} {share : Bool}
     (hI : Inv K.M base size C.p (· ∈ combSlots K.toComb) V E s) (hV : ∀ x ∈ R, zσHJ K x ∈ V) :
-    WP isa (fprogB K.M (N.map (FOp.rename (zσHJ K)))) s fun s' =>
+    WP isa (fprogB K.M (N.map (FOp.rename (zσHJ K))) share) s fun s' =>
       ProgKeep K.M base ((N.map (FOp.rename (zσHJ K))).map FOp.out) s s' ∧
       Inv K.M base size C.p (· ∈ combSlots K.toComb) (validAfter (N.map (FOp.rename (zσHJ K))) V)
         (runOps (N.map (FOp.rename (zσHJ K))) E) s' := by
@@ -218,7 +218,7 @@ theorem ztohHJ_ok {K : TCombCfg} {size : Nat} {base : Addr} (hL : TCombLay K siz
     (hm : UnitMod C.p (2 ^ (64 * K.M.n))) [NeZero C.p] {s : State} (hs : Scr s base size)
     (hM : ModOkA K.M size C.p s.mem base)
     (hlt : ∀ x ∈ [K.A.x, K.A.y, K.A.z, K.zzz], wordsVal s.mem base x K.M.n < C.p) :
-    WP isa (fprogB K.M (ztohIP K.A K.zzz)) s fun s' => ZPostHJ K C base size s s'
+    WP isa (fprogB K.M (ztohIP K.A K.zzz) true) s fun s' => ZPostHJ K C base size s s'
       (tmv C K.M.n base s K.A.x * tmv C K.M.n base s K.zzz, tmv C K.M.n base s K.A.y * tmv C K.M.n base s K.A.z,
         tmv C K.M.n base s K.A.z * tmv C K.M.n base s K.zzz, tmv C K.M.n base s K.zzz) := by
   have hnd := hL.comb.nodup
@@ -899,7 +899,7 @@ theorem outZHJ_ok {K : TCombCfg} {base : Addr} {size : Nat} {P Q : Point C} (hL 
     {s₀ : State} (hs₀ : Scr s₀ base size) (hM₀ : ModOkA K.M size C.p s₀.mem base)
     (hz₀ : wordsVal s₀.mem base K.zero K.M.n = 0) {g : Prop} {z : Int} {j : Nat} {s : State}
     (hI : HInvZ K C base size P s₀ s g z j) (hQ : zmul z P = Q) :
-    WP isa (.seq (fprogB K.M (ztohIP K.A K.zzz)) (.block K.outFix)) s fun s' =>
+    WP isa (.seq (fprogB K.M (ztohIP K.A K.zzz) true) (.block K.outFix)) s fun s' =>
       KeepRegs (tcombClob K.M.n) s₀ s' ∧ Unch base (tcombW K) s₀.mem s'.mem ∧ ModOkA K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
       (g → Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z) Q) := by

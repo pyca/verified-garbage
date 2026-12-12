@@ -36,10 +36,10 @@ variable (K : TCombCfg)
 def zzz : Nat := K.D.x
 
 /-- `A = A + E` in place, `E` affine, by the incomplete mixed addition. -/
-def maddHJ : Prog isa := fprogB K.M (maddZIP K.S K.A K.E K.zzz)
+def maddHJ : Prog isa := fprogB K.M (maddZIP K.S K.A K.E K.zzz) true
 
 /-- `A = 2 A` in place, by the doubling for any `a`. -/
-def dblHJ : Prog isa := fprogB K.M (dblZAIP K.S K.A K.zzz)
+def dblHJ : Prog isa := fprogB K.M (dblZAIP K.S K.A K.zzz) true
 
 /-- Comb `x19 - 1` of round `i` (with `x19` counting down): its entry, negated if its top
 tooth is clear, added to `A` in place. -/
@@ -83,6 +83,6 @@ def combHJT (s t : Nat) : Prog isa :=
   .seq (.block (copyPt K.M.n K.A K.E ++ copy K.M.n K.zzz K.E.z)) <|
   .seq (K.fullHJ s (s - 1)) <|
   .seq (K.roundsHJT s t (s - 1)) <|
-  .seq (fprogB K.M (ztohIP K.A K.zzz)) (.block K.outFix)
+  .seq (fprogB K.M (ztohIP K.A K.zzz) true) (.block K.outFix)
 
 end VG.Impl.Weierstrass.AArch64.TCombCfg

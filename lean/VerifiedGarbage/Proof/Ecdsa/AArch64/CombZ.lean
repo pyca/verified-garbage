@@ -71,6 +71,18 @@ theorem take_append_getD {α : Type} {l : List α} {n : Nat} (hl : l.length = n 
   obtain rfl : i = 0 := by omega_using [h1]
   simp
 
+/-- The words of a table of `nf` rows of `H` entries and a last row of `H'`. -/
+theorem combWords_length_of {nf H H' : Nat} (hl : c.tbl.length = nf + 1)
+    (hH : ∀ j < nf, (c.tbl.getD j []).length = H) (hH' : (c.tbl.getD nf []).length = H') :
+    c.combWords.length = (nf * H + H') * (2 * c.n) := by
+  rw [Cfg.combWords, take_append_getD hl [], tcombWords_append, List.length_append,
+    tcombWords_length (J := nf) (H := H) (by rw [List.length_take, hl]; omega_using [])
+      (fun j hj => by
+        simp only [List.getD_eq_getElem?_getD, List.getElem?_take, hj, ↓reduceIte]
+        rw [← List.getD_eq_getElem?_getD]; exact hH j hj),
+    tcombWords_length (J := 1) (H := H') rfl (fun j hj => by obtain rfl : j = 0 := (by omega_using [hj]); exact hH'),
+    Nat.add_mul, Nat.mul_assoc, Nat.one_mul]
+
 /-! ## The comb's configurations -/
 
 theorem zwZ (nf : Nat) : (CombZ.cfgZ c nf).zw = 0 := by

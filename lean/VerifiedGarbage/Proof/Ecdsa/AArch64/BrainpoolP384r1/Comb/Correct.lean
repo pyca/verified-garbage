@@ -5,8 +5,9 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP384r1.AArch64.Comb
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Main
 import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP384r1.Config
-import VerifiedGarbage.Proof.BrainpoolP384r1.HComb
-import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
+import VerifiedGarbage.Proof.BrainpoolP384r1.HComb2
+import VerifiedGarbage.Proof.BrainpoolP384r1.Prime
+import VerifiedGarbage.Proof.Ecdsa.AArch64.CombZ
 
 /-! # brainpoolP384r1 signing: the signed comb computes [k]G -/
 
@@ -53,9 +54,27 @@ private theorem with_tables_ok (c : Cfg) (h : BaseCfgOk c)
 theorem cfg_ok (hI : InvSounds) : BaseCfgOk combCfg :=
   with_tables_ok brainpoolp384r1 (brainpoolp384r1_ok hI) _ _ _
 
+/-- The comb's facts: its table checked by `Proof.BrainpoolP384r1.hcomb2Rows`, and its last addition of
+distinct points for every `k < n` (`safe62_of_checks`). -/
+private theorem combZOk (hC : Law Spec.BrainpoolP384r1.curve) :
+    CombZOk combCfg 31 6 (ptN Spec.BrainpoolP384r1.curve Proof.BrainpoolP384r1.hcomb2P) where
+  len := by decide
+  hamb := hambOk_of_gRows (Proof.BrainpoolP384r1.hcomb2Rows hC) (nf := 31) (w := 6) (by decide) (by decide)
+  top := hRows_top hC (Proof.BrainpoolP384r1.hcomb2Rows hC) (nf := 31) (b := 186) (t := 6) (by decide) (by decide)
+  tb := by decide
+  nfb := by decide
+  N := by decide
+  n2 := by decide +kernel
+  nle := by decide +kernel
+  n8 := by decide
+  npr := Proof.BrainpoolP384r1.n_prime
+  safe := by
+    rw [show Impl.Ecdsa.AArch64.CombZ.c0 combCfg 31 6 =
+      8871367713137581519604901628905504412641811441723899033936324064712055135069347536725785568758006194288513135791437 by decide +kernel]
+    exact safe62_of_checks (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
 theorem correct (hC : Law Spec.BrainpoolP384r1.curve) (hI : InvSounds) :
     CombCorrect combCfg comb :=
-  hcombCorrect (cfg_ok hI) hC (by decide) (by decide) (Proof.BrainpoolP384r1.hcombOk hC) (by decide) (by decide)
-    (by decide +kernel)
+  combZ_ok (cfg_ok hI) hC (combZOk hC)
 
 end VG.Proof.Ecdsa.AArch64.BrainpoolP384r1.Comb
