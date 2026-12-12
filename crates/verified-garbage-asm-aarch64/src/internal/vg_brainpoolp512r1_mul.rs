@@ -53,6 +53,6 @@ bl {vg_brainpoolp512r1_verify_add}
 cbnz x19, 21b
 .inst 0xf946c01e,0xf946c413,0xf946c815,0xf946cc16,0xf946d017,0xf946d418,0xf946d819,0xd65f03c0
 .p2align 6",
-        vg_brainpoolp512r1_verify_add = sym crate::ec_brainpoolp512r1::vg_brainpoolp512r1_verify_add::vg_brainpoolp512r1_verify_add,
+        vg_brainpoolp512r1_verify_add = sym crate::ecdh_brainpoolp512r1::vg_brainpoolp512r1_verify_add::vg_brainpoolp512r1_verify_add,
     )
 }

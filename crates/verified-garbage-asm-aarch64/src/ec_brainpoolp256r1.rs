@@ -90,7 +90,3 @@ pub(crate) mod vg_brainpoolp256r1_prod;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_setup.rs"]
 pub(crate) mod vg_brainpoolp256r1_setup;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_verify_add.rs"]
-pub(crate) mod vg_brainpoolp256r1_verify_add;

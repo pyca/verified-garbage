@@ -234,7 +234,7 @@ bl {vg_sub5_mod}
         vg_brainpoolp320r1_check_point = sym super::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_check_point::vg_brainpoolp320r1_check_point,
         vg_brainpoolp320r1_prod_n = sym super::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_prod_n::vg_brainpoolp320r1_prod_n,
         vg_inv5 = sym super::ec_brainpoolp320r1::vg_inv5::vg_inv5,
-        vg_brainpoolp320r1_verify_add = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_verify_add::vg_brainpoolp320r1_verify_add,
+        vg_brainpoolp320r1_verify_add = sym super::ecdh_brainpoolp320r1::vg_brainpoolp320r1_verify_add::vg_brainpoolp320r1_verify_add,
         vg_brainpoolp320r1_prod = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_prod::vg_brainpoolp320r1_prod,
         vg_sub5_mod = sym super::ec_brainpoolp320r1::vg_sub5_mod::vg_sub5_mod,
         vg_add5_mod = sym super::ec_brainpoolp320r1::vg_add5_mod::vg_add5_mod,

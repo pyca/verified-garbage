@@ -97,10 +97,6 @@ pub(crate) mod vg_brainpoolp224r1_prod;
 pub(crate) mod vg_brainpoolp224r1_setup;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_verify_add.rs"]
-pub(crate) mod vg_brainpoolp224r1_verify_add;
-
-#[rustfmt::skip]
 #[path = "internal/vg_divsteps59.rs"]
 pub(crate) mod vg_divsteps59;
 

@@ -18,11 +18,12 @@ import VerifiedGarbage.Proof.Ecdsa.AArch64.Fixed
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Padd
 
 /-!
-# ECDSA on AArch64: the fixed-base comb with the general complete addition
+# ECDSA on AArch64: Hamburg's signed comb for `a = -3`
 
-`GeneralSum.hcomb`, Hamburg's signed comb, computes `[k]G` from the bits of
-`k + c₀` (`hcombCorrect`): its additions are `GeneralSum.sum`, the
-verification's (`hsumOk`).
+`GeneralSum.hcombWith`, Hamburg's signed comb, computes `[k]G` from the bits
+of `k + c₀` (`hcombWith_ok`), given additions that add: for `a = -3`, calls
+of the curve's complete additions' function (`hcombM3Correct`, and with the
+entries' direct loads for the verification, `hcombM3V_ok`).
 -/
 
 @[expose] public section
@@ -38,23 +39,6 @@ open VG.Proof.Ecdsa.Verify.AArch64 (HFixed GMulOk GMulCT GW)
 variable {c : VG.Impl.Ecdsa.AArch64.Cfg}
 
 /-! ## Hamburg's signed comb -/
-
-/-- The verification's addition is the signed comb's. -/
-theorem hsumOk (hc : BaseCfgOk c) (ha : c.C.a ≠ 0) (nc : Nat) :
-    GeneralSumOk (GeneralSum.hcombCfg c nc).toComb c.C size (GeneralSum.sum c) := by
-  intro base s hs hM hlt
-  have hlt : ∀ i ∈ Verify.AArch64.JointKit.sumR, sv c base s i < c.C.p := fun i hi =>
-    hlt (c.sl i) (List.mem_map_of_mem (f := c.sl) hi)
-  refine WP.mono (Verify.AArch64.JointKit.sum_keep_ok hc hs (fun h => (ha h).elim) hM hlt)
-    fun s' ⟨K, S, _, _, U, _, ⟨lz, lx, ly⟩, v⟩ => ⟨S, K, U.mono fun w hw => ?_, ?_, v.trans (Verify.AArch64.JointKit.rcbAdd_swap ..)⟩
-  · rw [show combW (GeneralSum.hcombCfg c nc).toComb = combW (combNegAt c EXPP).toComb from rfl, combAtW_eq]
-    exact List.map_subset _ (by decide) hw
-  · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl
-    · exact lx
-    · exact ly
-    · exact lz
 
 theorem hzw_eq (nc : Nat) : (GeneralSum.hcombCfg c nc).zw = 0 := by
   show (7 * (2 * nc) - 14 * nc + 7) / 8 = 0; omega_arith
@@ -308,51 +292,6 @@ theorem hcombW_cover {nc : Nat} (hnc : 14 * nc ≤ 64 * c.n + 64) {base : Addr} 
   · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
     exact hsl i hi
   · rw [List.mem_singleton.mp hw]; exact hbt _ _ (by omega_arith) (by omega_arith)
-
-/-- The general addition adds where the comb runs it. -/
-theorem hgenAt (hc : BaseCfgOk c) (hC : Law c.C) (ha : c.C.a ≠ 0) {nc : Nat} (h1 : 1 ≤ nc)
-    (hN : 14 * nc ≤ 64 * c.n + 64) {base : Addr} {s₀ : State} {B : Nat} {T : Addr} {ws : List (BitVec 64)}
-    (hF : TCombFixed (GeneralSum.hcombCfg c nc) c.C base size s₀ B T ws) {aff : Bool} {t : State}
-    (hU : Unch base (tcombW (GeneralSum.hcombCfg c nc)) s₀.mem t.mem) :
-    HAddAt (GeneralSum.hcombCfg c nc) c.C base size aff (GeneralSum.hgen c nc) t := by
-  intro P Q hs hM hlt hP hQ hRA hRE _
-  have hL := hcombLay hc h1 hN
-  have hn := hs.nowrap
-  obtain hro : ∀ x ∈ combRo (GeneralSum.hcombCfg c nc).toComb,
-      wordsVal t.mem base x (GeneralSum.hcombCfg c nc).M.n =
-        wordsVal s₀.mem base x (GeneralSum.hcombCfg c nc).M.n := fun x hx =>
-    hU.wordsVal (tcombW_ro hL hx) (by
-      have := hL.comb.lay.le x (combRo_slots x hx)
-      have e : (GeneralSum.hcombCfg c nc).toComb.M.n = c.n := rfl
-      have e' : (GeneralSum.hcombCfg c nc).M.n = c.n := rfl
-      omega_using [hn, this, e, e'])
-  obtain hlt' : ∀ x ∈ rcbR (GeneralSum.hcombCfg c nc).toComb.S (GeneralSum.hcombCfg c nc).toComb.A
-      (GeneralSum.hcombCfg c nc).toComb.E, wordsVal t.mem base x (GeneralSum.hcombCfg c nc).M.n < c.C.p := by
-    intro x hx
-    simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false, TCombCfg.toComb] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rw [hro _ (by simp [combRo, TCombCfg.toComb])]; exact hF.ro_lt _ (by simp [combRo, TCombCfg.toComb])
-    · rw [hro _ (by simp [combRo, TCombCfg.toComb])]; exact hF.ro_lt _ (by simp [combRo, TCombCfg.toComb])
-    all_goals exact hlt _ (by simp)
-  refine WP.mono (generalSum_ok hL.comb (hcombA hc nc) hc.p_lt (mont_lt hc _) (hsumOk hc ha nc) hs hM hlt')
-    fun s' S' => ?_
-  obtain ta : tmv c.C (GeneralSum.hcombCfg c nc).M.n base t (GeneralSum.hcombCfg c nc).S.a =
-      Fin.ofNat c.C.p c.C.a := by
-    show toM _ _ _ = _; rw [hro _ (by simp [combRo, TCombCfg.toComb])]; exact hF.a
-  have hS := S'.val
-  dsimp only [TCombCfg.toComb] at hS
-  rw [ta, show toM c.C.p (2 ^ (64 * (GeneralSum.hcombCfg c nc).M.n)) (c.mont (3 * c.C.b)) = _
-    from toM_cmont hc _] at hS
-  exact ⟨S'.scr, S'.keep, S'.unch, S'.lt, hC.add hP hQ hRA hRE hS.symm⟩
-
-/-- `GeneralSum.hcomb` computes `[k]G`, for tables of `nc` combs of the
-signed comb over `P`, `2 P = G`. -/
-theorem hcombCorrect (hc : BaseCfgOk c) (hC : Law c.C) (hn8 : c.n ≤ 8) (ha : c.C.a ≠ 0) {nc : Nat}
-    {P : Point c.C} (hT : HambOk c.C P nc 7 2 c.tbl) (hnc : 2 ≤ nc) (hN : 14 * nc ≤ 64 * c.n + 64)
-    (hnN : c.C.n ≤ 2 ^ (14 * nc)) : CombCorrect c (GeneralSum.hcomb c nc) := fun hs hm hf hk =>
-  WP.mono (hcombWith_ok hc hC hn8 hT hnc hN hnN (.inl rfl) false (R := fun _ _ => True) (fun _ _ => trivial)
-    (fun hF hU _ => hgenAt hc hC ha (by omega_arith) hN hF hU) (fun hF hU _ => hgenAt hc hC ha (by omega_arith) hN hF hU)
-    hs hm hf.hfixed hk.1 trivial) fun _ ⟨K', U', M', L', R', _⟩ => ⟨K', hcombW_cover hN U', M', L', fun _ => R'⟩
 
 /-! ## For `a = -3`: mixed additions by calls -/
 

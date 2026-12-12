@@ -209,7 +209,7 @@ bl {vg_sub4_mod}
         vg_brainpoolp224r1_check_point = sym super::ec_brainpoolp224r1_compressed::vg_brainpoolp224r1_check_point::vg_brainpoolp224r1_check_point,
         vg_brainpoolp224r1_mul4_mod_n = sym super::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_mul4_mod_n::vg_brainpoolp224r1_mul4_mod_n,
         vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
-        vg_brainpoolp224r1_verify_add = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_verify_add::vg_brainpoolp224r1_verify_add,
+        vg_brainpoolp224r1_verify_add = sym super::ecdh_brainpoolp224r1::vg_brainpoolp224r1_verify_add::vg_brainpoolp224r1_verify_add,
         vg_brainpoolp224r1_prod = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_prod::vg_brainpoolp224r1_prod,
         vg_sub4_mod = sym super::ec_brainpoolp224r1::vg_sub4_mod::vg_sub4_mod,
         vg_add4_mod = sym super::ec_brainpoolp224r1::vg_add4_mod::vg_add4_mod,

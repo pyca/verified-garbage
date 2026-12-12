@@ -45,6 +45,6 @@ bl {vg_brainpoolp384r1_verify_add}
 cbnz x19, 21b
 .inst 0xf945181e,0xf9451c13,0xd65f03c0
 .p2align 6",
-        vg_brainpoolp384r1_verify_add = sym crate::ec_brainpoolp384r1::vg_brainpoolp384r1_verify_add::vg_brainpoolp384r1_verify_add,
+        vg_brainpoolp384r1_verify_add = sym crate::ecdh_brainpoolp384r1::vg_brainpoolp384r1_verify_add::vg_brainpoolp384r1_verify_add,
     )
 }
