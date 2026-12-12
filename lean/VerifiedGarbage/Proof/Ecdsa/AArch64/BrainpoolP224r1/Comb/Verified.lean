@@ -214,7 +214,7 @@ end
 
 /-! # brainpoolP224r1 fixed-base signing: correctness, ABI and constant time
 
-The generic signing proof composes the general-curve comb with the existing
+The generic signing proof composes the XYZZ comb (`CombZ.comb`) with the existing
 input validation, inversions, scalar arithmetic and output masking.
 -/
 

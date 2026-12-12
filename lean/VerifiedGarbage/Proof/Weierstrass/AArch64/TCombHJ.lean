@@ -147,10 +147,6 @@ theorem zpost_of {K : TCombCfg} {base : Addr} {size : Nat} [NeZero C.p] {ops : L
   show (toM _ _ _, toM _ _ _, toM _ _ _, toM _ _ _) = _
   rw [I.val _ (hA _ (by simp)), I.val _ (hA _ (by simp)), I.val _ (hA _ (by simp)), I.val _ (hA _ (by simp))]
 
-/-- The comb's written slots, distinct, as a conjunction of `≠` (`hnd_ne`'s). -/
-theorem combWs_nd {K : TCombCfg} {size : Nat} (hL : TCombLay K size) :
-    (combWs K.toComb).Nodup := hL.comb.nodup
-
 /-- `(A, zzz) = (A, zzz) + E` in place, `E` affine: `maddZF` of the slots' values. -/
 theorem maddHJ_ok {K : TCombCfg} {size : Nat} {base : Addr} (hL : TCombLay K size) (hA : CombA K.toComb)
     (hm : UnitMod C.p (2 ^ (64 * K.M.n))) [NeZero C.p] {s : State} (hs : Scr s base size)
@@ -260,9 +256,6 @@ structure TCombLayR (K : TCombCfg) (size : Nat) : Prop where
   e16 : K.E.x % 16 = 0 ∧ (K.M.n % 2 = 0 → K.E.y % 16 = 0)
   tbl : 16 * K.M.n * K.H ≤ 32768 ∧ K.tblBytes < 65536
 
-theorem TCombLay.toR {K : TCombCfg} {size : Nat} (h : TCombLay K size) : TCombLayR K size :=
-  ⟨h.comb, ⟨by have := h.w; omega_using [this], h.w.2⟩, h.kbytes, h.bits, h.bitsw, h.bits_w, h.n8, h.e16, h.tbl⟩
-
 theorem combW_bitsR {K : TCombCfg} {size : Nat} (hL : TCombLayR K size) {t : Nat} (ht : t < K.w * K.J) :
     ∀ w ∈ combW K.toComb, K.bits + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ K.bits + t := by
   have : K.w * K.J ≤ K.kbytes + 8 * K.zw := by unfold TCombCfg.zw; have := hL.kbytes; omega_using []
@@ -305,8 +298,9 @@ theorem hentryRow_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B st i r : N
     (hTM : TblMem s (T + BitVec.ofNat 64 (r * K.tblBytes)) (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p [row]))
     (hout : ∀ i < (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p [row]).length, ∀ b < 8,
       size ≤ ofs base (T + BitVec.ofNat 64 (r * K.tblBytes) + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
-    WP isa (.block ([.movz .x .x19 0 0] ++ K.hdigit st i ++ [.movz .x .x19 (BitVec.ofNat 16 r) 0])) s fun s₁ =>
-      WP isa sel s₁ fun s₂ => WP isa (.block ([.movz .x .x19 0 0] ++ K.hnegY st i)) s₂ fun s' =>
+    WP isa (.block (([.movz .x .x19 0 0] : List Instr) ++ K.hdigit st i ++
+      ([.movz .x .x19 (BitVec.ofNat 16 r) 0] : List Instr))) s fun s₁ =>
+      WP isa sel s₁ fun s₂ => WP isa (.block (([.movz .x .x19 0 0] : List Instr) ++ K.hnegY st i)) s₂ fun s' =>
         HEntryPostT K C base size (zmul (hDig B K.w st 0 i) P) s s' := by
   have hn := hs.nowrap
   have hL := hO.lay
