@@ -4,8 +4,12 @@
 
 use super::Table;
 
+/// Bench-only: the table at offset `PAD` of a page-aligned block.
+#[repr(C, align(4096))]
+pub struct PadTable(pub [u8; 1280], pub Table<4096>);
+
 /// The table of constants `VG_P224_GTAB` (`Artifact.consts`).
-pub static VG_P224_GTAB: Table<4096> = Table(*b"\
+pub static VG_P224_GTAB: PadTable = PadTable([0; 1280], Table(*b"\
     \xea\x4a\x0a\x6d\x26\x52\x90\xbc\
     \xaa\xbf\x18\x60\x36\x97\x25\x85\
     \x05\xec\x6b\xf9\x9b\xaf\xd3\x6d\
@@ -518,4 +522,4 @@ pub static VG_P224_GTAB: Table<4096> = Table(*b"\
     \xd3\x25\x99\x29\x24\x50\x37\xf0\
     \xd7\x8c\x70\x6a\x57\xa7\xd5\x74\
     \x25\x8c\x96\x97\x00\x00\x00\x00\
-");
+"));
