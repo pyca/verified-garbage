@@ -8,6 +8,9 @@ import VerifiedGarbage.Proof.Cast5.ModeMem
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Spill
 import VerifiedGarbage.Proof.Framework.PPC64LE.Syms
 import VerifiedGarbage.Proof.Framework.PPC64LE.Step
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
+public import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
+import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -191,6 +194,25 @@ theorem saved_ne : ∀ p ∈ modeSaved, p.1 ≠ .r6 ∧ p.1 ≠ .r7 := by decide
 theorem kept_rest : ∀ r ∈ kept, r ∉ modeSaved.map Prod.fst → r ≠ .r29 → r ≠ .r30 →
     r ∉ roundRegs ∧ r ≠ tbl ∧ r ≠ c255 ∧ r ≠ .r0 ∧ r ≠ rnd ∧ r ≠ .r6 ∧ r ≠ .r7 := by decide
 
+/-- The block functions never write the link register. -/
+theorem blockEnc_lrSafe : lrSafe blockEnc = true := by lit_decide
+theorem blockDec_lrSafe : lrSafe blockDec = true := by lit_decide
+
+theorem blockBody_lrSafe : ∀ up, lrSafe (blockBody up) = true
+  | true => blockEnc_lrSafe
+  | false => blockDec_lrSafe
+
+theorem blockBody_eq (up : Bool) : blockBody up = .seq (.block [.li zero 0]) (crypt up sb) := by
+  cases up <;> rfl
+
+/-- The registers the call changes are among those the block function writes, or `r0`. -/
+private theorem link_round (r : Reg) (hr : r ∉ roundRegs) (h0 : r ≠ .r0) : r ∉ linkRegs := fun hl => by
+  simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at hl
+  rcases hl with rfl | rfl | rfl
+  · exact h0 rfl
+  · exact hr (by decide)
+  · exact hr (by decide)
+
 /-- The block cipher as the modes see it: the cipher of the block's bytes. -/
 theorem dirCipher_bytes (up : Bool) (k : Spec.Cast5.Schedule) (n : Nat) (m : Mem) (p : Addr) :
     dirCipher up k n (Spec.Aes.bytesAt m p 8) = (cipher up k n (Spec.Cast5.blockAt m p)).toList := by
@@ -242,20 +264,28 @@ theorem crypt_wp (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) {s : State} {B :
     rw [← hM, mem₂]; exact Spill.saveMem_frame modeSaved_lt (by decide) _ _ _
   -- The table's address, 255, zero and the rounds.
   refine WP.cons (exec_adrSym (by decide)) ?_
-  refine wp_li (by decide) fun s₅ u₅ => wp_li (by decide) fun s₆ u₆ => wp_li hn15 fun s₇ u₇ => wp_nil ?_
-  obtain g₇ : ∀ r, r ≠ tbl → r ≠ c255 → r ≠ .r0 → r ≠ rnd → s₇.gpr r = s₂.gpr r := fun r h1 h2 h3 h4 => by
-    rw [u₇.other r h4, u₆.other r h3, u₅.other r h2]; simp [State.write, h1]
-  obtain t₇ : s₇.gpr tbl = s.syms s1234Sym := by
-    rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), ← sy₂]; simp [State.write]
-  obtain c₇ : s₇.gpr c255 = 255#64 := by rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr]
-  obtain z₇ : s₇.gpr .r0 = 0 := by rw [u₇.other _ (by decide), u₆.gpr]; rfl
-  have n₇ : s₇.gpr rnd = BitVec.ofNat 64 n := u₇.gpr
-  obtain m₇ : s₇.mem = M := by rw [u₇.mem, u₆.mem, u₅.mem]; rfl
-  obtain rd₇ : s₇.rd = s.rd := by rw [u₇.rd, u₆.rd, u₅.rd]; exact rd₂
-  obtain wr₇ : s₇.wr = s.wr := by rw [u₇.wr, u₆.wr, u₅.wr]; exact wr₂
-  obtain b₇ : s₇.gpr sb = B := by rw [g₇ _ (by decide) (by decide) (by decide) (by decide), b₂]
-  obtain r3₇ : s₇.gpr .r3 = s.gpr .r3 := by
-    rw [g₇ _ (by decide) (by decide) (by decide) (by decide), g₂ _ (by decide) (by decide)]
+  refine wp_li (by decide) fun s₅ u₅ => wp_li hn15 fun s₇ u₇ => wp_nil ?_
+  obtain g₇ : ∀ r, r ≠ tbl → r ≠ c255 → r ≠ .r0 → r ≠ rnd → s₇.gpr r = s₂.gpr r := fun r h1 h2 _ h4 => by
+    rw [u₇.other r h4, u₅.other r h2]; simp [State.write, h1]
+  -- The call of the block function, which sets zero in `r0`.
+  refine WP.seq (WP.callSafe (blockBody_lrSafe up) ?_)
+  rw [blockBody_eq]
+  refine WP.seq (wp_li (by decide) fun s₈ u₈ => wp_nil ?_)
+  obtain e₈ : ∀ r, r ≠ .r0 → r ∉ linkRegs → s₈.gpr r = s₇.gpr r := fun r h0 hl => by
+    rw [u₈.other r h0, State.callEntry_gpr _ hl]
+  obtain t₇ : s₈.gpr tbl = s.syms s1234Sym := by
+    rw [e₈ _ (by decide) (by decide), u₇.other _ (by decide), u₅.other _ (by decide), ← sy₂]; simp [State.write]
+  obtain c₇ : s₈.gpr c255 = 255#64 := by rw [e₈ _ (by decide) (by decide), u₇.other _ (by decide), u₅.gpr]
+  obtain z₇ : s₈.gpr .r0 = 0 := by rw [u₈.gpr]; rfl
+  have n₇ : s₈.gpr rnd = BitVec.ofNat 64 n := by rw [e₈ _ (by decide) (by decide)]; exact u₇.gpr
+  obtain m₇ : s₈.mem = M := by rw [u₈.mem, State.callEntry_mem, u₇.mem, u₅.mem]; rfl
+  obtain rd₇ : s₈.rd = s.rd := by rw [u₈.rd, State.callEntry_rd, u₇.rd, u₅.rd]; exact rd₂
+  obtain wr₇ : s₈.wr = s.wr := by rw [u₈.wr, State.callEntry_wr, u₇.wr, u₅.wr]; exact wr₂
+  obtain b₇ : s₈.gpr sb = B := by
+    rw [e₈ _ (by decide) (by decide), g₇ _ (by decide) (by decide) (by decide) (by decide), b₂]
+  obtain r3₇ : s₈.gpr .r3 = s.gpr .r3 := by
+    rw [e₈ _ (by decide) (by decide), g₇ _ (by decide) (by decide) (by decide) (by decide),
+      g₂ _ (by decide) (by decide)]
   -- Nothing the saves wrote is the subkeys, the table or the block.
   obtain hkM : ∀ r ∈ [(⟨B + BitVec.ofNat 64 8, 120⟩ : Region)], (keyR s).Disjoint r := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
@@ -263,7 +293,7 @@ theorem crypt_wp (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) {s : State} {B :
   obtain htM : ∀ r ∈ [(⟨B + BitVec.ofNat 64 8, 120⟩ : Region)], (tblR s).Disjoint r := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact htB.sub_right (Offset.sub_base _ (by decide))
-  obtain pre : BPre s₇ .r5 B (s.gpr .r3) n :=
+  obtain pre : BPre s₈ .r5 B (s.gpr .r3) n :=
     { ptr := b₇
       prOk := by decide
       sched := r3₇
@@ -277,9 +307,10 @@ theorem crypt_wp (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) {s : State} {B :
       inK := by rw [rd₇, wr₇]; exact hk.key
       kfit := hk.kfit }
   -- The block function.
-  refine WP.seq (WP.mono (crypt_ok pre up) fun v hv => ?_)
-  obtain gv : ∀ r, r ∉ roundRegs → v.gpr r = s₇.gpr r := fun r hr => hv.keep.gpr hr
-  obtain bv : v.gpr sb = B := by rw [gv _ (by decide), b₇]
+  refine WP.mono (crypt_ok pre up) fun v hv => ?_
+  obtain gv : ∀ r, r ∉ roundRegs → r ≠ .r0 → v.gpr r = s₇.gpr r := fun r hr h0 => by
+    rw [hv.keep.gpr hr, e₈ r h0 (link_round r hr h0)]
+  obtain bv : v.gpr sb = B := by rw [hv.keep.gpr (by decide), b₇]
   obtain svv : Spill.Saved B s₂.gpr modeSaved v.mem := by
     rw [← m₇] at sv
     exact sv.frame hv.frame fun p hp r hr => by
@@ -305,7 +336,7 @@ theorem crypt_wp (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) {s : State} {B :
   obtain rdF : x₂.rd = s.rd := by rw [e₂.rd, e₁.rd, R.rd, hv.keep.2.1, rd₇]
   obtain wrF : x₂.wr = s.wr := by rw [e₂.wr, e₁.wr, R.wr, hv.keep.2.2, wr₇]
   obtain r3F : x₂.gpr .r3 = s.gpr .r3 := by
-    rw [gw _ (by decide) (by decide), R.other _ (by decide), gv _ (by decide), r3₇]
+    rw [gw _ (by decide) (by decide), R.other _ (by decide), hv.keep.gpr (by decide), r3₇]
   obtain hkF : ∀ r ∈ [(⟨B, 8 * 16⟩ : Region)], (keyR s).Disjoint r := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact hkB.sub_right (Region.sub_prefix (by decide))
@@ -318,18 +349,18 @@ theorem crypt_wp (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) {s : State} {B :
   · -- The registers the caller expects kept.
     by_cases h29 : r = .r29
     · subst h29
-      rw [e₂.other _ (by decide), e₁.gpr, R.other _ (by decide), gv _ (by decide),
+      rw [e₂.other _ (by decide), e₁.gpr, R.other _ (by decide), gv _ (by decide) (by decide),
         g₇ _ (by decide) (by decide) (by decide) (by decide), r6₂]
     by_cases h30 : r = .r30
     · subst h30
-      rw [e₂.gpr, e₁.other _ (by decide), R.other _ (by decide), gv _ (by decide),
+      rw [e₂.gpr, e₁.other _ (by decide), R.other _ (by decide), gv _ (by decide) (by decide),
         g₇ _ (by decide) (by decide) (by decide) (by decide), r7₂]
     rw [gw r h29 h30]
     by_cases hs : r ∈ modeSaved.map Prod.fst
     · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hs
       rw [R.gpr p hp, g₂ _ (saved_ne p hp).1 (saved_ne p hp).2]
     · obtain ⟨hr1, hr2, hr3, hr4, hr5, hr6, hr7⟩ := kept_rest r hr hs h29 h30
-      rw [R.other r hs, gv r hr1, g₇ r hr2 hr3 hr4 hr5, g₂ r hr6 hr7]
+      rw [R.other r hs, gv r hr1 hr4, g₇ r hr2 hr3 hr4 hr5, g₂ r hr6 hr7]
   · -- The block.
     obtain rfl : j = 0 := by simpa using hj
     obtain ea : blkAddr (dirCore up n) B 0 = B := by simp [blkAddr, slotA, dirCore]

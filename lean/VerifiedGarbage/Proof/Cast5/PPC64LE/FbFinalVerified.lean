@@ -8,6 +8,7 @@ public import VerifiedGarbage.Impl.Cast5.PPC64LE.FbFinal
 public import VerifiedGarbage.Spec.Cast5.CfbFinal
 public import VerifiedGarbage.Spec.Cast5.OfbFinal
 import VerifiedGarbage.Proof.Cast5.PPC64LE.FbFinalLit
+import VerifiedGarbage.Proof.Cast5.PPC64LE.ModesLit
 import VerifiedGarbage.Proof.Cast5.ModeMem
 import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 import VerifiedGarbage.Proof.Framework.PPC64LE.TaintSym
@@ -15,6 +16,7 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.Consts
 import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratchConsts
 import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Cast5.PPC64LE.FbFinalLit
+meta import VerifiedGarbage.Proof.Cast5.PPC64LE.ModesLit
 meta import VerifiedGarbage.Proof.Cast5.PPC64LE.ModesVerified
 meta import VerifiedGarbage.Proof.Cast5.PPC64LE.ModesFrame
 meta import VerifiedGarbage.Proof.Cast5.CfbFinal

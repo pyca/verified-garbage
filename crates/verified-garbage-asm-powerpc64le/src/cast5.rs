@@ -679,3 +679,11 @@ bne %cr0, 21b
         VG_CAST5_S1234 = sym super::consts::VG_CAST5_S1234,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_cast5_modes_decrypt.rs"]
+pub(crate) mod vg_cast5_modes_decrypt;
+
+#[rustfmt::skip]
+#[path = "internal/vg_cast5_modes_encrypt.rs"]
+pub(crate) mod vg_cast5_modes_encrypt;

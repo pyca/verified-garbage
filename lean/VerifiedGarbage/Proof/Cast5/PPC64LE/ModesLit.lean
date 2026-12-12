@@ -13,6 +13,8 @@ meta import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 @[expose] public section
 
 namespace VG.Impl.Cast5.PPC64LE
+materialize_code blockEnc
+materialize_code blockDec
 materialize_code cbcEncryptChained
 materialize_code cbcDecryptChained
 materialize_code ofb

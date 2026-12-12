@@ -60,228 +60,8 @@ vg_cast5_cfb64_encrypt:
 	addis %r27, %r27, ({VG_CAST5_S1234}
 	addi %r27, %r27, ({VG_CAST5_S1234}
 	li %r26, 255
-	li %r0, 0
 	li %r4, 16
-	lwbrx %r8, %r5, %r0
-	addi %r24, %r5, 4
-	lwbrx %r9, %r24, %r0
-	or %r10, %r3, %r3
-	or %r11, %r4, %r4
-	li %r12, 1
-24:
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 25f
-	addi %r24, %r12, -1
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 27f
-	lwz %r28, 0(%r10)
-	xor %r28, %r28, %r9
-	b 28f
-27:
-	lwz %r28, 0(%r10)
-	add %r28, %r28, %r9
-28:
-	b 26f
-25:
-	lwz %r28, 0(%r10)
-	subf %r28, %r9, %r28
-26:
-	lwz %r29, 64(%r10)
-	rldicr %r30, %r29, 63, 0
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 1, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 62, 1
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 2, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 61, 2
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 4, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 60, 3
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 8, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 59, 4
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 16, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	and %r14, %r28, %r26
-	rlwinm %r15, %r28, 24, 8, 31
-	and %r15, %r15, %r26
-	rlwinm %r16, %r28, 16, 16, 31
-	and %r16, %r16, %r26
-	rlwinm %r17, %r28, 8, 24, 31
-	li %r25, 7
-	and %r18, %r14, %r25
-	rldicr %r24, %r18, 8, 55
-	or %r18, %r18, %r24
-	rldicr %r24, %r18, 16, 47
-	or %r18, %r18, %r24
-	and %r19, %r15, %r25
-	rldicr %r24, %r19, 8, 55
-	or %r19, %r19, %r24
-	rldicr %r24, %r19, 16, 47
-	or %r19, %r19, %r24
-	rldicr %r19, %r19, 32, 31
-	or %r18, %r18, %r19
-	and %r20, %r16, %r25
-	rldicr %r24, %r20, 8, 55
-	or %r20, %r20, %r24
-	rldicr %r24, %r20, 16, 47
-	or %r20, %r20, %r24
-	and %r21, %r17, %r25
-	rldicr %r24, %r21, 8, 55
-	or %r21, %r21, %r24
-	rldicr %r24, %r21, 16, 47
-	or %r21, %r21, %r24
-	rldicr %r21, %r21, 32, 31
-	or %r20, %r20, %r21
-	mtvsrd 46, %r18
-	mtvsrd 47, %r20
-	vsldoi %v14, %v14, %v14, 8
-	vsldoi %v1, %v14, %v15, 8
-	rldicl %r18, %r14, 61, 3
-	rldicr %r24, %r18, 8, 55
-	or %r18, %r18, %r24
-	rldicr %r24, %r18, 16, 47
-	or %r18, %r18, %r24
-	rldicl %r19, %r15, 61, 3
-	rldicr %r24, %r19, 8, 55
-	or %r19, %r19, %r24
-	rldicr %r24, %r19, 16, 47
-	or %r19, %r19, %r24
-	rldicr %r19, %r19, 32, 31
-	or %r18, %r18, %r19
-	rldicl %r20, %r16, 61, 3
-	rldicr %r24, %r20, 8, 55
-	or %r20, %r20, %r24
-	rldicr %r24, %r20, 16, 47
-	or %r20, %r20, %r24
-	rldicl %r21, %r17, 61, 3
-	rldicr %r24, %r21, 8, 55
-	or %r21, %r21, %r24
-	rldicr %r24, %r21, 16, 47
-	or %r21, %r21, %r24
-	rldicr %r21, %r21, 32, 31
-	or %r20, %r20, %r21
-	mtvsrd 46, %r18
-	mtvsrd 47, %r20
-	vsldoi %v14, %v14, %v14, 8
-	vsldoi %v2, %v14, %v15, 8
-	lis %r24, -1
-	ori %r24, %r24, 65535
-	rldicl %r24, %r24, 32, 32
-	mtvsrd 48, %r24
-	vperm %v5, %v16, %v16, %v1
-	rldicr %r25, %r24, 16, 47
-	xor %r24, %r24, %r25
-	mtvsrd 48, %r24
-	vperm %v4, %v16, %v16, %v1
-	rldicr %r25, %r24, 8, 55
-	xor %r24, %r24, %r25
-	mtvsrd 48, %r24
-	vperm %v3, %v16, %v16, %v1
-	vxor %v0, %v0, %v0
-	li %r24, 255
-	rldicr %r24, %r24, 56, 7
-	mtvsrd 48, %r24
-	vsldoi %v6, %v0, %v16, 8
-	vsldoi %v6, %v6, %v0, 8
-	vxor %v7, %v7, %v7
-	or %r23, %r27, %r27
-	li %r22, 16
-	li %r19, 32
-	li %r21, 48
-29:
-	vperm %v8, %v6, %v7, %v2
-	vsldoi %v7, %v6, %v7, 15
-	vsldoi %v6, %v0, %v6, 15
-	lxvd2x 41, %r23, %r0
-	lxvd2x 42, %r23, %r22
-	vsel %v9, %v9, %v10, %v3
-	lxvd2x 42, %r23, %r19
-	lxvd2x 43, %r23, %r21
-	vsel %v10, %v10, %v11, %v3
-	vsel %v9, %v9, %v10, %v4
-	addi %r23, %r23, 64
-	lxvd2x 42, %r23, %r0
-	lxvd2x 43, %r23, %r22
-	vsel %v10, %v10, %v11, %v3
-	lxvd2x 43, %r23, %r19
-	lxvd2x 44, %r23, %r21
-	vsel %v11, %v11, %v12, %v3
-	vsel %v10, %v10, %v11, %v4
-	vsel %v9, %v9, %v10, %v5
-	vsel %v13, %v13, %v9, %v8
-	addi %r23, %r23, 64
-	subf %r24, %r27, %r23
-	addi %r24, %r24, -4096
-	cmpldi %cr0, %r24, 0
-	bne %cr0, 29b
-	mfvsrd %r18, 45
-	rldicl %r19, %r18, 32, 32
-	rldicr %r18, %r18, 32, 31
-	rldicl %r18, %r18, 32, 32
-	vsldoi %v16, %v13, %v13, 8
-	mfvsrd %r20, 48
-	rldicl %r21, %r20, 32, 32
-	rldicr %r20, %r20, 32, 31
-	rldicl %r20, %r20, 32, 32
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 210f
-	addi %r24, %r12, -1
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 212f
-	subf %r28, %r20, %r21
-	add %r28, %r28, %r19
-	xor %r28, %r28, %r18
-	b 213f
-212:
-	xor %r28, %r21, %r20
-	subf %r28, %r19, %r28
-	add %r28, %r28, %r18
-213:
-	b 211f
-210:
-	add %r28, %r21, %r20
-	xor %r28, %r28, %r19
-	subf %r28, %r18, %r28
-211:
-	xor %r28, %r28, %r8
-	or %r8, %r9, %r9
-	or %r9, %r28, %r28
-	addi %r10, %r10, 4
-	addi %r24, %r12, -2
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 214f
-	addi %r12, %r12, 1
-	b 215f
-214:
-	li %r12, 0
-215:
-	addi %r11, %r11, -1
-	cmpldi %cr0, %r11, 0
-	bne %cr0, 24b
-	stwbrx %r9, %r5, %r0
-	addi %r24, %r5, 4
-	stwbrx %r8, %r24, %r0
+	bl {vg_cast5_modes_encrypt}
 	ld %r14, 8(%r5)
 	ld %r15, 16(%r5)
 	ld %r16, 24(%r5)
@@ -344,8 +124,8 @@ vg_cast5_cfb64_encrypt:
 	stw %r8, 164(%r5)
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 216f
-217:
+	beq %cr0, 24f
+25:
 	lwz %r8, 160(%r5)
 	stw %r8, 0(%r5)
 	lwz %r8, 164(%r5)
@@ -373,228 +153,8 @@ vg_cast5_cfb64_encrypt:
 	addis %r27, %r27, ({VG_CAST5_S1234}
 	addi %r27, %r27, ({VG_CAST5_S1234}
 	li %r26, 255
-	li %r0, 0
 	li %r4, 12
-	lwbrx %r8, %r5, %r0
-	addi %r24, %r5, 4
-	lwbrx %r9, %r24, %r0
-	or %r10, %r3, %r3
-	or %r11, %r4, %r4
-	li %r12, 1
-218:
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 219f
-	addi %r24, %r12, -1
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 221f
-	lwz %r28, 0(%r10)
-	xor %r28, %r28, %r9
-	b 222f
-221:
-	lwz %r28, 0(%r10)
-	add %r28, %r28, %r9
-222:
-	b 220f
-219:
-	lwz %r28, 0(%r10)
-	subf %r28, %r9, %r28
-220:
-	lwz %r29, 64(%r10)
-	rldicr %r30, %r29, 63, 0
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 1, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 62, 1
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 2, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 61, 2
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 4, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 60, 3
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 8, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 59, 4
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 16, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	and %r14, %r28, %r26
-	rlwinm %r15, %r28, 24, 8, 31
-	and %r15, %r15, %r26
-	rlwinm %r16, %r28, 16, 16, 31
-	and %r16, %r16, %r26
-	rlwinm %r17, %r28, 8, 24, 31
-	li %r25, 7
-	and %r18, %r14, %r25
-	rldicr %r24, %r18, 8, 55
-	or %r18, %r18, %r24
-	rldicr %r24, %r18, 16, 47
-	or %r18, %r18, %r24
-	and %r19, %r15, %r25
-	rldicr %r24, %r19, 8, 55
-	or %r19, %r19, %r24
-	rldicr %r24, %r19, 16, 47
-	or %r19, %r19, %r24
-	rldicr %r19, %r19, 32, 31
-	or %r18, %r18, %r19
-	and %r20, %r16, %r25
-	rldicr %r24, %r20, 8, 55
-	or %r20, %r20, %r24
-	rldicr %r24, %r20, 16, 47
-	or %r20, %r20, %r24
-	and %r21, %r17, %r25
-	rldicr %r24, %r21, 8, 55
-	or %r21, %r21, %r24
-	rldicr %r24, %r21, 16, 47
-	or %r21, %r21, %r24
-	rldicr %r21, %r21, 32, 31
-	or %r20, %r20, %r21
-	mtvsrd 46, %r18
-	mtvsrd 47, %r20
-	vsldoi %v14, %v14, %v14, 8
-	vsldoi %v1, %v14, %v15, 8
-	rldicl %r18, %r14, 61, 3
-	rldicr %r24, %r18, 8, 55
-	or %r18, %r18, %r24
-	rldicr %r24, %r18, 16, 47
-	or %r18, %r18, %r24
-	rldicl %r19, %r15, 61, 3
-	rldicr %r24, %r19, 8, 55
-	or %r19, %r19, %r24
-	rldicr %r24, %r19, 16, 47
-	or %r19, %r19, %r24
-	rldicr %r19, %r19, 32, 31
-	or %r18, %r18, %r19
-	rldicl %r20, %r16, 61, 3
-	rldicr %r24, %r20, 8, 55
-	or %r20, %r20, %r24
-	rldicr %r24, %r20, 16, 47
-	or %r20, %r20, %r24
-	rldicl %r21, %r17, 61, 3
-	rldicr %r24, %r21, 8, 55
-	or %r21, %r21, %r24
-	rldicr %r24, %r21, 16, 47
-	or %r21, %r21, %r24
-	rldicr %r21, %r21, 32, 31
-	or %r20, %r20, %r21
-	mtvsrd 46, %r18
-	mtvsrd 47, %r20
-	vsldoi %v14, %v14, %v14, 8
-	vsldoi %v2, %v14, %v15, 8
-	lis %r24, -1
-	ori %r24, %r24, 65535
-	rldicl %r24, %r24, 32, 32
-	mtvsrd 48, %r24
-	vperm %v5, %v16, %v16, %v1
-	rldicr %r25, %r24, 16, 47
-	xor %r24, %r24, %r25
-	mtvsrd 48, %r24
-	vperm %v4, %v16, %v16, %v1
-	rldicr %r25, %r24, 8, 55
-	xor %r24, %r24, %r25
-	mtvsrd 48, %r24
-	vperm %v3, %v16, %v16, %v1
-	vxor %v0, %v0, %v0
-	li %r24, 255
-	rldicr %r24, %r24, 56, 7
-	mtvsrd 48, %r24
-	vsldoi %v6, %v0, %v16, 8
-	vsldoi %v6, %v6, %v0, 8
-	vxor %v7, %v7, %v7
-	or %r23, %r27, %r27
-	li %r22, 16
-	li %r19, 32
-	li %r21, 48
-223:
-	vperm %v8, %v6, %v7, %v2
-	vsldoi %v7, %v6, %v7, 15
-	vsldoi %v6, %v0, %v6, 15
-	lxvd2x 41, %r23, %r0
-	lxvd2x 42, %r23, %r22
-	vsel %v9, %v9, %v10, %v3
-	lxvd2x 42, %r23, %r19
-	lxvd2x 43, %r23, %r21
-	vsel %v10, %v10, %v11, %v3
-	vsel %v9, %v9, %v10, %v4
-	addi %r23, %r23, 64
-	lxvd2x 42, %r23, %r0
-	lxvd2x 43, %r23, %r22
-	vsel %v10, %v10, %v11, %v3
-	lxvd2x 43, %r23, %r19
-	lxvd2x 44, %r23, %r21
-	vsel %v11, %v11, %v12, %v3
-	vsel %v10, %v10, %v11, %v4
-	vsel %v9, %v9, %v10, %v5
-	vsel %v13, %v13, %v9, %v8
-	addi %r23, %r23, 64
-	subf %r24, %r27, %r23
-	addi %r24, %r24, -4096
-	cmpldi %cr0, %r24, 0
-	bne %cr0, 223b
-	mfvsrd %r18, 45
-	rldicl %r19, %r18, 32, 32
-	rldicr %r18, %r18, 32, 31
-	rldicl %r18, %r18, 32, 32
-	vsldoi %v16, %v13, %v13, 8
-	mfvsrd %r20, 48
-	rldicl %r21, %r20, 32, 32
-	rldicr %r20, %r20, 32, 31
-	rldicl %r20, %r20, 32, 32
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 224f
-	addi %r24, %r12, -1
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 226f
-	subf %r28, %r20, %r21
-	add %r28, %r28, %r19
-	xor %r28, %r28, %r18
-	b 227f
-226:
-	xor %r28, %r21, %r20
-	subf %r28, %r19, %r28
-	add %r28, %r28, %r18
-227:
-	b 225f
-224:
-	add %r28, %r21, %r20
-	xor %r28, %r28, %r19
-	subf %r28, %r18, %r28
-225:
-	xor %r28, %r28, %r8
-	or %r8, %r9, %r9
-	or %r9, %r28, %r28
-	addi %r10, %r10, 4
-	addi %r24, %r12, -2
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 228f
-	addi %r12, %r12, 1
-	b 229f
-228:
-	li %r12, 0
-229:
-	addi %r11, %r11, -1
-	cmpldi %cr0, %r11, 0
-	bne %cr0, 218b
-	stwbrx %r9, %r5, %r0
-	addi %r24, %r5, 4
-	stwbrx %r8, %r24, %r0
+	bl {vg_cast5_modes_encrypt}
 	ld %r14, 8(%r5)
 	ld %r15, 16(%r5)
 	ld %r16, 24(%r5)
@@ -627,8 +187,8 @@ vg_cast5_cfb64_encrypt:
 	addi %r31, %r31, 8
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 217b
-216:
+	bne %cr0, 25b
+24:
 	or %r31, %r29, %r29
 	lwz %r8, 160(%r5)
 	stw %r8, 0(%r31)
@@ -750,228 +310,8 @@ vg_cast5_cfb64_decrypt:
 	addis %r27, %r27, ({VG_CAST5_S1234}
 	addi %r27, %r27, ({VG_CAST5_S1234}
 	li %r26, 255
-	li %r0, 0
 	li %r4, 16
-	lwbrx %r8, %r5, %r0
-	addi %r24, %r5, 4
-	lwbrx %r9, %r24, %r0
-	or %r10, %r3, %r3
-	or %r11, %r4, %r4
-	li %r12, 1
-24:
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 25f
-	addi %r24, %r12, -1
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 27f
-	lwz %r28, 0(%r10)
-	xor %r28, %r28, %r9
-	b 28f
-27:
-	lwz %r28, 0(%r10)
-	add %r28, %r28, %r9
-28:
-	b 26f
-25:
-	lwz %r28, 0(%r10)
-	subf %r28, %r9, %r28
-26:
-	lwz %r29, 64(%r10)
-	rldicr %r30, %r29, 63, 0
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 1, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 62, 1
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 2, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 61, 2
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 4, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 60, 3
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 8, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 59, 4
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 16, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	and %r14, %r28, %r26
-	rlwinm %r15, %r28, 24, 8, 31
-	and %r15, %r15, %r26
-	rlwinm %r16, %r28, 16, 16, 31
-	and %r16, %r16, %r26
-	rlwinm %r17, %r28, 8, 24, 31
-	li %r25, 7
-	and %r18, %r14, %r25
-	rldicr %r24, %r18, 8, 55
-	or %r18, %r18, %r24
-	rldicr %r24, %r18, 16, 47
-	or %r18, %r18, %r24
-	and %r19, %r15, %r25
-	rldicr %r24, %r19, 8, 55
-	or %r19, %r19, %r24
-	rldicr %r24, %r19, 16, 47
-	or %r19, %r19, %r24
-	rldicr %r19, %r19, 32, 31
-	or %r18, %r18, %r19
-	and %r20, %r16, %r25
-	rldicr %r24, %r20, 8, 55
-	or %r20, %r20, %r24
-	rldicr %r24, %r20, 16, 47
-	or %r20, %r20, %r24
-	and %r21, %r17, %r25
-	rldicr %r24, %r21, 8, 55
-	or %r21, %r21, %r24
-	rldicr %r24, %r21, 16, 47
-	or %r21, %r21, %r24
-	rldicr %r21, %r21, 32, 31
-	or %r20, %r20, %r21
-	mtvsrd 46, %r18
-	mtvsrd 47, %r20
-	vsldoi %v14, %v14, %v14, 8
-	vsldoi %v1, %v14, %v15, 8
-	rldicl %r18, %r14, 61, 3
-	rldicr %r24, %r18, 8, 55
-	or %r18, %r18, %r24
-	rldicr %r24, %r18, 16, 47
-	or %r18, %r18, %r24
-	rldicl %r19, %r15, 61, 3
-	rldicr %r24, %r19, 8, 55
-	or %r19, %r19, %r24
-	rldicr %r24, %r19, 16, 47
-	or %r19, %r19, %r24
-	rldicr %r19, %r19, 32, 31
-	or %r18, %r18, %r19
-	rldicl %r20, %r16, 61, 3
-	rldicr %r24, %r20, 8, 55
-	or %r20, %r20, %r24
-	rldicr %r24, %r20, 16, 47
-	or %r20, %r20, %r24
-	rldicl %r21, %r17, 61, 3
-	rldicr %r24, %r21, 8, 55
-	or %r21, %r21, %r24
-	rldicr %r24, %r21, 16, 47
-	or %r21, %r21, %r24
-	rldicr %r21, %r21, 32, 31
-	or %r20, %r20, %r21
-	mtvsrd 46, %r18
-	mtvsrd 47, %r20
-	vsldoi %v14, %v14, %v14, 8
-	vsldoi %v2, %v14, %v15, 8
-	lis %r24, -1
-	ori %r24, %r24, 65535
-	rldicl %r24, %r24, 32, 32
-	mtvsrd 48, %r24
-	vperm %v5, %v16, %v16, %v1
-	rldicr %r25, %r24, 16, 47
-	xor %r24, %r24, %r25
-	mtvsrd 48, %r24
-	vperm %v4, %v16, %v16, %v1
-	rldicr %r25, %r24, 8, 55
-	xor %r24, %r24, %r25
-	mtvsrd 48, %r24
-	vperm %v3, %v16, %v16, %v1
-	vxor %v0, %v0, %v0
-	li %r24, 255
-	rldicr %r24, %r24, 56, 7
-	mtvsrd 48, %r24
-	vsldoi %v6, %v0, %v16, 8
-	vsldoi %v6, %v6, %v0, 8
-	vxor %v7, %v7, %v7
-	or %r23, %r27, %r27
-	li %r22, 16
-	li %r19, 32
-	li %r21, 48
-29:
-	vperm %v8, %v6, %v7, %v2
-	vsldoi %v7, %v6, %v7, 15
-	vsldoi %v6, %v0, %v6, 15
-	lxvd2x 41, %r23, %r0
-	lxvd2x 42, %r23, %r22
-	vsel %v9, %v9, %v10, %v3
-	lxvd2x 42, %r23, %r19
-	lxvd2x 43, %r23, %r21
-	vsel %v10, %v10, %v11, %v3
-	vsel %v9, %v9, %v10, %v4
-	addi %r23, %r23, 64
-	lxvd2x 42, %r23, %r0
-	lxvd2x 43, %r23, %r22
-	vsel %v10, %v10, %v11, %v3
-	lxvd2x 43, %r23, %r19
-	lxvd2x 44, %r23, %r21
-	vsel %v11, %v11, %v12, %v3
-	vsel %v10, %v10, %v11, %v4
-	vsel %v9, %v9, %v10, %v5
-	vsel %v13, %v13, %v9, %v8
-	addi %r23, %r23, 64
-	subf %r24, %r27, %r23
-	addi %r24, %r24, -4096
-	cmpldi %cr0, %r24, 0
-	bne %cr0, 29b
-	mfvsrd %r18, 45
-	rldicl %r19, %r18, 32, 32
-	rldicr %r18, %r18, 32, 31
-	rldicl %r18, %r18, 32, 32
-	vsldoi %v16, %v13, %v13, 8
-	mfvsrd %r20, 48
-	rldicl %r21, %r20, 32, 32
-	rldicr %r20, %r20, 32, 31
-	rldicl %r20, %r20, 32, 32
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 210f
-	addi %r24, %r12, -1
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 212f
-	subf %r28, %r20, %r21
-	add %r28, %r28, %r19
-	xor %r28, %r28, %r18
-	b 213f
-212:
-	xor %r28, %r21, %r20
-	subf %r28, %r19, %r28
-	add %r28, %r28, %r18
-213:
-	b 211f
-210:
-	add %r28, %r21, %r20
-	xor %r28, %r28, %r19
-	subf %r28, %r18, %r28
-211:
-	xor %r28, %r28, %r8
-	or %r8, %r9, %r9
-	or %r9, %r28, %r28
-	addi %r10, %r10, 4
-	addi %r24, %r12, -2
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 214f
-	addi %r12, %r12, 1
-	b 215f
-214:
-	li %r12, 0
-215:
-	addi %r11, %r11, -1
-	cmpldi %cr0, %r11, 0
-	bne %cr0, 24b
-	stwbrx %r9, %r5, %r0
-	addi %r24, %r5, 4
-	stwbrx %r8, %r24, %r0
+	bl {vg_cast5_modes_encrypt}
 	ld %r14, 8(%r5)
 	ld %r15, 16(%r5)
 	ld %r16, 24(%r5)
@@ -1034,8 +374,8 @@ vg_cast5_cfb64_decrypt:
 	stw %r8, 164(%r5)
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 216f
-217:
+	beq %cr0, 24f
+25:
 	lwz %r8, 160(%r5)
 	stw %r8, 0(%r5)
 	lwz %r8, 164(%r5)
@@ -1063,228 +403,8 @@ vg_cast5_cfb64_decrypt:
 	addis %r27, %r27, ({VG_CAST5_S1234}
 	addi %r27, %r27, ({VG_CAST5_S1234}
 	li %r26, 255
-	li %r0, 0
 	li %r4, 12
-	lwbrx %r8, %r5, %r0
-	addi %r24, %r5, 4
-	lwbrx %r9, %r24, %r0
-	or %r10, %r3, %r3
-	or %r11, %r4, %r4
-	li %r12, 1
-218:
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 219f
-	addi %r24, %r12, -1
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 221f
-	lwz %r28, 0(%r10)
-	xor %r28, %r28, %r9
-	b 222f
-221:
-	lwz %r28, 0(%r10)
-	add %r28, %r28, %r9
-222:
-	b 220f
-219:
-	lwz %r28, 0(%r10)
-	subf %r28, %r9, %r28
-220:
-	lwz %r29, 64(%r10)
-	rldicr %r30, %r29, 63, 0
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 1, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 62, 1
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 2, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 61, 2
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 4, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 60, 3
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 8, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 59, 4
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 16, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	and %r14, %r28, %r26
-	rlwinm %r15, %r28, 24, 8, 31
-	and %r15, %r15, %r26
-	rlwinm %r16, %r28, 16, 16, 31
-	and %r16, %r16, %r26
-	rlwinm %r17, %r28, 8, 24, 31
-	li %r25, 7
-	and %r18, %r14, %r25
-	rldicr %r24, %r18, 8, 55
-	or %r18, %r18, %r24
-	rldicr %r24, %r18, 16, 47
-	or %r18, %r18, %r24
-	and %r19, %r15, %r25
-	rldicr %r24, %r19, 8, 55
-	or %r19, %r19, %r24
-	rldicr %r24, %r19, 16, 47
-	or %r19, %r19, %r24
-	rldicr %r19, %r19, 32, 31
-	or %r18, %r18, %r19
-	and %r20, %r16, %r25
-	rldicr %r24, %r20, 8, 55
-	or %r20, %r20, %r24
-	rldicr %r24, %r20, 16, 47
-	or %r20, %r20, %r24
-	and %r21, %r17, %r25
-	rldicr %r24, %r21, 8, 55
-	or %r21, %r21, %r24
-	rldicr %r24, %r21, 16, 47
-	or %r21, %r21, %r24
-	rldicr %r21, %r21, 32, 31
-	or %r20, %r20, %r21
-	mtvsrd 46, %r18
-	mtvsrd 47, %r20
-	vsldoi %v14, %v14, %v14, 8
-	vsldoi %v1, %v14, %v15, 8
-	rldicl %r18, %r14, 61, 3
-	rldicr %r24, %r18, 8, 55
-	or %r18, %r18, %r24
-	rldicr %r24, %r18, 16, 47
-	or %r18, %r18, %r24
-	rldicl %r19, %r15, 61, 3
-	rldicr %r24, %r19, 8, 55
-	or %r19, %r19, %r24
-	rldicr %r24, %r19, 16, 47
-	or %r19, %r19, %r24
-	rldicr %r19, %r19, 32, 31
-	or %r18, %r18, %r19
-	rldicl %r20, %r16, 61, 3
-	rldicr %r24, %r20, 8, 55
-	or %r20, %r20, %r24
-	rldicr %r24, %r20, 16, 47
-	or %r20, %r20, %r24
-	rldicl %r21, %r17, 61, 3
-	rldicr %r24, %r21, 8, 55
-	or %r21, %r21, %r24
-	rldicr %r24, %r21, 16, 47
-	or %r21, %r21, %r24
-	rldicr %r21, %r21, 32, 31
-	or %r20, %r20, %r21
-	mtvsrd 46, %r18
-	mtvsrd 47, %r20
-	vsldoi %v14, %v14, %v14, 8
-	vsldoi %v2, %v14, %v15, 8
-	lis %r24, -1
-	ori %r24, %r24, 65535
-	rldicl %r24, %r24, 32, 32
-	mtvsrd 48, %r24
-	vperm %v5, %v16, %v16, %v1
-	rldicr %r25, %r24, 16, 47
-	xor %r24, %r24, %r25
-	mtvsrd 48, %r24
-	vperm %v4, %v16, %v16, %v1
-	rldicr %r25, %r24, 8, 55
-	xor %r24, %r24, %r25
-	mtvsrd 48, %r24
-	vperm %v3, %v16, %v16, %v1
-	vxor %v0, %v0, %v0
-	li %r24, 255
-	rldicr %r24, %r24, 56, 7
-	mtvsrd 48, %r24
-	vsldoi %v6, %v0, %v16, 8
-	vsldoi %v6, %v6, %v0, 8
-	vxor %v7, %v7, %v7
-	or %r23, %r27, %r27
-	li %r22, 16
-	li %r19, 32
-	li %r21, 48
-223:
-	vperm %v8, %v6, %v7, %v2
-	vsldoi %v7, %v6, %v7, 15
-	vsldoi %v6, %v0, %v6, 15
-	lxvd2x 41, %r23, %r0
-	lxvd2x 42, %r23, %r22
-	vsel %v9, %v9, %v10, %v3
-	lxvd2x 42, %r23, %r19
-	lxvd2x 43, %r23, %r21
-	vsel %v10, %v10, %v11, %v3
-	vsel %v9, %v9, %v10, %v4
-	addi %r23, %r23, 64
-	lxvd2x 42, %r23, %r0
-	lxvd2x 43, %r23, %r22
-	vsel %v10, %v10, %v11, %v3
-	lxvd2x 43, %r23, %r19
-	lxvd2x 44, %r23, %r21
-	vsel %v11, %v11, %v12, %v3
-	vsel %v10, %v10, %v11, %v4
-	vsel %v9, %v9, %v10, %v5
-	vsel %v13, %v13, %v9, %v8
-	addi %r23, %r23, 64
-	subf %r24, %r27, %r23
-	addi %r24, %r24, -4096
-	cmpldi %cr0, %r24, 0
-	bne %cr0, 223b
-	mfvsrd %r18, 45
-	rldicl %r19, %r18, 32, 32
-	rldicr %r18, %r18, 32, 31
-	rldicl %r18, %r18, 32, 32
-	vsldoi %v16, %v13, %v13, 8
-	mfvsrd %r20, 48
-	rldicl %r21, %r20, 32, 32
-	rldicr %r20, %r20, 32, 31
-	rldicl %r20, %r20, 32, 32
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 224f
-	addi %r24, %r12, -1
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 226f
-	subf %r28, %r20, %r21
-	add %r28, %r28, %r19
-	xor %r28, %r28, %r18
-	b 227f
-226:
-	xor %r28, %r21, %r20
-	subf %r28, %r19, %r28
-	add %r28, %r28, %r18
-227:
-	b 225f
-224:
-	add %r28, %r21, %r20
-	xor %r28, %r28, %r19
-	subf %r28, %r18, %r28
-225:
-	xor %r28, %r28, %r8
-	or %r8, %r9, %r9
-	or %r9, %r28, %r28
-	addi %r10, %r10, 4
-	addi %r24, %r12, -2
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 228f
-	addi %r12, %r12, 1
-	b 229f
-228:
-	li %r12, 0
-229:
-	addi %r11, %r11, -1
-	cmpldi %cr0, %r11, 0
-	bne %cr0, 218b
-	stwbrx %r9, %r5, %r0
-	addi %r24, %r5, 4
-	stwbrx %r8, %r24, %r0
+	bl {vg_cast5_modes_encrypt}
 	ld %r14, 8(%r5)
 	ld %r15, 16(%r5)
 	ld %r16, 24(%r5)
@@ -1317,8 +437,8 @@ vg_cast5_cfb64_decrypt:
 	addi %r31, %r31, 8
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 217b
-216:
+	bne %cr0, 25b
+24:
 	or %r31, %r29, %r29
 	lwz %r8, 160(%r5)
 	stw %r8, 0(%r31)
@@ -1440,228 +560,8 @@ vg_cast5_cfb64_encrypt_final:
 	addis %r27, %r27, ({VG_CAST5_S1234}
 	addi %r27, %r27, ({VG_CAST5_S1234}
 	li %r26, 255
-	li %r0, 0
 	li %r4, 16
-	lwbrx %r8, %r5, %r0
-	addi %r24, %r5, 4
-	lwbrx %r9, %r24, %r0
-	or %r10, %r3, %r3
-	or %r11, %r4, %r4
-	li %r12, 1
-24:
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 25f
-	addi %r24, %r12, -1
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 27f
-	lwz %r28, 0(%r10)
-	xor %r28, %r28, %r9
-	b 28f
-27:
-	lwz %r28, 0(%r10)
-	add %r28, %r28, %r9
-28:
-	b 26f
-25:
-	lwz %r28, 0(%r10)
-	subf %r28, %r9, %r28
-26:
-	lwz %r29, 64(%r10)
-	rldicr %r30, %r29, 63, 0
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 1, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 62, 1
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 2, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 61, 2
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 4, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 60, 3
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 8, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 59, 4
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 16, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	and %r14, %r28, %r26
-	rlwinm %r15, %r28, 24, 8, 31
-	and %r15, %r15, %r26
-	rlwinm %r16, %r28, 16, 16, 31
-	and %r16, %r16, %r26
-	rlwinm %r17, %r28, 8, 24, 31
-	li %r25, 7
-	and %r18, %r14, %r25
-	rldicr %r24, %r18, 8, 55
-	or %r18, %r18, %r24
-	rldicr %r24, %r18, 16, 47
-	or %r18, %r18, %r24
-	and %r19, %r15, %r25
-	rldicr %r24, %r19, 8, 55
-	or %r19, %r19, %r24
-	rldicr %r24, %r19, 16, 47
-	or %r19, %r19, %r24
-	rldicr %r19, %r19, 32, 31
-	or %r18, %r18, %r19
-	and %r20, %r16, %r25
-	rldicr %r24, %r20, 8, 55
-	or %r20, %r20, %r24
-	rldicr %r24, %r20, 16, 47
-	or %r20, %r20, %r24
-	and %r21, %r17, %r25
-	rldicr %r24, %r21, 8, 55
-	or %r21, %r21, %r24
-	rldicr %r24, %r21, 16, 47
-	or %r21, %r21, %r24
-	rldicr %r21, %r21, 32, 31
-	or %r20, %r20, %r21
-	mtvsrd 46, %r18
-	mtvsrd 47, %r20
-	vsldoi %v14, %v14, %v14, 8
-	vsldoi %v1, %v14, %v15, 8
-	rldicl %r18, %r14, 61, 3
-	rldicr %r24, %r18, 8, 55
-	or %r18, %r18, %r24
-	rldicr %r24, %r18, 16, 47
-	or %r18, %r18, %r24
-	rldicl %r19, %r15, 61, 3
-	rldicr %r24, %r19, 8, 55
-	or %r19, %r19, %r24
-	rldicr %r24, %r19, 16, 47
-	or %r19, %r19, %r24
-	rldicr %r19, %r19, 32, 31
-	or %r18, %r18, %r19
-	rldicl %r20, %r16, 61, 3
-	rldicr %r24, %r20, 8, 55
-	or %r20, %r20, %r24
-	rldicr %r24, %r20, 16, 47
-	or %r20, %r20, %r24
-	rldicl %r21, %r17, 61, 3
-	rldicr %r24, %r21, 8, 55
-	or %r21, %r21, %r24
-	rldicr %r24, %r21, 16, 47
-	or %r21, %r21, %r24
-	rldicr %r21, %r21, 32, 31
-	or %r20, %r20, %r21
-	mtvsrd 46, %r18
-	mtvsrd 47, %r20
-	vsldoi %v14, %v14, %v14, 8
-	vsldoi %v2, %v14, %v15, 8
-	lis %r24, -1
-	ori %r24, %r24, 65535
-	rldicl %r24, %r24, 32, 32
-	mtvsrd 48, %r24
-	vperm %v5, %v16, %v16, %v1
-	rldicr %r25, %r24, 16, 47
-	xor %r24, %r24, %r25
-	mtvsrd 48, %r24
-	vperm %v4, %v16, %v16, %v1
-	rldicr %r25, %r24, 8, 55
-	xor %r24, %r24, %r25
-	mtvsrd 48, %r24
-	vperm %v3, %v16, %v16, %v1
-	vxor %v0, %v0, %v0
-	li %r24, 255
-	rldicr %r24, %r24, 56, 7
-	mtvsrd 48, %r24
-	vsldoi %v6, %v0, %v16, 8
-	vsldoi %v6, %v6, %v0, 8
-	vxor %v7, %v7, %v7
-	or %r23, %r27, %r27
-	li %r22, 16
-	li %r19, 32
-	li %r21, 48
-29:
-	vperm %v8, %v6, %v7, %v2
-	vsldoi %v7, %v6, %v7, 15
-	vsldoi %v6, %v0, %v6, 15
-	lxvd2x 41, %r23, %r0
-	lxvd2x 42, %r23, %r22
-	vsel %v9, %v9, %v10, %v3
-	lxvd2x 42, %r23, %r19
-	lxvd2x 43, %r23, %r21
-	vsel %v10, %v10, %v11, %v3
-	vsel %v9, %v9, %v10, %v4
-	addi %r23, %r23, 64
-	lxvd2x 42, %r23, %r0
-	lxvd2x 43, %r23, %r22
-	vsel %v10, %v10, %v11, %v3
-	lxvd2x 43, %r23, %r19
-	lxvd2x 44, %r23, %r21
-	vsel %v11, %v11, %v12, %v3
-	vsel %v10, %v10, %v11, %v4
-	vsel %v9, %v9, %v10, %v5
-	vsel %v13, %v13, %v9, %v8
-	addi %r23, %r23, 64
-	subf %r24, %r27, %r23
-	addi %r24, %r24, -4096
-	cmpldi %cr0, %r24, 0
-	bne %cr0, 29b
-	mfvsrd %r18, 45
-	rldicl %r19, %r18, 32, 32
-	rldicr %r18, %r18, 32, 31
-	rldicl %r18, %r18, 32, 32
-	vsldoi %v16, %v13, %v13, 8
-	mfvsrd %r20, 48
-	rldicl %r21, %r20, 32, 32
-	rldicr %r20, %r20, 32, 31
-	rldicl %r20, %r20, 32, 32
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 210f
-	addi %r24, %r12, -1
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 212f
-	subf %r28, %r20, %r21
-	add %r28, %r28, %r19
-	xor %r28, %r28, %r18
-	b 213f
-212:
-	xor %r28, %r21, %r20
-	subf %r28, %r19, %r28
-	add %r28, %r28, %r18
-213:
-	b 211f
-210:
-	add %r28, %r21, %r20
-	xor %r28, %r28, %r19
-	subf %r28, %r18, %r28
-211:
-	xor %r28, %r28, %r8
-	or %r8, %r9, %r9
-	or %r9, %r28, %r28
-	addi %r10, %r10, 4
-	addi %r24, %r12, -2
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 214f
-	addi %r12, %r12, 1
-	b 215f
-214:
-	li %r12, 0
-215:
-	addi %r11, %r11, -1
-	cmpldi %cr0, %r11, 0
-	bne %cr0, 24b
-	stwbrx %r9, %r5, %r0
-	addi %r24, %r5, 4
-	stwbrx %r8, %r24, %r0
+	bl {vg_cast5_modes_encrypt}
 	ld %r14, 8(%r5)
 	ld %r15, 16(%r5)
 	ld %r16, 24(%r5)
@@ -1681,7 +581,7 @@ vg_cast5_cfb64_encrypt_final:
 	or %r30, %r7, %r7
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 216f
+	beq %cr0, 24f
 	lwz %r8, 0(%r31)
 	lwz %r9, 0(%r5)
 	xor %r8, %r8, %r9
@@ -1696,14 +596,14 @@ vg_cast5_cfb64_encrypt_final:
 	stw %r8, 164(%r5)
 	addi %r31, %r31, 8
 	addi %r30, %r30, -8
-	b 217f
-216:
+	b 25f
+24:
 	lwz %r8, 0(%r5)
 	stw %r8, 160(%r5)
 	lwz %r8, 4(%r5)
 	stw %r8, 164(%r5)
 	addi %r8, %r5, 0
-218:
+26:
 	lbz %r9, 0(%r31)
 	lbz %r10, 0(%r8)
 	xor %r9, %r9, %r10
@@ -1712,8 +612,8 @@ vg_cast5_cfb64_encrypt_final:
 	addi %r31, %r31, 1
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 218b
-217:
+	bne %cr0, 26b
+25:
 	cmpldi %cr0, %r30, 0
 	bne %cr0, 23b
 22:
@@ -1745,8 +645,8 @@ vg_cast5_cfb64_encrypt_final:
 	stw %r8, 164(%r5)
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 219f
-220:
+	beq %cr0, 27f
+28:
 	lwz %r8, 160(%r5)
 	stw %r8, 0(%r5)
 	lwz %r8, 164(%r5)
@@ -1774,228 +674,8 @@ vg_cast5_cfb64_encrypt_final:
 	addis %r27, %r27, ({VG_CAST5_S1234}
 	addi %r27, %r27, ({VG_CAST5_S1234}
 	li %r26, 255
-	li %r0, 0
 	li %r4, 12
-	lwbrx %r8, %r5, %r0
-	addi %r24, %r5, 4
-	lwbrx %r9, %r24, %r0
-	or %r10, %r3, %r3
-	or %r11, %r4, %r4
-	li %r12, 1
-221:
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 222f
-	addi %r24, %r12, -1
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 224f
-	lwz %r28, 0(%r10)
-	xor %r28, %r28, %r9
-	b 225f
-224:
-	lwz %r28, 0(%r10)
-	add %r28, %r28, %r9
-225:
-	b 223f
-222:
-	lwz %r28, 0(%r10)
-	subf %r28, %r9, %r28
-223:
-	lwz %r29, 64(%r10)
-	rldicr %r30, %r29, 63, 0
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 1, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 62, 1
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 2, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 61, 2
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 4, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 60, 3
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 8, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 59, 4
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 16, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	and %r14, %r28, %r26
-	rlwinm %r15, %r28, 24, 8, 31
-	and %r15, %r15, %r26
-	rlwinm %r16, %r28, 16, 16, 31
-	and %r16, %r16, %r26
-	rlwinm %r17, %r28, 8, 24, 31
-	li %r25, 7
-	and %r18, %r14, %r25
-	rldicr %r24, %r18, 8, 55
-	or %r18, %r18, %r24
-	rldicr %r24, %r18, 16, 47
-	or %r18, %r18, %r24
-	and %r19, %r15, %r25
-	rldicr %r24, %r19, 8, 55
-	or %r19, %r19, %r24
-	rldicr %r24, %r19, 16, 47
-	or %r19, %r19, %r24
-	rldicr %r19, %r19, 32, 31
-	or %r18, %r18, %r19
-	and %r20, %r16, %r25
-	rldicr %r24, %r20, 8, 55
-	or %r20, %r20, %r24
-	rldicr %r24, %r20, 16, 47
-	or %r20, %r20, %r24
-	and %r21, %r17, %r25
-	rldicr %r24, %r21, 8, 55
-	or %r21, %r21, %r24
-	rldicr %r24, %r21, 16, 47
-	or %r21, %r21, %r24
-	rldicr %r21, %r21, 32, 31
-	or %r20, %r20, %r21
-	mtvsrd 46, %r18
-	mtvsrd 47, %r20
-	vsldoi %v14, %v14, %v14, 8
-	vsldoi %v1, %v14, %v15, 8
-	rldicl %r18, %r14, 61, 3
-	rldicr %r24, %r18, 8, 55
-	or %r18, %r18, %r24
-	rldicr %r24, %r18, 16, 47
-	or %r18, %r18, %r24
-	rldicl %r19, %r15, 61, 3
-	rldicr %r24, %r19, 8, 55
-	or %r19, %r19, %r24
-	rldicr %r24, %r19, 16, 47
-	or %r19, %r19, %r24
-	rldicr %r19, %r19, 32, 31
-	or %r18, %r18, %r19
-	rldicl %r20, %r16, 61, 3
-	rldicr %r24, %r20, 8, 55
-	or %r20, %r20, %r24
-	rldicr %r24, %r20, 16, 47
-	or %r20, %r20, %r24
-	rldicl %r21, %r17, 61, 3
-	rldicr %r24, %r21, 8, 55
-	or %r21, %r21, %r24
-	rldicr %r24, %r21, 16, 47
-	or %r21, %r21, %r24
-	rldicr %r21, %r21, 32, 31
-	or %r20, %r20, %r21
-	mtvsrd 46, %r18
-	mtvsrd 47, %r20
-	vsldoi %v14, %v14, %v14, 8
-	vsldoi %v2, %v14, %v15, 8
-	lis %r24, -1
-	ori %r24, %r24, 65535
-	rldicl %r24, %r24, 32, 32
-	mtvsrd 48, %r24
-	vperm %v5, %v16, %v16, %v1
-	rldicr %r25, %r24, 16, 47
-	xor %r24, %r24, %r25
-	mtvsrd 48, %r24
-	vperm %v4, %v16, %v16, %v1
-	rldicr %r25, %r24, 8, 55
-	xor %r24, %r24, %r25
-	mtvsrd 48, %r24
-	vperm %v3, %v16, %v16, %v1
-	vxor %v0, %v0, %v0
-	li %r24, 255
-	rldicr %r24, %r24, 56, 7
-	mtvsrd 48, %r24
-	vsldoi %v6, %v0, %v16, 8
-	vsldoi %v6, %v6, %v0, 8
-	vxor %v7, %v7, %v7
-	or %r23, %r27, %r27
-	li %r22, 16
-	li %r19, 32
-	li %r21, 48
-226:
-	vperm %v8, %v6, %v7, %v2
-	vsldoi %v7, %v6, %v7, 15
-	vsldoi %v6, %v0, %v6, 15
-	lxvd2x 41, %r23, %r0
-	lxvd2x 42, %r23, %r22
-	vsel %v9, %v9, %v10, %v3
-	lxvd2x 42, %r23, %r19
-	lxvd2x 43, %r23, %r21
-	vsel %v10, %v10, %v11, %v3
-	vsel %v9, %v9, %v10, %v4
-	addi %r23, %r23, 64
-	lxvd2x 42, %r23, %r0
-	lxvd2x 43, %r23, %r22
-	vsel %v10, %v10, %v11, %v3
-	lxvd2x 43, %r23, %r19
-	lxvd2x 44, %r23, %r21
-	vsel %v11, %v11, %v12, %v3
-	vsel %v10, %v10, %v11, %v4
-	vsel %v9, %v9, %v10, %v5
-	vsel %v13, %v13, %v9, %v8
-	addi %r23, %r23, 64
-	subf %r24, %r27, %r23
-	addi %r24, %r24, -4096
-	cmpldi %cr0, %r24, 0
-	bne %cr0, 226b
-	mfvsrd %r18, 45
-	rldicl %r19, %r18, 32, 32
-	rldicr %r18, %r18, 32, 31
-	rldicl %r18, %r18, 32, 32
-	vsldoi %v16, %v13, %v13, 8
-	mfvsrd %r20, 48
-	rldicl %r21, %r20, 32, 32
-	rldicr %r20, %r20, 32, 31
-	rldicl %r20, %r20, 32, 32
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 227f
-	addi %r24, %r12, -1
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 229f
-	subf %r28, %r20, %r21
-	add %r28, %r28, %r19
-	xor %r28, %r28, %r18
-	b 230f
-229:
-	xor %r28, %r21, %r20
-	subf %r28, %r19, %r28
-	add %r28, %r28, %r18
-230:
-	b 228f
-227:
-	add %r28, %r21, %r20
-	xor %r28, %r28, %r19
-	subf %r28, %r18, %r28
-228:
-	xor %r28, %r28, %r8
-	or %r8, %r9, %r9
-	or %r9, %r28, %r28
-	addi %r10, %r10, 4
-	addi %r24, %r12, -2
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 231f
-	addi %r12, %r12, 1
-	b 232f
-231:
-	li %r12, 0
-232:
-	addi %r11, %r11, -1
-	cmpldi %cr0, %r11, 0
-	bne %cr0, 221b
-	stwbrx %r9, %r5, %r0
-	addi %r24, %r5, 4
-	stwbrx %r8, %r24, %r0
+	bl {vg_cast5_modes_encrypt}
 	ld %r14, 8(%r5)
 	ld %r15, 16(%r5)
 	ld %r16, 24(%r5)
@@ -2015,7 +695,7 @@ vg_cast5_cfb64_encrypt_final:
 	or %r30, %r7, %r7
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 233f
+	beq %cr0, 29f
 	lwz %r8, 0(%r31)
 	lwz %r9, 0(%r5)
 	xor %r8, %r8, %r9
@@ -2030,14 +710,14 @@ vg_cast5_cfb64_encrypt_final:
 	stw %r8, 164(%r5)
 	addi %r31, %r31, 8
 	addi %r30, %r30, -8
-	b 234f
-233:
+	b 210f
+29:
 	lwz %r8, 0(%r5)
 	stw %r8, 160(%r5)
 	lwz %r8, 4(%r5)
 	stw %r8, 164(%r5)
 	addi %r8, %r5, 0
-235:
+211:
 	lbz %r9, 0(%r31)
 	lbz %r10, 0(%r8)
 	xor %r9, %r9, %r10
@@ -2046,11 +726,11 @@ vg_cast5_cfb64_encrypt_final:
 	addi %r31, %r31, 1
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 235b
-234:
+	bne %cr0, 211b
+210:
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 220b
-219:
+	bne %cr0, 28b
+27:
 	or %r31, %r29, %r29
 	lwz %r8, 160(%r5)
 	stw %r8, 0(%r31)
@@ -2172,228 +852,8 @@ vg_cast5_cfb64_decrypt_final:
 	addis %r27, %r27, ({VG_CAST5_S1234}
 	addi %r27, %r27, ({VG_CAST5_S1234}
 	li %r26, 255
-	li %r0, 0
 	li %r4, 16
-	lwbrx %r8, %r5, %r0
-	addi %r24, %r5, 4
-	lwbrx %r9, %r24, %r0
-	or %r10, %r3, %r3
-	or %r11, %r4, %r4
-	li %r12, 1
-24:
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 25f
-	addi %r24, %r12, -1
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 27f
-	lwz %r28, 0(%r10)
-	xor %r28, %r28, %r9
-	b 28f
-27:
-	lwz %r28, 0(%r10)
-	add %r28, %r28, %r9
-28:
-	b 26f
-25:
-	lwz %r28, 0(%r10)
-	subf %r28, %r9, %r28
-26:
-	lwz %r29, 64(%r10)
-	rldicr %r30, %r29, 63, 0
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 1, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 62, 1
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 2, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 61, 2
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 4, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 60, 3
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 8, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 59, 4
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 16, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	and %r14, %r28, %r26
-	rlwinm %r15, %r28, 24, 8, 31
-	and %r15, %r15, %r26
-	rlwinm %r16, %r28, 16, 16, 31
-	and %r16, %r16, %r26
-	rlwinm %r17, %r28, 8, 24, 31
-	li %r25, 7
-	and %r18, %r14, %r25
-	rldicr %r24, %r18, 8, 55
-	or %r18, %r18, %r24
-	rldicr %r24, %r18, 16, 47
-	or %r18, %r18, %r24
-	and %r19, %r15, %r25
-	rldicr %r24, %r19, 8, 55
-	or %r19, %r19, %r24
-	rldicr %r24, %r19, 16, 47
-	or %r19, %r19, %r24
-	rldicr %r19, %r19, 32, 31
-	or %r18, %r18, %r19
-	and %r20, %r16, %r25
-	rldicr %r24, %r20, 8, 55
-	or %r20, %r20, %r24
-	rldicr %r24, %r20, 16, 47
-	or %r20, %r20, %r24
-	and %r21, %r17, %r25
-	rldicr %r24, %r21, 8, 55
-	or %r21, %r21, %r24
-	rldicr %r24, %r21, 16, 47
-	or %r21, %r21, %r24
-	rldicr %r21, %r21, 32, 31
-	or %r20, %r20, %r21
-	mtvsrd 46, %r18
-	mtvsrd 47, %r20
-	vsldoi %v14, %v14, %v14, 8
-	vsldoi %v1, %v14, %v15, 8
-	rldicl %r18, %r14, 61, 3
-	rldicr %r24, %r18, 8, 55
-	or %r18, %r18, %r24
-	rldicr %r24, %r18, 16, 47
-	or %r18, %r18, %r24
-	rldicl %r19, %r15, 61, 3
-	rldicr %r24, %r19, 8, 55
-	or %r19, %r19, %r24
-	rldicr %r24, %r19, 16, 47
-	or %r19, %r19, %r24
-	rldicr %r19, %r19, 32, 31
-	or %r18, %r18, %r19
-	rldicl %r20, %r16, 61, 3
-	rldicr %r24, %r20, 8, 55
-	or %r20, %r20, %r24
-	rldicr %r24, %r20, 16, 47
-	or %r20, %r20, %r24
-	rldicl %r21, %r17, 61, 3
-	rldicr %r24, %r21, 8, 55
-	or %r21, %r21, %r24
-	rldicr %r24, %r21, 16, 47
-	or %r21, %r21, %r24
-	rldicr %r21, %r21, 32, 31
-	or %r20, %r20, %r21
-	mtvsrd 46, %r18
-	mtvsrd 47, %r20
-	vsldoi %v14, %v14, %v14, 8
-	vsldoi %v2, %v14, %v15, 8
-	lis %r24, -1
-	ori %r24, %r24, 65535
-	rldicl %r24, %r24, 32, 32
-	mtvsrd 48, %r24
-	vperm %v5, %v16, %v16, %v1
-	rldicr %r25, %r24, 16, 47
-	xor %r24, %r24, %r25
-	mtvsrd 48, %r24
-	vperm %v4, %v16, %v16, %v1
-	rldicr %r25, %r24, 8, 55
-	xor %r24, %r24, %r25
-	mtvsrd 48, %r24
-	vperm %v3, %v16, %v16, %v1
-	vxor %v0, %v0, %v0
-	li %r24, 255
-	rldicr %r24, %r24, 56, 7
-	mtvsrd 48, %r24
-	vsldoi %v6, %v0, %v16, 8
-	vsldoi %v6, %v6, %v0, 8
-	vxor %v7, %v7, %v7
-	or %r23, %r27, %r27
-	li %r22, 16
-	li %r19, 32
-	li %r21, 48
-29:
-	vperm %v8, %v6, %v7, %v2
-	vsldoi %v7, %v6, %v7, 15
-	vsldoi %v6, %v0, %v6, 15
-	lxvd2x 41, %r23, %r0
-	lxvd2x 42, %r23, %r22
-	vsel %v9, %v9, %v10, %v3
-	lxvd2x 42, %r23, %r19
-	lxvd2x 43, %r23, %r21
-	vsel %v10, %v10, %v11, %v3
-	vsel %v9, %v9, %v10, %v4
-	addi %r23, %r23, 64
-	lxvd2x 42, %r23, %r0
-	lxvd2x 43, %r23, %r22
-	vsel %v10, %v10, %v11, %v3
-	lxvd2x 43, %r23, %r19
-	lxvd2x 44, %r23, %r21
-	vsel %v11, %v11, %v12, %v3
-	vsel %v10, %v10, %v11, %v4
-	vsel %v9, %v9, %v10, %v5
-	vsel %v13, %v13, %v9, %v8
-	addi %r23, %r23, 64
-	subf %r24, %r27, %r23
-	addi %r24, %r24, -4096
-	cmpldi %cr0, %r24, 0
-	bne %cr0, 29b
-	mfvsrd %r18, 45
-	rldicl %r19, %r18, 32, 32
-	rldicr %r18, %r18, 32, 31
-	rldicl %r18, %r18, 32, 32
-	vsldoi %v16, %v13, %v13, 8
-	mfvsrd %r20, 48
-	rldicl %r21, %r20, 32, 32
-	rldicr %r20, %r20, 32, 31
-	rldicl %r20, %r20, 32, 32
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 210f
-	addi %r24, %r12, -1
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 212f
-	subf %r28, %r20, %r21
-	add %r28, %r28, %r19
-	xor %r28, %r28, %r18
-	b 213f
-212:
-	xor %r28, %r21, %r20
-	subf %r28, %r19, %r28
-	add %r28, %r28, %r18
-213:
-	b 211f
-210:
-	add %r28, %r21, %r20
-	xor %r28, %r28, %r19
-	subf %r28, %r18, %r28
-211:
-	xor %r28, %r28, %r8
-	or %r8, %r9, %r9
-	or %r9, %r28, %r28
-	addi %r10, %r10, 4
-	addi %r24, %r12, -2
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 214f
-	addi %r12, %r12, 1
-	b 215f
-214:
-	li %r12, 0
-215:
-	addi %r11, %r11, -1
-	cmpldi %cr0, %r11, 0
-	bne %cr0, 24b
-	stwbrx %r9, %r5, %r0
-	addi %r24, %r5, 4
-	stwbrx %r8, %r24, %r0
+	bl {vg_cast5_modes_encrypt}
 	ld %r14, 8(%r5)
 	ld %r15, 16(%r5)
 	ld %r16, 24(%r5)
@@ -2413,7 +873,7 @@ vg_cast5_cfb64_decrypt_final:
 	or %r30, %r7, %r7
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 216f
+	beq %cr0, 24f
 	lwz %r8, 0(%r31)
 	stw %r8, 160(%r5)
 	lwz %r8, 4(%r31)
@@ -2428,14 +888,14 @@ vg_cast5_cfb64_decrypt_final:
 	stw %r8, 4(%r31)
 	addi %r31, %r31, 8
 	addi %r30, %r30, -8
-	b 217f
-216:
+	b 25f
+24:
 	lwz %r8, 0(%r5)
 	stw %r8, 160(%r5)
 	lwz %r8, 4(%r5)
 	stw %r8, 164(%r5)
 	addi %r8, %r5, 0
-218:
+26:
 	lbz %r9, 0(%r31)
 	lbz %r10, 0(%r8)
 	xor %r9, %r9, %r10
@@ -2444,8 +904,8 @@ vg_cast5_cfb64_decrypt_final:
 	addi %r31, %r31, 1
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 218b
-217:
+	bne %cr0, 26b
+25:
 	cmpldi %cr0, %r30, 0
 	bne %cr0, 23b
 22:
@@ -2477,8 +937,8 @@ vg_cast5_cfb64_decrypt_final:
 	stw %r8, 164(%r5)
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
-	beq %cr0, 219f
-220:
+	beq %cr0, 27f
+28:
 	lwz %r8, 160(%r5)
 	stw %r8, 0(%r5)
 	lwz %r8, 164(%r5)
@@ -2506,228 +966,8 @@ vg_cast5_cfb64_decrypt_final:
 	addis %r27, %r27, ({VG_CAST5_S1234}
 	addi %r27, %r27, ({VG_CAST5_S1234}
 	li %r26, 255
-	li %r0, 0
 	li %r4, 12
-	lwbrx %r8, %r5, %r0
-	addi %r24, %r5, 4
-	lwbrx %r9, %r24, %r0
-	or %r10, %r3, %r3
-	or %r11, %r4, %r4
-	li %r12, 1
-221:
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 222f
-	addi %r24, %r12, -1
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 224f
-	lwz %r28, 0(%r10)
-	xor %r28, %r28, %r9
-	b 225f
-224:
-	lwz %r28, 0(%r10)
-	add %r28, %r28, %r9
-225:
-	b 223f
-222:
-	lwz %r28, 0(%r10)
-	subf %r28, %r9, %r28
-223:
-	lwz %r29, 64(%r10)
-	rldicr %r30, %r29, 63, 0
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 1, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 62, 1
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 2, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 61, 2
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 4, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 60, 3
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 8, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	rldicr %r30, %r29, 59, 4
-	rldicl %r30, %r30, 1, 63
-	addi %r30, %r30, -1
-	rlwinm %r24, %r28, 16, 0, 31
-	xor %r25, %r28, %r24
-	and %r25, %r25, %r30
-	xor %r28, %r24, %r25
-	and %r14, %r28, %r26
-	rlwinm %r15, %r28, 24, 8, 31
-	and %r15, %r15, %r26
-	rlwinm %r16, %r28, 16, 16, 31
-	and %r16, %r16, %r26
-	rlwinm %r17, %r28, 8, 24, 31
-	li %r25, 7
-	and %r18, %r14, %r25
-	rldicr %r24, %r18, 8, 55
-	or %r18, %r18, %r24
-	rldicr %r24, %r18, 16, 47
-	or %r18, %r18, %r24
-	and %r19, %r15, %r25
-	rldicr %r24, %r19, 8, 55
-	or %r19, %r19, %r24
-	rldicr %r24, %r19, 16, 47
-	or %r19, %r19, %r24
-	rldicr %r19, %r19, 32, 31
-	or %r18, %r18, %r19
-	and %r20, %r16, %r25
-	rldicr %r24, %r20, 8, 55
-	or %r20, %r20, %r24
-	rldicr %r24, %r20, 16, 47
-	or %r20, %r20, %r24
-	and %r21, %r17, %r25
-	rldicr %r24, %r21, 8, 55
-	or %r21, %r21, %r24
-	rldicr %r24, %r21, 16, 47
-	or %r21, %r21, %r24
-	rldicr %r21, %r21, 32, 31
-	or %r20, %r20, %r21
-	mtvsrd 46, %r18
-	mtvsrd 47, %r20
-	vsldoi %v14, %v14, %v14, 8
-	vsldoi %v1, %v14, %v15, 8
-	rldicl %r18, %r14, 61, 3
-	rldicr %r24, %r18, 8, 55
-	or %r18, %r18, %r24
-	rldicr %r24, %r18, 16, 47
-	or %r18, %r18, %r24
-	rldicl %r19, %r15, 61, 3
-	rldicr %r24, %r19, 8, 55
-	or %r19, %r19, %r24
-	rldicr %r24, %r19, 16, 47
-	or %r19, %r19, %r24
-	rldicr %r19, %r19, 32, 31
-	or %r18, %r18, %r19
-	rldicl %r20, %r16, 61, 3
-	rldicr %r24, %r20, 8, 55
-	or %r20, %r20, %r24
-	rldicr %r24, %r20, 16, 47
-	or %r20, %r20, %r24
-	rldicl %r21, %r17, 61, 3
-	rldicr %r24, %r21, 8, 55
-	or %r21, %r21, %r24
-	rldicr %r24, %r21, 16, 47
-	or %r21, %r21, %r24
-	rldicr %r21, %r21, 32, 31
-	or %r20, %r20, %r21
-	mtvsrd 46, %r18
-	mtvsrd 47, %r20
-	vsldoi %v14, %v14, %v14, 8
-	vsldoi %v2, %v14, %v15, 8
-	lis %r24, -1
-	ori %r24, %r24, 65535
-	rldicl %r24, %r24, 32, 32
-	mtvsrd 48, %r24
-	vperm %v5, %v16, %v16, %v1
-	rldicr %r25, %r24, 16, 47
-	xor %r24, %r24, %r25
-	mtvsrd 48, %r24
-	vperm %v4, %v16, %v16, %v1
-	rldicr %r25, %r24, 8, 55
-	xor %r24, %r24, %r25
-	mtvsrd 48, %r24
-	vperm %v3, %v16, %v16, %v1
-	vxor %v0, %v0, %v0
-	li %r24, 255
-	rldicr %r24, %r24, 56, 7
-	mtvsrd 48, %r24
-	vsldoi %v6, %v0, %v16, 8
-	vsldoi %v6, %v6, %v0, 8
-	vxor %v7, %v7, %v7
-	or %r23, %r27, %r27
-	li %r22, 16
-	li %r19, 32
-	li %r21, 48
-226:
-	vperm %v8, %v6, %v7, %v2
-	vsldoi %v7, %v6, %v7, 15
-	vsldoi %v6, %v0, %v6, 15
-	lxvd2x 41, %r23, %r0
-	lxvd2x 42, %r23, %r22
-	vsel %v9, %v9, %v10, %v3
-	lxvd2x 42, %r23, %r19
-	lxvd2x 43, %r23, %r21
-	vsel %v10, %v10, %v11, %v3
-	vsel %v9, %v9, %v10, %v4
-	addi %r23, %r23, 64
-	lxvd2x 42, %r23, %r0
-	lxvd2x 43, %r23, %r22
-	vsel %v10, %v10, %v11, %v3
-	lxvd2x 43, %r23, %r19
-	lxvd2x 44, %r23, %r21
-	vsel %v11, %v11, %v12, %v3
-	vsel %v10, %v10, %v11, %v4
-	vsel %v9, %v9, %v10, %v5
-	vsel %v13, %v13, %v9, %v8
-	addi %r23, %r23, 64
-	subf %r24, %r27, %r23
-	addi %r24, %r24, -4096
-	cmpldi %cr0, %r24, 0
-	bne %cr0, 226b
-	mfvsrd %r18, 45
-	rldicl %r19, %r18, 32, 32
-	rldicr %r18, %r18, 32, 31
-	rldicl %r18, %r18, 32, 32
-	vsldoi %v16, %v13, %v13, 8
-	mfvsrd %r20, 48
-	rldicl %r21, %r20, 32, 32
-	rldicr %r20, %r20, 32, 31
-	rldicl %r20, %r20, 32, 32
-	cmpldi %cr0, %r12, 0
-	beq %cr0, 227f
-	addi %r24, %r12, -1
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 229f
-	subf %r28, %r20, %r21
-	add %r28, %r28, %r19
-	xor %r28, %r28, %r18
-	b 230f
-229:
-	xor %r28, %r21, %r20
-	subf %r28, %r19, %r28
-	add %r28, %r28, %r18
-230:
-	b 228f
-227:
-	add %r28, %r21, %r20
-	xor %r28, %r28, %r19
-	subf %r28, %r18, %r28
-228:
-	xor %r28, %r28, %r8
-	or %r8, %r9, %r9
-	or %r9, %r28, %r28
-	addi %r10, %r10, 4
-	addi %r24, %r12, -2
-	cmpldi %cr0, %r24, 0
-	beq %cr0, 231f
-	addi %r12, %r12, 1
-	b 232f
-231:
-	li %r12, 0
-232:
-	addi %r11, %r11, -1
-	cmpldi %cr0, %r11, 0
-	bne %cr0, 221b
-	stwbrx %r9, %r5, %r0
-	addi %r24, %r5, 4
-	stwbrx %r8, %r24, %r0
+	bl {vg_cast5_modes_encrypt}
 	ld %r14, 8(%r5)
 	ld %r15, 16(%r5)
 	ld %r16, 24(%r5)
@@ -2747,7 +987,7 @@ vg_cast5_cfb64_decrypt_final:
 	or %r30, %r7, %r7
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
-	beq %cr0, 233f
+	beq %cr0, 29f
 	lwz %r8, 0(%r31)
 	stw %r8, 160(%r5)
 	lwz %r8, 4(%r31)
@@ -2762,14 +1002,14 @@ vg_cast5_cfb64_decrypt_final:
 	stw %r8, 4(%r31)
 	addi %r31, %r31, 8
 	addi %r30, %r30, -8
-	b 234f
-233:
+	b 210f
+29:
 	lwz %r8, 0(%r5)
 	stw %r8, 160(%r5)
 	lwz %r8, 4(%r5)
 	stw %r8, 164(%r5)
 	addi %r8, %r5, 0
-235:
+211:
 	lbz %r9, 0(%r31)
 	lbz %r10, 0(%r8)
 	xor %r9, %r9, %r10
@@ -2778,11 +1018,11 @@ vg_cast5_cfb64_decrypt_final:
 	addi %r31, %r31, 1
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 235b
-234:
+	bne %cr0, 211b
+210:
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 220b
-219:
+	bne %cr0, 28b
+27:
 	or %r31, %r29, %r29
 	lwz %r8, 160(%r5)
 	stw %r8, 0(%r31)
