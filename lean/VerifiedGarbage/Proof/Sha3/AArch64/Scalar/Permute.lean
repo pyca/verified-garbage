@@ -54,8 +54,6 @@ theorem keptVec_inj : ∀ i < 10, ∀ j < 10, keptVec i = keptVec j → i = j :=
 theorem keptReg_inj : ∀ i < 10, ∀ j < 10, keptReg i = keptReg j → i = j := by decide
 theorem keptReg_all : ∀ r ∈ preserved, r ≠ .x28 → ∃ i < 10, keptReg i = r := by decide
 theorem keptReg_ne : ∀ i < 10, keptReg i ≠ .x28 := by decide
-theorem savedReg_all : ∀ r ∈ preserved, ∃ i < 11, savedReg i = r := by decide
-theorem savedReg_inj : ∀ i < 11, ∀ j < 11, savedReg i = savedReg j → i = j := by decide
 
 /-- The registers the code keeps are `o`'s, in vector registers. -/
 def Saved (o s : State) : Prop := ∀ i < 10, vdword (s.v (keptVec i)) 0 = o.gpr (keptReg i)

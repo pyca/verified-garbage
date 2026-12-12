@@ -60,11 +60,7 @@ def coreName : String := "vg_keccak_f1600_lanes"
 
 def callCore : Prog isa := .call coreName core
 
-/-- The callee-saved registers (`Hybrid.X3.saveG` saves them to memory). -/
-def savedReg (i : Nat) : Reg :=
-  [Reg.x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x28, .x30].getD i .x19
-
-/-- The callee-saved registers the code writes: all but `x28`. -/
+/-- The callee-saved registers the code writes: all but `x28` (`Hybrid.X3.saveG` saves them to memory). -/
 def keptReg (i : Nat) : Reg :=
   [Reg.x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x30].getD i .x19
 
