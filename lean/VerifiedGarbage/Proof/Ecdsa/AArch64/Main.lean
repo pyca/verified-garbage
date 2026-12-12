@@ -165,7 +165,7 @@ theorem stage₂_keep (hc : BaseCfgOk c) (comb : Prog isa) (hcomb : CombCorrect 
     (L₅ (c.sl RZ) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))))
     fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ => h s₆ ?_ fun r hr => ?_)
   obtain e₆ : ∀ {i}, i < 45 → i ∉ [ACC, TMP] →
-      i ∉ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM, EXPP] →
+      i ∉ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM, EXPP, XM] →
       sv c base s₆ i = sv c base s i := fun hi h₁ h₂ =>
     (sv_unch U₆ h7 hn hi (apart_chainWc hc hi h₁)).trans (sv_unch_combP U₅ h7 hn hi h₂)
   obtain r₆ : ∀ {i}, i < 45 → i ∉ [ACC, TMP] → sv c base s₆ i = sv c base s₅ i := fun hi h₁ =>
