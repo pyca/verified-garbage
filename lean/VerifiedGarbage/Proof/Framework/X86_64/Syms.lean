@@ -94,6 +94,7 @@ theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
     obtain ⟨_, _, rfl⟩ := h; split <;> exact ⟨rfl, rfl, rfl, rfl⟩
   | vmovdquTbl d m n ws | vmovdqu32Tbl d m n ws | movdquTbl d m n ws => simp only [reduceExec] at h; split at h <;> cases h; exact ⟨rfl, rfl, rfl, rfl⟩
   | push | pop | subRsp | addRsp | callr | callm => simp only [reduceExec, reduceCtorEq] at h
+  | jmpSym => simp only [reduceExec] at h; split at h <;> cases h; exact ⟨rfl, rfl, rfl, rfl⟩
   | _ => simp only [reduceExec, Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, rfl, rfl⟩
 
 theorem exec_syms {i : Instr} {s s' : State} (h : exec i s = some s') : s'.syms = s.syms :=

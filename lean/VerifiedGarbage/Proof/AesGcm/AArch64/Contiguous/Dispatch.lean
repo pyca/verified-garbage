@@ -142,8 +142,8 @@ theorem Branch.checked {p l r : State → Prop} {code : List Instr} {cond : Cond
       obtain ⟨_,rfl⟩ := Exec.det xb gb
       have pu := v.pub w pub
       have ou := g.residue _ _ _ _ _ _ pa pb pub out unknown ga gb
-      obtain ⟨_,ua,ub⟩ := execBlock_unknowns (Exec.block_eq (T := target) ga) (Exec.block_eq (T := target) gb)
-      have un := ua.trans (unknown.trans ub.symm)
+      obtain ⟨_,uab⟩ := execBlock_unknowns (Exec.block_eq (T := target) ga) (Exec.block_eq (T := target) gb)
+      have un := uab unknown
       have same := g.same pa pb pub
       cases ba with
       | iteT hit go =>

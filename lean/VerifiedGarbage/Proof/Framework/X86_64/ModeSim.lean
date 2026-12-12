@@ -54,6 +54,7 @@ theorem exec_withMx {i : Instr} (hi : touchesMxcsr i = false) (s : State) (m : B
   all_goals first
     | rfl
     | (simp only [reduceExec, Option.map_map, Function.comp_def]; rfl)
+    | (simp only [reduceExec]; split <;> rfl)
     | (simp only [reduceExec, State.store64, State.store32, State.store16, State.store8, State.store128,
         State.store256, State.store512, State.storeMasked512, State.storeMasked512B, apply_ite (Option.map _),
         Option.map_some, Option.map_none]; rfl)

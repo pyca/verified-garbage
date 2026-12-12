@@ -83,12 +83,15 @@ theorem inames_of_noIcall : ∀ {c : Prog isa}, noIcall c = true → inames c = 
   | .frame _ b _, h => by simp only [noIcall] at h; simp only [inames, inames_of_noIcall h]
   | .icall .., h => by simp only [noIcall, Bool.false_eq_true] at h
 
+/-- Two runs of a block leave traces of the same length, and the same
+unknowns if they start with the same (a tail jump's veneer takes the same
+unknowns in both, `tailJmp`; no other instruction takes any). -/
 theorem execBlock_unknowns : ∀ {is : List Instr} {s₁ s₂ a b : State} {t₁ t₂ : List Leak},
     execBlock isa is s₁ = some (a, t₁) → execBlock isa is s₂ = some (b, t₂) →
-      t₁.length = t₂.length ∧ a.unknowns = s₁.unknowns ∧ b.unknowns = s₂.unknowns
+      t₁.length = t₂.length ∧ (s₁.unknowns = s₂.unknowns → a.unknowns = b.unknowns)
   | [], _, _, _, _, _, _, h₁, h₂ => by
     simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at h₁ h₂
-    obtain ⟨rfl, rfl⟩ := h₁; obtain ⟨rfl, rfl⟩ := h₂; exact ⟨rfl, rfl, rfl⟩
+    obtain ⟨rfl, rfl⟩ := h₁; obtain ⟨rfl, rfl⟩ := h₂; exact ⟨rfl, id⟩
   | i :: is, s₁, s₂, a, b, t₁, t₂, h₁, h₂ => by
     simp only [execBlock] at h₁ h₂
     cases e₁ : exec i s₁ with
@@ -102,8 +105,8 @@ theorem execBlock_unknowns : ∀ {is : List Instr} {s₁ s₂ a b : State} {t₁
         obtain ⟨p₂, hp₂, hq₂⟩ := Option.map_eq_some_iff.mp h₂
         obtain ⟨rfl, rfl⟩ := Prod.mk.inj hq₁
         obtain ⟨rfl, rfl⟩ := Prod.mk.inj hq₂
-        obtain ⟨hl, ha, hb⟩ := execBlock_unknowns (s₁ := u₁) (s₂ := u₂) (by rw [hp₁]) (by rw [hp₂])
-        refine ⟨?_, ha.trans (RTaint.exec_ud e₁).1, hb.trans (RTaint.exec_ud e₂).1⟩
+        obtain ⟨hl, hab⟩ := execBlock_unknowns (s₁ := u₁) (s₂ := u₂) (by rw [hp₁]) (by rw [hp₂])
+        refine ⟨?_, fun hu => hab (RTaint.exec_unknowns_eq hu e₁ e₂)⟩
         simp only [List.length_append, List.length_map, hl, RTaintCT.addrs_length i s₁ s₂]
 
 theorem push_unknowns {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) : s₁.unknowns = s.unknowns := by
@@ -161,8 +164,8 @@ theorem Exec.unknowns_agreeS {c : Prog isa} {s₁ s₁' : State} {t₁ : List Le
     intro _ _ _ r₁ r₂ e₂ hf hu ht
     cases e₂ with
     | block h₂ =>
-      obtain ⟨hl, ha, hb⟩ := execBlock_unknowns h₁ h₂
-      exact ⟨(List.append_inj ht hl).1, ha.trans (hu.trans hb.symm)⟩
+      obtain ⟨hl, hab⟩ := execBlock_unknowns h₁ h₂
+      exact ⟨(List.append_inj ht hl).1, hab hu⟩
   | seq x₁ _ ih₁ ih₂ =>
     intro _ _ _ r₁ r₂ e₂ hf hu ht
     simp only [inames, List.mem_append] at hf
@@ -1596,7 +1599,7 @@ under `k`: from `k`'s precondition the block leaves the precondition of the
 branch it takes, and two runs that agree outside the buffers, with the same
 public data, take the same branch and still agree, with the same public data
 of the branch's contract (as `Verified.entryBranch`). The block leaves the
-unknowns as they were (`execBlock_unknowns`). -/
+unknowns the same in both runs (`execBlock_unknowns`). -/
 theorem noResidue_entryBranch {b : List Instr} {c : isa.Cond} {c₁ c₂ : Prog isa}
     {k k₁ k₂ : Contract isa} {p : State → Bool} {rb : Nat}
     (h₁ : NoResidue c₁ k₁ rb) (h₂ : NoResidue c₂ k₂ rb)
@@ -1613,12 +1616,11 @@ theorem noResidue_entryBranch {b : List Instr} {c : isa.Cond} {c₁ c₂ : Prog 
   | seq a₂ i₂ =>
   have x₁ := Exec.block_eq (T := AArch64.target) a₁
   have x₂ := Exec.block_eq (T := AArch64.target) a₂
-  obtain ⟨-, hu₁, -⟩ := execBlock_unknowns x₁ x₁
-  obtain ⟨-, hu₂, -⟩ := execBlock_unknowns x₂ x₂
+  obtain ⟨-, hab⟩ := execBlock_unknowns x₁ x₂
   obtain ⟨ec₁, k11, k12⟩ := hb _ _ _ p₁ x₁
   obtain ⟨ec₂, k21, k22⟩ := hb _ _ _ p₂ x₂
   obtain ⟨ep, ho', pb1, pb2⟩ := hpub _ _ _ _ _ _ p₁ p₂ hq ho x₁ x₂
-  have hu' : _ := hu₁.trans (hu.trans hu₂.symm)
+  have hu' : _ := hab hu
   have i₁ := Exec.iteCold_iff.mp i₁
   have i₂ := Exec.iteCold_iff.mp i₂
   cases hp : p s₁

@@ -22,6 +22,22 @@ conditional branches:
 * `icall i name body next` ⟶  `i` (the indirect call instruction, e.g.
   `call r11`; the functions it may call, `name` and those of `next`, are
   emitted separately, as `call`'s)
+* `Code.tail i body` (`.seq (.block [i]) body` with `ISA.tailJump i =
+  some (f, _)`) at the end of its function ⟶ the jump `i` alone (e.g.
+  `jmp f`; the function `f` is emitted separately, as `call`'s)
+
+A tail jump anywhere else, or its instruction other than in that shape, is
+printed as the line `tailMisplaced` in its place, which the emitter refuses
+in a function (`VG.Rust.files`): so the code of every call the emitter
+checks against the function it emits (whose lines are compared) has its
+tail jumps only at its end, where the model's code after them is nothing,
+as the processor's is. The end of a function's code is the end of the
+body of its `then` and `else` branches if it ends in an `ite` (each of
+which the printer lays out ending with a jump to the end, or at the end),
+but never inside a `loop` or a `frame`. A function whose every path ends
+in a tail jump (`Code.jumpsAway`) has no return after its code: no path
+reaches it. An `ite` whose `else` branch ends in one has no jump after that
+branch, nor a label at its end that nothing jumps to.
 
 where `b<c> L` is the conditional branch to `L`, which on some targets is
 more than one instruction (e.g. a comparison, then the branch).
@@ -103,6 +119,10 @@ inductive Line
   (`asm`), which the assembly file has, and the bytes of its code, in the
   order they are in memory, which `VG.Rust.files` writes (`Rust.template`). -/
   | code (asm : String) (bytes : List Nat)
+  /-- A direct jump to the function it names, by the mnemonic `mnemonic`
+  (e.g. `jmp` or `b`): the jump of a tail jump (`Code.tail`), which
+  `VG.Rust.files` writes with the function's symbol, as a call's. -/
+  | jump (mnemonic name : String)
   deriving DecidableEq, Repr
 
 structure Printer (M : ISA) where
@@ -162,47 +182,87 @@ variable {M : ISA} (P : Printer M)
 /-- The number of the `n`-th label of a function. -/
 def labelNum (n : Nat) : String := s!"2{n}"
 
+/-- The line the printer writes in place of a tail jump, or of its
+instruction, that is not at the end of its function's code (see the module
+docs), and which the emitter refuses in a function. -/
+def tailMisplaced : String := "<a tail jump not at the end of its function>"
+
+/-- Whether every path through `c` ends in a tail jump (`Code.tail`), so that
+the code after it is never run: conservatively, `false` for code that may
+end in anything else. -/
+def Code.jumpsAway : Code M.Instr M.Cond → Bool
+  | .seq (.block [i]) b => (M.tailJump i).isSome || b.jumpsAway
+  | .seq _ b => b.jumpsAway
+  | .ite _ t e => t.jumpsAway && e.jumpsAway
+  | _ => false
+
+/-- The lines of the instruction `i`: those that name a `static`
+(`symLines`), or its own (`instr`). -/
+def Printer.instrLines (i : M.Instr) : List Line := (P.symLines i).getD (P.instr i)
+
+/-- The lines of an instruction of a block: `tailMisplaced` for that of a
+tail jump (`ISA.tailJump`), which is not in a block of its own at the end of
+its function's code (see the module docs). -/
+def Printer.blockLines (i : M.Instr) : List Line :=
+  if (M.tailJump i).isSome then [.text tailMisplaced] else P.instrLines i
+
 /-- Lower code to lines of assembly, using labels `labelNum n`: the lines in
 place, the lines of its cold branches (`Code.iteCold`), placed after the
-function's return, and the next unused label number. -/
-def Printer.lower : Code M.Instr M.Cond → Nat → List Line × List Line × Nat
-  | .block is, n => (is.flatMap fun i => (P.symLines i).getD (P.instr i), [], n)
-  | .seq c₁ c₂, n =>
-    let (l₁, k₁, n) := lower c₁ n
-    let (l₂, k₂, n) := lower c₂ n
+function's return, and the next unused label number. `atEnd` says whether
+nothing of the function runs after `c`, where a tail jump (`Code.tail`) may
+be (see the module docs). -/
+def Printer.lower : Code M.Instr M.Cond → Nat → Bool → List Line × List Line × Nat
+  | .block is, n, _ => (is.flatMap P.blockLines, [], n)
+  | .seq (.block [i]) c₂, n, atEnd =>
+    if (M.tailJump i).isSome then
+      (if atEnd then P.instrLines i else [.text tailMisplaced], [], n)
+    else
+      let (l₂, k₂, n) := lower c₂ n atEnd
+      (P.blockLines i ++ l₂, k₂, n)
+  | .seq c₁ c₂, n, atEnd =>
+    let (l₁, k₁, n) := lower c₁ n false
+    let (l₂, k₂, n) := lower c₂ n atEnd
     (l₁ ++ l₂, k₁ ++ k₂, n)
-  | .ite c (.seq (.seq (.block []) (.block [])) t) e, n =>
+  | .ite c (.seq (.seq (.block []) (.block [])) t) e, n, atEnd =>
     let lCold := labelNum n
     let lBack := labelNum (n + 1)
-    let (le, ke, n) := lower e (n + 2)
-    let (lt, kt, n) := lower t n
+    let (le, ke, n) := lower e (n + 2) atEnd
+    let (lt, kt, n) := lower t n atEnd
     (P.branch c (lCold ++ "f") ++ le ++ [.text (lBack ++ ":")],
       ke ++ [.text (lCold ++ ":")] ++ lt ++ [.text (P.jump (lBack ++ "b"))] ++ kt, n)
-  | .ite c (.block []) e, n =>
+  | .ite c (.block []) e, n, atEnd =>
     let lEnd := labelNum n
-    let (le, ke, n) := lower e (n + 1)
+    let (le, ke, n) := lower e (n + 1) atEnd
     (P.branch c (lEnd ++ "f") ++ le ++ [.text (lEnd ++ ":")], ke, n)
-  | .ite c t e, n =>
+  | .ite c t e, n, atEnd =>
     let lThen := labelNum n
     let lEnd := labelNum (n + 1)
-    let (le, ke, n) := lower e (n + 2)
-    let (lt, kt, n) := lower t n
-    (P.branch c (lThen ++ "f") ++ le ++ [.text (P.jump (lEnd ++ "f")), .text (lThen ++ ":")] ++
-      lt ++ [.text (lEnd ++ ":")], ke ++ kt, n)
-  | .loop body c, n =>
+    let (le, ke, n) := lower e (n + 2) atEnd
+    let (lt, kt, n) := lower t n atEnd
+    -- An `else` branch that ends in a tail jump (only at the end of the
+    -- function, or it is refused) needs no jump to the end, and then
+    -- nothing jumps to the label there.
+    if e.jumpsAway then
+      (P.branch c (lThen ++ "f") ++ le ++ [.text (lThen ++ ":")] ++ lt, ke ++ kt, n)
+    else
+      (P.branch c (lThen ++ "f") ++ le ++ [.text (P.jump (lEnd ++ "f")), .text (lThen ++ ":")] ++
+        lt ++ [.text (lEnd ++ ":")], ke ++ kt, n)
+  | .loop body c, n, _ =>
     let lTop := labelNum n
-    let (lb, kb, n) := lower body (n + 1)
+    let (lb, kb, n) := lower body (n + 1) false
     ([.text (lTop ++ ":")] ++ lb ++ P.branch c (lTop ++ "b"), kb, n)
-  | .call name _, n => ([.call name], [], n)
-  | .frame i body j, n =>
-    let (lb, kb, n) := lower body n
-    ((P.symLines i).getD (P.instr i) ++ lb ++ (P.symLines j).getD (P.instr j), kb, n)
-  | .icall i .., n => ((P.symLines i).getD (P.instr i), [], n)
+  | .call name _, n, _ => ([.call name], [], n)
+  | .frame i body j, n, _ =>
+    let (lb, kb, n) := lower body n false
+    (P.blockLines i ++ lb ++ P.blockLines j, kb, n)
+  | .icall i .., n, _ => (P.blockLines i, [], n)
 
 /-- The tables of constants the instructions of `c` carry (`tables`), but
 not those of the functions it calls, which are emitted with them. -/
 def Printer.codeTables : Code M.Instr M.Cond → List (String × List (BitVec 64))
   | .block is => is.flatMap P.tables
+  -- A tail jump: its body is the code of the function it jumps to.
+  | .seq (.block [i]) c₂ => P.tables i ++ if (M.tailJump i).isSome then [] else codeTables c₂
   | .seq c₁ c₂ => codeTables c₁ ++ codeTables c₂
   | .ite _ t e => codeTables t ++ codeTables e
   | .loop body _ => codeTables body
@@ -210,11 +270,12 @@ def Printer.codeTables : Code M.Instr M.Cond → List (String × List (BitVec 64
   | .frame i body j => P.tables i ++ codeTables body ++ P.tables j
   | .icall i .. => P.tables i
 
-/-- The complete body of a function: the lowered code, the return, and the
+/-- The complete body of a function: the lowered code, the return (but
+after code whose every path ends in a tail jump, `Code.jumpsAway`), and the
 cold branches' code after it. -/
 def Printer.function (body : Code M.Instr M.Cond) : List Line :=
-  let (l, k, _) := P.lower body 0
-  l ++ P.ret ++ k
+  let (l, k, _) := P.lower body 0 true
+  l ++ (if body.jumpsAway then [] else P.ret) ++ k
 
 /-- What the emitter needs of the target whose ISA is `M`, besides its model
 and calling convention (`Target`): the printer of its code, its Rust `cfg`

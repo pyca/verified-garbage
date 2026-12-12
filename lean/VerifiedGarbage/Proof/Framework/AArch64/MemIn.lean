@@ -305,6 +305,12 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
       simp only [reduceExec] at h ⊢
       obtain rfl := Option.some.inj h
       exact runIn_same hm rfl rfl rfl rfl
+    case bSym name taken =>
+      cases taken
+      · simp only [reduceExec, Bool.false_eq_true, ↓reduceIte, reduceCtorEq] at h
+      · simp only [reduceExec, ↓reduceIte] at h ⊢
+        obtain rfl := Option.some.inj h
+        exact runIn_same hm rfl rfl rfl rfl
     all_goals simp only [reduceExec] at h; cases h
 
 end VG.AArch64.Residue

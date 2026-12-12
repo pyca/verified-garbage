@@ -98,7 +98,10 @@ Modelling choices:
   linker veneer between a `bl` and its target may change `x16` and `x17`
   (IP0, IP1: AAPCS64 §6.1.1, "Use of IP0 and IP1 by the linker"), so a call
   leaves unknown values in them too (and the model's indirect call, which
-  takes no veneer, does as well: a superset of what it changes). The
+  takes no veneer, does as well: a superset of what it changes). A tail
+  jump (`Code.tail`) is a `b` to a function's symbol (`bSym`, C6.2 "B"),
+  which stores no return address, and through which a veneer may change
+  the same registers and flags as a call's (`tailJmp`). The
   function of each name is at the address of its symbol, `State.syms name`,
   as a static is (`ISA.fnAddr`). No function the emitter writes begins with
   a `bti c` landing pad, so code calling them indirectly must not run with
@@ -560,6 +563,14 @@ inductive Instr
   `n` (see `icall`). It only occurs as the instruction of an indirect call
   (`Code.icall`): as a straight-line instruction it faults. -/
   | blr (n : Reg)
+  /-- `b name` (B) to the function `name`: DDI 0487, C6.2 "B",
+  `BranchTo(PC64 + offset, BranchType_DIR, FALSE)`, which writes no register
+  and no PSTATE field, but which may reach its target through a linker veneer
+  (`tailJmp`). It only occurs as the instruction of a tail jump
+  (`Code.tail`, `tailJump`), whose code is then that of `name`: if `taken`,
+  it changes what a veneer may (`tailJmp`); otherwise it faults, and the
+  model never takes it. -/
+  | bSym (name : String) (taken : Bool)
   /-- `umaddl xd, wn, wm, xa` (UMADDL): `a + n<31:0> * m<31:0>`, the
   product of the low 32 bits of `n` and `m`, zero-extended, modulo `2 ^ 64` -/
   | umaddl (d n m a : Reg)
@@ -1213,6 +1224,25 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
   let elem := (welem >>> r ||| welem <<< (esize - r)) % 2 ^ esize
   BitVec.ofNat 64 ((List.range (64 / esize)).foldl (fun acc k => acc ||| elem <<< (k * esize)) 0)
 
+/-- What a direct branch to a function (`b`, DDI 0487 C6.2 "B": it writes
+no register and no PSTATE field) changes on its way there: a linker veneer
+between it and its target may change `x16` and `x17` (IP0, IP1: AAPCS64
+§6.1.1, "Use of IP0 and IP1 by the linker") and NZCV (AAELF64 §5.7.7, "Call
+and Jump relocations", permits veneers to corrupt it), as for a call
+(`call`); Go's linker's trampolines on arm64 (`ADRP`, `ADD`, `BR` of `x16`)
+are such veneers. The values left in `x16` and `x17` are the next two of the
+state's unknowns, and the third supplies the N, Z, C and V bits. It stores
+no return address: `x30` is the caller's, to which the function the branch
+reaches returns. -/
+def tailJmp (s : State) : State :=
+  { s with
+    gpr := fun r => if r = .x16 then s.unknowns 0 else if r = .x17 then s.unknowns 1 else s.gpr r
+    c := (s.unknowns 2).getLsbD 0
+    nf := (s.unknowns 2).getLsbD 1
+    zf := (s.unknowns 2).getLsbD 2
+    vf := (s.unknowns 2).getLsbD 3
+    unknowns := fun n => s.unknowns (n + 3) }
+
 /-- Semantics, transcribing DDI 0487 C6.2:
 * "ADD (shifted register)", "ADD (immediate)", "SUB (immediate)": the
   result of `AddWithCarry` (the flags are not set by these forms);
@@ -1516,6 +1546,9 @@ def exec : Instr → State → Option State
   -- instruction of an indirect call only through `icall`.
   | .push _, _ | .pop _, _ | .pushPair .., _ | .popPair .., _ | .alloc _, _ | .free _, _
   | .blr _, _ => none
+  -- A tail jump (`Code.tail`): what a veneer may change; the code of the
+  -- function it jumps to follows it there.
+  | .bSym _ taken, s => if taken then some (tailJmp s) else none
 
 def addrs : Instr → State → List Addr
   | .ldr _ _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
@@ -1783,6 +1816,9 @@ abbrev isa : ISA where
   pop := pop
   requires := Instr.requires
   icall := icall
+  tailJump i := match i with
+    | .bSym f taken => some (f, taken)
+    | _ => none
   -- A function's symbol, as a static's (`adrSym`).
   fnAddr s name := s.syms name
   ptrEq := withPtrEq

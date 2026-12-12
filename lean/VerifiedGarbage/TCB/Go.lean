@@ -305,6 +305,7 @@ def Arch.hasOk : Bool := A.mode = .stub
 def Arch.goLine : Line → String
   | .text s => labelLine s
   | .call n => s!"{A.target.printer.call} {local_ n}"
+  | .jump m n => s!"{m} {local_ n}"
   | .sym reg _ n => A.symLine reg (local_ n)
   | .code asm _ => asm
 

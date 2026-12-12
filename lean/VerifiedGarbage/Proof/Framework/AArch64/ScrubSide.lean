@@ -98,6 +98,8 @@ def sideFn : Instr → RegSet Reg → RegSet VReg → Bool
   | .msrDitImm _ => fun _ _ => false
   | .ldp t1 t2 _ _ => fun g _ => !g.mem t1 && !g.mem t2
   | .popPair t1 t2 _ => fun g _ => !g.mem t1 && !g.mem t2
+  -- A tail jump's veneer (`tailJmp`).
+  | .bSym .. => fun g _ => !g.mem .x16 && !g.mem .x17
   | .vop op => fun _ v => !v.mem (vopDstK op)
   | .ldrq d .. | .ldrqTbl d .. => fun _ v => !v.mem d
   | .ldpq t1 t2 _ _ => fun _ v => !v.mem t1 && !v.mem t2

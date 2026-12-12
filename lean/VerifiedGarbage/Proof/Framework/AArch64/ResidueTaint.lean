@@ -77,6 +77,8 @@ def vstep (τ : VectorTaint.T) : Instr → Option VectorTaint.T
 /-- The instructions that write the flags. -/
 def setsFlags : Instr → Bool
   | .adds .. | .adcs .. | .subs .. | .sbcs .. | .tst .. | .ccmp .. => true
+  -- A tail jump's veneer may change the flags (`tailJmp`).
+  | .bSym .. => true
   | _ => false
 
 /-- Whether the flags are public after `i`, from the public registers `g`
@@ -124,11 +126,13 @@ theorem exec_flags {i : Instr} {s s' : State} (hi : setsFlags i = false) (he : e
     | exact ⟨rfl, rfl, rfl, rfl⟩
     | simp_all only [RegUpd.c_write, RegUpd.nf_write, RegUpd.zf_write, RegUpd.vf_write, and_self]
 
-/-- No instruction changes `unknowns`, and only `msr DIT` PSTATE.DIT, to a
-value of its own. -/
-theorem exec_ud {i : Instr} {s s' : State} (he : exec i s = some s') :
+/-- No instruction but a tail jump's (`bSym`, whose veneer takes unknowns,
+`tailJmp`) changes `unknowns`, and only `msr DIT` PSTATE.DIT, to a value of
+its own. -/
+theorem exec_ud {i : Instr} {s s' : State} (hi : ∀ n t, i ≠ .bSym n t) (he : exec i s = some s') :
     s'.unknowns = s.unknowns ∧ (s'.dit = s.dit ∨ ∃ on, i = .msrDitImm on ∧ s'.dit = on) := by
   cases i
+  case bSym n t => exact absurd rfl (hi n t)
   case ldp => obtain ⟨_, _, rfl⟩ := exec_ldp_eq he; exact ⟨rfl, .inl rfl⟩
   case stp => obtain ⟨_, rfl⟩ := exec_stp_eq he; exact ⟨rfl, .inl rfl⟩
   case ldpq => obtain ⟨_, _, rfl⟩ := exec_ldpq_eq he; exact ⟨rfl, .inl rfl⟩
@@ -155,6 +159,28 @@ theorem exec_ud {i : Instr} {s s' : State} (he : exec i s = some s') :
     | exact ⟨rfl, trivial⟩
     | simp_all only [true_or, and_self]
 
+/-- Only `msr DIT` changes PSTATE.DIT, to a value of its own. -/
+theorem exec_dit {i : Instr} {s s' : State} (he : exec i s = some s') :
+    s'.dit = s.dit ∨ ∃ on, i = .msrDitImm on ∧ s'.dit = on := by
+  by_cases hb : ∃ n t, i = .bSym n t
+  · obtain ⟨n, t, rfl⟩ := hb
+    cases t <;> simp only [reduceExec, Bool.false_eq_true, ↓reduceIte, reduceCtorEq,
+      Option.some.injEq] at he
+    subst he; exact .inl rfl
+  · exact (exec_ud (fun n t e => hb ⟨n, t, e⟩) he).2
+
+/-- An instruction leaves the same unknowns in two states that have the same. -/
+theorem exec_unknowns_eq {i : Instr} {s₁ s₂ s₁' s₂' : State} (hu : s₁.unknowns = s₂.unknowns)
+    (e₁ : exec i s₁ = some s₁') (e₂ : exec i s₂ = some s₂') : s₁'.unknowns = s₂'.unknowns := by
+  by_cases hb : ∃ n t, i = .bSym n t
+  · obtain ⟨n, t, rfl⟩ := hb
+    cases t <;> simp only [reduceExec, Bool.false_eq_true, ↓reduceIte, reduceCtorEq,
+      Option.some.injEq] at e₁ e₂
+    subst e₁ e₂
+    simp only [tailJmp, hu]
+  · have hi : ∀ n t, i ≠ .bSym n t := fun n t e => hb ⟨n, t, e⟩
+    rw [(exec_ud hi e₁).1, (exec_ud hi e₂).1, hu]
+
 theorem dit_step {i : Instr} {s₁ s₂ s₁' s₂' : State} (h : s₁.dit = s₂.dit)
     (e₁ : exec i s₁ = some s₁') (e₂ : exec i s₂ = some s₂') : s₁'.dit = s₂'.dit := by
   by_cases hi : ∃ on, i = .msrDitImm on
@@ -162,7 +188,7 @@ theorem dit_step {i : Instr} {s₁ s₂ s₁' s₂' : State} (h : s₁.dit = s�
     simp only [reduceExec, Option.some.injEq] at e₁ e₂
     subst e₁ e₂; rfl
   · have g : ∀ {s s' : State}, exec i s = some s' → s'.dit = s.dit := fun e =>
-      (exec_ud e).2.resolve_right fun ⟨on, h₁, _⟩ => hi ⟨on, h₁⟩
+      (exec_dit e).resolve_right fun ⟨on, h₁, _⟩ => hi ⟨on, h₁⟩
     rw [g e₁, g e₂, h]
 
 theorem rest_step {i : Instr} {s₁ s₂ s₁' s₂' : State} (h : Rest s₁ s₂)
@@ -170,9 +196,7 @@ theorem rest_step {i : Instr} {s₁ s₂ s₁' s₂' : State} (h : Rest s₁ s�
   obtain ⟨hrd, hwr, hd, hu, hm⟩ := h
   obtain ⟨r₁, w₁, -, f₁⟩ := exec_regions e₁
   obtain ⟨r₂, w₂, -, f₂⟩ := exec_regions e₂
-  have u₁ := (exec_ud e₁).1
-  have u₂ := (exec_ud e₂).1
-  refine ⟨by rw [r₁, r₂, hrd], by rw [w₁, w₂, hwr], dit_step hd e₁ e₂, by rw [u₁, u₂, hu], ?_⟩
+  refine ⟨by rw [r₁, r₂, hrd], by rw [w₁, w₂, hwr], dit_step hd e₁ e₂, exec_unknowns_eq hu e₁ e₂, ?_⟩
   · intro x hx
     rw [r₁, w₁] at hx
     have hw : ∀ r ∈ s₁.wr, ¬ r.Contains x 1 := fun r hr => hx r (List.mem_append_right _ hr)

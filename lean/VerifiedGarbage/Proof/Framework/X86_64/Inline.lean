@@ -461,6 +461,10 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
       obtain ⟨b, hb, c, hc', rfl⟩ := h
       exact ⟨b, readSrc_widen hc hb, c, by cases cc <;> exact hc', by cases c <;> rfl⟩
   | push | pop | subRsp | addRsp | callr | callm => simp only [reduceExec, reduceCtorEq] at h
+  | jmpSym _ t =>
+    cases t <;> simp only [reduceExec, Bool.false_eq_true, ↓reduceIte, reduceCtorEq,
+      Option.some.injEq] at h ⊢
+    subst h; rfl
 
 theorem addrs_withRegions (i : Instr) (s : State) (rd wr : List Region) :
     addrs i (s.withRegions rd wr) = addrs i s := by
@@ -545,6 +549,7 @@ theorem exec_frame {i : Instr} (h : exec i s = some s') : Frame s.wr s.mem s'.me
     · cases h
     · simp only [Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; exact Frame.refl _ _
   | push | pop | subRsp | addRsp | callr | callm => simp only [reduceExec, reduceCtorEq] at h
+  | jmpSym => simp only [reduceExec] at h; split at h <;> cases h; exact Frame.refl _ _
   | _ => rw [(Taint.exec_nonstore rfl h).2.2.1]; exact Frame.refl _ _
 
 theorem eval_withRegions (c : Cond) (s : State) (rd wr : List Region) :
@@ -775,6 +780,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : Taint.clobbers i r = false) {s s' :
         exact Taint.mulx_gpr s _ _ hi.1 hi.2
     · simp only [reduceExec, reduceCtorEq] at h
     · simp only [reduceExec, reduceCtorEq] at h
+    · simp only [reduceExec] at h; split at h <;> cases h; rfl
     · simp only [reduceExec, reduceCtorEq] at h
     · simp only [reduceExec, reduceCtorEq] at h
     · simp only [reduceExec, reduceCtorEq] at h

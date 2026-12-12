@@ -15,7 +15,7 @@ code (`Encode.lean`), `.inst <word>`, after a line `// <the instruction's
 text>`, which the emitter writes in the module's assembly file, not in its code
 (`Rust.assembly`): the
 assembler only copies the words. The branches (`cbz`, `cbnz`, `b`), the call
-(`bl`), the address of a static (`adrp` and `add`, `symLines`) and
+(`bl`), a tail jump's `b` to a function (`bSym`), the address of a static (`adrp` and `add`, `symLines`) and
 alignment (`.p2align`) are printed as text, for the assembler and linker to
 lay out.
 
@@ -235,6 +235,7 @@ def Instr.asm : Instr → List String
   | .ldp t1 t2 n off => [s!"ldp {t1.name .x}, {t2.name .x}, [{n.name .x}, #{off}]"]
   | .stp t1 t2 n off => [s!"stp {t1.name .x}, {t2.name .x}, [{n.name .x}, #{off}]"]
   | .blr n => [s!"blr {n.name .x}"]
+  | .bSym name _ => [s!"b {name}"]
   | .push r => [s!"str {r.name .x}, [sp, #-16]!"]
   | .pop r => [s!"ldr {r.name .x}, [sp], #16"]
   | .pushPair t1 t2 bytes => [s!"stp {t1.name .x}, {t2.name .x}, [sp, #-{bytes}]!"]
@@ -262,7 +263,7 @@ def Instr.asm : Instr → List String
 
 /-- The lines of an instruction: each of its instructions' text (`asm`) as a
 comment, then that instruction's word (`encode`); its text if it has no
-encoding (`align`, `adrSym`, printed by `symLines`, or an instruction that
+encoding (`align`, `adrSym` and `bSym`, printed by `symLines`, or an instruction that
 `unencodable` reports, which the emitter refuses). -/
 def Instr.code (i : Instr) : List String :=
   match i.encode with
@@ -282,6 +283,8 @@ def printer : Printer isa where
   symLines
     | .adrSym d name => some [.sym s!"adrp {d.name .x}, " .page name,
         .sym s!"add {d.name .x}, {d.name .x}, " .pageOff name]
+    -- A tail jump's (`Code.tail`): the linker resolves it, as a call.
+    | .bSym name _ => some [.jump "b" name]
     | _ => none
   tables
     | .ldrqTbl _ _ _ name ws => [(name, ws)]
@@ -298,7 +301,7 @@ def printer : Printer isa where
   unencodable
     | .align k =>
       if k ∈ [4, 5, 6] then none else some s!"`.p2align {k}`: only 4, 5 and 6 are allowed"
-    | .adrSym .. => none
+    | .adrSym .. | .bSym .. => none
     | i => if i.encode.isNone then some "an operand does not fit its field" else none
 
 /-- What the emitter needs of the target (`Emitter`): its printer, its Rust `cfg`

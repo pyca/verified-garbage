@@ -207,8 +207,8 @@ list tables that the contract says nothing of; that tables of one name
 are one table and tables of one interface have one shape, and that every
 function a table names is emitted, as an artifact or an internal function,
 with the code the model runs for every call of it, indirect calls included
-(`checkCalls`, over `Code.calls`, which has the functions an indirect call
-may reach). The model of an indirect call runs the code of the function
+(`checkCalls`, over `callsOf`, which has the functions an indirect call
+may reach, and those a selector's tail jumps reach, `Code.tail`). The model of an indirect call runs the code of the function
 whose address the instruction reads (`Code.icall`), so its proof covers the
 code the processor runs. A table's constant of CPU features is those of its
 functions (`fnTableFeatures`), and the documentation of a function taking
@@ -366,6 +366,7 @@ whose bytes `template` packs. -/
 def lineText (call : String) : Line → Option String
   | .text l => some (escapeBraces l)
   | .call n => some (escapeBraces call ++ " {" ++ n ++ "}")
+  | .jump m n => some (escapeBraces m ++ " {" ++ n ++ "}")
   | .sym s .ripRel n => some (escapeBraces s ++ "[rip + {" ++ n ++ "}]")
   | .sym s .x86PcRel n => some (escapeBraces s ++ "{" ++ n ++ "} - 2b")
   | .sym s .armPcRel n => some (escapeBraces s ++ "{" ++ n ++ "} - (2f + 2 * (3f - 2f)))")
@@ -577,14 +578,17 @@ def featureCheck (name doc : String) (required declared : List String) :
         throw s!"{name} needs CPU features but its doc does not end with its `# Safety` section"
 
 /-- The first `some` of `f` over the instructions of `c`, but not those of
-the functions it calls. -/
-def ownFirstSome? {I C : Type} (f : I → Option String) : Code I C → Option String
+the functions it calls or jumps to (`Code.tail`, the instructions `tj` says
+are tail jumps, `ISA.tailJump`). -/
+def ownFirstSome? {I C : Type} (tj : I → Option (String × Bool)) (f : I → Option String) :
+    Code I C → Option String
   | .block is => is.findSome? f
-  | .seq a b => ownFirstSome? f a <|> ownFirstSome? f b
-  | .ite _ t e => ownFirstSome? f t <|> ownFirstSome? f e
-  | .loop b _ => ownFirstSome? f b
+  | .seq (.block [i]) b => f i <|> if (tj i).isSome then none else ownFirstSome? tj f b
+  | .seq a b => ownFirstSome? tj f a <|> ownFirstSome? tj f b
+  | .ite _ t e => ownFirstSome? tj f t <|> ownFirstSome? tj f e
+  | .loop b _ => ownFirstSome? tj f b
   | .call _ _ => none
-  | .frame i b j => f i <|> ownFirstSome? f b <|> f j
+  | .frame i b j => f i <|> ownFirstSome? tj f b <|> f j
   | .icall i .. => f i
 
 /-- `doc` with the paragraphs `notes` inserted before its `# Safety` section. -/
@@ -739,7 +743,7 @@ runs at the symbol's address (`ISA.fnAddr`, `Code.icall`), as `checkCalls`
 checks. -/
 def asmOf (T : EmitTarget) (body : List Line) (moduleOf : String → String) (root : String) :
     String :=
-  let callees := dedup (body.filterMap fun | .call n => some n | _ => none)
+  let callees := dedup (body.filterMap fun | .call n | .jump _ n => some n | _ => none)
   let syms := dedup (body.filterMap fun | .sym _ _ n => some n | _ => none)
   let symPath (n : String) : String :=
     match moduleOf n with
@@ -803,11 +807,29 @@ def distinct (as : List EmitArtifact) (f : EmitArtifact → String) : List Strin
 abbrev Printed {M : ISA} (P : Printer M) : Type :=
   { f : Prog M × List Line // f.2 = P.function f.1 }
 
-/-- Whether `b` and `b₀` call functions of the same names, in the same order (`Code.calls`),
-and, if they do, whether they and those functions have the same printed code. -/
+/-- The calls in `c`, and in the functions it calls, as `Code.calls`, and its
+tail jumps (`Code.tail`, those `ISA.tailJump` says are, whether the model
+takes them or not), as calls of the functions they jump to, whose code is
+the tail jump's: each function's name and code. -/
+def callsOf {M : ISA} : Prog M → List (String × Prog M)
+  | .block _ => []
+  | .seq (.block [i]) b =>
+    match M.tailJump i with
+    | some (f, _) => (f, b) :: callsOf b
+    | none => callsOf b
+  | .seq a b => callsOf a ++ callsOf b
+  | .ite _ t e => callsOf t ++ callsOf e
+  | .loop b _ => callsOf b
+  | .call n b => (n, b) :: callsOf b
+  | .frame _ b _ => callsOf b
+  | .icall _ n b nx => (n, b) :: callsOf b ++ callsOf nx
+
+/-- Whether `b` and `b₀` call functions of the same names, in the same order (`callsOf`, which
+has the functions of their tail jumps), and, if they do, whether they and those functions have
+the same printed code. -/
 def samePrinted {M : ISA} (P : Printer M) (b b₀ : Prog M) : Bool :=
-  b.calls.map (·.1) == b₀.calls.map (·.1) && P.function b == P.function b₀ &&
-    b.calls.map (P.function ·.2) == b₀.calls.map (P.function ·.2)
+  (callsOf b).map (·.1) == (callsOf b₀).map (·.1) && P.function b == P.function b₀ &&
+    (callsOf b).map (P.function ·.2) == (callsOf b₀).map (P.function ·.2)
 
 /-- Every call in `c`, and in the code of the functions it calls, is of a function of
 `fns` (the functions emitted, by name) whose printed code is that of the code the
@@ -823,10 +845,19 @@ code of the first, and calls functions of the same names and printed code
 returns at once if the two are the same value in memory, as they usually are
 (`files`): so the code of each function is gone through once, and printed once. (It is not
 refused if it calls others: an indirect call prints as its instruction alone, whatever
-functions it may reach.) -/
+functions it may reach.) A tail jump (`Code.tail`) is a call, of the function it jumps to,
+whose code is the tail jump's, whether the model takes it or not: its printed code names
+the function, which must be emitted, with that code. -/
 def badCall {M : ISA} (P : Printer M) (fns : String → Option (Printed P)) :
     Prog M → ByName (Prog M) → Except (String × Bool) (ByName (Prog M))
   | .block _, seen => pure seen
+  | .seq (.block [i]) b, seen =>
+    match M.tailJump i with
+    | some (n, _) => do
+      if checked n b seen then return seen
+      check n b
+      return (← badCall P fns b seen).insertIfNew n b
+    | none => badCall P fns b seen
   | .seq a b, seen | .ite _ a b, seen => do badCall P fns b (← badCall P fns a seen)
   | .loop b _, seen | .frame _ b _, seen => badCall P fns b seen
   | .call n b, seen => do
@@ -853,7 +884,7 @@ where
       unless M.ptrEq b f.1.1 (fun _ => P.function b == f.1.2) (fun h => by simp [h, f.2]) do
         throw (n, true)
 
-/-- The functions that `c` calls, and that their code calls (`Code.calls`), but those of
+/-- The functions that `c` calls, and that their code calls (`callsOf`), but those of
 `seen`, each with the code of its first call, after those of `acc` (reversed): `seen` has
 the code of the first call of each gone through, and the result those too. A later call
 is gone into only if the names of the functions its code calls are not those of the
@@ -862,6 +893,14 @@ the same value in memory, as they usually are (`files`). -/
 def newCalls {M : ISA} : Prog M → ByName (Prog M) × List (String × Prog M) →
     ByName (Prog M) × List (String × Prog M)
   | .block _, st => st
+  -- A tail jump (`Code.tail`), as a call (`callsOf`).
+  | .seq (.block [i]) b, (seen, acc) =>
+    match M.tailJump i with
+    | some (n, _) =>
+      match seen.find? n with
+      | some b₀ => if same b b₀ then (seen, acc) else newCalls b (seen, acc)
+      | none => newCalls b (seen.insert n b, (n, b) :: acc)
+    | none => newCalls b (seen, acc)
   | .seq a b, st | .ite _ a b, st => newCalls b (newCalls a st)
   | .loop b _, st | .frame _ b _, st => newCalls b st
   | .call n b, (seen, acc) =>
@@ -873,9 +912,9 @@ def newCalls {M : ISA} : Prog M → ByName (Prog M) × List (String × Prog M) �
     | some b₀ => if same b b₀ then (seen, acc) else newCalls b (seen, acc)
     | none => newCalls b (seen.insert n b, (n, b) :: acc)
 where
-  /-- Whether the names of the functions that `b` and `b₀` call are the same. -/
+  /-- Whether the names of the functions that `b` and `b₀` call are the same (`callsOf`). -/
   same (b b₀ : Prog M) : Bool :=
-    M.ptrEq b b₀ (fun _ => b.calls.map (·.1) == b₀.calls.map (·.1)) (fun h => by simp [h])
+    M.ptrEq b b₀ (fun _ => (callsOf b).map (·.1) == (callsOf b₀).map (·.1)) (fun h => by simp [h])
 
 /-- The names of the functions that `c` calls, and that their code calls, each once, in
 first-seen order (`newCalls`). -/
@@ -941,7 +980,7 @@ is an artifact or an internal function (`checkCalls`) with a check of its own
 (`checkEncodableInternal`). -/
 def checkEncodable {T : EmitTarget} (p : Prepared T) : Except String Unit :=
   let a := p.art
-  match ownFirstSome? a.target.printer.unencodable a.code with
+  match ownFirstSome? a.target.isa.tailJump a.target.printer.unencodable a.code with
   | none => pure ()
   | some e => throw s!"{a.target.name}: {a.name}: {e}"
 
@@ -996,8 +1035,8 @@ def consistent (cs ds : List (String × List (BitVec 64))) : Bool :=
 
 /-- Whether code may name the symbol `n` (`Line.sym`): `n` is one of the
 tables of constants `tables` it has or carries, or one of the functions
-`calls` its code runs (`Code.calls`, which has the candidates of its
-indirect calls), at whose symbol the model runs that function's code
+`calls` its code runs (`callsOf`, which has the candidates of its
+indirect calls and the functions of its tail jumps), at whose symbol the model runs that function's code
 (`ISA.fnAddr`, `Code.icall`) and which `checkCalls` checks it is emitted
 with. -/
 def symNamed (tables calls : List String) (n : String) : Bool :=
@@ -1040,8 +1079,8 @@ def checkConsts {T : EmitTarget} (p : Prepared T) : Except String Unit := do
     throw s!"{a.target.name}: an artifact's module is `fn_tables`, the module of the tables of \
       functions"
   -- A symbol the code names (`adrSym`, `leaSym`, ...) is one of its tables, or the
-  -- address of a function its code runs (a call or a candidate of an indirect
-  -- call: `Code.calls`), whose emitted code `checkCalls` compares with the code
+  -- address of a function its code runs (a call, a candidate of an indirect
+  -- call or the function of a tail jump: `callsOf`), whose emitted code `checkCalls` compares with the code
   -- the model runs at that address (`ISA.fnAddr`, `Code.icall`).
   let used := p.lines.filterMap fun | .sym _ _ n => some n | _ => none
   for n in used do
@@ -1109,7 +1148,7 @@ def Internal.of {T : EmitTarget} (name owner : String) (tabled : List String) (c
 /-- The target's printer can encode every instruction of the code of the
 internal function `h` as the model describes it (`checkEncodable`). -/
 def checkEncodableInternal {T : EmitTarget} (h : Internal T) : Except String Unit :=
-  match ownFirstSome? T.printer.unencodable h.code with
+  match ownFirstSome? T.isa.tailJump T.printer.unencodable h.code with
   | none => pure ()
   | some e => throw s!"{T.name}: the internal function {h.name}: {e}"
 
@@ -1120,7 +1159,7 @@ they return. -/
 def tasks : Nat := 4
 
 /-- The internal functions of the artifacts `ps` of the target `T` (`Internal`): every
-function the code of one of them calls (`Code.calls`, those in the code of the functions
+function the code of one of them calls (`callsOf`, those in the code of the functions
 it calls too) that is not one of them, once, with the code of the first call of it, in
 order of the artifacts and of their calls (`newCalls`). `checkCalls` checks that every
 other call of it is of that code. -/
@@ -1212,8 +1251,12 @@ says where the memory holds the tables it gives (`Abi.withConsts`), which is
 what its proof, which runs the internal function's code, assumes of them,
 and every artifact with a table of a name gives the same words
 (`checkTables`). Any other name is of a function whose address the
-artifact's contract makes public (`Artifact.fns`): its address, not memory,
-is all the code takes of it. No artifact's module is `internal`, the
+artifact's contract makes public (`Artifact.fns`), or of one of the
+functions of its tables of functions, whose addresses `Abi.withTables`
+makes public, or of a function its code runs (`Prepared.calls`, as an
+artifact may name, `symNamed`: those a selector compares the address it is
+given with, the functions of its tail jumps): its address, not memory, is
+all the code takes of it. No artifact's module is `internal`, the
 directory of the internal functions' files. -/
 def checkInternalTables {T : EmitTarget} (l : Linked T) (p : Prepared T) : Except String Unit := do
   let a := p.art
@@ -1221,13 +1264,15 @@ def checkInternalTables {T : EmitTarget} (l : Linked T) (p : Prepared T) : Excep
   if a.module == "internal" then
     throw s!"{t}: {a.name}'s module is `internal`, the directory of the internal functions' files"
   let own := p.tables.map (·.1)
+  let tabled := FnTable.tablesFns a.tables
   for n in p.calls do
     let some h := l.internal? n | continue
     for s in h.syms do
-      unless own.contains s || (h.tables.map (·.1)).contains s || a.fns.contains s do
+      unless own.contains s || (h.tables.map (·.1)).contains s || a.fns.contains s ||
+          tabled.contains s || p.calls.contains s do
         throw s!"{t}: {a.name} calls the internal function {n}, which names the table {s}, \
           which {a.name} does not have (`Artifact.consts`) or carry, nor a function of public \
-          address (`Artifact.fns`)"
+          address (`Artifact.fns`, `Artifact.tables`) or one its code runs"
 
 /-- Every call in the code of each artifact of the target, and in the code of the functions
 it calls, is of an artifact of the same target, or of an internal
@@ -1241,6 +1286,26 @@ def checkCalls {T : EmitTarget} (l : Linked T) : Except String Unit :=
       throw s!"{T.name}: {p.own.name} calls {n}, which is neither an artifact nor an internal function"
     | .error (n, true) =>
       throw s!"{T.name}: {p.own.name} calls {n}, whose code is not what the call runs"
+
+/-- The code of every artifact and internal function of `l` has its tail jumps
+(`Code.tail`) only at its end, and their instructions (`ISA.tailJump`) in no
+other place: its printed code has no line `tailMisplaced`, which the printer
+writes in place of any other (`Printer.lower`). After the model's code of a
+tail jump runs the function it jumps to, it runs nothing more of the
+function that jumped, as the processor does not: the function returns to
+that function's caller. `checkCalls` checks that the code of every call of a
+function, of which the model runs, prints as the function does: with no
+line `tailMisplaced` either. -/
+def checkTails {T : EmitTarget} (l : Linked T) : Except String Unit := do
+  let bad := Line.text tailMisplaced
+  for p in l.ps do
+    if p.lines.contains bad then
+      throw s!"{T.name}: {p.own.name} has a tail jump that is not at the end of its code, or \
+        the instruction of one in another place"
+  for h in l.hs do
+    if h.lines.contains bad then
+      throw s!"{T.name}: the internal function {h.name} has a tail jump that is not at the end \
+        of its code, or the instruction of one in another place"
 
 /-! ## Tables of functions -/
 
@@ -1859,6 +1924,11 @@ until the function returns (see "Dispatchers"). `fb`, run when it returned
 for the same (`guarded`). -/
 def mcdtOpen {M : ISA} (P : Printer M) : Code M.Instr M.Cond → Bool
   | .block is => is.any P.mcdt
+  -- A tail jump (`Code.tail`): the function it jumps to, whether the model
+  -- takes it or not, as every call of a selector has the same tail jumps
+  -- (`mcdtOwn`, `needsMcdtAll`, which keep the answer for a function by its
+  -- name, count the same).
+  | .seq (.block [i]) b => P.mcdt i || mcdtOpen P b
   | .seq (.call n e) (.seq (.block [i]) (.ite c fb rest)) =>
     if n == mcdtEnter && P.mcdtGuard i c then mcdtOpen P e || mcdtOpen P fb
     else mcdtOpen P e || P.mcdt i || mcdtOpen P fb || mcdtOpen P rest
@@ -1880,6 +1950,12 @@ instruction, and the names of the functions it calls where one would count (`mcd
 of their code). -/
 def mcdtOwn {M : ISA} (P : Printer M) : Code M.Instr M.Cond → Bool × List String
   | .block is => (is.any P.mcdt, [])
+  | .seq (.block [i]) b =>
+    match M.tailJump i with
+    | some (n, _) => (P.mcdt i, [n])
+    | none =>
+      let (y, ys) := mcdtOwn P b
+      (P.mcdt i || y, ys)
   | .seq (.call n _) (.seq (.block [i]) (.ite c fb rest)) =>
     let (b, bs) := mcdtOwn P fb
     if n == mcdtEnter && P.mcdtGuard i c then (b, n :: bs)
@@ -1944,7 +2020,8 @@ def needsMcdtIn (known : ByName Bool) (a : EmitArtifact) : Bool :=
   (known.find? a.name).getD (needsMcdt a)
 
 /-- The most stack below the stack pointer that the calls and frames of `c`,
-and of the functions it calls or may call indirectly, take at once, in bytes
+and of the functions it calls, may call indirectly or jumps to (`Code.tail`,
+which takes no stack of its own), take at once, in bytes
 (`Emitter.callBytes`, `Emitter.frameBytes`: a call is inside the frames around
 it, and no other instruction moves the stack pointer, `Artifact.spSafe`). With
 that of the code of each function gone through kept by the function's name:
@@ -1955,6 +2032,19 @@ text: so the answer for the code of one call of a function holds for the
 function as emitted, and each function's code is gone through once. -/
 def stackSeen (T : EmitTarget) : Prog T.isa → List (String × Nat) → Nat × List (String × Nat)
   | .block _, seen => (0, seen)
+  -- A tail jump (`Code.tail`) takes no stack of its own: the function it
+  -- jumps to runs in the stack of the function that jumped. Taken or not, as
+  -- each call of a selector has the same tail jumps (whose functions this
+  -- counts), and its stack is kept by its name.
+  | .seq (.block [i]) b, seen =>
+    match T.isa.tailJump i with
+    | some (n, _) =>
+      match seen.lookup n with
+      | some x => (x, seen)
+      | none =>
+        let (x, seen) := stackSeen T b seen
+        (x, (n, x) :: seen)
+    | none => stackSeen T b seen
   | .seq a b, seen | .ite _ a b, seen =>
     let (x, seen) := stackSeen T a seen
     let (y, seen) := stackSeen T b seen
@@ -2535,6 +2625,7 @@ def Checked.check {T : EmitTarget} (c : Checked T) : Except String Unit := do
   forMPar as checkName
   checkUnique as
   checkCalls l
+  checkTails l
   checkTables t (ps.map (fun p => (p.own.name, p.tables)) ++
     l.hs.map fun h => (s!"the internal function {h.name}", h.tables))
   forMPar ps checkConsts

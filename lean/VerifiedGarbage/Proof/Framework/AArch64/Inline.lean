@@ -41,6 +41,7 @@ theorem clobbers_iff {i : Instr} {r : Reg} : clobbers i r = true ↔ r ∈ dsts 
   split
   · simp
   · simp
+  · simp
   cases dstOf i with
   | none => simp
   | some d =>
@@ -65,6 +66,7 @@ theorem clobbers_of_dstOf {i : Instr} {r : Reg} (h : dstOf i = some r) : clobber
   clobbers_iff.mpr (by
     unfold dsts
     split
+    · simp [dstOf] at h
     · simp [dstOf] at h
     · simp [dstOf] at h
     · simp [h])
@@ -179,6 +181,10 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [ho, and_self, ite_true, State.withRegions_sp, load_widen hc hv, Option.map_some]
     rfl
   | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | blr _ => simp only [exec, reduceCtorEq] at h
+  | bSym _ taken =>
+    cases taken
+    · simp [exec] at h
+    · simp only [exec, ↓reduceIte, Option.some.injEq] at h ⊢; subst h; rfl
   | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
@@ -275,6 +281,11 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     simp only [Option.some.injEq] at h; subst h
     split <;> exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
   | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | blr _ => simp only [exec, reduceCtorEq] at h
+  | bSym _ taken =>
+    cases taken
+    · simp [exec] at h
+    · simp only [exec, ↓reduceIte, Option.some.injEq] at h; subst h
+      exact ⟨rfl, rfl, rfl, Frame.refl s.wr s.mem⟩
   | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
@@ -354,6 +365,12 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     simp only [Option.some.injEq] at h; subst h
     split <;> rfl
   | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | blr _ => simp only [exec, reduceCtorEq] at h
+  | bSym _ taken =>
+    cases taken
+    · simp [exec] at h
+    · simp only [exec, ↓reduceIte, Option.some.injEq] at h; subst h
+      simp only [clobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hcl
+      simp [tailJmp, hcl.1, hcl.2]
   | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
@@ -535,6 +552,7 @@ times faster. -/
 def keeps (rs : RegSet Reg) (i : Instr) : Bool :=
   match i with
   | .ldp t1 t2 _ _ | .popPair t1 t2 _ => !rs.mem t1 && !rs.mem t2
+  | .bSym .. => !rs.mem .x16 && !rs.mem .x17
   | _ =>
     match dstOf i with
     | none => true
@@ -564,6 +582,15 @@ theorem keeps_ofList (rs : List Reg) (i : Instr) :
     simp only [Bool.not_eq_eq_eq_not, Bool.not_true, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
     exact ⟨fun h r hr => ⟨fun e => h.1 (e ▸ hr), fun e => h.2 (e ▸ hr)⟩,
       fun h => ⟨fun hd => (h t1 hd).1 rfl, fun hd => (h t2 hd).2 rfl⟩⟩
+  · rw [Bool.eq_iff_iff, Bool.and_eq_true, Bool.not_eq_true', Bool.not_eq_true', List.all_eq_true]
+    have m : ∀ t, (RegSet.ofList rs).mem t = false ↔ t ∉ rs := fun t => by
+      rw [← RegSet.mem_ofList]
+      show _ ↔ ¬((RegSet.ofList rs).mem t = true)
+      simp
+    rw [m, m]
+    simp only [Bool.not_eq_eq_eq_not, Bool.not_true, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
+    exact ⟨fun h r hr => ⟨fun e => h.1 (e ▸ hr), fun e => h.2 (e ▸ hr)⟩,
+      fun h => ⟨fun hd => (h .x16 hd).1 rfl, fun hd => (h .x17 hd).2 rfl⟩⟩
   cases dstOf i with
   | none => simp
   | some d =>

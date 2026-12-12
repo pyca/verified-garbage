@@ -30,12 +30,15 @@ def dstOf : Instr → Option Reg
   | .ldrTbl _ d .. => some d
   | .cselc _ d .. | .csneg _ d .. => some d
   | .str .. | .strb .. | .strSp .. | .alloc _ | .free _ | .push _ | .vop _ | .ldrq .. | .ldrqTbl .. | .strq .. | .ldpq .. | .stpq .. | .tst .. | .ccmp ..
-  | .ldp .. | .stp .. | .pushPair .. | .popPair .. | .align _ | .blr _ | .msrDitImm _ | .barrier _ => none
+  | .ldp .. | .stp .. | .pushPair .. | .popPair .. | .align _ | .blr _ | .msrDitImm _ | .barrier _
+  | .bSym .. => none
 
 /-- The general-purpose registers instruction `i` writes. -/
 def dsts (i : Instr) : List Reg :=
   match i with
   | .ldp t1 t2 _ _ | .popPair t1 t2 _ => [t1, t2]
+  -- A tail jump's veneer (`tailJmp`).
+  | .bSym .. => [.x16, .x17]
   | _ => (dstOf i).toList
 
 /-- Whether instruction `i` writes the general-purpose register `r`, one of
@@ -45,6 +48,7 @@ destination. -/
 def clobbers (i : Instr) (r : Reg) : Bool :=
   match i with
   | .ldp t1 t2 _ _ | .popPair t1 t2 _ => r == t1 || r == t2
+  | .bSym .. => r == .x16 || r == .x17
   | _ => dstOf i == some r
 
 /-- The registers a call changes: the link register, and the

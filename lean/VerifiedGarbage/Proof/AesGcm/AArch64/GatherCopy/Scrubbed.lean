@@ -137,16 +137,17 @@ theorem Exec.flags {c : Prog isa} (hc : ∀ i ∈ instrs c, RTaint.setsFlags i =
   simp only [Prod.mk.injEq] at this
   exact this
 
-/-- Whether an instruction is not a frame's release. -/
+/-- Whether an instruction is not a frame's release, nor a tail jump (whose
+veneer takes unknowns, `tailJmp`). -/
 def notPop : Instr → Bool
-  | .free _ | .pop _ | .popPair .. => false
+  | .free _ | .pop _ | .popPair .. | .bSym .. => false
   | _ => true
 
 /-- Code without frames' releases or calls keeps the unknowns. -/
 theorem Exec.unknowns {c : Prog isa} (hc : ∀ i ∈ instrs c, notPop i = true)
     (hn : c.noCalls = true) {s s' : State} {t : List Leak} (h : Exec isa c s t s') : s'.unknowns = s.unknowns :=
   Exec.keep (M := isa) (fun s : State => s.unknowns) (ok := fun i => notPop i = true)
-    (fun _ he => (RTaint.exec_ud he).1)
+    (fun hi he => (RTaint.exec_ud (fun _ _ e => by subst e; simp [notPop] at hi) he).1)
     (fun {_ j _ _ _ _} hj _ hq _ => by
       cases j <;> simp only [notPop, Bool.false_eq_true] at hj <;> simp only [isa, pop, reduceCtorEq] at hq)
     hc (.inl hn) h

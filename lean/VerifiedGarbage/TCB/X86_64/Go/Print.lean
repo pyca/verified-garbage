@@ -109,6 +109,9 @@ def printer : Printer isa where
   -- emitter writes from the register's name and the symbol.
   symLines
     | .leaSym d name => some [.sym d.go .bare name]
+    -- A tail jump's (`Code.tail`): `JMP <name><>(SB)`, which the emitter
+    -- writes from the symbol, as a call.
+    | .jmpSym name _ => some [.jump "JMP" name]
     | _ => none
   tables := X86_64.printer.tables
   -- Go aligns the function with `PCALIGN` at its start, which the emitter writes.
@@ -117,7 +120,7 @@ def printer : Printer isa where
   mcdtGuard := Instr.mcdtGuard
   unencodable i := X86_64.printer.unencodable i <|>
     match i with
-    | .leaSym .. => none
+    | .leaSym .. | .jmpSym .. => none
     | .callr _ | .callm _ => some "it calls through a register or memory, which no Go stub needs"
     | _ => (Instr.goCode i).findSome? fun
       | .text t => some s!"the Go printer cannot write `{t}`"

@@ -15,8 +15,8 @@ code (`Encode.lean`), a line of its bytes with the instruction's text
 (`Line.code`): the emitter writes the bytes in the module's code and the
 text in its assembly file (`Rust.template`, `Rust.assembly`), so the
 assembler only copies the bytes. The branches
-(`jcc`, `jmp`), the call and the address of a static (`symLines`) are
-printed as text, for the assembler and linker to lay out.
+(`jcc`, `jmp`), the call, a tail jump's `jmp` to a function (`jmpSym`)
+and the address of a static (`symLines`) are printed as text, for the assembler and linker to lay out.
 -/
 
 @[expose] public section
@@ -378,6 +378,7 @@ def Instr.asm : Instr → List String
   | .mul r => [s!"mul {r.name}"]
   | .callr r => [s!"call {r.name}"]
   | .callm m => [s!"call {m.str}"]
+  | .jmpSym name _ => [s!"jmp {name}"]
   | .imul d r => [s!"imul {d.name}, {r.name}"]
   | .imul3 d r v => [s!"imul {d.name}, {r.name}, {v.toInt}"]
   | .shld d r n => [s!"shld {d.name}, {r.name}, {n}"]
@@ -426,7 +427,7 @@ def Instr.memOps : Instr → List MemOp
   | .shift .. | .shiftCl .. | .shiftx .. | .movImm64 .. | .leaSym .. | .movqR .. | .xop _ | .vop _
   | .vpmovmskb .. | .zop _ | .eop _ | .e5op _ | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq .. | .evMaskAddQ ..
   | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr .. | .popcnt ..
-  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .callr _ => []
+  | .push _ | .pop .. | .subRsp _ | .addRsp _ | .callr _ | .jmpSym .. => []
 
 /-- The lines of an instruction: each of its instructions' text (`asm`) with
 that instruction's bytes (`encode`), a `Line.code`; its text if it has no
@@ -475,6 +476,8 @@ def printer : Printer isa where
   -- its symbol; `asm` gives the same text, for reading.
   symLines
     | .leaSym d name => some [.sym s!"lea {d.name}, " .ripRel name]
+    -- A tail jump's (`Code.tail`): the linker resolves it, as a call.
+    | .jmpSym name _ => some [.jump "jmp" name]
     | _ => none
   tables
     | .aluTbl _ _ _ name ws => [(name, ws)]
@@ -492,7 +495,7 @@ def printer : Printer isa where
   mcdt := Instr.mcdt
   mcdtGuard := Instr.mcdtGuard
   unencodable
-    | .leaSym .. => none
+    | .leaSym .. | .jmpSym .. => none
     | i => match i.memOps.filter (!·.dispOk) with
       | [] => if i.encode.isNone then some "an operand does not fit its field" else none
       | m :: _ => some s!"the displacement of the memory operand {m.addr} does not fit in 32 bits"

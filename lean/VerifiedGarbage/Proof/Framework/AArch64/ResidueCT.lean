@@ -108,6 +108,7 @@ instruction. -/
 def clobbersI (r : Reg) : Instr → Bool
   | .ldp t1 t2 _ _ => r == t1 || r == t2
   | .popPair t1 t2 _ => r == t1 || r == t2
+  | .bSym .. => r == .x16 || r == .x17
   | i => dstOf i == some r
 
 theorem clobbersI_eq (r : Reg) (i : Instr) : clobbersI r i = clobbers i r := by

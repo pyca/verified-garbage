@@ -168,6 +168,12 @@ theorem exec_mem {i : Instr} {s s' : State} (h : exec i s = some s') :
       simp only [reduceExec] at h
       obtain rfl := Option.some.inj h
       simp [stores, writeAll, State.write]
+    case bSym name taken =>
+      cases taken
+      · simp only [reduceExec, Bool.false_eq_true, ↓reduceIte, reduceCtorEq] at h
+      · simp only [reduceExec, ↓reduceIte] at h
+        obtain rfl := Option.some.inj h
+        rfl
     all_goals simp only [reduceExec] at h; cases h
 
 end VG.AArch64.MemEffect

@@ -55,7 +55,14 @@ is on such a path, or from a function that is `entered`. A function whose
 address another takes (`lea r11, {vg_dsa_probable_prime_ifma}`,
 `Impl.Dsa.X86_64.ParameterSearch.fnAddrs`) is called through it only by code
 that function calls, during its run, so the `lea` counts as a call of it
-there. `vg_mcdt_enter`
+there. A selector (`Code.tail` in `lean/VerifiedGarbage/TCB/Code.lean`)
+takes the address of every function it may jump to, only to compare it with
+the address its caller gave it, and jumps (`jmp {f}`) only to the function
+whose address that is: one whose `lea` in the code that took it (as above)
+counts already. So the selector's own `lea`s do not count as calls of every
+one of them (`selector_targets`), and its jumps do not count either: the
+function it reaches runs during the run of the function that took its
+address. A tail jump leaves its function, as a `ret` does. `vg_mcdt_enter`
 returns 1 only with MXCSR `0x1FBF` (`VG.Proof.Mcdt.X86_64.enter_mxcsr`),
 which it keeps until the function returns, as above.
 
@@ -361,7 +368,7 @@ def check_function(name, instrs, lines, labels, entered=False, guard=None):
                 f"{at(k)}: `{instr}` is outside Intel's MXCSR prologue and "
                 "epilogue (MCDT, see lean/VerifiedGarbage/TCB/X86_64/Isa.lean)"
             )
-        if op in ("call", "ret"):
+        if op in ("call", "ret") or TAIL.fullmatch(instr):
             if r is not None:
                 errors.append(f"{at(k)}: `{instr}` is inside an MCDT region")
             continue
@@ -387,6 +394,8 @@ CALL = re.compile(r"call \{(vg_\w+)\}")
 # Taking a function's address (`leaSym`), which the code it calls then calls
 # through, during the run of the function that took it.
 ADDR = re.compile(r"lea \w+, \{(vg_\w+)\}")
+# A tail jump to a function (`Code.tail`), which leaves its function.
+TAIL = re.compile(r"jmp \{(vg_\w+)\}")
 # A dispatcher (`Rust.dispatcher`): its signature's line, and the lines of its
 # body up to the `}` closing it.
 DISPATCHER = re.compile(r"^pub unsafe fn (vg_\w+_auto)\(.*\n((?:(?!\}\n).*\n)*?)\}$", re.M)
@@ -397,6 +406,21 @@ ENTER_LINE = ("    // SAFETY: it takes no argument and writes no memory but its 
 NAMED = re.compile(r"\bcrate::(?:\w+::)*(vg_\w+)\b")
 # A naked function visible outside its crate.
 PUBLIC = re.compile(r"^pub unsafe extern \"[\w-]+\" fn (vg_\w+)", re.M)
+
+
+def selector_targets(instrs):
+    """The functions a selector (`Code.tail`) jumps to, whose addresses its
+    own `lea`s take only to compare them with the one its caller gave it, or
+    none if the function is not one: a selector calls nothing and returns
+    only through its tail jumps (it has no `call` and no `ret`)."""
+    targets = set()
+    for x in instrs:
+        op = mnemonic(x)
+        if op in ("call", "ret"):
+            return set()
+        if op == "jmp" and (m := TAIL.fullmatch(x)):
+            targets.add(m.group(1))
+    return targets
 
 
 def entered(fns, crate):
@@ -425,9 +449,13 @@ def entered(fns, crate):
     callers = {}  # callee: {(caller, whether the call is guarded)}
     for name, instrs, labels in fns:
         guard = None
+        # A selector's own `lea`s of the functions it jumps to are not calls of
+        # them: it jumps only to the one whose address its caller gave it,
+        # whose `lea` in the code that took it counts (see the module docs).
+        own = selector_targets(instrs)
         for k, x in enumerate(instrs):
             if (x.startswith("call") and (m := CALL.fullmatch(x))) or \
-                    (x.startswith("lea") and (m := ADDR.fullmatch(x))):
+                    (x.startswith("lea") and (m := ADDR.fullmatch(x)) and m.group(1) not in own):
                 if guard is None:
                     guard = guarded(instrs, labels)
                 callers.setdefault(m.group(1), set()).add((name, guard[k]))

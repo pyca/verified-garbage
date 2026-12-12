@@ -120,6 +120,9 @@ def printer : Printer isa where
   -- the emitter writes from the register's name and the symbol.
   symLines
     | .adrSym d name => some [.sym d.go .bare name]
+    -- A tail jump's (`Code.tail`): `JMP <name><>(SB)`, which the emitter
+    -- writes from the symbol, as a call.
+    | .bSym name _ => some [.jump "JMP" name]
     | _ => none
   tables := AArch64.printer.tables
   -- Go aligns the function with `PCALIGN` at its start, which the emitter writes.
@@ -131,7 +134,7 @@ def printer : Printer isa where
     | none => match i with
       | .align k =>
         if k ∈ [4, 5, 6] then none else some s!"`.p2align {k}`: only 4, 5 and 6 are allowed"
-      | .adrSym .. => none
+      | .adrSym .. | .bSym .. => none
       | i => match i.encode with
         | none => some "an operand does not fit its field"
         | some ws => if ws.length == i.asm.length then none

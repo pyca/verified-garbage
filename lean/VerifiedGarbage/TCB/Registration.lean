@@ -447,39 +447,54 @@ def Code.distinctCalls {M : ISA} {β : Type} [BEq β] [LawfulBEq β] (f : Prog M
   return values.reverse
 
 /-- The features that the instructions of `c` require, but not those of the
-functions it calls, each once, in first-seen order after those of `acc`. -/
-def Code.ownRequires {I C : Type} (req : I → List String) : List String → Code I C → List String
+functions it calls or jumps to (`Code.tail`, the instructions `tj` says are
+tail jumps, `ISA.tailJump`), each once, in first-seen order after those of
+`acc`. -/
+def Code.ownRequires {I C : Type} (req : I → List String) (tj : I → Option (String × Bool)) :
+    List String → Code I C → List String
   | acc, .block is => is.foldl (fun acc i => add acc (req i)) acc
-  | acc, .seq a b => ownRequires req (ownRequires req acc a) b
-  | acc, .ite _ t e => ownRequires req (ownRequires req acc t) e
-  | acc, .loop b _ => ownRequires req acc b
+  | acc, .seq (.block [i]) b =>
+    if (tj i).isSome then add acc (req i) else ownRequires req tj (add acc (req i)) b
+  | acc, .seq a b => ownRequires req tj (ownRequires req tj acc a) b
+  | acc, .ite _ t e => ownRequires req tj (ownRequires req tj acc t) e
+  | acc, .loop b _ => ownRequires req tj acc b
   | acc, .call _ _ => acc
-  | acc, .frame i b j => add (ownRequires req (add acc (req i)) b) (req j)
-  | acc, .icall i _ _ n => ownRequires req (add acc (req i)) n
+  | acc, .frame i b j => add (ownRequires req tj (add acc (req i)) b) (req j)
+  | acc, .icall i _ _ n => ownRequires req tj (add acc (req i)) n
 where
   add (acc fs : List String) : List String :=
     fs.foldl (fun acc f => if acc.contains f then acc else acc ++ [f]) acc
 
-/-- The calls in `c`, and in the functions it calls, as `Code.calls`, but
-not an indirect call's candidates that `tabled` holds, nor the calls in them. -/
-def Code.reqCalls {I C : Type} (tabled : String → Bool) : Code I C → List (String × Code I C)
+/-- The calls in `c`, and in the functions it calls, as `Code.calls`, and its
+tail jumps the model takes (`Code.tail`, the instructions `tj` says are,
+`ISA.tailJump`), as calls of the functions they jump to, but not an
+indirect call's candidates, nor a tail jump's function, that `tabled`
+holds, nor the calls in them. A tail jump the model never takes runs
+nothing (its instruction faults). -/
+def Code.reqCalls {I C : Type} (tabled : String → Bool) (tj : I → Option (String × Bool)) :
+    Code I C → List (String × Code I C)
   | .block _ => []
-  | .seq a b => reqCalls tabled a ++ reqCalls tabled b
-  | .ite _ t e => reqCalls tabled t ++ reqCalls tabled e
-  | .loop b _ => reqCalls tabled b
-  | .call n b => (n, b) :: reqCalls tabled b
-  | .frame _ b _ => reqCalls tabled b
+  | .seq (.block [i]) b =>
+    match tj i with
+    | some (f, taken) => if taken && !tabled f then (f, b) :: reqCalls tabled tj b else []
+    | none => reqCalls tabled tj b
+  | .seq a b => reqCalls tabled tj a ++ reqCalls tabled tj b
+  | .ite _ t e => reqCalls tabled tj t ++ reqCalls tabled tj e
+  | .loop b _ => reqCalls tabled tj b
+  | .call n b => (n, b) :: reqCalls tabled tj b
+  | .frame _ b _ => reqCalls tabled tj b
   | .icall _ n b nx =>
-    (if tabled n then [] else (n, b) :: reqCalls tabled b) ++ reqCalls tabled nx
+    (if tabled n then [] else (n, b) :: reqCalls tabled tj b) ++ reqCalls tabled tj nx
 
 /-- The features that the instructions of `c`, and of the functions it
-calls or may call indirectly, require, each once, but those of the functions
-of its tables of functions (`tabled`): of those it runs only the one its
-table names, and the Rust caller chooses the table by its features
-(`Rust.fnTableFeatures`). -/
+calls or may call indirectly or jump to (`reqCalls`: a selector's tail jumps
+that the call of it may take, `Code.tail`), require, each once, but those of
+the functions of its tables of functions (`tabled`): of those it runs only
+the one its table names, and the Rust caller chooses the table by its
+features (`Rust.fnTableFeatures`). -/
 def Code.requiresDedup (M : ISA) (c : Prog M) (tabled : String → Bool) : List String :=
-  (distinctCalls (ownRequires M.requires []) (reqCalls tabled c)).foldl ownRequires.add
-    (ownRequires M.requires [] c)
+  (distinctCalls (ownRequires M.requires M.tailJump []) (reqCalls tabled M.tailJump c)).foldl
+    ownRequires.add (ownRequires M.requires M.tailJump [] c)
 
 /-- The functions of the tables `ts`. -/
 def FnTable.tablesFns (ts : List (String × List FnTable)) : List String :=

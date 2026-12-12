@@ -30,7 +30,7 @@ model's semantics require, never `LDUR`; an `add`/`sub` immediate below
 `encode` is `none` for an instruction whose operand does not fit its field,
 which the printer reports as unencodable (`Printer.unencodable`) and the
 emitter refuses (`Rust.checkEncodable`), rather than truncating it; and for
-the instructions printed as text (`adrSym`, `align`).
+the instructions printed as text (`adrSym`, `align`, `bSym`).
 
 A field is placed by a product, `v * 2 ^ k` (the value `v` from bit `k` up),
 not by a shift, `v <<< k`: the two are equal, and the compiled shift of
@@ -271,7 +271,7 @@ def VOp.encode : VOp → Option Nat
 open Enc in
 /-- The words of an instruction, in order: one for each instruction
 `Instr.asm` (`Print.lean`) names; `none` if an operand does not fit its
-field, or for the instructions printed as text (`adrSym`, `align`). -/
+field, or for the instructions printed as text (`adrSym`, `align`, `bSym`). -/
 def Instr.encode : Instr → Option (List Nat)
   -- "ADD (shifted register)", "SUB (shifted register)", "ADDS (shifted
   -- register)", "SUBS (shifted register)", no shift: `sf op S 01011 00 0 Rm
@@ -442,7 +442,7 @@ def Instr.encode : Instr → Option (List Nat)
   | .barrier .dsbSy => some [0xD5033F9F]
   | .barrier .isb => some [0xD5033FDF]
   | .barrier .sb => some [0xD50330FF]
-  | .adrSym .. | .align _ => none
+  | .adrSym .. | .align _ | .bSym .. => none
 where
   /-- The fields `o0 op1 CRn CRm op2` (19–5) of the system register DIT. -/
   sysDit : Nat := 1 * 2 ^ 19 ||| 3 * 2 ^ 16 ||| 4 * 2 ^ 12 ||| 2 * 2 ^ 8 ||| 5 * 2 ^ 5

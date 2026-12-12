@@ -42,6 +42,7 @@ def textWith (dir : List Nat → String) (ls : List Line) : List String :=
   ls.flatMap fun
     | .text s => [s]
     | .call n => [s!"<call {n}>"]
+    | .jump m n => [s!"{m} <sym {n}>"]
     | .sym s .page n => [s!"{s}<page {n}>"]
     | .sym s .pageOff n => [s!"{s}<pageoff {n}>"]
     | .sym s .ripRel n => [s!"{s}<riprel {n}>"]
@@ -204,6 +205,53 @@ def badCallP (c : Prog isa) : Option (String × Bool) :=
 #guard badCallP (.seq (viaP "g" (.block [.mov .rax (.imm 2)])) (viaP "h" (.block []))) == some ("h", false)
 #guard badCallP (.seq (viaP "g" (.block [.mov .rax (.imm 2)])) (viaP "g" (.block [.mov .rax (.imm 3)]))) ==
   some ("g", true)
+
+/-! Tail jumps (`Code.tail`) and selectors. -/
+
+/-- A selector: it compares `r11` with the address of `vg_f`, and jumps to
+`vg_f` if they are equal, and else to `vg_g`, a jump that this call of it
+never takes. -/
+def selX : Prog isa :=
+  .seq (.block [.leaSym .r10 "vg_f", .alu .cmp .r11 (.reg .r10)])
+    (.ite .e (Code.tail (.jmpSym "vg_f" true) (.block [.mov .rax (.imm 1)]))
+      (Code.tail (.jmpSym "vg_g" false) (.block [.mov .rax (.imm 2)])))
+
+-- Each tail jump is its jump alone, with no jump to the end after the
+-- `else` branch, and no return: every path jumps away.
+#guard text (printer.function selX) ==
+  ["lea r10, <riprel vg_f>", "// cmp r11, r10", ".byte 0x4d,0x39,0xd3", "je 20f", "jmp <sym vg_g>", "20:",
+    "jmp <sym vg_f>"]
+-- A path that does not jump away returns.
+#guard text (printer.function (.ite .e (.block [.mov .rax (.imm 1)])
+    (Code.tail (.jmpSym "vg_f" true) (.block [])) : Prog isa)) ==
+  ["je 20f", "jmp <sym vg_f>", "20:", "// mov rax, 1", ".byte 0x48,0xc7,0xc0,0x01,0x00,0x00,0x00",
+    "// ret", ".byte 0xc3"]
+-- A tail jump that is not at the end of its function, or its instruction in a
+-- block, is `tailMisplaced`, which the emitter refuses (`Rust.checkTails`).
+#guard (printer.function (.seq (Code.tail (.jmpSym "vg_f" true) (.block []))
+    (.block [.mov .rax (.imm 1)]) : Prog isa)).head? == some (.text tailMisplaced)
+#guard (printer.function (.block [.jmpSym "vg_f" true] : Prog isa)).head? == some (.text tailMisplaced)
+#guard (printer.function (.loop (Code.tail (.jmpSym "vg_f" true) (.block [])) .ne : Prog isa)).contains
+  (.text tailMisplaced)
+#guard (printer.function (.frame (.push [.rbx]) (Code.tail (.jmpSym "vg_f" true) (.block []))
+    (.pop .rbx 1) : Prog isa)).contains (.text tailMisplaced)
+#guard AArch64.printer.function (Code.tail (.bSym "vg_f" true) (.block []) : Prog AArch64.isa) ==
+  [.jump "b" "vg_f"]
+#guard Rust.line "call" (.jump "jmp" "vg_f") == "        r\"jmp {vg_f}\",\n"
+-- Only a tail jump the model takes counts toward the CPU features, and not
+-- one to a function of the caller's tables of functions.
+#guard Code.requiresDedup isa (Code.tail (.jmpSym "f" true) (.block [.andn .rax .rbx .rcx])) (fun _ => false) ==
+  ["bmi1"]
+#guard Code.requiresDedup isa (Code.tail (.jmpSym "f" false) (.block [.andn .rax .rbx .rcx])) (fun _ => false) ==
+  []
+#guard Code.requiresDedup isa (Code.tail (.jmpSym "f" true) (.block [.andn .rax .rbx .rcx])) (· == "f") == []
+-- A tail jump is a call of the function it jumps to, whose code is checked,
+-- whether the model takes it or not.
+#guard badCallFG (Code.tail (.jmpSym "f" true) (.block [.mov .rax (.imm 1)])) == none
+#guard badCallFG (Code.tail (.jmpSym "f" false) (.block [.mov .rax (.imm 2)])) == some ("f", true)
+#guard badCallFG (Code.tail (.jmpSym "h" false) (.block [])) == some ("h", false)
+#guard Rust.callNames (.seq (.call "k" (.call "g" (.block [.mov .rax (.imm 2)])))
+  (Code.tail (.jmpSym "f" false) (.block []))) == ["k", "g", "f"]
 
 /-! `Rust.newCalls`: the functions called, through every code of each. -/
 

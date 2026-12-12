@@ -207,6 +207,44 @@ class Entered(unittest.TestCase):
         self.assertEqual(self.check(self.fn("vg_f", vis="pub "), self.F, self.dispatcher("vg_f")),
                          (1, [self.ERROR]))
 
+    def test_address_taken(self):
+        # A `lea` of the function counts as a call of it by the function that takes its address.
+        asm = self.F + "\nvg_h:\n\tlea r11, {vg_f}\n\tret\n"
+        src = self.fn("vg_f") + self.fn("vg_h")
+        self.assertEqual(self.check(src, asm, self.dispatcher("vg_h")), (0, []))
+        self.assertEqual(self.check(src, asm, self.dispatcher("vg_h", enter=False)), (1, [self.ERROR]))
+
+    # A selector (`Code.tail`): it compares the address in `r11` with those of
+    # `vg_f` and `vg_g`, and jumps to the function whose address it is.
+    SELECTOR = ("\nvg_s:\n\tlea r10, {vg_f}\n\tcmp r11, r10\n\tje 20f\n\tjmp {vg_g}\n"
+                "20:\n\tjmp {vg_f}\n")
+    # Callers of it: `vg_w` passes `vg_f`, `vg_b` passes `vg_g`.
+    CALLERS = ("\nvg_w:\n\tlea r11, {vg_f}\n\tcall {vg_s}\n\tret\n"
+               "\nvg_b:\n\tlea r11, {vg_g}\n\tcall {vg_s}\n\tret\n")
+
+    def selector(self, selector, w_entered):
+        src = "".join(self.fn(f) for f in ("vg_f", "vg_g", "vg_s", "vg_w", "vg_b"))
+        dispatch = self.dispatcher("vg_w", enter=w_entered) + self.dispatcher("vg_b", enter=False)
+        return self.check(src, self.F + "\nvg_g:\n\tret\n" + selector + self.CALLERS, dispatch)
+
+    def test_selector(self):
+        # The selector's own `lea {vg_f}` is not a call of `vg_f`, which `vg_b`, not
+        # entered, would then reach: only `vg_w`'s is.
+        self.assertEqual(self.selector(self.SELECTOR, True), (0, []))
+        self.assertEqual(self.selector(self.SELECTOR, False), (1, [self.ERROR]))
+        # A function that returns, or calls, is not a selector: its `lea` is a call.
+        for extra in ("\tret\n", "\tcall {vg_g}\n"):
+            self.assertEqual(self.selector(self.SELECTOR + extra, True), (1, [self.ERROR]), extra)
+        # Nor is its `lea` of a function it does not jump to.
+        other = self.SELECTOR.replace("\tjmp {vg_f}\n", "\tjmp {vg_g}\n")
+        self.assertEqual(self.selector(other, True), (1, [self.ERROR]))
+
+    def test_tail_jump_in_region(self):
+        # A tail jump leaves its function, as `ret` does: never from inside a region.
+        code = ColdBranch.PROLOGUE + ["pmuludq xmm0, xmm1", "jmp {vg_g}"] + ColdBranch.EPILOGUE
+        errors, _ = check_mcdt.check_function("f", code, list(range(len(code))), {})
+        self.assertEqual(errors, ["f:6: `jmp {vg_g}` is inside an MCDT region"])
+
 
 class Guarded(unittest.TestCase):
     """Affected instructions after the function's own successful call of

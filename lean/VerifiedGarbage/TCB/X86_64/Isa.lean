@@ -74,8 +74,10 @@ Modelling choices:
   direct, or indirect through a register (`callr`, `icall`, the instruction
   of an indirect call, `Code.icall`). The return addresses are the next of
   the state's `unknowns`, which nothing constrains (see `TCB/Code.lean`).
-  The function of each name is at the address of its symbol,
-  `State.syms name`, as a static is (`ISA.fnAddr`).
+  A tail jump (`Code.tail`) is a near relative `jmp` to a function's
+  symbol (`jmpSym`, SDM Vol. 2, "JMP"), which stores nothing and changes no
+  register but `RIP`. The function of each name is at the address of its
+  symbol, `State.syms name`, as a static is (`ISA.fnAddr`).
 * A `static` the code reads (`Artifact.consts`) is at the address
   `State.syms name`, where `name` is its name, which `leaSym` (`lea` of a
   RIP-relative operand, resolved by the linker) puts in a register. No
@@ -514,6 +516,15 @@ inductive Instr
   `icall`). As `callr`, it only occurs as the instruction of an indirect
   call (`Code.icall`): as a straight-line instruction it faults. -/
   | callm (m : MemOp)
+  /-- `jmp rel32` (E9 cd) to the function `name`: SDM Vol. 2, "JMP—Jump",
+  "Jump near, relative, RIP = RIP + 32-bit displacement sign extended to
+  64-bits" (`RIP := tempRIP`), which pushes nothing and affects no flags.
+  It only occurs as the instruction of a tail jump (`Code.tail`,
+  `tailJump`), whose code is then that of `name`: if `taken`, it changes
+  nothing the model has (the linker resolves it to the function's address,
+  with no code between, as a `call`'s); otherwise it faults, and the model
+  never takes it. -/
+  | jmpSym (name : String) (taken : Bool)
   /-- `push r64` (50+rd) for each `r` of `rs`, in order: the push of a frame
   (see `push`); `rs` must not be empty or contain `rsp` -/
   | push (rs : List Reg)
@@ -1045,6 +1056,9 @@ def exec : Instr → State → Option State
   -- of an indirect call (`icall`).
   | .push _, _ | .pop .., _ | .subRsp _, _ | .addRsp _, _
   | .callr _, _ | .callm _, _ => none
+  -- A tail jump (`Code.tail`): the jump changes nothing the model has; the
+  -- code of the function it jumps to follows it there.
+  | .jmpSym _ taken, s => if taken then some s else none
 
 def addrs : Instr → State → List Addr
   | .mov _ src, s => srcAddrs s src
@@ -1131,6 +1145,7 @@ def addrs : Instr → State → List Addr
   | .subRsp _, _ | .addRsp _, _ => []
   -- The address it calls is observed as the indirect call's (`Code.icall`).
   | .callr _, _ => []
+  | .jmpSym .., _ => []
   -- The 8 bytes it reads the address from; the address it calls is observed
   -- as the indirect call's.
   | .callm m, s => [s.ea m]
@@ -1277,7 +1292,7 @@ def Instr.dst : Instr → Option Reg
   | .vpbroadcastdZ .. | .zbcstd .. | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 ..
   | .e5op _ | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. | .e5Broadcast .. | .evMaskAddQ ..
   | .vpcompressw .. | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .subRsp _ | .addRsp _
-  | .callr _ | .callm _ => none
+  | .callr _ | .callm _ | .jmpSym .. => none
 
 /-- The address an indirect call instruction calls: SDM Vol. 2, "CALL—Call
 Procedure", `FF /2`, "CALL r/m64": "Call near, absolute indirect, address
@@ -1312,6 +1327,9 @@ abbrev isa : ISA where
   pop := pop
   requires := Instr.requires
   icall := icall
+  tailJump i := match i with
+    | .jmpSym f taken => some (f, taken)
+    | _ => none
   -- A function's symbol, as a static's (`leaSym`).
   fnAddr s name := s.syms name
   ptrEq := withPtrEq

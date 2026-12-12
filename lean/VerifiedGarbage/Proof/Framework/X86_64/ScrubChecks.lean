@@ -68,7 +68,7 @@ def dstOf : Instr → Option Reg
   | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 .. | .lfence
   | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore ..
   | .e5Load .. | .e5Store .. | .e5Broadcast .. | .vpcompressw ..
-  | .mul _ | .mulx .. | .push _ | .pop .. | .subRsp _ | .addRsp _ | .callr _ | .callm _ => none
+  | .mul _ | .mulx .. | .push _ | .pop .. | .subRsp _ | .addRsp _ | .callr _ | .callm _ | .jmpSym .. => none
 
 /-- Whether an instruction may write the general-purpose register `r`. -/
 def clobbers (i : Instr) (r : Reg) : Bool :=

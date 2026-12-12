@@ -55,6 +55,47 @@ indirect call). The printer prints only `i`; the emitter checks, as for
 where distinct functions are at distinct addresses, the model runs the code
 of the function the processor calls.
 
+## Tail jumps and selectors
+
+A *tail jump* is the code `Code.tail i body`, which is `.seq (.block [i])
+body` for an instruction `i` that the ISA says is a direct jump to the
+function `f` (`ISA.tailJump i = some (f, taken)`, e.g. x86-64's `jmp f`),
+and `body`, the code of `f`. Its semantics is `.seq`'s: that of `i` (what
+the jump may change: nothing on x86-64; on AArch64, what a linker veneer
+may leave in `x16`, `x17` and the flags, as for a call), then `body`, as
+the processor runs the code of `f` after the jump. Unlike a call, it stores
+no return address and moves no stack pointer: `f` returns to the caller of
+the function that jumped, as that function's own return would have. So the
+emitter (`VG.Rust.files`) requires that the shape is the end of its
+function's code: nothing of the function runs after it, and it is inside
+no `loop` and no `frame` (whose pop would never run), and an instruction
+`i` occurs in no other place. The printer (`TCB/Print.lean`) prints it as
+the jump alone, and prints anything else in place of an `i` it finds in
+another place, which the emitter refuses; as for `call`, the emitter
+checks that the function it emits as `f` is exactly `body`.
+
+When `taken` is `false`, `i`'s semantics faults: the code jumps to `f` on
+no run the model has, and `body` is never run. The shape is otherwise the
+same, printed as the same jump.
+
+A *selector* is a function whose code compares an address it is given
+with the address of each function it may jump to (`ISA.fnAddr`, which code
+forms as a static's, e.g. x86-64's `leaSym`), with `ite`s whose branches are
+to local labels, and leaves by a tail jump to the function whose address it
+is given. A *call through a selector* is a `call` of it (`Code.call sel
+code`), in place of an indirect call: the processor makes only direct
+calls and jumps, and the model runs the code of the selector and of the one
+function it jumps to. Every call of a selector has every function it may
+jump to as the body of a tail jump, as the selector's printed code names
+them all: those that the call cannot reach (the address it passes is never
+theirs) are tail jumps with `taken` false, so that only the functions a
+call may run count toward the CPU features the caller needs
+(`Code.requiresDedup`), while each call of a selector prints as the same
+function, and takes the same stack (`Rust.stackSeen`). Whether a function
+needs Intel's mitigation of MCDT (`Rust.mcdtOpen`) counts every function of
+its selectors' tail jumps, taken or not, as the emitter keeps that answer
+for each function by its name.
+
 ## Stack frames
 
 `frame push body pop` saves registers on the stack around `body`, or passes
@@ -164,6 +205,14 @@ structure ISA where
   call instruction; none is, on a target that does not set it. The rest of
   the call is a call instruction's (`call`, `ret`). -/
   icall : Instr → State → Option Addr := fun _ _ => none
+  /-- The function a direct tail jump instruction jumps to, and whether the
+  model takes the jump (see "Tail jumps and selectors" in the module docs):
+  `some (f, true)` for an instruction whose `exec` is what the jump to `f`
+  may change, which occurs only as the instruction of a tail jump
+  (`Code.tail`), whose code is then that of `f`; `some (f, false)` for one
+  whose `exec` faults. `none` for every other instruction; for every
+  instruction of a target that does not set it. -/
+  tailJump : Instr → Option (String × Bool) := fun _ => none
   /-- The address of the function of each name: its symbol, which the
   linker resolves, fixed for the run of the program (as no instruction
   changes it). -/
@@ -191,6 +240,14 @@ empty blocks are only the mark by which the printer (`Printer.lower`) places
 whatever `t`'s size. -/
 def Code.iteCold {I C : Type} (c : C) (t e : Code I C) : Code I C :=
   .ite c (.seq (.seq (.block []) (.block [])) t) e
+
+/-- A tail jump by the instruction `i` to the function whose code is
+`body` (see "Tail jumps and selectors" in the module docs): `.seq (.block
+[i]) body`, whose semantics are `seq`'s by construction. The printer
+(`Printer.lower`) and the emitter key on that shape where the ISA says `i`
+is a tail jump (`ISA.tailJump`). -/
+def Code.tail {I C : Type} (i : I) (body : Code I C) : Code I C :=
+  .seq (.block [i]) body
 
 /-- Whether every instruction of `c`, and of the functions it calls, satisfies `p`. -/
 def Code.all {I C : Type} (p : I → Bool) : Code I C → Bool

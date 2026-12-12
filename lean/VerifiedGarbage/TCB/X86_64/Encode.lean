@@ -9,7 +9,8 @@ public import VerifiedGarbage.TCB.X86_64.Isa
 (`Instr`), and of the return: what the printer (`Print.lean`) emits, as
 as bytes (`Line.code`), in place of the instruction's text, so that what runs is
 these bytes, not the assembler's reading of a mnemonic. The branches (`jcc`,
-`jmp`), the call and the address of a static (`leaSym`), whose bytes depend
+`jmp`), the call, a tail jump (`jmpSym`) and the address of a static
+(`leaSym`), whose bytes depend
 on where their target is, are still printed as text for the assembler and
 linker to lay out.
 
@@ -615,7 +616,7 @@ def Instr.encode : Instr → Option (List (List Nat))
     if fitsI32 v.toInt then
       (legacy [] true [0xC7] 0 (.reg (reg d)) (le 4 (v.toNat % 2 ^ 32))).map ([·])
     else some [plusReg true [] 0xB8 (reg d) (le 8 v.toNat)]
-  | .leaSym .. => none
+  | .leaSym .. | .jmpSym .. => none
   -- "MOVDQU" (`F3 0F 6F /r`, `F3 0F 7F /r`), "MOVQ" (`66 REX.W 0F 7E /r`, the
   -- general-purpose register in `r/m`).
   | .movdquLoad d m => (sse 2 1 0x6F (xreg d) (.mem m)).map ([·])

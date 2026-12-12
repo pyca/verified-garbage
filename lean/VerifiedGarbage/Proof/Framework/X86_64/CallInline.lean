@@ -391,6 +391,7 @@ theorem exec_patch (hc : Clear H s) (i : Instr) :
       show (s.patch H hv u).gpr = s.gpr from rfl]
     split <;> rfl
   | push | pop | subRsp | addRsp | callr | callm => rfl
+  | jmpSym _ t => cases t <;> rfl
   | _ => rfl
 
 theorem addrs_patch (i : Instr) : addrs i (s.patch H hv u) = addrs i s := by
