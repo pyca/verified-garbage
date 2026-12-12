@@ -35,6 +35,21 @@ def hGenSSW (K : TCombCfg) (w' src : Nat) (fix : Option (Nat × Nat × Nat)) : P
     | none => c.hfixZ
     | some f => c.hfixS src f.1 f.2.1 f.2.2)
 
+/-- `B = k mod n + c₀` into `ACC` and `PT`'s first word, from `k` at `src`, for
+any `k` the slot holds: `k R mod n` and then `k mod n` into `TX` by two
+multiplications modulo `n` (by `R² mod n`, then by `1`), then `hSum`, and its
+bits to `hbW`. -/
+def hPrepWM (N src : Nat) : Prog isa :=
+  .seq (Mont.mulCall c.SN (c.sl TX) (c.sl src) (c.sl R2N) c.umaal) <|
+  .seq (Mont.mulCall c.SN (c.sl TX) (c.sl TX) (c.sl ONE) c.umaal) <|
+  .seq (.block (c.hSum N TX)) (bits (c.sl ACC) c.hbW (8 * (c.n + 1)))
+
+/-- `R = [k]G` by the comb `K` whose combs are all as wide, the formulas
+inlined, from `k` at `src`, then `Y` where `Z = 0` (`hfixZ`). -/
+def hGenUW (K : TCombCfg) (src : Nat) : Prog isa :=
+  .seq (c.hPrepWM (2 * (K.w * K.J)) src) <|
+  .seq (K.combUI c.hbW c.hForm (c.sl ACC) (c.mont c.C.b) c.accW) (.block c.hfixZ)
+
 end Cfg
 
 end VG.Impl.Ecdsa.Arm

@@ -29,8 +29,8 @@ with `[hAccT 0]P`. The incomplete additions into `T` are exact as `combB`'s
 are, scaled by `2^i` (`hamb_topC_ne`, `Proof/Weierstrass/HambSafe.lean`).
 -/
 
--- separate module: the comb with the top combs undoubled, which only the signatures' generators
--- (`Proof/Ecdsa/Arm/HCombC.lean`) use.
+-- separate module: the entries from the row in `r6` (`hentryR_ok`, `hentryFR_ok`), which the combs of
+-- `TCombSS.lean` and `TCombUI.lean` take from here.
 
 @[expose] public section
 

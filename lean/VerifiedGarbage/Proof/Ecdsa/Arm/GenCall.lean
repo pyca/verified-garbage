@@ -12,7 +12,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 /-!
 # `[k]G` by a call of `vg_<curve>_mul_g` on 32-bit ARM
 
-The comb (`Cfg.hGenA`, `hGenC`, `hGenWC`) as a function of its own,
+The comb (`Cfg.hGenA`, `hGenC`, `hGenUW`) as a function of its own,
 `genFnOf` (`Impl/Ecdsa/Arm/HComb.lean`), which signing, the public key and
 the verification call (`callGen`) rather than each holding a copy of it.
 

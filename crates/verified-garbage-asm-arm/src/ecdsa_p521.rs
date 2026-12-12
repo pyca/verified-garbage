@@ -4079,7 +4079,7 @@ bx lr",
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
         vg_p521_add_mod_p = sym super::ec_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
         vg_p521_sub_mod_p = sym super::ec_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,
-        vg_p521_mul_mod_n = sym super::ecdsa_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
+        vg_p521_mul_mod_n = sym super::ec_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
         vg_p521_mul_g = sym super::ec_p521::vg_p521_mul_g::vg_p521_mul_g,
         vg_p521_mul_public = sym super::ecdsa_p521::vg_p521_mul_public::vg_p521_mul_public,
         vg_p521_sub_mod_n = sym super::ecdsa_p521::vg_p521_sub_mod_n::vg_p521_sub_mod_n,
@@ -8169,7 +8169,7 @@ bx lr",
         vg_p521_mul_mod_p_umaal = sym super::ec_p521::vg_p521_mul_mod_p_umaal::vg_p521_mul_mod_p_umaal,
         vg_p521_add_mod_p_umaal = sym super::ec_p521::vg_p521_add_mod_p_umaal::vg_p521_add_mod_p_umaal,
         vg_p521_sub_mod_p_umaal = sym super::ec_p521::vg_p521_sub_mod_p_umaal::vg_p521_sub_mod_p_umaal,
-        vg_p521_mul_mod_n_umaal = sym super::ecdsa_p521::vg_p521_mul_mod_n_umaal::vg_p521_mul_mod_n_umaal,
+        vg_p521_mul_mod_n_umaal = sym super::ec_p521::vg_p521_mul_mod_n_umaal::vg_p521_mul_mod_n_umaal,
         vg_p521_mul_g_umaal = sym super::ec_p521::vg_p521_mul_g_umaal::vg_p521_mul_g_umaal,
         vg_p521_mul_public_umaal = sym super::ecdsa_p521::vg_p521_mul_public_umaal::vg_p521_mul_public_umaal,
         vg_p521_sub_mod_n_umaal = sym super::ecdsa_p521::vg_p521_sub_mod_n_umaal::vg_p521_sub_mod_n_umaal,
@@ -10484,14 +10484,6 @@ pub(crate) mod vg_p521_add_mod_n;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_add_mod_n_umaal.rs"]
 pub(crate) mod vg_p521_add_mod_n_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_mod_n.rs"]
-pub(crate) mod vg_p521_mul_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_mod_n_umaal.rs"]
-pub(crate) mod vg_p521_mul_mod_n_umaal;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_public.rs"]

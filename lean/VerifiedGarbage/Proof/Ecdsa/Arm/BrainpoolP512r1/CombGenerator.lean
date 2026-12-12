@@ -74,7 +74,6 @@ theorem comb_config (hC : Law Spec.BrainpoolP512r1.curve) (u : Bool := false) :
   J2 := by decide +revert
   J8 := by decide +revert
   st10 := by decide +revert
-  rowWrap := by decide +revert
   encRound := by decide +revert
   bitsLow := by decide +revert
   bitsEnd := by decide +revert
@@ -159,6 +158,7 @@ theorem comb_top (hC : Law Spec.BrainpoolP512r1.curve) (u : Bool := false) :
   topOff := by decide +revert
   zok := ⟨by cases u <;> decide, by cases u <;> decide, by cases u <;> decide,
       by cases u <;> decide⟩
+  rowWrap := by cases u <;> decide
 
 set_option exponentiation.threshold 512 in
 theorem comb_words_length : brainpoolp512r1CombWords.length = 21632 := by

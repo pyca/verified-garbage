@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Weierstrass.Arm.TCombSS
 public import VerifiedGarbage.Impl.Weierstrass.Arm.TCombHI
+public import VerifiedGarbage.Impl.Weierstrass.Arm.TCombHC
 public import VerifiedGarbage.Impl.Weierstrass.XyzzIP
 public import VerifiedGarbage.Impl.Weierstrass.XyzzM3IP
 
@@ -78,6 +79,38 @@ def combSSI (hb w' : Nat) (f : CombForm) (bAt bm : Nat) (A : Pt) : Prog isa :=
   .seq (.block (K.formSetupI f bAt bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 4194304)),
     .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))])) <|
   .seq (.loop (K.roundSSI hb w' f A) .ne) <|
+  .seq (K.accTohI A) (.block (copyPt K.L.M.n K.L.R A))
+
+/-! ## Every comb as wide
+
+The comb of `TCombH.lean`'s `combS`, inlined: two rounds of `J` combs of `w`
+teeth, each round's combs from `J - 1` down, the first entry (comb `J - 1` of
+round `1`) loaded into `A`, every other added to it in place, `A` doubled
+between the rounds. Each entry's row is `c`, from `r6` (`hentryFR`), so that
+the rows need not let the round's bits of `r11` wrap out of their offset. -/
+
+/-- Comb `c` of round `i`, from `r11 = c + 1 + 2²² i`: `r11 -= 1`, the row `c`
+to `r6`, its signed entry loaded to `A` if it is the first, else added to it in
+place, and `Z` for `c = 0`. -/
+def stepUI (hb : Nat) (A : Pt) : Prog isa :=
+  .seq (.block [decCounter, .dp .and .r6 .r11 (.imm 255)]) <| .seq (K.hentryFR hb 2) <|
+  .seq (.block (K.hfirst 2)) <|
+  .seq (.ite .eq (.block (K.accLoadI A)) (K.accAddI A)) (.block hlast)
+
+/-- Round `i` (`r11 = J + 2²² i`): its combs from `J - 1` down, then for round
+`1` `A` doubled and `r11 = J`, and `Z` for round `0`. -/
+def roundUI (hb : Nat) (f : CombForm) (A : Pt) : Prog isa :=
+  .seq (.loop (K.stepUI hb A) .ne) <| .seq (.block [testCounter]) <|
+  .ite .eq (.block []) <| .seq (K.dblOfI f A) <|
+  .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J)),
+    testCounter]
+
+/-- The comb, by the form `f` (for `a = -3`, `b`, `bm`, to `bAt`): round `1`,
+then round `0`, then `A` to homogeneous coordinates in place, and `R = A`. -/
+def combUI (hb : Nat) (f : CombForm) (bAt bm : Nat) (A : Pt) : Prog isa :=
+  .seq (.block (K.formSetupI f bAt bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 4194304)),
+    .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))])) <|
+  .seq (.loop (K.roundUI hb f A) .ne) <|
   .seq (K.accTohI A) (.block (copyPt K.L.M.n K.L.R A))
 
 end TCombCfg

@@ -974,6 +974,8 @@ structure STopI (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat 
   off : 16 * K.L.M.n * (K.topK w').H * (K.J * 2 ^ (K.w - w')) < 2 ^ 32
   topOff : K.topOff = 16 * K.L.M.n * (K.topK w').H * (K.J * 2 ^ (K.w - w'))
   zok : ZOkI K A
+  /-- The rows' length lets the counter's round bits wrap out of the row's offset. -/
+  rowWrap : 16 * K.L.M.n * K.H * 4194304 % 4294967296 = 0
 
 theorem _root_.VG.Proof.Weierstrass.Arm.TCombAI.AccOk.topK {K : TCombCfg} {bAt : Nat} {A : Pt} (hA : AccOk K bAt A)
     (w' : Nat) : AccOk (K.topK w') bAt A :=
@@ -1038,7 +1040,7 @@ theorem stepSSI_ok (h : STopI K C P tbl hb w' bAt A) (hC : Law C) {g : Prop}
   obtain Iu := I.ab.next hh hA hd (ku.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob]))
     (by rw [ku.mem]; exact Unch.refl _ _ _) gu syu
   obtain Tu := I.top.keep h hdw ku.keep (by decide) (by rw [ku.mem]; exact Unch.refl _ _ _) syu
-  refine WP.seq (WP.mono_syms (hentryF_ok K hh hC Iu.inp hi hc gu hd) fun v ⟨kv, ov, rv, lv, pv, zv⟩ syv => ?_)
+  refine WP.seq (WP.mono_syms (hentryF_ok K hh hC Iu.inp hi hc gu hd h.rowWrap) fun v ⟨kv, ov, rv, lv, pv, zv⟩ syv => ?_)
   obtain gv : v.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [kv.gpr .r11 (by decide), gu]
   obtain iv := keepA hh hA Iu.inp hd kv (by decide) (unch_lwA_of ov) syv
   obtain Tv := Tu.keep h hdw kv (by decide) (unch_lwA_of ov) syv
@@ -1278,6 +1280,65 @@ end
 
 /-! ## The comb -/
 
+/-- The additions of the comb of the widths `sTs w J w'` on `B` are exact:
+round `1`'s from comb `1` up, and round `0`'s after the doubling, but the
+last's second condition, which `SGoodS` is. -/
+def SafeSS (C : Curve) (B w J w' : Nat) : Prop :=
+  (∀ j, 1 ≤ j → j < J + 1 → ¬ (C.n : Int) ∣ gPart B (sTs w J w') 1 j ∧
+    ¬ (C.n : Int) ∣ (gPart B (sTs w J w') 1 j -
+      gDig B (gStart (sTs w J w') (j - 1)) ((sTs w J w').getD (j - 1) 0) 1)) ∧
+  (∀ j, 1 ≤ j → j ≤ J + 1 → ¬ (C.n : Int) ∣ (2 * gPart B (sTs w J w') 1 0 + gPart B (sTs w J w') 0 j) ∧
+    (2 ≤ j → ¬ (C.n : Int) ∣ (2 * gPart B (sTs w J w') 1 0 + gPart B (sTs w J w') 0 j -
+      gDig B (gStart (sTs w J w') (j - 1)) ((sTs w J w').getD (j - 1) 0) 0)))
+
+/-- A comb whose top comb is as wide as the rest is `Hamburg.lean`'s comb of `J + 1` combs. -/
+theorem gDig_sTs_same {B w J c : Nat} (hc : c ≤ J) (i : Nat) :
+    gDig B (gStart (sTs w J w) c) ((sTs w J w).getD c 0) i = hDig B w 2 c i := by
+  obtain hg : (sTs w J w).getD c 0 = w := by
+    rcases Nat.lt_or_eq_of_le hc with h | h
+    · exact sTs_lo h
+    · rw [h]; exact sTs_top w J w
+  rw [sTs_start hc, hg]
+  rfl
+
+theorem gPart_sTs_same (B w J i : Nat) {j : Nat} (hj : j ≤ J + 1) :
+    gPart B (sTs w J w) i j = hPartT B w 2 (J + 1) i j := by
+  unfold gPart hPartT
+  rw [sTs_length]
+  exact isum_congr fun x hx => gDig_sTs_same (by omega_using [hj, hx]) i
+
+/-- The additions of `Hamburg.lean`'s two-round comb of `J + 1` combs that
+`hcomb6Safe`'s statement names are exact: then so are `SafeSS`'s. -/
+theorem SafeSS.of_hamb {C : Curve} {B w J : Nat}
+    (H : ∀ i < 2, ∀ j, 1 ≤ j → j ≤ J + 1 → (j < J + 1 ∨ i + 1 < 2) →
+      ¬ (C.n : Int) ∣ (2 * hHi B w 2 (J + 1) (i + 1) + hPartT B w 2 (J + 1) i j) ∧
+      ¬ (C.n : Int) ∣ (2 * hHi B w 2 (J + 1) (i + 1) + hPartT B w 2 (J + 1) i j - hDig B w 2 (j - 1) i)) :
+    SafeSS C B w J w := by
+  obtain h2 : hHi B w 2 (J + 1) 2 = 0 := rfl
+  obtain h1 : hHi B w 2 (J + 1) 1 = hPartT B w 2 (J + 1) 1 0 := by
+    rw [hPartT_zero]; simp [hHi, isum]
+  refine ⟨fun j j1 j2 => ?_, fun j j1 j2 => ?_⟩
+  · obtain ⟨a, b⟩ := H 1 (by decide) j j1 (by omega_using [j2]) (.inl j2)
+    rw [h2, Int.mul_zero, Int.zero_add] at a b
+    rw [gPart_sTs_same B w J 1 (by omega_using [j2]), gDig_sTs_same (by omega_using [j2])]
+    exact ⟨a, b⟩
+  · obtain ⟨a, b⟩ := H 0 (by decide) j j1 j2 (.inr (by decide))
+    rw [h1] at a b
+    rw [gPart_sTs_same B w J 1 (by omega_using []), gPart_sTs_same B w J 0 j2,
+      gDig_sTs_same (by omega_using [j1, j2])]
+    exact ⟨a, fun _ => b⟩
+
+/-- With `2^N < 2 n`, every `B` is safe (`HambShort.lean`). -/
+theorem SafeSS.of_lt {C : Curve} {w J w' : Nat} (hw : 1 ≤ w) (hw' : 1 ≤ w') (hodd : C.n % 2 = 1)
+    (hN : 2 ^ (2 * (w * J + w')) < 2 * C.n) (B : Nat) : SafeSS C B w J w' := by
+  obtain hts := sTs_teeth (J := J) hw hw'
+  obtain hsum : 2 ^ ((sTs w J w').sum + (sTs w J w').sum) < 2 * C.n := by
+    rw [sTs_sum, show w * J + w' + (w * J + w') = 2 * (w * J + w') by omega_using []]; exact hN
+  obtain hlen : (sTs w J w').length = J + 1 := sTs_length _ _ _
+  exact ⟨fun j j1 j2 => gamb_r1 (B := B) hts (Nat.le_refl _) hsum j1 (by omega_using [hlen, j2]),
+    fun j j1 j2 => gamb_r0 (B := B) hts hts (by omega_using [hlen]) (.inl rfl) hsum hodd j1
+      (by omega_using [hlen, j2])⟩
+
 /-- The signed comb of two rounds with one accumulator and a narrower top
 comb, inlined: `R`'s words reduced, and `R` `jtoh` of a Jacobian triple of
 `[z]P`, for all its digits `z`, for the scalars `SGoodS` holds of, from the
@@ -1285,8 +1346,8 @@ comb, inlined: `R`'s words reduced, and `R` `jtoh` of a Jacobian triple of
 `bAt`, the ladder's writes and `A` changed. -/
 theorem combSSI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {hb w' bAt : Nat}
     {A : Pt} (hT : STopI K C P tbl hb w' bAt A) (hC : Law C) (hS : HSafe2A C)
-    (hfm : CombForm.ofA C.p C.a = .m3 → AM3 C) (hN : 2 ^ (2 * (K.w * K.J + w')) < 2 * C.n)
-    {s : State} {base T : Addr} {B : Nat}
+    (hfm : CombForm.ofA C.p C.a = .m3 → AM3 C)
+    {s : State} {base T : Addr} {B : Nat} (hsafe : SafeSS C B K.w K.J w')
     (hs : Scr s base 4096) (hf : Far s base 8192) (hM : ModOkW K.L.M 4096 C.p s.mem base)
     (ht : TableMem s T (tableWords K C tbl)) (sym : State.addr (s.syms K.tsym) = T)
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩)
@@ -1402,14 +1463,11 @@ theorem combSSI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (N
     omega_using [hq]
   -- The additions' safety, from `HambShort.lean`.
   obtain hts := sTs_teeth (w := K.w) (J := K.J) (w' := w') hw1 (by have := hT.top.w2; change 2 ≤ w' at this; omega_using [this])
-  obtain hsum : 2 ^ ((sTs K.w K.J w').sum + (sTs K.w K.J w').sum) < 2 * C.n := by
-    rw [sTs_sum, show K.w * K.J + w' + (K.w * K.J + w') = 2 * (K.w * K.J + w') by omega_using []]; exact hN
   obtain hlen : (sTs K.w K.J w').length = K.J + 1 := sTs_length _ _ _
   obtain safeT : 1 = 1 → SGoodS C B K.w K.J w' →
       zmul (2 * gPart B (sTs K.w K.J w') 1 0) P ≠ .infinity ∧
       zmul (2 * gPart B (sTs K.w K.J w') 1 0) P ≠ zmul (gDig B (K.J * K.w) w' 0) P := fun _ _ => by
-    obtain ⟨r0, r0d⟩ := gamb_r0 (B := B) hts hts (by omega_using [hlen]) (.inl rfl) hsum hS.odd
-      (j := K.J + 1) (by omega_using []) (by omega_using [hlen])
+    obtain ⟨r0, r0d⟩ := hsafe.2 (K.J + 1) (by omega_using []) (Nat.le_refl _)
     rw [show K.J + 1 = (sTs K.w K.J w').length from hlen.symm, gPart_top, Int.add_zero] at r0 r0d
     refine ⟨zmul_ne_inf_ofA hC hP h2 hS r0, zmul_ne_ofA hC hP h2 hS ?_⟩
     obtain d := r0d (by omega_using [hlen, hJ2])
@@ -1425,8 +1483,7 @@ theorem combSSI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (N
       rw [sTs_start (by omega_using [j2]), sTs_lo (by omega_using [j1, j2]), hDig_g]
     obtain rfl | rfl : k = 1 ∨ k = 2 := by omega_using [k1, k2]
     · rw [ite_eq_right (by decide)]
-      obtain ⟨r0, r0d⟩ := gamb_r0 (B := B) hts hts (by omega_using [hlen]) (.inl rfl) hsum hS.odd j1
-        (by omega_using [hlen, j2])
+      obtain ⟨r0, r0d⟩ := hsafe.2 j j1 (by omega_using [j2])
       refine ⟨zmul_ne_inf_ofA hC hP h2 hS r0, zmul_ne_ofA hC hP h2 hS ?_⟩
       rw [← eS]
       by_cases hj : 2 ≤ j
@@ -1438,7 +1495,7 @@ theorem combSSI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (N
         rw [e0]
         exact hg
     · rw [ite_eq_left rfl, Int.zero_add]
-      obtain ⟨r1, r1d⟩ := gamb_r1 (B := B) hts (Nat.le_refl _) hsum j1 (by omega_using [hlen, j2])
+      obtain ⟨r1, r1d⟩ := hsafe.1 j j1 (by omega_using [j2])
       rw [← eS]
       exact ⟨zmul_ne_inf_ofA hC hP h2 hS r1, zmul_ne_ofA hC hP h2 hS r1d⟩
   obtain I₀ : SSRI K C P tbl base T B hb w' bAt A u' (SGoodS C B K.w K.J w') 2 u' := by

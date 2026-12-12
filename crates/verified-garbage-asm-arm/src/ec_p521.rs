@@ -2120,6 +2120,14 @@ pub(crate) mod vg_p521_mul_g;
 pub(crate) mod vg_p521_mul_g_umaal;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_mul_mod_n.rs"]
+pub(crate) mod vg_p521_mul_mod_n;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul_mod_n_umaal.rs"]
+pub(crate) mod vg_p521_mul_mod_n_umaal;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_mul_mod_p.rs"]
 pub(crate) mod vg_p521_mul_mod_p;
 
