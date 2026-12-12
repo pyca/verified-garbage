@@ -71,7 +71,7 @@ theorem cbcDecryptChained_ct : ConstantTime isa (fbX86 decPost).pre (fbX86 decPo
 /-! ## The contracts -/
 
 theorem wide_implies_enc :
-    (wideContract encPost).Implies (Proof.Idea.cbcEncChainedScratchContract X86.abi 23) := by
+    (wideContract encPost).Implies (Proof.Idea.cbcEncChainedScratchContract X86.abi 23 4) := by
   refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
   · intro s h
     sig_pre [Proof.Idea.cbcEncChainedScratchContract, Proof.Idea.cbcChainedScratchSig, Spec.Idea.cbcChainedSig, Proof.Idea.cbcEncChainedPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, encPost] at h
@@ -90,7 +90,7 @@ theorem wide_implies_enc :
       [satState, arg, argAddr, Mem.readW, Mem.read] using satState
 
 theorem wide_implies_dec :
-    (wideContract decPost).Implies (Proof.Idea.cbcDecChainedScratchContract X86.abi 23) := by
+    (wideContract decPost).Implies (Proof.Idea.cbcDecChainedScratchContract X86.abi 23 4) := by
   refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
   · intro s h
     sig_pre [Proof.Idea.cbcDecChainedScratchContract, Proof.Idea.cbcChainedScratchSig, Spec.Idea.cbcChainedSig, Proof.Idea.cbcDecChainedPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, decPost] at h
@@ -109,24 +109,24 @@ theorem wide_implies_dec :
       [satState, arg, argAddr, Mem.readW, Mem.read] using satState
 
 theorem frameSat_pre (post : Spec.Idea.cbcChainedSig.Post X86.abi.ptrBits) :
-    ∃ s, (Spec.Idea.cbcChainedSig.contract X86.abi (post := post) (writeArgs := true) (stack := 208)).pre s := by
+    ∃ s, (Spec.Idea.cbcChainedSig.contract X86.abi (post := post) (writeArgs := true) (stack := 212)).pre s := by
   implies_sat [Spec.Idea.cbcChainedSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     [frameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using frameSat
 
 theorem cbcEncryptChained_verified :
-    Verified X86.target cbcEncryptChained (Proof.Idea.cbcEncChainedScratchContract X86.abi 23) :=
+    Verified X86.target cbcEncryptChained (Proof.Idea.cbcEncChainedScratchContract X86.abi 23 4) :=
   fb_verified (fun _ hs => cbcEncryptChained_wp hs) cbcEncryptChained_ct (fun _ _ _ _ _ _ h => h) wide_implies_enc
 
 theorem cbcDecryptChained_verified :
-    Verified X86.target cbcDecryptChained (Proof.Idea.cbcDecChainedScratchContract X86.abi 23) :=
+    Verified X86.target cbcDecryptChained (Proof.Idea.cbcDecChainedScratchContract X86.abi 23 4) :=
   fb_verified (fun _ hs => cbcDecryptChained_wp hs) cbcDecryptChained_ct (fun _ _ _ _ _ _ h => h) wide_implies_dec
 
 /-- `cbcEncryptChained` with its working space on the stack. -/
 theorem cbcEncryptChained_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 cbcEncryptChained)
-      (Spec.Idea.cbcEncryptChainedContract X86.abi 208) :=
+      (Spec.Idea.cbcEncryptChainedContract X86.abi 212) :=
   X86.Verified.stackScratchWiped (sig := Spec.Idea.cbcChainedSig) (nm := "scratch") (e := .u64)
-    (n := 23) (post := Proof.Idea.cbcEncChainedPost X86.abi.ptrBits) (wa := true) (stack := 0)
+    (n := 23) (post := Proof.Idea.cbcEncChainedPost X86.abi.ptrBits) (wa := true) (stack := 4)
     (bytes := 208) cbcEncryptChained_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Idea.cbcEncChainedPost_local _) (Proof.Idea.cbcEncChainedPostOut_local _) (frameSat_pre _)
@@ -134,9 +134,9 @@ theorem cbcEncryptChained_framed :
 /-- `cbcDecryptChained` with its working space on the stack. -/
 theorem cbcDecryptChained_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 cbcDecryptChained)
-      (Spec.Idea.cbcDecryptChainedContract X86.abi 208) :=
+      (Spec.Idea.cbcDecryptChainedContract X86.abi 212) :=
   X86.Verified.stackScratchWiped (sig := Spec.Idea.cbcChainedSig) (nm := "scratch") (e := .u64)
-    (n := 23) (post := Proof.Idea.cbcDecChainedPost X86.abi.ptrBits) (wa := true) (stack := 0)
+    (n := 23) (post := Proof.Idea.cbcDecChainedPost X86.abi.ptrBits) (wa := true) (stack := 4)
     (bytes := 208) cbcDecryptChained_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Idea.cbcDecChainedPost_local _) (Proof.Idea.cbcDecChainedPostOut_local _) (frameSat_pre _)
