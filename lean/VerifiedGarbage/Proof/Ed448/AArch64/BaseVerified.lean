@@ -29,6 +29,7 @@ public import VerifiedGarbage.Proof.Ed448.AArch64.CombSum
 public import VerifiedGarbage.Proof.Ed448.AArch64.Point56.Lit
 public import VerifiedGarbage.Proof.X448.AArch64.Mem
 import VerifiedGarbage.Proof.Ed448.AArch64.Point56.Combine
+import VerifiedGarbage.Proof.Ed448.HComb52Table
 import VerifiedGarbage.Proof.Ed448.AArch64.BaseEncode
 import VerifiedGarbage.Proof.X448.AArch64.Base.Add
 import VerifiedGarbage.Proof.X448.AArch64.Fast.Finish
@@ -446,10 +447,8 @@ end
 
 Untrusted: everything here is checked by Lean. The correctness of
 `vg_ed448_scalar_base` against `scalarBaseLocal` (`BaseContract.lean`): the
-comb of 57 tables, by a call of `vg_ed448_r56_comb_base` (`CombBase.call_ok`), and `16 A + C`
-(`Point56.combineCall_frame`) leave `R` representing `[k]B`, whose
-encoding is `encodePoint (pointMul k B)` since both represent the same affine
-point (`encodePoint_rep`); every write but the result's is in the working
+comb, by a call of `vg_ed448_r56_comb_base` (`CombBase.call_ok`), leaves `R`, whose encoding is
+`encodePoint (pointMul k B)` (`HComb52.hcomb52Ok`, as `k`'s 57 bytes are below `2^456`); every write but the result's is in the working
 space, so the scalar is read unchanged, and the callee-saved registers are
 restored from it.
 -/
@@ -531,17 +530,7 @@ theorem setup_ok {s : State} {base kp : Addr} (hb : s.gpr .x2 = base) (hw : (⟨
     have := i.isLt
     rw [wt (by simp only [slot, BITS]; omega) (by simp only [slot]; omega)]
     exact zs i w hw
-  obtain zh : ∀ i : Index, ∀ w < 8, VG.Proof.X448.AArch64.limbs t.mem (off base 64) (slot i.val) w = 0 :=
-    fun i w hw => by
-      have := i.isLt
-      rw [VG.Proof.X448.AArch64.Base.limbs_off]
-      show (word t.mem base (64 + slot i.val + 8 * w)).toNat = 0
-      rw [wt (by simp only [slot, BITS]; omega) (by simp only [slot]; omega)]
-      have hz := za (16 * i.val + 8 + w) (by omega)
-      rw [show 64 + slot i.val + 8 * w = slot 0 + 8 * (16 * i.val + 8 + w) by simp only [slot]; omega]
-      exact hz
-  refine ⟨⟨hsb, fun i w hw => ?_, fun w hw => ?_, fun i w hw => by rw [zh i w hw]; decide, zh 19,
-    fun q hq => bitsb q hq, htt⟩,
+  refine ⟨⟨hsb, fun i w hw => ?_, fun w hw => ?_, fun q hq => bitsb q hq, htt⟩,
     ⟨by rw [wt (by decide) (by decide)]; exact sa.1,
       by rw [wt (by decide) (by decide)]; exact sa.2⟩,
     by rw [kb.1 _ (by decide)]; exact oa,
@@ -605,14 +594,18 @@ theorem scalarBase_correct {s : State} (hp : scalarBaseLocal.pre s) :
   refine WP.seq (WP.mono (setup_ok hbase hws hn rfl hkr hkd htb) fun s1 R => ?_)
   obtain f1 : VG.Proof.X448.AArch64.Base.Frame s1 base s1 :=
     ⟨R.pre.scr, R.pre.env, R.pre.zero, rfl, rfl, rfl, rfl, Outside2.refl _ _ _ _ _ _⟩
-  refine WP.seq (WP.mono (CombBase.call_ok (Or.inr rfl) f1 R.pre) fun s2 ⟨f2, a2, c2⟩ => ?_)
-  refine WP.seq (WP.mono (Point56.combineCall_frame f2 a2 c2) fun s3 ⟨f3, r3⟩ => ?_)
-  rw [VG.Proof.X448.comb_total (decodeLE_57_lt kb (by simp [kb, VG.Proof.Ed448.bytesAt_eq,
-    Spec.X25519.bytesAt]))] at r3
+  obtain hB : VG.Proof.Ed448.Below456 k :=
+    VG.Proof.Ed448.decodeLE_below (by simp [kb, VG.Proof.Ed448.bytesAt_eq, Spec.X25519.bytesAt])
+  refine WP.seq (WP.mono (CombBase.call_ok (Or.inr rfl) f1 R.pre fun q hq => by
+    show (k >>> q) &&& 1 = 0
+    obtain ⟨d, rfl⟩ : ∃ d, q = 456 + d := ⟨q - 456, by omega⟩
+    rw [Nat.shiftRight_add, VG.Proof.Ed448.shift_456 hB, Nat.zero_shiftRight]
+    exact Nat.zero_and 1)
+    fun s3 ⟨f3, r3⟩ => ?_)
   -- The encoding.
   obtain out3 : s3.gpr .x20 = s.gpr .x0 := by rw [f3.out, R.out]
   obtain wr3 : s3.wr = s.wr := by rw [f3.wr, R.wr]
-  have o13 : Outside2 base 64 2816 ACC 1152 s1.mem s3.mem := f3.mem
+  have o13 : Outside2 base 64 2816 2944 1792 s1.mem s3.mem := f3.mem
   refine WP.mono (encode_ok f3.scr f3.env out3
     (fun j hj => ⟨⟨s.gpr .x0, 57⟩, by rw [wr3, hw]; simp, Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])⟩)
     (fun j hj => hod j hj) (fun j hj => far_out hdo hj)
@@ -648,9 +641,8 @@ theorem scalarBase_correct {s : State} (hp : scalarBaseLocal.pre s) :
   · show bytesAt t.mem (s.gpr .x0) 57 = Spec.Ed448.scalarBase kb
     rw [vt, Spec.Ed448.scalarBase]
     change Spec.Ed448.encodePoint (VG.Proof.X448.AArch64.Base.pt _ 0 1 2) = _
-    rw [VG.Proof.Ed448.encodePoint_rep r3,
-      VG.Proof.Ed448.encodePoint_rep (VG.Proof.Ed448.pointMul_rep k VG.Proof.Ed448.basePoint_rep),
-      natCast_zsmul]
+    rw [r3]
+    exact VG.Proof.Ed448.HComb52.hcomb52Ok k hB
 
 end VG.Proof.Ed448.AArch64
 
