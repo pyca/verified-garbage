@@ -1059,7 +1059,7 @@ vg_p521_comb:
 	ldp x5, x6, [x27, #32]
 	ldp x7, x8, [x27, #48]
 	ldr x9, [x27, #64]
-	add x27, x0, #1296
+	add x27, x0, #432
 	bl {vg_p521_mul58_select}
 	add x27, x0, #792
 	ldp x10, x11, [x27, #0]
@@ -1073,7 +1073,7 @@ vg_p521_comb:
 	ldp x5, x6, [x27, #32]
 	ldp x7, x8, [x27, #48]
 	ldr x9, [x27, #64]
-	add x27, x0, #1368
+	add x27, x0, #504
 	bl {vg_p521_mul58_select}
 	add x27, x0, #792
 	ldp x10, x11, [x27, #0]
@@ -1178,7 +1178,7 @@ vg_p521_comb:
 	ldr x16, [x0, #424]
 	add x9, x9, x23
 	sub x9, x9, x16
-	add x27, x0, #1152
+	add x27, x0, #288
 	bl {vg_p521_sqr58_add}
 	add x27, x0, #720
 	ldp x1, x2, [x27, #0]
@@ -1218,31 +1218,31 @@ vg_p521_comb:
 	movk x22, #4095, lsl #48
 	movn x23, #3, lsl #0
 	movk x23, #4095, lsl #48
-	ldr x16, [x0, #1152]
+	ldr x16, [x0, #288]
 	add x10, x10, x22
 	sub x10, x10, x16
-	ldr x16, [x0, #1160]
+	ldr x16, [x0, #296]
 	add x11, x11, x23
 	sub x11, x11, x16
-	ldr x16, [x0, #1168]
+	ldr x16, [x0, #304]
 	add x12, x12, x23
 	sub x12, x12, x16
-	ldr x16, [x0, #1176]
+	ldr x16, [x0, #312]
 	add x13, x13, x23
 	sub x13, x13, x16
-	ldr x16, [x0, #1184]
+	ldr x16, [x0, #320]
 	add x14, x14, x23
 	sub x14, x14, x16
-	ldr x16, [x0, #1192]
+	ldr x16, [x0, #328]
 	add x15, x15, x23
 	sub x15, x15, x16
-	ldr x16, [x0, #1200]
+	ldr x16, [x0, #336]
 	add x19, x19, x23
 	sub x19, x19, x16
-	ldr x16, [x0, #1208]
+	ldr x16, [x0, #344]
 	add x20, x20, x23
 	sub x20, x20, x16
-	ldr x16, [x0, #1216]
+	ldr x16, [x0, #352]
 	add x21, x21, x23
 	sub x21, x21, x16
 	add x27, x0, #648
@@ -1282,46 +1282,8 @@ vg_p521_comb:
 	ldr x16, [x0, #424]
 	add x9, x9, x23
 	sub x9, x9, x16
-	add x27, x0, #1224
+	add x27, x0, #360
 	bl {vg_p521_mul58_add}
-	add x16, x0, #288
-	add x17, x0, #1152
-	ldr q21, [x17, #0]
-	str q21, [x16, #0]
-	ldr q21, [x17, #16]
-	str q21, [x16, #16]
-	ldr q21, [x17, #32]
-	str q21, [x16, #32]
-	ldr q21, [x17, #48]
-	str q21, [x16, #48]
-	ldr q21, [x17, #64]
-	str q21, [x16, #64]
-	ldr q21, [x17, #80]
-	str q21, [x16, #80]
-	ldr q21, [x17, #96]
-	str q21, [x16, #96]
-	ldr q21, [x17, #112]
-	str q21, [x16, #112]
-	ldr q21, [x17, #128]
-	str q21, [x16, #128]
-	ldr q21, [x17, #144]
-	str q21, [x16, #144]
-	ldr q21, [x17, #160]
-	str q21, [x16, #160]
-	ldr q21, [x17, #176]
-	str q21, [x16, #176]
-	ldr q21, [x17, #192]
-	str q21, [x16, #192]
-	ldr q21, [x17, #208]
-	str q21, [x16, #208]
-	ldr q21, [x17, #224]
-	str q21, [x16, #224]
-	ldr q21, [x17, #240]
-	str q21, [x16, #240]
-	ldr q21, [x17, #256]
-	str q21, [x16, #256]
-	ldr q21, [x17, #272]
-	str q21, [x16, #272]
 	add x16, x0, #936
 	str q0, [x16, #0]
 	str q1, [x16, #16]
@@ -1332,70 +1294,6 @@ vg_p521_comb:
 	str q6, [x16, #96]
 	str q7, [x16, #112]
 	str q16, [x16, #128]
-	add x27, x0, #936
-	ldp x1, x2, [x27, #0]
-	ldp x3, x4, [x27, #16]
-	ldp x5, x6, [x27, #32]
-	ldp x7, x8, [x27, #48]
-	ldr x9, [x27, #64]
-	lsl x16, x1, #9
-	lsr x16, x16, #7
-	extr x1, x2, x1, #55
-	and x1, x1, #0x3ffffffffffffff
-	extr x2, x3, x2, #49
-	and x2, x2, #0x3ffffffffffffff
-	extr x3, x4, x3, #43
-	and x3, x3, #0x3ffffffffffffff
-	extr x4, x5, x4, #37
-	and x4, x4, #0x3ffffffffffffff
-	extr x5, x6, x5, #31
-	and x5, x5, #0x3ffffffffffffff
-	extr x6, x7, x6, #25
-	and x6, x6, #0x3ffffffffffffff
-	extr x7, x8, x7, #19
-	and x7, x7, #0x3ffffffffffffff
-	extr x8, x9, x8, #13
-	and x8, x8, #0x3ffffffffffffff
-	lsr x9, x9, #7
-	add x9, x9, x16
-	add x27, x0, #936
-	stp x1, x2, [x27, #0]
-	stp x3, x4, [x27, #16]
-	stp x5, x6, [x27, #32]
-	stp x7, x8, [x27, #48]
-	str x9, [x27, #64]
-	add x27, x0, #1008
-	ldp x1, x2, [x27, #0]
-	ldp x3, x4, [x27, #16]
-	ldp x5, x6, [x27, #32]
-	ldp x7, x8, [x27, #48]
-	ldr x9, [x27, #64]
-	lsl x16, x1, #9
-	lsr x16, x16, #7
-	extr x1, x2, x1, #55
-	and x1, x1, #0x3ffffffffffffff
-	extr x2, x3, x2, #49
-	and x2, x2, #0x3ffffffffffffff
-	extr x3, x4, x3, #43
-	and x3, x3, #0x3ffffffffffffff
-	extr x4, x5, x4, #37
-	and x4, x4, #0x3ffffffffffffff
-	extr x5, x6, x5, #31
-	and x5, x5, #0x3ffffffffffffff
-	extr x6, x7, x6, #25
-	and x6, x6, #0x3ffffffffffffff
-	extr x7, x8, x7, #19
-	and x7, x7, #0x3ffffffffffffff
-	extr x8, x9, x8, #13
-	and x8, x8, #0x3ffffffffffffff
-	lsr x9, x9, #7
-	add x9, x9, x16
-	add x27, x0, #1008
-	stp x1, x2, [x27, #0]
-	stp x3, x4, [x27, #16]
-	stp x5, x6, [x27, #32]
-	stp x7, x8, [x27, #48]
-	str x9, [x27, #64]
 	ldr x16, [x0, #1520]
 	lsr x16, x16, #7
 	movz x17, #1, lsl #0
