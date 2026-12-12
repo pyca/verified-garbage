@@ -270,4 +270,20 @@ theorem Exec.withU {c : Prog isa} {s s' : State} {t : List Leak} (e : Exec isa c
     exact ⟨k, hk, fun u h => .icallNext
       (by rw [show isa.icall _ _ = icall _ _ from rfl, icall_withU]; exact hi) hne (hu u h)⟩
 
+/-- The first `k` of `u`, then `w`. -/
+def spliceU (k : Nat) (u w : Nat → BitVec 64) : Nat → BitVec 64 := fun n => if n < k then u n else w (n - k)
+
+theorem shiftU_spliceU (k : Nat) (u w : Nat → BitVec 64) : shiftU k (spliceU k u w) = w := by
+  funext n; simp only [shiftU, spliceU]; rw [ite_eq_right_iff.mpr (fun h => absurd h (by omega)), Nat.add_sub_cancel]
+
+/-- **A run that ends in some unknowns ends in any others from other
+unknowns**: the same run, but for the unknowns after those it takes. -/
+theorem Exec.respliceU {c : Prog isa} {s s' : State} {t : List Leak} {u : Nat → BitVec 64}
+    (e : Exec isa c (s.withU u) t s') (w : Nat → BitVec 64) :
+    ∃ u', Exec isa c (s.withU u') t (s'.withU w) := by
+  obtain ⟨k, -, h⟩ := Exec.withU e
+  have := h (spliceU k u w) fun n hn => by simp [spliceU, hn]
+  rw [shiftU_spliceU] at this
+  exact ⟨_, this⟩
+
 end VG.AArch64

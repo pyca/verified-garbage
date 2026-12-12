@@ -78,4 +78,32 @@ functions by that address. -/
 def selCall (name : String) (loc : Loc) (sel : String) (cands : List (String × Prog isa)) : Prog isa :=
   .call name (selectCode loc sel cands)
 
+/-- `cands` with the code of its first function named `m` made `b`. -/
+def withBody (m : String) (b : Prog isa) : List (String × Prog isa) → List (String × Prog isa)
+  | [] => []
+  | (n, c) :: cs => if n = m then (m, b) :: cs else (n, c) :: withBody m b cs
+
+/-- A selector for code that calls one of its functions by the address in
+the low half of the vector register `v`: its symbol and its functions. -/
+structure Sel where
+  name : String
+  v : VReg
+  cands : List (String × Prog isa)
+
+/-- `c` with each call of a function `L` names made a call of its selector,
+by the address in the register the selector reads (as `Code.viaDAt` makes
+it an indirect call): code that is the same for every implementation of
+those functions it calls. The selector's code of the function called is
+the code `c` calls, which the emitter checks is the function's. -/
+def Code.viaSelAt (L : List (String × Sel)) : Prog isa → Prog isa
+  | .block is => .block is
+  | .seq a b => .seq (viaSelAt L a) (viaSelAt L b)
+  | .ite cd a b => .ite cd (viaSelAt L a) (viaSelAt L b)
+  | .loop b cd => .loop (viaSelAt L b) cd
+  | .call m b => match L.lookup m with
+    | some sl => selCall sl.name (.lane sl.v) m (withBody m b sl.cands)
+    | none => .call m (viaSelAt L b)
+  | .frame i b j => .frame i (viaSelAt L b) j
+  | .icall i m b nx => .icall i m b nx
+
 end VG.Impl.Select.AArch64
