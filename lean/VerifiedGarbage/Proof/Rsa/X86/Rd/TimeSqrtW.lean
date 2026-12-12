@@ -52,7 +52,7 @@ open VG.Proof.Rsa.X86.InvBatchRt.Time (view Pre0 τ0 argBytes Public)
 
 /-- `τK ds` without `edi`: neither public nor a base. -/
 def τE (ds : List Nat) : VG.X86.Taint.T :=
-  { τK ds with regs := .ofList [.esp], bases := [] }
+  { τK ds with regs := .ofList [.esp], bases := [], room := 0 }
 
 /-- Code the analysis checks from `τE ds`. -/
 def OkE (ds : List Nat) (c : Prog isa) : Prop :=

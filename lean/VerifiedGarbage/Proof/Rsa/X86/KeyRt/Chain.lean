@@ -194,6 +194,19 @@ theorem Scr.ret_far {s : State} {B : Addr} {Z : Nat} (h : Scr s B Z) :
   have hB := B.isLt
   omega
 
+/-- The working space's words, through a write below `esp`. -/
+theorem val32_withRet {s : State} {B : Addr} {Z : Nat} (h : Scr s B Z) (v : BitVec 32) {d k : Nat}
+    (hd : d + 4 * k ≤ Z) : val32 (withRet s v).mem B d k = val32 s.mem B d k := by
+  obtain ⟨far, far'⟩ := Scr.ret_far h
+  exact Outs.val32 (outs_writeW32 s.mem B _ v far') (fun r hr => by
+    rw [List.mem_singleton.mp hr]; exact .inl (by dsimp only; omega)) (by have := h.nowrap; omega)
+
+/-- A header word of the working space, through a write below `esp`. -/
+theorem w32_withRet {s : State} {B : Addr} {Z : Nat} (h : Scr s B Z) (v : BitVec 32) {d : Nat}
+    (hd : d + 4 ≤ Z) : w32 (withRet s v).mem B d = w32 s.mem B d := by
+  have := val32_withRet h v (d := d) (k := 1) (by omega)
+  simpa only [val32, Nat.mul_zero, Nat.add_zero] using this
+
 /-- A call argument, through a write below `esp`. -/
 theorem CallArgument.withRet {s : State} {B : Addr} {Z i : Nat} {v : BitVec 32} (h : CallArgument s B Z i v)
     (sp4 : 4 ≤ (s.gpr .esp).toNat) (top : (s.gpr .esp).toNat + 4 + 4 * i + 4 ≤ 2 ^ 32) (x : BitVec 32) :

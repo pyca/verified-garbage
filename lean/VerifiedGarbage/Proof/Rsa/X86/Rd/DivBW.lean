@@ -427,7 +427,7 @@ variable {g : Geo} {s0 s : State} {A AW V : Nat → Nat}
 theorem divB_pre {n m r : Nat} (h : KS g s0 A [aZero, aN] AW [wA, wR, wN] V [sLt, sOkDE] s)
     (hz : A aZero = 0) (hn : A aN = n) (hm : AW wA = m) (hr : AW wR = r) (hnW : AW wN = n) :
     WP isa (seqs [VG.Impl.Rsa.X86.KeyRt.copy nar aOne1 aZero, .block (VG.Impl.Rsa.X86.KeyRt.setOne nar aOne1),
-      VG.Impl.Rsa.X86.KeyRt.sub3 nar aD aN aRlo, VG.Impl.Rsa.X86.KeyRt.chain nar .adc aM1 aM aOne1 false,
+      VG.Impl.Rsa.X86.KeyRt.sub3 nar aD aN aRlo (VG.Impl.Rsa.X86.Chain.call .sbb), VG.Impl.Rsa.X86.KeyRt.chain nar .adc aM1 aM aOne1 false (VG.Impl.Rsa.X86.Chain.call .adc),
       VG.Impl.Rsa.X86.KeyRt.zeroWide wid wDD, VG.Impl.Rsa.X86.KeyRt.copy nar (2 * wDD) aM1,
       VG.Impl.Rsa.X86.KeyRt.zeroWide wid wNN, VG.Impl.Rsa.X86.KeyRt.copy nar (2 * wNN) aD]) s
       (DvS g s0 (V sOkDE) (V sLt) n ((m % 2 ^ (32 * g.w) + 1) % 2 ^ (32 * g.w),

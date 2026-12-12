@@ -143,8 +143,8 @@ def NA1 (g : Geo) (n a : Nat) (s : State) : Prop :=
 abbrev nBlk0 : Prog isa := .block ([.mov .eax (.imm 0), .store (sc sZ) .eax] ++ topBit)
 
 /-- `normA`'s doubling. -/
-abbrev nBody : Prog isa := seqs [VG.Impl.Rsa.X86.KeyRt.chain wid .adc wN wN wN false,
-  VG.Impl.Rsa.X86.KeyRt.chain wid .adc wA wA wA true,
+abbrev nBody : Prog isa := seqs [VG.Impl.Rsa.X86.KeyRt.chain wid .adc wN wN wN false (VG.Impl.Rsa.X86.Chain.call .adc),
+  VG.Impl.Rsa.X86.KeyRt.chain wid .adc wA wA wA true (VG.Impl.Rsa.X86.Chain.call .adc),
   .block (([.mov .eax (.mem (sc sZ)), .alu .add .eax (.imm 1), .store (sc sZ) .eax] : List Instr) ++ topBit)]
 
 /-- `normA`'s loop after `k` doublings, and whether another follows. -/
@@ -196,21 +196,27 @@ theorem nBody_ok {k : Nat} (h : NK g n a k t) (ha1 : a ≤ 1024) (hw1 : 1 ≤ wq
 end
 
 theorem c_nBlk0 : OkK [] nBlk0 := ⟨_, by taint_decide⟩
-theorem c_chN : OkK [sZ] (VG.Impl.Rsa.X86.KeyRt.chain wid .adc wN wN wN false) := ⟨_, by taint_decide⟩
-theorem c_chA : OkK [sZ] (VG.Impl.Rsa.X86.KeyRt.chain wid .adc wA wA wA true) := ⟨_, by taint_decide⟩
+theorem c_chN : OkK [sZ] (VG.Impl.Rsa.X86.KeyRt.chain wid .adc wN wN wN false (VG.Impl.Rsa.X86.Chain.call .adc)) := ⟨_, by taint_decide⟩
+theorem c_chA : OkK [sZ] (VG.Impl.Rsa.X86.KeyRt.chain wid .adc wA wA wA true (VG.Impl.Rsa.X86.Chain.call .adc)) := ⟨_, by taint_decide⟩
 theorem c_nZ : OkK [sZ] (.block (([.mov .eax (.mem (sc sZ)), .alu .add .eax (.imm 1), .store (sc sZ) .eax] :
     List Instr) ++ topBit)) := ⟨_, by taint_decide⟩
 
 /-- A chain's frame: the leaf's start kept, `sZ` too. -/
 theorem chain_frame {g : Geo} {s : State} {o x y v : Nat} {extra : Bool} (h : P0 g s)
     (ho : o < 22) (hx : x < 22) (hy : y < 22) (hv : w32 s.mem g.B sZ = v) :
-    WP isa (VG.Impl.Rsa.X86.KeyRt.chain wid .adc o x y extra) s fun w =>
+    WP isa (VG.Impl.Rsa.X86.KeyRt.chain wid .adc o x y extra (VG.Impl.Rsa.X86.Chain.call .adc)) s fun w =>
       P0 g w ∧ ∀ d ∈ [sZ], w32 w.mem g.B d = (fun _ => v) d := by
-  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.chainAdd_ok h.1 ho hx hy extra) fun w ⟨_, k, _, K⟩ => ?_
-  refine ⟨h.keepK k (by simpa using ho) (by simp) K (by decide) (by decide), fun d hd => ?_⟩
+  have top : (s.gpr .esp).toNat + 52 ≤ 2 ^ 32 := h.2.2.argsOk.1
+  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.chainAddCall_ok h.1 ho hx hy extra (by
+    simp only [VG.Impl.Rsa.X86.RecoverRt.wid, VG.Impl.Rsa.X86.RecoverRt.lay]; omega))
+    fun w ⟨_, ⟨u, k⟩, _, K⟩ => ?_
+  refine ⟨(h.withRet u).keepK k (by simpa using ho) (by simp) K (by decide) (by decide), fun d hd => ?_⟩
   simp only [List.mem_singleton] at hd; subst hd
-  have e : slot w.mem g.B sZ = slot s.mem g.B sZ := k.slot (e := sZ) (by decide) (by simp)
-  exact e.trans hv
+  have e : slot w.mem g.B sZ = slot (VG.Proof.Rsa.X86.KeyRt.withRet s u).mem g.B sZ :=
+    k.slot (e := sZ) (by decide) (by simp)
+  have hdr := h.1.ws.hdr_le
+  unfold VG.Impl.Rsa.X86.Keys.hdr at hdr
+  exact e.trans ((VG.Proof.Rsa.X86.KeyRt.w32_withRet h.1.ws.workspace u (by unfold sZ; omega)).trans hv)
 
 /-- `normA`, related: `n` and the dividend doubled `zN n a` times. -/
 theorem normA_rel {g : Geo} (pg : PubG g) {n a : Nat} (ha1 : a ≤ 1024) (hw1 : 1 ≤ wq a)
@@ -450,7 +456,7 @@ theorem unnormA_rel {g : Geo} (pg : PubG g) {n a : Nat} (z32 : zN n a < 2 ^ 32) 
 /-! ## `divA` -/
 
 /-- `divA`'s end: `n` wide again, and whether `m < n`. -/
-abbrev divATail : List (Prog isa) := [wideN, VG.Impl.Rsa.X86.KeyRt.sub3 wid wT wA wN, .block [.store (sc sLt) .ebx]]
+abbrev divATail : List (Prog isa) := [wideN, VG.Impl.Rsa.X86.KeyRt.sub3 wid wT wA wN (VG.Impl.Rsa.X86.Chain.call .sbb), .block [.store (sc sLt) .ebx]]
 
 theorem tailA_ok {g : Geo} {s : State} {n a : Nat} (h : DA5 g n a s) : WP isa (seqs divATail) s (DA1 g n) := by
   obtain ⟨_, s0, A, AW, V, h₅, _, hzA, hnA⟩ := h

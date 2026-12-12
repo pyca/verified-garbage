@@ -77,7 +77,7 @@ theorem KS.downBits_ok {j b : Nat} (h : KS g s0 A live AW liveW V ls s) (hj : j 
 theorem KS.upBits_ok {b : Nat} (h : KS g s0 A live AW liveW V ls s) (hX : wX3 ∈ liveW)
     (hl : ∀ j ∈ live, j / 2 ≠ wT) (hB : sB ∈ ls) (hVB : V sB = b) (hb : 0 < b) (hb32 : b < 2 ^ 32) :
     WP isa (.seq (VG.Impl.Rsa.X86.KeyRt.copy wid wT wX3)
-        (timesH (VG.Impl.Rsa.X86.KeyRt.chain wid .adc wT wT wT false))) s fun t =>
+        (timesH (VG.Impl.Rsa.X86.KeyRt.chain wid .adc wT wT wT false (VG.Impl.Rsa.X86.Chain.call .adc)))) s fun t =>
       KS g s0 A live (upd AW wT (AW wX3 * 2 ^ b % 2 ^ (32 * g.W))) (wT :: liveW) (upd V sBc 0) (sBc :: ls) t := by
   have lt : AW wX3 < 2 ^ (32 * g.W) := by rw [← h.arrsW wX3 hX]; exact val32_lt _ _ _ _
   refine WP.seq (WP.mono (h.copy_W (o := wT) (a := wX3) (by decide) hX (by decide) hl) fun u ⟨hu, _⟩ => ?_)

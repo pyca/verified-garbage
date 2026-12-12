@@ -90,6 +90,9 @@ structure Inputs (g : CallGeometry) (s : State) : Prop where
   outputWrite : ∀ j : Fin 2, InRegions s.wr (g.buffer (2 * j.val)).base (g.buffer (2 * j.val)).len
   outputScratch : ∀ j : Fin 2, (g.buffer (2 * j.val)).Disjoint ⟨g.B, g.Z⟩
   outputSeparate : ∀ i j : Fin 2, i ≠ j → (g.buffer (2 * i.val)).Disjoint (g.buffer (2 * j.val))
+  /-- The outputs lie apart from the stack below `sp`, where calls store their return
+  addresses. -/
+  outputStack : ∀ j : Fin 2, (g.buffer (2 * j.val)).Disjoint (VG.X86.below g.sp 96)
   wrEq : s.wr = g.wr
 
 theorem Inputs.after {g : CallGeometry} {s t : State} {regs : List Reg} (h : Inputs g s)
@@ -97,7 +100,7 @@ theorem Inputs.after {g : CallGeometry} {s t : State} {regs : List Reg} (h : Inp
     Inputs g t := by
   refine ⟨h.ws.rest rest di sp, h.lower, h.upper, by rw [rest.1 _ sp]; exact h.esp, h.room, h.top, ?_, ?_, h.inputPositive, h.inputBound,
     h.inputFit, ?_, h.inputApart, h.outputPositive, h.outputBound, h.outputFit, ?_, h.outputScratch,
-    h.outputSeparate, by rw [rest.2.2]; exact h.wrEq⟩
+    h.outputSeparate, h.outputStack, by rw [rest.2.2]; exact h.wrEq⟩
   · exact fun i hi => (h.arguments i hi).frame rest sp frame (h.stackApart i hi)
   · intro i hi r hr
     rw [show stackAddress t i = stackAddress s i by simp only [stackAddress, rest.1 _ sp]]

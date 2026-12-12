@@ -752,7 +752,7 @@ theorem bitStagesD_rel {g : Geo} (pg : PubG g) {n a : Nat} (ha1 : a ≤ 1024) (h
 /-- `divB`'s start: one, `n - r` and `m + 1`, narrow and wide. -/
 abbrev divBPre : List (Prog isa) :=
   [copy nar aOne1 aZero, .block (VG.Impl.Rsa.X86.KeyRt.setOne nar aOne1),
-    VG.Impl.Rsa.X86.KeyRt.sub3 nar aD aN aRlo, chain nar .adc aM1 aM aOne1 false (VG.Impl.Rsa.X86.Chain.call .adc),
+    VG.Impl.Rsa.X86.KeyRt.sub3 nar aD aN aRlo (VG.Impl.Rsa.X86.Chain.call .sbb), chain nar .adc aM1 aM aOne1 false (VG.Impl.Rsa.X86.Chain.call .adc),
     zeroWide wid wDD, copy nar (2 * wDD) aM1, zeroWide wid wNN, copy nar (2 * wNN) aD]
 
 /-- `divB`'s end: the quotient narrow, and whether the remainder is zero. -/

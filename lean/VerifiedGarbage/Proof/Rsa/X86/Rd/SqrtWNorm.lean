@@ -483,7 +483,8 @@ theorem KS.doubles {b : Nat} (h : KS g s0 A live AW liveW V ls s)
     (hT : VG.Impl.Rsa.X86.RecoverDetRt.wT ∈ liveW) (hB : VG.Impl.Rsa.X86.RecoverDetRt.sB ∈ ls) (hV : V VG.Impl.Rsa.X86.RecoverDetRt.sB = b) (hb : 0 < b) (hb32 : b < 2 ^ 32)
     (hl : ∀ j ∈ live, j / 2 ≠ VG.Impl.Rsa.X86.RecoverDetRt.wT) :
     WP isa (timesH (VG.Impl.Rsa.X86.KeyRt.chain wid .adc VG.Impl.Rsa.X86.RecoverDetRt.wT
-        VG.Impl.Rsa.X86.RecoverDetRt.wT VG.Impl.Rsa.X86.RecoverDetRt.wT false)) s fun t =>
+        VG.Impl.Rsa.X86.RecoverDetRt.wT VG.Impl.Rsa.X86.RecoverDetRt.wT false
+        (VG.Impl.Rsa.X86.Chain.call .adc))) s fun t =>
       ∃ V', KS g s0 A live (upd AW VG.Impl.Rsa.X86.RecoverDetRt.wT
           (AW VG.Impl.Rsa.X86.RecoverDetRt.wT * 2 ^ b % 2 ^ (32 * g.W))) liveW V' (sBc :: ls) t ∧
         ∀ d ∈ ls, d ≠ sBc → V' d = V d := by
