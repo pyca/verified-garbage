@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.P256.RISCV64
 public import VerifiedGarbage.Impl.Ecdh.RISCV64
-public import VerifiedGarbage.Impl.P256.HCombTable
 public import VerifiedGarbage.Impl.Ecdsa.P384.RISCV64
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Impl.Weierstrass.CombForm
@@ -13,7 +12,7 @@ public import VerifiedGarbage.Impl.Weierstrass.JacMul
 
 `vg_<curve>_mul_g(ws)`: `R = [k]G` for the scalar `k` at `K`'s slot, on the
 layout of `Impl/Ecdsa/RISCV64.lean`, by Hamburg's signed comb (`CombH`,
-below) for P-224, P-256, P-384, secp256k1 and brainpoolP224r1/P256r1, and
+below) for P-224 and P-384, and
 in limbs for P-521 (`Impl/Ecdsa/RISCV64/CombU.lean`).
 
 This first part is what its entries' selection shares with P-521's comb
@@ -347,29 +346,3 @@ bits. -/
 def hC0 (n nc : Nat) : Nat := (2 ^ (14 * nc) - 1 - n) / 2
 
 end VG.Impl.Ecdsa.RISCV64.CombH
-
-namespace VG.Impl.Ecdsa.RISCV64.Comb
-
-open VG.RISCV64 VG.Impl.Weierstrass VG.Impl.Ecdsa.RISCV64
-
-/-! ## P-256 -/
-
-/-- The table's symbol. -/
-def p256Sym : String := "VG_P256_HCOMB"
-
-/-- The words of P-256's tables for Hamburg's comb (`Impl/P256/HCombTable.lean`,
-19 combs), in Montgomery's form. -/
-@[irreducible] def p256CombWords : List (BitVec 64) :=
-  tcombWords 4 (2 ^ 256) Spec.P256.curve.p Impl.P256.hcomb
-
-def p256CombConsts : List (String × List (BitVec 64)) := [(p256Sym, p256CombWords)]
-
-/-- `vg_p256_mul_g`: Hamburg's comb of 19 combs, with one accumulator over
-the rounds (`CombH.Cfg.combFnA`, for `a = -3`). -/
-def mulGP256 : Prog isa :=
-  CombH.Cfg.combFnA p256 p256Sym 19 (CombH.hC0 Spec.P256.curve.n 19)
-
-/-- The name of `vg_p256_mul_g`. -/
-def mulGP256Name : String := "vg_p256_mul_g"
-
-end VG.Impl.Ecdsa.RISCV64.Comb

@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ecdh.RISCV64
 public import VerifiedGarbage.Impl.Ecdsa.P256.RISCV64
 public import VerifiedGarbage.Impl.Ecdsa.RISCV64.Comb
+public import VerifiedGarbage.Impl.Ecdsa.RISCV64.Comb.P256
 public import VerifiedGarbage.Impl.Ecdsa.RISCV64.Window
 public import VerifiedGarbage.Impl.Weierstrass.Layout.CheckPoint
 public import VerifiedGarbage.Impl.Scrub.RISCV64
