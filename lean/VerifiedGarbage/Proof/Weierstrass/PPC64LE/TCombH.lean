@@ -309,7 +309,9 @@ theorem hentry_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Na
       (∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) ∧
       (∀ x ∈ [K.Q.x, K.Q.y, K.Q.z], wordsVal t.mem base x K.L.M.n < C.p) ∧
       Rep C (tmv C K.L.M.n base t K.Q.x) (tmv C K.L.M.n base t K.Q.y) (tmv C K.L.M.n base t K.Q.z)
-        (zmul (hDig B K.w st c i) P) ∧ tmv C K.L.M.n base t K.Q.z = 1 := by
+        (zmul (hDig B K.w st c i) P) ∧ tmv C K.L.M.n base t K.Q.z = 1 ∧
+      (∀ x ∈ [K.P.x, K.P.y, K.P.z, K.O.x, K.O.y, K.O.z],
+        wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) := by
   unfold TCombCfg.hentry
   obtain hp : 0 < C.p := Nat.pos_of_ne_zero (NeZero.ne C.p)
   obtain hfit : C.p ≤ 2 ^ (64 * K.L.M.n) := Nat.le_of_lt h.modulus.m_lt
@@ -375,9 +377,9 @@ theorem hentry_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Na
           · exact .inl (by dsimp only; omega_using [e, hq, hl])
           · exact .inr (by dsimp only; omega_using [e, hl])) (by omega_using [hbE, hq]), iv.bits q hq]
   refine WP.mono (negate_ok K (hTop B K.w st c i = true) h.layout iv.wsr h.fieldM h.fieldK h.modulus iv.zero ylt
-    mask) fun t ⟨kt, ot, rt, xt, yt, zt⟩ => ?_
+    mask) fun t ⟨kt, ot, rt, xt, yt, zt, pt⟩ => ?_
   refine ⟨((ku.rk (rs' := fnClob)).trans ((kv.mono (by decide)).trans kt)), ?_,
-    fun x hx => (rt x hx).trans (oldR x hx), ?_, ?_, ?_⟩
+    fun x hx => (rt x hx).trans (oldR x hx), ?_, ?_, ?_, ?_⟩
   · have ou : Unch base (loopWrites K) s.mem u.mem := by rw [mu]; exact Unch.refl _ _ _
     exact (ou.trans (ouv.trans ot)).cover fun w hw' => ⟨w, by
       simpa only [List.mem_append, or_self] using hw', Nat.le_refl _, Nat.le_refl _⟩
@@ -403,6 +405,12 @@ theorem hentry_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Na
       exact hR
   · show toM _ _ _ = 1
     rw [zt, zv, h.one]
+  · intro x hx
+    obtain px : x + 8 * K.L.M.n ≤ K.Q.x := by
+      obtain ⟨-, -, he, -, -, -, hp, ho, -, -⟩ := lay_nums h.layout.point.k3 h.layout.point.k6
+      simp only [TCombCfg.P, TCombCfg.O, ptAt, List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> omega_using [he, hp, ho, hqx]
+    rw [pt x hx, ov.wordsVal (.inl px) (by omega_using [hl, px, hqx, hqa, hown]), mu]
 
 /-! ## The additions -/
 
@@ -727,7 +735,7 @@ theorem stepH_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat
     show Rep C (toM _ _ _) (toM _ _ _) (toM _ _ _) _
     rw [mu]; exact I.rep
   refine WP.seq (WP.mono_syms (hentry_ok K h hC Iu.inp hi (by omega_using [hj, hJ]) gu hd)
-    fun v ⟨kv, ov, rv, lv, pv, zv⟩ syv => ?_)
+    fun v ⟨kv, ov, rv, lv, pv, zv, _⟩ syv => ?_)
   exact WP.mono_syms (hsum_ok K h hC Iu hd kv ov rv lv pv true (fun _ => zv) syv) fun t ht syt _ => ht syt
 
 /-- `r31 = v` keeps the invariant. -/
@@ -912,7 +920,7 @@ theorem combH_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat
     · rw [mu']; exact ub
   -- The first entry, to `R`.
   refine WP.seq (WP.mono_syms (hentry_ok K h hC iu (i := st - 1) (c := K.J - 1) (by have := h.st1; omega_using [this])
-    (by omega_using [hJ2]) gu' hd) fun v ⟨kv, ov, rv, lv, pv, _⟩ syv => ?_)
+    (by omega_using [hJ2]) gu' hd) fun v ⟨kv, ov, rv, lv, pv, _, _⟩ syv => ?_)
   have nowrapv := iu.wsr.nowrap
   obtain wv := iu.wsr.of_rk kv
   refine WP.seq (WP.mono_syms (copyPt_ok wv.ws wv.at3 (n := K.L.M.n) (o := K.L.R) (a := K.Q)

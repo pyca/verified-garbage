@@ -485,7 +485,7 @@ curve `HSafe` holds of. `[k]G` by `Cfg.hGen`: the bits of `B = k' + c₀` at `DX
 = [k]G` in `R` (`hamb_final_mod`). -/
 theorem hGenA_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weierstrass.Point c.C}
     {tbl : List (List (Nat × Nat))} {st : Nat} (h : HConfig K c.C P tbl st (c.sl DX)) (hC : Law c.C)
-    (hS : VG.Proof.Weierstrass.Arm.TCombA.HSafe c.C K.J K.w st)
+    (hS : VG.Proof.Weierstrass.HSafe c.C K.J K.w st)
     (encTop : encodable (BitVec.ofNat 32 (4194304 * st)) = true)
     (hL : K.L = c.ladderCfg) (hz : K.zero = c.sl ZERO)
     (hcover : ∀ w ∈ hPrepWf c ++ writes K, ∃ v ∈ genW c, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)

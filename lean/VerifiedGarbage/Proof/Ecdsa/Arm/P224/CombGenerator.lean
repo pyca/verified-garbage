@@ -129,7 +129,7 @@ theorem comb_generator_ok (hC : Law Spec.P224.curve) {u : Bool} {s : State} {bas
   rw [← comb_words_eq u] at ht hd
   obtain hT := (VG.Proof.P224.Arm.comb_config hC u).hamb
   exact hGenA_ok (p224With_ok u) (by cases u <;> decide) (VG.Proof.P224.Arm.comb_config hC u) hC
-    (VG.Proof.Weierstrass.Arm.TCombA.HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide)
+    (VG.Proof.Weierstrass.HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide)
       VG.Proof.P224.n_prime (by decide) (by cases u <;> decide)) (by decide)
     rfl rfl (comb_writes_cover u) (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) hs hf F ht sym hd
     (by decide) (by decide) hk (fun _ => Nat.lt_trans hkl (by cases u <;> decide))

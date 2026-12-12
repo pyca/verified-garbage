@@ -80,6 +80,50 @@ def combHI (hb s : Nat) (f : CombForm) (bAt bm : Nat) : Prog isa :=
   .seq (.block (copyPt K.L.M.n K.L.R K.Q)) <|
   .seq (.loop (K.stepHI hb s (s - 1) f bAt) more) (K.roundsHI hb s f bAt (s - 1))
 
+
+/-! ## One Jacobian accumulator over the rounds
+
+`combBI`: `TCombH.lean`'s `combB` for the comb with the formulas inlined.
+The accumulator `A` (three slots `A`, apart from the ladder's) takes every
+comb but the top one of its round, `R` the top combs; each comb but the
+first of each is added in place by the incomplete mixed addition
+(`jmaddIP`), both are doubled in place between rounds (`dblJMulT`, for
+`a = -3`), and at the end both go to homogeneous coordinates in place
+(`jtohIP`) and `D = A + R` by the form's complete addition, then `R = D`. -/
+
+/-- Comb `c = r31` of round `i` (the first, `s - 1`, if `fst`): its signed
+entry to `Q`; the top comb loaded to `R` in the first round, else added to
+it; any other loaded to `A` for comb `0` of the first round, else added to
+it; then `r31 += 1`, and `r6 = r31 - J`. -/
+def stepBI (hb s i : Nat) (fst : Bool) (A : Pt) : Prog isa :=
+  .seq (K.hentry hb s i) <| .seq (.block (cIs (K.J - 1))) <|
+  .seq (.ite (.zero .d .r6)
+    (if fst then .block (copyPt K.L.M.n K.L.R K.Q) else fprog K.F (jmaddIP K.L.S K.L.R K.Q))
+    (if fst then .ite (.zero .d .r31) (.block (copyPt K.L.M.n A K.Q)) (fprog K.F (jmaddIP K.L.S A K.Q))
+      else fprog K.F (jmaddIP K.L.S A K.Q))) <|
+  .block (cNext K.J)
+
+/-- Round `i`: `A` and `R` doubled in place but before the first round,
+`s - 1`; then its combs from `r31 = 0` up (`stepBI`). -/
+def roundBI (hb s i : Nat) (A : Pt) : Prog isa :=
+  .seq (if i + 1 = s then .block [] else fprog K.F (dblJMulT K.L.S A ++ dblJMulT K.L.S K.L.R)) <|
+  .seq (.block [.li .r31 0]) <|
+    .loop (K.stepBI hb s i (decide (i + 1 = s)) A) (.nonzero .d .r6)
+
+/-- The rounds `i - 1` down to `0`. -/
+def roundsBI (hb s : Nat) (A : Pt) : Nat → Prog isa
+  | 0 => .block []
+  | i + 1 => .seq (K.roundBI hb s i A) (roundsBI hb s A i)
+
+/-- Hamburg's signed comb with the formulas inlined and one Jacobian
+accumulator `A`, by the form `f` (`a = -3`): `b` to `bAt`, the rounds
+`s - 1` down to `0` (`roundBI`), then both accumulators to homogeneous
+coordinates, `D = A + R`, and `R = D`. -/
+def combBI (hb s : Nat) (f : CombForm) (bAt bm : Nat) (A : Pt) : Prog isa :=
+  .seq (.block (K.formSetupI f bAt bm)) <| .seq (K.roundsBI hb s A s) <|
+  .seq (fprog K.F (jtohIP K.L.S A ++ jtohIP K.L.S K.L.R ++ f.ops false (K.formSI f bAt) A K.L.R K.L.D))
+    (.block (copyPt K.L.M.n K.L.R K.L.D))
+
 end TCombCfg
 
 end VG.Impl.Weierstrass.PPC64LE

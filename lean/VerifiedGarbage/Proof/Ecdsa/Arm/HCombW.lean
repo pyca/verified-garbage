@@ -173,7 +173,7 @@ of. -/
 theorem hGenWB_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weierstrass.Point c.C}
     {tbl : List (List (Nat × Nat))} {st : Nat} (h : HConfigI K c.C P tbl st c.hbW (c.sl ACC))
     (hC : Law c.C) (hA : VG.Proof.Weierstrass.Arm.TCombAI.AccOk K (c.sl ACC) c.accW)
-    (hS : VG.Proof.Weierstrass.Arm.TCombA.HSafe c.C K.J K.w st)
+    (hS : VG.Proof.Weierstrass.HSafe c.C K.J K.w st)
     (encTop : encodable (BitVec.ofNat 32 (4194304 * st)) = true)
     (hL : K.L = c.ladderCfg) (hz : K.zero = c.sl ZERO)
     (hcover : ∀ w ∈ hPrepWWf c ++ [(c.sl ACC, 8 * c.n)] ++ VG.Proof.Weierstrass.Arm.TCombAI.wA K c.accW,

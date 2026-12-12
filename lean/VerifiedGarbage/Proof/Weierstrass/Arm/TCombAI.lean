@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombHI
 public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombA
+public import VerifiedGarbage.Proof.Weierstrass.JacIP
 import VerifiedGarbage.Proof.Framework.Arm.Call
 import VerifiedGarbage.Proof.Framework.Covers
 import VerifiedGarbage.Proof.Weierstrass.Arm.Const
@@ -206,102 +207,6 @@ theorem keepA (h : HConfigI K C P tbl st hb bAt) (hA : AccOk K bAt A) {base T : 
   · rw [mem.wordsVal rB (by omega_using [b, hown]), i.coeffB]
 
 end
-/-! ## The formulas in place, on any slots -/
-
-/-- `jmaddIP`, `dblJMulT` and `jtohIP` on the numbered slots of `ofN`: the
-point in place at `6, 7, 8`, the entry at `14, 15, 16`. -/
-def jmaddN : List FOp := jmaddIP ⟨9, 10, 0, 1, 2, 3, 4, 5⟩ ⟨6, 7, 8⟩ ⟨14, 15, 16⟩
-def dblN : List FOp := dblJMulT ⟨9, 10, 0, 1, 2, 3, 4, 5⟩ ⟨6, 7, 8⟩
-def tohN : List FOp := jtohIP ⟨9, 10, 0, 1, 2, 3, 4, 5⟩ ⟨6, 7, 8⟩
-
-theorem jmaddN_out : ∀ op ∈ jmaddN, op.out < 9 := by decide
-theorem dblN_out : ∀ op ∈ dblN, op.out < 9 := by decide
-theorem tohN_out : ∀ op ∈ tohN, op.out < 9 := by decide
-
-theorem jmaddN_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
-    (runOps jmaddN e 6, runOps jmaddN e 7, runOps jmaddN e 8) = maddJF (e 6) (e 7) (e 8) (e 14) (e 15) := by
-  simp only [jmaddN, jmaddIP, runOps, List.foldl, FOp.run, Fun.update_apply, maddJF, Prod.mk.injEq]
-  simp only [Nat.reduceEqDiff, ↓reduceIte]
-  refine ⟨?_, ?_, ?_⟩ <;> grind
-
-theorem dblN_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
-    (runOps dblN e 6, runOps dblN e 7, runOps dblN e 8) = dblJF (e 6) (e 7) (e 8) := by
-  simp only [dblN, dblJMulT, runOps, List.foldl, FOp.run, Fun.update_apply, dblJF, Prod.mk.injEq]
-  simp only [Nat.reduceEqDiff, ↓reduceIte]
-  refine ⟨?_, ?_, ?_⟩ <;> grind
-
-theorem tohN_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
-    (runOps tohN e 6, runOps tohN e 7, runOps tohN e 8) = (e 6 * e 8, e 7, e 8 * e 8 * e 8) := by
-  simp only [tohN, jtohIP, runOps, List.foldl, FOp.run, Fun.update_apply, Prod.mk.injEq]
-  simp only [Nat.reduceEqDiff, ↓reduceIte]
-  refine ⟨?_, ?_, ?_⟩ <;> grind
-
-theorem runOps_append {F : Type _} [Lean.Grind.CommRing F] (l₁ l₂ : List FOp) (e : Nat → F) :
-    runOps (l₁ ++ l₂) e = runOps l₂ (runOps l₁ e) := by
-  simp only [runOps, List.foldl_append]
-
-section
-variable {F : Type _} [Lean.Grind.CommRing F] {S : RcbSlots} {d q p : Pt}
-
-/-- `p = p + q` in place, by `jmaddIP`, on slots as `RcbApart` has them
-(`d` a point it does not read). -/
-theorem jmaddIP_runA (h : RcbApart S d q p) (E : Nat → F) :
-    (runOps (jmaddIP S p q) E p.x, runOps (jmaddIP S p q) E p.y, runOps (jmaddIP S p q) E p.z) =
-      maddJF (E p.x) (E p.y) (E p.z) (E q.x) (E q.y) := by
-  have key := runOps_rename (rcbσ S d q p) jmaddN E fun op hop => h.inj (jmaddN_out op hop)
-  show (runOps (jmaddN.map (FOp.rename (rcbσ S d q p))) E (rcbσ S d q p 6),
-      runOps (jmaddN.map (FOp.rename (rcbσ S d q p))) E (rcbσ S d q p 7),
-      runOps (jmaddN.map (FOp.rename (rcbσ S d q p))) E (rcbσ S d q p 8)) =
-    maddJF (E (rcbσ S d q p 6)) (E (rcbσ S d q p 7)) (E (rcbσ S d q p 8)) (E (rcbσ S d q p 14))
-      (E (rcbσ S d q p 15))
-  rw [congrFun key 6, congrFun key 7, congrFun key 8]
-  exact jmaddN_run (fun y => E (rcbσ S d q p y))
-
-/-- `p = 2 p` in place, by `dblJMulT`. -/
-theorem dbl_runA (h : RcbApart S d q p) (E : Nat → F) :
-    (runOps (dblJMulT S p) E p.x, runOps (dblJMulT S p) E p.y, runOps (dblJMulT S p) E p.z) =
-      dblJF (E p.x) (E p.y) (E p.z) := by
-  have key := runOps_rename (rcbσ S d q p) dblN E fun op hop => h.inj (dblN_out op hop)
-  show (runOps (dblN.map (FOp.rename (rcbσ S d q p))) E (rcbσ S d q p 6),
-      runOps (dblN.map (FOp.rename (rcbσ S d q p))) E (rcbσ S d q p 7),
-      runOps (dblN.map (FOp.rename (rcbσ S d q p))) E (rcbσ S d q p 8)) =
-    dblJF (E (rcbσ S d q p 6)) (E (rcbσ S d q p 7)) (E (rcbσ S d q p 8))
-  rw [congrFun key 6, congrFun key 7, congrFun key 8]
-  exact dblN_run (fun y => E (rcbσ S d q p y))
-
-/-- `p` to homogeneous coordinates in place, by `jtohIP`. -/
-theorem toh_runA (h : RcbApart S d q p) (E : Nat → F) :
-    (runOps (jtohIP S p) E p.x, runOps (jtohIP S p) E p.y, runOps (jtohIP S p) E p.z) =
-      (E p.x * E p.z, E p.y, E p.z * E p.z * E p.z) := by
-  have key := runOps_rename (rcbσ S d q p) tohN E fun op hop => h.inj (tohN_out op hop)
-  show (runOps (tohN.map (FOp.rename (rcbσ S d q p))) E (rcbσ S d q p 6),
-      runOps (tohN.map (FOp.rename (rcbσ S d q p))) E (rcbσ S d q p 7),
-      runOps (tohN.map (FOp.rename (rcbσ S d q p))) E (rcbσ S d q p 8)) =
-    (E (rcbσ S d q p 6) * E (rcbσ S d q p 8), E (rcbσ S d q p 7),
-      E (rcbσ S d q p 8) * E (rcbσ S d q p 8) * E (rcbσ S d q p 8))
-  rw [congrFun key 6, congrFun key 7, congrFun key 8]
-  exact tohN_run (fun y => E (rcbσ S d q p y))
-
-theorem jmaddIP_out (S : RcbSlots) (p q : Pt) : ∀ op ∈ jmaddIP S p q, op.out ∈ rcbW S p := by
-  intro op hop
-  simp only [jmaddIP, List.mem_cons, List.not_mem_nil, or_false] at hop
-  rcases hop with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl <;> simp [rcbW, FOp.out]
-
-theorem dbl_out (S : RcbSlots) (p : Pt) : ∀ op ∈ dblJMulT S p, op.out ∈ rcbW S p := by
-  intro op hop
-  simp only [dblJMulT, List.mem_cons, List.not_mem_nil, or_false] at hop
-  rcases hop with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl <;> simp [rcbW, FOp.out]
-
-theorem toh_out (S : RcbSlots) (p : Pt) : ∀ op ∈ jtohIP S p, op.out ∈ rcbW S p := by
-  intro op hop
-  simp only [jtohIP, List.mem_cons, List.not_mem_nil, or_false] at hop
-  rcases hop with rfl | rfl | rfl <;> simp [rcbW, FOp.out]
-
-end
-
-
 /-! ## Inlined formulas and copies on the comb's slots -/
 
 section
@@ -492,38 +397,6 @@ end
 
 section
 variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb bAt : Nat} {A : Pt}
-
-theorem jmaddIP_slots (S : RcbSlots) (p q : Pt) :
-    ∀ op ∈ jmaddIP S p q, ∀ x ∈ op.out :: op.ins, x ∈ rcbW S p ∨ x = q.x ∨ x = q.y := by
-  intro op hop x hx
-  simp only [jmaddIP, List.mem_cons, List.not_mem_nil, or_false] at hop
-  rcases hop with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl <;>
-    simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false] at hx <;>
-    rcases hx with e | e | e <;> subst e <;> simp [rcbW]
-
-theorem dbl_slots (S : RcbSlots) (p : Pt) : ∀ op ∈ dblJMulT S p, ∀ x ∈ op.out :: op.ins, x ∈ rcbW S p := by
-  intro op hop x hx
-  simp only [dblJMulT, List.mem_cons, List.not_mem_nil, or_false] at hop
-  rcases hop with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl <;>
-    simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false] at hx <;>
-    rcases hx with e | e | e <;> subst e <;> simp [rcbW]
-
-theorem toh_slots (S : RcbSlots) (p : Pt) : ∀ op ∈ jtohIP S p, ∀ x ∈ op.out :: op.ins, x ∈ rcbW S p := by
-  intro op hop x hx
-  simp only [jtohIP, List.mem_cons, List.not_mem_nil, or_false] at hop
-  rcases hop with rfl | rfl | rfl <;>
-    simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false] at hx <;>
-    rcases hx with e | e | e <;> subst e <;> simp [rcbW]
-
-theorem readsOk_appI : ∀ (a b : List FOp) (V : List Nat), readsOk a V = true →
-    readsOk b (validAfter a V) = true → readsOk (a ++ b) V = true
-  | [], _, _, _, hb => hb
-  | op :: a, b, V, ha, hb => by
-    simp only [readsOk, Bool.and_eq_true] at ha
-    simp only [List.cons_append, readsOk, Bool.and_eq_true]
-    exact ⟨ha.1, readsOk_appI a b _ ha.2 hb⟩
 
 theorem slA_W_R (x : Nat) (hx : x ∈ rcbW K.L.S K.L.R) : SlA K bAt A x :=
   slA_lad (ladWs_slots K.L x (rcbW_R x hx))
