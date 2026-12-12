@@ -5,7 +5,7 @@ public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.HCombC
 /-!
 # `vg_<curve>_mul_g`: Hamburg's comb as one function, on PPC64LE
 
-`[k]G` by the comb (`Cfg.hGenA`, `Cfg.hGenC`, `Cfg.hGenWC`) is in each of a
+`[k]G` by the comb (`Cfg.hGenA`, `Cfg.hGenWC`) is in each of a
 curve's public key, signature and verification. Here the comb itself, after
 the preparation of `B = k + c₀`'s bits (`hPrep`, `hPrepW`, which read `k`
 from the caller's slot), is the function `vg_<curve>_mul_g`, which the three
@@ -49,10 +49,6 @@ def hGenWG (K : TCombCfg) (s src : Nat) : Prog isa :=
 /-- `hGenA` with the comb called (`gCall`). -/
 def hGenAG (K : TCombCfg) (s : Nat) (red : Bool) (src : Nat) : Prog isa :=
   .seq (c.hPrep (K.w * s * K.J) red src) (c.gCall (K.combB (c.sl DX) s c.hForm (c.mont c.C.b)))
-
-/-- `hGenC` with the comb called (`gCall`). -/
-def hGenCG (K : TCombCfg) (s : Nat) (red : Bool) (src : Nat) : Prog isa :=
-  .seq (c.hPrep (K.w * s * K.J) red src) (c.gCall (K.combC (c.sl DX) s c.hForm (c.mont c.C.b)))
 
 /-- `hGenWC` with the comb called (`gCall`). -/
 def hGenWCG (K : TCombCfg) (s src : Nat) : Prog isa :=

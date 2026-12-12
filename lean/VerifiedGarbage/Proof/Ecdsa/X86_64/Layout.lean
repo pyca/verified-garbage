@@ -70,7 +70,7 @@ digits read below the temporary area), `N ≤ 64 n` bits with `n < 2^N`, `a =
 -3` unless it doubles by the formulas for any `a` (`h.dblA`), and every point but `O` of order `n`; the results it selects, `[k]G` for
 each `(k, x, y)` of `h.fix`; and for every other `k < n`, no mixed addition
 of the comb, from the bits of `B = k + c₀`, adding a point to itself or to
-`O` (`hsafe`: `HSafe` of `Proof/Weierstrass/X86_64/TCombHJ.lean`, which
+`O` (`hsafe`: `HSafeZ` of `Proof/Weierstrass/HambSafeTwo.lean`, which
 `hsafe_of_bound` gives where `2^N < 2 n`). -/
 structure HCombJFacts (c : Cfg) (h : HCombData) (P : Point c.C) : Prop where
   hamb : HambOk c.C P (c.hcombNc h.d h.s) h.d.w h.s h.d.tbl
