@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.P256.ArmComb
-import VerifiedGarbage.Proof.P256.Arm.CombLit
+public import VerifiedGarbage.Proof.P256.Arm.CombLit
 meta import VerifiedGarbage.Impl.Ecdsa.P256.ArmComb
 meta import VerifiedGarbage.Proof.P256.Arm.CombLit
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
