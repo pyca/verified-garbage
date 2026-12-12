@@ -48,7 +48,7 @@ theorem okR_succ {ρ : List Byte} {k : Nat} :
 
 /-- What the matrix writes. -/
 abbrev bW (P : KemLay) (L : Layout) (s₀ : State) : List Region :=
-  [R (kA s₀) L.sc (SB + 32) 2, R (kA s₀) L.sc AH (1024 * (P.k * P.k)), R (kA s₀) L.sc SS 2048, below s₀.sp 16]
+  [R (kA s₀) L.sc (SB + 32) 2, R (kA s₀) L.sc AH (1024 * (P.k * P.k)), R (kA s₀) L.sc SS 2048, below s₀.sp 48]
 
 /-- Entry `e` of `Â`. -/
 abbrev aP (L : Layout) (s₀ : State) (e : Nat) : Addr := sA L s₀ (AH + 1024 * e)

@@ -107,7 +107,7 @@ def OutOk (P : KemLay) (p : Piece) : Prop :=
 
 /-- A hash keeps what holds throughout. -/
 theorem KB.hash {s₀ s s' : State} (hp : Pre P s₀) (h : KB P s₀ s) {outs : List Piece}
-    (hk : Kept (STr .x27 ST s :: WKr .x27 WK s :: below s.sp 16 :: outs.map (preg s)) s s')
+    (hk : Kept (STr .x27 ST s :: WKr .x27 WK s :: below s.sp 48 :: outs.map (preg s)) s s')
     (ho : ∀ p ∈ outs, OutOk P p) : KB P s₀ s' := by
   have hw := hp.wf
   refine h.call hk fun r hr => ?_

@@ -76,7 +76,7 @@ theorem fullPrefix_ok {w16 : Bool} {s initial : State} {p seed out table : Addr}
     WP isa (fullPrefix sha3 sb ss off a k) s (FullPrefixPostW w16 (xofByte (seedBytes s.mem seed a k)) p out s) := by
   refine WP.seq (WP.mono_syms (fullStart_ok (sha3 := sha3) (a:=a) (k:=k) hss hsb h8 hp h.ptr h.seedPtr h.readable h.context.scratch h.separate sv)
     fun u ⟨ku,fu,_,_,u19,_,_,bu⟩ sy => ?_)
-  have cu := h.context.frame ku.rd ku.wr (fu.mono (by simp [fullWrites]))
+  have cu := h.context.frame ku.rd ku.wr ku.sp (fu.mono (by simp [fullWrites]))
   refine WP.mono (fullPrep_ok (w16 := w16) hoff u19 (by rw [ku.get .x27]; exact h.outPtr)
     cu.scratch cu.output cu.apart (fun i hi => bu.xof hk hk256 hi)
     (by rw [sy,h.symbol]; exact cu.artifact) (by rw [sy,h.symbol]; exact cu.readable)
@@ -232,17 +232,17 @@ theorem lastPrepare_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss
   refine WP.seq (WP.mono_syms (start_ok (sha3 := sha3) (a:=a) (b:=a) (k:=k) hss hsb h8
     h.ptr h.seedPtr h.readable h.context.scratch h.separate)
     fun u ⟨ku,fu,_,u19,_,_,bu,_⟩ sy => ?_)
-  have cu := h.context.frame ku.rd ku.wr (fu.mono (by simp [fullWrites]))
+  have cu := h.context.frame ku.rd ku.wr ku.sp (fu.mono (by simp [fullWrites]))
   refine WP.mono_syms (Rej8.constants_ok u (by
     rw [u19]; exact Noise.inScratch cu.scratch (by decide) (by decide)))
     fun v ⟨kv,cv,mv,tv⟩ syv => ?_
   have fv : Frame [⟨p+1408,8⟩] u.mem v.mem := by
     rw [mv,u19]
     exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 8)
-  have fvBig : Frame (fullWrites p out) u.mem v.mem := fv.sub (by
+  have fvBig : Frame (fullWrites p out u.sp) u.mem v.mem := fv.sub (by
     intro r hr; simp only [List.mem_singleton] at hr; subst r
     exact ⟨⟨p,2048⟩,by simp [fullWrites],Offset.sub_base p (by decide)⟩)
-  have ctv := cu.frame kv.rd kv.wr fvBig
+  have ctv := cu.frame kv.rd kv.wr kv.sp fvBig
   have v19 : v.gpr .x19=p := (kv.get .x19).trans u19
   have v28 : v.gpr .x27=s.gpr .x27 := (kv.get .x27).trans (ku.get .x27)
   have v16 : v.gpr .x16=table := by rw [tv,syv,sy,h.symbol]

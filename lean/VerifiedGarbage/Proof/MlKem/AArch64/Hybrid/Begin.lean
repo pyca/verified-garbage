@@ -98,7 +98,7 @@ theorem beginM_ok {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc)
         ⟨Context.frame3 ctx ku.rd ku.wr fu hh.tS hh.tF, u19, by rw [ku.get .x27 (by decide)]; exact h.outLeft,
           by rw [ku.get .x27 (by decide)]; exact h.outRight, by rw [sy]; exact h.symbol, fun i hi => buA.byte hi,
           fun i hi => buB.byte hi⟩ pu svu) fun t ht' => ?_
-      have fut : Frame (stepWrites p outA outB) u.mem t.mem := ht'.frame
+      have fut : Frame (stepWrites p outA outB u.sp) u.mem t.mem := ht'.frame
       refine ⟨(ku.trans ht'.keep).mono (by simp [beginRegs3]),
         ((fu.mono (by simp [startWrites, pairWrites3, stepWrites])).trans
           (fut.mono (fun r hr => List.mem_append_left _ hr))),ht'.saved,ht'.progress,ht'.flag,?_,?_⟩

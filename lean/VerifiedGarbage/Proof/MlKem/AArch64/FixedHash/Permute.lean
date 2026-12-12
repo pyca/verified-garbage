@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Sha3.AArch64.CallD8
 import VerifiedGarbage.Proof.Sha3.AArch64.Call
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.AArch64.Call
 
 /-! Permutation calls, by the address in `d8`, keep the fixed hash's saved link slot outside
 of the permutation's 512-byte workspace. -/
@@ -19,7 +20,7 @@ theorem permute_ok (v : Proof.Sha3.AArch64.Permutation)
     (hS : HSetup sc st wk rate s₀) (hg : Rg s₀ s)
     (hd : Proof.Sha3.AArch64.D8 v.callee.name s) :
     WP isa (.seq (.block (ptrTo .x0 sc st ++ ptrTo .x1 sc wk)) v.callee.viaD8) s fun t =>
-      Kept [STr sc st s₀, ⟨s₀.gpr sc + BitVec.ofNat 64 wk,512⟩] s t ∧
+      Kept [STr sc st s₀, ⟨s₀.gpr sc + BitVec.ofNat 64 wk,512⟩, below s₀.sp 48] s t ∧
       stateAt t.mem (s₀.gpr sc + BitVec.ofNat 64 st) =
         keccakF (stateAt s.mem (s₀.gpr sc + BitVec.ofNat 64 st)) := by
   have ns := Proof.Sha3.AArch64.preserved_x0_x1 sc hS.hsc.1
@@ -41,24 +42,33 @@ theorem permute_ok (v : Proof.Sha3.AArch64.Permutation)
     subst r
     exact Covers.tail hS.cov a n ⟨_,List.mem_singleton_self _,
       Nat.le_trans hc (show 512≤640 by decide)⟩
+  have sp₂ : s₂.sp = s₀.sp := by rw [h₂.sp, h₁.sp, hg.sp]
   refine Proof.Sha3.AArch64.callD8_ok v
     (by rw [h₂.get .x0 (by decide),e₁,hg.cs sc hS.hsc.1 hS.hsc.2])
     (by rw [e₂,h₁.get sc (by simpa using ns.1),hg.cs sc hS.hsc.1 hS.hsc.2])
-    hd₂ ds cw
+    hd₂ ds (by rw [sp₂]; have := hS.sp48; omega) cw
     fun t rd wr sp cs vc fr eq => ?_
-  exact ⟨(kk.mono (by simp)).trans ⟨cs,sp,rd,wr,fr,vc⟩, by rw [eq,mm]⟩
+  rw [sp₂] at fr
+  refine ⟨(kk.mono (by simp)).trans ⟨cs,sp,rd,wr,fr.sub fun r hr => ?_,vc⟩, by rw [eq,mm]⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
+  · exact ⟨_, by simp, fun _ h => h⟩
+  · exact ⟨_, by simp, fun _ h => h⟩
+  · exact ⟨_, by simp, below_sub (sp := s₀.sp) (a := 32) (b := 48) (by decide) (by decide)⟩
 
 /-- The saved return address lies beyond the permutation workspace. -/
 theorem link_frame {sc : Reg} {st wk rate : Nat} {s₀ : State} {m m' : Mem}
     (hS : HSetup sc st wk rate s₀)
-    (hf : Frame [STr sc st s₀, ⟨s₀.gpr sc + BitVec.ofNat 64 wk,512⟩] m m') :
+    (hf : Frame [STr sc st s₀, ⟨s₀.gpr sc + BitVec.ofNat 64 wk,512⟩, below s₀.sp 48] m m') :
     m'.readW (s₀.gpr sc + BitVec.ofNat 64 wk + 600) 64 =
       m.readW (s₀.gpr sc + BitVec.ofNat 64 wk + 600) 64 := by
   apply hf.readW (w:=64) (r:=⟨s₀.gpr sc + BitVec.ofNat 64 wk + 600,8⟩)
     (Region.contains_self _ _) ?_ (by decide)
   intro r hr
-  rcases mem2' hr with rfl | rfl
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
   · exact hS.d.symm.sub_left (Offset.sub_base _ (d:=600) (by decide))
   · exact Offset.disjoint_base _ (by decide) (by decide)
+  · exact hS.kwk.symm.sub_left (Offset.sub_base _ (d:=600) (by decide))
 
 end VG.Proof.MlKem.AArch64.FixedHash

@@ -365,7 +365,7 @@ theorem readyM (I : MatInst sha3 v P) {s : State} (h : (kM P v.callee.name).pre 
   have ss := preSD hN.1
   have ts := entryS_tables hN
   have hp0 : Pre P (deL P) (narrowD P s) := kem_unstrip (Decaps.pre_of I.wf ss.1)
-  exact ⟨⟨fun b hb => List.mem_cons_of_mem _ (hp0.rd b hb), hp0.wr, hp0.args, hp0.sp16, hp0.slots, hp0.scw,
+  exact ⟨⟨fun b hb => List.mem_cons_of_mem _ (hp0.rd b hb), hp0.wr, hp0.args, hp0.sp48, hp0.slots, hp0.scw,
     hp0.scl, hp0.wf⟩, ⟨ss.2.sp, ss.2.args⟩, tables_cons ts.1 _, Hybrid.TStk.of ts.2 rfl rfl, d⟩
 
 /-- **The branch for `Â` after the key** is correct, run from the state permitted to read the bytes after the key. -/

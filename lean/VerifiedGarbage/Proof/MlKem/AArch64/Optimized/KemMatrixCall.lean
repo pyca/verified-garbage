@@ -62,7 +62,7 @@ open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
 structure PairOutcomeW (w16 : Bool) (A B : List Byte) (p a b : Addr) (s t : State) : Prop where
   keep : Keep pairRegs s t
-  frame : Frame (stepWrites p a b) s.mem t.mem
+  frame : Frame (stepWrites p a b s.sp) s.mem t.mem
   reducedLeft : ReducedW (cw w16) t.mem a
   reducedRight : ReducedW (cw w16) t.mem b
   left : sampleNTT 280 A=none ∨ sampleNTT 280 A=some (polyAtW (cw w16) t.mem a)
@@ -103,7 +103,7 @@ open VG VG.AArch64 VG.Spec.MlKem
 
 structure LastOutcomeW (w16 : Bool) (B : List Byte) (p out : Addr) (s t : State) : Prop where
  keep : Keep pairRegs s t
- frame : Frame (fullWrites p out) s.mem t.mem
+ frame : Frame (fullWrites p out s.sp) s.mem t.mem
  reduced : ReducedW (cw w16) t.mem out
  result : sampleNTT 280 B=none ∨ sampleNTT 280 B=some (polyAtW (cw w16) t.mem out)
  status : t.gpr .x24=s.gpr .x24 &&& BitVec.ofNat 64 (if (sampleNTT 280 B).isSome then 1 else 0)

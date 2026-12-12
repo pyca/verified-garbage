@@ -126,9 +126,10 @@ theorem start_ok {s : State} {p seed : Addr} {sb ss a b k : Nat}
     (ha : s.gpr .x27+BitVec.ofNat 64 sb=seed)
     (hin : ∀j<4, InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8)
     (hc : Covers [⟨p,2048⟩] s.wr)
-    (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩) :
+    (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩)
+    (hsp : 32 ≤ s.sp.toNat) (hk : (Region.mk p 2048).Disjoint ⟨s.sp - 32, 32⟩) :
     WP isa (.seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a b k)) (Impl.MlKem.AArch64.Paired.squeeze sha3)) s fun t =>
-      Keep startRegs s t ∧ Frame [⟨p,2048⟩] s.mem t.mem ∧ Noise.Saved p s t.mem ∧
+      Keep startRegs s t ∧ Frame [⟨p,2048⟩, ⟨s.sp - 32, 32⟩] s.mem t.mem ∧ Noise.Saved p s t.mem ∧
       t.gpr .x19=p ∧ t.gpr .x22=0 ∧
       PairAt t.mem p (iterF 3 (seedState s.mem seed a k)) (iterF 3 (seedState s.mem seed b k)) ∧
       Blocks t.mem (p+400) 3 (seedState s.mem seed a k) ∧
@@ -162,27 +163,35 @@ theorem start_ok {s : State} {p seed : Addr} {sb ss a b k : Nat}
       rw [ku.wr]
       have ha : Covers [pairR p] s.wr := by
         simpa only [BitVec.add_zero,pairR] using (Noise.coversScratch (off := 0) (len := 400) hc (by decide))
-      exact Noise.coversTwo ha (Noise.coversScratch (off := 1536) (len := 136) hc (by decide)))) fun t ht => ?_
+      exact Noise.coversTwo ha (Noise.coversScratch (off := 1536) (len := 136) hc (by decide)))
+    (by rw [ku.sp]; exact hsp) (by rw [ku.sp]; exact hk.sub_left (Region.sub_prefix (by decide : 400≤2048)))
+    (by rw [ku.sp]; exact hk.sub_left (Offset.sub_base p (by decide)))
+    (by rw [ku.sp]; exact hk.sub_left (Offset.sub_base p (by decide)))
+    (by rw [ku.sp]; exact hk.sub_left (Offset.sub_base p (by decide)))) fun t ht => ?_
+  have hf := ht.frame
+  rw [ku.sp] at hf
   refine ⟨(ku.trans ht.keep),?_,?_,ht.ptr,?_,ht.pair,ht.oa,ht.ob⟩
   · have fi : Frame [⟨p,2048⟩] s.mem u.mem := fu.sub (by
       intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
       rcases hr with rfl | rfl
       · exact ⟨⟨p,2048⟩,by simp,Offset.sub_base p (by decide)⟩
       · exact ⟨⟨p,2048⟩,by simp,Region.sub_prefix (by decide : 400≤2048)⟩)
-    exact fi.trans (ht.frame.sub (by
+    exact (fi.mono (by simp)).trans (hf.sub (by
       intro r hr; simp only [squeezeWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl | rfl | rfl
       · exact ⟨⟨p,2048⟩,by simp,Region.sub_prefix (by decide : 400≤2048)⟩
       · exact ⟨⟨p,2048⟩,by simp,Offset.sub_base p (by decide)⟩
       · exact ⟨⟨p,2048⟩,by simp,Offset.sub_base p (by decide)⟩
-      · exact ⟨⟨p,2048⟩,by simp,Offset.sub_base p (by decide)⟩))
-  · apply sv.frame ht.frame
+      · exact ⟨⟨p,2048⟩,by simp,Offset.sub_base p (by decide)⟩
+      · exact ⟨_,by simp,fun _ h => h⟩))
+  · apply sv.frame hf
     intro r hr; simp only [squeezeWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact Offset.disjoint_base p (by decide) (by decide)
     · exact Offset.disjoint p (by decide) (by decide) (by decide)
     · exact Offset.disjoint p (by decide) (by decide) (by decide)
     · exact Offset.disjoint p (by decide) (by decide) (by decide)
+    · exact hk.sub_left (Offset.sub_base p (by decide))
   · apply BitVec.eq_of_toNat_eq; exact ht.count
 
 end VG.Proof.MlKem.AArch64.Paired

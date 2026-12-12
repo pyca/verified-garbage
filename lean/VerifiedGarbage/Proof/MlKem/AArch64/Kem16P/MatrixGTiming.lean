@@ -367,10 +367,10 @@ theorem gPrep_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State} {p see
   obtain fv : Frame [⟨p + 1408, 8⟩] u.mem v.mem := by
     rw [mv, hu.ptr]
     exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 8)
-  obtain fvBig : Frame (fullWrites p out) u.mem v.mem := fv.sub (by
+  obtain fvBig : Frame (fullWrites p out u.sp) u.mem v.mem := fv.sub (by
     intro r hr; simp only [List.mem_singleton] at hr; subst r
     exact ⟨⟨p, 2048⟩, by simp [fullWrites], Offset.sub_base p (by decide)⟩)
-  obtain ctv := ctxu.frame kv.rd kv.wr fvBig
+  obtain ctv := ctxu.frame kv.rd kv.wr kv.sp fvBig
   obtain v19 : v.gpr .x19 = p := (kv.get .x19).trans hu.ptr
   obtain v16 : v.gpr .x16 = table := by rw [tv, syv, syu, g.symbol]
   obtain streamV : ∀ i < 504, v.mem ((p + 400) + BitVec.ofNat 64 i) = xofByte (seedBytes s.mem seed a L.k) i := by
@@ -413,7 +413,7 @@ theorem GPrepared.reject {w16 : Bool} {B : List Byte} {p seed out table : Addr} 
     h.saved.frame r.frame (by
       simp only [List.mem_singleton, forall_eq]
       exact h.context.apart.sub_left (Offset.sub_base p (by decide))),
-    h.context.frame r.keep.rd r.keep.wr fwBig, (r.keep.get .x19).trans h.pointer, ?_, r.flagValue⟩
+    h.context.frame r.keep.rd r.keep.wr r.keep.sp fwBig, (r.keep.get .x19).trans h.pointer, ?_, r.flagValue⟩
   rw [← h.seed]; unfold seedBytes
   rw [bytesAt_frame r.frame (by simp only [List.mem_singleton, forall_eq]; exact hseedOut) (by decide)]
 

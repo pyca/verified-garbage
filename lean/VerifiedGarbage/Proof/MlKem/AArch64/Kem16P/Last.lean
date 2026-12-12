@@ -250,7 +250,7 @@ theorem startB_ok (L : Impl.MlKem.AArch64.KemLay) {s : State} {p seed R B₀ : A
 /-! ## The rejection and the singleton -/
 
 /-- What the singleton writes. -/
-def fullWritesP (p out B₀ : Addr) : List Region := fullWrites p out ++ [bufR B₀]
+def fullWritesP (p out B₀ sp : Addr) : List Region := fullWrites p out sp ++ [bufR B₀]
 
 /-- The singleton's buffers, apart from the rest of its memory. -/
 structure BufApart (p seed out table R B₀ : Addr) : Prop where
@@ -261,7 +261,7 @@ structure BufApart (p seed out table R B₀ : Addr) : Prop where
 
 theorem ctx_frameP {s t : State} {p out table B₀ : Addr} (h : SingleContext p out table s)
     (htb : (Region.mk table 4096).Disjoint (bufR B₀))
-    (hr : t.rd = s.rd) (hw : t.wr = s.wr) (hf : Frame (fullWritesP p out B₀) s.mem t.mem) :
+    (hr : t.rd = s.rd) (hw : t.wr = s.wr) (hf : Frame (fullWritesP p out B₀ s.sp) s.mem t.mem) :
     SingleContext p out table t := by
   refine ⟨by rw [hw]; exact h.scratch, by rw [hw]; exact h.output, h.apart, ?_,
     by rw [hr, hw]; exact h.readable, h.tableScratch, h.tableOut⟩
@@ -284,7 +284,7 @@ def lastStartP (sha3 : Bool) (sb ss a k off bo N₀ : Nat) (w16 : Bool) : Prog i
 structure LastStartPostP (w16 : Bool) (B : Nat → Byte) (p out table R B₀ : Addr) (N₀ : Nat)
     (s t : State) : Prop where
   keep : Keep Paired.lastStartRegs s t
-  frame : Frame (fullWritesP p out B₀) s.mem t.mem
+  frame : Frame (fullWritesP p out B₀ s.sp) s.mem t.mem
   saved : Noise.Saved p s t.mem
   context : SingleContext p out table t
   coeffs : Rej8.Scalar.CoeffsW w16 t.mem out (sampleAfter [] B 168)
@@ -312,7 +312,7 @@ theorem lastStartP_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State}
       (Impl.MlKem.AArch64.Paired.reject 400 off .x22 w16)) u
       (LastStartPostP w16 (xofByte (seedBytes s.mem seed a L.k)) p out table R B₀ N₀ s))
     (fun u ⟨ku, fu, svu, u19, bu, pu⟩ sy => by
-      obtain fuP : Frame (fullWritesP p out B₀) s.mem u.mem :=
+      obtain fuP : Frame (fullWritesP p out B₀ s.sp) s.mem u.mem :=
         fu.mono (by simp [fullWritesP, fullWrites])
       obtain cu := ctx_frameP ctx ap.table ku.rd ku.wr fuP
       refine WP.seq (WP.mono_syms (Rej8.constants_ok u (by
@@ -321,7 +321,7 @@ theorem lastStartP_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State}
       obtain fv : Frame [⟨p + 1408, 8⟩] u.mem v.mem := by
         rw [mv, u19]
         exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 8)
-      obtain fvBig : Frame (fullWritesP p out B₀) u.mem v.mem := fv.sub (by
+      obtain fvBig : Frame (fullWritesP p out B₀ u.sp) u.mem v.mem := fv.sub (by
         intro r hr; simp only [List.mem_singleton] at hr; subst r
         exact ⟨⟨p, 2048⟩, by simp [fullWritesP, fullWrites], Offset.sub_base p (by decide)⟩)
       obtain ctv := ctx_frameP cu ap.table kv.rd kv.wr fvBig
@@ -383,7 +383,7 @@ theorem lastP_eq (L : Impl.MlKem.AArch64.KemLay) (N₀ : Nat) :
 
 structure LastPostP (w16 : Bool) (B : List Byte) (p out R B₀ : Addr) (N₀ : Nat) (s t : State) : Prop where
   keep : Keep Paired.pairRegs s t
-  frame : Frame (fullWritesP p out B₀) s.mem t.mem
+  frame : Frame (fullWritesP p out B₀ s.sp) s.mem t.mem
   coeffs : CoeffsUpToW w16 t.mem out (sampleAfter [] (xofByte B) 280).length
     (Sample.cvW w16 (sampleAfter [] (xofByte B) 280)) (fun _ => 0)
   reduced : ReducedW (cw w16) t.mem out
@@ -394,7 +394,7 @@ structure LastPostP (w16 : Bool) (B : List Byte) (p out R B₀ : Addr) (N₀ : N
 
 structure LastReadyP (w16 : Bool) (B : List Byte) (p out R B₀ : Addr) (N₀ : Nat) (s t : State) : Prop where
   keep : Keep Paired.pairWorkingRegs s t
-  frame : Frame (fullWritesP p out B₀) s.mem t.mem
+  frame : Frame (fullWritesP p out B₀ s.sp) s.mem t.mem
   saved : Noise.Saved p s t.mem
   ptr : t.gpr .x19 = p
   coeffs : CoeffsUpToW w16 t.mem out (sampleAfter [] (xofByte B) 280).length

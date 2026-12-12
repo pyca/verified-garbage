@@ -27,7 +27,8 @@ section
 namespace VG.Proof.MlKem.AArch64.Paired
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
-def stepWrites (p a b : Addr) : List Region := [⟨p,2048⟩,polyRegion a,polyRegion b]
+/-- What a step writes, with the stack pointer at `sp`: the permutation's frame too. -/
+def stepWrites (p a b sp : Addr) : List Region := [⟨p,2048⟩,polyRegion a,polyRegion b,⟨sp - 32, 32⟩]
 
 structure Context (p a b c : Addr) (s : State) : Prop where
   scratch : Covers [⟨p,2048⟩] s.wr
@@ -41,19 +42,28 @@ structure Context (p a b c : Addr) (s : State) : Prop where
   tableScratch : (Region.mk c 4096).Disjoint ⟨p,2048⟩
   tableA : (Region.mk c 4096).Disjoint (polyRegion a)
   tableB : (Region.mk c 4096).Disjoint (polyRegion b)
+  /-- The permutation's frame, below the stack pointer, apart from the rest. -/
+  sp32 : 32 ≤ s.sp.toNat
+  stkP : (Region.mk p 2048).Disjoint ⟨s.sp - 32, 32⟩
+  stkA : (polyRegion a).Disjoint ⟨s.sp - 32, 32⟩
+  stkB : (polyRegion b).Disjoint ⟨s.sp - 32, 32⟩
+  stkT : (Region.mk c 4096).Disjoint ⟨s.sp - 32, 32⟩
 
 theorem Context.frame {s t : State} {p a b c : Addr} (h : Context p a b c s)
-    (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hf : Frame (stepWrites p a b) s.mem t.mem) : Context p a b c t := by
+    (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hs : t.sp=s.sp) (hf : Frame (stepWrites p a b s.sp) s.mem t.mem) :
+    Context p a b c t := by
   refine ⟨by simpa only [hw] using h.scratch,by simpa only [hw] using h.outA,
     by simpa only [hw] using h.outB,h.farA,h.farB,h.apart,?_,by simpa only [hr,hw] using h.readable,
-    h.tableScratch,h.tableA,h.tableB⟩
+    h.tableScratch,h.tableA,h.tableB,by rw [hs]; exact h.sp32,by rw [hs]; exact h.stkP,by rw [hs]; exact h.stkA,
+    by rw [hs]; exact h.stkB,by rw [hs]; exact h.stkT⟩
   exact h.artifact.frame hf (by
     intro r hh
     simp only [stepWrites,List.mem_cons,List.not_mem_nil,or_false] at hh
-    rcases hh with rfl|rfl|rfl
+    rcases hh with rfl|rfl|rfl|rfl
     · exact h.tableScratch
     · exact h.tableA
-    · exact h.tableB)
+    · exact h.tableB
+    · exact h.stkT)
 
 theorem Context.envW {w16 : Bool} {s : State} {p a b c out : Addr} {N off : Nat} {B : Nat→Byte}
     (h : Context p a b c s) (hx : s.gpr .x16=c) (hn : N≤280) (ho : off+3*N+4≤2048)
@@ -221,7 +231,7 @@ theorem bounded_of_full_four {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Add
 theorem ProgressW.only {w16 : Bool} {A B : Spec.Sha3.State} {n : Nat} {p a b c : Addr} {s u : State}
     (h : ProgressW w16 A B n p a b c s) {rs : List Reg} (k : Only rs s u) (hr : .x19 ∉ rs := by decide) :
     ProgressW w16 A B n p a b c u := by
-  refine ⟨h.context.frame k.rd k.wr (by rw [k.mem]; exact Frame.refl _ _),?_,?_,?_,?_,?_,?_⟩
+  refine ⟨h.context.frame k.rd k.wr k.sp (by rw [k.mem]; exact Frame.refl _ _),?_,?_,?_,?_,?_,?_⟩
   · rw [k.get .x19 hr]; exact h.ptr
   all_goals rw [k.mem]
   · exact h.pair
@@ -266,7 +276,7 @@ theorem resume_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : Sta
       Only [.x24] t v ∧ v.gpr .x24=t.gpr .x24 &&& t.gpr .x6 :=
     wp_and fun v kv ev=>wp_nil ⟨kv,ev⟩
   refine WP.seq (WP.mono hand fun v ⟨kv,ev⟩ => ?_)
-  have cv : Context p a b c v := ht.context.frame kv.rd kv.wr (by rw [kv.mem]; exact Frame.refl _ _)
+  have cv : Context p a b c v := ht.context.frame kv.rd kv.wr kv.sp (by rw [kv.mem]; exact Frame.refl _ _)
   refine WP.mono (zeroBoth_ok cv (by rw [kv.get .x19]; exact ht.ptr)
     (accepted_length A 5) (accepted_length B 5)
     (by rw [kv.mem]; exact ht.left) (by rw [kv.mem]; exact ht.right)

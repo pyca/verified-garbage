@@ -87,7 +87,7 @@ structure WideM (P : KemLay) (s : State) : Prop where
 theorem preM_wide (hP : P.Wf) (hl : P.dkLen + mLen P ≤ 65536) {s : State} (h : (keyGenAArch64M P).pre s) :
     WideM P s := by
   obtain ⟨-, -, d01, d02, d03, d12, d13, d23, -, k0, k1, k2, k3⟩ := h
-  have sub : Region.Sub ⟨s.sp - 16, 16⟩ (frame s.sp) := below_sub (by decide) (by decide)
+  have sub : Region.Sub ⟨s.sp - 48, 48⟩ (frame s.sp) := below_sub (by decide) (by decide)
   have stk : ∀ b < 4, (frame s.sp).Disjoint ⟨kA s b, kLM P b⟩ := fun b hb => by
     rcases (by omega_using [hb] : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3) with rfl | rfl | rfl | rfl
     exacts [k0, k1, k2, k3]

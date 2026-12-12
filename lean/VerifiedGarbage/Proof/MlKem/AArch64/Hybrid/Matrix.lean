@@ -73,7 +73,7 @@ theorem pairMCode_ok {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HS
     ⟨k.gpr, k.rd, k.wr, k.sp, k.vcs⟩
   refine WP.mono (finish_ok (sha3 := sha3) (initial := initial) hk (Frame.refl _ _) hu.saved hu.progress
     (by rw [sy]; exact h.symbol) hu.flag (hu.keep.get .x24) h24) fun t ht => ?_
-  have fut : Frame (stepWrites p outA outB) u.mem t.mem := ht.frame
+  have fut : Frame (stepWrites p outA outB u.sp) u.mem t.mem := ht.frame
   have hSt : ∀ r ∈ stepWrites p outA outB, (stR st).Disjoint r := by
     intro r hr; simp only [stepWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl

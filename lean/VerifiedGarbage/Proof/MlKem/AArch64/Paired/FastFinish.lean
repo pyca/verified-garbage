@@ -83,7 +83,7 @@ theorem fast_finish {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : S
 /-- A call changes nothing `ProgressW` reads. -/
 theorem ProgressW.callEntry {w16 : Bool} {A B : Spec.Sha3.State} {n : Nat} {p a b c : Addr} {s : State}
     (h : ProgressW w16 A B n p a b c s) : ProgressW w16 A B n p a b c s.callEntry :=
-  ⟨h.context.frame rfl rfl (Frame.refl _ _),(State.callEntry_gpr s (by decide)).trans h.ptr,h.pair,h.left,h.right,
+  ⟨h.context.frame rfl rfl rfl (Frame.refl _ _),(State.callEntry_gpr s (by decide)).trans h.ptr,h.pair,h.left,h.right,
     h.saveLeft,h.saveRight⟩
 
 /-- `ResumePostW` after the call, but that `x30` is unknown. -/

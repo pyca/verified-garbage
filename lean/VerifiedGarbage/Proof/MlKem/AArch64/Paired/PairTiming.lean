@@ -223,7 +223,7 @@ theorem BoundedW.cleanup {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {
 
 theorem CleanupW.only {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
     (h : CleanupW w16 A B p a b c s) (k : Only [.x24] s u) : CleanupW w16 A B p a b c u := by
-  refine ⟨h.context.frame k.rd k.wr (by rw [k.mem]; exact Frame.refl _ _),?_,?_,?_,?_,?_⟩
+  refine ⟨h.context.frame k.rd k.wr k.sp (by rw [k.mem]; exact Frame.refl _ _),?_,?_,?_,?_,?_⟩
   · rw [k.get .x19]; exact h.pointer
   all_goals rw [k.mem]
   · exact h.left
@@ -517,8 +517,8 @@ theorem nextBlock_ready {w16 : Bool} {s : State} {A B : Spec.Sha3.State} {L M : 
  rcases h with ⟨ctx,hp,sym,pair,hl,hm,ca,cb,sa,sb⟩
  refine WP.mono_syms (nextBlock_ok (sha3 := sha3) hp ctx.scratch pair) fun u h hsym => ?_
  rcases h with ⟨ku,fu,precise,up,pu,ra,rb,cs,ut⟩
- have fu' : Frame (stepWrites p a b) s.mem u.mem := fu.mono (by simp [stepWrites])
- have cu := ctx.frame ku.rd ku.wr fu'
+ have fu' : Frame (stepWrites p a b s.sp) s.mem u.mem := fu.mono (by simp [stepWrites])
+ have cu := ctx.frame ku.rd ku.wr ku.sp fu'
  have ux : u.gpr .x16=c := by rw [ut,hsym,sym]
  have ua := coeffs_frame ca hl fu (by intro r hr; rw [List.mem_singleton.mp hr]; exact ctx.farA.symm)
  have ub := coeffs_frame cb hm fu (by intro r hr; rw [List.mem_singleton.mp hr]; exact ctx.farB.symm)

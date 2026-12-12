@@ -145,14 +145,16 @@ theorem plainStep_ok {s : State} {p a b : Addr} {A B : Spec.Sha3.State}
     (hpa : (pairR p).Disjoint (rateR21 a)) (hpb : (pairR p).Disjoint (rateR21 b))
     (hpw : (pairR p).Disjoint (X2.callR (p+1536)))
     (hca : (X2.callR (p+1536)).Disjoint (rateR21 a)) (hcb : (X2.callR (p+1536)).Disjoint (rateR21 b))
-    (hcov : Covers [pairR p,X2.callR (p+1536)] s.wr) :
+    (hcov : Covers [pairR p,X2.callR (p+1536)] s.wr)
+    (hsp : 32 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 32, 32⟩)
+    (hck : (X2.callR (p+1536)).Disjoint ⟨s.sp - 32, 32⟩) :
     WP isa (Impl.MlKem.AArch64.Paired.plainStep sha3) s fun t =>
       Keep (blockRegs++([.x20,.x21] : List Reg)) s t ∧ PairAt t.mem p (Spec.Sha3.keccakF A) (Spec.Sha3.keccakF B) ∧
       Rate21 t.mem a (Spec.Sha3.keccakF A) ∧ Rate21 t.mem b (Spec.Sha3.keccakF B) ∧
-      Frame [pairR p,rateR21 a,rateR21 b,X2.callR (p+1536)] s.mem t.mem ∧
+      Frame [pairR p,rateR21 a,rateR21 b,X2.callR (p+1536),⟨s.sp - 32, 32⟩] s.mem t.mem ∧
       t.gpr .x20=a+168 ∧ t.gpr .x21=b+168 := by
   refine WP.seq (WP.mono (X2.callAny_ok sha3 (by decide) (by decide) (by decide) (by decide) (by decide)
-    hp (by rw [hp]; rfl) hpw pair hcov) fun u ⟨hu,vu,fu,pu⟩ => ?_)
+    hp (by rw [hp]; rfl) hpw hsp hpk hck pair hcov) fun u ⟨hu,vu,fu,pu⟩ => ?_)
   have ku : Keep blockRegs s u := ⟨hu.gpr,hu.rd,hu.wr,hu.sp,vu⟩
   refine WP.mono (squeezeTailCall_ok ((ku.get .x19).trans hp) ((ku.get .x20).trans ha)
     ((ku.get .x21).trans hb) pu (fun i hi => by rw [ku.rd,ku.wr]; exact hin i hi)
@@ -180,13 +182,15 @@ theorem squeezeStep_ok {s : State} {p a b : Addr} {A B : Spec.Sha3.State}
     (hpa : (pairR p).Disjoint (rateR21 a)) (hpb : (pairR p).Disjoint (rateR21 b))
     (hpw : (pairR p).Disjoint (X2.callR (p+1536)))
     (hca : (X2.callR (p+1536)).Disjoint (rateR21 a)) (hcb : (X2.callR (p+1536)).Disjoint (rateR21 b))
-    (hcov : Covers [pairR p,X2.callR (p+1536)] s.wr) :
+    (hcov : Covers [pairR p,X2.callR (p+1536)] s.wr)
+    (hsp : 32 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 32, 32⟩)
+    (hck : (X2.callR (p+1536)).Disjoint ⟨s.sp - 32, 32⟩) :
     WP isa (squeezeBody sha3) s fun t =>
       Keep squeezeRegs s t ∧ PairAt t.mem p (Spec.Sha3.keccakF A) (Spec.Sha3.keccakF B) ∧
       Rate21 t.mem a (Spec.Sha3.keccakF A) ∧ Rate21 t.mem b (Spec.Sha3.keccakF B) ∧
-      Frame [pairR p,rateR21 a,rateR21 b,X2.callR (p+1536)] s.mem t.mem ∧
+      Frame [pairR p,rateR21 a,rateR21 b,X2.callR (p+1536),⟨s.sp - 32, 32⟩] s.mem t.mem ∧
       t.gpr .x20=a+168 ∧ t.gpr .x21=b+168 ∧ t.gpr .x22=s.gpr .x22-1 := by
-  refine WP.seq (WP.mono (plainStep_ok (sha3 := sha3) hp ha hb pair hin hwa hwb hd hpa hpb hpw hca hcb hcov)
+  refine WP.seq (WP.mono (plainStep_ok (sha3 := sha3) hp ha hb pair hin hwa hwb hd hpa hpb hpw hca hcb hcov hsp hpk hck)
     fun v ⟨kv,pv,av,bv,fv,v20,v21⟩ => wp_subImm (by decide) fun t ht et => wp_nil ?_)
   refine ⟨(kv.trans ht.keep).mono (by simp [squeezeRegs]),?_,?_,?_,?_,
     (ht.get .x20).trans v20,(ht.get .x21).trans v21,?_⟩
@@ -217,7 +221,7 @@ theorem block_sub (a : Addr) {j : Nat} (hj : j<3) :
     Region.Sub (rateR21 (blockAt a j)) (streamR a) :=
   Offset.sub_base a (by omega_using [hj])
 
-def squeezeWrites (p a b : Addr) : List Region := [pairR p,streamR a,streamR b,X2.callR (p+1536)]
+def squeezeWrites (p a b sp : Addr) : List Region := [pairR p,streamR a,streamR b,X2.callR (p+1536),⟨sp - 32, 32⟩]
 
 structure SInv (initial : State) (p a b : Addr) (A B : Spec.Sha3.State) (k : Nat) (s : State) : Prop where
   keep : Keep squeezeRegs initial s
@@ -226,15 +230,15 @@ structure SInv (initial : State) (p a b : Addr) (A B : Spec.Sha3.State) (k : Nat
   pa : s.gpr .x20=blockAt a k
   pb : s.gpr .x21=blockAt b k
   count : (s.gpr .x22).toNat=3-k
-  frame : Frame (squeezeWrites p a b) initial.mem s.mem
+  frame : Frame (squeezeWrites p a b initial.sp) initial.mem s.mem
   oa : Blocks s.mem a k A
   ob : Blocks s.mem b k B
 
-theorem extend_blocks {m m' : Mem} {p a b : Addr} {A : Spec.Sha3.State} {k : Nat} (hk : k<3)
+theorem extend_blocks {m m' : Mem} {p a b : Addr} {K : Region} {A : Spec.Sha3.State} {k : Nat} (hk : k<3)
     (old : Blocks m a k A) (new : Rate21 m' (blockAt a k) (iterF (k+1) A))
-    (hf : Frame [pairR p,rateR21 (blockAt a k),rateR21 (blockAt b k),X2.callR (p+1536)] m m')
+    (hf : Frame [pairR p,rateR21 (blockAt a k),rateR21 (blockAt b k),X2.callR (p+1536),K] m m')
     (hpa : (pairR p).Disjoint (streamR a)) (hab : (streamR a).Disjoint (streamR b))
-    (hwa : (X2.callR (p+1536)).Disjoint (streamR a)) : Blocks m' a (k+1) A := by
+    (hwa : (X2.callR (p+1536)).Disjoint (streamR a)) (hak : (streamR a).Disjoint K) : Blocks m' a (k+1) A := by
   intro j hj
   by_cases he : j=k
   · subst j; exact new
@@ -244,11 +248,12 @@ theorem extend_blocks {m m' : Mem} {p a b : Addr} {A : Spec.Sha3.State} {k : Nat
       Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])
     rw [hf.readW hc (by
         intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl
+        rcases hr with rfl | rfl | rfl | rfl | rfl
         · exact (hpa.sub_right (block_sub a (by omega_using [hk, hj]))).symm
         · exact Offset.disjoint a (Or.inl (by omega_using [hj, he])) (by omega_using [hk, hj]) (by omega_using [hk])
         · exact (hab.sub_left (block_sub a (by omega_using [hk, hj]))).sub_right (block_sub b hk)
-        · exact (hwa.sub_right (block_sub a (by omega_using [hk, hj]))).symm) (by decide)]
+        · exact (hwa.sub_right (block_sub a (by omega_using [hk, hj]))).symm
+        · exact hak.sub_left (block_sub a (by omega_using [hk, hj]))) (by decide)]
     exact old j hjk i hi
 
 theorem squeeze_ok {s : State} {p a b : Addr} {A B : Spec.Sha3.State}
@@ -262,7 +267,10 @@ theorem squeeze_ok {s : State} {p a b : Addr} {A B : Spec.Sha3.State}
     (hwa' : (X2.callR (p+1536)).Disjoint (streamR a))
     (hwb' : (X2.callR (p+1536)).Disjoint (streamR b))
     (hpw : (pairR p).Disjoint (X2.callR (p+1536)))
-    (hcov : Covers [pairR p,X2.callR (p+1536)] s.wr) :
+    (hcov : Covers [pairR p,X2.callR (p+1536)] s.wr)
+    (hsp : 32 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 32, 32⟩)
+    (hck : (X2.callR (p+1536)).Disjoint ⟨s.sp - 32, 32⟩)
+    (hak : (streamR a).Disjoint ⟨s.sp - 32, 32⟩) (hbk : (streamR b).Disjoint ⟨s.sp - 32, 32⟩) :
     WP isa (Impl.MlKem.AArch64.Paired.squeeze sha3) s (SInv s p a b A B 3) := by
   apply count_loop (by decide : 0<3) (SInv s p a b A B)
   · intro k hk t h
@@ -273,7 +281,9 @@ theorem squeeze_ok {s : State} {p a b : Addr} {A B : Spec.Sha3.State}
       ((hab.sub_left (block_sub a hk)).sub_right (block_sub b hk))
       (hpa.sub_right (block_sub a hk)) (hpb.sub_right (block_sub b hk)) hpw
       (hwa'.sub_right (block_sub a hk)) (hwb'.sub_right (block_sub b hk))
-      (by rw [h.keep.wr]; exact hcov)) fun u ⟨ku,pu,au,bu,fu,ua,ub,uc⟩ => ?_
+      (by rw [h.keep.wr]; exact hcov) (by rw [h.keep.sp]; exact hsp) (by rw [h.keep.sp]; exact hpk)
+      (by rw [h.keep.sp]; exact hck)) fun u ⟨ku,pu,au,bu,fu,ua,ub,uc⟩ => ?_
+    rw [h.keep.sp] at fu
     have count : (u.gpr .x22).toNat=3-(k+1) := by
       rw [uc,toNat_sub_n (by rw [h.count]; change 1≤3-k; omega_using [hk]),h.count]
       change 3-k-1=3-(k+1); omega_using []
@@ -286,16 +296,17 @@ theorem squeeze_ok {s : State} {p a b : Addr} {A B : Spec.Sha3.State}
       rw [BitVec.add_assoc,← BitVec.ofNat_add]; congr 2
     · exact h.frame.trans (fu.sub (by
         intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl
+        rcases hr with rfl | rfl | rfl | rfl | rfl
         · exact ⟨pairR p,by simp [squeezeWrites],fun _ h => h⟩
         · exact ⟨streamR a,by simp [squeezeWrites],block_sub a hk⟩
         · exact ⟨streamR b,by simp [squeezeWrites],block_sub b hk⟩
-        · exact ⟨X2.callR (p+1536),by simp [squeezeWrites],fun _ h => h⟩))
-    · exact extend_blocks hk h.oa (by simpa only [iterF_succ] using au) fu hpa hab hwa'
-    · apply extend_blocks hk h.ob (by simpa only [iterF_succ] using bu) _ hpb hab.symm hwb'
+        · exact ⟨X2.callR (p+1536),by simp [squeezeWrites],fun _ h => h⟩
+        · exact ⟨_,by simp [squeezeWrites],fun _ h => h⟩))
+    · exact extend_blocks hk h.oa (by simpa only [iterF_succ] using au) fu hpa hab hwa' hak
+    · apply extend_blocks hk h.ob (by simpa only [iterF_succ] using bu) _ hpb hab.symm hwb' hbk
       exact fu.mono (by
         intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr ⊢
-        rcases hr with h | h | h | h <;> simp [h])
+        rcases hr with h | h | h | h | h <;> simp [h])
   · exact ⟨⟨fun _ _ => rfl,rfl,rfl,rfl,fun _ _ => rfl⟩,pair,hp,
       by simpa [blockAt] using ha,by simpa [blockAt] using hb,hcount,Frame.refl _ _,
       fun j hj => by omega,fun j hj => by omega⟩

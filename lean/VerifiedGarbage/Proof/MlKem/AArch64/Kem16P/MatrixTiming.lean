@@ -114,7 +114,7 @@ theorem lastPrepP_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State}
       (LastPreparedP w16 (xofByte (seedBytes s.mem seed a L.k)) p out table s) := by
   refine WP.seq (WP.mono_syms (startB_ok (sha3 := sha3) L (a := a) hN hbo hss hsb h8 ps.ptr ps.seedPtr ps.readable
     ps.separate hl hR hB) fun u ⟨ku, fu, _, u19, bu, _⟩ sy => ?_)
-  have fuP : Frame (fullWritesP p out B₀) s.mem u.mem :=
+  have fuP : Frame (fullWritesP p out B₀ s.sp) s.mem u.mem :=
     fu.mono (by simp [fullWritesP, fullWrites])
   have cu := ctx_frameP ps.context ap.table ku.rd ku.wr fuP
   refine WP.mono_syms (Rej8.constants_ok u (by
@@ -123,7 +123,7 @@ theorem lastPrepP_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State}
   have fv : Frame [⟨p + 1408, 8⟩] u.mem v.mem := by
     rw [mv, u19]
     exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 8)
-  have fvBig : Frame (fullWritesP p out B₀) u.mem v.mem := fv.sub (by
+  have fvBig : Frame (fullWritesP p out B₀ u.sp) u.mem v.mem := fv.sub (by
     intro r hr; simp only [List.mem_singleton] at hr; subst r
     exact ⟨⟨p, 2048⟩, by simp [fullWritesP, fullWrites], Offset.sub_base p (by decide)⟩)
   have ctv := ctx_frameP cu ap.table kv.rd kv.wr fvBig

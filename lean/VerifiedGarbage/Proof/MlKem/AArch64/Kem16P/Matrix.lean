@@ -321,7 +321,7 @@ theorem singleton_stepQ {s₀ s : State} (hp : Pre P L s₀) {mA : Mem} {ρ : Li
 /-- `Paired.LastOutcomeW`, with the singleton's PRF outputs. -/
 structure LastOutcomeP (w16 : Bool) (B : List Byte) (p out R B₀ : Addr) (N₀ : Nat) (s t : State) : Prop where
   keep : Keep Paired.pairRegs s t
-  frame : Frame (fullWritesP p out B₀) s.mem t.mem
+  frame : Frame (fullWritesP p out B₀ s.sp) s.mem t.mem
   reduced : ReducedW (cw w16) t.mem out
   result : sampleNTT 280 B = none ∨ sampleNTT 280 B = some (polyAtW (cw w16) t.mem out)
   status : t.gpr .x24 = s.gpr .x24 &&& BitVec.ofNat 64 (if (sampleNTT 280 B).isSome then 1 else 0)

@@ -371,7 +371,7 @@ variable {P : KemLay} {L : Layout}
 
 theorem readonly_enc {s₀ s : State} (hp : Pre P L s₀) (h : KB P L s₀ s)
     {kE eo kC co : Nat} (ha : EncArgs P L kE eo kC co)
-    {r : Region} (td : ∀q∈s.wr,r.Disjoint q) (ts : r.Disjoint (below s.sp 16)) :
+    {r : Region} (td : ∀q∈s.wr,r.Disjoint q) (ts : r.Disjoint (below s.sp 48)) :
     ∀q∈encW P L s₀ kC co,r.Disjoint q := by
   have hw := hp.wf
   intro q hq

@@ -41,7 +41,7 @@ theorem lastSample_eq (L : KemLay) (kg : Bool) (w16 : Bool) :
 
 structure LastPostW (w16 : Bool) (B : List Byte) (p out : Addr) (s t : State) : Prop where
  keep : Keep pairRegs s t
- frame : Frame (fullWrites p out) s.mem t.mem
+ frame : Frame (fullWrites p out s.sp) s.mem t.mem
  coeffs : CoeffsUpToW w16 t.mem out (sampleAfter [] (xofByte B) 280).length (Sample.cvW w16 (sampleAfter [] (xofByte B) 280)) (fun _=>0)
  reduced : ReducedW (cw w16) t.mem out
  result : ((sampleAfter [] (xofByte B) 280).length=256 ∧ sampleNTT 280 B=some (polyAtW (cw w16) t.mem out)) ∨
@@ -50,7 +50,7 @@ structure LastPostW (w16 : Bool) (B : List Byte) (p out : Addr) (s t : State) : 
 
 structure LastReadyW (w16 : Bool) (B : List Byte) (p out : Addr) (s t : State) : Prop where
  keep : Keep pairWorkingRegs s t
- frame : Frame (fullWrites p out) s.mem t.mem
+ frame : Frame (fullWrites p out s.sp) s.mem t.mem
  saved : Noise.Saved p s t.mem
  ptr : t.gpr .x19=p
  coeffs : CoeffsUpToW w16 t.mem out (sampleAfter [] (xofByte B) 280).length (Sample.cvW w16 (sampleAfter [] (xofByte B) 280)) (fun _=>0)

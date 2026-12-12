@@ -20,7 +20,7 @@ concatenation of its input pieces, and writes consecutive output to its output
 pieces (`hashWith_ok`): from the all-zero state (`repr_nil`), each `absorb`
 continues the message from the position the previous one returned, the
 padding, and each `squeeze` continues the output. It changes only the Keccak
-state and working space, the outputs, the 16 bytes below the stack pointer,
+state and working space, the outputs, the 48 bytes below the stack pointer,
 and registers that are not callee-saved (or `x30`).
 -/
 
@@ -107,7 +107,7 @@ structure HSetup (sc : Reg) (st wk rate : Nat) (s₀ : State) : Prop where
   hwk : wk < 65536
   hrate : rate ∈ rates
   d : Region.Disjoint ⟨s₀.gpr sc + BitVec.ofNat 64 st, 200⟩ ⟨s₀.gpr sc + BitVec.ofNat 64 wk, 640⟩
-  sp16 : 16 ≤ s₀.sp.toNat
+  sp48 : 48 ≤ s₀.sp.toNat
   kst : (stk s₀).Disjoint ⟨s₀.gpr sc + BitVec.ofNat 64 st, 200⟩
   kwk : (stk s₀).Disjoint ⟨s₀.gpr sc + BitVec.ofNat 64 wk, 640⟩
   cov : Covers [⟨s₀.gpr sc + BitVec.ofNat 64 st, 200⟩, ⟨s₀.gpr sc + BitVec.ofNat 64 wk, 640⟩] s₀.wr
@@ -142,7 +142,7 @@ theorem rate_bounds {r : Nat} (h : r ∈ rates) : 0 < r ∧ r ≤ 168 := by
 theorem stk_sp {s s' : State} (h : s.sp = s'.sp) : stk s = stk s' := by
   unfold stk; rw [h]
 
-theorem below16 (sp : Addr) : below sp 16 = ⟨sp - 16, 16⟩ := rfl
+theorem below48 (sp : Addr) : below sp 48 = ⟨sp - 48, 48⟩ := rfl
 
 theorem mem2' {α : Type} {a b x : α} (h : x ∈ [a, b]) : x = a ∨ x = b := by
   rcases List.mem_cons.mp h with h | h
@@ -194,10 +194,10 @@ theorem covers_rw' {rs : List Region} {s : State} (h : Covers rs s.wr) : Covers 
 theorem absorbsWith_ok (v : Proof.Sha3.AArch64.Permutation) {sc : Reg} {st wk rate : Nat} {s₀ : State} (hS : HSetup sc st wk rate s₀) :
     ∀ (ps : List Piece) (first : Bool) (s : State) (msg : List Byte),
       (∀ p ∈ ps, PieceOk sc st wk s₀ false p) →
-      Kept [STr sc st s₀, WKr sc wk s₀, below s₀.sp 16] s₀ s → Repr s.mem (s₀.gpr sc + BitVec.ofNat 64 st) rate msg →
+      Kept [STr sc st s₀, WKr sc wk s₀, below s₀.sp 48] s₀ s → Repr s.mem (s₀.gpr sc + BitVec.ofNat 64 st) rate msg →
       Pos first s = msg.length % rate →
       WP isa (absorbsWith v.callee sc st wk rate first ps) s fun s' =>
-        Kept [STr sc st s₀, WKr sc wk s₀, below s₀.sp 16] s₀ s' ∧
+        Kept [STr sc st s₀, WKr sc wk s₀, below s₀.sp 48] s₀ s' ∧
         Repr s'.mem (s₀.gpr sc + BitVec.ofNat 64 st) rate (msg ++ (ps.map (pbytes s₀)).flatten) ∧
         Pos (first && ps.isEmpty) s' = (msg ++ (ps.map (pbytes s₀)).flatten).length % rate := by
   intro ps
@@ -219,7 +219,7 @@ theorem absorbsWith_ok (v : Proof.Sha3.AArch64.Permutation) {sc : Reg} {st wk ra
     refine wp_ptrTo (Ne.symm nb.2.2.2.1) hp.off fun s₅ h₅ e₅ => wp_movz fun s₆ h₆ e₆ => wp_nil ?_
     obtain k₆ := (((((h₁.trans h₂).trans h₃).trans h₄).trans h₅).trans h₆).keep
     obtain m₆ : s₆.mem = s.mem := by rw [h₆.mem, h₅.mem, h₄.mem, h₃.mem, h₂.mem, h₁.mem]
-    obtain hk₆ : Kept [STr sc st s₀, WKr sc wk s₀, below s₀.sp 16] s₀ s₆ :=
+    obtain hk₆ : Kept [STr sc st s₀, WKr sc wk s₀, below s₀.sp 48] s₀ s₆ :=
       hk.trans (Kept.of_keep k₆ m₆ (by decide))
     have sp₆ : s₆.sp = s₀.sp := hk₆.sp
     obtain hpos' : Pos first s < rate := by rw [hpos]; exact Nat.mod_lt _ rpos
@@ -235,7 +235,7 @@ theorem absorbsWith_ok (v : Proof.Sha3.AArch64.Permutation) {sc : Reg} {st wk ra
     refine WP.seq <| absorb_callWith v (rate := rate) (pos := Pos first s) (len := p.len) c0
       (by rw [h₆.get .x1, h₅.get .x1, h₄.get .x1, e₃]; exact imm16 (by have := (rate_bounds hS.hrate).2; omega_arith))
       (by rw [h₆.get .x2, h₅.get .x2, h₄.get .x2, h₃.get .x2, h₂.get .x2, e₁]; cases first <;> rfl)
-      c3 (by rw [e₆]; exact imm16 hp.len) c5 hS.hrate hpos' hS.d hp.dst hp.dwk (by rw [sp₆]; exact hS.sp16)
+      c3 (by rw [e₆]; exact imm16 hp.len) c5 hS.hrate hpos' hS.d hp.dst hp.dwk (by rw [sp₆]; exact hS.sp48)
       (by rw [stk_sp sp₆]; exact hS.kst) (by rw [stk_sp sp₆]; exact hp.stk) (by rw [stk_sp sp₆]; exact hS.kwk)
       (by rw [hk₆.rd, hk₆.wr]; exact covers_cons hp.cov (covers_rw' hS.cov)) (by rw [hk₆.wr]; exact hS.cov)
       fun s₇ k₇ r₇ ret₇ => ?_
@@ -246,7 +246,7 @@ theorem absorbsWith_ok (v : Proof.Sha3.AArch64.Permutation) {sc : Reg} {st wk ra
         rcases mem3 hr with rfl | rfl | rfl
         · exact hp.dst
         · exact hp.dwk
-        · rw [below16]; exact hp.stk.symm) (by have := hp.len; omega_arith)
+        · rw [below48]; exact hp.stk.symm) (by have := hp.len; omega_arith)
     obtain rep := r₇ msg (by rw [m₆]; exact hr) hpos
     rw [eb] at rep
     refine WP.mono (ih false s₇ (msg ++ pbytes s₀ p)
@@ -287,7 +287,7 @@ theorem squeezesWith_ok (v : Proof.Sha3.AArch64.Permutation) {sc : Reg} {st wk r
       (∀ d, squeezeFrom rate (stateAt s.mem (s₀.gpr sc + BitVec.ofNat 64 st)) (Pos first s) d =
         squeezeFrom rate P c d) →
       WP isa (squeezesWith v.callee sc st wk rate first ps) s fun s' =>
-        Kept (STr sc st s₀ :: WKr sc wk s₀ :: below s₀.sp 16 :: ps.map (preg s₀)) s s' ∧
+        Kept (STr sc st s₀ :: WKr sc wk s₀ :: below s₀.sp 48 :: ps.map (preg s₀)) s s' ∧
         Outs s₀ s'.mem rate P c ps ∧ Rg s₀ s' := by
   intro ps
   induction ps with
@@ -323,7 +323,7 @@ theorem squeezesWith_ok (v : Proof.Sha3.AArch64.Permutation) {sc : Reg} {st wk r
       (by rw [h₆.get .x1, h₅.get .x1, h₄.get .x1, e₃]; exact imm16 (by omega_arith))
       (by rw [h₆.get .x2, h₅.get .x2, h₄.get .x2, h₃.get .x2, h₂.get .x2, e₁]; cases first <;> rfl)
       c3 (by rw [e₆]; exact imm16 hp.len) c5 hS.hrate hple hp.dst.symm hS.d hp.dwk
-      (by rw [sp₆]; exact hS.sp16) (by rw [stk_sp sp₆]; exact hS.kst) (by rw [stk_sp sp₆]; exact hp.stk)
+      (by rw [sp₆]; exact hS.sp48) (by rw [stk_sp sp₆]; exact hS.kst) (by rw [stk_sp sp₆]; exact hp.stk)
       (by rw [stk_sp sp₆]; exact hS.kwk)
       (by rw [hg₆.rd, hg₆.wr]; exact covers_rw' (covers_cons (Covers.head hS.cov) (covers_cons hp.covW (Covers.tail hS.cov))))
       (by rw [hg₆.wr]; exact covers_cons (Covers.head hS.cov) (covers_cons hp.covW (Covers.tail hS.cov)))
@@ -361,7 +361,7 @@ theorem squeezesWith_ok (v : Proof.Sha3.AArch64.Permutation) {sc : Reg} {st wk r
       rcases List.mem_cons.mp hr with rfl | hr
       · exact hp.dwk
       rcases List.mem_cons.mp hr with rfl | hr
-      · rw [below16]; exact hp.stk.symm
+      · rw [below48]; exact hp.stk.symm
       · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hr
         exact pw.1 q hq
 
@@ -434,7 +434,7 @@ theorem hashFromWith_ok (v : Proof.Sha3.AArch64.Permutation) {sc : Reg} {st wk r
     (k₁ : Kept [STr sc st s₀] s₀ s₁) (r₁ : Repr s₁.mem (s₀.gpr sc + BitVec.ofNat 64 st) rate msg)
     (hl : msg.length % rate = 0) :
     WP isa (hashFromWith v.callee sc st wk rate sfx ins outs) s₁ fun s' =>
-      Kept (STr sc st s₀ :: WKr sc wk s₀ :: below s₀.sp 16 :: outs.map (preg s₀)) s₀ s' ∧
+      Kept (STr sc st s₀ :: WKr sc wk s₀ :: below s₀.sp 48 :: outs.map (preg s₀)) s₀ s' ∧
       Outs s₀ s'.mem rate (absorb rate (pad rate (BitVec.ofNat 8 sfx) (msg ++ (ins.map (pbytes s₀)).flatten))) 0 outs := by
   have ⟨rpos, rle⟩ := rate_bounds hS.hrate
   obtain nsc := pres_not hS.hsc.1
@@ -461,7 +461,7 @@ theorem hashFromWith_ok (v : Proof.Sha3.AArch64.Permutation) {sc : Reg} {st wk r
     (by rw [h₇.get .x4, e₆, h₅.get sc (by simpa using nsc.2.1), h₄.get sc (by simpa using nsc.1),
       h₃.get sc (by simpa using nsc.2.2.1), gsc])
     hS.hrate (by have : (s₂.gpr .x0).toNat = _ := p₂; rw [this]; exact Nat.mod_lt _ rpos) hS.d
-    (by rw [sp₇]; exact hS.sp16) (by rw [stk_sp sp₇]; exact hS.kst) (by rw [stk_sp sp₇]; exact hS.kwk)
+    (by rw [sp₇]; exact hS.sp48) (by rw [stk_sp sp₇]; exact hS.kst) (by rw [stk_sp sp₇]; exact hS.kwk)
     (by rw [hg₇.rd, hg₇.wr]; exact covers_rw' hS.cov) (by rw [hg₇.wr]; exact hS.cov) fun s₈ k₈ r₈ => ?_
   rw [sp₇] at k₈
   obtain st₈ := r₈ _ (by rw [m₇]; exact r₂) p₂
@@ -479,7 +479,7 @@ theorem hashWith_ok (v : Proof.Sha3.AArch64.Permutation) {sc : Reg} {st wk rate 
     (hin : ∀ p ∈ ins, PieceOk sc st wk s₀ false p) (hout : ∀ p ∈ outs, PieceOk sc st wk s₀ true p)
     (hpw : outs.Pairwise (fun p q => (preg s₀ p).Disjoint (preg s₀ q))) :
     WP isa (hashWith v.callee sc st wk rate sfx ins outs) s₀ fun s' =>
-      Kept (STr sc st s₀ :: WKr sc wk s₀ :: below s₀.sp 16 :: outs.map (preg s₀)) s₀ s' ∧
+      Kept (STr sc st s₀ :: WKr sc wk s₀ :: below s₀.sp 48 :: outs.map (preg s₀)) s₀ s' ∧
       Outs s₀ s'.mem rate (absorb rate (pad rate (BitVec.ofNat 8 sfx) (ins.map (pbytes s₀)).flatten)) 0 outs := by
   unfold hashWith
   refine WP.seq (WP.mono (zeroState_ok hS ⟨rfl, rfl, rfl, fun _ _ _ => rfl⟩) fun s₁ ⟨k₁, z₁⟩ => ?_)
