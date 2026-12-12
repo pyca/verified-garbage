@@ -29,9 +29,7 @@ def name : AluOp → String
   | .sbb => "vg_rsa_chain_sbb"
   | _ => "vg_rsa_chain_adc"
 
-/-- `loop op`, as a call of the internal function `name op` that runs it where `calls`, else in
-line. -/
-def run (calls : Bool) (op : AluOp) : Prog isa :=
-  if calls then .call (name op) (loop op) else loop op
+/-- `loop op` as a call of the internal function `name op`. -/
+def call (op : AluOp) : Prog isa := .call (name op) (loop op)
 
 end VG.Impl.Rsa.X86.Chain
