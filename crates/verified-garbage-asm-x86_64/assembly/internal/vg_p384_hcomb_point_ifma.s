@@ -76,13 +76,6 @@ vg_p384_hcomb_point_ifma:
 	sub rcx, rax
 	vmovq xmm13, rcx
 	vpbroadcastq zmm13, xmm13
-	mov rax, r8
-	shl rax, 59
-	shr rax, 63
-	xor ecx, ecx
-	sub rcx, rax
-	vmovq xmm14, rcx
-	vpbroadcastq zmm14, xmm14
 	mov r11, rdi
 	add r11, 3776
 	mov ecx, 3
@@ -102,22 +95,6 @@ vg_p384_hcomb_point_ifma:
 	vpternlogd zmm2, zmm3, zmm11, 216
 	vpternlogd zmm1, zmm2, zmm12, 216
 	vpternlogd zmm0, zmm1, zmm13, 216
-	vmovdqu32 zmm1, ZMMWORD PTR [rdx+1536]
-	vmovdqu32 zmm2, ZMMWORD PTR [rdx+1728]
-	vpternlogd zmm1, zmm2, zmm11, 216
-	vmovdqu32 zmm2, ZMMWORD PTR [rdx+1920]
-	vmovdqu32 zmm3, ZMMWORD PTR [rdx+2112]
-	vpternlogd zmm2, zmm3, zmm11, 216
-	vpternlogd zmm1, zmm2, zmm12, 216
-	vmovdqu32 zmm2, ZMMWORD PTR [rdx+2304]
-	vmovdqu32 zmm3, ZMMWORD PTR [rdx+2496]
-	vpternlogd zmm2, zmm3, zmm11, 216
-	vmovdqu32 zmm3, ZMMWORD PTR [rdx+2688]
-	vmovdqu32 zmm4, ZMMWORD PTR [rdx+2880]
-	vpternlogd zmm3, zmm4, zmm11, 216
-	vpternlogd zmm2, zmm3, zmm12, 216
-	vpternlogd zmm1, zmm2, zmm13, 216
-	vpternlogd zmm0, zmm1, zmm14, 216
 	vmovdqu32 ZMMWORD PTR [r11], zmm0
 	add rdx, 64
 	add r11, 64
