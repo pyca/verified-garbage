@@ -234,12 +234,15 @@ def fixTop (m : Nat) : List Instr :=
     .dp .orr .r3 .r3 (.reg .r2), .mov .r3 (.shifted .r3 .lsr 31), .dp .eor .r3 .r3 (.imm 1),
     .dp .add .r2 .r2 (.reg .r3), .str .r2 .r0 0]
 
+/-- After a step, whether another follows: the window's offset, counted down past the step at
+offset 0, is `-4` after the last (`Z` set). -/
+def stepChk : List Instr := [.ldr .r0 .r8 sJ, .dp .add .r0 .r0 (.imm 4), .cmp .r0 (.imm 0)]
+
 /-- `[r] := [a] mod [m]`, for `[m]` of `w / 2` words, its top word not zero,
 through `[t]`, `[nm]` and `[u]`, and for `qo = some q` the quotient's digits into the zero
-`[q]`. The steps run while the window's offset, counted down, does not underflow. -/
+`[q]`. The steps run at each of the window's offsets, counted down to 0. -/
 def divW (a r m _t nm _u : Nat) (top : Option Nat := none) (qo : Option Nat := none) : Prog isa :=
-  seqs [prep a r m nm top, .loop (.seq (step r m _t nm _u qo) (.block [.ldr .r0 .r8 sJ, .cmp .r0 (.imm 0)])) .ne,
-    step r m _t nm _u qo]
+  seqs [prep a r m nm top, .loop (.seq (step r m _t nm _u qo) (.block stepChk)) .ne]
 
 /-! ## Balanced keys -/
 

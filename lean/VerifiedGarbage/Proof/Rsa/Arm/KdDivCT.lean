@@ -236,8 +236,7 @@ structure DivTaint (a r m t nm u : Nat) (top : Option Nat := none) (qo : Option 
   msB : ∃ hc, (VG.Taint.check taint (Taint.ofRegs [.r0, .r1, .r7, .r8, .r9]) (msRest nm) hc).isSome = true
   abB : ∃ hc, (VG.Taint.check taint (Taint.ofRegs [.r0, .r1, .r7, .r8, .r9]) (abRest m qo) hc).isSome = true
   tail : ∃ hc, (VG.Taint.check taint (Taint.ofRegs [.r7, .r8, .r9]) (.block tailB) hc).isSome = true
-  cond : ∃ hc, (VG.Taint.check taint (Taint.ofRegs [.r7, .r8, .r9])
-    (.block [.ldr .r0 .r8 sJ, .cmp .r0 (.imm 0)]) hc).isSome = true
+  cond : ∃ hc, (VG.Taint.check taint (Taint.ofRegs [.r7, .r8, .r9]) (.block stepChk) hc).isSome = true
 
 /-- What a run carries between the step's pieces: `Ws`, `w`, the offset, and what follows. -/
 def Bnd (B : BitVec 32) (Z w N j : Nat) (rest : Prog isa) (F : State → Prop) (u : State) : Prop :=
@@ -362,12 +361,12 @@ theorem step_ct {B : BitVec 32} {Z w N a r m t nm u j : Nat} {top qo : Option Na
   -- The last block.
   exact piece [.r7, .r8, .r9] T.tail bnd_regs (fun s h => h.2.2.2) (fun s h => h.2.2.2)
 
-/-- The steps (`tail`), from the invariant at `j ≥ 1` in each run, are constant time. -/
+/-- The steps (`tail`), from the invariant in each run, are constant time. -/
 theorem tail_ct {B : BitVec 32} {Z w N a r m t nm u : Nat} {top qo : Option Nat}
     (T : DivTaint a r m t nm u top qo) (hq : QArr N r m t nm u qo) (hr : r < N) (hm : m < N) (ht : t < N)
     (hnm : nm < N) (hu : u < N) (hN : N ≤ 256) (hrt : r ≠ t) (hru : r ≠ u) (htu : t ≠ u) (hmr : m ≠ r)
     (hmt : m ≠ t) (hmu : m ≠ u) (hnr : nm ≠ r) (htn : t ≠ nm) (hnu : nm ≠ u) (hr0 : r ≠ 0) (ht0 : t ≠ 0)
-    (hu0 : u ≠ 0) (hdw : 3 ≤ w / 2) (σ₁ σ₂ : State) {j : Nat} (hj1 : 1 ≤ j) :
+    (hu0 : u ≠ 0) (hdw : 3 ≤ w / 2) (σ₁ σ₂ : State) {j : Nat} :
     RelCT isa (fun s t' =>
       (∃ x0 z, DivSt x0 s B Z w N r m t nm u z (num σ₁.mem B w m) (num σ₁.mem B w a) j qo) ∧
       (∃ x0 z, DivSt x0 t' B Z w N r m t nm u z (num σ₂.mem B w m) (num σ₂.mem B w a) j qo))
@@ -386,59 +385,47 @@ theorem tail_ct {B : BitVec 32} {Z w N a r m t nm u : Nat} {top qo : Option Nat}
     exact (step_ct (a := a) (j := n) T hq hr hm hnm hN hmr.symm hnr.symm hdw hj).mono
       (fun s t' h => ⟨⟨⟨h.1.1.ws, h.1.1.pre.c16, h.1.1.J, h.1.2⟩, h.1.1.est hr hN hdw⟩,
         ⟨h.2.1.ws, h.2.1.pre.c16, h.2.1.J, h.2.2⟩, h.2.1.est hr hN hdw⟩) fun _ _ h => h
-  -- The loop.
-  let I (n : Nat) (s t' : State) : Prop := 1 ≤ n ∧ Inv σ₁ n s ∧ Inv σ₂ n t'
-  have body : ∀ n, RelCT isa (I n) (.seq (step r m t nm u qo) (.block [.ldr .r0 .r8 sJ, .cmp .r0 (.imm 0)]))
-      fun s t' => isa.eval .ne s = isa.eval .ne t' ∧ (isa.eval .ne s = some false → Inv σ₁ 0 s ∧ Inv σ₂ 0 t') ∧
+  -- The loop, at offset `n - 1` with `n` steps left.
+  let I (n : Nat) (s t' : State) : Prop := 1 ≤ n ∧ Inv σ₁ (n - 1) s ∧ Inv σ₂ (n - 1) t'
+  have body : ∀ n, RelCT isa (I n) (.seq (step r m t nm u qo) (.block stepChk))
+      fun s t' => isa.eval .ne s = isa.eval .ne t' ∧ (isa.eval .ne s = some false → True) ∧
         (isa.eval .ne s = some true → ∃ k < n, I k s t') := by
     intro n
     refine (RelCT.exists_ (P := fun (q : (State × Nat) × (State × Nat)) s t' => 1 ≤ n ∧
-      DivSt q.1.1 s B Z w N r m t nm u q.1.2 (num σ₁.mem B w m) (num σ₁.mem B w a) n qo ∧
-      DivSt q.2.1 t' B Z w N r m t nm u q.2.2 (num σ₂.mem B w m) (num σ₂.mem B w a) n qo) fun q => ?_).mono
+      DivSt q.1.1 s B Z w N r m t nm u q.1.2 (num σ₁.mem B w m) (num σ₁.mem B w a) (n - 1) qo ∧
+      DivSt q.2.1 t' B Z w N r m t nm u q.2.2 (num σ₂.mem B w m) (num σ₂.mem B w a) (n - 1) qo) fun q => ?_).mono
       (fun s t' ⟨hn, ⟨x0, z, h₁⟩, ⟨x0', z', h₂⟩⟩ => ⟨((x0, z), (x0', z')), hn, h₁, h₂⟩) fun _ _ h => h
     obtain ⟨⟨x0₁, z₁⟩, ⟨x0₂, z₂⟩⟩ := q
-    by_cases hn : 1 ≤ n ∧ n + w / 2 ≤ w
+    by_cases hn : 1 ≤ n ∧ n - 1 + w / 2 ≤ w
     swap
     · exact RelCT.of_false fun s t' h => hn ⟨h.1, h.2.1.hj⟩
     obtain ⟨hn, hj⟩ := hn
-    let Pb (x0 : State) (z : Nat) (σ : State) (y : State) : Prop := isa.eval .ne y = some (!decide (n = 1)) ∧
-      DivSt x0 y B Z w N r m t nm u z (num σ.mem B w m) (num σ.mem B w a) (n - 1) qo
+    let Pb (x0 : State) (z : Nat) (σ : State) (y : State) : Prop := isa.eval .ne y = some (!decide (n - 1 = 0)) ∧
+      (1 ≤ n - 1 → DivSt x0 y B Z w N r m t nm u z (num σ.mem B w m) (num σ.mem B w a) (n - 1 - 1) qo)
     let G (x0 : State) (z : Nat) (σ : State) (y : State) : Prop := Ws y B Z w N ∧
-      WP isa (.block [.ldr .r0 .r8 sJ, .cmp .r0 (.imm 0)]) y (Pb x0 z σ)
-    have fG : ∀ {x0 z σ s}, DivSt x0 s B Z w N r m t nm u z (num σ.mem B w m) (num σ.mem B w a) n qo →
+      WP isa (.block stepChk) y (Pb x0 z σ)
+    have fG : ∀ {x0 z σ s}, DivSt x0 s B Z w N r m t nm u z (num σ.mem B w m) (num σ.mem B w a) (n - 1) qo →
         WP isa (step r m t nm u qo) s (G x0 z σ) := fun {x0 z σ s} h => by
-      have b := body_ok h hn hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw hq
+      have b := body_ok h hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw hq
       rw [WP.seq_iff] at b
       exact WP.mono (wp_and (stepD_ok h hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw hq) b)
-        fun y ⟨⟨W, _⟩, c⟩ => ⟨W, c⟩
+        fun y ⟨⟨W, _⟩, c⟩ => ⟨W, WP.mono c fun _ ⟨c', _, D⟩ => ⟨c', D⟩⟩
     have c := RelCT.seq ((stepI (G₁ := G x0₁ z₁ σ₁) (G₂ := G x0₂ z₂ σ₂) hj).mono
         (P' := fun s t' => 1 ≤ n ∧
-          DivSt x0₁ s B Z w N r m t nm u z₁ (num σ₁.mem B w m) (num σ₁.mem B w a) n qo ∧
-          DivSt x0₂ t' B Z w N r m t nm u z₂ (num σ₂.mem B w m) (num σ₂.mem B w a) n qo)
+          DivSt x0₁ s B Z w N r m t nm u z₁ (num σ₁.mem B w m) (num σ₁.mem B w a) (n - 1) qo ∧
+          DivSt x0₂ t' B Z w N r m t nm u z₂ (num σ₂.mem B w m) (num σ₂.mem B w a) (n - 1) qo)
         (fun s t' h => ⟨⟨h.2.1, fG h.2.1⟩, h.2.2, fG h.2.2⟩) fun _ _ h => h)
       (piece (Q₁ := Pb x0₁ z₁ σ₁) (Q₂ := Pb x0₂ z₂ σ₂) [.r7, .r8, .r9] T.cond
         (fun s t' h₁ h₂ => ws_regs' h₁.1 h₂.1) (fun s h => h.2) (fun s h => h.2))
-    refine c.mono (fun s t' h => h) fun s t' ⟨⟨c₁, I₁⟩, ⟨c₂, I₂⟩⟩ => ⟨by rw [c₁, c₂], fun e => ?_, fun e => ?_⟩
-    · rw [c₁] at e
-      have : n = 1 := by
-        by_contra hne
-        simp [hne] at e
-      subst this
-      exact ⟨⟨x0₁, z₁, I₁⟩, ⟨x0₂, z₂, I₂⟩⟩
-    · rw [c₁] at e
-      have : n ≠ 1 := fun hne => by simp [hne] at e
-      exact ⟨n - 1, by omega_using [hn], by omega_using [hn, this], ⟨x0₁, z₁, I₁⟩, ⟨x0₂, z₂, I₂⟩⟩
-  refine RelCT.seq (RelCT.loop (Q := fun s t' => Inv σ₁ 0 s ∧ Inv σ₂ 0 t') I body j |>.mono
-    (fun s t' h => ⟨by omega_using [hj1], h.1, h.2⟩) fun _ _ h => h) ?_
-  -- The last step.
-  refine (RelCT.exists_ (P := fun (q : (State × Nat) × (State × Nat)) s t' =>
-      DivSt q.1.1 s B Z w N r m t nm u q.1.2 (num σ₁.mem B w m) (num σ₁.mem B w a) 0 qo ∧
-      DivSt q.2.1 t' B Z w N r m t nm u q.2.2 (num σ₂.mem B w m) (num σ₂.mem B w a) 0 qo) fun q => ?_).mono
-    (fun s t' ⟨⟨x0, z, h₁⟩, ⟨x0', z', h₂⟩⟩ => ⟨((x0, z), (x0', z')), h₁, h₂⟩) fun _ _ h => h
-  exact (stepI (G₁ := fun _ => True) (G₂ := fun _ => True) (by omega_using [])).mono
-    (fun s t' h => ⟨⟨h.1, WP.mono (stepD_ok h.1 hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0
-      hdw hq) fun _ _ => trivial⟩, h.2, WP.mono (stepD_ok h.2 hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu
-      hr0 ht0 hu0 hdw hq) fun _ _ => trivial⟩) fun _ _ _ => trivial
+    refine c.mono (fun s t' h => h) fun s t' ⟨⟨c₁, I₁⟩, ⟨c₂, I₂⟩⟩ =>
+      ⟨by rw [c₁, c₂], fun _ => trivial, fun e => ?_⟩
+    rw [c₁] at e
+    have : n - 1 ≠ 0 := fun hne => by simp [hne] at e
+    exact ⟨n - 1, by omega_using [hn], by omega_using [hn, this], ⟨x0₁, z₁, I₁ (by omega_using [this])⟩,
+      ⟨x0₂, z₂, I₂ (by omega_using [this])⟩⟩
+  exact RelCT.loop (Q := fun _ _ => True) I body (j + 1) |>.mono
+    (fun s t' h => ⟨by omega_arith, by rw [Nat.add_sub_cancel]; exact h.1, by rw [Nat.add_sub_cancel]; exact h.2⟩)
+    fun _ _ _ => trivial
 
 /-- What `divW a r m t nm u top` needs of each run. -/
 def DivPre (B : BitVec 32) (Z w N m : Nat) (s : State) (a : Nat := 0) (top : Option Nat := none) : Prop :=
@@ -464,10 +451,6 @@ theorem divWG_ct {B : BitVec 32} {Z w N a r m t nm u : Nat} {top qo : Option Nat
   rw [divW]
   simp only [VG.Impl.Rsa.Arm.Keys.seqs]
   -- The preparation.
-  by_cases hT : TopOk top w (num σ₁.mem B w a)
-  swap
-  · exact RelCT.of_false fun s t' h => hT h.1.2.1.2.2.2.2.2
-  have hj1 := (hT.facts (by simp only [num]; exact val32_lt _ _ _ _) (by omega_using [hw6])).1
   have fP : ∀ σ s, (s = σ ∧ DivPre B Z w N m σ a top ∧ QZ σ.mem B w qo) →
       WP isa (prep a r m nm top) s (Inv σ (jStart top w)) := by
     rintro σ s ⟨rfl, ⟨W, c16, hMl, hT0, z0, htop⟩, hq0⟩
@@ -475,7 +458,7 @@ theorem divWG_ct {B : BitVec 32} {Z w N a r m t nm u : Nat} {top qo : Option Nat
       fun x0 ⟨⟨z, I0⟩, _, _⟩ => ⟨x0, z, I0⟩
   refine RelCT.seq (piece [.r7, .r8, .r9] T.prep (fun s t' h₁ h₂ => by rw [h₁.1, h₂.1]; exact ws_regs' h₁.2.1.1 h₂.2.1.1)
     (fP σ₁) (fP σ₂)) ?_
-  exact tail_ct T hq hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw σ₁ σ₂ hj1
+  exact tail_ct T hq hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw σ₁ σ₂
 
 /-- `divW a r m t nm u` is constant time. -/
 theorem divW_ct {B : BitVec 32} {Z w N a r m t nm u : Nat} {top : Option Nat} (T : DivTaint a r m t nm u top)
