@@ -904,7 +904,11 @@ theorem notin_keep {l : List Reg} (h : ∀ q ∈ l, q ∈ .x1 :: .x19 :: .x30 ::
 theorem half_stores {o : Nat} (ho : o = BITS + 4 ∨ o = BITS - 64) :
     ∀ i ∈ instrs (.seq (.block (negate (slot (6 : Index).val) o (slot (10 : Index).val))) affCall : Prog isa),
       storesAt affOk i = true := by
-  rcases ho with rfl | rfl <;> (rw [← List.all_eq_true, ← Code.allInstrs_eq]; lit_decide)
+  rw [instrs, List.forall_mem_append]
+  constructor
+  · rcases ho with rfl | rfl <;> (rw [← List.all_eq_true, ← Code.allInstrs_eq]; lit_decide)
+  · rw [← List.all_eq_true, ← Code.allInstrs_eq]
+    lit_decide
 
 theorem EV_congr {m m' : Mem} {base : Addr} {i : Index}
     (h : ∀ j < 8, limbs m' base (slot i.val) j = limbs m base (slot i.val) j) : EV m' base i = EV m base i :=
