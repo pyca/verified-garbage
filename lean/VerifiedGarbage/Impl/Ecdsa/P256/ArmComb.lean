@@ -35,9 +35,20 @@ def p256Comb : TCombCfg := p256CombWith false
 def p256CombConsts : List (String × List (BitVec 64)) :=
   [(p256Comb.tsym,p256CombWords)]
 
-/-- `R = [k]G` by the comb, from `k` in `K`. -/
-def mulGeneratorP256With (u : Bool) : Prog VG.Arm.isa :=
+/-- The comb's code, from `k` in `K`: `vg_p256_mul_g`'s body. -/
+def combGeneratorP256With (u : Bool) : Prog VG.Arm.isa :=
   (VG.Impl.Ecdsa.Arm.p256With u).hGenA (p256CombWith u) 2 false VG.Impl.Ecdsa.Arm.K
+
+/-- Where `vg_p256_mul_g` keeps the callee-saved registers: past the numbered slots, as `vg_<curve>_mul`'s. -/
+def mulGSaveP256With (u : Bool) : Nat := (VG.Impl.Ecdsa.Arm.p256With u).sl VG.Impl.Ecdsa.Arm.nslots
+
+/-- `vg_p256_mul_g`, or with `u` `vg_p256_mul_g_umaal`: the comb as a function. -/
+def mulGFnP256With (u : Bool) : Prog VG.Arm.isa :=
+  VG.Impl.Ecdsa.Arm.genFnOf (mulGSaveP256With u) (combGeneratorP256With u)
+
+/-- `R = [k]G` by a call of `vg_p256_mul_g` (`_umaal` if `u`), from `k` in `K`. -/
+def mulGeneratorP256With (u : Bool) : Prog VG.Arm.isa :=
+  VG.Impl.Ecdsa.Arm.callGen (if u then "vg_p256_mul_g_umaal" else "vg_p256_mul_g") (mulGFnP256With u)
 
 def mulGeneratorP256 : Prog VG.Arm.isa := mulGeneratorP256With false
 

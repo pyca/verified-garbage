@@ -35,9 +35,20 @@ def p384Comb : TCombCfg := p384CombWith false
 def p384CombConsts : List (String × List (BitVec 64)) :=
   [(p384Comb.tsym,p384CombWords)]
 
-/-- `R = [k]G` by the comb, from `k` in `K`. -/
-def mulGeneratorP384With (u : Bool) : Prog VG.Arm.isa :=
+/-- The comb's code, from `k` in `K`: `vg_p384_mul_g`'s body. -/
+def combGeneratorP384With (u : Bool) : Prog VG.Arm.isa :=
   (VG.Impl.Ecdsa.Arm.p384With u).hGenC (p384CombWith u) 4 false VG.Impl.Ecdsa.Arm.K
+
+/-- Where `vg_p384_mul_g` keeps the callee-saved registers: past the numbered slots, as `vg_<curve>_mul`'s. -/
+def mulGSaveP384With (u : Bool) : Nat := (VG.Impl.Ecdsa.Arm.p384With u).sl VG.Impl.Ecdsa.Arm.nslots
+
+/-- `vg_p384_mul_g`, or with `u` `vg_p384_mul_g_umaal`: the comb as a function. -/
+def mulGFnP384With (u : Bool) : Prog VG.Arm.isa :=
+  VG.Impl.Ecdsa.Arm.genFnOf (mulGSaveP384With u) (combGeneratorP384With u)
+
+/-- `R = [k]G` by a call of `vg_p384_mul_g` (`_umaal` if `u`), from `k` in `K`. -/
+def mulGeneratorP384With (u : Bool) : Prog VG.Arm.isa :=
+  VG.Impl.Ecdsa.Arm.callGen (if u then "vg_p384_mul_g_umaal" else "vg_p384_mul_g") (mulGFnP384With u)
 
 def mulGeneratorP384 : Prog VG.Arm.isa := mulGeneratorP384With false
 

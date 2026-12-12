@@ -56,6 +56,23 @@ theorem unch_hPrepWWf (hn1 : 1 ≤ c.n) {base : Addr} {m m' : Mem} (h : Unch bas
   rw [List.nil_append] at h2
   exact unch_runs (V := (List.range 2).map (fun i => (c.sl DX + 8 * c.n * i, 8 * c.n))) h2
 
+/-- `hPrepWW` by slots, but of `PT` only its first word, which `B` reaches. -/
+abbrev hPrepWWg (c : Cfg) : List (Nat × Nat) :=
+  [(c.sl DX, 8 * c.n), (c.sl DX + 8 * c.n, 8 * c.n), (c.sl ACC, 8 * c.n), (c.sl ACC + 8 * c.n, 8),
+    (c.hbW, 64 * (c.n + 1))]
+
+theorem unch_hPrepWWg (hn1 : 1 ≤ c.n) {base : Addr} {m m' : Mem} (h : Unch base (hPrepWW c) m m') :
+    Unch base (hPrepWWg c) m m' := fun x hx => h x fun w hw => by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+  rcases hw with rfl | rfl | rfl
+  · obtain a := hx _ List.mem_cons_self
+    obtain b := hx _ (List.mem_cons_of_mem _ List.mem_cons_self)
+    dsimp only at a b ⊢; omega_using [a, b, hn1]
+  · obtain a := hx _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+    obtain b := hx _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))
+    dsimp only at a b ⊢; omega_using [a, b]
+  · exact hx _ (by simp)
+
 /-- `Cfg.hPrepW`: the bits of `B = k + c₀` in the windows' table. -/
 theorem hPrepW_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {s : State} {base : Addr} (hs : Scr s base size)
     (hf : Far s base 8192) {N src k : Nat} (hsrc1 : PT < src) (hsrc2 : src < 45)

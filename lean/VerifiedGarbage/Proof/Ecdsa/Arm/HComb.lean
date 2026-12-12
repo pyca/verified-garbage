@@ -409,6 +409,23 @@ theorem genW_sub (c : Cfg) :
 
 section
 open VG.Proof.Weierstrass.Arm.TComb VG.Proof.Weierstrass.Arm.TCombH Spec.Weierstrass
+/-- `GeneratorPost`, with the generator's writes within `W`. -/
+def GeneratorPostW (c : Cfg) (base : Addr) (k : Nat) (W : List (Nat × Nat)) (s t : State) : Prop :=
+  Rest powClob s t ∧ Unch base W s.mem t.mem ∧ ModOkW c.MP' size c.C.p t.mem base ∧
+  (∀ x ∈ [c.sl RX,c.sl RY,c.sl RZ],wordsVal t.mem base x c.n<c.C.p) ∧
+  Rep c.C (tmv c.C c.n base t (c.sl RX)) (tmv c.C c.n base t (c.sl RY))
+    (tmv c.C c.n base t (c.sl RZ)) (mul k (G c.C))
+
+theorem GeneratorPostW.post {c : Cfg} {base : Addr} {k : Nat} {W : List (Nat × Nat)} {s t : State}
+    (hW : ∀ w ∈ W, ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp c.ladderCfg c.wk ++ genX c,
+      v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
+    (h : GeneratorPostW c base k W s t) : GeneratorPost c base k s t :=
+  ⟨h.1, h.2.1.cover hW, h.2.2⟩
+
+theorem genW_cover (c : Cfg) : ∀ w ∈ genW c, ∃ v ∈ VG.Proof.Weierstrass.Arm.Point.ladWp c.ladderCfg c.wk ++ genX c,
+    v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 :=
+  fun w hw => ⟨w, genW_sub c w hw, Nat.le_refl _, Nat.le_refl _⟩
+
 
 /-- `[k]G` by `Cfg.hGen`: the bits of `B = k' + c₀` at `DX`, for `k' = k` or
 (`red`) `k mod n`, then Hamburg's comb of `K`, which leaves `[2 B + 1 - 2^N]P
@@ -498,7 +515,7 @@ theorem hGenA_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weier
     (hk2 : red = true → k < 2 * c.C.n)
     (hk' : (if red then k % c.C.n else k) < c.C.n ∨
       ((if red then k % c.C.n else k) < 2 ^ (8 * c.C.len) ∧ 8 * c.C.len < K.w * st * K.J)) :
-    WP isa (c.hGenA K st red src) s (GeneratorPost c base k s) := by
+    WP isa (c.hGenA K st red src) s (GeneratorPostW c base k (genW c) s) := by
   have h7 := hc.n10
   have hnw := hs.nowrap
   have hpw : 2 ^ (K.w * st * K.J) ≤ 2 ^ (64 * (c.n + 1)) := Nat.pow_le_pow_right (by decide) hNn
@@ -542,7 +559,7 @@ theorem hGenA_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weier
     fun t ⟨rk, ut, lt, rep⟩ => ?_
   have UW := ((unch_hPrepWf hn2 ou).trans ut).cover hcover
   have Ft := F.unch h7 hnw ((fixedOk_slWkP h7 (by decide)).append (fixedOk_slW (by decide))) UW
-  refine ⟨(ku.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans rk, UW.mono (genW_sub c),
+  refine ⟨(ku.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans rk, UW,
     modP_of hc Ft.mp, by rw [hL] at lt; exact lt, ?_⟩
   rw [hL, hHi_zero, Nat.mul_assoc K.J, Nat.mul_comm K.J] at rep
   unfold Cfg.hC0 at rep
