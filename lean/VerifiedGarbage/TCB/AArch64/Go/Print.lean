@@ -45,9 +45,20 @@ refuses (`Printer.unencodable`):
   `popPair`, writeback forms whose base is `sp`. Go 1.27's assembler
   tracks none of them, and Go 1.28's only the pair forms (upstream
   `b4a73154`), so the linker would not count their stack.
-* `blr`, an indirect call, which the Go stubs never need (they refuse
-  tables of functions), and `mrs`/`msr` of PSTATE.DIT, which Go keeps
-  (`TCB/AArch64/Go/Target.lean`).
+* `mrs`/`msr` of PSTATE.DIT, which Go keeps (`TCB/AArch64/Go/Target.lean`).
+
+An indirect call, `blr xn`, is Go's `CALL (Rn)` (`Instr.goCode`), not its
+word, so that the assembler and linker see an indirect call: the assembler
+encodes it as the same word (`BLR`) and records it (`R_CALLIND`). The
+linker's trampolines (`cmd/link/internal/arm64/asm.go`, `trampoline`, which
+inserts one only for a direct call's relocation, `R_CALLARM64` or a host
+object's `CALL26`/`JUMP26`, and `gentramp`: `adrp x16`, `add x16`, `br
+x16`) never rewrite it, though one may change `x16` on the way of any direct
+call, which the model's `call` says (fresh unknowns in `x16` and `x17`), so
+no proof carries a value in `x16` across a `bl` to a `blr x16`. The linker
+does not count the stack of the function an indirect call reaches
+(`cmd/link/internal/ld/stackcheck.go`): the emitter does
+(`TCB/AArch64/Go/Emit.lean`, "Stack").
 -/
 
 @[expose] public section
@@ -70,7 +81,6 @@ operands, or `none`. -/
 def Instr.goRefused : Instr → Option String
   | .push _ | .pop _ | .pushPair .. | .popPair .. =>
     some "it moves the stack pointer in a form Go's assembler does not track"
-  | .blr _ => some "it calls through a register, which no Go stub needs"
   | .mrsDit _ | .msrDitImm _ => some "it reads or writes PSTATE.DIT, which Go keeps"
   | _ => none
 
@@ -79,7 +89,8 @@ def Instr.goRefused : Instr → Option String
 def wordBytes (w : Nat) : List Nat := [w % 256, w / 256 % 256, w / 65536 % 256, w / 16777216 % 256]
 
 /-- The lines of an instruction: `SUB`/`ADD` of the stack pointer for a
-frame (`alloc`, `free`), `PCALIGN` for `align`, and otherwise each word of
+frame (`alloc`, `free`), `CALL (Rn)` for an indirect call (`blr`, see the
+module docs), `PCALIGN` for `align`, and otherwise each word of
 its encoding as `WORD`, with its text as a comment; each a `Line.code` with
 the bytes of the model's encoding (`Instr.encode`). An instruction with no
 encoding is its text, which the emitter refuses (`unencodable`), but
@@ -89,6 +100,7 @@ def Instr.goCode (i : Instr) : List Line :=
   | .align k, _ => [.text s!"PCALIGN ${2 ^ k}"]
   | .alloc n, some [w] => [.code s!"SUB ${n}, RSP" (wordBytes w)]
   | .free n, some [w] => [.code s!"ADD ${n}, RSP" (wordBytes w)]
+  | .blr n, some [w] => [.code s!"CALL ({n.go})" (wordBytes w)]
   | _, some ws =>
     if ws.length == i.asm.length then
       (ws.zip i.asm).map fun (w, t) => .code s!"WORD ${hex32 w}\t// {t}" (wordBytes w)

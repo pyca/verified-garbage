@@ -50,12 +50,24 @@ which the contracts exclude.
 The linker's `NOSPLIT` check adds up the heights of the `pcsp` tables of
 every chain of `NOSPLIT` functions from a stub, which are exact: the
 printer prints every write of the stack pointer as an instruction the
-assembler tracks. It allows a chain `StackNosplitBase` (800) bytes, less
-the call into the stub; the emitter refuses a function whose stack, with
-the stub's frame and what it reserves below it for the function's stack
-arguments and its saved frame pointer (`stubStack`, which grows with the
-number of stack arguments), is over 792 bytes (`checkStackBudget`), so that
-the error is the emitter's, not the linker's.
+assembler tracks. But it follows only direct calls: it takes an indirect
+call's target (`blr`, which the code makes through tables of functions and
+slots) to be a function that checks its own stack, and does not count its
+frame (`cmd/link/internal/ld/stackcheck.go`, `stackCheckEdges`: "Assume that
+indirect/closure calls are always to splittable functions"). So the
+emitter's check is the one that holds: a function's stack
+(`Artifact.stack`, which `Rust.checkStack` checks covers every call and
+frame its code may make, through each candidate of each indirect call:
+`Rust.stackSeen`'s `.icall` case takes the most of them), with its stub's,
+must fit what Go guarantees below the stack pointer of a function it calls:
+`StackNosplitBase` (800) bytes, less the call into the stub and the 8 bytes
+below the stack pointer where arm64 saves the frame pointer
+(`doStackCheck`: `limit -= 8` on arm64), 792 bytes. The emitter refuses a
+function whose stack, with the stub's frame and what it reserves below it for
+the function's stack arguments and its saved frame pointer (`stubStack`,
+which grows with the number of stack arguments), is over that
+(`checkStackBudget`): for a chain of direct calls the linker would refuse it
+too, but for one through an indirect call only the emitter does.
 
 ## Stubs
 
