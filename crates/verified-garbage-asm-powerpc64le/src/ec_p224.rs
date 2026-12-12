@@ -47,6 +47,7 @@ bne %cr0, 23b
 .base64 "////OxT6g3zgA4SIJB/lexQqo3wBAOA4ODiGfGACxZhC+IZ4ODjGfGECxZiC8IZ4ODjGfGICxZjC6IZ4ODjGfGMCxZgC4YZ4ODjGfGQCxZhC2YZ4ODjGfGUCxZiC0YZ4ODjGfGYCxZjCyYZ4ODjGfGcCxZgAAD8o"
 bne %cr0, 24b
 bl {vg_p224_mul_g}
+.base64 "AABgPdMEa2GAAGORAABgPQAAa2GEAGORAABgPQAAa2GIAGORAABgPQAAa2GMAGORAABgPQAAa2GQAGORAABgPQAAa2GUAGORAABgPQAAa2GYAGORAABgPQAAa2GcAGORAAAgOSAEo+iAAMPoeDKlfHgrKX0oBKPoiADD6HgypXx4Kyl9MASj6JAAw+h4MqV8eCspfTgEo+iYAMPoeDKlfHgrKX0AAKA4ECipfBBRSn14U0d9XFxgPRAva2GAAGOR3RNgPUUpa2GEAGORuOBgPT7wa2GIAGOR//9gPaIWa2GMAGOR//9gPf//a2GQAGOR//9gPf//a2GUAGOR//9gPf//a2GYAGORAABgPQAAa2GcAGORAAAgOSAEo+iAAMPoeDKlfHgrKX0oBKPoiADD6HgypXx4Kyl9MASj6JAAw+h4MqV8eCspfTgEo+iYAMPoeDKlfHgrKX0AAKA4ECipfBBRSn04UOd8XFxgPWola2GAAGOR3RNgPUUpa2GEAGORuOBgPT7wa2GIAGOR//9gPaIWa2GMAGOR//9gPf//a2GQAGOR//9gPf//a2GUAGOR//9gPf//a2GYAGORAABgPQAAa2GcAGORAAAgOSAEo+iAAMPoeDKlfHgrKX0oBKPoiADD6HgypXx4Kyl9MASj6JAAw+h4MqV8eCspfTgEo+iYAMPoeDKlfHgrKX0AAKA4ECipfBBRSn14U0h967pgPckFa2HgAmORJ1lgPUDva2HkAmORiCRgPQwLa2HoAmORfZhgPZV6a2HsAmORfX9gPUcsa2HwAmOR0gJgPY2ga2H0AmORrQlgPebXa2H4AmORAABgPQAAa2H8AmORFEVgPTj6a2EAA2OR2KZgPb8Qa2EEA2ORd9tgPfP0a2EIA2ORgmdgPWmFa2EMA2ORgoBgPbjTa2EQA2ORLf1gPXJfa2EUA2ORUvZgPRkoa2EYA2ORAABgPQAAa2EcA2OReEMKfQADg+jgAqPoeCKlfDhQpXx4KoR84AKD+AgDg+joAqPoeCKlfDhQpXx4KoR86AKD+BADg+jwAqPoeCKlfDhQpXx4KoR88AKD+BgDg+j4AqPoeCKlfDhQpXx4KoR8+AKD+K76YD3F72thwAJjkb52YD1LbWthxAJjkfhkYD2bL2thyAJjkc8fYD0WWmthzAJjkVSQYD0FkWth0AJjka+WYD39VWth1AJjkRyVYD1wfGth2AJjkQAAYD0AAGth3AJjkQAAYD0AAGthAANjkf//YD3//2thBANjkf//YD3//2thCANjkf//YD3//2thDANjkQAAYD0AAGthEANjkQAAYD0AAGthFANjkQAAYD0AAGthGANjkQAAYD0AAGthHANjkThA6nzAAoPoAAKj6HgipXw4UKV8eCqEfAACg/jIAoPoCAKj6HgipXw4UKV8eCqEfAgCg/jQAoPoEAKj6HgipXw4UKV8eCqEfBACg/jYAoPoGAKj6HgipXw4UKV8eCqEfBgCg/jgAoPoIAKj6HgipXw4UKV8eCqEfCACg/joAoPoKAKj6HgipXw4UKV8eCqEfCgCg/jwAoPoMAKj6HgipXw4UKV8eCqEfDACg/j4AoPoOAKj6HgipXw4UKV8eCqEfDgCg/gAA4PoQAKj6HgipXw4UKV8eCqEfEACg/gIA4PoSAKj6HgipXw4UKV8eCqEfEgCg/gQA4PoUAKj6HgipXw4UKV8eCqEfFACg/gYA4PoWAKj6HgipXw4UKV8eCqEfFgCg/g="
 bl {vg_p224_inv_mod_p}
 .base64 "gASAOAACoDjgA8A4"
 bl {vg_p224_mul_mod_p}
@@ -81,32 +82,16 @@ pub(crate) mod vg_p224_mul_g;
 pub(crate) mod vg_p224_mul_mod_p;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p224_point_a3_add.rs"]
-pub(crate) mod vg_p224_point_a3_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_point_jdbl.rs"]
-pub(crate) mod vg_p224_point_jdbl;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_point_jdbl_o.rs"]
-pub(crate) mod vg_p224_point_jdbl_o;
+#[path = "internal/vg_p224_point_jdbla.rs"]
+pub(crate) mod vg_p224_point_jdbla;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p224_point_jmadd.rs"]
 pub(crate) mod vg_p224_point_jmadd;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p224_point_jmadd_o.rs"]
-pub(crate) mod vg_p224_point_jmadd_o;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p224_point_jtoh.rs"]
 pub(crate) mod vg_p224_point_jtoh;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p224_point_jtoh_o.rs"]
-pub(crate) mod vg_p224_point_jtoh_o;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p224_sub_mod_p.rs"]

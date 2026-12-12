@@ -913,6 +913,335 @@ vg_ecdsa_p224_verify:
 	cmpldi %cr0, %r31, 0
 	bne %cr0, 29b
 	bl {vg_p224_mul_g}
+	lis %r11, 0
+	ori %r11, %r11, 1235
+	stw %r11, 128(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 132(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 136(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 140(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 144(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 148(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 152(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 156(%r3)
+	li %r9, 0
+	ld %r5, 1152(%r3)
+	ld %r6, 128(%r3)
+	xor %r5, %r5, %r6
+	or %r9, %r9, %r5
+	ld %r5, 1160(%r3)
+	ld %r6, 136(%r3)
+	xor %r5, %r5, %r6
+	or %r9, %r9, %r5
+	ld %r5, 1168(%r3)
+	ld %r6, 144(%r3)
+	xor %r5, %r5, %r6
+	or %r9, %r9, %r5
+	ld %r5, 1176(%r3)
+	ld %r6, 152(%r3)
+	xor %r5, %r5, %r6
+	or %r9, %r9, %r5
+	li %r5, 0
+	subfc %r5, %r9, %r5
+	subfe %r10, %r10, %r10
+	or %r7, %r10, %r10
+	lis %r11, 23644
+	ori %r11, %r11, 12048
+	stw %r11, 128(%r3)
+	lis %r11, 5085
+	ori %r11, %r11, 10565
+	stw %r11, 132(%r3)
+	lis %r11, -8008
+	ori %r11, %r11, 61502
+	stw %r11, 136(%r3)
+	lis %r11, -1
+	ori %r11, %r11, 5794
+	stw %r11, 140(%r3)
+	lis %r11, -1
+	ori %r11, %r11, 65535
+	stw %r11, 144(%r3)
+	lis %r11, -1
+	ori %r11, %r11, 65535
+	stw %r11, 148(%r3)
+	lis %r11, -1
+	ori %r11, %r11, 65535
+	stw %r11, 152(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 156(%r3)
+	li %r9, 0
+	ld %r5, 1152(%r3)
+	ld %r6, 128(%r3)
+	xor %r5, %r5, %r6
+	or %r9, %r9, %r5
+	ld %r5, 1160(%r3)
+	ld %r6, 136(%r3)
+	xor %r5, %r5, %r6
+	or %r9, %r9, %r5
+	ld %r5, 1168(%r3)
+	ld %r6, 144(%r3)
+	xor %r5, %r5, %r6
+	or %r9, %r9, %r5
+	ld %r5, 1176(%r3)
+	ld %r6, 152(%r3)
+	xor %r5, %r5, %r6
+	or %r9, %r9, %r5
+	li %r5, 0
+	subfc %r5, %r9, %r5
+	subfe %r10, %r10, %r10
+	and %r7, %r7, %r10
+	lis %r11, 23644
+	ori %r11, %r11, 9578
+	stw %r11, 128(%r3)
+	lis %r11, 5085
+	ori %r11, %r11, 10565
+	stw %r11, 132(%r3)
+	lis %r11, -8008
+	ori %r11, %r11, 61502
+	stw %r11, 136(%r3)
+	lis %r11, -1
+	ori %r11, %r11, 5794
+	stw %r11, 140(%r3)
+	lis %r11, -1
+	ori %r11, %r11, 65535
+	stw %r11, 144(%r3)
+	lis %r11, -1
+	ori %r11, %r11, 65535
+	stw %r11, 148(%r3)
+	lis %r11, -1
+	ori %r11, %r11, 65535
+	stw %r11, 152(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 156(%r3)
+	li %r9, 0
+	ld %r5, 1152(%r3)
+	ld %r6, 128(%r3)
+	xor %r5, %r5, %r6
+	or %r9, %r9, %r5
+	ld %r5, 1160(%r3)
+	ld %r6, 136(%r3)
+	xor %r5, %r5, %r6
+	or %r9, %r9, %r5
+	ld %r5, 1168(%r3)
+	ld %r6, 144(%r3)
+	xor %r5, %r5, %r6
+	or %r9, %r9, %r5
+	ld %r5, 1176(%r3)
+	ld %r6, 152(%r3)
+	xor %r5, %r5, %r6
+	or %r9, %r9, %r5
+	li %r5, 0
+	subfc %r5, %r9, %r5
+	subfe %r10, %r10, %r10
+	or %r8, %r10, %r10
+	lis %r11, -17685
+	ori %r11, %r11, 1481
+	stw %r11, 736(%r3)
+	lis %r11, 22823
+	ori %r11, %r11, 61248
+	stw %r11, 740(%r3)
+	lis %r11, 9352
+	ori %r11, %r11, 2828
+	stw %r11, 744(%r3)
+	lis %r11, -26499
+	ori %r11, %r11, 31381
+	stw %r11, 748(%r3)
+	lis %r11, 32637
+	ori %r11, %r11, 11335
+	stw %r11, 752(%r3)
+	lis %r11, 722
+	ori %r11, %r11, 41101
+	stw %r11, 756(%r3)
+	lis %r11, 2477
+	ori %r11, %r11, 55270
+	stw %r11, 760(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 764(%r3)
+	lis %r11, 17684
+	ori %r11, %r11, 64056
+	stw %r11, 768(%r3)
+	lis %r11, -22824
+	ori %r11, %r11, 4287
+	stw %r11, 772(%r3)
+	lis %r11, -9353
+	ori %r11, %r11, 62707
+	stw %r11, 776(%r3)
+	lis %r11, 26498
+	ori %r11, %r11, 34153
+	stw %r11, 780(%r3)
+	lis %r11, -32638
+	ori %r11, %r11, 54200
+	stw %r11, 784(%r3)
+	lis %r11, -723
+	ori %r11, %r11, 24434
+	stw %r11, 788(%r3)
+	lis %r11, -2478
+	ori %r11, %r11, 10265
+	stw %r11, 792(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 796(%r3)
+	or %r10, %r8, %r8
+	ld %r4, 768(%r3)
+	ld %r5, 736(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 736(%r3)
+	ld %r4, 776(%r3)
+	ld %r5, 744(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 744(%r3)
+	ld %r4, 784(%r3)
+	ld %r5, 752(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 752(%r3)
+	ld %r4, 792(%r3)
+	ld %r5, 760(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 760(%r3)
+	lis %r11, -1362
+	ori %r11, %r11, 61381
+	stw %r11, 704(%r3)
+	lis %r11, 30398
+	ori %r11, %r11, 27979
+	stw %r11, 708(%r3)
+	lis %r11, 25848
+	ori %r11, %r11, 12187
+	stw %r11, 712(%r3)
+	lis %r11, 8143
+	ori %r11, %r11, 23062
+	stw %r11, 716(%r3)
+	lis %r11, -28588
+	ori %r11, %r11, 37125
+	stw %r11, 720(%r3)
+	lis %r11, -26961
+	ori %r11, %r11, 22013
+	stw %r11, 724(%r3)
+	lis %r11, -27364
+	ori %r11, %r11, 31856
+	stw %r11, 728(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 732(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 768(%r3)
+	lis %r11, -1
+	ori %r11, %r11, 65535
+	stw %r11, 772(%r3)
+	lis %r11, -1
+	ori %r11, %r11, 65535
+	stw %r11, 776(%r3)
+	lis %r11, -1
+	ori %r11, %r11, 65535
+	stw %r11, 780(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 784(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 788(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 792(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 796(%r3)
+	and %r10, %r7, %r8
+	ld %r4, 704(%r3)
+	ld %r5, 512(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 512(%r3)
+	ld %r4, 712(%r3)
+	ld %r5, 520(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 520(%r3)
+	ld %r4, 720(%r3)
+	ld %r5, 528(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 528(%r3)
+	ld %r4, 728(%r3)
+	ld %r5, 536(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 536(%r3)
+	ld %r4, 736(%r3)
+	ld %r5, 544(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 544(%r3)
+	ld %r4, 744(%r3)
+	ld %r5, 552(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 552(%r3)
+	ld %r4, 752(%r3)
+	ld %r5, 560(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 560(%r3)
+	ld %r4, 760(%r3)
+	ld %r5, 568(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 568(%r3)
+	ld %r4, 768(%r3)
+	ld %r5, 576(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 576(%r3)
+	ld %r4, 776(%r3)
+	ld %r5, 584(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 584(%r3)
+	ld %r4, 784(%r3)
+	ld %r5, 592(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 592(%r3)
+	ld %r4, 792(%r3)
+	ld %r5, 600(%r3)
+	xor %r5, %r5, %r4
+	and %r5, %r5, %r10
+	xor %r4, %r4, %r5
+	std %r4, 600(%r3)
 	ld %r4, 512(%r3)
 	std %r4, 1376(%r3)
 	ld %r4, 520(%r3)
