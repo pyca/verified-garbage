@@ -156,6 +156,9 @@ theorem stepKD_noBases (hn : noBases τ = true) {i : Instr} {τ' : T} (hs : step
     cases hs
     refine noBases_iff.mpr ⟨?_, ha⟩
     simp only [mulStepKD_eq, mulStep, kill, h, List.filter_nil]
+  | imul3 d r _ =>
+    obtain ⟨-, rfl⟩ := some_cond hs
+    exact noBases_iff.mpr ⟨killK_nil h d, ha⟩
   | _ => cases hs
 
 end

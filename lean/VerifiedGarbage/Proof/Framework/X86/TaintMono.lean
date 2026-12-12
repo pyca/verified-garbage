@@ -233,6 +233,12 @@ theorem step_upd (hr : τ.regs.subset r = true) (hf : τ.flags = true → f = tr
     simp only [Bool.and_eq_true] at hok
     rw [ite_t (by simp only [Bool.and_eq_true]; exact ⟨hok.1, pub_upd hr hok.2⟩)]
     exact ⟨_, rfl, ⟨set_upd hr d id, hf, hsl, rfl⟩⟩
+  | imul3 d x _ =>
+    simp only [step] at hs ⊢
+    split at hs <;> [rename_i hok; cases hs]
+    cases hs
+    rw [ite_t hok]
+    exact ⟨_, rfl, ⟨set_upd hr d (pub_upd hr), pub_upd hr, hsl, rfl⟩⟩
   | mul x =>
     simp only [step, Option.some.injEq, mulStep] at hs ⊢
     cases hs

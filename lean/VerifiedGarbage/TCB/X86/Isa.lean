@@ -213,6 +213,10 @@ inductive Instr
   | free (bytes : Nat)
   /-- `mul r32` (F7 /4): the unsigned product `EDX:EAX := EAX * r32`. -/
   | mul (src : Reg)
+  /-- `imul r32, r32, imm32` (`69 /r id`) with a register source: the low 32
+  bits of the product `dst := src * imm`, the same for signed and unsigned
+  operands. -/
+  | imul3 (dst src : Reg) (imm : BitVec 32)
   /-- `call r32` (`FF /2` with a register operand): the near, absolute
   indirect call of the function at the address in `r` (see `icall`). It
   only occurs as the instruction of an indirect call (`Code.icall`): as a
@@ -365,6 +369,20 @@ def execMul (src : Reg) (s : State) : State :=
   ((s.setFlags (some (hi != 0)) (some (hi != 0)) none none).setReg .eax (BitVec.ofNat 32 p)).setReg
     .edx hi
 
+/-- SDM Vol. 2, "IMUL—Signed Multiply", the three-operand form `IMUL r32,
+r/m32, imm32` (`69 /r id`) with a register source: "the first source
+operand … is multiplied by the second source operand (an immediate value)";
+`TMP_XP := SRC1 ∗ SRC2; DEST := TruncateToOperandSize(TMP_XP); IF
+SignExtend(DEST) ≠ TMP_XP THEN CF := 1; OF := 1; ELSE CF := 0; OF := 0; FI;`
+(signed operands). "The SF, ZF, AF, and PF flags are undefined." (AF and PF
+are not modelled.) The low 32 bits of the product are those of the unsigned
+product as well. -/
+def execImul3 (dst src : Reg) (imm : BitVec 32) (s : State) : State :=
+  let t := (s.gpr src).toInt * imm.toInt
+  let r : BitVec 32 := BitVec.ofInt 32 t
+  let o := r.toInt != t
+  (s.setFlags (some o) (some o) none none).setReg dst r
+
 /-- Semantics of an instruction. The byte forms: SDM Vol. 2, "MOVZX":
 `DEST := ZeroExtend(SRC)`, and "MOV": `DEST := SRC`, where the source of a
 byte store is the low byte of `eax`, `ecx`, `edx` or `ebx` (AL, CL, DL, BL;
@@ -382,6 +400,7 @@ def exec : Instr → State → Option State
   | .movzx8 d m, s => (s.load8 (s.ea m)).map fun v => s.setReg d (v.setWidth 32)
   | .store8 m r, s => s.store8 (s.ea m) ((s.gpr r.reg).setWidth 8)
   | .mul r, s => some (execMul r s)
+  | .imul3 d r v, s => some (execImul3 d r v s)
   | .movdquLoad d m, s => (s.load128 (s.ea m)).map fun v => s.setXmm d v
   | .movdquStore m r, s => s.store128 (s.ea m) (s.xmm r)
   | .movqLoad d m, s => (s.load64 (s.ea m)).map fun v => s.setXmm d ((0 : BitVec 64) ++ v)
@@ -431,7 +450,7 @@ def addrs : Instr → State → List Addr
   | .bswap _, _ => []
   | .movzx8 _ m, s => [s.ea m]
   | .store8 m _, s => [s.ea m]
-  | .mul _, _ | .xop _, _ => []
+  | .mul _, _ | .imul3 .., _ | .xop _, _ => []
   -- The address it calls is observed as the indirect call's (`Code.icall`).
   | .callr _, _ => []
   | .mop op, s => op.addrs s
@@ -660,7 +679,7 @@ a frame also moves `esp`, as the push does): `mul` writes two, `eax` and
 `edx`, and stores none. -/
 def Instr.dst : Instr → Option Reg
   | .symPush d _ | .mcdtEnter d => some d
-  | .mov d _ | .alu _ d _ | .shift _ d _ | .bswap d | .movzx8 d _ | .pop d _ => some d
+  | .mov d _ | .alu _ d _ | .shift _ d _ | .bswap d | .movzx8 d _ | .pop d _ | .imul3 d .. => some d
   | .store .. | .store8 .. | .push _ | .mul _ | .movdquLoad .. | .movdquStore .. | .xop _
   | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .mop _ | .mmxStore .. | .mmxEnter | .emms
   | .alloc _ | .free _ | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtLeave | .callr _ => none
