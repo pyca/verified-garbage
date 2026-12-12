@@ -378,6 +378,16 @@ does not ask for, must not be used (see "Tables of functions" above). -/
 macro "fns_distinct% " M:term:max s:term:max fns:term:max : term =>
   `(List.Pairwise (fun f g => f ≠ g → ISA.fnAddr $M $s f ≠ ISA.fnAddr $M $s g) $fns)
 
+/-- `fns_public% M s₁ s₂ fns`: the functions `fns` are at the same addresses
+in the states `s₁` and `s₂` (`ISA.fnAddr`), `∀ f ∈ fns, M.fnAddr s₁ f =
+M.fnAddr s₂ f`: their addresses are public. It is the one statement of what
+`Abi.withFns`, `Abi.withTables` and `Abi.withDistinctFns` make public of the
+functions they name, written once, as `fns_distinct%` is, so that they cannot
+differ: where each function is does not depend on the data a function works
+on. -/
+macro "fns_public% " M:term:max s₁:term:max s₂:term:max fns:term:max : term =>
+  `(∀ f ∈ $fns, ISA.fnAddr $M $s₁ f = ISA.fnAddr $M $s₂ f)
+
 def Abi.withTables {M : ISA} (A : Abi M) (sig : Sig) (ts : List (String × List FnTable)) : Abi M :=
   match ts with
   | [] => A
@@ -393,7 +403,7 @@ def Abi.withTables {M : ISA} (A : Abi M) (sig : Sig) (ts : List (String × List 
           | some vals => ∀ t ∈ ts, ∃ p, arg (vals s) t.1 = some p ∧
               ∃ T ∈ t.2, Abi.tableHeld A.ptrBits (A.mem s) p (T.words M s)) ∧
         fns_distinct% M s fns
-      pub s₁ s₂ := A.pub s₁ s₂ ∧ (∀ f ∈ fns, M.fnAddr s₁ f = M.fnAddr s₂ f) ∧
+      pub s₁ s₂ := A.pub s₁ s₂ ∧ fns_public% M s₁ s₂ fns ∧
         match A.args ((sig.words A.ptrBits).map (·.bits A.ptrBits)) with
         | none => False
         | some vals => ∀ t ∈ ts, ∀ p₁ p₂, arg (vals s₁) t.1 = some p₁ → arg (vals s₂) t.1 = some p₂ →
