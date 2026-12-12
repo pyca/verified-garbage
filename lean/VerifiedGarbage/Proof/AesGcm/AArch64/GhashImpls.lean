@@ -17,7 +17,6 @@ import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.StandaloneSeal
 import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.MediumCT
 import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.MediumBody
 
-public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.Select
 public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.GeneralFrame
 import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.GeneralBodyCT
 import VerifiedGarbage.Proof.Gcm.AArch64.Stitch.DirectBody
