@@ -635,7 +635,7 @@ theorem prepG_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : Na
     omega_using [hbitsw, this]
   obtain hNb : K.bits + K.w * K.J ≤ size := by omega_using [hzw, hbits']
   unfold TCombGroup.prepG TCombGroup.selSetupG
-  simp only [↓reduceIte, List.append_assoc]
+  simp only [↓reduceIte, List.append_nil, List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono_syms (hdigit_ok K hs (B := B) (c := c) (N := K.w * K.J) (by omega_using [hw]) hw.2 hO.ws hi hwi
     hNb hst4 hx hbits) fun s₁ ⟨m₁, k₁⟩ sy₁ => ?_
@@ -714,5 +714,70 @@ theorem rowW_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size nc 
     rw [BitVec.add_assoc, ← BitVec.ofNat_add, Nat.div_add_mod] at h
     rw [BitVec.add_assoc, ← BitVec.ofNat_add]
     exact h
+
+
+/-- What the woven step reads: its field programs (`arM`'s mixed addition, the block `mc` the
+call weaves), the code's checks, and the comb's facts (`HOk`, `HVals`, the order of `P`). -/
+structure HWStep (K : TCombCfg) (C : Curve) (size nc st : Nat) (P : Point C) (tbl : List (List (Nat × Nat)))
+    (arM : Mod → List FOp → Prog isa) (mc : List Instr) : Prop where
+  O : HOk K C size nc st
+  V : HVals K C P nc st tbl
+  ord : ZDvd C P
+  kb : K.kbytes = K.w * K.J
+  ar : FieldCompilerCorrect arM size
+  blk : arM K.M (maddZIP K.S K.A K.E K.zzz) = .block mc
+  ck : HWChecks K size mc
+
+/-- The woven step of comb `j` of round `i` (`1 ≤ j < nc`, its entry in `E`): `A += E`, woven
+with comb `j - 1`'s selection, then its entry in `E`, where `g` holds the sum before it neither
+`O` nor the entry. -/
+theorem stepG_ok {K : TCombCfg} {base : Addr} {size B B' nc st t i rT : Nat} {T : Addr} {P : Point C}
+    {tbl : List (List (Nat × Nat))} {wsT : List (BitVec 64)} {arM : Mod → List FOp → Prog isa}
+    {mc : List Instr} {name : String} (h : HWStep K C size nc st P tbl arM mc)
+    (hLt : TCombLayR (K.topCfg st t) size) {s₀ : State} (hs₀ : Scr s₀ base size)
+    (hM₀ : ModOkA K.M size C.p s₀.mem base)
+    (hF : HFixedZ K C base size st t s₀ B B' T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) wsT rT)
+    (hi : i < st) {g : Prop} {j : Nat} {z : Int} {s : State} (hj : 1 ≤ j) (hjn : j < nc)
+    (hsafe : g → ¬ (C.n : Int) ∣ z ∧ ¬ (C.n : Int) ∣ (z - hDig B K.w st j i))
+    (hI : HInvZ K C base size P s₀ s g z j) (hE : HEntZ K C base P s (hDig B K.w st j i)) :
+    WP isa ((TCombGroup.mk K 0).stepG st i (K.maddCallW name mc)) s fun s' =>
+      HInvZ K C base size P s₀ s' g (z + hDig B K.w st j i) (j - 1) ∧
+      HEntZ K C base P s' (hDig B K.w st (j - 1) i) := by
+  have hO := h.O
+  have hV := h.V
+  have hn := hI.scr.nowrap
+  have hL := hO.lay
+  have hA := hO.A
+  obtain hp0 : 0 < C.p := Nat.lt_of_le_of_lt (Nat.zero_le _) hV.one_lt
+  obtain hNZ : NeZero C.p := ⟨by omega_using [hp0]⟩
+  obtain hle : ∀ x, x ∈ combSlots K.toComb → x + 8 * K.M.n ≤ size := fun x hx => hL.comb.lay.le x hx
+  obtain ⟨hE3, hap⟩ := combLay_E hL.comb hA
+  dsimp only [TCombCfg.toComb] at hE3 hap
+  obtain hnc64 : nc < 2 ^ 64 := by
+    have := hL.comb.J; rw [TCombCfg.toComb_J, hO.J] at this
+    have : nc ≤ st * nc := Nat.le_mul_of_pos_left nc (by omega_using [hi])
+    omega_arith
+  obtain hF' := hF.of_unch hL hLt h.kb hs₀ hM₀ hI.unch hI.syms (by rw [hI.keep.rd, hI.keep.wr])
+  obtain hHle : K.H ≤ 128 := by
+    unfold TCombCfg.H; exact Nat.le_trans (Nat.pow_le_pow_right (by decide) (show K.w - 1 ≤ 7 by
+      have := hL.w; omega_using [this])) (by decide)
+  obtain hHe : K.H % 2 = 0 := by
+    have := hL.w
+    unfold TCombCfg.H; rw [show K.w - 1 = (K.w - 2) + 1 by omega_using [this], Nat.pow_succ]; omega_using []
+  obtain hidx := hIdx_lt B K.w st (j - 1) i
+  obtain hHd : K.H = 2 ^ (K.w - 1) := rfl
+  obtain hmag : hIdx B K.w st (j - 1) i + 1 ≤ K.H := by omega_using [hidx, hHd]
+  obtain ⟨hreg, hout⟩ := rowW_ok (s := s) hV hF'.tbl hF.out (c := j - 1) (by omega_using [hjn])
+  unfold TCombGroup.stepG
+  -- `x19 = j - 1`, then comb `j - 1`'s digit, row and broadcasts.
+  refine WP.seq ?_
+  rw [← List.singleton_append, WP.block_append_iff]
+  refine WP.mono_syms (decCounter_ok s hj (by omega_using [hjn, hnc64]) hI.x19) fun s₁ ⟨b₁, k₁⟩ sy₁ => ?_
+  obtain hs₁ := hI.scr.of_keeps k₁ (by decide)
+  have hm₁ : s₁.mem = s.mem := k₁.mem
+  refine WP.mono_syms (prepG_ok (B := B) (T := T) hO hs₁ hi (c := j - 1) (by omega_using [hjn]) b₁
+    (fun q hq => by rw [hm₁]; exact hF'.bits q hq) (by rw [sy₁]; exact hF'.tsym))
+    fun s₂ ⟨x2₂, x21₂, x5₂, v19₂, v28₂, v18₂, k₂, sy₂'⟩ sy₂ => ?_
+  sorry
 
 end VG.Proof.Weierstrass.AArch64
