@@ -98,7 +98,7 @@ accumulator and no tail (`TCombCfg.combS`), from `k < n` at `src`, then the
 results of the scalars `fix` (`hfixOne`): those whose last addition the comb
 cannot make, and `0`. -/
 def hGenS (K : TCombCfg) (src : Nat) (fix : List (Nat × Nat × Nat × Nat)) : Prog isa :=
-  .seq (c.hPrep (K.w * 2 * K.J) false src) <|
+  .seq (c.hPrep (K.w * 2 * K.J) true src) <|
   .seq (K.combS (c.sl DX) 2 c.hForm (c.mont c.C.b)) (.block (fix.flatMap (c.hfixOne src)))
 
 end Cfg

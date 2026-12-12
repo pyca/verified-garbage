@@ -7,6 +7,8 @@ import VerifiedGarbage.Proof.Weierstrass.Arm.Const
 import VerifiedGarbage.Proof.Weierstrass.Arm.Copy
 import VerifiedGarbage.Proof.Weierstrass.HambFinal
 import VerifiedGarbage.Proof.Ecdsa.Arm.Flags
+import VerifiedGarbage.Proof.Ecdsa.Arm.Window
+import VerifiedGarbage.Proof.Ecdsa.Arm.Fixed
 import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Omega
@@ -216,6 +218,232 @@ theorem hfixOne_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base siz
     · exact ⟨(c.sl RX, 8 * c.n), by simp, Nat.le_refl _, by dsimp only; omega_using []⟩
     · exact ⟨(c.sl RY, 8 * c.n), by simp, Nat.le_refl _, by dsimp only; omega_using []⟩
     · exact ⟨(c.sl RZ, 8 * c.n), by simp, Nat.le_refl _, by dsimp only; omega_using []⟩
+
+section
+open Spec.Weierstrass
+
+/-- The fixes of `l` (`Cfg.hfixOne` of each, each `(k', x, y, z)` with
+`(x : y : z)` standing for `[k']G`): for the scalar `k` at `src`, `R` stands
+for `[k]G` if it did before where `Q`, or `k` is one of the list's. -/
+theorem hfix_ok (hc : CfgOk c) {base : Addr} {src k : Nat} (hsrc1 : PT < src) (hsrc2 : src < 45) {Q : Prop} :
+    ∀ (l : List (Nat × Nat × Nat × Nat)),
+      (∀ f ∈ l, f.1 < 2 ^ (64 * c.n) ∧ Rep c.C (Fin.ofNat c.C.p f.2.1) (Fin.ofNat c.C.p f.2.2.1)
+        (Fin.ofNat c.C.p f.2.2.2) (mul f.1 (G c.C))) →
+      ∀ {s : State}, Scr s base size → sv c base s src = k →
+      (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s.mem base x c.n < c.C.p) →
+      (Q → Rep c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
+        (tmv c.C c.n base s (c.sl RZ)) (mul k (G c.C))) →
+      WP isa (.block (l.flatMap (c.hfixOne src))) s fun t => Rest [.r4, .r5, .r6, .r10] s t ∧
+        Unch base (hfixW c) s.mem t.mem ∧
+        (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal t.mem base x c.n < c.C.p) ∧
+        ((Q ∨ ∃ f ∈ l, f.1 = k) → Rep c.C (tmv c.C c.n base t (c.sl RX)) (tmv c.C c.n base t (c.sl RY))
+          (tmv c.C c.n base t (c.sl RZ)) (mul k (G c.C)))
+  | [], _, s, _, _, hlt, hR => WP.block_nil ⟨Rest.refl _ _, Unch.refl _ _ _, hlt, fun hq =>
+      hR (hq.resolve_right fun ⟨_, hf, _⟩ => absurd hf List.not_mem_nil)⟩
+  | f :: l, hl, s, hs, hk, hlt, hR => by
+    have h7 := hc.n10
+    have hn := hs.nowrap
+    obtain ⟨hf1, hfG⟩ := hl f (List.mem_cons_self ..)
+    obtain hm : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by have := hc.p_ge; omega_using [this])
+    rw [List.flatMap_cons, WP.block_append_iff]
+    refine WP.mono (hfixOne_ok hc hs hsrc1 hsrc2 hk f hf1) fun s₁ ⟨ex, ey, ez, k₁, U₁⟩ => ?_
+    have hs₁ := hs.of_rest k₁ (by decide)
+    obtain hk₁ : sv c base s₁ src = k := by
+      refine (sv_unch U₁ h7 hn hsrc2 fun w hw => ?_).trans hk
+      obtain eS : c.sl src = 64 + 8 * c.n * src := sl_eq c src
+      obtain hPT : PT = 30 := rfl
+      obtain hs1 : 8 * c.n * 31 ≤ 8 * c.n * src := Nat.mul_le_mul_left _ (by omega_using [hsrc1, hPT])
+      obtain eDX : c.sl DX = 64 + 8 * c.n * 17 := sl_eq c DX
+      obtain eTX : c.sl TX = 64 + 8 * c.n * 20 := sl_eq c TX
+      obtain eTY : c.sl TY = 64 + 8 * c.n * 21 := sl_eq c TY
+      obtain eTZ : c.sl TZ = 64 + 8 * c.n * 22 := sl_eq c TZ
+      obtain eRX : c.sl RX = 64 + 8 * c.n * 14 := sl_eq c RX
+      obtain eRY : c.sl RY = 64 + 8 * c.n * 15 := sl_eq c RY
+      obtain eRZ : c.sl RZ = 64 + 8 * c.n * 16 := sl_eq c RZ
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        exact .inr (by dsimp only; omega_using [hs1, eS, eDX, eTX, eTY, eTZ, eRX, eRY, eRZ])
+    obtain hlt₁ : ∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s₁.mem base x c.n < c.C.p := by
+      intro x hx
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl
+      · show sv c base s₁ RX < _
+        rw [ex]; split
+        · exact hm _
+        · exact hlt _ (List.mem_cons_self ..)
+      · show sv c base s₁ RY < _
+        rw [ey]; split
+        · exact hm _
+        · exact hlt _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
+      · show sv c base s₁ RZ < _
+        rw [ez]; split
+        · exact hm _
+        · exact hlt _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
+    obtain hR₁ : (Q ∨ f.1 = k) → Rep c.C (tmv c.C c.n base s₁ (c.sl RX))
+        (tmv c.C c.n base s₁ (c.sl RY)) (tmv c.C c.n base s₁ (c.sl RZ)) (mul k (G c.C)) := by
+      intro hq
+      by_cases hkf : k = f.1
+      · simp only [tmv]
+        rw [show wordsVal s₁.mem base (c.sl RX) c.n = _ from ex, show wordsVal s₁.mem base (c.sl RY) c.n = _ from ey,
+          show wordsVal s₁.mem base (c.sl RZ) c.n = _ from ez, ite_eq_left hkf, ite_eq_left hkf, ite_eq_left hkf,
+          toM_cmont hc, toM_cmont hc, toM_cmont hc, hkf]
+        exact hfG
+      · simp only [tmv]
+        rw [show wordsVal s₁.mem base (c.sl RX) c.n = _ from ex, show wordsVal s₁.mem base (c.sl RY) c.n = _ from ey,
+          show wordsVal s₁.mem base (c.sl RZ) c.n = _ from ez, ite_eq_right hkf, ite_eq_right hkf, ite_eq_right hkf]
+        exact hR (hq.resolve_right fun e => hkf e.symm)
+    refine WP.mono (hfix_ok hc hsrc1 hsrc2 l (fun f hf => hl f (List.mem_cons_of_mem _ hf)) hs₁ hk₁ hlt₁ hR₁)
+      fun t ⟨k', U', L', R'⟩ => ⟨k₁.trans k', ?_, L', fun hq => R' ?_⟩
+    · exact Unch.cover (U₁.trans U') fun w hw =>
+        ⟨w, (List.mem_append.mp hw).elim id id, Nat.le_refl _, Nat.le_refl _⟩
+    · rcases hq with hq | ⟨f', hf', e⟩
+      · exact .inl (.inl hq)
+      · rcases List.mem_cons.mp hf' with rfl | hf'
+        · exact .inl (.inr e)
+        · exact .inr ⟨f', hf', e⟩
+
+end
+
+section
+open Spec.Weierstrass VG.Proof.Weierstrass.Arm.TComb VG.Proof.Weierstrass.Arm.TCombH VG.Proof.Weierstrass.Arm.TCombS
+
+private theorem dvd_of_dvd_two' {n : Nat} (hodd : n % 2 = 1) {x : Int} (h : (n : Int) ∣ 2 * x) : (n : Int) ∣ x := by
+  have e : x = ((n + 1) / 2 : Nat) * (2 * x) - (n : Int) * x := by
+    have : (((n + 1) / 2 : Nat) : Int) * 2 = (n : Int) + 1 := by omega_using [hodd]
+    rw [← Int.mul_assoc, this, Int.add_mul, Int.one_mul]; omega_using []
+  rw [e]
+  exact Int.dvd_sub (Int.dvd_mul_of_dvd_right h) (Int.dvd_mul_right _ _)
+
+private theorem hHi_zero_eq' {B t s nc n k : Nat} (hk : k < n) (hN : n ≤ 2 ^ (nc * t * s)) (hodd : n % 2 = 1)
+    (hN1 : 1 ≤ nc * t * s) (hB : B = k + (2 ^ (nc * t * s) - 1 - n) / 2) :
+    hHi B t s nc 0 = 2 * (k : Int) - n := by
+  rw [hHi_zero, show (2 : Int) ^ (nc * t * s) = ((2 ^ (nc * t * s) : Nat) : Int) from
+    (Int.natCast_pow 2 _).symm]
+  have hev : 2 ^ (nc * t * s) = 2 ^ (nc * t * s - 1) * 2 := by
+    rw [← Nat.pow_succ]; congr 1; omega_using [hN1]
+  generalize 2 ^ (nc * t * s - 1) = X at hev
+  generalize 2 ^ (nc * t * s) = M at hN hB hev ⊢
+  have hM : B < M := by omega_using [hk, hN, hodd, hB]
+  rw [Nat.mod_eq_of_lt hM, hB]
+  have e0 : 2 * (k + (M - 1 - n) / 2) + 1 + n = 2 * k + M := by omega_using [hk, hN, hodd, hev]
+  omega_using [e0]
+
+/-- `[k]G` by `Cfg.hGenS`, for `k < 2 n`: the bits of `B = k mod n + c₀` at
+`DX`, the comb of two rounds with one accumulator (`combS_ok`), which leaves
+`[2 B + 1 - 2^N]P = [k]G` in `R` but for the scalars `fix` lists, then
+those (`hfix_ok`). -/
+theorem hGenS_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.C}
+    {tbl : List (List (Nat × Nat))} (h : HConfig K c.C P tbl 2 (c.sl DX)) (hC : Law c.C)
+    (hS : HSafe2 c.C K.J K.w) (hL : K.L = c.ladderCfg) (hz : K.zero = c.sl ZERO)
+    (hcover : ∀ w ∈ hPrepWf c ++ writes K, ∃ v ∈ genW c, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
+    (hcoverF : ∀ w ∈ hfixW c, ∃ v ∈ genW c, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
+    (hNn : K.w * 2 * K.J ≤ 64 * (c.n + 1)) (hN1 : 1 ≤ K.w * 2 * K.J) (hlenN : 8 * c.C.len ≤ K.w * 2 * K.J)
+    {fix : List (Nat × Nat × Nat × Nat)}
+    (hfix : ∀ f ∈ fix, f.1 < 2 ^ (64 * c.n) ∧ Rep c.C (Fin.ofNat c.C.p f.2.1) (Fin.ofNat c.C.p f.2.2.1)
+        (Fin.ofNat c.C.p f.2.2.2) (mul f.1 (G c.C)))
+    (hsafe : ∀ k < 2 * c.C.n, (∀ f ∈ fix, f.1 ≠ k) → k % c.C.n ≠ 0 ∧
+      ¬ (c.C.n : Int) ∣ (((k % c.C.n : Nat) : Int) - hDig (k % c.C.n + c.hC0 (K.w * 2 * K.J)) K.w 2 0 0))
+    {s : State} {base T : Addr} (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
+    (F : Fixed c base g s.mem) (ht : TableMem s T (tableWords K c.C tbl))
+    (sym : State.addr (s.syms K.tsym) = T)
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K c.C tbl).length⟩ ⟨base, 4096⟩)
+    {src k : Nat} (hsrc1 : PT < src) (hsrc2 : src < 45)
+    (hsrcA : ∀ w ∈ genW c, c.sl src + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl src)
+    (hk : sv c base s src = k) (hk2 : k < 2 * c.C.n) :
+    WP isa (c.hGenS K src fix) s (GeneratorPostW c base k (genW c) s) := by
+  have h7 := hc.n10
+  have hnw := hs.nowrap
+  have hpw : 2 ^ (K.w * 2 * K.J) ≤ 2 ^ (64 * (c.n + 1)) := Nat.pow_le_pow_right (by decide) hNn
+  have hNC : c.C.n ≤ 2 ^ (K.w * 2 * K.J) :=
+    Nat.le_of_lt (Nat.lt_of_lt_of_le hc.n_enc (Nat.pow_le_pow_right (by decide) hlenN))
+  have hn0 : 0 < c.C.n := hS.n0
+  have hkn : k % c.C.n < c.C.n := Nat.mod_lt _ hn0
+  have hB : (if true = true then k % c.C.n else k) + c.hC0 (K.w * 2 * K.J) < 2 ^ (K.w * 2 * K.J) := by
+    have hpow : 2 ^ (K.w * 2 * K.J) = 2 * 2 ^ (K.w * 2 * K.J - 1) := by
+      rw [← Nat.pow_succ']; congr 1; omega_using [hN1]
+    simp only [↓reduceIte]
+    unfold Cfg.hC0
+    omega_using [hkn, hNC, hpow]
+  obtain eDX : c.sl DX = 64 + 8 * c.n * 17 := sl_eq c DX
+  obtain eTX : c.sl TX = 64 + 8 * c.n * 20 := sl_eq c TX
+  obtain eACC : c.sl ACC = 64 + 8 * c.n * 29 := sl_eq c ACC
+  obtain e12 : c.sl 12 = 64 + 8 * c.n * 12 := sl_eq c 12
+  obtain hsz : size = 4096 := rfl
+  unfold Cfg.hGenS
+  refine WP.seq (WP.mono_syms (hPrep_ok hc hn2 hs hf hsrc1 hsrc2 hk (fun _ => hk2)
+    (Nat.lt_of_le_of_lt (Nat.le_add_left _ _) (Nat.lt_of_lt_of_le hB hpw)) (Nat.lt_of_lt_of_le hB hpw))
+    fun u ⟨bu, ku, ou⟩ syu => ?_)
+  have hsu := hs.of_rest ku (by decide)
+  have hfu := hf.of_rest ku
+  obtain hWF : FixedOk c (hPrepW c) := fun w hw => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl <;> exact .inr (by dsimp only; omega_using [eDX, eTX, eACC, e12])
+  have Fu := F.unch h7 hnw hWF ou
+  obtain frame : Frame [⟨base, 4096⟩] s.mem u.mem := outside_frame
+    (ou.outside (o := 0) (n := 4096) fun w hw => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl | rfl <;> exact ⟨Nat.zero_le _, by dsimp only; omega_using [eDX, eTX, eACC, h7]⟩)
+    (Nat.le_refl _)
+  have htu := ht.of_frame (by rw [ku.rd, ku.wr]) frame (by simpa only [List.mem_singleton, forall_eq] using hd)
+  simp only [↓reduceIte] at bu hB
+  refine WP.seq (WP.mono (combS_ok K h hC hS (B := k % c.C.n + c.hC0 (K.w * 2 * K.J)) hsu hfu htu
+    (by rw [syu]; exact sym) hd (by rw [hz, hL]; exact Fu.zero)
+    (fun q hq => bu q (Nat.lt_of_lt_of_le hq hNn)) (by rw [hL]; exact Fu.ap) (by rw [hL]; exact Fu.b3p)
+    (bm := c.mont c.C.b) (by rw [hL]; rfl))
+    fun t ⟨rk, ut, lt, rep⟩ => ?_)
+  have UW := ((unch_hPrepWf hn2 ou).trans ut).cover hcover
+  have hst := hsu.of_rest rk (by decide)
+  obtain hkt : sv c base t src = k := (sv_unch UW h7 hnw hsrc2 hsrcA).trans hk
+  rw [hL] at lt rep
+  -- `R = [k]G` where the comb's last addition is safe.
+  obtain hR : SGood c.C (k % c.C.n + c.hC0 (K.w * 2 * K.J)) K.w K.J →
+      Rep c.C (tmv c.C c.n base t (c.sl RX)) (tmv c.C c.n base t (c.sl RY)) (tmv c.C c.n base t (c.sl RZ))
+        (mul k (G c.C)) := fun hg => by
+    have R' := rep hg
+    rw [hHi_zero, Nat.mul_assoc K.J, Nat.mul_comm K.J] at R'
+    unfold Cfg.hC0 at R'
+    rw [hamb_final_mod hC h.hamb.onP h.hamb.dbl h.hamb.ord (by unfold Cfg.hC0 at hB; exact hB) hNC hN1
+      hc.n_odd (Nat.mod_mod _ _)] at R'
+    exact R'
+  refine WP.mono (hfix_ok hc hsrc1 hsrc2 fix hfix hst hkt lt hR) fun t' ⟨kf, uf, lf, rf⟩ => ?_
+  have UW' := (UW.trans uf).cover fun w hw => by
+    rcases List.mem_append.mp hw with hw | hw
+    · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
+    · exact hcoverF w hw
+  have Ft := F.unch h7 hnw ((fixedOk_slWkP h7 (by decide)).append (fixedOk_slW (by decide))) UW'
+  refine ⟨((ku.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans rk).trans
+    (kf.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])), UW', modP_of hc Ft.mp, lf, rf ?_⟩
+  by_cases hx : ∃ f ∈ fix, f.1 = k
+  · exact .inr hx
+  · refine .inl ?_
+    obtain ⟨h0, hd'⟩ := hsafe k hk2 fun f hf e => hx ⟨f, hf, e⟩
+    have e2 : K.J * K.w * 2 = K.w * 2 * K.J := by rw [Nat.mul_assoc, Nat.mul_comm]
+    have hHe : hHi (k % c.C.n + c.hC0 (K.w * 2 * K.J)) K.w 2 K.J 0 = 2 * ((k % c.C.n : Nat) : Int) - c.C.n :=
+      hHi_zero_eq' hkn (by rw [e2]; exact hNC) hc.n_odd (by rw [e2]; exact hN1) (by rw [e2]; rfl)
+    rw [SGood, hHe]
+    refine ⟨fun hdv => hd' (dvd_of_dvd_two' hc.n_odd ?_), fun hdv => h0 ?_⟩
+    · have : 2 * (((k % c.C.n : Nat) : Int) - hDig (k % c.C.n + c.hC0 (K.w * 2 * K.J)) K.w 2 0 0) =
+          (2 * ((k % c.C.n : Nat) : Int) - c.C.n - 2 * hDig (k % c.C.n + c.hC0 (K.w * 2 * K.J)) K.w 2 0 0) + c.C.n := by
+        omega_using []
+      rw [this]
+      exact Int.dvd_add hdv (Int.dvd_refl _)
+    · have h2 : (c.C.n : Int) ∣ 2 * ((k % c.C.n : Nat) : Int) := by
+        have := Int.dvd_add hdv (Int.dvd_refl (c.C.n : Int))
+        rwa [Int.sub_add_cancel] at this
+      obtain ⟨m, hm⟩ := dvd_of_dvd_two' hc.n_odd h2
+      have : (k % c.C.n : Nat) = 0 := by
+        rcases Int.lt_or_le m 1 with h1 | h1
+        · have ha : m ≤ 0 := by omega_using [h1]
+          have hb : 0 ≤ m := by
+            by_contra hm0; have := Int.mul_lt_mul_of_pos_left (show m < 0 by omega_using [hm0]) (show (0:Int) < c.C.n by omega_using [hn0])
+            omega_using [this, hm]
+          have : m = 0 := by omega_using [ha, hb]
+          subst this; omega_using [hm]
+        · have := Int.mul_le_mul_of_nonneg_left h1 (show (0:Int) ≤ c.C.n by omega_using [])
+          omega_using [this, hm, hkn]
+      exact this
+
+end
 
 end
 
