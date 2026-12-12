@@ -12,10 +12,9 @@ public import VerifiedGarbage.Spec.BrainpoolP512r1
 public import VerifiedGarbage.Spec.P192
 
 /-! General complete addition for the public joint verification loops, which
-share this large kernel across table setup, both doublings and the addition,
-and for the signature's fixed-base comb, Hamburg's signed comb (`hcomb`).
-For `a = -3`, the comb's additions are calls of the curve's complete
-additions' function instead: a mixed addition for its entries and Algorithm 4
+share this large kernel across table setup, both doublings and the addition.
+For `a = -3`, Hamburg's signed comb (`hcombWith`) adds by calls of the curve's
+complete additions' function: a mixed addition for its entries and Algorithm 4
 for its doubling (`hcombM3`). -/
 
 @[expose] public section
@@ -86,14 +85,6 @@ def hcombWith (c : Ecdsa.AArch64.Cfg) (nc src : Nat) (pub : Bool) (add dbl : Pro
   .seq (.block (WinCfg.addConst c.n (c.sl src) (c.sl T0) (hcombC0 c nc))) <|
   .seq (bits (c.sl T0) (bitsAt c.n 0) (8 * (c.n + 1))) <|
   TCombCfg.combH (hcombCfg c nc) (hsel c nc pub) 2 add dbl
-
-/-- The general complete addition `sum`, after `3b` put where it reads it. -/
-def hgen (c : Ecdsa.AArch64.Cfg) (nc : Nat) : Prog isa :=
-  TCombCfg.generalSum (hcombCfg c nc) (c.mont (3 * c.C.b)) (sum c)
-
-/-- `hcombWith` whose additions, and doubling, are the general complete
-addition `sum`. -/
-def hcomb (c : Ecdsa.AArch64.Cfg) (nc : Nat) : Prog isa := hcombWith c nc K false (hgen c nc) (hgen c nc)
 
 /-! ## For `a = -3`: mixed additions -/
 

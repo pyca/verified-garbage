@@ -244,7 +244,7 @@ bl {vg_sub6_mod}
         vg_brainpoolp384r1_check_point = sym super::ec_brainpoolp384r1_compressed::vg_brainpoolp384r1_check_point::vg_brainpoolp384r1_check_point,
         vg_brainpoolp384r1_mul_mod_n = sym super::ecdsa_brainpoolp384r1::vg_brainpoolp384r1_mul_mod_n::vg_brainpoolp384r1_mul_mod_n,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
-        vg_brainpoolp384r1_verify_add = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_verify_add::vg_brainpoolp384r1_verify_add,
+        vg_brainpoolp384r1_verify_add = sym super::ecdh_brainpoolp384r1::vg_brainpoolp384r1_verify_add::vg_brainpoolp384r1_verify_add,
         vg_brainpoolp384r1_prod = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_prod::vg_brainpoolp384r1_prod,
         vg_sub6_mod = sym super::ec_brainpoolp384r1::vg_sub6_mod::vg_sub6_mod,
         vg_add6_mod = sym super::ec_brainpoolp384r1::vg_add6_mod::vg_add6_mod,

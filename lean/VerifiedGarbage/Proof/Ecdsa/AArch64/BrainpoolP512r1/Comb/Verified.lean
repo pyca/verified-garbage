@@ -24,6 +24,7 @@ public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP512r1.AArch64.Comb
 public import VerifiedGarbage.Proof.Framework.ConstMem
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
+import VerifiedGarbage.Proof.Ecdsa.AArch64.CombZ
 import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Spec.Ecdsa.BrainpoolP512r1
 meta import VerifiedGarbage.Proof.Framework.Contract
@@ -66,14 +67,9 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
   (s.syms combCfg.tsym).toNat + 8 * combCfg.combWords.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms combCfg.tsym, 8 * combCfg.combWords.length⟩ r
 
-theorem combCfg_tbl_len : Impl.BrainpoolP512r1.hcomb.length = 37 := by decide
-
-theorem combCfg_tbl_lenH : ∀ j < 37, (Impl.BrainpoolP512r1.hcomb.getD j []).length = 64 := by decide
-
-/-- `combCfg.combWords` has `37 · 64 · 16` words. -/
-theorem combCfg_combWords_length : combCfg.combWords.length = 37888 :=
-  (Proof.Weierstrass.tcombWords_length (n := combCfg.n) (R := combCfg.R) (p := combCfg.C.p)
-    (H := 64) (tbl := combCfg.tbl) combCfg_tbl_len combCfg_tbl_lenH).trans rfl
+/-- `combCfg.combWords` has `(42 · 32 + 8) · 16` words. -/
+theorem combCfg_combWords_length : combCfg.combWords.length = 21632 :=
+  (combWords_length_of (nf := 42) (H := 32) (H' := 8) (by decide) (by decide) (by decide)).trans rfl
 
 /-- The memory of the contracts' witnesses: the tables at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the
@@ -140,7 +136,7 @@ end
 
 /-! # brainpoolP512r1 fixed-base signing: correctness, ABI and constant time
 
-The generic signing proof composes the general-curve comb with the existing
+The generic signing proof composes the XYZZ comb (`CombZ.comb`) with the existing
 input validation, inversions, scalar arithmetic and output masking.
 -/
 

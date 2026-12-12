@@ -4,7 +4,6 @@ public import VerifiedGarbage.Impl.Weierstrass.AArch64.TCombGeneral
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.TComb
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.Comb
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Unch
-import VerifiedGarbage.Proof.Weierstrass.AArch64.SetConst
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Copy
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Fprog
@@ -29,108 +28,6 @@ import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombPublic
 public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.Framework.AArch64.Taint
 import VerifiedGarbage.Proof.Weierstrass.AArch64.MontCall
-
-/-! ### `Weierstrass.AArch64.TCombGeneralSum`, which only this module used -/
-
-section
-
-/-! # General-curve addition followed by accumulator copy for the table comb -/
-
-@[expose] public section
-
-namespace VG.Proof.Weierstrass.AArch64
-
-open VG VG.AArch64 VG.Impl.Mont.AArch64 VG.Impl.Mont VG.Impl.Weierstrass.AArch64 VG.Impl.Weierstrass
-open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass Spec.Weierstrass
-
-structure GeneralSumPost (K : CombCfg) (C : Curve) (b : Fin C.p) (base : Addr) (size : Nat) (s s' : State) : Prop where
-  scr : Scr s' base size
-  keep : KeepRegs (.x30 :: clob K.M.n) s s'
-  unch : Unch base (combW K) s.mem s'.mem
-  lt : ∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p
-  val : (tmv C K.M.n base s' K.A.x, tmv C K.M.n base s' K.A.y, tmv C K.M.n base s' K.A.z) =
-    VG.Proof.Weierstrass.rcbAdd (tmv C K.M.n base s K.S.a) b
-      (tmv C K.M.n base s K.A.x) (tmv C K.M.n base s K.A.y) (tmv C K.M.n base s K.A.z)
-      (tmv C K.M.n base s K.E.x) (tmv C K.M.n base s K.E.y) (tmv C K.M.n base s K.E.z)
-
-/-- `sum` is a complete addition of `E` to `A`, reading `3b` in the negation
-scratch. -/
-def GeneralSumOk (K : CombCfg) (C : Curve) (size : Nat) (sum : Prog isa) : Prop :=
-  ∀ {base : Addr} {s : State}, Scr s base size → ModOkA K.M size C.p s.mem base →
-    (∀ x ∈ rcbR { K.S with b3 := K.neg } K.A K.E, wordsVal s.mem base x K.M.n < C.p) →
-    WP isa sum s (GeneralSumPost K C (tmv C K.M.n base s K.neg) base size s)
-
-/-- Refresh `3b` in the negation scratch, then add with the general formula. -/
-theorem generalSum_ok {K : CombCfg} {C : Curve} {base : Addr} {size b : Nat} {sum : Prog isa}
-    (hL : CombLay K size) (hA : CombA K)
-    (hpn : C.p < 2 ^ (64 * K.M.n)) (hb : b < C.p) (hsum : GeneralSumOk K C size sum)
-    {s : State} (hs : Scr s base size) (hM : ModOkA K.M size C.p s.mem base)
-    (hlt : ∀ x ∈ rcbR K.S K.A K.E, wordsVal s.mem base x K.M.n < C.p) :
-    WP isa (.seq (.block (setConst K.M.n K.neg b)) sum) s
-      (GeneralSumPost K C (toM C.p (2 ^ (64 * K.M.n)) b) base size s) := by
-  have hn := hs.nowrap
-  obtain hnS : K.neg ∈ combSlots K := by comb_mem
-  obtain hnW : K.neg ∈ combWs K := by comb_mem
-  obtain hne : ∀ x ∈ rcbR K.S K.A K.E, x ≠ K.neg := by
-    have hnd := hL.nodup
-    have hro := hL.ro
-    simp only [combWs, combRo, rcbW, List.cons_append, List.nil_append,
-      List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hnd hro ⊢
-    simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false]
-    grind
-  obtain ha : ∀ x ∈ rcbR K.S K.A K.E,
-      x + 8 * K.M.n ≤ K.neg ∨ K.neg + 8 * K.M.n ≤ x := by
-    intro x hx
-    apply hL.lay.apart x K.neg _ hnS (hne x hx)
-    simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> comb_mem
-  refine WP.seq (WP.mono (setConst_ok hs (n := K.M.n) (o := K.neg) (x := b)
-    (hL.lay.le _ hnS) (hA.sl _ hnS) (Nat.lt_trans hb hpn)) fun s₁ ⟨e₁,k₁,O₁⟩ => ?_)
-  obtain hs₁ := hs.of_keepRegs k₁ (by decide)
-  obtain hm₁ : ModOkA K.M size C.p s₁.mem base :=
-    hM.unch O₁.unch (fun w hw => by
-      obtain rfl := List.mem_singleton.mp hw
-      exact (hL.lay.mo K.neg hnS).symm) hn
-  obtain read₁ : ∀ x ∈ rcbR K.S K.A K.E,
-      wordsVal s₁.mem base x K.M.n = wordsVal s.mem base x K.M.n := by
-    intro x hx
-    exact O₁.wordsVal (ha x hx) (by
-      obtain hxs : x ∈ combSlots K := by
-        simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> comb_mem
-      have := hL.lay.le x hxs; omega_using [hn, this])
-  obtain hl₁ : ∀ x ∈ rcbR { K.S with b3 := K.neg } K.A K.E,
-      wordsVal s₁.mem base x K.M.n < C.p := by
-    intro x hx
-    simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rw [read₁ _ (by simp [rcbR])]; exact hlt _ (by simp [rcbR])
-    · rw [e₁]; exact hb
-    all_goals (rw [read₁ _ (by simp [rcbR])]; exact hlt _ (by simp [rcbR]))
-  refine WP.mono (hsum hs₁ hm₁ hl₁) fun s₂ h₂ => ?_
-  refine ⟨h₂.scr, ?_, ?_, h₂.lt, ?_⟩
-  · exact (k₁.mono fun r hr => by
-      obtain rfl := List.mem_singleton.mp hr; simp [clob]).trans h₂.keep
-  · exact (O₁.unch.trans h₂.unch).mono fun w hw => by
-      rcases List.mem_append.mp hw with hw | hw
-      · obtain rfl := List.mem_singleton.mp hw
-        exact List.mem_append_left _ (List.mem_map_of_mem hnW)
-      · exact hw
-  · have v := h₂.val
-    simp only [tmv] at v ⊢
-    rw [e₁] at v
-    rw [read₁ K.S.a (by simp [rcbR]), read₁ K.A.x (by simp [rcbR]),
-      read₁ K.A.y (by simp [rcbR]), read₁ K.A.z (by simp [rcbR]),
-      read₁ K.E.x (by simp [rcbR]), read₁ K.E.y (by simp [rcbR]),
-      read₁ K.E.z (by simp [rcbR])] at v
-    exact v
-
-end VG.Proof.Weierstrass.AArch64
-
-end
-
-end
-
 
 /-! # General-curve fixed-base comb: the selection by a loop, and Hamburg's signed comb -/
 

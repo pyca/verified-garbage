@@ -89,3 +89,7 @@ bl {vg_brainpoolp320r1_prod}
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp320r1_mul.rs"]
 pub(crate) mod vg_brainpoolp320r1_mul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp320r1_verify_add.rs"]
+pub(crate) mod vg_brainpoolp320r1_verify_add;

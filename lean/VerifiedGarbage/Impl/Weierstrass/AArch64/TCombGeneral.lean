@@ -18,8 +18,7 @@ that its bits are the teeth. With `s` rounds, each after a doubling (`dblH`),
 the tables cover a `1 / s` of the scalar's bits each: `s` times fewer than
 the Booth comb of `TComb.lean`'s, for `s - 1` doublings. Its additions are
 the caller's: of an entry, affine (`add`, a mixed addition for `a = -3`,
-`addPM`, Algorithm 5), and of `A` to itself (`dbl`); the general complete
-addition (`generalSum`, Algorithm 1) serves as both for any `a`.
+`addPM`, Algorithm 5), and of `A` to itself (`dbl`).
 -/
 
 @[expose] public section
@@ -64,10 +63,6 @@ def selectL (K : TCombCfg) : Prog isa :=
   .seq (.block (K.selSetup ++ selBcast ++ K.selHeadL)) <|
   .seq (.loop (.block K.selBodyL) (.nonzero .x .x17)) <|
   .block ((List.range K.M.n).map (fun i => .strq ((selL K.M.n).acc.getD i .v0) .x0 (K.E.x + 16 * i)) ++ K.selZ)
-
-/-- `A = A + E`: `3b` at `neg`, then `sum`, a complete addition that reads it there. -/
-def generalSum (K : TCombCfg) (b3 : Nat) (sum : Prog isa) : Prog isa :=
-  .seq (.block (setConst K.M.n K.neg b3)) sum
 
 /-- The code of the function `f` as a mixed addition: Algorithm 5 (`rcb3m`, `q`
 affine) reading `b` (and `a`, which it does not read) at `f.bAt`. -/
