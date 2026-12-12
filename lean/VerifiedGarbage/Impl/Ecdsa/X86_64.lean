@@ -231,6 +231,10 @@ structure Cfg where
   call of `vg_<curve>_ecdh_table` (with `fnSuffix`, `Ecdh.X86_64.Cfg.tableFn`),
   which the curve's ECDH functions with the same layout share. -/
   ecdhTable : Bool := false
+  /-- Whether the signed comb's doubling for `a = -3` (`hm3DblFn`) is a call of
+  the window method's addition (`winAddFn`), for a curve whose two have the
+  same code (the same slots and multiplication), so that they share it. -/
+  combDblWinAdd : Bool := false
   /-- Whether the parts of joint verification (`Verify.X86_64.Cfg.jointVerifyWith`) that
   are the same for every way of computing the points are calls of
   functions, `vg_ecdsa_<curve>_verify_<part>` (with `fnSuffix`, `Verify.X86_64.Cfg.shareV`),
@@ -512,8 +516,10 @@ def hm3Add (d : CombData) (s : Nat) : Prog isa :=
   let K := c.combCfgG d s
   .call c.hm3AddFn (fprogB K.M (rcb3m K.S K.A K.E K.D))
 
-/-- The name of the signed comb's doubling for `a = -3`, `vg_<curve>_comb_double`. -/
+/-- The name of the signed comb's doubling for `a = -3`, `vg_<curve>_comb_double`,
+or the window method's addition's with `combDblWinAdd`. -/
 def hm3DblFn : String :=
+  if c.combDblWinAdd then c.winAddFn else
   match c.mulBase with
   | some C => s!"vg_{C.curve}_comb_double"
   | none => "vg_comb_double"
