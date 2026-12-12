@@ -1,16 +1,23 @@
 module
 
+public import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
+meta import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
+public import VerifiedGarbage.Proof.Ecdsa.X86.CombTaint
+meta import VerifiedGarbage.Proof.Ecdsa.X86.CombTaint
+public import VerifiedGarbage.Proof.Weierstrass.X86.MontLit.P256
+meta import VerifiedGarbage.Proof.Weierstrass.X86.MontLit.P256
+public import VerifiedGarbage.Impl.Ecdsa.P256.X86Comb
+meta import VerifiedGarbage.Impl.Ecdsa.P256.X86Comb
+
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombStagesCT
 public import VerifiedGarbage.Impl.Ecdsa.Verify.X86
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
-import VerifiedGarbage.Proof.Ecdsa.X86.CombFinishCT
 import VerifiedGarbage.Proof.Ecdsa.X86.CombLit
 import VerifiedGarbage.Proof.Weierstrass.WinLay
 import VerifiedGarbage.Proof.Weierstrass.X86.TComb
 meta import VerifiedGarbage.Proof.Ecdsa.X86.CombStagesCT
 meta import VerifiedGarbage.Impl.Ecdsa.Verify.X86
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
-meta import VerifiedGarbage.Proof.Ecdsa.X86.CombFinishCT
 meta import VerifiedGarbage.Proof.Ecdsa.X86.CombLit
 meta import VerifiedGarbage.Proof.Weierstrass.WinLay
 meta import VerifiedGarbage.Proof.Weierstrass.X86.TComb

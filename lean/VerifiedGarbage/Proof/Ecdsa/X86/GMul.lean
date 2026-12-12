@@ -200,25 +200,44 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
     | some p =>
     -- The comb of `TCombCfg.combS`, from the bits of `B = (k mod n) + c₀`.
     obtain ⟨J, w'⟩ := p
-    intro hsp'
-    change SpOk (.seq (c.sPrep (Cfg.sN J w')) (c.scomb d J w')) 20 at hsp'
-    change WP isa (.seq (c.sPrep (Cfg.sN J w')) (c.scomb d J w')) s₁ _
     obtain hSF := hTs J w' hsh
     obtain ⟨hn8, hred2⟩ := hSF.red
-    obtain hN1 : 1 ≤ Cfg.sN J w' := by unfold Cfg.sN; have := hSF.jb.1; omega_using [this]
-    obtain hNn : Cfg.sN J w' ≤ 64 * c.n := hSF.bits
-    refine WP.seq (WP.mono (sPrep_ok hc hN1 hNn hn8 hs₁ hkl hF.bits) fun s₂ ⟨hB, k₂, U₂, _⟩ => ?_)
-    have hs₂ := hs₁.of_keeps k₂ (by decide)
-    have hF₂ := sFixed hc hs₁ hF U₂ k₂ hB
-    have M₂ : ModOkW c.MP' size c.C.p s₂.mem base :=
-      M₁.unch U₂ (apart_hPrepW hc (i := MP) (by decide)) (by have := sl_le c h7 (i := MP) (by decide); omega_using [hn₁, this])
-    refine WP.mono (scomb_ok hc hC hSF hSF.n4 hSF.ev hs₂ M₂ hF₂ hB hsp'.right)
-      fun s' ⟨K', U', M', L', R'⟩ => ⟨((hkeep k₁).trans (k₂.mono fun r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [powClob, clob])).trans K', ?_, M', L',
-        fun hk2 => ?_⟩
-    · change Unch base ((slW c [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] ++
-        wkW c) ++ [(c.sPtr, 4)]) s₂.mem s'.mem at U'
+    obtain hNn : Cfg.sN d.w J w' ≤ 64 * c.n := hSF.bits
+    obtain hN1 : 1 ≤ Cfg.sN d.w J w' := by
+      unfold Cfg.sN
+      have : 1 ≤ d.w * J := Nat.mul_pos (by have := hSF.ww.1; omega_using [this]) hSF.jb.1
+      omega_using [this]
+    have hnN : c.C.n ≤ 2 ^ Cfg.sN d.w J w' := hSF.nN
+    -- `k mod n`, as `sPrep` takes it.
+    have hkr : ∀ (hk2 : c.combShort = true → k < 2 ^ (8 * c.C.len)),
+        (if c.C.n ≤ k then k - c.C.n else k) < c.C.n ∧
+        (if c.C.n ≤ k then k - c.C.n else k) % c.C.n = k % c.C.n ∧
+        (if c.C.n ≤ k then k - c.C.n else k) + c.hC0 (Cfg.sN d.w J w') < 2 ^ Cfg.sN d.w J w' := fun hk2 => by
+      have hk2n : k < 2 * c.C.n := by
+        cases hcs : c.combShort
+        · rw [hcs, ite_eq_right (by decide)] at hred2; omega_using [hred2, hkl]
+        · rw [hcs, ite_eq_left rfl] at hred2; omega_using [hred2, hk2 hcs]
+      have hk' : (if c.C.n ≤ k then k - c.C.n else k) < c.C.n := by
+        split <;> rename_i h <;> omega_using [hk2n, h]
+      refine ⟨hk', ?_, ?_⟩
+      · split
+        · rename_i h
+          rw [Nat.mod_eq_of_lt (by omega_using [hk2n, h]), Nat.mod_eq_sub_mod h,
+            Nat.mod_eq_of_lt (by omega_using [hk2n, h])]
+        · rfl
+      · unfold Cfg.hC0
+        generalize (if c.C.n ≤ k then k - c.C.n else k) = K' at hk'
+        generalize 2 ^ Cfg.sN d.w J w' = X at hnN ⊢
+        omega_using [hk', hnN]
+    have keeps₂ : ∀ {s₂ : State}, Keeps [.eax, .ebx, .ecx, .edx, .esi] s₁ s₂ → Keeps powClob s s₂ →
+        Keeps powClob s s₂ := fun _ h => h
+    have keepsP : ∀ {s₂ : State}, Keeps [.eax] s s₁ → Keeps [.eax, .ebx, .ecx, .edx, .esi] s₁ s₂ →
+        Keeps powClob s s₂ := fun k₁ k₂ => (hkeep k₁).trans (k₂.mono fun r hr => by
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [powClob, clob])
+    have coverS : ∀ {m₂ m' : Mem}, Unch base [(c.wk, 64 * c.n), (bitsAt c.n 3, 64 * c.n + 68)] s₁.mem m₂ →
+        Unch base ((slW c [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] ++
+          wkW c) ++ [(c.sPtr, 4)]) m₂ m' → Unch base (gW c) s.mem m' := fun U₂ U' => by
       refine cover U₁ (Unch.cover (U₂.trans U') fun w hw => ?_)
       rcases List.mem_append.mp hw with hw | hw
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
@@ -232,25 +251,113 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
         exact ⟨(bitsAt c.n 3, 64 * c.n + 68), List.mem_append_right _ (by simp),
           by show bitsAt c.n 3 ≤ bitsAt c.n 3 + 64 * c.n + 64; omega_using [],
           by show bitsAt c.n 3 + 64 * c.n + 64 + 4 ≤ bitsAt c.n 3 + (64 * c.n + 68); omega_using []⟩
-    · have hk2n : k < 2 * c.C.n := by
-        cases hcs : c.combShort
-        · rw [hcs, ite_eq_right (by decide)] at hred2; omega_using [hred2, hkl]
-        · rw [hcs, ite_eq_left rfl] at hred2; omega_using [hred2, hk2 hcs]
-      have hk' : (if c.C.n ≤ k then k - c.C.n else k) < c.C.n := by
-        split <;> rename_i h <;> omega_using [hk2n, h]
-      have hkk : (if c.C.n ≤ k then k - c.C.n else k) % c.C.n = k % c.C.n := by
-        split
-        · rename_i h
-          rw [Nat.mod_eq_of_lt (by omega_using [hk2n, h]), Nat.mod_eq_sub_mod h,
-            Nat.mod_eq_of_lt (by omega_using [hk2n, h])]
-        · rfl
-      refine R' k _ hk' hkk ?_
-      have hnN : c.C.n ≤ 2 ^ Cfg.sN J w' := hSF.nN
-      apply Nat.mod_eq_of_lt
-      unfold Cfg.hC0
-      generalize (if c.C.n ≤ k then k - c.C.n else k) = K' at hk'
-      generalize 2 ^ Cfg.sN J w' = X at hnN ⊢
-      omega_using [hk', hnN]
+    rcases hfx : c.fix with _ | ⟨e, x, y⟩
+    · intro hsp'
+      change SpOk (.seq (c.sPrep (Cfg.sN d.w J w')) (c.scomb d J w')) 20 at hsp'
+      change WP isa (.seq (c.sPrep (Cfg.sN d.w J w')) (c.scomb d J w')) s₁ _
+      refine WP.seq (WP.mono (sPrep_ok hc hN1 hNn hn8 hs₁ hkl hF.bits) fun s₂ ⟨hB, k₂, U₂, _⟩ => ?_)
+      have hs₂ := hs₁.of_keeps k₂ (by decide)
+      have hF₂ := sFixed hc hs₁ hF U₂ k₂ hB
+      have M₂ : ModOkW c.MP' size c.C.p s₂.mem base :=
+        M₁.unch U₂ (apart_hPrepW hc (i := MP) (by decide)) (by have := sl_le c h7 (i := MP) (by decide); omega_using [hn₁, this])
+      refine WP.mono (scomb_ok hc hC hSF hSF.n4 hSF.ev hs₂ M₂ hF₂ hB hsp'.right)
+        fun s' ⟨K', U', M', L', R'⟩ => ⟨(keepsP k₁ k₂).trans K', coverS U₂ U', M', L', fun hk2 => ?_⟩
+      obtain ⟨hk', hkk, hB'⟩ := hkr hk2
+      exact R' k _ hk' hkk (Nat.mod_eq_of_lt hB') (fun e x y h => by rw [hfx] at h; cases h)
+    · intro hsp'
+      change SpOk (.seq (c.sPrep (Cfg.sN d.w J w')) (.seq (c.scomb d J w')
+        (.block (c.sFix (Cfg.sN d.w J w') e x y)))) 20 at hsp'
+      change WP isa (.seq (c.sPrep (Cfg.sN d.w J w')) (.seq (c.scomb d J w')
+        (.block (c.sFix (Cfg.sN d.w J w') e x y)))) s₁ _
+      obtain hfo := hSF.fix e x y hfx
+      have he0 := hfo.e0
+      have hen := hfo.en
+      have hc0 : c.hC0 (Cfg.sN d.w J w') + c.C.n ≤ 2 ^ Cfg.sN d.w J w' := by
+        unfold Cfg.hC0
+        have : 0 < 2 ^ Cfg.sN d.w J w' := Nat.two_pow_pos _
+        generalize 2 ^ Cfg.sN d.w J w' = X at hnN this ⊢
+        omega_using [hnN, this]
+      refine WP.seq (WP.mono (sPrep_ok hc hN1 hNn hn8 hs₁ hkl hF.bits) fun s₂ ⟨hB, k₂, U₂, _⟩ => ?_)
+      have hs₂ := hs₁.of_keeps k₂ (by decide)
+      have hF₂ := sFixed hc hs₁ hF U₂ k₂ hB
+      have M₂ : ModOkW c.MP' size c.C.p s₂.mem base :=
+        M₁.unch U₂ (apart_hPrepW hc (i := MP) (by decide)) (by have := sl_le c h7 (i := MP) (by decide); omega_using [hn₁, this])
+      refine WP.seq (WP.mono (scomb_ok hc hC hSF hSF.n4 hSF.ev hs₂ M₂ hF₂ hB hsp'.right.left)
+        fun s₃ ⟨K₃, U₃, M₃, L₃, R₃⟩ => ?_)
+      have hs₃ := hs₂.of_keeps K₃ (by decide)
+      -- The bits of `B` are where they were.
+      have hB₃ : ∀ t < Cfg.sN d.w J w', s₃.mem (off base (c.sBits (Cfg.sN d.w J w') + t)) =
+          if (((if c.C.n ≤ k then k - c.C.n else k) + c.hC0 (Cfg.sN d.w J w')) % 2 ^ Cfg.sN d.w J w').testBit t
+          then 1 else 0 := fun t ht => by
+        have hw := sBw (d := d) (J := J) (w' := w') hc hNn hSF.n4
+        have hs := sBs (d := d) (J := J) (w' := w') (c := c) hNn hSF.n4
+        have eb : (c.scombCfg d J w').bits = c.sBits (Cfg.sN d.w J w') := rfl
+        have eN : 2 * ((c.scombCfg d J w').w * J + w') = Cfg.sN d.w J w' := rfl
+        rw [eb, eN] at hw hs
+        rw [U₃.byte (fun w hw' => by
+          rcases List.mem_append.mp hw' with hw' | hw'
+          · have := hw w hw'; omega_using [this, ht]
+          · rw [List.mem_singleton.mp hw']; dsimp only; omega_using [hs, ht])
+          (by have eB : c.sBits (Cfg.sN d.w J w') = 4096 + (64 * c.n + 4) * 3 := by rw [sBits_eq c (show Cfg.sN d.w J w' % 4 = 0 from hSF.n4), bitsAt_eq]
+              omega_using [eB, ht, hNn, h7])]
+        exact hB t (by omega_using [ht])
+      obtain hd : e ≠ c.C.n - e := by omega_using [hen]
+      refine WP.mono (sFix_ok hc hs₃ hSF.n4 hNn hB₃ (Nat.mod_lt _ (Nat.two_pow_pos _))
+        (by omega_using [hc0, hen, he0]) (by omega_using [hc0, hen, he0]) hd)
+        fun s' ⟨Kf, Uf, keepF, sXZ, sY, sYn⟩ => ⟨((keepsP k₁ k₂).trans K₃).trans (Kf.mono fun r hr => by
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl | rfl <;> simp [powClob, clob]), ?_, ?_, ?_, fun hk2 => ?_⟩
+      · refine coverS U₂ ((U₃.trans Uf).cover fun w hw => ?_)
+        rcases List.mem_append.mp hw with hw | hw
+        · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
+        · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
+          have sub : ∀ i ∈ [RX, RY, RZ, DX, DY, DZ],
+              i ∈ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] := by decide
+          exact ⟨_, List.mem_append_left _ (List.mem_append_left _
+            (List.mem_map_of_mem (f := fun i => (c.sl i, 8 * c.n)) (sub i hi))), Nat.le_refl _, Nat.le_refl _⟩
+      · exact M₃.unch Uf (apart_slW (by decide)) (by have := sl_le c h7 (i := MP) (by decide); omega_using [hn₁, this])
+      · intro z hz
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
+        by_cases h1 : ((if c.C.n ≤ k then k - c.C.n else k) + c.hC0 (Cfg.sN d.w J w')) % 2 ^ Cfg.sN d.w J w' =
+            e + c.hC0 (Cfg.sN d.w J w')
+        · obtain ⟨ex, ez⟩ := sXZ (.inl h1)
+          rcases hz with rfl | rfl | rfl
+          · rw [ex]; exact mont_lt hc _
+          · rw [sY h1]; exact mont_lt hc _
+          · rw [ez]; exact mont_lt hc _
+        by_cases h2 : ((if c.C.n ≤ k then k - c.C.n else k) + c.hC0 (Cfg.sN d.w J w')) % 2 ^ Cfg.sN d.w J w' =
+            c.C.n - e + c.hC0 (Cfg.sN d.w J w')
+        · obtain ⟨ex, ez⟩ := sXZ (.inr h2)
+          rcases hz with rfl | rfl | rfl
+          · rw [ex]; exact mont_lt hc _
+          · rw [sYn h2]; exact mont_lt hc _
+          · rw [ez]; exact mont_lt hc _
+        obtain kp := keepF h1 h2
+        rcases hz with rfl | rfl | rfl
+        · rw [kp RX (by decide)]; exact L₃ _ (by simp)
+        · rw [kp RY (by decide)]; exact L₃ _ (by simp)
+        · rw [kp RZ (by decide)]; exact L₃ _ (by simp)
+      · obtain ⟨hk', hkk, hB'⟩ := hkr hk2
+        obtain ⟨P, hR⟩ := hSF.rows
+        rw [Nat.mod_eq_of_lt hB'] at keepF sXZ sY sYn
+        have hmk := mul_mod_eq hC hR.onP hR.dbl hR.ord (by unfold Cfg.hC0 at hB'; exact hB') hnN hN1 hc.n_odd hkk
+        have t1 : toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 := by rw [toM_cmont hc]; rfl
+        by_cases h1 : (if c.C.n ≤ k then k - c.C.n else k) = e
+        · obtain ⟨ex, ez⟩ := sXZ (.inl (by rw [h1]))
+          simp only [tmv]
+          rw [ex, sY (by rw [h1]), ez, toM_cmont hc, toM_cmont hc, t1, hmk, h1, hfo.mul]
+          exact rep_affine' hC _ _
+        by_cases h2 : (if c.C.n ≤ k then k - c.C.n else k) = c.C.n - e
+        · obtain ⟨ex, ez⟩ := sXZ (.inr (by rw [h2]))
+          simp only [tmv]
+          rw [ex, sYn (by rw [h2]), ez, toM_cmont hc, toM_cmont hc, t1, hmk, h2, hfo.mulN]
+          exact rep_affine' hC _ _
+        obtain kp := keepF (fun h => h1 (by omega_using [h])) (fun h => h2 (by omega_using [h]))
+        have R := R₃ k _ hk' hkk (Nat.mod_eq_of_lt hB') (fun e' x' y' h => by
+          rw [hfx] at h; cases h; exact ⟨h1, h2⟩)
+        simp only [tmv] at R ⊢
+        rw [kp RX (by decide), kp RY (by decide), kp RZ (by decide)]
+        exact R
     | none =>
     intro hsp'
     obtain ⟨hw7, hHF⟩ := hTn hsh

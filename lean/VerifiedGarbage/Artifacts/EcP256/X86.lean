@@ -1,5 +1,10 @@
 module
 
+import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
+import VerifiedGarbage.Proof.Ecdsa.X86.CombTaint
+import VerifiedGarbage.Proof.Weierstrass.X86.MontLit.P256
+import VerifiedGarbage.Impl.Ecdsa.P256.X86Comb
+
 public import VerifiedGarbage.TCB.X86.Target
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.EcKey.Compressed.Contract
@@ -12,7 +17,6 @@ import VerifiedGarbage.Proof.EcKey.PublicKey
 import VerifiedGarbage.Proof.EcKey.X86.CombMain
 import VerifiedGarbage.Proof.EcKey.X86.Finish
 import VerifiedGarbage.Proof.Ecdsa.Sign
-import VerifiedGarbage.Proof.Ecdsa.X86.CombCT
 import VerifiedGarbage.Proof.Ecdsa.X86.CombMain
 import VerifiedGarbage.Proof.Ecdsa.X86.Finish
 import VerifiedGarbage.Proof.Ecdsa.X86.Lays

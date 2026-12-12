@@ -59,9 +59,10 @@ theorem comb_facts (hL : Law brainpoolp256r1Comb.C) : SFacts brainpoolp256r1Comb
   have hR : GRows Spec.BrainpoolP256r1.curve (ptN Spec.BrainpoolP256r1.curve Proof.BrainpoolP256r1.hcomb2P) (sSpec 6 21 2)
       Impl.BrainpoolP256r1.hcomb2 := by
     rw [← comb_spec]; exact Proof.BrainpoolP256r1.hcomb2Rows hL
-  exact ⟨rfl, by decide, by decide, by decide, by decide, by decide, by decide, by decide, ⟨_, hR⟩,
+  exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, ⟨_, hR⟩,
     SSafe.of_prime hL hR.onP hR.dbl hR.ord Proof.BrainpoolP256r1.n_prime (by decide) (by decide),
-    fun _ hk => lastSafe_of_evCheck (by decide) (by decide) (by decide) (by decide) comb_last hk⟩
+    fun _ hk _ => lastSafe_of_evCheck (by decide) (by decide) (by decide) (by decide) comb_last hk,
+    fun _ _ _ h => by cases h⟩
 
 theorem brainpoolp256r1Comb_tables (hL : Law brainpoolp256r1Comb.C) : CombTbls brainpoolp256r1Comb := by
   intro d hd
@@ -79,7 +80,7 @@ theorem brainpoolp256r1W_length : brainpoolp256r1W.length = 5392 :=
   (tcombWords_length_sum _ _ _ _).trans (by decide)
 
 /-- The comb's code, and its pieces. -/
-def sprepCode : Prog isa := brainpoolp256r1Comb.sPrep (Cfg.sN 21 2)
+def sprepCode : Prog isa := brainpoolp256r1Comb.sPrep (Cfg.sN 6 21 2)
 def scombCode : Prog isa := brainpoolp256r1Comb.scomb brainpoolp256r1d 21 2
 def topPtrCode : Prog isa := .block ((brainpoolp256r1Comb.scombCfg brainpoolp256r1d 21 2).topPtr 21 brainpoolp256r1Comb.sPtr)
 def top1Code : Prog isa := (brainpoolp256r1Comb.scombCfg brainpoolp256r1d 21 2).topS 21 2 1 brainpoolp256r1Comb.sPtr true
@@ -132,6 +133,7 @@ theorem combCT : CombSCT brainpoolp256r1Comb brainpoolp256r1d 21 2 where
     change SpOk scombCode 20
     exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
   short := rfl
+  fix := fun _ _ _ h => by cases h
 
 /-- The constant time of the comb, as the stages take it. -/
 theorem brainpoolp256r1Comb_gMul (hL : Law brainpoolp256r1Comb.C) (hI : Inv.InvSounds) {scratchSecond : Bool} :

@@ -1,6 +1,13 @@
 module
+
+public import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
+public import VerifiedGarbage.Proof.Ecdsa.X86.CombTaint
+public import VerifiedGarbage.Proof.Weierstrass.X86.MontLit.P256
+public import VerifiedGarbage.Impl.Ecdsa.P256.X86Comb
+
+import VerifiedGarbage.Proof.Ecdsa.X86.CombFacts
+import VerifiedGarbage.Proof.Ecdsa.X86.SCombCT
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombCT
-public import VerifiedGarbage.Proof.Ecdsa.X86.CombCode
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombFrontCT
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombTailCT
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombPointTail
@@ -10,7 +17,6 @@ import VerifiedGarbage.Proof.Ecdsa.Verify.X86.NafCallerCT
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombFinalCT
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombMidCT
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombMain
-import VerifiedGarbage.Proof.Ecdsa.X86.CombCT
 import VerifiedGarbage.Proof.Ecdsa.X86.CombMain
 
 @[expose] public section
@@ -37,9 +43,8 @@ theorem vPoints_rel (hc : CfgOk p256Comb) (hC : Law p256Comb.C)
   have hstw : ∀ {u₀ u : State} {extra : List Region}, VPre p256Comb u₀ extra →
       Keep p256Comb u₀ (ptr u₀ 3) u → ∀ r ∈ u.wr, Region.Disjoint (below (u.gpr .esp) p256Comb.stk) r :=
     fun hp k r hr => by rw [k.wr] at hr; rw [k.esp]; exact hp.stk_wr r hr
-  have hG : GMulRel p256Comb p256d false := GMulRel.of_body (d := p256d) hc rfl (by
-    intro base g₁ g₂ s₀ t₀ k₁ k₂ h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h16 h17 h18 h19 h20
-    exact gMul_rel hc hC hT hd h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h16 h17 h18 h19 h20)
+  have hG : GMulRel p256Comb p256d false := GMulRel.of_body (d := p256d) hc rfl
+    (gMulS_rel hc hC hT rfl rfl combCT)
   have bits := vBits_rel.mono
     (P' := fun s t => Mid p256Comb s₀ (ptr s₀ 3) s ∧ Mid p256Comb t₀ (ptr t₀ 3) t)
     (fun _ _ h => argAgree_room (vKeepArgAgree hp hq h.1.keep h.2.keep he ha) (Cfg.stk_ge _))

@@ -60,28 +60,41 @@ theorem HFacts.of2 {c : Cfg} {d : CombData} (h4 : c.hc4 = false)
     (hS : c.combForm = .m3 → HSafe c.C (c.hamNc d.w) d.w 2 ∧ 2 ≤ c.hamNc d.w) : HFacts c d := by
   unfold HFacts; rw [h4]; exact ⟨hP, hS⟩
 
+/-- What `Cfg.sFix` needs of `(e, x, y)` (`Cfg.fix`): `0 < e < n - e`, and
+`(x, y)` and `(x, p - y)`, reduced, are `[e]G` and `[n - e]G`. -/
+structure FixOk (c : Cfg) (e x y : Nat) : Prop where
+  e0 : 0 < e
+  en : 2 * e < c.C.n
+  xlt : x < c.C.p
+  ylt : 0 < y ∧ y < c.C.p
+  mul : Spec.Weierstrass.mul e (Spec.Weierstrass.G c.C) = ptN c.C (x, y)
+  mulN : Spec.Weierstrass.mul (c.C.n - e) (Spec.Weierstrass.G c.C) = ptN c.C (x, c.C.p - y)
+
 /-- What the comb of `TCombCfg.combS` (`Cfg.short = some (J, w')`) needs of
-its table and the curve: six teeth, `J` combs and a top comb of `w'` whose
-`N = 2 (6 J + w')` bits are at most `k`'s words' and room for `n`; the words
-`Cfg.prepRed` expands fit before the fourth table of bits ends, and `k`,
-below `2^(8 len)` for short scalars (`Cfg.combShort`) and else `2^(64 n)`, is
-below `2 n`; the table's rows (`sSpec`) are `P`'s, the group's facts
-(`SSafe`), and the last addition exact for every `k < n`. -/
+its table and the curve: `J` combs of the table's `w` teeth and a top comb of
+`w'` whose `N = 2 (w J + w')` bits are at most `k`'s words' and room for `n`;
+the words `Cfg.prepRed` expands fit before the fourth table of bits ends, and
+`k`, below `2^(8 len)` for short scalars (`Cfg.combShort`) and else
+`2^(64 n)`, is below `2 n`; the table's rows (`sSpec`) are `P`'s, the group's
+facts (`SSafe`), and the last addition exact for every `k < n` but the two
+scalars of `Cfg.fix`, whose `FixOk` holds. -/
 structure SFacts (c : Cfg) (d : CombData) (J w' : Nat) : Prop where
-  w6 : d.w = 6
+  ww : 6 ≤ d.w ∧ d.w ≤ 8
   wq : 2 ≤ w' ∧ w' ≤ 8
   jb : 1 ≤ J ∧ J < 256
-  bits : 2 * (6 * J + w') ≤ 64 * c.n
-  n4 : 2 * (6 * J + w') % 4 = 0
+  bits : 2 * (d.w * J + w') ≤ 64 * c.n
+  n4 : 2 * (d.w * J + w') % 4 = 0
+  k4 : 2 * d.w * J % 4 = 0
   ev : c.n % 2 = 0
-  nN : c.C.n ≤ 2 ^ (2 * (6 * J + w'))
+  nN : c.C.n ≤ 2 ^ (2 * (d.w * J + w'))
   red : c.n ≤ 8 ∧ (if c.combShort then 2 ^ (8 * c.C.len) else 2 ^ (64 * c.n)) ≤ 2 * c.C.n
-  rows : ∃ P, GRows c.C P (sSpec 6 J w') d.tbl
-  safe : SSafe c.C (2 * (6 * J + w'))
-  last : ∀ k < c.C.n, ¬ (c.C.n : Int) ∣
-    (2 * gPart (k + (2 ^ (2 * (6 * J + w')) - 1 - c.C.n) / 2) (sTs 6 J w') 1 0 +
-      gPart (k + (2 ^ (2 * (6 * J + w')) - 1 - c.C.n) / 2) (sTs 6 J w') 0 1 -
-      gDig (k + (2 ^ (2 * (6 * J + w')) - 1 - c.C.n) / 2) 0 6 0)
+  rows : ∃ P, GRows c.C P (sSpec d.w J w') d.tbl
+  safe : SSafe c.C (2 * (d.w * J + w'))
+  last : ∀ k < c.C.n, (∀ e x y, c.fix = some (e, x, y) → k ≠ e ∧ k ≠ c.C.n - e) → ¬ (c.C.n : Int) ∣
+    (2 * gPart (k + (2 ^ (2 * (d.w * J + w')) - 1 - c.C.n) / 2) (sTs d.w J w') 1 0 +
+      gPart (k + (2 ^ (2 * (d.w * J + w')) - 1 - c.C.n) / 2) (sTs d.w J w') 0 1 -
+      gDig (k + (2 ^ (2 * (d.w * J + w')) - 1 - c.C.n) / 2) 0 d.w 0)
+  fix : ∀ e x y, c.fix = some (e, x, y) → FixOk c e x y
 
 /-- What the comb needs of its tables: they are `G`'s, and for the comb with
 Booth's digits and Jacobian additions, `G` has the prime order `n` (no digit's
@@ -128,6 +141,11 @@ theorem CfgOk.withComb (h : CfgOk c) (d : CombData) : CfgOk { c with comb := som
 
 /-- ... and with the comb of `TCombCfg.combS` or not (`short`). -/
 theorem CfgOk.withShort (h : CfgOk c) (o : Option (Nat × Nat)) : CfgOk { c with short := o } := by
+  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
+
+/-- ... and with the scalars its comb cannot give or not (`fix`). -/
+theorem CfgOk.withFix (h : CfgOk c) (o : Option (Nat × Nat × Nat)) : CfgOk { c with fix := o } := by
   rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
   exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t⟩
 
