@@ -153,11 +153,11 @@ pub const VG_SM4_CTR_FINAL_AESNI_FEATURES: verified_garbage_cpu::Features = veri
 pub(crate) unsafe extern "C" fn vg_sm4_ctr_final_aesni(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r#".base64 "jWQkyItEJDyJRCQEi0QkQIlEJAiLRCREiUQkDItEJEiJRCQQieCDwBiJRCQUi0QkFIkYiXAEiXgIiWgMi0QkBItUJAiLXCQMi3QkEMHuBFZTUlA="
-call {vg_sm4_ctr_core_aesni}
+call {vg_sm4_ctr_aesni}
 .base64 "WFhYWItEJBCD4A+FwA=="
 je 20f
 .base64 "i0QkFLkAAAAAiUgQiUgUiUgYiUgcicODwxCLRCQEi1QkCL4BAAAAVlNSUA=="
-call {vg_sm4_ctr_core_aesni}
+call {vg_sm4_ctr_aesni}
 .base64 "WFhYWItcJBSDwxCLdCQMi2wkEInog+UPKegBxg=="
 21:
 .base64 "D7YDD7YOMcGIDoPDAYPGAYPtAQ=="
@@ -165,7 +165,7 @@ jne 21b
 20:
 .base64 "i0QkFIsYi3AEi3gIi2gMZg/vwLkAAAAA8w9/RCQY8w9/RCQojWQkOI2kJMj5//+5AAAAAImMJPwCAACJjCQAAwAAiYwkBAMAAImMJAgDAACJjCQMAwAAiYwkEAMAAImMJOwFAACJjCTwBQAAiYwk9AUAAImMJPgFAACJjCT8BQAAiYwkAAYAAImMJAQGAACJjCQIBgAAiYwkDAYAAImMJBAGAACJjCQUBgAAjaQkOAYAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_sm4_ctr_core_aesni = sym super::sm4_ctr::vg_sm4_ctr_core_aesni::vg_sm4_ctr_core_aesni,
+        vg_sm4_ctr_aesni = sym super::sm4_ctr::vg_sm4_ctr_aesni,
     )
 }
 
@@ -188,11 +188,11 @@ jne 21b
 pub(crate) unsafe extern "C" fn vg_sm4_ctr_final(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r#".base64 "jWQkyItEJDyJRCQEi0QkQIlEJAiLRCREiUQkDItEJEiJRCQQieCDwBiJRCQUi0QkFIkYiXAEiXgIiWgMi0QkBItUJAiLXCQMi3QkEMHuBFZTUlA="
-call {vg_sm4_ctr_core}
+call {vg_sm4_ctr}
 .base64 "WFhYWItEJBCD4A+FwA=="
 je 20f
 .base64 "i0QkFLkAAAAAiUgQiUgUiUgYiUgcicODwxCLRCQEi1QkCL4BAAAAVlNSUA=="
-call {vg_sm4_ctr_core}
+call {vg_sm4_ctr}
 .base64 "WFhYWItcJBSDwxCLdCQMi2wkEInog+UPKegBxg=="
 21:
 .base64 "D7YDD7YOMcGIDoPDAYPGAYPtAQ=="
@@ -200,14 +200,6 @@ jne 21b
 20:
 .base64 "i0QkFIsYi3AEi3gIi2gMZg/vwLkAAAAA8w9/RCQY8w9/RCQojWQkOI2kJMj5//+5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJIlMJCiJjCTsBQAAiYwk8AUAAImMJPQFAACJjCT4BQAAiYwk/AUAAImMJAAGAACJjCQEBgAAiYwkCAYAAImMJAwGAACJjCQQBgAAiYwkFAYAAI2kJDgGAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
 .p2align 6"#,
-        vg_sm4_ctr_core = sym super::sm4_ctr::vg_sm4_ctr_core::vg_sm4_ctr_core,
+        vg_sm4_ctr = sym super::sm4_ctr::vg_sm4_ctr,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_ctr_core.rs"]
-pub(crate) mod vg_sm4_ctr_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_ctr_core_aesni.rs"]
-pub(crate) mod vg_sm4_ctr_core_aesni;
