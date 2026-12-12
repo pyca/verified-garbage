@@ -17,7 +17,7 @@ addition fails for `k = 717` and `n - 717` only
 (`Proof/P384/HComb6.lean`), whose `[k]G` are `[717]G` and its negation. -/
 def p384h : HCombData :=
   ⟨⟨6, Impl.P384.hcomb6, (0, 0), "VG_P384_HCOMB6", true, false⟩, 2,
-    [(717, Impl.P384.hcomb6G717.1, Impl.P384.hcomb6G717.2), (Spec.P384.curve.n - 717, Impl.P384.hcomb6G717.1, Spec.P384.curve.p - Impl.P384.hcomb6G717.2)]⟩
+    [(717, Impl.P384.hcomb6G717.1, Impl.P384.hcomb6G717.2), (Spec.P384.curve.n - 717, Impl.P384.hcomb6G717.1, Spec.P384.curve.p - Impl.P384.hcomb6G717.2)], false⟩
 
 /-- P-384 as the code has it, the products of the joint verifier's loop
 written out (`Cfg.hot`): calls of them there slow it down. `[k]G` for the signature and

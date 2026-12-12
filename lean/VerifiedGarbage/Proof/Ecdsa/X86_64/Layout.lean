@@ -67,7 +67,7 @@ structure CombOk (c : Cfg) (d : CombData) : Prop where
 of the curve, over `P` (`2 P = G`): its tables right (`HambOk`) and the
 configuration's `gtab`, two rounds, `w` teeth (at least four, so that the
 digits read below the temporary area), `N ≤ 64 n` bits with `n < 2^N`, `a =
--3` and every point but `O` of order `n`; the results it selects, `[k]G` for
+-3` unless it doubles by the formulas for any `a` (`h.dblA`), and every point but `O` of order `n`; the results it selects, `[k]G` for
 each `(k, x, y)` of `h.fix`; and for every other `k < n`, no mixed addition
 of the comb, from the bits of `B = k + c₀`, adding a point to itself or to
 `O` (`hsafe`: `HSafe` of `Proof/Weierstrass/X86_64/TCombHJ.lean`, which
@@ -80,7 +80,7 @@ structure HCombJFacts (c : Cfg) (h : HCombData) (P : Point c.C) : Prop where
   nc : 2 ≤ c.hcombNc h.d h.s ∧ c.hcombNc h.d h.s < 2 ^ 31
   N : c.hcombN h.d h.s ≤ 64 * c.n
   nlt : c.C.n < 2 ^ c.hcombN h.d h.s
-  am3 : AM3 c.C
+  am3 : h.dblA = false → AM3 c.C
   ord : PrimeOrder c.C
   fix : ∀ f ∈ h.fix, f.1 < c.C.n ∧ f.2.1 < c.C.p ∧ f.2.2 < c.C.p ∧ mul f.1 (G c.C) = ptN c.C f.2
   hsafe : ∀ k < c.C.n, (∀ f ∈ h.fix, f.1 ≠ k) →

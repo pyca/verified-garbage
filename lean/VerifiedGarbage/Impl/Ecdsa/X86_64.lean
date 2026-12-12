@@ -151,6 +151,9 @@ structure HCombData where
   d : CombData
   s : Nat
   fix : List (Nat × Nat × Nat)
+  /-- Whether the comb doubles by the formulas for any `a` (`TCombCfg.dblA`,
+  with `a R mod p` in `EM`), for a curve with `a ≠ -3`. -/
+  dblA : Bool := false
 
 /-- A curve as the code has it: `n` words, its parameters, and the comb for
 `G`, if it has one (else `[k]G` is by the ladder). -/
@@ -364,7 +367,7 @@ def hcombC0 (d : CombData) (s : Nat) : Nat := (2 ^ c.hcombN d s - 1 - c.C.n) / 2
 /-- The signed comb of `h` with Jacobian additions: `combCfg`'s, but its `w J`
 bits the `N` the comb reads (`J = s nc`). -/
 def combCfgHJ (h : HCombData) : TCombCfg :=
-  { c.combCfg h.d with kbytes := c.hcombN h.d h.s, J := h.s * c.hcombNc h.d h.s }
+  { c.combCfg h.d with kbytes := c.hcombN h.d h.s, J := h.s * c.hcombNc h.d h.s, dblA := h.dblA }
 
 /-- For `f = (k, x, y)`: `R = (x R : y R : R) mod p` if the scalar is `k`,
 else `R` kept: `K - k mod 2^(64 n)` into `DX` (`n + 1` words), the mask of
@@ -375,13 +378,13 @@ def hfixOne (f : Nat × Nat × Nat) : List Instr :=
     setConst c.n (c.sl TZ) (c.mont 1) ++ selPt c.n (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt RX RY RZ)
 
 /-- `vg_<curve>_mul_base`'s body with the signed comb of `h`: `k + c₀` into
-`DX` (`n + 1` words), the table of its low `n` words' bits, `b R mod p` in
-`EM`, the comb, and the results for the scalars its last addition fails for
+`DX` (`n + 1` words), the table of its low `n` words' bits, `b R mod p` (`a R mod p` for
+`h.dblA`, which the doubling reads) in `EM`, the comb, and the results for the scalars its last addition fails for
 (`hfixOne`). -/
 def mulBaseH (h : HCombData) : Prog isa :=
   .seq (.block (WinCfg.addConst c.n (c.sl K) (c.sl DX) (c.hcombC0 h.d h.s))) <|
   .seq (bits (c.sl DX) (bitsAt c.n 0) (8 * c.n)) <|
-  .seq (.block (setConst c.n (c.sl EM) (c.mont c.C.b))) <|
+  .seq (.block (setConst c.n (c.sl EM) (c.mont (if h.dblA then c.C.a else c.C.b)))) <|
   .seq ((c.combCfgHJ h).combHJ h.s) <|
   .block (h.fix.flatMap c.hfixOne)
 

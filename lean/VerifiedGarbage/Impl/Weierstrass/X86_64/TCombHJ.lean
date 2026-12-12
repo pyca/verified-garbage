@@ -48,6 +48,18 @@ def dblZ (S : RcbSlots) (p q o : Pt) : List FOp :=
     .mul S.t5 S.t2 q.z, .mul o.x S.t4 S.t4, .sub o.x o.x S.t3, .sub o.x o.x S.t3, .sub S.t3 S.t3 o.x,
     .mul S.t3 S.t4 S.t3, .mul S.t2 S.t2 p.y, .sub o.y S.t3 S.t2]
 
+/-- `o = 2p` in XYZZ coordinates for any `a` (dbl-2008-s-1 with `a` read from
+`S.a`: 6 products and 4 squares), `p = (X, Y, ZZ)` and its `ZZZ` in `q.z`, the
+double's `(X, Y, ZZ)` in `o` and its `ZZZ` in `S.t5`: `U = 2Y`, `V = U²`,
+`W = UV`, `S = XV`, `M = 3X² + a ZZ²`, `X₃ = M² - 2S`, `Y₃ = M(S - X₃) - WY`,
+`ZZ₃ = V ZZ`, `ZZZ₃ = W ZZZ`. -/
+def dblZA (S : RcbSlots) (p q o : Pt) : List FOp :=
+  [.add S.t0 p.y p.y, .mul S.t1 S.t0 S.t0, .mul S.t2 S.t0 S.t1, .mul S.t3 p.x S.t1,
+    .mul S.t4 p.x p.x, .add o.x S.t4 S.t4, .add S.t4 o.x S.t4, .mul o.y p.z p.z, .mul o.y S.a o.y,
+    .add S.t4 S.t4 o.y, .mul o.z S.t1 p.z, .mul S.t5 S.t2 q.z, .mul o.x S.t4 S.t4,
+    .sub o.x o.x S.t3, .sub o.x o.x S.t3, .sub S.t3 S.t3 o.x, .mul S.t3 S.t4 S.t3,
+    .mul S.t2 S.t2 p.y, .sub o.y S.t3 S.t2]
+
 end VG.Impl.Weierstrass
 
 namespace VG.Impl.Weierstrass.X86_64.TCombCfg
@@ -79,8 +91,12 @@ def stepHJ (s i : Nat) : Prog isa :=
   .seq (fprogB K.M (maddZ K.SZ K.A K.EZ K.D)) <|
   .block (K.copyZ ++ [.alu .test .rbx (.reg .rbx)])
 
+/-- The doubling's formulas: those for any `a` (`dblZA`) if `K.dblA`, else
+those for `a = -3` (`dblZ`). -/
+def dblZK (S : RcbSlots) (p q o : Pt) : List FOp := if K.dblA then dblZA S p q o else dblZ S p q o
+
 /-- `A = 2 A`: the doubling into `D` (and `neg`), then `A = D` (and `ZZZ = neg`). -/
-def dblHJ : Prog isa := .seq (fprogB K.M (dblZ K.SZ K.A K.AZ K.D)) (.block K.copyZ)
+def dblHJ : Prog isa := .seq (fprogB K.M (K.dblZK K.SZ K.A K.AZ K.D)) (.block K.copyZ)
 
 /-- The rounds `i - 1` down to `0`, each after a doubling: the `J / s` combs
 of the round from the last down (`stepHJ`). -/
