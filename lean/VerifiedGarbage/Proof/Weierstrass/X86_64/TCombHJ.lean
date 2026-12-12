@@ -562,9 +562,9 @@ theorem stepTop_ok {K : TCombCfg} {base : Addr} {size B B' nc st i t q : Nat} {T
   obtain hp0 : 0 < C.p := Nat.lt_of_le_of_lt (Nat.zero_le _) hV.one_lt
   obtain hNZ : NeZero C.p := ⟨by omega_using [hp0]⟩
   show WP isa (.seq (.block ([.mov32 .rbx (.imm 0)] ++ (K.topCfg st t tsT).hdigit st i))
-    (.seq (K.topCfg st t tsT).selectL (.seq (.block ((K.topCfg st t tsT).hnegY st i))
+    (.seq (K.topCfg st t tsT).selH.inline (.seq (.block ((K.topCfg st t tsT).hnegY st i))
     (.seq (K.xcall "madd" (fprogB K.M (maddZ K.SZ K.A K.EZ K.D))).inline (.block K.copyZ))))) s _
-  rw [xcall_inline]
+  rw [xcall_inline, inline_selH]
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono_syms (movRbx_ok s (v := 0) (by decide)) fun s₁ ⟨b₁, k₁⟩ sy₁ => ?_
@@ -581,7 +581,7 @@ theorem stepTop_ok {K : TCombCfg} {base : Addr} {size B B' nc st i t q : Nat} {T
   obtain hTM : TblMem s₁ Tt (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p rowT) :=
     (hFT.tbl.of_unch (by rw [hI.keep.rd, hI.keep.wr]) hI.unch (tcombW_size hL hI.mod) hFT.out).unch
       (by rw [k₁.2.2.1, k₁.2.2.2]) fun _ _ _ _ => by rw [hm₁]
-  refine WP.mono_syms (hentry_okR hLt hC hVt hpn hs₁ hM₁ (Nat.mul_one st).symm hws hi (c := 0) (by decide) b₁
+  refine WP.mono_syms (hentryH_okR hLt hC hVt hpn hs₁ hM₁ (Nat.mul_one st).symm hws hi (c := 0) (by decide) b₁
       hbits₁ hz hT hTM h10)
     fun s₂' h₂' sy₂' => WP.seq (WP.mono_syms h₂' fun s₂ h₂ sy₂ => WP.seq (WP.mono_syms h₂ fun s₃ E₃ sy₃ => ?_))
   obtain hEW : ∀ w ∈ [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n), (K.neg, 8 * K.M.n),
@@ -1166,11 +1166,11 @@ theorem combHJT_ok {K : TCombCfg} {base : Addr} {size B B' nc st t q : Nat} {T T
     List.not_mem_nil, or_false, not_or] at hnd
   obtain hJd : K.J / st = nc := by rw [hJ]; exact Nat.mul_div_cancel_left nc (by omega_using [hst])
   show WP isa (.seq (.block ([.mov32 .rbx (.imm 0)] ++ (K.topCfg st t tsT).hdigit st (st - 1)))
-    (.seq (K.topCfg st t tsT).selectL (.seq (.block ((K.topCfg st t tsT).hnegY st (st - 1) ++
+    (.seq (K.topCfg st t tsT).selH.inline (.seq (.block ((K.topCfg st t tsT).hnegY st (st - 1) ++
       copyPt K.M.n K.A K.E ++ copy K.M.n K.S.t5 K.E.z ++ [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / st)))]))
     (.seq (.loop (K.stepHJ st (st - 1)).inline .ne) (.seq (K.roundsHJT (K.topCfg st t tsT) st (st - 1)).inline
     (.seq (fprogB K.cold K.outOpsZ).inline (.block K.outFix))))))) s _
-  rw [hJd]
+  rw [hJd, inline_selH]
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono_syms (movRbx_ok s (v := 0) (by decide)) fun s₁ ⟨b₁, k₁⟩ sy₁ => ?_
@@ -1181,7 +1181,7 @@ theorem combHJT_ok {K : TCombCfg} {base : Addr} {size B B' nc st t q : Nat} {T T
     fun q' hq => by rw [hm₁]; exact hFT.bits q' hq
   obtain hTM₁ : TblMem s₁ Tt (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p rowT) :=
     hFT.tbl.unch (by rw [k₁.2.2.1, k₁.2.2.2]) fun _ _ _ _ => by rw [hm₁]
-  refine WP.mono_syms (hentry_okR hLt hC hVt hpn hs₁ (by rw [hm₁]; exact hM) (Nat.mul_one st).symm hwt
+  refine WP.mono_syms (hentryH_okR hLt hC hVt hpn hs₁ (by rw [hm₁]; exact hM) (Nat.mul_one st).symm hwt
       (i := st - 1) (by omega_using [hst]) (c := 0) (by decide) b₁ hbits₁ (by rw [hm₁]; exact hF.zero)
       (by rw [sy₁]; exact hFT.tsym) hTM₁ h10)
     fun s₂' h₂' sy₂' => WP.seq (WP.mono_syms h₂' fun s₂ h₂ sy₂ => ?_)

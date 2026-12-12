@@ -61,7 +61,7 @@ def AZ : Pt := ⟨K.A.x, K.A.y, K.S.t5⟩
 else inline. -/
 def xcall (op : String) (p : Prog isa) : Prog isa :=
   match K.xyzzFn with
-  | some f => if K.M.fn.isNone && (Mont.callOf K.M).isNone then .call s!"vg_{f}_comb_{op}" p else p
+  | some f => if K.M.fn.isNone && (Mont.callOf K.M).isNone then .call s!"vg_{f}_comb_{op}{K.xyzzSfx}" p else p
   | none => p
 
 /-- `A = D` and `ZZZ = neg`. -/
@@ -125,7 +125,7 @@ def topCfg (s t : Nat) (tsym : String) : TCombCfg :=
 is clear, added to `A` by the mixed addition, then `A = D` (and `ZZZ = neg`). -/
 def stepTop (Kt : TCombCfg) (s i : Nat) : Prog isa :=
   .seq (.block ([.mov32 .rbx (.imm 0)] ++ Kt.hdigit s i)) <|
-  .seq Kt.selectL <|
+  .seq Kt.selH <|
   .seq (.block (Kt.hnegY s i)) <|
   .seq (K.xcall "madd" (fprogB K.M (maddZ K.SZ K.A K.EZ K.D))) <|
   .block K.copyZ
@@ -144,11 +144,105 @@ top comb's entry and then the full combs' to `A` doubled; then `A` in
 projective coordinates (`outOpsZ`, `outFix`). -/
 def combHJT (Kt : TCombCfg) (s : Nat) : Prog isa :=
   .seq (.block ([.mov32 .rbx (.imm 0)] ++ Kt.hdigit s (s - 1))) <|
-  .seq Kt.selectL <|
+  .seq Kt.selH <|
   .seq (.block (Kt.hnegY s (s - 1) ++ copyPt K.M.n K.A K.E ++ copy K.M.n K.S.t5 K.E.z ++
     [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s)))])) <|
   .seq (.loop (K.stepHJ s (s - 1)) .ne) <|
   .seq (K.roundsHJT Kt s (s - 1)) <|
   .seq (fprogB K.cold K.outOpsZ) (.block K.outFix)
+
+/-! ## The pipelined signed comb
+
+As the comb with Booth's digits does (`combJP`), the full combs of a round select each
+comb's entry while the previous one's addition runs: with `rbx = j`, the entry of comb
+`j - 1` is selected by 256-bit loads spread among the operations of comb `j`'s mixed
+addition (`selChunkZ`, `fprogBI`), kept in the vector accumulators, which the operations,
+of scalar code, do not touch, and stored to `E` after it. The last full comb's entry is
+selected before the loop, and comb `0`'s addition selects none. The magnitude of the next
+digit is computed before the addition (`prepNextZ`) and again after it (`finNextZ`),
+where `selOne` and the negation need it. -/
+
+/-- The mixed addition's field operations. -/
+def nOpsZ : Nat := (maddZ K.SZ K.A K.EZ K.D).length
+
+/-- The entries selected before field operation `i` of the addition is done:
+`H i / nOpsZ`, all `H` after the last. -/
+def chunkLoZ (i : Nat) : Nat := K.H * i / K.nOpsZ
+
+/-- `rdx` = table `rbx - 1`'s address, from the static `tsym`'s, through `rax` and `rcx`. -/
+def selSetupPrev : List Instr :=
+  [.mov .rax (.reg .rbx), .alu .sub .rax (.imm 1), .mov32 .rcx (.imm (BitVec.ofNat 32 K.tblBytes)), .mul .rcx,
+    .leaSym .rdx K.tsym, .alu .add .rdx (.reg .rax)]
+
+/-- After field operation `i`: the address of table `rbx - 1` in `rdx`, and entries
+`chunkLoZ i + 1 … chunkLoZ (i + 1)` of the table kept in the accumulators under the
+mask of the next digit's magnitude (`selEntryY`). -/
+def selChunkZ (i : Nat) : List Instr :=
+  if K.chunkLoZ (i + 1) = K.chunkLoZ i then [] else
+  K.selSetupPrev ++ (List.range (K.chunkLoZ (i + 1) - K.chunkLoZ i)).flatMap fun e =>
+    selEntryY (16 * K.M.n) ((K.M.n + 1) / 2) (qY K.M.n) (K.chunkLoZ i + e + 1)
+
+/-- Before comb `j = rbx`'s addition in round `i`: the magnitude of comb `j - 1`'s digit
+(`hdigit`, `rbx` decremented around it) broadcast to `ymm13`, one to `ymm12` and the
+counter `ymm14`, and the accumulators cleared, through `rax`, `rcx` and `rdx`. -/
+def prepNextZ (s i : Nat) : List Instr :=
+  [.alu .sub .rbx (.imm 1)] ++ K.hdigit s i ++ [.alu .add .rbx (.imm 1)] ++
+  [.vop (.vmovq .xmm13 .r8), .vop (.vpbroadcastd .l256 .xmm13 .xmm13), .mov32 .rcx (.imm 1),
+    .vop (.vmovq .xmm12 .rcx), .vop (.vpbroadcastd .l256 .xmm12 .xmm12), .vop (.vmovdqa .l256 .xmm14 .xmm12)] ++
+  ((List.range ((K.M.n + 1) / 2)).map (fun c => .vop (.vbin .vpxor .l256 (selAcc c) (selAcc c) (selAcc c))) :
+    List Instr)
+
+/-- After comb `j`'s addition and the selection of comb `j - 1`'s entry: `A = D` (and
+`ZZZ = neg`), the entry stored to `E` from the accumulators, `rbx = j - 1`, its magnitude
+again, `selOne`, the negation if its top tooth is clear, and `ZF` for `j - 1 = 0`. -/
+def finNextZ (s i : Nat) : List Instr :=
+  K.copyZ ++
+  ((List.range ((K.M.n + 1) / 2)).map (fun c => .vmovdquStore .l256 (sc (K.E.x + 16 * qY K.M.n c)) (selAcc c)) :
+    List Instr) ++
+  [.vop .vzeroupper] ++ [.alu .sub .rbx (.imm 1)] ++ K.hdigit s i ++ K.selOne ++ K.hnegY s i ++
+  [.alu .test .rbx (.reg .rbx)]
+
+/-- Comb `j = rbx` (`1 ≤ j`) of round `i`, its entry in `E`: added to `A` while comb
+`j - 1`'s entry is selected (the addition a call of `vg_<curve>_comb_maddp`, `xcall`),
+then that entry in `E` (negated), `rbx = j - 1` and `ZF` for `j - 1 = 0`. -/
+def stepHJP (s i : Nat) : Prog isa :=
+  .seq (.block (K.prepNextZ s i)) <|
+  .seq (K.xcall "maddp" (fprogBI K.M (maddZ K.SZ K.A K.EZ K.D) K.selChunkZ 0)) <|
+  .block (K.finNextZ s i)
+
+/-- The full combs of round `i`, from the last (`rbx = J / s - 1`): its entry selected,
+then the pipelined steps down to comb `1`, then comb `0`'s addition. -/
+def fullsHJP (s i : Nat) : Prog isa :=
+  .seq (.block ([.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s - 1)))] ++ K.hdigit s i)) <|
+  .seq K.selH <|
+  .seq (.block (K.hnegY s i)) <|
+  .seq (.loop (K.stepHJP s i) .ne) <|
+  .seq (K.xcall "madd" (fprogB K.M (maddZ K.SZ K.A K.EZ K.D))) <|
+  .block K.copyZ
+
+/-- `roundsHJT`, its full combs pipelined (`fullsHJP`). -/
+def roundsHJTP (Kt : TCombCfg) (s : Nat) : Nat → Prog isa
+  | 0 => .block []
+  | i + 1 => .seq K.dblHJ <| .seq (K.stepTop Kt s i) <| .seq (K.fullsHJP s i) (roundsHJTP Kt s i)
+
+/-- `combHJT`, its full combs pipelined (`fullsHJP`). -/
+def combHJTP (Kt : TCombCfg) (s : Nat) : Prog isa :=
+  .seq (.block ([.mov32 .rbx (.imm 0)] ++ Kt.hdigit s (s - 1))) <|
+  .seq Kt.selH <|
+  .seq (.block (Kt.hnegY s (s - 1) ++ copyPt K.M.n K.A K.E ++ copy K.M.n K.S.t5 K.E.z)) <|
+  .seq (K.fullsHJP s (s - 1)) <|
+  .seq (K.roundsHJTP Kt s (s - 1)) <|
+  .seq (fprogB K.cold K.outOpsZ) (.block K.outFix)
+
+/-- Whether the pipelined comb applies: asked for (`pipe`), with AVX2 and at least two
+words (`selPassY`'s 32-byte pieces), at least two full combs a round, and an addition of
+scalar code only. -/
+def pipeOkZ (s : Nat) : Bool :=
+  K.pipe && K.avx2 && decide (2 ≤ K.M.n) && decide (2 ≤ K.J / s) &&
+    (maddZ K.SZ K.A K.EZ K.D).all fun op => scalCode (opProg K.M op)
+
+/-- The signed comb with a top comb: pipelined where it applies (`pipeOkZ`). -/
+def combHJTV (Kt : TCombCfg) (s : Nat) : Prog isa :=
+  if K.pipeOkZ s then K.combHJTP Kt s else K.combHJT Kt s
 
 end VG.Impl.Weierstrass.X86_64.TCombCfg
