@@ -1549,10 +1549,10 @@ theorem zeroInit_ok {w : Nat} (hw : w = 4 ∨ w = 5 ∨ w = 6) {s : State} :
       ↓reduceIte, BitVec.xor_self]
     exact ⟨rfl, rfl, fun r h₁ => by simp [h₁], trivial, trivial, trivial⟩
   · simp [zeroReg, VBinOp.sse, XBinOp.eval, ZReg, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, State.setReg32,
-      State.setReg, VOp.exec, State.setV, State.ymm, State.lane]
+      State.setReg, VOp.exec, State.setV, State.ymm, State.lane] <;>
     exact fun r h₁ h₂ => absurd h₂ h₁
   · simp [zeroReg, ZBinOp.sse, XBinOp.eval, ZReg, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32,
-      State.setReg32, State.setReg, ZOp.exec, State.setZ, State.zmm, State.ymm, State.zlane, State.lane]
+      State.setReg32, State.setReg, ZOp.exec, State.setZ, State.zmm, State.ymm, State.zlane, State.lane] <;>
     exact fun r h₁ h₂ => absurd h₂ h₁
 
 /-- The end of `zeroKs w`. -/
