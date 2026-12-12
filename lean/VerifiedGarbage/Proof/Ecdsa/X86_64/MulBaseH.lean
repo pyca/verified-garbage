@@ -32,7 +32,7 @@ words, `DX`'s slot and `DY`'s), the table of the bits of its low `n` words,
 (`TCombCfg.combHJ`, `combHJ_ok`) and the results it cannot give
 (`Cfg.hfixOne`). The comb's mixed additions are safe, with two rounds, but
 at the last for the scalars whose last digit `d` has `n ∣ k - d`
-(`hsafe2`, from `Proof/Weierstrass/HambSafeTwo.lean`), which the curve's facts
+(`hsafeZ_two`, `Proof/Weierstrass/HambSafeTwo.lean`), which the curve's facts
 (`HCombJFacts`) list in `h.fix`, each with its `[k]G`: `mulBaseHJ_ok`.
 -/
 
@@ -43,51 +43,6 @@ namespace VG.Proof.Ecdsa.X86_64
 open VG VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont VG.Impl.Weierstrass.X86_64 VG.Impl.Weierstrass VG.Impl.Ecdsa.X86_64
 open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Weierstrass Spec.Weierstrass
 open VG.Proof.X25519.X86_64 (Keeps Keeps.trans Keeps.mono)
-
-/-! ## The comb's mixed additions, for two rounds -/
-
-/-- With two rounds, every mixed addition of the comb is safe (`HSafe`) where
-the last is: where `n ∤ hHi 0 - 2 d` for the last digit `d`. -/
-theorem hsafe2 {C : Curve} {B t nc st : Nat} (h2 : st = 2) (ht : 1 ≤ t) (hnc : 1 ≤ nc)
-    (hn : 2 ^ (nc * t * st) < 2 * C.n) (hodd : C.n % 2 = 1) :
-    HSafe C B t st nc (¬ (C.n : Int) ∣ (hHi B t st nc 0 - 2 * hDig B t st 0 0)) := by
-  subst h2
-  intro g i hi j hj1 hjn hor
-  obtain rfl | rfl : i = 0 ∨ i = 1 := by omega_using [hi]
-  · obtain ⟨a, b⟩ := hamb2_r0 (B := B) ht hn hodd hj1 hjn
-    refine ⟨a, fun hd => ?_⟩
-    by_cases h2 : 2 ≤ j
-    · exact b h2 hd
-    · obtain rfl : j = 1 := by omega_using [h2, hj1]
-      rw [hamb2_last hnc] at hd
-      exact g hd
-  · have hj : j < nc := by omega_using [hor]
-    obtain ⟨a, b⟩ := hamb2_r1 (B := B) ht hn hj1 hj
-    rw [show (1 : Nat) + 1 = 2 from rfl, hHi_top, Int.mul_zero, Int.zero_add]
-    exact ⟨a, b⟩
-
-/-- `n ∤ x` from `n ∤ 2 x` for odd `n`... the converse: `n ∣ 2 x` gives `n ∣ x`. -/
-theorem dvd_of_dvd_two {n : Nat} (hodd : n % 2 = 1) {x : Int} (h : (n : Int) ∣ 2 * x) : (n : Int) ∣ x := by
-  have e : x = ((n + 1) / 2 : Nat) * (2 * x) - (n : Int) * x := by
-    have : (((n + 1) / 2 : Nat) : Int) * 2 = (n : Int) + 1 := by omega_using [hodd]
-    rw [← Int.mul_assoc, this, Int.add_mul, Int.one_mul]; omega_using []
-  rw [e]
-  exact Int.dvd_sub (Int.dvd_mul_of_dvd_right h) (Int.dvd_mul_right _ _)
-
-/-- `hHi 0 = 2 k - n` for the bits of `B = k + c₀`, `k < n ≤ 2^N`, `n` odd. -/
-theorem hHi_zero_eq {B t s nc n k : Nat} (hk : k < n) (hN : n ≤ 2 ^ (nc * t * s)) (hodd : n % 2 = 1)
-    (hN1 : 1 ≤ nc * t * s) (hB : B = k + (2 ^ (nc * t * s) - 1 - n) / 2) :
-    hHi B t s nc 0 = 2 * (k : Int) - n := by
-  rw [hHi_zero, show (2 : Int) ^ (nc * t * s) = ((2 ^ (nc * t * s) : Nat) : Int) from
-    (Int.natCast_pow 2 _).symm]
-  have hev : 2 ^ (nc * t * s) = 2 ^ (nc * t * s - 1) * 2 := by
-    rw [← Nat.pow_succ]; congr 1; omega_using [hN1]
-  generalize 2 ^ (nc * t * s - 1) = X at hev
-  generalize 2 ^ (nc * t * s) = M at hN hB hev ⊢
-  have hM : B < M := by omega_using [hk, hN, hodd, hB]
-  rw [Nat.mod_eq_of_lt hM, hB]
-  have e0 : 2 * (k + (M - 1 - n) / 2) + 1 + n = 2 * k + M := by omega_using [hk, hN, hodd, hev]
-  omega_using [e0]
 
 /-! ## The comb's layout and constants -/
 
@@ -483,7 +438,7 @@ theorem mulBaseHJ_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Poin
   -- The comb, from the bits of `B = (k + c₀) mod 2^N`.
   obtain hF : TCombFixedZ (c.combCfgHJ h) c.C base size s₃ ((k + c.hcombC0 h.d h.s) % 2 ^ c.hcombN h.d h.s)
       (s.syms h.d.tsym) (tcombWords (c.combCfgHJ h).M.n (2 ^ (64 * (c.combCfgHJ h).M.n)) c.C.p h.d.tbl) := by
-    refine ⟨fun x hx => ?_, hz₃, fun t ht => ?_, Nat.mod_lt _ (Nat.two_pow_pos _),
+    refine ⟨fun x hx => ?_, hz₃, fun t ht => ?_,
       by rw [sy₃, sy₂, sy₁]; rfl, hTM₃, hout⟩
     · simp only [combRo, TCombCfg.toComb, Cfg.combCfgHJ, Cfg.combCfg, Cfg.rcbSlots, List.mem_cons,
         List.not_mem_nil, or_false] at hx
@@ -502,13 +457,13 @@ theorem mulBaseHJ_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Poin
   obtain hnc := hf.nc
   obtain hw := hf.w
   obtain eN : c.hcombNc h.d h.s * h.d.w * h.s = c.hcombN h.d h.s := mul3 _ _ _
-  obtain hsafe : HSafe c.C ((k + c.hcombC0 h.d h.s) % 2 ^ c.hcombN h.d h.s) h.d.w h.s (c.hcombNc h.d h.s)
+  obtain hsafe : HSafeZ c.C ((k + c.hcombC0 h.d h.s) % 2 ^ c.hcombN h.d h.s) h.d.w h.s (c.hcombNc h.d h.s)
       (k < c.C.n ∧ ∀ f ∈ h.fix, f.1 ≠ k) := fun ⟨hk', hfx⟩ => hf.hsafe k hk' hfx
   obtain hDb : HDblOk (c.combCfgHJ h) c.C base s₃ := ⟨hf.am3, fun e => by
     show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₃.mem _ (c.sl EM) c.n) = _
     have e' : h.dblA = true := e
     simp only [e₃, e', ↓reduceIte]; exact toM_cmont hc _⟩
-  refine WP.seq (WP.mono_syms (combHJ_ok (tcombLayHJ hc hf) hC hf.ord (hValsHJ hc hf) hc.p_lt hDb hs₃
+  refine WP.seq (WP.mono_syms (combHJ_ok (tcombLayHJ hc hf) hC (zDvd_of_hVals hC hf.ord (hValsHJ hc hf)) (hValsHJ hc hf) hc.p_lt hDb hs₃
     (modP_of hc hmp₃) hF rfl (hcombN_eqHJ h) (by show h.d.w * h.s < 2 ^ 31; rw [hf.s2]; omega_arith) (by show c.n ≤ 10; omega_arith)
     (by rw [hf.s2]; decide) hnc.1 hnc.2
     hsafe)
@@ -582,7 +537,7 @@ theorem mulBaseHJ_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Poin
     · exact .inl ⟨hlt, fun f hf' e => hx ⟨f, hf', e⟩⟩
 
 /-- `HCombJFacts.hsafe` where `2^N < 2 n`, so that every addition but the last
-is safe (`hsafe2`), from the last addition's: for every `k < n` not in
+is safe (`hsafeZ_two`), from the last addition's: for every `k < n` not in
 `h.fix`, `n ∤ k - d` for its first digit `d`. -/
 theorem hsafe_of_bound (hodd : c.C.n % 2 = 1) {h : HCombData} (s2 : h.s = 2) (hw : 1 ≤ h.d.w)
     (hnc : 1 ≤ c.hcombNc h.d h.s) (n2 : 2 ^ c.hcombN h.d h.s < 2 * c.C.n) (nlt : c.C.n < 2 ^ c.hcombN h.d h.s)
@@ -599,7 +554,7 @@ theorem hsafe_of_bound (hodd : c.C.n % 2 = 1) {h : HCombData} (s2 : h.s = 2) (hw
   obtain eN : c.hcombNc h.d h.s * h.d.w * h.s = c.hcombN h.d h.s := mul3 _ _ _
   have hc0d : c.hcombC0 h.d h.s = (2 ^ c.hcombN h.d h.s - 1 - c.C.n) / 2 := rfl
   obtain hN1 : 1 ≤ c.hcombN h.d h.s := Nat.mul_pos (Nat.mul_pos (by omega_arith) (by rw [s2]; decide)) (by omega_arith)
-  refine hsafe2 (C := c.C) (B := (k + c.hcombC0 h.d h.s) % 2 ^ c.hcombN h.d h.s) (t := h.d.w)
+  refine hsafeZ_two (C := c.C) (B := (k + c.hcombC0 h.d h.s) % 2 ^ c.hcombN h.d h.s) (t := h.d.w)
     (nc := c.hcombNc h.d h.s) s2 hw hnc (by rw [eN]; exact n2) hodd fun hd => safe k hlt hfx ?_
   obtain hlt2 : k + c.hcombC0 h.d h.s < 2 ^ c.hcombN h.d h.s := by rw [hc0d]; omega_arith
   rw [Nat.mod_eq_of_lt hlt2] at hd

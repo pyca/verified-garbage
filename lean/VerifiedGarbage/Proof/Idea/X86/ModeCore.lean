@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Idea.X86.Lit
+import VerifiedGarbage.Proof.Framework.X86.CallBody
 
 /-!
 # IDEA's core for the modes on x86 (32-bit)
@@ -35,14 +36,17 @@ open VG.Proof.Modes.X86 (coreRegion blkRegion blkAddr stkRegion slotA CoreSpec L
 open VG.Proof.Idea (cipher_bytes bytesAt_eq scheduleAt_frame)
 
 /-- The schedule, at the address in the first stack argument, outside the
-regions `rs`, as is that argument. -/
+regions `rs`, as are that argument and the core's 4 bytes of stack (the
+return address of its call). -/
 def KeyArgs (s : State) (rs : List Region) (k : Spec.Idea.Schedule) : Prop :=
   ∃ p : BitVec 32, InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 4) 4 ∧
     s.mem.readW (addr (s.gpr .esp) 4) 32 = p ∧ k = Spec.Idea.scheduleAt s.mem (p.setWidth 64) ∧
     (⟨p.setWidth 64, 104⟩ : Region) ∈ s.rd ++ s.wr ∧ p.toNat + 104 ≤ 2 ^ 32 ∧
-    (∀ r ∈ rs, Region.Disjoint ⟨p.setWidth 64, 104⟩ r) ∧ ∀ r ∈ rs, Region.Disjoint ⟨addr (s.gpr .esp) 4, 4⟩ r
+    (∀ r ∈ rs, Region.Disjoint ⟨p.setWidth 64, 104⟩ r) ∧ (∀ r ∈ rs, Region.Disjoint ⟨addr (s.gpr .esp) 4, 4⟩ r) ∧
+    ∀ r ∈ rs, Region.Disjoint (stkRegion (s.gpr .esp) 4) r
 
 theorem modeCore_total : modeCore.total = 46 := rfl
+theorem modeCore_stack : modeCore.stack = 4 := rfl
 theorem modeCore_ka : modeCore.ka = 1 := rfl
 @[simp] theorem modeCore_bw : modeCore.bw = 2 := rfl
 
@@ -61,9 +65,9 @@ theorem sched_keep {B : BitVec 32} {m m' : Mem} {rs : List Region} (hf : Frame r
 theorem keyArgs_congr {s s' : State} {rs : List Region} {k : Spec.Idea.Schedule} (h : KeyArgs s rs k)
     (hesp : s'.gpr .esp = s.gpr .esp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hf : Frame rs s.mem s'.mem) :
     KeyArgs s' rs k := by
-  obtain ⟨p, hin, hp, rfl, hsch, hfit, hdis, hadis⟩ := h
+  obtain ⟨p, hin, hp, rfl, hsch, hfit, hdis, hadis, hsdis⟩ := h
   refine ⟨p, by rw [hrd, hwr, hesp]; exact hin, ?_, ?_, by rw [hrd, hwr]; exact hsch, hfit, hdis,
-    by rw [hesp]; exact hadis⟩
+    by rw [hesp]; exact hadis, by rw [hesp]; exact hsdis⟩
   · rw [hesp, hf.readW (Region.contains_self _ _) hadis (by decide), hp]
   · exact (scheduleAt_frame hf hdis).symm
 
@@ -74,7 +78,7 @@ theorem prepare_wp {s : State} {B : BitVec 32} {rs : List Region} {k : Spec.Idea
       s'.gpr VG.Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧
       Frame [coreRegion modeCore B, stkRegion (s.gpr .esp) modeCore.stack] s.mem s'.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
-  obtain ⟨p, hin, hp, rfl, hsch, hfit, hdis, -⟩ := hk
+  obtain ⟨p, hin, hp, rfl, hsch, hfit, hdis, -, -⟩ := hk
   have hB' : s.gpr .edi = B := hB
   have hfB := hs.fit
   rw [modeCore_total] at hfB
@@ -206,12 +210,13 @@ theorem modeCrypt_run {k : Spec.Idea.Schedule} {B : BitVec 32} (s : State) (hB :
   · rw [e₁₂.rd, rd₁₁, e₁₀.rd, rd₉, e₈.rd, e₄₇.rd, rd₄, e₀₃.rd]
   · rw [e₁₂.wr, wr₁₁, e₁₀.wr, wr₉, e₈.wr, e₄₇.wr, wr₄, e₀₃.wr]
 
-theorem crypt_wp {s : State} {B : BitVec 32} {k : Spec.Idea.Schedule}
+/-- The core's block code, from any state. -/
+theorem body_wp {s : State} {B : BitVec 32} {k : Spec.Idea.Schedule}
     (hB : s.gpr VG.Impl.Modes.X86.sb = B) (hs : VG.Proof.Modes.X86.ScrIn s B modeCore.total)
     (hr : Spec.Idea.scheduleAt s.mem (B.setWidth 64) = k) :
-    WP isa modeCore.crypt s fun s' => s'.gpr VG.Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧
+    WP isa (.block modeCrypt) s fun s' => s'.gpr VG.Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧
       Spec.Idea.scheduleAt s'.mem (B.setWidth 64) = k ∧
-      Frame [coreRegion modeCore B, stkRegion (s.gpr .esp) modeCore.stack] s.mem s'.mem ∧
+      Frame [coreRegion modeCore B] s.mem s'.mem ∧
       (∀ j < modeCore.G, Spec.Aes.bytesAt s'.mem (blkAddr modeCore B j) (4 * modeCore.bw) =
         Spec.Idea.cipher k (Spec.Aes.bytesAt s.mem (blkAddr modeCore B j) (4 * modeCore.bw))) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -230,7 +235,7 @@ theorem crypt_wp {s : State} {B : BitVec 32} {k : Spec.Idea.Schedule}
   · rw [scheduleAt_frame f fun r hr => by
       obtain ⟨d, n, rfl, h1, h2⟩ := hsub r hr
       exact Offset.base_disjoint _ h1 (by omega_using [h2]), hr]
-  · exact f.sub fun r hr => ⟨_, List.mem_cons_self, by
+  · exact f.sub fun r hr => ⟨_, List.mem_singleton_self _, by
       obtain ⟨d, n, rfl, h1, h2⟩ := hsub r hr
       exact Offset.sub_base _ (by simp only [modeCore, coreSlots, bufSlot, slots]; omega_using [h2])⟩
   · have hj0 : j = 0 := by simp only [modeCore] at hj; omega_using [hj]
@@ -239,18 +244,74 @@ theorem crypt_wp {s : State} {B : BitVec 32} {k : Spec.Idea.Schedule}
       rw [hA]; simp only [blkAddr, slotA, modeCore, bufSlot, slots, Nat.mul_zero, BitVec.add_zero]
     rw [ha, modeCore_bw, show 4 * 2 = 8 from rfl, bytesAt_eq, hb, cipher_bytes]
 
+/-- The core's code: its block code, called. The return address is in the
+4 bytes below `esp`, apart from the scratch buffer. -/
+theorem crypt_wp {s : State} {B : BitVec 32} {k : Spec.Idea.Schedule}
+    (hB : s.gpr VG.Impl.Modes.X86.sb = B) (hs : VG.Proof.Modes.X86.ScrIn s B modeCore.total)
+    (hr : Spec.Idea.scheduleAt s.mem (B.setWidth 64) = k)
+    (hst : Region.Disjoint (stkRegion (s.gpr .esp) 4) ⟨B.setWidth 64, 4 * modeCore.total⟩) :
+    WP isa modeCore.crypt s fun s' => s'.gpr VG.Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧
+      Spec.Idea.scheduleAt s'.mem (B.setWidth 64) = k ∧
+      Frame [coreRegion modeCore B, stkRegion (s.gpr .esp) modeCore.stack] s.mem s'.mem ∧
+      (∀ j < modeCore.G, Spec.Aes.bytesAt s'.mem (blkAddr modeCore B j) (4 * modeCore.bw) =
+        Spec.Idea.cipher k (Spec.Aes.bytesAt s.mem (blkAddr modeCore B j) (4 * modeCore.bw))) ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr := by
+  have hce : Frame [stkRegion (s.gpr .esp) 4] s.mem s.callEntry.mem := by
+    rw [State.callEntry_mem]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 4)
+  have hcs : Region.Sub (coreRegion modeCore B) ⟨B.setWidth 64, 4 * modeCore.total⟩ :=
+    Region.sub_prefix (by simp only [modeCore, coreSlots, bufSlot, slots]; decide)
+  have hdc : ∀ r ∈ [stkRegion (s.gpr .esp) 4], Region.Disjoint r (coreRegion modeCore B) := fun r h => by
+    rw [List.mem_singleton] at h; subst h; exact hst.sub_right hcs
+  have hsch : Spec.Idea.scheduleAt s.callEntry.mem (B.setWidth 64) = k := by
+    rw [scheduleAt_frame hce fun r h => by
+      rw [List.mem_singleton] at h; subst h
+      exact (hst.sub_right (Region.sub_prefix (by simp only [modeCore_total]; decide))).symm, hr]
+  have hs' : VG.Proof.Modes.X86.ScrIn s.callEntry B modeCore.total := ⟨hs.wr, hs.fit⟩
+  refine WP.callBody (WP.mono (body_wp (by rw [State.callEntry_gpr _ (by decide)]; exact hB) hs' hsch)
+    fun u ⟨ub, ue, uk, uf, ux, urd, uwr⟩ => ⟨by rw [ue, State.callEntry_esp], ?_, ?_⟩)
+  · have e := uf.readW (r := stkRegion (s.gpr .esp) 4) (a := (s.gpr .esp - 4).setWidth 64) (w := 32)
+      (Region.contains_self _ 4) (fun r hr => by
+        rw [List.mem_singleton] at hr; subst hr; exact (hdc _ (List.mem_singleton_self _))) (by decide)
+    rw [e, State.callEntry_mem, Mem.readW_writeW_self32]
+  · refine ⟨ub, by simp [State.setReg], uk, ?_, fun j hj => ?_, urd, uwr⟩
+    · exact (hce.mono fun r hr => by
+        rw [List.mem_singleton] at hr; subst hr; exact List.mem_cons_of_mem _ List.mem_cons_self).trans
+        (uf.mono fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact List.mem_cons_self)
+    · show Spec.Aes.bytesAt u.mem _ _ = _
+      rw [ux j hj]
+      have hj0 : j = 0 := by simp only [modeCore] at hj; omega_using [hj]
+      subst hj0
+      have hfit : B.toNat + 184 ≤ 2 ^ 32 := hs.fit
+      have ha : blkAddr modeCore B 0 = B.setWidth 64 + BitVec.ofNat 64 132 := by
+        simp only [blkAddr, slotA, modeCore, bufSlot, slots, Nat.mul_zero, BitVec.add_zero]
+      rw [ha, modeCore_bw, show 4 * 2 = 8 from rfl]
+      congr 1
+      apply List.ext_getElem
+      · simp only [Spec.Aes.bytesAt, List.length_map, List.length_range]
+      · intro i hil hir
+        have hi' : i < 8 := by simpa only [Spec.Aes.bytesAt, List.length_map, List.length_range] using hil
+        simp only [Spec.Aes.bytesAt, List.getElem_map, List.getElem_range]
+        refine hce.bytes (R := ⟨B.setWidth 64 + BitVec.ofNat 64 132, 8⟩) (fun r h => ?_) (by show 8 ≤ 2 ^ 64; decide) hi'
+        rw [List.mem_singleton] at h; subst h
+        exact (hst.sub_right (Offset.sub_base _ (by simp only [modeCore_total]; decide))).symm
+
 /-- IDEA's core meets what the modes need. -/
 def modeCoreSpec : CoreSpec modeCore where
   Key := Spec.Idea.Schedule
   cipher := Spec.Idea.cipher
   KeyArgs := KeyArgs
-  Ready s B k := Spec.Idea.scheduleAt s.mem (B.setWidth 64) = k ∧ B.toNat + 4 * modeCore.total ≤ 2 ^ 32
+  Ready s B k := Spec.Idea.scheduleAt s.mem (B.setWidth 64) = k ∧ B.toNat + 4 * modeCore.total ≤ 2 ^ 32 ∧
+    Region.Disjoint (stkRegion (s.gpr .esp) 4) ⟨B.setWidth 64, 4 * modeCore.total⟩
   cipher_len _ _ := by simp [Spec.Idea.cipher, modeCore]
   layout := ⟨by simp only [modeCore]; decide, .inl rfl,
     by simp only [modeCore, coreSlots, bufSlot]; omega_using [], by simp only [modeCore]; omega_using []⟩
   keyArgs_congr h e r w _ f := keyArgs_congr h e r w f
-  ready_frame h _ _ _ _ hf _ hd := ⟨by rw [sched_keep hf hd]; exact h.1, h.2⟩
-  prepare_wp hB hs hR hk _ := WP.mono (prepare_wp hB hs hR hk) fun _ ⟨r, h⟩ => ⟨⟨r, hs.fit⟩, h⟩
-  crypt_wp hB hs hr _ := WP.mono (crypt_wp hB hs hr.1) fun _ ⟨b, e, r, h⟩ => ⟨b, e, ⟨r, hr.2⟩, h⟩
+  ready_frame h e _ _ _ hf _ hd := ⟨by rw [sched_keep hf hd]; exact h.1, h.2.1, by rw [e]; exact h.2.2⟩
+  prepare_wp hB hs hR hk _ :=
+    have hsd := let ⟨_, _, _, _, _, _, _, _, h⟩ := hk; h _ hR
+    WP.mono (prepare_wp hB hs hR hk) fun _ ⟨r, b, e, h⟩ => ⟨⟨r, hs.fit, by rw [e]; exact hsd⟩, b, e, h⟩
+  crypt_wp hB hs hr _ := WP.mono (crypt_wp hB hs hr.1 hr.2.2) fun _ ⟨b, e, r, h⟩ =>
+    ⟨b, e, ⟨r, hr.2.1, by rw [e]; exact hr.2.2⟩, h⟩
 
 end VG.Proof.Idea.X86

@@ -96,7 +96,11 @@ call {vg_sha1_finalize_core}
 call {vg_sha1_update_core}
 .base64 "XoWTBUAFaoY="
 call {vg_sha1_finalize_core}
-.base64 "gzCMAYM7DAKDPAwDAz2MA4M9DAQDPIwCYWGBQhVxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEIzhTBCM8UwQjMFMGIzRTBiM4UwYjPFMGIzBTCCM0UwgjOFMIIzxTCCMwUwojNFMKIzhTCiM8UwojMFMMIzRTDCM4UwwjPFMMLWEBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "gzCMAYM7DAKDPAwDAz2MA4M9DAQDPIwCYWGBQhVxCoONQw=="
+20:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 20b
+.base64 "IzBTACM0UwAjOFMAIzxTAC1hAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .option pop"#,
         vg_sha1_finalize_core = sym super::sha1::vg_sha1_finalize_core::vg_sha1_finalize_core,
         vg_sha1_update_core = sym super::sha1::vg_sha1_update_core::vg_sha1_update_core,

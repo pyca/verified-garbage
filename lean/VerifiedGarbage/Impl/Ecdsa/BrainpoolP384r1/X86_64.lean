@@ -1,16 +1,15 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64.CombGeneral
-public import VerifiedGarbage.Impl.BrainpoolP384r1.HCombTable
+public import VerifiedGarbage.Impl.BrainpoolP384r1.HComb2Table
 
 /-! # brainpoolP384r1 on x86-64
 
 ECDH and the public key multiply by `vg_brainpoolp384r1_mul`, the ladder of complete
-additions (`Cfg.mulFn`). The signature computes `[k]G` by the signed comb of
-28 combs of 7 teeth, 2 bits apart, from the tables of
-`Impl/BrainpoolP384r1/HCombTable.lean` (`Proof/BrainpoolP384r1/HComb.lean` checks them), its
-additions the complete ones for any `a` (`Cfg.signG`): 55 additions and a
-doubling rather than the ladder's 384 doublings and additions. -/
+additions (`Cfg.mulFn`). The signature, the public key and verification compute `[k]G` by the signed comb of
+31 combs of 6 teeth and a top comb of 6, 2 bits apart, from the tables of
+`Impl/BrainpoolP384r1/HComb2Table.lean` (`Proof/BrainpoolP384r1/HComb2.lean` checks them), its additions
+XYZZ mixed ones and its doubling the one for any `a` (`Cfg.gMulGT`). -/
 
 @[expose] public section
 
@@ -28,28 +27,31 @@ def brainpoolp384r1 : Cfg where
   affine := true
   checkPoint := some Impl.Weierstrass.CheckPoint.brainpoolp384r1
 
-/-- The signed comb's tables: for `c < 28`, `m < 64`, the entry `m` of comb `c`
-(`hVal 7 2 c m`) times `P = [(n + 1) / 2]G`. -/
+/-- The signed comb's full combs' tables: for `c < 31`, `m < 32`, the entry `m` of comb `c`
+(`hVal 6 2 c m`) times `P = [(n + 1) / 2]G`. -/
 def brainpoolp384r1Comb : CombData :=
-  { w := 7, tbl := Impl.BrainpoolP384r1.hcomb, start := (0, 0), tsym := "VG_BRAINPOOLP384R1_COMB" }
+  { w := 6, tbl := Impl.BrainpoolP384r1.hcomb2.take 31, start := (0, 0), tsym := "VG_BRAINPOOLP384R1_COMB" }
+
+/-- The top comb's table, of 6 teeth: for `m < 32`, `[2^372 hVal 6 2 0 m]P`. -/
+def brainpoolp384r1Top : String × List (Nat × Nat) :=
+  ("VG_BRAINPOOLP384R1_COMB_TOP", Impl.BrainpoolP384r1.hcomb2.getD 31 [])
 
 /-- The signature's configuration: `brainpoolp384r1`, with the comb's tables
-declared (`gtab`, which `Cfg.combConsts` lists). -/
-def brainpoolp384r1S : Cfg := { brainpoolp384r1 with gtab := some brainpoolp384r1Comb }
+declared (`gtab` and `gtop`, which `Cfg.combConsts` lists). -/
+def brainpoolp384r1S : Cfg := { brainpoolp384r1 with gtab := some brainpoolp384r1Comb, gtop := some brainpoolp384r1Top }
 
 /-- `brainpoolp384r1` and `brainpoolp384r1S` as emitted, with the products and the
 parts that the inversions share in functions. -/
 def brainpoolp384r1F : Cfg := { brainpoolp384r1 with fns := some "brainpoolp384r1" }
 def brainpoolp384r1SF : Cfg := { brainpoolp384r1S with fns := some "brainpoolp384r1" }
 
-/-- `[k]G` by the comb, inline, its additions by calls of
-`vg_brainpoolp384r1_add_complete` (a function of the comb would nest calls
-three deep). -/
-def brainpoolp384r1CombG : Prog isa := brainpoolp384r1SF.gMulG brainpoolp384r1Comb 2
+/-- `vg_brainpoolp384r1_comb_g`'s call, its products calls of `vg_brainpoolp384r1_mul_p`. -/
+def brainpoolp384r1CombG : Prog isa := brainpoolp384r1SF.gMulGTC brainpoolp384r1Comb 2 6 brainpoolp384r1Top.1
 
-/-- `vg_ecdsa_brainpoolp384r1_sign`, its `[k]G` by the bits of `k + c₀` (`Cfg.hPrep`) and
-the comb (`Cfg.signG`), with its products in functions. -/
+/-- `vg_ecdsa_brainpoolp384r1_sign`, its `[k]G` by the bits of `k + c₀` (`Cfg.hPrepT`) and
+the comb (`Cfg.signGW`), with its products in functions. -/
 def signBrainpoolP384r1 : Prog isa :=
-  brainpoolp384r1SF.signGW (.seq (brainpoolp384r1SF.hPrep brainpoolp384r1Comb 2 (brainpoolp384r1SF.sl K)) brainpoolp384r1CombG)
+  brainpoolp384r1SF.signGW (.seq (brainpoolp384r1SF.hPrepT brainpoolp384r1Comb 2 6 (brainpoolp384r1SF.sl K))
+    brainpoolp384r1CombG)
 
 end VG.Impl.Ecdsa.X86_64

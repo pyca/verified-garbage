@@ -75,8 +75,8 @@ section
 The facts of `Proof.Ecdsa.verifyContract Spec.Ecdsa.BrainpoolP384r1.inst` for x86-64, under the
 calling convention with the comb's tables (`Abi.withConsts brainpoolp384r1S.combConsts`),
 by name: `vg_ecdsa_brainpoolp384r1_verify(public = rdi, digest = rsi, sig = rdx,
-scratch = rcx)`, the result in `eax`, and the tables at the address of the
-static `VG_BRAINPOOLP384R1_COMB` (`TblHeld`: held there, not wrapping around,
+scratch = rcx)`, the result in `eax`, and the tables at the addresses of the
+statics `VG_BRAINPOOLP384R1_COMB` and `VG_BRAINPOOLP384R1_COMB_TOP` (`TblHeld`: held there, not wrapping around,
 and apart from the regions written). Only the pointers and the tables'
 address are public here: the proof shows that nothing else affects timing,
 although the contract would let the contents of the three buffers.
@@ -87,49 +87,58 @@ although the contract would let the contents of the three buffers.
 namespace VG.Proof.Ecdsa.Verify.X86_64.BrainpoolP384r1
 
 open VG VG.X86_64 Spec.Weierstrass Spec.Ecdsa
-open VG.Impl.Ecdsa.X86_64 (brainpoolp384r1S brainpoolp384r1Comb)
+open VG.Impl.Ecdsa.X86_64 (brainpoolp384r1S brainpoolp384r1Comb brainpoolp384r1Top)
 
-/-- The words of the comb's tables. -/
+/-- The words of the comb's tables: the full combs' and the top comb's. -/
 abbrev bpW : List (BitVec 64) := brainpoolp384r1S.combWords brainpoolp384r1Comb
+abbrev bpTW : List (BitVec 64) := Impl.Weierstrass.tcombWords brainpoolp384r1S.n brainpoolp384r1S.R brainpoolp384r1S.C.p [brainpoolp384r1Top.2]
 
-theorem bp_combConsts : brainpoolp384r1S.combConsts = [("VG_BRAINPOOLP384R1_COMB", bpW)] := rfl
+theorem bp_combConsts : brainpoolp384r1S.combConsts = [("VG_BRAINPOOLP384R1_COMB", bpW), ("VG_BRAINPOOLP384R1_COMB_TOP", bpTW)] := rfl
 
-/-- The comb's tables at the static `VG_BRAINPOOLP384R1_COMB`, held, not wrapping around,
-and apart from the regions `wr`. -/
+/-- The comb's tables at the statics `VG_BRAINPOOLP384R1_COMB` and `VG_BRAINPOOLP384R1_COMB_TOP`, held, not
+wrapping around, and apart from the regions `wr`. -/
 def TblHeld (s : State) (wr : List Region) : Prop :=
   (∀ i < bpW.length, s.mem.readW (s.syms "VG_BRAINPOOLP384R1_COMB" + BitVec.ofNat 64 (8 * i)) 64 = bpW.getD i 0) ∧
   (s.syms "VG_BRAINPOOLP384R1_COMB").toNat + 8 * bpW.length ≤ 2 ^ 64 ∧
-  ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_BRAINPOOLP384R1_COMB", 8 * bpW.length⟩ r
+  (∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_BRAINPOOLP384R1_COMB", 8 * bpW.length⟩ r) ∧
+  (∀ i < bpTW.length, s.mem.readW (s.syms "VG_BRAINPOOLP384R1_COMB_TOP" + BitVec.ofNat 64 (8 * i)) 64 = bpTW.getD i 0) ∧
+  (s.syms "VG_BRAINPOOLP384R1_COMB_TOP").toNat + 8 * bpTW.length ≤ 2 ^ 64 ∧
+  ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_BRAINPOOLP384R1_COMB_TOP", 8 * bpTW.length⟩ r
 
-theorem bp_tbl_len : Impl.BrainpoolP384r1.hcomb.length = 28 := by decide
+theorem bp_tbl_len : brainpoolp384r1Comb.tbl.length = 31 := by decide
 
-theorem bp_tbl_lenH : ∀ j < 28, (Impl.BrainpoolP384r1.hcomb.getD j []).length = 64 := by decide +kernel
-
-/-- `bpW` has `28 · 64 · 12` words. -/
-theorem bpW_length : bpW.length = 21504 :=
+/-- `bpW` has `31 · 32 · 12` words. -/
+theorem bpW_length : bpW.length = 11904 :=
   (Proof.Weierstrass.tcombWords_length (n := brainpoolp384r1S.n) (R := brainpoolp384r1S.R) (p := brainpoolp384r1S.C.p)
-    (H := 64) (tbl := Impl.BrainpoolP384r1.hcomb) bp_tbl_len bp_tbl_lenH).trans rfl
+    (H := 32) (tbl := brainpoolp384r1Comb.tbl) bp_tbl_len (by decide)).trans rfl
 
-theorem constRegions_single (f : String → BitVec 64) (n : String) (w : List (BitVec 64)) :
-    Abi.constRegions f [(n, w)] = [⟨f n, 8 * w.length⟩] := rfl
+/-- `bpTW` has `32 · 12` words. -/
+theorem bpTW_length : bpTW.length = 384 :=
+  (Proof.Weierstrass.tcombWords_length (n := brainpoolp384r1S.n) (R := brainpoolp384r1S.R) (p := brainpoolp384r1S.C.p)
+    (H := 32) (J := 1) (tbl := [brainpoolp384r1Top.2]) rfl (by decide)).trans rfl
 
-/-- The tables' region, `8 · 21504` bytes at the static's address. The proofs
-rewrite with this rather than unfold `Abi.constRegions`: the kernel evaluates
-closed arithmetic such as `8 * bpW.length` when it compares two forms of
-it, which would build the tables' 21504 words. -/
+/-- The tables' regions at the statics' addresses. The proofs rewrite with this rather than
+unfold `Abi.constRegions`: the kernel evaluates closed arithmetic such as `8 * bpW.length`
+when it compares two forms of it, which would build the tables' words. -/
 theorem bp_constRegions (f : String → BitVec 64) :
-    Abi.constRegions f [("VG_BRAINPOOLP384R1_COMB", bpW)] = [⟨f "VG_BRAINPOOLP384R1_COMB", 172032⟩] := by
-  rw [constRegions_single, bpW_length]
+    Abi.constRegions f [("VG_BRAINPOOLP384R1_COMB", bpW), ("VG_BRAINPOOLP384R1_COMB_TOP", bpTW)] =
+      [⟨f "VG_BRAINPOOLP384R1_COMB", 95232⟩, ⟨f "VG_BRAINPOOLP384R1_COMB_TOP", 3072⟩] := by
+  rw [Abi.constRegions_cons, Abi.constRegions_cons, Abi.constRegions_nil, bpW_length, bpTW_length]
 
-/-- The memory of the contracts' witnesses: the tables at `0x100000`
-(irreducible: unfolding it in a definitional check would evaluate the
+/-- The memory of the contracts' witnesses: the full combs' table at `0x100000`, the top
+comb's at `0x200000` (irreducible: unfolding it in a definitional check would evaluate the
 tables). -/
-@[irreducible] def satMem : Mem := constMem 0x100000 bpW
+@[irreducible] def satMem : Mem := constMem2 0x100000 bpW 0x200000 bpTW
 
 theorem satMem_held : ∀ i < bpW.length,
     satMem.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = bpW.getD i 0 := by
   unfold satMem
-  exact constMem_held _ _ (by rw [bpW_length]; omega_using [])
+  exact constMem2_held₁ _ _ _ _ (by rw [bpW_length]; decide) (by rw [bpTW_length]; decide)
+
+theorem satMem_heldT : ∀ i < bpTW.length,
+    satMem.readW (0x200000 + BitVec.ofNat 64 (8 * i)) 64 = bpTW.getD i 0 := by
+  unfold satMem
+  exact constMem2_held₂ _ _ _ _ (by rw [bpTW_length]; decide)
 
 /-- Whether the signature at `sig` of the hash at `digest` is valid for the
 public key at `pk`, as the specification says. -/
@@ -143,12 +152,14 @@ def verifyX86_64 : Contract X86_64.isa where
     let sig : Region := ⟨s.gpr .rdx, 96⟩
     let scratch : Region := ⟨s.gpr .rcx, 8192⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    s.rd = [pk, digest, sig, ⟨s.syms "VG_BRAINPOOLP384R1_COMB", 8 * bpW.length⟩] ∧ s.wr = [scratch] ∧
+    s.rd = [pk, digest, sig, ⟨s.syms "VG_BRAINPOOLP384R1_COMB", 8 * bpW.length⟩,
+      ⟨s.syms "VG_BRAINPOOLP384R1_COMB_TOP", 8 * bpTW.length⟩] ∧ s.wr = [scratch] ∧
       pk.Disjoint scratch ∧ digest.Disjoint scratch ∧ sig.Disjoint scratch ∧ ret.Disjoint scratch ∧
       (s.gpr .rcx).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeld s [scratch, ret]
   post s s' := (s'.gpr .rax).setWidth 32 = if vf s.mem (s.gpr .rdi) (s.gpr .rsi) (s.gpr .rdx) then 1 else 0
   pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
-    s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.syms "VG_BRAINPOOLP384R1_COMB" = s₂.syms "VG_BRAINPOOLP384R1_COMB"
+    s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.syms "VG_BRAINPOOLP384R1_COMB" = s₂.syms "VG_BRAINPOOLP384R1_COMB" ∧
+    s₁.syms "VG_BRAINPOOLP384R1_COMB_TOP" = s₂.syms "VG_BRAINPOOLP384R1_COMB_TOP"
 
 /-- A state satisfying the precondition. -/
 def satState : State where
@@ -160,14 +171,14 @@ def satState : State where
   sf := none
   of := none
   mem := satMem
-  rd := [⟨0x1000, 97⟩, ⟨0x2000, 48⟩, ⟨0x3000, 96⟩, ⟨0x100000, 172032⟩]
+  rd := [⟨0x1000, 97⟩, ⟨0x2000, 48⟩, ⟨0x3000, 96⟩, ⟨0x100000, 95232⟩, ⟨0x200000, 3072⟩]
   wr := [⟨0x8000, 8192⟩]
-  syms _ := 0x100000
+  syms n := if n = "VG_BRAINPOOLP384R1_COMB_TOP" then 0x200000 else 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
 theorem spec_pre {s : State}
     (hrd : s.rd = [⟨s.gpr .rdi, 97⟩, ⟨s.gpr .rsi, 48⟩, ⟨s.gpr .rdx, 96⟩,
-      ⟨s.syms "VG_BRAINPOOLP384R1_COMB", 8 * bpW.length⟩])
+      ⟨s.syms "VG_BRAINPOOLP384R1_COMB", 8 * bpW.length⟩, ⟨s.syms "VG_BRAINPOOLP384R1_COMB_TOP", 8 * bpTW.length⟩])
     (hw : s.wr = [⟨s.gpr .rcx, 8192⟩])
     (h1 : Region.Disjoint ⟨s.gpr .rdi, 97⟩ ⟨s.gpr .rcx, 8192⟩)
     (h2 : Region.Disjoint ⟨s.gpr .rsi, 48⟩ ⟨s.gpr .rcx, 8192⟩)
@@ -177,30 +188,38 @@ theorem spec_pre {s : State}
     (f0 : (s.gpr .rdi).toNat + 97 ≤ 2 ^ 64) (f1 : (s.gpr .rsi).toNat + 48 ≤ 2 ^ 64)
     (f2 : (s.gpr .rdx).toNat + 96 ≤ 2 ^ 64) (f3 : (s.gpr .rcx).toNat + 8192 ≤ 2 ^ 64)
     (ht : TblHeld s [⟨s.gpr .rcx, 8192⟩, ⟨s.gpr .rsp, 8⟩])
-    (hal : (s.syms "VG_BRAINPOOLP384R1_COMB").toNat % 64 = 0) :
+    (hal : (s.syms "VG_BRAINPOOLP384R1_COMB").toNat % 64 = 0) (halT : (s.syms "VG_BRAINPOOLP384R1_COMB_TOP").toNat % 64 = 0) :
     (Proof.Ecdsa.verifyContract Spec.Ecdsa.BrainpoolP384r1.inst (X86_64.abi.withConsts brainpoolp384r1S.combConsts)).pre s := by
   sig_pre [Spec.Ecdsa.BrainpoolP384r1.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
     Spec.BrainpoolP384r1.curve, Spec.Ecdsa.scratchWords, X86_64.abi, X86_64.argRegs, bp_combConsts,
     Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
-  obtain ⟨held, fit, hdw⟩ := ht
-  exact ⟨by rw [hrd]; rfl, held, fit, by rw [hw]; exact fun r hr => hdw r (by
+  obtain ⟨held, fit, hdw, heldT, fitT, hdwT⟩ := ht
+  exact ⟨by rw [hrd]; rfl, held, heldT, fit, by rw [hw]; exact fun r hr => hdw r (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; simp [hr]),
-    hdw _ (by simp), hal, by rw [hrd]; rfl, hw, h1, h2, h3, r1, r2, r3, r4, f0, f1, f2, f3⟩
+    hdw _ (by simp), fitT, by rw [hw]; exact fun r hr => hdwT r (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; simp [hr]),
+    hdwT _ (by simp), hal, halT, by rw [hrd]; rfl, hw, h1, h2, h3, r1, r2, r3, r4, f0, f1, f2, f3⟩
 
 theorem sat_spec : (Proof.Ecdsa.verifyContract Spec.Ecdsa.BrainpoolP384r1.inst (X86_64.abi.withConsts brainpoolp384r1S.combConsts)).pre
     satState := by
   have hl := bpW_length
+  have hlT := bpTW_length
   have held : ∀ i < bpW.length, satState.mem.readW (satState.syms "VG_BRAINPOOLP384R1_COMB" +
       BitVec.ofNat 64 (8 * i)) 64 = bpW.getD i 0 := satMem_held
-  refine spec_pre (by rw [hl]; rfl) rfl (Region.disjoint_of_sep (by decide))
+  have heldT : ∀ i < bpTW.length, satState.mem.readW (satState.syms "VG_BRAINPOOLP384R1_COMB_TOP" +
+      BitVec.ofNat 64 (8 * i)) 64 = bpTW.getD i 0 := satMem_heldT
+  refine spec_pre (by rw [hl, hlT]; rfl) rfl (Region.disjoint_of_sep (by decide))
     (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide))
     (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide))
     (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide))
-    (by decide) (by decide) (by decide) (by decide) ⟨held, ?_, ?_⟩ (by decide)
-  all_goals rw [hl]
-  · decide
-  · simp only [List.mem_cons, List.not_mem_nil, or_false]
-    rintro r (rfl | rfl) <;> exact Region.disjoint_of_sep (by decide)
+    (by decide) (by decide) (by decide) (by decide) ⟨held, ?_, ?_, heldT, ?_, ?_⟩ (by decide) (by decide)
+  all_goals first
+    | (rw [hl]; decide)
+    | (rw [hlT]; decide)
+    | (rw [hl]; simp only [List.mem_cons, List.not_mem_nil, or_false]
+       rintro r (rfl | rfl) <;> exact Region.disjoint_of_sep (by decide))
+    | (rw [hlT]; simp only [List.mem_cons, List.not_mem_nil, or_false]
+       rintro r (rfl | rfl) <;> exact Region.disjoint_of_sep (by decide))
 
 theorem implies :
     verifyX86_64.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.BrainpoolP384r1.inst (X86_64.abi.withConsts brainpoolp384r1S.combConsts)) where
@@ -208,13 +227,18 @@ theorem implies :
     sig_pre [Spec.Ecdsa.BrainpoolP384r1.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
       Spec.BrainpoolP384r1.curve, Spec.Ecdsa.scratchWords, X86_64.abi, X86_64.argRegs, bp_combConsts,
       Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow] at h
-    obtain ⟨hd, hheld, hfit, hdw, hdr, -, ht, hw, h1, h2, h3, -, -, -, r4, -, -, -, f4⟩ := h
-    refine ⟨?_, hw, h1, h2, h3, r4, f4, hheld, hfit, fun r hr => ?_⟩
-    · rw [← List.take_append_drop (s.rd.length - 1) s.rd, ht, hd]; rfl
+    obtain ⟨hd, hheld, hheldT, hfit, hdw, hdr, hfitT, hdwT, hdrT, -, -, ht, hw, h1, h2, h3, -, -, -, r4, -, -, -,
+      f4⟩ := h
+    refine ⟨?_, hw, h1, h2, h3, r4, f4, hheld, hfit, fun r hr => ?_, hheldT, hfitT, fun r hr => ?_⟩
+    · rw [← List.take_append_drop (s.rd.length - 2) s.rd, ht, hd]; rfl
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact hdw _ (by rw [hw]; simp)
       · exact hdr
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact hdwT _ (by rw [hw]; simp)
+      · exact hdrT
   post := by
     sig_implies_post [Spec.Ecdsa.BrainpoolP384r1.inst, Proof.Ecdsa.verifyContract,
       Proof.Ecdsa.verifySig, Spec.BrainpoolP384r1.curve, Spec.Ecdsa.scratchWords, X86_64.abi,
@@ -223,8 +247,8 @@ theorem implies :
     sig_pub [Spec.Ecdsa.BrainpoolP384r1.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
       Spec.BrainpoolP384r1.curve, Spec.Ecdsa.scratchWords, X86_64.abi, X86_64.argRegs, bp_combConsts,
       Abi.withConsts] at h
-    obtain ⟨h0, hs, -, h1, h2, h3, h4⟩ := h
-    exact ⟨h0, h1, h2, h3, h4, hs⟩
+    obtain ⟨h0, hs, hsT, -, h1, h2, h3, h4⟩ := h
+    exact ⟨h0, h1, h2, h3, h4, hs, hsT⟩
   sat := ⟨satState, sat_spec⟩
 
 end VG.Proof.Ecdsa.Verify.X86_64.BrainpoolP384r1
@@ -238,8 +262,8 @@ end
 
 brainpoolp384r1S is a curve the proof supports (`brainpoolp384r1S_ok`, and `Law` for its group law,
 which the registration file supplies: `Proof.BrainpoolP384r1.law`), with the
-signature's signed comb (`brainpoolp384r1S_hcomb`, its tables checked by
-`Proof.BrainpoolP384r1.hcombOk`), so `verifyG_ok` gives the contract's
+signature's signed comb with a top comb (`brainpoolp384r1S_src`, its tables checked by
+`Proof.BrainpoolP384r1.hcomb2Rows`), so `verifyGM_ok` gives the contract's
 postcondition; the callee-saved registers are restored, `rsp` is never
 written, and every store is to `scratch`, which the return address is apart
 from (`abiPreserved`). Constant time by taint tracking: the only branches are
@@ -257,15 +281,25 @@ open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.Ecdsa.Verify.X86_64
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.BrainpoolP384r1
 
 theorem pre_of {s : State} (h : verifyX86_64.pre s) : VPre brainpoolp384r1S s := by
-  obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw⟩ := h
+  obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw, heldT, fitT, hdwT⟩ := h
   refine ⟨by rw [h1, bp_combConsts, show brainpoolp384r1S.C.len = 48 from rfl]; simp only [Abi.constRegions_cons,
     Abi.constRegions_nil, List.cons_append, List.nil_append], (by rw [h2]; simp), h3, h4, h5, h7, ?_⟩
-  rw [TblsHeld, bp_combConsts, Abi.constRegions_cons, Abi.constRegions_nil, Sig.forall_mem_const_single]
-  refine ⟨fun c hc => ?_, fit, fun r hr => hdw r ?_⟩
-  · simp only [List.mem_singleton] at hc; subst hc; exact held
-  · rw [h2] at hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
-    simp [hr]
+  rw [TblsHeld, bp_combConsts, Abi.constRegions_cons, Abi.constRegions_cons, Abi.constRegions_nil]
+  refine ⟨fun c hc => ?_, fun t ht => ?_⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
+    rcases hc with rfl | rfl
+    · exact held
+    · exact heldT
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl
+    · refine ⟨fit, fun r hr => hdw r ?_⟩
+      rw [h2] at hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+      simp [hr]
+    · refine ⟨fitT, fun r hr => hdwT r ?_⟩
+      rw [h2] at hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+      simp [hr]
 
 /-- `verifyBrainpoolP384r1` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses
@@ -283,12 +317,13 @@ theorem verify_inlineOk : verifyBrainpoolP384r1.InlineOkN 2 = true := by lit_dec
 inline, the code the proofs run, but for its calls. -/
 private theorem verify_inlineAll : verifyBrainpoolP384r1.joinCalls.inlineAll =
     (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW brainpoolp384r1S
-      (.seq (brainpoolp384r1S.hPrep brainpoolp384r1Comb 2 (brainpoolp384r1S.sl U)) (brainpoolp384r1S.gMulG brainpoolp384r1Comb 2))).inline := by kernel_rfl
+      (.seq (brainpoolp384r1S.hPrepT brainpoolp384r1Comb 2 6 (brainpoolp384r1S.sl U))
+        (brainpoolp384r1S.gMulGT brainpoolp384r1Comb 2 6 brainpoolp384r1Top.1))).inline := by kernel_rfl
 
 theorem verify_x86 (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : verifyX86_64.pre s) :
     ∃ t s', Exec isa verifyBrainpoolP384r1.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := verifyG_ok (brainpoolp384r1S_ok hI) hL (brainpoolp384r1S_hcomb hL) rfl
-    (pre_of hs) (by decide) (by decide)
+  obtain ⟨t, s', he, hsv, hpost⟩ := verifyGM_ok (brainpoolp384r1S_ok hI) hL (by decide)
+    (brainpoolp384r1S_src hI hL (src := U) (by decide) (by decide)) (pre_of hs) (by decide) (by decide)
   replace he := SameRuns.of_joinCalls verify_inlineAll _ _ _ he
   have hok := verify_inlineOk
   have hsp := Code.clobbers_rsp_of_inlineOkN hok
@@ -317,16 +352,20 @@ theorem verify_x86 (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weier
 
 theorem verify_ct : ConstantTime isa verifyX86_64.pre verifyX86_64.pub verifyBrainpoolP384r1 :=
   VG.Taint.constantTime_mapBlocks (c' := verifyBrainpoolP384r1Erased)
-    (taintSym_eraseInv ["VG_BRAINPOOLP384R1_COMB"])
+    (taintSym_eraseInv ["VG_BRAINPOOLP384R1_COMB", "VG_BRAINPOOLP384R1_COMB_TOP"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]) rfl
-    (fun _ _ _ _ ⟨h0, h1, h2, h3, h4, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
+    (fun _ _ _ _ ⟨h0, h1, h2, h3, h4, hsy, hsyT⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl
       · exact h1
       · exact h2
       · exact h3
       · exact h4
-      · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩)
+      · exact h0, fun n hn => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+        rcases hn with rfl | rfl
+        · exact hsy
+        · exact hsyT⟩)
     rfl (by taint_decide)
 
 /-- `satState` satisfies the precondition with 16 bytes of stack. -/
@@ -335,11 +374,19 @@ theorem sat_spec16 :
       (X86_64.abi.withConsts brainpoolp384r1S.combConsts) 16).pre satState := by
   have held : ∀ i < bpW.length, satState.mem.readW (satState.syms "VG_BRAINPOOLP384R1_COMB" +
       BitVec.ofNat 64 (8 * i)) 64 = bpW.getD i 0 := satMem_held
+  have heldT : ∀ i < bpTW.length, satState.mem.readW (satState.syms "VG_BRAINPOOLP384R1_COMB_TOP" +
+      BitVec.ofNat 64 (8 * i)) 64 = bpTW.getD i 0 := satMem_heldT
   sig_pre [Spec.Ecdsa.BrainpoolP384r1.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
     Spec.BrainpoolP384r1.curve, Spec.Ecdsa.scratchWords, X86_64.abi, X86_64.argRegs, bp_combConsts,
     Abi.withConsts, bp_constRegions, Abi.constsHeld, stackBelow]
   sig_and_intros
-  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
+  all_goals try simp only [String.reduceEq, ↓reduceIte]
+  all_goals first
+    | with_reducible exact satMem_held
+    | with_reducible exact satMem_heldT
+    | exact Region.disjoint_of_sep (by decide)
+    | rfl
+    | decide
 
 /-- The contract with 16 bytes of stack, for the calls' return addresses
 (`vg_brainpoolp384r1_add_complete` calls `vg_brainpoolp384r1_mul_p`). -/
@@ -363,7 +410,7 @@ theorem verifyHash_verified (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (h
     (verify_verified hL hI) (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
     (Proof.Ecdsa.Verify.X86_64.Hash.hashSat_cons (by decide) sat_spec16 (by decide) fun r hr => by
       simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
 theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP384r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP384r1).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe

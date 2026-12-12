@@ -96,7 +96,11 @@ call {vg_md5_finalize_core}
 call {vg_md5_update_core}
 .base64 "XoWTBQAFaoY="
 call {vg_md5_finalize_core}
-.base64 "gzAMAYM7jAGDPIwCAz0MA4M9jAMDPAwCIWGBQlVxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEIzhTBCM8UwQjMFMGIzRTBiM4UwYjPFMGIzBTCCM0UwgjOFMIIzxTCCMwUwojNFMKIzhTCiM8UwojMFMMIzRTDGlhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "gzAMAYM7jAGDPIwCAz0MA4M9jAMDPAwCIWGBQlVxCoONQw=="
+20:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 20b
+.base64 "IzBTACM0UwBpYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
         vg_md5_finalize_core = sym super::md5::vg_md5_finalize_core::vg_md5_finalize_core,
         vg_md5_update_core = sym super::md5::vg_md5_update_core::vg_md5_update_core,

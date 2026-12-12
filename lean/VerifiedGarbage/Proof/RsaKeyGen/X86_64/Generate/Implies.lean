@@ -89,11 +89,10 @@ private def genSat : State where
   rd := [⟨0x3000, 0⟩, ⟨0x6008, 16⟩]
   wr := [⟨0x1000, 288⟩, ⟨0x2000, 8⟩, ⟨0x8000, 1056 * 8⟩, ⟨0x4000, 56⟩]
 
-theorem gen_implies : genContract.Implies (keySearchAskedContract abi stackUse) where
-  pre := gen_implies_pre
-  post := gen_implies_post
-  pub := gen_implies_pub
-  sat := by
+private theorem gen_satN {n : Nat} (hn : n = stackUse ∨ n = 600) :
+    ∃ s, (keySearchAskedContract abi n).pre s := by
+  rcases hn with rfl | rfl
+  all_goals
     refine ⟨genSat, ?_⟩
     sig_iff
     sig_reduce [keySearchAskedContract, keySearchSig, abi, argRegs, stackBelow, genContract,
@@ -102,5 +101,14 @@ theorem gen_implies : genContract.Implies (keySearchAskedContract abi stackUse) 
     all_goals first
       | exact Region.disjoint_of_sep (by decide +kernel)
       | decide +kernel
+
+/-- With 600 bytes of stack. -/
+theorem gen_sat600 : ∃ s, (keySearchAskedContract abi 600).pre s := gen_satN (.inr rfl)
+
+theorem gen_implies : genContract.Implies (keySearchAskedContract abi stackUse) where
+  pre := gen_implies_pre
+  post := gen_implies_post
+  pub := gen_implies_pub
+  sat := gen_satN (.inl rfl)
 
 end VG.Proof.RsaKeyGen.X86_64.Generate

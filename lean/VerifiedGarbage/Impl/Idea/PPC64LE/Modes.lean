@@ -7,13 +7,15 @@ public import VerifiedGarbage.Impl.Idea.PPC64LE
 /-!
 # IDEA's modes on PPC64LE
 
-`core`: ECB's block code (`cryptBlock`), inlined, as a core for the modes
+`core`: ECB's block code (`cryptBlock`), one internal function that every
+mode calls (`vg_idea_modes_crypt`, `cryptBody`), as a core for the modes
 (`Impl/Modes/PPC64LE/Seq.lean`), running IDEA in place on the block in its
 buffer under the subkeys at `r3`, read in place: the encryption subkeys for
 encryption, the decryption subkeys (`vg_idea_invert_key`) for CBC
 decryption. It sets the mask in `r0` and points `r4` at the buffer (slot 0),
 and uses only volatile registers besides: it keeps `r3`, `sb` (`r5`) and
-`r29`–`r31` (the modes' state). 8 slots in all, with the modes'
+`r29`–`r31` (the modes' state), and the link register but for the call,
+whose return address the modes have saved. 8 slots in all, with the modes'
 (`[u64; 8]`).
 
 `cbcEncryptChained`, `cbcDecryptChained`, `ofb`, `cfbEncrypt` and
@@ -31,10 +33,14 @@ open VG.Impl.Modes.PPC64LE (sb)
 /-- The buffer's block. -/
 def bufSlot : Nat := 0
 
+/-- The block code of the modes' core: the mask, the buffer's address, the block. -/
+def cryptBody : Prog isa :=
+  .seq (.block setMask) (.seq (.block [.addi .r4 sb (8 * bufSlot)]) (.block cryptBlock))
+
 /-- IDEA's core for the modes. -/
 def core : Modes.PPC64LE.Core where
   prepare := .block []
-  crypt := .seq (.block setMask) (.seq (.block [.addi .r4 sb (8 * bufSlot)]) (.block cryptBlock))
+  crypt := .call "vg_idea_modes_crypt" cryptBody
   slots := bufSlot + 1
   total := 8
   buf := bufSlot

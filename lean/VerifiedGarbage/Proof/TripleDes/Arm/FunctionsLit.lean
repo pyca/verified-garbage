@@ -1,7 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.TripleDes.Arm.Lit
-import VerifiedGarbage.Proof.TripleDes.Arm.Bitsliced.SboxLit
+public import VerifiedGarbage.Proof.TripleDes.Arm.Bitsliced.SboxLit
 public import VerifiedGarbage.Impl.TripleDes.Arm.ExpandKey
 public import VerifiedGarbage.Impl.TripleDes.Arm.Wide
 import VerifiedGarbage.Proof.Framework.Lit

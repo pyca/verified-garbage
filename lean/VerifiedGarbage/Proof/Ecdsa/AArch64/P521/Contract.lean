@@ -6,7 +6,6 @@ public import VerifiedGarbage.Proof.Ecdsa.Contract
 public import VerifiedGarbage.Impl.Ecdsa.P521.AArch64
 public import VerifiedGarbage.Proof.Framework.ConstMem
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
-import VerifiedGarbage.Proof.P521.Comb75
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-! ### `Ecdsa.AArch64.P521.Tables`, which this module and modules that import it used -/
@@ -40,14 +39,18 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
 
 theorem p521_combConsts : p521.combConsts = [(p521.tsym, p521.combWords)] := rfl
 
-theorem p521_tbl_len : Impl.P521.p521Comb75.length = 75 :=
-  Proof.P521.p521Comb75_length
+theorem p521_tbl_len : Impl.P521.hcomb5.length = 15 := rfl
 
-theorem p521_tbl_lenH : ∀ j < 75, (Impl.P521.p521Comb75.getD j []).length = 64 :=
-  Proof.P521.p521Comb75_rows
+/-- Every table has 64 points (checked by `List.all`, which walks the tables
+once, rather than by `getD` at each index). -/
+theorem p521_tbl_lenH : ∀ j < 15, (Impl.P521.hcomb5.getD j []).length = 64 := by
+  have h := List.all_eq_true.mp (show Impl.P521.hcomb5.all (·.length == 64) = true by decide +kernel)
+  intro j hj
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (p521_tbl_len ▸ hj), Option.getD_some]
+  exact beq_iff_eq.mp (h _ (List.getElem_mem _))
 
-/-- `p521.combWords` has `75 · 64 · 18` words. -/
-theorem p521_combWords_length : p521.combWords.length = 86400 :=
+/-- `p521.combWords` has `15 · 64 · 18` words. -/
+theorem p521_combWords_length : p521.combWords.length = 17280 :=
   (Proof.Weierstrass.tcombWords_length (n := p521.n) (R := p521.R) (p := p521.C.p)
     (H := 64) (tbl := p521.tbl) p521_tbl_len p521_tbl_lenH).trans rfl
 

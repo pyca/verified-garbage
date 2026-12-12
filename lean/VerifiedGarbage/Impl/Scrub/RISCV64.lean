@@ -13,8 +13,10 @@ where its Rust caller cannot clear it (`RISCV64.NoResidue`), as
   `c`'s frames use), in nested frames of the sizes `cs` (each at most 2048
   bytes, so that every offset in it is an encodable displacement of `sd`):
   every doubleword of each, from `sp` up, with `sd t0, off(t1)`, where `t0`
-  is zero and `t1` the frame's `sp` (`sd` takes no base `sp` in the model), or
-  only some of them (`scrubSel`);
+  is zero and `t1` points into the frame (`sd` takes no base `sp` in the
+  model): in a frame of 128 bytes or more, 64 bytes a pass of a loop that
+  moves `t1` and counts its passes in `t2` (`frameBody`); or only some of
+  them, unrolled (`scrubSel`);
 * the caller-saved integer registers `a1`–`a7` and `t0`–`t6`, with
   `li r, 0`, and the bits of `a0`, the result, above its `retBits` low ones,
   which it leaves as the psABI requires (`retFix`).
@@ -55,11 +57,25 @@ def stores (k₀ : Nat) : Nat → List Instr
   | 0 => []
   | n + 1 => .store .d .t0 .t1 (8 * k₀) :: stores (k₀ + 1) n
 
+/-- A pass of `frameBody`'s loop: the 64 bytes at `t1` zeroed with `t0`,
+then `t1` moved past them and the passes left, in `t2`, counted down. -/
+def wipePass : List Instr :=
+  stores 0 8 ++ [.addi .t1 .t1 64, .addi .t2 .t2 (-1)]
+
+/-- Zero each doubleword of a frame of `b` bytes at `sp` with `t0`, which is
+zero, from `t1` the frame's base: from 128 bytes on, 64 bytes a pass of a
+loop (`wipePass`, its passes counted in `t2`), then the rest. -/
+def frameBody (b : Nat) : Prog isa :=
+  if 128 ≤ b then
+    .seq (.block [.addSp .t1 0, .li .t2 ((b / 64 : Nat) : Int)])
+      (.seq (.loop (.block wipePass) (.nonzero .t2)) (.block (stores 0 (b % 64 / 8))))
+  else .block (.addSp .t1 0 :: stores 0 (b / 8))
+
 /-- Zero the stack below `sp` in nested frames of the sizes `cs`, each
 doubleword of each frame with `t0`, which is zero. -/
 def wipe : List Nat → Prog isa
   | [] => .block []
-  | b :: bs => .frame (.alloc b) (.seq (.block (.addSp .t1 0 :: stores 0 (b / 8))) (wipe bs)) (.free b)
+  | b :: bs => .frame (.alloc b) (.seq (frameBody b) (wipe bs)) (.free b)
 
 /-- Frames of at most 2048 bytes (`fuel` of them at most) summing to `n`. -/
 def chunksAux : Nat → Nat → List Nat

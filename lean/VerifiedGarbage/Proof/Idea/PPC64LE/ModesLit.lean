@@ -17,6 +17,7 @@ meta import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 namespace VG
 
 materialize_value Impl.Idea.PPC64LE.cryptBlock
+materialize_code Impl.Idea.PPC64LE.cryptBody
 materialize_code Impl.Idea.PPC64LE.cbcEncryptChained
 materialize_code Impl.Idea.PPC64LE.cbcDecryptChained
 materialize_code Impl.Idea.PPC64LE.ofb

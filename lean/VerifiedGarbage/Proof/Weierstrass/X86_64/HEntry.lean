@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.TComb
+public import VerifiedGarbage.Proof.Weierstrass.HambTop
 public import VerifiedGarbage.Proof.Weierstrass.Hamburg
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombGeneral
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
@@ -398,11 +399,21 @@ structure HEntryPost (K : TCombCfg) (C : Curve) (base : Addr) (size : Nat) (Q : 
   rep : Rep C (tmv C K.M.n base s' K.E.x) (tmv C K.M.n base s' K.E.y) (tmv C K.M.n base s' K.E.z) Q
   z : tmv C K.M.n base s' K.E.z = 1
 
+/-- `HVals` with only the rows (`HRows`) of the tables. -/
+structure HValsR (K : TCombCfg) (C : Curve) (P : Point C) (nc st : Nat) (tbl : List (List (Nat × Nat))) : Prop where
+  rows : HRows C P nc K.w st tbl
+  unit : UnitMod C.p (2 ^ (64 * K.M.n))
+  one_lt : K.one < C.p
+  one : toM C.p (2 ^ (64 * K.M.n)) K.one = 1
+
+theorem HVals.toR {K : TCombCfg} {C : Curve} {P : Point C} {nc st : Nat} {tbl : List (List (Nat × Nat))}
+    (h : HVals K C P nc st tbl) : HValsR K C P nc st tbl := ⟨hRows_of_hamb h.hamb, h.unit, h.one_lt, h.one⟩
+
 /-- The entry of comb `c` (`rbx = c`) in round `i`, selected and negated for
 a clear top tooth: `E` represents `[hDig B w st c i]P`. -/
-theorem hentry_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : Nat} {T : Addr}
+theorem hentry_okR {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : Nat} {T : Addr}
     {P : Point C} {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C)
-    (hV : HVals K C P nc st tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
+    (hV : HValsR K C P nc st tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
     (hM : ModOkW K.M size C.p s.mem base) (hJ : K.J = st * nc) (hws : K.w * st < 2 ^ 31) (hi : i < st)
     (hc : c < nc) (hx : s.gpr .rbx = BitVec.ofNat 64 c)
     (hbits : ∀ q < K.w * K.J, s.mem (off base (K.bits + q)) = if B.testBit q then 1 else 0)
@@ -448,7 +459,7 @@ theorem hentry_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : N
   obtain hidx := hIdx_lt B K.w st c i
   obtain hHd : K.H = 2 ^ (K.w - 1) := rfl
   obtain hmag : hIdx B K.w st c i + 1 ≤ K.H := by omega_using [hidx, hHd]
-  obtain hlen := tcombWords_length (n := K.M.n) (R := 2 ^ (64 * K.M.n)) (p := C.p) hV.hamb.len hV.hamb.lenH
+  obtain hlen := tcombWords_length (n := K.M.n) (R := 2 ^ (64 * K.M.n)) (p := C.p) hV.rows.len hV.rows.lenH
   obtain hreg : InRegions (s₁.rd ++ s₁.wr) (T + BitVec.ofNat 64 (c * K.tblBytes)) K.tblBytes := by
     obtain ⟨r, hr, hcn⟩ := hTM.rd
     refine ⟨r, by rw [k₁.2.2.1, k₁.2.2.2]; exact hr, Region.contains_off hcn ?_⟩
@@ -468,7 +479,7 @@ theorem hentry_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : N
   simp only [Nat.le_add_left, ↓reduceIte, Nat.add_sub_cancel] at ex₂ ey₂ ez₂
   obtain hp0 : 0 < C.p := Nat.lt_of_le_of_lt (Nat.zero_le _) hV.one_lt
   -- The selected coordinates.
-  obtain ⟨hentx, henty⟩ := tbl_entry hTM hV.hamb.len hV.hamb.lenH hc (m := hIdx B K.w st c i) hidx
+  obtain ⟨hentx, henty⟩ := tbl_entry hTM hV.rows.len hV.rows.lenH hc (m := hIdx B K.w st c i) hidx
     (Nat.lt_trans (Nat.mod_lt _ hp0) hpn) (Nat.lt_trans (Nat.mod_lt _ hp0) hpn)
   rw [← hHd, ← TCombCfg.tblBytes] at hentx henty
   obtain hs₂ := hs₁.of_keepRegs k₂ (by decide)
@@ -582,7 +593,7 @@ theorem hentry_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : N
       show toM _ _ _ = toM _ _ _; rw [vx]
     obtain ez : tmv C K.M.n base s₅ K.E.z = tmv C K.M.n base s₂ K.E.z := by
       show toM _ _ _ = toM _ _ _; rw [vz]
-    rw [ex, ez, hDig_pt hV.hamb hw.1 hc]
+    rw [ex, ez, hDig_ptR hV.rows hw.1 hc]
     cases ht : hTop B K.w st c i
     · have hy : tmv C K.M.n base s₅ K.E.y = -tmv C K.M.n base s₂ K.E.y := by
         show toM _ _ _ = -toM _ _ _
@@ -604,6 +615,21 @@ theorem hentry_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : N
     exact hV.one
 
 
+
+
+/-- The entry of comb `c` (`rbx = c`) in round `i`, selected and negated for
+a clear top tooth: `E` represents `[hDig B w st c i]P`. -/
+theorem hentry_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : Nat} {T : Addr}
+    {P : Point C} {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hC : Law C)
+    (hV : HVals K C P nc st tbl) (hpn : C.p < 2 ^ (64 * K.M.n)) {s : State} (hs : Scr s base size)
+    (hM : ModOkW K.M size C.p s.mem base) (hJ : K.J = st * nc) (hws : K.w * st < 2 ^ 31) (hi : i < st)
+    (hc : c < nc) (hx : s.gpr .rbx = BitVec.ofNat 64 c)
+    (hbits : ∀ q < K.w * K.J, s.mem (off base (K.bits + q)) = if B.testBit q then 1 else 0)
+    (hz : wordsVal s.mem base K.zero K.M.n = 0) (hT : s.syms K.tsym = T)
+    (hTM : TblMem s T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)) (h10 : K.M.n ≤ 10) :
+    WP isa (.block (K.hdigit st i)) s fun s₁ => WP isa K.selectL s₁ fun s₂ =>
+      WP isa (.block (K.hnegY st i)) s₂ (HEntryPost K C base size (zmul (hDig B K.w st c i) P) s) :=
+  hentry_okR hL hC hV.toR hpn hs hM hJ hws hi hc hx hbits hz hT hTM h10
 
 /-- `rbx = v`. -/
 theorem movRbx_ok (s : State) {v : Nat} (hv : v < 2 ^ 31) :

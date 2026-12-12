@@ -88,8 +88,8 @@ theorem lookupCore : LkCore lookupLk false 148 where
   ok := lookupLk_ok
   cs66 := by decide
   xin _ _ hx := ⟨272, 320, List.mem_singleton.mp hx, by decide, by decide⟩
-  pre hb hw hfit hsd :=
-    ⟨hb.sp, by omega, fun _ _ _ _ => ⟨_, hw, Offset.contains_base _ (by omega) (by omega)⟩,
+  pre hsp _ hw hfit hsd :=
+    ⟨hsp, by omega, fun _ _ _ _ => ⟨_, hw, Offset.contains_base _ (by omega) (by omega)⟩,
       (hsd.sub_right (Offset.sub_base _ (by decide))).symm⟩
 
 /-- CAST5's core over the look-ups by `pshufb`, encrypting (`up`) or

@@ -197,11 +197,11 @@ pub const VG_CAMELLIA_CTR_FINAL_AESNI_FEATURES: verified_garbage_cpu::Features =
 pub(crate) unsafe extern "C" fn vg_camellia_ctr_final_aesni(schedule: *const [u8; 272], rounds: usize, ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r#".base64 "jWQkxItEJECJRCQEi0QkRIlEJAiLRCRIiUQkDItEJEyJRCQQi0QkUIlEJBSJ4IPAHIlEJBiLRCQYiRiJcASJeAiJaAyLRCQEi0wkCItUJAyLXCQQi3QkFMHuBFZTUlFQ"
-call {vg_camellia_ctr_core_aesni}
+call {vg_camellia_ctr_aesni}
 .base64 "WFhYWFiLRCQUg+APhcA="
 je 20f
 .base64 "i0QkGLkAAAAAiUgQiUgUiUgYiUgcicODwxCLRCQEi0wkCItUJAy+AQAAAFZTUlFQ"
-call {vg_camellia_ctr_core_aesni}
+call {vg_camellia_ctr_aesni}
 .base64 "WFhYWFiLXCQYg8MQi3QkEItsJBSJ6IPlDynoAcY="
 21:
 .base64 "D7YDD7YOMcGIDoPDAYPGAYPtAQ=="
@@ -209,7 +209,7 @@ jne 21b
 20:
 .base64 "i0QkGIsYi3AEi3gIi2gMZg/vwLkAAAAA8w9/RCQc8w9/RCQsjWQkPI2kJIT5//+5AAAAAImMJLQCAACJjCS4AgAAiYwkvAIAAImMJMACAACJjCTEAgAAiYwkyAIAAImMJMwCAACJjCQoBgAAiYwkLAYAAImMJDAGAACJjCQ0BgAAiYwkOAYAAImMJDwGAACJjCRABgAAiYwkRAYAAImMJEgGAACJjCRMBgAAiYwkUAYAAImMJFQGAACJjCRYBgAAjaQkfAYAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
-        vg_camellia_ctr_core_aesni = sym super::camellia_ctr::vg_camellia_ctr_core_aesni::vg_camellia_ctr_core_aesni,
+        vg_camellia_ctr_aesni = sym super::camellia_ctr::vg_camellia_ctr_aesni,
     )
 }
 
@@ -252,7 +252,3 @@ jne 21b
 #[rustfmt::skip]
 #[path = "internal/vg_camellia_ctr_core.rs"]
 pub(crate) mod vg_camellia_ctr_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_ctr_core_aesni.rs"]
-pub(crate) mod vg_camellia_ctr_core_aesni;

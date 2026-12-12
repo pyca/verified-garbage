@@ -3,8 +3,8 @@ module
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Framework.KernelRfl
-meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -14,7 +14,8 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
 meta import VerifiedGarbage.Proof.Framework.Registration
 meta import VerifiedGarbage.Spec.EcKey.BrainpoolP320r1
 public import VerifiedGarbage.Proof.EcKey.X86_64.Main
-import VerifiedGarbage.Proof.Ecdsa.X86_64.BrainpoolP320r1.Verified
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.BrainpoolP320r1.Verified
+import VerifiedGarbage.Proof.Ecdsa.X86_64.CombGeneral
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CodeErase
@@ -41,9 +42,13 @@ meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 public import VerifiedGarbage.Spec.EcKey.BrainpoolP320r1
 public import VerifiedGarbage.TCB.X86_64.Target
-public import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.TCB.X86_64.Target
+public import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
+meta import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
+public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP320r1.X86_64
+meta import VerifiedGarbage.Impl.Ecdsa.BrainpoolP320r1.X86_64
 
 /-! ### `EcKey.X86_64.BrainpoolP320r1.Contract`, which only this module used -/
 
@@ -52,9 +57,10 @@ section
 /-!
 # brainpoolP320r1 public keys on x86-64: the contract the proof is written against
 
-The facts of `Spec.EcKey.BrainpoolP320r1.inst.publicKeyContract` for x86-64, by name:
-`vg_ec_brainpoolp320r1_public_key(out = rdi, d = rsi, scratch = rdx)`, the result in
-`eax`.
+The facts of `Spec.EcKey.BrainpoolP320r1.inst.publicKeyContract` for x86-64, under the
+calling convention with the signed comb's tables (`Abi.withConsts brainpoolp320r1S.combConsts`),
+by name: `vg_ec_brainpoolp320r1_public_key(out = rdi, d = rsi, scratch = rdx)`, the result in
+`eax`, and the tables at the addresses of the statics `VG_BRAINPOOLP320R1_COMB` and `VG_BRAINPOOLP320R1_COMB_TOP`.
 -/
 
 @[expose] public section
@@ -73,58 +79,25 @@ def pkX86_64 : Contract X86_64.isa where
     let d : Region := ⟨s.gpr .rsi, 40⟩
     let scratch : Region := ⟨s.gpr .rdx, 8192⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    s.rd = [d] ∧ s.wr = [out, scratch] ∧ out.Disjoint scratch ∧ out.Disjoint d ∧ d.Disjoint scratch ∧
+    s.rd = [d] ++ Abi.constRegions (fun n => s.syms n) Impl.Ecdsa.X86_64.brainpoolp320r1S.combConsts ∧
+      s.wr = [out, scratch] ∧ out.Disjoint scratch ∧ out.Disjoint d ∧ d.Disjoint scratch ∧
       ret.Disjoint out ∧ ret.Disjoint scratch ∧
-      (s.gpr .rdi).toNat + 81 ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64
+      (s.gpr .rdi).toNat + 81 ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64 ∧
+      Proof.Ecdsa.X86_64.TblsHeld Impl.Ecdsa.X86_64.brainpoolp320r1S s [out, scratch, ret]
   post s s' :=
     match pk s.mem (s.gpr .rsi) with
     | some (.affine x y) => (s'.gpr .rax).setWidth 32 = 1 ∧ bytesAt s'.mem (s.gpr .rdi) 81 = encodePoint (.affine x y)
     | _ => (s'.gpr .rax).setWidth 32 = 0 ∧ bytesAt s'.mem (s.gpr .rdi) 81 = List.replicate 81 0
   pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
-    s₁.gpr .rdx = s₂.gpr .rdx
-
-/-- A state satisfying the precondition. -/
-def satState : State where
-  gpr r := match r with
-    | .rdi => 0x1000 | .rsi => 0x2000 | .rdx => 0x8000
-    | .rsp => 0x20000 | _ => 0
-  cf := none
-  zf := none
-  sf := none
-  of := none
-  mem _ := 0
-  rd := [⟨0x2000, 40⟩]
-  wr := [⟨0x1000, 81⟩, ⟨0x8000, 8192⟩]
-
-theorem implies : pkX86_64.Implies (Spec.EcKey.BrainpoolP320r1.inst.publicKeyContract X86_64.abi) := by
-  exact
-    { pre := by
-        sig_implies_pre [Spec.EcKey.BrainpoolP320r1.inst, Spec.EcKey.Instance.publicKeyContract,
-          Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP320r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
-          X86_64.argRegs, pkX86_64, pk]
-      post := by
-        intro s s' _ h
-        sig_post [Spec.EcKey.BrainpoolP320r1.inst, Spec.EcKey.Instance.publicKeyContract,
-          Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP320r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
-          X86_64.argRegs, pkX86_64, pk]
-        simp only [pkX86_64, pk, Spec.BrainpoolP320r1.curve] at h
-        revert h
-        generalize publicKey _ _ = q
-        rcases q with _ | _ | ⟨x, y⟩ <;> exact id
-      pub := by
-        sig_implies_pub [Spec.EcKey.BrainpoolP320r1.inst, Spec.EcKey.Instance.publicKeyContract,
-          Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP320r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
-          X86_64.argRegs, pkX86_64, pk]
-      sat := by
-        sig_implies_sat [Spec.EcKey.BrainpoolP320r1.inst, Spec.EcKey.Instance.publicKeyContract,
-          Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP320r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
-          X86_64.argRegs, satState] [satState] using satState }
+    s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.syms "VG_BRAINPOOLP320R1_COMB" = s₂.syms "VG_BRAINPOOLP320R1_COMB" ∧
+    s₁.syms "VG_BRAINPOOLP320R1_COMB_TOP" = s₂.syms "VG_BRAINPOOLP320R1_COMB_TOP"
 
 end VG.Proof.EcKey.X86_64.BrainpoolP320r1
 
 end
 
 end
+
 
 /-!
 # brainpoolP320r1 public keys on x86-64: `Verified`
@@ -145,16 +118,30 @@ namespace VG.Proof.EcKey.X86_64.BrainpoolP320r1
 open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.EcKey.X86_64
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.BrainpoolP320r1
 
-theorem pre_of {s : State} (h : pkX86_64.pre s) : PkPre brainpoolp320r1 s := by
-  obtain ⟨h1, h2, h3, h4, h5, -, -, h8, h9⟩ := h
-  exact ⟨h1, h2, h3, h4, h5, h8, h9, by simp [TblsHeld, Cfg.combConsts, brainpoolp320r1, Abi.constsHeld, Abi.constRegions]⟩
+/-- The words' facts the witness needs. -/
+theorem bp320_combConsts :
+    brainpoolp320r1S.combConsts = [("VG_BRAINPOOLP320R1_COMB", brainpoolp320r1W), ("VG_BRAINPOOLP320R1_COMB_TOP", brainpoolp320r1TW)] := rfl
 
-theorem post_of {s s' : State} (h : PkPost brainpoolp320r1 s s') : pkX86_64.post s s' := by
+theorem bp320_constRegions (f : String → BitVec 64) :
+    Abi.constRegions f [("VG_BRAINPOOLP320R1_COMB", brainpoolp320r1W), ("VG_BRAINPOOLP320R1_COMB_TOP", brainpoolp320r1TW)] =
+      [⟨f "VG_BRAINPOOLP320R1_COMB", 66560⟩, ⟨f "VG_BRAINPOOLP320R1_COMB_TOP", 640⟩] := by
+  rw [Abi.constRegions_cons, Abi.constRegions_cons, Abi.constRegions_nil, brainpoolp320r1W_length, brainpoolp320r1TW_length]
+
+theorem pre_of {s : State} (h : pkX86_64.pre s) : PkPre brainpoolp320r1S s := by
+  obtain ⟨h1, h2, h3, h4, h5, -, -, h8, h9, hT⟩ := h
+  obtain ⟨held, fit⟩ := hT
+  refine ⟨h1, h2, h3, h4, h5, h8, h9, held, fun r hr => ⟨(fit r hr).1, fun w hw => ?_⟩⟩
+  rw [h2] at hw
+  exact (fit r hr).2 w (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
+    rcases hw with h | h <;> simp [h])
+
+theorem post_of {s s' : State} (h : PkPost brainpoolp320r1S s s') : pkX86_64.post s s' := by
   unfold PkPost at h
   dsimp only [pkX86_64]
   revert h
   generalize hq : pk s.mem (s.gpr .rsi) = q
-  rw [show Spec.EcKey.publicKey brainpoolp320r1.C (dk brainpoolp320r1 s) = pk s.mem (s.gpr .rsi) from rfl, hq]
+  rw [show Spec.EcKey.publicKey brainpoolp320r1S.C (dk brainpoolp320r1S s) = pk s.mem (s.gpr .rsi) from rfl, hq]
   rcases q with _ | _ | ⟨x, y⟩ <;> exact id
 
 /-- `publicKeyBrainpoolP320r1` without its displacements, as a literal of shared blocks
@@ -164,21 +151,22 @@ def publicKeyBrainpoolP320r1Erased : Prog isa := Code.erase publicKeyBrainpoolP3
 
 materialize_shared publicKeyBrainpoolP320r1Erased
 
-/-- `InlineOkN`, calls nested two deep (`vg_brainpoolp320r1_add_complete` calls `vg_brainpoolp320r1_mul_p`). -/
+/-- `InlineOkN`, calls nested two deep (`vg_brainpoolp320r1_comb_g` calls `vg_brainpoolp320r1_mul_p`). -/
 theorem pk_inlineOk : publicKeyBrainpoolP320r1.InlineOkN 2 = true := by lit_decide
 
-/-- Inlined at every depth, the code the proofs run. -/
-private theorem pk_inlineAll : (Cfg.publicKey brainpoolp320r1F).joinCalls.inlineAll =
-    (Cfg.publicKey brainpoolp320r1).inline := by kernel_rfl
+/-- Inlined at every depth, the code the proofs run: the signature's `[k]G` by the signed comb. -/
+private theorem pk_inlineAll : publicKeyBrainpoolP320r1.joinCalls.inlineAll =
+    publicKeyP brainpoolp320r1S (Code.seq (brainpoolp320r1S.hPrepT brainpoolp320r1Comb 2 4 (brainpoolp320r1S.sl K))
+      (brainpoolp320r1S.gMulGT brainpoolp320r1Comb 2 4 brainpoolp320r1Top.1) : Prog isa).inline := by kernel_rfl
 
 theorem pk_x86 (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64.pre s) :
     ∃ t s', Exec isa publicKeyBrainpoolP320r1.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_ok (brainpoolp320r1_ok hI) hL brainpoolp320r1_tbls (pre_of hs) brainpoolp320r1_mulBase
-  change Exec isa (Cfg.publicKey brainpoolp320r1).inline s t s' at he
+  obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (brainpoolp320r1S_ok hI) hL
+    (GMulSrc.gMul (brainpoolp320r1S_src hI hL (by decide) (by decide))) (pre_of hs)
   replace he := SameRuns.of_joinCalls pk_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk)).2.2
-  obtain ⟨-, hwr, -, -, -, hro, hrs, -, -⟩ := hs
+  obtain ⟨-, hwr, -, -, -, hro, hrs, -, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec (Code.allInstrs_inlineAll (by
       rw [← Code.allInstrs_mapBlocks (f := Instr.erase) fun i => by rw [loadsMxcsr_erase]]
       show publicKeyBrainpoolP320r1Erased.allInstrs _ = true
@@ -200,39 +188,139 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI : Weierstra
       · exact hro
       · exact hrs) (by decide)
 
+theorem pk_ct : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyBrainpoolP320r1 :=
+  VG.Taint.constantTime_mapBlocks (c' := publicKeyBrainpoolP320r1Erased) (taintSym_eraseInv ["VG_BRAINPOOLP320R1_COMB", "VG_BRAINPOOLP320R1_COMB_TOP"])
+    (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) rfl
+    (fun _ _ _ _ ⟨h0, h1, h2, h3, hsy, hsyT⟩ => ⟨Taint.agree_ofRegs fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl
+      · exact h1
+      · exact h2
+      · exact h3
+      · exact h0, fun n hn => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+        rcases hn with rfl | rfl
+        · exact hsy
+        · exact hsyT⟩)
+    rfl (by taint_decide)
 
-theorem pk_ct : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyBrainpoolP320r1 := by
-  refine VG.Taint.constantTime_mapBlocks (c' := publicKeyBrainpoolP320r1Erased) taintS_eraseInv
-    (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) rfl ?_ rfl (by taint_decide)
-  intro s₁ s₂ _ _ ⟨h0, h1, h2, h3⟩
-  refine Taint.agree_ofRegs fun r hr => ?_
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
-  · exact h1
-  · exact h2
-  · exact h3
-  · exact h0
+/-- A state satisfying the precondition: the tables at `0x100000`. -/
+def satState : State where
+  gpr r := match r with
+    | .rdi => 0x1000 | .rsi => 0x2000 | .rdx => 0x8000
+    | .rsp => 0x20000 | _ => 0
+  cf := none
+  zf := none
+  sf := none
+  of := none
+  mem := brainpoolp320r1SatMem
+  rd := [⟨0x2000, 40⟩, ⟨0x100000, 66560⟩, ⟨0x200000, 640⟩]
+  wr := [⟨0x1000, 81⟩, ⟨0x8000, 8192⟩]
+  syms n := if n = "VG_BRAINPOOLP320R1_COMB_TOP" then 0x200000 else 0x100000
+
+theorem sat_spec :
+    (Spec.EcKey.BrainpoolP320r1.inst.publicKeyContract (X86_64.abi.withConsts brainpoolp320r1S.combConsts)).pre satState := by
+  have held : ∀ i < brainpoolp320r1W.length, satState.mem.readW (satState.syms "VG_BRAINPOOLP320R1_COMB" +
+      BitVec.ofNat 64 (8 * i)) 64 = brainpoolp320r1W.getD i 0 := brainpoolp320r1SatMem_held
+  have heldT : ∀ i < brainpoolp320r1TW.length, satState.mem.readW (satState.syms "VG_BRAINPOOLP320R1_COMB_TOP" +
+      BitVec.ofNat 64 (8 * i)) 64 = brainpoolp320r1TW.getD i 0 := brainpoolp320r1SatMem_heldT
+  sig_pre [Spec.EcKey.BrainpoolP320r1.inst, Spec.EcKey.Instance.publicKeyContract,
+    Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP320r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
+    X86_64.argRegs, bp320_combConsts, Abi.withConsts, bp320_constRegions, Abi.constsHeld, stackBelow]
+  sig_and_intros
+  all_goals try simp only [String.reduceEq, ↓reduceIte]
+  all_goals first
+    | with_reducible exact brainpoolp320r1SatMem_held
+    | with_reducible exact brainpoolp320r1SatMem_heldT
+    | exact Region.disjoint_of_sep (by decide)
+    | rfl
+    | decide
+
+theorem sat_spec16 :
+    (Spec.EcKey.BrainpoolP320r1.inst.publicKeyContract (X86_64.abi.withConsts brainpoolp320r1S.combConsts) 16).pre satState := by
+  have held : ∀ i < brainpoolp320r1W.length, satState.mem.readW (satState.syms "VG_BRAINPOOLP320R1_COMB" +
+      BitVec.ofNat 64 (8 * i)) 64 = brainpoolp320r1W.getD i 0 := brainpoolp320r1SatMem_held
+  have heldT : ∀ i < brainpoolp320r1TW.length, satState.mem.readW (satState.syms "VG_BRAINPOOLP320R1_COMB_TOP" +
+      BitVec.ofNat 64 (8 * i)) 64 = brainpoolp320r1TW.getD i 0 := brainpoolp320r1SatMem_heldT
+  sig_pre [Spec.EcKey.BrainpoolP320r1.inst, Spec.EcKey.Instance.publicKeyContract,
+    Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP320r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
+    X86_64.argRegs, bp320_combConsts, Abi.withConsts, bp320_constRegions, Abi.constsHeld, stackBelow]
+  sig_and_intros
+  all_goals try simp only [String.reduceEq, ↓reduceIte]
+  all_goals first
+    | with_reducible exact brainpoolp320r1SatMem_held
+    | with_reducible exact brainpoolp320r1SatMem_heldT
+    | exact Region.disjoint_of_sep (by decide)
+    | rfl
+    | decide
+
+theorem implies :
+    pkX86_64.Implies (Spec.EcKey.BrainpoolP320r1.inst.publicKeyContract (X86_64.abi.withConsts brainpoolp320r1S.combConsts)) where
+  pre s h := by
+    sig_pre [Spec.EcKey.BrainpoolP320r1.inst, Spec.EcKey.Instance.publicKeyContract,
+      Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP320r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
+      X86_64.argRegs, bp320_combConsts, Abi.withConsts, bp320_constRegions, Abi.constsHeld, stackBelow] at h
+    obtain ⟨hd, hheld, hheldT, hfit, hdw, hdr, hfitT, hdwT, hdrT, -, -, ht, hw, h1, h2, h3, r1, -, r3, f0, -, f2⟩ := h
+    refine ⟨?_, hw, h2, h1, h3, r1, r3, f0, f2, ⟨?_, ?_⟩⟩
+    · rw [← List.take_append_drop (s.rd.length - 2) s.rd, ht, hd, bp320_combConsts, bp320_constRegions]
+    · rw [bp320_combConsts]
+      intro c hc
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with rfl | rfl
+      · exact hheld
+      · exact hheldT
+    · rw [bp320_combConsts, bp320_constRegions]
+      intro t htm
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at htm
+      rcases htm with rfl | rfl
+      · refine ⟨hfit, fun r hr => ?_⟩
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl
+        · exact hdw _ (by rw [hw]; simp)
+        · exact hdw _ (by rw [hw]; simp)
+        · exact hdr
+      · refine ⟨hfitT, fun r hr => ?_⟩
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl
+        · exact hdwT _ (by rw [hw]; simp)
+        · exact hdwT _ (by rw [hw]; simp)
+        · exact hdrT
+  post := by
+    intro s s' _ h
+    sig_post [Spec.EcKey.BrainpoolP320r1.inst, Spec.EcKey.Instance.publicKeyContract,
+      Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP320r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
+      X86_64.argRegs, bp320_combConsts, Abi.withConsts, pkX86_64, pk]
+    simp only [pkX86_64, pk, Spec.BrainpoolP320r1.curve] at h
+    revert h
+    generalize Spec.EcKey.publicKey _ _ = q
+    rcases q with _ | _ | ⟨x, y⟩ <;> exact id
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Spec.EcKey.BrainpoolP320r1.inst, Spec.EcKey.Instance.publicKeyContract,
+      Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP320r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
+      X86_64.argRegs, bp320_combConsts, Abi.withConsts] at h
+    obtain ⟨h0, hs, hsT, h1, h2, h3⟩ := h
+    exact ⟨h0, h1, h2, h3, hs, hsT⟩
+  sat := ⟨satState, sat_spec⟩
 
 /-- The contract with 16 bytes of stack, for the calls' return addresses. -/
-theorem implies16 : pkX86_64.Implies (Spec.EcKey.BrainpoolP320r1.inst.publicKeyContract X86_64.abi 16) :=
-  implies.stack16_abi (by
-    sig_implies_sat [Spec.EcKey.BrainpoolP320r1.inst, Spec.EcKey.Instance.publicKeyContract,
-      Spec.EcKey.Instance.publicKeySig, Spec.BrainpoolP320r1.curve, Spec.EcKey.scratchWords, X86_64.abi,
-      X86_64.argRegs, satState] [satState] using satState)
+theorem implies16 :
+    pkX86_64.Implies (Spec.EcKey.BrainpoolP320r1.inst.publicKeyContract (X86_64.abi.withConsts brainpoolp320r1S.combConsts) 16) :=
+  implies.stack16 ⟨satState, sat_spec16⟩
 
 /-- The output is apart from the calls' return addresses. -/
 theorem pk_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.EcKey.BrainpoolP320r1.inst.publicKeyContract X86_64.abi 16).pre s)
+    (hs : (Spec.EcKey.BrainpoolP320r1.inst.publicKeyContract (X86_64.abi.withConsts brainpoolp320r1S.combConsts) 16).pre s)
     (hp : pkX86_64.post s b) : pkX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
   obtain ⟨-, hwr, -⟩ := implies16.pre s hs
-  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := 81)
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre_consts (d := 1) hs) (p := s.gpr .rdi) (n := 81)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
 theorem pk_verified (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target publicKeyBrainpoolP320r1 (Spec.EcKey.BrainpoolP320r1.inst.publicKeyContract X86_64.abi 16) :=
+    Verified X86_64.target publicKeyBrainpoolP320r1
+      (Spec.EcKey.BrainpoolP320r1.inst.publicKeyContract (X86_64.abi.withConsts brainpoolp320r1S.combConsts) 16) :=
   Verified.of_inlineAll_ct pk_inlineOk (by decide) (pk_x86 hL hI) pk_ct implies16
-    (fun _ h => Sig.clearN_of_pre (d := 1) h) pk_patch
+    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patch
 
 /-! ## Without secret residue -/
 
@@ -245,12 +333,12 @@ theorem publicKey_codeSp : (publicKeyBrainpoolP320r1).all (fun i => !VG.X86_64.i
 constant time and returns without secret residue. -/
 theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyBrainpoolP320r1
-      (Spec.EcKey.BrainpoolP320r1.publicKeyApi.contract X86_64.abi 16) 32 :=
+      (Spec.EcKey.BrainpoolP320r1.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.brainpoolp320r1S.combConsts) 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP320r1.publicKeyApi)
     { code := publicKeyBrainpoolP320r1
       stack := 16
       verified := pk_verified hL hI
-      spSafe := publicKey_codeSp } .sse (EcKey.X86_64.Scrub.publicKeyOut _ _)
+      spSafe := publicKey_codeSp } .sse (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.BrainpoolP320r1.inst 16 Impl.Ecdsa.X86_64.brainpoolp320r1S.combConsts)
 
 theorem publicKey_spSafe : Impl.EcKey.X86_64.Fn.publicKeyBrainpoolP320r1.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe publicKey_codeSp

@@ -59,261 +59,20 @@ vg_sm4_gcm_init_aesni:
 	lea esp, [esp+2576]
 	pxor xmm0, xmm0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+20:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 20b
+	mov ecx, 0
 	lea esp, [esp-32]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -388,266 +147,507 @@ vg_sm4_gcm_init:
 	lea esp, [esp+2576]
 	pxor xmm0, xmm0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+20:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 20b
+	mov ecx, 0
 	lea esp, [esp-32]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	lea esp, [esp+32]
 	lea esp, [esp+4080]
+	mov eax, 0
+	mov edx, 0
+	xor ecx, ecx
+	pxor xmm0, xmm0
+	pxor xmm1, xmm1
+	pxor xmm2, xmm2
+	pxor xmm3, xmm3
+	pxor xmm4, xmm4
+	pxor xmm5, xmm5
+	pxor xmm6, xmm6
+	pxor xmm7, xmm7
+	ret
+	.p2align 6
+
+vg_sm4_gcm_stream_init_pclmul:
+	lea esp, [esp-2584]
+	mov eax, DWORD PTR [esp+2588]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+2592]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+2596]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+2600]
+	mov DWORD PTR [esp+16], eax
+	mov eax, esp
+	add eax, 24
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+20]
+	mov DWORD PTR [eax+128], ebx
+	mov DWORD PTR [eax+132], esi
+	mov DWORD PTR [eax+136], edi
+	mov DWORD PTR [eax+140], ebp
+	mov ebp, eax
+	mov esi, DWORD PTR [esp+16]
+	mov eax, DWORD PTR [esp+4]
+	mov DWORD PTR [ebp+144], eax
+	mov eax, DWORD PTR [esp+8]
+	mov DWORD PTR [ebp+272], eax
+	mov eax, DWORD PTR [esp+12]
+	mov DWORD PTR [ebp+276], eax
+	mov eax, DWORD PTR [esp+12]
+	mov DWORD PTR [ebp+192], eax
+	mov eax, 0
+	mov DWORD PTR [ebp+188], eax
+	mov eax, DWORD PTR [ebp+192]
+	cmp eax, 12
+	je 20f
+	mov eax, 0
+	mov DWORD PTR [esi], eax
+	mov DWORD PTR [esi+4], eax
+	mov DWORD PTR [esi+8], eax
+	mov DWORD PTR [esi+12], eax
+	mov DWORD PTR [ebp+280], eax
+	mov eax, DWORD PTR [ebp+276]
+	test eax, eax
+	je 22f
+	mov eax, DWORD PTR [ebp+280]
+	test eax, eax
+	je 23f
+	mov ecx, 16
+	sub ecx, DWORD PTR [ebp+280]
+	mov eax, DWORD PTR [ebp+276]
+	cmp eax, ecx
+	jb 24f
+	jmp 25f
+24:
+	mov ecx, eax
+25:
+	mov edi, DWORD PTR [ebp+272]
+	mov edx, esi
+	add edx, 32
+	add edx, DWORD PTR [ebp+280]
+	mov eax, DWORD PTR [ebp+276]
+	sub eax, ecx
+	mov DWORD PTR [ebp+276], eax
+	mov eax, DWORD PTR [ebp+280]
+	add eax, ecx
+	mov DWORD PTR [ebp+280], eax
+	mov eax, edi
+	add eax, ecx
+	mov DWORD PTR [ebp+272], eax
+26:
+	movzx eax, BYTE PTR [edi]
+	mov BYTE PTR [edx], al
+	add edi, 1
+	add edx, 1
+	sub ecx, 1
+	jne 26b
+	mov eax, DWORD PTR [ebp+280]
+	cmp eax, 16
+	je 27f
+	jmp 28f
+27:
+	mov ebx, esi
+	add ebx, 32
+	mov edi, 1
+	mov eax, DWORD PTR [ebp+144]
+	add eax, 240
+	mov edx, esi
+	add edx, 0
+	add ebp, 512
+	push ebp
+	push edi
+	push ebx
+	push edx
+	push eax
+	call {vg_ghash_pclmul}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	sub ebp, 512
+28:
+23:
+	mov ebx, DWORD PTR [ebp+272]
+	mov edi, DWORD PTR [ebp+276]
+	shr edi, 4
+	mov eax, DWORD PTR [ebp+276]
+	mov edx, eax
+	and edx, 15
+	mov DWORD PTR [ebp+276], edx
+	sub eax, edx
+	add eax, ebx
+	mov DWORD PTR [ebp+272], eax
+	test edi, edi
+	je 29f
+	mov eax, DWORD PTR [ebp+144]
+	add eax, 240
+	mov edx, esi
+	add edx, 0
+	add ebp, 512
+	push ebp
+	push edi
+	push ebx
+	push edx
+	push eax
+	call {vg_ghash_pclmul}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	sub ebp, 512
+29:
+	mov ecx, DWORD PTR [ebp+276]
+	test ecx, ecx
+	je 210f
+	mov edi, DWORD PTR [ebp+272]
+	mov edx, esi
+	add edx, 32
+211:
+	movzx eax, BYTE PTR [edi]
+	mov BYTE PTR [edx], al
+	add edi, 1
+	add edx, 1
+	sub ecx, 1
+	jne 211b
+210:
+22:
+	mov eax, DWORD PTR [ebp+192]
+	and eax, 15
+	mov DWORD PTR [ebp+280], eax
+	mov ecx, DWORD PTR [ebp+280]
+	test ecx, ecx
+	je 212f
+	mov eax, 0
+	mov DWORD PTR [ebp+96], eax
+	mov DWORD PTR [ebp+100], eax
+	mov DWORD PTR [ebp+104], eax
+	mov DWORD PTR [ebp+108], eax
+	mov edi, esi
+	add edi, 32
+	mov edx, ebp
+	add edx, 96
+213:
+	movzx eax, BYTE PTR [edi]
+	mov BYTE PTR [edx], al
+	add edi, 1
+	add edx, 1
+	sub ecx, 1
+	jne 213b
+	mov ebx, ebp
+	add ebx, 96
+	mov edi, 1
+	mov eax, DWORD PTR [ebp+144]
+	add eax, 240
+	mov edx, esi
+	add edx, 0
+	add ebp, 512
+	push ebp
+	push edi
+	push ebx
+	push edx
+	push eax
+	call {vg_ghash_pclmul}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	sub ebp, 512
+212:
+	mov eax, DWORD PTR [ebp+188]
+	mov ecx, DWORD PTR [ebp+188]
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	mov edx, eax
+	shr edx, 29
+	add ecx, edx
+	add eax, eax
+	add eax, eax
+	add eax, eax
+	bswap ecx
+	bswap eax
+	mov DWORD PTR [ebp+96], ecx
+	mov DWORD PTR [ebp+100], eax
+	mov eax, DWORD PTR [ebp+192]
+	mov ecx, DWORD PTR [ebp+188]
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	mov edx, eax
+	shr edx, 29
+	add ecx, edx
+	add eax, eax
+	add eax, eax
+	add eax, eax
+	bswap ecx
+	bswap eax
+	mov DWORD PTR [ebp+104], ecx
+	mov DWORD PTR [ebp+108], eax
+	mov ebx, ebp
+	add ebx, 96
+	mov edi, 1
+	mov eax, DWORD PTR [ebp+144]
+	add eax, 240
+	mov edx, esi
+	add edx, 0
+	add ebp, 512
+	push ebp
+	push edi
+	push ebx
+	push edx
+	push eax
+	call {vg_ghash_pclmul}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	sub ebp, 512
+	jmp 21f
+20:
+	mov edi, DWORD PTR [ebp+272]
+	mov eax, DWORD PTR [edi]
+	mov ecx, DWORD PTR [edi+4]
+	mov edx, DWORD PTR [edi+8]
+	mov DWORD PTR [esi], eax
+	mov DWORD PTR [esi+4], ecx
+	mov DWORD PTR [esi+8], edx
+	mov eax, 16777216
+	mov DWORD PTR [esi+12], eax
+21:
+	mov eax, DWORD PTR [esi]
+	mov DWORD PTR [esi+48], eax
+	mov eax, DWORD PTR [esi+4]
+	mov DWORD PTR [esi+52], eax
+	mov eax, DWORD PTR [esi+8]
+	mov DWORD PTR [esi+56], eax
+	mov eax, DWORD PTR [esi+12]
+	bswap eax
+	add eax, 1
+	bswap eax
+	mov DWORD PTR [esi+60], eax
+	mov eax, 0
+	mov DWORD PTR [esi+16], eax
+	mov DWORD PTR [esi+20], eax
+	mov DWORD PTR [esi+24], eax
+	mov DWORD PTR [esi+28], eax
+	mov ebx, DWORD PTR [ebp+128]
+	mov esi, DWORD PTR [ebp+132]
+	mov edi, DWORD PTR [ebp+136]
+	mov ebp, DWORD PTR [ebp+140]
+	lea esp, [esp+2584]
+	pxor xmm0, xmm0
+	lea esp, [esp-2608]
+	movdqu XMMWORD PTR [esp+2560], xmm0
+	movdqu XMMWORD PTR [esp+2576], xmm0
+	movdqu XMMWORD PTR [esp+2592], xmm0
+	mov ecx, esp
+	add ecx, 2560
+214:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 214b
+	mov ecx, 0
+	lea esp, [esp+2608]
+	mov eax, 0
+	mov edx, 0
+	xor ecx, ecx
+	pxor xmm0, xmm0
+	pxor xmm1, xmm1
+	pxor xmm2, xmm2
+	pxor xmm3, xmm3
+	pxor xmm4, xmm4
+	pxor xmm5, xmm5
+	pxor xmm6, xmm6
+	pxor xmm7, xmm7
+	ret
+	.p2align 6
+
+vg_sm4_gcm_stream_aad_pclmul:
+	lea esp, [esp-2592]
+	mov eax, DWORD PTR [esp+2596]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+2600]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+2604]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+2608]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+2612]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+2616]
+	mov DWORD PTR [esp+24], eax
+	mov eax, esp
+	add eax, 32
+	mov DWORD PTR [esp+28], eax
+	mov eax, DWORD PTR [esp+28]
+	mov DWORD PTR [eax+128], ebx
+	mov DWORD PTR [eax+132], esi
+	mov DWORD PTR [eax+136], edi
+	mov DWORD PTR [eax+140], ebp
+	mov ebp, eax
+	mov esi, DWORD PTR [esp+8]
+	mov eax, DWORD PTR [esp+4]
+	mov DWORD PTR [ebp+144], eax
+	mov eax, DWORD PTR [esp+20]
+	mov DWORD PTR [ebp+272], eax
+	mov eax, DWORD PTR [esp+24]
+	mov DWORD PTR [ebp+276], eax
+	mov eax, DWORD PTR [esp+12]
+	and eax, 15
+	mov DWORD PTR [ebp+280], eax
+	mov eax, DWORD PTR [ebp+276]
+	test eax, eax
+	je 20f
+	mov eax, DWORD PTR [ebp+280]
+	test eax, eax
+	je 21f
+	mov ecx, 16
+	sub ecx, DWORD PTR [ebp+280]
+	mov eax, DWORD PTR [ebp+276]
+	cmp eax, ecx
+	jb 22f
+	jmp 23f
+22:
+	mov ecx, eax
+23:
+	mov edi, DWORD PTR [ebp+272]
+	mov edx, esi
+	add edx, 32
+	add edx, DWORD PTR [ebp+280]
+	mov eax, DWORD PTR [ebp+276]
+	sub eax, ecx
+	mov DWORD PTR [ebp+276], eax
+	mov eax, DWORD PTR [ebp+280]
+	add eax, ecx
+	mov DWORD PTR [ebp+280], eax
+	mov eax, edi
+	add eax, ecx
+	mov DWORD PTR [ebp+272], eax
+24:
+	movzx eax, BYTE PTR [edi]
+	mov BYTE PTR [edx], al
+	add edi, 1
+	add edx, 1
+	sub ecx, 1
+	jne 24b
+	mov eax, DWORD PTR [ebp+280]
+	cmp eax, 16
+	je 25f
+	jmp 26f
+25:
+	mov ebx, esi
+	add ebx, 32
+	mov edi, 1
+	mov eax, DWORD PTR [ebp+144]
+	add eax, 240
+	mov edx, esi
+	add edx, 16
+	add ebp, 512
+	push ebp
+	push edi
+	push ebx
+	push edx
+	push eax
+	call {vg_ghash_pclmul}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	sub ebp, 512
+26:
+21:
+	mov ebx, DWORD PTR [ebp+272]
+	mov edi, DWORD PTR [ebp+276]
+	shr edi, 4
+	mov eax, DWORD PTR [ebp+276]
+	mov edx, eax
+	and edx, 15
+	mov DWORD PTR [ebp+276], edx
+	sub eax, edx
+	add eax, ebx
+	mov DWORD PTR [ebp+272], eax
+	test edi, edi
+	je 27f
+	mov eax, DWORD PTR [ebp+144]
+	add eax, 240
+	mov edx, esi
+	add edx, 16
+	add ebp, 512
+	push ebp
+	push edi
+	push ebx
+	push edx
+	push eax
+	call {vg_ghash_pclmul}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	sub ebp, 512
+27:
+	mov ecx, DWORD PTR [ebp+276]
+	test ecx, ecx
+	je 28f
+	mov edi, DWORD PTR [ebp+272]
+	mov edx, esi
+	add edx, 32
+29:
+	movzx eax, BYTE PTR [edi]
+	mov BYTE PTR [edx], al
+	add edi, 1
+	add edx, 1
+	sub ecx, 1
+	jne 29b
+28:
+20:
+	mov ebx, DWORD PTR [ebp+128]
+	mov esi, DWORD PTR [ebp+132]
+	mov edi, DWORD PTR [ebp+136]
+	mov ebp, DWORD PTR [ebp+140]
+	lea esp, [esp+2592]
+	pxor xmm0, xmm0
+	mov ecx, 0
+	lea esp, [esp-2616]
+	movdqu XMMWORD PTR [esp+2560], xmm0
+	movdqu XMMWORD PTR [esp+2576], xmm0
+	movdqu XMMWORD PTR [esp+2592], xmm0
+	mov DWORD PTR [esp+2608], ecx
+	mov DWORD PTR [esp+2612], ecx
+	mov ecx, esp
+	add ecx, 2560
+210:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 210b
+	mov ecx, 0
+	lea esp, [esp+2616]
 	mov eax, 0
 	mov edx, 0
 	xor ecx, ecx
@@ -984,261 +984,20 @@ vg_sm4_gcm_stream_encrypt_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+223:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 223b
+	mov ecx, 0
 	lea esp, [esp-56]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -1583,261 +1342,20 @@ vg_sm4_gcm_stream_decrypt_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+223:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 223b
+	mov ecx, 0
 	lea esp, [esp-56]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -2038,261 +1556,20 @@ vg_sm4_gcm_stream_finish_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+24:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 24b
+	mov ecx, 0
 	lea esp, [esp-52]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -2551,261 +1828,20 @@ vg_sm4_gcm_stream_verify_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+211:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 211b
+	mov ecx, 0
 	lea esp, [esp-56]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -3618,261 +2654,20 @@ vg_sm4_gcm_seal_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+246:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 246b
+	mov ecx, 0
 	lea esp, [esp-56]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -4750,261 +3545,20 @@ vg_sm4_gcm_open_aesni_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+254:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 254b
+	mov ecx, 0
 	lea esp, [esp-72]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -5349,261 +3903,20 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+223:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 223b
+	mov ecx, 0
 	lea esp, [esp-56]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -5948,261 +4261,20 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+223:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 223b
+	mov ecx, 0
 	lea esp, [esp-56]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -6403,261 +4475,20 @@ vg_sm4_gcm_stream_finish_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+24:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 24b
+	mov ecx, 0
 	lea esp, [esp-52]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -6916,261 +4747,20 @@ vg_sm4_gcm_stream_verify_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+211:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 211b
+	mov ecx, 0
 	lea esp, [esp-56]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -7983,261 +5573,20 @@ vg_sm4_gcm_seal_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+246:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 246b
+	mov ecx, 0
 	lea esp, [esp-56]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -9115,261 +6464,20 @@ vg_sm4_gcm_open_pclmul:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+254:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 254b
+	mov ecx, 0
 	lea esp, [esp-72]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -9379,6 +6487,488 @@ vg_sm4_gcm_open_pclmul:
 	mov DWORD PTR [esp+68], ecx
 	lea esp, [esp+72]
 	lea esp, [esp+4080]
+	mov edx, 0
+	xor ecx, ecx
+	pxor xmm0, xmm0
+	pxor xmm1, xmm1
+	pxor xmm2, xmm2
+	pxor xmm3, xmm3
+	pxor xmm4, xmm4
+	pxor xmm5, xmm5
+	pxor xmm6, xmm6
+	pxor xmm7, xmm7
+	ret
+	.p2align 6
+
+vg_sm4_gcm_stream_init:
+	lea esp, [esp-2584]
+	mov eax, DWORD PTR [esp+2588]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+2592]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+2596]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+2600]
+	mov DWORD PTR [esp+16], eax
+	mov eax, esp
+	add eax, 24
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+20]
+	mov DWORD PTR [eax+128], ebx
+	mov DWORD PTR [eax+132], esi
+	mov DWORD PTR [eax+136], edi
+	mov DWORD PTR [eax+140], ebp
+	mov ebp, eax
+	mov esi, DWORD PTR [esp+16]
+	mov eax, DWORD PTR [esp+4]
+	mov DWORD PTR [ebp+144], eax
+	mov eax, DWORD PTR [esp+8]
+	mov DWORD PTR [ebp+272], eax
+	mov eax, DWORD PTR [esp+12]
+	mov DWORD PTR [ebp+276], eax
+	mov eax, DWORD PTR [esp+12]
+	mov DWORD PTR [ebp+192], eax
+	mov eax, 0
+	mov DWORD PTR [ebp+188], eax
+	mov eax, DWORD PTR [ebp+192]
+	cmp eax, 12
+	je 20f
+	mov eax, 0
+	mov DWORD PTR [esi], eax
+	mov DWORD PTR [esi+4], eax
+	mov DWORD PTR [esi+8], eax
+	mov DWORD PTR [esi+12], eax
+	mov DWORD PTR [ebp+280], eax
+	mov eax, DWORD PTR [ebp+276]
+	test eax, eax
+	je 22f
+	mov eax, DWORD PTR [ebp+280]
+	test eax, eax
+	je 23f
+	mov ecx, 16
+	sub ecx, DWORD PTR [ebp+280]
+	mov eax, DWORD PTR [ebp+276]
+	cmp eax, ecx
+	jb 24f
+	jmp 25f
+24:
+	mov ecx, eax
+25:
+	mov edi, DWORD PTR [ebp+272]
+	mov edx, esi
+	add edx, 32
+	add edx, DWORD PTR [ebp+280]
+	mov eax, DWORD PTR [ebp+276]
+	sub eax, ecx
+	mov DWORD PTR [ebp+276], eax
+	mov eax, DWORD PTR [ebp+280]
+	add eax, ecx
+	mov DWORD PTR [ebp+280], eax
+	mov eax, edi
+	add eax, ecx
+	mov DWORD PTR [ebp+272], eax
+26:
+	movzx eax, BYTE PTR [edi]
+	mov BYTE PTR [edx], al
+	add edi, 1
+	add edx, 1
+	sub ecx, 1
+	jne 26b
+	mov eax, DWORD PTR [ebp+280]
+	cmp eax, 16
+	je 27f
+	jmp 28f
+27:
+	mov ebx, esi
+	add ebx, 32
+	mov edi, 1
+	mov eax, DWORD PTR [ebp+144]
+	add eax, 240
+	mov edx, esi
+	add edx, 0
+	add ebp, 512
+	push ebp
+	push edi
+	push ebx
+	push edx
+	push eax
+	call {vg_ghash}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	sub ebp, 512
+28:
+23:
+	mov ebx, DWORD PTR [ebp+272]
+	mov edi, DWORD PTR [ebp+276]
+	shr edi, 4
+	mov eax, DWORD PTR [ebp+276]
+	mov edx, eax
+	and edx, 15
+	mov DWORD PTR [ebp+276], edx
+	sub eax, edx
+	add eax, ebx
+	mov DWORD PTR [ebp+272], eax
+	test edi, edi
+	je 29f
+	mov eax, DWORD PTR [ebp+144]
+	add eax, 240
+	mov edx, esi
+	add edx, 0
+	add ebp, 512
+	push ebp
+	push edi
+	push ebx
+	push edx
+	push eax
+	call {vg_ghash}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	sub ebp, 512
+29:
+	mov ecx, DWORD PTR [ebp+276]
+	test ecx, ecx
+	je 210f
+	mov edi, DWORD PTR [ebp+272]
+	mov edx, esi
+	add edx, 32
+211:
+	movzx eax, BYTE PTR [edi]
+	mov BYTE PTR [edx], al
+	add edi, 1
+	add edx, 1
+	sub ecx, 1
+	jne 211b
+210:
+22:
+	mov eax, DWORD PTR [ebp+192]
+	and eax, 15
+	mov DWORD PTR [ebp+280], eax
+	mov ecx, DWORD PTR [ebp+280]
+	test ecx, ecx
+	je 212f
+	mov eax, 0
+	mov DWORD PTR [ebp+96], eax
+	mov DWORD PTR [ebp+100], eax
+	mov DWORD PTR [ebp+104], eax
+	mov DWORD PTR [ebp+108], eax
+	mov edi, esi
+	add edi, 32
+	mov edx, ebp
+	add edx, 96
+213:
+	movzx eax, BYTE PTR [edi]
+	mov BYTE PTR [edx], al
+	add edi, 1
+	add edx, 1
+	sub ecx, 1
+	jne 213b
+	mov ebx, ebp
+	add ebx, 96
+	mov edi, 1
+	mov eax, DWORD PTR [ebp+144]
+	add eax, 240
+	mov edx, esi
+	add edx, 0
+	add ebp, 512
+	push ebp
+	push edi
+	push ebx
+	push edx
+	push eax
+	call {vg_ghash}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	sub ebp, 512
+212:
+	mov eax, DWORD PTR [ebp+188]
+	mov ecx, DWORD PTR [ebp+188]
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	mov edx, eax
+	shr edx, 29
+	add ecx, edx
+	add eax, eax
+	add eax, eax
+	add eax, eax
+	bswap ecx
+	bswap eax
+	mov DWORD PTR [ebp+96], ecx
+	mov DWORD PTR [ebp+100], eax
+	mov eax, DWORD PTR [ebp+192]
+	mov ecx, DWORD PTR [ebp+188]
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	mov edx, eax
+	shr edx, 29
+	add ecx, edx
+	add eax, eax
+	add eax, eax
+	add eax, eax
+	bswap ecx
+	bswap eax
+	mov DWORD PTR [ebp+104], ecx
+	mov DWORD PTR [ebp+108], eax
+	mov ebx, ebp
+	add ebx, 96
+	mov edi, 1
+	mov eax, DWORD PTR [ebp+144]
+	add eax, 240
+	mov edx, esi
+	add edx, 0
+	add ebp, 512
+	push ebp
+	push edi
+	push ebx
+	push edx
+	push eax
+	call {vg_ghash}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	sub ebp, 512
+	jmp 21f
+20:
+	mov edi, DWORD PTR [ebp+272]
+	mov eax, DWORD PTR [edi]
+	mov ecx, DWORD PTR [edi+4]
+	mov edx, DWORD PTR [edi+8]
+	mov DWORD PTR [esi], eax
+	mov DWORD PTR [esi+4], ecx
+	mov DWORD PTR [esi+8], edx
+	mov eax, 16777216
+	mov DWORD PTR [esi+12], eax
+21:
+	mov eax, DWORD PTR [esi]
+	mov DWORD PTR [esi+48], eax
+	mov eax, DWORD PTR [esi+4]
+	mov DWORD PTR [esi+52], eax
+	mov eax, DWORD PTR [esi+8]
+	mov DWORD PTR [esi+56], eax
+	mov eax, DWORD PTR [esi+12]
+	bswap eax
+	add eax, 1
+	bswap eax
+	mov DWORD PTR [esi+60], eax
+	mov eax, 0
+	mov DWORD PTR [esi+16], eax
+	mov DWORD PTR [esi+20], eax
+	mov DWORD PTR [esi+24], eax
+	mov DWORD PTR [esi+28], eax
+	mov ebx, DWORD PTR [ebp+128]
+	mov esi, DWORD PTR [ebp+132]
+	mov edi, DWORD PTR [ebp+136]
+	mov ebp, DWORD PTR [ebp+140]
+	lea esp, [esp+2584]
+	pxor xmm0, xmm0
+	lea esp, [esp-2608]
+	movdqu XMMWORD PTR [esp+2560], xmm0
+	movdqu XMMWORD PTR [esp+2576], xmm0
+	movdqu XMMWORD PTR [esp+2592], xmm0
+	mov ecx, esp
+	add ecx, 2560
+214:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 214b
+	mov ecx, 0
+	lea esp, [esp+2608]
+	mov eax, 0
+	mov edx, 0
+	xor ecx, ecx
+	pxor xmm0, xmm0
+	pxor xmm1, xmm1
+	pxor xmm2, xmm2
+	pxor xmm3, xmm3
+	pxor xmm4, xmm4
+	pxor xmm5, xmm5
+	pxor xmm6, xmm6
+	pxor xmm7, xmm7
+	ret
+	.p2align 6
+
+vg_sm4_gcm_stream_aad:
+	lea esp, [esp-2592]
+	mov eax, DWORD PTR [esp+2596]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+2600]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+2604]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+2608]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+2612]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+2616]
+	mov DWORD PTR [esp+24], eax
+	mov eax, esp
+	add eax, 32
+	mov DWORD PTR [esp+28], eax
+	mov eax, DWORD PTR [esp+28]
+	mov DWORD PTR [eax+128], ebx
+	mov DWORD PTR [eax+132], esi
+	mov DWORD PTR [eax+136], edi
+	mov DWORD PTR [eax+140], ebp
+	mov ebp, eax
+	mov esi, DWORD PTR [esp+8]
+	mov eax, DWORD PTR [esp+4]
+	mov DWORD PTR [ebp+144], eax
+	mov eax, DWORD PTR [esp+20]
+	mov DWORD PTR [ebp+272], eax
+	mov eax, DWORD PTR [esp+24]
+	mov DWORD PTR [ebp+276], eax
+	mov eax, DWORD PTR [esp+12]
+	and eax, 15
+	mov DWORD PTR [ebp+280], eax
+	mov eax, DWORD PTR [ebp+276]
+	test eax, eax
+	je 20f
+	mov eax, DWORD PTR [ebp+280]
+	test eax, eax
+	je 21f
+	mov ecx, 16
+	sub ecx, DWORD PTR [ebp+280]
+	mov eax, DWORD PTR [ebp+276]
+	cmp eax, ecx
+	jb 22f
+	jmp 23f
+22:
+	mov ecx, eax
+23:
+	mov edi, DWORD PTR [ebp+272]
+	mov edx, esi
+	add edx, 32
+	add edx, DWORD PTR [ebp+280]
+	mov eax, DWORD PTR [ebp+276]
+	sub eax, ecx
+	mov DWORD PTR [ebp+276], eax
+	mov eax, DWORD PTR [ebp+280]
+	add eax, ecx
+	mov DWORD PTR [ebp+280], eax
+	mov eax, edi
+	add eax, ecx
+	mov DWORD PTR [ebp+272], eax
+24:
+	movzx eax, BYTE PTR [edi]
+	mov BYTE PTR [edx], al
+	add edi, 1
+	add edx, 1
+	sub ecx, 1
+	jne 24b
+	mov eax, DWORD PTR [ebp+280]
+	cmp eax, 16
+	je 25f
+	jmp 26f
+25:
+	mov ebx, esi
+	add ebx, 32
+	mov edi, 1
+	mov eax, DWORD PTR [ebp+144]
+	add eax, 240
+	mov edx, esi
+	add edx, 16
+	add ebp, 512
+	push ebp
+	push edi
+	push ebx
+	push edx
+	push eax
+	call {vg_ghash}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	sub ebp, 512
+26:
+21:
+	mov ebx, DWORD PTR [ebp+272]
+	mov edi, DWORD PTR [ebp+276]
+	shr edi, 4
+	mov eax, DWORD PTR [ebp+276]
+	mov edx, eax
+	and edx, 15
+	mov DWORD PTR [ebp+276], edx
+	sub eax, edx
+	add eax, ebx
+	mov DWORD PTR [ebp+272], eax
+	test edi, edi
+	je 27f
+	mov eax, DWORD PTR [ebp+144]
+	add eax, 240
+	mov edx, esi
+	add edx, 16
+	add ebp, 512
+	push ebp
+	push edi
+	push ebx
+	push edx
+	push eax
+	call {vg_ghash}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	sub ebp, 512
+27:
+	mov ecx, DWORD PTR [ebp+276]
+	test ecx, ecx
+	je 28f
+	mov edi, DWORD PTR [ebp+272]
+	mov edx, esi
+	add edx, 32
+29:
+	movzx eax, BYTE PTR [edi]
+	mov BYTE PTR [edx], al
+	add edi, 1
+	add edx, 1
+	sub ecx, 1
+	jne 29b
+28:
+20:
+	mov ebx, DWORD PTR [ebp+128]
+	mov esi, DWORD PTR [ebp+132]
+	mov edi, DWORD PTR [ebp+136]
+	mov ebp, DWORD PTR [ebp+140]
+	lea esp, [esp+2592]
+	pxor xmm0, xmm0
+	mov ecx, 0
+	lea esp, [esp-2616]
+	movdqu XMMWORD PTR [esp+2560], xmm0
+	movdqu XMMWORD PTR [esp+2576], xmm0
+	movdqu XMMWORD PTR [esp+2592], xmm0
+	mov DWORD PTR [esp+2608], ecx
+	mov DWORD PTR [esp+2612], ecx
+	mov ecx, esp
+	add ecx, 2560
+210:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 210b
+	mov ecx, 0
+	lea esp, [esp+2616]
+	mov eax, 0
 	mov edx, 0
 	xor ecx, ecx
 	pxor xmm0, xmm0
@@ -9714,261 +7304,20 @@ vg_sm4_gcm_stream_encrypt_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+223:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 223b
+	mov ecx, 0
 	lea esp, [esp-56]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -10313,261 +7662,20 @@ vg_sm4_gcm_stream_decrypt_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+223:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 223b
+	mov ecx, 0
 	lea esp, [esp-56]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -10768,261 +7876,20 @@ vg_sm4_gcm_stream_finish_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+24:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 24b
+	mov ecx, 0
 	lea esp, [esp-52]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -11281,261 +8148,20 @@ vg_sm4_gcm_stream_verify_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+211:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 211b
+	mov ecx, 0
 	lea esp, [esp-56]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -12348,261 +8974,20 @@ vg_sm4_gcm_seal_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+246:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 246b
+	mov ecx, 0
 	lea esp, [esp-56]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -13480,261 +9865,20 @@ vg_sm4_gcm_open_aesni:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+254:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 254b
+	mov ecx, 0
 	lea esp, [esp-72]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -14079,261 +10223,20 @@ vg_sm4_gcm_stream_encrypt:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+223:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 223b
+	mov ecx, 0
 	lea esp, [esp-56]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -14678,261 +10581,20 @@ vg_sm4_gcm_stream_decrypt:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+223:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 223b
+	mov ecx, 0
 	lea esp, [esp-56]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -15133,261 +10795,20 @@ vg_sm4_gcm_stream_finish:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+24:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 24b
+	mov ecx, 0
 	lea esp, [esp-52]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -15646,261 +11067,20 @@ vg_sm4_gcm_stream_verify:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+211:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 211b
+	mov ecx, 0
 	lea esp, [esp-56]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -16713,261 +11893,20 @@ vg_sm4_gcm_seal:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+246:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 246b
+	mov ecx, 0
 	lea esp, [esp-56]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -17845,261 +12784,20 @@ vg_sm4_gcm_open:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-4080]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
-	movdqu XMMWORD PTR [esp+640], xmm0
-	movdqu XMMWORD PTR [esp+656], xmm0
-	movdqu XMMWORD PTR [esp+672], xmm0
-	movdqu XMMWORD PTR [esp+688], xmm0
-	movdqu XMMWORD PTR [esp+704], xmm0
-	movdqu XMMWORD PTR [esp+720], xmm0
-	movdqu XMMWORD PTR [esp+736], xmm0
-	movdqu XMMWORD PTR [esp+752], xmm0
-	movdqu XMMWORD PTR [esp+768], xmm0
-	movdqu XMMWORD PTR [esp+784], xmm0
-	movdqu XMMWORD PTR [esp+800], xmm0
-	movdqu XMMWORD PTR [esp+816], xmm0
-	movdqu XMMWORD PTR [esp+832], xmm0
-	movdqu XMMWORD PTR [esp+848], xmm0
-	movdqu XMMWORD PTR [esp+864], xmm0
-	movdqu XMMWORD PTR [esp+880], xmm0
-	movdqu XMMWORD PTR [esp+896], xmm0
-	movdqu XMMWORD PTR [esp+912], xmm0
-	movdqu XMMWORD PTR [esp+928], xmm0
-	movdqu XMMWORD PTR [esp+944], xmm0
-	movdqu XMMWORD PTR [esp+960], xmm0
-	movdqu XMMWORD PTR [esp+976], xmm0
-	movdqu XMMWORD PTR [esp+992], xmm0
-	movdqu XMMWORD PTR [esp+1008], xmm0
-	movdqu XMMWORD PTR [esp+1024], xmm0
-	movdqu XMMWORD PTR [esp+1040], xmm0
-	movdqu XMMWORD PTR [esp+1056], xmm0
-	movdqu XMMWORD PTR [esp+1072], xmm0
-	movdqu XMMWORD PTR [esp+1088], xmm0
-	movdqu XMMWORD PTR [esp+1104], xmm0
-	movdqu XMMWORD PTR [esp+1120], xmm0
-	movdqu XMMWORD PTR [esp+1136], xmm0
-	movdqu XMMWORD PTR [esp+1152], xmm0
-	movdqu XMMWORD PTR [esp+1168], xmm0
-	movdqu XMMWORD PTR [esp+1184], xmm0
-	movdqu XMMWORD PTR [esp+1200], xmm0
-	movdqu XMMWORD PTR [esp+1216], xmm0
-	movdqu XMMWORD PTR [esp+1232], xmm0
-	movdqu XMMWORD PTR [esp+1248], xmm0
-	movdqu XMMWORD PTR [esp+1264], xmm0
-	movdqu XMMWORD PTR [esp+1280], xmm0
-	movdqu XMMWORD PTR [esp+1296], xmm0
-	movdqu XMMWORD PTR [esp+1312], xmm0
-	movdqu XMMWORD PTR [esp+1328], xmm0
-	movdqu XMMWORD PTR [esp+1344], xmm0
-	movdqu XMMWORD PTR [esp+1360], xmm0
-	movdqu XMMWORD PTR [esp+1376], xmm0
-	movdqu XMMWORD PTR [esp+1392], xmm0
-	movdqu XMMWORD PTR [esp+1408], xmm0
-	movdqu XMMWORD PTR [esp+1424], xmm0
-	movdqu XMMWORD PTR [esp+1440], xmm0
-	movdqu XMMWORD PTR [esp+1456], xmm0
-	movdqu XMMWORD PTR [esp+1472], xmm0
-	movdqu XMMWORD PTR [esp+1488], xmm0
-	movdqu XMMWORD PTR [esp+1504], xmm0
-	movdqu XMMWORD PTR [esp+1520], xmm0
-	movdqu XMMWORD PTR [esp+1536], xmm0
-	movdqu XMMWORD PTR [esp+1552], xmm0
-	movdqu XMMWORD PTR [esp+1568], xmm0
-	movdqu XMMWORD PTR [esp+1584], xmm0
-	movdqu XMMWORD PTR [esp+1600], xmm0
-	movdqu XMMWORD PTR [esp+1616], xmm0
-	movdqu XMMWORD PTR [esp+1632], xmm0
-	movdqu XMMWORD PTR [esp+1648], xmm0
-	movdqu XMMWORD PTR [esp+1664], xmm0
-	movdqu XMMWORD PTR [esp+1680], xmm0
-	movdqu XMMWORD PTR [esp+1696], xmm0
-	movdqu XMMWORD PTR [esp+1712], xmm0
-	movdqu XMMWORD PTR [esp+1728], xmm0
-	movdqu XMMWORD PTR [esp+1744], xmm0
-	movdqu XMMWORD PTR [esp+1760], xmm0
-	movdqu XMMWORD PTR [esp+1776], xmm0
-	movdqu XMMWORD PTR [esp+1792], xmm0
-	movdqu XMMWORD PTR [esp+1808], xmm0
-	movdqu XMMWORD PTR [esp+1824], xmm0
-	movdqu XMMWORD PTR [esp+1840], xmm0
-	movdqu XMMWORD PTR [esp+1856], xmm0
-	movdqu XMMWORD PTR [esp+1872], xmm0
-	movdqu XMMWORD PTR [esp+1888], xmm0
-	movdqu XMMWORD PTR [esp+1904], xmm0
-	movdqu XMMWORD PTR [esp+1920], xmm0
-	movdqu XMMWORD PTR [esp+1936], xmm0
-	movdqu XMMWORD PTR [esp+1952], xmm0
-	movdqu XMMWORD PTR [esp+1968], xmm0
-	movdqu XMMWORD PTR [esp+1984], xmm0
-	movdqu XMMWORD PTR [esp+2000], xmm0
-	movdqu XMMWORD PTR [esp+2016], xmm0
-	movdqu XMMWORD PTR [esp+2032], xmm0
-	movdqu XMMWORD PTR [esp+2048], xmm0
-	movdqu XMMWORD PTR [esp+2064], xmm0
-	movdqu XMMWORD PTR [esp+2080], xmm0
-	movdqu XMMWORD PTR [esp+2096], xmm0
-	movdqu XMMWORD PTR [esp+2112], xmm0
-	movdqu XMMWORD PTR [esp+2128], xmm0
-	movdqu XMMWORD PTR [esp+2144], xmm0
-	movdqu XMMWORD PTR [esp+2160], xmm0
-	movdqu XMMWORD PTR [esp+2176], xmm0
-	movdqu XMMWORD PTR [esp+2192], xmm0
-	movdqu XMMWORD PTR [esp+2208], xmm0
-	movdqu XMMWORD PTR [esp+2224], xmm0
-	movdqu XMMWORD PTR [esp+2240], xmm0
-	movdqu XMMWORD PTR [esp+2256], xmm0
-	movdqu XMMWORD PTR [esp+2272], xmm0
-	movdqu XMMWORD PTR [esp+2288], xmm0
-	movdqu XMMWORD PTR [esp+2304], xmm0
-	movdqu XMMWORD PTR [esp+2320], xmm0
-	movdqu XMMWORD PTR [esp+2336], xmm0
-	movdqu XMMWORD PTR [esp+2352], xmm0
-	movdqu XMMWORD PTR [esp+2368], xmm0
-	movdqu XMMWORD PTR [esp+2384], xmm0
-	movdqu XMMWORD PTR [esp+2400], xmm0
-	movdqu XMMWORD PTR [esp+2416], xmm0
-	movdqu XMMWORD PTR [esp+2432], xmm0
-	movdqu XMMWORD PTR [esp+2448], xmm0
-	movdqu XMMWORD PTR [esp+2464], xmm0
-	movdqu XMMWORD PTR [esp+2480], xmm0
-	movdqu XMMWORD PTR [esp+2496], xmm0
-	movdqu XMMWORD PTR [esp+2512], xmm0
-	movdqu XMMWORD PTR [esp+2528], xmm0
-	movdqu XMMWORD PTR [esp+2544], xmm0
-	movdqu XMMWORD PTR [esp+2560], xmm0
-	movdqu XMMWORD PTR [esp+2576], xmm0
-	movdqu XMMWORD PTR [esp+2592], xmm0
-	movdqu XMMWORD PTR [esp+2608], xmm0
-	movdqu XMMWORD PTR [esp+2624], xmm0
-	movdqu XMMWORD PTR [esp+2640], xmm0
-	movdqu XMMWORD PTR [esp+2656], xmm0
-	movdqu XMMWORD PTR [esp+2672], xmm0
-	movdqu XMMWORD PTR [esp+2688], xmm0
-	movdqu XMMWORD PTR [esp+2704], xmm0
-	movdqu XMMWORD PTR [esp+2720], xmm0
-	movdqu XMMWORD PTR [esp+2736], xmm0
-	movdqu XMMWORD PTR [esp+2752], xmm0
-	movdqu XMMWORD PTR [esp+2768], xmm0
-	movdqu XMMWORD PTR [esp+2784], xmm0
-	movdqu XMMWORD PTR [esp+2800], xmm0
-	movdqu XMMWORD PTR [esp+2816], xmm0
-	movdqu XMMWORD PTR [esp+2832], xmm0
-	movdqu XMMWORD PTR [esp+2848], xmm0
-	movdqu XMMWORD PTR [esp+2864], xmm0
-	movdqu XMMWORD PTR [esp+2880], xmm0
-	movdqu XMMWORD PTR [esp+2896], xmm0
-	movdqu XMMWORD PTR [esp+2912], xmm0
-	movdqu XMMWORD PTR [esp+2928], xmm0
-	movdqu XMMWORD PTR [esp+2944], xmm0
-	movdqu XMMWORD PTR [esp+2960], xmm0
-	movdqu XMMWORD PTR [esp+2976], xmm0
-	movdqu XMMWORD PTR [esp+2992], xmm0
-	movdqu XMMWORD PTR [esp+3008], xmm0
-	movdqu XMMWORD PTR [esp+3024], xmm0
-	movdqu XMMWORD PTR [esp+3040], xmm0
-	movdqu XMMWORD PTR [esp+3056], xmm0
-	movdqu XMMWORD PTR [esp+3072], xmm0
-	movdqu XMMWORD PTR [esp+3088], xmm0
-	movdqu XMMWORD PTR [esp+3104], xmm0
-	movdqu XMMWORD PTR [esp+3120], xmm0
-	movdqu XMMWORD PTR [esp+3136], xmm0
-	movdqu XMMWORD PTR [esp+3152], xmm0
-	movdqu XMMWORD PTR [esp+3168], xmm0
-	movdqu XMMWORD PTR [esp+3184], xmm0
-	movdqu XMMWORD PTR [esp+3200], xmm0
-	movdqu XMMWORD PTR [esp+3216], xmm0
-	movdqu XMMWORD PTR [esp+3232], xmm0
-	movdqu XMMWORD PTR [esp+3248], xmm0
-	movdqu XMMWORD PTR [esp+3264], xmm0
-	movdqu XMMWORD PTR [esp+3280], xmm0
-	movdqu XMMWORD PTR [esp+3296], xmm0
-	movdqu XMMWORD PTR [esp+3312], xmm0
-	movdqu XMMWORD PTR [esp+3328], xmm0
-	movdqu XMMWORD PTR [esp+3344], xmm0
-	movdqu XMMWORD PTR [esp+3360], xmm0
-	movdqu XMMWORD PTR [esp+3376], xmm0
-	movdqu XMMWORD PTR [esp+3392], xmm0
-	movdqu XMMWORD PTR [esp+3408], xmm0
-	movdqu XMMWORD PTR [esp+3424], xmm0
-	movdqu XMMWORD PTR [esp+3440], xmm0
-	movdqu XMMWORD PTR [esp+3456], xmm0
-	movdqu XMMWORD PTR [esp+3472], xmm0
-	movdqu XMMWORD PTR [esp+3488], xmm0
-	movdqu XMMWORD PTR [esp+3504], xmm0
-	movdqu XMMWORD PTR [esp+3520], xmm0
-	movdqu XMMWORD PTR [esp+3536], xmm0
-	movdqu XMMWORD PTR [esp+3552], xmm0
-	movdqu XMMWORD PTR [esp+3568], xmm0
-	movdqu XMMWORD PTR [esp+3584], xmm0
-	movdqu XMMWORD PTR [esp+3600], xmm0
-	movdqu XMMWORD PTR [esp+3616], xmm0
-	movdqu XMMWORD PTR [esp+3632], xmm0
-	movdqu XMMWORD PTR [esp+3648], xmm0
-	movdqu XMMWORD PTR [esp+3664], xmm0
-	movdqu XMMWORD PTR [esp+3680], xmm0
-	movdqu XMMWORD PTR [esp+3696], xmm0
-	movdqu XMMWORD PTR [esp+3712], xmm0
-	movdqu XMMWORD PTR [esp+3728], xmm0
-	movdqu XMMWORD PTR [esp+3744], xmm0
-	movdqu XMMWORD PTR [esp+3760], xmm0
-	movdqu XMMWORD PTR [esp+3776], xmm0
-	movdqu XMMWORD PTR [esp+3792], xmm0
-	movdqu XMMWORD PTR [esp+3808], xmm0
-	movdqu XMMWORD PTR [esp+3824], xmm0
-	movdqu XMMWORD PTR [esp+3840], xmm0
-	movdqu XMMWORD PTR [esp+3856], xmm0
-	movdqu XMMWORD PTR [esp+3872], xmm0
-	movdqu XMMWORD PTR [esp+3888], xmm0
-	movdqu XMMWORD PTR [esp+3904], xmm0
-	movdqu XMMWORD PTR [esp+3920], xmm0
-	movdqu XMMWORD PTR [esp+3936], xmm0
-	movdqu XMMWORD PTR [esp+3952], xmm0
-	movdqu XMMWORD PTR [esp+3968], xmm0
-	movdqu XMMWORD PTR [esp+3984], xmm0
-	movdqu XMMWORD PTR [esp+4000], xmm0
-	movdqu XMMWORD PTR [esp+4016], xmm0
 	movdqu XMMWORD PTR [esp+4032], xmm0
 	movdqu XMMWORD PTR [esp+4048], xmm0
 	movdqu XMMWORD PTR [esp+4064], xmm0
+	mov ecx, esp
+	add ecx, 4032
+254:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 254b
+	mov ecx, 0
 	lea esp, [esp-72]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0

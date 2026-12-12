@@ -136,7 +136,6 @@ theorem comb_gen_ok (hC : Law Spec.Secp256k1.curve) {s : State} {base : Addr} (h
   obtain hT := comb_top hC
   exact hGenSG_ok secp256k1_ok (by decide) hT hC
     (SSafe.of_prime hC hT.rows.onP hT.rows.dbl hT.rows.ord Proof.Secp256k1.n_prime (by decide) (by decide))
-    (by rw [CombForm.ofA, ite_eq_left (by decide)]; nofun)
     (fun k' hk' => lastSafe_of_evCheck (by decide) (by decide) (by decide) (by decide) comb_last hk')
     rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide) (by decide) (by decide) (by decide)
     hw ht' sym hd' F'.zero F'.ap F'.b3p hsrc1 hsrc2 hk F'.mn

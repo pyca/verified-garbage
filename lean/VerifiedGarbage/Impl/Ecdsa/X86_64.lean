@@ -181,6 +181,10 @@ structure Cfg where
   /-- The signed comb that `vg_<curve>_mul_base` runs (`mulBaseH`), if any,
   instead of `comb`. -/
   hcomb : Option HCombData := none
+  /-- The table of the top comb of the signed comb of `gtab` with a narrower top comb
+  (`Cfg.gMulGT`), if any: its static's name and its row of affine points, in the tables
+  of constants (`combConsts`). -/
+  gtop : Option (String × List (Nat × Nat)) := none
   /-- Whether the joint verifier's loop, which runs the most products modulo
   `p` of verification, writes them out (`Mod.inl`, `MH`) where the others
   call the function computing them. (The comb calls it: written out, its
@@ -347,11 +351,14 @@ def combWords (d : CombData) : List (BitVec 64) := tcombWords c.n c.R c.C.p d.tb
 /-- The tables of constants of the functions that run the comb
 (`Artifact.consts`): none without one. -/
 def combConsts : List (String × List (BitVec 64)) :=
-  match c.comb, c.gtab with
+  (match c.comb, c.gtab with
   | some d, none => [(d.tsym, c.combWords d)]
   | none, none => []
   | some d, some g => [(d.tsym, c.combWords d), (g.tsym, c.combWords g)]
-  | none, some g => [(g.tsym, c.combWords g)]
+  | none, some g => [(g.tsym, c.combWords g)]) ++
+  match c.gtop with
+  | some (n, row) => [(n, tcombWords c.n c.R c.C.p [row])]
+  | none => []
 
 /-- The combs of the signed comb of `d`'s `w` teeth and `s` rounds: enough
 for the window method's `nbits` (at least those of `n`). -/
@@ -481,12 +488,6 @@ def combCfgG (d : CombData) (s : Nat) : TCombCfg :=
     bits := bitsAt c.n 0
     kbytes := c.hcombN d s
     J := s * c.hcombNc d s }
-
-/-- `k + c₀` from `src` to the window method's `winK` (`n + 1` words), and its
-bits to the table of `k`'s bits (`bitsAt n 0`, `64 (n + 1)` bytes, into the
-next table's): what the signed comb of `d` reads. -/
-def hPrep (d : CombData) (s src : Nat) : Prog isa :=
-  .seq (.block (WinCfg.addConst c.n src c.winK (c.hcombC0 d s))) (bits c.winK (bitsAt c.n 0) (8 * (c.n + 1)))
 
 /-- `k + c₀` from `src` to `T0` (`n + 1` words, into `T1`), and the bits of
 its `n` low words to the table of `k`'s bits: what the signed comb of `d`

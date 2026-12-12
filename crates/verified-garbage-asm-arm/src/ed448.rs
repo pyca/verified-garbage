@@ -1243,6 +1243,13 @@ add r1, sp, #40
 ldr r2, [sp, #288]
 add r2, r2, #0
 bl {vg_ed448_scalar_reduce}
+movw r0, #:lower16:({vg_gf448_r16_mul_umaal} - (2f + 2 * (3f - 2f)))
+movt r0, #:upper16:({vg_gf448_r16_mul_umaal} - (2f + 2 * (3f - 2f)))
+2:
+add r0, pc
+3:
+add r12, sp, #220
+str r0, [r12, #0]
 ldr r0, [sp, #248]
 add r0, r0, #0
 ldr r1, [sp, #268]
@@ -1250,7 +1257,7 @@ add r1, r1, #0
 add r2, sp, #160
 ldr r3, [sp, #288]
 add r3, r3, #0
-bl {vg_ed448_verify_equation_umaal}
+bl {vg_ed448_verify_equation}
 add sp, sp, #248
 add sp, sp, #24
 ldr r12, [sp], #4
@@ -1289,7 +1296,8 @@ bx lr",
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_ed448_scalar_reduce = sym super::ed448::vg_ed448_scalar_reduce::vg_ed448_scalar_reduce,
-        vg_ed448_verify_equation_umaal = sym super::ed448::vg_ed448_verify_equation_umaal::vg_ed448_verify_equation_umaal,
+        vg_ed448_verify_equation = sym super::ed448::vg_ed448_verify_equation::vg_ed448_verify_equation,
+        vg_gf448_r16_mul_umaal = sym super::ed448::vg_gf448_r16_mul_umaal::vg_gf448_r16_mul_umaal,
     )
 }
 
@@ -2515,6 +2523,13 @@ add r1, sp, #40
 ldr r2, [sp, #288]
 add r2, r2, #0
 bl {vg_ed448_scalar_reduce}
+movw r0, #:lower16:({vg_gf448_r16_mul} - (2f + 2 * (3f - 2f)))
+movt r0, #:upper16:({vg_gf448_r16_mul} - (2f + 2 * (3f - 2f)))
+2:
+add r0, pc
+3:
+add r12, sp, #220
+str r0, [r12, #0]
 ldr r0, [sp, #248]
 add r0, r0, #0
 ldr r1, [sp, #268]
@@ -2562,6 +2577,7 @@ bx lr",
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_ed448_scalar_reduce = sym super::ed448::vg_ed448_scalar_reduce::vg_ed448_scalar_reduce,
         vg_ed448_verify_equation = sym super::ed448::vg_ed448_verify_equation::vg_ed448_verify_equation,
+        vg_gf448_r16_mul = sym super::ed448::vg_gf448_r16_mul::vg_gf448_r16_mul,
     )
 }
 
@@ -2588,10 +2604,6 @@ pub(crate) mod vg_ed448_scalar_reduce;
 #[rustfmt::skip]
 #[path = "internal/vg_ed448_verify_equation.rs"]
 pub(crate) mod vg_ed448_verify_equation;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ed448_verify_equation_umaal.rs"]
-pub(crate) mod vg_ed448_verify_equation_umaal;
 
 #[rustfmt::skip]
 #[path = "internal/vg_gf448_r16_add.rs"]

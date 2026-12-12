@@ -4,16 +4,19 @@ public import VerifiedGarbage.Proof.Modes.PPC64LE.Core
 public import VerifiedGarbage.Impl.Camellia.PPC64LE.Modes
 public import VerifiedGarbage.Spec.Camellia.Cbc
 import VerifiedGarbage.Proof.Camellia.PPC64LE.Lit
+import VerifiedGarbage.Proof.Camellia.PPC64LE.ModesLit
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
 import VerifiedGarbage.Proof.Camellia.CtrCipher
 import VerifiedGarbage.Proof.Framework.PPC64LE.Call
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Keep
 import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
-import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
+public import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
 import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 import VerifiedGarbage.Proof.Camellia.PPC64LE.Group
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Covers
 meta import VerifiedGarbage.Proof.Camellia.PPC64LE.Lit
+meta import VerifiedGarbage.Proof.Camellia.PPC64LE.ModesLit
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
@@ -697,6 +700,9 @@ theorem prep_writes : writesOnly prepWrites prepareKeys = true := by lit_decide
 theorem prep_noCalls : prepareKeys.noCalls = true := by lit_decide
 theorem prep_noFrames : prepareKeys.noFrames = true := by lit_decide
 
+/-- `vg_camellia_modes_prepare` never writes the link register. -/
+theorem prepareBody_lrSafe : lrSafe prepareBody = true := by lit_decide
+
 /-- The registers the core keeps are `r3`, `r2` or restored by the bodies. -/
 theorem kept_cases : ∀ r ∈ kept, r = .r3 ∨ r = .r2 ∨ ∃ i < 18, sreg i = r := by decide
 
@@ -729,21 +735,39 @@ theorem prepare_wp (d : Dir) {s : State} {B : Addr} {rs : List Region} {k : Nat 
   have hfB : B.toNat + 8 * slots ≤ 2 ^ 64 := by have := hS.fit; have := slots_le d; omega_arith
   have dSS : Region.Disjoint ⟨p, 272⟩ ⟨B, 8 * slots⟩ :=
     (hdis _ hm).sub_right (Region.sub_prefix (by have := slots_le d; omega_using [this]))
-  -- The arguments, and the values to keep in registers the body does not write.
-  let s₁ := (((((((s.write .r6 (s.gpr .r5)).write .r4 (s.gpr .r28)).write .r5 (BitVec.ofNat 64 (dirBit d))).write
-    .r9 (s.gpr .r29)).write .r10 (s.gpr .r30)).write .r11 (s.gpr .r31)).write .r12 (s.gpr .r3)).write .r0 (s.gpr .r28)
-  have e₁ : runBlock isa [mov .r6 .r5, mov .r4 .r28, .li .r5 (dirBit d), mov .r9 .r29, mov .r10 .r30,
-      mov .r11 .r31, mov .r12 .r3, mov .r0 .r28] s = some s₁ := by
+  -- `sb` and the direction, then the call.
+  let s₀ := (s.write .r6 (s.gpr .r5)).write .r5 (BitVec.ofNat 64 (dirBit d))
+  have e₀ : runBlock isa [mov .r6 .r5, .li .r5 (dirBit d)] s = some s₀ := by
     simp only [mov, runBlock_cons, exec_or_self, exec_li (dirBit_lt d), runStep_some, runBlock_nil]
-    simp only [s₁, gpr_write]; rfl
+    rfl
+  refine WP.seq (WP.of_runBlock ⟨s₀, e₀, ?_⟩)
+  show WP isa (.call "vg_camellia_modes_prepare" prepareBody) s₀ _
+  refine WP.callSafe prepareBody_lrSafe ?_
+  obtain c₀ : ∀ r, r ∉ [Reg.r0, .r5, .r6, .r11, .r12] → s₀.callEntry.gpr r = s.gpr r := fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    rw [State.callEntry_gpr _ (by simp [linkRegs, hr.1, hr.2.2.2.1, hr.2.2.2.2])]
+    simp only [s₀, gpr_write, hr.2.1, hr.2.2.1, ite_false]
+  obtain c₅ : s₀.callEntry.gpr .r5 = BitVec.ofNat 64 (dirBit d) := by
+    rw [State.callEntry_gpr _ (by decide)]; simp [s₀, gpr_write]
+  obtain c₆ : s₀.callEntry.gpr .r6 = B := by
+    rw [State.callEntry_gpr _ (by decide)]; simp [s₀, gpr_write, hB]
+  -- The values to keep in registers the body does not write.
+  let s₁ := (((((s₀.callEntry.write .r4 (s.gpr .r28)).write .r9 (s.gpr .r29)).write .r10 (s.gpr .r30)).write
+    .r11 (s.gpr .r31)).write .r12 (s.gpr .r3)).write .r0 (s.gpr .r28)
+  have e₁ : runBlock isa [mov .r4 .r28, mov .r9 .r29, mov .r10 .r30, mov .r11 .r31, mov .r12 .r3, mov .r0 .r28]
+      s₀.callEntry = some s₁ := by
+    simp only [mov, runBlock_cons, exec_or_self, runStep_some, runBlock_nil]
+    simp only [s₁, gpr_write, c₀ .r28 (by decide), c₀ .r29 (by decide), c₀ .r30 (by decide),
+      c₀ .r31 (by decide), c₀ .r3 (by decide)]; rfl
   have g₁ : ∀ r, r ∉ [Reg.r0, .r4, .r5, .r6, .r9, .r10, .r11, .r12] → s₁.gpr r = s.gpr r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [s₁, gpr_write, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2.1,
+    simp only [s₁, gpr_write, hr.1, hr.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2.1,
       hr.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2, ite_false]
+    exact c₀ r (by simp [hr.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2])
   have v₁ : s₁.gpr .r6 = B ∧ s₁.gpr .r4 = BitVec.ofNat 64 k.1 ∧ s₁.gpr .r5 = BitVec.ofNat 64 (dirBit d) ∧
       s₁.gpr .r9 = s.gpr .r29 ∧ s₁.gpr .r10 = s.gpr .r30 ∧ s₁.gpr .r11 = s.gpr .r31 ∧
       s₁.gpr .r12 = s.gpr .r3 ∧ s₁.gpr .r0 = s.gpr .r28 ∧ s₁.gpr .r3 = p := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [s₁, gpr_write, hB, h28, hp]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [s₁, gpr_write, h28, hp, c₅, c₆, c₀ .r3 (by decide)]
   obtain ⟨r6₁, r4₁, r5₁, r9₁, r10₁, r11₁, r12₁, r0₁, r3₁⟩ := v₁
   refine WP.seq (WP.of_runBlock ⟨s₁, e₁, ?_⟩)
   have hS₁ : ScrIn s₁ B (dirCore d).total := ⟨hS.wr, hS.fit⟩

@@ -1725,7 +1725,11 @@ bnez t1, 210b
 22:
 .base64 "gzIEB/ES"
 beqz t0, 20b
-.base64 "omBBAYMyhAMDMwQGKHgjsGIAAHCBQhlxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEIzhTBCM8UwQjMFMGIzRTBiM4UwYjPFMGCWEBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "omBBAYMyhAMDMwQGKHgjsGIAAHCBQhlxCoOJQw=="
+211:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 211b
+.base64 "CWEBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
         vg_ffdh_parameter_candidate_sieved = sym super::ffdh::vg_ffdh_parameter_candidate_sieved::vg_ffdh_parameter_candidate_sieved,
     )

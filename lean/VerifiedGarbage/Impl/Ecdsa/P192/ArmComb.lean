@@ -1,19 +1,19 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.Arm.HComb
+public import VerifiedGarbage.Impl.Ecdsa.Arm.HCombSS
 public import VerifiedGarbage.Impl.Ecdsa.P192.Arm
-public import VerifiedGarbage.Impl.P192.HCombTable
+public import VerifiedGarbage.Impl.P192.HComb2Table
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Impl.EcKey.Arm
 public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
 /-! # P-192's generator by Hamburg's signed comb on 32-bit ARM
 
-Hamburg's comb (`Impl/Weierstrass/Arm/TCombH.lean`, `Cfg.hGenA`: its combs in ascending order, with incomplete additions) of `14` combs
-of `7` teeth `2` bits apart, with P-192's tables
-(`Impl/P192/HCombTable.lean`, the other targets'), and signing,
-public-key derivation and verification with it in place of the ladder for
-`[k]G`, from `k` (or `u`) in `K`. -/
+Hamburg's comb (`Impl/Weierstrass/Arm/TCombSS.lean`, `Cfg.hGenSS`: one Jacobian accumulator, its combs from
+the top down, with incomplete additions and no tail) of `13` combs of `7` teeth `2` bits apart and a top comb
+of `5`, with P-192's tables (`Impl/P192/HComb2Table.lean`), on the bits of `k mod n`, then the results of the
+scalars below `2^192` its last addition cannot give (`k mod n` one of `4811`, `n - 4811`), and signing, public-key derivation and verification with it in
+place of the ladder for `[k]G`, from `k` (or `u`) in `K`. -/
 
 @[expose] public section
 namespace VG.Impl.Weierstrass.Arm
@@ -23,21 +23,22 @@ at `ZERO`, `-y` in `ACC`, the bits of `B` in the ladder's slots from `DX`),
 its point additions by `vg_p192_point_add_umaal` if `u`. -/
 def p192CombWith (u : Bool) : TCombCfg :=
   let c := VG.Impl.Ecdsa.Arm.p192With u
-  { L := c.ladderCfg, F := c.SP, w := 7, J := 14, tsym := "VG_P192_HCOMB"
+  { L := c.ladderCfg, F := c.SP, w := 7, J := 13, tsym := "VG_P192_HCOMB"
     start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO,
     neg := c.sl VG.Impl.Ecdsa.Arm.ACC, u := u }
 
 def p192Comb : TCombCfg := p192CombWith false
 
 @[irreducible] def p192CombWords : List (BitVec 64) :=
-  VG.Impl.Weierstrass.tcombWords 3 (2^192) VG.Spec.P192.curve.p VG.Impl.P192.hcomb
+  VG.Impl.Weierstrass.tcombWords 3 (2^192) VG.Spec.P192.curve.p VG.Impl.P192.hcomb2
 
 def p192CombConsts : List (String × List (BitVec 64)) :=
   [(p192Comb.tsym,p192CombWords)]
 
 /-- The comb's code, from `k` in `K`: `vg_p192_mul_g`'s body. -/
 def combGeneratorP192With (u : Bool) : Prog VG.Arm.isa :=
-  (VG.Impl.Ecdsa.Arm.p192With u).hGenA (p192CombWith u) 2 false VG.Impl.Ecdsa.Arm.K
+  (VG.Impl.Ecdsa.Arm.p192With u).hGenSS (p192CombWith u) 5 VG.Impl.Ecdsa.Arm.K
+    (some (4811, VG.Impl.P192.hcomb2G4811.1, VG.Impl.P192.hcomb2G4811.2))
 
 /-- Where `vg_p192_mul_g` keeps the callee-saved registers: past the numbered slots, as `vg_<curve>_mul`'s. -/
 def mulGSaveP192With (u : Bool) : Nat := (VG.Impl.Ecdsa.Arm.p192With u).sl VG.Impl.Ecdsa.Arm.nslots

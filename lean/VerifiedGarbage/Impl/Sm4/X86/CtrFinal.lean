@@ -14,8 +14,7 @@ caller's callee-saved registers, then a block of the code's own. It is
 AES-CTR's final function's (`Impl/AesCtr/X86/Final.lean`) with SM4's
 arguments, around calls of an implementation of `vg_sm4_ctr`'s code, an
 internal function `name` with the code `core` (the baseline's:
-`vg_sm4_ctr_core`, `ctrFramed`, `vg_sm4_ctr`'s framed by its own working
-space on the stack), its four arguments pushed in a frame of their own
+`vg_sm4_ctr` itself, as emitted, `Impl.Sm4.X86.Fn.ctr`), its four arguments pushed in a frame of their own
 (`ctrCall`):
 
 1. our caller's `ebx`, `esi`, `edi` and `ebp` saved in `save`;
@@ -42,12 +41,6 @@ open VG.Impl.CmacAes.X86 (argOp at_)
 open VG.Impl.AesCfb.X86 (finalSaved)
 open VG.Impl.AesCtr.X86 (zeroSlots)
 open VG.Impl.Modes.X86 (tailByte)
-
-/-- `vg_sm4_ctr`'s code, with its working space on the stack: called as an
-internal function of its own, `vg_sm4_ctr_core`, rather than as `vg_sm4_ctr`,
-which also clears the registers and the stack it leaves
-(`Impl.Sm4.X86.Fn.ctr`). -/
-def ctrFramed : Prog isa := Impl.StackScratch.X86.withStackScratchWiped 1496 4 368 ctr
 
 /-- `save` (our stack argument 4) to `eax`, and the registers saved there. -/
 def ctrFinalSave : List Instr := .mov .eax (argOp 4) :: finalSaved.map fun p => .store (at_ .eax p.2) p.1

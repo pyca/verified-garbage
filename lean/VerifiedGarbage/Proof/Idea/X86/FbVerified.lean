@@ -97,27 +97,46 @@ def fbX86 (post : State → State → Prop) : Contract X86.isa where
     let scratch : Region := ⟨(arg s 4).setWidth 64, 8 * 23⟩
     let args : Region := ⟨argAddr s 0, 20⟩
     let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
+    let stk : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩
     s.rd = [sched, args] ∧ s.wr = [data, iv, scratch] ∧
     sched.Disjoint scratch ∧ iv.Disjoint data ∧ iv.Disjoint scratch ∧ data.Disjoint scratch ∧
     args.Disjoint data ∧ args.Disjoint iv ∧ args.Disjoint scratch ∧
     ret.Disjoint data ∧ ret.Disjoint iv ∧ ret.Disjoint scratch ∧
     (arg s 0).toNat + 104 ≤ 2 ^ 32 ∧ (arg s 1).toNat + 8 ≤ 2 ^ 32 ∧
     (arg s 2).toNat + 8 * (arg s 3).toNat ≤ 2 ^ 32 ∧ (arg s 4).toNat + 8 * 23 ≤ 2 ^ 32 ∧
-    (s.gpr .esp).toNat + 24 ≤ 2 ^ 32
+    (s.gpr .esp).toNat + 24 ≤ 2 ^ 32 ∧
+    stk.Disjoint data ∧ stk.Disjoint iv ∧ stk.Disjoint scratch ∧ stk.Disjoint args ∧ stk.Disjoint sched ∧
+    4 ≤ (s.gpr .esp).toNat
   post := post
   pub s₁ s₂ := s₁.gpr .esp = s₂.gpr .esp ∧ ∀ i < 5, arg s₁ i = arg s₂ i
+
+/-- The core's four bytes of stack, as the contracts write them. -/
+theorem stk_eq {s : State} (h : 4 ≤ (s.gpr .esp).toNat) :
+    Proof.Modes.X86.stkRegion (Proof.Modes.X86.E s) modeCore.stack =
+      ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ := by
+  show (⟨(s.gpr .esp - BitVec.ofNat 32 4).setWidth 64, 4⟩ : Region) = _
+  rw [VG.X86.Taint.sub_setWidth h]
+
+/-- The stack below the return address is apart from it. -/
+theorem stk_ret (s : State) :
+    Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ ⟨(s.gpr .esp).setWidth 64, 4⟩ :=
+  (VG.Offset.base_disjoint_below _ (by decide)).symm
+
+/-- The modes' slots are in the scratch buffer. -/
+theorem modeSlots_sub (S : BitVec 32) :
+    Region.Sub ⟨Proof.Modes.X86.slotA S modeCore.slots, 40⟩ ⟨S.setWidth 64, 8 * 23⟩ :=
+  VG.Offset.sub_base _ (by simp only [modeCore, coreSlots, bufSlot, Impl.Idea.X86.slots]; omega_using [])
 
 /-- `fbX86`'s precondition gives the modes'. -/
 theorem seqPre_of {post : State → State → Prop} {M : Mode} (hstep : M.step = 8) {s : State}
     (h : (fbX86 post).pre s) : SeqPre modeCore M s := by
-  obtain ⟨hrd, hwr, dKS, dVD, dVS, dDS, dAD, dAV, dAS, dRD, dRV, dRS, fK, fV, fD, fS, fE⟩ := h
+  obtain ⟨hrd, hwr, dKS, dVD, dVS, dDS, dAD, dAV, dAS, dRD, dRV, dRS, fK, fV, fD, fS, fE, sD, sV, sS, sA, sK, sE⟩ := h
   have hL := modeCoreSpec.layout
   refine ⟨(by rw [hrd]; simp [modeCore]), fE, ⟨(by rw [hwr]; simp [modeCore, coreSlots, bufSlot, Impl.Idea.X86.slots]),
       (by simp only [modeCore, coreSlots, bufSlot, Impl.Idea.X86.slots]; omega_arith)⟩, (by rw [hwr]; simp [modeCore]),
     (fun _ => by rw [hwr]; simp [modeCore]), (by simp only [modeCore]; omega_arith), (by rw [hwr, hstep]; simp [modeCore]),
     (by rw [hstep]; exact fD), ?_, ?_, (fun _ => ?_), ?_, ?_, ?_, ?_,
-    (fun _ => ?_), disjoint_empty _ _, disjoint_empty _ _,
-    disjoint_empty _ _, disjoint_empty _ _, (by simp [modeCore]), (by rw [hstep]; simp [modeCore]), hL⟩
+    (fun _ => ?_), ?_, ?_, ?_, ?_, sE, (by rw [hstep]; simp [modeCore]), hL⟩
   · rw [hstep, scr_eq]; exact dDS
   · rw [scr_eq]; exact dVS
   · rw [hstep]; exact dVD
@@ -126,17 +145,24 @@ theorem seqPre_of {post : State → State → Prop} {M : Mode} (hstep : M.step =
   · rw [scr_eq]; exact dRS
   · rw [hstep]; exact dRD
   · exact dRV
+  · rw [stk_eq sE, hstep]; exact sD
+  · rw [stk_eq sE]; exact sS.sub_right (modeSlots_sub _)
+  · rw [stk_eq sE]; exact sA
+  · rw [stk_eq sE]; exact stk_ret s
 
 theorem keyArgs_of {post : State → State → Prop} {s : State} (h : (fbX86 post).pre s) :
     KeyArgs s [Modes.X86.scrR s modeCore] (Spec.Idea.scheduleAt s.mem ((arg s 0).setWidth 64)) := by
-  obtain ⟨hrd, -, dKS, -, -, -, -, -, dAS, -, -, -, fK, -, -, -, -⟩ := h
+  obtain ⟨hrd, -, dKS, -, -, -, -, -, dAS, -, -, -, fK, -, -, -, -, -, -, sS, -, -, sE⟩ := h
   refine ⟨arg s 0, ⟨⟨argAddr s 0, 20⟩, by rw [hrd]; simp, ?_⟩, rfl, rfl, by rw [hrd]; simp, fK, fun r hr => ?_,
-    fun r hr => ?_⟩
+    fun r hr => ?_, fun r hr => ?_⟩
   · show (⟨argAddr s 0, 20⟩ : Region).Contains (argAddr s 0) 4
     simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega_arith
   · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]; exact dKS
   · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]
     exact dAS.sub_left (Region.sub_prefix (by decide))
+  · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]
+    rw [show Proof.Modes.X86.stkRegion (s.gpr .esp) 4 = Proof.Modes.X86.stkRegion (Proof.Modes.X86.E s) modeCore.stack from rfl,
+      stk_eq sE]; exact sS
 
 theorem data_eq (m : Mem) (s : State) :
     Proof.Modes.chunksAt (4 * modeCore.bw) m ((arg s 2).setWidth 64) (arg s 3).toNat = dataAt m s :=
@@ -176,14 +202,14 @@ theorem cfbDecrypt_wp {s₀ : State} (hp : (fbX86 cfbDecPost).pre s₀) :
 `scratch` known to be the base addresses of the writable regions. -/
 def fbTaint : VG.X86.Taint.T :=
   { regs := .ofList [.esp], flags := false, lens := [0, 8, 8 * 23], argLen := 24,
-    argBases := [(12, 0), (8, 1), (20, 2)] }
+    argBases := [(12, 0), (8, 1), (20, 2)], room := 4 }
 
 theorem fbTaint_wf {post : State → State → Prop} {s : State} (hp : (fbX86 post).pre s) :
     VG.X86.Taint.Wf fbTaint s := by
-  obtain ⟨hrd, hwr, dKS, dVD, dVS, dDS, dAD, dAV, dAS, dRD, dRV, dRS, fK, fV, fD, fS, fE⟩ := hp
-  refine VG.X86.Taint.Wf.entry rfl rfl ⟨fun _ => ⟨?_, ?_, ?_⟩,
+  obtain ⟨hrd, hwr, dKS, dVD, dVS, dDS, dAD, dAV, dAS, dRD, dRV, dRS, fK, fV, fD, fS, fE, sD, sV, sS, -, -, sE⟩ := hp
+  refine VG.X86.Taint.Wf.entryRoom rfl ⟨fun _ => ⟨?_, ?_, ?_⟩,
     fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim,
-    fun _ => ⟨by simp only [fbTaint]; omega_arith, ?_⟩, ?_⟩
+    fun _ => ⟨by simp only [fbTaint]; omega_arith, ?_⟩, ?_⟩ fun _ => ⟨sE, ?_⟩
   · rw [hwr]
     exact .cons (Nat.zero_le _) (.cons (Nat.le_refl _) (.cons (Nat.le_refl _) .nil))
   · simp only [hwr, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
@@ -200,12 +226,17 @@ theorem fbTaint_wf {post : State → State → Prop} {s : State} (hp : (fbX86 po
     simp only [fbTaint, List.mem_cons, List.not_mem_nil, or_false] at hp'
     rcases hp' with rfl | rfl | rfl <;> refine ⟨by decide, ?_⟩ <;>
       simp [VG.X86.Taint.region, hwr, addr, arg, argAddr]
+  · simp only [hwr, List.mem_cons, List.not_mem_nil, or_false]
+    rintro r (rfl | rfl | rfl)
+    · exact sD
+    · exact sV
+    · exact sS
 
 theorem fbTaint_agree {post : State → State → Prop} {s₁ s₂ : State} (h₁ : (fbX86 post).pre s₁)
     (h₂ : (fbX86 post).pre s₂) (hpub : (fbX86 post).pub s₁ s₂) : VG.X86.Taint.Agree fbTaint s₁ s₂ := by
   obtain ⟨hesp, ha⟩ := hpub
-  obtain ⟨-, hwr₁, -, -, -, -, -, -, -, -, -, -, -, -, -, -, fE₁⟩ := id h₁
-  obtain ⟨-, hwr₂, -, -, -, -, -, -, -, -, -, -, -, -, -, -, fE₂⟩ := id h₂
+  obtain ⟨-, hwr₁, -, -, -, -, -, -, -, -, -, -, -, -, -, -, fE₁, -, -, -, -, -, -⟩ := id h₁
+  obtain ⟨-, hwr₂, -, -, -, -, -, -, -, -, -, -, -, -, -, -, fE₂, -, -, -, -, -, -⟩ := id h₂
   refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun _ => ?_, fbTaint_wf h₁, fbTaint_wf h₂,
     VG.X86.Taint.slotsOk_empty, VG.X86.Taint.slotsAgree_empty, fun _ => hesp,
     fun k h4 hk => ?_⟩
@@ -243,13 +274,16 @@ def wideContract (post : State → State → Prop) : Contract isa :=
       let scratch : Region := ⟨(arg s 4).setWidth 64, 8 * 23⟩
       let args : Region := ⟨argAddr s 0, 20⟩
       let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
+      let stk : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩
       s.rd = [sched] ∧ s.wr = [iv, data, scratch, args] ∧
       sched.Disjoint scratch ∧ iv.Disjoint data ∧ iv.Disjoint scratch ∧ data.Disjoint scratch ∧
       args.Disjoint data ∧ args.Disjoint iv ∧ args.Disjoint scratch ∧
       ret.Disjoint data ∧ ret.Disjoint iv ∧ ret.Disjoint scratch ∧
       (arg s 0).toNat + 104 ≤ 2 ^ 32 ∧ (arg s 1).toNat + 8 ≤ 2 ^ 32 ∧
       (arg s 2).toNat + 8 * (arg s 3).toNat ≤ 2 ^ 32 ∧ (arg s 4).toNat + 8 * 23 ≤ 2 ^ 32 ∧
-      (s.gpr .esp).toNat + 24 ≤ 2 ^ 32 }
+      (s.gpr .esp).toNat + 24 ≤ 2 ^ 32 ∧
+      stk.Disjoint data ∧ stk.Disjoint iv ∧ stk.Disjoint scratch ∧ stk.Disjoint args ∧ stk.Disjoint sched ∧
+      4 ≤ (s.gpr .esp).toNat }
 
 def narrowRd (s : State) : List Region := [⟨(arg s 0).setWidth 64, 104⟩, ⟨argAddr s 0, 20⟩]
 def narrowWr (s : State) : List Region :=
@@ -280,7 +314,7 @@ def satState : State where
   wr := [⟨0x2000, 8⟩, ⟨0x3000, 0⟩, ⟨0x4000, 184⟩, ⟨0x8004, 20⟩]
 
 theorem wide_implies_ofb :
-    (wideContract ofbPost).Implies (Proof.Idea.fbScratchContract X86.abi 23 Proof.Idea.ofbPost) := by
+    (wideContract ofbPost).Implies (Proof.Idea.fbScratchContract X86.abi 23 Proof.Idea.ofbPost 4) := by
   refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
   · intro s h
     sig_pre [Proof.Idea.fbScratchContract, Proof.Idea.fbScratchSig, Spec.Idea.ofbSig, Proof.Idea.ofbPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, ofbPost] at h
@@ -299,7 +333,7 @@ theorem wide_implies_ofb :
       [satState, arg, argAddr, Mem.readW, Mem.read] using satState
 
 theorem wide_implies_cfbEnc :
-    (wideContract cfbEncPost).Implies (Proof.Idea.fbScratchContract X86.abi 23 Proof.Idea.cfbEncPost) := by
+    (wideContract cfbEncPost).Implies (Proof.Idea.fbScratchContract X86.abi 23 Proof.Idea.cfbEncPost 4) := by
   refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
   · intro s h
     sig_pre [Proof.Idea.fbScratchContract, Proof.Idea.fbScratchSig, Spec.Idea.ofbSig, Proof.Idea.cfbEncPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, cfbEncPost] at h
@@ -318,7 +352,7 @@ theorem wide_implies_cfbEnc :
       [satState, arg, argAddr, Mem.readW, Mem.read] using satState
 
 theorem wide_implies_cfbDec :
-    (wideContract cfbDecPost).Implies (Proof.Idea.fbScratchContract X86.abi 23 Proof.Idea.cfbDecPost) := by
+    (wideContract cfbDecPost).Implies (Proof.Idea.fbScratchContract X86.abi 23 Proof.Idea.cfbDecPost 4) := by
   refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
   · intro s h
     sig_pre [Proof.Idea.fbScratchContract, Proof.Idea.fbScratchSig, Spec.Idea.ofbSig, Proof.Idea.cfbDecPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, cfbDecPost] at h
@@ -350,7 +384,7 @@ def frameSat : State where
   wr := [⟨0x2000, 8⟩, ⟨0x3000, 0⟩, ⟨0x8004, 16⟩]
 
 theorem frameSat_pre (post : Spec.Idea.ofbSig.Post X86.abi.ptrBits) :
-    ∃ s, (Spec.Idea.ofbSig.contract X86.abi (post := post) (writeArgs := true) (stack := 208)).pre s := by
+    ∃ s, (Spec.Idea.ofbSig.contract X86.abi (post := post) (writeArgs := true) (stack := 212)).pre s := by
   implies_sat [Spec.Idea.ofbSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     [frameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using frameSat
 
@@ -387,23 +421,23 @@ theorem fb_verified {post : State → State → Prop} {c : Prog isa}
     idea_fb_narrow
     exact h
 
-theorem ofb_verified : Verified X86.target ofb (Proof.Idea.fbScratchContract X86.abi 23 Proof.Idea.ofbPost) :=
+theorem ofb_verified : Verified X86.target ofb (Proof.Idea.fbScratchContract X86.abi 23 Proof.Idea.ofbPost 4) :=
   fb_verified (fun _ hs => ofb_wp_x86 hs) ofb_ct (fun _ _ _ _ _ _ h => h) wide_implies_ofb
 
 theorem cfbEncrypt_verified :
-    Verified X86.target cfbEncrypt (Proof.Idea.fbScratchContract X86.abi 23 Proof.Idea.cfbEncPost) :=
+    Verified X86.target cfbEncrypt (Proof.Idea.fbScratchContract X86.abi 23 Proof.Idea.cfbEncPost 4) :=
   fb_verified (fun _ hs => cfbEncrypt_wp hs) cfbEncrypt_ct (fun _ _ _ _ _ _ h => h) wide_implies_cfbEnc
 
 theorem cfbDecrypt_verified :
-    Verified X86.target cfbDecrypt (Proof.Idea.fbScratchContract X86.abi 23 Proof.Idea.cfbDecPost) :=
+    Verified X86.target cfbDecrypt (Proof.Idea.fbScratchContract X86.abi 23 Proof.Idea.cfbDecPost 4) :=
   fb_verified (fun _ hs => cfbDecrypt_wp hs) cfbDecrypt_ct (fun _ _ _ _ _ _ h => h) wide_implies_cfbDec
 
 /-- `ofb` with its working space on the stack. -/
 theorem ofb_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 ofb)
-      (Spec.Idea.ofbContract X86.abi 208) :=
+      (Spec.Idea.ofbContract X86.abi 212) :=
   X86.Verified.stackScratchWiped (sig := Spec.Idea.ofbSig) (nm := "scratch") (e := .u64)
-    (n := 23) (post := Proof.Idea.ofbPost X86.abi.ptrBits) (wa := true) (stack := 0)
+    (n := 23) (post := Proof.Idea.ofbPost X86.abi.ptrBits) (wa := true) (stack := 4)
     (bytes := 208) ofb_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Idea.ofbPost_local _) (Proof.Idea.ofbPostOut_local _) (frameSat_pre _)
@@ -411,9 +445,9 @@ theorem ofb_framed :
 /-- `cfbEncrypt` with its working space on the stack. -/
 theorem cfbEncrypt_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 cfbEncrypt)
-      (Spec.Idea.cfbEncryptContract X86.abi 208) :=
+      (Spec.Idea.cfbEncryptContract X86.abi 212) :=
   X86.Verified.stackScratchWiped (sig := Spec.Idea.cfbSig) (nm := "scratch") (e := .u64)
-    (n := 23) (post := Proof.Idea.cfbEncPost X86.abi.ptrBits) (wa := true) (stack := 0)
+    (n := 23) (post := Proof.Idea.cfbEncPost X86.abi.ptrBits) (wa := true) (stack := 4)
     (bytes := 208) cfbEncrypt_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Idea.cfbEncPost_local _) (Proof.Idea.cfbEncPostOut_local _) (frameSat_pre _)
@@ -421,9 +455,9 @@ theorem cfbEncrypt_framed :
 /-- `cfbDecrypt` with its working space on the stack. -/
 theorem cfbDecrypt_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 cfbDecrypt)
-      (Spec.Idea.cfbDecryptContract X86.abi 208) :=
+      (Spec.Idea.cfbDecryptContract X86.abi 212) :=
   X86.Verified.stackScratchWiped (sig := Spec.Idea.cfbSig) (nm := "scratch") (e := .u64)
-    (n := 23) (post := Proof.Idea.cfbDecPost X86.abi.ptrBits) (wa := true) (stack := 0)
+    (n := 23) (post := Proof.Idea.cfbDecPost X86.abi.ptrBits) (wa := true) (stack := 4)
     (bytes := 208) cfbDecrypt_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Idea.cfbDecPost_local _) (Proof.Idea.cfbDecPostOut_local _) (frameSat_pre _)

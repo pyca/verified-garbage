@@ -38,36 +38,11 @@ which is `Proof.Ecdsa.X86_64.BrainpoolP384r1.signX86_64`).
 namespace VG.Proof.Ecdsa.Rfc6979.X86_64
 
 open VG VG.X86_64
+open VG.Proof.Ecdsa.X86_64.BrainpoolP384r1 (brainpoolp384r1W brainpoolp384r1W_length brainpoolp384r1TW_length brainpoolp384r1SatMem brainpoolp384r1SatMem_held
+  brainpoolp384r1SatMem_heldT)
 
 theorem coreK_brainpoolp384r1 : coreK Impl.Ecdsa.X86_64.brainpoolp384r1S = Proof.Ecdsa.X86_64.BrainpoolP384r1.signX86_64 :=
   rfl
-
-/-! ## The comb's tables -/
-
-/-- The words of the comb's tables (`VG_BRAINPOOLP384R1_COMB`). -/
-abbrev brainpoolp384r1W : List (BitVec 64) :=
-  Impl.Ecdsa.X86_64.brainpoolp384r1S.combWords Impl.Ecdsa.X86_64.brainpoolp384r1Comb
-
-theorem brainpoolp384r1_hcomb_len : Impl.BrainpoolP384r1.hcomb.length = 28 := by decide
-
-theorem brainpoolp384r1_hcomb_lenH : ∀ j < 28, (Impl.BrainpoolP384r1.hcomb.getD j []).length = 64 := by
-  decide
-
-/-- `brainpoolp384r1W` has `28 · 64 · 12` words. -/
-theorem brainpoolp384r1W_length : brainpoolp384r1W.length = 21504 :=
-  (Proof.Weierstrass.tcombWords_length (n := Impl.Ecdsa.X86_64.brainpoolp384r1S.n) (R := Impl.Ecdsa.X86_64.brainpoolp384r1S.R)
-    (p := Impl.Ecdsa.X86_64.brainpoolp384r1S.C.p)
-    (H := 64) (tbl := Impl.BrainpoolP384r1.hcomb) brainpoolp384r1_hcomb_len brainpoolp384r1_hcomb_lenH).trans rfl
-
-/-- The memory of the contracts' witnesses: the tables at `0x100000`
-(irreducible: unfolding it in a definitional check would evaluate the
-tables). -/
-@[irreducible] def brainpoolp384r1SatMem : Mem := constMem 0x100000 brainpoolp384r1W
-
-theorem brainpoolp384r1SatMem_held : ∀ i < brainpoolp384r1W.length,
-    brainpoolp384r1SatMem.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = brainpoolp384r1W.getD i 0 := by
-  unfold brainpoolp384r1SatMem
-  exact constMem_held _ _ (by rw [brainpoolp384r1W_length]; omega_using [])
 
 /-! ## The curve's blocks -/
 
@@ -107,11 +82,13 @@ def brainpoolp384r1 (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve)
 theorem brainpoolp384r1T_verified (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve)
     (hI : Weierstrass.X86_64.InvSounds)
     (vs : List Proof.Pbkdf2.Md.X86_64.MdHash)
-    (h : OK vs ∧ "VG_BRAINPOOLP384R1_COMB" ∉ Proof.HmacTable.X86_64.names vs) :
+    (h : OK vs ∧ "VG_BRAINPOOLP384R1_COMB" ∉ Proof.HmacTable.X86_64.names vs ∧
+      "VG_BRAINPOOLP384R1_COMB_TOP" ∉ Proof.HmacTable.X86_64.names vs) :
     Verified X86_64.target (signCodeT (brainpoolp384r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1 Impl.Ecdsa.X86_64.brainpoolp384r1S.combConsts vs) := by
-  have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1) h.1 brainpoolp384r1SatMem h.2
-    (by rw [brainpoolp384r1W_length]; decide) brainpoolp384r1SatMem_held (by decide) rfl
+  have hsat := sat_two (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1) h.1 brainpoolp384r1SatMem h.2.1 h.2.2 (by decide)
+    (by rw [brainpoolp384r1W_length]; decide) (by rw [brainpoolp384r1TW_length]; decide) brainpoolp384r1SatMem_held brainpoolp384r1SatMem_heldT
+    (by decide) rfl
   exact signT_verified ⟨rfl, by decide, by decide⟩ rfl h.1 hsat
 
 
@@ -122,7 +99,8 @@ theorem brainpoolp384r1_stub (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (
 
 /-- `vg_ecdsa_brainpoolp384r1_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Fn.sign`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
-theorem brainpoolp384r1T_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_BRAINPOOLP384R1_COMB" ∉ Proof.HmacTable.X86_64.names vs)
+theorem brainpoolp384r1T_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_BRAINPOOLP384R1_COMB" ∉ Proof.HmacTable.X86_64.names vs ∧
+      "VG_BRAINPOOLP384R1_COMB_TOP" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (brainpoolp384r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1.tries vs))
       (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1 Impl.Ecdsa.X86_64.brainpoolp384r1S.combConsts vs) 32 :=

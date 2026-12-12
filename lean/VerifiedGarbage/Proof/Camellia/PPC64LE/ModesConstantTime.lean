@@ -26,7 +26,7 @@ meta import VerifiedGarbage.Proof.Framework.RegSet
 Only the pointers, the number of rounds and the count (`r3`–`r8`) are
 public. The analysis is `VG.PPC64LE.slotTaint`: the modes keep the number of
 rounds in `r28` and their state (the IV's address, the steps left and the
-data pointer) in `r29`–`r31`. The inlined body of
+data pointer) in `r29`–`r31`. The body of
 `vg_camellia_prepare_keys` stores through a pointer the analysis cannot
 place, so the core keeps them meanwhile in registers the body does not
 write; `vg_camellia_crypt_prepared` saves them in its working space (the

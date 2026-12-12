@@ -1809,6 +1809,8 @@ vg_cast5_ofb:
 	addi t0, zero, 0
 	addi sp, sp, -128
 	addi t1, sp, 0
+	addi t2, zero, 2
+268:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -1817,14 +1819,9 @@ vg_cast5_ofb:
 	sd t0, 40(t1)
 	sd t0, 48(t1)
 	sd t0, 56(t1)
-	sd t0, 64(t1)
-	sd t0, 72(t1)
-	sd t0, 80(t1)
-	sd t0, 88(t1)
-	sd t0, 96(t1)
-	sd t0, 104(t1)
-	sd t0, 112(t1)
-	sd t0, 120(t1)
+	addi t1, t1, 64
+	addi t2, t2, -1
+	bnez t2, 268b
 	addi sp, sp, 128
 	addi a0, zero, 0
 	addi a1, zero, 0
@@ -3725,6 +3722,8 @@ vg_cast5_ofb_final:
 	addi t0, zero, 0
 	addi sp, sp, -128
 	addi t1, sp, 0
+	addi t2, zero, 2
+280:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -3733,14 +3732,9 @@ vg_cast5_ofb_final:
 	sd t0, 40(t1)
 	sd t0, 48(t1)
 	sd t0, 56(t1)
-	sd t0, 64(t1)
-	sd t0, 72(t1)
-	sd t0, 80(t1)
-	sd t0, 88(t1)
-	sd t0, 96(t1)
-	sd t0, 104(t1)
-	sd t0, 112(t1)
-	sd t0, 120(t1)
+	addi t1, t1, 64
+	addi t2, t2, -1
+	bnez t2, 280b
 	addi sp, sp, 128
 	addi a0, zero, 0
 	addi a1, zero, 0

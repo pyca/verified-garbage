@@ -59,9 +59,9 @@ def geo (pLen qLen : Nat) (G : ParameterSearch.Hash) (suffix : String) (round : 
   qLen := qLen
   G := G
   qName := s!"vg_dsa_probable_prime_{8 * qLen}" ++ suffix
-  qCode := ProbablePrime.code (8 * qLen) ("vg_miller_rabin_round" ++ suffix) round
+  qCode := ProbablePrime.code (8 * qLen) ("vg_dsa_probable_prime" ++ suffix) ("vg_miller_rabin_round" ++ suffix) round
   pName := s!"vg_dsa_probable_prime_{8 * pLen}" ++ suffix
-  pCode := ProbablePrime.code (8 * pLen) ("vg_miller_rabin_round" ++ suffix) round
+  pCode := ProbablePrime.code (8 * pLen) ("vg_dsa_probable_prime" ++ suffix) ("vg_miller_rabin_round" ++ suffix) round
   checkName := "vg_dsa_check_parameters"
   checkCode := Params.checkParameters
 

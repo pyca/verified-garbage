@@ -155,27 +155,34 @@ private theorem key_control (i : Nat) (hi : i < 3) : keySat.mem.readW (0x4000 + 
   have small : ∀ i < 3, ((0x4000 : Addr) + BitVec.ofNat 64 (8 * i)).toNat + 64 / 8 ≤ 0x100000 := by decide
   exact small i hi
 
-private theorem key_sat : ∃ s, (cachedKeySearchContract abi 72).pre s := by
-  refine ⟨keySat, ?_⟩
-  sig_pre [cachedKeySearchContract, cachedKeySearchSig, keySearchSig, pLenValid, domainLenValid,
-    generationContextAt, abi, argRegs, key_args]
-  simp only [a0, a1, a2, a3, a4, a5, a6, a7, a8]
-  repeat' apply And.intro
-  all_goals first
-    | rfl
-    | decide
-    | (apply Region.disjoint_of_sep; decide)
-    | (change domainValid 64 (Spec.Rsa.bytesAt keySat.mem 0x3000 128) = true
-       rw [key_domain]; exact CachedSat.domain_valid)
-    | (change generationPrecompute 64 (Spec.Rsa.bytesAt keySat.mem 0x3000 128) =
-          some (Spec.Rsa.wordsAt keySat.mem 0x100000 275)
-       rw [key_domain]; exact (CachedSat.canonical keyBase).2)
-    | (change (keySat.mem.readW 0x4000 64).toNat ≤ 128
-       rw [show (0x4000 : Addr) = 0x4000 + BitVec.ofNat 64 (8 * 0) from rfl, key_control 0 (by decide)]; decide)
-    | (change (keySat.mem.readW (0x4000 + 8) 64).toNat ≤ 128
-       rw [show (0x4000 + 8 : Addr) = 0x4000 + BitVec.ofNat 64 (8 * 1) from rfl, key_control 1 (by decide)]; decide)
-    | (change keySat.mem.readW (0x4000 + 16) 64 = BitVec.ofNat 64 64
-       rw [show (0x4000 + 16 : Addr) = 0x4000 + BitVec.ofNat 64 (8 * 2) from rfl, key_control 2 (by decide)]; decide)
+private theorem key_satN {n : Nat} (hn : n = 72 ∨ n = 168) : ∃ s, (cachedKeySearchContract abi n).pre s := by
+  rcases hn with rfl | rfl
+  all_goals
+    refine ⟨keySat, ?_⟩
+    sig_pre [cachedKeySearchContract, cachedKeySearchSig, keySearchSig, pLenValid, domainLenValid,
+      generationContextAt, abi, argRegs, key_args]
+    simp only [a0, a1, a2, a3, a4, a5, a6, a7, a8]
+    repeat' apply And.intro
+    all_goals first
+      | rfl
+      | decide
+      | (apply Region.disjoint_of_sep; decide)
+      | (change domainValid 64 (Spec.Rsa.bytesAt keySat.mem 0x3000 128) = true
+         rw [key_domain]; exact CachedSat.domain_valid)
+      | (change generationPrecompute 64 (Spec.Rsa.bytesAt keySat.mem 0x3000 128) =
+            some (Spec.Rsa.wordsAt keySat.mem 0x100000 275)
+         rw [key_domain]; exact (CachedSat.canonical keyBase).2)
+      | (change (keySat.mem.readW 0x4000 64).toNat ≤ 128
+         rw [show (0x4000 : Addr) = 0x4000 + BitVec.ofNat 64 (8 * 0) from rfl, key_control 0 (by decide)]; decide)
+      | (change (keySat.mem.readW (0x4000 + 8) 64).toNat ≤ 128
+         rw [show (0x4000 + 8 : Addr) = 0x4000 + BitVec.ofNat 64 (8 * 1) from rfl, key_control 1 (by decide)]; decide)
+      | (change keySat.mem.readW (0x4000 + 16) 64 = BitVec.ofNat 64 64
+         rw [show (0x4000 + 16 : Addr) = 0x4000 + BitVec.ofNat 64 (8 * 2) from rfl, key_control 2 (by decide)]; decide)
+
+private theorem key_sat : ∃ s, (cachedKeySearchContract abi 72).pre s := key_satN (.inl rfl)
+
+/-- With 168 bytes of stack. -/
+theorem key_sat168 : ∃ s, (cachedKeySearchContract abi 168).pre s := key_satN (.inr rfl)
 
 theorem key_implies : keyContract.Implies (cachedKeySearchContract abi 72) where
   pre := key_implies_pre

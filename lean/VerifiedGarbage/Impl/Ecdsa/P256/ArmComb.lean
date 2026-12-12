@@ -1,19 +1,19 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.Arm.HComb
+public import VerifiedGarbage.Impl.Ecdsa.Arm.HCombSS
 public import VerifiedGarbage.Impl.Ecdsa.P256.Arm
-public import VerifiedGarbage.Impl.P256.HCombTable
+public import VerifiedGarbage.Impl.P256.HComb2Table
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Impl.EcKey.Arm
 public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
 /-! # P-256's generator by Hamburg's signed comb on 32-bit ARM
 
-Hamburg's comb (`Impl/Weierstrass/Arm/TCombH.lean`, `Cfg.hGenA`: its combs in ascending order, with incomplete additions) of `19` combs
-of `7` teeth `2` bits apart, with P-256's tables
-(`Impl/P256/HCombTable.lean`, the other targets'), and signing,
-public-key derivation and verification with it in place of the ladder for
-`[k]G`, from `k` (or `u`) in `K`. -/
+Hamburg's comb (`Impl/Weierstrass/Arm/TCombSS.lean`, `Cfg.hGenSS`: one Jacobian accumulator, its combs from
+the top down, with incomplete additions and no tail) of `25` combs of `5` teeth `2` bits apart and a top comb
+of `3`, with P-256's tables (`Impl/P256/HComb2Table.lean`), on the bits of `k mod n`, which no scalar below
+`2^256` needs a fix after (`O`'s `Y` alone), and signing, public-key derivation and verification with it in
+place of the ladder for `[k]G`, from `k` (or `u`) in `K`. -/
 
 @[expose] public section
 namespace VG.Impl.Weierstrass.Arm
@@ -23,21 +23,21 @@ at `ZERO`, `-y` in `ACC`, the bits of `B` in the ladder's slots from `DX`),
 its point additions by `vg_p256_point_add_umaal` if `u`. -/
 def p256CombWith (u : Bool) : TCombCfg :=
   let c := VG.Impl.Ecdsa.Arm.p256With u
-  { L := c.ladderCfg, F := c.SP, w := 7, J := 19, tsym := "VG_P256_HCOMB"
+  { L := c.ladderCfg, F := c.SP, w := 5, J := 25, tsym := "VG_P256_HCOMB"
     start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO,
     neg := c.sl VG.Impl.Ecdsa.Arm.ACC, u := u }
 
 def p256Comb : TCombCfg := p256CombWith false
 
 @[irreducible] def p256CombWords : List (BitVec 64) :=
-  VG.Impl.Weierstrass.tcombWords 4 (2^256) VG.Spec.P256.curve.p VG.Impl.P256.hcomb
+  VG.Impl.Weierstrass.tcombWords 4 (2^256) VG.Spec.P256.curve.p VG.Impl.P256.hcomb2
 
 def p256CombConsts : List (String × List (BitVec 64)) :=
   [(p256Comb.tsym,p256CombWords)]
 
 /-- The comb's code, from `k` in `K`: `vg_p256_mul_g`'s body. -/
 def combGeneratorP256With (u : Bool) : Prog VG.Arm.isa :=
-  (VG.Impl.Ecdsa.Arm.p256With u).hGenA (p256CombWith u) 2 false VG.Impl.Ecdsa.Arm.K
+  (VG.Impl.Ecdsa.Arm.p256With u).hGenSS (p256CombWith u) 3 VG.Impl.Ecdsa.Arm.K none
 
 /-- Where `vg_p256_mul_g` keeps the callee-saved registers: past the numbered slots, as `vg_<curve>_mul`'s. -/
 def mulGSaveP256With (u : Bool) : Nat := (VG.Impl.Ecdsa.Arm.p256With u).sl VG.Impl.Ecdsa.Arm.nslots

@@ -5,41 +5,22 @@
 // gives.
 
 vg_p384_comb_point:
-	add x26, x0, #672
-	ldp x17, x22, [x26, #0]
-	ldp x23, x11, [x26, #16]
-	ldp x12, x13, [x26, #32]
-	ldr x6, [x0, #720]
-	movz x2, #255, lsl #0
-	and x3, x17, x2
+	umov x2, v30.d[0]
+	lsl x3, x2, #3
+	sub x3, x0, x3
+	add x3, x3, #1472
+	ldr x3, [x3, #0]
+	and x1, x3, #0x3f
+	and x3, x3, #0xff
 	str x3, [x0, #768]
-	extr x17, x22, x17, #7
-	extr x22, x23, x22, #7
-	extr x23, x11, x23, #7
-	extr x11, x12, x11, #7
-	extr x12, x13, x12, #7
-	extr x13, x6, x13, #7
-	lsr x6, x6, #7
-	str x6, [x0, #720]
-	add x26, x0, #672
-	stp x17, x22, [x26, #0]
-	stp x23, x11, [x26, #16]
-	stp x12, x13, [x26, #32]
-	lsr x2, x3, #7
-	movz x1, #0, lsl #0
-	sub x2, x1, x2
-	eor x1, x3, x2
-	movz x2, #255, lsl #0
-	and x1, x1, x2
-	add x1, x1, #1
-	lsr x1, x1, #1
-	sub x1, x1, #1
-	umov x16, v30.d[0]
-	sub x2, x16, #2
-	lsr x2, x2, #63
-	add x16, x16, x2
-	movz x2, #56, lsl #0
-	sub x16, x2, x16
+	movz x16, #56, lsl #0
+	sub x16, x16, x2
+	movz x17, #373, lsl #0
+	mul x17, x16, x17
+	lsr x17, x17, #12
+	movz x2, #11, lsl #0
+	mul x2, x17, x2
+	sub x16, x16, x2
 	movz x2, #6144, lsl #0
 	mul x16, x16, x2
 	adrp x2, {VG_P384_COMB}

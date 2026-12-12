@@ -20,18 +20,16 @@ puts 28 bytes above the frame's base for five arguments, is at a multiple
 of 16 when `esp` is one at the call: the places and the blocks, at
 multiples of 16 in it, which every round loads and stores, then cross no
 page, or line of the cache (the keys, as `AesNi.prepare` lays them out
-from byte 24 on, are 8 modulo 16). `ctrFramed`'s frame is as it was:
-`vg_camellia_ctr_final` calls it from a frame of its own. -/
+from byte 24 on, are 8 modulo 16). `vg_camellia_ctr_final` calls `Fn.ctr`,
+`vg_camellia_ctr_aesni` itself, from a frame that leaves the working space 4
+bytes off that multiple: the library calls it only on a message's last
+partial block. -/
 
 @[expose] public section
 
 namespace VG.Impl.Camellia.X86.AesNiWide
 
 open VG.X86
-
-/-- `vg_camellia_ctr`'s code, with its working space on the stack: called
-as an internal function of its own, `vg_camellia_ctr_core_aesni`. -/
-def ctrFramed : Prog isa := Impl.StackScratch.X86.withStackScratchWiped 884 5 214 ctr
 
 namespace Fn
 
@@ -41,7 +39,7 @@ of its working space's frame, and the frame's last doubleword, which
 nothing writes. -/
 def modeWords : List Nat := [1, 2, 3, 4, 5, 6, 7, 222]
 
-/-- And of the 1660 bytes of `vg_camellia_ctr_final` calling `ctrFramed`:
+/-- And of the 1660 bytes of `vg_camellia_ctr_final` calling `Fn.ctr`:
 the header of that call's frame, and that call's frame and
 `vg_camellia_ctr_final`'s own above it. -/
 def ctrFinalWords : List Nat :=

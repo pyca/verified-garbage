@@ -41,7 +41,8 @@ code uses.
   swap and the next pass's IP do.
 * The three passes are unrolled, each with its schedule component and key
   direction, in a function of their own (`passesCall`).
-* The state is transposed back and the blocks copied out; the data pointer
+* The state is transposed back (each transposition a call of one function,
+  `transposeCall`) and the blocks copied out; the data pointer
   `r1` and the blocks left `r2` advance.
 
 Every address and branch depends only on the pointers, `n` and the loop
@@ -411,6 +412,11 @@ def transpose : List Instr :=
   (List.range 2).flatMap (fun h => (List.range 4).flatMap fun g =>
     group 8 [(4, .r0), (2, .r1), (1, .r2)] (fun k => 32 * h + 8 * g + k) 1)
 
+/-- A call of `vg_triple_des_transpose`, the transposition as a function of
+its own, which every bitsliced function calls twice a batch, so that its
+code is in the crate once. It uses no stack and leaves `lr` as it was. -/
+def transposeCall : Prog isa := .call "vg_triple_des_transpose" (.block transpose)
+
 /-! ## Batches -/
 
 /-- The batch's blocks, `min(n, 32)`, into `r12`. -/
@@ -449,8 +455,8 @@ def advance : List Instr := [.dp .add .r1 .r1 (.shifted .r12 .lsl 3), .subs .r2 
 /-- One batch: the next `min(n, 32)` blocks into the state words, through
 the three passes, and back; then the next blocks. -/
 def batch (d : Direction) : Prog isa :=
-  .seq batchCount (.seq copyIn (.seq (.block stash) (.seq (.block transpose) (.seq (passesCall d)
-    (.seq (.block transpose) (.seq (.block unstash) (.seq copyOut (.block advance))))))))
+  .seq batchCount (.seq copyIn (.seq (.block stash) (.seq transposeCall (.seq (passesCall d)
+    (.seq transposeCall (.seq (.block unstash) (.seq copyOut (.block advance))))))))
 
 /-! ## The function -/
 

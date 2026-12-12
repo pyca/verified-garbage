@@ -2,15 +2,19 @@ module
 
 public import VerifiedGarbage.Impl.Fe58.AArch64.P521
 public import VerifiedGarbage.Impl.Weave
+public import VerifiedGarbage.Impl.Weierstrass.AArch64.HambDigits
+public import VerifiedGarbage.Spec.P521
 
 /-!
 # P-521 on AArch64 in 58-bit limbs: multiples of the generator
 
-`[k]G` for a secret `k`, from the comb's table (`VG_P521_COMB`), by 75 signed digits of seven bits from the lowest. They are those of `k`, or
-for an even one of the order less `k`: the sums of an odd number's digits are never zero, and no addition is of a point and itself.
+`[k]G` for a secret `k`, by Hamburg's signed comb (`Proof/Weierstrass/HambOne.lean`) of `15` combs of `7` teeth in `5`
+rounds, from its table (`VG_P521_COMB`, `Impl/P521/HComb5Table.lean`), in one accumulator: the digits of
+`B = k + c₀` (`Impl/Weierstrass/AArch64/HambDigits.lean`), by rounds from the top, the accumulator doubled before each
+round but the first, and in each round the combs in ascending order, which makes every addition exact.
 
-The accumulator is `(X, Y, ZZ, ZZZ)`, the coordinates `X / ZZ` and `Y / ZZZ` with `ZZ^3 = ZZZ^2`, in slots 4 to 7. The next one is made in slots 16
-to 19, and taken if the digit is not zero.
+The accumulator is `(X, Y, ZZ, ZZZ)`, the coordinates `X / ZZ` and `Y / ZZZ` with `ZZ^3 = ZZZ^2`, in slots 4 to 7. The
+sum is made in slots 16 to 19, while the next digit's point is selected, and copied back.
 -/
 
 @[expose] public section
@@ -19,25 +23,38 @@ namespace VG.Impl.Fe58.AArch64.Comb
 
 open VG VG.AArch64
 
-/-- The scalar in slot `k`, or for an even one the order, in slot `n`, less it, times 2, into slot 20, and whether it is odd into slot 21. -/
-def odd (k n : Nat) : List Instr := [.ldr .x T0 .x0 (72 * k), .movz .x T1 1 0, .logic .and .x T0 T0 T1, .str .x T0 .x0 1512] ++ digits k n 1 20
+/-- Words of the area: the digit's byte and the digits' words. -/
+def DG : Nat := 1520
+def DW : Nat := 2200
 
-/-- The registers `A` as a number, divided by `2^t`. -/
-def shr (t : Nat) : List Instr := (List.range 8).map (fun i => .extr .x (A i) (A (i + 1)) (A i) t) ++ [.lsr .x (A 8) (A 8) t]
+/-- The comb's shape: combs, teeth, rounds, digits. -/
+def NC : Nat := 15
+def NT : Nat := 7
+def NS : Nat := 5
+def ND : Nat := NC * NS
 
-/-- The next digit, as a byte, into slot 21. -/
-def digit : List Instr :=
-  lod A 20 ++ [.movz .x T1 255 0, .logic .and .x (B 0) (A 0) T1, .str .x (B 0) .x0 1520] ++ shr 7 ++ sto 20
+/-- The order of the combs in a round. -/
+def ord : List Nat := List.range NC
 
-/-- The entry's number, the magnitude of the digit in `B 0` less one, in `B 1`. -/
-def index : List Instr :=
-  [.lsr .x T0 (B 0) 7, .movz .x T1 0 0, .sub .x T1 T1 T0, .logic .eor .x (B 1) (B 0) T1, .movz .x T1 255 0, .logic .and .x (B 1) (B 1) T1, .addImm .x (B 1) (B 1) 1,
-    .lsr .x (B 1) (B 1) 1, .subImm .x (B 1) (B 1) 1]
+/-- `c₀ = (2^N - 1 - n) / 2`. -/
+def c0 : Nat := (2 ^ (NC * NT * NS) - 1 - Spec.P521.curve.n) / 2
 
-/-- `T0` at the table of the digit that the count in lane 0 of `v30` gives: digit `76 - c`, or for the last count any. -/
-def table : List Instr :=
-  [.umov .x T0 .v30 0, .subImm .x T1 T0 2, .lsr .x T1 T1 63, .add .x T0 T0 T1, .movz .x T1 76 0, .sub .x T0 T1 T0, .movz .x T1 9216 0, .mul .x T0 T0 T1, .adrSym T1 "VG_P521_COMB",
-    .add .x T0 T0 T1]
+/-- `B = k + c₀` for `k` in slot 18, and the digits' words: in ten registers, which hold the sum for every `k`. -/
+def digits : Prog isa :=
+  Impl.Weierstrass.AArch64.HambDigits.prog ((List.range 9).map A ++ [B 5]) (B 0) (B 1) (B 2) (B 3) (B 4) 9 1296 c0 NC NT NS DW ord
+
+/-- For the count `c` in `T1`, the place in its round of digit `n - c`, `(n - c) mod 15`, in `T0`: the quotient by a
+product and a shift, exact below `77`. -/
+def dmod (n : Nat) : List Instr :=
+  [.movz .x T0 n 0, .sub .x T0 T0 T1, .movz .x (A 0) 137 0, .mul .x (A 0) T0 (A 0), .lsr .x (A 0) (A 0) 11,
+   .movz .x T1 NC 0, .mul .x T1 (A 0) T1, .sub .x T0 T0 T1]
+
+/-- The next digit's word, by the count in lane 0 of `v30`: its byte in `B 0` and `DG`, the entry's number in `B 1`,
+and its table, the one at its place in the round, in `T0`. -/
+def hdig : List Instr :=
+  [.umov .x T1 .v30 0, .lsl .x (B 0) T1 3, .sub .x (B 0) .x0 (B 0), .addImm .x (B 0) (B 0) (DW + 8 * (ND + 1)), .ldr .x (B 0) (B 0) 0,
+   .andImm (B 1) (B 0) 1 0 5, .andImm (B 0) (B 0) 1 0 7, .str .x (B 0) .x0 DG] ++ dmod (ND + 1) ++
+  [.movz .x T1 9216 0, .mul .x T0 T0 T1, .adrSym T1 "VG_P521_COMB", .add .x T0 T0 T1]
 
 /-- The selection's start, with the first entry: the next one is at `T0`, and where that is also in lane 1 of `v29`. -/
 def start : List Instr :=
@@ -60,12 +77,12 @@ def mulS : Prog isa := .call "vg_p521_mul58_select" (.block (enter ++ Impl.Weave
 /-- The entry selected, as limbs in slots 13 and 14, negated for a negative digit. -/
 def finish : List Instr :=
   [.addImm .x T0 .x0 936] ++ (List.range 9).map (fun i => .strq (Q i) T0 (16 * i)) ++ limbs 13 13 ++ limbs 14 14 ++
-  [.ldr .x T0 .x0 1520, .lsr .x T0 T0 7, .movz .x T1 1 0, .sub .x T0 T1 T0, .lsl .x (B 0) T0 3] ++ neg
+  [.ldr .x T0 .x0 DG, .lsr .x T0 T0 7, .movz .x T1 1 0, .sub .x T0 T1 T0, .lsl .x (B 0) T0 3] ++ neg
 
-/-- The digit's point into slots 13 and 14. -/
+/-- The next digit's point into slots 13 and 14. -/
 def point : Prog isa :=
   .call "vg_p521_comb_point" <|
-  .seq (.block (digit ++ index ++ table ++ start ++ enter ++ ([.movz .x T1 7 0] : List Instr))) <|
+  .seq (.block (hdig ++ start ++ enter ++ ([.movz .x T1 7 0] : List Instr))) <|
   .seq (.loop (.block (sel9 ++ ([.addImm .x .x30 .x30 1296, .subImm .x T1 T1 1] : List Instr))) (.nonzero .x T1)) <|
   .block (([.umov .x .x30 .v29 0] : List Instr) ++ finish)
 
@@ -92,29 +109,38 @@ def maddS : List (Bool × Step) := [
   (false, ⟨16, .diff 9 5, none, .two 1 11 2 15⟩),           -- X = r² - d - 2 q for r = s - Y
   (false, ⟨17, .diff 9 5, some (.diff 15 16), .one 1 10⟩)]  -- Y = r (q - X) - t
 
-/-- Whether the next digit is zero, as a mask. -/
-def zero : List Instr := [.lsr .x T0 (B 1) 63, .movz .x T1 0 0, .sub .x T0 T1 T0, .str .x T0 .x0 1528]
+/-- `(X, Y, ZZ, ZZZ)` in slots 4 to 7 doubled, for `a = -3`. -/
+def dbl : List Step := [
+  ⟨8, .sc 2 5, none, .no⟩,                       -- V = (2 Y)²
+  ⟨9, .sc 2 5, some (.sc 1 8), .no⟩,             -- W = 2 Y V
+  ⟨10, .sc 1 4, some (.sc 1 8), .no⟩,            -- S = X V
+  ⟨11, .diff 4 6, some (.sum 4 6), .no⟩,         -- m = (X - ZZ) (X + ZZ)
+  ⟨15, .sc 1 9, some (.sc 1 5), .no⟩,            -- W Y
+  ⟨6, .sc 1 6, some (.sc 1 8), .no⟩,             -- ZZ = ZZ V
+  ⟨7, .sc 1 7, some (.sc 1 9), .no⟩,             -- ZZZ = ZZZ W
+  ⟨4, .sc 3 11, none, .one 2 10⟩,                -- X = (3 m)² - 2 S
+  ⟨5, .sc 3 11, some (.diff 10 4), .one 1 15⟩]   -- Y = 3 m (S - X) - W Y
 
-/-- The sum taken, if the digit is not zero. -/
-def take : List Instr :=
-  [.ldr .x T0 .x0 1528, .vop (.dup .d2 .v18 T0), .addImm .x T0 .x0 288, .addImm .x T1 .x0 1152] ++
-  (List.range 18).flatMap fun i => [.ldrq .v21 T0 (16 * i), .ldrq .v17 T1 (16 * i), .vop (.bsel .bif .v21 .v17 .v18), .strq .v21 T0 (16 * i)]
+/-- The sum, slots 16 to 19, into slots 4 to 7. -/
+def copyAcc : List Instr :=
+  [.addImm .x T0 .x0 288, .addImm .x T1 .x0 1152] ++ (List.range 18).flatMap fun i => [.ldrq .v21 T1 (16 * i), .strq .v21 T0 (16 * i)]
 
-/-- The digit's point added, and the next one's made. -/
+/-- The digit's point added, after a doubling at the first position of a round, and the next one's made. -/
 def body : Prog isa :=
-  .seq (.block (digit ++ index ++ table ++ start)) <| .seq (stepsS maddS) <|
-  .block (take ++ ([.ldr .x (B 0) .x0 1520] : List Instr) ++ index ++ zero ++ finish ++ next)
+  .seq (.block (.umov .x T1 .v30 0 :: dmod ND)) <|
+  .seq (.ite (.zero .x T0) (steps dbl) (.block [])) <|
+  .seq (.block (hdig ++ start)) <| .seq (stepsS maddS) <|
+  .block (copyAcc ++ finish ++ next)
 
-/-- The coordinates as projective ones, with the `Y` in slot 14. -/
-def proj : List Step := [⟨8, .sc 1 4, some (.sc 1 7), .no⟩, ⟨9, .sc 1 14, some (.sc 1 6), .no⟩, ⟨10, .sc 1 6, some (.sc 1 7), .no⟩]
+/-- The coordinates as projective ones. -/
+def proj : List Step := [⟨8, .sc 1 4, some (.sc 1 7), .no⟩, ⟨9, .sc 1 5, some (.sc 1 6), .no⟩, ⟨10, .sc 1 6, some (.sc 1 7), .no⟩]
 
-/-- `k G` for the scalar in slot 18 and the order in slot 19: `X`, `Y` and `Z` as the sums of slots 22 and 23, 24 and 25, and 26 and 27. -/
+/-- `k G` for the scalar in slot 18: `X`, `Y` and `Z` as the sums of slots 22 and 23, 24 and 25, and 26 and 27. -/
 def mult : Prog isa :=
-  .seq (.block (odd 18 19 ++ cnt 76)) <| .seq point <|
+  .seq digits <| .seq (.block (cnt (ND + 1))) <| .seq point <|
   .seq (.block (cp 13 4 ++ one 6 ++ one 7)) <| .seq (steps [⟨5, .sc 1 14, some (.sc 1 6), .no⟩]) <| .seq (.block next) <| .seq point <|
-  .seq (.block (([.ldr .x (B 0) .x0 1520] : List Instr) ++ index ++ zero ++ next)) <|
+  .seq (.block next) <|
   .seq (.loop body (.nonzero .x T0)) <|
-  .seq (.block (cp 5 14 ++ ([.ldr .x T0 .x0 1512, .lsl .x (B 0) T0 3] : List Instr) ++ neg)) <|
   .seq (steps proj) (.block (words 8 22 ++ words 9 24 ++ words 10 26))
 
 end VG.Impl.Fe58.AArch64.Comb

@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.TCombS
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombC
 public import VerifiedGarbage.Proof.Weierstrass.HambShort
-public import VerifiedGarbage.Proof.Weierstrass.JacMaddAny
+public import VerifiedGarbage.Proof.Weierstrass.XyzzAny
 public import VerifiedGarbage.Proof.Weierstrass.HambDec
 import VerifiedGarbage.Proof.Framework.Covers
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.Copy
@@ -20,11 +20,12 @@ import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombJ
 
 `combS` (`Impl/Weierstrass/PPC64LE/TCombS.lean`): two rounds of `J` combs of
 `w` teeth and a top comb of `w'`, the rounds' widths `ts = J × w ++ [w']`
-(`Proof/Weierstrass/HambShort.lean`), into one Jacobian accumulator in the
-point functions' `P`. Every addition is the incomplete mixed one
-(`jmaddPA_ok`, `InvJ.maddAny`, for any `a`), exact by `gamb_r1` and `gamb_r0`
-but the last, which the caller's `LastSafe` makes exact; the one doubling is
-dbl-2007-bl's, for any `a` (`dblAP_ok`, `InvJ.dblAny`). The top comb's entry
+(`Proof/Weierstrass/HambShort.lean`), into one XYZZ accumulator in the
+point functions' `P` and `O.z` (`ZAt`). Every addition is the incomplete
+mixed one, madd-2008-s (`zmaddPA_ok`, `InvZ.maddAny`, for any `a`), exact by
+`gamb_r1` and `gamb_r0` but the last, which the caller's `LastSafe` makes
+exact; the one doubling is dbl-2008-s-1's, for any `a` (`zdblA_ok`,
+`InvZ.dblAny`). The top comb's entry
 is read by the comb of `w'` teeth from row `J 2^(w - w')` of the table in rows
 of `2^(w' - 1)` entries (`hentryT_ok`).
 -/
@@ -162,33 +163,131 @@ theorem topTbl_rows (k M J : Nat) (tbl : List (List (Nat × Nat))) (hl : tbl.len
       exact ih rs hrs (fun j hj => by simpa using hr (j + 1) (by omega_using [hj])) (by simpa using htop) _
         (by rw [Nat.succ_mul] at hj; omega_using [hj, hjm])
 
-/-! ## The doubling for any `a`, in place -/
+/-! ## The XYZZ accumulator, in place
 
-/-- `dblJAIP` on the numbered slots of `ofN`: the point at `6, 7, 8`, `a` at `9`. -/
-def dblAN : List FOp := dblJAIP ⟨9, 10, 0, 1, 2, 3, 4, 5⟩ ⟨6, 7, 8⟩
+`(X, Y, ZZ)` in `P` and `ZZZ` in `O.z` (`ZAt`): the formulas read `O.z`,
+`P`, `Q`, `a` and `3b` (`rIdsZ`), and write `O.z`, `P` and the temporaries. -/
 
-theorem dblAN_out : ∀ op ∈ dblAN, op.out < 9 := by decide
+/-- The slots the XYZZ formulas read first: `O.z`, `P`, `Q`, `a` and `3b`. -/
+def rIdsZ : List Nat := [2, 3, 4, 5, 6, 7, 8, 9, 10]
 
-theorem dblAN_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
-    (runOps dblAN e 6, runOps dblAN e 7, runOps dblAN e 8) = dblJAF (e 9) (e 6) (e 7) (e 8) := by
-  simp only [dblAN, dblJAIP, runOps, List.foldl, FOp.run, Fun.update_apply, dblJAF, Prod.mk.injEq]
+theorem zmadd_okW : OpsOkW rIdsZ (maddZIP sId pId qId oId.z) := ⟨by decide, by decide, by decide, by decide⟩
+theorem zdbl_okW : OpsOkW rIdsZ (dblZAIP sId pId oId.z) := ⟨by decide, by decide, by decide, by decide⟩
+theorem ztoh_okW : OpsOkW rIdsZ (ztohIP pId oId.z) := ⟨by decide, by decide, by decide, by decide⟩
+
+theorem zmadd_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
+    (runOps (maddZIP sId pId qId oId.z) e 3, runOps (maddZIP sId pId qId oId.z) e 4,
+      runOps (maddZIP sId pId qId oId.z) e 5, runOps (maddZIP sId pId qId oId.z) e 2) =
+      maddZF (e 3) (e 4) (e 5) (e 6) (e 7) (e 2) := by
+  simp only [maddZIP, sId, pId, qId, oId, runOps, List.foldl, FOp.run, Fun.update_apply, maddZF, Prod.mk.injEq]
   simp only [Nat.reduceEqDiff, ↓reduceIte]
-  refine ⟨?_, ?_, ?_⟩ <;> grind
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> grind
 
-/-- `p = 2 p` in place, by `dblJAIP`, on slots as `RcbApart` has them. -/
-theorem dblA_runA {F : Type _} [Lean.Grind.CommRing F] {S : RcbSlots} {d q p : Pt} (h : RcbApart S d q p)
-    (E : Nat → F) :
-    (runOps (dblJAIP S p) E p.x, runOps (dblJAIP S p) E p.y, runOps (dblJAIP S p) E p.z) =
-      dblJAF (E S.a) (E p.x) (E p.y) (E p.z) := by
-  have key := runOps_rename (rcbσ S d q p) dblAN E fun op hop => h.inj (dblAN_out op hop)
-  show (runOps (dblAN.map (FOp.rename (rcbσ S d q p))) E (rcbσ S d q p 6),
-      runOps (dblAN.map (FOp.rename (rcbσ S d q p))) E (rcbσ S d q p 7),
-      runOps (dblAN.map (FOp.rename (rcbσ S d q p))) E (rcbσ S d q p 8)) =
-    dblJAF (E (rcbσ S d q p 9)) (E (rcbσ S d q p 6)) (E (rcbσ S d q p 7)) (E (rcbσ S d q p 8))
-  rw [congrFun key 6, congrFun key 7, congrFun key 8]
-  exact dblAN_run (fun y => E (rcbσ S d q p y))
+theorem zdbl_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
+    (runOps (dblZAIP sId pId oId.z) e 3, runOps (dblZAIP sId pId oId.z) e 4,
+      runOps (dblZAIP sId pId oId.z) e 5, runOps (dblZAIP sId pId oId.z) e 2) =
+      dblZFA (e 9) (e 3) (e 4) (e 5) (e 2) := by
+  simp only [dblZAIP, sId, pId, oId, runOps, List.foldl, FOp.run, Fun.update_apply, dblZFA, Prod.mk.injEq]
+  simp only [Nat.reduceEqDiff, ↓reduceIte]
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> grind
 
-theorem dblAP_okW : OpsOkW rIds (dblJAIP sId pId) := ⟨by decide, by decide, by decide, by decide⟩
+theorem ztoh_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
+    (runOps (ztohIP pId oId.z) e 3, runOps (ztohIP pId oId.z) e 4, runOps (ztohIP pId oId.z) e 5) =
+      (e 3 * e 2, e 4 * e 5, e 5 * e 2) := by
+  refine Prod.ext ?_ (Prod.ext ?_ ?_) <;>
+    simp only [ztohIP, pId, oId, runOps, List.foldl, FOp.run, Fun.update_apply, Nat.reduceEqDiff, ↓reduceIte]
+
+/-- XYZZ coordinates in homogeneous ones: a triple of the point, or, for `O`,
+a zero `Z`. -/
+theorem invZ_toh {C : Curve} (hC : Law C) {X Y ZZ ZZZ : Fe C} {A : Point C} (h : InvZ C X Y ZZ ZZZ A) :
+    Rep C (X * ZZZ) (Y * ZZ) (ZZ * ZZZ) A ∨ (A = .infinity ∧ ZZ * ZZZ = 0) := by
+  obtain o := InvZ.out hC h
+  by_cases h0 : ZZ * ZZZ = 0
+  · refine .inr ⟨?_, h0⟩
+    simp only [h0, ↓reduceIte] at o
+    cases A with
+    | infinity => rfl
+    | affine x y => exact absurd rfl o.1
+  · simp only [h0, ↓reduceIte] at o
+    exact .inl o
+
+section
+variable {K : TCombCfg} {C : Curve} {base : Addr}
+
+/-- `P` and `O.z` hold XYZZ coordinates of `A`: `(X, Y, ZZ)` and `ZZZ`. -/
+def ZAt (K : TCombCfg) (C : Curve) (base : Addr) (s : State) (A : Point C) : Prop :=
+  PLt K C base s.mem K.P ∧ wordsVal s.mem base K.O.z K.L.M.n < C.p ∧
+    InvZ C (tmv C K.L.M.n base s K.P.x) (tmv C K.L.M.n base s K.P.y) (tmv C K.L.M.n base s K.P.z)
+      (tmv C K.L.M.n base s K.O.z) A
+
+theorem ZAt.congr {s t : State} {A : Point C} (eP : PV K t.mem base K.P = PV K s.mem base K.P)
+    (eO : wordsVal t.mem base K.O.z K.L.M.n = wordsVal s.mem base K.O.z K.L.M.n) (h : ZAt K C base s A) :
+    ZAt K C base t A := by
+  refine ⟨h.1.congr eP, by rw [eO]; exact h.2.1, ?_⟩
+  simp only [PV, Prod.mk.injEq] at eP
+  obtain ⟨ex, ey, ez⟩ := eP
+  show InvZ C (toM _ _ _) (toM _ _ _) (toM _ _ _) (toM _ _ _) A
+  rw [ex, ey, ez, eO]; exact h.2.2
+
+/-- The entry `E` copied to `P`, and its `Z` to `O.z`: `ZZ = ZZZ = 1`. -/
+theorem ZAt.of_q {s t : State} {E : Point C} (qa : QAt K C base s E)
+    (eP : PV K t.mem base K.P = PV K s.mem base K.Q)
+    (eoz : wordsVal t.mem base K.O.z K.L.M.n = wordsVal s.mem base K.Q.z K.L.M.n) :
+    ZAt K C base t E := by
+  obtain ⟨⟨lq, zq⟩, -, rq⟩ := qa
+  simp only [PV, Prod.mk.injEq] at eP
+  obtain ⟨ex, ey, ez⟩ := eP
+  simp only [PLt, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at lq
+  refine ⟨?_, by rw [eoz]; exact lq.2.2, ?_⟩
+  · simp only [PLt, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    rw [ex, ey, ez]; exact lq
+  · rw [zq] at rq
+    have z1 : tmv C K.L.M.n base t K.P.z = 1 := by
+      show toM _ _ _ = _; rw [ez]; exact zq
+    have z2 : tmv C K.L.M.n base t K.O.z = 1 := by
+      show toM _ _ _ = _; rw [eoz]; exact zq
+    have x1 : tmv C K.L.M.n base t K.P.x = tmv C K.L.M.n base s K.Q.x := by
+      show toM _ _ _ = toM _ _ _; rw [ex]
+    have y1 : tmv C K.L.M.n base t K.P.y = tmv C K.L.M.n base s K.Q.y := by
+      show toM _ _ _ = toM _ _ _; rw [ey]
+    rw [z1, z2, x1, y1]
+    exact InvZ.of_rep1 rq
+
+
+/-- `O.z = Q.z`: the accumulator's `ZZZ`, from the entry's `Z`. -/
+theorem copyOz_ok (h : Layout K) {s : State} (hw : WsReg s base) :
+    WP isa (.block (copy K.L.M.n K.O.z K.Q.z)) s fun t =>
+      Kp [.r4] s t ∧ Unch base (loopWrites K) s.mem t.mem ∧
+      wordsVal t.mem base K.O.z K.L.M.n = wordsVal s.mem base K.Q.z K.L.M.n ∧
+      PV K t.mem base K.P = PV K s.mem base K.P ∧ PV K t.mem base K.Q = PV K s.mem base K.Q := by
+  have nw := hw.nowrap
+  obtain ⟨io, -, oq⟩ := sl_geom h .o .q
+  obtain ⟨iq, -, -⟩ := sl_geom h .q .o
+  obtain ⟨ip, -, -⟩ := sl_geom h .p .o
+  obtain op := (sl_geom h .o .p).2.2 (Sl.ne (by decide))
+  obtain oq' := oq (Sl.ne (by decide))
+  simp only [Sl.pt, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at io iq ip oq' op
+  refine WP.mono (copy_ok K.L.M.n hw.ws hw.at3 io.2.2.2 iq.2.2.2 (by omega_using [io.2.2.1]) (by omega_using [iq.2.2.1])
+    (by omega_using [oq'.2.2.2.2])) fun t ⟨e, kt, ot⟩ => ⟨kt, ?_, e, ?_, ?_⟩
+  · exact (show Unch base _ s.mem t.mem from Outs.of_outside ot (List.mem_singleton_self _)).cover
+      fun w hw => sl_cover h .o w (by
+        rw [List.mem_singleton] at hw
+        subst hw
+        exact .tail _ (.tail _ (.head _)))
+  · refine PV.of_words fun x hx => ?_
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl
+    · exact ot.wordsVal (by omega_using [op.2.2.1]) (by omega_using [ip.1.1, nw])
+    · exact ot.wordsVal (by omega_using [op.2.2.2.1]) (by omega_using [ip.2.1.1, nw])
+    · exact ot.wordsVal (by omega_using [op.2.2.2.2]) (by omega_using [ip.2.2.1, nw])
+  · refine PV.of_words fun x hx => ?_
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl
+    · exact ot.wordsVal (by omega_using [oq'.2.2.1]) (by omega_using [iq.1.1, nw])
+    · exact ot.wordsVal (by omega_using [oq'.2.2.2.1]) (by omega_using [iq.2.1.1, nw])
+    · exact ot.wordsVal (by omega_using [oq'.2.2.2.2]) (by omega_using [iq.2.2.1, nw])
+
+end
 
 section
 variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
@@ -197,69 +296,99 @@ theorem eb_A (mem : Mem) (base : Addr) :
     Eb K.L.M.n C.p false mem base 9 = toM C.p (2 ^ (64 * K.L.M.n)) (wordsVal mem base (aAt K.L.M.n) K.L.M.n) := by
   rw [Eb, enc_9]
 
-/-- `P = 2 P` in place, on any curve. -/
-theorem dblAP_ok (h : HConfig K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr}
-    {B : Nat} (iv : HCurveInputs K C tbl base T B hb st s) {A : Point C} (hA : onCurve C A = true)
-    (jp : JAt K C base s K.P A) (lq : PLt K C base s.mem K.Q) :
-    WP isa (opsCall K.F "jdbla" (dblJAIP sId pId)) s fun t => Rk fnClob s t ∧
-      Unch base (loopWrites K) s.mem t.mem ∧
-      PV K t.mem base K.L.R = PV K s.mem base K.L.R ∧ PV K t.mem base K.Q = PV K s.mem base K.Q ∧
-      PV K t.mem base K.O = PV K s.mem base K.O ∧ JAt K C base t K.P (Spec.Weierstrass.add A A) := by
-  refine WP.mono (callW4_ok h.layout iv.wsr h.fieldM h.fieldK h.modulus h.odd "jdbla" dblAP_okW
-    (bounds8 h iv jp.1 lq)) fun t ⟨kt, ut, rt, qt, ot, _, vt⟩ =>
-      ⟨kt, ut, rt, qt, ot (by decide), pLt_of fun j h1 h2 => (vt j h2 (by
-        simp only [dblJAIP, sId, pId, validAfter, FOp.out, rIds, List.mem_cons, List.not_mem_nil, or_false]
-        omega_using [h1, h2])).1, ?_⟩
-  obtain e3 := (vt 3 (by decide) (by decide)).2
-  obtain e4 := (vt 4 (by decide) (by decide)).2
-  obtain e5 := (vt 5 (by decide) (by decide)).2
-  obtain r := dblA_runA (F := Fin C.p) (S := sId) apartP (Eb K.L.M.n C.p false s.mem base)
-  obtain ea : Eb K.L.M.n C.p false s.mem base sId.a = Fin.ofNat C.p C.a := by
-    show Eb K.L.M.n C.p false s.mem base 9 = _
-    rw [eb_A, iv.coeffA, toM_mont h.unit]
-  rw [ea] at r
-  rw [Prod.mk.injEq, Prod.mk.injEq] at r
-  show InvJ C (toM _ _ _) (toM _ _ _) (toM _ _ _) _
-  rw [← eb_P0, ← eb_P1, ← eb_P2, e3, e4, e5]
-  obtain d := InvJ.dblAny hC hA (by rw [eb_P0, eb_P1, eb_P2]; exact jp.2 :
-    InvJ C (Eb K.L.M.n C.p false s.mem base 3) (Eb K.L.M.n C.p false s.mem base 4)
-      (Eb K.L.M.n C.p false s.mem base 5) A)
-  rw [show (runOps (dblJAIP sId pId) (Eb K.L.M.n C.p false s.mem base) 3) = _ from r.1,
-    show (runOps (dblJAIP sId pId) (Eb K.L.M.n C.p false s.mem base) 4) = _ from r.2.1,
-    show (runOps (dblJAIP sId pId) (Eb K.L.M.n C.p false s.mem base) 5) = _ from r.2.2]
-  exact d
+/-- The bounds the XYZZ formulas read. -/
+theorem boundsZ (h : HConfig K C P tbl st hb) {s : State} {base T : Addr} {B : Nat}
+    (iv : HCurveInputs K C tbl base T B hb st s) {A : Point C} (za : ZAt K C base s A)
+    (lq : PLt K C base s.mem K.Q) :
+    ∀ x ∈ rIdsZ, wordsVal s.mem base (enc K.L.M.n false x) K.L.M.n < C.p := by
+  intro x hx
+  by_cases h2 : x = 2
+  · subst h2; rw [enc_2]; exact za.2.1
+  · exact bounds8 h iv za.1 lq x (by
+      simp only [rIdsZ, rIds, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
+      omega_using [hx, h2])
 
-/-- `P = P + Q` in place by the incomplete Jacobian mixed addition, on any
-curve, for `P` neither `O` nor the entry. -/
-theorem jmaddPA_ok (h : HConfig K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr}
+/-- What an XYZZ formula leaves in `P` and `O.z`: their bounds, and the values
+`ops` computes. -/
+theorem zOut_of {s t : State} {base : Addr} {ops : List FOp}
+    (h2 : 2 ∈ validAfter ops rIdsZ) (h3 : 3 ∈ validAfter ops rIdsZ) (h4 : 4 ∈ validAfter ops rIdsZ)
+    (h5 : 5 ∈ validAfter ops rIdsZ)
+    (vt : ∀ j < 6, j ∈ validAfter ops rIdsZ → wordsVal t.mem base (enc K.L.M.n false j) K.L.M.n < C.p ∧
+      Eb K.L.M.n C.p false t.mem base j = runOps ops (Eb K.L.M.n C.p false s.mem base) j) :
+    PLt K C base t.mem K.P ∧ wordsVal t.mem base K.O.z K.L.M.n < C.p ∧
+      tmv C K.L.M.n base t K.P.x = runOps ops (Eb K.L.M.n C.p false s.mem base) 3 ∧
+      tmv C K.L.M.n base t K.P.y = runOps ops (Eb K.L.M.n C.p false s.mem base) 4 ∧
+      tmv C K.L.M.n base t K.P.z = runOps ops (Eb K.L.M.n C.p false s.mem base) 5 ∧
+      tmv C K.L.M.n base t K.O.z = runOps ops (Eb K.L.M.n C.p false s.mem base) 2 := by
+  obtain ⟨l2, e2⟩ := vt 2 (by decide) h2
+  obtain ⟨l3, e3⟩ := vt 3 (by decide) h3
+  obtain ⟨l4, e4⟩ := vt 4 (by decide) h4
+  obtain ⟨l5, e5⟩ := vt 5 (by decide) h5
+  rw [eb_O2] at e2; rw [eb_P0] at e3; rw [eb_P1] at e4; rw [eb_P2] at e5
+  rw [enc_2] at l2; rw [enc_3] at l3; rw [enc_4] at l4; rw [enc_5] at l5
+  refine ⟨?_, l2, e3, e4, e5, e2⟩
+  simp only [PLt, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+  exact ⟨l3, l4, l5⟩
+
+/-- The accumulator plus `Q` in place by the incomplete XYZZ mixed addition,
+on any curve, for a sum neither `O` nor the entry. -/
+theorem zmaddPA_ok (h : HConfig K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr}
     {B : Nat} (iv : HCurveInputs K C tbl base T B hb st s) {A E : Point C}
     (hA : onCurve C A = true) (hE : onCurve C E = true)
-    (jp : JAt K C base s K.P A) (qa : QAt K C base s E) (hA0 : A ≠ .infinity) (hne : A ≠ E) :
-    WP isa (opsCall K.F "jmadd" (jmaddIP sId pId qId)) s fun t => Rk fnClob s t ∧
+    (za : ZAt K C base s A) (qa : QAt K C base s E) (hA0 : A ≠ .infinity) (hne : A ≠ E) :
+    WP isa (opsCall K.F "zmadd" (maddZIP sId pId qId oId.z)) s fun t => Rk fnClob s t ∧
       Unch base (loopWrites K) s.mem t.mem ∧
       PV K t.mem base K.L.R = PV K s.mem base K.L.R ∧ PV K t.mem base K.Q = PV K s.mem base K.Q ∧
-      PV K t.mem base K.O = PV K s.mem base K.O ∧ JAt K C base t K.P (Spec.Weierstrass.add A E) := by
-  refine WP.mono (callW4_ok h.layout iv.wsr h.fieldM h.fieldK h.modulus h.odd "jmadd" jmaddP_okW
-    (bounds8 h iv jp.1 qa.1.1)) fun t ⟨kt, ut, rt, qt, ot, _, vt⟩ =>
-      ⟨kt, ut, rt, qt, ot (by decide), pLt_of fun j h1 h2 => (vt j h2 (by
-        simp only [jmaddIP, sId, pId, qId, validAfter, FOp.out, rIds, List.mem_cons, List.not_mem_nil, or_false]
-        omega_using [h1, h2])).1, ?_⟩
-  obtain e3 := (vt 3 (by decide) (by decide)).2
-  obtain e4 := (vt 4 (by decide) (by decide)).2
-  obtain e5 := (vt 5 (by decide) (by decide)).2
-  obtain r : (runOps (jmaddIP sId pId qId) (Eb K.L.M.n C.p false s.mem base) 3, runOps (jmaddIP sId pId qId) (Eb K.L.M.n C.p false s.mem base) 4,
-      runOps (jmaddIP sId pId qId) (Eb K.L.M.n C.p false s.mem base) 5) =
-      maddJF (Eb K.L.M.n C.p false s.mem base 3) (Eb K.L.M.n C.p false s.mem base 4) (Eb K.L.M.n C.p false s.mem base 5) (Eb K.L.M.n C.p false s.mem base 6) (Eb K.L.M.n C.p false s.mem base 7) :=
-    jmaddIP_runA apartP _
-  rw [Prod.mk.injEq, Prod.mk.injEq] at r
-  rw [eb_P0, r.1] at e3
-  rw [eb_P1, r.2.1] at e4
-  rw [eb_P2, r.2.2] at e5
-  show InvJ C (toM _ _ _) (toM _ _ _) (toM _ _ _) _
-  rw [e3, e4, e5, eb_P0, eb_P1, eb_P2, eb_Q0 h.layout, eb_Q1 h.layout]
+      ZAt K C base t (Spec.Weierstrass.add A E) := by
+  refine WP.mono (callW4_ok h.layout iv.wsr h.fieldM h.fieldK h.modulus h.odd "zmadd" zmadd_okW
+    (boundsZ h iv za qa.1.1)) fun t ⟨kt, ut, rt, qt, _, _, vt⟩ => ⟨kt, ut, rt, qt, ?_⟩
+  obtain ⟨lp, lo, ex, ey, ez, ezz⟩ := zOut_of (by decide) (by decide) (by decide) (by decide) vt
+  refine ⟨lp, lo, ?_⟩
+  obtain r := zmadd_run (Eb K.L.M.n C.p false s.mem base)
+  rw [Prod.mk.injEq, Prod.mk.injEq, Prod.mk.injEq] at r
+  rw [ex, ey, ez, ezz, r.1, r.2.1, r.2.2.1, r.2.2.2, eb_P0, eb_P1, eb_P2, eb_O2, eb_Q0 h.layout,
+    eb_Q1 h.layout]
   obtain eE := entry_affine hC qa.2.2 qa.1.2
   subst eE
-  exact InvJ.maddAny hC hA hE jp.2 (invJ_z_ne jp.2 hA0) hne
+  exact InvZ.maddAny hC hA hE za.2.2 hA0 hne
+
+/-- The accumulator doubled in place, on any curve. -/
+theorem zdblA_ok (h : HConfig K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr}
+    {B : Nat} (iv : HCurveInputs K C tbl base T B hb st s) {A : Point C} (hA : onCurve C A = true)
+    (za : ZAt K C base s A) (lq : PLt K C base s.mem K.Q) :
+    WP isa (opsCall K.F "zdbla" (dblZAIP sId pId oId.z)) s fun t => Rk fnClob s t ∧
+      Unch base (loopWrites K) s.mem t.mem ∧
+      PV K t.mem base K.L.R = PV K s.mem base K.L.R ∧ PV K t.mem base K.Q = PV K s.mem base K.Q ∧
+      ZAt K C base t (Spec.Weierstrass.add A A) := by
+  refine WP.mono (callW4_ok h.layout iv.wsr h.fieldM h.fieldK h.modulus h.odd "zdbla" zdbl_okW
+    (boundsZ h iv za lq)) fun t ⟨kt, ut, rt, qt, _, _, vt⟩ => ⟨kt, ut, rt, qt, ?_⟩
+  obtain ⟨lp, lo, ex, ey, ez, ezz⟩ := zOut_of (by decide) (by decide) (by decide) (by decide) vt
+  refine ⟨lp, lo, ?_⟩
+  obtain r := zdbl_run (Eb K.L.M.n C.p false s.mem base)
+  rw [Prod.mk.injEq, Prod.mk.injEq, Prod.mk.injEq] at r
+  obtain ea : Eb K.L.M.n C.p false s.mem base 9 = Fin.ofNat C.p C.a := by
+    rw [eb_A, iv.coeffA, toM_mont h.unit]
+  rw [ex, ey, ez, ezz, r.1, r.2.1, r.2.2.1, r.2.2.2, ea, eb_P0, eb_P1, eb_P2, eb_O2]
+  exact InvZ.dblAny hC hA za.2.2
+
+/-- The accumulator to homogeneous coordinates in `P`, for any sum: a triple
+of it, or, for `O`, a zero `Z`. -/
+theorem ztohS_ok (h : HConfig K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr} {B : Nat}
+    (iv : HCurveInputs K C tbl base T B hb st s) {A : Point C}
+    (za : ZAt K C base s A) (lq : PLt K C base s.mem K.Q) :
+    WP isa (opsCall K.F "ztoh" (ztohIP pId oId.z)) s fun t => Rk fnClob s t ∧
+      Unch base (loopWrites K) s.mem t.mem ∧ PV K t.mem base K.Q = PV K s.mem base K.Q ∧
+      PLt K C base t.mem K.P ∧
+      (Rep C (tmv C K.L.M.n base t K.P.x) (tmv C K.L.M.n base t K.P.y) (tmv C K.L.M.n base t K.P.z) A ∨
+        (A = .infinity ∧ tmv C K.L.M.n base t K.P.z = 0)) := by
+  refine WP.mono (callW4_ok h.layout iv.wsr h.fieldM h.fieldK h.modulus h.odd "ztoh" ztoh_okW
+    (boundsZ h iv za lq)) fun t ⟨kt, ut, _, qt, _, _, vt⟩ => ⟨kt, ut, qt, ?_⟩
+  obtain ⟨lp, -, ex, ey, ez, -⟩ := zOut_of (by decide) (by decide) (by decide) (by decide) vt
+  refine ⟨lp, ?_⟩
+  obtain r := ztoh_run (Eb K.L.M.n C.p false s.mem base)
+  rw [Prod.mk.injEq, Prod.mk.injEq] at r
+  rw [ex, ey, ez, r.1, r.2.1, r.2.2, eb_P0, eb_P1, eb_P2, eb_O2]
+  exact invZ_toh hC za.2.2
 
 /-! ## The top comb's entry -/
 
@@ -443,7 +572,7 @@ structure SInv (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat �
   top : HInputs Kt base T ws B' hbT (Kt.w * 2 * Kt.J) (C.a * 2 ^ (64 * K.L.M.n) % C.p)
     ((CombForm.ofA C.p C.a).b3 C.b * 2 ^ (64 * K.L.M.n) % C.p) s
   r31 : s.gpr .r31 = BitVec.ofNat 64 j
-  acc : JAt K C base s K.P (zmul z P)
+  acc : ZAt K C base s (zmul z P)
   q : QOk K C base s
 
 /-- `SInv` after a step that changed only `fnClob` and `loopWrites`. -/
@@ -453,7 +582,7 @@ theorem SInv.next (h : HConfig K C P tbl 2 hb) {Kt : TCombCfg} (hT : TConfig Kt 
     (hdw : Region.Disjoint ⟨T, 8 * ws.length⟩ ⟨base, 8192⟩)
     {s₀ s t : State} {z z' : Int} {j j' : Nat} (I : SInv K C P tbl Kt ws base T B B' hb hbT s₀ z j s)
     (k : Rk powClob s t) (U : Unch base (loopWrites K) s.mem t.mem) (sy : t.syms = s.syms)
-    (g : t.gpr .r31 = BitVec.ofNat 64 j') (ja : JAt K C base t K.P (zmul z' P)) (lq : QOk K C base t) :
+    (g : t.gpr .r31 = BitVec.ofNat 64 j') (ja : ZAt K C base t (zmul z' P)) (lq : QOk K C base t) :
     SInv K C P tbl Kt ws base T B B' hb hbT s₀ z' j' t :=
   ⟨I.ab.next h hd k U sy, hT.keep I.top hdw k (by decide) (by rw [hLw]; exact U) sy, g, ja, lq⟩
 
@@ -478,7 +607,7 @@ theorem stepS_ok (h : HConfig K C P tbl 2 hb) (hC : Law C) {Kt : TCombCfg} (hT :
   obtain syu : u.syms = s.syms := by rw [← hu]; rfl
   obtain Iu : SInv K C P tbl Kt ws base T B B' hb hbT s₀ z (j - 1) u :=
     I.next h hT hLw hd hdw (ku.rk (by decide)) (by rw [mu]; exact Unch.refl _ _ _) syu gu
-      (I.acc.congr (by rw [mu])) (I.q.congr (by rw [mu]))
+      (I.acc.congr (by rw [mu]) (by rw [mu])) (I.q.congr (by rw [mu]))
   obtain hP := h.hamb.onP
   refine WP.seq (WP.mono_syms (hentry_ok K h hC Iu.ab.inp hi (by omega_using [hj, hJ]) gu hd)
     fun v ⟨kv, ov, _, lv, pv, zv, pk⟩ syv => ?_)
@@ -486,8 +615,8 @@ theorem stepS_ok (h : HConfig K C P tbl 2 hb) (hC : Law C) {Kt : TCombCfg} (hT :
   obtain epv : PV K v.mem base K.P = PV K u.mem base K.P := PV.of_words fun x hx => pk x (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢; rcases hx with rfl | rfl | rfl <;> simp)
   obtain qv : QAt K C base v (zmul (hDig B K.w 2 (j - 1) i) P) := ⟨⟨lv, zv⟩, ⟨lv, pv⟩⟩
-  refine WP.mono_syms (jmaddPA_ok h hC iv (hC.onCurve_zmul hP _) (hC.onCurve_zmul hP _)
-    (Iu.acc.congr epv) qv h0 hne) fun t ⟨kt, ut, _, qt, _, pt⟩ syt _ => ?_
+  refine WP.mono_syms (zmaddPA_ok h hC iv (hC.onCurve_zmul hP _) (hC.onCurve_zmul hP _)
+    (Iu.acc.congr epv (pk _ (by simp))) qv h0 hne) fun t ⟨kt, ut, _, qt, pt⟩ syt _ => ?_
   refine Iu.next h hT hLw hd hdw ((kv.mono (by decide)).trans (kt.mono (by decide)))
     (unch_lw ov ut) (by rw [syt, syv]) (by rw [kt.g, kv.g]; exact gu) ?_ (qv.1.congr qt)
   rw [← hC.add_zmul hP]; exact pt
@@ -657,7 +786,7 @@ theorem topS_ok (h : STop K C P tbl hb w') (hC : Law C) {base T : Addr} {B i : N
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C (tbl.take K.J)).length⟩ ⟨base, 8192⟩)
     (hdw : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩) (hi : i < 2)
     {s₀ s : State} (ab : ABase K C (tbl.take K.J) base T B hb 2 s₀ s) (top : TInputs K C tbl base T B hb w' s)
-    {z : Int} (hacc : fst = false → JAt K C base s K.P (zmul z P) ∧ zmul z P ≠ .infinity ∧
+    {z : Int} (hacc : fst = false → ZAt K C base s (zmul z P) ∧ zmul z P ≠ .infinity ∧
       zmul z P ≠ zmul (gDig B (K.J * K.w) w' i) P) :
     WP isa (K.topS hb w' i fst) s fun t =>
       SInvT K C P tbl base T B hb w' s₀ ((if fst then 0 else z) + gDig B (K.J * K.w) w' i) 0 t := by
@@ -708,15 +837,22 @@ theorem topS_ok (h : STop K C P tbl hb w') (hC : Law C) {base T : Addr} {B i : N
   cases fst with
   | true =>
     simp only [↓reduceIte, Int.zero_add]
-    refine WP.mono_syms (copy4_ok h.cfg.layout abv.inp.wsr .p .q) fun t ⟨kt, ut, ct⟩ syt _ => ?_
-    exact ⟨abv.next h.cfg hd (kt.rk (by decide)) ut syt,
-      h.top.keep topv hdw (kt.rk (rs' := [.r4])) (by decide) (by rw [h.lw]; exact ut) syt,
-      by rw [kt.g, gv], qv.jat.congr (ct .p), qv.1.congr (ct .q)⟩
+    rw [WP.block_append_iff]
+    refine WP.mono_syms (copy4_ok h.cfg.layout abv.inp.wsr .p .q) fun u ⟨ku, uu, cu⟩ syu => ?_
+    obtain abu := abv.next h.cfg hd (ku.rk (by decide)) uu syu
+    obtain topu := h.top.keep topv hdw (ku.rk (rs' := [.r4])) (by decide) (by rw [h.lw]; exact uu) syu
+    refine WP.mono_syms (copyOz_ok h.cfg.layout abu.inp.wsr) fun t ⟨kt, ut, et, pt, qt⟩ syt _ => ?_
+    exact ⟨abu.next h.cfg hd (kt.rk (by decide)) ut syt,
+      h.top.keep topu hdw (kt.rk (rs' := [.r4])) (by decide) (by rw [h.lw]; exact ut) syt,
+      by rw [kt.g, ku.g, gv], ZAt.of_q qv (pt.trans (cu .p)) (et.trans (congrArg (fun x : Nat × Nat × Nat => x.2.2) (cu .q))),
+      qv.1.congr (qt.trans (cu .q))⟩
   | false =>
     simp only [Bool.false_eq_true, ↓reduceIte]
     obtain ⟨ja, h0, hne⟩ := hacc rfl
-    refine WP.mono_syms (jmaddPA_ok h.cfg hC abv.inp (hC.onCurve_zmul hP _) (hC.onCurve_zmul hP _)
-      (ja.congr (epv.trans (by rw [mu]))) qv h0 hne) fun t ⟨kt, ut, _, qt, _, pt⟩ syt _ => ?_
+    refine WP.mono_syms (zmaddPA_ok h.cfg hC abv.inp (hC.onCurve_zmul hP _) (hC.onCurve_zmul hP _)
+      (ja.congr (epv.trans (by rw [mu]))
+        ((pk K.O.z (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))).trans (by rw [mu]; rfl))) qv h0 hne)
+      fun t ⟨kt, ut, _, qt, pt⟩ syt _ => ?_
     refine ⟨abv.next h.cfg hd (kt.mono (by decide)) ut syt,
       h.top.keep topv hdw kt (by decide) (by rw [h.lw]; exact ut) syt, by rw [kt.g, gv], ?_, qv.1.congr qt⟩
     rw [← hC.add_zmul hP]; exact pt
@@ -727,7 +863,7 @@ theorem roundS_ok (h : STop K C P tbl hb w') (hC : Law C) {base T : Addr} {B i :
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C (tbl.take K.J)).length⟩ ⟨base, 8192⟩)
     (hdw : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩) (hi : i < 2)
     {s₀ s : State} (ab : ABase K C (tbl.take K.J) base T B hb 2 s₀ s) (top : TInputs K C tbl base T B hb w' s)
-    {z : Int} (hacc : fst = false → JAt K C base s K.P (zmul z P) ∧ zmul z P ≠ .infinity ∧
+    {z : Int} (hacc : fst = false → ZAt K C base s (zmul z P) ∧ zmul z P ≠ .infinity ∧
       zmul z P ≠ zmul (gDig B (K.J * K.w) w' i) P)
     (hs : ∀ j, 1 ≤ j → j ≤ K.J →
       zmul ((if fst then 0 else z) + gPart B (sTs K.w K.J w') i j) P ≠ .infinity ∧
@@ -744,7 +880,7 @@ theorem roundS_ok (h : STop K C P tbl hb w') (hC : Law C) {base T : Addr} {B i :
       ((if fst then 0 else z) + gPart B (sTs K.w K.J w') i K.J) K.J (u.write .r31 (BitVec.ofNat 64 K.J)) := by
     rw [gPart_topS]
     exact Iu.next h.cfg h.top h.lw hd hdw (kv.rk (by decide)) (Unch.refl _ _ _) rfl
-      (by simp only [write_gpr, ite_true]) (Iu.acc.congr rfl) (Iu.q.congr rfl)
+      (by simp only [write_gpr, ite_true]) (Iu.acc.congr rfl rfl) (Iu.q.congr rfl)
   exact WP.mono_syms (stepLoopS_ok h.cfg hC h.top h.lw hd hdw hi
     (fun j => (if fst then 0 else z) + gPart B (sTs K.w K.J w') i j)
     (fun j h1 h2 => by simp only [gPart_stepS h1 h2, Int.add_assoc]) hs Iv) fun t ht _ _ => ht
@@ -755,37 +891,6 @@ end
 
 section
 variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
-
-/-- `P` to homogeneous coordinates in place, for any sum: a triple of it, or,
-for `O`, a zero `Z`. -/
-theorem tohPS_ok (h : HConfig K C P tbl st hb) {s : State} {base T : Addr} {B : Nat}
-    (iv : HCurveInputs K C tbl base T B hb st s) {A : Point C}
-    (jp : JAt K C base s K.P A) (lq : PLt K C base s.mem K.Q) :
-    WP isa (opsCall K.F "jtoh" (jtohIP sId pId)) s fun t => Rk fnClob s t ∧
-      Unch base (loopWrites K) s.mem t.mem ∧ PV K t.mem base K.Q = PV K s.mem base K.Q ∧
-      PLt K C base t.mem K.P ∧
-      (Rep C (tmv C K.L.M.n base t K.P.x) (tmv C K.L.M.n base t K.P.y) (tmv C K.L.M.n base t K.P.z) A ∨
-        (A = .infinity ∧ tmv C K.L.M.n base t K.P.z = 0)) := by
-  refine WP.mono (callW4_ok h.layout iv.wsr h.fieldM h.fieldK h.modulus h.odd "jtoh" tohP_okW
-    (bounds8 h iv jp.1 lq)) fun t ⟨kt, ut, _, qt, _, _, vt⟩ =>
-      ⟨kt, ut, qt, pLt_of fun j h1 h2 => (vt j h2 (by
-        simp only [jtohIP, sId, pId, validAfter, FOp.out, rIds, List.mem_cons, List.not_mem_nil, or_false]
-        omega_using [h1, h2])).1, ?_⟩
-  obtain e3 := (vt 3 (by decide) (by decide)).2
-  obtain e4 := (vt 4 (by decide) (by decide)).2
-  obtain e5 := (vt 5 (by decide) (by decide)).2
-  obtain r : (runOps (jtohIP sId pId) (Eb K.L.M.n C.p false s.mem base) 3, runOps (jtohIP sId pId) (Eb K.L.M.n C.p false s.mem base) 4, runOps (jtohIP sId pId) (Eb K.L.M.n C.p false s.mem base) 5) =
-      (Eb K.L.M.n C.p false s.mem base 3 * Eb K.L.M.n C.p false s.mem base 5, Eb K.L.M.n C.p false s.mem base 4, Eb K.L.M.n C.p false s.mem base 5 * Eb K.L.M.n C.p false s.mem base 5 * Eb K.L.M.n C.p false s.mem base 5) :=
-    toh_runA apartP _
-  rw [Prod.mk.injEq, Prod.mk.injEq] at r
-  show Rep C (toM _ _ _) (toM _ _ _) (toM _ _ _) _ ∨ (A = .infinity ∧ toM _ _ _ = 0)
-  rw [← eb_P0, ← eb_P1, ← eb_P2, e3, e4, e5, r.1, r.2.1, r.2.2, eb_P0, eb_P1, eb_P2]
-  rcases jp.2 with ⟨hA, hZ⟩ | hr
-  · refine .inr ⟨hA, ?_⟩
-    show toM _ _ _ * toM _ _ _ * toM _ _ _ = 0
-    have hZ' : toM C.p (2 ^ (64 * K.L.M.n)) (wordsVal s.mem base K.P.z K.L.M.n) = 0 := hZ
-    rw [hZ', Lean.Grind.Semiring.zero_mul, Lean.Grind.Semiring.zero_mul]
-  · exact .inl hr
 
 /-- `R = P`, and `(0 : 1 : 0)` if its `Z` is zero. -/
 theorem outS_ok (h : HConfig K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr} {B : Nat}
@@ -925,16 +1030,17 @@ theorem zmul_ne_inf_of_ndvd (hC : Law C) {P : Point C} (hP : onCurve C P = true)
 `B` at `hb`, reduced, with only the registers of `powClob` and the memory of
 `writes` changed, for `B` whose last addition is exact (`hlast`). -/
 theorem combS_ok (h : STop K C P tbl hb w') (hC : Law C) (hS : SSafe C (2 * (K.w * K.J + w')))
-    (hf3 : CombForm.ofA C.p C.a ≠ .m3) {s : State} {base T : Addr} {B : Nat}
+    {s : State} {base T : Addr} {B : Nat}
     (hw : WsReg s base) (ht : TableMem s T (tableWords K C tbl)) (sym : s.syms K.tsym = T)
     (hdF : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩)
     (zero : wordsVal s.mem base K.zero K.L.M.n = 0)
     (bits : ∀ q < 2 * (K.w * K.J + w'), s.mem (off base (hb + q)) = if B.testBit q then 1 else 0)
     (coeffA : wordsVal s.mem base K.L.S.a K.L.M.n = C.a * 2 ^ (64 * K.L.M.n) % C.p)
     (coeffB : wordsVal s.mem base K.L.S.b3 K.L.M.n = (3 * C.b) * 2 ^ (64 * K.L.M.n) % C.p)
+    {bm : Nat} (hbm : bm = C.b * 2 ^ (64 * K.L.M.n) % C.p)
     (hlast : ¬ (C.n : Int) ∣ (2 * gPart B (sTs K.w K.J w') 1 0 + gPart B (sTs K.w K.J w') 0 1 -
       gDig B 0 K.w 0)) :
-    WP isa (K.combS hb w') s fun t =>
+    WP isa (K.combS hb w' (CombForm.ofA C.p C.a) bm) s fun t =>
       Rk powClob s t ∧ Unch base (writes K) s.mem t.mem ∧
       (∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal t.mem base x K.L.M.n < C.p) ∧
       Rep C (tmv C K.L.M.n base t K.L.R.x) (tmv C K.L.M.n base t K.L.R.y) (tmv C K.L.M.n base t K.L.R.z)
@@ -958,15 +1064,28 @@ theorem combS_ok (h : STop K C P tbl hb w') (hC : Law C) (hS : SSafe C (2 * (K.w
   have nowrap := hw.nowrap
   have hbE := hc.bitsEnd
   have hbT := h.top.bitsEnd
-  refine WP.seq (WP.mono_syms (ladderSetup_ok hw hc.layout.point) fun u ⟨ku, ou₀, cp⟩ syu => ?_)
-  obtain ou : Unch base (writes K) s.mem u.mem := ou₀.cover fun w hw' => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw'
-    subst hw'
-    exact ⟨_, by simp [writes], Nat.le_refl _, Nat.le_refl _⟩
-  obtain ua : wordsVal u.mem base (aAt K.L.M.n) K.L.M.n = wordsVal s.mem base K.L.S.a K.L.M.n := cp.2.2.2.1
+  obtain bmlt : bm < 2 ^ (64 * K.L.M.n) := by
+    rw [hbm]
+    exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne C.p))) (Nat.le_of_lt hc.modulus.m_lt)
+  refine WP.seq (wp_append (WP.mono_syms (ladderSetup_ok hw hc.layout.point) fun u₀ ⟨ku₀, ou₀, cp⟩ syu₀ => ?_))
+  refine WP.mono_syms (formSetup_ok K hc.layout (hw.of_kp ku₀) (CombForm.ofA C.p C.a) bmlt)
+    fun u ⟨ku₁, ob, bv, bm'⟩ syu₁ => ?_
+  obtain ku : Kp [.r4, .r11] s u := (ku₀.mono (by decide)).trans (ku₁.mono (by decide))
+  obtain syu : u.syms = s.syms := by rw [syu₁, syu₀]
+  obtain ou : Unch base (writes K) s.mem u.mem := by
+    refine (ou₀.trans ob.unch).cover fun w hw' => ?_
+    simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw'
+    rcases hw' with rfl | rfl
+    · exact ⟨_, by simp [writes], Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨(oAt K.L.M.n, 4096 - oAt K.L.M.n), by simp [writes], by dsimp only; omega_using [hb3, ha, hq, hp, ho],
+        by dsimp only; omega_using [h1, h2, he, hb3, ha, hq, hp, ho]⟩
+  obtain ua : wordsVal u.mem base (aAt K.L.M.n) K.L.M.n = wordsVal s.mem base K.L.S.a K.L.M.n := by
+    rw [ob.wordsVal (.inl (by omega_using [he, hb3, ha])) (by omega_using [h1, h2, he, hb3, ha, nowrap]), cp.2.2.2.1]
   obtain ub : wordsVal u.mem base (b3At K.L.M.n) K.L.M.n =
       (CombForm.ofA C.p C.a).b3 C.b * 2 ^ (64 * K.L.M.n) % C.p := by
-    rw [cp.2.2.2.2, coeffB, b3_neS hf3]
+    by_cases hf3 : CombForm.ofA C.p C.a = .m3
+    · rw [bv hf3, hbm, hf3]; rfl
+    · rw [bm' hf3, cp.2.2.2.2, coeffB, b3_neS hf3]
   obtain zu : wordsVal u.mem base K.zero K.L.M.n = 0 := by
     rw [ou.wordsVal (by
         intro r hr
@@ -1020,11 +1139,11 @@ theorem combS_ok (h : STop K C P tbl hb w') (hC : Law C) (hS : SSafe C (2 * (K.w
     rwa [sTs_start (by omega_using [h2]), sTs_lo (by omega_using [h1, h2]), ← hDig_g] at n2
   simp only [↓reduceIte, Int.zero_add] at Iv
   -- The doubling.
-  refine WP.seq (WP.mono_syms (dblAP_ok hc hC Iv.ab.inp (hC.onCurve_zmul hP _) Iv.acc Iv.q.1)
-    fun x ⟨kx, ux, _, qx, _, px⟩ syx => ?_)
+  refine WP.seq (WP.mono_syms (zdblA_ok hc hC Iv.ab.inp (hC.onCurve_zmul hP _) Iv.acc Iv.q.1)
+    fun x ⟨kx, ux, _, qx, px⟩ syx => ?_)
   obtain abx := Iv.ab.next hc hd (kx.mono (by decide)) ux syx
   obtain tx : TInputs K C tbl base T B hb w' x := h.top.keep Iv.top hdF kx (by decide) (by rw [h.lw]; exact ux) syx
-  obtain jx : JAt K C base x K.P (zmul (2 * gPart B (sTs K.w K.J w') 1 0) P) := by
+  obtain jx : ZAt K C base x (zmul (2 * gPart B (sTs K.w K.J w') 1 0) P) := by
     rw [hC.add_zmul hP, show gPart B (sTs K.w K.J w') 1 0 + gPart B (sTs K.w K.J w') 1 0 =
       2 * gPart B (sTs K.w K.J w') 1 0 by omega_using []] at px
     exact px
@@ -1052,7 +1171,7 @@ theorem combS_ok (h : STop K C P tbl hb w') (hC : Law C) (hS : SSafe C (2 * (K.w
       exact hlast
   simp only [Bool.false_eq_true, ↓reduceIte] at Iy
   -- Homogeneous coordinates, `R`, and `O`.
-  refine WP.seq (WP.mono_syms (tohPS_ok hc Iy.ab.inp Iy.acc Iy.q.1) fun t ⟨kt, ut, qt, lt, rt⟩ syt => ?_)
+  refine WP.seq (WP.mono_syms (ztohS_ok hc hC Iy.ab.inp Iy.acc Iy.q.1) fun t ⟨kt, ut, qt, lt, rt⟩ syt => ?_)
   obtain abt := Iy.ab.next hc hd (kt.mono (by decide)) ut syt
   refine WP.mono_syms (outS_ok hc hC hd abt.inp lt rt (Iy.q.congr qt)) fun t' ⟨kt', ut', lt', rt'⟩ _ _ =>
     ⟨abt.keep.trans (kt'.mono (by decide)), ?_, lt', rt'⟩

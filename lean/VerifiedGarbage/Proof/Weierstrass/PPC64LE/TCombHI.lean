@@ -92,6 +92,53 @@ abbrev HCurveInputsI (K : TCombCfg) (C : Curve) (tbl : List (List (Nat × Nat)))
     (B hb st bAt : Nat) (s : State) : Prop :=
   HInputsI K C tbl base T B hb (K.w * st * K.J) bAt s
 
+/-- The side conditions of the signed comb's entries (`hentryE_ok`):
+`HConfigI` but `b`'s slot. -/
+structure HConfigE (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (st hb : Nat) :
+    Prop where
+  layout : LayoutI K
+  fieldK : K.F.k = K.L.M.n
+  fieldM : K.F.m = C.p
+  modulus : ModOk K.L.M.n C.p
+  odd : C.p % 2 = 1
+  unit : UnitMod C.p (2 ^ (64 * K.L.M.n))
+  hamb : HambOk C P K.J K.w st tbl
+  one_lt : K.one < C.p
+  one : toM C.p (2 ^ (64 * K.L.M.n)) K.one = 1
+  w2 : 2 ≤ K.w
+  w9 : K.w < 9
+  st1 : 1 ≤ st
+  J2 : 2 ≤ K.J
+  J15 : K.J < 2 ^ 15
+  ws15 : K.w * st < 2 ^ 15
+  bitsEnd : hb + K.w * st * K.J ≤ 8192
+  bitsApart : ∀ r ∈ ladWx K.L, hb + K.w * st * K.J ≤ r.1 ∨ r.1 + r.2 ≤ hb
+  row : 16 * K.L.M.n * K.H < 2 ^ 15
+  n18 : K.L.M.n ≤ 18
+
+theorem HConfigI.toE {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb bAt : Nat}
+    (h : HConfigI K C P tbl st hb bAt) : HConfigE K C P tbl st hb :=
+  ⟨h.layout, h.fieldK, h.fieldM, h.modulus, h.odd, h.unit, h.hamb, h.one_lt, h.one, h.w2, h.w9, h.st1, h.J2,
+    h.J15, h.ws15, h.bitsEnd, h.bitsApart, h.row, h.n18⟩
+
+/-- What the entries need kept: `HInputsI` but the curve's coefficients. -/
+structure HInputsE (K : TCombCfg) (C : Curve) (tbl : List (List (Nat × Nat))) (base T : Addr) (B hb N : Nat)
+    (s : State) : Prop where
+  wsr : WsReg s base
+  table : TableMem s T (tableWords K C tbl)
+  symbol : s.syms K.tsym = T
+  zero : wordsVal s.mem base K.zero K.L.M.n = 0
+  bits : ∀ q < N, s.mem (off base (hb + q)) = if B.testBit q then 1 else 0
+
+/-- `HInputsE` for the comb's `w st J` bits. -/
+abbrev HCurveInputsE (K : TCombCfg) (C : Curve) (tbl : List (List (Nat × Nat))) (base T : Addr)
+    (B hb st : Nat) (s : State) : Prop :=
+  HInputsE K C tbl base T B hb (K.w * st * K.J) s
+
+theorem HInputsI.toE {K : TCombCfg} {C : Curve} {tbl : List (List (Nat × Nat))} {base T : Addr} {B hb N bAt : Nat}
+    {s : State} (i : HInputsI K C tbl base T B hb N bAt s) : HInputsE K C tbl base T B hb N s :=
+  ⟨i.wsr, i.table, i.symbol, i.zero, i.bits⟩
+
 /-! ### The form's slots -/
 
 theorem formSI_a (K : TCombCfg) (f : CombForm) (bAt : Nat) : (K.formSI f bAt).a = K.L.S.a := by
@@ -189,6 +236,27 @@ theorem HConfigI.keep {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List
   · rw [mem.wordsVal ra (by omega_using [a, ho]), i.coeffA]
   · rw [mem.wordsVal rb (by omega_using [b, ho]), i.coeffB]
 
+theorem HConfigE.keep {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
+    (h : HConfigE K C P tbl st hb) {base T : Addr} {B : Nat} {s t : State} {rs : List Reg}
+    (i : HCurveInputsE K C tbl base T B hb st s)
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩)
+    (keep : Rk rs s t) (r3 : Reg.r3 ∉ rs) (mem : Unch base (ladWx K.L) s.mem t.mem)
+    (syms : t.syms = s.syms) : HCurveInputsE K C tbl base T B hb st t := by
+  obtain ⟨-, lo, -⟩ := h.layout.nums
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at lo
+  obtain ⟨-, -, -, -, -, -, -, ⟨z, -⟩, -, -⟩ := lo
+  obtain ho := own_lt K.L.M.n
+  have nowrap := i.wsr.nowrap
+  have hbE := h.bitsEnd
+  refine ⟨i.wsr.of_rk keep r3, i.table.unch (by rw [keep.rd, keep.wr]) mem
+    (fun w hw => by have := h.layout.wx w hw; omega_using [this]) hd, by rw [syms]; exact i.symbol, ?_, ?_⟩
+  · rw [mem.wordsVal h.layout.zeroW (by omega_using [z, ho]), i.zero]
+  · intro j hj
+    rw [mem.byte (fun w hw => by rcases h.bitsApart w hw with e | e
+                                 · exact .inl (by omega_using [e, hj])
+                                 · exact .inr (by omega_using [e])) (by omega_using [hbE, hj]),
+      i.bits j hj]
+
 /-- `-y`'s slot and the own working space are among the ladder's writes. -/
 theorem _root_.VG.Proof.Weierstrass.PPC64LE.TComb.LayoutI.neg_own {K : TCombCfg} (h : LayoutI K) :
     (K.neg, 8 * K.L.M.n) ∈ ladWx K.L ∧ (own K.L.M.n, 64 * K.L.M.n) ∈ ladWx K.L := by
@@ -199,11 +267,16 @@ theorem _root_.VG.Proof.Weierstrass.PPC64LE.TComb.LayoutI.neg_own {K : TCombCfg}
 
 /-! ## The signed entry -/
 
+/-- What the signed entry writes: `-y`'s slot, the own working space and the entry. -/
+def entryW (K : TCombCfg) : List (Nat × Nat) :=
+  [(K.neg, 8 * K.L.M.n), (own K.L.M.n, 64 * K.L.M.n)] ++ [(K.Q.y, 8 * K.L.M.n)] ++
+    [(K.Q.x, 8 * K.L.M.n), (K.Q.x + 8 * K.L.M.n, 8 * K.L.M.n), (K.Q.x + 16 * K.L.M.n, 8 * K.L.M.n)]
+
 /-- The entry of comb `c = r31` in round `i`, signed, in the ladder's `T`:
 `[hDig B w st c i]P`. -/
-theorem hentryI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb bAt : Nat}
-    (h : HConfigI K C P tbl st hb bAt) (hC : Law C) {s : State} {base T : Addr} {B i c : Nat}
-    (inp : HCurveInputsI K C tbl base T B hb st bAt s) (hi : i < st) (hc : c < K.J)
+theorem hentryE_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
+    (h : HConfigE K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr} {B i c : Nat}
+    (inp : HCurveInputsE K C tbl base T B hb st s) (hi : i < st) (hc : c < K.J)
     (gc : s.gpr .r31 = BitVec.ofNat 64 c)
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩) :
     WP isa (K.hentry hb st i) s fun t =>
@@ -211,7 +284,8 @@ theorem hentryI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (N
       (∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) ∧
       (∀ x ∈ [K.Q.x, K.Q.y, K.Q.z], wordsVal t.mem base x K.L.M.n < C.p) ∧
       Rep C (tmv C K.L.M.n base t K.Q.x) (tmv C K.L.M.n base t K.Q.y) (tmv C K.L.M.n base t K.Q.z)
-        (zmul (hDig B K.w st c i) P) ∧ tmv C K.L.M.n base t K.Q.z = 1 := by
+        (zmul (hDig B K.w st c i) P) ∧ tmv C K.L.M.n base t K.Q.z = 1 ∧
+      Unch base (entryW K) s.mem t.mem := by
   unfold TCombCfg.hentry
   obtain hp : 0 < C.p := Nat.pos_of_ne_zero (NeZero.ne C.p)
   obtain hfit : C.p ≤ 2 ^ (64 * K.L.M.n) := Nat.le_of_lt h.modulus.m_lt
@@ -233,7 +307,7 @@ theorem hentryI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (N
     omega_arith
   refine WP.seq (WP.mono_syms (hdigit_ok K inp.wsr.ws inp.wsr.at3 h.w2 h.w9 h.ws15 hi hc hbE gc inp.bits)
     fun u ⟨gu, ku, mu⟩ syu => ?_)
-  obtain iu : HCurveInputsI K C tbl base T B hb st bAt u :=
+  obtain iu : HCurveInputsE K C tbl base T B hb st u :=
     h.keep inp hd (ku.rk (rs' := fnClob)) (by decide) (by rw [mu]; exact Unch.refl _ _ _) syu
   obtain hidx := hIdx_lt B K.w st c i
   obtain hHd : K.H = 2 ^ (K.w - 1) := rfl
@@ -247,7 +321,7 @@ theorem hentryI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (N
   obtain ov3 := unch_three ov.unch
   obtain ouv : Unch base (ladWx K.L) u.mem v.mem :=
     ov3.cover fun w hw => h.layout.entry_cover w (List.mem_append_right _ hw)
-  obtain iv : HCurveInputsI K C tbl base T B hb st bAt v := h.keep iu hd kv (by decide) ouv syv
+  obtain iv : HCurveInputsE K C tbl base T B hb st v := h.keep iu hd kv (by decide) ouv syv
   obtain ylt : wordsVal v.mem base K.Q.y K.L.M.n < C.p := by rw [yv]; exact Nat.mod_lt _ hp
   obtain oldR : ∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z],
       wordsVal v.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n := by
@@ -283,7 +357,7 @@ theorem hentryI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (N
   refine WP.mono (negateI_ok K (hTop B K.w st c i = true) h.layout iv.wsr h.fieldM h.fieldK h.modulus iv.zero ylt
     mask) fun t ⟨kt, ot, rt, xt, yt, zt⟩ => ?_
   refine ⟨((ku.rk (rs' := fnClob)).trans ((kv.mono (by decide)).trans kt)), ?_,
-    fun x hx => (rt x hx).trans (oldR x hx), ?_, ?_, ?_⟩
+    fun x hx => (rt x hx).trans (oldR x hx), ?_, ?_, ?_, ?_⟩
   · have ou : Unch base (ladWx K.L) s.mem u.mem := by rw [mu]; exact Unch.refl _ _ _
     exact (ou.trans (ouv.trans (ot.cover fun w hw => h.layout.entry_cover w
       (List.mem_append_left _ hw)))).cover fun w hw' => ⟨w, by
@@ -311,6 +385,24 @@ theorem hentryI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (N
   · show toM _ _ _ = _
     rw [zt, zv]
     exact h.one
+  · rw [← mu]
+    refine (ov3.trans ot).cover fun w hw => ⟨w, ?_, Nat.le_refl _, Nat.le_refl _⟩
+    simp only [entryW, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
+    rcases hw with (h | h | h) | (h | h) | h <;> simp only [h, true_or, or_true]
+
+/-- `hentryE_ok` under `HConfigI`. -/
+theorem hentryI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb bAt : Nat}
+    (h : HConfigI K C P tbl st hb bAt) (hC : Law C) {s : State} {base T : Addr} {B i c : Nat}
+    (inp : HCurveInputsI K C tbl base T B hb st bAt s) (hi : i < st) (hc : c < K.J)
+    (gc : s.gpr .r31 = BitVec.ofNat 64 c)
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩) :
+    WP isa (K.hentry hb st i) s fun t =>
+      Rk fnClob s t ∧ Unch base (ladWx K.L) s.mem t.mem ∧
+      (∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) ∧
+      (∀ x ∈ [K.Q.x, K.Q.y, K.Q.z], wordsVal t.mem base x K.L.M.n < C.p) ∧
+      Rep C (tmv C K.L.M.n base t K.Q.x) (tmv C K.L.M.n base t K.Q.y) (tmv C K.L.M.n base t K.Q.z)
+        (zmul (hDig B K.w st c i) P) ∧ tmv C K.L.M.n base t K.Q.z = 1 :=
+  WP.mono (hentryE_ok K h.toE hC inp.toE hi hc gc hd) fun _ ⟨a, b, c, d, e, f, _⟩ => ⟨a, b, c, d, e, f⟩
 
 /-! ## The rounds -/
 

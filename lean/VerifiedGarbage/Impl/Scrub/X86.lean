@@ -13,7 +13,10 @@ where its Rust caller cannot clear it (`X86.NoResidue`):
   4080 bytes, as the model's frames are of less than a page: `pxor xmm0,
   xmm0` (and `mov ecx, 0` if a frame's size is not a multiple of 16), then,
   in each frame, `movdqu [esp + 16k], xmm0` for every 16 bytes of it, and
-  `mov [esp + off], ecx` for each doubleword left over (`zeroFrame`);
+  `mov [esp + off], ecx` for each doubleword left over (`zeroFrame`), or,
+  in a frame of at least 1024 bytes, those of its top `b % 64` bytes, then
+  a loop of four `movdqu [ecx + 16k], xmm0` for the rest, `ecx` from the
+  top of the frame down to `esp`, which leaves `ecx` zero (`zeroFrameP`);
 * the result's bits above its `retBits` low ones (`edx`, or `edx` and `eax`,
   with `mov r, 0`), and the other caller-saved general-purpose register,
   `ecx`, with `xor ecx, ecx`, which also leaves known flags: CF and OF clear,
@@ -66,10 +69,34 @@ def stores4 (k₀ : Nat) : Nat → List Instr
 zero: by 16 at a time, then the doublewords left over. -/
 def zeroFrame (b : Nat) : List Instr := stores16 0 (b / 16) ++ stores4 (4 * (b / 16)) (b % 16 / 4)
 
+/-- The fewest 16-byte granules of a frame (1024 bytes) that a loop zeroes:
+fewer take little more code as stores, and no branch. -/
+def loopMin : Nat := 64
+
+/-- One iteration of `zeroLoop`: `ecx` 64 bytes lower, the 64 bytes there
+zeroed, and ZF set if `ecx` has reached `esp`. -/
+def loopBody : List Instr :=
+  [.alu .sub .ecx (.imm 64), .movdquStore ⟨.ecx, 0⟩ .xmm0, .movdquStore ⟨.ecx, 16⟩ .xmm0,
+   .movdquStore ⟨.ecx, 32⟩ .xmm0, .movdquStore ⟨.ecx, 48⟩ .xmm0, .alu .cmp .ecx (.reg .esp)]
+
+/-- Zero the `64 n` bytes at `esp`, from the top down, in `n` iterations
+(`0 < n`), through `ecx`, which it leaves zero. -/
+def zeroLoop (n : Nat) : Prog isa :=
+  .seq (.block [.mov .ecx (.reg .esp), .alu .add .ecx (.imm (BitVec.ofNat 32 (64 * n)))])
+    (.seq (.loop (.block loopBody) .ne) (.block [.mov .ecx (.imm 0)]))
+
+/-- `zeroFrame b`, but a frame of at least `loopMin` granules is zeroed by
+`zeroLoop`, all but its top `b % 64` bytes, which it zeroes first. -/
+def zeroFrameP (b : Nat) : Prog isa :=
+  if loopMin ≤ b / 16 then
+    .seq (.block (stores16 (4 * (b / 64)) (b % 64 / 16) ++ stores4 (4 * (b / 16)) (b % 16 / 4)))
+      (zeroLoop (b / 64))
+  else .block (zeroFrame b)
+
 /-- Zero the stack below `esp` in nested frames of the sizes `cs`. -/
 def wipe : List Nat → Prog isa
   | [] => .block []
-  | b :: bs => .frame (.alloc b) (.seq (.block (zeroFrame b)) (wipe bs)) (.free b)
+  | b :: bs => .frame (.alloc b) (.seq (zeroFrameP b) (wipe bs)) (.free b)
 
 /-- Frames of at most 4080 bytes (`fuel` of them at most) summing to `n`. -/
 def chunksAux : Nat → Nat → List Nat

@@ -15,8 +15,9 @@ at the scratch buffer's base, and the buffer's one block (slots 64 and 65);
 76 slots in all, with the modes' (`[u64; 38]`). `crypt` points `esi` at the
 working space, writes the subkeys' address, the number of rounds and the
 block's address to their slots there, from the stack arguments, and runs
-the block; `edi`, which the rounds use, is the working space's address again
-after it.
+the block: the baseline's calls it, one internal function for each direction
+that every mode calls (`blockFn`), and the SSSE3 core's runs it inline; `edi`, which the rounds use, is the working space's
+address again after it.
 
 The block's output store goes through a pointer the analysis of constant
 time does not know as a region's base, so it forgets what the scratch buffer
@@ -59,21 +60,35 @@ def storeAt (cs : Nat) : List Instr :=
 
 def store : List Instr := storeAt coreSlots
 
-/-- The block, encrypted (`up`) or decrypted, over the look-up `lk`
-(`roundWith`), for a core of `cs` slots. -/
+/-- The block's code after the setup: loaded, encrypted (`up`) or
+decrypted over the look-up `lk` (`roundWith`), and stored, for a core of
+`cs` slots. -/
+def blockWith (lk : Prog isa) (cs : Nat) (up : Bool) : Prog isa :=
+  .seq (.block load) (.seq (if up then encryptBlockWith lk else decryptBlockWith lk) (.block (storeAt cs)))
+
+/-- The block, encrypted (`up`) or decrypted, over the look-up `lk`, for a
+core of `cs` slots: the setup, then the block's code inline. -/
 def cryptWith (lk : Prog isa) (cs : Nat) (up : Bool) : Prog isa :=
-  .seq (.block setup) (.seq (.block load)
-    (.seq (if up then encryptBlockWith lk else decryptBlockWith lk) (.block (storeAt cs))))
+  .seq (.block setup) (blockWith lk cs up)
+
+/-- The block, encrypted (`up`) or decrypted, over the look-up `lk`, for a
+core of `cs` slots: the setup, then the call of the internal function
+`nm up`, whose code is `blockWith lk cs up`. -/
+def cryptCallWith (nm : Bool → String) (lk : Prog isa) (cs : Nat) (up : Bool) : Prog isa :=
+  .seq (.block setup) (.call (nm up) (blockWith lk cs up))
+
+/-- The names of the block functions of the baseline's core. -/
+def blockFn (up : Bool) : String := if up then "vg_cast5_modes_encrypt" else "vg_cast5_modes_decrypt"
 
 /-- The block, encrypted (`up`) or decrypted. -/
-def crypt (up : Bool) : Prog isa := cryptWith (scan x1234Sym) coreSlots up
+def crypt (up : Bool) : Prog isa := cryptCallWith blockFn (scan x1234Sym) coreSlots up
 
-/-- CAST5's core for the modes over the look-up `lk`, which uses `stack`
-bytes of stack: `cs` slots, of which the first 66 are the working space of
-the rounds and the buffer's block. -/
-def coreWith (lk : Prog isa) (cs stack : Nat) (up : Bool) : Impl.Modes.X86.Core where
+/-- CAST5's core for the modes whose block is `crypt`: `stack` bytes of
+stack, `cs` slots, of which the first 66 are the working space of the
+rounds and the buffer's block. -/
+def coreOf (crypt : Prog isa) (cs stack : Nat) : Impl.Modes.X86.Core where
   prepare := .block []
-  crypt := cryptWith lk cs up
+  crypt := crypt
   slots := cs
   total := cs + 10
   buf := bufSlot
@@ -82,8 +97,19 @@ def coreWith (lk : Prog isa) (cs stack : Nat) (up : Bool) : Impl.Modes.X86.Core 
   stack := stack
   ka := 2
 
+/-- CAST5's core for the modes over the look-up `lk`, which uses `stack`
+bytes of stack, its block inline. -/
+def coreWith (lk : Prog isa) (cs stack : Nat) (up : Bool) : Impl.Modes.X86.Core :=
+  coreOf (cryptWith lk cs up) cs stack
+
+/-- CAST5's core for the modes over the look-up `lk`, its block the
+function `nm up`: `stack` bytes of stack (the look-up's and the call's
+return address). -/
+def coreCallWith (nm : Bool → String) (lk : Prog isa) (cs stack : Nat) (up : Bool) : Impl.Modes.X86.Core :=
+  coreOf (cryptCallWith nm lk cs up) cs stack
+
 /-- CAST5's core for the modes, encrypting (`up`) or decrypting. -/
-def dirCore (up : Bool) : Impl.Modes.X86.Core := coreWith (scan x1234Sym) coreSlots 4 up
+def dirCore (up : Bool) : Impl.Modes.X86.Core := coreCallWith blockFn (scan x1234Sym) coreSlots 8 up
 
 /-- `vg_cast5_cbc_encrypt_chained`, with its scratch buffer as the sixth argument. -/
 def cbcEncryptChained : Prog isa := (dirCore true).seq (Impl.Modes.Mode.cbcEncChained 2)

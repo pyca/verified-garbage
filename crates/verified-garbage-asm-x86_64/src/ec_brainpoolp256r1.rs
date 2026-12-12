@@ -22,7 +22,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ec_brainpoolp256r1_public_key(out: *mut 
     core::arch::naked_asm!(
         r#".base64 "SYnQSInxSIny"
 call {vg_brainpoolp256r1_setup}
-.base64 "SLis1Fu0vvjwN0iJhyAJAABIuIQsTyWuQuM5SImHKAkAAEi4Rzk+sbf6zOBIiYcwCQAASLghqwgvElQCq0iJhzgJAAC4/wEAAEiJh0AJAABMi4cgCQAATAOHIAQAAEyJhyAJAABMi4coCQAATBOHKAQAAEyJhygJAABMi4cwCQAATBOHMAQAAEyJhzAJAABMi4c4CQAATBOHOAQAAEyJhzgJAABMi4dACQAASYPQAEyJh0AJAAAx2w=="
+.base64 "SLis1Fu0vvjwN0iJhyAJAABIuIQsTyWuQuM5SImHKAkAAEi4Rzk+sbf6zOBIiYcwCQAASLghqwgvElQCK0iJhzgJAAAxwEiJh0AJAABMi4cgCQAATAOHIAQAAEyJhyAJAABMi4coCQAATBOHKAQAAEyJhygJAABMi4cwCQAATBOHMAQAAEyJhzAJAABMi4c4CQAATBOHOAQAAEyJhzgJAABMi4dACQAASYPQAEyJh0AJAAAx2w=="
 20:
 .base64 "D7aEHyAJAABIicJIg+IBiJTf4AUAAEiJwkjR6kiD4gGIlN/hBQAASInCSMHqAkiD4gGIlN/iBQAASInCSMHqA0iD4gGIlN/jBQAASInCSMHqBEiD4gGIlN/kBQAASInCSMHqBUiD4gGIlN/lBQAASInCSMHqBkiD4gGIlN/mBQAASInCSMHqB0iD4gGIlN/nBQAASIPDAUiD+yg="
 jne 20b
@@ -42,10 +42,6 @@ call {vg_brainpoolp256r1_mul_p}
         vg_brainpoolp256r1_mul_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_p::vg_brainpoolp256r1_mul_p,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_add_complete.rs"]
-pub(crate) mod vg_brainpoolp256r1_add_complete;
 
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_affine_x.rs"]

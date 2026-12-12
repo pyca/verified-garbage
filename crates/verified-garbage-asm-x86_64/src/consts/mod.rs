@@ -11,20 +11,40 @@ mod vg_brainpoolp224r1_comb;
 pub use vg_brainpoolp224r1_comb::VG_BRAINPOOLP224R1_COMB;
 
 #[rustfmt::skip]
+mod vg_brainpoolp224r1_comb_top;
+pub use vg_brainpoolp224r1_comb_top::VG_BRAINPOOLP224R1_COMB_TOP;
+
+#[rustfmt::skip]
 mod vg_brainpoolp256r1_comb;
 pub use vg_brainpoolp256r1_comb::VG_BRAINPOOLP256R1_COMB;
+
+#[rustfmt::skip]
+mod vg_brainpoolp256r1_comb_top;
+pub use vg_brainpoolp256r1_comb_top::VG_BRAINPOOLP256R1_COMB_TOP;
 
 #[rustfmt::skip]
 mod vg_brainpoolp320r1_comb;
 pub use vg_brainpoolp320r1_comb::VG_BRAINPOOLP320R1_COMB;
 
 #[rustfmt::skip]
+mod vg_brainpoolp320r1_comb_top;
+pub use vg_brainpoolp320r1_comb_top::VG_BRAINPOOLP320R1_COMB_TOP;
+
+#[rustfmt::skip]
 mod vg_brainpoolp384r1_comb;
 pub use vg_brainpoolp384r1_comb::VG_BRAINPOOLP384R1_COMB;
 
 #[rustfmt::skip]
+mod vg_brainpoolp384r1_comb_top;
+pub use vg_brainpoolp384r1_comb_top::VG_BRAINPOOLP384R1_COMB_TOP;
+
+#[rustfmt::skip]
 mod vg_brainpoolp512r1_comb;
 pub use vg_brainpoolp512r1_comb::VG_BRAINPOOLP512R1_COMB;
+
+#[rustfmt::skip]
+mod vg_brainpoolp512r1_comb_top;
+pub use vg_brainpoolp512r1_comb_top::VG_BRAINPOOLP512R1_COMB_TOP;
 
 #[rustfmt::skip]
 mod vg_cast5_s1234;

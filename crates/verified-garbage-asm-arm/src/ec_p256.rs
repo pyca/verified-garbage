@@ -1240,24 +1240,8 @@ pub(crate) mod vg_p256_mul_mod_p;
 pub(crate) mod vg_p256_mul_mod_p_umaal;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p256_point_a3_add.rs"]
-pub(crate) mod vg_p256_point_a3_add;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_point_a3_add_umaal.rs"]
-pub(crate) mod vg_p256_point_a3_add_umaal;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p256_point_jdbl.rs"]
 pub(crate) mod vg_p256_point_jdbl;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_point_jdbl_o.rs"]
-pub(crate) mod vg_p256_point_jdbl_o;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_point_jdbl_o_umaal.rs"]
-pub(crate) mod vg_p256_point_jdbl_o_umaal;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p256_point_jdbl_umaal.rs"]
@@ -1268,28 +1252,12 @@ pub(crate) mod vg_p256_point_jdbl_umaal;
 pub(crate) mod vg_p256_point_jmadd;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p256_point_jmadd_o.rs"]
-pub(crate) mod vg_p256_point_jmadd_o;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_point_jmadd_o_umaal.rs"]
-pub(crate) mod vg_p256_point_jmadd_o_umaal;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p256_point_jmadd_umaal.rs"]
 pub(crate) mod vg_p256_point_jmadd_umaal;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p256_point_jtoh.rs"]
 pub(crate) mod vg_p256_point_jtoh;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_point_jtoh_o.rs"]
-pub(crate) mod vg_p256_point_jtoh_o;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_point_jtoh_o_umaal.rs"]
-pub(crate) mod vg_p256_point_jtoh_o_umaal;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p256_point_jtoh_umaal.rs"]

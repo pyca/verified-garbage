@@ -675,7 +675,7 @@ bl {vg_p384_mul_mod_p}
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_p384_plain_mul = sym super::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
         vg_p384_plain_double = sym super::ecdh_p384::vg_p384_plain_double::vg_p384_plain_double,
-        vg_p384_plain_mul_neg = sym super::ecdh_p384::vg_p384_plain_mul_neg::vg_p384_plain_mul_neg,
+        vg_p384_plain_mul_neg = sym super::ec_p384::vg_p384_plain_mul_neg::vg_p384_plain_mul_neg,
         vg_p384_plain_sub = sym super::ec_p384::vg_p384_plain_sub::vg_p384_plain_sub,
         vg_p384_plain_sqr = sym super::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
         vg_p384_plain_add = sym super::ec_p384::vg_p384_plain_add::vg_p384_plain_add,
