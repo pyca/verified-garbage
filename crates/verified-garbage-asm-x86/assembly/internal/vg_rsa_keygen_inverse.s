@@ -12,20 +12,14 @@ vg_rsa_keygen_inverse:
 	mov edi, DWORD PTR [esp+20]
 	mov esi, DWORD PTR [esp+28]
 	add esi, 7
-	shr esi, 3
-	add esi, esi
-	add esi, esi
-	add esi, esi
+	and esi, -8
 	add esi, esi
 	add esi, esi
 	add esi, esi
 20:
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
 	mov eax, edi
 	add eax, 160
@@ -34,49 +28,27 @@ vg_rsa_keygen_inverse:
 	mov DWORD PTR [edi+100], eax
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
 	mov ebp, edi
 	add ebp, 160
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
 	mov ebx, edi
 	add ebx, 160
 	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 11
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 21:
 	cmp edx, 32
@@ -134,50 +106,27 @@ vg_rsa_keygen_inverse:
 	mov DWORD PTR [edi+108], eax
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
 	mov ebp, edi
 	add ebp, 160
 	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
 	mov ebx, edi
 	add ebx, 160
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 12
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 24:
 	cmp edx, 32
@@ -233,43 +182,27 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+108]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
 	mov ebp, edi
 	add ebp, 160
 	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
 	mov ebx, edi
 	add ebx, 160
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 5
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -311,73 +244,28 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+108]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 11
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 12
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 13
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -419,54 +307,27 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+100]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
 	mov ebp, edi
 	add ebp, 160
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 13
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 4
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -507,44 +368,26 @@ vg_rsa_keygen_inverse:
 	mov ebx, 0
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 4
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add ebp, edx
 	mov DWORD PTR [ebp], ebx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 4
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 225:
 	mov eax, DWORD PTR [ebp+4]
 	and eax, 1
@@ -561,53 +404,28 @@ vg_rsa_keygen_inverse:
 	mov DWORD PTR [ebp], eax
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 2
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 3
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 11
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 226:
 	cmp edx, 32
@@ -664,70 +482,28 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+104]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 9
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 14
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -767,75 +543,28 @@ vg_rsa_keygen_inverse:
 	mov edi, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 11
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 14
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 13
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 235:
 	cmp edx, 32
@@ -889,53 +618,28 @@ vg_rsa_keygen_inverse:
 	and ebx, 1
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 3
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 2
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 11
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 238:
 	cmp edx, 32
@@ -992,70 +696,28 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+104]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 9
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 14
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -1095,74 +757,28 @@ vg_rsa_keygen_inverse:
 	mov edi, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 11
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 14
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 12
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 247:
 	cmp edx, 32
@@ -1218,49 +834,28 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+108]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 3
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 2
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 7
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -1302,73 +897,28 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+108]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 13
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 12
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 11
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -1410,63 +960,28 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+100]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 2
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 11
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 13
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -1506,26 +1021,11 @@ vg_rsa_keygen_inverse:
 	mov edi, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov eax, edi
+	imul eax, edx, 13
+	add eax, edi
 	add eax, 160
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov eax, DWORD PTR [eax]
 	and eax, 1
 	mov DWORD PTR [edi+104], eax
@@ -1533,70 +1033,28 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+104]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 9
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 14
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -1636,70 +1094,28 @@ vg_rsa_keygen_inverse:
 	mov edi, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 13
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 14
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 6
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 274:
 	cmp edx, 32
@@ -1754,48 +1170,26 @@ vg_rsa_keygen_inverse:
 	xor ebx, DWORD PTR [edi+104]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 6
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add ebp, edx
 	mov DWORD PTR [ebp], ebx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 6
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 277:
 	mov eax, DWORD PTR [ebp+4]
 	and eax, 1
@@ -1812,73 +1206,38 @@ vg_rsa_keygen_inverse:
 	mov DWORD PTR [ebp], eax
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov eax, edi
+	imul eax, edx, 4
+	add eax, edi
 	add eax, 160
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov eax, DWORD PTR [eax]
 	and eax, 1
 	mov DWORD PTR [edi+100], eax
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 4
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 5
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 11
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 278:
 	cmp edx, 32
@@ -1936,58 +1295,28 @@ vg_rsa_keygen_inverse:
 	mov DWORD PTR [edi+108], eax
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 5
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 4
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 12
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 281:
 	cmp edx, 32
@@ -2043,47 +1372,28 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+108]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 5
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 4
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
 	mov edi, edi
 	add edi, 160
 	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -2125,73 +1435,28 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+108]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 11
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 12
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 13
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -2233,54 +1498,27 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+100]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 4
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 13
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
 	mov edi, edi
 	add edi, 160
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -2321,36 +1559,24 @@ vg_rsa_keygen_inverse:
 	mov ebx, 0
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
 	mov ebp, edi
 	add ebp, 160
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add ebp, edx
 	mov DWORD PTR [ebp], ebx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
 	mov ebp, edi
 	add ebp, 160
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 2102:
 	mov eax, DWORD PTR [ebp+4]
 	and eax, 1
@@ -2367,61 +1593,28 @@ vg_rsa_keygen_inverse:
 	mov DWORD PTR [ebp], eax
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 6
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 7
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 11
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 2103:
 	cmp edx, 32
@@ -2478,70 +1671,28 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+104]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 9
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 14
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -2581,75 +1732,28 @@ vg_rsa_keygen_inverse:
 	mov edi, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 11
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 14
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 13
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 2112:
 	cmp edx, 32
@@ -2703,61 +1807,28 @@ vg_rsa_keygen_inverse:
 	and ebx, 1
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 7
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 6
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 11
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 2115:
 	cmp edx, 32
@@ -2814,70 +1885,28 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+104]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 9
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 14
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -2917,74 +1946,28 @@ vg_rsa_keygen_inverse:
 	mov edi, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 11
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 14
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 12
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 2124:
 	cmp edx, 32
@@ -3040,53 +2023,28 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+108]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 7
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 6
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 3
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -3128,73 +2086,28 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+108]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 13
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 12
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 11
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -3236,67 +2149,28 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+100]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 6
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 11
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 13
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -3336,26 +2210,11 @@ vg_rsa_keygen_inverse:
 	mov edi, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov eax, edi
+	imul eax, edx, 13
+	add eax, edi
 	add eax, 160
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
-	add eax, edx
 	mov eax, DWORD PTR [eax]
 	and eax, 1
 	mov DWORD PTR [edi+104], eax
@@ -3363,70 +2222,28 @@ vg_rsa_keygen_inverse:
 	sub ecx, DWORD PTR [edi+104]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 10
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 9
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 14
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov eax, edx
 	shr eax, 4
 	movd xmm7, ecx
@@ -3466,66 +2283,28 @@ vg_rsa_keygen_inverse:
 	mov edi, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 13
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebx, edi
+	imul ebx, edx, 14
+	add ebx, edi
 	add ebx, 160
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
-	add ebx, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov edi, edi
+	imul edx, edx, 2
+	add edi, edx
 	add edi, 160
-	add edi, edx
-	add edi, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	mov ecx, 0
 2151:
 	cmp edx, 32
@@ -3580,40 +2359,26 @@ vg_rsa_keygen_inverse:
 	xor ebx, DWORD PTR [edi+104]
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 2
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add ebp, edx
 	mov DWORD PTR [ebp], ebx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 	add edx, 8
-	mov ebp, edi
+	imul ebp, edx, 2
+	add ebp, edi
 	add ebp, 160
-	add ebp, edx
-	add ebp, edx
 	mov edx, DWORD PTR [esp+28]
 	add edx, 7
-	shr edx, 3
-	add edx, edx
-	add edx, edx
-	add edx, edx
+	and edx, -8
 2154:
 	mov eax, DWORD PTR [ebp+4]
 	and eax, 1

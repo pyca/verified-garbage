@@ -76,7 +76,8 @@ theorem topPtr_ok {s : State} {is : List Instr} {Q : State → Prop} (h : RtWs L
   obtain hp₂ : PtrAt u₂ B r (arr (kw len) j) := by rw [PtrAt, K₂.1 _ (by simp [hrt])]; exact p₁
   rw [PtrAt, U₄.gpr, U₃.gpr, e₂]
   obtain h4 : (BitVec.ofNat 32 (4 * wq a)).toNat = 4 * wq a := by
-    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by have := hm.le; omega_arith)
+    rw [BitVec.toNat_ofNat]
+    exact Nat.mod_eq_of_lt (by have := VG.Proof.Rsa.X86.KeyRt.kw_bound h.lenLe; omega_using [hw, this])
   obtain hi4 : (BitVec.ofNat 32 (4 * i)).toNat = 4 * i := by
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by have := hm.le; omega_using [hi, h4])
   rw [BitVec.toNat_sub, BitVec.toNat_add, hp₂, h4, hi4]

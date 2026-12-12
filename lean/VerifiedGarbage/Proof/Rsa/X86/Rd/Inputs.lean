@@ -479,7 +479,8 @@ theorem setTop_ok {s : State} {B : Addr} {Z len N : Nat} (h : RtWs wid s B Z len
   have pos := h.kw_pos
   simp only [S] at fit
   unfold setTop
-  refine arrPtr_ok (lenSrc h) h.lenLe h.edi (by decide) (by decide) (by omega_using [fit, nowrap]) fun u K m p e => ?_
+  refine arrPtr_ok (lenSrc h) h.lenLe h.edi (by decide) (by decide) (by omega_using [fit, nowrap]) fun u K m p e' => ?_
+  obtain e := e' (by decide)
   refine wp_addS rfl fun u₁ U₁ _ => wp_subS rfl fun u₂ U₂ _ => wp_movS rfl fun u₃ U₃ _ => ?_
   obtain K₃ : Keeps [.eax, .ecx, .edx] s u₃ :=
     ((K.mono (by decide)).trans ((U₁.keeps.trans U₂.keeps).mono (by decide))).trans (U₃.keeps.mono (by decide))

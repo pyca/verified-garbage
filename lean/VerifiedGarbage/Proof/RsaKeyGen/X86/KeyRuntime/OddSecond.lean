@@ -45,7 +45,7 @@ theorem bothEven_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32) :
   obtain fv := h.arr_fit (j := aV) (by decide)
   have nowrap := h.old.workspace.nowrap
   unfold bothEven
-  refine h.ptr_ok (arr aU) (by decide) (by decide)
+  refine h.ptr_ok (arr aU) (r := .eax) (t := .edx) (by decide) (by decide)
     (by simp only [arr, offset_array, Width.words]; unfold VG.Proof.Rsa.X86.Keys.S at fu; omega)
     fun u Ku mu Pu => ?_
   obtain hu := h.keep Ku (by rw [mu]; exact Outside.refl _ _ _ _)
@@ -55,7 +55,7 @@ theorem bothEven_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32) :
   obtain Kv : Keeps [.eax, .ecx, .edx] s v := (Ku.mono (by decide)).trans (V.keeps.mono (by decide))
   obtain mv : v.mem = s.mem := V.mem.trans mu
   obtain hv := h.keep Kv (by rw [mv]; exact Outside.refl _ _ _ _)
-  refine hv.ptr_ok (arr aV) (by decide) (by decide)
+  refine hv.ptr_ok (arr aV) (r := .eax) (t := .edx) (by decide) (by decide)
     (by simp only [arr, offset_array, Width.words]; unfold VG.Proof.Rsa.X86.Keys.S at fv; omega)
     fun w Kw mw Pw => ?_
   obtain hw := hv.keep Kw (by rw [mw]; exact Outside.refl _ _ _ _)

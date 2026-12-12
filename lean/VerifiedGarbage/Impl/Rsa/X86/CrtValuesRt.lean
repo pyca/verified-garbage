@@ -23,7 +23,7 @@ open VG.Impl.Rsa.X86.CrtValues (sPodd sE1 sE3 sMask aOne aQ aP aDQ aDR aDD aDT a
   entry inputArgs failure)
 
 /-- `n_len` and `scratch`. -/
-def lay : Lay := { len := 7, ws := 14, doubling := true }
+def lay : Lay := { len := 7, ws := 14 }
 
 def div (r : Nat) : Prog isa := KeyRt.div lay aDQ r aDD aDT
 

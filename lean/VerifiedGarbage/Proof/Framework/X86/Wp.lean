@@ -75,6 +75,16 @@ theorem wp_mov {d r : Reg} (k : ∀ s', Upd s s' d (s.gpr r) → WP isa (.block 
     WP isa (.block (.mov d (.reg r) :: is)) s Q :=
   cons rfl (k _ (Upd.setReg _ _ _))
 
+/-- `imul d, r, v`: the low 32 bits of the product, `r * v` (the flags change). -/
+theorem wp_imul3 {d r : Reg} {v : BitVec 32}
+    (k : ∀ s', Upd s s' d (s.gpr r * v) → WP isa (.block is) s' Q) :
+    WP isa (.block (.imul3 d r v :: is)) s Q := by
+  have e : BitVec.ofInt 32 ((s.gpr r).toInt * v.toInt) = s.gpr r * v := by
+    rw [BitVec.ofInt_mul, BitVec.ofInt_toInt, BitVec.ofInt_toInt]
+  refine cons (by simp only [exec, execImul3]; rfl) ?_
+  rw [e]
+  exact k _ (Upd.setFlags _ _ _ _ _ _ _)
+
 theorem wp_movi {d : Reg} {v : BitVec 32} (k : ∀ s', Upd s s' d v → WP isa (.block is) s' Q) :
     WP isa (.block (.mov d (.imm v) :: is)) s Q :=
   cons rfl (k _ (Upd.setReg _ _ _))
