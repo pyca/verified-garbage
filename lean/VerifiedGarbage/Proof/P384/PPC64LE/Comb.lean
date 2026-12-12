@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombH
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.HComb
+import VerifiedGarbage.Proof.P384.Prime
+import VerifiedGarbage.Proof.Weierstrass.Law3
 public import VerifiedGarbage.Impl.Ecdsa.P384.PPC64LEComb
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.LadPow
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Stages
@@ -85,13 +87,16 @@ theorem comb_gen_ok (hC : Law Spec.P384.curve) {s : State} {base : Addr} (hw : W
     (hd : Region.Disjoint ⟨T, 8 * p384CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv p384 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.P384.curve.len)) :
-    WP isa (p384.hGen p384Comb 2 false src) s (GeneratorPost p384 base k (G Spec.P384.curve) s) := by
+    WP isa (p384.hGenA p384Comb 2 false src) s (GeneratorPost p384 base k (G Spec.P384.curve) s) := by
   have eC : p384.C = Spec.P384.curve := rfl
   have ht' : TableMem s T (tableWords p384Comb p384.C hcomb) := by
     rw [eC, comb_words_eq]; exact ht
   have hd' : Region.Disjoint ⟨T, 8 * (tableWords p384Comb p384.C hcomb).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
-  exact hGen_ok p384_ok (by decide) (comb_config hC) hC rfl rfl rfl rfl (by decide) comb_writes_cover
+  obtain hT := (comb_config hC).hamb
+  exact hGenA_ok p384_ok (by decide) (comb_config hC) hC
+    (VG.Proof.Weierstrass.HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide)
+      VG.Proof.P384.n_prime (by decide) (by decide)) rfl rfl rfl rfl (by decide) comb_writes_cover
     (by decide) (by decide) (by decide) hw ht' sym hd' F'.zero F'.ap F'.b3p hsrc1 hsrc2 hk F'.mn
     (fun h => nomatch h)
     (.inr ⟨by simp only [Bool.false_eq_true, ↓reduceIte]; exact hkl, by decide⟩)

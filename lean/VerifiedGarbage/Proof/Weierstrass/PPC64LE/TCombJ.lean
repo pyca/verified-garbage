@@ -349,7 +349,7 @@ theorem bentry_ok (K : TCombCfg) (carry : Bool) {C : Curve} {tbl : List (List (N
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hw'
         rcases hw' with rfl | rfl <;> (right; dsimp only; omega_using [hb1, hl, hqx, hqa, hown, hown', rx, ry, rz, zlo, nlo, hbits, hb4, hb])) (by omega_using [hbits, hb]), iv.bits b hb]
   refine WP.mono (negate_ok K (bcar K.w k (j + 1) = 0) h.layout iv.wsr h.fieldM h.fieldK h.modulus iv.zero ylt mask)
-    fun t ⟨kt, ot, rt, xt, yt, zt⟩ => ?_
+    fun t ⟨kt, ot, rt, xt, yt, zt, _⟩ => ?_
   refine ⟨((ku.rk (rs' := fnClob)).trans ((kv.mono (by decide)).trans kt)), ?_,
     fun x hx => (rt x hx).trans (oldR x hx), ?_, ?_⟩
   · have ou : Unch base (loopWrites K) s.mem u.mem := by rw [mu]; exact Unch.refl _ _ _

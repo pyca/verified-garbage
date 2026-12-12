@@ -1260,7 +1260,9 @@ theorem negate_ok (K : TCombCfg) {s : State} {base : Addr} {m : Nat} {sm : Prog 
       wordsVal t.mem base K.Q.x K.L.M.n = wordsVal s.mem base K.Q.x K.L.M.n ∧
       wordsVal t.mem base K.Q.y K.L.M.n =
         (if positive then wordsVal s.mem base K.Q.y K.L.M.n else (m - wordsVal s.mem base K.Q.y K.L.M.n) % m) ∧
-      wordsVal t.mem base K.Q.z K.L.M.n = wordsVal s.mem base K.Q.z K.L.M.n := by
+      wordsVal t.mem base K.Q.z K.L.M.n = wordsVal s.mem base K.Q.z K.L.M.n ∧
+      (∀ x ∈ [K.P.x, K.P.y, K.P.z, K.O.x, K.O.y, K.O.z],
+        wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) := by
   obtain ⟨hqx, hqy, hqz, hqa, hown, hown', -, -, hq4⟩ := q_lay h
   have := lay_lin h.point.k3 h.point.k6
   have low := h.low
@@ -1289,7 +1291,7 @@ theorem negate_ok (K : TCombCfg) {s : State} {base : Addr} {m : Nat} {sm : Prog 
     simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
     rcases hx with rfl | rfl | rfl <;>
       exact ⟨.inr (by omega_using [hqx, hqy, hqz, hneg]), .inl (by omega_using [hqx, hqy, hqz, hqa, hown])⟩
-  refine ⟨(ku.rk).trans ((kv.rk (by decide)).trans (kt.rk (by decide))), ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨(ku.rk).trans ((kv.rk (by decide)).trans (kt.rk (by decide))), ?_, ?_, ?_, ?_, ?_, ?_⟩
   · have ov : Unch base [(K.neg, 8 * K.L.M.n), (own K.L.M.n, 64 * K.L.M.n)] s.mem v.mem := by rw [mv]; exact ou
     apply (ov.trans ot.unch).cover
     intro w hw'
@@ -1317,6 +1319,15 @@ theorem negate_ok (K : TCombCfg) {s : State} {base : Addr} {m : Nat} {sm : Prog 
     rw [qo]
     by_cases hp : positive <;> simp [hp]
   · rw [ot.wordsVal (by omega_using [hqy, hqz]) (by omega_using [hqz, hqa, hown, hown']), qold _ (by simp)]
+  · intro x hx
+    obtain geom : oAt K.L.M.n ≤ x ∧ x + 8 * K.L.M.n ≤ K.Q.x := by
+      obtain ⟨-, -, he, -, -, -, hp, ho, -, -⟩ := lay_nums h.point.k3 h.point.k6
+      simp only [TCombCfg.P, TCombCfg.O, ptAt, List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> omega_using [he, hp, ho, hqx]
+    rw [ot.wordsVal (.inl (by omega_using [geom, hqy])) (by omega_using [hqx, hqa, hown, hown', geom]), mv]
+    apply ou.wordsVal _ (by omega_using [hqx, hqa, hown, hown', geom])
+    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨.inr (by omega_using [hneg, geom]), .inl (by omega_using [hqx, hqa, hown, geom])⟩
 
 /-- The entry of digit `j`, signed, in the point functions' `Q`. -/
 theorem entry_ok (K : TCombCfg) {C : Curve} {tbl : List (List (Nat × Nat))} {start : Nat × Nat}
@@ -1382,7 +1393,7 @@ theorem entry_ok (K : TCombCfg) {C : Curve} {tbl : List (List (Nat × Nat))} {st
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hw'
         rcases hw' with rfl | rfl <;> (right; dsimp only; omega_using [hl, hqx, hqa, hown, hown', rx, ry, rz, zlo, nlo, hbits, hb4, hb])) (by omega_using [hbits, hb]), iv.bits b hb]
   refine WP.mono (negate_ok K (K.H ≤ combWin K.w k j) h.layout iv.wsr h.fieldM h.fieldK h.modulus iv.zero ylt mask)
-    fun t ⟨kt, ot, rt, xt, yt, zt⟩ => ?_
+    fun t ⟨kt, ot, rt, xt, yt, zt, _⟩ => ?_
   refine ⟨((ku.rk (rs' := fnClob)).trans ((kv.mono (by decide)).trans kt)), ?_,
     fun x hx => (rt x hx).trans (oldR x hx), ?_, ?_⟩
   · have ou : Unch base (loopWrites K) s.mem u.mem := by rw [mu]; exact Unch.refl _ _ _

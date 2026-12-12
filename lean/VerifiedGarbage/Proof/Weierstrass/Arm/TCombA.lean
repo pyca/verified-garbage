@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombH
 public import VerifiedGarbage.Proof.Weierstrass.HambSafe
 public import VerifiedGarbage.Proof.Weierstrass.JacMadd
+public import VerifiedGarbage.Proof.Weierstrass.JacIP
 public import VerifiedGarbage.Proof.Framework.IsPrime
 import VerifiedGarbage.Proof.Framework.Arm.Call
 import VerifiedGarbage.Proof.Framework.Arm.RelCT
@@ -372,28 +373,6 @@ theorem formP_ok (hC : Law C) {f : CombForm} (hfo : FormOk C f) (aff : Bool)
 
 end
 
-/-! ## Jacobian facts -/
-
-section
-variable {C : Curve} {X Y Z : Fe C} {A : Point C}
-
-/-- A Jacobian triple of a point other than `O` is the homogeneous
-`(X Z, Y, Z³)`. -/
-theorem invJ_rep (h : InvJ C X Y Z A) (hA : A ≠ .infinity) : Rep C (X * Z) Y (Z * Z * Z) A := by
-  rcases h with ⟨h0, -⟩ | h
-  · exact absurd h0 hA
-  · exact h
-
-/-- ... and its `Z` is not zero. -/
-theorem invJ_z_ne (h : InvJ C X Y Z A) (hA : A ≠ .infinity) : Z ≠ 0 := by
-  intro hz
-  obtain r := invJ_rep h hA
-  cases A with
-  | infinity => exact hA rfl
-  | affine x y => exact r.1 (by rw [hz]; grind)
-
-end
-
 /-! ## The branches of a comb's step -/
 
 section
@@ -434,41 +413,6 @@ theorem entry_affine (hC : Law C) {s : State} {base : Addr} {E : Point C}
 end
 
 /-! ## A round's combs -/
-
-/-- What the incomplete additions need of the curve: `a = -3` (for the
-Jacobian addition and doubling), `G` of odd prime order `n`, and the combs
-below the top below `n`. -/
-structure HSafe (C : Curve) (J w st : Nat) : Prop where
-  am3 : AM3 C
-  nG : mul C.n (G C) = .infinity
-  n0 : 0 < C.n
-  cop : ∀ m, 0 < m → m < C.n → Nat.gcd m C.n = 1
-  odd : C.n % 2 = 1
-  bound : 2 ^ ((J - 1) * w * st) ≤ C.n
-
-/-- `[n]G = O` from `[n]P = O` and `2 P = G`. -/
-theorem nG_of {C : Curve} (hC : Law C) {P : Point C} (hP : onCurve C P = true) (h2 : Spec.Weierstrass.add P P = G C)
-    (hn : mul C.n P = .infinity) : mul C.n (G C) = .infinity := by
-  have hG : onCurve C (G C) = true := by rw [← h2]; exact hC.onCurve_add hP hP
-  obtain ⟨A, _, f, hf⟩ := hC.group
-  have hO : f .infinity = 0 := by
-    have := hf.mul hP 0
-    rw [show mul 0 P = .infinity by rw [Spec.Weierstrass.mul]; simp, Int.natCast_zero,
-      Lean.Grind.IntModule.zero_zsmul] at this
-    exact this
-  refine hf.inj (hC.onCurve_mul hG _) rfl ?_
-  rw [hf.mul hG, ← h2, hf.add hP hP, Lean.Grind.IntModule.zsmul_add, ← hf.mul hP, hn, hO]
-  grind
-
-/-- `HSafe` for a curve of prime order, from `HambOk`'s `P`. -/
-theorem HSafe.of_prime {C : Curve} (hC : Law C) {P : Point C} (hP : onCurve C P = true)
-    (h2 : Spec.Weierstrass.add P P = G C) (hn : mul C.n P = .infinity) (ha : AM3 C) (hp : IsPrime C.n)
-    (hodd : C.n % 2 = 1) {J w st : Nat} (hb : 2 ^ ((J - 1) * w * st) ≤ C.n) : HSafe C J w st :=
-  ⟨ha, nG_of hC hP h2 hn, Nat.lt_of_lt_of_le (by decide) hp.1, fun m h0 h1 => by
-    rcases hp.2 _ (Nat.gcd_dvd_right m C.n) with h | h
-    · exact h
-    · have : C.n ∣ m := h ▸ Nat.gcd_dvd_left m C.n
-      exact absurd (Nat.le_of_dvd h0 this) (Nat.not_le.mpr h1), hodd, hb⟩
 
 section
 variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
@@ -1120,11 +1064,6 @@ theorem sumB_ok (h : HConfig K C P tbl st hb) (hC : Law C) {s : State} {base T :
 end
 
 /-! ## A comb's step -/
-
-/-- `[a]P ≠ -[d]P` gives `[a + d]P ≠ O`. -/
-theorem zmul_add_ne_inf {C : Curve} (hC : Law C) {P : Point C} (hP : onCurve C P = true) {a d : Int}
-    (h : zmul a P ≠ negPt (zmul d P)) : zmul (a + d) P ≠ .infinity := fun h0 => h (by
-  rw [show a = (a + d) + -d by omega_using [], ← hC.add_zmul hP, h0, infinity_add', zmul_neg])
 
 section
 variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}

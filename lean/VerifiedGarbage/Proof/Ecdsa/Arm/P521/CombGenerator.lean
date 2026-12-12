@@ -165,7 +165,7 @@ theorem comb_generator_ok (hC : Law Spec.P521.curve) {u : Bool} {s : State} {bas
   rw [← comb_words_eq u] at ht hd
   obtain hT := (VG.Proof.P521.Arm.comb_config hC u).hamb
   exact hGenWC_ok (p521With_ok u) (by cases u <;> decide) (VG.Proof.P521.Arm.comb_config hC u) hC
-    (comb_acc u) (VG.Proof.Weierstrass.Arm.TCombA.HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide)
+    (comb_acc u) (VG.Proof.Weierstrass.HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide)
       VG.Proof.P521.n_prime (by decide) (by cases u <;> decide)) (VG.Proof.P521.hcomb4Ok hC).2 (by decide)
     rfl rfl (comb_writes_cover u) (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) hs hf F ht sym
     hd (by decide) (by decide) hk hkl

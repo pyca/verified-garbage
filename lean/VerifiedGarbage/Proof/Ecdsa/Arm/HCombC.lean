@@ -36,7 +36,7 @@ variable {c : Cfg}
 /-- `hGenA_ok` for `Cfg.hGenC`. -/
 theorem hGenC_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weierstrass.Point c.C}
     {tbl S : List (List (Nat × Nat))} {st : Nat} (h : HConfig K c.C P tbl st (c.sl DX)) (hC : Law c.C)
-    (hS : VG.Proof.Weierstrass.Arm.TCombA.HSafe c.C K.J K.w st)
+    (hS : VG.Proof.Weierstrass.HSafe c.C K.J K.w st)
     (hSc : HambS c.C P K.J K.w st S)
     (encTop : encodable (BitVec.ofNat 32 (4194304 * st)) = true)
     (hL : K.L = c.ladderCfg) (hz : K.zero = c.sl ZERO)
@@ -106,7 +106,7 @@ theorem hGenC_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weier
 theorem hGenWC_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Spec.Weierstrass.Point c.C}
     {tbl S : List (List (Nat × Nat))} {st : Nat} (h : HConfigI K c.C P tbl st c.hbW (c.sl ACC))
     (hC : Law c.C) (hA : VG.Proof.Weierstrass.Arm.TCombAI.AccOk K (c.sl ACC) c.accW)
-    (hS : VG.Proof.Weierstrass.Arm.TCombA.HSafe c.C K.J K.w st)
+    (hS : VG.Proof.Weierstrass.HSafe c.C K.J K.w st)
     (hSc : HambS c.C P K.J K.w st S)
     (encTop : encodable (BitVec.ofNat 32 (4194304 * st)) = true)
     (hL : K.L = c.ladderCfg) (hz : K.zero = c.sl ZERO)
