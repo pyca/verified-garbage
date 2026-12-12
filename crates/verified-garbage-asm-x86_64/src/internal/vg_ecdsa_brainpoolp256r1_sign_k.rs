@@ -38,7 +38,7 @@ call {vg_brainpoolp256r1_mul_n}
 .base64 "TImnoAUAAEyJr6gFAABMiYewBQAATImPuAUAAEiLl6AFAABIC5eoBQAASAuXsAUAAEgLl7gFAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuPwAUAAEiLh8AEAABIIchID8hIiUYYSIuHyAQAAEghyEgPyEiJRhBIi4fQBAAASCHISA/ISIlGCEiLh9gEAABIIchID8hIiQZIi4egBQAASCHISA/ISIlGOEiLh6gFAABIIchID8hIiUYwSIuHsAUAAEghyEgPyEiJRihIi4e4BQAASCHISA/ISIlGIEiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KMM="
 .p2align 6"#,
         vg_brainpoolp256r1_setup = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_setup::vg_brainpoolp256r1_setup,
-        vg_brainpoolp256r1_comb_g = sym crate::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_comb_g::vg_brainpoolp256r1_comb_g,
+        vg_brainpoolp256r1_comb_g = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_comb_g::vg_brainpoolp256r1_comb_g,
         vg_brainpoolp256r1_inv_mod_p = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_p::vg_brainpoolp256r1_inv_mod_p,
         vg_brainpoolp256r1_affine_x = sym crate::ec_brainpoolp256r1::vg_brainpoolp256r1_affine_x::vg_brainpoolp256r1_affine_x,
         vg_brainpoolp256r1_mul_n = sym crate::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_mul_n::vg_brainpoolp256r1_mul_n,
