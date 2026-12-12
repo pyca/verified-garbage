@@ -993,7 +993,11 @@ pub(crate) unsafe extern "C" fn vg_mldsa87_sign(sk: *const [u8; 4896], mu: *cons
     core::arch::naked_asm!(
         r#".base64 "U1ZXVYt0JCS4AAAAAImGUAQAAItEJBSDwACLTCQYg8EAi1QkHIPCAItcJCCDwwCJ94PHAFdTUlFQ"
 call {vg_mldsa87_sign_core}
-.base64 "WVlZWVmLdCQIi3wkBIssJFtbW1tmD+/AuQAAAACNpCR4////8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHCJjCSAAAAAiYwkhAAAAI2kJIgAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "WVlZWVmLdCQIi3wkBIssJFtbW1tmD+/AuQAAAACNpCR4////iYwkgAAAAImMJIQAAACJ4YHBgAAAAA=="
+20:
+.base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
+jne 20b
+.base64 "uQAAAACNpCSIAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_mldsa87_sign_core = sym super::mldsa87::vg_mldsa87_sign_core::vg_mldsa87_sign_core,
     )
@@ -1029,7 +1033,11 @@ pub(crate) unsafe extern "C" fn vg_mldsa87_sign_prepared(sk: *const [u8; 28448],
 jne 20b
 .base64 "i0QkFIPAAItMJBiDwQCLVCQcg8IAi1wkIIPDAIn3g8cAV1NSUVA="
 call {vg_mldsa87_sign_core}
-.base64 "WVlZWVmLdCQIi3wkBIssJFtbW1tmD+/AuQAAAACNpCR4////8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHCJjCSAAAAAiYwkhAAAAI2kJIgAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "WVlZWVmLdCQIi3wkBIssJFtbW1tmD+/AuQAAAACNpCR4////iYwkgAAAAImMJIQAAACJ4YHBgAAAAA=="
+21:
+.base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
+jne 21b
+.base64 "uQAAAACNpCSIAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_mldsa87_sign_core = sym super::mldsa87::vg_mldsa87_sign_core::vg_mldsa87_sign_core,
     )
@@ -1080,7 +1088,11 @@ jmp 21f
 20:
 .base64 "uAIAAAA="
 21:
-.base64 "i3QkCIt8JASLLCRbW1tbZg/vwI2kJFD////zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAI2kJLAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "i3QkCIt8JASLLCRbW1tbZg/vwI2kJFD////zD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAACJ4YHBgAAAAA=="
+22:
+.base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
+jne 22b
+.base64 "uQAAAACNpCSwAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -1135,7 +1147,11 @@ jmp 21f
 20:
 .base64 "uAIAAAA="
 21:
-.base64 "i3QkCIt8JASLLCRbW1tbZg/vwI2kJFD////zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAI2kJLAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "i3QkCIt8JASLLCRbW1tbZg/vwI2kJFD////zD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAACJ4YHBgAAAAA=="
+22:
+.base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
+jne 22b
+.base64 "uQAAAACNpCSwAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -1198,7 +1214,11 @@ call {vg_mldsa_unpack_t1}
 call {vg_mldsa_ntt}
 .base64 "WFiLRCQUg8AAi0wkGIPBAItUJByDwgCJ84PDAIn3gccAFAIAV1NSUVA="
 call {vg_mldsa87_verify_core}
-.base64 "WVlZWVmLdCQIi3wkBIssJFtbW1tmD+/AuQAAAACNpCR4////8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHCJjCSAAAAAiYwkhAAAAI2kJIgAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "WVlZWVmLdCQIi3wkBIssJFtbW1tmD+/AuQAAAACNpCR4////iYwkgAAAAImMJIQAAACJ4YHBgAAAAA=="
+20:
+.base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
+jne 20b
+.base64 "uQAAAACNpCSIAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_mldsa_unpack_t1 = sym super::mldsa44::vg_mldsa_unpack_t1::vg_mldsa_unpack_t1,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
@@ -1229,7 +1249,11 @@ pub(crate) unsafe extern "C" fn vg_mldsa87_verify_prepared(pk: *const [u8; 10784
     core::arch::naked_asm!(
         r#".base64 "U1ZXVYt0JCCLRCQUg8AAi0wkGIPBAItUJByDwgCJ84PDAIt8JBSBxyAKAABXU1JRUA=="
 call {vg_mldsa87_verify_core}
-.base64 "WVlZWVmLdCQIi3wkBIssJFtbW1tmD+/AuQAAAACNpCR4////8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHCJjCSAAAAAiYwkhAAAAI2kJIgAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "WVlZWVmLdCQIi3wkBIssJFtbW1tmD+/AuQAAAACNpCR4////iYwkgAAAAImMJIQAAACJ4YHBgAAAAA=="
+20:
+.base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
+jne 20b
+.base64 "uQAAAACNpCSIAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_mldsa87_verify_core = sym super::mldsa87::vg_mldsa87_verify_core::vg_mldsa87_verify_core,
     )
@@ -1279,7 +1303,11 @@ jmp 21f
 20:
 .base64 "uAIAAAA="
 21:
-.base64 "i3QkCIt8JASLLCRbW1tbZg/vwLkAAAAAjaQkVP////MPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAAiYwkoAAAAImMJKQAAACJjCSoAAAAjaQkrAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i3QkCIt8JASLLCRbW1tbZg/vwLkAAAAAjaQkVP////MPf4QkgAAAAPMPf4QkkAAAAImMJKAAAACJjCSkAAAAiYwkqAAAAInhgcGAAAAA"
+22:
+.base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
+jne 22b
+.base64 "uQAAAACNpCSsAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -1333,7 +1361,11 @@ jmp 21f
 20:
 .base64 "uAIAAAA="
 21:
-.base64 "i3QkCIt8JASLLCRbW1tbZg/vwLkAAAAAjaQkVP////MPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAAiYwkoAAAAImMJKQAAACJjCSoAAAAjaQkrAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i3QkCIt8JASLLCRbW1tbZg/vwLkAAAAAjaQkVP////MPf4QkgAAAAPMPf4QkkAAAAImMJKAAAACJjCSkAAAAiYwkqAAAAInhgcGAAAAA"
+22:
+.base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
+jne 22b
+.base64 "uQAAAACNpCSsAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,

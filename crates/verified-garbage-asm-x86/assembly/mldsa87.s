@@ -5139,16 +5139,19 @@ vg_mldsa87_sign:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-136]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
 	mov DWORD PTR [esp+128], ecx
 	mov DWORD PTR [esp+132], ecx
+	mov ecx, esp
+	add ecx, 128
+20:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 20b
+	mov ecx, 0
 	lea esp, [esp+136]
 	mov edx, 0
 	xor ecx, ecx
@@ -5214,16 +5217,19 @@ vg_mldsa87_sign_prepared:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-136]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
 	mov DWORD PTR [esp+128], ecx
 	mov DWORD PTR [esp+132], ecx
+	mov ecx, esp
+	add ecx, 128
+21:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 21b
+	mov ecx, 0
 	lea esp, [esp+136]
 	mov edx, 0
 	xor ecx, ecx
@@ -5459,17 +5465,20 @@ vg_mldsa87_sign_message:
 	pop ebx
 	pxor xmm0, xmm0
 	lea esp, [esp-176]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
 	movdqu XMMWORD PTR [esp+128], xmm0
 	movdqu XMMWORD PTR [esp+144], xmm0
 	movdqu XMMWORD PTR [esp+160], xmm0
+	mov ecx, esp
+	add ecx, 128
+22:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 22b
+	mov ecx, 0
 	lea esp, [esp+176]
 	mov edx, 0
 	xor ecx, ecx
@@ -5705,17 +5714,20 @@ vg_mldsa87_sign_message_prepared:
 	pop ebx
 	pxor xmm0, xmm0
 	lea esp, [esp-176]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
 	movdqu XMMWORD PTR [esp+128], xmm0
 	movdqu XMMWORD PTR [esp+144], xmm0
 	movdqu XMMWORD PTR [esp+160], xmm0
+	mov ecx, esp
+	add ecx, 128
+22:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 22b
+	mov ecx, 0
 	lea esp, [esp+176]
 	mov edx, 0
 	xor ecx, ecx
@@ -5911,16 +5923,19 @@ vg_mldsa87_verify:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-136]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
 	mov DWORD PTR [esp+128], ecx
 	mov DWORD PTR [esp+132], ecx
+	mov ecx, esp
+	add ecx, 128
+20:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 20b
+	mov ecx, 0
 	lea esp, [esp+136]
 	mov edx, 0
 	xor ecx, ecx
@@ -5972,16 +5987,19 @@ vg_mldsa87_verify_prepared:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-136]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
 	mov DWORD PTR [esp+128], ecx
 	mov DWORD PTR [esp+132], ecx
+	mov ecx, esp
+	add ecx, 128
+20:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 20b
+	mov ecx, 0
 	lea esp, [esp+136]
 	mov edx, 0
 	xor ecx, ecx
@@ -6214,19 +6232,22 @@ vg_mldsa87_verify_message_cached:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-172]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
 	movdqu XMMWORD PTR [esp+128], xmm0
 	movdqu XMMWORD PTR [esp+144], xmm0
 	mov DWORD PTR [esp+160], ecx
 	mov DWORD PTR [esp+164], ecx
 	mov DWORD PTR [esp+168], ecx
+	mov ecx, esp
+	add ecx, 128
+22:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 22b
+	mov ecx, 0
 	lea esp, [esp+172]
 	mov edx, 0
 	xor ecx, ecx
@@ -6459,19 +6480,22 @@ vg_mldsa87_verify_message_prepared:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-172]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
 	movdqu XMMWORD PTR [esp+128], xmm0
 	movdqu XMMWORD PTR [esp+144], xmm0
 	mov DWORD PTR [esp+160], ecx
 	mov DWORD PTR [esp+164], ecx
 	mov DWORD PTR [esp+168], ecx
+	mov ecx, esp
+	add ecx, 128
+22:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 22b
+	mov ecx, 0
 	lea esp, [esp+172]
 	mov edx, 0
 	xor ecx, ecx

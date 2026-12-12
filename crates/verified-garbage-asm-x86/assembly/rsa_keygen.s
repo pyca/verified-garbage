@@ -417,26 +417,21 @@ vg_rsa_generate:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-284]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
 	movdqu XMMWORD PTR [esp+256], xmm0
 	mov DWORD PTR [esp+272], ecx
 	mov DWORD PTR [esp+276], ecx
 	mov DWORD PTR [esp+280], ecx
+	mov ecx, esp
+	add ecx, 256
+220:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 220b
+	mov ecx, 0
 	lea esp, [esp+284]
 	mov edx, 0
 	xor ecx, ecx

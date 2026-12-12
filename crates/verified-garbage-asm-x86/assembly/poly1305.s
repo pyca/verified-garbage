@@ -1280,50 +1280,21 @@ vg_poly1305_update:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-680]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
-	movdqu XMMWORD PTR [esp+128], xmm0
-	movdqu XMMWORD PTR [esp+144], xmm0
-	movdqu XMMWORD PTR [esp+160], xmm0
-	movdqu XMMWORD PTR [esp+176], xmm0
-	movdqu XMMWORD PTR [esp+192], xmm0
-	movdqu XMMWORD PTR [esp+208], xmm0
-	movdqu XMMWORD PTR [esp+224], xmm0
-	movdqu XMMWORD PTR [esp+240], xmm0
-	movdqu XMMWORD PTR [esp+256], xmm0
-	movdqu XMMWORD PTR [esp+272], xmm0
-	movdqu XMMWORD PTR [esp+288], xmm0
-	movdqu XMMWORD PTR [esp+304], xmm0
-	movdqu XMMWORD PTR [esp+320], xmm0
-	movdqu XMMWORD PTR [esp+336], xmm0
-	movdqu XMMWORD PTR [esp+352], xmm0
-	movdqu XMMWORD PTR [esp+368], xmm0
-	movdqu XMMWORD PTR [esp+384], xmm0
-	movdqu XMMWORD PTR [esp+400], xmm0
-	movdqu XMMWORD PTR [esp+416], xmm0
-	movdqu XMMWORD PTR [esp+432], xmm0
-	movdqu XMMWORD PTR [esp+448], xmm0
-	movdqu XMMWORD PTR [esp+464], xmm0
-	movdqu XMMWORD PTR [esp+480], xmm0
-	movdqu XMMWORD PTR [esp+496], xmm0
-	movdqu XMMWORD PTR [esp+512], xmm0
-	movdqu XMMWORD PTR [esp+528], xmm0
-	movdqu XMMWORD PTR [esp+544], xmm0
-	movdqu XMMWORD PTR [esp+560], xmm0
-	movdqu XMMWORD PTR [esp+576], xmm0
-	movdqu XMMWORD PTR [esp+592], xmm0
-	movdqu XMMWORD PTR [esp+608], xmm0
-	movdqu XMMWORD PTR [esp+624], xmm0
 	movdqu XMMWORD PTR [esp+640], xmm0
 	movdqu XMMWORD PTR [esp+656], xmm0
 	mov DWORD PTR [esp+672], ecx
 	mov DWORD PTR [esp+676], ecx
+	mov ecx, esp
+	add ecx, 640
+213:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 213b
+	mov ecx, 0
 	lea esp, [esp+680]
 	mov eax, 0
 	mov edx, 0
@@ -1622,17 +1593,20 @@ vg_poly1305_finalize:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-152]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
 	movdqu XMMWORD PTR [esp+128], xmm0
 	mov DWORD PTR [esp+144], ecx
 	mov DWORD PTR [esp+148], ecx
+	mov ecx, esp
+	add ecx, 128
+22:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 22b
+	mov ecx, 0
 	lea esp, [esp+152]
 	mov eax, 0
 	mov edx, 0

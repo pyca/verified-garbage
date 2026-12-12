@@ -135,16 +135,19 @@ vg_mlkem1024_encaps_h:
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-136]
-	movdqu XMMWORD PTR [esp], xmm0
-	movdqu XMMWORD PTR [esp+16], xmm0
-	movdqu XMMWORD PTR [esp+32], xmm0
-	movdqu XMMWORD PTR [esp+48], xmm0
-	movdqu XMMWORD PTR [esp+64], xmm0
-	movdqu XMMWORD PTR [esp+80], xmm0
-	movdqu XMMWORD PTR [esp+96], xmm0
-	movdqu XMMWORD PTR [esp+112], xmm0
 	mov DWORD PTR [esp+128], ecx
 	mov DWORD PTR [esp+132], ecx
+	mov ecx, esp
+	add ecx, 128
+20:
+	sub ecx, 64
+	movdqu XMMWORD PTR [ecx], xmm0
+	movdqu XMMWORD PTR [ecx+16], xmm0
+	movdqu XMMWORD PTR [ecx+32], xmm0
+	movdqu XMMWORD PTR [ecx+48], xmm0
+	cmp ecx, esp
+	jne 20b
+	mov ecx, 0
 	lea esp, [esp+136]
 	mov edx, 0
 	xor ecx, ecx

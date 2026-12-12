@@ -3632,7 +3632,11 @@ jne 21b
 22:
 .base64 "D7YCI0QkVIgCg8IBg+kBg/kA"
 jne 22b
-.base64 "i0QkUI1kJGBmD+/AuQAAAACNpCQ8////8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAACJjCTAAAAAjaQkxAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i0QkUI1kJGBmD+/AuQAAAACNpCQ8////iYwkwAAAAInhgcHAAAAA"
+23:
+.base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
+jne 23b
+.base64 "uQAAAACNpCTEAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_rsa_public_precompute_core = sym super::rsa::vg_rsa_public_precompute_core::vg_rsa_public_precompute_core,
         vg_rsa_private_precompute_primes = sym super::rsa::vg_rsa_private_precompute_primes::vg_rsa_private_precompute_primes,
