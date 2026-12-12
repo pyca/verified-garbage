@@ -851,6 +851,94 @@ theorem topSS_ok (h : STop K C P tbl hb w') (hC : Law C) (ha3 : AM3 C) {g : Prop
       rw [ite_eq_right hf, ← hC.add_zmul hP]
       exact jaa hg
 
+
+/-! ## The rounds -/
+
+/-- Before round `k - 1`: the inputs, at comb `J`, and for round `0`, `P` at
+`[2 r₁]P` for round `1`'s digits `r₁`; after round `0`, `P` at all of them. -/
+def SSR (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (base T : Addr)
+    (B hb w' : Nat) (s₀ : State) (g : Prop) (k : Nat) (s : State) : Prop :=
+  if k = 0 then SSInv K C P tbl base T B hb w' s₀ g
+    (2 * gPart B (sTs K.w K.J w') 1 0 + gPart B (sTs K.w K.J w') 0 0) (TCombCfg.hctr 0 0) s
+  else ABase K C (tbl.take K.J) base T B hb 2 s₀ (TCombCfg.hctr K.J (k - 1)) s ∧ TIn K C tbl base T B hb w' s ∧
+    (k = 1 → PLt K C base s.mem K.P ∧ (g → JAt K C base s K.P (zmul (2 * gPart B (sTs K.w K.J w') 1 0) P)))
+
+/-- Round `k - 1`, and the doubling and counter for the next. -/
+theorem roundSS_ok (h : STop K C P tbl hb w') (hC : Law C) (ha3 : AM3 C) {g : Prop} {s₀ : State}
+    {base T : Addr} {B k : Nat}
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K C (tbl.take K.J)).length⟩ ⟨base, 4096⟩)
+    (hdw : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩)
+    (h1 : 1 ≤ k) (h2 : k ≤ 2)
+    (safeT : k = 1 → g → zmul (2 * gPart B (sTs K.w K.J w') 1 0) P ≠ .infinity ∧
+      zmul (2 * gPart B (sTs K.w K.J w') 1 0) P ≠ zmul (gDig B (K.J * K.w) w' 0) P)
+    (safe : ∀ j, 1 ≤ j → j ≤ K.J → g →
+      zmul ((if k - 1 = 1 then 0 else 2 * gPart B (sTs K.w K.J w') 1 0) + gPart B (sTs K.w K.J w') (k - 1) j) P ≠
+        .infinity ∧
+      zmul ((if k - 1 = 1 then 0 else 2 * gPart B (sTs K.w K.J w') 1 0) + gPart B (sTs K.w K.J w') (k - 1) j) P ≠
+        zmul (hDig B K.w 2 (j - 1) (k - 1)) P)
+    {s : State} (I : SSR K C P tbl base T B hb w' s₀ g k s) :
+    WP isa (K.roundSS hb w') s fun t =>
+      SSR K C P tbl base T B hb w' s₀ g (k - 1) t ∧ t.z = decide (k - 1 = 0) := by
+  apply WP.of_syms
+  unfold TCombCfg.roundSS
+  obtain hh := h.cfg
+  have hs10 := hh.st10
+  have hJ8 := hh.J8
+  have hJ2 := hh.J2
+  obtain hP := h.rows.onP
+  rw [SSR, ite_eq_right (by omega_using [h1])] at I
+  obtain ⟨ab, top, hacc⟩ := I
+  refine WP.seq (WP.mono_syms (topSS_ok h hC ha3 (z := 2 * gPart B (sTs K.w K.J w') 1 0) (i := k - 1) hd hdw
+    (by omega_using [h1, h2]) ab top (fun e => hacc (by omega_using [e, h1]))
+    (fun e => by rw [e]; exact safeT (by omega_using [e, h1]))) fun s₁ I₁ sy₁ => ?_)
+  refine WP.seq (WP.mono_syms (loopSS_ok h hC ha3 hd hdw (i := k - 1) (by omega_using [h1, h2]) safe I₁)
+    fun s₂ I₂ sy₂ => ?_)
+  have tc : WP isa (.block [testCounter]) s₂ fun s₃ =>
+      Fupd s₂ s₃ ∧ s₃.z = decide (TCombCfg.hctr 0 (k - 1) = 0) :=
+    wp_testCounter (by unfold TCombCfg.hctr; omega_using [h2]) I₂.ab.r11 fun s₃ f₃ z₃ => WP.block_nil ⟨f₃, z₃⟩
+  refine WP.seq (WP.mono_syms tc fun s₃ ⟨f₃, z₃⟩ sy₃ => ?_)
+  obtain I₃ : SSInv K C P tbl base T B hb w' s₀ g
+      ((if k - 1 = 1 then 0 else 2 * gPart B (sTs K.w K.J w') 1 0) + gPart B (sTs K.w K.J w') (k - 1) 0)
+      (TCombCfg.hctr 0 (k - 1)) s₃ :=
+    ⟨I₂.ab.next hh hd (f₃.rest _) (by rw [f₃.mem]; exact Unch.refl _ _ _)
+      (by rw [f₃.gpr]; exact I₂.ab.r11) sy₃,
+      I₂.top.keep h hdw (f₃.rest []) (by decide) (by rw [f₃.mem]; exact Unch.refl _ _ _) sy₃,
+      I₂.lp.congr (p' := K.P) (by rw [f₃.mem]), fun hg => (I₂.acc hg).congr (by rw [f₃.mem]),
+      I₂.lq.congr (p' := K.Q) (by rw [f₃.mem])⟩
+  by_cases hk : k - 1 = 0
+  · apply WP.ite true (by
+      change some s₃.z = some true
+      rw [z₃, decide_eq_true (by unfold TCombCfg.hctr; omega_using [hk])])
+    · intro _
+      refine WP.block_nil fun _ => ⟨?_, by rw [z₃, decide_eq_true hk, decide_eq_true (by
+        unfold TCombCfg.hctr; omega_using [hk])]⟩
+      rw [SSR, ite_eq_left hk]
+      rw [hk, show TCombCfg.hctr 0 0 = 0 from rfl, ite_eq_right (by decide)] at I₃
+      exact I₃
+    · intro e; cases e
+  · obtain hk1 : k - 1 = 1 := by omega_using [hk, h2]
+    apply WP.ite false (by
+      change some s₃.z = some false
+      rw [z₃, decide_eq_false (by unfold TCombCfg.hctr; omega_using [hk])])
+    · intro e; cases e
+    · intro _
+      rw [ite_eq_left hk1, Int.zero_add, hk1] at I₃
+      refine WP.seq (WP.mono_syms (dblPG_ok hh hC ha3 I₃.ab.inp (hC.onCurve_zmul hP _) I₃.lp I₃.acc I₃.lq)
+        fun s₄ ⟨k₄, u₄, _, q₄, l₄, j₄⟩ sy₄ => ?_)
+      obtain ab₄ := I₃.ab.next hh hd (k₄.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) u₄
+        (by rw [k₄.gpr .r11 (by decide)]; exact I₃.ab.r11) sy₄
+      obtain T₄ := I₃.top.keep h hdw k₄ (by decide) u₄ sy₄
+      refine WP.mono_syms (nextRound_ok K (i := 1) (by decide) (by decide) hJ8
+        (by omega_using [hJ2]) hh.encJ ab₄.r11) fun t ⟨gt, zt, kt⟩ syt _ => ⟨?_, ?_⟩
+      · rw [SSR, ite_eq_right hk, hk1]
+        refine ⟨ab₄.next hh hd (kt.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob]))
+          (by rw [kt.mem]; exact Unch.refl _ _ _) gt syt,
+          T₄.keep h hdw kt.keep (by decide) (by rw [kt.mem]; exact Unch.refl _ _ _) syt, fun _ => ⟨?_, fun hg => ?_⟩⟩
+        · exact l₄.congr (p' := K.P) (by rw [kt.mem])
+        · rw [Int.two_mul, ← hC.add_zmul hP]
+          exact (j₄ hg).congr (by rw [kt.mem])
+      · rw [zt, decide_eq_false hk]
+
 end
 
 end VG.Proof.Weierstrass.Arm.TCombSS
