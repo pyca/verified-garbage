@@ -42,6 +42,123 @@ open VG.Impl.Weierstrass.Point (elemBytes ownAt aAt b3At oAt pAt qAt)
 open VG.Impl.Weierstrass.PPC64LE.Mont (own)
 open Spec.Weierstrass
 
+/-! ## The table in rows of the top comb's width -/
+
+/-- `c` pieces of `k` elements of `l`. -/
+def chunkS {α : Type} (k : Nat) : Nat → List α → List (List α)
+  | 0, _ => []
+  | c + 1, l => l.take k :: chunkS k c (l.drop k)
+
+theorem chunkS_length {α : Type} (k : Nat) : ∀ (c : Nat) (l : List α), (chunkS k c l).length = c
+  | 0, _ => rfl
+  | c + 1, l => by simp only [chunkS, List.length_cons, chunkS_length k c]
+
+theorem chunkS_flatMap {α β : Type} (f : α → List β) (k : Nat) :
+    ∀ (c : Nat) (l : List α), (chunkS k c l).flatMap (fun t => t.flatMap f) = (l.take (k * c)).flatMap f
+  | 0, _ => by simp [chunkS]
+  | c + 1, l => by
+    rw [chunkS, List.flatMap_cons, chunkS_flatMap f k c, Nat.mul_succ, Nat.add_comm, List.take_add,
+      List.flatMap_append]
+
+private theorem getD_app_l {α : Type} {l r : List α} {i : Nat} {d : α} (h : i < l.length) :
+    (l ++ r).getD i d = l.getD i d := by
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_append_left h]
+
+private theorem getD_app_r {α : Type} {l r : List α} {i : Nat} {d : α} (h : l.length ≤ i) :
+    (l ++ r).getD i d = r.getD (i - l.length) d := by
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_append_right h]
+
+private theorem flatMap_congr' {α β : Type} {f g : α → List β} :
+    ∀ {l : List α}, (∀ x ∈ l, f x = g x) → l.flatMap f = l.flatMap g
+  | [], _ => rfl
+  | a :: l, h => by
+    rw [List.flatMap_cons, List.flatMap_cons, h a (List.mem_cons_self ..),
+      flatMap_congr' fun x hx => h x (List.mem_cons_of_mem _ hx)]
+
+theorem chunkS_getD_length {α : Type} (k : Nat) :
+    ∀ (c : Nat) (l : List α), k * c ≤ l.length → ∀ j < c, ((chunkS k c l).getD j []).length = k
+  | 0, _, _, _, hj => absurd hj (Nat.not_lt_zero _)
+  | c + 1, l, hl, j, hj => by
+    cases j with
+    | zero =>
+      simp only [chunkS, List.getD_cons_zero, List.length_take]
+      exact Nat.min_eq_left (by rw [Nat.mul_succ] at hl; omega_using [hl])
+    | succ j =>
+      simp only [chunkS, List.getD_cons_succ]
+      exact chunkS_getD_length k c _ (by rw [List.length_drop, Nat.mul_succ] at *; omega_using [hl])
+        j (by omega_using [hj])
+
+/-- The full combs' rows cut in rows of `k`, `M` each, then the top comb's. -/
+def topTbl (k M J : Nat) (tbl : List (List (Nat × Nat))) : List (List (Nat × Nat)) :=
+  (tbl.take J).flatMap (chunkS k M) ++ [tbl.getD J []]
+
+theorem topTbl_length (k M J : Nat) (tbl : List (List (Nat × Nat))) (hl : tbl.length = J + 1) :
+    (topTbl k M J tbl).length = J * M + 1 := by
+  simp only [topTbl, List.length_append, List.length_flatMap, chunkS_length, List.length_singleton]
+  rw [List.map_const', List.sum_replicate_nat, List.length_take, Nat.min_eq_left (by omega_using [hl])]
+
+theorem take_getD_eq {α : Type} {l : List α} {J : Nat} {d : α} (hl : l.length = J + 1) :
+    l = l.take J ++ [l.getD J d] := by
+  apply List.ext_getElem (by simp [hl])
+  intro i h1 h2
+  by_cases hi : i < J
+  · rw [List.getElem_append_left (by simp only [List.length_take]; omega_using [hi, hl]), List.getElem_take]
+  · obtain rfl : i = J := by omega_using [hi, h1, hl]
+    rw [List.getElem_append_right (by simp only [List.length_take]; omega_using [hl])]
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h1, Option.getD_some,
+      List.length_take, Nat.min_eq_left (show i ≤ l.length by omega_using [hl]), Nat.sub_self,
+      List.getElem_singleton]
+
+theorem topTbl_words (n R p k M J : Nat) (tbl : List (List (Nat × Nat))) (hl : tbl.length = J + 1)
+    (hr : ∀ j < J, (tbl.getD j []).length = k * M) :
+    tcombWords n R p (topTbl k M J tbl) = tcombWords n R p tbl := by
+  conv => rhs; rw [take_getD_eq (d := []) hl]
+  simp only [topTbl, tcombWords, List.flatMap_append, List.flatMap_assoc]
+  congr 1
+  apply flatMap_congr'
+  intro t ht
+  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem ht
+  simp only [List.length_take] at hj
+  rw [chunkS_flatMap, List.take_of_length_le]
+  rw [List.getElem_take, ← hr j (by omega_using [hj]), List.getD_eq_getElem?_getD,
+    List.getElem?_eq_getElem (by omega_using [hj, hl]), Option.getD_some]
+
+theorem topTbl_top (k M J : Nat) (tbl : List (List (Nat × Nat))) (hl : tbl.length = J + 1) (m : Nat) :
+    combAt (topTbl k M J tbl) (J * M) m = combAt tbl J m := by
+  have hlen : ((tbl.take J).flatMap (chunkS k M)).length = J * M := by
+    have := topTbl_length k M J tbl hl
+    simp only [topTbl, List.length_append, List.length_singleton] at this
+    omega_using [this]
+  simp only [combAt, topTbl]
+  rw [getD_app_r (by omega_using [hlen]), hlen, Nat.sub_self]
+  rfl
+
+theorem topTbl_rows (k M J : Nat) (tbl : List (List (Nat × Nat))) (hl : tbl.length = J + 1)
+    (hr : ∀ j < J, (tbl.getD j []).length = k * M) (htop : (tbl.getD J []).length = k) :
+    ∀ j < J * M + 1, ((topTbl k M J tbl).getD j []).length = k := by
+  induction J generalizing tbl with
+  | zero =>
+    intro j hj
+    obtain rfl : j = 0 := by omega_using [hj]
+    simpa [topTbl] using htop
+  | succ J ih =>
+    intro j hj
+    obtain ⟨r, rs, rfl⟩ : ∃ r rs, tbl = r :: rs := by
+      cases tbl with
+      | nil => simp at hl
+      | cons r rs => exact ⟨r, rs, rfl⟩
+    have hrs : rs.length = J + 1 := by simpa using hl
+    have e : topTbl k M (J + 1) (r :: rs) = chunkS k M r ++ topTbl k M J rs := by
+      simp [topTbl, List.take_succ_cons, List.flatMap_cons, List.append_assoc]
+    rw [e]
+    have hr0 : r.length = k * M := by simpa using hr 0 (by omega_using [])
+    by_cases hjm : j < M
+    · rw [getD_app_l (by rw [chunkS_length]; exact hjm)]
+      exact chunkS_getD_length k M r (by omega_using [hr0]) j hjm
+    · rw [getD_app_r (by rw [chunkS_length]; omega_using [hjm]), chunkS_length]
+      exact ih rs hrs (fun j hj => by simpa using hr (j + 1) (by omega_using [hj])) (by simpa using htop) _
+        (by rw [Nat.succ_mul] at hj; omega_using [hj, hjm])
+
 /-! ## The doubling for any `a`, in place -/
 
 /-- `dblJAIP` on the numbered slots of `ofN`: the point at `6, 7, 8`, `a` at `9`. -/
@@ -372,6 +489,135 @@ theorem stepS_ok (h : HConfig K C P tbl 2 hb) (hC : Law C) {Kt : TCombCfg} (hT :
     (unch_lw ov ut) (by rw [syt, syv]) (by rw [kt.g, kv.g]; exact gu) ?_ (qv.1.congr qt)
   rw [← hC.add_zmul hP]; exact pt
 
+
+/-- A round's combs from the top one down. -/
+theorem stepLoopS_ok (h : HConfig K C P tbl 2 hb) (hC : Law C) {Kt : TCombCfg} (hT : TConfig Kt C 2 hbT)
+    (hLw : loopWrites Kt = loopWrites K) {ws : List (BitVec 64)} {base T : Addr} {B B' i : Nat}
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩)
+    (hdw : Region.Disjoint ⟨T, 8 * ws.length⟩ ⟨base, 8192⟩) (hi : i < 2) (f : Nat → Int)
+    (hf : ∀ j, 1 ≤ j → j ≤ K.J → f (j - 1) = f j + hDig B K.w 2 (j - 1) i)
+    (hs : ∀ j, 1 ≤ j → j ≤ K.J → zmul (f j) P ≠ .infinity ∧ zmul (f j) P ≠ zmul (hDig B K.w 2 (j - 1) i) P)
+    {s₀ s : State} (I : SInv K C P tbl Kt ws base T B B' hb hbT s₀ (f K.J) K.J s) :
+    WP isa (.loop (K.stepS hb i) more) s fun t => SInv K C P tbl Kt ws base T B B' hb hbT s₀ (f 0) 0 t := by
+  have hJ2 := h.J2
+  refine countLoop_ok (Inv := fun j t => SInv K C P tbl Kt ws base T B B' hb hbT s₀ (f j) j t)
+    (fun j t L => L.r31) (fun j t h1 h2 L => ?_) (fun t L => L) (by omega_using [hJ2])
+    (by have := h.J15; omega_using [this]) I
+  obtain ⟨s0, s1⟩ := hs j h1 h2
+  refine WP.mono (stepS_ok h hC hT hLw hd hdw L hi h1 h2 s0 s1) fun t ht => ?_
+  rw [hf j h1 h2]; exact ht
+
 end
+
+/-! ## The widths -/
+
+/-- The rows' starts (in teeth) and widths: `J` combs of `w`, then one of `w'`. -/
+def sSpec (w J w' : Nat) : List (Nat × Nat) := (List.range J).map (fun c => (c * w, w)) ++ [(J * w, w')]
+
+/-- A round's widths. -/
+def sTs (w J w' : Nat) : List Nat := List.replicate J w ++ [w']
+
+theorem sSpec_length (w J w' : Nat) : (sSpec w J w').length = J + 1 := by simp [sSpec]
+
+theorem sSpec_lo {w J w' c : Nat} (hc : c < J) : (sSpec w J w').getD c (0, 0) = (c * w, w) := by
+  simp only [sSpec, List.getD_eq_getElem?_getD]
+  rw [List.getElem?_append_left (by simpa using hc)]
+  simp [hc]
+
+theorem sSpec_top (w J w' : Nat) : (sSpec w J w').getD J (0, 0) = (J * w, w') := by
+  simp only [sSpec, List.getD_eq_getElem?_getD]
+  rw [List.getElem?_append_right (by simp)]
+  simp
+
+theorem sTs_length (w J w' : Nat) : (sTs w J w').length = J + 1 := by simp [sTs]
+
+theorem sTs_lo {w J w' c : Nat} (hc : c < J) : (sTs w J w').getD c 0 = w := by
+  simp only [sTs, List.getD_eq_getElem?_getD]
+  rw [List.getElem?_append_left (by simpa using hc)]
+  simp [hc]
+
+theorem sTs_top (w J w' : Nat) : (sTs w J w').getD J 0 = w' := by
+  simp only [sTs, List.getD_eq_getElem?_getD]
+  rw [List.getElem?_append_right (by simp)]
+  simp
+
+theorem sTs_sum (w J w' : Nat) : (sTs w J w').sum = w * J + w' := by
+  simp [sTs, List.sum_replicate_nat, Nat.mul_comm]
+
+theorem sTs_start {w J w' : Nat} : ∀ {c : Nat}, c ≤ J → gStart (sTs w J w') c = c * w
+  | 0, _ => by rw [gStart_zero, Nat.zero_mul]
+  | c + 1, hc => by
+    rw [gStart_succ (by rw [sTs_length]; omega_using [hc]), sTs_start (by omega_using [hc]),
+      sTs_lo (by omega_using [hc]), Nat.succ_mul]
+
+theorem sTs_teeth {w J w' : Nat} (hw : 1 ≤ w) (hw' : 1 ≤ w') : TeethOk (sTs w J w') := by
+  intro c hc
+  rw [sTs_length] at hc
+  by_cases h : c < J
+  · rw [sTs_lo h]; exact hw
+  · obtain rfl : c = J := by omega_using [h, hc]
+    rw [sTs_top]; exact hw'
+
+/-- A full comb's digit, in either form. -/
+theorem hDig_g (B w c i : Nat) : hDig B w 2 c i = gDig B (c * w) w i := rfl
+
+/-- The full combs' digits: steps of `gPart`. -/
+theorem gPart_stepS {B w J w' i j : Nat} (h1 : 1 ≤ j) (hj : j ≤ J) :
+    gPart B (sTs w J w') i (j - 1) = gPart B (sTs w J w') i j + hDig B w 2 (j - 1) i := by
+  rw [gPart_step h1 (by rw [sTs_length]; omega_using [hj]), sTs_start (by omega_using [hj]),
+    sTs_lo (by omega_using [h1, hj]), hDig_g, Int.add_comm]
+
+/-- The top comb alone. -/
+theorem gPart_topS (B w J w' i : Nat) : gPart B (sTs w J w') i J = gDig B (J * w) w' i := by
+  have e := gPart_step (B := B) (ts := sTs w J w') (i := i) (j := J + 1) (by omega_using [])
+    (by rw [sTs_length])
+  rw [Nat.add_sub_cancel] at e
+  rw [e, sTs_start (Nat.le_refl _), sTs_top, show J + 1 = (sTs w J w').length by rw [sTs_length], gPart_top,
+    Int.add_zero]
+
+/-! ## The rows -/
+
+/-- The full combs' rows are the table `HambOk` wants. -/
+theorem hambOk_of_gRows {C : Curve} {P : Point C} {w J w' : Nat} {tbl : List (List (Nat × Nat))}
+    (hR : GRows C P (sSpec w J w') tbl) : HambOk C P J w 2 (tbl.take J) := by
+  have hl : tbl.length = J + 1 := by rw [hR.len, sSpec_length]
+  have tk : ∀ c < J, (tbl.take J).getD c [] = tbl.getD c [] := fun c hc => by
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_take, hc, ↓reduceIte]
+  refine ⟨by simp only [List.length_take, hl]; omega_using [], fun c hc => ?_, fun c hc m hm => ?_,
+    fun c hc m hm => ?_, hR.onP, hR.dbl, hR.ord⟩
+  · rw [tk c hc]
+    have := hR.lenR c (by rw [sSpec_length]; omega_using [hc])
+    rwa [sSpec_lo hc] at this
+  · simp only [combAt]; rw [tk c hc]
+    have := hR.lt c (by rw [sSpec_length]; omega_using [hc]) m (by rw [sSpec_lo hc]; exact hm)
+    exact this
+  · simp only [combAt]; rw [tk c hc]
+    have := hR.entry c (by rw [sSpec_length]; omega_using [hc]) m (by rw [sSpec_lo hc]; exact hm)
+    rw [sSpec_lo hc] at this
+    simp only [combAt] at this
+    rw [← this, hVal, hValQ, Nat.mul_assoc]
+
+theorem hTop_shift (B a w' i : Nat) : hTop (B >>> (2 * a)) w' 2 0 i = gTop B a w' i := by
+  simp only [hTop, gTop, Nat.testBit_shiftRight]
+  congr 1; omega_using []
+
+theorem hIdx_shift (B a w' i : Nat) : hIdx (B >>> (2 * a)) w' 2 0 i = gEnt B a w' i := by
+  have e : hLow (B >>> (2 * a)) w' 2 0 i = gLow B a w' i := hornerS_congr fun j _ => by
+    simp only [hBitN, Nat.testBit_shiftRight]
+    congr 2; omega_using []
+  simp only [hIdx, gEnt, e, hTop_shift]
+
+/-- The top comb's entry, from row `J M` of the table in rows of `k`. -/
+theorem top_entry {C : Curve} {P : Point C} {w J w' : Nat} {tbl : List (List (Nat × Nat))}
+    (hR : GRows C P (sSpec w J w') tbl) (M B i : Nat) :
+    zmul (gDig B (J * w) w' i) P =
+      if hTop (B >>> (2 * (J * w))) w' 2 0 i then
+        ptN C (combAt (topTbl (2 ^ (w' - 1)) M J tbl) (J * M) (hIdx (B >>> (2 * (J * w))) w' 2 0 i))
+      else negPt (ptN C (combAt (topTbl (2 ^ (w' - 1)) M J tbl) (J * M)
+        (hIdx (B >>> (2 * (J * w))) w' 2 0 i))) := by
+  have hl : tbl.length = J + 1 := by rw [hR.len, sSpec_length]
+  have := gDig_pt hR (r := J) (by rw [sSpec_length]; omega_using []) B i
+  rw [sSpec_top] at this
+  rw [this, hTop_shift, hIdx_shift, topTbl_top _ _ _ _ hl]
 
 end VG.Proof.Weierstrass.PPC64LE.TCombS
