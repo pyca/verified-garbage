@@ -71,3 +71,50 @@ fn ecdh_secp224r1_ecpoint_test() {
     });
     assert!(checked.get() > 0 && refused.get() > 0);
 }
+
+/// `base - sub`, big-endian, for `sub <= base`.
+fn sub_small(base: &[u8; 28], sub: u16) -> [u8; 28] {
+    let mut d = *base;
+    let mut rest = u32::from(sub);
+    for b in d.iter_mut().rev() {
+        let x = i32::from(*b) - (rest & 0xff) as i32;
+        rest >>= 8;
+        if x < 0 {
+            *b = (x + 256) as u8;
+            rest += 1;
+        } else {
+            *b = x as u8;
+        }
+    }
+    d
+}
+
+/// The public keys of the two scalars whose `[k]G` the PPC64LE comb sets
+/// after its last addition, `1235` and `n - 1235`, against the API itself: the
+/// shared secret with the generator (the public key of one), by the separate
+/// ECDH code, is each public key's `x`, and the two keys are reflections.
+#[test]
+fn public_key_fixed_scalars() {
+    let mut one = [0; 28];
+    one[27] = 1;
+    let g = PrivateKey::<P224>::from_bytes(&one).public_key().unwrap();
+    let mut k1 = [0; 28];
+    k1[26] = (1235 >> 8) as u8;
+    k1[27] = (1235 & 0xff) as u8;
+    // The order of the group, `n` (SEC 2, secp224r1).
+    let n: [u8; 28] = [
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x16,
+        0xa2, 0xe0, 0xb8, 0xf0, 0x3e, 0x13, 0xdd, 0x29, 0x45, 0x5c, 0x5c, 0x2a, 0x3d,
+    ];
+    let kn = sub_small(&n, 1235);
+    let mut xs = Vec::new();
+    for d in [k1, kn] {
+        let key = PrivateKey::<P224>::from_bytes(&d);
+        let public = key.public_key().unwrap();
+        let shared = key.exchange(&g).unwrap();
+        assert_eq!(&public.as_bytes()[1..29], &shared[..]);
+        xs.push(*public.as_bytes());
+    }
+    assert_eq!(xs[0][..29], xs[1][..29]);
+    assert_ne!(xs[0][29..], xs[1][29..]);
+}
