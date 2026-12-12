@@ -70,6 +70,14 @@ def printer : Printer isa where
   jump l := s!"b {l}"
   ret := [.text "bx lr"]
   call := "bl"
+  /- Every function starts on a 32-byte boundary, the one the Arm Neoverse
+  N1 Software Optimization Guide (§4.8, "Branch instruction alignment")
+  recommends for subroutine entry points, in A32 and Thumb alike. So where a
+  function's code, and its loops, lie relative to the fetch blocks is fixed
+  by the function alone, as on the other targets (64 bytes there): a change
+  to other code cannot move them. The padding comes after the function's
+  return (`bodyLines`), so it is never executed. -/
+  funcAlign := [".p2align 5"]
   -- `umaal` assembles only for ARMv7-A, -R and ARMv7E-M (not for
   -- `thumbv7m-none-eabi`, the Cortex-M3), and its timing is known not to
   -- depend on its operands only on A-profile cores (`TCB/Arm/Isa.lean`): code
