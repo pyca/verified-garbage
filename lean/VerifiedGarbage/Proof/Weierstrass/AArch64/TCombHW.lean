@@ -4,10 +4,14 @@ public import VerifiedGarbage.Impl.Weierstrass.AArch64.TCombHW
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombHJ
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.FprogJ
 import VerifiedGarbage.Proof.Weierstrass.XyzzIP
+import VerifiedGarbage.Proof.Weierstrass.HambTwo
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombSelectV
 public import VerifiedGarbage.Proof.Framework.AArch64.InterleaveTable
 import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombJP
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Framework.AArch64.Syms
+import VerifiedGarbage.Proof.Weierstrass.AArch64.MontSaves
 import VerifiedGarbage.Proof.X25519.AArch64.Ops
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Fprog
 import VerifiedGarbage.Proof.Framework.Offset
@@ -383,5 +387,132 @@ theorem hnegW_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : Na
   · show toM _ _ _ = 1
     rw [vz, ez₂]; exact hV.one
 
+
+
+/-- `(A, zzz) = (A, zzz) + E` by the mixed addition, from the invariant at `s` and the entry
+`[z']P` (affine) at `s₃`, where `g` holds the sum before it neither `O` nor the entry. -/
+theorem zsumF_ok {ar : Mod → List FOp → Prog isa} {K : TCombCfg} {base : Addr} {size : Nat} {P : Point C} (har : FieldCompilerCorrect ar size) (hL : TCombLay K size)
+    (hA : CombA K.toComb) (hC : Law C) (hO : ZDvd C P) (hP : onCurve C P = true)
+    (hunit : UnitMod C.p (2 ^ (64 * K.M.n))) [NeZero C.p] {s₀ s s₃ : State} {g : Prop} {z z' : Int}
+    {j j' : Nat} (hI : HInvZ K C base size P s₀ s g z j) (hs₃ : Scr s₃ base size)
+    (U₃ : Unch base [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n),
+      (K.neg, 8 * K.M.n), (K.M.tmp, 8 * K.M.n)] s.mem s₃.mem)
+    (k₃ : KeepRegs (tcombClob K.M.n) s s₃) (hx₃ : s₃.gpr .x19 = BitVec.ofNat 64 j')
+    (lt₃ : ∀ x ∈ [K.E.x, K.E.y, K.E.z], wordsVal s₃.mem base x K.M.n < C.p)
+    (rep₃ : Rep C (tmv C K.M.n base s₃ K.E.x) (tmv C K.M.n base s₃ K.E.y) (tmv C K.M.n base s₃ K.E.z)
+      (zmul z' P)) (ez₃ : tmv C K.M.n base s₃ K.E.z = 1) (sy₃ : s₃.syms = s.syms)
+    (hsafe : g → ¬ (C.n : Int) ∣ z ∧ ¬ (C.n : Int) ∣ (z - z')) :
+    WP isa (ar K.M (maddZIP K.S K.A K.E K.zzz)) s₃ fun s' => HInvZ K C base size P s₀ s' g (z + z') j' := by
+  have hn := hI.scr.nowrap
+  obtain hsz : size ≤ 2 ^ 64 := by omega_using [hn]
+  obtain hEW := entryW_sub (K := K.toComb)
+  dsimp only [TCombCfg.toComb] at hEW
+  obtain U₁₃ : Unch base (combW K.toComb) s.mem s₃.mem := U₃.mono fun w hw => hEW w hw
+  obtain hM₃ : ModOkA K.M size C.p s₃.mem base := hI.mod.unch U₁₃ (combW_mo hL.comb hI.mod) hn
+  obtain hAx := entry_keepsA hL hsz U₃
+  obtain hlt : ∀ x ∈ [K.A.x, K.A.y, K.A.z, K.zzz, K.E.x, K.E.y], wordsVal s₃.mem base x K.M.n < C.p := by
+    intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
+    · rw [hAx _ (by simp)]; exact hI.lt _ (by simp)
+    · rw [hAx _ (by simp)]; exact hI.lt _ (by simp)
+    · rw [hAx _ (by simp)]; exact hI.lt _ (by simp)
+    · rw [hAx _ (by simp)]; exact hI.lt _ (by simp)
+    · exact lt₃ _ (by simp)
+    · exact lt₃ _ (by simp)
+  refine WP.mono_syms (maddF_ok har hL hA hunit hs₃ hM₃ hlt) fun s' Z sy' => ?_
+  refine ⟨Z.scr, by rw [Z.keep.gpr _ (x19_not_clob _), hx₃], hI.keep.trans (k₃.trans (Z.keep.mono fun r hr =>
+      combClob_tcombClob r (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_right _ hr))))),
+    (hI.unch.trans (U₁₃.trans Z.unch)).mono fun w hw => ?_, Z.mod, Z.lt, fun hg => ?_,
+    by rw [sy', sy₃]; exact hI.syms⟩
+  · rcases List.mem_append.mp hw with hw | hw
+    · exact hw
+    · exact List.mem_append_left _ (by rcases List.mem_append.mp hw with h | h <;> exact h)
+  obtain ⟨hn0, hne⟩ := hsafe hg
+  rw [ez₃] at rep₃
+  obtain hQa := Rep.eq_affine hC rep₃
+  obtain tA : ∀ x ∈ [K.A.x, K.A.y, K.A.z, K.zzz], tmv C K.M.n base s₃ x = tmv C K.M.n base s x :=
+    fun x hx => by show toM _ _ _ = toM _ _ _; rw [hAx x hx]
+  obtain hrepA : InvZ C (tmv C K.M.n base s₃ K.A.x) (tmv C K.M.n base s₃ K.A.y)
+      (tmv C K.M.n base s₃ K.A.z) (tmv C K.M.n base s₃ K.zzz) (zmul z P) := by
+    rw [tA _ (by simp), tA _ (by simp), tA _ (by simp), tA _ (by simp)]; exact hI.rep hg
+  obtain hQ0 : zmul z P ≠ .infinity := fun e => hn0 (by
+    have := hO z 0 (by rw [e, zmul_zero']); simpa using this)
+  obtain hne' : zmul z P ≠ zmul z' P := fun e => hne (hO _ _ e)
+  obtain hon : onCurve C (zmul z' P) = true := hC.onCurve_zmul hP _
+  rw [hQa] at hon hne'
+  obtain h := InvZ.maddAny hC (hC.onCurve_zmul hP z) hon hrepA hQ0 hne'
+  rw [← Z.val, ← hQa, hC.add_zmul hP] at h
+  exact h
+
+
+/-! ## The woven addition, called -/
+
+/-- A call of code verified in its caller's regions: the body runs from the state the call
+leaves, and returns if it leaves `x30` as the call did. -/
+theorem WP.callBodyW {name : String} {body : Prog isa} {s : State} {Q : State → Prop}
+    (h : WP isa body s.callEntry fun u => u.gpr .x30 = s.callEntry.gpr .x30 ∧ Q u) :
+    WP isa (.call name body) s Q := by
+  obtain ⟨t, u, he, h30, hq⟩ := h
+  exact ⟨_, _, Exec.call (call_callEntry s) he (by simp only [isa, ret, h30, ite_true]), hq⟩
+
+/-- The state the call of the woven addition starts from: `x30` in lane 0 of `v29`, then the
+call's entry. -/
+def maddEntry (s : State) : State := (s.setV .v29 (setLane (s.v .v29) 64 0 (s.gpr .x30))).callEntry
+
+/-- The woven addition as a call (`maddCallW`): what its body does from `maddEntry s`, then
+`x30` from lane 0 of `v29`. -/
+theorem maddCallW_ok (K : TCombCfg) {name : String} {mc : List Instr} {s : State} {Q : State → Prop}
+    (h : WP isa (.block (K.maddW mc)) (maddEntry s) fun t => t.gpr .x30 = (maddEntry s).gpr .x30 ∧
+      Q (t.write .x .x30 ((t.v .v29).extractLsb' 0 64))) :
+    WP isa (K.maddCallW name mc) s Q := by
+  unfold TCombCfg.maddCallW
+  refine WP.seq ?_
+  apply WP.of_runBlock
+  simp only [runBlock_cons, Mont.exec_ins (show 0 < 2 by decide), runStep_some, runBlock_nil,
+    Option.some.injEq, exists_eq_left']
+  refine WP.seq (WP.callBodyW (WP.mono h fun t ⟨h30, hq⟩ => ⟨h30, ?_⟩))
+  apply WP.of_runBlock
+  simp only [runBlock_cons, Mont.exec_umov (show 0 < 2 by decide), runStep_some, runBlock_nil,
+    Option.some.injEq, exists_eq_left', Nat.mul_zero]
+  exact hq
+
+
+/-! ## The woven addition's body -/
+
+/-- What the woven addition's code must satisfy, checked by evaluation for a curve: the
+addition `mc` is scalar code storing within the working space and writing no vector register,
+woven with the pass of the selection from the table at `x21` (`TCombJP.JPChecks`'s). -/
+structure HWChecks (K : TCombCfg) (size : Nat) (mc : List Instr) : Prop where
+  n4 : K.M.n ≤ 4
+  n2 : K.M.n % 2 = 0
+  scal : mc.all (VG.AArch64.Interleave.scalOk .x0 .x21 size) = true
+  vec : (K.selPass 0 K.M.n .x21).all (VG.AArch64.Interleave.vecOk .x21 K.tblBytes) = true
+  mcv : mc.all (fun i => (vdstOf i).isNone) = true
+
+theorem v29_not_sel : ∀ c ≤ 4, VReg.v29 ∉ (selA c).wr ++ (selB c).wr := by decide
+
+/-- The woven addition's body from `u`, with the table at `x21` apart from the working space and
+the magnitude `a` broadcast: the selection's pass (into `selA`'s accumulators), then `mc` as `h`
+says, which keeps the accumulators, `v19` and `v29`. -/
+theorem wovenMadd_ok (K : TCombCfg) {size : Nat} {mc : List Instr} (hck : HWChecks K size mc)
+    {base : Addr} {u : State} (hs : Scr u base size) {X : Addr} (hx : u.gpr .x21 = X) {a : Nat}
+    (ha : a ≤ K.H) (hH2 : K.H % 2 = 0) (hH : 16 * K.M.n * K.H ≤ 65536) (hHlt : K.H < 2 ^ 64)
+    (h18 : u.v .v18 = dup2 2) (h19 : u.v .v19 = dup2 (BitVec.ofNat 64 a)) (h28 : u.v .v28 = dup2 1)
+    (hreg : InRegions (u.rd ++ u.wr) X (16 * K.M.n * K.H))
+    (hout : ∀ b < K.tblBytes, size ≤ ofs base (X + BitVec.ofNat 64 b)) {Q : State → Prop}
+    (h : ∀ q, q.mem = u.mem → (∀ r, q.gpr r = u.gpr r) → q.rd = u.rd → q.wr = u.wr → q.sp = u.sp →
+      q.syms = u.syms → WP isa (.block mc) q Q) :
+    WP isa (.block (K.maddW mc)) u fun t => Q t ∧
+      (∀ i < K.M.n, t.v ((selA K.M.n).acc.getD i .v0) = if 1 ≤ a then ldE K.M.n 0 u a i .x21 else 0) ∧
+      t.v .v29 = u.v .v29 ∧ t.v .v19 = u.v .v19 := by
+  unfold TCombCfg.maddW
+  refine VG.AArch64.Interleave.WP.weave_tab hck.scal hck.vec (tabApart_of hs hx hout) ?_
+  refine WP.mono_syms (passV_ok K (tb := .x21) (o := 0) (c := K.M.n) hck.n4 (by omega_using []) (by decide) ha hH2
+    hH hHlt h18 h19 h28 fun e he i hi => by rw [hx]; exact tbl_region hreg (by omega_using []) e he i hi)
+    fun q ⟨vq, _, q19, _, kq⟩ syq => ?_
+  refine WP.mono (WP.novec (h q kq.mem (fun r => kq.gpr r List.not_mem_nil) kq.rd kq.wr kq.sp syq) hck.mcv)
+    fun t ⟨ht, tv⟩ => ⟨ht, fun i hi => by rw [tv, vq i hi], ?_, by rw [tv, q19]⟩
+  rw [tv, kq.v _ (v29_not_sel _ hck.n4)]
 
 end VG.Proof.Weierstrass.AArch64
