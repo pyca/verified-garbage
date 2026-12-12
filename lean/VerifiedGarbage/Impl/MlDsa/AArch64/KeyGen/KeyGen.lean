@@ -89,25 +89,25 @@ def seedsWith (p : Params) (via : Bool := false) : Prog isa :=
         copy32 .x28 (oHX + 64) .x28 (oSB + 32) ++ setB (sc (oSB + 65)) 0)))
 
 /-- `Â[e / ℓ, e % ℓ] = RejNTTPoly(ρ ‖ e % ℓ ‖ e / ℓ)`. -/
-def expA (P : Prims) (p : Params) (e : Nat) (via : Bool := false) : Prog isa :=
+def expA (P : Prims) (p : Params) (e : Nat) (via : Bool := false) (d : Nat := 0) : Prog isa :=
   .seq (.block (setB (sc (oSA + 32)) (e % p.ℓ) ++ setB (sc (oSA + 33)) (e / p.ℓ)))
-    (sampled (rejNttAt P (sc oSS) (sc oSA) (aP e) via) (aP e))
+    (sampled (rejNttAt P (sc oSS) (sc oSA) (aP e) via d) (aP e))
 
 /-- Copy rho to one 34-byte seed, allowing the unaligned seed stride. -/
 def copySeed (j : Nat) : List Instr :=
   lea .x10 .x28 (oSA4+34*j) ++ Impl.MlKem.AArch64.copy32 .x28 oSA .x10 0
 
 /-- Entries `3g`, `3g + 1` and `3g + 2` of `Â`, with the sampler's working space at `r4`. -/
-def expA3 (P : Prims) (p : Params) (g : Nat) (via : Bool := false) (r4 : Nat := oR4 p) : Prog isa :=
+def expA3 (P : Prims) (p : Params) (g : Nat) (via : Bool := false) (r4 : Nat := oR4 p) (d : Nat := 0) : Prog isa :=
   .seq (setIdx3 p.ℓ (3*g))
-    (.seq (rej3At P (sc r4) (sc oSA4) (aP (3*g)) via)
+    (.seq (rej3At P (sc r4) (sc oSA4) (aP (3*g)) via d)
       (.seq (.block and24) (mask3 (aP (3*g)))))
 
 /-- `Â`, three entries at a time (with their sampler's working space at `r4`), and the entries left
 one at a time. -/
-def expAll (P : Prims) (p : Params) (via : Bool := false) (r4 : Nat := oR4 p) : Prog isa :=
-  .seq (.block ((List.range 3).flatMap copySeed)) (.seq (seqR (expA3 P p (via := via) (r4 := r4)) 0 (p.k*p.ℓ/3))
-    (seqR (expA P p (via := via)) (3*(p.k*p.ℓ/3)) (p.k*p.ℓ%3)))
+def expAll (P : Prims) (p : Params) (via : Bool := false) (r4 : Nat := oR4 p) (d : Nat := 0) : Prog isa :=
+  .seq (.block ((List.range 3).flatMap copySeed)) (.seq (seqR (expA3 P p (via := via) (r4 := r4) (d := d)) 0 (p.k*p.ℓ/3))
+    (seqR (expA P p (via := via) (d := d)) (3*(p.k*p.ℓ/3)) (p.k*p.ℓ%3)))
 
 /-- `ρ` to `pk` and `sk`, and `K` to `sk`. -/
 def copies : List Instr :=

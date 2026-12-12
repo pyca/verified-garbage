@@ -1179,7 +1179,7 @@ theorem seal_wp (v : GcmImpl) {s : State} (hp : Proof.Sm4Gcm.sealX86_64.pre s) :
   have hd₅ : bytesAt s₅.mem D n = bytesAt s₄.mem D n := bytesAt_frame f₅ (fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; exact d_td.symm) (by omega_using [hn])
   simp only [Proof.Sm4Gcm.sealX86_64, Proof.Sm4Gcm.arg]
-  rw [hCtx, hNp, hnl, hA, hal, hD, hn, hT, Spec.Gcm.encryptWith, hm, hb₅, hT₄, hd₅, hC,
+  rw [hCtx, hNp, hnl, hA, hal, hD, hn, hT]; dsimp only [Spec.Gcm.encryptWith]; rw [hm, hb₅, hT₄, hd₅, hC,
     Proof.Gcm.fullTag_eq, Proof.Gcm.length_gctr, length_bytesAt, length_bytesAt]
   simp only [Prod.mk.injEq, true_and]
   rw [List.take_of_length_le (by rw [Cmac.toBytes_length])]

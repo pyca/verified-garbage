@@ -116,7 +116,7 @@ theorem scalar_ok (s : State) (hp : x2K.pre s) : WP isa scalar s fun t => abiPre
   obtain ⟨hrd, hwr, hdis⟩ := hp
   have inS : ∀ i < 25, ∀ k < 2, InRegions s.wr (s.gpr .x0 + BitVec.ofNat 64 (16 * i + 8 * k)) 8 := fun i hi k hk =>
     ⟨pairR (s.gpr .x0), by simp [hwr], Offset.contains_base _ (by omega) (by omega)⟩
-  have inW : ∀ k < 3, InRegions s.wr (s.gpr .x1 + BitVec.ofNat 64 (8 * k)) 8 := fun k hk =>
+  have inW : ∀ k < 4, InRegions s.wr (s.gpr .x1 + BitVec.ofNat 64 (8 * k)) 8 := fun k hk =>
     ⟨scrR (s.gpr .x1), by simp [hwr], Offset.contains_base _ (by omega) (by omega)⟩
   unfold scalar
   refine WP.seq ?_
@@ -132,7 +132,7 @@ theorem scalar_ok (s : State) (hp : x2K.pre s) : WP isa scalar s fun t => abiPre
   have iS : ∀ {t : State}, Scalar.Ctx s t → t.gpr .x16 = s.gpr .x0 → ∀ i < 25, ∀ k < 2,
       InRegions t.wr (t.gpr .x16 + BitVec.ofNat 64 (16 * i + 8 * k)) 8 := fun c h i hi k hk => by
     rw [h, c.env.wr]; exact inS i hi k hk
-  have iW : ∀ {t : State}, Scalar.Ctx s t → ∀ k < 3, InRegions t.wr (s.gpr .x1 + BitVec.ofNat 64 (8 * k)) 8 := fun c k hk => by
+  have iW : ∀ {t : State}, Scalar.Ctx s t → ∀ k < 4, InRegions t.wr (s.gpr .x1 + BitVec.ofNat 64 (8 * k)) 8 := fun c k hk => by
     rw [c.env.wr]; exact inW k hk
   have rd : ∀ {t : State} {a : Addr} {n : Nat}, InRegions t.wr a n → InRegions (t.rd ++ t.wr) a n :=
     fun ⟨R, hR, hc⟩ => ⟨R, List.mem_append_right _ hR, hc⟩
@@ -152,12 +152,12 @@ theorem scalar_ok (s : State) (hp : x2K.pre s) : WP isa scalar s fun t => abiPre
         obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hr
         have := List.mem_range.mp hj
         exact Offset.disjoint _ (by omega) (by omega) (by omega)) (by decide)
-  have work : ∀ {m m' : Mem}, Frame [⟨s.gpr .x1, 24⟩] m m' → ∀ i < 25, ∀ k < 2,
+  have work : ∀ {m m' : Mem}, Frame [⟨s.gpr .x1, 32⟩] m m' → ∀ i < 25, ∀ k < 2,
       m'.readW (s.gpr .x0 + BitVec.ofNat 64 (16 * i + 8 * k)) 64 = m.readW (s.gpr .x0 + BitVec.ofNat 64 (16 * i + 8 * k)) 64 :=
     fun f i hi k hk => f.readW (r := pairR (s.gpr .x0)) (Offset.contains_base _ (by omega) (by omega))
       (fun r hr => by
         rw [List.mem_singleton] at hr; subst hr
-        exact fun a h1 h2 => hdis a h1 (Region.sub_prefix (base := s.gpr .x1) (len := 24) (len' := 128) (by decide) a h2)) (by decide)
+        exact fun a h1 h2 => hdis a h1 (Region.sub_prefix (base := s.gpr .x1) (len := 32) (len' := 128) (by decide) a h2)) (by decide)
   refine WP.mono (Scalar.run_ok c₄ (stride := 16) (off := 0) (by decide) (by decide) (by decide) (by decide) v30
     (fun i hi => rd (iS c₄ x16 i hi 0 (by decide))) (iW c₄) fun t₅ c₅ l₅ a₅ e₅ f₅ => ?_) fun _ h => WP.seq h
   rw [x16, m₄] at l₅

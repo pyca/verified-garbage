@@ -203,6 +203,10 @@ inductive Instr
   /-- `ldr t, [sp], #n`: the pop of a frame of `n` bytes (see `pop`), `n` a
   multiple of 4 below 256 -/
   | pop (t : Reg) (n : Nat)
+  /-- Padding to the next multiple of `2 ^ k` bytes with NOPs, printed as
+  `.p2align k` for `k` 4, 5 or 6 only: it has no effect, accesses no memory
+  and requires no feature (DDI 0406C A8.8.119, "NOP"; see `Print.lean`). -/
+  | align (k : Nat)
   deriving DecidableEq, Repr
 
 /-- Branch conditions (`b<cond>`). -/
@@ -417,6 +421,7 @@ def exec : Instr → State → Option State
     else none
   | .addSp d imm, s =>
     if imm < 256 then some (s.setReg d (s.sp + BitVec.ofNat 32 imm)) else none
+  | .align _, s => some s
   -- Frame delimiters run only through `push` and `pop`, and the
   -- instruction of an indirect call only through `icall`.
   | .push _, _ | .pop .., _ | .alloc _, _ | .free _, _ | .blx _, _ => none

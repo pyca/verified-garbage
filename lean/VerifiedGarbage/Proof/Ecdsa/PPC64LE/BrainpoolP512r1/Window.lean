@@ -122,9 +122,11 @@ structure MPre (base : Addr) (s : State) (Q : Point W) (k : Nat) : Prop where
 
 theorem lok : CfgOk brainpoolp512r1 := brainpoolp512r1_ok
 
-/-- The curve's kit: the 170 windows below the top two bits. -/
+/-- The curve's kit: the 170 windows below the top two bits, the table's additions
+unrolled (`WindowA.Cfg.build3`). -/
 def kit : WAll.Kit brainpoolp512r1 :=
-  WAll.Kit.w3 (WAll.AKit.anyA lok) (WindowA.Cfg.windows3t brainpoolp512r1) (by decide) (by decide)
+  { WAll.Kit.w3 (WAll.AKit.anyA lok) (WindowA.Cfg.windows3t brainpoolp512r1) (by decide) (by decide) with
+    unroll := true }
 
 /-- `R = [k]Q`. -/
 theorem mul_ok (hL : Law W) {base : Addr} {s : State} {Q : Point W} {k : Nat} (hp : MPre base s Q k) :

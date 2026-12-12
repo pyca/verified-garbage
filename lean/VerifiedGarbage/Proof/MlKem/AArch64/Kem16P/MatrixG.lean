@@ -153,7 +153,7 @@ theorem BInvW.singletonG {s₀ s t : State} (hp : Pre P (enL P) s₀) (hk : Stk1
 
 /-- What `lastG_ok` needs of a run's state. -/
 structure GIn (p seed out table st K B₀ : Addr) (s : State) : Prop where
-  x28 : s.gpr .x28 = st
+  x27 : s.gpr .x27 = st
   x26 : s.gpr .x26 = K
   readable : ∀ j < 4, InRegions (s.rd ++ s.wr) (seed + BitVec.ofNat 64 (8 * j)) 8
   context : Paired.SingleContext p out table s
@@ -215,7 +215,7 @@ theorem singleton_gIn {s₀ s : State} (hp : Pre P (enL P) s₀) (hk : Stk128 P 
     rw [kb.sp] at hr
     exact gWrites_far hp hk he (o := SB) (l := 32) (by lom) (by constructor <;> lom) (by lom) (by lom)
       (by lom) (by lom) r (List.mem_append_left _ hr)
-  refine ⟨kb.x28, kb.x26, fun j hj => ?_, singleton_context hp he kb tb.t, rfl, lay, tW, sW⟩
+  refine ⟨kb.x27, kb.x26, fun j hj => ?_, singleton_context hp he kb tb.t, rfl, lay, tW, sW⟩
   rw [ptr_add]
   exact in_R (cov_sr hp kb (o := SB) (l := 32) (by lom)) (k := 8 * j) (by omega_arith) (by omega_arith)
 
@@ -242,7 +242,7 @@ theorem singleton_stepG {s₀ s : State} (hp : Pre P (enL P) s₀) (hk : Stk128 
       (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint (R (kA s₀) (enL P).sc o l) :=
     fun f => tb.t.apart.sub_right (scratch_sub hp f)
   obtain gi := singleton_gIn hp hk he kb tb hkey
-  refine WP.mono_syms (lastG_ok (sha3 := sha3) P (a := e) (N₀ := 0) (by decide) hbo hoff hk1 hk2 gi.x28 gi.x26
+  refine WP.mono_syms (lastG_ok (sha3 := sha3) P (a := e) (N₀ := 0) (by decide) hbo hoff hk1 hk2 gi.x27 gi.x26
     rfl rfl rfl gi.readable (sdisj hp (by lom) (by lom) (by lom))
     (sdisj hp (o₂ := AH + 1024 * e) (l₂ := 1024) (by lom) (by lom) (by lom)) (Hybrid.x24_bit h)
     gi.context rfl gi.lay gi.tW gi.sW

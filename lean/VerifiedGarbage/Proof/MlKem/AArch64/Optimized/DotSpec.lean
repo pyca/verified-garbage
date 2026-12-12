@@ -1005,12 +1005,12 @@ structure ReadyW (s : State) (p t : Addr) (terms : List (Nat × Nat))
   count : terms.length ≤ 4
   offF : ∀ fg ∈ terms, fg.1 < 65536
   offG : ∀ fg ∈ terms, fg.2 < 65536
-  inputF : ∀ fg ∈ terms, PolyIsW 16 s.mem (s.gpr .x28+BitVec.ofNat 64 fg.1) (F fg)
-  inputG : ∀ fg ∈ terms, PolyIsW 16 s.mem (s.gpr .x28+BitVec.ofNat 64 fg.2) (G fg)
-  apartF : ∀ fg ∈ terms, (polyRegion p).Disjoint (polyRegion (s.gpr .x28+BitVec.ofNat 64 fg.1))
-  apartG : ∀ fg ∈ terms, (polyRegion p).Disjoint (polyRegion (s.gpr .x28+BitVec.ofNat 64 fg.2))
-  readF : ∀ fg ∈ terms, Covers [polyRegion (s.gpr .x28+BitVec.ofNat 64 fg.1)] (s.rd++s.wr)
-  readG : ∀ fg ∈ terms, Covers [polyRegion (s.gpr .x28+BitVec.ofNat 64 fg.2)] (s.rd++s.wr)
+  inputF : ∀ fg ∈ terms, PolyIsW 16 s.mem (s.gpr .x27+BitVec.ofNat 64 fg.1) (F fg)
+  inputG : ∀ fg ∈ terms, PolyIsW 16 s.mem (s.gpr .x27+BitVec.ofNat 64 fg.2) (G fg)
+  apartF : ∀ fg ∈ terms, (polyRegion p).Disjoint (polyRegion (s.gpr .x27+BitVec.ofNat 64 fg.1))
+  apartG : ∀ fg ∈ terms, (polyRegion p).Disjoint (polyRegion (s.gpr .x27+BitVec.ofNat 64 fg.2))
+  readF : ∀ fg ∈ terms, Covers [polyRegion (s.gpr .x27+BitVec.ofNat 64 fg.1)] (s.rd++s.wr)
+  readG : ∀ fg ∈ terms, Covers [polyRegion (s.gpr .x27+BitVec.ofNat 64 fg.2)] (s.rd++s.wr)
   write : Covers [polyRegion p] s.wr
   tableApart : (polyRegion p).Disjoint ⟨t,512⟩
   tableRead : Covers [⟨t,512⟩] (s.rd++s.wr)
@@ -1020,7 +1020,7 @@ theorem half_sub (p : Addr) : Region.Sub ⟨p, 512⟩ (polyRegion p) := Region.s
 
 theorem ReadyW.data {s : State} {p t : Addr} {terms : List (Nat × Nat)}
     {F G : (Nat × Nat) → Poly} (h : ReadyW s p t terms F G) :
-    LoopDataW s .x28 .x28 p t terms (polyValues F) (polyValues G) gammaValues := by
+    LoopDataW s .x27 .x27 p t terms (polyValues F) (polyValues G) gammaValues := by
   refine ⟨by decide, by decide, h.count, h.offF, h.offG, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     (h.tableApart.sub_left (half_sub p)), ?_, ?_, ?_⟩
   · intro fg _ i _; exact ((F fg)[i]!).isLt
@@ -1050,11 +1050,11 @@ structure ReadyWB (s : State) (bf : Reg) (p t : Addr) (terms : List (Nat × Nat)
   offF : ∀ fg ∈ terms, fg.1 < 65536
   offG : ∀ fg ∈ terms, fg.2 < 65536
   inputF : ∀ fg ∈ terms, PolyIsW 16 s.mem (s.gpr bf+BitVec.ofNat 64 fg.1) (F fg)
-  inputG : ∀ fg ∈ terms, PolyIsW 16 s.mem (s.gpr .x28+BitVec.ofNat 64 fg.2) (G fg)
+  inputG : ∀ fg ∈ terms, PolyIsW 16 s.mem (s.gpr .x27+BitVec.ofNat 64 fg.2) (G fg)
   apartF : ∀ fg ∈ terms, (polyRegion p).Disjoint ⟨s.gpr bf+BitVec.ofNat 64 fg.1, 512⟩
-  apartG : ∀ fg ∈ terms, (polyRegion p).Disjoint (polyRegion (s.gpr .x28+BitVec.ofNat 64 fg.2))
+  apartG : ∀ fg ∈ terms, (polyRegion p).Disjoint (polyRegion (s.gpr .x27+BitVec.ofNat 64 fg.2))
   readF : ∀ fg ∈ terms, Covers [⟨s.gpr bf+BitVec.ofNat 64 fg.1, 512⟩] (s.rd++s.wr)
-  readG : ∀ fg ∈ terms, Covers [polyRegion (s.gpr .x28+BitVec.ofNat 64 fg.2)] (s.rd++s.wr)
+  readG : ∀ fg ∈ terms, Covers [polyRegion (s.gpr .x27+BitVec.ofNat 64 fg.2)] (s.rd++s.wr)
   write : Covers [polyRegion p] s.wr
   tableApart : (polyRegion p).Disjoint ⟨t,512⟩
   tableRead : Covers [⟨t,512⟩] (s.rd++s.wr)
@@ -1062,7 +1062,7 @@ structure ReadyWB (s : State) (bf : Reg) (p t : Addr) (terms : List (Nat × Nat)
 
 theorem ReadyWB.data {s : State} {bf : Reg} {p t : Addr} {terms : List (Nat × Nat)}
     {F G : (Nat × Nat) → Poly} (h : ReadyWB s bf p t terms F G) :
-    LoopDataW s bf .x28 p t terms (polyValues F) (polyValues G) gammaValues := by
+    LoopDataW s bf .x27 p t terms (polyValues F) (polyValues G) gammaValues := by
   refine ⟨h.base, by decide, h.count, h.offF, h.offG, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     (h.tableApart.sub_left (half_sub p)), ?_, ?_, ?_⟩
   · intro fg _ i _; exact ((F fg)[i]!).isLt

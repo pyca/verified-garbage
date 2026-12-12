@@ -22,7 +22,7 @@ namespace VG.Impl.Rsa.X86.Fn
 open VG.X86
 
 /-- `vg_rsa_recover_primes_det`, as emitted. -/
-def recoverPrimesDet : Prog isa := Impl.Scrub.X86.scrub 32 RecoverDetRt.code
+def recoverPrimesDet : Prog isa := Impl.Scrub.X86.scrubAll 32 96 RecoverDetRt.code
 
 /-- `vg_rsa_check_key`, as emitted. -/
 def checkKey : Prog isa := Impl.Scrub.X86.scrub 32 (KeyCheckRt.code true)

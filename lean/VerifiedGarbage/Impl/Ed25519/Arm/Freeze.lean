@@ -38,6 +38,12 @@ def freezeCore : List Instr :=
   freezeA ++ pass .r0 FR (ldSrc FR) ++ [.mov .r5 (.imm 19)] ++
     pass .r0 FY (ldSrc FR) ++ freezeB ++ freezeSelect
 
-def freeze (a : Slot) : List Instr := freezeCopy a ++ freezeCore
+/-- `freezeCore` as a function, `vg_gf25519_r16_freeze`, which every canonical
+reduction calls: it reads only `r0` and the working space, and writes no
+link register. Its start is on a 32-byte boundary (`align 5`, which runs as nothing
+before its first instruction). -/
+def freezeCall : Prog isa := .call "vg_gf25519_r16_freeze" (.seq (.block [.align 5]) (.block freezeCore))
+
+def freeze (a : Slot) : Prog isa := .seq (.block (freezeCopy a)) freezeCall
 
 end VG.Impl.Ed25519.Arm

@@ -473,7 +473,7 @@ theorem prow_mod {w : BitVec 64} {F : Int} {K n k : Nat} (hn : n ≤ 15) (hK : n
   obtain d1 : (2 : Int) ^ n ∣ 2 ^ 15 := pow_dvd_pow 2 hn
   obtain d2 : (2 : Int) ^ n ∣ 2 ^ k := pow_dvd_pow 2 (by omega_arith)
   obtain d3 : (2 : Int) ^ n ∣ 2 ^ K := pow_dvd_pow 2 hK
-  rw [Int.natCast_mod, Nat.cast_pow, Nat.cast_ofNat, Int.add_emod, Int.emod_eq_zero_of_dvd d2, add_zero,
+  rw [Int.natCast_emod, Nat.cast_pow, Nat.cast_ofNat, Int.add_emod, Int.emod_eq_zero_of_dvd d2, add_zero,
     Int.emod_emod_of_dvd _ d1, Int.emod_emod, ← Int.emod_emod_of_dvd _ d3, h, Int.emod_emod_of_dvd _ d3]
 
 /-- A chunk of `n` steps from the batch's state `T` so far: `T`'s `n` steps. -/

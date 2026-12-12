@@ -645,7 +645,7 @@ theorem c_selT (j : Nat) (hj : j = wDD ∨ j = wNN) : OkK [] (sel wid j j wT sSt
   rcases hj with rfl | rfl
   · exact ⟨_, by taint_decide⟩
   · exact ⟨_, by taint_decide⟩
-theorem c_dblT : OkK [] (chain wid .adc wT wT wT false) := ⟨_, by taint_decide⟩
+theorem c_dblT : OkK [] (chain wid .adc wT wT wT false (VG.Impl.Rsa.X86.Chain.call .adc)) := ⟨_, by taint_decide⟩
 theorem c_bcInit : OkK [sB] (.block [.mov .eax (.mem (sc sB)), .store (sc sBc) .eax]) := ⟨_, by taint_decide⟩
 theorem c_bcDown : OkK [sBc] (.block downBc) := ⟨_, by taint_decide⟩
 
@@ -696,7 +696,7 @@ theorem upBitsSel_rel {g : Geo} (pg : PubG g) {n a b j : Nat} (hj : j = wDD ∨ 
     refine ⟨fun _ => ⟨ga, s0, A, AW, _, P, hH, h1, hz, hn, hNW⟩, fun hi => ?_⟩
     exact ⟨ga, s0, A, AW, _, P, ⟨hH.1, hH.2.1, by rw [hH.2.2, hi]⟩, h1, hz, hn, hNW⟩
   · obtain ⟨ga, s0, A, AW, V, k, hH, h1, hz, hn, hNW⟩ := h
-    refine WP.mono (k.add_W (o := wT) (a := wT) (b := wT) (by decide) (by simp) (by simp) (by decide))
+    refine WP.mono (k.addC_W (o := wT) (a := wT) (b := wT) (by decide) (by simp) (by simp) (by decide))
       fun t ⟨kt, _⟩ => ?_
     exact ⟨ga, s0, A, _, V, kt.mono (fun j hj => ⟨hj, rfl⟩) (fun j hj => ⟨by simp at hj ⊢; omega_using [hj], rfl⟩)
       (fun d hd => ⟨hd, rfl⟩), hH, h1, hz, hn, by rw [upd_ne _ _ (by decide)]; exact hNW⟩
@@ -752,7 +752,7 @@ theorem bitStagesD_rel {g : Geo} (pg : PubG g) {n a : Nat} (ha1 : a ≤ 1024) (h
 /-- `divB`'s start: one, `n - r` and `m + 1`, narrow and wide. -/
 abbrev divBPre : List (Prog isa) :=
   [copy nar aOne1 aZero, .block (VG.Impl.Rsa.X86.KeyRt.setOne nar aOne1),
-    VG.Impl.Rsa.X86.KeyRt.sub3 nar aD aN aRlo, chain nar .adc aM1 aM aOne1 false,
+    VG.Impl.Rsa.X86.KeyRt.sub3 nar aD aN aRlo (VG.Impl.Rsa.X86.Chain.call .sbb), chain nar .adc aM1 aM aOne1 false (VG.Impl.Rsa.X86.Chain.call .adc),
     zeroWide wid wDD, copy nar (2 * wDD) aM1, zeroWide wid wNN, copy nar (2 * wNN) aD]
 
 /-- `divB`'s end: the quotient narrow, and whether the remainder is zero. -/

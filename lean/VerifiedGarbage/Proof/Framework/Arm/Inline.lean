@@ -47,7 +47,7 @@ def dstOf : Instr → Option Reg
   | .mov d _ | .mvn d _ | .dp _ d _ _ | .adds d _ _ | .adc d _ _ | .subs d _ _ | .movw d _ | .movt d _ | .rev d _
   | .addSp d _ | .mul d _ _ | .mla d _ _ _ | .ldr d _ _ | .ldrb d _ _ | .ldrSp d _ | .pop d _ | .adrSym d _
   | .umaal d _ _ _ => some d
-  | .cmp .. | .str .. | .strb .. | .push _ | .alloc _ | .free _ | .blx _ => none
+  | .cmp .. | .str .. | .strb .. | .push _ | .alloc _ | .free _ | .blx _ | .align _ => none
 
 /-- The registers instruction `i` writes. -/
 def dsts (i : Instr) : List Reg :=

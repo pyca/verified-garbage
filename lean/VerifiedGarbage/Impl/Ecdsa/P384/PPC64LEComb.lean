@@ -9,12 +9,12 @@ public import VerifiedGarbage.Impl.EcKey.PPC64LE
 /-! # P-384's generator by Hamburg's signed comb on PPC64LE
 
 Hamburg's comb with XYZZ mixed additions and doublings inlined
-(`Impl/Weierstrass/PPC64LE/TCombHZ.lean`, `Cfg.hGenZG`, called as
-`vg_p384_mul_g`) of `32` combs of `6` teeth `2` bits apart, in two rounds,
-with P-384's tables (`Impl/P384/HComb6Table.lean`, x86-64's), for `[k]G` in
-the signatures and public keys (`k` in `K`) and the verification (`u` in
-`XM`), in place of the ladder. The comb's last addition fails for
-`k mod n` one of `717` and `n - 717`, whose `[k]G` it sets after it. -/
+(`Impl/Weierstrass/PPC64LE/TCombHZ.lean`) of `32` combs of `6` teeth `2` bits apart, in two
+rounds, with P-384's tables (`Impl/P384/HComb6Table.lean`, x86-64's), for `[k]G` in the signatures
+and public keys (`k` in `K`, copied to `XM`) and the verification (`u` in `XM`), in place of the
+ladder. `vg_p384_mul_g` (`Cfg.hGenZGS`) takes `k mod n`, the bits of `B`, the comb and its
+fix-ups, from `k` in `XM`. The comb's last addition fails for `k mod n` one of `717` and
+`n - 717`, whose `[k]G` it sets after it, for `k` one of `717`, `n + 717` and `n - 717`. -/
 
 @[expose] public section
 
@@ -44,11 +44,11 @@ def p384CombFix : List (Nat × Nat × Nat) :=
 
 /-- `R = [k]G` by the comb, from `k` in `K`. -/
 def mulGeneratorP384 : Prog VG.PPC64LE.isa :=
-  VG.Impl.Ecdsa.PPC64LE.p384.hGenZG p384Comb 2 VG.Impl.Ecdsa.PPC64LE.K [] p384CombFix
+  VG.Impl.Ecdsa.PPC64LE.p384.hGenZGSFrom p384Comb 2 VG.Impl.Ecdsa.PPC64LE.K VG.Impl.Ecdsa.PPC64LE.XM [] p384CombFix
 
 /-- `R = [u]G` by the comb, from `u` in `XM` (the verification's `U`). -/
 def mulGeneratorVP384 : Prog VG.PPC64LE.isa :=
-  VG.Impl.Ecdsa.PPC64LE.p384.hGenZG p384Comb 2 VG.Impl.Ecdsa.PPC64LE.XM [] p384CombFix
+  VG.Impl.Ecdsa.PPC64LE.p384.hGenZGS p384Comb 2 VG.Impl.Ecdsa.PPC64LE.XM [] p384CombFix
 
 end VG.Impl.Weierstrass.PPC64LE
 

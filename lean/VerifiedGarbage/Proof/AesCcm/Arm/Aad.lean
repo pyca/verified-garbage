@@ -354,7 +354,7 @@ theorem ctr0_list (xs : List Byte) (h13 : xs.length ≤ 13) :
     ((BitVec.ofNat 8 (14 - xs.length) :: (Spec.Ccm.zeros 16).drop 1).take 1 ++ xs ++
       (BitVec.ofNat 8 (14 - xs.length) :: (Spec.Ccm.zeros 16).drop 1).drop (1 + xs.length)) =
       Spec.Ccm.ctrBlock xs 0 := by
-  rw [Spec.Ccm.ctrBlock, be_zero, show 15 - xs.length - 1 = 14 - xs.length by omega,
+  dsimp only [Spec.Ccm.ctrBlock]; rw [be_zero, show 15 - xs.length - 1 = 14 - xs.length by omega,
     show 1 + xs.length = xs.length + 1 by omega_using [], List.drop_succ_cons, List.take_succ_cons, List.take_zero]
   simp only [Spec.Ccm.zeros, List.drop_replicate, List.cons_append, List.nil_append]
 

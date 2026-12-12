@@ -431,7 +431,7 @@ theorem next_encrypt (ciph : Spec.Cmac.Cipher) :
       Spec.Cbc.next c (Spec.Cbc.encrypt ciph c xs) = Spec.Cmac.chain ciph c xs
   | [], _ => rfl
   | x :: xs, c => by
-    rw [Spec.Cbc.encrypt, next_cons, next_encrypt ciph xs]
+    dsimp only [Spec.Cbc.encrypt]; rw [next_cons, next_encrypt ciph xs]
     simp only [Spec.Cmac.chain, List.foldl_cons, Proof.Aes.RISCV64.cbcXor_comm]
 
 end VG.Proof.AesCbc.RISCV64

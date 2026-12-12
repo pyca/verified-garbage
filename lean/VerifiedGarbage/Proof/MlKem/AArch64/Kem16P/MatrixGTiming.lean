@@ -72,7 +72,7 @@ open VG.Proof.MlKem.AArch64.Paired (LastInput seedBytes fullWrites exec_post seq
 def gPrep (sha3 : Bool) (sb ss a k tp N₀ : Nat) : Prog isa :=
   .seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a a k))
     (.seq (Impl.MlKem.AArch64.Kem16P.stepG sha3)
-      (.seq (.seq (.block (Impl.MlKem.AArch64.ptrTo .x21 .x28 (Impl.MlKem.AArch64.Kem16P.bufOff tp (N₀ + 2))))
+      (.seq (.seq (.block (Impl.MlKem.AArch64.ptrTo .x21 .x27 (Impl.MlKem.AArch64.Kem16P.bufOff tp (N₀ + 2))))
         (.seq (Impl.MlKem.AArch64.Kem16P.stepBX sha3 Impl.MlKem.AArch64.KEM.RB tp N₀ (N₀ + 2))
           (Impl.MlKem.AArch64.Kem16P.stepBX sha3 Impl.MlKem.AArch64.KEM.RB tp (N₀ + 1) (N₀ + 3))))
         (.block Impl.MlKem.AArch64.Rej8.rejConsts)))
@@ -101,15 +101,15 @@ theorem regs1 {σ₁ σ₂ : State} {a : Reg} (ha : σ₁.gpr a = σ₂.gpr a) :
 
 /-- **The main squeeze computing `G`** leaks only its public pointers. -/
 theorem stepG_relCT {σ₁ σ₂ : State} {p a b st K : Addr} {A₁ B₁ A₂ B₂ : Spec.Sha3.State}
-    (h19₁ : σ₁.gpr .x19 = p) (h20₁ : σ₁.gpr .x20 = a) (h21₁ : σ₁.gpr .x21 = b) (h28₁ : σ₁.gpr .x28 = st)
+    (h19₁ : σ₁.gpr .x19 = p) (h20₁ : σ₁.gpr .x20 = a) (h21₁ : σ₁.gpr .x21 = b) (h28₁ : σ₁.gpr .x27 = st)
     (h26₁ : σ₁.gpr .x26 = K)
-    (h19₂ : σ₂.gpr .x19 = p) (h20₂ : σ₂.gpr .x20 = a) (h21₂ : σ₂.gpr .x21 = b) (h28₂ : σ₂.gpr .x28 = st)
+    (h19₂ : σ₂.gpr .x19 = p) (h20₂ : σ₂.gpr .x20 = a) (h21₂ : σ₂.gpr .x21 = b) (h28₂ : σ₂.gpr .x27 = st)
     (h26₂ : σ₂.gpr .x26 = K) (sp : σ₁.sp = σ₂.sp)
     (pair₁ : PairAt σ₁.mem p A₁ B₁) (pair₂ : PairAt σ₂.mem p A₂ B₂)
     (hl₁ : GLay p a b st K σ₁) (hl₂ : GLay p a b st K σ₂) :
     RelCT isa (Eq2 σ₁ σ₂) (Impl.MlKem.AArch64.Kem16P.stepG sha3) TT := by
   unfold Impl.MlKem.AArch64.Kem16P.stepG
-  refine rel_seq (rel_taint [.x19, .x28] sp (regs2 (h19₁.trans h19₂.symm) (h28₁.trans h28₂.symm))
+  refine rel_seq (rel_taint [.x19, .x27] sp (regs2 (h19₁.trans h19₂.symm) (h28₁.trans h28₂.symm))
       ⟨_, by taint_decide⟩)
     (gBlock_lay h19₁ h28₁ pair₁ hl₁) (gBlock_lay h19₂ h28₂ pair₂ hl₂)
     fun u₁ u₂ ⟨ku₁, _, pu₁⟩ ⟨ku₂, _, pu₂⟩ => ?_
@@ -130,13 +130,13 @@ theorem stepG_relCT {σ₁ σ₂ : State} {p a b st K : Addr} {A₁ B₁ A₂ B�
     fun v₁ v₂ ⟨kv₁, _⟩ ⟨kv₂, _⟩ => ?_
   have k₁ := ku₁.trans kv₁
   have k₂ := ku₂.trans kv₂
-  have hr : ∀ r ∈ [Reg.x19, .x28, .x26], v₁.gpr r = v₂.gpr r := by
+  have hr : ∀ r ∈ [Reg.x19, .x27, .x26], v₁.gpr r = v₂.gpr r := by
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · rw [k₁.get .x19 (by decide), k₂.get .x19 (by decide), h19₁, h19₂]
-    · rw [k₁.get .x28 (by decide), k₂.get .x28 (by decide), h28₁, h28₂]
+    · rw [k₁.get .x27 (by decide), k₂.get .x27 (by decide), h28₁, h28₂]
     · rw [k₁.get .x26 (by decide), k₂.get .x26 (by decide), h26₁, h26₂]
-  exact rel_taint [.x19, .x28, .x26] (by rw [k₁.sp, k₂.sp, sp]) hr ⟨_, by taint_decide⟩
+  exact rel_taint [.x19, .x27, .x26] (by rw [k₁.sp, k₂.sp, sp]) hr ⟨_, by taint_decide⟩
 
 /-- **A main squeeze after `G`** leaks only its public pointers. -/
 theorem stepBX_relCT (L : Impl.MlKem.AArch64.KemLay) {init₁ init₂ s₁ s₂ : State} {p st K B₀ : Addr}
@@ -144,7 +144,7 @@ theorem stepBX_relCT (L : Impl.MlKem.AArch64.KemLay) {init₁ init₂ s₁ s₂ 
     (hNj : N = N₀ + j) (hN'j : N' = N₀ + j + 2) (hj : j < 2) (hN : N₀ + 3 < 256)
     (h4 : 4096 ≤ Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀)
     (hl₁ : LayG p st K B₀ init₁) (hl₂ : LayG p st K B₀ init₂)
-    (e28₁ : init₁.gpr .x28 = st) (e28₂ : init₂.gpr .x28 = st) (sp : init₁.sp = init₂.sp)
+    (e28₁ : init₁.gpr .x27 = st) (e28₂ : init₂.gpr .x27 = st) (sp : init₁.sp = init₂.sp)
     (h₁ : GInvB init₁ p st B₀ A₁ N₀ j s₁) (h₂ : GInvB init₂ p st B₀ A₂ N₀ j s₂) :
     RelCT isa (Eq2 s₁ s₂)
       (Impl.MlKem.AArch64.Kem16P.stepBX sha3 Impl.MlKem.AArch64.KEM.RB (Impl.MlKem.AArch64.KEM.TP L) N N') TT := by
@@ -158,13 +158,13 @@ theorem stepBX_relCT (L : Impl.MlKem.AArch64.KemLay) {init₁ init₂ s₁ s₂ 
     simpa only [BitVec.add_zero, pairR] using Hybrid.cov_scratch (o := 0) (n := 400) hls₁.scratch (by decide)
   obtain cP₂ : Covers [pairR p] s₂.wr := by
     simpa only [BitVec.add_zero, pairR] using Hybrid.cov_scratch (o := 0) (n := 400) hls₂.scratch (by decide)
-  obtain s28₁ : s₁.gpr .x28 = st := (h₁.keep.get .x28).trans e28₁
-  obtain s28₂ : s₂.gpr .x28 = st := (h₂.keep.get .x28).trans e28₂
+  obtain s28₁ : s₁.gpr .x27 = st := (h₁.keep.get .x27).trans e28₁
+  obtain s28₂ : s₂.gpr .x27 = st := (h₂.keep.get .x27).trans e28₂
   obtain sps : s₁.sp = s₂.sp := by rw [h₁.keep.sp, h₂.keep.sp, sp]
-  obtain ⟨hc, hr⟩ : ∃ hc, (taint.check (Taint.ofRegs [.x19, .x28])
+  obtain ⟨hc, hr⟩ : ∃ hc, (taint.check (Taint.ofRegs [.x19, .x27])
       (Code.eraseOff (.block (Impl.MlKem.AArch64.Kem16P.reinitB 0 0))) hc).isSome = true := ⟨_, by taint_decide⟩
   unfold Impl.MlKem.AArch64.Kem16P.stepBX
-  refine rel_seq (rel_taint [.x19, .x28] sps (regs2 (h₁.ptr.trans h₂.ptr.symm) (s28₁.trans s28₂.symm))
+  refine rel_seq (rel_taint [.x19, .x27] sps (regs2 (h₁.ptr.trans h₂.ptr.symm) (s28₁.trans s28₂.symm))
       ⟨hc, VG.AArch64.Taint.isSome_check_of_eraseOff (by
         simp only [Code.eraseOff, Impl.MlKem.AArch64.Kem16P.reinitB, prfWords_eraseOff]) hr⟩)
     (reinitB_ok (N := N₀ + j + 2) (by omega_arith) h₁.ptr (by rw [s28₁]) pair₁ cP₁
@@ -177,9 +177,9 @@ theorem stepBX_relCT (L : Impl.MlKem.AArch64.KemLay) {init₁ init₂ s₁ s₂ 
   exact slotPrf_relCT (sha3 := sha3) Impl.MlKem.AArch64.KEM.RB (Impl.MlKem.AArch64.KEM.TP L) (N := N₀ + j)
     (by omega_arith) (by simp only [Impl.MlKem.AArch64.Kem16P.bufOff] at h4 ⊢; omega_arith)
     ((ku₁.get .x19).trans h₁.ptr) ((ku₁.get .x20).trans h₁.pa) ((ku₁.get .x21).trans h₁.pb)
-    ((ku₁.get .x28).trans s28₁)
+    ((ku₁.get .x27).trans s28₁)
     ((ku₂.get .x19).trans h₂.ptr) ((ku₂.get .x20).trans h₂.pa) ((ku₂.get .x21).trans h₂.pb)
-    ((ku₂.get .x28).trans s28₂) (by rw [ku₁.sp, ku₂.sp, sps]) rfl (by decide) pu₁ pu₂
+    ((ku₂.get .x27).trans s28₂) (by rw [ku₁.sp, ku₂.sp, sps]) rfl (by decide) pu₁ pu₂
     (hlu₁.slotLay hj) (hlu₂.slotLay hj)
 
 /-- The invariant of the squeezes after `G`, as `G` and the pointer to the PRF
@@ -187,10 +187,10 @@ buffers leave it. -/
 theorem gInv0 (L : Impl.MlKem.AArch64.KemLay) {v w : State} {p st B₀ : Addr} {A B : Spec.Sha3.State} {N₀ : Nat}
     (pv : PairAt v.mem p (VG.Spec.Sha3.keccakF A) B)
     (av : Rate21 v.mem (blockAt (p + 400) 0) (VG.Spec.Sha3.keccakF A))
-    (v19 : v.gpr .x19 = p) (v20 : v.gpr .x20 = blockAt (p + 400) 0 + 168) (v28 : v.gpr .x28 = st)
+    (v19 : v.gpr .x19 = p) (v20 : v.gpr .x20 = blockAt (p + 400) 0 + 168) (v28 : v.gpr .x27 = st)
     (hB : st + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) = B₀)
     (ow : Only [.x21] v w)
-    (e21 : w.gpr .x21 = v.gpr .x28 +
+    (e21 : w.gpr .x21 = v.gpr .x27 +
       BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) (N₀ + 2))) :
     GInvB w p st B₀ A N₀ 0 w := by
   have mw : w.mem = v.mem := ow.mem
@@ -208,7 +208,7 @@ theorem gInv0 (L : Impl.MlKem.AArch64.KemLay) {v w : State} {p st B₀ : Addr} {
 
 /-- The pointer to the PRF buffers and the two squeezes after `G`. -/
 abbrev gX (sha3 : Bool) (tp N₀ : Nat) : Prog isa :=
-  .seq (.block (Impl.MlKem.AArch64.ptrTo .x21 .x28 (Impl.MlKem.AArch64.Kem16P.bufOff tp (N₀ + 2))))
+  .seq (.block (Impl.MlKem.AArch64.ptrTo .x21 .x27 (Impl.MlKem.AArch64.Kem16P.bufOff tp (N₀ + 2))))
     (.seq (Impl.MlKem.AArch64.Kem16P.stepBX sha3 Impl.MlKem.AArch64.KEM.RB tp N₀ (N₀ + 2))
       (Impl.MlKem.AArch64.Kem16P.stepBX sha3 Impl.MlKem.AArch64.KEM.RB tp (N₀ + 1) (N₀ + 3)))
 
@@ -218,15 +218,15 @@ theorem gX_ok (L : Impl.MlKem.AArch64.KemLay) {v : State} {p st K B₀ : Addr} {
     (hB : st + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) = B₀)
     (pv : PairAt v.mem p (VG.Spec.Sha3.keccakF A) B)
     (av : Rate21 v.mem (blockAt (p + 400) 0) (VG.Spec.Sha3.keccakF A))
-    (v19 : v.gpr .x19 = p) (v20 : v.gpr .x20 = blockAt (p + 400) 0 + 168) (v28 : v.gpr .x28 = st) :
+    (v19 : v.gpr .x19 = p) (v20 : v.gpr .x20 = blockAt (p + 400) 0 + 168) (v28 : v.gpr .x27 = st) :
     WP isa (gX sha3 (Impl.MlKem.AArch64.KEM.TP L) N₀) v fun t => t.gpr .x19 = p ∧ t.sp = v.sp := by
-  refine WP.seq (WP.mono (wp_ptrTo' (d := .x21) (b := .x28)
-    (Q := fun w => Only [.x21] v w ∧ w.gpr .x21 = v.gpr .x28 +
+  refine WP.seq (WP.mono (wp_ptrTo' (d := .x21) (b := .x27)
+    (Q := fun w => Only [.x21] v w ∧ w.gpr .x21 = v.gpr .x27 +
       BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) (N₀ + 2)))
     (by decide) hbo fun w ow e21 => ⟨ow, e21⟩) fun w ⟨ow, e21⟩ => ?_)
   obtain h0 := gInv0 L pv av v19 v20 v28 hB ow e21
   obtain hlw := hl.frame ow.keep.rd ow.keep.wr ow.keep.sp
-  obtain w28 : w.gpr .x28 = st := (ow.get .x28 (by decide)).trans v28
+  obtain w28 : w.gpr .x27 = st := (ow.get .x27 (by decide)).trans v28
   obtain hbo1 : Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) (N₀ + 1) < 65536 := by
     simp only [Impl.MlKem.AArch64.Kem16P.bufOff] at hbo ⊢; omega_arith
   refine WP.seq (WP.mono (stepBX_ok (sha3 := sha3) L (j := 0) (N := N₀) (N' := N₀ + 2) rfl rfl (by decide) hN hbo1
@@ -244,28 +244,28 @@ theorem gX_relCT (L : Impl.MlKem.AArch64.KemLay) {v₁ v₂ : State} {p st K B�
     (av₁ : Rate21 v₁.mem (blockAt (p + 400) 0) (VG.Spec.Sha3.keccakF A₁))
     (pv₂ : PairAt v₂.mem p (VG.Spec.Sha3.keccakF A₂) B₂)
     (av₂ : Rate21 v₂.mem (blockAt (p + 400) 0) (VG.Spec.Sha3.keccakF A₂))
-    (v19₁ : v₁.gpr .x19 = p) (v20₁ : v₁.gpr .x20 = blockAt (p + 400) 0 + 168) (v28₁ : v₁.gpr .x28 = st)
-    (v19₂ : v₂.gpr .x19 = p) (v20₂ : v₂.gpr .x20 = blockAt (p + 400) 0 + 168) (v28₂ : v₂.gpr .x28 = st)
+    (v19₁ : v₁.gpr .x19 = p) (v20₁ : v₁.gpr .x20 = blockAt (p + 400) 0 + 168) (v28₁ : v₁.gpr .x27 = st)
+    (v19₂ : v₂.gpr .x19 = p) (v20₂ : v₂.gpr .x20 = blockAt (p + 400) 0 + 168) (v28₂ : v₂.gpr .x27 = st)
     (sp : v₁.sp = v₂.sp) :
     RelCT isa (Eq2 v₁ v₂) (gX sha3 (Impl.MlKem.AArch64.KEM.TP L) N₀) TT := by
-  obtain ⟨hc, hr⟩ : ∃ hc, (taint.check (Taint.ofRegs [.x28])
-      (Code.eraseOff (.block (Impl.MlKem.AArch64.ptrTo .x21 .x28 4096))) hc).isSome = true := ⟨_, by taint_decide⟩
+  obtain ⟨hc, hr⟩ : ∃ hc, (taint.check (Taint.ofRegs [.x27])
+      (Code.eraseOff (.block (Impl.MlKem.AArch64.ptrTo .x21 .x27 4096))) hc).isSome = true := ⟨_, by taint_decide⟩
   obtain big : 4096 ≤ Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) (N₀ + 2) := by
     simp only [Impl.MlKem.AArch64.Kem16P.bufOff] at h4 ⊢; omega_arith
-  let Q := fun (v w : State) => Only [.x21] v w ∧ w.gpr .x21 = v.gpr .x28 +
+  let Q := fun (v w : State) => Only [.x21] v w ∧ w.gpr .x21 = v.gpr .x27 +
       BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) (N₀ + 2))
-  refine rel_seq (rel_taint [.x28] sp (regs1 (v28₁.trans v28₂.symm))
+  refine rel_seq (rel_taint [.x27] sp (regs1 (v28₁.trans v28₂.symm))
       ⟨hc, VG.AArch64.Taint.isSome_check_of_eraseOff (by
         simp only [Code.eraseOff, ptrTo_eraseOff_big big]) hr⟩)
-    (wp_ptrTo' (d := .x21) (b := .x28) (Q := Q v₁) (by decide) hbo fun w ow e21 => ⟨ow, e21⟩)
-    (wp_ptrTo' (d := .x21) (b := .x28) (Q := Q v₂) (by decide) hbo fun w ow e21 => ⟨ow, e21⟩)
+    (wp_ptrTo' (d := .x21) (b := .x27) (Q := Q v₁) (by decide) hbo fun w ow e21 => ⟨ow, e21⟩)
+    (wp_ptrTo' (d := .x21) (b := .x27) (Q := Q v₂) (by decide) hbo fun w ow e21 => ⟨ow, e21⟩)
     fun w₁ w₂ ⟨ow₁, e21₁⟩ ⟨ow₂, e21₂⟩ => ?_
   obtain h0₁ := gInv0 L pv₁ av₁ v19₁ v20₁ v28₁ hB ow₁ e21₁
   obtain h0₂ := gInv0 L pv₂ av₂ v19₂ v20₂ v28₂ hB ow₂ e21₂
   obtain hlw₁ := hl₁.frame ow₁.keep.rd ow₁.keep.wr ow₁.keep.sp
   obtain hlw₂ := hl₂.frame ow₂.keep.rd ow₂.keep.wr ow₂.keep.sp
-  obtain w28₁ : w₁.gpr .x28 = st := (ow₁.get .x28 (by decide)).trans v28₁
-  obtain w28₂ : w₂.gpr .x28 = st := (ow₂.get .x28 (by decide)).trans v28₂
+  obtain w28₁ : w₁.gpr .x27 = st := (ow₁.get .x27 (by decide)).trans v28₁
+  obtain w28₂ : w₂.gpr .x27 = st := (ow₂.get .x27 (by decide)).trans v28₂
   obtain spw : w₁.sp = w₂.sp := by rw [ow₁.keep.sp, ow₂.keep.sp, sp]
   obtain hbo1 : Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) (N₀ + 1) < 65536 := by
     simp only [Impl.MlKem.AArch64.Kem16P.bufOff] at hbo ⊢; omega_arith
@@ -289,7 +289,7 @@ theorem gPrep_relCT (L : Impl.MlKem.AArch64.KemLay) {s₁ s₂ : State} {p seed 
   have initOk {s : State} (g : GIn p seed out table st K B₀ s) :=
     have iw {o l : Nat} (h : o + l ≤ 2048) := Noise.inScratch g.lay.scratch h (by decide)
     Paired.init_ok (a := a) (b := a) (k := L.k) (by decide) (by decide) (by decide)
-      (by rw [g.x28]; exact hp) (by rw [g.x28]; exact hseed) g.readable
+      (by rw [g.x27]; exact hp) (by rw [g.x27]; exact hseed) g.readable
       (fun j hj => iw (by omega_arith)) (fun j hj => iw (by omega_arith))
       (hsep.sub_right (Offset.sub_base p (by decide)))
       (hsep.sub_right (Region.sub_prefix (by decide : 400 ≤ 2048)))
@@ -298,13 +298,13 @@ theorem gPrep_relCT (L : Impl.MlKem.AArch64.KemLay) {s₁ s₂ : State} {p seed 
   refine rel_seq (fun t v tr ur t' v' hh et ev => by
       obtain ⟨ht, hv⟩ := hh; subst t; subst v
       exact ⟨Paired.init_ct _ _ a a L.k _ _ _ _ _ _ trivial trivial
-        (agree_of sp (regs1 (g₁.x28.trans g₂.x28.symm))) et ev, trivial⟩)
+        (agree_of sp (regs1 (g₁.x27.trans g₂.x27.symm))) et ev, trivial⟩)
     (initOk g₁) (initOk g₂)
     fun u₁ u₂ ⟨ku₁, _, _, h19₁, h20₁, h21₁, _, pair₁⟩ ⟨ku₂, _, _, h19₂, h20₂, h21₂, _, pair₂⟩ => ?_
   obtain hlu₁ := g₁.lay.frame ku₁.rd ku₁.wr ku₁.sp
   obtain hlu₂ := g₂.lay.frame ku₂.rd ku₂.wr ku₂.sp
-  obtain u28₁ : u₁.gpr .x28 = st := (ku₁.get .x28).trans g₁.x28
-  obtain u28₂ : u₂.gpr .x28 = st := (ku₂.get .x28).trans g₂.x28
+  obtain u28₁ : u₁.gpr .x27 = st := (ku₁.get .x27).trans g₁.x27
+  obtain u28₂ : u₂.gpr .x27 = st := (ku₂.get .x27).trans g₂.x27
   obtain u26₁ : u₁.gpr .x26 = K := (ku₁.get .x26).trans g₁.x26
   obtain u26₂ : u₂.gpr .x26 = K := (ku₂.get .x26).trans g₂.x26
   obtain a20₁ : u₁.gpr .x20 = blockAt (p + 400) 0 := by rw [h20₁]; exact (BitVec.add_zero _).symm
@@ -321,8 +321,8 @@ theorem gPrep_relCT (L : Impl.MlKem.AArch64.KemLay) {s₁ s₂ : State} {p seed 
   obtain hlv₂ := hlu₂.frame kv₂.rd kv₂.wr kv₂.sp
   obtain v19₁ : v₁.gpr .x19 = p := (kv₁.get .x19 (by decide)).trans h19₁
   obtain v19₂ : v₂.gpr .x19 = p := (kv₂.get .x19 (by decide)).trans h19₂
-  obtain v28₁ : v₁.gpr .x28 = st := (kv₁.get .x28 (by decide)).trans u28₁
-  obtain v28₂ : v₂.gpr .x28 = st := (kv₂.get .x28 (by decide)).trans u28₂
+  obtain v28₁ : v₁.gpr .x27 = st := (kv₁.get .x27 (by decide)).trans u28₁
+  obtain v28₂ : v₂.gpr .x27 = st := (kv₂.get .x27 (by decide)).trans u28₂
   obtain spv : v₁.sp = v₂.sp := by rw [kv₁.sp, kv₂.sp, ku₁.sp, ku₂.sp, sp]
   refine rel_seq (gX_relCT (sha3 := sha3) L hN hbo h4 hB hlv₁ hlv₂ pv₁ av₁ pv₂ av₂ v19₁ v20₁ v28₁ v19₂ v20₂ v28₂ spv)
     (gX_ok (sha3 := sha3) L hN hbo hlv₁ hB pv₁ av₁ v19₁ v20₁ v28₁)
@@ -352,7 +352,7 @@ theorem gPrep_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State} {p see
     (g : GIn p seed out table st K B₀ s) :
     WP isa (gPrep sha3 Impl.MlKem.AArch64.KEM.SB Impl.MlKem.AArch64.KEM.SS a L.k (Impl.MlKem.AArch64.KEM.TP L) N₀) s
       (GPrepared w16 (seedBytes s.mem seed a L.k) p seed out table a L.k s) := by
-  refine lastGStart_ok (sha3 := sha3) L hN hbo (by decide) (by decide) (by decide) g.x28 g.x26 hp hseed g.readable
+  refine lastGStart_ok (sha3 := sha3) L hN hbo (by decide) (by decide) (by decide) g.x27 g.x26 hp hseed g.readable
     hsep g.lay hB fun u hu syu => ?_
   obtain ctx := g.context
   obtain ctxu : SingleContext p out table u :=
@@ -424,8 +424,8 @@ theorem GRejected.input {B : List Byte} {p seed out table st K B₀ : Addr} {a k
     (hout : st + BitVec.ofNat 64 off = out)
     (hsep : (Region.mk seed 32).Disjoint ⟨p, 2048⟩) (sy : w.syms = s.syms) :
     LastInput Impl.MlKem.AArch64.KEM.SB Impl.MlKem.AArch64.KEM.SS off p seed out table w :=
-  ⟨by rw [h.keep.get .x28, g.x28]; exact hp, by rw [h.keep.get .x28, g.x28]; exact hseed,
-   by rw [h.keep.get .x28, g.x28]; exact hout, by rw [h.keep.rd, h.keep.wr]; exact g.readable, hsep,
+  ⟨by rw [h.keep.get .x27, g.x27]; exact hp, by rw [h.keep.get .x27, g.x27]; exact hseed,
+   by rw [h.keep.get .x27, g.x27]; exact hout, by rw [h.keep.rd, h.keep.wr]; exact g.readable, hsep,
    h.context, by rw [sy]; exact g.symbol⟩
 
 theorem lastG_exec (L : Impl.MlKem.AArch64.KemLay) {a N₀ : Nat} {s t : State} {tr : List Leak}
@@ -475,13 +475,13 @@ theorem lastG_relCT (L : Impl.MlKem.AArch64.KemLay) {s₁ s₂ : State} {p seed 
   have rej : RelCT isa R₁ (Impl.MlKem.AArch64.Paired.reject 400 (Impl.MlKem.AArch64.KEM.AH + 1024 * a) .x22 true) R₂ := by
     intro t v tr ur t' v' h et ev
     obtain ⟨h1, h2, sy1, sy2⟩ := h
-    obtain t28 : t.gpr .x28 = st := (h1.keep.get .x28).trans g₁.x28
-    obtain v28 : v.gpr .x28 = st := (h2.keep.get .x28).trans g₂.x28
+    obtain t28 : t.gpr .x27 = st := (h1.keep.get .x27).trans g₁.x27
+    obtain v28 : v.gpr .x27 = st := (h2.keep.get .x27).trans g₂.x27
     obtain e1 : Rej8.EnvW true 168 (xofByte (seedBytes s₁.mem seed a L.k)) (t.gpr .x19 + BitVec.ofNat 64 400)
-        (t.gpr .x28 + BitVec.ofNat 64 (Impl.MlKem.AArch64.KEM.AH + 1024 * a)) t := by
+        (t.gpr .x27 + BitVec.ofNat 64 (Impl.MlKem.AArch64.KEM.AH + 1024 * a)) t := by
       rw [h1.pointer, t28, hout]; exact h1.env
     obtain e2 : Rej8.EnvW true 168 (xofByte (seedBytes s₁.mem seed a L.k)) (v.gpr .x19 + BitVec.ofNat 64 400)
-        (v.gpr .x28 + BitVec.ofNat 64 (Impl.MlKem.AArch64.KEM.AH + 1024 * a)) v := by
+        (v.gpr .x27 + BitVec.ofNat 64 (Impl.MlKem.AArch64.KEM.AH + 1024 * a)) v := by
       rw [h2.pointer, v28, hout]; exact h2.env
     obtain ⟨htr, r1, r2⟩ := reject_relCT (by decide) hoff ⟨by decide, by decide⟩ e1 e2
       h1.constants h2.constants (h1.keep.sp.trans (sp.trans h2.keep.sp.symm))
@@ -507,7 +507,7 @@ theorem lastG_relCT (L : Impl.MlKem.AArch64.KemLay) {s₁ s₂ : State} {p seed 
       have hh := fullSampleCode_relCT (sha3 := sha3) (by decide) (by decide) (by decide) hoff hk hk256
         (ht.input g₁ hp hseed hout hsep h.1.2.2.1) (hv.input g₂ hp hseed hout hsep h.1.2.2.2) ht.ptr hv.ptr
         ht.saved hv.saved (ht.keep.sp.trans (sp.trans hv.keep.sp.symm))
-        (by rw [ht.keep.get .x28, hv.keep.get .x28, g₁.x28, g₂.x28])
+        (by rw [ht.keep.get .x27, hv.keep.get .x27, g₁.x27, g₂.x27])
         (by rw [ht.seed, hv.seed])
         t v tr ur t' v' ⟨rfl, rfl⟩ et ev
       exact ⟨hh.1, hh.2.1.keep.sp.trans ((ht.keep.sp.trans (sp.trans hv.keep.sp.symm)).trans hh.2.2.keep.sp.symm),
@@ -608,7 +608,7 @@ theorem matrixG_relCT {σ τ : State} (hp : Pre P (enL P) σ) (hq : Pre P (enL P
     (hmσ : bytesAt m (sA (enL P) σ MB) 32 = mE σ) (hmτ : bytesAt n (sA (enL P) τ MB) 32 = mE τ)
     (hkσ : (Region.mk (s₀.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨kA σ 2, 32⟩)
     (hkτ : (Region.mk (u₀.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨kA τ 2, 32⟩)
-    (habs : ∀ blk, 136 * blk < (ekM P).S.len → ∃ h, (taint.check (Taint.ofRegs [(ekM P).S.r, .x28])
+    (habs : ∀ blk, 136 * blk < (ekM P).S.len → ∃ h, (taint.check (Taint.ofRegs [(ekM P).S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock (ekM P).S blk)) h).isSome = true) :
     RelCT isa (fun s u => HRel true P (enL P) (ekM P) σ τ m n ρ (ekE P σ) (ekE P τ) 0 0 s u ∧
         s.syms = s₀.syms ∧ u.syms = u₀.syms)

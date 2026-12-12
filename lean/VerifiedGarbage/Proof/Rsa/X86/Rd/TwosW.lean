@@ -77,14 +77,14 @@ theorem KS.downBits_ok {j b : Nat} (h : KS g s0 A live AW liveW V ls s) (hj : j 
 theorem KS.upBits_ok {b : Nat} (h : KS g s0 A live AW liveW V ls s) (hX : wX3 ∈ liveW)
     (hl : ∀ j ∈ live, j / 2 ≠ wT) (hB : sB ∈ ls) (hVB : V sB = b) (hb : 0 < b) (hb32 : b < 2 ^ 32) :
     WP isa (.seq (VG.Impl.Rsa.X86.KeyRt.copy wid wT wX3)
-        (timesH (VG.Impl.Rsa.X86.KeyRt.chain wid .adc wT wT wT false))) s fun t =>
+        (timesH (VG.Impl.Rsa.X86.KeyRt.chain wid .adc wT wT wT false (VG.Impl.Rsa.X86.Chain.call .adc)))) s fun t =>
       KS g s0 A live (upd AW wT (AW wX3 * 2 ^ b % 2 ^ (32 * g.W))) (wT :: liveW) (upd V sBc 0) (sBc :: ls) t := by
   have lt : AW wX3 < 2 ^ (32 * g.W) := by rw [← h.arrsW wX3 hX]; exact val32_lt _ _ _ _
   refine WP.seq (WP.mono (h.copy_W (o := wT) (a := wX3) (by decide) hX (by decide) hl) fun u ⟨hu, _⟩ => ?_)
   refine KS.timesH_ok (fun _ => A) (fun i => upd AW wT (AW wX3 * 2 ^ i % 2 ^ (32 * g.W)))
     (by rw [Nat.pow_zero, Nat.mul_one, Nat.mod_eq_of_lt lt]; exact hu) hB hVB hb hb32
     fun i t _ P => ?_
-  refine WP.mono (P.add_W (o := wT) (a := wT) (b := wT) (by decide) (by simp) (by simp) hl) fun v ⟨hv, _⟩ => ?_
+  refine WP.mono (P.addC_W (o := wT) (a := wT) (b := wT) (by decide) (by simp) (by simp) hl) fun v ⟨hv, _⟩ => ?_
   refine hv.mono (fun i hi => ⟨hi, rfl⟩) (fun i hi => ⟨List.mem_cons_of_mem _ hi, ?_⟩) (fun d hd => ⟨hd, rfl⟩)
   rw [upd_upd, upd_self, ← Nat.two_mul, Nat.mul_comm, Nat.mod_mul_mod, Nat.pow_succ, Nat.mul_assoc]
 
@@ -420,7 +420,7 @@ theorem twosInit_ok {u : State} {A AW V : Nat → Nat} {n x X : Nat}
   refine WP.seq (WP.mono (h.copy_w (o := aOneN) (a := aZ0) (by decide) (by simp) (by decide) (by decide))
     fun t₁ ⟨h₁, _, _⟩ => ?_)
   refine WP.seq (WP.mono (h₁.setOne_w (j := aOneN) (by simp) (by decide)) fun t₂ ⟨h₂, _⟩ => ?_)
-  refine WP.seq (WP.mono (h₂.sub3_w (o := aU) (a := aN) (b := aOneN) (by decide) (by simp) (by simp)
+  refine WP.seq (WP.mono (h₂.sub3C_w (o := aU) (a := aN) (b := aOneN) (by decide) (by simp) (by simp)
     (by decide) (by decide) (by decide)) fun t₃ ⟨Y, h₃, _, eY, b1⟩ => ?_)
   refine WP.mono (h₃.copy_W (o := wX3) (a := wX) (by decide) (by simp) (by decide) (by decide))
     fun t₄ ⟨h₄, _⟩ => ?_

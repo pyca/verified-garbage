@@ -61,7 +61,7 @@ call {vg_p224_affine_x}
         vg_p224_setup = sym super::ec_p224::vg_p224_setup::vg_p224_setup,
         vg_p224_peer = sym super::ec_p224_compressed::vg_p224_peer::vg_p224_peer,
         vg_p224_check_point = sym super::ec_p224_compressed::vg_p224_check_point::vg_p224_check_point,
-        vg_p224_win_add = sym super::ec_p224::vg_p224_win_add::vg_p224_win_add,
+        vg_p224_win_add = sym super::ecdh_p224::vg_p224_win_add::vg_p224_win_add,
         vg_p224_jac_double_core = sym super::ecdh_p224::vg_p224_jac_double_core::vg_p224_jac_double_core,
         vg_inv4 = sym super::ec_p192::vg_inv4::vg_inv4,
         vg_p224_affine_x = sym super::ec_p224::vg_p224_affine_x::vg_p224_affine_x,
@@ -71,3 +71,7 @@ call {vg_p224_affine_x}
 #[rustfmt::skip]
 #[path = "internal/vg_p224_jac_double_core.rs"]
 pub(crate) mod vg_p224_jac_double_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p224_win_add.rs"]
+pub(crate) mod vg_p224_win_add;

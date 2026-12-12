@@ -21,6 +21,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Arm.Align
 
 /-!
 # FFDH's functions on ARMv7, without secret residue
@@ -466,7 +467,7 @@ open VG.Proof.MillerRabin.Arm VG.Proof.Bignum.Arm in
 Montgomery product `b`. -/
 theorem sievedParameterSearch_asked (v : RoundImpl) (b : MontBackend) :
     VerifiedScrubbed target
-      (Impl.Ffdh.Arm.Fn.sievedParameterSearch (Impl.Ffdh.Arm.ParameterSearch.code
+      (Impl.Ffdh.Arm.Fn.sievedParameterSearchBody (Impl.Ffdh.Arm.ParameterSearch.code
         (.call (parameterBackend v b).candidateName (parameterBackend v b).candidate)))
       ParameterSearch.searchContract 32 :=
   verifiedScrubbedAll (api := Proof.Ffdh.sievedParameterSearchAskedApi)
@@ -482,7 +483,7 @@ theorem sievedParameterSearch (v : RoundImpl) (b : MontBackend) :
       (Impl.Ffdh.Arm.Fn.sievedParameterSearch (Impl.Ffdh.Arm.ParameterSearch.code
         (.call (parameterBackend v b).candidateName (parameterBackend v b).candidate)))
       (Spec.Ffdh.sievedParameterSearchContract ParameterSearch.searchAbi 280) 32 :=
-  Proof.Ffdh.sievedParameterSearch_imp (sievedParameterSearch_asked v b) id
+  VG.Arm.verifiedScrubbed_align 5 (Proof.Ffdh.sievedParameterSearch_imp (sievedParameterSearch_asked v b) id)
 
 open VG.Proof.MillerRabin.Arm VG.Proof.Bignum.Arm in
 theorem sievedParameterSearch_public (v : RoundImpl) (b : MontBackend) :
@@ -490,6 +491,6 @@ theorem sievedParameterSearch_public (v : RoundImpl) (b : MontBackend) :
       (Impl.Ffdh.Arm.Fn.sievedParameterSearch (Impl.Ffdh.Arm.ParameterSearch.code
         (.call (parameterBackend v b).candidateName (parameterBackend v b).candidate)))
       (Spec.Ffdh.sievedParameterSearchContract ParameterSearch.searchAbi 280) :=
-  Proof.Ffdh.sievedParameterSearch_public (sievedParameterSearch_asked v b)
+  VG.Arm.publicOut_align 5 (Proof.Ffdh.sievedParameterSearch_public (sievedParameterSearch_asked v b))
 
 end VG.Proof.Ffdh.Arm.Fn

@@ -102,15 +102,13 @@ theorem verify0_depth {p : Params} (h3 : Sign.Ok3 p) :
     decide ((Impl.MlDsa.X86_64.Verify.verify P0 p).depth ≤ 4) = true := by
   rcases h3 with rfl | rfl | rfl <;> decide +kernel
 
-/-- `mc` of the sponge's functions, from their permutation. -/
+/-- `mc` of the sponge's functions, from their contracts' facts. -/
 theorem keccak_m {P : Prims} (hK : Verify.KeccakOk P) {mc : Prog isa → Bool}
     (h : ∀ {c : Prog isa}, NoSp c → c.depth ≤ 3 → mc c = true) :
-    mc P.absorb = true ∧ mc P.pad = true ∧ mc P.squeeze = true := by
-  obtain ⟨Q, ha, hp, hs⟩ := hK
-  rw [ha, hp, hs]
-  exact ⟨h (Proof.MlKem.X86_64.absorbWith_nosp Q) (by rw [Proof.MlKem.X86_64.absorbWith_depth]; decide),
-    h (Proof.Sha3.X86_64.Instances.pad_nosp Q) (by rw [Proof.Sha3.X86_64.Instances.pad_depth]; decide),
-    h (Proof.Sha3.X86_64.Instances.squeeze_nosp Q) (by rw [Proof.Sha3.X86_64.Instances.squeeze_depth]; decide)⟩
+    mc P.absorb = true ∧ mc P.pad = true ∧ mc P.squeeze = true :=
+  ⟨h hK.absorb.nosp (Nat.le_trans hK.absorb.depth (by decide)),
+    h hK.pad.nosp (Nat.le_trans hK.pad.depth (by decide)),
+    h hK.squeeze.nosp (Nat.le_trans hK.squeeze.depth (by decide))⟩
 
 /-- `mc` of every primitive, from what `PrimsOk` says of it. -/
 theorem primsM_of {P : Prims} (C : PrimsOk P) {mc : Prog isa → Bool}
@@ -122,17 +120,21 @@ theorem primsM_of {P : Prims} (C : PrimsOk P) {mc : Prog isa → Bool}
     h C.hintUnpack.nosp C.hintUnpack.depth, h C.normLt.nosp C.normLt.depth, h C.rej8.nosp C.rej8.depth,
     (keccak_m C.keccak h).1, (keccak_m C.keccak h).2.1, (keccak_m C.keccak h).2.2⟩
 
-/-- `vg_mldsa*_verify`, with the polynomial arithmetic of `v` and the
-Keccak-f[1600] permutation `Q`. -/
-theorem verifyFn (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Params} (hp : p ∈ params) :
-    VerifyFn p (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code Q.callee) p) := by
+/-- `vg_mldsa*_verify`, over any verified primitives `P`. -/
+theorem verifyFnOf {P : Impl.MlDsa.X86_64.Verify.Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
+    VerifyFn p (Impl.MlDsa.X86_64.Verify.verify P p) := by
   have h3 := ok3_of hp
   have hp' : p ∈ Verify.params := hp
-  have C := prims_okWith v Q
   exact ⟨verify_correct C hp', verify_ct C hp',
     noSp_of (Same.ok (verify_same (Comp.all _) (primsM_of C fun h _ => noSpB_of h) p) (verify0_noSp h3)),
     of_decide_eq_true (Same.ok (verify_same (depthCompN 3) (primsM_of C fun _ h => decide_eq_true h) p)
       (verify0_depth h3))⟩
+
+/-- `vg_mldsa*_verify`, with the polynomial arithmetic of `v` and the
+Keccak-f[1600] permutation `Q`. -/
+theorem verifyFn (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Params} (hp : p ∈ params) :
+    VerifyFn p (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code Q.callee) p) :=
+  verifyFnOf (prims_okWith v Q) hp
 
 theorem verifyMessage_spSafe {p : Params} {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
     (flag : Nat) : (Impl.MlDsa.X86_64.Message.verifyMessageCached n c p flag).all (fun i => !isa.writesSp i) = true := by
@@ -151,15 +153,21 @@ theorem verifyMessage_spSafe {p : Params} {n : String} {c : Prog isa} (hc : c.al
 
 /-! ## `vg_mldsa*_verify`: the entry of an encoded key -/
 
+theorem verifyEntry_verifiedOf {P : Impl.MlDsa.X86_64.Verify.Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params)
+    (n : String) :
+    Verified X86_64.target (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify P p) 0)
+      (verifyContract p X86_64.abi 40) :=
+  have hV := verifyFnOf C hp
+  have hK : Verify.KernelFn p (Impl.MlDsa.X86_64.Verify.verify P p) :=
+    ⟨hV.ok, hV.ct, hV.nosp, hV.depth⟩
+  Verified.of_correct (Verify.entry0_correct hK) (Verify.entry0_ct hK) (Verify.verify_implies0 hp)
+
 theorem verifyEntry_verified (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Params} (hp : p ∈ params)
     (n : String) :
     Verified X86_64.target
       (Impl.MlDsa.X86_64.Verify.entry n (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code Q.callee) p) 0)
       (verifyContract p X86_64.abi 40) :=
-  have hV := verifyFn v Q hp
-  have hK : Verify.KernelFn p (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code Q.callee) p) :=
-    ⟨hV.ok, hV.ct, hV.nosp, hV.depth⟩
-  Verified.of_correct (Verify.entry0_correct hK) (Verify.entry0_ct hK) (Verify.verify_implies0 hp)
+  verifyEntry_verifiedOf (prims_okWith v Q) hp n
 
 theorem verifyEntry_spSafe {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
     (flag : Nat) : (Impl.MlDsa.X86_64.Verify.entry n c flag).all (fun i => !isa.writesSp i) = true := by

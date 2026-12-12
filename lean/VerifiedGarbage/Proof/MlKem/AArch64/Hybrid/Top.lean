@@ -78,7 +78,7 @@ theorem startH_ok {s₀ : State} (hp : Pre P (enL P) s₀) :
   refine WP.mono (prologue_ok hp) fun s₁ h₁ => ?_
   refine WP.mono (KeyGen.copy_ok (S := kA s₀ 1) (D := kA s₀ 4) (so := 0) (dO := MB) (by decide) (by decide)
     (by decide) (by decide) (hp.args.rdisj (by enk) (by enk) (by enk) (hp.fs (by lom)) (by enk)
-      (by decide)) (by rw [h₁.keep.get .x1 (by decide)]; rfl) h₁.kb.x28
+      (by decide)) (by rw [h₁.keep.get .x1 (by decide)]; rfl) h₁.kb.x27
     (cov_r hp h₁.kb (b := 1) (by enk) (by enk)) (cov_s hp h₁.kb (by lom)))
     fun s₂ ⟨k₂, f₂, b₂⟩ => ?_
   have kb₂ := h₁.kb.frame k₂ f₂ (by decide) fun r hr => by
@@ -90,8 +90,8 @@ theorem startH_ok {s₀ : State} (hp : Pre P (enL P) s₀) :
   -- the third state
   have hS := hsetup hp kb₂ (by decide : 136 ∈ Spec.Sha3.rates)
   refine WP.mono (zeroState_ok hS (s := s₂) ⟨rfl, rfl, rfl, fun _ _ _ => rfl⟩) fun s₃ ⟨k₃, z₃⟩ => ?_
-  have e28' : ∀ o l, (⟨s₂.gpr .x28 + BitVec.ofNat 64 o, l⟩ : Region) = R (kA s₀) (enL P).sc o l :=
-    fun o l => by rw [kb₂.x28]
+  have e28' : ∀ o l, (⟨s₂.gpr .x27 + BitVec.ofNat 64 o, l⟩ : Region) = R (kA s₀) (enL P).sc o l :=
+    fun o l => by rw [kb₂.x27]
   have kb₃ := kb₂.call k₃ fun r hr => by
     rw [List.mem_singleton.mp hr, VG.Proof.MlKem.AArch64.STr, e28']; exact safe_scr hp (by lom)
   have m₃ : bytesAt s₃.mem (sA (enL P) s₀ MB) 32 = mE s₀ := by
@@ -100,12 +100,12 @@ theorem startH_ok {s₀ : State} (hp : Pre P (enL P) s₀) :
       exact sdisj hp (by lom) (by lom) (by lom)) (by decide)]
     exact m₂
   have z₃' : stateAt s₃.mem (kA s₀ (enL P).sc) = Spec.Sha3.zero := by
-    rw [kb₂.x28, show KEM.ST = 0 from rfl, ptr_zero] at z₃; exact z₃
+    rw [kb₂.x27, show KEM.ST = 0 from rfl, ptr_zero] at z₃; exact z₃
   have x24₃ : s₃.gpr .x24 = 1 := by rw [k₃.cs _ (by decide) (by decide), x24₂]
   -- `ρ`
   refine WP.mono (KeyGen.copy_ok (S := kA s₀ 0) (D := kA s₀ 4) (so := 384 * P.k) (dO := SB) (by decide)
     (by decide) (by lom) (by decide) (hp.args.rdisj (by enk) (by enk) (by enk)
-      (hp.fs (by lom)) (by enk) (by enk)) kb₃.x25 kb₃.x28 (cov_r hp kb₃ (b := 0) (by enk)
+      (hp.fs (by lom)) (by enk) (by enk)) kb₃.x25 kb₃.x27 (cov_r hp kb₃ (b := 0) (by enk)
       (by enk)) (cov_s hp kb₃ (by lom)))
     fun s₄ ⟨k₄, f₄, b₄⟩ => ?_
   have kb₄ := kb₃.frame k₄ f₄ (by decide) fun r hr => by

@@ -40,11 +40,11 @@ ladder: their slots, the word past the table of `k`'s bits, and the bytes
 from the fourth table of bits (Hamburg's comb's bits of `B`). -/
 abbrev gW (c : Cfg) : List (Nat × Nat) :=
   slW c [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM] ++
-    (wkW c ++ [(bitsAt c.n 0 + 64 * c.n, 4), (bitsAt c.n 3, 64 * c.n + 68)])
+    (wkW c ++ [(bitsAt c.n 0 + 64 * c.n, 4), (bitsAt c.n 3, 64 * c.n + 72)])
 
 /-- A slot is apart from the word past the table of `k`'s bits and the fourth table. -/
 theorem apart_pad {i : Nat} (hi : i < 45) (hn : c.n < 10 := by n10) :
-    ∀ w ∈ [(bitsAt c.n 0 + 64 * c.n, 4), (bitsAt c.n 3, 64 * c.n + 68)],
+    ∀ w ∈ [(bitsAt c.n 0 + 64 * c.n, 4), (bitsAt c.n 3, 64 * c.n + 72)],
       c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
   intro w hw
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
@@ -169,7 +169,7 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
   -- What the comb and the constant in `EM` write is `[k]G`'s to write.
   have cover : ∀ {m₁ m' : Mem}, Unch base (slW c [EM]) s.mem m₁ →
       Unch base (slW c [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] ++
-        wkW c ++ [(bitsAt c.n 0 + 64 * c.n, 4), (bitsAt c.n 3, 64 * c.n + 68)]) m₁ m' →
+        wkW c ++ [(bitsAt c.n 0 + 64 * c.n, 4), (bitsAt c.n 3, 64 * c.n + 68), (c.sPtr, 8)]) m₁ m' →
       Unch base (gW c) s.mem m' := by
     intro m₁ m' U₁ U'
     refine Unch.cover (U₁.trans U') fun w hw => ?_
@@ -184,7 +184,15 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
             i ∈ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM] := by decide
         exact ⟨w, List.mem_append_left _ (List.map_subset _ sub hw), Nat.le_refl _, Nat.le_refl _⟩
       · exact ⟨w, List.mem_append_right _ (List.mem_append_left _ hw), Nat.le_refl _, Nat.le_refl _⟩
-    · exact ⟨w, List.mem_append_right _ (List.mem_append_right _ hw), Nat.le_refl _, Nat.le_refl _⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl | rfl
+      · exact ⟨_, List.mem_append_right _ (List.mem_append_right _ (List.mem_cons_self ..)),
+          Nat.le_refl _, Nat.le_refl _⟩
+      · exact ⟨(bitsAt c.n 3, 64 * c.n + 72), List.mem_append_right _ (by simp), Nat.le_refl _,
+          by dsimp only; omega_using []⟩
+      · exact ⟨(bitsAt c.n 3, 64 * c.n + 72), List.mem_append_right _ (by simp),
+          by show bitsAt c.n 3 ≤ bitsAt c.n 3 + 64 * c.n + 64; omega_using [],
+          by show bitsAt c.n 3 + 64 * c.n + 64 + 8 ≤ bitsAt c.n 3 + (64 * c.n + 72); omega_using []⟩
   have hkeep : ∀ {s₁ : State}, Keeps [.eax] s s₁ → Keeps powClob s s₁ := fun k₁ =>
     k₁.mono fun r hr => by rw [List.mem_singleton.mp hr]; simp [powClob, clob]
   by_cases hham : d.ham = true
@@ -237,7 +245,7 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
           rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [powClob, clob])
     have coverS : ∀ {m₂ m' : Mem}, Unch base [(c.wk, 64 * c.n), (bitsAt c.n 3, 64 * c.n + 68)] s₁.mem m₂ →
         Unch base ((slW c [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] ++
-          wkW c) ++ [(c.sPtr, 4)]) m₂ m' → Unch base (gW c) s.mem m' := fun U₂ U' => by
+          wkW c) ++ [(c.sPtr, 8)]) m₂ m' → Unch base (gW c) s.mem m' := fun U₂ U' => by
       refine cover U₁ (Unch.cover (U₂.trans U') fun w hw => ?_)
       rcases List.mem_append.mp hw with hw | hw
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
@@ -248,9 +256,7 @@ theorem combBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombDat
       rcases List.mem_append.mp hw with hw | hw
       · exact ⟨w, List.mem_append_left _ hw, Nat.le_refl _, Nat.le_refl _⟩
       · rw [List.mem_singleton.mp hw]
-        exact ⟨(bitsAt c.n 3, 64 * c.n + 68), List.mem_append_right _ (by simp),
-          by show bitsAt c.n 3 ≤ bitsAt c.n 3 + 64 * c.n + 64; omega_using [],
-          by show bitsAt c.n 3 + 64 * c.n + 64 + 4 ≤ bitsAt c.n 3 + (64 * c.n + 68); omega_using []⟩
+        exact ⟨_, List.mem_append_right _ (by simp), Nat.le_refl _, Nat.le_refl _⟩
     rcases hfx : c.fix with _ | ⟨e, x, y⟩
     · intro hsp'
       change SpOk (.seq (c.sPrep (Cfg.sN d.w J w')) (c.scomb d J w')) 20 at hsp'

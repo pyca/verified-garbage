@@ -14,7 +14,8 @@ rounds, from its table (`VG_P521_COMB`, `Impl/P521/HComb5Table.lean`), in one ac
 round but the first, and in each round the combs in ascending order, which makes every addition exact.
 
 The accumulator is `(X, Y, ZZ, ZZZ)`, the coordinates `X / ZZ` and `Y / ZZZ` with `ZZ^3 = ZZZ^2`, in slots 4 to 7. The
-sum is made in slots 16 to 19, while the next digit's point is selected, and copied back.
+sum is written over it in place, each coordinate once nothing reads its old value, while the next digit's point is
+selected.
 -/
 
 @[expose] public section
@@ -96,18 +97,18 @@ def stepsS : List (Bool × Step) → Prog isa
   | [(b, s)] => if b then stepS s else step s
   | (b, s) :: ss => .seq (if b then stepS s else step s) (stepsS ss)
 
-/-- The point in slots 13 and 14 added to the accumulator, into slots 16 to 19. -/
+/-- The point in slots 13 and 14 added to the accumulator, in place. -/
 def maddS : List (Bool × Step) := [
   (true, ⟨8, .sc 1 13, some (.sc 1 6), .no⟩),               -- u = x ZZ
   (true, ⟨9, .sc 1 14, some (.sc 1 7), .no⟩),               -- s = y ZZZ
   (false, ⟨10, .diff 8 4, none, .no⟩),                      -- c = h² for h = u - X
   (true, ⟨11, .diff 8 4, some (.sc 1 10), .no⟩),            -- d = h³
   (true, ⟨15, .sc 1 4, some (.sc 1 10), .no⟩),              -- q = X h²
-  (true, ⟨18, .sc 1 6, some (.sc 1 10), .no⟩),              -- ZZ = ZZ h²
-  (true, ⟨19, .sc 1 7, some (.sc 1 11), .no⟩),              -- ZZZ = ZZZ h³
+  (true, ⟨6, .sc 1 6, some (.sc 1 10), .no⟩),               -- ZZ = ZZ h²
+  (true, ⟨7, .sc 1 7, some (.sc 1 11), .no⟩),               -- ZZZ = ZZZ h³
   (true, ⟨10, .sc 1 5, some (.sc 1 11), .no⟩),              -- t = Y h³
-  (false, ⟨16, .diff 9 5, none, .two 1 11 2 15⟩),           -- X = r² - d - 2 q for r = s - Y
-  (false, ⟨17, .diff 9 5, some (.diff 15 16), .one 1 10⟩)]  -- Y = r (q - X) - t
+  (false, ⟨4, .diff 9 5, none, .two 1 11 2 15⟩),            -- X = r² - d - 2 q for r = s - Y
+  (false, ⟨5, .diff 9 5, some (.diff 15 4), .one 1 10⟩)]    -- Y = r (q - X) - t
 
 /-- `(X, Y, ZZ, ZZZ)` in slots 4 to 7 doubled, for `a = -3`. -/
 def dbl : List Step := [
@@ -121,16 +122,12 @@ def dbl : List Step := [
   ⟨4, .sc 3 11, none, .one 2 10⟩,                -- X = (3 m)² - 2 S
   ⟨5, .sc 3 11, some (.diff 10 4), .one 1 15⟩]   -- Y = 3 m (S - X) - W Y
 
-/-- The sum, slots 16 to 19, into slots 4 to 7. -/
-def copyAcc : List Instr :=
-  [.addImm .x T0 .x0 288, .addImm .x T1 .x0 1152] ++ (List.range 18).flatMap fun i => [.ldrq .v21 T1 (16 * i), .strq .v21 T0 (16 * i)]
-
 /-- The digit's point added, after a doubling at the first position of a round, and the next one's made. -/
 def body : Prog isa :=
   .seq (.block (.umov .x T1 .v30 0 :: dmod ND)) <|
   .seq (.ite (.zero .x T0) (steps dbl) (.block [])) <|
   .seq (.block (hdig ++ start)) <| .seq (stepsS maddS) <|
-  .block (copyAcc ++ finish ++ next)
+  .block (finish ++ next)
 
 /-- The coordinates as projective ones. -/
 def proj : List Step := [⟨8, .sc 1 4, some (.sc 1 7), .no⟩, ⟨9, .sc 1 5, some (.sc 1 6), .no⟩, ⟨10, .sc 1 6, some (.sc 1 7), .no⟩]

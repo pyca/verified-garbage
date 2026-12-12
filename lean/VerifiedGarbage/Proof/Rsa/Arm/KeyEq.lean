@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Impl.Rsa.Arm.KeyWs
 import VerifiedGarbage.Proof.Rsa.ZeroTest32
-import VerifiedGarbage.Proof.Rsa.InverseArithmetic
+public import VerifiedGarbage.Proof.Rsa.InverseArithmetic
 import VerifiedGarbage.Proof.Framework.Block
 import Batteries.Tactic.Alias
 

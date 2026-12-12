@@ -302,20 +302,33 @@ theorem hash_noLd (Q : Permutation) (ps : List (Ptr × Nat)) (rate suffix : Nat)
   noLd_seq (by rfl) (noLd_seq (absAll_noLd Q rate ps 0) (noLd_seq (noLd_seq (by rfl) (noLd_call (pad_noLd Q)))
     (noLd_seq (by rfl) (noLd_call (squeeze_noLd Q)))))
 
-theorem absAllC_eq {P : Prims} {K : VG.Impl.Sha3.X86_64.Stream.Callee} (ha : P.absorb = absorbWith K) (hx : P.ksfx = K.suffix) (rate : Nat) :
-    ∀ (ps : List (Ptr × Nat)) (pos : Nat), absAllC P direct rate ps pos = VG.Impl.MlKem.X86_64.absAllWith K rate ps pos
+/-- `P`'s absorption of the pieces, its sponge function called by name. -/
+theorem absAllC_by (P : Prims) (rate : Nat) :
+    ∀ (ps : List (Ptr × Nat)) (pos : Nat),
+      absAllC P direct rate ps pos = absAllBy (.call ("vg_keccak_absorb_scratch" ++ P.ksfx) P.absorb) rate ps pos
   | [], _ => rfl
   | (q, l) :: ps, pos => by
-    rw [absAllC, VG.Impl.MlKem.X86_64.absAllWith, absAllC_eq ha hx rate ps]
-    unfold kabsC; rw [ha, hx]; rfl
+    rw [absAllC, absAllBy, absAllC_by P rate ps]; rfl
 
-/-- `P`'s hash, its sponge functions called by name, is `hashAtWith` with its permutation. -/
-theorem hashC_eq {P : Prims} {K : VG.Impl.Sha3.X86_64.Stream.Callee} (ha : P.absorb = absorbWith K) (hp : P.pad = padWith K)
-    (hs : P.squeeze = squeezeWith K) (hx : P.ksfx = K.suffix) (ps : List (Ptr × Nat)) (rate suffix : Nat)
-    (out : Ptr) (len : Nat) :
-    hashC P direct ps rate suffix out len = VG.Impl.MlKem.X86_64.hashAtWith K ps rate suffix out len := by
-  rw [hashC, VG.Impl.MlKem.X86_64.hashAtWith, absAllC_eq ha hx]
-  unfold kpadC ksqzC; rw [hp, hs, hx]; rfl
+/-- `P`'s hash, its sponge functions called by name. -/
+theorem hashC_by (P : Prims) (ps : List (Ptr × Nat)) (rate suffix : Nat) (out : Ptr) (len : Nat) :
+    hashC P direct ps rate suffix out len = hashBy (.call ("vg_keccak_absorb_scratch" ++ P.ksfx) P.absorb)
+      (.call ("vg_keccak_pad_scratch" ++ P.ksfx) P.pad) (.call ("vg_keccak_squeeze_scratch" ++ P.ksfx) P.squeeze)
+      ps rate suffix out len := by
+  rw [hashC, hashBy, absAllC_by]; rfl
+
+theorem absAllBy_noLd {f : String} {c : Prog isa} (hc : noLd c = true) (rate : Nat) :
+    ∀ (ps : List (Ptr × Nat)) (pos : Nat), noLd (absAllBy (.call f c) rate ps pos) = true
+  | [], _ => rfl
+  | _ :: ps, pos => noLd_seq (noLd_seq (by
+      rcases loadImm_cases .rdx (BitVec.ofNat 32 pos) with h | ⟨_, h⟩ <;> rw [h] <;> rfl)
+      (noLd_call hc)) (absAllBy_noLd hc rate ps _)
+
+theorem hashBy_noLd {fa fp fs : String} {ca cp cs : Prog isa} (ha : noLd ca = true) (hp : noLd cp = true)
+    (hs : noLd cs = true) (ps : List (Ptr × Nat)) (rate suffix : Nat) (out : Ptr) (len : Nat) :
+    noLd (hashBy (.call fa ca) (.call fp cp) (.call fs cs) ps rate suffix out len) = true :=
+  noLd_seq (by rfl) (noLd_seq (absAllBy_noLd ha rate ps 0) (noLd_seq (noLd_seq (by rfl) (noLd_call hp))
+    (noLd_seq (by rfl) (noLd_call hs))))
 
 theorem hash_okM {p : Params} {P : Prims} (hK : KeccakOk P) {ps : List (Ptr × Nat)} {rate suffix : Nat} {out : Ptr}
     {len : Nat} (hc : hashChk (kgB p) (kgW p) ps rate out len = true) (hsuf : suffix < 256) {s : State}
@@ -324,17 +337,16 @@ theorem hash_okM {p : Params} {P : Prims} (hK : KeccakOk P) {ps : List (Ptr × N
       bytesAt s'.mem (pa s out) len =
         Spec.Sha3.squeezeFrom rate (Proof.MlKem.padded rate (BitVec.ofNat 8 suffix) (pieces s ps)) 0 len) ∧
       MX s' = MX s := by
-  obtain ⟨Q, ha, hp, hs, hx⟩ := hK
-  rw [hashC_eq ha hp hs hx]
-  exact WP.mx (noLd_spec (hash_noLd Q ps rate suffix out len)) (hashWith_ok Q (kgB_bases p) hc hsuf L)
+  rw [hashC_by]
+  exact WP.mx (noLd_spec (hashBy_noLd hK.noMx.1 hK.noMx.2.1 hK.noMx.2.2 ps rate suffix out len))
+    (hashBy_ok hK.absorb hK.pad hK.squeeze (kgB_bases p) hc hsuf L)
 
 theorem hash_trC {P : Prims} (hK : KeccakOk P) {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
     {ps : List (Ptr × Nat)} {rate suffix : Nat} {out : Ptr} {len : Nat}
     (hc : hashChk (rbs ++ wbs) wbs ps rate out len = true) (hsuf : suffix < 256) :
     RelCT isa (LRel rbs wbs) (hashC P direct ps rate suffix out len) fun _ _ => True := by
-  obtain ⟨Q, ha, hp, hs, hx⟩ := hK
-  rw [hashC_eq ha hp hs hx]
-  exact hashWith_tr Q hcs hc hsuf
+  rw [hashC_by]
+  exact hashBy_tr hK.absorb hK.pad hK.squeeze hcs hc hsuf
 end
 
 /-! ## The prologue -/

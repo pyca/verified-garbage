@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.Arm.Wrap
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.Arm.Encode
 public import VerifiedGarbage.Impl.Bignum.Arm.MaskBytes
+public import VerifiedGarbage.Impl.ICall.Arm
 
 /-!
 # RSASSA-PKCS1-v1_5 signing on ARMv7
@@ -17,8 +18,10 @@ qinv_len, scratch, scratch_len)`, the last seventeen on the stack. RFC 8017
    it writes zeros to `out` and returns 0;
 2. `vg_rsa_private_checked` (or a variant: `priv`, by its name `privName`;
    for `vg_rsa_pkcs1_sign_precomputed`, `vg_rsa_private_checked_precomputed`,
-   given the key's precomputed values `pre`, our arguments 21 and 22)
-   computes the signature of `EM` into `out`, checked against `e`, and
+   given the key's precomputed values `pre`, our arguments 21 and 22;
+   called by its address, which the caller leaves in `r10` and the push
+   saves at `oPriv`: `Impl.Arm.callSlot`, so that the body is the same code
+   for every `priv`, `bodyName`, which `Fn` wraps per `priv`) computes the signature of `EM` into `out`, checked against `e`, and
    its result is returned;
 3. `EM` is overwritten with zeros.
 
@@ -43,6 +46,12 @@ def frameBytes : Nat := 1120
 
 /-- `EM`. -/
 def oEM : Nat := 72
+
+/-- The saved `r10`, `priv`'s address, from the inner frame's base. -/
+def oPriv : Nat := frameBytes + 40
+
+/-- The body's name, the same for every `priv`. -/
+def bodyName : String := "vg_rsa_pkcs1_sign_precomputed_body"
 
 /-- Argument `j` (from 0). -/
 def arg (j : Nat) : Nat := argOff frameBytes j
@@ -87,7 +96,7 @@ def wipeArgs : List Instr :=
 
 /-- Once the encoding succeeded. -/
 def rest (pc : Bool) (privName : String) (priv : Prog isa) : Prog isa :=
-  .seq (.block (callArgs pc)) (.seq (.call privName priv) (.seq (.block wipeArgs) (.seq Bignum.Arm.maskBytes
+  .seq (.block (callArgs pc)) (.seq (Impl.Arm.callSlot privName oPriv priv) (.seq (.block wipeArgs) (.seq Bignum.Arm.maskBytes
     (.block [.mov .r0 (.reg .r3)]))))
 
 /-- The inner frame's body. -/

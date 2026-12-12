@@ -53,16 +53,16 @@ structure Prims where
 section
 variable (P : Prims) (ss : Ptr)
 
-def rejNttAt (seed a : Ptr) (via : Bool := false) : Prog isa :=
-  callAt ("vg_mldsa_rej_ntt_poly" ++ P.suffix) P.rejNtt [(.x0, .ptr seed), (.x1, .ptr a), (.x2, .ptr ss)] via 40
+def rejNttAt (seed a : Ptr) (via : Bool := false) (d : Nat := 0) : Prog isa :=
+  callAt ("vg_mldsa_rej_ntt_poly" ++ P.suffix) P.rejNtt [(.x0, .ptr seed), (.x1, .ptr a), (.x2, .ptr ss)] via (d + 40)
 
 /-- Three `RejNTTPoly` outputs, with 102 bytes of seeds and 8192 bytes of scratch. -/
-def rej3At (seed a : Ptr) (via : Bool := false) : Prog isa :=
-  callAt ("vg_mldsa_rej_ntt_poly3" ++ P.pairSuffix) P.rej3 [(.x0,.ptr seed),(.x1,.ptr a),(.x2,.ptr ss)] via 8
+def rej3At (seed a : Ptr) (via : Bool := false) (d : Nat := 0) : Prog isa :=
+  callAt ("vg_mldsa_rej_ntt_poly3" ++ P.pairSuffix) P.rej3 [(.x0,.ptr seed),(.x1,.ptr a),(.x2,.ptr ss)] via (d + 8)
 
-def ballAt (ct : Ptr) (len tau : Nat) (c : Ptr) : Prog isa :=
+def ballAt (ct : Ptr) (len tau : Nat) (c : Ptr) (via : Bool := false) (d : Nat := 0) : Prog isa :=
   callAt ("vg_mldsa_sample_in_ball" ++ P.suffix) P.ball
-    [(.x0, .ptr ct), (.x1, .imm len), (.x2, .imm tau), (.x3, .ptr c), (.x4, .ptr ss)]
+    [(.x0, .ptr ct), (.x1, .imm len), (.x2, .imm tau), (.x3, .ptr c), (.x4, .ptr ss)] via d
 
 def normLtAt (f : Ptr) (bound : Nat) : Prog isa :=
   callAt "vg_mldsa_norm_lt" P.normLt [(.x0, .ptr f), (.x1, .imm bound)]
@@ -101,8 +101,8 @@ def ifOk (c : Prog isa) : Prog isa := .ite (.nonzero .x .x24) c (.block [])
 /-- `H` (SHAKE256) of the pieces `ins` to the pieces `outs`, with the Keccak
 state at `scratch + 0` and its working space at `scratch + 200`. -/
 def shake256With (c : Impl.Sha3.AArch64.Callee) (ins outs : List Impl.MlKem.AArch64.Piece)
-    (via : Bool := false) : Prog isa :=
-  Impl.MlKem.AArch64.hashWith c .x28 0 200 136 0x1f ins outs via
+    (via : Bool := false) (d : Nat := 0) : Prog isa :=
+  Impl.MlKem.AArch64.hashWith c .x28 0 200 136 0x1f ins outs via d
 
 /-! ## Entry and exit -/
 

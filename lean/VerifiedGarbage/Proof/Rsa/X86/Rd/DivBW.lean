@@ -190,7 +190,7 @@ theorem KS.upBitsSel_ok {j b : Nat} (h : KS g s0 A live AW liveW V ls s) (hj : j
   refine WP.seq (WP.mono (KS.timesH_ok (fun _ => A) (fun i => upd AW wT (AW j * 2 ^ i % 2 ^ (32 * g.W)))
     (by rw [Nat.pow_zero, Nat.mul_one, Nat.mod_eq_of_lt lt]; exact hu) hB hVB hb hb32
     fun i t _ P => ?_) fun u₂ h₂ => ?_)
-  · refine WP.mono (P.add_W (o := wT) (a := wT) (b := wT) (by decide) (by simp) (by simp)
+  · refine WP.mono (P.addC_W (o := wT) (a := wT) (b := wT) (by decide) (by simp) (by simp)
       (fun i hi => (hl i hi).1)) fun v ⟨hv, _⟩ => ?_
     refine hv.mono (fun i hi => ⟨hi, rfl⟩) (fun i hi => ⟨List.mem_cons_of_mem _ hi, ?_⟩) (fun d hd => ⟨hd, rfl⟩)
     rw [upd_upd, upd_self, ← Nat.two_mul, Nat.mul_comm, Nat.mod_mul_mod, Nat.pow_succ, Nat.mul_assoc]
@@ -427,7 +427,7 @@ variable {g : Geo} {s0 s : State} {A AW V : Nat → Nat}
 theorem divB_pre {n m r : Nat} (h : KS g s0 A [aZero, aN] AW [wA, wR, wN] V [sLt, sOkDE] s)
     (hz : A aZero = 0) (hn : A aN = n) (hm : AW wA = m) (hr : AW wR = r) (hnW : AW wN = n) :
     WP isa (seqs [VG.Impl.Rsa.X86.KeyRt.copy nar aOne1 aZero, .block (VG.Impl.Rsa.X86.KeyRt.setOne nar aOne1),
-      VG.Impl.Rsa.X86.KeyRt.sub3 nar aD aN aRlo, VG.Impl.Rsa.X86.KeyRt.chain nar .adc aM1 aM aOne1 false,
+      VG.Impl.Rsa.X86.KeyRt.sub3 nar aD aN aRlo (VG.Impl.Rsa.X86.Chain.call .sbb), VG.Impl.Rsa.X86.KeyRt.chain nar .adc aM1 aM aOne1 false (VG.Impl.Rsa.X86.Chain.call .adc),
       VG.Impl.Rsa.X86.KeyRt.zeroWide wid wDD, VG.Impl.Rsa.X86.KeyRt.copy nar (2 * wDD) aM1,
       VG.Impl.Rsa.X86.KeyRt.zeroWide wid wNN, VG.Impl.Rsa.X86.KeyRt.copy nar (2 * wNN) aD]) s
       (DvS g s0 (V sOkDE) (V sLt) n ((m % 2 ^ (32 * g.w) + 1) % 2 ^ (32 * g.w),
@@ -439,7 +439,7 @@ theorem divB_pre {n m r : Nat} (h : KS g s0 A [aZero, aN] AW [wA, wR, wN] V [sLt
   refine WP.seq (WP.mono (h₁.setOne_w (j := aOne1) (by simp) (by decide)) fun u₂ ⟨h₂, _⟩ => ?_)
   refine WP.seq (WP.mono (h₂.subWrap (o := aD) (a := aN) (b := aRlo) (by decide) (by simp) (by decide)
     (by decide) (by decide) (by decide)) fun u₃ ⟨h₃, _⟩ => ?_)
-  refine WP.seq (WP.mono (h₃.add_w (o := aM1) (a := aM) (b := aOne1) (by decide) (by decide) (by simp)
+  refine WP.seq (WP.mono (h₃.addC_w (o := aM1) (a := aM) (b := aOne1) (by decide) (by decide) (by simp)
     (by decide)) fun u₄ ⟨h₄, _⟩ => ?_)
   refine WP.seq (WP.mono (h₄.zeroWide_W (j := wDD) (by decide) (by decide)) fun u₅ ⟨h₅, z₅⟩ => ?_)
   have h₅' := h₅.mono (liveW' := [wA, wR, wN]) (fun j hj => ⟨hj, rfl⟩)

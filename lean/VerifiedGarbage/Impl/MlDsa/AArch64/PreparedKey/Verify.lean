@@ -23,23 +23,35 @@ def row (P : Prims) (p : Params) (r : Nat) : Prog isa :=
   .seq (keyRow P p r) (.seq (Optimized.dot p r)
     (.seq (Optimized.inverse (wP p)) (Optimized.hintPack p r)))
 
-def compute (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
+def compute (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) (via : Bool := false) (d : Nat := 0) :
+    Prog isa :=
   .seq (seqR (fun i => Optimized.forward (zP p i)) 0 p.ℓ)
     (.seq (Optimized.negC p) (.seq (seqR (row P p) 0 p.k)
       (.seq (shake256With c [⟨.x26, 0, 64⟩, ⟨.x28, (bP p).2, p.k * w1Len p⟩]
-        [⟨.x28, oCT, p.ctildeLen⟩]) (cmpAnd (sc oCT) (.x27, 0) p.ctildeLen))))
+        [⟨.x28, oCT, p.ctildeLen⟩] via d) (cmpAnd (sc oCT) (.x27, 0) p.ctildeLen))))
 
-def body (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
+def body (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) (via : Bool := false) (d : Nat := 0) :
+    Prog isa :=
   .seq (hint P p) (ifOk (.seq (seqR (zOne P p) 0 p.ℓ)
-    (ifOk (.seq (samples P p) (compute c P p)))))
+    (ifOk (.seq (samples P p via d) (compute c P p via d)))))
 
-def core (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
-  .seq (.block pro) (.seq (body c P p) (.block epi))
+def core (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) (via : Bool := false) (d : Nat := 0) :
+    Prog isa :=
+  .seq (.block pro) (.seq (body c P p via d) (.block epi))
 
 def withCache (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   .frame (.push .x21) (.frame (.push .x22)
     (.seq (.block [.addImm .x .x21 .x4 0, .addImm .x .x22 .x5 0])
       (core c P p)) (.pop .x22)) (.pop .x21)
+
+/-- `withCache`, calling the functions of the sponge and the samplers by
+their addresses, which the caller of `entry` leaves at the bottom of its
+frame (`Fn.verifyAddrs`): `entry` pushes 16 bytes and this code 32 more
+before it calls them. -/
+def withCacheS (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
+  .frame (.push .x21) (.frame (.push .x22)
+    (.seq (.block [.addImm .x .x21 .x4 0, .addImm .x .x22 .x5 0])
+      (core c P p true 48)) (.pop .x22)) (.pop .x21)
 
 def entry (name : String) (code : Prog isa) (p : Params) (prepared : Bool) : Prog isa :=
   .frame (.push .x30)

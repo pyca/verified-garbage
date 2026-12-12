@@ -21,25 +21,16 @@ address is `r3` plus a constant, plus `4 j` for the nibble's bits.
 namespace VG.Impl.Ecdsa.PPC64LE.WindowA
 
 open VG.PPC64LE VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.PPC64LE VG.Impl.Ecdsa.PPC64LE
-open VG.Impl.Ecdsa.PPC64LE.Window.Cfg (slots entry zeroPt rPt dPt tPt copyPt select windows)
+open VG.Impl.Ecdsa.PPC64LE.Window.Cfg (slots entry zeroPt rPt dPt tPt copyPt select windows buildWith)
 
 namespace Cfg
 
 variable (c : Impl.Ecdsa.PPC64LE.Cfg)
 
-/-- `T = D + G`, copied to entry `e + 2` and to `D`, for `e` from 0 up to
-`e`, by the complete addition for any `a`. -/
-def adds (gx gy b3 : Nat) : Nat → Prog isa
-  | 0 => .block []
-  | e + 1 => .seq (adds gx gy b3 e) <|
-      .seq (fprog c.SP (rcb (slots c b3) (dPt c) (c.pt gx gy ONEP) (tPt c)))
-        (.block (copyPt c (entry c (e + 2)) (tPt c) ++ copyPt c (dPt c) (tPt c)))
-
-/-- The table: `O`, `P`, and `[e]P` for `e = 2 … 15`. -/
+/-- The table: `O`, `P`, and `[e]P` for `e = 2 … 15`, by the complete
+addition for any `a`. -/
 def build (gx gy b3 : Nat) : Prog isa :=
-  .seq (.block (copyPt c (entry c 0) (c.pt ZERO ONEP ZERO) ++ copyPt c (entry c 1) (c.pt gx gy ONEP) ++
-    copyPt c (dPt c) (c.pt gx gy ONEP)))
-    (adds c gx gy b3 14)
+  buildWith c gx gy (fprog c.SP (rcb (slots c b3) (dPt c) (c.pt gx gy ONEP) (tPt c))) 16
 
 /-- `R = 16 R`, by four doublings for any `a`, then `Y = 1` where `Z` is zero. -/
 def quad (b3 : Nat) : Prog isa :=

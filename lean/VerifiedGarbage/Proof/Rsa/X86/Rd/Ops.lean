@@ -15,7 +15,7 @@ import VerifiedGarbage.Proof.Framework.PlainSimp
 /-! # Array arithmetic for prime recovery by Appendix C.2 (i686)
 
 The operations (`Rd/Frame.lean`) on the two views of the recovery's working space, and
-those Appendix C.2 adds: sums with their carry (`KS.add_w`, `KS.add_W`),
+those Appendix C.2 adds: sums with their carry (`KS.addC_w`, `KS.addC_W`),
 halving and the low word of narrow arrays, a wide array zeroed with its
 extra word (`KS.zeroWide_W`), a narrow number widened into it (`KS.widen`),
 a wide number's low half read narrow (`KS.view`), and the divisions
@@ -43,33 +43,35 @@ theorem sum_carry {x a b P : Nat} {c : Bool} (hx : x < P) (e : x + P * c.toNat =
   · refine ⟨?_, by simp; omega_using [e]⟩
     rw [← e, Nat.add_mod_right, Nat.mod_eq_of_lt hx]
 
-theorem KS.add_w {o a b : Nat} (h : KS g s0 A live AW liveW V ls s)
+theorem KS.addC_w {o a b : Nat} (h : KS g s0 A live AW liveW V ls s)
     (ho : o < nArr) (ha : a ∈ live) (hb : b ∈ live) (hlW : ∀ j ∈ liveW, o / 2 ≠ j) :
-    WP isa (chain nar .adc o a b false) s fun t =>
+    WP isa (chain nar .adc o a b false (VG.Impl.Rsa.X86.Chain.call .adc)) s fun t =>
       KS g s0 (upd A o ((A a + A b) % 2 ^ (32 * g.w))) (o :: live) AW liveW V ls t ∧
       t.gpr .ecx = cmask (decide (2 ^ (32 * g.w) ≤ A a + A b)) := by
-  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.chainAdd_ok h.rt ho (h.live_lt a ha) (h.live_lt b hb) false)
-    fun t ⟨_, k, ⟨c, ec, v⟩, r⟩ => ?_
+  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.chainAddCall_ok h.rt ho (h.live_lt a ha) (h.live_lt b hb) false
+    (h.retTop _))
+    fun t ⟨_, ⟨w, k⟩, ⟨c, ec, v⟩, r⟩ => ?_
   simp only [VG.Proof.Rsa.X86.KeyRt.kk, Bool.toNat_false, Nat.add_zero] at v
   rw [kw_nar] at k v
   change num t.mem g.B g.w o + _ = num s.mem g.B g.w a + num s.mem g.B g.w b at v
   rw [h.arrs a ha, h.arrs b hb] at v
   obtain ⟨xv, cv⟩ := sum_carry (val32_lt _ _ _ _) v
-  exact ⟨h.write_w k ho (by simp) (r.mono (by decide)) xv hlW (by simp), by rw [ec, cv]⟩
+  exact ⟨(h.stackWrite w).write_w k ho (by simp) (r.mono (by decide)) xv hlW (by simp), by rw [ec, cv]⟩
 
-theorem KS.add_W {o a b : Nat} (h : KS g s0 A live AW liveW V ls s)
+theorem KS.addC_W {o a b : Nat} (h : KS g s0 A live AW liveW V ls s)
     (ho : o < 22) (ha : a ∈ liveW) (hb : b ∈ liveW) (hl : ∀ j ∈ live, j / 2 ≠ o) :
-    WP isa (chain wid .adc o a b false) s fun t =>
+    WP isa (chain wid .adc o a b false (VG.Impl.Rsa.X86.Chain.call .adc)) s fun t =>
       KS g s0 A live (upd AW o ((AW a + AW b) % 2 ^ (32 * g.W))) (o :: liveW) V ls t ∧
       t.gpr .ecx = cmask (decide (2 ^ (32 * g.W) ≤ AW a + AW b)) := by
-  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.chainAdd_ok h.rtW ho (h.liveW_lt a ha) (h.liveW_lt b hb) false)
-    fun t ⟨_, k, ⟨c, ec, v⟩, r⟩ => ?_
+  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.chainAddCall_ok h.rtW ho (h.liveW_lt a ha) (h.liveW_lt b hb) false
+    (h.retTop _))
+    fun t ⟨_, ⟨w, k⟩, ⟨c, ec, v⟩, r⟩ => ?_
   simp only [VG.Proof.Rsa.X86.KeyRt.kk, Bool.toNat_false, Nat.add_zero] at v
   rw [kw_wid] at k v
   change num t.mem g.B g.W o + _ = num s.mem g.B g.W a + num s.mem g.B g.W b at v
   rw [h.arrsW a ha, h.arrsW b hb] at v
   obtain ⟨xv, cv⟩ := sum_carry (val32_lt _ _ _ _) v
-  exact ⟨h.write_W k ho (by simp) (r.mono (by decide)) xv hl (by simp), by rw [ec, cv]⟩
+  exact ⟨(h.stackWrite w).write_W k ho (by simp) (r.mono (by decide)) xv hl (by simp), by rw [ec, cv]⟩
 
 theorem KS.half_w {j : Nat} (h : KS g s0 A live AW liveW V ls s)
     (hj : j ∈ live) (zero : (s.gpr .ebx).toNat = 0) (hlW : ∀ i ∈ liveW, j / 2 ≠ i) :

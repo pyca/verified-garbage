@@ -52,7 +52,7 @@ open VG.Proof.Rsa.X86.InvBatchRt.Time (view Pre0 τ0 argBytes Public)
 
 /-- `τK ds` without `edi`: neither public nor a base. -/
 def τE (ds : List Nat) : VG.X86.Taint.T :=
-  { τK ds with regs := .ofList [.esp], bases := [] }
+  { τK ds with regs := .ofList [.esp], bases := [], room := 0 }
 
 /-- Code the analysis checks from `τE ds`. -/
 def OkE (ds : List Nat) (c : Prog isa) : Prop :=
@@ -460,7 +460,7 @@ theorem nbHead_w {g : Geo} {s0 s : State} {A AW V : Nat → Nat} {a b : Nat}
 
 theorem c_nbHead : OkK [sB] (seqs nbHead) := ⟨_, by taint_decide⟩
 theorem c_cpZ : OkK [] (copy wid wT sqZ) := ⟨_, by taint_decide⟩
-theorem c_dblTX : OkK [] (chain wid .adc wT wT wT false) := ⟨_, by taint_decide⟩
+theorem c_dblTX : OkK [] (chain wid .adc wT wT wT false (VG.Impl.Rsa.X86.Chain.call .adc)) := ⟨_, by taint_decide⟩
 theorem c_selZ : OkK [] (sel wid sqZ sqZ wT sStg) := ⟨_, by taint_decide⟩
 
 /-- The header words inside `normX`'s bit stage. -/
@@ -475,13 +475,13 @@ theorem nbBody_rel {g : Geo} (pg : PubG g) {a j : Nat} (hj : 2 ^ j < 32) :
     (leafQ pg (fun _ => 2 ^ j) (by decide) (fun _ V f d hd => by simp only [List.mem_singleton] at hd; subst hd; exact f)
       (fun g' s ⟨ga, s0, A, AW, V, h, f⟩ => WP.mono (nbHead_w h (h.mlen ga.1 ga.2.2.1) ga.2.2.2 ga.2.1 f hb hj)
         fun _ ⟨V', h', f'⟩ => ⟨ga, s0, A, AW, V', h', f'⟩) c_nbHead) ?_
-  show RelCT isa _ (.seq (copy wid wT sqZ) (.seq (timesH (chain wid .adc wT wT wT false))
+  show RelCT isa _ (.seq (copy wid wT sqZ) (.seq (timesH (chain wid .adc wT wT wT false (VG.Impl.Rsa.X86.Chain.call .adc)))
     (sel wid sqZ sqZ wT sStg))) _
   refine VG.RelCT.seq (leafQ (Q := QB a (2 ^ j) [aD, aZero] [wT, wR] nbL) pg (fun _ => 0) (ds := []) (by simp)
     (by simp) (fun g' s ⟨ga, s0, A, AW, V, h, f⟩ => WP.mono (h.copy_W (o := wT) (a := wR) (by decide) (by simp)
       (by decide) (by decide)) fun _ ⟨h', _⟩ => ⟨ga, s0, A, _, V, h', f⟩) c_cpZ) ?_
   refine VG.RelCT.seq (sqTimes pg hb (by omega_using [hj]) (by simp) c_dblTX fun g' s0 A AW V s h =>
-    WP.mono (h.add_W (o := wT) (a := wT) (b := wT) (by decide) (by simp) (by simp) (by decide))
+    WP.mono (h.addC_W (o := wT) (a := wT) (b := wT) (by decide) (by simp) (by simp) (by decide))
       fun _ ⟨hv, _⟩ => ⟨A, _, hv.mono (fun _ hj => ⟨hj, rfl⟩) (fun _ hj => ⟨List.mem_cons_of_mem _ hj, rfl⟩)
         (fun _ hd => ⟨hd, rfl⟩)⟩) ?_
   exact (leafQ (Q := fun _ _ => True) pg (fun _ => 0) (ds := []) (by simp) (by simp)

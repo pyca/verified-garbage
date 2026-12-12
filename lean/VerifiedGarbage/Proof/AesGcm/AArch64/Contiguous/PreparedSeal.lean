@@ -461,7 +461,7 @@ private theorem finishThen_ok {wn R n : Nat} {transform : Prog isa} {Ctx W D O P
       · exact ⟨_,by simp [recordWrites],fun _ hr => hr⟩
     · have eq := List.mem_singleton.mp hr; subst r; exact ⟨_,by simp,fun _ hr => hr⟩
   refine ⟨abi,fw,?_⟩
-  rw [Spec.Gcm.encryptWith,← ct,Proof.Gcm.fullTag_eq,length_bytesAt,oz,hout,cz,List.take_of_length_le (by rw [Proof.Cmac.toBytes_length])]
+  dsimp only [Spec.Gcm.encryptWith]; rw [← ct,Proof.Gcm.fullTag_eq,length_bytesAt,oz,hout,cz,List.take_of_length_le (by rw [Proof.Cmac.toBytes_length])]
   rfl
 
 theorem finalPart_ok {wn R n j : Nat} {Ctx W D O P Tg : Addr} {s t o : State} {aad nonce : List Byte}

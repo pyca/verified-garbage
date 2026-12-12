@@ -19050,7 +19050,8 @@ pub const VG_FFDH_GENERATE_PARAMETERS_UMAAL_FEATURES: verified_garbage_cpu::Feat
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_parameters_umaal(out: *mut u8, out_len: usize, used: *mut [u64; 1], bits: usize, generator: u32, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, r9, r10, r11, r12, lr}}
+        r".p2align 5
+push {{r4, r9, r10, r11, r12, lr}}
 ldr r4, [sp, #44]
 str r0, [r4, #40]
 str r2, [r4, #48]
@@ -19311,7 +19312,8 @@ bx lr",
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_parameters(out: *mut u8, out_len: usize, used: *mut [u64; 1], bits: usize, generator: u32, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, r9, r10, r11, r12, lr}}
+        r".p2align 5
+push {{r4, r9, r10, r11, r12, lr}}
 ldr r4, [sp, #44]
 str r0, [r4, #40]
 str r2, [r4, #48]
@@ -19567,3 +19569,11 @@ pub(crate) mod vg_ffdh_parameter_candidate_sieved;
 #[rustfmt::skip]
 #[path = "internal/vg_ffdh_parameter_candidate_sieved_umaal.rs"]
 pub(crate) mod vg_ffdh_parameter_candidate_sieved_umaal;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ffdh_phase_run.rs"]
+pub(crate) mod vg_ffdh_phase_run;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ffdh_phase_run_umaal.rs"]
+pub(crate) mod vg_ffdh_phase_run_umaal;

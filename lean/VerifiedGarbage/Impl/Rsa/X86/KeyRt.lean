@@ -112,15 +112,17 @@ def select3LoopX : Prog isa :=
 /-! ## Operations -/
 
 /-- `[o] = [a] op [b]` (`adc` or `sbb`), `w` words or `w + 1` with `extra`, the carry (or
-borrow) as a mask in `ecx`. -/
-def chain (op : AluOp) (o a b : Nat) (extra : Bool) : Prog isa :=
+borrow) as a mask in `ecx`, by the carry chain's loop `run`: in line (`Chain.loop op`), or a
+call of it (`Chain.call op`). -/
+def chain (op : AluOp) (o a b : Nat) (extra : Bool) (run : Prog isa := VG.Impl.Rsa.X86.Chain.loop op) :
+    Prog isa :=
   .seq (.block (arrPtr L .ebp a .edx ++ arrPtr L .ebx b .edx ++ arrPtr L .edi o .edx ++ count L .edx extra ++
       [.mov .ecx (.imm 0)]))
-    (.seq (VG.Impl.Rsa.X86.Chain.loop op) (.block (restoreEdi L)))
+    (.seq run (.block (restoreEdi L)))
 
-/-- `[o] = [a] - [b]`, `w` words, and `ebx` the borrow. -/
-def sub3 (o a b : Nat) : Prog isa :=
-  .seq (chain L .sbb o a b false) (.block [.mov .ebx (.reg .ecx), .alu .and .ebx (.imm 1)])
+/-- `[o] = [a] - [b]`, `w` words, and `ebx` the borrow, by the loop `run` (`chain`). -/
+def sub3 (o a b : Nat) (run : Prog isa := VG.Impl.Rsa.X86.Chain.loop .sbb) : Prog isa :=
+  .seq (chain L .sbb o a b false run) (.block [.mov .ebx (.reg .ecx), .alu .and .ebx (.imm 1)])
 
 /-- `[o] = [a]` where the mask `ecx` is all ones, else kept; `w` words, or `w + 1` with `extra`. -/
 def selectIn (o a : Nat) (extra : Bool) : Prog isa :=

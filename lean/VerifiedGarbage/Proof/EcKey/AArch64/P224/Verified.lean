@@ -4,12 +4,14 @@ public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.AArch64.Main
 import VerifiedGarbage.Proof.Ecdsa.AArch64.P224.Verified
+import VerifiedGarbage.Proof.Ecdsa.AArch64.P224.Comb
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
 import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 import VerifiedGarbage.Proof.EcKey.AArch64.P224.Lit
 public import VerifiedGarbage.Impl.EcKey.P224.AArch64
 meta import VerifiedGarbage.Proof.EcKey.AArch64.Main
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.P224.Verified
+meta import VerifiedGarbage.Proof.Ecdsa.AArch64.P224.Comb
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
 meta import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 meta import VerifiedGarbage.Proof.EcKey.AArch64.P224.Lit
@@ -88,7 +90,7 @@ def satState : State where
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x8000 | _ => 0
   sp := 0x20000
   mem := satMem
-  rd := [⟨0x2000, 28⟩, ⟨0x100000, 65536⟩]
+  rd := [⟨0x2000, 28⟩, ⟨0x100000, 22656⟩]
   wr := [⟨0x1000, 57⟩, ⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
@@ -176,7 +178,7 @@ theorem pk_a64 (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.
   -- terms before the literals' facts are known.
   have ha : abiK publicKeyP224 = true := by lit_decide
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKeyWith_ok (p224_ok hI).toBaseCfgOk hL _
-    (Ecdsa.AArch64.P224.gMulP224_correct hL hI) (pre_of hs)
+    (Ecdsa.AArch64.P224.gMulP224_correct (p224_ok hI).toBaseCfgOk hL) (pre_of hs)
   exact ⟨t, s', he, abiPreserved_ofK he ha hsv, post_of hpost⟩
 
 theorem pk_ct : ConstantTime isa pkAArch64.pre pkAArch64.pub publicKeyP224 :=

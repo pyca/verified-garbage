@@ -23,7 +23,12 @@ def scalarBaseSetup : List Instr :=
 def scalarBaseFinish : List Instr :=
   scratchAddr LRS ++ [.ldr .lr .r12 0, .ldr .r12 .r0 48] ++ packField FR 0 ++ scalarRestore
 
-def scalarBase (umaal : Bool) : Prog isa :=
+/-- `vg_ed25519_scalar_base` but its alignment. -/
+def scalarBaseBody (umaal : Bool) : Prog isa :=
   .seq (.block scalarBaseSetup) (.seq (scalarBaseEngine umaal) (.block scalarBaseFinish))
+
+/-- `vg_ed25519_scalar_base`: `scalarBaseBody` with its start on a 32-byte boundary (`align 5`,
+which runs as nothing before its first instruction). -/
+def scalarBase (umaal : Bool) : Prog isa := .seq (.block [.align 5]) (scalarBaseBody umaal)
 
 end VG.Impl.Ed25519.Arm

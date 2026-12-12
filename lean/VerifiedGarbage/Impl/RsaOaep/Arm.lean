@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.RsaPss.Arm
 public import VerifiedGarbage.Impl.ICall
+public import VerifiedGarbage.Impl.ICall.Arm
 
 /-!
 # RSAES-OAEP (RFC 8017 §7.1) on ARMv7
@@ -344,10 +345,20 @@ def pubArgs : List Instr :=
 
 variable (pubN : String) (pubC : Prog isa)
 
-/-- After the checks. -/
+/-- The saved `r10`, the address of the RSA operation a body calls
+(`Impl.Arm.callSlot`), from the inner frame's base. -/
+def oFn : Nat := frameBytes + 40
+
+/-- Encryption's body, the same for every public operation. -/
+def encBodyName : String := "vg_rsa_oaep_encrypt_precomputed_body"
+
+/-- After the checks, calling the public operation by its address, which
+the caller leaves in `r10` and the push saves at `oFn`, so that the body is
+the same code for every public operation (`encBodyName`), which `Fn` wraps
+for each. -/
 def encMain : Prog isa :=
   seqs [encEm H f, .block (dbArgs H 3), mgfXor f 17, .block (seedArgs H 3), mgfXor f 17, .block pubArgs,
-    .call pubN pubC]
+    Impl.Arm.callSlot pubN oFn pubC]
 
 /-- The checks for the label's hash function's digest length `H.D`, then
 `encMain`. -/
@@ -504,9 +515,15 @@ def privArgsP : List Instr := privArgs ++ [sp0, ld .r4 (arg 25), st .r4 64, ld .
 result in `r0`). -/
 def fixScr : List Instr := [sp0, ld .r4 (arg 21), st .r4 sS]
 
-/-- `decBody`, calling `vg_rsa_private_checked_precomputed` with `pre`. -/
+/-- Decryption's body, the same for every private operation. -/
+def decBodyName : String := "vg_rsa_oaep_decrypt_precomputed_body"
+
+/-- `decBody`, calling `vg_rsa_private_checked_precomputed` with `pre`, by its
+address, which the caller leaves in `r10` and the push saves at `oFn`
+(`Impl.Arm.callSlot`), so that the body is the same code for every private
+operation (`decBodyName`), which `Fn` wraps for each. -/
 def decBodyP : Prog isa :=
-  seqs [.block decStart, .block privArgsP, .call privN privC, .block fixScr, .block (lenLoad 23),
+  seqs [.block decStart, .block privArgsP, Impl.Arm.callSlot privN oFn privC, .block fixScr, .block (lenLoad 23),
     byLen (fun d => decTail (ofLen d) f) lens]
 
 /-- `vg_rsa_oaep_decrypt_precomputed`: `decrypt`, with the key's precomputed

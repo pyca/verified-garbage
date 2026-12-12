@@ -94,6 +94,47 @@ structure SameK (P : KemLay) (σ τ : State) : Prop where
   sp : σ.sp = τ.sp
   rho : rhoK P σ = rhoK P τ
 
+/-- Two runs at states that keep the invariant agree on the pointers in registers. -/
+theorem kb_regs {σ τ s u : State} (sm : SameK P σ τ) (ks : KB P σ s) (ku : KB P τ u) :
+    ∀ q ∈ [Reg.x25, .x26, .x27], s.gpr q = u.gpr q := fun q hq => by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl
+  · rw [ks.x25, ku.x25, sm.ptr 0]
+  · rw [ks.x26, ku.x26, sm.ptr 1]
+  · rw [ks.x27, ku.x27, sm.ptr 3]
+
+/-- Code after a load of `dk`'s pointer, from states that keep the invariant, leaks the same in two
+runs that agree on the pointers: both load the same pointer, `SameK.ptr`, from the same public
+address, `x27 + DK`. -/
+theorem dk_taint {σ τ s u : State} (sm : SameK P σ τ)
+    (ks : KB P σ s) (ku : KB P τ u) {c : Prog isa} {t : Reg}
+    (symbols : ∀ name ∈ restSymbols, s.syms name = u.syms name)
+    (hc : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [t, .x25, .x26, .x27]) c h).isSome = true)
+    {tr ur : List Leak} {s' u' : State} (et : Exec isa (.seq (.block [.ldr .x t .x27 (DK P)]) c) s tr s')
+    (eu : Exec isa (.seq (.block [.ldr .x t .x27 (DK P)]) c) u ur u') : tr = ur :=
+  ld_taint [.x25, .x26, .x27] (b := .x27) (by decide) (by rw [ks.sp, ku.sp, sm.sp]) (kb_regs sm ks ku) symbols
+    (by rw [ks.dk, ku.dk, sm.ptr 2]) hc et eu
+
+/-- `dk_taint` for code with indirect calls of one function. -/
+theorem dk_taintI {σ τ s u : State} (sm : SameK P σ τ)
+    (ks : KB P σ s) (ku : KB P τ u) {c : Prog isa} {t : Reg} {Q : String → Prop}
+    (symbols : ∀ name ∈ restSymbols, s.syms name = u.syms name)
+    (called : ∀ n, Q n → s.syms n = u.syms n) (hqc : Code.IcallsP Q c)
+    (hc : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [t, .x25, .x26, .x27])
+      (Code.eraseI c) h).isSome = true)
+    {tr ur : List Leak} {s' u' : State} (et : Exec isa (.seq (.block [.ldr .x t .x27 (DK P)]) c) s tr s')
+    (eu : Exec isa (.seq (.block [.ldr .x t .x27 (DK P)]) c) u ur u') : tr = ur :=
+  ld_taintI [.x25, .x26, .x27] (b := .x27) (by decide) (by rw [ks.sp, ku.sp, sm.sp]) (kb_regs sm ks ku) symbols
+    called hqc (by rw [ks.dk, ku.dk, sm.ptr 2]) hc et eu
+
+/-- The taint checks of row `i` of `t̂`: up to its encoding into `dk`, from the pointers, and that
+encoding, from the pointers and `dk`'s, loaded into `x1`. -/
+def RowTaint (P : KemLay) (i : Nat) : Prop :=
+  (∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25, .x26, .x27])
+    (Kem16.kgRowFront P i) h).isSome = true) ∧
+  ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x1, .x25, .x26, .x27])
+    (.seq (.block (ptrTo .x0 .x27 (TP P) ++ ptrTo .x1 .x1 (384 * P.k + 384 * i))) Codec12W.encW) h).isSome = true
+
 /-- Both runs after `n` entries, `r` rows and `h` blocks, with the same symbols. -/
 def KR (P : KemLay) (σ τ : State) (n r h : Nat) (s u : State) : Prop :=
   IL P σ n r h s ∧ IL P τ n r h u ∧ s.syms "VG_MLKEM_REJ_SHUFFLE" = u.syms "VG_MLKEM_REJ_SHUFFLE" ∧
@@ -107,21 +148,21 @@ theorem KR.syms {σ τ s u t v : State} {n r h n' r' h' : Nat} (H : KR P σ τ n
 
 /-- **A row of `t̂`** leaks only the pointers. -/
 theorem row_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.Room P) (sm : SameK P σ τ)
-    {n r h : Nat} (hrk : r < P.k) (hn : P.k * (r + 1) ≤ n)
-    (hrow : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Kem16.kgRow P r) h).isSome = true) :
+    {n r h : Nat} (hrk : r < P.k) (hn : P.k * (r + 1) ≤ n) (hrow : RowTaint P r) :
     RelCT isa (KR P σ τ n r h) (Kem16.kgRow P r) (KR P σ τ n (r + 1) h) := by
   intro s u tr ur t v H et eu
   have ks := H.1.b.kb
   have ku := H.2.1.b.kb
-  refine ⟨symbol_taint [.x25,.x26,.x27,.x28] (by rw [ks.sp, ku.sp, sm.sp]) (fun q hq => ?_) H.2.2.2 hrow et eu,
-    H.syms et eu (Paired.exec_post (row_step hp hr hrk hn H.1) et)
-      (Paired.exec_post (row_step hq hr hrk hn H.2.1) eu)⟩
-  rcases mem4 hq with rfl | rfl | rfl | rfl
-  · rw [ks.x25, ku.x25, sm.ptr 0]
-  · rw [ks.x26, ku.x26, sm.ptr 1]
-  · rw [ks.x27, ku.x27, sm.ptr 2]
-  · rw [ks.x28, ku.x28, sm.ptr 3]
+  have post := H.syms et eu (Paired.exec_post (row_step hp hr hrk hn H.1) et)
+    (Paired.exec_post (row_step hq hr hrk hn H.2.1) eu)
+  obtain ⟨m, ta, tb, rfl, ea, eb⟩ := Paired.seq_parts et
+  obtain ⟨m', ua, ub, rfl, fa, fb⟩ := Paired.seq_parts eu
+  have km := (Paired.exec_post (row_step' hp hr hrk hn H.1) ea).1
+  have km' := (Paired.exec_post (row_step' hq hr hrk hn H.2.1) fa).1
+  refine ⟨?_, post⟩
+  rw [symbol_taint [.x25, .x26, .x27] (by rw [ks.sp, ku.sp, sm.sp]) (kb_regs sm ks ku) H.2.2.2 hrow.1 ea fa,
+    dk_taint sm km km' (fun n hn => by rw [Exec.syms ea, Exec.syms fa]; exact H.2.2.2 n hn)
+      hrow.2 eb fb]
 
 theorem seeds_eq {σ τ s u : State} (hw : P.Wf) (sm : SameK P σ τ) {n r h n' r' h' : Nat}
     (hs : IL P σ n r h s) (hu : IL P τ n' r' h' u) (i : Nat) :
@@ -135,7 +176,7 @@ theorem seeds_eq {σ τ s u : State} (hw : P.Wf) (sm : SameK P σ τ) {n r h n' 
 theorem pairH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128K P σ) (hk' : Stk128K P τ)
     (hr : Noise.Room P) (sm : SameK P σ τ) {p r h m : Nat}
     (he : 2*p+1 < P.k*P.k) (hm : m ≤ 3) (hb : ∀ k < m, 136*(h+k) < P.ekLen) (hhr : 136*(h+m) ≤ 384*r)
-    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x28])
+    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x27])
       (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true) :
     RelCT isa (KR P σ τ (2*p) r h) (Hybrid.pairM sha3 SB SS AH P (Kem16.kgSrc P) (2*p) h m true)
       (KR P σ τ (2*p+2) r (h+m)) := by
@@ -183,7 +224,7 @@ theorem lastH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.
   have ct := Paired.lastCode_relCT (sha3 := sha3) (w16 := true) (by decide) (by decide) (by decide) (by lom) (by lom) (by lom)
     ps pu (hp.args.rdisj (b₁:=3) (b₂:=3) (o₁:=SB) (l₁:=32) (o₂:=AH+1024*(P.k*P.k-1)) (l₂:=1024)
       (by decide) (by decide) (by kl) (matrixEntry_fit hw he) (by lom))
-    (by rw [ks.sp, ku.sp, sm.sp]) (by rw [ks.x28, ku.x28, sm.ptr 3]) seed
+    (by rw [ks.sp, ku.sp, sm.sp]) (by rw [ks.x27, ku.x27, sm.ptr 3]) seed
   have ht := Paired.exec_post (last_step (sha3 := sha3) hp hr hodd H.1) et
   have hv := Paired.exec_post (last_step (sha3 := sha3) hq hr hodd H.2.1) eu
   have hsy := H.syms et eu ht hv
@@ -201,8 +242,7 @@ theorem relcts_flatMap_range {f : Nat → List (Prog isa)} {I : Nat → State �
 
 /-- Rows `a` to `b - 1` of `t̂` leak only the pointers. -/
 theorem rows_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.Room P) (sm : SameK P σ τ)
-    (hrow : ∀ i < P.k, ∃ h, ((VectorSymbols.analysis restSymbols).check
-      (VectorTaint.ofRegs [.x25,.x26,.x27,.x28]) (Kem16.kgRow P i) h).isSome = true) {n h : Nat} :
+    (hrow : ∀ i < P.k, RowTaint P i) {n h : Nat} :
     ∀ (d a b : Nat), b - a = d → a ≤ b → b ≤ P.k → P.k * b ≤ n →
       RelCTs (KR P σ τ n a h) (kgRows P a b) (KR P σ τ n b h)
   | 0, a, b, hd, hab, _, _ => by
@@ -221,10 +261,9 @@ theorem rows_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.R
 /-- Pair `p` of the matrix and the rows of `t̂` it completes leak only the pointers and `ρ`. -/
 theorem pairRows_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128K P σ) (hk' : Stk128K P τ)
     (hr : Noise.Room P) (sm : SameK P σ τ)
-    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x28])
+    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x27])
       (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true)
-    (hrow : ∀ i < P.k, ∃ h, ((VectorSymbols.analysis restSymbols).check
-      (VectorTaint.ofRegs [.x25,.x26,.x27,.x28]) (Kem16.kgRow P i) h).isSome = true)
+    (hrow : ∀ i < P.k, RowTaint P i)
     {p : Nat} (hp' : p < P.k * P.k / 2) :
     RelCTs (KR P σ τ (2 * p) (rowsBy P p) (hashedBy P p)) (kgPair sha3 P p :: kgRows P (rowsBy P p) (rowsBy P (p + 1)))
       (KR P σ τ (2 * (p + 1)) (rowsBy P (p + 1)) (hashedBy P (p + 1))) := by
@@ -256,10 +295,9 @@ theorem pairRows_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk
 /-- **The matrix after its first two pairs, and the rows of `t̂`,** leak only the pointers and `ρ`. -/
 theorem matrixRows_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128K P σ) (hk' : Stk128K P τ)
     (hr : Noise.Room P) (sm : SameK P σ τ) (hk3 : 3 ≤ P.k)
-    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x28])
+    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x27])
       (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true)
-    (hrow : ∀ i < P.k, ∃ h, ((VectorSymbols.analysis restSymbols).check
-      (VectorTaint.ofRegs [.x25,.x26,.x27,.x28]) (Kem16.kgRow P i) h).isSome = true) :
+    (hrow : ∀ i < P.k, RowTaint P i) :
     RelCTs (KR P σ τ 4 0 0) (Impl.MlKem.AArch64.Kem16P.kgMatrixRows sha3 P)
       (KR P σ τ (P.k * P.k) P.k (hashedBy P (P.k * P.k / 2))) := by
   have hw := hp.wf
@@ -406,9 +444,118 @@ theorem preKS {s : State} (h : (keyGenAArch64S P).pre s) :
   · exact k2
   · exact k3
 
+/-! ## The noise and `ŝ` -/
+
+/-- The noise, before `ŝ`'s encodings into `dk` (`Kem16P.kgPre`). -/
+abbrev kgNoise (sha3 : Bool) (P : KemLay) : List (Prog isa) :=
+  ((List.range 6).map (Kem16P.kgOut P)) ++
+    ((List.range (P.k - 3)).map fun i => Noise.noisePairWith sha3 Ntt16.Readonly.nttAtWithW P true (6 + 2 * i))
+
+/-- The taint checks of `Kem16P.kgPre`: the noise, from the pointers; each encoding of `ŝ`, from
+the pointers and `dk`'s, loaded into `x1`; and the all-zero third state. -/
+def PreTaint (sha3 : Bool) (P : KemLay) : Prop :=
+  (∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25, .x26, .x27])
+    (seqs (kgNoise sha3 P)) h).isSome = true) ∧
+  (∀ j < P.k, ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x1, .x25, .x26, .x27])
+    (.seq (.block (ptrTo .x0 .x27 (sOff P j) ++ ptrTo .x1 .x1 (384 * j))) Codec12W.encW) h).isSome = true) ∧
+  ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25, .x26, .x27])
+    (.block (zeroState .x27 ST)) h).isSome = true
+
+/-- Both runs while `ŝ` is encoded, with the same symbols. -/
+def KE (P : KemLay) (σ τ : State) (j : Nat) (s u : State) : Prop :=
+  (∃ mB mN w, EncodeInvW P σ mB mN w 4 j s) ∧ (∃ mB mN w, EncodeInvW P τ mB mN w 4 j u) ∧
+    ∀ name ∈ restSymbols, s.syms name = u.syms name
+
+/-- **The noise, `ŝ` into `dk` and the all-zero third state** leak only the pointers. -/
+theorem pre_leaks {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.Room P) (hk3 : 3 ≤ P.k)
+    (sm : SameK P σ τ) (hpre : PreTaint sha3 P) {s u t v : State} (H : KF P σ τ 4 6 s u) {tr ur : List Leak}
+    (et : Exec isa (Kem16P.kgPre sha3 P) s tr t) (eu : Exec isa (Kem16P.kgPre sha3 P) u ur v) : tr = ur := by
+  have ks := H.1.b.kb
+  have ku := H.2.1.b.kb
+  have e : Kem16P.kgPre sha3 P = seqs (kgNoise sha3 P ++ (((List.range P.k).map fun j =>
+      Kem16.enc12WArg (sOff P j) (DK P) (384 * j)) ++ [.block (zeroState .x27 ST)])) := by
+    unfold Kem16P.kgPre
+    rw [List.append_assoc]
+  rw [e] at et eu
+  have hn : kgNoise sha3 P ≠ [] := by simp [kgNoise]
+  obtain ⟨m, ta, tb, rfl, ea, eb⟩ := seqs_append_parts hn (by simp) et
+  obtain ⟨m', ua, ub, rfl, fa, fb⟩ := seqs_append_parts hn (by simp) eu
+  have nm := Paired.exec_post (WPs.seqs hn (noiseK_ok (sha3 := sha3) hp hr hk3 H.1)) ea
+  have nm' := Paired.exec_post (WPs.seqs hn (noiseK_ok (sha3 := sha3) hq hr hk3 H.2.1)) fa
+  have rel : RelCTs (KE P σ τ 0) (((List.range P.k).map fun j => Kem16.enc12WArg (sOff P j) (DK P) (384 * j)) ++
+      [.block (zeroState .x27 ST)]) fun _ _ => True := by
+    refine RelCTs.append (RelCTs.range (I := KE P σ τ) fun j hj => ?_) ⟨fun _ _ => True, ?_, fun _ _ _ => trivial⟩
+    · intro s u tr ur t v ⟨⟨_, _, _, hs⟩, ⟨_, _, _, hu⟩, sy⟩ et eu
+      exact ⟨dk_taint sm hs.c.kb hu.c.kb (t := .x1) sy (hpre.2.1 j hj) et eu,
+        ⟨_, _, _, Paired.exec_post (encode_stepW hp hr hj hs) et⟩,
+        ⟨_, _, _, Paired.exec_post (encode_stepW hq hr hj hu) eu⟩,
+        fun n hn => by rw [Exec.syms et, Exec.syms eu]; exact sy n hn⟩
+    · intro s u tr ur t v ⟨⟨_, _, _, hs⟩, ⟨_, _, _, hu⟩, sy⟩ et eu
+      exact ⟨symbol_taint [.x25, .x26, .x27] (by rw [hs.c.kb.sp, hu.c.kb.sp, sm.sp])
+        (kb_regs sm hs.c.kb hu.c.kb) sy hpre.2.2 et eu, trivial⟩
+  rw [symbol_taint [.x25, .x26, .x27] (by rw [ks.sp, ku.sp, sm.sp]) (kb_regs sm ks ku) H.2.2.2 hpre.1 ea fa,
+    ((RelCTs.seqs (by simp) rel) _ _ _ _ _ _ ⟨⟨_, _, _, nm.encode⟩, ⟨_, _, _, nm'.encode⟩,
+      fun n hn => by rw [Exec.syms ea, Exec.syms fa]; exact H.2.2.2 n hn⟩ eb fb).1]
+
+/-! ## The tail -/
+
+/-- Key generation's tail after `dk`'s pointer is loaded: `ρ` into both keys, then the blocks of
+`pad(ek)` the matrix did not absorb, each followed by the permutation `c` (`Kem16.kgTailWith`). -/
+abbrev tailMid (c : Impl.Sha3.AArch64.Callee) (P : KemLay) : List (Prog isa) :=
+  .block (copy32 .x27 SB .x26 (384 * P.k) ++ copy32 .x27 SB .x10 (768 * P.k)) ::
+    (List.range' (Kem16.hashedBy P (P.k * P.k / 2))
+      (Hybrid.blocks (Kem16.kgSrc P) - Kem16.hashedBy P (P.k * P.k / 2))).map
+      fun b => .seq (.block (Hybrid.absorbBlock (Kem16.kgSrc P) b)) (Kem16.kgPerm c)
+
+/-- Both runs once `ek` is hashed, with the same symbols. -/
+def KT (P : KemLay) (σ τ : State) (n : String) (s u : State) : Prop :=
+  (∃ mB w, TT P σ mB w (Hybrid.blocks (Kem16.kgSrc P)) s) ∧ (∃ mB w, TT P τ mB w (Hybrid.blocks (Kem16.kgSrc P)) u) ∧
+    (∀ name ∈ restSymbols, s.syms name = u.syms name) ∧ s.syms n = u.syms n
+
+theorem tailMid_ok (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre P s₀)
+    (H : IL P s₀ (P.k * P.k) P.k (Kem16.hashedBy P (P.k * P.k / 2)) s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s) :
+    WP isa (seqs (Kem16.dkTo10 P :: tailMid v.callee P)) s
+      (TT P s₀ s.mem (s.gpr .x24) (Hybrid.blocks (Kem16.kgSrc P))) := by
+  have h := tail_okWith v hp H hd (fin := []) (Q := TT P s₀ s.mem (s.gpr .x24) (Hybrid.blocks (Kem16.kgSrc P)))
+    fun _ hu => hu
+  unfold Kem16.kgTailWith at h
+  rw [List.append_nil] at h
+  exact h
+
+/-- **The tail**, followed by `fin`, leaks only the pointers. -/
+theorem tail_leaks (v : Proof.Sha3.AArch64.Permutation) {σ τ : State} (hp : Pre P σ) (hq : Pre P τ)
+    (sm : SameK P σ τ) {fin : List (Prog isa)} (hf : fin ≠ [])
+    (qm : Code.IcallsP (· = v.callee.name) (seqs (tailMid v.callee P)))
+    (hmid : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x10, .x25, .x26, .x27])
+      (Code.eraseI (seqs (tailMid v.callee P))) h).isSome = true)
+    (hfin : RelCT isa (KT P σ τ v.callee.name) (seqs fin) fun _ _ => True)
+    {s u t w : State} (H : KR P σ τ (P.k * P.k) P.k (Kem16.hashedBy P (P.k * P.k / 2)) s u)
+    (ds : Proof.Sha3.AArch64.D8 v.callee.name s) (du : Proof.Sha3.AArch64.D8 v.callee.name u)
+    (called : s.syms v.callee.name = u.syms v.callee.name) {tr ur : List Leak}
+    (et : Exec isa (Kem16.kgTailWith v.callee P fin) s tr t)
+    (eu : Exec isa (Kem16.kgTailWith v.callee P fin) u ur w) : tr = ur := by
+  have ks := H.1.b.kb
+  have ku := H.2.1.b.kb
+  have hA : Kem16.dkTo10 P :: tailMid v.callee P ≠ [] := List.cons_ne_nil _ _
+  obtain ⟨m, ta, tb, rfl, ea, eb⟩ := seqs_append_parts hA hf et
+  obtain ⟨m', ua, ub, rfl, fa, fb⟩ := seqs_append_parts hA hf eu
+  have tm := Paired.exec_post (tailMid_ok v hp H.1 ds) ea
+  have tm' := Paired.exec_post (tailMid_ok v hq H.2.1 du) fa
+  rw [dk_taintI sm ks ku (t := .x10) (Q := (· = v.callee.name)) H.2.2.2
+      (fun n hn => hn ▸ called) qm hmid ea fa,
+    (hfin _ _ _ _ _ _ ⟨⟨_, _, tm⟩, ⟨_, _, tm'⟩, fun n hn => by rw [Exec.syms ea, Exec.syms fa]; exact H.2.2.2 n hn,
+      by rw [Exec.syms ea, Exec.syms fa]; exact called⟩ eb fb).1]
+
+/-- `dk`'s pointer into `x10`, then `c`, leak only the pointers once `ek` is hashed. -/
+theorem fin_relCT {σ τ : State} (sm : SameK P σ τ) {n : String} {c : Prog isa}
+    (hc : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x10, .x25, .x26, .x27]) c h).isSome = true) :
+    RelCT isa (KT P σ τ n) (seqs [Kem16.dkTo10 P, c]) fun _ _ => True :=
+  fun _ _ _ _ _ _ ⟨⟨_, _, hs⟩, ⟨_, _, hu⟩, sy, _⟩ et eu =>
+    ⟨dk_taint sm hs.kb hu.kb (t := .x10) sy hc et eu, trivial⟩
+
 theorem keyGenWith_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
-    (hG : FixedHash.HashCorrect hash v.callee.name .x28 ST WK 72 6
-      [⟨.x25,0,32⟩,⟨.x28,BK,1⟩] [⟨.x28,SB,32⟩,⟨.x28,SG,32⟩])
+    (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
+      [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128K P σ) (hk' : Stk128K P τ) (hr : Noise.Room P)
     (hk3 : 3 ≤ P.k) {tl : Prog isa}
     (taσ : Tables σ) (taτ : Tables τ) (tsσ : TStk σ) (tsτ : TStk τ) (sm : SameK P σ τ)
@@ -416,19 +563,17 @@ theorem keyGenWith_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.
     (symbols : ∀ name ∈ restSymbols, σ.syms name = τ.syms name)
     (dσ : Proof.Sha3.AArch64.D8 v.callee.name σ) (dτ : Proof.Sha3.AArch64.D8 v.callee.name τ) (called : σ.syms v.callee.name = τ.syms v.callee.name)
     (qa : Code.IcallsP (· = v.callee.name) (FixedHashCallers.kgAUsing hash P))
-    (qt : Code.IcallsP (· = v.callee.name) tl)
     (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
     (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 1)
     (ha : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3])
       (Code.eraseI (FixedHashCallers.kgAUsing hash P)) h).isSome = true)
-    (hpre : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Kem16P.kgPre sha3 P) h).isSome = true)
-    (hrow : ∀ i < P.k, ∃ h, ((VectorSymbols.analysis restSymbols).check
-      (VectorTaint.ofRegs [.x25,.x26,.x27,.x28]) (Kem16.kgRow P i) h).isSome = true)
-    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x28])
+    (hpre : PreTaint sha3 P)
+    (hrow : ∀ i < P.k, RowTaint P i)
+    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x27])
       (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true)
-    (htail : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Code.eraseI tl) h).isSome = true) :
+    (htl : ∀ s u tr ur t w, KR P σ τ (P.k * P.k) P.k (Kem16.hashedBy P (P.k * P.k / 2)) s u →
+      Proof.Sha3.AArch64.D8 v.callee.name s → Proof.Sha3.AArch64.D8 v.callee.name u →
+      s.syms v.callee.name = u.syms v.callee.name → Exec isa tl s tr t → Exec isa tl u ur w → tr = ur) :
     RelCT isa (fun s u => s = σ ∧ u = τ) (Kem16P.keyGenWith sha3 hash P tl) (fun _ _ => True) := by
   intro s u tr ur t w h et eu
   rcases h with ⟨hs, hu⟩; subst s; subst u
@@ -468,12 +613,7 @@ theorem keyGenWith_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.
   obtain ⟨uB, ug, uh, rfl, fg, fh⟩ := Paired.seq_parts ff
   have ks := k2.1.b.kb
   have ku := k2.2.1.b.kb
-  have beq := symbol_taint [.x25,.x26,.x27,.x28] (by rw [ks.sp, ku.sp, sm.sp]) (fun r hr => by
-      rcases mem4 hr with rfl | rfl | rfl | rfl
-      · rw [ks.x25, ku.x25, sm.ptr 0]
-      · rw [ks.x26, ku.x26, sm.ptr 1]
-      · rw [ks.x27, ku.x27, sm.ptr 2]
-      · rw [ks.x28, ku.x28, sm.ptr 3]) k2.2.2.2 hpre eg fg
+  have beq := pre_leaks hp hq hr hk3 sm hpre k2 eg fg
   have hsB := Paired.exec_post (pre_ok (sha3 := sha3) hp hr hk3 k2.1 depthP) eg
   have huB := Paired.exec_post (pre_ok (sha3 := sha3) hq hr hk3 k2.2.1 depthP) fg
   obtain ⟨sC, ti, tj, rfl, ei, ej⟩ := Paired.seq_parts eh
@@ -484,23 +624,17 @@ theorem keyGenWith_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.
       fun name hn => by rw [Exec.syms eg, Exec.syms fg]; exact k2.2.2.2 name hn⟩ ei fi
   have hsC := mr.2.1.b.kb
   have huC := mr.2.2.1.b.kb
-  have deq := symbol_taintI [.x25,.x26,.x27,.x28] (Q := (· = v.callee.name))
-    (by rw [hsC.sp, huC.sp, sm.sp]) (fun r hr => by
-      rcases mem4 hr with rfl | rfl | rfl | rfl
-      · rw [hsC.x25, huC.x25, sm.ptr 0]
-      · rw [hsC.x26, huC.x26, sm.ptr 1]
-      · rw [hsC.x27, huC.x27, sm.ptr 2]
-      · rw [hsC.x28, huC.x28, sm.ptr 3]) mr.2.2.2.2
-    (fun n hn => by
-      subst hn
-      rw [Exec.syms ei, Exec.syms eg, Exec.syms ee, Exec.syms ec, Exec.syms ea,
-        Exec.syms fi, Exec.syms fg, Exec.syms fe, Exec.syms fc, Exec.syms fa]; exact called)
-    qt htail ej fj
+  have ysC : sC.syms = σ.syms := by
+    rw [Exec.syms ei, Exec.syms eg, Exec.syms ee, Exec.syms ec, Exec.syms ea]
+  have yuC : uC.syms = τ.syms := by
+    rw [Exec.syms fi, Exec.syms fg, Exec.syms fe, Exec.syms fc, Exec.syms fa]
+  have deq := htl sC uC tj uj t w mr.2 (dσ.of mr.2.1.b.kb.vcs ysC) (dτ.of mr.2.2.1.b.kb.vcs yuC)
+    (by rw [ysC, yuC]; exact called) ej fj
   exact ⟨by rw [aeq, r0.1, r1.1, beq, mr.1, deq], trivial⟩
 
 theorem keyGenP_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
-    (hG : FixedHash.HashCorrect hash v.callee.name .x28 ST WK 72 6
-      [⟨.x25,0,32⟩,⟨.x28,BK,1⟩] [⟨.x28,SB,32⟩,⟨.x28,SG,32⟩])
+    (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
+      [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128K P σ) (hk' : Stk128K P τ) (hr : Noise.Room P)
     (hk3 : 3 ≤ P.k)
     (taσ : Tables σ) (taτ : Tables τ) (tsσ : TStk σ) (tsτ : TStk τ) (sm : SameK P σ τ)
@@ -508,41 +642,42 @@ theorem keyGenP_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.Has
     (symbols : ∀ name ∈ restSymbols, σ.syms name = τ.syms name)
     (dσ : Proof.Sha3.AArch64.D8 v.callee.name σ) (dτ : Proof.Sha3.AArch64.D8 v.callee.name τ) (called : σ.syms v.callee.name = τ.syms v.callee.name)
     (qa : Code.IcallsP (· = v.callee.name) (FixedHashCallers.kgAUsing hash P))
-    (qt : Code.IcallsP (· = v.callee.name) (Kem16.kgTail v.callee P))
+    (qm : Code.IcallsP (· = v.callee.name) (seqs (tailMid v.callee P)))
     (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
     (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 1)
     (ha : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3])
       (Code.eraseI (FixedHashCallers.kgAUsing hash P)) h).isSome = true)
-    (hpre : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Kem16P.kgPre sha3 P) h).isSome = true)
-    (hrow : ∀ i < P.k, ∃ h, ((VectorSymbols.analysis restSymbols).check
-      (VectorTaint.ofRegs [.x25,.x26,.x27,.x28]) (Kem16.kgRow P i) h).isSome = true)
-    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x28])
+    (hpre : PreTaint sha3 P)
+    (hrow : ∀ i < P.k, RowTaint P i)
+    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x27])
       (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true)
-    (htail : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Code.eraseI (Kem16.kgTail v.callee P)) h).isSome = true) :
+    (hmid : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x10, .x25, .x26, .x27])
+      (Code.eraseI (seqs (tailMid v.callee P))) h).isSome = true)
+    (hfin : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x10, .x25, .x26, .x27])
+      (.block (Kem16.kgFin P ++ Kem16.kgEpi P)) h).isSome = true) :
     RelCT isa (fun s u => s = σ ∧ u = τ) (Kem16P.keyGen sha3 hash v.callee P) (fun _ _ => True) :=
-  keyGenWith_relCT v hash hG hp hq hk hk' hr hk3 taσ taτ tsσ tsτ sm shuffle symbols dσ dτ called qa qt depthA depthP
-    ha hpre hrow habs htail
+  keyGenWith_relCT v hash hG hp hq hk hk' hr hk3 taσ taτ tsσ tsτ sm shuffle symbols dσ dτ called qa depthA depthP
+    ha hpre hrow habs fun _ _ _ _ _ _ H ds du cl et eu =>
+      tail_leaks v hp hq sm (by simp) qm hmid (fin_relCT sm hfin) H ds du cl et eu
 
 theorem keyGenP_ct (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
-    (hG : FixedHash.HashCorrect hash v.callee.name .x28 ST WK 72 6
-      [⟨.x25,0,32⟩,⟨.x28,BK,1⟩] [⟨.x28,SB,32⟩,⟨.x28,SG,32⟩])
+    (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
+      [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     (hw : P.Wf) (hr : Noise.Room P) (hk3 : 3 ≤ P.k)
     (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 1)
     (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 1)
     (qa : Code.IcallsP (· = v.callee.name) (FixedHashCallers.kgAUsing hash P))
-    (qt : Code.IcallsP (· = v.callee.name) (Kem16.kgTail v.callee P))
+    (qm : Code.IcallsP (· = v.callee.name) (seqs (tailMid v.callee P)))
     (ha : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3])
       (Code.eraseI (FixedHashCallers.kgAUsing hash P)) h).isSome = true)
-    (hpre : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Kem16P.kgPre sha3 P) h).isSome = true)
-    (hrow : ∀ i < P.k, ∃ h, ((VectorSymbols.analysis restSymbols).check
-      (VectorTaint.ofRegs [.x25,.x26,.x27,.x28]) (Kem16.kgRow P i) h).isSome = true)
-    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x28])
+    (hpre : PreTaint sha3 P)
+    (hrow : ∀ i < P.k, RowTaint P i)
+    (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x27])
       (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true)
-    (htail : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Code.eraseI (Kem16.kgTail v.callee P)) h).isSome = true) :
+    (hmid : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x10, .x25, .x26, .x27])
+      (Code.eraseI (seqs (tailMid v.callee P))) h).isSome = true)
+    (hfin : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x10, .x25, .x26, .x27])
+      (.block (Kem16.kgFin P ++ Kem16.kgEpi P)) h).isSome = true) :
     ConstantTime isa (Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (keyGenAArch64S P))).pre
       (Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (keyGenAArch64S P))).pub
       (Kem16P.keyGen sha3 hash v.callee P) := by
@@ -566,7 +701,7 @@ theorem keyGenP_ct (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn
     exact hh
   have sym := entryS_symbols hpub
   exact (keyGenP_relCT (sha3 := sha3) v hash hG ps pu ⟨ss.2.1, ss.2.2⟩ ⟨su.2.1, su.2.2⟩ hr hk3 ts.1 tu.1 ts.2 tu.2
-    ⟨ptr, sp, rho⟩ sym.1 sym.2 ds du called qa qt depthA depthP ha hpre hrow habs htail _ _ _ _ _ _ ⟨rfl, rfl⟩
+    ⟨ptr, sp, rho⟩ sym.1 sym.2 ds du called qa qm depthA depthP ha hpre hrow habs hmid hfin _ _ _ _ _ _ ⟨rfl, rfl⟩
     et eu).1
 
 end VG.Proof.MlKem.AArch64.KeyGen
@@ -596,73 +731,94 @@ open VG.Proof.MlKem
 /-! ## The pieces' taint analyses -/
 
 theorem habsK768 : ∀ blk, 136 * blk < (Kem16.kgSrc lay768).len → ∃ h,
-    (taint.check (Taint.ofRegs [(Kem16.kgSrc lay768).r, .x28])
+    (taint.check (Taint.ofRegs [(Kem16.kgSrc lay768).r, .x27])
       (.block (Hybrid.absorbBlock (Kem16.kgSrc lay768) blk)) h).isSome = true :=
   habs_of _ ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩
 
 theorem habsK1024 : ∀ blk, 136 * blk < (Kem16.kgSrc Impl.MlKem1024.AArch64.lay1024).len → ∃ h,
-    (taint.check (Taint.ofRegs [(Kem16.kgSrc Impl.MlKem1024.AArch64.lay1024).r, .x28])
+    (taint.check (Taint.ofRegs [(Kem16.kgSrc Impl.MlKem1024.AArch64.lay1024).r, .x27])
       (.block (Hybrid.absorbBlock (Kem16.kgSrc Impl.MlKem1024.AArch64.lay1024) blk)) h).isSome = true :=
   habs_of _ ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩
 
-theorem kgPre768_taint : ∃ h, ((VectorSymbols.analysis restSymbols).check
-    (VectorTaint.ofRegs [.x25,.x26,.x27,.x28]) (Kem16P.kgPre sha3 lay768) h).isSome = true := by
-  cases sha3
-  · exact ⟨_, by taint_decide⟩
-  · exact ⟨_, by taint_decide⟩
+theorem kgPre768_taint : PreTaint sha3 lay768 := by
+  unfold PreTaint
+  refine ⟨?_, fun j hj => ?_, ⟨_, by taint_decide⟩⟩
+  · cases sha3
+    · exact ⟨_, by taint_decide⟩
+    · exact ⟨_, by taint_decide⟩
+  · rcases (show j = 0 ∨ j = 1 ∨ j = 2 by have : lay768.k = 3 := rfl; omega_using [hj, this]) with rfl | rfl | rfl
+    · exact ⟨_, by taint_decide⟩
+    · exact ⟨_, by taint_decide⟩
+    · exact ⟨_, by taint_decide⟩
 
-/-! `Kem16P.kgPre` of ML-KEM-1024, whose pair of noise polynomials calls the paired Keccak, as
+/-! The noise of ML-KEM-1024, whose pair of noise polynomials calls the paired Keccak, as
 literals: the check of the code as its generator gives it reads no literal of the code it calls
 (`rw_lit` looks for constants with a literal, and the paired Keccak's is of `X2.code false`), so
 the kernel built the function's two permutations before analysing them. -/
-materialize_code kgPre1024Scalar := Kem16P.kgPre false Impl.MlKem1024.AArch64.lay1024
-materialize_code kgPre1024Sha3 := Kem16P.kgPre true Impl.MlKem1024.AArch64.lay1024
+materialize_code kgNoise1024Scalar := seqs (kgNoise false Impl.MlKem1024.AArch64.lay1024)
+materialize_code kgNoise1024Sha3 := seqs (kgNoise true Impl.MlKem1024.AArch64.lay1024)
 
-theorem kgPre1024_taint : ∃ h, ((VectorSymbols.analysis restSymbols).check
-    (VectorTaint.ofRegs [.x25,.x26,.x27,.x28]) (Kem16P.kgPre sha3 Impl.MlKem1024.AArch64.lay1024) h).isSome = true := by
-  cases sha3
-  · exact ⟨_, by taint_decide⟩
-  · exact ⟨_, by taint_decide⟩
+theorem kgPre1024_taint : PreTaint sha3 Impl.MlKem1024.AArch64.lay1024 := by
+  unfold PreTaint
+  refine ⟨?_, fun j hj => ?_, ⟨_, by taint_decide⟩⟩
+  · cases sha3
+    · exact ⟨_, by taint_decide⟩
+    · exact ⟨_, by taint_decide⟩
+  · rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 by
+      have : Impl.MlKem1024.AArch64.lay1024.k = 4 := rfl; omega_using [hj, this]) with rfl | rfl | rfl | rfl
+    · exact ⟨_, by taint_decide⟩
+    · exact ⟨_, by taint_decide⟩
+    · exact ⟨_, by taint_decide⟩
+    · exact ⟨_, by taint_decide⟩
 
-theorem kgRow768_taint : ∀ i < lay768.k, ∃ h, ((VectorSymbols.analysis restSymbols).check
-    (VectorTaint.ofRegs [.x25,.x26,.x27,.x28]) (Kem16.kgRow lay768 i) h).isSome = true := fun i hi => by
+theorem kgRow768_taint : ∀ i < lay768.k, RowTaint lay768 i := fun i hi => by
+  unfold RowTaint
   rcases (show i = 0 ∨ i = 1 ∨ i = 2 by have : lay768.k = 3 := rfl; omega_using [hi, this]) with rfl | rfl | rfl
-  · exact ⟨_, by taint_decide⟩
-  · exact ⟨_, by taint_decide⟩
-  · exact ⟨_, by taint_decide⟩
+  · exact ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
+  · exact ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
+  · exact ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
 
-theorem kgRow1024_taint : ∀ i < Impl.MlKem1024.AArch64.lay1024.k, ∃ h, ((VectorSymbols.analysis restSymbols).check
-    (VectorTaint.ofRegs [.x25,.x26,.x27,.x28]) (Kem16.kgRow Impl.MlKem1024.AArch64.lay1024 i) h).isSome = true :=
+theorem kgRow1024_taint : ∀ i < Impl.MlKem1024.AArch64.lay1024.k, RowTaint Impl.MlKem1024.AArch64.lay1024 i :=
   fun i hi => by
+  unfold RowTaint
   rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by
     have : Impl.MlKem1024.AArch64.lay1024.k = 4 := rfl; omega_using [hi, this]) with rfl | rfl | rfl | rfl
-  · exact ⟨_, by taint_decide⟩
-  · exact ⟨_, by taint_decide⟩
-  · exact ⟨_, by taint_decide⟩
-  · exact ⟨_, by taint_decide⟩
+  · exact ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
+  · exact ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
+  · exact ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
+  · exact ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
 
-theorem kgTail768_icalls (c : Impl.Sha3.AArch64.Callee) :
-    Code.IcallsP (· = c.name) (Kem16.kgTail c lay768) := by
-  rw [show Kem16.kgTail c lay768 = Code.fillHoles c.name c.code (Kem16.kgTail hole lay768) by kernel_rfl]
+theorem kgTailMid768_icalls (c : Impl.Sha3.AArch64.Callee) :
+    Code.IcallsP (· = c.name) (seqs (tailMid c lay768)) := by
+  rw [show seqs (tailMid c lay768) = Code.fillHoles c.name c.code (seqs (tailMid hole lay768)) by kernel_rfl]
   exact Code.icallsP_fillHoles (by decide +kernel)
 
-theorem kgTail1024_icalls (c : Impl.Sha3.AArch64.Callee) :
-    Code.IcallsP (· = c.name) (Kem16.kgTail c Impl.MlKem1024.AArch64.lay1024) := by
-  rw [show Kem16.kgTail c Impl.MlKem1024.AArch64.lay1024 =
-    Code.fillHoles c.name c.code (Kem16.kgTail hole Impl.MlKem1024.AArch64.lay1024) by kernel_rfl]
+theorem kgTailMid1024_icalls (c : Impl.Sha3.AArch64.Callee) :
+    Code.IcallsP (· = c.name) (seqs (tailMid c Impl.MlKem1024.AArch64.lay1024)) := by
+  rw [show seqs (tailMid c Impl.MlKem1024.AArch64.lay1024) =
+    Code.fillHoles c.name c.code (seqs (tailMid hole Impl.MlKem1024.AArch64.lay1024)) by kernel_rfl]
   exact Code.icallsP_fillHoles (by decide +kernel)
 
-theorem kgTail768_taint (c : Impl.Sha3.AArch64.Callee)
+theorem kgTailMid768_taint (c : Impl.Sha3.AArch64.Callee)
     (hS : Taint.AllOk (VectorSymbols.analysis restSymbols) (Proof.Sha3.AArch64.Callers.sums c)) :
-    ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Code.eraseI (Kem16.kgTail c lay768)) h).isSome = true := by
+    ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x10, .x25, .x26, .x27])
+      (Code.eraseI (seqs (tailMid c lay768))) h).isSome = true := by
   taint_decide_generic c := hole using hS
 
-theorem kgTail1024_taint (c : Impl.Sha3.AArch64.Callee)
+theorem kgTailMid1024_taint (c : Impl.Sha3.AArch64.Callee)
     (hS : Taint.AllOk (VectorSymbols.analysis restSymbols) (Proof.Sha3.AArch64.Callers.sums c)) :
-    ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
-      (Code.eraseI (Kem16.kgTail c Impl.MlKem1024.AArch64.lay1024)) h).isSome = true := by
+    ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x10, .x25, .x26, .x27])
+      (Code.eraseI (seqs (tailMid c Impl.MlKem1024.AArch64.lay1024))) h).isSome = true := by
   taint_decide_generic c := hole using hS
+
+theorem kgFin768_taint : ∃ h, ((VectorSymbols.analysis restSymbols).check
+    (VectorTaint.ofRegs [.x10, .x25, .x26, .x27]) (.block (Kem16.kgFin lay768 ++ Kem16.kgEpi lay768)) h).isSome = true :=
+  ⟨_, by taint_decide⟩
+
+theorem kgFin1024_taint : ∃ h, ((VectorSymbols.analysis restSymbols).check
+    (VectorTaint.ofRegs [.x10, .x25, .x26, .x27])
+    (.block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024 ++ Kem16.kgEpi Impl.MlKem1024.AArch64.lay1024)) h).isSome = true :=
+  ⟨_, by taint_decide⟩
 
 theorem kgPre768_depth : (Kem16P.kgPre sha3 lay768).aarch64Depth ≤ 1 := by
   cases sha3
@@ -747,9 +903,9 @@ theorem keyGenP768_verified (v : Proof.Sha3.AArch64.Permutation) :
   refine Verified.of_correct (T := AArch64.target)
     (k := Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (keyGenAArch64S lay768))) ?_
     (keyGenP_ct (sha3 := sha3) v (fixedHash v.callee) (FixedHash.kgG768_correct v) VG.Proof.MlKem.AArch64.KeyGen.wf768 Noise.room768 (by decide) (FixedHash.kgA768_depth v) (kgPre768_depth (sha3 := sha3))
-      (FixedHash.kgA768_icalls v.callee) (kgTail768_icalls v.callee)
+      (FixedHash.kgA768_icalls v.callee) (kgTailMid768_icalls v.callee)
       (FixedHash.kgA768_taint v.callee v.callerSums) (kgPre768_taint (sha3 := sha3)) kgRow768_taint habsK768
-      (kgTail768_taint v.callee (symSums v))) ?_
+      (kgTailMid768_taint v.callee (symSums v)) kgFin768_taint) ?_
   · intro s ⟨h, d⟩
     have ss := preKS h.1
     have ts := entryS_tables h
@@ -833,9 +989,9 @@ theorem keyGenP1024_verified (v : Proof.Sha3.AArch64.Permutation) :
   refine Verified.of_correct (T := AArch64.target)
     (k := Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (keyGenAArch64S Impl.MlKem1024.AArch64.lay1024))) ?_
     (keyGenP_ct (sha3 := sha3) v (fixedHash v.callee) (FixedHash.kgG1024_correct v) VG.Proof.MlKem1024.AArch64.KeyGen.wf1024 Noise.room1024 (by decide) (FixedHash.kgA1024_depth v) (kgPre1024_depth (sha3 := sha3))
-      (FixedHash.kgA1024_icalls v.callee) (kgTail1024_icalls v.callee)
+      (FixedHash.kgA1024_icalls v.callee) (kgTailMid1024_icalls v.callee)
       (FixedHash.kgA1024_taint v.callee v.callerSums) (kgPre1024_taint (sha3 := sha3)) kgRow1024_taint habsK1024
-      (kgTail1024_taint v.callee (symSums v))) ?_
+      (kgTailMid1024_taint v.callee (symSums v)) kgFin1024_taint) ?_
   · intro s ⟨h, d⟩
     have ss := preKS h.1
     have ts := entryS_tables h

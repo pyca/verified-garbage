@@ -62,7 +62,7 @@ theorem comb_facts (hL : Law secp256k1Comb.C) : SFacts secp256k1Comb secp256k1d 
   exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, ⟨_, hR⟩,
     SSafe.of_prime hL hR.onP hR.dbl hR.ord Proof.Secp256k1.n_prime (by decide) (by decide),
     fun _ hk _ => lastSafe_of_evCheck (by decide) (by decide) (by decide) (by decide) comb_last hk,
-    fun _ _ _ h => by cases h⟩
+    (fun _ _ _ h => by cases h), (fun h => by cases h)⟩
 
 theorem secp256k1Comb_tables (hL : Law secp256k1Comb.C) : CombTbls secp256k1Comb := by
   intro d hd
@@ -134,6 +134,7 @@ theorem combCT : CombSCT secp256k1Comb secp256k1d 21 2 where
     exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
   short := rfl
   fix := fun _ _ _ h => by cases h
+  woven := rfl
 
 /-- The constant time of the comb, as the stages take it. -/
 theorem secp256k1Comb_gMul (hL : Law secp256k1Comb.C) (hI : Inv.InvSounds) {scratchSecond : Bool} :

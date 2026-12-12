@@ -16,7 +16,6 @@ meta import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.VfVerified
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.SgPrecomputed
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.RcVerified
 import VerifiedGarbage.Proof.Framework.Registration
-import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.SgVerified
 import VerifiedGarbage.Proof.AesGcm.Arm.Compare
 import VerifiedGarbage.Proof.AesGcm.Arm.CryptOk
 import VerifiedGarbage.Proof.AesGcm.Arm.Entry

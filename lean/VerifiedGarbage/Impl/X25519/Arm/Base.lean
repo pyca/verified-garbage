@@ -39,7 +39,7 @@ def uOps : List FieldOp := [.add 0 2 1, .sub 2 2 1]
 
 /-- The u-coordinate `(Z + Y) / (Z - Y)`, frozen into `FR`. -/
 def uEncode (umaal : Bool) : Prog isa :=
-  .seq (fieldCode false uOps) (.seq (pointAffine umaal) (.block (VG.Impl.Ed25519.Arm.freeze 0)))
+  .seq (fieldCode false uOps) (.seq (pointAffine umaal) (VG.Impl.Ed25519.Arm.freeze 0))
 
 /-- The slots cleared, the scalar copied and clamped, the comb, and the u-coordinate. -/
 def engine (umaal : Bool) : Prog isa :=
@@ -57,7 +57,8 @@ open VG.Arm VG.Impl.Scrub.Arm
 
 /-- `vg_x25519_base`, with either product of the field (`umaal`):
 `x25519Base umaal`, then the registers a callee may change
-and the flags set to constants. -/
-def x25519Base (umaal : Bool) : Prog isa := scrub 0 (Base.x25519Base umaal)
+and the flags set to constants; its start on a 32-byte boundary (`align 5`, which runs as
+nothing before its first instruction). -/
+def x25519Base (umaal : Bool) : Prog isa := .seq (.block [.align 5]) (scrub 0 (Base.x25519Base umaal))
 
 end VG.Impl.X25519.Arm.Fn

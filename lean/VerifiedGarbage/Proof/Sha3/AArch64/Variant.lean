@@ -49,10 +49,10 @@ caller is checked once for any backend `c` (`taint_decide_generic`,
 `pre`, `post` and frame are the same for every backend: each function of the
 sponge from each set of callee-saved registers public at some call, as
 `sponge_taint_summaries ns c saving` states them, ending with the registers
-the callers need public. Each backend gives them from its own summaries: those
-of a permutation that saves and restores the callee-saved registers with less
-public at the end (`Taint.SumOk.weaken`), those of one that keeps them from
-their frames (`Taint.SumOk.restrict`).
+the callers need public. Each backend gives them from its own summaries, those
+of a permutation that saves and restores the callee-saved registers (but
+`x28`, which it keeps) as well as those of one that keeps them, from their
+frames (`Taint.SumOk.restrict`).
 -/
 
 @[expose] public section

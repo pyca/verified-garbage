@@ -106,8 +106,9 @@ theorem ctrs_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {R : Nat} {N A D 
       rfl
     have hl := length_bytesAt s.mem N nl
     rw [hm₂, show W + BitVec.ofNat 64 49 = W + BitVec.ofNat 64 48 + BitVec.ofNat 64 1 by rw [add_ofNat_assoc],
-      bytesAt_writeBytes_at _ _ _ (by rw [length_bytesAt]; omega_using [h13]) (by decide), length_bytesAt, hz, hNs,
-      Spec.Ccm.ctrBlock, hl, be_zero, show 1 + nl = nl + 1 by omega_using []]
+      bytesAt_writeBytes_at _ _ _ (by rw [length_bytesAt]; omega_using [h13]) (by decide), length_bytesAt, hz, hNs]
+    dsimp only [Spec.Ccm.ctrBlock]
+    rw [hl, be_zero, show 1 + nl = nl + 1 by omega_using []]
     simp only [Spec.Ccm.zeros, List.take_succ_cons, List.take_zero, List.drop_succ_cons, List.drop_replicate,
       List.cons_append, List.nil_append]
 

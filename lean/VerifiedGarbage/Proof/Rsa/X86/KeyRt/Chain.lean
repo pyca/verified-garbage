@@ -8,6 +8,11 @@ public import VerifiedGarbage.Proof.Mont.X86.Rt.Base
 public import VerifiedGarbage.Proof.Mont.X86.WordOps
 import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Loops2
 import VerifiedGarbage.Proof.Bignum.X86.CrtRt.In
+import VerifiedGarbage.Proof.Bignum.X86.ArgumentFrame
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.X86.CallBody
+import VerifiedGarbage.Proof.Framework.X86.RegUpd
+import VerifiedGarbage.Proof.Framework.Mem
 
 /-! # Sums and differences of the key workspace's arrays at a run-time width
 
@@ -150,5 +155,234 @@ theorem chainAdd_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o <
   obtain ⟨F, Kp, Kr⟩ := chain_frame h ho hK (by rw [U.mem]; exact O) (KK.trans (U.keeps.mono (by decide))) U.gpr
   obtain ⟨c, ec, V⟩ := V
   exact ⟨F, Kp, ⟨c, by rw [U.other _ (by decide)]; exact ec, by rw [U.mem]; exact V⟩, Kr⟩
+
+/-! ## The carry chain as a call
+
+`chain L op o a b extra (Chain.call op)`: the loop run by a call of its internal function,
+whose return address the call stores in the 4 bytes below `esp`, which the working space's
+stack room keeps apart from the working space (`Scr.stk`), and from the stack arguments
+above `esp`. The memory after the call is the memory after the inline chain, with that
+word written: `Keep` from the state with it written (`withRet`). -/
+
+/-- `s` with the 32-bit `v` stored in the 4 bytes below `esp`, where a call stores its
+return address. -/
+abbrev withRet (s : State) (v : BitVec 32) : State :=
+  { s with mem := s.mem.writeW ((s.gpr .esp - 4).setWidth 64) v }
+
+/-- A 4-byte write at `a` changes memory only at `a`'s offset from `B`. -/
+theorem outs_writeW32 (m : Mem) (B a : Addr) (v : BitVec 32) (hk : ofs B a + 4 ≤ 2 ^ 64) :
+    Outs B [(ofs B a, 4)] m (m.writeW a v) := by
+  intro x hx
+  have hx := hx _ (List.mem_singleton_self _)
+  simp only at hx
+  unfold Mem.writeW
+  apply Mem.write_apply
+  simp only [ofs, BitVec.toNat_sub] at hx hk ⊢
+  have h1 := x.isLt
+  have h2 := a.isLt
+  have h3 := B.isLt
+  omega
+
+/-- The word below `esp` lies past the working space's end (modulo 2⁶⁴). -/
+theorem Scr.ret_far {s : State} {B : Addr} {Z : Nat} (h : Scr s B Z) :
+    Z ≤ ofs B ((s.gpr .esp - 4).setWidth 64) ∧ ofs B ((s.gpr .esp - 4).setWidth 64) + 4 ≤ 2 ^ 64 := by
+  obtain ⟨sp20, apart⟩ := h.stk
+  have nw := h.nowrap
+  have esp := (s.gpr .esp).isLt
+  have ea : ((s.gpr .esp - 4).setWidth 64).toNat = (s.gpr .esp).toNat - 4 := by bv_omega
+  simp only [ofs, BitVec.toNat_sub, ea]
+  have hB := B.isLt
+  omega
+
+/-- The working space's words, through a write below `esp`. -/
+theorem val32_withRet {s : State} {B : Addr} {Z : Nat} (h : Scr s B Z) (v : BitVec 32) {d k : Nat}
+    (hd : d + 4 * k ≤ Z) : val32 (withRet s v).mem B d k = val32 s.mem B d k := by
+  obtain ⟨far, far'⟩ := Scr.ret_far h
+  exact Outs.val32 (outs_writeW32 s.mem B _ v far') (fun r hr => by
+    rw [List.mem_singleton.mp hr]; exact .inl (by dsimp only; omega)) (by have := h.nowrap; omega)
+
+/-- A header word of the working space, through a write below `esp`. -/
+theorem w32_withRet {s : State} {B : Addr} {Z : Nat} (h : Scr s B Z) (v : BitVec 32) {d : Nat}
+    (hd : d + 4 ≤ Z) : w32 (withRet s v).mem B d = w32 s.mem B d := by
+  have := val32_withRet h v (d := d) (k := 1) (by omega)
+  simpa only [val32, Nat.mul_zero, Nat.add_zero] using this
+
+/-- A call argument, through a write below `esp`. -/
+theorem CallArgument.withRet {s : State} {B : Addr} {Z i : Nat} {v : BitVec 32} (h : CallArgument s B Z i v)
+    (sp4 : 4 ≤ (s.gpr .esp).toNat) (top : (s.gpr .esp).toNat + 4 + 4 * i + 4 ≤ 2 ^ 32) (x : BitVec 32) :
+    CallArgument (withRet s x) B Z i v := by
+  refine h.frame (regs := []) (rs := [⟨(s.gpr .esp - 4).setWidth 64, 4⟩]) ⟨fun _ _ => rfl, rfl, rfl⟩ (by simp)
+    ((Frame.refl _ _).writeW (List.mem_singleton_self _) x (by simp [Region.Contains])) fun r hr => ?_
+  rw [List.mem_singleton.mp hr]
+  have ea : ((s.gpr .esp - 4).setWidth 64).toNat = (s.gpr .esp).toNat - 4 := by bv_omega
+  have eb : (VG.Proof.Dsa.X86.stackAddress s i).toNat = (s.gpr .esp).toNat + (4 + 4 * i) := by
+    simp only [VG.Proof.Dsa.X86.stackAddress, VG.X86.addr]
+    bv_omega
+  exact (Region.disjoint_of_le (r₁ := ⟨(s.gpr .esp - 4).setWidth 64, 4⟩)
+    (r₂ := ⟨VG.Proof.Dsa.X86.stackAddress s i, 4⟩) (.inl (by dsimp only; rw [ea, eb]; omega))
+    (by dsimp only; rw [ea]; omega) (by dsimp only; rw [eb]; omega)).symm
+
+/-- The workspace's facts, through a write below `esp`. -/
+theorem RtWs.withRet {s : State} (h : RtWs L s B Z len N)
+    (top : (s.gpr .esp).toNat + 4 + 4 * L.len + 4 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 4 + 4 * L.ws + 4 ≤ 2 ^ 32)
+    (x : BitVec 32) : RtWs L (withRet s x) B Z len N := by
+  have sp4 : 4 ≤ (s.gpr .esp).toNat := by have := h.ws.workspace.stk.1; omega
+  exact ⟨h.ws.rest (rs := []) ⟨fun _ _ => rfl, rfl, rfl⟩,
+    h.lenArg.imp fun _ ⟨a, l, c⟩ => ⟨a, l, CallArgument.withRet c sp4 top.1 x⟩,
+    CallArgument.withRet h.wsArg sp4 top.2 x, h.lenLe, h.layLen⟩
+
+/-- `[o] = [a] - [b]` by a call of the chain's loop (`chainSub_ok`): the memory is the
+inline chain's from `s` with a word `v` stored below `esp`. -/
+theorem chainSubCall_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N)
+    (hb : b < N) (extra : Bool)
+    (top : (s.gpr .esp).toNat + 4 + 4 * L.len + 4 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 4 + 4 * L.ws + 4 ≤ 2 ^ 32) :
+    WP isa (chain L .sbb o a b extra (VG.Impl.Rsa.X86.Chain.call .sbb)) s fun t =>
+      RtWs L t B Z len N ∧ (∃ v, Keep B (kw len) [o] [] (withRet s v).mem t.mem) ∧
+      (∃ c : Bool, t.gpr .ecx = cmask c ∧
+        val32 t.mem B (arr (kw len) o) (kk len extra) + val32 s.mem B (arr (kw len) b) (kk len extra) =
+          val32 s.mem B (arr (kw len) a) (kk len extra) + 2 ^ (32 * kk len extra) * c.toNat) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
+  have fa := h.ws.arr_fit ha
+  have fb := h.ws.arr_fit hb
+  have fo := h.ws.arr_fit ho
+  have hK : 4 * kk len extra ≤ 4 * (kw len + 2) := by
+    have := Bool.toNat_le extra; simp only [kk]; omega_arith
+  obtain ⟨far, far'⟩ := Scr.ret_far h.ws.workspace
+  have nw := h.ws.workspace.nowrap
+  simp only [S] at fa fb fo
+  unfold VG.Impl.Rsa.X86.KeyRt.chain VG.Impl.Rsa.X86.Chain.call
+  refine WP.seq (WP.mono (chainSetup_ok h ho ha hb extra) fun u ⟨K, m, pa, pb, po, e, c⟩ => ?_)
+  have uesp : u.gpr .esp = s.gpr .esp := K.1 _ (by decide)
+  have ce : u.callEntry.mem = (withRet s (u.unknowns 0)).mem := by
+    rw [State.callEntry_mem, m, uesp]
+  have h' := h.withRet top (u.unknowns 0)
+  have wsE : VG.Proof.Mont.X86.Rt.Ws u.callEntry B Z :=
+    (h.rt.of_keeps K).of_wr (State.callEntry_wr u)
+  have pE : ∀ r : Reg, r ≠ .esp → u.callEntry.gpr r = u.gpr r := fun r hr => State.callEntry_gpr u hr
+  refine WP.seq (WP.callBody (WP.mono (VG.Proof.Rsa.X86.Chain.subLoop_ok wsE (n := kk len extra)
+    (a := arr (kw len) a) (b := arr (kw len) b) (d := arr (kw len) o)
+    (by have := h.kw_pos; simp only [kk]; omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
+    (arr_order _ _ _ hK) (arr_order _ _ _ hK)
+    (by rw [PtrAt, pE _ (by decide)]; exact pa) (by rw [PtrAt, pE _ (by decide)]; exact pb)
+    (by rw [PtrAt, pE _ (by decide)]; exact po) (by rw [pE _ (by decide)]; exact e)
+    (by rw [pE _ (by decide)]; exact c)) fun t' ⟨O, _, V, Kt⟩ => ?_))
+  rw [ce] at O V
+  refine ⟨by rw [Kt.1 _ (by decide), State.callEntry_esp], ?_, ?_⟩
+  · rw [show u.gpr .esp - 4 = s.gpr .esp - 4 by rw [uesp]]
+    have hr : t'.mem.readW ((s.gpr .esp - 4).setWidth 64) 32 =
+        (withRet s (u.unknowns 0)).mem.readW ((s.gpr .esp - 4).setWidth 64) 32 :=
+      Mem.readW_congr fun i hi => O _ (.inr (by
+        have e : ofs B ((s.gpr .esp - 4).setWidth 64 + BitVec.ofNat 64 i) =
+            ofs B ((s.gpr .esp - 4).setWidth 64) + i := by
+          simp only [ofs] at far' ⊢; bv_omega
+        rw [e]; omega_arith))
+    rw [hr]
+    exact Mem.readW_writeW_self32 _ _ _
+  · have KK : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] (withRet s (u.unknowns 0))
+        (t'.setReg .esp (u.gpr .esp)) := by
+      refine ⟨fun r hr => ?_, ?_, ?_⟩
+      · by_cases hre : r = .esp
+        · subst hre; rw [VG.X86.RegUpd.gpr_setReg_self, uesp]
+        · have hrK : r ∉ [Reg.ebx, .ecx, .edx, .ebp, .edi] := fun hm => hr (by
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hm ⊢
+            rcases hm with e | e | e | e | e <;> simp [e])
+          rw [VG.X86.RegUpd.gpr_setReg_of_ne _ _ hre, Kt.1 _ hr, pE _ hre, K.1 _ hrK]
+      · rw [VG.X86.RegUpd.rd_setReg, Kt.2.1, State.callEntry_rd, K.2.1]
+      · rw [VG.X86.RegUpd.wr_setReg, Kt.2.2, State.callEntry_wr, K.2.2]
+    have O' : Outside B (arr (kw len) o) (4 * kk len extra) (withRet s (u.unknowns 0)).mem
+        (t'.setReg .esp (u.gpr .esp)).mem := by rw [VG.X86.RegUpd.mem_setReg]; exact O
+    have O0 : Outside B 0 Z (withRet s (u.unknowns 0)).mem (t'.setReg .esp (u.gpr .esp)).mem :=
+      O'.mono (Nat.zero_le _) (by omega_arith)
+    unfold restoreEdi
+    refine wp_movS (h'.wsArg.keep KK (by decide) O0).readSrc fun t₁ U _ => WP.block_nil ?_
+    obtain ⟨F, Kp, Kr⟩ := chain_frame h' ho hK (by rw [U.mem]; exact O') (KK.trans (U.keeps.mono (by decide)))
+      U.gpr
+    obtain ⟨cv, ec, V⟩ := V
+    have keepV : ∀ j, j < N → val32 (withRet s (u.unknowns 0)).mem B (arr (kw len) j) (kk len extra) =
+        val32 s.mem B (arr (kw len) j) (kk len extra) := fun j hj => by
+      have fj := h.ws.arr_fit hj
+      simp only [S] at fj
+      exact Outs.val32 (outs_writeW32 s.mem B _ _ far') (fun r hr => by
+        rw [List.mem_singleton.mp hr]; exact .inl (by dsimp only; omega_arith)) (by omega_arith)
+    refine ⟨F, ⟨_, Kp⟩, ⟨cv, ?_, ?_⟩, Kr⟩
+    · rw [U.other _ (by decide), VG.X86.RegUpd.gpr_setReg_of_ne _ _ (by decide)]; exact ec
+    · rw [U.mem, VG.X86.RegUpd.mem_setReg, ← keepV a ha, ← keepV b hb]; exact V
+
+/-- `[o] = [a] + [b]` by a call of the chain's loop (`chainAdd_ok`): the memory is the
+inline chain's from `s` with a word `v` stored below `esp`. -/
+theorem chainAddCall_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N)
+    (hb : b < N) (extra : Bool)
+    (top : (s.gpr .esp).toNat + 4 + 4 * L.len + 4 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 4 + 4 * L.ws + 4 ≤ 2 ^ 32) :
+    WP isa (chain L .adc o a b extra (VG.Impl.Rsa.X86.Chain.call .adc)) s fun t =>
+      RtWs L t B Z len N ∧ (∃ v, Keep B (kw len) [o] [] (withRet s v).mem t.mem) ∧
+      (∃ c : Bool, t.gpr .ecx = cmask c ∧
+        val32 t.mem B (arr (kw len) o) (kk len extra) + 2 ^ (32 * kk len extra) * c.toNat =
+          val32 s.mem B (arr (kw len) a) (kk len extra) + val32 s.mem B (arr (kw len) b) (kk len extra)) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
+  have fa := h.ws.arr_fit ha
+  have fb := h.ws.arr_fit hb
+  have fo := h.ws.arr_fit ho
+  have hK : 4 * kk len extra ≤ 4 * (kw len + 2) := by
+    have := Bool.toNat_le extra; simp only [kk]; omega_arith
+  obtain ⟨far, far'⟩ := Scr.ret_far h.ws.workspace
+  have nw := h.ws.workspace.nowrap
+  simp only [S] at fa fb fo
+  unfold VG.Impl.Rsa.X86.KeyRt.chain VG.Impl.Rsa.X86.Chain.call
+  refine WP.seq (WP.mono (chainSetup_ok h ho ha hb extra) fun u ⟨K, m, pa, pb, po, e, c⟩ => ?_)
+  have uesp : u.gpr .esp = s.gpr .esp := K.1 _ (by decide)
+  have ce : u.callEntry.mem = (withRet s (u.unknowns 0)).mem := by
+    rw [State.callEntry_mem, m, uesp]
+  have h' := h.withRet top (u.unknowns 0)
+  have wsE : VG.Proof.Mont.X86.Rt.Ws u.callEntry B Z :=
+    (h.rt.of_keeps K).of_wr (State.callEntry_wr u)
+  have pE : ∀ r : Reg, r ≠ .esp → u.callEntry.gpr r = u.gpr r := fun r hr => State.callEntry_gpr u hr
+  refine WP.seq (WP.callBody (WP.mono (VG.Proof.Rsa.X86.Chain.addLoop_ok wsE (n := kk len extra)
+    (a := arr (kw len) a) (b := arr (kw len) b) (d := arr (kw len) o)
+    (by have := h.kw_pos; simp only [kk]; omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
+    (arr_order _ _ _ hK) (arr_order _ _ _ hK)
+    (by rw [PtrAt, pE _ (by decide)]; exact pa) (by rw [PtrAt, pE _ (by decide)]; exact pb)
+    (by rw [PtrAt, pE _ (by decide)]; exact po) (by rw [pE _ (by decide)]; exact e)
+    (by rw [pE _ (by decide)]; exact c)) fun t' ⟨O, _, _, V, Kt⟩ => ?_))
+  rw [ce] at O V
+  refine ⟨by rw [Kt.1 _ (by decide), State.callEntry_esp], ?_, ?_⟩
+  · rw [show u.gpr .esp - 4 = s.gpr .esp - 4 by rw [uesp]]
+    have hr : t'.mem.readW ((s.gpr .esp - 4).setWidth 64) 32 =
+        (withRet s (u.unknowns 0)).mem.readW ((s.gpr .esp - 4).setWidth 64) 32 :=
+      Mem.readW_congr fun i hi => O _ (.inr (by
+        have e : ofs B ((s.gpr .esp - 4).setWidth 64 + BitVec.ofNat 64 i) =
+            ofs B ((s.gpr .esp - 4).setWidth 64) + i := by
+          simp only [ofs] at far' ⊢; bv_omega
+        rw [e]; omega_arith))
+    rw [hr]
+    exact Mem.readW_writeW_self32 _ _ _
+  · have KK : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] (withRet s (u.unknowns 0))
+        (t'.setReg .esp (u.gpr .esp)) := by
+      refine ⟨fun r hr => ?_, ?_, ?_⟩
+      · by_cases hre : r = .esp
+        · subst hre; rw [VG.X86.RegUpd.gpr_setReg_self, uesp]
+        · have hrK : r ∉ [Reg.ebx, .ecx, .edx, .ebp, .edi] := fun hm => hr (by
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hm ⊢
+            rcases hm with e | e | e | e | e <;> simp [e])
+          rw [VG.X86.RegUpd.gpr_setReg_of_ne _ _ hre, Kt.1 _ hr, pE _ hre, K.1 _ hrK]
+      · rw [VG.X86.RegUpd.rd_setReg, Kt.2.1, State.callEntry_rd, K.2.1]
+      · rw [VG.X86.RegUpd.wr_setReg, Kt.2.2, State.callEntry_wr, K.2.2]
+    have O' : Outside B (arr (kw len) o) (4 * kk len extra) (withRet s (u.unknowns 0)).mem
+        (t'.setReg .esp (u.gpr .esp)).mem := by rw [VG.X86.RegUpd.mem_setReg]; exact O
+    have O0 : Outside B 0 Z (withRet s (u.unknowns 0)).mem (t'.setReg .esp (u.gpr .esp)).mem :=
+      O'.mono (Nat.zero_le _) (by omega_arith)
+    unfold restoreEdi
+    refine wp_movS (h'.wsArg.keep KK (by decide) O0).readSrc fun t₁ U _ => WP.block_nil ?_
+    obtain ⟨F, Kp, Kr⟩ := chain_frame h' ho hK (by rw [U.mem]; exact O') (KK.trans (U.keeps.mono (by decide)))
+      U.gpr
+    obtain ⟨cv, ec, V⟩ := V
+    have keepV : ∀ j, j < N → val32 (withRet s (u.unknowns 0)).mem B (arr (kw len) j) (kk len extra) =
+        val32 s.mem B (arr (kw len) j) (kk len extra) := fun j hj => by
+      have fj := h.ws.arr_fit hj
+      simp only [S] at fj
+      exact Outs.val32 (outs_writeW32 s.mem B _ _ far') (fun r hr => by
+        rw [List.mem_singleton.mp hr]; exact .inl (by dsimp only; omega_arith)) (by omega_arith)
+    refine ⟨F, ⟨_, Kp⟩, ⟨cv, ?_, ?_⟩, Kr⟩
+    · rw [U.other _ (by decide), VG.X86.RegUpd.gpr_setReg_of_ne _ _ (by decide)]; exact ec
+    · rw [U.mem, VG.X86.RegUpd.mem_setReg, ← keepV a ha, ← keepV b hb]; exact V
 
 end VG.Proof.Rsa.X86.KeyRt

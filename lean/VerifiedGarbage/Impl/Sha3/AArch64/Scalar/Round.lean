@@ -22,6 +22,9 @@ same code up to the registers' two arrangements.
 The registers `temps` are free, `nt` of them; the lanes of column 1 that rows `5 - ns … 4` use
 (`ns = 6 - nt`) are stored where `spill` says, after their parity is computed,
 and loaded again where θ is applied to them, just before their row.
+χ needs three registers besides a row's lanes; with two `temps` the last two
+rows have two, and take lane 0's output register (`ex`), stored in slot 0
+(whose lane row `5 - ns` has loaded) for the row and loaded again after it.
 -/
 
 @[expose] public section
@@ -119,25 +122,36 @@ def spare (r y : Nat) : List Reg :=
     (List.range (y + 1)).all fun z => a != reg r (rowSrc z 1)) ++
   if y = 4 then [c.dreg r 1] else []
 
+/-- The register a row short of spare registers takes: lane 0's, which row 0 wrote. -/
+def ex (r : Nat) : Reg := reg r (rowSrc 0 0)
+
+/-- Whether row `y` takes `ex`. -/
+def park (r y : Nat) : Bool := (c.spare r y).length < 3
+
+/-- The registers χ of row `y` uses besides its lanes. -/
+def spares (r y : Nat) : List Reg := if c.park r y then c.spare r y ++ [ex r] else c.spare r y
+
 /-- What `Bₖ` of row `y` is pending. -/
 def bpend (y k : Nat) : Nat := if c.lazy then (c.pd (rowSrc y (k % 5)) + rhoOff (rowSrc y (k % 5))) % 64 else 0
 
 /-- Row `y`: χ, over the registers of the row's inputs. -/
 def row (r y : Nat) : List Instr :=
-  let T := (c.spare r y).getD 0 .x0
-  let t := (c.spare r y).getD 1 .x0
-  let u := (c.spare r y).getD 2 .x0
+  let T := (c.spares r y).getD 0 .x0
+  let t := (c.spares r y).getD 1 .x0
+  let u := (c.spares r y).getD 2 .x0
   let b (k : Nat) : Reg := if k % 5 = 1 then T else reg r (rowSrc y (k % 5))
   let a (k : Nat) : Reg := reg r (rowSrc y k)
   let nb (d : Reg) (k : Nat) : Instr := bic d (b (k + 2)) (b (k + 1)) (turn (c.bpend y (k + 1)) (c.bpend y (k + 2)))
   let fin (d : Reg) (k : Nat) (n : Reg) : Instr :=
     if c.bpend y k = c.pd (rowOut y k) then eor d (b k) n (turn (c.bpend y (k + 2)) (c.bpend y k))
     else eor d n (b k) (turn (c.bpend y k) (c.bpend y (k + 2)))
+  (if c.park r y then [c.sp.save 0 (ex r)] else []) ++
   (match c.slot y with
     | some j => ([c.sp.load j T] : List Instr) ++ c.theta r (rowSrc y 1) T T
     | none => c.theta r (rowSrc y 1) T (a 1)) ++
   ([nb t 1, nb u 2, nb (a 1) 3, fin (a 1) 3 (a 1), nb (a 3) 4, fin (a 3) 4 (a 3), fin (a 4) 2 u,
-    nb u 0, fin (a 2) 1 t, fin (a 0) 0 u] : List Instr)
+    nb u 0, fin (a 2) 1 t, fin (a 0) 0 u] : List Instr) ++
+  (if c.park r y then [c.sp.load 0 (ex r)] else [])
 
 /-- A round but for ι: `r` is 0 or 1, its place in the loop's body. -/
 def round (r : Nat) : List Instr :=

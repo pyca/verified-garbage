@@ -20,6 +20,7 @@ public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 public import VerifiedGarbage.Impl.Rsa.X86.RecoverDetRt
 import VerifiedGarbage.Proof.Framework.X86.RelCT
 import VerifiedGarbage.Proof.Dsa.X86.TimingBlocks
+import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.X86.RelCT
 meta import VerifiedGarbage.Proof.Dsa.X86.TimingBlocks
 
@@ -183,7 +184,30 @@ open VG.Proof.Rsa.X86.InvBatchRt.Time (view Pre0 τ0 argBytes Public)
 
 /-- The taint each leaf is checked from: `τ0` of the wide layout, and the header words `ds` public. -/
 def τK (ds : List Nat) : VG.X86.Taint.T :=
-  { τ0 wid with slots := VG.Slots.ofList (ds.map fun d => (0, d, 4)) }
+  { τ0 wid with slots := VG.Slots.ofList (ds.map fun d => (0, d, 4)), room := 4 }
+
+/-- The 4 bytes below a leaf's `esp`, where a call stores its return address, lie outside its
+view's one writable region, the working space (`Scr.stk`). -/
+theorem roomK {B : Addr} {Z len N : Nat} {args : Nat → BitVec 32} {sp : BitVec 32} {s : State}
+    {ds : List Nat} (hs : Pre0 wid B Z len N args sp s) :
+    0 < (τK ds).room → (τK ds).room ≤ ((view s B Z).gpr .esp).toNat + VG.X86.Taint.depth (τK ds).stk ∧
+      ∀ r ∈ (view s B Z).wr.drop (VG.X86.Taint.nframes (τK ds).stk),
+        Region.Disjoint ⟨VG.X86.Taint.argByte (view s B Z) (VG.X86.Taint.depth (τK ds).stk) -
+          BitVec.ofNat 64 (τK ds).room, (τK ds).room⟩ r := by
+  intro _
+  obtain ⟨sp20, apart⟩ := hs.1.ws.workspace.stk
+  have nw := hs.1.ws.workspace.nowrap
+  have hB := B.isLt
+  change 4 ≤ (s.gpr .esp).toNat + 0 ∧ ∀ r ∈ ([⟨B, Z⟩] : List Region).drop 0,
+    Region.Disjoint ⟨(s.gpr .esp).setWidth 64 + BitVec.ofNat 64 0 - BitVec.ofNat 64 4, 4⟩ r
+  refine ⟨by omega, fun r hr => ?_⟩
+  rw [List.drop_zero, List.mem_singleton] at hr
+  subst hr
+  have ea : ((s.gpr .esp).setWidth 64 + BitVec.ofNat 64 0 - BitVec.ofNat 64 4).toNat = (s.gpr .esp).toNat - 4 := by
+    bv_omega
+  rcases apart with h | h
+  · exact VG.Offset.disjoint_of_le (by dsimp only; rw [ea]; omega) (by dsimp only; omega)
+  · exact (VG.Offset.disjoint_of_le (by dsimp only; rw [ea]; omega) (by dsimp only; rw [ea]; omega)).symm
 
 section
 variable {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
@@ -192,7 +216,7 @@ variable {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
 /-- A stage's state is a leaf's start, in the wide layout. -/
 theorem KS.pre0 (pg : PubG g) (h : KS g s0 A live AW liveW V ls s) :
     Pre0 wid g.B g.Z (16 * g.n + 24) 22 g.args g.sp s :=
-  ⟨h.rtW, by decide, ⟨h.argsOk pg, h.sp, fun i hi => h.arg (h.start.2 i hi).1 (by
+  ⟨h.rtW, by decide, ⟨⟨(h.argsOk pg).1, (h.argsOk pg).2.1⟩, h.sp, fun i hi => h.arg (h.start.2 i hi).1 (by
     change i < 12 at hi; omega_using [hi])⟩⟩
 
 /-- The geometry of the views: only the working space writable. -/
@@ -233,8 +257,8 @@ theorem agreeK {B : Addr} {Z len N : Nat} {args : Nat → BitVec 32} {sp : BitVe
   obtain A0 := VG.Proof.Rsa.X86.InvBatchRt.Time.agree0 hs ht
   have w₁ := A0.wf₁
   have w₂ := A0.wf₂
-  refine ⟨A0.rf, A0.wr, ⟨w₁.lens, w₁.bases, w₁.wbases, w₁.args, w₁.argBases, w₁.stk, w₁.frames, w₁.room⟩,
-    ⟨w₂.lens, w₂.bases, w₂.wbases, w₂.args, w₂.argBases, w₂.stk, w₂.frames, w₂.room⟩,
+  refine ⟨A0.rf, A0.wr, ⟨w₁.lens, w₁.bases, w₁.wbases, w₁.args, w₁.argBases, w₁.stk, w₁.frames, roomK hs⟩,
+    ⟨w₂.lens, w₂.bases, w₂.wbases, w₂.args, w₂.argBases, w₂.stk, w₂.frames, roomK ht⟩,
     VG.X86.Taint.slotsOk_of_list rfl (fun sl hsl => ?_), ?_, A0.sp, A0.argMem⟩
   · obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hsl
     change d + 4 ≤ ([160] : List Nat).getD 0 0
@@ -514,6 +538,18 @@ theorem P0.keepK {g : Geo} {s t : State} {js ds : List Nat} {rs : List Reg} (h :
     (hd : ∀ d ∈ ds, d + 4 ≤ VG.Impl.Rsa.X86.Keys.hdr) (K : Keeps rs s t) (edi : .edi ∉ rs) (esp : .esp ∉ rs) :
     P0 g t :=
   h.keep K edi esp (VG.Proof.Rsa.X86.KeyRt.keep_outside h.1.ws k hj hd)
+
+/-- A leaf's start, through a call's return address stored below `esp`. -/
+theorem P0.withRet {g : Geo} {s : State} (h : P0 g s) (v : BitVec 32) :
+    P0 g (VG.Proof.Rsa.X86.KeyRt.withRet s v) := by
+  obtain ⟨rt, n16, pub⟩ := h
+  have top : (s.gpr .esp).toNat + 52 ≤ 2 ^ 32 := pub.argsOk.1
+  have sp4 : 4 ≤ (s.gpr .esp).toNat := by have := rt.ws.workspace.stk.1; omega
+  refine ⟨rt.withRet ⟨?_, ?_⟩ v, n16, ⟨pub.argsOk, pub.stack, fun i hi =>
+    VG.Proof.Rsa.X86.KeyRt.CallArgument.withRet (pub.arguments i hi) sp4 ?_ v⟩⟩
+  · simp only [VG.Impl.Rsa.X86.RecoverRt.wid, VG.Impl.Rsa.X86.RecoverRt.lay]; omega
+  · simp only [VG.Impl.Rsa.X86.RecoverRt.wid, VG.Impl.Rsa.X86.RecoverRt.lay]; omega
+  · simp only [VG.Impl.Rsa.X86.RecoverRt.wid, VG.Impl.Rsa.X86.RecoverRt.lay] at hi; omega
 
 /-! ## Leaves in code whose run is known
 

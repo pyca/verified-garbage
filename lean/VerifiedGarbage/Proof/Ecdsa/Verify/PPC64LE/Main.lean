@@ -756,7 +756,7 @@ theorem ladders_eq (c : Cfg) : Impl.Ecdsa.Verify.PPC64LE.Cfg.ladders c =
       (.seq (c.qMul PX PY) (Impl.Ecdsa.Verify.PPC64LE.Cfg.sum c))))) := rfl
 
 /-- The slots the multiplications, `save` and the sum write. -/
-abbrev ptsW : List Nat := [RX, RY, RZ, UX, UY, UZ, DX, DY, DZ, T0, T1, T2, T3, T4, T5, TX, TY, TZ, TMP, K, ACC, PT]
+abbrev ptsW : List Nat := [RX, RY, RZ, UX, UY, UZ, DX, DY, DZ, T0, T1, T2, T3, T4, T5, TX, TY, TZ, TMP, K, ACC, PT, XM]
 
 /-- `[u]G + [v]Q`, into `R`, by the two ladders and the sum. -/
 theorem ladders_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State} {base : Addr}
@@ -791,7 +791,7 @@ theorem ladders_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State}
   obtain hW : FixedOk c (ladWp (ladderAt c GX GY) ++ genX c) := (fixedOk_ladWp h3 h7 GX GY).append (fixedOk_genX h7)
   obtain hWs : ∀ w ∈ ladWp (ladderAt c GX GY) ++ genX c, w.1 + w.2 ≤ size :=
     le_append (ladWp_le h3 h7 GX GY) (genX_le h7)
-  obtain apL : ∀ {gx gy i : Nat}, i < 45 → i ∉ ACC :: PT :: ladIx → ∀ w ∈ ladWp (ladderAt c gx gy) ++ genX c,
+  obtain apL : ∀ {gx gy i : Nat}, i < 45 → i ∉ ACC :: PT :: XM :: ladIx → ∀ w ∈ ladWp (ladderAt c gx gy) ++ genX c,
       c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := fun hi hl =>
     apart_append (apart_ladWp h3 h7 hi (nmem_of hl (by decide))) (apart_genX h7 hi (nmem_of hl (by decide)))
   obtain tbL : ∀ {gx gy j t : Nat}, j ≠ 0 → j < 4 → t < 64 * c.n → ∀ w ∈ ladWp (ladderAt c gx gy) ++ genX c,

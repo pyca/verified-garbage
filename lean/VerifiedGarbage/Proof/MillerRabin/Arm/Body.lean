@@ -1879,7 +1879,7 @@ theorem body_vp (M : CallOp) : VP (Start P) (body M.op) (Done P) := by
       · simp only [V', upd, show sR ≠ sQ by decide, show sR ≠ sF by decide, ↓reduceIte]
         exact rEnd_eq h.1
       · simp only [V', upd, show sK ≠ sQ by decide, show sK ≠ sF by decide, show sK ≠ sR by decide, ↓reduceIte]
-      · simp only [V', upd, show sF ≠ sQ by decide, show sF ≠ sR by decide, ↓reduceIte]; rfl
+      · simp only [upd, show sF ≠ sQ by decide, show sF ≠ sR by decide, ↓reduceIte]; rfl
   refine VP.seq (sq_loop (M := M) (fun σ e => e) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (fun σ _ => rfl) (fun σ _ => upd_self _ _ _)
     (fun σ _ => by show 4 - sigOf (tOf P σ % 64) < 2 ^ 31; omega_using []) (by decide) (fun σ e => wst_lt e _) 2) ?_

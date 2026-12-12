@@ -119,7 +119,7 @@ open Lean Meta Elab Tactic in
 meta partial def codeHead (c : Expr) : MetaM Expr := do
   let c := (← instantiateMVars c).headBeta
   let f := c.getAppFn
-  if f.isFVar || c.isAppOf ``Code.icalls then return c
+  if f.isFVar || c.isAppOf ``Code.icalls || c.isAppOf `VG.Impl.Arm.callSlot then return c
   if let some n := f.constName? then
     if n == ``Code.block || n == ``Code.seq || n == ``Code.ite || n == ``Code.loop ||
         n == ``Code.call || n == ``Code.frame || n == ``Code.icall then return c
@@ -144,6 +144,9 @@ meta def codeOkTStep (g : MVarId) : TacticM (List MVarId) := g.withContext do
     return ← run `(tactic| exact CodeOkT.ofOk (CodeOk.mono ‹_› (by decide)))
   if c.isAppOf ``Code.icalls then
     return ← run `(tactic| (apply CodeOkT.icalls; assumption))
+  if c.isAppOf `VG.Impl.Arm.callSlot then
+    let cs := mkIdent `VG.Proof.Rsa.Arm.Scrub.CodeOkT.callSlot
+    return ← run `(tactic| exact $cs (CodeOk.mono ‹_› (by decide)) (by assumption))
   match c.getAppFn.constName? with
   | some ``Code.block => run `(tactic| exact CodeOkT.block)
   | some ``Code.seq => run `(tactic| apply CodeOkT.seq)
@@ -159,7 +162,9 @@ meta def codeOkTStep (g : MVarId) : TacticM (List MVarId) := g.withContext do
 
 /-- Walk code by the rules of `CodeOkT`, down to its blocks: each piece is
 unfolded until its head is a constructor, then the rule of that constructor
-applies; an indirect call of the functions of the tables by a hypothesis in
+applies; a call by a stack slot (`Impl.Arm.callSlot`) by
+`CodeOkT.callSlot`, with the hypotheses in context of the callee's code and
+that its name is among the allowed; an indirect call of the functions of the tables by a hypothesis in
 context of what they state of their code, and a call of code that is a
 variable by the hypothesis `CodeOk` of it. Stated of code whose
 implementations are variables, it evaluates none of their code. -/

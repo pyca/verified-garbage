@@ -24,6 +24,9 @@ meta import VerifiedGarbage.Impl.RsaPss.Arm.Table
 import VerifiedGarbage.Proof.RsaPss.EncBytes
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Callees
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.VPSlot
+public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Slot
+public import VerifiedGarbage.Proof.Framework.Arm.SigWrap
 
 /-! ### `RsaPss.Arm.VfVerified`, which only this module used -/
 
@@ -339,21 +342,32 @@ theorem VQ.assoc {F G : State → State → Prop} {a b c : Prog isa} (h : VQ F (
     VQ F (.seq a (.seq b c)) G :=
   ⟨fun σ s hs => VG.WP.assoc (h.1 σ s hs), RelCT.assoc h.2⟩
 
+/-- The start's slot of `r10`, in its push, holds `a`. -/
+abbrev KA (P : EP) (a : BitVec 32) (σ : State) : Prop :=
+  σ.mem.readW ((P.lay h.D).fr ((P.lay h.D).F + 40)) 32 = a
+
 theorem body_vq {g : RsaOaep.Arm.OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String} (P : EP)
-    (Q : TF h g f fg dn P) (hidx : Spec.HashTable.index h.G < 8) (hsh : h.sh = ofIdx (Spec.HashTable.index h.G)) (c : PdImpl) :
-    VQ (fun σ s => S h P σ s ∧ s.syms = σ.syms) (verifyBody f fg c.name c.code) (Fin h P.G P) := by
+    (Q : TF h g f fg dn P) (hidx : Spec.HashTable.index h.G < 8) (hsh : h.sh = ofIdx (Spec.HashTable.index h.G))
+    (c : PdImpl) (a : BitVec 32) :
+    VQ (fun σ s => (S h P σ s ∧ s.syms = σ.syms) ∧ KA h P a σ ∧ s.syms c.name = a) (verifyBody f fg c.name c.code)
+      (Fin h P.G P) := by
   by_cases hP : ∃ σ, In h.D P σ
   swap
-  · exact VQ.of_vp (VP.empty fun σ s hs => hP ⟨σ, hs.1.1⟩)
+  · exact VQ.of_vp (VP.empty fun σ s hs => hP ⟨σ, hs.1.1.1⟩)
   have hGv : Proof.Mgf1.Valid P.G := Q.gG ▸ g.valid
   show VQ _ (.seq (.block verifyChk) (.seq (.block verifyChkD) (.seq (.block (params ++ expLen ++ saltFits))
-    (.ite .ne (.block [mw .r0 0]) (.seq (.block pubArgs) (.seq (.call c.name c.code) _)))))) _
-  refine VQ.assoc (VQ.seq (VP.syms (chk_vp h P Q)) (VQ.seq (VP.syms (par_vp h P)) (VQ.ite (fun _ _ _ _ h₁ h₂ => by
-      rw [VG.Proof.X25519.Arm.eval_ne, VG.Proof.X25519.Arm.eval_ne, h₁.1.2.2.2.2.2.2, h₂.1.2.2.2.2.2.2])
-    (VQ.of_vp ((VP.syms (fail_vp h P.G P)).mono (fun _ _ ⟨⟨a, b⟩, c⟩ => ⟨⟨a, c⟩, b⟩) fun _ _ x => x.1)) ?_)))
-  exact VQ.seq ((VP.syms (pa_vp h P)).mono (fun σ s ⟨⟨h1, sy⟩, e⟩ => ⟨m0_of h h1 e, sy⟩) fun _ _ h => h)
-    (VQ.seq (VP.syms (call_vp h P c)) (VQ.reidx (rest_vp h P Q hP hidx hsh) (fun σ s ⟨hv, sy⟩ => ⟨w0_self h Q hv sy, rfl⟩)
-      fun σ τ t ⟨hv, _⟩ hg => fin_of h P hGv hv hg.1))
+    (.ite .ne (.block [mw .r0 0]) (.seq (.block pubArgs) (.seq (Impl.Arm.callSlot c.name oPub c.code) _)))))) _
+  refine VQ.assoc (VQ.seq ((VP.syms (chk_vp h P Q)).withK (KA h P a) c.name a)
+    (VQ.seq ((VP.syms (par_vp h P)).withK (KA h P a) c.name a) (VQ.ite (fun _ _ _ _ h₁ h₂ => by
+      rw [VG.Proof.X25519.Arm.eval_ne, VG.Proof.X25519.Arm.eval_ne, h₁.1.1.2.2.2.2.2.2, h₂.1.1.2.2.2.2.2.2])
+    (VQ.of_vp ((VP.syms (fail_vp h P.G P)).mono (fun _ _ ⟨⟨⟨a, b⟩, _⟩, c⟩ => ⟨⟨a, c⟩, b⟩) fun _ _ x => x.1)) ?_)))
+  refine VQ.seq (((VP.syms (pa_vp h P)).withK (KA h P a) c.name a).mono
+    (fun σ s ⟨⟨⟨h1, sy⟩, k⟩, e⟩ => ⟨⟨m0_of h h1 e, sy⟩, k⟩) fun _ _ h => h) (VQ.seq
+    (VP.callSlot (by decide) ((VP.syms (call_vp h P c)).withK (KA h P a) c.name a)
+      (fun σ s hs => by rw [hs.2.2, ← hs.2.1]; exact hs.1.1.1.1.st.slot)
+      (fun _ _ _ _ h₁ h₂ => ⟨h₁.1.1.1.1.st.sp.trans h₂.1.1.1.1.st.sp.symm, h₁.2.2.trans h₂.2.2.symm⟩))
+    (VQ.reidx (rest_vp h P Q hP hidx hsh) (fun σ s ⟨⟨hv, sy⟩, _⟩ => ⟨w0_self h Q hv sy, rfl⟩)
+      fun σ τ t ⟨⟨hv, _⟩, _⟩ hg => fin_of h P hGv hv hg.1))
 
 end VG.Proof.RsaPss.Arm.Vf
 
@@ -397,9 +411,10 @@ variable (h : PssHash)
 /-- The body, for the hash function of the table `hash`, whose shape its
 index gives. -/
 theorem tab_vq {g : OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String} (P : EP) (Q : TF h g f fg dn P)
-    (hsh : h.sh = ofIdx (Spec.HashTable.index h.G)) (hidx : Spec.HashTable.index h.G ∈ idxs) (c : PdImpl) :
-    VQ (Sy (S h P)) (verifyBody f fg c.name c.code) (Fin h P.G P) :=
-  body_vq h P Q (by simp only [idxs, List.mem_cons, List.not_mem_nil, or_false] at hidx; omega_arith) hsh c
+    (hsh : h.sh = ofIdx (Spec.HashTable.index h.G)) (hidx : Spec.HashTable.index h.G ∈ idxs) (c : PdImpl)
+    (a : BitVec 32) :
+    VQ (fun σ s => Sy (S h P) σ s ∧ KA h P a σ ∧ s.syms c.name = a) (verifyBody f fg c.name c.code) (Fin h P.G P) :=
+  body_vq h P Q (by simp only [idxs, List.mem_cons, List.not_mem_nil, or_false] at hidx; omega_arith) hsh c a
 
 /-- A table of `MdHash`'s facts in a state with the same statics and words. -/
 theorem htab_keep {dn : String} {f : MdFns} {p ai ac ad : BitVec 32} {σ s : State} (H : HTab h dn f p ai ac ad σ)
@@ -520,9 +535,23 @@ theorem tf_of {s s' : State} {w : MVar} {wg : TVar} (hw : w ∈ mvs) (hwg : wg �
   ⟨fun _ x => x, fun _ x => x, fne_of hw, gne_of hwg, rfl, fun _ _ x sy hm => htab_keep w.h x sy hm,
     fun _ _ x sy hm => tabFacts_keep x sy hm⟩
 
+/-- The body's contract: the shared one, with the public operation's address
+in `r10`, and public. -/
+abbrev bodySpec (n : String) : Contract isa :=
+  Proof.Arm.Contract.reg n .r10 (Spec.RsaPss.verifyPrecomputedMdTableContract
+    ((abi.withFns [n]).withTables Spec.RsaPss.verifyPrecomputedMdTableSig
+      [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]) stackBytes)
+
+/-- The body's start holds its caller's `r10` in the push's slot. -/
+theorem entered_ka {s s' : State} {w : MVar} {wg : TVar} (hsp : 56 + frameBytes ≤ s.sp.toNat) :
+    KA w.h (epw (mvs := mvs) (vs := vs) s s' w wg) (s.gpr .r10) (entered frameBytes s) := by
+  simp only [KA, ep_lay]
+  exact entered_slot hsp
+
 theorem code_ok (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs) (c : PdImpl) {s : State}
-    (hs : (vspec mvs vs).pre s) :
-    WP isa (verifyCode mvs vs c) s fun t => abiPreserved s t ∧ (vspec mvs vs).post s t := by
+    (h' : (bodySpec (mvs := mvs) (vs := vs) c.name).pre s) :
+    WP isa (verifyCode mvs vs c) s fun t => abiPreserved s t ∧ (bodySpec (mvs := mvs) (vs := vs) c.name).post s t := by
+  have hs : (vspec mvs vs).pre s := h'.1
   obtain ⟨⟨T, hT, hh⟩, ⟨Tg, hTg, hhg⟩, -, hfit, hfitg, hdl⟩ := spec_tab hs
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
   obtain ⟨wg, hwg, rfl⟩ := List.mem_map.mp hTg
@@ -534,10 +563,11 @@ theorem code_ok (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs) (c :
   have hsp := spec_sp hs
   have hsp' : 56 + frameBytes ≤ s.sp.toNat := by simp only [stackBytes] at hsp; omega_using [hsp]
   let P := epw (mvs := mvs) (vs := vs) s s w wg
-  have hb := (tab_vq w.h P (tf_of hw hwg) w.shape w.mem c).1 _ _ st
+  have hb := (tab_vq w.h P (tf_of hw hwg) w.shape w.mem c (s.syms c.name)).1 _ _
+    ⟨st, (entered_ka hsp').trans h'.2, rfl⟩
   refine WP.mono (wrap_ok (by decide) (by omega_using [hsp']) (W := (P.lay w.h.D).W)
     (Q := fun r _ => Res w.h wg.g.G P (entered frameBytes s) r) (fun r hr => ?_)
-    (WP.mono hb fun u hu => ⟨hu.1.2.frame, hu.2⟩)) fun t ⟨abi, res⟩ => ⟨abi, ?_⟩
+    (WP.mono hb fun u hu => ⟨hu.1.2.frame, hu.2⟩)) fun t ⟨abi, res⟩ => ⟨abi, (?_ : (vspec mvs vs).post s t)⟩
   · rw [pushRegion_eq (F := frameBytes) (A := 48) (argv := P.argv w.h.D) (ro := (P.lay w.h.D).ro)
       (rw := (P.lay w.h.D).rw) hsp']
     exact hin.ok.push_apart r hr
@@ -567,8 +597,15 @@ theorem map_toNat_inj {w : Nat} {a b : List (BitVec w)} (hab : a.map (·.toNat) 
   (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 hab
 
 theorem code_ct (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs) (c : PdImpl) :
-    ConstantTime isa (vspec mvs vs).pre (vspec mvs vs).pub (verifyCode mvs vs c) := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂
+    ConstantTime isa (bodySpec (mvs := mvs) (vs := vs) c.name).pre (bodySpec (mvs := mvs) (vs := vs) c.name).pub
+      (verifyCode mvs vs c) := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁' h₂' hp' e₁ e₂
+  have h₁ : (vspec mvs vs).pre s₁ := h₁'.1
+  have h₂ : (vspec mvs vs).pre s₂ := h₂'.1
+  have hp : (vspec mvs vs).pub s₁ s₂ := (Proof.Arm.SigWrap.pub_withFnsT hp'.1).1
+  have hs₁ := spec_sp h₁
+  have hs₂ := spec_sp h₂
+  simp only [stackBytes] at hs₁ hs₂
   obtain ⟨⟨T, hT, hh₁⟩, ⟨Tg, hTg, hhg₁⟩, -, -, -, -⟩ := spec_tab h₁
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
   obtain ⟨wg, hwg, rfl⟩ := List.mem_map.mp hTg
@@ -602,19 +639,16 @@ theorem code_ct (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs) (c :
     (fun a b hh => by rw [hh.1, hh.2]; exact hsp)
     (fun a b hh => by rw [hh.1]; have := spec_sp h₁; simp only [stackBytes] at this; omega_using [this]) ?_
     s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
-  refine (tab_vq w.h (epw (mvs := mvs) (vs := vs) s₁ s₁ w wg) (tf_of hw hwg) w.shape w.mem c).2.mono ?_
-    fun _ _ _ => trivial
+  refine (tab_vq w.h (epw (mvs := mvs) (vs := vs) s₁ s₁ w wg) (tf_of hw hwg) w.shape w.mem c
+    (s₁.syms c.name)).2.mono ?_ fun _ _ _ => trivial
   rintro a b ⟨x, y, ⟨hx, hy⟩, ha, hb⟩
   rw [ha, hb, hx, hy]
-  exact ⟨_, _, entered_state hc hcg h₁ hw hwg hh₁ hhg₁ (s' := s₁) (fun _ _ => rfl),
-    by rw [hep]; exact entered_state hc hcg h₂ hw hwg hh₂ hhg₂ (s' := s₁) hsy'⟩
-
-/-- `vg_rsa_pss_verify_precomputed`, calling `c`, with the hash function any
-of the tables of `MdHash` of `mvs` and MGF1's any of the tables of `MdHash` of
-`vs`, meets the shared contract (satisfiable, `VfSat.lean`). -/
-theorem verify_verified (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs)
-    (hsat : ∃ s, (vspec mvs vs).pre s) (c : PdImpl) : Verified target (verifyCode mvs vs c) (vspec mvs vs) :=
-  ⟨fun _ hs => let ⟨t, s', he, hq⟩ := code_ok hc hcg c hs; ⟨t, s', he, hq.1, hq.2⟩, code_ct hc hcg c, hsat⟩
+  exact ⟨_, _, ⟨entered_state hc hcg h₁ hw hwg hh₁ hhg₁ (s' := s₁) (fun _ _ => rfl),
+      (entered_ka (by omega_using [hs₁])).trans h₁'.2, rfl⟩,
+    by
+      rw [hep]
+      exact ⟨entered_state hc hcg h₂ hw hwg hh₂ hhg₂ (s' := s₁) hsy',
+        (entered_ka (by omega_using [hs₂])).trans (h₂'.2.trans hp'.2.symm), hp'.2.symm⟩⟩
 
 end VG.Proof.RsaPss.Arm.Vf
 
@@ -1245,36 +1279,51 @@ theorem call_vpP (g : RsaOaep.Arm.OHash) (P : EP) (hP : PreP P) (v : Proof.Rsa.A
     rw [Res, sign_ok h g hi hk.2.1]
     exact this
 
+/-- The start's slot of `r10`, in its push, holds `a`. -/
+abbrev KA (P : EP) (a : BitVec 32) (σ : State) : Prop :=
+  σ.mem.readW ((P.lay h.D).fr ((P.lay h.D).F + 40)) 32 = a
+
 theorem body_vpP (g : OHash) {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String} (P : EP) (Q : TF h g f fg dn P)
-    (hP : PreP P) (v : Proof.Rsa.Arm.CrtImpl) :
-    VP (Sy (S h P)) (signBodyP f fg h.sh (Proof.Rsa.Arm.privNameP v) (Proof.Rsa.Arm.privCodeP v))
+    (hP : PreP P) (v : Proof.Rsa.Arm.CrtImpl) (a : BitVec 32) :
+    VP (fun σ s => Sy (S h P) σ s ∧ KA h P a σ ∧ s.syms (Proof.Rsa.Arm.privNameP v) = a)
+      (signBodyP f fg h.sh (Proof.Rsa.Arm.privNameP v) (Proof.Rsa.Arm.privCodeP v))
       (Sy (Fin h g.G P)) := by
   by_cases hP' : ∃ σ, In h.D P σ
   swap
-  · exact VP.empty fun σ s hs => hP' ⟨σ, hs.1.1⟩
+  · exact VP.empty fun σ s hs => hP' ⟨σ, hs.1.1.1⟩
   show VP _ (.seq (.block (signChk h.sh)) (.seq (.block (params ++ saltFits)) (.ite .ne signFail
     (.seq (signEnc f fg h.sh) (.seq (.block (privArgs ++ [sp0, Impl.RsaPss.Arm.ld .r4 (arg 24), st .r4 64,
       Impl.RsaPss.Arm.ld .r4 (arg 25), st .r4 68]))
-      (.call (Proof.Rsa.Arm.privNameP v) (Proof.Rsa.Arm.privCodeP v))))))) _
-  exact (VP.syms (chk_vp h P)).seq ((VP.syms (par_vp h P)).seq (VP.ite (fun _ _ _ _ h₁ h₂ => by
-      rw [VG.Proof.X25519.Arm.eval_ne, VG.Proof.X25519.Arm.eval_ne, h₁.1.2.2.2.2.2, h₂.1.2.2.2.2.2])
-    ((VP.syms (fail_vp h g.G P)).mono (fun _ _ ⟨⟨a, b⟩, c⟩ => ⟨⟨a, c⟩, b⟩) fun _ _ x => x)
-    (((enc_vp h P Q hP').mono (fun σ s ⟨⟨h1, sy⟩, e⟩ => ⟨e0_of h h1 e, sy⟩) fun _ _ h => h).seq
-      ((VP.syms (VP.block_append (pa_vp h g.G P) (pa2_vp h g.G P hP))).seq (VP.syms (call_vpP h g P hP v))))))
+      (Impl.Arm.callSlot (Proof.Rsa.Arm.privNameP v) Impl.RsaOaep.Arm.oFn (Proof.Rsa.Arm.privCodeP v))))))) _
+  refine VP.mono (G := fun σ s => Sy (Fin h g.G P) σ s ∧ KA h P a σ ∧ s.syms (Proof.Rsa.Arm.privNameP v) = a)
+    (((VP.syms (chk_vp h P)).withK (KA h P a) _ a).seq (((VP.syms (par_vp h P)).withK (KA h P a) _ a).seq
+    (VP.ite (fun _ _ _ _ h₁ h₂ => by
+      rw [VG.Proof.X25519.Arm.eval_ne, VG.Proof.X25519.Arm.eval_ne, h₁.1.1.2.2.2.2.2, h₂.1.1.2.2.2.2.2])
+    (((VP.syms (fail_vp h g.G P)).withK (KA h P a) _ a).mono
+      (fun _ _ ⟨⟨⟨a, b⟩, k⟩, c⟩ => ⟨⟨⟨a, c⟩, b⟩, k⟩) fun _ _ x => x)
+    ((((enc_vp h P Q hP').withK (KA h P a) _ a).mono
+      (fun σ s ⟨⟨⟨h1, sy⟩, k⟩, e⟩ => ⟨⟨e0_of h h1 e, sy⟩, k⟩) fun _ _ h => h).seq
+      (((VP.syms (VP.block_append (pa_vp h g.G P) (pa2_vp h g.G P hP))).withK (KA h P a) _ a).seq
+        (VP.callSlot (by decide) ((VP.syms (call_vpP h g P hP v)).withK (KA h P a) _ a)
+          (fun σ s hs => by rw [hs.2.2, ← hs.2.1]; exact hs.1.1.1.slot)
+          (fun _ _ _ _ h₁ h₂ => ⟨h₁.1.1.1.sp.trans h₂.1.1.1.sp.symm, h₁.2.2.trans h₂.2.2.symm⟩)))))))
+    (fun _ _ h => h) fun _ _ h => h.1
 
 /-- The body, for the hash function of the table `hash`, whose shape its
 index gives. -/
 theorem tab_vpP (g : OHash) {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String} (P : EP) (Q : TF h g f fg dn P)
     (hsh : h.sh = ofIdx (Spec.HashTable.index h.G)) (hidx : Spec.HashTable.index h.G ∈ idxs) (hP : PreP P)
-    (v : Proof.Rsa.Arm.CrtImpl) :
-    VP (Sy (S h P)) (signTabP f fg (Proof.Rsa.Arm.privNameP v) (Proof.Rsa.Arm.privCodeP v)) (Sy (Fin h g.G P)) := by
-  refine (idx_vp h P Q).seq (byLen_vp (D := Spec.HashTable.index h.G) (by
+    (v : Proof.Rsa.Arm.CrtImpl) (a : BitVec 32) :
+    VP (fun σ s => Sy (S h P) σ s ∧ KA h P a σ ∧ s.syms (Proof.Rsa.Arm.privNameP v) = a)
+      (signTabP f fg (Proof.Rsa.Arm.privNameP v) (Proof.Rsa.Arm.privCodeP v)) (Sy (Fin h g.G P)) := by
+  refine ((idx_vp h P Q).withK (KA h P a) _ a).seq (byLen_vp (D := Spec.HashTable.index h.G) (by
     simp only [idxs, List.mem_cons, List.not_mem_nil, or_false] at hidx
     rcases hidx with e | e | e | e | e | e | e | e <;> rw [e] <;> decide)
-    (fun _ _ hs => hs.2) (fun σ s v ⟨⟨⟨hi, st⟩, sy⟩, r1⟩ => ⟨⟨⟨hi, st.regs rfl rfl rfl rfl⟩, sy⟩, r1⟩) ?_
+    (fun _ _ hs => hs.1.2)
+    (fun σ s v ⟨⟨⟨⟨hi, st⟩, sy⟩, r1⟩, k⟩ => ⟨⟨⟨⟨hi, st.regs rfl rfl rfl rfl⟩, sy⟩, r1⟩, k⟩) ?_
     hidx idxs_certs)
   rw [← hsh]
-  exact (body_vpP h g P Q hP v).mono (fun _ _ hs => hs.1) fun _ _ x => x
+  exact (body_vpP h g P Q hP v a).mono (fun _ _ hs => ⟨hs.1.1, hs.2⟩) fun _ _ x => x
 
 /-! ## The entry -/
 
@@ -1504,9 +1553,24 @@ macro "sign_postP" : tactic => `(tactic| (
       Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Abi.withTables, Sig.wordIndex,
       abi, argRegs, reduceClassify, Loc.val]))
 
+/-- The body's contract: the shared one, with the private operation's
+address in `r10`, and public. -/
+abbrev bodySpecP (n : String) : Contract isa :=
+  Proof.Arm.Contract.reg n .r10 (Spec.RsaPss.signPrecomputedMdTableContract
+    ((abi.withFns [n]).withTables Spec.RsaPss.signPrecomputedMdTableSig
+      [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]) stackBytes)
+
+/-- The body's start holds its caller's `r10` in the push's slot. -/
+theorem entered_kaP {s s' : State} {w : MVar} {wg : TVar} (hsp : 56 + frameBytes ≤ s.sp.toNat) :
+    KA w.h (epwP (mvs := mvs) (vs := vs) s s' w wg) (s.gpr .r10) (entered frameBytes s) := by
+  simp only [KA, epP_lay]
+  exact entered_slot hsp
+
 theorem code_okP (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs) (v : Proof.Rsa.Arm.CrtImpl)
-    {s : State} (hs : (sspecP mvs vs).pre s) :
-    WP isa (signCodeP mvs vs v) s fun t => abiPreserved s t ∧ (sspecP mvs vs).post s t := by
+    {s : State} (h' : (bodySpecP (mvs := mvs) (vs := vs) (Proof.Rsa.Arm.privNameP v)).pre s) :
+    WP isa (signCodeP mvs vs v) s fun t =>
+      abiPreserved s t ∧ (bodySpecP (mvs := mvs) (vs := vs) (Proof.Rsa.Arm.privNameP v)).post s t := by
+  have hs : (sspecP mvs vs).pre s := h'.1
   obtain ⟨⟨T, hT, hh⟩, ⟨Tg, hTg, hhg⟩, -, hfit, hfitg, hdl⟩ := spec_tabP hs
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
   obtain ⟨wg, hwg, rfl⟩ := List.mem_map.mp hTg
@@ -1518,7 +1582,8 @@ theorem code_okP (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs) (v 
   obtain hsp' : 56 + frameBytes ≤ s.sp.toNat := Nat.le_trans (Nat.le_add_right _ _) hsp
   obtain hF : FrameOk frameBytes := by decide
   let P := epwP (mvs := mvs) (vs := vs) s s w wg
-  obtain hb := (tab_vpP w.h wg.g P (tf_ofP hw hwg) w.shape w.mem hP v).wp _ _ st
+  obtain hb := (tab_vpP w.h wg.g P (tf_ofP hw hwg) w.shape w.mem hP v (s.syms (Proof.Rsa.Arm.privNameP v))).wp _ _
+    ⟨st, (entered_kaP hsp').trans h'.2, rfl⟩
   refine WP.mono (wrap_ok hF (by rw [Nat.add_comm]; exact hsp') (W := (P.lay w.h.D).W)
     (Q := fun r m => Res w.h wg.g.G P (entered frameBytes s) m r) (fun r hr => ?_)
     (WP.mono hb fun u hu => ⟨hu.1.1.2.frame, hu.1.2⟩)
@@ -1527,7 +1592,8 @@ theorem code_okP (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs) (v 
       exact writtenOutcome_frame hf
         (released_apart (F := frameBytes) (A := 88) (C := 3488) (argv := (P.lay w.h.D).argv) (ro := (P.lay w.h.D).ro)
           (rw := (P.lay w.h.D).rw) hin.ok hsp' (R := P.OUT) (Or.inr (by simp)))
-        (by change P.OUT.len ≤ 2 ^ 64; omega_using [fit]) hres)) fun t ⟨abi, res⟩ => ⟨abi, ?_⟩
+        (by change P.OUT.len ≤ 2 ^ 64; omega_using [fit]) hres)) fun t ⟨abi, res⟩ =>
+      ⟨abi, (?_ : (sspecP mvs vs).post s t)⟩
   · rw [pushRegion_eq (F := frameBytes) (A := 88) (C := 3488) (argv := (P.lay w.h.D).argv) (ro := (P.lay w.h.D).ro)
       (rw := (P.lay w.h.D).rw) hsp']
     exact hin.ok.push_apart r hr
@@ -1558,8 +1624,14 @@ theorem code_okP (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs) (v 
     exact res
 
 theorem code_ctP (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs) (v : Proof.Rsa.Arm.CrtImpl) :
-    ConstantTime isa (sspecP mvs vs).pre (sspecP mvs vs).pub (signCodeP mvs vs v) := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂
+    ConstantTime isa (bodySpecP (mvs := mvs) (vs := vs) (Proof.Rsa.Arm.privNameP v)).pre
+      (bodySpecP (mvs := mvs) (vs := vs) (Proof.Rsa.Arm.privNameP v)).pub (signCodeP mvs vs v) := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁' h₂' hp' e₁ e₂
+  have h₁ : (sspecP mvs vs).pre s₁ := h₁'.1
+  have h₂ : (sspecP mvs vs).pre s₂ := h₂'.1
+  have hp : (sspecP mvs vs).pub s₁ s₂ := (Proof.Arm.SigWrap.pub_withFnsT hp'.1).1
+  have hs₁ : 56 + frameBytes ≤ s₁.sp.toNat := Nat.le_trans (Nat.le_add_right _ _) (spec_spP h₁)
+  have hs₂ : 56 + frameBytes ≤ s₂.sp.toNat := Nat.le_trans (Nat.le_add_right _ _) (spec_spP h₂)
   obtain ⟨⟨T, hT, hh₁⟩, ⟨Tg, hTg, hhg₁⟩, -, -, -, -⟩ := spec_tabP h₁
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
   obtain ⟨wg, hwg, rfl⟩ := List.mem_map.mp hTg
@@ -1594,18 +1666,14 @@ theorem code_ctP (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs) (v 
     (fun a b hh => by rw [hh.1]; exact Nat.le_trans (Nat.le_add_right _ _) (spec_spP h₁)) ?_
     s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
   obtain ⟨st₁, hP⟩ := entered_stateP hc hcg h₁ hw hwg hh₁ hhg₁ (s' := s₁) (fun _ _ => rfl)
-  refine (tab_vpP w.h wg.g (epwP (mvs := mvs) (vs := vs) s₁ s₁ w wg) (tf_ofP hw hwg) w.shape w.mem hP v).ct.mono ?_
-    fun _ _ _ => trivial
+  refine (tab_vpP w.h wg.g (epwP (mvs := mvs) (vs := vs) s₁ s₁ w wg) (tf_ofP hw hwg) w.shape w.mem hP v
+    (s₁.syms (Proof.Rsa.Arm.privNameP v))).ct.mono ?_ fun _ _ _ => trivial
   rintro a b ⟨x, y, ⟨hx, hy⟩, ha, hb⟩
   rw [ha, hb, hx, hy]
-  exact ⟨_, _, st₁, by rw [hep]; exact (entered_stateP hc hcg h₂ hw hwg hh₂ hhg₂ (s' := s₁) hsy').1⟩
-
-/-- `vg_rsa_pss_sign_precomputed`, calling `vg_rsa_private_checked_precomputed` over `v`, with the
-hash function any of the tables of `MdHash` of `mvs` and MGF1's any of the
-tables of `MdHash` of `vs`, meets its contract (satisfiable, `SgSat.lean`). -/
-theorem sign_verifiedP (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs)
-    (hsat : ∃ s, (sspecP mvs vs).pre s) (v : Proof.Rsa.Arm.CrtImpl) : Verified target (signCodeP mvs vs v) (sspecP mvs vs) :=
-  ⟨fun _ hs => let ⟨t, s', he, hq⟩ := code_okP hc hcg v hs; ⟨t, s', he, hq.1, hq.2⟩, code_ctP hc hcg v, hsat⟩
+  exact ⟨_, _, ⟨st₁, (entered_kaP hs₁).trans h₁'.2, rfl⟩, by
+    rw [hep]
+    exact ⟨(entered_stateP hc hcg h₂ hw hwg hh₂ hhg₂ (s' := s₁) hsy').1,
+      (entered_kaP hs₂).trans (h₂'.2.trans hp'.2.symm), hp'.2.symm⟩⟩
 
 end
 
@@ -1970,7 +2038,8 @@ theorem sign_pre_ofP {hs ts : List FnTable} {D : Nat} (hD : D ≤ 64) {s : State
     (hd : Spec.RsaPss.digestLenOk 32 s.mem 0x300000 (BitVec.ofNat 32 D))
     (hkey : Spec.Rsa.privatePrecompute (Spec.Rsa.bytesAt s.mem 0x2000 64) (Spec.Rsa.bytesAt s.mem 0x4200 32)
       (Spec.Rsa.bytesAt s.mem 0x4300 32) = some (Spec.Rsa.wordsAt s.mem 0x4800 24)) :
-    (specP hs ts).pre s := by
+    (Spec.RsaPss.signPrecomputedMdTableContract
+      (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", hs), ("mgf1", ts)]) 3776).pre s := by
   have g0 : s.gpr .r0 = 0x1000 := by rw [hg]; rfl
   have g1 : s.gpr .r1 = 64 := by rw [hg]; rfl
   have g2 : s.gpr .r2 = 0x2000 := by rw [hg]; rfl
@@ -2012,7 +2081,10 @@ theorem sign_pre_ofP {hs ts : List FnTable} {D : Nat} (hD : D ≤ 64) {s : State
 theorem sign_sat_ofP {mvs : List MVar} {vs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ mvs) (hwg : wg ∈ vs)
     (hl : (allNames mvs vs).length < 2 ^ 24) {D : Nat} (hD : D ≤ 64) (hlen : w.h.G.len = D)
     (hb : ∀ j < 22, stackArg (satStateP D) j = BitVec.ofNat 32 ((satArgsP D).getD j 0)) :
-    (specP (MdHashTable.Arm.tables mvs) (HashTable.Arm.tables vs)).pre (withTabs (satStateP D) mvs vs w wg) :=
+    (Spec.RsaPss.signPrecomputedMdTableContract
+      (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig
+        [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]) 3776).pre
+      (withTabs (satStateP D) mvs vs w wg) :=
   sign_pre_ofP hD rfl rfl (fun j hj => (withTabs_arg _ (sat_argsP D j hj)).trans (hb j hj)) rfl rfl
     ⟨_, List.mem_map_of_mem hw, withTabs_heldH _⟩ ⟨_, List.mem_map_of_mem hwg, withTabs_heldG _⟩
     (by rw [List.append_nil]; exact symsOf32_distinct hl) (fun H hH => by
@@ -2030,7 +2102,9 @@ theorem sign_sat_ofP {mvs : List MVar} {vs : List TVar} {w : MVar} {wg : TVar} (
 satisfiable. -/
 theorem sign_satP {mvs : List MVar} {vs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ mvs) (hwg : wg ∈ vs)
     (hl : (allNames mvs vs).length < 2 ^ 24) :
-    ∃ s, (specP (MdHashTable.Arm.tables mvs) (HashTable.Arm.tables vs)).pre s := by
+    ∃ s, (Spec.RsaPss.signPrecomputedMdTableContract
+      (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig
+        [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]) 3776).pre s := by
   have hG : w.h.G ∈ Spec.Mgf1.hashes := List.mem_of_getElem? w.idx
   have hlen : w.h.G.len = 16 ∨ w.h.G.len = 20 ∨ w.h.G.len = 28 ∨ w.h.G.len = 32 ∨ w.h.G.len = 48 ∨
       w.h.G.len = 64 := by
@@ -2116,6 +2190,12 @@ theorem sat_b32 : ∀ j < 12, stackArg (satState 32) j = satArgs 32 j := by deci
 theorem sat_b48 : ∀ j < 12, stackArg (satState 48) j = satArgs 48 j := by decide
 theorem sat_b64 : ∀ j < 12, stackArg (satState 64) j = satArgs 64 j := by decide
 
+/-- The shared contract, with the hash function one of the tables `hs`,
+MGF1's one of `ts`, and the wrapper's stack. -/
+abbrev wspec (hs ts : List FnTable) : Contract isa :=
+  Spec.RsaPss.verifyPrecomputedMdTableContract
+    (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", hs), ("mgf1", ts)]) 344
+
 /-- Verification's precondition, from the facts of a state. -/
 theorem verify_pre_of {hs ts : List FnTable} {D : Nat} (hD : D ≤ 64) {s : State}
     (hg : s.gpr = (satState D).gpr) (hsp : s.sp = (satState D).sp) (ha : ∀ j < 12, stackArg s j = satArgs D j)
@@ -2125,7 +2205,7 @@ theorem verify_pre_of {hs ts : List FnTable} {D : Nat} (hD : D ≤ 64) {s : Stat
     (hsy : ((hs.map (fun T : FnTable => T.fns)).flatten ++ ((ts.map (fun T : FnTable => T.fns)).flatten ++ [])).Pairwise
       fun f g => f ≠ g → (s.syms f).setWidth 64 ≠ (s.syms g).setWidth 64)
     (hd : Spec.RsaPss.digestLenOk 32 s.mem 0x300000 (BitVec.ofNat 32 D)) :
-    (spec hs ts).pre s := by
+    (wspec hs ts).pre s := by
   have g0 : s.gpr .r0 = 0x2000 := by rw [hg]; rfl
   have g1 : s.gpr .r1 = 64 := by rw [hg]; rfl
   have g2 : s.gpr .r2 = 0x2100 := by rw [hg]; rfl
@@ -2167,7 +2247,7 @@ theorem verify_pre_of {hs ts : List FnTable} {D : Nat} (hD : D ≤ 64) {s : Stat
 theorem verify_sat_of {mvs : List MVar} {vs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ mvs) (hwg : wg ∈ vs)
     (hl : (allNames mvs vs).length < 2 ^ 24) {D : Nat} (hD : D ≤ 64) (hlen : w.h.G.len = D)
     (hb : ∀ j < 12, stackArg (satState D) j = satArgs D j) :
-    (spec (MdHashTable.Arm.tables mvs) (HashTable.Arm.tables vs)).pre (withTabs (satState D) mvs vs w wg) :=
+    (wspec (MdHashTable.Arm.tables mvs) (HashTable.Arm.tables vs)).pre (withTabs (satState D) mvs vs w wg) :=
   verify_pre_of hD rfl rfl (fun j hj => (withTabs_arg _ (sat_args D j hj)).trans (hb j hj)) rfl rfl
     ⟨_, List.mem_map_of_mem hw, withTabs_heldH _⟩ ⟨_, List.mem_map_of_mem hwg, withTabs_heldG _⟩
     (by rw [List.append_nil]; exact symsOf32_distinct hl) fun H hH => by
@@ -2181,10 +2261,11 @@ theorem verify_sat_of {mvs : List MVar} {vs : List TVar} {w : MVar} {wg : TVar} 
       subst hH
       rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hD]), hlen]
 
-/-- Verification's contract, with the tables of `mvs` and `vs`, is satisfiable. -/
+/-- Verification's contract, with the tables of `mvs` and `vs` and the
+wrapper's stack, is satisfiable. -/
 theorem verify_sat {mvs : List MVar} {vs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ mvs) (hwg : wg ∈ vs)
     (hl : (allNames mvs vs).length < 2 ^ 24) :
-    ∃ s, (spec (MdHashTable.Arm.tables mvs) (HashTable.Arm.tables vs)).pre s := by
+    ∃ s, (wspec (MdHashTable.Arm.tables mvs) (HashTable.Arm.tables vs)).pre s := by
   have hG : w.h.G ∈ Spec.Mgf1.hashes := List.mem_of_getElem? w.idx
   have hlen : w.h.G.len = 16 ∨ w.h.G.len = 20 ∨ w.h.G.len = 28 ∨ w.h.G.len = 32 ∨ w.h.G.len = 48 ∨
       w.h.G.len = 64 := by
@@ -2212,7 +2293,9 @@ What the registrations check of the hash functions whose tables a function
 takes (`OK`), and the instances' proofs against the contracts the
 registrations state, with the hash function any of the tables of `MdHash`
 and MGF1's any of the tables of `MdHash`: signing (`sign_ok`) and
-verification (`verify_ok`).
+verification, a wrapper around a body shared by every public operation
+(`Vf.wrapped_verified`), whose contract reads memory only within its
+buffers and tables (`Vf.local_ok`).
 -/
 
 @[expose] public section
@@ -2239,18 +2322,146 @@ theorem sign_ok {mvs : List MVar} {vs : List TVar} (hok : OK mvs vs) (v : Proof.
   Sg.sign_verified hok.1 hok.2.1 (let ⟨_, hw⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.1
     let ⟨_, hwg⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.2; Sg.sign_sat hw hwg hok.2.2.1) v
 
-/-- `vg_rsa_pss_sign_precomputed`, with the tables of `mvs` and `vs` and
-`vg_rsa_private_checked_precomputed` over `v`. -/
-theorem signP_ok {mvs : List MVar} {vs : List TVar} (hok : OK mvs vs) (v : Proof.Rsa.Arm.CrtImpl) :
-    Verified target (Sg.signCodeP mvs vs v) (Sg.sspecP mvs vs) :=
-  Sg.sign_verifiedP hok.1 hok.2.1 (let ⟨_, hw⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.1
-    let ⟨_, hwg⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.2; Sg.sign_satP hw hwg hok.2.2.1) v
+/-! ## Verification's wrapper -/
 
-/-- `vg_rsa_pss_verify_precomputed`, with the tables of `mvs` and `vs`,
-calling `c`. -/
-theorem verify_ok {mvs : List MVar} {vs : List TVar} (hok : OK mvs vs) (c : RsaPkcs1Sig.Arm.PdImpl) :
-    Verified target (Vf.verifyCode mvs vs c) (Vf.vspec mvs vs) :=
-  Vf.verify_verified hok.1 hok.2.1 (let ⟨_, hw⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.1
-    let ⟨_, hwg⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.2; Vf.verify_sat hw hwg hok.2.2.1) c
+namespace Vf
+
+open VG.Proof.RsaPkcs1Sig.Arm (PdImpl agree_bytes agree_words hashAt_agree)
+
+/-- The shared contract's precondition, postcondition and leakage. -/
+def vPre (pb : Nat) : Curry (Spec.RsaPss.verifyPrecomputedMdTableSig.words pb) (Mem → Prop) :=
+  fun _n nLen _e eLen _digest digestLen _sig sigLen _saltLen _anySaltLen _scratch scratchLen _pre preLen hash _mgf1
+      m =>
+    Spec.Rsa.lenValid nLen.toNat ∧ 1 ≤ eLen.toNat ∧ eLen.toNat ≤ nLen.toNat ∧
+      sigLen.toNat = nLen.toNat ∧ Spec.RsaPss.publicScratchWords nLen.toNat ≤ scratchLen.toNat ∧
+      preLen.toNat = Spec.Rsa.precomputedWords nLen.toNat ∧ Spec.RsaPss.digestLenOk pb m hash digestLen
+
+def vPost (pb : Nat) : Spec.RsaPss.verifyPrecomputedMdTableSig.Post pb :=
+  fun n nLen e eLen digest _digestLen sig _sigLen saltLen anySaltLen _scratch _scratchLen pre preLen hash mgf1 m _m'
+      r =>
+    ∃ H G, Spec.MdHashTable.hashAt pb m hash = some H ∧ Spec.MdHashTable.hashAt pb m mgf1 = some G ∧
+      (Spec.Rsa.publicPrecompute (Spec.Rsa.bytesAt m n nLen.toNat) = some (Spec.Rsa.wordsAt m pre preLen.toNat) →
+        r = if Spec.RsaPss.verify H G (Spec.Rsa.bytesAt m n nLen.toNat) (Spec.Rsa.bytesAt m e eLen.toNat)
+            (Spec.Rsa.bytesAt m digest H.len) (Spec.Rsa.bytesAt m sig nLen.toNat)
+            (Spec.RsaPss.expectedSaltLen saltLen anySaltLen) then 1 else 0)
+
+def vLeak (pb : Nat) : Curry (Spec.RsaPss.verifyPrecomputedMdTableSig.words pb) (Mem → List Nat) :=
+  fun n nLen e eLen _digest _digestLen _sig _sigLen _saltLen _anySaltLen _scratch _scratchLen pre preLen _hash _mgf1
+      m =>
+    (Spec.Rsa.bytesAt m n nLen.toNat ++ Spec.Rsa.bytesAt m e eLen.toNat).map (·.toNat) ++
+      (Spec.Rsa.wordsAt m pre preLen.toNat).map (·.toNat)
+
+theorem contract_eq (n : String) (hs ts : List FnTable) (stack : Nat) :
+    Spec.RsaPss.verifyPrecomputedMdTableContract
+        ((abi.withFns [n]).withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", hs), ("mgf1", ts)]) stack =
+      Spec.RsaPss.verifyPrecomputedMdTableSig.contract
+        ((abi.withFns [n]).withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", hs), ("mgf1", ts)])
+        (vPre 32) (vPost 32) true stack (some (vLeak 32)) := rfl
+
+/-- What the contract reads of memory, it reads in the buffers and tables. -/
+theorem local_ok : Proof.Arm.SigWrap.SigLocal 32 Spec.RsaPss.verifyPrecomputedMdTableSig (vPre 32) (vPost 32)
+    (some (vLeak 32)) where
+  lists m m' vs := Proof.Arm.SigWrap.lists_indep _ _ _ _ _ rfl
+  descs vs := Proof.Arm.SigWrap.descs_nil' _ _ _ rfl
+  preIn
+    | [_, _, _, _, _, _, _, _, _, _, _, _, _, _, hT, gT], m, m', _, ha, h => by
+      have hl : ∀ r ∈ Sig.lists 32 m Spec.RsaPss.verifyPrecomputedMdTableSig.params
+          [_, _, _, _, _, _, _, _, _, _, _, _, _, _, hT, gT], ∀ a, r.Contains a 1 → m a = m' a :=
+        fun r hr => ha r (List.mem_append_right _ hr)
+      simp only [Spec.RsaPss.verifyPrecomputedMdTableSig, Spec.MdHashTable.param, Sig.lists, List.mem_cons,
+        List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hl
+      change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m at h
+      change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m'
+      dsimp only [Curry.apply, ArgWord.ofRaw, vPre] at h ⊢
+      exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, fun H hH =>
+        h.2.2.2.2.2.2 H (by rw [← hashAt_agree hl.1]; exact hH)⟩
+  postIn
+    | [n, nL, e, eL, d, dL, g, gL, _, _, _, _, p, pL, hT, gT], m, m', _, _, _, ha, hp, h => by
+      have hb := fun b hb => Proof.Arm.SigWrap.Agree.buf ha (b := b) hb
+      simp only [Spec.RsaPss.verifyPrecomputedMdTableSig, Spec.MdHashTable.param, Sig.bufs, List.mem_cons,
+        List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+      have hl : ∀ r ∈ Sig.lists 32 m Spec.RsaPss.verifyPrecomputedMdTableSig.params
+          [n, nL, e, eL, d, dL, g, gL, _, _, _, _, p, pL, hT, gT], ∀ a, r.Contains a 1 → m a = m' a :=
+        fun r hr => ha r (List.mem_append_right _ hr)
+      simp only [Spec.RsaPss.verifyPrecomputedMdTableSig, Spec.MdHashTable.param, Sig.lists, List.mem_cons,
+        List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hl
+      change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ m' at hp
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ _ _ at h
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ _ _
+      dsimp only [Curry.apply, ArgWord.ofRaw, vPre, vPost] at hp h ⊢
+      obtain ⟨H, G, hH, hG, hr⟩ := h
+      have eH := hashAt_agree hl.1
+      have eG := hashAt_agree hl.2
+      have hlen := hp.2.2.2.2.2.2 H (by rw [eH]; exact hH)
+      have bd := agree_bytes hb.2.2.1
+      have bg := agree_bytes hb.2.2.2.1
+      rw [hlen] at bd
+      rw [hp.2.2.2.1] at bg
+      refine ⟨H, G, by rw [eH]; exact hH, by rw [eG]; exact hG, ?_⟩
+      simp only [agree_bytes hb.1, agree_bytes hb.2.1, agree_words hb.2.2.2.2.2, bd, bg]
+      exact hr
+  postOut
+    | [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _], _, _, _, _, _, _, _, h => h
+  leak f hf
+    | [n, nL, e, eL, _, _, _, _, _, _, _, _, p, pL, _, _], m, m', _, ha, _ => by
+      cases hf
+      have hb := fun b hb => Proof.Arm.SigWrap.Agree.buf ha (b := b) hb
+      simp only [Spec.RsaPss.verifyPrecomputedMdTableSig, Spec.MdHashTable.param, Sig.bufs, List.mem_cons,
+        List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+      change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _ = _
+      change _ = @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _] _ _ _
+      dsimp only [Curry.apply, ArgWord.ofRaw, vLeak]
+      simp only [agree_bytes hb.1, agree_bytes hb.2.1, agree_words hb.2.2.2.2.2]
+
+/-- The tables' words fit their parameters'. -/
+theorem tablesFit (mvs : List MVar) (vs : List TVar) :
+    Proof.Arm.SigWrap.TablesFit Spec.RsaPss.verifyPrecomputedMdTableSig
+      [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)] := by
+  intro t ht
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+  rcases ht with rfl | rfl
+  · refine ⟨_, rfl, fun T hT => ?_⟩
+    obtain ⟨w, -, rfl⟩ := List.mem_map.mp hT
+    exact Nat.le_of_eq rfl
+  · refine ⟨_, rfl, fun T hT => ?_⟩
+    obtain ⟨w, -, rfl⟩ := List.mem_map.mp hT
+    exact Nat.le_of_eq rfl
+
+theorem wrapOk (mvs : List MVar) (vs : List TVar) (n : String) :
+    Proof.Arm.SigWrap.WrapOk
+      ((abi.withFns [n]).withTables Spec.RsaPss.verifyPrecomputedMdTableSig
+        [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)])
+      Spec.RsaPss.verifyPrecomputedMdTableSig n (vPre 32) (vPost 32) (some (vLeak 32)) 12 stackBytes where
+  abi := (Proof.Arm.SigWrap.WrapAbi.withFns (List.mem_singleton_self _) _).withTables (tablesFit mvs vs)
+  loc := local_ok
+  all := by
+    show (Proof.Arm.SigWrap.widthsOf 32 Spec.RsaPss.verifyPrecomputedMdTableSig).all (fun w => w = 32 ∨ w = 64) = true
+    decide
+  tk := by
+    show Proof.Arm.SigWrap.total (Proof.Arm.SigWrap.widthsOf 32 Spec.RsaPss.verifyPrecomputedMdTableSig) = 4 * 12
+    decide
+  k0 := by decide
+  kb := by decide
+  enc := by decide
+  st0 := by decide
+
+/-- `vg_rsa_pss_verify_precomputed`, calling `c`, with the hash function any
+of the tables of `MdHash` of `mvs` and MGF1's any of the tables of `MdHash` of
+`vs`: the body shared by every `c`, called with `c`'s address, meets the
+shared contract with `c`'s address public. -/
+theorem wrapped_verified {mvs : List MVar} {vs : List TVar} (hok : OK mvs vs) (c : PdImpl)
+    (hst : FrameStack.armStack (verifyCode mvs vs c) ≤ stackBytes) :
+    Verified target (Impl.Arm.sigWrap 12 c.name Impl.RsaPss.Arm.verifyBodyName (verifyCode mvs vs c))
+      (Spec.RsaPss.verifyPrecomputedMdTableContract
+        ((abi.withFns [c.name]).withTables Spec.RsaPss.verifyPrecomputedMdTableSig
+          [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)])
+        (stackBytes + (8 + Impl.Arm.wrapBytes 12))) :=
+  Proof.Arm.SigWrap.sigWrap_verified (wrapOk mvs vs c.name)
+    (fun _ h => let ⟨t, s', he, hq⟩ := code_ok hok.1 hok.2.1 c h; ⟨t, s', he, hq.1, hq.2⟩) (code_ct hok.1 hok.2.1 c) hst
+    (let ⟨_, hw⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.1
+      let ⟨_, hwg⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.2
+      let ⟨s, h⟩ := verify_sat hw hwg hok.2.2.1; ⟨s, h⟩)
+
+end Vf
 
 end VG.Proof.RsaPss.Arm

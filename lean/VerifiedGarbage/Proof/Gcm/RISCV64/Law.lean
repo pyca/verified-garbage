@@ -582,7 +582,7 @@ theorem core_ok (h1 h0 : BitVec 64) {kx : Nat → BitVec 64} (hk : KeyOf kx (kdO
   have hr0 : a₁₂.g .s5 = (redW l h c).2 := by
     rw [e₁₂, k₁₁ .s9 (by decide), k₁₁ .a4 (by decide), k₁₀ .s9 (by decide), k₁₀ .a4 (by decide), e₉,
       k₉ .a4 (by decide), hu, k₈ .s9 (by decide), k₈ .s6 (by decide), k₇ .s6 (by decide), y₇, k₆ .s9 (by decide), y₅,
-      k₄ .s9 (by decide), y₃, hh0, hh1, l0, l1, redW, vdword_xor _ _ 1, vdword_xor _ _ 1, xor_mid]
+      k₄ .s9 (by decide), y₃, hh0, hh1, l0, l1, redW]; dsimp only; rw [vdword_xor _ _ 1, vdword_xor _ _ 1, xor_mid]
   refine ⟨?_, ?_, ?_⟩
   · rw [hr1, hr0, ← Spread.mul_words, mulW, ← hl, ← hh, ← hc, BitVec.xor_comm (a.g .s4)]
     simp only [kdOf, BitVec.xor_comm (keyW1 h1 h0)]

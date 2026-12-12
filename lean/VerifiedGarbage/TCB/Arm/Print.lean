@@ -10,6 +10,21 @@ public import VerifiedGarbage.TCB.Arm.Target
 **Trusted.** Emits the unified assembler language (UAL) accepted by Rust's
 `asm!`/`naked_asm!` on 32-bit ARM, valid for both the ARM and the Thumb
 instruction sets.
+
+`align k` (`Isa.lean`) prints as `.p2align k`, which the assembler fills, in
+a code section, with NOPs of the instruction set being assembled: the A32
+NOP (encoding A1, four bytes) in ARM state, and in Thumb state the 16-bit
+NOP (encoding T1), and the 32-bit one (T2) where it fits, every offset in a
+function being even. So where the code before it falls through, the padding
+is executed, and `align` is a NOP in the model: DDI 0406C A8.8.119, "NOP":
+"No Operation does nothing. This instruction can be used for instruction
+alignment purposes." NOP is in ARMv7's ARM and Thumb instruction sets
+(encodings A1, T1 and T2: ARMv6K, ARMv6T2, ARMv7), so `align` requires no
+feature. The directive also raises the alignment of the function's section
+to `2 ^ k` bytes (`naked_asm!` gives each function a section of its own), so
+`align k` as a function's first instruction places its start on that
+boundary with no padding before it. The printer refuses any `k` but 4, 5 and
+6 (16-, 32- and 64-byte boundaries), as AArch64's does.
 -/
 
 @[expose] public section
@@ -60,6 +75,7 @@ def Instr.asm : Instr → List String
   | .blx m => [s!"blx {m.name}"]
   | .push rs => [s!"push \{{", ".intercalate (rs.map Reg.name)}}"]
   | .pop t n => [s!"ldr {t.name}, [sp], #{n}"]
+  | .align k => [s!".p2align {k}"]
 
 def Cond.name : Cond → String
   | .eq => "eq" | .ne => "ne"
@@ -70,6 +86,10 @@ def printer : Printer isa where
   jump l := s!"b {l}"
   ret := [.text "bx lr"]
   call := "bl"
+  unencodable
+    | .align k =>
+      if k ∈ [4, 5, 6] then none else some s!"`.p2align {k}`: only 4, 5 and 6 are allowed"
+    | _ => none
   -- `umaal` assembles only for ARMv7-A, -R and ARMv7E-M (not for
   -- `thumbv7m-none-eabi`, the Cortex-M3), and its timing is known not to
   -- depend on its operands only on A-profile cores (`TCB/Arm/Isa.lean`): code

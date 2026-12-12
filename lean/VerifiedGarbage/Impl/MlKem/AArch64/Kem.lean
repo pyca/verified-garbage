@@ -5,9 +5,11 @@ public import VerifiedGarbage.Impl.MlKem.AArch64.KeyGen
 /-!
 # ML-KEM on AArch64: what `encaps` and `decaps` share
 
-Both keep four pointers in `x25`–`x28` (`scratch` in `x28`), the AND of
-`sample_ntt`'s results in `x24`, and save our caller's values of these and
-of `x30` in `scratch` (`kemPrologue`, `kemEpilogue`): the Keccak functions
+Both keep three pointers in `x25`–`x27` (`scratch` in `x27`) and a fourth in
+`scratch` (`A2`), the AND of `sample_ntt`'s results in `x24`, and save our
+caller's values of these and of `x30` in `scratch` (`kemPrologue`,
+`kemEpilogue`), so that no instruction names `x28`, which Go's arm64 keeps
+its `g` in at every instruction: the Keccak functions
 keep these registers, and restore the others they use from memory. Both run K-PKE.Encrypt (FIPS 203
 Algorithm 14) after sampling `Â` (from `ρ ‖ j ‖ i` at `SB`):
 `ŷ`, `u` and `v`, with `r` at `RB`, and `ek`, `m` and the
@@ -52,6 +54,8 @@ def PP : Nat := TP L + 1024
 def TH : Nat := PP L + 1024
 def CB : Nat := TH L + 1024
 def SV : Nat := CB L + L.ctLen
+/-- Where pointer 2 is kept, after our caller's registers. -/
+def A2 : Nat := SV L + 40
 
 /-- `Â[i, j]`. -/
 def aOff (i j : Nat) : Nat := AH + 1024 * (L.k * i + j)
@@ -64,25 +68,26 @@ open KEM
 
 /-! ## Registers -/
 
-/-- The callee-saved register that keeps pointer `k` (`scratch` is `k = 3`). -/
-def slotReg (k : Nat) : Reg := [Reg.x25, .x26, .x27, .x28].getD k .x28
+/-- The callee-saved register that keeps pointer `k` (`scratch` is `k = 3`),
+for `k ≠ 2`: pointer 2 is in `scratch` (`A2`). -/
+def slotReg (k : Nat) : Reg := [Reg.x25, .x26, .x27, .x27].getD k .x27
 
 /-- The register argument `b` comes in. -/
 def argReg (b : Nat) : Reg := [Reg.x0, .x1, .x2, .x3, .x4].getD b .x5
 
-/-- The registers saved in `scratch`, `x28` last. -/
-def kemOwn : List Reg := [.x24, .x30, .x25, .x26, .x27, .x28]
+/-- The registers saved in `scratch`, `x27` last. -/
+def kemOwn : List Reg := [.x24, .x30, .x25, .x26, .x27]
 
 /-! ## Building blocks -/
 
 /-- `f ← f - g`. -/
 def subAt (f g : Nat) : Prog isa :=
-  .seq (.block (ptrTo .x0 .x28 f ++ ptrTo .x1 .x28 g)) (.call "vg_mlkem_sub" sub)
+  .seq (.block (ptrTo .x0 .x27 f ++ ptrTo .x1 .x27 g)) (.call "vg_mlkem_sub" sub)
 
 /-- `ByteEncode_d(Compress_d(f))` of the polynomial at `off` into `b + o`, by
 the function `name` (`code`). -/
 def ceWith (name : String) (code : Prog isa) (off d : Nat) (b : Reg) (o : Nat) : Prog isa :=
-  .seq (.block (ptrTo .x0 .x28 off ++ (.movz .x .x1 (BitVec.ofNat 16 d) 0 :: ptrTo .x2 b o) ++
+  .seq (.block (ptrTo .x0 .x27 off ++ (.movz .x .x1 (BitVec.ofNat 16 d) 0 :: ptrTo .x2 b o) ++
       ([.movz .x .x3 (BitVec.ofNat 16 (32 * d)) 0] : List Instr)))
     (.call name code)
 
@@ -90,7 +95,7 @@ def ceWith (name : String) (code : Prog isa) (off d : Nat) (b : Reg) (o : Nat) :
 function `name` (`code`). -/
 def ddWith (name : String) (code : Prog isa) (b : Reg) (o d off : Nat) : Prog isa :=
   .seq (.block (ptrTo .x0 b o ++ ([.movz .x .x1 (BitVec.ofNat 16 (32 * d)) 0,
-      .movz .x .x2 (BitVec.ofNat 16 d) 0] : List Instr) ++ ptrTo .x3 .x28 off))
+      .movz .x .x2 (BitVec.ofNat 16 d) 0] : List Instr) ++ ptrTo .x3 .x27 off))
     (.call name code)
 
 /-- `ByteEncode_d(Compress_d(f))`, for the widths of ML-KEM-768 (here `d = 1`). -/
@@ -109,14 +114,14 @@ namespace KemLay
 variable (L : KemLay)
 
 /-- Save our caller's registers in `scratch` (argument `sc`), keep the
-arguments `slots` in `x25`–`x28`, and set `x24` to 1. -/
+arguments `slots` in `x25`, `x26`, `scratch` (`A2`) and `x27`, and set `x24` to 1. -/
 def kemPrologue (sc : Nat) (slots : List Nat) : List Instr :=
-  (List.range 6).map (fun k => .str .x (kemOwn.getD k .x0) (argReg sc) (SV L + 8 * k)) ++
-    (List.range 4).map (fun k => mov (slotReg k) (argReg (slots.getD k 0))) ++ [.movz .x .x24 1 0]
+  (List.range 6).map (fun k => .str .x ((kemOwn ++ [argReg (slots.getD 2 0)]).getD k .x0) (argReg sc) (SV L + 8 * k)) ++
+    ([0, 1, 3] : List Nat).map (fun k => mov (slotReg k) (argReg (slots.getD k 0))) ++ [.movz .x .x24 1 0]
 
-/-- The result (`x24`) in `x0`, and our caller's registers back (`x28` last). -/
+/-- The result (`x24`) in `x0`, and our caller's registers back (`x27` last). -/
 def kemEpilogue : List Instr :=
-  mov .x0 .x24 :: (List.range 6).map fun k => .ldr .x (kemOwn.getD k .x0) .x28 (SV L + 8 * k)
+  mov .x0 .x24 :: (List.range 5).map fun k => .ldr .x (kemOwn.getD k .x0) .x27 (SV L + 8 * k)
 
 /-- `ByteEncode_d(Compress_d(f))` at the widths `d_u` and `d_v`. -/
 abbrev ceLAt := ceWith L.ceName L.ce

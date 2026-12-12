@@ -20,6 +20,8 @@ made of them too, shares them.
 namespace VG
 
 materialize_code Impl.Ed25519.AArch64.scalarBase
+materialize_code Impl.Ed25519.AArch64.combFn
+materialize_code Impl.Ed25519.AArch64.stepFn
 materialize_code Impl.Ed25519.AArch64.scalarReduce
 
 end VG

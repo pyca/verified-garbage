@@ -502,6 +502,7 @@ vg_ed25519_sign_expanded_umaal:
 	bx lr
 
 vg_ed25519_verify_umaal:
+	.p2align 5
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
@@ -1151,6 +1152,7 @@ vg_ed25519_sign_expanded:
 	bx lr
 
 vg_ed25519_verify:
+	.p2align 5
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
