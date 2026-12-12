@@ -29,7 +29,7 @@ def CandidateTestEnd (p : CandidateParams) (q : Bool) (used : Nat) (s t : State)
     t.gpr .r3 = BitVec.ofNat 32 (witnessResultStatus (witnessRemaining (candidatePhase p q) used 0)) ∧
     (∀ pass rest, witnessRemaining (candidatePhase p q) used 0 = some (pass, rest) → rest = p.bytes.drop next) ∧
     Spec.Rsa.bytesAt t.mem (State.addr p.out) p.length = Spec.Rsa.bytesAt s.mem (State.addr p.out) p.length ∧
-    Frame (phaseRegions (candidatePhase p q) s.sp) s.mem t.mem ∧ Rest roundClobbers s t
+    Frame (phaseCallRegions (candidatePhase p q) s.sp) s.mem t.mem ∧ Rest roundClobbers s t
 
 theorem candidateTest_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) {s : State} {p : CandidateParams} {consumed : Nat} {q : Bool}
     (h : CandidateContext p consumed s)
@@ -43,7 +43,7 @@ theorem candidateTest_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) {
   have bytes := h.phase_output phaseFrame
   have numberU : Spec.Rsa.os2ip (Spec.Rsa.bytesAt u.mem (State.addr p.out) p.length) =
       (candidatePhase p q).modulus := by rw [bytes]; exact number
-  refine WP.mono (phaseRun_ok b v (candidatePhaseInput context saved numberU odd)) ?_
+  refine WP.mono (phaseCall_ok b v (candidatePhaseInput context saved numberU odd)) ?_
   rintro t ⟨next, passed, state, consumedT, status, suffix, changedT, restT⟩
   have bytesT := context.phase_output changedT
   have contextT := context.after_phase state changedT restT

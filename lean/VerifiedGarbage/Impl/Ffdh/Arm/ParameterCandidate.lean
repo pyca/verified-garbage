@@ -33,7 +33,8 @@ def seqs : List (Prog isa) → Prog isa
 
 -- Locals: workspace 0, out 4, modulus source 8, width 12, tape 16/20,
 -- bits 24, generator 28, used pointer 32, capacity 36, consumed 40,
--- phase bits 44, witness width 48, checks 52, passed 56, temporary 60/64.
+-- phase bits 44, witness width 48, checks 52, passed 56, temporary 60/64, the phase
+-- function's `lr` 68 (`phaseCall`).
 def save (r : Reg) (slot : Nat) : List Instr := [.addSp .r12 0, .str r .r12 slot]
 
 def entry : List Instr :=
@@ -345,14 +346,22 @@ def phasePrepared (op : Nat → Nat → Nat → Prog isa) : Prog isa := .seq (mo
 
 def phaseRun (op : Nat → Nat → Nat → Prog isa) (name : String) (body : Prog isa) : Prog isa := .seq (phasePrepared op) (millerRabin op name body)
 
-def test (q : Bool) (op : Nat → Nat → Nat → Prog isa) (name : String) (body : Prog isa) : Prog isa := .seq (.block (phaseHead q)) (phaseRun op name body)
+/-- The name of `phaseRun` as a function: `vg_ffdh_phase_run` and the round's suffix. -/
+def phaseName (name : String) : String := "vg_ffdh_phase_run" ++ name.drop "vg_miller_rabin_round".length
+
+/-- `phaseRun` as the function `phaseName name`, which the three phases share: `lr`, which its
+calls write, kept in the frame's word 68 across it. -/
+def phaseCall (op : Nat → Nat → Nat → Prog isa) (name : String) (body : Prog isa) : Prog isa :=
+  .call (phaseName name) (seqs [.block (save .lr 68), phaseRun op name body, .block [.ldrSp .lr 68]])
+
+def test (q : Bool) (op : Nat → Nat → Nat → Prog isa) (name : String) (body : Prog isa) : Prog isa := .seq (.block (phaseHead q)) (phaseCall op name body)
 
 /-- Limit p's first phase to one witness, or finish its remaining witnesses. -/
 def phaseLimit (first : Bool) : List Instr :=
   (if first then [.mov .r1 (.imm 1)] else [.ldrSp .r1 52, .dp .sub .r1 .r1 (.imm 1)]) ++ save .r1 52
 
 def testLimited (first : Bool) (op : Nat → Nat → Nat → Prog isa) (name : String) (body : Prog isa) : Prog isa :=
-  .seq (.block (phaseHead false ++ phaseLimit first)) (phaseRun op name body)
+  .seq (.block (phaseHead false ++ phaseLimit first)) (phaseCall op name body)
 
 def result : Prog isa := seqs [
   .block [.cmp .r3 (.imm 0)], .ite .eq finNone

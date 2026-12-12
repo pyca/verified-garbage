@@ -66,7 +66,7 @@ theorem CandidateContext.after_frame {s t : State} {p : CandidateParams} {consum
     · exact p.tapeScratch
     · exact h.belowTape.symm
     · rw [VG.Arm.addr_add (by have := h.saved.space.nowrap; omega_using [this])]
-      exact h.stackTape.symm.sub_right (Offset.sub_base _ (by decide : 40 + 28 ≤ 72))
+      exact h.stackTape.symm.sub_right (Offset.sub_base _ (by decide : 40 + 32 ≤ 72))
   · rw [rest.sp]; exact h.stackBelow
   · rw [rest.sp]; exact h.stackOutput
   · rw [rest.sp]; exact h.stackUsed
@@ -84,7 +84,7 @@ theorem CandidateContext.after_frame {s t : State} {p : CandidateParams} {consum
     · exact h.trialSeparate.scratch
     · exact h.trialSeparate.below
     · rw [VG.Arm.addr_add (by have := h.saved.space.nowrap; omega_using [this])]
-      exact h.trialSeparate.locals.sub_right (Offset.sub_base _ (by decide : 40 + 28 ≤ 72))
+      exact h.trialSeparate.locals.sub_right (Offset.sub_base _ (by decide : 40 + 32 ≤ 72))
   · rw [rest.sp]; exact h.trialSeparate
 
 theorem CandidateContext.after_memory {s t : State} {p : CandidateParams} {consumed : Nat} {rs : List Reg}
