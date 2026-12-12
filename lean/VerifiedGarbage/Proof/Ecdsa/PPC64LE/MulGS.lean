@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.MulGS
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.MulG
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombS
 import VerifiedGarbage.Proof.Weierstrass.HambFinal
+import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombJ
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.Syms
 import VerifiedGarbage.Proof.Framework.Omega
@@ -123,5 +124,95 @@ theorem hGenSG_ok (hc : CfgOk c) (hn4 : 4 ≤ c.n) {K : TCombCfg} {P : Spec.Weie
     rw [hamb_final_mod hC h.rows.onP h.rows.dbl h.rows.ord (by unfold Cfg.hC0 at hB; exact hB) hNC hN1
       hc.n_odd (Nat.mod_mod _ _)] at rep
     exact rep
+
+/-! ## The scalars the comb cannot give -/
+
+open VG.Proof.Weierstrass.PPC64LE.Mont (WsReg)
+
+/-- Words that read the same, as numbers, are the same. -/
+private theorem word_eq_of_wordsValS {m : Mem} {base : Addr} : ∀ {d d' k : Nat},
+    wordsVal m base d k = wordsVal m base d' k → ∀ j < k, word m base (d + 8 * j) = word m base (d' + 8 * j)
+  | _, _, 0, _, _, hj => absurd hj (Nat.not_lt_zero _)
+  | d, d', k + 1, h, j, hj => by
+    simp only [wordsVal] at h
+    obtain ha := (word m base d).isLt
+    obtain hb := (word m base d').isLt
+    obtain e1 : (word m base d).toNat = (word m base d').toNat := by omega_arith
+    obtain e2 : wordsVal m base (d + 8) k = wordsVal m base (d' + 8) k := by omega_arith
+    rcases j with _ | j
+    · exact BitVec.eq_of_toNat_eq e1
+    · have := word_eq_of_wordsValS e2 j (by omega_arith)
+      rwa [show d + 8 + 8 * j = d + 8 * (j + 1) by omega_arith,
+        show d' + 8 + 8 * j = d' + 8 * (j + 1) by omega_arith] at this
+
+private theorem wordsVal_of_wordsS {m : Mem} {B : Addr} {a b : Nat} :
+    ∀ n, (∀ k < n, word m B (a + 8 * k) = word m B (b + 8 * k)) → wordsVal m B a n = wordsVal m B b n
+  | 0, _ => rfl
+  | n + 1, h => by
+    rw [wordsVal_succ_top, wordsVal_succ_top, wordsVal_of_wordsS n fun k hk => h k (by omega_arith),
+      h n (by omega_arith)]
+
+/-- The `or` of the `xor`s of words `0 … k - 1` at `a` and `b` into `r9`,
+through `r5` and `r6`: `r9` stays zero exactly when it was and the words agree. -/
+theorem xorWords_ok {s : State} {base : Addr} (hs : Ws s base 8192) (h3 : At s base .r3 0) {a b : Nat}
+    (ha4 : a % 4 = 0) (hb4 : b % 4 = 0) : ∀ (k : Nat), a + 8 * k ≤ 8192 → b + 8 * k ≤ 8192 →
+    WP isa (.block ((List.range k).flatMap (fun i => [.load .d .r5 wb (a + 8 * i), .load .d .r6 wb (b + 8 * i),
+      .logic .xor .r5 .r5 .r6, .logic .or .r9 .r9 .r5]))) s fun t =>
+      (t.gpr .r9 = 0 ↔ s.gpr .r9 = 0 ∧ ∀ i < k, word s.mem base (a + 8 * i) = word s.mem base (b + 8 * i)) ∧
+        Kp [.r5, .r6, .r9] s t ∧ t.mem = s.mem
+  | 0, _, _ => WP.block_nil ⟨by simp, Kp.refl _ _, rfl⟩
+  | k + 1, hka, hkb => by
+    rw [List.range_succ, List.flatMap_append, WP.block_append_iff]
+    refine WP.mono (xorWords_ok hs h3 ha4 hb4 k (by omega_using [hka]) (by omega_using [hkb]))
+      fun s₁ ⟨e₁, k₁, m₁⟩ => ?_
+    simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
+    refine wp_step (ld0_ok (k₁.ws hs) (k₁.at h3) (by decide) (by omega_using [ha4]) (by omega_using [hka])) ?_
+    refine wp_step (ld0_ok ((k₁.ws hs).write _ _) ((k₁.at h3).write _) (by decide) (by omega_using [hb4])
+      (by omega_using [hkb])) ?_
+    refine wp_step exec_logic (wp_step exec_logic (WP.block_nil ?_))
+    refine ⟨?_, (((k₁.trans (Kp.write _ _ (by decide))).trans (Kp.write _ _ (by decide))).trans
+      (Kp.write _ _ (by decide))).trans (Kp.write _ _ (by decide)), m₁⟩
+    simp only [write_gpr, ite_true, reduceCtorEq, ite_false, write_mem]
+    obtain ev : ∀ x y : BitVec 64, (x ||| y = 0) = (x = 0 ∧ y = 0) := fun _ _ => propext BitVec.or_eq_zero_iff
+    obtain ex : ∀ x y : BitVec 64, (x ^^^ y = 0) = (x = y) := fun _ _ => propext BitVec.xor_eq_zero_iff
+    rw [ev, ex, e₁, m₁]
+    constructor
+    · rintro ⟨⟨h0, hi⟩, hl⟩
+      exact ⟨h0, fun i hi' => if e : i < k then hi i e else by rw [show i = k by omega_using [hi', e]]; exact hl⟩
+    · rintro ⟨h0, hi⟩
+      exact ⟨⟨h0, fun i hi' => hi i (by omega_using [hi'])⟩, hi k (by omega_using [])⟩
+
+/-- `r10` all ones iff the scalar at `src` is not `v`, with only `TMP` written. -/
+theorem neMask_ok {s : State} {base : Addr} (hw : WsReg s base) {src v : Nat} (hv : v < 2 ^ (64 * c.n))
+    (hs4 : c.sl src % 4 = 0) (ht4 : c.sl TMP % 4 = 0) (hsrc : c.sl src + 8 * c.n ≤ 8192)
+    (htmp : c.sl TMP + 8 * c.n ≤ 8192)
+    (hap : c.sl TMP + 8 * c.n ≤ c.sl src ∨ c.sl src + 8 * c.n ≤ c.sl TMP) :
+    WP isa (.block (c.neMask src v)) s fun t =>
+      t.gpr .r10 = (if sv c base s src = v then 0 else BitVec.allOnes 64) ∧
+        Kp [.r5, .r6, .r9, .r10, .r11] s t ∧ Outside base (c.sl TMP) (8 * c.n) s.mem t.mem := by
+  have nw := hw.nowrap
+  unfold Cfg.neMask
+  rw [List.append_assoc, List.append_assoc, WP.block_append_iff]
+  refine WP.mono (VG.Proof.Weierstrass.PPC64LE.TComb.setConstW_ok hw htmp hv) fun u ⟨O₁, V₁, K₁⟩ => ?_
+  rw [List.singleton_append]
+  refine wp_step (exec_li (by decide)) ?_
+  rw [WP.block_append_iff]
+  obtain k9 : Kp [.r9] u (u.write .r9 (BitVec.ofNat 64 0)) := Kp.write _ _ (by decide)
+  obtain hwu : WsReg (u.write .r9 (BitVec.ofNat 64 0)) base := (hw.of_kp K₁).of_kp k9
+  refine WP.mono (xorWords_ok hwu.ws hwu.at3 hs4 ht4 c.n hsrc htmp) fun t₁ ⟨e₂, K₂, m₂⟩ => ?_
+  refine WP.mono (VG.Proof.Weierstrass.PPC64LE.TCombJ.nzOf_ok (r := .r9) (by decide)) fun t ⟨e₃, K₃, m₃⟩ => ?_
+  refine ⟨?_, ?_, ?_⟩
+  · rw [e₃]
+    obtain es : sv c base s src = wordsVal u.mem base (c.sl src) c.n :=
+      (O₁.wordsVal hap.symm (by omega_using [hsrc, nw])).symm
+    obtain iff : t₁.gpr .r9 = 0 ↔ sv c base s src = v := by
+      rw [e₂, es, ← V₁]
+      exact ⟨fun h => wordsVal_of_wordsS _ h.2, fun h => ⟨rfl, word_eq_of_wordsValS h⟩⟩
+    by_cases e : sv c base s src = v
+    · simp only [iff.mpr e, e, ↓reduceIte]
+    · simp only [mt iff.mp e, e, ↓reduceIte]
+  · exact (((K₁.mono (by decide)).trans (k9.mono (by decide))).trans (K₂.mono (by decide))).trans
+      (K₃.mono (by decide))
+  · rw [m₃, m₂]; exact O₁
 
 end VG.Proof.Ecdsa.PPC64LE
