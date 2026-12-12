@@ -34,6 +34,9 @@ structure Lay where
   len : Nat
   ws : Nat
   shape : Shape := .base
+  /-- Whether the sums and differences call the internal functions of the carry chain
+  (`Chain.run`), rather than run it in line. -/
+  calls : Bool := false
 
 /-- Argument `i`. -/
 def argOp (i : Nat) : MemOp := at_ .esp (4 + 4 * i)
@@ -116,7 +119,7 @@ borrow) as a mask in `ecx`. -/
 def chain (op : AluOp) (o a b : Nat) (extra : Bool) : Prog isa :=
   .seq (.block (arrPtr L .ebp a .edx ++ arrPtr L .ebx b .edx ++ arrPtr L .edi o .edx ++ count L .edx extra ++
       [.mov .ecx (.imm 0)]))
-    (.seq (VG.Impl.Rsa.X86.Chain.loop op) (.block (restoreEdi L)))
+    (.seq (VG.Impl.Rsa.X86.Chain.run L.calls op) (.block (restoreEdi L)))
 
 /-- `[o] = [a] - [b]`, `w` words, and `ebx` the borrow. -/
 def sub3 (o a b : Nat) : Prog isa :=

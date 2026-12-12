@@ -24,4 +24,14 @@ def loop (op : AluOp) : Prog isa :=
     (.seq (.ite .ae (.block (chunk op 8)) (.block (chunk op 1)))
       (.block [.alu .cmp .edx (.imm 0)]))) .ne
 
+/-- The internal function that runs `loop op`. -/
+def name : AluOp → String
+  | .sbb => "vg_rsa_chain_sbb"
+  | _ => "vg_rsa_chain_adc"
+
+/-- `loop op`, as a call of the internal function `name op` that runs it where `calls`, else in
+line. -/
+def run (calls : Bool) (op : AluOp) : Prog isa :=
+  if calls then .call (name op) (loop op) else loop op
+
 end VG.Impl.Rsa.X86.Chain

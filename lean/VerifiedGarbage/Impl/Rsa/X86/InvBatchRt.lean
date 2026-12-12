@@ -91,7 +91,7 @@ def zeros (o : Ref) (cnt : List Instr) : Prog isa :=
 out as a mask in `ecx`. -/
 def chain (op : AluOp) (o a b : Ref) (cnt : List Instr) : Prog isa :=
   .seq (.block (ptr L .ebp a .edx ++ ptr L .ebx b .edx ++ cnt ++ ptr L .edi o .eax ++ [.mov .ecx (.imm 0)]))
-    (.seq (VG.Impl.Rsa.X86.Chain.loop op) (.block (restoreEdi L)))
+    (.seq (VG.Impl.Rsa.X86.Chain.run L.calls op) (.block (restoreEdi L)))
 
 /-- `ecx` all ones exactly when the word at `ebx` is negative as a signed word. -/
 def signOf : List Instr :=
