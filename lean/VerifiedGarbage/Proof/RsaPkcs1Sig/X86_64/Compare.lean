@@ -77,13 +77,9 @@ theorem writeW64_bytes (m : Mem) (a : Addr) (b₀ b₁ b₂ b₃ b₄ b₅ b₆ 
   have hb : ((List.range 8).map fun j =>
       (b₇ ++ b₆ ++ b₅ ++ b₄ ++ b₃ ++ b₂ ++ b₁ ++ b₀ : BitVec 64).extractLsb' (8 * j) 8) =
       [b₀, b₁, b₂, b₃, b₄, b₅, b₆, b₇] := by
-    simp only [List.range, List.range.loop, List.map_cons, List.map_nil, List.cons.injEq, and_true]
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      (refine BitVec.eq_of_getLsbD_eq fun i hi => ?_
-       simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
-       simp [hi]
-       repeat (split <;> try omega)
-       all_goals (rw [← BitVec.getLsbD_eq_getElem]; congr 1; omega))
+    simp (disch := decide) only [List.range, List.range.loop, List.map_cons, List.map_nil,
+      Nat.reduceMul, Nat.mul_zero, Nat.reduceSub, BitVec.extractLsb'_append_eq_right,
+      BitVec.extractLsb'_append_eq_of_le, BitVec.extractLsb'_eq_self]
   rw [hb] at h
   exact h
 
