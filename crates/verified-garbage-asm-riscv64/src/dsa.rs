@@ -918,7 +918,11 @@ beqz a0, 219f
 .base64 "I4CuAIUOfR8="
 bnez t5, 220b
 219:
-.base64 "ioIBQyOwYgIjtGICI7hiAiO8YgKDvoIEI7BeAWqFioKDsIILA7SCBYO0AgYDuYIGg7kCBwO6ggeDugIIA7uCCIO7AgkDvIIJg7wCCgO9ggqDvQILKWGBQjFxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEIzhTBCM8UwQjMFMGIzRTBiM4UwYjPFMGIzBTCCM0UwgjOFMIIzxTCCMwUwojNFMKIzhTCiM8UwopYQElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "ioIBQyOwYgIjtGICI7hiAiO8YgKDvoIEI7BeAWqFioKDsIILA7SCBYO0AgYDuYIGg7kCBwO6ggeDugIIA7uCCIO7AgkDvIIJg7wCCgO9ggqDvQILKWGBQjFxCoONQw=="
+221:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 221b
+.base64 "KWEBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
         vg_dsa_sign_prevalidated = sym super::dsa::vg_dsa_sign_prevalidated::vg_dsa_sign_prevalidated,
     )
@@ -1015,7 +1019,11 @@ beqz a0, 218f
 .base64 "I4CuAIUOfR8="
 bnez t5, 219b
 218:
-.base64 "ioIBQyOwYgIjtGICI7hiAiO8YgKDvoIEI7BeAWqFioKDsIILA7SCBYO0AgYDuYIGg7kCBwO6ggeDugIIA7uCCIO7AgkDvIIJg7wCCgO9ggqDvQILKWGBQjFxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEIzhTBCM8UwQjMFMGIzRTBiM4UwYjPFMGIzBTCCM0UwgjOFMIIzxTCCMwUwojNFMKIzhTCiM8UwopYQElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "ioIBQyOwYgIjtGICI7hiAiO8YgKDvoIEI7BeAWqFioKDsIILA7SCBYO0AgYDuYIGg7kCBwO6ggeDugIIA7uCCIO7AgkDvIIJg7wCCgO9ggqDvQILKWGBQjFxCoONQw=="
+220:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 220b
+.base64 "KWEBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
         vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
         vg_dsa_derive_key_checked = sym super::dsa::vg_dsa_derive_key_checked::vg_dsa_derive_key_checked,
@@ -3801,7 +3809,11 @@ bnez a2, 2318b
 .base64 "gU4BT4MziwEDPosJIzB+AAM+CwojMN4BIzzuAQVF"
 2308:
 21:
-.base64 "gzCLBwM0iwuDNAsMAzmLDIM5Cw0DOosNgzoLDoM7iw4DPAsPgzyLDwM9CxCDPYsQAzsLEYFCAXEKgyMwUwAjNFMAIzhTACM8UwAjMFMCIzRTAiM4UwIjPFMCIzBTBCM0UwQjOFMEIzxTBCMwUwYjNFMGIzhTBiM8UwYjMFMIIzRTCCM4UwgjPFMIIzBTCiM0UwojOFMKIzxTCiMwUwwjNFMMIzhTDCM8UwwjMFMOIzRTDiM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTECMwUxIjNFMSIzhTEiM8UxIjMFMUIzRTFCM4UxQjPFMUIzBTFiM0UxYjOFMWIzxTFiMwUxgjNFMYIzhTGCM8UxgjMFMaIzRTGiM4UxojPFMaIzBTHCM0UxwjOFMcIzxTHCMwUx4jNFMeIzhTHiM8Ux4TAQEgASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "gzCLBwM0iwuDNAsMAzmLDIM5Cw0DOosNgzoLDoM7iw4DPAsPgzyLDwM9CxCDPYsQAzsLEYFCAXEKg6FD"
+2319:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 2319b
+.base64 "EwEBIAElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .option pop"#,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_dsa_probable_prime_256 = sym super::dsa::vg_dsa_probable_prime_256::vg_dsa_probable_prime_256,

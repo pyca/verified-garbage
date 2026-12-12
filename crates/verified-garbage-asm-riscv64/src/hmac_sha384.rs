@@ -96,7 +96,11 @@ call {vg_sha384_finalize_core}
 call {vg_sha512_update_core}
 .base64 "XoWTBQALaoY="
 call {vg_sha384_finalize_core}
-.base64 "gzAMA4M7jAODPIwEAz0MBYM9jAUDPAwEJWGBQmlxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEIzhTBCM8UwQjMFMGIzRTBiM4UwYjPFMGIzBTCCM0UwgjOFMIIzxTCCMwUwojNFMKIzhTCiM8UwojMFMMIzRTDCM4UwwjPFMMIzBTDiM0Uw4jOFMOIzxTDiMwUxAjNFMQIzhTECM8UxAjMFMSIzRTElVhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "gzAMA4M7jAODPIwEAz0MBYM9jAUDPAwEJWGBQmlxCoORQw=="
+20:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 20b
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCVWEBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
         vg_sha384_finalize_core = sym super::ecdsa_brainpoolp224r1::vg_sha384_finalize_core::vg_sha384_finalize_core,
         vg_sha512_update_core = sym super::sha512::vg_sha512_update_core::vg_sha512_update_core,

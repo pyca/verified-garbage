@@ -3988,6 +3988,8 @@ vg_dsa_sign_random_prevalidated:
 	addi t0, zero, 0
 	addi sp, sp, -192
 	addi t1, sp, 0
+	addi t2, zero, 3
+221:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -3996,22 +3998,9 @@ vg_dsa_sign_random_prevalidated:
 	sd t0, 40(t1)
 	sd t0, 48(t1)
 	sd t0, 56(t1)
-	sd t0, 64(t1)
-	sd t0, 72(t1)
-	sd t0, 80(t1)
-	sd t0, 88(t1)
-	sd t0, 96(t1)
-	sd t0, 104(t1)
-	sd t0, 112(t1)
-	sd t0, 120(t1)
-	sd t0, 128(t1)
-	sd t0, 136(t1)
-	sd t0, 144(t1)
-	sd t0, 152(t1)
-	sd t0, 160(t1)
-	sd t0, 168(t1)
-	sd t0, 176(t1)
-	sd t0, 184(t1)
+	addi t1, t1, 64
+	addi t2, t2, -1
+	bnez t2, 221b
 	addi sp, sp, 192
 	addiw a0, a0, 0
 	addi a1, zero, 0
@@ -4263,6 +4252,8 @@ vg_dsa_generate_key:
 	addi t0, zero, 0
 	addi sp, sp, -192
 	addi t1, sp, 0
+	addi t2, zero, 3
+220:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -4271,22 +4262,9 @@ vg_dsa_generate_key:
 	sd t0, 40(t1)
 	sd t0, 48(t1)
 	sd t0, 56(t1)
-	sd t0, 64(t1)
-	sd t0, 72(t1)
-	sd t0, 80(t1)
-	sd t0, 88(t1)
-	sd t0, 96(t1)
-	sd t0, 104(t1)
-	sd t0, 112(t1)
-	sd t0, 120(t1)
-	sd t0, 128(t1)
-	sd t0, 136(t1)
-	sd t0, 144(t1)
-	sd t0, 152(t1)
-	sd t0, 160(t1)
-	sd t0, 168(t1)
-	sd t0, 176(t1)
-	sd t0, 184(t1)
+	addi t1, t1, 64
+	addi t2, t2, -1
+	bnez t2, 220b
 	addi sp, sp, 192
 	addiw a0, a0, 0
 	addi a1, zero, 0
@@ -20430,6 +20408,8 @@ vg_dsa_parameter_search:
 	addi t0, zero, 0
 	addi sp, sp, -512
 	addi t1, sp, 0
+	addi t2, zero, 8
+2319:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -20438,62 +20418,9 @@ vg_dsa_parameter_search:
 	sd t0, 40(t1)
 	sd t0, 48(t1)
 	sd t0, 56(t1)
-	sd t0, 64(t1)
-	sd t0, 72(t1)
-	sd t0, 80(t1)
-	sd t0, 88(t1)
-	sd t0, 96(t1)
-	sd t0, 104(t1)
-	sd t0, 112(t1)
-	sd t0, 120(t1)
-	sd t0, 128(t1)
-	sd t0, 136(t1)
-	sd t0, 144(t1)
-	sd t0, 152(t1)
-	sd t0, 160(t1)
-	sd t0, 168(t1)
-	sd t0, 176(t1)
-	sd t0, 184(t1)
-	sd t0, 192(t1)
-	sd t0, 200(t1)
-	sd t0, 208(t1)
-	sd t0, 216(t1)
-	sd t0, 224(t1)
-	sd t0, 232(t1)
-	sd t0, 240(t1)
-	sd t0, 248(t1)
-	sd t0, 256(t1)
-	sd t0, 264(t1)
-	sd t0, 272(t1)
-	sd t0, 280(t1)
-	sd t0, 288(t1)
-	sd t0, 296(t1)
-	sd t0, 304(t1)
-	sd t0, 312(t1)
-	sd t0, 320(t1)
-	sd t0, 328(t1)
-	sd t0, 336(t1)
-	sd t0, 344(t1)
-	sd t0, 352(t1)
-	sd t0, 360(t1)
-	sd t0, 368(t1)
-	sd t0, 376(t1)
-	sd t0, 384(t1)
-	sd t0, 392(t1)
-	sd t0, 400(t1)
-	sd t0, 408(t1)
-	sd t0, 416(t1)
-	sd t0, 424(t1)
-	sd t0, 432(t1)
-	sd t0, 440(t1)
-	sd t0, 448(t1)
-	sd t0, 456(t1)
-	sd t0, 464(t1)
-	sd t0, 472(t1)
-	sd t0, 480(t1)
-	sd t0, 488(t1)
-	sd t0, 496(t1)
-	sd t0, 504(t1)
+	addi t1, t1, 64
+	addi t2, t2, -1
+	bnez t2, 2319b
 	addi sp, sp, 512
 	addiw a0, a0, 0
 	addi a1, zero, 0
