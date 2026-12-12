@@ -13,6 +13,10 @@ pub use vg_brainpoolp224r1_comb::VG_BRAINPOOLP224R1_COMB;
 #[rustfmt::skip]
 mod vg_brainpoolp256r1_comb;
 pub use vg_brainpoolp256r1_comb::VG_BRAINPOOLP256R1_COMB;
+mod vg_brainpoolp256r1_comb2;
+pub use vg_brainpoolp256r1_comb2::VG_BRAINPOOLP256R1_COMB2;
+mod vg_brainpoolp256r1_comb2t;
+pub use vg_brainpoolp256r1_comb2t::VG_BRAINPOOLP256R1_COMB2T;
 
 #[rustfmt::skip]
 mod vg_brainpoolp320r1_comb;
