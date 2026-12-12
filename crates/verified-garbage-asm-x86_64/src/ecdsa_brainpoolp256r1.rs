@@ -61,7 +61,7 @@ call {vg_brainpoolp256r1_mul_n}
 call {vg_brainpoolp256r1_mul_n}
 .base64 "TImngAQAAEyJr4gEAABMiYeQBAAATImPmAQAAEnHxoAFAABJx8fAAAAA"
 call {vg_brainpoolp256r1_mul_n}
-.base64 "TImnoAQAAEyJr6gEAABMiYewBAAATImPuAQAAEi4rNRbtL748DdIiYcgCQAASLiELE8lrkLjOUiJhygJAABIuEc5PrG3+szgSImHMAkAAEi4IasILxJUAqtIiYc4CQAAuP8BAABIiYdACQAATIuHIAkAAEwDh4AEAABMiYcgCQAATIuHKAkAAEwTh4gEAABMiYcoCQAATIuHMAkAAEwTh5AEAABMiYcwCQAATIuHOAkAAEwTh5gEAABMiYc4CQAATIuHQAkAAEmD0ABMiYdACQAAMds="
+.base64 "TImnoAQAAEyJr6gEAABMiYewBAAATImPuAQAAEi4rNRbtL748DdIiYcgCQAASLiELE8lrkLjOUiJhygJAABIuEc5PrG3+szgSImHMAkAAEi4IasILxJUAitIiYc4CQAAMcBIiYdACQAATIuHIAkAAEwDh4AEAABMiYcgCQAATIuHKAkAAEwTh4gEAABMiYcoCQAATIuHMAkAAEwTh5AEAABMiYcwCQAATIuHOAkAAEwTh5gEAABMiYc4CQAATIuHQAkAAEmD0ABMiYdACQAAMds="
 26:
 .base64 "D7aEHyAJAABIicJIg+IBiJTf4AUAAEiJwkjR6kiD4gGIlN/hBQAASInCSMHqAkiD4gGIlN/iBQAASInCSMHqA0iD4gGIlN/jBQAASInCSMHqBEiD4gGIlN/kBQAASInCSMHqBUiD4gGIlN/lBQAASInCSMHqBkiD4gGIlN/mBQAASInCSMHqB0iD4gGIlN/nBQAASIPDAUiD+yg="
 jne 26b
@@ -156,7 +156,7 @@ call {vg_brainpoolp256r1_mul_n}
         vg_brainpoolp256r1_mul_n = sym super::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_mul_n::vg_brainpoolp256r1_mul_n,
         vg_brainpoolp256r1_inv_mod_n = sym super::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_n::vg_brainpoolp256r1_inv_mod_n,
         vg_brainpoolp256r1_comb_g = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_comb_g::vg_brainpoolp256r1_comb_g,
-        vg_brainpoolp256r1_add_complete = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_add_complete::vg_brainpoolp256r1_add_complete,
+        vg_brainpoolp256r1_add_complete = sym super::ecdh_brainpoolp256r1::vg_brainpoolp256r1_add_complete::vg_brainpoolp256r1_add_complete,
         vg_brainpoolp256r1_mul_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_p::vg_brainpoolp256r1_mul_p,
         vg_brainpoolp256r1_inv_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_p::vg_brainpoolp256r1_inv_mod_p,
     )
