@@ -66,7 +66,7 @@ theorem comb_top (hC : Law Spec.Secp256k1.curve) :
     modulus := modP secp256k1_ok
     odd := secp256k1_ok.p_odd
     unit := unitMod_pow_two secp256k1_ok.p_odd _
-    hamb := hambOk_of_gRows (comb_rows hC)
+    hamb := hambOk_of_gRowsS (comb_rows hC)
     one_lt := Nat.mod_lt _ (by decide)
     one := toM_one (unitMod_pow_two secp256k1_ok.p_odd _)
     w2 := by decide
