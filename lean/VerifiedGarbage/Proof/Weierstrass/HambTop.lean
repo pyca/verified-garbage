@@ -302,20 +302,6 @@ theorem hsafeT_tsTop_k {nf w t k : Nat} (hw : 1 ≤ w) (ht : 1 ≤ t) (hnf : 1 �
   rw [Int.mul_add, Int.mul_one]
   omega
 
-private theorem hEps_pm' (B p : Nat) : hEps B p = 1 ∨ hEps B p = -1 := by
-  unfold hEps; split <;> simp
-
-/-- `|d| ≤ 1365` for the first digit of a comb of `6` teeth in `2` rounds. -/
-theorem hDig62_le (B : Nat) : -1365 ≤ hDig B 6 2 0 0 ∧ hDig B 6 2 0 0 ≤ 1365 := by
-  have e0 := hEps_pm' B ((0 * 6 + 0) * 2 + 0)
-  have e1 := hEps_pm' B ((0 * 6 + 1) * 2 + 0)
-  have e2 := hEps_pm' B ((0 * 6 + 2) * 2 + 0)
-  have e3 := hEps_pm' B ((0 * 6 + 3) * 2 + 0)
-  have e4 := hEps_pm' B ((0 * 6 + 4) * 2 + 0)
-  have e5 := hEps_pm' B ((0 * 6 + 5) * 2 + 0)
-  simp only [hDig, isum]
-  omega
-
 /-- The last addition of a comb of `6` teeth in `2` rounds is of distinct points for every
 `k < n` (`n ∤ k - d`, `d` its first digit, at most `1365`) where it is for the `k` and `n - k`
 below `1366`, which the kernel checks. -/
