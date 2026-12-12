@@ -47,7 +47,7 @@ namespace VG.Proof.Idea.X86.FbFinal
 open VG VG.X86 VG.Impl.Idea.X86 VG.Impl.Modes
 open VG.Proof.Modes.X86 (SeqPre byteMode)
 open VG.Proof.Idea.X86 (scr_eq disjoint_empty KeyArgs modeCoreSpec modeCore_ka)
-open VG.Proof.Idea.X86.Fb (ciph fbTaint frameSat)
+open VG.Proof.Idea.X86.Fb (ciph fbTaint frameSat stk_eq stk_ret modeSlots_sub)
 
 /-- The functions' postconditions. -/
 def encPost (s s' : State) : Prop :=
@@ -65,20 +65,23 @@ def finalX86 (post : State → State → Prop) : Contract X86.isa where
     let scratch : Region := ⟨(arg s 4).setWidth 64, 8 * 23⟩
     let args : Region := ⟨argAddr s 0, 20⟩
     let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
+    let stk : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩
     s.rd = [sched, args] ∧ s.wr = [data, iv, scratch] ∧
     sched.Disjoint scratch ∧ iv.Disjoint data ∧ iv.Disjoint scratch ∧ data.Disjoint scratch ∧
     args.Disjoint data ∧ args.Disjoint iv ∧ args.Disjoint scratch ∧
     ret.Disjoint data ∧ ret.Disjoint iv ∧ ret.Disjoint scratch ∧
     (arg s 0).toNat + 104 ≤ 2 ^ 32 ∧ (arg s 1).toNat + 8 ≤ 2 ^ 32 ∧
     (arg s 2).toNat + (arg s 3).toNat ≤ 2 ^ 32 ∧ (arg s 4).toNat + 8 * 23 ≤ 2 ^ 32 ∧
-    (s.gpr .esp).toNat + 24 ≤ 2 ^ 32
+    (s.gpr .esp).toNat + 24 ≤ 2 ^ 32 ∧
+    stk.Disjoint data ∧ stk.Disjoint iv ∧ stk.Disjoint scratch ∧ stk.Disjoint args ∧ stk.Disjoint sched ∧
+    4 ≤ (s.gpr .esp).toNat
   post := post
   pub s₁ s₂ := s₁.gpr .esp = s₂.gpr .esp ∧ ∀ i < 5, arg s₁ i = arg s₂ i
 
 /-- `finalX86`'s precondition gives the modes', for steps of a byte. -/
 theorem seqPre_of {post : State → State → Prop} {s : State} (h : (finalX86 post).pre s) :
     SeqPre modeCore byteMode s := by
-  obtain ⟨hrd, hwr, dKS, dVD, dVS, dDS, dAD, dAV, dAS, dRD, dRV, dRS, fK, fV, fD, fS, fE⟩ := h
+  obtain ⟨hrd, hwr, dKS, dVD, dVS, dDS, dAD, dAV, dAS, dRD, dRV, dRS, fK, fV, fD, fS, fE, sD, sV, sS, sA, sK, sE⟩ := h
   have hL := modeCoreSpec.layout
   have e1 : ∀ n : Nat, byteMode.step * n = n := fun n => Nat.one_mul n
   refine ⟨(by rw [hrd]; simp [modeCore]), fE, ⟨(by rw [hwr]; simp [modeCore, coreSlots, bufSlot, Impl.Idea.X86.slots]),
@@ -86,8 +89,7 @@ theorem seqPre_of {post : State → State → Prop} {s : State} (h : (finalX86 p
     (fun _ => by rw [hwr]; simp [modeCore]), (by simp only [modeCore]; omega_arith),
     (by rw [hwr]; simp [modeCore, Proof.Modes.X86.dataRegion, e1]),
     (by rw [e1]; exact fD), ?_, ?_, (fun _ => ?_), ?_, ?_, ?_, ?_,
-    (fun _ => ?_), disjoint_empty _ _, disjoint_empty _ _,
-    disjoint_empty _ _, disjoint_empty _ _, (by simp [modeCore]), (by simp [byteMode, modeCore]), hL⟩
+    (fun _ => ?_), ?_, ?_, ?_, ?_, sE, (by simp [byteMode, modeCore]), hL⟩
   · simp only [Proof.Modes.X86.dataRegion, e1]; rw [scr_eq]; exact dDS
   · rw [scr_eq]; exact dVS
   · simp only [Proof.Modes.X86.dataRegion, e1]; exact dVD
@@ -96,17 +98,24 @@ theorem seqPre_of {post : State → State → Prop} {s : State} (h : (finalX86 p
   · rw [scr_eq]; exact dRS
   · simp only [Proof.Modes.X86.dataRegion, e1]; exact dRD
   · exact dRV
+  · rw [stk_eq sE]; simp only [Proof.Modes.X86.dataRegion, e1]; exact sD
+  · rw [stk_eq sE]; exact sS.sub_right (modeSlots_sub _)
+  · rw [stk_eq sE]; exact sA
+  · rw [stk_eq sE]; exact stk_ret s
 
 theorem keyArgs_of {post : State → State → Prop} {s : State} (h : (finalX86 post).pre s) :
     KeyArgs s [Modes.X86.scrR s modeCore] (Spec.Idea.scheduleAt s.mem ((arg s 0).setWidth 64)) := by
-  obtain ⟨hrd, -, dKS, -, -, -, -, -, dAS, -, -, -, fK, -, -, -, -⟩ := h
+  obtain ⟨hrd, -, dKS, -, -, -, -, -, dAS, -, -, -, fK, -, -, -, -, -, -, sS, -, -, sE⟩ := h
   refine ⟨arg s 0, ⟨⟨argAddr s 0, 20⟩, by rw [hrd]; simp, ?_⟩, rfl, rfl, by rw [hrd]; simp, fK, fun r hr => ?_,
-    fun r hr => ?_⟩
+    fun r hr => ?_, fun r hr => ?_⟩
   · show (⟨argAddr s 0, 20⟩ : Region).Contains (argAddr s 0) 4
     simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega_arith
   · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]; exact dKS
   · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]
     exact dAS.sub_left (Region.sub_prefix (by decide))
+  · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]
+    rw [show Proof.Modes.X86.stkRegion (s.gpr .esp) 4 = Proof.Modes.X86.stkRegion (Proof.Modes.X86.E s) modeCore.stack
+      from rfl, stk_eq sE]; exact sS
 
 theorem cfbEncryptFinal_wp {s₀ : State} (hp : (finalX86 encPost).pre s₀) :
     WP isa cfbEncryptFinal s₀ fun s' => abiPreserved s₀ s' ∧ (finalX86 encPost).post s₀ s' :=
@@ -122,10 +131,10 @@ theorem cfbDecryptFinal_wp {s₀ : State} (hp : (finalX86 decPost).pre s₀) :
 
 theorem fbTaint_wf {post : State → State → Prop} {s : State} (hp : (finalX86 post).pre s) :
     VG.X86.Taint.Wf fbTaint s := by
-  obtain ⟨hrd, hwr, dKS, dVD, dVS, dDS, dAD, dAV, dAS, dRD, dRV, dRS, fK, fV, fD, fS, fE⟩ := hp
-  refine VG.X86.Taint.Wf.entry rfl rfl ⟨fun _ => ⟨?_, ?_, ?_⟩,
+  obtain ⟨hrd, hwr, dKS, dVD, dVS, dDS, dAD, dAV, dAS, dRD, dRV, dRS, fK, fV, fD, fS, fE, sD, sV, sS, -, -, sE⟩ := hp
+  refine VG.X86.Taint.Wf.entryRoom rfl ⟨fun _ => ⟨?_, ?_, ?_⟩,
     fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim,
-    fun _ => ⟨by simp only [fbTaint]; omega_arith, ?_⟩, ?_⟩
+    fun _ => ⟨by simp only [fbTaint]; omega_arith, ?_⟩, ?_⟩ fun _ => ⟨sE, ?_⟩
   · rw [hwr]
     exact .cons (Nat.zero_le _) (.cons (Nat.le_refl _) (.cons (Nat.le_refl _) .nil))
   · simp only [hwr, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
@@ -142,12 +151,17 @@ theorem fbTaint_wf {post : State → State → Prop} {s : State} (hp : (finalX86
     simp only [fbTaint, List.mem_cons, List.not_mem_nil, or_false] at hp'
     rcases hp' with rfl | rfl | rfl <;> refine ⟨by decide, ?_⟩ <;>
       simp [VG.X86.Taint.region, hwr, addr, arg, argAddr]
+  · simp only [hwr, List.mem_cons, List.not_mem_nil, or_false]
+    rintro r (rfl | rfl | rfl)
+    · exact sD
+    · exact sV
+    · exact sS
 
 theorem fbTaint_agree {post : State → State → Prop} {s₁ s₂ : State} (h₁ : (finalX86 post).pre s₁)
     (h₂ : (finalX86 post).pre s₂) (hpub : (finalX86 post).pub s₁ s₂) : VG.X86.Taint.Agree fbTaint s₁ s₂ := by
   obtain ⟨hesp, ha⟩ := hpub
-  obtain ⟨-, hwr₁, -, -, -, -, -, -, -, -, -, -, -, -, -, -, fE₁⟩ := id h₁
-  obtain ⟨-, hwr₂, -, -, -, -, -, -, -, -, -, -, -, -, -, -, fE₂⟩ := id h₂
+  obtain ⟨-, hwr₁, -, -, -, -, -, -, -, -, -, -, -, -, -, -, fE₁, -, -, -, -, -, -⟩ := id h₁
+  obtain ⟨-, hwr₂, -, -, -, -, -, -, -, -, -, -, -, -, -, -, fE₂, -, -, -, -, -, -⟩ := id h₂
   refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun _ => ?_, fbTaint_wf h₁, fbTaint_wf h₂,
     VG.X86.Taint.slotsOk_empty, VG.X86.Taint.slotsAgree_empty, fun _ => hesp,
     fun k h4 hk => ?_⟩
@@ -181,13 +195,16 @@ def wideContract (post : State → State → Prop) : Contract isa :=
       let scratch : Region := ⟨(arg s 4).setWidth 64, 8 * 23⟩
       let args : Region := ⟨argAddr s 0, 20⟩
       let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
+      let stk : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩
       s.rd = [sched] ∧ s.wr = [iv, data, scratch, args] ∧
       sched.Disjoint scratch ∧ iv.Disjoint data ∧ iv.Disjoint scratch ∧ data.Disjoint scratch ∧
       args.Disjoint data ∧ args.Disjoint iv ∧ args.Disjoint scratch ∧
       ret.Disjoint data ∧ ret.Disjoint iv ∧ ret.Disjoint scratch ∧
       (arg s 0).toNat + 104 ≤ 2 ^ 32 ∧ (arg s 1).toNat + 8 ≤ 2 ^ 32 ∧
       (arg s 2).toNat + (arg s 3).toNat ≤ 2 ^ 32 ∧ (arg s 4).toNat + 8 * 23 ≤ 2 ^ 32 ∧
-      (s.gpr .esp).toNat + 24 ≤ 2 ^ 32 }
+      (s.gpr .esp).toNat + 24 ≤ 2 ^ 32 ∧
+      stk.Disjoint data ∧ stk.Disjoint iv ∧ stk.Disjoint scratch ∧ stk.Disjoint args ∧ stk.Disjoint sched ∧
+      4 ≤ (s.gpr .esp).toNat }
 
 def narrowRd (s : State) : List Region := [⟨(arg s 0).setWidth 64, 104⟩, ⟨argAddr s 0, 20⟩]
 def narrowWr (s : State) : List Region :=
@@ -226,12 +243,12 @@ abbrev finalSig : Sig := Proof.Modes.finalSig "schedule" .u8 104 8
 /-- The final encryption's contract with the working space as an argument. -/
 abbrev encScratch : Contract isa :=
   Sig.scratchContract X86.abi finalSig "scratch" .u64 23 (Curry.const (fun _ => True) _)
-    (Proof.Modes.encFinalPost ciphAt 8 X86.abi.ptrBits) true 0
+    (Proof.Modes.encFinalPost ciphAt 8 X86.abi.ptrBits) true 4
 
 /-- The final decryption's contract with the working space as an argument. -/
 abbrev decScratch : Contract isa :=
   Sig.scratchContract X86.abi finalSig "scratch" .u64 23 (Curry.const (fun _ => True) _)
-    (Proof.Modes.decFinalPost ciphAt 8 X86.abi.ptrBits) true 0
+    (Proof.Modes.decFinalPost ciphAt 8 X86.abi.ptrBits) true 4
 
 theorem wide_implies_enc : (wideContract encPost).Implies encScratch := by
   refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
@@ -323,7 +340,7 @@ theorem cfbDecryptFinal_verified : Verified X86.target cfbDecryptFinal decScratc
   final_verified (fun _ hs => cfbDecryptFinal_wp hs) cfbDecryptFinal_ct (fun _ _ _ _ _ _ h => h) wide_implies_dec
 
 theorem frameSat_pre (post : Spec.Idea.cfbFinalSig.Post X86.abi.ptrBits) :
-    ∃ s, (Spec.Idea.cfbFinalSig.contract X86.abi (post := post) (writeArgs := true) (stack := 208)).pre s := by
+    ∃ s, (Spec.Idea.cfbFinalSig.contract X86.abi (post := post) (writeArgs := true) (stack := 212)).pre s := by
   implies_sat [Spec.Idea.cfbFinalSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     [frameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using frameSat
 
@@ -334,9 +351,9 @@ theorem ciphAt_congr : ∀ m₁ m₂ k, (∀ i < 104, m₂ (k + BitVec.ofNat 64 
 /-- The final CFB64 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 cfbEncryptFinal)
-      (Spec.Idea.cfbEncryptFinalContract X86.abi 208) :=
+      (Spec.Idea.cfbEncryptFinalContract X86.abi 212) :=
   X86.Verified.stackScratchWiped (sig := Spec.Idea.cfbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 23) (post := Proof.Modes.encFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 0)
+    (n := 23) (post := Proof.Modes.encFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 4)
     (bytes := 208) cfbEncryptFinal_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Modes.encFinalPost_inLocal _ ciphAt_congr) (Proof.Modes.encFinalPost_local _) (frameSat_pre _)
@@ -344,9 +361,9 @@ theorem cfbEncryptFinal_framed :
 /-- The final CFB64 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 cfbDecryptFinal)
-      (Spec.Idea.cfbDecryptFinalContract X86.abi 208) :=
+      (Spec.Idea.cfbDecryptFinalContract X86.abi 212) :=
   X86.Verified.stackScratchWiped (sig := Spec.Idea.cfbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 23) (post := Proof.Modes.decFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 0)
+    (n := 23) (post := Proof.Modes.decFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 4)
     (bytes := 208) cfbDecryptFinal_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Modes.decFinalPost_inLocal _ ciphAt_congr) (Proof.Modes.decFinalPost_local _) (frameSat_pre _)
@@ -369,7 +386,7 @@ theorem ofbFinal_ct : ConstantTime isa (finalX86 ofbPost).pre (finalX86 ofbPost)
 /-- The final OFB function's contract with the working space as an argument. -/
 abbrev ofbScratch : Contract isa :=
   Sig.scratchContract X86.abi finalSig "scratch" .u64 23 (Curry.const (fun _ => True) _)
-    (Proof.Modes.ofbFinalPost ciphAt 8 X86.abi.ptrBits) true 0
+    (Proof.Modes.ofbFinalPost ciphAt 8 X86.abi.ptrBits) true 4
 
 theorem wide_implies_ofb : (wideContract ofbPost).Implies ofbScratch := by
   refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
@@ -400,16 +417,16 @@ theorem ofbFinal_verified : Verified X86.target ofbFinal ofbScratch :=
   final_verified (fun _ hs => ofbFinal_wp hs) ofbFinal_ct (fun _ _ _ _ _ _ h => h) wide_implies_ofb
 
 theorem ofbFrameSat_pre (post : Spec.Idea.ofbFinalSig.Post X86.abi.ptrBits) :
-    ∃ s, (Spec.Idea.ofbFinalSig.contract X86.abi (post := post) (writeArgs := true) (stack := 208)).pre s := by
+    ∃ s, (Spec.Idea.ofbFinalSig.contract X86.abi (post := post) (writeArgs := true) (stack := 212)).pre s := by
   implies_sat [Spec.Idea.ofbFinalSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     [frameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using frameSat
 
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 ofbFinal)
-      (Spec.Idea.ofbFinalContract X86.abi 208) :=
+      (Spec.Idea.ofbFinalContract X86.abi 212) :=
   X86.Verified.stackScratchWiped (sig := Spec.Idea.ofbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 23) (post := Proof.Modes.ofbFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 0)
+    (n := 23) (post := Proof.Modes.ofbFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 4)
     (bytes := 208) ofbFinal_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Modes.ofbFinalPost_inLocal _ ciphAt_congr) (Proof.Modes.ofbFinalPost_local _) (ofbFrameSat_pre _)

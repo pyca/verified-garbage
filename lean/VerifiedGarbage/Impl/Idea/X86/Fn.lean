@@ -25,9 +25,11 @@ namespace VG.Impl.Idea.X86.Fn
 
 open VG.X86
 
-/-- The doublewords of the 208 bytes below `esp` that the residue analysis finds
+/-- The doublewords of the 212 bytes below `esp` (the frame's 208, and below
+it the return address of the call of the block function) that the residue
+analysis finds
 `cbcEncryptChained`, `cbcDecryptChained`, `cfbEncrypt`, `cfbDecrypt`, `cfbEncryptFinal`, `cfbDecryptFinal`, `ofb`, `ofbFinal` may leave different in two runs. -/
-def modeWords : List Nat := [0, 1, 2, 3, 4, 5]
+def modeWords : List Nat := [0, 1, 2, 3, 4, 5, 6]
 
 /-- `Spec.Idea.expandKeyApi`'s function as emitted. -/
 def expandKey : Prog isa :=
@@ -43,42 +45,42 @@ def ecb : Prog isa :=
 
 /-- `Spec.Idea.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncryptChained : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 208 modeWords
+  Impl.Scrub.X86.scrubSel 0 212 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 Impl.Idea.X86.cbcEncryptChained)
 
 /-- `Spec.Idea.cbcDecryptChainedApi`'s function as emitted. -/
 def cbcDecryptChained : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 208 modeWords
+  Impl.Scrub.X86.scrubSel 0 212 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 Impl.Idea.X86.cbcDecryptChained)
 
 /-- `Spec.Idea.cfbEncryptApi`'s function as emitted. -/
 def cfbEncrypt : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 208 modeWords
+  Impl.Scrub.X86.scrubSel 0 212 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 Impl.Idea.X86.cfbEncrypt)
 
 /-- `Spec.Idea.cfbDecryptApi`'s function as emitted. -/
 def cfbDecrypt : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 208 modeWords
+  Impl.Scrub.X86.scrubSel 0 212 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 Impl.Idea.X86.cfbDecrypt)
 
 /-- `Spec.Idea.cfbEncryptFinalApi`'s function as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 208 modeWords
+  Impl.Scrub.X86.scrubSel 0 212 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 Impl.Idea.X86.cfbEncryptFinal)
 
 /-- `Spec.Idea.cfbDecryptFinalApi`'s function as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 208 modeWords
+  Impl.Scrub.X86.scrubSel 0 212 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 Impl.Idea.X86.cfbDecryptFinal)
 
 /-- `Spec.Idea.ofbApi`'s function as emitted. -/
 def ofb : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 208 modeWords
+  Impl.Scrub.X86.scrubSel 0 212 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 Impl.Idea.X86.ofb)
 
 /-- `Spec.Idea.ofbFinalApi`'s function as emitted. -/
 def ofbFinal : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 208 modeWords
+  Impl.Scrub.X86.scrubSel 0 212 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 208 4 46 Impl.Idea.X86.ofbFinal)
 
 end VG.Impl.Idea.X86.Fn

@@ -21,7 +21,9 @@ output transformation), but stores the output words through `esi`, at the
 buffer's offset, rather than through the address it loaded: the analysis of
 constant time then knows the stores are in the scratch buffer, and keeps
 what it knows of the rest of it (the modes' data pointer and steps left);
-`edi` is the scratch buffer's address again after it.
+`edi` is the scratch buffer's address again after it. That block is one
+internal function, `vg_idea_modes_crypt`, that every mode calls: its return
+address is the 4 bytes of stack the core uses.
 
 IDEA decrypts with the same block function under the inverse schedule
 (`vg_idea_invert_key`), so one core serves every mode in both directions.
@@ -62,12 +64,13 @@ def modeCrypt : List Instr :=
 /-- IDEA's core for the modes. -/
 def modeCore : Modes.X86.Core where
   prepare := .block modePrepare
-  crypt := .block modeCrypt
+  crypt := .call "vg_idea_modes_crypt" (.block modeCrypt)
   slots := coreSlots
   total := coreSlots + 11
   buf := bufSlot
   G := 1
   bw := 2
+  stack := 4
 
 /-- `vg_idea_cbc_encrypt_chained`, with its scratch buffer as the fifth argument. -/
 def cbcEncryptChained : Prog isa := modeCore.seq (Modes.Mode.cbcEncChained 2)

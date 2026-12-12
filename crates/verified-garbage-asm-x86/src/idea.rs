@@ -140,3 +140,7 @@ jne 21b
 .p2align 6"#,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_idea_modes_crypt.rs"]
+pub(crate) mod vg_idea_modes_crypt;

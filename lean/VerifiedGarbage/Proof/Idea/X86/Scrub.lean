@@ -268,21 +268,21 @@ theorem ecb_scrubbed :
 /-- The residue analyses of the functions' code, in one kernel evaluation
 (`taint_decide_ct_all`), which analyses the code they share once. -/
 theorem residue :
-    rtaint.Ends (RTaint.init 208 0) Impl.Idea.X86.Fn.cbcEncryptChained (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 208 0) Impl.Idea.X86.Fn.cbcDecryptChained (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 208 0) Impl.Idea.X86.Fn.cfbEncrypt (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 208 0) Impl.Idea.X86.Fn.cfbDecrypt (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 208 0) Impl.Idea.X86.Fn.cfbEncryptFinal (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 208 0) Impl.Idea.X86.Fn.cfbDecryptFinal (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 208 0) Impl.Idea.X86.Fn.ofb (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 208 0) Impl.Idea.X86.Fn.ofbFinal (RTaint.done 0) := by
+    rtaint.Ends (RTaint.init 212 0) Impl.Idea.X86.Fn.cbcEncryptChained (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 212 0) Impl.Idea.X86.Fn.cbcDecryptChained (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 212 0) Impl.Idea.X86.Fn.cfbEncrypt (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 212 0) Impl.Idea.X86.Fn.cfbDecrypt (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 212 0) Impl.Idea.X86.Fn.cfbEncryptFinal (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 212 0) Impl.Idea.X86.Fn.cfbDecryptFinal (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 212 0) Impl.Idea.X86.Fn.ofb (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 212 0) Impl.Idea.X86.Fn.ofbFinal (RTaint.done 0) := by
   taint_decide_ct_all
 
 /-- `Spec.Idea.cbcEncryptChainedApi` as emitted (`Impl.Idea.X86.Fn.cbcEncryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
-    VerifiedScrubbed X86.target Impl.Idea.X86.Fn.cbcEncryptChained (Spec.Idea.cbcEncryptChainedContract X86.abi 208) 0 :=
-  verifiedScrubbedSel (api := Spec.Idea.cbcEncryptChainedApi) (W := 208)
+    VerifiedScrubbed X86.target Impl.Idea.X86.Fn.cbcEncryptChained (Spec.Idea.cbcEncryptChainedContract X86.abi 212) 0 :=
+  verifiedScrubbedSel (api := Spec.Idea.cbcEncryptChainedApi) (W := 212)
     { code := Impl.StackScratch.X86.withStackScratchWiped 208 4 46 Impl.Idea.X86.cbcEncryptChained
       verified := Proof.Idea.X86.Cbc.cbcEncryptChained_framed }
     Impl.Idea.X86.Fn.modeWords (cbcEncryptOut _) (by decide) residue.1
@@ -290,8 +290,8 @@ theorem cbcEncryptChained_scrubbed :
 /-- `Spec.Idea.cbcDecryptChainedApi` as emitted (`Impl.Idea.X86.Fn.cbcDecryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
-    VerifiedScrubbed X86.target Impl.Idea.X86.Fn.cbcDecryptChained (Spec.Idea.cbcDecryptChainedContract X86.abi 208) 0 :=
-  verifiedScrubbedSel (api := Spec.Idea.cbcDecryptChainedApi) (W := 208)
+    VerifiedScrubbed X86.target Impl.Idea.X86.Fn.cbcDecryptChained (Spec.Idea.cbcDecryptChainedContract X86.abi 212) 0 :=
+  verifiedScrubbedSel (api := Spec.Idea.cbcDecryptChainedApi) (W := 212)
     { code := Impl.StackScratch.X86.withStackScratchWiped 208 4 46 Impl.Idea.X86.cbcDecryptChained
       verified := Proof.Idea.X86.Cbc.cbcDecryptChained_framed }
     Impl.Idea.X86.Fn.modeWords (cbcDecryptOut _) (by decide) residue.2.1
@@ -299,8 +299,8 @@ theorem cbcDecryptChained_scrubbed :
 /-- `Spec.Idea.cfbEncryptApi` as emitted (`Impl.Idea.X86.Fn.cfbEncrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
-    VerifiedScrubbed X86.target Impl.Idea.X86.Fn.cfbEncrypt (Spec.Idea.cfbEncryptContract X86.abi 208) 0 :=
-  verifiedScrubbedSel (api := Spec.Idea.cfbEncryptApi) (W := 208)
+    VerifiedScrubbed X86.target Impl.Idea.X86.Fn.cfbEncrypt (Spec.Idea.cfbEncryptContract X86.abi 212) 0 :=
+  verifiedScrubbedSel (api := Spec.Idea.cfbEncryptApi) (W := 212)
     { code := Impl.StackScratch.X86.withStackScratchWiped 208 4 46 Impl.Idea.X86.cfbEncrypt
       verified := Proof.Idea.X86.Fb.cfbEncrypt_framed }
     Impl.Idea.X86.Fn.modeWords (cfbEncryptOut _) (by decide) residue.2.2.1
@@ -308,8 +308,8 @@ theorem cfbEncrypt_scrubbed :
 /-- `Spec.Idea.cfbDecryptApi` as emitted (`Impl.Idea.X86.Fn.cfbDecrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
-    VerifiedScrubbed X86.target Impl.Idea.X86.Fn.cfbDecrypt (Spec.Idea.cfbDecryptContract X86.abi 208) 0 :=
-  verifiedScrubbedSel (api := Spec.Idea.cfbDecryptApi) (W := 208)
+    VerifiedScrubbed X86.target Impl.Idea.X86.Fn.cfbDecrypt (Spec.Idea.cfbDecryptContract X86.abi 212) 0 :=
+  verifiedScrubbedSel (api := Spec.Idea.cfbDecryptApi) (W := 212)
     { code := Impl.StackScratch.X86.withStackScratchWiped 208 4 46 Impl.Idea.X86.cfbDecrypt
       verified := Proof.Idea.X86.Fb.cfbDecrypt_framed }
     Impl.Idea.X86.Fn.modeWords (cfbDecryptOut _) (by decide) residue.2.2.2.1
@@ -317,8 +317,8 @@ theorem cfbDecrypt_scrubbed :
 /-- `Spec.Idea.cfbEncryptFinalApi` as emitted (`Impl.Idea.X86.Fn.cfbEncryptFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
-    VerifiedScrubbed X86.target Impl.Idea.X86.Fn.cfbEncryptFinal (Spec.Idea.cfbEncryptFinalContract X86.abi 208) 0 :=
-  verifiedScrubbedSel (api := Spec.Idea.cfbEncryptFinalApi) (W := 208)
+    VerifiedScrubbed X86.target Impl.Idea.X86.Fn.cfbEncryptFinal (Spec.Idea.cfbEncryptFinalContract X86.abi 212) 0 :=
+  verifiedScrubbedSel (api := Spec.Idea.cfbEncryptFinalApi) (W := 212)
     { code := Impl.StackScratch.X86.withStackScratchWiped 208 4 46 Impl.Idea.X86.cfbEncryptFinal
       verified := Proof.Idea.X86.FbFinal.cfbEncryptFinal_framed }
     Impl.Idea.X86.Fn.modeWords (cfbEncryptFinalOut _) (by decide) residue.2.2.2.2.1
@@ -326,8 +326,8 @@ theorem cfbEncryptFinal_scrubbed :
 /-- `Spec.Idea.cfbDecryptFinalApi` as emitted (`Impl.Idea.X86.Fn.cfbDecryptFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
-    VerifiedScrubbed X86.target Impl.Idea.X86.Fn.cfbDecryptFinal (Spec.Idea.cfbDecryptFinalContract X86.abi 208) 0 :=
-  verifiedScrubbedSel (api := Spec.Idea.cfbDecryptFinalApi) (W := 208)
+    VerifiedScrubbed X86.target Impl.Idea.X86.Fn.cfbDecryptFinal (Spec.Idea.cfbDecryptFinalContract X86.abi 212) 0 :=
+  verifiedScrubbedSel (api := Spec.Idea.cfbDecryptFinalApi) (W := 212)
     { code := Impl.StackScratch.X86.withStackScratchWiped 208 4 46 Impl.Idea.X86.cfbDecryptFinal
       verified := Proof.Idea.X86.FbFinal.cfbDecryptFinal_framed }
     Impl.Idea.X86.Fn.modeWords (cfbDecryptFinalOut _) (by decide) residue.2.2.2.2.2.1
@@ -335,8 +335,8 @@ theorem cfbDecryptFinal_scrubbed :
 /-- `Spec.Idea.ofbApi` as emitted (`Impl.Idea.X86.Fn.ofb`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
-    VerifiedScrubbed X86.target Impl.Idea.X86.Fn.ofb (Spec.Idea.ofbContract X86.abi 208) 0 :=
-  verifiedScrubbedSel (api := Spec.Idea.ofbApi) (W := 208)
+    VerifiedScrubbed X86.target Impl.Idea.X86.Fn.ofb (Spec.Idea.ofbContract X86.abi 212) 0 :=
+  verifiedScrubbedSel (api := Spec.Idea.ofbApi) (W := 212)
     { code := Impl.StackScratch.X86.withStackScratchWiped 208 4 46 Impl.Idea.X86.ofb
       verified := Proof.Idea.X86.Fb.ofb_framed }
     Impl.Idea.X86.Fn.modeWords (ofbOut _) (by decide) residue.2.2.2.2.2.2.1
@@ -344,8 +344,8 @@ theorem ofb_scrubbed :
 /-- `Spec.Idea.ofbFinalApi` as emitted (`Impl.Idea.X86.Fn.ofbFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
-    VerifiedScrubbed X86.target Impl.Idea.X86.Fn.ofbFinal (Spec.Idea.ofbFinalContract X86.abi 208) 0 :=
-  verifiedScrubbedSel (api := Spec.Idea.ofbFinalApi) (W := 208)
+    VerifiedScrubbed X86.target Impl.Idea.X86.Fn.ofbFinal (Spec.Idea.ofbFinalContract X86.abi 212) 0 :=
+  verifiedScrubbedSel (api := Spec.Idea.ofbFinalApi) (W := 212)
     { code := Impl.StackScratch.X86.withStackScratchWiped 208 4 46 Impl.Idea.X86.ofbFinal
       verified := Proof.Idea.X86.FbFinal.ofbFinal_framed }
     Impl.Idea.X86.Fn.modeWords (ofbFinalOut _) (by decide) residue.2.2.2.2.2.2.2
