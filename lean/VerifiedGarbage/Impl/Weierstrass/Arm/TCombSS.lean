@@ -13,11 +13,11 @@ functions' `P`: round `1`'s top comb is loaded, its other combs added in place
 from `J - 1` down by the incomplete mixed addition, then `P` doubled in place,
 then round `0`'s combs added the same way, its top comb first.
 
-The top comb is the comb of `w'` teeth (`topK`) at bit `2 w J` of `B`; its row
-of `2^(w' - 1)` entries follows the `J` rows of `2^(w - 1)` in the same table,
-at the byte offset `off = 16 n 2^(w - 1) J`, which its selection
-(`selectSetupT`) adds to the table's address as a constant, the counter
-`r11 = 2²² i` giving only the round.
+The top comb is comb `J` of `w'` teeth (`topK`) of the bits from
+`2 J (w - w')`, so that the counter `r11 = J + 2²² i` places its teeth at bit
+`2 w J` of `B`; its row of `2^(w' - 1)` entries follows the `J` rows of
+`2^(w - 1)` in the same table, at the byte offset `16 n 2^(w - 1) J`, which its
+selection (`selectSetupT`) adds to the table's address as a constant.
 -/
 
 @[expose] public section
@@ -31,8 +31,9 @@ namespace TCombCfg
 
 variable (K : TCombCfg)
 
-/-- The top comb: `w'` teeth, one comb, the same table and slots. -/
-def topK (w' : Nat) : TCombCfg := { K with w := w', J := 1 }
+/-- The top comb: `w'` teeth, read as comb `J` (its teeth from `2 w' J`, at
+`hb + 2 J (w - w')`), the same table and slots. -/
+def topK (w' : Nat) : TCombCfg := { K with w := w', J := K.J + 1 }
 
 /-- `selectSetup` of the row at the byte offset `off` of the table: `r8` its
 address, `Q.x = Q.y = 0`, `r7 = 1`. -/
@@ -44,7 +45,7 @@ def selectSetupT (off : Nat) : List Instr :=
 def selectT (off : Nat) : Prog isa :=
   .seq (.block (K.selectSetupT off)) (.seq (.loop (.block K.selectBody) .ne) (.block K.selectTail))
 
-/-- `hentry` of the row at the byte offset `off`, for `r11 = 2²² i`. -/
+/-- `hentry` of the row at the byte offset `off`. -/
 def hentryT (hb s off : Nat) : Prog isa :=
   .seq (.block (K.hdigit hb s)) <| .seq (K.selectT off) <|
   .seq (Mont.subCall K.F K.neg K.zero K.Q.y K.u) <|
@@ -53,11 +54,14 @@ def hentryT (hb s off : Nat) : Prog isa :=
 /-- The top comb's row: past the `J` rows of `2^(w - 1)` entries. -/
 def topOff : Nat := 16 * K.L.M.n * K.H * K.J
 
-/-- Round `i`'s top comb (`r11 = 2²² i`): its signed entry to `Q`, loaded to
-`P` in round `1`, else added to it in place. -/
+/-- `Z` for round `1`: whether `r11 = J + 2²²`, through `r4`. -/
+def topFirst : List Instr :=
+  [.mov .r4 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r4 .r4 (.imm (BitVec.ofNat 32 K.J)), .cmp .r11 (.reg .r4)]
+
+/-- Round `i`'s top comb (`r11 = J + 2²² i`): its signed entry to `Q`, loaded
+to `P` in round `1`, else added to it in place. -/
 def topSS (hb w' : Nat) : Prog isa :=
-  .seq ((K.topK w').hentryT (hb + 2 * K.w * K.J) 2 K.topOff) <|
-  .seq (.block [.cmp .r11 (.imm (BitVec.ofNat 32 4194304))]) <|
+  .seq ((K.topK w').hentryT (hb + 2 * K.J * (K.w - w')) 2 K.topOff) <| .seq (.block K.topFirst) <|
   .ite .eq (.block (copyPt K.L.M.n K.P K.Q)) (opsCall K.F "jmadd" (jmaddIP sId pId qId) K.u)
 
 /-- Comb `c` of round `i`, from `r11 = c + 1 + 2²² i`: `r11 -= 1`, its signed
@@ -66,18 +70,19 @@ def stepSS (hb : Nat) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (K.hentry hb 2) <|
   .seq (opsCall K.F "jmadd" (jmaddIP sId pId qId) K.u) (.block hlast)
 
-/-- Round `i` (`r11 = 2²² i`): its top comb, its combs from `J - 1` down, then
-for round `1` `P` doubled and `r11 = 0`, and `Z` for round `0`. -/
+/-- Round `i` (`r11 = J + 2²² i`): its top comb, its combs from `J - 1` down,
+then for round `1` `P` doubled and `r11 = J`, and `Z` for round `0`. -/
 def roundSS (hb w' : Nat) : Prog isa :=
-  .seq (K.topSS hb w') <| .seq (.block [.dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))]) <|
-  .seq (.loop (K.stepSS hb) .ne) <| .seq (.block [testCounter]) <|
+  .seq (K.topSS hb w') <| .seq (.loop (K.stepSS hb) .ne) <| .seq (.block [testCounter]) <|
   .ite .eq (.block []) <| .seq (opsCall K.F "jdbl" (dblJMulT sId pId) K.u) <|
-  .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)), .cmp .r11 (.imm 1)]
+  .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J)),
+    testCounter]
 
 /-- The comb: the point functions' constants, round `1`, then round `0`, then
 `R = P` in homogeneous coordinates. -/
 def combSS (hb w' : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
-  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 4194304))])) <|
+  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 4194304)),
+    .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))])) <|
   .seq (.loop (K.roundSS hb w') .ne) <|
   .seq (opsCall K.F "jtoh" (jtohIP sId pId) K.u) (.block (copyPt K.L.M.n K.L.R K.P))
 
