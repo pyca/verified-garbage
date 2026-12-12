@@ -69,4 +69,11 @@ theorem verifiedScrubbed_align {c : Prog isa} {K : Contract isa} {r : Nat} (k : 
     rw [exec_align_seq]
     exact a
 
+/-- What a function's outputs reveal, for its code with `align k` first. -/
+theorem publicOut_align {A : Abi isa} {sig : Sig} {o : PublicOut sig} {c : Prog isa} {K : Contract isa}
+    (k : Nat) (h : o.Of A c K) : o.Of A (.seq (.block [.align k]) c) K := by
+  unfold PublicOut.Of at *
+  rw [exec_align_seq]
+  exact h
+
 end VG.Arm
