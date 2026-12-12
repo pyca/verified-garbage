@@ -20,6 +20,6 @@ def encodeSign : List Instr :=
   [.ldr .r3 .r0 (FR + 60), .dp .add .r3 .r3 (.reg .r10), .str .r3 .r0 (FR + 60)]
 
 def pointEncode (umaal : Bool) : Prog isa :=
-  .seq (pointAffine umaal) (.block (freeze 0 ++ pointSign ++ freeze 1 ++ encodeSign))
+  .seq (pointAffine umaal) (.seq (freeze 0) (.seq (.block pointSign) (.seq (freeze 1) (.block encodeSign))))
 
 end VG.Impl.Ed25519.Arm

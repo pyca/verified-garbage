@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ed25519.Arm.PointEncode
 public import VerifiedGarbage.Proof.Ed25519.Arm.PointAffine
 import VerifiedGarbage.Proof.Framework.Offset
+public import VerifiedGarbage.Proof.Framework.Arm.Call
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Impl.Ed25519.Arm.Freeze
@@ -283,14 +284,31 @@ theorem freezeCore_ok {s : State} (hc : Ctx b s) (hl : Lim s.mem (State.addr b) 
   · rw [V, val16_congr hr, hv]
     rfl
 
+/-- A call of code that leaves `lr` as the call set it, run from the call's entry state. -/
+theorem callBody_wp {n : String} {body : Prog isa} {s : State} {Q : State → Prop}
+    (h : WP isa body s.callEntry fun u => u.gpr .lr = s.callEntry.gpr .lr ∧ Q u) :
+    WP isa (.call n body) s Q := by
+  obtain ⟨t, u, he, hra, hq⟩ := h
+  have hret : isa.ret s.callEntry u = some u := by simp only [isa, ret, hra, ite_true]
+  exact ⟨_, u, Exec.call (call_callEntry s) he hret, hq⟩
+
+/-- The call of `vg_gf25519_r16_freeze`: `freezeCore_ok`, with the link registers among what it changes. -/
+theorem freezeCall_ok {s : State} (hc : Ctx b s) (hl : Lim s.mem (State.addr b) FR) :
+    WP isa freezeCall s fun t => Rest fclob s t ∧
+      Frame [⟨State.addr b + BitVec.ofNat 64 ACC, 128⟩] s.mem t.mem ∧
+      Lim t.mem (State.addr b) FR ∧ V t.mem (State.addr b) FR = V s.mem (State.addr b) FR % P := by
+  have e0 : Rest [.r12, .lr] s s.callEntry :=
+    ⟨fun r hr => State.callEntry_gpr s (by simpa [linkRegs] using hr), rfl, rfl, rfl⟩
+  refine callBody_wp (WP.mono (freezeCore_ok (hc.of_rest e0 (by decide)) hl) fun t ⟨hr, hf, hl', hv⟩ =>
+    ⟨hr.gpr _ (by decide), (e0.mono (by decide)).trans (hr.mono (by decide)), hf, hl', hv⟩)
+
 theorem freezeRaw_ok {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) (a : Slot) :
-    WP isa (.block (freeze a)) s fun t => Keep b s t ∧ AllLim t.mem b ∧
+    WP isa (freeze a) s fun t => Keep b s t ∧ AllLim t.mem b ∧
       env t.mem b = env s.mem b ∧ Lim t.mem (State.addr b) FR ∧
       V t.mem (State.addr b) FR = (env s.mem b a).val ∧
       ∀ (i : Slot) k, k < 16 → limb t.mem (State.addr b) (offset i) k = limb s.mem (State.addr b) (offset i) k := by
-  rw [freeze, WP.block_append_iff]
-  refine WP.mono (freezeCopy_ok hc a) fun u ⟨hr, hf, he⟩ => ?_
-  refine WP.mono (freezeCore_ok (hc.of_rest hr (by decide))
+  refine WP.seq (WP.mono (freezeCopy_ok hc a) fun u ⟨hr, hf, he⟩ => ?_)
+  refine WP.mono (freezeCall_ok (hc.of_rest hr (by decide))
     (fun k hk => by rw [he k hk]; exact hl a k hk)) fun t ⟨hr', hf', hl', hv⟩ => ?_
   obtain hframe : Frame [⟨State.addr b + BitVec.ofNat 64 ACC, 128⟩] s.mem t.mem :=
     (hf.sub fun r hm => ⟨_, List.mem_singleton_self _, by
@@ -311,7 +329,7 @@ theorem freezeRaw_ok {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) (a : Slot)
     rfl
 
 theorem freeze_ok {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) (a : Slot) :
-    WP isa (.block (freeze a)) s fun t => Keep b s t ∧ AllLim t.mem b ∧
+    WP isa (freeze a) s fun t => Keep b s t ∧ AllLim t.mem b ∧
       env t.mem b = env s.mem b ∧ Lim t.mem (State.addr b) FR ∧
       V t.mem (State.addr b) FR = (env s.mem b a).val :=
   WP.mono (freezeRaw_ok hc hl a) fun _ ⟨hk, ht, he, hf, hv, _⟩ => ⟨hk, ht, he, hf, hv⟩
@@ -401,15 +419,12 @@ theorem pointEncode_ok {s : State} {base : BitVec 32} (hc : Ctx base s) (hl : Al
         (env s.mem base 1 * Spec.X25519.pow (env s.mem base 2) (Spec.X25519.P - 2)).val +
         ((env s.mem base 0 * Spec.X25519.pow (env s.mem base 2) (Spec.X25519.P - 2)).val % 2) * 2 ^ 255 := by
   refine WP.seq (WP.mono (pointAffine_ok hc hl) fun a ⟨ka, la, ax, ay⟩ => ?_)
-  rw [List.append_assoc, List.append_assoc, WP.block_append_iff]
-  refine WP.mono (freeze_ok (ka.ctx hc) la 0) fun b ⟨kb, lb, eb, lxb, bx⟩ => ?_
+  refine WP.seq (WP.mono (freeze_ok (ka.ctx hc) la 0) fun b ⟨kb, lb, eb, lxb, bx⟩ => ?_)
   have kab : IKeep base s b := ka.trans (IKeep.of_keep kb)
-  rw [WP.block_append_iff]
-  refine WP.mono (pointSign_ok (kab.ctx hc) lxb) fun c ⟨kc, mc, cx⟩ => ?_
+  refine WP.seq (WP.mono (pointSign_ok (kab.ctx hc) lxb) fun c ⟨kc, mc, cx⟩ => ?_)
   have kabc := kab.trans kc
-  rw [WP.block_append_iff]
-  refine WP.mono (freeze_ok (kabc.ctx hc) (by rw [mc]; exact lb) 1)
-    fun d ⟨kd, _, _, lyd, dy⟩ => ?_
+  refine WP.seq (WP.mono (freeze_ok (kabc.ctx hc) (by rw [mc]; exact lb) 1)
+    fun d ⟨kd, _, _, lyd, dy⟩ => ?_)
   have kabcd := kabc.trans (IKeep.of_keep kd)
   have dx : (d.gpr .r10).toNat =
       ((env s.mem base 0 * Spec.X25519.pow (env s.mem base 2) (Spec.X25519.P - 2)).val % 2) * 32768 := by
