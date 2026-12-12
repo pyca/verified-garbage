@@ -251,7 +251,7 @@ def selX : Prog isa :=
 #guard badCallFG (Code.tail (.jmpSym "f" false) (.block [.mov .rax (.imm 2)])) == some ("f", true)
 #guard badCallFG (Code.tail (.jmpSym "h" false) (.block [])) == some ("h", false)
 #guard Rust.callNames (.seq (.call "k" (.call "g" (.block [.mov .rax (.imm 2)])))
-  (Code.tail (.jmpSym "f" false) (.block []))) == ["k", "g", "f"]
+  (Code.tail (.jmpSym "f" false) (.block [])) : Prog isa) == ["k", "g", "f"]
 
 /-! `Rust.newCalls`: the functions called, through every code of each. -/
 
@@ -1162,16 +1162,16 @@ def icallSample : Code String Unit :=
 #guard Code.requiresDedup strIsa icallSample (fun n => n == "t" || n == "u") == []
 -- The value of each call's code, but for a later call of a function whose
 -- value is the first call's.
-#guard Code.distinctCalls (M := strIsa) (Code.ownRequires req []) nestedSample.calls ==
+#guard Code.distinctCalls (M := strIsa) (Code.ownRequires req (fun _ => none) []) nestedSample.calls ==
   [[], [], ["sha"], ["sse4.1"]]
 
 /-- The instruction `bad`, which a printer cannot encode. -/
 def badInstr (i : String) : Option String := if i == "bad" then some i else none
 
-#guard Rust.ownFirstSome? badInstr nestedSample == none
-#guard Rust.ownFirstSome? badInstr (.seq nestedSample (.block ["mov", "bad"])) == some "bad"
-#guard Rust.ownFirstSome? badInstr (.seq nestedSample (.call "f" (.block ["bad"]))) == none
-#guard Rust.ownFirstSome? badInstr (.frame "bad" (.block []) "pop" : Code String Unit) == some "bad"
+#guard Rust.ownFirstSome? (fun _ => none) badInstr nestedSample == none
+#guard Rust.ownFirstSome? (fun _ => none) badInstr (.seq nestedSample (.block ["mov", "bad"])) == some "bad"
+#guard Rust.ownFirstSome? (fun _ => none) badInstr (.seq nestedSample (.call "f" (.block ["bad"]))) == none
+#guard Rust.ownFirstSome? (fun _ => none) badInstr (.frame "bad" (.block []) "pop" : Code String Unit) == some "bad"
 
 /-- The error of a failed check. -/
 def err : Except String Unit → Option String

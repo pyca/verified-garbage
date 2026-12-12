@@ -96,6 +96,23 @@ needs Intel's mitigation of MCDT (`Rust.mcdtOpen`) counts every function of
 its selectors' tail jumps, taken or not, as the emitter keeps that answer
 for each function by its name.
 
+A selector is no construct of the model or of the emitter: it is a function
+like any other, an internal function of its target (`Rust.internalsOf`)
+whose code the proof of every caller runs, so nothing of it is trusted but
+its tail jumps. Its code is built (`Impl/`) from the list of the variants of
+the interface it selects among (`Proof/Variants/<Iface>/<Target>.lean`), the
+one list every caller maps over, so that every call of a selector names the
+same functions in the same order and prints the same, as the emitter checks
+of every function (`Rust.checkCalls`): no registration chooses it, and a
+selector that compared with another list, or jumped elsewhere, would fail
+the proof of a caller that passes it an address it does not handle. Where
+the address reaches the selector is the code's choice too, which the model
+of the call checks: in a register the call leaves as it is (on x86-64 not
+the flags or a register the selector's comparisons write; on AArch64 one of
+`x9`–`x15`, not `x16` or `x17`, which a veneer, and so the model's call,
+may change), or, on a target whose call leaves unknown values in every
+scratch register that is not an argument, in the caller's frame.
+
 ## Stack frames
 
 `frame push body pop` saves registers on the stack around `body`, or passes
