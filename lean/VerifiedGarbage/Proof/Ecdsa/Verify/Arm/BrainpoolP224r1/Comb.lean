@@ -255,21 +255,21 @@ theorem combVerifyU_ct (hC : Law Spec.BrainpoolP224r1.curve) :
 open VG.Proof.BrainpoolP224r1.Arm in
 /-- A state satisfying the precondition without the tables, which it holds
 in `constMem`: the comb's at `0x100000`, then the setup's constants at
-`0x110000`. -/
+`0x109200`. -/
 def combVerifyBase (um : Bool) : State := {combSatState with
   gpr := fun r => match r with | .r0 => 0x10000 | .r1 => 0x12000 | .r2 => 0x14000 | _ => 0
   mem := constMem ((0x100000 : BitVec 32).setWidth 64) (brainpoolp224r1CombWords ++ (brainpoolp224r1With um).constTbl)
   rd := [⟨0x10000,57⟩,⟨0x12000,28⟩,⟨0x14000,56⟩]
   wr := [⟨0,8192⟩]
-  syms := fun n => if n = (brainpoolp224r1With um).constSym then 0x110000 else 0x100000 }
+  syms := fun n => if n = (brainpoolp224r1With um).constSym then 0x109200 else 0x100000 }
 
 /-- `combVerifyBase` with the tables' regions. -/
 abbrev combVerifySat (um : Bool) : State :=
   { combVerifyBase um with rd := (combVerifyBase um).rd ++ constRegs (combVerifyK um) (combVerifyBase um) }
 
 theorem combVerifyBase_regs (um : Bool) :
-    constRegs (combVerifyK um) (combVerifyBase um) = [⟨0x100000, 8 * brainpoolp224r1CombWords.length⟩, ⟨0x110000, 8 * (17 * 4)⟩] :=
-  constRegs_two (brainpoolp224r1With um) (T := 0x100000) (T₂ := 0x110000) (by cases um <;> decide) (by cases um <;> decide)
+    constRegs (combVerifyK um) (combVerifyBase um) = [⟨0x100000, 8 * brainpoolp224r1CombWords.length⟩, ⟨0x109200, 8 * (17 * 4)⟩] :=
+  constRegs_two (brainpoolp224r1With um) (T := 0x100000) (T₂ := 0x109200) (by cases um <;> decide) (by cases um <;> decide)
 
 open VG.Proof.BrainpoolP224r1.Arm in
 theorem combVerify_sat (um : Bool) : (combVerifySpec um).pre (combVerifySat um) :=
@@ -283,7 +283,7 @@ theorem combVerify_sat (um : Bool) : (combVerifySpec um).pre (combVerifySat um) 
          | rfl
          | decide
          | exact Region.disjoint_of_sep (by decide)))
-    (constsOk_two _ (T := 0x100000) (T₂ := 0x110000) (by cases um <;> decide) (by cases um <;> decide)
+    (constsOk_two _ (T := 0x100000) (T₂ := 0x109200) (by cases um <;> decide) (by cases um <;> decide)
       (by rw [comb_words_length]; decide) rfl (by cases um <;> decide) (by decide) (by decide)
       (by rw [comb_words_length]; cases um <;> decide) (by cases um <;> decide)
       (by rw [comb_words_length]; cases um <;> decide) (by cases um <;> decide))

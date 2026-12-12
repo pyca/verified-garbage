@@ -183,9 +183,8 @@ theorem comb_body_ok (hC : Law Spec.P256.curve) {u : Bool} {s : State} {base T :
       13479973330436769029640167161636514720752401848517662473422308797783 := by cases u <;> decide +kernel
   obtain hw : (p256CombWith u).w = 5 := by cases u <;> rfl
   refine hGenSS_ok (p256With_ok u) (by cases u <;> decide) hT hC
-    (hsafe2_of_prime hC hT.rows.onP hT.rows.dbl hT.rows.ord (by unfold AM3; decide) VG.Proof.P256.n_prime (by decide)
-      (by cases u <;> decide))
-    rfl rfl (comb_writes_cover u) (comb_fix_cover u) (by cases u <;> decide) (by cases u <;> decide)
+    (hsafe2A_of_prime hC hT.rows.onP hT.rows.dbl hT.rows.ord VG.Proof.P256.n_prime (by cases u <;> decide))
+    (fun _ => by cases u <;> (unfold AM3; decide)) rfl rfl (comb_writes_cover u) (comb_fix_cover u) (by cases u <;> decide) (by cases u <;> decide)
     (by cases u <;> decide) (by cases u <;> decide +kernel) (fix := none) trivial (by cases u <;> decide +kernel) ?_
     hs hf F ht sym hd (by decide) (by decide) (comb_k_apart u) hk (by cases u <;> exact hkl)
   rw [hc0, hw]
