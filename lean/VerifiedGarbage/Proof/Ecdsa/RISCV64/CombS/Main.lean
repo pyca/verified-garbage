@@ -477,4 +477,175 @@ theorem entryS_ok (F : Field) (hF : FieldOk F) (hk : F.S.k = 4) {pm : Nat} (hm :
 
 end
 
+/-! ## The XYZZ accumulator -/
+
+section
+open VG.Impl.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.RISCV64
+open VG.Spec.Weierstrass (Curve Fe Point)
+open VG.Proof.Ecdsa.RISCV64.CombH (fp4_ok)
+
+/-- `R` and `TX`'s slot hold XYZZ coordinates of `A`: `(X, Y, ZZ)` and `ZZZ`. -/
+def ZAtR (C : Curve) (base : Addr) (s : State) (A : Point C) : Prop :=
+  (∀ x ∈ [512, 544, 576, 704], wordsVal s.mem base x 4 < C.p) ∧
+    InvZ C (tmv C 4 base s 512) (tmv C 4 base s 544) (tmv C 4 base s 576) (tmv C 4 base s 704) A
+
+theorem ZAtR.congr {C : Curve} {base : Addr} {s t : State} {A : Point C}
+    (e : ∀ x ∈ [512, 544, 576, 704], wordsVal t.mem base x 4 = wordsVal s.mem base x 4) (h : ZAtR C base s A) :
+    ZAtR C base t A := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at e
+  obtain ⟨e0, e1, e2, e3⟩ := e
+  refine ⟨fun x hx => ?_, ?_⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl
+    · rw [e0]; exact h.1 _ (by simp)
+    · rw [e1]; exact h.1 _ (by simp)
+    · rw [e2]; exact h.1 _ (by simp)
+    · rw [e3]; exact h.1 _ (by simp)
+  · simp only [tmv]; rw [e0, e1, e2, e3]; exact h.2
+
+theorem slots_eq (F : Field) : (c4 F).rcbSlots = p256.rcbSlots ∧
+    Impl.Ecdsa.RISCV64.CombS.Cfg.acc (c4 F) = (⟨512, 544, 576⟩ : Pt) ∧ (c4 F).pt DX DY DZ = (⟨608, 640, 672⟩ : Pt) ∧
+    (c4 F).sl TX = 704 ∧ (c4 F).FP = F :=
+  ⟨rfl, (show Impl.Ecdsa.RISCV64.CombS.Cfg.acc (c4 F) = Impl.Ecdsa.RISCV64.CombS.Cfg.acc p256 from rfl).trans rfl,
+    (show (c4 F).pt DX DY DZ = p256.pt DX DY DZ from rfl).trans rfl,
+    (show (c4 F).sl TX = p256.sl TX from rfl).trans rfl, rfl⟩
+
+theorem madd_eq (F : Field) : Impl.Ecdsa.RISCV64.CombS.Cfg.madd (c4 F) =
+    fprog F (maddZIP p256.rcbSlots ⟨512, 544, 576⟩ ⟨608, 640, 672⟩ 704) := by
+  obtain ⟨e1, e2, e3, e4, e5⟩ := slots_eq F
+  unfold Impl.Ecdsa.RISCV64.CombS.Cfg.madd
+  rw [e1, e2, e3, e4, e5]
+
+/-- `(R, ZZZ) += D` in place by the incomplete mixed addition, for `D` the
+affine point `(x, y)` its slots hold and an accumulator neither `O` nor it. -/
+theorem zmaddR_ok {C : Curve} (hL : Law C) (F : Field) (hF : FieldOk F) (hk : F.S.k = 4) (hm : F.S.m = C.p)
+    (hu : UnitMod C.p (2 ^ 256)) {s : State} {base : Addr} (hw : WsReg s base) {A : Point C}
+    (za : ZAtR C base s A) (hlt : ∀ x ∈ [608, 640], wordsVal s.mem base x 4 < C.p)
+    (hA : Spec.Weierstrass.onCurve C A = true)
+    (hE : Spec.Weierstrass.onCurve C (.affine (tmv C 4 base s 608) (tmv C 4 base s 640)) = true)
+    (hA0 : A ≠ .infinity) (hne : A ≠ .affine (tmv C 4 base s 608) (tmv C 4 base s 640)) :
+    WP isa (Impl.Ecdsa.RISCV64.CombS.Cfg.madd (c4 F)) s fun s' =>
+      Kp s s' ∧ Unch base [(512, 96), (704, 32), (800, 192), (3840, 256)] s.mem s'.mem ∧
+      ZAtR C base s' (Spec.Weierstrass.add A (.affine (tmv C 4 base s 608) (tmv C 4 base s 640))) := by
+  have hn := hw.nowrap
+  rw [madd_eq]
+  refine WP.mono (fp4_ok F hF hk hm hu hw _ [512, 544, 576, 704, 608, 640] (by decide) (by decide)
+    (fun x hx => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
+      · exact za.1 _ (by simp)
+      · exact za.1 _ (by simp)
+      · exact za.1 _ (by simp)
+      · exact za.1 _ (by simp)
+      · exact hlt _ (by simp)
+      · exact hlt _ (by simp))
+    (by decide)) fun s' ⟨K, v⟩ => ?_
+  have hv := maddZIP_run p256.rcbSlots ⟨512, 544, 576⟩ ⟨608, 640, 672⟩ 704 (fun w => tmv C 4 base s w) (by decide)
+  have hva : ∀ x ∈ [512, 544, 576, 704], x ∈ validAfter (maddZIP p256.rcbSlots ⟨512, 544, 576⟩ ⟨608, 640, 672⟩ 704)
+      [512, 544, 576, 704, 608, 640] := by decide
+  obtain ⟨l0, e0⟩ := v 512 (hva _ (by simp))
+  obtain ⟨l1, e1⟩ := v 544 (hva _ (by simp))
+  obtain ⟨l2, e2⟩ := v 576 (hva _ (by simp))
+  obtain ⟨l3, e3⟩ := v 704 (hva _ (by simp))
+  refine ⟨K.kp, (show Unch base _ s.mem s'.mem from fun w hw => K.mem w hw).cover (by decide), ?_, ?_⟩
+  · intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl
+    · exact l0
+    · exact l1
+    · exact l2
+    · exact l3
+  · rw [Prod.mk.injEq, Prod.mk.injEq, Prod.mk.injEq] at hv
+    obtain ⟨vx, vy, vz, vzz⟩ := hv
+    simp only at vx vy vz vzz
+    rw [e0, e1, e2, e3, vx, vy, vz, vzz]
+    exact InvZ.maddAny hL hA hE za.2 hA0 hne
+
+theorem dbl_eq (F : Field) :
+    fprog (c4 F).FP (dblZAIP (c4 F).rcbSlots (Impl.Ecdsa.RISCV64.CombS.Cfg.acc (c4 F)) ((c4 F).sl TX)) =
+      fprog F (dblZAIP p256.rcbSlots ⟨512, 544, 576⟩ 704) := by
+  obtain ⟨e1, e2, -, e4, e5⟩ := slots_eq F
+  rw [e1, e2, e4, e5]
+
+/-- `(R, ZZZ)` doubled in place, on any curve. -/
+theorem zdblR_ok {C : Curve} (hL : Law C) (F : Field) (hF : FieldOk F) (hk : F.S.k = 4) (hm : F.S.m = C.p)
+    (hu : UnitMod C.p (2 ^ 256)) {s : State} {base : Addr} (hw : WsReg s base) {A : Point C}
+    (za : ZAtR C base s A) (hA : Spec.Weierstrass.onCurve C A = true)
+    (ha : tmv C 4 base s 256 = Fin.ofNat C.p C.a) (halt : wordsVal s.mem base 256 4 < C.p) :
+    WP isa (fprog (c4 F).FP (dblZAIP (c4 F).rcbSlots (Impl.Ecdsa.RISCV64.CombS.Cfg.acc (c4 F)) ((c4 F).sl TX))) s
+      fun s' => Kp s s' ∧ Unch base [(512, 96), (704, 32), (800, 192), (3840, 256)] s.mem s'.mem ∧
+        ZAtR C base s' (Spec.Weierstrass.add A A) := by
+  have hn := hw.nowrap
+  rw [dbl_eq]
+  refine WP.mono (fp4_ok F hF hk hm hu hw _ [512, 544, 576, 704, 256] (by decide) (by decide)
+    (fun x hx => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl | rfl | rfl
+      · exact za.1 _ (by simp)
+      · exact za.1 _ (by simp)
+      · exact za.1 _ (by simp)
+      · exact za.1 _ (by simp)
+      · exact halt)
+    (by decide)) fun s' ⟨K, v⟩ => ?_
+  have hv := dblZAIP_run p256.rcbSlots ⟨512, 544, 576⟩ 704 (fun w => tmv C 4 base s w) (by decide)
+  have hva : ∀ x ∈ [512, 544, 576, 704], x ∈ validAfter (dblZAIP p256.rcbSlots ⟨512, 544, 576⟩ 704)
+      [512, 544, 576, 704, 256] := by decide
+  obtain ⟨l0, e0⟩ := v 512 (hva _ (by simp))
+  obtain ⟨l1, e1⟩ := v 544 (hva _ (by simp))
+  obtain ⟨l2, e2⟩ := v 576 (hva _ (by simp))
+  obtain ⟨l3, e3⟩ := v 704 (hva _ (by simp))
+  refine ⟨K.kp, (show Unch base _ s.mem s'.mem from fun w hw => K.mem w hw).cover (by decide), ?_, ?_⟩
+  · intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl
+    · exact l0
+    · exact l1
+    · exact l2
+    · exact l3
+  · rw [Prod.mk.injEq, Prod.mk.injEq, Prod.mk.injEq] at hv
+    obtain ⟨vx, vy, vz, vzz⟩ := hv
+    simp only at vx vy vz vzz
+    rw [e0, e1, e2, e3, vx, vy, vz, vzz, show p256.rcbSlots.a = 256 from rfl, ha]
+    exact InvZ.dblAny hL hA za.2
+
+theorem toh_eq (F : Field) :
+    fprog (c4 F).FP (ztohIP (Impl.Ecdsa.RISCV64.CombS.Cfg.acc (c4 F)) ((c4 F).sl TX)) =
+      fprog F (ztohIP ⟨512, 544, 576⟩ 704) := by
+  obtain ⟨-, e2, -, e4, e5⟩ := slots_eq F
+  rw [e2, e4, e5]
+
+/-- `R` to homogeneous coordinates in place, for any sum: a triple of it, or,
+for `O`, a zero `Z`. -/
+theorem ztohR_ok {C : Curve} (hL : Law C) (F : Field) (hF : FieldOk F) (hk : F.S.k = 4) (hm : F.S.m = C.p)
+    (hu : UnitMod C.p (2 ^ 256)) {s : State} {base : Addr} (hw : WsReg s base) {A : Point C}
+    (za : ZAtR C base s A) :
+    WP isa (fprog (c4 F).FP (ztohIP (Impl.Ecdsa.RISCV64.CombS.Cfg.acc (c4 F)) ((c4 F).sl TX))) s
+      fun s' => Kp s s' ∧ Unch base [(512, 96), (3840, 256)] s.mem s'.mem ∧
+        (∀ x ∈ [512, 544, 576], wordsVal s'.mem base x 4 < C.p) ∧
+        (Rep C (tmv C 4 base s' 512) (tmv C 4 base s' 544) (tmv C 4 base s' 576) A ∨
+          (A = .infinity ∧ tmv C 4 base s' 576 = 0)) := by
+  have hn := hw.nowrap
+  rw [toh_eq]
+  refine WP.mono (fp4_ok F hF hk hm hu hw _ [512, 544, 576, 704] (by decide) (by decide) za.1 (by decide))
+    fun s' ⟨K, v⟩ => ?_
+  have hv := ztohIP_run ⟨512, 544, 576⟩ 704 (fun w => tmv C 4 base s w) (by decide)
+  have hva : ∀ x ∈ [512, 544, 576], x ∈ validAfter (ztohIP ⟨512, 544, 576⟩ 704) [512, 544, 576, 704] := by decide
+  obtain ⟨l0, e0⟩ := v 512 (hva _ (by simp))
+  obtain ⟨l1, e1⟩ := v 544 (hva _ (by simp))
+  obtain ⟨l2, e2⟩ := v 576 (hva _ (by simp))
+  refine ⟨K.kp, (show Unch base _ s.mem s'.mem from fun w hw => K.mem w hw).cover (by decide), ?_, ?_⟩
+  · intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl
+    · exact l0
+    · exact l1
+    · exact l2
+  · rw [Prod.mk.injEq, Prod.mk.injEq] at hv
+    obtain ⟨vx, vy, vz⟩ := hv
+    simp only at vx vy vz
+    rw [e0, e1, e2, vx, vy, vz]
+    exact invZ_toh hL za.2
+
+end
+
 end VG.Proof.Ecdsa.RISCV64.CombS
