@@ -102,6 +102,19 @@ def buildWith (gx gy : Nat) (add : Prog isa) (E : Nat) : Prog isa :=
     copyPt c (dPt c) (c.pt gx gy ONEP) ++ [.li .r31 (E - 2)]))
     (.loop (addStep c add E) more)
 
+/-- The table's additions unrolled, by the addition `add` (`T = D + G`):
+`T` copied to entry `e + 2` and to `D`, for `e` from 0 up to `e`. -/
+def addsWith (add : Prog isa) : Nat → Prog isa
+  | 0 => .block []
+  | e + 1 => .seq (addsWith add e) (.seq add (.block (copyPt c (entry c (e + 2)) (tPt c) ++ copyPt c (dPt c) (tPt c))))
+
+/-- `buildWith` with the additions unrolled, for a table where the loop
+measured slower (brainpoolP512r1's eight entries). -/
+def buildU (gx gy : Nat) (add : Prog isa) (E : Nat) : Prog isa :=
+  .seq (.block (copyPt c (entry c 0) (c.pt ZERO ONEP ZERO) ++ copyPt c (entry c 1) (c.pt gx gy ONEP) ++
+    copyPt c (dPt c) (c.pt gx gy ONEP)))
+    (addsWith c add (E - 2))
+
 /-- The table: `O`, `P`, and `[e]P` for `e = 2 … 15`. -/
 def build (gx gy bp : Nat) : Prog isa :=
   buildWith c gx gy (fprog c.SP (rcb3 (slots c bp) (dPt c) (c.pt gx gy ONEP) (tPt c))) 16
