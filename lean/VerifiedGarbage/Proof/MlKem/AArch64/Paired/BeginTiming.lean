@@ -503,7 +503,7 @@ theorem prepare_ok {s : State} {p seed outA outB table : Addr} {sb ss a b k oa o
     WP isa (prepareCode sha3 sb ss a b k) s
       (Prepared (seedState s.mem seed a k) (seedState s.mem seed b k) oa ob p outA outB table s) :=
   WP.mono_syms (start_ok (sha3 := sha3) (a:=a) (b:=b) (k:=k) hss hsb h8
-    h.ptr h.seedPtr h.readable h.context.scratch h.separate) fun u ⟨ku,fu,_,u19,_,_,buA,buB⟩ sy =>
+    h.ptr h.seedPtr h.readable h.context.scratch h.separate h.context.sp32 h.context.stkP) fun u ⟨ku,fu,_,u19,_,_,buA,buB⟩ sy =>
     ⟨ku,h.context.frame ku.rd ku.wr ku.sp (fu.mono (by simp [stepWrites])),u19,by rw [ku.get .x27]; exact h.outLeft,
       by rw [ku.get .x27]; exact h.outRight,by rw [sy]; exact h.symbol,fun i hi => buA.byte hi,fun i hi => buB.byte hi⟩
 

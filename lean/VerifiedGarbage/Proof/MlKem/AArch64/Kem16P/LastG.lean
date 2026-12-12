@@ -241,7 +241,8 @@ theorem LayG.gLay {p st K B₀ : Addr} {s : State} (h : LayG p st K B₀ s) :
     Offset.disjoint p (d := 1536) (n := 136) (by omega_arith) (by omega_arith) (by omega_arith),
     h.fP.sub_right (sub (o := 1536) (n := 136) (by decide)),
     (h.dPK.sub_left (sub (by omega_arith))).symm, (h.dPK.sub_left (sub (by omega_arith))).symm, h.dKR,
-    (h.dPR.sub_left (sub (by omega_arith))).symm, (h.dPR.sub_left (sub (by omega_arith))).symm⟩
+    (h.dPR.sub_left (sub (by omega_arith))).symm, (h.dPR.sub_left (sub (by omega_arith))).symm,
+    h.sp, h.fP.sub_right subP⟩
   · refine Covers.cons ?_ (Covers.cons (Hybrid.covers_mono h.state (by simp)) (Covers.cons ?_ Covers.nil))
     · simpa only [BitVec.add_zero, pairR] using cov_scratch (o := 0) (n := 400) h.scratch (by decide)
     · exact cov_scratch (o := 1536) (n := 136) h.scratch (by decide)
