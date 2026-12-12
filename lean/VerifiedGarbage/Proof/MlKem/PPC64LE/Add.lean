@@ -122,16 +122,17 @@ theorem vaddBody_ok :
     runStep_some, runBlock_cons, exec_addi (by decide) (by decide), runStep_some, runBlock_cons,
     exec_subi (by decide) (by decide), runStep_some, runBlock_nil]
   refine ⟨_, rfl, ⟨?_, ?_, ?_, fun r h5 h10 => ?_, ?_, ?_, ?_, ?_, ?_⟩, fun i hi => ?_⟩
-  · simp only [State.write, mem_writeV, gpr_writeV, vpr_writeV]
+  · simp only [RegUpd.mem_write, mem_writeV, gpr_writeV, vpr_write, vpr_writeV]
   · simp only [RegUpd.gpr_write, gpr_writeV, ite_true, ite_false, reduceCtorEq]; rfl
   · simp only [RegUpd.gpr_write, gpr_writeV, ite_true]; rfl
   · simp only [RegUpd.gpr_write, gpr_writeV, h5, h10, ite_false]
-  · simp only [State.write, vpr_writeV, reduceCtorEq, ite_false]
-  · simp only [State.write, rd_writeV]
-  · simp only [State.write, wr_writeV]
-  · simp only [State.write, sp_writeV]
-  · simp only [State.write, lr_writeV]
-  · simp only [State.write, vpr_writeV, reduceCtorEq, ite_true, ite_false, vword_ofVWords _ hi, hq i hi]; rfl
+  · simp only [vpr_write, vpr_writeV, reduceCtorEq, ite_false]
+  · simp only [RegUpd.rd_write, rd_writeV]
+  · simp only [RegUpd.wr_write, wr_writeV]
+  · simp only [RegUpd.sp_write, sp_writeV]
+  · simp only [RegUpd.lr_write, lr_writeV]
+  · simp only [vpr_write, vpr_writeV, reduceCtorEq, ite_true, ite_false, vword_ofVWords _ hi,
+      hq i hi, mem_writeV, gpr_writeV]; rfl
 
 theorem vsubBody_ok :
     WP isa (.block vsubBody) s fun s' =>
@@ -146,16 +147,17 @@ theorem vsubBody_ok :
     runStep_some, runBlock_cons, exec_addi (by decide) (by decide), runStep_some, runBlock_cons,
     exec_subi (by decide) (by decide), runStep_some, runBlock_nil]
   refine ⟨_, rfl, ⟨?_, ?_, ?_, fun r h5 h10 => ?_, ?_, ?_, ?_, ?_, ?_⟩, fun i hi => ?_⟩
-  · simp only [State.write, mem_writeV, gpr_writeV, vpr_writeV]
+  · simp only [RegUpd.mem_write, mem_writeV, gpr_writeV, vpr_write, vpr_writeV]
   · simp only [RegUpd.gpr_write, gpr_writeV, ite_true, ite_false, reduceCtorEq]; rfl
   · simp only [RegUpd.gpr_write, gpr_writeV, ite_true]; rfl
   · simp only [RegUpd.gpr_write, gpr_writeV, h5, h10, ite_false]
-  · simp only [State.write, vpr_writeV, reduceCtorEq, ite_false]
-  · simp only [State.write, rd_writeV]
-  · simp only [State.write, wr_writeV]
-  · simp only [State.write, sp_writeV]
-  · simp only [State.write, lr_writeV]
-  · simp only [State.write, vpr_writeV, reduceCtorEq, ite_true, ite_false, vword_ofVWords _ hi, hq i hi]; rfl
+  · simp only [vpr_write, vpr_writeV, reduceCtorEq, ite_false]
+  · simp only [RegUpd.rd_write, rd_writeV]
+  · simp only [RegUpd.wr_write, wr_writeV]
+  · simp only [RegUpd.sp_write, sp_writeV]
+  · simp only [RegUpd.lr_write, lr_writeV]
+  · simp only [vpr_write, vpr_writeV, reduceCtorEq, ite_true, ite_false, vword_ofVWords _ hi,
+      hq i hi, mem_writeV, gpr_writeV]; rfl
 
 end
 
