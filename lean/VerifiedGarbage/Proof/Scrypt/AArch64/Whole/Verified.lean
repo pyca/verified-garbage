@@ -1,38 +1,38 @@
 module
 
-public import VerifiedGarbage.Proof.Pbkdf2.Md.AArch64.Hashes.Sha256
-public import VerifiedGarbage.Proof.Pbkdf2.Contract
-public import VerifiedGarbage.Proof.Scrypt.AArch64.Scrub
+public import VerifiedGarbage.Impl.Scrypt.AArch64.Scrypt
+public import VerifiedGarbage.Proof.Framework.AArch64.Call
+public import VerifiedGarbage.Proof.Framework.AArch64.ModeSim
+public import VerifiedGarbage.Proof.Framework.AArch64.ScrubAll
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PlainSimp
+public import VerifiedGarbage.Proof.Framework.TacticTemplate
+public import VerifiedGarbage.Proof.Pbkdf2.Contract
+public import VerifiedGarbage.Proof.Pbkdf2.Md.AArch64.Contract
+public import VerifiedGarbage.Proof.Pbkdf2.Md.AArch64.Hashes.Sha256
+public import VerifiedGarbage.Proof.Scrypt.AArch64.Resident.Verified
+public import VerifiedGarbage.Spec.Scrypt.Contract
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.RelCT
-import VerifiedGarbage.Proof.Scrypt.AArch64.RoMixCT
-import VerifiedGarbage.Proof.Scrypt.Whole
+import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.OmegaLit
+import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.TaintBatch
+import VerifiedGarbage.Proof.Scrypt.AArch64.Lit
+import VerifiedGarbage.Proof.Scrypt.AArch64.RoMixCT
+import VerifiedGarbage.Proof.Scrypt.BlockMix
+import VerifiedGarbage.Proof.Scrypt.Memory
+import VerifiedGarbage.Proof.Scrypt.Whole
 meta import VerifiedGarbage.Proof.Pbkdf2.Md.AArch64.Hashes.Sha256
 meta import VerifiedGarbage.Proof.Framework.AArch64.RelCT
 meta import VerifiedGarbage.Proof.Scrypt.AArch64.RoMixCT
 meta import VerifiedGarbage.Proof.Scrypt.Whole
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.TaintBatch
-public import VerifiedGarbage.Proof.Framework.AArch64.ModeSim
-import VerifiedGarbage.Proof.Scrypt.AArch64.Lit
-public import VerifiedGarbage.Proof.Pbkdf2.Md.AArch64.Contract
-public import VerifiedGarbage.Proof.Scrypt.AArch64.Resident.Verified
-import VerifiedGarbage.Proof.Scrypt.BlockMix
-import VerifiedGarbage.Proof.Scrypt.Memory
-import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Framework.OmegaLit
-import VerifiedGarbage.Proof.Framework.RegionsSub
-public import VerifiedGarbage.Proof.Framework.TacticTemplate
 public meta import VerifiedGarbage.Proof.Framework.TacticTemplate
-import VerifiedGarbage.Proof.Framework.AArch64.Exec
-public import VerifiedGarbage.Impl.Scrypt.AArch64.Scrypt
-public import VerifiedGarbage.Proof.Framework.AArch64.Call
-public import VerifiedGarbage.Spec.Scrypt.Contract
-public import VerifiedGarbage.Proof.Framework.PlainSimp
 meta import VerifiedGarbage.Proof.Framework.AArch64.ModeSim
 meta import VerifiedGarbage.Proof.Pbkdf2.Contract
 meta import VerifiedGarbage.Proof.Scrypt.AArch64.Lit
@@ -50,6 +50,72 @@ meta import VerifiedGarbage.Impl.Scrypt.AArch64.Scrypt
 meta import VerifiedGarbage.Proof.Framework.AArch64.Call
 meta import VerifiedGarbage.Spec.Scrypt.Contract
 meta import VerifiedGarbage.Proof.Framework.PlainSimp
+
+/-!
+# scrypt on AArch64, without secret residue
+
+The postcondition of `vg_scrypt` reads the memory on return only within
+`out` (`Scrub.ScrubAllOk`, as x86-64's `scrypt_postOut` in
+`Proof/Scrypt/X86_64/Whole/Verified.lean` proves it): each implementation,
+generic over the SHA-256 implementation it calls, returns with every register
+it may leave secret cleared and its whole stack zeroed
+(`Scrub.verifiedScrubbedAll`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Scrypt.AArch64.Scrub
+
+open VG.AArch64 VG.AArch64.Scrub
+
+theorem scryptOk (stack : Nat) :
+    ScrubAllOk (Spec.Scrypt.scryptContract abi stack) stack (Spec.Scrypt.scryptSig.retBits abi.ptrBits) :=
+  scrubAllOk_args_any (sig := Spec.Scrypt.scryptSig)
+    fun vs m m₁ m₂ ret hlen hb h => by
+    obtain ⟨pw, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 12) hlen
+    replace hlen := Nat.succ.inj hlen
+    obtain ⟨pwLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+    obtain ⟨salt, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+    obtain ⟨saltLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+    obtain ⟨r, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+    obtain ⟨b, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+    obtain ⟨blen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+    obtain ⟨v, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+    obtain ⟨vlen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+    obtain ⟨scratch, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+    obtain ⟨slen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+    obtain ⟨out, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+    obtain ⟨outLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+    obtain rfl := List.eq_nil_of_length_eq_zero hlen
+    simp only [Spec.Scrypt.scryptSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+      forall_eq_or_imp, forall_eq] at hb
+    have hby : Spec.Scrypt.bytesAt m₂ out outLen.toNat = Spec.Scrypt.bytesAt m₁ out outLen.toNat := by
+      unfold Spec.Scrypt.bytesAt
+      refine List.map_congr_left fun i hi => ?_
+      have := List.mem_range.mp hi
+      exact (hb.2.2.2.2.2 _ (Offset.contains_base _ (by simp only [Elem.size]; omega_using [this])
+        (by have := outLen.isLt; omega_arith))).symm
+    replace h : Spec.Scrypt.scrypt (Spec.Scrypt.bytesAt m pw pwLen.toNat) (Spec.Scrypt.bytesAt m salt saltLen.toNat)
+        (vlen.toNat / r.toNat) r.toNat (blen.toNat / r.toNat) outLen.toNat =
+        some (Spec.Scrypt.bytesAt m₁ out outLen.toNat) := h
+    show _ = some (Spec.Scrypt.bytesAt m₂ out outLen.toNat)
+    rw [hby]; exact h
+
+end VG.Proof.Scrypt.AArch64.Scrub
+
+end
 
 /-! ### `Scrypt.AArch64.Whole.Correct`, which only this module used -/
 

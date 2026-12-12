@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Impl.Weierstrass.Slots
 public import VerifiedGarbage.Proof.Weierstrass.Rcb
 public import VerifiedGarbage.Proof.Framework.FunUpdate
@@ -191,7 +192,7 @@ theorem rcbN_out : ∀ op ∈ rcbN, op.out < 9 := by decide
 /-- `rcbN` on any environment. -/
 theorem rcbN_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
     (runOps rcbN e 6, runOps rcbN e 7, runOps rcbN e 8) =
-      VG.Proof.Weierstrass.rcbAdd (e 9) (e 10) (e 11) (e 12) (e 13) (e 14) (e 15) (e 16) := rfl
+      VG.Proof.Weierstrass.rcbAdd (e 9) (e 10) (e 11) (e 12) (e 13) (e 14) (e 15) (e 16) := by kernel_rfl
 
 theorem getD_append_left {W R : List Nat} {d w : Nat} (hw : w < W.length) :
     (W ++ R).getD w d = W[w] := by
@@ -402,7 +403,7 @@ theorem rcb3_eq (S : RcbSlots) (p q o : Pt) : rcb3 S p q o = ofN rcb3N S p q o :
 
 theorem rcb3N_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
     (runOps rcb3N e 6, runOps rcb3N e 7, runOps rcb3N e 8) =
-      VG.Proof.Weierstrass.rcbAdd3 (e 10) (e 11) (e 12) (e 13) (e 14) (e 15) (e 16) := rfl
+      VG.Proof.Weierstrass.rcbAdd3 (e 10) (e 11) (e 12) (e 13) (e 14) (e 15) (e 16) := by kernel_rfl
 
 /-- Algorithm 5 on numbered slots (`q.z`, slot 16, not read). -/
 def rcb3mN : List FOp := rcb3m ⟨9, 10, 0, 1, 2, 3, 4, 5⟩ ⟨11, 12, 13⟩ ⟨14, 15, 16⟩ ⟨6, 7, 8⟩
@@ -413,7 +414,7 @@ theorem rcb3m_eq (S : RcbSlots) (p q o : Pt) : rcb3m S p q o = ofN rcb3mN S p q 
 
 theorem rcb3mN_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
     (runOps rcb3mN e 6, runOps rcb3mN e 7, runOps rcb3mN e 8) =
-      VG.Proof.Weierstrass.rcbAdd3m (e 10) (e 11) (e 12) (e 13) (e 14) (e 15) := rfl
+      VG.Proof.Weierstrass.rcbAdd3m (e 10) (e 11) (e 12) (e 13) (e 14) (e 15) := by kernel_rfl
 
 /-- A multiplication by `1` leaves Montgomery's form. -/
 theorem toM_one_mul {m R r A : Nat} [NeZero m] (hR : UnitMod m R) (h : r * R % m = A * 1 % m) :

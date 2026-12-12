@@ -210,42 +210,21 @@ theorem in_of_pre {s : State} (h : spec.pre s) : In (ep s) (entered frameBytes s
   rw [ep_lay]
   refine ok_entered (S := 3568) rfl (by decide) hsp (by simp) (by simp; omega_arith) hrd
     (by rw [hwr]; rfl) ?_ ?_ ?_ ?_ ?_ ?_
-  · intro r hr
-    simp only [EP.ro, EP.rw, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [kN, kE, kD, kI, kP, kQ, kDP, kDQ, kQI, kO, kM, kS]
-  · intro r hr
-    simp only [EP.rw, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
-    exacts [rO, rM, rS]
-  · intro w hw r hr
-    simp only [EP.rw, List.mem_cons, List.not_mem_nil, or_false] at hw
-    simp only [EP.ro, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hw with rfl | rfl | rfl <;> rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [oN, oE, oD, oI, oP, oQ, oDP, oDQ, oQI, oA, mN, mE, mD, mI, mP, mQ, mDP, mDQ, mQI, mA,
-      nS.symm, eS.symm, dS.symm, iS.symm, pS.symm, qS.symm, dpS.symm, dqS.symm, qiS.symm, sA]
+  · simp only [EP.ro, EP.rw, List.cons_append, List.nil_append, List.forall_mem_cons]
+    exact ⟨kN, kE, kD, kI, kP, kQ, kDP, kDQ, kQI, kO, kM, kS, List.forall_mem_nil _⟩
+  · simp only [EP.rw, List.forall_mem_cons]
+    exact ⟨rO, rM, rS, List.forall_mem_nil _⟩
+  · simp only [EP.rw, EP.ro, List.cons_append, List.nil_append, List.forall_mem_cons]
+    exact ⟨⟨oN, oE, oD, oI, oP, oQ, oDP, oDQ, oQI, oA, List.forall_mem_nil _⟩,
+      ⟨mN, mE, mD, mI, mP, mQ, mDP, mDQ, mQI, mA, List.forall_mem_nil _⟩,
+      ⟨nS.symm, eS.symm, dS.symm, iS.symm, pS.symm, qS.symm, dpS.symm, dqS.symm, qiS.symm, sA, List.forall_mem_nil _⟩, List.forall_mem_nil _⟩
   · refine List.Pairwise.cons ?_ (List.pairwise_pair.mpr mS)
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     exacts [oM, oS]
-  · intro r hr
-    simp only [EP.ro, EP.rw, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    all_goals simp only [ep, BitVec.toNat_setWidth]
-    all_goals first
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 3).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 5).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 7).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 9).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 11).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 13).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 15).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 17).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 19).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 0).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 2).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 21).isLt; omega_arith)]; omega_arith)
+  · simp only [EP.ro, EP.rw, List.cons_append, List.nil_append, List.forall_mem_cons]
+    exact ⟨fN, fE, fD, fI, fP, fQ, fDP, fDQ, fQI, fO, fM, fS, List.forall_mem_nil _⟩
   · simp only [ep, EP.argv, List.length_cons, List.length_nil, Nat.zero_add, Nat.reduceAdd,
       Nat.forall_lt_succ_right, Nat.not_lt_zero, false_imp_iff, implies_true, List.getD_cons_zero,
       List.getD_cons_succ, BitVec.ofNat_toNat, BitVec.setWidth_eq, a1, a10, a16, a18, a20, and_self]

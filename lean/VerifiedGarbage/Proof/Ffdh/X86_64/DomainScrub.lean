@@ -1,17 +1,44 @@
 module
 
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Fn
+public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Backend
 public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPublic.Backend
+public import VerifiedGarbage.Proof.Ffdh.X86_64.DerivePublic.Backend
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Exchange.Backend
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Exchange.Safety
-public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Backend
-public import VerifiedGarbage.Proof.Ffdh.X86_64.DerivePublic.Backend
-public import VerifiedGarbage.Proof.Ffdh.X86_64.VettedValidation.Verified
-public import VerifiedGarbage.Proof.Ffdh.X86_64.VettedValidation.Safety
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Scrub
+public import VerifiedGarbage.Proof.Ffdh.X86_64.VettedValidation.Correct
+public import VerifiedGarbage.Proof.Ffdh.X86_64.VettedValidation.Verified
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
-import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
+import VerifiedGarbage.Proof.Ffdh.X86_64.CheckDomain.Safety
+import VerifiedGarbage.Proof.Ffdh.X86_64.VettedValidation.Restore
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Semantics
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
+
+/-! Recognition uses baseline integer instructions without writing the stack pointer. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.X86_64.VettedValidation
+open VG VG.X86_64 VG.Proof.MillerRabin.X86_64
+open VG.Impl.Ffdh.X86_64.VettedValidation
+
+theorem sp_safe (v : RoundImpl) (e : ExpImpl) : (emittedCode v e).all (fun i => !isa.writesSp i) = true := by
+  have safePrefix : (recognizeCode.all (fun i => !isa.writesSp i)) = true := by
+    apply Code.all_of_allInstrs
+    decide +kernel
+  have restoreSafe : (Code.block restore : Prog isa).all (fun i => !isa.writesSp i) = true := by
+    apply Code.all_of_allInstrs
+    decide +kernel
+  change (recognizeCode.all (fun i => !isa.writesSp i) &&
+    (true && (true && ((Code.block restore : Prog isa).all (fun i => !isa.writesSp i) &&
+      (CheckDomain.domainCode v e).all (fun i => !isa.writesSp i))))) = true
+  rw [safePrefix, restoreSafe, CheckDomain.domainCode_sp v e]
+  rfl
+
+end VG.Proof.Ffdh.X86_64.VettedValidation
+
+end
 
 /-!
 # FFDH's domain operations on x86-64, without secret residue

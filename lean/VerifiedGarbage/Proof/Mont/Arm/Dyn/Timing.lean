@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Impl.Mont.Arm.Context
 public import VerifiedGarbage.Proof.Framework.Arm.TaintEraseU
 public import VerifiedGarbage.Proof.Framework.RelCT
@@ -104,7 +105,7 @@ theorem wordTop_eraseOff (n out w : Nat) : Code.eraseOff (wordTop n out w) = Cod
 theorem fromTop_eraseOff (n w : Nat) : Code.eraseOff (fromTop n w) = Code.eraseOff (fromTop 1 0) := by
   simp only [fromTop, eraseOff_seq, wordTop_eraseOff, eraseOff_movw]
 
-theorem fromOne_eraseOff (n : Nat) : Code.eraseOff (fromOne n) = Code.eraseOff (fromOne 1) := rfl
+theorem fromOne_eraseOff (n : Nat) : Code.eraseOff (fromOne n) = Code.eraseOff (fromOne 1) := by kernel_rfl
 
 theorem doublings_eraseOff (M : Mod) (acc out : Nat) :
     Code.eraseOff (doublings M acc out) = Code.eraseOff (doublings eraseMod 0 0) := rfl

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Weierstrass.Law
 public import VerifiedGarbage.Spec.Ecdsa.Verify
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Main
@@ -592,7 +593,7 @@ def sumIdx : List Nat := [DX, DY, DZ, UX, UY, UZ, RX, RY, RZ, AP, B3P, T0, T1, T
 abbrev sumσ (c : Cfg) (i : Nat) : Nat := c.sl (sumIdx.getD i 0)
 
 theorem sum_fprog (c : Cfg) : fprog c.SP (rcb c.rcbSlots (c.pt UX UY UZ) (c.pt RX RY RZ) (c.pt DX DY DZ)) =
-    fprogR (sumσ c) c.SP (rcb sId pId qId oId) := rfl
+    fprogR (sumσ c) c.SP (rcb sId pId qId oId) := by kernel_rfl
 
 theorem sumIdx_lt : ∀ i < 17, sumIdx.getD i 0 < 45 := by decide
 

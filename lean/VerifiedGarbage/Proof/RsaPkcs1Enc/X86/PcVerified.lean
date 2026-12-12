@@ -234,32 +234,16 @@ theorem in_of_pre {s : State} (h : spec.pre s) : In (ep s) (entered frameBytes s
   rw [ep_lay]
   refine ok_entered (S := 1188) rfl (by decide) hsp (by simp) (by simp; omega_arith) hrd
     (by rw [hwr]; rfl) ?_ ?_ ?_ ?_ ?_ ?_
-  · intro r hr
-    simp only [EP.ro, EP.rw, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [kN, kE, kM, kP, kR, kO, kS]
-  · intro r hr
-    simp only [EP.rw, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    exacts [rO, rS]
-  · intro w hw r hr
-    simp only [EP.rw, List.mem_cons, List.not_mem_nil, or_false] at hw
-    simp only [EP.ro, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hw with rfl | rfl <;> rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [oN, oE, oM, oP, oR, oA, nS.symm, eS.symm, mS.symm, pS.symm, sR, sA]
+  · simp only [EP.ro, EP.rw, List.cons_append, List.nil_append, List.forall_mem_cons]
+    exact ⟨kN, kE, kM, kP, kR, kO, kS, List.forall_mem_nil _⟩
+  · simp only [EP.rw, List.forall_mem_cons]
+    exact ⟨rO, rS, List.forall_mem_nil _⟩
+  · simp only [EP.rw, EP.ro, List.cons_append, List.nil_append, List.forall_mem_cons]
+    exact ⟨⟨oN, oE, oM, oP, oR, oA, List.forall_mem_nil _⟩,
+      ⟨nS.symm, eS.symm, mS.symm, pS.symm, sR, sA, List.forall_mem_nil _⟩, List.forall_mem_nil _⟩
   · exact List.pairwise_pair.mpr oS
-  · intro r hr
-    simp only [EP.ro, EP.rw, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    all_goals simp only [ep, BitVec.toNat_setWidth]
-    all_goals first
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 2).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 4).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 6).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 8).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 12).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 0).isLt; omega_arith)]; omega_arith)
-      | (rw [Nat.mod_eq_of_lt (by have := (arg s 10).isLt; omega_arith)]; omega_arith)
+  · simp only [EP.ro, EP.rw, List.cons_append, List.nil_append, List.forall_mem_cons]
+    exact ⟨fN, fE, fM, fP, fR, fO, fS, List.forall_mem_nil _⟩
   · intro j hj
     have : j < 14 := hj
     rcases (by omega_arith : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨

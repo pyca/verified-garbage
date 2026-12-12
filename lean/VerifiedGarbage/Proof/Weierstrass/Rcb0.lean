@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Impl.Weierstrass.Rcb0
 public import VerifiedGarbage.Proof.Weierstrass.Env
 public import VerifiedGarbage.Proof.Weierstrass.Law
@@ -107,7 +108,7 @@ theorem rcb0_eq (S : RcbSlots) (p q o : Pt) : rcb0 S p q o = ofN rcb0N S p q o :
 
 theorem rcb0N_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
     (runOps rcb0N e 6, runOps rcb0N e 7, runOps rcb0N e 8) =
-      rcbAdd0 (e 10) (e 11) (e 12) (e 13) (e 14) (e 15) (e 16) := rfl
+      rcbAdd0 (e 10) (e 11) (e 12) (e 13) (e 14) (e 15) (e 16) := by kernel_rfl
 
 /-- Algorithm 8 on numbered slots (`q.z`, slot 16, not read). -/
 def rcb0mN : List FOp := rcb0m ⟨9, 10, 0, 1, 2, 3, 4, 5⟩ ⟨11, 12, 13⟩ ⟨14, 15, 16⟩ ⟨6, 7, 8⟩
@@ -118,7 +119,7 @@ theorem rcb0m_eq (S : RcbSlots) (p q o : Pt) : rcb0m S p q o = ofN rcb0mN S p q 
 
 theorem rcb0mN_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
     (runOps rcb0mN e 6, runOps rcb0mN e 7, runOps rcb0mN e 8) =
-      rcbAdd0m (e 10) (e 11) (e 12) (e 13) (e 14) (e 15) := rfl
+      rcbAdd0m (e 10) (e 11) (e 12) (e 13) (e 14) (e 15) := by kernel_rfl
 
 /-- Algorithm 9 on numbered slots (the second point's, `14 … 16`, not read). -/
 def dbl0N : List FOp := dbl0 ⟨9, 10, 0, 1, 2, 3, 4, 5⟩ ⟨11, 12, 13⟩ ⟨6, 7, 8⟩

@@ -1,67 +1,76 @@
 module
 
-import VerifiedGarbage.Proof.Framework.Omega
+public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.DrawCopy
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.PrimeLoop
-public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.PrimeSetup
-import VerifiedGarbage.Impl.Dsa.AArch64.Generation.RoundTail
-import VerifiedGarbage.Proof.Dsa.AArch64.Generation.ModulusFrame
-import VerifiedGarbage.Proof.RsaKeyGen.AArch64.MrTail
-public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.PrimeFrame
-public import VerifiedGarbage.Proof.Dsa.AArch64.Run
-import VerifiedGarbage.Proof.Dsa.Generation.WitnessSlice
-import VerifiedGarbage.Proof.RsaKeyGen.AArch64.SharedRound
-public import VerifiedGarbage.Proof.Bignum.WorkFrame
-import VerifiedGarbage.Proof.Rsa.Octets
-import VerifiedGarbage.Proof.Bignum.Octets
-public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.SampleRound
-import VerifiedGarbage.Proof.Bignum.Math
-public import VerifiedGarbage.Proof.MillerRabin.AArch64.Kernel
-public import VerifiedGarbage.Proof.MillerRabin.AArch64.CallerResult
-public import VerifiedGarbage.Proof.MillerRabin.Contract
-public import VerifiedGarbage.Proof.Rsa.MontContract
-public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.SampleState
+public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.PublicRound
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.Sample
-import VerifiedGarbage.Impl.Dsa.AArch64.Generation.WitnessRange
-public import VerifiedGarbage.Proof.Rsa.AArch64.KeyWs
-import VerifiedGarbage.Proof.Framework.AArch64.Exec
-import VerifiedGarbage.Proof.Ffdh.AArch64.ParameterCandidate.Draw
-import Aesop.BuiltinRules
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.Framework.TaintBatch
-import VerifiedGarbage.Proof.RsaKeyGen.Hdr
-import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
-import VerifiedGarbage.Proof.Bignum.AArch64.MontMul
-import VerifiedGarbage.Proof.Bignum.Words
-import VerifiedGarbage.Proof.Framework.AArch64.RegUpd -- shake: keep: its symbolic execution names RegUpd lemmas by path, which shake does not see
-public import VerifiedGarbage.Proof.Dsa.Generation.WitnessBytes
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Impl.Dsa.AArch64.Generation.ForceWitness
-import VerifiedGarbage.Proof.Dsa.Generation.WitnessMemory
-import VerifiedGarbage.Proof.MlKem.AArch64.Wp
-import VerifiedGarbage.Spec.Rsa.Contract
-import VerifiedGarbage.Spec.RsaKeyGen
-import VerifiedGarbage.Proof.Bignum.AArch64.Run
-import VerifiedGarbage.Proof.Framework.WriteBytes
-import VerifiedGarbage.Proof.Dsa.AArch64.Generation.ModulusWords
-import VerifiedGarbage.Proof.Bignum.ExternalWords
-public import VerifiedGarbage.Proof.MillerRabin.AArch64.Backend
+public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.SampleRound
 public import VerifiedGarbage.Impl.MillerRabin.AArch64.Caller
-import VerifiedGarbage.Proof.MillerRabin.AArch64.CallerSave
-import VerifiedGarbage.Proof.MillerRabin.AArch64.CallerContext
-import VerifiedGarbage.Proof.MillerRabin.AArch64.Prepared
-import VerifiedGarbage.Proof.Bignum.AArch64.MontFnVerified
-import VerifiedGarbage.Proof.Framework.AArch64.RelCT
+public import VerifiedGarbage.Proof.Bignum.WorkFrame
+public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.PrimeFrame
+public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.PrimeSetup
+public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.PrimeState
+public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.SampleState
+public import VerifiedGarbage.Proof.Dsa.AArch64.Run
+public import VerifiedGarbage.Proof.Dsa.Generation.WitnessBytes
+public import VerifiedGarbage.Proof.MillerRabin.AArch64.Backend
+public import VerifiedGarbage.Proof.MillerRabin.AArch64.CallerResult
+public import VerifiedGarbage.Proof.MillerRabin.AArch64.Contract
+public import VerifiedGarbage.Proof.MillerRabin.AArch64.Correct
+public import VerifiedGarbage.Proof.MillerRabin.AArch64.Kernel
+public import VerifiedGarbage.Proof.MillerRabin.Contract
+public import VerifiedGarbage.Proof.Rsa.AArch64.KeyWs
+public import VerifiedGarbage.Proof.Rsa.MontContract
 public import VerifiedGarbage.Proof.RsaKeyGen.AArch64.CTMrTab
 public import VerifiedGarbage.Proof.RsaKeyGen.AArch64.MrExp
-public import VerifiedGarbage.Proof.MillerRabin.AArch64.Contract
-import VerifiedGarbage.Proof.RsaKeyGen.AArch64.MrSelW
-import VerifiedGarbage.Proof.MillerRabin.AArch64.Core
-import VerifiedGarbage.Proof.MillerRabin.AArch64.Context
-import VerifiedGarbage.Proof.MillerRabin.Representation
+public import VerifiedGarbage.Proof.RsaKeyGen.AArch64.MrWin
+import Aesop.BuiltinRules
+import VerifiedGarbage.Impl.Dsa.AArch64.Generation.ForceWitness
+import VerifiedGarbage.Impl.Dsa.AArch64.Generation.RoundTail
+import VerifiedGarbage.Impl.Dsa.AArch64.Generation.WitnessRange
 import VerifiedGarbage.Proof.Bignum.AArch64.CTR2
+import VerifiedGarbage.Proof.Bignum.AArch64.Copy
+import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
+import VerifiedGarbage.Proof.Bignum.AArch64.MontFnVerified
+import VerifiedGarbage.Proof.Bignum.AArch64.MontMul
+import VerifiedGarbage.Proof.Bignum.AArch64.Run
+import VerifiedGarbage.Proof.Bignum.ExternalWords
+import VerifiedGarbage.Proof.Bignum.Math
+import VerifiedGarbage.Proof.Bignum.Octets
+import VerifiedGarbage.Proof.Bignum.Words
+import VerifiedGarbage.Proof.Dsa.AArch64.Generation.ModulusWords
+import VerifiedGarbage.Proof.Dsa.AArch64.RandomCopy
+import VerifiedGarbage.Proof.Dsa.AArch64.SourceSlices
+import VerifiedGarbage.Proof.Dsa.Generation.WitnessMemory
+import VerifiedGarbage.Proof.Dsa.Generation.WitnessSlice
+import VerifiedGarbage.Proof.Ffdh.AArch64.ParameterCandidate.Draw
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+import VerifiedGarbage.Proof.Framework.AArch64.RelCT
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.TaintBatch
+import VerifiedGarbage.Proof.Framework.WriteBytes
+import VerifiedGarbage.Proof.MillerRabin.AArch64.CallerContext
+import VerifiedGarbage.Proof.MillerRabin.AArch64.CallerSave
+import VerifiedGarbage.Proof.MillerRabin.AArch64.Context
+import VerifiedGarbage.Proof.MillerRabin.AArch64.Core
+import VerifiedGarbage.Proof.MillerRabin.AArch64.Prepared
+import VerifiedGarbage.Proof.MillerRabin.Representation
+import VerifiedGarbage.Proof.MlKem.AArch64.Wp
 import VerifiedGarbage.Proof.Rsa.AArch64.CTBase
 import VerifiedGarbage.Proof.Rsa.AArch64.KeyLoops
+import VerifiedGarbage.Proof.Rsa.Octets
+import VerifiedGarbage.Proof.Rsa.Ranges
+import VerifiedGarbage.Proof.RsaKeyGen.AArch64.MrSelW
+import VerifiedGarbage.Proof.RsaKeyGen.AArch64.MrTail
+import VerifiedGarbage.Proof.RsaKeyGen.AArch64.SharedRound
+import VerifiedGarbage.Proof.RsaKeyGen.Hdr
+import VerifiedGarbage.Spec.Rsa.Contract
+import VerifiedGarbage.Spec.RsaKeyGen
 meta import VerifiedGarbage.Proof.Bignum.Math
 meta import VerifiedGarbage.Proof.Bignum.AArch64.MontFnVerified
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CTR2
@@ -73,19 +82,52 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Framework.TaintBatch
-public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.PublicRound
-public import VerifiedGarbage.Proof.RsaKeyGen.AArch64.MrWin
-public import VerifiedGarbage.Proof.MillerRabin.AArch64.Correct
-import VerifiedGarbage.Proof.Bignum.AArch64.Copy
-import VerifiedGarbage.Proof.Rsa.Ranges
 meta import VerifiedGarbage.Impl.Dsa.AArch64.Generation.PublicRound
 meta import VerifiedGarbage.Proof.Bignum.AArch64.Copy
 meta import VerifiedGarbage.Proof.Rsa.Ranges
-public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.DrawCopy
-import VerifiedGarbage.Proof.Dsa.AArch64.RandomCopy
-import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.PrimeState
-import VerifiedGarbage.Proof.Dsa.AArch64.SourceSlices
+
+/-! Preserve the prepared modulus across witness selection and shared rounds. -/
+@[expose] public section
+namespace VG.Proof.Dsa.AArch64.Generation
+open VG VG.AArch64 VG.Impl.Bignum VG.Impl.Bignum.AArch64 VG.Impl.Bignum.Public
+open VG.Impl.Rsa.AArch64 VG.Impl.Rsa.AArch64.Keys VG.Impl.RsaKeyGen.AArch64.Candidate
+open VG.Proof.Bignum VG.Proof.Bignum.AArch64 VG.Proof.Rsa.AArch64
+open VG.Proof.RsaKeyGen.AArch64 VG.Proof.MlKem.AArch64
+
+def modulusArrays : List Nat := [aN, aOne, aR2, aR1, aRm1]
+
+theorem ModulusReady.of_frm {s t : State} {B : Addr} {Z w N : Nat}
+    {rs : List (Nat × Nat)} {regs : List Reg} (h : ModulusReady s B Z w N)
+    (hEZ : slot w aE + 8 * (w + 2) ≤ Z) (hf : Frm B rs s.mem t.mem)
+    (hm : ∀ r ∈ rs, KMut r) (k : Keep regs s t) (h0 : .x0 ∉ regs)
+    (ha : ∀ a ∈ modulusArrays, ∀ r ∈ rs,
+      slot w a + 8 * w ≤ r.1 ∨ r.1 + r.2 ≤ slot w a)
+    (hi : ∀ r ∈ rs, 8 * sMinv + 8 ≤ r.1 ∨ r.1 + r.2 ≤ 8 * sMinv)
+    (he : ∀ r ∈ rs, slot w aE + 8 * (w + 1) ≤ r.1 ∨ r.1 + r.2 ≤ slot w aE) :
+    ModulusReady t B Z w N := by
+  have hz := h.ws.scr.nowrap
+  have hw := h.ws.w1
+  have fixed (a : Nat) (hm : a ∈ modulusArrays) :
+      wv t.mem B (slot w a) w = wv s.mem B (slot w a) w := by
+    have ha16 : a < 16 := by
+      simp only [modulusArrays, List.mem_cons, List.not_mem_nil, or_false] at hm
+      rcases hm with rfl | rfl | rfl | rfl | rfl <;> decide
+    have hb := h.ws.sl ha16
+    exact hf.wv_eq (ha a hm) (by omega_using [hz, hb])
+  refine ⟨h.ws.congr' hf hm k h0, ?_, (fixed aN (by simp [modulusArrays])).trans h.modulus,
+    (fixed aOne (by simp [modulusArrays])).trans h.one,
+    (fixed aR2 (by simp [modulusArrays])).trans h.r2,
+    (fixed aR1 (by simp [modulusArrays])).trans h.r1,
+    (fixed aRm1 (by simp [modulusArrays])).trans h.rm1,
+    h.exponent.of_frm hf he (by omega_using [hEZ, hz])⟩
+  rw [hf.word_eq (fun r hr => by have := ha aN (by simp [modulusArrays]) r hr; omega_using [hw, this])
+      (by have := h.ws.sl (show aN < 16 by decide); omega_using [hz, this]),
+    hf.word_eq hi (by have := h.ws.h256; simp only [sMinv]; omega_using [])]
+  exact h.inverse
+
+end VG.Proof.Dsa.AArch64.Generation
+
+end
 
 /-! ### `Dsa.AArch64.Generation.DrawRound`, which this module and modules that import it used -/
 
@@ -1361,7 +1403,6 @@ end
 
 end
 
-
 /-! The chosen witness is tested by the shared callable windowed round. -/
 @[expose] public section
 namespace VG.Proof.Dsa.AArch64.Generation
@@ -1554,7 +1595,6 @@ theorem roundTail_result {s : State} {B : Addr} {Z w N : Nat}
     · rw [hdrStore_hdr _ _ _ (by decide) (by decide) (by decide),
         hdrStore_hdr _ _ _ (by decide) (by decide) (by decide), word_writeW_self]
     · rw [hdrStore_hdr _ _ _ (by decide) (by decide) (by decide), word_writeW_self]
-
 
 end VG.Proof.Dsa.AArch64.Generation
 end

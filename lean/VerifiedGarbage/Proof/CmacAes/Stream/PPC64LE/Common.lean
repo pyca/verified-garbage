@@ -1,26 +1,64 @@
 module
 
+public import VerifiedGarbage.Impl.CmacAes.PPC64LE
 public import VerifiedGarbage.Impl.CmacAes.Stream.PPC64LE
-public import VerifiedGarbage.Proof.CmacAes.PPC64LE.Subkeys
 public import VerifiedGarbage.Proof.Aes.PPC64LE.ExpandKey
 public import VerifiedGarbage.Proof.Cmac.Stream
+public import VerifiedGarbage.Proof.CmacAes.PPC64LE.Subkeys
 public import VerifiedGarbage.Proof.Framework.Covers
-public import VerifiedGarbage.Proof.Framework.WriteBytes
-import VerifiedGarbage.Proof.Framework.PPC64LE.Step
-public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Call
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Spill
-import VerifiedGarbage.Proof.CmacAes.PPC64LE.Verified
-import VerifiedGarbage.Proof.CmacAes.PPC64LE.CT
-import VerifiedGarbage.Proof.CmacAes.PPC64LE.Finalize
+public import VerifiedGarbage.Proof.Framework.RelCT
+public import VerifiedGarbage.Proof.Framework.Semantics
+public import VerifiedGarbage.Proof.Framework.WriteBytes
+public import VerifiedGarbage.Spec.Cmac.Contract
+public import VerifiedGarbage.TCB.PPC64LE.Isa
+public import VerifiedGarbage.TCB.PPC64LE.Target
+import VerifiedGarbage.Proof.Aes.PPC64LE.CodeLit
 import VerifiedGarbage.Proof.AesCbc.PPC64LE.Body
 import VerifiedGarbage.Proof.AesCbc.PPC64LE.Call
-import VerifiedGarbage.Proof.Aes.PPC64LE.CodeLit
-import VerifiedGarbage.Proof.Framework.PPC64LE.RelCT
-import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
+import VerifiedGarbage.Proof.CmacAes.PPC64LE.CT
+import VerifiedGarbage.Proof.CmacAes.PPC64LE.Finalize
+import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
-public import VerifiedGarbage.Proof.Framework.Semantics
-public import VerifiedGarbage.TCB.PPC64LE.Isa
+import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
+import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.RelCT
+import VerifiedGarbage.Proof.Framework.PPC64LE.Step
+
+/-!
+# AES-CMAC on PPC64LE: `Verified`
+
+Correctness and constant time, a state satisfying each precondition, and the
+shared contracts of `Spec/Cmac/Contract.lean` (with no stack: a call stores
+nothing in memory, and each function saves the return address in the
+scratch buffer).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.CmacAes.PPC64LE
+
+open VG VG.PPC64LE VG.Impl.CmacAes.PPC64LE
+
+theorem subkeys_correct (s : State) (hs : subkeysPPC64LE.pre s) :
+    ∃ t s', Exec isa subkeys s t s' ∧ abiPreserved s s' ∧ subkeysPPC64LE.post s s' := by
+  obtain ⟨t, s', he, hg, hlr, hp⟩ := subkeys_wp hs
+  exact ⟨t, s', he, ⟨hg, Exec.sp he, hlr⟩, hp⟩
+
+theorem update_correct (s : State) (hs : updatePPC64LE.pre s) :
+    ∃ t s', Exec isa update s t s' ∧ abiPreserved s s' ∧ updatePPC64LE.post s s' := by
+  obtain ⟨t, s', he, hg, hlr, hp⟩ := update_wp hs
+  exact ⟨t, s', he, ⟨hg, Exec.sp he, hlr⟩, hp⟩
+
+theorem finalize_correct (s : State) (hs : finalizePPC64LE.pre s) :
+    ∃ t s', Exec isa finalize s t s' ∧ abiPreserved s s' ∧ finalizePPC64LE.post s s' := by
+  obtain ⟨t, s', he, hg, hlr, hp⟩ := finalize_wp hs
+  exact ⟨t, s', he, ⟨hg, Exec.sp he, hlr⟩, hp⟩
+
+end VG.Proof.CmacAes.PPC64LE
+
+end
 
 /-!
 # Streaming AES-CMAC on PPC64LE: the contracts, the calls and the copies

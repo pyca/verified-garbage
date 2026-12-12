@@ -1,27 +1,57 @@
 module
 
-public import VerifiedGarbage.Proof.Dsa.ParameterPublic
-public import VerifiedGarbage.Proof.Dsa.PPC64LE.Gen.Verified
+public import VerifiedGarbage.Impl.Dsa.PPC64LE.Params
+public import VerifiedGarbage.Proof.Dsa.Contract
 public import VerifiedGarbage.Proof.Dsa.PPC64LE.Gen.PPart
+public import VerifiedGarbage.Proof.Dsa.PPC64LE.Gen.Verified
+public import VerifiedGarbage.Proof.Dsa.PPC64LE.Prime.CT
+public import VerifiedGarbage.Proof.Dsa.ParameterPublic
+public import VerifiedGarbage.Proof.Framework.ConstMem
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.MillerRabin.PPC64LE.Backend
 public import VerifiedGarbage.Proof.Sha1.PPC64LE.Stream.Md
 public import VerifiedGarbage.Proof.Sha256.Md
 public import VerifiedGarbage.Proof.Sha256.PPC64LE.Compress
-import VerifiedGarbage.Proof.Framework.Omega
-import VerifiedGarbage.Proof.Framework.KernelRfl
-public import VerifiedGarbage.Proof.Dsa.PPC64LE.Prime.CT
-public import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.Sig
-public import VerifiedGarbage.Proof.Framework.ConstMem
+public import VerifiedGarbage.Spec.Dsa.Derive
+public import VerifiedGarbage.TCB.PPC64LE.Target
 import VerifiedGarbage.Proof.Dsa.Arithmetic
 import VerifiedGarbage.Proof.Dsa.BitLengthBounds
-import VerifiedGarbage.Proof.RsaKeyGen.TrialTable32
+import VerifiedGarbage.Proof.Dsa.PPC64LE.Params.CT
+import VerifiedGarbage.Proof.Dsa.PPC64LE.Params.Fn
+import VerifiedGarbage.Proof.Dsa.PPC64LE.Params.Implies
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Offset
-public import VerifiedGarbage.Proof.MillerRabin.PPC64LE.Backend
-public import VerifiedGarbage.Proof.Dsa.PPC64LE.Params.Verified
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Taint
+import VerifiedGarbage.Proof.RsaKeyGen.TrialTable32
 meta import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Proof.Framework.TaintRel
 meta import VerifiedGarbage.Proof.Dsa.PPC64LE.Gen.Verified
+
+/-!
+# `vg_dsa_check_parameters` on PPC64LE: verified against the shared contract
+
+`pcContract` states the shared contract on the registers
+(`checkParameters_implies`, `Params/Implies.lean`); with correctness
+(`checkParameters_correct`) and constant time (`checkParameters_ct`),
+`Params.checkParameters` is verified (`checkParameters_verified`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Dsa.PPC64LE
+
+open VG VG.PPC64LE VG.Impl.Dsa.PPC64LE
+
+/-- `vg_dsa_check_parameters`. -/
+theorem checkParameters_verified :
+    Verified target Params.checkParameters (Proof.Dsa.checkParametersContract abi) :=
+  Verified.of_correct checkParameters_correct checkParameters_ct checkParameters_implies
+
+end VG.Proof.Dsa.PPC64LE
+
+end
 
 /-! ### `Dsa.PPC64LE.Gen.HashInst`, which only this module used -/
 
@@ -207,7 +237,6 @@ end
 
 end
 
-
 /-!
 # DSA's probable-prime test on PPC64LE: a state meets the precondition
 
@@ -352,7 +381,6 @@ end VG.Proof.Dsa.PPC64LE.Prime
 end
 
 end
-
 
 /-! # DSA parameter generation on PPC64LE: the three geometries
 

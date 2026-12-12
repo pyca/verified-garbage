@@ -1,24 +1,50 @@
 module
 
 public import VerifiedGarbage.Proof.Bignum.X86.CrtEntryTiming
-import VerifiedGarbage.Proof.Framework.Omega
-import VerifiedGarbage.Proof.Dsa.X86.TimingBlocks
-import VerifiedGarbage.Proof.Bignum.X86.CrtInstalled
-public import VerifiedGarbage.TCB.Artifact
-public import VerifiedGarbage.TCB.X86.Isa
-public import VerifiedGarbage.Proof.Rsa.Contract
+public import VerifiedGarbage.Proof.Bignum.X86.CrtInputs
 public import VerifiedGarbage.Proof.Bignum.X86.CrtRt.TimePower
-meta import VerifiedGarbage.Proof.Bignum.X86.CrtRt.TimePower
-public import VerifiedGarbage.Proof.Bignum.X86.CrtPair
+public import VerifiedGarbage.Proof.Bignum.X86.CrtValue
+public import VerifiedGarbage.Proof.Bignum.X86.ModulusCheck
+public import VerifiedGarbage.Proof.Bignum.X86.PublicArgumentTiming
+public import VerifiedGarbage.Proof.Dsa.X86.VerifyingABI
+public import VerifiedGarbage.Proof.Rsa.Contract
 public import VerifiedGarbage.Proof.Weierstrass.PointContract
 public import VerifiedGarbage.Spec.Rsa.Contract
-public import VerifiedGarbage.Proof.Bignum.X86.ModulusCheck
+public import VerifiedGarbage.TCB.Artifact
+public import VerifiedGarbage.TCB.X86.Isa
+import VerifiedGarbage.Proof.Bignum.X86.CrtInstalled
 import VerifiedGarbage.Proof.Bignum.X86.PublicArgs
-public import VerifiedGarbage.Proof.Bignum.X86.CrtValue
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
-public import VerifiedGarbage.Proof.Dsa.X86.VerifyingABI
+import VerifiedGarbage.Proof.Dsa.X86.TimingBlocks
 import VerifiedGarbage.Proof.Framework.GetElem
-public import VerifiedGarbage.Proof.Bignum.X86.CrtInputs
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.X86.RelCT
+meta import VerifiedGarbage.Proof.Bignum.X86.CrtRt.TimePower
+
+/-! # Relate two calls with the same public lengths and pointers -/
+
+@[expose] public section
+namespace VG.Proof.Bignum.X86.Crt
+open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86
+
+structure Pair (base : Addr) (bytes len : Nat) (args : Nat → BitVec 32) (s t : State) : Prop where
+  left : Inputs base bytes len args s
+  right : Inputs base bytes len args t
+  sp : s.gpr .esp = t.gpr .esp
+
+theorem Pair.agree {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32} {s t : State}
+    (H : Pair base bytes len args s t) : VG.X86.Taint.Agree argumentTaint s t := by
+  apply agree_regs (rs := [.edi, .esp])
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · apply BitVec.eq_of_toNat_eq
+    exact H.left.scratch.edi_toNat.trans H.right.scratch.edi_toNat.symm
+  · exact H.sp
+
+end VG.Proof.Bignum.X86.Crt
+
+end
 
 /-! ### `Bignum.X86.CrtArgumentsEq`, which this module and modules that import it used -/
 
