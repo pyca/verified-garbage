@@ -36,20 +36,15 @@ namespace VG.Proof.Rsa.Arm.KeyDiv
 open VG VG.Arm VG.Impl.Rsa.Arm.KeyDiv VG.Proof.Rsa.Arm.Keys VG.Proof.Mont
 open VG.Proof.X25519.Arm (Rest Upd Mupd)
 
-/-- The steps, from the invariant at `j ≥ 1`: the loop (`loop_ok`), then the last step (`stepD_ok`). -/
+/-- The steps, from the invariant at `j`: the loop (`loop_ok`). -/
 theorem tail_ok {s0 x : State} {B : BitVec 32} {Z w N r m t nm u z M X j : Nat} {qo : Option Nat}
-    (I : DivSt s0 x B Z w N r m t nm u z M X j qo) (hj1 : 1 ≤ j) (hr : r < N) (hm : m < N) (ht : t < N)
+    (I : DivSt s0 x B Z w N r m t nm u z M X j qo) (hr : r < N) (hm : m < N) (ht : t < N)
     (hnm : nm < N) (hu : u < N) (hN : N ≤ 256) (hrt : r ≠ t) (hru : r ≠ u) (htu : t ≠ u) (hmr : m ≠ r)
     (hmt : m ≠ t) (hmu : m ≠ u) (hnr : nm ≠ r) (htn : t ≠ nm) (hnu : nm ≠ u) (hr0 : r ≠ 0) (ht0 : t ≠ 0)
     (hu0 : u ≠ 0) (hdw : 3 ≤ w / 2) (hq : QArr N r m t nm u qo := by trivial) :
-    WP isa (VG.Impl.Rsa.Arm.KeyDiv.tail r m t nm u qo) x fun x' => Ws x' B Z w N ∧ Prepped x' B w m nm z M ∧
-      slot x'.mem B sJ = (BitVec.ofNat 32 (4 * 0) - 4).toNat ∧
-      val32 x'.mem (State.addr B) (arr w r) (w + 1) = X % 2 ^ (32 * 0) + 2 ^ (32 * 0) * (X / 2 ^ (32 * 0) % M) ∧
-      Keep B w ([r, t, u] ++ qList qo) [sMk, sQ, sU0, sU2, VG.Impl.Rsa.Arm.Keys.sC, sJ] s0.mem x'.mem ∧
-      QV B w X M 0 x'.mem qo ∧ Rest divRegs s0 x' := by
-  rw [VG.Impl.Rsa.Arm.KeyDiv.tail, WP.seq_iff]
-  exact WP.mono (loop_ok I hj1 hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw hq)
-    fun _ I1 => stepD_ok I1 hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw hq
+    WP isa (VG.Impl.Rsa.Arm.KeyDiv.tail r m t nm u qo) x fun x' => DivEnd s0 x' B Z w N r m t nm u z M X qo := by
+  rw [VG.Impl.Rsa.Arm.KeyDiv.tail]
+  exact loop_ok I hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw hq
 
 /-- The invariant again from a state that differs from one where it holds only in the header
 word `sT`. -/
@@ -93,7 +88,7 @@ theorem rest_callEntry_div (s : State) : Rest divRegs s s.callEntry := by
 /-- A call of `tailFn` from the invariant at `j ≥ 1`: the steps, and `sT` written. -/
 theorem tailFn_call_ok {n : String} {s0 x : State} {B : BitVec 32} {Z w N r m t nm u z M X j : Nat}
     {qo : Option Nat}
-    (I : DivSt s0 x B Z w N r m t nm u z M X j qo) (hj1 : 1 ≤ j) (hr : r < N) (hm : m < N) (ht : t < N)
+    (I : DivSt s0 x B Z w N r m t nm u z M X j qo) (hr : r < N) (hm : m < N) (ht : t < N)
     (hnm : nm < N) (hu : u < N) (hN : N ≤ 256) (hrt : r ≠ t) (hru : r ≠ u) (htu : t ≠ u) (hmr : m ≠ r)
     (hmt : m ≠ t) (hmu : m ≠ u) (hnr : nm ≠ r) (htn : t ≠ nm) (hnu : nm ≠ u) (hr0 : r ≠ 0) (ht0 : t ≠ 0)
     (hu0 : u ≠ 0) (hdw : 3 ≤ w / 2) (hq : QArr N r m t nm u qo := by trivial) :
@@ -112,7 +107,7 @@ theorem tailFn_call_ok {n : String} {s0 x : State} {B : BitVec 32} {Z w N r m t 
     rw [m1.mem, State.callEntry_mem]; exact keep_write _ _ (by decide) (by decide)
   have I1 := I.restart h1 (v := x.callEntry.gpr .lr) (by rw [m1.mem, State.callEntry_mem]) hr hm hnm hq
   rw [WP.seq_iff]
-  refine WP.mono (tail_ok I1 hj1 hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw hq)
+  refine WP.mono (tail_ok I1 hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw hq)
     fun x2 ⟨W2, _, _, V2, K2, Q2, R2⟩ => ?_
   refine wp_ldrSlot W2 (by decide) fun t3 u3 => WP.block_nil_iff.mpr ?_
   have sl : slot x2.mem B VG.Impl.Rsa.Arm.Keys.sT = slot s1.mem B VG.Impl.Rsa.Arm.Keys.sT :=
@@ -158,8 +153,7 @@ theorem divWCG_ok (name : String) {s : State} {B : BitVec 32} {Z w N a r m t nm 
   rw [divWC, WP.seq_iff]
   refine WP.mono (prepQ_ok t u h ha hr hm hnm hN hra hmr hnm' hnr hr0 hn0 hw6 h16 hM hMl hT0 hz htop hq hq0)
     fun x0 ⟨⟨z0, I0q⟩, K, R⟩ => ?_
-  obtain hj1 := (htop.facts (by simp only [num]; exact val32_lt _ _ _ _) (by omega_using [hw6])).1
-  refine WP.mono (tailFn_call_ok I0q hj1 hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0
+  refine WP.mono (tailFn_call_ok I0q hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0
     (by omega_using [hw6]) hq) fun x2 ⟨W2, V2, K2, Q2, R2⟩ => ?_
   simp only [Nat.mul_zero, Nat.pow_zero, Nat.mod_one, Nat.div_one, Nat.one_mul, Nat.zero_add] at V2
   rw [val32_succ] at V2
@@ -231,10 +225,6 @@ theorem divWCG_ct (name : String) {B : BitVec 32} {Z w N a r m t nm u : Nat} {to
     ∃ x0 z, DivSt x0 y B Z w N r m t nm u z (num σ.mem B w m) (num σ.mem B w a) n qo
   rw [divWC]
   -- The preparation.
-  by_cases hT : TopOk top w (num σ₁.mem B w a)
-  swap
-  · exact RelCT.of_false fun s t' h => hT h.1.2.1.2.2.2.2.2
-  have hj1 := (hT.facts (by simp only [num]; exact val32_lt _ _ _ _) (by omega_using [hw6])).1
   have fP : ∀ σ s, (s = σ ∧ DivPre B Z w N m σ a top ∧ QZ σ.mem B w qo) →
       WP isa (prep a r m nm top) s (Inv σ (jStart top w)) := by
     rintro σ s ⟨rfl, ⟨W, c16, hMl, hT0, z0, htop⟩, hq0⟩
@@ -258,10 +248,9 @@ theorem divWCG_ct (name : String) {B : BitVec 32} {Z w N a r m t nm u : Nat} {to
   have fT : ∀ σ s, Inv σ (jStart top w) s → WP isa (VG.Impl.Rsa.Arm.KeyDiv.tail r m t nm u qo) s
       fun y => Ws y B Z w N := by
     rintro σ s ⟨x0, z, I⟩
-    exact WP.mono (tail_ok I hj1 hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw hq)
+    exact WP.mono (tail_ok I hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw hq)
       fun _ h => h.1
-  refine RelCT.seq (((tail_ct T hq hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw σ₁ σ₂
-    hj1).wp (F₁ := fun y => Ws y B Z w N) (F₂ := fun y => Ws y B Z w N)
+  refine RelCT.seq (((tail_ct T hq hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw σ₁ σ₂).wp (F₁ := fun y => Ws y B Z w N) (F₂ := fun y => Ws y B Z w N)
     fun s t' h => ⟨fT σ₁ s h.1, fT σ₂ t' h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2) ?_
   -- `lr` from `sT`.
   exact (piece (Q₁ := fun _ => True) (Q₂ := fun _ => True) [.r8] ldrT_taint

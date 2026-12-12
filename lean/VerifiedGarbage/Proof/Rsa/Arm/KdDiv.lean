@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.Arm.Keep
 public import VerifiedGarbage.Proof.Rsa.Arm.KeyWs
 import VerifiedGarbage.Proof.Bignum.WordStep32
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Arm.Reduce
 import VerifiedGarbage.Proof.Bignum.WordDiv
 import VerifiedGarbage.Proof.Bignum.WordTop32
 public import VerifiedGarbage.Proof.Rsa.Arm.KdEst
@@ -1234,60 +1235,87 @@ theorem DivSt.est {s0 x : State} {B : BitVec 32} {Z w N r m t nm u z M X j : Nat
     I.pre.hMP I.pre.hD I.pre.hDn I.pre.hV fun t q _ _ _ _ K W _ => WP.block_nil ⟨W,
       by rw [K.slot (by decide) (by decide)]; exact I.pre.c16, by rw [K.slot (by decide) (by decide)]; exact I.J⟩
 
-/-- The loop's body: the step, and the condition: not zero unless `j = 1`, then the invariant
-a word down. -/
+/-- `adds d, n, o`, and the `Z` flag it sets. -/
+theorem wp_addsZ {is : List Instr} {s : State} {Q : State → Prop} {d n : Reg} {o : Op2} {y : BitVec 32}
+    (ho : o.eval s = some y)
+    (k : ∀ s', Upd s s' d (s.gpr n + y) → s'.z = (s.gpr n + y == 0) → WP isa (.block is) s' Q) :
+    WP isa (.block (.adds d n o :: is)) s Q :=
+  VG.Proof.X25519.Arm.WP.cons (s' := (addFlags s (s.gpr n) y).setReg d (s.gpr n + y))
+    (by simp only [reduceExec, ho, Option.map_some])
+    (k _ ⟨by simp only [State.setReg, ↓reduceIte],
+      fun r h => by simp only [State.setReg, addFlags, h, ↓reduceIte], rfl, rfl, rfl, rfl⟩ rfl)
+
+/-- What the last step, at offset 0, leaves: the remainder, and the quotient's digits. -/
+def DivEnd (s0 y : State) (B : BitVec 32) (Z w N r m t nm u z M X : Nat) (qo : Option Nat := none) : Prop :=
+  Ws y B Z w N ∧ Prepped y B w m nm z M ∧ slot y.mem B sJ = (BitVec.ofNat 32 (4 * 0) - 4).toNat ∧
+    val32 y.mem (State.addr B) (arr w r) (w + 1) = X % 2 ^ (32 * 0) + 2 ^ (32 * 0) * (X / 2 ^ (32 * 0) % M) ∧
+    Keep B w ([r, t, u] ++ qList qo) [sMk, sQ, sU0, sU2, VG.Impl.Rsa.Arm.Keys.sC, sJ] s0.mem y.mem ∧
+    QV B w X M 0 y.mem qo ∧ Rest divRegs s0 y
+
+/-- The loop's body: the step, and the condition: not zero unless `n = 0`; then the invariant a
+word down, or, after the step at offset 0, its end. -/
 theorem body_ok {s0 x : State} {B : BitVec 32} {Z w N r m t nm u z M X n : Nat} {qo : Option Nat}
-    (In : DivSt s0 x B Z w N r m t nm u z M X n qo) (hn : 1 ≤ n) (hr : r < N) (hm : m < N) (ht : t < N)
+    (In : DivSt s0 x B Z w N r m t nm u z M X n qo) (hr : r < N) (hm : m < N) (ht : t < N)
     (hnm : nm < N) (hu : u < N) (hN : N ≤ 256) (hrt : r ≠ t) (hru : r ≠ u) (htu : t ≠ u) (hmr : m ≠ r)
     (hmt : m ≠ t) (hmu : m ≠ u) (hnr : nm ≠ r) (htn : t ≠ nm) (hnu : nm ≠ u) (hr0 : r ≠ 0) (ht0 : t ≠ 0)
     (hu0 : u ≠ 0) (hdw : 3 ≤ w / 2) (hq : QArr N r m t nm u qo := by trivial) :
-    WP isa (.seq (step r m t nm u qo) (.block [.ldr .r0 .r8 sJ, .cmp .r0 (.imm 0)])) x fun y =>
-      isa.eval .ne y = some (!decide (n = 1)) ∧ DivSt s0 y B Z w N r m t nm u z M X (n - 1) qo := by
-  have := In.ws.wle
+    WP isa (.seq (step r m t nm u qo) (.block stepChk)) x fun y =>
+      isa.eval .ne y = some (!decide (n = 0)) ∧ (n = 0 → DivEnd s0 y B Z w N r m t nm u z M X qo) ∧
+      (1 ≤ n → DivSt s0 y B Z w N r m t nm u z M X (n - 1) qo) := by
+  have hwle := In.ws.wle
   have hjn := In.hj
-  rw [WP.seq_iff]
+  rw [WP.seq_iff, stepChk]
   refine WP.mono (stepD_ok In hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw hq)
     fun y1 ⟨W1, P1, J1, V1, K1, Q1, R1⟩ => ?_
   refine wp_ldrSlot W1 (d := sJ) (by decide) fun y2 u2 => ?_
-  refine wp_cmp (op2_imm (by decide)) fun y3 f3 hz3 => WP.block_nil ?_
+  refine wp_addsZ (op2_imm (by decide)) fun y4 u4 hz4 => WP.block_nil ?_
   obtain r0v : y2.gpr .r0 = BitVec.ofNat 32 (4 * n) - 4 := by
     rw [u2.gpr]; apply BitVec.eq_of_toNat_eq; exact J1
-  obtain e4 : (BitVec.ofNat 32 (4 * n) - 4).toNat = 4 * (n - 1) := by
-    rw [BitVec.toNat_sub, BitVec.toNat_ofNat, show (4 : BitVec 32).toNat = 4 from rfl]; omega_using [hn, this, hjn]
-  obtain m3 : y3.mem = y1.mem := f3.mem.trans u2.mem
-  obtain W3 : Ws y3 B Z w N := (W1.of_upd u2 (by decide) (by decide) (by decide)).of (by rw [f3.gpr])
-    (by rw [f3.gpr]) (by rw [f3.gpr]) f3.wr
-  obtain R3 : Rest divRegs s0 y3 := R1.trans ((u2.rest (by decide)).trans (f3.rest _))
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega_using [hn]⟩
-  refine ⟨?_, W3, P1.of_mem m3, ?_, by omega_using [hjn], ?_, by rw [m3]; exact K1, ?_, R3⟩
-  · change some (!y3.z) = some (!decide (k + 1 = 1))
-    rw [hz3, r0v, show BitVec.ofNat 32 (4 * (k + 1)) - 4 - 0 = BitVec.ofNat 32 (4 * (k + 1)) - 4 from
-      BitVec.sub_zero _]
-    by_cases e : k = 0
+  obtain r3v : y2.gpr .r0 + 4 = BitVec.ofNat 32 (4 * n) := by rw [r0v, BitVec.sub_add_cancel]
+  obtain m4 : y4.mem = y1.mem := by rw [u4.mem, u2.mem]
+  obtain W4 : Ws y4 B Z w N :=
+    (W1.of_upd u2 (by decide) (by decide) (by decide)).of_upd u4 (by decide) (by decide) (by decide)
+  obtain R4 : Rest divRegs s0 y4 := R1.trans ((u2.rest (by decide)).trans (u4.rest (by decide)))
+  refine ⟨?_, fun e => ?_, fun hn => ?_⟩
+  · change some (!y4.z) = some (!decide (n = 0))
+    rw [hz4, r3v]
+    by_cases e : n = 0
     · subst e; decide
-    · have : BitVec.ofNat 32 (4 * (k + 1)) - 4 ≠ 0 := fun e' => by
-        have := congrArg BitVec.toNat e'; rw [e4] at this; simp at this; omega_arith
-      rw [show (BitVec.ofNat 32 (4 * (k + 1)) - 4 == 0) = false from beq_eq_false_iff_ne.mpr this]
+    · have : BitVec.ofNat 32 (4 * n) ≠ 0 := fun e' => by
+        have := congrArg BitVec.toNat e'
+        rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hwle, hjn])] at this
+        simp at this; omega_arith
+      rw [show (BitVec.ofNat 32 (4 * n) == 0) = false from beq_eq_false_iff_ne.mpr this]
       simp [e]
-  · simp only [slot]; rw [m3]; simp only [slot] at J1; rw [J1, e4]
-  · rw [m3, V1, Nat.add_sub_cancel, fold_next]
-  · rw [m3, Nat.add_sub_cancel]; exact Q1
+  · subst e
+    exact ⟨W4, P1.of_mem m4, by simp only [slot]; rw [m4]; exact J1, by rw [m4]; exact V1,
+      by rw [m4]; exact K1, by rw [m4]; exact Q1, R4⟩
+  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega_using [hn]⟩
+    refine ⟨W4, P1.of_mem m4, ?_, by omega_using [hjn], ?_, by rw [m4]; exact K1, ?_, R4⟩
+    · simp only [slot]; rw [m4]; simp only [slot] at J1; rw [J1]
+      rw [BitVec.toNat_sub, BitVec.toNat_ofNat, show (4 : BitVec 32).toNat = 4 from rfl]; omega_using [hwle, hjn]
+    · rw [m4, V1, Nat.add_sub_cancel, fold_next]
+    · rw [m4, Nat.add_sub_cancel]; exact Q1
 
-/-- The loop: the steps at words `j`, …, `1`, while the window's offset, a word down, is not zero. -/
+/-- The loop: the steps at words `j`, …, `0`, while the window's offset, a word down, is not
+`-4`. -/
 theorem loop_ok {s0 x : State} {B : BitVec 32} {Z w N r m t nm u z M X j : Nat} {qo : Option Nat}
-    (I : DivSt s0 x B Z w N r m t nm u z M X j qo) (hj1 : 1 ≤ j) (hr : r < N) (hm : m < N) (ht : t < N)
+    (I : DivSt s0 x B Z w N r m t nm u z M X j qo) (hr : r < N) (hm : m < N) (ht : t < N)
     (hnm : nm < N) (hu : u < N) (hN : N ≤ 256) (hrt : r ≠ t) (hru : r ≠ u) (htu : t ≠ u) (hmr : m ≠ r)
     (hmt : m ≠ t) (hmu : m ≠ u) (hnr : nm ≠ r) (htn : t ≠ nm) (hnu : nm ≠ u) (hr0 : r ≠ 0) (ht0 : t ≠ 0)
     (hu0 : u ≠ 0) (hdw : 3 ≤ w / 2) (hq : QArr N r m t nm u qo := by trivial) :
-    WP isa (.loop (.seq (step r m t nm u qo) (.block [.ldr .r0 .r8 sJ, .cmp .r0 (.imm 0)])) .ne) x
-      fun y => DivSt s0 y B Z w N r m t nm u z M X 0 qo := by
-  refine WP.loop (M := isa) (fun n y => DivSt s0 y B Z w N r m t nm u z M X n qo ∧ 1 ≤ n) ?_ j x ⟨I, hj1⟩
+    WP isa (.loop (.seq (step r m t nm u qo) (.block stepChk)) .ne) x
+      fun y => DivEnd s0 y B Z w N r m t nm u z M X qo := by
+  refine WP.loop (M := isa) (fun n y => DivSt s0 y B Z w N r m t nm u z M X (n - 1) qo ∧ 1 ≤ n) ?_ (j + 1) x
+    ⟨by rw [Nat.add_sub_cancel]; exact I, by omega_arith⟩
   rintro n y ⟨In, hn⟩
-  refine WP.mono (body_ok In hn hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw hq)
-    fun y' ⟨c, I'⟩ => ?_
+  refine WP.mono (body_ok In hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw hq)
+    fun y' ⟨c, F, D⟩ => ?_
   by_cases e : n = 1
-  · left; subst e; exact ⟨by rw [c]; rfl, I'⟩
-  · right; exact ⟨by rw [c]; simp [e], n - 1, by omega_using [hn], I', by omega_using [hn, e]⟩
+  · left; subst e; exact ⟨by rw [c]; rfl, F rfl⟩
+  · right
+    exact ⟨by rw [c]; simp [show n - 1 ≠ 0 by omega_arith], n - 1, by omega_using [hn], D (by omega_arith),
+      by omega_using [hn, e]⟩
 
 /-! ## The preparation -/
 
@@ -1670,12 +1698,8 @@ theorem divWG_ok {s : State} {B : BitVec 32} {Z w N a r m t nm u : Nat} (h : Ws 
   rw [WP.seq_iff]
   refine WP.mono (prepQ_ok t u h ha hr hm hnm hN hra hmr hnm' hnr hr0 hn0 hw6 h16 hM hMl hT0 hz htop hq hq0)
     fun x0 ⟨⟨z0, I0q⟩, K, R⟩ => ?_
-  rw [WP.seq_iff]
-  obtain hj1 := (htop.facts (by simp only [num]; exact val32_lt _ _ _ _) (by omega_using [hw6])).1
-  refine WP.mono (loop_ok I0q hj1 hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0
-    (by omega_using [hw6]) hq) fun x1 I1 => ?_
-  refine WP.mono (stepD_ok I1 hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 (by omega_using [hw6]) hq)
-    fun x2 ⟨W2, _, _, V2, K2, Q2, R2⟩ => ?_
+  refine WP.mono (loop_ok I0q hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0
+    (by omega_using [hw6]) hq) fun x2 ⟨W2, _, _, V2, K2, Q2, R2⟩ => ?_
   simp only [Nat.mul_zero, Nat.pow_zero, Nat.mod_one, Nat.div_one, Nat.one_mul, Nat.zero_add] at V2
   rw [val32_succ] at V2
   obtain hlt := val32_lt x2.mem (State.addr B) (arr w r) w
