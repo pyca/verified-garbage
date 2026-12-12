@@ -221,4 +221,49 @@ def combB (hb s : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
 
 end TCombCfg
 
+/-! ## One Jacobian accumulator over the rounds, no tail
+
+The rounds `s - 1` down to `0`, each round's combs from the top down, into one
+Jacobian accumulator `A` in the point functions' `P`: the first entry (comb
+`J - 1` of round `s - 1`) loaded, every other added in place by the
+incomplete mixed addition (`vg_<curve>_point_jmadd`), and `A` doubled in place
+between the rounds (`vg_<curve>_point_jdbl`). For `s = 2` and `N` bits with
+`2^N < 2 n`, `Proof/Weierstrass/HambSafeTwo.lean` shows every addition exact
+but the last, for which the caller sets the result of the scalars it fails
+for. At the end `A` goes to homogeneous coordinates in place
+(`vg_<curve>_point_jtoh`), and `R = A`. -/
+
+namespace TCombCfg
+
+variable (K : TCombCfg)
+
+/-- The next comb `c` of round `i`, from `r11 = c + 1 + 2²² i`: `r11 -= 1`, its
+signed entry to `Q`, loaded to `A` if it is the first, else added to it in
+place, and `Z` for `c = 0`. -/
+def stepS (hb s : Nat) : Prog isa :=
+  .seq (.block [decCounter]) <| .seq (K.hentry hb s) <| .seq (.block (K.hfirst s)) <|
+  .seq (.ite .eq (.block (copyPt K.L.M.n K.P K.Q)) (opsCall K.F "jmadd" (jmaddIP sId pId qId) K.u))
+    (.block hlast)
+
+/-- Round `i`, from `r11 = J + 2²² i`: its combs from the top down
+(`stepS`), then, but for round `0`, `A = 2 A` and `r11 = J + 2²² (i - 1)`,
+with `Z` for round `0`. -/
+def roundS (hb s : Nat) : Prog isa :=
+  .seq (.loop (K.stepS hb s) .ne) <| .seq (.block [testCounter]) <|
+  .ite .eq (.block []) <| .seq (opsCall K.F "jdbl" (dblJMulT sId pId) K.u) <|
+  .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J)),
+    testCounter]
+
+/-- Hamburg's signed comb with one Jacobian accumulator and no tail: the
+point functions' slots set up as `combH`'s, the rounds `s - 1` down to `0`
+(`roundS`) from `r11 = J + 2²² (s - 1)`, then `A` to homogeneous coordinates
+and `R = A`. -/
+def combS (hb s : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
+  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 (4194304 * (s - 1)))),
+    .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))])) <|
+  .seq (.loop (K.roundS hb s) .ne) <|
+  .seq (opsCall K.F "jtoh" (jtohIP sId pId) K.u) (.block (copyPt K.L.M.n K.L.R K.P))
+
+end TCombCfg
+
 end VG.Impl.Weierstrass.Arm

@@ -80,6 +80,27 @@ combs in ascending order into one Jacobian accumulator (`TCombCfg.combB`), from
 def hGenA (K : TCombCfg) (s : Nat) (red : Bool) (src : Nat) : Prog isa :=
   .seq (c.hPrep (K.w * s * K.J) red src) (K.combB (c.sl DX) s c.hForm (c.mont c.C.b))
 
+/-- For `f = (k, x, y, z)`: `R = (x R : y R : z R) mod p` if the scalar at
+`src` is `k`, else kept: `[src] - k mod 2^(64 n)` into `TX` (by the words of
+`2^(64 n) - k` at `DX`), the mask of its being zero in `r10` (`nonzero`'s
+complement), the point to `T`, and `R` or `T` by the mask. -/
+def hfixOne (src : Nat) (f : Nat × Nat × Nat × Nat) : List Instr :=
+  setConst c.n (c.sl DX) ((2 ^ (64 * c.n) - f.1) % 2 ^ (64 * c.n)) ++
+  addWords (c.sl TX) (c.sl src) (c.sl DX) (2 * c.n) (2 * c.n) ++
+  c.nonzero (c.sl TX) ++
+  ([.mov .r4 (.imm 0), .dp .sub .r10 .r4 (.reg .r5), .dp .sub .r10 .r10 (.imm 1)] : List Instr) ++
+  setConst c.n (c.sl TX) (c.mont f.2.1) ++ setConst c.n (c.sl TY) (c.mont f.2.2.1) ++
+  setConst c.n (c.sl TZ) (c.mont f.2.2.2) ++
+  selPt c.n (c.pt RX RY RZ) (c.pt RX RY RZ) (c.pt TX TY TZ)
+
+/-- `R = [k]G` by the comb `K` of two rounds and `N = 2 w J` bits with one
+accumulator and no tail (`TCombCfg.combS`), from `k < n` at `src`, then the
+results of the scalars `fix` (`hfixOne`): those whose last addition the comb
+cannot make, and `0`. -/
+def hGenS (K : TCombCfg) (src : Nat) (fix : List (Nat × Nat × Nat × Nat)) : Prog isa :=
+  .seq (c.hPrep (K.w * 2 * K.J) false src) <|
+  .seq (K.combS (c.sl DX) 2 c.hForm (c.mont c.C.b)) (.block (fix.flatMap (c.hfixOne src)))
+
 end Cfg
 
 /-! ## `vg_<curve>_mul_g`
