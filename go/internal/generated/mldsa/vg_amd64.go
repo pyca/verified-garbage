@@ -3941,6 +3941,8 @@ func vgMLDSA87VerifyMessagePrepared(pk *[10784]byte, msg []byte, ctx []byte, sig
 //   - None of seed, pk, sk and scratch may overlap the return address on the
 //     stack or the 128 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//
+//go:noinline
 func MLDSA44KeygenAuto(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -3983,6 +3985,8 @@ func MLDSA44KeygenAuto(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *
 //   - None of pk, tr and scratch may overlap the return address on the stack or
 //     the 32 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
+//
+//go:noinline
 func MLDSA44PkTrAuto(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64) {
 	var ok bool
 	if useAVX512 {
@@ -4021,6 +4025,8 @@ func MLDSA44PkTrAuto(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64) {
 //   - None of pk, prepared and scratch may overlap the return address on the
 //     stack or the 32 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//
+//go:noinline
 func MLDSA44PrepareVerifyingKeyAuto(pk *[1312]byte, prepared *[5408]byte, scratch *[128]uint64) {
 	var ok bool
 	if useAVX2 {
@@ -4061,6 +4067,8 @@ func MLDSA44PrepareVerifyingKeyAuto(pk *[1312]byte, prepared *[5408]byte, scratc
 //   - None of sk, prepared and scratch may overlap the return address on the
 //     stack or the 32 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//
+//go:noinline
 func MLDSA44PrepareSigningKeyAuto(sk *[2560]byte, prepared *[14848]byte, scratch *[128]uint64) {
 	var ok bool
 	if useAVX2 {
@@ -4114,6 +4122,8 @@ func MLDSA44PrepareSigningKeyAuto(sk *[2560]byte, prepared *[14848]byte, scratch
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
 //     the stack or the 200 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
+//
+//go:noinline
 func MLDSA44SignAuto(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -4163,6 +4173,8 @@ func MLDSA44SignAuto(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byt
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
 //     the stack or the 200 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
+//
+//go:noinline
 func MLDSA44SignPreparedAuto(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -4223,6 +4235,8 @@ func MLDSA44SignPreparedAuto(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
 //     on the stack or the 272 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
+//
+//go:noinline
 func MLDSA44SignMessageAuto(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -4274,6 +4288,8 @@ func MLDSA44SignMessageAuto(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
 //     on the stack or the 272 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
+//
+//go:noinline
 func MLDSA44SignMessagePreparedAuto(sk *[14848]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -4320,6 +4336,8 @@ func MLDSA44SignMessagePreparedAuto(sk *[14848]byte, msg []byte, ctx []byte, rnd
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 232 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//
+//go:noinline
 func MLDSA44VerifyAuto(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -4364,6 +4382,8 @@ func MLDSA44VerifyAuto(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 232 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//
+//go:noinline
 func MLDSA44VerifyPreparedAuto(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -4418,6 +4438,8 @@ func MLDSA44VerifyPreparedAuto(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, sc
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 368 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
+//
+//go:noinline
 func MLDSA44VerifyMessageCachedAuto(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) uint32 {
 	var r uint32
 	var ok bool
@@ -4466,6 +4488,8 @@ func MLDSA44VerifyMessageCachedAuto(pk *[1312]byte, msg []byte, ctx []byte, sig 
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 368 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
+//
+//go:noinline
 func MLDSA44VerifyMessagePreparedAuto(pk *[5408]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) uint32 {
 	var r uint32
 	var ok bool
@@ -4518,6 +4542,8 @@ func MLDSA44VerifyMessagePreparedAuto(pk *[5408]byte, msg []byte, ctx []byte, si
 //   - None of seed, pk, sk and scratch may overlap the return address on the
 //     stack or the 128 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//
+//go:noinline
 func MLDSA65KeygenAuto(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -4560,6 +4586,8 @@ func MLDSA65KeygenAuto(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *
 //   - None of pk, tr and scratch may overlap the return address on the stack or
 //     the 32 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
+//
+//go:noinline
 func MLDSA65PkTrAuto(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64) {
 	var ok bool
 	if useAVX512 {
@@ -4598,6 +4626,8 @@ func MLDSA65PkTrAuto(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64) {
 //   - None of pk, prepared and scratch may overlap the return address on the
 //     stack or the 32 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//
+//go:noinline
 func MLDSA65PrepareVerifyingKeyAuto(pk *[1952]byte, prepared *[8096]byte, scratch *[128]uint64) {
 	var ok bool
 	if useAVX2 {
@@ -4638,6 +4668,8 @@ func MLDSA65PrepareVerifyingKeyAuto(pk *[1952]byte, prepared *[8096]byte, scratc
 //   - None of sk, prepared and scratch may overlap the return address on the
 //     stack or the 32 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//
+//go:noinline
 func MLDSA65PrepareSigningKeyAuto(sk *[4032]byte, prepared *[21440]byte, scratch *[128]uint64) {
 	var ok bool
 	if useAVX2 {
@@ -4691,6 +4723,8 @@ func MLDSA65PrepareSigningKeyAuto(sk *[4032]byte, prepared *[21440]byte, scratch
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
 //     the stack or the 200 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
+//
+//go:noinline
 func MLDSA65SignAuto(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -4740,6 +4774,8 @@ func MLDSA65SignAuto(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byt
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
 //     the stack or the 200 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
+//
+//go:noinline
 func MLDSA65SignPreparedAuto(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -4800,6 +4836,8 @@ func MLDSA65SignPreparedAuto(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
 //     on the stack or the 272 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
+//
+//go:noinline
 func MLDSA65SignMessageAuto(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -4851,6 +4889,8 @@ func MLDSA65SignMessageAuto(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
 //     on the stack or the 272 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
+//
+//go:noinline
 func MLDSA65SignMessagePreparedAuto(sk *[21440]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -4897,6 +4937,8 @@ func MLDSA65SignMessagePreparedAuto(sk *[21440]byte, msg []byte, ctx []byte, rnd
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 232 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//
+//go:noinline
 func MLDSA65VerifyAuto(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -4941,6 +4983,8 @@ func MLDSA65VerifyAuto(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 232 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//
+//go:noinline
 func MLDSA65VerifyPreparedAuto(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -4995,6 +5039,8 @@ func MLDSA65VerifyPreparedAuto(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, sc
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 368 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
+//
+//go:noinline
 func MLDSA65VerifyMessageCachedAuto(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) uint32 {
 	var r uint32
 	var ok bool
@@ -5043,6 +5089,8 @@ func MLDSA65VerifyMessageCachedAuto(pk *[1952]byte, msg []byte, ctx []byte, sig 
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 368 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
+//
+//go:noinline
 func MLDSA65VerifyMessagePreparedAuto(pk *[8096]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) uint32 {
 	var r uint32
 	var ok bool
@@ -5095,6 +5143,8 @@ func MLDSA65VerifyMessagePreparedAuto(pk *[8096]byte, msg []byte, ctx []byte, si
 //   - None of seed, pk, sk and scratch may overlap the return address on the
 //     stack or the 128 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//
+//go:noinline
 func MLDSA87KeygenAuto(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -5137,6 +5187,8 @@ func MLDSA87KeygenAuto(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *
 //   - None of pk, tr and scratch may overlap the return address on the stack or
 //     the 32 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
+//
+//go:noinline
 func MLDSA87PkTrAuto(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64) {
 	var ok bool
 	if useAVX512 {
@@ -5175,6 +5227,8 @@ func MLDSA87PkTrAuto(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64) {
 //   - None of pk, prepared and scratch may overlap the return address on the
 //     stack or the 32 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//
+//go:noinline
 func MLDSA87PrepareVerifyingKeyAuto(pk *[2592]byte, prepared *[10784]byte, scratch *[128]uint64) {
 	var ok bool
 	if useAVX2 {
@@ -5215,6 +5269,8 @@ func MLDSA87PrepareVerifyingKeyAuto(pk *[2592]byte, prepared *[10784]byte, scrat
 //   - None of sk, prepared and scratch may overlap the return address on the
 //     stack or the 32 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//
+//go:noinline
 func MLDSA87PrepareSigningKeyAuto(sk *[4896]byte, prepared *[28448]byte, scratch *[128]uint64) {
 	var ok bool
 	if useAVX2 {
@@ -5268,6 +5324,8 @@ func MLDSA87PrepareSigningKeyAuto(sk *[4896]byte, prepared *[28448]byte, scratch
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
 //     the stack or the 200 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
+//
+//go:noinline
 func MLDSA87SignAuto(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -5317,6 +5375,8 @@ func MLDSA87SignAuto(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byt
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
 //     the stack or the 200 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
+//
+//go:noinline
 func MLDSA87SignPreparedAuto(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -5377,6 +5437,8 @@ func MLDSA87SignPreparedAuto(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig *
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
 //     on the stack or the 272 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
+//
+//go:noinline
 func MLDSA87SignMessageAuto(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -5428,6 +5490,8 @@ func MLDSA87SignMessageAuto(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
 //     on the stack or the 272 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
+//
+//go:noinline
 func MLDSA87SignMessagePreparedAuto(sk *[28448]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -5474,6 +5538,8 @@ func MLDSA87SignMessagePreparedAuto(sk *[28448]byte, msg []byte, ctx []byte, rnd
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 232 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//
+//go:noinline
 func MLDSA87VerifyAuto(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -5518,6 +5584,8 @@ func MLDSA87VerifyAuto(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 232 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//
+//go:noinline
 func MLDSA87VerifyPreparedAuto(pk *[10784]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) uint32 {
 	var r uint32
 	var ok bool
@@ -5572,6 +5640,8 @@ func MLDSA87VerifyPreparedAuto(pk *[10784]byte, mu *[64]byte, sig *[4627]byte, s
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 368 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
+//
+//go:noinline
 func MLDSA87VerifyMessageCachedAuto(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) uint32 {
 	var r uint32
 	var ok bool
@@ -5620,6 +5690,8 @@ func MLDSA87VerifyMessageCachedAuto(pk *[2592]byte, msg []byte, ctx []byte, sig 
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 368 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
+//
+//go:noinline
 func MLDSA87VerifyMessagePreparedAuto(pk *[10784]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) uint32 {
 	var r uint32
 	var ok bool

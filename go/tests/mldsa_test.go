@@ -327,6 +327,17 @@ func acvpDSAGroups[T any](t testing.TB, name, set string) []acvpDSAGroup[T] {
 
 // TestMLDSAKeyGen checks every implementation of key generation on the ACVP
 // vectors: the public and private keys of each seed.
+// skipped counts a vector of a test, in `k`, and reports whether a run with
+// -short leaves it out: such a run tests every 32nd vector, and the run
+// without -short tests them all. CI makes the run with -short under SDE, which
+// emulates the AVX-512 code many times slower than the CPU runs it, but which
+// must still call each function's AVX-512 implementation, the only run that
+// covers it; the coverage of the two runs is merged.
+func skipped(k *int) bool {
+	*k++
+	return testing.Short() && (*k-1)%32 != 0
+}
+
 func TestMLDSAKeyGen(t *testing.T) { allImplementations(t, "mldsa", testMLDSAKeyGen) }
 
 func testMLDSAKeyGen(t *testing.T) {
@@ -360,9 +371,13 @@ func TestMLDSASigGen(t *testing.T) { allImplementations(t, "mldsa", testMLDSASig
 
 func testMLDSASigGen(t *testing.T) {
 	for _, d := range dsas() {
+		k := 0
 		n := 0
 		for _, g := range acvpDSAGroups[acvpDSASigGen](t, "ML-DSA-sigGen-FIPS204", d.name) {
 			for _, v := range g.Tests {
+				if skipped(&k) {
+					continue
+				}
 				id := fmt.Sprintf("tcId %d", v.TcID)
 				rnd := v.Rnd
 				if g.Deterministic {
@@ -381,7 +396,7 @@ func testMLDSASigGen(t *testing.T) {
 				n++
 			}
 		}
-		if n != 90 {
+		if !testing.Short() && n != 90 {
 			t.Errorf("%s: %d signing vectors, not 90", d.name, n)
 		}
 	}
@@ -401,9 +416,13 @@ func TestMLDSASigVer(t *testing.T) { allImplementations(t, "mldsa", testMLDSASig
 
 func testMLDSASigVer(t *testing.T) {
 	for _, d := range dsas() {
+		k := 0
 		n, passed := 0, 0
 		for _, g := range acvpDSAGroups[acvpDSASigVer](t, "ML-DSA-sigVer-FIPS204", d.name) {
 			for _, v := range g.Tests {
+				if skipped(&k) {
+					continue
+				}
 				id := fmt.Sprintf("tcId %d", v.TcID)
 				want := uint32(0)
 				if v.TestPassed {
@@ -421,7 +440,7 @@ func testMLDSASigVer(t *testing.T) {
 				n++
 			}
 		}
-		if n != 45 || passed == 0 || passed == n {
+		if !testing.Short() && (n != 45 || passed == 0 || passed == n) {
 			t.Errorf("%s: %d verification vectors, %d passing", d.name, n, passed)
 		}
 	}
@@ -448,6 +467,7 @@ func TestWycheproofMLDSASignSeed(t *testing.T) {
 
 func testWycheproofMLDSASignSeed(t *testing.T) {
 	for _, d := range dsas() {
+		k := 0
 		var file struct {
 			TestGroups []struct {
 				PrivateSeed, PublicKey hexBytes
@@ -470,6 +490,9 @@ func testWycheproofMLDSASignSeed(t *testing.T) {
 				t.Errorf("%s: the public key of a seed", d.name)
 			}
 			for _, tc := range g.Tests {
+				if skipped(&k) {
+					continue
+				}
 				id := fmt.Sprintf("tcId %d", tc.TcID)
 				if tc.Result != "valid" {
 					d.refusesContext(t, id, pk, sk, tc.Msg, tc.Ctx)
@@ -480,7 +503,7 @@ func testWycheproofMLDSASignSeed(t *testing.T) {
 				valid++
 			}
 		}
-		if valid == 0 || refused == 0 {
+		if !testing.Short() && (valid == 0 || refused == 0) {
 			t.Errorf("%s: %d valid and %d refused vectors", d.name, valid, refused)
 		}
 	}
@@ -535,6 +558,7 @@ func TestWycheproofMLDSASignNoSeed(t *testing.T) {
 
 func testWycheproofMLDSASignNoSeed(t *testing.T) {
 	for _, d := range dsas() {
+		k := 0
 		var file struct {
 			TestGroups []struct {
 				PrivateKey, PublicKey hexBytes
@@ -545,6 +569,9 @@ func testWycheproofMLDSASignNoSeed(t *testing.T) {
 		valid := 0
 		for _, g := range file.TestGroups {
 			for _, tc := range g.Tests {
+				if skipped(&k) {
+					continue
+				}
 				id := fmt.Sprintf("tcId %d", tc.TcID)
 				switch {
 				case tc.Result == "valid":
@@ -556,7 +583,7 @@ func testWycheproofMLDSASignNoSeed(t *testing.T) {
 				}
 			}
 		}
-		if valid == 0 {
+		if !testing.Short() && valid == 0 {
 			t.Errorf("%s: no valid vectors", d.name)
 		}
 	}
@@ -582,6 +609,7 @@ func TestWycheproofMLDSAVerify(t *testing.T) {
 
 func testWycheproofMLDSAVerify(t *testing.T) {
 	for _, d := range dsas() {
+		k := 0
 		var file struct {
 			TestGroups []struct {
 				PublicKey hexBytes
@@ -596,6 +624,9 @@ func testWycheproofMLDSAVerify(t *testing.T) {
 		valid, invalid := 0, 0
 		for _, g := range file.TestGroups {
 			for _, tc := range g.Tests {
+				if skipped(&k) {
+					continue
+				}
 				id := fmt.Sprintf("tcId %d", tc.TcID)
 				if len(g.PublicKey) != d.pk || len(tc.Sig) != d.sig {
 					if tc.Result == "valid" {
@@ -617,7 +648,7 @@ func testWycheproofMLDSAVerify(t *testing.T) {
 				d.verifiesMessage(t, id, g.PublicKey, tc.Msg, tc.Ctx, tc.Sig, want)
 			}
 		}
-		if valid == 0 || invalid == 0 {
+		if !testing.Short() && (valid == 0 || invalid == 0) {
 			t.Errorf("%s: %d valid and %d invalid vectors", d.name, valid, invalid)
 		}
 	}
@@ -660,7 +691,14 @@ func testMLDSARoundTrip(t *testing.T) {
 // (TestCPUProfile, …).
 func mldsaRuns(t testing.TB) []run {
 	var rs []run
-	for _, d := range dsas() {
+	ds := dsas()
+	if testing.Short() {
+		// ML-DSA-44's alone (see skipped): the tests that repeat these runs
+		// check how the code runs in Go, not each function's results, which
+		// the tests of the vectors check with every set.
+		ds = ds[:1]
+	}
+	for _, d := range ds {
 		k := acvpDSAGroups[acvpDSAKeyGen](t, "ML-DSA-keyGen-FIPS204", d.name)[0].Tests[0]
 		var gen, genMu acvpDSASigGen
 		for _, g := range acvpDSAGroups[acvpDSASigGen](t, "ML-DSA-sigGen-FIPS204", d.name) {

@@ -20,17 +20,18 @@ What is generated and what is written by hand are told apart by directory:
   `packages` in `TCB/Go.lean`: a function of an algorithm it does not name
   is refused, so a new algorithm adds its package there.
 
-## Indirect calls and `-spectre=ret`
-
-Some functions call others through a register or memory (`CALL R11`,
-`CALL 16(SP)`), which the emitter writes as Go's instructions, so that the
-toolchain sees them. With `-spectre=ret` (`-asmflags=all=-spectre=ret`), Go's
-assembler makes each `CALL reg` a call of a retpoline thunk, and refuses
-`CALL mem` ("non-retpoline-compatible"). ML-DSA's amd64 functions call
-through memory, so `internal/generated/mldsa` does not build with it;
-`nistec` and `mlkem` make no indirect call.
 * Everywhere else, every file is written by hand: `internal/deps`, which the
   generated packages import, and the tests, `tests/`.
+
+## Indirect calls and `-spectre=ret`
+
+Some functions call others through a register (`CALL R11` on amd64,
+`CALL (R16)` on arm64), which the emitter writes as Go's instructions, so
+that the toolchain sees them; it refuses a call through memory, which Go's
+assembler cannot make a retpoline. So on amd64 the whole module builds with
+`-spectre=ret` (`-asmflags=all=-spectre=ret -gcflags=all=-spectre=ret`), with
+which Go's assembler makes each `CALL reg` a call of a retpoline thunk, as CI
+checks (`Lint` in the Go job). Go has no `-spectre=ret` on arm64.
 
 ## Using a generated package in another tree
 
