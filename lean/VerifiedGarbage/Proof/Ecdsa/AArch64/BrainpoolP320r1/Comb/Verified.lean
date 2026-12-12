@@ -1,11 +1,12 @@
 module
 
 -- separate module: cache the constant-time and ABI checks independently of RFC 6979 table composition
-import VerifiedGarbage.Proof.Ecdsa.AArch64.Main
+public import VerifiedGarbage.Proof.Ecdsa.AArch64.Main
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Layout
 import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP320r1.Comb.Lit
 import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP320r1.Comb.Correct
 import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
+import VerifiedGarbage.Proof.Ecdsa.AArch64.CombCall
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
 import VerifiedGarbage.Proof.Weierstrass.AArch64.BrainpoolP320r1Literals
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.Main
@@ -153,6 +154,11 @@ open VG VG.AArch64 VG.Impl.Mont.AArch64 VG.Impl.Mont VG.Impl.Weierstrass.AArch64
 open VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdsa.AArch64.BrainpoolP320r1
 open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass.AArch64 VG.Proof.Weierstrass Spec.Weierstrass
 
+/-- A call of the comb's function does what the comb does. -/
+theorem correctG (hC : Law Spec.BrainpoolP320r1.curve) (hI : InvSounds) :
+    CombCorrect combCfg combG :=
+  combCorrect_call (correct hC hI) (by lit_decide)
+
 theorem pre_of {s : State} (h : signAArch64.pre s) : Pre combCfg s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, held, fit, hdw⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11,
@@ -162,7 +168,7 @@ theorem sign_a64 (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI : Weierst
     (s : State)
     (hs : signAArch64.pre s) :
     ∃ t s', Exec isa signComb s t s' ∧ abiPreserved s s' ∧ signAArch64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := signWith_ok (cfg_ok hI) hL comb (correct hL hI) (pre_of hs)
+  obtain ⟨t, s', he, hsv, hpost⟩ := signWith_ok (cfg_ok hI) hL combG (correctG hL hI) (pre_of hs)
   exact ⟨t, s', he, abiPreserved_ofK he (by lit_decide) hsv, hpost⟩
 
 theorem sign_ct : ConstantTime isa signAArch64.pre signAArch64.pub signComb :=
