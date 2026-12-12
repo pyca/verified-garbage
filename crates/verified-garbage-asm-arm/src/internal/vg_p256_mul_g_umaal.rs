@@ -582,7 +582,7 @@ eor r4, r4, r5
 str r4, [r12, #3484]
 add r8, r8, #64
 add r7, r7, #1
-cmp r7, #5
+cmp r7, #9
 bne 22b
 movw r4, #1
 movt r4, #0
@@ -1032,7 +1032,7 @@ eor r4, r4, r5
 str r4, [r12, #3484]
 add r8, r8, #64
 add r7, r7, #1
-cmp r7, #17
+cmp r7, #33
 bne 26b
 movw r4, #1
 movt r4, #0
