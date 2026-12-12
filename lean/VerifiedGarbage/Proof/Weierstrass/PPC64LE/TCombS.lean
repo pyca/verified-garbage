@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.TCombS
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombC
 public import VerifiedGarbage.Proof.Weierstrass.HambShort
 public import VerifiedGarbage.Proof.Weierstrass.JacMaddAny
+public import VerifiedGarbage.Proof.Weierstrass.HambDec
 import VerifiedGarbage.Proof.Framework.Covers
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.Copy
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
@@ -1050,5 +1051,44 @@ theorem combS_ok (h : STop K C P tbl hb w') (hC : Law C) (hS : SSafe C (2 * (K.w
     simpa only [List.mem_append, or_self] using hw, Nat.le_refl _, Nat.le_refl _⟩
 
 end
+
+/-! ## The last addition, for every scalar below `n` -/
+
+/-- The comb's last addition is exact for every `k < n` when no pattern of the
+bottom comb's round-0 bits is that of the one `k` it could fail for
+(`evCheck`, which the kernel evaluates per curve; `gamb_last`, `gTotal`). -/
+theorem lastSafe_of_evCheck {n w J w' : Nat} (hw : 1 ≤ w) (hJ : 1 ≤ J) (hodd : n % 2 = 1)
+    (hnN : n ≤ 2 ^ (2 * (w * J + w')))
+    (hchk : evCheck n ((2 ^ (2 * (w * J + w')) - 1 - n) / 2) w (fun e => 2 * evDig w 0 e) ((n + 1) / 2 : Nat) = true)
+    {k : Nat} (hk : k < n) :
+    ¬ (n : Int) ∣ (2 * gPart (k + (2 ^ (2 * (w * J + w')) - 1 - n) / 2) (sTs w J w') 1 0 +
+      gPart (k + (2 ^ (2 * (w * J + w')) - 1 - n) / 2) (sTs w J w') 0 1 -
+      gDig (k + (2 ^ (2 * (w * J + w')) - 1 - n) / 2) 0 w 0) := by
+  intro hd
+  generalize hX : 2 ^ (2 * (w * J + w')) = X at hnN hchk hd
+  generalize hB : k + (X - 1 - n) / 2 = B at hd
+  have hBX : B < X := by omega_using [hB, hk, hnN]
+  have el := gamb_last (B := B) (ts0 := sTs w J w') (ts1 := sTs w J w') (by rw [sTs_length]; omega_using [])
+  rw [sTs_lo (by omega_using [hJ])] at el
+  have hXi : (2 : Int) ^ (2 * (w * J + w')) = (X : Int) := by rw [← hX]; push_cast; rfl
+  rw [el, gTotal B (.inl rfl), sTs_sum,
+    show w * J + w' + (w * J + w') = 2 * (w * J + w') by omega_using [], hX, Nat.mod_eq_of_lt hBX, hXi] at hd
+  have hwJ : 1 * 1 ≤ w * J := Nat.mul_le_mul hw hJ
+  have hX2 : X % 2 = 0 := by
+    rw [← hX, show 2 * (w * J + w') = (2 * (w * J + w') - 1) + 1 by omega_using [hwJ], Nat.pow_succ,
+      Nat.mul_mod_left]
+  have e0 : 2 * B + 1 + n = 2 * k + X := by omega_using [hB, hk, hnN, hodd, hX2]
+  have e1 := congrArg (fun x : Nat => (x : Int)) e0
+  push_cast at e1
+  have hinv : (n : Int) ∣ 2 * (((n + 1) / 2 : Nat) : Int) - 1 :=
+    ⟨1, by have : 2 * ((n + 1) / 2) = n + 1 := by omega_using [hodd]
+           have e2 := congrArg (fun x : Nat => (x : Int)) this
+           push_cast at e2; omega_using [e2]⟩
+  refine of_evCheck (a := 2) hchk hinv hk ?_
+  rw [hB, ← hDig_evBits (c := 0) (L := w) B (by omega_using []), hDig_g, Nat.zero_mul]
+  have e3 : (2 : Int) * k - 2 * gDig B 0 w 0 =
+      (2 * (B : Int) + 1 - X - 2 * gDig B 0 w 0) + n := by omega_using [e1]
+  rw [e3]
+  exact Int.dvd_add hd (Int.dvd_refl _)
 
 end VG.Proof.Weierstrass.PPC64LE.TCombS
