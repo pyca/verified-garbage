@@ -579,5 +579,6 @@ structure PhaseInput (p : WitnessParams) (src : BitVec 32) (k used : Nat) (s : S
   tapeStack : (⟨State.addr p.tape, p.bytes.length⟩ : Region).Disjoint ⟨State.addr s.sp, 72⟩
   tapeBelow : (⟨State.addr p.tape, p.bytes.length⟩ : Region).Disjoint (FrameStack.belowA s.sp 104)
   tapeBytes : Spec.Rsa.bytesAt s.mem (State.addr p.tape) p.bytes.length = p.bytes
+  sourceStack : (⟨State.addr s.sp, 72⟩ : Region).Disjoint ⟨State.addr src, k⟩
 
 end VG.Proof.Ffdh.Arm.ParameterCandidate

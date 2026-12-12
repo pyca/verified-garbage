@@ -63,7 +63,7 @@ def candidateSlots : List Nat := [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40]
 
 def candidateRegions (p : CandidateParams) (sp : BitVec 32) : List Region :=
   [⟨State.addr p.out, p.length⟩, ⟨State.addr p.base, 8 * p.capacity⟩,
-    FrameStack.belowA sp 104, ⟨State.addr (sp + 40#32), 28⟩]
+    FrameStack.belowA sp 104, ⟨State.addr (sp + 40#32), 32⟩]
 
 structure TrialSeparate (p : CandidateParams) (sp : BitVec 32) : Prop where
   output : (trialRegion p.trialBase).Disjoint ⟨State.addr p.out, p.length⟩

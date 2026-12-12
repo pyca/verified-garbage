@@ -131,7 +131,7 @@ def LimitedTestEnd (p : CandidateParams) (first : Bool) (used : Nat) (s t : Stat
     t.gpr .r3 = BitVec.ofNat 32 (witnessResultStatus (witnessRemaining (limitedPhase p first) used 0)) ∧
     (∀ pass rest, witnessRemaining (limitedPhase p first) used 0 = some (pass, rest) → rest = p.bytes.drop next) ∧
     Spec.Rsa.bytesAt t.mem (State.addr p.out) p.length = Spec.Rsa.bytesAt s.mem (State.addr p.out) p.length ∧
-    Frame (phaseRegions (limitedPhase p first) s.sp) s.mem t.mem ∧ Rest roundClobbers s t
+    Frame (phaseCallRegions (limitedPhase p first) s.sp) s.mem t.mem ∧ Rest roundClobbers s t
 
 theorem limitedTest_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) {s : State} {p : CandidateParams} {consumed : Nat} {first : Bool}
     (h : CandidateContext p consumed s)
@@ -145,7 +145,7 @@ theorem limitedTest_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) {s 
   have bytes := h.phase_output phaseFrame
   have numberU : Spec.Rsa.os2ip (Spec.Rsa.bytesAt u.mem (State.addr p.out) p.length) =
       (limitedPhase p first).modulus := by rw [bytes]; exact number
-  refine WP.mono (phaseRun_ok b v (candidatePhaseInputWithChecks context saved numberU (p.limited_bounds first).1 (p.limited_bounds first).2 odd)) ?_
+  refine WP.mono (phaseCall_ok b v (candidatePhaseInputWithChecks context saved numberU (p.limited_bounds first).1 (p.limited_bounds first).2 odd)) ?_
   rintro t ⟨next, passed, state, consumedT, status, suffix, changedT, restT⟩
   have bytesT := context.phase_output (q := false) changedT
   have contextT := context.after_frame state.usedBound (state.saved.saved 40 (by decide))
@@ -327,7 +327,7 @@ theorem limitedTest_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) (fi
   have headerTrace := RelCT.block_append ((phaseHead_ct false).seq limitTrace)
   have head := two_post (headerTrace.mono (fun _ _ ⟨_, _, _, sp⟩ => sp) (fun _ _ _ => trivial))
     (limitedPhaseStart_ok first)
-  exact head.seq ((phaseRun_ct b v).mono
+  exact head.seq ((phaseCall_ct b v).mono
     (fun _ _ ⟨p, left, right, sp⟩ => ⟨limitedPhasePoint first p, left, right, sp⟩) (fun _ _ h => h))
 
 end VG.Proof.Ffdh.Arm.ParameterCandidate

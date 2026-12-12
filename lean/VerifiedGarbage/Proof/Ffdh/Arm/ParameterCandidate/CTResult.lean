@@ -40,6 +40,8 @@ import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateBuffers
 public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.ResultContext
 public import VerifiedGarbage.Spec.Rsa.Contract
 import VerifiedGarbage.Proof.Bignum.Arm.PcDimensions
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.PhaseRun
+import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.SaveWord
 import VerifiedGarbage.Proof.Ffdh.Arm.Output
 import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.FinishHead
 import VerifiedGarbage.Proof.Framework.CallLay
@@ -2109,6 +2111,46 @@ theorem phaseRun_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) : RelC
       (fun _ _ ⟨p, left, right, sp⟩ => ⟨⟨p.params, p.used, 0⟩, left, right, sp⟩)
   exact prepare.seq (millerRabin_ct b v)
 
+/-- Code a call runs: two runs from related states enter it from related entry states. -/
+theorem relCT_callBody {n : String} {body : Prog isa} {P P' Q : State → State → Prop}
+    (hP : ∀ a b, P a b → P' a.callEntry b.callEntry) (h : RelCT isa P' body Q) :
+    RelCT isa P (.call n body) Q := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
+  cases e₁ with
+  | call c₁ b₁ r₁ =>
+    cases e₂ with
+    | call c₂ b₂ r₂ =>
+      rw [call_callEntry, Option.some.injEq] at c₁ c₂
+      subst c₁ c₂
+      simp only [isa, ret] at r₁ r₂
+      split at r₁ <;> split at r₂ <;> simp only [Option.some.injEq, reduceCtorEq] at r₁ r₂
+      subst r₁ r₂
+      obtain ⟨ht, hq⟩ := h _ _ _ _ _ _ (hP _ _ hp) b₁ b₂
+      exact ⟨by rw [ht], hq⟩
+
+theorem phaseCall_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) : RelCT isa (Two PhaseStart)
+    (VG.Impl.Ffdh.Arm.ParameterCandidate.phaseCall (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code)
+    (fun _ _ => True) := by
+  have entry (p : PhasePoint) (s : State) (h : PhaseStart p s) : PhaseStart p s.callEntry :=
+    PhaseInput.after_lr h (rs := [.r12, .lr])
+      ⟨fun r hr => State.callEntry_gpr s (by simpa [linkRegs] using hr), rfl, rfl, rfl⟩ (Frame.refl _ _)
+  have save : RelCT isa (Two PhaseStart) (.block (VG.Impl.Ffdh.Arm.ParameterCandidate.save .lr 68))
+      (Two PhaseStart) :=
+    two_post ((save_ct .lr 68).mono (fun _ _ ⟨_, _, _, sp⟩ => sp) (fun _ _ _ => trivial)) fun p s h =>
+      WP.mono (saveLr_ok (d := 68) h.saved.space (by decide)) fun u ⟨um, ur⟩ => h.after_lr ur (by
+        rw [um]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _))
+  have run : RelCT isa (Two PhaseStart)
+      (VG.Impl.Ffdh.Arm.ParameterCandidate.phaseRun (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code)
+      (Two fun (_ : PhasePoint) (_ : State) => True) :=
+    two_post (phaseRun_ct b v) fun _ _ h => WP.mono (phaseRun_ok b v h) fun _ _ => trivial
+  have load : RelCT isa (Two fun (_ : PhasePoint) (_ : State) => True) (.block [.ldrSp .lr 68]) (fun _ _ => True) :=
+    (VG.Proof.Bignum.Arm.stackOnly_ct _ rfl).mono (fun _ _ ⟨_, _, _, sp⟩ => sp) (fun _ _ _ => trivial)
+  unfold VG.Impl.Ffdh.Arm.ParameterCandidate.phaseCall VG.Impl.Ffdh.Arm.ParameterCandidate.seqs
+    VG.Impl.Ffdh.Arm.ParameterCandidate.seqs VG.Impl.Ffdh.Arm.ParameterCandidate.seqs
+    VG.Impl.Ffdh.Arm.ParameterCandidate.seqs
+  exact relCT_callBody (fun _ _ ⟨p, h₁, h₂, sp⟩ => ⟨p, entry p _ h₁, entry p _ h₂, sp⟩)
+    (save.seq (run.seq (load.seq (RelCT.block_nil fun _ _ _ => trivial))))
+
 end VG.Proof.Ffdh.Arm.ParameterCandidate
 
 end
@@ -2147,7 +2189,7 @@ theorem candidateTest_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) (
     (VG.Impl.Ffdh.Arm.ParameterCandidate.test q (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code) (fun _ _ => True) := by
   have head := two_post ((phaseHead_ct q).mono (fun _ _ ⟨_, _, _, sp⟩ => sp) (fun _ _ _ => trivial))
     (candidatePhaseStart_ok q)
-  exact head.seq ((phaseRun_ct b v).mono
+  exact head.seq ((phaseCall_ct b v).mono
     (fun _ _ ⟨p, left, right, sp⟩ => ⟨candidatePhasePoint q p, left, right, sp⟩) (fun _ _ h => h))
 
 end VG.Proof.Ffdh.Arm.ParameterCandidate

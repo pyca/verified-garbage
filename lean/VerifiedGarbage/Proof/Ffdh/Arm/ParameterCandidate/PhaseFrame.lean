@@ -14,6 +14,11 @@ open VG VG.Arm VG.Proof.Mont VG.Proof.Bignum.Arm
 def phaseRegions (p : WitnessParams) (sp : BitVec 32) : List Region :=
   [⟨State.addr p.base, 8 * p.capacity⟩, FrameStack.belowA sp 104, ⟨State.addr (sp + 40#32), 28⟩]
 
+/-- What a call of the phase function (`phaseCall`) may write: `phaseRegions`, and the frame's word 68,
+where it keeps `lr`. -/
+def phaseCallRegions (p : WitnessParams) (sp : BitVec 32) : List Region :=
+  [⟨State.addr p.base, 8 * p.capacity⟩, FrameStack.belowA sp 104, ⟨State.addr (sp + 40#32), 32⟩]
+
 private theorem local_sub {s : State} {d : Nat} (stack : Workspace s s.sp 72)
     (lower : 40 ≤ d) (upper : d + 4 ≤ 68) :
     (⟨State.addr (s.sp + BitVec.ofNat 32 d), 4⟩ : Region).Sub ⟨State.addr (s.sp + 40#32), 28⟩ := by

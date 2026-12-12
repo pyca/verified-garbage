@@ -58,7 +58,7 @@ theorem CandidateContext.after_aux {s t : State} {p : CandidateParams} {consumed
   · intro r hr
     rw [List.mem_singleton] at hr
     subst r
-    refine ⟨⟨State.addr (s.sp + 40#32), 28⟩, by simp [candidateRegions], ?_⟩
+    refine ⟨⟨State.addr (s.sp + 40#32), 32⟩, by simp [candidateRegions], ?_⟩
     rw [VG.Arm.addr_add (by have := h.saved.space.nowrap; omega_using [upper, this]), VG.Arm.addr_add (by have := h.saved.space.nowrap; omega_using [this])]
     exact Offset.sub _ (by omega_using [lower]) (by omega_using [upper])
   · intro r hr
@@ -81,6 +81,6 @@ theorem CandidateContext.store_consumed {s t : State} {p : CandidateParams} {con
     intro r hr
     rw [List.mem_singleton] at hr
     subst r
-    exact ⟨⟨State.addr (s.sp + 40#32), 28⟩, by simp [candidateRegions], Region.sub_prefix (by decide : 4 ≤ 28)⟩
+    exact ⟨⟨State.addr (s.sp + 40#32), 32⟩, by simp [candidateRegions], Region.sub_prefix (by decide : 4 ≤ 32)⟩
 
 end VG.Proof.Ffdh.Arm.ParameterCandidate
