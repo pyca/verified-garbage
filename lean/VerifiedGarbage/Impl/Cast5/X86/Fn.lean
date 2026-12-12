@@ -27,9 +27,9 @@ each function may leave different in two runs: none of the 4 bytes of key
 expansion's and ECB's call that finds the tables, … -/
 def noWords : List Nat := []
 
-/-- … and of the 336 bytes of the modes, the header of their frame and the
-frames below it. -/
-def modeWords : List Nat := [1, 2, 3, 4, 5, 6, 7]
+/-- … and of the 340 bytes of the modes, the header of their frame and the
+frames below it (the return address of the call of the block's function). -/
+def modeWords : List Nat := [1, 2, 3, 4, 5, 6, 7, 8]
 
 /-- `Spec.Cast5.expandKeyApi`'s function as emitted. -/
 def expandKey : Prog isa :=
@@ -48,42 +48,42 @@ def ecbDecrypt : Prog isa :=
 
 /-- `Spec.Cast5.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncryptChained : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 336 modeWords
+  Impl.Scrub.X86.scrubSel 0 340 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cbcEncryptChained)
 
 /-- `Spec.Cast5.cbcDecryptChainedApi`'s function as emitted. -/
 def cbcDecryptChained : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 336 modeWords
+  Impl.Scrub.X86.scrubSel 0 340 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cbcDecryptChained)
 
 /-- `Spec.Cast5.cfbEncryptApi`'s function as emitted. -/
 def cfbEncrypt : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 336 modeWords
+  Impl.Scrub.X86.scrubSel 0 340 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cfbEncrypt)
 
 /-- `Spec.Cast5.cfbDecryptApi`'s function as emitted. -/
 def cfbDecrypt : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 336 modeWords
+  Impl.Scrub.X86.scrubSel 0 340 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cfbDecrypt)
 
 /-- `Spec.Cast5.cfbEncryptFinalApi`'s function as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 336 modeWords
+  Impl.Scrub.X86.scrubSel 0 340 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cfbEncryptFinal)
 
 /-- `Spec.Cast5.cfbDecryptFinalApi`'s function as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 336 modeWords
+  Impl.Scrub.X86.scrubSel 0 340 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cfbDecryptFinal)
 
 /-- `Spec.Cast5.ofbApi`'s function as emitted. -/
 def ofb : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 336 modeWords
+  Impl.Scrub.X86.scrubSel 0 340 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.ofb)
 
 /-- `Spec.Cast5.ofbFinalApi`'s function as emitted. -/
 def ofbFinal : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 336 modeWords
+  Impl.Scrub.X86.scrubSel 0 340 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.ofbFinal)
 
 end VG.Impl.Cast5.X86.Fn
