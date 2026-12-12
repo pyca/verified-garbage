@@ -123,7 +123,7 @@ open VG.Proof.Bignum.ShiftStages (tz dvd_iff tz_spec dvd_gcd_iff)
 /-- `rbit` then `clz`: the trailing zeros of a word `x ≠ 0`. -/
 theorem ctz_tz (x : BitVec 64) (hx : x ≠ 0) : x.reverse.clz.toNat = tz x.toNat := by
   obtain hn : x.toNat ≠ 0 := fun e => hx (BitVec.eq_of_toNat_eq (by rw [e]; rfl))
-  have hc : x.reverse.clz = x.ctz := rfl
+  have hc : x.reverse.clz = x.ctz := BitVec.ctz_eq_reverse_clz.symm
   rw [hc]
   obtain hlt : x.ctz.toNat < 64 := by have := BitVec.ctz_lt_iff_ne_zero.mpr hx; rw [BitVec.lt_def] at this; simpa using this
   obtain hlow : 2 ^ x.ctz.toNat ∣ x.toNat := by
