@@ -14,9 +14,12 @@ for a curve with `a = -3`, with cheaper formulas in XYZZ coordinates
 (`(X, Y, ZZ, ZZZ)` for `(X / ZZ, Y / ZZZ)`, `ZZ³ = ZZZ²`): `A` holds
 `(X, Y, ZZ)` and `S.t5` holds `ZZZ`; each entry (affine) is added by the
 mixed addition (`maddZ`, `Impl/Weierstrass/Xyzz.lean`: 8 products and 2 squares), and each round but the
-first starts by doubling `A` (`dblZ`: 7 products and 2 squares). Both write
-their `ZZZ` to `neg`, the negation's temporary, which is copied to `S.t5`
-with `D` to `A`. The mixed addition fails for `A = O` and for equal points:
+first starts by doubling `A` (`dblZ`: 7 products and 2 squares). In
+`combHJ`, both write `A` and `S.t5` in place (`stepHJI`, `dblHJI`): each
+formula reads a coordinate before it writes it. In the comb with a top comb
+(`combHJT`), and for the doubling for any `a`, which does not, they write `D`
+and their `ZZZ` to `neg`, the negation's temporary, which are copied to `A`
+and `S.t5`. The mixed addition fails for `A = O` and for equal points:
 with two rounds, the sums never are but at the last addition, for two
 scalars (`Proof/Weierstrass/HambSafeTwo.lean`), whose result the caller
 sets. At the end, `A = (X·ZZZ : Y·ZZ : ZZ·ZZZ)` in projective coordinates,
@@ -91,19 +94,40 @@ def roundsHJ (s : Nat) : Nat → Prog isa
   | i + 1 => .seq K.dblHJ <| .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s)))]) <|
       .seq (.loop (K.stepHJ s i) .ne) (roundsHJ s i)
 
+/-- Comb `rbx - 1` of round `i` (with `rbx` counting down), in place: its
+entry, negated if its top tooth is clear, added to `A` (and `ZZZ` in `S.t5`) by
+the mixed addition, which reads each coordinate of `A` before it writes it, then
+`ZF` for `rbx = 0`. -/
+def stepHJI (s i : Nat) : Prog isa :=
+  .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.hdigit s i)) <|
+  .seq K.selectL <|
+  .seq (.block (K.hnegY s i)) <|
+  .seq (fprogB K.M (maddZ K.S K.A K.EZ K.A)) <|
+  .block [.alu .test .rbx (.reg .rbx)]
+
+/-- `A = 2 A`: in place by the formulas for `a = -3`, which read each coordinate of
+`A` before they write it; those for any `a` do not, and write `D` (`dblHJ`). -/
+def dblHJI : Prog isa := if K.dblA then K.dblHJ else fprogB K.M (dblZ K.S K.A K.AZ K.A)
+
+/-- `roundsHJ`, in place (`stepHJI`, `dblHJI`). -/
+def roundsHJI (s : Nat) : Nat → Prog isa
+  | 0 => .block []
+  | i + 1 => .seq K.dblHJI <| .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s)))]) <|
+      .seq (.loop (K.stepHJI s i) .ne) (roundsHJI s i)
+
 /-- `A = (X·ZZZ : Y·ZZ : ZZ·ZZZ)`, through `t0`. -/
 def outOpsZ : List FOp := [.mul K.A.x K.A.x K.S.t5, .mul K.A.y K.A.y K.A.z, .mul K.A.z K.A.z K.S.t5]
 
 /-- The signed comb: `A` the entry of the last comb of round `s - 1` (affine,
-so `ZZ = ZZZ = 1`), the others added from the last down, each later round
+so `ZZ = ZZZ = 1`), the others added from the last down (in place, `stepHJI`), each later round
 adding its combs' entries to `A` doubled; then `A` in projective
 coordinates (`outOpsZ`), with `Y = 1` where `Z = 0` (`outFix`). -/
 def combHJ (s : Nat) : Prog isa :=
   .seq (.block ([.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s - 1)))] ++ K.hdigit s (s - 1))) <|
   .seq K.selectL <|
   .seq (.block (K.hnegY s (s - 1) ++ copyPt K.M.n K.A K.E ++ copy K.M.n K.S.t5 K.E.z)) <|
-  .seq (.loop (K.stepHJ s (s - 1)) .ne) <|
-  .seq (K.roundsHJ s (s - 1)) <|
+  .seq (.loop (K.stepHJI s (s - 1)) .ne) <|
+  .seq (K.roundsHJI s (s - 1)) <|
   .seq (fprogB K.cold K.outOpsZ) (.block K.outFix)
 
 /-! ## A narrower top comb
