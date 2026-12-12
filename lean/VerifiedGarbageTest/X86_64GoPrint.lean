@@ -85,6 +85,21 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 #guard Go.goName "vg_ec_p521_public_key_auto" = "vgECP521PublicKeyAuto"
 #guard Go.exportedName "vg_ec_p521_public_key_auto" = "ECP521PublicKeyAuto"
 #guard X86_64Go.arch.featureVar "sse4.1" = "deps.X86HasSSE41"
+#guard Go.exportedName "vg_mlkem768_encaps_auto" = "MLKEM768EncapsAuto"
+#guard Go.goName "vg_mldsa65_sign_avx512" = "vgMLDSA65SignAVX512"
+#guard Go.goName "vg_mlkem768_encaps_vbmi2" = "vgMLKEM768EncapsVBMI2"
+
+-- Each algorithm's functions are a package of their own: the NIST curves'
+-- `nistec`, ML-KEM's `mlkem`; another algorithm has none until it is added.
+#guard Go.packageOf "ec_p384_compressed" = some "nistec"
+#guard Go.packageOf "ecdh_p521" = some "nistec"
+#guard Go.packageOf "ecdsa_p384" = some "nistec"
+#guard Go.packageOf "mlkem768" = some "mlkem"
+#guard Go.packageOf "mlkem1024" = some "mlkem"
+#guard Go.packageOf "mldsa44" = some "mldsa"
+#guard Go.packageOf "mcdt" = none
+#guard Go.packageOf "sha256" = none
+#guard Go.packageDir "mlkem" = "internal/generated/mlkem"
 
 -- A slice is a Go slice, whose length is named as `vet` names it.
 #guard (Go.paramOf ("digest", .slice false .u8 "digest_len")).toOption ==
