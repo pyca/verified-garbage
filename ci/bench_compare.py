@@ -173,7 +173,7 @@ FRESH_COPIES = re.compile(
 # whose benchmarks hold those groups. The binary sets up every selected
 # benchmark before criterion's filter applies (RSA keys of up to 4096 bits
 # among them), which took about 110 s of each copy's run with every module.
-FRESH_COPIES_MODULES = ("sha3 md5 sha1 blake2 poly1305 hmac_sha256 mldsa44 ecdsa_p521 ecdsa_brainpoolp384r1 ecdsa_brainpoolp512r1 chacha20poly1305 aes_gcm sha512 mlkem sha256"
+FRESH_COPIES_MODULES = ("sha3 md5 sha1 blake2 poly1305 hmac_sha256 hmac_sha512 aes_gcm_siv aes_ocb mldsa44 ecdsa_p521 ecdsa_brainpoolp384r1 ecdsa_brainpoolp512r1 chacha20poly1305 aes_gcm sha512 mlkem sha256"
                         " ecdsa_p192 ecdsa_p224 ecdsa_p256 ecdsa_p384 ecdsa_secp256k1 ecdsa_brainpoolp224r1"
                         " ecdsa_brainpoolp256r1 ecdsa_brainpoolp320r1 x25519 ed25519")
 
