@@ -237,6 +237,10 @@ def selX : Prog isa :=
     (.pop .rbx 1) : Prog isa)).contains (.text tailMisplaced)
 #guard AArch64.printer.function (Code.tail (.bSym "vg_f" true) (.block []) : Prog AArch64.isa) ==
   [.jump "b" "vg_f"]
+#guard X86.printer.function (Code.tail (.jmpSym "vg_f" true) (.block []) : Prog X86.isa) ==
+  [.jump "jmp" "vg_f"]
+#guard Arm.printer.function (Code.tail (.bSym "vg_f" true) (.block []) : Prog Arm.isa) ==
+  [.jump "b" "vg_f"]
 #guard Rust.line "call" (.jump "jmp" "vg_f") == "        r\"jmp {vg_f}\",\n"
 -- Only a tail jump the model takes counts toward the CPU features, and not
 -- one to a function of the caller's tables of functions.

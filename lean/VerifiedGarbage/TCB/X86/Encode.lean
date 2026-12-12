@@ -254,7 +254,7 @@ def Instr.encode : Instr → Option (List (List Nat))
     let ld ← memSigned 2 .esp 4
     let lea ← memSigned (reg .esp) .esp 12
     return [[0x0F, 0xAE, 0xE8], [0x0F, 0xAE] ++ ld, [0x8D] ++ lea]
-  | .symPush .. => none
+  | .symPush .. | .jmpSym .. => none
 
 /-- `ret` ("RET", `C3`). -/
 def retBytes : List Nat := [0xC3]

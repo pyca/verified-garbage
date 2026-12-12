@@ -69,7 +69,13 @@ def noIcall : Prog isa → Bool
   | .frame _ b _ => noIcall b
   | .icall .. => false
 
-theorem exec_unknowns {i : Instr} {s s' : State} (h : exec i s = some s') : s'.unknowns = s.unknowns := by
+/-- The unknowns an instruction takes: a tail jump's veneer's (`tailJmp`). -/
+def instrK : Instr → Nat
+  | .bSym .. => 2
+  | _ => 0
+
+theorem exec_unknowns {i : Instr} {s s' : State} (h : exec i s = some s') :
+    s'.unknowns = fun n => s.unknowns (n + instrK i) := by
   cases i <;> simp only [reduceExec, State.load32, State.load8, State.store32, State.store8,
       Option.map_eq_some_iff, reduceCtorEq] at h <;> (repeat' split at h) <;>
     (try simp only [Option.some.injEq, reduceCtorEq, Option.map_some, Option.map_none] at h) <;>

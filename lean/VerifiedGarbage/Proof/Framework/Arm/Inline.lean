@@ -47,12 +47,14 @@ def dstOf : Instr → Option Reg
   | .mov d _ | .mvn d _ | .dp _ d _ _ | .adds d _ _ | .adc d _ _ | .subs d _ _ | .movw d _ | .movt d _ | .rev d _
   | .addSp d _ | .mul d _ _ | .mla d _ _ _ | .ldr d _ _ | .ldrb d _ _ | .ldrSp d _ | .pop d _ | .adrSym d _
   | .umaal d _ _ _ => some d
-  | .cmp .. | .str .. | .strb .. | .push _ | .alloc _ | .free _ | .blx _ => none
+  | .cmp .. | .str .. | .strb .. | .push _ | .alloc _ | .free _ | .blx _ | .bSym .. => none
 
 /-- The registers instruction `i` writes. -/
 def dsts (i : Instr) : List Reg :=
   match i with
   | .umaal lo hi _ _ => [lo, hi]
+  -- A tail jump's veneer (`tailJmp`).
+  | .bSym .. => [.r12]
   | _ => (dstOf i).toList
 
 /-- Whether instruction `i` writes the register `r`, one of `dsts i`. The
@@ -61,11 +63,13 @@ which names only an instruction's single destination. -/
 def clobbers (i : Instr) (r : Reg) : Bool :=
   match i with
   | .umaal lo hi _ _ => r == lo || r == hi
+  | .bSym .. => r == .r12
   | _ => dstOf i == some r
 
 theorem clobbers_iff {i : Instr} {r : Reg} : clobbers i r = true ↔ r ∈ dsts i := by
   unfold clobbers dsts
   split
+  · simp
   · simp
   cases dstOf i with
   | none => simp
@@ -92,6 +96,7 @@ theorem clobbers_of_dstOf {i : Instr} {r : Reg} (h : dstOf i = some r) : clobber
     unfold dsts
     split
     · simp [dstOf] at h; simp [h]
+    · simp [dstOf] at h
     · simp [h])
 
 theorem dstOf_ne_of_clobbers {i : Instr} {r : Reg} (h : clobbers i r = false) : dstOf i ≠ some r :=
@@ -137,6 +142,10 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [hi, ite_true, Option.some.injEq] at h ⊢
     subst h; rfl
   | push _ | pop _ _ | alloc _ | free _ | blx _ => simp only [reduceExec, reduceCtorEq] at h
+  | bSym _ t =>
+    cases t <;> simp only [reduceExec, Bool.false_eq_true, ↓reduceIte, reduceCtorEq,
+      Option.some.injEq] at h ⊢
+    subst h; rfl
   | umaal lo hi n m =>
     simp only [reduceExec] at h ⊢
     split at h <;> [cases h; rename_i hne]
@@ -188,6 +197,11 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     split at h <;> [cases h; skip]
     simp only [Option.some.injEq] at h; subst h
     rw [hs _ _ _ (Ne.symm hi.2), hs _ _ _ (Ne.symm hi.1)]
+  case bSym name t =>
+    simp only [clobbers, beq_eq_false_iff_ne] at hi
+    cases t <;> simp only [reduceExec, Bool.false_eq_true, ↓reduceIte, reduceCtorEq,
+      Option.some.injEq] at h
+    subst h; exact hs _ _ _ (Ne.symm hi)
   all_goals
     replace hi := dstOf_ne_of_clobbers hi
     simp only [reduceExec, State.load32, State.load8, State.store32, State.store8, Option.map_eq_some_iff] at h <;>

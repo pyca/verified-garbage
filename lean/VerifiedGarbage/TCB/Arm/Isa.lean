@@ -83,7 +83,10 @@ Modelling choices:
   linker veneer between a `bl` and its target may change `r12` and the
   condition flags (AAELF32 §5.6.1.4, "Call and Jump relocations"), so a call
   leaves unknown values in them too (and the model's indirect call, which
-  takes no veneer, does as well: a superset of what it changes). The
+  takes no veneer, does as well: a superset of what it changes). A tail
+  jump (`Code.tail`) is a `b` to a function's symbol (`bSym`, A8.8.18 "B"),
+  which stores no return address, and through which a veneer may change
+  `r12` and the flags as a call's (`tailJmp`). The
   function of each name is at the address of its symbol, `State.syms name`,
   as a static is (`ISA.fnAddr`): for a function in Thumb code, the symbol's
   value has bit 0 set (AAELF32 §5.5.3, "Symbol Values"), so `blx` of it
@@ -180,6 +183,14 @@ inductive Instr
   address in `m` (see `icall`). It only occurs as the instruction of an
   indirect call (`Code.icall`): as a straight-line instruction it faults. -/
   | blx (m : Reg)
+  /-- `b name` (B, unconditional) to the function `name`: DDI 0406C,
+  A8.8.18 "B", `BranchWritePC(PC + imm32)`, which writes no register but
+  the PC and no flag, but which may reach its target through a linker
+  veneer (`tailJmp`). It only occurs as the instruction of a tail jump
+  (`Code.tail`, `tailJump`), whose code is then that of `name`: if `taken`,
+  it changes what a veneer may (`tailJmp`); otherwise it faults, and the
+  model never takes it. -/
+  | bSym (name : String) (taken : Bool)
   /-- `ldr t, [n, #off]` (`0 ≤ off < 4096`) -/
   | ldr (t n : Reg) (off : Nat)
   /-- `str t, [n, #off]` (`0 ≤ off < 4096`) -/
@@ -288,6 +299,22 @@ def subFlags (s : State) (x y : BitVec 32) : State :=
 /-- `REV`: `result<31:24> = R[m]<7:0>` etc. (DDI 0406C A8.8.145). -/
 def rev (a : BitVec 32) : BitVec 32 :=
   a.extractLsb' 0 8 ++ a.extractLsb' 8 8 ++ a.extractLsb' 16 8 ++ a.extractLsb' 24 8
+
+/-- What a direct branch to a function (`b`, DDI 0406C A8.8.18 "B": it
+writes no register but the PC, and no flag) changes on its way there: a
+linker veneer between it and its target, to reach it or to switch between
+ARM and Thumb state, may change `r12` and the condition flags (AAELF32
+§5.6.1.4, "Call and Jump relocations"), as for a call (`call`). The value
+left in `r12` is the next of the state's unknowns, and the one after
+supplies four independent flag bits. It stores no return address: `lr` is
+the caller's, to which the function the branch reaches returns. -/
+def tailJmp (s : State) : State :=
+  { s.setReg .r12 (s.unknowns 0) with
+    n := (s.unknowns 1).getLsbD 0
+    z := (s.unknowns 1).getLsbD 1
+    c := (s.unknowns 1).getLsbD 2
+    v := (s.unknowns 1).getLsbD 3
+    unknowns := fun n => s.unknowns (n + 2) }
 
 /-- Semantics, transcribing DDI 0406C A8.8: "MOV (immediate)", "MOV
 (register)", "LSL/LSR/ROR (immediate)" (the aliases of MOV with a shifted
@@ -420,6 +447,9 @@ def exec : Instr → State → Option State
   -- Frame delimiters run only through `push` and `pop`, and the
   -- instruction of an indirect call only through `icall`.
   | .push _, _ | .pop .., _ | .alloc _, _ | .free _, _ | .blx _, _ => none
+  -- A tail jump (`Code.tail`): what a veneer may change; the code of the
+  -- function it jumps to follows it there.
+  | .bSym _ taken, s => if taken then some (tailJmp s) else none
 
 /-- The addresses of `n` consecutive words from `a`. -/
 def words (a : BitVec 32) (n : Nat) : List Addr :=
@@ -598,6 +628,9 @@ abbrev isa : ISA where
   pop := pop
   requires := Instr.requires
   icall := icall
+  tailJump i := match i with
+    | .bSym f taken => some (f, taken)
+    | _ => none
   -- A function's symbol, as a static's (`adrSym`).
   fnAddr s name := (s.syms name).setWidth 64
   ptrEq := withPtrEq

@@ -126,7 +126,7 @@ theorem exec_keep {i : Instr} {s s' : State} (h : exec i s = some s') :
     simp only [reduceExec, Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, rfl, rfl, fun _ => rfl⟩
   | imul3 d r v =>
     simp only [reduceExec, Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, rfl, rfl, fun _ => rfl⟩
-  | pmuludq d r | pmullw d r | pmulhw d r | movdquTbl d m name ws | movqTbl d m name ws =>
+  | pmuludq d r | pmullw d r | pmulhw d r | movdquTbl d m name ws | movqTbl d m name ws | jmpSym _ _ =>
     simp only [reduceExec] at h
     split at h <;> [skip; cases h]
     cases h; exact ⟨rfl, rfl, rfl, rfl, fun _ => rfl⟩

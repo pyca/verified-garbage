@@ -129,6 +129,7 @@ def Instr.asm : Instr → List String
   | .mul r => [s!"mul {r.name}"]
   | .imul3 d r v => [s!"imul {d.name}, {r.name}, {v.toInt}"]
   | .callr r => [s!"call {r.name}"]
+  | .jmpSym name _ => [s!"jmp {name}"]
   | .movdquLoad d m => [s!"movdqu {d.name}, {m.str128}"]
   | .movdquStore m r => [s!"movdqu {m.str128}, {r.name}"]
   | .movqLoad d m => [s!"movq {d.name}, {m.str64}"]
@@ -173,6 +174,8 @@ def printer : Printer isa where
     | .symPush d name => some [.text "call 2f", .text "2:",
         .text s!"mov {d.name}, DWORD PTR [esp]",
         .text s!".byte 0x81, {192 + d.ctorIdx}", .sym ".long " .x86PcRel name]
+    -- A tail jump's (`Code.tail`): the linker resolves it, as a call.
+    | .jmpSym name _ => some [.jump "jmp" name]
     | _ => none
   tables
     | .movdquTbl _ _ name ws => [(name, ws)]
@@ -190,7 +193,7 @@ def printer : Printer isa where
   cannot move them, and with them its performance. -/
   funcAlign := [".p2align 6"]
   unencodable
-    | .symPush .. => none
+    | .symPush .. | .jmpSym .. => none
     | i => if i.encode.isNone then some "an operand does not fit its field" else none
 
 /-- What the emitter needs of the target (`Emitter`): its printer, its Rust `cfg`

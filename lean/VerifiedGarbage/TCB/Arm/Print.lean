@@ -58,6 +58,7 @@ def Instr.asm : Instr → List String
   | .free bytes => [s!"add sp, sp, #{bytes}"]
   | .ldrSp t off => [s!"ldr {t.name}, [sp, #{off}]"]
   | .blx m => [s!"blx {m.name}"]
+  | .bSym name _ => [s!"b {name}"]
   | .push rs => [s!"push \{{", ".intercalate (rs.map Reg.name)}}"]
   | .pop t n => [s!"ldr {t.name}, [sp], #{n}"]
 
@@ -87,6 +88,8 @@ def printer : Printer isa where
     | .adrSym d name => some [.sym s!"movw {d.name}, #:lower16:(" .armPcRel name,
         .sym s!"movt {d.name}, #:upper16:(" .armPcRel name, .text "2:", .text s!"add {d.name}, pc",
         .text "3:"]
+    -- A tail jump's (`Code.tail`): the linker resolves it, as a call.
+    | .bSym name _ => some [.jump "b" name]
     | _ => none
 
 /-- What the emitter needs of the target (`Emitter`): its printer, its Rust `cfg`

@@ -57,7 +57,9 @@ Modelling choices:
   direct, or indirect through a register (`callr`, `icall`, the instruction
   of an indirect call, `Code.icall`). The return addresses are the next of
   the state's `unknowns`, which nothing constrains (see `TCB/Code.lean`).
-  The function of each name is at the address of its symbol,
+  A tail jump (`Code.tail`) is a near relative `jmp` to a function's symbol
+  (`jmpSym`, SDM Vol. 2, "JMP"), which stores nothing and changes no
+  register but `EIP`. The function of each name is at the address of its symbol,
   `State.syms name`, as a static is (`ISA.fnAddr`).
 * `symPush` obtains a static's position-independent address with a near
   call to the next instruction, a load of that return address, and an ADD
@@ -222,6 +224,15 @@ inductive Instr
   only occurs as the instruction of an indirect call (`Code.icall`): as a
   straight-line instruction it faults. -/
   | callr (r : Reg)
+  /-- `jmp rel32` (E9 cd) to the function `name`: SDM Vol. 2, "JMP—Jump",
+  "Jump near, relative, displacement relative to next instruction"
+  (`EIP := tempEIP`, 32-bit operand size), which pushes nothing and affects
+  no flags. It only occurs as the instruction of a tail jump (`Code.tail`,
+  `tailJump`), whose code is then that of `name`: if `taken`, it changes
+  nothing the model has (the linker resolves it to the function's address,
+  with no code between, as a `call`'s); otherwise it faults, and the model
+  never takes it. -/
+  | jmpSym (name : String) (taken : Bool)
   /-- Legacy SSE2 unaligned 128-bit load (F3 0F 6F /r). -/
   | movdquLoad (dst : XReg) (src : MemOp)
   /-- Legacy SSE2 unaligned 128-bit store (F3 0F 7F /r). -/
@@ -440,6 +451,9 @@ def exec : Instr → State → Option State
   -- of an indirect call (`icall`).
   | .symPush .., _ | .push _, _ | .pop .., _ | .alloc _, _ | .free _, _ | .mmxEnter, _ | .emms, _
   | .mcdtEnter _, _ | .mcdtLeave, _ | .callr _, _ => none
+  -- A tail jump (`Code.tail`): the jump changes nothing the model has; the
+  -- code of the function it jumps to follows it there.
+  | .jmpSym _ taken, s => if taken then some s else none
 
 def addrs : Instr → State → List Addr
   | .symPush .., s => [(s.gpr .esp - 4).setWidth 64, (s.gpr .esp - 4).setWidth 64]
@@ -453,6 +467,7 @@ def addrs : Instr → State → List Addr
   | .mul _, _ | .imul3 .., _ | .xop _, _ => []
   -- The address it calls is observed as the indirect call's (`Code.icall`).
   | .callr _, _ => []
+  | .jmpSym .., _ => []
   | .mop op, s => op.addrs s
   | .mmxStore m _, s => [s.ea m]
   | .mmxEnter, _ | .emms, _ | .pmuludq .., _ | .pmullw .., _ | .pmulhw .., _ => []
@@ -682,7 +697,7 @@ def Instr.dst : Instr → Option Reg
   | .mov d _ | .alu _ d _ | .shift _ d _ | .bswap d | .movzx8 d _ | .pop d _ | .imul3 d .. => some d
   | .store .. | .store8 .. | .push _ | .mul _ | .movdquLoad .. | .movdquStore .. | .xop _
   | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .mop _ | .mmxStore .. | .mmxEnter | .emms
-  | .alloc _ | .free _ | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtLeave | .callr _ => none
+  | .alloc _ | .free _ | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtLeave | .callr _ | .jmpSym .. => none
 
 /-- The address an indirect call instruction calls: SDM Vol. 2, "CALL—Call
 Procedure", `FF /2`, "CALL r/m32": "Call near, absolute indirect, address
@@ -733,6 +748,9 @@ abbrev isa : ISA where
   -- SSE2 is baseline; the crypto and SSSE3 instructions require their CPUID features.
   requires := Instr.requires
   icall := icall
+  tailJump i := match i with
+    | .jmpSym f taken => some (f, taken)
+    | _ => none
   -- A function's symbol, as a static's (`symPush`).
   fnAddr s name := (s.syms name).setWidth 64
   ptrEq := withPtrEq
