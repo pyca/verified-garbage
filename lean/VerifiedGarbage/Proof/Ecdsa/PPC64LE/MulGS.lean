@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.MulG
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombS
 import VerifiedGarbage.Proof.Weierstrass.HambFinal
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombJ
+import VerifiedGarbage.Proof.Weierstrass.PPC64LE.Copy
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.Syms
 import VerifiedGarbage.Proof.Framework.Omega
@@ -214,5 +215,212 @@ theorem neMask_ok {s : State} {base : Addr} (hw : WsReg s base) {src v : Nat} (h
   · exact (((K₁.mono (by decide)).trans (k9.mono (by decide))).trans (K₂.mono (by decide))).trans
       (K₃.mono (by decide))
   · rw [m₃, m₂]; exact O₁
+
+/-- The mask of `¬ P`, as `neMask` gives it. -/
+private theorem mask_and (a b : Prop) [Decidable a] [Decidable b] :
+    ((if a then (0 : BitVec 64) else BitVec.allOnes 64) &&& (if b then 0 else BitVec.allOnes 64)) =
+      if a ∨ b then 0 else BitVec.allOnes 64 := by
+  by_cases ha : a <;> by_cases hb : b <;> simp [ha, hb]
+
+private theorem mask_bool (a : Prop) [Decidable a] :
+    (if a then (0 : BitVec 64) else BitVec.allOnes 64) = if decide (¬ a) then BitVec.allOnes 64 else 0 := by
+  by_cases ha : a <;> simp [ha]
+
+/-- `hfixP`: `R` set to `[k₁]G = (x, y)` (`(x, -y)` for `n - k₁`) in Montgomery's
+form where the scalar at `src` is `k₁`, `n + k₁` or `n - k₁`, and kept
+otherwise; only `TMP`, `T` and `R` written. -/
+theorem hfixP_ok (hc : CfgOk c) {s : State} {base : Addr} (hw : WsReg s base) {src k1 x y : Nat}
+    (hsrc : src < 45) (hsd : src ≠ TMP ∧ src ≠ TX ∧ src ≠ TY ∧ src ≠ TZ)
+    (hk2 : c.C.n + k1 < 2 ^ (64 * c.n)) :
+    WP isa (.block (c.hfixP src k1 x y)) s fun t =>
+      Kp [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11] s t ∧
+      Outs base [(c.sl TMP, 8 * c.n), (c.sl TX, 8 * c.n), (c.sl TY, 8 * c.n), (c.sl TZ, 8 * c.n),
+        (c.sl RX, 8 * c.n), (c.sl RY, 8 * c.n), (c.sl RZ, 8 * c.n)] s.mem t.mem ∧
+      (sv c base s src ≠ k1 ∧ sv c base s src ≠ c.C.n + k1 ∧ sv c base s src ≠ c.C.n - k1 →
+        sv c base t RX = sv c base s RX ∧ sv c base t RY = sv c base s RY ∧ sv c base t RZ = sv c base s RZ) ∧
+      (¬ (sv c base s src ≠ k1 ∧ sv c base s src ≠ c.C.n + k1 ∧ sv c base s src ≠ c.C.n - k1) →
+        sv c base t RX = c.mont x ∧
+        sv c base t RY = (if sv c base s src = c.C.n - k1 then c.mont (c.C.p - y) else c.mont y) ∧
+        sv c base t RZ = c.mont 1) := by
+  have nw := hw.nowrap
+  have h10 := hc.n10
+  have hp := hc.p_lt
+  obtain ⟨d1, d2, d3, d4⟩ := hsd
+  obtain hpos : 0 < c.C.p := Nat.pos_of_ne_zero (NeZero.ne c.C.p)
+  obtain hmont : ∀ v, c.mont v < 2 ^ (64 * c.n) := fun v => Nat.lt_trans (Nat.mod_lt _ hpos) hp
+  obtain hb : ∀ i, i < 45 → c.sl i + 8 * c.n ≤ 8192 := fun i hi => by
+    have := sl_le c h10 hi; omega_using [this]
+  obtain hsrcb := hb src hsrc
+  obtain apS : ∀ j, src ≠ j → c.sl j + 8 * c.n ≤ c.sl src ∨ c.sl src + 8 * c.n ≤ c.sl j := fun j h =>
+    (sl_apart c (Ne.symm h))
+  generalize hk : sv c base s src = k
+  simp only [Cfg.hfixP, List.append_assoc, List.singleton_append]
+  -- `r7 = k ≠ k₁`
+  rw [WP.block_append_iff]
+  refine WP.mono (neMask_ok hw (Nat.lt_of_le_of_lt (Nat.le_add_left _ _) hk2) (sl_al c _) (sl_al c _) hsrcb
+    (hb _ (by decide)) (apS _ d1)) fun s1 ⟨e1, K1, O1⟩ => ?_
+  refine wp_step exec_logic ?_
+  simp only [hk] at e1
+  generalize hs1' : s1.write .r7 (s1.gpr .r10 ||| s1.gpr .r10) = s1' at *
+  obtain K1' : Kp [.r7] s1 s1' := by rw [← hs1']; exact Kp.write _ _ (by decide)
+  obtain hw1 : WsReg s1' base := (hw.of_kp K1).of_kp K1'
+  obtain v1 : sv c base s1' src = k := by
+    rw [← hk]; show wordsVal s1'.mem base _ _ = _; rw [← hs1']
+    exact O1.wordsVal (apS _ d1).symm (by omega_using [hsrcb, nw])
+  obtain g7 : s1'.gpr .r7 = if k = k1 then 0 else BitVec.allOnes 64 := by
+    rw [← hs1']; simp only [write_gpr, ite_true, BitVec.or_self]; exact e1
+  -- `r7 = k ≠ k₁ ∧ k ≠ n + k₁`
+  refine (WP.block_append_iff (M := isa) (l₁ := c.neMask src (c.C.n + k1))).mpr ?_
+  refine WP.mono (neMask_ok hw1 hk2 (sl_al c _) (sl_al c _) hsrcb (hb _ (by decide)) (apS _ d1))
+    fun s2 ⟨e2, K2, O2⟩ => ?_
+  refine wp_step exec_logic ?_
+  rw [v1] at e2
+  generalize hs2' : s2.write .r7 (s2.gpr .r7 &&& s2.gpr .r10) = s2' at *
+  obtain K2' : Kp [.r7] s2 s2' := by rw [← hs2']; exact Kp.write _ _ (by decide)
+  obtain hw2 : WsReg s2' base := (hw1.of_kp K2).of_kp K2'
+  obtain v2 : sv c base s2' src = k := by
+    rw [← v1]; show wordsVal s2'.mem base _ _ = _; rw [← hs2']
+    exact O2.wordsVal (apS _ d1).symm (by omega_using [hsrcb, nw])
+  obtain g7' : s2'.gpr .r7 = if k = k1 ∨ k = c.C.n + k1 then 0 else BitVec.allOnes 64 := by
+    rw [← hs2']; simp only [write_gpr, ite_true]
+    rw [K2.g (by decide), g7, e2, mask_and]
+  -- `r8 = k ≠ n - k₁`
+  refine (WP.block_append_iff (M := isa) (l₁ := c.neMask src (c.C.n - k1))).mpr ?_
+  refine WP.mono (neMask_ok hw2 (Nat.lt_of_le_of_lt (Nat.sub_le _ _) (Nat.lt_of_le_of_lt (Nat.le_add_right _ _) hk2))
+    (sl_al c _) (sl_al c _) hsrcb (hb _ (by decide)) (apS _ d1)) fun s3 ⟨e3, K3, O3⟩ => ?_
+  refine wp_step exec_logic ?_
+  rw [v2] at e3
+  generalize hs3' : s3.write .r8 (s3.gpr .r10 ||| s3.gpr .r10) = s3' at *
+  obtain K3' : Kp [.r8] s3 s3' := by rw [← hs3']; exact Kp.write _ _ (by decide)
+  obtain hw3 : WsReg s3' base := (hw2.of_kp K3).of_kp K3'
+  obtain g8 : s3'.gpr .r8 = if k = c.C.n - k1 then 0 else BitVec.allOnes 64 := by
+    rw [← hs3']; simp only [write_gpr, ite_true, BitVec.or_self]; exact e3
+  obtain g7'' : s3'.gpr .r7 = if k = k1 ∨ k = c.C.n + k1 then 0 else BitVec.allOnes 64 := by
+    rw [← hs3']; simp only [write_gpr, reduceCtorEq, ite_false]; rw [K3.g (by decide), g7']
+  -- `T = (x, ±y, 1)`
+  refine (WP.block_append_iff (M := isa) (l₁ := VG.Impl.Mont.PPC64LE.setConst c.n (c.sl TY) (c.mont y))).mpr ?_
+  refine WP.mono (VG.Proof.Weierstrass.PPC64LE.TComb.setConstW_ok hw3 (hb _ (by decide)) (hmont y))
+    fun s4 ⟨O4, V4, K4⟩ => ?_
+  obtain hw4 := hw3.of_kp K4
+  refine (WP.block_append_iff (M := isa)
+    (l₁ := VG.Impl.Mont.PPC64LE.setConst c.n (c.sl TZ) (c.mont (c.C.p - y)))).mpr ?_
+  refine WP.mono (VG.Proof.Weierstrass.PPC64LE.TComb.setConstW_ok hw4 (hb _ (by decide)) (hmont _))
+    fun s5 ⟨O5, V5, K5⟩ => ?_
+  obtain hw5 := hw4.of_kp K5
+  refine wp_step exec_logic ?_
+  generalize hs5' : s5.write .r10 (s5.gpr .r8 ||| s5.gpr .r8) = s5' at *
+  obtain K5' : Kp [.r10] s5 s5' := by rw [← hs5']; exact Kp.write _ _ (by decide)
+  obtain hw5' := hw5.of_kp K5'
+  obtain g10 : s5'.gpr .r10 = if decide (¬ k = c.C.n - k1) then BitVec.allOnes 64 else 0 := by
+    rw [← hs5']; simp only [write_gpr, ite_true, BitVec.or_self]
+    rw [K5.g (by decide), K4.g (by decide), g8, mask_bool]
+  obtain apTYZ := sl_apart c (show TY ≠ TZ by decide)
+  refine (WP.block_append_iff (M := isa) (l₁ := sel c.n (c.sl TY) (c.sl TZ) (c.sl TY))).mpr ?_
+  refine WP.mono (VG.Proof.Weierstrass.PPC64LE.sel_ok _ c.n hw5'.ws hw5'.at3 g10 (sl_al c _) (sl_al c _) (sl_al c _) (hb _ (by decide))
+    (hb _ (by decide)) (hb _ (by decide)) (.inl (by have := sl_lt c (show TY < TZ by decide); omega_using [this]))
+    (.inl (Nat.le_refl _))) fun s6 ⟨e6, K6, O6⟩ => ?_
+  obtain hw6 := hw5'.of_kp K6
+  refine (WP.block_append_iff (M := isa) (l₁ := VG.Impl.Mont.PPC64LE.setConst c.n (c.sl TX) (c.mont x))).mpr ?_
+  refine WP.mono (VG.Proof.Weierstrass.PPC64LE.TComb.setConstW_ok hw6 (hb _ (by decide)) (hmont x))
+    fun s7 ⟨O7, V7, K7⟩ => ?_
+  obtain hw7 := hw6.of_kp K7
+  refine (WP.block_append_iff (M := isa) (l₁ := VG.Impl.Mont.PPC64LE.setConst c.n (c.sl TZ) (c.mont 1))).mpr ?_
+  refine WP.mono (VG.Proof.Weierstrass.PPC64LE.TComb.setConstW_ok hw7 (hb _ (by decide)) (hmont 1))
+    fun s8 ⟨O8, V8, K8⟩ => ?_
+  obtain hw8 := hw7.of_kp K8
+  refine wp_step exec_logic ?_
+  generalize hs8' : s8.write .r10 (s8.gpr .r7 &&& s8.gpr .r8) = s8' at *
+  obtain K8' : Kp [.r10] s8 s8' := by rw [← hs8']; exact Kp.write _ _ (by decide)
+  obtain hw8' := hw8.of_kp K8'
+  obtain g10' : s8'.gpr .r10 =
+      if decide (¬ (k = k1 ∨ k = c.C.n + k1 ∨ k = c.C.n - k1)) then BitVec.allOnes 64 else 0 := by
+    rw [← hs8']; simp only [write_gpr, ite_true]
+    rw [K8.g (by decide), K7.g (by decide), K6.g (by decide), K5'.g (by decide), K5.g (by decide), K4.g (by decide),
+      K8.g (by decide), K7.g (by decide), K6.g (by decide), K5'.g (by decide), K5.g (by decide), K4.g (by decide),
+      g7'', g8, mask_and, mask_bool]
+    simp only [or_assoc]
+  -- Distances.
+  have aR : ∀ i ∈ [RX, RY, RZ], ∀ j ∈ [TMP, TX, TY, TZ],
+      c.sl i + 8 * c.n ≤ c.sl j ∨ c.sl j + 8 * c.n ≤ c.sl i := by
+    intro i hi j hj
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hi hj
+    rcases hi with rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl | rfl <;> exact sl_apart c (by decide)
+  refine WP.mono (VG.Proof.Weierstrass.PPC64LE.TCombJ.selPt_ok' hw8'.ws hw8'.at3 _ g10' (n := c.n)
+    (o := c.pt RX RY RZ) (a := c.pt TX TY TZ) (b := c.pt RX RY RZ)
+    (by simp only [Cfg.pt, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+        exact ⟨sl_al c _, sl_al c _, sl_al c _, sl_al c _, sl_al c _, sl_al c _, sl_al c _, sl_al c _, sl_al c _⟩)
+    (by simp only [Cfg.pt, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+        exact ⟨hb _ (by decide), hb _ (by decide), hb _ (by decide), hb _ (by decide), hb _ (by decide),
+          hb _ (by decide), hb _ (by decide), hb _ (by decide), hb _ (by decide)⟩)
+    ⟨sl_apart c (show RX ≠ RY by decide), sl_apart c (show RX ≠ RZ by decide), sl_apart c (show RY ≠ RZ by decide)⟩
+    ⟨.inl (Nat.le_trans (Nat.le_add_right _ _) (sl_lt c (show RX < TX by decide))), .inl (Nat.le_refl _),
+      .inl (Nat.le_trans (Nat.le_add_right _ _) (sl_lt c (show RY < TY by decide))), .inl (Nat.le_refl _),
+      .inl (Nat.le_trans (Nat.le_add_right _ _) (sl_lt c (show RZ < TZ by decide))), .inl (Nat.le_refl _)⟩
+    ⟨by simp only [Cfg.pt, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+        exact ⟨sl_apart c (show RX ≠ TY by decide), sl_apart c (show RX ≠ TZ by decide),
+          sl_apart c (show RX ≠ RY by decide), sl_apart c (show RX ≠ RZ by decide)⟩,
+     by simp only [Cfg.pt, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+        exact ⟨sl_apart c (show RY ≠ TZ by decide), sl_apart c (show RY ≠ RZ by decide)⟩⟩) fun t ⟨ex, ey, ez, Kt, Ot⟩ => ?_
+  obtain m8 : s8'.mem = s8.mem := by rw [← hs8']; rfl
+  obtain m5 : s5'.mem = s5.mem := by rw [← hs5']; rfl
+  obtain m3 : s3'.mem = s3.mem := by rw [← hs3']; rfl
+  obtain m2 : s2'.mem = s2.mem := by rw [← hs2']; rfl
+  obtain m1 : s1'.mem = s1.mem := by rw [← hs1']; rfl
+  -- `R` at `s8'` is `R` at `s`.
+  obtain eR : ∀ i ∈ [RX, RY, RZ], wordsVal s8'.mem base (c.sl i) c.n = wordsVal s.mem base (c.sl i) c.n := by
+    intro i hi
+    obtain ⟨a0, a1, a2, a3⟩ : (c.sl i + 8 * c.n ≤ c.sl TMP ∨ c.sl TMP + 8 * c.n ≤ c.sl i) ∧
+        (c.sl i + 8 * c.n ≤ c.sl TX ∨ c.sl TX + 8 * c.n ≤ c.sl i) ∧
+        (c.sl i + 8 * c.n ≤ c.sl TY ∨ c.sl TY + 8 * c.n ≤ c.sl i) ∧
+        (c.sl i + 8 * c.n ≤ c.sl TZ ∨ c.sl TZ + 8 * c.n ≤ c.sl i) :=
+      ⟨aR i hi TMP (by simp), aR i hi TX (by simp), aR i hi TY (by simp), aR i hi TZ (by simp)⟩
+    obtain hib : c.sl i + 8 * c.n ≤ 8192 := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl | rfl <;> exact hb _ (by decide)
+    obtain fit : c.sl i + 8 * c.n ≤ 2 ^ 64 := by omega_using [hib, nw]
+    rw [m8, O8.wordsVal a3 fit, O7.wordsVal a1 fit, O6.wordsVal a2 fit, m5, O5.wordsVal a3 fit,
+      O4.wordsVal a2 fit, m3, O3.wordsVal a0 fit, m2, O2.wordsVal a0 fit, m1, O1.wordsVal a0 fit]
+  obtain fitb : ∀ j, j < 45 → c.sl j + 8 * c.n ≤ 2 ^ 64 := fun j hj => by have := hb j hj; omega_using [this, nw]
+  obtain eTX : wordsVal s8'.mem base (c.sl TX) c.n = c.mont x := by
+    rw [m8, O8.wordsVal (sl_apart c (by decide)) (fitb TX (by decide)), V7]
+  obtain eTY : wordsVal s8'.mem base (c.sl TY) c.n =
+      if k = c.C.n - k1 then c.mont (c.C.p - y) else c.mont y := by
+    rw [m8, O8.wordsVal (sl_apart c (by decide)) (fitb TY (by decide)),
+      O7.wordsVal (sl_apart c (by decide)) (fitb TY (by decide)), e6, m5,
+      O5.wordsVal (sl_apart c (by decide)) (fitb TY (by decide)), V4, V5]
+    by_cases h : k = c.C.n - k1 <;> simp [h]
+  obtain eTZ : wordsVal s8'.mem base (c.sl TZ) c.n = c.mont 1 := by rw [m8, V8]
+  refine ⟨?_, ?_, fun hn => ?_, fun hn => ?_⟩
+  · exact (((((((((((((K1.mono (by decide)).trans (K1'.mono (by decide))).trans (K2.mono (by decide))).trans
+      (K2'.mono (by decide))).trans (K3.mono (by decide))).trans (K3'.mono (by decide))).trans
+      (K4.mono (by decide))).trans (K5.mono (by decide))).trans (K5'.mono (by decide))).trans
+      (K6.mono (by decide))).trans (K7.mono (by decide))).trans (K8.mono (by decide))).trans
+      (K8'.mono (by decide))).trans (Kt.mono (by decide))
+  · generalize hW : [(c.sl TMP, 8 * c.n), (c.sl TX, 8 * c.n), (c.sl TY, 8 * c.n), (c.sl TZ, 8 * c.n),
+        (c.sl RX, 8 * c.n), (c.sl RY, 8 * c.n), (c.sl RZ, 8 * c.n)] = W
+    obtain o1 : Outs base W s.mem s1.mem := Outs.of_outside O1 (by rw [← hW]; simp)
+    obtain o2 : Outs base W s1.mem s2.mem := by rw [← m1]; exact Outs.of_outside O2 (by rw [← hW]; simp)
+    obtain o3 : Outs base W s2.mem s3.mem := by rw [← m2]; exact Outs.of_outside O3 (by rw [← hW]; simp)
+    obtain o4 : Outs base W s3.mem s4.mem := by rw [← m3]; exact Outs.of_outside O4 (by rw [← hW]; simp)
+    obtain o5 : Outs base W s4.mem s5.mem := Outs.of_outside O5 (by rw [← hW]; simp)
+    obtain o6 : Outs base W s5.mem s6.mem := by rw [← m5]; exact Outs.of_outside O6 (by rw [← hW]; simp)
+    obtain o7 : Outs base W s6.mem s7.mem := Outs.of_outside O7 (by rw [← hW]; simp)
+    obtain o8 : Outs base W s7.mem s8.mem := Outs.of_outside O8 (by rw [← hW]; simp)
+    obtain ot : Outs base W s8.mem t.mem := by
+      rw [← m8]
+      exact Ot.mono fun r hr => by
+        rw [← hW]
+        simp only [Cfg.pt, List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl <;> simp
+    exact (((((((o1.trans o2).trans o3).trans o4).trans o5).trans o6).trans o7).trans o8).trans ot
+  · have hc' : decide (¬ (k = k1 ∨ k = c.C.n + k1 ∨ k = c.C.n - k1)) = true := by
+      simp only [decide_eq_true_eq, not_or]; exact hn
+    simp only [Cfg.pt, hc', ↓reduceIte] at ex ey ez
+    exact ⟨ex.trans (eR RX (by simp)), ey.trans (eR RY (by simp)), ez.trans (eR RZ (by simp))⟩
+  · have hc' : decide (¬ (k = k1 ∨ k = c.C.n + k1 ∨ k = c.C.n - k1)) = false := by
+      simp only [decide_eq_false_iff_not]
+      intro h; exact hn (by simpa only [not_or] using h)
+    simp only [Cfg.pt, hc', Bool.false_eq_true, ↓reduceIte] at ex ey ez
+    exact ⟨ex.trans eTX, ey.trans eTY, ez.trans eTZ⟩
 
 end VG.Proof.Ecdsa.PPC64LE
