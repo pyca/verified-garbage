@@ -16,6 +16,8 @@ import VerifiedGarbage.TCB.RISCV64.Print
 meta import VerifiedGarbage.TCB.RISCV64.Print
 import VerifiedGarbage.Artifacts.Ct.RISCV64
 meta import VerifiedGarbage.Artifacts.Ct.RISCV64
+import VerifiedGarbage.Impl.Select.AArch64
+meta import VerifiedGarbage.Impl.Select.AArch64
 
 /-!
 # Golden tests for the trusted printers
@@ -237,6 +239,18 @@ def selX : Prog isa :=
     (.pop .rbx 1) : Prog isa)).contains (.text tailMisplaced)
 #guard AArch64.printer.function (Code.tail (.bSym "vg_f" true) (.block []) : Prog AArch64.isa) ==
   [.jump "b" "vg_f"]
+-- An AArch64 selector (`Impl.Select.AArch64.selectCode`): a comparison and a
+-- `cbz` to the tail jump of each function but the last, which is reached
+-- when no other is; the same code whichever function a call reaches.
+#guard text (AArch64.printer.function (Impl.Select.AArch64.selectCode .x9 "g"
+    [("f", .block [.movz .x .x0 1 0]), ("g", .block []), ("h", .block [])])) ==
+  ["adrp x16, <page f>", "add x16, x16, <pageoff f>", "// sub x16, x9, x16", ".inst 0xcb100130", "cbz x16, 20f",
+    "adrp x16, <page g>", "add x16, x16, <pageoff g>", "// sub x16, x9, x16", ".inst 0xcb100130", "cbz x16, 22f",
+    "b <sym h>", "22:", "b <sym g>", "20:", "b <sym f>"]
+#guard AArch64.printer.function (Impl.Select.AArch64.selectCode .x9 "g"
+    [("f", .block [.movz .x .x0 1 0]), ("g", .block [])]) ==
+  AArch64.printer.function (Impl.Select.AArch64.selectCode .x9 "f"
+    [("f", .block [.movz .x .x0 1 0]), ("g", .block [])])
 #guard Rust.line "call" (.jump "jmp" "vg_f") == "        r\"jmp {vg_f}\",\n"
 -- Only a tail jump the model takes counts toward the CPU features, and not
 -- one to a function of the caller's tables of functions.

@@ -42,6 +42,7 @@ theorem step_mono {τ σ τ' : T} (i : Instr) (h : τ.subset σ = true) (hs : st
     fun hab => by
       simp only [Bool.and_eq_true] at hab ⊢; exact ⟨pub_mono h hab.1, pub_mono h hab.2⟩
   cases i <;> simp only [step, stepFn, reduceCtorEq] at hs ⊢
+  case bSym => cases hs; exact ⟨_, rfl, RegSet.erase_mono (RegSet.erase_mono h _) _⟩
   all_goals first
     | (cases hs; exact ⟨_, rfl, set_mono h _ and2⟩)
     | (cases hs; exact ⟨_, rfl, set_mono h _ (pub_mono h)⟩)
@@ -89,6 +90,8 @@ def gprDst : Instr → Option Reg
 def keepsI (F : T) (i : Instr) : Bool :=
   match i with
   | .ldp t1 t2 _ _ | .popPair t1 t2 _ => !F.mem t1 && !F.mem t2
+  -- A tail jump's veneer (`tailJmp`).
+  | .bSym .. => !F.mem .x16 && !F.mem .x17
   | _ =>
     match gprDst i with
     | some d => !F.mem d
@@ -110,6 +113,10 @@ theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keepsI F i = true) (hΦF 
     cases hs
     simp only [Bool.and_eq_true, Bool.not_eq_true'] at hk
     exact set_keeps hΦF (set_keeps hΦF hΦ hk.1 _) hk.2 _
+  case bSym =>
+    cases hs
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at hk
+    exact RegSet.subset_erase_of hΦF (RegSet.subset_erase_of hΦF hΦ hk.1) hk.2
   all_goals first
     | (cases hs; exact set_keeps hΦF hΦ hk _)
     | (cases hs; exact hΦ)
@@ -335,6 +342,7 @@ instance : VG.Taint.LeFrame taint where
       simp [RegSet.mem, RegSet.empty]
     simp only [keeps, Taint.keepsI]
     split
+    · rw [h, h]; rfl
     · rw [h, h]; rfl
     · rw [h, h]; rfl
     · split

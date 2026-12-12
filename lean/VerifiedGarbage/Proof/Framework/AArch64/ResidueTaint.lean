@@ -70,6 +70,8 @@ def vopStep (τ : VectorTaint.T) : VOp → Option VectorTaint.T
 
 def vstep (τ : VectorTaint.T) : Instr → Option VectorTaint.T
   | .vop op => vopStep τ op
+  -- A tail jump (`Code.tail`): the residue analyses do not follow it.
+  | .bSym .. => none
   | .ldrq t n off => (Taint.step τ.1 (.ldrq t n off)).map fun g => (g, τ.2.erase t)
   | .ldpq t1 t2 n off => (Taint.step τ.1 (.ldpq t1 t2 n off)).map fun g => (g, (τ.2.erase t1).erase t2)
   | i => VectorTaint.step τ i
@@ -358,6 +360,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
       rw [RegUpd.v_setV_of_ne _ _ hw.1, RegUpd.v_setV_of_ne _ _ hw.2.1, RegUpd.v_setV_of_ne _ _ hw.1,
         RegUpd.v_setV_of_ne _ _ hw.2.1]
       exact ha.1.2 w hw.2.2
+    case bSym => simp only [vstep, reduceCtorEq] at hv
     all_goals exact VectorTaint.step_sound ha.1 hv e₁ e₂
   exact ⟨hvs.1, hvs.2, flags_step ha e₁ e₂, x0_step ha hvs.2 e₁ e₂, rest_step ha.2.2.2 e₁ e₂⟩
 

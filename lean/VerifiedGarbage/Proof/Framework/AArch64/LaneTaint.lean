@@ -533,6 +533,7 @@ instance : LeFrame taint where
     split
     · rw [h, h]; rfl
     · rw [h, h]; rfl
+    · rw [h, h]; rfl
     · split
       · rw [h]; rfl
       · rfl
