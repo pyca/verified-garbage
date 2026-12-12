@@ -361,6 +361,8 @@ vg_hmac_sha384_finalize:
 	addi t0, zero, 0
 	addi sp, sp, -304
 	addi t1, sp, 0
+	addi t2, zero, 4
+20:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -369,36 +371,15 @@ vg_hmac_sha384_finalize:
 	sd t0, 40(t1)
 	sd t0, 48(t1)
 	sd t0, 56(t1)
-	sd t0, 64(t1)
-	sd t0, 72(t1)
-	sd t0, 80(t1)
-	sd t0, 88(t1)
-	sd t0, 96(t1)
-	sd t0, 104(t1)
-	sd t0, 112(t1)
-	sd t0, 120(t1)
-	sd t0, 128(t1)
-	sd t0, 136(t1)
-	sd t0, 144(t1)
-	sd t0, 152(t1)
-	sd t0, 160(t1)
-	sd t0, 168(t1)
-	sd t0, 176(t1)
-	sd t0, 184(t1)
-	sd t0, 192(t1)
-	sd t0, 200(t1)
-	sd t0, 208(t1)
-	sd t0, 216(t1)
-	sd t0, 224(t1)
-	sd t0, 232(t1)
-	sd t0, 240(t1)
-	sd t0, 248(t1)
-	sd t0, 256(t1)
-	sd t0, 264(t1)
-	sd t0, 272(t1)
-	sd t0, 280(t1)
-	sd t0, 288(t1)
-	sd t0, 296(t1)
+	addi t1, t1, 64
+	addi t2, t2, -1
+	bnez t2, 20b
+	sd t0, 0(t1)
+	sd t0, 8(t1)
+	sd t0, 16(t1)
+	sd t0, 24(t1)
+	sd t0, 32(t1)
+	sd t0, 40(t1)
 	addi sp, sp, 304
 	addi a0, zero, 0
 	addi a1, zero, 0

@@ -96,7 +96,11 @@ call {vg_sha512_finalize_core}
 call {vg_sha512_update_core}
 .base64 "XoWTBQAMaoY="
 call {vg_sha512_finalize_core}
-.base64 "gzAMBIM7jASDPIwFAz0MBoM9jAYDPAwFZWGBQilxCoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEIzhTBCM8UwQjMFMGIzRTBiM4UwYjPFMGIzBTCCM0UwgjOFMIIzxTCCMwUwojNFMKIzhTCiM8UwojMFMMIzRTDCM4UwwjPFMMIzBTDiM0Uw4jOFMOIzxTDiMwUxAjNFMQIzhTECM8UxAjMFMSIzRTEiM4UxIjPFMSMWEBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "gzAMBIM7jASDPIwFAz0MBoM9jAYDPAwFZWGBQilxCoOVQw=="
+20:
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
+bnez t2, 20b
+.base64 "MWEBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .option pop"#,
         vg_sha512_finalize_core = sym super::sha512::vg_sha512_finalize_core::vg_sha512_finalize_core,
         vg_sha512_update_core = sym super::sha512::vg_sha512_update_core::vg_sha512_update_core,

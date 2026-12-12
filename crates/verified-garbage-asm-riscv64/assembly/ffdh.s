@@ -7201,6 +7201,8 @@ vg_ffdh_generate_parameters:
 	addi t0, zero, 0
 	addi sp, sp, -128
 	addi t1, sp, 0
+	addi t2, zero, 2
+211:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -7209,14 +7211,9 @@ vg_ffdh_generate_parameters:
 	sd t0, 40(t1)
 	sd t0, 48(t1)
 	sd t0, 56(t1)
-	sd t0, 64(t1)
-	sd t0, 72(t1)
-	sd t0, 80(t1)
-	sd t0, 88(t1)
-	sd t0, 96(t1)
-	sd t0, 104(t1)
-	sd t0, 112(t1)
-	sd t0, 120(t1)
+	addi t1, t1, 64
+	addi t2, t2, -1
+	bnez t2, 211b
 	addi sp, sp, 128
 	addiw a0, a0, 0
 	addi a1, zero, 0
