@@ -11,7 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_gf25519_r16_freeze() {
     core::arch::naked_asm!(
-        r"movw r6, #65535
+        r".p2align 5
+movw r6, #65535
 ldr r3, [r0, #1532]
 lsr r5, r3, #15
 lsl r3, r3, #17

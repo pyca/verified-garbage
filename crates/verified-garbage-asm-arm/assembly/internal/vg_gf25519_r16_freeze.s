@@ -5,6 +5,7 @@
 // gives.
 
 vg_gf25519_r16_freeze:
+	.p2align 5
 	movw r6, #65535
 	ldr r3, [r0, #1532]
 	lsr r5, r3, #15

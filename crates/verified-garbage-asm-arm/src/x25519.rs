@@ -246,7 +246,8 @@ pub const VG_X25519_BASE_UMAAL_FEATURES: verified_garbage_cpu::Features = verifi
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_x25519_base_umaal(out: *mut [u8; 32], scalar: *const [u8; 32], scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
-        r"str r4, [r2, #0]
+        r".p2align 5
+str r4, [r2, #0]
 str r5, [r2, #4]
 str r6, [r2, #8]
 str r7, [r2, #12]
@@ -1374,7 +1375,8 @@ bx lr",
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_x25519_base(out: *mut [u8; 32], scalar: *const [u8; 32], scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
-        r"str r4, [r2, #0]
+        r".p2align 5
+str r4, [r2, #0]
 str r5, [r2, #4]
 str r6, [r2, #8]
 str r7, [r2, #12]

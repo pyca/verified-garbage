@@ -179,6 +179,7 @@ vg_x25519_exchange_umaal:
 	bx lr
 
 vg_x25519_base_umaal:
+	.p2align 5
 	str r4, [r2, #0]
 	str r5, [r2, #4]
 	str r6, [r2, #8]
@@ -1283,6 +1284,7 @@ vg_x25519_base_umaal:
 	bx lr
 
 vg_x25519_base:
+	.p2align 5
 	str r4, [r2, #0]
 	str r5, [r2, #4]
 	str r6, [r2, #8]

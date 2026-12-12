@@ -12,7 +12,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed25519_scalar_base_umaal() {
     core::arch::naked_asm!(
-        r"str r4, [r2, #0]
+        r".p2align 5
+str r4, [r2, #0]
 str r5, [r2, #4]
 str r6, [r2, #8]
 str r7, [r2, #12]

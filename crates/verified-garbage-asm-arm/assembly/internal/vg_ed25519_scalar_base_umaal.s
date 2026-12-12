@@ -5,6 +5,7 @@
 // gives.
 
 vg_ed25519_scalar_base_umaal:
+	.p2align 5
 	str r4, [r2, #0]
 	str r5, [r2, #4]
 	str r6, [r2, #8]

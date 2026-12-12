@@ -5,6 +5,7 @@
 // gives.
 
 vg_ed25519_verify_equation_umaal:
+	.p2align 5
 	str r4, [r3, #0]
 	str r5, [r3, #4]
 	str r6, [r3, #8]
