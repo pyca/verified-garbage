@@ -1,12 +1,25 @@
 module
 
-import VerifiedGarbage.Proof.Ecdh.AArch64.Ladder
-import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP224r1.Ladder
-public import VerifiedGarbage.Proof.Ecdh.AArch64.Main
-import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP224r1.Config
-import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
-import VerifiedGarbage.Proof.Ecdh.AArch64.BrainpoolP224r1.Lit
 public import VerifiedGarbage.Impl.Ecdh.BrainpoolP224r1.AArch64
+public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP224r1.AArch64
+public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
+public import VerifiedGarbage.Proof.Ecdh.AArch64.Main
+public import VerifiedGarbage.Proof.Ecdsa.AArch64.LadderMul
+public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Spec.EcKey.BrainpoolP224r1
+public import VerifiedGarbage.Spec.Ecdh.BrainpoolP224r1
+public import VerifiedGarbage.Spec.Ecdh.Generic
+public import VerifiedGarbage.TCB.AArch64.Target
+import VerifiedGarbage.Proof.Ecdh.AArch64.BrainpoolP224r1.Lit
+import VerifiedGarbage.Proof.Ecdh.AArch64.Ladder
+import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
+import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
+import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP224r1.Config
+import VerifiedGarbage.Proof.Framework.Apart
+import VerifiedGarbage.Proof.Framework.GetElem
+import VerifiedGarbage.Proof.Framework.Taint
+import VerifiedGarbage.Proof.Weierstrass.AArch64.BrainpoolP224r1Literals
 import VerifiedGarbage.Proof.Weierstrass.AArch64.TComb
 meta import VerifiedGarbage.Proof.Ecdh.AArch64.Ladder
 meta import VerifiedGarbage.Proof.Ecdh.AArch64.Main
@@ -15,21 +28,37 @@ meta import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
 meta import VerifiedGarbage.Proof.Ecdh.AArch64.BrainpoolP224r1.Lit
 meta import VerifiedGarbage.Impl.Ecdh.BrainpoolP224r1.AArch64
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.TComb
-public import VerifiedGarbage.TCB.AArch64.Target
-public import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Spec.EcKey.BrainpoolP224r1
-public import VerifiedGarbage.Spec.Ecdh.Generic
-import VerifiedGarbage.Proof.Framework.GetElem
 meta import VerifiedGarbage.TCB.AArch64.Target
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Spec.EcKey.BrainpoolP224r1
 meta import VerifiedGarbage.Spec.Ecdh.Generic
 meta import VerifiedGarbage.Proof.Framework.GetElem
-public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
-public import VerifiedGarbage.Spec.Ecdh.BrainpoolP224r1
-public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
-import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
+
+/-! # brainpoolP224r1's ladder on AArch64: what the shared ladder proofs need of it
+
+`LadderKit` (`Proof/Ecdsa/AArch64/LadderMul.lean`) for `brainpoolp224r1`: the
+registers and frames of `vg_brainpoolp224r1_mul`'s
+code, by `lit_decide`. -/
+
+@[expose] public section
+
+namespace VG.Proof.Ecdsa.AArch64.BrainpoolP224r1
+
+open VG VG.AArch64 VG.Impl.Mont.AArch64 VG.Impl.Mont VG.Impl.Weierstrass.AArch64 VG.Impl.Weierstrass
+open VG.Impl.Ecdsa.Verify.AArch64 VG.Impl.Ecdsa.AArch64
+open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass.AArch64 VG.Proof.Weierstrass
+
+theorem mulFn_v : (GeneralMul.mulFn brainpoolp224r1).allInstrs (fun i => (!vclobbers i .v29) && keepsV i) = true := by
+  lit_decide
+
+theorem mulFn_nf : (GeneralMul.mulFn brainpoolp224r1).noFrames = true := by lit_decide
+
+theorem kit : LadderKit brainpoolp224r1 := ⟨rfl, by decide, mulFn_v, mulFn_nf⟩
+
+end VG.Proof.Ecdsa.AArch64.BrainpoolP224r1
+
+end
 
 /-! ### `Ecdh.AArch64.BrainpoolP224r1.Contract`, which only this module used -/
 
@@ -161,7 +190,6 @@ theorem ecdh_verified (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : We
     Verified AArch64.target VG.Impl.Ecdh.AArch64.BrainpoolP224r1.exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP224r1.inst AArch64.abi) :=
   Verified.of_correct (ecdh_a64 hL hI) ecdh_ct implies
-
 
 /-- ECDH over brainpoolP224r1 as it is emitted, its cleanup included
 (`Impl.Ecdh.AArch64.Fn.exchangeBrainpoolP224r1`), meets its contract in constant time and

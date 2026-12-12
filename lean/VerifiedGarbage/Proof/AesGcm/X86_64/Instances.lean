@@ -1,94 +1,131 @@
 module
 
-public import VerifiedGarbage.Proof.AesGcm.X86_64.ScrubStub
-public import VerifiedGarbage.Impl.AesGcm.X86_64
-
-public import VerifiedGarbage.Proof.Gcm.PrecomputedContract
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Flag
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Flagged
-public import VerifiedGarbage.Proof.Gcm.PreparedPowers
-public import VerifiedGarbage.Proof.AesGcm.Rounds
-public import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.BlkCall
-public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenSplit.Seal
-public import VerifiedGarbage.Proof.Gcm.X86_64.Prepared.Context
-import Mathlib.Data.List.Basic
 public import Aesop.BuiltinRules
-import VerifiedGarbage.Proof.Framework.Sig
+public import VerifiedGarbage.Impl.AesGcm.X86_64
+public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Proof.AesGcm.Rounds
+public import VerifiedGarbage.Proof.AesGcm.ScratchSplit
+public import VerifiedGarbage.Proof.AesGcm.X86_64.BlocksTo.Contract
+public import VerifiedGarbage.Proof.AesGcm.X86_64.BlocksTo.Piece
+public import VerifiedGarbage.Proof.AesGcm.X86_64.BlocksVerifiedP
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Flag
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Frame
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Callee
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Contract
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.FrontFast
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Mid
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Verified
+public import VerifiedGarbage.Proof.AesGcm.X86_64.GhashImpls
+public import VerifiedGarbage.Proof.AesGcm.X86_64.OneBlocks.Call
+public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenSplit.Fn
+public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenSplit.Prefix
+public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenSplit.Seal
+public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenTo.Verified
+public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenToSplit.Verified
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.BlocksVerified
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Flagged
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Short
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Verified
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared16.BlocksVerified
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared16.Verified
+public import VerifiedGarbage.Proof.AesGcm.X86_64.ScrubStub
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Short.Tab
+public import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.BlkCall
+public import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.Verified
+public import VerifiedGarbage.Proof.AesGcm.X86_64.Variant
+public import VerifiedGarbage.Proof.AesGcm.X86_64.VerifiedP
+public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Gather.LoopCT
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.X86_64.Call
+public import VerifiedGarbage.Proof.Framework.X86_64.CalleeSide
+public import VerifiedGarbage.Proof.Framework.X86_64.Frame
+public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubChecks
+public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+public import VerifiedGarbage.Proof.Gcm.OutOfPlaceContract
+public import VerifiedGarbage.Proof.Gcm.Poly
+public import VerifiedGarbage.Proof.Gcm.PrecomputedContract
+public import VerifiedGarbage.Proof.Gcm.Prepared16Contract
+public import VerifiedGarbage.Proof.Gcm.PreparedContract
+public import VerifiedGarbage.Proof.Gcm.PreparedPowers
+public import VerifiedGarbage.Proof.Gcm.SealGather
+public import VerifiedGarbage.Proof.Gcm.X86_64.Cached.DecTo
+public import VerifiedGarbage.Proof.Gcm.X86_64.Pclmul.Ghash
+public import VerifiedGarbage.Proof.Gcm.X86_64.Prepared.Context
+public import VerifiedGarbage.Proof.Gcm.X86_64.StitchAvx8.Ok
+public import VerifiedGarbage.Proof.Gcm.X86_64.StitchR.Ok
+public import VerifiedGarbage.Proof.Gcm.X86_64.StitchToDec.Loop
+public import VerifiedGarbage.TCB.Artifact
+import Mathlib.Data.List.Basic
 import VerifiedGarbage.Proof.Aes.X86_64.CodeLit
 import VerifiedGarbage.Proof.Aes.X86_64.Lit
-public import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Callee
-public import VerifiedGarbage.Proof.Gcm.PreparedContract
-public import VerifiedGarbage.Proof.Gcm.OutOfPlaceContract
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.FrontFast
-public import VerifiedGarbage.Proof.AesGcm.X86_64.VerifiedP
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Variant
-public import VerifiedGarbage.Proof.AesGcm.X86_64.GhashImpls
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Short
-public import VerifiedGarbage.Proof.Gcm.X86_64.Pclmul.Ghash
+import VerifiedGarbage.Proof.AesGcm.Scratch
+import VerifiedGarbage.Proof.AesGcm.ScratchGather
+import VerifiedGarbage.Proof.AesGcm.ScratchPrepared16
+import VerifiedGarbage.Proof.AesGcm.X86_64.Arith
+import VerifiedGarbage.Proof.AesGcm.X86_64.Fn
+import VerifiedGarbage.Proof.AesGcm.X86_64.Short.Bcast
+import VerifiedGarbage.Proof.AesGcm.X86_64.Short.SealFin
+import VerifiedGarbage.Proof.AesGcm.X86_64.Split.Verified
+import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.CT
+import VerifiedGarbage.Proof.AesSiv.X86_64.Verified
+import VerifiedGarbage.Proof.Framework.GetElem
+import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.PlainSimp
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.Framework.TacticTemplate
+import VerifiedGarbage.Proof.Framework.TaintBatch
+import VerifiedGarbage.Proof.Framework.X86_64.Exec
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubFill
+import VerifiedGarbage.Proof.Framework.X86_64.WidenArray
+import VerifiedGarbage.Proof.Gcm.Powers
+import VerifiedGarbage.Proof.Gcm.Split
+import VerifiedGarbage.Proof.Gcm.Stream
+import VerifiedGarbage.Proof.Gcm.X86_64.Stitch.Ok
+import VerifiedGarbage.Proof.Gcm.X86_64.StitchAvx8.Ct
+import VerifiedGarbage.Proof.Gcm.X86_64.StitchZ.Loop
 import VerifiedGarbage.Proof.Gcm.X86_64.StitchZ.Pow
-public import VerifiedGarbage.Proof.Gcm.X86_64.StitchR.Ok
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.BlocksTo.Piece
 meta import VerifiedGarbage.Impl.Gcm.X86_64.StitchR
 meta import VerifiedGarbage.Impl.Gcm.X86_64.StitchAvx8
 meta import VerifiedGarbage.Impl.Gcm.X86_64.StitchZHTo
 meta import VerifiedGarbage.Proof.AesGcm.X86_64.OpenSplit.Seal
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Short.Tab
-public import VerifiedGarbage.Proof.Gcm.Poly
-import VerifiedGarbage.Proof.AesGcm.X86_64.Short.Bcast
-import VerifiedGarbage.Proof.Gcm.Powers
-import VerifiedGarbage.Proof.Gcm.X86_64.StitchZ.Loop
-import VerifiedGarbage.Proof.AesGcm.X86_64.Fn
-import VerifiedGarbage.Proof.AesGcm.X86_64.Arith
-import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.X86_64.Exec
-import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.Gcm.Stream
-import VerifiedGarbage.Proof.Gcm.Split
-import VerifiedGarbage.Proof.Framework.TacticTemplate
-import VerifiedGarbage.Proof.Framework.TaintBatch
-public import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.Verified
-public import VerifiedGarbage.Proof.AesGcm.X86_64.StreamClrVerified
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Verified
-import VerifiedGarbage.Proof.AesGcm.X86_64.Short.SealFin
-public import VerifiedGarbage.Proof.Gcm.X86_64.StitchAvx8.Ok
-import VerifiedGarbage.Proof.Gcm.X86_64.StitchAvx8.Ct
-import VerifiedGarbage.Proof.Gcm.X86_64.Stitch.Ok
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.Verified
-public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
-public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared.BlocksVerified
-public import VerifiedGarbage.Proof.AesGcm.X86_64.BlocksVerifiedP
-public import VerifiedGarbage.Proof.Gcm.Prepared16Contract
-public import VerifiedGarbage.Impl.StackScratch.X86_64
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared16.Verified
-public import VerifiedGarbage.Proof.AesGcm.ScratchSplit
-import VerifiedGarbage.Proof.AesGcm.ScratchPrepared16
-import VerifiedGarbage.Proof.AesGcm.Scratch
-import VerifiedGarbage.Proof.Framework.Mem
-import VerifiedGarbage.Proof.Framework.GetElem
-import VerifiedGarbage.Proof.Framework.PlainSimp
-import VerifiedGarbage.Proof.AesGcm.X86_64.Split.Verified
-import VerifiedGarbage.Proof.AesGcm.X86_64.StreamTo.CT
-import VerifiedGarbage.Proof.AesSiv.X86_64.Verified
-import VerifiedGarbage.Proof.AesGcm.ScratchGather
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Contract
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Prepared16.BlocksVerified
-public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenTo.Verified
-public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenToSplit.Verified
-public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenSplit.Fn
-public import VerifiedGarbage.Proof.AesGcm.X86_64.OpenSplit.Prefix
-public import VerifiedGarbage.Proof.Gcm.X86_64.StitchToDec.Loop
-public import VerifiedGarbage.Proof.Gcm.X86_64.Cached.DecTo
-public import VerifiedGarbage.Proof.AesGcm.X86_64.BlocksTo.Contract
-public import VerifiedGarbage.Proof.AesGcm.X86_64.BlocksTo.Piece
-public import VerifiedGarbage.Proof.AesGcm.X86_64.OneBlocks.Call
-import VerifiedGarbage.Proof.Framework.X86_64.WidenArray
-public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Gather.LoopCT
-public import VerifiedGarbage.Proof.AesGcm.X86_64.Gather.Mid
-public import VerifiedGarbage.Proof.Gcm.SealGather
-public import VerifiedGarbage.Proof.Framework.X86_64.Frame
+
+/-!
+# AES-GCM on x86-64: the state after clearing the scratch registers
+
+Untrusted: everything here is checked by Lean. `clrState v s` is `s` with
+`xmm0`–`xmm15` zeroed at the level `v` (`clearedV`) and the caller-saved
+general-purpose registers but `rax` zeroed (`clearedG scratchRegs`): its
+`mem`, `rd`, `wr`, `mxcsr` and `unknowns` are `s`'s.
+-/
+
+@[expose] public section
+
+set_option linter.unusedSimpArgs false
+
+namespace VG.X86_64
+
+open VG.Impl.AesGcm.X86_64 VG.Impl.Scrub.X86_64 VG.X86_64.Scrub
+
+/-- `s` with `xregs` zeroed at the level `v` and `scratchRegs` zeroed. -/
+def clrState (v : VecLevel) (s : State) : State := clearedG scratchRegs (clearedV v xregs s)
+
+@[simp] theorem clrState_mem (v : VecLevel) (s : State) : (clrState v s).mem = s.mem := rfl
+@[simp] theorem clrState_rd (v : VecLevel) (s : State) : (clrState v s).rd = s.rd := rfl
+@[simp] theorem clrState_wr (v : VecLevel) (s : State) : (clrState v s).wr = s.wr := rfl
+@[simp] theorem clrState_mxcsr (v : VecLevel) (s : State) : (clrState v s).mxcsr = s.mxcsr := rfl
+@[simp] theorem clrState_unknowns (v : VecLevel) (s : State) : (clrState v s).unknowns = s.unknowns := rfl
+
+end VG.X86_64
+
+end
 
 /-! ### `AesGcm.X86_64.Short.Field`, which only this module used -/
 

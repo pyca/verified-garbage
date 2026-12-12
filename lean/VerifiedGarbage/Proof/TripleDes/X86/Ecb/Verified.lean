@@ -1,44 +1,82 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.TacticTemplate
-import VerifiedGarbage.Proof.Rc2.X86.Cbc.CallFrame
-import VerifiedGarbage.Proof.CmacTripleDes.X86.Block
-import VerifiedGarbage.Proof.Framework.X86.Wp
-import VerifiedGarbage.Proof.TripleDes.EcbMemory
-public import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.TripleDes.Scratch
-public import VerifiedGarbage.Proof.Rc2.X86.Save
-public import VerifiedGarbage.Proof.Framework.X86.Call
-import VerifiedGarbage.Proof.Rc2.X86.BlockArgs
-import VerifiedGarbage.Proof.TripleDes.Schedule
-import VerifiedGarbage.Proof.TripleDes.Bytes
-import VerifiedGarbage.Proof.Framework.X86.RegUpd
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.Framework.X86.Lit
-import VerifiedGarbage.Proof.TripleDes.X86.Bytes
-public import VerifiedGarbage.Proof.TripleDes.X86.RestoredOutput
-import VerifiedGarbage.Proof.TripleDes.X86.WordStore
-import VerifiedGarbage.Proof.TripleDes.X86.FunctionsLit
-import VerifiedGarbage.Proof.TripleDes.X86.Bitsliced.SboxLit
-public import VerifiedGarbage.Proof.TripleDes.X86.Bitsliced.Batch
-import VerifiedGarbage.Proof.Modes.Addr
-import VerifiedGarbage.Proof.Framework.Covers
-public import VerifiedGarbage.Proof.TripleDes.Core
-import Batteries.Logic
-public import VerifiedGarbage.TCB.X86.Target
-public import VerifiedGarbage.Proof.Framework.X86.TaintMono
 public import VerifiedGarbage.Impl.TripleDes.X86.Ecb
 public import VerifiedGarbage.Impl.TripleDes.X86.ExpandKey
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.Mem
+public import VerifiedGarbage.Proof.Framework.TacticTemplate
+public import VerifiedGarbage.Proof.Framework.X86.Call
+public import VerifiedGarbage.Proof.Framework.X86.TaintMono
+public import VerifiedGarbage.Proof.Rc2.X86.Save
+public import VerifiedGarbage.Proof.TripleDes.Core
+public import VerifiedGarbage.Proof.TripleDes.Scratch
+public import VerifiedGarbage.Proof.TripleDes.X86.Bitsliced.Batch
+public import VerifiedGarbage.Proof.TripleDes.X86.RestoredOutput
+public import VerifiedGarbage.Spec.TripleDes
+public import VerifiedGarbage.TCB.X86.Target
+import Batteries.Logic
+import Std.Data.DTreeMap.Internal.Operations
+import VerifiedGarbage.Proof.CmacTripleDes.X86.Block
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Covers
+import VerifiedGarbage.Proof.Framework.GetElem
+import VerifiedGarbage.Proof.Framework.InstancePriority
+import VerifiedGarbage.Proof.Framework.NativeTaintCore
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.X86.Lit
+import VerifiedGarbage.Proof.Framework.X86.RegUpd
+import VerifiedGarbage.Proof.Framework.X86.Wp
+import VerifiedGarbage.Proof.Modes.Addr
+import VerifiedGarbage.Proof.Rc2.X86.BlockArgs
+import VerifiedGarbage.Proof.Rc2.X86.Cbc.CallFrame
+import VerifiedGarbage.Proof.TripleDes.Bytes
+import VerifiedGarbage.Proof.TripleDes.Schedule
+import VerifiedGarbage.Proof.TripleDes.X86.Bitsliced.SboxLit
+import VerifiedGarbage.Proof.TripleDes.X86.Bytes
+import VerifiedGarbage.Proof.TripleDes.X86.FunctionsLit
+import VerifiedGarbage.Proof.TripleDes.X86.WordStore
 meta import VerifiedGarbage.Proof.Framework.X86.TaintMono
 meta import VerifiedGarbage.Proof.TripleDes.X86.FunctionsLit
 meta import VerifiedGarbage.Impl.TripleDes.X86.Ecb
 meta import VerifiedGarbage.Impl.TripleDes.X86.ExpandKey
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.Framework.NativeTaintCore
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
 meta import VerifiedGarbage.Proof.Framework.X86.NativeHintData
+
+/-! ## TripleDes.EcbMemory -/
+
+@[expose] public section
+
+namespace VG.Proof.TripleDes
+
+open VG
+
+theorem blocksAt_cons (m : Mem) (p : Addr) (n : Nat) :
+    Spec.TripleDes.blocksAt m p (n + 1) = Spec.TripleDes.blockAt m p :: Spec.TripleDes.blocksAt m (p + 8) n := by
+  rw [Spec.TripleDes.blocksAt, List.range_succ_eq_map, List.map_cons, List.map_map]
+  simp only [Nat.mul_zero, BitVec.ofNat_eq_ofNat, BitVec.add_zero, List.cons.injEq, true_and]
+  apply List.map_congr_left
+  intro i _
+  apply congrArg (Spec.TripleDes.blockAt m)
+  rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+  exact congrArg (fun j => p + BitVec.ofNat 64 j) (by omega_using [])
+
+theorem blocksAt_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') (p : Addr) (n : Nat)
+    (hd : ∀ r ∈ rs, (Region.mk p (8 * n)).Disjoint r) :
+    Spec.TripleDes.blocksAt m' p n = Spec.TripleDes.blocksAt m p n := by
+  unfold Spec.TripleDes.blocksAt
+  apply List.map_congr_left
+  intro i hi
+  apply blockAt_eq_of_frame _ hf
+  intro r hr
+  exact (hd r hr).sub_left (Offset.sub_base p (by
+    have h := List.mem_range.mp hi
+    omega_using [h]))
+
+end VG.Proof.TripleDes
+
+end
 
 /-! ### `TripleDes.X86.ConstantTime`, which this module and modules that import it used -/
 
@@ -603,7 +641,6 @@ structure StepPre (s : State) (n : Nat := 1) : Prop where
   stackKey : (below (s.gpr .esp) 16).Disjoint (keyR s)
   stackData : (below (s.gpr .esp) 16).Disjoint (dataR s n)
   stackBuf : (below (s.gpr .esp) 16).Disjoint (bufR s)
-
 
 end VG.Proof.TripleDes.X86.Ecb
 

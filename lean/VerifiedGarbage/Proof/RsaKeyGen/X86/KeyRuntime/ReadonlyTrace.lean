@@ -1,71 +1,116 @@
 module
 
-public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.LoadInputsPublic
-public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Workspace
-public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyArgContext
-public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.ContextArgument
-import VerifiedGarbage.Proof.Dsa.X86.TimingBlocks
+public import VerifiedGarbage.Impl.RsaKeyGen.X86.KeyExponent
+public import VerifiedGarbage.Impl.RsaKeyGen.X86.KeyFinal
+public import VerifiedGarbage.Impl.RsaKeyGen.X86.KeyIO
 public import VerifiedGarbage.Impl.RsaKeyGen.X86.KeyRuntime
-import VerifiedGarbage.Proof.Framework.Offset
-public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyLoadPrime
-public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyLoadExponent
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyStageCover
-import VerifiedGarbage.Proof.Rsa.WordRanges
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Inverse
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.OddModulus
-import VerifiedGarbage.Proof.RsaKeyGen.WordBounds32
-import VerifiedGarbage.Proof.Rsa.KeyWorkspace
 public import VerifiedGarbage.Proof.Bignum.X86.PublicCall
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Address
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Prepare
-import VerifiedGarbage.Proof.RsaKeyGen.X86.ImportWorkspace
-import VerifiedGarbage.Proof.RsaKeyGen.X86.ImportLoop
-import VerifiedGarbage.Proof.RsaKeyGen.FrameOutside
-import VerifiedGarbage.Proof.Bignum.ByteWords
-import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Ptr
-import VerifiedGarbage.Proof.Mont.X86.Instr
-import VerifiedGarbage.Proof.Bignum.X86.LoadBE
-import VerifiedGarbage.Proof.MillerRabin.X86.MontFrame
-import VerifiedGarbage.Proof.RsaKeyGen.X86.CandidateParameters
-public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyEvenFrame
-public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Public
-import VerifiedGarbage.Proof.Mont.X86.DynamicTiming
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.DOddTiming
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.DEvenTiming
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.DOnePublic
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.ScalarPublic
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.ScalarKey
-import VerifiedGarbage.Proof.Framework.KernelRfl
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Primes
+public import VerifiedGarbage.Proof.Bignum.X86.ReverseBytes
+public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.Framework.Semantics
+public import VerifiedGarbage.Proof.Framework.X86.Inline
+public import VerifiedGarbage.Proof.Mont.Words32
 public import VerifiedGarbage.Proof.Rsa.X86.KeyWs
+public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyArgContext
+public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyEvenFrame
+public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.ContextArgument
+public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.InverseCall
+public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.LoadInputsPublic
+public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Public
+public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Workspace
+public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyStageFrame
+public import VerifiedGarbage.Spec.Rsa
+public import VerifiedGarbage.Spec.Rsa.Contract
 import VerifiedGarbage.Impl.Rsa.X86.Inverse
 import VerifiedGarbage.Impl.RsaKeyGen.X86.KeyWorkspace
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.PrimesPublic
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.LcmTiming
-public import VerifiedGarbage.Proof.Framework.RelCT
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.SmallPublic
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.KeyPartTiming
-public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.InverseCall
-public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyStageFrame
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Scalar
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyInverseBridge
-public import VerifiedGarbage.Spec.Rsa
-import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Chain
+import VerifiedGarbage.Proof.Bignum.ByteWords
+import VerifiedGarbage.Proof.Bignum.X86.LoadBE
+import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Ptr
+import VerifiedGarbage.Proof.Dsa.X86.TimingBlocks
+import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Ops
-import VerifiedGarbage.Proof.Rsa.InverseArithmetic
-public import VerifiedGarbage.Spec.Rsa.Contract
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.DivisionFrame
-import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.ArrayDivision
-public import VerifiedGarbage.Impl.RsaKeyGen.X86.KeyFinal
-import VerifiedGarbage.Proof.Rsa.X86.KeyBits
-public import VerifiedGarbage.Proof.Mont.Words32
-import VerifiedGarbage.Proof.Rsa.X86.KeyScalar
+import VerifiedGarbage.Proof.MillerRabin.X86.MontFrame
 import VerifiedGarbage.Proof.Mont.WriteWord32
+import VerifiedGarbage.Proof.Mont.X86.DynamicTiming
+import VerifiedGarbage.Proof.Mont.X86.Instr
+import VerifiedGarbage.Proof.Rsa.InverseArithmetic
 import VerifiedGarbage.Proof.Rsa.KeyBits32
+import VerifiedGarbage.Proof.Rsa.KeyWorkspace
+import VerifiedGarbage.Proof.Rsa.WordRanges
+import VerifiedGarbage.Proof.Rsa.X86.KeyBits
+import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Chain
+import VerifiedGarbage.Proof.Rsa.X86.KeyScalar
+import VerifiedGarbage.Proof.RsaKeyGen.FrameOutside
+import VerifiedGarbage.Proof.RsaKeyGen.WordBounds32
+import VerifiedGarbage.Proof.RsaKeyGen.X86.CandidateParameters
 import VerifiedGarbage.Proof.RsaKeyGen.X86.DisjointBounds
-public import VerifiedGarbage.Proof.Framework.X86.Inline
+import VerifiedGarbage.Proof.RsaKeyGen.X86.ImportLoad
+import VerifiedGarbage.Proof.RsaKeyGen.X86.ImportLoop
+import VerifiedGarbage.Proof.RsaKeyGen.X86.ImportWorkspace
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyInverseBridge
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Address
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.ArrayDivision
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.DEvenTiming
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.DOddTiming
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.DOnePublic
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.DivisionFrame
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Inverse
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.KeyPartTiming
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.LcmTiming
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.OddModulus
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Ops
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Prepare
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Primes
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.PrimesPublic
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Scalar
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.ScalarKey
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.ScalarPublic
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.SmallPublic
+import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyStageCover
+
+
+/-! # Import the public exponent into a pair and a persistent native array -/
+
+@[expose] public section
+namespace VG.Proof.RsaKeyGen.X86.Key
+open VG VG.X86 VG.X86.Wp VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Rsa.X86.Keys
+open VG.Proof.Bignum.X86 (byteAddr)
+open VG.Impl.Rsa.X86.Keys hiding slot
+open VG.Impl.RsaKeyGen.X86.Key
+
+def loadExponentRanges (n : Nat) : List (Nat × Nat) := [(kEv, 8), (arr n aE, S n)]
+
+theorem loadExponent_preserves_num {m m' : Mem} {B : Addr} {n j : Nat}
+    (unchanged : j ≠ aE) (fit : arr n j + S n ≤ 2 ^ 64)
+    (O : Outs B (loadExponentRanges n) m m') : num m' B n j = num m B n j := by
+  change val32 m' B (arr n j) n = val32 m B (arr n j) n
+  apply O.val32 _ (by unfold S at fit; omega_using [fit])
+  intro r hr
+  simp only [loadExponentRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact Or.inr (Nat.le_trans (by decide : kEv + 8 ≤ hdr) (Nat.le_add_right ..))
+  · have D := arr_disj (w := n) unchanged
+    unfold S at D ⊢
+    omega_using [D]
+
+end VG.Proof.RsaKeyGen.X86.Key
+
+end
+
+/-! # Import a prime in native words without reading uninitialized padding -/
+
+@[expose] public section
+namespace VG.Proof.RsaKeyGen.X86.Key
+open VG VG.X86 VG.X86.Wp VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Rsa.X86.Keys
+open VG.Impl.Rsa.X86.Keys hiding slot
+open VG.Impl.RsaKeyGen.X86.Key
+
+def loadPrimeRanges (n k out : Nat) : List (Nat × Nat) := [(arr n 0, 4 * k), (arr n out, S n)]
+
+end VG.Proof.RsaKeyGen.X86.Key
+
+end
 
 /-! ### `RsaKeyGen.X86.KeyRuntime.InputTiming`, which this module and modules that import it used -/
 
@@ -410,7 +455,6 @@ end
 
 end
 
-
 /-! # Detect the specified private-exponent retry bound -/
 
 @[expose] public section
@@ -622,7 +666,7 @@ theorem qinvPart_ok {s : State} {B : Addr} {Z n k : Nat}
       ((VG.Impl.RsaKeyGen.X86.KeyRuntime.arr aQa).offset n)
       ((VG.Impl.RsaKeyGen.X86.KeyRuntime.arr aDen).offset n) := by
     simpa only [VG.Impl.RsaKeyGen.X86.KeyRuntime.arr, offset_array, Width.words, half] using layout
-  refine WP.seq (WP.mono (inverseFrom_ok hu (by decide) (by decide) layout' 
+  refine WP.seq (WP.mono (inverseFrom_ok hu (by decide) (by decide) layout'
     (by change val32 u.mem B (arr n aDen) (n / 2) % 2 = 1; rw [half, lowM]; exact mo)
     (by change 1 < val32 u.mem B (arr n aDen) (n / 2); rw [half, lowM]; exact ml))
     fun v ⟨hv, Ov, gcd, congruence, boundX, Kv⟩ => ?_)
@@ -813,7 +857,6 @@ theorem withFlag_ok {s : State} {B : Addr} {Z n value : Nat} {c : Prog isa} {rs 
   refine WP.mono (andS_ok hu (by decide) (by decide) (by decide)
     (by rw [maskU]; exact bit) (by rw [flag]; exact valueBit)) fun t ⟨ht, Ot, mask, Kt⟩ => ?_
   exact ⟨ht, Ou.join Ot (js := []) (ds := [kFlag, kOk]), by rw [mask, maskU, flag], Ku.trans (Kt.mono (by simpa using eax))⟩
-
 
 end VG.Proof.RsaKeyGen.X86.KeyRuntime
 end
@@ -1148,7 +1191,6 @@ end VG.Proof.RsaKeyGen.X86.KeyRuntime
 end
 
 end
-
 
 /-! # Complete native numeric RSA derivation, including all failure cases -/
 

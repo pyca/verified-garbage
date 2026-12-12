@@ -1,73 +1,153 @@
 module
 
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsEntry
-public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedPrims
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp
-public import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedDepth
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSat
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedPrims
-public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Optimized
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRoots
-public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp
-public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Optimized
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Call3
-public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp3
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MatrixMask
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MatrixMask
-import VerifiedGarbage.Proof.MlDsa.DecideAt
-import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Blocks
-import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
-import VerifiedGarbage.Proof.MlKem.Mem
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSecrets
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsExecution
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedEntry
-public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedRow
-import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
-import VerifiedGarbage.Proof.Sha3.AArch64.Sums
-public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestRow
-public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.DotCallTiming
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttCallTiming
-public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedNtt
-public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedRest
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
+public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Optimized
+public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedDot
+public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedNtt
+public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedPrims
+public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedRest
+public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedRow
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MatrixMask
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit
+public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Lay
+public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestBase
+public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestRow
+public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp
+public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp3
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Depth
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.DotCallTiming
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Representation
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRoots
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsEntry
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Samp
+public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
+public import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
 public import VerifiedGarbage.Spec.MlDsa
-import all Init.Data.Nat.Bitwise.Basic
-import VerifiedGarbage.Proof.Framework.Range
+import VerifiedGarbage.Proof.Framework.AArch64.Syms
+import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Blocks
+import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
+import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Call3
+import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Main
+import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedPrims
+import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSat
+import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSecrets
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.EtaPack
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.EtaParse
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseSpecPre
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTableWords
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MaskThree
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MatrixMask
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttCallTiming
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttOutVerified
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TableWords
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.LazyInv
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedCalls
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsExecution
+import VerifiedGarbage.Proof.MlDsa.DecideAt
+import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
+import VerifiedGarbage.Proof.MlKem.Arith
+import VerifiedGarbage.Proof.MlKem.Mem
+import VerifiedGarbage.Proof.Sha3.AArch64.Sums
+import VerifiedGarbage.TCB.Axioms
+import all Init.Data.Nat.Bitwise.Basic
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp3
 meta import Init.Data.Nat.Bitwise.Basic
 meta import VerifiedGarbage.Proof.MlDsa.DecideAt
 meta import VerifiedGarbage.Proof.Framework.Range
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Main
-import VerifiedGarbage.TCB.Axioms
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Main
 meta import VerifiedGarbage.Proof.MlKem.Mem
 meta import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 meta import VerifiedGarbage.TCB.Axioms
-import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedCalls
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.LazyInv
-import VerifiedGarbage.Proof.Framework.AArch64.Syms
-public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedDot
-import VerifiedGarbage.Proof.MlKem.Arith
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
-public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestBase
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Representation
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.RestBase
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Representation
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.LazyInv
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallResident
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejLit
+
+/-! ## MlDsa.AArch64.KeyGen.OptimizedDepth -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.KeyGen.Optimized
+open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen
+open VG.Impl.MlDsa.AArch64.KeyGen.Optimized
+open VG.Proof.MlDsa.AArch64.Message
+variable (v : Proof.Sha3.AArch64.Permutation)
+
+theorem row_dle {p : Spec.MlDsa.Params}
+    (hp : p=Spec.MlDsa.mlDsa44∨p=Spec.MlDsa.mlDsa65∨p=Spec.MlDsa.mlDsa87) (i : Nat) :
+    DLe 1 (Impl.MlDsa.AArch64.KeyGen.Optimized.row p i) := by
+  have hr : DLe 1 Impl.MlDsa.AArch64.Optimized.RowPack.code := ⟨by decide +kernel, by lit_decide⟩
+  have hd : DLe 1 (Impl.MlDsa.AArch64.Optimized.DotInverse.staticCode p.ℓ) := by
+    rcases hp with rfl|rfl|rfl <;> exact ⟨by decide +kernel, by lit_decide⟩
+  dle_tac
+
+theorem prefix_dle {p : Spec.MlDsa.Params} (he : p.η=2∨p.η=4) :
+    DLe 1 (prefixWith v.callee (primitives v.callee) p) := by
+  have C := primitives_ok (keccak := v)
+  obtain ⟨ha,hp,hs⟩ := keccak_dle v
+  have hn := DLe.of_fd C.rejNtt.fd C.rejNtt.nd
+  have h3 := DLe.of_fd C.rej3.fd C.rej3.nd
+  have hm := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.MaskThree.callee 16 v.callee.pairedSha3).fd
+    (VG.Proof.MlDsa.AArch64.Optimized.MaskThree.callee 16 v.callee.pairedSha3).nd
+  have hb := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.EtaParse.callee 16).fd
+    (VG.Proof.MlDsa.AArch64.Optimized.EtaParse.callee 16).nd
+  have hk := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.EtaPack.callee he 16).fd
+    (VG.Proof.MlDsa.AArch64.Optimized.EtaPack.callee he 16).nd
+  unfold prefixWith secretsWith secretGroup secretTry
+  dle_tac
+
+end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
+
+end
+
+/-! ## MlDsa.AArch64.KeyGen.OptimizedEntry -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.KeyGen.Optimized
+open VG VG.AArch64 VG.Spec.MlDsa
+open VG.Proof.MlDsa.AArch64.Sign (StaticRoots signRootConsts signRootConsts_eq)
+open VG.Proof.MlDsa.AArch64.Optimized
+
+/-- The optimized key generator uses the same immutable transform tables as
+signing. Its ordinary buffer and leakage contract is unchanged. -/
+theorem staticRoots_entry {p : Params} {S : Nat} {s : State}
+    (hS : 0<S) (h : (keyGenContract p (abi.withConsts signRootConsts) S).pre s) :
+    kgPre p S s ∧ StaticRoots S s := by
+  obtain ⟨N,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hS)
+  sig_pre [keyGenContract,keyGenSig,abi,argRegs,Abi.withConsts,signRootConsts_eq,
+    nttConsts_eq,Inverse.inverseConsts_eq,Abi.constRegions,Abi.constsHeld,
+    TableConstants.staticNttWords_length,InverseTable.expandedWords_length,stackBelow] at h
+  obtain ⟨hsp,hd,hf,hi,hff,hfw,hfs,hif,hiw,his,hfa,hia,ht,hw,d1,d2,d3,d4,d5,d6,
+    k1,k2,k3,k4,n1,n2,n3,n4⟩ := h
+  have hrd : s.rd=[⟨s.gpr .x0,32⟩] ++
+      [⟨s.syms "VG_MLDSA_NTT_EXPANDED",3904⟩,⟨s.syms "VG_MLDSA_INV_FOLDED",3904⟩] := by
+    rw [← List.take_append_drop (s.rd.length-2) s.rd,ht,hd]
+  refine ⟨⟨?_,by rw [hrd]; simp⟩,⟨⟨hf,hff,?_,hfw,hfs,hfa⟩,⟨hi,hif,?_,hiw,his,hia⟩⟩⟩
+  · sig_pre [keyGenContract,keyGenSig,abi,argRegs,stackBelow]
+    exact ⟨hsp,hw,d1,d2,d3,d4,d5,d6,k1,k2,k3,k4,n1,n2,n3,n4⟩
+  · apply Covers.one
+    refine ⟨⟨s.syms "VG_MLDSA_NTT_EXPANDED",3904⟩,?_,Region.contains_self _ _⟩
+    rw [hrd]; simp
+  · apply Covers.one
+    refine ⟨⟨s.syms "VG_MLDSA_INV_FOLDED",3904⟩,?_,Region.contains_self _ _⟩
+    rw [hrd]; simp
+
+end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
+
+end
 
 /-! ### `MlDsa.AArch64.KeyGen.OptimizedRestState`, which only this module used -/
 
@@ -121,7 +201,6 @@ theorem PositiveKR.keep {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp
     fun r hr => by rw [L.keepBytes hP (hc.packs r hr)]; exact h.packs r hr,
     fun i hi => ⟨by rw [L.keepBytes hP (hc.rows i hi).1]; exact (h.rows i hi).1,
       by rw [L.keepBytes hP (hc.rows i hi).2]; exact (h.rows i hi).2⟩⟩
-
 
 theorem PositiveKR.of_canonical {p : Params} {σ s : State} {A : Nat → Poly}
     {S : Nat → IPoly} {R : BitVec 64} {np nj nr : Nat}
@@ -269,7 +348,6 @@ theorem optimizedDot_ok {p : Params} {S : Nat} {σ s : State} {i : Nat}
     · exact wz
   · rw [hpB.pa (L.ptrBs ro)]; exact hv
 
-
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
 
 end
@@ -372,7 +450,6 @@ theorem pack_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : Stat
 
 end
 
-
 /-- One complete measured row, retaining lazy secret transforms and emitting
 exactly the reference public and private key encodings. -/
 theorem row_ok {S' : Nat} (hS' : S' < 2 ^ 64) {p : Params}
@@ -447,7 +524,6 @@ theorem nttSecret_ok {S' : Nat} {p : Params} (hF : PFacts p) {σ : State}
         rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ (by omega_using [hr])
       rw [L.keepBytes hP' (by rcases hlen with hlen | hlen <;> lay [hF.pk, hF.sk, hlen])]; exact h.packs r hr,
     fun _ h => absurd h (Nat.not_lt_zero _)⟩
-
 
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
 
@@ -536,7 +612,6 @@ theorem epi_piece {p : Params} (hF : PFacts p) {S' : Nat} :
   have e27 : pa s (.x27, 0) = σ.gpr .x2 := by rw [pa_zero, h.kc.top.x27]
   rw [hr, h.x24, hm, ← e26, ← e27, pk_bytes hF h, sk_bytes hF h htr]
   exact outcome_of (by have := hF.l; omega_using [this]) h.good
-
 
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
 
@@ -773,7 +848,6 @@ end
 
 end
 
-
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.KeyGen.Optimized
@@ -841,7 +915,6 @@ end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
 end
 
 end
-
 
 @[expose] public section
 
@@ -928,7 +1001,6 @@ end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
 end
 
 end
-
 
 -- Formerly `VerifiedGarbage/Proof/MlDsa/AArch64/KeyGen/OptimizedRowPieces.lean`, which only this module imported.
 section

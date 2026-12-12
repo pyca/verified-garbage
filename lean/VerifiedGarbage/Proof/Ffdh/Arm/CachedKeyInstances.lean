@@ -1,131 +1,430 @@
 module
 
-public import VerifiedGarbage.Proof.Ffdh.CachedGenerateKeyContract
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeyBackend
-public import VerifiedGarbage.Impl.Ffdh.Arm.CachedKeyGenerate
-public import VerifiedGarbage.Impl.Ffdh.Arm.CachedPrepare
-public import VerifiedGarbage.Impl.Ffdh.Arm.CachedSample
-public import VerifiedGarbage.Impl.Ffdh.Arm.CachedPower
-public import VerifiedGarbage.Impl.Ffdh.Arm.KeyGenerate
-public import VerifiedGarbage.Proof.Bignum.Arm.MontBackend
-public import VerifiedGarbage.TCB.Arm.Isa
-public import VerifiedGarbage.Proof.Ffdh.Arm.CachedKeyGenerateData
-import VerifiedGarbage.Proof.Ffdh.Arm.CachedPrepareCT
-import VerifiedGarbage.Proof.Framework.Block
-import VerifiedGarbage.Proof.Framework.Offset
-public import VerifiedGarbage.Proof.Ffdh.Arm.CachedGenerationEnvironment
-import VerifiedGarbage.Proof.Ffdh.Arm.KeyPrepareLaw
-import VerifiedGarbage.Proof.Ffdh.Arm.StackCT
-import VerifiedGarbage.Proof.Bignum.Arm.WindowBlocksCT
-public import VerifiedGarbage.Impl.Ffdh.Arm.SampleScalar
-import VerifiedGarbage.Proof.Ffdh.Arm.CachedSamplePolicy
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeyScalarSpec
-import VerifiedGarbage.Proof.Ffdh.Arm.SampleScalarArgs
-import VerifiedGarbage.Proof.Bignum.Arm.PcDimensions
-public import VerifiedGarbage.Proof.Ffdh.Arm.Octets
-public import VerifiedGarbage.Proof.Ffdh.Arm.SampleMemory
 public import Batteries.Tactic.Init
 public import Batteries.Tactic.PermuteGoals
 public import Batteries.Tactic.SeqFocus
+public import VerifiedGarbage.Impl.Bignum.Arm.CopyBytes
+public import VerifiedGarbage.Impl.Ffdh.Arm.CachedKeyGenerate
+public import VerifiedGarbage.Impl.Ffdh.Arm.CachedPower
+public import VerifiedGarbage.Impl.Ffdh.Arm.CachedPrepare
+public import VerifiedGarbage.Impl.Ffdh.Arm.CachedSample
+public import VerifiedGarbage.Impl.Ffdh.Arm.Domain
+public import VerifiedGarbage.Impl.Ffdh.Arm.GenerateKey
+public import VerifiedGarbage.Impl.Ffdh.Arm.KeyGenerate
+public import VerifiedGarbage.Impl.Ffdh.Arm.SampleScalar
+public import VerifiedGarbage.Proof.Bignum.Arm.CombExpKernel
+public import VerifiedGarbage.Proof.Bignum.Arm.CombExpState
+public import VerifiedGarbage.Proof.Bignum.Arm.CombTableState
+public import VerifiedGarbage.Proof.Bignum.Arm.MontBackend
+public import VerifiedGarbage.Proof.Bignum.Arm.TwoExpMontgomery
+public import VerifiedGarbage.Proof.Ffdh.Arm.CachedGenerationEnvironment
+public import VerifiedGarbage.Proof.Ffdh.Arm.CachedKeyGenerateData
+public import VerifiedGarbage.Proof.Ffdh.Arm.Context
+public import VerifiedGarbage.Proof.Ffdh.Arm.KeyBackend
+public import VerifiedGarbage.Proof.Ffdh.Arm.KeyByteCT
+public import VerifiedGarbage.Proof.Ffdh.Arm.KeyScalarSpec
+public import VerifiedGarbage.Proof.Ffdh.Arm.Octets
+public import VerifiedGarbage.Proof.Ffdh.Arm.Output
+public import VerifiedGarbage.Proof.Ffdh.Arm.PrepareStack
+public import VerifiedGarbage.Proof.Ffdh.Arm.SampleBoundLaw
+public import VerifiedGarbage.Proof.Ffdh.Arm.SampleMemory
+public import VerifiedGarbage.Proof.Ffdh.Arm.ScalarLayout
+public import VerifiedGarbage.Proof.Ffdh.Arm.ScalarRange
+public import VerifiedGarbage.Proof.Ffdh.CachedGenerateKeyContract
+public import VerifiedGarbage.Proof.Ffdh.KeyScalar
 public import VerifiedGarbage.Proof.Framework.GetElem
 public import VerifiedGarbage.Proof.Framework.Mem
-import VerifiedGarbage.Proof.Ffdh.Arm.SamplePrefix
-import VerifiedGarbage.Proof.Ffdh.Arm.SampleFirstRetained
+public import VerifiedGarbage.Proof.Framework.RelCT
+public import VerifiedGarbage.Proof.Mont.Words
+public import VerifiedGarbage.Proof.X25519.Arm.Instr
+public import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
+public import VerifiedGarbage.Spec.Rsa
+public import VerifiedGarbage.Spec.Rsa.Contract
+public import VerifiedGarbage.TCB.Arm.Isa
+public import VerifiedGarbage.TCB.Code
+import Init.Prelude
+import Mathlib.Tactic.Ring
+import VerifiedGarbage.Impl.Bignum.Arm.CombExp
+import VerifiedGarbage.Impl.Ffdh.Arm.SampleKeyGenerate
+import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticExternal
+import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticReady
+import VerifiedGarbage.Proof.Bignum.Arm.CombExpChooseCT
+import VerifiedGarbage.Proof.Bignum.Arm.CombExpControl
+import VerifiedGarbage.Proof.Bignum.Arm.CombExpInitial
+import VerifiedGarbage.Proof.Bignum.Arm.CombExpInitialCT
+import VerifiedGarbage.Proof.Bignum.Arm.CombExpLoop
+import VerifiedGarbage.Proof.Bignum.Arm.CombExpStepCT
+import VerifiedGarbage.Proof.Bignum.Arm.CombExpTiming
 import VerifiedGarbage.Proof.Bignum.Arm.CopyBuffer
 import VerifiedGarbage.Proof.Bignum.Arm.CopyRegion
-import VerifiedGarbage.Proof.Framework.Arm.Exec
-public import VerifiedGarbage.Impl.Bignum.Arm.CopyBytes
-public import VerifiedGarbage.Proof.X25519.Arm.Instr
-public import VerifiedGarbage.Impl.Ffdh.Arm.GenerateKey
-public import VerifiedGarbage.Spec.Rsa.Contract
-import VerifiedGarbage.Proof.Ffdh.Arm.KeyMemory
-import VerifiedGarbage.Proof.Ffdh.Arm.OutputSlice
-import VerifiedGarbage.Proof.Dsa.PackedBytes
-public import VerifiedGarbage.Proof.Ffdh.Arm.Output
-public import VerifiedGarbage.Proof.Ffdh.KeyScalar
-public import VerifiedGarbage.Proof.Mont.Words
-import VerifiedGarbage.Proof.Dsa.Generation.Memory
-import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Bignum.Arm.KeepsLayout
-public import VerifiedGarbage.Proof.Ffdh.Arm.ScalarLayout
-public import VerifiedGarbage.Proof.Ffdh.Arm.PrepareStack
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeyByteCT
-import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticReady
-import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticExternal
-public import VerifiedGarbage.TCB.Code
-public import VerifiedGarbage.Proof.Ffdh.Arm.Context
-public import VerifiedGarbage.Proof.Ffdh.Arm.SampleBoundLaw
-public import VerifiedGarbage.Proof.Framework.RelCT
+import VerifiedGarbage.Proof.Bignum.Arm.PcDimensions
+import VerifiedGarbage.Proof.Bignum.Arm.RoundState
+import VerifiedGarbage.Proof.Bignum.Arm.SmallConst
 import VerifiedGarbage.Proof.Bignum.Arm.StackCT
-import VerifiedGarbage.Proof.Ffdh.Arm.CachedSampleCT
-import VerifiedGarbage.Proof.Bignum.Arm.CombExpChooseCT
-import VerifiedGarbage.Proof.Ffdh.Arm.CachedPowerArgsCT
-import VerifiedGarbage.Proof.Ffdh.Arm.CachedGenerationFacts
-public import VerifiedGarbage.Proof.Bignum.Arm.CombTableState
-import VerifiedGarbage.Proof.Bignum.Octets
-import VerifiedGarbage.Proof.Ffdh.Domain
-import VerifiedGarbage.Proof.Bignum.ExportEncoding
-import VerifiedGarbage.Proof.Bignum.ByteWords
-import VerifiedGarbage.Proof.Framework.CallLay
-import VerifiedGarbage.Proof.Framework.AddrArith
-import Mathlib.Tactic.Ring
-import VerifiedGarbage.Proof.Rsa.FixedBaseComb
 import VerifiedGarbage.Proof.Bignum.Arm.TwoExpMontgomeryCT
 import VerifiedGarbage.Proof.Bignum.Arm.TwoExpSharedCT
-import VerifiedGarbage.Proof.Bignum.Arm.CombExpTiming
-import VerifiedGarbage.Proof.Ffdh.Arm.SampleEnvironment
+import VerifiedGarbage.Proof.Bignum.Arm.WindowBlocksCT
+import VerifiedGarbage.Proof.Bignum.ByteWords
+import VerifiedGarbage.Proof.Bignum.ExportEncoding
+import VerifiedGarbage.Proof.Bignum.FoldedPublic
+import VerifiedGarbage.Proof.Bignum.Math
+import VerifiedGarbage.Proof.Bignum.Octets
+import VerifiedGarbage.Proof.Dsa.Generation.Memory
+import VerifiedGarbage.Proof.Dsa.PackedBytes
+import VerifiedGarbage.Proof.Ffdh.Arm.Block
+import VerifiedGarbage.Proof.Ffdh.Arm.CachedGenerationFacts
+import VerifiedGarbage.Proof.Ffdh.Arm.CachedKeyGenerateSat
+import VerifiedGarbage.Proof.Ffdh.Arm.CachedPowerArgsCT
+import VerifiedGarbage.Proof.Ffdh.Arm.CachedPrepareCT
+import VerifiedGarbage.Proof.Ffdh.Arm.CachedSampleCT
+import VerifiedGarbage.Proof.Ffdh.Arm.CachedSamplePolicy
+import VerifiedGarbage.Proof.Ffdh.Arm.CheckPublicSpec
+import VerifiedGarbage.Proof.Ffdh.Arm.DomainSpec
+import VerifiedGarbage.Proof.Ffdh.Arm.EntryStore
 import VerifiedGarbage.Proof.Ffdh.Arm.ExchangeFinish
 import VerifiedGarbage.Proof.Ffdh.Arm.ExchangeMain
-import VerifiedGarbage.Proof.Ffdh.Arm.Range
-import VerifiedGarbage.Proof.Bignum.Math
-import VerifiedGarbage.Proof.Framework.Taint
-import VerifiedGarbage.Proof.Ffdh.Arm.RangeCT
-public import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
-import VerifiedGarbage.TCB.Arm.Target
-import VerifiedGarbage.Proof.Ffdh.Arm.DomainSpec
-import VerifiedGarbage.Proof.Ffdh.Arm.PrivateSpec
-import VerifiedGarbage.Proof.Ffdh.Power
-import VerifiedGarbage.Proof.Rsa.Octets
-import VerifiedGarbage.Proof.Ffdh.Arm.CheckPublicSpec
-import VerifiedGarbage.Proof.Framework.Arm.Contract
-import VerifiedGarbage.Proof.Framework.Contract
-import Init.Prelude
-import VerifiedGarbage.TCB.Artifact
-import VerifiedGarbage.Proof.Framework.Sig
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
-public import VerifiedGarbage.Impl.Ffdh.Arm.Domain
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeyState
-import VerifiedGarbage.Proof.Ffdh.Arm.PrepareAt
-public import VerifiedGarbage.Proof.Ffdh.Arm.ScalarRange
-import VerifiedGarbage.Proof.Ffdh.Arm.ImportAt
-import VerifiedGarbage.Proof.Bignum.Arm.SmallConst
-import VerifiedGarbage.Proof.Ffdh.Arm.KeyCallMemory
-import VerifiedGarbage.Proof.Framework.Arm.Syms
-import VerifiedGarbage.Proof.Framework.Semantics
-import VerifiedGarbage.Impl.Ffdh.Arm.SampleKeyGenerate
-import VerifiedGarbage.Proof.Ffdh.Arm.ScalarRangeCT
-import VerifiedGarbage.Proof.Ffdh.Arm.ImportAtCT
 import VerifiedGarbage.Proof.Ffdh.Arm.FlagCT
-import VerifiedGarbage.TCB.Mem
+import VerifiedGarbage.Proof.Ffdh.Arm.FrameCT
 import VerifiedGarbage.Proof.Ffdh.Arm.Head
 import VerifiedGarbage.Proof.Ffdh.Arm.HeadCT
-import VerifiedGarbage.Proof.Ffdh.Arm.Block
-import VerifiedGarbage.Proof.Ffdh.Arm.FrameCT
-import VerifiedGarbage.Proof.Ffdh.Arm.EntryStore
-import VerifiedGarbage.Proof.Ffdh.Arm.CachedKeyGenerateSat
-import VerifiedGarbage.Proof.Bignum.Arm.CombExpLoop
-import VerifiedGarbage.Proof.Bignum.Arm.CombExpInitial
-public import VerifiedGarbage.Proof.Bignum.Arm.CombExpKernel
-public import VerifiedGarbage.Spec.Rsa
-import VerifiedGarbage.Proof.Bignum.FoldedPublic
-public import VerifiedGarbage.Proof.Bignum.Arm.CombExpState
-public import VerifiedGarbage.Proof.Bignum.Arm.TwoExpMontgomery
-import VerifiedGarbage.Impl.Bignum.Arm.CombExp
-import VerifiedGarbage.Proof.Bignum.Arm.CombExpControl
-import VerifiedGarbage.Proof.Bignum.Arm.CombExpStepCT
-import VerifiedGarbage.Proof.Bignum.Arm.CombExpInitialCT
+import VerifiedGarbage.Proof.Ffdh.Arm.ImportAt
+import VerifiedGarbage.Proof.Ffdh.Arm.ImportAtCT
+import VerifiedGarbage.Proof.Ffdh.Arm.KeyCallMemory
+import VerifiedGarbage.Proof.Ffdh.Arm.KeyMemory
+import VerifiedGarbage.Proof.Ffdh.Arm.KeyPrepareLaw
+import VerifiedGarbage.Proof.Ffdh.Arm.KeyScanBlocks
+import VerifiedGarbage.Proof.Ffdh.Arm.OutputSlice
+import VerifiedGarbage.Proof.Ffdh.Arm.PrepareAt
+import VerifiedGarbage.Proof.Ffdh.Arm.PrivateSpec
+import VerifiedGarbage.Proof.Ffdh.Arm.Range
+import VerifiedGarbage.Proof.Ffdh.Arm.RangeCT
+import VerifiedGarbage.Proof.Ffdh.Arm.SampleEnvironment
+import VerifiedGarbage.Proof.Ffdh.Arm.ScalarRangeCT
+import VerifiedGarbage.Proof.Ffdh.Arm.StackCT
+import VerifiedGarbage.Proof.Ffdh.Arm.StoreSlot
+import VerifiedGarbage.Proof.Ffdh.Arm.ZeroBuffer
+import VerifiedGarbage.Proof.Ffdh.Domain
+import VerifiedGarbage.Proof.Ffdh.Power
+import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Arm.CallF
-import VerifiedGarbage.Proof.Bignum.Arm.RoundState
+import VerifiedGarbage.Proof.Framework.Arm.Contract
+import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Syms
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.CallLay
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.Semantics
+import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.Framework.Taint
+import VerifiedGarbage.Proof.Framework.WriteBytes
+import VerifiedGarbage.Proof.Rsa.FixedBaseComb
+import VerifiedGarbage.Proof.Rsa.Octets
+import VerifiedGarbage.TCB.Arm.Target
+import VerifiedGarbage.TCB.Artifact
+import VerifiedGarbage.TCB.Mem
+
+
+/-! Native key-generation states used to compose functional and timing proofs. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm
+open VG VG.Arm VG.Proof.Bignum.Arm
+open VG.Proof.Rsa.Mont (numAt Operand arrAt)
+open VG.Proof.X25519.Arm (Rest)
+
+structure KeyPrepared (p : Inputs) (slots : List Nat) (rb : List Byte) (s : State) : Prop extends KeyScalarInput p slots rb s where
+  ready : ArithmeticReady p.base p.len p.w s
+  modulus : numAt s.mem (State.addr p.base) p.w 0 = p.P
+  r2 : numAt s.mem (State.addr p.base) p.w 4 = 2 ^ (128 * p.w) % p.P
+
+end VG.Proof.Ffdh.Arm
+
+end
+
+/-! ### `Ffdh.Arm.SampleFirst`, which only this module used -/
+
+section
+
+/-! Mask the first significant entropy byte and set the remaining public count. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm
+open VG VG.Arm VG.Proof.Bignum.Arm VG.Proof.Mont
+open VG.Proof.X25519.Arm (Rest)
+
+theorem sampleFirst_ok (s : State) {p : Inputs} {l : ScalarLayout p} {slots : List Nat} {src dst : BitVec 32}
+    (h : SampleMemory p l slots s)
+    (source : s.gpr .r1 = src) (dest : s.gpr .r0 = dst)
+    (read : InRegions (s.rd ++ s.wr) (State.addr src) 1)
+    (write : InRegions s.wr (State.addr dst) 1)
+    (separate : (⟨off (State.addr s.sp) 20, 4⟩ : Region).Disjoint ⟨State.addr dst, 1⟩) :
+    WP isa (.block VG.Impl.Ffdh.Arm.Domain.GenerateKey.first) s fun t =>
+      (t.mem = s.mem.writeW (State.addr dst) ((s.mem (State.addr src)) &&& l.mask.setWidth 8) ∧
+        t.gpr .r0 = dst + 1 ∧ t.gpr .r1 = src + 1 ∧
+        t.gpr .lr = BitVec.ofNat 32 l.width - 1) ∧ Rest [.r0, .r1, .r2, .r3, .lr] s t := by
+  have addr (d : Nat) (hd : d + 4 ≤ 72) :
+      State.addr (s.sp + BitVec.ofNat 32 d) = off (State.addr s.sp) d :=
+    VG.Arm.addr_add (by have := h.locals.space.nowrap; omega_using [hd, this])
+  have r20 := h.locals.read (d := 20) (by decide)
+  have r68 := h.locals.read (d := 68) (by decide)
+  refine withRest_all [.r0, .r1, .r2, .r3, .lr] ?_ (by rfl) (by rfl)
+  have keep (v : Byte) : (s.mem.writeW (State.addr dst) v).readW (off (State.addr s.sp) 20) 32 =
+      BitVec.ofNat 32 l.width := by
+    have frame : Frame [⟨State.addr dst, 1⟩] s.mem (s.mem.writeW (State.addr dst) v) :=
+      (Frame.refl _ _).writeW (by simp) _ (Region.contains_self _ _)
+    rw [frame.readW (r := ⟨off (State.addr s.sp) 20, 4⟩) (Region.contains_self _ _)
+      (by simpa using separate) (by decide)]
+    exact h.scalarWidth
+  unfold VG.Impl.Ffdh.Arm.Domain.GenerateKey.first
+  ffrun [source, dest, read, write, addr 20 (by decide), addr 68 (by decide), r20, r68,
+    h.scalarWidth, h.scalarMask, Inputs.slotValue, BitVec.add_zero, off, BitVec.setWidth_and, BitVec.setWidth_setWidth_of_le _ (by decide : 8 ≤ 32), BitVec.setWidth_eq]
+  exact congrArg (fun x : BitVec 32 => x - 1) (keep _)
+
+end VG.Proof.Ffdh.Arm
+
+end
+
+end
+
+/-! The first masked scalar byte preserves domain, entropy, and saved pointers. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm
+open VG VG.Arm VG.Proof.Mont
+open VG.Proof.X25519.Arm (Rest)
+
+theorem sampleFirst_retained (s : State) {p : Inputs} {l : ScalarLayout p} {slots : List Nat} {rb : List Byte}
+    (h : SampleMemory p l slots s) (saved : ∀ d ∈ slots, d + 4 ≤ 72)
+    (entropy : Octets p.base p.entropy p.len rb s) (size : rb.length = p.k)
+    (output : OutputBuffer p.privateValue p.k s)
+    (domainSep : Region.Disjoint ⟨State.addr p.domain, p.dom.length⟩ ⟨State.addr p.privateValue, p.k⟩)
+    (stackSep : Region.Disjoint ⟨State.addr s.sp, 72⟩ ⟨State.addr p.privateValue, p.k⟩)
+    (entropySep : Region.Disjoint ⟨State.addr p.entropy, p.k⟩ ⟨State.addr p.privateValue, p.k⟩)
+    (source : s.gpr .r1 = p.entropy + BitVec.ofNat 32 l.lead) (dest : s.gpr .r0 = l.start) :
+    WP isa (.block VG.Impl.Ffdh.Arm.Domain.GenerateKey.first) s fun t =>
+      SampleMemory p l slots t ∧ Octets p.base p.entropy p.len rb t ∧
+      t.mem (State.addr l.start) = rb.getD l.lead 0 &&& l.mask.setWidth 8 ∧
+      t.gpr .r0 = p.privateValue + BitVec.ofNat 32 (l.lead + 1) ∧
+      t.gpr .r1 = p.entropy + BitVec.ofNat 32 (l.lead + 1) ∧
+      t.gpr .lr = BitVec.ofNat 32 (l.width - 1) ∧
+      Frame [⟨State.addr l.start, 1⟩] s.mem t.mem ∧ Rest [.r0, .r1, .r2, .r3, .lr] s t := by
+  have lead := l.lead_lt
+  have addr : State.addr l.start = off (State.addr p.privateValue) l.lead :=
+    VG.Arm.addr_add (by have := output.fits; omega_using [lead, this])
+  have sub : (⟨State.addr l.start, 1⟩ : Region).Sub ⟨State.addr p.privateValue, p.k⟩ := by
+    rw [addr]
+    exact Offset.sub_base _ (by omega_using [lead])
+  have destBuf := output.slice (d := l.lead) (n := 1) (by decide) (by omega_using [lead])
+  have read : InRegions (s.rd ++ s.wr) (State.addr (p.entropy + BitVec.ofNat 32 l.lead)) 1 := by
+    rw [VG.Arm.addr_add (by have := entropy.fits; omega_using [size, lead, this])]
+    exact CallLay.inRegions_sub entropy.readable (by omega_using [size, lead]) (by have := entropy.fits; omega_using [this])
+  refine WP.mono (sampleFirst_ok s h source dest read destBuf.writable
+    ((stackSep.sub_right sub).sub_left (Offset.sub_base _ (by decide)))) ?_
+  rintro t ⟨⟨mem, dstT, srcT, countT⟩, rest⟩
+  have frame : Frame [⟨State.addr l.start, 1⟩] s.mem t.mem := by
+    rw [mem]
+    exact (Frame.refl _ _).writeW (by simp) _ (Region.contains_self _ _)
+  have context := h.after_output frame rest (domainSep.sub_right sub) (stackSep.sub_right sub) saved
+  have entropyT := entropy.after_frame frame rest (by
+    intro r hr
+    rw [List.mem_singleton] at hr
+    subst r
+    simpa only [size] using entropySep.sub_right sub)
+  refine ⟨context, entropyT, ?_, ?_, ?_, ?_, frame, rest⟩
+  · have byte := entropy.byte l.lead (by omega_using [size, lead])
+    rw [mem, VG.WriteBytes.writeW8_apply]
+    rw [VG.Arm.addr_add (a := p.entropy) (k := l.lead) (by have := entropy.fits; omega_using [size, lead, this])]
+    simp only [ite_true, off] at *
+    rw [byte]
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega_using [size, lead] : l.lead < rb.length), Option.getD_some]
+  · rw [dstT, ScalarLayout.start, BitVec.ofNat_add, BitVec.add_assoc]
+    rfl
+  · rw [srcT, BitVec.ofNat_add, BitVec.add_assoc]
+    rfl
+  · rw [countT]
+    exact Offset.ofNat_sub_ofNat (by have := l.width_bounds; omega_using [this] : 1 ≤ l.width)
+
+end VG.Proof.Ffdh.Arm
+
+end
+
+/-! ### `Ffdh.Arm.ZeroOptional`, which this module and modules that import it used -/
+
+section
+
+/-! Clearing an empty public prefix is a no-op; nonempty prefixes use the same
+verified byte loop as full output clearing. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm
+open VG VG.Arm VG.Proof.Bignum.Arm
+open VG.Proof.X25519.Arm (Rest)
+
+theorem zeroCount_ok (s : State) :
+    WP isa (.block [.cmp .lr (.imm 0)]) s fun t =>
+      (t.z = (s.gpr .lr == 0) ∧ t.mem = s.mem) ∧ Rest [] s t := by
+  refine withRest [] ?_ (by intro r _ i hi; simp only [instrs, List.mem_singleton] at hi; subst i; rfl) (by rfl)
+  ffrun []
+  change (s.gpr .lr - 0#32 == 0#32) = (s.gpr .lr == 0#32)
+  rw [BitVec.sub_zero]
+
+theorem zeroOptional_ok (advance : Bool) (s : State) {src dst : BitVec 32} {n : Nat}
+    (fits : n < 2 ^ 32) (destFits : dst.toNat + n ≤ 2 ^ 32)
+    (write : InRegions s.wr (State.addr dst) n) (zero : s.gpr .r2 = 0)
+    (source : s.gpr .r1 = src) (dest : s.gpr .r0 = dst) (count : s.gpr .lr = BitVec.ofNat 32 n) :
+    WP isa (VG.Impl.Ffdh.Arm.Domain.GenerateKey.unlessZero .lr
+      (.loop (.block (if advance then VG.Impl.Ffdh.Arm.Domain.GenerateKey.prefixStep
+        else VG.Impl.Ffdh.Arm.Domain.GenerateKey.zeroStep)) .ne)) s fun t =>
+      Spec.Rsa.bytesAt t.mem (State.addr dst) n = List.replicate n 0 ∧
+      t.gpr .r0 = dst + BitVec.ofNat 32 n ∧ t.gpr .r1 = src + BitVec.ofNat 32 (if advance then n else 0) ∧
+      Frame [⟨State.addr dst, n⟩] s.mem t.mem ∧ Rest [.r0, .r1, .lr] s t := by
+  rw [VG.Impl.Ffdh.Arm.Domain.GenerateKey.unlessZero, WP.seq_iff]
+  refine WP.mono (zeroCount_ok s) ?_
+  rintro u ⟨⟨zeroU, memU⟩, restU⟩
+  have countZero : (BitVec.ofNat 32 n == (0#32)) = decide (n = 0) := by
+    change decide (BitVec.ofNat 32 n = BitVec.ofNat 32 0) = decide (n = 0)
+    apply decide_eq_decide.mpr
+    constructor
+    · intro eq
+      have hn := congrArg BitVec.toNat eq
+      simpa only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt fits, Nat.zero_mod] using hn
+    · intro eq
+      subst n
+      rfl
+  by_cases empty : n = 0
+  · subst n
+    refine WP.ite true (by change some u.z = some true; rw [zeroU, count]; rfl) ?_ (by intro hf; cases hf)
+    intro _
+    apply WP.block_nil
+    refine ⟨by simp [Spec.Rsa.bytesAt], ?_, ?_, ?_, restU.mono (by simp)⟩
+    · simpa using (restU.gpr .r0 (by simp)).trans dest
+    · simpa using (restU.gpr .r1 (by simp)).trans source
+    · rw [memU]; exact Frame.refl _ _
+  · refine WP.ite false (by change some u.z = some false; rw [zeroU, count]; change some (BitVec.ofNat 32 n == 0#32) = some false; rw [countZero, decide_eq_false empty]) (by intro ht; cases ht) ?_
+    intro _
+    refine WP.mono (zeroBuffer_ok advance u (by omega_using [empty]) fits destFits (by rw [restU.wr]; exact write)
+      ((restU.gpr .r2 (by simp)).trans zero) ((restU.gpr .r1 (by simp)).trans source)
+      ((restU.gpr .r0 (by simp)).trans dest) ((restU.gpr .lr (by simp)).trans count)) ?_
+    rintro t ⟨bytes, dstT, srcT, frame, rest⟩
+    exact ⟨bytes, dstT, srcT, by rw [memU] at frame; exact frame,
+      (restU.mono (by simp)).trans rest⟩
+
+end VG.Proof.Ffdh.Arm
+
+end
+
+end
+
+/-! Clear only the publicly known leading scalar bytes while advancing the
+entropy and output pointers together. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm
+open VG VG.Arm VG.Proof.Mont
+open VG.Proof.X25519.Arm (Rest)
+
+theorem samplePrefix_ok (s : State) {p : Inputs} {l : ScalarLayout p} {slots : List Nat}
+    (h : SampleMemory p l slots s) (saved : ∀ d ∈ slots, d + 4 ≤ 72)
+    (output : OutputBuffer p.privateValue p.k s)
+    (domainSep : Region.Disjoint ⟨State.addr p.domain, p.dom.length⟩ ⟨State.addr p.privateValue, p.k⟩)
+    (stackSep : Region.Disjoint ⟨State.addr s.sp, 72⟩ ⟨State.addr p.privateValue, p.k⟩)
+    (source : s.gpr .r1 = p.entropy) (dest : s.gpr .r0 = p.privateValue)
+    (count : s.gpr .lr = BitVec.ofNat 32 l.lead) (zero : s.gpr .r2 = 0) :
+    WP isa (VG.Impl.Ffdh.Arm.Domain.GenerateKey.unlessZero .lr
+      (.loop (.block VG.Impl.Ffdh.Arm.Domain.GenerateKey.prefixStep) .ne)) s fun t =>
+      SampleMemory p l slots t ∧
+      Spec.Rsa.bytesAt t.mem (State.addr p.privateValue) l.lead = List.replicate l.lead 0 ∧
+      t.gpr .r0 = l.start ∧ t.gpr .r1 = p.entropy + BitVec.ofNat 32 l.lead ∧
+      Frame [⟨State.addr p.privateValue, l.lead⟩] s.mem t.mem ∧ Rest [.r0, .r1, .lr] s t := by
+  have bound : l.lead ≤ p.k := by have := l.lead_lt; omega_using [this]
+  have buf := output.prefix bound
+  refine WP.mono (zeroOptional_ok true s (by have := p.maxLength; omega_using [bound, this]) buf.fits buf.writable
+    zero source dest count) ?_
+  rintro t ⟨bytes, ptr, src, frame, rest⟩
+  have sub : (⟨State.addr p.privateValue, l.lead⟩ : Region).Sub ⟨State.addr p.privateValue, p.k⟩ :=
+    Region.sub_prefix bound
+  have context := h.after_output frame rest (domainSep.sub_right sub) (stackSep.sub_right sub) saved
+  exact ⟨context, bytes, ptr, src, frame, rest⟩
+
+end VG.Proof.Ffdh.Arm
+
+end
+
+/-! Set up native entropy cutting and retain the significant scalar pointer. -/
+
+@[expose] public section
+namespace VG.Proof.Ffdh.Arm
+open VG VG.Arm VG.Proof.Bignum.Arm VG.Proof.Mont
+open VG.Proof.X25519.Arm (Rest)
+
+theorem sampleScalarArgs_ok (s : State) {p : Inputs} {l : ScalarLayout p} {slots : List Nat}
+    (h : Context p slots s)
+    (width : s.mem.readW (off (State.addr s.sp) 20) 32 = BitVec.ofNat 32 l.width) (h32 : 32 ∈ slots) (h40 : 40 ∈ slots) (h48 : 48 ∈ slots) :
+    WP isa (.block VG.Impl.Ffdh.Arm.Domain.GenerateKey.scalarArgs) s fun t =>
+      (t.gpr .r0 = p.privateValue ∧ t.gpr .r1 = p.entropy ∧ t.gpr .lr = BitVec.ofNat 32 l.lead ∧
+        t.gpr .r2 = 0 ∧ t.mem = s.mem.writeW (off (State.addr s.sp) 16) l.start) ∧
+      Rest [.r0, .r1, .r2, .r3, .r12, .lr] s t := by
+  have addr (d : Nat) (hd : d + 4 ≤ 72) :
+      State.addr (s.sp + BitVec.ofNat 32 d) = off (State.addr s.sp) d :=
+    VG.Arm.addr_add (by have := h.locals.space.nowrap; omega_using [hd, this])
+  have r20 := h.locals.read (d := 20) (by decide)
+  have r32 := h.locals.read (d := 32) (by decide)
+  have r40 := h.locals.read (d := 40) (by decide)
+  have r48 := h.locals.read (d := 48) (by decide)
+  have w16 := h.locals.space.write (off := 16) (by decide)
+  have leadCount : BitVec.ofNat 32 p.k - BitVec.ofNat 32 l.width = BitVec.ofNat 32 l.lead := by
+    rw [Offset.ofNat_sub_ofNat l.width_bounds.2]
+    apply congrArg (BitVec.ofNat 32)
+    have := l.lead_lt
+    unfold ScalarLayout.width
+    omega_using [this]
+  refine withRest_all [.r0, .r1, .r2, .r3, .r12, .lr] ?_ (by rfl) (by rfl)
+  unfold VG.Impl.Ffdh.Arm.Domain.GenerateKey.scalarArgs VG.Impl.Ffdh.Arm.Domain.st
+  ffrun [addr 20 (by decide), addr 32 (by decide), addr 40 (by decide), addr 48 (by decide),
+    addr 16 (by decide), r20, r32, r40, r48, w16, width, h.saved 32 h32,
+    h.saved 40 h40, h.saved 48 h48, Inputs.slotValue, ScalarLayout.start, leadCount, BitVec.add_zero, off]
+
+theorem sampleScalarArgs_retained (s : State) {p : Inputs} {l : ScalarLayout p} {slots : List Nat}
+    (h : Context p slots s) (stable : stableSlots slots = true) (special : sampleSlots slots)
+    (width : s.mem.readW (off (State.addr s.sp) 20) 32 = BitVec.ofNat 32 l.width)
+    (mask : s.mem.readW (off (State.addr s.sp) 68) 32 = l.mask)
+    (h32 : 32 ∈ slots) (h40 : 40 ∈ slots) (h48 : 48 ∈ slots) :
+    WP isa (.block VG.Impl.Ffdh.Arm.Domain.GenerateKey.scalarArgs) s fun t =>
+      SampleMemory p l slots t ∧ t.gpr .r0 = p.privateValue ∧ t.gpr .r1 = p.entropy ∧
+      t.gpr .lr = BitVec.ofNat 32 l.lead ∧ t.gpr .r2 = 0 ∧
+      Frame [⟨off (State.addr s.sp) 16, 4⟩] s.mem t.mem ∧ Rest [.r0, .r1, .r2, .r3, .r12, .lr] s t := by
+  refine WP.mono (sampleScalarArgs_ok s h width h32 h40 h48) ?_
+  rintro t ⟨⟨dst, src, count, zero, mem⟩, rest⟩
+  have frame : Frame [⟨off (State.addr s.sp) 16, 4⟩] s.mem t.mem := by
+    rw [mem]
+    exact (Frame.refl _ _).writeW (by simp) _ (Region.contains_self _ _)
+  have context := h.toArgumentMemory.after_frame frame rest
+    (by intro r hr; have er := List.mem_singleton.mp hr; subst r; exact h.domainStack.sub_right (Offset.sub_base _ (by decide)))
+    (by
+      intro d hd r hr
+      have er := List.mem_singleton.mp hr; subst r
+      have bounds := stableSlots_at stable hd
+      have item := List.all_eq_true.mp stable d hd
+      simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, bne_iff_ne] at item
+      have excluded := special d hd
+      exact Offset.disjoint _ (by omega_using [excluded]) (by have := h.locals.space.nowrap; omega_using [bounds])
+        (by have := h.locals.space.nowrap; omega_using []))
+  have keep (d : Nat) (hd : d = 20 ∨ d = 68) :
+      t.mem.readW (off (State.addr t.sp) d) 32 = s.mem.readW (off (State.addr s.sp) d) 32 := by
+    rw [rest.sp, mem]
+    apply Mem.readW_writeW_sep _ (by decide)
+    exact Offset.sep _ (by rcases hd with rfl | rfl <;> decide) (by rcases hd with rfl | rfl <;> decide) (by decide)
+  refine ⟨⟨context, ?_, (keep 20 (by simp)).trans width, (keep 68 (by simp)).trans mask⟩,
+    dst, src, count, zero, frame, rest⟩
+  rw [rest.sp, mem, Mem.readW_writeW_self32]
+
+end VG.Proof.Ffdh.Arm
+
+end
 
 /-! ### `Ffdh.Arm.SampleCut`, which only this module used -/
 
@@ -190,7 +489,6 @@ end VG.Proof.Ffdh.Arm
 end
 
 end
-
 
 /-! Copy the scalar suffix after its first significant byte, including the
 single-byte-bound case where the suffix is empty. -/
@@ -297,7 +595,6 @@ end VG.Proof.Ffdh.Arm
 end
 
 end
-
 
 /-! Native entropy cutting produces exactly the shared scalar encoding. -/
 
@@ -1254,7 +1551,6 @@ theorem cachedKeyGenerate_contract_ct (prepare sample tail : Prog isa)
     rw [← domEq, domain]
     exact domainBytes
 
-
 end VG.Proof.Ffdh.Arm
 
 end
@@ -1307,7 +1603,6 @@ end VG.Proof.Bignum.Arm.CombExp
 end
 
 end
-
 
 /-! The public comb schedule computes the same full scalar power as direct exponentiation. -/
 

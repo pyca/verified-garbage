@@ -1,18 +1,63 @@
 module
 
-public import VerifiedGarbage.Proof.Camellia.Arm.Crypt8
-import VerifiedGarbage.Proof.Framework.Arm.Bytes
-public import VerifiedGarbage.Proof.Camellia.Common
-import VerifiedGarbage.Proof.Framework.Arm.RegUpd
-import VerifiedGarbage.Proof.Framework.Arm.Exec
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Camellia.Scratch
-import VerifiedGarbage.Proof.Camellia.Layout32
 public import VerifiedGarbage.Impl.Camellia.Arm.ExpandKey
-import VerifiedGarbage.Proof.Framework.PlainSimp
-import VerifiedGarbage.Proof.Camellia.Planes32
+public import VerifiedGarbage.Impl.Camellia.Planes32
+public import VerifiedGarbage.Proof.Camellia.Arm.Crypt8
 public import VerifiedGarbage.Proof.Camellia.Arm.Round
+public import VerifiedGarbage.Proof.Camellia.Bitsliced32
+public import VerifiedGarbage.Proof.Camellia.Common
+import VerifiedGarbage.Proof.Camellia.Layout32
+import VerifiedGarbage.Proof.Camellia.Scratch
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Arm.Bytes
+import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.RegUpd
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.PlainSimp
+
+
+/-!
+# Planes of Camellia's 64-bit constants, on 32-bit targets
+
+`sigma_rel`: the planes `keyPlane32` of a constant hold it in every lane,
+as the bitsliced rounds read a table entry (`W32.HalfRel`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Camellia
+
+open VG.Impl.Camellia (planeBits32 keyPlane32)
+
+theorem testBit_planeBits32 (x : BitVec 64) (w j n p : Nat) :
+    (planeBits32 x w j n).testBit p = (decide (p < n) && x.getLsbD (56 - 8 * (4 * w + p / 8) + j)) := by
+  induction n with
+  | zero => simp [planeBits32]
+  | succ n ih =>
+    rw [planeBits32, Nat.testBit_or, ih]
+    have hlt : (decide (p < n + 1)) = (decide (p < n) || decide (p = n)) := by
+      by_cases h : p < n <;> by_cases h' : p = n <;> simp [h, h'] <;> omega_arith
+    rw [hlt]
+    by_cases hpn : p = n
+    · subst hpn; split <;> simp_all
+    · split <;> simp [hpn, Ne.symm hpn]
+
+theorem keyPlane32_bit (x : BitVec 64) (w j : Nat) {p : Nat} (hp : p < 32) :
+    (keyPlane32 x w j).getLsbD p = x.getLsbD (56 - 8 * (4 * w + p / 8) + j) := by
+  rw [keyPlane32, BitVec.getLsbD_ofNat, testBit_planeBits32]
+  simp [hp]
+
+/-- The planes of a constant hold it in every lane. -/
+theorem sigma_rel (x : BitVec 64) : W32.HalfRel (fun k => keyPlane32 x (k / 8) (k % 8)) fun _ => x := by
+  intro b hb c hc j hj
+  rw [keyPlane32_bit _ _ _ (by omega_using [hb]), getLsbD_byteOf _ hc hj, show (8 * (c / 4) + j) / 8 = c / 4 by omega_using [hj],
+    show (8 * (c / 4) + j) % 8 = j by omega_using [hj], show (8 * (c % 4) + b) / 8 = c % 4 by omega_using [hb],
+    show 4 * (c / 4) + c % 4 = c by omega_using []]
+
+end VG.Proof.Camellia
+
+end
 
 /-! ### `Camellia.Arm.KeyPair`, which only this module used -/
 
@@ -85,7 +130,6 @@ end VG.Proof.Camellia.Arm
 end
 
 end
-
 
 /-!
 # Camellia's key schedule on ARMv7: a pair of rounds on one value
@@ -1659,7 +1703,6 @@ end
 
 end
 
-
 /-!
 # Camellia's key schedule on ARMv7: the whole function
 
@@ -1829,7 +1872,6 @@ theorem ekHead_wp {s₀ : State} (hp : expandKeyArm.pre s₀) {c : Prog isa} {Q 
       have := hc.frame; rw [hb₃] at this
       exact this.sub fun r hr => ⟨_, List.mem_singleton_self _, ctx_sub_scr fitB r hr⟩
     exact f₁.trans (h₂.frame.trans f₃)
-
 
 theorem saved_not_rev : ∀ i < 9, savedSlot + i ∉ revSlots := by decide +kernel
 

@@ -1,30 +1,51 @@
 module
 
-public import VerifiedGarbage.Proof.Aes.X86.AesNi.KeyContext
-public import VerifiedGarbage.Proof.Aes.X86.AesNi.KeyPrologue
-import VerifiedGarbage.Proof.Aes.X86.AesNi.KeyRecurrence
+public import VerifiedGarbage.Proof.Aes.Contract
+public import VerifiedGarbage.Proof.Aes.KeyExp
+public import VerifiedGarbage.Proof.Aes.Sbox0
 public import VerifiedGarbage.Proof.Aes.X86.AesNi.KeyArith
+public import VerifiedGarbage.Proof.Aes.X86.AesNi.KeyPrologue
+public import VerifiedGarbage.Proof.Aes.X86.ExpandKeyCT
+public import VerifiedGarbage.Proof.Framework.X86.Linear
+public import VerifiedGarbage.Proof.Framework.X86.Spill
+public import VerifiedGarbage.Proof.Framework.X86.Wp
+public import VerifiedGarbage.Spec.Aes.Contract
+import VerifiedGarbage.Proof.Aes.X86.AesNi.CT
+import VerifiedGarbage.Proof.Aes.X86.AesNi.KeyRecurrence
+import VerifiedGarbage.Proof.Aes.X86.AesNi.Lit
+import VerifiedGarbage.Proof.Aes.X86.Ctr32
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
-public import VerifiedGarbage.Proof.Aes.X86.ExpandKeyCT
 import VerifiedGarbage.Proof.Framework.X86.Exec
-import VerifiedGarbage.Proof.Framework.X86.SseRegUpd
 import VerifiedGarbage.Proof.Framework.X86.Reduce
-import VerifiedGarbage.Proof.Framework.X86.Sse
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
-import VerifiedGarbage.Proof.Framework.PlainSimp
-import VerifiedGarbage.Proof.Aes.X86.AesNi.CT
-public import VerifiedGarbage.Spec.Aes.Contract
-public import VerifiedGarbage.Proof.Aes.Contract
-import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Aes.X86.AesNi.Lit
-public import VerifiedGarbage.Proof.Framework.X86.Linear
-public import VerifiedGarbage.Proof.Aes.Sbox0
-public import VerifiedGarbage.Proof.Framework.X86.Wp
-public import VerifiedGarbage.Proof.Framework.X86.Spill
-import VerifiedGarbage.Proof.Aes.X86.Ctr32
-public import VerifiedGarbage.Proof.Aes.KeyExp
-import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.X86.Sse
+import VerifiedGarbage.Proof.Framework.X86.SseRegUpd
+
+
+/-! ## Aes.X86.AesNi.KeyContext -/
+
+@[expose] public section
+
+namespace VG.Proof.Aes.X86.AesNi
+open VG VG.X86
+open VG.Proof.Aes.X86 (keyP ekSchP ekSchR)
+
+/-- A complete schedule, with the unchanged body-entry GPRs and declared frame. -/
+structure KeyDone (s₀ entry : State) (nk : Nat) (s : State) : Prop where
+  words : Good s.mem ((ekSchP s₀).setWidth 64)
+    (W s₀.mem ((keyP s₀).setWidth 64) nk) (4 * (nk + 7))
+  gpr : s.gpr = entry.gpr
+  rd : s.rd = entry.rd
+  wr : s.wr = entry.wr
+  frame : Frame [ekSchR s₀] s₀.mem s.mem
+
+end VG.Proof.Aes.X86.AesNi
+
+end
 
 /-! ### `Aes.X86.AesNi.KeyVerified`, which the modules that import this one used -/
 
@@ -526,7 +547,6 @@ theorem temp_wp {i : Nat} {s : State} (hi : WInv s₁ S B kl nk i s) :
         u₄.rd u₄.wr h0 ?_)
       rw [kTemp, ite_eq_right h0, ite_eq_right (show ¬ (nk > 6 ∧ i % nk = 4) by omega_arith)]
 
-
 theorem WSetup.frame_disj {o : Nat} (h1 : rcOff + 4 ≤ o) (h2 : o + 4 ≤ 512) :
     ∀ r ∈ [reg32 B 256, ⟨addr B rcOff, 4⟩], Region.Disjoint ⟨addr B o, 4⟩ r := fun r hr => by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -719,7 +739,6 @@ theorem store_wp {i : Nat} {s s₂ : State} (hi : WInv s₁ S B kl nk i s) (hm :
       have : i % nk + 1 < nk := by simp at hb; omega_arith
       rw [Nat.add_mod, Nat.mod_eq_of_lt (show 1 < nk by omega_arith), Nat.mod_eq_of_lt this]
     refine WP.block_nil (hq s₁₄ (by rw [u₁₄.gpr, ecx₁₃, h1, Nat.mul_succ]) (fun _ _ => rfl) rfl rfl rfl)
-
 
 theorem word_ok {i : Nat} {s : State} (hi : WInv s₁ S B kl nk i s) :
     WP isa wordBody s fun s' => (s'.zf = some false ∧ WInv s₁ S B kl nk (i + 1) s') ∨
@@ -1244,7 +1263,6 @@ end
 
 end
 
-
 @[expose] public section
 
 namespace VG.Proof.Aes.X86.AesNi
@@ -1290,13 +1308,11 @@ end
 
 end
 
-
 @[expose] public section
 
 namespace VG.Proof.Aes.X86.AesNi
 open VG VG.X86
 open VG.Proof.Aes.X86 (EPre keyLen ekSat)
-
 
 theorem expandKey_correct (bodies : KeyBodies) (s : State) (hs : Proof.Aes.expandKeyX86.pre s) :
     ∃ t s', Exec isa Impl.Aes.X86.AesNi.expandKey s t s' ∧ abiPreserved s s' ∧
@@ -1389,17 +1405,15 @@ theorem kstepB6_exec (off : Nat) (st : State)
       ∀ x, x ≠ .xmm2 → x ≠ .xmm3 → x ≠ .xmm4 → st'.xmm x = st.xmm x := by
   apply WP.of_runBlock
   simp only [reduceCtorEq, ↓reduceIte, kstepB6, runBlock_cons, runStep_some, runBlock_nil, reduceExec,
-    XOp.exec, isa, xmm_setXmm, gpr_setXmm, mem_setXmm, rd_setXmm, wr_setXmm, State.store128, ea_setXmm, hw, 
+    XOp.exec, isa, xmm_setXmm, gpr_setXmm, mem_setXmm, rd_setXmm, wr_setXmm, State.store128, ea_setXmm, hw,
     Option.some.injEq, exists_eq_left', eval_movdqa, pslldq4, eval_pxor']
   exact ⟨rfl, rfl, trivial, trivial, trivial, fun x h1 h2 h3 => by simp only [h1, h2, h3, ite_false]⟩
-
 
 end VG.Proof.Aes.X86.AesNi
 
 end
 
 end
-
 
 @[expose] public section
 
@@ -1473,7 +1487,6 @@ theorem key_step_ok {s₀ entry s : State} {nk K n : Nat} (hp : EPre s₀)
   refine WP.mono (kstep_exec d src sel r (4 * K) s hd3 hd4 (h.writable hp hs hK))
     fun s' ⟨val, mem, gpr, rd, wr, other⟩ => ?_
   exact ⟨h.stored hp hs _ hn hv hK mem gpr rd wr, val, other⟩
-
 
 theorem key_load_ok {s₀ entry s : State} {nk K off : Nat} (hp : EPre s₀)
     (hs : KeyReady s₀ entry) (h : KeyBody s₀ entry nk K s) (x : XReg)
@@ -1549,7 +1562,6 @@ theorem expand128_ok (s₀ entry : State) (hp : EPre s₀) (hs : KeyReady s₀ e
   have hI : KeyInv128 s₀ entry 0 s₂ := ⟨h₂, by rw [x₂]; simpa only [Nat.mul_zero, Nat.zero_add] using ha⟩
   exact WP.mono (key128_rounds hp hs 10 (by decide) hI) fun _ hfin =>
     ⟨hfin.words, hfin.gpr, hfin.rd, hfin.wr, hfin.frame⟩
-
 
 theorem key_load_words {s₀ entry s : State} {nk K off : Nat} (hp : EPre s₀)
     (hs : KeyReady s₀ entry) (h : KeyBody s₀ entry nk K s) (x : XReg)
@@ -1646,7 +1658,6 @@ theorem expand256_ok (s₀ entry : State) (hp : EPre s₀) (hs : KeyReady s₀ e
   refine WP.mono (key256_initial s₀ entry hp hs hlen) fun s₁ h₁ => ?_
   rw [WP.block_append_iff]
   exact WP.mono (key256_rounds hp hs 6 (by decide) h₁) fun _ hfin => key256_last hp hs hfin
-
 
 structure KeyInv192 (s₀ entry : State) (k : Nat) (s : State) : Prop extends KeyBody s₀ entry 6 (6 * (k + 1)) s where
   a : ∀ j < 4, dword (s.xmm .xmm1) j = W s₀.mem ((keyP s₀).setWidth 64) 6 (6 * k + j)
