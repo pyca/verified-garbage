@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombH
-public import VerifiedGarbage.Proof.Ecdsa.Arm.HCombC
+public import VerifiedGarbage.Proof.Ecdsa.Arm.HCombS
 import VerifiedGarbage.Proof.P384.Prime
 import VerifiedGarbage.Proof.Weierstrass.Law3
 public import VerifiedGarbage.Impl.NatPairs
@@ -12,7 +12,6 @@ import VerifiedGarbage.Proof.P384.Arm.CombLit
 import VerifiedGarbage.Proof.Ecdsa.Arm.P384.Umaal
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
-import VerifiedGarbage.Proof.P384.Comb7
 import VerifiedGarbage.Proof.Weierstrass.Arm.MontModuli
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.PlainSimp
@@ -20,7 +19,7 @@ public import VerifiedGarbage.Proof.Weierstrass.Arm.LadderP
 public import VerifiedGarbage.Proof.Framework.ConstMem
 public import VerifiedGarbage.TCB.Arm.Target
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
-public import VerifiedGarbage.Proof.P384.HComb4
+public import VerifiedGarbage.Proof.P384.HComb6
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Weierstrass.BytesLen
 
@@ -50,14 +49,14 @@ theorem comb_layout (u : Bool := false) : Layout (p384CombWith u) := by
 
 theorem comb_config (hC : Law Spec.P384.curve) (u : Bool := false) :
     HConfig (p384CombWith u) Spec.P384.curve
-      (ptN Spec.P384.curve Proof.P384.hcombP) hcomb4 4
+      (ptN Spec.P384.curve Proof.P384.hcomb6P) hcomb6 2
       ((VG.Impl.Ecdsa.Arm.p384With u).sl VG.Impl.Ecdsa.Arm.DX) where
   layout := comb_layout u
   fieldK := rfl
   fieldM := rfl
   modulus := Mont.p384p_ok
   unit := unitMod_pow_two (by decide +kernel +revert) _
-  hamb := (Proof.P384.hcomb4Ok hC).1
+  hamb := Proof.P384.hcomb6Ok hC
   one_lt := by decide +kernel +revert
   one := toM_one (unitMod_pow_two (by decide +kernel +revert) _)
   w2 := by decide +revert
@@ -77,9 +76,9 @@ theorem comb_config (hC : Law Spec.P384.curve) (u : Bool := false) :
   encEntry := by decide +revert
   encH := by decide +revert
 
-theorem comb_words_length : p384CombWords.length = 13056 := by
+theorem comb_words_length : p384CombWords.length = 12288 := by
   unfold p384CombWords
-  rw [tcombWords_length (H := 64) (J := 17) (by rfl) (by decide)]
+  rw [tcombWords_length (H := 32) (J := 32) (by rfl) (by decide)]
 
 @[irreducible] def combSatMem : Mem := constMem 0x100000 p384CombWords
 
@@ -92,7 +91,7 @@ def combSatState : State where
   c := false
   v := false
   mem := combSatMem
-  rd := [⟨0x12000,48⟩,⟨0x14000,48⟩,⟨0x16000,48⟩,⟨0x20000,4⟩,⟨0x100000,104448⟩]
+  rd := [⟨0x12000,48⟩,⟨0x14000,48⟩,⟨0x16000,48⟩,⟨0x20000,4⟩,⟨0x100000,98304⟩]
   wr := [⟨0x10000,96⟩,⟨0,8192⟩]
   syms _ := 0x100000
 
@@ -114,12 +113,19 @@ open VG.Proof.Mont VG.Proof.Mont.Arm VG.Proof.Weierstrass VG.Proof.Weierstrass.A
 open VG.Proof.Weierstrass.Arm.TComb
 
 theorem comb_words_eq (u : Bool) : tableWords (p384CombWith u) Spec.P384.curve
-    (VG.Impl.P384.hcomb4 ++ VG.Impl.P384.hcomb4S) = p384CombWords := by
+    VG.Impl.P384.hcomb6 = p384CombWords := by
   unfold p384CombWords
   rfl
 
 theorem comb_writes_cover (u : Bool) : ∀ w ∈ hPrepWf (p384With u) ++ writes (p384CombWith u),
     ∃ v ∈ genW (p384With u), v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide +kernel +revert
+
+theorem comb_fix_cover (u : Bool) : ∀ w ∈ hfixW (p384With u), ∃ v ∈ genW (p384With u),
+    v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by cases u <;> decide +kernel
+
+theorem comb_k_apart (u : Bool) : ∀ w ∈ genW (p384With u),
+    (p384With u).sl K + 8 * (p384With u).n ≤ w.1 ∨ w.1 + w.2 ≤ (p384With u).sl K := by
+  cases u <;> decide +kernel
 
 /-- The comb's code, from `k` in `K`, with the constants in place. -/
 theorem comb_body_ok (hC : Law Spec.P384.curve) {u : Bool} {s : State} {base T : Addr} {k : Nat}
@@ -131,12 +137,34 @@ theorem comb_body_ok (hC : Law Spec.P384.curve) {u : Bool} {s : State} {base T :
     WP isa (combGeneratorP384With u) s (GeneratorPostW (p384With u) base k (genW (p384With u)) s) := by
   rw [← comb_words_eq u] at ht hd
   obtain hT := (VG.Proof.P384.Arm.comb_config hC u).hamb
-  exact hGenC_ok (p384With_ok u) (by cases u <;> decide) (VG.Proof.P384.Arm.comb_config hC u) hC
-    (VG.Proof.Weierstrass.HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide)
-      VG.Proof.P384.n_prime (by decide) (by cases u <;> decide)) (VG.Proof.P384.hcomb4Ok hC).2 (by decide)
-    rfl rfl (comb_writes_cover u) (by cases u <;> decide) (by cases u <;> decide) (by cases u <;> decide) hs hf F ht sym hd
-    (by decide) (by decide) hk (fun h => nomatch h)
-    (.inr ⟨by simp only [Bool.false_eq_true, ↓reduceIte]; exact hkl, by cases u <;> decide⟩)
+  obtain hc0 : (p384With u).hC0 ((p384CombWith u).w * 2 * (p384CombWith u).J) =
+      694062309031186191973521007654973366310363626097168182086 := by cases u <;> decide +kernel
+  obtain hw : (p384CombWith u).w = 6 := by cases u <;> rfl
+  obtain hN : (p384With u).n = 6 := by cases u <;> rfl
+  obtain hCC : (p384With u).C = Spec.P384.curve := by cases u <;> rfl
+  obtain hG : Spec.Weierstrass.mul 717 (Spec.Weierstrass.G (p384With u).C) =
+      ptN (p384With u).C (VG.Impl.P384.hcomb6G717.1, VG.Impl.P384.hcomb6G717.2) := by
+    cases u <;> exact VG.Proof.P384.mul717 hC
+  obtain hGn : Spec.Weierstrass.mul ((p384With u).C.n - 717) (Spec.Weierstrass.G (p384With u).C) =
+      ptN (p384With u).C (VG.Impl.P384.hcomb6G717.1, (p384With u).C.p - VG.Impl.P384.hcomb6G717.2) := by
+    cases u <;> exact VG.Proof.P384.mulN717 hC
+  obtain hG2 : Spec.Weierstrass.mul ((p384With u).C.n + 717) (Spec.Weierstrass.G (p384With u).C) =
+      Spec.Weierstrass.mul 717 (Spec.Weierstrass.G (p384With u).C) := by
+    cases u <;> exact mul_eq_of_mod hC hT.onP hT.dbl hT.ord (by decide) (N := 384) (by decide +kernel) (by decide)
+      (by decide +kernel) (Nat.add_mod_left _ _).symm
+  refine hGenS_ok (p384With_ok u) (by cases u <;> decide) (VG.Proof.P384.Arm.comb_config hC u) hC
+    (hsafe2_of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide) VG.Proof.P384.n_prime (by decide)
+      (by cases u <;> decide))
+    rfl rfl (comb_writes_cover u) (comb_fix_cover u) (by cases u <;> decide) (by cases u <;> decide)
+    (by cases u <;> decide) (by cases u <;> decide +kernel) hG hGn hG2 (by cases u <;> decide +kernel) ?_
+    hs hf F ht sym hd (by decide) (by decide) (comb_k_apart u) hk (by cases u <;> exact hkl)
+  rw [hc0, hw]
+  intro k hk a1 a2 a3
+  obtain r := safe62 (n := Spec.P384.curve.n) (c0 := 694062309031186191973521007654973366310363626097168182086)
+    (k1 := 717) (L := 8 * Spec.P384.curve.len) (by decide) (by decide +kernel) (by decide) (by decide)
+    (by decide +kernel) VG.Proof.P384.hcomb6Lo VG.Proof.P384.hcomb6Hi k (by cases u <;> exact hk)
+    (by cases u <;> exact a1) (by cases u <;> exact a2) (by cases u <;> exact a3)
+  cases u <;> exact r
 
 theorem comb_save_apart (u : Bool) : ∀ w ∈ genW (p384With u),
     mulGSaveP384With u + 36 ≤ w.1 ∨ w.1 + w.2 ≤ mulGSaveP384With u := by

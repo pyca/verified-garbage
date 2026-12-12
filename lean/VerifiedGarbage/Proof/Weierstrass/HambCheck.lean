@@ -231,4 +231,65 @@ theorem hambOk_of_check (hC : Law C) {nc t s nb : Nat} {gh : Nat × Nat} {pw zs 
   · -- `[n]P = O`.
     exact mul_of_ladRep hC hon (rep_affine' hC _ _) hnb hlad
 
+
+
+
+/-! ## Multiples of `G` the signed comb sets after it -/
+
+/-- `[k]G = r` by the steps of `Spec.Weierstrass.mul`, from the top: for each
+halving, the double `d` of `q = [k / 2]G` (a tangent) and, for odd `k`, `d + G`
+(a chord), checked without inverses; and `[1]G = G`. -/
+def mulChainOk (C : Curve) : Nat → List ((Nat × Nat) × (Nat × Nat)) → Nat × Nat → Bool
+  | k, [], r => k == 1 && r == (C.gx, C.gy)
+  | k, (d, q) :: rest, r => k != 0 && decide (d.1 < C.p) && tangentOk C.p C.a q.1 q.2 d.1 d.2 &&
+      (if k % 2 = 0 then r == d else
+        decide (d.1 < C.p) && decide (C.gx < C.p) && decide (d.2 < C.p) && decide (r.1 < C.p) &&
+          chordOk C.p d.1 d.2 C.gx C.gy r.1 r.2) &&
+      mulChainOk C (k / 2) rest q
+
+theorem mul_of_chain (hC : Law C) :
+    ∀ {k : Nat} {l : List ((Nat × Nat) × (Nat × Nat))} {r : Nat × Nat}, mulChainOk C k l r = true →
+      mul k (G C) = ptN C r
+  | k, [], r, h => by
+    simp only [mulChainOk, Bool.and_eq_true, beq_iff_eq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact mul_one_pt _
+  | k, (d, q) :: rest, r, h => by
+    simp only [mulChainOk, Bool.and_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq] at h
+    obtain ⟨⟨⟨⟨hk, hd⟩, ht⟩, hr⟩, hrest⟩ := h
+    have hq := mul_of_chain hC hrest
+    have hdbl : Spec.Weierstrass.add (mul (k / 2) (G C)) (mul (k / 2) (G C)) = ptN C d := by
+      rw [hq]; exact hC.tangent hd ht
+    rw [Spec.Weierstrass.mul]
+    simp only [hk, ↓reduceIte]
+    rw [hdbl]
+    by_cases h2 : k % 2 = 0
+    · rw [ite_eq_left h2] at hr ⊢
+      rw [beq_iff_eq.mp hr]
+    · rw [ite_eq_right h2] at hr ⊢
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hr
+      obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := hr
+      exact hC.chord (x1 := d.1) (y1 := d.2) (x2 := C.gx) (y2 := C.gy) h1 h2 h3 h4 h5
+
+/-- `[n - k]G` is `[k]G` reflected, for `P` with `2 P = G` and `[n]P = O`. -/
+theorem mul_n_sub_of_half (hC : Law C) {P : Point C} (hP : onCurve C P = true)
+    (h2 : Spec.Weierstrass.add P P = G C) (hn : mul C.n P = .infinity) {k : Nat} (hk : k ≤ C.n) :
+    mul (C.n - k) (G C) = negPt (mul k (G C)) := by
+  obtain ⟨A, _, f, hf⟩ := hC.group
+  have hG : onCurve C (G C) = true := by rw [← h2]; exact hC.onCurve_add hP hP
+  have hinf : f .infinity = 0 := by
+    have := hf.mul hP 0
+    rwa [show mul 0 P = .infinity by rw [Spec.Weierstrass.mul]; simp, Int.natCast_zero,
+      Lean.Grind.IntModule.zero_zsmul] at this
+  have hnP : (C.n : Int) • f P = 0 := by rw [← hf.mul hP, hn, hinf]
+  have fG : f (G C) = f P + f P := by rw [← h2, hf.add hP hP]
+  have hnG : (C.n : Int) • f (G C) = 0 := by
+    rw [fG, Lean.Grind.IntModule.zsmul_add, hnP, Lean.Grind.AddCommMonoid.add_zero]
+  apply hf.inj (hC.onCurve_mul hG _) (onCurve_negPt (hC.onCurve_mul hG _))
+  rw [hf.neg (hC.onCurve_mul hG _), hf.mul hG, hf.mul hG]
+  have e : ((C.n - k : Nat) : Int) • f (G C) + (k : Int) • f (G C) = 0 := by
+    rw [← Lean.Grind.IntModule.add_zsmul, ← hnG]; congr 1; omega_using [hk]
+  grind
+
+
 end VG.Proof.Weierstrass

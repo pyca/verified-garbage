@@ -1,19 +1,19 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.Arm.HCombC
+public import VerifiedGarbage.Impl.Ecdsa.Arm.HComb
 public import VerifiedGarbage.Impl.Ecdsa.P384.Arm
-public import VerifiedGarbage.Impl.P384.HComb4Table
+public import VerifiedGarbage.Impl.P384.HComb6Table
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Impl.EcKey.Arm
 public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
 /-! # P-384's generator by Hamburg's signed comb on 32-bit ARM
 
-Hamburg's comb (`Impl/Weierstrass/Arm/TCombHC.lean`, `Cfg.hGenC`: its combs in ascending order, with incomplete
-additions, the top combs summed undoubled) of `14` combs of `7` teeth `4` bits apart, with P-384's tables in four
-rounds and the top comb's scaled rows (`Impl/P384/HComb4Table.lean`), and signing,
-public-key derivation and verification with it in place of the ladder for
-`[k]G`, from `k` (or `u`) in `K`. -/
+Hamburg's comb (`Impl/Weierstrass/Arm/TCombH.lean`, `Cfg.hGenS`: one Jacobian accumulator, its combs from the
+top down, with incomplete additions and no tail) of `32` combs of `6` teeth `2` bits apart, with P-384's
+tables (`Impl/P384/HComb6Table.lean`), on the bits of `k mod n`, then the results of the scalars below
+`2^384` its last addition cannot give (`k mod n` one of `717`, `n - 717`), and signing, public-key derivation and verification with it in place of the
+ladder for `[k]G`, from `k` (or `u`) in `K`. -/
 
 @[expose] public section
 namespace VG.Impl.Weierstrass.Arm
@@ -23,21 +23,22 @@ at `ZERO`, `-y` in `ACC`, the bits of `B` in the ladder's slots from `DX`),
 its point additions by `vg_p384_point_add_umaal` if `u`. -/
 def p384CombWith (u : Bool) : TCombCfg :=
   let c := VG.Impl.Ecdsa.Arm.p384With u
-  { L := c.ladderCfg, F := c.SP, w := 7, J := 14, tsym := "VG_P384_HCOMB"
+  { L := c.ladderCfg, F := c.SP, w := 6, J := 32, tsym := "VG_P384_HCOMB"
     start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO,
     neg := c.sl VG.Impl.Ecdsa.Arm.ACC, u := u }
 
 def p384Comb : TCombCfg := p384CombWith false
 
 @[irreducible] def p384CombWords : List (BitVec 64) :=
-  VG.Impl.Weierstrass.tcombWords 6 (2^384) VG.Spec.P384.curve.p (VG.Impl.P384.hcomb4 ++ VG.Impl.P384.hcomb4S)
+  VG.Impl.Weierstrass.tcombWords 6 (2^384) VG.Spec.P384.curve.p VG.Impl.P384.hcomb6
 
 def p384CombConsts : List (String × List (BitVec 64)) :=
   [(p384Comb.tsym,p384CombWords)]
 
 /-- The comb's code, from `k` in `K`: `vg_p384_mul_g`'s body. -/
 def combGeneratorP384With (u : Bool) : Prog VG.Arm.isa :=
-  (VG.Impl.Ecdsa.Arm.p384With u).hGenC (p384CombWith u) 4 false VG.Impl.Ecdsa.Arm.K
+  (VG.Impl.Ecdsa.Arm.p384With u).hGenS (p384CombWith u) VG.Impl.Ecdsa.Arm.K 717
+    VG.Impl.P384.hcomb6G717.1 VG.Impl.P384.hcomb6G717.2
 
 /-- Where `vg_p384_mul_g` keeps the callee-saved registers: past the numbered slots, as `vg_<curve>_mul`'s. -/
 def mulGSaveP384With (u : Bool) : Nat := (VG.Impl.Ecdsa.Arm.p384With u).sl VG.Impl.Ecdsa.Arm.nslots
