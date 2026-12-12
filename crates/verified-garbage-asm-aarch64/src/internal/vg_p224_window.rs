@@ -253,7 +253,7 @@ bl {vg_p224_proj_add}
 cbnz x19, 21b
 .inst 0xd65f03c0
 .p2align 6",
-        vg_p224_proj_add = sym crate::ec_p224::vg_p224_proj_add::vg_p224_proj_add,
+        vg_p224_proj_add = sym crate::ecdh_p224::vg_p224_proj_add::vg_p224_proj_add,
         vg_p224_mul4_mod_p = sym crate::ec_p224::vg_p224_mul4_mod_p::vg_p224_mul4_mod_p,
     )
 }
