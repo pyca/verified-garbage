@@ -10,6 +10,7 @@ public import VerifiedGarbage.Impl.Ed25519.Arm.Freeze
 import VerifiedGarbage.Proof.Ed25519.Arm.FieldMemory
 public import VerifiedGarbage.Proof.Ed25519.Arm.FieldProg
 import VerifiedGarbage.Proof.X25519.Arm.Mul
+import VerifiedGarbage.Proof.Framework.Arm.Align
 
 /-! ### `Ed25519.Arm.Freeze`, which this module and modules that import it used -/
 
@@ -299,7 +300,7 @@ theorem freezeCall_ok {s : State} (hc : Ctx b s) (hl : Lim s.mem (State.addr b) 
       Lim t.mem (State.addr b) FR ∧ V t.mem (State.addr b) FR = V s.mem (State.addr b) FR % P := by
   have e0 : Rest [.r12, .lr] s s.callEntry :=
     ⟨fun r hr => State.callEntry_gpr s (by simpa [linkRegs] using hr), rfl, rfl, rfl⟩
-  refine callBody_wp (WP.mono (freezeCore_ok (hc.of_rest e0 (by decide)) hl) fun t ⟨hr, hf, hl', hv⟩ =>
+  refine callBody_wp (VG.Arm.wp_align.mpr <| WP.mono (freezeCore_ok (hc.of_rest e0 (by decide)) hl) fun t ⟨hr, hf, hl', hv⟩ =>
     ⟨hr.gpr _ (by decide), (e0.mono (by decide)).trans (hr.mono (by decide)), hf, hl', hv⟩)
 
 theorem freezeRaw_ok {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) (a : Slot) :

@@ -57,7 +57,8 @@ open VG.Arm VG.Impl.Scrub.Arm
 
 /-- `vg_x25519_base`, with either product of the field (`umaal`):
 `x25519Base umaal`, then the registers a callee may change
-and the flags set to constants. -/
-def x25519Base (umaal : Bool) : Prog isa := scrub 0 (Base.x25519Base umaal)
+and the flags set to constants; its start on a 32-byte boundary (`align 5`, which runs as
+nothing before its first instruction). -/
+def x25519Base (umaal : Bool) : Prog isa := .seq (.block [.align 5]) (scrub 0 (Base.x25519Base umaal))
 
 end VG.Impl.X25519.Arm.Fn

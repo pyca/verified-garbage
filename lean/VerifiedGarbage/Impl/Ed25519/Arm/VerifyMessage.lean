@@ -51,7 +51,8 @@ open VG.Arm VG.Impl.Scrub.Arm
 
 /-- `vg_ed25519_verify`, with either product of the field (`umaal`), then the 280 bytes of
 stack its contract reserves zeroed and the registers a callee may change, but the result,
-and the flags set to constants. -/
-def verify (umaal : Bool) : Prog isa := scrubAll 32 280 (VerifyMessage.code umaal)
+and the flags set to constants; its start on a 32-byte boundary (`align 5`, which runs as
+nothing before its first instruction). -/
+def verify (umaal : Bool) : Prog isa := .seq (.block [.align 5]) (scrubAll 32 280 (VerifyMessage.code umaal))
 
 end VG.Impl.Ed25519.Arm.Fn

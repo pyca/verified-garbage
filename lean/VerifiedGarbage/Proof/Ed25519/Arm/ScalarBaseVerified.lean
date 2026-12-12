@@ -74,6 +74,7 @@ meta import VerifiedGarbage.Proof.X25519.Arm.Invert
 public import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Spec.Ed25519.Contract
+import VerifiedGarbage.Proof.Framework.Arm.Align
 meta import VerifiedGarbage.Spec.Ed25519.Contract
 
 /-! ### `Ed25519.Arm.ScalarBaseCTFrom`, which this module and modules that import it used -/
@@ -526,7 +527,7 @@ theorem scalarBaseFinish_ct (b out : BitVec 32) :
 theorem scalarBase_ct : ConstantTime isa scalarBaseLocal.pre scalarBaseLocal.pub (scalarBase umaal) := by
   have hct (b p out T : BitVec 32) :
       CT (fun x y => BaseWrapCTPre b p out T x ∧ BaseWrapCTPre b p out T y) (scalarBase umaal) (fun _ _ => True) :=
-    RelCT.seq (scalarBaseSetup_ct b p out T)
+    VG.Arm.relCT_align.mpr <| RelCT.seq (scalarBaseSetup_ct b p out T)
       (RelCT.seq (scalarBaseWork_ct b p out T) (scalarBaseFinish_ct b out))
   intro s t tx ty a v hs ht ⟨_, h0, h1, h2, hT⟩ ex ey
   exact (hct (s.gpr .r2) (s.gpr .r1) (s.gpr .r0) (s.syms combSym) _ _ _ _ _ _
@@ -595,6 +596,7 @@ variable {umaal : Bool}
 
 theorem scalarBase_correct {s : State} (h : ScalarBasePre s) :
     WP isa (scalarBase umaal) s fun t => abiPreserved s t ∧ scalarBaseLocal.post s t := by
+  refine VG.Arm.wp_align.mpr ?_
   refine WP.seq (WP.mono_syms (scalarBaseSetup_ok h) fun u ⟨hcu, pu, su, ou, lu, ku, fu⟩ syu => ?_)
   have input : (⟨State.addr (s.gpr .r1), 32⟩ : Region) ∈ s.rd ++ s.wr := by rw [h.rd]; simp
   refine WP.seq (WP.mono (scalarBaseEngine_ok hcu pu h.f1

@@ -57,6 +57,7 @@ meta import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Arm.Align
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 
 /-!
@@ -493,7 +494,7 @@ open VG VG.Arm VG.Arm.Scrub
 /-- `vg_x25519_base`, with either product of the field. -/
 theorem x25519Base (umaal : Bool) :
     VerifiedScrubbed target (Impl.X25519.Arm.Fn.x25519Base umaal) Base.baseSpec 0 :=
-  verifiedScrubbed (api := Spec.X25519.x25519BaseApi)
+  VG.Arm.verifiedScrubbed_align 5 <| verifiedScrubbed (api := Spec.X25519.x25519BaseApi)
     { code := Impl.X25519.Arm.Base.x25519Base umaal, verified := Base.x25519Base_verified }
     (Base.x25519Base_noFrames umaal)
 

@@ -46,6 +46,7 @@ import VerifiedGarbage.Proof.Ed25519.Arm.PointEncode
 import VerifiedGarbage.Proof.Ed25519.Arm.DecodeCTLit
 public import VerifiedGarbage.Impl.Ed25519.Arm.RecoverSign
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.Arm.Align
 meta import VerifiedGarbage.Proof.Ed25519.Arm.FieldProg
 meta import VerifiedGarbage.Proof.Ed25519.Recover
 meta import VerifiedGarbage.Proof.Ed25519.Arm.PointEncode
@@ -1465,7 +1466,7 @@ theorem verify_ct_of_body
     have hb := (bodyCT m T b pk sig challenge).wpDep (fun x y h => ⟨verifyBody_ok h.1.ctx h.1.tbl, verifyBody_ok h.2.ctx h.2.tbl⟩)
     have hb' := hb.mono (fun _ _ h => h) (fun x y ⟨_, a, c, h, hx, hy⟩ =>
       And.intro (hx.1.ctx h.1.ctx.ctx).r0 (hy.1.ctx h.2.ctx.ctx).r0)
-    refine RelCT.seq (verifySetup_ct m T b pk sig challenge) (RelCT.seq hb' ?_)
+    refine VG.Arm.relCT_align.mpr (RelCT.seq (verifySetup_ct m T b pk sig challenge) (RelCT.seq hb' ?_))
     apply ctRegs [.r0] _ (by native_taint_decide)
     intro x y h r hr
     rw [List.mem_singleton] at hr

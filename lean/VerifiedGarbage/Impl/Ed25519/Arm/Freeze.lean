@@ -40,8 +40,9 @@ def freezeCore : List Instr :=
 
 /-- `freezeCore` as a function, `vg_gf25519_r16_freeze`, which every canonical
 reduction calls: it reads only `r0` and the working space, and writes no
-link register. -/
-def freezeCall : Prog isa := .call "vg_gf25519_r16_freeze" (.block freezeCore)
+link register. Its start is on a 32-byte boundary (`align 5`, which runs as nothing
+before its first instruction). -/
+def freezeCall : Prog isa := .call "vg_gf25519_r16_freeze" (.seq (.block [.align 5]) (.block freezeCore))
 
 def freeze (a : Slot) : Prog isa := .seq (.block (freezeCopy a)) freezeCall
 
