@@ -189,10 +189,493 @@ vg_p224_comb:
 	mov BYTE PTR [ebx+4876], al
 	test esi, esi
 	jne 24b
-	mov esi, 4194320
+	mov esi, 8388608
 25:
+	sub esi, 4194304
+	cmp esi, 4194304
+	je 26f
+	mov eax, 576
+	mov ecx, 576
+	mov edx, 800
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 800
+	mov ecx, 512
+	mov edx, 832
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 800
+	mov ecx, 512
+	mov edx, 800
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 544
+	mov ecx, 544
+	mov edx, 864
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 576
+	mov ecx, 544
+	mov edx, 896
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 800
+	mov ecx, 832
+	mov edx, 832
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 864
+	mov ecx, 864
+	mov edx, 864
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 832
+	mov ecx, 832
+	mov edx, 800
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 896
+	mov ecx, 896
+	mov edx, 576
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 832
+	mov ecx, 800
+	mov edx, 832
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 832
+	mov ecx, 832
+	mov edx, 800
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 864
+	mov ecx, 512
+	mov edx, 896
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 896
+	mov ecx, 896
+	mov edx, 896
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 896
+	mov ecx, 800
+	mov edx, 800
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 864
+	mov ecx, 864
+	mov edx, 864
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 896
+	mov ecx, 800
+	mov edx, 512
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 512
+	mov ecx, 896
+	mov edx, 896
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 864
+	mov ecx, 864
+	mov edx, 864
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 896
+	mov ecx, 832
+	mov edx, 896
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 864
+	mov ecx, 896
+	mov edx, 544
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 672
+	mov ecx, 672
+	mov edx, 800
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 800
+	mov ecx, 608
+	mov edx, 832
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 800
+	mov ecx, 608
+	mov edx, 800
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 640
+	mov ecx, 640
+	mov edx, 864
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 672
+	mov ecx, 640
+	mov edx, 896
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 800
+	mov ecx, 832
+	mov edx, 832
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 864
+	mov ecx, 864
+	mov edx, 864
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 832
+	mov ecx, 832
+	mov edx, 800
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 896
+	mov ecx, 896
+	mov edx, 672
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 832
+	mov ecx, 800
+	mov edx, 832
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 832
+	mov ecx, 832
+	mov edx, 800
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 864
+	mov ecx, 608
+	mov edx, 896
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 896
+	mov ecx, 896
+	mov edx, 896
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 896
+	mov ecx, 800
+	mov edx, 800
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 864
+	mov ecx, 864
+	mov edx, 864
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 896
+	mov ecx, 800
+	mov edx, 608
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 608
+	mov ecx, 896
+	mov edx, 896
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 864
+	mov ecx, 864
+	mov edx, 864
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_add_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 896
+	mov ecx, 832
+	mov edx, 896
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 864
+	mov ecx, 896
+	mov edx, 640
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
 26:
-	sub esi, 1
+27:
 	mov eax, esi
 	and eax, 255
 	mov ecx, 14
@@ -1579,10 +2062,14 @@ vg_p224_comb:
 	and edx, ecx
 	xor eax, edx
 	mov DWORD PTR [edi+764], eax
-	cmp esi, 4194319
-	je 27f
-	mov eax, 704
-	mov ecx, 512
+	mov eax, esi
+	and eax, 255
+	cmp eax, 15
+	je 28f
+	cmp esi, 4194304
+	je 210f
+	mov eax, 576
+	mov ecx, 576
 	mov edx, 800
 	push eax
 	push ecx
@@ -1593,81 +2080,21 @@ vg_p224_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 736
-	mov ecx, 544
-	mov edx, 832
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 736
+	mov eax, 800
 	mov ecx, 704
 	mov edx, 896
 	push eax
 	push ecx
 	push edx
 	push edi
-	call {vg_p224_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 544
-	mov ecx, 512
-	mov edx, 928
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 928
-	mov ecx, 896
-	mov edx, 896
-	push eax
-	push ecx
-	push edx
-	push edi
 	call {vg_p224_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 832
-	mov ecx, 800
-	mov edx, 928
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 928
-	mov ecx, 896
-	mov edx, 896
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_sub_mod_p}
 	pop eax
 	pop eax
 	pop eax
 	pop eax
 	mov eax, 576
 	mov ecx, 736
-	mov edx, 928
+	mov edx, 960
 	push eax
 	push ecx
 	push edx
@@ -1677,21 +2104,9 @@ vg_p224_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 544
-	mov ecx, 928
-	mov edx, 928
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 576
-	mov ecx, 704
-	mov edx, 640
+	mov eax, 800
+	mov ecx, 960
+	mov edx, 960
 	push eax
 	push ecx
 	push edx
@@ -1702,32 +2117,8 @@ vg_p224_comb:
 	pop eax
 	pop eax
 	mov eax, 512
-	mov ecx, 640
-	mov edx, 640
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 576
-	mov ecx, 1344
-	mov edx, 672
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 672
-	mov ecx, 640
-	mov edx, 608
+	mov ecx, 896
+	mov edx, 896
 	push eax
 	push ecx
 	push edx
@@ -1737,33 +2128,9 @@ vg_p224_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 608
-	mov ecx, 608
-	mov edx, 672
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 672
-	mov ecx, 608
-	mov edx, 608
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 608
-	mov ecx, 832
-	mov edx, 672
+	mov eax, 544
+	mov ecx, 960
+	mov edx, 960
 	push eax
 	push ecx
 	push edx
@@ -1773,21 +2140,9 @@ vg_p224_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 608
-	mov ecx, 832
-	mov edx, 608
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 640
-	mov ecx, 1344
-	mov edx, 640
+	mov eax, 896
+	mov ecx, 896
+	mov edx, 800
 	push eax
 	push ecx
 	push edx
@@ -1797,117 +2152,45 @@ vg_p224_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 576
+	mov eax, 896
+	mov ecx, 800
+	mov edx, 832
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 800
+	mov ecx, 512
+	mov edx, 864
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 832
+	mov ecx, 544
+	mov edx, 928
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 896
 	mov ecx, 576
-	mov edx, 832
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 576
-	mov ecx, 832
-	mov edx, 864
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 864
-	mov ecx, 640
-	mov edx, 640
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 800
-	mov ecx, 640
-	mov edx, 640
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 640
-	mov ecx, 640
-	mov edx, 832
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 640
-	mov ecx, 832
-	mov edx, 640
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 800
-	mov ecx, 800
-	mov edx, 832
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 800
-	mov ecx, 832
-	mov edx, 800
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 864
-	mov ecx, 800
-	mov edx, 800
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 640
-	mov ecx, 928
-	mov edx, 832
+	mov edx, 576
 	push eax
 	push ecx
 	push edx
@@ -1917,45 +2200,9 @@ vg_p224_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 640
-	mov ecx, 800
-	mov edx, 864
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 672
-	mov ecx, 608
-	mov edx, 640
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 864
-	mov ecx, 640
-	mov edx, 640
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 608
-	mov ecx, 896
-	mov edx, 608
+	mov eax, 960
+	mov ecx, 960
+	mov edx, 512
 	push eax
 	push ecx
 	push edx
@@ -1966,8 +2213,8 @@ vg_p224_comb:
 	pop eax
 	pop eax
 	mov eax, 832
-	mov ecx, 608
-	mov edx, 608
+	mov ecx, 512
+	mov edx, 512
 	push eax
 	push ecx
 	push edx
@@ -1977,9 +2224,45 @@ vg_p224_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 672
-	mov ecx, 928
-	mov edx, 672
+	mov eax, 864
+	mov ecx, 512
+	mov edx, 512
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 864
+	mov ecx, 512
+	mov edx, 512
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 512
+	mov ecx, 864
+	mov edx, 544
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 544
+	mov ecx, 960
+	mov edx, 544
 	push eax
 	push ecx
 	push edx
@@ -1989,80 +2272,20 @@ vg_p224_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 800
-	mov ecx, 896
-	mov edx, 832
+	mov eax, 928
+	mov ecx, 544
+	mov edx, 544
 	push eax
 	push ecx
 	push edx
 	push edi
-	call {vg_p224_mul_mod_p}
+	call {vg_p224_sub_mod_p}
 	pop eax
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 832
-	mov ecx, 672
-	mov edx, 672
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p224_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, DWORD PTR [edi+608]
-	mov DWORD PTR [edi+512], eax
-	mov eax, DWORD PTR [edi+612]
-	mov DWORD PTR [edi+516], eax
-	mov eax, DWORD PTR [edi+616]
-	mov DWORD PTR [edi+520], eax
-	mov eax, DWORD PTR [edi+620]
-	mov DWORD PTR [edi+524], eax
-	mov eax, DWORD PTR [edi+624]
-	mov DWORD PTR [edi+528], eax
-	mov eax, DWORD PTR [edi+628]
-	mov DWORD PTR [edi+532], eax
-	mov eax, DWORD PTR [edi+632]
-	mov DWORD PTR [edi+536], eax
-	mov eax, DWORD PTR [edi+636]
-	mov DWORD PTR [edi+540], eax
-	mov eax, DWORD PTR [edi+640]
-	mov DWORD PTR [edi+544], eax
-	mov eax, DWORD PTR [edi+644]
-	mov DWORD PTR [edi+548], eax
-	mov eax, DWORD PTR [edi+648]
-	mov DWORD PTR [edi+552], eax
-	mov eax, DWORD PTR [edi+652]
-	mov DWORD PTR [edi+556], eax
-	mov eax, DWORD PTR [edi+656]
-	mov DWORD PTR [edi+560], eax
-	mov eax, DWORD PTR [edi+660]
-	mov DWORD PTR [edi+564], eax
-	mov eax, DWORD PTR [edi+664]
-	mov DWORD PTR [edi+568], eax
-	mov eax, DWORD PTR [edi+668]
-	mov DWORD PTR [edi+572], eax
-	mov eax, DWORD PTR [edi+672]
-	mov DWORD PTR [edi+576], eax
-	mov eax, DWORD PTR [edi+676]
-	mov DWORD PTR [edi+580], eax
-	mov eax, DWORD PTR [edi+680]
-	mov DWORD PTR [edi+584], eax
-	mov eax, DWORD PTR [edi+684]
-	mov DWORD PTR [edi+588], eax
-	mov eax, DWORD PTR [edi+688]
-	mov DWORD PTR [edi+592], eax
-	mov eax, DWORD PTR [edi+692]
-	mov DWORD PTR [edi+596], eax
-	mov eax, DWORD PTR [edi+696]
-	mov DWORD PTR [edi+600], eax
-	mov eax, DWORD PTR [edi+700]
-	mov DWORD PTR [edi+604], eax
-	jmp 28f
-27:
+	jmp 211f
+210:
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [edi+512], eax
 	mov eax, DWORD PTR [edi+708]
@@ -2111,59 +2334,406 @@ vg_p224_comb:
 	mov DWORD PTR [edi+600], eax
 	mov eax, DWORD PTR [edi+796]
 	mov DWORD PTR [edi+604], eax
+211:
+	jmp 29f
 28:
+	cmp esi, 4194319
+	je 212f
+	mov eax, 672
+	mov ecx, 672
+	mov edx, 800
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 800
+	mov ecx, 704
+	mov edx, 896
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 672
+	mov ecx, 736
+	mov edx, 960
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 800
+	mov ecx, 960
+	mov edx, 960
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 608
+	mov ecx, 896
+	mov edx, 896
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 640
+	mov ecx, 960
+	mov edx, 960
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 896
+	mov ecx, 896
+	mov edx, 800
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 896
+	mov ecx, 800
+	mov edx, 832
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 800
+	mov ecx, 608
+	mov edx, 864
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 832
+	mov ecx, 640
+	mov edx, 928
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 896
+	mov ecx, 672
+	mov edx, 672
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 960
+	mov ecx, 960
+	mov edx, 608
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 832
+	mov ecx, 608
+	mov edx, 608
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 864
+	mov ecx, 608
+	mov edx, 608
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 864
+	mov ecx, 608
+	mov edx, 608
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 608
+	mov ecx, 864
+	mov edx, 640
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 640
+	mov ecx, 960
+	mov edx, 640
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 928
+	mov ecx, 640
+	mov edx, 640
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_sub_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	jmp 213f
+212:
+	mov eax, DWORD PTR [edi+704]
+	mov DWORD PTR [edi+608], eax
+	mov eax, DWORD PTR [edi+708]
+	mov DWORD PTR [edi+612], eax
+	mov eax, DWORD PTR [edi+712]
+	mov DWORD PTR [edi+616], eax
+	mov eax, DWORD PTR [edi+716]
+	mov DWORD PTR [edi+620], eax
+	mov eax, DWORD PTR [edi+720]
+	mov DWORD PTR [edi+624], eax
+	mov eax, DWORD PTR [edi+724]
+	mov DWORD PTR [edi+628], eax
+	mov eax, DWORD PTR [edi+728]
+	mov DWORD PTR [edi+632], eax
+	mov eax, DWORD PTR [edi+732]
+	mov DWORD PTR [edi+636], eax
+	mov eax, DWORD PTR [edi+736]
+	mov DWORD PTR [edi+640], eax
+	mov eax, DWORD PTR [edi+740]
+	mov DWORD PTR [edi+644], eax
+	mov eax, DWORD PTR [edi+744]
+	mov DWORD PTR [edi+648], eax
+	mov eax, DWORD PTR [edi+748]
+	mov DWORD PTR [edi+652], eax
+	mov eax, DWORD PTR [edi+752]
+	mov DWORD PTR [edi+656], eax
+	mov eax, DWORD PTR [edi+756]
+	mov DWORD PTR [edi+660], eax
+	mov eax, DWORD PTR [edi+760]
+	mov DWORD PTR [edi+664], eax
+	mov eax, DWORD PTR [edi+764]
+	mov DWORD PTR [edi+668], eax
+	mov eax, DWORD PTR [edi+768]
+	mov DWORD PTR [edi+672], eax
+	mov eax, DWORD PTR [edi+772]
+	mov DWORD PTR [edi+676], eax
+	mov eax, DWORD PTR [edi+776]
+	mov DWORD PTR [edi+680], eax
+	mov eax, DWORD PTR [edi+780]
+	mov DWORD PTR [edi+684], eax
+	mov eax, DWORD PTR [edi+784]
+	mov DWORD PTR [edi+688], eax
+	mov eax, DWORD PTR [edi+788]
+	mov DWORD PTR [edi+692], eax
+	mov eax, DWORD PTR [edi+792]
+	mov DWORD PTR [edi+696], eax
+	mov eax, DWORD PTR [edi+796]
+	mov DWORD PTR [edi+700], eax
+213:
+29:
+	add esi, 1
 	mov eax, esi
 	and eax, 255
-	jne 26b
+	cmp eax, 16
+	jne 27b
+	sub esi, 16
 	test esi, esi
-	je 29f
-	mov eax, DWORD PTR [edi+512]
+	jne 25b
+	mov eax, 576
+	mov ecx, 576
+	mov edx, 800
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 576
+	mov ecx, 512
+	mov edx, 512
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 576
+	mov ecx, 800
+	mov edx, 576
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 672
+	mov ecx, 672
+	mov edx, 800
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 672
+	mov ecx, 608
+	mov edx, 608
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, 672
+	mov ecx, 800
+	mov edx, 672
+	push eax
+	push ecx
+	push edx
+	push edi
+	call {vg_p224_mul_mod_p}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [edi+608]
 	mov DWORD PTR [edi+704], eax
-	mov eax, DWORD PTR [edi+516]
+	mov eax, DWORD PTR [edi+612]
 	mov DWORD PTR [edi+708], eax
-	mov eax, DWORD PTR [edi+520]
+	mov eax, DWORD PTR [edi+616]
 	mov DWORD PTR [edi+712], eax
-	mov eax, DWORD PTR [edi+524]
+	mov eax, DWORD PTR [edi+620]
 	mov DWORD PTR [edi+716], eax
-	mov eax, DWORD PTR [edi+528]
+	mov eax, DWORD PTR [edi+624]
 	mov DWORD PTR [edi+720], eax
-	mov eax, DWORD PTR [edi+532]
+	mov eax, DWORD PTR [edi+628]
 	mov DWORD PTR [edi+724], eax
-	mov eax, DWORD PTR [edi+536]
+	mov eax, DWORD PTR [edi+632]
 	mov DWORD PTR [edi+728], eax
-	mov eax, DWORD PTR [edi+540]
+	mov eax, DWORD PTR [edi+636]
 	mov DWORD PTR [edi+732], eax
-	mov eax, DWORD PTR [edi+544]
+	mov eax, DWORD PTR [edi+640]
 	mov DWORD PTR [edi+736], eax
-	mov eax, DWORD PTR [edi+548]
+	mov eax, DWORD PTR [edi+644]
 	mov DWORD PTR [edi+740], eax
-	mov eax, DWORD PTR [edi+552]
+	mov eax, DWORD PTR [edi+648]
 	mov DWORD PTR [edi+744], eax
-	mov eax, DWORD PTR [edi+556]
+	mov eax, DWORD PTR [edi+652]
 	mov DWORD PTR [edi+748], eax
-	mov eax, DWORD PTR [edi+560]
+	mov eax, DWORD PTR [edi+656]
 	mov DWORD PTR [edi+752], eax
-	mov eax, DWORD PTR [edi+564]
+	mov eax, DWORD PTR [edi+660]
 	mov DWORD PTR [edi+756], eax
-	mov eax, DWORD PTR [edi+568]
+	mov eax, DWORD PTR [edi+664]
 	mov DWORD PTR [edi+760], eax
-	mov eax, DWORD PTR [edi+572]
+	mov eax, DWORD PTR [edi+668]
 	mov DWORD PTR [edi+764], eax
-	mov eax, DWORD PTR [edi+576]
+	mov eax, DWORD PTR [edi+672]
 	mov DWORD PTR [edi+768], eax
-	mov eax, DWORD PTR [edi+580]
+	mov eax, DWORD PTR [edi+676]
 	mov DWORD PTR [edi+772], eax
-	mov eax, DWORD PTR [edi+584]
+	mov eax, DWORD PTR [edi+680]
 	mov DWORD PTR [edi+776], eax
-	mov eax, DWORD PTR [edi+588]
+	mov eax, DWORD PTR [edi+684]
 	mov DWORD PTR [edi+780], eax
-	mov eax, DWORD PTR [edi+592]
+	mov eax, DWORD PTR [edi+688]
 	mov DWORD PTR [edi+784], eax
-	mov eax, DWORD PTR [edi+596]
+	mov eax, DWORD PTR [edi+692]
 	mov DWORD PTR [edi+788], eax
-	mov eax, DWORD PTR [edi+600]
+	mov eax, DWORD PTR [edi+696]
 	mov DWORD PTR [edi+792], eax
-	mov eax, DWORD PTR [edi+604]
+	mov eax, DWORD PTR [edi+700]
 	mov DWORD PTR [edi+796], eax
 	mov eax, 704
 	mov ecx, 512
@@ -2729,10 +3299,5 @@ vg_p224_comb:
 	mov DWORD PTR [edi+600], eax
 	mov eax, DWORD PTR [edi+700]
 	mov DWORD PTR [edi+604], eax
-	sub esi, 4194304
-	add esi, 16
-	test esi, esi
-29:
-	jne 25b
 	ret
 	.p2align 6
