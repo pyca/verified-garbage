@@ -108,7 +108,7 @@ variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat)
 
 /-- `P = P + Q` in place: `P`'s words reduced, and its value where `g` makes
 the addition exact. -/
-theorem jmaddPG_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s : State} {base T : Addr}
+theorem jmaddPG_ok (h : HConfigR K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s : State} {base T : Addr}
     {B : Nat} (iv : HCurveInputs K C tbl base T B hb st s) {A E : Point C} {g : Prop}
     (hA : onCurve C A = true) (hE : onCurve C E = true) (lp : PLt K C base s.mem K.P)
     (jp : g → JAt K C base s K.P A) (qa : QAt K C base s E) (hsafe : g → A ≠ .infinity ∧ A ≠ E) :
@@ -138,7 +138,7 @@ theorem jmaddPG_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s :
   exact InvJ.madd hC ha3 hA hE (jp hg).2 (invJ_z_ne (jp hg).2 hA0) hne
 
 /-- `P = 2 P` in place: `P`'s words reduced, and its value where `g`. -/
-theorem dblPG_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s : State} {base T : Addr}
+theorem dblPG_ok (h : HConfigR K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s : State} {base T : Addr}
     {B : Nat} (iv : HCurveInputs K C tbl base T B hb st s) {A : Point C} {g : Prop} (hA : onCurve C A = true)
     (lp : PLt K C base s.mem K.P) (jp : g → JAt K C base s K.P A) (lq : PLt K C base s.mem K.Q) :
     WP isa (opsCall K.F "jdbl" (dblJMulT sId pId) K.u) s fun t => Rest [.r10, .r0, .r1, .r2, .r3] s t ∧
@@ -163,7 +163,7 @@ theorem dblPG_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {s : S
 
 /-- `P` to homogeneous coordinates in place: its words reduced, and its value
 where `g` (for `A` not `O`). -/
-theorem tohPG_ok (h : HConfig K C P tbl st hb) {s : State} {base T : Addr} {B : Nat}
+theorem tohPG_ok (h : HConfigR K C P tbl st hb) {s : State} {base T : Addr} {B : Nat}
     (iv : HCurveInputs K C tbl base T B hb st s) {A : Point C} {g : Prop}
     (lp : PLt K C base s.mem K.P) (jp : g → JAt K C base s K.P A) (lq : PLt K C base s.mem K.Q) :
     WP isa (opsCall K.F "jtoh" (jtohIP sId pId) K.u) s fun t => Rest [.r10, .r0, .r1, .r2, .r3] s t ∧
@@ -206,7 +206,7 @@ theorem SInv.reg (h : HConfig K C P tbl st hb) {s₀ s t : State} {base T : Addr
     (I : SInv K C P tbl base T B hb st s₀ g z j s) (k : Rest [.r4, .r11] s t) (m : t.mem = s.mem)
     (gv : t.gpr .r11 = BitVec.ofNat 32 v) (sy : t.syms = s.syms) :
     SInv K C P tbl base T B hb st s₀ g z v t := by
-  refine ⟨I.ab.next h hd (k.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) (by rw [m]; exact Unch.refl _ _ _)
+  refine ⟨I.ab.next h.toHConfigR hd (k.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) (by rw [m]; exact Unch.refl _ _ _)
     gv sy, ?_, fun hg => (I.acc hg).congr (by rw [m]), ?_⟩
   · exact (I.lp.congr (p' := K.P) (by rw [m]))
   · exact (I.lq.congr (p' := K.Q) (by rw [m]))
@@ -239,7 +239,7 @@ theorem stepS_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {g : P
       WP.block_nil ⟨by rw [up.gpr, e1], ⟨up.rest (by simp), up.mem⟩⟩
   refine WP.seq (WP.mono_syms dec fun u ⟨gu, ku⟩ syu => ?_)
   obtain Iu : ABase K C tbl base T B hb st s₀ (TCombCfg.hctr c i) u :=
-    I.next h hd (ku.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) (by rw [ku.mem]; exact Unch.refl _ _ _)
+    I.next h.toHConfigR hd (ku.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) (by rw [ku.mem]; exact Unch.refl _ _ _)
       gu syu
   refine WP.seq (WP.mono_syms (hentry_ok K h hC Iu.inp hi hc gu hd) fun v ⟨kv, ov, rv, lv, pv, zv, pk⟩ syv => ?_)
   obtain gv : v.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [kv.gpr .r11 (by decide), gu]
@@ -275,14 +275,14 @@ theorem stepS_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {g : P
         obtain Is := rest hf
         obtain epw : PV K w.mem base K.P = PV K s.mem base K.P :=
           (ewv _).trans (epv.trans (by rw [ku.mem]))
-        refine WP.mono (jmaddPG_ok h hC ha3 iw (hC.onCurve_zmul hP _) (hC.onCurve_zmul hP _)
+        refine WP.mono (jmaddPG_ok h.toHConfigR hC ha3 iw (hC.onCurve_zmul hP _) (hC.onCurve_zmul hP _)
           (Is.lp.congr epw) (fun hg => (Is.acc hg).congr epw) qw (safe hf))
           fun a ⟨ka, ua, _, qa, la, ja⟩ => ⟨ka.mono (by simp), ua, qa, la, fun hg => ?_⟩
         rw [← hC.add_zmul hP]; exact ja hg
   refine WP.seq (WP.mono_syms branch fun a ⟨ka, ua, qa, la, ja⟩ sya => ?_)
   obtain ga : a.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [ka.gpr .r11 (by decide), gw]
   refine WP.mono_syms (hlast_ok hc8 ga) fun t ⟨zt, kt⟩ syt _ => ⟨⟨?_, ?_, ?_, ?_⟩, zt⟩
-  · refine Iu.next h hd ?_ ?_ (by rw [kt.keep.gpr .r11 (by decide), ga]) (by rw [syt, sya, syw, syv])
+  · refine Iu.next h.toHConfigR hd ?_ ?_ (by rw [kt.keep.gpr .r11 (by decide), ga]) (by rw [syt, sya, syw, syv])
     · exact (kv.mono (by simp [VG.Proof.Weierstrass.Arm.Mont.callClob, powClob, VG.Proof.Mont.Arm.clob])).trans
         ((kw.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans
         ((ka.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans
@@ -409,10 +409,10 @@ theorem roundS_ok (h : HConfig K C P tbl st hb) (hC : Law C) (ha3 : AM3 C) {g : 
       rw [z₂, decide_eq_false (by unfold TCombCfg.hctr; omega_using [hk])])
     · intro e; cases e
     · intro _
-      refine WP.seq (WP.mono_syms (dblPG_ok h hC ha3 I₂.ab.inp (hC.onCurve_zmul hP _) I₂.lp I₂.acc I₂.lq)
+      refine WP.seq (WP.mono_syms (dblPG_ok h.toHConfigR hC ha3 I₂.ab.inp (hC.onCurve_zmul hP _) I₂.lp I₂.acc I₂.lq)
         fun s₃ ⟨k₃, u₃, _, q₃, l₃, j₃⟩ sy₃ => ?_)
       obtain I₃ : SInv K C P tbl base T B hb st s₀ g (2 * hHi B K.w st K.J (k - 1)) (TCombCfg.hctr 0 (k - 1)) s₃ := by
-        refine ⟨I₂.ab.next h hd (k₃.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) u₃
+        refine ⟨I₂.ab.next h.toHConfigR hd (k₃.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) u₃
           (by rw [k₃.gpr .r11 (by decide)]; exact I₂.ab.r11) sy₃, l₃, fun hg => ?_, I₂.lq.congr q₃⟩
         rw [Int.two_mul, ← hC.add_zmul hP]; exact j₃ hg
       refine WP.mono_syms (nextRound_ok K (i := k - 1) (by omega_using [hk]) (by omega_using [h2, hs10]) hJ8
@@ -548,7 +548,7 @@ theorem combS_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat
     (fun k t h1 h2 I => roundS_ok h hC hS.am3 hd h1 h2 (safe k h1 h2) I) (fun t I => I) (by decide) I₀)
     fun v I sv => ?_)
   rw [SRounds, ite_eq_left rfl] at I
-  refine WP.seq (WP.mono_syms (tohPG_ok h I.ab.inp I.lp I.acc I.lq)
+  refine WP.seq (WP.mono_syms (tohPG_ok h.toHConfigR I.ab.inp I.lp I.acc I.lq)
     fun w ⟨kw, uw, lw, jw⟩ sw => ?_)
   obtain iw := h.keep I.ab.inp hd kw (by decide) uw sw
   refine WP.mono (copy4_ok h.layout h.qBase iw.scr .r .p) fun t ⟨kt, ut, ct⟩ _ =>

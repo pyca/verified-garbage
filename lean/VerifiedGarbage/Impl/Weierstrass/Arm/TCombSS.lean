@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.Arm.TCombH
+public import VerifiedGarbage.Impl.Weierstrass.Arm.TCombHC
 public import VerifiedGarbage.Impl.Weierstrass.DblAny
 
 /-!
@@ -65,10 +66,20 @@ def topSS (hb w' : Nat) : Prog isa :=
   .seq ((K.topK w').hentryT (hb + 2 * K.J * (K.w - w')) 2 K.topOff) <| .seq (.block K.topFirst) <|
   .ite .eq (.block (copyPt K.L.M.n K.P K.Q)) (opsCall K.F "jmadd" (jmaddIP sId pId qId) K.u)
 
+/-- Whether the round, in `r11`'s top bits, would not wrap out of a row's
+offset `16 n H r11` (rows of a length not a multiple of `2¹⁰` bytes, as five
+words' of `32` entries): then the selection reads the row from `r6`. -/
+def rowR : Bool := 16 * K.L.M.n * K.H * 4194304 % 4294967296 != 0
+
+/-- Comb `c`'s signed entry to `Q`, from `r11 = c + 2²² i`: its row from `r11`,
+or for `rowR` from `r6 = r11 mod 256` (`hentryR`). -/
+def entrySS (hb : Nat) : Prog isa :=
+  if K.rowR then .seq (.block [.dp .and .r6 .r11 (.imm 255)]) (K.hentryR hb 2) else K.hentry hb 2
+
 /-- Comb `c` of round `i`, from `r11 = c + 1 + 2²² i`: `r11 -= 1`, its signed
 entry added to `P` in place, and `Z` for `c = 0`. -/
 def stepSS (hb : Nat) : Prog isa :=
-  .seq (.block [decCounter]) <| .seq (K.hentry hb 2) <|
+  .seq (.block [decCounter]) <| .seq (K.entrySS hb) <|
   .seq (opsCall K.F "jmadd" (jmaddIP sId pId qId) K.u) (.block hlast)
 
 /-- `P = 2 P` in place, by the form `f`: for `a = -3` (`.m3`) `dblJMulT`

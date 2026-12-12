@@ -109,7 +109,7 @@ theorem top_config (u : Bool := false) :
 theorem comb_top (hC : Law Spec.Secp256k1.curve) (u : Bool := false) :
     TCombSS.STop (secp256k1CombWith u) Spec.Secp256k1.curve (ptN Spec.Secp256k1.curve Proof.Secp256k1.hcomb2P) hcomb2
       ((VG.Impl.Ecdsa.Arm.secp256k1With u).sl VG.Impl.Ecdsa.Arm.DX) 2 where
-  cfg := comb_config hC u
+  cfg := (comb_config hC u).toHConfigR
   top := top_config u
   rows := by
     have h := Proof.Secp256k1.hcomb2Rows hC

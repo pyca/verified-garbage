@@ -270,8 +270,10 @@ theorem q_geom {K : TCombCfg} (h : Layout K) (hq : K.qBase = Impl.Weierstrass.Po
 /-! ## The configuration, and what the additions keep -/
 
 /-- The side conditions of a signed comb of `J` combs of `w` teeth `st`
-apart, over the `w st J` bits of `B` at `hb`, from the point `P`. -/
-structure HConfig (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (st hb : Nat) :
+apart, over the `w st J` bits of `B` at `hb`, from the point `P`, but that its
+rows' length lets the counter's round bits wrap out of the row's offset
+(`HConfig.rowWrap`), which only a selection from `r11` needs. -/
+structure HConfigR (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (st hb : Nat) :
     Prop where
   layout : Layout K
   fieldK : K.F.k = K.L.M.n
@@ -287,9 +289,6 @@ structure HConfig (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Na
   J2 : 2 ≤ K.J
   J8 : K.J < 256
   st10 : st ≤ 1023
-  /-- The table's rows are `16 n H` bytes: the round, in `r11`'s top bits, leaves
-  the row of the comb. -/
-  rowWrap : 16 * K.L.M.n * K.H * 4194304 % 4294967296 = 0
   encRound : encodable (BitVec.ofNat 32 (4194304 * (st - 1))) = true
   bitsEnd : hb + K.w * st * K.J ≤ 4096
   bitsApart : ∀ r ∈ writes K, hb + K.w * st * K.J ≤ r.1 ∨ r.1 + r.2 ≤ hb
@@ -302,16 +301,24 @@ structure HConfig (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Na
   /-- The entry is selected to the point functions' `Q` (the default of `qBase`). -/
   qBase : K.qBase = Impl.Weierstrass.Point.qAt K.L.M.n := by rfl
 
-theorem HConfig.loopApart {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
-    (h : HConfig K C P tbl st hb) : ∀ r ∈ loopWrites K, hb + K.w * st * K.J ≤ r.1 ∨ r.1 + r.2 ≤ hb := by
+/-- The side conditions of a signed comb of `J` combs of `w` teeth `st`
+apart, over the `w st J` bits of `B` at `hb`, from the point `P`. -/
+structure HConfig (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (st hb : Nat) :
+    Prop extends HConfigR K C P tbl st hb where
+  /-- The table's rows are `16 n H` bytes: the round, in `r11`'s top bits, leaves
+  the row of the comb. -/
+  rowWrap : 16 * K.L.M.n * K.H * 4194304 % 4294967296 = 0
+
+theorem HConfigR.loopApart {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
+    (h : HConfigR K C P tbl st hb) : ∀ r ∈ loopWrites K, hb + K.w * st * K.J ≤ r.1 ∨ r.1 + r.2 ≤ hb := by
   intro r hr
   obtain ⟨t, ht, h1, h2⟩ := h.layout.loop_cover r hr
   rcases h.bitsApart t ht with e | e
   · exact .inl (by omega_using [e, h1])
   · exact .inr (by omega_using [e, h2])
 
-theorem HConfig.halfBound {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
-    (h : HConfig K C P tbl st hb) : K.H + 1 < 2 ^ 31 := by
+theorem HConfigR.halfBound {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
+    (h : HConfigR K C P tbl st hb) : K.H + 1 < 2 ^ 31 := by
   have hw := h.w9
   have bound : K.H ≤ 2 ^ 8 := Nat.pow_le_pow_right (by decide) (by omega_using [hw])
   omega_using [bound]
@@ -367,8 +374,8 @@ abbrev HCurveInputs (K : TCombCfg) (C : Curve) (tbl : List (List (Nat × Nat))) 
   HInputs K base T (tableWords K C tbl) B hb (K.w * st * K.J) (C.a * 2 ^ (64 * K.L.M.n) % C.p)
     ((CombForm.ofA C.p C.a).b3 C.b * 2 ^ (64 * K.L.M.n) % C.p) s
 
-theorem HConfig.keep {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
-    (h : HConfig K C P tbl st hb) {base T : Addr} {B : Nat} {s t : State} {rs : List Reg}
+theorem HConfigR.keep {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
+    (h : HConfigR K C P tbl st hb) {base T : Addr} {B : Nat} {s t : State} {rs : List Reg}
     (i : HCurveInputs K C tbl base T B hb st s)
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩)
     (keep : Rest rs s t) (r12 : Reg.r12 ∉ rs) (mem : Unch base (loopWrites K) s.mem t.mem)
