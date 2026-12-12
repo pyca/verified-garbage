@@ -167,6 +167,10 @@ call {vg_ed448_verify_equation}
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed448_comb_main.rs"]
+pub(crate) mod vg_ed448_comb_main;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed448_scalar_base.rs"]
 pub(crate) mod vg_ed448_scalar_base;
 
