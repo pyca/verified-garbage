@@ -99,6 +99,9 @@ theorem exec_pure {i : Instr} (hi : ∀ t n off, i ≠ .ldr t n off ∧ i ≠ .l
   | ldrSp t off => exact absurd rfl (hi t t off).2.2.2.2
   | push => simp only [reduceExec, reduceCtorEq] at h
   | pop | alloc | free | blx => simp only [reduceExec, reduceCtorEq] at h
+  | bSym _ t =>
+    cases t <;> simp only [reduceExec, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, Option.some.injEq] at h
+    subst h; exact ⟨rfl, rfl, rfl⟩
   | addSp d imm =>
     simp only [reduceExec] at h
     split at h <;> cases h
@@ -205,6 +208,7 @@ theorem mstep_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha
   | addSp => exact base (fun _ _ _ => by simp) hs e₁ e₂
   | umaal => exact base (fun _ _ _ => by simp) hs e₁ e₂
   | alloc | free | blx => simp only [reduceExec, reduceCtorEq] at e₁
+  | bSym => exact base (fun _ _ _ => by simp) hs e₁ e₂
 
 /-- Taint tracking over memory both runs agree on, for ARMv7. -/
 def memTaint : VG.Taint isa where

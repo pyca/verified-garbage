@@ -81,6 +81,8 @@ end
 /-- The instruction leaves the Z flag. -/
 def keepsZ : Instr → Bool
   | .adds .. | .subs .. | .cmp .. => false
+  -- A tail jump's veneer may change the flags (`tailJmp`).
+  | .bSym .. => false
   | _ => true
 
 theorem exec_z {i : Instr} {s s' : State} (hi : keepsZ i = true) (h : exec i s = some s') : s'.z = s.z := by
