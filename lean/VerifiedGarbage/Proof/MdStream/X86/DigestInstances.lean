@@ -68,13 +68,11 @@ theorem digested (hH : HashOK H) (hc : Checks (shapeOf H))
 (decided for each hash function). -/
 theorem digestSp (hH : HashOK H)
     (hb : (digestMain (shapeOf H)).allInstrs (fun i => !Taint.clobbers i .esp) = true)
-    (hw : (Code.block (Impl.StackScratch.X86.wipe (8 + 4 * 3) (dbytes (shapeOf H) / 4)) : Prog isa).all
-      (fun i => !isa.writesSp i) = true)
     (hf : (Impl.StackScratch.X86.withStackScratch (dframe (shapeOf H)) 3 (.block [])).all
       (fun i => !isa.writesSp i) = true) :
     (digest H).all (fun i => !isa.writesSp i) = true :=
   Pbkdf2.Whole.X86.Any.withStackScratchWiped_spSafe (by
-    rw [Pbkdf2.Whole.X86.Any.all_writesSp_eq]; exact noEsp hH hb) hw hf
+    rw [Pbkdf2.Whole.X86.Any.all_writesSp_eq]; exact noEsp hH hb) hf
 
 /-! ## The shapes
 
@@ -97,11 +95,6 @@ theorem sha1Shape_checks : Checks (sha1Shape) := by
 theorem sha1Shape_noEsp : (digestMain (sha1Shape)).allInstrs (fun i => !Taint.clobbers i .esp) = true := by
   decide +kernel
 
-theorem sha1Shape_wipe :
-    (Code.block (Impl.StackScratch.X86.wipe (8 + 4 * 3) (dbytes (sha1Shape) / 4)) : Prog isa).all
-      (fun i => !isa.writesSp i) = true := by
-  decide +kernel
-
 theorem sha1Shape_frame : (Impl.StackScratch.X86.withStackScratch (dframe (sha1Shape)) 3 (.block [])).all
     (fun i => !isa.writesSp i) = true := by
   decide +kernel
@@ -111,11 +104,6 @@ theorem sha224Shape_checks : Checks (sha256Shape 28) := by
   taint_decide_all
 
 theorem sha224Shape_noEsp : (digestMain (sha256Shape 28)).allInstrs (fun i => !Taint.clobbers i .esp) = true := by
-  decide +kernel
-
-theorem sha224Shape_wipe :
-    (Code.block (Impl.StackScratch.X86.wipe (8 + 4 * 3) (dbytes (sha256Shape 28) / 4)) : Prog isa).all
-      (fun i => !isa.writesSp i) = true := by
   decide +kernel
 
 theorem sha224Shape_frame : (Impl.StackScratch.X86.withStackScratch (dframe (sha256Shape 28)) 3 (.block [])).all
@@ -129,11 +117,6 @@ theorem sha256Shape_checks : Checks (sha256Shape 32) := by
 theorem sha256Shape_noEsp : (digestMain (sha256Shape 32)).allInstrs (fun i => !Taint.clobbers i .esp) = true := by
   decide +kernel
 
-theorem sha256Shape_wipe :
-    (Code.block (Impl.StackScratch.X86.wipe (8 + 4 * 3) (dbytes (sha256Shape 32) / 4)) : Prog isa).all
-      (fun i => !isa.writesSp i) = true := by
-  decide +kernel
-
 theorem sha256Shape_frame : (Impl.StackScratch.X86.withStackScratch (dframe (sha256Shape 32)) 3 (.block [])).all
     (fun i => !isa.writesSp i) = true := by
   decide +kernel
@@ -143,11 +126,6 @@ theorem sha384Shape_checks : Checks (sha512Shape 48) := by
   taint_decide_all
 
 theorem sha384Shape_noEsp : (digestMain (sha512Shape 48)).allInstrs (fun i => !Taint.clobbers i .esp) = true := by
-  decide +kernel
-
-theorem sha384Shape_wipe :
-    (Code.block (Impl.StackScratch.X86.wipe (8 + 4 * 3) (dbytes (sha512Shape 48) / 4)) : Prog isa).all
-      (fun i => !isa.writesSp i) = true := by
   decide +kernel
 
 theorem sha384Shape_frame : (Impl.StackScratch.X86.withStackScratch (dframe (sha512Shape 48)) 3 (.block [])).all
@@ -161,11 +139,6 @@ theorem sha512Shape_checks : Checks (sha512Shape 64) := by
 theorem sha512Shape_noEsp : (digestMain (sha512Shape 64)).allInstrs (fun i => !Taint.clobbers i .esp) = true := by
   decide +kernel
 
-theorem sha512Shape_wipe :
-    (Code.block (Impl.StackScratch.X86.wipe (8 + 4 * 3) (dbytes (sha512Shape 64) / 4)) : Prog isa).all
-      (fun i => !isa.writesSp i) = true := by
-  decide +kernel
-
 theorem sha512Shape_frame : (Impl.StackScratch.X86.withStackScratch (dframe (sha512Shape 64)) 3 (.block [])).all
     (fun i => !isa.writesSp i) = true := by
   decide +kernel
@@ -177,11 +150,6 @@ theorem sha512_224Shape_checks : Checks (sha512Shape 28) := by
 theorem sha512_224Shape_noEsp : (digestMain (sha512Shape 28)).allInstrs (fun i => !Taint.clobbers i .esp) = true := by
   decide +kernel
 
-theorem sha512_224Shape_wipe :
-    (Code.block (Impl.StackScratch.X86.wipe (8 + 4 * 3) (dbytes (sha512Shape 28) / 4)) : Prog isa).all
-      (fun i => !isa.writesSp i) = true := by
-  decide +kernel
-
 theorem sha512_224Shape_frame : (Impl.StackScratch.X86.withStackScratch (dframe (sha512Shape 28)) 3 (.block [])).all
     (fun i => !isa.writesSp i) = true := by
   decide +kernel
@@ -191,11 +159,6 @@ theorem sha512_256Shape_checks : Checks (sha512Shape 32) := by
   taint_decide_all
 
 theorem sha512_256Shape_noEsp : (digestMain (sha512Shape 32)).allInstrs (fun i => !Taint.clobbers i .esp) = true := by
-  decide +kernel
-
-theorem sha512_256Shape_wipe :
-    (Code.block (Impl.StackScratch.X86.wipe (8 + 4 * 3) (dbytes (sha512Shape 32) / 4)) : Prog isa).all
-      (fun i => !isa.writesSp i) = true := by
   decide +kernel
 
 theorem sha512_256Shape_frame : (Impl.StackScratch.X86.withStackScratch (dframe (sha512Shape 32)) 3 (.block [])).all
@@ -220,7 +183,7 @@ theorem sha1_digest (v : Sha1Stream) :
   digested (sha1OK v) sha1Shape_checks sha1Shape_noEsp (sha1_sat _) (sha1_frameSat v)
 
 theorem sha1_digestSp (v : Sha1Stream) : (digest (sha1H v)).all (fun i => !isa.writesSp i) = true :=
-  digestSp (sha1OK v) sha1Shape_noEsp sha1Shape_wipe sha1Shape_frame
+  digestSp (sha1OK v) sha1Shape_noEsp sha1Shape_frame
 
 /-! ## SHA-224, for any backend -/
 
@@ -242,7 +205,7 @@ theorem sha224_digest (v : Sha256Stream) :
   digested (sha224OK v) sha224Shape_checks sha224Shape_noEsp (sha224_sat _) (sha224_frameSat v)
 
 theorem sha224_digestSp (v : Sha256Stream) : (digest (sha224H v)).all (fun i => !isa.writesSp i) = true :=
-  digestSp (sha224OK v) sha224Shape_noEsp sha224Shape_wipe sha224Shape_frame
+  digestSp (sha224OK v) sha224Shape_noEsp sha224Shape_frame
 
 /-! ## SHA-256, for any backend -/
 
@@ -264,7 +227,7 @@ theorem sha256_digest (v : Sha256Stream) :
   digested (sha256OK v) sha256Shape_checks sha256Shape_noEsp (sha256_sat _) (sha256_frameSat v)
 
 theorem sha256_digestSp (v : Sha256Stream) : (digest (sha256H v)).all (fun i => !isa.writesSp i) = true :=
-  digestSp (sha256OK v) sha256Shape_noEsp sha256Shape_wipe sha256Shape_frame
+  digestSp (sha256OK v) sha256Shape_noEsp sha256Shape_frame
 
 /-! ## SHA-384 -/
 
@@ -283,7 +246,7 @@ theorem sha384_digest :
   digested sha384OK sha384Shape_checks sha384Shape_noEsp sha384_sat sha384_frameSat
 
 theorem sha384_digestSp : (digest sha384H).all (fun i => !isa.writesSp i) = true :=
-  digestSp sha384OK sha384Shape_noEsp sha384Shape_wipe sha384Shape_frame
+  digestSp sha384OK sha384Shape_noEsp sha384Shape_frame
 
 /-! ## SHA-512 -/
 
@@ -302,7 +265,7 @@ theorem sha512_digest :
   digested sha512OK sha512Shape_checks sha512Shape_noEsp sha512_sat sha512_frameSat
 
 theorem sha512_digestSp : (digest sha512H').all (fun i => !isa.writesSp i) = true :=
-  digestSp sha512OK sha512Shape_noEsp sha512Shape_wipe sha512Shape_frame
+  digestSp sha512OK sha512Shape_noEsp sha512Shape_frame
 
 /-! ## SHA-512/224 -/
 
@@ -321,7 +284,7 @@ theorem sha512_224_digest :
   digested sha512_224OK sha512_224Shape_checks sha512_224Shape_noEsp sha512_224_sat sha512_224_frameSat
 
 theorem sha512_224_digestSp : (digest sha512_224H).all (fun i => !isa.writesSp i) = true :=
-  digestSp sha512_224OK sha512_224Shape_noEsp sha512_224Shape_wipe sha512_224Shape_frame
+  digestSp sha512_224OK sha512_224Shape_noEsp sha512_224Shape_frame
 
 /-! ## SHA-512/256 -/
 
@@ -340,6 +303,6 @@ theorem sha512_256_digest :
   digested sha512_256OK sha512_256Shape_checks sha512_256Shape_noEsp sha512_256_sat sha512_256_frameSat
 
 theorem sha512_256_digestSp : (digest sha512_256H).all (fun i => !isa.writesSp i) = true :=
-  digestSp sha512_256OK sha512_256Shape_noEsp sha512_256Shape_wipe sha512_256Shape_frame
+  digestSp sha512_256OK sha512_256Shape_noEsp sha512_256Shape_frame
 
 end VG.Proof.MdStream.X86.Digest

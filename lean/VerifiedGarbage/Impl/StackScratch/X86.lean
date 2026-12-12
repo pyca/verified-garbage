@@ -14,7 +14,8 @@ arguments, and the address of the buffer, which is the rest of the frame.
 
 `withStackScratchWiped bytes n words c` is the same, but zeroes the first
 `words` doublewords of the buffer after its code (`wipe`: 16 bytes at a time
-through a zeroed `xmm0`, the last doublewords through `ecx`), for a function
+through a zeroed `xmm0`, the last doublewords through `ecx`; `wipeL`: from
+128 bytes, the granules by a loop of 64 bytes a pass), for a function
 whose working space may hold secrets that its caller would otherwise wipe.
 -/
 
@@ -54,9 +55,36 @@ def wipe (off words : Nat) : List Instr :=
   .xop (.bin .pxor .xmm0 .xmm0) :: .mov .ecx (.imm 0) ::
     (wipeStores16 off (words / 4) ++ wipeStores (off + 16 * (words / 4)) (words % 4))
 
+/-- The fewest 16-byte granules (128 bytes) that `wipeL` zeroes with a loop. -/
+def loopMin : Nat := 8
+
+/-- One pass of `wipeL`'s loop: `ecx` 64 bytes lower, the 64 bytes at
+`ecx + off` zeroed, and ZF set if `ecx` has reached `esp`. -/
+def loopBody (off : Nat) : List Instr :=
+  [.alu .sub .ecx (.imm 64), .movdquStore ⟨.ecx, off⟩ .xmm0, .movdquStore ⟨.ecx, off + 16⟩ .xmm0,
+   .movdquStore ⟨.ecx, off + 32⟩ .xmm0, .movdquStore ⟨.ecx, off + 48⟩ .xmm0, .alu .cmp .ecx (.reg .esp)]
+
+/-- What `wipeL` runs before its loop: `xmm0` and `ecx` zeroed, the
+granules above the `64 (words / 16)` bytes the loop zeroes and the
+doublewords left over stored as `wipe` stores them, and `ecx` at
+`esp + 64 (words / 16)`, where the loop starts. -/
+def wipeHead (off words : Nat) : List Instr :=
+  .xop (.bin .pxor .xmm0 .xmm0) :: .mov .ecx (.imm 0) ::
+    (wipeStores16 (off + 64 * (words / 16)) (words / 4 % 4) ++ wipeStores (off + 16 * (words / 4)) (words % 4) ++
+      [.mov .ecx (.reg .esp), .alu .add .ecx (.imm (BitVec.ofNat 32 (64 * (words / 16))))])
+
+/-- Zeroes the `words` doublewords at `esp + off`, as `wipe` does, but those
+of at least `loopMin` granules by a loop of 64 bytes a pass, from the top
+down (`loopBody`), all but the top `words / 4 % 4` granules and the
+doublewords left over, which it zeroes first; it leaves `ecx` zero. -/
+def wipeL (off words : Nat) : Prog isa :=
+  if loopMin ≤ words / 4 then
+    .seq (.block (wipeHead off words)) (.seq (.loop (.block (loopBody off)) .ne) (.block [.mov .ecx (.imm 0)]))
+  else .block (wipe off words)
+
 /-- `withStackScratch`, zeroing the first `words` doublewords of the buffer
-(at `esp + 8 + 4n`) after the code. -/
+(at `esp + 8 + 4n`) after the code (`wipeL`). -/
 def withStackScratchWiped (bytes n words : Nat) (c : Prog isa) : Prog isa :=
-  withStackScratch bytes n (.seq c (.block (wipe (8 + 4 * n) words)))
+  withStackScratch bytes n (.seq c (wipeL (8 + 4 * n) words))
 
 end VG.Impl.StackScratch.X86
