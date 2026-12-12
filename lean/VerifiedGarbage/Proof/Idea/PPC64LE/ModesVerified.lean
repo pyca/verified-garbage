@@ -7,6 +7,9 @@ public import VerifiedGarbage.Impl.Idea.PPC64LE.Modes
 import VerifiedGarbage.Proof.Idea.ModeBytes
 public import VerifiedGarbage.Proof.Idea.PPC64LE.Ecb
 import VerifiedGarbage.Proof.Framework.PPC64LE.Step
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
+public import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
+import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 public import VerifiedGarbage.Impl.Idea.PPC64LE
@@ -93,8 +96,8 @@ of a core (`Proof.Modes.PPC64LE.CoreSpec`), with the key a schedule of
 subkeys, read in place through `r3`, its cipher `Spec.Idea.cipher`. The
 schedule is readable and apart from the regions the mode writes
 (`KeyArgs`), and from the scratch buffer (`Ready`), so nothing the mode or
-the core writes changes it. The core runs ECB's block code on its buffer
-(`cryptBlock_ok`).
+the core writes changes it. The core calls ECB's block code on its buffer
+(`cryptBlock_ok`), which keeps the link register (`WP.callSafe`).
 -/
 
 @[expose] public section
@@ -147,9 +150,13 @@ theorem prepare_wp {s : State} {B : Addr} {rs : List Region} {k : Spec.Idea.Sche
 /-- The kept registers are none the core writes. -/
 theorem kept_apart : ∀ r ∈ kept, r ∉ [Reg.r0, .r4, .r6, .r7, .r8, .r9, .r10, .r11, .r12] := by decide
 
-theorem crypt_wp {s : State} {B : Addr} {ws : List Region} {k : Spec.Idea.Schedule}
+/-- The block code never writes the link register. -/
+theorem cryptBody_lrSafe : lrSafe cryptBody = true := by lit_decide
+
+/-- The block code, from any state. -/
+theorem body_wp {s : State} {B : Addr} {ws : List Region} {k : Spec.Idea.Schedule}
     (hB : s.gpr sb = B) (hS : ScrIn s B core.total) (hR : Ready s B ws k) :
-    WP isa core.crypt s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
+    WP isa cryptBody s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
       Ready s' B ws k ∧ Frame [coreRegion core B] s.mem s'.mem ∧
       (∀ j < core.G, Spec.Aes.bytesAt s'.mem (blkAddr core B j) (4 * core.bw) =
         Spec.Idea.cipher k (Spec.Aes.bytesAt s.mem (blkAddr core B j) (4 * core.bw))) ∧
@@ -157,6 +164,7 @@ theorem crypt_wp {s : State} {B : Addr} {ws : List Region} {k : Spec.Idea.Schedu
   have hfit : B.toNat + 8 * 8 ≤ 2 ^ 64 := hS.fit
   have hW : (⟨B, 8 * 8⟩ : Region) ∈ s.wr := hS.wr
   obtain ⟨⟨hk, hin, hd⟩, hkB⟩ := hR
+  unfold cryptBody
   simp only [core]
   -- The mask.
   refine WP.seq (WP.mono (WP.keep [.r0] (Q := fun t => t.gpr .r0 = 65535 ∧ t.mem = s.mem)
@@ -200,6 +208,20 @@ theorem crypt_wp {s : State} {B : Addr} {ws : List Region} {k : Spec.Idea.Schedu
   · obtain rfl : j = 0 := by simpa [core] using hj
     simp only [core] at hB0
     rw [show 4 * 2 = 8 from rfl, hB0, Proof.Idea.bytesAt_eq, b, ← m₂, Proof.Idea.cipher_bytes]
+
+theorem crypt_wp {s : State} {B : Addr} {ws : List Region} {k : Spec.Idea.Schedule}
+    (hB : s.gpr sb = B) (hS : ScrIn s B core.total) (hR : Ready s B ws k) :
+    WP isa core.crypt s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
+      Ready s' B ws k ∧ Frame [coreRegion core B] s.mem s'.mem ∧
+      (∀ j < core.G, Spec.Aes.bytesAt s'.mem (blkAddr core B j) (4 * core.bw) =
+        Spec.Idea.cipher k (Spec.Aes.bytesAt s.mem (blkAddr core B j) (4 * core.bw))) ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr := by
+  obtain g : ∀ r, r ∉ linkRegs → s.callEntry.gpr r = s.gpr r := fun r h => State.callEntry_gpr s h
+  refine WP.callSafe cryptBody_lrSafe (WP.mono (body_wp (s := s.callEntry)
+    (by rw [g _ (by decide)]; exact hB) ⟨hS.wr, hS.fit⟩
+    (ready_frame hR (g _ (by decide)) rfl rfl (Frame.refl _ _) fun r hr => ⟨r, hr, fun _ h => h⟩))
+    fun t ⟨tb, tk, tr, tf, to, trd, twr⟩ =>
+      ⟨tb, fun r hr => (tk r hr).trans (g r (by revert hr; decide +revert)), tr, tf, to, trd, twr⟩)
 
 /-- IDEA's core meets what the modes need. -/
 def coreSpec : CoreSpec core where

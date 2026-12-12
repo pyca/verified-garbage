@@ -9,6 +9,8 @@ public import VerifiedGarbage.Spec.Idea.CfbFinal
 public import VerifiedGarbage.Spec.Idea.OfbFinal
 public import VerifiedGarbage.Proof.Framework.Scratch
 import VerifiedGarbage.Proof.Idea.PPC64LE.FbFinalLit
+import VerifiedGarbage.Proof.Idea.PPC64LE.ModesLit
+meta import VerifiedGarbage.Proof.Idea.PPC64LE.ModesLit
 import VerifiedGarbage.Proof.Idea.Arith
 import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratchWipe
