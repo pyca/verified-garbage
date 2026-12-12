@@ -13,11 +13,22 @@ What is generated and what is written by hand are told apart by directory:
   them, or add a file there. `lean/VerifiedGarbage/TCB/Go.lean` says what
   they hold. Each algorithm's functions are a package of their own, as in
   Go's `crypto/internal/fips140/`: the NIST curves' are
-  `internal/generated/nistec`, ML-KEM's (amd64 only) `internal/generated/mlkem`.
-  A package exports each function's dispatcher (`ECDHP384Auto`,
-  `MLKEM768EncapsAuto`). Which package an algorithm's functions are in is
+  `internal/generated/nistec`, ML-KEM's (amd64 only) `internal/generated/mlkem`,
+  ML-DSA's (amd64 only) `internal/generated/mldsa`. A package exports each
+  function's dispatcher (`ECDHP384Auto`, `MLKEM768EncapsAuto`,
+  `MLDSA65SignMessageAuto`). Which package an algorithm's functions are in is
   `packages` in `TCB/Go.lean`: a function of an algorithm it does not name
   is refused, so a new algorithm adds its package there.
+
+## Indirect calls and `-spectre=ret`
+
+Some functions call others through a register or memory (`CALL R11`,
+`CALL 16(SP)`), which the emitter writes as Go's instructions, so that the
+toolchain sees them. With `-spectre=ret` (`-asmflags=all=-spectre=ret`), Go's
+assembler makes each `CALL reg` a call of a retpoline thunk, and refuses
+`CALL mem` ("non-retpoline-compatible"). ML-DSA's amd64 functions call
+through memory, so `internal/generated/mldsa` does not build with it;
+`nistec` and `mlkem` make no indirect call.
 * Everywhere else, every file is written by hand: `internal/deps`, which the
   generated packages import, and the tests, `tests/`.
 
