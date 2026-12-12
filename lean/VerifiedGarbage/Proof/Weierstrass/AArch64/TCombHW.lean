@@ -716,6 +716,36 @@ theorem rowW_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size nc 
     exact h
 
 
+theorem maddEntry_gpr (s : State) {r : Reg} (h : r ∉ linkRegs) : (maddEntry s).gpr r = s.gpr r :=
+  State.callEntry_gpr _ h
+
+theorem maddEntry_v (s : State) {r : VReg} (h : r ≠ .v29) : (maddEntry s).v r = s.v r := by
+  simp [maddEntry, State.setV, h]
+
+/-- A new entry (what changes only `E`, `-y` and the temporary area) keeps the invariant. -/
+theorem HInvZ.entry {K : TCombCfg} {base : Addr} {size : Nat} {P : Point C} {s₀ t s' : State} {g : Prop}
+    {z : Int} {j : Nat} (hL : TCombLay K size) (hI : HInvZ K C base size P s₀ t g z j)
+    (hs' : Scr s' base size)
+    (U : Unch base [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n),
+      (K.neg, 8 * K.M.n), (K.M.tmp, 8 * K.M.n)] t.mem s'.mem)
+    (k : KeepRegs (tcombClob K.M.n) t s') (hx : s'.gpr .x19 = t.gpr .x19) (sy : s'.syms = t.syms) :
+    HInvZ K C base size P s₀ s' g z j := by
+  have hn := hI.scr.nowrap
+  obtain hsz : size ≤ 2 ^ 64 := by omega_using [hn]
+  obtain hEW := entryW_sub (K := K.toComb)
+  dsimp only [TCombCfg.toComb] at hEW
+  obtain U' : Unch base (combW K.toComb) t.mem s'.mem := U.mono fun w hw => hEW w hw
+  obtain hAx := entry_keepsA hL hsz U
+  obtain tA : ∀ x ∈ [K.A.x, K.A.y, K.A.z, K.zzz], tmv C K.M.n base s' x = tmv C K.M.n base t x :=
+    fun x hx => by show toM _ _ _ = toM _ _ _; rw [hAx x hx]
+  refine ⟨hs', by rw [hx]; exact hI.x19, hI.keep.trans k, (hI.unch.trans U').mono fun w hw => ?_,
+    hI.mod.unch U' (combW_mo hL.comb hI.mod) hn, fun x hx => by rw [hAx x hx]; exact hI.lt x hx,
+    fun hg => by rw [tA _ (by simp), tA _ (by simp), tA _ (by simp), tA _ (by simp)]; exact hI.rep hg,
+    by rw [sy]; exact hI.syms⟩
+  rcases List.mem_append.mp hw with hw | hw
+  · exact hw
+  · exact List.mem_append_left _ hw
+
 /-- What the woven step reads: its field programs (`arM`'s mixed addition, the block `mc` the
 call weaves), the code's checks, and the comb's facts (`HOk`, `HVals`, the order of `P`). -/
 structure HWStep (K : TCombCfg) (C : Curve) (size nc st : Nat) (P : Point C) (tbl : List (List (Nat × Nat)))
@@ -777,7 +807,94 @@ theorem stepG_ok {K : TCombCfg} {base : Addr} {size B B' nc st t i rT : Nat} {T 
   have hm₁ : s₁.mem = s.mem := k₁.mem
   refine WP.mono_syms (prepG_ok (B := B) (T := T) hO hs₁ hi (c := j - 1) (by omega_using [hjn]) b₁
     (fun q hq => by rw [hm₁]; exact hF'.bits q hq) (by rw [sy₁]; exact hF'.tsym))
-    fun s₂ ⟨x2₂, x21₂, x5₂, v19₂, v28₂, v18₂, k₂, sy₂'⟩ sy₂ => ?_
-  sorry
+    fun s₂ ⟨_, x21₂, _, v19₂, v28₂, v18₂, k₂, sy₂'⟩ _ => ?_
+  have hm₂ : s₂.mem = s.mem := by rw [k₂.mem, hm₁]
+  obtain hs₂ := hs₁.of_keeps k₂ (by decide)
+  obtain hn4 := h.ck.n4
+  obtain hcl : ∀ r ∈ [Reg.x2, .x3, .x4, .x16, .x17, .x21, .x5, .x19, .x30], r ∈ tcombClob K.M.n := by
+    intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    obtain h9 : K.M.n ≤ 9 := by omega_using [hn4]
+    obtain hsub := fun r (hr : r ∈ [Reg.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x9, .x16, .x17]) =>
+      tcombClob_sub _ h9 r (List.mem_append_left _ hr)
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact hsub _ (by decide)
+    · exact hsub _ (by decide)
+    · exact hsub _ (by decide)
+    · exact hsub _ (by decide)
+    · exact hsub _ (by decide)
+    · simp [tcombClob]
+    · exact hsub _ (by decide)
+    · exact combClob_tcombClob _ (by simp [combClob])
+    · simp [tcombClob]
+  obtain hlk : ∀ r ∈ linkRegs, r ∈ [Reg.x2, .x3, .x4, .x16, .x17, .x21, .x5, .x19, .x30] := by decide
+  obtain hk₂ : ∀ r ∈ [Reg.x2, .x3, .x4, .x16, .x17, .x21, .x5], r ∈ [Reg.x2, .x3, .x4, .x16, .x17, .x21, .x5, .x19, .x30] := by decide
+  -- What the call's entry keeps.
+  obtain hgu : ∀ r, r ∉ tcombClob K.M.n → (maddEntry s₂).gpr r = s.gpr r := fun r hr => by
+    rw [maddEntry_gpr _ (fun hm => hr (hcl r (hlk r hm))), k₂.gpr _ (fun hm => hr (hcl r (hk₂ r hm))),
+      k₁.gpr _ (fun hm => hr (hcl r (by simp only [List.mem_singleton] at hm; subst hm; simp)))]
+  obtain hu21 : (maddEntry s₂).gpr .x21 = T + BitVec.ofNat 64 ((j - 1) * K.tblBytes) := by
+    rw [maddEntry_gpr _ (by decide), x21₂]
+  obtain hu19 : (maddEntry s₂).gpr .x19 = BitVec.ofNat 64 (j - 1) := by
+    rw [maddEntry_gpr _ (by decide), k₂.gpr _ (by decide), b₁]
+  obtain hsu : Scr (maddEntry s₂) base size :=
+    ⟨by rw [maddEntry_gpr _ (by decide)]; exact hs₂.x0, hs₂.wr, hs₂.nowrap, hs₂.enc⟩
+  obtain hrdwr : (maddEntry s₂).rd ++ (maddEntry s₂).wr = s.rd ++ s.wr := by
+    show s₂.rd ++ s₂.wr = _; rw [k₂.rd, k₂.wr, k₁.rd, k₁.wr]
+  obtain hsyu : (maddEntry s₂).syms = s.syms := by
+    show s₂.syms = _; rw [sy₂', sy₁]
+  obtain hH16 : 16 * K.M.n * K.H ≤ 65536 :=
+    Nat.le_trans (Nat.mul_le_mul (Nat.mul_le_mul_left 16 hn4) hHle) (by decide)
+  -- The woven addition, from the call's entry.
+  refine WP.seq (maddCallW_ok K ?_)
+  refine WP.mono (wovenMadd_ok K h.ck hsu hu21 hmag hHe hH16 (by omega_using [hHle])
+    (by rw [maddEntry_v _ (by decide)]; exact v18₂) (by rw [maddEntry_v _ (by decide)]; exact v19₂)
+    (by rw [maddEntry_v _ (by decide)]; exact v28₂) (by rw [hrdwr]; exact hreg) hout
+    (Q := fun t => HInvZ K C base size P s₀ t g (z + hDig B K.w st j i) (j - 1) ∧
+      ∀ x ∈ [K.E.x, K.E.y, K.E.z], wordsVal t.mem base x K.M.n = wordsVal s.mem base x K.M.n)
+    fun q qm qg qrd qwr qsp qsy => ?_) fun t ⟨⟨It, Et⟩, acc, _, _, t30⟩ => ⟨t30, ?_⟩
+  · -- `A += E`.
+    rw [← h.blk]
+    have qm' : q.mem = s.mem := qm.trans hm₂
+    obtain hsq : Scr q base size := ⟨by rw [qg]; exact hsu.x0, by rw [qwr]; exact hsu.wr, hsu.nowrap, hsu.enc⟩
+    obtain Eq := hE.of_eq (t := q) fun x _ => by rw [qm']
+    refine WP.mono (zsumF_ok h.ar hL hA hO.law h.ord hV.hamb.onP hV.unit hI hsq (by rw [qm']; exact Unch.refl _ _ _)
+      ⟨fun r hr => by rw [qg, hgu r hr], by rw [qrd]; show s₂.rd = _; rw [k₂.rd, k₁.rd],
+        by rw [qwr]; show s₂.wr = _; rw [k₂.wr, k₁.wr], by rw [qsp]; show s₂.sp = _; rw [k₂.sp, k₁.sp]⟩
+      (by rw [qg, hu19]) Eq.lt Eq.rep Eq.z (by rw [qsy, hsyu]) hsafe) fun t ⟨It, Et⟩ =>
+      ⟨It, fun x hx => by rw [Et x hx, qm']⟩
+  -- The selection's accumulators to `E`, then comb `j - 1`'s entry negated.
+  obtain It' := It.write30 ((t.v .v29).extractLsb' 0 64)
+  unfold TCombGroup.finG
+  rw [WP.block_append_iff]
+  obtain hidx1 : 1 ≤ hIdx B K.w st (j - 1) i + 1 := by omega_using []
+  refine WP.mono_syms (storeW_ok K h.ck.n2 It'.scr (a := hIdx B K.w st (j - 1) i + 1) (r := maddEntry s₂)
+    (tb := .x21) (fun i' hi' => by rw [show (t.write .x .x30 _).v = t.v from rfl, acc i' hi']; simp only [hidx1, ↓reduceIte])
+    (hE3 _ (by simp)).1 (hE3 _ (by simp)).1 ⟨hL.e16.1, hL.e16.2 h.ck.n2⟩ hap.1)
+    fun sS ⟨exS, eyS, kS, _, US, hsS⟩ syS => ?_
+  obtain IS : HInvZ K C base size P s₀ sS g (z + hDig B K.w st j i) (j - 1) :=
+    It'.entry hL hsS (US.mono fun w hw => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hw ⊢; rcases hw with h | h <;> simp [h])
+      (kS.mono fun _ h => absurd h List.not_mem_nil) (kS.gpr _ List.not_mem_nil) syS
+  obtain hFS := hF.of_unch hL hLt h.kb hs₀ hM₀ IS.unch IS.syms (by rw [IS.keep.rd, IS.keep.wr])
+  obtain hp0 : 0 < C.p := Nat.lt_of_le_of_lt (Nat.zero_le _) hV.one_lt
+  obtain ⟨hentx, henty⟩ := tbl_entry hF'.tbl hV.hamb.len hV.hamb.lenH (j := j - 1) (by omega_using [hjn])
+    (m := hIdx B K.w st (j - 1) i) hidx
+    (Nat.lt_trans (Nat.mod_lt _ hp0) hO.pn) (Nat.lt_trans (Nat.mod_lt _ hp0) hO.pn)
+  rw [← hHd, ← TCombCfg.tblBytes] at hentx henty
+  simp only [Nat.add_sub_cancel] at exS eyS
+  rw [show (maddEntry s₂).mem = s.mem from hm₂, hu21] at exS eyS
+  -- `E.z` is unchanged since `s`.
+  obtain ezS : wordsVal sS.mem base K.E.z K.M.n = wordsVal s.mem base K.E.z K.M.n := by
+    rw [US.wordsVal (fun w hw => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+        rcases hw with rfl | rfl
+        · exact hap.2.1.symm
+        · exact hap.2.2.symm) (by have := (hE3 K.E.z (by simp)).1; omega_using [this, hn]),
+      show (t.write .x .x30 _).mem = t.mem from rfl, Et _ (by simp)]
+  refine WP.mono_syms (hnegW_ok hO hV hsS IS.mod hi (c := j - 1) (by omega_using [hjn]) IS.x19 hFS.bits
+    hFS.zero (by rw [exS, hentx]) (by rw [eyS, henty])
+    (by show toM _ _ _ = _; rw [ezS]; exact hE.z) (by rw [ezS]; exact hE.lt _ (by simp)))
+    fun s' ⟨EP, ez'⟩ sy' => ⟨IS.entry hL EP.scr EP.unch EP.keep EP.x19 sy', ⟨EP.lt, EP.rep, ez'⟩⟩
 
 end VG.Proof.Weierstrass.AArch64
