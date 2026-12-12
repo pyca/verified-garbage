@@ -416,16 +416,18 @@ compression function and digest, and its index, 32 bits each. -/
 theorem held_tableOf {m : Mem} {p : BitVec 32} (hp : p.toNat + 44 ≤ 2 ^ 32) {s : State} {w : MVar}
     (h : Abi.tableHeld 32 m (State.addr p) (FnTable.words isa s (tableOf w))) :
     m.readW (tA p 0) 32 = s.syms w.h.H.md.st.initN ∧ m.readW (tA p 12) 32 = s.syms w.h.H.md.compN ∧
-      m.readW (tA p 16) 32 = s.syms (digName w) ∧ m.readW (tA p 20) 32 = BitVec.ofNat 32 (idx w) := by
+      m.readW (tA p 16) 32 = s.syms (digName w) ∧ m.readW (tA p 20) 32 = BitVec.ofNat 32 (idx w) ∧
+      m.readW (tA p 24) 32 = BitVec.ofNat 32 w.h.G.len := by
   rw [words_tableOf] at h
   have a : ∀ i, i < 11 → tA p (4 * i) = State.addr p + BitVec.ofNat 64 (32 / 8 * i) := fun i hi => by
     rw [tA, VG.Arm.addr_add (by omega_using [hp, hi])]
   have e : ∀ i (hi : i < 11), m.readW (tA p (4 * i)) 32 = _ := fun i hi => (a i hi).symm ▸ h i (by simp; omega_using [hi])
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · have := e 0 (by decide); simp only [Nat.mul_zero] at this; rw [this]; simp
   · have := e 3 (by decide); rw [show 4 * 3 = 12 by rfl] at this; rw [this]; simp
   · have := e 4 (by decide); rw [show 4 * 4 = 16 by rfl] at this; rw [this]; simp
   · have := e 5 (by decide); rw [show 4 * 5 = 20 by rfl] at this; rw [this]; simp
+  · have := e 6 (by decide); rw [show 4 * 6 = 24 by rfl] at this; rw [this]; simp
 
 /-- The hash function a table of `w` names. -/
 theorem hashAt_tableOf {m : Mem} {p : BitVec 32} (hp : p.toNat + 44 ≤ 2 ^ 32) {w : MVar}
@@ -469,14 +471,14 @@ theorem htab_entered (h : (layOf F A argv ro rw s C).Ok (entered F s)) (hsp : 56
       show (⟨State.addr p, 11 * (32 / 8)⟩ : Region).Contains (State.addr (p + BitVec.ofNat 32 o)) 4
       rw [VG.Arm.addr_add (by omega_using [hp, ho])]
       exact Offset.contains_base _ (by omega_using [ho]) (by omega_using [ho]))
-  obtain ⟨m0, m3, m4, m5⟩ := held_tableOf hp hh
+  obtain ⟨m0, m3, m4, m5, m6⟩ := held_tableOf hp hh
   have hn := mem_names hw
   have fn : ∀ {β : Type} {ts : List (String × β)} {n : String} {c : β}, (n, c) ∈ ts → (∀ q ∈ ts, q.1 ∈ names vs) →
       (∀ q ∈ ts, q.1 = n → q.2 = c) → n ∈ names vs →
       ts.find? (fun q => (s.syms q.1).setWidth 64 == (s.syms n).setWidth 64) = some (n, c) :=
     fun hm hin hcc hnn => find_name (sy := fun n => (s.syms n).setWidth 64) hm
       (fun q hq hne => pw_ne hd64 _ (hin q hq) _ hnn hne) hcc
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [sy]
     refine fn (List.mem_map_of_mem (f := fun w => (w.h.H.md.st.initN, w.h.H.md.st.initC)) hw) (fun q hq => ?_)
       (fun q hq he => ?_) hn.1
@@ -496,6 +498,7 @@ theorem htab_entered (h : (layOf F A argv ro rw s C).Ok (entered F s)) (hsp : 56
   · rw [e 12 (by decide), m3]
   · rw [e 16 (by decide), m4]
   · rw [e 20 (by decide), m5]
+  · rw [e 24 (by decide), m6, w.h.glen]
 
 end
 

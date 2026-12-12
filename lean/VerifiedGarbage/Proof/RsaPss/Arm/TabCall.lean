@@ -43,6 +43,8 @@ structure HTab (h : PssHash) (dn : String) (f : MdFns) (p ai ac ad : BitVec 32) 
   m3 : σ.mem.readW (tA p 12) 32 = ac
   m4 : σ.mem.readW (tA p 16) 32 = ad
   ix : σ.mem.readW (tA p 20) 32 = BitVec.ofNat 32 (Spec.HashTable.index h.G)
+  /-- The digest length, the table's word 6. -/
+  m6 : σ.mem.readW (tA p 24) 32 = BitVec.ofNat 32 h.D
 
 /-- The loads of the table's words 0, 3 and 4. -/
 theorem hword_cert {k : Nat} (hk : k = 0 ∨ k = 3 ∨ k = 4) :

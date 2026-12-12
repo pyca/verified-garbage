@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.HashTable.Arm
 public import VerifiedGarbage.Proof.Rsa.PreKey
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.PrivCall
 public import VerifiedGarbage.Proof.RsaPss.Arm.SgCall
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Mem
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Vp
 import VerifiedGarbage.Proof.RsaOaep.Arm.LabelT
@@ -279,33 +280,33 @@ abbrev GE (P : EP) (τ t : State) : Prop :=
 
 /-- The path for the expected salt length. -/
 theorem tailIte_vp {g : RsaOaep.Arm.OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String} (P : EP)
-    (Q : TF h g f fg dn P) (hP : ∃ σ, In h.D P σ) :
+    (Q : TF h g f fg dn P) (hP : ∃ σ, In h.D P σ) (hidx : Spec.HashTable.index h.G < 8) (hsh : h.sh = ofIdx (Spec.HashTable.index h.G)) :
     VP (fun τ s => ((Ctx (P.lay h.D) P.scr τ s ∧ K2 h P τ s.mem) ∧ s.z = decide (P.any = 0)) ∧ s.syms = τ.syms)
-      (.ite .eq (fixedPath f h.sh) (anyPath f h.sh)) (fun τ s => GE h P τ s ∧ s.syms = τ.syms) := by
+      (.ite .eq (fixedPath f) (anyPath f)) (fun τ s => GE h P τ s ∧ s.syms = τ.syms) := by
   refine VP.ite (fun _ _ _ _ h₁ h₂ => by
     rw [VG.Proof.X25519.Arm.eval_eq, VG.Proof.X25519.Arm.eval_eq, h₁.1.2, h₂.1.2]) ?_ ?_
   · by_cases ha : P.any = 0
-    · exact (fixed_vp h P Q hP).mono (fun τ s ⟨⟨⟨⟨hc, hk⟩, _⟩, sy⟩, _⟩ => ⟨⟨hc, hk, ha⟩, sy⟩)
+    · exact (fixed_vp h P Q hP hidx hsh).mono (fun τ s ⟨⟨⟨⟨hc, hk⟩, _⟩, sy⟩, _⟩ => ⟨⟨hc, hk, ha⟩, sy⟩)
         fun τ s ⟨⟨hc, hk, r0⟩, sy⟩ => ⟨⟨hc, hk, by rw [r0, ite_eq_left ha]⟩, sy⟩
     · exact VP.empty fun τ s ⟨⟨⟨_, z⟩, _⟩, e⟩ => by
         rw [VG.Proof.X25519.Arm.eval_eq, z, decide_eq_false ha] at e; exact absurd e (by decide)
   · by_cases ha : P.any = 0
     · exact VP.empty fun τ s ⟨⟨⟨_, z⟩, _⟩, e⟩ => by
         rw [VG.Proof.X25519.Arm.eval_eq, z, decide_eq_true ha] at e; exact absurd e (by decide)
-    · exact (any_vp h P Q hP).mono (fun τ s ⟨⟨⟨⟨hc, hk⟩, _⟩, sy⟩, _⟩ => ⟨⟨hc, hk, trivial⟩, sy⟩)
+    · exact (any_vp h P Q hP hidx hsh).mono (fun τ s ⟨⟨⟨⟨hc, hk⟩, _⟩, sy⟩, _⟩ => ⟨⟨hc, hk, trivial⟩, sy⟩)
         fun τ s ⟨⟨hc, hk, r0⟩, sy⟩ => ⟨⟨hc, hk, by rw [r0, ite_eq_right ha]⟩, sy⟩
 
 /-- After the call. -/
 theorem rest_vp {g : RsaOaep.Arm.OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String} (P : EP)
-    (Q : TF h g f fg dn P) (hP : ∃ σ, In h.D P σ) :
-    VP (fun τ s => W0 h P τ s ∧ s.syms = τ.syms) (.seq (.block accSet) (.seq (.block acc0) (.seq (mgfPart fg h.sh 15)
+    (Q : TF h g f fg dn P) (hP : ∃ σ, In h.D P σ) (hidx : Spec.HashTable.index h.G < 8) (hsh : h.sh = ofIdx (Spec.HashTable.index h.G)) :
+    VP (fun τ s => W0 h P τ s ∧ s.syms = τ.syms) (.seq (.block accSet) (.seq (.block acc0) (.seq (mgfPartV fg 15)
       (.seq (.block topSet) (.seq (.block topAnd) (.seq (.block scanSet) (.seq (countLoop scanBody)
         (.seq (.block posSet) (.seq (.block posChk) (.seq (.block anySet)
-          (.ite .eq (fixedPath f h.sh) (anyPath f h.sh))))))))))))
+          (.ite .eq (fixedPath f) (anyPath f))))))))))))
       (fun τ s => GE h P τ s ∧ s.syms = τ.syms) :=
   VP.assoc ((VP.syms (acc_vp h P hP)).seq ((vmask_vp h P Q hP).seq (VP.assoc ((VP.syms (vtop_vp h P hP)).seq
     ((VP.syms (scanSet_vp h P hP)).seq ((VP.syms (scan_vp h P hP (X := Kd h P) fun _ _ hk => hk.2.1)).seq
-      (VP.assoc ((VP.syms (pos_vp h P hP)).seq ((VP.syms (anySet_vp h P hP)).seq (tailIte_vp h P Q hP))))))))))
+      (VP.assoc ((VP.syms (pos_vp h P hP)).seq ((VP.syms (anySet_vp h P hP)).seq (tailIte_vp h P Q hP hidx hsh))))))))))
 
 /-- The result is `verify`'s. -/
 theorem fin_of (P : EP) (hGv : Proof.Mgf1.Valid P.G) {σ τ t : State} (hv : V2 h P σ τ) (hg : GE h P τ t) :
@@ -334,20 +335,24 @@ theorem fin_of (P : EP) (hGv : Proof.Mgf1.Valid P.G) {σ τ t : State} (hv : V2 
   · rw [ite_eq_right e, ite_eq_right (fun h' => e (g.2 h'))]
 
 /-- The body. -/
+theorem VQ.assoc {F G : State → State → Prop} {a b c : Prog isa} (h : VQ F (.seq (.seq a b) c) G) :
+    VQ F (.seq a (.seq b c)) G :=
+  ⟨fun σ s hs => VG.WP.assoc (h.1 σ s hs), RelCT.assoc h.2⟩
+
 theorem body_vq {g : RsaOaep.Arm.OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String} (P : EP)
-    (Q : TF h g f fg dn P) (c : PdImpl) :
-    VQ (fun σ s => S h P σ s ∧ s.syms = σ.syms) (verifyBody f fg h.sh c.name c.code) (Fin h P.G P) := by
+    (Q : TF h g f fg dn P) (hidx : Spec.HashTable.index h.G < 8) (hsh : h.sh = ofIdx (Spec.HashTable.index h.G)) (c : PdImpl) :
+    VQ (fun σ s => S h P σ s ∧ s.syms = σ.syms) (verifyBody f fg c.name c.code) (Fin h P.G P) := by
   by_cases hP : ∃ σ, In h.D P σ
   swap
   · exact VQ.of_vp (VP.empty fun σ s hs => hP ⟨σ, hs.1.1⟩)
   have hGv : Proof.Mgf1.Valid P.G := Q.gG ▸ g.valid
-  show VQ _ (.seq (.block (verifyChk h.sh)) (.seq (.block (params ++ expLen ++ saltFits))
-    (.ite .ne (.block [mw .r0 0]) (.seq (.block pubArgs) (.seq (.call c.name c.code) _))))) _
-  refine VQ.seq (VP.syms (chk_vp h P)) (VQ.seq (VP.syms (par_vp h P)) (VQ.ite (fun _ _ _ _ h₁ h₂ => by
+  show VQ _ (.seq (.block verifyChk) (.seq (.block verifyChkD) (.seq (.block (params ++ expLen ++ saltFits))
+    (.ite .ne (.block [mw .r0 0]) (.seq (.block pubArgs) (.seq (.call c.name c.code) _)))))) _
+  refine VQ.assoc (VQ.seq (VP.syms (chk_vp h P Q)) (VQ.seq (VP.syms (par_vp h P)) (VQ.ite (fun _ _ _ _ h₁ h₂ => by
       rw [VG.Proof.X25519.Arm.eval_ne, VG.Proof.X25519.Arm.eval_ne, h₁.1.2.2.2.2.2.2, h₂.1.2.2.2.2.2.2])
-    (VQ.of_vp ((VP.syms (fail_vp h P.G P)).mono (fun _ _ ⟨⟨a, b⟩, c⟩ => ⟨⟨a, c⟩, b⟩) fun _ _ x => x.1)) ?_))
+    (VQ.of_vp ((VP.syms (fail_vp h P.G P)).mono (fun _ _ ⟨⟨a, b⟩, c⟩ => ⟨⟨a, c⟩, b⟩) fun _ _ x => x.1)) ?_)))
   exact VQ.seq ((VP.syms (pa_vp h P)).mono (fun σ s ⟨⟨h1, sy⟩, e⟩ => ⟨m0_of h h1 e, sy⟩) fun _ _ h => h)
-    (VQ.seq (VP.syms (call_vp h P c)) (VQ.reidx (rest_vp h P Q hP) (fun σ s ⟨hv, sy⟩ => ⟨w0_self h Q hv sy, rfl⟩)
+    (VQ.seq (VP.syms (call_vp h P c)) (VQ.reidx (rest_vp h P Q hP hidx hsh) (fun σ s ⟨hv, sy⟩ => ⟨w0_self h Q hv sy, rfl⟩)
       fun σ τ t ⟨hv, _⟩ hg => fin_of h P hGv hv hg.1))
 
 end VG.Proof.RsaPss.Arm.Vf
@@ -360,9 +365,9 @@ end
 /-!
 # RSASSA-PSS verification with a precomputed public key on ARMv7: verified
 
-Before the body (`body_vq`), the index of the table `hash` chooses the body
-for its hash function's shape (`tab_vq`, by `byLen_vq`, RSAES-OAEP's
-`byLen_vp` for a piece with nothing after it). The frames around it
+One body serves every hash function (`body_vq`, `tab_vq`): it reads the
+digest length from the table `hash`, and its class (`byClass_vp`) chooses
+the hashing for its shape. The frames around it
 (`wrap_ok`, `wrap_ct`), the result as the shared contract states it, with
 `hash` any of the tables of `MdHash` of `mvs` and `mgf1` any of the tables
 of `MdHash` of `vs`: `vg_rsa_pss_verify_precomputed`, calling a precomputed
@@ -387,108 +392,22 @@ theorem VQ.mono {F F' G G' : State → State → Prop} {c : Prog isa} (h : VQ F 
   ⟨fun σ s hs => WP.mono (h.1 σ s (hF σ s hs)) fun t ht => hG σ t ht,
     h.2.mono (fun _ _ ⟨σ₁, σ₂, h₁, h₂⟩ => ⟨σ₁, σ₂, hF _ _ h₁, hF _ _ h₂⟩) fun _ _ _ => trivial⟩
 
-/-- `byLen` from bodies with nothing after them, with the digest length `D`
-in `r1`, which a `cmp` keeps: the branch of `D`. -/
-theorem byLen_vq {F G : State → State → Prop} {b : Nat → Prog isa} {D : Nat} (hD : D < 2 ^ 32)
-    (h1 : ∀ σ s, F σ s → s.gpr .r1 = BitVec.ofNat 32 D) (hst : ∀ σ s v, F σ s → F σ (subFlags s (s.gpr .r1) v))
-    (hb : VQ F (b D) G) :
-    ∀ {ds : List Nat}, D ∈ ds → (∀ x ∈ ds, x < 2 ^ 32 ∧ encodable (BitVec.ofNat 32 x) = true ∧
-      ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs []) (.block [.cmp .r1 (.imm (BitVec.ofNat 32 x))]) hc).isSome
-        = true) → VQ F (Impl.RsaOaep.Arm.byLen b ds) G
-  | [], h, _ => absurd h List.not_mem_nil
-  | [x], h, _ => by obtain rfl := List.mem_singleton.mp h; exact hb
-  | x :: y :: ds, h, hx => by
-    obtain ⟨hx0, hen, htx⟩ := hx x (List.mem_cons_self ..)
-    refine VQ.seq (G := fun σ s => F σ s ∧ isa.eval .eq s = some (decide (D = x)))
-      (VP.taint [] htx (fun _ _ _ _ _ _ _ hr => absurd hr List.not_mem_nil) fun σ s hs =>
-        WP.mono (wp_cmpR1 hen) fun t e => ?_) ?_
-    · subst e
-      refine ⟨hst σ s _ hs, ?_⟩
-      show some (s.gpr .r1 - BitVec.ofNat 32 x == 0) = some (decide (D = x))
-      rw [h1 σ s hs, ofNat_sub_beq32 hD hx0]
-    refine VQ.ite (fun _ _ _ _ h₁ h₂ => h₁.2.trans h₂.2.symm) ?_ ?_
-    · by_cases hDx : D = x
-      · subst hDx
-        exact hb.mono (fun σ s hs => hs.1.1) fun _ _ h => h
-      · exact VQ.of_vp (VP.of_imp (p := False) (fun σ s hs => by
-          have e := hs.1.2.symm.trans hs.2
-          simp [hDx] at e) False.elim)
-    · by_cases hDx : D = x
-      · exact VQ.of_vp (VP.of_imp (p := False) (fun σ s hs => by
-          have e := hs.1.2.symm.trans hs.2
-          simp [hDx] at e) False.elim)
-      · exact (byLen_vq hD h1 hst hb ((List.mem_cons.mp h).resolve_left hDx)
-          fun z hz => hx z (List.mem_cons_of_mem _ hz)).mono (fun σ s hs => hs.1.1) fun _ _ h => h
-
 variable (h : PssHash)
 
-/-- The load of the table's word 5. -/
-theorem idxWord_cert :
-    ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r1]) (.block [.ldr .r1 .r1 20]) hc).isSome = true :=
-  ⟨_, by taint_decide⟩
-
-/-- The comparisons of the index in `r1` with each of `idxs`. -/
-theorem idxs_certs : ∀ x ∈ idxs, x < 2 ^ 32 ∧ encodable (BitVec.ofNat 32 x) = true ∧
-    ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs []) (.block [.cmp .r1 (.imm (BitVec.ofNat 32 x))]) hc).isSome =
-      true := by
-  intro x hx
-  simp only [idxs, List.mem_cons, List.not_mem_nil, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide, _, by taint_decide⟩
-
-/-- The index of the hash function of the table `hash` to `r1`. -/
-theorem idx_vp {g : OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String} (P : EP) (Q : TF h g f fg dn P) :
-    VP (Sy (S h P)) (.block (idxLoad 14))
-      (fun σ s => Sy (S h P) σ s ∧ s.gpr .r1 = BitVec.ofNat 32 (Spec.HashTable.index h.G)) := by
-  by_cases hP : ∃ σ, In h.D P σ
-  swap
-  · exact VP.empty fun σ s hs => hP ⟨σ, hs.1.1⟩
-  obtain ⟨σ₀, hi₀⟩ := hP
-  obtain ⟨tR, tRo, tC⟩ := hi₀.htbl
-  have keep : ∀ σ s v, Sy (S h P) σ s → Sy (S h P) σ (s.setReg .r1 v) := fun σ s v ⟨⟨hi, st⟩, sy⟩ =>
-    ⟨⟨hi, st.regs rfl rfl rfl rfl⟩, sy⟩
-  show VP _ (.block ([Impl.RsaPss.Arm.ld .r1 (arg 14)] ++ [.ldr .r1 .r1 20])) _
-  refine VP.block_append (G := fun σ s => Sy (S h P) σ s ∧ s.gpr .r1 = P.hd)
-    (VP.ldrSp (c := [(.r1, arg 14)]) (fun _ _ _ _ h₁ h₂ => h₁.1.2.sp.trans h₂.1.2.sp.symm)
-      fun σ s hs => ?_)
-    (VP.taint [.r1] idxWord_cert (fun _ _ _ _ h₁ h₂ r hr => ?_) fun σ s hs => ?_)
-  · obtain ⟨⟨hi, st⟩, -⟩ := id hs
-    obtain ⟨a14, r14, v14⟩ := argAt hi st (j := 14) (by decide)
-    replace v14 : s.mem.readW ((P.lay h.D).fr (arg 14)) 32 = P.hd := v14
-    have hw : WP isa (.block [.ldrSp .r1 (arg 14)]) s fun t => t = s.setReg .r1 P.hd := by
-      apply WP.of_runBlock
-      simp only [runBlock_cons, exec, arg_lt (show 14 < 16 by decide), ↓reduceIte, State.load32, st.sp, a14,
-        r14, v14, Option.map_some, runStep_some, runBlock_nil]
-      simp
-    refine WP.mono hw fun t e => ?_
-    subst e
-    exact ⟨keep σ s _ hs, by simp only [VG.Arm.RegUpd.gpr_setReg, ↓reduceIte]⟩
-  · simp only [List.mem_singleton] at hr; subst hr; rw [h₁.2, h₂.2]
-  · obtain ⟨hs2, h1⟩ := hs
-    have T := Q.ht σ hs2.1.1.htabT
-    refine WP.mono (wp_ldrT (by decide) h1 (St_roR hs2.1.2 tRo (tC 20 (by decide)))
-      ((St_roW hs2.1.2 tRo (tC 20 (by decide))).trans T.ix)) fun t e => ?_
-    subst e
-    exact ⟨keep σ s _ hs2, by simp only [VG.Arm.RegUpd.gpr_setReg, ↓reduceIte]⟩
-
-/-- The body for the hash function of the table `hash`, whose shape its
+/-- The body, for the hash function of the table `hash`, whose shape its
 index gives. -/
 theorem tab_vq {g : OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String} (P : EP) (Q : TF h g f fg dn P)
     (hsh : h.sh = ofIdx (Spec.HashTable.index h.G)) (hidx : Spec.HashTable.index h.G ∈ idxs) (c : PdImpl) :
-    VQ (Sy (S h P)) (verifyTab f fg c.name c.code) (Fin h P.G P) := by
-  refine VQ.seq (idx_vp h P Q) (byLen_vq (D := Spec.HashTable.index h.G) (by
-    simp only [idxs, List.mem_cons, List.not_mem_nil, or_false] at hidx
-    rcases hidx with e | e | e | e | e | e | e | e <;> rw [e] <;> decide)
-    (fun _ _ hs => hs.2) (fun σ s v ⟨⟨⟨hi, st⟩, sy⟩, r1⟩ => ⟨⟨⟨hi, st.regs rfl rfl rfl rfl⟩, sy⟩, r1⟩) ?_
-    hidx idxs_certs)
-  rw [← hsh]
-  exact (body_vq h P Q c).mono (fun _ _ hs => hs.1) fun _ _ x => x
+    VQ (Sy (S h P)) (verifyBody f fg c.name c.code) (Fin h P.G P) :=
+  body_vq h P Q (by simp only [idxs, List.mem_cons, List.not_mem_nil, or_false] at hidx; omega_arith) hsh c
 
 /-- A table of `MdHash`'s facts in a state with the same statics and words. -/
 theorem htab_keep {dn : String} {f : MdFns} {p ai ac ad : BitVec 32} {σ s : State} (H : HTab h dn f p ai ac ad σ)
     (sy : s.syms = σ.syms) (hm : ∀ o, o + 4 ≤ 44 → s.mem.readW (tA p o) 32 = σ.mem.readW (tA p o) 32) :
     HTab h dn f p ai ac ad s :=
   ⟨by rw [sy]; exact H.i, by rw [sy]; exact H.c, by rw [sy]; exact H.d, (hm 0 (by decide)).trans H.m0,
-    (hm 12 (by decide)).trans H.m3, (hm 16 (by decide)).trans H.m4, (hm 20 (by decide)).trans H.ix⟩
+    (hm 12 (by decide)).trans H.m3, (hm 16 (by decide)).trans H.m4, (hm 20 (by decide)).trans H.ix,
+    (hm 24 (by decide)).trans H.m6⟩
 
 /-- A table of `Hash`'s facts in a state with the same statics and words. -/
 theorem tabFacts_keep {G : Impl.Pbkdf2.Stream.Arm.Hash} {f : Impl.RsaOaep.Arm.Fns} {p ai au af : BitVec 32} {σ s : State}
@@ -562,7 +481,7 @@ theorem dl_of {s : State} {w : MVar} (hfit : (stackArg s 10).toNat + 44 ≤ 2 ^ 
     (hh : Abi.tableHeld 32 s.mem (State.addr (stackArg s 10)) (FnTable.words isa s (MdHashTable.Arm.tableOf w)))
     (hdl : Spec.RsaPss.digestLenOk 32 s.mem (State.addr (stackArg s 10)) (stackArg s 1)) :
     (stackArg s 1).toNat = w.h.D := by
-  rw [hdl _ (MdHashTable.Arm.hashAt_tableOf hfit (MdHashTable.Arm.held_tableOf hfit hh).2.2.2), w.h.glen]
+  rw [hdl _ (MdHashTable.Arm.hashAt_tableOf hfit (MdHashTable.Arm.held_tableOf hfit hh).2.2.2.1), w.h.glen]
 
 /-- The entry state, for the tables of `w` at the stack argument 10 and `wg`
 at 11, with the functions where `s'` has them (`s'` has them where `s`
@@ -608,7 +527,7 @@ theorem code_ok (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs) (c :
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
   obtain ⟨wg, hwg, rfl⟩ := List.mem_map.mp hTg
   have hD := dl_of hfit hh hdl
-  have hidx := (MdHashTable.Arm.held_tableOf hfit hh).2.2.2
+  have hidx := (MdHashTable.Arm.held_tableOf hfit hh).2.2.2.1
   have hidxg := (Proof.HashTable.Arm.held_tableOf hfitg hhg).2.1
   have st := entered_state hc hcg hs hw hwg hh hhg (s' := s) fun _ _ => rfl
   have hin := st.1.1
@@ -799,7 +718,7 @@ theorem idx_vp {g : OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String}
     subst e
     exact ⟨keep σ s _ hs2, by simp only [VG.Arm.RegUpd.gpr_setReg, ↓reduceIte]⟩
 
-/-- The body for the hash function of the table `hash`, whose shape its
+/-- The body, for the hash function of the table `hash`, whose shape its
 index gives. -/
 theorem tab_vp (g : OHash) {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String} (P : EP) (Q : TF h g f fg dn P)
     (hsh : h.sh = ofIdx (Spec.HashTable.index h.G)) (hidx : Spec.HashTable.index h.G ∈ idxs)
@@ -874,7 +793,7 @@ theorem dl_of {s : State} {w : MVar} (hfit : (stackArg s 18).toNat + 44 ≤ 2 ^ 
     (hh : Abi.tableHeld 32 s.mem (State.addr (stackArg s 18)) (FnTable.words isa s (MdHashTable.Arm.tableOf w)))
     (hdl : Spec.RsaPss.digestLenOk 32 s.mem (State.addr (stackArg s 18)) (stackArg s 13)) :
     (stackArg s 13).toNat = w.h.D := by
-  rw [hdl _ (MdHashTable.Arm.hashAt_tableOf hfit (MdHashTable.Arm.held_tableOf hfit hh).2.2.2), w.h.glen]
+  rw [hdl _ (MdHashTable.Arm.hashAt_tableOf hfit (MdHashTable.Arm.held_tableOf hfit hh).2.2.2.1), w.h.glen]
 
 /-- The entry state, for the tables of `w` at the stack argument 18 and `wg`
 at 19, with the functions where `s'` has them (`s'` has them where `s`
@@ -926,7 +845,7 @@ theorem code_ok (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs) (v :
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
   obtain ⟨wg, hwg, rfl⟩ := List.mem_map.mp hTg
   have hD := dl_of hfit hh hdl
-  have hidx := (MdHashTable.Arm.held_tableOf hfit hh).2.2.2
+  have hidx := (MdHashTable.Arm.held_tableOf hfit hh).2.2.2.1
   have hidxg := (Proof.HashTable.Arm.held_tableOf hfitg hhg).2.1
   have st := entered_state hc hcg hs hw hwg hh hhg (s' := s) fun _ _ => rfl
   have hin := st.1.1
@@ -1343,7 +1262,7 @@ theorem body_vpP (g : OHash) {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : Strin
     (((enc_vp h P Q hP').mono (fun σ s ⟨⟨h1, sy⟩, e⟩ => ⟨e0_of h h1 e, sy⟩) fun _ _ h => h).seq
       ((VP.syms (VP.block_append (pa_vp h g.G P) (pa2_vp h g.G P hP))).seq (VP.syms (call_vpP h g P hP v))))))
 
-/-- The body for the hash function of the table `hash`, whose shape its
+/-- The body, for the hash function of the table `hash`, whose shape its
 index gives. -/
 theorem tab_vpP (g : OHash) {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String} (P : EP) (Q : TF h g f fg dn P)
     (hsh : h.sh = ofIdx (Spec.HashTable.index h.G)) (hidx : Spec.HashTable.index h.G ∈ idxs) (hP : PreP P)
@@ -1596,7 +1515,7 @@ theorem code_okP (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs) (v 
   obtain ⟨⟨T, hT, hh⟩, ⟨Tg, hTg, hhg⟩, -, hfit, hfitg, hdl⟩ := spec_tabP hs
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
   obtain ⟨wg, hwg, rfl⟩ := List.mem_map.mp hTg
-  obtain hidx := (MdHashTable.Arm.held_tableOf hfit hh).2.2.2
+  obtain hidx := (MdHashTable.Arm.held_tableOf hfit hh).2.2.2.1
   obtain hidxg := (Proof.HashTable.Arm.held_tableOf hfitg hhg).2.1
   obtain ⟨st, hP⟩ := entered_stateP hc hcg hs hw hwg hh hhg (s' := s) fun _ _ => rfl
   have hin := st.1.1
@@ -1957,7 +1876,7 @@ theorem sign_sat_of {mvs : List MVar} {vs : List TVar} {w : MVar} {wg : TVar} (h
       have hheld := withTabs_heldH (satState D) (mvs := mvs) (vs := vs) (w := w) (wg := wg)
       rw [← e3] at hheld
       have hA := MdHashTable.Arm.hashAt_tableOf (p := 0x300000) (by decide)
-        (MdHashTable.Arm.held_tableOf (by decide) hheld).2.2.2
+        (MdHashTable.Arm.held_tableOf (by decide) hheld).2.2.2.1
       rw [e3] at hA
       rw [hA, Option.some.injEq] at hH
       subst hH
@@ -2106,7 +2025,7 @@ theorem sign_sat_ofP {mvs : List MVar} {vs : List TVar} {w : MVar} {wg : TVar} (
       have hheld := withTabs_heldH (satStateP D) (mvs := mvs) (vs := vs) (w := w) (wg := wg)
       rw [← e3] at hheld
       have hA := MdHashTable.Arm.hashAt_tableOf (p := 0x300000) (by decide)
-        (MdHashTable.Arm.held_tableOf (by decide) hheld).2.2.2
+        (MdHashTable.Arm.held_tableOf (by decide) hheld).2.2.2.1
       rw [e3] at hA
       rw [hA, Option.some.injEq] at hH
       subst hH
@@ -2261,7 +2180,7 @@ theorem verify_sat_of {mvs : List MVar} {vs : List TVar} {w : MVar} {wg : TVar} 
       have hheld := withTabs_heldH (satState D) (mvs := mvs) (vs := vs) (w := w) (wg := wg)
       rw [← e3] at hheld
       have hA := MdHashTable.Arm.hashAt_tableOf (p := 0x300000) (by decide)
-        (MdHashTable.Arm.held_tableOf (by decide) hheld).2.2.2
+        (MdHashTable.Arm.held_tableOf (by decide) hheld).2.2.2.1
       rw [e3] at hA
       rw [hA, Option.some.injEq] at hH
       subst hH

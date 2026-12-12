@@ -370,11 +370,13 @@ def privArgsP : List Instr := privArgs ++ [sp0, ld .r4 (arg 24), st .r4 64, ld .
 digest_len, sig, sig_len, salt_len, any_salt_len, scratch, scratch_len, pre,
 pre_len, hash, mgf1)`, the last twelve on the stack. -/
 
-/-- `scratch` to its slot; `n`, `k`, `salt_len`, `any_salt_len` and
-`hLen + 1` for the checks. -/
+/-- `scratch` to its slot; `n`, `k`, `salt_len` and `any_salt_len` for the
+checks, and the table `hash` (our argument 14) to `r11`. -/
 def verifyChk : List Instr :=
-  [sp0, ld .r0 (arg 10), st .r0 sS, ld .r0 (arg 0), ld .r1 (arg 1), ld .r2 (arg 8), ld .r10 (arg 9),
-    mw .r11 (dig H + 1)]
+  [sp0, ld .r0 (arg 10), st .r0 sS, ld .r0 (arg 0), ld .r1 (arg 1), ld .r2 (arg 8), ld .r10 (arg 9), ld .r11 (arg 14)]
+
+/-- `hLen + 1`, from the table's digest length (its word 6). -/
+def verifyChkD : List Instr := [.ldr .r11 .r11 24, .dp .add .r11 .r11 (.imm 1)]
 
 /-- `sAny := [any_salt_len ≠ 0]` and `r2 :=` the expected salt length,
 `salt_len` or 0 if any. -/
@@ -429,13 +431,18 @@ def posChk : List Instr :=
 /-- The flags of `any_salt_len = 0`. -/
 def anySet : List Instr := [sp0, ld .r0 sAny, .cmp .r0 (.imm 0)]
 
-/-- The last `salt_len` bytes of `DB` after `mHash` in `Y`, if there are any. -/
+/-- The last `salt_len` bytes of `DB` (`r1`, `lr` bytes) after `mHash` in `Y`
+(`r0`, its digest length added by `fxSaltD`), if there are any. -/
 def fxSalt : List Instr :=
-  sp0 :: (atS .r0 (oY + 8 + dig H) ++ atDb .r1 ++ addSlot .r1 sDb ++
-    [ld .r2 (arg 8), .dp .sub .r1 .r1 (.reg .r2), ld .lr (arg 8), .cmp .lr (.imm 0)])
+  sp0 :: (atDb .r1 ++ addSlot .r1 sDb ++ [ld .r2 (arg 8), .dp .sub .r1 .r1 (.reg .r2)] ++ atS .r0 (oY + 8) ++
+    [ld .lr (arg 8), ld .r2 (arg 14)])
+
+def fxSaltD : List Instr := [.ldr .r2 .r2 24, .dp .add .r0 .r0 (.reg .r2), .cmp .lr (.imm 0)]
 
 /-- `DB` after `mHash` in `Y`, for `copyBytes`. -/
-def cpDb : List Instr := sp0 :: (atS .r0 (oY + 8 + dig H) ++ atDb .r1 ++ [ld .lr sDb])
+def cpDb : List Instr := sp0 :: (atDb .r1 ++ atS .r0 (oY + 8) ++ [ld .lr sDb, ld .r2 (arg 14)])
+
+def cpDbD : List Instr := [.ldr .r2 .r2 24, .dp .add .r0 .r0 (.reg .r2)]
 
 /-- The shift by `pos + 1`: its distance, its first pass's, and its ten passes. -/
 def shInit : List Instr :=
@@ -445,9 +452,11 @@ def shInit : List Instr :=
 (`r1`), the bytes (`lr = dbLen`) and the mask of bit 0 of the distance left
 (`r2`). -/
 def passSet : List Instr :=
-  sp0 :: (atS .r0 (oY + 8 + dig H) ++
-    [ld .r1 sD, .dp .add .r1 .r0 (.reg .r1), ld .r2 sA, .dp .and .r2 .r2 (.imm 1), mw .r3 0,
-      .dp .sub .r2 .r3 (.reg .r2), ld .lr sDb])
+  sp0 :: (atS .r0 (oY + 8) ++
+    [ld .r1 sD, ld .r2 sA, .dp .and .r2 .r2 (.imm 1), mw .r3 0, .dp .sub .r2 .r3 (.reg .r2), ld .lr sDb,
+      ld .r3 (arg 14)])
+
+def passSetD : List Instr := [.ldr .r3 .r3 24, .dp .add .r0 .r0 (.reg .r3), .dp .add .r1 .r0 (.reg .r1)]
 
 /-- Byte `j` replaced by byte `j + d` under the mask. -/
 def passBody : List Instr :=
@@ -460,21 +469,28 @@ def passNext : List Instr :=
   [sp0, ld .r0 sA, .mov .r0 (.shifted .r0 .lsr 1), st .r0 sA, ld .r0 sD, .dp .add .r0 .r0 (.reg .r0), st .r0 sD,
     ld .r0 sPc, .dp .sub .r0 .r0 (.imm 1), st .r0 sPc, .cmp .r0 (.imm 0)]
 
-def passOne : Prog isa := seqs [.block (passSet H), countLoop passBody, .block passNext]
+def passOne : Prog isa := seqs [.block passSet, .block passSetD, countLoop passBody, .block passNext]
 
 /-- `DB`'s place in `Y` shifted left by `pos + 1` bytes, in ten passes. -/
-def shift : Prog isa := .seq (.block shInit) (.loop (passOne H) .ne)
+def shift : Prog isa := .seq (.block shInit) (.loop passOne .ne)
 
 /-- `ℓ = 8 + hLen + dbLen - pos - 1` and the blocks of the longest salt,
 `nbm = ⌊(8 + hLen + dbLen - 1 + L) / B⌋ + 1`. -/
-def anyLen : List Instr :=
-  [sp0, ld .r0 sDb, ld .r1 sPos, .dp .sub .r0 .r0 (.reg .r1), mw .r1 (7 + dig H), .dp .add .r0 .r0 (.reg .r1),
-    st .r0 sL, ld .r0 sDb, mw .r1 (7 + dig H + lenL H), .dp .add .r0 .r0 (.reg .r1),
-    .mov .r0 (.shifted .r0 .lsr (lgB H)), .dp .add .r0 .r0 (.imm 1), st .r0 sNb]
+def anyLen : List Instr := [sp0, ld .r0 sDb, ld .r2 sPos, ld .r1 (arg 14)]
+
+def anyLenD : List Instr :=
+  [.ldr .r1 .r1 24, .dp .sub .r2 .r0 (.reg .r2), .dp .add .r2 .r2 (.reg .r1), .dp .add .r2 .r2 (.imm 7),
+    .dp .add .r0 .r0 (.reg .r1)]
+
+/-- `ℓ` to its slot, and the blocks of the longest salt. -/
+def anyLenE : List Instr :=
+  [sp0, st .r2 sL, mw .r1 (7 + lenL H), .dp .add .r0 .r0 (.reg .r1), .mov .r0 (.shifted .r0 .lsr (lgB H)),
+    .dp .add .r0 .r0 (.imm 1), st .r0 sNb]
 
 /-- The digest and `H` (at `DB + dbLen`), for `compareBytes`. -/
-def cmpSet : List Instr :=
-  sp0 :: (atS .r0 oDig ++ atDb .r1 ++ addSlot .r1 sDb ++ [mw .r2 0, mw .lr (dig H)])
+def cmpSet : List Instr := sp0 :: (atS .r0 oDig ++ atDb .r1 ++ addSlot .r1 sDb ++ [mw .r2 0, ld .lr (arg 14)])
+
+def cmpSetD : List Instr := [.ldr .lr .lr 24]
 
 /-- 1 if neither `acc` nor the comparison found a difference, 0 otherwise: the top bit
 of `x | -x` is whether `x` is not zero. -/
@@ -483,6 +499,6 @@ def result : List Instr :=
     .mov .r0 (.shifted .r0 .lsr 31), .dp .eor .r0 .r0 (.imm 1)]
 
 /-- The hash of `M'` compared with `H`, and the result. -/
-def cmpH : Prog isa := seqs [.block (cmpSet H), compareBytes, .block result]
+def cmpH : Prog isa := seqs [.block cmpSet, .block cmpSetD, compareBytes, .block result]
 
 end VG.Impl.RsaPss.Arm

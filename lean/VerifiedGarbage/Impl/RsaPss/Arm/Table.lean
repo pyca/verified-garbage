@@ -23,9 +23,12 @@ table `mgf1`: its source is `H` at `DB + dbLen` and its destination `DB`.
 
 Everything else depends on `H` through its shape (`Sh`: its block size,
 digest size, the sizes of its hash value and length field, and its length
-field's code), which the functions choose by the index of `H` in
+field's code). Signing chooses its body by the index of `H` in
 `Spec.Mgf1.hashes`, the table's word 5 (`ofIdx`, among `idxs`, by
-`Impl.RsaOaep.Arm.byLen`), before anything else.
+`Impl.RsaOaep.Arm.byLen`), before anything else. Verifying has one body for
+every hash function: it reads the digest length from the table's word 6,
+and chooses only the hashing of `M'`, and the lengths before it, by the
+class of `H` (`byClass`).
 -/
 
 @[expose] public section
@@ -83,6 +86,14 @@ def mgfSlots : List Instr :=
 argument `j`. -/
 def mgfPart (j : Nat) : Prog isa := .seq (.block (mgfSlots H)) (Impl.RsaOaep.Arm.mgfXor g j)
 
+/-- `mgfSlots`, with `hLen` the table `hash`'s digest length (its word 6). -/
+def mgfSlotsV : List Instr := sp0 :: (atDb .r0 ++ [ld .r1 sDb, .dp .add .r2 .r0 (.reg .r1), ld .r3 (arg 14)])
+
+def mgfSlotsVD : List Instr := [.ldr .r3 .r3 24, st .r0 sDst, st .r1 sDstLen, st .r2 sSrc, st .r3 sSrcLen]
+
+/-- `mgfPart`, with `hLen` from the table `hash`. -/
+def mgfPartV (j : Nat) : Prog isa := seqs [.block mgfSlotsV, .block mgfSlotsVD, Impl.RsaOaep.Arm.mgfXor g j]
+
 /-! ## The hash function of the table -/
 
 /-- The indices in `Mgf1.hashes` of the hash functions whose tables of
@@ -139,36 +150,68 @@ def signTabP : Prog isa := .seq (.block (idxLoad 22)) (byLen (fun i => signBodyP
 `vg_rsa_private_checked_precomputed`. -/
 def signP : Prog isa := wrap frameBytes (signTabP f g privN privC)
 
-/-! ## Verifying -/
+/-! ## Verifying
+
+Everything but the hashing of `M'` takes the digest length from the table
+`hash` (its word 6, `r := hLen` by `.ldr r r 24` after `ld r (arg 14)`), so
+one body serves every hash function. The hashing, and the lengths before it
+(`lenSetV`, `anyLen`), are by the class of the hash function (`byClass`):
+the shape of MD5, SHA-1, SHA-256 (and SHA-224) or SHA-512 (and SHA-384,
+SHA-512/224, SHA-512/256), which differ in their block size, the sizes of
+their hash value and length field, and their length field's code, but not
+in anything `ctHash` uses. -/
+
+/-- The code of the class of the hash function of the table `hash`, by its
+index (its word 5): MD5 (0), SHA-1 (1), SHA-256's (2, 3), SHA-512's (4 to 7). -/
+def byClass (b : Sh → Prog isa) : Prog isa :=
+  .seq (.block [sp0, ld .r1 (arg 14)]) (.seq (.block [.ldr .r1 .r1 20, .cmp .r1 (.imm 0)]) (.ite .eq (b (ofIdx 0))
+    (.seq (.block [.cmp .r1 (.imm 1)]) (.ite .eq (b (ofIdx 1))
+      (.seq (.block [.dp .sub .r2 .r1 (.imm 2), .mov .r2 (.shifted .r2 .lsr 1), .cmp .r2 (.imm 0)])
+        (.ite .eq (b (ofIdx 3)) (b (ofIdx 5))))))))
+
+/-- `cpDig`, with the digest length from the table `hash`. -/
+def cpDigV (j : Nat) : List Instr := sp0 :: (atS .r0 (oY + 8) ++ [ld .r1 (arg j), ld .lr (arg 14)])
+
+def cpDigVD : List Instr := [.ldr .lr .lr 24]
+
+/-- `yDig`, with the digest length from the table `hash`. -/
+def yDigV (j : Nat) : Prog isa := seqs [.block clrY, maskBytes, .block (cpDigV j), .block cpDigVD, copyBytes]
+
+/-- `lenSet`, with the digest length from the table `hash`. -/
+def lenSetV (j : Nat) : List Instr := [sp0, ld .r0 (arg j), ld .r1 (arg 14)]
+
+def lenSetVD : List Instr := [.ldr .r1 .r1 24, .dp .add .r0 .r0 (.reg .r1), .dp .add .r0 .r0 (.imm 8)]
+
+def lenSetVE : List Instr :=
+  [sp0, st .r0 sL, mw .r1 (lenL H), .dp .add .r0 .r0 (.reg .r1), .mov .r0 (.shifted .r0 .lsr (lgB H)),
+    .dp .add .r0 .r0 (.imm 1), st .r0 sNb]
 
 /-- A salt of the expected length: copied from the end of `DB`. -/
 def fixedPath : Prog isa :=
-  seqs [yDig H 4, .block (fxSalt H), .ite .eq (.block []) copyBytes, .block (lenSet H 8), ctHash f H 14, cmpH H]
+  seqs [yDigV 4, .block fxSalt, .block fxSaltD, .ite .eq (.block []) copyBytes,
+    byClass (fun H => seqs [.block (lenSetV 8), .block lenSetVD, .block (lenSetVE H), ctHash f H 14]), cmpH]
 
 /-- A salt of any length: `DB` shifted into place, hashed over the blocks of
 the longest salt. -/
 def anyPath : Prog isa :=
-  seqs [yDig H 4, .block (cpDb H), copyBytes, shift H, .block (anyLen H), ctHash f H 14, cmpH H]
+  seqs [yDigV 4, .block cpDb, .block cpDbD, copyBytes, shift,
+    byClass (fun H => seqs [.block anyLen, .block anyLenD, .block (anyLenE H), ctHash f H 14]), cmpH]
 
 variable (pubN : String) (pubC : Prog isa)
 
 /-- After the public checks. -/
 def verifyMain : Prog isa :=
-  seqs [.block pubArgs, .call pubN pubC, .block accSet, .block acc0, mgfPart g H 15, .block topSet, .block topAnd,
+  seqs [.block pubArgs, .call pubN pubC, .block accSet, .block acc0, mgfPartV g 15, .block topSet, .block topAnd,
     .block scanSet, countLoop scanBody, .block posSet, .block posChk, .block anySet,
-    .ite .eq (fixedPath f H) (anyPath f H)]
+    .ite .eq (fixedPath f) (anyPath f)]
 
-/-- The inner frame's body, for the hash function of shape `H`. -/
+/-- The inner frame's body, for every hash function. -/
 def verifyBody : Prog isa :=
-  seqs [.block (verifyChk H), .block (params ++ expLen ++ saltFits),
-    .ite .ne (.block [mw .r0 0]) (verifyMain f g H pubN pubC)]
-
-/-- The body for the hash function of the table `hash`. -/
-def verifyTab : Prog isa :=
-  .seq (.block (idxLoad 14)) (byLen (fun i => verifyBody f g (ofIdx i) pubN pubC) idxs)
+  seqs [.block verifyChk, .block verifyChkD, .block (params ++ expLen ++ saltFits),
+    .ite .ne (.block [mw .r0 0]) (verifyMain f g pubN pubC)]
 
 /-- `vg_rsa_pss_verify_precomputed`, calling a precomputed public operation
 by its name. -/
-def verifyPrecomputed : Prog isa := wrap frameBytes (verifyTab f g pubN pubC)
+def verifyPrecomputed : Prog isa := wrap frameBytes (verifyBody f g pubN pubC)
 
 end VG.Impl.RsaPss.Arm
