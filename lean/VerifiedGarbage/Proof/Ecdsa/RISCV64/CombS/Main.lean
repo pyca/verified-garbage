@@ -648,4 +648,142 @@ theorem ztohR_ok {C : Curve} (hL : Law C) (F : Field) (hF : FieldOk F) (hk : F.S
 
 end
 
+/-! ## `O` -/
+
+section
+open VG.Proof.Weierstrass VG.Proof.Weierstrass.RISCV64
+open VG.Spec.Weierstrass (Curve Fe Point)
+
+theorem zeroFix_eq : Impl.Ecdsa.RISCV64.CombS.Cfg.zeroFix p256 = [.li .t0 0, .load .d .t1 .s0 576,
+    .logic .or .t0 .t0 .t1, .load .d .t1 .s0 584, .logic .or .t0 .t0 .t1, .load .d .t1 .s0 592, .logic .or .t0 .t0 .t1,
+    .load .d .t1 .s0 600, .logic .or .t0 .t0 .t1, .li .t1 0, .sltu .t0 .t1 .t0, .addi .a7 .t0 (-1)] ++
+    sel 4 512 512 160 ++ sel 4 544 544 224 := rfl
+
+/-- `R = (0 : 1 : 0)` if its `Z` is zero: a representative of the sum, for
+`O` too. -/
+theorem zeroFixR_ok {C : Curve} (hL : Law C) (hu : UnitMod C.p (2 ^ 256)) {s : State} {base : Addr}
+    (hw : WsReg s base) (hlt : ∀ x ∈ [512, 544, 576], wordsVal s.mem base x 4 < C.p)
+    (hz : wordsVal s.mem base 160 4 = 0) (hone : wordsVal s.mem base 224 4 = 2 ^ 256 % C.p) {A : Point C}
+    (hR : Rep C (tmv C 4 base s 512) (tmv C 4 base s 544) (tmv C 4 base s 576) A ∨
+      (A = .infinity ∧ tmv C 4 base s 576 = 0)) :
+    WP isa (.block (Impl.Ecdsa.RISCV64.CombS.Cfg.zeroFix p256)) s fun s' =>
+      Rest [.t0, .t1, .a7] s s' ∧ Unch base [(512, 64)] s.mem s'.mem ∧
+      (∀ x ∈ [512, 544, 576], wordsVal s'.mem base x 4 < C.p) ∧
+      Rep C (tmv C 4 base s' 512) (tmv C 4 base s' 544) (tmv C 4 base s' 576) A := by
+  have hn := hw.nowrap
+  have hp0 : 0 < C.p := Nat.pos_of_ne_zero (NeZero.ne C.p)
+  rw [zeroFix_eq]
+  simp only [List.cons_append, List.nil_append]
+  refine wp_li (imm := 0) (by decide) fun s₁ u₁ => ?_
+  obtain hw₁ := hw.of_rest (u₁.rest (ws := [.t0]) (by decide))
+  refine ld_ws hw₁ (d := 576) (by decide) (by decide) fun s₂ u₂ => wp_or fun s₃ u₃ => ?_
+  obtain hw₃ := hw.of_rest (((u₁.rest (ws := [.t0, .t1]) (by decide)).trans (u₂.rest (by decide))).trans
+    (u₃.rest (by decide)))
+  refine ld_ws hw₃ (d := 584) (by decide) (by decide) fun s₄ u₄ => wp_or fun s₅ u₅ => ?_
+  obtain hw₅ := hw₃.of_rest ((u₄.rest (ws := [.t0, .t1]) (by decide)).trans (u₅.rest (by decide)))
+  refine ld_ws hw₅ (d := 592) (by decide) (by decide) fun s₆ u₆ => wp_or fun s₇ u₇ => ?_
+  obtain hw₇ := hw₅.of_rest ((u₆.rest (ws := [.t0, .t1]) (by decide)).trans (u₇.rest (by decide)))
+  refine ld_ws hw₇ (d := 600) (by decide) (by decide) fun s₈ u₈ => wp_or fun s₉ u₉ => ?_
+  refine wp_li (imm := 0) (by decide) fun s₁₀ u₁₀ => wp_sltu fun s₁₁ u₁₁ => wp_subi (imm := 1) (by decide)
+    fun s₁₂ u₁₂ => ?_
+  obtain r₁₂ : Rest [.t0, .t1, .a7] s s₁₂ := by
+    have q₁ : Rest [.t0, .t1, .a7] _ _ := u₁.rest (ws := [.t0, .t1, .a7]) (by decide)
+    have q₂ : Rest [.t0, .t1, .a7] _ _ := u₂.rest (ws := [.t0, .t1, .a7]) (by decide)
+    have q₃ : Rest [.t0, .t1, .a7] _ _ := u₃.rest (ws := [.t0, .t1, .a7]) (by decide)
+    have q₄ : Rest [.t0, .t1, .a7] _ _ := u₄.rest (ws := [.t0, .t1, .a7]) (by decide)
+    have q₅ : Rest [.t0, .t1, .a7] _ _ := u₅.rest (ws := [.t0, .t1, .a7]) (by decide)
+    have q₆ : Rest [.t0, .t1, .a7] _ _ := u₆.rest (ws := [.t0, .t1, .a7]) (by decide)
+    have q₇ : Rest [.t0, .t1, .a7] _ _ := u₇.rest (ws := [.t0, .t1, .a7]) (by decide)
+    have q₈ : Rest [.t0, .t1, .a7] _ _ := u₈.rest (ws := [.t0, .t1, .a7]) (by decide)
+    have q₉ : Rest [.t0, .t1, .a7] _ _ := u₉.rest (ws := [.t0, .t1, .a7]) (by decide)
+    have q₁₀ : Rest [.t0, .t1, .a7] _ _ := u₁₀.rest (ws := [.t0, .t1, .a7]) (by decide)
+    have q₁₁ : Rest [.t0, .t1, .a7] _ _ := u₁₁.rest (ws := [.t0, .t1, .a7]) (by decide)
+    have q₁₂ : Rest [.t0, .t1, .a7] _ _ := u₁₂.rest (ws := [.t0, .t1, .a7]) (by decide)
+    exact (q₁.trans (q₂.trans (q₃.trans (q₄.trans (q₅.trans (q₆.trans (q₇.trans (q₈.trans (q₉.trans (q₁₀.trans (q₁₁.trans q₁₂))))))))))).mono (by decide)
+  obtain m₁₂ : s₁₂.mem = s.mem := by
+    rw [u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+  obtain hw₁₂ := hw.of_rest r₁₂
+  -- `t0`: the `or` of `Z`'s words.
+  obtain t9 : s₉.gpr .t0 = (((0#64 ||| word s.mem base 576) ||| word s.mem base 584) ||| word s.mem base 592) |||
+      word s.mem base 600 := by
+    rw [u₉.gpr, u₈.gpr, u₈.other .t0 (by decide), u₇.gpr, u₆.gpr, u₆.other .t0 (by decide), u₅.gpr, u₄.gpr,
+      u₄.other .t0 (by decide), u₃.gpr, u₂.gpr, u₂.other .t0 (by decide), u₁.gpr, u₇.mem, u₆.mem, u₅.mem, u₄.mem,
+      u₃.mem, u₂.mem, u₁.mem]
+  obtain hz0 : s₉.gpr .t0 = 0#64 ↔ wordsVal s.mem base 576 4 = 0 := by
+    rw [t9, wordsVal_eq_zero_iff]
+    simp only [BitVec.or_eq_zero_iff, true_and]
+    constructor
+    · intro ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩ j hj
+      have : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by omega_using [hj]
+      rcases this with rfl | rfl | rfl | rfl
+      · exact h0
+      · exact h1
+      · exact h2
+      · exact h3
+    · intro h
+      exact ⟨⟨⟨h 0 (by decide), h 1 (by decide)⟩, h 2 (by decide)⟩, h 3 (by decide)⟩
+  -- The mask.
+  generalize hc : decide (wordsVal s.mem base 576 4 = 0) = c
+  obtain a7 : s₁₂.gpr .a7 = if c then BitVec.allOnes 64 else 0 := by
+    rw [u₁₂.gpr, u₁₁.gpr, u₁₀.gpr, u₁₀.other .t0 (by decide)]
+    cases c
+    · have hne : s₉.gpr .t0 ≠ 0#64 := fun h => by
+        have := hz0.mp h; simp [this] at hc
+      have : 0#64 < s₉.gpr .t0 := by
+        rw [BitVec.lt_def]; exact Nat.pos_of_ne_zero fun h => hne (BitVec.eq_of_toNat_eq h)
+      simp only [this, ↓reduceIte, Bool.false_eq_true]; decide
+    · have h0 : s₉.gpr .t0 = 0#64 := hz0.mpr (of_decide_eq_true hc)
+      simp only [h0, BitVec.lt_irrefl, ↓reduceIte]; decide
+  refine WP.block_append (WP.mono (sel_ok c 4 hw₁₂ a7 (o := 512) (a := 512) (b := 160) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) fun s₁₃ ⟨e₁₃, r₁₃, O₁₃⟩ => ?_)
+  obtain hw₁₃ := hw₁₂.of_rest r₁₃
+  refine WP.mono (sel_ok c 4 hw₁₃ (by rw [r₁₃.gpr _ (by decide), a7]) (o := 544) (a := 544) (b := 224) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) fun s₁₄ ⟨e₁₄, r₁₄, O₁₄⟩ => ?_
+  rw [m₁₂] at e₁₃ O₁₃
+  obtain U : Unch base [(512, 32), (544, 32)] s.mem s₁₄.mem := O₁₃.unch.trans O₁₄.unch
+  obtain e₁₄' : wordsVal s₁₄.mem base 512 4 = if c then wordsVal s.mem base 160 4 else wordsVal s.mem base 512 4 := by
+    rw [O₁₄.wordsVal (by omega_using []) (by omega_using []), e₁₃]
+  obtain f : ∀ x ∈ [160, 224, 544, 576], wordsVal s₁₃.mem base x 4 = wordsVal s.mem base x 4 := by
+    intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl <;> exact O₁₃.wordsVal (by omega_using []) (by omega_using [])
+  rw [f 224 (by simp), f 544 (by simp)] at e₁₄
+  obtain ez : wordsVal s₁₄.mem base 576 4 = wordsVal s.mem base 576 4 := U.wordsVal (by simp) (by omega_using [])
+  refine ⟨r₁₂.trans ((r₁₃.trans r₁₄).mono (by decide)) |>.mono (by decide), U.cover (by decide), ?_, ?_⟩
+  · intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl
+    · rw [e₁₄']; split
+      · rw [hz]; exact hp0
+      · exact hlt _ (by simp)
+    · rw [e₁₄]; split
+      · rw [hone]; exact Nat.mod_lt _ hp0
+      · exact hlt _ (by simp)
+    · rw [ez]; exact hlt _ (by simp)
+  · simp only [tmv]
+    rw [e₁₄', e₁₄, ez]
+    cases c
+    · have hz' : wordsVal s.mem base 576 4 ≠ 0 := fun h => by simp [h] at hc
+      simp only [Bool.false_eq_true, ↓reduceIte]
+      rcases hR with hr | ⟨-, h0⟩
+      · exact hr
+      · exact absurd ((toM_eq_zero_iff hu (hlt 576 (by simp))).mp h0) hz'
+    · have hz' : wordsVal s.mem base 576 4 = 0 := of_decide_eq_true hc
+      simp only [↓reduceIte]
+      obtain hA : A = .infinity := by
+        rcases hR with hr | ⟨hA, -⟩
+        · cases A with
+          | infinity => rfl
+          | affine _ _ =>
+            refine absurd ?_ hr.1
+            show toM _ _ _ = 0
+            rw [hz']; exact toM_zero _ _
+        · exact hA
+      subst hA
+      refine ⟨by rw [hz]; exact toM_zero _ _, ?_, by rw [hz']; exact toM_zero _ _⟩
+      rw [hone, show 2 ^ 256 % C.p = 1 * 2 ^ 256 % C.p by rw [Nat.one_mul], toM_one hu]
+      exact hL.one_ne_zero
+
+end
+
 end VG.Proof.Ecdsa.RISCV64.CombS
