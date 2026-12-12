@@ -341,15 +341,147 @@ vg_rsa_public_precomputed_checked_ifma:
 226:
 224:
 	je 229f
-	call {vg_rsa_public_exp_adx}
+	mov edx, 5
+	mov ecx, 1
+	mov r8d, 4
+	call {vg_rsa_mont_mul_adx}
+	mov r8, QWORD PTR [rdi+152]
+	mov r9, QWORD PTR [rdi+160]
+	xor r11d, r11d
+	xor r10d, r10d
+231:
+	ror r11, 56
+	movzx eax, BYTE PTR [r8+r10*1]
+	add r11, rax
+	mov rax, r11
+	shr rax, 33
+	cmp rax, 1
+	sbb rax, rax
+	and r11, rax
+	xor rax, -1
+	shr rax, 30
+	or r11, rax
+	add r10, 1
+	cmp r10, r9
+	jne 231b
+	mov rax, r11
+	shr rax, 33
+	mov r10, r11
+	and r10, 1
+	xor r10, 1
+	or rax, r10
+	cmp r11, 3
+	sbb r10, r10
+	or rax, r10
+	test rax, rax
+	cmp r11, 65537
+	je 232f
+	xor eax, eax
+	mov QWORD PTR [rdi+184], rax
+	mov QWORD PTR [rdi+216], rax
+234:
+	mov rax, QWORD PTR [rdi+152]
+	mov rcx, QWORD PTR [rdi+184]
+	movzx eax, BYTE PTR [rax+rcx*1]
+	add rcx, 1
+	sub rcx, QWORD PTR [rdi+160]
+	cmp rcx, 1
+	sbb rcx, rcx
+	sub rcx, 1
+	and rax, rcx
+	mov QWORD PTR [rdi+200], rax
+	mov eax, 8
+	mov QWORD PTR [rdi+192], rax
+235:
+	mov rax, QWORD PTR [rdi+216]
+	test rax, rax
+	jne 236f
+	jmp 237f
+236:
+	mov edx, 6
+	mov ecx, 6
+	mov r8d, 6
+	call {vg_rsa_mont_mul_adx}
+237:
+	mov rax, QWORD PTR [rdi+200]
+	shr rax, 7
+	and rax, 1
+	jne 238f
+	jmp 239f
+238:
+	mov rax, QWORD PTR [rdi+216]
+	test rax, rax
+	jne 240f
+	mov r12, QWORD PTR [rdi+48]
+	mov rsi, QWORD PTR [rdi+104]
+	mov rbx, QWORD PTR [rdi+112]
+	xor r14d, r14d
+242:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 242b
+	mov eax, 1
+	mov QWORD PTR [rdi+216], rax
+	jmp 241f
+240:
+	mov edx, 6
+	mov ecx, 6
+	mov r8d, 5
+	call {vg_rsa_mont_mul_adx}
+241:
+239:
+	mov rax, QWORD PTR [rdi+200]
+	add rax, rax
+	mov QWORD PTR [rdi+200], rax
+	mov rax, QWORD PTR [rdi+192]
+	sub rax, 1
+	mov QWORD PTR [rdi+192], rax
+	jne 235b
+	mov rax, QWORD PTR [rdi+184]
+	add rax, 1
+	mov QWORD PTR [rdi+184], rax
+	cmp rax, QWORD PTR [rdi+160]
+	jne 234b
+	jmp 233f
+232:
+	mov r12, QWORD PTR [rdi+48]
+	mov rsi, QWORD PTR [rdi+104]
+	mov rbx, QWORD PTR [rdi+112]
+	xor r14d, r14d
+243:
+	mov rax, QWORD PTR [rsi+r14*8]
+	mov QWORD PTR [rbx+r14*8], rax
+	add r14, 1
+	cmp r14, r12
+	jne 243b
+	mov eax, 1
+	mov QWORD PTR [rdi+216], rax
+	mov eax, 16
+	mov QWORD PTR [rdi+184], rax
+244:
+	mov edx, 6
+	mov ecx, 6
+	mov r8d, 6
+	call {vg_rsa_mont_mul_adx}
+	mov rax, QWORD PTR [rdi+184]
+	sub rax, 1
+	mov QWORD PTR [rdi+184], rax
+	jne 244b
+233:
+	mov edx, 6
+	mov ecx, 1
+	mov r8d, 6
+	call {vg_rsa_mont_mul_adx}
 	jmp 230f
 229:
 	mov rax, QWORD PTR [rdi+48]
 	cmp rax, 32
-	je 231f
+	je 245f
 	mov rax, QWORD PTR [rdi+48]
 	cmp rax, 48
-	je 233f
+	je 247f
 	mov rbx, rdi
 	add rbx, 1312
 	movabs r12, 4503599627370495
@@ -370,30 +502,30 @@ vg_rsa_public_precomputed_checked_ifma:
 	add r11, 1584
 	call {vg_ifma_to52_4096}
 	xor r13d, r13d
-235:
+249:
 	cmp r13, 1
-	je 236f
+	je 250f
 	cmp r13, 2
-	je 238f
+	je 252f
 	cmp r13, 19
-	je 240f
+	je 254f
 	mov r8, rbx
 	add r8, 1584
 	mov r9, rbx
 	add r9, 1584
 	mov r11, rbx
 	add r11, 1584
-	jmp 241f
-240:
+	jmp 255f
+254:
 	mov r8, rbx
 	add r8, 1584
 	mov r9, rbx
 	add r9, 2224
 	mov r11, rbx
 	add r11, 1584
-241:
-	jmp 239f
-238:
+255:
+	jmp 253f
+252:
 	mov rsi, rdi
 	add rsi, 784
 	mov r11, rbx
@@ -405,9 +537,9 @@ vg_rsa_public_precomputed_checked_ifma:
 	add r9, 1584
 	mov r11, rbx
 	add r11, 1584
-239:
-	jmp 237f
-236:
+253:
+	jmp 251f
+250:
 	mov r11, rbx
 	xor eax, eax
 	mov QWORD PTR [r11+2224], rax
@@ -498,11 +630,11 @@ vg_rsa_public_precomputed_checked_ifma:
 	add r9, 2224
 	mov r11, rbx
 	add r11, 1584
-237:
+251:
 	call {vg_ifma_mont_mul_4096}
 	add r13, 1
 	cmp r13, 20
-	jne 235b
+	jne 249b
 	vzeroupper
 	mov r11, rbx
 	add r11, 1584
@@ -1211,7 +1343,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	add rsi, 1840
 	xor ebp, ebp
 	xor r14d, r14d
-242:
+256:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -1219,13 +1351,13 @@ vg_rsa_public_precomputed_checked_ifma:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 242b
+	jne 256b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-243:
+257:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -1234,9 +1366,9 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 243b
-	jmp 234f
-233:
+	jne 257b
+	jmp 248f
+247:
 	mov rbx, rdi
 	add rbx, 1056
 	movabs r12, 4503599627370495
@@ -1257,30 +1389,30 @@ vg_rsa_public_precomputed_checked_ifma:
 	add r11, 1200
 	call {vg_ifma_to52_3072}
 	xor r13d, r13d
-244:
+258:
 	cmp r13, 1
-	je 245f
+	je 259f
 	cmp r13, 2
-	je 247f
+	je 261f
 	cmp r13, 19
-	je 249f
+	je 263f
 	mov r8, rbx
 	add r8, 1200
 	mov r9, rbx
 	add r9, 1200
 	mov r11, rbx
 	add r11, 1200
-	jmp 250f
-249:
+	jmp 264f
+263:
 	mov r8, rbx
 	add r8, 1200
 	mov r9, rbx
 	add r9, 1680
 	mov r11, rbx
 	add r11, 1200
-250:
-	jmp 248f
-247:
+264:
+	jmp 262f
+261:
 	mov rsi, rdi
 	add rsi, 656
 	mov r11, rbx
@@ -1292,9 +1424,9 @@ vg_rsa_public_precomputed_checked_ifma:
 	add r9, 1200
 	mov r11, rbx
 	add r11, 1200
-248:
-	jmp 246f
-245:
+262:
+	jmp 260f
+259:
 	mov r11, rbx
 	xor eax, eax
 	mov QWORD PTR [r11+1680], rax
@@ -1365,11 +1497,11 @@ vg_rsa_public_precomputed_checked_ifma:
 	add r9, 1680
 	mov r11, rbx
 	add r11, 1200
-246:
+260:
 	call {vg_ifma_mont_mul_3072}
 	add r13, 1
 	cmp r13, 20
-	jne 244b
+	jne 258b
 	vzeroupper
 	mov r11, rbx
 	add r11, 1200
@@ -1904,7 +2036,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	add rsi, 1456
 	xor ebp, ebp
 	xor r14d, r14d
-251:
+265:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -1912,13 +2044,13 @@ vg_rsa_public_precomputed_checked_ifma:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 251b
+	jne 265b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-252:
+266:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -1927,10 +2059,10 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 252b
-234:
-	jmp 232f
-231:
+	jne 266b
+248:
+	jmp 246f
+245:
 	mov rbx, rdi
 	add rbx, 800
 	movabs r12, 4503599627370495
@@ -1951,30 +2083,30 @@ vg_rsa_public_precomputed_checked_ifma:
 	add r11, 816
 	call {vg_ifma_to52_2048}
 	xor r13d, r13d
-253:
+267:
 	cmp r13, 1
-	je 254f
+	je 268f
 	cmp r13, 2
-	je 256f
+	je 270f
 	cmp r13, 19
-	je 258f
+	je 272f
 	mov r8, rbx
 	add r8, 816
 	mov r9, rbx
 	add r9, 816
 	mov r11, rbx
 	add r11, 816
-	jmp 259f
-258:
+	jmp 273f
+272:
 	mov r8, rbx
 	add r8, 816
 	mov r9, rbx
 	add r9, 1136
 	mov r11, rbx
 	add r11, 816
-259:
-	jmp 257f
-256:
+273:
+	jmp 271f
+270:
 	mov rsi, rdi
 	add rsi, 528
 	mov r11, rbx
@@ -1986,9 +2118,9 @@ vg_rsa_public_precomputed_checked_ifma:
 	add r9, 816
 	mov r11, rbx
 	add r11, 816
-257:
-	jmp 255f
-254:
+271:
+	jmp 269f
+268:
 	mov r11, rbx
 	xor eax, eax
 	mov QWORD PTR [r11+1136], rax
@@ -2039,11 +2171,11 @@ vg_rsa_public_precomputed_checked_ifma:
 	add r9, 1136
 	mov r11, rbx
 	add r11, 816
-255:
+269:
 	call {vg_ifma_mont_mul_2048}
 	add r13, 1
 	cmp r13, 20
-	jne 253b
+	jne 267b
 	vzeroupper
 	mov r11, rbx
 	add r11, 816
@@ -2404,7 +2536,7 @@ vg_rsa_public_precomputed_checked_ifma:
 	add rsi, 1072
 	xor ebp, ebp
 	xor r14d, r14d
-260:
+274:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -2412,13 +2544,13 @@ vg_rsa_public_precomputed_checked_ifma:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 260b
+	jne 274b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-261:
+275:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -2427,8 +2559,8 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 261b
-232:
+	jne 275b
+246:
 230:
 	mov rbx, QWORD PTR [rdi+112]
 	mov rsi, QWORD PTR [rdi+128]
@@ -2437,33 +2569,33 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov rax, rcx
 	and rax, 7
 	cmp rax, 0
-	je 262f
+	je 276f
 	xor edx, edx
 	mov r14, rsi
 	add r14, rcx
-264:
+278:
 	mov rbp, rdx
 	and rbp, 7
-	je 265f
-	jmp 266f
-265:
+	je 279f
+	jmp 280f
+279:
 	mov rbp, rdx
 	shr rbp, 3
 	mov rax, QWORD PTR [rbx+rbp*8]
 	and rax, r15
-266:
+280:
 	sub r14, 1
 	mov BYTE PTR [r14], al
 	shr rax, 8
 	add rdx, 1
 	cmp rdx, rcx
-	jne 264b
-	jmp 263f
-262:
+	jne 278b
+	jmp 277f
+276:
 	mov r14, rsi
 	add r14, rcx
 	xor edx, edx
-267:
+281:
 	mov rax, QWORD PTR [rbx+rdx*1]
 	and rax, r15
 	bswap rax
@@ -2471,8 +2603,8 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov QWORD PTR [r14], rax
 	add rdx, 8
 	cmp rdx, rcx
-	jne 267b
-263:
+	jne 281b
+277:
 	mov rax, QWORD PTR [rdi+176]
 	and rax, 1
 	mov rbx, QWORD PTR [rdi]
@@ -2486,11 +2618,11 @@ vg_rsa_public_precomputed_checked_ifma:
 	mov rsi, QWORD PTR [rdi+128]
 	mov rcx, QWORD PTR [rdi+144]
 	xor eax, eax
-268:
+282:
 	mov BYTE PTR [rsi], al
 	add rsi, 1
 	sub rcx, 1
-	jne 268b
+	jne 282b
 	mov rbx, QWORD PTR [rdi]
 	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
@@ -2503,11 +2635,11 @@ vg_rsa_public_precomputed_checked_ifma:
 	xor eax, eax
 	mov r10, rdi
 	mov r11, rsi
-269:
+283:
 	mov BYTE PTR [r10], al
 	add r10, 1
 	sub r11, 1
-	jne 269b
+	jne 283b
 22:
 	ret
 	.p2align 6
