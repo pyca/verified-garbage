@@ -868,7 +868,7 @@ theorem ksIter_step (key : List Byte) {j : Nat} (hj : j < 521) :
           (encryptWords (ksIter key j).1 (ksIter key j).2.1 (ksIter key j).2.2).2 (by omega_arith),
         (encryptWords (ksIter key j).1 (ksIter key j).2.1 (ksIter key j).2.2).1,
         (encryptWords (ksIter key j).1 (ksIter key j).2.1 (ksIter key j).2.2).2) := by
-  rw [ksIter_succ, ksStep, set!_eq_set _ (by omega_arith), set!_eq_set _ (by omega_arith)]
+  rw [ksIter_succ]; dsimp only [ksStep]; rw [set!_eq_set _ (by omega_arith), set!_eq_set _ (by omega_arith)]
 
 /-- The scratch writes leave the schedule as it was. -/
 theorem scheduleAt_scratch {S B : Addr} (sep : (⟨S, 4168⟩ : Region).Disjoint ⟨B, 32⟩)
