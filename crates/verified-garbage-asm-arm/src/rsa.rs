@@ -1787,8 +1787,7 @@ ldr r0, [r8, #72]
 subs r0, r0, #4
 str r0, [r8, #72]
 ldr r0, [r8, #72]
-add r0, r0, #4
-cmp r0, #0
+adds r0, r0, #4
 bne 268b
 mov r0, #20
 mla r0, r0, r7, r8
@@ -2317,8 +2316,7 @@ ldr r0, [r8, #72]
 subs r0, r0, #4
 str r0, [r8, #72]
 ldr r0, [r8, #72]
-add r0, r0, #4
-cmp r0, #0
+adds r0, r0, #4
 bne 280b
 215:
 ldr r8, [sp, #40]
@@ -6105,8 +6103,7 @@ ldr r0, [r8, #72]
 subs r0, r0, #4
 str r0, [r8, #72]
 ldr r0, [r8, #72]
-add r0, r0, #4
-cmp r0, #0
+adds r0, r0, #4
 bne 2143b
 ldr r9, [r8, #16]
 sub r9, r9, #2
@@ -7157,8 +7154,7 @@ ldr r0, [r8, #72]
 subs r0, r0, #4
 str r0, [r8, #72]
 ldr r0, [r8, #72]
-add r0, r0, #4
-cmp r0, #0
+adds r0, r0, #4
 bne 2177b
 ldr r9, [r8, #16]
 sub r9, r9, #2
@@ -11348,8 +11344,7 @@ ldr r0, [r8, #72]
 subs r0, r0, #4
 str r0, [r8, #72]
 ldr r0, [r8, #72]
-add r0, r0, #4
-cmp r0, #0
+adds r0, r0, #4
 bne 268b
 mov r0, #20
 mla r0, r0, r7, r8
@@ -11895,8 +11890,7 @@ ldr r0, [r8, #72]
 subs r0, r0, #4
 str r0, [r8, #72]
 ldr r0, [r8, #72]
-add r0, r0, #4
-cmp r0, #0
+adds r0, r0, #4
 bne 280b
 215:
 ldr r8, [sp, #40]
@@ -15792,8 +15786,7 @@ ldr r0, [r8, #72]
 subs r0, r0, #4
 str r0, [r8, #72]
 ldr r0, [r8, #72]
-add r0, r0, #4
-cmp r0, #0
+adds r0, r0, #4
 bne 2143b
 ldr r9, [r8, #16]
 sub r9, r9, #2
@@ -16861,8 +16854,7 @@ ldr r0, [r8, #72]
 subs r0, r0, #4
 str r0, [r8, #72]
 ldr r0, [r8, #72]
-add r0, r0, #4
-cmp r0, #0
+adds r0, r0, #4
 bne 2177b
 ldr r9, [r8, #16]
 sub r9, r9, #2

@@ -235,8 +235,8 @@ def fixTop (m : Nat) : List Instr :=
     .dp .add .r2 .r2 (.reg .r3), .str .r2 .r0 0]
 
 /-- After a step, whether another follows: the window's offset, counted down past the step at
-offset 0, is `-4` after the last (`Z` set). -/
-def stepChk : List Instr := [.ldr .r0 .r8 sJ, .dp .add .r0 .r0 (.imm 4), .cmp .r0 (.imm 0)]
+offset 0, is `-4` after the last (`Z` set by `adds`). -/
+def stepChk : List Instr := [.ldr .r0 .r8 sJ, .adds .r0 .r0 (.imm 4)]
 
 /-- `[r] := [a] mod [m]`, for `[m]` of `w / 2` words, its top word not zero,
 through `[t]`, `[nm]` and `[u]`, and for `qo = some q` the quotient's digits into the zero

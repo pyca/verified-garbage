@@ -354,8 +354,7 @@ ldr r0, [r8, #72]
 subs r0, r0, #4
 str r0, [r8, #72]
 ldr r0, [r8, #72]
-add r0, r0, #4
-cmp r0, #0
+adds r0, r0, #4
 bne 20b
 ldr lr, [r8, #112]
 bx lr",

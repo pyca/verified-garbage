@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.Arm.Keep
 public import VerifiedGarbage.Proof.Rsa.Arm.KeyWs
 import VerifiedGarbage.Proof.Bignum.WordStep32
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Arm.Reduce
 import VerifiedGarbage.Proof.Bignum.WordDiv
 import VerifiedGarbage.Proof.Bignum.WordTop32
 public import VerifiedGarbage.Proof.Rsa.Arm.KdEst
@@ -1234,6 +1235,16 @@ theorem DivSt.est {s0 x : State} {B : BitVec 32} {Z w N r m t nm u z M X j : Nat
     I.pre.hMP I.pre.hD I.pre.hDn I.pre.hV fun t q _ _ _ _ K W _ => WP.block_nil ⟨W,
       by rw [K.slot (by decide) (by decide)]; exact I.pre.c16, by rw [K.slot (by decide) (by decide)]; exact I.J⟩
 
+/-- `adds d, n, o`, and the `Z` flag it sets. -/
+theorem wp_addsZ {is : List Instr} {s : State} {Q : State → Prop} {d n : Reg} {o : Op2} {y : BitVec 32}
+    (ho : o.eval s = some y)
+    (k : ∀ s', Upd s s' d (s.gpr n + y) → s'.z = (s.gpr n + y == 0) → WP isa (.block is) s' Q) :
+    WP isa (.block (.adds d n o :: is)) s Q :=
+  VG.Proof.X25519.Arm.WP.cons (s' := (addFlags s (s.gpr n) y).setReg d (s.gpr n + y))
+    (by simp only [reduceExec, ho, Option.map_some])
+    (k _ ⟨by simp only [State.setReg, ↓reduceIte],
+      fun r h => by simp only [State.setReg, addFlags, h, ↓reduceIte], rfl, rfl, rfl, rfl⟩ rfl)
+
 /-- What the last step, at offset 0, leaves: the remainder, and the quotient's digits. -/
 def DivEnd (s0 y : State) (B : BitVec 32) (Z w N r m t nm u z M X : Nat) (qo : Option Nat := none) : Prop :=
   Ws y B Z w N ∧ Prepped y B w m nm z M ∧ slot y.mem B sJ = (BitVec.ofNat 32 (4 * 0) - 4).toNat ∧
@@ -1257,20 +1268,17 @@ theorem body_ok {s0 x : State} {B : BitVec 32} {Z w N r m t nm u z M X n : Nat} 
   refine WP.mono (stepD_ok In hr hm ht hnm hu hN hrt hru htu hmr hmt hmu hnr htn hnu hr0 ht0 hu0 hdw hq)
     fun y1 ⟨W1, P1, J1, V1, K1, Q1, R1⟩ => ?_
   refine wp_ldrSlot W1 (d := sJ) (by decide) fun y2 u2 => ?_
-  refine wp_dp (op2_imm (by decide)) fun y3 u3 => ?_
-  refine wp_cmp (op2_imm (by decide)) fun y4 f4 hz4 => WP.block_nil ?_
+  refine wp_addsZ (op2_imm (by decide)) fun y4 u4 hz4 => WP.block_nil ?_
   obtain r0v : y2.gpr .r0 = BitVec.ofNat 32 (4 * n) - 4 := by
     rw [u2.gpr]; apply BitVec.eq_of_toNat_eq; exact J1
-  obtain r3v : y3.gpr .r0 = BitVec.ofNat 32 (4 * n) := by
-    rw [u3.gpr, dpVal, r0v, BitVec.sub_add_cancel]
-  obtain m4 : y4.mem = y1.mem := by rw [f4.mem, u3.mem, u2.mem]
+  obtain r3v : y2.gpr .r0 + 4 = BitVec.ofNat 32 (4 * n) := by rw [r0v, BitVec.sub_add_cancel]
+  obtain m4 : y4.mem = y1.mem := by rw [u4.mem, u2.mem]
   obtain W4 : Ws y4 B Z w N :=
-    ((W1.of_upd u2 (by decide) (by decide) (by decide)).of_upd u3 (by decide) (by decide) (by decide)).of
-      (by rw [f4.gpr]) (by rw [f4.gpr]) (by rw [f4.gpr]) f4.wr
-  obtain R4 : Rest divRegs s0 y4 := R1.trans ((u2.rest (by decide)).trans ((u3.rest (by decide)).trans (f4.rest _)))
+    (W1.of_upd u2 (by decide) (by decide) (by decide)).of_upd u4 (by decide) (by decide) (by decide)
+  obtain R4 : Rest divRegs s0 y4 := R1.trans ((u2.rest (by decide)).trans (u4.rest (by decide)))
   refine ⟨?_, fun e => ?_, fun hn => ?_⟩
   · change some (!y4.z) = some (!decide (n = 0))
-    rw [hz4, r3v, show BitVec.ofNat 32 (4 * n) - 0 = BitVec.ofNat 32 (4 * n) from BitVec.sub_zero _]
+    rw [hz4, r3v]
     by_cases e : n = 0
     · subst e; decide
     · have : BitVec.ofNat 32 (4 * n) ≠ 0 := fun e' => by
