@@ -923,7 +923,7 @@ theorem stepS_ok {C : Curve} {F : Field} {P : Point C} {tbl : List (List (Nat ×
       zmul (hDig (bOfS s₀.mem base) 6 2 (j - 1) i) P := by
     simp only [tmv]
     rw [dx₅, dy₅, signed_entry h.unit E, ← hE,
-      hDig_pt (hambOk_of_gRows h.rows) (by decide) (by omega_using [hj, hj1]) (bOfS s₀.mem base) i]
+      hDig_pt (hambOk_of_gRowsS h.rows) (by decide) (by omega_using [hj, hj1]) (bOfS s₀.mem base) i]
     have tk : (tbl.take J).getD (j - 1) [] = tbl.getD (j - 1) [] := by
       simp only [List.getD_eq_getElem?_getD, List.getElem?_take, show j - 1 < J by omega_using [hj, hj1], ↓reduceIte]
     simp only [combAt, tk]

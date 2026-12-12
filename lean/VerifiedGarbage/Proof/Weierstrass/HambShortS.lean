@@ -18,7 +18,7 @@ Two rounds of `J` combs of `w` teeth and a top comb of `w'`
 (`Proof/Weierstrass/HambShort.lean`): the rounds' widths (`sTs`) and rows'
 starts (`sSpec`), the full combs' digits as steps of `gPart` and the top
 comb's alone (`gPart_stepS`, `gPart_topS`), the full combs' rows as
-`HambOk`'s table and the top comb's entry (`hambOk_of_gRows`, `top_entryD`),
+`HambOk`'s table and the top comb's entry (`hambOk_of_gRowsS`, `top_entryD`),
 what the curve's group needs (`SSafe`), every scalar below `n` safe at the
 last addition by the kernel's check (`lastSafe_of_evCheck`), and an XYZZ
 accumulator in homogeneous coordinates (`invZ_toh`).
@@ -102,7 +102,7 @@ theorem gPart_topS (B w J w' i : Nat) : gPart B (sTs w J w') i J = gDig B (J * w
 /-! ## The rows -/
 
 /-- The full combs' rows are the table `HambOk` wants. -/
-theorem hambOk_of_gRows {C : Curve} {P : Point C} {w J w' : Nat} {tbl : List (List (Nat × Nat))}
+theorem hambOk_of_gRowsS {C : Curve} {P : Point C} {w J w' : Nat} {tbl : List (List (Nat × Nat))}
     (hR : GRows C P (sSpec w J w') tbl) : HambOk C P J w 2 (tbl.take J) := by
   have hl : tbl.length = J + 1 := by rw [hR.len, sSpec_length]
   have tk : ∀ c < J, (tbl.take J).getD c [] = tbl.getD c [] := fun c hc => by
