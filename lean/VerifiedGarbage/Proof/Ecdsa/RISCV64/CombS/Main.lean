@@ -343,7 +343,8 @@ theorem liAt2048 (r : Reg) : liAt r 2048 = [.li r 2047, .addi r r ((1 : Nat) : I
 
 /-- A full comb's row: `a0 = s4 + 2048 c` for the counter `s1 = c`. -/
 theorem rowStep_ok {s : State} {c : Nat} (hc : c < 2 ^ 32) (h1 : s.gpr .s1 = BitVec.ofNat 64 c) :
-    WP isa (.block (liAt .t1 (Impl.Ecdsa.RISCV64.CombS.Cfg.rowBytes p256 6) ++ [.mul .t5 ctr .t1, .add .a0 .s4 .t5])) s
+    WP isa (.block (liAt .t1 (Impl.Ecdsa.RISCV64.CombS.Cfg.rowBytes p256 6) ++
+      ([.mul .t5 ctr .t1, .add .a0 .s4 .t5] : List Instr))) s
       fun s' => s'.gpr .a0 = s.gpr .s4 + BitVec.ofNat 64 (2048 * c) ∧ Rest [.t1, .t5, .a0] s s' ∧ s'.mem = s.mem := by
   rw [rowBytes6, liAt2048]
   simp only [List.cons_append, List.nil_append]
@@ -358,8 +359,8 @@ theorem rowStep_ok {s : State} {c : Nat} (hc : c < 2 ^ 32) (h1 : s.gpr .s1 = Bit
 
 /-- The top comb's row: `a0 = s4 + 2048 J`. -/
 theorem rowTop_ok {s : State} {J : Nat} (hJ : J < 2048) :
-    WP isa (.block ([.li .t1 (J : Nat)] ++ liAt .t5 (Impl.Ecdsa.RISCV64.CombS.Cfg.rowBytes p256 6) ++
-      [.mul .t5 .t1 .t5, .add .a0 .s4 .t5])) s
+    WP isa (.block (([.li .t1 (J : Nat)] : List Instr) ++ liAt .t5 (Impl.Ecdsa.RISCV64.CombS.Cfg.rowBytes p256 6) ++
+      ([.mul .t5 .t1 .t5, .add .a0 .s4 .t5] : List Instr))) s
       fun s' => s'.gpr .a0 = s.gpr .s4 + BitVec.ofNat 64 (2048 * J) ∧ Rest [.t1, .t5, .a0] s s' ∧ s'.mem = s.mem := by
   rw [rowBytes6, liAt2048]
   simp only [List.cons_append, List.nil_append]
@@ -650,9 +651,9 @@ section
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.RISCV64
 open VG.Spec.Weierstrass (Curve Fe Point)
 
-theorem zeroFix_eq : Impl.Ecdsa.RISCV64.CombS.Cfg.zeroFix p256 = [.li .t0 0, .load .d .t1 .s0 576,
+theorem zeroFix_eq : Impl.Ecdsa.RISCV64.CombS.Cfg.zeroFix p256 = ([.li .t0 0, .load .d .t1 .s0 576,
     .logic .or .t0 .t0 .t1, .load .d .t1 .s0 584, .logic .or .t0 .t0 .t1, .load .d .t1 .s0 592, .logic .or .t0 .t0 .t1,
-    .load .d .t1 .s0 600, .logic .or .t0 .t0 .t1, .li .t1 0, .sltu .t0 .t1 .t0, .addi .a7 .t0 (-1)] ++
+    .load .d .t1 .s0 600, .logic .or .t0 .t0 .t1, .li .t1 0, .sltu .t0 .t1 .t0, .addi .a7 .t0 (-1)] : List Instr) ++
     sel 4 512 512 160 ++ sel 4 544 544 224 := rfl
 
 /-- `R = (0 : 1 : 0)` if its `Z` is zero: a representative of the sum, for
