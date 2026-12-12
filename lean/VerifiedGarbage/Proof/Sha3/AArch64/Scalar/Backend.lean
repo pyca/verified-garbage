@@ -18,8 +18,9 @@ namespace VG.Proof.Sha3.AArch64.Scalar
 open VG VG.AArch64
 open VG.Impl.Sha3.AArch64.Scalar
 
--- The rounds need nothing public, and keep `x28` and every vector register but those they use.
-taint_summary Sums.rounds : VectorTaint.taint (VectorTaint.ofRegs []) Impl.Sha3.AArch64.Scalar.core
+-- The rounds need the working space's address (`v30`) public, and keep `x28` and every vector
+-- register but the two they use.
+taint_summary Sums.rounds : VectorTaint.taint (Taint.ofRegs [], RegSet.ofList [VReg.v30]) Impl.Sha3.AArch64.Scalar.core
   keeping ((VectorTaint.ofRegs [.x28]).1,
     RegSet.ofList [VReg.v0, .v1, .v2, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v29, .v30])
 

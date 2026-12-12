@@ -16,6 +16,7 @@ vg_keccak_absorb_blocks:
 	dup v24.2d, x27
 	dup v25.2d, x30
 	dup v29.2d, x0
+	dup v30.2d, x4
 	dup v0.2d, x1
 	dup v1.2d, x2
 	dup v2.2d, x3
