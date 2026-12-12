@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
+public import VerifiedGarbage.Proof.Weierstrass.HambDec
 
 /-!
 # `[k]G` by the signed comb with a narrower top comb, from a slot, on 32-bit ARM
@@ -382,6 +383,21 @@ theorem safe72 {n c0 k1 L : Nat} (hn : 5462 ≤ n) (hL : 2 ^ L ≤ 2 * n) (hk1 :
     refine hi (n - 1 - r) (by omega) (fun e' => ?_) ?_
     · rcases hm with e1 | e1 <;> omega
     · rw [show n - 1 - (n - 1 - r) = r by omega, hdd]; omega
+end
+
+
+section
+open VG.Proof.Weierstrass
+
+/-- The comb's first digit `d` (of `k + c₀`) is never `k` mod `n`, for any
+`k < n`, when no pattern of the bottom comb's round-0 bits is that of the one
+`k` it could be (`evCheck`, which the kernel evaluates per curve). -/
+theorem safe_of_evCheck {n c0 w : Nat} (hchk : evCheck n c0 w (fun e => evDig w 0 e) 1 = true) :
+    ∀ k < n, ¬ (n : Int) ∣ ((k : Nat) : Int) - hDig (k + c0) w 2 0 0 := by
+  intro k hk hd
+  refine of_evCheck (a := 1) hchk ⟨0, by omega_using []⟩ hk ?_
+  rw [← hDig_evBits (c := 0) (L := w) _ (by omega_using []), Int.one_mul]
+  exact hd
 
 end
 
