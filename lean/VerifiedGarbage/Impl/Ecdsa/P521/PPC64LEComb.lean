@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.EcKey.PPC64LE
 /-! # P-521's generator by Hamburg's signed comb on PPC64LE
 
 Hamburg's comb with the addition inlined (`Impl/Weierstrass/PPC64LE/TCombHI.lean`,
-`Cfg.hGenW`; P-521's nine-word coordinates do not fit the point functions')
+`Cfg.hGenWA`, with incomplete additions; P-521's nine-word coordinates do not fit the point functions')
 of `38` combs of `7` teeth `2` bits apart, with P-521's tables
 (`Impl/P521/HCombTable.lean`), for `[k]G` in the signatures and public keys
 (`k` in `K`) and the verification (`u` in `XM`), in place of the ladder. -/
@@ -35,11 +35,11 @@ def p521CombConsts : List (String × List (BitVec 64)) := [(p521Comb.tsym, p521C
 
 /-- `R = [k]G` by the comb, from `k` in `K`. -/
 def mulGeneratorP521 : Prog VG.PPC64LE.isa :=
-  VG.Impl.Ecdsa.PPC64LE.p521.hGenW p521Comb 2 VG.Impl.Ecdsa.PPC64LE.K
+  VG.Impl.Ecdsa.PPC64LE.p521.hGenWA p521Comb 2 VG.Impl.Ecdsa.PPC64LE.K
 
 /-- `R = [u]G` by the comb, from `u` in `XM` (the verification's `U`). -/
 def mulGeneratorVP521 : Prog VG.PPC64LE.isa :=
-  VG.Impl.Ecdsa.PPC64LE.p521.hGenW p521Comb 2 VG.Impl.Ecdsa.PPC64LE.XM
+  VG.Impl.Ecdsa.PPC64LE.p521.hGenWA p521Comb 2 VG.Impl.Ecdsa.PPC64LE.XM
 
 end VG.Impl.Weierstrass.PPC64LE
 
