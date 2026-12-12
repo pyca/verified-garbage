@@ -220,7 +220,7 @@ def satBase : State where
   wr := []
 
 /-- The tables at `0x100000`, over `satMem`. -/
-@[irreducible] def vSatMem : Mem := tblMem p384W 172032 satMem
+@[irreducible] def vSatMem : Mem := tblMem p384W 104448 satMem
 
 theorem vSatMem_held : ∀ i < p384W.length,
     vSatMem.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = p384W.getD i 0 := by
@@ -232,7 +232,7 @@ def vSatTbl : State := { satBase with mem := vSatMem, syms := fun _ => 0x100000 
 
 theorem vSat_arg (j : Nat) (hj : j < 5) : arg vSatTbl j = arg satBase j := by
   have outside : ∀ j < 5, ∀ b < 4,
-      172032 ≤ (argAddr satBase j + BitVec.ofNat 64 b - 0x100000).toNat := by decide
+      104448 ≤ (argAddr satBase j + BitVec.ofNat 64 b - 0x100000).toNat := by decide
   unfold arg
   apply Mem.readW_congr
   intro b hb
@@ -242,7 +242,7 @@ theorem vSat_arg (j : Nat) (hj : j < 5) : arg vSatTbl j = arg satBase j := by
 
 /-- A state satisfying the precondition. -/
 def vSatState : State := { vSatTbl with
-  rd := [⟨0x1000, 97⟩, ⟨0x2000, 48⟩, ⟨0x3000, 96⟩, ⟨0x100000, 172032⟩]
+  rd := [⟨0x1000, 97⟩, ⟨0x2000, 48⟩, ⟨0x3000, 96⟩, ⟨0x100000, 104448⟩]
   wr := [⟨0x4000, 8192⟩, ⟨0x20004, 16⟩] }
 
 theorem vSat_spec : vSpec.pre vSatState := by
@@ -323,7 +323,7 @@ theorem verify_verified (hL : Weierstrass.Law Spec.P384.curve) :
 /-- A state satisfying `verifyHashContract`'s precondition: the tables, with five arguments,
 `0x3000` bytes of hash at `0x2000`. -/
 def vHashSatState : State := { vSatTbl with
-  rd := [⟨0x1000, 97⟩, ⟨0x2000, 0x3000⟩, ⟨0x4000, 96⟩, ⟨0x100000, 172032⟩]
+  rd := [⟨0x1000, 97⟩, ⟨0x2000, 0x3000⟩, ⟨0x4000, 96⟩, ⟨0x100000, 104448⟩]
   wr := [⟨0x8000, 8192⟩, ⟨0x20004, 20⟩] }
 
 theorem vHashSat_pre :

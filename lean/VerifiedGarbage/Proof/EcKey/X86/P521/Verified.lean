@@ -145,7 +145,7 @@ def satBase : State where
   wr := []
 
 /-- The tables at `0x100000`, over `satMem`. -/
-@[irreducible] def pkSatMem : Mem := tblMem p521W 350208 satMem
+@[irreducible] def pkSatMem : Mem := tblMem p521W 202752 satMem
 
 theorem pkSatMem_held : ∀ i < p521W.length,
     pkSatMem.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = p521W.getD i 0 := by
@@ -155,13 +155,13 @@ theorem pkSatMem_held : ∀ i < p521W.length,
 /-- A state satisfying the precondition. -/
 def pkSatState : State := { satBase with
   mem := pkSatMem
-  rd := [⟨0x2000, 66⟩, ⟨0x100000, 350208⟩]
+  rd := [⟨0x2000, 66⟩, ⟨0x100000, 202752⟩]
   wr := [⟨0x1000, 133⟩, ⟨0x8000, 8192⟩, ⟨0x20004, 12⟩]
   syms := fun _ => 0x100000 }
 
 theorem pkSat_arg (j : Nat) (hj : j < 3) : arg pkSatState j = arg satBase j := by
   have outside : ∀ j < 3, ∀ b < 4,
-      350208 ≤ (argAddr satBase j + BitVec.ofNat 64 b - 0x100000).toNat := by decide
+      202752 ≤ (argAddr satBase j + BitVec.ofNat 64 b - 0x100000).toNat := by decide
   unfold arg
   apply Mem.readW_congr
   intro b hb

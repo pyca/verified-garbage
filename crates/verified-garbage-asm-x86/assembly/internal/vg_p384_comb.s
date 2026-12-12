@@ -132,10 +132,10 @@ vg_p384_comb:
 	mov BYTE PTR [ebx+5644], al
 	test esi, esi
 	jne 22b
-	mov esi, 8388608
+	mov esi, 16777216
 23:
 	sub esi, 4194304
-	cmp esi, 4194304
+	cmp esi, 12582912
 	je 24f
 	mov eax, 832
 	mov ecx, 832
@@ -377,251 +377,11 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, 976
-	mov ecx, 976
-	mov edx, 1168
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1168
-	mov ecx, 880
-	mov edx, 1216
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1168
-	mov ecx, 880
-	mov edx, 1168
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 928
-	mov ecx, 928
-	mov edx, 1264
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 976
-	mov ecx, 928
-	mov edx, 1312
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1168
-	mov ecx, 1216
-	mov edx, 1216
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1264
-	mov ecx, 1264
-	mov edx, 1264
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1216
-	mov ecx, 1216
-	mov edx, 1168
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1312
-	mov ecx, 1312
-	mov edx, 976
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1216
-	mov ecx, 1168
-	mov edx, 1216
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1216
-	mov ecx, 1216
-	mov edx, 1168
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1264
-	mov ecx, 880
-	mov edx, 1312
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1312
-	mov ecx, 1312
-	mov edx, 1312
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1312
-	mov ecx, 1168
-	mov edx, 1168
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1264
-	mov ecx, 1264
-	mov edx, 1264
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1312
-	mov ecx, 1168
-	mov edx, 880
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 880
-	mov ecx, 1312
-	mov edx, 1312
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1264
-	mov ecx, 1264
-	mov edx, 1264
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_add_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1312
-	mov ecx, 1216
-	mov edx, 1312
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_mul_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, 1264
-	mov ecx, 1312
-	mov edx, 928
-	push eax
-	push ecx
-	push edx
-	push edi
-	call {vg_p384_sub_mod_p}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
 24:
 25:
 	mov eax, esi
 	and eax, 255
-	mov ecx, 14
+	mov ecx, 28
 	mul ecx
 	mov ecx, eax
 	mov eax, esi
@@ -630,29 +390,42 @@ vg_p384_comb:
 	add ecx, edi
 	mov eax, 0
 	add eax, eax
-	movzx edx, BYTE PTR [ecx+5270]
+	movzx edx, BYTE PTR [ecx+5280]
+	add eax, edx
+	add eax, eax
+	movzx edx, BYTE PTR [ecx+5276]
+	add eax, edx
+	add eax, eax
+	movzx edx, BYTE PTR [ecx+5272]
 	add eax, edx
 	add eax, eax
 	movzx edx, BYTE PTR [ecx+5268]
 	add eax, edx
 	add eax, eax
-	movzx edx, BYTE PTR [ecx+5266]
-	add eax, edx
-	add eax, eax
 	movzx edx, BYTE PTR [ecx+5264]
-	add eax, edx
-	add eax, eax
-	movzx edx, BYTE PTR [ecx+5262]
 	add eax, edx
 	add eax, eax
 	movzx edx, BYTE PTR [ecx+5260]
 	add eax, edx
-	movzx edx, BYTE PTR [ecx+5272]
+	movzx edx, BYTE PTR [ecx+5284]
 	sub edx, 1
 	shr edx, 26
 	xor eax, edx
 	add eax, 1
 	mov ebx, eax
+	mov ebp, esi
+	mov eax, esi
+	and eax, 255
+	cmp eax, 13
+	je 26f
+	and esi, 255
+	jmp 27f
+26:
+	mov eax, esi
+	shr eax, 22
+	and esi, 255
+	add esi, eax
+27:
 	mov eax, esi
 	mov ecx, 6144
 	mul ecx
@@ -2377,6 +2150,7 @@ vg_p384_comb:
 	and edx, ecx
 	xor eax, edx
 	mov DWORD PTR [edi+1164], eax
+	mov esi, ebp
 	mov eax, 1072
 	mov ecx, 208
 	mov edx, 1504
@@ -2391,14 +2165,14 @@ vg_p384_comb:
 	pop eax
 	mov eax, esi
 	and eax, 255
-	mov ecx, 14
+	mov ecx, 28
 	mul ecx
 	mov ecx, eax
 	mov eax, esi
 	shr eax, 22
 	add ecx, eax
 	add ecx, edi
-	movzx eax, BYTE PTR [ecx+5272]
+	movzx eax, BYTE PTR [ecx+5284]
 	sub eax, 1
 	mov ecx, eax
 	mov eax, DWORD PTR [edi+1072]
@@ -2475,10 +2249,10 @@ vg_p384_comb:
 	mov DWORD PTR [edi+1116], eax
 	mov eax, esi
 	and eax, 255
-	cmp eax, 27
-	je 26f
-	cmp esi, 4194304
+	cmp eax, 13
 	je 28f
+	cmp esi, 12582912
+	je 210f
 	mov eax, 832
 	mov ecx, 832
 	mov edx, 1168
@@ -2695,8 +2469,8 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	pop eax
-	jmp 29f
-28:
+	jmp 211f
+210:
 	mov eax, DWORD PTR [edi+1024]
 	mov DWORD PTR [edi+736], eax
 	mov eax, DWORD PTR [edi+1028]
@@ -2769,11 +2543,11 @@ vg_p384_comb:
 	mov DWORD PTR [edi+872], eax
 	mov eax, DWORD PTR [edi+1164]
 	mov DWORD PTR [edi+876], eax
-29:
-	jmp 27f
-26:
-	cmp esi, 4194331
-	je 210f
+211:
+	jmp 29f
+28:
+	cmp esi, 12582925
+	je 212f
 	mov eax, 976
 	mov ecx, 976
 	mov edx, 1168
@@ -2990,8 +2764,8 @@ vg_p384_comb:
 	pop eax
 	pop eax
 	pop eax
-	jmp 211f
-210:
+	jmp 213f
+212:
 	mov eax, DWORD PTR [edi+1024]
 	mov DWORD PTR [edi+880], eax
 	mov eax, DWORD PTR [edi+1028]
@@ -3064,14 +2838,14 @@ vg_p384_comb:
 	mov DWORD PTR [edi+1016], eax
 	mov eax, DWORD PTR [edi+1164]
 	mov DWORD PTR [edi+1020], eax
-211:
-27:
+213:
+29:
 	add esi, 1
 	mov eax, esi
 	and eax, 255
-	cmp eax, 28
+	cmp eax, 14
 	jne 25b
-	sub esi, 28
+	sub esi, 14
 	test esi, esi
 	jne 23b
 	mov eax, 832

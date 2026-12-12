@@ -4,7 +4,7 @@ public import VerifiedGarbage.Proof.Ecdsa.X86.CombLays
 public import VerifiedGarbage.Proof.Weierstrass.X86.TCombH
 public import VerifiedGarbage.Proof.Weierstrass.Unch
 import VerifiedGarbage.Proof.Weierstrass.X86.Loop
-import VerifiedGarbage.Proof.Weierstrass.X86.TCombB
+import VerifiedGarbage.Proof.Weierstrass.X86.TCombC
 import VerifiedGarbage.Proof.Weierstrass.X86.Bits
 import VerifiedGarbage.Proof.Weierstrass.X86.Copy
 import VerifiedGarbage.Proof.Mont.X86.Instr
@@ -1116,13 +1116,19 @@ theorem hKv_ok (hc : CfgOk c) {w : Nat} (hw : 1 ≤ w) (hsh : c.combShort = true
     · rw [ite_eq_right h]
       exact ⟨rfl, by omega_using [hC0, h]⟩
 
-/-- Hamburg's comb (`Cfg.hcomb`: `combB` for `a = -3`, else `combH`), from
-the bits of `B < 2^N`: `R = [k]G` for any `k` congruent to a `k'` with
-`B = k' + c₀`. -/
-theorem hcomb_ok (hc : CfgOk c) (hC : Law c.C) {d : CombData} (hw : 7 ≤ d.w ∧ d.w < 9) {P : Point c.C}
-    (hP : HambOk c.C P (c.hamNc d.w) d.w 2 d.tbl)
-    (hS : c.combForm = .m3 → HSafe c.C (c.hamNc d.w) d.w 2 ∧ 2 ≤ c.hamNc d.w)
-    {base : Addr} {s : State} (hs : Scr s base size)
+/-- The four rounds' layout, from the two rounds': half as many combs. -/
+theorem hLay4 {K : TCombCfg} {sz nc : Nat} (H : HLay K sz 2 nc) (hev : nc % 2 = 0) (h2 : 2 ≤ nc / 2) :
+    HLay K sz 4 (nc / 2) := by
+  obtain e : nc = 2 * (nc / 2) := by omega_using [hev]
+  refine ⟨H.lay, by rw [H.J, e, Nat.mul_div_cancel_left _ (by decide)]; omega_arith,
+    by rw [H.kbytes, e, Nat.mul_div_cancel_left _ (by decide), Nat.mul_assoc, Nat.mul_assoc, ← Nat.mul_assoc 2],
+    H.w2, by decide, by decide, by omega_arith, by have := H.nc8; omega_arith, H.rowWrap⟩
+
+/-- Hamburg's comb (`Cfg.hcomb`: `combC` for `hc4`, `combB` for `a = -3`,
+else `combH`), from the bits of `B < 2^N`: `R = [k]G` for any `k` congruent to
+a `k'` with `B = k' + c₀`. -/
+theorem hcomb_ok (hc : CfgOk c) (hC : Law c.C) {d : CombData} (hw : 7 ≤ d.w ∧ d.w < 9)
+    (hHF : HFacts c d) {base : Addr} {s : State} (hs : Scr s base size)
     (hM : ModOkW c.MP' size c.C.p s.mem base) {B : Nat} (hnN : c.C.n ≤ 2 ^ c.hamN d.w) {T : Addr}
     (hF : TCombFixed (c.hcombCfg d) c.C base size s B T (c.combWords d))
     (hb3 : sv c base s EM = c.mont (c.combForm.b3 c.C.b))
@@ -1134,7 +1140,11 @@ theorem hcomb_ok (hc : CfgOk c) (hC : Law c.C) {d : CombData} (hw : 7 ≤ d.w �
         B = k' + c.hC0 (c.hamN d.w) →
         Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
           (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C)) := by
-  have hV : HVals (c.hcombCfg d) c.C P 2 (c.hamNc d.w) d.tbl :=
+  have hb : tmv c.C (c.hcombCfg d).M.n base s (c.hcombCfg d).S.b3 = Fin.ofNat c.C.p (c.combForm.b3 c.C.b) := by
+    show toM c.C.p (2 ^ (64 * c.n)) (sv c base s EM) = _
+    rw [hb3]; exact toM_cmont hc _
+  have hVof : ∀ {P : Point c.C} {st nc : Nat} {tbl : List (List (Nat × Nat))}, HambOk c.C P nc d.w st tbl →
+      HVals (c.hcombCfg d) c.C P st nc tbl := fun hP =>
     { hamb := hP
       unit := unitMod_pow_two hc.p_odd _
       one_lt := mont_lt hc 1
@@ -1142,43 +1152,60 @@ theorem hcomb_ok (hc : CfgOk c) (hC : Law c.C) {d : CombData} (hw : 7 ≤ d.w �
         show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1
         rw [toM_cmont hc]; rfl
       fn := hc.fp }
-  have hb : tmv c.C (c.hcombCfg d).M.n base s (c.hcombCfg d).S.b3 = Fin.ofNat c.C.p (c.combForm.b3 c.C.b) := by
-    show toM c.C.p (2 ^ (64 * c.n)) (sv c base s EM) = _
-    rw [hb3]; exact toM_cmont hc _
-  have post : ∀ {s' : State}, KeepRegs (powClob) s s' → Unch base (combWx (c.hcombCfg d)) s.mem s'.mem →
+  have post : ∀ {P : Point c.C} {st nc : Nat} {tbl : List (List (Nat × Nat))}, HambOk c.C P nc d.w st tbl →
+      nc * d.w * st = c.hamN d.w → ∀ {s' : State}, KeepRegs (powClob) s s' →
+      Unch base (combWx (c.hcombCfg d)) s.mem s'.mem →
       ModOkW c.MP' size c.C.p s'.mem base →
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) →
       Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY)) (tmv c.C c.n base s' (c.sl RZ))
-        (zmul (hHi B (c.hcombCfg d).w 2 (c.hamNc d.w) 0) P) →
+        (zmul (hHi B (c.hcombCfg d).w st nc 0) P) →
       KeepRegs (powClob) s s' ∧
       Unch base (combWx (c.hcombCfg d)) s.mem s'.mem ∧ ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
       ∀ k k', k' % c.C.n = k % c.C.n → k' + c.hC0 (c.hamN d.w) < 2 ^ c.hamN d.w →
         B = k' + c.hC0 (c.hamN d.w) →
         Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
-          (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C)) := fun {s'} K' U' M' L' R' => by
+          (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C)) := fun {P st nc tbl} hP hN {s'} K' U' M' L' R' => by
     refine ⟨K', U', M', L', fun k k' hkk hB eB => ?_⟩
     obtain ⟨hN1, _⟩ := hamN_le hc (w := d.w) (by omega_using [hw.1])
     have e := hamb_final_mod hC hP.onP hP.dbl hP.ord (k := k) (k' := k') (N := c.hamN d.w)
       (by unfold Cfg.hC0 at hB; exact hB) hnN hN1 hc.n_odd hkk
-    rw [hHi_zero, show c.hamNc d.w * (c.hcombCfg d).w * 2 = c.hamN d.w by
-      show c.hamNc d.w * d.w * 2 = _; unfold Cfg.hamN; ac_rfl, eB] at R'
+    rw [hHi_zero, show nc * (c.hcombCfg d).w * st = c.hamN d.w from hN, eB] at R'
     unfold Cfg.hC0 at R'
     rw [e] at R'
     exact R'
   unfold Cfg.hcomb at hsp ⊢
-  split
-  · rename_i hm
-    rw [hm] at hsp
-    obtain ⟨hS', hnc2⟩ := hS hm
-    exact WP.mono (TCombB.combB_ok (hcombHLay hc hw) hC hV hc.p_lt hS' hnc2 hs hM hF (formOk_ofA c.C) hb
-      (by rw [hm]; exact hsp)) fun s' ⟨K', U', M', L', R'⟩ => post K' U' M' L' R'
-  · rename_i hm
-    have hsp' : SpOk ((c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm) 20 := by
-      revert hsp; split
-      · rename_i h; exact absurd h (hm)
-      · exact id
-    exact WP.mono (combH_ok (hcombHLay hc hw) hC hV hc.p_lt hs hM hF (formOk_ofA c.C) hb hsp')
-      fun s' ⟨K', U', M', L', R'⟩ => post K' U' M' L' R'
+  by_cases h4 : c.hc4 = true
+  · rw [ite_eq_left h4] at hsp ⊢
+    rw [HFacts, ite_eq_left h4] at hHF
+    obtain ⟨P, tbl, S, et, hP, hS4, hm, hS', hnc2, hev⟩ := hHF
+    have hF' : TCombFixed (c.hcombCfg d) c.C base size s B T
+        (VG.Impl.Weierstrass.tcombWords (c.hcombCfg d).M.n (2 ^ (64 * (c.hcombCfg d).M.n)) c.C.p (tbl ++ S)) := by
+      rw [← et]; exact hF
+    have hN : c.hamNc d.w / 2 * d.w * 4 = c.hamN d.w := by
+      obtain e : c.hamNc d.w = 2 * (c.hamNc d.w / 2) := by omega_using [hev]
+      rw [hamN_eq, e, Nat.mul_div_cancel_left _ (by decide)]
+      rw [show d.w * (2 * (2 * (c.hamNc d.w / 2))) = c.hamNc d.w / 2 * d.w * 4 by
+        rw [show (4 : Nat) = 2 * 2 from rfl]; ac_rfl]
+    exact WP.mono (TCombC.combC_ok (hLay4 (hcombHLay hc hw) hev hnc2) hC (hVof hP) hc.p_lt hS' hnc2 hs hM hS4
+      hF' (formOk_ofA c.C) hb hsp) fun s' ⟨K', U', M', L', R'⟩ => post hP hN K' U' M' L' R'
+  · have h4' : c.hc4 = false := by simpa using h4
+    rw [ite_eq_right h4] at hsp ⊢
+    rw [HFacts, ite_eq_right h4] at hHF
+    obtain ⟨⟨P, hP⟩, hS⟩ := hHF
+    have hN : c.hamNc d.w * d.w * 2 = c.hamN d.w := by unfold Cfg.hamN; ac_rfl
+    split
+    · rename_i hm
+      rw [hm] at hsp
+      obtain ⟨hS', hnc2⟩ := hS hm
+      exact WP.mono (TCombB.combB_ok (hcombHLay hc hw) hC (hVof hP) hc.p_lt hS' hnc2 hs hM hF (formOk_ofA c.C) hb
+        (by rw [hm]; exact hsp)) fun s' ⟨K', U', M', L', R'⟩ => post hP hN K' U' M' L' R'
+    · rename_i hm
+      have hsp' : SpOk ((c.hcombCfg d).combH 2 (c.hamNc d.w) c.combForm) 20 := by
+        revert hsp; split
+        · rename_i h; exact absurd h (hm)
+        · exact id
+      exact WP.mono (combH_ok (hcombHLay hc hw) hC (hVof hP) hc.p_lt hs hM hF (formOk_ofA c.C) hb hsp')
+        fun s' ⟨K', U', M', L', R'⟩ => post hP hN K' U' M' L' R'
 
 end VG.Proof.Ecdsa.X86
