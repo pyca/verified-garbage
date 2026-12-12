@@ -125,7 +125,7 @@ theorem apart_append' {W W' : List (Nat × Nat)} {x k : Nat}
   fun w hw => (List.mem_append.mp hw).elim (h w) (h' w)
 
 /-- `HConfigI.keep` with `A` written too. -/
-theorem keepA (h : HConfigI K C P tbl st hb bAt) (hA : AccOk K bAt hb A) {base T : Addr} {B : Nat}
+theorem keepAR (h : HConfigIR K C st hb bAt) (hA : AccOk K bAt hb A) {base T : Addr} {B : Nat}
     {s t : State} {rs : List Reg}
     (i : HCurveInputsI K C tbl base T B hb st bAt s)
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩)
@@ -187,6 +187,15 @@ end
 
 section
 variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb bAt : Nat} {A : Pt}
+
+
+theorem keepA (h : HConfigI K C P tbl st hb bAt) (hA : AccOk K bAt hb A) {base T : Addr} {B : Nat}
+    {s t : State} {rs : List Reg}
+    (i : HCurveInputsI K C tbl base T B hb st bAt s)
+    (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩)
+    (keep : Rk rs s t) (r3 : Reg.r3 ∉ rs) (mem : Unch base (lwA K A) s.mem t.mem)
+    (syms : t.syms = s.syms) : HCurveInputsI K C tbl base T B hb st bAt t :=
+  keepAR h.toHConfigIR hA i hd keep r3 mem syms
 
 /-- A formula on the comb's slots (`SlA`), writing the ladder's slots and
 `A`, inlined: what it reads `V` (below `p`) gives what it writes, and every
