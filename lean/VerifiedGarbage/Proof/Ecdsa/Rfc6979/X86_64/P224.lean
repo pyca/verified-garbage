@@ -39,13 +39,8 @@ namespace VG.Proof.Ecdsa.Rfc6979.X86_64
 
 open VG VG.X86_64
 
-/-- `coreK` at P-224's sizes is `Proof.Ecdsa.X86_64.P224.signX86_64` (by rewriting, as
-deciding it would evaluate the tables' length). -/
-theorem coreK_p224 : coreK Impl.Ecdsa.X86_64.p224 = Proof.Ecdsa.X86_64.P224.signX86_64 := by
-  simp only [coreK, TblsOk, Proof.Ecdsa.X86_64.P224.p224_combConsts, Abi.constRegions_cons,
-    Abi.constRegions_nil, Sig.forall_mem_const_single]
-  simp only [Abi.constsHeld, List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil,
-    false_implies, implies_true, and_true, Proof.Ecdsa.X86_64.P224.signX86_64, Proof.Ecdsa.X86_64.P224.TblHeld]
+/-- `coreK` at P-224's sizes is `Proof.Ecdsa.X86_64.P224.signX86_64`. -/
+theorem coreK_p224 : coreK Impl.Ecdsa.X86_64.p224 = Proof.Ecdsa.X86_64.P224.signX86_64 :=
   rfl
 
 /-! ## The curve's blocks -/
@@ -84,11 +79,13 @@ def p224 (hL : Weierstrass.Law Spec.P224.curve)
 /-- `vg_ecdsa_p224_sign`, with the tables of `vs`. -/
 theorem p224T_verified (hL : Weierstrass.Law Spec.P224.curve)
     (hI : Weierstrass.X86_64.InvSounds)
-    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P224_HCOMB" ∉ Proof.HmacTable.X86_64.names vs) :
+    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P224_HCOMB" ∉ Proof.HmacTable.X86_64.names vs ∧
+      "VG_P224_HCOMB_TOP" ∉ Proof.HmacTable.X86_64.names vs) :
     Verified X86_64.target (signCodeT (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.p224 Impl.Ecdsa.X86_64.p224.combConsts vs) := by
-  have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p224) h.1 Proof.Ecdsa.X86_64.P224.satMem h.2
-    (by rw [Proof.Ecdsa.X86_64.P224.p224W_length]; decide) Proof.Ecdsa.X86_64.P224.satMem_held (by decide) rfl
+  have hsat := sat_two (T := Spec.Ecdsa.Rfc6979.Curves.p224) h.1 Proof.Ecdsa.X86_64.P224.satMem h.2.1 h.2.2 (by decide)
+    (by rw [Proof.Ecdsa.X86_64.P224.p224W_length]; decide) (by rw [Proof.Ecdsa.X86_64.P224.p224TW_length]; decide)
+    Proof.Ecdsa.X86_64.P224.satMem_held Proof.Ecdsa.X86_64.P224.satMem_heldT (by decide) rfl
   exact signT_verified ⟨rfl, by decide, by decide⟩ rfl h.1 hsat
 
 
@@ -99,7 +96,8 @@ theorem p224_stub (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_6
 
 /-- `vg_ecdsa_p224_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Fn.sign`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
-theorem p224T_scrubbed (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P224_HCOMB" ∉ Proof.HmacTable.X86_64.names vs)
+theorem p224T_scrubbed (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P224_HCOMB" ∉ Proof.HmacTable.X86_64.names vs ∧
+      "VG_P224_HCOMB_TOP" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs))
       (specK Spec.Ecdsa.Rfc6979.Curves.p224 Impl.Ecdsa.X86_64.p224.combConsts vs) 32 :=

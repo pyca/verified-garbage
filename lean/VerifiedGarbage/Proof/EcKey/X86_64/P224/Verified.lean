@@ -48,8 +48,8 @@ section
 The facts of `Spec.EcKey.P224.inst.publicKeyContract` for x86-64, under the
 calling convention with the comb's tables (`Abi.withConsts p224.combConsts`),
 by name: `vg_ec_p224_public_key(out = rdi, d = rsi, scratch = rdx)`, the
-result in `eax`, and the tables at the address of the static
-`VG_P224_HCOMB`.
+result in `eax`, and the tables at the addresses of the statics `VG_P224_HCOMB` and
+`VG_P224_HCOMB_TOP`.
 -/
 
 @[expose] public section
@@ -58,7 +58,6 @@ namespace VG.Proof.EcKey.X86_64.P224
 
 open VG VG.X86_64 Spec.Weierstrass Spec.EcKey
 open VG.Impl.Ecdsa.X86_64 (p224)
-open VG.Proof.Ecdsa.X86_64.P224 (TblHeld p224W p224W_length p224_combConsts satMem satMem_held)
 
 /-- The public key of the private key at `d`, as the specification computes it. -/
 abbrev pk (m : Mem) (d : Addr) : Option (Point Spec.P224.curve) :=
@@ -70,97 +69,18 @@ def pkX86_64 : Contract X86_64.isa where
     let d : Region := ⟨s.gpr .rsi, 28⟩
     let scratch : Region := ⟨s.gpr .rdx, 8192⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    s.rd = [d, ⟨s.syms "VG_P224_HCOMB", 8 * p224W.length⟩] ∧ s.wr = [out, scratch] ∧
-      out.Disjoint scratch ∧ out.Disjoint d ∧ d.Disjoint scratch ∧
+    s.rd = [d] ++ Abi.constRegions (fun n => s.syms n) p224.combConsts ∧
+      s.wr = [out, scratch] ∧ out.Disjoint scratch ∧ out.Disjoint d ∧ d.Disjoint scratch ∧
       ret.Disjoint out ∧ ret.Disjoint scratch ∧
-      (s.gpr .rdi).toNat + 57 ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeld s [out, scratch, ret]
+      (s.gpr .rdi).toNat + 57 ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64 ∧
+      Proof.Ecdsa.X86_64.TblsHeld p224 s [out, scratch, ret]
   post s s' :=
     match pk s.mem (s.gpr .rsi) with
     | some (.affine x y) => (s'.gpr .rax).setWidth 32 = 1 ∧ bytesAt s'.mem (s.gpr .rdi) 57 = encodePoint (.affine x y)
     | _ => (s'.gpr .rax).setWidth 32 = 0 ∧ bytesAt s'.mem (s.gpr .rdi) 57 = List.replicate 57 0
   pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
-    s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.syms "VG_P224_HCOMB" = s₂.syms "VG_P224_HCOMB"
-
-/-- A state satisfying the precondition. -/
-def satState : State where
-  gpr r := match r with
-    | .rdi => 0x1000 | .rsi => 0x2000 | .rdx => 0x8000
-    | .rsp => 0x20000 | _ => 0
-  cf := none
-  zf := none
-  sf := none
-  of := none
-  mem := satMem
-  rd := [⟨0x2000, 28⟩, ⟨0x100000, 65536⟩]
-  wr := [⟨0x1000, 57⟩, ⟨0x8000, 8192⟩]
-  syms _ := 0x100000
-
-/-- The shared contract's precondition, from its facts. -/
-theorem spec_pre {s : State}
-    (hrd : s.rd = [⟨s.gpr .rsi, 28⟩, ⟨s.syms "VG_P224_HCOMB", 8 * p224W.length⟩])
-    (hw : s.wr = [⟨s.gpr .rdi, 57⟩, ⟨s.gpr .rdx, 8192⟩])
-    (h1 : Region.Disjoint ⟨s.gpr .rdi, 57⟩ ⟨s.gpr .rsi, 28⟩)
-    (h2 : Region.Disjoint ⟨s.gpr .rdi, 57⟩ ⟨s.gpr .rdx, 8192⟩)
-    (h3 : Region.Disjoint ⟨s.gpr .rsi, 28⟩ ⟨s.gpr .rdx, 8192⟩)
-    (r1 : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rdi, 57⟩) (r2 : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rsi, 28⟩)
-    (r3 : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rdx, 8192⟩)
-    (f0 : (s.gpr .rdi).toNat + 57 ≤ 2 ^ 64) (f1 : (s.gpr .rsi).toNat + 28 ≤ 2 ^ 64)
-    (f2 : (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64)
-    (ht : TblHeld s [⟨s.gpr .rdi, 57⟩, ⟨s.gpr .rdx, 8192⟩, ⟨s.gpr .rsp, 8⟩])
-    (hal : (s.syms "VG_P224_HCOMB").toNat % 64 = 0) :
-    (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts)).pre s := by
-  sig_pre [Spec.EcKey.P224.inst, Spec.EcKey.Instance.publicKeyContract,
-    Spec.EcKey.Instance.publicKeySig, Spec.P224.curve, Spec.EcKey.scratchWords, X86_64.abi,
-    X86_64.argRegs, p224_combConsts, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
-  obtain ⟨held, fit, hdw⟩ := ht
-  exact ⟨by rw [hrd]; rfl, held, fit, by rw [hw]; exact fun r hr => hdw r (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h <;> simp [h]),
-    hdw _ (by simp), hal, by rw [hrd]; rfl, hw, h1, h2, h3, r1, r2, r3, f0, f1, f2⟩
-
-theorem sat_spec : (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts)).pre
-    satState := by
-  have hl := p224W_length
-  have held : ∀ i < p224W.length, satState.mem.readW (satState.syms "VG_P224_HCOMB" +
-      BitVec.ofNat 64 (8 * i)) 64 = p224W.getD i 0 := satMem_held
-  refine spec_pre (by rw [hl]; rfl) rfl (Region.disjoint_of_sep (by decide))
-    (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide))
-    (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide))
-    (Region.disjoint_of_sep (by decide)) (by decide) (by decide) (by decide) ⟨held, ?_, ?_⟩ (by decide)
-  all_goals rw [hl]
-  · decide
-  · simp only [List.mem_cons, List.not_mem_nil, or_false]
-    rintro r (rfl | rfl | rfl) <;> exact Region.disjoint_of_sep (by decide)
-
-theorem implies :
-    pkX86_64.Implies (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts)) where
-  pre s h := by
-    sig_pre [Spec.EcKey.P224.inst, Spec.EcKey.Instance.publicKeyContract,
-      Spec.EcKey.Instance.publicKeySig, Spec.P224.curve, Spec.EcKey.scratchWords, X86_64.abi,
-      X86_64.argRegs, p224_combConsts, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow] at h
-    obtain ⟨hd, hheld, hfit, hdw, hdr, -, ht, hw, h1, h2, h3, r1, -, r3, f0, -, f2⟩ := h
-    refine ⟨?_, hw, h2, h1, h3, r1, r3, f0, f2, hheld, hfit, fun r hr => ?_⟩
-    · rw [← List.take_append_drop (s.rd.length - 1) s.rd, ht, hd]; rfl
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl
-      · exact hdw _ (by rw [hw]; simp)
-      · exact hdw _ (by rw [hw]; simp)
-      · exact hdr
-  post := by
-    intro s s' _ h
-    sig_post [Spec.EcKey.P224.inst, Spec.EcKey.Instance.publicKeyContract,
-      Spec.EcKey.Instance.publicKeySig, Spec.P224.curve, Spec.EcKey.scratchWords, X86_64.abi,
-      X86_64.argRegs, p224_combConsts, Abi.withConsts, pkX86_64, pk]
-    simp only [pkX86_64, pk, Spec.P224.curve] at h
-    revert h
-    generalize publicKey _ _ = q
-    rcases q with _ | _ | ⟨x, y⟩ <;> exact id
-  pub s₁ s₂ _ _ h := by
-    sig_pub [Spec.EcKey.P224.inst, Spec.EcKey.Instance.publicKeyContract,
-      Spec.EcKey.Instance.publicKeySig, Spec.P224.curve, Spec.EcKey.scratchWords, X86_64.abi,
-      X86_64.argRegs, p224_combConsts, Abi.withConsts] at h
-    obtain ⟨h0, hs, h1, h2, h3⟩ := h
-    exact ⟨h0, h1, h2, h3, hs⟩
-  sat := ⟨satState, sat_spec⟩
+    s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.syms "VG_P224_HCOMB" = s₂.syms "VG_P224_HCOMB" ∧
+    s₁.syms "VG_P224_HCOMB_TOP" = s₂.syms "VG_P224_HCOMB_TOP"
 
 end VG.Proof.EcKey.X86_64.P224
 
@@ -189,16 +109,19 @@ namespace VG.Proof.EcKey.X86_64.P224
 open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.EcKey.X86_64
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.P224
 
+theorem p224_constRegions2 (f : String → BitVec 64) :
+    Abi.constRegions f [("VG_P224_HCOMB", p224W), ("VG_P224_HCOMB_TOP", p224TW)] =
+      [⟨f "VG_P224_HCOMB", 36864⟩, ⟨f "VG_P224_HCOMB_TOP", 512⟩] := by
+  rw [Abi.constRegions_cons, Abi.constRegions_cons, Abi.constRegions_nil, p224W_length, p224TW_length]
+
 theorem pre_of {s : State} (h : pkX86_64.pre s) : PkPre p224 s := by
-  obtain ⟨h1, h2, h3, h4, h5, -, -, h8, h9, held, fit, hdw⟩ := h
-  refine ⟨by rw [h1, p224_combConsts, show p224.C.len = 28 from rfl]; simp only [Abi.constRegions_cons,
-    Abi.constRegions_nil, List.cons_append, List.nil_append], h2, h3, h4, h5, h8, h9, ?_⟩
-  rw [TblsHeld, p224_combConsts, Abi.constRegions_cons, Abi.constRegions_nil, Sig.forall_mem_const_single]
-  refine ⟨fun c hc => ?_, fit, fun r hr => hdw r ?_⟩
-  · simp only [List.mem_singleton] at hc; subst hc; exact held
-  · rw [h2] at hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
-    rcases hr with h | h <;> simp [h]
+  obtain ⟨h1, h2, h3, h4, h5, -, -, h8, h9, hT⟩ := h
+  obtain ⟨held, fit⟩ := hT
+  refine ⟨h1, h2, h3, h4, h5, h8, h9, held, fun r hr => ⟨(fit r hr).1, fun w hw => ?_⟩⟩
+  rw [h2] at hw
+  exact (fit r hr).2 w (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
+    rcases hw with h | h <;> simp [h])
 
 theorem post_of {s s' : State} (h : PkPost p224 s s') : pkX86_64.post s s' := by
   unfold PkPost at h
@@ -255,26 +178,118 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.P224.curve)
 
 
 theorem pk_ct : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyP224 :=
-  VG.Taint.constantTime_mapBlocks (c' := publicKeyP224Erased) (taintSym_eraseInv ["VG_P224_HCOMB"])
+  VG.Taint.constantTime_mapBlocks (c' := publicKeyP224Erased) (taintSym_eraseInv ["VG_P224_HCOMB", "VG_P224_HCOMB_TOP"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) rfl
-    (fun _ _ _ _ ⟨h0, h1, h2, h3, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
+    (fun _ _ _ _ ⟨h0, h1, h2, h3, hsy, hsyT⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · exact h1
       · exact h2
       · exact h3
-      · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩)
+      · exact h0, fun n hn => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+        rcases hn with rfl | rfl
+        · exact hsy
+        · exact hsyT⟩)
     rfl (by taint_decide)
+
+/-- A state satisfying the precondition: the tables at `0x100000`. -/
+def satState : State where
+  gpr r := match r with
+    | .rdi => 0x1000 | .rsi => 0x2000 | .rdx => 0x8000
+    | .rsp => 0x20000 | _ => 0
+  cf := none
+  zf := none
+  sf := none
+  of := none
+  mem := satMem
+  rd := [⟨0x2000, 28⟩, ⟨0x100000, 36864⟩, ⟨0x200000, 512⟩]
+  wr := [⟨0x1000, 57⟩, ⟨0x8000, 8192⟩]
+  syms n := if n = "VG_P224_HCOMB_TOP" then 0x200000 else 0x100000
+
+theorem sat_spec :
+    (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts)).pre satState := by
+  have held : ∀ i < p224W.length, satState.mem.readW (satState.syms "VG_P224_HCOMB" +
+      BitVec.ofNat 64 (8 * i)) 64 = p224W.getD i 0 := satMem_held
+  have heldT : ∀ i < p224TW.length, satState.mem.readW (satState.syms "VG_P224_HCOMB_TOP" +
+      BitVec.ofNat 64 (8 * i)) 64 = p224TW.getD i 0 := satMem_heldT
+  sig_pre [Spec.EcKey.P224.inst, Spec.EcKey.Instance.publicKeyContract,
+    Spec.EcKey.Instance.publicKeySig, Spec.P224.curve, Spec.EcKey.scratchWords, X86_64.abi,
+    X86_64.argRegs, p224_combConsts, Abi.withConsts, p224_constRegions2, Abi.constsHeld, stackBelow]
+  sig_and_intros
+  all_goals try simp only [String.reduceEq, ↓reduceIte]
+  all_goals first
+    | with_reducible exact satMem_held
+    | with_reducible exact satMem_heldT
+    | exact Region.disjoint_of_sep (by decide)
+    | rfl
+    | decide
 
 theorem sat_spec16 :
     (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts) 16).pre satState := by
   have held : ∀ i < p224W.length, satState.mem.readW (satState.syms "VG_P224_HCOMB" +
       BitVec.ofNat 64 (8 * i)) 64 = p224W.getD i 0 := satMem_held
+  have heldT : ∀ i < p224TW.length, satState.mem.readW (satState.syms "VG_P224_HCOMB_TOP" +
+      BitVec.ofNat 64 (8 * i)) 64 = p224TW.getD i 0 := satMem_heldT
   sig_pre [Spec.EcKey.P224.inst, Spec.EcKey.Instance.publicKeyContract,
     Spec.EcKey.Instance.publicKeySig, Spec.P224.curve, Spec.EcKey.scratchWords, X86_64.abi,
-    X86_64.argRegs, p224_combConsts, Abi.withConsts, p224_constRegions, Abi.constsHeld, stackBelow]
+    X86_64.argRegs, p224_combConsts, Abi.withConsts, p224_constRegions2, Abi.constsHeld, stackBelow]
   sig_and_intros
-  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
+  all_goals try simp only [String.reduceEq, ↓reduceIte]
+  all_goals first
+    | with_reducible exact satMem_held
+    | with_reducible exact satMem_heldT
+    | exact Region.disjoint_of_sep (by decide)
+    | rfl
+    | decide
+
+theorem implies :
+    pkX86_64.Implies (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts)) where
+  pre s h := by
+    sig_pre [Spec.EcKey.P224.inst, Spec.EcKey.Instance.publicKeyContract,
+      Spec.EcKey.Instance.publicKeySig, Spec.P224.curve, Spec.EcKey.scratchWords, X86_64.abi,
+      X86_64.argRegs, p224_combConsts, Abi.withConsts, p224_constRegions2, Abi.constsHeld, stackBelow] at h
+    obtain ⟨hd, hheld, hheldT, hfit, hdw, hdr, hfitT, hdwT, hdrT, -, -, ht, hw, h1, h2, h3, r1, -, r3, f0, -, f2⟩ := h
+    refine ⟨?_, hw, h2, h1, h3, r1, r3, f0, f2, ⟨?_, ?_⟩⟩
+    · rw [← List.take_append_drop (s.rd.length - 2) s.rd, ht, hd, p224_combConsts, p224_constRegions2]
+    · rw [p224_combConsts]
+      intro c hc
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with rfl | rfl
+      · exact hheld
+      · exact hheldT
+    · rw [p224_combConsts, p224_constRegions2]
+      intro t htm
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at htm
+      rcases htm with rfl | rfl
+      · refine ⟨hfit, fun r hr => ?_⟩
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl
+        · exact hdw _ (by rw [hw]; simp)
+        · exact hdw _ (by rw [hw]; simp)
+        · exact hdr
+      · refine ⟨hfitT, fun r hr => ?_⟩
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl
+        · exact hdwT _ (by rw [hw]; simp)
+        · exact hdwT _ (by rw [hw]; simp)
+        · exact hdrT
+  post := by
+    intro s s' _ h
+    sig_post [Spec.EcKey.P224.inst, Spec.EcKey.Instance.publicKeyContract,
+      Spec.EcKey.Instance.publicKeySig, Spec.P224.curve, Spec.EcKey.scratchWords, X86_64.abi,
+      X86_64.argRegs, p224_combConsts, Abi.withConsts, pkX86_64, pk]
+    simp only [pkX86_64, pk, Spec.P224.curve] at h
+    revert h
+    generalize Spec.EcKey.publicKey _ _ = q
+    rcases q with _ | _ | ⟨x, y⟩ <;> exact id
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Spec.EcKey.P224.inst, Spec.EcKey.Instance.publicKeyContract,
+      Spec.EcKey.Instance.publicKeySig, Spec.P224.curve, Spec.EcKey.scratchWords, X86_64.abi,
+      X86_64.argRegs, p224_combConsts, Abi.withConsts] at h
+    obtain ⟨h0, hs, hsT, h1, h2, h3⟩ := h
+    exact ⟨h0, h1, h2, h3, hs, hsT⟩
+  sat := ⟨satState, sat_spec⟩
 
 /-- The contract with 16 bytes of stack, for the calls' return addresses
 (`vg_p224_mul_base` calls the comb's addition). -/

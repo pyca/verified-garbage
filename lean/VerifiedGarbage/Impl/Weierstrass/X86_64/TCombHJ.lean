@@ -56,6 +56,14 @@ def EZ : Pt := ⟨K.E.x, K.E.y, K.S.t5⟩
 /-- `A`'s `ZZZ` (in `S.t5`) as the second point's `z` of the doubling. -/
 def AZ : Pt := ⟨K.A.x, K.A.y, K.S.t5⟩
 
+/-- `p`, the XYZZ formulas `op` (`madd` or `dbl`): a call of `vg_<curve>_comb_<op>` for
+`xyzzFn`'s curve where its products are written out (so that the function calls none),
+else inline. -/
+def xcall (op : String) (p : Prog isa) : Prog isa :=
+  match K.xyzzFn with
+  | some f => if K.M.fn.isNone && (Mont.callOf K.M).isNone then .call s!"vg_{f}_comb_{op}" p else p
+  | none => p
+
 /-- `A = D` and `ZZZ = neg`. -/
 def copyZ : List Instr := copyPt K.M.n K.A K.D ++ copy K.M.n K.S.t5 K.neg
 
@@ -66,7 +74,7 @@ def stepHJ (s i : Nat) : Prog isa :=
   .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.hdigit s i)) <|
   .seq K.selectL <|
   .seq (.block (K.hnegY s i)) <|
-  .seq (fprogB K.M (maddZ K.SZ K.A K.EZ K.D)) <|
+  .seq (K.xcall "madd" (fprogB K.M (maddZ K.SZ K.A K.EZ K.D))) <|
   .block (K.copyZ ++ [.alu .test .rbx (.reg .rbx)])
 
 /-- The doubling's formulas: those for any `a` (`dblZA`) if `K.dblA`, else
@@ -74,7 +82,7 @@ those for `a = -3` (`dblZ`). -/
 def dblZK (S : RcbSlots) (p q o : Pt) : List FOp := if K.dblA then dblZA S p q o else dblZ S p q o
 
 /-- `A = 2 A`: the doubling into `D` (and `neg`), then `A = D` (and `ZZZ = neg`). -/
-def dblHJ : Prog isa := .seq (fprogB K.M (K.dblZK K.SZ K.A K.AZ K.D)) (.block K.copyZ)
+def dblHJ : Prog isa := .seq (K.xcall "dbl" (fprogB K.M (K.dblZK K.SZ K.A K.AZ K.D))) (.block K.copyZ)
 
 /-- The rounds `i - 1` down to `0`, each after a doubling: the `J / s` combs
 of the round from the last down (`stepHJ`). -/
@@ -119,7 +127,7 @@ def stepTop (Kt : TCombCfg) (s i : Nat) : Prog isa :=
   .seq (.block ([.mov32 .rbx (.imm 0)] ++ Kt.hdigit s i)) <|
   .seq Kt.selectL <|
   .seq (.block (Kt.hnegY s i)) <|
-  .seq (fprogB K.M (maddZ K.SZ K.A K.EZ K.D)) <|
+  .seq (K.xcall "madd" (fprogB K.M (maddZ K.SZ K.A K.EZ K.D))) <|
   .block K.copyZ
 
 /-- `roundsHJ` with a top comb (`Kt`): each round, after its doubling, adds the

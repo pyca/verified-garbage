@@ -135,6 +135,10 @@ mod vg_p224_hcomb;
 pub use vg_p224_hcomb::VG_P224_HCOMB;
 
 #[rustfmt::skip]
+mod vg_p224_hcomb_top;
+pub use vg_p224_hcomb_top::VG_P224_HCOMB_TOP;
+
+#[rustfmt::skip]
 mod vg_p256_comb;
 pub use vg_p256_comb::VG_P256_COMB;
 
