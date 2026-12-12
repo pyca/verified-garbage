@@ -26,7 +26,7 @@ function on `μ` (`Lay`): the Keccak state, the sponge functions' working
 space and `μ` in its first 904 bytes (`W`), then the saved registers and
 arguments and the two bytes of the formatted message. `Ctx` is what
 holds from the entry's saves to the exit: the permissions, the stack
-pointer, `x28` pointing at `X`, the callee-saved registers, the saves, and
+pointer, `x26` pointing at `X`, the callee-saved registers, the saves, and
 that memory changed only in `X` and `STK`. `Ctx.keep` carries it over code
 that writes only within `W` and `STK`.
 -/
@@ -157,10 +157,10 @@ structure Ctx (L : Lay) (g : Reg → BitVec 64) (v : VReg → BitVec 128) (m₀ 
   rd : t.rd = L.rd
   wr : t.wr = L.wr
   sp : t.sp = L.SP
-  x28 : t.gpr .x28 = L.X
-  cs : ∀ r ∈ preserved, r ≠ .x28 → r ≠ .x30 → t.gpr r = g r
+  x26 : t.gpr .x26 = L.X
+  cs : ∀ r ∈ preserved, r ≠ .x26 → r ≠ .x30 → t.gpr r = g r
   vs : ∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (v r).extractLsb' 0 64
-  s28 : t.mem.readW (L.X + BitVec.ofNat 64 904 + BitVec.ofNat 64 0) 64 = g .x28
+  s28 : t.mem.readW (L.X + BitVec.ofNat 64 904 + BitVec.ofNat 64 0) 64 = g .x26
   s30 : t.mem.readW (L.X + BitVec.ofNat 64 904 + BitVec.ofNat 64 8) 64 = g .x30
   slot : ∀ j < 8, t.mem.readW (L.X + BitVec.ofNat 64 904 + BitVec.ofNat 64 (16 + 8 * j)) 64 = L.vals.getD j 0
   hdr : bytesAt t.mem (L.X + BitVec.ofNat 64 904 + BitVec.ofNat 64 80) 2 = [0, BitVec.ofNat 8 L.ctxLen.toNat]
@@ -170,11 +170,11 @@ namespace Ctx
 
 variable {L : Lay} {g : Reg → BitVec 64} {v : VReg → BitVec 128} {m₀ : Mem} {t t' : State}
 
-/-- Code that writes only registers but `x28` and the callee-saved ones. -/
+/-- Code that writes only registers but `x26` and the callee-saved ones. -/
 theorem regs (hc : Ctx L g v m₀ t) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hsp : t'.sp = t.sp)
     (hm : t'.mem = t.mem) (hvs : ∀ r ∈ preservedV, (t'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64)
     (hg : ∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r) : Ctx L g v m₀ t' :=
-  ⟨hrd.trans hc.rd, hwr.trans hc.wr, hsp.trans hc.sp, (hg .x28 (by decide) (by decide)).trans hc.x28,
+  ⟨hrd.trans hc.rd, hwr.trans hc.wr, hsp.trans hc.sp, (hg .x26 (by decide) (by decide)).trans hc.x26,
     fun r hr h28 h30 => (hg r hr h30).trans (hc.cs r hr h28 h30), fun r hr => (hvs r hr).trans (hc.vs r hr),
     by rw [hm]; exact hc.s28, by rw [hm]; exact hc.s30, fun j hj => by rw [hm]; exact hc.slot j hj,
     by rw [hm]; exact hc.hdr, by rw [hm]; exact hc.frame⟩
@@ -191,7 +191,7 @@ theorem keep (hc : Ctx L g v m₀ t) (hL : L.Ok) (hrd : t'.rd = t.rd) (hwr : t'.
       bytesAt t.mem (L.X + BitVec.ofNat 64 904 + BitVec.ofNat 64 80) 2 :=
     Proof.MlKem.bytesAt_congr fun i hi =>
       hf.bytes (R := ⟨_, 2⟩) (fun r hr => hL.sv_disj (hrs r hr) (by decide)) (by show 2 ≤ 2 ^ 64; decide) hi
-  refine ⟨hrd.trans hc.rd, hwr.trans hc.wr, hsp.trans hc.sp, (hg .x28 (by decide) (by decide)).trans hc.x28,
+  refine ⟨hrd.trans hc.rd, hwr.trans hc.wr, hsp.trans hc.sp, (hg .x26 (by decide) (by decide)).trans hc.x26,
     fun r hr h28 h30 => (hg r hr h30).trans (hc.cs r hr h28 h30), fun r hr => (hvs r hr).trans (hc.vs r hr),
     (keep 0 (by decide)).trans hc.s28, (keep 8 (by decide)).trans hc.s30,
     fun j hj => (keep _ (by omega_using [hj])).trans (hc.slot j hj), khdr.trans hc.hdr,

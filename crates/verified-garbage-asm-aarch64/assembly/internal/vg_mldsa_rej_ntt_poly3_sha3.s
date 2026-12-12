@@ -14,7 +14,6 @@ vg_mldsa_rej_ntt_poly3_sha3:
 	str x25, [x2, #8016]
 	str x26, [x2, #8024]
 	str x27, [x2, #8032]
-	str x28, [x2, #8040]
 	umov x8, v8.d[0]
 	str x8, [x2, #8048]
 	umov x8, v9.d[0]
@@ -148,7 +147,7 @@ vg_mldsa_rej_ntt_poly3_sha3:
 	str x4, [x19, #7912]
 	str x4, [x19, #7920]
 	add x24, x19, #840
-	movz x28, #5, lsl #0
+	movz x22, #5, lsl #0
 20:
 	add x2, x19, #3872
 	str x30, [x2, #128]
@@ -250,8 +249,8 @@ vg_mldsa_rej_ntt_poly3_sha3:
 	ldr x6, [x19, #560]
 	str x6, [x26, #160]
 	add x24, x24, #168
-	sub x28, x28, #1
-	cbnz x28, 20b
+	sub x22, x22, #1
+	cbnz x22, 20b
 	add x24, x19, #840
 	add x25, x21, #0
 	add x26, x19, #3952
@@ -285,7 +284,7 @@ vg_mldsa_rej_ntt_poly3_sha3:
 	orr x27, x27, x6
 	cbz x27, 22f
 	add x24, x19, #1680
-	movz x28, #1, lsl #0
+	movz x22, #1, lsl #0
 23:
 	add x2, x19, #3872
 	str x30, [x2, #128]
@@ -387,8 +386,8 @@ vg_mldsa_rej_ntt_poly3_sha3:
 	ldr x6, [x19, #560]
 	str x6, [x26, #160]
 	add x24, x24, #168
-	sub x28, x28, #1
-	cbnz x28, 23b
+	sub x22, x22, #1
+	cbnz x22, 23b
 	add x24, x19, #1680
 	add x25, x21, #0
 	add x26, x19, #3952
@@ -448,7 +447,6 @@ vg_mldsa_rej_ntt_poly3_sha3:
 	ldr x25, [x19, #8016]
 	ldr x26, [x19, #8024]
 	ldr x27, [x19, #8032]
-	ldr x28, [x19, #8040]
 	ldr x19, [x19, #7968]
 	ret
 	.p2align 6

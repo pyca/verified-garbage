@@ -49,7 +49,7 @@ theorem positiveDecode_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
       have ready (z : State) (L : Lay S (sgR p) (sgW p) z) (hz : J tab z) : NttCallReady (pS j) z :=
         ⟨L.nwp hin,hz.1.1.nttTableAt (L.inW hw),hz.2,
           Covers.cons hz.1.1.forward.readable (L.cR hin),L.cW hw⟩
-      exact ⟨ready s h.1.lx h.2.1,ready t h.1.ly h.2.2,h.1.pa (by change Reg.x28∈bases; decide),h.1.sp,
+      exact ⟨ready s h.1.lx h.2.1,ready t h.1.ly h.2.2,h.1.pa (by change Reg.x26∈bases; decide),h.1.sp,
         h.2.1.1.2.trans h.2.2.1.2.symm⟩
   exact RelCT.mono (RelCT.exists_ ht)
     (fun s t h => ⟨s.syms "VG_MLDSA_NTT_EXPANDED",h.1,⟨h.2.1,rfl⟩,⟨h.2.2.1,h.2.2.2.1.symm⟩⟩)
@@ -80,7 +80,7 @@ theorem secretTables_tr {S : Nat} {p : Params} (hc : dChk p=true) {E : State →
       RelCT isa (fun x y => LRel S (sgR p) (sgW p) x y ∧ StaticRoots S x ∧ StaticRoots S y ∧ RootSymbolsEq x y)
         (smallTableAt p (.x25,o) (pS j)) fun _ _ => True := by
     simp only [tbChk,Bool.and_eq_true] at h
-    exact RelCT.mono (smallTableAt_tr h.1 ⟨by change Reg.x25∈bases; decide,by change Reg.x28∈bases; decide⟩)
+    exact RelCT.mono (smallTableAt_tr h.1 ⟨by change Reg.x25∈bases; decide,by change Reg.x26∈bases; decide⟩)
       (fun _ _ h => h.1) fun _ _ h => h
   refine RelCT.seq (R := RootRS p S E (PositiveID p S · p.ℓ 0 0)) ?_ ?_
   · simpa only [Nat.zero_add] using

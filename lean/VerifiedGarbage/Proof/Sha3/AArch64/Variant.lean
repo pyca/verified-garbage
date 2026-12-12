@@ -178,13 +178,13 @@ theorem mldsaMaskTaint (c : Impl.Sha3.AArch64.Callee) (hS : Taint.AllOk VectorTa
   taint_decide_generic c := Impl.Sha3.AArch64.Callee.scalar using hS
 
 theorem mldsaSeedsTaint (c : Impl.Sha3.AArch64.Callee) (hS : Taint.AllOk VectorTaint.taint (sums c)) :
-    ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27, .x28])
-      (Impl.MlDsa.AArch64.KeyGen.shake256With c [⟨.x25, 0, 32⟩, ⟨.x28, 896, 2⟩] [⟨.x28, 1024, 128⟩]) h).isSome = true := by
+    ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27])
+      (Impl.MlDsa.AArch64.KeyGen.shake256With c [⟨.x26, 904, 32⟩, ⟨.x26, 896, 2⟩] [⟨.x26, 1024, 128⟩]) h).isSome = true := by
   taint_decide_generic c := Impl.Sha3.AArch64.Callee.scalar using hS
 
 theorem mldsaTrHashTaint (c : Impl.Sha3.AArch64.Callee) (hS : Taint.AllOk VectorTaint.taint (sums c)) :
     ∀ p : Spec.MlDsa.Params,
-      (p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) → ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27, .x28])
+      (p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) → ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27])
       (Impl.MlDsa.AArch64.KeyGen.trHashWith c p) h).isSome = true := by
   intro p hp
   rcases hp with rfl | rfl | rfl <;>
@@ -192,25 +192,25 @@ theorem mldsaTrHashTaint (c : Impl.Sha3.AArch64.Callee) (hS : Taint.AllOk Vector
 
 theorem mldsaVerifyHashTaint (c : Impl.Sha3.AArch64.Callee) (hS : Taint.AllOk VectorTaint.taint (sums c)) :
     ∀ p : Spec.MlDsa.Params,
-      (p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) → ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27, .x28])
-      (Impl.MlDsa.AArch64.KeyGen.shake256With c [⟨.x26, 0, 64⟩,
-        ⟨.x28, (Impl.MlDsa.AArch64.Verify.bP p).2, p.k * Impl.MlDsa.AArch64.Verify.w1Len p⟩]
-        [⟨.x28, 1024, p.ctildeLen⟩]) h).isSome = true := by
+      (p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) → ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27])
+      (Impl.MlDsa.AArch64.KeyGen.shake256With c [⟨.x26, 896, 64⟩,
+        ⟨.x26, (Impl.MlDsa.AArch64.Verify.bP p).2, p.k * Impl.MlDsa.AArch64.Verify.w1Len p⟩]
+        [⟨.x26, 1024, p.ctildeLen⟩]) h).isSome = true := by
   intro p hp
   rcases hp with rfl | rfl | rfl <;>
     taint_decide_generic c := Impl.Sha3.AArch64.Callee.scalar using hS
 
 theorem mldsaSignDecodeTaint (c : Impl.Sha3.AArch64.Callee) (hS : Taint.AllOk VectorTaint.taint (sums c)) :
-    ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x23, .x25, .x26, .x27, .x28])
-      (Impl.MlDsa.AArch64.Sign.shakeAtWith c [⟨.x25, 32, 32⟩, ⟨.x27, 0, 32⟩, ⟨.x26, 0, 64⟩] ⟨.x28, 960, 64⟩) h).isSome = true := by
+    ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x23, .x25, .x26, .x27])
+      (Impl.MlDsa.AArch64.Sign.shakeAtWith c [⟨.x25, 32, 32⟩, ⟨.x26, 1152, 32⟩, ⟨.x27, 0, 64⟩] ⟨.x26, 960, 64⟩) h).isSome = true := by
   taint_decide_generic c := Impl.Sha3.AArch64.Callee.scalar using hS
 
 theorem mldsaSignCommitTaint (c : Impl.Sha3.AArch64.Callee) (hS : Taint.AllOk VectorTaint.taint (sums c)) :
     ∀ p : Spec.MlDsa.Params,
-      (p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) → ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x23, .x25, .x26, .x27, .x28])
-      (Impl.MlDsa.AArch64.Sign.shakeAtWith c [⟨.x26, 0, 64⟩,
-        ⟨.x28, 2048, p.k * Impl.MlDsa.AArch64.Sign.w1Len p⟩]
-        ⟨.x28, 1040, Impl.MlDsa.AArch64.Sign.cLen p⟩) h).isSome = true := by
+      (p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) → ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x23, .x25, .x26, .x27])
+      (Impl.MlDsa.AArch64.Sign.shakeAtWith c [⟨.x27, 0, 64⟩,
+        ⟨.x26, 2048, p.k * Impl.MlDsa.AArch64.Sign.w1Len p⟩]
+        ⟨.x26, 1040, Impl.MlDsa.AArch64.Sign.cLen p⟩) h).isSome = true := by
   intro p hp
   rcases hp with rfl | rfl | rfl <;>
     taint_decide_generic c := Impl.Sha3.AArch64.Callee.scalar using hS
@@ -273,24 +273,24 @@ structure Permutation where
   mldsaMaskTaint : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27, .x3, .x4])
     (Impl.MlDsa.AArch64.Sample.expandMaskTailWith callee) h).isSome = true
 
-  mldsaSeedsTaint : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27, .x28])
-    (Impl.MlDsa.AArch64.KeyGen.shake256With callee [⟨.x25, 0, 32⟩, ⟨.x28, 896, 2⟩] [⟨.x28, 1024, 128⟩]) h).isSome = true
+  mldsaSeedsTaint : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27])
+    (Impl.MlDsa.AArch64.KeyGen.shake256With callee [⟨.x26, 904, 32⟩, ⟨.x26, 896, 2⟩] [⟨.x26, 1024, 128⟩]) h).isSome = true
   mldsaTrHashTaint : ∀ p : Spec.MlDsa.Params,
-    (p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) → ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27, .x28])
+    (p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) → ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27])
     (Impl.MlDsa.AArch64.KeyGen.trHashWith callee p) h).isSome = true
   mldsaVerifyHashTaint : ∀ p : Spec.MlDsa.Params,
-    (p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) → ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27, .x28])
-    (Impl.MlDsa.AArch64.KeyGen.shake256With callee [⟨.x26, 0, 64⟩,
-      ⟨.x28, (Impl.MlDsa.AArch64.Verify.bP p).2, p.k * Impl.MlDsa.AArch64.Verify.w1Len p⟩]
-      [⟨.x28, 1024, p.ctildeLen⟩]) h).isSome = true
+    (p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) → ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27])
+    (Impl.MlDsa.AArch64.KeyGen.shake256With callee [⟨.x26, 896, 64⟩,
+      ⟨.x26, (Impl.MlDsa.AArch64.Verify.bP p).2, p.k * Impl.MlDsa.AArch64.Verify.w1Len p⟩]
+      [⟨.x26, 1024, p.ctildeLen⟩]) h).isSome = true
 
-  mldsaSignDecodeTaint : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x23, .x25, .x26, .x27, .x28])
-    (Impl.MlDsa.AArch64.Sign.shakeAtWith callee [⟨.x25, 32, 32⟩, ⟨.x27, 0, 32⟩, ⟨.x26, 0, 64⟩] ⟨.x28, 960, 64⟩) h).isSome = true
+  mldsaSignDecodeTaint : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x23, .x25, .x26, .x27])
+    (Impl.MlDsa.AArch64.Sign.shakeAtWith callee [⟨.x25, 32, 32⟩, ⟨.x26, 1152, 32⟩, ⟨.x27, 0, 64⟩] ⟨.x26, 960, 64⟩) h).isSome = true
   mldsaSignCommitTaint : ∀ p : Spec.MlDsa.Params,
-    (p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) → ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x23, .x25, .x26, .x27, .x28])
-    (Impl.MlDsa.AArch64.Sign.shakeAtWith callee [⟨.x26, 0, 64⟩,
-      ⟨.x28, 2048, p.k * Impl.MlDsa.AArch64.Sign.w1Len p⟩]
-      ⟨.x28, 1040, Impl.MlDsa.AArch64.Sign.cLen p⟩) h).isSome = true
+    (p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) → ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x23, .x25, .x26, .x27])
+    (Impl.MlDsa.AArch64.Sign.shakeAtWith callee [⟨.x27, 0, 64⟩,
+      ⟨.x26, 2048, p.k * Impl.MlDsa.AArch64.Sign.w1Len p⟩]
+      ⟨.x26, 1040, Impl.MlDsa.AArch64.Sign.cLen p⟩) h).isSome = true
 
 theorem fdepth_of_noFrames {c : Prog isa} (h : c.noFrames = true) : c.aarch64Depth = 0 := by
   induction c <;> simp_all [Code.noFrames, Code.aarch64Depth]

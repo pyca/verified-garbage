@@ -10,13 +10,13 @@ public import VerifiedGarbage.Impl.MlKem.AArch64.KeyGen
 `keyGen P p (seed = x0, pk = x1, sk = x2, scratch = x3) -> w0`:
 `ML-DSA.KeyGen_internal(ξ)` (FIPS 204 Algorithm 6) of the parameter set
 `p`, with `ξ` at `seed`, as calls of the primitives `P` and of the SHA-3
-sponge functions (`Frag.lean`). It keeps `seed` in `x25`, `pk` in `x26`,
-`sk` in `x27` and `scratch` in `x28`, and the AND of the results of the
+sponge functions (`Frag.lean`). It copies `ξ` to `scratch` (`enter`), and keeps `pk` in `x25`,
+`sk` in `x27` and `scratch` in `x26`, and the AND of the results of the
 samplers in `x24`.
 
 The layout of `scratch` (in bytes): the Keccak state at 0 and the sponge
 functions' working space at 200, the saved registers at 840; `k` and `ℓ`
-at 896 (`oKL`); `(ρ, ρ′, K)` at 1024 (`oHX`, 128 bytes); the seed of
+at 896 (`oKL`); `ξ` at 904 (`oXI`); `(ρ, ρ′, K)` at 1024 (`oHX`, 128 bytes); the seed of
 `RejNTTPoly` at 1152 (`oSA`, 34 bytes) and of `RejBoundedPoly` at 1216
 (`oSB`, 66 bytes); the seeds of a sampler of several polynomials at 1408 (`oSA4`, 34 or
 66 bytes each); the working space of the primitives at 2048 (2048 bytes), and of
@@ -56,6 +56,13 @@ open VG.Spec.MlDsa (Params bitlen)
 /-! ## The layout of the working space -/
 
 def oKL : Nat := 896
+/-- `ξ`, copied from `seed` before the prologue (`enter`). -/
+def oXI : Nat := 904
+
+/-- Copy `ξ` to `scratch + oXI` and move `pk` to `x0`, before the prologue
+(`pro`), which keeps `x0` (`pk`) in `x25`, `x2` (`sk`) in `x27` and
+`scratch` in `x26`. -/
+def enter : List Instr := copy32 .x0 0 .x3 oXI ++ ([.addImm .x .x0 .x1 0] : List Instr)
 def oHX : Nat := 1024
 def oSA : Nat := 1152
 def oSA4 : Nat := 1408
@@ -84,9 +91,9 @@ def oT0 (p : Params) : Nat := 128 + lenS p * (p.ℓ + p.k)
 `ρ′ ‖ 0` to that of `RejBoundedPoly`. -/
 def seedsWith (p : Params) (via : Bool := false) : Prog isa :=
   .seq (.block (setB (sc oKL) p.k ++ setB (sc (oKL + 1)) p.ℓ))
-    (.seq (shake256With c [⟨.x25, 0, 32⟩, ⟨.x28, oKL, 2⟩] [⟨.x28, oHX, 128⟩] via)
-      (.block (copy32 .x28 oHX .x28 oSA ++ copy32 .x28 (oHX + 32) .x28 oSB ++
-        copy32 .x28 (oHX + 64) .x28 (oSB + 32) ++ setB (sc (oSB + 65)) 0)))
+    (.seq (shake256With c [⟨.x26, oXI, 32⟩, ⟨.x26, oKL, 2⟩] [⟨.x26, oHX, 128⟩] via)
+      (.block (copy32 .x26 oHX .x26 oSA ++ copy32 .x26 (oHX + 32) .x26 oSB ++
+        copy32 .x26 (oHX + 64) .x26 (oSB + 32) ++ setB (sc (oSB + 65)) 0)))
 
 /-- `Â[e / ℓ, e % ℓ] = RejNTTPoly(ρ ‖ e % ℓ ‖ e / ℓ)`. -/
 def expA (P : Prims) (p : Params) (e : Nat) (via : Bool := false) (d : Nat := 0) : Prog isa :=
@@ -95,7 +102,7 @@ def expA (P : Prims) (p : Params) (e : Nat) (via : Bool := false) (d : Nat := 0)
 
 /-- Copy rho to one 34-byte seed, allowing the unaligned seed stride. -/
 def copySeed (j : Nat) : List Instr :=
-  lea .x10 .x28 (oSA4+34*j) ++ Impl.MlKem.AArch64.copy32 .x28 oSA .x10 0
+  lea .x10 .x26 (oSA4+34*j) ++ Impl.MlKem.AArch64.copy32 .x26 oSA .x10 0
 
 /-- Entries `3g`, `3g + 1` and `3g + 2` of `Â`, with the sampler's working space at `r4`. -/
 def expA3 (P : Prims) (p : Params) (g : Nat) (via : Bool := false) (r4 : Nat := oR4 p) (d : Nat := 0) : Prog isa :=
@@ -111,10 +118,10 @@ def expAll (P : Prims) (p : Params) (via : Bool := false) (r4 : Nat := oR4 p) (d
 
 /-- `ρ` to `pk` and `sk`, and `K` to `sk`. -/
 def copies : List Instr :=
-  copy32 .x28 oHX .x26 0 ++ copy32 .x28 oHX .x27 0 ++ copy32 .x28 (oHX + 96) .x27 32
+  copy32 .x26 oHX .x25 0 ++ copy32 .x26 oHX .x27 0 ++ copy32 .x26 (oHX + 96) .x27 32
 
 /-- `tr = H(pk, 64)` to `sk`. -/
 def trHashWith (p : Params) (via : Bool := false) : Prog isa :=
-  shake256With c [⟨.x26, 0, p.pkLen⟩] [⟨.x27, 64, 64⟩] via
+  shake256With c [⟨.x25, 0, p.pkLen⟩] [⟨.x27, 64, 64⟩] via
 
 end VG.Impl.MlDsa.AArch64.KeyGen

@@ -5,17 +5,17 @@
 // gives.
 
 vg_mldsa_seed_indices:
-	strb w9, [x28, #1440]
+	strb w9, [x26, #1440]
 	lsr x9, x9, #8
-	strb w9, [x28, #1441]
+	strb w9, [x26, #1441]
 	lsr x9, x9, #8
-	strb w9, [x28, #1474]
+	strb w9, [x26, #1474]
 	lsr x9, x9, #8
-	strb w9, [x28, #1475]
+	strb w9, [x26, #1475]
 	lsr x9, x9, #8
-	strb w9, [x28, #1508]
+	strb w9, [x26, #1508]
 	lsr x9, x9, #8
-	strb w9, [x28, #1509]
+	strb w9, [x26, #1509]
 	lsr x9, x9, #8
 	ret
 	.p2align 6

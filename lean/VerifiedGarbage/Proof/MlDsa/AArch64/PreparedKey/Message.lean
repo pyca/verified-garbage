@@ -455,7 +455,7 @@ theorem message_sign_call_ok {p : Params} (hp : Ok3 p) {prepared : Bool} {s t : 
           (d := 904 + d) (n := 8) (k := 1024) (by omega_using [hD])).trans (messageSignLay_X p prepared s)).sub).sub_right
           (below_sub (by omega_using [hd]) (by decide))
     refine ⟨⟨rdu.trans c1.rd,wru.trans c1.wr,spu.trans c1.sp,
-      (csu .x28 (by decide) (by decide)).trans c1.x28,
+      (csu .x26 (by decide) (by decide)).trans c1.x26,
       (fun r hr' h28 h30 => (csu r hr' h30).trans (c1.cs r hr' h28 h30)),
       (fun r hr' => (vsu r hr').trans (c1.vs r hr')),
       (saved 0 (by decide)).trans c1.s28,(saved 8 (by decide)).trans c1.s30⟩,?_⟩
@@ -674,7 +674,7 @@ theorem message_sign_body_tr {p : Params} (hp : Ok3 p) {prepared : Bool}
     {n : String} {code : Prog isa} (hS : MessageSignFn p prepared code) :
     RelCT isa (Message.Two (Message.signI p) (fun L m t => MessageSignOK p prepared L m t ∧ Message.Paired.rootsAt t = tab))
       (.seq (muHash v.callee (.slotOff fKey 64)) (callA n code Message.signArgs))
-      (fun a b => a.gpr .x28 = b.gpr .x28 ∧ a.sp = b.sp) := by
+      (fun a b => a.gpr .x26 = b.gpr .x26 ∧ a.sp = b.sp) := by
   obtain side : ∀ L : Message.Lay, L.Ok →
       (∃ R ∈ L.rd ++ L.wr,Within ⟨L.key + BitVec.ofNat 64 64,64⟩ R) ∧
       (⟨L.key + BitVec.ofNat 64 64,64⟩ : Region).Disjoint ⟨L.ST,200⟩ ∧
@@ -703,7 +703,7 @@ theorem message_sign_body_tr {p : Params} (hp : Ok3 p) {prepared : Bool}
       rw [mu,c.bytesAt_eq (hL.xKey.sub_right w.sub) (hL.kKey.sub_right w.sub) (by decide)])
   obtain run : ∀ {L : Message.Lay} {g vv m t}, L.Ok → Message.Ctx L g vv m t → Phi L m t →
       WP isa (.seq (muHash v.callee (.slotOff fKey 64)) (callA n code Message.signArgs)) t
-        (fun u => u.gpr .x28 = t.gpr .x28 ∧ u.sp = t.sp) := by
+        (fun u => u.gpr .x26 = t.gpr .x26 ∧ u.sp = t.sp) := by
     intro L g vv m t hL c phi
     obtain ⟨⟨s,pre,h8,rfl,em,hy⟩,_⟩ := phi
     obtain ⟨a,b,c',d⟩ := side _ hL
@@ -712,13 +712,13 @@ theorem message_sign_body_tr {p : Params} (hp : Ok3 p) {prepared : Bool}
     obtain ctx : Message.Ctx (messageSignLay p prepared s) g vv s.mem t' := by rw [em]; exact ct
     obtain roots := message_sign_roots_ctx pre ctx (hsy.trans hy)
     exact WP.mono (message_sign_call_ok hp hS pre h8 ctx roots.1 roots.2) (fun u h =>
-      ⟨h.1.x28.trans c.x28.symm,h.1.sp.trans c.sp.symm⟩)
-  refine RelCT.postDep (F := fun t u => u.gpr .x28 = t.gpr .x28 ∧ u.sp = t.sp)
+      ⟨h.1.x26.trans c.x26.symm,h.1.sp.trans c.sp.symm⟩)
+  refine RelCT.postDep (F := fun t u => u.gpr .x26 = t.gpr .x26 ∧ u.sp = t.sp)
     (hashed.seq (message_sign_call_tr hp hS tab)) ?_ ?_
   · rintro x y ⟨L,g1,g2,v1,v2,m1,m2,hL,_,c1,c2,ph1,ph2⟩
     exact ⟨run hL c1 ph1,run hL c2 ph2⟩
   · rintro x y x' y' ⟨L,g1,g2,v1,v2,m1,m2,_,_,c1,c2,_,_⟩ fx fy
-    exact ⟨by rw [fx.1,fy.1,c1.x28,c2.x28],by rw [fx.2,fy.2,c1.sp,c2.sp]⟩
+    exact ⟨by rw [fx.1,fy.1,c1.x26,c2.x26],by rw [fx.2,fy.2,c1.sp,c2.sp]⟩
 
 theorem message_sign_pub {p : Params} {prepared : Bool} {s t : State}
     (h : (messageSignK p prepared (abi.withConsts pairedSignRootConsts)).pub s t) :
@@ -804,7 +804,7 @@ theorem message_sign_ct (v : Proof.Sha3.AArch64.Permutation) {n : String} {c : P
         exact ⟨en x a hxy.1 fa, en y b hxy.2.1 fb⟩
     refine RelCT.seq (RelCT.mono hent (fun a b ⟨⟨x, y, hxy, f₁, f₂⟩, hc⟩ => ⟨x, y, hxy, ⟨f₁, hc⟩, ⟨f₂, by
       rw [f₂.1.2, ← (message_sign_pub hxy.2.2).x4, ← f₁.1.2]; exact hc⟩⟩) fun _ _ h => h) (RelCT.seq (RelCT.mono (RelCT.exists_ fun tab => message_sign_body_tr hp tab v hS) (fun a b ⟨x, y, hxy, ⟨h8x, a', ma, ca, sya⟩,
-      ⟨h8y, b', mb, cb, syb⟩⟩ => ?_) fun _ _ h => h) (AArch64.taintRel [.x28] (fun a b h => ⟨h.2, fun r hr => by
+      ⟨h8y, b', mb, cb, syb⟩⟩ => ?_) fun _ _ h => h) (AArch64.taintRel [.x26] (fun a b h => ⟨h.2, fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact h.1⟩) leave_taint))
     obtain hx := message_sign_facts hxy.1
     obtain hy := message_sign_facts hxy.2.1
@@ -1353,7 +1353,7 @@ theorem message_verify_call_ok {p : Params} (hp : Ok3 p)
           (d := 904+d) (n := 8) (k := 1024) (by omega_using [hD])).trans (messageVerifyLay_X p prepared s)).sub).sub_right
           (below_sub (by omega_using [hd]) (by decide))
     refine ⟨⟨rdu.trans c1.rd,wru.trans c1.wr,spu.trans c1.sp,
-      (csu .x28 (by decide) (by decide)).trans c1.x28,
+      (csu .x26 (by decide) (by decide)).trans c1.x26,
       (fun r hr' h28 h30 => (csu r hr' h30).trans (c1.cs r hr' h28 h30)),
       (fun r hr' => (vsu r hr').trans (c1.vs r hr')),
       (saved 0 (by decide)).trans c1.s28,(saved 8 (by decide)).trans c1.s30⟩,?_⟩
@@ -1600,7 +1600,7 @@ theorem message_verify_body_tr (v : Proof.Sha3.AArch64.Permutation) {p : Params}
     RelCT isa (Two (verifyI p) (fun L m t => MessageVerifyOK p prepared L m t ∧ Message.Optimized.rootsAt t = tab ∧
       (f :: fs).map t.syms = fa))
       (.seq (muHash v.callee (.slot fRnd)) (callA n code verifyArgs))
-      (fun a b => a.gpr .x28 = b.gpr .x28 ∧ a.sp = b.sp) := by
+      (fun a b => a.gpr .x26 = b.gpr .x26 ∧ a.sp = b.sp) := by
   let Phi := fun L m t => MessageVerifyOK p prepared L m t ∧ Message.Optimized.rootsAt t = tab ∧
     (f :: fs).map t.syms = fa
   let Psi := fun L m t => MessageVerifyOK p prepared L m t ∧ CachedVerify.VMuOk p L m t ∧
@@ -1624,7 +1624,7 @@ theorem message_verify_body_tr (v : Proof.Sha3.AArch64.Permutation) {p : Params}
       rw [mu,message_verify_digest ⟨s,pre,h8,eL,em,hs⟩ c])
   obtain run : ∀ {L : Message.Lay} {g vv m t},L.Ok → Ctx L g vv m t → Phi L m t →
       WP isa (.seq (muHash v.callee (.slot fRnd)) (callA n code verifyArgs)) t
-        (fun u => u.gpr .x28 = t.gpr .x28 ∧ u.sp = t.sp) := by
+        (fun u => u.gpr .x26 = t.gpr .x26 ∧ u.sp = t.sp) := by
     intro L g vv m t hL c phi
     obtain ⟨a,b,c',d⟩ := (message_verify_tr_side phi.1).parts
     obtain ⟨⟨s,pre,h8,rfl,em,hy⟩,_⟩ := phi
@@ -1633,13 +1633,13 @@ theorem message_verify_body_tr (v : Proof.Sha3.AArch64.Permutation) {p : Params}
     obtain ctx : Ctx (messageVerifyLay p prepared s) g vv s.mem t' := by rw [em];exact ct
     obtain roots := message_verify_roots_ctx pre ctx (hsy.trans hy)
     exact WP.mono (message_verify_call_ok hp hV pre h8 ctx roots) (fun u h =>
-      ⟨h.1.x28.trans c.x28.symm,h.1.sp.trans c.sp.symm⟩)
-  refine RelCT.postDep (F := fun t u => u.gpr .x28 = t.gpr .x28 ∧ u.sp = t.sp)
+      ⟨h.1.x26.trans c.x26.symm,h.1.sp.trans c.sp.symm⟩)
+  refine RelCT.postDep (F := fun t u => u.gpr .x26 = t.gpr .x26 ∧ u.sp = t.sp)
     (hashed.seq (message_verify_call_tr hp hV tab fa)) ?_ ?_
   · rintro x y ⟨L,g1,g2,v1,v2,m1,m2,hL,_,c1,c2,ph1,ph2⟩
     exact ⟨run hL c1 ph1,run hL c2 ph2⟩
   · rintro x y x' y' ⟨L,g1,g2,v1,v2,m1,m2,_,_,c1,c2,_,_⟩ fx fy
-    exact ⟨by rw [fx.1,fy.1,c1.x28,c2.x28],by rw [fx.2,fy.2,c1.sp,c2.sp]⟩
+    exact ⟨by rw [fx.1,fy.1,c1.x26,c2.x26],by rw [fx.2,fy.2,c1.sp,c2.sp]⟩
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
@@ -1748,7 +1748,7 @@ theorem message_verify_ct (v : Proof.Sha3.AArch64.Permutation) {n : String} {c :
         exact ⟨en x a hxy.1 fa, en y b hxy.2.1 fb⟩
     refine RelCT.seq (RelCT.mono hent (fun a b ⟨⟨x, y, hxy, f₁, f₂⟩, hc⟩ => ⟨x, y, hxy, ⟨f₁, hc⟩, ⟨f₂, by
       rw [f₂.1.2, ← (message_verify_pub hxy.2.2).x4, ← f₁.1.2]; exact hc⟩⟩) fun _ _ h => h) (RelCT.seq (RelCT.mono (RelCT.exists_ fun tab => RelCT.exists_ fun fa => message_verify_body_tr v hp tab hS fa) (fun a b ⟨x, y, hxy, ⟨h8x, a', ma, ca, sya⟩,
-      ⟨h8y, b', mb, cb, syb⟩⟩ => ?_) fun _ _ h => h) (AArch64.taintRel [.x28] (fun a b h => ⟨h.2, fun r hr => by
+      ⟨h8y, b', mb, cb, syb⟩⟩ => ?_) fun _ _ h => h) (AArch64.taintRel [.x26] (fun a b h => ⟨h.2, fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact h.1⟩) leave_taint))
     obtain hx := message_verify_all_facts hxy.1
     obtain hy := message_verify_all_facts hxy.2.1

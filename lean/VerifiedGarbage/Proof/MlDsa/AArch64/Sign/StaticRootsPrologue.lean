@@ -20,18 +20,19 @@ theorem rooted_prologue {p : Params} {S : Nat} {σ : State} (h3 : Ok3 p)
   have hc := fChk_ok h3
   simp only [fChk,Bool.and_eq_true,decide_eq_true_eq] at hc
   obtain ⟨_,_,_,_,hlen⟩ := hc
-  have hw : InRegions σ.wr (σ.gpr .x4+BitVec.ofNat 64 oSV) 56 := by
+  have hw : InRegions σ.wr (σ.gpr .x4+BitVec.ofNat 64 oSV) 344 := by
     refine ⟨⟨σ.gpr .x4,scrLen p⟩,?_,Offset.contains_base _ hlen (by decide)⟩
     rw [hp.2.1]
     simp
-  refine WP.mono_syms (pro_ok (pro_in h3 hp)) fun s hs hy => ?_
-  obtain ⟨ht,hflag,hframe⟩ := hs
+  obtain ⟨r1,r2,r3⟩ := rnd_in h3 hp
+  refine WP.mono_syms (pro_ok (pro_in h3 hp) r1 r2 r3) fun s hs hy => ?_
+  obtain ⟨ht,hflag,hframe,hrnd⟩ := hs
   have rf := hr.forward.frame hframe (fun r hm => by
     obtain rfl := List.mem_singleton.mp hm
     exact hr.forward.apart_write hw) ht.rd ht.wr ht.sp hy
   have ri := hr.inverse.frame hframe (fun r hm => by
     obtain rfl := List.mem_singleton.mp hm
     exact hr.inverse.apart_write hw) ht.rd ht.wr ht.sp hy
-  exact ⟨⟨entry_st h3 hp ht hframe,⟨rf,ri⟩⟩,hflag⟩
+  exact ⟨⟨entry_st h3 hp ht hframe hrnd,⟨rf,ri⟩⟩,hflag⟩
 
 end VG.Proof.MlDsa.AArch64.Sign

@@ -31,8 +31,8 @@ theorem positiveSeed_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     fun t ⟨hpt,_,hb⟩ hy => ⟨hs.step hpt hy hkeep (seedWrites_ok hp),?_⟩
   rw [hpt.pa (by decide),hb]
   simp only [List.map_cons,List.map_nil,List.flatten_cons,List.flatten_nil,List.append_nil]
-  show H (bytesAt s.mem (pa s (.x25,32)) 32 ++ (bytesAt s.mem (pa s (.x27,0)) 32 ++
-    bytesAt s.mem (pa s (.x26,0)) 64)) 64 = _
+  show H (bytesAt s.mem (pa s (.x25,32)) 32 ++ (bytesAt s.mem (pa s (sc oRND)) 32 ++
+    bytesAt s.mem (pa s (.x27,0)) 64)) 64 = _
   rw [sk_slice hs.im.st (o := 32) (len := 32) (by omega_using [hsk]),hs.im.st.rnd,hs.im.st.mu,← List.append_assoc]
 
 end VG.Proof.MlDsa.AArch64.Sign

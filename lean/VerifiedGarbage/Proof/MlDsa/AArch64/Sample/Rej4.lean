@@ -524,9 +524,9 @@ open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (Only wp_ldrx)
 open VG.Impl.MlDsa.AArch64.Sample.Rej4 (restoreG oSave saved)
 
-theorem saved_inj : ∀ i < 10, ∀ j < 10, saved[i]! = saved[j]! ↔ i = j := by decide
+theorem saved_inj : ∀ i < 9, ∀ j < 9, saved[i]! = saved[j]! ↔ i = j := by decide
 
-theorem saved_ne19 : ∀ i < 9, saved[i+1]! ≠ Reg.x19 := by decide
+theorem saved_ne19 : ∀ i < 8, saved[i+1]! ≠ Reg.x19 := by decide
 
 end VG.Proof.MlDsa.AArch64.Sample.Rej4
 

@@ -41,7 +41,7 @@ section
 variable {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k)
 include hF hi
 
-theorem pack_chk : Optimized.RowPack.callChk kgR (kgW p) (tP p) (sP p (p.ℓ + i)) (.x26, 32 + 320 * i)
+theorem pack_chk : Optimized.RowPack.callChk kgR (kgW p) (tP p) (sP p (p.ℓ + i)) (.x25, 32 + 320 * i)
     (.x27, oT0 p + 416 * i) = true := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have hlen : lenS p = 96 ∨ lenS p = 128 := hF.eta.imp And.right And.right
@@ -52,8 +52,8 @@ end
 /-! ## The checks of the writes of a row -/
 
 theorem chk_sbp {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) :
-    KRChk p (p.ℓ + p.k) p.ℓ i [((.x26, 32 + 320 * i), 320)] :=
-  KRChk.x26 hF (Nat.le_refl _) (Nat.le_of_lt hi) (Nat.le_refl _) (by rw [hF.pk]; omega_using [hi])
+    KRChk p (p.ℓ + p.k) p.ℓ i [((.x25, 32 + 320 * i), 320)] :=
+  KRChk.x25 hF (Nat.le_refl _) (Nat.le_of_lt hi) (Nat.le_refl _) (by rw [hF.pk]; omega_using [hi])
 
 theorem chk_bp {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) :
     KRChk p (p.ℓ + p.k) p.ℓ i [((.x27, oT0 p + 416 * i), 416)] := by
@@ -62,7 +62,7 @@ theorem chk_bp {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) :
     (.inr (Nat.le_refl _)) (by rw [hF.sk]; omega_using [hi])
 
 theorem chk_pack {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) :
-    KRChk p (p.ℓ + p.k) p.ℓ i [((.x26, 32 + 320 * i), 320), ((.x27, oT0 p + 416 * i), 416)] :=
+    KRChk p (p.ℓ + p.k) p.ℓ i [((.x25, 32 + 320 * i), 320), ((.x27, oT0 p + 416 * i), 416)] :=
   (chk_sbp hF hi).append (ws₁ := [_]) (chk_bp hF hi)
 
 end VG.Proof.MlDsa.AArch64.KeyGen

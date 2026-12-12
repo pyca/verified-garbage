@@ -71,7 +71,7 @@ theorem hintOnes_map (k : Nat) (f : Nat → Vector Bool n) :
 
 theorem pS_hint (s : State) (i : Nat) :
     pa s (pS (5 + i)) = pa s (Impl.MlDsa.AArch64.Sign.hP 0) + BitVec.ofNat 64 (1024 * i) := by
-  show s.gpr .x28 + BitVec.ofNat 64 (oP (5 + i)) = s.gpr .x28 + BitVec.ofNat 64 (oP (5 + 0)) + BitVec.ofNat 64 (1024 * i)
+  show s.gpr .x26 + BitVec.ofNat 64 (oP (5 + i)) = s.gpr .x26 + BitVec.ofNat 64 (oP (5 + 0)) + BitVec.ofNat 64 (1024 * i)
   rw [BitVec.add_assoc, ← BitVec.ofNat_add, show oP (5 + 0) + 1024 * i = oP (5 + i) by simp only [oP]; omega_using []]
 
 theorem r14_bases (o : Nat) : ((.x23, o) : Ptr).1 ∈ keptRegs := by

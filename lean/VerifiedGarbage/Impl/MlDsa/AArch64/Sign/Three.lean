@@ -66,12 +66,12 @@ def masks (P : Prims) (p : Params) : Prog isa :=
 
 /-- The commitment, from the state that has absorbed the first 680 bytes of its message. -/
 def rest (c : VG.Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
-  Impl.MlKem.AArch64.hashFromWith c .x28 (oPS+400) 200 136 0x1f [⟨.x28,oW1+616,p.k*w1Len p-616⟩] [⟨.x28,oCT,cLen p⟩]
+  Impl.MlKem.AArch64.hashFromWith c .x26 (oPS+400) 200 136 0x1f [⟨.x26,oW1+616,p.k*w1Len p-616⟩] [⟨.x26,oCT,cLen p⟩]
 
 /-- `μ`, to the 64 bytes before `w₁`. -/
 def muCopy : Prog isa :=
-  .seq (.block (lea .x10 .x28 oMG ++ Impl.MlKem.AArch64.copy32 .x26 0 .x10 0))
-    (.block (lea .x10 .x28 (oMG+32) ++ Impl.MlKem.AArch64.copy32 .x26 32 .x10 0))
+  .seq (.block (lea .x10 .x26 oMG ++ Impl.MlKem.AArch64.copy32 .x27 0 .x10 0))
+    (.block (lea .x10 .x26 (oMG+32) ++ Impl.MlKem.AArch64.copy32 .x27 32 .x10 0))
 
 /-- The commitment hash, and the bytes of the next attempt's first two masks. -/
 def hash (c : VG.Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=

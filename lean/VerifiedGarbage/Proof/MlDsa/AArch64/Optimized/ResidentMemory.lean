@@ -329,17 +329,17 @@ open VG.Proof.Sha3.AArch64.Neon (Pairs)
 /-- The three public loop updates leave all resident lanes and memory intact. -/
 theorem advance_ok {s : State} {ra rb : Reg} {rate : Nat}
     (hrate : rate < 4096) (hab : ra ≠ rb)
-    (ha28 : ra ≠ .x28) (hb28 : rb ≠ .x28) :
+    (ha28 : ra ≠ .x26) (hb28 : rb ≠ .x26) :
     WP isa (.block ([.addImm .x ra ra rate,.addImm .x rb rb rate,
-      .subImm .x .x28 .x28 1] : List Instr)) s fun t =>
+      .subImm .x .x26 .x26 1] : List Instr)) s fun t =>
       t.gpr ra = s.gpr ra + BitVec.ofNat 64 rate ∧
       t.gpr rb = s.gpr rb + BitVec.ofNat 64 rate ∧
-      t.gpr .x28 = s.gpr .x28 - 1 ∧
-      (∀ r, r ≠ ra → r ≠ rb → r ≠ .x28 → t.gpr r = s.gpr r) ∧
+      t.gpr .x26 = s.gpr .x26 - 1 ∧
+      (∀ r, r ≠ ra → r ≠ rb → r ≠ .x26 → t.gpr r = s.gpr r) ∧
       t.v = s.v ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp := by
   let s1 := s.write .x ra (s.gpr ra + BitVec.ofNat 64 rate)
   let s2 := s1.write .x rb (s1.gpr rb + BitVec.ofNat 64 rate)
-  let s3 := s2.write .x .x28 (s2.gpr .x28 - 1)
+  let s3 := s2.write .x .x26 (s2.gpr .x26 - 1)
   refine WP.block_cons_iff.mpr ⟨s1,by simp [isa,reduceExec,hrate,State.read,s1],?_⟩
   refine WP.block_cons_iff.mpr ⟨s2,by simp [isa,reduceExec,hrate,State.read,s2],?_⟩
   refine WP.block_cons_iff.mpr ⟨s3,rfl,?_⟩

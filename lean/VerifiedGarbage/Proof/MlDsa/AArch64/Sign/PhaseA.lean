@@ -131,7 +131,7 @@ theorem outcome01 {α : Type} {f : Bounds → Option α} {r : BitVec 32} {out : 
   rcases h with ⟨h, _⟩ | ⟨h, _⟩
   exacts [.inl h, .inr h]
 
-theorem Fam.of_eq {s s' : State} (hm : s'.mem = s.mem) (hb : s'.gpr .x28 = s.gpr .x28) {b m : Nat}
+theorem Fam.of_eq {s s' : State} (hm : s'.mem = s.mem) (hb : s'.gpr .x26 = s.gpr .x26) {b m : Nat}
     {f : Nat → Poly} (h : Fam s b m f) : Fam s' b m f := fun j hj => by
   simp only [Pl, pa, hm, hb]; exact h j hj
 
@@ -187,7 +187,7 @@ theorem andE_ok {D : Nat} {p : Params} {σ : State} {e : Nat} (he : eChk p e = t
   have hP4 : PPostB D s s4 [] := postB24 k4 _
   rw [hcs3] at h15
   have hr := outcome01 hout
-  have hb4 : s4.gpr .x28 = s₀.gpr .x28 := by rw [hP4.bs _ (by decide), hP3.bs _ (by decide)]
+  have hb4 : s4.gpr .x26 = s₀.gpr .x26 := by rw [hP4.bs _ (by decide), hP3.bs _ (by decide)]
   refine ⟨S3.step hP4 c0, ?_, ?_, fun h1 => ?_, fun h0 => ?_⟩
   · rw [hm4, hP4.pa (by decide), h.st.lay.keepBytes hP3 k3, h.rs]
   · rw [h15]

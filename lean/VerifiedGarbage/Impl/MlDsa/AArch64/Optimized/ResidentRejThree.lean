@@ -41,14 +41,14 @@ def serialize : List Instr :=
   Impl.Sha3.AArch64.Neon.Pair.load .x19 ++
   ([.addImm .x .x25 .x24 1008, .addImm .x .x26 .x24 2016] : List Instr) ++
   Resident.squeeze 21 .x24 .x25 ++ copyThird ++
-  ([.addImm .x .x24 .x24 168, .subImm .x .x28 .x28 1] : List Instr)
+  ([.addImm .x .x24 .x24 168, .subImm .x .x22 .x22 1] : List Instr)
 
 def step (sha3 : Bool) : Prog isa := .seq (Impl.Sha3.AArch64.Hybrid.X3.call sha3 .x19 400 3872) (.block serialize)
 
 /-- `n` blocks, from `off` bytes into the outputs. -/
 def squeezeN (sha3 : Bool) (off n : Nat) : Prog isa :=
-  .seq (.block [.addImm .x .x24 .x19 (840+off), .movz .x .x28 (BitVec.ofNat 16 n) 0])
-    (.loop (step sha3) (.nonzero .x .x28))
+  .seq (.block [.addImm .x .x24 .x19 (840+off), .movz .x .x22 (BitVec.ofNat 16 n) 0])
+    (.loop (step sha3) (.nonzero .x .x22))
 
 /-- 0 in `x27` if no polynomial misses coefficients. -/
 def flags : List Instr := ([.ldr .x .x27 .x19 counts] : List Instr) ++

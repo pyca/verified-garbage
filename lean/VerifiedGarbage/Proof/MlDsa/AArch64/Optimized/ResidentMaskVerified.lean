@@ -77,14 +77,14 @@ open VG.Impl.MlDsa.AArch64.Optimized.ResidentMask (epi saved)
 open VG.Impl.Sha3.AArch64.Sha3.Vector (vreg)
 
 structure Saved (s : State) (base : Addr) (m : Mem) : Prop where
-  gpr : ∀ i<10, m.readW (base+BitVec.ofNat 64 (7968+8*i)) 64=s.gpr (saved[i]!)
+  gpr : ∀ i<9, m.readW (base+BitVec.ofNat 64 (7968+8*i)) 64=s.gpr (saved[i]!)
   vec : ∀ i<8, m.readW (base+BitVec.ofNat 64 (8048+8*i)) 64=vdword (s.v (vreg (8+i))) 0
 
 /-- The scratch-tail epilogue restores the standard AArch64 ABI. No private
 calling convention is exposed by the inline resident permutation. -/
 theorem epi_ok (σ s : State) (base : Addr) (hbase : s.gpr .x19=base)
-    (hsp : s.sp=σ.sp) (hlr : s.gpr .x30=σ.gpr .x30) (hs : Saved σ base s.mem)
-    (hrg : ∀ i<10, InRegions (s.rd++s.wr) (base+BitVec.ofNat 64 (7968+8*i)) 8)
+    (hsp : s.sp=σ.sp) (hlr : s.gpr .x30=σ.gpr .x30) (h28 : s.gpr .x28=σ.gpr .x28) (hs : Saved σ base s.mem)
+    (hrg : ∀ i<9, InRegions (s.rd++s.wr) (base+BitVec.ofNat 64 (7968+8*i)) 8)
     (hrv : ∀ i<8, InRegions (s.rd++s.wr) (base+BitVec.ofNat 64 (8048+8*i)) 8) :
     WP isa (.block epi) s fun t => abiPreserved σ t ∧ t.mem=s.mem ∧ t.rd=s.rd ∧ t.wr=s.wr := by
   unfold epi
@@ -102,13 +102,14 @@ theorem epi_ok (σ s : State) (base : Addr) (hbase : s.gpr .x19=base)
     (by rw [hb.rd,hb.wr,ha.rd,ha.wr]; exact hrg 0 (by decide))
     fun t ht htg => WP.block_nil_iff.mpr ⟨⟨?_,?_,?_⟩,?_,?_,?_⟩
   · intro r hr
-    have hp : ∀ r ∈ preserved, r=.x19 ∨ r=.x30 ∨ ∃ i<9, r=saved[i+1]! := by decide
-    rcases hp r hr with rfl | rfl | ⟨i,hi,rfl⟩
+    have hp : ∀ r ∈ preserved, r=.x19 ∨ r=.x30 ∨ r=.x28 ∨ ∃ i<8, r=saved[i+1]! := by decide
+    rcases hp r hr with rfl | rfl | rfl | ⟨i,hi,rfl⟩
     · rw [htg,hb.mem,ham]
       exact hs.gpr 0 (by decide)
     · rw [ht.get .x30,hb.get .x30,ha.gpr .x30 (by decide),hlr]
+    · rw [ht.get .x28,hb.get .x28 (by decide),ha.gpr .x28 (by decide),h28]
     · have hn : saved[i+1]! ≠ Reg.x19 := by
-        have hn : ∀ j<9, saved[j+1]! ≠ Reg.x19 := by decide
+        have hn : ∀ j<8, saved[j+1]! ≠ Reg.x19 := by decide
         exact hn i hi
       rw [ht.get (saved[i+1]!) (by simpa only [List.mem_singleton] using hn),hbg i hi,
         ham,ha.gpr .x19 (by decide),hbase]
@@ -158,9 +159,9 @@ theorem Saved.keep {σ : State} {base : Addr} {m m' : Mem} {rs : List Region}
 
 /-- Capture all scalar and SIMD ABI values before the resident code runs. -/
 theorem save_ok (s : State)
-    (hg : ∀ i<10, InRegions s.wr (s.gpr .x4+BitVec.ofNat 64 (7968+8*i)) 8)
+    (hg : ∀ i<9, InRegions s.wr (s.gpr .x4+BitVec.ofNat 64 (7968+8*i)) 8)
     (hv : ∀ i<8, InRegions s.wr (s.gpr .x4+BitVec.ofNat 64 (8048+8*i)) 8) :
-    WP isa (.block (((List.range 10).map fun i => .str .x (saved[i]!) .x4 (7968+8*i)) ++
+    WP isa (.block (((List.range 9).map fun i => .str .x (saved[i]!) .x4 (7968+8*i)) ++
       ((List.range 8).flatMap fun i => [.umov .x .x8 (vreg (8+i)) 0,.str .x .x8 .x4 (8048+8*i)]))) s
       fun t => RegKeep [.x8] s t ∧ Saved s (s.gpr .x4) t.mem ∧
         Frame [⟨s.gpr .x4+7968,144⟩] s.mem t.mem := by
@@ -356,6 +357,7 @@ structure Env (σ s : State) : Prop where
   out1 : s.gpr .x21=σ.gpr .x2
   out2 : s.gpr .x22=σ.gpr .x3
   lr : s.gpr .x30=σ.gpr .x30
+  keep28 : s.gpr .x28=σ.gpr .x28
   sp : s.sp=σ.sp
   rd : s.rd=σ.rd
   wr : s.wr=σ.wr
@@ -365,7 +367,7 @@ structure Env (σ s : State) : Prop where
 
 theorem Env.step {σ s t : State} {rs : List Reg} {W : List Region} (h : Env σ s)
     (hk : RegKeep rs s t) (hf : Frame W s.mem t.mem)
-    (hregs : ∀ r∈[Reg.x19,.x20,.x21,.x22,.x30],r∉rs)
+    (hregs : ∀ r∈[Reg.x19,.x20,.x21,.x22,.x28,.x30],r∉rs)
     (hsub : ∀ r∈W, ∃ r'∈writes σ, r.Sub r')
     (hsave : ∀ r∈W, (Region.mk (σ.gpr .x4+7968) 144).Disjoint r)
     (hgamma : ∀ r∈W, (Region.mk (σ.gpr .x4+7904) 4).Disjoint r) : Env σ t := by
@@ -374,6 +376,7 @@ theorem Env.step {σ s t : State} {rs : List Reg} {W : List Region} (h : Env σ 
     (hk.gpr _ (hregs _ (by simp))).trans h.out1,
     (hk.gpr _ (hregs _ (by simp))).trans h.out2,
     (hk.gpr _ (hregs _ (by simp))).trans h.lr,
+    (hk.gpr _ (hregs _ (by simp))).trans h.keep28,
     hk.sp.trans h.sp,hk.rd.trans h.rd,hk.wr.trans h.wr,h.saved.keep hf hsave,?_,h.frame.trans (hf.sub hsub)⟩
   rw [hf.readW (Region.contains_self _ _) hgamma (by decide)]
   exact h.gamma
@@ -381,7 +384,7 @@ theorem Env.step {σ s t : State} {rs : List Reg} {W : List Region} (h : Env σ 
 theorem pro_env (σ : State) (hp : Pre σ) : WP isa (.block Impl.MlDsa.AArch64.Optimized.ResidentMask.pro) σ (Env σ) := by
   refine WP.mono (pro_ok σ hp.scratch) ?_
   intro s h
-  refine ⟨h.base,h.seed,h.out1,h.out2,h.keep.gpr .x30 (by decide),h.keep.sp,
+  refine ⟨h.base,h.seed,h.out1,h.out2,h.keep.gpr .x30 (by decide),h.keep.gpr .x28 (by decide),h.keep.sp,
     h.keep.rd,h.keep.wr,h.saved,h.gamma,h.frame.sub ?_⟩
   intro r hr
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
@@ -573,7 +576,7 @@ open VG.Impl.MlDsa.AArch64.Optimized.ResidentMask (pro zero absorb)
 
 theorem Env.lowStep {σ s t : State} {rs : List Reg} {W : List Region} (h : Env σ s)
     (hk : RegKeep rs s t) (hf : Frame W s.mem t.mem)
-    (hregs : ∀ r∈[Reg.x19,.x20,.x21,.x22,.x30],r∉rs)
+    (hregs : ∀ r∈[Reg.x19,.x20,.x21,.x22,.x28,.x30],r∉rs)
     (hsub : ∀ r∈W, r.Sub ⟨σ.gpr .x4,7904⟩) : Env σ t := by
   refine h.step hk hf hregs ?_ ?_ ?_
   · intro r hr
@@ -710,7 +713,7 @@ theorem sponge_ok (core : Resident.Core) {σ s : State} (hp : Pre σ) (he : Env 
     (Offset.disjoint _ (Or.inr (by decide)) (by decide) (by decide))
     (Offset.disjoint _ (Or.inr (by decide)) (by decide) (by decide))) ?_
   intro t ht
-  have hk : RegKeep [.x6,.x7,.x15,.x16,.x17,.x24,.x25,.x28] s t := by
+  have hk : RegKeep [.x6,.x7,.x15,.x16,.x17,.x24,.x25,.x26] s t := by
     refine ⟨?_,ht.2.2.2.2.2.1,ht.2.2.2.2.2.2.1,ht.2.2.2.2.2.2.2⟩
     intro r hr
     simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at hr
@@ -900,7 +903,7 @@ theorem finish_ok {σ s : State} {d : Nat} (hp : Pre σ) (hd : Decoded σ s d) :
       InRegions (s.rd++s.wr) (σ.gpr .x4+BitVec.ofNat 64 off) 8 := by
     rw [he.rd,he.wr]
     exact ⟨_,List.mem_append_right _ hp.scratch,Offset.contains_base _ hb (by omega_using [hb])⟩
-  refine WP.mono (epi_ok σ s (σ.gpr .x4) he.base he.sp he.lr he.saved
+  refine WP.mono (epi_ok σ s (σ.gpr .x4) he.base he.sp he.lr he.keep28 he.saved
     (fun i hi => access _ (by omega_using [hi])) (fun i hi => access _ (by omega_using [hi]))) ?_
   intro t ⟨hab,hm,hrd,hwr⟩
   exact ⟨hab,hm ▸ he.frame,hm ▸ hl,hm ▸ hr,hrd.trans he.rd,hwr.trans he.wr⟩

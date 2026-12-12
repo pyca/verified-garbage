@@ -293,7 +293,7 @@ theorem optimizedHint_pair_trace {p : Params} {S : Nat} (hp : Ok3 p) {t r : Nat}
         (ptr_ok (pS_bases _)) (ptr_ok (pS_bases _)) (ptr_ok (pS_bases _))
       rintro x y ⟨L,⟨⟨σ,hx⟩,rx,ex⟩,⟨⟨τ,hy⟩,ry,ey⟩⟩
       exact ⟨pairedHint_ready hp hr rx hx,pairedHint_ready hp hr ry hy,
-        L.pa (by change Reg.x28∈bases; decide),L.pa (by change Reg.x28∈bases; decide),L.pa (by change Reg.x28∈bases; decide),L.pa (by change Reg.x28∈bases; decide),L.pa (by change Reg.x28∈bases; decide),L.sp,ex.trans ey.symm⟩
+        L.pa (by change Reg.x26∈bases; decide),L.pa (by change Reg.x26∈bases; decide),L.pa (by change Reg.x26∈bases; decide),L.pa (by change Reg.x26∈bases; decide),L.pa (by change Reg.x26∈bases; decide),L.sp,ex.trans ey.symm⟩
     · rintro x _ ⟨⟨σ,hx⟩,rx,_⟩
       exact WP.mono (pairedHintRow_ok hp hr rx hx) fun _ h=>⟨⟨_,h.1⟩,trivial⟩
     · exact lrel_tr (fun _ _ h=>h.1) (by taint_decide)

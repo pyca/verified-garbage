@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Blocks
 import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Blocks
 import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Sample
 import VerifiedGarbage.Proof.MlKem.Mem
+import VerifiedGarbage.Proof.MlKem.AArch64.Shared
 import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Sha3.AArch64.Variant
 import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Hash
@@ -81,12 +82,14 @@ abbrev kOf (p : Params) (σ : State) : List Byte := (keyGenSeeds p (xiOf σ)).2.
 
 /-- What holds throughout, from the entry state `σ`. -/
 structure KC (p : Params) (σ s : State) : Prop where
-  top : Top σ s
-  xi : bytesAt s.mem (pa s (.x25, 0)) 32 = xiOf σ
+  top : KTop σ s
+
+/-- `ξ`, copied to `scratch` before the prologue, until the seeds use it. -/
+abbrev XI (σ s : State) : Prop := bytesAt s.mem (pa s (sc oXI)) 32 = xiOf σ
 
 /-- A piece that writes `ws` keeps `KC`. -/
 def kcChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
-  keepB kgR (kgW p) ws svP 48 && keepB kgR (kgW p) ws (.x25, 0) 32
+  keepB kgR (kgW p) ws svP 48
 
 section
 variable {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp : kgPre p S σ)
@@ -96,9 +99,8 @@ theorem KC.lay {s : State} (h : KC p σ s) : Lay S kgR (kgW p) s := kgLay hF hp 
 
 theorem KC.step {s s' : State} (h : KC p σ s) {ws : List (Ptr × Nat)} (hP : PPostB S s s' ws)
     (hc : kcChk p ws = true) : KC p σ s' := by
-  simp only [kcChk, Bool.and_eq_true] at hc
   have L := h.lay hF hp
-  exact ⟨h.top.step L hP hc.1, by rw [L.keepBytes hP hc.2]; exact h.xi⟩
+  exact ⟨h.top.step L hP hc⟩
 
 end
 
@@ -115,11 +117,10 @@ theorem kc_two {p : Params} (hF : PFacts p) {S : Nat} {σ₁ σ₂ x y : State} 
   obtain ⟨esp, _, e0, e1, e2, e3⟩ := kgPub_eq pub
   refine ⟨h₁.lay hF p₁, h₂.lay hF p₂, fun r hr => ?_, by rw [h₁.top.sp, h₂.top.sp, esp]⟩
   simp only [bases, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
-  · rw [h₁.top.x25, h₂.top.x25, e0]
-  · rw [h₁.top.x26, h₂.top.x26, e1]
+  rcases hr with rfl | rfl | rfl
+  · rw [h₁.top.x25, h₂.top.x25, e1]
+  · rw [h₁.top.x26, h₂.top.x26, e3]
   · rw [h₁.top.x27, h₂.top.x27, e2]
-  · rw [h₁.top.x28, h₂.top.x28, e3]
 
 /-- A piece of code that keeps the layout, from two runs in it, leaves two runs in it. -/
 theorem Two.step {p : Params} {S : Nat} {c : Prog isa} (htr : RelCT isa (Two p S) c fun _ _ => True)
@@ -129,9 +130,9 @@ theorem Two.step {p : Params} {S : Nat} {c : Prog isa} (htr : RelCT isa (Two p S
     fun x y x' y' h ⟨_, hx⟩ ⟨_, hy⟩ => ⟨h.lx.post hx, h.ly.post hy,
       fun r hr => by rw [hx.bs r (bases_kept r hr), hy.bs r (bases_kept r hr)]; exact h.same.1 r hr, by rw [hx.sp, hy.sp]; exact h.same.2⟩
 
-theorem Two.x28 {p : Params} {S : Nat} {x y : State} (h : Two p S x y) :
-    x.sp = y.sp ∧ ∀ r ∈ [Reg.x28], x.gpr r = y.gpr r := ⟨h.same.2, fun r hr => by
-  simp only [List.mem_singleton] at hr; subst hr; exact h.same.1 .x28 (by decide)⟩
+theorem Two.x26 {p : Params} {S : Nat} {x y : State} (h : Two p S x y) :
+    x.sp = y.sp ∧ ∀ r ∈ [Reg.x26], x.gpr r = y.gpr r := ⟨h.same.2, fun r hr => by
+  simp only [List.mem_singleton] at hr; subst hr; exact h.same.1 .x26 (by decide)⟩
 
 theorem Two.bases {p : Params} {S : Nat} {x y : State} (h : Two p S x y) :
     x.sp = y.sp ∧ ∀ r ∈ bases, x.gpr r = y.gpr r := ⟨h.same.2, h.same.1⟩
@@ -260,7 +261,7 @@ theorem PPostB.app {S : Nat} {s s₁ s₂ : State} {ws₁ ws₂ : List (Ptr × N
     (h₂ : PPostB S s₁ s₂ ws₂) (hc : ∀ w ∈ ws₂, w.1.1 ∈ keptRegs) : PPostB S s s₂ (ws₁ ++ ws₂) :=
   PPostB.trans h₁ h₂ hc (fun _ h => List.mem_append_left _ h) (fun _ h => List.mem_append_right _ h)
 
-theorem sc_bases (ws : List (Ptr × Nat)) (h : ∀ w ∈ ws, w.1.1 = .x28) : ∀ w ∈ ws, w.1.1 ∈ keptRegs :=
+theorem sc_bases (ws : List (Ptr × Nat)) (h : ∀ w ∈ ws, w.1.1 = .x26) : ∀ w ∈ ws, w.1.1 ∈ keptRegs :=
   fun w hw => by rw [h w hw]; decide
 
 /-! ## The prologue -/
@@ -268,27 +269,77 @@ theorem sc_bases (ws : List (Ptr × Nat)) (h : ∀ w ∈ ws, w.1.1 = .x28) : ∀
 theorem scr_ge {p : Params} (hF : PFacts p) : 1024 * 32 ≤ kgLen p := by
   rcases hF.mem with rfl | rfl | rfl <;> decide
 
-theorem pro_piece {p : Params} (hF : PFacts p) {S : Nat} :
-    Piece p S (fun σ s => s = σ) (fun σ s => KC p σ s ∧ s.gpr .x24 = 1) (.block pro) := by
+/-- After `enter`: `pk` in `x0`, `ξ` copied to `scratch + oXI`, and the rest as at entry. -/
+structure Ent (σ s : State) : Prop where
+  rd : s.rd = σ.rd
+  wr : s.wr = σ.wr
+  sp : s.sp = σ.sp
+  x0 : s.gpr .x0 = σ.gpr .x1
+  x2 : s.gpr .x2 = σ.gpr .x2
+  x3 : s.gpr .x3 = σ.gpr .x3
+  keep : ∀ r ∈ untouched ++ savedRegs, s.gpr r = σ.gpr r
+  vcs : ∀ r ∈ preservedV, (s.v r).extractLsb' 0 64 = (σ.v r).extractLsb' 0 64
+  xi : bytesAt s.mem (σ.gpr .x3 + BitVec.ofNat 64 oXI) 32 = xiOf σ
+
+theorem enter_piece {p : Params} (hF : PFacts p) {S : Nat} :
+    Piece p S (fun σ s => s = σ) Ent (.block enter) := by
   refine ⟨fun σ s hp hs => ?_, taintRel [.x0, .x1, .x2, .x3] (fun x y ⟨σ₁, σ₂, _, _, pub, h₁, h₂⟩ => ?_)
     (by taint_decide)⟩
   · subst hs
-    have hp' := hp.1
+    obtain ⟨hp', hseed⟩ := hp
     sig_pre [Spec.MlDsa.keyGenContract, Spec.MlDsa.keyGenSig, AArch64.abi, VG.AArch64.argRegs] at hp'
     obtain ⟨_, hwr, _, _, d03, _⟩ := hp'
     have hsc : 1024 * 32 ≤ Spec.MlDsa.keyGenScratchWords p * 8 := scr_ge hF
-    have hin : ∀ k < 6, InRegions s.wr (s.gpr .x3 + BitVec.ofNat 64 (SV + 8 * k)) 8 := fun k hk =>
-      ⟨⟨s.gpr .x3, Spec.MlDsa.keyGenScratchWords p * 8⟩, by rw [hwr]; simp, Offset.contains_base _ (by simp only [SV]; omega_arith) (by simp only [SV]; omega_arith)⟩
-    refine WP.mono (pro_ok hin) fun s' ⟨ht, h24, hf⟩ => ⟨⟨ht, ?_⟩, h24⟩
-    rw [pa, ht.x25, BitVec.add_zero]
-    exact Proof.MlKem.bytesAt_frame hf (fun r hr => by
-      rw [List.mem_singleton.mp hr]
-      exact d03.sub_right (Offset.sub_base _ (by simp only [SV]; omega_arith))) (by decide)
+    have hsub : Region.Sub ⟨s.gpr .x3 + BitVec.ofNat 64 oXI, 32⟩ ⟨s.gpr .x3, Spec.MlDsa.keyGenScratchWords p * 8⟩ :=
+      Offset.sub_base _ (by simp only [oXI]; omega_arith)
+    unfold enter
+    rw [WP.block_append_iff]
+    refine WP.mono (Proof.MlKem.AArch64.KeyGen.copy_ok (S := s.gpr .x0) (D := s.gpr .x3) (so := 0) (dO := oXI)
+      (by decide) (by decide) (by decide) (by decide)
+      (by rw [BitVec.add_zero]; exact d03.sub_right hsub) rfl rfl
+      (Covers.of_mem fun r hr => by
+        rw [List.mem_singleton.mp hr, BitVec.add_zero]
+        exact List.mem_append_left _ hseed)
+      (Covers.of_sub fun r hr => ⟨⟨s.gpr .x3, Spec.MlDsa.keyGenScratchWords p * 8⟩, by rw [hwr]; simp, oXI,
+        by rw [List.mem_singleton.mp hr], by rw [List.mem_singleton.mp hr]; simp only [oXI]; omega_arith⟩))
+      fun s₁ ⟨k₁, _, b₁⟩ => Proof.MlKem.AArch64.wp_addImm (by decide) fun s₂ h₂ e₂ => Proof.MlKem.AArch64.wp_nil ?_
+    refine ⟨by rw [h₂.rd, k₁.rd], by rw [h₂.wr, k₁.wr], by rw [h₂.sp, k₁.sp], by rw [e₂, BitVec.add_zero, k₁.gpr _ (by decide)],
+      by rw [h₂.get .x2, k₁.gpr _ (by decide)], by rw [h₂.get .x3, k₁.gpr _ (by decide)],
+      fun r hr => by rw [h₂.get r (by revert r; decide), k₁.gpr r (by revert r; decide)],
+      fun r hr => by rw [h₂.vcs r hr, k₁.vcs r hr], ?_⟩
+    rw [h₂.mem, b₁, BitVec.add_zero]
   · subst h₁ h₂
     obtain ⟨esp, _, e0, e1, e2, e3⟩ := kgPub_eq pub
     refine ⟨esp, fun r hr => ?_⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl <;> with_reducible assumption
+
+theorem pro_piece {p : Params} (hF : PFacts p) {S : Nat} :
+    Piece p S Ent (fun σ s => KC p σ s ∧ s.gpr .x24 = 1 ∧ XI σ s) (.block pro) := by
+  refine ⟨fun σ s hp hs => ?_, taintRel [.x0, .x2, .x3] (fun x y ⟨σ₁, σ₂, _, _, pub, h₁, h₂⟩ => ?_)
+    (by taint_decide)⟩
+  · have hp' := hp.1
+    sig_pre [Spec.MlDsa.keyGenContract, Spec.MlDsa.keyGenSig, AArch64.abi, VG.AArch64.argRegs] at hp'
+    obtain ⟨_, hwr, _, _, _, _⟩ := hp'
+    have hsc : 1024 * 32 ≤ Spec.MlDsa.keyGenScratchWords p * 8 := scr_ge hF
+    have hin : ∀ k < 5, InRegions s.wr (s.gpr .x3 + BitVec.ofNat 64 (SV + 8 * k)) 8 := fun k hk =>
+      ⟨⟨σ.gpr .x3, Spec.MlDsa.keyGenScratchWords p * 8⟩, by rw [hs.wr, hwr]; simp,
+        by rw [hs.x3]; exact Offset.contains_base _ (by simp only [SV]; omega_arith) (by simp only [SV]; omega_arith)⟩
+    refine WP.mono (pro_ok hin) fun s' ⟨ht, h24, hf⟩ => ⟨⟨?_⟩, h24, ?_⟩
+    · show TopA (σ.gpr .x1) σ s'
+      rw [← hs.x0]
+      exact ht.of_entry hs.rd hs.wr hs.sp hs.x2 hs.x3 hs.keep hs.vcs
+    · rw [XI, pa, ht.x26, hs.x3, ← hs.xi]
+      exact Proof.MlKem.bytesAt_frame hf (fun r hr => by
+        rw [List.mem_singleton.mp hr, hs.x3]
+        exact Offset.disjoint _ (d := oXI) (n := 32) (e := SV) (k := 48) (Or.inr (by decide)) (by decide) (by decide)) (by decide)
+  · obtain ⟨esp, _, e0, e1, e2, e3⟩ := kgPub_eq pub
+    refine ⟨by rw [h₁.sp, h₂.sp, esp], fun r hr => ?_⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · rw [h₁.x0, h₂.x0, e1]
+    · rw [h₁.x2, h₂.x2, e2]
+    · rw [h₁.x3, h₂.x3, e3]
 
 /-! ## The seeds -/
 
@@ -337,11 +388,11 @@ theorem setTwo_ok {p : Params} {S : Nat} {s : State} (L : Lay S kgR (kgW p) s) {
       PPostB S s s' [(sc o, 1), (sc (o + 1), 1)] ∧ Keep [.x9] s s' ∧
       bytesAt s'.mem (pa s (sc o)) 2 = [BitVec.ofNat 8 a, BitVec.ofNat 8 b] := by
   rw [WP.block_append_iff]
-  refine WP.mono (setB_ok L (p := sc o) (v := a) (by simp only; omega_arith) h1 (show Reg.x28 ∈ keptRegs by decide))
-    fun s₁ ⟨hP₁, k₁, m₁⟩ => WP.mono (setB_ok (L.post hP₁) (p := sc (o + 1)) (v := b) ho h2 (show Reg.x28 ∈ keptRegs by decide))
+  refine WP.mono (setB_ok L (p := sc o) (v := a) (by simp only; omega_arith) h1 (show Reg.x26 ∈ keptRegs by decide))
+    fun s₁ ⟨hP₁, k₁, m₁⟩ => WP.mono (setB_ok (L.post hP₁) (p := sc (o + 1)) (v := b) ho h2 (show Reg.x26 ∈ keptRegs by decide))
       fun s₂ ⟨hP₂, k₂, m₂⟩ => ⟨PPostB.app hP₁ hP₂ (sc_bases _ (by simp)), (k₁.trans k₂).mono (by simp), ?_⟩
   have e : pa s₁ (sc (o + 1)) = pa s (sc o) + BitVec.ofNat 64 1 := by
-    rw [hP₁.pa (show Reg.x28 ∈ keptRegs by decide), pa, pa, BitVec.add_assoc, ← BitVec.ofNat_add]
+    rw [hP₁.pa (show Reg.x26 ∈ keptRegs by decide), pa, pa, BitVec.add_assoc, ← BitVec.ofNat_add]
   rw [m₂, m₁, e]
   exact bytesAt_two _ _ _ _
 
@@ -353,10 +404,10 @@ theorem bytes64 (m : Mem) (a : Addr) : bytesAt m a 64 = bytesAt m a 32 ++ bytesA
   Proof.MlKem.bytesAt_add m a 32 32
 
 theorem sc_pa {S : Nat} {s s' : State} {W : List Region} (hP : PostB S s s' W) (o : Nat) :
-    pa s' (sc o) = pa s (sc o) := hP.pa (show Reg.x28 ∈ keptRegs by decide)
+    pa s' (sc o) = pa s (sc o) := hP.pa (show Reg.x26 ∈ keptRegs by decide)
 
 theorem seeds_ok {p : Params} (hF : PFacts p) {S : Nat} (h16 : 16 ≤ S) (hSl : S < 2 ^ 64) {σ : State}
-    (hp : kgPre p S σ) {s : State} (h : KC p σ s) (h24 : s.gpr .x24 = 1) :
+    (hp : kgPre p S σ) {s : State} (h : KC p σ s) (h24 : s.gpr .x24 = 1) (hxi : XI σ s) :
     WP isa ((seedsWith keccak.callee) p) s fun s' => K1 p σ s' ∧ s'.gpr .x24 = 1 := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have hsc := kg_eq p
   have L := h.lay hF hp
@@ -365,14 +416,16 @@ theorem seeds_ok {p : Params} (hF : PFacts p) {S : Nat} (h16 : 16 ≤ S) (hSl : 
     fun s₁ ⟨hP₁, k₁, hb₁⟩ => ?_)
   have h₁ := h.step hF hp hP₁ (by unfold kcChk; layd)
   have L₁ := h₁.lay hF hp
-  refine WP.seq (WP.mono (shake_ok h16 hSl L₁ (ins := [⟨.x25, 0, 32⟩, ⟨.x28, oKL, 2⟩]) (out := ⟨.x28, oHX, 128⟩)
+  refine WP.seq (WP.mono (shake_ok h16 hSl L₁ (ins := [⟨.x26, oXI, 32⟩, ⟨.x26, oKL, 2⟩]) (out := ⟨.x26, oHX, 128⟩)
     (by simp) (by unfold hashChk hashChkAt pieceChk; layd)) fun s₂ ⟨hP₂, x₂, ho₂⟩ => ?_)
   have h₂ := h₁.step hF hp hP₂ (by unfold kcChk; layd)
   have L₂ := h₂.lay hF hp
-  have hmsg : ([⟨.x25, 0, 32⟩, ⟨.x28, oKL, 2⟩].map (pbytes s₁) : List (List Byte)).flatten =
+  have hmsg : ([⟨.x26, oXI, 32⟩, ⟨.x26, oKL, 2⟩].map (pbytes s₁) : List (List Byte)).flatten =
       xiOf σ ++ [BitVec.ofNat 8 p.k, BitVec.ofNat 8 p.ℓ] := by
-    have e1 : pbytes s₁ ⟨.x25, 0, 32⟩ = xiOf σ := h₁.xi
-    have e2 : pbytes s₁ ⟨.x28, oKL, 2⟩ = [BitVec.ofNat 8 p.k, BitVec.ofNat 8 p.ℓ] := by
+    have e1 : pbytes s₁ ⟨.x26, oXI, 32⟩ = xiOf σ := by
+      show bytesAt s₁.mem (pa s₁ (sc oXI)) 32 = _
+      rw [L.keepBytes hP₁ (by layd)]; exact hxi
+    have e2 : pbytes s₁ ⟨.x26, oKL, 2⟩ = [BitVec.ofNat 8 p.k, BitVec.ofNat 8 p.ℓ] := by
       show bytesAt s₁.mem (pa s₁ (sc oKL)) 2 = _
       rw [sc_pa hP₁]; exact hb₁
     simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil, e1, e2]
@@ -393,7 +446,7 @@ theorem seeds_ok {p : Params} (hF : PFacts p) {S : Nat} (h16 : 16 ≤ S) (hSl : 
     fun s₅ ⟨hP₅, k₅, b₅⟩ => ?_
   have h₅ := h₄.step hF hp hP₅ (by unfold kcChk; layd)
   have L₅ := h₅.lay hF hp
-  refine WP.mono (setB_ok L₅ (p := sc (oSB + 65)) (v := 0) (by decide) (by layd) (show Reg.x28 ∈ keptRegs by decide))
+  refine WP.mono (setB_ok L₅ (p := sc (oSB + 65)) (v := 0) (by decide) (by layd) (show Reg.x26 ∈ keptRegs by decide))
     fun s₆ ⟨hP₆, k₆, m₆⟩ => ⟨⟨h₅.step hF hp hP₆ (by unfold kcChk; layd), ?_, ?_, ?_, ?_⟩, ?_⟩
   · rw [L₅.keepBytes hP₆ (by layd), L₄.keepBytes hP₅ (by layd), L₃.keepBytes hP₄ (by layd)]; exact hx3
   · rw [L₅.keepBytes hP₆ (by layd), L₄.keepBytes hP₅ (by layd), L₃.keepBytes hP₄ (by layd)]; exact sa3
@@ -411,24 +464,24 @@ theorem seeds_ok {p : Params} (hF : PFacts p) {S : Nat} (h16 : 16 ≤ S) (hSl : 
   · rw [sc_pa hP₆, m₆, bytesAt_one, writeW8_self]; rfl
   · rw [k₆.get .x24, k₅.get .x24, k₄.get .x24, k₃.get .x24, x₂, k₁.get .x24, h24]
 
-theorem setKL_taint : ∀ v < 16, ∀ w < 16, (taint.check (AArch64.Taint.ofRegs [.x28])
+theorem setKL_taint : ∀ v < 16, ∀ w < 16, (taint.check (AArch64.Taint.ofRegs [.x26])
     (.block (setB (sc oKL) v ++ setB (sc (oKL + 1)) w)) (.block [])).isSome = true := by decide +kernel
 
 theorem seeds_tr {p : Params} (hF : PFacts p) {S : Nat} (h16 : 16 ≤ S) (hSl : S < 2 ^ 64) :
     RelCT isa (Two p S) ((seedsWith keccak.callee) p) fun _ _ => True := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have hsc := kg_eq p
   unfold seedsWith
-  refine RelCT.seq (Two.step (taintRel [.x28] (fun x y h => h.x28) (setKL_taint p.k (by omega_arith) p.ℓ (by omega_arith)))
+  refine RelCT.seq (Two.step (taintRel [.x26] (fun x y h => h.x26) (setKL_taint p.k (by omega_arith) p.ℓ (by omega_arith)))
     fun x L => WP.mono (setTwo_ok L (o := oKL) (a := p.k) (b := p.ℓ) (by decide) (by layd) (by layd))
       fun _ h => ⟨_, h.1⟩) ?_
-  refine RelCT.seq (Two.step (VectorTaint.relRegs [.x25, .x26, .x27, .x28] (fun x y h => h.bases) keccak.mldsaSeedsTaint.choose_spec)
-    fun x L => WP.mono (shake_ok h16 hSl L (ins := [⟨.x25, 0, 32⟩, ⟨.x28, oKL, 2⟩]) (out := ⟨.x28, oHX, 128⟩)
+  refine RelCT.seq (Two.step (VectorTaint.relRegs [.x25, .x26, .x27] (fun x y h => h.bases) keccak.mldsaSeedsTaint.choose_spec)
+    fun x L => WP.mono (shake_ok h16 hSl L (ins := [⟨.x26, oXI, 32⟩, ⟨.x26, oKL, 2⟩]) (out := ⟨.x26, oHX, 128⟩)
       (by simp) (by unfold hashChk hashChkAt pieceChk; layd)) fun _ h => ⟨_, h.1⟩) ?_
-  exact taintRel [.x28] (fun x y h => h.x28) (by taint_decide)
+  exact taintRel [.x26] (fun x y h => h.x26) (by taint_decide)
 
 theorem seeds_piece {p : Params} (hF : PFacts p) {S : Nat} (h16 : 16 ≤ S) (hSl : S < 2 ^ 64) :
-    Piece p S (fun σ s => KC p σ s ∧ s.gpr .x24 = 1) (fun σ s => K1 p σ s ∧ s.gpr .x24 = 1) ((seedsWith keccak.callee) p) :=
-  ⟨fun _ _ hp h => seeds_ok hF h16 hSl hp h.1 h.2,
+    Piece p S (fun σ s => KC p σ s ∧ s.gpr .x24 = 1 ∧ XI σ s) (fun σ s => K1 p σ s ∧ s.gpr .x24 = 1) ((seedsWith keccak.callee) p) :=
+  ⟨fun _ _ hp h => seeds_ok hF h16 hSl hp h.1 h.2.1 h.2.2,
     rel_of (seeds_tr hF h16 hSl) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.1 h₂.1⟩
 
 end VG.Proof.MlDsa.AArch64.KeyGen
@@ -586,8 +639,8 @@ theorem RelCT.two {p : Params} {S : Nat} {c : Prog isa} {P : State → State →
   RelCT.postDep htr (F := fun x x' => ∃ W, PostB S x x' W) hok fun x y _ _ h ⟨_, hx⟩ ⟨_, hy⟩ => (hP x y h).post hx hy
 
 /-- The check is the same for every offset: its hint is computed once, for offset 0. -/
-theorem mask_taint : ∀ j < 80, (taint.check (AArch64.Taint.ofRegs [.x28]) (mask (sc (oP j)))
-    (VG.Taint.hintOf taint (AArch64.Taint.ofRegs [.x28]) (mask (sc 0)))).isSome = true := by decide +kernel
+theorem mask_taint : ∀ j < 80, (taint.check (AArch64.Taint.ofRegs [.x26]) (mask (sc (oP j)))
+    (VG.Taint.hintOf taint (AArch64.Taint.ofRegs [.x26]) (mask (sc 0)))).isSome = true := by decide +kernel
 
 /-- The AND of a sampler's result and the mask of its output. -/
 theorem tail_tr {p : Params} {S : Nat} {j : Nat} (hj : j < 80) :
@@ -595,9 +648,9 @@ theorem tail_tr {p : Params} {S : Nat} {j : Nat} (hj : j < 80) :
   RelCT.seq (Two.step (block_nomem_tr fun i hi _ => by simp only [and24, List.mem_singleton] at hi; subst hi; rfl)
       fun x _ => WP.mono (and24_ok x) fun _ ⟨o, _⟩ =>
         ⟨[], postB_of_keep o.keep (by decide) (by rw [o.mem]; exact Frame.refl _ _)⟩)
-    (taintRel [.x28] (fun _ _ h => Two.x28 h) (mask_taint j hj))
+    (taintRel [.x26] (fun _ _ h => Two.x26 h) (mask_taint j hj))
 
-theorem setIJ_taint : ∀ v < 8, ∀ w < 8, (taint.check (AArch64.Taint.ofRegs [.x28])
+theorem setIJ_taint : ∀ v < 8, ∀ w < 8, (taint.check (AArch64.Taint.ofRegs [.x26])
     (.block (setB (sc (oSA + 32)) v ++ setB (sc (oSA + 33)) w)) (.block [])).isSome = true := by decide +kernel
 
 theorem expA_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p) {e : Nat}
@@ -617,7 +670,7 @@ theorem expA_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFac
       WP isa (.block (setB (sc (oSA + 32)) (e % p.ℓ) ++ setB (sc (oSA + 33)) (e / p.ℓ))) x (F x) := fun x L =>
     WP.mono (setTwo_ok L (o := oSA + 32) (a := e % p.ℓ) (b := e / p.ℓ) (by decide) (by layd) (by layd))
       fun x' ⟨hP₁, _, hb⟩ => ⟨⟨_, hP₁⟩, by rw [bytes34, L.keepBytes hP₁ (by layd), sc_add, sc_pa hP₁, hb]⟩
-  refine RelCT.seq (RelCT.postDep (taintRel [.x28] (fun x y h => h.1.x28) (setIJ_taint _ (by omega_using [hl, hr]) _ (by omega_using [hk, hq])))
+  refine RelCT.seq (RelCT.postDep (taintRel [.x26] (fun x y h => h.1.x26) (setIJ_taint _ (by omega_using [hl, hr]) _ (by omega_using [hk, hq])))
     (F := F) (fun x y h => ⟨hF1 x h.1.lx, hF1 y h.1.ly⟩)
     (Q := fun x y => Two p S x y ∧ bytesAt x.mem (pa x (sc oSA)) 34 = bytesAt y.mem (pa y (sc oSA)) 34)
     fun x y x' y' ⟨T, e32⟩ ⟨⟨_, hx⟩, bx⟩ ⟨⟨_, hy⟩, by'⟩ => ⟨T.post hx hy, by rw [bx, by', e32]⟩) ?_

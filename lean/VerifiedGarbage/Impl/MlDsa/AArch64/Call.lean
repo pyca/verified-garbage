@@ -24,8 +24,8 @@ open VG.AArch64
 /-- A pointer: a register and an offset. -/
 abbrev Ptr := Reg × Nat
 
-/-- `scratch + off`: the functions keep the address of their working space in `x28`. -/
-abbrev sc (off : Nat) : Ptr := (.x28, off)
+/-- `scratch + off`: the functions keep the address of their working space in `x26`. -/
+abbrev sc (off : Nat) : Ptr := (.x26, off)
 
 /-- `d ← v`: a `movz`, and a `movk` for `v ≥ 2¹⁶` (three for `v ≥ 2³²`, which no code here moves). -/
 def movV (d : Reg) (v : Nat) : List Instr :=
@@ -68,7 +68,7 @@ def oIdx (j : Nat) : Nat := 1408 + 34 * j + 32
 /-- The index bytes of the three seeds, `x9`'s, which the functions that sample matrices share. -/
 def idxLeaf : Prog isa :=
   .block ((List.range 3).flatMap fun j =>
-    [.strb .x9 .x28 (oIdx j), .lsr .x .x9 .x9 8, .strb .x9 .x28 (oIdx j + 1), .lsr .x .x9 .x9 8])
+    [.strb .x9 .x26 (oIdx j), .lsr .x .x9 .x9 8, .strb .x9 .x26 (oIdx j + 1), .lsr .x .x9 .x9 8])
 
 /-- The index bytes of entries `e`, `e + 1` and `e + 2` of a matrix with rows of `l`: the column, then
 the row, of each. -/

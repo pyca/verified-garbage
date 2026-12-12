@@ -110,7 +110,7 @@ theorem copyMask_ok (p : Params) (s : State)
   let dst := pa s (yP p (p.ℓ-1))
   let src := pa s t4P
   unfold Impl.MlDsa.AArch64.Sign.Cached.copyMask
-  refine WP.seq (WP.mono (copyGlue_ok (dst:=yP p (p.ℓ-1)) (src:=t4P) (n:=128) (by change Reg.x28∈keptRegs;decide) (by decide) s)
+  refine WP.seq (WP.mono (copyGlue_ok (dst:=yP p (p.ℓ-1)) (src:=t4P) (n:=128) (by change Reg.x26∈keptRegs;decide) (by decide) s)
     fun a ⟨⟨h0,h1,h2⟩,ka⟩=>?_)
   refine WP.mono (count_loop (cr:=.x2) (n:=128) (by decide) (fun k u=>
     u.gpr .x0=dst+BitVec.ofNat 64 (8*k) ∧ u.gpr .x1=src+BitVec.ofNat 64 (8*k) ∧
@@ -209,9 +209,9 @@ theorem tailMask_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     WP isa (Impl.MlDsa.AArch64.Sign.Cached.tailMask P p) s (PositiveICm p S σ t p.ℓ) := by
   have hlen : p.ℓ-1+1=p.ℓ := by rcases hp with rfl|rfl <;> decide
   have hk : inB (sgB p) (sc oKAP) 8=true := by rcases hp with rfl|rfl <;> decide
-  have hload : WP isa (.block [.ldr .x .x9 .x28 oKAP]) s fun a=>
+  have hload : WP isa (.block [.ldr .x .x9 .x26 oKAP]) s fun a=>
       Only [.x9] s a ∧ a.gpr .x9=s.mem.readW (pa s (sc oKAP)) 64 :=
-    wp_ldrx (t:=.x9) (n:=.x28) (off:=oKAP) (a:=pa s (sc oKAP)) (by decide) rfl (h.l.st.lay.inR hk) fun a ha va=>wp_nil ⟨ha,va⟩
+    wp_ldrx (t:=.x9) (n:=.x26) (off:=oKAP) (a:=pa s (sc oKAP)) (by decide) rfl (h.l.st.lay.inR hk) fun a ha va=>wp_nil ⟨ha,va⟩
   unfold Impl.MlDsa.AArch64.Sign.Cached.tailMask
   refine WP.seq (WP.mono_syms hload fun a ⟨ha,va⟩ hya=>?_)
   have hpost : PPostB S s a [] := postB_of_keep ha.keep (by decide) (by rw [ha.mem];exact Frame.refl _ _)
@@ -437,12 +437,12 @@ private theorem seqIte_tr {P Q : State→State→Prop} {c : Cond} {a b d : Prog 
 
 theorem loadIndex_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
     (hp : p=mlDsa65∨p=mlDsa87) (h : PositiveICm p S σ t (p.ℓ-1) s) (hm : t=0∨Mask p σ t s) :
-    WP isa (.block [.ldr .x .x9 .x28 oKAP]) s fun u =>
+    WP isa (.block [.ldr .x .x9 .x26 oKAP]) s fun u =>
       (PositiveICm p S σ t (p.ℓ-1) u ∧ (t=0∨Mask p σ t u)) ∧ u.gpr .x9=BitVec.ofNat 64 (p.ℓ*t) := by
   have hk : inB (sgB p) (sc oKAP) 8=true := by rcases hp with rfl|rfl <;> decide
-  have hload : WP isa (.block [.ldr .x .x9 .x28 oKAP]) s fun a =>
+  have hload : WP isa (.block [.ldr .x .x9 .x26 oKAP]) s fun a =>
       Only [.x9] s a ∧ a.gpr .x9=s.mem.readW (pa s (sc oKAP)) 64 :=
-    wp_ldrx (t:=.x9) (n:=.x28) (off:=oKAP) (a:=pa s (sc oKAP))
+    wp_ldrx (t:=.x9) (n:=.x26) (off:=oKAP) (a:=pa s (sc oKAP))
     (by decide) rfl (h.l.st.lay.inR hk) fun a ha va=>wp_nil ⟨ha,va⟩
   refine WP.mono_syms hload fun u ⟨hu,hv⟩ hy => ?_
   have hP : PPostB S s u [] := postB_of_keep hu.keep (by decide) (by rw [hu.mem];exact Frame.refl _ _)
@@ -464,7 +464,7 @@ theorem copyFinish_tr {p : Params} {S t : Nat} {E : State→State→Prop}
     obtain ⟨σ,τ,_,_,_,_,ix,iy⟩ := h.1
     exact ⟨⟨σ,ix.1.l.st,ix.1.l.k.d.roots⟩,⟨τ,iy.1.l.st,iy.1.l.k.d.roots⟩,
       (ix.2 (p.ℓ-1) (by omega_using [])).1,(iy.2 (p.ℓ-1) (by omega_using [])).1,
-      L.regs .x28 (by decide),L.sp,h.2.1⟩
+      L.regs .x26 (by decide),L.sp,h.2.1⟩
 
 private theorem assocBack {P Q : State→State→Prop} {a b c : Prog isa}
     (h : RelCT isa P (.seq a (.seq b c)) Q) : RelCT isa P (.seq (.seq a b) c) Q := by
@@ -559,7 +559,7 @@ open VG.Proof.MlKem.AArch64 (Only wp_ldrx wp_addImm wp_nil)
 /-- Exact first block of `Cached.hash`; only x9 changes. -/
 theorem hashSetup_run {p : Params} (hp : Ok3 p) (s : State)
     (hr : InRegions (s.rd++s.wr) (pa s (sc oKAP)) 8) :
-    WP isa (.block [.ldr .x .x9 .x28 oKAP,.addImm .x .x9 .x9 (2*p.ℓ-1)]) s fun u=>
+    WP isa (.block [.ldr .x .x9 .x26 oKAP,.addImm .x .x9 .x9 (2*p.ℓ-1)]) s fun u=>
       Only [.x9] s u ∧ u.gpr .x9=s.mem.readW (pa s (sc oKAP)) 64+BitVec.ofNat 64 (2*p.ℓ-1) := by
   have himm : 2*p.ℓ-1<4096 := by rcases hp with rfl|rfl|rfl <;> decide
   refine wp_ldrx (a:=pa s (sc oKAP)) (by decide) rfl hr fun a ha ea=>
@@ -571,7 +571,7 @@ iteration's odd-mask index. No truncation or extra loop-range assumption is
 needed for this exact 64-bit equality. -/
 theorem hashSetup_ok {p : Params} {S : Nat} {σ s : State} {t : Nat}
     (hp : Ok3 p) (h : PositiveICh p S σ t p.k s) :
-    WP isa (.block [.ldr .x .x9 .x28 oKAP,.addImm .x .x9 .x9 (2*p.ℓ-1)]) s fun u=>
+    WP isa (.block [.ldr .x .x9 .x26 oKAP,.addImm .x .x9 .x9 (2*p.ℓ-1)]) s fun u=>
       PositiveICh p S σ t p.k u ∧
       u.gpr .x9=BitVec.ofNat 64 (p.ℓ*t+2*p.ℓ-1) ∧ Only [.x9] s u := by
   have hr : inB (sgB p) (sc oKAP) 8=true := by rcases hp with rfl|rfl|rfl <;> decide
@@ -1026,7 +1026,7 @@ open VG.Impl.MlDsa.AArch64.Call (sc Arg)
 open VG.Impl.MlDsa.AArch64.Sign.Cached (hashArgs)
 
 def hashReads (p : Params) (s : State) : List Region :=
-  [⟨pa s (.x26,0),64⟩,⟨pa s (sc oW1),p.k*w1Len p⟩,⟨pa s (sc oMS),64⟩]
+  [⟨pa s (.x27,0),64⟩,⟨pa s (sc oW1),p.k*w1Len p⟩,⟨pa s (sc oMS),64⟩]
 def hashWrites (p : Params) (s : State) : List Region :=
   [⟨pa s (sc oCT),cLen p⟩,⟨pa s t1P,2048⟩,⟨pa s t4P,1024⟩]
 
@@ -1035,7 +1035,7 @@ theorem hash_pre {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87) {S : Nat} {s s1 : S
     (commitTailContract abi (p.k*w1Len p) (cLen p) S).pre
       (s1.callEntry.withRegions (hashReads p s) (hashWrites p s)) := by
   sig_pre [commitTailContract,commitTailSig,AArch64.abi,VG.AArch64.argRegs]
-  rw [h1.ptr (r:=.x0) (p:=(.x26,0)) (by simp [hashArgs]),
+  rw [h1.ptr (r:=.x0) (p:=(.x27,0)) (by simp [hashArgs]),
     h1.ptr (r:=.x1) (p:=sc oW1) (by simp [hashArgs]),
     h1.ptr (r:=.x2) (p:=sc oCT) (by simp [hashArgs]),
     h1.ptr (r:=.x3) (p:=t1P) (by simp [hashArgs]),
@@ -1050,7 +1050,7 @@ theorem hash_pre {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87) {S : Nat} {s s1 : S
     | exact wfP_of (Lay.spS L)
     | exact resv fun _ hr=>by
         rw [stackBelow_mem hr]
-        refine conj_cons (L.stkD (p:=(.x26,0)) (l:=64) (by rcases hp with rfl|rfl <;> decide)) ?_
+        refine conj_cons (L.stkD (p:=(.x27,0)) (l:=64) (by rcases hp with rfl|rfl <;> decide)) ?_
         refine conj_cons (L.stkD (p:=sc oW1) (l:=p.k*w1Len p) (by rcases hp with rfl|rfl <;> decide)) ?_
         refine conj_cons (L.stkD (p:=sc oCT) (l:=cLen p) (by rcases hp with rfl|rfl <;> decide)) ?_
         refine conj_cons (L.stkD (p:=t1P) (l:=2048) (by rcases hp with rfl|rfl <;> decide)) ?_
@@ -1096,17 +1096,17 @@ theorem hashGlue_ok (p : Params) (s : State) :
   · rw [h7.get .x0 (by decide),h6.get .x0 (by decide),h5.get .x0 (by decide),h4.get .x0 (by decide),
       h3.get .x0 (by decide),h2.get .x0 (by decide),h1.get .x0 (by decide),e0]
   · rw [h7.get .x1 (by decide),h6.get .x1 (by decide),h5.get .x1 (by decide),h4.get .x1 (by decide),
-      h3.get .x1 (by decide),h2.get .x1 (by decide),e1,h0.get .x28 (by decide)]
+      h3.get .x1 (by decide),h2.get .x1 (by decide),e1,h0.get .x26 (by decide)]
   · rw [h7.get .x2 (by decide),h6.get .x2 (by decide),h5.get .x2 (by decide),h4.get .x2 (by decide),
-      h3.get .x2 (by decide),e2,h1.get .x28 (by decide),h0.get .x28 (by decide)]
+      h3.get .x2 (by decide),e2,h1.get .x26 (by decide),h0.get .x26 (by decide)]
   · rw [h7.get .x3 (by decide),h6.get .x3 (by decide),h5.get .x3 (by decide),h4.get .x3 (by decide),e3,
-      h2.get .x28 (by decide),h1.get .x28 (by decide),h0.get .x28 (by decide)]
-  · rw [h7.get .x4 (by decide),h6.get .x4 (by decide),h5.get .x4 (by decide),e4,h3.get .x28 (by decide),
-      h2.get .x28 (by decide),h1.get .x28 (by decide),h0.get .x28 (by decide)]
+      h2.get .x26 (by decide),h1.get .x26 (by decide),h0.get .x26 (by decide)]
+  · rw [h7.get .x4 (by decide),h6.get .x4 (by decide),h5.get .x4 (by decide),e4,h3.get .x26 (by decide),
+      h2.get .x26 (by decide),h1.get .x26 (by decide),h0.get .x26 (by decide)]
   · rw [h7.get .x5 (by decide),h6.get .x5 (by decide),e5,h4.get .x9 (by decide),h3.get .x9 (by decide),
       h2.get .x9 (by decide),h1.get .x9 (by decide),h0.get .x9 (by decide)]
-  · rw [h7.get .x6 (by decide),e6,h5.get .x28 (by decide),h4.get .x28 (by decide),h3.get .x28 (by decide),
-      h2.get .x28 (by decide),h1.get .x28 (by decide),h0.get .x28 (by decide)]
+  · rw [h7.get .x6 (by decide),e6,h5.get .x26 (by decide),h4.get .x26 (by decide),h3.get .x26 (by decide),
+      h2.get .x26 (by decide),h1.get .x26 (by decide),h0.get .x26 (by decide)]
   · exact e7
 
 end VG.Proof.MlDsa.AArch64.Sign.Cached
@@ -1148,7 +1148,7 @@ theorem hash_cov {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87)
     Covers (hashReads p s ++ hashWrites p s) (s.rd++s.wr) ∧
     Covers (hashWrites p s) s.wr := by
   have hr : Covers (hashReads p s) (s.rd++s.wr) := by
-    apply Covers.cons (L.cR (p:=(.x26,0)) (l:=64) (by rcases hp with rfl|rfl <;> decide))
+    apply Covers.cons (L.cR (p:=(.x27,0)) (l:=64) (by rcases hp with rfl|rfl <;> decide))
     apply Covers.cons (L.cR (p:=Impl.MlDsa.AArch64.Call.sc Impl.MlDsa.AArch64.Sign.oW1)
       (l:=p.k*w1Len p) (by rcases hp with rfl|rfl <;> decide))
     exact L.cR (by rcases hp with rfl|rfl <;> decide)
@@ -1210,14 +1210,14 @@ theorem hashReady_post {p : Params} (hp : p=mlDsa65 ∨ p=mlDsa87)
       Impl.MlDsa.AArch64.Sign.CommitTail.code (hashArgs p)) s
       (fun u => PPostB S s u (hashWritePtrs p) ∧
         bytesAt u.mem (pa s (sc oCT)) (cLen p)=
-          H (bytesAt s.mem (pa s (.x26,0)) 64 ++
+          H (bytesAt s.mem (pa s (.x27,0)) 64 ++
             bytesAt s.mem (pa s (sc oW1)) (p.k*w1Len p)) (cLen p) ∧
         PolyIs u.mem (pa s t4P)
           (toRq (bitUnpack (H (commitTailSeed s.mem (pa s (sc oMS)) (s.gpr .x9)) 640)
             524287 524288))) := by
   refine WP.mono (hashReady_ok hp hS L) fun u ⟨hP,s1,h1,hq⟩ => ⟨hP.b,?_⟩
   sig_post [commitTailContract,commitTailSig,AArch64.abi,VG.AArch64.argRegs] at hq
-  rw [h1.ptr (r:=.x0) (p:=(.x26,0)) (by simp [hashArgs]),
+  rw [h1.ptr (r:=.x0) (p:=(.x27,0)) (by simp [hashArgs]),
     h1.ptr (r:=.x1) (p:=sc oW1) (by simp [hashArgs]),
     h1.ptr (r:=.x2) (p:=sc oCT) (by simp [hashArgs]),
     h1.ptr (r:=.x4) (p:=sc oMS) (by simp [hashArgs]),

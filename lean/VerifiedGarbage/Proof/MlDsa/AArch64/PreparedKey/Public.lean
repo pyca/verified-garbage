@@ -19,7 +19,7 @@ open VG.Impl.MlDsa.AArch64.Call (Ptr seqR)
 open VG.Spec.Sha3 (bytesAt)
 
 def publicWrites (p : Params) : List (Ptr × Nat) :=
-  [((.x26, 0), p.pkLen), ((.x28, 0), 1024)] ++
+  [((.x26, 0), p.pkLen), ((.x27, 0), 1024)] ++
     (List.range p.k).map fun i => ((.x26, p.pkLen + 1024 * i), 1024)
 
 structure PublicInv (p : Params) (σ : State) (key : List Byte) (done : Nat) (s : State) : Prop where
@@ -49,7 +49,7 @@ theorem public_step {p : Params}
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
       rcases hw with rfl | rfl
       · exact show Reg.x26 ∈ keptRegs by decide
-      · exact show Reg.x28 ∈ keptRegs by decide)
+      · exact show Reg.x27 ∈ keptRegs by decide)
       (fun _ hw => hw) ?_
     intro w hw
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw

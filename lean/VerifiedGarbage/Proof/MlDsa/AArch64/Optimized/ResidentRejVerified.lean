@@ -724,14 +724,14 @@ theorem step_relCT {sha3 : Bool} {σ τ s t : State} {b : Nat} {L M : Nat → Li
 theorem squeezeN_relCT {sha3 : Bool} {σ τ : State} {b n : Nat} {L M : Nat → List Zq} (hp : Pre 3 σ) (hq : Pre 3 τ)
     (pub : Pub 3 σ τ) (hn : 0 < n) (hb : b + n ≤ 6)
     (check : ∃ h, (VG.AArch64.taint.check (Taint.ofRegs [.x19])
-      (.block [.addImm .x .x24 .x19 (840 + 168 * b), .movz .x .x28 (BitVec.ofNat 16 n) 0]) h).isSome = true) :
+      (.block [.addImm .x .x24 .x19 (840 + 168 * b), .movz .x .x22 (BitVec.ofNat 16 n) 0]) h).isSome = true) :
     RelCT isa (fun s t => Rows 3 b σ L s ∧ Rows 3 b τ M t) (squeezeN sha3 (168 * b) n)
       (fun s t => Rows 3 (b + n) σ L s ∧ Rows 3 (b + n) τ M t) := by
   have ct : RelCT isa (fun s t => Rows 3 b σ L s ∧ Rows 3 b τ M t) (squeezeN sha3 (168 * b) n) (fun _ _ => True) := by
     let I (σ : State) (L : Nat → List Zq) (j : Nat) (s : State) : Prop :=
-      Rows 3 (b + j) σ L s ∧ s.gpr .x24 = blk σ (b + j) 0 ∧ s.gpr .x28 = BitVec.ofNat 64 (n - j)
+      Rows 3 (b + j) σ L s ∧ s.gpr .x24 = blk σ (b + j) 0 ∧ s.gpr .x22 = BitVec.ofNat 64 (n - j)
     have init {σ s : State} {L : Nat → List Zq} (h : Rows 3 b σ L s) :
-        WP isa (.block [.addImm .x .x24 .x19 (840 + 168 * b), .movz .x .x28 (BitVec.ofNat 16 n) 0]) s (I σ L 0) :=
+        WP isa (.block [.addImm .x .x24 .x19 (840 + 168 * b), .movz .x .x22 (BitVec.ofNat 16 n) 0]) s (I σ L 0) :=
       squeezeInit_ok h hn hb
     unfold squeezeN
     refine RelCT.seq (R := fun s t => I σ L 0 s ∧ I τ M 0 t) ?_ ?_

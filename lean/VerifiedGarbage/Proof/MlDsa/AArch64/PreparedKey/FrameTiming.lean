@@ -53,10 +53,10 @@ def EntryRel (bytes count : Nat) (x y : State) : Prop :=
     x.gpr .x2 = y.gpr .x2 ∧ x.sp = y.sp
 
 def fourPushed (s : State) : State :=
-  pushed .x30 (pushed .x28 (pushed .x26 (pushed .x25 s)))
+  pushed .x30 (pushed .x27 (pushed .x26 (pushed .x25 s)))
 
 def FourPushRel (P : State → State → Prop) : State → State → Prop :=
-  PushRel .x30 (PushRel .x28 (PushRel .x26 (PushRel .x25 P)))
+  PushRel .x30 (PushRel .x27 (PushRel .x26 (PushRel .x25 P)))
 
 theorem four_origin {P : State → State → Prop} {a b : State} (h : FourPushRel P a b) :
     ∃ x y, P x y ∧ a = fourPushed x ∧ b = fourPushed y := by
@@ -75,14 +75,14 @@ theorem push_wr_cover (r : Reg) (s : State) : Covers s.wr (pushed r s).wr :=
 
 theorem four_wr_cover (s : State) : Covers s.wr (fourPushed s).wr :=
   (push_wr_cover .x25 s).trans ((push_wr_cover .x26 (pushed .x25 s)).trans
-    ((push_wr_cover .x28 (pushed .x26 (pushed .x25 s))).trans
-      (push_wr_cover .x30 (pushed .x28 (pushed .x26 (pushed .x25 s))))))
+    ((push_wr_cover .x27 (pushed .x26 (pushed .x25 s))).trans
+      (push_wr_cover .x30 (pushed .x27 (pushed .x26 (pushed .x25 s))))))
 
 theorem setup_layout {bytes count : Nat} {σ s : State} (h : EntryPre bytes count σ)
     (hb : bytes < 2 ^ 32) (ho : bytes + 1024 * count < 2 ^ 32)
-    (hk : VG.Proof.MlKem.AArch64.Only [.x25, .x26, .x28] (fourPushed σ) s)
+    (hk : VG.Proof.MlKem.AArch64.Only [.x25, .x26, .x27] (fourPushed σ) s)
     (h25 : s.gpr .x25 = σ.gpr .x0) (h26 : s.gpr .x26 = σ.gpr .x1)
-    (h28 : s.gpr .x28 = σ.gpr .x2) :
+    (h28 : s.gpr .x27 = σ.gpr .x2) :
     Lay 16 (input bytes) (output bytes count) s := by
   exact entry_layout_covers h hb ho
     (by rw [hk.rd, hk.wr]; exact Covers.append (Covers.refl _) (four_wr_cover σ))
@@ -98,7 +98,7 @@ theorem prepareFrame_tr {bytes count : Nat} {body : Prog isa}
   have hs0 : ∀ x y, EntryRel bytes count x y → x.sp = y.sp := fun _ _ h => h.2.2.2.2.2
   have hs1 := pushRel_sp (r := .x25) hs0
   have hs2 := pushRel_sp (r := .x26) hs1
-  have hs3 := pushRel_sp (r := .x28) hs2
+  have hs3 := pushRel_sp (r := .x27) hs2
   unfold Impl.MlDsa.AArch64.PreparedKey.prepareFrame
   simp only [List.foldr_cons, List.foldr_nil]
   refine frame_tr hs0 (frame_tr hs1 (frame_tr hs2 (frame_tr (R := fun _ _ => True) hs3 ?_)))

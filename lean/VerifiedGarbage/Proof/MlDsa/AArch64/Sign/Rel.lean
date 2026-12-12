@@ -43,12 +43,11 @@ theorem lrel_of {σ₁ σ₂ x y : State} (hpub : (signK p D).pub σ₁ σ₂) (
   have r₁ := S₁.top.regs
   have r₂ := S₂.top.regs
   simp only [bases, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl
   · rw [r₁ (.x23, .x3) (by decide), r₂ (.x23, .x3) (by decide), h4]
   · rw [r₁ (.x25, .x0) (by decide), r₂ (.x25, .x0) (by decide), h1]
-  · rw [r₁ (.x26, .x1) (by decide), r₂ (.x26, .x1) (by decide), h2]
-  · rw [r₁ (.x27, .x2) (by decide), r₂ (.x27, .x2) (by decide), h3]
-  · rw [r₁ (.x28, .x4) (by decide), r₂ (.x28, .x4) (by decide), h5]
+  · rw [r₁ (.x26, .x4) (by decide), r₂ (.x26, .x4) (by decide), h5]
+  · rw [r₁ (.x27, .x1) (by decide), r₂ (.x27, .x1) (by decide), h2]
 
 theorem RR.mono {I I' E E' : State → State → Prop} {x y : State} (h : RR p D I E x y)
     (hI : ∀ σ s, I σ s → I' σ s) (hE : E x y → E' x y) : RR p D I' E' x y := by

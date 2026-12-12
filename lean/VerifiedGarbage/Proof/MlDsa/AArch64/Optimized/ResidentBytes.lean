@@ -25,8 +25,8 @@ open VG.Proof.Sha3.AArch64.Neon (Pairs)
 theorem bodyWith_ok (core : Core) {s : State} {a b : Addr} {ra rb : Reg} {n : Nat}
     {A B : Spec.Sha3.State} (hn : n ≤ 10) (hp : Pairs s A B)
     (ha : s.gpr ra = a) (hb : s.gpr rb = b)
-    (ha6 : ra ≠ .x6) (ha7 : ra ≠ .x7) (ha16 : (ra ≠ .x16 ∧ ra ≠ .x17)) (ha28 : ra ≠ .x28)
-    (hb6 : rb ≠ .x6) (hb7 : rb ≠ .x7) (hb16 : (rb ≠ .x16 ∧ rb ≠ .x17)) (hb28 : rb ≠ .x28)
+    (ha6 : ra ≠ .x6) (ha7 : ra ≠ .x7) (ha16 : (ra ≠ .x16 ∧ ra ≠ .x17)) (ha28 : ra ≠ .x26)
+    (hb6 : rb ≠ .x6) (hb7 : rb ≠ .x7) (hb16 : (rb ≠ .x16 ∧ rb ≠ .x17)) (hb28 : rb ≠ .x26)
     (hab : ra ≠ rb)
     (hd : (Region.mk a (16*n+8)).Disjoint ⟨b,16*n+8⟩)
     (hwa : ∀ i < n, InRegions s.wr (a+BitVec.ofNat 64 (16*i)) 16)
@@ -37,15 +37,15 @@ theorem bodyWith_ok (core : Core) {s : State} {a b : Addr} {ra rb : Reg} {n : Na
     WP isa (.seq core.code
       (.block (Impl.MlDsa.AArch64.Optimized.Resident.squeeze (2*n+1) ra rb ++
         ([.addImm .x ra ra (8*(2*n+1)),.addImm .x rb rb (8*(2*n+1)),
-          .subImm .x .x28 .x28 1] : List Instr)))) s fun t =>
+          .subImm .x .x26 .x26 1] : List Instr)))) s fun t =>
       Pairs t (Spec.Sha3.keccakF A) (Spec.Sha3.keccakF B) ∧
       RateBlock t.mem a n (Spec.Sha3.keccakF A) ∧
       RateBlock t.mem b n (Spec.Sha3.keccakF B) ∧
       Frame [⟨a,16*n+8⟩,⟨b,16*n+8⟩] s.mem t.mem ∧
       t.gpr ra = a+BitVec.ofNat 64 (16*n+8) ∧
       t.gpr rb = b+BitVec.ofNat 64 (16*n+8) ∧
-      t.gpr .x28 = s.gpr .x28-1 ∧
-      (∀ r, r ≠ ra → r ≠ rb → r ≠ .x28 → r ≠ .x6 → r ≠ .x7 → (r ≠ .x16 ∧ r ≠ .x17) →
+      t.gpr .x26 = s.gpr .x26-1 ∧
+      (∀ r, r ≠ ra → r ≠ rb → r ≠ .x26 → r ≠ .x6 → r ≠ .x7 → (r ≠ .x16 ∧ r ≠ .x17) →
         t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp := by
   rw [show 8*(2*n+1)=16*n+8 by omega_using []]
   apply WP.seq
@@ -69,7 +69,7 @@ theorem bodyWith_ok (core : Core) {s : State} {a b : Addr} {ra rb : Reg} {n : Na
   · simpa only [ht.2.2.2.2.2.1,hu.1.mem] using hv.2.2.2.2
   · rw [ht.1,hv.1.gpr ra ha6 ha7,hu.1.gpr ra ha16.1 ha16.2,ha]
   · rw [ht.2.1,hv.1.gpr rb hb6 hb7,hu.1.gpr rb hb16.1 hb16.2,hb]
-  · rw [ht.2.2.1,hv.1.gpr .x28 (by decide) (by decide),hu.1.gpr .x28 (by decide) (by decide)]
+  · rw [ht.2.2.1,hv.1.gpr .x26 (by decide) (by decide),hu.1.gpr .x26 (by decide) (by decide)]
   · intro r hra hrb hr28 hr6 hr7 hr16
     exact (ht.2.2.2.1 r hra hrb hr28).trans ((hv.1.gpr r hr6 hr7).trans (hu.1.gpr r hr16.1 hr16.2))
   · exact ht.2.2.2.2.2.2.1.trans (hv.1.rd.trans hu.1.rd)
@@ -97,8 +97,8 @@ structure StreamState (s₀ : State) (T a b : Addr) (n blocks : Nat) (ra rb : Re
   frame : Frame [⟨a,(16*n+8)*blocks⟩,⟨b,(16*n+8)*blocks⟩,⟨T,384⟩] s₀.mem s.mem
   ptrA : s.gpr ra = a+BitVec.ofNat 64 ((16*n+8)*j)
   ptrB : s.gpr rb = b+BitVec.ofNat 64 ((16*n+8)*j)
-  count : s.gpr .x28 = BitVec.ofNat 64 (blocks-j)
-  gpr : ∀ r, r ≠ ra → r ≠ rb → r ≠ .x28 → r ≠ .x6 → r ≠ .x7 → (r ≠ .x16 ∧ r ≠ .x17) → r ≠ .x15 → s.gpr r=s₀.gpr r
+  count : s.gpr .x26 = BitVec.ofNat 64 (blocks-j)
+  gpr : ∀ r, r ≠ ra → r ≠ rb → r ≠ .x26 → r ≠ .x6 → r ≠ .x7 → (r ≠ .x16 ∧ r ≠ .x17) → r ≠ .x15 → s.gpr r=s₀.gpr r
   rd : s.rd=s₀.rd
   wr : s.wr=s₀.wr
   sp : s.sp=s₀.sp
@@ -110,8 +110,8 @@ remaining-block count. -/
 theorem streamStepWith_ok (core : Core) {s₀ s : State} {T a b : Addr} {n blocks j : Nat} {ra rb : Reg}
     {A B : Spec.Sha3.State} (hn : n ≤ 10) (hblocks : blocks < 65536)
     (hj : j < blocks) (h : StreamState s₀ T a b n blocks ra rb A B j s)
-    (ha6 : ra ≠ .x6) (ha7 : ra ≠ .x7) (ha16 : (ra ≠ .x16 ∧ ra ≠ .x17)) (ha28 : ra ≠ .x28)
-    (hb6 : rb ≠ .x6) (hb7 : rb ≠ .x7) (hb16 : (rb ≠ .x16 ∧ rb ≠ .x17)) (hb28 : rb ≠ .x28)
+    (ha6 : ra ≠ .x6) (ha7 : ra ≠ .x7) (ha16 : (ra ≠ .x16 ∧ ra ≠ .x17)) (ha28 : ra ≠ .x26)
+    (hb6 : rb ≠ .x6) (hb7 : rb ≠ .x7) (hb16 : (rb ≠ .x16 ∧ rb ≠ .x17)) (hb28 : rb ≠ .x26)
     (hab : ra ≠ rb)
     (hd : (Region.mk a ((16*n+8)*blocks)).Disjoint ⟨b,(16*n+8)*blocks⟩)
     (hwa : ∀ j < blocks, ∀ i < n,
@@ -128,7 +128,7 @@ theorem streamStepWith_ok (core : Core) {s₀ s : State} {T a b : Addr} {n block
     WP isa (.seq core.code
       (.block (Impl.MlDsa.AArch64.Optimized.Resident.squeeze (2*n+1) ra rb ++
         ([.addImm .x ra ra (8*(2*n+1)),.addImm .x rb rb (8*(2*n+1)),
-          .subImm .x .x28 .x28 1] : List Instr)))) s
+          .subImm .x .x26 .x26 1] : List Instr)))) s
       (StreamState s₀ T a b n blocks ra rb A B (j+1)) := by
   have sub (p : Addr) :
       (Region.mk (p+BitVec.ofNat 64 ((16*n+8)*j)) (16*n+8)).Sub
@@ -173,8 +173,8 @@ both complete streams, without reloading or spilling either Keccak state. -/
 theorem streamLoopWith_ok (core : Core) {s₀ s : State} {T a b : Addr} {n blocks start : Nat} {ra rb : Reg}
     {A B : Spec.Sha3.State} (hn : n ≤ 10) (hblocks : blocks < 65536)
     (hstart : start < blocks) (h : StreamState s₀ T a b n blocks ra rb A B start s)
-    (ha6 : ra ≠ .x6) (ha7 : ra ≠ .x7) (ha16 : (ra ≠ .x16 ∧ ra ≠ .x17)) (ha28 : ra ≠ .x28)
-    (hb6 : rb ≠ .x6) (hb7 : rb ≠ .x7) (hb16 : (rb ≠ .x16 ∧ rb ≠ .x17)) (hb28 : rb ≠ .x28)
+    (ha6 : ra ≠ .x6) (ha7 : ra ≠ .x7) (ha16 : (ra ≠ .x16 ∧ ra ≠ .x17)) (ha28 : ra ≠ .x26)
+    (hb6 : rb ≠ .x6) (hb7 : rb ≠ .x7) (hb16 : (rb ≠ .x16 ∧ rb ≠ .x17)) (hb28 : rb ≠ .x26)
     (hab : ra ≠ rb)
     (hd : (Region.mk a ((16*n+8)*blocks)).Disjoint ⟨b,(16*n+8)*blocks⟩)
     (hwa : ∀ j < blocks, ∀ i < n,
@@ -191,7 +191,7 @@ theorem streamLoopWith_ok (core : Core) {s₀ s : State} {T a b : Addr} {n block
     WP isa (.loop (.seq core.code
       (.block (Impl.MlDsa.AArch64.Optimized.Resident.squeeze (2*n+1) ra rb ++
         ([.addImm .x ra ra (8*(2*n+1)),.addImm .x rb rb (8*(2*n+1)),
-          .subImm .x .x28 .x28 1] : List Instr)))) (.nonzero .x .x28)) s
+          .subImm .x .x26 .x26 1] : List Instr)))) (.nonzero .x .x26)) s
       (StreamState s₀ T a b n blocks ra rb A B blocks) := by
   let Inv : Nat → State → Prop := fun left t => ∃ j, j < blocks ∧ left=blocks-j ∧
     StreamState s₀ T a b n blocks ra rb A B j t
@@ -222,8 +222,8 @@ and of the table of the round constants, at `T`. -/
 theorem streamWith_ok (core : Core) {s : State} {T a b : Addr} {n blocks : Nat} {ra rb base : Reg}
     {A B : Spec.Sha3.State} (hn : n ≤ 10) (hblocks : blocks < 65536) (hpos : 0 < blocks)
     (hp : Pairs s A B) (ha : s.gpr ra=a) (hb : s.gpr rb=b)
-    (ha6 : ra ≠ .x6) (ha7 : ra ≠ .x7) (ha16 : (ra ≠ .x16 ∧ ra ≠ .x17)) (ha28 : ra ≠ .x28)
-    (hb6 : rb ≠ .x6) (hb7 : rb ≠ .x7) (hb16 : (rb ≠ .x16 ∧ rb ≠ .x17)) (hb28 : rb ≠ .x28)
+    (ha6 : ra ≠ .x6) (ha7 : ra ≠ .x7) (ha16 : (ra ≠ .x16 ∧ ra ≠ .x17)) (ha28 : ra ≠ .x26)
+    (hb6 : rb ≠ .x6) (hb7 : rb ≠ .x7) (hb16 : (rb ≠ .x16 ∧ rb ≠ .x17)) (hb28 : rb ≠ .x26)
     (hab : ra ≠ rb)
     (hd : (Region.mk a ((16*n+8)*blocks)).Disjoint ⟨b,(16*n+8)*blocks⟩)
     (hwa : ∀ j < blocks, ∀ i < n,
@@ -237,15 +237,15 @@ theorem streamWith_ok (core : Core) {s : State} {T a b : Addr} {n blocks : Nat} 
     (ha15 : ra ≠ .x15) (hb15 : rb ≠ .x15)
     (hTa : (Region.mk T 384).Disjoint ⟨a,(16*n+8)*blocks⟩)
     (hTb : (Region.mk T 384).Disjoint ⟨b,(16*n+8)*blocks⟩)
-    (hbase : base ≠ .x28) (hT : s.gpr base + BitVec.ofNat 64 7296 = T)
+    (hbase : base ≠ .x26) (hT : s.gpr base + BitVec.ofNat 64 7296 = T)
     (hwT16 : ∀ r < 24, InRegions s.wr (T + BitVec.ofNat 64 (16 * r)) 16) :
     WP isa (Impl.MlDsa.AArch64.Optimized.Resident.streamWith core.code (2*n+1) blocks ra rb base) s
       (StreamState s T a b n blocks ra rb A B blocks) := by
   unfold Impl.MlDsa.AArch64.Optimized.Resident.streamWith
   rw [ite_eq_right (by omega_using [hpos])]
   apply WP.seq
-  let t := s.write .x .x28 (BitVec.ofNat 64 blocks)
-  have he : isa.exec (.movz .x .x28 (BitVec.ofNat 16 blocks) 0) s = some t := by
+  let t := s.write .x .x26 (BitVec.ofNat 64 blocks)
+  have he : isa.exec (.movz .x .x26 (BitVec.ofNat 16 blocks) 0) s = some t := by
     simp only [isa,reduceExec,Size.bits,Nat.mul_zero,show (0 : Nat)<64 by decide,ite_true,
       BitVec.shiftLeft_zero]
     have hv : BitVec.setWidth 64 (BitVec.ofNat 16 blocks) = BitVec.ofNat 64 blocks := by
@@ -253,9 +253,9 @@ theorem streamWith_ok (core : Core) {s : State} {T a b : Addr} {n blocks : Nat} 
       simp only [BitVec.toNat_setWidth,BitVec.toNat_ofNat]
       rw [Nat.mod_eq_of_lt hblocks]
     rw [hv]
-  have h28 : t.gpr .x28 = BitVec.ofNat 64 blocks := by
+  have h28 : t.gpr .x26 = BitVec.ofNat 64 blocks := by
     simp only [t,RegUpd.gpr_write_self,Size.bits,BitVec.setWidth_eq]
-  have ht : ∀ r, r ≠ .x28 → t.gpr r = s.gpr r := fun r hr => by
+  have ht : ∀ r, r ≠ .x26 → t.gpr r = s.gpr r := fun r hr => by
     simp only [t,RegUpd.gpr_write,hr,ite_false]
   simp only [List.cons_append, List.nil_append]
   refine WP.block_cons_iff.mpr ⟨t,he,?_⟩
@@ -270,7 +270,7 @@ theorem streamWith_ok (core : Core) {s : State} {T a b : Addr} {n blocks : Nat} 
     rw [d₂.gpr, d₁.gpr, ht base hbase, Offset.add_add, ← hT]; rfl
   refine WP.mono (VG.Proof.Sha3.AArch64.Sha3.Vector.rcStore_ok (T := T) (by decide) (by decide) (by decide)
     (by rw [hT₂, BitVec.add_zero]) (by rw [wr₂]; exact hwT16)) fun u ⟨gu,vu,rdu,wru,spu,fu,tu⟩ => ?_
-  have hu : ∀ r, r ≠ .x16 → r ≠ .x15 → r ≠ .x28 → u.gpr r = s.gpr r := fun r h16 h15 h28 => by
+  have hu : ∀ r, r ≠ .x16 → r ≠ .x15 → r ≠ .x26 → u.gpr r = s.gpr r := fun r h16 h15 h28 => by
     rw [gu r h16, g₂ r h15, ht r h28]
   apply streamLoopWith_ok core hn hblocks hpos ?_ ha6 ha7 ha16 ha28 hb6 hb7 hb16 hb28 hab hd hwa hwb hwal hwbl
     ha15 hb15 hTa hTb
@@ -284,7 +284,7 @@ theorem streamWith_ok (core : Core) {s : State} {T a b : Addr} {n blocks : Nat} 
     exact fu.mono (by intro r hr; simp only [List.mem_singleton] at hr; subst r; simp)
   · rw [hu ra ha16.1 ha15 ha28, ha, Nat.mul_zero, BitVec.add_zero]
   · rw [hu rb hb16.1 hb15 hb28, hb, Nat.mul_zero, BitVec.add_zero]
-  · rw [gu .x28 (by decide), g₂ .x28 (by decide), h28, Nat.sub_zero]
+  · rw [gu .x26 (by decide), g₂ .x26 (by decide), h28, Nat.sub_zero]
   · intro r _ _ hr28 _ _ hr16 hr15
     exact hu r hr16.1 hr15 hr28
 
@@ -308,10 +308,10 @@ open VG.Proof.Sha3.AArch64.Neon (PairAt pairR wordAddr)
 This is an internal fragment; its enclosing sampler saves the ABI registers. -/
 theorem maskPairWith_ok (core : Core) {s : State} {p a b T : Addr} {rp ra rb base : Reg} {A B : Spec.Sha3.State}
     (hp : PairAt s.mem p A B) (hrp : s.gpr rp=p) (ha : s.gpr ra=a) (hb : s.gpr rb=b)
-    (hra : rp ≠ ra) (hrb : rp ≠ rb) (hr28 : rp ≠ .x28)
+    (hra : rp ≠ ra) (hrb : rp ≠ rb) (hr28 : rp ≠ .x26)
     (hr6 : rp ≠ .x6) (hr7 : rp ≠ .x7) (hr16 : (rp ≠ .x16 ∧ rp ≠ .x17))
-    (ha6 : ra ≠ .x6) (ha7 : ra ≠ .x7) (ha16 : (ra ≠ .x16 ∧ ra ≠ .x17)) (ha28 : ra ≠ .x28)
-    (hb6 : rb ≠ .x6) (hb7 : rb ≠ .x7) (hb16 : (rb ≠ .x16 ∧ rb ≠ .x17)) (hb28 : rb ≠ .x28)
+    (ha6 : ra ≠ .x6) (ha7 : ra ≠ .x7) (ha16 : (ra ≠ .x16 ∧ ra ≠ .x17)) (ha28 : ra ≠ .x26)
+    (hb6 : rb ≠ .x6) (hb7 : rb ≠ .x7) (hb16 : (rb ≠ .x16 ∧ rb ≠ .x17)) (hb28 : rb ≠ .x26)
     (hab : ra ≠ rb)
     (hd : (Region.mk a 680).Disjoint ⟨b,680⟩)
     (hpa : (Region.mk a 680).Disjoint (pairR p))
@@ -323,14 +323,14 @@ theorem maskPairWith_ok (core : Core) {s : State} {p a b T : Addr} {rp ra rb bas
     (hwal : ∀ j < 5, InRegions s.wr ((a+BitVec.ofNat 64 (136*j))+BitVec.ofNat 64 128) 8)
     (hwbl : ∀ j < 5, InRegions s.wr ((b+BitVec.ofNat 64 (136*j))+BitVec.ofNat 64 128) 8)
     (hrp15 : rp ≠ .x15) (ha15 : ra ≠ .x15) (hb15 : rb ≠ .x15)
-    (hbase : base ≠ .x28) (hT : s.gpr base + BitVec.ofNat 64 7296 = T)
+    (hbase : base ≠ .x26) (hT : s.gpr base + BitVec.ofNat 64 7296 = T)
     (hwT16 : ∀ r < 24, InRegions s.wr (T + BitVec.ofNat 64 (16 * r)) 16)
     (hTa : (Region.mk T 384).Disjoint ⟨a,680⟩) (hTb : (Region.mk T 384).Disjoint ⟨b,680⟩) :
     WP isa (Impl.MlDsa.AArch64.Optimized.Resident.maskPairWith core.code rp ra rb base) s fun t =>
       PairAt t.mem p (permuted A 5) (permuted B 5) ∧
       StreamOutput t.mem a 8 5 A ∧ StreamOutput t.mem b 8 5 B ∧
       Frame [⟨a,680⟩,⟨b,680⟩,pairR p,⟨T,384⟩] s.mem t.mem ∧
-      (∀ r, r ≠ ra → r ≠ rb → r ≠ .x28 → r ≠ .x6 → r ≠ .x7 → (r ≠ .x16 ∧ r ≠ .x17) → r ≠ .x15 → t.gpr r=s.gpr r) ∧
+      (∀ r, r ≠ ra → r ≠ rb → r ≠ .x26 → r ≠ .x6 → r ≠ .x7 → (r ≠ .x16 ∧ r ≠ .x17) → r ≠ .x15 → t.gpr r=s.gpr r) ∧
       t.rd=s.rd ∧ t.wr=s.wr ∧ t.sp=s.sp := by
   unfold Impl.MlDsa.AArch64.Optimized.Resident.maskPairWith
   apply WP.seq
