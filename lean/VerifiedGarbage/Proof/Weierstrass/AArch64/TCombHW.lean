@@ -970,4 +970,107 @@ theorem stepG_ok {K : TCombCfg} {base : Addr} {size B B' nc st t i rT : Nat} {T 
   unfold TCombGroup.prepG at W
   exact WP.seq_iff.mp W
 
+/-- `A += E` (the entry `[z']P`) by the woven addition from a state ready for a selection of row `c`
+(its result unused), where `g` holds the sum before it neither `O` nor the entry. -/
+theorem lastG_ok {K : TCombCfg} {base : Addr} {size B B' nc st t rT : Nat} {T : Addr} {P : Point C}
+    {tbl : List (List (Nat × Nat))} {wsT : List (BitVec 64)} {arM : Mod → List FOp → Prog isa}
+    {mc : List Instr} {name : String} (h : HWStep K C size nc st P tbl arM mc)
+    (hLt : TCombLayR (K.topCfg st t) size) {s₀ : State} (hs₀ : Scr s₀ base size)
+    (hM₀ : ModOkA K.M size C.p s₀.mem base)
+    (hF : HFixedZ K C base size st t s₀ B B' T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) wsT rT)
+    {g : Prop} {c j : Nat} {z z' : Int} {s : State} (hc : c < nc)
+    (hsafe : g → ¬ (C.n : Int) ∣ z ∧ ¬ (C.n : Int) ∣ (z - z'))
+    (hI : HInvZ K C base size P s₀ s g z j) (hE : HEntZ K C base P s z') (hR : HWReady K T s c) :
+    WP isa (K.maddCallW name mc) s fun s' => HInvZ K C base size P s₀ s' g (z + z') j := by
+  have hO := h.O
+  have hV := h.V
+  have hL := hO.lay
+  have hA := hO.A
+  obtain hp0 : 0 < C.p := Nat.lt_of_le_of_lt (Nat.zero_le _) hV.one_lt
+  obtain hNZ : NeZero C.p := ⟨by omega_using [hp0]⟩
+  obtain hF' := hF.of_unch hL hLt h.kb hs₀ hM₀ hI.unch hI.syms (by rw [hI.keep.rd, hI.keep.wr])
+  obtain hHle : K.H ≤ 128 := by
+    unfold TCombCfg.H; exact Nat.le_trans (Nat.pow_le_pow_right (by decide) (show K.w - 1 ≤ 7 by
+      have := hL.w; omega_using [this])) (by decide)
+  obtain hHe : K.H % 2 = 0 := by
+    have := hL.w
+    unfold TCombCfg.H; rw [show K.w - 1 = (K.w - 2) + 1 by omega_using [this], Nat.pow_succ]; omega_using []
+  obtain hn4 := h.ck.n4
+  obtain ⟨a, ha, h19⟩ := hR.v19
+  obtain ⟨hreg, hout⟩ := rowW_ok (s := s) hV hF'.tbl hF.out hc
+  obtain hcl : ∀ r ∈ linkRegs, r ∈ tcombClob K.M.n := by
+    intro r hr
+    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+    obtain h9 : K.M.n ≤ 9 := by omega_using [hn4]
+    rcases hr with rfl | rfl | rfl
+    · exact tcombClob_sub _ h9 _ (List.mem_append_left _ (by decide))
+    · exact tcombClob_sub _ h9 _ (List.mem_append_left _ (by decide))
+    · simp [tcombClob]
+  obtain hgu : ∀ r, r ∉ tcombClob K.M.n → (maddEntry s).gpr r = s.gpr r := fun r hr =>
+    maddEntry_gpr _ (fun hm => hr (hcl r hm))
+  obtain hsu : Scr (maddEntry s) base size :=
+    ⟨by rw [maddEntry_gpr _ (by decide)]; exact hI.scr.x0, hI.scr.wr, hI.scr.nowrap, hI.scr.enc⟩
+  obtain hH16 : 16 * K.M.n * K.H ≤ 65536 :=
+    Nat.le_trans (Nat.mul_le_mul (Nat.mul_le_mul_left 16 hn4) hHle) (by decide)
+  refine maddCallW_ok K ?_
+  refine WP.mono (wovenMadd_ok K h.ck hsu (by rw [maddEntry_gpr _ (by decide)]; exact hR.x21) ha hHe hH16
+    (by omega_using [hHle]) (by rw [maddEntry_v _ (by decide)]; exact hR.v18)
+    (by rw [maddEntry_v _ (by decide)]; exact h19) (by rw [maddEntry_v _ (by decide)]; exact hR.v28)
+    hreg hout (Q := fun t => HInvZ K C base size P s₀ t g (z + z') j)
+    fun q qm qg qrd qwr qsp qsy => ?_) fun t ⟨It, _, _, _, t30, _⟩ => ⟨t30, It.write30 _⟩
+  rw [← h.blk]
+  have qm' : q.mem = s.mem := qm
+  obtain hsq : Scr q base size := ⟨by rw [qg]; exact hsu.x0, by rw [qwr]; exact hsu.wr, hsu.nowrap, hsu.enc⟩
+  obtain Eq := hE.of_eq (t := q) fun x _ => by rw [qm']
+  exact WP.mono (zsumF_ok h.ar hL hA hO.law h.ord hV.hamb.onP hV.unit hI hsq (by rw [qm']; exact Unch.refl _ _ _)
+    ⟨fun r hr => by rw [qg, hgu r hr], qrd, qwr, qsp⟩
+    (by rw [qg, maddEntry_gpr _ (by decide)]; exact hI.x19) Eq.lt Eq.rep Eq.z (by rw [qsy]; rfl) hsafe)
+    fun t ⟨It, _⟩ => It
+
+/-- One group's combs of round `i`, comb `n`'s entry in `E`: the woven steps down to comb `0`, whose
+addition weaves a selection left unused. -/
+theorem groupG_ok {K : TCombCfg} {base : Addr} {size B B' nc st t i rT : Nat} {T : Addr} {P : Point C}
+    {tbl : List (List (Nat × Nat))} {wsT : List (BitVec 64)} {arM : Mod → List FOp → Prog isa}
+    {mc : List Instr} {name : String} (h : HWStep K C size nc st P tbl arM mc)
+    (hLt : TCombLayR (K.topCfg st t) size) {s₀ : State} (hs₀ : Scr s₀ base size)
+    (hM₀ : ModOkA K.M size C.p s₀.mem base)
+    (hF : HFixedZ K C base size st t s₀ B B' T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) wsT rT)
+    (hi : i < st) {g : Prop} {z₀ : Int} {n : Nat} (hn1 : 1 ≤ n) (hnn : n < nc)
+    (hsafe : g → ∀ j, 1 ≤ j → j ≤ nc → ¬ (C.n : Int) ∣ (z₀ + hPartT B K.w st nc i j) ∧
+      ¬ (C.n : Int) ∣ (z₀ + hPartT B K.w st nc i j - hDig B K.w st (j - 1) i))
+    {s : State} (hI : HInvZ K C base size P s₀ s g (z₀ + hPartT B K.w st nc i (n + 1)) n)
+    (hE : HEntZ K C base P s (hDig B K.w st n i)) :
+    WP isa (groupsHW st i (K.maddCallW name mc) [TCombGroup.mk K 0]) s fun s' =>
+      HInvZ K C base size P s₀ s' g (z₀ + hRound B K.w st nc i) 0 := by
+  obtain hnc64 : nc < 2 ^ 64 := by
+    have := h.O.lay.comb.J; rw [TCombCfg.toComb_J, h.O.J] at this
+    have : nc ≤ st * nc := Nat.le_mul_of_pos_left nc (by omega_using [hi])
+    omega_arith
+  unfold groupsHW
+  refine WP.seq (countLoop_ok (n := n) (Inv := fun j s =>
+      HInvZ K C base size P s₀ s g (z₀ + hPartT B K.w st nc i (j + 1)) j ∧
+      HEntZ K C base P s (hDig B K.w st j i) ∧ (j < n → HWReady K T s j)) (by omega_using [hnn, hnc64])
+    (fun j s h1 h2 ⟨I, E, _⟩ => WP.mono (stepG_ok (name := name) h hLt hs₀ hM₀ hF hi h1 (by omega_using [h2, hnn])
+        (fun hg => by
+          obtain hs := hsafe hg (j + 1) (by omega_using []) (by omega_using [h2, hnn])
+          rw [Nat.add_sub_cancel] at hs; exact hs) I E)
+      fun s' ⟨I', E', R'⟩ => ⟨⟨by
+          rw [Nat.sub_add_cancel h1]
+          obtain e := hPartT_step (B := B) (t := K.w) (s := st) (nc := nc) (i := i) (j := j + 1) (by omega_using [])
+            (by omega_using [h2, hnn])
+          rw [Nat.add_sub_cancel] at e
+          rw [e, show z₀ + (hDig B K.w st j i + hPartT B K.w st nc i (j + 1)) =
+            z₀ + hPartT B K.w st nc i (j + 1) + hDig B K.w st j i by omega_using []]
+          exact I', E', fun _ => R'⟩, I'.x19⟩)
+    (fun s ⟨I, E, R⟩ => ?_) hn1 ⟨hI, hE, fun h => absurd h (Nat.lt_irrefl _)⟩)
+  refine WP.mono (lastG_ok (name := name) h hLt hs₀ hM₀ hF (c := 0) (by omega_using [hnn])
+    (fun hg => by obtain hs := hsafe hg 1 (by omega_using []) (by omega_using [hnn]); exact hs) I E (R hn1))
+    fun s' I' => ?_
+  obtain e := hPartT_step (B := B) (t := K.w) (s := st) (nc := nc) (i := i) (j := 1) (by omega_using [])
+    (by omega_using [hnn])
+  rw [show (1 : Nat) - 1 = 0 from rfl, hPartT_zero] at e
+  rw [e, show z₀ + (hDig B K.w st 0 i + hPartT B K.w st nc i 1) =
+    z₀ + hPartT B K.w st nc i 1 + hDig B K.w st 0 i by omega_using []]
+  exact I'
+
 end VG.Proof.Weierstrass.AArch64
