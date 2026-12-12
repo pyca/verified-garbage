@@ -535,6 +535,18 @@ gives and in the frame. -/
 abbrev coreS (S : List String) (R : List (String × VReg)) (k : Contract isa) : Contract isa :=
   Contract.dS S (Contract.dL R k)
 
+/-- `k`, from states whose addresses of statics satisfy `D` too: what a body
+made to call through selectors needs (its selectors' functions at distinct
+addresses), which `Verified.entryLD` takes from its caller's contract. -/
+def Contract.andSyms (k : Contract isa) (D : (String → BitVec 64) → Prop) : Contract isa :=
+  ⟨fun s => k.pre s ∧ D s.syms, k.post, k.pub, k.retExt⟩
+
+/-- Code verified against `k` is verified against `k` with any `D`. -/
+theorem Verified.andSyms_true {c : Prog isa} {k : Contract isa} (h : Verified target c k) :
+    Verified target c (Contract.andSyms k fun _ => True) :=
+  ⟨fun s hs => h.1 s hs.1, fun s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ hp => h.2.1 s₁ s₂ t₁ t₂ u₁ u₂ h₁.1 h₂.1 hp,
+    let ⟨s, hs⟩ := h.2.2; ⟨s, hs, trivial⟩⟩
+
 /-- `Contract.dL` of one function, by `d8`. -/
 theorem Verified.dL_of_d8 {n : String} {c : Prog isa} {k : Contract isa}
     (h : Verified target c (Contract.d8 n k)) : Verified target c (Contract.dL [(n, .v8)] k) := by
@@ -654,8 +666,8 @@ theorem covers_fEntry (s : State) :
   · exact ⟨r, List.mem_append_right _ (List.mem_cons_of_mem _ hr), hc⟩
 
 /-- The call of the function, from a caller's state `s` whose precondition holds. -/
-theorem f_body_wp {name : String} {body : Prog isa} (hn : (R.map (·.2)).Nodup)
-    (hv : ∀ s, (coreS S R (sig.contract (abiK K) pre post wa stack leak)).pre s →
+theorem f_body_wp {name : String} {body : Prog isa} {D : (String → BitVec 64) → Prop} (hn : (R.map (·.2)).Nodup)
+    (hv : ∀ s, (Contract.andSyms (coreS S R (sig.contract (abiK K) pre post wa stack leak)) D).pre s →
       ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
         (coreS S R (sig.contract (abiK K) pre post wa stack leak)).post s s')
     (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
@@ -667,7 +679,8 @@ theorem f_body_wp {name : String} {body : Prog isa} (hn : (R.map (·.2)).Nodup)
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) post vs m₁ m' x →
         Curry.apply (sig.words abi.ptrBits) post vs m₂ m' x)
-    {s : State} (hs : (sig.contract (abiK K) pre post wa (stack + frameDS S.length R.length) leak).pre s) :
+    {s : State} (hs : (sig.contract (abiK K) pre post wa (stack + frameDS S.length R.length) leak).pre s)
+    (hDs : D s.syms) :
     WP isa (.call name body) (fSave S R s) (AfterF sig post S R s) := by
   have hF0 := frameDS_pos S.length R.length
   obtain ⟨hg, hg'⟩ := frameDS_ge S.length R.length
@@ -681,9 +694,11 @@ theorem f_body_wp {name : String} {body : Prog isa} (hn : (R.map (·.2)).Nodup)
     · exact (f_outW (s := stripConsts K s) hk hl hF0 hs₀ x hx).symm
     · simp only [List.mem_singleton] at hx; subst hx
       exact Offset.base_disjoint_below _ (by omega_using [hd, hsb, hF])
-  refine WP.callFV (k := coreS S R (sig.contract (abiK K) pre post wa stack leak)) hv
+  refine WP.callFV (k := Contract.andSyms (coreS S R (sig.contract (abiK K) pre post wa stack leak)) D) hv
     (rd := ⟨s.sp - BitVec.ofNat 64 (frameDS S.length R.length), 8 * S.length⟩ :: s.rd) (wr := s.wr)
-    (f_bodyPreL hn hk hl hF hpre hs) (covers_fEntry s).1 (covers_fEntry s).2 ?_ (by omega_using [hd, hsb])
+    ⟨f_bodyPreL hn hk hl hF hpre hs, by
+      show D (fSave S R s).syms
+      rw [fSave_syms]; exact hDs⟩ (covers_fEntry s).1 (covers_fEntry s).2 ?_ (by omega_using [hd, hsb])
   intro c _ hwr hsp hfr hcs hv' hq
   rw [fSave_sp] at hfr hsp
   rw [fSave_wr] at hwr
@@ -704,9 +719,12 @@ and `S`, with `frameDS` more bytes
 when called by `entryS S R`. The precondition must read the memory on entry
 (`hpre`), and the postcondition the memory on entry and on return
 (`hpost`, `hpostR`), only within the function's buffers. -/
-theorem Verified.entryL {name : String} {body : Prog isa} {f : String} {fs : List String}
+theorem Verified.entryLD {name : String} {body : Prog isa} {f : String} {fs : List String}
+    {D : (String → BitVec 64) → Prop}
     (hfs : R.map (·.1) ++ S = f :: fs) (hn : (R.map (·.2)).Nodup)
-    (h : Verified target body (coreS S R (sig.contract (abiK K) pre post wa stack leak)))
+    (h : Verified target body (Contract.andSyms (coreS S R (sig.contract (abiK K) pre post wa stack leak)) D))
+    (hD : ∀ s, (sig.contract ((abiK K).withFns (f :: fs)) pre post wa
+      (stack + frameDS S.length R.length) leak).pre s → D s.syms)
     (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
     (hF : frameDS S.length R.length < 4096) (hd : 16 * body.aarch64Depth ≤ stack)
     (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
@@ -731,7 +749,7 @@ theorem Verified.entryL {name : String} {body : Prog isa} {f : String} {fs : Lis
   have hm := saveOff_mod S.length
   have hbody : ∀ s, (sig.contract (abiK K) pre post wa (stack + frameDS S.length R.length) leak).pre s →
       WP isa (.call name body) (fSave S R s) (AfterF sig post S R s) :=
-    fun s hs => f_body_wp hn h.1 hk hl hF hd hpre hpost hs
+    fun s hs => f_body_wp hn h.1 hk hl hF hd hpre hpost hs (hD s hs)
   have hlv : ∀ {σ c : State}, AfterF sig post S R σ c →
       execBlock isa (leaveDS R S.length) c = some (dRestore R S.length c,
         rTrace (saveOff S.length) (σ.sp - BitVec.ofNat 64 (frameDS S.length R.length)) 0 R ++
@@ -802,7 +820,12 @@ theorem Verified.entryL {name : String} {body : Prog isa} {f : String} {fs : Lis
         (F₂ := AfterF sig post S R σ₂)
         (RelCT.callEx h.1 h.2.1 fun a b hab => ?_) fun a b hab => ?_) (fun _ _ h => h) (fun _ _ h => h.2)
       · obtain ⟨rfl, rfl⟩ := hab
-        exact ⟨_, σ₁.wr, _, σ₂.wr, f_bodyPreL hn hk hl hF hpre h₁', f_bodyPreL hn hk hl hF hpre h₂',
+        exact ⟨_, σ₁.wr, _, σ₂.wr, ⟨f_bodyPreL hn hk hl hF hpre h₁', by
+            show D (fSave S R σ₁).syms
+            rw [fSave_syms]; exact hD _ h₁⟩,
+          ⟨f_bodyPreL hn hk hl hF hpre h₂', by
+            show D (fSave S R σ₂).syms
+            rw [fSave_syms]; exact hD _ h₂⟩,
           f_bodyPubL hfs hk hl hF h₁' h₂' hp hleak, (covers_fEntry σ₁).1, (covers_fEntry σ₁).2,
           (covers_fEntry σ₂).1, (covers_fEntry σ₂).2⟩
       · obtain ⟨rfl, rfl⟩ := hab
@@ -810,6 +833,31 @@ theorem Verified.entryL {name : String} {body : Prog isa} {f : String} {fs : Lis
     · refine RelCT.block_of fun g₁ g₂ hg => ?_
       refine ⟨dRestore R S.length g₁, dRestore R S.length g₂, _, hlv (σ := σ₁) hg.1, ?_, trivial⟩
       rw [hlv (σ := σ₂) hg.2]; simp only [fslot, hsp12]
+
+/-- `Verified.entryLD` with no more of the addresses of statics. -/
+theorem Verified.entryL {name : String} {body : Prog isa} {f : String} {fs : List String}
+    (hfs : R.map (·.1) ++ S = f :: fs) (hn : (R.map (·.2)).Nodup)
+    (h : Verified target body (coreS S R (sig.contract (abiK K) pre post wa stack leak)))
+    (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
+    (hF : frameDS S.length R.length < 4096) (hd : 16 * body.aarch64Depth ≤ stack)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' x, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' x →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' x)
+    (hpostR : ∀ vs m m₁ m₂ x, vs.length = (sig.words abi.ptrBits).length →
+      (Sig.bufs sig.params vs).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ x →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ x)
+    (hsat : ∃ s, (sig.contract ((abiK K).withFns (f :: fs)) pre post wa
+      (stack + frameDS S.length R.length) leak).pre s)
+    (hleak : Sig.LeakLocal abi.ptrBits sig leak := by trivial) :
+    Verified target (Impl.Sha3.AArch64.entryS S R name body)
+      (sig.contract ((abiK K).withFns (f :: fs)) pre post wa (stack + frameDS S.length R.length) leak) :=
+  Verified.entryLD hfs hn (Verified.andSyms_true h) (fun _ _ => trivial) hk hl hF hd hpre hpost hpostR hsat hleak
 
 /-- `Verified.entryL` under `abi.withConsts`. -/
 theorem Verified.entryS {name : String} {body : Prog isa} {f : String} {fs : List String}
@@ -835,6 +883,37 @@ theorem Verified.entryS {name : String} {body : Prog isa} {f : String} {fs : Lis
     Verified target (Impl.Sha3.AArch64.entryS S R name body)
       (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (f :: fs)) pre post wa (stack + frameDS S.length R.length) leak) :=
   Verified.entryL (K := c₀ :: cs) hfs hn h hk hl hF hd hpre hpost hpostR hsat hleak
+
+/-- `Verified.entryLD` under `abi.withConsts`: for a body made to call
+through selectors (`Verified.viaSlot`), whose contract also asks `D` of the
+addresses of statics, which the caller's contract gives (`hD`). -/
+theorem Verified.entrySD {name : String} {body : Prog isa} {f : String} {fs : List String}
+    {D : (String → BitVec 64) → Prop}
+    (hfs : R.map (·.1) ++ S = f :: fs) (hn : (R.map (·.2)).Nodup)
+    (h : Verified target body
+      (Contract.andSyms (coreS S R (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa stack leak)) D))
+    (hD : ∀ s, (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (f :: fs)) pre post wa
+      (stack + frameDS S.length R.length) leak).pre s → D s.syms)
+    (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
+    (hF : frameDS S.length R.length < 4096) (hd : 16 * body.aarch64Depth ≤ stack)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' x, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' x →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' x)
+    (hpostR : ∀ vs m m₁ m₂ x, vs.length = (sig.words abi.ptrBits).length →
+      (Sig.bufs sig.params vs).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ x →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ x)
+    (hsat : ∃ s, (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (f :: fs)) pre post wa
+      (stack + frameDS S.length R.length) leak).pre s)
+    (hleak : Sig.LeakLocal abi.ptrBits sig leak := by trivial) :
+    Verified target (Impl.Sha3.AArch64.entryS S R name body)
+      (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (f :: fs)) pre post wa (stack + frameDS S.length R.length) leak) :=
+  Verified.entryLD (K := c₀ :: cs) hfs hn h hD hk hl hF hd hpre hpost hpostR hsat hleak
 
 /-- A contract under `(abiK []).withFns` is the one under `abi.withFns`. -/
 theorem abiK_nil_fns (f : String) (fs : List String) (st : Nat) :
