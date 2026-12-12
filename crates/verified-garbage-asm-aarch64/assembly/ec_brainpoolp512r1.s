@@ -48,81 +48,7 @@ vg_ec_brainpoolp512r1_public_key:
 	and x2, x2, x5
 	strb w2, [x17, #2951]
 	cbnz x19, 20b
-	ldr x1, [x0, #576]
-	str x1, [x0, #960]
-	ldr x1, [x0, #584]
-	str x1, [x0, #968]
-	ldr x1, [x0, #592]
-	str x1, [x0, #976]
-	ldr x1, [x0, #600]
-	str x1, [x0, #984]
-	ldr x1, [x0, #608]
-	str x1, [x0, #992]
-	ldr x1, [x0, #616]
-	str x1, [x0, #1000]
-	ldr x1, [x0, #624]
-	str x1, [x0, #1008]
-	ldr x1, [x0, #632]
-	str x1, [x0, #1016]
-	ldr x1, [x0, #640]
-	str x1, [x0, #1024]
-	ldr x1, [x0, #648]
-	str x1, [x0, #1032]
-	ldr x1, [x0, #656]
-	str x1, [x0, #1040]
-	ldr x1, [x0, #664]
-	str x1, [x0, #1048]
-	ldr x1, [x0, #672]
-	str x1, [x0, #1056]
-	ldr x1, [x0, #680]
-	str x1, [x0, #1064]
-	ldr x1, [x0, #688]
-	str x1, [x0, #1072]
-	ldr x1, [x0, #696]
-	str x1, [x0, #1080]
-	movz x1, #13737, lsl #0
-	movk x1, #2689, lsl #16
-	movk x1, #10860, lsl #32
-	movk x1, #51409, lsl #48
-	str x1, [x0, #832]
-	movz x1, #18455, lsl #0
-	movk x1, #33576, lsl #16
-	movk x1, #11304, lsl #32
-	movk x1, #55632, lsl #48
-	str x1, [x0, #840]
-	movz x1, #60695, lsl #0
-	movk x1, #41457, lsl #16
-	movk x1, #19415, lsl #32
-	movk x1, #62837, lsl #48
-	str x1, [x0, #848]
-	movz x1, #53701, lsl #0
-	movk x1, #11680, lsl #16
-	movk x1, #63417, lsl #32
-	movk x1, #55404, lsl #48
-	str x1, [x0, #856]
-	movz x1, #25641, lsl #0
-	movk x1, #35379, lsl #16
-	movk x1, #34913, lsl #32
-	movk x1, #61756, lsl #48
-	str x1, [x0, #864]
-	movz x1, #46665, lsl #0
-	movk x1, #37757, lsl #16
-	movk x1, #31057, lsl #32
-	movk x1, #39006, lsl #48
-	str x1, [x0, #872]
-	movz x1, #992, lsl #0
-	movk x1, #61271, lsl #16
-	movk x1, #20800, lsl #32
-	movk x1, #60564, lsl #48
-	str x1, [x0, #880]
-	movz x1, #59242, lsl #0
-	movk x1, #63857, lsl #16
-	movk x1, #25955, lsl #32
-	movk x1, #37890, lsl #48
-	str x1, [x0, #888]
-	mov v29.d[0], x30
-	bl {vg_brainpoolp512r1_mul}
-	umov x30, v29.d[0]
+	bl {vg_brainpoolp512r1_comb}
 	ldr x1, [x0, #64]
 	str x1, [x0, #5104]
 	ldr x1, [x0, #72]
@@ -413,9 +339,27 @@ vg_ec_brainpoolp512r1_public_key:
 	movz x15, #0, lsl #0
 	movz x16, #0, lsl #0
 	movz x17, #0, lsl #0
+	movi v0.2d, #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	movi v3.2d, #0
+	movi v4.2d, #0
+	movi v5.2d, #0
+	movi v6.2d, #0
+	movi v7.2d, #0
 	movi v16.2d, #0
 	movi v17.2d, #0
 	movi v18.2d, #0
+	movi v19.2d, #0
+	movi v20.2d, #0
+	movi v21.2d, #0
+	movi v22.2d, #0
+	movi v23.2d, #0
+	movi v24.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	movi v28.2d, #0
 	movi v29.2d, #0
 	movi v30.2d, #0
 	movi v31.2d, #0

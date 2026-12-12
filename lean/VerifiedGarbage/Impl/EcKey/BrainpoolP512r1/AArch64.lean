@@ -6,6 +6,7 @@ public import VerifiedGarbage.Impl.Scrub.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 public import VerifiedGarbage.Impl.EcKey.AArch64
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP512r1.AArch64
+public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP512r1.AArch64.Comb
 
 @[expose] public section
 
@@ -13,7 +14,7 @@ namespace VG.Impl.EcKey.AArch64
 
 /-- brainpoolp512r1 public-key derivation by the complete ladder. -/
 def publicKeyBrainpoolP512r1 : Prog VG.AArch64.isa :=
-  Cfg.publicKeyWith Ecdsa.AArch64.brainpoolp512r1 Ecdsa.AArch64.BrainpoolP512r1.gMul
+  Cfg.publicKeyWith Ecdsa.AArch64.BrainpoolP512r1.combCfg Ecdsa.AArch64.BrainpoolP512r1.combG
 
 /-! ## The functions, as emitted
 
@@ -32,7 +33,8 @@ def publicKeyBrainpoolP512r1 : Prog VG.AArch64.isa :=
   scrubAll 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16,
       .x17],
-     [.v16, .v17, .v18, .v29, .v30, .v31],
+     [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22,
+      .v23, .v24, .v25, .v26, .v27, .v28, .v29, .v30, .v31],
      []⟩
     EcKey.AArch64.publicKeyBrainpoolP512r1
 

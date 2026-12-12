@@ -31,6 +31,7 @@ meta import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP256r1.Config
 import VerifiedGarbage.Proof.BrainpoolP256r1.HComb
 import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
+import VerifiedGarbage.Proof.Ecdsa.AArch64.CombCall
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP256r1.Config
 meta import VerifiedGarbage.Proof.BrainpoolP256r1.HComb
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
@@ -85,6 +86,11 @@ theorem correct (hC : Law Spec.BrainpoolP256r1.curve) (hI : InvSounds) :
     CombCorrect combCfg comb :=
   hcombCorrect (cfg_ok hI) hC (by decide) (by decide) (Proof.BrainpoolP256r1.hcombOk hC) (by decide) (by decide)
     (by decide +kernel)
+
+/-- A call of the comb's function does what the comb does. -/
+theorem correctG (hC : Law Spec.BrainpoolP256r1.curve) (hI : InvSounds) :
+    CombCorrect combCfg combG :=
+  combCorrect_call (correct hC hI) (by lit_decide)
 
 end VG.Proof.Ecdsa.AArch64.BrainpoolP256r1.Comb
 
@@ -220,7 +226,7 @@ theorem sign_a64 (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Weierst
     (s : State)
     (hs : signAArch64.pre s) :
     ∃ t s', Exec isa signComb s t s' ∧ abiPreserved s s' ∧ signAArch64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := signWith_ok (cfg_ok hI) hL comb (correct hL hI) (pre_of hs)
+  obtain ⟨t, s', he, hsv, hpost⟩ := signWith_ok (cfg_ok hI) hL combG (correctG hL hI) (pre_of hs)
   exact ⟨t, s', he, abiPreserved_ofK he (by lit_decide) hsv, hpost⟩
 
 theorem sign_ct : ConstantTime isa signAArch64.pre signAArch64.pub signComb :=

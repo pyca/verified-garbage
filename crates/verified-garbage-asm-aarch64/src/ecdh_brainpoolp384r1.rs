@@ -85,8 +85,12 @@ bl {vg_brainpoolp384r1_prod}
 .p2align 6",
         vg_brainpoolp384r1_setup = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_setup::vg_brainpoolp384r1_setup,
         vg_brainpoolp384r1_check_point = sym super::ec_brainpoolp384r1_compressed::vg_brainpoolp384r1_check_point::vg_brainpoolp384r1_check_point,
-        vg_brainpoolp384r1_mul = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_mul::vg_brainpoolp384r1_mul,
+        vg_brainpoolp384r1_mul = sym super::ecdh_brainpoolp384r1::vg_brainpoolp384r1_mul::vg_brainpoolp384r1_mul,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_brainpoolp384r1_prod = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_prod::vg_brainpoolp384r1_prod,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp384r1_mul.rs"]
+pub(crate) mod vg_brainpoolp384r1_mul;

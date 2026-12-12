@@ -80,8 +80,12 @@ bl {vg_brainpoolp320r1_prod}
 .p2align 6",
         vg_brainpoolp320r1_setup = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_setup::vg_brainpoolp320r1_setup,
         vg_brainpoolp320r1_check_point = sym super::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_check_point::vg_brainpoolp320r1_check_point,
-        vg_brainpoolp320r1_mul = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul::vg_brainpoolp320r1_mul,
+        vg_brainpoolp320r1_mul = sym super::ecdh_brainpoolp320r1::vg_brainpoolp320r1_mul::vg_brainpoolp320r1_mul,
         vg_inv5 = sym super::ec_brainpoolp320r1::vg_inv5::vg_inv5,
         vg_brainpoolp320r1_prod = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_prod::vg_brainpoolp320r1_prod,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp320r1_mul.rs"]
+pub(crate) mod vg_brainpoolp320r1_mul;
