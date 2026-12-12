@@ -1316,36 +1316,7 @@ end VG.Proof.Gcm.AArch64.Pmull
 namespace VG.Proof.Gcm.AArch64.Pmull
 
 open VG VG.AArch64 VG.Proof.Gcm.AArch64
-open VG.Impl.Gcm.AArch64.Pmull (prologueT powersS body)
-
-private theorem hashEight_ok (s : State) (hp : Pm s) (hn : nb s = 8) :
-    WP isa (.block (prologueT ++ powersS ++ body 8)) s (Inv s 8 8) := by
-  rw [List.append_assoc]
-  rw [WP.block_append_iff]
-  refine (prologueT_ok hp).mono fun _ h => ?_
-  rw [WP.block_append_iff]
-  refine (powersS_ok h).mono fun _ h' => ?_
-  exact body_ok hp (k := 8) (by decide) (by decide) (by decide) (by simp [hn]) h'
-
-private theorem fixedHash_at {code : List Instr} {n : Nat} (s : State)
-    (hc : Covers ([hR s,dR s]++[yR s]) (s.rd++s.wr)) (hw : Covers [yR s] s.wr)
-    (hd : (yR s).Disjoint (dR s)) (keep : ((.block code : Prog isa).allInstrs
-      (fun i => [Reg.x19].all (fun r => !clobbers i r))) = true)
-    (go : ∀ u, Pm u → nb u = nb s → WP isa (.block code) u (Inv u 8 n)) :
-    WP isa (.block code) s fun t => t.v .v0 = ext8 (Ys s n) (Ys s n) ∧ t.mem = s.mem ∧
-      t.sp = s.sp ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.gpr .x19 = s.gpr .x19 := by
-  let u := s.withRegions [hR s, dR s] [yR s]
-  have hp : Pm u := {
-    h_in := ⟨hR s, by simp [u], by
-      change (hR s).Contains (s.gpr .x0 + 0#64) 16
-      rw [BitVec.add_zero]; exact Region.contains_self _ _⟩
-    d_in := by change dR s ∈ [hR s, dR s]; simp
-    y_in := List.mem_singleton_self _
-    y_d := hd }
-  refine WP.narrow (WP.gprs (go u hp rfl) (rs := [.x19]) keep rfl) hc hw ?_ rfl
-  intro t hrd hwr hsp _ hi
-  obtain ⟨inv, keep⟩ := hi
-  refine ⟨ρ_inj (by rw [ρ_ext8_self]; exact inv.y), inv.mem, hsp, hrd, hwr, keep _ (by simp)⟩
+open VG.Impl.Gcm.AArch64.Pmull (body)
 
 /-- One fixed eight-block fold using a caller's read-only cached powers. -/
 theorem hashEightWith_at (s : State) (hn : nb s = 8)

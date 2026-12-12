@@ -13,7 +13,6 @@ import VerifiedGarbage.Proof.TripleDes.Bytes
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.TripleDes.X86_64.FunctionsLit
 public import VerifiedGarbage.Proof.TripleDes.X86_64.ConstantTime
-import VerifiedGarbage.Proof.TripleDes.X86_64.Key.Copy
 public import VerifiedGarbage.Proof.TripleDes.KeyMemory
 public import VerifiedGarbage.Proof.Framework.Semantics
 import VerifiedGarbage.Proof.TripleDes.Schedule

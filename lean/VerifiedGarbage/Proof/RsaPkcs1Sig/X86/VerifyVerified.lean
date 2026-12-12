@@ -4,12 +4,13 @@ public import VerifiedGarbage.Impl.RsaPkcs1Sig.X86.Verify
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.X86.RelCT
 public import VerifiedGarbage.Proof.Rsa.Contract
-public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyEncoding
+public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.EncodeHash
+public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyContext
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyFnInput
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyGeometry
+public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyLocal
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyPublicCall
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyPublicPre
-public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyStatus
 public import VerifiedGarbage.Proof.Weierstrass.PointContract
 public import VerifiedGarbage.Spec.RsaPkcs1Sig.Contract
 public import VerifiedGarbage.Spec.RsaPkcs1Sig.Precomputed
@@ -20,6 +21,7 @@ import VerifiedGarbage.Proof.Dsa.X86.RandomSignCorrect
 import VerifiedGarbage.Proof.Dsa.X86.TimingBlocks
 import VerifiedGarbage.Proof.Dsa.X86.VerifyingABI
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.Framework.Sig
@@ -28,17 +30,248 @@ import VerifiedGarbage.Proof.Mont.X86.Instr
 import VerifiedGarbage.Proof.Rsa.BytesFrame
 import VerifiedGarbage.Proof.Rsa.X86.PrivReleaseTiming
 import VerifiedGarbage.Proof.Rsa.X86.PrivSetupTiming
+import VerifiedGarbage.Proof.Rsa.X86.PrivZeroTest
+import VerifiedGarbage.Proof.RsaPkcs1Sig.Mem
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Verify
+import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.Compare
+import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.Encode
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.EncodeDispatch
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.EncodeTiming
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignRestore
-import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyCmpArgs
-import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyEncArgs
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyPublicBytes
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyRegions
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyStackWord
 import VerifiedGarbage.Spec.Weierstrass
 
+
+/-! # Compare the public RSA result against the separately encoded digest -/
+
+@[expose] public section
+namespace VG.Proof.RsaPkcs1Sig.X86.Ver
+open VG VG.X86 VG.X86.Wp VG.Proof.Bignum.X86 VG.Proof.Mont.X86
+open VG.Impl.RsaPkcs1Sig.X86.Verify
+
+theorem cmpArgs_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State} (h : Context g bs s) :
+    WP isa (.block cmpArgs) s fun t => Context g bs t ∧ t.mem = s.mem ∧
+      Keeps [.esi, .edi, .ecx] s t ∧ t.gpr .esi = g.em1 ∧ t.gpr .edi = g.em2 ∧
+      t.gpr .ecx = BitVec.ofNat 32 g.length := by
+  unfold cmpArgs lea incoming stackAt
+  refine wp_movS rfl fun a A _ => ?_
+  refine wp_addS rfl fun b B _ => ?_
+  refine wp_movS rfl fun c C _ => ?_
+  refine wp_addS rfl fun d D _ => ?_
+  have K : Keeps [.esi, .edi, .ecx] s d := (A.keeps.mono (by decide)).trans
+    ((B.keeps.mono (by decide)).trans ((C.keeps.mono (by decide)).trans (D.keeps.mono (by decide))))
+  have M : d.mem = s.mem := D.mem.trans (C.mem.trans (B.mem.trans A.mem))
+  have hd := h.after (by rw [M]; exact Frame.refl _ _) K (K.1 .esp (by decide))
+  refine wp_ldm rfl (hd.readArg (by decide : 1 < 13)) fun t T => WP.block_nil ?_
+  have kt := K.trans (T.keeps.mono (by decide))
+  have mt := T.mem.trans M
+  refine ⟨h.after (by rw [mt]; exact Frame.refl _ _) kt (kt.1 .esp (by decide)), mt, kt, ?_, ?_, ?_⟩
+  · rw [T.other .esi (by decide), D.other .esi (by decide), C.other .esi (by decide), B.gpr, A.gpr, h.sp]
+    rfl
+  · rw [T.other .edi (by decide), D.gpr, C.gpr, B.other .esp (by decide), A.other .esp (by decide), h.sp]
+    rfl
+  · rw [T.gpr, hd.argumentValue (by decide : 1 < 13)]
+    rfl
+
+theorem compare_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State} (h : Context g bs s)
+    (src : s.gpr .esi = g.em1) (dst : s.gpr .edi = g.em2) (cnt : s.gpr .ecx = BitVec.ofNat 32 g.length) :
+    WP isa VG.Impl.RsaPkcs1Sig.X86.compare s fun t => Context g bs t ∧ t.mem = s.mem ∧
+      Keeps [.esi, .edi, .ebp, .eax, .edx, .ecx] s t ∧
+      (t.gpr .ebp = 0 ↔ Spec.Rsa.bytesAt s.mem (byteAddr g.em1) g.length =
+        Spec.Rsa.bytesAt s.mem (byteAddr g.em2) g.length) := by
+  have em1Fit := h.valid.encodingFit (d := em1Offset)
+    (by have := h.valid.maxLength; simp only [em1Offset, VG.Impl.RsaPkcs1Sig.X86.Verify.frameBytes]; omega_using [this])
+  have read1 : InRegions (s.rd ++ s.wr) (byteAddr g.em1) g.length := by
+    obtain ⟨r, hr, hc⟩ := h.em1Write
+    exact ⟨r, List.mem_append_right _ hr, hc⟩
+  have read2 : InRegions (s.rd ++ s.wr) (byteAddr g.em2) g.length := by
+    obtain ⟨r, hr, hc⟩ := h.em2Write
+    exact ⟨r, List.mem_append_right _ hr, hc⟩
+  refine WP.mono (VG.Proof.RsaPkcs1Sig.X86.compare_ok s
+    (by have := h.valid.minLength; omega_using [this]) (by have := h.valid.maxLength; omega_using [this])
+    em1Fit h.em2Fit read1 read2 src dst cnt) ?_
+  rintro t ⟨eq, M, K⟩
+  exact ⟨h.after (by rw [M]; exact Frame.refl _ _) K (K.1 .esp (by decide)), M, K, eq⟩
+
+end VG.Proof.RsaPkcs1Sig.X86.Ver
+
+end
+
+/-! # Load the public encoder arguments without changing memory -/
+
+@[expose] public section
+namespace VG.Proof.RsaPkcs1Sig.X86.Ver
+open VG VG.X86 VG.X86.Wp VG.Impl.RsaPkcs1Sig.X86.Verify VG.Proof.Mont.X86
+
+theorem encArgs_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State}
+    (h : Context g bs s) :
+    WP isa (.block encArgs) s fun t => Context g bs t ∧ t.mem = s.mem ∧
+      Keeps [.edi, .ecx, .edx, .esi, .ebp] s t ∧
+      t.gpr .edi = g.em2 ∧ t.gpr .ecx = BitVec.ofNat 32 g.length ∧
+      t.gpr .edx = g.hash ∧ t.gpr .esi = g.sources 2 ∧ t.gpr .ebp = BitVec.ofNat 32 g.digestLength := by
+  unfold encArgs incoming stackAt
+  refine wp_movS rfl fun a A _ => ?_
+  refine wp_addS rfl fun b B _ => ?_
+  have hb : Context g bs b := h.after (by rw [B.mem, A.mem]; exact Frame.refl _ _)
+    (A.keeps.widen B.keeps (by decide)) (by rw [B.other .esp (by decide), A.other .esp (by decide)])
+  refine wp_ldm rfl (hb.readArg (by decide : 1 < 13)) fun c C => ?_
+  have hc : Context g bs c := hb.after (by rw [C.mem]; exact Frame.refl _ _) C.keeps (C.other .esp (by decide))
+  refine wp_ldm rfl (hc.readArg (by decide : 4 < 13)) fun d D => ?_
+  have hd : Context g bs d := hc.after (by rw [D.mem]; exact Frame.refl _ _) D.keeps (D.other .esp (by decide))
+  refine wp_ldm rfl (hd.readArg (by decide : 5 < 13)) fun e E => ?_
+  have he : Context g bs e := hd.after (by rw [E.mem]; exact Frame.refl _ _) E.keeps (E.other .esp (by decide))
+  refine wp_ldm rfl (he.readArg (by decide : 6 < 13)) fun t T => WP.block_nil ?_
+  have K : Keeps [.edi, .ecx, .edx, .esi, .ebp] s t :=
+    (A.keeps.mono (by decide)).trans ((B.keeps.mono (by decide)).trans
+      ((C.keeps.mono (by decide)).trans ((D.keeps.mono (by decide)).trans
+        ((E.keeps.mono (by decide)).trans (T.keeps.mono (by decide))))))
+  have M : t.mem = s.mem := T.mem.trans (E.mem.trans (D.mem.trans (C.mem.trans (B.mem.trans A.mem))))
+  refine ⟨h.after (by rw [M]; exact Frame.refl _ _) K (K.1 .esp (by decide)), M, K, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [T.other .edi (by decide), E.other .edi (by decide), D.other .edi (by decide), C.other .edi (by decide), B.gpr, A.gpr, h.sp]
+    rfl
+  · rw [T.other .ecx (by decide), E.other .ecx (by decide), D.other .ecx (by decide), C.gpr, hb.argumentValue (by decide : 1 < 13)]
+    rfl
+  · rw [T.other .edx (by decide), E.other .edx (by decide), D.gpr, hc.argumentValue (by decide : 4 < 13)]
+    rfl
+  · rw [T.other .esi (by decide), E.gpr, hd.argumentValue (by decide : 5 < 13)]
+    rfl
+  · rw [T.gpr, he.argumentValue (by decide : 6 < 13)]
+    rfl
+
+end VG.Proof.RsaPkcs1Sig.X86.Ver
+
+end
+
+/-! # Encode the digest into the private frame and retain its exact bytes -/
+
+@[expose] public section
+namespace VG.Proof.RsaPkcs1Sig.X86.Ver
+open VG VG.X86 VG.Proof.Bignum.X86 VG.Proof.Mont.X86 VG.WriteBytes
+open VG.Impl.RsaPkcs1Sig.X86.Verify
+
+theorem encoding_pre {g : Geometry} {bs : Fin 5 → List Byte} {s : State}
+    (h : Context g bs s) (dst : s.gpr .edi = g.em2)
+    (len : s.gpr .ecx = BitVec.ofNat 32 g.length) (hash : s.gpr .edx = g.hash)
+    (src : s.gpr .esi = g.sources 2) (count : s.gpr .ebp = BitVec.ofNat 32 g.digestLength) :
+    EPre s g.hash g.length := by
+  have df := h.valid.digestBound
+  refine ⟨hash, len, h.valid.maxLength, ⟨by rw [dst]; exact h.em2Fit, ?_⟩, ?_⟩
+  · intro i hi
+    rw [dst, byteAddr_add (by have := h.em2Fit; omega_using [hi, this])]
+    exact CallLay.inRegions_sub (off := i) h.em2Write (by omega_using [hi]) (by have := h.valid.maxLength; omega_using [this])
+  · rw [count, BitVec.toNat_ofNat, Nat.mod_eq_of_lt df]
+    refine ⟨by rw [src]; exact (h.sources 2).fits, ?_, ?_⟩
+    · intro i hi
+      rw [src, byteAddr_add (by have := (h.sources 2).fits; change (g.sources 2).toNat + g.digestLength ≤ 2 ^ 32 at this; omega_using [hi, this])]
+      exact CallLay.inRegions_sub (off := i) (h.sources 2).read (by exact Nat.succ_le_of_lt hi) (by change g.digestLength < 2 ^ 64; omega_using [df])
+    · intro i hi j hj eq
+      rw [src, byteAddr_add (by have := (h.sources 2).fits; change (g.sources 2).toNat + g.digestLength ≤ 2 ^ 32 at this; omega_using [hi, this]),
+        dst, byteAddr_add (by have := h.em2Fit; omega_using [hj, this])] at eq
+      have sep := ((h.valid.stackSources 2).sub_left (fun x hx => h.valid.innerSub x (h.em2Sub x hx))).symm
+      apply sep (byteAddr (g.sources 2) + BitVec.ofNat 64 i)
+      · exact Offset.contains_base _ (by change i + 1 ≤ g.digestLength; omega_using [hi]) (by omega_using [df, hi])
+      · rw [eq]
+        exact Offset.contains_base _ (by omega_using [hj]) (by have := h.valid.maxLength; omega_using [hj, this])
+
+def Encoded (g : Geometry) (bs : Fin 5 → List Byte) (s : State) : Prop :=
+  match encodeId g.hash (bs 2) g.length with
+  | none => s.gpr .eax = 0
+  | some em => s.gpr .eax = 1 ∧ Spec.Rsa.bytesAt s.mem (byteAddr g.em2) g.length = em
+
+theorem encoding_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State}
+    (h : Context g bs s) (dst : s.gpr .edi = g.em2)
+    (len : s.gpr .ecx = BitVec.ofNat 32 g.length) (hash : s.gpr .edx = g.hash)
+    (src : s.gpr .esi = g.sources 2) (count : s.gpr .ebp = BitVec.ofNat 32 g.digestLength) :
+    WP isa VG.Impl.RsaPkcs1Sig.X86.encode s fun t => Context g bs t ∧
+      Frame [⟨byteAddr g.em2, g.length⟩] s.mem t.mem ∧ Keeps clob s t ∧ Encoded g bs t := by
+  refine WP.mono (encode_ok (encoding_pre h dst len hash src count)) ?_
+  intro t post
+  obtain ⟨K, out⟩ := post
+  have df := h.valid.digestBound
+  rw [src, count, BitVec.toNat_ofNat, Nat.mod_eq_of_lt df] at out
+  have digestBytes : Spec.Rsa.bytesAt s.mem (byteAddr (g.sources 2)) g.digestLength = bs 2 := (h.sources 2).bytes
+  rw [digestBytes] at out
+  cases result : encodeId g.hash (bs 2) g.length with
+  | none =>
+    rw [result] at out
+    have F : Frame [⟨byteAddr g.em2, g.length⟩] s.mem t.mem := by
+      rw [out.2]
+      exact Frame.refl _ _
+    refine ⟨h.after (F.sub ?_) K (K.1 .esp (by decide)), F, K, ?_⟩
+    · intro r hr; obtain rfl := List.mem_singleton.mp hr
+      exact ⟨g.innerRegion, by simp [bodyWrites], h.em2Sub⟩
+    · simp only [Encoded, result]; exact out.1
+  | some em =>
+    rw [result] at out
+    have length : em.length = g.length := by
+      unfold encodeId at result
+      cases hh : Spec.RsaPkcs1Sig.Hash.ofId g.hash.toNat with
+      | none => simp [hh] at result
+      | some hv => simp only [hh, Option.bind_some] at result; exact encode_length result
+    have F : Frame [⟨byteAddr g.em2, g.length⟩] s.mem t.mem := by
+      rw [out.2, dst]
+      exact writeBytes_frame _ _ _ (by rw [length]; exact Region.contains_self _ _)
+    refine ⟨h.after (F.sub ?_) K (K.1 .esp (by decide)), F, K, ?_⟩
+    · intro r hr; obtain rfl := List.mem_singleton.mp hr
+      exact ⟨g.innerRegion, by simp [bodyWrites], h.em2Sub⟩
+    · simp only [Encoded, result]
+      refine ⟨out.1, ?_⟩
+      rw [out.2, dst, ← length]
+      exact bytesAt_writeBytes _ _ _ (by rw [length]; have := h.valid.maxLength; omega_using [this])
+
+end VG.Proof.RsaPkcs1Sig.X86.Ver
+
+end
+
+/-! # Save and mask the public operation's status without branching on it -/
+
+@[expose] public section
+namespace VG.Proof.RsaPkcs1Sig.X86.Ver
+open VG VG.X86 VG.X86.Wp VG.Proof.Bignum.X86 VG.Proof.Mont.X86
+open VG.Impl.RsaPkcs1Sig.X86.Verify
+
+def savedStatus (g : Geometry) (s : State) : BitVec 32 :=
+  s.mem.readW (byteAddr g.stack + BitVec.ofNat 64 statusOffset) 32
+
+theorem save_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State} (h : Context g bs s) :
+    WP isa (.block [.store (stackAt statusOffset) .eax]) s fun t => Context g bs t ∧
+      savedStatus g t = s.gpr .eax ∧ Frame [localRegion g statusOffset 4] s.mem t.mem ∧ Keeps [] s t := by
+  unfold stackAt
+  refine wp_stm rfl (by rw [h.address (by decide)]; exact h.inner.write (by decide)) fun t T => WP.block_nil ?_
+  have M : t.mem = s.mem.writeW (byteAddr g.stack + BitVec.ofNat 64 statusOffset) (s.gpr .eax) := by
+    rw [T.mem, h.address (by decide)]
+  have F : Frame [localRegion g statusOffset 4] s.mem t.mem := by
+    rw [M]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  refine ⟨h.after (F.sub ?_) (T.keeps []) (congrFun T.gpr .esp), ?_, F, T.keeps []⟩
+  · intro r hr; obtain rfl := List.mem_singleton.mp hr
+    exact ⟨g.innerRegion, by simp [bodyWrites], localSub (by decide)⟩
+  · unfold savedStatus
+    rw [M, Mem.readW_writeW_self32]
+
+theorem result_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State} (h : Context g bs s) :
+    WP isa (.block result) s fun t => Context g bs t ∧ t.mem = s.mem ∧ Keeps [.eax, .ecx] s t ∧
+      t.gpr .eax = BitVec.ofNat 32 (decide (s.gpr .ebp = 0)).toNat &&& savedStatus g s := by
+  unfold result
+  rw [WP.block_append_iff]
+  refine WP.mono (VG.Proof.Rsa.X86.PrivChecked.zeroTest_ok s) ?_
+  rintro a ⟨value, M, K⟩
+  have ha := h.after (by rw [M]; exact Frame.refl _ _) K (K.1 .esp (by decide))
+  unfold stackAt
+  refine wp_ldm rfl (by rw [ha.address (by decide)]; exact ha.inner.read (by decide)) fun b B => ?_
+  refine wp_logicS (.inl rfl) rfl fun t T => WP.block_nil ?_
+  have kt : Keeps [.eax, .ecx] s t := (K.mono (by decide)).trans
+    ((B.keeps.mono (by decide)).trans (T.keeps.mono (by decide)))
+  have mt := T.mem.trans (B.mem.trans M)
+  refine ⟨h.after (by rw [mt]; exact Frame.refl _ _) kt (kt.1 .esp (by decide)), mt, kt, ?_⟩
+  rw [T.gpr, B.other .eax (by decide), value, B.gpr, ha.address (by decide), M]
+  rfl
+
+end VG.Proof.RsaPkcs1Sig.X86.Ver
+
+end
 
 /-! # The encoded-digest check is masked by the saved checked-RSA status -/
 

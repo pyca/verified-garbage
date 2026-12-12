@@ -50,7 +50,6 @@ import VerifiedGarbage.Proof.Bignum.Arm.MergeAcceptanceLayout
 import VerifiedGarbage.Proof.Bignum.Arm.RestoreBase
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Bignum.Octets
-import VerifiedGarbage.Proof.Bignum.Arm.SaveAcceptanceLayout
 public import VerifiedGarbage.Proof.Bignum.Arm.CrtWorkspaceState
 public import VerifiedGarbage.Proof.Bignum.Arm.SavedOperandState
 import VerifiedGarbage.Proof.Bignum.Arm.CrtSelectWorkspace

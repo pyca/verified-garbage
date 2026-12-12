@@ -4,7 +4,6 @@ public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignFnInput
 public import VerifiedGarbage.Spec.RsaPkcs1Sig.Contract
 
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignABI
-public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignEntryReady
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignRegions
 import VerifiedGarbage.Proof.Bignum.X86.ReverseRegion
 import VerifiedGarbage.Proof.Framework.Offset

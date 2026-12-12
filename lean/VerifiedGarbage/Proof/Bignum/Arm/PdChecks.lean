@@ -1,6 +1,5 @@
 module
 
-import VerifiedGarbage.Proof.Bignum.Arm.PdCheckFirst
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Proof.Bignum.Arm.PdCheckState
@@ -9,7 +8,6 @@ public import VerifiedGarbage.Proof.Bignum.Arm.RoundState
 public import VerifiedGarbage.Proof.Bignum.Words
 import VerifiedGarbage.Proof.Bignum.Arm.PdOdd
 import VerifiedGarbage.Proof.Bignum.Arm.MergeAcceptanceLayout
-import VerifiedGarbage.Proof.Bignum.Arm.SaveAcceptanceLayout
 import VerifiedGarbage.Proof.Bignum.Arm.ArrayCompare
 import VerifiedGarbage.Proof.Bignum.Arm.LayoutFrameReady
 

@@ -1,14 +1,12 @@
 module
 
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.EncodeDispatch
-import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.EncodeHead
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.EncodePadding
 import VerifiedGarbage.Proof.Mont.X86.Instr
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.PlainSimp
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.EncodeBytes
 public import VerifiedGarbage.Spec.Rsa.Contract
-import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.EncodeCopyStep
 import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Cast5.X86.Run
 import VerifiedGarbage.Proof.Bignum.X86.ReverseRegion

@@ -31,7 +31,6 @@ public import VerifiedGarbage.Impl.Dsa.AArch64.Generation.PShape
 import VerifiedGarbage.Proof.Dsa.AArch64.Generation.HashShape
 import VerifiedGarbage.Proof.Dsa.AArch64.Generation.QShapeCT
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
-import VerifiedGarbage.Proof.Dsa.AArch64.Generation.PHashArgs
 meta import VerifiedGarbage.Impl.Dsa.AArch64.Generation.PShape
 meta import VerifiedGarbage.Proof.Dsa.AArch64.Generation.QShapeCT
 meta import VerifiedGarbage.Proof.Framework.RelCTAssoc

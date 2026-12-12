@@ -58,7 +58,6 @@ import VerifiedGarbage.Proof.MillerRabin.AArch64.CallerContext
 import VerifiedGarbage.Proof.MillerRabin.AArch64.CallerSave
 import VerifiedGarbage.Proof.MillerRabin.AArch64.Context
 import VerifiedGarbage.Proof.MillerRabin.AArch64.Core
-import VerifiedGarbage.Proof.MillerRabin.AArch64.Prepared
 import VerifiedGarbage.Proof.MillerRabin.Representation
 import VerifiedGarbage.Proof.MlKem.AArch64.Wp
 import VerifiedGarbage.Proof.Rsa.AArch64.CTBase

@@ -3,8 +3,6 @@ module
 public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTResult
 public import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.WitnessEnd
 import VerifiedGarbage.Proof.Bignum.Arm.StackOnlyCT
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTCandidateResult
-import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTLimitedResult
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CTShape
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateBuffers
 import VerifiedGarbage.Proof.Ffdh.Arm.ParameterCandidate.CandidateHalve
