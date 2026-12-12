@@ -11,8 +11,9 @@ writes the artifacts of the Go ABI0 target on arm64 with
 (`TCB/AArch64/Go/Target.lean`): its printer (`TCB/AArch64/Go/Print.lean`),
 its stubs, and what it refuses: a function any of whose lines names `R28`
 (a branch on `x28`, which the printer's check of instructions does not see:
-`namesR28`), and one whose stack is over what the linker allows a `NOSPLIT`
-chain (`checkStackBudget`).
+`namesR28`), one whose stack is over what the linker allows a `NOSPLIT`
+chain (`checkStackBudget`), and one with more arguments on the stack than
+the stub has registers to copy them by (`stackRegs`).
 
 Each verified function is a file-local `NOSPLIT|NOFRAME|TOPFRAME` function.
 Its code writes the stack pointer only in its frames (`alloc`, `free`; the
@@ -51,9 +52,10 @@ every chain of `NOSPLIT` functions from a stub, which are exact: the
 printer prints every write of the stack pointer as an instruction the
 assembler tracks. It allows a chain `StackNosplitBase` (800) bytes, less
 the call into the stub; the emitter refuses a function whose stack, with
-the stub's frame and the 16 bytes it reserves below it (`stubStack`), is
-over 792 bytes (`checkStackBudget`), so that the error is the emitter's,
-not the linker's.
+the stub's frame and what it reserves below it for the function's stack
+arguments and its saved frame pointer (`stubStack`, which grows with the
+number of stack arguments), is over 792 bytes (`checkStackBudget`), so that
+the error is the emitter's, not the linker's.
 
 ## Stubs
 
@@ -68,12 +70,33 @@ contracts let it write anything below its stack pointer
 
 1. loads the arguments from the argument frame (`name+off(FP)`) into the
    AAPCS64 argument registers, in the order of the signature's words
-   (`AArch64.argRegs`, `AArch64.abi`), a 32-bit one with `MOVWU`;
-2. moves the stack pointer down 16 bytes (`SUB $16, RSP`), below the saved
-   frame pointer, which the function's stack then does not reach;
-3. calls the function (`BL`);
-4. moves the stack pointer back (`ADD $16, RSP`), and stores the result, if
+   (`AArch64.argRegs`, `AArch64.abi`), and the `n` after the eighth, which
+   AAPCS64 passes on the stack, into `R9`, `R10`, … (`stackRegs`); a 32-bit
+   one with `MOVWU`, which clears the upper half of the register.
+   All of them before the stack pointer moves: the assembler turns an
+   offset of `FP` into one of `RSP` by the frame's size alone, not by the
+   moves of the stack pointer in the body (`cmd/internal/obj/arm64/asm7.go`,
+   `aclass`, `NAME_PARAM`: `c.autosize + a.Offset + 8`);
+2. moves the stack pointer down `S = 8 n + 8` bytes rounded up to 16
+   (`stackBelow`: `SUB $S, RSP`; 16 with no stack argument), as Go's ABI
+   keeps it aligned to 16 bytes ("The stack pointer, RSP, grows down and is
+   always aligned to 16 bytes", `cmd/compile/abi-internal.md`, "arm64
+   architecture", "Stack layout");
+3. stores the stack arguments at the new stack pointer, the `i`-th (from 0)
+   at `8i(RSP)` (`MOVD`, the whole 8-byte slot), where AAPCS64 passes them
+   (`AArch64.stackArgAddr`: stage C puts each at the next stacked argument
+   address, which stage A sets to `sp`, each in a slot of 8 bytes, and
+   Apple's arm64 ABI puts the layouts `AArch64.abi` models at the same
+   offsets: `pairedNarrowStack`);
+4. calls the function (`BL`);
+5. moves the stack pointer back (`ADD $S, RSP`), and stores the result, if
    the function returns one (`MOVW R0, ret+off(FP)`).
+
+The stack arguments end at `8 n` bytes above the function's stack pointer,
+at most `S - 8` and so below the saved frame pointer at `-8(RSP)` of the
+stub, which the function then does not reach: it may only read its stack
+arguments (`AArch64.abi`'s `argArea` is read-only), and its calls and frames
+use only the stack below its stack pointer (`Abi.reserved`).
 
 What the function leaves below the stack pointer is what its caller left
 there and public data (`AArch64.NoResidue`). It leaves `x28` (`g`), `x29`
@@ -92,10 +115,27 @@ calls `g`. -/
 def namesR28 (s : String) : Bool :=
   ((s.map fun c => if c.isAlphanum then c else ' ').splitOn " ").any (· == "R28")
 
-/-- The stack the stub uses below its caller's stack pointer: its frame, of
-16 bytes of locals, 8 for the link register and 8 more for the frame
-pointer (`preprocess`'s `extrasize`), and the 16 it reserves below it. -/
-def stubStack : Nat := 48
+/-- The registers a stub copies the arguments it passes on the stack by
+(see "Stubs"): `R9`–`R15`, which carry no argument and have no fixed meaning
+in Go's ABI on arm64 (not `R16`/`R17`, which the linker's trampolines may
+overwrite, nor `R18`, the platform register). A function with more
+arguments on the stack has no stub. -/
+def stackRegs : List Reg := [.x9, .x10, .x11, .x12, .x13, .x14, .x15]
+
+/-- How far the stub moves the stack pointer down before the call, for `n`
+arguments on the stack: their `8 n` bytes, and 8 for the frame pointer Go
+saved below the stub's stack pointer, rounded up to 16 (see "Stubs"). -/
+def stackBelow (n : Nat) : Nat := roundUp (8 * n + 8) 16
+
+/-- The stack the stub of a function with `n` arguments on the stack uses
+below its caller's stack pointer: its frame, of 16 bytes of locals, 8 for
+the link register and 8 more for the frame pointer (`preprocess`'s
+`extrasize`), and what it moves the stack pointer down by below it
+(`stackBelow`: 16 with no stack argument). -/
+def stubStack (n : Nat) : Nat := 32 + stackBelow n
+
+/-- The number of `a`'s arguments that AAPCS64 passes on the stack. -/
+def stackArgs (a : EmitArtifact) : Nat := (a.sig.words 64).length - argRegs.length
 
 /-- The most stack a chain of `NOSPLIT` functions from a stub may use on
 arm64: `StackNosplitBase` (800 bytes), less the call into the stub, as the
@@ -105,17 +145,30 @@ def nosplitLimit : Nat := 792
 /-- Why `a`'s stack and its stub's do not fit what the linker allows (see
 "Stack"), or `none`. -/
 def checkStackBudget (a : EmitArtifact) : Option String :=
-  if a.stack + stubStack ≤ nosplitLimit then none else
-    some s!"uses {a.stack} bytes of stack, which with its stub's {stubStack} is over the \
+  let st := stubStack (stackArgs a)
+  if a.stack + st ≤ nosplitLimit then none else
+    some s!"uses {a.stack} bytes of stack, which with its stub's {st} is over the \
       {nosplitLimit} bytes the Go linker allows a NOSPLIT chain"
+
+/-- Why the stub cannot pass `a`'s arguments (more on the stack than
+`stackRegs`), or its stack does not fit (`checkStackBudget`), or `none`. -/
+def refuse (a : EmitArtifact) : Option String :=
+  if stackArgs a ≤ stackRegs.length then checkStackBudget a else
+    some s!"takes {stackArgs a} arguments on the stack, more than the {stackRegs.length} \
+      registers its stub copies them by"
 
 /-- The body of the stub of the file-local function `fn` (see "Stubs"). -/
 def stub (fn : String) (frame : Frame) (_enter : Option String) : String :=
-  let loads := (frame.args.zip argRegs).map fun ((w, o), reg) =>
+  let load (w : Word) (o : Nat) (reg : Reg) :=
     if w.size == 4 then s!"\tMOVWU {w.name}+{o}(FP), {reg.go}\n"
     else s!"\tMOVD {w.name}+{o}(FP), {reg.go}\n"
-  String.join loads ++
-  s!"\tSUB $16, RSP\n\tBL {local_ fn}\n\tADD $16, RSP\n" ++
+  let loads := (frame.args.zip argRegs).map fun ((w, o), reg) => load w o reg
+  let stack := (frame.args.drop argRegs.length).zip stackRegs
+  let below := stackBelow stack.length
+  String.join loads ++ String.join (stack.map fun ((w, o), reg) => load w o reg) ++
+  s!"\tSUB ${below}, RSP\n" ++
+  String.join (stack.zipIdx.map fun ((_, reg), i) => s!"\tMOVD {reg.go}, {8 * i}(RSP)\n") ++
+  s!"\tBL {local_ fn}\n\tADD ${below}, RSP\n" ++
   (match frame.ret with | some r => s!"\tMOVW R0, ret+{r}(FP)\n" | none => "") ++ "\tRET\n"
 
 /-- Go's ABI0 on arm64, for the Go emitter. -/
@@ -127,9 +180,9 @@ def arch : Arch where
   textFlags := "NOSPLIT|NOFRAME|TOPFRAME"
   symLine reg sym := s!"MOVD ${sym}, {reg}"
   argRegs := argRegs.length
-  stubFrame := 16
+  stubFrame _ := 16
   stub := stub
-  refuse := checkStackBudget
+  refuse := refuse
   refuseLine l := if namesR28 l then
     some "names x28, which holds Go's g at every instruction" else none
 

@@ -76,4 +76,37 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
    \tADD $16, RSP\n\
    \tRET\n"
 
+-- A function with arguments after the eighth: loaded into `R9`, … before the
+-- stack pointer moves (the assembler's offsets of `FP` do not follow it), then
+-- stored at the new stack pointer, which moves down 8 bytes more than they
+-- take, rounded up to 16, so that they end below the saved frame pointer.
+#guard AArch64Go.arch.stubAsm "vg_s"
+    "a uint64, b uint64, c uint64, d uint64, e uint64, f uint64, g2 uint64, h uint64, i uint32, j uint64"
+    ([⟨"a", 8, true⟩, ⟨"b", 8, true⟩, ⟨"c", 8, true⟩, ⟨"d", 8, true⟩, ⟨"e", 8, true⟩,
+      ⟨"f", 8, true⟩, ⟨"g2", 8, true⟩, ⟨"h", 8, true⟩, ⟨"i", 4, true⟩, ⟨"j", 8, true⟩]) false [] none =
+  "\n// func vgS(a uint64, b uint64, c uint64, d uint64, e uint64, f uint64, g2 uint64, h uint64, i uint32, j uint64)\n\
+   TEXT ·vgS(SB), NOSPLIT, $16-80\n\
+   \tMOVD a+0(FP), R0\n\
+   \tMOVD b+8(FP), R1\n\
+   \tMOVD c+16(FP), R2\n\
+   \tMOVD d+24(FP), R3\n\
+   \tMOVD e+32(FP), R4\n\
+   \tMOVD f+40(FP), R5\n\
+   \tMOVD g2+48(FP), R6\n\
+   \tMOVD h+56(FP), R7\n\
+   \tMOVWU i+64(FP), R9\n\
+   \tMOVD j+72(FP), R10\n\
+   \tSUB $32, RSP\n\
+   \tMOVD R9, 0(RSP)\n\
+   \tMOVD R10, 8(RSP)\n\
+   \tBL vg_s<>(SB)\n\
+   \tADD $32, RSP\n\
+   \tRET\n"
+-- The stub's stack grows with its stack arguments: 48 bytes with none.
+#guard AArch64Go.stubStack 0 = 48 && AArch64Go.stubStack 1 = 48 &&
+  AArch64Go.stubStack 2 = 64 && AArch64Go.stubStack 7 = 96
+
+-- No parameter is named `g`, which the assembler reads as the register.
+#guard !Go.goIdent "g" && Go.goIdent "g2"
+
 end VG.Test.AArch64Go
