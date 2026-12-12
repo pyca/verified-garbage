@@ -120,4 +120,49 @@ def combHJ (s : Nat) : Prog isa :=
   .seq (K.roundsHJ s (s - 1)) <|
   .seq (fprogB K.cold K.outOpsZ) (.block K.outFix)
 
+/-! ## A narrower top comb
+
+The combs of `K` are the `J / s` full ones, of `K.w` teeth; above them, a top
+comb of `t` teeth (#7307's `HambShort`), its table of `2^(t - 1)` entries at
+the static `tsym`. Its configuration (`topCfg`) is `K`'s with `t` teeth, its
+bits from the top comb's first, and its table at `tsym`: with `rbx = 0`, its
+digit, selection and negation (`hdigit`, `selectL`, `hnegY`) are the top
+comb's. -/
+
+/-- The top comb's configuration: `t` teeth, one comb a round (`J = s`, its `t s`
+bits), its bits from the top comb's (`J / s` full combs of `w s` bits below
+it), its table at `tsym`. -/
+def topCfg (s t : Nat) (tsym : String) : TCombCfg :=
+  { K with w := t, J := s, kbytes := t * s, bits := K.bits + K.J / s * (K.w * s), tsym := tsym }
+
+/-- The top comb of round `i` (`Kt`, `rbx = 0`): its entry, negated if its top tooth
+is clear, added to `A` by the mixed addition, then `A = D` (and `ZZZ = neg`). -/
+def stepTop (Kt : TCombCfg) (s i : Nat) : Prog isa :=
+  .seq (.block ([.mov32 .rbx (.imm 0)] ++ Kt.hdigit s i)) <|
+  .seq Kt.selectL <|
+  .seq (.block (Kt.hnegY s i)) <|
+  .seq (fprogB K.M (maddZ K.SZ K.A K.EZ K.D)) <|
+  .block K.copyZ
+
+/-- `roundsHJ` with a top comb (`Kt`): each round, after its doubling, adds the
+top comb's entry, then the `J / s` full combs' from the last down. -/
+def roundsHJT (Kt : TCombCfg) (s : Nat) : Nat → Prog isa
+  | 0 => .block []
+  | i + 1 => .seq K.dblHJ <| .seq (K.stepTop Kt s i) <|
+      .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s)))]) <|
+      .seq (.loop (K.stepHJ s i) .ne) (roundsHJT Kt s i)
+
+/-- The signed comb with a top comb (`Kt`): `A` the top comb's entry of round
+`s - 1`, then the full combs' from the last down, each later round adding the
+top comb's entry and then the full combs' to `A` doubled; then `A` in
+projective coordinates (`outOpsZ`, `outFix`). -/
+def combHJT (Kt : TCombCfg) (s : Nat) : Prog isa :=
+  .seq (.block ([.mov32 .rbx (.imm 0)] ++ Kt.hdigit s (s - 1))) <|
+  .seq Kt.selectL <|
+  .seq (.block (Kt.hnegY s (s - 1) ++ copyPt K.M.n K.A K.E ++ copy K.M.n K.S.t5 K.E.z ++
+    [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J / s)))])) <|
+  .seq (.loop (K.stepHJ s (s - 1)) .ne) <|
+  .seq (K.roundsHJT Kt s (s - 1)) <|
+  .seq (fprogB K.cold K.outOpsZ) (.block K.outFix)
+
 end VG.Impl.Weierstrass.X86_64.TCombCfg

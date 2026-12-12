@@ -44,10 +44,6 @@ call {vg_brainpoolp224r1_mul_p}
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_add_complete.rs"]
-pub(crate) mod vg_brainpoolp224r1_add_complete;
-
-#[rustfmt::skip]
 #[path = "internal/vg_brainpoolp224r1_affine_x.rs"]
 pub(crate) mod vg_brainpoolp224r1_affine_x;
 

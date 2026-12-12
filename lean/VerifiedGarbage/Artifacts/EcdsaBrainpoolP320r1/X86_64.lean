@@ -85,7 +85,7 @@ open VG.Proof.HmacTable.X86_64 (tables names)
 
 def artifactsFor (vs : List Proof.Pbkdf2.Md.X86_64.MdHash)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) : List (Artifact X86_64.target) :=
-  if hv : OK vs ∧ "VG_BRAINPOOLP320R1_COMB" ∉ names vs then [
+  if hv : OK vs ∧ "VG_BRAINPOOLP320R1_COMB" ∉ names vs ∧ "VG_BRAINPOOLP320R1_COMB_TOP" ∉ names vs then [
     Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1SignApi.artifact X86_64.target
       { tables := [("hmac", tables vs)]
         code := Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (brainpoolp320r1 hasLaw.law hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries vs)

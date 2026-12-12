@@ -483,7 +483,7 @@ theorem mulBaseHJ_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Poin
   -- The comb, from the bits of `B = (k + c₀) mod 2^N`.
   obtain hF : TCombFixedZ (c.combCfgHJ h) c.C base size s₃ ((k + c.hcombC0 h.d h.s) % 2 ^ c.hcombN h.d h.s)
       (s.syms h.d.tsym) (tcombWords (c.combCfgHJ h).M.n (2 ^ (64 * (c.combCfgHJ h).M.n)) c.C.p h.d.tbl) := by
-    refine ⟨fun x hx => ?_, hz₃, fun t ht => ?_, Nat.mod_lt _ (Nat.two_pow_pos _),
+    refine ⟨fun x hx => ?_, hz₃, fun t ht => ?_,
       by rw [sy₃, sy₂, sy₁]; rfl, hTM₃, hout⟩
     · simp only [combRo, TCombCfg.toComb, Cfg.combCfgHJ, Cfg.combCfg, Cfg.rcbSlots, List.mem_cons,
         List.not_mem_nil, or_false] at hx
@@ -508,7 +508,7 @@ theorem mulBaseHJ_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Poin
     show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₃.mem _ (c.sl EM) c.n) = _
     have e' : h.dblA = true := e
     simp only [e₃, e', ↓reduceIte]; exact toM_cmont hc _⟩
-  refine WP.seq (WP.mono_syms (combHJ_ok (tcombLayHJ hc hf) hC hf.ord (hValsHJ hc hf) hc.p_lt hDb hs₃
+  refine WP.seq (WP.mono_syms (combHJ_ok (tcombLayHJ hc hf) hC (zDvd_of_hVals hC hf.ord (hValsHJ hc hf)) (hValsHJ hc hf) hc.p_lt hDb hs₃
     (modP_of hc hmp₃) hF rfl (hcombN_eqHJ h) (by show h.d.w * h.s < 2 ^ 31; rw [hf.s2]; omega_arith) (by show c.n ≤ 10; omega_arith)
     (by rw [hf.s2]; decide) hnc.1 hnc.2
     hsafe)

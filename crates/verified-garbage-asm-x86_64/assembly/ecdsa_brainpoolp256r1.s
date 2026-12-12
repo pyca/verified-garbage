@@ -164,9 +164,9 @@ vg_ecdsa_brainpoolp256r1_verify:
 	mov QWORD PTR [rdi+2344], rax
 	movabs rax, -2248146447105115833
 	mov QWORD PTR [rdi+2352], rax
-	movabs rax, -6124240106195211487
+	movabs rax, 3099131930659564321
 	mov QWORD PTR [rdi+2360], rax
-	mov eax, 511
+	xor eax, eax
 	mov QWORD PTR [rdi+2368], rax
 	mov r8, QWORD PTR [rdi+2336]
 	add r8, QWORD PTR [rdi+1152]

@@ -38,7 +38,8 @@ which is `Proof.Ecdsa.X86_64.BrainpoolP224r1.signX86_64`).
 namespace VG.Proof.Ecdsa.Rfc6979.X86_64
 
 open VG VG.X86_64
-open VG.Proof.Ecdsa.X86_64.BrainpoolP224r1 (brainpoolp224r1W brainpoolp224r1W_length brainpoolp224r1SatMem brainpoolp224r1SatMem_held)
+open VG.Proof.Ecdsa.X86_64.BrainpoolP224r1 (brainpoolp224r1W brainpoolp224r1W_length brainpoolp224r1TW_length brainpoolp224r1SatMem brainpoolp224r1SatMem_held
+  brainpoolp224r1SatMem_heldT)
 
 theorem coreK_brainpoolp224r1 : coreK Impl.Ecdsa.X86_64.brainpoolp224r1S = Proof.Ecdsa.X86_64.BrainpoolP224r1.signX86_64 :=
   rfl
@@ -80,11 +81,13 @@ def brainpoolp224r1 (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve)
 theorem brainpoolp224r1T_verified (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve)
     (hI : Weierstrass.X86_64.InvSounds)
     (vs : List Proof.Pbkdf2.Md.X86_64.MdHash)
-    (h : OK vs ∧ "VG_BRAINPOOLP224R1_COMB" ∉ Proof.HmacTable.X86_64.names vs) :
+    (h : OK vs ∧ "VG_BRAINPOOLP224R1_COMB" ∉ Proof.HmacTable.X86_64.names vs ∧
+      "VG_BRAINPOOLP224R1_COMB_TOP" ∉ Proof.HmacTable.X86_64.names vs) :
     Verified X86_64.target (signCodeT (brainpoolp224r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1 Impl.Ecdsa.X86_64.brainpoolp224r1S.combConsts vs) := by
-  have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1) h.1 brainpoolp224r1SatMem h.2
-    (by rw [brainpoolp224r1W_length]; decide) brainpoolp224r1SatMem_held (by decide) rfl
+  have hsat := sat_two (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1) h.1 brainpoolp224r1SatMem h.2.1 h.2.2 (by decide)
+    (by rw [brainpoolp224r1W_length]; decide) (by rw [brainpoolp224r1TW_length]; decide) brainpoolp224r1SatMem_held brainpoolp224r1SatMem_heldT
+    (by decide) rfl
   exact signT_verified ⟨rfl, by decide, by decide⟩ rfl h.1 hsat
 
 
@@ -95,7 +98,8 @@ theorem brainpoolp224r1_stub (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (
 
 /-- `vg_ecdsa_brainpoolp224r1_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Fn.sign`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
-theorem brainpoolp224r1T_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_BRAINPOOLP224R1_COMB" ∉ Proof.HmacTable.X86_64.names vs)
+theorem brainpoolp224r1T_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_BRAINPOOLP224R1_COMB" ∉ Proof.HmacTable.X86_64.names vs ∧
+      "VG_BRAINPOOLP224R1_COMB_TOP" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (brainpoolp224r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1.tries vs))
       (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1 Impl.Ecdsa.X86_64.brainpoolp224r1S.combConsts vs) 32 :=

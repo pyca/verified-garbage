@@ -49,8 +49,12 @@ call {vg_brainpoolp224r1_affine_x}
         vg_brainpoolp224r1_setup = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_setup::vg_brainpoolp224r1_setup,
         vg_brainpoolp224r1_peer = sym super::ec_brainpoolp224r1_compressed::vg_brainpoolp224r1_peer::vg_brainpoolp224r1_peer,
         vg_brainpoolp224r1_check_point = sym super::ec_brainpoolp224r1_compressed::vg_brainpoolp224r1_check_point::vg_brainpoolp224r1_check_point,
-        vg_brainpoolp224r1_add_complete = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_add_complete::vg_brainpoolp224r1_add_complete,
+        vg_brainpoolp224r1_add_complete = sym super::ecdh_brainpoolp224r1::vg_brainpoolp224r1_add_complete::vg_brainpoolp224r1_add_complete,
         vg_brainpoolp224r1_inv_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_inv_mod_p::vg_brainpoolp224r1_inv_mod_p,
         vg_brainpoolp224r1_affine_x = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_affine_x::vg_brainpoolp224r1_affine_x,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp224r1_add_complete.rs"]
+pub(crate) mod vg_brainpoolp224r1_add_complete;
