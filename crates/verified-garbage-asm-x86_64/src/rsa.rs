@@ -2047,6 +2047,10 @@ pub(crate) mod vg_rsa_divide_words;
 pub(crate) mod vg_rsa_divsteps;
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_generate_shared.rs"]
+pub(crate) mod vg_rsa_generate_shared;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_inverse.rs"]
 pub(crate) mod vg_rsa_inverse;
 
@@ -2143,16 +2147,8 @@ pub(crate) mod vg_rsa_pkcs1_sign_precomputed_shared;
 pub(crate) mod vg_rsa_pkcs1_verify_precomputed_shared;
 
 #[rustfmt::skip]
-#[path = "internal/vg_rsa_prime_search.rs"]
-pub(crate) mod vg_rsa_prime_search;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_prime_search_adx.rs"]
-pub(crate) mod vg_rsa_prime_search_adx;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_prime_search_ifma.rs"]
-pub(crate) mod vg_rsa_prime_search_ifma;
+#[path = "internal/vg_rsa_prime_search_shared.rs"]
+pub(crate) mod vg_rsa_prime_search_shared;
 
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_private_checked_precomputed.rs"]

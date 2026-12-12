@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_rsa_keygen_candidate.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_rsa_keygen_candidate_shared.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_rsa_keygen_candidate:
+vg_rsa_keygen_candidate_shared:
 	mov r11, QWORD PTR [rsp+32]
 	mov QWORD PTR [r11], rbx
 	mov QWORD PTR [r11+8], rbp
@@ -404,31 +404,31 @@ vg_rsa_keygen_candidate:
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
-	call {vg_rsa_mont_mul}
+	call QWORD PTR [rsp+448]
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
-	call {vg_rsa_mont_mul}
+	call QWORD PTR [rsp+448]
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
-	call {vg_rsa_mont_mul}
+	call QWORD PTR [rsp+448]
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
-	call {vg_rsa_mont_mul}
+	call QWORD PTR [rsp+448]
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
-	call {vg_rsa_mont_mul}
+	call QWORD PTR [rsp+448]
 	mov edx, 4
 	mov ecx, 4
 	mov r8d, 4
-	call {vg_rsa_mont_mul}
+	call QWORD PTR [rsp+448]
 	mov edx, 6
 	mov ecx, 4
 	mov r8d, 7
-	call {vg_rsa_mont_mul}
+	call QWORD PTR [rsp+448]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+112]
 	mov rax, QWORD PTR [rdi+48]
@@ -787,7 +787,7 @@ vg_rsa_keygen_candidate:
 	mov edx, 5
 	mov ecx, 1
 	mov r8d, 4
-	call {vg_rsa_mont_mul}
+	call QWORD PTR [rsp+448]
 	mov rax, QWORD PTR [rdi+48]
 	mov rcx, 208
 	imul rcx, rax
@@ -799,7 +799,7 @@ vg_rsa_keygen_candidate:
 	mov rdx, 28
 	imul rsi, rdx
 	add rsi, 88
-	call {vg_miller_rabin_round}
+	call QWORD PTR [rsp+456]
 	mov rdi, rbx
 	mov eax, eax
 	xor ecx, ecx
