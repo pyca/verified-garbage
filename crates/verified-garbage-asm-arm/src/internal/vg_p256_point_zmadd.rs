@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_p256_point_zmadd() {
     core::arch::naked_asm!(
-        r"mov r12, r0
+        r"b.w 97f
+.space 0
+97:
+mov r12, r0
 str lr, [r12, #3584]
 mov r0, r12
 movw r1, #3648
@@ -99,7 +102,8 @@ movw r2, #3776
 movw r3, #3744
 bl {vg_p256_sub_mod_p}
 ldr lr, [r12, #3584]
-bx lr",
+bx lr
+.space 60",
         vg_p256_mul_mod_p = sym crate::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
         vg_p256_sub_mod_p = sym crate::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,
     )
