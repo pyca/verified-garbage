@@ -47,6 +47,34 @@ open Spec.Weierstrass
 
 variable {C : Curve}
 
+/-- Field operations of a modulus whose products are written out call nothing. -/
+theorem fprogB_inline_self {M : Mod} (h₁ : M.fn = none) (h₂ : Mont.callOf M = none) (ops : List FOp) :
+    (fprogB M ops).inline = fprogB M ops := by
+  have hop : ∀ op, opProg M op = .block (opCode M op) := fun op => by
+    cases op <;> simp [opProg, fnCall?, opCall?, h₁, h₂]
+  unfold fprogB
+  induction ops with
+  | nil => rfl
+  | cons op ops ih =>
+    cases ops with
+    | nil => simp only [List.map, progs, hop]; rfl
+    | cons op' ops' =>
+      simp only [List.map] at ih ⊢
+      simp only [progs, Code.inline, hop] at ih ⊢
+      rw [ih]
+
+/-- The XYZZ formulas of `K`, called or not (`xyzzFn`), are their code inlined. -/
+theorem xcall_inline (K : TCombCfg) (op : String) (ops : List FOp) :
+    (K.xcall op (fprogB K.M ops)).inline = (fprogB K.M ops).inline := by
+  unfold TCombCfg.xcall
+  split
+  · split
+    · rename_i h
+      simp only [Bool.and_eq_true, Option.isNone_iff_eq_none] at h
+      exact (fprogB_inline_self h.1 h.2 ops).symm
+    · rfl
+  · rfl
+
 def dblZAN : List FOp := dblZA ⟨9, 10, 0, 1, 2, 3, 4, 5⟩ ⟨11, 12, 13⟩ ⟨14, 15, 16⟩ ⟨6, 7, 8⟩
 
 theorem dblZAN_ok : NumOk dblZAN := ⟨by decide, by decide, by decide⟩
@@ -386,8 +414,9 @@ theorem stepHJ_ok {K : TCombCfg} {base : Addr} {size B nc st i : Nat} {T : Addr}
     have : nc ≤ st * nc := Nat.le_mul_of_pos_left nc (by omega_using [hi])
     omega_arith
   show WP isa (.seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.hdigit st i)) (.seq K.selectL (.seq (.block (K.hnegY st i))
-    (.seq (fprogB K.M (maddZ K.SZ K.A K.EZ K.D)).inline
+    (.seq (K.xcall "madd" (fprogB K.M (maddZ K.SZ K.A K.EZ K.D))).inline
       (.block (K.copyZ ++ [.alu .test .rbx (.reg .rbx)])))))) s _
+  rw [xcall_inline]
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono_syms (decRbx_ok s hj (by omega_using [hjn, hnc64]) hI.rbx) fun s₁ ⟨b₁, k₁⟩ sy₁ => ?_
@@ -534,7 +563,8 @@ theorem stepTop_ok {K : TCombCfg} {base : Addr} {size B B' nc st i t q : Nat} {T
   obtain hNZ : NeZero C.p := ⟨by omega_using [hp0]⟩
   show WP isa (.seq (.block ([.mov32 .rbx (.imm 0)] ++ (K.topCfg st t tsT).hdigit st i))
     (.seq (K.topCfg st t tsT).selectL (.seq (.block ((K.topCfg st t tsT).hnegY st i))
-    (.seq (fprogB K.M (maddZ K.SZ K.A K.EZ K.D)).inline (.block K.copyZ))))) s _
+    (.seq (K.xcall "madd" (fprogB K.M (maddZ K.SZ K.A K.EZ K.D))).inline (.block K.copyZ))))) s _
+  rw [xcall_inline]
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono_syms (movRbx_ok s (v := 0) (by decide)) fun s₁ ⟨b₁, k₁⟩ sy₁ => ?_
@@ -676,7 +706,8 @@ theorem dblHJ_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr} {P
   obtain I : Inv K.M base size C.p (· ∈ combSlots K.toComb) (rcbR K.SZ K.A K.AZ) (tmv C K.M.n base s) s :=
     ⟨hI.scr, hI.mod, fun x hx => hSl x (List.mem_append_right _ hx), hlt, fun _ _ => rfl⟩
   cases hdA : K.dblA
-  · show WP isa (.seq (fprogB K.M (K.dblZK K.SZ K.A K.AZ K.D)).inline (.block K.copyZ)) s _
+  · show WP isa (.seq (K.xcall "dbl" (fprogB K.M (K.dblZK K.SZ K.A K.AZ K.D))).inline (.block K.copyZ)) s _
+    rw [xcall_inline]
     simp only [TCombCfg.dblZK, hdA, Bool.false_eq_true, ↓reduceIte]
     refine WP.seq (WP.mono_syms (dblZ_ok hL.comb.lay hV.unit (rcbApart_Z hL (Or.inr rfl)) hSl I (fun _ h => h))
       fun s₄ ⟨P₄, I₄, t₄⟩ sy₄ => ?_)
@@ -701,7 +732,8 @@ theorem dblHJ_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr} {P
     rwa [hC.add_zmul hP, ← Int.two_mul] at h
   · obtain hA : tmv C K.M.n base s K.S.a = Fin.ofNat C.p C.a := by
       rw [← hDb.2 hdA]; unfold tmv; rw [hro _ (by simp [combRo, TCombCfg.toComb])]
-    show WP isa (.seq (fprogB K.M (K.dblZK K.SZ K.A K.AZ K.D)).inline (.block K.copyZ)) s _
+    show WP isa (.seq (K.xcall "dbl" (fprogB K.M (K.dblZK K.SZ K.A K.AZ K.D))).inline (.block K.copyZ)) s _
+    rw [xcall_inline]
     simp only [TCombCfg.dblZK, hdA, ↓reduceIte]
     refine WP.seq (WP.mono_syms (dblZA_ok hL.comb.lay hV.unit (rcbApart_Z hL (Or.inr rfl)) hSl I (fun _ h => h))
       fun s₄ ⟨P₄, I₄, t₄⟩ sy₄ => ?_)

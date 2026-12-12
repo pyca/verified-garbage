@@ -82,6 +82,10 @@ structure TCombCfg where
   /-- The function of the products of what the comb with Jacobian additions
   runs once, after its loop (`coldMod`), if any. -/
   coldFn : Option String := none
+  /-- The curve of the functions that the signed comb with XYZZ additions calls for its
+  mixed addition and its doubling, `vg_<curve>_comb_madd` and `vg_<curve>_comb_dbl`
+  (`TCombCfg.xcall`), so that its loops share their code; inline if none. -/
+  xyzzFn : Option String := none
 
 /-- The accumulators of the selection: `xmm0`, `xmm1`, …, sixteen bytes of the
 entry each. -/

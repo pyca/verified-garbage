@@ -259,6 +259,10 @@ structure Cfg where
   Hamburg's signed comb from the tables of `gtab`, whose additions are those
   for `a = -3`, mixed but for the doubling (`gMulM3`), in place of `comb`'s. -/
   hmb : Nat := 0
+  /-- For Hamburg's comb with a top comb (`hmb` and `gtop`): the scalars its last addition
+  fails for, each with its `[k]G`, affine, which `vg_<curve>_mul_base` sets after it
+  (`hfixOne`). -/
+  hfix : List (Nat × Nat × Nat) := []
 
 namespace Cfg
 
@@ -526,6 +530,60 @@ def hm3Dbl (d : CombData) (s : Nat) : Prog isa :=
 /-- `R = [k]G` by the signed comb for `a = -3` (`hm3Add`, `hm3Dbl`). -/
 def gMulM3 (d : CombData) (s : Nat) : Prog isa := c.gMulGW d s (c.hm3Add d s) (c.hm3Dbl d s)
 
+/-! ### With XYZZ additions and a narrower top comb
+
+The full combs are `d`'s rows (`d.tbl`, of `d.w` teeth); above them, a top comb of `t`
+teeth whose row is the configuration's `gtop` (at its static). The comb adds by the
+XYZZ mixed addition and doubles by the formulas for any `a` (`TCombCfg.dblA`), `a` and
+`S.b3` (which neither formula reads) `a R mod p` at `ap`: the setup's (`AP`), or one
+that `vg_<curve>_mul_base` puts in its own `EM`. -/
+
+/-- The bits the comb with a top comb of `t` teeth reads: `w s` for each full comb, `t s`. -/
+def hcombNT (d : CombData) (s t : Nat) : Nat := d.w * s * d.tbl.length + t * s
+
+/-- The offset `c₀ = (2^N - 1 - n) / 2` of the scalar it reads. -/
+def hcombC0T (d : CombData) (s t : Nat) : Nat := (2 ^ hcombNT d s t - 1 - c.C.n) / 2
+
+/-- The slots of the comb with XYZZ additions: `rcbSlots`, its `a` and `b3` (not read)
+`a R mod p` at `ap`. -/
+def rcbSlotsA (ap : Nat := AP) : RcbSlots := { c.rcbSlots with a := c.sl ap, b3 := c.sl ap }
+
+/-- Its full combs' configuration: `combCfgG`'s, `d.tbl.length` combs a round, doubling for
+any `a` (read at `ap`), its additions and doubling calls of `fn`'s functions if any. -/
+def combCfgGT (d : CombData) (s : Nat) (ap : Nat := AP) (fn : Option String := none) : TCombCfg :=
+  { c.combCfgG d s with
+    S := c.rcbSlotsA ap
+    J := s * d.tbl.length
+    kbytes := d.w * (s * d.tbl.length)
+    dblA := true
+    xyzzFn := fn }
+
+/-- `R = [k]G` by the signed comb with a top comb of `t` teeth, its table at `tsT`. -/
+def gMulGT (d : CombData) (s t : Nat) (tsT : String) (ap : Nat := AP) (fn : Option String := none) :
+    Prog isa :=
+  (c.combCfgGT d s ap fn).combHJT ((c.combCfgGT d s ap fn).topCfg s t tsT) s
+
+/-- The teeth of a top comb of the row `row`, of `2^(t - 1)` entries. -/
+def topTeeth (row : List (Nat × Nat)) : Nat := row.length.log2 + 1
+
+/-- The name of the curve of `vg_<curve>_mul_base` (`mulBase`). -/
+def mulBaseCurve : String :=
+  match c.mulBase with
+  | some C => C.curve
+  | none => "curve"
+
+/-- `vg_<curve>_mul_base`'s body with Hamburg's comb with a top comb (`hmb`, `gtop`):
+`k + c₀` into `DX` (`n + 1` words), the table of its low `n` words' bits, `a R mod p` in
+`EM`, the comb (`gMulGT`, its additions and doubling calls of `vg_<curve>_comb_madd` and
+`vg_<curve>_comb_dbl`), and the results for the scalars its last addition fails for
+(`hfix`, `hfixOne`). -/
+def mulBaseT (d : CombData) (s : Nat) (top : String × List (Nat × Nat)) : Prog isa :=
+  .seq (.block (WinCfg.addConst c.n (c.sl K) (c.sl DX) (c.hcombC0T d s (topTeeth top.2)))) <|
+  .seq (bits (c.sl DX) (bitsAt c.n 0) (8 * c.n)) <|
+  .seq (.block (setConst c.n (c.sl EM) (c.mont c.C.a))) <|
+  .seq (c.gMulGT d s (topTeeth top.2) top.1 EM (some c.mulBaseCurve)) <|
+  .block (c.hfix.flatMap c.hfixOne)
+
 /-- The tables `vg_<curve>_mul_base` reads: `comb`'s, or `gtab`'s for
 a signed comb (`hcomb`, `hmb`). -/
 def mulBaseTbl : Option CombData := if c.hmb = 0 ∧ c.hcomb.isNone = true then c.comb else c.gtab
@@ -737,14 +795,16 @@ def scalar : Prog isa :=
 /-- `vg_<curve>_mul_base`'s body: the table of `k`'s bits, then `[k]G` into
 `R` (`gMulK`); with a signed comb with Jacobian additions (`hcomb`),
 `mulBaseH`; for Hamburg's comb with the mixed addition (`hmb`), the bits of
-`k + c₀` (`hPrepB`), then `[k]G` into `R` by it (`gMulM3`). -/
+`k + c₀` (`hPrepB`), then `[k]G` into `R` by it (`gMulM3`), or with a top comb
+(`gtop`), `mulBaseT`. -/
 def mulBaseBody : Prog isa :=
   match c.hcomb with
   | some h => c.mulBaseH h
   | none =>
-    match c.hmb, c.gtab with
-    | s + 1, some d => .seq (c.hPrepB d (s + 1) (c.sl K)) (c.gMulM3 d (s + 1))
-    | _, _ => .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) c.gMulK
+    match c.hmb, c.gtab, c.gtop with
+    | s + 1, some d, some top => c.mulBaseT d (s + 1) top
+    | s + 1, some d, none => .seq (c.hPrepB d (s + 1) (c.sl K)) (c.gMulM3 d (s + 1))
+    | _, _, _ => .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) c.gMulK
 
 /-- Where `vg_<curve>_mul_base` keeps the callee-saved registers, which it
 changes: `ACC`'s slot, part of its own working space, and for fewer than six

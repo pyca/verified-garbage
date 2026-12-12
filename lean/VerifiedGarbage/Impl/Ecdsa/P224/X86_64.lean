@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64
-public import VerifiedGarbage.Impl.P224.HCombTable
+public import VerifiedGarbage.Impl.P224.HComb2Table
 
 /-! # ECDSA over P-224 on x86-64: four-word field elements and scalars -/
 
@@ -11,20 +11,28 @@ namespace VG.Impl.Ecdsa.X86_64
 
 open VG.X86_64
 
-/-- The signed comb's tables: for `c < 16`, `m < 64`, the entry `m` of comb `c`
-(`hVal 7 2 c m`) times `P = [(n + 1) / 2]G` (`Impl/P224/HCombTable.lean`). -/
+/-- The signed comb's full combs' tables: for `c < 18`, `m < 32`, the entry `m` of comb
+`c` (`hVal 6 2 c m`) times `P = [(n + 1) / 2]G` (`Impl/P224/HComb2Table.lean`). -/
 def p224HComb : CombData :=
-  { w := 7, tbl := Impl.P224.hcomb, start := (0, 0), tsym := "VG_P224_HCOMB" }
+  { w := 6, tbl := Impl.P224.hcomb2.take 18, start := (0, 0), tsym := "VG_P224_HCOMB" }
+
+/-- The top comb's table, of 4 teeth: for `m < 8`, `[2^216 hVal 4 2 0 m]P`. -/
+def p224HTop : String × List (Nat × Nat) := ("VG_P224_HCOMB_TOP", Impl.P224.hcomb2.getD 18 [])
 
 /-- P-224 as the code has it. `[k]G` for the signature and the public key is a
-call of `vg_p224_mul_base` (`Cfg.mulBase`), by the signed comb of 16 combs of
-7 teeth, 2 bits apart, from the tables of `p224HComb` (`gtab`, `hmb`): 31
-mixed additions and a doubling. -/
+call of `vg_p224_mul_base` (`Cfg.mulBase`), by the signed comb of 18 combs of
+6 teeth and a top comb of 4, 2 bits apart, from the tables of `p224HComb` and
+`p224HTop` (`gtab`, `gtop`, `hmb`, `Cfg.mulBaseT`): 37 XYZZ mixed additions (calls of
+`vg_p224_comb_madd`) and a doubling (`vg_p224_comb_dbl`); its last addition fails for
+`k = 1235` and `n - 1235` only, whose `[k]G` it sets after it (`hfix`). -/
 def p224 : Cfg where
   n := 4
   C := Spec.P224.curve
   gtab := some p224HComb
+  gtop := some p224HTop
   hmb := 2
+  hfix := [(1235, Impl.P224.hcomb2G1235.1, Impl.P224.hcomb2G1235.2),
+    (Spec.P224.curve.n - 1235, Impl.P224.hcomb2G1235.1, Spec.P224.curve.p - Impl.P224.hcomb2G1235.2)]
   mulBase := some Impl.Weierstrass.MulBase.p224
   inverse := some Impl.Weierstrass.Inverse.p224
   invShared := true
