@@ -46,7 +46,7 @@ theorem prims_okWith (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation := .scal
   streams4 := v.ok.streams4.imp fun _ h => calleeOf h
   dot := fun c hc => calleeOf (v.ok.dot c hc)
   invNtt := calleeOf v.ok.invNtt
-  keccak := ⟨Q, rfl, rfl, rfl, rfl⟩
+  keccak := .of_permutation Q rfl rfl rfl
 
 /-! For any implementation of the polynomial arithmetic and of the
 permutation, that key generation never writes `rsp` is checked by evaluating

@@ -1159,7 +1159,7 @@ theorem sealRest_ok {S : Nat} (v : GcmImpl) {s s₁ : State} (hs : sealPre S s) 
         (inc32 (Spec.Gcm.j0 (ctxH s.mem Ctx) (bytesAt s.mem Np nl))) (bytesAt s.mem D n) := by
     rw [List.nil_append, hc₂, hD₂, Proof.Gcm.gctr_eq]; rfl
   rw [he] at htag
-  rw [hdata, out₆, htag, Spec.Gcm.encryptWith, Proof.Gcm.fullTag_eq,
+  rw [hdata, out₆, htag]; dsimp only [Spec.Gcm.encryptWith]; rw [Proof.Gcm.fullTag_eq,
     List.take_of_length_le (by rw [Proof.Cmac.toBytes_length])]
   rfl
 

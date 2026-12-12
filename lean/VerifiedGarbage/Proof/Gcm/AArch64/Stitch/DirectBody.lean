@@ -440,7 +440,7 @@ theorem generalBody_ok {o s : State} {wn : Nat} (v : GcmImpl) (stitch : Bool) (e
   rw [Clen,encrypt] at data
   rw [Clen,encrypt,ciphU] at tag
   change Spec.Gcm.encryptWith _ _ 16 iv (Gather.pt o cnt) aad = (bytesAt z.mem O n,_)
-  rw [data,tag,Spec.Gcm.encryptWith,Proof.Gcm.fullTag_eq,List.take_of_length_le (by rw [Proof.Cmac.toBytes_length])]
+  rw [data,tag]; dsimp only [Spec.Gcm.encryptWith]; rw [Proof.Gcm.fullTag_eq,List.take_of_length_le (by rw [Proof.Cmac.toBytes_length])]
   have outlen : (Spec.Gcm.gctr (Spec.Gcm.ctxCiph o.mem C R) (Spec.Gcm.inc32 J) (Gather.pt o cnt)).length = n := by rw [← encrypt, Clen]
   rw [outlen]
 

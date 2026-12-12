@@ -70,7 +70,7 @@ namespace VG.Proof.Rsa.X86.Recover
 open VG VG.X86
 
 /-- The arguments, `edi` and `esp`. -/
-def τA : VG.X86.Taint.T := { regs := .ofList [.edi, .esp], flags := false, argLen := 52 }
+def τA : VG.X86.Taint.T := { regs := .ofList [.edi, .esp], flags := false, argLen := 52, room := 4 }
 
 end VG.Proof.Rsa.X86.Recover
 
@@ -350,7 +350,7 @@ theorem Inputs.argsEq {g : CallGeometry} {s : State} {args : Nat → BitVec 32} 
   have writes : ({g with args := args} : CallGeometry).writes = g.writes := by
     unfold CallGeometry.writes
     rw [buffers 0 (by decide), buffers 2 (by decide)]
-  refine ⟨h.ws, h.lower, h.upper, h.esp, h.room, h.top, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, h.wrEq⟩
+  refine ⟨h.ws, h.lower, h.upper, h.esp, h.room, h.top, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, h.wrEq⟩
   · intro i hi
     change CallArgument s g.B g.Z i (args i)
     rw [eq i hi]
@@ -377,6 +377,7 @@ theorem Inputs.argsEq {g : CallGeometry} {s : State} {args : Nat → BitVec 32} 
   · intro i; rw [buffers _ (by omega_using [])]; exact h.outputWrite i
   · intro i; rw [buffers _ (by omega_using [])]; exact h.outputScratch i
   · intro i j ne; rw [buffers _ (by omega_using []), buffers _ (by omega_using [])]; exact h.outputSeparate i j ne
+  · intro i; rw [buffers _ (by omega_using [])]; exact h.outputStack i
 
 /-- The inputs over a geometry that agrees on the arguments' values and the rest. -/
 theorem Inputs.geoEq {g g' : CallGeometry} {s : State} (h : Inputs g s) (hB : g'.B = g.B) (hZ : g'.Z = g.Z)
@@ -462,7 +463,7 @@ theorem installed_ok {s : State} (a : ABI s) :
     a.stackBound, ?_, ?_,
     (fun i => (a.inputLength i).1), (fun i => (a.inputLength i).2), a.inputFit, ?_, ?_,
     (fun i => (a.outputLength i).1), (fun i => (a.outputLength i).2), a.outputFit, ?_, ?_, a.outputSeparate,
-    k.2.2⟩
+    fun j => ?_, k.2.2⟩
   · intro i hi
     exact (CallArgument.mk (a.stackArgument hi) rfl).keep k (by decide) o
   · intro i hi r hr
@@ -478,6 +479,10 @@ theorem installed_ok {s : State} (a : ABI s) :
     exact List.mem_append_left [⟨(caller s).B, (caller s).Z⟩, ⟨argAddr s 0, 48⟩]
       (ABI.outputMember (s := s) i)
   · exact fun i => a.outScratch _ (ABI.outputMember i)
+  · rw [show (caller s).sp = s.gpr .esp from rfl, below_eq a.stackLow]
+    exact a.belowOut _ (by
+      have : j.val = 0 ∨ j.val = 1 := by omega_using []
+      rcases this with e | e <;> simp [e])
 
 end VG.Proof.Rsa.X86.Recover
 
@@ -730,17 +735,27 @@ open VG.Impl.Rsa.X86.Recover
 open VG.Proof.Rsa.X86.Keys
 open VG.Proof.Bignum.X86.PublicRt (calleeOf argByte_alloc calleeOf_eq rtPub_of)
 
-/-- The return address and the arguments lie apart from every writable region. -/
+/-- The return address and the arguments lie apart from every writable region, and so does the
+stack below `esp`, where calls store their return addresses. -/
 def ArgsOk (s : State) : Prop :=
-  (s.gpr .esp).toNat + 52 ≤ 2 ^ 32 ∧ ∀ r ∈ s.wr, Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 52⟩ r
+  (s.gpr .esp).toNat + 52 ≤ 2 ^ 32 ∧ (∀ r ∈ s.wr, Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 52⟩ r) ∧
+    96 ≤ (s.gpr .esp).toNat ∧ ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) 96) r
 
-/-- The geometry's writable regions lie apart from the return address and the arguments. -/
+/-- The geometry's writable regions lie apart from the return address and the arguments, and from
+the stack below `sp`. -/
 def PubG (g : Geo) : Prop :=
-  g.sp.toNat + 52 ≤ 2 ^ 32 ∧ ∀ r ∈ g.wr, Region.Disjoint ⟨g.sp.setWidth 64, 52⟩ r
+  g.sp.toNat + 52 ≤ 2 ^ 32 ∧ (∀ r ∈ g.wr, Region.Disjoint ⟨g.sp.setWidth 64, 52⟩ r) ∧
+    96 ≤ g.sp.toNat ∧ ∀ r ∈ g.wr, Region.Disjoint (below g.sp 96) r
 
 theorem τA_wf {s : State} (A : ArgsOk s) : VG.X86.Taint.Wf τA s :=
-  VG.X86.Taint.Wf.entry rfl rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
-    fun _ h => (List.not_mem_nil h).elim, fun _ => A, fun _ h => (List.not_mem_nil h).elim⟩
+  VG.X86.Taint.Wf.entryRoom rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
+    fun _ h => (List.not_mem_nil h).elim, fun _ => ⟨A.1, A.2.1⟩, fun _ h => (List.not_mem_nil h).elim⟩
+    fun _ => ⟨by change 4 ≤ _; have := A.2.2.1; omega, fun r hr a h₁ h₂ => A.2.2.2 r hr a (by
+      have low := A.2.2.1
+      simp only [Region.Contains] at h₁ ⊢
+      change ((a - ((s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4)).toNat + 1 ≤ 4) at h₁
+      change (a - (s.gpr .esp - BitVec.ofNat 32 96).setWidth 64).toNat + 1 ≤ 96
+      bv_omega) h₂⟩
 
 section
 variable {g : Geo} {s0 t0 s t : State} {A B AW BW V W : Nat → Nat} {al bl aw bw sl tl : List Nat}

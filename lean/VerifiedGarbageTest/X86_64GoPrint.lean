@@ -40,7 +40,7 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 -- it requires.
 #guard X86_64Go.arch.stubAsm "vg_f" "out *[48]byte, n uint32, p []byte"
     [⟨"out", 8, true⟩, ⟨"n", 4, true⟩, ⟨"p_base", 8, true⟩, ⟨"p_len", 8, true⟩, ⟨"p_cap", 8, false⟩]
-    ["avx2", "sse4.1"]
+    true ["avx2", "sse4.1"]
     (some "vg_mcdt_enter") =
   "\n// func vgF(out *[48]byte, n uint32, p []byte) (ret uint32, ok bool)\n\
    // Requires: AVX2, SSE41\n\
@@ -67,7 +67,7 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 
 -- One that does not still saves MXCSR, and restores it after `LFENCE`: the
 -- function's own code may have changed its status flags.
-#guard X86_64Go.arch.stubAsm "vg_g" "a *[66]byte" [⟨"a", 8, true⟩] [] none =
+#guard X86_64Go.arch.stubAsm "vg_g" "a *[66]byte" [⟨"a", 8, true⟩] true [] none =
   "\n// func vgG(a *[66]byte) (ret uint32, ok bool)\n\
    TEXT ·vgG(SB), NOSPLIT, $8-13\n\
    \tSTMXCSR 0(SP)\n\
@@ -79,12 +79,75 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
    \tMOVB $1, ok+12(FP)\n\
    \tRET\n"
 
+-- A function with no result: the stub returns `ok` alone, right after the
+-- arguments (aligned to 8), on both of its paths.
+#guard X86_64Go.arch.stubAsm "vg_h" "a *[66]byte, n uint32" [⟨"a", 8, true⟩, ⟨"n", 4, true⟩]
+    false [] (some "vg_mcdt_enter") =
+  "\n// func vgH(a *[66]byte, n uint32) (ok bool)\n\
+   TEXT ·vgH(SB), NOSPLIT, $8-17\n\
+   \tSTMXCSR 0(SP)\n\
+   \tCALL vg_mcdt_enter<>(SB)\n\
+   \tCMPL AX, $1\n\
+   \tJNE mode_failed\n\
+   \tMOVQ a+0(FP), DI\n\
+   \tMOVL n+8(FP), SI\n\
+   \tCALL vg_h<>(SB)\n\
+   \tLFENCE\n\
+   \tLDMXCSR 0(SP)\n\
+   \tMOVB $1, ok+16(FP)\n\
+   \tRET\n\
+   mode_failed:\n\
+   \tLDMXCSR 0(SP)\n\
+   \tMOVB $0, ok+16(FP)\n\
+   \tRET\n"
+
+-- A function with arguments after the sixth: each copied by `AX` to its
+-- stub's frame, the first at `0(SP)` (a 32-bit one with `MOVL`), where the
+-- function finds them above its return address, MXCSR saved above them.
+#guard X86_64Go.arch.stubAsm "vg_s" "a uint64, b uint64, c uint64, d uint64, e uint64, f uint64, g2 uint32, h uint64"
+    ([⟨"a", 8, true⟩, ⟨"b", 8, true⟩, ⟨"c", 8, true⟩, ⟨"d", 8, true⟩, ⟨"e", 8, true⟩,
+      ⟨"f", 8, true⟩, ⟨"g2", 4, true⟩, ⟨"h", 8, true⟩]) true [] none =
+  "\n// func vgS(a uint64, b uint64, c uint64, d uint64, e uint64, f uint64, g2 uint32, h uint64) (ret uint32, ok bool)\n\
+   TEXT ·vgS(SB), NOSPLIT, $24-69\n\
+   \tSTMXCSR 16(SP)\n\
+   \tMOVL g2+48(FP), AX\n\
+   \tMOVQ AX, 0(SP)\n\
+   \tMOVQ h+56(FP), AX\n\
+   \tMOVQ AX, 8(SP)\n\
+   \tMOVQ a+0(FP), DI\n\
+   \tMOVQ b+8(FP), SI\n\
+   \tMOVQ c+16(FP), DX\n\
+   \tMOVQ d+24(FP), CX\n\
+   \tMOVQ e+32(FP), R8\n\
+   \tMOVQ f+40(FP), R9\n\
+   \tCALL vg_s<>(SB)\n\
+   \tLFENCE\n\
+   \tLDMXCSR 16(SP)\n\
+   \tMOVL AX, ret+64(FP)\n\
+   \tMOVB $1, ok+68(FP)\n\
+   \tRET\n"
+
 -- Names as Go writes them: initialisms in capitals, and the variable of an
 -- implementation's name, one for the package.
 #guard Go.goName "vg_ecdh_p384_ifma" = "vgECDHP384IFMA"
 #guard Go.goName "vg_ec_p521_public_key_auto" = "vgECP521PublicKeyAuto"
 #guard Go.exportedName "vg_ec_p521_public_key_auto" = "ECP521PublicKeyAuto"
 #guard X86_64Go.arch.featureVar "sse4.1" = "deps.X86HasSSE41"
+#guard Go.exportedName "vg_mlkem768_encaps_auto" = "MLKEM768EncapsAuto"
+#guard Go.goName "vg_mldsa65_sign_avx512" = "vgMLDSA65SignAVX512"
+#guard Go.goName "vg_mlkem768_encaps_vbmi2" = "vgMLKEM768EncapsVBMI2"
+
+-- Each algorithm's functions are a package of their own: the NIST curves'
+-- `nistec`, ML-KEM's `mlkem`; another algorithm has none until it is added.
+#guard Go.packageOf "ec_p384_compressed" = some "nistec"
+#guard Go.packageOf "ecdh_p521" = some "nistec"
+#guard Go.packageOf "ecdsa_p384" = some "nistec"
+#guard Go.packageOf "mlkem768" = some "mlkem"
+#guard Go.packageOf "mlkem1024" = some "mlkem"
+#guard Go.packageOf "mldsa44" = some "mldsa"
+#guard Go.packageOf "mcdt" = none
+#guard Go.packageOf "sha256" = none
+#guard Go.packageDir "mlkem" = "internal/generated/mlkem"
 
 -- A slice is a Go slice, whose length is named as `vet` names it.
 #guard (Go.paramOf ("digest", .slice false .u8 "digest_len")).toOption ==

@@ -8,8 +8,8 @@ import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.Main
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.JacPrefix
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P224.Contract
 import VerifiedGarbage.Proof.Ecdsa.AArch64.P224.Verified
-import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
-import VerifiedGarbage.Proof.P224.HComb
+import VerifiedGarbage.Proof.Ecdsa.AArch64.P224.Comb
+public import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombGeneral
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P224.Lit
@@ -19,8 +19,8 @@ meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.Main
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.JacPrefix
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P224.Contract
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.P224.Verified
-meta import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
-meta import VerifiedGarbage.Proof.P224.HComb
+meta import VerifiedGarbage.Proof.Ecdsa.AArch64.P224.Comb
+meta import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombGeneral
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P224.Lit
@@ -68,11 +68,10 @@ theorem pre_of {s : State} (h : verifyAArch64.pre s) : VPre p224 s := by
 
 private theorem verify_abi : abiK verifyP224 = true := by lit_decide
 
-/-- The verification's `[u]G`, Hamburg's signed comb with direct loads (`hcombM3V_ok`). -/
+/-- The verification's `[u]G`, a call of `vg_p224_comb` (`Ecdsa.AArch64.P224.gMulV_ok`). -/
 theorem gMulV_ok (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds) :
     GMulOk p224 gMulVP224 :=
-  hcombM3V_ok (p224_ok hI).toBaseCfgOk hL (p224_ok hI).am3 (by decide) (Proof.P224.hcombOk hL)
-    (by decide) (by decide) (by decide +kernel) (f := paddP224) rfl projAddAff_vec projAddAff_presV projAddAff_nf
+  VG.Proof.Ecdsa.AArch64.P224.gMulV_ok (p224_ok hI).toBaseCfgOk hL
 
 theorem verify_a64 (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds)
     (s : State)
@@ -99,60 +98,17 @@ theorem verify_checks : VerifyChecks p224 windowCallP224 where
     (by taint_decide)
   after := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
 
-theorem gMulV_digit0 : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0, .x19]))
-    (.block (Impl.Weierstrass.AArch64.decCounter :: (Impl.Ecdsa.Verify.AArch64.GeneralSum.hcombCfg p224 16).hdigit 2 0)) :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x19]) (fun _ _ _ _ h => h) (by taint_decide)
+/-- `[u]G`, by taint tracking: it takes as long whatever `u`. -/
+theorem gMulV_taint : ConstantTime isa (fun _ => True)
+    (AArch64.Taint.AgreeS [p224.tsym] (Taint.ofRegs [.x0])) gMulVP224 :=
+  VG.Taint.constantTime (A := taintS [p224.tsym]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
 
-open VG.Proof.Weierstrass.AArch64 in
-theorem gMulV_rest0 : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0, .x19, .x16]))
-    (.seq (.block (hLoads (Impl.Ecdsa.Verify.AArch64.GeneralSum.hcombCfg p224 16))) (.seq (.block ((Impl.Ecdsa.Verify.AArch64.GeneralSum.hcombCfg p224 16).hnegY 2 0)) (Impl.Ecdsa.Verify.AArch64.GeneralSum.hm3Add p224 16 (Impl.Ecdsa.Verify.AArch64.GeneralSum.affFn paddP224)))) :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x19, .x16]) (fun _ _ _ _ h => h) (by taint_decide)
-
-theorem gMulV_digit1 : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0, .x19]))
-    (.block (Impl.Weierstrass.AArch64.decCounter :: (Impl.Ecdsa.Verify.AArch64.GeneralSum.hcombCfg p224 16).hdigit 2 1)) :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x19]) (fun _ _ _ _ h => h) (by taint_decide)
-
-open VG.Proof.Weierstrass.AArch64 in
-theorem gMulV_rest1 : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0, .x19, .x16]))
-    (.seq (.block (hLoads (Impl.Ecdsa.Verify.AArch64.GeneralSum.hcombCfg p224 16))) (.seq (.block ((Impl.Ecdsa.Verify.AArch64.GeneralSum.hcombCfg p224 16).hnegY 2 1)) (Impl.Ecdsa.Verify.AArch64.GeneralSum.hm3Add p224 16 (Impl.Ecdsa.Verify.AArch64.GeneralSum.affFn paddP224)))) :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x19, .x16]) (fun _ _ _ _ h => h) (by taint_decide)
-
-open VG.Proof.Weierstrass.AArch64 in
-/-- `[u]G`'s parts but the loads of its entries, by taint tracking. -/
-theorem gMulV_checks : HPubChecks (Impl.Ecdsa.Verify.AArch64.GeneralSum.hcombCfg p224 16) 2
-    (Impl.Ecdsa.Verify.AArch64.GeneralSum.hm3Add p224 16 (Impl.Ecdsa.Verify.AArch64.GeneralSum.affFn paddP224))
-    (Impl.Ecdsa.Verify.AArch64.GeneralSum.hm3Dbl p224 16 paddP224) where
-  first := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
-  digit i hi := match i, hi with
-    | 0, _ => gMulV_digit0
-    | 1, _ => gMulV_digit1
-    | _ + 2, h => absurd h (by omega)
-  addr := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x19]) (fun _ _ _ _ h => h) (by taint_decide)
-  rest i hi := match i, hi with
-    | 0, _ => gMulV_rest0
-    | 1, _ => gMulV_rest1
-    | _ + 2, h => absurd h (by omega)
-  restFirst := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x19, .x16]) (fun _ _ _ _ h => h)
-    (by taint_decide)
-  dbl := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
-  set := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
-
-/-- `u + c₀` and its bits, by taint tracking. -/
-theorem gMulV_prep₁ : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0]))
-    (.block (Impl.Weierstrass.AArch64.WinCfg.addConst p224.n (p224.sl XM) (p224.sl T0)
-      (Impl.Ecdsa.Verify.AArch64.GeneralSum.hcombC0 p224 16))) :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
-
-theorem gMulV_prep₂ : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0]))
-    (Impl.Weierstrass.AArch64.bits (p224.sl T0) (bitsAt p224.n 0) (8 * (p224.n + 1))) :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
-
-/-- `[u]G` takes as long for the same `u` (`hcombM3V_ct`). -/
-theorem gMulV_ct (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds) :
-    GMulCT p224 gMulVP224 :=
-  hcombM3V_ct (p224_ok hI).toBaseCfgOk hL (p224_ok hI).am3 (by decide) (Proof.P224.hcombOk hL)
-    (by decide) (by decide) (f := paddP224) rfl projAddAff_vec projAddAff_presV projAddAff_nf
-    gMulV_prep₁ gMulV_prep₂ gMulV_checks
+/-- So `[u]G` takes as long for the same `u` (`GMulCT`). -/
+theorem gMulV_ct : GMulCT p224 gMulVP224 :=
+  fun _ _ _ _ _ _ ⟨hs₁, hs₂, hsp, _, _, hf₁, hf₂, _⟩ e₁ e₂ =>
+    ⟨gMulV_taint _ _ _ _ _ _ trivial trivial ⟨⟨hsp, fun r hr => by
+      rw [Taint.mem_ofRegs, List.mem_singleton] at hr; subst hr; rw [hs₁.x0, hs₂.x0]⟩,
+      fun n hn => by rw [List.mem_singleton] at hn; subst hn; exact hf₁.tsym.trans hf₂.tsym.symm⟩ e₁ e₂, trivial⟩
 
 /-- The contract's public inputs: the pointers, the table, and the key, digest and signature. -/
 theorem verifyPublic_of_spec {s₁ s₂ : State}
@@ -178,7 +134,7 @@ theorem verify_ct (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P224.inst (AArch64.abi.withConsts p224.combConsts)).pre
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P224.inst (AArch64.abi.withConsts p224.combConsts)).pub verifyP224 := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' pre₁ pre₂ pub e₁ e₂
-  exact verify_public_ctWithWindow gMulVP224 windowCallP224 (gMulV_ok hL hI) (gMulV_ct hL hI) (p224_ok hI)
+  exact verify_public_ctWithWindow gMulVP224 windowCallP224 (gMulV_ok hL hI) gMulV_ct (p224_ok hI)
     verify_checks _ _ _ _ _ _
     (pre_of (implies.pre _ pre₁)) (pre_of (implies.pre _ pre₂)) (verifyPublic_of_spec pub) e₁ e₂
 

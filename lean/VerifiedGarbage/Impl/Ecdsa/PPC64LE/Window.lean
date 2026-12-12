@@ -17,7 +17,8 @@ result in `R`.
    `24 n` bytes each, from `bitsAt n 3`): `O = (0 : 1 : 0)` and
    `P = (x : y : 1)` copied in, then `D = P` and, for `e` from 2 to 15,
    `T = D + P` by the complete addition for `a = -3` (`rcb3`), copied to
-   entry `e` and to `D`.
+   entry `e` and to `D`: a loop over the counter `r31 = 15 - e`, the entry's
+   address `r5 = r3 + entry 15 - 24 n r31` (`entPtr`).
 2. From `R = O`, for the windows `j` from `16 n - 1` down to 0 (the counter
    `r31 = j + 1`, then `j`), `R = 16 R + [k_j]P` for the nibble `k_j` of `k`:
    * `R = 16 R` (`quad`): `R` in Jacobian coordinates in `D` (`toJ`), four
@@ -32,7 +33,8 @@ result in `R`.
 
 The field operations are calls of the functions of `p`
 (`Impl/Weierstrass/PPC64LE/Call.lean`). The only branch is on the counter,
-and every address is `r3` plus a constant, plus `4 j` for the nibble's bits:
+and every address is `r3` plus a constant, plus `4 j` for the nibble's bits
+or less `24 n` times the table's counter:
 only the pointer may affect timing. The registers written are `r31` and those
 the calls write (`r0`, `r4`–`r12`).
 -/
@@ -72,19 +74,50 @@ def tPt : Pt := c.pt TX TY TZ
 /-- `o = p`. -/
 def copyPt (o p : Pt) : List Instr := Point.copyPt c.n o p
 
-/-- `T = D + G`, copied to entry `e + 2` and to `D`, for `e` from 0 up to
-`e`. -/
-def adds (gx gy bp : Nat) : Nat → Prog isa
+/-- `[r5 + o] = [a]`, `k` 64-bit words, through `r4`. -/
+def copyTo : Nat → Nat → Nat → List Instr
+  | 0, _, _ => []
+  | k + 1, o, a => [.load .d .r4 wb a, .store .d .r4 .r5 o] ++ copyTo k (o + 8) (a + 8)
+
+/-- `r5` at entry `E - 1 - r31` of a table of `E` entries, through `r6`:
+`r3 + entry (E - 1) - 24 n r31`. -/
+def entPtr (E : Nat) : List Instr :=
+  [.li .r6 (eb c), .mul .r6 .r6 .r31, .addi .r5 wb (tblAt c + eb c * (E - 1)), .sub .r5 .r5 .r6]
+
+/-- `T` to entry `E - 1 - r31` (through `r5`) and to `D`. -/
+def storeT (E : Nat) : List Instr :=
+  entPtr c E ++ copyTo c.n 0 (tPt c).x ++ copyTo c.n (8 * c.n) (tPt c).y ++
+    copyTo c.n (16 * c.n) (tPt c).z ++ copyPt c (dPt c) (tPt c)
+
+/-- One addition of a table of `E` entries, by the addition `add` (`T = D + G`):
+`r31 -= 1`, `T = D + G`, copied to entry `E - 1 - r31` and to `D`. -/
+def addStep (add : Prog isa) (E : Nat) : Prog isa :=
+  .seq (.block [decCounter]) (.seq add (.block (storeT c E)))
+
+/-- A table of `E` entries: `O`, `P`, and `[e]P` for `e = 2 … E - 1`, by the
+addition `add` (`T = D + G`), from `D = P`, in a loop over `r31` from
+`E - 2`. -/
+def buildWith (gx gy : Nat) (add : Prog isa) (E : Nat) : Prog isa :=
+  .seq (.block (copyPt c (entry c 0) (c.pt ZERO ONEP ZERO) ++ copyPt c (entry c 1) (c.pt gx gy ONEP) ++
+    copyPt c (dPt c) (c.pt gx gy ONEP) ++ [.li .r31 (E - 2)]))
+    (.loop (addStep c add E) more)
+
+/-- The table's additions unrolled, by the addition `add` (`T = D + G`):
+`T` copied to entry `e + 2` and to `D`, for `e` from 0 up to `e`. -/
+def addsWith (add : Prog isa) : Nat → Prog isa
   | 0 => .block []
-  | e + 1 => .seq (adds gx gy bp e) <|
-      .seq (fprog c.SP (rcb3 (slots c bp) (dPt c) (c.pt gx gy ONEP) (tPt c)))
-        (.block (copyPt c (entry c (e + 2)) (tPt c) ++ copyPt c (dPt c) (tPt c)))
+  | e + 1 => .seq (addsWith add e) (.seq add (.block (copyPt c (entry c (e + 2)) (tPt c) ++ copyPt c (dPt c) (tPt c))))
+
+/-- `buildWith` with the additions unrolled, for a table where the loop
+measured slower (brainpoolP512r1's eight entries). -/
+def buildU (gx gy : Nat) (add : Prog isa) (E : Nat) : Prog isa :=
+  .seq (.block (copyPt c (entry c 0) (c.pt ZERO ONEP ZERO) ++ copyPt c (entry c 1) (c.pt gx gy ONEP) ++
+    copyPt c (dPt c) (c.pt gx gy ONEP)))
+    (addsWith c add (E - 2))
 
 /-- The table: `O`, `P`, and `[e]P` for `e = 2 … 15`. -/
 def build (gx gy bp : Nat) : Prog isa :=
-  .seq (.block (copyPt c (entry c 0) (c.pt ZERO ONEP ZERO) ++ copyPt c (entry c 1) (c.pt gx gy ONEP) ++
-    copyPt c (dPt c) (c.pt gx gy ONEP)))
-    (adds c gx gy bp 14)
+  buildWith c gx gy (fprog c.SP (rcb3 (slots c bp) (dPt c) (c.pt gx gy ONEP) (tPt c))) 16
 
 /-- `R = 16 R`: to Jacobian coordinates in `D`, four doublings between `D`
 and `T`, back to `R`, then `Y = 1` where `Z` is zero (the mask of `Z ≠ 0`

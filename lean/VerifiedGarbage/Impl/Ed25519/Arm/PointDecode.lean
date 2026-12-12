@@ -14,7 +14,7 @@ def splitYSign : List Instr :=
   [.ldr .r3 .r0 (offset 1 + 60), .mov .r2 (.shifted .r3 .lsr 15), .str .r2 .r0 60,
     .movw .r4 32767, .dp .and .r3 .r3 (.reg .r4), .str .r3 .r0 (offset 1 + 60)]
 
-def canonicalY : Prog isa := .seq (.block (freeze 1)) (.block (wordsEqual (offset 1) FR))
+def canonicalY : Prog isa := .seq (freeze 1) (.block (wordsEqual (offset 1) FR))
 
 def pointDecodeLoad : Prog isa :=
   .seq (.block (unpackField (offset 1) 0 ++ splitYSign)) canonicalY

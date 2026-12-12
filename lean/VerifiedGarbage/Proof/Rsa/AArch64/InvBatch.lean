@@ -3788,7 +3788,7 @@ theorem dvd_mod_mul {p r K a g : Nat} (h : (p : Int) ∣ ((r * 2 ^ K % p : Nat) 
     exact_mod_cast Nat.mod_add_div (r * 2 ^ K) p
   rw [show (r : Int) * 2 ^ K * a - g = (((r * 2 ^ K % p : Nat) : Int) * a - g) +
       p * (((r * 2 ^ K / p : Nat) : Int) * a) by rw [← e']; ring]
-  exact h.add (Dvd.intro _ rfl)
+  exact Int.dvd_add h (Dvd.intro _ rfl)
 
 /-- `batchFinishS`: `batchFinish` without the doublings, `x₂ 2^(5 B)` the
 inverse. -/

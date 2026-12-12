@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Entry
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
 public import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
+public import VerifiedGarbage.Proof.MlKem.X86_64.KCall
 
 /-!
 # ML-DSA verification on x86-64: what the proofs need of the primitives
@@ -14,8 +15,9 @@ public import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
 shared contract with at most 16 bytes of stack (`CalleeOk`, from its
 `Verified` proof by `CalleeOk.of_verified`; 24 for `vg_mldsa_rej_ntt_poly8`),
 never writes the stack pointer, calls at most three deep and never loads
-MXCSR, and its sponge functions are those over an implementation of
-Keccak-f[1600] (`KeccakOk`). The proofs of `vg_mldsa*_verify` hold for any
+MXCSR, and its sponge functions are verified against their contracts
+(`KeccakOk`): those over any implementation of Keccak-f[1600]
+(`KeccakOk.of_permutation`), or calls of them through a selector. The proofs of `vg_mldsa*_verify` hold for any
 such `P`.
 -/
 
@@ -29,10 +31,15 @@ variable {mont : Bool}
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Verify
 open VG.Spec.MlDsa
 
-/-- The sponge functions of `P` are those over an implementation of Keccak-f[1600]. -/
-def KeccakOk (P : Prims) : Prop := ∃ Q : Proof.Sha3.X86_64.Permutation,
-  P.absorb = Impl.Sha3.X86_64.Stream.absorbWith Q.callee ∧ P.pad = Impl.Sha3.X86_64.Stream.padWith Q.callee ∧
-    P.squeeze = Impl.Sha3.X86_64.Stream.squeezeWith Q.callee
+/-- The sponge functions of `P` are verified against their contracts, and never
+load MXCSR or write `rsp` (`Proof.MlKem.X86_64.SpongeOk`). -/
+abbrev KeccakOk (P : Prims) : Prop := Proof.MlKem.X86_64.SpongeOk P.absorb P.pad P.squeeze
+
+/-- The sponge functions over an implementation of Keccak-f[1600]. -/
+theorem KeccakOk.of_permutation {P : Prims} (Q : Proof.Sha3.X86_64.Permutation)
+    (ha : P.absorb = Impl.Sha3.X86_64.Stream.absorbWith Q.callee) (hp : P.pad = Impl.Sha3.X86_64.Stream.padWith Q.callee)
+    (hs : P.squeeze = Impl.Sha3.X86_64.Stream.squeezeWith Q.callee) : KeccakOk P := by
+  rw [KeccakOk, ha, hp, hs]; exact Proof.MlKem.X86_64.SpongeOk.of_permutation Q
 
 /-- Implementations of the primitives, correct and constant time. -/
 structure PrimsOk (P : Prims) : Prop where

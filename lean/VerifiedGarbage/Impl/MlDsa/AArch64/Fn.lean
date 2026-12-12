@@ -108,20 +108,47 @@ def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (p
     (entryS (messageAddrs c (signName c module prepared)) [] s!"vg_{module}_sign_message_core"
       (Message.signMessage c (signName c module prepared) (sign c p module prepared) p (via := true)))
 
+/-- The functions verification calls by their addresses
+(`PreparedKey.Verify.withCacheS`), where `sp + 8 * i` holds the `i`th: in
+the places key generation's are (`keyGenAddrs`), but the first. -/
+def verifyAddrs (c : Impl.Sha3.AArch64.Callee) (p : Params) : List String :=
+  ["vg_mldsa_sample_in_ball" ++ c.suffix, "vg_mldsa_rej_ntt_poly3" ++ c.pairSuffix,
+    "vg_keccak_absorb_scratch" ++ c.suffix, "vg_keccak_pad_scratch" ++ c.suffix,
+    "vg_keccak_squeeze_scratch" ++ c.suffix] ++
+    if p.k * p.ℓ % 3 = 0 then [] else ["vg_mldsa_rej_ntt_poly" ++ c.suffix]
+
 /-- `vg_<module>_verify`, or `vg_<module>_verify_prepared`: verifying a
 signature of a message representative, with the key's bytes or a prepared
-key. -/
+key. The functions it calls, `vg_<module>_verify_core` (or
+`_verify_prepared_core`) and the verification itself,
+`vg_<module>_verify_with_cache`, are the same code for every implementation
+of the permutation. -/
 def verify (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAllC 64 32 Clear.all
-    (PreparedKey.Verify.entry (s!"vg_{module}_verify_with_cache" ++ c.fnSuffix)
-      (PreparedKey.Verify.withCache c (KeyGen.primsWith c) p) p prepared)
+  scrubAllC 128 32 Clear.all
+    (entryS (verifyAddrs c p) []
+      (if prepared then s!"vg_{module}_verify_prepared_core" else s!"vg_{module}_verify_core")
+      (PreparedKey.Verify.entry s!"vg_{module}_verify_with_cache"
+        (PreparedKey.Verify.withCacheS c (KeyGen.primsWith c) p) p prepared))
+
+/-- The functions `verifyMessage` calls by their addresses: `messageAddrs`,
+then those of `verifyAddrs` that are not among them, which the function it
+calls (`verify`) calls by theirs, so that its contract has their addresses
+public. -/
+def verifyMessageAddrs (c : Impl.Sha3.AArch64.Callee) (f : String) (p : Params) : List String :=
+  messageAddrs c f ++ ["vg_mldsa_sample_in_ball" ++ c.suffix, "vg_mldsa_rej_ntt_poly3" ++ c.pairSuffix] ++
+    if p.k * p.ℓ % 3 = 0 then [] else ["vg_mldsa_rej_ntt_poly" ++ c.suffix]
+
+/-- The stack `verifyMessage` uses: `verify`'s 128 bytes, below a frame that
+holds `verifyMessageAddrs`. -/
+def verifyMessageStack (p : Params) : Nat :=
+  if p.k * p.ℓ % 3 = 0 then 192 else 208
 
 /-- `vg_<module>_verify_message_cached`, or
 `vg_<module>_verify_message_prepared`: as `signMessage`. -/
 def verifyMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) :
     Prog isa :=
-  scrubAllC 112 32 Clear.all
-    (entryS (messageAddrs c (verifyName c module prepared)) [] s!"vg_{module}_verify_message_core"
+  scrubAllC (verifyMessageStack p) 32 Clear.all
+    (entryS (verifyMessageAddrs c (verifyName c module prepared) p) [] s!"vg_{module}_verify_message_core"
       (Optimized.verifyMessageCached c (verifyName c module prepared) (verify c p module prepared) p (via := true)))
 
 end VG.Impl.MlDsa.AArch64.Fn

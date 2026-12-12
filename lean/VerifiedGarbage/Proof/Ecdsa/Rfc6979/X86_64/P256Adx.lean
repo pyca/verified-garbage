@@ -34,7 +34,7 @@ section
 
 P-256 as the proof's curve (`p256`): scalars of 4 words, the order `n` of
 exactly 256 bits with `2^256 < 2 n`, and `vg_ecdsa_p256_sign`, proven correct
-(given the group law and the comb's tables) and constant time against its
+(given the group law) and constant time against its
 contract (`coreK` at P-256's sizes, which is `Proof.Ecdsa.X86_64.signX86_64`).
 -/
 
@@ -50,13 +50,8 @@ theorem p256_nBits : Spec.Ecdsa.nBits Spec.P256.curve = 256 := by
   have h₂ : Spec.P256.curve.n.log2 < 256 := (Nat.log2_lt (by decide +kernel)).mpr (by decide +kernel)
   omega_using [h₁, h₂]
 
-/-- `coreK` at P-256's sizes is `Proof.Ecdsa.X86_64.signX86_64` (by rewriting, as
-deciding it would evaluate the tables' length). -/
-theorem coreK_p256 : coreK Impl.Ecdsa.X86_64.p256 = Proof.Ecdsa.X86_64.signX86_64 := by
-  simp only [coreK, TblsOk, Proof.Ecdsa.X86_64.p256_combConsts, Abi.constRegions_cons,
-    Abi.constRegions_nil, Sig.forall_mem_const_single]
-  simp only [Abi.constsHeld, List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil,
-    false_implies, implies_true, and_true, Proof.Ecdsa.X86_64.signX86_64, Proof.Ecdsa.X86_64.TblHeld]
+/-- `coreK` at P-256's sizes is `Proof.Ecdsa.X86_64.signX86_64`. -/
+theorem coreK_p256 : coreK Impl.Ecdsa.X86_64.p256 = Proof.Ecdsa.X86_64.signX86_64 :=
   rfl
 
 /-! ## The curve's blocks -/
@@ -69,10 +64,8 @@ match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
 theorem p256_bits : Impl.Ecdsa.X86_64.signP256.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
-/-- P-256, with the group law `hL`, the comb's tables `hT` and the inversions'
-soundness `hI`. -/
+/-- P-256, with the group law `hL` and the inversions' soundness `hI`. -/
 def p256 (hL : Weierstrass.Law Spec.P256.curve)
-    (hT : Weierstrass.CombOkW Spec.P256.curve 7 37 Impl.P256.p256Comb7 Impl.P256.p256Comb7Start)
     (hI : Weierstrass.X86_64.InvSounds) : RfcCurve where
   E := Impl.Ecdsa.X86_64.p256
   inst := Spec.Ecdsa.P256.inst
@@ -84,7 +77,7 @@ def p256 (hL : Weierstrass.Law Spec.P256.curve)
   sh_eq := Proof.Ecdsa.X86_64.p256_sh
   coreN := "vg_ecdsa_p256_sign_k"
   coreC := Impl.Ecdsa.X86_64.signP256
-  coreX := by rw [coreK_p256]; exact Proof.Ecdsa.X86_64.sign_call_x86 hL hT hI
+  coreX := by rw [coreK_p256]; exact Proof.Ecdsa.X86_64.sign_call_x86 hL hI
   coreCT := by rw [coreK_p256]; exact Proof.Ecdsa.X86_64.sign_ct
   coreNs := Code.noRsp_of_bits rfl p256_bits
   coreSp := Code.sp_of_bits rfl p256_bits
@@ -121,10 +114,8 @@ match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
 theorem p256x_bits : Impl.Ecdsa.X86_64.signP256Adx.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
-/-- P-256 with BMI2 and ADX, with the group law `hL`, the comb's tables `hT`
-and the inversions' soundness `hI`. -/
+/-- P-256 with BMI2 and ADX, with the group law `hL` and the inversions' soundness `hI`. -/
 def p256x (hL : Weierstrass.Law Spec.P256.curve)
-    (hT : Weierstrass.CombOkW Spec.P256.curve 7 37 Impl.P256.p256Comb7 Impl.P256.p256Comb7Start)
     (hI : Weierstrass.X86_64.InvSounds) : RfcCurve where
   E := Impl.Ecdsa.X86_64.p256x
   inst := Spec.Ecdsa.P256.inst
@@ -136,7 +127,7 @@ def p256x (hL : Weierstrass.Law Spec.P256.curve)
   sh_eq := Proof.Ecdsa.X86_64.p256_sh
   coreN := "vg_ecdsa_p256_sign_k" ++ "_adx"
   coreC := Impl.Ecdsa.X86_64.signP256Adx
-  coreX := by rw [coreK_p256x]; exact Proof.Ecdsa.X86_64.sign_call_x86_adx hL hT hI
+  coreX := by rw [coreK_p256x]; exact Proof.Ecdsa.X86_64.sign_call_x86_adx hL hI
   coreCT := by rw [coreK_p256x]; exact Proof.Ecdsa.X86_64.sign_ct_adx
   coreNs := Code.noRsp_of_bits rfl p256x_bits
   coreSp := Code.sp_of_bits rfl p256x_bits
@@ -146,20 +137,20 @@ def p256x (hL : Weierstrass.Law Spec.P256.curve)
 
 /-- P-256 with BMI2 and ADX (`adx`) or without. -/
 def p256Of (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve)
-    (hT : Weierstrass.CombOkW Spec.P256.curve 7 37 Impl.P256.p256Comb7 Impl.P256.p256Comb7Start)
     (hI : Weierstrass.X86_64.InvSounds) : RfcCurve :=
-  bif adx then p256x hL hT hI else p256 hL hT hI
+  bif adx then p256x hL hI else p256 hL hI
 
 
 /-- `vg_ecdsa_p256_sign` (`_adx`, with BMI2 and ADX), with the tables of `vs`. -/
 theorem p256T_verified (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve)
-    (hT : Weierstrass.CombOkW Spec.P256.curve 7 37 Impl.P256.p256Comb7 Impl.P256.p256Comb7Start)
     (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash)
-    (h : OK vs ∧ "VG_P256_COMB" ∉ Proof.HmacTable.X86_64.names vs) :
-    Verified X86_64.target (signCodeT (p256Of adx hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs)
+    (h : OK vs ∧ "VG_P256_COMB" ∉ Proof.HmacTable.X86_64.names vs ∧
+      "VG_P256_COMB_TOP" ∉ Proof.HmacTable.X86_64.names vs) :
+    Verified X86_64.target (signCodeT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.p256 Impl.Ecdsa.X86_64.p256.combConsts vs) := by
-  have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p256) h.1 Proof.Ecdsa.X86_64.satMem h.2
-    (by rw [Proof.Ecdsa.X86_64.p256W_length]; decide) Proof.Ecdsa.X86_64.satMem_held (by decide) rfl
+  have hsat := sat_two (T := Spec.Ecdsa.Rfc6979.Curves.p256) h.1 Proof.Ecdsa.X86_64.satMem h.2.1 h.2.2 (by decide)
+    (by rw [Proof.Ecdsa.X86_64.p256W_length]; decide) (by rw [Proof.Ecdsa.X86_64.p256TW_length]; decide)
+    Proof.Ecdsa.X86_64.satMem_held Proof.Ecdsa.X86_64.satMem_heldT (by decide) rfl
   cases adx
   · exact signT_verified ⟨rfl, by decide, by decide⟩ rfl h.1 hsat
   · exact signT_verified ⟨rfl, by decide, by decide⟩ rfl h.1 hsat
@@ -167,24 +158,25 @@ theorem p256T_verified (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve)
 
 /-! ## The function as emitted -/
 
-theorem p256_stub (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hT : Weierstrass.CombOkW Spec.P256.curve 7 37 Impl.P256.p256Comb7 Impl.P256.p256Comb7Start) (hI : Weierstrass.X86_64.InvSounds) : SignStub (p256Of adx hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries := by
+theorem p256_stub (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds) : SignStub (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries := by
   cases adx <;> (dsimp only [SignStub, cfgS, cfgT, p256Of, cond, p256, p256x]; exact ⟨by lit_decide, by lit_decide⟩)
 
 /-- `vg_ecdsa_p256_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Fn.sign`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
-theorem p256T_scrubbed (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hT : Weierstrass.CombOkW Spec.P256.curve 7 37 Impl.P256.p256Comb7 Impl.P256.p256Comb7Start) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P256_COMB" ∉ Proof.HmacTable.X86_64.names vs)
+theorem p256T_scrubbed (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P256_COMB" ∉ Proof.HmacTable.X86_64.names vs ∧
+      "VG_P256_COMB_TOP" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p256Of adx hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs))
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs))
       (specK Spec.Ecdsa.Rfc6979.Curves.p256 Impl.Ecdsa.X86_64.p256.combConsts vs) 32 :=
   sign_scrubbed (api := Spec.Ecdsa.Rfc6979.Curves.p256SignApi)
     { tables := [("hmac", Proof.HmacTable.X86_64.tables vs)]
-      code := signCodeT (p256Of adx hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs
-      verified := p256T_verified adx hL hT hI vs h
+      code := signCodeT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs
+      verified := p256T_verified adx hL hI vs h
       spSafe := signCode_sp _ _ _ }
-    (signOut _ Impl.Ecdsa.X86_64.p256.combConsts _ _) rfl rfl hu (p256_stub adx hL hT hI)
+    (signOut _ Impl.Ecdsa.X86_64.p256.combConsts _ _) rfl rfl hu (p256_stub adx hL hI)
 
-theorem p256T_spSafe (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hT : Weierstrass.CombOkW Spec.P256.curve 7 37 Impl.P256.p256Comb7 Impl.P256.p256Comb7Start) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
-    (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p256Of adx hL hT hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs)).all
+theorem p256T_spSafe (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
+    (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe (signCode_sp _ _ _)
 

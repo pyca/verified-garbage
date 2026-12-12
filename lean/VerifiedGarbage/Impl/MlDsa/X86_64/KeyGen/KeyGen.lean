@@ -264,9 +264,34 @@ def slotNames (P : Prims) (p : Params) : List String :=
     "vg_mldsa_bit_pack" ++ P.asfx, "vg_mldsa_rej_bounded_poly" ++ P.asfx,
     "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx, "vg_keccak_squeeze_scratch" ++ P.ksfx]
 
-/-- Calls through the slots, which are above the return address. -/
+/-- Calls through the slots, which are above the return address: each loads
+its slot into `r11` and calls that, which Go's `-spectre=ret` can make a
+retpoline (a call through memory it cannot). -/
 abbrev slots : Caller := fun i n c =>
-  .icall (.callm { base := .rsp, disp := ((8 * (1 + i) : Nat) : Int) }) n c (.block [])
+  .seq (.block [.mov .r11 (.mem { base := .rsp, disp := ((8 * (1 + i) : Nat) : Int) })])
+    (.icall (.callr .r11) n c (.block []))
+
+/-- Direct calls of each function with its address in `r11`, as the calls
+through the slots reach it (`VG.Impl.ForwardCall.X86_64.leaCall`): the code
+whose proof is that of the calls through the slots. -/
+abbrev viaR : Caller := fun _ n c => .call n (VG.Impl.ForwardCall.X86_64.leaCall n c)
+
+/-- `P`, with each function called with its address in `r11`, as `viaR` calls it. -/
+def Prims.lea (P : Prims) : Prims :=
+  { P with
+    ntt := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_ntt" ++ P.nsfx) P.ntt
+    rejBounded := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_bounded_poly" ++ P.asfx) P.rejBounded
+    rowPack := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_row_pack" ++ P.asfx) P.rowPack
+    bitPack := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_bit_pack" ++ P.asfx) P.bitPack
+    rej8 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8
+    streams4 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_bounded_streams4" ++ P.sfx) P.streams4
+    dot4 := VG.Impl.ForwardCall.X86_64.leaCall (Sign.dotName 4 ++ P.nsfx) P.dot4
+    dot5 := VG.Impl.ForwardCall.X86_64.leaCall (Sign.dotName 5 ++ P.nsfx) P.dot5
+    dot7 := VG.Impl.ForwardCall.X86_64.leaCall (Sign.dotName 7 ++ P.nsfx) P.dot7
+    invNtt := VG.Impl.ForwardCall.X86_64.leaCall P.invNttName P.invNtt
+    absorb := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_absorb_scratch" ++ P.ksfx) P.absorb
+    pad := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_pad_scratch" ++ P.ksfx) P.pad
+    squeeze := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_squeeze_scratch" ++ P.ksfx) P.squeeze }
 
 /-- `keyGen`, calling those functions through slots. -/
 def shared (P : Prims) (p : Params) : Prog isa := keyGen P p slots

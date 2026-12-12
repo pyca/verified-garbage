@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlots
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFns
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
+public import VerifiedGarbage.Proof.Framework.X86_64.LeaCall
 import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Framework.Offset
@@ -34,6 +35,15 @@ namespace VG.X86_64
 /-- The instruction of a call through the slot `[rsp + d]`. -/
 abbrev slotCall (d : Nat) : Instr := .callm { base := .rsp, disp := (d : Int) }
 
+/-- The slot `[rsp + d]`, as a memory operand. -/
+abbrev slotOp (d : Nat) : MemOp := { base := .rsp, disp := (d : Int) }
+
+open VG.Impl.ForwardCall.X86_64 (leaCall) in
+/-- The call through the slot `[rsp + d]` by `r11`, of the function `n` whose
+code is `b`: `mov r11, [rsp + d]; call r11`. -/
+abbrev slotCallR (d : Nat) (n : String) (b : Prog isa) : Prog isa :=
+  .seq (.block [.mov .r11 (.mem (slotOp d))]) (.icall (.callr .r11) n b (.block []))
+
 /-- `c'` is `c`, which runs with `rsp` at `off` bytes below its value on
 entry, with direct calls of `n` made through a slot `(j, n)` of `slots`, the
 8 bytes at `j` from `rsp` on entry, and the names of calls of code that is
@@ -42,6 +52,10 @@ inductive Slotted (slots : List (Nat × String)) : Nat → Prog isa → Prog isa
   | refl {off : Nat} (c : Prog isa) : Slotted slots off c c
   | slot {off j : Nat} {n : String} (b : Prog isa) :
       (j, n) ∈ slots → Slotted slots off (.call n b) (.icall (slotCall (off + j)) n b (.block []))
+  /-- A call through the slot by `r11`, which reaches `b` with the address of
+  `n` in `r11`, as a direct call of `n` whose code is `leaCall n b`. -/
+  | slotR {off j : Nat} {n : String} (b : Prog isa) :
+      (j, n) ∈ slots → Slotted slots off (.call n (VG.Impl.ForwardCall.X86_64.leaCall n b)) (slotCallR (off + j) n b)
   | seq {off : Nat} {a b a' b' : Prog isa} :
       Slotted slots off a a' → Slotted slots off b b' → Slotted slots off (.seq a b) (.seq a' b')
   | ite {off : Nat} {t e t' e' : Prog isa} (k : Cond) :
@@ -63,24 +77,35 @@ theorem depth (h : Slotted slots off c c') : c'.x86_64Depth = c.x86_64Depth := b
   induction h with
   | refl => rfl
   | slot => simp [Code.x86_64Depth]
+  | slotR => simp [Code.x86_64Depth, VG.Impl.ForwardCall.X86_64.leaCall]
   | seq _ _ iha ihb | ite _ _ _ iha ihb => simp only [Code.x86_64Depth, iha, ihb]
   | loop _ _ ih | call _ _ _ ih | frame _ _ _ ih => simp only [Code.x86_64Depth, ih]
 
 theorem all {p : Instr → Bool} (hp : ∀ d, p (slotCall d) = true) (h : Slotted slots off c c')
-    (hc : c.all p = true) : c'.all p = true := by
+    (hc : c.all p = true)
+    (hpR : (∀ d, p (.mov .r11 (.mem (slotOp d))) = true) ∧ p (.callr .r11) = true := by exact ⟨fun _ => rfl, rfl⟩) :
+    c'.all p = true := by
   induction h with
   | refl => exact hc
   | slot => simp only [Code.all, Bool.and_eq_true] at hc ⊢; exact ⟨⟨hp _, hc⟩, by simp⟩
+  | slotR =>
+    simp only [Code.all, VG.Impl.ForwardCall.X86_64.leaCall, Bool.and_eq_true] at hc ⊢
+    simp [hpR.1, hpR.2, hc.2]
   | seq _ _ iha ihb | ite _ _ _ iha ihb =>
     simp only [Code.all, Bool.and_eq_true] at hc ⊢; exact ⟨iha hc.1, ihb hc.2⟩
   | loop _ _ ih | call _ _ _ ih => simp only [Code.all] at hc ⊢; exact ih hc
   | frame _ _ _ ih => simp only [Code.all, Bool.and_eq_true] at hc ⊢; exact ⟨⟨hc.1.1, ih hc.1.2⟩, hc.2⟩
 
 theorem allInstrs {p : Instr → Bool} (hp : ∀ d, p (slotCall d) = true) (h : Slotted slots off c c')
-    (hc : c.allInstrs p = true) : c'.allInstrs p = true := by
+    (hc : c.allInstrs p = true)
+    (hpR : (∀ d, p (.mov .r11 (.mem (slotOp d))) = true) ∧ p (.callr .r11) = true := by exact ⟨fun _ => rfl, rfl⟩) :
+    c'.allInstrs p = true := by
   induction h with
   | refl => exact hc
   | slot => simp only [Code.allInstrs, Bool.and_eq_true] at hc ⊢; exact ⟨⟨hp _, hc⟩, by simp⟩
+  | slotR =>
+    simp only [Code.allInstrs, VG.Impl.ForwardCall.X86_64.leaCall, Bool.and_eq_true] at hc ⊢
+    simp [hpR.1, hpR.2, hc.2]
   | seq _ _ iha ihb | ite _ _ _ iha ihb =>
     simp only [Code.allInstrs, Bool.and_eq_true] at hc ⊢; exact ⟨iha hc.1, ihb hc.2⟩
   | loop _ _ ih | call _ _ _ ih => simp only [Code.allInstrs] at hc ⊢; exact ih hc
@@ -94,6 +119,12 @@ theorem inames (h : Slotted slots off c c') (hc : UpperLock.inames c = []) :
   | refl => simp [hc]
   | slot b hm =>
     simp only [UpperLock.inames] at hc ⊢
+    intro n hn
+    simp only [hc, List.append_nil, List.mem_singleton] at hn
+    subst hn
+    exact List.mem_map.mpr ⟨_, hm, rfl⟩
+  | slotR b hm =>
+    simp only [UpperLock.inames, VG.Impl.ForwardCall.X86_64.leaCall, List.nil_append] at hc ⊢
     intro n hn
     simp only [hc, List.append_nil, List.mem_singleton] at hn
     subst hn
@@ -282,6 +313,58 @@ theorem slot_run {off j : Nat} {n : String} {b : Prog isa} {s s' : State} {t : L
     simp only [isa, addrs, ea_slot i.rsp, List.map_cons, List.map_nil, List.cons_append, List.nil_append] at this ⊢
     exact this
 
+theorem callEntry_setReg11 (s : State) (v : BitVec 64) :
+    (s.setReg .r11 v).callEntry = s.callEntry.setReg .r11 v := by
+  simp only [State.callEntry, State.setReg, State.mk.injEq, reduceCtorEq, ↓reduceIte, and_true]
+  funext r
+  by_cases e : r = .rsp
+  · subst e; simp
+  · by_cases e' : r = .r11
+    · subst e'; simp
+    · simp [e, e']
+
+theorem execBlock_mov11 {m : MemOp} {s : State} {v : BitVec 64} (h : s.load64 (s.ea m) = some v) :
+    execBlock isa [.mov .r11 (.mem m)] s = some (s.setReg .r11 v, [.addr (s.ea m)]) := by
+  have e : exec (.mov .r11 (.mem m)) s = some (s.setReg .r11 v) := by
+    show (readSrc s (.mem m)).map _ = _
+    simp only [readSrc, h, Option.map_some]
+  simp only [execBlock, e, Option.map_some]
+  rfl
+
+/-- The slot of `n` holds its address. -/
+theorem slotR_load {off j : Nat} {n : String} {s : State} (i : SlotInv slots sp D off s) (hm : (j, n) ∈ slots) :
+    s.load64 (s.ea (slotOp (off + j))) = some (s.syms n) := by
+  have hea : s.ea (slotOp (off + j)) = sp + BitVec.ofNat 64 j := ea_slot i.rsp
+  rw [hea]
+  exact i.ld (j, n) hm
+
+open VG.Impl.ForwardCall.X86_64 (leaCall) in
+/-- A run of a call of `n` whose code is `leaCall n b` is one of the call
+through its slot by `r11`, with the slot's address and its function's in its
+leakage: `mov r11, [slot]` leaves the address of `n` in `r11`, as `lea r11,
+[rip + n]` does after the call's push, which reads neither. -/
+theorem slotR_run {off j : Nat} {n : String} {b : Prog isa} {s s' : State} {t : List Leak}
+    (i : SlotInv slots sp D off s) (hm : (j, n) ∈ slots) (e : Exec isa (.call n (leaCall n b)) s t s') :
+    Exec isa (slotCallR (off + j) n b) s (.addr (sp + BitVec.ofNat 64 j) :: .addr (s.syms n) :: t) s' := by
+  cases e with
+  | call hc hb hr =>
+    rename_i s₁ s₂ t₀
+    obtain rfl : s₁ = s.callEntry := (Option.some.inj ((call_callEntry s).symm.trans hc)).symm
+    have he : (s.setReg .r11 (s.syms n)).callEntry = leaState n s.callEntry := callEntry_setReg11 s (s.syms n)
+    have hb' : Exec isa b (s.setReg .r11 (s.syms n)).callEntry t₀ s₂ := he ▸ exec_leaCall_iff.mp hb
+    have hr' : isa.ret (s.setReg .r11 (s.syms n)).callEntry s₂ = some s' :=
+      (congrArg (fun x => isa.ret x s₂) he).trans (((Scr.setReg11 s.callEntry _).ret s₂).trans hr)
+    have hi : isa.icall (.callr .r11) (s.setReg .r11 (s.syms n)) =
+        some (isa.fnAddr (s.setReg .r11 (s.syms n)) n) := rfl
+    have hx := Exec.icall (next := .block []) hi (call_callEntry _) hb' hr'
+    have hea : s.ea (slotOp (off + j)) = sp + BitVec.ofNat 64 j := ea_slot i.rsp
+    have hy := Exec.seq (.block (execBlock_mov11 (slotR_load i hm))) hx
+    have hca : isa.callAddrs (s.setReg .r11 (s.syms n)) = isa.callAddrs s := rfl
+    have had : isa.addrs (.callr .r11) (s.setReg .r11 (s.syms n)) = [] := rfl
+    have hfn : isa.fnAddr (s.setReg .r11 (s.syms n)) n = s.syms n := rfl
+    rw [hea, hca, had, hfn] at hy
+    simpa only [List.map_nil, List.nil_append, List.singleton_append] using hy
+
 /-- Two runs of `c` that leak the same are two runs of `c'` that leak the
 same, to the same states. -/
 theorem run₂ {off : Nat} {c c' : Prog isa} (h : Slotted slots off c c') (hc : SpSafe c)
@@ -298,6 +381,11 @@ theorem run₂ {off : Nat} {c c' : Prog isa} (h : Slotted slots off c c') (hc : 
     refine ⟨rfl, _, slot_run i₁ hm e₁, ?_⟩
     rw [hs _ hm]
     exact slot_run i₂ hm e₂
+  | slotR b hm =>
+    obtain rfl := Exec.prefix hn e₁ e₂ ht
+    refine ⟨rfl, _, slotR_run i₁ hm e₁, ?_⟩
+    rw [hs _ hm]
+    exact slotR_run i₂ hm e₂
   | seq _ _ iha ihb =>
     simp only [UpperLock.inames, List.append_eq_nil_iff] at hn
     simp only [Code.x86_64Depth] at hd

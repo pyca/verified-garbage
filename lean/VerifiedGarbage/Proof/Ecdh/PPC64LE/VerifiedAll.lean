@@ -191,7 +191,7 @@ theorem pow_ok (hc : CfgOk c) {E : Nat} (hWs : ∀ w ∈ mulWS c E, w.1 + w.2 �
     by rw [e₆ (by decide) (by decide) (by decide)]; exact ly₅,
     by rw [e₆ (by decide) (by decide) (by decide)]; exact lz₅, lt₆, ?_⟩
   · rw [e₆ hi (by intro h; subst h; simp at hl)
-      ((by decide : ∀ i < 45, i ∉ ACC :: PT :: ladIx → i < DX ∨ T2 < i) _ hi hl), e₅ hi hl]
+      ((by decide : ∀ i < 45, i ∉ ACC :: PT :: XM :: ladIx → i < DX ∨ T2 < i) _ hi hl), e₅ hi (nmem_of hl (by decide))]
   · intro t ht
     rw [tbl_unch U₆ h7 (j := 2) (by decide) ht (tbl_apart_chainWS h7 2 t),
       tbl_unch U₅ h7 (j := 2) (by decide) ht (tA₅ t ht)]

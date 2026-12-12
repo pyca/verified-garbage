@@ -1656,7 +1656,7 @@ theorem decrypt_wp {a D T : BitVec 32} {N n : Nat} {s : State} (h : EPre c w sp 
     rw [hlen] at e
     rw [m₁₀, m₉, e, m₈]
   rw [M.iv, M.tag, M.pt] at hok
-  rw [Spec.Siv.decryptWith_eq, Spec.Siv.openWith]
+  rw [Spec.Siv.decryptWith_eq]; dsimp only [Spec.Siv.openWith]
   by_cases e : Spec.Siv.s2vFinish (Spec.Siv.ctxMac s.mem (State.addr c) R)
       (Spec.Siv.s2vAcc (Spec.Siv.ctxMac s.mem (State.addr c) R) (Spec.Siv.components 32 s.mem (State.addr a) N))
       (Spec.Siv.ctr (Spec.Siv.ctxCiph s.mem (State.addr c) R) (Spec.Siv.counter (bytesAt s.mem (State.addr T) 16))

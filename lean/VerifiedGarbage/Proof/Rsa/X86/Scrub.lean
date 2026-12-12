@@ -162,15 +162,35 @@ theorem crtValuesOut (stack : Nat) :
       cases v <;> simp only [Spec.Rsa.writtenAll, List.map_cons, List.map_nil, List.mem_cons,
         List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, ep, eq, ei] <;> exact id
 
+theorem recoverPrimesDetOut (stack : Nat) :
+    PostOut (Spec.Rsa.recoverPrimesDetContract abi stack) (Spec.Rsa.recoverPrimesDetSig.retBits 32) :=
+  postOut_of_local_pre (leak := some _) ScrubAbi.plain fun vs m m₁ m₂ r hl => by
+      revert vs; refine forall_length (n := 12) ?_
+      intro p pLen q qLen _ nLen _ _ _ _ _ _ hp hb h
+      simp only [Spec.Rsa.recoverPrimesDetSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size] at hb
+      change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _, _, _, _] _ _ m at hp
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _] _ _ _ m₁ r at h
+      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _, _] _ _ _ m₂ r
+      dsimp only [Curry.apply, ArgWord.ofRaw] at hp h ⊢
+      obtain ⟨-, hpn, hqn, -⟩ := hp
+      have ep := bytesAt_of hb.1 (hpn ▸ toNat_sw_le abi ScrubAbi.plain pLen)
+      have eq := bytesAt_of hb.2.1 (hqn ▸ toNat_sw_le abi ScrubAbi.plain qLen)
+      revert h
+      generalize Option.map _ _ = v
+      cases v <;> simp only [Spec.Rsa.writtenAll, List.map_cons, List.map_nil, List.mem_cons,
+        List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, ep, eq] <;> exact id
+
 /-! ## The functions, with their cleanup -/
 
 /-- `vg_rsa_recover_primes_det`, with its cleanup, returns without secret residue. -/
 theorem recoverPrimesDet_scrubbed :
     VerifiedScrubbed target Impl.Rsa.X86.Fn.recoverPrimesDet (Spec.Rsa.recoverPrimesDetContract abi 96) 32 :=
-  verifiedScrubbed (api := Spec.Rsa.recoverPrimesDetApi) {
+  verifiedScrubbedAll (api := Spec.Rsa.recoverPrimesDetApi) {
     code := Impl.Rsa.X86.RecoverDetRt.code
     verified := Proof.Rsa.X86.Recover.verifiedD
     spSafe := Proof.Rsa.X86.RtShape.recoverDet_spSafe }
+    (recoverPrimesDetOut _)
 
 /-- `vg_rsa_check_key`, with its cleanup, returns without secret residue. -/
 theorem checkKey_scrubbed :

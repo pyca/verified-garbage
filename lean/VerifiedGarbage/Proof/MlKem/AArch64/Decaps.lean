@@ -164,7 +164,7 @@ theorem cmp_ok {s₀ : State} (hp : Pre P (deL P) s₀) {s : State} (hk : KB P (
   have z : ((0 : BitVec 16).setWidth 64 : BitVec 64) = 0 := by simp
   have c₀ : CInv P s₀ s 0 s₄ :=
     ⟨o₄.keep, o₄.mem, by rw [h₄.get .x0, h₃.get .x0, h₂.get .x0, e₁, hk.x26]; rfl,
-      by rw [h₄.get .x1, h₃.get .x1, e₂, h₁.get .x28, hk.x28]; rfl,
+      by rw [h₄.get .x1, h₃.get .x1, e₂, h₁.get .x27, hk.x27]; rfl,
       by rw [h₄.get .x2, e₃, Nat.sub_zero]; exact imm16 (by kom),
       by rw [e₄, z]; exact ⟨fun _ => (List.eq_nil_of_length_eq_zero (bytesAt_length _ _ _)).trans
         (List.eq_nil_of_length_eq_zero (bytesAt_length _ _ _)).symm, fun _ => rfl⟩⟩
@@ -189,7 +189,7 @@ theorem cmp_ok {s₀ : State} (hp : Pre P (deL P) s₀) {s : State} (hk : KB P (
 
 /-- `K'` (at `KP`) or `K̄` (at `JB`) into `key`. -/
 theorem sel_ok {s₀ : State} (hp : Pre P (deL P) s₀) {s : State} (hk : KB P (deL P) s₀ s) {e : Bool}
-    (hm : s.gpr .x10 = if e then (0 : BitVec 64) - 1 else 0) :
+    (hm : s.gpr .x10 = if e then (0 : BitVec 64) - 1 else 0) (h14 : s.gpr .x14 = kA s₀ 2) :
     WP isa (.block deSel) s fun s' => Keep [.x12, .x13] s s' ∧
       Frame [R (kA s₀) 2 0 32] s.mem s'.mem ∧
       bytesAt s'.mem (kA s₀ 2) 32 =
@@ -213,16 +213,16 @@ theorem sel_ok {s₀ : State} (hp : Pre P (deL P) s₀) {s : State} (hk : KB P (
         u.mem (sA (deL P) s₀ o + BitVec.ofNat 64 j) = s.mem (sA (deL P) s₀ o + BitVec.ofNat 64 j) :=
       fun {o} f {j} hj => f₁.bytes (R := R (kA s₀) (deL P).sc o 32) (sk f) (show 32 ≤ 2 ^ 64 by decide) hj
     refine wp_ldrx (a := kA s₀ 3 + BitVec.ofNat 64 (KP + 8 * k)) ⟨by simp only [KP]; omega_arith, by simp only [KP]; omega_arith⟩
-      (by rw [k₁.get .x28, hk.x28]; rfl) (by rw [k₁.rd, k₁.wr]; exact in_R hkr (k := 8 * k) (by omega_arith) (by decide))
+      (by rw [k₁.get .x27, hk.x27]; rfl) (by rw [k₁.rd, k₁.wr]; exact in_R hkr (k := 8 * k) (by omega_arith) (by decide))
       fun u₁ g₁ v₁ => ?_
     refine wp_ldrx (a := kA s₀ 3 + BitVec.ofNat 64 (JB + 8 * k)) ⟨by simp only [JB]; omega_arith, by simp only [JB]; omega_arith⟩
-      (by rw [g₁.get .x28, k₁.get .x28, hk.x28]; rfl)
+      (by rw [g₁.get .x27, k₁.get .x27, hk.x27]; rfl)
       (by rw [g₁.rd, g₁.wr, k₁.rd, k₁.wr]; exact in_R hjr (k := 8 * k) (by omega_arith) (by decide))
       fun u₂ g₂ v₂ => ?_
     refine wp_eor fun u₃ g₃ v₃ => wp_and fun u₄ g₄ v₄ => wp_eor fun u₅ g₅ v₅ => ?_
     have o₅ : Only [.x12, .x13] u u₅ := ((((g₁.trans g₂).trans g₃).trans g₄).trans g₅).mono
     refine wp_strx (a := kA s₀ 2 + BitVec.ofNat 64 (8 * k)) ⟨by omega_arith, by omega_arith⟩
-      (by rw [o₅.get .x27, k₁.get .x27, hk.x27]; rfl)
+      (by rw [o₅.get .x14, k₁.get .x14, h14])
       (by
         rw [o₅.wr, k₁.wr]
         have := in_R hw (k := 8 * k) (n := 8) (by omega_arith) (by decide)

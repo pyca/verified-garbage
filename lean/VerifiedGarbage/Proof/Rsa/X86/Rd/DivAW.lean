@@ -121,7 +121,7 @@ theorem factorsW_ok {g : Geo} {s0 s : State} {A AW V : Nat → Nat} {b y : Nat} 
   have hz' : A 10 = 0 := hz
   unfold factors
   simp only [seqs]
-  refine WP.seq (WP.mono (h.add_w (o := 5) (a := aD) (b := aY) (by decide) (by simp) (by simp) (by simp))
+  refine WP.seq (WP.mono (h.addC_w (o := 5) (a := aD) (b := aY) (by decide) (by simp) (by simp) (by simp))
     fun u1 ⟨h1, _⟩ => ?_)
   refine WP.seq (wp_movS rfl fun u2 U _ => WP.block_nil ?_)
   have h2 := h1.of_rest U.keeps (by decide) U.mem
@@ -186,9 +186,9 @@ theorem minus4n_ok {g : Geo} {s0 s : State} {A AW V : Nat → Nat} {n sq : Nat}
   have hn' : AW 19 = n := hn
   unfold minus4n wideOne
   simp only [seqs]
-  refine WP.seq (WP.mono (h.add_W (o := wN) (a := wN) (b := wN) (by decide) (by simp) (by simp) (by decide))
+  refine WP.seq (WP.mono (h.addC_W (o := wN) (a := wN) (b := wN) (by decide) (by simp) (by simp) (by decide))
     fun u1 ⟨h1, _⟩ => ?_)
-  refine WP.seq (WP.mono (h1.add_W (o := wN) (a := wN) (b := wN) (by decide) (by simp) (by simp) (by decide))
+  refine WP.seq (WP.mono (h1.addC_W (o := wN) (a := wN) (b := wN) (by decide) (by simp) (by simp) (by decide))
     fun u2 ⟨h2, _⟩ => ?_)
   refine WP.seq (WP.seq (WP.mono (h2.zeroWide_W (j := wOne2) (by decide) (by decide)) fun u3 ⟨h3, _⟩ => ?_))
   refine WP.mono (h3.setOne_W (j := wOne2) (by simp) (by decide)) fun u4 h4 => ?_
@@ -291,7 +291,7 @@ theorem square_ok {g : Geo} {s0 s : State} {A AW V : Nat → Nat} {n q : Nat}
       AW' wA = (q + 1) % 2 ^ (32 * g.w) * ((q + 1) % 2 ^ (32 * g.w)) ∧ AW' wN = n := by
   unfold square
   simp only [seqs]
-  refine WP.seq (WP.mono (h.add_w (o := aD) (a := aD) (b := aOne1) (by decide) (by simp) (by simp) (by decide))
+  refine WP.seq (WP.mono (h.addC_w (o := aD) (a := aD) (b := aOne1) (by decide) (by simp) (by simp) (by decide))
     fun u ⟨h₁, _⟩ => ?_)
   rw [hq, one] at h₁
   have nw := h₁.ws.workspace.nowrap
@@ -824,11 +824,12 @@ theorem KS.topBit_ok {a : Nat} {is : List Instr} {Q : State → Prop} (h : KS g 
 /-- `[wA]` doubled over its `W + 1` words (the extra word too). -/
 theorem KS.dblX (h : KS g s0 A live AW liveW V ls s) (hA : wA ∈ liveW) (hl : ∀ i ∈ live, i / 2 ≠ wA)
     {X : Nat} (hX : val32 s.mem g.B (arr g.W wA) (g.W + 1) = X) (hX2 : 2 * X < 2 ^ (32 * (g.W + 1))) :
-    WP isa (VG.Impl.Rsa.X86.KeyRt.chain wid .adc wA wA wA true) s fun t =>
+    WP isa (VG.Impl.Rsa.X86.KeyRt.chain wid .adc wA wA wA true (VG.Impl.Rsa.X86.Chain.call .adc)) s fun t =>
       KS g s0 A live (upd AW wA (2 * X % 2 ^ (32 * g.W))) (wA :: liveW) V ls t ∧
       val32 t.mem g.B (arr g.W wA) (g.W + 1) = 2 * X := by
-  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.chainAdd_ok h.rtW (o := wA) (a := wA) (b := wA)
-    (h.liveW_lt wA hA) (h.liveW_lt wA hA) (h.liveW_lt wA hA) true) fun t ⟨_, k, ⟨c, _, v⟩, r⟩ => ?_
+  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.chainAddCall_ok h.rtW (o := wA) (a := wA) (b := wA)
+    (h.liveW_lt wA hA) (h.liveW_lt wA hA) (h.liveW_lt wA hA) true (h.retTop _))
+    fun t ⟨_, ⟨w, k⟩, ⟨c, _, v⟩, r⟩ => ?_
   simp only [VG.Proof.Rsa.X86.KeyRt.kk, Bool.toNat_true] at v
   rw [kw_wid] at k v
   change val32 t.mem g.B (arr g.W wA) (g.W + 1) + _ = val32 s.mem g.B (arr g.W wA) (g.W + 1) +
@@ -836,7 +837,7 @@ theorem KS.dblX (h : KS g s0 A live AW liveW V ls s) (hA : wA ∈ liveW) (hl : �
   rw [hX] at v
   obtain ⟨xv, _⟩ := sum_carry (val32_lt _ _ _ _) v
   obtain e2 : val32 t.mem g.B (arr g.W wA) (g.W + 1) = 2 * X := by rw [xv, ← Nat.two_mul, Nat.mod_eq_of_lt hX2]
-  refine ⟨h.write_W k (h.liveW_lt wA hA) (by simp) (r.mono (by decide)) ?_ hl (by simp), e2⟩
+  refine ⟨(h.stackWrite w).write_W k (h.liveW_lt wA hA) (by simp) (r.mono (by decide)) ?_ hl (by simp), e2⟩
   change val32 t.mem g.B (arr g.W wA) g.W = _
   rw [← val32_mod (k := 1), e2]
 
@@ -865,8 +866,8 @@ theorem normStep_ok {ok n x z a : Nat} {t : State} (h : NS g s0 A ok n x z t)
     (ha : g.args VG.Impl.Rsa.X86.RecoverDetRt.nl = BitVec.ofNat 32 a) (ha1 : a ≤ 1024)
     (hw1 : 1 ≤ wq a) (hw : wq a ≤ g.w) (hx : x < 2 ^ (32 * g.W)) (hz : z < 31)
     (hn : n * 2 ^ (z + 1) < 2 ^ (32 * wq a)) :
-    WP isa (seqs [VG.Impl.Rsa.X86.KeyRt.chain wid .adc wN wN wN false,
-      VG.Impl.Rsa.X86.KeyRt.chain wid .adc wA wA wA true,
+    WP isa (seqs [VG.Impl.Rsa.X86.KeyRt.chain wid .adc wN wN wN false (VG.Impl.Rsa.X86.Chain.call .adc),
+      VG.Impl.Rsa.X86.KeyRt.chain wid .adc wA wA wA true (VG.Impl.Rsa.X86.Chain.call .adc),
       .block (([.mov .eax (.mem (sc sZ)), .alu .add .eax (.imm 1), .store (sc sZ) .eax] : List Instr) ++ topBit)])
       t fun u =>
       NS g s0 A ok n x (z + 1) u ∧
@@ -877,8 +878,8 @@ theorem normStep_ok {ok n x z a : Nat} {t : State} (h : NS g s0 A ok n x z t)
   obtain fA := h.wsW.fit64 (j := wA) (by decide)
   simp only [seqs]
   -- `n` doubled.
-  refine WP.seq (WP.mono (VG.Proof.Rsa.X86.KeyRt.chainAdd_ok h.rtW (o := wN) (a := wN) (b := wN)
-    (by decide) (by decide) (by decide) false) fun t₁ ⟨_, k₁, ⟨c₁, _, v₁⟩, r₁⟩ => ?_)
+  refine WP.seq (WP.mono (VG.Proof.Rsa.X86.KeyRt.chainAddCall_ok h.rtW (o := wN) (a := wN) (b := wN)
+    (by decide) (by decide) (by decide) false (h.retTop _)) fun t₁ ⟨_, ⟨w₁, k₁⟩, ⟨c₁, _, v₁⟩, r₁⟩ => ?_)
   simp only [VG.Proof.Rsa.X86.KeyRt.kk, Bool.toNat_false, Nat.add_zero] at v₁
   rw [kw_wid] at k₁ v₁
   change num t₁.mem g.B g.W wN + _ = num t.mem g.B g.W wN + num t.mem g.B g.W wN at v₁
@@ -887,10 +888,14 @@ theorem normStep_ok {ok n x z a : Nat} {t : State} (h : NS g s0 A ok n x z t)
   obtain e₁ : num t₁.mem g.B g.W wN = n * 2 ^ (z + 1) := by
     change val32 t₁.mem g.B (arr g.W wN) g.W = _
     rw [xv₁, ← Nat.two_mul, Nat.mul_left_comm, ← Nat.pow_succ']; exact Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le hn pw)
-  obtain h₁ := h.write_W k₁ (by decide) (by simp) (r₁.mono (by decide)) e₁ (by decide) (by simp)
+  obtain h₁ := (h.stackWrite w₁).write_W k₁ (by decide) (by simp) (r₁.mono (by decide)) e₁ (by decide) (by simp)
   obtain X₁ : val32 t₁.mem g.B (arr g.W wA) (g.W + 1) = x * 2 ^ z := by
     rw [← hX]
-    exact val32_congr fun i hi => k₁.word (j := wA) (i := i) (by show 4 * i + 4 ≤ 4 * (g.W + 2); omega_using [hi]) (by decide) (by simp) fA
+    have fW := h.wsW.arr_fit (j := wA) (by decide)
+    simp only [S] at fW
+    exact (val32_congr fun i hi => k₁.word (j := wA) (i := i) (by show 4 * i + 4 ≤ 4 * (g.W + 2); omega_using [hi])
+      (by decide) (by simp) fA).trans
+      (VG.Proof.Rsa.X86.KeyRt.val32_withRet h.rtW.ws.workspace w₁ (by simp only [Geo.W] at fW ⊢; omega))
   -- `a` doubled over `W + 1` words.
   obtain X2 : 2 * (x * 2 ^ z) < 2 ^ (32 * (g.W + 1)) := by
     obtain e : 2 * (x * 2 ^ z) = x * 2 ^ (z + 1) := by rw [Nat.mul_left_comm, ← Nat.pow_succ']

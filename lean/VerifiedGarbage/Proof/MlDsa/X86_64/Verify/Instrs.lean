@@ -218,18 +218,13 @@ section
 open Impl.Sha3.X86_64.Stream Proof.Sha3.X86_64
 
 theorem keccak_ctl {P : Prims} (hK : KeccakOk P) :
-    ctlOk P.absorb = true ∧ ctlOk P.pad = true ∧ ctlOk P.squeeze = true := by
-  obtain ⟨Q, ha, hp, hs⟩ := hK
-  rw [ha, hp, hs]
-  have h := Instances.sponge_noMx Q
-  exact ⟨ctlOk_of_noLoad h.1, ctlOk_of_noLoad h.2.1, ctlOk_of_noLoad h.2.2⟩
+    ctlOk P.absorb = true ∧ ctlOk P.pad = true ∧ ctlOk P.squeeze = true :=
+  ⟨ctlOk_of_noLoad hK.noMx.1, ctlOk_of_noLoad hK.noMx.2.1, ctlOk_of_noLoad hK.noMx.2.2⟩
 
 theorem keccak_sp {P : Prims} (hK : KeccakOk P) :
     P.absorb.all (fun i => !isa.writesSp i) = true ∧ P.pad.all (fun i => !isa.writesSp i) = true ∧
-      P.squeeze.all (fun i => !isa.writesSp i) = true := by
-  obtain ⟨Q, ha, hp, hs⟩ := hK
-  rw [ha, hp, hs]
-  exact Instances.sponge_spSafe Q
+      P.squeeze.all (fun i => !isa.writesSp i) = true :=
+  hK.spSafe
 end
 
 variable {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params)

@@ -99,7 +99,7 @@ def AbsOk (P : Prims) (D : Nat) (SL : List String) (rbs wbs : List (Reg × Nat))
     WP isa (absAll P rate ps pos) s fun s' => PPostB D s s' [(sc 0, 200), (sc 200, 640)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ Repr s'.mem (pa s (sc 0)) rate (msg ++ pieces s ps)
 
-theorem absAll_ok {P : Prims} {Q : Proof.Sha3.X86_64.Permutation} (hK : KOk P SL Q)
+theorem absAll_ok {P : Prims} (hK : KOk P SL)
     (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hD : 24 ≤ D) (hk : kChk (rbs ++ wbs) wbs = true)
     {rate : Nat} (hrate : rate ∈ rates) : ∀ (ps : List (Ptr × Nat)), AbsOk P D SL rbs wbs rate ps
   | [] => fun _ _ _ _ _ _ _ hR => WP.block_nil ⟨PostB.refl _ _ _, fun _ _ => rfl, by simpa using hR⟩
@@ -133,7 +133,7 @@ theorem shakeChk_spec {bs wbs : List (Reg × Nat)} {ps : List (Ptr × Nat)} {out
   simp only [shakeChk, Bool.and_eq_true] at h
   exact ⟨h.1.1, h.1.2, h.2⟩
 
-theorem shake_ok {P : Prims} {Q : Proof.Sha3.X86_64.Permutation} (hK : KOk P SL Q)
+theorem shake_ok {P : Prims} (hK : KOk P SL)
     (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hD : 24 ≤ D) {ps : List (Ptr × Nat)} {out : Ptr}
     {len : Nat} (hc : shakeChk (rbs ++ wbs) wbs ps out len = true) {s : State} (L : Lay D SL rbs wbs s) :
     WP isa (shakeAt P ps out len) s fun s' => PPostB D s s' [(sc 0, 200), (sc 200, 640), (out, len)] ∧
@@ -192,7 +192,7 @@ theorem nil_tr {P : State → State → Prop} : RelCT isa P (.block []) P :=
   VG.Proof.MlKem.X86_64.RelCT.postDep (block_nomem_tr fun _ hi => absurd hi List.not_mem_nil)
     (F := fun x x' => x' = x) (fun _ _ _ => ⟨WP.block_nil rfl, WP.block_nil rfl⟩) fun _ _ _ _ h hx hy => hx ▸ hy ▸ h
 
-theorem absAll_tr {P : Prims} {Q : Proof.Sha3.X86_64.Permutation} (hK : KOk P SL Q)
+theorem absAll_tr {P : Prims} (hK : KOk P SL)
     (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hD : 24 ≤ D) (hk : kChk (rbs ++ wbs) wbs = true)
     {rate : Nat} (hrate : rate ∈ rates) :
     ∀ (ps : List (Ptr × Nat)) (pos : Nat), ps.all (pieceChk (rbs ++ wbs)) = true → pos < rate →
@@ -208,7 +208,7 @@ theorem absAll_tr {P : Prims} {Q : Proof.Sha3.X86_64.Permutation} (hK : KOk P SL
       fun x Lx => WP.mono (kabs_ok hK Lx hD hk hkc hrate hpos) fun _ h => ⟨_, h.1⟩)
       (absAll_tr hK hcs hD hk hrate ps ((pos + l) % rate) hps.2 (Nat.mod_lt _ hr0))
 
-theorem shake_tr {P : Prims} {Q : Proof.Sha3.X86_64.Permutation} (hK : KOk P SL Q)
+theorem shake_tr {P : Prims} (hK : KOk P SL)
     (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hD : 24 ≤ D) {ps : List (Ptr × Nat)} {out : Ptr}
     {len : Nat} (hc : shakeChk (rbs ++ wbs) wbs ps out len = true) :
     RelCT isa (LRel D SL rbs wbs) (shakeAt P ps out len) (LRel D SL rbs wbs) := by

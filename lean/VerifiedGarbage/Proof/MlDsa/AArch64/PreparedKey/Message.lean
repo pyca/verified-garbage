@@ -21,6 +21,8 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Message.VerifyCT
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedRootsExec
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsExecution
 public import VerifiedGarbage.Proof.Framework.Sig
+public import VerifiedGarbage.TCB.Registration
+import VerifiedGarbage.Proof.Sha3.AArch64.EntryS
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TableWords
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTableWords
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.PairedTableMemory
@@ -977,7 +979,7 @@ def messageVerifyRd (p : Params) (prepared : Bool) (s : State) : List Region :=
     ⟨s.gpr .x3,(s.gpr .x4).toNat⟩,⟨s.gpr .x5,p.sigLen⟩,⟨s.gpr .x7,64⟩]
 
 structure MessageVerifyFacts (p : Params) (prepared : Bool) (s : State) : Prop where
-  stack : 64 ≤ s.sp.toNat
+  stack : 128 ≤ s.sp.toNat
   reads : ∀ R ∈ messageVerifyRd p prepared s, R ∈ s.rd
   wr : s.wr = [⟨s.gpr .x6,mScrLen p⟩]
   keyScr : (⟨s.gpr .x0,rawVerifyBytes p prepared⟩ : Region).Disjoint ⟨s.gpr .x6,mScrLen p⟩
@@ -985,12 +987,12 @@ structure MessageVerifyFacts (p : Params) (prepared : Bool) (s : State) : Prop w
   ctxScr : (⟨s.gpr .x3,(s.gpr .x4).toNat⟩ : Region).Disjoint ⟨s.gpr .x6,mScrLen p⟩
   sigScr : (⟨s.gpr .x5,p.sigLen⟩ : Region).Disjoint ⟨s.gpr .x6,mScrLen p⟩
   trScr : (⟨s.gpr .x7,64⟩ : Region).Disjoint ⟨s.gpr .x6,mScrLen p⟩
-  stkKey : (below s.sp 64).Disjoint ⟨s.gpr .x0,rawVerifyBytes p prepared⟩
-  stkMsg : (below s.sp 64).Disjoint ⟨s.gpr .x1,(s.gpr .x2).toNat⟩
-  stkCtx : (below s.sp 64).Disjoint ⟨s.gpr .x3,(s.gpr .x4).toNat⟩
-  stkSig : (below s.sp 64).Disjoint ⟨s.gpr .x5,p.sigLen⟩
-  stkScr : (below s.sp 64).Disjoint ⟨s.gpr .x6,mScrLen p⟩
-  stkTr : (below s.sp 64).Disjoint ⟨s.gpr .x7,64⟩
+  stkKey : (below s.sp 128).Disjoint ⟨s.gpr .x0,rawVerifyBytes p prepared⟩
+  stkMsg : (below s.sp 128).Disjoint ⟨s.gpr .x1,(s.gpr .x2).toNat⟩
+  stkCtx : (below s.sp 128).Disjoint ⟨s.gpr .x3,(s.gpr .x4).toNat⟩
+  stkSig : (below s.sp 128).Disjoint ⟨s.gpr .x5,p.sigLen⟩
+  stkScr : (below s.sp 128).Disjoint ⟨s.gpr .x6,mScrLen p⟩
+  stkTr : (below s.sp 128).Disjoint ⟨s.gpr .x7,64⟩
   nKey : (s.gpr .x0).toNat + rawVerifyBytes p prepared ≤ 2^64
   nMsg : (s.gpr .x1).toNat + (s.gpr .x2).toNat ≤ 2^64
   nCtx : (s.gpr .x3).toNat + (s.gpr .x4).toNat ≤ 2^64
@@ -1000,7 +1002,7 @@ structure MessageVerifyFacts (p : Params) (prepared : Bool) (s : State) : Prop w
   digest : bytesAt s.mem (s.gpr .x7) 64 = pkTr (bytesAt s.mem (s.gpr .x0) p.pkLen)
 
 theorem message_verify_facts {p : Params} {prepared : Bool} {s : State}
-    (pre : (messageVerifyK p prepared abi).pre s) : MessageVerifyFacts p prepared s := by
+    (pre : (messageVerifyK p prepared abi 128).pre s) : MessageVerifyFacts p prepared s := by
   cases prepared
   all_goals
     simp only [messageVerifyK,Bool.false_eq_true,↓reduceIte] at pre
@@ -1024,7 +1026,7 @@ theorem message_verify_layout_ok {p : Params} (hp : Ok3 p) {prepared : Bool} {s 
     (h : MessageVerifyFacts p prepared s) (h8 : (s.gpr .x4).toNat < 256) :
     (messageVerifyLay p prepared s).Ok := by
   obtain hX := messageVerifyLay_X p prepared s
-  obtain st16 : Region.Sub (below s.sp 16) (below s.sp 64) := below_sub (by decide) (by decide)
+  obtain st16 : Region.Sub (below s.sp 16) (below s.sp 128) := below_sub (by decide) (by decide)
   refine ⟨h8,oE_lt (ok3_params hp),message_verify_key_bounds hp prepared,
     Nat.le_trans (by decide) h.stack,
     toNat_X (e := oE p) h.nScr (by rw [mScr_eq]),
@@ -1067,7 +1069,7 @@ theorem prepared_public_frame {p : Params} {m m' : Mem} {key : Addr} {W : List R
   simpa only [Offset.add_add] using value
 
 theorem message_verify_cache {p : Params} {s : State}
-    (pre : (messageVerifyK p true abi).pre s) : PreparedPublicKey p s.mem (s.gpr .x0) := by
+    (pre : (messageVerifyK p true abi 128).pre s) : PreparedPublicKey p s.mem (s.gpr .x0) := by
   simp only [messageVerifyK,↓reduceIte] at pre
   sig_pre [preparedVerifyMessageContract,preparedVerifyMessageSig,abi,VG.AArch64.argRegs] at pre
   obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,tail⟩ := pre
@@ -1101,7 +1103,7 @@ theorem message_verify_call_base_pre {p : Params} (hp : Ok3 p) {prepared : Bool}
     (hc : Ctx (messageVerifyLay p prepared s) g v s.mem t)
     (hm : (∀ da ∈ verifyArgs,u.gpr da.1 = da.2.val t) ∧
       VG.Proof.MlKem.AArch64.Only (verifyArgs.map (·.1)) t u) :
-    (rawVerifyK p prepared abi).pre
+    (rawVerifyK p prepared abi 128).pre
       (u.callEntry.withRegions (messageVerifyCallRd p prepared s) (messageVerifyCallWr p s)) := by
   obtain hL := message_verify_layout_ok hp h h8
   obtain ⟨e0,e1,e2,e3⟩ := message_verify_regs hc hm.1
@@ -1111,7 +1113,7 @@ theorem message_verify_call_base_pre {p : Params} (hp : Ok3 p) {prepared : Bool}
     have nS := h.nScr
     simp only [mScrLen,sScr,messageScratchWords] at nS ⊢
     omega_using [nS]
-  obtain sp : 64 ≤ u.sp.toNat := by rw [hm.2.sp,hc.sp]; exact h.stack
+  obtain sp : 128 ≤ u.sp.toNat := by rw [hm.2.sp,hc.sp]; exact h.stack
   obtain cache' : prepared = true → PreparedPublicKey p u.mem (s.gpr .x0) := by
     intro flag
     rw [hm.2.mem]
@@ -1123,7 +1125,7 @@ theorem message_verify_call_base_pre {p : Params} (hp : Ok3 p) {prepared : Bool}
       · exact hL.xKey.symm
       · exact hL.kKey.symm
     · rcases hp with rfl | rfl | rfl <;> decide
-  have hstk {R : Region} (hd : (below s.sp 64).Disjoint R) : (below u.sp 64).Disjoint R := by
+  have hstk {R : Region} (hd : (below s.sp 128).Disjoint R) : (below u.sp 128).Disjoint R := by
     rw [hm.2.sp,hc.sp]; exact hd
   cases prepared
   all_goals
@@ -1147,9 +1149,9 @@ open VG.Impl.MlDsa.AArch64.Message
 open VG.Spec.Sha3 (bytesAt)
 
 theorem message_verify_resources {p : Params} {prepared : Bool} {s : State}
-    (pre : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre s) :
-    (messageVerifyK p prepared abi).pre (s.withRegions (messageVerifyRd p prepared s) s.wr) ∧
-    StaticRoots 64 s ∧
+    (pre : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) 128).pre s) :
+    (messageVerifyK p prepared abi 128).pre (s.withRegions (messageVerifyRd p prepared s) s.wr) ∧
+    StaticRoots 128 s ∧
     s.rd = messageVerifyRd p prepared s ++ verifyRootRd s := by
   simp only [Verify.OptimizedSelected.selectedAbi] at pre
   cases prepared
@@ -1172,7 +1174,7 @@ theorem message_verify_resources {p : Params} {prepared : Bool} {s : State}
         List.mem_append_left _ (by rw [rd];simp),Region.contains_self _ _⟩
 
 theorem message_verify_all_facts {p : Params} {prepared : Bool} {s : State}
-    (pre : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre s) :
+    (pre : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) 128).pre s) :
     MessageVerifyFacts p prepared s := by
   obtain r := message_verify_resources pre
   obtain h := message_verify_facts r.1
@@ -1205,13 +1207,13 @@ theorem message_verify_write_cover {p : Params} {prepared : Bool} {s t u : State
 
 theorem message_verify_call_pre {p : Params} (hp : Ok3 p)
     {prepared : Bool} {s t u : State} {g : Reg → BitVec 64} {vv : VReg → BitVec 128}
-    (pre : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre s)
+    (pre : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) 128).pre s)
     (h8 : (s.gpr .x4).toNat < 256)
     (hc : Ctx (messageVerifyLay p prepared s) g vv s.mem t)
     (hm : (∀ da ∈ verifyArgs,u.gpr da.1 = da.2.val t) ∧
       VG.Proof.MlKem.AArch64.Only (verifyArgs.map (·.1)) t u)
-    (hy : u.syms = t.syms) (hr : StaticRoots 64 t) :
-    (rawVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre
+    (hy : u.syms = t.syms) (hr : StaticRoots 128 t) :
+    (rawVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) 128).pre
       (u.callEntry.withRegions (messageVerifyCallRd p prepared s ++ verifyRootRd u) (messageVerifyCallWr p s)) := by
   obtain resources := message_verify_resources pre
   obtain facts := message_verify_all_facts pre
@@ -1222,22 +1224,22 @@ theorem message_verify_call_pre {p : Params} (hp : Ok3 p)
   obtain base := message_verify_call_base_pre hp facts cache h8 hc hm
   have ha : Verify.OptimizedSelected.selectedAbi = abi.withConsts signRootConsts := rfl
   rw [ha]
-  have pass {nm : String} {ws : List (BitVec 64)} (h : StaticTable 64 nm ws t) : StaticTable 64 nm ws u := by
+  have pass {nm : String} {ws : List (BitVec 64)} (h : StaticTable 128 nm ws t) : StaticTable 128 nm ws u := by
     apply staticTable_reframe h (W := []) ?_ (by simp) hm.2.rd hm.2.wr hy ?_
     · rw [hm.2.mem];exact Frame.refl _ _
     · rw [hm.2.sp];exact fun _ h => h
-  obtain root : StaticRoots 64 u := ⟨pass hr.forward,pass hr.inverse⟩
+  obtain root : StaticRoots 128 u := ⟨pass hr.forward,pass hr.inverse⟩
   obtain cw := message_verify_write_cover facts hc hm.2
   let rd := messageVerifyCallRd p prepared s ++ verifyRootRd u
   let wr := messageVerifyCallWr p s
-  obtain rb : StaticRoots 64 (u.callEntry.withRegions rd wr) :=
+  obtain rb : StaticRoots 128 (u.callEntry.withRegions rd wr) :=
     ⟨operation_table_reborrow root.forward (by simp [rd,verifyRootRd]) cw,
       operation_table_reborrow root.inverse (by simp [rd,verifyRootRd]) cw⟩
   obtain ⟨e0,e1,e2,_⟩ := message_verify_regs hc hm.1
   obtain er : rawVerifyRd p prepared (u.callEntry.withRegions rd wr) = messageVerifyCallRd p prepared s := by
     simp only [rawVerifyRd,gpr_ce u (r := .x0),gpr_ce u (r := .x1),gpr_ce u (r := .x2),e0,e1,e2]
     rfl
-  apply raw_verify_pre_extend ?_ rb ?_
+  apply raw_verify_pre_extend (.inr rfl) ?_ rb ?_
   · rw [er,State.withRegions_wr,State.withRegions_withRegions];exact base
   · rw [er];rfl
 
@@ -1252,9 +1254,51 @@ open VG.Proof.MlDsa.AArch64.Optimized
 open VG.Impl.MlDsa.AArch64.Message
 open VG.Spec.Sha3 (bytesAt)
 
-structure MessageVerifyFn (p : Params) (prepared : Bool) (code : Prog isa) : Prop where
-  ver : Verified target code (rawVerifyK p prepared (Verify.OptimizedSelected.selectedAbi))
-  dle : Message.DLe 4 code
+theorem rawVerifyK_pre_fns {p : Params} {prepared : Bool} {A : Abi isa} {W : Nat} {f : String}
+    {fs : List String} {s : State} (h : (rawVerifyK p prepared A W).pre s) :
+    (rawVerifyK p prepared (A.withFns (f :: fs)) W).pre s := by
+  cases prepared <;> exact h
+
+theorem rawVerifyK_pre_unfns {p : Params} {prepared : Bool} {A : Abi isa} {W : Nat} {f : String}
+    {fs : List String} {s : State} (h : (rawVerifyK p prepared (A.withFns (f :: fs)) W).pre s) :
+    (rawVerifyK p prepared A W).pre s := by
+  cases prepared <;> exact h
+
+theorem messageVerifyK_post_fns {p : Params} {prepared : Bool} {A : Abi isa} {W : Nat} {f : String}
+    {fs : List String} {s t : State} (h : (messageVerifyK p prepared A W).post s t) :
+    (messageVerifyK p prepared (A.withFns (f :: fs)) W).post s t := by
+  cases prepared <;> exact h
+
+theorem rawVerifyK_pub_fns {p : Params} {prepared : Bool} {A : Abi isa} {W : Nat} {f : String}
+    {fs : List String} {s t : State} (h : (rawVerifyK p prepared A W).pub s t)
+    (hn : ∀ g ∈ f :: fs, s.syms g = t.syms g) :
+    (rawVerifyK p prepared (A.withFns (f :: fs)) W).pub s t := by
+  cases prepared <;> simp only [rawVerifyK,Bool.false_eq_true,↓reduceIte,verifyContract,
+    preparedVerifyContract] at h ⊢ <;> exact Proof.Sha3.AArch64.pub_fnsA_mk h hn
+
+theorem messageVerifyK_pub_fns {p : Params} {prepared : Bool} {A : Abi isa} {W : Nat} {f : String}
+    {fs : List String} {s t : State} (h : (messageVerifyK p prepared (A.withFns (f :: fs)) W).pub s t) :
+    (messageVerifyK p prepared A W).pub s t ∧ ∀ g ∈ f :: fs, s.syms g = t.syms g := by
+  cases prepared <;> simp only [messageVerifyK,Bool.false_eq_true,↓reduceIte,verifyMessageCachedContract,
+    preparedVerifyMessageContract] at h ⊢ <;> exact Proof.Sha3.AArch64.pub_fnsA h
+
+theorem messageVerifyK_pre_fns {p : Params} {prepared : Bool} {A : Abi isa} {W : Nat} {f : String}
+    {fs : List String} {s : State} (h : (messageVerifyK p prepared (A.withFns (f :: fs)) W).pre s) :
+    (messageVerifyK p prepared A W).pre s := by
+  cases prepared <;> exact h
+
+theorem messageVerifyK_pre_fns' {p : Params} {prepared : Bool} {A : Abi isa} {W : Nat} {f : String}
+    {fs : List String} {s : State} (h : (messageVerifyK p prepared A W).pre s) :
+    (messageVerifyK p prepared (A.withFns (f :: fs)) W).pre s := by
+  cases prepared <;> exact h
+
+/-- The function verifying a message calls, `code`: it calls the functions
+`f :: fs` by their addresses (`Abi.withFns`), as `Fn.verify` does, and has
+128 bytes of stack. -/
+structure MessageVerifyFn (p : Params) (prepared : Bool) (f : String) (fs : List String) (code : Prog isa) :
+    Prop where
+  ver : Verified target code (rawVerifyK p prepared ((Verify.OptimizedSelected.selectedAbi).withFns (f :: fs)) 128)
+  dle : Message.DLe 8 code
 
 theorem message_verify_read_cover {p : Params} {prepared : Bool} {s t u : State}
     {g : Reg → BitVec 64} {vv : VReg → BitVec 128} {m : Mem}
@@ -1273,10 +1317,10 @@ theorem message_verify_read_cover {p : Params} {prepared : Bool} {s t u : State}
 
 theorem message_verify_call_ok {p : Params} (hp : Ok3 p)
     {prepared : Bool} {s t : State} {g : Reg → BitVec 64} {vv : VReg → BitVec 128} {n : String} {code : Prog isa}
-    (hV : MessageVerifyFn p prepared code)
-    (pre : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre s)
+    {f : String} {fs : List String} (hV : MessageVerifyFn p prepared f fs code)
+    (pre : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) 128).pre s)
     (h8 : (s.gpr .x4).toNat < 256) (hc : Ctx (messageVerifyLay p prepared s) g vv s.mem t)
-    (hr : StaticRoots 64 t) :
+    (hr : StaticRoots 128 t) :
     WP isa (callA n code verifyArgs) t fun u => Fin (messageVerifyLay p prepared s) g vv u ∧
       (let w := fun b => verifyMu p b (bytesAt t.mem (s.gpr .x0) p.pkLen)
           (bytesAt t.mem (messageVerifyLay p prepared s).MU 64) (bytesAt t.mem (s.gpr .x5) p.sigLen);
@@ -1289,7 +1333,7 @@ theorem message_verify_call_ok {p : Params} (hp : Ok3 p)
     hc.regs o.rd o.wr o.sp o.mem o.vcs (fun r hr' _ => o.gpr r (by
       simp only [verifyArgs,List.map_cons,List.map_nil];exact not_pres hr' _))
   obtain ⟨e0,e1,e2,_⟩ := message_verify_regs hc hA
-  obtain hpre := message_verify_call_pre hp pre h8 hc ⟨hA,o⟩ hsy hr
+  obtain hpre := rawVerifyK_pre_fns (f := f) (fs := fs) (message_verify_call_pre hp pre h8 hc ⟨hA,o⟩ hsy hr)
   obtain cw := message_verify_write_cover h hc o
   have hd := hV.dle.le
   refine WP.callFV hV.ver.1 hpre ?_ cw (fun u rdu wru spu fu csu vsu post => ?_) (by omega_using [hd])
@@ -1317,19 +1361,19 @@ theorem message_verify_call_ok {p : Params} (hp : Ok3 p)
     all_goals
       simp only [rawVerifyK,Bool.false_eq_true,↓reduceIte,Verify.OptimizedSelected.selectedAbi] at post
       sig_post [verifyContract,verifySig,preparedVerifyContract,preparedVerifySig,
-        abi,VG.AArch64.argRegs,Verify.OptimizedSelected.selectedAbi,Abi.withConsts] at post
+        abi,VG.AArch64.argRegs,Verify.OptimizedSelected.selectedAbi,Abi.withConsts,Abi.withFns] at post
       simpa only [e0,e1,e2,o.mem,messageVerifyLay,Optimized.CachedVerify.cachedLay] using post
 
 theorem message_verify_roots_ctx {p : Params} {prepared : Bool} {s t : State}
     {g : Reg → BitVec 64} {vv : VReg → BitVec 128}
-    (pre : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre s)
+    (pre : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) 128).pre s)
     (hc : Ctx (messageVerifyLay p prepared s) g vv s.mem t) (hy : t.syms = s.syms) :
-    StaticRoots 64 t := by
+    StaticRoots 128 t := by
   obtain resources := message_verify_resources pre
   obtain h := message_verify_all_facts pre
   obtain xs := (messageVerifyLay_X p prepared s).sub
-  obtain stackSub : Region.Sub (below t.sp 64) (below s.sp 64) := by rw [hc.sp];exact fun _ h => h
-  have pass {nm : String} {ws : List (BitVec 64)} (ht : StaticTable 64 nm ws s) : StaticTable 64 nm ws t := by
+  obtain stackSub : Region.Sub (below t.sp 128) (below s.sp 128) := by rw [hc.sp];exact fun _ h => h
+  have pass {nm : String} {ws : List (BitVec 64)} (ht : StaticTable 128 nm ws s) : StaticTable 128 nm ws t := by
     apply staticTable_reframe ht hc.frame ?_ hc.rd hc.wr hy stackSub
     intro R hR
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hR
@@ -1357,10 +1401,10 @@ theorem message_verify_saves {p : Params} {prepared : Bool} {s s1 : State}
   CachedVerify.cachedSaves_vals (p := p) o
 
 theorem message_verify_correct (v : Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p)
-    {prepared : Bool} {n : String} {code : Prog isa} (hV : MessageVerifyFn p prepared code)
-    {s : State} (pre : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre s) :
+    {prepared : Bool} {n : String} {code : Prog isa} {f : String} {fs : List String} (hV : MessageVerifyFn p prepared f fs code)
+    {s : State} (pre : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) 128).pre s) :
     WP isa (verifyMessageCached v.callee n code p) s fun u =>
-      abiPreserved s u ∧ (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).post s u := by
+      abiPreserved s u ∧ (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) 128).post s u := by
   obtain h := message_verify_all_facts pre
   unfold verifyMessageCached top
   refine WP.seq (WP.mono_syms (lsr_ok s) fun s1 ⟨o1,hc1⟩ hy1 => ?_)
@@ -1436,27 +1480,29 @@ theorem verifyRootRd_eq (s : State) :
 
 def MessageVerifyOK (p : Params) (prepared : Bool)
     (L : Message.Lay) (m : Mem) (t : State) : Prop :=
-  ∃ s,(messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre s ∧
+  ∃ s,(messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) 128).pre s ∧
     (s.gpr .x4).toNat < 256 ∧ messageVerifyLay p prepared s = L ∧ s.mem = m ∧ t.syms = s.syms
 
 theorem message_verify_call_tr {p : Params} (hp : Ok3 p)
-    {prepared : Bool} {n : String} {code : Prog isa} (hV : MessageVerifyFn p prepared code) (tab : Addr × Addr) :
+    {prepared : Bool} {n : String} {code : Prog isa} {f : String} {fs : List String} (hV : MessageVerifyFn p prepared f fs code) (tab : Addr × Addr)
+    (fa : List Addr) :
     RelCT isa (Two (verifyI p) (fun L m t => MessageVerifyOK p prepared L m t ∧
-      CachedVerify.VMuOk p L m t ∧ Message.Optimized.rootsAt t = tab))
+      CachedVerify.VMuOk p L m t ∧ Message.Optimized.rootsAt t = tab ∧ (f :: fs).map t.syms = fa))
       (callA n code verifyArgs) (fun _ _ => True) := by
   refine Message.Optimized.call_tr (by decide) hV.ver.1 hV.ver.2.1 hV.dle.nd
-    (fun _ d h => by
+    (fun _ d h => rawVerifyK_pre_fns (by
+      obtain h := rawVerifyK_pre_unfns h
       cases prepared <;> simp only [rawVerifyK, Bool.false_eq_true, ↓reduceIte, verifyContract,
-        preparedVerifyContract, Verify.OptimizedSelected.selectedAbi] at h ⊢ <;> exact pre_withDitC d h)
+        preparedVerifyContract, Verify.OptimizedSelected.selectedAbi] at h ⊢ <;> exact pre_withDitC d h))
     (fun L => [⟨L.key,rawVerifyBytes p prepared⟩,⟨L.MU,64⟩,⟨L.sig,p.sigLen⟩] ++ Message.Optimized.rootPairRegions tab)
     (fun L => [⟨L.scr,sScr p⟩])
     (fun L g vv m t u hL hc phi hm => ?_)
     (fun L g1 g2 v1 v2 m1 m2 a b a1 b1 hL hi c1 c2 ph1 ph2 f1 f2 => ?_)
     (fun L g vv m t hL hc phi => ?_)
-  · obtain ⟨⟨s,pre,h8,rfl,em,hy⟩,_,htab⟩ := phi
+  · obtain ⟨⟨s,pre,h8,rfl,em,hy⟩,_,htab,_⟩ := phi
     obtain ctx : Ctx (messageVerifyLay p prepared s) g vv s.mem t := by rw [em];exact hc
     obtain roots := message_verify_roots_ctx pre ctx hy
-    obtain hpre := message_verify_call_pre hp pre h8 ctx hm.1 hm.2 roots
+    obtain hpre := rawVerifyK_pre_fns (message_verify_call_pre hp pre h8 ctx hm.1 hm.2 roots)
     obtain er : verifyRootRd u = Message.Optimized.rootPairRegions tab := by
       rw [verifyRootRd_eq,Message.Optimized.rootsAt_syms hm.2,htab]
     simpa only [er,messageVerifyCallRd,messageVerifyCallWr,messageVerifyLay,CachedVerify.cachedLay] using hpre
@@ -1491,9 +1537,14 @@ theorem message_verify_call_tr {p : Params} (hp : Ok3 p)
       rw [ik,im,ic,ik',is']
     obtain sp : a1.sp = b1.sp := by rw [f1.1.2.sp,f2.1.2.sp,c1.sp,c2.sp]
     obtain tabs := (Message.Optimized.rootsAt_syms f1.2).trans
-      (ph1.2.2.trans ((Message.Optimized.rootsAt_syms f2.2).trans ph2.2.2).symm)
+      (ph1.2.2.1.trans ((Message.Optimized.rootsAt_syms f2.2).trans ph2.2.2.1).symm)
     obtain tf := congrArg Prod.fst tabs
     obtain ti := congrArg Prod.snd tabs
+    refine rawVerifyK_pub_fns ?_ fun g hg => ?_
+    swap
+    · change a1.syms g = b1.syms g
+      rw [f1.2,f2.2]
+      exact List.map_inj_left.mp (ph1.2.2.2.trans ph2.2.2.2.symm) g hg
     cases prepared
     all_goals
       simp only [rawVerifyK,Bool.false_eq_true,↓reduceIte,Verify.OptimizedSelected.selectedAbi]
@@ -1501,7 +1552,7 @@ theorem message_verify_call_tr {p : Params} (hp : Ok3 p)
         Abi.withConsts,signRootConsts_eq]
       simp only [x0,x1,x2,x3,y0,y1,y2,y3,keys,sigs,and_true]
       exact ⟨sp,tf,ti,leak⟩
-  · obtain ⟨⟨s,pre,h8,rfl,em,hy⟩,_,htab⟩ := phi
+  · obtain ⟨⟨s,pre,h8,rfl,em,hy⟩,_,htab,_⟩ := phi
     obtain ctx : Ctx (messageVerifyLay p prepared s) g vv s.mem t := by rw [em];exact hc
     obtain roots := message_verify_roots_ctx pre ctx hy
     obtain identity := VG.Proof.MlKem.AArch64.Only.refl (verifyArgs.map (·.1)) t
@@ -1544,12 +1595,16 @@ theorem message_verify_digest {p : Params} {prepared : Bool}
   exact (message_verify_all_facts pre).digest
 
 theorem message_verify_body_tr (v : Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p)
-    {prepared : Bool} (tab : Addr × Addr) {n : String} {code : Prog isa} (hV : MessageVerifyFn p prepared code) :
-    RelCT isa (Two (verifyI p) (fun L m t => MessageVerifyOK p prepared L m t ∧ Message.Optimized.rootsAt t = tab))
+    {prepared : Bool} (tab : Addr × Addr) {n : String} {code : Prog isa} {f : String} {fs : List String}
+    (hV : MessageVerifyFn p prepared f fs code) (fa : List Addr) :
+    RelCT isa (Two (verifyI p) (fun L m t => MessageVerifyOK p prepared L m t ∧ Message.Optimized.rootsAt t = tab ∧
+      (f :: fs).map t.syms = fa))
       (.seq (muHash v.callee (.slot fRnd)) (callA n code verifyArgs))
       (fun a b => a.gpr .x28 = b.gpr .x28 ∧ a.sp = b.sp) := by
-  let Phi := fun L m t => MessageVerifyOK p prepared L m t ∧ Message.Optimized.rootsAt t = tab
-  let Psi := fun L m t => MessageVerifyOK p prepared L m t ∧ CachedVerify.VMuOk p L m t ∧ Message.Optimized.rootsAt t = tab
+  let Phi := fun L m t => MessageVerifyOK p prepared L m t ∧ Message.Optimized.rootsAt t = tab ∧
+    (f :: fs).map t.syms = fa
+  let Psi := fun L m t => MessageVerifyOK p prepared L m t ∧ CachedVerify.VMuOk p L m t ∧
+    Message.Optimized.rootsAt t = tab ∧ (f :: fs).map t.syms = fa
   obtain hash := muHash_tr_of v (I := verifyI p) (Φ := Phi) (G := RootedCachedVerify.TrSide)
     (tr := .slot fRnd) (by decide) rfl (fun L => L.rnd)
     (fun L g vv m t c => RootedCachedVerify.cachedTr_val c) (fun _ _ h => h.parts)
@@ -1563,8 +1618,8 @@ theorem message_verify_body_tr (v : Proof.Sha3.AArch64.Permutation) {p : Params}
       obtain ⟨a,b,c',d⟩ := (message_verify_tr_side phi.1).parts
       refine WP.mono_syms (muHash_ok v hL c (tr := .slot fRnd) (by decide) rfl
         (fun t' hc => RootedCachedVerify.cachedTr_val hc) a b c' d) (fun t' ⟨ct,mu⟩ hy => ?_)
-      obtain ⟨⟨s,pre,h8,eL,em,hs⟩,htab⟩ := phi
-      refine ⟨ct,⟨s,pre,h8,eL,em,hy.trans hs⟩,?_,(Message.Optimized.rootsAt_syms hy).trans htab⟩
+      obtain ⟨⟨s,pre,h8,eL,em,hs⟩,htab,hfa⟩ := phi
+      refine ⟨ct,⟨s,pre,h8,eL,em,hy.trans hs⟩,?_,(Message.Optimized.rootsAt_syms hy).trans htab,by rw [hy];exact hfa⟩
       unfold CachedVerify.VMuOk
       rw [mu,message_verify_digest ⟨s,pre,h8,eL,em,hs⟩ c])
   obtain run : ∀ {L : Message.Lay} {g vv m t},L.Ok → Ctx L g vv m t → Phi L m t →
@@ -1580,7 +1635,7 @@ theorem message_verify_body_tr (v : Proof.Sha3.AArch64.Permutation) {p : Params}
     exact WP.mono (message_verify_call_ok hp hV pre h8 ctx roots) (fun u h =>
       ⟨h.1.x28.trans c.x28.symm,h.1.sp.trans c.sp.symm⟩)
   refine RelCT.postDep (F := fun t u => u.gpr .x28 = t.gpr .x28 ∧ u.sp = t.sp)
-    (hashed.seq (message_verify_call_tr hp hV tab)) ?_ ?_
+    (hashed.seq (message_verify_call_tr hp hV tab fa)) ?_ ?_
   · rintro x y ⟨L,g1,g2,v1,v2,m1,m2,hL,_,c1,c2,ph1,ph2⟩
     exact ⟨run hL c1 ph1,run hL c2 ph2⟩
   · rintro x y x' y' ⟨L,g1,g2,v1,v2,m1,m2,_,_,c1,c2,_,_⟩ fx fy
@@ -1597,25 +1652,30 @@ open VG.Proof.MlDsa.AArch64.Optimized
 open VG.Impl.MlDsa.AArch64.Message
 open VG.Impl.MlDsa.AArch64.Optimized
 
-structure MessageVerifyPub (p : Params) (s t : State)
+structure MessageVerifyPub (p : Params) (fns : List String) (s t : State)
     extends CachedVerify.VPub p s t where
   roots : Message.Optimized.rootsAt s = Message.Optimized.rootsAt t
+  fns : fns.map s.syms = fns.map t.syms
 
-theorem message_verify_pub {p : Params} {prepared : Bool} {s t : State}
-    (h : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pub s t) :
-    MessageVerifyPub p s t := by
-  cases prepared
-  all_goals
-    simp only [messageVerifyK,Bool.false_eq_true,↓reduceIte,Verify.OptimizedSelected.selectedAbi] at h
-    sig_pub [verifyMessageCachedContract,verifyMessageCachedSig,preparedVerifyMessageContract,preparedVerifyMessageSig,
-      abi,VG.AArch64.argRegs,Abi.withConsts,signRootConsts_eq] at h
-    obtain ⟨sp,hf,hi,leak,x0,x1,x2,x3,x4,x5,x6,x7⟩ := h
-    exact ⟨⟨sp,leak,x0,x1,x2,x3,x4,x5,x6,x7⟩,Prod.ext hf hi⟩
+theorem message_verify_pub {p : Params} {prepared : Bool} {f : String} {fs : List String} {s t : State}
+    (h' : (messageVerifyK p prepared ((Verify.OptimizedSelected.selectedAbi).withFns (f :: fs)) 128).pub s t) :
+    MessageVerifyPub p (f :: fs) s t := by
+  obtain ⟨h,hn⟩ := messageVerifyK_pub_fns h'
+  obtain ⟨v,r⟩ : CachedVerify.VPub p s t ∧ Message.Optimized.rootsAt s = Message.Optimized.rootsAt t := by
+    clear h' hn
+    cases prepared
+    all_goals
+      simp only [messageVerifyK,Bool.false_eq_true,↓reduceIte,Verify.OptimizedSelected.selectedAbi] at h
+      sig_pub [verifyMessageCachedContract,verifyMessageCachedSig,preparedVerifyMessageContract,preparedVerifyMessageSig,
+        abi,VG.AArch64.argRegs,Abi.withConsts,signRootConsts_eq] at h
+      obtain ⟨sp,hf,hi,leak,x0,x1,x2,x3,x4,x5,x6,x7⟩ := h
+      exact ⟨⟨sp,leak,x0,x1,x2,x3,x4,x5,x6,x7⟩,Prod.ext hf hi⟩
+  exact ⟨v,r,List.map_inj_left.mpr hn⟩
 
-theorem message_verify_layout_eq {p : Params} {prepared : Bool} {s t : State}
-    (hs : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre s)
-    (ht : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre t)
-    (pub : MessageVerifyPub p s t) : messageVerifyLay p prepared s = messageVerifyLay p prepared t := by
+theorem message_verify_layout_eq {p : Params} {prepared : Bool} {fns : List String} {s t : State}
+    (hs : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) 128).pre s)
+    (ht : (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) 128).pre t)
+    (pub : MessageVerifyPub p fns s t) : messageVerifyLay p prepared s = messageVerifyLay p prepared t := by
   obtain fs := message_verify_all_facts hs
   obtain ft := message_verify_all_facts ht
   obtain rd : s.rd = t.rd := by
@@ -1626,10 +1686,10 @@ theorem message_verify_layout_eq {p : Params} {prepared : Bool} {s t : State}
   simp only [messageVerifyLay,CachedVerify.cachedLay,pub.sp,pub.x0,pub.x1,pub.x2,pub.x3,
     pub.x4,pub.x5,pub.x6,pub.x7,rd,wr]
 
-abbrev MessageVerifyRel (p : Params) (prepared : Bool) (x y : State) : Prop :=
-  (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre x ∧
-  (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre y ∧
-  (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pub x y
+abbrev MessageVerifyRel (p : Params) (prepared : Bool) (f : String) (fs : List String) (x y : State) : Prop :=
+  (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) 128).pre x ∧
+  (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) 128).pre y ∧
+  (messageVerifyK p prepared ((Verify.OptimizedSelected.selectedAbi).withFns (f :: fs)) 128).pub x y
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
@@ -1643,20 +1703,23 @@ open VG.Impl.MlDsa.AArch64.Message
 open VG.Impl.MlDsa.AArch64.Optimized
 variable {p : Params} {prepared : Bool}
 
-theorem message_verify_ct (v : Proof.Sha3.AArch64.Permutation) {n : String} {c : Prog isa} (hS : MessageVerifyFn p prepared c)
+theorem message_verify_ct (v : Proof.Sha3.AArch64.Permutation) {n : String} {c : Prog isa} {f : String} {fs : List String} (hS : MessageVerifyFn p prepared f fs c)
     (hp : Ok3 p) :
-    ConstantTime isa (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pub
+    ConstantTime isa (messageVerifyK p prepared ((Verify.OptimizedSelected.selectedAbi).withFns (f :: fs)) 128).pre
+      (messageVerifyK p prepared ((Verify.OptimizedSelected.selectedAbi).withFns (f :: fs)) 128).pub
       (verifyMessageCached v.callee n c p) := by
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
-  obtain e0 : (fun s₁ s₂ => (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre s₁ ∧
-      (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre s₂ ∧ (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pub s₁ s₂) =
-      Ghost (MessageVerifyRel p prepared) (fun x a => a = x) := by
+  obtain e0 : (fun s₁ s₂ => (messageVerifyK p prepared ((Verify.OptimizedSelected.selectedAbi).withFns (f :: fs)) 128).pre s₁ ∧
+      (messageVerifyK p prepared ((Verify.OptimizedSelected.selectedAbi).withFns (f :: fs)) 128).pre s₂ ∧
+      (messageVerifyK p prepared ((Verify.OptimizedSelected.selectedAbi).withFns (f :: fs)) 128).pub s₁ s₂) =
+      Ghost (MessageVerifyRel p prepared f fs) (fun x a => a = x) := by
     funext a b; apply propext
-    exact ⟨fun h => ⟨a, b, h, rfl, rfl⟩, fun ⟨_, _, h, e₁, e₂⟩ => e₁ ▸ e₂ ▸ h⟩
+    exact ⟨fun ⟨h₁, h₂, h₃⟩ => ⟨a, b, ⟨messageVerifyK_pre_fns h₁, messageVerifyK_pre_fns h₂, h₃⟩, rfl, rfl⟩,
+      fun ⟨_, _, ⟨h₁, h₂, h₃⟩, e₁, e₂⟩ => e₁ ▸ e₂ ▸ ⟨messageVerifyK_pre_fns' h₁, messageVerifyK_pre_fns' h₂, h₃⟩⟩
   rw [e0]
   unfold verifyMessageCached top
   -- `x9 ← ctx_len >> 8`.
-  obtain hlsr := ghost_step (P := MessageVerifyRel p prepared) (A := fun x a => a = x) (B := fun x a => ALsr x a ∧ a.syms=x.syms) (c := .block [.lsr .x .x9 .x4 8])
+  obtain hlsr := ghost_step (P := MessageVerifyRel p prepared f fs) (A := fun x a => a = x) (B := fun x a => ALsr x a ∧ a.syms=x.syms) (c := .block [.lsr .x .x9 .x4 8])
     (AArch64.taintRel [] (fun a b ⟨x, y, hxy, e₁, e₂⟩ => by
       subst e₁ e₂; exact ⟨(message_verify_pub hxy.2.2).sp, by simp⟩) lsr_taint)
     fun x y a b _ e₁ e₂ => by subst e₁ e₂; exact ⟨WP.mono_syms (lsr_ok _) (fun _ h hy=>⟨h,hy⟩), WP.mono_syms (lsr_ok _) (fun _ h hy=>⟨h,hy⟩)⟩
@@ -1669,13 +1732,13 @@ theorem message_verify_ct (v : Proof.Sha3.AArch64.Permutation) {n : String} {c :
     let A : State → State → Prop := fun x a => (ALsr x a ∧ a.syms=x.syms) ∧ isa.eval (.nonzero .x .x9) a = some false
     let B : State → State → Prop := fun x t => (x.gpr .x4).toNat < 256 ∧
       ∃ a : State, a.mem = x.mem ∧ Ctx (messageVerifyLay p prepared x) a.gpr a.v a.mem t ∧ t.syms=x.syms
-    obtain hent := ghost_step (P := MessageVerifyRel p prepared) (A := A) (B := B) (c := .block (enter .x6 p cachedVerifySaves))
+    obtain hent := ghost_step (P := MessageVerifyRel p prepared f fs) (A := A) (B := B) (c := .block (enter .x6 p cachedVerifySaves))
       (AArch64.taintRel [.x6] (fun a b ⟨x, y, hxy, f₁, f₂⟩ => ⟨by rw [f₁.1.1.1.sp, f₂.1.1.1.sp]; exact (message_verify_pub hxy.2.2).sp,
         fun r hr => by
           simp only [List.mem_singleton] at hr; subst hr
           rw [f₁.1.1.1.get .x6, f₂.1.1.1.get .x6]; exact (message_verify_pub hxy.2.2).x6⟩) (RootedCachedVerify.enterV_taint p))
       fun x y a b hxy fa fb => by
-        obtain en : ∀ (x' a' : State), (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)).pre x' → A x' a' →
+        obtain en : ∀ (x' a' : State), (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) 128).pre x' → A x' a' →
             WP isa (.block (enter .x6 p cachedVerifySaves)) a' (B x') := fun x' a' hx ⟨⟨⟨o, e⟩, hy⟩, ef⟩ => by
           obtain h8 : (x'.gpr .x4).toNat < 256 := by
             rw [e] at ef; simpa using ef
@@ -1684,17 +1747,18 @@ theorem message_verify_ct (v : Proof.Sha3.AArch64.Permutation) {n : String} {c :
             (by rw [o.wr]; rfl) (o.get .x4) (message_verify_saves (p := p) (prepared := prepared) o) (by decide)) fun t hc hyt => ⟨h8, a', o.mem, hc, hyt.trans hy⟩
         exact ⟨en x a hxy.1 fa, en y b hxy.2.1 fb⟩
     refine RelCT.seq (RelCT.mono hent (fun a b ⟨⟨x, y, hxy, f₁, f₂⟩, hc⟩ => ⟨x, y, hxy, ⟨f₁, hc⟩, ⟨f₂, by
-      rw [f₂.1.2, ← (message_verify_pub hxy.2.2).x4, ← f₁.1.2]; exact hc⟩⟩) fun _ _ h => h) (RelCT.seq (RelCT.mono (RelCT.exists_ fun tab => message_verify_body_tr v hp tab hS) (fun a b ⟨x, y, hxy, ⟨h8x, a', ma, ca, sya⟩,
+      rw [f₂.1.2, ← (message_verify_pub hxy.2.2).x4, ← f₁.1.2]; exact hc⟩⟩) fun _ _ h => h) (RelCT.seq (RelCT.mono (RelCT.exists_ fun tab => RelCT.exists_ fun fa => message_verify_body_tr v hp tab hS fa) (fun a b ⟨x, y, hxy, ⟨h8x, a', ma, ca, sya⟩,
       ⟨h8y, b', mb, cb, syb⟩⟩ => ?_) fun _ _ h => h) (AArch64.taintRel [.x28] (fun a b h => ⟨h.2, fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact h.1⟩) leave_taint))
     obtain hx := message_verify_all_facts hxy.1
     obtain hy := message_verify_all_facts hxy.2.1
     obtain hpub := message_verify_pub hxy.2.2
     obtain e := message_verify_layout_eq hxy.1 hxy.2.1 hpub
-    refine ⟨Message.Optimized.rootsAt x,messageVerifyLay p prepared x,a'.gpr,b'.gpr,a'.v,b'.v,a'.mem,b'.mem,
-      message_verify_layout_ok hp hx h8x,?_,ca,e ▸ cb,
-      ⟨⟨x,hxy.1,h8x,rfl,ma.symm,sya⟩,Message.Optimized.rootsAt_syms sya⟩,
-      ⟨⟨y,hxy.2.1,h8y,e.symm,mb.symm,syb⟩,(Message.Optimized.rootsAt_syms syb).trans hpub.roots.symm⟩⟩
+    refine ⟨Message.Optimized.rootsAt x,(f :: fs).map x.syms,messageVerifyLay p prepared x,a'.gpr,b'.gpr,a'.v,b'.v,
+      a'.mem,b'.mem,message_verify_layout_ok hp hx h8x,?_,ca,e ▸ cb,
+      ⟨⟨x,hxy.1,h8x,rfl,ma.symm,sya⟩,Message.Optimized.rootsAt_syms sya,by rw [sya]⟩,
+      ⟨⟨y,hxy.2.1,h8y,e.symm,mb.symm,syb⟩,(Message.Optimized.rootsAt_syms syb).trans hpub.roots.symm,
+        by rw [syb];exact hpub.fns.symm⟩⟩
     have lk := hpub.leak
     rw [← hpub.x0, ← hpub.x1, ← hpub.x2, ← hpub.x3, ← hpub.x4, ← hpub.x5] at lk
     unfold verifyI
@@ -1724,12 +1788,12 @@ def messageVerifySat (p : Params) (prepared : Bool) (m : Mem) : State where
     [⟨1048576,3904⟩,⟨1052480,3904⟩]
   wr := [⟨0x400000,mScrLen p⟩]
 
-theorem message_verify_pre_extend {p : Params} {prepared : Bool} {W : Nat} (hW : W = 64 ∨ W = 112) {s : State}
+theorem message_verify_pre_extend {p : Params} {prepared : Bool} {W : Nat} (hW : W = 128 ∨ W = 192 ∨ W = 208) {s : State}
     (h : (messageVerifyK p prepared abi W).pre (s.withRegions (messageVerifyRd p prepared s) s.wr))
     (hr : StaticRoots W s)
     (hd : s.rd = messageVerifyRd p prepared s ++ verifyRootRd s) :
     (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) W).pre s := by
-  rcases hW with rfl | rfl <;> cases prepared
+  rcases hW with rfl | rfl | rfl <;> cases prepared
   all_goals
     simp only [messageVerifyK,Bool.false_eq_true,↓reduceIte,Verify.OptimizedSelected.selectedAbi] at h ⊢
     sig_pre [verifyMessageCachedContract,verifyMessageCachedSig,preparedVerifyMessageContract,preparedVerifyMessageSig,
@@ -1743,13 +1807,13 @@ theorem message_verify_pre_extend {p : Params} {prepared : Bool} {W : Nat} (hW :
         hr.forward.aligned,hr.inverse.aligned,by rw [hd];rfl,
         wr,d1,d2,d3,d4,d5,k1,k2,k3,k4,k5,k6,n1,n2,n3,n4,n5,n6,tail⟩
 
-theorem messageVerifySat_bare {p : Params} (hp : Ok3 p) (prepared : Bool) (m : Mem) {W : Nat} (hW : W = 64 ∨ W = 112)
+theorem messageVerifySat_bare {p : Params} (hp : Ok3 p) (prepared : Bool) (m : Mem) {W : Nat} (hW : W = 128 ∨ W = 192 ∨ W = 208)
     (cache : PreparedPublicKey p m 0x10000)
     (digest : bytesAt m 0x8000 64 = pkTr (bytesAt m 0x10000 p.pkLen)) :
     (messageVerifyK p prepared abi W).pre
       ((messageVerifySat p prepared m).withRegions
         (messageVerifyRd p prepared (messageVerifySat p prepared m)) (messageVerifySat p prepared m).wr) := by
-  rcases hW with rfl | rfl <;> cases prepared
+  rcases hW with rfl | rfl | rfl <;> cases prepared
   all_goals
     simp only [messageVerifyK,Bool.false_eq_true,↓reduceIte]
     sig_pre [verifyMessageCachedContract,verifyMessageCachedSig,preparedVerifyMessageContract,preparedVerifyMessageSig,
@@ -1762,14 +1826,14 @@ theorem messageVerifySat_bare {p : Params} (hp : Ok3 p) (prepared : Bool) (m : M
       | (rcases hp with rfl | rfl | rfl <;>
           first | exact Region.disjoint_of_sep (by decide) | decide +kernel)
 
-theorem messageVerifySat_roots (p : Params) (hp : Ok3 p) (prepared : Bool) (m : Mem) {W : Nat} (hW : W = 64 ∨ W = 112)
+theorem messageVerifySat_roots (p : Params) (hp : Ok3 p) (prepared : Bool) (m : Mem) {W : Nat} (hW : W = 128 ∨ W = 192 ∨ W = 208)
     (hf : ∀ i < 488,m.readW (1048576 + BitVec.ofNat 64 (8*i)) 64 = Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488,m.readW (1052480 + BitVec.ofNat 64 (8*i)) 64 = Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0)
  : StaticRoots W (messageVerifySat p prepared m) := by
   obtain forward : StaticTable W "VG_MLDSA_NTT_EXPANDED" Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords
       (messageVerifySat p prepared m) := by
     refine ⟨hf,by dsimp [messageVerifySat];decide,?_,?_,
-      by rcases hW with rfl | rfl <;> (apply Region.disjoint_of_sep; dsimp [messageVerifySat];decide),
+      by rcases hW with rfl | rfl | rfl <;> (apply Region.disjoint_of_sep; dsimp [messageVerifySat];decide),
       by rw [show (messageVerifySat p prepared m).syms "VG_MLDSA_NTT_EXPANDED" = 1048576 from by dsimp [messageVerifySat]]; decide⟩
     · exact Covers.one ⟨⟨1048576,3904⟩,by simp [messageVerifySat],Region.contains_self _ _⟩
     · intro R hR
@@ -1780,7 +1844,7 @@ theorem messageVerifySat_roots (p : Params) (hp : Ok3 p) (prepared : Bool) (m : 
   obtain inverse : StaticTable W "VG_MLDSA_INV_FOLDED" Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords
       (messageVerifySat p prepared m) := by
     refine ⟨hi,by dsimp [messageVerifySat];decide,?_,?_,
-      by rcases hW with rfl | rfl <;> (apply Region.disjoint_of_sep; dsimp [messageVerifySat];decide),
+      by rcases hW with rfl | rfl | rfl <;> (apply Region.disjoint_of_sep; dsimp [messageVerifySat];decide),
       by rw [show (messageVerifySat p prepared m).syms "VG_MLDSA_INV_FOLDED" = 1052480 from by dsimp [messageVerifySat]]; decide⟩
     · exact Covers.one ⟨⟨1052480,3904⟩,by simp [messageVerifySat],Region.contains_self _ _⟩
     · intro R hR
@@ -1790,7 +1854,7 @@ theorem messageVerifySat_roots (p : Params) (hp : Ok3 p) (prepared : Bool) (m : 
       rcases hp with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
   exact ⟨forward,inverse⟩
 
-theorem messageVerifySat_pre {p : Params} (hp : Ok3 p) (prepared : Bool) (m : Mem) {W : Nat} (hW : W = 64 ∨ W = 112)
+theorem messageVerifySat_pre {p : Params} (hp : Ok3 p) (prepared : Bool) (m : Mem) {W : Nat} (hW : W = 128 ∨ W = 192 ∨ W = 208)
     (hf : ∀ i < 488,m.readW (1048576 + BitVec.ofNat 64 (8*i)) 64 = Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488,m.readW (1052480 + BitVec.ofNat 64 (8*i)) 64 = Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0)
     (cache : PreparedPublicKey p m 0x10000)
@@ -1812,7 +1876,7 @@ theorem public_preparation_preserves_digest {p : Params} (hp : Ok3 p) {m : Mem} 
   all_goals
     rcases hp with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
 
-theorem message_verify_sat {p : Params} (hp : Ok3 p) (prepared : Bool) {W : Nat} (hW : W = 64 ∨ W = 112) :
+theorem message_verify_sat {p : Params} (hp : Ok3 p) (prepared : Bool) {W : Nat} (hW : W = 128 ∨ W = 192 ∨ W = 208) :
     ∃ s,(messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi) W).pre s := by
   obtain src := RootedCachedVerify.cachedPre_of (RootedCachedVerify.verify_sat hp)
   let m := (RootedCachedVerify.verifySat p).mem
@@ -1829,31 +1893,17 @@ theorem message_verify_sat {p : Params} (hp : Ok3 p) (prepared : Bool) {W : Nat}
     (fun i hi' => (inverse i hi').trans (src.roots.inverse.held i hi')) post.2 digest⟩
 
 theorem message_verify_verified (v : Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p)
-    {prepared : Bool} {n : String} {code : Prog isa} (hV : MessageVerifyFn p prepared code) :
+    {prepared : Bool} {n : String} {code : Prog isa} {f : String} {fs : List String} (hV : MessageVerifyFn p prepared f fs code) :
     Verified target (verifyMessageCached v.callee n code p)
-      (messageVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)) :=
-  ⟨(fun _ h => let ⟨tr,t,he,ha,hq⟩ := message_verify_correct v hp hV h; ⟨tr,t,he,ha,hq⟩),
-    message_verify_ct v hV hp,message_verify_sat hp prepared (.inl rfl)⟩
+      (messageVerifyK p prepared ((Verify.OptimizedSelected.selectedAbi).withFns (f :: fs)) 128) :=
+  ⟨(fun _ h => let ⟨tr,t,he,ha,hq⟩ := message_verify_correct v hp hV (messageVerifyK_pre_fns h);
+      ⟨tr,t,he,ha,messageVerifyK_post_fns hq⟩),
+    message_verify_ct v hV hp,
+    let ⟨s,h⟩ := message_verify_sat hp prepared (.inl rfl); ⟨s,messageVerifyK_pre_fns' h⟩⟩
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
 open VG VG.AArch64 VG.Spec.MlDsa VG.Proof.MlDsa.AArch64.Sign
-
-def verifyCode (v : Proof.Sha3.AArch64.Permutation) (p : Params) (name : String)
-    (prepared : Bool) : Prog isa :=
-  Impl.MlDsa.AArch64.PreparedKey.Verify.entry name
-    (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache v.callee
-      (VG.Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p) p prepared
-
-theorem message_verify_fn (v : Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Ok3 p)
-    (name : String) (prepared : Bool) : MessageVerifyFn p prepared (verifyCode v p name prepared) := by
-  refine ⟨verify_entry_verified v hp name prepared,⟨?_, ?_⟩⟩
-  · have hd := (verify_withCache_dle v p).le
-    simpa only [verifyCode,Impl.MlDsa.AArch64.PreparedKey.Verify.entry,
-      Code.aarch64Depth,Instr.frameUnits,Nat.zero_max] using Nat.add_le_add_right hd 1
-  · simp only [verifyCode,Impl.MlDsa.AArch64.PreparedKey.Verify.entry,Code.all,(verify_withCache_dle v p).nd,Bool.and_true]
-    split <;> simp only [List.all_append, VG.Proof.MlDsa.AArch64.lea_noDit, VG.Proof.MlDsa.AArch64.movV_noDit,
-      Bool.and_true] <;> rfl
 
 end VG.Proof.MlDsa.AArch64.PreparedKey

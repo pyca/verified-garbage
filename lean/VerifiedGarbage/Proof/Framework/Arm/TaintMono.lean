@@ -437,6 +437,9 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     fun hp => by
       simp only [Bool.and_eq_true] at hp ⊢; exact ⟨hw.pubM hp.1, hw.op2PubM hp.2⟩
   cases i with
+  | align _ =>
+    simp only [step, Option.some.injEq] at hs ⊢; cases hs
+    exact ⟨_, rfl, h⟩
   | mov d o =>
     simp only [step, Option.some.injEq] at hs ⊢; cases hs
     exact ⟨_, rfl, h.upd (set_mono hw d hw.op2PubM) h.flags (h.movBasesM d o)⟩
@@ -821,7 +824,7 @@ theorem step_bits {σ σ' : T} {i : Instr} (hs : step σ i = some σ') {j : Nat}
   cases i
   case str | strb => rw [storeStep_regs hs]; exact hr
   case push | pop | alloc | free | umaal | blx => simp only [step, reduceCtorEq] at hs
-  case cmp => simp only [step, Option.some.injEq] at hs; subst hs; exact hr
+  case cmp | align => simp only [step, Option.some.injEq] at hs; subst hs; exact hr
   all_goals
     simp only [step] at hs
     first

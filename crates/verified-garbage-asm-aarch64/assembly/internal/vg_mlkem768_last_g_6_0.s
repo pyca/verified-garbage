@@ -5,7 +5,7 @@
 // gives.
 
 vg_mlkem768_last_g_6_0:
-	add x2, x28, #1176
+	add x2, x27, #1176
 	str x19, [x2, #1800]
 	str x20, [x2, #1808]
 	str x21, [x2, #1816]
@@ -39,16 +39,16 @@ vg_mlkem768_last_g_6_0:
 	str q0, [x19, #352]
 	str q0, [x19, #368]
 	str q0, [x19, #384]
-	ldr x6, [x28, #840]
+	ldr x6, [x27, #840]
 	dup v0.2d, x6
 	str q0, [x19, #0]
-	ldr x6, [x28, #848]
+	ldr x6, [x27, #848]
 	dup v0.2d, x6
 	str q0, [x19, #16]
-	ldr x6, [x28, #856]
+	ldr x6, [x27, #856]
 	dup v0.2d, x6
 	str q0, [x19, #32]
-	ldr x6, [x28, #864]
+	ldr x6, [x27, #864]
 	dup v0.2d, x6
 	str q0, [x19, #48]
 	movz x6, #512, lsl #0
@@ -64,29 +64,29 @@ vg_mlkem768_last_g_6_0:
 	add x20, x19, #400
 	add x21, x19, #904
 	movz x22, #3, lsl #0
-	ldr x9, [x28, #0]
-	str x9, [x28, #880]
-	ldr x9, [x28, #8]
-	str x9, [x28, #888]
-	ldr x9, [x28, #16]
-	str x9, [x28, #896]
-	ldr x9, [x28, #24]
-	str x9, [x28, #904]
-	ldr x9, [x28, #912]
+	ldr x9, [x27, #0]
+	str x9, [x27, #880]
+	ldr x9, [x27, #8]
+	str x9, [x27, #888]
+	ldr x9, [x27, #16]
+	str x9, [x27, #896]
+	ldr x9, [x27, #24]
+	str x9, [x27, #904]
+	ldr x9, [x27, #912]
 	str x9, [x19, #8]
-	ldr x9, [x28, #920]
+	ldr x9, [x27, #920]
 	str x9, [x19, #24]
-	ldr x9, [x28, #928]
+	ldr x9, [x27, #928]
 	str x9, [x19, #40]
-	ldr x9, [x28, #936]
+	ldr x9, [x27, #936]
 	str x9, [x19, #56]
-	ldr x9, [x28, #880]
+	ldr x9, [x27, #880]
 	str x9, [x19, #72]
-	ldr x9, [x28, #888]
+	ldr x9, [x27, #888]
 	str x9, [x19, #88]
-	ldr x9, [x28, #896]
+	ldr x9, [x27, #896]
 	str x9, [x19, #104]
-	ldr x9, [x28, #904]
+	ldr x9, [x27, #904]
 	str x9, [x19, #120]
 	movz x9, #6, lsl #0
 	movk x9, #32768, lsl #48
@@ -142,22 +142,22 @@ vg_mlkem768_last_g_6_0:
 	ldr x9, [x19, #928]
 	str x9, [x26, #24]
 	ldr x9, [x19, #936]
-	str x9, [x28, #944]
+	str x9, [x27, #944]
 	ldr x9, [x19, #944]
-	str x9, [x28, #952]
+	str x9, [x27, #952]
 	ldr x9, [x19, #952]
-	str x9, [x28, #960]
+	str x9, [x27, #960]
 	ldr x9, [x19, #960]
-	str x9, [x28, #968]
+	str x9, [x27, #968]
 	movz x21, #17896, lsl #0
-	add x21, x28, x21
-	ldr x9, [x28, #944]
+	add x21, x27, x21
+	ldr x9, [x27, #944]
 	str x9, [x19, #8]
-	ldr x9, [x28, #952]
+	ldr x9, [x27, #952]
 	str x9, [x19, #24]
-	ldr x9, [x28, #960]
+	ldr x9, [x27, #960]
 	str x9, [x19, #40]
-	ldr x9, [x28, #968]
+	ldr x9, [x27, #968]
 	str x9, [x19, #56]
 	movz x9, #7938, lsl #0
 	str x9, [x19, #72]
@@ -201,7 +201,7 @@ vg_mlkem768_last_g_6_0:
 	str x9, [x19, #376]
 	movz x9, #0, lsl #0
 	str x9, [x19, #392]
-	add x1, x28, #944
+	add x1, x27, #944
 	movz x2, #7936, lsl #0
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_block}
@@ -209,7 +209,7 @@ vg_mlkem768_last_g_6_0:
 	add x2, x19, #1536
 	str x30, [x2, #128]
 	add x0, x19, #0
-	add x1, x28, #0
+	add x1, x27, #0
 	ldr x16, [sp, #8]
 	blr x16
 	ldr x30, [x19, #1664]
@@ -217,17 +217,17 @@ vg_mlkem768_last_g_6_0:
 	bl {vg_mlkem_squeeze_pair}
 	ldr x30, [x19, #1664]
 	movz x2, #17560, lsl #0
-	add x2, x28, x2
+	add x2, x27, x2
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_out}
 	ldr x30, [x19, #1664]
-	ldr x9, [x28, #944]
+	ldr x9, [x27, #944]
 	str x9, [x19, #8]
-	ldr x9, [x28, #952]
+	ldr x9, [x27, #952]
 	str x9, [x19, #24]
-	ldr x9, [x28, #960]
+	ldr x9, [x27, #960]
 	str x9, [x19, #40]
-	ldr x9, [x28, #968]
+	ldr x9, [x27, #968]
 	str x9, [x19, #56]
 	movz x9, #7939, lsl #0
 	str x9, [x19, #72]
@@ -271,7 +271,7 @@ vg_mlkem768_last_g_6_0:
 	str x9, [x19, #376]
 	movz x9, #0, lsl #0
 	str x9, [x19, #392]
-	add x1, x28, #944
+	add x1, x27, #944
 	movz x2, #7937, lsl #0
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_block}
@@ -279,7 +279,7 @@ vg_mlkem768_last_g_6_0:
 	add x2, x19, #1536
 	str x30, [x2, #128]
 	add x0, x19, #0
-	add x1, x28, #0
+	add x1, x27, #0
 	ldr x16, [sp, #8]
 	blr x16
 	ldr x30, [x19, #1664]
@@ -287,7 +287,7 @@ vg_mlkem768_last_g_6_0:
 	bl {vg_mlkem_squeeze_pair}
 	ldr x30, [x19, #1664]
 	movz x2, #17728, lsl #0
-	add x2, x28, x2
+	add x2, x27, x2
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_out}
 	ldr x30, [x19, #1664]
@@ -325,7 +325,7 @@ vg_mlkem768_last_g_6_0:
 	adrp x16, {VG_MLKEM_REJ_SHUFFLE}
 	add x16, x16, {VG_MLKEM_REJ_SHUFFLE}
 	movz x3, #10392, lsl #0
-	add x3, x28, x3
+	add x3, x27, x3
 	add x2, x19, #400
 	movz x4, #256, lsl #0
 	movz x5, #168, lsl #0
@@ -487,7 +487,7 @@ vg_mlkem768_last_g_6_0:
 214:
 	str x22, [x19, #1848]
 	str x23, [x19, #1856]
-	add x2, x28, #1176
+	add x2, x27, #1176
 	add x19, x2, #0
 	movi v0.2d, #0
 	str q0, [x19, #0]
@@ -515,16 +515,16 @@ vg_mlkem768_last_g_6_0:
 	str q0, [x19, #352]
 	str q0, [x19, #368]
 	str q0, [x19, #384]
-	ldr x6, [x28, #840]
+	ldr x6, [x27, #840]
 	dup v0.2d, x6
 	str q0, [x19, #0]
-	ldr x6, [x28, #848]
+	ldr x6, [x27, #848]
 	dup v0.2d, x6
 	str q0, [x19, #16]
-	ldr x6, [x28, #856]
+	ldr x6, [x27, #856]
 	dup v0.2d, x6
 	str q0, [x19, #32]
-	ldr x6, [x28, #864]
+	ldr x6, [x27, #864]
 	dup v0.2d, x6
 	str q0, [x19, #48]
 	movz x6, #512, lsl #0
@@ -630,7 +630,7 @@ vg_mlkem768_last_g_6_0:
 	movz x9, #0, lsl #0
 	str x9, [x19, #1240]
 	movz x3, #10392, lsl #0
-	add x3, x28, x3
+	add x3, x27, x3
 	add x2, x19, #400
 	movz x4, #256, lsl #0
 	movz x5, #280, lsl #0

@@ -455,7 +455,7 @@ theorem reduce_ok {a : A} {l h c : BitVec 128} (hl0 : a.m lS = vdword l 0) (hl1 
         k₁ .rbx (by decide), hbx, hu, redW]
     have h2 : b₅.g .r14 = (redW l h c).2 := by
       rw [e₅, k₄ .r14 (by decide), k₄ .r11 (by decide), k₃ .r14 (by decide), k₃ .r11 (by decide), e₂,
-        k₂ .r11 (by decide), k₁ .r14 (by decide), k₁ .rax (by decide), hax, hu, h14, redW, vdword_xor _ _ 1,
+        k₂ .r11 (by decide), k₁ .r14 (by decide), k₁ .rax (by decide), hax, hu, h14, redW]; dsimp only; rw [vdword_xor _ _ 1,
         vdword_xor _ _ 1, xor_mid]
     have hm : b₅.m = a.m := by rw [m₅, m₄, m₃, m₂, m₁, mb]
     refine ⟨_, rfl, ?_, ?_, fun k hk1 hk0 => ?_, fun r hr => ?_⟩

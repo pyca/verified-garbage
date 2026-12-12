@@ -98,8 +98,9 @@ theorem comb_words_length : p384CombWords.length = 12288 := by
   unfold p384CombWords
   rw [tcombWords_length (H := 32) (J := 32) (by rfl) (by decide)]
 
-theorem comb_writes_cover : ∀ w ∈ hPrepWf p384 ++ [(p384.hbW, 64 * (p384.n + 1))] ++ (p384.gAt, 16) :: ladWx p384Comb.L ++
-    slW p384 [RY] ++ slW p384 [DX, ACC, TX, TY, TZ, RX, RY, RZ],
+theorem comb_writes_cover : ∀ w ∈ slW p384 [XM] ++ (p384.gAt, 16) :: (hPrepWf p384 ++
+    [(p384.hbW, 64 * (p384.n + 1))] ++ ladWx p384Comb.L ++ slW p384 [RY] ++
+    slW p384 [DX, ACC, TX, TY, TZ, RX, RY, RZ]),
     ∃ v ∈ ladWp (ladderAt p384 GX GY) ++ genX p384, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 
 set_option exponentiation.threshold 512 in
@@ -150,15 +151,16 @@ theorem comb_gen_ok (hC : Law Spec.P384.curve) {s : State} {base : Addr}
     (hd : Region.Disjoint ⟨T, 8 * p384CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : PT < src) (hsrc2 : src < 45) (hk : sv p384 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.P384.curve.len)) :
-    WP isa (p384.hGenZG p384Comb 2 src [] p384CombFix) s (GeneratorPost p384 base k (G Spec.P384.curve) s) := by
+    WP isa (p384.hGenZGS p384Comb 2 src [] p384CombFix) s (GeneratorPost p384 base k (G Spec.P384.curve) s) := by
   have eC : p384.C = Spec.P384.curve := rfl
   have ht' : TableMem s T (tableWords p384Comb p384.C hcomb6) := by
     rw [eC, comb_words_eq]; exact ht
   have hd' : Region.Disjoint ⟨T, 8 * (tableWords p384Comb p384.C hcomb6).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
   obtain hT := Proof.P384.hcomb6Ok hC
-  exact hGenZG_ok p384_ok (comb_config hC) hC (by unfold AM3; decide)
-    (HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide) VG.Proof.P384.n_prime (by decide) (by decide)) rfl rfl rfl rfl rfl comb_writes_cover
+  exact hGenZGS_ok p384_ok (comb_config hC) hC (by unfold AM3; decide)
+    (HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide) VG.Proof.P384.n_prime (by decide) (by decide)) rfl rfl rfl rfl rfl
+    (fun w hw => comb_writes_cover w (List.mem_append_right _ hw))
     (by decide) hsrc1 hsrc2 (comb_src_apart src hsrc2 hsrc1) (by decide) (by decide) (by decide) (comb_fix hC) comb_safe hw ht' sym hd'
     F'.zero (by unfold sv Cfg.mont; rw [F'.onep, Nat.one_mul]; rfl) F'.mn (ms := []) rfl hk
     (Nat.lt_of_lt_of_le hkl (by decide)) hkl
@@ -170,9 +172,21 @@ theorem comb_generator_ok (hC : Law Spec.P384.curve) {A : Args} {s₀ : State}
     {base : Addr} {F : BitVec 64}
     {s : State} (S : St₁ p384 A s₀ base F s) {T : Addr} (ht : TableMem s T p384CombWords)
     (sym : s.syms p384Comb.tsym = T) (hd : Region.Disjoint ⟨T, 8 * p384CombWords.length⟩ ⟨base, 8192⟩) :
-    WP isa mulGeneratorP384 s (GeneratorPost p384 base (kv p384 A s₀) (G Spec.P384.curve) s) :=
-  comb_gen_ok hC S.ws S.fixed ht sym hd (by decide) (by decide) S.k
-    (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (ofBytes_bytesAt_lt _ _ _))
+    WP isa mulGeneratorP384 s (GeneratorPost p384 base (kv p384 A s₀) (G Spec.P384.curve) s) := by
+  have eC : p384.C = Spec.P384.curve := rfl
+  have ht' : TableMem s T (tableWords p384Comb p384.C hcomb6) := by
+    rw [eC, comb_words_eq]; exact ht
+  have hd' : Region.Disjoint ⟨T, 8 * (tableWords p384Comb p384.C hcomb6).length⟩ ⟨base, 8192⟩ := by
+    rw [eC, comb_words_eq]; exact hd
+  obtain hT := Proof.P384.hcomb6Ok hC
+  obtain hkl : kv p384 A s₀ < 2 ^ (8 * Spec.P384.curve.len) :=
+    Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (ofBytes_bytesAt_lt _ _ _)
+  exact hGenZGSFrom_ok p384_ok (comb_config hC) hC (by unfold AM3; decide)
+    (HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide) VG.Proof.P384.n_prime (by decide) (by decide))
+    rfl rfl rfl rfl rfl comb_writes_cover (by decide) (by decide) (by decide) (by decide) (by decide)
+    (comb_src_apart XM (by decide) (by decide)) (by decide) (by decide) (by decide) (comb_fix hC) comb_safe
+    S.ws ht' sym hd' S.fixed.zero (by unfold sv Cfg.mont; rw [S.fixed.onep, Nat.one_mul]; rfl) S.fixed.mn
+    (ms := []) rfl S.k (Nat.lt_of_lt_of_le hkl (by decide)) hkl
 
 /-- The memory of the witnesses with the table: the table at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the

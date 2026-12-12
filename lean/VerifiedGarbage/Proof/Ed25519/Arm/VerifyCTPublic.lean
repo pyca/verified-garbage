@@ -30,6 +30,7 @@ import VerifiedGarbage.Proof.Framework.Arm.Syms
 public import VerifiedGarbage.Impl.Ed25519.Arm.PointEqual
 public import VerifiedGarbage.Proof.Ed25519.Arm.FieldProg
 import VerifiedGarbage.Proof.Framework.PlainSimp
+import VerifiedGarbage.Proof.Framework.Arm.Align
 
 /-! ### `Ed25519.Arm.PointEqual`, which this module and modules that import it used -/
 
@@ -2345,6 +2346,7 @@ variable {umaal : Bool}
 
 theorem verifyEquation_correct {s : State} (h : VerifyPre s) :
     WP isa (verifyEquation umaal) s fun t => abiPreserved s t ∧ verifyLocal.post s t := by
+  refine VG.Arm.wp_align.mpr ?_
   refine WP.seq (WP.mono_syms (verifySetup_ok h) fun u ⟨uc, us, ul, uk, uf⟩ syu => ?_)
   obtain ut : VerifyTbl (s.gpr .r3) (s.syms combSym) u :=
     ⟨h.tbl.of_frame (by rw [uk.rd, uk.wr]) uf fun r hr => by rw [List.mem_singleton.mp hr]; exact h.tbl_ws,

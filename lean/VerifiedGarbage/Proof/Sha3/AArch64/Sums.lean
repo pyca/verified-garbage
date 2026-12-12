@@ -117,9 +117,10 @@ meta def spongeSumCmds (ns c : String) (base : Option String) :
       s!"{fn "squeeze" "squeeze"} keeping {high} using {ns}.perm"], [])
 
 /-- The commands of `sponge_taint_summaries ns callee saving`, for a
-permutation that writes the callee-saved registers (restoring them): no
-summary keeps anything, so each function has a summary for each set of
-callee-saved registers public at some call (the larger first). The
+permutation that writes the callee-saved registers but `x28` (restoring
+them): no summary keeps anything but `x28`, which none of them writes, so
+each function has a summary for each set of callee-saved registers public at
+some call (the larger first). The
 summaries `permUsing` (e.g. of the permutation's rounds) are used in those of
 the permutation and of `absorb`, which may absorb blocks with them too. -/
 meta def spongeSumSavingCmds (ns c : String) (permUsing : List String := []) : List String := Id.run do
@@ -137,17 +138,18 @@ meta def spongeSumSavingCmds (ns c : String) (permUsing : List String := []) : L
     ("absorb24", ".x24, .x25, .x26, .x27, .x28"), ("absorb28", ".x25, .x26, .x27, .x28"),
     ("absorb27", ".x25, .x26, .x27"), ("absorb24_26", ".x24, .x25, .x26")]
   let permUsingS := if permUsing.isEmpty then "" else " using " ++ " ".intercalate permUsing
+  let keep := " keeping (VectorTaint.ofRegs [.x28])"
   return (perms.map fun (n, rs) =>
-      s!"taint_summary {ns}.{n} : VectorTaint.taint {ofRegs rs} {perm}{permUsingS}") ++
+      s!"taint_summary {ns}.{n} : VectorTaint.taint {ofRegs rs} {perm}{keep}{permUsingS}") ++
     (absorbs.map fun (n, rs) =>
       s!"taint_summary {ns}.{n} : VectorTaint.taint {ofRegs (args ++ ", " ++ rs)} " ++
-        s!"{fn "absorb" "absorb"} using {" ".intercalate (usingS :: permUsing)}") ++
+        s!"{fn "absorb" "absorb"}{keep} using {" ".intercalate (usingS :: permUsing)}") ++
     (spongeSaved.map fun (n, rs) =>
       s!"taint_summary {ns}.pad{n} : VectorTaint.taint {ofRegs (".x0, .x1, .x2, .x4, " ++ rs)} " ++
-        s!"{fn "pad" "pad"} using {usingS}") ++
+        s!"{fn "pad" "pad"}{keep} using {usingS}") ++
     (spongeSaved.map fun (n, rs) =>
       s!"taint_summary {ns}.squeeze{n} : VectorTaint.taint {ofRegs (args ++ ", " ++ rs)} " ++
-        s!"{fn "squeeze" "squeeze"} using {usingS}")
+        s!"{fn "squeeze" "squeeze"}{keep} using {usingS}")
 
 /-- `sponge_taint_summaries ns callee` defines, in the namespace `ns`, the
 summaries of the permutation `callee` and of the sponge's functions over it

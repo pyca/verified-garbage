@@ -44,10 +44,11 @@ structure WKeep (s t : State) : Prop where
   mem : t.mem = s.mem
   v : t.v = s.v
   env : Env s t
+  x28 : t.gpr .x28 = s.gpr .x28
 
-theorem WKeep.refl (s : State) : WKeep s s := ⟨rfl, rfl, rfl, .refl s⟩
+theorem WKeep.refl (s : State) : WKeep s s := ⟨rfl, rfl, rfl, .refl s, rfl⟩
 theorem WKeep.trans {s t u : State} (h : WKeep s t) (g : WKeep t u) : WKeep s u :=
-  ⟨g.x16.trans h.x16, g.mem.trans h.mem, g.v.trans h.v, h.env.trans g.env⟩
+  ⟨g.x16.trans h.x16, g.mem.trans h.mem, g.v.trans h.v, h.env.trans g.env, g.x28.trans h.x28⟩
 
 theorem xorLanes_ok {s : State} {S : Spec.Sha3.State} {m : Mem} {p : Addr} {a b : Nat} (hab : a ≤ b) (hb : b ≤ 25)
     (hl : Lanes s (xorWords S m p a)) (h16 : s.gpr .x16 = p)
@@ -84,10 +85,11 @@ theorem xorLanes_ok {s : State} {S : Spec.Sha3.State} {m : Mem} {p : Addr} {a b 
         · rw [ite_eq_left hlt, ite_eq_left (by omega)]
         · rw [ite_eq_right hlt, ite_eq_right (by omega)]
     · have hn := lreg_ne (a + k) (by omega)
-      refine ⟨?_, ?_, ?_, (h2.env.trans (.upd d)).trans (.upd e)⟩
+      refine ⟨?_, ?_, ?_, (h2.env.trans (.upd d)).trans (.upd e), ?_⟩
       · rw [e.other _ (Ne.symm hn.1), d.other _ (by decide), h2.x16]
       · rw [e.mem, d.mem, h2.mem]
       · rw [e.vec, d.vec, h2.v]
+      · rw [e.other _ (Ne.symm hn.2.2.2), d.other _ (by decide), h2.x28]
 
 theorem unlessRate_ok {s : State} {r : BitVec 64} (hv : vdword (s.v .v0) 0 = r) {R : Nat} (hR : R < 4096) {c : Prog isa}
     {Q : State → Prop} (he : ∀ t x, r.toNat = R → Upd s t .x17 x → Q t)
@@ -112,7 +114,7 @@ theorem xorBlock_ok {s : State} {S : Spec.Sha3.State} {m : Mem} {p : Addr} {r : 
       (fun i hi => by rw [k.mem]; exact hm i (by omega))) fun u h => ⟨h.1, k.trans h.2⟩
   have upd : ∀ {t u : State} {a : Nat} {x : BitVec 64}, Lanes t (xorWords S m p a) ∧ WKeep s t → Upd t u .x17 x →
       Lanes u (xorWords S m p a) ∧ WKeep s u := fun h d =>
-    ⟨lanes_upd h.1 d, h.2.trans ⟨d.other _ (by decide), d.mem, d.vec, .upd d⟩⟩
+    ⟨lanes_upd h.1 d, h.2.trans ⟨d.other _ (by decide), d.mem, d.vec, .upd d, d.other _ (by decide)⟩⟩
   have vt : ∀ {t : State}, WKeep s t → vdword (t.v .v0) 0 = r := fun k => by rw [k.v]; exact hv
   simp only [rates, List.mem_cons, List.not_mem_nil, or_false] at hr
   unfold xorBlock
@@ -166,22 +168,22 @@ theorem step_ok {o : State} (hp : blocksK.pre o) {k : Nat} {s : State} (hI : LIn
     (p := o.gpr .x2 + BitVec.ofNat 64 (rt o * k)) (by rw [u₁.gpr, hI.v1])
     (fun i hi => ⟨⟨o.gpr .x2, ln o⟩, by simp [u₁.rd, hI.ctx.env.rd, hrd], hdata i hi⟩) hmem) fun s₂ ⟨l₂, w₂⟩ => ?_)
   have v₂ : s₂.v = s.v := by rw [w₂.v, u₁.vec]
-  have c₂ : Ctx o s₂ := (hI.ctx.upd u₁).ofV w₂.v w₂.env
-  refine WP.seq (wp_umov fun s₃ u₃ => wp_umov fun s₄ u₄ => wp_add fun s₅ u₅ => wp_dup fun s₆ u₆ => wp_umov fun s₇ u₇ => wp_nil ?_)
-  have l₇ : Lanes s₇ _ := lanes_upd (fun i hi => by
-    rw [u₆.gpr]; exact (lanes_upd (lanes_upd (lanes_upd l₂ u₃) u₄) u₅ : Lanes s₅ _) i hi) u₇
-  have c₇ : Ctx o s₇ := (((((c₂.upd u₃).upd u₄).upd u₅).dup (by decide) u₆).upd u₇)
+  have c₂ : Ctx o s₂ := (hI.ctx.upd u₁).ofV w₂.v w₂.env w₂.x28
+  refine WP.seq (wp_umov fun s₃ u₃ => wp_umov fun s₄ u₄ => wp_add fun s₅ u₅ => wp_dup fun s₇ u₆ => wp_nil ?_)
+  have l₇ : Lanes s₇ _ := fun i hi => by
+    rw [u₆.gpr]; exact (lanes_upd (lanes_upd (lanes_upd l₂ u₃) u₄) u₅ : Lanes s₅ _) i hi
+  have c₇ : Ctx o s₇ := ((((c₂.upd u₃).upd u₄).upd u₅).dup (by decide) u₆)
   have v₅ : s₅.v = s.v := by rw [u₅.vec, u₄.vec, u₃.vec, v₂]
-  have hv7 : ∀ r, r ≠ .v1 → s₇.v r = s.v r := fun r hr => by rw [u₇.vec, u₆.other r hr, v₅]
+  have hv7 : ∀ r, r ≠ .v1 → s₇.v r = s.v r := fun r hr => by rw [u₆.other r hr, v₅]
   have hv1 : vdword (s₇.v .v1) 0 = o.gpr .x2 + BitVec.ofNat 64 (rt o * (k + 1)) := by
-    rw [u₇.vec, u₆.v, u₅.gpr, u₄.other _ (by decide), u₃.gpr, v₂, hI.v1, u₄.gpr, u₃.vec, v₂, hI.v0, hmul, BitVec.ofNat_add,
+    rw [u₆.v, u₅.gpr, u₄.other _ (by decide), u₃.gpr, v₂, hI.v1, u₄.gpr, u₃.vec, v₂, hI.v0, hmul, BitVec.ofNat_add,
       ← BitVec.add_assoc]
     congr 1
     simp [rt]
-  have h28 : s₇.gpr .x28 = o.gpr .x4 := by rw [u₇.gpr, u₆.other _ (by decide), v₅, hI.v30]
-  have m₇ : s₇.mem = s.mem := by rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, w₂.mem, u₁.mem]
-  have hsc : ∀ j < 3, InRegions s₇.wr (s₇.gpr .x28 + BitVec.ofNat 64 (8 * j)) 8 := fun j hj => by
-    rw [h28, c₇.env.wr, hwr]
+  have m₇ : s₇.mem = s.mem := by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, w₂.mem, u₁.mem]
+  have w30 : vdword (s₇.v .v30) 0 = o.gpr .x4 := by rw [hv7 _ (by decide), hI.v30]
+  have hsc : SpaceV s₇ := fun j hj => by
+    rw [w30, c₇.env.wr, hwr]
     exact ⟨⟨o.gpr .x4, 512⟩, by simp, Offset.contains_base _ (by omega) (by omega)⟩
   refine WP.seq (callCore_ok l₇ hsc fun s₈ l₈ k₈ => ?_)
   refine wp_umov fun s₉ u₉ => wp_umov fun s₁₀ u₁₀ => wp_sub fun s₁₁ u₁₁ => wp_dup fun s₁₂ u₁₂ => wp_sub fun s₁₃ u₁₃ =>
@@ -209,7 +211,7 @@ theorem step_ok {o : State} (hp : blocksK.pre o) {k : Nat} {s : State} (hI : LIn
   · rw [u₁₄.vec, u₁₃.vec, u₁₂.v, hx16]
   · have e : s₁₄.mem = s₈.mem := by rw [u₁₄.mem, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem]
     have f := k₈.frame
-    rw [h28, m₇] at f
+    rw [w30, m₇] at f
     rw [e]
     exact hI.frame.trans (f.sub fun r hr => ⟨⟨o.gpr .x4, 512⟩, by simp, by
       rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by decide)⟩)
@@ -239,7 +241,7 @@ theorem absorbBlocks_ok (o : State) (hp : blocksK.pre o) :
     exact ⟨R, List.mem_append_right _ (by rw [c₇.env.wr]; exact hR), hc⟩
   · rw [x16, m₇, ← stateFrom_stateAt, stateFrom_get _ _ _ _ hi]
   have hI : LInv o 0 t₈ := by
-    refine ⟨c₇.ofV h₈.v h₈.env, l₈, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨c₇.ofV h₈.v h₈.env (h₈.other _ (by decide)), l₈, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [h₈.v, d₇.vec, d₆.other _ (by decide), d₅.other _ (by decide), d₄.other _ (by decide), d₃.other _ (by decide), d₂.v, g₁]
     · rw [h₈.v, d₇.vec, d₆.other _ (by decide), d₅.other _ (by decide), d₄.other _ (by decide), d₃.v, d₂.gpr, g₁]
     · rw [h₈.v, d₇.vec, d₆.other _ (by decide), d₅.other _ (by decide), d₄.v, d₃.gpr, d₂.gpr, g₁]
@@ -276,7 +278,7 @@ theorem absorbBlocks_ok (o : State) (hp : blocksK.pre o) :
     have hA := eq_stateFrom r₁₁
     rw [stateFrom_stateAt] at hA
     rw [WP.block_append_iff]
-    refine WP.mono (exit_ok (c₁₀.ofV v₁₁ e₁₁)) fun t₁₂ h₁₂ => wp_umov fun t₁₃ u₁₃ => wp_nil ?_
+    refine WP.mono (exit_ok (c₁₀.ofV v₁₁ e₁₁ (g₁₁ _ (by decide)))) fun t₁₂ h₁₂ => wp_umov fun t₁₃ u₁₃ => wp_nil ?_
     obtain ⟨⟨a1, a2, a3⟩, m₁₂, v₁₂, e₁₂, _⟩ := h₁₂
     refine ⟨⟨fun r hr => ?_, u₁₃.sp.trans a2, fun r hr => by rw [u₁₃.vec]; exact a3 r hr⟩, k, hk0, hk, ?_, ?_⟩
     · rw [u₁₃.other r (by rintro rfl; exact absurd hr (by decide))]; exact a1 r hr

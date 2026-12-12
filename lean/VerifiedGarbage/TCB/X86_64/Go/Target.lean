@@ -95,7 +95,8 @@ signal handler runs on the signal stack (`sigaltstack`), not below `rsp`.
 
 How much stack the code may use below `rsp` is the toolchain's business:
 the stub and every function are `NOSPLIT`, and Go's linker refuses a chain of
-calls of such functions, from a stub down, that takes more than its limit
+calls of such functions, from a stub down (the stub's frame, which holds the
+arguments System V passes on the stack, included), that takes more than its limit
 (`StackNosplitBase`, 800 bytes, less a call's), which Go guarantees below the
 stack pointer of any function it calls (`TCB/X86_64/Go/Emit.lean`). The
 contract's `stack` is what the code's calls and frames take

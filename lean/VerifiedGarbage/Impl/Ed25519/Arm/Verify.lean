@@ -225,7 +225,11 @@ def verifyHeaders : List Instr :=
 def verifySetup : List Instr := scalarSave .r3 ++ verifyHeaders ++ scratchAddr LRS ++ [.str .lr .r12 0]
 def verifyFinish : List Instr :=
   [.mov .r1 (.reg .r9)] ++ scratchAddr LRS ++ [.ldr .lr .r12 0] ++ scalarRestore ++ [.mov .r0 (.reg .r1)]
-def verifyEquation (umaal : Bool) : Prog isa :=
+/-- `vg_ed25519_verify_equation` but its alignment. -/
+def verifyEquationBody (umaal : Bool) : Prog isa :=
   .seq (.block verifySetup) (.seq (verifyBody umaal) (.block verifyFinish))
+/-- `vg_ed25519_verify_equation`: `verifyEquationBody` with its start on a 32-byte boundary
+(`align 5`, which runs as nothing before its first instruction). -/
+def verifyEquation (umaal : Bool) : Prog isa := .seq (.block [.align 5]) (verifyEquationBody umaal)
 
 end VG.Impl.Ed25519.Arm

@@ -42,7 +42,7 @@ def perms (sha3 : Bool) : List String :=
 /-- `PRF₂` and `SamplePolyCBD₂`, with the polynomial stored with 16 bits,
 hashing with the fixed hash over `c`. -/
 def prf (c : Impl.Sha3.AArch64.Callee) : Nat → Nat → Prog isa := fun N off =>
-  Optimized.prfCbdUsing (FixedHash.code c .x28 KEM.ST KEM.WK 136 31 [⟨.x28, KEM.RB, 33⟩] [⟨.x28, KEM.PB, 128⟩]) N off
+  Optimized.prfCbdUsing (FixedHash.code c .x27 KEM.ST KEM.WK 136 31 [⟨.x27, KEM.RB, 33⟩] [⟨.x27, KEM.PB, 128⟩]) N off
 
 /-- `vg_mlkem768_keygen`. -/
 def keyGen (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=

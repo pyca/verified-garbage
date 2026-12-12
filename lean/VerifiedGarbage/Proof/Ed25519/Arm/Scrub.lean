@@ -73,6 +73,7 @@ meta import VerifiedGarbage.Proof.Argon2.Arm.Push
 meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.EntryCT
 public import VerifiedGarbage.Proof.Ed25519.Arm.SignCached.Verified
 public import VerifiedGarbage.Spec.Ed25519.ExpandedSign
+import VerifiedGarbage.Proof.Framework.Arm.Align
 meta import VerifiedGarbage.Proof.Ed25519.Arm.SignCached.Verified
 meta import VerifiedGarbage.Spec.Ed25519.ExpandedSign
 
@@ -1990,7 +1991,7 @@ once for both, from those lemmas and the SHA-512 functions' (`ShaScrub`). -/
 theorem publicKey_codeOk (umaal : Bool) : CodeOk (PublicKey.codeExpanded umaal) 280 := by
   simp only [
     CodeOk, Impl.Ed25519.Arm.PublicKey.codeExpanded, Impl.Ed25519.Arm.PublicKey.bodyFrom,
-    Impl.Ed25519.Arm.PublicKey.copyExpanded, Impl.Ed25519.Arm.Whole.wrap, Impl.Ed25519.Arm.scalarBase,
+    Impl.Ed25519.Arm.PublicKey.copyExpanded, Impl.Ed25519.Arm.Whole.wrap, Impl.Ed25519.Arm.scalarBase, Impl.Ed25519.Arm.scalarBaseBody,
     Impl.Ed25519.Arm.scalarBaseEngine, Impl.Ed25519.Arm.combMultiply, Impl.Ed25519.Arm.combMultiplyFn, Impl.Ed25519.Arm.combMultiplyInline, Impl.Ed25519.Arm.combPrepare,
     Impl.Ed25519.Arm.combInit, Impl.Ed25519.Arm.combStep, Impl.Ed25519.Arm.combNeg,
     Impl.Ed25519.Arm.pointEncode, Impl.Ed25519.Arm.pointAffine, Impl.Ed25519.Arm.invert,
@@ -2029,7 +2030,7 @@ theorem signExpanded_codeOk (umaal : Bool) : CodeOk (SignCached.codeExpanded uma
     Impl.Ed25519.Arm.sqLoop, Impl.Ed25519.Arm.mulP, Impl.Ed25519.Arm.invert,
     Impl.Ed25519.Arm.PublicKey.copyExpanded, Impl.Ed25519.Arm.scalarMulD, Impl.Ed25519.Arm.scalarFold,
     Impl.Ed25519.Arm.scalarReduceEngine, Impl.Ed25519.Arm.scalarWideMul, Impl.Ed25519.Arm.scalarReduce,
-    Impl.Ed25519.Arm.scalarBaseEngine, Impl.Ed25519.Arm.scalarBase,
+    Impl.Ed25519.Arm.scalarBaseEngine, Impl.Ed25519.Arm.scalarBase, Impl.Ed25519.Arm.scalarBaseBody,
     Impl.Ed25519.Arm.scalarMulAddEngine, Impl.Ed25519.Arm.scalarMulAdd,
     Impl.Ed25519.Arm.SignCached.init, Impl.Ed25519.Arm.SignCached.update,
     Impl.Ed25519.Arm.SignCached.finalize, Impl.Ed25519.Arm.SignCached.hashNonce,
@@ -2073,7 +2074,7 @@ theorem verify_codeOk (umaal : Bool) : CodeOk (VerifyMessage.code umaal) 280 := 
     Impl.Ed25519.Arm.topDigit, Impl.Ed25519.Arm.slideStart, Impl.Ed25519.Arm.slideRest,
     Impl.Ed25519.Arm.publicMul, Impl.Ed25519.Arm.verifyRhs, Impl.Ed25519.Arm.verifyEquationPoints,
     Impl.Ed25519.Arm.decodeBody, Impl.Ed25519.Arm.decodeBoth, Impl.Ed25519.Arm.verifyDecode,
-    Impl.Ed25519.Arm.verifyBody, Impl.Ed25519.Arm.verifyEquation, Impl.Ed25519.Arm.VerifyMessage.init,
+    Impl.Ed25519.Arm.verifyBody, Impl.Ed25519.Arm.verifyEquation, Impl.Ed25519.Arm.verifyEquationBody, Impl.Ed25519.Arm.VerifyMessage.init,
     Impl.Ed25519.Arm.VerifyMessage.update, Impl.Ed25519.Arm.VerifyMessage.finalize,
     Impl.Ed25519.Arm.VerifyMessage.hash, Impl.Ed25519.Arm.VerifyMessage.body,
     Impl.Ed25519.Arm.VerifyMessage.code, Impl.Ed25519.Arm.Whole.wrap, Impl.Ed25519.Arm.Whole.callWith,
@@ -2111,7 +2112,7 @@ theorem signExpanded (umaal : Bool) :
 theorem verify (umaal : Bool) :
     VerifiedScrubbed target (Impl.Ed25519.Arm.Fn.verify umaal)
       (Spec.Ed25519.verifyContract (abi.withConsts Impl.Ed25519.Arm.combConsts) 280) 32 :=
-  verifiedScrubbedAll (api := Spec.Ed25519.verifyApi)
+  VG.Arm.verifiedScrubbed_align 5 <| verifiedScrubbedAll (api := Spec.Ed25519.verifyApi)
     { code := Impl.Ed25519.Arm.VerifyMessage.code umaal
       verified := Proof.Ed25519.Arm.VerifyMessage.verifyMessage_verified }
     (Scrub.verifyOut Impl.Ed25519.Arm.combConsts 280) (scrubSideF_of (Scrub.verify_codeOk umaal) Scrub.frameOk_280 _)

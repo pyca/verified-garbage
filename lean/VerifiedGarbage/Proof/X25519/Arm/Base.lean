@@ -57,6 +57,7 @@ meta import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Arm.Align
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 
 /-!
@@ -479,7 +480,8 @@ theorem x25519Base_noFrames (umaal : Bool) : (x25519Base umaal).noFrames = true 
   simp only [x25519Base, engine, uEncode, Impl.Ed25519.Arm.combMultiply, Impl.Ed25519.Arm.combMultiplyFn, Impl.Ed25519.Arm.combMultiplyInline, Impl.Ed25519.Arm.combPrepare, Impl.Ed25519.Arm.combInit, Impl.Ed25519.Arm.combStep, Impl.Ed25519.Arm.combNeg, Impl.Ed25519.Arm.pointAffine,
     Impl.Ed25519.Arm.invert, Impl.Ed25519.Arm.asFn, Impl.Ed25519.Arm.chain250,
     Impl.Ed25519.Arm.sqn, Impl.Ed25519.Arm.sqnLoop, Impl.Ed25519.Arm.sqrCall, Impl.Ed25519.Arm.sqrFn,
-    Impl.Ed25519.Arm.sqLoop, Impl.Ed25519.Arm.mulP, Impl.Ed25519.Arm.mulPc, Impl.Ed25519.Arm.mulCall, Code.noFrames,
+    Impl.Ed25519.Arm.sqLoop, Impl.Ed25519.Arm.mulP, Impl.Ed25519.Arm.mulPc, Impl.Ed25519.Arm.mulCall,
+    Impl.Ed25519.Arm.freeze, Impl.Ed25519.Arm.freezeCall, Code.noFrames,
     (Proof.Ed25519.Arm.Shape.fieldCode _ _).1, (Proof.Ed25519.Arm.Shape.mulIn _ _ _ _).1,
     (Proof.Ed25519.Arm.Shape.mulFn _).1, Bool.and_self]
 
@@ -492,7 +494,7 @@ open VG VG.Arm VG.Arm.Scrub
 /-- `vg_x25519_base`, with either product of the field. -/
 theorem x25519Base (umaal : Bool) :
     VerifiedScrubbed target (Impl.X25519.Arm.Fn.x25519Base umaal) Base.baseSpec 0 :=
-  verifiedScrubbed (api := Spec.X25519.x25519BaseApi)
+  VG.Arm.verifiedScrubbed_align 5 <| verifiedScrubbed (api := Spec.X25519.x25519BaseApi)
     { code := Impl.X25519.Arm.Base.x25519Base umaal, verified := Base.x25519Base_verified }
     (Base.x25519Base_noFrames umaal)
 

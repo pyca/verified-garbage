@@ -26,14 +26,14 @@ def saved : List Reg := [.x19,.x20,.x21,.x22,.x23,.x30]
 def initCore (sb a b k : Nat) : List Instr :=
  [.vop (.movi0 .v0)] ++
  ((List.range 25).map fun i => .strq .v0 .x19 (16*i)) ++
- ((List.range 4).flatMap fun i => [.ldr .x .x6 .x28 (sb+8*i), .vop (.dup .d2 .v0 .x6), .strq .v0 .x19 (16*i)]) ++
+ ((List.range 4).flatMap fun i => [.ldr .x .x6 .x27 (sb+8*i), .vop (.dup .d2 .v0 .x6), .strq .v0 .x19 (16*i)]) ++
  [.movz .x .x6 (BitVec.ofNat 16 ((a%k)+256*(a/k))) 0,.movk .x .x6 31 1,
   .movz .x .x7 (BitVec.ofNat 16 ((b%k)+256*(b/k))) 0,.movk .x .x7 31 1,
   .vop (.dup .d2 .v0 .x6),.vop (.ins .d2 .v0 1 .x7),.strq .v0 .x19 64,
   .movz .x .x6 0x8000 3,.vop (.dup .d2 .v0 .x6),.strq .v0 .x19 320]
 
 def init (sb ss a b k : Nat) : List Instr :=
- ptrTo .x2 .x28 ss ++ (saved.zipIdx.map fun (r,i) => .str .x r .x2 (1800+8*i)) ++
+ ptrTo .x2 .x27 ss ++ (saved.zipIdx.map fun (r,i) => .str .x r .x2 (1800+8*i)) ++
  [mov .x19 .x2] ++ initCore sb a b k ++
  [.addImm .x .x20 .x19 400,.addImm .x .x21 .x19 904,.movz .x .x22 3 0]
 
@@ -58,8 +58,8 @@ def pairInit : List Instr :=
 
 /-- `init` by a call of `pairInit`, one function for all pairs. -/
 def initCall (sb ss a b k : Nat) : Prog isa :=
- .seq (.block (ptrTo .x2 .x28 ss ++ ((saved.zipIdx.map fun (r,i) => .str .x r .x2 (1800+8*i)) ++
-   (mov .x19 .x2 :: (ptrTo .x8 .x28 sb ++ [.movz .x .x9 (BitVec.ofNat 16 ((a%k)+256*(a/k))) 0,
+ .seq (.block (ptrTo .x2 .x27 ss ++ ((saved.zipIdx.map fun (r,i) => .str .x r .x2 (1800+8*i)) ++
+   (mov .x19 .x2 :: (ptrTo .x8 .x27 sb ++ [.movz .x .x9 (BitVec.ofNat 16 ((a%k)+256*(a/k))) 0,
      .movz .x .x10 (BitVec.ofNat 16 ((b%k)+256*(b/k))) 0])))))
  (linked "vg_mlkem_pair_init" (.block pairInit))
 
@@ -77,7 +77,7 @@ def plainStep (sha3 : Bool) (via : Bool := false) : Prog isa :=
 def squeeze (sha3 : Bool) (via : Bool := false) : Prog isa :=
  .loop (.seq (plainStep (via := via) sha3) (.block [.subImm .x .x22 .x22 1])) (.nonzero .x .x22)
 def reject (buf out : Nat) (flag : Reg) (w16 : Bool := false) : Prog isa :=
- .seq (.block (ptrTo .x3 .x28 out ++ [.addImm .x .x2 .x19 buf,.movz .x .x4 256 0,
+ .seq (.block (ptrTo .x3 .x27 out ++ [.addImm .x .x2 .x19 buf,.movz .x .x4 256 0,
  .movz .x .x5 168 0,.movz .x .x9 3329 0,.movz .x .x10 15 0]))
  (.seq (rejLoop w16) (.block [mov flag .x0]))
 /-- The first three blocks' rejection of a pair's two streams, a loop over
@@ -94,10 +94,10 @@ def rejectLoop (w16 : Bool := false) : Prog isa :=
 
 /-- The streams' and outputs' pointers of `rejectLoop`. -/
 def rejectStart (a b : Nat) : List Instr :=
- ptrTo .x21 .x28 a ++ ptrTo .x23 .x28 b ++
+ ptrTo .x21 .x27 a ++ ptrTo .x23 .x27 b ++
    [.addImm .x .x20 .x19 400,.addImm .x .x1 .x19 1680,.movz .x .x22 1 0]
 
-/-- `rejectLoop`, with outputs at `x28 + a` and `x28 + b`: one function for
+/-- `rejectLoop`, with outputs at `x27 + a` and `x27 + b`: one function for
 all pairs, which sets the constants it needs. -/
 def rejectBoth (a b : Nat) (w16 : Bool := false) : Prog isa :=
  .seq (.block (rejectStart a b)) (linked ("vg_mlkem_reject_both" ++ if w16 then "_w16" else "")
@@ -114,7 +114,7 @@ def fullSample (sha3 : Bool) (L : KemLay) (kg : Bool) (a : Nat) (w16 : Bool := f
  .loop (.seq (VG.Impl.Sha3.AArch64.Neon.X2.call (via := via) sha3 .x19 .x19 1536)
   (.block ((List.range 21).flatMap (fun i => [.ldr .x .x6 .x19 (16*i),.str .x .x6 .x20 (8*i)]) ++
    [.addImm .x .x20 .x20 168,.subImm .x .x22 .x22 1]))) (.nonzero .x .x22),
- .block (rejConsts ++ [.movz .x .x9 0 0,.str .x .x9 .x19 1240] ++ ptrTo .x3 .x28 (off+1024*a) ++
+ .block (rejConsts ++ [.movz .x .x9 0 0,.str .x .x9 .x19 1240] ++ ptrTo .x3 .x27 (off+1024*a) ++
  [.addImm .x .x2 .x19 400,.movz .x .x4 256 0,.movz .x .x5 280 0,.movz .x .x9 3329 0,.movz .x .x10 15 0]),
  rejLoop w16,
  .block [.logic .and .x .x24 .x24 .x0],

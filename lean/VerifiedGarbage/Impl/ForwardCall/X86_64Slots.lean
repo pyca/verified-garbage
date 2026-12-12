@@ -18,6 +18,13 @@ namespace VG.Impl.ForwardCall.X86_64
 
 open VG.X86_64
 
+/-- `lea r11, [rip + n]`, then `c`: the code a proof runs in place of the code
+`c` of a function `n` that a caller calls through a slot by `r11`
+(`mov r11, [rsp + d]; call r11`, `Proof/Framework/X86_64/SlotCalls.lean`,
+`Slotted.slotR`), which reaches `c` with the address of `n` in `r11`. Never
+emitted. -/
+def leaCall (n : String) (c : Prog isa) : Prog isa := .seq (.block [.leaSym .r11 n]) c
+
 /-- `lea rax, [rip + n]; mov [rsp + 8j], rax`: the address of the function
 `n` into word `j` of this frame. -/
 def storeAddr (j : Nat) (n : String) : List Instr :=

@@ -154,7 +154,8 @@ vg_mldsa65_verify_with_cache:
 	add x1, x28, x1
 	movz x2, #48128, lsl #0
 	add x2, x28, x2
-	bl {vg_mldsa_rej_ntt_poly3}
+	ldr x16, [sp, #56]
+	blr x16
 	and w24, w24, w0
 	cbnz w0, 24f
 	movz x1, #4096, lsl #0
@@ -172,7 +173,8 @@ vg_mldsa65_verify_with_cache:
 	add x1, x28, x1
 	movz x2, #48128, lsl #0
 	add x2, x28, x2
-	bl {vg_mldsa_rej_ntt_poly3}
+	ldr x16, [sp, #56]
+	blr x16
 	and w24, w24, w0
 	cbnz w0, 25f
 	movz x1, #7168, lsl #0
@@ -190,7 +192,8 @@ vg_mldsa65_verify_with_cache:
 	add x1, x28, x1
 	movz x2, #48128, lsl #0
 	add x2, x28, x2
-	bl {vg_mldsa_rej_ntt_poly3}
+	ldr x16, [sp, #56]
+	blr x16
 	and w24, w24, w0
 	cbnz w0, 26f
 	movz x1, #10240, lsl #0
@@ -208,7 +211,8 @@ vg_mldsa65_verify_with_cache:
 	add x1, x28, x1
 	movz x2, #48128, lsl #0
 	add x2, x28, x2
-	bl {vg_mldsa_rej_ntt_poly3}
+	ldr x16, [sp, #56]
+	blr x16
 	and w24, w24, w0
 	cbnz w0, 27f
 	movz x1, #13312, lsl #0
@@ -226,7 +230,8 @@ vg_mldsa65_verify_with_cache:
 	add x1, x28, x1
 	movz x2, #48128, lsl #0
 	add x2, x28, x2
-	bl {vg_mldsa_rej_ntt_poly3}
+	ldr x16, [sp, #56]
+	blr x16
 	and w24, w24, w0
 	cbnz w0, 28f
 	movz x1, #16384, lsl #0
@@ -244,7 +249,8 @@ vg_mldsa65_verify_with_cache:
 	add x1, x28, x1
 	movz x2, #48128, lsl #0
 	add x2, x28, x2
-	bl {vg_mldsa_rej_ntt_poly3}
+	ldr x16, [sp, #56]
+	blr x16
 	and w24, w24, w0
 	cbnz w0, 29f
 	movz x1, #19456, lsl #0
@@ -262,7 +268,8 @@ vg_mldsa65_verify_with_cache:
 	add x1, x28, x1
 	movz x2, #48128, lsl #0
 	add x2, x28, x2
-	bl {vg_mldsa_rej_ntt_poly3}
+	ldr x16, [sp, #56]
+	blr x16
 	and w24, w24, w0
 	cbnz w0, 210f
 	movz x1, #22528, lsl #0
@@ -280,7 +287,8 @@ vg_mldsa65_verify_with_cache:
 	add x1, x28, x1
 	movz x2, #48128, lsl #0
 	add x2, x28, x2
-	bl {vg_mldsa_rej_ntt_poly3}
+	ldr x16, [sp, #56]
+	blr x16
 	and w24, w24, w0
 	cbnz w0, 211f
 	movz x1, #25600, lsl #0
@@ -298,7 +306,8 @@ vg_mldsa65_verify_with_cache:
 	add x1, x28, x1
 	movz x2, #48128, lsl #0
 	add x2, x28, x2
-	bl {vg_mldsa_rej_ntt_poly3}
+	ldr x16, [sp, #56]
+	blr x16
 	and w24, w24, w0
 	cbnz w0, 212f
 	movz x1, #28672, lsl #0
@@ -316,7 +325,8 @@ vg_mldsa65_verify_with_cache:
 	add x1, x28, x1
 	movz x2, #48128, lsl #0
 	add x2, x28, x2
-	bl {vg_mldsa_rej_ntt_poly3}
+	ldr x16, [sp, #56]
+	blr x16
 	and w24, w24, w0
 	cbnz w0, 213f
 	movz x1, #31744, lsl #0
@@ -330,7 +340,8 @@ vg_mldsa65_verify_with_cache:
 	movz x3, #48128, lsl #0
 	add x3, x28, x3
 	add x4, x28, #2048
-	bl {vg_mldsa_sample_in_ball}
+	ldr x16, [sp, #48]
+	blr x16
 	and w24, w24, w0
 	movz x1, #48128, lsl #0
 	add x1, x28, x1
@@ -629,7 +640,8 @@ vg_mldsa65_verify_with_cache:
 	add x5, x28, #200
 	add x3, x26, #0
 	movz x4, #64, lsl #0
-	bl {vg_keccak_absorb_scratch}
+	ldr x16, [sp, #64]
+	blr x16
 	add x2, x0, #0
 	add x0, x28, #0
 	movz x1, #136, lsl #0
@@ -637,20 +649,23 @@ vg_mldsa65_verify_with_cache:
 	movz x3, #34816, lsl #0
 	add x3, x28, x3
 	movz x4, #768, lsl #0
-	bl {vg_keccak_absorb_scratch}
+	ldr x16, [sp, #64]
+	blr x16
 	add x2, x0, #0
 	add x0, x28, #0
 	movz x1, #136, lsl #0
 	add x4, x28, #200
 	movz x3, #31, lsl #0
-	bl {vg_keccak_pad_scratch}
+	ldr x16, [sp, #72]
+	blr x16
 	movz x2, #0, lsl #0
 	add x0, x28, #0
 	movz x1, #136, lsl #0
 	add x5, x28, #200
 	add x3, x28, #1024
 	movz x4, #48, lsl #0
-	bl {vg_keccak_squeeze_scratch}
+	ldr x16, [sp, #80]
+	blr x16
 	add x0, x28, #1024
 	add x1, x27, #0
 	movz x2, #48, lsl #0

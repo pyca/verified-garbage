@@ -581,7 +581,8 @@ pub const VG_ED25519_VERIFY_UMAAL_FEATURES: verified_garbage_cpu::Features = ver
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed25519_verify_umaal(pk: *const [u8; 32], message: *const u8, len: usize, signature: *const [u8; 64], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{lr}}
+        r".p2align 5
+push {{lr}}
 push {{r12}}
 sub sp, sp, #24
 sub sp, sp, #248
@@ -1299,7 +1300,8 @@ bx lr",
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed25519_verify(pk: *const [u8; 32], message: *const u8, len: usize, signature: *const [u8; 64], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{lr}}
+        r".p2align 5
+push {{lr}}
 push {{r12}}
 sub sp, sp, #24
 sub sp, sp, #248
@@ -1512,6 +1514,10 @@ pub(crate) mod vg_ed25519_verify_equation;
 #[rustfmt::skip]
 #[path = "internal/vg_ed25519_verify_equation_umaal.rs"]
 pub(crate) mod vg_ed25519_verify_equation_umaal;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf25519_r16_freeze.rs"]
+pub(crate) mod vg_gf25519_r16_freeze;
 
 #[rustfmt::skip]
 #[path = "internal/vg_gf25519_r16_mul.rs"]

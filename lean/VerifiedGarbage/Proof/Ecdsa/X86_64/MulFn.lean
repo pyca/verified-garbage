@@ -327,6 +327,12 @@ open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Wei
 
 variable {c : Cfg}
 
+/-- The top comb's table (`gtop`), if any, in memory at its static, within reach of `base`. -/
+def TopTbl (c : Cfg) (base : Addr) (s : State) : Prop :=
+  ∀ {n : String} {row : List (Nat × Nat)}, c.gtop = some (n, row) →
+    TblMem s (s.syms n) (tcombWords c.n c.R c.C.p [row]) ∧ ∀ i < (tcombWords c.n c.R c.C.p [row]).length,
+      ∀ b < 8, size ≤ ofs base (s.syms n + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)
+
 /-- What `vg_<curve>_mul_base`'s body gives, from `p`, zero and the tables
 `d`: `R = [k]G` for the `k` in `K`'s slot, if `k < n`, having written only
 what `[k]G` may write (`gW`). -/
@@ -335,6 +341,7 @@ def MulBodyOk (c : Cfg) (d : CombData) : Prop :=
     wordsVal s.mem base (c.sl ZERO) c.n = 0 → TblMem s (s.syms d.tsym) (c.combWords d) →
     (∀ i < (c.combWords d).length, ∀ b < 8,
       size ≤ ofs base (s.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) →
+    TopTbl c base s →
     WP isa c.mulBaseBody.inline s fun s' => KeepRegs (powClob c.n) s s' ∧ Unch base (gW c) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
@@ -347,18 +354,21 @@ of `k`'s bits and `gMulK`. -/
 theorem mulBaseBody_booth (hj : c.hcomb = none) (hh : c.hmb = 0) :
     c.mulBaseBody = .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) c.gMulK := by
   unfold Cfg.mulBaseBody
-  rw [hj]
-  dsimp only
-  split
-  · rename_i heq _; rw [hh] at heq; exact absurd heq (by omega_using [])
-  · rfl
+  rw [hj, hh]
 
 /-- With Hamburg's comb of `s + 1` rounds from the tables of `gtab`, the body is
 the bits of `k + c₀` and the comb (`gMulM3`). -/
-theorem mulBaseBody_hamb {st : Nat} {d : CombData} (hj : c.hcomb = none) (hh : c.hmb = st + 1) (hg : c.gtab = some d) :
-    c.mulBaseBody = .seq (c.hPrepB d (st + 1) (c.sl K)) (c.gMulM3 d (st + 1)) := by
+theorem mulBaseBody_hamb {st : Nat} {d : CombData} (hj : c.hcomb = none) (hh : c.hmb = st + 1) (hg : c.gtab = some d)
+    (ht : c.gtop = none) : c.mulBaseBody = .seq (c.hPrepB d (st + 1) (c.sl K)) (c.gMulM3 d (st + 1)) := by
   unfold Cfg.mulBaseBody
-  rw [hj, hh, hg]
+  rw [hj, hh, hg, ht]
+
+/-- With a top comb (`gtop`), `vg_<curve>_mul_base`'s body is `mulBaseT`. -/
+theorem mulBaseBody_top {st : Nat} {d : CombData} {top : String × List (Nat × Nat)} (hj : c.hcomb = none)
+    (hh : c.hmb = st + 1) (hg : c.gtab = some d) (ht : c.gtop = some top) :
+    c.mulBaseBody = c.mulBaseT d (st + 1) top := by
+  unfold Cfg.mulBaseBody
+  rw [hj, hh, hg, ht]
 
 /-- `R = [k]G` for the `k` in `K`'s slot, with the table of its bits, from
 `p`, zero and the comb's tables: by complete additions, or by Booth's digits
@@ -430,12 +440,12 @@ theorem mulBaseBody_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : 
 /-- `mulBaseBody_ok` as a `MulBodyOk`. -/
 theorem mulBodyOk_booth (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {d : CombData}
     (hcd : c.comb = some d) (hj : c.hcomb = none) (hh : c.hmb = 0) : MulBodyOk c d :=
-  fun hs hmp hz hTM hout => mulBaseBody_ok hc hC hT hcd hj hh hs hmp hz hTM hout
+  fun hs hmp hz hTM hout _ => mulBaseBody_ok hc hC hT hcd hj hh hs hmp hz hTM hout
 
 /-- With the signed comb of `h` with Jacobian additions (`hcomb`), the body
 is `mulBaseH` (`mulBaseHJ_ok`). -/
 theorem mulBodyOk_hcomb (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {h : HCombData}
-    (hj : c.hcomb = some h) : MulBodyOk c h.d := fun hs hmp hz hTM hout => by
+    (hj : c.hcomb = some h) : MulBodyOk c h.d := fun hs hmp hz hTM hout _ => by
   obtain ⟨P, hf⟩ := hT.2 h hj
   unfold Cfg.mulBaseBody
   rw [hj]
@@ -490,7 +500,8 @@ theorem mulBaseFn_ok (hc : BaseCfgOk c) (h3 : 3 ≤ c.n) {d : CombData}
     (hmp : wordsVal s.mem base (c.sl MP) c.n = c.C.p) (hz : wordsVal s.mem base (c.sl ZERO) c.n = 0)
     (hTM : TblMem s (s.syms d.tsym) (c.combWords d))
     (hout : ∀ i < (c.combWords d).length, ∀ b < 8,
-      size ≤ ofs base (s.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
+      size ≤ ofs base (s.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+    (htop : TopTbl c base s) :
     WP isa c.mulBaseFn.inline s fun s' => (∀ r, r ∉ powClob c.n → s'.gpr r = s.gpr r) ∧
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.syms = s.syms ∧ Unch base (gWA c) s.mem s'.mem ∧
@@ -532,9 +543,15 @@ theorem mulBaseFn_ok (hc : BaseCfgOk c) (h3 : 3 ≤ c.n) {d : CombData}
     exact hTM.of_unch (by rw [rd₁, wr₁]) U₁ (fun w hw => by
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
       have := hle i hi; dsimp only; omega_using [this]) hout
+  have htop₁ : TopTbl c base s₁ := fun h => by
+    obtain ⟨hT, ho⟩ := htop h
+    rw [sy₁]
+    exact ⟨hT.of_unch (by rw [rd₁, wr₁]) U₁ (fun w hw => by
+      obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
+      have := hle i hi; dsimp only; omega_using [this]) ho, ho⟩
   -- The body.
   refine WP.seq (WP.mono_syms (hB hs₁ hmp₁ hz₁ hTM₁
-    (by rw [sy₁]; exact hout)) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
+    (by rw [sy₁]; exact hout) htop₁) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
   rw [hk₁] at R₂
   have sv₂ : Spill.Saved s₂.mem base s.gpr c.mulBaseSaved := fun p hp => by
     obtain ⟨i, hi, h₁, h₂⟩ := hsl p hp
@@ -1678,8 +1695,14 @@ theorem gMulKCI_ok (hc : BaseCfgOk c) (hmb : MulBaseOkI c) (hC : Law c.C) (hT : 
     obtain ⟨d, hcd, h3⟩ := hmb.1 (by rw [hm]; rfl)
     obtain ⟨hTM, hout⟩ := tbl_of_mulBaseTbl hcd hp hS.rd hS.unch
     rw [← hS.syms] at hTM hout
+    have htop : TopTbl c (s₀.gpr .r8) s := fun h => by
+      obtain ⟨hT, ho⟩ := tbl_of_held_mem (gtop_mem_consts h) hp.tbls (by rw [hp.wr]; simp)
+        (fun r hr => by rw [hS.rd, hp.rd]; simp [hr]) hS.unch
+      rw [← hS.syms] at hT ho
+      exact ⟨hT, ho⟩
     show WP isa c.mulBaseFn.inline s _
-    refine WP.mono (mulBaseFn_ok hc h3 (mulBodyOk_of hc hmb hC hT hcd) hS.scr hS.fixed.mp hS.fixed.zero hTM hout)
+    refine WP.mono (mulBaseFn_ok hc h3 (mulBodyOk_of hc hmb hC hT hcd) hS.scr hS.fixed.mp hS.fixed.zero hTM hout
+      htop)
       fun s' ⟨g', _, rd', wr', _, U', M', L', R'⟩ => ⟨⟨g', rd', wr'⟩, U', M', L', ?_⟩
     rw [← hS.k]; exact R'
   | none =>

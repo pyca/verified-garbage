@@ -59,6 +59,16 @@ def narrowW (g : CallGeometry) : List Region := [⟨g.B, g.Z⟩, g.buffer 0, g.b
 /-- The geometry with its writable regions narrowed to `narrowW`. -/
 def narrowG (g : CallGeometry) : CallGeometry := ⟨{ g.toGeo with wr := narrowW g }⟩
 
+/-- The narrowed writable regions lie apart from the stack below `sp`. -/
+theorem stackApartW {g : CallGeometry} {s : State} (h : Inputs g s) :
+    ∀ r ∈ narrowW g, Region.Disjoint (VG.X86.below g.sp 96) r := by
+  intro r hr
+  simp only [narrowW, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
+  · exact h.room.apart
+  · exact (h.outputStack ⟨0, by decide⟩).symm
+  · exact (h.outputStack ⟨1, by decide⟩).symm
+
 theorem inputs_agree {g : CallGeometry} {s t : State} (pg : PubG g.toGeo) (h : Inputs g s) (j : Inputs g t) :
     VG.X86.Taint.Agree τA s t := by
   have a₁ : ArgsOk s := by unfold ArgsOk; rw [h.esp, h.wrEq]; exact pg
@@ -86,7 +96,7 @@ theorem narrow_inputs {g : CallGeometry} {s : State} (h : Inputs g s) :
       h.ws.workspace.stk⟩, h.ws.fits, h.ws.wpos, h.ws.wle⟩, h.lower, h.upper, h.esp, h.room, h.top,
     fun i hi => ⟨⟨?_, (h.arguments i hi).stack.apart⟩, (h.arguments i hi).value⟩, h.stackApart, h.inputPositive,
     h.inputBound, h.inputFit, fun j => ?_, h.inputApart, h.outputPositive, h.outputBound, h.outputFit,
-    fun j => ?_, h.outputScratch, h.outputSeparate, rfl⟩
+    fun j => ?_, h.outputScratch, h.outputSeparate, h.outputStack, rfl⟩
   · obtain ⟨r, hr, hc⟩ := (h.arguments i hi).stack.read
     exact ⟨r, List.mem_append_left _ hr, hc⟩
   · obtain ⟨r, hr, hc⟩ := h.inputRead j
@@ -388,7 +398,7 @@ theorem sizedNarrowD_relCT [VG.Proof.Rsa.X86.Recover.G.GcdDone] (g : CallGeometr
       eSmall⟩
   exact ⟨Covers.append_left (Covers.refl _) (Covers.right (cov h₁)), cov h₁,
     Covers.append_left (Covers.refl _) (Covers.right (cov h₂)), cov h₂, wp h₁ v₁, wp h₂ v₂,
-    narrow_inputs h₁, narrow_inputs h₂, ⟨h₁.top, apart⟩, v₁, v₂, same⟩
+    narrow_inputs h₁, narrow_inputs h₂, ⟨h₁.top, apart, h₁.room.low, stackApartW h₁⟩, v₁, v₂, same⟩
 
 /-- Recovery needs only the public modulus bytes. -/
 def BodyPairD (g : CallGeometry) (s t : State) : Prop :=

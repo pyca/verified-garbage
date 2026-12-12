@@ -5,7 +5,7 @@
 // gives.
 
 vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3:
-	add x2, x28, #1176
+	add x2, x27, #1176
 	str x19, [x2, #1800]
 	str x20, [x2, #1808]
 	str x21, [x2, #1816]
@@ -13,13 +13,13 @@ vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3:
 	str x23, [x2, #1832]
 	str x30, [x2, #1840]
 	add x19, x2, #0
-	add x8, x28, #840
+	add x8, x27, #840
 	movz x9, #512, lsl #0
 	movz x10, #513, lsl #0
 	str x30, [x19, #1664]
 	bl {vg_mlkem_pair_init}
 	ldr x30, [x19, #1664]
-	add x1, x28, #944
+	add x1, x27, #944
 	movz x2, #7936, lsl #0
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_block}
@@ -27,7 +27,7 @@ vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3:
 	add x2, x19, #1536
 	str x30, [x2, #128]
 	add x0, x19, #0
-	add x1, x28, #0
+	add x1, x27, #0
 	ldr x16, [sp, #8]
 	blr x16
 	ldr x30, [x19, #1664]
@@ -35,11 +35,11 @@ vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3:
 	bl {vg_mlkem_squeeze_pair}
 	ldr x30, [x19, #1664]
 	movz x2, #17560, lsl #0
-	add x2, x28, x2
+	add x2, x27, x2
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_out}
 	ldr x30, [x19, #1664]
-	add x1, x28, #944
+	add x1, x27, #944
 	movz x2, #7937, lsl #0
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_block}
@@ -47,7 +47,7 @@ vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3:
 	add x2, x19, #1536
 	str x30, [x2, #128]
 	add x0, x19, #0
-	add x1, x28, #0
+	add x1, x27, #0
 	ldr x16, [sp, #8]
 	blr x16
 	ldr x30, [x19, #1664]
@@ -55,11 +55,11 @@ vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3:
 	bl {vg_mlkem_squeeze_pair}
 	ldr x30, [x19, #1664]
 	movz x2, #17728, lsl #0
-	add x2, x28, x2
+	add x2, x27, x2
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_out}
 	ldr x30, [x19, #1664]
-	add x1, x28, #944
+	add x1, x27, #944
 	movz x2, #7938, lsl #0
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_block}
@@ -67,7 +67,7 @@ vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3:
 	add x2, x19, #1536
 	str x30, [x2, #128]
 	add x0, x19, #0
-	add x1, x28, #0
+	add x1, x27, #0
 	ldr x16, [sp, #8]
 	blr x16
 	ldr x30, [x19, #1664]
@@ -75,14 +75,14 @@ vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3:
 	bl {vg_mlkem_squeeze_pair}
 	ldr x30, [x19, #1664]
 	movz x2, #17896, lsl #0
-	add x2, x28, x2
+	add x2, x27, x2
 	str x30, [x19, #1664]
 	bl {vg_mlkem_prf_out}
 	ldr x30, [x19, #1664]
 	movz x21, #10392, lsl #0
-	add x21, x28, x21
+	add x21, x27, x21
 	movz x23, #11416, lsl #0
-	add x23, x28, x23
+	add x23, x27, x23
 	add x20, x19, #400
 	add x1, x19, #1680
 	movz x22, #1, lsl #0

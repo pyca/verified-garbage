@@ -85,6 +85,67 @@ theorem absorb_depth : Impl.Sha3.X86_64.Stream.absorb.depth = 1 := absorbWith_de
 theorem pad_depth : Impl.Sha3.X86_64.Stream.pad.depth = 1 := Proof.Sha3.X86_64.Instances.pad_depth .scalar
 theorem squeeze_depth : Impl.Sha3.X86_64.Stream.squeeze.depth = 1 := Proof.Sha3.X86_64.Instances.squeeze_depth .scalar
 
+/-! ## Sponge functions verified by contract
+
+The proofs of callers hold for any code verified against the sponge
+function's contract that never writes `rsp` but by calls nested at most once:
+the sponge functions over any permutation (`SpongeFn.absorbWith` and the
+others), or a call of them through a selector (`Impl.Select.X86_64.prefixed`). -/
+
+/-- Code `c` verified against the contract `k` of a sponge function: correct and
+constant time, never writing `rsp` but by calls nested at most once. -/
+structure SpongeFn (c : Prog isa) (k : Contract isa) : Prop where
+  ok : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s'
+  ct : ConstantTime isa k.pre k.pub c
+  nosp : NoSp c
+  depth : c.depth ≤ 1
+
+theorem SpongeFn.of_verified {c : Prog isa} {k : Contract isa} (hv : Verified X86_64.target c k) (hn : NoSp c)
+    (hd : c.depth ≤ 1) : SpongeFn c k :=
+  ⟨hv.1, hv.2.1, hn, hd⟩
+
+theorem SpongeFn.absorbWith (P : Proof.Sha3.X86_64.Permutation) :
+    SpongeFn (Impl.Sha3.X86_64.Stream.absorbWith P.callee) Proof.Sha3.absorbX86_64 :=
+  ⟨Proof.Sha3.X86_64.Stream.Absorb.absorbWith_correct P, P.absorbCt, absorbWith_nosp P,
+    Nat.le_of_eq (absorbWith_depth P)⟩
+
+theorem SpongeFn.padWith (P : Proof.Sha3.X86_64.Permutation) :
+    SpongeFn (Impl.Sha3.X86_64.Stream.padWith P.callee) Proof.Sha3.padX86_64 :=
+  ⟨Proof.Sha3.X86_64.Stream.Pad.padWith_correct P, P.padCt, Proof.Sha3.X86_64.Instances.pad_nosp P,
+    Nat.le_of_eq (Proof.Sha3.X86_64.Instances.pad_depth P)⟩
+
+theorem SpongeFn.squeezeWith (P : Proof.Sha3.X86_64.Permutation) :
+    SpongeFn (Impl.Sha3.X86_64.Stream.squeezeWith P.callee) Proof.Sha3.squeezeX86_64 :=
+  ⟨Proof.Sha3.X86_64.Stream.Squeeze.squeezeWith_correct P, P.squeezeCt, Proof.Sha3.X86_64.Instances.squeeze_nosp P,
+    Nat.le_of_eq (Proof.Sha3.X86_64.Instances.squeeze_depth P)⟩
+
+theorem SpongeFn.depth_lt {c : Prog isa} {k : Contract isa} (h : SpongeFn c k) : 8 * c.depth + 16 < 2 ^ 64 := by
+  have := h.depth; omega
+
+/-- The three sponge functions, each verified against its contract
+(`SpongeFn`), that never load MXCSR or write `rsp`: what the proofs of
+callers that reach the sponge through others' code (ML-DSA's) need of them. -/
+structure SpongeOk (abs pd sqz : Prog isa) : Prop where
+  absorb : SpongeFn abs Proof.Sha3.absorbX86_64
+  pad : SpongeFn pd Proof.Sha3.padX86_64
+  squeeze : SpongeFn sqz Proof.Sha3.squeezeX86_64
+  noMx : abs.allInstrs (fun i => !loadsMxcsr i) = true ∧ pd.allInstrs (fun i => !loadsMxcsr i) = true ∧
+    sqz.allInstrs (fun i => !loadsMxcsr i) = true
+  spSafe : abs.all (fun i => !isa.writesSp i) = true ∧ pd.all (fun i => !isa.writesSp i) = true ∧
+    sqz.all (fun i => !isa.writesSp i) = true
+
+/-- The sponge functions over the permutation `P`. -/
+theorem SpongeOk.of_permutation (P : Proof.Sha3.X86_64.Permutation) :
+    SpongeOk (Impl.Sha3.X86_64.Stream.absorbWith P.callee) (Impl.Sha3.X86_64.Stream.padWith P.callee)
+      (Impl.Sha3.X86_64.Stream.squeezeWith P.callee) :=
+  ⟨.absorbWith P, .padWith P, .squeezeWith P, Proof.Sha3.X86_64.Instances.sponge_noMx P,
+    Proof.Sha3.X86_64.Instances.sponge_spSafe P⟩
+
+/-- The frame of a call of a sponge function, in the 16 bytes below `rsp`. -/
+theorem SpongeFn.frame {c : Prog isa} {k : Contract isa} (h : SpongeFn c k) {wr : List Region} {sp : Addr}
+    {m m' : Mem} (hf : Frame (wr ++ [below sp (8 * (c.depth + 1))]) m m') : Frame (wr ++ [below sp 16]) m m' :=
+  Frame.below_mono hf (by have := h.depth; omega) (by omega_using [])
+
 /-! ## `vg_keccak_absorb` -/
 
 section
@@ -125,6 +186,29 @@ theorem absorb_pre (h : AbsorbArgs s st dp scr rate pos len) :
   exact ⟨trivial, trivial, h.st_scr, h.d_st, h.d_scr, h.k_st.sub_left (sub_ret _), h.k_scr.sub_left (sub_ret _),
     h.k_st.sub_left (sub_stk _), h.k_d.sub_left (sub_stk _), h.k_scr.sub_left (sub_stk _), h.hrate, h.hpos⟩
 
+/-- A call of code verified against the absorption's contract, by any name. -/
+theorem absorbBy_call {c : Prog isa} (hA : SpongeFn c Proof.Sha3.absorbX86_64) {f : String}
+    (h : AbsorbArgs s st dp scr rate pos len)
+    (hc : Covers ([⟨dp, len⟩] ++ [⟨st, 200⟩, ⟨scr, 640⟩]) (s.rd ++ s.wr))
+    (hw : Covers [⟨st, 200⟩, ⟨scr, 640⟩] s.wr) {Q : State → Prop}
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
+      Frame [⟨st, 200⟩, ⟨scr, 640⟩, below (s.gpr .rsp) 16] s.mem s'.mem →
+      (∀ msg, Spec.Sha3.Repr s.mem st rate msg → pos = msg.length % rate →
+        Spec.Sha3.Repr s'.mem st rate (msg ++ bytesAt s.mem dp len)) →
+      (s'.gpr .rax).toNat = (pos + len) % rate → Q s') :
+    WP isa (.call f c) s Q := by
+  have hr := rate_lt h.hrate
+  refine WP.call (k := Proof.Sha3.absorbX86_64) hA.ok hA.nosp hA.depth_lt (absorb_pre h) hc hw ?_
+  intro s' hrd hwr hcs hf _ ⟨s₂, hm₂, hg₂, hpost, hrax⟩
+  simp only [State.withRegions_gpr, State.withRegions_mem, ce_gpr s (by decide : Reg.rdi ≠ .rsp),
+    ce_gpr s (by decide : Reg.rsi ≠ .rsp), ce_gpr s (by decide : Reg.rdx ≠ .rsp),
+    ce_gpr s (by decide : Reg.rcx ≠ .rsp), ce_gpr s (by decide : Reg.r8 ≠ .rsp), h.rdi, h.rsi, h.rdx, h.rcx,
+    h.r8, hm₂, ofNat_toNat' h.hlen, ofNat_toNat' hr, ofNat_toNat' (Nat.lt_trans h.hpos hr)] at hpost hrax
+  refine hQ s' hrd hwr hcs (by simpa using hA.frame hf) (fun msg hm hp => ?_)
+    (by rw [← hg₂ _ (by decide)]; exact hrax)
+  have := hpost msg ((callEntry_repr s h.k_st).mpr hm) hp
+  rwa [callEntry_bytesAt s h.hlen h.k_d] at this
+
 /-- A call of the absorption of the permutation `P`, by any name. -/
 theorem absorbWith_call (P : Proof.Sha3.X86_64.Permutation) {f : String} (h : AbsorbArgs s st dp scr rate pos len)
     (hc : Covers ([⟨dp, len⟩] ++ [⟨st, 200⟩, ⟨scr, 640⟩]) (s.rd ++ s.wr))
@@ -134,19 +218,8 @@ theorem absorbWith_call (P : Proof.Sha3.X86_64.Permutation) {f : String} (h : Ab
       (∀ msg, Spec.Sha3.Repr s.mem st rate msg → pos = msg.length % rate →
         Spec.Sha3.Repr s'.mem st rate (msg ++ bytesAt s.mem dp len)) →
       (s'.gpr .rax).toNat = (pos + len) % rate → Q s') :
-    WP isa (.call f (Impl.Sha3.X86_64.Stream.absorbWith P.callee)) s Q := by
-  have hr := rate_lt h.hrate
-  refine WP.call (k := Proof.Sha3.absorbX86_64) (Proof.Sha3.X86_64.Stream.Absorb.absorbWith_correct P)
-    (absorbWith_nosp P) (by rw [absorbWith_depth]; decide) (absorb_pre h) hc hw ?_
-  intro s' hrd hwr hcs hf _ ⟨s₂, hm₂, hg₂, hpost, hrax⟩
-  simp only [State.withRegions_gpr, State.withRegions_mem, ce_gpr s (by decide : Reg.rdi ≠ .rsp),
-    ce_gpr s (by decide : Reg.rsi ≠ .rsp), ce_gpr s (by decide : Reg.rdx ≠ .rsp),
-    ce_gpr s (by decide : Reg.rcx ≠ .rsp), ce_gpr s (by decide : Reg.r8 ≠ .rsp), h.rdi, h.rsi, h.rdx, h.rcx,
-    h.r8, hm₂, ofNat_toNat' h.hlen, ofNat_toNat' hr, ofNat_toNat' (Nat.lt_trans h.hpos hr)] at hpost hrax
-  refine hQ s' hrd hwr hcs (by rw [absorbWith_depth] at hf; simpa using hf) (fun msg hm hp => ?_)
-    (by rw [← hg₂ _ (by decide)]; exact hrax)
-  have := hpost msg ((callEntry_repr s h.k_st).mpr hm) hp
-  rwa [callEntry_bytesAt s h.hlen h.k_d] at this
+    WP isa (.call f (Impl.Sha3.X86_64.Stream.absorbWith P.callee)) s Q :=
+  absorbBy_call (SpongeFn.absorbWith P) h hc hw hQ
 
 theorem absorb_call (h : AbsorbArgs s st dp scr rate pos len)
     (hc : Covers ([⟨dp, len⟩] ++ [⟨st, 200⟩, ⟨scr, 640⟩]) (s.rd ++ s.wr))
@@ -188,6 +261,25 @@ theorem pad_pre (h : PadArgs s st scr rate pos) :
   exact ⟨trivial, trivial, h.st_scr, h.k_st.sub_left (sub_ret _), h.k_scr.sub_left (sub_ret _),
     h.k_st.sub_left (sub_stk _), h.k_scr.sub_left (sub_stk _), h.hrate, h.hpos⟩
 
+/-- A call of code verified against the padding's contract, by any name. -/
+theorem padBy_call {c : Prog isa} (hA : SpongeFn c Proof.Sha3.padX86_64) {f : String} (h : PadArgs s st scr rate pos)
+    (hc : Covers ([] ++ [⟨st, 200⟩, ⟨scr, 640⟩]) (s.rd ++ s.wr))
+    (hw : Covers [⟨st, 200⟩, ⟨scr, 640⟩] s.wr) {Q : State → Prop}
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
+      Frame [⟨st, 200⟩, ⟨scr, 640⟩, below (s.gpr .rsp) 16] s.mem s'.mem →
+      (∀ msg, Spec.Sha3.Repr s.mem st rate msg → pos = msg.length % rate →
+        stateAt s'.mem st = absorb rate (pad rate ((s.gpr .rcx).setWidth 8) msg)) → Q s') :
+    WP isa (.call f c) s Q := by
+  have hr := rate_lt h.hrate
+  refine WP.call (k := Proof.Sha3.padX86_64) hA.ok hA.nosp hA.depth_lt (pad_pre h) hc hw ?_
+  intro s' hrd hwr hcs hf _ ⟨s₂, hm₂, hg₂, hpost⟩
+  simp only [Proof.Sha3.padX86_64, State.withRegions_gpr, State.withRegions_mem, ce_gpr s (by decide : Reg.rdi ≠ .rsp),
+    ce_gpr s (by decide : Reg.rsi ≠ .rsp), ce_gpr s (by decide : Reg.rdx ≠ .rsp),
+    ce_gpr s (by decide : Reg.rcx ≠ .rsp), h.rdi, h.rsi, h.rdx, hm₂, ofNat_toNat' hr,
+    ofNat_toNat' (Nat.lt_trans h.hpos hr)] at hpost
+  exact hQ s' hrd hwr hcs (by simpa using hA.frame hf)
+    (fun msg hm hp => hpost msg ((callEntry_repr s h.k_st).mpr hm) hp)
+
 /-- A call of the padding of the permutation `P`, by any name. -/
 theorem padWith_call (P : Proof.Sha3.X86_64.Permutation) {f : String} (h : PadArgs s st scr rate pos)
     (hc : Covers ([] ++ [⟨st, 200⟩, ⟨scr, 640⟩]) (s.rd ++ s.wr))
@@ -196,17 +288,8 @@ theorem padWith_call (P : Proof.Sha3.X86_64.Permutation) {f : String} (h : PadAr
       Frame [⟨st, 200⟩, ⟨scr, 640⟩, below (s.gpr .rsp) 16] s.mem s'.mem →
       (∀ msg, Spec.Sha3.Repr s.mem st rate msg → pos = msg.length % rate →
         stateAt s'.mem st = absorb rate (pad rate ((s.gpr .rcx).setWidth 8) msg)) → Q s') :
-    WP isa (.call f (Impl.Sha3.X86_64.Stream.padWith P.callee)) s Q := by
-  have hr := rate_lt h.hrate
-  refine WP.call (k := Proof.Sha3.padX86_64) (Proof.Sha3.X86_64.Stream.Pad.padWith_correct P)
-    (Proof.Sha3.X86_64.Instances.pad_nosp P) (by rw [Proof.Sha3.X86_64.Instances.pad_depth]; decide) (pad_pre h) hc hw ?_
-  intro s' hrd hwr hcs hf _ ⟨s₂, hm₂, hg₂, hpost⟩
-  simp only [Proof.Sha3.padX86_64, State.withRegions_gpr, State.withRegions_mem, ce_gpr s (by decide : Reg.rdi ≠ .rsp),
-    ce_gpr s (by decide : Reg.rsi ≠ .rsp), ce_gpr s (by decide : Reg.rdx ≠ .rsp),
-    ce_gpr s (by decide : Reg.rcx ≠ .rsp), h.rdi, h.rsi, h.rdx, hm₂, ofNat_toNat' hr,
-    ofNat_toNat' (Nat.lt_trans h.hpos hr)] at hpost
-  exact hQ s' hrd hwr hcs (by rw [Proof.Sha3.X86_64.Instances.pad_depth] at hf; simpa using hf)
-    (fun msg hm hp => hpost msg ((callEntry_repr s h.k_st).mpr hm) hp)
+    WP isa (.call f (Impl.Sha3.X86_64.Stream.padWith P.callee)) s Q :=
+  padBy_call (SpongeFn.padWith P) h hc hw hQ
 
 theorem pad_call (h : PadArgs s st scr rate pos)
     (hc : Covers ([] ++ [⟨st, 200⟩, ⟨scr, 640⟩]) (s.rd ++ s.wr))
@@ -255,6 +338,25 @@ theorem squeeze_pre (h : SqueezeArgs s st out scr rate pos len) :
     h.k_scr.sub_left (sub_ret _), h.k_st.sub_left (sub_stk _), h.k_out.sub_left (sub_stk _),
     h.k_scr.sub_left (sub_stk _), h.hrate, h.hpos⟩
 
+/-- A call of code verified against the squeezing's contract, by any name. -/
+theorem squeezeBy_call {c : Prog isa} (hA : SpongeFn c Proof.Sha3.squeezeX86_64) {f : String}
+    (h : SqueezeArgs s st out scr rate pos len)
+    (hc : Covers ([] ++ [⟨st, 200⟩, ⟨out, len⟩, ⟨scr, 640⟩]) (s.rd ++ s.wr))
+    (hw : Covers [⟨st, 200⟩, ⟨out, len⟩, ⟨scr, 640⟩] s.wr) {Q : State → Prop}
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
+      Frame [⟨st, 200⟩, ⟨out, len⟩, ⟨scr, 640⟩, below (s.gpr .rsp) 16] s.mem s'.mem →
+      bytesAt s'.mem out len = squeezeFrom rate (stateAt s.mem st) pos len → Q s') :
+    WP isa (.call f c) s Q := by
+  have hr := rate_lt h.hrate
+  refine WP.call (k := Proof.Sha3.squeezeX86_64) hA.ok hA.nosp hA.depth_lt (squeeze_pre h) hc hw ?_
+  intro s' hrd hwr hcs hf _ ⟨s₂, hm₂, hg₂, hpost, _⟩
+  simp only [State.withRegions_gpr, State.withRegions_mem, ce_gpr s (by decide : Reg.rdi ≠ .rsp),
+    ce_gpr s (by decide : Reg.rsi ≠ .rsp), ce_gpr s (by decide : Reg.rdx ≠ .rsp),
+    ce_gpr s (by decide : Reg.rcx ≠ .rsp), ce_gpr s (by decide : Reg.r8 ≠ .rsp), h.rdi, h.rsi, h.rdx, h.rcx,
+    h.r8, hm₂, ofNat_toNat' h.hlen, ofNat_toNat' hr, ofNat_toNat' (Nat.lt_of_le_of_lt h.hpos hr)] at hpost
+  refine hQ s' hrd hwr hcs (by simpa using hA.frame hf) ?_
+  rw [hpost, callEntry_stateAt s h.k_st]
+
 /-- A call of the squeezing of the permutation `P`, by any name. -/
 theorem squeezeWith_call (P : Proof.Sha3.X86_64.Permutation) {f : String} (h : SqueezeArgs s st out scr rate pos len)
     (hc : Covers ([] ++ [⟨st, 200⟩, ⟨out, len⟩, ⟨scr, 640⟩]) (s.rd ++ s.wr))
@@ -262,17 +364,8 @@ theorem squeezeWith_call (P : Proof.Sha3.X86_64.Permutation) {f : String} (h : S
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
       Frame [⟨st, 200⟩, ⟨out, len⟩, ⟨scr, 640⟩, below (s.gpr .rsp) 16] s.mem s'.mem →
       bytesAt s'.mem out len = squeezeFrom rate (stateAt s.mem st) pos len → Q s') :
-    WP isa (.call f (Impl.Sha3.X86_64.Stream.squeezeWith P.callee)) s Q := by
-  have hr := rate_lt h.hrate
-  refine WP.call (k := Proof.Sha3.squeezeX86_64) (Proof.Sha3.X86_64.Stream.Squeeze.squeezeWith_correct P)
-    (Proof.Sha3.X86_64.Instances.squeeze_nosp P) (by rw [Proof.Sha3.X86_64.Instances.squeeze_depth]; decide) (squeeze_pre h) hc hw ?_
-  intro s' hrd hwr hcs hf _ ⟨s₂, hm₂, hg₂, hpost, _⟩
-  simp only [State.withRegions_gpr, State.withRegions_mem, ce_gpr s (by decide : Reg.rdi ≠ .rsp),
-    ce_gpr s (by decide : Reg.rsi ≠ .rsp), ce_gpr s (by decide : Reg.rdx ≠ .rsp),
-    ce_gpr s (by decide : Reg.rcx ≠ .rsp), ce_gpr s (by decide : Reg.r8 ≠ .rsp), h.rdi, h.rsi, h.rdx, h.rcx,
-    h.r8, hm₂, ofNat_toNat' h.hlen, ofNat_toNat' hr, ofNat_toNat' (Nat.lt_of_le_of_lt h.hpos hr)] at hpost
-  refine hQ s' hrd hwr hcs (by rw [Proof.Sha3.X86_64.Instances.squeeze_depth] at hf; simpa using hf) ?_
-  rw [hpost, callEntry_stateAt s h.k_st]
+    WP isa (.call f (Impl.Sha3.X86_64.Stream.squeezeWith P.callee)) s Q :=
+  squeezeBy_call (SpongeFn.squeezeWith P) h hc hw hQ
 
 theorem squeeze_call (h : SqueezeArgs s st out scr rate pos len)
     (hc : Covers ([] ++ [⟨st, 200⟩, ⟨out, len⟩, ⟨scr, 640⟩]) (s.rd ++ s.wr))

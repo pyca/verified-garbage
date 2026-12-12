@@ -208,15 +208,15 @@ def aQ : Nat := 6
 def wideOne (j : Nat) : Prog isa := .seq (zeroWide wid j) (.block (setOne wid j))
 
 def deMinus : Prog isa := seqs [wideOne wOne,
-  sub3 wid wX VG.Impl.Rsa.X86.Recover.wM wOne, .block [.store (sc sB0) .ebx],
-  sub3 wid wT wX wOne, .block [.store (sc sB1) .ebx],
+  sub3 wid wX VG.Impl.Rsa.X86.Recover.wM wOne (VG.Impl.Rsa.X86.Chain.call .sbb), .block [.store (sc sB0) .ebx],
+  sub3 wid wT wX wOne (VG.Impl.Rsa.X86.Chain.call .sbb), .block [.store (sc sB1) .ebx],
   flagBin .or sOkDE sB0 sB1, flagNot sOkDE sOkDE]
 
 /-! ## The halvings -/
 
 /-- `u = n - 1`, `x` halved in `aX2` (the low half of `wX`), `2^k x` in `wX3`. -/
 def twosInit : Prog isa := seqs [copy nar aOneN aZ0, .block (setOne nar aOneN),
-  sub3 nar aU aN aOneN, copy wid wX3 wX]
+  sub3 nar aU aN aOneN (VG.Impl.Rsa.X86.Chain.call .sbb), copy wid wX3 wX]
 
 /-- The header word of a stage's flag: one where the stage shifts. -/
 def sStg : Nat := 112
@@ -271,11 +271,11 @@ def stageBH (joint : Bool) : Prog isa := seqs ([
   lowTest, .block flagZero,
   downBitsH aU, sel nar aU aU aTmp sStg] ++
   (if joint then [downBitsH aX2, sel nar aX2 aX2 aTmp sStg,
-    .seq (copy wid wT wX3) (timesH (chain wid .adc wT wT wT false)), sel wid wX3 wX3 wT sStg] else []))
+    .seq (copy wid wT wX3) (timesH (chain wid .adc wT wT wT false (VG.Impl.Rsa.X86.Chain.call .adc))), sel wid wX3 wX3 wT sStg] else []))
 
 /-- `[j] := [j] 2^b` (wide, `b` in `sB`) where `sStg`. -/
 def upBitsSelH (j : Nat) : Prog isa :=
-  seqs [copy wid wT j, timesH (chain wid .adc wT wT wT false), sel wid j j wT sStg]
+  seqs [copy wid wT j, timesH (chain wid .adc wT wT wT false (VG.Impl.Rsa.X86.Chain.call .adc)), sel wid j j wT sStg]
 
 /-- `[j] := [j] / 2^b` (wide, `b` in `sB`) where `sStg`. -/
 def downBitsSelH (j : Nat) : Prog isa :=
@@ -422,7 +422,7 @@ def topBit : List Instr :=
 def normA : Prog isa := seqs [
   .block ([.mov .eax (.imm 0), .store (sc sZ) .eax] ++ topBit),
   .ite .ne (.block [])
-    (.loop (seqs [chain wid .adc wN wN wN false, chain wid .adc wA wA wA true,
+    (.loop (seqs [chain wid .adc wN wN wN false (VG.Impl.Rsa.X86.Chain.call .adc), chain wid .adc wA wA wA true (VG.Impl.Rsa.X86.Chain.call .adc),
       .block ([.mov .eax (.mem (sc sZ)), .alu .add .eax (.imm 1), .store (sc sZ) .eax] ++ topBit)]) .e)]
 
 /-- `[wR]` halved `sZ` times. -/
@@ -484,7 +484,7 @@ def clearQTop : Prog isa := seqs [
 /-- `m` and `r`, and whether `m < n`: by word steps, after doubling `n` and `a` until `n`'s top bit
 is set. -/
 def divA : Prog isa := seqs [wideN, normA, wordDivQ nl wA wR wN wDt true, clearQTop, unnormA, wideN,
-  sub3 wid wT wA wN, .block [.store (sc sLt) .ebx]]
+  sub3 wid wT wA wN (VG.Impl.Rsa.X86.Chain.call .sbb), .block [.store (sc sLt) .ebx]]
 
 /-- `divB`'s wide arrays: the divisor `D 2^s`, the dividend `N 2^s` (its quotient after), the
 remainder. -/
@@ -510,8 +510,8 @@ def stageDBH : Prog isa := seqs [
 /-- `m + 1`, `n - r`; `D = m + 1` and `N = n - r` shifted up by `D`'s leading zeros in `W'` words
 (stages, under masks), then `N / D` by word steps: `b - 1`, and whether the remainder (times `2^s`)
 is zero. -/
-def divB : Prog isa := seqs ([copy nar aOne1 aZero, .block (setOne nar aOne1), sub3 nar aD aN aRlo,
-  chain nar .adc aM1 aM aOne1 false,
+def divB : Prog isa := seqs ([copy nar aOne1 aZero, .block (setOne nar aOne1), sub3 nar aD aN aRlo (VG.Impl.Rsa.X86.Chain.call .sbb),
+  chain nar .adc aM1 aM aOne1 false (VG.Impl.Rsa.X86.Chain.call .adc),
   zeroWide wid wDD, copy nar (2 * wDD) aM1, zeroWide wid wNN, copy nar (2 * wNN) aD] ++
   [wordStagesL 128 (VG.Impl.Rsa.X86.WordModRt.width4 nl .eax) stageDWH, bitStagesL 16 1 stageDBH] ++
   [wordDivQ nl wNN wRB wDD wDt false, copy nar aD (2 * wNN), eqSFast nar sExact (2 * wRB) aZero])
@@ -519,13 +519,13 @@ def divB : Prog isa := seqs ([copy nar aOne1 aZero, .block (setOne nar aOne1), s
 /-! ## `b² - 4 n` -/
 
 /-- `b` (narrow, in `aD`) and `b²` (wide, in `wA`) by rows. -/
-def square : Prog isa := seqs [chain nar .adc aD aD aOne1 false,
+def square : Prog isa := seqs [chain nar .adc aD aD aOne1 false (VG.Impl.Rsa.X86.Chain.call .adc),
   VG.Impl.Rsa.X86.WordModRt.mulWide nar (2 * wA) aD aD]
 
 /-- `b² - 4 n` in `wR`, and whether `b² > 4 n`. -/
-def minus4n : Prog isa := seqs [chain wid .adc wN wN wN false, chain wid .adc wN wN wN false,
-  wideOne wOne2, sub3 wid wR wA wN, .block [.store (sc sC1) .ebx],
-  sub3 wid wT wR wOne2, .block [.store (sc sC2) .ebx],
+def minus4n : Prog isa := seqs [chain wid .adc wN wN wN false (VG.Impl.Rsa.X86.Chain.call .adc), chain wid .adc wN wN wN false (VG.Impl.Rsa.X86.Chain.call .adc),
+  wideOne wOne2, sub3 wid wR wA wN (VG.Impl.Rsa.X86.Chain.call .sbb), .block [.store (sc sC1) .ebx],
+  sub3 wid wT wR wOne2 (VG.Impl.Rsa.X86.Chain.call .sbb), .block [.store (sc sC2) .ebx],
   flagBin .or sOk4 sC1 sC2, flagNot sOk4 sOk4]
 
 /-! ## The square root by words
@@ -713,8 +713,8 @@ def sqrt : Prog isa := seqs [normX, firstX,
 /-! ## The factors -/
 
 def factors : Prog isa := seqs [
-  chain nar .adc aP aD aY false, .block [.mov .ebx (.imm 0)], half nar aP,
-  sub3 nar aQ aD aY, .block [.mov .ebx (.imm 0)], half nar aQ,
+  chain nar .adc aP aD aY false (VG.Impl.Rsa.X86.Chain.call .adc), .block [.mov .ebx (.imm 0)], half nar aP,
+  sub3 nar aQ aD aY (VG.Impl.Rsa.X86.Chain.call .sbb), .block [.mov .ebx (.imm 0)], half nar aQ,
   flagBin .and VG.Impl.Rsa.X86.Recover.sMask sOkDE sLt, flagBin .and VG.Impl.Rsa.X86.Recover.sMask VG.Impl.Rsa.X86.Recover.sMask sExact,
   flagBin .and VG.Impl.Rsa.X86.Recover.sMask VG.Impl.Rsa.X86.Recover.sMask sOk4,
   flagBin .and VG.Impl.Rsa.X86.Recover.sMask VG.Impl.Rsa.X86.Recover.sMask sOk5]

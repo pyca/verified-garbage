@@ -43,7 +43,7 @@ theorem hashPair_relCT {w16 : Bool} {M : Msg} {σ τ : State} (hp : Pre P L σ) 
     (hk : Stk128 P L σ) (hk' : Stk128 P L τ) (hM : MsgOk P L M σ) (hM' : MsgOk P L M τ) (sm : Same L M σ τ)
     {m n : Mem} {ρ Eσ Eτ : List Byte} {i : Nat}
     (he : 2*i+1<P.k*P.k) (hb : 136 * (3 * i + 2) < M.S.len)
-    (habs : ∀ blk, 136 * blk < M.S.len → ∃ h, (taint.check (Taint.ofRegs [M.S.r, .x28])
+    (habs : ∀ blk, 136 * blk < M.S.len → ∃ h, (taint.check (Taint.ofRegs [M.S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock M.S blk)) h).isSome = true) :
     RelCT isa (HRel w16 P L M σ τ m n ρ Eσ Eτ (2*i) i) (Impl.MlKem.AArch64.Hybrid.pair3 sha3 P M.S (2*i) i w16)
       (HRel w16 P L M σ τ m n ρ Eσ Eτ (2*i+2) (i+1)) := by

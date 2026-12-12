@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.Align
 public import VerifiedGarbage.Impl.Ffdh.Arm.ParameterCandidate
 public import VerifiedGarbage.Proof.Bignum.Arm.RoundState
 public import VerifiedGarbage.Proof.Ffdh.Arm.Frame
@@ -1491,7 +1492,7 @@ theorem candidate_local_frame {s t : State} {p : CandidateParams} {consumed d : 
   intro r hr
   rw [List.mem_singleton] at hr
   subst r
-  refine ⟨⟨State.addr (s.sp + 40#32), 28⟩, by simp [candidateRegions], ?_⟩
+  refine ⟨⟨State.addr (s.sp + 40#32), 32⟩, by simp [candidateRegions], ?_⟩
   rw [VG.Arm.addr_add (by have := h.saved.space.nowrap; omega_using [upper, this]), VG.Arm.addr_add (by have := h.saved.space.nowrap; omega_using [this])]
   exact Offset.sub _ lower (by omega_using [upper])
 
@@ -1720,7 +1721,7 @@ theorem candidateEntered_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl
     · exact ⟨_, by simp [candidateEnteredRegions], fun _ h => h⟩
     · refine ⟨⟨State.addr s.sp, 72⟩, by simp [candidateEnteredRegions], ?_⟩
       rw [VG.Arm.addr_add (by have := h.locals.nowrap; omega_using [this])]
-      exact Offset.sub_base _ (by decide : 40 + 28 ≤ 72)
+      exact Offset.sub_base _ (by decide : 40 + 32 ≤ 72)
   exact ⟨(changed.mono (by simp [candidateEnteredRegions])).trans bodyFrame, status, count, bytes⟩
 
 end VG.Proof.Ffdh.Arm.ParameterCandidate
@@ -2848,6 +2849,7 @@ private theorem candidate_code_stack (b : VG.Proof.Bignum.Arm.MontBackend) (name
     VG.Impl.Ffdh.Arm.ParameterCandidate.screenedTests, VG.Impl.Ffdh.Arm.ParameterCandidate.screenedQ,
     VG.Impl.Ffdh.Arm.ParameterCandidate.afterScreenedQ, VG.Impl.Ffdh.Arm.ParameterCandidate.limitedFinal,
     VG.Impl.Ffdh.Arm.ParameterCandidate.test, VG.Impl.Ffdh.Arm.ParameterCandidate.testLimited,
+    VG.Impl.Ffdh.Arm.ParameterCandidate.phaseCall, VG.Impl.Ffdh.Arm.ParameterCandidate.aligned,
     VG.Impl.Ffdh.Arm.ParameterCandidate.phaseRun, VG.Impl.Ffdh.Arm.ParameterCandidate.millerRabin,
     VG.Impl.Ffdh.Arm.ParameterCandidate.witnessStep, VG.Impl.Ffdh.Arm.ParameterCandidate.draw,
     VG.Impl.Ffdh.Arm.ParameterCandidate.round, VG.Impl.Ffdh.Arm.ParameterCandidate.roundKernel,
@@ -2893,10 +2895,10 @@ def ParameterBackend.candidateName (b : ParameterBackend) : String :=
 def parameterBackend (v : VG.Proof.MillerRabin.Arm.RoundImpl) (b : VG.Proof.Bignum.Arm.MontBackend) :
     ParameterBackend := by
   exact {
-    candidate := b.caller.code (VG.Impl.Ffdh.Arm.ParameterCandidate.code
-      (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code)
-    candidate_verified := by exact ParameterCandidate.called_verified b v
-    candidateStack := by exact ParameterCandidate.called_stack b v
+    candidate := VG.Impl.Ffdh.Arm.ParameterCandidate.aligned (b.caller.code (VG.Impl.Ffdh.Arm.ParameterCandidate.code
+      (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code))
+    candidate_verified := by exact VG.Arm.verified_align 5 (ParameterCandidate.called_verified b v)
+    candidateStack := by exact Nat.max_le.mpr ⟨Nat.zero_le _, ParameterCandidate.called_stack b v⟩
     suffix := b.suffix
     features := b.features }
 

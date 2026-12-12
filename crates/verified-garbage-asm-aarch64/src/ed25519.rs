@@ -258,6 +258,10 @@ pub(crate) mod vg_ed25519_add_cached;
 pub(crate) mod vg_ed25519_comb;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed25519_comb_step.rs"]
+pub(crate) mod vg_ed25519_comb_step;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed25519_public_key_expanded.rs"]
 pub(crate) mod vg_ed25519_public_key_expanded;
 

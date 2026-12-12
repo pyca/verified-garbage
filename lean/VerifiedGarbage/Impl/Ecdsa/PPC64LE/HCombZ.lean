@@ -12,12 +12,15 @@ public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.TCombHZ
 * `k mod n` into `PT` (`hRedZ`: `k mod m` for each `m` of `ms`, multiples of
   `n`, each below twice the next, then `mod n`), then `B = k mod n + c₀` and
   its bits into the fifth table of bits (`hPrepW`, from `PT`);
-* the comb and the projective output (`outOpsZ`), called as
-  `vg_<curve>_mul_g`;
+* the comb and the projective output (`outOpsZ`);
 * `Y = R mod p` where `Z = 0`, for `O`;
 * the results the comb's incomplete additions cannot give: for each
   `(k₁, x, y)` of `fix`, `R = (x R : y R : R) mod p` where the scalar at `src`
   is `k₁` (`hfixZ`).
+
+All of it is `vg_<curve>_mul_g` (`gCall`): from `k` at `PT`, with no fix-ups (`hGenZGP`, whose
+caller copies `k` to `PT`, `hGenZGFrom`), or from `k` at a slot the comb keeps, with fix-ups
+(`hGenZGS`, `hGenZGSFrom`).
 -/
 
 -- separate module: only the generators of the curves on this comb use it.
@@ -63,13 +66,6 @@ def hfixZ (src : Nat) (f : Nat × Nat × Nat) : List Instr :=
 def hTailZ (src : Nat) (fix : List (Nat × Nat × Nat)) : List Instr :=
   c.nonzero (c.sl RZ) ++ [mov .r10 .r5] ++ sel c.n (c.sl RY) (c.sl ONEP) (c.sl RY) ++ fix.flatMap (c.hfixZ src)
 
-/-- `R = [k]G` by `combZ` of `s` rounds, from `k` at `src` (reduced by
-`hRedZ` over `ms`), the comb and its output called (`gCall`), then
-`hTailZ`. -/
-def hGenZG (K : TCombCfg) (s src : Nat) (ms : List Nat) (fix : List (Nat × Nat × Nat)) : Prog isa :=
-  .seq (.block (c.hRedZ src ms)) <| .seq (c.hPrepW (K.w * s * K.J) PT) <|
-  .seq (c.gCall (.seq (K.combZ c.hbW s) (fprog K.F K.outOpsZ))) (.block (c.hTailZ src fix))
-
 /-- `R = [k]G` by `combZ` of `s` rounds, all in `vg_<curve>_mul_g` (`gCall`), from `k` in `PT`,
 for a curve with no fix-ups: `k mod n` into `PT` (`hRedZ`), `B` and its bits (`hPrepW`), the comb and
 its output, then `Y = R mod p` where `Z = 0` (`hTailZ`). -/
@@ -80,6 +76,17 @@ def hGenZGP (K : TCombCfg) (s : Nat) (ms : List Nat) : Prog isa :=
 /-- `hGenZGP` from `k` at `src`: `k` to `PT`, then the call. -/
 def hGenZGFrom (K : TCombCfg) (s src : Nat) (ms : List Nat) : Prog isa :=
   .seq (.block (copy c.n (c.sl PT) (c.sl src))) (c.hGenZGP K s ms)
+
+/-- `R = [k]G` by `combZ` of `s` rounds, all in `vg_<curve>_mul_g` (`gCall`), from `k` at `src`,
+which the comb keeps: `k mod n` into `PT` (`hRedZ`), `B` and its bits (`hPrepW`), the comb and
+its output, then `hTailZ`, whose fix-ups `fix` compare `k` at `src`. -/
+def hGenZGS (K : TCombCfg) (s src : Nat) (ms : List Nat) (fix : List (Nat × Nat × Nat)) : Prog isa :=
+  c.gCall (.seq (.block (c.hRedZ src ms)) <| .seq (c.hPrepW (K.w * s * K.J) PT) <|
+    .seq (K.combZ c.hbW s) <| .seq (fprog K.F K.outOpsZ) (.block (c.hTailZ src fix)))
+
+/-- `hGenZGS` from `k` at `src`: `k` to `dst`, then the call. -/
+def hGenZGSFrom (K : TCombCfg) (s src dst : Nat) (ms : List Nat) (fix : List (Nat × Nat × Nat)) : Prog isa :=
+  .seq (.block (copy c.n (c.sl dst) (c.sl src))) (c.hGenZGS K s dst ms fix)
 
 end Cfg
 

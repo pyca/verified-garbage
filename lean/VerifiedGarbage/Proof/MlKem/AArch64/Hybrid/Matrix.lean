@@ -280,7 +280,7 @@ theorem hash_input {M : Msg} {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P
       (M.reg s₀).base (kA s₀ L.sc) s := by
   have hw := hp.wf
   refine ⟨⟨cov_s hp h (o := SS) (l := 2048) (by lom), ?_, hM.rd s h, by rw [h.sp]; exact hk.sp,
-    ?_, ?_, hM.dSS, ?_, ?_, ?_⟩, hM.reg s h, h.x28, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, hM.dSS, ?_, ?_, ?_⟩, hM.reg s h, h.x27, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [stR_sc]; exact cov_s hp h (by lom)
   · rw [stR_sc]; exact sdisj hp (by lom) (by lom) (by lom)
   · rw [stR_sc]; exact hM.dST

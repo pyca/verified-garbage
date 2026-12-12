@@ -386,7 +386,7 @@ theorem perm_word {s : State} {d a b : XReg} {e k : Nat} (h0 : s.zword a (e - e 
     rw [zdword_toNat s a, show 2 * (e / 2) = e - e % 2 by omega_using [], h0, h1, BitVec.toNat_ofNat]
     change (k % 65536 + 65536 * 0) % 32 = k
     omega_using [hk]
-  rw [State.perm2Dword, h]
+  dsimp only [State.perm2Dword]; rw [h]
   split
   · rename_i h'
     rw [zdword_word s d, show (2 * k + e % 2) / 2 = k by omega_using [], show (2 * k + e % 2) % 2 = e % 2 by omega_using []]

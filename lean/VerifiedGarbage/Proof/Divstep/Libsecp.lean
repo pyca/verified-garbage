@@ -43,7 +43,7 @@ theorem mdOf_dvd {N : Nat} {p np u v d e : Int} (hnp : (p * np + 1) % 2 ^ N = 0)
   have e : S + (md0 - (md0 - np * S) % 2 ^ N) * p =
       ((md0 - np * S) - (md0 - np * S) % 2 ^ N) * p + (p * np + 1) * S := by ring
   rw [e]
-  exact dvd_add (dvd_mul_of_dvd_left h2 _) (dvd_mul_of_dvd_left h1 _)
+  exact Int.dvd_add (dvd_mul_of_dvd_left h2 _) (dvd_mul_of_dvd_left h1 _)
 
 theorem mdOf_range {N : Nat} {np u v d e : Int} :
     (if d < 0 then u else 0) + (if e < 0 then v else 0) - 2 ^ N < mdOf N np u v d e ∧

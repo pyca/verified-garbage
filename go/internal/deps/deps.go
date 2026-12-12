@@ -7,9 +7,11 @@
 package deps
 
 // Implementation is an implementation the dispatchers choose by the CPU's
-// features: its name, whether the CPU can run it, and the variable the
-// dispatchers read, which a test sets to choose it or not.
+// features: the package whose dispatchers choose it, its name, whether the CPU
+// can run it, and the variable the dispatchers read, which a test sets to
+// choose it or not.
 type Implementation struct {
+	Package   string
 	Name      string
 	Available bool
 	Toggle    *bool
@@ -19,9 +21,9 @@ type Implementation struct {
 // the tests to choose each. In Go's tree, crypto/internal/impl keeps this list.
 var Implementations []Implementation
 
-// Register registers the implementation name, which the dispatchers run while
-// *available is true. The generated code calls it as Go's packages call
-// crypto/internal/impl.Register, with its package's name.
+// Register registers the implementation name of the package pkg, which its
+// dispatchers run while *available is true. The generated code calls it as
+// Go's packages call crypto/internal/impl.Register, with its package's name.
 func Register(pkg, name string, available *bool) {
-	Implementations = append(Implementations, Implementation{name, *available, available})
+	Implementations = append(Implementations, Implementation{pkg, name, *available, available})
 }

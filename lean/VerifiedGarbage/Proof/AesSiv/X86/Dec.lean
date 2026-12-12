@@ -1397,7 +1397,7 @@ theorem decrypt_wp (v : Ctr32Impl) {C W SP A D T : BitVec 32} {R N n : Nat} {s :
   obtain eax₉ : s₉.gpr .eax = if decide (bytesAt s₅.mem (w64 W) 16 =
       bytesAt s₅.mem (w64 W + BitVec.ofNat 64 tOff) 16) then 1 else 0 := by
     rw [ax₉, ax₈, ok₇, hok]
-  rw [Spec.Siv.decryptWith_eq, Spec.Siv.openWith, ← pt₃]
+  rw [Spec.Siv.decryptWith_eq]; dsimp only [Spec.Siv.openWith]; rw [← pt₃]
   rw [m₉, m₈, out₇, eax₉, iv₅, o₅, pt₆]
   by_cases hc : Spec.Siv.s2vFinish (Spec.Siv.ctxMac s.mem (w64 C) R)
       (Spec.Siv.s2vAcc (Spec.Siv.ctxMac s.mem (w64 C) R) (Spec.Siv.components 32 s.mem (w64 A) N))

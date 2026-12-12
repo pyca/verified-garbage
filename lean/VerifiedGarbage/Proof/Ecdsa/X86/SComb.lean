@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Ecdsa.X86.HComb
 public import VerifiedGarbage.Proof.Weierstrass.X86.TCombS
+public import VerifiedGarbage.Proof.Weierstrass.X86.TCombSW
 import VerifiedGarbage.Proof.Weierstrass.X86.Loop
 import VerifiedGarbage.Proof.Mont.X86.Instr
 import VerifiedGarbage.Proof.Framework.Omega
@@ -309,6 +310,43 @@ theorem sq (hc : CfgOk c) : c.sPtr + 4 ≤ size := by
   have h7 := hc.n10
   show bitsAt c.n 3 + 64 * c.n + 64 + 4 ≤ 8192; rw [bitsAt_eq]; omega_using [h7]
 
+/-- The woven comb's slot of the row's address, past the top comb's. -/
+theorem stslot (hc : CfgOk c) {d : CombData} {J w' : Nat} (hN : Cfg.sN d.w J w' ≤ 64 * c.n)
+    (hN4 : Cfg.sN d.w J w' % 4 = 0) :
+    TCombSW.TSlot (c.scombCfg d J w') size (c.sPtr + 4) (Cfg.sN d.w J w' + 1) := by
+  have h7 := hc.n10
+  have e3 := bitsAt_eq c 3
+  have eMn : (c.scombCfg d J w').M.n = c.n := rfl
+  have ewk : (c.scombCfg d J w').wk = c.wk := rfl
+  have hl17 : ∀ i ∈ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP], i < 45 := by decide
+  refine ⟨?_, fun w hw => ?_, fun x hx => ?_, .inl ?_, .inl ?_⟩
+  · show bitsAt c.n 3 + 64 * c.n + 64 + 4 + 4 ≤ 8192; rw [e3]; omega_using [h7]
+  · rcases List.mem_append.mp hw with hw | hw
+    · rw [scombW_eq] at hw
+      obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
+      exact .inr (by
+        have := sl_below_bits c (i := i) (hl17 i hi) 3 0
+        show _ ≤ bitsAt c.n 3 + 64 * c.n + 64 + 4; omega_using [this])
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl
+      · exact .inr (by
+          have := wk_below_bits c 3; show _ ≤ bitsAt c.n 3 + 64 * c.n + 64 + 4; omega_using [this, ewk, eMn])
+      · exact .inl (by dsimp only [Mont.outW]; show bitsAt c.n 3 + 64 * c.n + 64 + 4 + 4 ≤ _; rw [e3]; omega_using [h7])
+  · have eMo : c.MP'.mo = c.sl MP := rfl
+    refine .inr ?_
+    show x + 8 * c.n ≤ bitsAt c.n 3 + 64 * c.n + 64 + 4
+    simp only [List.mem_cons, combRo, TCombCfg.toComb, Cfg.scombCfg, Cfg.combCfg, Cfg.rcbSlots,
+      List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl
+    · have := sl_below_bits c (i := MP) (by decide) 3 0; omega_using [this, eMo]
+    · have := sl_below_bits c (i := AP) (by decide) 3 0; omega_using [this]
+    · have := sl_below_bits c (i := EM) (by decide) 3 0; omega_using [this]
+    · have := sl_below_bits c (i := ZERO) (by decide) 3 0; omega_using [this]
+  · have := spp (c := c) (d := d) (J := J) (w' := w'); omega_using [this]
+  · have := sBs (c := c) (d := d) (J := J) (w' := w') hN hN4
+    have eN : 2 * ((c.scombCfg d J w').w * J + w') = Cfg.sN d.w J w' := rfl
+    rw [eN] at this; omega_using [this]
+
 /-- What the comb needs of its table's values. -/
 theorem sVals (hc : CfgOk c) {d : CombData} {J w' : Nat} {P : Point c.C} (hR : GRows c.C P (sSpec d.w J w') d.tbl) :
     HVals (c.scombCfg d J w') c.C P 2 J (d.tbl.take J) :=
@@ -345,7 +383,7 @@ theorem scomb_ok (hc : CfgOk c) (hC : Law c.C) {d : CombData} {J w' : Nat} (hSF 
     (hB : ∀ t < Cfg.sN d.w J w' + 1, s.mem (off base (c.sBits (Cfg.sN d.w J w') + t)) = if B.testBit t then 1 else 0)
     (hsp : SpOk (c.scomb d J w') 20) :
     WP isa (c.scomb d J w') s fun s' => KeepRegs (powClob) s s' ∧
-      Unch base (combWx (c.scombCfg d J w') ++ [(c.sPtr, 4)]) s.mem s'.mem ∧
+      Unch base (combWx (c.scombCfg d J w') ++ [(c.sPtr, 8)]) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
       ∀ k k', k' < c.C.n → k' % c.C.n = k % c.C.n → B = k' + c.hC0 (Cfg.sN d.w J w') →
@@ -364,11 +402,45 @@ theorem scomb_ok (hc : CfgOk c) (hC : Law c.C) {d : CombData} {J w' : Nat} (hSF 
   have hws := sWords (J := J) (w' := w') hR
   have hbits : (c.scombCfg d J w').bits = bitsAt c.n 3 := sBits_eq c hN4
   have hlast := hSF.last
-  refine WP.mono (TCombS.combS_ok (B := B) (ws := c.combWords d) (ptrT := c.sPtr) hH
-    (fun i hi => stopELay hc hw hJ hSF.k4 hN hN4 hSF.wq hi) hC hR hV hSF.wq.1 hc.p_lt hSF.safe hs hM hws hF
-    (fun t ht => by rw [hbits, ← sBits_eq c hN4]; exact hB t ht)
-    (sBw hc hN hN4) (sBs hN hN4) (spW hc) (spr hc) spp (sq hc) hsp)
-    fun s' ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', fun k k' hk' hkk eB hx => ?_⟩
+  -- Either comb, its frame within the top comb's word and the row's.
+  obtain main : WP isa (c.scomb d J w') s fun s' => KeepRegs (powClob) s s' ∧
+      Unch base (combWx (c.scombCfg d J w') ++ [(c.sPtr, 8)]) s.mem s'.mem ∧
+      ModOkW c.MP' size c.C.p s'.mem base ∧
+      (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
+      (¬ (c.C.n : Int) ∣ (2 * gPart B (sTs (c.scombCfg d J w').w J w') 1 0 +
+          gPart B (sTs (c.scombCfg d J w').w J w') 0 1 - gDig B 0 (c.scombCfg d J w').w 0) →
+        Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY)) (tmv c.C c.n base s' (c.sl RZ))
+          (zmul (2 * gPart B (sTs (c.scombCfg d J w').w J w') 1 0 + gPart B (sTs (c.scombCfg d J w').w J w') 0 0)
+            (P))) := by
+    have cov : ∀ {m m' : Mem} {W : List (Nat × Nat)}, (∀ w ∈ W, c.sPtr ≤ w.1 ∧ w.1 + w.2 ≤ c.sPtr + 8) →
+        Unch base (combWx (c.scombCfg d J w') ++ W) m m' →
+        Unch base (combWx (c.scombCfg d J w') ++ [(c.sPtr, 8)]) m m' := fun hW U =>
+      U.cover fun w hw => by
+        rcases List.mem_append.mp hw with h | h
+        · exact ⟨w, List.mem_append_left _ h, Nat.le_refl _, Nat.le_refl _⟩
+        · exact ⟨(c.sPtr, 8), List.mem_append_right _ (List.mem_singleton_self _), (hW w h).1, (hW w h).2⟩
+    unfold Cfg.scomb at hsp ⊢
+    cases hwv : c.woven
+    · simp only [hwv, Bool.false_eq_true, ↓reduceIte] at hsp ⊢
+      exact WP.mono (TCombS.combS_ok (B := B) (ws := c.combWords d) (ptrT := c.sPtr) hH
+        (fun i hi => stopELay hc hw hJ hSF.k4 hN hN4 hSF.wq hi) hC hR hV hSF.wq.1 hc.p_lt hSF.safe hs hM hws hF
+        (fun t ht => by rw [hbits, ← sBits_eq c hN4]; exact hB t ht)
+        (sBw hc hN hN4) (sBs hN hN4) (spW hc) (spr hc) spp (sq hc) hsp)
+        fun s' ⟨K', U', M', L', R'⟩ => ⟨K', cov (fun w hw => by
+          rw [List.mem_singleton.mp hw]; exact ⟨Nat.le_refl _, by dsimp only; omega_using []⟩) U', M', L', R'⟩
+    · simp only [hwv, ↓reduceIte] at hsp ⊢
+      obtain ⟨hn6, hJ2, hops⟩ := hSF.woven hwv
+      exact WP.mono (TCombSW.combSW_ok (B := B) (ws := c.combWords d) (ptrT := c.sPtr) hH
+        (stopELay hc hw hJ hSF.k4 hN hN4 hSF.wq (by decide)) hC hR hV hSF.wq.1 hc.p_lt hSF.safe hs hM hws hF
+        (fun t ht => by rw [hbits, ← sBits_eq c hN4]; exact hB t ht)
+        (sBw hc hN hN4) (sBs hN hN4) (spW hc) (spr hc) spp (sq hc) (stslot hc hN hN4)
+        (by show 2 * d.w * J ≤ Cfg.sN d.w J w' + 1; unfold Cfg.sN; rw [Nat.mul_assoc]; omega_using [])
+        (Nat.le_refl _) (.inl (Nat.le_refl _)) hn6 hops hJ2 hsp)
+        fun s' ⟨K', U', M', L', R'⟩ => ⟨K', cov (fun w hw => by
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+          rcases hw with rfl | rfl <;> exact ⟨by dsimp only; omega_using [], by dsimp only; omega_using []⟩) U',
+          M', L', R'⟩
+  refine WP.mono main fun s' ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', fun k k' hk' hkk eB hx => ?_⟩
   have hN1 : 1 ≤ Cfg.sN d.w J w' := by
     unfold Cfg.sN; have : 1 ≤ d.w * J := Nat.mul_pos (by omega_using [hw.1]) hJ.1; omega_using [this]
   have hnN : c.C.n ≤ 2 ^ Cfg.sN d.w J w' := hSF.nN

@@ -56,11 +56,9 @@ open VG.Impl.Sha3.AArch64.Scalar (save restore load store callCore)
 
 /-- One state after the other: `v29` and `v30` hold `states` and `scratch`. -/
 def scalar : Prog isa :=
-  .seq (.block (save ++ [.vop (.dup .d2 .v29 .x0), .vop (.dup .d2 .v30 .x1), .umov .x .x16 .v29 0] ++ load .x16 16 0 ++
-    ([.umov .x .x28 .v30 0] : List Instr)))
+  .seq (.block (save ++ [.vop (.dup .d2 .v29 .x0), .vop (.dup .d2 .v30 .x1), .umov .x .x16 .v29 0] ++ load .x16 16 0))
   (.seq callCore
-  (.seq (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 16 0 ++ load .x16 16 8 ++
-    ([.umov .x .x28 .v30 0] : List Instr)))
+  (.seq (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 16 0 ++ load .x16 16 8))
   (.seq callCore (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 16 8 ++ restore)))))
 
 def code (sha3 : Bool) : Prog isa := if sha3 then vector else scalar

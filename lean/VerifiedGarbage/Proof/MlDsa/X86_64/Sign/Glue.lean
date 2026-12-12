@@ -2,6 +2,8 @@ module
 
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
+import VerifiedGarbage.Proof.Framework.Merge
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.ICall
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 public import VerifiedGarbage.Proof.Framework.RelCT
@@ -467,8 +469,9 @@ open VG.Proof.MlDsa.Sign
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
-/-- The registers the moves of arguments write. -/
-abbrev argRegs : List Reg := [.rax, .rcx, .rdx, .rsi, .rdi, .r8, .r9]
+/-- The registers the moves before a call write: the arguments', and `r11`,
+which the call of a variant callee loads its address into (`glueV`). -/
+abbrev argRegs : List Reg := [.rax, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r11]
 
 theorem argRegs_cs : ∀ r ∈ calleeSaved, r ∉ argRegs := by decide
 
@@ -674,43 +677,6 @@ theorem glueCall_tr {glue : List Instr} {n : String} {c : Prog isa} {k : Contrac
       fun x y _ _ hp h1 h2 => ⟨x, y, hp, h1, h2⟩)
     (RelCT.callEx hv hct fun x1 y1 ⟨x, y, hp, h1, h2⟩ => hP x y x1 y1 hp h1 h2)
 
-/-- Two runs of moves that access no memory, then the indirect call
-through `m` of `n`, are two runs of the moves then the call of `n`, where
-the moves end in each run with `n`'s address at `m`, the same address in
-both runs and the same address of `n`. -/
-theorem RelCT.seq_callm {g : List Instr} {m : MemOp} {n : String} {c : Prog isa}
-    {P Q : State → State → Prop} (hgn : ∀ i ∈ g, ∀ s, isa.addrs i s = [])
-    (hs : ∀ x y tx x1 ty y1, P x y → Exec isa (.block g) x tx x1 → Exec isa (.block g) y ty y1 →
-      x1.ea m = y1.ea m ∧ x1.load64 (x1.ea m) = some (x1.syms n) ∧
-        y1.load64 (y1.ea m) = some (y1.syms n) ∧ x1.syms n = y1.syms n)
-    (h : RelCT isa P (.seq (.block g) (.call n c)) Q) :
-    RelCT isa P (.seq (.block g) (Code.icalls (.callm m) [(n, c)])) Q := by
-  intro x y t₁ t₂ x' y' hp e₁ e₂
-  cases e₁ with
-  | seq ex1 ex2 =>
-  cases e₂ with
-  | seq ey1 ey2 =>
-  obtain ⟨hea, hx, hy, hsy⟩ := hs _ _ _ _ _ _ hp ex1 ey1
-  obtain ⟨a₁, n₁, b₁, u₁, v₁, w₁, hi₁, hf₁, hc₁, hb₁, hr₁, rfl⟩ := Exec.icalls_inv ex2
-  obtain ⟨a₂, n₂, b₂, u₂, v₂, w₂, hi₂, hf₂, hc₂, hb₂, hr₂, rfl⟩ := Exec.icalls_inv ey2
-  have hx' : isa.icall (.callm m) _ = some _ := hx
-  have hy' : isa.icall (.callm m) _ = some _ := hy
-  obtain rfl := Option.some.inj (hi₁.symm.trans hx')
-  obtain rfl := Option.some.inj (hi₂.symm.trans hy')
-  simp only [icallTarget, List.find?_cons, List.find?_nil] at hf₁ hf₂
-  split at hf₁ <;> [skip; cases hf₁]
-  split at hf₂ <;> [skip; cases hf₂]
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hf₁)
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hf₂)
-  obtain ⟨ht, hq⟩ := h _ _ _ _ _ _ hp (.seq ex1 (.call hc₁ hb₁ hr₁)) (.seq ey1 (.call hc₂ hb₂ hr₂))
-  refine ⟨?_, hq⟩
-  rw [Exec.block_iff] at ex1 ey1
-  rw [execBlock_nomem hgn ex1, execBlock_nomem hgn ey1] at ht ⊢
-  simp only [List.nil_append] at ht ⊢
-  simp only [icallTrace, hsy, ht]
-  show [Leak.addr _] ++ _ = [Leak.addr _] ++ _
-  rw [hea]
-
 end VG.Proof.MlDsa.X86_64.Sign
 
 end
@@ -867,19 +833,35 @@ theorem callP_ok {D : Nat} {n : String} {c : Prog isa} {k : Contract isa}
         (∀ r, r ≠ .rsp → s₂.gpr r = s'.gpr r) ∧ k.post (s1.callEntry.withRegions rd wr) s₂ :=
   glueCall_ok hv hsp hd hD (setArgs_ok as ha s) hpre hc hw
 
-/-- The moves of a call's arguments, then the indirect call through `m` of
-`n`, runs as the moves then the call of `n`, where every run of the moves
-ends with `n`'s address at `m`. -/
-theorem WP.seq_callm {g : List Instr} {m : MemOp} {n : String} {c : Prog isa} {s : State}
-    {Q : State → Prop} (hg : WP isa (.block g) s fun s1 => s1.load64 (s1.ea m) = some (s1.syms n))
+/-- The indirect call through `r11` runs as the call of the one function `n`
+it may reach, where `r11` holds `n`'s address. -/
+theorem callr_ok {n : String} {c : Prog isa} {s : State} (hw : s.gpr .r11 = s.syms n) {Q : State → Prop}
+    (h : WP isa (.call n c) s Q) : WP isa (Code.icalls (.callr .r11) [(n, c)]) s Q :=
+  WP.icalls_of_call (i := (Instr.callr .r11 : Instr)) (a := s.syms n) (congrArg some hw)
+    (by simp [icallTarget, isa]) h
+
+/-- Two runs of the indirect call through `r11`, which holds `n`'s address,
+the same in both, are two runs of the call of `n`. -/
+theorem callr_ct {n : String} {c : Prog isa} {P Q : State → State → Prop}
+    (hs : ∀ s₁ s₂, P s₁ s₂ → s₁.gpr .r11 = s₁.syms n ∧ s₂.gpr .r11 = s₂.syms n ∧ s₁.syms n = s₂.syms n)
+    (h : RelCT isa P (.call n c) Q) : RelCT isa P (Code.icalls (.callr .r11) [(n, c)]) Q :=
+  RelCT.icalls_of_call h fun s₁ s₂ hp => by
+    obtain ⟨h₁, h₂, hy⟩ := hs s₁ s₂ hp
+    exact ⟨s₁.syms n, congrArg some h₁, hy ▸ congrArg some h₂, by simp [icallTarget, isa],
+      by simp [icallTarget, isa, hy], rfl⟩
+
+/-- Moves, then the indirect call through `r11` of `n`, run as the moves then
+the call of `n`, where every run of the moves ends with `n`'s address in `r11`. -/
+theorem WP.seq_callr {g : List Instr} {n : String} {c : Prog isa} {s : State}
+    {Q : State → Prop} (hg : WP isa (.block g) s fun s1 => s1.gpr .r11 = s1.syms n)
     (h : WP isa (.seq (.block g) (.call n c)) s Q) :
-    WP isa (.seq (.block g) (Code.icalls (.callm m) [(n, c)])) s Q := by
+    WP isa (.seq (.block g) (Code.icalls (.callr .r11) [(n, c)])) s Q := by
   obtain ⟨_, _, e, hq⟩ := h
   cases e with
   | seq e1 e2 =>
     obtain ⟨_, _, e1', hs1⟩ := hg
     obtain ⟨-, rfl⟩ := Exec.det e1' e1
-    obtain ⟨_, _, e2', hq'⟩ := callm_ok hs1 ⟨_, _, e2, hq⟩
+    obtain ⟨_, _, e2', hq'⟩ := callr_ok hs1 ⟨_, _, e2, hq⟩
     exact ⟨_, _, .seq e1 e2', hq'⟩
 
 /-- `n`'s address is at the word `slotM i` of a state in a layout whose
@@ -903,6 +885,93 @@ theorem slot_load {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)} {s 
   simp only [he, State.load64, hm, k.2.1, k.2.2, hy] at hl ⊢
   exact hl
 
+theorem execBlock_movR11 {m : MemOp} {s : State} {v : BitVec 64} (h : s.load64 (s.ea m) = some v) :
+    execBlock isa [.mov .r11 (.mem m)] s = some (s.setReg .r11 v, [.addr (s.ea m)]) := by
+  have e : exec (.mov .r11 (.mem m)) s = some (s.setReg .r11 v) := by
+    show (readSrc s (.mem m)).map _ = _
+    simp only [readSrc, h, Option.map_some]
+  simp only [execBlock, e, Option.map_some]
+  rfl
+
+theorem execBlock_movR11_tr {m : MemOp} {s s' : State} {t : List Leak}
+    (h : execBlock isa [.mov .r11 (.mem m)] s = some (s', t)) : t = [.addr (s.ea m)] := by
+  cases e : s.load64 (s.ea m) with
+  | none =>
+    have e' : exec (.mov .r11 (.mem m)) s = none := by
+      show (readSrc s (.mem m)).map _ = _
+      simp only [readSrc, e, Option.map_none]
+    simp only [execBlock, e'] at h
+    cases h
+  | some v =>
+    rw [execBlock_movR11 e] at h
+    exact (Prod.mk.inj (Option.some.inj h)).2.symm
+
+/-- The moves before a call of the variant callee `i`, `n`: the arguments in
+their registers, the memory kept, and with the slots, `n`'s address in `r11`. -/
+theorem glueV_ok {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)} {v : Bool} {i : Nat} {n : String}
+    (as : List Arg) (ha : as.all Arg.ok = true) {s : State} (L : Lay D SL rbs wbs s)
+    (hsl : v = true → SL[i]? = some n) :
+    WP isa (.block (glueV v i as)) s fun s1 =>
+      ((ArgsIn as s s1 ∧ (v = true → s1.gpr .r11 = s1.syms n ∧ s1.syms = s.syms)) ∧ s1.mem = s.mem) ∧
+        Keep argRegs s s1 := by
+  cases v with
+  | false => exact WP.mono (setArgs_ok as ha s) fun s1 ⟨⟨hA, hm⟩, k⟩ => ⟨⟨⟨hA, nofun⟩, hm⟩, k⟩
+  | true =>
+    show WP isa (.block (setArgs as ++ [.mov .r11 (.mem (slotM i))])) s _
+    rw [WP.block_append_iff]
+    refine WP.mono_syms (setArgs_ok as ha s) fun s1 ⟨⟨hA, hm⟩, k⟩ hy => ?_
+    have hl := slot_load L (hsl rfl) hm k hy
+    refine ⟨_, _, .block (execBlock_movR11 hl), ⟨⟨fun da h => ?_, fun _ => ?_⟩, ?_⟩, ?_⟩
+    · rw [VG.X86_64.RegUpd.gpr_setReg_of_ne _ _ (by
+        have := List.of_mem_zip h |>.1
+        simp only [argRegs6, List.mem_cons, List.not_mem_nil, or_false] at this
+        rcases this with h | h | h | h | h | h <;> simp [h])]
+      exact hA da h
+    · simp [State.setReg, hy]
+    · simpa [State.setReg] using hm
+    · exact ⟨fun r hr => by
+        rw [VG.X86_64.RegUpd.gpr_setReg_of_ne _ _ (by intro e; subst e; simp at hr)]; exact k.gpr hr, k.2⟩
+
+/-- Two runs of the moves before a call of the variant callee `i` leak the
+same: the address of its word, if any, which is at the same offset from the
+same stack pointer. -/
+theorem glueV_tr {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)} {v : Bool} {i : Nat} {as : List Arg}
+    (ha : as.all Arg.ok = true) {P : State → State → Prop} (hR : ∀ x y, P x y → LRel D SL rbs wbs x y) :
+    RelCT isa P (.block (glueV v i as)) fun _ _ => True := by
+  cases v with
+  | false => exact block_nomem_tr (setArgs_nomem as)
+  | true =>
+    intro x y t₁ t₂ x' y' hp e₁ e₂
+    have R := hR x y hp
+    change Exec isa (.block (setArgs as ++ [.mov .r11 (.mem (slotM i))])) _ _ _ at e₁ e₂
+    rw [Exec.block_append] at e₁ e₂
+    cases e₁ with
+    | seq a₁ b₁ =>
+    cases e₂ with
+    | seq a₂ b₂ =>
+    obtain ⟨_, _, ex', -, kx⟩ := setArgs_ok as ha x
+    obtain ⟨_, _, ey', -, ky⟩ := setArgs_ok as ha y
+    obtain ⟨-, rfl⟩ := Exec.det ex' a₁
+    obtain ⟨-, rfl⟩ := Exec.det ey' a₂
+    rw [Exec.block_iff] at a₁ a₂ b₁ b₂
+    refine ⟨?_, trivial⟩
+    rw [execBlock_nomem (setArgs_nomem as) a₁, execBlock_nomem (setArgs_nomem as) a₂,
+      execBlock_movR11_tr b₁, execBlock_movR11_tr b₂, slot_ea kx, slot_ea ky, R.rsp]
+
+/-- After the moves before a call of the variant callee `i`, `n`, with the
+slots, two runs from states in layouts whose `i`-th callee is `n` have its
+address, the same, in `r11`. -/
+theorem glueV_r11 {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)} {i : Nat} {n : String} {as : List Arg}
+    {P : State → State → Prop} (hR : ∀ x y, P x y → LRel D SL rbs wbs x y) (hsl : true = true → SL[i]? = some n) :
+    ∀ x1 y1, (∃ x y, P x y ∧
+        (((ArgsIn as x x1 ∧ (true = true → x1.gpr .r11 = x1.syms n ∧ x1.syms = x.syms)) ∧ x1.mem = x.mem) ∧
+          Keep argRegs x x1) ∧
+        (((ArgsIn as y y1 ∧ (true = true → y1.gpr .r11 = y1.syms n ∧ y1.syms = y.syms)) ∧ y1.mem = y.mem) ∧
+          Keep argRegs y y1)) →
+      x1.gpr .r11 = x1.syms n ∧ y1.gpr .r11 = y1.syms n ∧ x1.syms n = y1.syms n :=
+  fun _ _ ⟨x, y, hp, h1, h2⟩ => ⟨(h1.1.1.2 rfl).1, (h2.1.1.2 rfl).1, by
+    rw [(h1.1.1.2 rfl).2, (h2.1.1.2 rfl).2]; exact (hR x y hp).sy n (List.mem_of_getElem? (hsl rfl))⟩
+
 /-- `callP_ok` for `callV`: the call by the word `slotM i` runs as the call,
 where the layout's `i`-th callee is `n`. -/
 theorem callV_ok {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)} {v : Bool} {i : Nat}
@@ -918,20 +987,19 @@ theorem callV_ok {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)} {v :
   cases v with
   | false => exact callP_ok hv hsp hd hD ha hpre hc hw
   | true =>
-    exact WP.seq_callm (WP.mono_syms (setArgs_ok as ha s) fun s1 ⟨⟨_, hm⟩, k1⟩ hy =>
-      slot_load L (hsl rfl) hm k1 hy) (callP_ok hv hsp hd hD ha hpre hc hw)
+    exact WP.seq_callr (WP.mono (glueV_ok as ha L hsl) fun _ h => (h.1.1.2 rfl).1)
+      (WP.mono (glueCall_ok hv hsp hd hD (glueV_ok as ha L hsl) (fun s1 hV hm k1 => hpre s1 hV.1 hm k1) hc hw)
+        fun _ ⟨h1, h2, s1, hV, h3⟩ => ⟨h1, h2, s1, hV.1, h3⟩)
 
 /-- A call of the variant callee `i`, `n`, runs as the direct call, where the
 layout's `i`-th callee is `n`. -/
 theorem WP.callV_of {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)} {v : Bool} {i : Nat}
     {n : String} {c : Prog isa} {as : List Arg} {s : State} (L : Lay D SL rbs wbs s) (ha : as.all Arg.ok = true)
-    (hsl : v = true → SL[i]? = some n) {Q : State → Prop} (h : WP isa (callP n c as) s Q) :
+    (hsl : v = true → SL[i]? = some n) {Q : State → Prop} (h : WP isa (.seq (.block (glueV v i as)) (.call n c)) s Q) :
     WP isa (callV v i n c as) s Q := by
   cases v with
   | false => exact h
-  | true =>
-    exact WP.seq_callm (WP.mono_syms (setArgs_ok as ha s) fun s1 ⟨⟨_, hm⟩, k1⟩ hy =>
-      slot_load L (hsl rfl) hm k1 hy) h
+  | true => exact WP.seq_callr (WP.mono (glueV_ok as ha L hsl) fun _ h => (h.1.1.2 rfl).1) h
 
 theorem callP_tr {n : String} {c : Prog isa} {k : Contract isa}
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
@@ -961,40 +1029,11 @@ theorem callV_tr {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)} {v :
   cases v with
   | false => exact callP_tr hv hct ha hP
   | true =>
-    refine RelCT.seq_callm (setArgs_nomem as) (fun x y _ x1 _ y1 hp ex ey => ?_) (callP_tr hv hct ha hP)
-    have R := hR x y hp
-    have hn := hsl rfl
-    obtain ⟨_, _, ex', ⟨_, hmx⟩, kx⟩ := setArgs_ok as ha x
-    obtain ⟨_, _, ey', ⟨_, hmy⟩, ky⟩ := setArgs_ok as ha y
-    obtain ⟨-, ex1⟩ := Exec.det ex' ex
-    obtain ⟨-, ey1⟩ := Exec.det ey' ey
-    subst ex1 ey1
-    refine ⟨by rw [slot_ea kx, slot_ea ky, R.rsp], slot_load R.lx hn hmx kx (Exec.syms ex),
-      slot_load R.ly hn hmy ky (Exec.syms ey), ?_⟩
-    rw [Exec.syms ex, Exec.syms ey]
-    exact R.sy n (List.mem_of_getElem? hn)
-
-/-- Two runs of a call of the variant callee `i`, `n`, from states in layouts
-whose `i`-th callee is `n`, leak as two runs of the direct call. -/
-theorem RelCT.callV_of {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)} {v : Bool} {i : Nat}
-    {n : String} {c : Prog isa} {as : List Arg} (ha : as.all Arg.ok = true) {P : State → State → Prop}
-    (hR : ∀ x y, P x y → LRel D SL rbs wbs x y) (hsl : v = true → SL[i]? = some n)
-    {Q : State → State → Prop} (h : RelCT isa P (callP n c as) Q) : RelCT isa P (callV v i n c as) Q := by
-  cases v with
-  | false => exact h
-  | true =>
-    refine RelCT.seq_callm (setArgs_nomem as) (fun x y _ x1 _ y1 hp ex ey => ?_) h
-    have R := hR x y hp
-    have hn := hsl rfl
-    obtain ⟨_, _, ex', ⟨_, hmx⟩, kx⟩ := setArgs_ok as ha x
-    obtain ⟨_, _, ey', ⟨_, hmy⟩, ky⟩ := setArgs_ok as ha y
-    obtain ⟨-, ex1⟩ := Exec.det ex' ex
-    obtain ⟨-, ey1⟩ := Exec.det ey' ey
-    subst ex1 ey1
-    refine ⟨by rw [slot_ea kx, slot_ea ky, R.rsp], slot_load R.lx hn hmx kx (Exec.syms ex),
-      slot_load R.ly hn hmy ky (Exec.syms ey), ?_⟩
-    rw [Exec.syms ex, Exec.syms ey]
-    exact R.sy n (List.mem_of_getElem? hn)
+    exact RelCT.seq (VG.Proof.MlKem.X86_64.RelCT.postDep (glueV_tr ha hR)
+        (fun x y hp => ⟨glueV_ok as ha (hR x y hp).lx hsl, glueV_ok as ha (hR x y hp).ly hsl⟩)
+        fun x y _ _ hp h1 h2 => ⟨x, y, hp, h1, h2⟩)
+      (callr_ct (glueV_r11 hR hsl) (RelCT.callEx hv hct fun x1 y1 ⟨x, y, hp, h1, h2⟩ =>
+        hP x y x1 y1 hp ⟨⟨h1.1.1.1, h1.1.2⟩, h1.2⟩ ⟨⟨h2.1.1.1, h2.1.2⟩, h2.2⟩))
 
 theorem callPRet_tr {n : String} {c : Prog isa} {k : Contract isa}
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
@@ -1025,17 +1064,10 @@ theorem callVRet_tr {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)} {
   cases v with
   | false => exact callPRet_tr hv hr ha hP
   | true =>
-    refine RelCT.seq_callm (setArgs_nomem as) (fun x y _ x1 _ y1 hp ex ey => ?_) (callPRet_tr hv hr ha hP)
-    have R := hR x y hp
-    have hn := hsl rfl
-    obtain ⟨_, _, ex', ⟨_, hmx⟩, kx⟩ := setArgs_ok as ha x
-    obtain ⟨_, _, ey', ⟨_, hmy⟩, ky⟩ := setArgs_ok as ha y
-    obtain ⟨-, ex1⟩ := Exec.det ex' ex
-    obtain ⟨-, ey1⟩ := Exec.det ey' ey
-    subst ex1 ey1
-    refine ⟨by rw [slot_ea kx, slot_ea ky, R.rsp], slot_load R.lx hn hmx kx (Exec.syms ex),
-      slot_load R.ly hn hmy ky (Exec.syms ey), ?_⟩
-    rw [Exec.syms ex, Exec.syms ey]
-    exact R.sy n (List.mem_of_getElem? hn)
+    exact RelCT.seq (VG.Proof.MlKem.X86_64.RelCT.postDep (glueV_tr ha hR)
+        (fun x y hp => ⟨glueV_ok as ha (hR x y hp).lx hsl, glueV_ok as ha (hR x y hp).ly hsl⟩)
+        fun x y _ _ hp h1 h2 => ⟨x, y, hp, h1, h2⟩)
+      (callr_ct (glueV_r11 hR hsl) (RelCT.callRet hv hr fun x1 y1 ⟨x, y, hp, h1, h2⟩ =>
+        hP x y x1 y1 hp ⟨⟨h1.1.1.1, h1.1.2⟩, h1.2⟩ ⟨⟨h2.1.1.1, h2.1.2⟩, h2.2⟩))
 
 end VG.Proof.MlDsa.X86_64.Sign

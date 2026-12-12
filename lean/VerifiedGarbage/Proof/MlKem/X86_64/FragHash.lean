@@ -114,22 +114,50 @@ theorem pieces_keep {rbs wbs : List (Reg × Nat)} {s s' : State} (L : Lay rbs wb
     rw [L.keepBytes hP (h p (List.mem_cons_self ..))]
     exact congrArg _ (pieces_keep L hP fun q hq => h q (List.mem_cons_of_mem _ hq))
 
-/-- What absorbing the pieces `ps` from position `pos` does. -/
-def AbsOkWith (P : Proof.Sha3.X86_64.Permutation) (rbs wbs : List (Reg × Nat)) (rate : Nat) (ps : List (Ptr × Nat)) :
-    Prop :=
+/-! ## The sponge's functions, called by contract
+
+`absAllBy`, `hashBy`: the fragments of `Impl.MlKem.X86_64` that call the
+sponge's functions, with the calls given. A call of any code verified against
+the function's contract (`SpongeFn`) does what the function does: the code of
+the sponge over any permutation (`absAllWith`, `hashAtWith`), or a call of it
+through a selector. -/
+
+/-- `absAllWith`, absorbing by the call `call`. -/
+def absAllBy (call : Prog isa) (rate : Nat) : List (Ptr × Nat) → Nat → Prog isa
+  | [], _ => .block []
+  | (p, l) :: ps, pos => .seq (kabsBy call p l rate pos) (absAllBy call rate ps ((pos + l) % rate))
+
+/-- `hashAtWith`, with the calls `abs`, `pd` and `sqz` of the sponge's functions. -/
+def hashBy (abs pd sqz : Prog isa) (ps : List (Ptr × Nat)) (rate suffix : Nat) (out : Ptr) (len : Nat) : Prog isa :=
+  .seq (.block kzero) (.seq (absAllBy abs rate ps 0) (.seq (kpadBy pd rate (totLen ps % rate) suffix)
+    (ksqzBy sqz rate out len)))
+
+theorem absAllWith_eq (c : Impl.Sha3.X86_64.Stream.Callee) (rate : Nat) :
+    ∀ (ps : List (Ptr × Nat)) (pos : Nat),
+      absAllWith c rate ps pos = absAllBy (Impl.Sha3.X86_64.Stream.absorbCall c) rate ps pos
+  | [], _ => rfl
+  | (p, l) :: ps, pos => by rw [absAllWith, absAllBy, kabsWith_eq, absAllWith_eq c rate ps]
+
+theorem hashAtWith_eq (c : Impl.Sha3.X86_64.Stream.Callee) (ps : List (Ptr × Nat)) (rate suffix : Nat) (out : Ptr)
+    (len : Nat) :
+    hashAtWith c ps rate suffix out len = hashBy (Impl.Sha3.X86_64.Stream.absorbCall c)
+      (Impl.Sha3.X86_64.Stream.padCall c) (Impl.Sha3.X86_64.Stream.squeezeCall c) ps rate suffix out len := by
+  rw [hashAtWith, hashBy, absAllWith_eq, kpadWith_eq, ksqzWith_eq]
+
+/-- What absorbing the pieces `ps` from position `pos` by the call `call` does. -/
+def AbsOkBy (call : Prog isa) (rbs wbs : List (Reg × Nat)) (rate : Nat) (ps : List (Ptr × Nat)) : Prop :=
   ∀ {s : State} (_ : Lay rbs wbs s) (pos : Nat) (msg : List Byte),
     ps.all (pieceChk (rbs ++ wbs) wbs) = true → pos < rate → pos = msg.length % rate →
     Repr s.mem (pa s (sc 0)) rate msg →
-    WP isa (absAllWith P.callee rate ps pos) s fun s' => PPost s s' [(sc 0, 200), (sc 200, 640)] ∧
+    WP isa (absAllBy call rate ps pos) s fun s' => PPost s s' [(sc 0, 200), (sc 200, 640)] ∧
       Repr s'.mem (pa s (sc 0)) rate (msg ++ pieces s ps)
 
-theorem absAllWith_nil (P : Proof.Sha3.X86_64.Permutation) (rbs wbs : List (Reg × Nat)) (rate : Nat) :
-    AbsOkWith P rbs wbs rate [] :=
+theorem absAllBy_nil (call : Prog isa) (rbs wbs : List (Reg × Nat)) (rate : Nat) : AbsOkBy call rbs wbs rate [] :=
   fun _ _ _ _ _ _ hR => WP.block_nil ⟨Post.refl _ _, by simpa using hR⟩
 
-theorem absAllWith_cons (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
-    {rate : Nat} (hrate : rate ∈ rates) (p : Ptr) (l : Nat) {ps : List (Ptr × Nat)}
-    (IH : AbsOkWith P rbs wbs rate ps) : AbsOkWith P rbs wbs rate ((p, l) :: ps) := by
+theorem absAllBy_cons {f : String} {c : Prog isa} (hA : SpongeFn c Proof.Sha3.absorbX86_64) {rbs wbs : List (Reg × Nat)}
+    (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {rate : Nat} (hrate : rate ∈ rates) (p : Ptr) (l : Nat)
+    {ps : List (Ptr × Nat)} (IH : AbsOkBy (.call f c) rbs wbs rate ps) : AbsOkBy (.call f c) rbs wbs rate ((p, l) :: ps) := by
   intro s L pos msg hps hpos hm hR
   simp only [List.all_cons, Bool.and_eq_true] at hps
   have hp := hps.1
@@ -138,8 +166,8 @@ theorem absAllWith_cons (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg
   have hkc : kabsChk (rbs ++ wbs) wbs p l = true := by
     simp only [pieceChk, Bool.and_eq_true] at hp; exact hp.1.1
   have hr0 : 0 < rate := Nat.lt_of_le_of_lt (Nat.zero_le _) hpos
-  rw [absAllWith]
-  refine WP.seq (WP.mono (kabsWith_ok P hna (KAbsH.of L hkc hrate hpos)) fun s₁ ⟨hP₁, hR₁⟩ => ?_)
+  rw [absAllBy]
+  refine WP.seq (WP.mono (kabsBy_ok hA hna (KAbsH.of L hkc hrate hpos)) fun s₁ ⟨hP₁, hR₁⟩ => ?_)
   have hP₁' : PPost s s₁ [(sc 0, 200), (sc 200, 640)] := hP₁
   have L₁ := L.post hP₁.b hcs
   have e0 : pa s₁ (sc 0) = pa s (sc 0) := hP₁.pa (by decide)
@@ -152,11 +180,27 @@ theorem absAllWith_cons (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg
   rw [e0, pieces_keep L hP₁'.b fun q hq => pieceChk_keep (List.all_eq_true.mp hps.2 q hq)] at hR₂
   simpa only [pieces, List.flatMap_cons, List.append_assoc] using hR₂
 
+theorem absAllBy_ok {f : String} {c : Prog isa} (hA : SpongeFn c Proof.Sha3.absorbX86_64) {rbs wbs : List (Reg × Nat)}
+    (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {rate : Nat} (hrate : rate ∈ rates) (ps : List (Ptr × Nat)) :
+    AbsOkBy (.call f c) rbs wbs rate ps := by
+  induction ps with
+  | nil => exact absAllBy_nil _ rbs wbs rate
+  | cons p ps ih => exact absAllBy_cons hA hcs hrate p.1 p.2 ih
+
+/-- What absorbing the pieces `ps` from position `pos` does. -/
+def AbsOkWith (P : Proof.Sha3.X86_64.Permutation) (rbs wbs : List (Reg × Nat)) (rate : Nat) (ps : List (Ptr × Nat)) :
+    Prop :=
+  ∀ {s : State} (_ : Lay rbs wbs s) (pos : Nat) (msg : List Byte),
+    ps.all (pieceChk (rbs ++ wbs) wbs) = true → pos < rate → pos = msg.length % rate →
+    Repr s.mem (pa s (sc 0)) rate msg →
+    WP isa (absAllWith P.callee rate ps pos) s fun s' => PPost s s' [(sc 0, 200), (sc 200, 640)] ∧
+      Repr s'.mem (pa s (sc 0)) rate (msg ++ pieces s ps)
+
 theorem absAllWith_ok (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
     {rate : Nat} (hrate : rate ∈ rates) (ps : List (Ptr × Nat)) : AbsOkWith P rbs wbs rate ps := by
-  induction ps with
-  | nil => exact absAllWith_nil P rbs wbs rate
-  | cons p ps ih => exact absAllWith_cons P hcs hrate p.1 p.2 ih
+  intro s L pos msg h1 h2 h3 h4
+  rw [absAllWith_eq]
+  exact absAllBy_ok (SpongeFn.absorbWith P) hcs hrate ps L pos msg h1 h2 h3 h4
 
 theorem absAllWith_scalar (rate : Nat) :
     ∀ (ps : List (Ptr × Nat)) (pos : Nat), absAllWith .scalar rate ps pos = absAll rate ps pos
@@ -196,10 +240,12 @@ theorem hashChk_spec {bs wbs : List (Reg × Nat)} {ps : List (Ptr × Nat)} {rate
   obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6⟩
 
-theorem hashWith_ok (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
+theorem hashBy_ok {fa fp fs : String} {ca cp cs : Prog isa} (kA : SpongeFn ca Proof.Sha3.absorbX86_64)
+    (kP : SpongeFn cp Proof.Sha3.padX86_64) (kS : SpongeFn cs Proof.Sha3.squeezeX86_64) {rbs wbs : List (Reg × Nat)}
+    (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
     {ps : List (Ptr × Nat)} {rate suffix : Nat} {out : Ptr} {len : Nat}
     (hc : hashChk (rbs ++ wbs) wbs ps rate out len = true) (hsuf : suffix < 256) {s : State} (L : Lay rbs wbs s) :
-    WP isa (hashAtWith P.callee ps rate suffix out len) s fun s' => PPost s s' [(sc 0, 200), (sc 200, 640), (out, len)] ∧
+    WP isa (hashBy (.call fa ca) (.call fp cp) (.call fs cs) ps rate suffix out len) s fun s' => PPost s s' [(sc 0, 200), (sc 200, 640), (out, len)] ∧
       bytesAt s'.mem (pa s out) len =
         squeezeFrom rate (padded rate (BitVec.ofNat 8 suffix) (pieces s ps)) 0 len := by
   obtain ⟨hrate, hk, hps, hsq, hna, hocs⟩ := hashChk_spec hc
@@ -214,24 +260,33 @@ theorem hashWith_ok (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg × 
     simp only [keepB, List.all_cons, List.all_nil, Bool.and_eq_true, Bool.and_true] at this ⊢
     exact ⟨this.1, this.2.1⟩
   have epc : pieces s₁ ps = pieces s ps := pieces_keep L hP₁.b hpk
-  refine WP.seq (WP.mono (absAllWith_ok P hcs hrate ps L₁ 0 [] hps hr0 rfl (by rw [e1]; exact repr_nil hz))
+  refine WP.seq (WP.mono (absAllBy_ok kA hcs hrate ps L₁ 0 [] hps hr0 rfl (by rw [e1]; exact repr_nil hz))
     fun s₂ ⟨hP₂, hR₂⟩ => ?_)
   have L₂ := L₁.post hP₂.b hcs
   have e2 : pa s₂ (sc 0) = pa s₁ (sc 0) := hP₂.pa (by decide)
   rw [List.nil_append, epc] at hR₂
-  refine WP.seq (WP.mono (kpadWith_ok P hsuf (KPadH.of L₂ hk hrate (pos := totLen ps % rate) (Nat.mod_lt _ hr0)))
+  refine WP.seq (WP.mono (kpadBy_ok kP hsuf (KPadH.of L₂ hk hrate (pos := totLen ps % rate) (Nat.mod_lt _ hr0)))
     fun s₃ ⟨hP₃, hS₃⟩ => ?_)
   have hP₃' : PPost s₂ s₃ [(sc 0, 200), (sc 200, 640)] := hP₃
   have L₃ := L₂.post hP₃.b hcs
   have e3 : pa s₃ (sc 0) = pa s₂ (sc 0) := hP₃.pa (by decide)
   have hS := hS₃ (pieces s ps) (by rw [e2]; exact hR₂) (by rw [pieces_length])
-  refine WP.mono (ksqzWith_ok P hna (KSqzH.of L₃ hsq hrate)) fun s₄ ⟨hP₄, ho⟩ => ?_
+  refine WP.mono (ksqzBy_ok kS hna (KSqzH.of L₃ hsq hrate)) fun s₄ ⟨hP₄, ho⟩ => ?_
   have hP₄' : PPost s₃ s₄ [(sc 0, 200), (out, len), (sc 200, 640)] := hP₄
   have eo : pa s₃ out = pa s out := by
     rw [hP₃.pa hocs, hP₂.pa hocs, hP₁.pa hocs]
   refine ⟨PPost.trans (PPost.trans (PPost.trans hP₁ hP₂ (by decide) sub_a sub_ab) hP₃'
     (by decide) (fun w hw => hw) sub_ab) hP₄' (cs3 (by decide) hocs (by decide)) (fun w hw => hw) sub_acb, ?_⟩
   rw [← eo, ho, e3, hS]
+
+theorem hashWith_ok (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
+    {ps : List (Ptr × Nat)} {rate suffix : Nat} {out : Ptr} {len : Nat}
+    (hc : hashChk (rbs ++ wbs) wbs ps rate out len = true) (hsuf : suffix < 256) {s : State} (L : Lay rbs wbs s) :
+    WP isa (hashAtWith P.callee ps rate suffix out len) s fun s' => PPost s s' [(sc 0, 200), (sc 200, 640), (out, len)] ∧
+      bytesAt s'.mem (pa s out) len =
+        squeezeFrom rate (padded rate (BitVec.ofNat 8 suffix) (pieces s ps)) 0 len := by
+  rw [hashAtWith_eq]
+  exact hashBy_ok (SpongeFn.absorbWith P) (SpongeFn.padWith P) (SpongeFn.squeezeWith P) hcs hc hsuf L
 
 theorem hash_ok {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
     {ps : List (Ptr × Nat)} {rate suffix : Nat} {out : Ptr} {len : Nat}
@@ -259,10 +314,11 @@ theorem kChk_in {bs wbs : List (Reg × Nat)} (h : kChk bs wbs = true) : inB bs (
   simp only [kChk, wrOk, rdOk, Bool.and_eq_true] at h
   exact h.1.1.1.2
 
-theorem absAllWith_tr (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {rate : Nat}
+theorem absAllBy_tr {f : String} {c : Prog isa} (hA : SpongeFn c Proof.Sha3.absorbX86_64) {rbs wbs : List (Reg × Nat)}
+    (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {rate : Nat}
     (hrate : rate ∈ rates) (hk : kChk (rbs ++ wbs) wbs = true) :
     ∀ (ps : List (Ptr × Nat)) (pos : Nat), ps.all (pieceChk (rbs ++ wbs) wbs) = true → pos < rate →
-      RelCT isa (LRel rbs wbs) (absAllWith P.callee rate ps pos) (LRel rbs wbs)
+      RelCT isa (LRel rbs wbs) (absAllBy (.call f c) rate ps pos) (LRel rbs wbs)
   | [], _, _, _ => nil_tr
   | (p, l) :: ps, pos, hps, hpos => by
     simp only [List.all_cons, Bool.and_eq_true] at hps
@@ -274,12 +330,18 @@ theorem absAllWith_tr (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg �
     have hin : inB (rbs ++ wbs) p l = true := by
       simp only [kabsChk, rdOk, Bool.and_eq_true] at hkc; exact hkc.1.1.1.2.2
     have hr0 : 0 < rate := Nat.lt_of_le_of_lt (Nat.zero_le _) hpos
-    rw [absAllWith]
-    exact RelCT.seq (LRel.step hcs (RelCT.mono (kabsWith_tr P hna) (fun x y h =>
+    rw [absAllBy]
+    exact RelCT.seq (LRel.step hcs (RelCT.mono (kabsBy_tr hA hna) (fun x y h =>
         ⟨KAbsH.of h.1 hkc hrate hpos, KAbsH.of h.2.1 hkc hrate hpos, h.eq (kChk_in hk), h.eq hin, h.2.2.2⟩)
         fun _ _ _ => trivial)
-      fun x Lx => WP.mono (kabsWith_ok P hna (KAbsH.of Lx hkc hrate hpos)) fun _ h => ⟨_, h.1⟩)
-      (absAllWith_tr P hcs hrate hk ps ((pos + l) % rate) hps.2 (Nat.mod_lt _ hr0))
+      fun x Lx => WP.mono (kabsBy_ok hA hna (KAbsH.of Lx hkc hrate hpos)) fun _ h => ⟨_, h.1⟩)
+      (absAllBy_tr hA hcs hrate hk ps ((pos + l) % rate) hps.2 (Nat.mod_lt _ hr0))
+
+theorem absAllWith_tr (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {rate : Nat}
+    (hrate : rate ∈ rates) (hk : kChk (rbs ++ wbs) wbs = true) (ps : List (Ptr × Nat)) (pos : Nat)
+    (hps : ps.all (pieceChk (rbs ++ wbs) wbs) = true) (hpos : pos < rate) :
+    RelCT isa (LRel rbs wbs) (absAllWith P.callee rate ps pos) (LRel rbs wbs) := by
+  rw [absAllWith_eq]; exact absAllBy_tr (SpongeFn.absorbWith P) hcs hrate hk ps pos hps hpos
 
 theorem absAll_tr {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {rate : Nat}
     (hrate : rate ∈ rates) (hk : kChk (rbs ++ wbs) wbs = true) (ps : List (Ptr × Nat)) (pos : Nat)
@@ -287,10 +349,13 @@ theorem absAll_tr {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1
     RelCT isa (LRel rbs wbs) (absAll rate ps pos) (LRel rbs wbs) := by
   rw [← absAllWith_scalar]; exact absAllWith_tr .scalar hcs hrate hk ps pos hps hpos
 
-theorem hashWith_tr (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
+theorem hashBy_tr {fa fp fs : String} {ca cp cs : Prog isa} (kA : SpongeFn ca Proof.Sha3.absorbX86_64)
+    (kP : SpongeFn cp Proof.Sha3.padX86_64) (kS : SpongeFn cs Proof.Sha3.squeezeX86_64) {rbs wbs : List (Reg × Nat)}
+    (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
     {ps : List (Ptr × Nat)} {rate suffix : Nat} {out : Ptr} {len : Nat}
     (hc : hashChk (rbs ++ wbs) wbs ps rate out len = true) (hsuf : suffix < 256) :
-    RelCT isa (LRel rbs wbs) (hashAtWith P.callee ps rate suffix out len) fun _ _ => True := by
+    RelCT isa (LRel rbs wbs) (hashBy (.call fa ca) (.call fp cp) (.call fs cs) ps rate suffix out len)
+      fun _ _ => True := by
   obtain ⟨hrate, hk, hps, hsq, hna, _⟩ := hashChk_spec hc
   have hr0 : 0 < rate := by
     simp only [rates, List.mem_cons, List.not_mem_nil, or_false] at hrate; omega_using [hrate]
@@ -298,12 +363,19 @@ theorem hashWith_tr (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg × 
     simp only [ksqzChk, wrOk, rdOk, Bool.and_eq_true] at hsq; exact hsq.1.1.1.2.1.2
   refine RelCT.seq (LRel.step hcs (kzero_tr fun x y h => h.eq (kChk_in hk))
     fun x Lx => WP.mono (kzero_okP x (kChk_spec Lx hk).2.2.2.2.2.1) fun _ h => ⟨_, h.1⟩)
-    (RelCT.seq (absAllWith_tr P hcs hrate hk ps 0 hps hr0) (RelCT.seq (LRel.step hcs (RelCT.mono (kpadWith_tr P hsuf)
+    (RelCT.seq (absAllBy_tr kA hcs hrate hk ps 0 hps hr0) (RelCT.seq (LRel.step hcs (RelCT.mono (kpadBy_tr kP hsuf)
       (fun x y h => ⟨KPadH.of h.1 hk hrate (Nat.mod_lt _ hr0), KPadH.of h.2.1 hk hrate (Nat.mod_lt _ hr0),
         h.eq (kChk_in hk), h.2.2.2⟩) fun _ _ _ => trivial)
-      fun x Lx => WP.mono (kpadWith_ok P hsuf (KPadH.of Lx hk hrate (Nat.mod_lt _ hr0))) fun _ h => ⟨_, h.1⟩)
-      (RelCT.mono (ksqzWith_tr P hna) (fun x y h => ⟨KSqzH.of h.1 hsq hrate, KSqzH.of h.2.1 hsq hrate,
+      fun x Lx => WP.mono (kpadBy_ok kP hsuf (KPadH.of Lx hk hrate (Nat.mod_lt _ hr0))) fun _ h => ⟨_, h.1⟩)
+      (RelCT.mono (ksqzBy_tr kS hna) (fun x y h => ⟨KSqzH.of h.1 hsq hrate, KSqzH.of h.2.1 hsq hrate,
         h.eq (kChk_in hk), h.eq hin, h.2.2.2⟩) fun _ _ _ => trivial)))
+
+theorem hashWith_tr (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
+    {ps : List (Ptr × Nat)} {rate suffix : Nat} {out : Ptr} {len : Nat}
+    (hc : hashChk (rbs ++ wbs) wbs ps rate out len = true) (hsuf : suffix < 256) :
+    RelCT isa (LRel rbs wbs) (hashAtWith P.callee ps rate suffix out len) fun _ _ => True := by
+  rw [hashAtWith_eq]
+  exact hashBy_tr (SpongeFn.absorbWith P) (SpongeFn.padWith P) (SpongeFn.squeezeWith P) hcs hc hsuf
 
 theorem hash_tr {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
     {ps : List (Ptr × Nat)} {rate suffix : Nat} {out : Ptr} {len : Nat}

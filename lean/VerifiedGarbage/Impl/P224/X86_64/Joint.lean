@@ -24,7 +24,7 @@ final check compares `x mod n` with `r` in projective coordinates, and with
 the table of its generator digits (`gtab`) in place of the signed comb's,
 which only signing and key generation run. Signing and ECDH, which never
 read `pubVerify`, keep `p224`. -/
-def p224v : Cfg := { p224 with pubVerify := true, gtab := some p224GTab, hmb := 0 }
+def p224v : Cfg := { p224 with pubVerify := true, gtab := some p224GTab, gtop := none, hmb := 0, hfix := [] }
 
 /-- The joint loop's working space, P-256's on four words: the cached `Z²`,
 `Z³` of the eight entries at `4000`, the selected pair at `5408`, and the

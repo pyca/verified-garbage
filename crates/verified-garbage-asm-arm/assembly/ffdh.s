@@ -18592,6 +18592,7 @@ vg_ffdh_parameter_generation_init:
 	bx lr
 
 vg_ffdh_generate_parameters_umaal:
+	.p2align 5
 	push {r4, r9, r10, r11, r12, lr}
 	ldr r4, [sp, #44]
 	str r0, [r4, #40]
@@ -18831,6 +18832,7 @@ vg_ffdh_generate_parameters_umaal:
 	bx lr
 
 vg_ffdh_generate_parameters:
+	.p2align 5
 	push {r4, r9, r10, r11, r12, lr}
 	ldr r4, [sp, #44]
 	str r0, [r4, #40]

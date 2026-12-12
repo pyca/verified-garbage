@@ -51,18 +51,20 @@ copy of `J(z ‖ c)`, and the rest of the decapsulation, reading `Â` from `dk`.
 abbrev restM (c : Impl.Sha3.AArch64.Callee) (P : KemLay) : Prog isa :=
   Impl.MlKem.AArch64.seqs [Impl.MlKem.AArch64.Kem16P.jTopFrom c P (nJ P),
     .block Impl.MlKem.AArch64.Kem16.tailJ,
-    Impl.MlKem.AArch64.Kem16P.deRestP (FixedHash.prfW c) P (Impl.MlKem.AArch64.Kem16P.placed P
-      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) .key]
+    Impl.MlKem.AArch64.Kem16P.encryptRestCall (FixedHash.prfW c) P (Impl.MlKem.AArch64.Kem16P.placed P
+      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) .x25 (384 * P.k) .x27
+      (Impl.MlKem.AArch64.KEM.CB P) .key,
+    P.deCmp]
 
 theorem restM768_taint (c : Impl.Sha3.AArch64.Callee)
     (hS : Taint.AllOk (VectorSymbols.analysis restSymbols) (Proof.Sha3.AArch64.Callers.sums c)) :
-    ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
+    ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27])
       (Code.eraseI (restM c lay768)) h).isSome = true := by
   taint_decide_generic c := hole using hS
 
 theorem restM1024_taint (c : Impl.Sha3.AArch64.Callee)
     (hS : Taint.AllOk (VectorSymbols.analysis restSymbols) (Proof.Sha3.AArch64.Callers.sums c)) :
-    ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
+    ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27])
       (Code.eraseI (restM c Impl.MlKem1024.AArch64.lay1024)) h).isSome = true := by
   taint_decide_generic c := hole using hS
 
@@ -77,7 +79,7 @@ theorem restM1024_icalls (c : Impl.Sha3.AArch64.Callee) :
   exact Code.icallsP_fillHoles (by decide +kernel)
 
 theorem jArgs768_taint : ∀ b < nJ lay768,
-    ∃ h, (taint.check (Taint.ofRegs [.x28]) (.block (Impl.MlKem.AArch64.Kem16P.jArgs lay768 b)) h).isSome = true := by
+    ∃ h, (taint.check (Taint.ofRegs [.x27]) (.block (Impl.MlKem.AArch64.Kem16P.jArgs lay768 b)) h).isSome = true := by
   intro b hb
   obtain e : nJ lay768 = 3 := by decide
   rw [e] at hb
@@ -87,7 +89,7 @@ theorem jArgs768_taint : ∀ b < nJ lay768,
   · exact ⟨_, by taint_decide⟩
 
 theorem jArgs1024_taint : ∀ b < nJ Impl.MlKem1024.AArch64.lay1024,
-    ∃ h, (taint.check (Taint.ofRegs [.x28])
+    ∃ h, (taint.check (Taint.ofRegs [.x27])
       (.block (Impl.MlKem.AArch64.Kem16P.jArgs Impl.MlKem1024.AArch64.lay1024 b)) h).isSome = true := by
   intro b hb
   obtain e : nJ Impl.MlKem1024.AArch64.lay1024 = 5 := by decide
@@ -263,9 +265,9 @@ open VG.Spec.Sha3 (bytesAt)
 the facts its proofs take of `P`, and the checks of its code. -/
 structure MatInst (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (P : KemLay) : Prop where
   wf : P.Wf
-  hG : FixedHash.HashCorrect (fixedHash v.callee) v.callee.name .x28 Impl.MlKem.AArch64.KEM.ST
-    Impl.MlKem.AArch64.KEM.WK 72 6 [⟨.x28,Impl.MlKem.AArch64.KEM.MB,32⟩,⟨.x25,768*P.k+32,32⟩]
-    [⟨.x28,Impl.MlKem.AArch64.KEM.KP,32⟩,⟨.x28,Impl.MlKem.AArch64.KEM.RB,32⟩]
+  hG : FixedHash.HashCorrect (fixedHash v.callee) v.callee.name .x27 Impl.MlKem.AArch64.KEM.ST
+    Impl.MlKem.AArch64.KEM.WK 72 6 [⟨.x27,Impl.MlKem.AArch64.KEM.MB,32⟩,⟨.x25,768*P.k+32,32⟩]
+    [⟨.x27,Impl.MlKem.AArch64.KEM.KP,32⟩,⟨.x27,Impl.MlKem.AArch64.KEM.RB,32⟩]
   srcOk : Hybrid.SrcOk (Impl.MlKem.AArch64.Kem16.jSrc P)
   hashOk : Hybrid.HashOk P (Impl.MlKem.AArch64.Kem16.jSrc P)
   h8 : 8 * (P.ctLen / 8) = P.ctLen
@@ -294,7 +296,7 @@ structure MatInst (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (P : KemLay
   depthP : (Impl.MlKem.AArch64.seqs ((List.range (nJ P)).map
     (Impl.MlKem.AArch64.Kem16P.jPrf sha3 P))).aarch64Depth ≤ 8
   depthJ : (Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee P (nJ P)).aarch64Depth ≤ 8
-  jArgs : ∀ b < nJ P, ∃ h, (taint.check (Taint.ofRegs [.x28])
+  jArgs : ∀ b < nJ P, ∃ h, (taint.check (Taint.ofRegs [.x27])
     (.block (Impl.MlKem.AArch64.Kem16P.jArgs P b)) h).isSome = true
   startIcalls : Code.IcallsP (· = v.callee.name)
     (.seq (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing (fixedHash v.callee) P)
@@ -303,8 +305,10 @@ structure MatInst (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (P : KemLay
     (Code.eraseI (.seq (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing (fixedHash v.callee) P)
       (.block (Impl.MlKem.AArch64.Kem16.startJ P)))) h).isSome = true
   restIcalls : Code.IcallsP (· = v.callee.name) (restM v.callee P)
-  restTaint : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27,.x28])
+  restTaint : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27])
     (Code.eraseI (restM v.callee P)) h).isSome = true
+  selTaint : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x14,.x25,.x26,.x27])
+    (.block (deSel ++ P.kemEpilogue)) h).isSome = true
 
 variable {v : Proof.Sha3.AArch64.Permutation}
 
@@ -395,6 +399,36 @@ theorem decapsMat_run (I : MatInst sha3 v P) {s : State} (h : (kM P v.callee.nam
   obtain ⟨t, s₁, he, ha, hq⟩ := decapsMat_runR I h
   exact ⟨t, _, exec_widen (covers_narrowD h.1.1).2 he, ha, hq⟩
 
+/-- The branch for `Â` after the key keeps the invariant up to the load of the key's pointer. -/
+theorem decapsMat_midKB (I : MatInst sha3 v P) {s : State} (h : (kM P v.callee.name).pre s)
+    {s₁ s₂ s₃ s₄ s₅ s₆ s₇ : State} {t₁ t₂ t₃ t₄ t₅ t₆ t₇ : List Leak}
+    (e₁ : Exec isa (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing (fixedHash v.callee) P) (readD P s) t₁ s₁)
+    (e₂ : Exec isa (.block (Impl.MlKem.AArch64.Kem16.startJ P)) s₁ t₂ s₂)
+    (e₃ : Exec isa (Impl.MlKem.AArch64.seqs ((List.range (nJ P)).map (Impl.MlKem.AArch64.Kem16P.jPrf sha3 P))) s₂ t₃ s₃)
+    (e₄ : Exec isa (Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee P (nJ P)) s₃ t₄ s₄)
+    (e₅ : Exec isa (.block Impl.MlKem.AArch64.Kem16.tailJ) s₄ t₅ s₅)
+    (e₆ : Exec isa (Impl.MlKem.AArch64.Kem16P.encryptRestCall (FixedHash.prfW v.callee) P (Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) .x25 (384 * P.k) .x27
+      (Impl.MlKem.AArch64.KEM.CB P) .key) s₅ t₆ s₆)
+    (e₇ : Exec isa P.deCmp s₆ t₇ s₇) : KB P (deL P) (readD P s) s₇ := by
+  obtain ⟨hp, hk, tb, tk, d⟩ := readyM I h
+  obtain ⟨hE, -⟩ := h
+  obtain ⟨-, wr, d02, d03, -, -, -, -, k0, -, -, -, hQ⟩ := hE.1
+  have sub : Region.Sub (tlR P (readD P s)) ⟨s.gpr .x0, P.dkLen + mLenD P⟩ := R.sub (by show _ ≤ P.dkLen + (512 * (P.k * P.k) + 8); omega_using [])
+  have ht : TailPre P (readD P s) :=
+    ⟨List.mem_cons_self .., I.len, fun r hr => by
+      rcases List.mem_cons.mp (show r ∈ [_, _] by rw [← wr]; exact hr) with rfl | hr
+      · exact d02.sub_left sub
+      · rw [List.mem_singleton.mp hr]; exact d03.sub_left sub, (k0.sub_right sub).symm⟩
+  obtain ⟨iters, a, hsamp, hent⟩ := matrixOf_mem (p := P.params) hQ
+  have W := decapsMat_correct' (s₀ := readD P s) sha3 (fixedHash v.callee) v (prfW_valid v)
+    I.hG hp hk I.srcOk I.hashOk I.h8 I.room I.calls
+    tb tk ht (a := a) (fun e he => by
+      show PolyIsW 16 s.mem (s.gpr .x0 + BitVec.ofNat 64 (P.dkLen + 512 * e)) _
+      rw [← ptr_add]; exact hent e he)
+    I.k1 I.hpl I.hroom I.depthA I.hjp I.hjb I.depthP I.depthJ d
+  exact (Paired.exec_post (Paired.exec_post (Paired.exec_post (Paired.exec_post (Paired.exec_post
+    (Paired.exec_post (Paired.exec_post W e₁) e₂) e₃) e₄) e₅) e₆) e₇).1
+
 /-- **The branch for `Â` after the key** is constant time: `m'`, `G` and
 `z ‖ c` by the taint analysis from the arguments' registers, the calls of
 `jPrfBody` by `jPrfs_relCT`, and the rest by the taint analysis from the
@@ -424,13 +458,13 @@ theorem decapsMat_ct (I : MatInst sha3 v P) :
     rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;>
       exact rs _ (by simp [deL, argReg])
   have regs : ∀ {a b : State}, KB P (deL P) (readD P s) a → KB P (deL P) (readD P u) b →
-      ∀ r ∈ [Reg.x25,.x26,.x27,.x28], a.gpr r = b.gpr r := by
+      ∀ r ∈ [Reg.x25,.x26,.x27], a.gpr r = b.gpr r := by
     intro a b ha hb r hr
-    rcases mem4 hr with rfl | rfl | rfl | rfl
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
     · rw [ha.x25, hb.x25, ptr 0 (by decide)]
     · rw [ha.x26, hb.x26, ptr 1 (by decide)]
-    · rw [ha.x27, hb.x27, ptr 2 (by decide)]
-    · rw [ha.x28, hb.x28, ptr 3 (by decide)]
+    · rw [ha.x27, hb.x27, ptr 3 (by decide)]
   -- `m'`, `G` and `z ‖ c`
   obtain ⟨sQ, ta, tb, rfl, ea, eb⟩ := Paired.seq_parts f₁
   obtain ⟨uQ, ua, ub, rfl, fa, fb⟩ := Paired.seq_parts f₂
@@ -447,19 +481,39 @@ theorem decapsMat_ct (I : MatInst sha3 v P) :
   -- the calls of `jPrfBody`
   obtain ⟨sC, te, tf, rfl, ee, ef⟩ := Paired.seq_parts ed
   obtain ⟨uC, ue, uf, rfl, fe, ff⟩ := Paired.seq_parts fd
+  -- the rest: up to the key's pointer, and from it
+  obtain ⟨sD, tD, tg, rfl, eD, eg⟩ := Paired.seq_parts ef
+  obtain ⟨uD, uD', ug, rfl, fD, fg⟩ := Paired.seq_parts ff
+  obtain ⟨sE, tE, tF, rfl, eE, eF⟩ := Paired.seq_parts eg
+  obtain ⟨uE, uE', uF, rfl, fE, fF⟩ := Paired.seq_parts fg
+  obtain ⟨sR, tR, th, rfl, eR, eh⟩ := Paired.seq_parts eF
+  obtain ⟨uR, uR', uh, rfl, fR, fh⟩ := Paired.seq_parts fF
+  obtain ⟨sK, tK, tL, rfl, eK, eL⟩ := Paired.seq_parts eh
+  obtain ⟨uK, uK', uL, rfl, fK, fL⟩ := Paired.seq_parts fh
+  have kK := decapsMat_midKB I hs ea ec ee eD eE eR eK
+  have kK' := decapsMat_midKB I hu fa fc fe fD fE fR fK
   obtain ⟨JC, -, -⟩ := Paired.exec_post (jPrfs_ok (sha3 := sha3) v hpS hkS I.jn I.hjp JS DS) ee
   obtain ⟨JD, -, -⟩ := Paired.exec_post (jPrfs_ok (sha3 := sha3) v hpU hkU I.jn I.hjp JU DU) fe
   rw [List.range_eq_range'] at ee fe
   have eeq := (jPrfs_relCT (sha3 := sha3) v hpS hkS hpU hkU (ptr 3 (by decide)) sp I.hjp I.jArgs
     I.jn (Nat.le_of_eq (Nat.zero_add _)) JS (fun _ h => absurd h (Nat.not_lt_zero _)) DS JU
     (fun _ h => absurd h (Nat.not_lt_zero _)) DU _ _ _ _ _ _ ⟨rfl, rfl⟩ ee fe).1
-  -- the rest
-  have ceq := symbol_taintI [.x25,.x26,.x27,.x28] (Q := (· = v.callee.name))
+  have ceq := symbol_taintI [.x25,.x26,.x27] (Q := (· = v.callee.name))
     (by rw [JC.kb.sp, JD.kb.sp]; exact sp) (regs JC.kb JD.kb)
     (fun name hn => by rw [Exec.syms ee, Exec.syms fe, syA, uyA]; exact sym name hn)
     (fun n hn => by subst hn; rw [Exec.syms ee, Exec.syms fe, syA, uyA]; exact called)
-    I.restIcalls I.restTaint ef ff
-  rw [← List.append_assoc ta, ← List.append_assoc ua, aeq, eeq, ceq]
+    I.restIcalls I.restTaint (Exec.seq eD (Exec.seq eE (Exec.seq eR eK))) (Exec.seq fD (Exec.seq fE (Exec.seq fR fK)))
+  have ysK : sK.syms = (readD P s).syms := by
+    rw [Exec.syms eK, Exec.syms eR, Exec.syms eE, Exec.syms eD, Exec.syms ee, syA]
+  have yuK : uK.syms = (readD P u).syms := by
+    rw [Exec.syms fK, Exec.syms fR, Exec.syms fE, Exec.syms fD, Exec.syms fe, uyA]
+  have deq := ld_taint [.x25,.x26,.x27] (r := .x14) (b := .x27) (off := Impl.MlKem.AArch64.KEM.A2 P) (by decide)
+    (by rw [kK.sp, kK'.sp]; exact sp) (regs kK kK')
+    (fun name hn => by rw [ysK, yuK]; exact sym name hn)
+    (by rw [kK.a2, kK'.a2]; exact ptr 2 (by decide)) I.selTaint eL fL
+  have e4 : ∀ a b c d e : List Leak, a ++ (b ++ (c ++ (d ++ e))) = (a ++ (b ++ (c ++ d))) ++ e := by
+    intros; simp only [List.append_assoc]
+  rw [← List.append_assoc ta, ← List.append_assoc ua, aeq, eeq, e4 tD, e4 uD', ceq, deq]
 
 end
 
@@ -476,7 +530,7 @@ theorem matInst768 {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) : MatInst 
     matrixPJ768_depth (sha3 := sha3), decapsP768_ct (sha3 := sha3) v, by decide, by decide, by decide, by decide,
     by decide, by decide, jPrfs768_depth (sha3 := sha3), jTopFrom768_depth v, jArgs768_taint,
     startJ768_icalls v.callee, startJ768_taint v.callee (symSums v), restM768_icalls v.callee,
-    restM768_taint v.callee (symSums v)⟩
+    restM768_taint v.callee (symSums v), deSel768_taint⟩
 
 theorem matInst1024 {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) :
     MatInst sha3 v Impl.MlKem1024.AArch64.lay1024 :=
@@ -485,7 +539,7 @@ theorem matInst1024 {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) :
     matrixPJ1024_depth (sha3 := sha3), decapsP1024_ct (sha3 := sha3) v, by decide, by decide, by decide, by decide,
     by decide, by decide, jPrfs1024_depth (sha3 := sha3), jTopFrom1024_depth v, jArgs1024_taint,
     startJ1024_icalls v.callee, startJ1024_taint v.callee (symSums v), restM1024_icalls v.callee,
-    restM1024_taint v.callee (symSums v)⟩
+    restM1024_taint v.callee (symSums v), deSel1024_taint⟩
 
 end
 

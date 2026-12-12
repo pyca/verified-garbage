@@ -180,8 +180,8 @@ open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Proof.MlKem.AArch64.Kem
 
 /-- The PRF's hash, calling the permutation `c`. -/
 def prfHash (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
- Impl.MlKem.AArch64.FixedHash.code c .x28 KEM.ST KEM.WK 136 31
- [⟨.x28,KEM.RB,33⟩] [⟨.x28,KEM.PB,128⟩]
+ Impl.MlKem.AArch64.FixedHash.code c .x27 KEM.ST KEM.WK 136 31
+ [⟨.x27,KEM.RB,33⟩] [⟨.x27,KEM.PB,128⟩]
 theorem prfHash_valid (v : Proof.Sha3.AArch64.Permutation) : PrfHashValid (prfHash v.callee) v.callee.name := by
  intro s hs hd hi ho
  simpa only [prfHash,List.map_cons,List.map_nil,List.flatten_cons,List.flatten_nil,List.append_nil,pbytes]

@@ -5,7 +5,7 @@
 // gives.
 
 vg_mlkem1024_pair_14:
-	add x2, x28, #1176
+	add x2, x27, #1176
 	str x19, [x2, #1800]
 	str x20, [x2, #1808]
 	str x21, [x2, #1816]
@@ -39,16 +39,16 @@ vg_mlkem1024_pair_14:
 	str q0, [x19, #352]
 	str q0, [x19, #368]
 	str q0, [x19, #384]
-	ldr x6, [x28, #840]
+	ldr x6, [x27, #840]
 	dup v0.2d, x6
 	str q0, [x19, #0]
-	ldr x6, [x28, #848]
+	ldr x6, [x27, #848]
 	dup v0.2d, x6
 	str q0, [x19, #16]
-	ldr x6, [x28, #856]
+	ldr x6, [x27, #856]
 	dup v0.2d, x6
 	str q0, [x19, #32]
-	ldr x6, [x28, #864]
+	ldr x6, [x27, #864]
 	dup v0.2d, x6
 	str q0, [x19, #48]
 	movz x6, #770, lsl #0
@@ -78,9 +78,9 @@ vg_mlkem1024_pair_14:
 	sub x22, x22, #1
 	cbnz x22, 20b
 	movz x21, #18584, lsl #0
-	add x21, x28, x21
+	add x21, x27, x21
 	movz x23, #19608, lsl #0
-	add x23, x28, x23
+	add x23, x27, x23
 	add x20, x19, #400
 	add x1, x19, #1680
 	movz x22, #1, lsl #0
