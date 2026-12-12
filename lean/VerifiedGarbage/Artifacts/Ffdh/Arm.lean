@@ -63,7 +63,7 @@ open VG
 def artifactsFor (b : Proof.Bignum.Arm.MontBackend) : List (Artifact Arm.target) :=
   [Spec.Ffdh.derivePublicApi.artifact VG.Arm.target {
     suffix := b.suffix
-    code := Impl.Ffdh.Arm.Fn.derivePublic (Proof.Ffdh.Arm.SharedDerive.calledCode b)
+    code := Impl.Ffdh.Arm.Fn.derivePublic (Proof.Ffdh.Arm.Shared.fns b) (Proof.Ffdh.Arm.SharedDerive.calledCode b)
     verified := Proof.Ffdh.Arm.Fn.derivePublic b }]
 
 def artifacts : List (Artifact Arm.target) :=
@@ -82,11 +82,11 @@ def artifacts (b : Proof.Bignum.Arm.MontBackend) : List (Artifact Arm.target) :=
     verified := Proof.Ffdh.Arm.Fn.checkDomain b },
   Spec.Ffdh.checkPrivateApi.artifact VG.Arm.target {
     suffix := b.suffix
-    code := Impl.Ffdh.Arm.Fn.checkPrivate (Proof.Ffdh.Arm.SharedCheckPrivate.calledCode b)
+    code := Impl.Ffdh.Arm.Fn.checkPrivate (Proof.Ffdh.Arm.Shared.fns b) (Proof.Ffdh.Arm.SharedCheckPrivate.calledCode b)
     verified := Proof.Ffdh.Arm.Fn.checkPrivate b },
   Spec.Ffdh.checkPublicApi.artifact VG.Arm.target {
     suffix := b.suffix
-    code := Impl.Ffdh.Arm.Fn.checkPublic (Proof.Ffdh.Arm.SharedCheckPublic.calledCode b)
+    code := Impl.Ffdh.Arm.Fn.checkPublic (Proof.Ffdh.Arm.Shared.fns b) (Proof.Ffdh.Arm.SharedCheckPublic.calledCode b)
     verified := Proof.Ffdh.Arm.Fn.checkPublic b }]
 
 end VG.Artifacts.Ffdh.Arm.Domain.RsaMont
@@ -105,7 +105,7 @@ open VG
 def artifactsFor (b : Proof.Bignum.Arm.MontBackend) : List (Artifact Arm.target) :=
   [Spec.Ffdh.exchangeApi.artifact VG.Arm.target {
     suffix := b.suffix
-    code := Impl.Ffdh.Arm.Fn.exchange (Proof.Ffdh.Arm.SharedExchange.calledCode b)
+    code := Impl.Ffdh.Arm.Fn.exchange (Proof.Ffdh.Arm.Shared.fns b) (Proof.Ffdh.Arm.SharedExchange.calledCode b)
     verified := Proof.Ffdh.Arm.Fn.exchange b }]
 
 def artifacts : List (Artifact Arm.target) :=
