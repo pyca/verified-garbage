@@ -55,7 +55,6 @@ import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointLoopTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointPoints
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointPointsTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointPrep
-import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointPrepTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointWindow
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointWindowTiming
 import VerifiedGarbage.Proof.P521.Point
@@ -92,7 +91,6 @@ import VerifiedGarbage.Proof.Weierstrass.AArch64.Window
 import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowEntry
 import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowQuad
 import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowSum
-import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowTable
 import VerifiedGarbage.Proof.Weierstrass.BytesLen
 import VerifiedGarbage.Proof.Weierstrass.CoZTable
 import VerifiedGarbage.Proof.Weierstrass.CombCheckFast
