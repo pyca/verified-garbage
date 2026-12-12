@@ -318,7 +318,7 @@ def take (m d : Nat) (l : List Seg) : Option (Nat × List Seg) :=
 theorem take_ok {m d w : Nat} {l l' : List Seg} {inp : Nat → Nat → Nat} {s : St} (hd : lv inp s d < 2 ^ 64)
     (h : take m d l = some (w, l')) :
     Cg m (sumL inp s l) (w * lv inp s d + sumL inp s l') ∧ ∀ q ∈ l', q.l ≠ d := by
-  rw [take] at h; dsimp only at h
+  dsimp only [take] at h
   split at h
   · rename_i he
     simp only [Option.some.injEq, Prod.mk.injEq] at h

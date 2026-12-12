@@ -77,9 +77,8 @@ theorem ksFold (c₀ d₀ : BitVec 28) {n : Nat} (hn : n ≤ 16) :
       rw [vgetD _ (by omega_using [hn, hj])]
       by_cases hjn : j = n
       · subst hjn
-        rw [Vector.getElem_set!_self (by omega_using [hn]), getLsbD_permute _ _ (by decide) hq, BitVec.getLsbD_append,
-          keyBit]
-        dsimp only
+        rw [Vector.getElem_set!_self (by omega_using [hn]), getLsbD_permute _ _ (by decide) hq, BitVec.getLsbD_append]
+        dsimp only [keyBit]
         have hu := pc2_u q hq
         rw [show 48 - 1 - q = 47 - q by omega_using []]
         split

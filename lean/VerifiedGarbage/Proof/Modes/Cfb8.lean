@@ -95,8 +95,8 @@ theorem cfb8Enc_of (ciph : Spec.Cbc.Cipher) (m₀ : Mem) :
   | n + 1, D, iv, hiv => by
     obtain ⟨ih1, ih2⟩ := cfb8Enc_of ciph m₀ n (D + 1) (iv.tail ++ [cfb8C true ciph m₀ D iv 0]) (tail_append_ne _)
     have hc : cfb8C true ciph m₀ D iv 0 = m₀ D ^^^ (ciph iv).headD 0 := by simp [cfb8C, cfb8In]
-    rw [bytesAt_succ, Spec.Cfb8.encrypt]
-    dsimp only
+    rw [bytesAt_succ]
+    dsimp only [Spec.Cfb8.encrypt]
     rw [← hc]
     refine ⟨?_, ?_⟩
     · rw [List.range_succ_eq_map, List.map_cons, List.map_map, ← ih1]

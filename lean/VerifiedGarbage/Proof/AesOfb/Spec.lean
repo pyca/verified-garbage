@@ -36,7 +36,9 @@ theorem outputs_succ (ciph : Spec.Cbc.Cipher) (iv : List Byte) (n : Nat) :
   induction n generalizing iv with
   | zero => rfl
   | succ n ih =>
-    rw [outputs]; dsimp only; rw [ih]
+    rw [outputs]
+    show ciph iv :: outputs ciph (ciph iv) (n + 1) = _
+    rw [ih]
     simp only [outputs, next, List.cons_append, List.getLastD_cons]
 
 theorem next_succ (ciph : Spec.Cbc.Cipher) (iv : List Byte) (n : Nat) :
