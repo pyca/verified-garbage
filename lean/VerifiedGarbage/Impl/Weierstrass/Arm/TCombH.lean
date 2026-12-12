@@ -4,6 +4,9 @@ public import VerifiedGarbage.Impl.Weierstrass.Arm.TComb
 public import VerifiedGarbage.Impl.Weierstrass.CombForm
 public import VerifiedGarbage.Impl.Weierstrass.JacMul
 public import VerifiedGarbage.Impl.Weierstrass.JacIP
+public import VerifiedGarbage.Impl.Weierstrass.XyzzIP
+public import VerifiedGarbage.Impl.Weierstrass.XyzzM3IP
+public import VerifiedGarbage.Impl.Weierstrass.DblAny
 
 /-!
 # `[k]G` by Hamburg's signed comb, on 32-bit ARM
@@ -166,6 +169,41 @@ def opsCall (S : Impl.Weierstrass.Mont.Modulus) (nm : String) (ops : List FOp) (
     .seq (.call s!"vg_{S.curve}_point_{nm}{if u then "_umaal" else ""}" (Point.fnOps S false ops u))
       (.block [.mov .lr (.reg .r10)])
 
+namespace TCombCfg
+
+variable (K : TCombCfg)
+
+/-- The one accumulator `A` (in `P`) plus the entry `Q` in place:
+`vg_<curve>_point_jmadd`, or for `xyzz` `vg_<curve>_point_zmadd`, its `ZZZ` in
+`O`'s `z` (slot `2`). -/
+def accAdd : Prog isa :=
+  if K.xyzz then opsCall K.F "zmadd" (maddZIP sId pId qId 2) K.u
+  else opsCall K.F "jmadd" (jmaddIP sId pId qId) K.u
+
+/-- `A = 2 A` in place for `a = -3`: `vg_<curve>_point_jdbl`, or for `xyzz`
+`vg_<curve>_point_zdbl`. -/
+def accDbl3 : Prog isa :=
+  if K.xyzz then opsCall K.F "zdbl" (dblZM3IP sId pId 2) K.u
+  else opsCall K.F "jdbl" (dblJMulT sId pId) K.u
+
+/-- `A = 2 A` in place for any `a`, read from the point functions' slot:
+`vg_<curve>_point_jdbla`, or for `xyzz` `vg_<curve>_point_zdbla`. -/
+def accDblA : Prog isa :=
+  if K.xyzz then opsCall K.F "zdbla" (dblZAIP sId pId 2) K.u
+  else opsCall K.F "jdbla" (dblJAIP sId pId) K.u
+
+/-- `A` to homogeneous coordinates in place: `vg_<curve>_point_jtoh`, or for
+`xyzz` `vg_<curve>_point_ztoh`. -/
+def accToh : Prog isa :=
+  if K.xyzz then opsCall K.F "ztoh" (ztohIP pId 2) K.u
+  else opsCall K.F "jtoh" (jtohIP sId pId) K.u
+
+/-- `A = Q`, an affine entry (`Z = 1`): for `xyzz` also `ZZZ = 1`. -/
+def accLoad : List Instr :=
+  copyPt K.L.M.n K.P K.Q ++ (if K.xyzz then copy (2 * K.L.M.n) K.O.z K.Q.z else [])
+
+end TCombCfg
+
 /-- `Z` for `c = v`, in `r11 = c + 2²² i`, through `r4`. -/
 def hcIs (v : Nat) : List Instr := [.dp .and .r4 .r11 (.imm 255), .cmp .r4 (.imm (BitVec.ofNat 32 v))]
 
@@ -231,7 +269,12 @@ between the rounds (`vg_<curve>_point_jdbl`). For `s = 2` and `N` bits with
 `2^N < 2 n`, `Proof/Weierstrass/HambSafeTwo.lean` shows every addition exact
 but the last, for which the caller sets the result of the scalars it fails
 for. At the end `A` goes to homogeneous coordinates in place
-(`vg_<curve>_point_jtoh`), and `R = A`. -/
+(`vg_<curve>_point_jtoh`), and `R = A`.
+
+With `K.xyzz`, `A` is in XYZZ coordinates instead, its `ZZZ` in `O`'s `z`:
+`vg_<curve>_point_zmadd` adds (madd-2008-s), `vg_<curve>_point_zdbl`
+doubles (`a = -3`) or `vg_<curve>_point_zdbla` (any `a`), and
+`vg_<curve>_point_ztoh` goes to homogeneous coordinates. -/
 
 namespace TCombCfg
 
@@ -242,15 +285,14 @@ signed entry to `Q`, loaded to `A` if it is the first, else added to it in
 place, and `Z` for `c = 0`. -/
 def stepS (hb s : Nat) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (K.hentry hb s) <| .seq (.block (K.hfirst s)) <|
-  .seq (.ite .eq (.block (copyPt K.L.M.n K.P K.Q)) (opsCall K.F "jmadd" (jmaddIP sId pId qId) K.u))
-    (.block hlast)
+  .seq (.ite .eq (.block K.accLoad) K.accAdd) (.block hlast)
 
 /-- Round `i`, from `r11 = J + 2²² i`: its combs from the top down
 (`stepS`), then, but for round `0`, `A = 2 A` and `r11 = J + 2²² (i - 1)`,
 with `Z` for round `0`. -/
 def roundS (hb s : Nat) : Prog isa :=
   .seq (.loop (K.stepS hb s) .ne) <| .seq (.block [testCounter]) <|
-  .ite .eq (.block []) <| .seq (opsCall K.F "jdbl" (dblJMulT sId pId) K.u) <|
+  .ite .eq (.block []) <| .seq K.accDbl3 <|
   .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J)),
     testCounter]
 
@@ -262,7 +304,7 @@ def combS (hb s : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
   .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 (4194304 * (s - 1)))),
     .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))])) <|
   .seq (.loop (K.roundS hb s) .ne) <|
-  .seq (opsCall K.F "jtoh" (jtohIP sId pId) K.u) (.block (copyPt K.L.M.n K.L.R K.P))
+  .seq K.accToh (.block (copyPt K.L.M.n K.L.R K.P))
 
 end TCombCfg
 

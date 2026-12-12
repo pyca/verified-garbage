@@ -1600,28 +1600,28 @@ pub(crate) mod vg_p384_mul_mod_p;
 pub(crate) mod vg_p384_mul_mod_p_umaal;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_point_jdbl.rs"]
-pub(crate) mod vg_p384_point_jdbl;
+#[path = "internal/vg_p384_point_zdbl.rs"]
+pub(crate) mod vg_p384_point_zdbl;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_point_jdbl_umaal.rs"]
-pub(crate) mod vg_p384_point_jdbl_umaal;
+#[path = "internal/vg_p384_point_zdbl_umaal.rs"]
+pub(crate) mod vg_p384_point_zdbl_umaal;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_point_jmadd.rs"]
-pub(crate) mod vg_p384_point_jmadd;
+#[path = "internal/vg_p384_point_zmadd.rs"]
+pub(crate) mod vg_p384_point_zmadd;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_point_jmadd_umaal.rs"]
-pub(crate) mod vg_p384_point_jmadd_umaal;
+#[path = "internal/vg_p384_point_zmadd_umaal.rs"]
+pub(crate) mod vg_p384_point_zmadd_umaal;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_point_jtoh.rs"]
-pub(crate) mod vg_p384_point_jtoh;
+#[path = "internal/vg_p384_point_ztoh.rs"]
+pub(crate) mod vg_p384_point_ztoh;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_point_jtoh_umaal.rs"]
-pub(crate) mod vg_p384_point_jtoh_umaal;
+#[path = "internal/vg_p384_point_ztoh_umaal.rs"]
+pub(crate) mod vg_p384_point_ztoh_umaal;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_sub_mod_p.rs"]

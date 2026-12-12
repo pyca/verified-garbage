@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
 /-! # brainpoolP512r1's generator by Hamburg's signed comb on 32-bit ARM
 
-Hamburg's comb with one Jacobian accumulator and the formulas inlined
+Hamburg's comb with one XYZZ accumulator and the formulas inlined
 (`Impl/Weierstrass/Arm/TCombSSI.lean`, `Cfg.hGenSSW`; brainpoolP512r1's eight-word coordinates do not fit
 the point functions') of `42` combs of `6` teeth `2` bits apart and a top comb of `4`, with the curve's
 tables (`Impl/BrainpoolP512r1/HComb2Table.lean`), on the bits of `k mod n`, which no scalar below `n` needs
@@ -27,7 +27,7 @@ def brainpoolp512r1CombWith (u : Bool) : TCombCfg :=
   let c := VG.Impl.Ecdsa.Arm.brainpoolp512r1With u
   { L := c.ladderCfg, F := c.SP, w := 6, J := 42, tsym := "VG_BRAINPOOLP512R1_HCOMB"
     start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO,
-    neg := c.sl VG.Impl.Ecdsa.Arm.DX, u := u, qBase := c.sl VG.Impl.Ecdsa.Arm.TX }
+    neg := c.sl VG.Impl.Ecdsa.Arm.DX, u := u, qBase := c.sl VG.Impl.Ecdsa.Arm.TX, xyzz := true }
 
 def brainpoolp512r1Comb : TCombCfg := brainpoolp512r1CombWith false
 

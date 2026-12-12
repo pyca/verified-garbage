@@ -7,7 +7,7 @@ public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 
 /-! # secp256k1's generator by Hamburg's signed comb on 32-bit ARM
 
-Hamburg's comb (`Impl/Weierstrass/Arm/TCombSS.lean`, `Cfg.hGenSS`: one Jacobian accumulator, its combs from
+Hamburg's comb (`Impl/Weierstrass/Arm/TCombSS.lean`, `Cfg.hGenSS`: one XYZZ accumulator, its combs from
 the top down, with incomplete additions, the doubling for any `a`, and no tail) of `21` combs of `6` teeth `2`
 bits apart and a top comb of `2`, with secp256k1's tables (`Impl/Secp256k1/HComb2Table.lean`), on the bits
 of `k mod n`, which no scalar below `n` needs a fix after (`O`'s `Y` alone). -/
@@ -22,7 +22,7 @@ def secp256k1CombWith (u : Bool) : TCombCfg :=
   let c := VG.Impl.Ecdsa.Arm.secp256k1With u
   { L := c.ladderCfg, F := c.SP, w := 6, J := 21, tsym := "VG_SECP256K1_HCOMB"
     start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.Arm.ZERO,
-    neg := c.sl VG.Impl.Ecdsa.Arm.ACC, u := u }
+    neg := c.sl VG.Impl.Ecdsa.Arm.ACC, u := u, xyzz := true }
 
 def secp256k1Comb : TCombCfg := secp256k1CombWith false
 
