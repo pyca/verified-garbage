@@ -925,16 +925,17 @@ theorem zmul_ne_inf_of_ndvd (hC : Law C) {P : Point C} (hP : onCurve C P = true)
 `B` at `hb`, reduced, with only the registers of `powClob` and the memory of
 `writes` changed, for `B` whose last addition is exact (`hlast`). -/
 theorem combS_ok (h : STop K C P tbl hb w') (hC : Law C) (hS : SSafe C (2 * (K.w * K.J + w')))
-    (hf3 : CombForm.ofA C.p C.a ≠ .m3) {s : State} {base T : Addr} {B : Nat}
+    {s : State} {base T : Addr} {B : Nat}
     (hw : WsReg s base) (ht : TableMem s T (tableWords K C tbl)) (sym : s.syms K.tsym = T)
     (hdF : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩)
     (zero : wordsVal s.mem base K.zero K.L.M.n = 0)
     (bits : ∀ q < 2 * (K.w * K.J + w'), s.mem (off base (hb + q)) = if B.testBit q then 1 else 0)
     (coeffA : wordsVal s.mem base K.L.S.a K.L.M.n = C.a * 2 ^ (64 * K.L.M.n) % C.p)
     (coeffB : wordsVal s.mem base K.L.S.b3 K.L.M.n = (3 * C.b) * 2 ^ (64 * K.L.M.n) % C.p)
+    {bm : Nat} (hbm : bm = C.b * 2 ^ (64 * K.L.M.n) % C.p)
     (hlast : ¬ (C.n : Int) ∣ (2 * gPart B (sTs K.w K.J w') 1 0 + gPart B (sTs K.w K.J w') 0 1 -
       gDig B 0 K.w 0)) :
-    WP isa (K.combS hb w') s fun t =>
+    WP isa (K.combS hb w' (CombForm.ofA C.p C.a) bm) s fun t =>
       Rk powClob s t ∧ Unch base (writes K) s.mem t.mem ∧
       (∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal t.mem base x K.L.M.n < C.p) ∧
       Rep C (tmv C K.L.M.n base t K.L.R.x) (tmv C K.L.M.n base t K.L.R.y) (tmv C K.L.M.n base t K.L.R.z)
@@ -958,15 +959,28 @@ theorem combS_ok (h : STop K C P tbl hb w') (hC : Law C) (hS : SSafe C (2 * (K.w
   have nowrap := hw.nowrap
   have hbE := hc.bitsEnd
   have hbT := h.top.bitsEnd
-  refine WP.seq (WP.mono_syms (ladderSetup_ok hw hc.layout.point) fun u ⟨ku, ou₀, cp⟩ syu => ?_)
-  obtain ou : Unch base (writes K) s.mem u.mem := ou₀.cover fun w hw' => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw'
-    subst hw'
-    exact ⟨_, by simp [writes], Nat.le_refl _, Nat.le_refl _⟩
-  obtain ua : wordsVal u.mem base (aAt K.L.M.n) K.L.M.n = wordsVal s.mem base K.L.S.a K.L.M.n := cp.2.2.2.1
+  obtain bmlt : bm < 2 ^ (64 * K.L.M.n) := by
+    rw [hbm]
+    exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne C.p))) (Nat.le_of_lt hc.modulus.m_lt)
+  refine WP.seq (wp_append (WP.mono_syms (ladderSetup_ok hw hc.layout.point) fun u₀ ⟨ku₀, ou₀, cp⟩ syu₀ => ?_))
+  refine WP.mono_syms (formSetup_ok K hc.layout (hw.of_kp ku₀) (CombForm.ofA C.p C.a) bmlt)
+    fun u ⟨ku₁, ob, bv, bm'⟩ syu₁ => ?_
+  obtain ku : Kp [.r4, .r11] s u := (ku₀.mono (by decide)).trans (ku₁.mono (by decide))
+  obtain syu : u.syms = s.syms := by rw [syu₁, syu₀]
+  obtain ou : Unch base (writes K) s.mem u.mem := by
+    refine (ou₀.trans ob.unch).cover fun w hw' => ?_
+    simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw'
+    rcases hw' with rfl | rfl
+    · exact ⟨_, by simp [writes], Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨(oAt K.L.M.n, 4096 - oAt K.L.M.n), by simp [writes], by dsimp only; omega_using [hb3, ha, hq, hp, ho],
+        by dsimp only; omega_using [h1, h2, he, hb3, ha, hq, hp, ho]⟩
+  obtain ua : wordsVal u.mem base (aAt K.L.M.n) K.L.M.n = wordsVal s.mem base K.L.S.a K.L.M.n := by
+    rw [ob.wordsVal (.inl (by omega_using [he, hb3, ha])) (by omega_using [h1, h2, he, hb3, ha, nowrap]), cp.2.2.2.1]
   obtain ub : wordsVal u.mem base (b3At K.L.M.n) K.L.M.n =
       (CombForm.ofA C.p C.a).b3 C.b * 2 ^ (64 * K.L.M.n) % C.p := by
-    rw [cp.2.2.2.2, coeffB, b3_neS hf3]
+    by_cases hf3 : CombForm.ofA C.p C.a = .m3
+    · rw [bv hf3, hbm, hf3]; rfl
+    · rw [bm' hf3, cp.2.2.2.2, coeffB, b3_neS hf3]
   obtain zu : wordsVal u.mem base K.zero K.L.M.n = 0 := by
     rw [ou.wordsVal (by
         intro r hr

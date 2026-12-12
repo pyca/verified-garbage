@@ -81,11 +81,11 @@ mask of a nonzero `Z` (`zMask`), and `R` kept under it. -/
 def zeroFix : List Instr :=
   K.zMask ++ selPt K.L.M.n K.L.R ⟨K.zero, K.Q.z, K.zero⟩ K.L.R
 
-/-- The comb: `a` and `3b` to the point functions' slots, round `1`, `P`
+/-- The comb: `a` and `3b` (`b` for `a = -3`, `formSetup`) to the point functions' slots, round `1`, `P`
 doubled in place, round `0`, then `R = P` in homogeneous coordinates, or
 `(0 : 1 : 0)` for `O`. -/
-def combS (hb w' : Nat) : Prog isa :=
-  .seq (.block (ladderSetup K.L)) <| .seq (K.roundS hb w' 1 true) <|
+def combS (hb w' : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
+  .seq (.block (ladderSetup K.L ++ K.formSetup f bm)) <| .seq (K.roundS hb w' 1 true) <|
   .seq (opsCall K.F "jdbla" (dblJAIP sId pId)) <| .seq (K.roundS hb w' 0 false) <|
   .seq (opsCall K.F "jtoh" (jtohIP sId pId)) (.block (copyPt K.L.M.n K.L.R K.P ++ K.zeroFix))
 

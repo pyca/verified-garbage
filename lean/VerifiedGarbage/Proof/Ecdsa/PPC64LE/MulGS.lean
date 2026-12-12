@@ -37,7 +37,7 @@ open VG.Proof.Weierstrass.PPC64LE.Mont VG.Proof.Weierstrass.PPC64LE.TComb VG.Pro
 addition is exact for every scalar below `n` (`hnx`). -/
 theorem hGenSG_ok (hc : CfgOk c) (hn4 : 4 ≤ c.n) {K : TCombCfg} {P : Spec.Weierstrass.Point c.C}
     {tbl : List (List (Nat × Nat))} {w' : Nat} (h : STop K c.C P tbl (c.sl DX) w') (hC : Law c.C)
-    (hS : SSafe c.C (2 * (K.w * K.J + w'))) (hf3 : CombForm.ofA c.C.p c.C.a ≠ .m3)
+    (hS : SSafe c.C (2 * (K.w * K.J + w')))
     (hnx : ∀ k' < c.C.n, ¬ (c.C.n : Int) ∣
       (2 * gPart (k' + c.hC0 (2 * (K.w * K.J + w'))) (sTs K.w K.J w') 1 0 +
         gPart (k' + c.hC0 (2 * (K.w * K.J + w'))) (sTs K.w K.J w') 0 1 -
@@ -106,14 +106,14 @@ theorem hGenSG_ok (hc : CfgOk c) (hn4 : 4 ≤ c.n) {K : TCombCfg} {P : Spec.Weie
         (zmul (2 * gPart (k % c.C.n + c.hC0 (2 * (K.w * K.J + w'))) (sTs K.w K.J w') 1 0 +
           gPart (k % c.C.n + c.hC0 (2 * (K.w * K.J + w'))) (sTs K.w K.J w') 0 0) P))
     (fun t t' e h => by simpa only [tmv, e] using h)
-    (fun t hwt O syt trd twr => WP.mono (combS_ok h hC hS hf3 hwt ((ht.unch (by rw [ku.rd, ku.wr]) ou hWb hd).unch
+    (fun t hwt O syt trd twr => WP.mono (combS_ok h hC hS hwt ((ht.unch (by rw [ku.rd, ku.wr]) ou hWb hd).unch
         (by rw [trd, twr]) O (fun w hw' => by rw [List.mem_singleton.mp hw']; dsimp only; omega_arith) hd)
       (by rw [syt, syu]; exact sym) hd
       (by rw [keepG t O _ (by simp), keepW _ (by simp), zero]) (fun q hq => by
         rw [O.byte (fun w hw' => by rw [List.mem_singleton.mp hw']; dsimp only; omega_arith) (by omega_arith)]
         exact bu q (Nat.lt_of_lt_of_le hq hNn))
       (by rw [keepG t O _ (by simp), keepW _ (by simp), coeffA]) (by rw [keepG t O _ (by simp), keepW _ (by simp), coeffB])
-      (hnx _ hkn))
+      (bm := c.mont c.C.b) (by rw [hKn]; rfl) (hnx _ hkn))
       fun t' ⟨rk, ut, lt, rep⟩ => ⟨rk, ut, lt, rep⟩))
     fun t ⟨rk, ut, lt, rep⟩ => ⟨rku.trans rk, ((unch_hPrepWf hn4 ou).trans ut).cover hcover, ?_, ?_⟩
   · rw [hKn, hRx, hRy, hRz] at lt; exact lt
