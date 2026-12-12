@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.InterleaveTable
 import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombJP
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 import VerifiedGarbage.Proof.Weierstrass.AArch64.MontSaves
 import VerifiedGarbage.Proof.X25519.AArch64.Ops
@@ -489,6 +490,16 @@ structure HWChecks (K : TCombCfg) (size : Nat) (mc : List Instr) : Prop where
   scal : mc.all (VG.AArch64.Interleave.scalOk .x0 .x21 size) = true
   vec : (K.selPass 0 K.M.n .x21).all (VG.AArch64.Interleave.vecOk .x21 K.tblBytes) = true
   mcv : mc.all (fun i => (vdstOf i).isNone) = true
+  mc30 : mc.all (fun i => !clobbers i .x30) = true
+
+/-- Code that writes no instruction to `x30` and calls nothing keeps it. -/
+theorem WP.nox30 {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s Q)
+    (hc : (instrs c).all (fun i => !clobbers i .x30) = true) (hn : c.noCalls = true) :
+    WP isa c s fun s' => Q s' ∧ s'.gpr .x30 = s.gpr .x30 := by
+  obtain ⟨t, s', he, hq⟩ := h
+  refine ⟨t, s', he, hq, Exec.gpr (fun i hi => ?_) he (.inl hn)⟩
+  have := List.all_eq_true.mp hc i hi
+  simpa using this
 
 theorem v29_not_sel : ∀ c ≤ 4, VReg.v29 ∉ (selA c).wr ++ (selB c).wr := by decide
 
@@ -505,14 +516,16 @@ theorem wovenMadd_ok (K : TCombCfg) {size : Nat} {mc : List Instr} (hck : HWChec
       q.syms = u.syms → WP isa (.block mc) q Q) :
     WP isa (.block (K.maddW mc)) u fun t => Q t ∧
       (∀ i < K.M.n, t.v ((selA K.M.n).acc.getD i .v0) = if 1 ≤ a then ldE K.M.n 0 u a i .x21 else 0) ∧
-      t.v .v29 = u.v .v29 ∧ t.v .v19 = u.v .v19 := by
+      t.v .v29 = u.v .v29 ∧ t.v .v19 = u.v .v19 ∧ t.gpr .x30 = u.gpr .x30 := by
   unfold TCombCfg.maddW
   refine VG.AArch64.Interleave.WP.weave_tab hck.scal hck.vec (tabApart_of hs hx hout) ?_
   refine WP.mono_syms (passV_ok K (tb := .x21) (o := 0) (c := K.M.n) hck.n4 (by omega_using []) (by decide) ha hH2
     hH hHlt h18 h19 h28 fun e he i hi => by rw [hx]; exact tbl_region hreg (by omega_using []) e he i hi)
     fun q ⟨vq, _, q19, _, kq⟩ syq => ?_
-  refine WP.mono (WP.novec (h q kq.mem (fun r => kq.gpr r List.not_mem_nil) kq.rd kq.wr kq.sp syq) hck.mcv)
-    fun t ⟨ht, tv⟩ => ⟨ht, fun i hi => by rw [tv, vq i hi], ?_, by rw [tv, q19]⟩
+  refine WP.mono (WP.nox30 (WP.novec (h q kq.mem (fun r => kq.gpr r List.not_mem_nil) kq.rd kq.wr kq.sp syq)
+    hck.mcv) (by simpa only [instrs] using hck.mc30) rfl)
+    fun t ⟨⟨ht, tv⟩, t30⟩ => ⟨ht, fun i hi => by rw [tv, vq i hi], ?_, by rw [tv, q19],
+      by rw [t30, kq.gpr _ List.not_mem_nil]⟩
   rw [tv, kq.v _ (v29_not_sel _ hck.n4)]
 
 end VG.Proof.Weierstrass.AArch64

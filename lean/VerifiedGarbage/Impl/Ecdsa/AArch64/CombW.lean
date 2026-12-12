@@ -6,7 +6,7 @@ public import VerifiedGarbage.Impl.Weierstrass.AArch64.TCombHW
 /-! # ECDSA on AArch64: the fixed-base comb with XYZZ additions woven with the selections
 
 `comb c src w nf t madd ar`: Hamburg's signed comb in two rounds of `nf` full combs of `w` teeth
-and a top comb of `t` (`TCombCfg.combHW`), every mixed addition `madd` (the woven addition,
+and a top comb of `t` (`combHW`, one group), every mixed addition `madd` (the woven addition,
 inline or called), the doubling and the conversion `ar`'s, its one table the curve's `c.tbl`,
 from the bits of `k + c₀` for the scalar `k` at the slot `src`
 (`c₀ = (2^N - 1 - n) / 2`, `N = 2 (w nf + t)`), which make them the signed teeth of `k`.
@@ -31,6 +31,6 @@ def comb (c : Cfg) (src w nf t : Nat) (madd : Prog isa) (ar : VG.Impl.Mont.Mod �
     Prog isa :=
   .seq (.block (WinCfg.addConst c.n (c.sl src) (c.sl T0) (c0 c w nf t))) <|
   .seq (bits (c.sl T0) (bitsAt c.n 0) (8 * (c.n + 1))) <|
-  TCombCfg.combHW (cfg c w nf) 2 t madd ar
+  combHW [⟨cfg c w nf, 0⟩] ⟨(cfg c w nf).topCfg 2 t, (cfg c w nf).topRow 2 t⟩ 2 madd ar
 
 end VG.Impl.Ecdsa.AArch64.CombW

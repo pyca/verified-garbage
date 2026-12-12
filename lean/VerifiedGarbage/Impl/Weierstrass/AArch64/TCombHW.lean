@@ -44,51 +44,107 @@ def maddCallW (name : String) (mc : List Instr) : Prog isa :=
   .seq (.block [.vop (.ins .d2 .v29 0 .x30)]) <|
   .seq (.call name (.block (K.maddW mc))) (.block [.umov .x .x30 .v29 0])
 
-/-- Comb `x19`'s digit in round `i` (in `x2`), its table's address in `x21` and the broadcasts
-of its magnitude, for the woven selection. -/
-def prepW (s i : Nat) : List Instr :=
-  K.hdigit s i ++ K.selSetupW ++ [.movz .x .x5 1 0] ++ selBcast
+end VG.Impl.Weierstrass.AArch64.TCombCfg
+
+namespace VG.Impl.Weierstrass.AArch64
+
+open VG.AArch64 VG.Impl.Mont VG.Impl.Mont.AArch64 VG.Impl.Weierstrass
+
+/-- A group of full combs of the comb: its configuration (its teeth `w`, its `J = s · count`
+combs of all rounds, its first bit `bits`, the bytes of its bits `kbytes`; the field, slots and
+table `tsym` the comb's), and its first row in the table, in rows of its own `2^(w - 1)`
+entries. -/
+structure TCombGroup where
+  K : TCombCfg
+  row : Nat
+
+namespace TCombGroup
+
+variable (g : TCombGroup)
+
+/-- `x21` = the address of the group's row `x19` (the table's row `row + x19`), from the static
+`tsym`'s, through `x17` (and `x16`, for a row past the first). -/
+def selSetupG : List Instr :=
+  if g.row = 0 then g.K.selSetupW
+  else [.adrSym .x21 g.K.tsym, .movz .x .x17 (BitVec.ofNat 16 g.K.tblBytes) 0, .addImm .x .x16 .x19 g.row,
+    .mul .x .x17 .x16 .x17, .add .x .x21 .x21 .x17]
+
+/-- Comb `x19`'s digit in round `i` (in `x2`), its row's address in `x21` and the broadcasts of
+its magnitude, for the woven selection. -/
+def prepG (s i : Nat) : List Instr := g.K.hdigit s i ++ g.selSetupG ++ [.movz .x .x5 1 0] ++ selBcast
 
 /-- The selection's accumulators stored to `E`, and comb `x19`'s entry negated in round `i` if
 its top tooth is clear. -/
-def finW (s i : Nat) : List Instr :=
-  selStore K.M.n 0 (K.M.n / 2) K.E.x ++ selStore K.M.n (K.M.n / 2) (K.M.n / 2) K.E.y ++ K.hnegY s i
+def finG (s i : Nat) : List Instr :=
+  selStore g.K.M.n 0 (g.K.M.n / 2) g.K.E.x ++ selStore g.K.M.n (g.K.M.n / 2) (g.K.M.n / 2) g.K.E.y ++
+    g.K.hnegY s i
 
 /-- With comb `x19`'s entry in `E`: `x19 -= 1`, then comb `x19`'s selection woven with
 `A = A + E` (`madd`), stored to `E` and negated. -/
-def stepHW (s i : Nat) (madd : Prog isa) : Prog isa :=
-  .seq (.block (.subImm .x .x19 .x19 1 :: K.prepW s i)) <| .seq madd (.block (K.finW s i))
+def stepG (s i : Nat) (madd : Prog isa) : Prog isa :=
+  .seq (.block (.subImm .x .x19 .x19 1 :: g.prepG s i)) <| .seq madd (.block (g.finG s i))
 
-/-- Round `i`'s full combs, the last's entry in `E`: the steps down to comb `0`, then its
-addition (its woven selection unused). -/
-def fullHW (s i : Nat) (madd : Prog isa) : Prog isa :=
-  .seq (.loop (K.stepHW s i madd) (.nonzero .x .x19)) madd
+/-- The group's last comb's entry, in round `i`, into `E` (negated), by the selection alone
+(`selectL`): its digit and sign with `x19` the comb, its row with `x19` the table's row. -/
+def firstG (s i : Nat) : Prog isa :=
+  if g.row = 0 then
+    .seq (.block (.movz .x .x19 (BitVec.ofNat 16 (g.K.J / s - 1)) 0 :: g.K.hdigit s i)) <|
+    .seq g.K.selectL (.block (g.K.hnegY s i))
+  else
+    .seq (.block (.movz .x .x19 (BitVec.ofNat 16 (g.K.J / s - 1)) 0 :: g.K.hdigit s i ++
+      [.movz .x .x19 (BitVec.ofNat 16 (g.row + g.K.J / s - 1)) 0])) <|
+    .seq g.K.selectL
+      (.block (.movz .x .x19 (BitVec.ofNat 16 (g.K.J / s - 1)) 0 :: g.K.hnegY s i))
 
-/-- Round `i`'s top comb's entry in `E`, then `A = A + E` woven with the selection of the round's
-last full comb, stored to `E` and negated. -/
-def topHW (s t i : Nat) (madd : Prog isa) : Prog isa :=
-  .seq (K.topEntry s t i) <|
-  .seq (.block (.movz .x .x19 (BitVec.ofNat 16 (K.J / s - 1)) 0 :: K.prepW s i)) <|
-  .seq madd (.block (K.finW s i))
+/-- `A = A + E` woven with the selection of the group's last comb in round `i`, stored to `E`
+and negated. -/
+def nextG (s i : Nat) (madd : Prog isa) : Prog isa :=
+  .seq (.block (.movz .x .x19 (BitVec.ofNat 16 (g.K.J / s - 1)) 0 :: g.prepG s i)) <|
+  .seq madd (.block (g.finG s i))
+
+/-- The top comb's entry of round `i` (a group of one comb), negated if its top tooth is clear,
+in `E`: its digit and sign with `x19 = 0`, its entry from its row (`x19 = row`). -/
+def topEntryG (s i : Nat) : Prog isa :=
+  .seq (.block ([.movz .x .x19 0 0] ++ g.K.hdigit s i ++ [.movz .x .x19 (BitVec.ofNat 16 g.row) 0])) <|
+  .seq g.K.selectL <|
+  .block ([.movz .x .x19 0 0] ++ g.K.hnegY s i)
+
+end TCombGroup
+
+/-- The groups' full combs of round `i`, the first group's last comb's entry in `E`: each group's
+steps down to its comb `0`, whose addition is woven with the next group's last comb's
+selection, or, for the last group, with a selection left unused. -/
+def groupsHW (s i : Nat) (madd : Prog isa) : List TCombGroup → Prog isa
+  | [] => .block []
+  | g :: gs =>
+    .seq (.loop (g.stepG s i madd) (.nonzero .x .x19)) <|
+    match gs with
+    | [] => madd
+    | h :: _ => .seq (h.nextG s i madd) (groupsHW s i madd gs)
 
 /-- The rounds `i - 1` down to `0`: the accumulator doubled (by `ar`'s program), the top comb's
-entry added, then the full combs'. -/
-def roundsHW (s t : Nat) (madd : Prog isa) (ar : Mod → List FOp → Prog isa) : Nat → Prog isa
+entry added, woven with the first group's last comb's selection, then the groups' combs. -/
+def roundsHW (A : Pt) (M : Mod) (S : RcbSlots) (zzz : Nat) (gs : List TCombGroup) (top : TCombGroup)
+    (s : Nat) (madd : Prog isa) (ar : Mod → List FOp → Prog isa) : Nat → Prog isa
   | 0 => .block []
-  | i + 1 => .seq (ar K.M (dblZAIP K.S K.A K.zzz)) <| .seq (K.topHW s t i madd) <|
-      .seq (K.fullHW s i madd) (roundsHW s t madd ar i)
+  | i + 1 =>
+    .seq (ar M (dblZAIP S A zzz)) <| .seq (top.topEntryG s i) <|
+    .seq (match gs with | [] => .block [] | g :: _ => g.nextG s i madd) <|
+    .seq (groupsHW s i madd gs) (roundsHW A M S zzz gs top s madd ar i)
 
-/-- The comb (`combHJT`'s), its mixed additions `madd` woven with the selections: `A` the top
-comb's entry of round `s - 1` (`ZZ = ZZZ = 1`), the round's last full comb's entry selected,
-the full combs' added, then the later rounds (`roundsHW`); then `A` in homogeneous coordinates
-(`ztohIP`, by `ar`'s program), with `Y = 1` where `Z = 0` (`outFix`). -/
-def combHW (s t : Nat) (madd : Prog isa) (ar : Mod → List FOp → Prog isa) : Prog isa :=
-  .seq (K.topEntry s t (s - 1)) <|
-  .seq (.block (copyPt K.M.n K.A K.E ++ copy K.M.n K.zzz K.E.z)) <|
-  .seq (.block (.movz .x .x19 (BitVec.ofNat 16 (K.J / s - 1)) 0 :: K.hdigit s (s - 1))) <|
-  .seq K.selectL <| .seq (.block (K.hnegY s (s - 1))) <|
-  .seq (K.fullHW s (s - 1) madd) <|
-  .seq (K.roundsHW s t madd ar (s - 1)) <|
-  .seq (ar K.M (ztohIP K.A K.zzz)) (.block K.outFix)
+/-- Hamburg's signed comb (`TCombHJ.combHJT`'s), in groups of full combs `gs` (the last starting
+at bit 0) and a top comb `top`, its mixed additions `madd` woven with the selections: `A` the top
+comb's entry of round `s - 1` (`ZZ = ZZZ = 1`), the first group's last comb's entry selected,
+the groups' combs added, then the later rounds (`roundsHW`); then `A` in homogeneous coordinates
+(`ztohIP`, by `ar`'s program), with `Y = 1` where `Z = 0` (`outFix`). The field, slots and table
+are the top comb's configuration's, which every group's shares. -/
+def combHW (gs : List TCombGroup) (top : TCombGroup) (s : Nat) (madd : Prog isa)
+    (ar : Mod → List FOp → Prog isa) : Prog isa :=
+  .seq (top.topEntryG s (s - 1)) <|
+  .seq (.block (copyPt top.K.M.n top.K.A top.K.E ++ copy top.K.M.n top.K.zzz top.K.E.z)) <|
+  .seq (match gs with | [] => .block [] | g :: _ => g.firstG s (s - 1)) <|
+  .seq (groupsHW s (s - 1) madd gs) <|
+  .seq (roundsHW top.K.A top.K.M top.K.S top.K.zzz gs top s madd ar (s - 1)) <|
+  .seq (ar top.K.M (ztohIP top.K.A top.K.zzz)) (.block top.K.outFix)
 
-end VG.Impl.Weierstrass.AArch64.TCombCfg
+end VG.Impl.Weierstrass.AArch64
