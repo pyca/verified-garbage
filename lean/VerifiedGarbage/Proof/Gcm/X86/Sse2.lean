@@ -386,7 +386,7 @@ theorem reduceV_eq (z o : BitVec 128) : reduceV z o = z ^^^ o ^^^ o >>> 1 ^^^ o 
   have e1 : o >>> 1 = _ := shr_eval o (r := 1) (k := 63) (by decide) (by decide) (by decide)
   have e2 : o >>> 2 = _ := shr_eval o (r := 2) (k := 62) (by decide) (by decide) (by decide)
   have e7 : o >>> 7 = _ := shr_eval o (r := 7) (k := 57) (by decide) (by decide) (by decide)
-  rw [reduceV, s8, BitVec.ushiftRight_xor_distrib, BitVec.ushiftRight_xor_distrib,
+  rw [reduceV]; dsimp only; rw [s8, BitVec.ushiftRight_xor_distrib, BitVec.ushiftRight_xor_distrib,
     psllq_psllq o (m := 57) (n := 5) (k := 62) (by decide) (by decide) (by decide) (by decide),
     psllq_psllq o (m := 62) (n := 1) (k := 63) (by decide) (by decide) (by decide) (by decide),
     psrlq_psrlq o (m := 1) (n := 1) (k := 2) (by decide) (by decide) (by decide) (by decide),
