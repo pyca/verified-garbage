@@ -13,14 +13,12 @@ vg_p521_comb_point:
 	and x11, x10, #0x3f
 	and x10, x10, #0xff
 	str x10, [x0, #1520]
-	movz x16, #76, lsl #0
-	sub x16, x16, x17
-	movz x1, #137, lsl #0
-	mul x1, x16, x1
-	lsr x1, x1, #11
-	movz x17, #15, lsl #0
-	mul x17, x1, x17
-	sub x16, x16, x17
+	umov x16, v21.d[0]
+	movz x17, #14, lsl #0
+	subs x1, x16, x17
+	add x17, x16, #1
+	csel x17, x1, x17, hs
+	mov v21.d[0], x17
 	movz x17, #9216, lsl #0
 	mul x16, x16, x17
 	adrp x17, {VG_P521_COMB}
