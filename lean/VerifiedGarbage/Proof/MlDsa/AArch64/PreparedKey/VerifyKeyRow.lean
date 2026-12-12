@@ -1,51 +1,111 @@
 module
 
-public import VerifiedGarbage.Proof.MlDsa.AArch64.PreparedKey.ReadCache
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.W1
-public import VerifiedGarbage.Proof.MlDsa.HighPackContract
-public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Verify
-import VerifiedGarbage.Proof.MlDsa.DecideAt
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.InverseTable
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MontDot
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.W1
 public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
+public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Verify
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.Optimized
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.Verify
 public import VerifiedGarbage.Impl.Sha3.AArch64.Sha3.Vector
-import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
-public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.AddSubVerified
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTableWords
-import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseVerified
+public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Call
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.Optimized
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.OptimizedState
-import VerifiedGarbage.Proof.MlDsa.Verify.Mem
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.W1
-public import VerifiedGarbage.TCB.AArch64.Target
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttCallTiming
-public import VerifiedGarbage.Proof.MlDsa.Arith.Mem
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Round.Arith
-public import VerifiedGarbage.Proof.MlDsa.Contract
-public import VerifiedGarbage.Proof.MlDsa.MontgomeryContract
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseStaticCore
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MontDotVerified
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.MontDot
-import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedCalls
-import VerifiedGarbage.Proof.Framework.AArch64.Syms
-import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Compute
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttCall
-import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.MlKem.Arith
-import VerifiedGarbage.Proof.MlKem.AArch64.Common
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.Framework.Lit
+public import VerifiedGarbage.Proof.MlDsa.AArch64.PreparedKey.ReadCache
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Round.Arith
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Round.Basic
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.OptimizedState
+public import VerifiedGarbage.Proof.MlDsa.Arith.Mem
+public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
+public import VerifiedGarbage.Proof.MlDsa.Contract
+public import VerifiedGarbage.Proof.MlDsa.HighPackContract
+public import VerifiedGarbage.Proof.MlDsa.MontgomeryContract
+public import VerifiedGarbage.TCB.AArch64.Target
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+import VerifiedGarbage.Proof.Framework.AArch64.Syms
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Block
-import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Framework.CallLay
-import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
-import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Round.Basic
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.Taint
+import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
+import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.AddSubVerified
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseMemoryCorrect
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseSpecPre
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTableWords
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTiming
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttCall
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttCallTiming
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.W1
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedCalls
+import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Compute
+import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
+import VerifiedGarbage.Proof.MlDsa.DecideAt
+import VerifiedGarbage.Proof.MlDsa.Verify.Mem
+import VerifiedGarbage.Proof.MlKem.AArch64.Common
+import VerifiedGarbage.Proof.MlKem.Arith
+
+/-! ## From `InverseContract.lean` -/
+
+@[expose] public section
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
+open VG VG.AArch64 VG.Spec.MlDsa
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse
+
+def inverseK : Contract isa where
+  pre s := tableRegion (s.syms "VG_MLDSA_INV_FOLDED")∈s.rd++s.wr ∧
+    outputRegion (s.gpr .x0)∈s.wr ∧
+    (tableRegion (s.syms "VG_MLDSA_INV_FOLDED")).Disjoint (outputRegion (s.gpr .x0)) ∧
+    InverseTable.Artifact s.mem (s.syms "VG_MLDSA_INV_FOLDED") ∧ Reduced s.mem (s.gpr .x0)
+  post s t := PolyIs t.mem (s.gpr .x0) (montgomeryNttInv (polyAt s.mem (s.gpr .x0)))
+  pub s t := s.gpr .x0=t.gpr .x0 ∧ s.sp=t.sp ∧
+    s.syms "VG_MLDSA_INV_FOLDED"=t.syms "VG_MLDSA_INV_FOLDED"
+
+theorem inverse_ct : ConstantTime isa inverseK.pre inverseK.pub staticCode := by
+  intro s t tr₁ tr₂ s' t' _ _ hp he₁ he₂
+  apply staticCode_ct s t tr₁ tr₂ s' t' trivial trivial ?_ he₁ he₂
+  refine ⟨VG.Proof.MlKem.AArch64.agree_of hp.2.1 ?_,?_⟩
+  · intro r hr
+    have he : r=.x0 := by simpa only [List.mem_singleton] using hr
+    subst r; exact hp.1
+  · intro name hn
+    have he : name="VG_MLDSA_INV_FOLDED" := by simpa only [List.mem_singleton] using hn
+    subst name; exact hp.2.2
+
+end VG.Proof.MlDsa.AArch64.Optimized.Inverse
+
+end
+
+/-! ## From `InverseVerified.lean` -/
+
+section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
+open VG VG.AArch64 VG.Spec.MlDsa
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse
+
+theorem inverse_correct (s : State) (hp : inverseK.pre s) :
+    ∃ trace t, Exec isa staticCode s trace t ∧ abiPreserved s t ∧ inverseK.post s t := by
+  obtain ⟨htr,hw,hsep,ht,hred⟩ := hp
+  obtain ⟨tr,t,he,hk,_,_,hm⟩ := staticCode_words_ok ht htr hw hsep
+  have hv := inverseMem_field (m := s.mem) (p := s.gpr .x0) ⟨hred,rfl⟩
+  rw [← hm] at hv
+  exact ⟨tr,t,he,coreKeep_abi hk,hv⟩
+
+end VG.Proof.MlDsa.AArch64.Optimized.Inverse
+
+end
+
+end
 
 /-! ### `MlDsa.AArch64.Verify.OptimizedRowStart`, which this module and modules that import it used -/
 

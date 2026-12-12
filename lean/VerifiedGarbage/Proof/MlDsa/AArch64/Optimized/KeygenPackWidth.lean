@@ -1,27 +1,233 @@
 module
 
-import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
-import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
-import VerifiedGarbage.Proof.Framework.AArch64.Exec
-import VerifiedGarbage.Proof.Framework.AArch64.Simd64
-import VerifiedGarbage.Proof.Framework.AArch64.Tbl
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.KeygenPackWritten
-import VerifiedGarbage.Proof.MlDsa.Pack.Arith
-import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.BitPack
-import VerifiedGarbage.Proof.MlDsa.Pack.Stream
-import VerifiedGarbage.Proof.Framework.Offset
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.KeygenPack
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.HighPackInit
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.KeygenPackFields
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseVec
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.BitPack
 public import VerifiedGarbage.Proof.MlDsa.Pack.Written
+public import VerifiedGarbage.Proof.MlKem.AArch64.Vec
+public import VerifiedGarbage.Proof.MlKem.AArch64.Wp
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+import VerifiedGarbage.Proof.Framework.AArch64.Simd
+import VerifiedGarbage.Proof.Framework.AArch64.Simd64
+import VerifiedGarbage.Proof.Framework.AArch64.SimdMem
+import VerifiedGarbage.Proof.Framework.AArch64.Tbl
+import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
-import VerifiedGarbage.Proof.Framework.AArch64.SimdMem
-public import VerifiedGarbage.Proof.MlKem.AArch64.Wp
-import VerifiedGarbage.Proof.Framework.Block
-public import VerifiedGarbage.Proof.MlKem.AArch64.Vec
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Range
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.KeygenPack
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.KeygenPackVec
+import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.KeygenPackWritten
+import VerifiedGarbage.Proof.MlDsa.Pack.Arith
+import VerifiedGarbage.Proof.MlDsa.Pack.Stream
+
+/-! ### `MlDsa.AArch64.Optimized.KeygenPackField`, which this module and modules that import it used -/
+
+section
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.KeygenPack
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64 (Keep)
+open VG.Impl.MlDsa.AArch64.Optimized.KeygenPack
+
+def fieldValue (v : VReg → BitVec 128) (j : Nat) : BitVec 64 :=
+  (vword (v (if j<4 then .v0 else .v1)) (j%4)).setWidth 64
+
+def joined (d j : Nat) (acc value : BitVec 64) : BitVec 64 :=
+  if d*j%64=0 then value else acc ||| (value <<< (d*j%64))
+
+def fieldAcc (d j : Nat) (acc value : BitVec 64) : BitVec 64 :=
+  if d*j%64+d>64 then value >>> (64-d*j%64) else joined d j acc value
+
+def fieldMem (d j : Nat) (m : Mem) (out : Addr) (acc value : BitVec 64) : Mem :=
+  if d*j%64+d≥64 then m.writeW (out+BitVec.ofNat 64 (d*j/64*8)) (joined d j acc value) else m
+
+theorem field_ok (d j : Nat) (hd : d≤20) (hj : j<8) (s : State)
+    (hw : d*j%64+d≥64 → InRegions s.wr (s.gpr .x2+BitVec.ofNat 64 (d*j/64*8)) 8) :
+    WP isa (.block (field d j)) s fun t =>
+      ((t.gpr .x9=fieldAcc d j (s.gpr .x9) (fieldValue s.v j) ∧
+        t.mem=fieldMem d j s.mem (s.gpr .x2) (s.gpr .x9) (fieldValue s.v j)) ∧
+       Keep [.x9,.x10,.x11] s t) ∧ t.v=s.v := by
+  apply VG.Proof.MlKem.AArch64.WP.keepV (by dsimp only [field]; (repeat' split) <;> rfl)
+  refine VG.Proof.MlDsa.AArch64.Arith.WP.keep _ ?_ (by dsimp only [field]; (repeat' split) <;> rfl) (hv:=by dsimp only [field]; (repeat' split) <;> rfl)
+  have hs : d*j%64<64 := Nat.mod_lt _ (by decide)
+  have hj4 : j%4<4 := Nat.mod_lt _ (by decide)
+  have hidx : j%4*32<128 := by omega_using []
+  have hd64 : ¬64≤d := by omega_using [hd]
+  have hd64' : ¬64<d := by omega_using [hd]
+  have hprod : d*j≤20*7 := Nat.mul_le_mul hd (by omega_using [hj])
+  have ho : d*j/64*8<4096*8 := by omega_using [hprod]
+  have ho8 : d*j/64*8%8=0 := by omega_using []
+  by_cases hzero : d*j%64=0
+  · by_cases hfull : d*j%64+d≥64
+    · omega
+    · have hnot : ¬d*j%64+d>64 := by omega_using [hd, hzero]
+      simp only [field,hzero,↓reduceIte,List.cons_append,List.nil_append,fieldAcc,joined,fieldMem]
+      arun [Option.bind_some,exec,Impl.MlKem.AArch64.mov,addr,Size.bytes,State.store,State.read,Mem.writeW,fieldValue,vword,hidx,Nat.zero_add,hd64,hd64']
+  · by_cases hfull : d*j%64+d≥64
+    · by_cases hcross : d*j%64+d>64
+      · have hshift : 64-d*j%64<64 := by omega_using [hd, hj, hs, hj4, hidx, hd64, hd64', hprod, ho, ho8, hzero, hfull, hcross]
+        simp only [field,hzero,hfull,hcross,↓reduceIte,List.cons_append,List.nil_append,fieldAcc,joined,fieldMem]
+        arun [Option.bind_some,exec,Impl.MlKem.AArch64.mov,addr,Size.bytes,State.store,State.read,Mem.writeW,fieldValue,vword,hidx,hw hfull,hs,ho,ho8,hshift]
+      · simp only [field,hzero,hfull,hcross,↓reduceIte,List.cons_append,List.nil_append,fieldAcc,joined,fieldMem]
+        arun [Option.bind_some,exec,Impl.MlKem.AArch64.mov,addr,Size.bytes,State.store,State.read,Mem.writeW,fieldValue,vword,hidx,hw hfull,hs,ho,ho8]
+    · have hcross : ¬d*j%64+d>64 := by omega_using [hfull]
+      simp only [field,hzero,hfull,hcross,↓reduceIte,List.cons_append,List.nil_append,fieldAcc,joined,fieldMem]
+      arun [Option.bind_some,exec,Impl.MlKem.AArch64.mov,addr,Size.bytes,State.store,State.read,Mem.writeW,fieldValue,vword,hidx,hs]
+
+end VG.Proof.MlDsa.AArch64.Optimized.KeygenPack
+
+end
+
+end
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.KeygenPack
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64 (Keep)
+open VG.Impl.MlDsa.AArch64.Optimized.KeygenPack
+
+structure FieldState where
+  mem : Mem
+  acc : BitVec 64
+
+def fieldStep (d : Nat) (out : Addr) (value : Nat → BitVec 64) (j : Nat) (s : FieldState) : FieldState :=
+  ⟨fieldMem d j s.mem out s.acc (value j),fieldAcc d j s.acc (value j)⟩
+
+def fieldsRun (d : Nat) (out : Addr) (value : Nat → BitVec 64) (s : FieldState) : Nat → FieldState
+  | 0 => s
+  | j+1 => fieldStep d out value j (fieldsRun d out value s j)
+
+theorem fields_ok (d c : Nat) (hd : d≤20) (hc : c≤8) (s : State)
+    (hw : ∀off,off+8≤d*c/8 → InRegions s.wr (s.gpr .x2+BitVec.ofNat 64 off) 8) :
+    WP isa (.block ((List.range c).flatMap (field d))) s fun t =>
+      Keep [.x9,.x10,.x11] s t ∧ t.v=s.v ∧
+      t.mem=(fieldsRun d (s.gpr .x2) (fieldValue s.v) ⟨s.mem,s.gpr .x9⟩ c).mem ∧
+      t.gpr .x9=(fieldsRun d (s.gpr .x2) (fieldValue s.v) ⟨s.mem,s.gpr .x9⟩ c).acc := by
+  let I := fun j t=>Keep [.x9,.x10,.x11] s t ∧ t.v=s.v ∧
+    t.mem=(fieldsRun d (s.gpr .x2) (fieldValue s.v) ⟨s.mem,s.gpr .x9⟩ j).mem ∧
+    t.gpr .x9=(fieldsRun d (s.gpr .x2) (fieldValue s.v) ⟨s.mem,s.gpr .x9⟩ j).acc
+  refine wp_range_flatMap (M:=isa) I (fun j t hj ht=>?_) c (Nat.le_refl _) s
+    ⟨Keep.refl _ _,rfl,rfl,rfl⟩
+  rcases ht with ⟨hk,hv,hm,ha⟩
+  refine WP.mono (field_ok d j hd (by omega_using [hc, hj]) t ?_) fun u ⟨⟨⟨hu9,hum⟩,hu⟩,huv⟩ => ?_
+  · intro hf
+    have hprod : d*(j+1)≤d*c := Nat.mul_le_mul_left d (by omega_using [hj])
+    rw [Nat.mul_succ] at hprod
+    simpa only [hk.wr,hk.get .x2] using hw (d*j/64*8) (by omega_using [hf, hprod])
+  · refine ⟨(hk.trans hu).mono,huv.trans hv,?_,?_⟩
+    · rw [hum,hk.get .x2,hv,hm,ha]
+      rfl
+    · rw [hu9,hv,ha]
+      rfl
+
+theorem fieldsRun_values (d : Nat) (out : Addr) (v w : Nat → BitVec 64) (s : FieldState)
+    {n : Nat} (h : ∀j<n,v j=w j) : fieldsRun d out v s n=fieldsRun d out w s n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [fieldsRun,fieldsRun,ih (by intro j hj; exact h j (by omega_using [hj]))]
+    simp only [fieldStep,h n (by omega_using [])]
+
+theorem fieldsRun_acc_irrel (d : Nat) (hd : d≤20) (out : Addr) (v : Nat → BitVec 64)
+    (m : Mem) (a b : BitVec 64) {n : Nat} (hn : 0<n) :
+    fieldsRun d out v ⟨m,a⟩ n=fieldsRun d out v ⟨m,b⟩ n := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    by_cases h : n=0
+    · subst n
+      have h64 : ¬64≤d := by omega_using [hd]
+      have h64' : ¬64<d := by omega_using [hd]
+      simp only [fieldsRun,fieldStep,fieldMem,fieldAcc,joined,Nat.mul_zero,Nat.zero_mod,
+        Nat.zero_add,h64,h64',↓reduceIte]
+    · rw [fieldsRun,fieldsRun,ih (by omega_using [h])]
+
+end VG.Proof.MlDsa.AArch64.Optimized.KeygenPack
+
+end
+
+/-! ### `MlDsa.AArch64.Optimized.KeygenPackWord`, which this module and modules that import it used -/
+
+section
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.KeygenPack
+open VG VG.AArch64 VG.Spec.MlDsa
+
+def encoded (b : Nat) (x : BitVec 32) : BitVec 32 :=
+  Inverse.signCorrected (BitVec.ofNat 32 b-x)
+
+theorem encoded_int {b : Nat} {x : BitVec 32} (hb : b<q) (hx : x.toNat<q) :
+    (BitVec.ofNat 32 b-x).toInt=(b:Int)-x.toNat := by
+  have hq : q=8380417 := rfl
+  have ht := BitVec.toInt_eq_toNat_cond (BitVec.ofNat 32 b-x)
+  rw [BitVec.toNat_sub,BitVec.toNat_ofNat] at ht
+  omega_using [hb, hx, hq, ht]
+
+theorem encoded_nat {b : Nat} {x : BitVec 32} (hb : b<q) (hx : x.toNat<q) :
+    (encoded b x).toNat=(b+q-x.toNat)%q := by
+  have hq : q=8380417 := rfl
+  have hv := encoded_int hb hx
+  have hi := Inverse.signCorrected_int (BitVec.ofNat 32 b-x) (by rw [hv]; omega_using [hx, hq]) (by rw [hv]; omega_using [hb, hq])
+  rw [hv] at hi
+  have ht := BitVec.toInt_eq_toNat_cond (encoded b x)
+  change (encoded b x).toInt=_ at hi
+  rw [hq]
+  by_cases h : x.toNat≤b
+  · rw [ite_eq_right (by omega_using [h])] at hi
+    omega
+  · rw [ite_eq_left (by omega_using [h])] at hi
+    omega
+
+theorem encoded_bpVal {b : Nat} {x : BitVec 32} (hb : b<q) (hx : x.toNat<q) :
+    (encoded b x).toNat=Pack.bpVal b x := by
+  rw [encoded_nat hb hx]
+  unfold Pack.bpVal
+  rw [show x.setWidth 64=BitVec.ofNat 64 x.toNat by simp,Pack.subModQ_toNat hb hx]
+
+end VG.Proof.MlDsa.AArch64.Optimized.KeygenPack
+
+end
+
+end
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Optimized.KeygenPack
+open VG VG.AArch64
+open VG.Proof.MlKem.AArch64 (VChg wp_vop)
+open VG.Impl.MlDsa.AArch64.Optimized.KeygenPack
+
+theorem convert_ok {s : State} {rest : List Instr} {Q : State → Prop}
+    (r : VReg) (hr : r∉[VReg.v4,.v16,.v17]) (b : Nat)
+    (hb : ∀e<4,vword (s.v .v16) e=BitVec.ofNat 32 b)
+    (hq : ∀e<4,vword (s.v .v17) e=8380417#32)
+    (k : ∀t,VChg [r,.v4] s t →
+      (∀e<4,vword (t.v r) e=encoded b (vword (s.v r) e)) → WP isa (.block rest) t Q) :
+    WP isa (.block (convert r++rest)) s Q := by
+  have hr4 : r≠.v4 := by simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at hr; exact hr.1
+  have hr17 : r≠.v17 := by simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at hr; exact hr.2.2
+  refine wp_vop (d:=r) rfl fun a ha => wp_vop (d:=.v4) rfl fun c hc =>
+    wp_vop (d:=.v4) rfl fun d hd => wp_vop (d:=r) rfl fun t ht => ?_
+  refine k t ((((ha.chg.trans hc.chg).trans hd.chg).trans ht.chg).mono (by simp)) ?_
+  intro e he
+  rw [ht.v,VG.AArch64.vword_map2 _ _ _ he,hd.get r hr4,hc.get r hr4,
+    hd.v,Inverse.word_and,hc.v,VG.AArch64.vword_map2 _ _ _ he,
+    hc.get .v17 (by decide),ha.get .v17 (Ne.symm hr17),hq e he,
+    ha.v,VG.AArch64.vword_map2 _ _ _ he,hb e he]
+  rfl
+
+end VG.Proof.MlDsa.AArch64.Optimized.KeygenPack
+
+end
 
 /-! ### `MlDsa.AArch64.Optimized.KeygenPackWidth`, which this module and modules that import it used -/
 
@@ -103,7 +309,6 @@ theorem tail_ok (nb : Nat) (hn : TailWidth nb) (s : State)
     simp only [Nat.reduceDiv,Nat.reduceMod,Nat.reduceMul,Nat.reduceAdd,Nat.reduceSub]
     arun [exec,addr,State.store,State.read,Size.bytes,Option.bind_some,h0,h1,Mem.writeW,BitVec.add_assoc,←BitVec.shiftRight_add]
     all_goals rfl
-
 
 end VG.Proof.MlDsa.AArch64.Optimized.KeygenPack
 
@@ -557,7 +762,6 @@ theorem smallWord_byte (G k n : Nat) {j : Nat} (hj : j<n) :
 theorem written_small (G k n : Nat) (m : Mem) (out : Addr) :
     Written m (m.writeW out (BitVec.ofNat (8*n) (G/2^(8*k)))) out n (fun j=>byteOf G (k+j)) :=
   (written_word m out n _).congr fun _j hj=>smallWord_byte G k n hj
-
 
 theorem slice_zero (G sh w : Nat) (h : sh+w≤64) :
     ((BitVec.ofNat 64 G)>>>sh).setWidth w=BitVec.ofNat w (G/2^sh) := by
