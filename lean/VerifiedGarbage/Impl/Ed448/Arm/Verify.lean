@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ed448.Arm.Shake
 public import VerifiedGarbage.Impl.Scrub.Arm
 public import VerifiedGarbage.Impl.Ed448.Arm.VerifyEquation
+public import VerifiedGarbage.Impl.ICall.Arm
 
 /-!
 # Ed448 verification on ARMv7
@@ -27,7 +28,10 @@ the 114-byte hash (at `HASH`) and the challenge `k` (at `K`). Then:
   `scratch + 208`; each absorption after the first starts at the position
   the previous one returned (moved from `r0` to `r2`);
 * `k`, the hash reduced modulo `L` (`vg_ed448_scalar_reduce`);
-* the result of `vg_ed448_verify_equation(pk, signature, k, scratch)`.
+* the result of `vg_ed448_verify_equation(pk, signature, k, scratch)`, the
+  same code for either multiplication of the field: it calls it by the
+  address this function first stores in its frame, at `MULSLOT`, after `k`
+  (`ldr r12, [sp, #MULSLOT]; blx r12`, `Code.viaSlotAt`).
 
 Every address and branch depends only on the pointers and the lengths.
 -/
@@ -70,11 +74,27 @@ def reduceArgs : List Instr := setup [(.r0, .frame K), (.r1, .frame HASH), (.r2,
 def equationArgs : List Instr :=
   setup [(.r0, .caller 0 0), (.r1, .caller 5 0), (.r2, .frame K), (.r3, scr 0)] []
 
+/-- Where in the frame the address of the field's multiplication is, for
+`vg_ed448_verify_equation` (after `k`). -/
+def MULSLOT : Nat := 220
+
+/-- The address of the field's multiplication `u` at `sp + MULSLOT`, where
+`vg_ed448_verify_equation` loads it from before each call of it. -/
+def mulSlot (u : Bool) : List Instr :=
+  [.adrSym .r0 (Impl.X448.Arm.mulName u), .addSp .r12 MULSLOT, .str .r0 .r12 0]
+
+/-- `vg_ed448_verify_equation`, which calls the multiplication by the
+address at `sp + MULSLOT`. -/
+def equation (u : Bool) : Prog isa :=
+  VG.Impl.Arm.Code.viaSlotAt (Impl.X448.Arm.mulName u) MULSLOT (Impl.Ed448.Arm.verifyEquation u)
+
+/-- The call of `vg_ed448_verify_equation`, the multiplication's address in the frame. -/
+def equationCall (u : Bool) : Prog isa :=
+  .seq (.block (mulSlot u)) (callWith equationArgs "vg_ed448_verify_equation" (equation u))
+
 def body (u : Bool) : Prog isa :=
   .seq (.block hdr) <| .seq hash <|
-  .seq (callWith reduceArgs "vg_ed448_scalar_reduce" Impl.Ed448.Arm.scalarReduce)
-    (callWith equationArgs ("vg_ed448_verify_equation" ++ Impl.X448.Arm.suffix u)
-      (Impl.Ed448.Arm.verifyEquation u))
+  .seq (callWith reduceArgs "vg_ed448_scalar_reduce" Impl.Ed448.Arm.scalarReduce) (equationCall u)
 
 /-- `ctxlen < 256`: Z set exactly when `ctxlen >> 8 = 0`. -/
 def check : List Instr := [.mov .r12 (.shifted .r2 .lsr 8), .cmp .r12 (.imm 0)]

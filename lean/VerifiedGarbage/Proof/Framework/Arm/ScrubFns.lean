@@ -111,4 +111,42 @@ theorem inames_viaRegAt {n : String} {r : Reg} {c : Prog isa} (hc : VG.Proof.Arm
     · exact ih hc m hm
   | icall _ _ _ _ _ _ => simp only [VG.Proof.Arm.Code.icallFree, Bool.false_eq_true] at hc
 
+
+/-- Code without indirect calls, made to call `n` by its address in a stack
+slot, calls indirectly only `n`. -/
+theorem inames_viaSlotAt {n : String} {off : Nat} {c : Prog isa} (hc : VG.Proof.Arm.Code.icallFree c = true) :
+    ∀ m ∈ inames (Impl.Arm.Code.viaSlotAt n off c), m = n := by
+  induction c with
+  | block is => intro m hm; cases hm
+  | seq a b iha ihb | ite _ a b iha ihb =>
+    simp only [VG.Proof.Arm.Code.icallFree, Bool.and_eq_true] at hc
+    intro m hm
+    simp only [Impl.Arm.Code.viaSlotAt, inames, List.mem_append] at hm
+    exact hm.elim (iha hc.1 m) (ihb hc.2 m)
+  | loop b _ ih | frame _ b _ ih => exact ih hc
+  | call m' b ih =>
+    intro m hm
+    simp only [Impl.Arm.Code.viaSlotAt] at hm
+    split at hm
+    · simp only [Impl.Arm.callSlot, Impl.Arm.callReg, Code.icalls, inames, List.append_nil, List.nil_append,
+        List.mem_cons] at hm
+      exact hm.elim id (ih hc m)
+    · exact ih hc m hm
+  | icall _ _ _ _ _ _ => simp only [VG.Proof.Arm.Code.icallFree, Bool.false_eq_true] at hc
+
+
+/-- Calling `n` by its address in a stack slot takes no more stack. -/
+theorem armStack_viaSlotAt (n : String) (off : Nat) (c : Prog isa) :
+    armStack (Impl.Arm.Code.viaSlotAt n off c) = armStack c := by
+  induction c with
+  | block is => rfl
+  | seq a b iha ihb | ite _ a b iha ihb => simp only [Impl.Arm.Code.viaSlotAt, armStack, iha, ihb]
+  | loop b _ ih => simp only [Impl.Arm.Code.viaSlotAt, armStack, ih]
+  | frame i b _ ih => cases i <;> simp only [Impl.Arm.Code.viaSlotAt, armStack, ih]
+  | call m b ih =>
+    simp only [Impl.Arm.Code.viaSlotAt]
+    split <;> simp only [Impl.Arm.callSlot, Impl.Arm.callReg, Code.icalls, armStack, ih, Nat.zero_max,
+      Nat.max_zero]
+  | icall _ _ _ _ _ _ => rfl
+
 end VG.Arm.Scrub

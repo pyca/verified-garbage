@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubFns
 public import VerifiedGarbage.Proof.Ed448.CombFacts
 public import VerifiedGarbage.Proof.Ed448.Facts
 import VerifiedGarbage.Proof.Sha3.Arm.Absorb
@@ -103,15 +104,16 @@ theorem signCached_codeOk (u : Bool) : CodeOk (Impl.Ed448.Arm.SignCached.code u)
     List.length_nil]
   decide
 
-theorem verify_codeOk (u : Bool) : CodeOk (Impl.Ed448.Arm.Verify.code u) 280 := by
-  obtain ⟨a1, a2⟩ := absorb_codeOk
-  obtain ⟨p1, p2⟩ := pad_codeOk
-  obtain ⟨q1, q2⟩ := squeeze_codeOk
+theorem verify_stack (u : Bool) : armStack (Impl.Ed448.Arm.Verify.code u) ≤ 280 := by
+  obtain ⟨a1, -⟩ := absorb_codeOk
+  obtain ⟨p1, -⟩ := pad_codeOk
+  obtain ⟨q1, -⟩ := squeeze_codeOk
   rw [Nat.le_zero] at a1 p1 q1
-  simp only [CodeOk,
+  simp only [
     Impl.Ed448.Arm.reduce114, Impl.Ed448.Arm.scalarReduce, Impl.Ed448.Arm.Shake.zeroState,
     Impl.Ed448.Arm.Shake.absorb, Impl.Ed448.Arm.Shake.pad, Impl.Ed448.Arm.Shake.squeeze,
     Impl.Ed448.Arm.Verify.hash, Impl.Ed448.Arm.Verify.body, Impl.Ed448.Arm.Verify.code,
+    Impl.Ed448.Arm.Verify.equationCall, Impl.Ed448.Arm.Verify.equation, armStack_viaSlotAt,
     Impl.Ed448.Arm.root, Impl.Ed448.Arm.decode, Impl.Ed448.Arm.recBit, Impl.Ed448.Arm.vrecode,
     Impl.Ed448.Arm.vtableInit, Impl.Ed448.Arm.vtableStep, Impl.Ed448.Arm.vtable, Impl.Ed448.Arm.vaddIf,
     Impl.Ed448.Arm.vcombIf, Impl.Ed448.Arm.vdoubleAdd, Impl.Ed448.Arm.vstep, Impl.Ed448.Arm.vloop,
@@ -119,11 +121,28 @@ theorem verify_codeOk (u : Bool) : CodeOk (Impl.Ed448.Arm.Verify.code u) 280 := 
     Impl.Ed448.Arm.vcmp, Impl.Ed448.Arm.vfinish, Impl.Ed448.Arm.vbefore, Impl.Ed448.Arm.vafter,
     Impl.Ed448.Arm.verifyEquation, Impl.X448.Arm.fn, Impl.X448.Arm.subFn, Impl.X448.Arm.callFn,
     Impl.X448.Arm.Op.code, Impl.X448.Arm.ops, Impl.X448.Arm.sqn, Impl.Ed25519.Arm.Whole.callWith,
-    Impl.Ed25519.Arm.Whole.wrap, armStack, noIcall, a1, a2, p1, p2, q1, q2,
-    (Proof.X448.Arm.Scrub.ops_shape _ _).2.1, (Proof.X448.Arm.Scrub.ops_shape _ _).2.2,
-    (Proof.X448.Arm.Scrub.mulFn_shape _).2.1, (Proof.X448.Arm.Scrub.mulFn_shape _).2.2, Bool.and_self,
+    Impl.Ed25519.Arm.Whole.wrap, armStack, a1, p1, q1,
+    (Proof.X448.Arm.Scrub.ops_shape _ _).2.1, (Proof.X448.Arm.Scrub.mulFn_shape _).2.1,
     Nat.max_self, List.length_cons, List.length_nil]
   decide
+
+/-- `vg_ed448_verify` calls indirectly only the field's multiplication, from
+`vg_ed448_verify_equation`. -/
+theorem verify_fns (u : Bool) :
+    fnsCall (Impl.Ed448.Arm.Verify.code u) [Impl.X448.Arm.mulName u] [] = true := by
+  obtain ⟨-, a2⟩ := absorb_codeOk
+  obtain ⟨-, p2⟩ := pad_codeOk
+  obtain ⟨-, q2⟩ := squeeze_codeOk
+  have hr : noIcall Impl.Ed448.Arm.scalarReduce = true := by
+    simp only [Impl.Ed448.Arm.scalarReduce, Impl.Ed448.Arm.reduce114, noIcall, Bool.and_self]
+  simp only [fnsCall, Impl.Ed448.Arm.Verify.code, Impl.Ed448.Arm.Verify.body, Impl.Ed448.Arm.Verify.hash,
+    Impl.Ed448.Arm.Verify.equationCall, Impl.Ed448.Arm.Shake.zeroState, Impl.Ed448.Arm.Shake.absorb,
+    Impl.Ed448.Arm.Shake.pad, Impl.Ed448.Arm.Shake.squeeze, Impl.Ed25519.Arm.Whole.callWith,
+    Impl.Ed25519.Arm.Whole.wrap, inames, inames_of_noIcall a2, inames_of_noIcall p2, inames_of_noIcall q2,
+    inames_of_noIcall hr, List.nil_append, List.append_nil, List.all_eq_true, decide_eq_true_eq]
+  intro m hm
+  exact .inl (by
+    rw [inames_viaSlotAt (Proof.Ed448.Arm.Verify.equation_icallFree (fv := u)) m hm]; exact List.mem_singleton_self _)
 
 theorem publicKeyOut (stack : Nat) :
     PostOut (Spec.Ed448.publicKeyContract abi stack) (Spec.Ed448.publicKeySig.retBits 32) :=
@@ -149,9 +168,9 @@ theorem signCachedOut (stack : Nat) :
       rw [bytesAt_of hb.1 (Nat.le_refl 114)]
       exact h
 
-theorem verifyOut (stack : Nat) :
-    PostOut (Spec.Ed448.verifyContract abi stack) (Spec.Ed448.verifySig.retBits 32) :=
-  postOut_of_local (leak := some _) ScrubAbi.plain fun
+theorem verifyOut (fns : List String) (stack : Nat) :
+    PostOut (Spec.Ed448.verifyContract (abi.withFns fns) stack) (Spec.Ed448.verifySig.retBits 32) :=
+  postOut_of_local (leak := some _) (ScrubAbi.plain.withFns fns) fun
     | [_, _, _, _, _, _, _], m, m₁, m₂, r, _, _, h => by
       change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _] _ _ _ m₁ r at h
       change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _] _ _ _ m₂ r
@@ -179,14 +198,14 @@ theorem signCached (u : Bool) :
       verified := SignCached.signCached_verified Proof.Ed448.baseComb_ok }
     (Scrub.signCachedOut _) (scrubSideF_of (Scrub.signCached_codeOk u) Scrub.frameOk_280 _)
 
-/-- `vg_ed448_verify`, with either multiplication of the field. -/
+/-- `vg_ed448_verify`, with either multiplication of the field, whose address is public. -/
 theorem verify (u : Bool) :
-    VerifiedScrubbed target (Impl.Ed448.Arm.Fn.verify u) (Spec.Ed448.verifyContract abi 280) 32 :=
-  verifiedScrubbedAll (api := Spec.Ed448.verifyApi)
-    { code := Impl.Ed448.Arm.Verify.code u
-      verified := Verify.verify_verified
-        (Proof.Ed448.Arm.verifyEquation_ok Proof.Ed448.recover_ok Proof.Ed448.verifyEqComb_ok)
-        (Proof.Ed448.Arm.verifyEquation_ct Proof.Ed448.recover_ok) }
-    (Scrub.verifyOut _) (scrubSideF_of (Scrub.verify_codeOk u) Scrub.frameOk_280 _)
+    VerifiedScrubbed target (Impl.Ed448.Arm.Fn.verify u)
+      (Spec.Ed448.verifyContract (abi.withFns [Impl.X448.Arm.mulName u]) 280) 32 :=
+  verifiedScrubbedAllFns (ts := []) ScrubAbi.plain
+    (Verify.verify_verified
+      (Proof.Ed448.Arm.verifyEquation_ok Proof.Ed448.recover_ok Proof.Ed448.verifyEqComb_ok)
+      (Proof.Ed448.Arm.verifyEquation_ct Proof.Ed448.recover_ok))
+    (Scrub.verifyOut _ _) (Scrub.verify_stack u) Scrub.frameOk_280 (Scrub.verify_fns u) rfl
 
 end VG.Proof.Ed448.Arm.Fn

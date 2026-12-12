@@ -1161,6 +1161,13 @@ vg_ed448_verify_umaal:
 	ldr r2, [sp, #288]
 	add r2, r2, #0
 	bl {vg_ed448_scalar_reduce}
+	movw r0, #:lower16:({vg_gf448_r16_mul_umaal}
+	movt r0, #:upper16:({vg_gf448_r16_mul_umaal}
+2:
+	add r0, pc
+3:
+	add r12, sp, #220
+	str r0, [r12, #0]
 	ldr r0, [sp, #248]
 	add r0, r0, #0
 	ldr r1, [sp, #268]
@@ -1168,7 +1175,7 @@ vg_ed448_verify_umaal:
 	add r2, sp, #160
 	ldr r3, [sp, #288]
 	add r3, r3, #0
-	bl {vg_ed448_verify_equation_umaal}
+	bl {vg_ed448_verify_equation}
 	add sp, sp, #248
 	add sp, sp, #24
 	ldr r12, [sp], #4
@@ -2361,6 +2368,13 @@ vg_ed448_verify:
 	ldr r2, [sp, #288]
 	add r2, r2, #0
 	bl {vg_ed448_scalar_reduce}
+	movw r0, #:lower16:({vg_gf448_r16_mul}
+	movt r0, #:upper16:({vg_gf448_r16_mul}
+2:
+	add r0, pc
+3:
+	add r12, sp, #220
+	str r0, [r12, #0]
 	ldr r0, [sp, #248]
 	add r0, r0, #0
 	ldr r1, [sp, #268]
