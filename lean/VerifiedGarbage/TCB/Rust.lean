@@ -373,6 +373,7 @@ def lineText (call : String) : Line → Option String
   | .sym s .ppcHa n => some (escapeBraces s ++ "{" ++ n ++ "} - 2b)@ha")
   | .sym s .ppcLo n => some (escapeBraces s ++ "{" ++ n ++ "} - 2b)@l")
   | .sym s .bare n => some (escapeBraces s ++ "{" ++ n ++ "}")
+  | .sym s .closeParen n => some (escapeBraces s ++ "{" ++ n ++ "})")
   | .sym _ .page _ | .sym _ .pageOff _ => none
   | .code .. => none
 

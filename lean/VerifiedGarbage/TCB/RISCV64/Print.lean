@@ -20,7 +20,7 @@ registers written by their ABI names (`a0`, `sp`, `zero`); a frame of 2048
 bytes or more (`alloc`, `free`) is its two `addi`s (see `push` in
 `Isa.lean`).
 
-The branches (`beqz`, `bnez`, `beq`, `bne`, `bltu`, `bgeu`), the jump (`j`)
+The branches (`beqz`, `bnez`, `beq`, `bne`, `bltu`, `bgeu`), the jump (`j`), a tail jump's `auipc` and `jalr` (`tailSym`)
 and `call`, whose bytes depend on where their target is, are printed as
 text for the assembler and linker to lay out, as is `lla` (see `Isa.lean`),
 whose operand is the static's symbol (`SymPart.bare`), which the assembler
@@ -84,6 +84,7 @@ def Instr.asm : Instr → List String
   | .addSp d imm => [s!"addi {d.name}, sp, {imm}"]
   | .lla d name => [s!"lla {d.name}, {name}"]
   | .jalr n => [s!"jalr ra, 0({n.name})"]
+  | .tailSym name _ => ["2:", s!"auipc t2, %pcrel_hi({name})", "jalr x0, %pcrel_lo(2b)(t2)"]
 
 /-- The lines of an instruction: each of its base instructions' text
 (`asm`) with the bytes of that instruction's word (`encode`, `insnBytes`),
@@ -97,7 +98,7 @@ def Instr.code (i : Instr) : List Line :=
 /-- Why `i` has no encoding (`encode`): an operand that does not fit its
 field; `none` for `lla`, which is text. -/
 def Instr.unencodable : Instr → Option String
-  | .lla .. => none
+  | .lla .. | .tailSym .. => none
   | i => if i.encode.isNone then some "an operand does not fit its field" else none
 
 def Cond.asm (c : Cond) (l : String) : String :=
@@ -117,6 +118,12 @@ def printer : Printer isa where
   call := "call"
   symLines
     | .lla d name => some [.sym s!"lla {d.name}, " .bare name]
+    -- A tail jump's (`Code.tail`, `tailJmp`): label 2 is private to it, the
+    -- `auipc` whose address its `jalr`'s `%pcrel_lo` names (structured control
+    -- flow uses 20, 21, …; repeated ones use the nearest 2b). The linker
+    -- resolves it, as a call.
+    | .tailSym name _ => some [.text "2:", .sym "auipc t2, %pcrel_hi(" .closeParen name,
+        .text "jalr x0, %pcrel_lo(2b)(t2)"]
     | _ => none
   unencodable := Instr.unencodable
 

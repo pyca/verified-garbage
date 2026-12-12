@@ -983,7 +983,13 @@ def tablesCall (c : Prog isa) (ts : List (String × List FnTable)) : Bool :=
 theorem addrs_length (i : Instr) (s s' : State) : (addrs i s).length = (addrs i s').length := by
   cases i <;> rfl
 
-theorem exec_unknowns {i : Instr} {s s' : State} (h : exec i s = some s') : s'.unknowns = s.unknowns := by
+/-- The unknowns an instruction takes: a tail jump's (`tailJmp`). -/
+def instrK : Instr → Nat
+  | .tailSym .. => 1
+  | _ => 0
+
+theorem exec_unknowns {i : Instr} {s s' : State} (h : exec i s = some s') :
+    s'.unknowns = fun n => s.unknowns (n + instrK i) := by
   unfold exec at h
   split at h
   all_goals first
@@ -996,12 +1002,15 @@ theorem exec_unknowns {i : Instr} {s s' : State} (h : exec i s = some s') : s'.u
        split at h <;> first | (cases h; rfl) | cases h)
     | cases h
 
+/-- Two runs of a block leave traces of the same length, and the same
+unknowns if they start with the same (a tail jump takes the same unknowns in
+both, `tailJmp`; no other instruction takes any). -/
 theorem execBlock_unknowns : ∀ {is : List Instr} {s₁ s₂ a b : State} {t₁ t₂ : List Leak},
     execBlock isa is s₁ = some (a, t₁) → execBlock isa is s₂ = some (b, t₂) →
-      t₁.length = t₂.length ∧ a.unknowns = s₁.unknowns ∧ b.unknowns = s₂.unknowns
+      t₁.length = t₂.length ∧ (s₁.unknowns = s₂.unknowns → a.unknowns = b.unknowns)
   | [], _, _, _, _, _, _, h₁, h₂ => by
     simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at h₁ h₂
-    obtain ⟨rfl, rfl⟩ := h₁; obtain ⟨rfl, rfl⟩ := h₂; exact ⟨rfl, rfl, rfl⟩
+    obtain ⟨rfl, rfl⟩ := h₁; obtain ⟨rfl, rfl⟩ := h₂; exact ⟨rfl, id⟩
   | i :: is, s₁, s₂, a, b, t₁, t₂, h₁, h₂ => by
     simp only [execBlock] at h₁ h₂
     cases e₁ : exec i s₁ with
@@ -1015,8 +1024,8 @@ theorem execBlock_unknowns : ∀ {is : List Instr} {s₁ s₂ a b : State} {t₁
         obtain ⟨p₂, hp₂, hq₂⟩ := Option.map_eq_some_iff.mp h₂
         obtain ⟨rfl, rfl⟩ := Prod.mk.inj hq₁
         obtain ⟨rfl, rfl⟩ := Prod.mk.inj hq₂
-        obtain ⟨hl, ha, hb⟩ := execBlock_unknowns (s₁ := u₁) (s₂ := u₂) (by rw [hp₁]) (by rw [hp₂])
-        refine ⟨?_, ha.trans (exec_unknowns e₁), hb.trans (exec_unknowns e₂)⟩
+        obtain ⟨hl, hab⟩ := execBlock_unknowns (s₁ := u₁) (s₂ := u₂) (by rw [hp₁]) (by rw [hp₂])
+        refine ⟨?_, fun hu => hab (by rw [exec_unknowns e₁, exec_unknowns e₂, hu])⟩
         simp only [List.length_append, List.length_map, hl, addrs_length i s₁ s₂]
 
 theorem push_unknowns {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) : s₁.unknowns = s.unknowns := by
@@ -1068,8 +1077,8 @@ theorem Exec.unknowns_agree {c : Prog isa} {s₁ s₁' : State} {t₁ : List Lea
     intro _ _ _ r₁ r₂ e₂ _ hu ht
     cases e₂ with
     | block h₂ =>
-      obtain ⟨hl, ha, hb⟩ := execBlock_unknowns h₁ h₂
-      exact ⟨(List.append_inj ht hl).1, ha.trans (hu.trans hb.symm)⟩
+      obtain ⟨hl, hab⟩ := execBlock_unknowns h₁ h₂
+      exact ⟨(List.append_inj ht hl).1, hab hu⟩
   | seq x₁ _ ih₁ ih₂ =>
     intro _ _ _ r₁ r₂ e₂ hf hu ht
     simp only [inames, List.mem_append] at hf

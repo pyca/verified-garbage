@@ -73,6 +73,8 @@ def dstOf : Instr → Option Reg
   | .addiw d .. | .logicImm _ d .. | .li d _ | .lui d _ | .shift _ _ d .. | .shiftReg _ _ d ..
   | .load _ d ..
   | .pop d | .addSp d _ | .lla d _ => some d
+  -- A tail jump's `auipc` (`tailJmp`).
+  | .tailSym .. => some .t2
   | .store .. | .push _ | .alloc _ | .free _ | .jalr _ => none
 
 section

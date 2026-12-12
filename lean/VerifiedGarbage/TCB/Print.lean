@@ -52,6 +52,8 @@ IA-32's `symPush` reserves label `2` for its adjacent call/address pair;
 its references use the nearest `2f`/`2b`, even with several such pairs.
 ARMv7's `adrSym` likewise reserves labels `2` and `3`, around its `add`,
 which its `movw` and `movt` reference as the nearest `2f` and `3f`.
+RISC-V's tail jump (`tailSym`) reserves label `2`, on its `auipc`, which its
+`jalr`'s `%pcrel_lo` references as the nearest `2b`.
 
 A printer's `funcAlign` is an assembler alignment directive (e.g.
 `.p2align 6`) that `VG.Rust.function` emits after everything else in the
@@ -106,6 +108,9 @@ inductive SymPart
   /-- The bare symbol, `<sym>`, as the operand of RISC-V's `lla`, which the
   assembler expands to `auipc` and `addi` of its PC-relative address. -/
   | bare
+  /-- The bare symbol, closing the parenthesis the text opened, `<sym>)`:
+  RISC-V's `%pcrel_hi(<sym>)` (a tail jump's `auipc`, `RISCV64.tailJmp`). -/
+  | closeParen
   deriving DecidableEq, Repr
 
 /-- A line of assembly: text, a call instruction of the function it names,

@@ -96,6 +96,9 @@ Modelling choices:
   constrains (see `TCB/Code.lean`). An indirect call is `jalr ra, 0(rs1)`
   (`icall`, the instruction of an indirect call, `Code.icall`): it calls
   the function at the address in `rs1`, and is otherwise the direct call's.
+  A tail jump (`Code.tail`) is `auipc t2` and `jalr x0` of a function's
+  symbol (`tailSym`), which writes no return address, and leaves an unknown
+  value in `t2` alone (`tailJmp`): it goes through no PLT entry.
   The function of each name is at the address of its symbol,
   `State.syms name`, as a static is (`ISA.fnAddr`). The call may go through a PLT entry
   (psABI, "Procedure Linkage Table"), whose code uses `t1` and `t3` (and
@@ -246,6 +249,12 @@ inductive Instr
   `rs1` (see `icall`). It only occurs as the instruction of an indirect call
   (`Code.icall`): as a straight-line instruction it faults. -/
   | jalr (n : Reg)
+  /-- A tail jump to the function `name`, `auipc t2, %pcrel_hi(name)` then
+  `jalr x0, %pcrel_lo(…)(t2)` (see `tailJmp`). It only occurs as
+  the instruction of a tail jump (`Code.tail`, `tailJump`), whose code is
+  then that of `name`: if `taken`, it changes what `tailJmp` says;
+  otherwise it faults, and the model never takes it. -/
+  | tailSym (name : String) (taken : Bool)
   deriving DecidableEq, Repr
 
 /-- Branch conditions: the comparison of a conditional branch. -/
@@ -296,6 +305,30 @@ here. -/
 def addr (s : State) (bytes : Nat) (n : Reg) (off : Nat) : Option Addr :=
   let a := s.gpr n + BitVec.ofNat 64 off
   if off < 2048 ∧ a.toNat % bytes = 0 then some a else none
+
+/-- What a tail jump to a function writes on its way there: the printer
+gives it as `auipc t2, %pcrel_hi(symbol)` then `jalr x0, %pcrel_lo(…)(t2)`
+(RV32I, "Integer Register-Immediate Instructions", AUIPC: "forms a 32-bit
+offset from the U-immediate, filling in the lowest 12 bits with zeros, adds
+this offset to the address of the AUIPC instruction, then places the result
+in rd"; "Unconditional Jumps", JALR with `rd = x0`, which writes no
+register; the psABI's `R_RISCV_PCREL_HI20` and `R_RISCV_PCREL_LO12_I`
+relocations, "Relocations"). So it writes `t2`, with an address of the code
+that the model does not know, the next of the state's unknowns, and nothing
+else: unlike the pseudoinstructions `call` and `tail`, it is never sent
+through a PLT entry (a `PCREL_HI20` relocation against a symbol that a
+shared object could preempt, or whose offset does not fit, fails to link),
+and the linker relaxes no such pair, which carries no `R_RISCV_RELAX`. It
+writes no return address: `ra` is the caller's, to which the function it
+reaches returns. Its jump is through `t2` (x7), which Zicfilp makes a
+software-guarded branch, which needs no landing pad at its target (The
+RISC-V Instruction Set Manual, Volume I, "Zicfilp", "Landing pad
+instruction": "indirect jumps using x7 as the source register ... do not
+require a landing pad"). -/
+def tailJmp (s : State) : State :=
+  { s with
+    gpr := fun r => if r = .t2 then s.unknowns 0 else s.gpr r
+    unknowns := fun n => s.unknowns (n + 1) }
 
 /-- Semantics, transcribing the Unprivileged Architecture's RV32I and RV64I
 chapters (which name instructions in lower case):
@@ -441,6 +474,9 @@ def exec : Instr → State → Option State
   -- Only the push and pop of a frame (`push`, `pop`), and the instruction
   -- of an indirect call (`icall`).
   | .push _, _ | .pop _, _ | .alloc _, _ | .free _, _ | .jalr _, _ => none
+  -- A tail jump (`Code.tail`): it writes `t2`; the code of the function it
+  -- jumps to follows it there.
+  | .tailSym _ taken, s => if taken then some (tailJmp s) else none
 
 def addrs : Instr → State → List Addr
   | .load _ _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
@@ -598,6 +634,9 @@ abbrev isa : ISA where
   -- target, and the M extension, which `rustCfg` requires.
   requires _ := []
   icall := icall
+  tailJump i := match i with
+    | .tailSym f taken => some (f, taken)
+    | _ => none
   -- A function's symbol, as a static's (`lla`).
   fnAddr s name := s.syms name
   ptrEq := withPtrEq

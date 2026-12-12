@@ -191,7 +191,7 @@ def Instr.encode : Instr → Option (List Nat)
       let b ← Enc.addi Enc.sp Enc.sp 2032
       return [a, b]
   | .addSp d imm => if imm < 2048 then (Enc.addi d.num Enc.sp imm).map ([·]) else none
-  | .lla _ _ => none
+  | .lla _ _ | .tailSym .. => none
   -- "Unconditional Jumps": `JALR`, `funct3` 0, `rd = ra`, offset 0.
   | .jalr n => (Enc.i 0 0 Enc.opJalr Reg.ra.num n.num).map ([·])
 

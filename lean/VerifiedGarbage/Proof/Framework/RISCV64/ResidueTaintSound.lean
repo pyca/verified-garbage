@@ -531,7 +531,7 @@ theorem stepB_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha
     (hb : ∀ n, base i = some n → pubR τ n = true) (hs : stepB τ i = some τ')
     (e₁ : exec i s₁ = some s₁') (e₂ : exec i s₂ = some s₂') : AgreeOk τ' s₁' s₂' := by
   cases i with
-  | push | pop | alloc | free | jalr => simp only [stepB, reduceCtorEq] at hs
+  | push | pop | alloc | free | jalr | tailSym => simp only [stepB, reduceCtorEq] at hs
   | load wd t n ofs => exact load_sound ha (hb n rfl) hs e₁ e₂
   | store wd t n ofs => exact store_sound ha (hb n rfl) hs e₁ e₂
   | lla d name =>

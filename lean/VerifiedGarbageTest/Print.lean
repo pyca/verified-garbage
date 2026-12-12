@@ -51,6 +51,7 @@ def textWith (dir : List Nat → String) (ls : List Line) : List String :=
     | .sym s .ppcHa n => [s!"{s}<ppcha {n}>"]
     | .sym s .ppcLo n => [s!"{s}<ppclo {n}>"]
     | .sym s .bare n => [s!"{s}<sym {n}>"]
+    | .sym s .closeParen n => [s!"{s}<sym {n}>)"]
     | .code asm bs => [s!"// {asm}", dir bs]
 
 /-- `textWith`, an encoded instruction's bytes as `.byte` of each (x86's). -/
@@ -241,6 +242,11 @@ def selX : Prog isa :=
   [.jump "jmp" "vg_f"]
 #guard Arm.printer.function (Code.tail (.bSym "vg_f" true) (.block []) : Prog Arm.isa) ==
   [.jump "b" "vg_f"]
+-- RISC-V's: `auipc` and `jalr` through `t2`, with the `auipc`'s private label.
+#guard textInsn (RISCV64.printer.function (Code.tail (.tailSym "vg_f" true) (.block []) : Prog RISCV64.isa)) ==
+  ["2:", "auipc t2, %pcrel_hi(<sym vg_f>)", "jalr x0, %pcrel_lo(2b)(t2)"]
+#guard Rust.line "call" (.sym "auipc t2, %pcrel_hi(" .closeParen "vg_f") ==
+  "        r\"auipc t2, %pcrel_hi({vg_f})\",\n"
 #guard Rust.line "call" (.jump "jmp" "vg_f") == "        r\"jmp {vg_f}\",\n"
 -- Only a tail jump the model takes counts toward the CPU features, and not
 -- one to a function of the caller's tables of functions.
