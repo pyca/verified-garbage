@@ -827,8 +827,8 @@ theorem out224_ok {s₀ : State} (hp : Pre 28 s₀) {sD : State} (hD : Done s₀
 
 /-- No instruction of `finalizeWith o` writes the callee-saved registers it does not save. -/
 theorem untouched_of {o : List Instr}
-    (h : ((instrs (finalizeWith o)).all fun i => untouched.all fun r => dstOf i != some r) = true) :
-    ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeWith o), dstOf i ≠ some r := by
+    (h : ((instrs (finalizeWith o)).all fun i => untouched.all fun r => !clobbers i r) = true) :
+    ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeWith o), clobbers i r = false := by
   intro r hr i hi
   have := List.all_eq_true.mp (List.all_eq_true.mp h i hi) r hr
   simpa using this
@@ -836,9 +836,9 @@ theorem untouched_of {o : List Instr}
 /-- `finalizeWith o`, whose output `o` writes the first `D` bytes: the
 callee-saved registers are kept. -/
 theorem correct {o : List Instr} {s₀ : State} (hp : Pre D s₀)
-    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeWith o), dstOf i ≠ some r)
+    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeWith o), clobbers i r = false)
     (hnvo : ((instrs (.block (o ++ restore) : Prog isa)).all fun i =>
-      nvRegs.all fun r => dstOf i != some r) = true)
+      nvRegs.all fun r => !clobbers i r) = true)
     (hout : ∀ sD, Done s₀ sD → WP isa (.block (o ++ restore)) sD (Post D s₀)) :
     WP isa (finalizeWith o) s₀ fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧
       s'.sp = s₀.sp ∧ (Proof.Sha512.finalizeDPPC64LE D).post s₀ s' := by
@@ -848,7 +848,7 @@ theorem correct {o : List Instr} {s₀ : State} (hp : Pre D s₀)
     refine WP.seq (WP.mono (WP.gprs (rs := nvRegs) (prologue_ok hp) (by
         intro r hr i hi
         have : ((instrs (.block (save .r6 ++ prologue) : Prog isa)).all fun i =>
-            nvRegs.all fun r => dstOf i != some r) = true := by decide
+            nvRegs.all fun r => !clobbers i r) = true := by decide
         simpa using List.all_eq_true.mp (List.all_eq_true.mp this i hi) r hr))
       fun s₁ ⟨⟨k, hL⟩, hnv₁⟩ => ?_)
     refine WP.seq (WP.mono (Q := fun (s : State) => Done s₀ s ∧ ∀ r ∈ nvRegs, s.gpr r = s₀.gpr r) ?_
@@ -906,9 +906,10 @@ def keepsU : Option Reg → Bool
   | _ => true
 
 theorem keepsU_all (l : List Instr) (h : (l.all fun i => keepsU (dstOf i)) = true) :
-    (l.all fun i => untouched.all fun r => dstOf i != some r) = true := by
+    (l.all fun i => untouched.all fun r => !clobbers i r) = true := by
   refine List.all_eq_true.mpr fun i hi => ?_
   obtain h := List.all_eq_true.mp h i hi
+  unfold clobbers
   generalize dstOf i = o at h ⊢
   rcases o with _ | d
   · rfl
@@ -922,7 +923,7 @@ theorem all_finalizeWith (p : Instr → Bool) (o : List Instr) :
   cases o.all p <;> simp only [Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and]
 
 theorem untouched_fixed :
-    ((instrs (finalizeWith [])).all fun i => untouched.all fun r => dstOf i != some r) = true :=
+    ((instrs (finalizeWith [])).all fun i => untouched.all fun r => !clobbers i r) = true :=
   keepsU_all _ (by rw [← Code.allInstrs_eq]; lit_decide)
 
 theorem lr_fixed : lrSafe (finalizeWith []) = true := by lit_decide

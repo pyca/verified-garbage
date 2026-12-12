@@ -138,7 +138,7 @@ theorem eqMask_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w) (d : Reg)
         exact ⟨fun k hk' => hk k (by omega_arith), hk i (by omega_arith)⟩
   · obtain ⟨_, _, j3, jm, jk⟩ := hI
     refine WP.mono (WP.keep [.r0, .r3, d] (Q := fun t' => t'.gpr d = mask (decide (val32 s.mem B (slot w a) (2 * w) =
-        val32 s.mem B (slot w b) (2 * w))) ∧ t'.mem = t.mem) ?_ (by simp [writesOnly, instrs, dstOf, Instr.writesLr]))
+        val32 s.mem B (slot w b) (2 * w))) ∧ t'.mem = t.mem) ?_ (by simp [writesOnly, instrs, dsts, dstOf, Instr.writesLr]))
       fun t' ⟨⟨hd', hm'⟩, k'⟩ => ⟨⟨hd', hm'.trans jm⟩, (jk.trans k').mono (by simp [eqRegs])⟩
     have hv : (val32 s.mem B (slot w a) (2 * w) = val32 s.mem B (slot w b) (2 * w)) ↔ t.gpr .r3 = 0 := by
       rw [← wordsVal_eq_val32, ← wordsVal_eq_val32, wordsVal_eq_iff, j3]

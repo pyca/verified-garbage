@@ -35,10 +35,10 @@ open VG VG.PPC64LE VG.Impl.Poly1305.PPC64LE
 open VG.Spec.Poly1305 (P clamp leNum bytesAt accumulate Repr leBytes)
 
 /-- No instruction of `c` writes a register of `rs`. -/
-def Untouched (c : Prog isa) (rs : List Reg) : Prop := ∀ r ∈ rs, ∀ i ∈ instrs c, dstOf i ≠ some r
+def Untouched (c : Prog isa) (rs : List Reg) : Prop := ∀ r ∈ rs, ∀ i ∈ instrs c, clobbers i r = false
 
 theorem Untouched.of_all {c : Prog isa} {rs : List Reg}
-    (h : ((instrs c).all fun i => rs.all fun r => dstOf i != some r) = true) : Untouched c rs := by
+    (h : ((instrs c).all fun i => rs.all fun r => !clobbers i r) = true) : Untouched c rs := by
   intro r hr i hi
   have := List.all_eq_true.mp (List.all_eq_true.mp h i hi) r hr
   simpa using this

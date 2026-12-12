@@ -46,7 +46,7 @@ theorem loadKey_ok (z : Spec.Idea.Schedule) (r : Reg) {k : Nat} (hk : k < 52) (t
       t'.mem = t.mem ∧ Keep [r] t t' := by
   refine WP.mono (WP.keep (c := .block (loadKey r k)) [r] (Q := fun t' =>
       (t'.gpr r).setWidth 16 = z.getD k 0 ∧ t'.mem = t.mem) ?_
-    (by unfold loadKey; split <;> simp [writesOnly, Code.allInstrs_eq, instrs, dstOf]) rfl)
+    (by unfold loadKey; split <;> simp [writesOnly, Code.allInstrs_eq, instrs, dsts, dstOf]) rfl)
     fun t' ⟨⟨a, b⟩, c⟩ => ⟨a, b, c⟩
   unfold loadKey
   split

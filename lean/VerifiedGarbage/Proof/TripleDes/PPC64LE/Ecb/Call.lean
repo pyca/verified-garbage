@@ -140,7 +140,7 @@ theorem linearK_ok {k : Nat} {c : Cfg} {is : List Instr} {ins : List (Reg × Nat
     ∃ s', runBlock isa is s = some s' ∧
       (∀ r g, (r, g) ∈ outs → ∀ p < 64, (s'.gpr r).getLsbD p = xorBits W (g p)) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      (∀ r, (is.all fun i => dstOf i != some r) = true → s'.gpr r = s.gpr r) ∧
+      (∀ r, (is.all fun i => !clobbers i r) = true → s'.gpr r = s.gpr r) ∧
       Frame [slotRegion c s] s.mem s'.mem := by
   obtain ⟨e', he, hpost⟩ := of_check _ _ _ hchk
   have hrel : Rel (LaneRel k (assign W (2 ^ k))) c ext (linEnv ins) s := by
@@ -265,7 +265,7 @@ theorem feistelIn_ok (s : State) (h : FeiReady s) :
     ∃ s', runBlock isa (ePart ++ kPart ++ maskPart) s = some s' ∧
       (∀ k < 6, ∀ p < 64, (s'.gpr (m k)).getLsbD p = xorBits (inWords s) (maskBits k p)) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = s.mem ∧
-      (∀ r, ((ePart ++ kPart ++ maskPart).all fun i => dstOf i != some r) = true →
+      (∀ r, ((ePart ++ kPart ++ maskPart).all fun i => !clobbers i r) = true →
         s'.gpr r = s.gpr r) := by
   have hchk := feistelIn_check
   rw [← feistelIn.lit_eq] at hchk
@@ -291,7 +291,7 @@ theorem feistelTree_ok (s : State) (h : FeiReady s) :
     ∃ s', runBlock isa treePart s = some s' ∧
       (∀ p < 64, (s'.gpr t0).getLsbD p = laneBit p (laneInput s p).toNat) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = s.mem ∧
-      (∀ r, (treePart.all fun i => dstOf i != some r) = true → s'.gpr r = s.gpr r) := by
+      (∀ r, (treePart.all fun i => !clobbers i r) = true → s'.gpr r = s.gpr r) := by
   have hchk := feistelTree_check
   rw [← feistelTree.lit_eq] at hchk
   obtain ⟨e', he, hpost⟩ := of_check _ _ _ hchk
@@ -339,7 +339,7 @@ theorem feistelOut_ok (s : State) (h : FeiReady s) :
     ∃ s', runBlock isa pPart s = some s' ∧
       (∀ q < 64, (s'.gpr .r14).getLsbD q = xorBits (outWords s) (outBits q)) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = s.mem ∧
-      (∀ r, (pPart.all fun i => dstOf i != some r) = true → s'.gpr r = s.gpr r) := by
+      (∀ r, (pPart.all fun i => !clobbers i r) = true → s'.gpr r = s.gpr r) := by
   have hchk := feistelOut_check
   rw [← feistelOut.lit_eq] at hchk
   obtain ⟨s', hs', out, rd, wr, keep, frame⟩ := linearK_ok hchk (feiCfg_ok h.ok) (outWords s)
@@ -403,31 +403,31 @@ def feistelKept : List Reg :=
   [.r2, .r3, .r4, .r5, .r15, .r16, .r17, .r18, .r19, .r26, .r27, .r28, .r29, .r30, .r31]
 
 theorem feistelIn_keeps : (.r14 :: feistelKept).all
-    (fun r => (instrs feistelIn.lit).all fun i => dstOf i != some r) = true := by
+    (fun r => (instrs feistelIn.lit).all fun i => !clobbers i r) = true := by
   decide +kernel
 
 theorem feistelTree_keeps : (.r14 :: feistelKept).all
-    (fun r => (instrs feistelTree.lit).all fun i => dstOf i != some r) = true := by
+    (fun r => (instrs feistelTree.lit).all fun i => !clobbers i r) = true := by
   decide +kernel
 
 theorem feistelOut_keeps : feistelKept.all
-    (fun r => (instrs feistelOut.lit).all fun i => dstOf i != some r) = true := by
+    (fun r => (instrs feistelOut.lit).all fun i => !clobbers i r) = true := by
   decide +kernel
 
 theorem feistelIn_keep {r : Reg} (hr : r ∈ .r14 :: feistelKept) :
-    ((ePart ++ kPart ++ maskPart).all fun i => dstOf i != some r) = true := by
+    ((ePart ++ kPart ++ maskPart).all fun i => !clobbers i r) = true := by
   have h := List.all_eq_true.mp feistelIn_keeps r hr
   rw [← feistelIn.lit_eq] at h
   exact h
 
 theorem feistelTree_keep {r : Reg} (hr : r ∈ .r14 :: feistelKept) :
-    (treePart.all fun i => dstOf i != some r) = true := by
+    (treePart.all fun i => !clobbers i r) = true := by
   have h := List.all_eq_true.mp feistelTree_keeps r hr
   rw [← feistelTree.lit_eq] at h
   exact h
 
 theorem feistelOut_keep {r : Reg} (hr : r ∈ feistelKept) :
-    (pPart.all fun i => dstOf i != some r) = true := by
+    (pPart.all fun i => !clobbers i r) = true := by
   have h := List.all_eq_true.mp feistelOut_keeps r hr
   rw [← feistelOut.lit_eq] at h
   exact h
@@ -1224,7 +1224,7 @@ theorem initial_ok (s : State) :
       s'.gpr .r8 = (Spec.TripleDes.permute Spec.TripleDes.ip
         ((s.gpr .r7).setWidth 64)).zeroExtend 64 ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = s.mem ∧
-      (∀ r, ((instrs initialPermutation.lit).all fun op => dstOf op != some r) = true →
+      (∀ r, ((instrs initialPermutation.lit).all fun op => !clobbers op r) = true →
         s'.gpr r = s.gpr r) :=
   fixedPermutation_ok Spec.TripleDes.ip (by decide) (by decide)
     VG.Proof.TripleDes.ip_bounds .r7 .r8 (instrs initialPermutation.lit) initialPermutation_check s
@@ -1236,7 +1236,7 @@ theorem initial_raw_ok (s : State) :
     ∃ s', runBlock isa (permuteCode Spec.TripleDes.ip 64 .r8 .r7 .r9 .r10) s = some s' ∧
       s'.gpr .r8 = Spec.TripleDes.permute Spec.TripleDes.ip (s.gpr .r7) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = s.mem ∧
-      (∀ r, ((instrs initialPermutation.lit).all fun op => dstOf op != some r) = true →
+      (∀ r, ((instrs initialPermutation.lit).all fun op => !clobbers op r) = true →
         s'.gpr r = s.gpr r) := by
   obtain ⟨s', run, word, rd, wr, mem, regs⟩ := initial_ok s
   have hcode : permuteCode Spec.TripleDes.ip 64 .r8 .r7 .r9 .r10 =
@@ -1253,7 +1253,7 @@ theorem final_ok (s : State) :
       s'.gpr .r8 = (Spec.TripleDes.permute Spec.TripleDes.fp
         ((s.gpr .r6).setWidth 64)).zeroExtend 64 ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = s.mem ∧
-      (∀ r, ((instrs finalPermutation.lit).all fun op => dstOf op != some r) = true →
+      (∀ r, ((instrs finalPermutation.lit).all fun op => !clobbers op r) = true →
         s'.gpr r = s.gpr r) :=
   fixedPermutation_ok Spec.TripleDes.fp (by decide) (by decide)
     VG.Proof.TripleDes.fp_bounds .r6 .r8 (instrs finalPermutation.lit) finalPermutation_check s
@@ -1262,7 +1262,7 @@ theorem final_raw_ok (s : State) :
     ∃ s', runBlock isa (permuteCode Spec.TripleDes.fp 64 .r8 .r6 .r9 .r10) s = some s' ∧
       s'.gpr .r8 = Spec.TripleDes.permute Spec.TripleDes.fp (s.gpr .r6) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = s.mem ∧
-      (∀ r, ((instrs finalPermutation.lit).all fun op => dstOf op != some r) = true →
+      (∀ r, ((instrs finalPermutation.lit).all fun op => !clobbers op r) = true →
         s'.gpr r = s.gpr r) := by
   obtain ⟨s', run, word, rd, wr, mem, regs⟩ := final_ok s
   have hcode : permuteCode Spec.TripleDes.fp 64 .r8 .r6 .r9 .r10 =
@@ -1349,7 +1349,7 @@ theorem runAppend_some (xs ys : List Instr) (s t u : State)
     _ = some u := hy
 
 theorem initial_preserves : loadKept.all (fun r =>
-    (instrs initialPermutation.lit).all (fun op => dstOf op != some r)) = true := by
+    (instrs initialPermutation.lit).all (fun op => !clobbers op r)) = true := by
   decide +kernel
 
 theorem blockLoad_ok (s : State)
@@ -1741,7 +1741,7 @@ theorem packHalves_ok (s : State) (l r : BitVec 32)
     simp only [s₂, s₁, gpr_write, hq, ite_false]
 
 theorem final_preserves : loadKept.all (fun r =>
-    (instrs finalPermutation.lit).all (fun op => dstOf op != some r)) = true := by
+    (instrs finalPermutation.lit).all (fun op => !clobbers op r)) = true := by
   decide +kernel
 
 theorem writeData_ok (s : State) (hwrite : InRegions s.wr (s.gpr .r4) 8) :

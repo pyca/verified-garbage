@@ -251,12 +251,12 @@ def End (v : VD) (s : State) : Prop := s.gpr .r21 = v.L.S
 which `r21` holds `S`. -/
 theorem rel_end {Φ : VD → State → Prop} {c : Prog isa} (h : RelCT isa (Two Φ) c fun _ _ => True)
     (h21 : ∀ v s, Φ v s → s.gpr .r21 = v.L.S)
-    (hw : (instrs c).all (fun i => dstOf i != some .r21) = true) :
+    (hw : (instrs c).all (fun i => !clobbers i .r21) = true) :
     RelCT isa (Two Φ) c (Two End) := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
   obtain ⟨ht, -⟩ := h _ _ _ _ _ _ hp e₁ e₂
   obtain ⟨v, h₁, h₂, hsp⟩ := hp
-  have hc : ∀ i ∈ instrs c, dstOf i ≠ some .r21 := fun i hi => by
+  have hc : ∀ i ∈ instrs c, clobbers i .r21 = false := fun i hi => by
     have := List.all_eq_true.mp hw i hi
     simpa using this
   exact ⟨ht, v, (Exec.gpr hc e₁ (.inr (by decide))).trans (h21 v _ h₁), (Exec.gpr hc e₂ (.inr (by decide))).trans (h21 v _ h₂),

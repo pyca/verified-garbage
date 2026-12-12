@@ -76,6 +76,43 @@ def dstOf : Instr → Option Reg
   | .store .. | .stb .. | .storeRev .. | .mtlr _ | .push _ | .alloc _ | .free _
   | .vop .. | .lxvd2x .. | .lxvd2xTbl .. | .stxvd2x .. | .mtvsrd .. | .dcbz .. | .bctrl | .xxlogic .. => none
 
+/-- The registers instruction `i` writes: its destination (`dstOf`). An
+instruction that writes several (a tail jump through the linker's stubs,
+which may change `r0`, `r11` and `r12`) gets a case of its own here and in
+`clobbers`, and `clobbers_iff`, `exec_gpr` and `Scrub.sideFn` one each: the
+checks of what code writes (`avoids`, `writesOnly`, `gWrites`, `sideI`) read
+`dsts`, and the lemmas they serve take `clobbers`. -/
+def dsts (i : Instr) : List Reg := (dstOf i).toList
+
+/-- Whether instruction `i` writes the register `r`, one of `dsts i`. The
+lemmas about the registers code keeps are stated with it, not with `dstOf`,
+which names only an instruction's single destination. -/
+def clobbers (i : Instr) (r : Reg) : Bool := dstOf i == some r
+
+theorem clobbers_iff {i : Instr} {r : Reg} : clobbers i r = true ↔ r ∈ dsts i := by
+  unfold clobbers dsts
+  cases dstOf i with
+  | none => simp
+  | some d =>
+    simp only [Option.toList_some, List.mem_singleton]
+    exact ⟨fun h => (Option.some.inj (eq_of_beq h)).symm, fun h => h ▸ beq_self_eq_true _⟩
+
+theorem clobbers_eq_false {i : Instr} {r : Reg} (h : r ∉ dsts i) : clobbers i r = false := by
+  cases hc : clobbers i r
+  · rfl
+  · exact absurd (clobbers_iff.mp hc) h
+
+/-- No register of `dsts i` is one of which `p` is false, so `i` does not write one. -/
+theorem clobbers_eq_false_of_all {i : Instr} {r : Reg} {p : Reg → Bool} (h : (dsts i).all p = true)
+    (hr : p r = false) : clobbers i r = false :=
+  clobbers_eq_false fun hm => by simp [List.all_eq_true.mp h r hm] at hr
+
+theorem clobbers_of_dstOf {i : Instr} {r : Reg} (h : dstOf i = some r) : clobbers i r = true :=
+  clobbers_iff.mpr (by simp [dsts, h])
+
+theorem dstOf_ne_of_clobbers {i : Instr} {r : Reg} (h : clobbers i r = false) : dstOf i ≠ some r :=
+  fun e => by simp [clobbers_of_dstOf e] at h
+
 section
 variable {s s' : State} {rd wr : List Region}
 
@@ -187,8 +224,11 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     | (split at h <;> [skip; cases h]
        simp only [Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩)
 
-theorem exec_gpr {i : Instr} {r : Reg} (hi : dstOf i ≠ some r) (h : exec i s = some s') :
+theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s = some s') :
     s'.gpr r = s.gpr r := by
+  -- Every instruction writes at most its `dstOf`; one that writes several
+  -- registers is a case before this.
+  replace hi := dstOf_ne_of_clobbers hi
   have hw : ∀ (t : State) (d : Reg) (v : BitVec 64), d ≠ r → (t.write d v).gpr r = t.gpr r :=
     fun t d v hd => by simp [State.write, Ne.symm hd]
   have hst : ∀ {a : Addr} {n : Nat} {v : BitVec (8 * n)}, s.store a n v = some s' →
@@ -480,7 +520,7 @@ theorem Exec.widen {c : Prog isa} {s s' : State} {t : List Leak} {rd wr : List R
     rw [e₁, e₂] at this
     exact this
 
-theorem execBlock_gpr {is : List Instr} {r : Reg} (hc : ∀ i ∈ is, dstOf i ≠ some r)
+theorem execBlock_gpr {is : List Instr} {r : Reg} (hc : ∀ i ∈ is, clobbers i r = false)
     {s s' : State} {t : List Leak} (h : execBlock isa is s = some (s', t)) : s'.gpr r = s.gpr r := by
   induction is generalizing s t with
   | nil =>
@@ -499,7 +539,7 @@ theorem execBlock_gpr {is : List Instr} {r : Reg} (hc : ∀ i ∈ is, dstOf i �
 
 /-- A register that no instruction writes keeps its value, unless it is
 one of `linkRegs` and the code calls a function. -/
-theorem Exec.gpr {c : Prog isa} {r : Reg} (hc : ∀ i ∈ instrs c, dstOf i ≠ some r)
+theorem Exec.gpr {c : Prog isa} {r : Reg} (hc : ∀ i ∈ instrs c, clobbers i r = false)
     {s s' : State} {t : List Leak} (h : Exec isa c s t s')
     (hn : c.noCalls = true ∨ r ∉ linkRegs :=
       by first | exact .inr (by decide) | exact .inl (by decide +kernel)) :
@@ -535,13 +575,13 @@ theorem Exec.gpr {c : Prog isa} {r : Reg} (hc : ∀ i ∈ instrs c, dstOf i ≠ 
     rcases hn with hn | hn
     · simp [Code.noCalls] at hn
     · obtain ⟨-, -, -, hg, -⟩ := push_eq hp
-      rw [(pop_eq hq).2.2.2.1 r (hc _ (by simp [instrs])),
+      rw [(pop_eq hq).2.2.2.1 r (dstOf_ne_of_clobbers (hc _ (by simp [instrs]))),
         ih (fun i hi => hc i (by simp [instrs, hi])) (.inr hn), hg]
 
 /-- A register that no instruction writes keeps its value, as a
 postcondition. -/
 theorem WP.gpr {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s Q) {r : Reg}
-    (hc : ∀ i ∈ instrs c, dstOf i ≠ some r)
+    (hc : ∀ i ∈ instrs c, clobbers i r = false)
     (hn : c.noCalls = true ∨ r ∉ linkRegs :=
       by first | exact .inr (by decide) | exact .inl (by decide +kernel)) :
     WP isa c s fun s' => Q s' ∧ s'.gpr r = s.gpr r := by
@@ -559,7 +599,7 @@ theorem WP.inline {c : Prog isa} {k : Contract isa}
     {s : State} {rd wr : List Region} (hpre : k.pre (s.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → abiPreserved s s' → Frame wr s.mem s'.mem →
-      (∀ r, (∀ i ∈ instrs c, dstOf i ≠ some r) → s'.gpr r = s.gpr r) →
+      (∀ r, (∀ i ∈ instrs c, clobbers i r = false) → s'.gpr r = s.gpr r) →
       k.post (s.withRegions rd wr) (s'.withRegions rd wr) → Q s')
     (hn : c.noCalls = true := by decide +kernel) : WP isa c s Q := by
   obtain ⟨t, s₁, he, habi, hpost⟩ := hv _ hpre

@@ -167,9 +167,9 @@ theorem keyOne_step {s : State} {b : Addr} {d e : Nat} (hd : d = 0 ∨ d = 8)
       simp only [keyCfg]; exact hm kv hkv⟩)
     (fun j hj => ⟨by simp only [keyCfg] at hj; omega_arith, by simp only [keyCfg, Nat.zero_add]⟩)
   simp only [keyCfg] at hb₁ hkp₁ f₁
-  obtain hall₁ : ∀ r, r ∉ sboxWrites → ((keyLoad d).all fun i => dstOf i != some r) = true := fun r hr => by
+  obtain hall₁ : ∀ r, r ∉ sboxWrites → ((keyLoad d).all fun i => !clobbers i r) = true := fun r hr => by
     obtain h := not_sboxWrites r hr
-    have : (restRegs.all fun r => (keyLoad d).all fun i => dstOf i != some r) = true := by
+    have : (restRegs.all fun r => (keyLoad d).all fun i => !clobbers i r) = true := by
       rcases hd with rfl | rfl <;> decide +kernel
     exact List.all_eq_true.mp this r h
   obtain k₁ : ∀ r, r ∉ sboxWrites → s₁.gpr r = s.gpr r := fun r hr => o₁ r (hall₁ r hr)
@@ -202,7 +202,7 @@ theorem keyOne_step {s : State} {b : Addr} {d e : Nat} (hd : d = 0 ∨ d = 8)
     (fun j i hji => by simp at hji) (fun kv hkv => by simp at hkv)
     (fun j hj => by simp [entryCfg] at hj)
   simp only [entryCfg] at hb₂ hso₂ f₂
-  obtain hall₂ : ∀ r, (keyStore.all fun i => dstOf i != some r) = true := fun r => by
+  obtain hall₂ : ∀ r, (keyStore.all fun i => !clobbers i r) = true := fun r => by
     cases r <;> rfl
   obtain k₂ : ∀ r, s₂.gpr r = s₁.gpr r := fun r => o₂ r (hall₂ r)
   obtain ⟨s₃, e₃, kp₃, o₃, m₃, rd₃, wr₃⟩ := addKp_ok s₂ 64 (by decide)
@@ -668,12 +668,13 @@ theorem setSlots_ok {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) �
     refine ⟨fun r a h => ?_, fun k a _ h => ?_, fun _ _ _ h => ?_, fun _ _ h => ?_⟩ <;>
       simp [linEnvG] at h
   obtain ⟨s', hs', p⟩ := run lanes_sound hok hrel he
-  have hall : ∀ r, r ≠ t0 → ((setSlots layerMasks).all fun i => dstOf i != some r) = true := by
+  have hall : ∀ r, r ≠ t0 → ((setSlots layerMasks).all fun i => !clobbers i r) = true := by
     intro r hr
     have : ((setSlots layerMasks).all fun i => dstOf i == none || dstOf i == some t0) = true := by
       decide +kernel
     refine List.all_eq_true.mpr fun i hi => ?_
     have h := List.all_eq_true.mp this i hi
+    unfold clobbers
     rcases hd : dstOf i with _ | d
     · rfl
     · rw [hd] at h

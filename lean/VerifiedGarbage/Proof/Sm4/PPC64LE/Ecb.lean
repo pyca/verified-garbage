@@ -63,7 +63,7 @@ theorem restored_exec (s : State) : Exec isa (.block [.mtlr .r9]) s [] (restored
 theorem call_wp {name : String} {body : Prog isa} {P Q : State → Prop}
     (hp : Stable P) (hq : Stable Q)
     (hn : body.noCalls = true) (hl : (instrs body).all (fun i => !i.writesLr) = true)
-    (h9 : ∀ i ∈ instrs body, dstOf i ≠ some .r9)
+    (h9 : ∀ i ∈ instrs body, clobbers i .r9 = false)
     (hb : ∀ s, P s → WP isa body s Q) {s : State} (hs : P s) :
     WP isa (.seq (.block [.mflr .r9]) (.seq (.call name body) (.block [.mtlr .r9]))) s
       fun t => Q t ∧ t.lr = s.lr := by
@@ -213,7 +213,7 @@ theorem round_step (l : Lin) {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : 
     (hlin : check (lanes 64 12) linCfg (linExt 40) (lin l a) linEnv
       (linPostG 12 [] (linOuts l a) (linKeep a) linEnv) = true)
     (hall : (restRegs.all fun r =>
-      (preX a b c d ++ lin l a).all fun i => dstOf i != some r) = true)
+      (preX a b c d ++ lin l a).all fun i => !clobbers i r) = true)
     (hk : AtEntry s (s₀.gpr sb) m) (hm : m + 4 ≤ 32) {X : Nat → Nat → Spec.Sm4.Word} (hX : StRel s X) :
     ∃ s', runBlock isa (round l a a b c d) s = some s' ∧ Ctx s₀ s' ∧ s'.gpr kr = s.gpr kr ∧
       StRel s' (fun b' => sround l (E (m + a)) a (X b')) := by
@@ -434,7 +434,7 @@ theorem toBs_step {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀
     (fun kv hkv => ⟨by have := mask_lt hkv; simp only [bsCfg, tableSlot_eq]; omega_using [this], hc.masks kv hkv⟩)
     (fun j hj => by simp [bsCfg] at hj)
   simp only [bsCfg] at hb' hso hkr
-  have hall : (restRegs.all fun r => toBs.all fun i => dstOf i != some r) = true := by
+  have hall : (restRegs.all fun r => toBs.all fun i => !clobbers i r) = true := by
     lit_decide
   have hkeep : ∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r := fun r hr =>
     o' r (List.all_eq_true.mp hall r (not_sboxWrites r hr))
@@ -471,7 +471,7 @@ theorem fromBs_step {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s�
     (fun kv hkv => ⟨by have := mask_lt hkv; simp only [bsCfg, tableSlot_eq]; omega_arith, hc.masks kv hkv⟩)
     (fun j hj => by simp [bsCfg] at hj)
   simp only [bsCfg] at hb' hso hkr
-  have hall : (restRegs.all fun r => fromBs.all fun i => dstOf i != some r) = true := by
+  have hall : (restRegs.all fun r => fromBs.all fun i => !clobbers i r) = true := by
     lit_decide
   have hkeep : ∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r := fun r hr =>
     o' r (List.all_eq_true.mp hall r (not_sboxWrites r hr))
@@ -588,8 +588,8 @@ theorem keyOne_step {s : State} {b : Addr} {e h : Nat} (hh : h = 0 ∨ h = 1)
     (fun kv hkv => ⟨by simp only [keyCfg]; exact mask_lt hkv, by simp only [keyCfg]; exact hm kv hkv⟩)
     (fun j hj => ⟨by simp only [keyCfg] at hj; omega_arith, by simp only [keyCfg, Nat.zero_add]⟩)
   simp only [keyCfg] at hb₁ hkr₁ f₁
-  have hall₁ : ∀ r, r ∉ sboxWrites → ((keyLoad h).all fun i => dstOf i != some r) = true := fun r hr => by
-    have : (restRegs.all fun r => (keyLoad h).all fun i => dstOf i != some r) =
+  have hall₁ : ∀ r, r ∉ sboxWrites → ((keyLoad h).all fun i => !clobbers i r) = true := fun r hr => by
+    have : (restRegs.all fun r => (keyLoad h).all fun i => !clobbers i r) =
         true := by rcases hh with rfl | rfl <;> decide +kernel
     exact List.all_eq_true.mp this r (not_sboxWrites r hr)
   have k₁ : ∀ r, r ∉ sboxWrites → s₁.gpr r = s.gpr r := fun r hr => o₁ r (hall₁ r hr)
@@ -624,7 +624,7 @@ theorem keyOne_step {s : State} {b : Addr} {e h : Nat} (hh : h = 0 ∨ h = 1)
     (fun j i hji => by simp at hji) (fun kv hkv => by simp at hkv)
     (fun j hj => by simp [entryCfg] at hj)
   simp only [entryCfg] at hb₂ hso₂ f₂
-  have k₂ : ∀ r, s₂.gpr r = s₁.gpr r := fun r => o₂ r (by simp [keyStore, dstOf])
+  have k₂ : ∀ r, s₂.gpr r = s₁.gpr r := fun r => o₂ r (by simp [keyStore, clobbers, dstOf])
   have he₂ : ∀ j < 8, entryW s₂.mem b e j = Qs s₁ j := fun j hj => BitVec.eq_of_getLsbD_eq fun p hp => by
     have h := hso₂ j (fun p => [64 * j + p]) (by simp only [List.mem_map, List.mem_range]; exact ⟨j, hj, rfl⟩)
       hj p hp

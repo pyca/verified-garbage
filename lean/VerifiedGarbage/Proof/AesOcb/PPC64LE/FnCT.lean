@@ -187,12 +187,7 @@ theorem exec_keep {c : Prog isa} (rs : List Reg) (hc : writesOnly rs c = true) (
     {s s' : State} {t : List Leak} (h : Exec isa c s t s') : Keep rs s s' ∧ s'.sp = s.sp := by
   refine ⟨⟨fun r hr => Exec.gpr (fun i hi => ?_) h (.inl hn), (Exec.rdwr h).1, (Exec.rdwr h).2.1⟩,
     (Exec.rdwr h).2.2⟩
-  unfold writesOnly at hc
-  rw [Code.allInstrs_eq, List.all_eq_true] at hc
-  have hh := hc i hi
-  intro hd
-  rw [hd] at hh
-  exact hr (List.contains_iff_mem.mp hh)
+  exact clobbers_of_writesOnly hc hi hr
 
 /-- An environment, after code without calls that writes none of its registers. -/
 theorem Env.exec {V : Reg → BitVec 64} {sp : Addr} {s s' : State} {c : Prog isa} {t : List Leak} (E : Env V sp s)

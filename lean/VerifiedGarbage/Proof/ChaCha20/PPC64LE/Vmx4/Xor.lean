@@ -457,7 +457,7 @@ theorem xor_call_to {s : State} {S X D B : Addr} {n : Nat} (h3 : s.gpr .r3 = S) 
     {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
       Frame [⟨S, 64⟩, ⟨D, n⟩, ⟨B, 320⟩] s.mem s'.mem → (∀ r ∈ preserved, s'.gpr r = s.gpr r) →
-      (∀ r, r ∉ linkRegs → (∀ i ∈ instrs Impl.ChaCha20.PPC64LE.Vmx4.xor, dstOf i ≠ some r) →
+      (∀ r, r ∉ linkRegs → (∀ i ∈ instrs Impl.ChaCha20.PPC64LE.Vmx4.xor, clobbers i r = false) →
         s'.gpr r = s.gpr r) →
       bytesAt s'.mem D n = List.zipWith (· ^^^ ·) (bytesAt s.mem X n) (keystream (stateAt s.mem S) n) →
       Q s') :
@@ -490,7 +490,7 @@ theorem xor_call {s : State} {S D B : Addr} {n : Nat} (h3 : s.gpr .r3 = S) (h4 :
     {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
       Frame [⟨S, 64⟩, ⟨D, n⟩, ⟨B, 320⟩] s.mem s'.mem → (∀ r ∈ preserved, s'.gpr r = s.gpr r) →
-      (∀ r, r ∉ linkRegs → (∀ i ∈ instrs Impl.ChaCha20.PPC64LE.Vmx4.xor, dstOf i ≠ some r) →
+      (∀ r, r ∉ linkRegs → (∀ i ∈ instrs Impl.ChaCha20.PPC64LE.Vmx4.xor, clobbers i r = false) →
         s'.gpr r = s.gpr r) →
       bytesAt s'.mem D n = List.zipWith (· ^^^ ·) (bytesAt s.mem D n) (keystream (stateAt s.mem S) n) →
       Q s') :

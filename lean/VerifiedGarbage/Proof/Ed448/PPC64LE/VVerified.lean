@@ -274,8 +274,8 @@ theorem verifyEquation_ok (hR : Proof.Ed448.RecoverOk) (s : State) (hs : verifyP
     ∃ t s', Exec isa Impl.Ed448.PPC64LE.verifyEquation s t s' ∧ abiPreserved s s' ∧ verifyPPC.post s s' := by
   obtain ⟨h1, h2, h3, h4, h5⟩ := hs
   obtain ⟨t, s', he, h, hlr, h14, hnv⟩ := verifyEquation_correct hR ⟨h1, h2, h3, h4, h5⟩
-  have hd : ∀ i ∈ instrs Impl.Ed448.PPC64LE.verifyEquation, dstOf i ≠ some .r2 := by
-    have h : ((instrs Impl.Ed448.PPC64LE.verifyEquation).all fun i => dstOf i != some .r2) = true := by
+  have hd : ∀ i ∈ instrs Impl.Ed448.PPC64LE.verifyEquation, clobbers i .r2 = false := by
+    have h : ((instrs Impl.Ed448.PPC64LE.verifyEquation).all fun i => !clobbers i .r2) = true := by
       rw [← Code.allInstrs_eq]; lit_decide
     intro i hi
     simpa using List.all_eq_true.mp h i hi

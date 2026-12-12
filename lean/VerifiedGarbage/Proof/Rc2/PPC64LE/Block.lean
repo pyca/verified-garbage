@@ -250,7 +250,7 @@ theorem addRot_run (u : State) {i s : Nat} (hi : i < 4) (hs : 1 ≤ s ∧ s < 16
       t.gpr (wordReg i) = (y.rotateLeft s).setWidth 64 ∧ t.mem = u.mem ∧ Keep [.r0, wordReg i] u t := by
   refine WP.mono (WP.keep [.r0, wordReg i] (c := .block (addInputs (wordReg i) ++ rotate16 (wordReg i) s))
     (Q := fun t => t.gpr (wordReg i) = (y.rotateLeft s).setWidth 64 ∧ t.mem = u.mem) ?_
-    (by simp [writesOnly, Code.allInstrs_eq, instrs, addInputs, rotate16, mask, dstOf]) rfl)
+    (by simp [writesOnly, Code.allInstrs_eq, instrs, addInputs, rotate16, mask, dsts, dstOf]) rfl)
     fun t ⟨⟨a, b⟩, c⟩ => ⟨a, b, c⟩
   have h48 : (48 : Nat) < 64 := by decide
   rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;>
@@ -306,7 +306,7 @@ theorem rot_run (u : State) {i s : Nat} (hi : i < 4) (hs : 1 ≤ s ∧ s < 16) {
       t.gpr (wordReg i) = (y.rotateLeft s).setWidth 64 ∧ t.mem = u.mem ∧ Keep [.r0, wordReg i] u t := by
   refine WP.mono (WP.keep [.r0, wordReg i] (c := .block (rotate16 (wordReg i) s))
     (Q := fun t => t.gpr (wordReg i) = (y.rotateLeft s).setWidth 64 ∧ t.mem = u.mem) ?_
-    (by simp [writesOnly, Code.allInstrs_eq, instrs, rotate16, mask, dstOf]) rfl)
+    (by simp [writesOnly, Code.allInstrs_eq, instrs, rotate16, mask, dsts, dstOf]) rfl)
     fun t ⟨⟨a, b⟩, c⟩ => ⟨a, b, c⟩
   rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;>
   · simp only [wordReg_0, wordReg_1, wordReg_2, wordReg_3] at hy ⊢
@@ -320,7 +320,7 @@ theorem sub_run (u : State) {i : Nat} (hi : i < 4) {y : BitVec 16}
       t.gpr (wordReg i) = y.setWidth 64 ∧ t.mem = u.mem ∧ Keep [wordReg i] u t := by
   refine WP.mono (WP.keep [wordReg i] (c := .block (subInputs (wordReg i)))
     (Q := fun t => t.gpr (wordReg i) = y.setWidth 64 ∧ t.mem = u.mem) ?_
-    (by simp [writesOnly, Code.allInstrs_eq, instrs, subInputs, mask, dstOf]) rfl)
+    (by simp [writesOnly, Code.allInstrs_eq, instrs, subInputs, mask, dsts, dstOf]) rfl)
     fun t ⟨⟨a, b⟩, c⟩ => ⟨a, b, c⟩
   rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;>
   · simp only [wordReg_0, wordReg_1, wordReg_2, wordReg_3] at hy ⊢
@@ -414,7 +414,7 @@ theorem adjust_run (u : State) (sub : Bool) {i : Nat} (hi : i < 4) :
   refine WP.mono (WP.keep [wordReg i] (c := .block (adjust sub (wordReg i))) (Q := fun t =>
       t.gpr (wordReg i) = (((if sub then u.gpr (wordReg i) - u.gpr .r11 else u.gpr (wordReg i) + u.gpr .r11)
         <<< 48) >>> 48) ∧ t.mem = u.mem) ?_
-    (by cases sub <;> simp [writesOnly, Code.allInstrs_eq, instrs, adjust, mask, dstOf]) rfl)
+    (by cases sub <;> simp [writesOnly, Code.allInstrs_eq, instrs, adjust, mask, dsts, dstOf]) rfl)
     fun t ⟨⟨a, b⟩, c⟩ => ⟨a, b, c⟩
   rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> cases sub <;>
     (unfold adjust mask; rrun [wordReg_0, wordReg_1, wordReg_2, wordReg_3])

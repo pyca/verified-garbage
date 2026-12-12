@@ -78,7 +78,7 @@ theorem expand_check : ∀ q < 13,
 
 /-- `expandWord` keeps the pointers. -/
 theorem expand_kept : ∀ q < 13, ∀ r ∈ [Reg.r3, .r4],
-    ((expandWord q).all fun i => dstOf i != some r) = true := by
+    ((expandWord q).all fun i => !clobbers i r) = true := by
   lit_decide
 
 theorem expandWord_run (q : Nat) (hq : q < 13) (s : State)

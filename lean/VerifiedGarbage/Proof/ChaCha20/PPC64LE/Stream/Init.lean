@@ -76,7 +76,7 @@ theorem setWidth_32_64_32 (v : BitVec 32) : (v.setWidth 64).setWidth 32 = v :=
   BitVec.setWidth_setWidth_of_le _ (by decide)
 
 /-- No instruction of the code writes a callee-saved register. -/
-theorem keeps {c : Prog isa} (hc : ((instrs c).all fun i => preserved.all fun r => dstOf i != some r) = true)
+theorem keeps {c : Prog isa} (hc : ((instrs c).all fun i => preserved.all fun r => !clobbers i r) = true)
     {s s' : State} {t : List Leak} (he : Exec isa c s t s') (hn : c.noCalls = true := by decide +kernel) :
     ∀ r ∈ preserved, s'.gpr r = s.gpr r := fun r hr =>
   Exec.gpr (fun i hi => by simpa using List.all_eq_true.mp (List.all_eq_true.mp hc i hi) r hr) he (.inl hn)

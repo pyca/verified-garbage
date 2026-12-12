@@ -1471,7 +1471,7 @@ theorem KR.keep {s₀ : State} {bp q : Addr} {s s' : State} (h : KR s₀ bp q s)
     (hk _ (by decide)).trans h.r28, (hk _ (by decide)).trans h.r29⟩
 
 /-- Whether an instruction writes none of `kRegs`. -/
-def kFree (i : Instr) : Bool := kRegs.all fun r => dstOf i != some r
+def kFree (i : Instr) : Bool := kRegs.all fun r => !clobbers i r
 
 /-- `KR` survives code that writes none of its registers. -/
 theorem KR.exec {c : Prog isa} (hc : c.allInstrs kFree = true) {s₀ : State} {bp q : Addr}
@@ -1882,7 +1882,7 @@ abbrev others : List Reg := [.r2, .r22, .r23, .r30, .r31]
 /-- No instruction of ROMix, or of the functions it calls, writes `others`. -/
 theorem others_kept :
     (instrs Impl.Scrypt.PPC64LE.roMix).all
-      (fun i => others.all fun r => dstOf i != some r) = true := by
+      (fun i => others.all fun r => !clobbers i r) = true := by
   rw [← Code.allInstrs_eq]; lit_decide
 
 theorem preserved_cases :

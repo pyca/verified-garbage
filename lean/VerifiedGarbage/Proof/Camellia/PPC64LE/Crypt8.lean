@@ -341,14 +341,14 @@ def sboxWrites : List Reg := [q 0, q 1, q 2, q 3, q 4, q 5, q 6, q 7, .r22, .r23
 def restRegs : List Reg := [.r2, .r3, .r4, .r5, .r6, .r7, .r8, .r10, .r11, .r12]
 
 theorem sbox_writes_rest :
-    restRegs.all (fun r => Impl.Camellia.PPC64LE.sboxCode.all fun i => dstOf i != some r) = true := by
+    restRegs.all (fun r => Impl.Camellia.PPC64LE.sboxCode.all fun i => !clobbers i r) = true := by
   lit_decide
 
 theorem not_sboxWrites (r : Reg) (hr : r ∉ sboxWrites) : r ∈ restRegs := by
   revert hr; cases r <;> decide
 
 theorem sbox_writes (r : Reg) (hr : r ∉ sboxWrites) :
-    (Impl.Camellia.PPC64LE.sboxCode.all fun i => dstOf i != some r) = true :=
+    (Impl.Camellia.PPC64LE.sboxCode.all fun i => !clobbers i r) = true :=
   List.all_eq_true.mp sbox_writes_rest r (not_sboxWrites r hr)
 
 /-- The S-box, at every bit position of the words in `q 0 … q 7`. -/
@@ -366,7 +366,7 @@ theorem sbox_ok {s : State} (hok : Ok sboxCfg s) :
   -- The run at bit position `p`, on the input formed by the bits `p`.
   obtain key : ∀ p < 64, ∃ s', runBlock isa Impl.Camellia.PPC64LE.sboxCode s = some s' ∧
       Post (TableRel p (bsByte (fun k => s.gpr (q k)) p).toNat) sboxCfg (fun _ => none) e' s s'
-        (fun r => (Impl.Camellia.PPC64LE.sboxCode.all fun i => dstOf i != some r) = false) := by
+        (fun r => (Impl.Camellia.PPC64LE.sboxCode.all fun i => !clobbers i r) = false) := by
     intro p hp
     obtain hc := (bsByte (fun k => s.gpr (q k)) p).isLt
     refine run (table_sound hp hc) hok ⟨fun r a h => ?_, (fun _ _ _ h => by cases h),
@@ -474,8 +474,8 @@ theorem round_ok {off d : Nat}
   obtain hcode : round off d = (keyXor off ++ inSel) ++ (Impl.Camellia.PPC64LE.sboxCode ++
       ((outSel ++ pLayer) ++ feistel d)) := by simp only [round, List.append_assoc]
   obtain hsb : ∀ is : List Instr, ∀ s₁ s₂ : State,
-      (∀ r, (is.all fun i => dstOf i != some r) = true → s₂.gpr r = s₁.gpr r) →
-      (is.all fun i => dstOf i != some sb) = true → s₂.gpr sb = s₁.gpr sb := fun _ _ _ h h' => h _ h'
+      (∀ r, (is.all fun i => !clobbers i r) = true → s₂.gpr r = s₁.gpr r) →
+      (is.all fun i => !clobbers i sb) = true → s₂.gpr sb = s₁.gpr sb := fun _ _ _ h h' => h _ h'
   -- The subkey XOR and input selection.
   let W₁ : Nat → BitVec 64 := fun i =>
     if i < 8 then Qs s i else if i < 24 then keyW s (i - 8) else slotW s (d1Slot + (i - 24))
@@ -615,8 +615,8 @@ theorem round_ok {off d : Nat}
       simp only [layerCfg] at this
       rw [slotW, b₄, this, hfe j hj p hp, Bool.xor_comm]
   obtain keep_any : ∀ r, r ∉ sboxWrites → ∀ is : List Instr,
-      (restRegs.all fun r => is.all fun i => dstOf i != some r) = true →
-      (is.all fun i => dstOf i != some r) = true := fun r hr is h =>
+      (restRegs.all fun r => is.all fun i => !clobbers i r) = true →
+      (is.all fun i => !clobbers i r) = true := fun r hr is h =>
     List.all_eq_true.mp h r (not_sboxWrites r hr)
   refine ⟨s₄, ?_, hD, hS, ?_, ?_, by rw [rd₄, rd₃, rd₂, rd₁], by rw [wr₄, wr₃, wr₂, wr₁],
     by rw [sp₄, sp₃, sp₂, sp₁], ?_, ?_⟩
@@ -1001,7 +1001,7 @@ theorem both_ok {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyCtx
         ∀ p < 64, (slotW s' j).getLsbD p = xorBits (bothW s) (g p)) ∧
       (∀ j ∈ keep, j < keySlot → slotW s' j = slotW s j) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      (∀ r, (is.all fun i => dstOf i != some r) = true → s'.gpr r = s.gpr r) ∧
+      (∀ r, (is.all fun i => !clobbers i r) = true → s'.gpr r = s.gpr r) ∧
       Frame [⟨s₀.gpr sb, 8 * keySlot⟩] s.mem s'.mem := by
   unfold bothEnv at hchk
   obtain ⟨s', h', ho, hso, hkp, rd', wr', -, o', f', hb', -⟩ := linG_ok hchk (hc.ok hp hk hm34) (bothW s)
@@ -1053,7 +1053,7 @@ theorem loadHalf_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : 
     hkp _ (List.mem_append_right _ (by
       simp only [bothIns, List.map_map, List.mem_map, List.mem_range]; exact ⟨j, hj, rfl⟩))
       (by simp only [d1Slot, keySlot]; omega_arith)
-  have hall : (restRegs.all fun r => (loadHalf d).all fun i => dstOf i != some r) =
+  have hall : (restRegs.all fun r => (loadHalf d).all fun i => !clobbers i r) =
       true := by rcases hd with rfl | rfl <;> decide +kernel
   have hkeep : ∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r := fun r hr =>
     o' r (List.all_eq_true.mp hall r (not_sboxWrites r hr))
@@ -1090,7 +1090,7 @@ theorem storeHalf_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp :
       · exact ⟨j - 8, by simp only [d1Slot] at hjd; omega_arith, by simp [d1Slot, d2Slot]; omega_arith⟩
       · exact ⟨j, by simp only [d1Slot, d2Slot] at hjd; omega_arith, by simp [d1Slot, d2Slot]⟩))
       (by simp only [d1Slot, keySlot]; omega_arith)
-  have hall : (restRegs.all fun r => (storeHalf d).all fun i => dstOf i != some r) =
+  have hall : (restRegs.all fun r => (storeHalf d).all fun i => !clobbers i r) =
       true := by rcases hd with rfl | rfl <;> decide +kernel
   have hkeep : ∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r := fun r hr =>
     o' r (List.all_eq_true.mp hall r (not_sboxWrites r hr))
@@ -1590,7 +1590,7 @@ theorem lin_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyCt
     {m : Nat} (hk : AtEntry s (s₀.gpr sb) m) (hm34 : m + 2 ≤ 34) {is : List Instr} {G : Nat → Nat → List Nat}
     (hchk : check (lanes 64 12) layerCfg (linExt 24) is bothEnv
       (linPostG 12 (qOuts G) [] (maskSlots ++ bothIns.map (·.1)) bothEnv) = true)
-    (hall : (restRegs.all fun r => is.all fun i => dstOf i != some r) = true) :
+    (hall : (restRegs.all fun r => is.all fun i => !clobbers i r) = true) :
     ∃ s', runBlock isa is s = some s' ∧ Ctx s₀ s' ∧ s'.gpr kp = s.gpr kp ∧
       s'.gpr .r3 = s.gpr .r3 ∧ (∀ j < 8, ∀ p < 64, (Qs s' j).getLsbD p = xorBits (bothW s) (G j p)) ∧
       (∀ j < 16, slotW s' (d1Slot + j) = slotW s (d1Slot + j)) ∧ (∀ k < 16, dataW s' k = dataW s k) ∧
@@ -1674,7 +1674,7 @@ theorem whiten_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : Ke
       (∀ j < 8, ∀ p < 64, (slotW s' (d2Slot + j)).getLsbD p =
         ((slotW s (d2Slot + j)).getLsbD p ^^ (keyW s (8 + j)).getLsbD p)) := by
   obtain ⟨s', h', ho, hso, hkp, rd', wr', o', f'⟩ := both_ok hp hc hk hm34 whiten_check
-  have hall : (restRegs.all fun r => whiten.all fun i => dstOf i != some r) = true := by decide +kernel
+  have hall : (restRegs.all fun r => whiten.all fun i => !clobbers i r) = true := by decide +kernel
   have hkeep : ∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r := fun r hr =>
     o' r (List.all_eq_true.mp hall r (not_sboxWrites r hr))
   refine ⟨s', h', hc.step rd' wr' (fun r hr _ _ => hkeep r hr) f' (fun kv hkv => ?_), hkeep _ (by decide),

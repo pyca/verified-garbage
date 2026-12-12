@@ -186,7 +186,9 @@ theorem frame_inZ {L T sp : Addr} {b : Nat} (hb : 32 < b) (hL : L.toNat + b ≤ 
 
 /-! ### The steps of a run -/
 
-/-- The unknowns an instruction uses. -/
+/-- The unknowns an instruction uses. An instruction that uses several (a
+tail jump, whose linker stubs leave `r0`, `r11` and `r12` unknown, its
+`dsts`) gets a case of its own here, and in `exec_unknowns`. -/
 def instrK : Instr → Nat
   | .mtvsrd .. | .adrSym .. => 1
   | _ => 0

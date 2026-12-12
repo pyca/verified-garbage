@@ -683,7 +683,7 @@ theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {s : State} (hI : Inv s₀ (l
   rwa [List.take_of_length_le (by rw [D_length]), ← hmem] at this
 
 /-- No instruction of `update` writes the callee-saved registers it does not save. -/
-theorem untouched_ok : ∀ r ∈ untouched, ∀ i ∈ instrs update, dstOf i ≠ some r :=
+theorem untouched_ok : ∀ r ∈ untouched, ∀ i ∈ instrs update, clobbers i r = false :=
   nv_of_avoids (by lit_decide)
 
 /-- `update`: the callee-saved registers are kept. -/
@@ -698,7 +698,7 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
     refine WP.seq (WP.mono (WP.gprs (rs := nvRegs) (prologue_ok hp) (by
         intro r hr i hi
         have : ((instrs (.block (save .r7 ++ prologue) : Prog isa)).all fun i =>
-            nvRegs.all fun r => dstOf i != some r) = true := by decide
+            nvRegs.all fun r => !clobbers i r) = true := by decide
         simpa using List.all_eq_true.mp (List.all_eq_true.mp this i hi) r hr))
       fun s₁ ⟨hI, hnv₁⟩ => ?_)
     refine WP.seq (WP.mono (Q := fun (s : State) => Inv s₀ (len s₀) s ∧ ∀ r ∈ nvRegs, s.gpr r = s₀.gpr r) ?_

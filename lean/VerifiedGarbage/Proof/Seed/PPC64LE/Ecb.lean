@@ -75,7 +75,7 @@ theorem ok_of_room {s : State} (h : Room s) {c : Cfg} (hb : c.base = .r8) (hs : 
     fun k hk => by omega, by omega_using [hs], fun _ _ j hj => by omega⟩
 
 theorem swap_writes (r : Reg) (h1 : r ≠ .r9) (h2 : r ≠ .r10) :
-    (swapHalves.all fun i => dstOf i != some r) = true := by
+    (swapHalves.all fun i => !clobbers i r) = true := by
   cases r <;> first | exact absurd rfl h1 | exact absurd rfl h2 | decide
 
 theorem swap_ok {s : State} (h : Room s) :

@@ -43,14 +43,14 @@ def sboxWrites : List Reg := [q 0, q 1, q 2, q 3, q 4, q 5, q 6, q 7, .r22, .r23
 def restRegs : List Reg := [.r2, .r3, .r4, .r5, .r6, .r7, .r8, .r10, .r11, .r12]
 
 theorem sbox_writes_rest :
-    restRegs.all (fun r => sboxCode.all fun i => dstOf i != some r) = true := by
+    restRegs.all (fun r => sboxCode.all fun i => !clobbers i r) = true := by
   decide +kernel
 
 theorem not_sboxWrites (r : Reg) (hr : r ∉ sboxWrites) : r ∈ restRegs := by
   revert hr; cases r <;> decide
 
 theorem sbox_writes (r : Reg) (hr : r ∉ sboxWrites) :
-    (sboxCode.all fun i => dstOf i != some r) = true :=
+    (sboxCode.all fun i => !clobbers i r) = true :=
   List.all_eq_true.mp sbox_writes_rest r (not_sboxWrites r hr)
 
 /-- The S-box, at every bit position of the words in `q 0 … q 7`. -/
@@ -68,7 +68,7 @@ theorem sbox_ok {s : State} (hok : Ok sboxCfg s) :
   -- The run at bit position `p`, on the input formed by the bits `p`.
   have key : ∀ p < 64, ∃ s', runBlock isa sboxCode s = some s' ∧
       Post (TableRel p (bsByte (fun k => s.gpr (q k)) p).toNat) sboxCfg (fun _ => none) e' s s'
-        (fun r => (sboxCode.all fun i => dstOf i != some r) = false) := by
+        (fun r => (sboxCode.all fun i => !clobbers i r) = false) := by
     intro p hp
     have hc := (bsByte (fun k => s.gpr (q k)) p).isLt
     refine run (table_sound hp hc) hok ⟨fun r a h => ?_, (fun _ _ _ h => by cases h),

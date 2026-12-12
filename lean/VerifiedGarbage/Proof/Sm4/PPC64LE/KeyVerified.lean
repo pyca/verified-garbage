@@ -818,8 +818,8 @@ open VG VG.PPC64LE VG.Impl.Sm4.PPC64LE
 open VG.Proof.Sm4 (expandKeyPPC64LE expandKeyCallPPC64LE)
 
 /-- `vg_sm4_expand_key_core` writes no `r5`. -/
-theorem key_keeps : ∀ i ∈ instrs expandKey, dstOf i ≠ some .r5 := by
-  have h : (instrs expandKey).all (fun i => dstOf i != some .r5) = true := by
+theorem key_keeps : ∀ i ∈ instrs expandKey, clobbers i .r5 = false := by
+  have h : (instrs expandKey).all (fun i => !clobbers i .r5) = true := by
     rw [← Code.allInstrs_eq]; lit_decide
   intro i hi
   have := List.all_eq_true.mp h i hi

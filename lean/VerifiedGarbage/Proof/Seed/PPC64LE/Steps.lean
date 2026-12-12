@@ -101,7 +101,7 @@ def g16Keep : List Reg := [.r2, .r3, .r4, .r5, .r6, .r7, .r8, .r11, .r12]
 theorem not_g16Writes (r : Reg) (hr : r ∉ g16Writes) : r ∈ g16Keep := by
   revert hr; cases r <;> decide
 
-theorem g16_keeps : g16Keep.all (fun r => g16.all fun i => dstOf i != some r) = true := by
+theorem g16_keeps : g16Keep.all (fun r => g16.all fun i => !clobbers i r) = true := by
   decide +kernel
 
 theorem runBlock_sp {is : List Instr} {s s' : State} (h : runBlock isa is s = some s') : s'.sp = s.sp := by
@@ -124,8 +124,8 @@ theorem runBlock_append (a b : List Instr) (s : State) :
     | some s' => exact ih s'
 
 theorem dst_append (a b : List Instr) (r : Reg) :
-    ((a ++ b).all fun i => dstOf i != some r) =
-      ((a.all fun i => dstOf i != some r) && (b.all fun i => dstOf i != some r)) := List.all_append
+    ((a ++ b).all fun i => !clobbers i r) =
+      ((a.all fun i => !clobbers i r) && (b.all fun i => !clobbers i r)) := List.all_append
 
 /-- `g16`: `G` of every word. -/
 theorem g16_ok {s : State} (hok : Ok gCfg s) :

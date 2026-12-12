@@ -150,9 +150,9 @@ theorem spread_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : Ke
     (fun j hj => ⟨by simp only [keyCfg] at hj; omega_arith, by
       simp only [keyCfg] at hj ⊢; simp only [W, Nat.zero_add, hj, ↓reduceIte]⟩)
   simp only [keyCfg] at hb' hkp f'
-  obtain hall : ∀ r, r ∉ sboxWrites → ((spread d).all fun i => dstOf i != some r) = true := fun r hr => by
+  obtain hall : ∀ r, r ∉ sboxWrites → ((spread d).all fun i => !clobbers i r) = true := fun r hr => by
     obtain h := not_sboxWrites r hr
-    have : (restRegs.all fun r => (spread d).all fun i => dstOf i != some r) = true := by
+    have : (restRegs.all fun r => (spread d).all fun i => !clobbers i r) = true := by
       rcases hd with rfl | rfl <;> decide +kernel
     exact List.all_eq_true.mp this r h
   obtain hkeep : ∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r := fun r hr => o' r (hall r hr)
@@ -1075,9 +1075,10 @@ theorem sigmaStores_ok {x : BitVec 64} (hx : x ∈ sigmas) (s : State) {r : Regi
       simp [linEnvG] at h
   obtain ⟨s', hs', p⟩ := run lanes_sound hok hrel he
   obtain hdst := List.all_eq_true.mp sigmaStores_dst x hx
-  obtain hall : ∀ r, r ≠ t0 → ((sigmaStores x).all fun i => dstOf i != some r) = true := fun r hr => by
+  obtain hall : ∀ r, r ≠ t0 → ((sigmaStores x).all fun i => !clobbers i r) = true := fun r hr => by
     refine List.all_eq_true.mpr fun i hi => ?_
     obtain h := List.all_eq_true.mp hdst i hi
+    unfold clobbers
     rcases hd : dstOf i with _ | d
     · rfl
     · rw [hd] at h

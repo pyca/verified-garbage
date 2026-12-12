@@ -91,12 +91,7 @@ theorem Runs.keep {c : Prog isa} {s : State} (rs : List Reg) (hc : writesOnly rs
     (hn : c.noCalls = true := by decide +kernel) : Runs c s fun s' => Keep rs s s' ∧ s'.sp = s.sp := by
   intro t s' he
   refine ⟨⟨fun r hr => Exec.gpr (fun i hi => ?_) he (.inl hn), (Exec.rdwr he).1, (Exec.rdwr he).2.1⟩, Exec.sp he⟩
-  unfold writesOnly at hc
-  rw [Code.allInstrs_eq, List.all_eq_true] at hc
-  have hh := hc i hi
-  intro hd
-  rw [hd] at hh
-  exact hr (List.contains_iff_mem.mp hh)
+  exact clobbers_of_writesOnly hc hi hr
 
 /-- What code keeps that writes none of the environment's registers. -/
 theorem PK.ofKeep {rs : List Reg} {s s' : State} (h : Keep rs s s') (hsp : s'.sp = s.sp)

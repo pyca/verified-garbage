@@ -256,7 +256,7 @@ theorem copyLoop_ok (s : State) {N : Nat} (hN : 0 < N)
       exact hsep (s.gpr .r4 + BitVec.ofNat 64 k) (by simp only [Region.Contains] at hc'; omega_using [hc'])
         (by rw [Mem.sub_ofNat_toNat _ (by omega_using [hN', hk])]; omega_using [hk])
   refine WP.mono (WP.keep [.r9, .r4, .r10, .r5] (copyBody_ok I hsrc hdst) (by
-      simp [writesOnly, Code.allInstrs_eq, instrs, dstOf]) rfl) fun u ⟨⟨um, us, ud, uc⟩, uk⟩ => ?_
+      simp [writesOnly, Code.allInstrs_eq, instrs, dsts, dstOf]) rfl) fun u ⟨⟨um, us, ud, uc⟩, uk⟩ => ?_
   obtain hc' : u.gpr .r5 = BitVec.ofNat 64 (N - (k + 1)) := by
     rw [uc, Offset.ofNat_sub_ofNat (by omega_using [hk])]
     congr 1
@@ -472,7 +472,7 @@ theorem short_ok (wide : Bool) (hp : CPre len s) {s₁ : State} (hk : Keep [.r11
 theorem convert_writes (wide : Bool) : writesOnly convRegs (convert len wide) = true := by
   cases wide <;>
   simp [writesOnly, Code.allInstrs_eq, instrs, convert, short, shiftBytes, copyBytes, zeroBytes, isShort,
-    copyLoop, List.all_flatMap, dstOf]
+    copyLoop, List.all_flatMap, dsts, dstOf]
 
 theorem convert_mem (wide : Bool) (hp : CPre len s) : WP isa (convert len wide) s (MPost len wide s) := by
   unfold convert

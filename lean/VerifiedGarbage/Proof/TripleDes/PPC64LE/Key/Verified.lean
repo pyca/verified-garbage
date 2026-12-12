@@ -48,7 +48,7 @@ theorem pc1_ok (s : State) :
     ∃ s', runBlock isa (permuteCode Spec.TripleDes.pc1 64 .r9 .r8 .r10 .r11) s = some s' ∧
       s'.gpr .r9 = (Spec.TripleDes.permute Spec.TripleDes.pc1 (s.gpr .r8)).setWidth 64 ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = s.mem ∧
-      (∀ r, ((instrs keyPermutation1.lit).all fun op => dstOf op != some r) = true →
+      (∀ r, ((instrs keyPermutation1.lit).all fun op => !clobbers op r) = true →
         s'.gpr r = s.gpr r) := by
   obtain ⟨s', run, word, rd, wr, mem, regs⟩ :=
     fixedPermutation_ok Spec.TripleDes.pc1 (by decide) (by decide) (by decide)
@@ -63,7 +63,7 @@ theorem pc2_ok (s : State) :
     ∃ s', runBlock isa (permuteCode Spec.TripleDes.pc2 56 .r9 .r8 .r10 .r11) s = some s' ∧
       s'.gpr .r9 = (Spec.TripleDes.permute Spec.TripleDes.pc2 ((s.gpr .r8).setWidth 56)).setWidth 64 ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = s.mem ∧
-      (∀ r, ((instrs keyPermutation2.lit).all fun op => dstOf op != some r) = true →
+      (∀ r, ((instrs keyPermutation2.lit).all fun op => !clobbers op r) = true →
         s'.gpr r = s.gpr r) := by
   obtain ⟨s', run, word, rd, wr, mem, regs⟩ :=
     fixedPermutation_ok Spec.TripleDes.pc2 (by decide) (by decide) (by decide)
@@ -175,7 +175,7 @@ theorem load_ok (s : State) (offset component : Nat) (hc : component < 3)
   obtain ⟨s₃, run₃, c₃, d₃, counter₃, ptr₃, mem₃, rd₃, wr₃, reg₃⟩ :=
     loadTail_ok s₂ component hc _ word₂
   have hcheck : ∀ r ∈ keyKept,
-      ((instrs keyPermutation1.lit).all fun op => dstOf op != some r) = true := by decide +kernel
+      ((instrs keyPermutation1.lit).all fun op => !clobbers op r) = true := by decide +kernel
   refine WP.of_runBlock ⟨s₃, run₃, ⟨c₃, d₃, counter₃, ?_, mem₃.trans (mem₂.trans mem₁),
     rd₃.trans (rd₂.trans rd₁), wr₃.trans (wr₂.trans wr₁), ?_⟩⟩
   · have r5₂ : s₂.gpr .r5 = s.gpr .r5 :=
@@ -570,7 +570,7 @@ theorem storeRound_ok (s : State) (c d : BitVec 28) (j : Nat) (hj : j < 16)
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
   rw [word₁] at word₂
   have checks : ∀ r ∈ (keyKept ++ [.r0, .r7, .r12, .r6]),
-      ((instrs keyPermutation2.lit).all fun op => dstOf op != some r) = true := by decide +kernel
+      ((instrs keyPermutation2.lit).all fun op => !clobbers op r) = true := by decide +kernel
   have keep₂ : ∀ r ∈ (keyKept ++ [.r0, .r7, .r12, .r6]), s₂.gpr r = s.gpr r := by
     intro r hr
     have unused : ∀ r ∈ (keyKept ++ [.r0, .r7, .r12, .r6]), r ≠ .r8 := by decide

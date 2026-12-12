@@ -112,7 +112,7 @@ theorem wp_mtlr {r : Reg}
 /-- Code without calls that writes neither the link register nor `r14` keeps them. -/
 theorem wp_keep_lr {c : Prog isa} (h : WP isa c s Q) (hc : c.noCalls = true)
     (hl : (instrs c).all (fun i => !i.writesLr) = true)
-    (h14 : (instrs c).all (fun i => dstOf i != some Reg.r14) = true) :
+    (h14 : (instrs c).all (fun i => !clobbers i Reg.r14) = true) :
     WP isa c s fun t => Q t ∧ t.lr = s.lr ∧ t.gpr .r14 = s.gpr .r14 := by
   obtain ⟨tr, t, he, hq⟩ := h
   refine ⟨tr, t, he, hq, Exec.lr he hc hl, Exec.gpr (fun i hi => ?_) he (.inl hc)⟩
@@ -121,7 +121,7 @@ theorem wp_keep_lr {c : Prog isa} (h : WP isa c s Q) (hc : c.noCalls = true)
 
 /-- Code that does not write `r14` keeps it (a call clobbers only the link registers). -/
 theorem wp_keep_r14 {c : Prog isa} (h : WP isa c s Q)
-    (h14 : (instrs c).all (fun i => dstOf i != some Reg.r14) = true) :
+    (h14 : (instrs c).all (fun i => !clobbers i Reg.r14) = true) :
     WP isa c s fun t => Q t ∧ t.gpr .r14 = s.gpr .r14 := by
   obtain ⟨tr, t, he, hq⟩ := h
   refine ⟨tr, t, he, hq, Exec.gpr (fun i hi => ?_) he (.inr (by decide))⟩
@@ -130,7 +130,7 @@ theorem wp_keep_r14 {c : Prog isa} (h : WP isa c s Q)
 
 /-- `wp_keep_lr` for `r15`–`r31`: code that writes none of them keeps them. -/
 theorem wp_keep_nv {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s Q) (hc : c.noCalls = true)
-    (hn : (instrs c).all (fun i => (List.range 17).all fun k => dstOf i != some (nvR k)) = true) :
+    (hn : (instrs c).all (fun i => (List.range 17).all fun k => !clobbers i (nvR k)) = true) :
     WP isa c s fun t => Q t ∧ ∀ k < 17, t.gpr (nvR k) = s.gpr (nvR k) := by
   obtain ⟨tr, t, he, hq⟩ := h
   refine ⟨tr, t, he, hq, fun k hk => Exec.gpr (fun i hi => ?_) he (.inl hc)⟩

@@ -301,7 +301,7 @@ theorem power250_ok {b : Addr} {s : State} (hc : Ctx8 b s) :
   have c3 : (s1.callEntry.withRegions [] [⟨b, 4096⟩]).gpr .r3 = b := by rw [g _ (by decide), e3]
   simp only [State.withRegions_mem, State.callEntry_mem, c3] at h15 h14 hks
   rw [u1.mem] at h15 h14 hks
-  have nw : ((instrs pow250Fn).all fun i => powKept.all fun r => dstOf i != some r) = true := by
+  have nw : ((instrs pow250Fn).all fun i => powKept.all fun r => !clobbers i r) = true := by
     rw [← Code.allInstrs_eq]; decide +kernel
   have hk : ∀ q ∈ powKept, t.gpr q = s1.gpr q := fun q hq => by
     refine hkeep q (by revert hq; cases q <;> decide) fun i hi => ?_

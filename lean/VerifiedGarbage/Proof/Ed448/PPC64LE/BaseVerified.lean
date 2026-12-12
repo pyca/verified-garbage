@@ -31,8 +31,8 @@ open VG VG.PPC64LE
 theorem scalarBase_ok (hl : Proof.Ed448.BaseLadder2Ok) (s : State) (hs : basePPC.pre s) :
     ∃ t s', Exec isa Impl.Ed448.PPC64LE.scalarBase s t s' ∧ abiPreserved s s' ∧ basePPC.post s s' := by
   obtain ⟨t, s', he, h, hlr, h14, hnv⟩ := scalarBase_correct hl hs
-  have hd : ∀ i ∈ instrs Impl.Ed448.PPC64LE.scalarBase, dstOf i ≠ some .r2 := by
-    have h : ((instrs Impl.Ed448.PPC64LE.scalarBase).all fun i => dstOf i != some .r2) = true := by
+  have hd : ∀ i ∈ instrs Impl.Ed448.PPC64LE.scalarBase, clobbers i .r2 = false := by
+    have h : ((instrs Impl.Ed448.PPC64LE.scalarBase).all fun i => !clobbers i .r2) = true := by
       rw [← Code.allInstrs_eq]; decide +kernel
     intro i hi
     simpa using List.all_eq_true.mp h i hi

@@ -546,7 +546,7 @@ theorem x25519_ok (s : State) (hs : x25519PPC64LE.pre s) :
     ∃ t s', Exec isa Impl.X25519.PPC64LE.Fe51.x25519 s t s' ∧ abiPreserved s s' ∧
       x25519PPC64LE.post s s' := by
   obtain ⟨t, s', he, h, hnv⟩ := x25519_correct (XPre.of hs)
-  have hd : ∀ r ∈ [Reg.r2], ∀ i ∈ instrs Impl.X25519.PPC64LE.Fe51.x25519, dstOf i ≠ some r :=
+  have hd : ∀ r ∈ [Reg.r2], ∀ i ∈ instrs Impl.X25519.PPC64LE.Fe51.x25519, clobbers i r = false :=
     nv_of_avoids (by decide +kernel)
   have hpre : ∀ r ∈ preserved, r ∈ [Reg.r2] ∨ ∃ p ∈ nvL, p.1 = r := by decide
   refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he,

@@ -297,7 +297,7 @@ def callFree : Prog isa → Bool
 
 /-- A general-purpose register that no instruction writes keeps its value,
 unless it is one of `linkRegs` and the code calls a function. -/
-theorem Exec.gpr_of {c : Prog isa} {r : Reg} (hc : ∀ i ∈ instrs c, dstOf i ≠ some r)
+theorem Exec.gpr_of {c : Prog isa} {r : Reg} (hc : ∀ i ∈ instrs c, clobbers i r = false)
     {s s' : State} {t : List Leak} (h : Exec isa c s t s') (hn : callFree c = true ∨ r ∉ linkRegs) :
     s'.gpr r = s.gpr r := by
   induction h with
@@ -329,7 +329,7 @@ theorem Exec.gpr_of {c : Prog isa} {r : Reg} (hc : ∀ i ∈ instrs c, dstOf i �
     · rw [ret_eq hr, ih hc (.inr hn), (call_eq hc₁).2.2.2.2 r hn]
   | frame hp _ hq ih =>
     obtain ⟨-, -, -, hg, -⟩ := push_eq hp
-    rw [(pop_eq hq).2.2.2.1 r (hc _ (by simp [instrs])),
+    rw [(pop_eq hq).2.2.2.1 r (dstOf_ne_of_clobbers (hc _ (by simp [instrs]))),
       ih (fun i hi => hc i (by simp [instrs, hi])) (by simpa [callFree] using hn), hg]
 
 /-! ## What code writes -/
@@ -337,7 +337,7 @@ theorem Exec.gpr_of {c : Prog isa} {r : Reg} (hc : ∀ i ∈ instrs c, dstOf i �
 /-- The general-purpose registers code may write: its instructions'
 destinations, and `linkRegs` if it calls. -/
 def gWrites (c : Prog isa) : List Reg :=
-  (instrs c).filterMap dstOf ++ (if callFree c then [] else linkRegs)
+  (instrs c).flatMap dsts ++ (if callFree c then [] else linkRegs)
 
 /-- The vector registers code may write. -/
 def vWrites (c : Prog isa) : List VReg := (instrs c).filterMap vdstOf
@@ -350,8 +350,8 @@ def caWrites (c : Prog isa) : Bool := (instrs c).any writesCa
 
 theorem Exec.gpr_of_gWrites {c : Prog isa} {r : Reg} (hr : r ∉ gWrites c) {s s' : State} {t : List Leak}
     (h : Exec isa c s t s') : s'.gpr r = s.gpr r := by
-  simp only [gWrites, List.mem_append, List.mem_filterMap, not_or, not_exists, not_and] at hr
-  refine Exec.gpr_of (fun i hi e => hr.1 i hi e) h ?_
+  simp only [gWrites, List.mem_append, List.mem_flatMap, not_or, not_exists, not_and] at hr
+  refine Exec.gpr_of (fun i hi => clobbers_eq_false (hr.1 i hi)) h ?_
   cases hcf : callFree c
   · simp only [hcf, Bool.false_eq_true, ite_false] at hr; exact .inr hr.2
   · exact .inl rfl

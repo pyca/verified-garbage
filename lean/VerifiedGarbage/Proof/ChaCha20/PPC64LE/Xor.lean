@@ -213,7 +213,7 @@ end
 
 /-- Registers that code never writes keep their values. -/
 theorem WP.gprs {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s Q) {rs : List Reg}
-    (hc : ∀ r ∈ rs, ∀ i ∈ instrs c, dstOf i ≠ some r)
+    (hc : ∀ r ∈ rs, ∀ i ∈ instrs c, clobbers i r = false)
     (hn : c.noCalls = true ∨ ∀ r ∈ rs, r ∉ linkRegs :=
       by first | exact .inr (by decide) | exact .inl (by decide +kernel)) :
     WP isa c s fun s' => Q s' ∧ ∀ r ∈ rs, s'.gpr r = s.gpr r := by
@@ -530,11 +530,11 @@ theorem prologue_ok {s₀ : State} (hp : XPre s₀) :
 def kept : List Reg := [.r3, .r4]
 
 theorem block_keeps : ((instrs Impl.ChaCha20.PPC64LE.block).all fun i =>
-    kept.all fun r => dstOf i != some r) = true := by
+    kept.all fun r => !clobbers i r) = true := by
   rw [← Code.allInstrs_eq]; decide +kernel
 
 theorem block_keeps_reg {r : Reg} (hr : r ∈ kept) :
-    ∀ i ∈ instrs Impl.ChaCha20.PPC64LE.block, dstOf i ≠ some r := by
+    ∀ i ∈ instrs Impl.ChaCha20.PPC64LE.block, clobbers i r = false := by
   intro i hi
   have := List.all_eq_true.mp (List.all_eq_true.mp block_keeps i hi) r hr
   simpa using this
@@ -1044,9 +1044,9 @@ the block function. -/
 def untouched : List Reg := [.r2, .r24, .r25, .r26, .r27, .r28, .r29, .r31]
 
 theorem untouched_ok : ∀ r ∈ untouched, ∀ i ∈ instrs Impl.ChaCha20.PPC64LE.Xor.xor,
-    dstOf i ≠ some r := by
+    clobbers i r = false := by
   have : ((instrs Impl.ChaCha20.PPC64LE.Xor.xor).all fun i =>
-      untouched.all fun r => dstOf i != some r) = true := by
+      untouched.all fun r => !clobbers i r) = true := by
     rw [← Code.allInstrs_eq]; decide +kernel
   intro r hr i hi
   have := List.all_eq_true.mp (List.all_eq_true.mp this i hi) r hr
@@ -1103,7 +1103,7 @@ theorem xor_call_to {s : State} {S X D B : Addr} {n : Nat} (h3 : s.gpr .r3 = S) 
     {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
       Frame [⟨S, 64⟩, ⟨D, n⟩, ⟨B, 320⟩] s.mem s'.mem → (∀ r ∈ preserved, s'.gpr r = s.gpr r) →
-      (∀ r, r ∉ linkRegs → (∀ i ∈ instrs Impl.ChaCha20.PPC64LE.Xor.xor, dstOf i ≠ some r) →
+      (∀ r, r ∉ linkRegs → (∀ i ∈ instrs Impl.ChaCha20.PPC64LE.Xor.xor, clobbers i r = false) →
         s'.gpr r = s.gpr r) →
       bytesAt s'.mem D n = List.zipWith (· ^^^ ·) (bytesAt s.mem X n) (keystream (stateAt s.mem S) n) →
       Q s') :
@@ -1136,7 +1136,7 @@ theorem xor_call {s : State} {S D B : Addr} {n : Nat} (h3 : s.gpr .r3 = S) (h4 :
     {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
       Frame [⟨S, 64⟩, ⟨D, n⟩, ⟨B, 320⟩] s.mem s'.mem → (∀ r ∈ preserved, s'.gpr r = s.gpr r) →
-      (∀ r, r ∉ linkRegs → (∀ i ∈ instrs Impl.ChaCha20.PPC64LE.Xor.xor, dstOf i ≠ some r) →
+      (∀ r, r ∉ linkRegs → (∀ i ∈ instrs Impl.ChaCha20.PPC64LE.Xor.xor, clobbers i r = false) →
         s'.gpr r = s.gpr r) →
       bytesAt s'.mem D n = List.zipWith (· ^^^ ·) (bytesAt s.mem D n) (keystream (stateAt s.mem S) n) →
       Q s') :

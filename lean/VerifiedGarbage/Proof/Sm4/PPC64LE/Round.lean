@@ -298,14 +298,14 @@ def sboxWrites : List Reg := [q 0, q 1, q 2, q 3, q 4, q 5, q 6, q 7, .r22, .r23
 def restRegs : List Reg := [.r2, .r3, .r4, .r5, .r6, .r7, .r8, .r10, .r11, .r12]
 
 theorem sbox_writes_rest :
-    restRegs.all (fun r => Impl.Sm4.PPC64LE.sboxCode.all fun i => dstOf i != some r) = true := by
+    restRegs.all (fun r => Impl.Sm4.PPC64LE.sboxCode.all fun i => !clobbers i r) = true := by
   lit_decide
 
 theorem not_sboxWrites (r : Reg) (hr : r ∉ sboxWrites) : r ∈ restRegs := by
   revert hr; cases r <;> decide
 
 theorem sbox_writes (r : Reg) (hr : r ∉ sboxWrites) :
-    (Impl.Sm4.PPC64LE.sboxCode.all fun i => dstOf i != some r) = true :=
+    (Impl.Sm4.PPC64LE.sboxCode.all fun i => !clobbers i r) = true :=
   List.all_eq_true.mp sbox_writes_rest r (not_sboxWrites r hr)
 
 /-- The S-box, at every bit position of the words in `q 0 … q 7`. -/
@@ -323,7 +323,7 @@ theorem sbox_ok {s : State} (hok : Ok sboxCfg s) :
   -- The run at bit position `p`, on the input formed by the bits `p`.
   have key : ∀ p < 64, ∃ s', runBlock isa Impl.Sm4.PPC64LE.sboxCode s = some s' ∧
       Post (TableRel p (bsByte (fun k => s.gpr (q k)) p).toNat) sboxCfg (fun _ => none) e' s s'
-        (fun r => (Impl.Sm4.PPC64LE.sboxCode.all fun i => dstOf i != some r) = false) := by
+        (fun r => (Impl.Sm4.PPC64LE.sboxCode.all fun i => !clobbers i r) = false) := by
     intro p hp
     have hc := (bsByte (fun k => s.gpr (q k)) p).isLt
     refine run (table_sound hp hc) hok ⟨fun r a h => ?_, (fun _ _ _ h => by cases h),
@@ -466,15 +466,15 @@ theorem round_ok (l : Lin) {a b c d : Nat} (ha : a < 4)
     (hlin : check (lanes 64 12) linCfg (linExt 40) (lin l a) linEnv
       (linPostG 12 [] (linOuts l a) (linKeep a) linEnv) = true)
     (hall : (restRegs.all fun r =>
-      (preX a b c d ++ lin l a).all fun i => dstOf i != some r) = true)
+      (preX a b c d ++ lin l a).all fun i => !clobbers i r) = true)
     {s : State} (hok : Ok layerCfg s) (hm : MasksOk s) {X : Nat → Nat → Spec.Sm4.Word} {k : Spec.Sm4.Word}
     (hX : StRel s X) (hK : WordRel (fun j => keyW s (8 * a + j)) fun _ => k) :
     ∃ s', runBlock isa (round l a a b c d) s = some s' ∧
       StRel s' (fun b' => sround l k a (X b')) ∧ MasksOk s' ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ (∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r) ∧
       Frame [slotRegion layerCfg s] s.mem s'.mem := by
-  have hall' : ∀ r, r ∉ sboxWrites → ((preX a b c d).all fun i => dstOf i != some r) = true ∧
-      ((lin l a).all fun i => dstOf i != some r) = true := fun r hr => by
+  have hall' : ∀ r, r ∉ sboxWrites → ((preX a b c d).all fun i => !clobbers i r) = true ∧
+      ((lin l a).all fun i => !clobbers i r) = true := fun r hr => by
     have := List.all_eq_true.mp hall r (not_sboxWrites r hr)
     rw [List.all_append, Bool.and_eq_true] at this
     exact this

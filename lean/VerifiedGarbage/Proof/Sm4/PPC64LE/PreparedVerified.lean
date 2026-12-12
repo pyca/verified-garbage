@@ -468,12 +468,8 @@ theorem prep_correct (s : State) (hs : prepPPC64LE.pre s) :
   obtain ⟨t, s', he, h₁, h₂, hlr⟩ := w
   have hc : writesOnly bodyWrites prepareKeys = true := by lit_decide
   have h2 := Exec.gpr (c := prepareKeys) (r := .r2) (by
-    intro i hi hd
-    unfold writesOnly at hc
-    rw [Code.allInstrs_eq,List.all_eq_true] at hc
-    have hh := hc i hi
-    rw [hd] at hh
-    exact (by decide : Reg.r2 ∉ bodyWrites) (List.contains_iff_mem.mp hh)) he (.inr (by decide))
+    intro i hi
+    exact clobbers_of_writesOnly hc hi (by decide : Reg.r2 ∉ bodyWrites)) he (.inr (by decide))
   have f := (Exec.regions he (by lit_decide)).2.2.2
   have he' := exec_widen hwr hl he
   refine ⟨t, s'.withRegions s.rd s.wr, he',
@@ -586,16 +582,16 @@ theorem holds_of_keeps {m m' : Mem} {B : Addr} {k : Spec.Sm4.Schedule} {sd : Spe
 
 
 /-- `vg_sm4_prepare_keys` writes neither `r5` nor `r7`. -/
-theorem prep_keeps : ∀ i ∈ instrs prepareKeys, dstOf i ≠ some .r5 ∧ dstOf i ≠ some .r7 := by
-  have h : (instrs prepareKeys).all (fun i => dstOf i != some .r5 && dstOf i != some .r7) = true := by
+theorem prep_keeps : ∀ i ∈ instrs prepareKeys, clobbers i .r5 = false ∧ clobbers i .r7 = false := by
+  have h : (instrs prepareKeys).all (fun i => !clobbers i .r5 && !clobbers i .r7) = true := by
     rw [← Code.allInstrs_eq]; lit_decide
   intro i hi
   have := List.all_eq_true.mp h i hi
   simpa using this
 
 /-- `vg_sm4_crypt_prepared` writes neither `r5` nor `r7`. -/
-theorem crypt_keeps : ∀ i ∈ instrs cryptPrepared, dstOf i ≠ some .r5 ∧ dstOf i ≠ some .r7 := by
-  have h : (instrs cryptPrepared).all (fun i => dstOf i != some .r5 && dstOf i != some .r7) = true := by
+theorem crypt_keeps : ∀ i ∈ instrs cryptPrepared, clobbers i .r5 = false ∧ clobbers i .r7 = false := by
+  have h : (instrs cryptPrepared).all (fun i => !clobbers i .r5 && !clobbers i .r7) = true := by
     rw [← Code.allInstrs_eq]; lit_decide
   intro i hi
   have := List.all_eq_true.mp h i hi

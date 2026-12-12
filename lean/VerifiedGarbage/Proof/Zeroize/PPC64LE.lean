@@ -250,7 +250,7 @@ theorem verified : Verified target zeroize (Spec.Zeroize.zeroizeContract abi) :=
     refine ⟨tr, t, he, ⟨?_, Exec.sp he, Exec.lr he (by decide +kernel)
       (by rw [← Code.allInstrs_eq]; decide +kernel)⟩, ho⟩
     intro r hr
-    have hc : ((instrs zeroize).all fun i => preserved.all fun r => dstOf i != some r) = true := by
+    have hc : ((instrs zeroize).all fun i => preserved.all fun r => !clobbers i r) = true := by
       rw [← Code.allInstrs_eq]; decide +kernel
     apply Exec.gpr (fun i hi => ?_) he
     simpa using List.all_eq_true.mp (List.all_eq_true.mp hc i hi) r hr

@@ -918,10 +918,10 @@ theorem loadB_ok (r : Reg) {B : Nat} (hB : loadBVal B = BitVec.ofNat 64 B) (s : 
   unfold loadB
   by_cases h : B < 2 ^ 15
   · simp only [h, ↓reduceIte]
-    refine WP.keep _ ?_ (by simp [writesOnly, Code.allInstrs, dstOf]) rfl
+    refine WP.keep _ ?_ (by simp [writesOnly, Code.allInstrs, dsts, dstOf]) rfl
     exact wp_li h fun s₁ u₁ => wp_nil ⟨u₁.gpr, u₁.mem⟩
   · simp only [h, ↓reduceIte]
-    refine WP.keep _ ?_ (by simp [writesOnly, Code.allInstrs, dstOf]) rfl
+    refine WP.keep _ ?_ (by simp [writesOnly, Code.allInstrs, dsts, dstOf]) rfl
     refine WP.cons exec_lis (wp_nil ⟨?_, rfl⟩)
     rw [← hB]
     simp [loadBVal, h, State.write]
@@ -1079,13 +1079,11 @@ theorem leaf_ct {r : Reg} {c : Prog isa} {hc : VG.Taint.Hint VG.PPC64LE.taint.T}
 /-- Code without calls that writes no register the calling convention
 preserves, nor the link register, preserves what it must. -/
 theorem abi_of {c : Prog isa}
-    (hp : (instrs c).all (fun i => preserved.all fun r => dstOf i != some r) = true) (hn : c.noCalls = true)
+    (hp : (instrs c).all (fun i => preserved.all fun r => !clobbers i r) = true) (hn : c.noCalls = true)
     (hl : (instrs c).all (fun i => !i.writesLr) = true) {s s' : State} {t : List Leak}
     (he : Exec isa c s t s') : abiPreserved s s' := by
-  refine ⟨fun r hr => Exec.gpr (fun i hi h => ?_) he (.inl hn), Exec.sp he, Exec.lr he hn hl⟩
-  have := List.all_eq_true.mp (List.all_eq_true.mp hp i hi) r hr
-  rw [h] at this
-  simp at this
+  refine ⟨fun r hr => Exec.gpr (fun i hi => ?_) he (.inl hn), Exec.sp he, Exec.lr he hn hl⟩
+  simpa using List.all_eq_true.mp (List.all_eq_true.mp hp i hi) r hr
 
 end VG.Proof.MlDsa.PPC64LE.Pack
 

@@ -67,16 +67,11 @@ def kernelSum : VG.Taint.RSum isa taint.T where
 /-- What the call leaves public of `kernelPre` (`taint.call`). -/
 def kernelPreC : T := ((kernelPre.erase .r0).erase .r11).erase .r12
 
-theorem kernel_keep_all : (instrs kernelCall).all (fun i => match dstOf i with
-    | some d => !kernelKeepW.mem d
-    | none => true) = true := by
+theorem kernel_keep_all : (instrs kernelCall).all (fun i => (dsts i).all fun d => !kernelKeepW.mem d) = true := by
   rw [← Code.allInstrs_eq]; decide +kernel
 
-theorem kernel_keep : ∀ i ∈ instrs kernelCall, ∀ r ∈ kernelKeepW, dstOf i ≠ some r := fun i hi r hr e => by
-  have := List.all_eq_true.mp kernel_keep_all i hi
-  rw [e] at this
-  have h2 : kernelKeepW.mem r = false := by simpa using this
-  exact Bool.false_ne_true (h2.symm.trans hr)
+theorem kernel_keep : ∀ i ∈ instrs kernelCall, ∀ r ∈ kernelKeepW, clobbers i r = false := fun i hi r hr =>
+  clobbers_eq_false_of_all (List.all_eq_true.mp kernel_keep_all i hi) (by rw [Bool.not_eq_false']; exact hr)
 
 theorem kernel_check : ∃ hc, (taint.check kernelPreC kernelBody hc).map (kernelPost.subset ·) = some true :=
   ⟨_, by taint_decide⟩

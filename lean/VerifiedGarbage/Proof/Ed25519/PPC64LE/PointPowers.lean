@@ -228,7 +228,7 @@ theorem addCall_ok {b : Addr} {s : State} (hc : Ctx8 b s) (hd : env s.mem b 16 =
   simp only [State.withRegions_mem, State.callEntry_mem, c3] at hpt hks
   rw [u1.mem] at hpt hks
   -- The registers the callee never writes.
-  have nw : ((instrs addFn).all fun i => (keptRegs).all fun r => dstOf i != some r) = true := by
+  have nw : ((instrs addFn).all fun i => (keptRegs).all fun r => !clobbers i r) = true := by
     rw [← Code.allInstrs_eq]; decide +kernel
   have hk : ∀ q ∈ keptRegs, t.gpr q = s1.gpr q := fun q hq => by
     refine hkeep q (by revert hq; cases q <;> decide) fun i hi => ?_

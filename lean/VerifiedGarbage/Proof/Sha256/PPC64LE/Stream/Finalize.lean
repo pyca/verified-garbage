@@ -704,17 +704,17 @@ theorem out_all {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8) {sD : State} (hD
 
 /-- No instruction of `finalizeMainWith N` writes the callee-saved registers it does not save. -/
 theorem untouched_of
-    (h : ((instrs (finalizeMainWith N)).all fun i => untouched.all fun r => dstOf i != some r) = true) :
-    ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith N), dstOf i ≠ some r := by
+    (h : ((instrs (finalizeMainWith N)).all fun i => untouched.all fun r => !clobbers i r) = true) :
+    ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith N), clobbers i r = false := by
   intro r hr i hi
   have := List.all_eq_true.mp (List.all_eq_true.mp h i hi) r hr
   simpa using this
 
 /-- `finalize` without its frame: the callee-saved registers are kept. -/
 theorem correctMain {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8)
-    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith N), dstOf i ≠ some r)
+    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith N), clobbers i r = false)
     (hnvo : ((instrs (.block ((List.range N).flatMap outW ++ restore) : Prog isa)).all fun i =>
-      nvRegs.all fun r => dstOf i != some r) = true) :
+      nvRegs.all fun r => !clobbers i r) = true) :
     WP isa (finalizeMainWith N) s₀ fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧
       s'.sp = s₀.sp ∧ (Proof.Sha256.finalizeNPPC64LE N).post s₀ s' := by
   refine WP.mono (WP.gprs (Q := fun (s' : State) => Post N s₀ s' ∧ ∀ r ∈ nvRegs, s'.gpr r = s₀.gpr r) ?_
@@ -723,7 +723,7 @@ theorem correctMain {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8)
     refine WP.seq (WP.mono (WP.gprs (rs := nvRegs) (prologue_ok hp) (by
         intro r hr i hi
         have : ((instrs (.block (save .r6 ++ prologue) : Prog isa)).all fun i =>
-            nvRegs.all fun r => dstOf i != some r) = true := by decide
+            nvRegs.all fun r => !clobbers i r) = true := by decide
         simpa using List.all_eq_true.mp (List.all_eq_true.mp this i hi) r hr))
       fun s₁ ⟨⟨k, hL⟩, hnv₁⟩ => ?_)
     refine WP.seq (WP.mono (Q := fun (s : State) => Done s₀ s ∧ ∀ r ∈ nvRegs, s.gpr r = s₀.gpr r) ?_
@@ -754,9 +754,9 @@ then pushed in a frame. -/
 abbrev inner (s₀ : State) : State := framed .r0 (s₀.write .r0 s₀.lr)
 
 theorem correctN {s₀ : State} (hp : Pre N s₀) (hs : Stack N s₀) (hN : N ≤ 8)
-    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith N), dstOf i ≠ some r)
+    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith N), clobbers i r = false)
     (hnvo : ((instrs (.block ((List.range N).flatMap outW ++ restore) : Prog isa)).all fun i =>
-      nvRegs.all fun r => dstOf i != some r) = true)
+      nvRegs.all fun r => !clobbers i r) = true)
     (hn : 48 * (finalizeMainWith N).fdepth + 48 < 2 ^ 64) (hpf : pushFrames (finalizeMainWith N) = true) :
     WP isa (finalizeWith N) s₀ fun s' => abiPreserved s₀ s' ∧ (Proof.Sha256.finalizeNPPC64LE N).post s₀ s' := by
   obtain hpi : Pre N (inner s₀) := ⟨hp.rd, hp.wr, hp.st_out, hp.st_scr, hp.out_scr⟩
@@ -792,9 +792,10 @@ def keepsU : Option Reg → Bool
   | _ => true
 
 theorem keepsU_all (l : List Instr) (h : (l.all fun i => keepsU (dstOf i)) = true) :
-    (l.all fun i => untouched.all fun r => dstOf i != some r) = true := by
+    (l.all fun i => untouched.all fun r => !clobbers i r) = true := by
   refine List.all_eq_true.mpr fun i hi => ?_
   obtain h := List.all_eq_true.mp h i hi
+  unfold clobbers
   generalize dstOf i = o at h ⊢
   rcases o with _ | d
   · rfl
@@ -803,9 +804,9 @@ theorem keepsU_all (l : List Instr) (h : (l.all fun i => keepsU (dstOf i)) = tru
 /-- The checks of `finalizeMainWith N` on every instruction, made once on its
 loop (which inlines the compression function). -/
 theorem untouched_main (N : Nat)
-    (h : ((List.range N).flatMap outW).all (fun i => untouched.all fun r => dstOf i != some r) = true) :
-    ((instrs (finalizeMainWith N)).all fun i => untouched.all fun r => dstOf i != some r) = true := by
-  obtain hb : ((instrs finalizeBody).all fun i => untouched.all fun r => dstOf i != some r) = true :=
+    (h : ((List.range N).flatMap outW).all (fun i => untouched.all fun r => !clobbers i r) = true) :
+    ((instrs (finalizeMainWith N)).all fun i => untouched.all fun r => !clobbers i r) = true := by
+  obtain hb : ((instrs finalizeBody).all fun i => untouched.all fun r => !clobbers i r) = true :=
     keepsU_all _ (by rw [← Code.allInstrs_eq]; decide +kernel)
   simp only [finalizeMainWith, instrs, List.all_append, hb, h, Bool.true_and]
   decide

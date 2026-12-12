@@ -38,9 +38,14 @@ theorem Keep.refl (rs : List Reg) (s : State) : Keep rs s s := ⟨fun _ _ => rfl
 
 /-- Every instruction of the code writes only registers among `rs`. -/
 noncomputable def writesOnly (rs : List Reg) (c : Prog isa) : Bool :=
-  c.allInstrs fun i => match dstOf i with
-    | none => true
-    | some r => rs.contains r
+  c.allInstrs fun i => (dsts i).all rs.contains
+
+/-- No instruction of code that writes only `rs` writes a register outside `rs`. -/
+theorem clobbers_of_writesOnly {rs : List Reg} {c : Prog isa} (hc : writesOnly rs c = true)
+    {i : Instr} (hi : i ∈ instrs c) {r : Reg} (hr : r ∉ rs) : clobbers i r = false := by
+  unfold writesOnly at hc
+  rw [Code.allInstrs_eq, List.all_eq_true] at hc
+  exact clobbers_eq_false_of_all (hc i hi) (by simpa using hr)
 
 /-- Registers that no instruction of code without calls writes keep their
 values. -/
@@ -49,14 +54,8 @@ theorem WP.keep {c : Prog isa} {s : State} {Q : State → Prop} (rs : List Reg)
     (hn : c.noCalls = true := by decide +kernel) :
     WP isa c s fun s' => Q s' ∧ Keep rs s s' := by
   obtain ⟨t, s', he, hq⟩ := h
-  refine ⟨t, s', he, hq, fun r hr => Exec.gpr (fun i hi => ?_) he (.inl hn),
+  exact ⟨t, s', he, hq, fun r hr => Exec.gpr (fun i hi => clobbers_of_writesOnly hc hi hr) he (.inl hn),
     (Exec.rdwr he).1, (Exec.rdwr he).2.1⟩
-  unfold writesOnly at hc
-  rw [Code.allInstrs_eq, List.all_eq_true] at hc
-  have hh := hc i hi
-  intro hd
-  rw [hd] at hh
-  exact hr (List.contains_iff_mem.mp hh)
 
 /-- Code that writes only volatile registers, never `sp` or `lr` and without
 calls or frames keeps what the calling convention preserves. -/

@@ -140,7 +140,7 @@ end Keep
 /-- Whether every instruction of `c` writes, if any register, one of `rs`,
 and none writes the link register. -/
 def writesOnly (rs : List Reg) (c : Prog isa) : Bool :=
-  (instrs c).all fun i => (match dstOf i with | some d => rs.contains d | none => true) && !i.writesLr
+  (instrs c).all fun i => (dsts i).all rs.contains && !i.writesLr
 
 /-- The registers no instruction writes are kept (code without calls). -/
 theorem WP.keep {c : Prog isa} {s : State} {Q : State → Prop} (rs : List Reg) (h : WP isa c s Q)
@@ -149,12 +149,11 @@ theorem WP.keep {c : Prog isa} {s : State} {Q : State → Prop} (rs : List Reg) 
   obtain ⟨t, s', he, hq⟩ := h
   unfold writesOnly at hc
   rw [List.all_eq_true] at hc
-  refine ⟨t, s', he, hq, ⟨fun r hr => Exec.gpr (fun i hi hd => ?_) he (.inl hn), (Exec.rdwr he).1,
+  refine ⟨t, s', he, hq, ⟨fun r hr => Exec.gpr (fun i hi => ?_) he (.inl hn), (Exec.rdwr he).1,
     (Exec.rdwr he).2.1, (Exec.rdwr he).2.2, Exec.lr he hn ?_⟩⟩
   · have := hc i hi
-    rw [hd] at this
     simp only [Bool.and_eq_true] at this
-    exact hr (by simpa using this.1)
+    exact clobbers_eq_false_of_all this.1 (by simpa using hr)
   · rw [List.all_eq_true]
     intro i hi
     have := hc i hi

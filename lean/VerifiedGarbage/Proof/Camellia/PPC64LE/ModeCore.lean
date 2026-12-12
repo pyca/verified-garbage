@@ -829,8 +829,8 @@ theorem prepare_wp (d : Dir) {s : State} {B : Addr} {rs : List Region} {k : Nat 
 /-! ## A batch -/
 
 /-- `vg_camellia_crypt_prepared` writes neither `r6` nor `r10`. -/
-theorem crypt_keeps : ∀ i ∈ instrs cryptPrepared, dstOf i ≠ some .r6 ∧ dstOf i ≠ some .r10 := by
-  obtain h : (instrs cryptPrepared).all (fun i => dstOf i != some .r6 && dstOf i != some .r10) = true := by
+theorem crypt_keeps : ∀ i ∈ instrs cryptPrepared, clobbers i .r6 = false ∧ clobbers i .r10 = false := by
+  obtain h : (instrs cryptPrepared).all (fun i => !clobbers i .r6 && !clobbers i .r10) = true := by
     rw [← Code.allInstrs_eq]; lit_decide
   intro i hi
   simpa using List.all_eq_true.mp h i hi

@@ -507,8 +507,8 @@ theorem chunk_period (j : Nat) : roundRange (16+16*j) 16 = computedChunk := by
     rw [show 16+16*(j+1) = (16+16*j)+16 by omega_using [],
       roundRange_add16 _ _ (by omega_using []), ih]
 
-private theorem chunk_counter : ∀ i ∈ instrs computedChunk, dstOf i ≠ some Reg.r14 := by
-  have h : (instrs computedChunk).all (fun i => decide (dstOf i ≠ some Reg.r14)) = true := by
+private theorem chunk_counter : ∀ i ∈ instrs computedChunk, clobbers i Reg.r14 = false := by
+  have h : (instrs computedChunk).all (fun i => !clobbers i Reg.r14) = true := by
     rw [← Code.allInstrs_eq]
     lit_decide
   intro i hi

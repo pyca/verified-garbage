@@ -166,7 +166,7 @@ theorem lo16 (x : BitVec 32) : (x.setWidth 64).setWidth 16 = x.setWidth 16 :=
 /-- `writesOnly` of a block, by evaluation with the destination registers
 of its instructions as variables. -/
 macro "writes_only" : term => `(by simp [writesOnly, Code.allInstrs_eq, instrs, mulKey, addKey,
-  mulCode, mov, dstOf])
+  mulCode, mov, dsts, dstOf])
 
 /-- `r := r ⊙ [r3 + d]`. -/
 theorem mulKey_ok (r : Reg) (d : Nat) (hd : d < 2 ^ 15) (s : State)
@@ -386,7 +386,7 @@ theorem loadWord_ok {r : Reg} (hr : r ≠ .r11 ∧ r ≠ .r4) (k : Nat) (hk : k 
   refine WP.mono (WP.keep (c := .block (loadWord r k)) [.r11, r] (Q := fun t =>
       t.gpr r = (s.mem (a + BitVec.ofNat 64 (2 * k)) ++
         s.mem (a + BitVec.ofNat 64 (2 * k + 1))).setWidth 64 ∧
-      t.mem = s.mem) ?_ (by simp [writesOnly, Code.allInstrs_eq, instrs, loadWord, dstOf]) rfl)
+      t.mem = s.mem) ?_ (by simp [writesOnly, Code.allInstrs_eq, instrs, loadWord, dsts, dstOf]) rfl)
     fun t ⟨⟨h₁, h₂⟩, hk⟩ => ⟨h₁, h₂, hk⟩
   unfold loadWord
   irun [ha, h0, h1, hr.1, Ne.symm hr.1, hr.2, Ne.symm hr.2, show 2 * k < 2 ^ 15 by omega_using [hk], show 2 * k + 1 < 2 ^ 15 by omega_using [hk]]
