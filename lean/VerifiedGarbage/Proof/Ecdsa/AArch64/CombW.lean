@@ -52,7 +52,7 @@ private theorem combWW_cover {nf : Nat} (hnc : 12 * nf ≤ 64 * c.n + 64) {base 
   rw [combPW, tcombW_eq]
   obtain hsl : ∀ i ∈ [RX, RY, RZ, TX, TY, TZ, EXPP, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP],
       ∃ w' ∈ slW c [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] ++
-        [(bitsAt c.n 0 + 64 * c.n, 8 * c.combCfg.zw)] ++ slW c [EM, EXPP] ++
+        [(bitsAt c.n 0 + 64 * c.n, 8 * c.combCfg.zw)] ++ slW c [EM, EXPP, XM] ++
         [(4096, 4096), (bitsAt c.n 0, 64 * c.n + 64)],
       w'.1 ≤ c.sl i ∧ c.sl i + 8 * c.n ≤ w'.1 + w'.2 := by
     intro i hi
@@ -60,14 +60,14 @@ private theorem combWW_cover {nf : Nat} (hnc : 12 * nf ≤ 64 * c.n + 64) {base 
     by_cases hE : i = EXPP
     · subst hE
       exact List.mem_append_left _ (List.mem_append_right _ (List.mem_map_of_mem (f := fun i => (c.sl i, 8 * c.n))
-        (show EXPP ∈ [EM, EXPP] by decide)))
+        (show EXPP ∈ [EM, EXPP, XM] by decide)))
     · refine List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
         (List.mem_map_of_mem (f := fun i => (c.sl i, 8 * c.n)) ?_)))
       exact (by decide : ∀ j ∈ [RX, RY, RZ, TX, TY, TZ, EXPP, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP],
         j ≠ EXPP → j ∈ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP]) i hi hE
   obtain hbt : ∀ o l, bitsAt c.n 0 ≤ o → o + l ≤ bitsAt c.n 0 + (64 * c.n + 64) →
       ∃ w' ∈ slW c [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] ++
-        [(bitsAt c.n 0 + 64 * c.n, 8 * c.combCfg.zw)] ++ slW c [EM, EXPP] ++
+        [(bitsAt c.n 0 + 64 * c.n, 8 * c.combCfg.zw)] ++ slW c [EM, EXPP, XM] ++
         [(4096, 4096), (bitsAt c.n 0, 64 * c.n + 64)],
       w'.1 ≤ o ∧ o + l ≤ w'.1 + w'.2 := fun o l h1 h2 =>
     ⟨(bitsAt c.n 0, 64 * c.n + 64), List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)),
