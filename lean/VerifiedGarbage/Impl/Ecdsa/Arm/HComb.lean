@@ -94,9 +94,9 @@ def hfixOne (src : Nat) (f : Nat × Nat × Nat × Nat) : List Instr :=
   selPt c.n (c.pt RX RY RZ) (c.pt RX RY RZ) (c.pt TX TY TZ)
 
 /-- `R = [k]G` by the comb `K` of two rounds and `N = 2 w J` bits with one
-accumulator and no tail (`TCombCfg.combS`), from `k < n` at `src`, then the
-results of the scalars `fix` (`hfixOne`): those whose last addition the comb
-cannot make, and `0`. -/
+accumulator and no tail (`TCombCfg.combS`), on the bits of `k mod n + c₀`, for
+`k < 2 n` at `src`, then the results of the scalars `fix` (`hfixOne`): those
+whose last addition the comb cannot make, and those of `[k]G = O`. -/
 def hGenS (K : TCombCfg) (src : Nat) (fix : List (Nat × Nat × Nat × Nat)) : Prog isa :=
   .seq (c.hPrep (K.w * 2 * K.J) true src) <|
   .seq (K.combS (c.sl DX) 2 c.hForm (c.mont c.C.b)) (.block (fix.flatMap (c.hfixOne src)))

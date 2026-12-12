@@ -24,6 +24,9 @@ then for each of those `R` set to its `[k]G` if the scalar is it
 (`hfixOne_ok`, `hfix_ok`): `GeneratorPost` for `[k]G` (`hGenS_ok`).
 -/
 
+-- separate module: the generator of every NIST curve whose Arm comb is this one,
+-- which each curve's `CombGenerator` proves its own from (P-384 first).
+
 @[expose] public section
 
 namespace VG.Proof.Ecdsa.Arm

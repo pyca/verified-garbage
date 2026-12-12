@@ -11,8 +11,8 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.Arm
 
 Hamburg's comb (`Impl/Weierstrass/Arm/TCombH.lean`, `Cfg.hGenS`: one Jacobian accumulator, its combs from the
 top down, with incomplete additions and no tail) of `32` combs of `6` teeth `2` bits apart, with P-384's
-tables (`Impl/P384/HComb6Table.lean`), then the results of the scalars its last addition cannot give
-(`717`, `n - 717`) and of `0`, and signing, public-key derivation and verification with it in place of the
+tables (`Impl/P384/HComb6Table.lean`), on the bits of `k mod n`, then the results of the scalars below
+`2^384` its last addition cannot give (`k mod n` one of `717`, `n - 717`) and of `[k]G = O`, and signing, public-key derivation and verification with it in place of the
 ladder for `[k]G`, from `k` (or `u`) in `K`. -/
 
 @[expose] public section

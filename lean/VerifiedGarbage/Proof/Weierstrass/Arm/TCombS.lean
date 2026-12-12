@@ -23,6 +23,9 @@ when `n ∤ hHi 0 - 2 d` for the last comb's digit `d` (`hamb2_last`); with
 `R`'s words are reduced: the caller sets the result where `SGood` fails.
 -/
 
+-- separate module: the comb's code, on any layout and curve, apart from the ECDSA
+-- generator's slots, scalar and fixes (`Proof/Ecdsa/Arm/HCombS.lean`), as `TCombA` is.
+
 @[expose] public section
 
 namespace VG.Proof.Weierstrass.Arm.TCombS
