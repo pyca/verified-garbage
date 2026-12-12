@@ -244,15 +244,26 @@ structure PtrOk (P : Mod) : Prop where
     (relocIdx [(mA, .rbx), (mB, .rsi)] (mulCore P mA mB)).all (keepsPtrs [.rbx, .rsi]) = true ∧
     scalCode (.block (relocIdx [(mA, .rbx), (mB, .rsi)] (mulCore P mA mB))) = true
 
+/-- The eleven four-word products have two layouts. The inverse is
+an immediate operand and the inline flag does not affect the product. -/
+private theorem ptrFour (mo : Nat) (inv : BitVec 64) (inl : Bool)
+    (h : mo = 64 ∨ mo = 96) :
+    PtrOk { n := 4, mo, tmp := 128, minv := inv, inl } := by
+  rcases h with rfl | rfl
+  all_goals
+    exact ⟨Or.inl rfl, rfl, rfl, rfl, fun _ => rfl, fun h => absurd h (by change ¬ (4 : Nat) = 8; decide),
+      fun _ => ⟨fun a b => by kernel_rfl, by kernel_rfl⟩, fun _ h => absurd rfl h⟩
+
 theorem ptrMods_ok : ∀ P ∈ ptrMods, PtrOk P := by
   simp only [ptrMods, List.forall_mem_cons]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ h => absurd h List.not_mem_nil⟩
-  all_goals refine ⟨by decide, rfl, rfl, rfl, fun _ => rfl, fun h => ?_, fun h => ?_, fun h h' => ?_⟩
+  all_goals first
+    | exact ptrFour _ _ _ (by decide)
+    | refine ⟨by decide, rfl, rfl, rfl, fun _ => rfl, fun h => ?_, fun h => ?_, fun h h' => ?_⟩
   all_goals first
     | exact absurd h (by decide)
     | exact absurd h' (by decide)
     | exact ⟨fun o a b => by kernel_rfl, by decide +kernel⟩
-    | exact ⟨fun a b => by kernel_rfl, by decide +kernel⟩
     | exact ⟨fun a b => by kernel_rfl, by decide +kernel, by decide +kernel⟩
 
 theorem ptrOf_some {M P : Mod} (h : ptrOf M = some P) :
