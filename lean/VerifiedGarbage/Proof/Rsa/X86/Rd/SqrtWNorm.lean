@@ -500,7 +500,7 @@ theorem KS.doubles {b : Nat} (h : KS g s0 A live AW liveW V ls s)
     · subst e; rw [upd_self, Nat.pow_zero, Nat.mul_one, Nat.mod_eq_of_lt lt]
     · rw [upd_ne _ _ e]
   · rintro i t - ⟨V', ht, hV', hc⟩
-    refine WP.mono (ht.add_W (o := VG.Impl.Rsa.X86.RecoverDetRt.wT) (a := VG.Impl.Rsa.X86.RecoverDetRt.wT)
+    refine WP.mono (ht.addC_W (o := VG.Impl.Rsa.X86.RecoverDetRt.wT) (a := VG.Impl.Rsa.X86.RecoverDetRt.wT)
       (b := VG.Impl.Rsa.X86.RecoverDetRt.wT) (by decide) hT hT hl) fun u ⟨hu, _⟩ => ?_
     refine ⟨V', hu.mono (fun j hj => ⟨hj, rfl⟩) (fun j hj => ⟨List.mem_cons_of_mem _ hj, ?_⟩)
       (fun d hd => ⟨hd, rfl⟩), hV', hc⟩

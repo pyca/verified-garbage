@@ -711,20 +711,20 @@ theorem sqRow_step {g : Geo} {k : Nat} {s : State} (hs : SqRows g k s) (hk : k <
     exact h.sl _ (by simp)
 
 /-- `square`'s start: `b = q + 1`, then `mulWide`'s clearing and count, grouped to the left. -/
-abbrev sqStart : Prog isa := .seq (.seq (.seq (chain nar .adc aD aD aOne1 false) (zeroWide nar (2 * wA)))
+abbrev sqStart : Prog isa := .seq (.seq (.seq (chain nar .adc aD aD aOne1 false (VG.Impl.Rsa.X86.Chain.call .adc)) (zeroWide nar (2 * wA)))
   (zeroWide nar (2 * wA + 1))) (.block [.mov .eax (.imm 0), .store (sc oJ) .eax])
 
 theorem sqStart_pub : PubA sqStart := ⟨_, by taint_decide⟩
 theorem sqRow_ok : OkK [oJ] sqRow := ⟨_, by taint_decide⟩
 
-theorem square_split : square = .seq (chain nar .adc aD aD aOne1 false) (.seq (zeroWide nar (2 * wA))
+theorem square_split : square = .seq (chain nar .adc aD aD aOne1 false (VG.Impl.Rsa.X86.Chain.call .adc)) (.seq (zeroWide nar (2 * wA))
     (.seq (zeroWide nar (2 * wA + 1)) (.seq (.block [.mov .eax (.imm 0), .store (sc oJ) .eax])
       (.loop sqRow .ne)))) :=
   rfl
 
 theorem sqStart_ok {n : Nat} {g : Geo} {s : State} (hs : DB1 g n s) : WP isa sqStart s (SqRows g 0) := by
   obtain ⟨s0, A, AW, V, h, one, hz, -, -⟩ := hs
-  refine WP.assoc' (WP.assoc' (WP.seq (WP.mono (h.add_w (o := aD) (a := aD) (b := aOne1) (by decide) (by simp)
+  refine WP.assoc' (WP.assoc' (WP.seq (WP.mono (h.addC_w (o := aD) (a := aD) (b := aOne1) (by decide) (by simp)
     (by simp) (by decide)) fun u ⟨h₁, _⟩ => ?_)))
   refine WP.mono (VG.Proof.Rsa.X86.WordRt.rowsInit_ok h₁.rt (o := 2 * wA) (a := aD) (b := aD) (by decide))
     fun v I => ?_
@@ -960,7 +960,7 @@ theorem twC_su : OkK [] (sel nar aU aU aTmp sStg) := ⟨_, by taint_decide⟩
 theorem twC_sx : OkK [] (sel nar aX2 aX2 aTmp sStg) := ⟨_, by taint_decide⟩
 theorem twC_sw : OkK [] (sel wid wX3 wX3 wT sStg) := ⟨_, by taint_decide⟩
 theorem twC_half : OkK [] (.seq (.block [.mov .ebx (.imm 0)]) (half nar aTmp)) := ⟨_, by taint_decide⟩
-theorem twC_dbl : OkK [] (chain wid .adc wT wT wT false) := ⟨_, by taint_decide⟩
+theorem twC_dbl : OkK [] (chain wid .adc wT wT wT false (VG.Impl.Rsa.X86.Chain.call .adc)) := ⟨_, by taint_decide⟩
 theorem twC_bc0 : OkK [sB] (.block [.mov .eax (.mem (sc sB)), .store (sc sBc) .eax]) := ⟨_, by taint_decide⟩
 theorem twC_bcd : OkK [sBc] (.block downBc) := ⟨_, by taint_decide⟩
 theorem twC_c4i : OkK [] (.block [.mov .eax (.imm (BitVec.ofNat 32 (4 * 2 ^ 7))), .store (sc sC4) .eax]) :=
@@ -1045,7 +1045,7 @@ theorem twBitBody (joint : Bool) {w0 j : Nat} {g : Geo} (pg : PubG g) (hj : 2 ^ 
     exact LSu.mono (fun _ _ h => h) fun _ _ h => ⟨h.1.tpb, h.2.tpb⟩
   · have T2 := twTimes (w0 := w0) (live := twL) (liveW := [wT, wX3]) pg hb hb32 twC_dbl
       fun g' s0 A AW V s h =>
-        WP.mono (h.add_W (o := wT) (a := wT) (b := wT) (by decide) (by simp) (by simp) (by decide))
+        WP.mono (h.addC_W (o := wT) (a := wT) (b := wT) (by decide) (by simp) (by simp) (by decide))
           fun _ ⟨hv, _⟩ => ⟨A, _, hv.mono (fun _ hj => ⟨hj, rfl⟩) (fun _ hj => ⟨List.mem_cons_of_mem _ hj, rfl⟩)
             (fun _ hd => ⟨hd, rfl⟩)⟩
     have LCx := twLeaf (Q := TMB w0 (2 ^ j) (aTmp :: twL) [wX3]) (ds := []) pg (fun _ => 0) (by simp) (by simp)
@@ -1061,7 +1061,7 @@ theorem twBitBody (joint : Bool) {w0 j : Nat} {g : Geo} (pg : PubG g) (hj : 2 ^ 
         (.seq (sel nar aU aU aTmp sStg)
           (.seq (.seq (copy nar aTmp aX2) (timesH (.seq (.block [.mov .ebx (.imm 0)]) (half nar aTmp))))
             (.seq (sel nar aX2 aX2 aTmp sStg)
-              (.seq (.seq (copy wid wT wX3) (timesH (chain wid .adc wT wT wT false)))
+              (.seq (.seq (copy wid wT wX3) (timesH (chain wid .adc wT wT wT false (VG.Impl.Rsa.X86.Chain.call .adc))))
                 (sel wid wX3 wX3 wT sStg)))))))) from rfl]
     refine VG.RelCT.assoc (VG.RelCT.assoc ?_)
     refine VG.RelCT.seq (L0 true twC_b0t) (VG.RelCT.seq (VG.RelCT.seq LCu T1) (VG.RelCT.seq LSu

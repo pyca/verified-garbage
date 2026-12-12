@@ -204,6 +204,29 @@ theorem sub3_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) 
   · rw [num, num, num, mem, bit]; exact value
   · rw [bit]; cases c <;> decide
 
+/-- `sub3_ok` by a call of the chain's loop (`chainSubCall_ok`): the memory is the inline
+difference's from `s` with a word `v` stored below `esp`. -/
+theorem sub3Call_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
+    (top : (s.gpr .esp).toNat + 4 + 4 * L.len + 4 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 4 + 4 * L.ws + 4 ≤ 2 ^ 32) :
+    WP isa (VG.Impl.Rsa.X86.KeyRt.sub3 L o a b (VG.Impl.Rsa.X86.Chain.call .sbb)) s fun t =>
+      RtWs L t B Z len N ∧ (∃ v, Keep B (kw len) [o] [] (withRet s v).mem t.mem) ∧
+      num t.mem B (kw len) o + num s.mem B (kw len) b =
+        num s.mem B (kw len) a + 2 ^ (32 * kw len) * (t.gpr .ebx).toNat ∧
+      (t.gpr .ebx).toNat ≤ 1 ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
+  unfold VG.Impl.Rsa.X86.KeyRt.sub3
+  refine WP.seq (WP.mono (chainSubCall_ok h ho ha hb false top) fun u ⟨F, ⟨w, Kp⟩, ⟨c, carry, value⟩, Ku⟩ => ?_)
+  refine wp_movS rfl fun v V _ => ?_
+  refine wp_logicS (.inl rfl) rfl fun t T => WP.block_nil ?_
+  obtain r : Keeps [.ebx] u t := V.keeps.trans T.keeps
+  obtain mem : t.mem = u.mem := T.mem.trans V.mem
+  obtain bit : (t.gpr .ebx).toNat = c.toNat := by
+    rw [T.gpr, V.gpr, carry, ite_eq_left rfl]
+    cases c <;> rfl
+  refine ⟨F.keep r (by decide) (by decide) (by rw [mem]; exact Outside.refl _ _ _ _), ⟨w, by rw [mem]; exact Kp⟩,
+    ?_, ?_, Ku.trans (r.mono (by decide))⟩
+  · rw [num, num, num, mem, bit]; exact value
+  · rw [bit]; cases c <;> decide
+
 /-- `[o] = [a]` where the mask `ecx` is all ones, else kept: `K` words, `o ≠ a`. -/
 theorem selectIn_ok {s : State} (h : RtWs L s B Z len N) {o a : Nat} (ho : o < N) (ha : a < N) (hoa : o ≠ a)
     (extra : Bool) {k : Bool} (hk : s.gpr .ecx = cmask k) :

@@ -456,33 +456,94 @@ theorem KS.sel_W {o a b sl : Nat} (h : KS g s0 A live AW liveW V ls s)
   refine ⟨h.write_W k ho (by simp) (r.mono (by decide)) ?_ hl (by simp), r.mono (by decide)⟩
   rw [e, h.sl sl hsl, h.arrsW a ha, h.arrsW b hb]
 
-theorem KS.sub3_w {o a b : Nat} (h : KS g s0 A live AW liveW V ls s)
+end
+end VG.Proof.Rsa.X86.Recover
+
+namespace VG.Proof.Rsa.X86.Recover
+open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Bignum.X86
+open VG.Impl.Rsa.X86.Keys hiding slot
+open VG.Proof.Rsa.X86.Keys
+open VG.Impl.Rsa.X86.Recover
+
+/-- A stage through a call's return address, stored below `sp`, in the stage's room
+(`stageR`), apart from the working space and the arguments. -/
+theorem KS.stackWrite {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
+    {AW : Nat → Nat} {liveW : List Nat} {V : Nat → Nat} {ls : List Nat}
+    (h : KS g s0 A live AW liveW V ls s) (v : BitVec 32) :
+    KS g s0 A live AW liveW V ls (VG.Proof.Rsa.X86.KeyRt.withRet s v) := by
+  have top := h.top
+  have low := h.room.low
+  have sp := h.sp
+  have sp4 : 4 ≤ (s.gpr .esp).toNat := by rw [sp]; omega
+  obtain ⟨far, far'⟩ := VG.Proof.Rsa.X86.KeyRt.Scr.ret_far h.rt.ws.workspace
+  have O := VG.Proof.Rsa.X86.KeyRt.outs_writeW32 s.mem g.B ((s.gpr .esp - 4).setWidth 64) v far'
+  have hdrZ := h.ws.hdr_le
+  have numK : ∀ (w j : Nat), arr w j + 4 * w ≤ g.Z →
+      num (VG.Proof.Rsa.X86.KeyRt.withRet s v).mem g.B w j = num s.mem g.B w j := fun w j hj =>
+    Outs.val32 O (fun r hr => by rw [List.mem_singleton.mp hr]; exact .inl (by dsimp only; omega)) (by omega)
+  refine ⟨h.rt.withRet ⟨?_, ?_⟩ v, h.lower, h.upper, ?_, h.sp, h.room, h.top,
+    VG.Proof.Rsa.X86.KeyRt.CallArgument.withRet h.wsLen sp4 (by rw [sp]; omega) v, h.z8, h.rest,
+    fun j hj => ?_, fun j hj => ?_, fun d hd => ?_, h.live_lt, h.liveW_lt, h.ls_ok, h.start⟩
+  · simp only [VG.Impl.Rsa.X86.RecoverRt.nar, VG.Impl.Rsa.X86.RecoverRt.lay]; rw [sp]; omega
+  · simp only [VG.Impl.Rsa.X86.RecoverRt.nar, VG.Impl.Rsa.X86.RecoverRt.lay]; rw [sp]; omega
+  · refine h.frame.writeW (r := below g.sp 96) (List.mem_cons_self ..) v ?_
+    simp only [Region.Contains]
+    rw [sp]
+    bv_omega
+  · have f := h.ws.arr_fit (h.live_lt j hj)
+    simp only [S] at f
+    exact (numK _ _ (by omega)).trans (h.arrs j hj)
+  · have f := h.wsW.arr_fit (h.liveW_lt j hj)
+    simp only [S] at f
+    exact (numK _ _ (by omega)).trans (h.arrsW j hj)
+  · obtain ⟨_, ok, _⟩ := h.ls_ok d hd
+    unfold hdr at hdrZ ok
+    have := Outs.val32 (k := 1) (d := d) O (fun r hr => by
+      rw [List.mem_singleton.mp hr]; exact .inl (by dsimp only; omega)) (by omega)
+    simp only [val32, Nat.mul_zero, Nat.add_zero] at this
+    exact this.trans (h.sl d hd)
+
+/-- What the chain's call needs of the stack: the stage's arguments end below `2³²`. -/
+theorem KS.retTop {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
+    {AW : Nat → Nat} {liveW : List Nat} {V : Nat → Nat} {ls : List Nat}
+    (h : KS g s0 A live AW liveW V ls s) (shape : VG.Impl.Rsa.X86.KeyRt.Shape) :
+    (s.gpr .esp).toNat + 4 + 4 * (VG.Impl.Rsa.X86.RecoverRt.lay shape).len + 4 ≤ 2 ^ 32 ∧
+      (s.gpr .esp).toNat + 4 + 4 * (VG.Impl.Rsa.X86.RecoverRt.lay shape).ws + 4 ≤ 2 ^ 32 := by
+  have top := h.top
+  simp only [VG.Impl.Rsa.X86.RecoverRt.lay]
+  rw [h.sp]
+  omega
+
+theorem KS.sub3C_w {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
+    {AW : Nat → Nat} {liveW : List Nat} {V : Nat → Nat} {ls : List Nat} {o a b : Nat}
+    (h : KS g s0 A live AW liveW V ls s)
     (ho : o < nArr) (ha : a ∈ live) (hb : b ∈ live) (_hoa : o ≠ a) (_hob : o ≠ b)
     (hlW : ∀ j ∈ liveW, o / 2 ≠ j) :
-    WP isa (sub3 nar o a b) s fun t => ∃ X,
-      KS g s0 (upd A o X) (o :: live) AW liveW V ls t ∧ Keeps opRegs s t ∧
-      X + A b = A a + 2 ^ (32 * g.w) * (t.gpr .ebx).toNat ∧ (t.gpr .ebx).toNat ≤ 1 := by
-  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.sub3_ok h.rt ho (h.live_lt a ha) (h.live_lt b hb))
-    fun t ⟨_, k, e, b1, r⟩ => ?_
+    WP isa (VG.Impl.Rsa.X86.KeyRt.sub3 VG.Impl.Rsa.X86.RecoverRt.nar o a b (VG.Impl.Rsa.X86.Chain.call .sbb)) s
+      fun t => ∃ X, KS g s0 (upd A o X) (o :: live) AW liveW V ls t ∧ Keeps opRegs s t ∧
+        X + A b = A a + 2 ^ (32 * g.w) * (t.gpr .ebx).toNat ∧ (t.gpr .ebx).toNat ≤ 1 := by
+  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.sub3Call_ok h.rt ho (h.live_lt a ha) (h.live_lt b hb) (h.retTop _))
+    fun t ⟨_, ⟨v, k⟩, e, b1, r⟩ => ?_
   rw [kw_nar] at k e
   exact ⟨num t.mem g.B g.w o,
-    h.write_w k ho (by simp) (r.mono (by decide)) rfl hlW (by simp), r.mono (by decide),
+    (h.stackWrite v).write_w k ho (by simp) (r.mono (by decide)) rfl hlW (by simp), r.mono (by decide),
     by rw [← h.arrs a ha, ← h.arrs b hb]; exact e, b1⟩
 
-theorem KS.sub3_W {o a b : Nat} (h : KS g s0 A live AW liveW V ls s)
+theorem KS.sub3C_W {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
+    {AW : Nat → Nat} {liveW : List Nat} {V : Nat → Nat} {ls : List Nat} {o a b : Nat}
+    (h : KS g s0 A live AW liveW V ls s)
     (ho : o < 22) (ha : a ∈ liveW) (hb : b ∈ liveW) (_hoa : o ≠ a) (_hob : o ≠ b)
     (hl : ∀ j ∈ live, j / 2 ≠ o) :
-    WP isa (sub3 wid o a b) s fun t => ∃ X,
-      KS g s0 A live (upd AW o X) (o :: liveW) V ls t ∧ Keeps opRegs s t ∧
-      X + AW b = AW a + 2 ^ (32 * g.W) * (t.gpr .ebx).toNat ∧ (t.gpr .ebx).toNat ≤ 1 := by
-  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.sub3_ok h.rtW ho (h.liveW_lt a ha) (h.liveW_lt b hb))
-    fun t ⟨_, k, e, b1, r⟩ => ?_
+    WP isa (VG.Impl.Rsa.X86.KeyRt.sub3 VG.Impl.Rsa.X86.RecoverRt.wid o a b (VG.Impl.Rsa.X86.Chain.call .sbb)) s
+      fun t => ∃ X, KS g s0 A live (upd AW o X) (o :: liveW) V ls t ∧ Keeps opRegs s t ∧
+        X + AW b = AW a + 2 ^ (32 * g.W) * (t.gpr .ebx).toNat ∧ (t.gpr .ebx).toNat ≤ 1 := by
+  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.sub3Call_ok h.rtW ho (h.liveW_lt a ha) (h.liveW_lt b hb) (h.retTop _))
+    fun t ⟨_, ⟨v, k⟩, e, b1, r⟩ => ?_
   rw [kw_wid] at k e
   exact ⟨num t.mem g.B g.W o,
-    h.write_W k ho (by simp) (r.mono (by decide)) rfl hl (by simp), r.mono (by decide),
+    (h.stackWrite v).write_W k ho (by simp) (r.mono (by decide)) rfl hl (by simp), r.mono (by decide),
     by rw [← h.arrsW a ha, ← h.arrsW b hb]; exact e, b1⟩
 
-end
 end VG.Proof.Rsa.X86.Recover
 
 namespace VG.Proof.Rsa.X86.Recover
@@ -568,10 +629,10 @@ theorem KS.subWrap {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
     (h : KS g s0 A live AW liveW V ls s)
     (ho : o < nArr) (ha : a ∈ live) (hb : b ∈ live) (hoa : o ≠ a) (hob : o ≠ b)
     (hlW : ∀ j ∈ liveW, o / 2 ≠ j) :
-    WP isa (sub3 nar o a b) s fun t =>
+    WP isa (sub3 nar o a b (VG.Impl.Rsa.X86.Chain.call .sbb)) s fun t =>
       KS g s0 (upd A o (sub32 g.w (A a) (A b))) (o :: live) AW liveW V ls t ∧
       (t.gpr .ebx).toNat = b2n (decide (A a < A b)) := by
-  refine WP.mono (h.sub3_w ho ha hb hoa hob hlW) fun t ⟨X, ht, _, value, borrow⟩ => ?_
+  refine WP.mono (h.sub3C_w ho ha hb hoa hob hlW) fun t ⟨X, ht, _, value, borrow⟩ => ?_
   have xb : X < 2 ^ (32 * g.w) := by
     have v := ht.arrs o (by simp)
     rw [upd_self] at v
@@ -588,10 +649,10 @@ theorem KS.subWrap_W {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat
     (h : KS g s0 A live AW liveW V ls s)
     (ho : o < 22) (ha : a ∈ liveW) (hb : b ∈ liveW) (hoa : o ≠ a) (hob : o ≠ b)
     (hl : ∀ j ∈ live, j / 2 ≠ o) :
-    WP isa (sub3 wid o a b) s fun t =>
+    WP isa (sub3 wid o a b (VG.Impl.Rsa.X86.Chain.call .sbb)) s fun t =>
       KS g s0 A live (upd AW o (sub32 g.W (AW a) (AW b))) (o :: liveW) V ls t ∧
       (t.gpr .ebx).toNat = b2n (decide (AW a < AW b)) := by
-  refine WP.mono (h.sub3_W ho ha hb hoa hob hl) fun t ⟨X, ht, _, value, borrow⟩ => ?_
+  refine WP.mono (h.sub3C_W ho ha hb hoa hob hl) fun t ⟨X, ht, _, value, borrow⟩ => ?_
   have xb : X < 2 ^ (32 * g.W) := by
     have v := ht.arrsW o (by simp)
     rw [upd_self] at v

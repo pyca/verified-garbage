@@ -121,7 +121,7 @@ theorem factorsW_ok {g : Geo} {s0 s : State} {A AW V : Nat → Nat} {b y : Nat} 
   have hz' : A 10 = 0 := hz
   unfold factors
   simp only [seqs]
-  refine WP.seq (WP.mono (h.add_w (o := 5) (a := aD) (b := aY) (by decide) (by simp) (by simp) (by simp))
+  refine WP.seq (WP.mono (h.addC_w (o := 5) (a := aD) (b := aY) (by decide) (by simp) (by simp) (by simp))
     fun u1 ⟨h1, _⟩ => ?_)
   refine WP.seq (wp_movS rfl fun u2 U _ => WP.block_nil ?_)
   have h2 := h1.of_rest U.keeps (by decide) U.mem
@@ -186,9 +186,9 @@ theorem minus4n_ok {g : Geo} {s0 s : State} {A AW V : Nat → Nat} {n sq : Nat}
   have hn' : AW 19 = n := hn
   unfold minus4n wideOne
   simp only [seqs]
-  refine WP.seq (WP.mono (h.add_W (o := wN) (a := wN) (b := wN) (by decide) (by simp) (by simp) (by decide))
+  refine WP.seq (WP.mono (h.addC_W (o := wN) (a := wN) (b := wN) (by decide) (by simp) (by simp) (by decide))
     fun u1 ⟨h1, _⟩ => ?_)
-  refine WP.seq (WP.mono (h1.add_W (o := wN) (a := wN) (b := wN) (by decide) (by simp) (by simp) (by decide))
+  refine WP.seq (WP.mono (h1.addC_W (o := wN) (a := wN) (b := wN) (by decide) (by simp) (by simp) (by decide))
     fun u2 ⟨h2, _⟩ => ?_)
   refine WP.seq (WP.seq (WP.mono (h2.zeroWide_W (j := wOne2) (by decide) (by decide)) fun u3 ⟨h3, _⟩ => ?_))
   refine WP.mono (h3.setOne_W (j := wOne2) (by simp) (by decide)) fun u4 h4 => ?_
@@ -291,7 +291,7 @@ theorem square_ok {g : Geo} {s0 s : State} {A AW V : Nat → Nat} {n q : Nat}
       AW' wA = (q + 1) % 2 ^ (32 * g.w) * ((q + 1) % 2 ^ (32 * g.w)) ∧ AW' wN = n := by
   unfold square
   simp only [seqs]
-  refine WP.seq (WP.mono (h.add_w (o := aD) (a := aD) (b := aOne1) (by decide) (by simp) (by simp) (by decide))
+  refine WP.seq (WP.mono (h.addC_w (o := aD) (a := aD) (b := aOne1) (by decide) (by simp) (by simp) (by decide))
     fun u ⟨h₁, _⟩ => ?_)
   rw [hq, one] at h₁
   have nw := h₁.ws.workspace.nowrap
