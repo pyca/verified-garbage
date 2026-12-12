@@ -120,12 +120,13 @@ def tableData (n : String) (ws : List (BitVec 64)) : String :=
 
 /-! ## Go declarations -/
 
-/-- Go's reserved words, and the stubs' results' names, which no parameter
-may be named. -/
+/-- Go's reserved words, the stubs' results' names, and `g`, which no
+parameter may be named: Go's arm64 assembler reads `g+off(FP)` as an operand
+of the register `g` (`R28`), not as the argument named `g`. -/
 def goKeywords : List String :=
   ["break", "case", "chan", "const", "continue", "default", "defer", "else", "fallthrough",
     "for", "func", "go", "goto", "if", "import", "interface", "map", "package", "range",
-    "return", "select", "struct", "switch", "type", "var", "ok", "ret"]
+    "return", "select", "struct", "switch", "type", "var", "ok", "ret", "g"]
 
 /-- A parameter name is a Go identifier of lowercase letters, digits and
 underscores, not a reserved word nor a stub's result's name. -/

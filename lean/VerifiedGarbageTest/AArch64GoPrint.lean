@@ -106,4 +106,7 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard AArch64Go.stubStack 0 = 48 && AArch64Go.stubStack 1 = 48 &&
   AArch64Go.stubStack 2 = 64 && AArch64Go.stubStack 7 = 96
 
+-- No parameter is named `g`, which the assembler reads as the register.
+#guard !Go.goIdent "g" && Go.goIdent "g2"
+
 end VG.Test.AArch64Go
