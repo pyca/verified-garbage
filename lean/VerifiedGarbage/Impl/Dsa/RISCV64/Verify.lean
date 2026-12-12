@@ -122,16 +122,24 @@ def powP : Prog isa :=
   .seq (.block (getP .s8)) (.seq (loadArr 4) (.seq (copy 1 24)
     (.seq (.block (getQ .s10)) (.seq ModExp.powWinFn (.block [.load .d .ra .s6 hSig])))))
 
+/-- `T_k := T_(k − c) T_c`, for `k` in `s7`: the bases of entries `k` and `k − c` from it
+(`ModExp.entry`, `k − c` in `s8`), then the multiplication (`tail`). -/
+def jointStep (c : Nat) : Prog isa :=
+  .seq (.block (ModExp.entry .a2 .s7 ++ [.addi .s8 .s7 (-(c : Int))] ++ ModExp.entry .a3 .s8 ++
+    base .a4 (8 + c) ++ base .a5 2 ++ base .a6 3)) tail
+
+/-- `jointStep c` for `k` from `k0` up to `k1 − 1`, in `s7`. -/
+def jointRun (c k0 k1 : Nat) : Prog isa :=
+  .seq (.block [.li .s7 k0])
+    (.loop (.seq (jointStep c) (.block [.addi .s7 .s7 1, .addi .t2 .s7 (-(k1 : Int))])) (.nonzero .t2))
+
 /-- The joint table `T_(i + 4 j) = g^i y^j R mod p` for `i, j < 4`, in arrays
-`8 + i + 4 j`, from g in array 4, y in array 5 and `R² mod p` in array 1;
-then `a := T_0` in array 6. -/
+`8 + i + 4 j`, from g in array 4, y in array 5 and `R² mod p` in array 1: `T_0`, `T_1` and `T_4`,
+then `T_k = T_(k − 1) T_1` for `k` from 2 to 3 and `T_k = T_(k − 4) T_4` for `k` from 5 to 15
+(`jointRun`); then `a := T_0` in array 6. -/
 def jointTable : Prog isa :=
   .seq one (.seq (montOp 8 1 7) (.seq (montOp 9 4 1) (.seq (montOp 12 5 1)
-  (.seq (montOp 10 9 9) (.seq (montOp 11 10 9)
-  (.seq (montOp 13 12 9) (.seq (montOp 14 12 10) (.seq (montOp 15 12 11)
-  (.seq (montOp 16 12 12) (.seq (montOp 17 16 9) (.seq (montOp 18 16 10) (.seq (montOp 19 16 11)
-  (.seq (montOp 20 16 12) (.seq (montOp 21 20 9) (.seq (montOp 22 20 10) (.seq (montOp 23 20 11)
-    (ModExp.copy 6 8)))))))))))))))))
+    (.seq (jointRun 1 2 4) (.seq (jointRun 4 5 16) (ModExp.copy 6 8))))))
 
 /-- One joint window, u1's two bits at the top of `s7` and u2's at bits 54–55:
 two squares, `a := a T_(d1 + 4 d2)`, then `s7 := s7 << 2`. -/
