@@ -9,6 +9,14 @@ name: Label
 # pull request changes nothing that Lean does not check (lean/README.md,
 # "What you need to trust").
 #
+# A pull request that changes some of those files but not only those gets a
+# comment listing the others, each linked to its diff (the anchor
+# `#diff-<sha256 of the path>`). The job keeps one such comment, found by its
+# hidden marker: it edits it when the list changes, and deletes it when the
+# pull request gets the label or changes none of those files. The paths are
+# the pull request's own, so each is written as HTML entities inside a link's
+# `<code>`, where no markdown, HTML or @mention in it takes effect.
+#
 # `pull_request_target` runs this file as it is on the base branch, so a pull
 # request cannot change how it is labeled; nothing here checks out or runs
 # its code. Labels this job adds or removes start no run of their own (they
@@ -32,13 +40,16 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - name: Label
+      - name: Label and comment
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           CHANGED: ${{ github.event.pull_request.changed_files }}
           LABEL: untrusted-only
+          MARKER: '<!-- untrusted-only -->'
+          # Paths listed in the comment, at most.
+          MAX_LISTED: 100
           UNTRUSTED: '^(lean/VerifiedGarbage/(Impl|Proof)/|crates/verified-garbage-asm-[a-z0-9_]+/(src|assembly)/|go/internal/generated/)'
         run: |
           set -euo pipefail
@@ -46,15 +57,55 @@ jobs:
             --jq '.[] | [.filename, .previous_filename // empty] | @json')
           # The API lists at most 3,000 files: label nothing it cut off.
           listed=$(printf '%s\n' "$files" | grep -c . || true)
-          trusted=$(printf '%s\n' "$files" | jq -r --arg re "$UNTRUSTED" \
-            '.[] | select(test($re) | not)')
+          # Each path outside the pattern, with the file whose diff shows it
+          # (a rename's new path).
+          trusted=$(printf '%s\n' "$files" | jq -c --arg re "$UNTRUSTED" \
+            '.[0] as $f | .[] | select(test($re) | not) | {path: ., file: $f}')
+          some=$(printf '%s\n' "$files" | jq -r --arg re "$UNTRUSTED" \
+            'select(.[0] | test($re)) | 1' | grep -c . || true)
+          body=
           if [ "$listed" -eq "$CHANGED" ] && [ -z "$trusted" ]; then
             echo "Every file is an implementation, a proof or generated code."
             gh api -X POST "repos/$REPO/issues/$PR/labels" -f "labels[]=$LABEL" > /dev/null
           else
             echo "Files outside Impl/, Proof/ and the generated code ($listed of $CHANGED listed):"
-            printf '%s\n' "$trusted"
+            printf '%s\n' "$trusted" | jq -r 'select(. != null) | .path'
             if gh api "repos/$REPO/issues/$PR/labels" --jq '.[].name' | grep -qx -- "$LABEL"; then
               gh api -X DELETE "repos/$REPO/issues/$PR/labels/$LABEL" > /dev/null
             fi
+            if [ "$some" -gt 0 ]; then
+              body="$MARKER"$'\n'"This pull request is not labeled \`$LABEL\`: only implementations (\`lean/VerifiedGarbage/Impl/\`), proofs (\`lean/VerifiedGarbage/Proof/\`) and generated code (\`crates/verified-garbage-asm-<target>/src/\` and \`assembly/\`, \`go/internal/generated/\`) qualify, and it also changes these:"$'\n\n'
+              n=0
+              while IFS= read -r t; do
+                [ -n "$t" ] || continue
+                n=$((n + 1))
+                if [ "$n" -gt "$MAX_LISTED" ]; then continue; fi
+                anchor=$(jq -j .file <<< "$t" | sha256sum | cut -d' ' -f1)
+                # Every character but [A-Za-z0-9./-] as an entity.
+                name=$(jq -r '.path | [explode[] | if (. >= 48 and . <= 57) or (. >= 65 and . <= 90)
+                  or (. >= 97 and . <= 122) or . == 45 or . == 46 or . == 47
+                  then [.] | implode else "&#\(.);" end] | join("")' <<< "$t")
+                body+="- <a href=\"https://github.com/$REPO/pull/$PR/changes#diff-$anchor\"><code>$name</code></a>"$'\n'
+              done <<< "$trusted"
+              if [ "$n" -gt "$MAX_LISTED" ]; then
+                body+="- … and $((n - MAX_LISTED)) more"$'\n'
+              fi
+              if [ "$listed" -ne "$CHANGED" ]; then
+                body+=$'\n'"GitHub listed only $listed of its $CHANGED files, so this list may be incomplete, and a pull request this large is never labeled."$'\n'
+              fi
+              body+=$'\n'"<sub>Posted by \`.github/workflows/label.yml\`, and edited as the pull request changes.</sub>"
+            fi
+          fi
+          # This job's comment, if it has made one.
+          comment=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith(env.MARKER))) | [.id, .body] | @json')
+          comment=${comment%%$'\n'*}
+          if [ -z "$body" ]; then
+            if [ -n "$comment" ]; then
+              gh api -X DELETE "repos/$REPO/issues/comments/$(jq -r '.[0]' <<< "$comment")" > /dev/null
+            fi
+          elif [ -z "$comment" ]; then
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -f "body=$body" > /dev/null
+          elif [ "$(jq -r '.[1]' <<< "$comment")" != "$body" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$(jq -r '.[0]' <<< "$comment")" -f "body=$body" > /dev/null
           fi
