@@ -1,13 +1,39 @@
 module
 
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedInputs
-public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedPair
+public import VerifiedGarbage.Proof.Bignum.X86.PublicArgumentTiming
 public import VerifiedGarbage.Spec.Rsa.Contract
+import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Bignum.X86.ExponentCheckTiming
 import VerifiedGarbage.Proof.Bignum.X86.PublicArgs
 import VerifiedGarbage.Proof.Dsa.X86.TimingBlocks
-import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.X86.RelCT
+
+/-! # Relate two calls with the same public lengths and pointers -/
+
+@[expose] public section
+namespace VG.Proof.Bignum.X86
+open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86
+
+structure PrecomputedPair (base : Addr) (bytes len : Nat) (args : Nat → BitVec 32) (s t : State) : Prop where
+  left : PrecomputedInputs base bytes len args s
+  right : PrecomputedInputs base bytes len args t
+  sp : s.gpr .esp = t.gpr .esp
+
+theorem PrecomputedPair.agree {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32} {s t : State}
+    (H : PrecomputedPair base bytes len args s t) : VG.X86.Taint.Agree argumentTaint s t := by
+  apply agree_regs (rs := [.edi, .esp])
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · apply BitVec.eq_of_toNat_eq
+    exact H.left.scratch.edi_toNat.trans H.right.scratch.edi_toNat.symm
+  · exact H.sp
+
+end VG.Proof.Bignum.X86
+
+end
 
 /-! ### `Bignum.X86.PrecomputedFailureTiming`, which the modules that import this one used -/
 

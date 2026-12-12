@@ -1,14 +1,81 @@
 module
 
-import VerifiedGarbage.Proof.ChaCha20.X86_64.Stream.Calls
+public import VerifiedGarbage.Impl.ChaCha20.X86_64.Stream
 public import VerifiedGarbage.Proof.ChaCha20.X86_64.Stream.Init
 public import VerifiedGarbage.Proof.ChaCha20.X86_64.Variant
-import VerifiedGarbage.Proof.ChaCha20.X86_64.Stream.Bytes
-import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+public import VerifiedGarbage.Proof.Framework.Mem
+public import VerifiedGarbage.Proof.Framework.Semantics
+import VerifiedGarbage.Proof.ChaCha20.X86_64.Stream.Calls
+import VerifiedGarbage.Proof.ChaCha20.X86_64.XorBuf
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+
+/-!
+# Streaming ChaCha20 on x86-64: XORing bytes
+
+Untrusted: everything here is checked by Lean. `xorBytes` XORs the `rdx`
+bytes at `rsi` into those at `r14` (`XorBuf.xorBuf_ok`), and moves past them.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.ChaCha20.X86_64.Stream
+
+open VG VG.X86_64 VG.Impl.ChaCha20.X86_64.Stream
+
+/-- What `xorBytes` needs: `c` bytes at `D` to write and at `K` to read, not
+overlapping. -/
+structure BPre (s : State) (D K : Addr) (c : Nat) : Prop where
+  r14 : s.gpr .r14 = D
+  rsi : s.gpr .rsi = K
+  rdx : s.gpr .rdx = BitVec.ofNat 64 c
+  c_lt : c ≤ 2 ^ 32
+  wD : InRegions s.wr D c
+  rK : InRegions (s.rd ++ s.wr) K c
+  sep : (⟨D, c⟩ : Region).Disjoint ⟨K, c⟩
+
+/-- What `xorBytes` leaves: the bytes XORed, `r14` past them and `r15`
+less their number; only `rax`, `r8`, `rcx`, `r14`, `r15` and the flags are
+written. -/
+structure BPost (s : State) (D K : Addr) (c : Nat) (s' : State) : Prop where
+  r14 : s'.gpr .r14 = D + BitVec.ofNat 64 c
+  r15 : s'.gpr .r15 = s.gpr .r15 - BitVec.ofNat 64 c
+  keep : ∀ r, r ≠ .rax → r ≠ .r8 → r ≠ .rcx → r ≠ .r14 → r ≠ .r15 → s'.gpr r = s.gpr r
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+  data : ∀ k < c, s'.mem (D + BitVec.ofNat 64 k) = s.mem (D + BitVec.ofNat 64 k) ^^^ s.mem (K + BitVec.ofNat 64 k)
+  frame : Frame [⟨D, c⟩] s.mem s'.mem
+
+theorem xorBytes_eq : xorBytes =
+    .seq (Impl.ChaCha20.X86_64.XorBuf.xorBuf .r14 .rsi)
+      (.block [.alu .add .r14 (.reg .rdx), .alu .sub .r15 (.reg .rdx)]) :=
+  rfl
+
+set_option simprocs false in
+theorem xorBytes_ok {s : State} {D K : Addr} {c : Nat} (hp : BPre s D K c) :
+    WP isa xorBytes s (BPost s D K c) := by
+  have hc := hp.c_lt
+  rw [xorBytes_eq]
+  refine WP.seq (WP.mono (XorBuf.xorBuf_ok (by decide) (by decide) hp.r14 hp.rsi hp.rdx (by omega_using [hc])
+    hp.sep hp.wD hp.rK) fun s₂ h₂ => ?_)
+  have hrdx : s₂.gpr .rdx = BitVec.ofNat 64 c := by rw [h₂.keep _ (by decide) (by decide) (by decide), hp.rdx]
+  have hr14 : s₂.gpr .r14 = D := by rw [h₂.keep _ (by decide) (by decide) (by decide), hp.r14]
+  have hr15 : s₂.gpr .r15 = s.gpr .r15 := h₂.keep _ (by decide) (by decide) (by decide)
+  apply WP.of_runBlock
+  simp (config := {decide := true}) only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
+    execAlu, arithFlags, State.setReg, State.setFlags, Option.bind_some,
+    Option.some.injEq, exists_eq_left', ite_false, hrdx, hr14, hr15]
+  refine ⟨by simp (config := {decide := true}), by simp (config := {decide := true}),
+    fun r e₁ e₂ e₃ e₄ e₅ => ?_, h₂.rd, h₂.wr, h₂.data, h₂.frame⟩
+  simp only [e₄, e₅, ite_false]; exact h₂.keep r e₁ e₂ e₃
+
+end VG.Proof.ChaCha20.X86_64.Stream
+
+end
 
 /-!
 # Streaming ChaCha20 on x86-64: `apply`, correctness
@@ -156,7 +223,6 @@ theorem check_ok {s₀ : State} (hp : APre s₀) : WP isa (.block check) s₀ (Q
   simp only [hn, toNat_ofNat_lt (N_lt s₀)]
   rfl
 
-
 /-! ## The bytes left in the buffered block -/
 
 /-- `and` with `-64` rounds down to a multiple of 64. -/
@@ -297,7 +363,6 @@ theorem start_ok {s₀ : State} (hp : APre s₀) (hle : L s₀ ≤ N s₀) {s : 
   · simp (config := {decide := true}) only [and_63, toNat_ofNat_lt hN,
       toNat_ofNat_lt (show N s₀ % 64 < 2 ^ 64 by omega_arith)]
 
-
 theorem H_le (s₀ : State) : H s₀ ≤ L s₀ := Nat.min_le_right _ _
 theorem H_le_O (s₀ : State) : H s₀ ≤ O s₀ := Nat.min_le_left _ _
 theorem O_lt (s₀ : State) : O s₀ < 64 := Nat.mod_lt _ (by decide)
@@ -320,7 +385,6 @@ theorem sel_ok {s₀ : State} {s : State} (h : R1 s₀ (L s₀) s) (hc : s.cf = 
   · simp only [decide_eq_false_iff_not, Nat.not_lt] at hge
     refine WP.block_nil (M := isa) ⟨h.rbx, h.r14, h.r15, ?_, h.rax, h.keep, h.rd, h.wr, h.mid, h.done, h.frame⟩
     rw [h.rdx, H, headLen, bufLeft, Nat.min_eq_right hge]
-
 
 /-- After `part1`: the bytes from the buffered block XORed, and `rdx` the
 bytes of the whole blocks. -/
@@ -429,7 +493,6 @@ theorem part1_ok {s₀ : State} (hp : APre s₀) (hle : L s₀ ≤ N s₀) {s : 
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨dR s₀, by simp, prefix_sub _ hH⟩)
 
-
 /-! ## The whole blocks -/
 
 /-- The memory after the arguments of `vg_chacha20_xor` are set up: the
@@ -474,7 +537,6 @@ theorem args_exec {s : State} {p : Addr} (hrbx : s.gpr .rbx = p)
   refine ⟨rfl, rfl, trivial, rfl, trivial, trivial, trivial, fun r hr => ?_, trivial⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp (config := {decide := true}) [hrbx]
-
 
 /-- The memory before the counter is advanced. -/
 def copyMem8 (m : Mem) (p : Addr) : Mem :=
@@ -522,7 +584,6 @@ theorem copyMem_copy (m : Mem) (p : Addr) (c : BitVec 32) :
   rw [byte_of_words64 hw (by omega_arith) (by omega_arith), byte_of_words64 hm (i := i) (Nat.zero_le _) (by omega_arith),
     show (192 + i) / 8 - 24 = i / 8 by omega_arith, show (192 + i) % 8 = i % 8 by omega_arith]
 
-
 /-- The state, with its counter advanced. -/
 theorem copyMem_state (m : Mem) (p : Addr) (c : BitVec 32) :
     stateAt (copyMem m p c) p = (stateAt m p).set 12 ((stateAt m p)[12] + c) := by
@@ -532,7 +593,6 @@ theorem copyMem_state (m : Mem) (p : Addr) (c : BitVec 32) :
       exact Offset.base_disjoint _ (by omega_arith) (by omega_arith)),
     readW64_setWidth]
   simp [stateAt, off_eq]
-
 
 theorem shr_eq {nb : Nat} (h : 64 * nb < 2 ^ 64) :
     (BitVec.ofNat 64 (64 * nb) >>> 6).setWidth 32 = BitVec.ofNat 32 nb := by
@@ -581,7 +641,6 @@ abbrev wkR (s₀ : State) : Region := ⟨st s₀ + BitVec.ofNat 64 256, 320⟩
 theorem cpR_sub (s₀ : State) : Region.Sub (cpR s₀) (stR s₀) := Offset.sub_base _ (by omega_arith)
 theorem wkR_sub (s₀ : State) : Region.Sub (wkR s₀) (stR s₀) := Offset.sub_base _ (by omega_arith)
 theorem blR_sub (s₀ : State) : Region.Sub (blR s₀) (dR s₀) := Offset.sub_base _ (HNB_le s₀)
-
 
 theorem part2_eq (x : Impl.ChaCha20.X86_64.Callee) :
     part2 x = .ite .e (.block []) (.seq (.block blocksArgs) (.seq x.inPlace (.block stateBack))) := rfl
@@ -737,7 +796,6 @@ theorem blocks_ok (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APre 
       · exact ⟨stR s₀, by simp, wkR_sub s₀⟩
       · exact ⟨stkR s₀, by simp, fun _ h => h⟩
 
-
 theorem part2_ok (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APre s₀) {s : State} (h : Q1 s₀ s) :
     WP isa (part2 v.callee) s (Q2 s₀) := by
   rw [part2_eq]
@@ -767,7 +825,6 @@ theorem t_zero_ok {s₀ : State} {s : State} (h : Q2 s₀ s) (h0 : T s₀ = 0) :
   obtain hHNB := HNB_le s₀
   refine ⟨h.rbx, h.keep, h.rd, h.wr, by rw [h.state, h0]; rfl, fun i hi => by rw [h.buf i hi, h0]; rfl, h.saved,
     by rw [show L s₀ = H s₀ + 64 * NB s₀ by omega_arith]; exact h.done, h.frame⟩
-
 
 /-- The buffered block. -/
 abbrev bufR (s₀ : State) : Region := ⟨st s₀ + BitVec.ofNat 64 64, 256⟩
@@ -947,7 +1004,6 @@ theorem tail_ok {s₀ : State} (hp : APre s₀) {s : State} (h : Q2 s₀ s) (ht 
     · simp only [List.mem_singleton] at hr; subst hr; exact ⟨stR s₀, by simp, c48⟩
     · simp only [List.mem_singleton] at hr; subst hr; exact ⟨dR s₀, by simp, tR⟩
 
-
 theorem part3_eq : part3 = .seq (.block [.alu .test .r15 (.reg .r15)])
     (.ite .e (.block []) (.seq (.block tailArgs) (.seq (.call "vg_chacha20_block" Impl.ChaCha20.X86_64.block)
       tailXor))) := rfl
@@ -1051,7 +1107,6 @@ theorem finish_ok {s₀ : State} (hp : APre s₀) (hle : L s₀ ≤ N s₀) {s :
         toNat_ofNat_lt (by omega_arith)]
     · dsimp only
       rw [byte_writeW_off _ _ _ (show 64 / 8 ≤ 8 by decide) (by omega_arith) (by omega_arith) (by omega_arith), h.buf i hi]
-
 
 set_option simprocs false in
 theorem fail_ok {s₀ : State} (hlt : N s₀ < L s₀) {s : State} (h : Q0 s₀ s) :

@@ -1,18 +1,307 @@
 module
 
-import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.PackedSpec
-import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Mem
-import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
-import VerifiedGarbage.Proof.Framework.AArch64.Exec
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.RegionsSub
-public import VerifiedGarbage.Proof.MlDsa.Arith.VectorNtt
-import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Step
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Table
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Neon.Ntt
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Bfly
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Table
 public import VerifiedGarbage.Proof.MlDsa.Arith.Mem
 public import VerifiedGarbage.Proof.MlDsa.Arith.Ntt
+public import VerifiedGarbage.Proof.MlDsa.Arith.VectorNtt
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Mem
+
+/-! ### `MlDsa.AArch64.Arith.Neon.PackedLanes`, which only this module used -/
+
+section
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Arith.Neon
+open VG VG.AArch64
+open VG.Impl.MlDsa.AArch64.Arith.Neon
+open VG.Proof.MlKem.AArch64 (VChg wp_vop)
+open VG.Spec.MlDsa (Zq)
+
+/-- Coefficient index of the lower butterfly operand in a packed group. -/
+def lower (len e : Nat) : Nat := e+len*(e/len)
+
+/-- Butterfly lane holding coefficient `r` of a packed group. -/
+def lane (len r : Nat) : Nat := len*(r/(2*len))+r%len
+
+def result (len : Nat) (A B : Nat → Zq) (r : Nat) : Zq :=
+  if r%(2*len) < len then A (lane len r) else B (lane len r)
+
+set_option linter.unusedSimpArgs false
+
+theorem gather_ok {s : State} (len : Nat) (hlen : len = 1 ∨ len = 2) {F : Nat → Zq}
+    (h6 : Coeffs (s.v .v6) F) (h7 : Coeffs (s.v .v7) (fun e => F (4+e))) :
+    WP isa (.block (gather len)) s fun s' => VChg [.v0,.v1] s s' ∧
+      Coeffs (s'.v .v0) (fun e => F (lower len e)) ∧
+      Coeffs (s'.v .v1) (fun e => F (lower len e+len)) := by
+  rcases hlen with rfl | rfl
+  · change WP isa (.block [.vop (.perm .uzp1 .s4 .v0 .v6 .v7),.vop (.perm .uzp2 .s4 .v1 .v6 .v7)]) s _
+    refine wp_vop (d := .v0) rfl fun s₁ h₁ => wp_vop (d := .v1) rfl fun s₂ h₂ =>
+      WP.block_nil_iff.mpr ⟨h₁.chg.trans h₂.chg,?_,?_⟩
+    · intro e he
+      rw [h₂.get .v0,h₁.v,VG.Proof.MlKem.AArch64.vword_uzp1_s4 _ _ he]
+      split
+      · rw [h6 _ (by omega_arith)]; exact congrArg (fun i => (F i).val) (by simp [lower]; omega_using [])
+      · rw [h7 _ (by omega_using [he])]; exact congrArg (fun i => (F i).val) (by simp [lower]; omega_arith)
+    · intro e he
+      rw [h₂.v,h₁.get .v6,h₁.get .v7,VG.Proof.MlKem.AArch64.vword_uzp2_s4 _ _ he]
+      split
+      · rw [h6 _ (by omega_arith)]; exact congrArg (fun i => (F i).val) (by simp [lower]; omega_using [])
+      · rw [h7 _ (by omega_using [he])]; exact congrArg (fun i => (F i).val) (by simp [lower]; omega_arith)
+  · change WP isa (.block [.vop (.perm .trn1 .d2 .v0 .v6 .v7),.vop (.perm .trn2 .d2 .v1 .v6 .v7)]) s _
+    refine wp_vop (d := .v0) rfl fun s₁ h₁ => wp_vop (d := .v1) rfl fun s₂ h₂ =>
+      WP.block_nil_iff.mpr ⟨h₁.chg.trans h₂.chg,?_,?_⟩
+    · intro e he
+      rw [h₂.get .v0,h₁.v,VG.Proof.MlKem.AArch64.vword_trn1_d2 _ _ he]
+      split
+      · rw [h6 _ (by omega_using [he])]; exact congrArg (fun i => (F i).val) (by simp [lower]; omega_arith)
+      · rw [h7 _ (by omega_using [he])]; exact congrArg (fun i => (F i).val) (by simp [lower]; omega_arith)
+    · intro e he
+      rw [h₂.v,h₁.get .v6,h₁.get .v7,VG.Proof.MlKem.AArch64.vword_trn2_d2 _ _ he]
+      split
+      · rw [h6 _ (by omega_arith)]; exact congrArg (fun i => (F i).val) (by simp [lower]; omega_arith)
+      · rw [h7 _ (by omega_using [he])]; exact congrArg (fun i => (F i).val) (by simp [lower]; omega_arith)
+
+theorem scatter_ok {s : State} (len : Nat) (hlen : len = 1 ∨ len = 2) {A B : Nat → Zq}
+    (ha : Coeffs (s.v .v0) A) (hb : Coeffs (s.v .v5) B) :
+    WP isa (.block (scatter len)) s fun s' => VChg [.v6,.v7] s s' ∧
+      Coeffs (s'.v .v6) (result len A B) ∧
+      Coeffs (s'.v .v7) (fun e => result len A B (4+e)) := by
+  rcases hlen with rfl | rfl
+  · change WP isa (.block [.vop (.perm .zip1 .s4 .v6 .v0 .v5),.vop (.perm .zip2 .s4 .v7 .v0 .v5)]) s _
+    refine wp_vop (d := .v6) rfl fun s₁ h₁ => wp_vop (d := .v7) rfl fun s₂ h₂ =>
+      WP.block_nil_iff.mpr ⟨h₁.chg.trans h₂.chg,?_,?_⟩
+    · intro e he
+      rw [h₂.get .v6,h₁.v,VG.Proof.MlKem.AArch64.vword_zip1_s4' _ _ he]
+      split <;> rename_i h
+      · rw [ha _ (by omega_using [he])]; simp [result,lane,Nat.mod_one,h]
+      · rw [hb _ (by omega_using [he])]; simp [result,lane,Nat.mod_one,h,show ¬ e%2 < 1 by omega_using [h]]
+    · intro e he
+      rw [h₂.v,h₁.get .v0,h₁.get .v5,VG.Proof.MlKem.AArch64.vword_zip2_s4 _ _ he]
+      split <;> rename_i h
+      · rw [ha _ (by omega_using [he])]; simp [result,lane,Nat.mod_one,show (4+e)%2 < 1 by omega_using [h],show (4+e)/2 = 2+e/2 by omega_using []]
+      · rw [hb _ (by omega_using [he])]; simp [result,lane,Nat.mod_one,show ¬ (4+e)%2 < 1 by omega_using [h],show (4+e)/2 = 2+e/2 by omega_using []]
+  · change WP isa (.block [.vop (.perm .trn1 .d2 .v6 .v0 .v5),.vop (.perm .trn2 .d2 .v7 .v0 .v5)]) s _
+    refine wp_vop (d := .v6) rfl fun s₁ h₁ => wp_vop (d := .v7) rfl fun s₂ h₂ =>
+      WP.block_nil_iff.mpr ⟨h₁.chg.trans h₂.chg,?_,?_⟩
+    · intro e he
+      rw [h₂.get .v6,h₁.v,VG.Proof.MlKem.AArch64.vword_trn1_d2 _ _ he]
+      split <;> rename_i h
+      · rw [ha _ (by omega_using [he])]; simp [result,lane,Nat.mod_one,show e%4 < 2 by omega_using [h],show e/4 = 0 by omega_using [he],show e%2 = e by omega_using [h]]
+      · rw [hb _ (by omega_using [he])]; simp [result,lane,Nat.mod_one,show ¬ e%4 < 2 by omega_using [he, h],show e/4 = 0 by omega_using [he],show e%2 = e-2 by omega_using [he, h]]
+    · intro e he
+      rw [h₂.v,h₁.get .v0,h₁.get .v5,VG.Proof.MlKem.AArch64.vword_trn2_d2 _ _ he]
+      split <;> rename_i h
+      · rw [ha _ (by omega_using [h])]; simp [result,lane,Nat.mod_one,show (4+e)%4 < 2 by omega_using [h],show e%4 < 2 by omega_using [h],show (4+e)/4 = 1 by omega_using [he],show (4+e)%2 = e by omega_using [h]]
+        exact congrArg (fun i => (A i).val) (by omega_using [])
+      · rw [hb _ (by omega_using [he])]; simp [result,lane,Nat.mod_one,show ¬ (4+e)%4 < 2 by omega_using [he, h],show ¬ e%4 < 2 by omega_using [he, h],show (4+e)/4 = 1 by omega_using [he],show 2+(4+e)%2 = e by omega_using [he, h]]
+end VG.Proof.MlDsa.AArch64.Arith.Neon
+
+end
+
+end
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Arith.Neon
+open VG.Spec.MlDsa (Poly Zq zetas)
+open VG.Proof.MlDsa.Arith
+set_option linter.unusedSimpArgs false
+
+/-- A packed batch reads only coefficients not visited by earlier batches. -/
+theorem packed_input {blk : Poly → Nat → Nat → Nat → Nat → Poly}
+    {op : Zq → Zq → Zq → Zq × Zq} (hblk : BlkOk blk op)
+    (F : Poly) (zi : Nat → Nat) (len : Nat) (hlen : len = 1 ∨ len = 2)
+    {u r : Nat} (hu : u < 32) (hr : r < 8) :
+    (layF blk F len zi ((4/len)*u))[8*u+r]! = F[8*u+r]! := by
+  rcases hlen with rfl | rfl
+  · rw [layF1_get hblk F zi (by omega_using [hu]) (by omega_using [hu, hr])]
+    simp only [Nat.div_one]; rw [ite_eq_right (by omega_using [])]
+  · rw [layF2_get hblk F zi (by omega_using [hu]) (by omega_using [hu, hr])]
+    simp only [Nat.reduceDiv]; rw [ite_eq_right (by omega_using [])]
+
+/-- Lane indices and coefficient indices agree for both packed layer sizes. -/
+theorem packed_indices (len : Nat) (hlen : len = 1 ∨ len = 2) (u r : Nat) :
+    lower len (lane len r) = r-r%(2*len)+r%len ∧
+    (4/len)*u + lane len r/len = (8*u+r)/(2*len) := by
+  rcases hlen with rfl | rfl <;> simp only [lower,lane,Nat.div_one,Nat.mod_one,
+    Nat.mul_one,Nat.one_mul,Nat.add_zero,Nat.reduceMul,Nat.reduceDiv] <;> omega_using []
+
+/-- One packed batch has the same result as its corresponding scalar blocks. -/
+theorem packed_batch_get {blk : Poly → Nat → Nat → Nat → Nat → Poly}
+    {op : Zq → Zq → Zq → Zq × Zq} (hblk : BlkOk blk op)
+    (F : Poly) (zi : Nat → Nat) (len : Nat) (hlen : len = 1 ∨ len = 2)
+    {u j : Nat} (hu : u < 32) (hj : j < 256) :
+    let G := layF blk F len zi ((4/len)*u)
+    let A := fun e => (op G[8*u+lower len e]! G[8*u+lower len e+len]!
+      (zetas (zi ((4/len)*u+e/len)))).1
+    let B := fun e => (op G[8*u+lower len e]! G[8*u+lower len e+len]!
+      (zetas (zi ((4/len)*u+e/len)))).2
+    (layF blk F len zi ((4/len)*(u+1)))[j]! =
+      if 8*u ≤ j ∧ j < 8*u+8 then result len A B (j-8*u) else G[j]! := by
+  dsimp only
+  by_cases hin : 8*u ≤ j ∧ j < 8*u+8
+  · rw [ite_eq_left hin]
+    have hr : j-8*u < 8 := by omega_using [hin]
+    have hi := packed_indices len hlen u (j-8*u)
+    have hlow : lower len (lane len (j-8*u)) < 8 := by
+      rcases hlen with rfl | rfl <;> simp only [lower,lane,Nat.div_one,Nat.mod_one,
+        Nat.mul_one,Nat.one_mul,Nat.add_zero,Nat.reduceMul] <;> omega_using [hin]
+    have hhigh : lower len (lane len (j-8*u))+len < 8 := by
+      rcases hlen with rfl | rfl <;> simp only [lower,lane,Nat.div_one,Nat.mod_one,
+        Nat.mul_one,Nat.one_mul,Nat.add_zero,Nat.reduceMul] <;> omega_using [hin]
+    unfold result
+    dsimp only
+    rw [packed_input hblk F zi len hlen hu hlow]
+    rw [show 8*u+lower len (lane len (j-8*u))+len =
+      8*u+(lower len (lane len (j-8*u))+len) by omega_using [],
+      packed_input hblk F zi len hlen hu hhigh]
+    have hz : (4/len)*u+lane len (j-8*u)/len = j/(2*len) := by
+      rw [hi.2,show 8*u+(j-8*u) = j by omega_using [hin]]
+    rw [hz]
+    simp only [← Nat.add_assoc]
+    rcases hlen with rfl | rfl
+    · rw [layF1_get hblk F zi (by omega_using [hu]) hj,ite_eq_left (by omega_using [hin])]
+      by_cases he : j%2 = 0
+      · simp only [ite_eq_left he]
+        rw [ite_eq_left (by omega_using [he]),show 8*u+lower 1 (lane 1 (j-8*u)) = j by
+          simp only [lower,lane,Nat.div_one,Nat.mod_one,Nat.mul_one,Nat.one_mul,Nat.add_zero,Nat.reduceMul]; omega_using [hin, he]]
+      · simp only [ite_eq_right he]
+        rw [ite_eq_right (by omega_using [hin, he]),show 8*u+lower 1 (lane 1 (j-8*u)) = j-1 by
+          simp only [lower,lane,Nat.div_one,Nat.mod_one,Nat.mul_one,Nat.one_mul,Nat.add_zero,Nat.reduceMul]; omega_using [hin, he]]
+        simp only [Nat.reduceMul]
+        rw [show j-1+1 = j by omega_using [he]]
+    · rw [layF2_get hblk F zi (by omega_using [hu]) hj,ite_eq_left (by omega_using [hin])]
+      by_cases he : j%4 < 2
+      · simp only [ite_eq_left he]
+        rw [ite_eq_left (by omega_using [he]),show 8*u+lower 2 (lane 2 (j-8*u)) = j by
+          simp only [lower,lane,Nat.reduceMul]; omega_using [hin, he]]
+      · simp only [ite_eq_right he]
+        rw [ite_eq_right (by omega_using [hin, he]),show 8*u+lower 2 (lane 2 (j-8*u)) = j-2 by
+          simp only [lower,lane,Nat.reduceMul]; omega_using [hin, he]]
+        simp only [Nat.reduceMul]
+        rw [show j-2+2 = j by omega_using [he]]
+  · rw [ite_eq_right hin]
+    rcases hlen with rfl | rfl
+    · rw [layF1_get hblk F zi (by omega_using [hu]) hj,layF1_get hblk F zi (by omega_using [hu]) hj]
+      simp only [Nat.div_one]
+      by_cases h : j < 8*u <;> simp (disch := omega) only [ite_eq_left,ite_eq_right]
+    · rw [layF2_get hblk F zi (by omega_using [hu]) hj,layF2_get hblk F zi (by omega_using [hu]) hj]
+      simp only [Nat.reduceDiv]
+      by_cases h : j < 8*u <;> simp (disch := omega) only [ite_eq_left,ite_eq_right]
+
+end VG.Proof.MlDsa.AArch64.Arith.Neon
+
+end
+
+/-! ## MlDsa.AArch64.Arith.Neon.Step -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Arith.Neon
+open VG VG.AArch64
+open VG.Impl.MlDsa.AArch64.Arith.Neon
+open VG.Proof.MlDsa.Arith
+open VG.Proof.MlKem.AArch64 (Keep wp_vop wp_ldrq wp_strq VChg)
+open VG.Spec.MlDsa (q n Poly Zq zetas)
+open VG.Proof.MlDsa (PolyIs)
+
+/-- Pointer and counter updates leave all vector registers unchanged. -/
+theorem bodyEnd_ok (s : State) :
+    WP isa (.block [.addImm .x .x2 .x2 16, .subImm .x .x5 .x5 1]) s fun s' =>
+      ((s'.gpr .x2 = s.gpr .x2 + 16 ∧ s'.gpr .x5 = s.gpr .x5 - 1 ∧ s'.mem = s.mem) ∧
+        Keep [.x2,.x5] s s') ∧ s'.v = s.v := by
+  apply VG.Proof.MlKem.AArch64.WP.keepV (by rfl)
+  refine VG.Proof.MlDsa.AArch64.Arith.WP.keep _ ?_ (by rfl) (hv := rfl)
+  arun
+  exact ⟨rfl,rfl⟩
+
+section
+variable {bf : List Instr} {op : Zq → Zq → Zq → Zq × Zq} {zt : Zq → Zq}
+  (hbf : VBflyOk bf op zt) {blk : Poly → Nat → Nat → Nat → Nat → Poly} (hblk : BlkOk blk op)
+include hbf hblk
+
+theorem step_ok {fP : Addr} {len st u k : Nat} (hl : 0 < len) (hl4 : len%4 = 0)
+    (hs : st+2*len ≤ 256) (hu : 4*u+4 ≤ len) {G : Poly} {s : State}
+    (hc : VConsts s) (hz : Zetas (s.v .v18) (fun _ => zt (zetas k)))
+    (hx : s.gpr .x2 = coeffAddr fP (st+4*u))
+    (hP : PolyIs s.mem fP (blk G len k st (4*u))) (hw : pR fP ∈ s.wr) :
+    WP isa (.block (body bf len)) s fun s' =>
+      PolyIs s'.mem fP (blk G len k st (4*(u+1))) ∧
+      Frame [pR fP] s.mem s'.mem ∧ VConsts s' ∧ s'.v .v18 = s.v .v18 ∧
+      s'.gpr .x2 = coeffAddr fP (st+4*(u+1)) ∧ s'.gpr .x5 = s.gpr .x5 - 1 ∧
+      Keep [.x2,.x5] s s' := by
+  have j0 : st+4*u+4 ≤ 256 := by omega_arith
+  have j1 : st+4*u+len+4 ≤ 256 := by omega_arith
+  have off : 4*len%16 = 0 ∧ 4*len < 4096*16 := ⟨by omega_arith, by omega_arith⟩
+  have a1 : coeffAddr fP (st+4*u) + BitVec.ofNat 64 (4*len) = coeffAddr fP (st+4*u+len) := coeffAddr_add _ _ _
+  have r0 : InRegions (s.rd++s.wr) (coeffAddr fP (st+4*u)) 16 :=
+    ⟨_,List.mem_append_right _ hw,vector_contains _ j0⟩
+  have r1 : InRegions (s.rd++s.wr) (coeffAddr fP (st+4*u+len)) 16 :=
+    ⟨_,List.mem_append_right _ hw,vector_contains _ j1⟩
+  unfold body
+  simp only [List.cons_append, List.nil_append]
+  refine wp_ldrq (by decide) (by rw [hx, BitVec.add_zero]) r0 fun s₁ h₁ =>
+    wp_ldrq off (by rw [h₁.gpr, hx, a1])
+      (by rw [h₁.rd,h₁.wr]; exact r1) fun s₂ h₂ => ?_
+  rw [WP.block_append_iff]
+  have cc := hc.chg (h₁.chg.trans h₂.chg)
+  have zz : Zetas (s₂.v .v18) (fun _ => zt (zetas k)) := by rw [h₂.get .v18,h₁.get .v18]; exact hz
+  have l0 : Coeffs (s₂.v .v0) (fun e => (blk G len k st (4*u))[st+4*u+e]!) := by
+    rw [h₂.get .v0,h₁.v]; exact coeffs_load hP j0
+  have l1 : Coeffs (s₂.v .v1) (fun e => (blk G len k st (4*u))[st+4*u+len+e]!) := by
+    rw [h₂.v,h₁.mem]; exact coeffs_load hP j1
+  refine WP.mono (hbf s₂ cc _ _ _ l0 l1 zz) fun s₃ ⟨la,lb,h₃⟩ => ?_
+  have g₃ : s₃.gpr = s.gpr := h₃.gpr.trans (h₂.gpr.trans h₁.gpr)
+  have m₃ : s₃.mem = s.mem := h₃.mem.trans (h₂.mem.trans h₁.mem)
+  have rd₃ : s₃.rd = s.rd := h₃.rd.trans (h₂.rd.trans h₁.rd)
+  have wr₃ : s₃.wr = s.wr := h₃.wr.trans (h₂.wr.trans h₁.wr)
+  refine wp_strq (by decide) (by rw [g₃,hx,BitVec.add_zero])
+    (by rw [wr₃]; exact ⟨_,hw,vector_contains _ j0⟩) fun s₄ h₄ =>
+    wp_strq off (by rw [h₄.gpr,g₃,hx,a1])
+      (by rw [h₄.wr,wr₃]; exact ⟨_,hw,vector_contains _ j1⟩) fun s₅ h₅ => ?_
+  have mem₅ : s₅.mem = ((s.mem.write (coeffAddr fP (st+4*u)) 16 (s₃.v .v0)).write
+      (coeffAddr fP (st+4*u+len)) 16 (s₃.v .v5)) := by
+    rw [h₅.mem,h₄.mem,h₄.v,m₃]
+  have c₅ : VConsts s₅ := by
+    have c₃ := cc.chg h₃
+    exact ⟨by rw [h₅.v,h₄.v]; exact c₃.q, by rw [h₅.v,h₄.v]; exact c₃.qi⟩
+  refine WP.mono (bodyEnd_ok s₅) fun s₆ ⟨⟨⟨hx6,hcnt6,hm6⟩,h₆⟩,hv6⟩ =>
+    ⟨?_, ?_, ⟨by rw [hv6]; exact c₅.q, by rw [hv6]; exact c₅.qi⟩,
+      by rw [hv6,h₅.v,h₄.v,h₃.get .v18,h₂.get .v18,h₁.get .v18], ?_, ?_,
+      (((((h₁.keep.trans h₂.keep).trans h₃.keep).trans h₄.keep).trans h₅.keep).trans h₆).mono⟩
+  · rw [hm6,mem₅]
+    refine polyIs_write2 hP j0 j1 (by omega_arith) la lb fun i hi => ?_
+    rw [show 4*(u+1) = 4*u+4 by omega_arith,hblk.add,hblk.get _ _ _ _ _ hl (by omega_arith)
+      (by rw [n_eq]; omega_arith) _ (by rw [n_eq]; exact hi)]
+    by_cases c1 : st+4*u ≤ i ∧ i < st+4*u+4
+    · rw [ite_eq_left c1,ite_eq_left c1,
+        show st+4*u+(i-(st+4*u)) = i by omega_arith,
+        show st+4*u+len+(i-(st+4*u)) = i+len by omega_arith]
+    · rw [ite_eq_right c1,ite_eq_right c1]
+      by_cases c2 : st+4*u+len ≤ i ∧ i < st+4*u+len+4
+      · rw [ite_eq_left c2,ite_eq_left (by omega_arith),
+          show st+4*u+(i-(st+4*u+len)) = i-len by omega_arith,
+          show st+4*u+len+(i-(st+4*u+len)) = i by omega_arith]
+      · rw [ite_eq_right c2,ite_eq_right (by omega_arith)]
+  · rw [hm6,mem₅]; exact frame_write2 (Frame.refl _ _) j0 j1 _ _
+  · rw [hx6,h₅.gpr,h₄.gpr,g₃,hx,show (16 : BitVec 64) = BitVec.ofNat 64 (4*4) from rfl,
+      coeffAddr_add,show st+4*u+4 = st+4*(u+1) by omega_arith]
+  · rw [hcnt6,h₅.gpr,h₄.gpr,g₃]
+end
+end VG.Proof.MlDsa.AArch64.Arith.Neon
+
+end
 
 /-! ### `MlDsa.AArch64.Arith.Neon.Block`, which this module and modules that import it used -/
 

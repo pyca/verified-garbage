@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Spec.Camellia.Ofb
 public import VerifiedGarbage.Spec.Camellia.Cfb
 public import VerifiedGarbage.Proof.Framework.Scratch
@@ -84,7 +85,7 @@ def ofbScratchContract {M : ISA} (A : Abi M) (n : Nat) (stack : Nat := 0) : Cont
 
 theorem ofbScratchContract_eq {M : ISA} (A : Abi M) (n stack : Nat) :
     ofbScratchContract A n stack = Sig.scratchContract A ofbSig "scratch" .u64 n
-      (ofbPre A.ptrBits) (ofbPostSk A.ptrBits) true stack := rfl
+      (ofbPre A.ptrBits) (ofbPostSk A.ptrBits) true stack := by kernel_rfl
 
 /-- `cfbEncryptContractSk`, whatever `scratch` is. -/
 def cfbEncScratchContract {M : ISA} (A : Abi M) (n : Nat) (stack : Nat := 0) : Contract M :=
@@ -95,7 +96,7 @@ def cfbEncScratchContract {M : ISA} (A : Abi M) (n : Nat) (stack : Nat := 0) : C
 
 theorem cfbEncScratchContract_eq {M : ISA} (A : Abi M) (n stack : Nat) :
     cfbEncScratchContract A n stack = Sig.scratchContract A cfbSig "scratch" .u64 n
-      (cfbPre A.ptrBits) (cfbEncryptPostSk A.ptrBits) true stack := rfl
+      (cfbPre A.ptrBits) (cfbEncryptPostSk A.ptrBits) true stack := by kernel_rfl
 
 /-- `cfbDecryptContractSk`, whatever `scratch` is. -/
 def cfbDecScratchContract {M : ISA} (A : Abi M) (n : Nat) (stack : Nat := 0) : Contract M :=
@@ -106,7 +107,7 @@ def cfbDecScratchContract {M : ISA} (A : Abi M) (n : Nat) (stack : Nat := 0) : C
 
 theorem cfbDecScratchContract_eq {M : ISA} (A : Abi M) (n stack : Nat) :
     cfbDecScratchContract A n stack = Sig.scratchContract A cfbSig "scratch" .u64 n
-      (cfbPre A.ptrBits) (cfbDecryptPostSk A.ptrBits) true stack := rfl
+      (cfbPre A.ptrBits) (cfbDecryptPostSk A.ptrBits) true stack := by kernel_rfl
 
 section
 

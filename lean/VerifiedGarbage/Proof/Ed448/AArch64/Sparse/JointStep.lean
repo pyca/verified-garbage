@@ -1,35 +1,230 @@
 module
 
+public import VerifiedGarbage.Impl.Ed448.AArch64.Sparse.Joint
 public import VerifiedGarbage.Impl.Ed448.AArch64.Sparse.Recode
-public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.SelectBase
-public import VerifiedGarbage.Proof.X448.AArch64.Fast.Env
 public import VerifiedGarbage.Impl.Ed448.AArch64.Sparse.Table
+public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.Core
+public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.SelectBase
+public import VerifiedGarbage.Proof.Ed448.AArch64.Window.Select
+public import VerifiedGarbage.Proof.Ed448.WnafWide.Group
+public import VerifiedGarbage.Proof.Framework.Semantics
+public import VerifiedGarbage.Proof.X448.AArch64.Fast.Env
+public import VerifiedGarbage.Proof.X448.AArch64.Mem
 public import VerifiedGarbage.Proof.X448.AArch64.Weak.Env
-import VerifiedGarbage.Proof.Framework.Block
-import VerifiedGarbage.Proof.X448.AArch64.Base.Const
-import VerifiedGarbage.Proof.Framework.PlainSimp
 import Batteries.Tactic.PermuteGoals
 import Batteries.Tactic.SeqFocus
 import VerifiedGarbage.Impl.X448.AArch64.Base
-import VerifiedGarbage.Proof.Framework.GetElem
-import VerifiedGarbage.Proof.Framework.PowLit
-public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.Sign
-public import VerifiedGarbage.Impl.Ed448.AArch64.Sparse.Joint
-public import VerifiedGarbage.Proof.Framework.Semantics
-public import VerifiedGarbage.Proof.X448.AArch64.Mem
-public import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.Core
-public import VerifiedGarbage.Proof.Ed448.AArch64.Window.Select
-import VerifiedGarbage.Proof.X448.AArch64.Weak.Counters
-import VerifiedGarbage.Proof.Ed448.AArch64.Window.Move
-import VerifiedGarbage.Proof.Framework.AArch64.Syms
 import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.Magnitude
-import VerifiedGarbage.Proof.X448.AArch64.Base.AddEnv
 import VerifiedGarbage.Proof.Ed448.AArch64.Sparse.SelectCopy
-import VerifiedGarbage.Proof.X448.AArch64.Iter
+import VerifiedGarbage.Proof.Ed448.AArch64.Window.Move
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+import VerifiedGarbage.Proof.Framework.AArch64.Syms
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.GetElem
+import VerifiedGarbage.Proof.Framework.PlainSimp
+import VerifiedGarbage.Proof.Framework.PowLit
+import VerifiedGarbage.Proof.Framework.Range
+import VerifiedGarbage.Proof.X448.AArch64.Base.AddDefs
+import VerifiedGarbage.Proof.X448.AArch64.Base.AddEnv
 import VerifiedGarbage.Proof.X448.AArch64.Base.AddGen
+import VerifiedGarbage.Proof.X448.AArch64.Base.Const
+import VerifiedGarbage.Proof.X448.AArch64.Iter
+import VerifiedGarbage.Proof.X448.AArch64.Weak.Counters
+
+/-! Limb-wise subtraction permits exact input/output aliases: each word is
+loaded before it is overwritten, and later input words remain untouched. -/
+
+@[expose] public section
+
+namespace VG.Proof.Ed448.AArch64.Sparse
+
+open VG VG.AArch64
+open VG.Impl.X448.AArch64 (ld st)
+open VG.Proof.X448.AArch64 (Scr Keeps Outside off word limbs)
+open VG.Proof.Curve448.AArch64.Fast (K2 K4 twoPW twoPRegs_ok subStep_ok)
+open VG.Impl.Curve448.AArch64.Fast (twoPRegs twoPReg)
+
+private theorem futureWord {base:Addr} {m m':Mem} {o a i:Nat}
+    (h:Outside base o (8*i) m m') (hi:i<8) (ha:a+64≤8192)
+    (hsep:o=a ∨ o+64≤a ∨ a+64≤o) : word m' base (a+8*i)=word m base (a+8*i) := by
+  apply h.word
+  · rcases hsep with rfl | hsep | hsep <;> omega_arith
+  · omega_using [hi, ha]
+
+theorem subAlias_ok {s:State} {base:Addr} (hs:Scr s base) {o a b:Nat}
+    (ho:o+64≤8128) (ha:a+64≤8128) (hb:b+64≤8128)
+    (ho8:o%8=0) (ha8:a%8=0) (hb8:b%8=0)
+    (hoa:o=a ∨ o+64≤a ∨ a+64≤o) (hob:o=b ∨ o+64≤b ∨ b+64≤o) :
+    WP isa (.block (VG.Impl.Curve448.AArch64.Fast.sub o a b)) s fun t =>
+      (∀ i<8,word t.mem base (o+8*i)=
+        word s.mem base (a+8*i)+twoPW i-word s.mem base (b+8*i)) ∧
+      Outside base o 64 s.mem t.mem ∧ Keeps [.x0,.x2,.x4,.x5] s t := by
+  rw [VG.Impl.Curve448.AArch64.Fast.sub,WP.block_append_iff]
+  refine WP.mono (twoPRegs_ok s) fun t ⟨t0,t2,tm,tk⟩ => ?_
+  let rs:List Reg:=[.x4,.x5]
+  let inv:=fun i (u:State) =>
+    (∀ j < i,word u.mem base (o+8*j)=word t.mem base (a+8*j)+twoPW j-word t.mem base (b+8*j)) ∧
+    Outside base o (8*i) t.mem u.mem ∧ Keeps rs t u
+  have hloop:WP isa (.block ((List.range 8).flatMap fun i =>
+      [ld .x4 (a+8*i),ld .x5 (b+8*i),.add .x .x4 .x4 (twoPReg i),
+       .sub .x .x4 .x4 .x5,st .x4 (o+8*i)])) t (inv 8):=by
+    refine wp_range_flatMap (M:=isa) (N:=8) inv (fun i u hi ⟨uv,fo,ku⟩ => ?_)
+      8 (by decide) t ⟨fun _ h => by omega,Outside.refl _ _ _ _,Keeps.refl _ _⟩
+    have hu:Scr u base:=(hs.of_keeps tk (by decide)).of_keeps ku (by decide)
+    have u0:u.gpr .x0=K2:=(ku.1 _ (by decide)).trans t0
+    have u2:u.gpr .x2=K4:=(ku.1 _ (by decide)).trans t2
+    refine WP.mono (subStep_ok hu hi ho ha hb ho8 ha8 hb8 u0 u2) fun v ⟨vm,kv⟩ => ?_
+    refine ⟨fun j hj => ?_,?_,ku.trans kv⟩
+    · rw [vm,VG.Proof.X448.AArch64.word_write_aligned _ _ (by omega_using [ho, hi]) (by omega_using [ho, hi, hj]) (by omega_using [ho8]) (by omega_using [ho8])]
+      by_cases he:j=i
+      · subst j
+        rw [ite_eq_left rfl,futureWord fo hi (Nat.le_trans ha (by decide)) hoa,futureWord fo hi (Nat.le_trans hb (by decide)) hob]
+      · rw [ite_eq_right (by omega_using [he])]
+        exact uv j (by omega_using [hj, he])
+    · intro x hx
+      rw [vm,VG.Proof.X448.AArch64.writeW_outside _ _ _ (by omega_using [ho, hi]) x (by omega_using [hx])]
+      exact fo x (by omega_using [hx])
+  refine WP.mono hloop fun u ⟨uv,fo,ku⟩ => ?_
+  refine ⟨fun j hj => ?_,?_,(tk.mono (by decide)).trans (ku.mono (by decide))⟩
+  · rw [uv j hj,tm]
+  · rw [tm] at fo
+    exact fo
+
+/-- Exact field-slot aliases are admitted without changing the arithmetic or its bounds. -/
+theorem subAliasE {s:State} {base:Addr} (hs:Scr s base)
+    (hb:VG.Proof.X448.AArch64.Fast.BEnv s.mem base)
+    (o a b:VG.Proof.X448.AArch64.Weak.Index)
+    (ha:VG.Proof.X448.AArch64.Fast.Bnd VG.Proof.Curve448.AArch64.Fast.Mb s.mem base
+      (VG.Impl.X448.AArch64.slot a.val))
+    (hb':VG.Proof.X448.AArch64.Fast.Bnd VG.Proof.Curve448.AArch64.Fast.Mb s.mem base
+      (VG.Impl.X448.AArch64.slot b.val)) :
+    WP isa (.block (VG.Impl.Curve448.AArch64.Fast.sub (VG.Impl.X448.AArch64.slot o.val)
+      (VG.Impl.X448.AArch64.slot a.val) (VG.Impl.X448.AArch64.slot b.val))) s fun t =>
+      VG.Proof.X448.AArch64.Fast.FKeep base s t ∧ VG.Proof.X448.AArch64.Fast.BEnv t.mem base ∧
+      VG.Proof.X448.AArch64.Fast.Same base [o] s.mem t.mem ∧
+      VG.Proof.X448.AArch64.Weak.E t.mem base=
+        Fun.update (VG.Proof.X448.AArch64.Weak.E s.mem base) o
+          (VG.Proof.X448.AArch64.Weak.E s.mem base a-VG.Proof.X448.AArch64.Weak.E s.mem base b) := by
+  have sep (i j:VG.Proof.X448.AArch64.Weak.Index) :
+      VG.Impl.X448.AArch64.slot i.val=VG.Impl.X448.AArch64.slot j.val ∨
+      VG.Impl.X448.AArch64.slot i.val+64≤VG.Impl.X448.AArch64.slot j.val ∨
+      VG.Impl.X448.AArch64.slot j.val+64≤VG.Impl.X448.AArch64.slot i.val := by
+    by_cases h:i=j
+    · exact Or.inl (congrArg (fun x => VG.Impl.X448.AArch64.slot x.val) h)
+    · exact Or.inr (VG.Proof.X448.AArch64.Fast.slot_sep64 h)
+  refine WP.mono (subAlias_ok hs
+    (by have := VG.Proof.X448.AArch64.Fast.slot_mem o;omega_using [this])
+    (by have := VG.Proof.X448.AArch64.Fast.slot_mem a;omega_using [this])
+    (by have := VG.Proof.X448.AArch64.Fast.slot_mem b;omega_using [this])
+    (VG.Proof.X448.AArch64.Weak.slot_aligned o) (VG.Proof.X448.AArch64.Weak.slot_aligned a)
+    (VG.Proof.X448.AArch64.Weak.slot_aligned b) (sep o a) (sep o b)) fun t ⟨tv,fo,tk⟩ => ?_
+  have tl:∀ i<8,limbs t.mem base (VG.Impl.X448.AArch64.slot o.val) i=
+      VG.Proof.Curve448.AArch64.Fast.diffN (limbs s.mem base (VG.Impl.X448.AArch64.slot a.val))
+        (limbs s.mem base (VG.Impl.X448.AArch64.slot b.val)) i:=by
+    intro i hi
+    show (word t.mem base (VG.Impl.X448.AArch64.slot o.val+8*i)).toNat=_
+    rw [tv i hi,VG.Proof.Curve448.AArch64.Fast.diff_word _ _ i (ha i hi) (hb' i hi)]
+    rfl
+  have fm:VG.Proof.X448.AArch64.FieldMem base (VG.Impl.X448.AArch64.slot o.val) s.mem t.mem:=
+    VG.Proof.X448.AArch64.FieldMem.output (fo.mono (Nat.le_refl _) (by omega_using []))
+  refine ⟨⟨tk.mono (by decide),VG.Proof.X448.AArch64.Fast.fieldMem_outside2 fm⟩,
+    VG.Proof.X448.AArch64.Fast.env_update hb fm (fun i hi => ?_),
+    VG.Proof.X448.AArch64.Fast.fieldMem_same fm,?_⟩
+  · rw [tl i hi]
+    exact VG.Proof.Curve448.AArch64.Fast.diff_bound ha i hi
+  · rw [VG.Proof.X448.AArch64.Weak.E_update fm]
+    refine congrArg (Fun.update _ o) ?_
+    change VG.Proof.X448.toFe _=VG.Proof.X448.toFe _-VG.Proof.X448.toFe _
+    rw [VG.Proof.X448.Wide.valN_congr tl]
+    exact VG.Proof.Curve448.AArch64.Fast.diff_val hb'
+
+end VG.Proof.Ed448.AArch64.Sparse
+
+end
+
+/-! Conditional public negation preserves the point arithmetic invariant. -/
+
+-- Formerly `VerifiedGarbage/Proof/Ed448/AArch64/Sparse/Negate.lean`, which only this module imported.
+section
+
+/-! Negation of a selected public entry, using the proven in-place difference. -/
+
+@[expose] public section
+
+namespace VG.Proof.Ed448.AArch64.Sparse
+
+open VG VG.AArch64
+open VG.Impl.X448.AArch64 (slot)
+open VG.Impl.Ed448.AArch64.Sparse
+open VG.Proof.X448.AArch64 (Scr)
+open VG.Proof.X448.AArch64.Fast (BEnv Bnd FKeep Same)
+open VG.Proof.Curve448.AArch64.Fast (Mb)
+
+local notation "EV" => VG.Proof.X448.AArch64.Weak.E
+
+theorem negateSelected_ok {s:State} {base:Addr} (hs:Scr s base) (hb:BEnv s.mem base)
+    (hz:Bnd Mb s.mem base (slot 19)) (hx:Bnd Mb s.mem base (slot 6)) :
+    WP isa negateSelected s fun t =>
+      FKeep base s t ∧ BEnv t.mem base ∧ Same base [6] s.mem t.mem ∧
+      EV t.mem base=Fun.update (EV s.mem base) 6 (EV s.mem base 19-EV s.mem base 6) := by
+  unfold negateSelected VG.Impl.X448.AArch64.Fast.opsK VG.Impl.X448.AArch64.Fast.Op.progK
+  refine WP.seq (WP.mono (subAliasE hs hb 6 19 6 hz hx)
+    fun t ⟨tk,tb,ts,te⟩ => WP.block_nil ⟨tk,tb,ts,te⟩)
+
+end VG.Proof.Ed448.AArch64.Sparse
+end
+
+end
+
+@[expose] public section
+
+namespace VG.Proof.Ed448.AArch64.Sparse
+
+open VG VG.AArch64
+open VG.Impl.Ed448.AArch64.Sparse
+open VG.Impl.X448.AArch64 (slot)
+open VG.Proof.X448.AArch64.Weak (Env)
+open VG.Proof.X448.AArch64.Fast (Bnd Same)
+open VG.Proof.Curve448.AArch64.Fast (Mb)
+
+local notation "EV" => VG.Proof.X448.AArch64.Weak.E
+
+def signedEnv (negative:Bool) (e:Env) : Env :=
+  if negative then Fun.update e 6 (0-e 6) else e
+
+theorem negateIf_ok (negative:Bool) {s:State} {base:Addr} (h:Core base s)
+    (hx:Bnd Mb s.mem base (slot 6))
+    (h21:s.gpr .x21=BitVec.ofNat 64 (if negative then 1 else 0)) :
+    WP isa (.ite (.nonzero .x .x21) negateSelected (.block [])) s fun t =>
+      Core base t ∧ PointKeep base s t ∧ Same base [6] s.mem t.mem ∧
+      EV t.mem base=signedEnv negative (EV s.mem base) := by
+  cases negative
+  · have he:isa.eval (.nonzero .x .x21) s=some false:=by
+      simp only [eval,State.read,BitVec.setWidth_eq,h21]
+      rfl
+    refine VG.WP.ite false he (fun h => Bool.noConfusion h) fun _ => WP.block_nil ?_
+    exact ⟨h,PointKeep.refl _ _,fun _ _ _ _ => rfl,rfl⟩
+  · have he:isa.eval (.nonzero .x .x21) s=some true:=by
+      simp only [eval,State.read,BitVec.setWidth_eq,h21]
+      rfl
+    refine VG.WP.ite true he (fun _ => ?_) (fun h => Bool.noConfusion h)
+    refine WP.mono (negateSelected_ok h.scr h.env (VG.Proof.X448.AArch64.Base.zero_env h.zero).2 hx)
+      fun t ⟨tk,tb,ts,te⟩ => ?_
+    have kp:=PointKeep.of_field tk
+    refine ⟨h.unchanged kp tb ts (by decide) (by decide) (by decide),kp,ts,?_⟩
+    rw [te,(VG.Proof.X448.AArch64.Base.zero_env h.zero).1]
+    rfl
+
+theorem signedEnv_point (negative:Bool) (e:Env) :
+    VG.Proof.X448.AArch64.Base.pt (signedEnv negative e) 6 7 8=
+      VG.Proof.Ed448.WnafWide.signedPoint negative (VG.Proof.X448.AArch64.Base.pt e 6 7 8):=by
+  cases negative <;> rfl
+
+end VG.Proof.Ed448.AArch64.Sparse
+
+end
 
 /-! ### `Ed448.AArch64.Sparse.BaseOperand`, which only this module used -/
 

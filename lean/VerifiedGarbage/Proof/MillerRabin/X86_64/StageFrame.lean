@@ -1,34 +1,150 @@
 module
 
-import VerifiedGarbage.Proof.MillerRabin.X86_64.Context
-public import VerifiedGarbage.Proof.MillerRabin.X86_64.Stack
-public import VerifiedGarbage.Proof.MillerRabin.X86_64.Contract
-public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
-import VerifiedGarbage.Proof.MillerRabin.X86_64.CallStack
-public import VerifiedGarbage.Proof.RsaKeyGen.X86_64.CTBase
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.Omega
-import VerifiedGarbage.Proof.MillerRabin.Representation
-import VerifiedGarbage.Proof.Bignum.Math
-import VerifiedGarbage.Proof.MillerRabin.X86_64.StackContext
-import VerifiedGarbage.Proof.MillerRabin.X86_64.Stage
-public import VerifiedGarbage.Proof.RsaKeyGen.Slots
-public import VerifiedGarbage.Proof.RsaKeyGen.X86_64.MrSq
 public import VerifiedGarbage.Impl.MillerRabin.X86_64.Round
 public import VerifiedGarbage.Proof.Bignum.X86_64.CrtSel
-import VerifiedGarbage.Proof.MillerRabin.X86_64.CT
-import VerifiedGarbage.Proof.MillerRabin.X86_64.NormalizeCT
-import VerifiedGarbage.Proof.MillerRabin.X86_64.NormalizedPublic
-import VerifiedGarbage.Proof.MillerRabin.X86_64.NormalizeContext
-import VerifiedGarbage.Proof.MillerRabin.X86_64.Core
-import VerifiedGarbage.Proof.Bignum.X86_64.CrtExp
-import VerifiedGarbage.Proof.RsaKeyGen.Table
 public import VerifiedGarbage.Proof.Bignum.X86_64.Mont
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
+public import VerifiedGarbage.Proof.MillerRabin.X86_64.Contract
+public import VerifiedGarbage.Proof.MillerRabin.X86_64.Normalize
+public import VerifiedGarbage.Proof.MillerRabin.X86_64.Stack
+public import VerifiedGarbage.Proof.RsaKeyGen.Slots
+public import VerifiedGarbage.Proof.RsaKeyGen.X86_64.CTBase
+public import VerifiedGarbage.Proof.RsaKeyGen.X86_64.CTMr
+public import VerifiedGarbage.Proof.RsaKeyGen.X86_64.CTMrRound
+public import VerifiedGarbage.Proof.RsaKeyGen.X86_64.MrSq
+import VerifiedGarbage.Proof.Bignum.Math
+import VerifiedGarbage.Proof.Bignum.X86_64.CrtExp
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.MillerRabin.Representation
+import VerifiedGarbage.Proof.MillerRabin.X86_64.CallStack
+import VerifiedGarbage.Proof.MillerRabin.X86_64.Context
+import VerifiedGarbage.Proof.MillerRabin.X86_64.Core
+import VerifiedGarbage.Proof.MillerRabin.X86_64.NormalizeCT
+import VerifiedGarbage.Proof.MillerRabin.X86_64.NormalizeContext
+import VerifiedGarbage.Proof.MillerRabin.X86_64.StackContext
+import VerifiedGarbage.Proof.MillerRabin.X86_64.Stage
+import VerifiedGarbage.Proof.RsaKeyGen.Table
 meta import VerifiedGarbage.Impl.MillerRabin.X86_64.Round
 meta import VerifiedGarbage.Proof.Bignum.X86_64.Mont
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
+
+/-! # Shared Miller–Rabin core: constant time on x86-64
+
+The core reuses the RSA table and window proofs. The callable wrapper will
+normalize and restore the unused RSA header fields, so only layout and limb
+count need to be public at its boundary. -/
+
+@[expose] public section
+
+namespace VG.Proof.MillerRabin.X86_64
+
+open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
+open VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public VG.Impl.Rsa.X86_64
+open VG.Proof.RsaKeyGen.X86_64 VG.Impl.RsaKeyGen.X86_64.Candidate
+open VG.Proof.MlKem.X86_64
+
+def CorePre (q : RPub) (s : State) : Prop :=
+  KW q.p.B q.p.wr ∧ HP q.p.B q.p.wr (q.p.vs q.i (q.u + 8 * q.p.w)) s ∧
+    MrDims q.p.B q.p.Z q.p.w ∧ ∃ (mi : BitVec 64) (c bm b : Nat),
+      MrCtx s q.p.B q.p.Z q.p.w mi c bm ∧ ECtx s.mem q.p.B q.p.w c ∧
+      wv s.mem q.p.B (slot q.p.w aXm) q.p.w = Spec.Rsa.powMod b 1 c * 2 ^ (64 * q.p.w) % c ∧
+      c % 2 = 1 ∧ 1 < c
+
+private def AfterTable (q : RPub) (s : State) : Prop :=
+  ExpPre ⟨q.p, q.i, q.u + 8 * q.p.w⟩ s
+
+theorem core_ct (M : Mont) :
+    RelCT isa (Two CorePre) (seqs (preparedRound M.mm)) fun _ _ => True := by
+  unfold preparedRound
+  refine RelCT.seqs_app (by simp [tabBuild]) (by simp [mrExpLoop]) (RelCT.seq (R := Two AfterTable) ?_ ?_)
+  · refine two_post ((tabBuild_ct M).mono (fun _ _ h => two_mono (fun _ _ h => ?_) h) (fun _ _ _ => trivial)) ?_
+    · obtain ⟨hk, hp, hd, mi, c, bm, b, hc, hE, hX, hodd, hc1⟩ := h
+      exact ⟨⟨hk, hp⟩, hd, mi, c, bm, b, hc, hX, hodd, hc1⟩
+    · rintro q s ⟨hk, hp, hd, mi, c, bm, b, hc, hE, hX, hodd, hc1⟩
+      have hEn : q.p.B.toNat + slot q.p.w aE + 8 * (q.p.w + 1) ≤ 2 ^ 64 := by
+        have := hc.good.scr.nowrap
+        have := aE_fits hd
+        omega_arith
+      exact WP.mono (tabBuild_ok M hd hc hodd hc1 hX) fun t ⟨ht, htab, hy, hf, k⟩ =>
+        ⟨hk, ⟨ht.good.rdi, k.2.2.trans hp.wr,
+          fun e he => hdr_frm hf (vs_tab _ _ _) hp.hdr e he⟩, hd,
+          mi, c, _, b, ht, htab,
+          hE.of_frm hf (fun r hr => Or.inr (tabRanges_lt q.p.w r hr)) hEn, hodd, hc1, hy⟩
+  · exact two_map (fun q : RPub => (⟨q.p, q.i, q.u + 8 * q.p.w⟩ : EPub))
+      (fun _ _ h => h) (mrExpLoop_ct M)
+
+end VG.Proof.MillerRabin.X86_64
+
+end
+
+/-! # Normalized bookkeeping depends only on the public limb count -/
+
+@[expose] public section
+
+namespace VG.Proof.MillerRabin.X86_64
+
+open VG VG.Proof.Bignum VG.Impl.Bignum
+open VG.Impl.MillerRabin.X86_64 VG.Impl.RsaKeyGen.X86_64.Candidate
+
+theorem normalized_values (m : Mem) (B : Addr) (w : Nat) :
+    ∀ j ∈ bookkeeping.map (·.1),
+      word (normalizedMem m B w) B (8 * j) =
+        if j = kLen ∨ j = kUsed then BitVec.ofNat 64 (8 * w) else 0#64 := by
+  simp only [bookkeeping, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]
+  rintro j (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+  all_goals
+    simp only [normalizedMem, zeroWords, List.foldl_cons, List.foldl_nil]
+    repeat first
+      | rw [hdrStore_hdr _ _ _ (by decide) (by decide) (by decide)]
+      | rw [word_writeW_self]
+    simp [kOut, kLen, kUsedP, kRand, kRandLen, kChecks, kE, kI, kElen, kUsed, sFn]
+
+end VG.Proof.MillerRabin.X86_64
+
+end
+
+/-! # Public bookkeeping after normalization is fixed by the limb count -/
+
+@[expose] public section
+
+namespace VG.Proof.MillerRabin.X86_64
+
+open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
+open VG.Proof.RsaKeyGen.X86_64 VG.Impl.RsaKeyGen.X86_64.Candidate
+open VG.Impl.MillerRabin.X86_64 VG.Impl.Bignum
+
+def normalizedPub (B : Addr) (Z w : Nat) (wr : List Region) : MrPub :=
+  ⟨B, Z, w, wr, 0, 0, 0, 0, 0⟩
+
+theorem normalized_mrh (m : Mem) (B : Addr) (Z w : Nat) (wr : List Region) :
+    MrH (normalizedPub B Z w wr) 0 (8 * w) (normalizedMem m B w) := by
+  have hv := normalized_values m B w
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · simpa [normalizedPub, kOut, kLen, kUsedP, kRand, kRandLen, kChecks, kI, kUsed, kE, kElen, sFn] using hv kOut (by simp [bookkeeping])
+  · simpa [normalizedPub, kOut, kLen, kUsedP, kRand, kRandLen, kChecks, kI, kUsed, kE, kElen, sFn] using hv kLen (by simp [bookkeeping])
+  · simpa [normalizedPub, kOut, kLen, kUsedP, kRand, kRandLen, kChecks, kI, kUsed, kE, kElen, sFn] using hv kUsedP (by simp [bookkeeping])
+  · simpa [normalizedPub, kOut, kLen, kUsedP, kRand, kRandLen, kChecks, kI, kUsed, kE, kElen, sFn] using hv kRand (by simp [bookkeeping])
+  · simpa [normalizedPub, kOut, kLen, kUsedP, kRand, kRandLen, kChecks, kI, kUsed, kE, kElen, sFn] using hv kRandLen (by simp [bookkeeping])
+  · simpa [normalizedPub, kOut, kLen, kUsedP, kRand, kRandLen, kChecks, kI, kUsed, kE, kElen, sFn] using hv kChecks (by simp [bookkeeping])
+  · simpa [normalizedPub, kOut, kLen, kUsedP, kRand, kRandLen, kChecks, kI, kUsed, kE, kElen, sFn] using hv kI (by simp [bookkeeping])
+  · simpa [normalizedPub, kOut, kLen, kUsedP, kRand, kRandLen, kChecks, kI, kUsed, kE, kElen, sFn] using hv kUsed (by simp [bookkeeping])
+
+theorem normalized_hp {s : State} {m : Mem} {B : Addr} {Z w : Nat} {wr : List Region}
+    {mi : BitVec 64} (hg : Good s B Z w mi) (hw : s.wr = wr)
+    (hm : s.mem = normalizedMem m B w) :
+    HP B wr ((normalizedPub B Z w wr).vs 0 (8 * w)) s := by
+  have hh : MrH (normalizedPub B Z w wr) 0 (8 * w) s.mem := by
+    rw [hm]
+    exact normalized_mrh m B Z w wr
+  have hp := mr_hp (p := normalizedPub B Z w wr) (ex := []) hg hw hh (by simp)
+  simpa only [List.append_nil, normalizedPub] using hp
+
+end VG.Proof.MillerRabin.X86_64
+
+end
 
 /-! ### `MillerRabin.X86_64.BoundaryCT`, which this module and modules that import it used -/
 
@@ -241,7 +357,6 @@ end VG.Proof.MillerRabin.X86_64
 end
 
 end
-
 
 /-! # The callable's public inputs supply the framed body's context -/
 

@@ -1,40 +1,80 @@
 module
 
-public import VerifiedGarbage.Impl.MlKem.X86.Wipe
-public import VerifiedGarbage.Proof.Framework.X86.CallWipe
-public import VerifiedGarbage.Proof.Zeroize.X86
-public import VerifiedGarbage.Proof.MlKem.Scrubbed
-public import VerifiedGarbage.Proof.MlKem.X86.KeyGenBody
-import VerifiedGarbage.Proof.Framework.Omega
-import VerifiedGarbage.Proof.MlKem.X86.Common
-import VerifiedGarbage.Proof.MlKem.Bits
-public import VerifiedGarbage.Spec.MlKem.Contract
 public import VerifiedGarbage.Impl.MlKem.X86.CheckEk
+public import VerifiedGarbage.Impl.MlKem.X86.Ntt
+public import VerifiedGarbage.Impl.MlKem.X86.Wipe
+public import VerifiedGarbage.Impl.MlKem1024.X86.Kem
 public import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.RegionsSub
+public import VerifiedGarbage.Proof.Framework.X86.CallWipe
 public import VerifiedGarbage.Proof.Framework.X86.Lit
 public import VerifiedGarbage.Proof.Framework.X86.Mmx
 public import VerifiedGarbage.Proof.Framework.X86.RegUpd
-public import VerifiedGarbage.Proof.MlKem.X86.Red
-public import VerifiedGarbage.Proof.MlKem.X86.Unpack
-public import VerifiedGarbage.Impl.MlKem.X86.Ntt
-public import VerifiedGarbage.Proof.MlKem.X86.Leaf
-public import VerifiedGarbage.Proof.MlKem.X86.TopCall
-public import VerifiedGarbage.Proof.MlKem.X86.TopLocal
-public import VerifiedGarbage.Proof.MlKem.X86.TopKem
-public import VerifiedGarbage.Proof.MlKem.X86.TopSeq
-public import VerifiedGarbage.Proof.Sha512.Spec
-import VerifiedGarbage.Proof.Framework.Sig
-import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.MlKem.X86.EncapsBody
-import VerifiedGarbage.Proof.MlKem.X86.EncInst
-public import VerifiedGarbage.Spec.MlKem.EncapsH
-import VerifiedGarbage.Proof.MlKem.EncapsHSat
+public import VerifiedGarbage.Proof.MlKem.Scrubbed
 public import VerifiedGarbage.Proof.MlKem.X86.DecapsBody
-public import VerifiedGarbage.Impl.MlKem1024.X86.Kem
+public import VerifiedGarbage.Proof.MlKem.X86.EncV
+public import VerifiedGarbage.Proof.MlKem.X86.EncapsBody
+public import VerifiedGarbage.Proof.MlKem.X86.KeyGenBody
+public import VerifiedGarbage.Proof.MlKem.X86.Leaf
+public import VerifiedGarbage.Proof.MlKem.X86.Red
+public import VerifiedGarbage.Proof.MlKem.X86.TopCall
+public import VerifiedGarbage.Proof.MlKem.X86.TopKem
+public import VerifiedGarbage.Proof.MlKem.X86.TopLocal
+public import VerifiedGarbage.Proof.MlKem.X86.TopSeq
+public import VerifiedGarbage.Proof.MlKem.X86.Unpack
+public import VerifiedGarbage.Proof.Sha512.Spec
+public import VerifiedGarbage.Proof.Zeroize.X86
+public import VerifiedGarbage.Spec.MlKem.Contract
 public import VerifiedGarbage.Spec.MlKem.Contract1024
+public import VerifiedGarbage.Spec.MlKem.EncapsH
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.MlKem.Bits
+import VerifiedGarbage.Proof.MlKem.EncapsHSat
+import VerifiedGarbage.Proof.MlKem.X86.Common
 import VerifiedGarbage.Proof.MlKem1024.X86.Kem
+
+/-!
+# ML-KEM-768 on x86 (32-bit): the layout of K-PKE.Encrypt
+
+The facts of the layout of `scratch` that the proof of `encrypt`
+(`Enc*.lean`) uses, for ML-KEM-768 (`L768`), computed from its offsets.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.MlKem.X86.Enc
+
+open VG VG.X86 VG.Impl.MlKem.X86
+open VG.Proof.MlKem.X86.Top
+
+instance : BaseOK L768 where
+  n hS := by sc_decide
+  rn hS := by sc_decide
+  hash hS := by sc_decide
+
+instance : YOK L768 where
+  y hS := by sc_decide
+  acc hS := by sc_decide
+
+instance : EntOK L768 where
+  seed hS := by sc_decide
+  ent hS := by sc_decide'
+  mul hS := by sc_decide'
+
+instance : RowOK L768 where
+  row hS := by sc_decide'
+
+instance : VOK L768 where
+  v hS := by sc_decide'
+  w hS := by sc_decide'
+  ct hS := by sc_decide
+
+end VG.Proof.MlKem.X86.Enc
+
+end
 
 /-! ### `MlKem.X86.KeyGen`, which only this module used -/
 
@@ -291,7 +331,6 @@ theorem verified : Verified X86.target Impl.MlKem.X86.encaps (Proof.MlKem.Scrubb
       [⟨0x1000, 32⟩, ⟨0x2000, 1088⟩, ⟨0x10000, 32768⟩, ⟨0x5004, 20⟩]
     refine ⟨st, ?_⟩
     sig_sat_check [Proof.MlKem.Scrubbed.encapsBodyContract, encapsSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
-
 
 /-! ## `vg_mlkem768_encaps_h` -/
 
@@ -1047,7 +1086,6 @@ end VG.Proof.MlKem1024.X86.Decaps
 end
 
 end
-
 
 /-!
 # ML-KEM on x86 (32-bit): the functions that wipe their working space
