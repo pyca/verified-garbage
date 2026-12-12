@@ -293,4 +293,188 @@ theorem scanL_ok {nw words} {base T : Addr} {j t L q : Nat} (hL : L ≤ 5) (hq :
   · rw [u₂.mem, m₁, v₁]
   · exact (k₁.trans (rs' := []) ⟨fun r _ => congrFun u₂.gpr r, u₂.rd, u₂.wr⟩).mono (by decide)
 
+/-- The `n` quadwords of entry `t % 2^L` of the row at `a0` to `D`. -/
+theorem scansL_ok {nw words} {base T : Addr} {j t L : Nat} (hL : L ≤ 5)
+    (hrow : ∀ e < 2 ^ L, ∀ q < 8, 8 * (j * 256 + e * 8 + q) + 8 ≤ 8 * nw) : ∀ n ≤ 8, ∀ {s : State}, WsReg s base →
+    TabS nw words s base T → s.gpr .a0 = T + BitVec.ofNat 64 (2048 * j) →
+    (∀ c < L, s.gpr (maskReg c) = maskOf (t.testBit c)) →
+    WP isa (.block ((List.range n).flatMap (Impl.Ecdsa.RISCV64.CombS.Cfg.scan p256 L))) s fun s' =>
+      (∀ q < n, word s'.mem base (608 + 8 * q) = s.mem.readW (entAddr (s.gpr .a0) q (t % 2 ^ L)) 64) ∧
+      Outside base 608 (8 * n) s.mem s'.mem ∧ Keep treeRegs s s'
+  | 0, _, s, _, _, _, _ => WP.block_nil ⟨fun q hq => absurd hq (by omega_using []), Outside.refl _ _ _ _, Keep.refl _ _⟩
+  | n + 1, hn, s, hw, hT, h0, hm => by
+    have hnw := hw.nowrap
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
+    refine WP.block_append (WP.mono (scansL_ok hL hrow n (by omega_using [hn]) hw hT h0 hm) fun s₁ ⟨v₁, O₁, k₁⟩ => ?_)
+    obtain ne : ∀ r ∈ [Reg.s0, .a0, .a1, .a2, .a3, .a4, .a5, .a6], r ∉ treeRegs := by decide
+    obtain e0 : s₁.gpr .a0 = s.gpr .a0 := k₁.gpr (ne _ (by simp))
+    obtain hw₁ : WsReg s₁ base := ⟨by rw [k₁.gpr (ne _ (by simp)), hw.s0], by rw [k₁.2.2]; exact hw.wr, hw.nowrap, hw.al⟩
+    obtain hT₁ : TabS nw words s₁ base T := hT.of_outside k₁.2.1 (by omega_using [hn]) O₁
+    obtain hm₁ : ∀ c < L, s₁.gpr (maskReg c) = maskOf (t.testBit c) := fun c hc => by
+      rw [k₁.gpr (by
+        have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 ∨ c = 4 := by omega_using [hc, hL]
+        rcases this with rfl | rfl | rfl | rfl | rfl <;> decide)]
+      exact hm c hc
+    refine WP.mono (scanL_ok (q := n) hL (by omega_using [hn]) (fun e he => hrow e he n (by omega_using [hn])) hw₁ hT₁
+      (by rw [e0, h0]) hm₁) fun s₂ ⟨m₂, k₂⟩ => ?_
+    rw [e0] at m₂
+    obtain hr : s₁.mem.readW (entAddr (s.gpr .a0) n (t % 2 ^ L)) 64 =
+        s.mem.readW (entAddr (s.gpr .a0) n (t % 2 ^ L)) 64 := by
+      refine Mem.readW_congr fun b hb => O₁ _ (.inr ?_)
+      rw [h0, entAddr_rowS, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+      have := hT.far (8 * (j * 256 + t % 2 ^ L * 8 + n) + b) (by
+        have := hrow (t % 2 ^ L) (Nat.mod_lt _ (Nat.two_pow_pos L)) n (by omega_using [hn])
+        omega_using [this, hb])
+      omega
+    obtain O₂ : Outside base (608 + 8 * n) 8 s₁.mem s₂.mem := by
+      rw [m₂]; exact writeW_outside _ _ _ (by omega_using [hn])
+    refine ⟨fun q hq => ?_, ?_, (k₁.trans k₂).mono (by simp [treeRegs])⟩
+    · by_cases hqn : q < n
+      · rw [O₂.word (by omega_using [hqn]) (by omega_using [hn, hq]), v₁ q hqn]
+      · obtain rfl : q = n := by omega_using [hq, hqn]
+        rw [m₂, word_writeW_self, hr]
+    · exact (O₁.mono (Nat.le_refl _) (by omega_using [])).trans (O₂.mono (by omega_using []) (by omega_using []))
+
+/-! ## The rows -/
+
+theorem rowBytes6 : Impl.Ecdsa.RISCV64.CombS.Cfg.rowBytes p256 6 = 2048 := rfl
+
+theorem liAt2048 (r : Reg) : liAt r 2048 = [.li r 2047, .addi r r ((1 : Nat) : Int)] := rfl
+
+/-- A full comb's row: `a0 = s4 + 2048 c` for the counter `s1 = c`. -/
+theorem rowStep_ok {s : State} {c : Nat} (hc : c < 2 ^ 32) (h1 : s.gpr .s1 = BitVec.ofNat 64 c) :
+    WP isa (.block (liAt .t1 (Impl.Ecdsa.RISCV64.CombS.Cfg.rowBytes p256 6) ++ [.mul .t5 ctr .t1, .add .a0 .s4 .t5])) s
+      fun s' => s'.gpr .a0 = s.gpr .s4 + BitVec.ofNat 64 (2048 * c) ∧ Rest [.t1, .t5, .a0] s s' ∧ s'.mem = s.mem := by
+  rw [rowBytes6, liAt2048]
+  simp only [List.cons_append, List.nil_append]
+  refine wp_li (imm := 2047) (by decide) fun s₁ u₁ => wp_addi (imm := 1) (by decide) fun s₂ u₂ => ?_
+  refine CombH.wp_mul fun s₃ u₃ => wp_add fun s₄ u₄ => WP.block_nil ⟨?_, ?_, ?_⟩
+  · rw [u₄.gpr, u₃.other .s4 (by decide), u₃.gpr, u₂.other .s4 (by decide), u₂.other .s1 (by decide), u₂.gpr,
+      u₁.other .s4 (by decide), u₁.other .s1 (by decide), u₁.gpr, h1,
+      BitVec.ofNat_add_ofNat, CombH.bv_mul (by omega_using [hc]) (by decide) (by omega_using [hc]), Nat.mul_comm]
+  · exact (u₁.rest (by decide)).trans ((u₂.rest (by decide)).trans ((u₃.rest (by decide)).trans
+      (u₄.rest (by decide))))
+  · rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+
+/-- The top comb's row: `a0 = s4 + 2048 J`. -/
+theorem rowTop_ok {s : State} {J : Nat} (hJ : J < 2048) :
+    WP isa (.block ([.li .t1 (J : Nat)] ++ liAt .t5 (Impl.Ecdsa.RISCV64.CombS.Cfg.rowBytes p256 6) ++
+      [.mul .t5 .t1 .t5, .add .a0 .s4 .t5])) s
+      fun s' => s'.gpr .a0 = s.gpr .s4 + BitVec.ofNat 64 (2048 * J) ∧ Rest [.t1, .t5, .a0] s s' ∧ s'.mem = s.mem := by
+  rw [rowBytes6, liAt2048]
+  simp only [List.cons_append, List.nil_append]
+  refine wp_li hJ fun s₀ u₀ => wp_li (imm := 2047) (by decide) fun s₁ u₁ => wp_addi (imm := 1) (by decide) fun s₂ u₂ => ?_
+  refine CombH.wp_mul fun s₃ u₃ => wp_add fun s₄ u₄ => WP.block_nil ⟨?_, ?_, ?_⟩
+  · rw [u₄.gpr, u₃.other .s4 (by decide), u₃.gpr, u₂.other .s4 (by decide), u₂.other .t1 (by decide), u₂.gpr,
+      u₁.other .s4 (by decide), u₁.other .t1 (by decide), u₁.gpr, u₀.gpr, u₀.other .s4 (by decide),
+      BitVec.ofNat_add_ofNat, CombH.bv_mul (by omega_using [hJ]) (by decide) (by omega_using [hJ]), Nat.mul_comm]
+  · exact (u₀.rest (by decide)).trans ((u₁.rest (by decide)).trans ((u₂.rest (by decide)).trans
+      ((u₃.rest (by decide)).trans (u₄.rest (by decide)))))
+  · rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem, u₀.mem]
+
+/-! ## The entry -/
+
+section
+open VG.Proof.Weierstrass.RISCV64
+
+/-- The signed entry of a comb of `w` teeth whose first bit `pos` is in `t0`,
+from row `j` (at `a0` after `row`): `D` the affine entry `hIdx` of the digit
+of `B`'s bits there, in Montgomery's form, `y` negated for a clear top tooth. -/
+theorem entryS_ok (F : Field) (hF : FieldOk F) (hk : F.S.k = 4) {pm : Nat} (hm : F.S.m = pm)
+    {w : Nat} (hw : w = 2 ∨ w = 3 ∨ w = 4 ∨ w = 5 ∨ w = 6) {tbl : List (List (Nat × Nat))} {J nw : Nat}
+    (hl : tbl.length = J + 1) (hr : ∀ j < J, (tbl.getD j []).length = 32) (hnw : nw = (32 * J + (tbl.getD J []).length) * 8)
+    (hp0 : 0 < pm) (hp : pm < 2 ^ 256)
+    {s : State} {base T : Addr} (hws : WsReg s base) {pos : Nat} (hpos : pos < 256)
+    (h0 : s.gpr .t0 = BitVec.ofNat 64 pos) (hT : TabS nw (Impl.Weierstrass.tcombWords 4 (2 ^ 256) pm tbl) s base T)
+    {row : List Instr} {j : Nat} (hj : j ≤ J) (hlen : (tbl.getD j []).length = 2 ^ (w - 1))
+    (hrow : ∀ s', s'.gpr .s1 = s.gpr .s1 → s'.gpr .s4 = s.gpr .s4 → WP isa (.block row) s' fun s'' =>
+      s''.gpr .a0 = T + BitVec.ofNat 64 (2048 * j) ∧ Rest [.t1, .t5, .a0] s' s'' ∧ s''.mem = s'.mem)
+    {B c i : Nat} (hB : ∀ b < 2 * w - 1, (wordsVal s.mem base 1536 5).testBit (pos + b) = B.testBit (2 * w * c + i + b))
+    (hZ : wordsVal s.mem base 160 4 = 0) :
+    WP isa (Impl.Ecdsa.RISCV64.CombS.Cfg.entry (c4 F) w row) s fun s' =>
+      wordsVal s'.mem base 608 4 = montOf pm (combAt tbl j (hIdx B w 2 c i)).1 ∧
+      wordsVal s'.mem base 640 4 = (if !hTop B w 2 c i then (0 + pm - montOf pm (combAt tbl j (hIdx B w 2 c i)).2) % pm
+        else montOf pm (combAt tbl j (hIdx B w 2 c i)).2) ∧
+      Unch base [(608, 64), (992, 40), (3840, 256)] s.mem s'.mem ∧ Kp s s' := by
+  have hn := hws.nowrap
+  obtain hw1 : 1 ≤ w := by omega_using [hw]
+  obtain hw5 : w - 1 ≤ 5 := by omega_using [hw]
+  rw [show Impl.Ecdsa.RISCV64.CombS.Cfg.entry (c4 F) w row = .seq (.block (Impl.Ecdsa.RISCV64.CombH.Cfg.window p256 ++
+      (Impl.Ecdsa.RISCV64.CombS.Cfg.digit p256 w ++ ((List.range (w - 1)).flatMap Impl.Ecdsa.RISCV64.Comb.Cfg.maskOfBit ++
+      (row ++ (List.range 8).flatMap (Impl.Ecdsa.RISCV64.CombS.Cfg.scan p256 (w - 1)))))))
+      (Impl.Ecdsa.RISCV64.Comb.Cfg.negate (c4 F)) by
+    simp only [Impl.Ecdsa.RISCV64.CombS.Cfg.entry, List.append_assoc]; rfl]
+  refine WP.seq ?_
+  -- The window.
+  refine WP.block_append (WP.mono (CombH.window_ok hws hpos h0) fun s₁ ⟨t₁, r₁, m₁⟩ => ?_)
+  obtain hw₁ := hws.of_rest r₁
+  -- The digit.
+  refine WP.block_append (WP.mono (digitW_ok (by omega_using [hw]) hw₁) fun s₂ ⟨t₂, pt₂, O₂, r₂⟩ => ?_)
+  obtain ⟨ei, et⟩ := teethW_eq hw1 (x := s₁.gpr .t6) (B := B) (c := c) (i := i)
+    (fun b hb => by rw [t₁ b (by omega_using [hb, hw]), hB b hb])
+  rw [ei] at t₂
+  rw [et] at pt₂
+  obtain hw₂ := hw₁.of_rest r₂
+  generalize hix : hIdx B w 2 c i = ix at t₂
+  obtain hixl : ix < 2 ^ (w - 1) := hix ▸ VG.Proof.Weierstrass.hIdx_lt B w 2 c i
+  obtain hix32 : ix < 32 := Nat.lt_of_lt_of_le hixl (Nat.le_trans (Nat.pow_le_pow_right (by decide) hw5) (by decide))
+  -- The masks.
+  refine WP.block_append (WP.mono (masksL_ok (w - 1) (by omega_using [hw5])) fun s₃ ⟨v₃, r₃, m₃⟩ => ?_)
+  obtain hw₃ := hw₂.of_rest r₃
+  -- The row.
+  refine WP.block_append (WP.mono (hrow s₃ (by rw [r₃.gpr _ (by decide), r₂.gpr _ (by decide), r₁.gpr _ (by decide)])
+    (by rw [r₃.gpr _ (by decide), r₂.gpr _ (by decide), r₁.gpr _ (by decide)])) fun s₄ ⟨a₄, r₄, m₄⟩ => ?_)
+  obtain hw₄ := hw₃.of_rest r₄
+  obtain U₄ : Unch base [(1024, 8)] s.mem s₄.mem := by
+    rw [m₄, m₃, ← m₁]; exact O₂.unch
+  obtain hT₄ : TabS nw (Impl.Weierstrass.tcombWords 4 (2 ^ 256) pm tbl) s₄ base T :=
+    hT.of_unch (by rw [r₄.rd, r₃.rd, r₂.rd, r₁.rd]) (by simp) U₄
+  obtain hm₄ : ∀ c' < w - 1, s₄.gpr (maskReg c') = maskOf (ix.testBit c') := fun c' hc' => by
+    rw [r₄.gpr _ (by
+      have : c' = 0 ∨ c' = 1 ∨ c' = 2 ∨ c' = 3 ∨ c' = 4 := by omega_using [hc', hw5]
+      rcases this with rfl | rfl | rfl | rfl | rfl <;> decide), v₃ c' hc', t₂, BitVec.getLsbD_ofNat]
+    simp only [show c' < 64 by omega_using [hc', hw5], decide_true, Bool.true_and]
+  -- The scans.
+  obtain hrowB : ∀ e < 2 ^ (w - 1), ∀ q < 8, 8 * (j * 256 + e * 8 + q) + 8 ≤ 8 * nw := fun e he q hq => by
+    rw [hnw]
+    rcases Nat.lt_or_ge j J with hjJ | hjJ
+    · have : e < 32 := by rw [← hr j hjJ, hlen]; exact he
+      omega_using [hjJ, this, hq]
+    · obtain rfl : j = J := by omega_using [hj, hjJ]
+      rw [hlen]; omega_using [he, hq]
+  refine WP.mono (WP.rdwr (scansL_ok hw5 hrowB 8 (Nat.le_refl _) hw₄ hT₄ a₄ hm₄))
+    fun s₅ ⟨⟨v₅, O₅, k₅⟩, rd₅, wr₅, sp₅⟩ => ?_
+  obtain r₅ : Rest treeRegs s₄ s₅ := ⟨k₅.1, rd₅, wr₅, sp₅⟩
+  obtain hw₅ := hw₄.of_rest r₅
+  -- What `D` holds.
+  rw [Nat.mod_eq_of_lt hixl, a₄] at v₅
+  obtain hD : ∀ q < 8, word s₅.mem base (608 + 8 * q) =
+      if q < 4 then Impl.Weierstrass.wordOf (montOf pm (combAt tbl j ix).1) q
+      else Impl.Weierstrass.wordOf (montOf pm (combAt tbl j ix).2) (q - 4) := by
+    intro q hq
+    rw [v₅ q hq, entAddr_rowS, hT₄.held _ (by have := hrowB ix hixl q hq; omega_using [this]),
+      tcombS_getD hl hr hj (by rw [hlen]; exact hixl) hq]
+  obtain hpx : montOf pm (combAt tbl j ix).1 < 2 ^ 256 := Nat.lt_trans (Nat.mod_lt _ hp0) hp
+  obtain hpy : montOf pm (combAt tbl j ix).2 < 2 ^ 256 := Nat.lt_trans (Nat.mod_lt _ hp0) hp
+  obtain dx : wordsVal s₅.mem base 608 4 = montOf pm (combAt tbl j ix).1 := by
+    refine Proof.Weierstrass.wordsVal_of_shifts _ _ _ _ _ hpx fun i' hi' => ?_
+    rw [hD i' (by omega_using [hi'])]; simp only [show i' < 4 from hi', ↓reduceIte]; rfl
+  obtain dy : wordsVal s₅.mem base 640 4 = montOf pm (combAt tbl j ix).2 := by
+    refine Proof.Weierstrass.wordsVal_of_shifts _ _ _ _ _ hpy fun i' hi' => ?_
+    rw [show 640 + 8 * i' = 608 + 8 * (i' + 4) by omega_using [], hD (i' + 4) (by omega_using [hi'])]
+    simp only [show ¬ i' + 4 < 4 by omega_using [], ↓reduceIte, Nat.add_sub_cancel]; rfl
+  obtain U₅ : Unch base [(1024, 8), (608, 64)] s.mem s₅.mem := U₄.trans O₅.unch
+  obtain pt₅ : word s₅.mem base 1024 = maskOf (!hTop B w 2 c i) := by
+    rw [O₅.word (by omega_using []) (by omega_using []), m₄, m₃, pt₂]
+  -- The negation.
+  refine WP.mono (CombH.negate_ok F hF hk hw₅ (by rw [U₅.wordsVal (by simp) (by omega_using []), hZ])
+    (by rw [dy, hm]; exact Nat.mod_lt _ hp0) pt₅) fun s₆ ⟨dy₆, U₆, K₆⟩ => ⟨?_, ?_, ?_, ?_⟩
+  · rw [U₆.wordsVal (by simp) (by omega_using []), dx]
+  · rw [dy₆, dy, hm]
+  · exact (U₅.trans U₆).cover (by decide)
+  · exact (Kp.of_rest ((r₁.mono (by decide)).trans ((r₂.mono (by decide)).trans ((r₃.mono (by decide)).trans
+      ((r₄.mono (by decide)).trans (r₅.mono (ws' := selRegs) (by decide)))))) (ws := selRegs) (by decide)).trans K₆
+
+end
+
 end VG.Proof.Ecdsa.RISCV64.CombS
