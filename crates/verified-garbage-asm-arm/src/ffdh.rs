@@ -19567,3 +19567,11 @@ pub(crate) mod vg_ffdh_parameter_candidate_sieved;
 #[rustfmt::skip]
 #[path = "internal/vg_ffdh_parameter_candidate_sieved_umaal.rs"]
 pub(crate) mod vg_ffdh_parameter_candidate_sieved_umaal;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ffdh_phase_run.rs"]
+pub(crate) mod vg_ffdh_phase_run;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ffdh_phase_run_umaal.rs"]
+pub(crate) mod vg_ffdh_phase_run_umaal;
