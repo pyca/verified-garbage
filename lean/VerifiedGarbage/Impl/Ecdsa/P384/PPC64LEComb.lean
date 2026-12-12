@@ -1,16 +1,16 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.HComb
+public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.HCombC
 public import VerifiedGarbage.Impl.Ecdsa.P384.PPC64LE
-public import VerifiedGarbage.Impl.P384.HCombTable
+public import VerifiedGarbage.Impl.P384.HComb4Table
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Impl.EcKey.PPC64LE
 
 /-! # P-384's generator by Hamburg's signed comb on PPC64LE
 
-Hamburg's comb (`Impl/Weierstrass/PPC64LE/TCombH.lean`, `Cfg.hGenA`: its combs in ascending order, with incomplete additions) of `28`
-combs of `7` teeth `2` bits apart, with P-384's tables
-(`Impl/P384/HCombTable.lean`), for `[k]G` in the
+Hamburg's comb (`Impl/Weierstrass/PPC64LE/TCombHC.lean`, `Cfg.hGenC`: its combs in ascending order, with incomplete
+additions, the top combs summed undoubled) of `14` combs of `7` teeth `4` bits apart, with P-384's tables in four
+rounds and the top comb's scaled rows (`Impl/P384/HComb4Table.lean`), for `[k]G` in the
 signatures and public keys (`k` in `K`) and the verification (`u` in `XM`),
 in place of the ladder. -/
 
@@ -23,23 +23,24 @@ zero at `ZERO` and `-y` in `ACC` (the bits of `B` are in the ladder's slots
 from `DX`). -/
 def p384Comb : TCombCfg :=
   let c := VG.Impl.Ecdsa.PPC64LE.p384
-  { L := c.ladderCfg, F := c.SP, w := 7, J := 28, tsym := "VG_P384_HCOMB"
+  { L := c.ladderCfg, F := c.SP, w := 7, J := 14, tsym := "VG_P384_HCOMB"
     start := (0, 0), one := c.R % c.C.p, zero := c.sl VG.Impl.Ecdsa.PPC64LE.ZERO,
     neg := c.sl VG.Impl.Ecdsa.PPC64LE.ACC }
 
 /-- The table's words, in Montgomery's form. -/
 @[irreducible] def p384CombWords : List (BitVec 64) :=
-  VG.Impl.Weierstrass.tcombWords 6 (2 ^ 384) VG.Spec.P384.curve.p VG.Impl.P384.hcomb
+  VG.Impl.Weierstrass.tcombWords 6 (2 ^ 384) VG.Spec.P384.curve.p
+    (VG.Impl.P384.hcomb4 ++ VG.Impl.P384.hcomb4S)
 
 def p384CombConsts : List (String × List (BitVec 64)) := [(p384Comb.tsym, p384CombWords)]
 
 /-- `R = [k]G` by the comb, from `k` in `K`. -/
 def mulGeneratorP384 : Prog VG.PPC64LE.isa :=
-  VG.Impl.Ecdsa.PPC64LE.p384.hGenA p384Comb 2 false VG.Impl.Ecdsa.PPC64LE.K
+  VG.Impl.Ecdsa.PPC64LE.p384.hGenC p384Comb 4 false VG.Impl.Ecdsa.PPC64LE.K
 
 /-- `R = [u]G` by the comb, from `u` in `XM` (the verification's `U`). -/
 def mulGeneratorVP384 : Prog VG.PPC64LE.isa :=
-  VG.Impl.Ecdsa.PPC64LE.p384.hGenA p384Comb 2 false VG.Impl.Ecdsa.PPC64LE.XM
+  VG.Impl.Ecdsa.PPC64LE.p384.hGenC p384Comb 4 false VG.Impl.Ecdsa.PPC64LE.XM
 
 end VG.Impl.Weierstrass.PPC64LE
 
