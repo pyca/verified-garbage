@@ -318,3 +318,4 @@ vg_brainpoolp512r1_mul_mod_n_umaal:
 	ldr r9, [r12, #3996]
 	ldr lr, [r12, #4000]
 	bx lr
+	.p2align 5

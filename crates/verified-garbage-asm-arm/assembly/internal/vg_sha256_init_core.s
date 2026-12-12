@@ -30,3 +30,4 @@ vg_sha256_init_core:
 	movt r12, #23520
 	str r12, [r0, #28]
 	bx lr
+	.p2align 5

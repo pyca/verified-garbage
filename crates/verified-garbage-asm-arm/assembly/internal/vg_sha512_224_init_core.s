@@ -54,3 +54,4 @@ vg_sha512_224_init_core:
 	movt r12, #4370
 	str r12, [r0, #60]
 	bx lr
+	.p2align 5

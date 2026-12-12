@@ -29,7 +29,8 @@ movw r2, #3392
 movw r3, #3296
 bl {vg_p256_mul_mod_p}
 ldr lr, [r12, #3584]
-bx lr",
+bx lr
+.p2align 5",
         vg_p256_mul_mod_p = sym crate::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
     )
 }

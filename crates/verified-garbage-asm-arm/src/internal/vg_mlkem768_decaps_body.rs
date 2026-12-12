@@ -605,7 +605,8 @@ ldr r9, [r3, #860]
 ldr r10, [r3, #864]
 ldr r11, [r3, #868]
 ldr lr, [r3, #872]
-bx lr",
+bx lr
+.p2align 5",
         vg_mlkem_decode_decompress = sym crate::mlkem1024::vg_mlkem_decode_decompress::vg_mlkem_decode_decompress,
         vg_mlkem_ntt = sym crate::mlkem1024::vg_mlkem_ntt::vg_mlkem_ntt,
         vg_mlkem_decode12 = sym crate::mlkem1024::vg_mlkem_decode12::vg_mlkem_decode12,

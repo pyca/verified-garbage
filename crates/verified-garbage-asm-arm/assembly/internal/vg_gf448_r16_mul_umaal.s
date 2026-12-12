@@ -932,3 +932,4 @@ vg_gf448_r16_mul_umaal:
 	ldr r9, [r0, #3984]
 	ldr lr, [r0, #3988]
 	bx lr
+	.p2align 5

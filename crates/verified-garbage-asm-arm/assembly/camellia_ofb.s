@@ -118,6 +118,7 @@ vg_camellia_ofb:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_camellia_ofb_final:
 	sub sp, sp, #88
@@ -238,3 +239,4 @@ vg_camellia_ofb_final:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

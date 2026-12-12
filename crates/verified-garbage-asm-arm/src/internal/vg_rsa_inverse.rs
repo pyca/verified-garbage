@@ -1345,6 +1345,7 @@ add r12, r12, #4
 subs lr, lr, #1
 bne 224b
 ldr lr, [r8, #112]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

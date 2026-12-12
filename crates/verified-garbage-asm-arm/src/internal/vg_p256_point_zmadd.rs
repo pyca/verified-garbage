@@ -99,7 +99,8 @@ movw r2, #3776
 movw r3, #3744
 bl {vg_p256_sub_mod_p}
 ldr lr, [r12, #3584]
-bx lr",
+bx lr
+.p2align 5",
         vg_p256_mul_mod_p = sym crate::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
         vg_p256_sub_mod_p = sym crate::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,
     )

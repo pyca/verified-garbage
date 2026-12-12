@@ -1183,7 +1183,8 @@ ldr r8, [r0, #16]
 ldr r9, [r0, #20]
 ldr r10, [r0, #24]
 ldr r11, [r0, #28]
-bx lr",
+bx lr
+.p2align 5",
         vg_ed25519_comb_multiply_umaal = sym crate::ed25519::vg_ed25519_comb_multiply_umaal::vg_ed25519_comb_multiply_umaal,
         vg_gf25519_r16_mul_umaal = sym crate::ed25519::vg_gf25519_r16_mul_umaal::vg_gf25519_r16_mul_umaal,
         vg_gf25519_r16_sqr16_umaal = sym crate::ed25519::vg_gf25519_r16_sqr16_umaal::vg_gf25519_r16_sqr16_umaal,

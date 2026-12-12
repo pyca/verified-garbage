@@ -3908,7 +3908,8 @@ ldr r9, [r12, #148]
 ldr r10, [r12, #152]
 ldr r11, [r12, #156]
 ldr lr, [r12, #160]
-bx lr",
+bx lr
+.p2align 5",
         vg_dsa_pow_32_5 = sym crate::dsa::vg_dsa_pow_32_5::vg_dsa_pow_32_5,
         vg_dsa_pow_48_8 = sym crate::dsa::vg_dsa_pow_48_8::vg_dsa_pow_48_8,
         vg_dsa_pow_32_8 = sym crate::dsa::vg_dsa_pow_32_8::vg_dsa_pow_32_8,

@@ -2711,6 +2711,7 @@ vg_ecdsa_p384_verify:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ecdsa_p384_verify_umaal:
 	sub sp, sp, #96
@@ -5419,6 +5420,7 @@ vg_ecdsa_p384_verify_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ecdsa_p384_sign:
 	push {r12, lr}
@@ -5461,6 +5463,7 @@ vg_ecdsa_p384_sign:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ecdsa_p384_sign_umaal:
 	push {r12, lr}
@@ -5503,3 +5506,4 @@ vg_ecdsa_p384_sign_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

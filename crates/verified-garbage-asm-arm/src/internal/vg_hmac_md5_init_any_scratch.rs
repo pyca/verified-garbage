@@ -76,7 +76,8 @@ ldr r9, [r11, #404]
 ldr r10, [r11, #408]
 ldr lr, [r11, #412]
 ldr r11, [r11, #416]
-bx lr",
+bx lr
+.p2align 5",
         vg_md5_init_core = sym crate::md5::vg_md5_init_core::vg_md5_init_core,
         vg_md5_update_scratch = sym crate::md5::vg_md5_update_scratch::vg_md5_update_scratch,
         vg_md5_finalize_scratch = sym crate::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,

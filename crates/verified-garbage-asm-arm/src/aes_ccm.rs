@@ -390,7 +390,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
         vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
     )
@@ -840,7 +841,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
     )

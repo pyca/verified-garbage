@@ -935,7 +935,8 @@ ldr r9, [r12, #188]
 ldr r10, [r12, #192]
 ldr r11, [r12, #196]
 ldr lr, [r12, #200]
-bx lr",
+bx lr
+.p2align 5",
         vg_dsa_reduce_3 = sym crate::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
         vg_dsa_pow_16_5 = sym crate::dsa::vg_dsa_pow_16_5::vg_dsa_pow_16_5,
     )

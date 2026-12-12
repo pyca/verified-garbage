@@ -18,3 +18,4 @@ vg_md5_init_core:
 	movt r12, #4146
 	str r12, [r0, #12]
 	bx lr
+	.p2align 5

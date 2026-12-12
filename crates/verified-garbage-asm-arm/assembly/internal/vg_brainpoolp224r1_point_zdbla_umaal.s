@@ -104,3 +104,4 @@ vg_brainpoolp224r1_point_zdbla_umaal:
 	bl {vg_brainpoolp224r1_sub_mod_p_umaal}
 	ldr lr, [r12, #3584]
 	bx lr
+	.p2align 5

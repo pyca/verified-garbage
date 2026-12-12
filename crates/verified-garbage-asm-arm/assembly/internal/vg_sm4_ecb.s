@@ -208,3 +208,4 @@ vg_sm4_ecb:
 	ldr lr, [r12, #1440]
 	add sp, sp, #1472
 	bx lr
+	.p2align 5

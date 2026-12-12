@@ -1107,6 +1107,7 @@ ldr r11, [r12, #492]
 ldr lr, [r12, #496]
 ldr r8, [r12, #500]
 add sp, sp, #512
-bx lr",
+bx lr
+.p2align 5",
     )
 }

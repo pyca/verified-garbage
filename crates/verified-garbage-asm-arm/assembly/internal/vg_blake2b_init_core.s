@@ -100,3 +100,4 @@ vg_blake2b_init_core:
 	bne 21b
 20:
 	bx lr
+	.p2align 5

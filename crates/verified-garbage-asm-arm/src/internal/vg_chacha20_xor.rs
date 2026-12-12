@@ -124,7 +124,8 @@ ldr r5, [r1, #260]
 ldr r6, [r1, #264]
 ldr lr, [r1, #268]
 ldr r7, [r1, #272]
-bx lr",
+bx lr
+.p2align 5",
         vg_chacha20_block = sym crate::chacha20::vg_chacha20_block::vg_chacha20_block,
     )
 }

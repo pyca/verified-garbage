@@ -145,3 +145,4 @@ vg_brainpoolp320r1_add_mod_p_umaal:
 	ldr r7, [r12, #4036]
 	ldr r8, [r12, #4040]
 	bx lr
+	.p2align 5

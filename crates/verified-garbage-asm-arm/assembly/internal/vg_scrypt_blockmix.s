@@ -170,3 +170,4 @@ vg_scrypt_blockmix:
 	ldr lr, [r7, #84]
 	ldr r7, [r7, #88]
 	bx lr
+	.p2align 5

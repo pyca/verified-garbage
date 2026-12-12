@@ -20,7 +20,8 @@ bl {vg_mldsa65_verify_with_cache}
 ldr r12, [sp], #8
 mov lr, r4
 ldr r4, [sp], #8
-bx lr",
+bx lr
+.p2align 5",
         vg_mldsa65_verify_with_cache = sym crate::mldsa65::vg_mldsa65_verify_with_cache::vg_mldsa65_verify_with_cache,
     )
 }

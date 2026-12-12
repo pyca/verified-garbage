@@ -834,3 +834,4 @@ vg_brainpoolp512r1_sub_mod_n:
 	ldr r9, [r12, #3996]
 	ldr lr, [r12, #4000]
 	bx lr
+	.p2align 5

@@ -1886,6 +1886,7 @@ vg_triple_des_expand_key:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_triple_des_ecb_encrypt:
 	push {r4, lr}
@@ -1921,6 +1922,7 @@ vg_triple_des_ecb_encrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_triple_des_ecb_decrypt:
 	push {r4, lr}
@@ -1956,3 +1958,4 @@ vg_triple_des_ecb_decrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

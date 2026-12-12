@@ -37,7 +37,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
     )
 }
 
@@ -211,7 +212,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
     )
 }
@@ -349,7 +351,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_sha1_compress = sym super::sha1::vg_sha1_compress::vg_sha1_compress,
     )
 }
@@ -450,7 +453,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_sha1_init_core = sym super::sha1::vg_sha1_init_core::vg_sha1_init_core,
         vg_sha1_update_scratch = sym super::sha1::vg_sha1_update_scratch::vg_sha1_update_scratch,
         vg_sha1_finalize_scratch = sym super::sha1::vg_sha1_finalize_scratch::vg_sha1_finalize_scratch,

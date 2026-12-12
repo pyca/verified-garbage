@@ -15,3 +15,4 @@ vg_x448_umaal:
 	ldr lr, [sp, #4]
 	ldr r10, [sp], #8
 	bx lr
+	.p2align 5

@@ -94,3 +94,4 @@ vg_p384_point_zmadd_umaal:
 	bl {vg_p384_sub_mod_p_umaal}
 	ldr lr, [r12, #3360]
 	bx lr
+	.p2align 5

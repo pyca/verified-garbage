@@ -106,3 +106,4 @@ vg_hmac_sha256_finalize_core:
 	ldr r11, [r11, #192]
 	add sp, sp, #864
 	bx lr
+	.p2align 5

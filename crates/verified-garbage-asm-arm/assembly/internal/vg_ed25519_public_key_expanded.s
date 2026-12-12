@@ -262,3 +262,4 @@ vg_ed25519_public_key_expanded:
 	ldr r12, [sp], #4
 	ldr lr, [sp], #4
 	bx lr
+	.p2align 5

@@ -88,3 +88,4 @@ vg_p224_sub_mod_p_umaal:
 	ldr r5, [r12, #4044]
 	ldr r6, [r12, #4048]
 	bx lr
+	.p2align 5

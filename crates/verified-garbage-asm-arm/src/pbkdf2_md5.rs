@@ -236,7 +236,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_md5_init_core = sym super::md5::vg_md5_init_core::vg_md5_init_core,
         vg_md5_update_scratch = sym super::md5::vg_md5_update_scratch::vg_md5_update_scratch,
         vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,

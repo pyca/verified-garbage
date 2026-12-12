@@ -125,3 +125,4 @@ vg_hmac_md5_init_scratch:
 	ldr lr, [r11, #140]
 	ldr r11, [r11, #144]
 	bx lr
+	.p2align 5

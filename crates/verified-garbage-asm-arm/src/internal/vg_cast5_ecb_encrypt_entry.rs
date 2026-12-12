@@ -452,7 +452,8 @@ ldr r9, [r12, #84]
 ldr r10, [r12, #88]
 ldr r11, [r12, #92]
 ldr lr, [r12, #96]
-bx lr",
+bx lr
+.p2align 5",
         VG_CAST5_S1234 = sym crate::consts::VG_CAST5_S1234,
     )
 }

@@ -204,3 +204,4 @@ vg_gf25519_r16_sqr16_umaal:
 	ldr r9, [r0, #1620]
 	ldr r10, [r0, #1624]
 	bx lr
+	.p2align 5

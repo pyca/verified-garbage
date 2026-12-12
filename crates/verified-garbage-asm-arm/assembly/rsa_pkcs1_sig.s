@@ -1105,6 +1105,7 @@ vg_rsa_pkcs1_sign_precomputed_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rsa_pkcs1_verify_precomputed_umaal:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -2167,6 +2168,7 @@ vg_rsa_pkcs1_verify_precomputed_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rsa_pkcs1_recover_precomputed_umaal:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -3269,6 +3271,7 @@ vg_rsa_pkcs1_recover_precomputed_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rsa_pkcs1_sign_precomputed:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -4371,6 +4374,7 @@ vg_rsa_pkcs1_sign_precomputed:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rsa_pkcs1_verify_precomputed:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -5433,6 +5437,7 @@ vg_rsa_pkcs1_verify_precomputed:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rsa_pkcs1_recover_precomputed:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -6535,3 +6540,4 @@ vg_rsa_pkcs1_recover_precomputed:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

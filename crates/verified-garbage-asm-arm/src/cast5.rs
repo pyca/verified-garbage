@@ -1207,7 +1207,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         VG_CAST5_S5678 = sym super::consts::VG_CAST5_S5678,
     )
 }
@@ -1677,7 +1678,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         VG_CAST5_S1234 = sym super::consts::VG_CAST5_S1234,
     )
 }
@@ -2151,7 +2153,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         VG_CAST5_S1234 = sym super::consts::VG_CAST5_S1234,
     )
 }

@@ -15,3 +15,4 @@ vg_mldsa65_verify_entry:
 	mov lr, r4
 	ldr r4, [sp], #8
 	bx lr
+	.p2align 5

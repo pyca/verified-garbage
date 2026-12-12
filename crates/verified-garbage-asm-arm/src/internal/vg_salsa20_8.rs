@@ -875,6 +875,7 @@ ldr r2, [r1, #60]
 ldr r3, [r0, #60]
 add r2, r2, r3
 str r2, [r0, #60]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

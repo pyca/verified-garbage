@@ -312,7 +312,8 @@ ldr r10, [r11, #1896]
 ldr lr, [r11, #1900]
 ldr r11, [r11, #1904]
 add sp, sp, #3424
-b 21b",
+b 21b
+.p2align 5",
         vg_sha512_256_init_core = sym super::sha512::vg_sha512_256_init_core::vg_sha512_256_init_core,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
@@ -540,7 +541,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
     )

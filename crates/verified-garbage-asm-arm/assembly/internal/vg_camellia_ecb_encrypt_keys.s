@@ -128,3 +128,4 @@ vg_camellia_ecb_encrypt_keys:
 	ldr r11, [r12, #2500]
 	ldr lr, [r12, #2504]
 	bx lr
+	.p2align 5

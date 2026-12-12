@@ -117,7 +117,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_idea_ecb_entry = sym super::idea::vg_idea_ecb_entry::vg_idea_ecb_entry,
     )
 }
@@ -240,7 +241,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_idea_ecb_entry = sym super::idea::vg_idea_ecb_entry::vg_idea_ecb_entry,
     )
 }

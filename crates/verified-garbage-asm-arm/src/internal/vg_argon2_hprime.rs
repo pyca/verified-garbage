@@ -164,7 +164,8 @@ ldr r10, [r4, #864]
 ldr r11, [r4, #868]
 ldr lr, [r4, #872]
 ldr r4, [r4, #840]
-bx lr",
+bx lr
+.p2align 5",
         vg_blake2b_init_core = sym crate::blake2b::vg_blake2b_init_core::vg_blake2b_init_core,
         vg_blake2b_update_scratch = sym crate::blake2b::vg_blake2b_update_scratch::vg_blake2b_update_scratch,
         vg_blake2b_finalize_scratch = sym crate::blake2b::vg_blake2b_finalize_scratch::vg_blake2b_finalize_scratch,

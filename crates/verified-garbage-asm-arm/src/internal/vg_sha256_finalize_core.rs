@@ -110,7 +110,8 @@ ldr r10, [r3, #136]
 ldr r11, [r3, #140]
 ldr lr, [r3, #144]
 add sp, sp, #624
-bx lr",
+bx lr
+.p2align 5",
         vg_sha256_compress = sym crate::sha256::vg_sha256_compress::vg_sha256_compress,
     )
 }

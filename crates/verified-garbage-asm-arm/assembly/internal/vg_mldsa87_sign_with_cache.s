@@ -4229,3 +4229,4 @@ vg_mldsa87_sign_with_cache:
 	ldr r11, [r3, #868]
 	ldr lr, [r3, #872]
 	bx lr
+	.p2align 5

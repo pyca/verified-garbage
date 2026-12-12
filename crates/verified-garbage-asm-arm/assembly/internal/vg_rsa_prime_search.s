@@ -219,3 +219,4 @@ vg_rsa_prime_search:
 	ldr lr, [sp, #36]
 	ldr r4, [sp], #40
 	bx lr
+	.p2align 5

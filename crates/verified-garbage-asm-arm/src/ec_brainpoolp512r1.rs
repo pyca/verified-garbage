@@ -959,7 +959,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_brainpoolp512r1_mul_g = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_g::vg_brainpoolp512r1_mul_g,
         vg_brainpoolp512r1_mul_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p::vg_brainpoolp512r1_mul_mod_p,
         VG_BRAINPOOLP512R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP512R1_FRAME_CONSTS,
@@ -1928,7 +1929,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_brainpoolp512r1_mul_g_umaal = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_g_umaal::vg_brainpoolp512r1_mul_g_umaal,
         vg_brainpoolp512r1_mul_mod_p_umaal = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p_umaal::vg_brainpoolp512r1_mul_mod_p_umaal,
         VG_BRAINPOOLP512R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP512R1_FRAME_CONSTS,

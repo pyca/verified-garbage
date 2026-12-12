@@ -660,3 +660,4 @@ vg_keccak_f1600_leave:
 	str r2, [r0, #192]
 	str r3, [r0, #196]
 	bx lr
+	.p2align 5

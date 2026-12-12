@@ -201,3 +201,4 @@ vg_chacha20_poly1305_seal_umaal_core:
 	ldr lr, [r12, #496]
 	add sp, sp, #656
 	bx lr
+	.p2align 5

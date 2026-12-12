@@ -24,3 +24,4 @@ vg_brainpoolp256r1_point_ztoh_umaal:
 	bl {vg_brainpoolp256r1_mul_mod_p_umaal}
 	ldr lr, [r12, #3584]
 	bx lr
+	.p2align 5

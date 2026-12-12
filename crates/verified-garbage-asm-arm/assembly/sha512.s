@@ -60,6 +60,7 @@ vg_sha384_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha512_init:
 	movw r12, #51464
@@ -117,6 +118,7 @@ vg_sha512_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha512_224_init:
 	movw r12, #19874
@@ -174,6 +176,7 @@ vg_sha512_224_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha512_256_init:
 	movw r12, #63276
@@ -231,6 +234,7 @@ vg_sha512_256_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha512_update:
 	sub sp, sp, #288
@@ -385,6 +389,7 @@ vg_sha512_update:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha512_finalize:
 	sub sp, sp, #288
@@ -539,6 +544,7 @@ vg_sha512_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha384_finalize:
 	sub sp, sp, #288
@@ -681,6 +687,7 @@ vg_sha384_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha512_256_finalize:
 	sub sp, sp, #288
@@ -811,6 +818,7 @@ vg_sha512_256_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha512_224_finalize:
 	sub sp, sp, #288
@@ -938,6 +946,7 @@ vg_sha512_224_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha384_digest:
 	sub sp, sp, #568
@@ -1024,6 +1033,7 @@ vg_sha384_digest:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha512_digest:
 	sub sp, sp, #568
@@ -1110,6 +1120,7 @@ vg_sha512_digest:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha512_224_digest:
 	sub sp, sp, #568
@@ -1196,6 +1207,7 @@ vg_sha512_224_digest:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha512_256_digest:
 	sub sp, sp, #568
@@ -1282,3 +1294,4 @@ vg_sha512_256_digest:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

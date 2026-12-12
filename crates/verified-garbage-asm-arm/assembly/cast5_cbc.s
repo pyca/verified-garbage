@@ -102,6 +102,7 @@ vg_cast5_cbc_encrypt_chained:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_cast5_cbc_decrypt_chained:
 	sub sp, sp, #328
@@ -205,3 +206,4 @@ vg_cast5_cbc_decrypt_chained:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

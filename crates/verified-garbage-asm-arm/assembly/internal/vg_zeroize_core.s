@@ -43,3 +43,4 @@ vg_zeroize_core:
 	bne 25b
 24:
 	bx lr
+	.p2align 5

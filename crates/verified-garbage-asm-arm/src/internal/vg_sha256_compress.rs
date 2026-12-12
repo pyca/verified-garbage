@@ -2010,6 +2010,7 @@ ldr r9, [r3, #88]
 ldr r10, [r3, #92]
 ldr r11, [r3, #96]
 ldr lr, [r3, #100]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

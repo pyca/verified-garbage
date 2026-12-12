@@ -134,3 +134,4 @@ vg_dsa_mul_16_umaal:
 	cmp r10, r9
 	bne 25b
 	bx lr
+	.p2align 5

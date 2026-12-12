@@ -94,3 +94,4 @@ vg_blake2b_finalize_scratch:
 	ldr r11, [r3, #228]
 	ldr lr, [r3, #232]
 	bx lr
+	.p2align 5

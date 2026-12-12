@@ -138,3 +138,4 @@ vg_sm4_ctr32:
 	ldr lr, [r12, #1488]
 	add sp, sp, #1520
 	bx lr
+	.p2align 5

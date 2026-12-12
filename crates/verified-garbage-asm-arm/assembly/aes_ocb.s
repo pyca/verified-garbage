@@ -78,6 +78,7 @@ vg_aes_ocb_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_aes_ocb_seal:
 	sub sp, sp, #2592
@@ -1075,6 +1076,7 @@ vg_aes_ocb_seal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_aes_ocb_open:
 	sub sp, sp, #2592
@@ -2126,3 +2128,4 @@ vg_aes_ocb_open:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

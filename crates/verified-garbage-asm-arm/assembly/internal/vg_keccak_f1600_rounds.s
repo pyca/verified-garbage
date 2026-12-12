@@ -785,3 +785,4 @@ vg_keccak_f1600_rounds:
 	bne 20b
 	ldr lr, [r1, #432]
 	bx lr
+	.p2align 5

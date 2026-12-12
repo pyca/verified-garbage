@@ -791,6 +791,7 @@ vg_blowfish_expand_key:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_blowfish_ecb_encrypt:
 	sub sp, sp, #256
@@ -1159,6 +1160,7 @@ vg_blowfish_ecb_encrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_blowfish_ecb_decrypt:
 	sub sp, sp, #256
@@ -1527,3 +1529,4 @@ vg_blowfish_ecb_decrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

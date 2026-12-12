@@ -3075,6 +3075,7 @@ vg_rsa_crt_values_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rsa_recover_primes_det_umaal:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -10837,6 +10838,7 @@ vg_rsa_recover_primes_det_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rsa_crt_values:
 	ldr r12, [sp, #40]
@@ -13994,6 +13996,7 @@ vg_rsa_crt_values:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rsa_recover_primes_det:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -21956,6 +21959,7 @@ vg_rsa_recover_primes_det:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rsa_check_key_umaal:
 	ldr r12, [sp, #48]
@@ -25687,6 +25691,7 @@ vg_rsa_check_key_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rsa_check_key:
 	ldr r12, [sp, #48]
@@ -29486,6 +29491,7 @@ vg_rsa_check_key:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rsa_private_precompute_umaal:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -32549,6 +32555,7 @@ vg_rsa_private_precompute_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rsa_private_precompute:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -35731,6 +35738,7 @@ vg_rsa_private_precompute:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rsa_public_precompute_umaal:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -36304,6 +36312,7 @@ vg_rsa_public_precompute_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rsa_public_precompute:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -36877,3 +36886,4 @@ vg_rsa_public_precompute:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

@@ -85,3 +85,4 @@ vg_rc2_cbc_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

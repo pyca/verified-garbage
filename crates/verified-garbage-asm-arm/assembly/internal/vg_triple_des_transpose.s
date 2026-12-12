@@ -912,3 +912,4 @@ vg_triple_des_transpose:
 	str r10, [r3, #280]
 	str r11, [r3, #284]
 	bx lr
+	.p2align 5

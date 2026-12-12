@@ -104,7 +104,8 @@ movw r2, #3568
 movw r3, #3520
 bl {vg_p384_sub_mod_p}
 ldr lr, [r12, #3360]
-bx lr",
+bx lr
+.p2align 5",
         vg_p384_add_mod_p = sym crate::ec_p384::vg_p384_add_mod_p::vg_p384_add_mod_p,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_sub_mod_p = sym crate::ec_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,

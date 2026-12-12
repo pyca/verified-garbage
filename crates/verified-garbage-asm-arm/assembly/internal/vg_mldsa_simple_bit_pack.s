@@ -75,3 +75,4 @@ vg_mldsa_simple_bit_pack:
 	bne 26b
 21:
 	bx lr
+	.p2align 5

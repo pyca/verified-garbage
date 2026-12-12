@@ -186,3 +186,4 @@ vg_pbkdf2_hmac_sha256_scratch:
 	ldr lr, [r11, #860]
 	ldr r11, [r11, #864]
 	bx lr
+	.p2align 5

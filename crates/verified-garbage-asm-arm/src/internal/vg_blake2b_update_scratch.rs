@@ -141,7 +141,8 @@ ldr r9, [r3, #220]
 ldr r10, [r3, #224]
 ldr r11, [r3, #228]
 ldr lr, [r3, #232]
-bx lr",
+bx lr
+.p2align 5",
         vg_blake2b_compress = sym crate::blake2b::vg_blake2b_compress::vg_blake2b_compress,
     )
 }

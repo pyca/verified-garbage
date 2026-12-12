@@ -167,3 +167,4 @@ vg_p521_sub_mod_p_umaal:
 	ldr r5, [r12, #3964]
 	ldr r6, [r12, #3968]
 	bx lr
+	.p2align 5

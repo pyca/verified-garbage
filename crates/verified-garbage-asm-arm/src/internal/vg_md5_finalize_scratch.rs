@@ -83,7 +83,8 @@ ldr r9, [r3, #84]
 ldr r10, [r3, #88]
 ldr r11, [r3, #92]
 ldr lr, [r3, #96]
-bx lr",
+bx lr
+.p2align 5",
         vg_md5_compress = sym crate::md5::vg_md5_compress::vg_md5_compress,
     )
 }

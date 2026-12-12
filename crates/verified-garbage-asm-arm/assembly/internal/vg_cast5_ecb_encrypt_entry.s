@@ -447,3 +447,4 @@ vg_cast5_ecb_encrypt_entry:
 	ldr r11, [r12, #92]
 	ldr lr, [r12, #96]
 	bx lr
+	.p2align 5

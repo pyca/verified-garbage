@@ -71,3 +71,4 @@ vg_hmac_sha1_init_any_scratch:
 	ldr lr, [r11, #476]
 	ldr r11, [r11, #480]
 	bx lr
+	.p2align 5

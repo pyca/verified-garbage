@@ -326,3 +326,4 @@ vg_mlkem_multiply_add_ntts:
 	ldr r10, [r3, #24]
 	ldr r11, [r3, #28]
 	bx lr
+	.p2align 5

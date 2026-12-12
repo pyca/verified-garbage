@@ -119,3 +119,4 @@ vg_chacha20_xor:
 	ldr lr, [r1, #268]
 	ldr r7, [r1, #272]
 	bx lr
+	.p2align 5

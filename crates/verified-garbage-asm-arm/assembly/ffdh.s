@@ -971,6 +971,7 @@ vg_ffdh_generate_key_precompute_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_generate_key_search_cached_umaal:
 	push {r4, r9, r10, r11, r12, lr}
@@ -1220,6 +1221,7 @@ vg_ffdh_generate_key_search_cached_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_generate_key_precompute:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -2188,6 +2190,7 @@ vg_ffdh_generate_key_precompute:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_generate_key_search_cached:
 	push {r4, r9, r10, r11, r12, lr}
@@ -2437,6 +2440,7 @@ vg_ffdh_generate_key_search_cached:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_derive_public_umaal:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -3676,6 +3680,7 @@ vg_ffdh_derive_public_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_derive_public:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -4915,6 +4920,7 @@ vg_ffdh_derive_public:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_check_domain_umaal:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -7261,6 +7267,7 @@ vg_ffdh_check_domain_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_check_private_umaal:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -9494,6 +9501,7 @@ vg_ffdh_check_private_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_check_public_umaal:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -10628,6 +10636,7 @@ vg_ffdh_check_public_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_check_domain:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -12974,6 +12983,7 @@ vg_ffdh_check_domain:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_check_private:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -15207,6 +15217,7 @@ vg_ffdh_check_private:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_check_public:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -16341,6 +16352,7 @@ vg_ffdh_check_public:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_exchange_umaal:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -17387,6 +17399,7 @@ vg_ffdh_exchange_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_exchange:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -18433,6 +18446,7 @@ vg_ffdh_exchange:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_key_generation_init:
 	mov r12, #0
@@ -18490,6 +18504,7 @@ vg_ffdh_key_generation_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_parameter_generation_init:
 	mov r12, #0
@@ -18590,6 +18605,7 @@ vg_ffdh_parameter_generation_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_generate_parameters_umaal:
 	push {r4, r9, r10, r11, r12, lr}
@@ -18829,6 +18845,7 @@ vg_ffdh_generate_parameters_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ffdh_generate_parameters:
 	push {r4, r9, r10, r11, r12, lr}
@@ -19068,3 +19085,4 @@ vg_ffdh_generate_parameters:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

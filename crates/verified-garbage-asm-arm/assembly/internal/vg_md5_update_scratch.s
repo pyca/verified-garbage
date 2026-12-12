@@ -123,3 +123,4 @@ vg_md5_update_scratch:
 	ldr r11, [r3, #92]
 	ldr lr, [r3, #96]
 	bx lr
+	.p2align 5

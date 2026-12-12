@@ -46,3 +46,4 @@ vg_mldsa_multiply_add_ntt:
 	ldr r5, [sp], #4
 	ldr r4, [sp], #4
 	bx lr
+	.p2align 5

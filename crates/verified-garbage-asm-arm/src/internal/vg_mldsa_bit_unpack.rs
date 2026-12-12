@@ -372,6 +372,7 @@ subs r2, r2, #1
 bne 212b
 21:
 ldr r4, [sp], #4
-bx lr",
+bx lr
+.p2align 5",
     )
 }

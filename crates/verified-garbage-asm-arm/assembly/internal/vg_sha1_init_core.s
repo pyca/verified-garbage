@@ -21,3 +21,4 @@ vg_sha1_init_core:
 	movt r12, #50130
 	str r12, [r0, #16]
 	bx lr
+	.p2align 5

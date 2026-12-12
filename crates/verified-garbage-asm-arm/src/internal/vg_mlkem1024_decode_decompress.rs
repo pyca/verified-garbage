@@ -212,6 +212,7 @@ add r3, r3, #32
 subs r1, r1, #5
 bne 23b
 21:
-bx lr",
+bx lr
+.p2align 5",
     )
 }

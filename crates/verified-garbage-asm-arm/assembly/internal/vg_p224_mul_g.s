@@ -1811,3 +1811,4 @@ vg_p224_mul_g:
 	ldr r11, [r12, #1532]
 	ldr lr, [r12, #1536]
 	bx lr
+	.p2align 5

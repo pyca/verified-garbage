@@ -2395,7 +2395,8 @@ ldr r9, [r12, #28]
 ldr r10, [r12, #32]
 ldr r11, [r12, #36]
 ldr lr, [r12, #40]
-bx lr",
+bx lr
+.p2align 5",
         vg_dsa_context_48 = sym crate::dsa::vg_dsa_context_48::vg_dsa_context_48,
     )
 }

@@ -135,3 +135,4 @@ vg_sm4_prepare_keys:
 	ldr r11, [r12, #1436]
 	ldr lr, [r12, #1440]
 	bx lr
+	.p2align 5

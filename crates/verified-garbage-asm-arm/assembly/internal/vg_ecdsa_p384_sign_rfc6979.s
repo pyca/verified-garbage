@@ -934,3 +934,4 @@ vg_ecdsa_p384_sign_rfc6979:
 	ldr r8, [r12, #500]
 	add sp, sp, #512
 	bx lr
+	.p2align 5

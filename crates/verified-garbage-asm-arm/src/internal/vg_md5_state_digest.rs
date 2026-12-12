@@ -26,6 +26,7 @@ str r9, [r6, #12]
 mov r6, r2
 mov r9, r3
 mov r10, r12
-bx lr",
+bx lr
+.p2align 5",
     )
 }

@@ -162,7 +162,8 @@ ldr r10, [r12, #1480]
 ldr r11, [r12, #1484]
 ldr lr, [r12, #1488]
 add sp, sp, #1520
-bx lr",
+bx lr
+.p2align 5",
         vg_sm4_prepare_keys = sym crate::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt8 = sym crate::sm4::vg_sm4_crypt8::vg_sm4_crypt8,
     )

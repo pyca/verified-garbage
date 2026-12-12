@@ -640,3 +640,4 @@ vg_poly1305_blocks:
 	ldr r10, [r0, #80]
 	ldr r11, [r0, #84]
 	bx lr
+	.p2align 5

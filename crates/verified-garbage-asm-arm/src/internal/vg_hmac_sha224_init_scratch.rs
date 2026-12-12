@@ -130,7 +130,8 @@ ldr r9, [r11, #180]
 ldr r10, [r11, #184]
 ldr lr, [r11, #188]
 ldr r11, [r11, #192]
-bx lr",
+bx lr
+.p2align 5",
         vg_sha224_init_core = sym crate::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_compress = sym crate::sha256::vg_sha256_compress::vg_sha256_compress,
     )

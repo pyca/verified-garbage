@@ -444,7 +444,8 @@ ldr r9, [r3, #860]
 ldr r10, [r3, #864]
 ldr r11, [r3, #868]
 ldr lr, [r3, #872]
-bx lr",
+bx lr
+.p2align 5",
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,

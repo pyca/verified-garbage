@@ -248,7 +248,8 @@ ldr r10, [r11, #408]
 ldr lr, [r11, #412]
 ldr r11, [r11, #416]
 add sp, sp, #1056
-b 21b",
+b 21b
+.p2align 5",
         vg_md5_init_core = sym super::md5::vg_md5_init_core::vg_md5_init_core,
         vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
         vg_md5_update_scratch = sym super::md5::vg_md5_update_scratch::vg_md5_update_scratch,
@@ -381,7 +382,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
         vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
     )

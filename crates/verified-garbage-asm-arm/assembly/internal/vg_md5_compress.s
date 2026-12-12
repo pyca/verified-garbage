@@ -645,3 +645,4 @@ vg_md5_compress:
 	ldr r6, [r3, #8]
 	ldr r7, [r3, #12]
 	bx lr
+	.p2align 5

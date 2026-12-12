@@ -24,3 +24,4 @@ vg_secp256k1_point_ztoh:
 	bl {vg_secp256k1_mul_mod_p}
 	ldr lr, [r12, #3584]
 	bx lr
+	.p2align 5

@@ -368,3 +368,4 @@ vg_dsa_context_4_umaal:
 	ldr r10, [r12, #640]
 	ldr lr, [r12, #644]
 	bx lr
+	.p2align 5

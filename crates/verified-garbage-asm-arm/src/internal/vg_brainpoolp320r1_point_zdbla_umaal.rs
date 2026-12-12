@@ -110,7 +110,8 @@ movw r2, #3656
 movw r3, #3616
 bl {vg_brainpoolp320r1_sub_mod_p_umaal}
 ldr lr, [r12, #3472]
-bx lr",
+bx lr
+.p2align 5",
         vg_brainpoolp320r1_add_mod_p_umaal = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_add_mod_p_umaal::vg_brainpoolp320r1_add_mod_p_umaal,
         vg_brainpoolp320r1_mul_mod_p_umaal = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p_umaal::vg_brainpoolp320r1_mul_mod_p_umaal,
         vg_brainpoolp320r1_sub_mod_p_umaal = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_p_umaal::vg_brainpoolp320r1_sub_mod_p_umaal,

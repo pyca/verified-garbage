@@ -90,6 +90,7 @@ vg_rsa_generate_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rsa_generate_umaal:
 	push {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -360,6 +361,7 @@ vg_rsa_generate_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rsa_generate:
 	push {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
@@ -630,3 +632,4 @@ vg_rsa_generate:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

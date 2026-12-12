@@ -660,3 +660,4 @@ vg_idea_ecb_entry:
 	ldr r11, [r3, #28]
 	add sp, sp, #32
 	bx lr
+	.p2align 5

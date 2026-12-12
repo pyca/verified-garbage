@@ -69,7 +69,8 @@ ldr r8, [r10, #2080]
 ldr r9, [r10, #2084]
 ldr lr, [r10, #2092]
 ldr r10, [r10, #2088]
-bx lr",
+bx lr
+.p2align 5",
         vg_aes_blocks_keys = sym crate::aes::vg_aes_blocks_keys::vg_aes_blocks_keys,
         vg_aes_encrypt_blocks_keyed = sym crate::aes::vg_aes_encrypt_blocks_keyed::vg_aes_encrypt_blocks_keyed,
     )

@@ -53,6 +53,7 @@ vg_sha3_224_update:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha3_224_finalize:
 	sub sp, sp, #664
@@ -108,6 +109,7 @@ vg_sha3_224_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha3_256_update:
 	sub sp, sp, #648
@@ -158,6 +160,7 @@ vg_sha3_256_update:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha3_256_finalize:
 	sub sp, sp, #664
@@ -213,6 +216,7 @@ vg_sha3_256_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha3_384_update:
 	sub sp, sp, #648
@@ -263,6 +267,7 @@ vg_sha3_384_update:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha3_384_finalize:
 	sub sp, sp, #664
@@ -318,6 +323,7 @@ vg_sha3_384_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha3_512_update:
 	sub sp, sp, #648
@@ -368,6 +374,7 @@ vg_sha3_512_update:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha3_512_finalize:
 	sub sp, sp, #664
@@ -423,6 +430,7 @@ vg_sha3_512_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_shake128_update:
 	sub sp, sp, #648
@@ -473,6 +481,7 @@ vg_shake128_update:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_shake128_finalize:
 	sub sp, sp, #648
@@ -512,6 +521,7 @@ vg_shake128_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_shake128_squeeze:
 	sub sp, sp, #656
@@ -553,6 +563,7 @@ vg_shake128_squeeze:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_shake256_finalize:
 	sub sp, sp, #648
@@ -592,6 +603,7 @@ vg_shake256_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_shake256_squeeze:
 	sub sp, sp, #656
@@ -633,3 +645,4 @@ vg_shake256_squeeze:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

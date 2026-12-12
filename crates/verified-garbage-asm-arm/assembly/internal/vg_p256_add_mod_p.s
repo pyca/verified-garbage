@@ -377,3 +377,4 @@ vg_p256_add_mod_p:
 	ldr r9, [r12, #4060]
 	ldr lr, [r12, #4064]
 	bx lr
+	.p2align 5

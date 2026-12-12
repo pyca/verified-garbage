@@ -408,6 +408,7 @@ vg_idea_expand_key:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_idea_invert_key:
 	sub sp, sp, #24
@@ -1220,6 +1221,7 @@ vg_idea_invert_key:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_idea_ecb:
 	sub sp, sp, #32
@@ -1895,3 +1897,4 @@ vg_idea_ecb:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

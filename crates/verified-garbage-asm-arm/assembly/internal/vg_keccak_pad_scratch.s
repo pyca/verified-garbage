@@ -20,3 +20,4 @@ vg_keccak_pad_scratch:
 	bl {vg_keccak_f1600}
 	ldr lr, [r1, #512]
 	bx lr
+	.p2align 5

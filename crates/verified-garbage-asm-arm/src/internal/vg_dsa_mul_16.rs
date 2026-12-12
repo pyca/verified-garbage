@@ -237,6 +237,7 @@ add r8, r8, #4
 add r1, r1, #4
 cmp r8, r9
 bne 27b
-bx lr",
+bx lr
+.p2align 5",
     )
 }

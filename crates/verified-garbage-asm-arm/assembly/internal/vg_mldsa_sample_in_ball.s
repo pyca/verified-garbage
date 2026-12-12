@@ -158,3 +158,4 @@ vg_mldsa_sample_in_ball:
 	ldr r11, [r3, #2040]
 	ldr lr, [r3, #2044]
 	bx lr
+	.p2align 5

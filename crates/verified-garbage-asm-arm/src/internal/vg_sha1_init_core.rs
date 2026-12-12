@@ -26,6 +26,7 @@ str r12, [r0, #12]
 movw r12, #57840
 movt r12, #50130
 str r12, [r0, #16]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

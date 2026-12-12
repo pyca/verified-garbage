@@ -2276,7 +2276,8 @@ ldr r8, [r12, #1160]
 ldr r9, [r12, #1164]
 ldr r11, [r12, #1172]
 ldr lr, [r12, #1176]
-bx lr",
+bx lr
+.p2align 5",
         vg_p192_mul_mod_p_umaal = sym crate::ec_p192::vg_p192_mul_mod_p_umaal::vg_p192_mul_mod_p_umaal,
         vg_p192_add_mod_p_umaal = sym crate::ec_p192::vg_p192_add_mod_p_umaal::vg_p192_add_mod_p_umaal,
         vg_p192_sub_mod_p_umaal = sym crate::ec_p192::vg_p192_sub_mod_p_umaal::vg_p192_sub_mod_p_umaal,

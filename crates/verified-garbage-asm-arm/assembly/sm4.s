@@ -34,6 +34,7 @@ vg_sm4_expand_key:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sm4_ecb_encrypt:
 	push {r4, lr}
@@ -70,6 +71,7 @@ vg_sm4_ecb_encrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sm4_ecb_decrypt:
 	push {r4, lr}
@@ -106,3 +108,4 @@ vg_sm4_ecb_decrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

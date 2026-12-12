@@ -284,3 +284,4 @@ vg_dsa_mulmod_4_umaal:
 	ldr r11, [r12, #36]
 	ldr lr, [r12, #40]
 	bx lr
+	.p2align 5

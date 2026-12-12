@@ -94,6 +94,7 @@ vg_aes_cfb8_encrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_aes_cfb8_decrypt:
 	ldr r12, [sp, #4]
@@ -185,3 +186,4 @@ vg_aes_cfb8_decrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

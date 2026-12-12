@@ -1086,3 +1086,4 @@ vg_ghash:
 	str r2, [r12, #8]
 	str r3, [r12, #12]
 	bx lr
+	.p2align 5

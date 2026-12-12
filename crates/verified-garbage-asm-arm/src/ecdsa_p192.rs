@@ -1784,7 +1784,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_p192_mul_mod_p = sym super::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
         vg_p192_add_mod_p = sym super::ec_p192::vg_p192_add_mod_p::vg_p192_add_mod_p,
         vg_p192_sub_mod_p = sym super::ec_p192::vg_p192_sub_mod_p::vg_p192_sub_mod_p,
@@ -3583,7 +3584,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_p192_mul_mod_p_umaal = sym super::ec_p192::vg_p192_mul_mod_p_umaal::vg_p192_mul_mod_p_umaal,
         vg_p192_add_mod_p_umaal = sym super::ec_p192::vg_p192_add_mod_p_umaal::vg_p192_add_mod_p_umaal,
         vg_p192_sub_mod_p_umaal = sym super::ec_p192::vg_p192_sub_mod_p_umaal::vg_p192_sub_mod_p_umaal,
@@ -3656,7 +3658,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_ecdsa_p192_sign_rfc6979 = sym super::ecdsa_p192::vg_ecdsa_p192_sign_rfc6979::vg_ecdsa_p192_sign_rfc6979,
         vg_ecdsa_p192_sign_k = sym super::ecdsa_p192::vg_ecdsa_p192_sign_k::vg_ecdsa_p192_sign_k,
     )
@@ -3729,7 +3732,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_ecdsa_p192_sign_rfc6979 = sym super::ecdsa_p192::vg_ecdsa_p192_sign_rfc6979::vg_ecdsa_p192_sign_rfc6979,
         vg_ecdsa_p192_sign_k_umaal = sym super::ecdsa_p192::vg_ecdsa_p192_sign_k_umaal::vg_ecdsa_p192_sign_k_umaal,
     )

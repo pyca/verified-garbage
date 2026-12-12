@@ -30,7 +30,8 @@ movw r2, #3392
 movw r3, #3296
 bl {vg_brainpoolp224r1_mul_mod_p_umaal}
 ldr lr, [r12, #3584]
-bx lr",
+bx lr
+.p2align 5",
         vg_brainpoolp224r1_mul_mod_p_umaal = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_p_umaal::vg_brainpoolp224r1_mul_mod_p_umaal,
     )
 }

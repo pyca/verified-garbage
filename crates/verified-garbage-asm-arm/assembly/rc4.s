@@ -602,6 +602,7 @@ vg_rc4_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_rc4_apply:
 	sub sp, sp, #64
@@ -1425,3 +1426,4 @@ vg_rc4_apply:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

@@ -20,7 +20,8 @@ add r10, pc
 bl {vg_x448_core}
 ldr lr, [sp, #4]
 ldr r10, [sp], #8
-bx lr",
+bx lr
+.p2align 5",
         vg_x448_core = sym crate::x448::vg_x448_core::vg_x448_core,
         vg_gf448_r16_mul = sym crate::ed448::vg_gf448_r16_mul::vg_gf448_r16_mul,
     )

@@ -2349,3 +2349,4 @@ vg_ed25519_r16_point_double_umaal:
 	ldr r8, [r0, #1616]
 	ldr r9, [r0, #1620]
 	bx lr
+	.p2align 5

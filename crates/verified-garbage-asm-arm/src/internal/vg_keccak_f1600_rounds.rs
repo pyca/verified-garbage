@@ -790,6 +790,7 @@ sub r12, r12, r1
 cmp r12, #392
 bne 20b
 ldr lr, [r1, #432]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

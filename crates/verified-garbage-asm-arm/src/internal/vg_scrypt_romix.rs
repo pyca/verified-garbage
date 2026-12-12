@@ -102,7 +102,8 @@ ldr r8, [r6, #140]
 ldr r9, [r6, #144]
 ldr lr, [r6, #148]
 ldr r6, [r6, #152]
-bx lr",
+bx lr
+.p2align 5",
         vg_scrypt_blockmix = sym crate::scrypt::vg_scrypt_blockmix::vg_scrypt_blockmix,
     )
 }

@@ -4526,3 +4526,4 @@ vg_argon2_compress:
 	ldr r11, [r3, #2076]
 	ldr lr, [r3, #2080]
 	bx lr
+	.p2align 5

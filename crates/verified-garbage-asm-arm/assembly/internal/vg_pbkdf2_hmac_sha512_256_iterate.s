@@ -308,3 +308,4 @@ vg_pbkdf2_hmac_sha512_256_iterate:
 	ldr lr, [r11, #300]
 	ldr r11, [r11, #304]
 	bx lr
+	.p2align 5

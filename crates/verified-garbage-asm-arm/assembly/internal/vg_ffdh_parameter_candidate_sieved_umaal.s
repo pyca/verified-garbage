@@ -5699,3 +5699,4 @@ vg_ffdh_parameter_candidate_sieved_umaal:
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	bx lr
+	.p2align 5

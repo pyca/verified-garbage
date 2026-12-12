@@ -3358,3 +3358,4 @@ vg_x25519_umaal:
 	ldr r11, [r0, #28]
 	ldr lr, [r0, #32]
 	bx lr
+	.p2align 5

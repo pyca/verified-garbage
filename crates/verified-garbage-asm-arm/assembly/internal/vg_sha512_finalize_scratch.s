@@ -125,3 +125,4 @@ vg_sha512_finalize_scratch:
 	ldr r11, [r3, #252]
 	ldr lr, [r3, #256]
 	bx lr
+	.p2align 5

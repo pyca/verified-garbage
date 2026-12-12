@@ -235,6 +235,7 @@ vg_hmac_sha224_init:
 	ldr r11, [r11, #864]
 	add sp, sp, #1632
 	b 21b
+	.p2align 5
 
 vg_hmac_sha224_finalize:
 	sub sp, sp, #864
@@ -379,3 +380,4 @@ vg_hmac_sha224_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

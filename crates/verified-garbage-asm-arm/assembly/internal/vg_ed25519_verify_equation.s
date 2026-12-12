@@ -12068,3 +12068,4 @@ vg_ed25519_verify_equation:
 	ldr r11, [r0, #28]
 	mov r0, r1
 	bx lr
+	.p2align 5

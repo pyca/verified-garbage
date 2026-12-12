@@ -33,6 +33,7 @@ bne 20b
 mov r0, #1
 sub r0, r0, r4
 ldr r4, [sp], #4
-bx lr",
+bx lr
+.p2align 5",
     )
 }

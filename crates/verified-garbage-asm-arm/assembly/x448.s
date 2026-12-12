@@ -140,6 +140,7 @@ vg_x448_exchange_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_x448_base_umaal:
 	mov r3, r2
@@ -2356,6 +2357,7 @@ vg_x448_base_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_x448_exchange:
 	push {lr}
@@ -2493,6 +2495,7 @@ vg_x448_exchange:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_x448_base:
 	mov r3, r2
@@ -4709,3 +4712,4 @@ vg_x448_base:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

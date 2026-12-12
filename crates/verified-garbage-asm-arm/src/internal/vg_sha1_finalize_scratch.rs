@@ -92,7 +92,8 @@ ldr r9, [r3, #132]
 ldr r10, [r3, #136]
 ldr r11, [r3, #140]
 ldr lr, [r3, #144]
-bx lr",
+bx lr
+.p2align 5",
         vg_sha1_compress = sym crate::sha1::vg_sha1_compress::vg_sha1_compress,
     )
 }

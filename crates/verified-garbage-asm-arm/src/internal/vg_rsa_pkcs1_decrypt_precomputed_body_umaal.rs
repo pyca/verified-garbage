@@ -385,7 +385,8 @@ ldr r10, [sp, #40]
 ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
-bx lr",
+bx lr
+.p2align 5",
         vg_rsa_private_checked_precomputed_umaal = sym crate::rsa::vg_rsa_private_checked_precomputed_umaal::vg_rsa_private_checked_precomputed_umaal,
         vg_sha256_init_core = sym crate::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_core = sym crate::sha256::vg_sha256_update_core::vg_sha256_update_core,

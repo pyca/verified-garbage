@@ -175,7 +175,8 @@ ldr r8, [r7, #76]
 ldr r9, [r7, #80]
 ldr lr, [r7, #84]
 ldr r7, [r7, #88]
-bx lr",
+bx lr
+.p2align 5",
         vg_salsa20_8 = sym crate::scrypt::vg_salsa20_8::vg_salsa20_8,
     )
 }

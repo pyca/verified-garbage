@@ -230,6 +230,7 @@ vg_chacha20_poly1305_seal_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_chacha20_poly1305_open_umaal:
 	sub sp, sp, #656
@@ -492,6 +493,7 @@ vg_chacha20_poly1305_open_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_chacha20_poly1305_open_to_umaal:
 	sub sp, sp, #664
@@ -752,6 +754,7 @@ vg_chacha20_poly1305_open_to_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_chacha20_poly1305_seal_gather_umaal:
 	sub sp, sp, #32
@@ -841,6 +844,7 @@ vg_chacha20_poly1305_seal_gather_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_chacha20_poly1305_seal:
 	sub sp, sp, #656
@@ -1068,6 +1072,7 @@ vg_chacha20_poly1305_seal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_chacha20_poly1305_open:
 	sub sp, sp, #656
@@ -1330,6 +1335,7 @@ vg_chacha20_poly1305_open:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_chacha20_poly1305_open_to:
 	sub sp, sp, #664
@@ -1590,6 +1596,7 @@ vg_chacha20_poly1305_open_to:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_chacha20_poly1305_seal_gather:
 	sub sp, sp, #32
@@ -1679,3 +1686,4 @@ vg_chacha20_poly1305_seal_gather:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

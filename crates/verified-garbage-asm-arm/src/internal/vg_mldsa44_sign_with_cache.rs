@@ -2162,7 +2162,8 @@ ldr r9, [r3, #860]
 ldr r10, [r3, #864]
 ldr r11, [r3, #868]
 ldr lr, [r3, #872]
-bx lr",
+bx lr
+.p2align 5",
         vg_mldsa_rej_ntt_poly = sym crate::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
         vg_mldsa_bit_unpack = sym crate::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
         vg_mldsa_ntt = sym crate::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,

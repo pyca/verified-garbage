@@ -51,6 +51,7 @@ ldr r7, [sp], #4
 ldr r6, [sp], #4
 ldr r5, [sp], #4
 ldr r4, [sp], #4
-bx lr",
+bx lr
+.p2align 5",
     )
 }

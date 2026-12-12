@@ -78,6 +78,7 @@ vg_aes_gcm_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_aes_gcm_seal_contiguous:
 	sub sp, sp, #2592
@@ -623,6 +624,7 @@ vg_aes_gcm_seal_contiguous:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_aes_gcm_open:
 	sub sp, sp, #2592
@@ -1251,6 +1253,7 @@ vg_aes_gcm_open:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_aes_gcm_stream_init:
 	sub sp, sp, #2576
@@ -1468,6 +1471,7 @@ vg_aes_gcm_stream_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_aes_gcm_stream_aad:
 	sub sp, sp, #2576
@@ -1601,6 +1605,7 @@ vg_aes_gcm_stream_aad:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_aes_gcm_stream_encrypt:
 	sub sp, sp, #2592
@@ -1869,6 +1874,7 @@ vg_aes_gcm_stream_encrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_aes_gcm_stream_decrypt:
 	sub sp, sp, #2592
@@ -2137,6 +2143,7 @@ vg_aes_gcm_stream_decrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_aes_gcm_stream_finish:
 	sub sp, sp, #2592
@@ -2296,6 +2303,7 @@ vg_aes_gcm_stream_finish:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_aes_gcm_stream_verify:
 	sub sp, sp, #2592
@@ -2510,6 +2518,7 @@ vg_aes_gcm_stream_verify:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_aes_gcm_seal_gather:
 	sub sp, sp, #2608
@@ -3111,6 +3120,7 @@ vg_aes_gcm_seal_gather:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_aes_gcm_open_to:
 	sub sp, sp, #2608
@@ -3730,3 +3740,4 @@ vg_aes_gcm_open_to:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

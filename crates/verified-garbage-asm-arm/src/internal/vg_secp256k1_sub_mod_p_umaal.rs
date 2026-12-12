@@ -93,6 +93,7 @@ str r4, [r1, #28]
 ldr r4, [r12, #4040]
 ldr r5, [r12, #4044]
 ldr r6, [r12, #4048]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

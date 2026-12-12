@@ -2749,3 +2749,4 @@ vg_camellia_crypt8:
 	str r7, [r8, #2652]
 	ldr lr, [r8, #2516]
 	bx lr
+	.p2align 5

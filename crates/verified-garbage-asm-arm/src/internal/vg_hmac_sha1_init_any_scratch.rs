@@ -76,7 +76,8 @@ ldr r9, [r11, #468]
 ldr r10, [r11, #472]
 ldr lr, [r11, #476]
 ldr r11, [r11, #480]
-bx lr",
+bx lr
+.p2align 5",
         vg_sha1_init_core = sym crate::sha1::vg_sha1_init_core::vg_sha1_init_core,
         vg_sha1_update_scratch = sym crate::sha1::vg_sha1_update_scratch::vg_sha1_update_scratch,
         vg_sha1_finalize_scratch = sym crate::sha1::vg_sha1_finalize_scratch::vg_sha1_finalize_scratch,

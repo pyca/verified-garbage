@@ -4801,6 +4801,7 @@ ldr r1, [r3, #284]
 str r1, [r3, #280]
 str r0, [r3, #284]
 ldr lr, [r3, #24]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

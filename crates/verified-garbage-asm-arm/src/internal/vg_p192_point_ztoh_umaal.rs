@@ -30,7 +30,8 @@ movw r2, #3552
 movw r3, #3480
 bl {vg_p192_mul_mod_p_umaal}
 ldr lr, [r12, #3696]
-bx lr",
+bx lr
+.p2align 5",
         vg_p192_mul_mod_p_umaal = sym crate::ec_p192::vg_p192_mul_mod_p_umaal::vg_p192_mul_mod_p_umaal,
     )
 }

@@ -17,7 +17,8 @@ mov r3, #0
 bl {vg_sm4_ecb}
 mov lr, r4
 ldr r4, [sp], #8
-bx lr",
+bx lr
+.p2align 5",
         vg_sm4_ecb = sym crate::sm4::vg_sm4_ecb::vg_sm4_ecb,
     )
 }

@@ -189,3 +189,4 @@ vg_mlkem_compress_encode:
 	bne 26b
 21:
 	bx lr
+	.p2align 5

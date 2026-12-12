@@ -87,3 +87,4 @@ vg_cmac_aes_subkeys:
 	ldr lr, [r5, #2076]
 	ldr r5, [r5, #2068]
 	bx lr
+	.p2align 5

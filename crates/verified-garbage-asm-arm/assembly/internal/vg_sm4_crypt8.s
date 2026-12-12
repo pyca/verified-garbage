@@ -1826,3 +1826,4 @@ vg_sm4_crypt8:
 	str r7, [r8, #380]
 	ldr lr, [r8, #1452]
 	bx lr
+	.p2align 5

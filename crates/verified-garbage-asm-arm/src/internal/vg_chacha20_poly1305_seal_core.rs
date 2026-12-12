@@ -206,7 +206,8 @@ ldr r10, [r12, #488]
 ldr r11, [r12, #492]
 ldr lr, [r12, #496]
 add sp, sp, #656
-bx lr",
+bx lr
+.p2align 5",
         vg_chacha20_block = sym crate::chacha20::vg_chacha20_block::vg_chacha20_block,
         vg_chacha20_xor = sym crate::chacha20::vg_chacha20_xor::vg_chacha20_xor,
         vg_poly1305_init_core = sym crate::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,

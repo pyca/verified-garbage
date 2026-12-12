@@ -650,6 +650,7 @@ ldr r4, [r3, #0]
 ldr r5, [r3, #4]
 ldr r6, [r3, #8]
 ldr r7, [r3, #12]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

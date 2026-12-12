@@ -923,6 +923,7 @@ vg_camellia_ctr:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_camellia_ctr_final:
 	sub sp, sp, #72
@@ -1022,3 +1023,4 @@ vg_camellia_ctr_final:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

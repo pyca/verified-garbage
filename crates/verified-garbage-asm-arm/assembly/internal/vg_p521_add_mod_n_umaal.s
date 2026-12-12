@@ -211,3 +211,4 @@ vg_p521_add_mod_n_umaal:
 	ldr r7, [r12, #3972]
 	ldr r8, [r12, #3976]
 	bx lr
+	.p2align 5

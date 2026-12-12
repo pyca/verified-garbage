@@ -102,6 +102,7 @@ vg_cast5_cfb64_encrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_cast5_cfb64_decrypt:
 	sub sp, sp, #328
@@ -205,6 +206,7 @@ vg_cast5_cfb64_decrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_cast5_cfb64_encrypt_final:
 	sub sp, sp, #328
@@ -320,6 +322,7 @@ vg_cast5_cfb64_encrypt_final:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_cast5_cfb64_decrypt_final:
 	sub sp, sp, #328
@@ -439,3 +442,4 @@ vg_cast5_cfb64_decrypt_final:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

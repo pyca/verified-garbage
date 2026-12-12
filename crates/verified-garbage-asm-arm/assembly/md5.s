@@ -24,6 +24,7 @@ vg_md5_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_md5_update:
 	sub sp, sp, #128
@@ -178,6 +179,7 @@ vg_md5_update:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_md5_finalize:
 	sub sp, sp, #128
@@ -285,3 +287,4 @@ vg_md5_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

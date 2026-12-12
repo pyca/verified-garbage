@@ -397,3 +397,4 @@ vg_gf25519_r16_mul:
 	ldr r10, [r0, #1624]
 	ldr r11, [r0, #1628]
 	bx lr
+	.p2align 5

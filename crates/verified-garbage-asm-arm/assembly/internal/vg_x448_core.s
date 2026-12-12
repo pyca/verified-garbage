@@ -2946,3 +2946,4 @@ vg_x448_core:
 	ldr lr, [r0, #24]
 	ldr r11, [r0, #28]
 	bx lr
+	.p2align 5

@@ -82,7 +82,8 @@ ldr r11, [r3, #348]
 ldr lr, [r3, #352]
 20:
 add sp, sp, #1024
-bx lr",
+bx lr
+.p2align 5",
         vg_triple_des_transpose = sym crate::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
         vg_triple_des_passes_encrypt = sym crate::triple_des::vg_triple_des_passes_encrypt::vg_triple_des_passes_encrypt,
     )

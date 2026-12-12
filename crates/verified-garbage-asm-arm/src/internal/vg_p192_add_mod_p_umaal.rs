@@ -87,6 +87,7 @@ ldr r5, [r12, #4060]
 ldr r6, [r12, #4064]
 ldr r7, [r12, #4068]
 ldr r8, [r12, #4072]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

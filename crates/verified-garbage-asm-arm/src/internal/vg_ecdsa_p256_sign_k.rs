@@ -884,7 +884,8 @@ ldr r9, [r12, #20]
 ldr r10, [r12, #24]
 ldr r11, [r12, #28]
 ldr lr, [r12, #32]
-bx lr",
+bx lr
+.p2align 5",
         vg_p256_mul_g = sym crate::ec_p256::vg_p256_mul_g::vg_p256_mul_g,
         vg_p256_mul_mod_p = sym crate::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
         vg_p256_add_mod_n = sym crate::ecdsa_p256::vg_p256_add_mod_n::vg_p256_add_mod_n,

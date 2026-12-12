@@ -696,6 +696,7 @@ ldr r0, [r8, #72]
 subs r0, r0, #4
 str r0, [r8, #72]
 ldr lr, [r8, #112]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

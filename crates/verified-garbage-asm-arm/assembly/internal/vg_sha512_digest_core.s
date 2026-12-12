@@ -64,3 +64,4 @@ vg_sha512_digest_core:
 	ldr r11, [r11, #304]
 	add sp, sp, #568
 	bx lr
+	.p2align 5

@@ -43,6 +43,7 @@ vg_mlkem768_encaps:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mlkem768_encaps_h:
 	push {r4, r5, r6, lr}
@@ -85,6 +86,7 @@ vg_mlkem768_encaps_h:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mlkem768_keygen_matrix:
 	push {r4, r5, r6, lr}
@@ -118,6 +120,7 @@ vg_mlkem768_keygen_matrix:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mlkem768_decaps_matrix:
 	push {r4, r5, r6, lr}
@@ -151,6 +154,7 @@ vg_mlkem768_decaps_matrix:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mlkem768_check_ek:
 	mov r1, #384
@@ -185,3 +189,4 @@ vg_mlkem768_check_ek:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

@@ -329,6 +329,7 @@ vg_ed448_public_key_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ed448_sign_cached_umaal:
 	push {lr}
@@ -987,6 +988,7 @@ vg_ed448_sign_cached_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ed448_verify_umaal:
 	lsr r12, r2, #8
@@ -1224,6 +1226,7 @@ vg_ed448_verify_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ed448_public_key:
 	push {lr}
@@ -1550,6 +1553,7 @@ vg_ed448_public_key:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ed448_sign_cached:
 	push {lr}
@@ -2208,6 +2212,7 @@ vg_ed448_sign_cached:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ed448_verify:
 	lsr r12, r2, #8
@@ -2445,3 +2450,4 @@ vg_ed448_verify:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

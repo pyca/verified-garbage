@@ -665,6 +665,7 @@ ldr r9, [r3, #20]
 ldr r10, [r3, #24]
 ldr r11, [r3, #28]
 add sp, sp, #32
-bx lr",
+bx lr
+.p2align 5",
     )
 }

@@ -463,3 +463,4 @@ vg_brainpoolp320r1_add_mod_n:
 	ldr r9, [r12, #4044]
 	ldr lr, [r12, #4048]
 	bx lr
+	.p2align 5

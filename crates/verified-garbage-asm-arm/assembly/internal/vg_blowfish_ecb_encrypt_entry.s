@@ -348,3 +348,4 @@ vg_blowfish_ecb_encrypt_entry:
 	ldr lr, [r3, #32]
 	add sp, sp, #256
 	bx lr
+	.p2align 5

@@ -34,6 +34,7 @@ str r2, [r0, #8]
 str r2, [r0, #12]
 str r2, [r0, #16]
 str r2, [r0, #20]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

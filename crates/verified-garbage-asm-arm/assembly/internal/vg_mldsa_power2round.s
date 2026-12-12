@@ -29,3 +29,4 @@ vg_mldsa_power2round:
 	bne 20b
 	ldr r4, [sp], #4
 	bx lr
+	.p2align 5

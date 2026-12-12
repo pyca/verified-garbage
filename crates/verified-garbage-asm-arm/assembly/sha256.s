@@ -36,6 +36,7 @@ vg_sha224_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha224_finalize:
 	sub sp, sp, #176
@@ -162,6 +163,7 @@ vg_sha224_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha224_digest:
 	sub sp, sp, #328
@@ -252,6 +254,7 @@ vg_sha224_digest:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha256_init:
 	movw r12, #58983
@@ -285,6 +288,7 @@ vg_sha256_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha256_update:
 	sub sp, sp, #176
@@ -443,6 +447,7 @@ vg_sha256_update:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha256_finalize:
 	sub sp, sp, #176
@@ -572,6 +577,7 @@ vg_sha256_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha256_digest:
 	sub sp, sp, #328
@@ -662,3 +668,4 @@ vg_sha256_digest:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

@@ -182,3 +182,4 @@ vg_rsa_mont_double:
 	ldr lr, [sp, #36]
 	ldr r12, [sp], #40
 	bx lr
+	.p2align 5

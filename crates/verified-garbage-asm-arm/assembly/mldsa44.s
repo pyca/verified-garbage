@@ -1449,6 +1449,7 @@ vg_mldsa44_keygen:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mldsa44_pk_tr:
 	str r4, [r2, #840]
@@ -1565,6 +1566,7 @@ vg_mldsa44_pk_tr:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mldsa44_prepare_verifying_key:
 	push {r4, r7, r8, lr}
@@ -1669,6 +1671,7 @@ vg_mldsa44_prepare_verifying_key:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mldsa44_prepare_signing_key:
 	push {r4, r7, r8, lr}
@@ -1981,6 +1984,7 @@ vg_mldsa44_prepare_signing_key:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mldsa44_sign:
 	push {r4, lr}
@@ -2015,6 +2019,7 @@ vg_mldsa44_sign:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mldsa44_sign_prepared:
 	push {r4, lr}
@@ -2050,6 +2055,7 @@ vg_mldsa44_sign_prepared:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mldsa44_sign_message:
 	ldr r12, [sp, #0]
@@ -2237,6 +2243,7 @@ vg_mldsa44_sign_message:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mldsa44_sign_message_prepared:
 	ldr r12, [sp, #0]
@@ -2424,6 +2431,7 @@ vg_mldsa44_sign_message_prepared:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mldsa44_verify:
 	push {r4, lr}
@@ -2459,6 +2467,7 @@ vg_mldsa44_verify:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mldsa44_verify_prepared:
 	push {r4, lr}
@@ -2495,6 +2504,7 @@ vg_mldsa44_verify_prepared:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mldsa44_verify_message_cached:
 	ldr r12, [sp, #0]
@@ -2678,6 +2688,7 @@ vg_mldsa44_verify_message_cached:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mldsa44_verify_message_prepared:
 	ldr r12, [sp, #0]
@@ -2861,3 +2872,4 @@ vg_mldsa44_verify_message_prepared:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

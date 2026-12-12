@@ -24,3 +24,4 @@ vg_p192_point_ztoh_umaal:
 	bl {vg_p192_mul_mod_p_umaal}
 	ldr lr, [r12, #3696]
 	bx lr
+	.p2align 5

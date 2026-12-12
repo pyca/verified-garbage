@@ -65,3 +65,4 @@ vg_mldsa_low_bits:
 	bne 23b
 21:
 	bx lr
+	.p2align 5

@@ -97,3 +97,4 @@ vg_scrypt_romix:
 	ldr lr, [r6, #148]
 	ldr r6, [r6, #152]
 	bx lr
+	.p2align 5

@@ -37,3 +37,4 @@ vg_sha256_state_digest:
 	mov r9, r3
 	mov r10, r12
 	bx lr
+	.p2align 5

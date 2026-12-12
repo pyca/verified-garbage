@@ -77,3 +77,4 @@ vg_triple_des_ecb_decrypt_core:
 20:
 	add sp, sp, #1024
 	bx lr
+	.p2align 5

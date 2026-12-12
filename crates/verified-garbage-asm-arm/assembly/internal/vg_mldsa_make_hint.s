@@ -105,3 +105,4 @@ vg_mldsa_make_hint:
 	ldr r5, [sp], #4
 	ldr r4, [sp], #4
 	bx lr
+	.p2align 5

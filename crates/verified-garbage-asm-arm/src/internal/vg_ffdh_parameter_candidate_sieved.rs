@@ -5806,7 +5806,8 @@ ldr r10, [sp, #40]
 ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
-bx lr",
+bx lr
+.p2align 5",
         vg_rsa_mont_mul = sym crate::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
         vg_miller_rabin_round = sym crate::dsa::vg_miller_rabin_round::vg_miller_rabin_round,
         VG_FFDH_TRIAL_PRIMES = sym crate::consts::VG_FFDH_TRIAL_PRIMES,

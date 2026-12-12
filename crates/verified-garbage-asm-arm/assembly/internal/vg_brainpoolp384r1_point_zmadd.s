@@ -94,3 +94,4 @@ vg_brainpoolp384r1_point_zmadd:
 	bl {vg_brainpoolp384r1_sub_mod_p}
 	ldr lr, [r12, #3360]
 	bx lr
+	.p2align 5

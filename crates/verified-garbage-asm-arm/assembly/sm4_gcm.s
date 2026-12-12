@@ -74,6 +74,7 @@ vg_sm4_gcm_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sm4_gcm_seal:
 	sub sp, sp, #800
@@ -636,6 +637,7 @@ vg_sm4_gcm_seal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sm4_gcm_open:
 	sub sp, sp, #800
@@ -1258,6 +1260,7 @@ vg_sm4_gcm_open:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sm4_gcm_stream_encrypt:
 	sub sp, sp, #800
@@ -1518,6 +1521,7 @@ vg_sm4_gcm_stream_encrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sm4_gcm_stream_decrypt:
 	sub sp, sp, #800
@@ -1778,6 +1782,7 @@ vg_sm4_gcm_stream_decrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sm4_gcm_stream_finish:
 	sub sp, sp, #800
@@ -1933,6 +1938,7 @@ vg_sm4_gcm_stream_finish:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sm4_gcm_stream_verify:
 	sub sp, sp, #800
@@ -2143,3 +2149,4 @@ vg_sm4_gcm_stream_verify:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

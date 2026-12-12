@@ -224,7 +224,8 @@ ldr r10, [sp, #24]
 ldr r11, [sp, #28]
 ldr lr, [sp, #36]
 ldr r4, [sp], #40
-bx lr",
+bx lr
+.p2align 5",
         vg_rsa_keygen_candidate = sym crate::rsa_keygen::vg_rsa_keygen_candidate::vg_rsa_keygen_candidate,
     )
 }

@@ -57,6 +57,7 @@ vg_chacha20_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_chacha20_set_nonce:
 	ldr r2, [r1, #0]
@@ -94,6 +95,7 @@ vg_chacha20_set_nonce:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_chacha20_apply:
 	ldr r3, [r0, #128]
@@ -239,3 +241,4 @@ vg_chacha20_apply:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

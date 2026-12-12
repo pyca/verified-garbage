@@ -169,3 +169,4 @@ vg_brainpoolp384r1_add_mod_n_umaal:
 	ldr r7, [r12, #4020]
 	ldr r8, [r12, #4024]
 	bx lr
+	.p2align 5

@@ -210,7 +210,8 @@ ldr r10, [r12, #2496]
 ldr r11, [r12, #2500]
 ldr lr, [r12, #2504]
 add sp, sp, #2816
-bx lr",
+bx lr
+.p2align 5",
         vg_camellia_crypt8 = sym crate::camellia::vg_camellia_crypt8::vg_camellia_crypt8,
     )
 }

@@ -804,3 +804,4 @@ vg_mlkem_ntt:
 	ldr r10, [r1, #24]
 	ldr r11, [r1, #28]
 	bx lr
+	.p2align 5

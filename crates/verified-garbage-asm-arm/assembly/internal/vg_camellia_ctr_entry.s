@@ -900,3 +900,4 @@ vg_camellia_ctr_entry:
 	ldr r8, [r8, #16]
 	add sp, sp, #88
 	bx lr
+	.p2align 5

@@ -27,3 +27,4 @@ vg_keccak_f1600:
 	ldr r11, [r1, #424]
 	ldr lr, [r1, #428]
 	bx lr
+	.p2align 5

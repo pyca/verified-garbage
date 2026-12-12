@@ -905,7 +905,8 @@ ldr r11, [r8, #28]
 ldr lr, [r8, #32]
 ldr r8, [r8, #16]
 add sp, sp, #88
-bx lr",
+bx lr
+.p2align 5",
         vg_camellia_ecb_encrypt_core = sym crate::camellia::vg_camellia_ecb_encrypt_core::vg_camellia_ecb_encrypt_core,
     )
 }

@@ -1947,7 +1947,8 @@ ldr r8, [r12, #2240]
 ldr r9, [r12, #2244]
 ldr r11, [r12, #2252]
 ldr lr, [r12, #2256]
-bx lr",
+bx lr
+.p2align 5",
         vg_brainpoolp384r1_sub_mod_p = sym crate::ec_brainpoolp384r1::vg_brainpoolp384r1_sub_mod_p::vg_brainpoolp384r1_sub_mod_p,
         vg_brainpoolp384r1_point_zmadd = sym crate::ec_brainpoolp384r1::vg_brainpoolp384r1_point_zmadd::vg_brainpoolp384r1_point_zmadd,
         vg_brainpoolp384r1_point_zdbla = sym crate::ec_brainpoolp384r1::vg_brainpoolp384r1_point_zdbla::vg_brainpoolp384r1_point_zdbla,

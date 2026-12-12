@@ -807,3 +807,4 @@ vg_p521_add_mod_p:
 	ldr r9, [r12, #3980]
 	ldr lr, [r12, #3984]
 	bx lr
+	.p2align 5

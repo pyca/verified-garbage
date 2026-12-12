@@ -1380,3 +1380,4 @@ vg_dsa_pow_48_8_umaal:
 	ldr r11, [r12, #36]
 	ldr lr, [r12, #40]
 	bx lr
+	.p2align 5

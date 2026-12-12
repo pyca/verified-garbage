@@ -36,3 +36,4 @@ vg_mlkem_decode12:
 	subs r2, r2, #1
 	bne 20b
 	bx lr
+	.p2align 5

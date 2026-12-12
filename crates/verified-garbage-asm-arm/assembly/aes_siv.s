@@ -63,6 +63,7 @@ vg_aes_siv_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_aes_siv_encrypt:
 	sub sp, sp, #2608
@@ -460,6 +461,7 @@ vg_aes_siv_encrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_aes_siv_decrypt:
 	sub sp, sp, #2608
@@ -893,3 +895,4 @@ vg_aes_siv_decrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

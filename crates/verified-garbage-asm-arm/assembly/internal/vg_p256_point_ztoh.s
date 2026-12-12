@@ -24,3 +24,4 @@ vg_p256_point_ztoh:
 	bl {vg_p256_mul_mod_p}
 	ldr lr, [r12, #3584]
 	bx lr
+	.p2align 5

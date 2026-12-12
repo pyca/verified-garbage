@@ -783,3 +783,4 @@ vg_seed_ecb_encrypt_core:
 	ldr lr, [r12, #736]
 	add sp, sp, #752
 	bx lr
+	.p2align 5

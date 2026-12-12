@@ -319,3 +319,4 @@ vg_mldsa_bit_pack:
 21:
 	ldr r4, [sp], #4
 	bx lr
+	.p2align 5

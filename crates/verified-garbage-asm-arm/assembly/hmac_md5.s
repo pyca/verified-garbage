@@ -235,6 +235,7 @@ vg_hmac_md5_init:
 	ldr r11, [r11, #416]
 	add sp, sp, #1056
 	b 21b
+	.p2align 5
 
 vg_hmac_md5_finalize:
 	sub sp, sp, #416
@@ -345,3 +346,4 @@ vg_hmac_md5_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

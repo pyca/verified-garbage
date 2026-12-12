@@ -129,3 +129,4 @@ vg_p384_sub_mod_n_umaal:
 	ldr r5, [r12, #4012]
 	ldr r6, [r12, #4016]
 	bx lr
+	.p2align 5

@@ -161,7 +161,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_x448_umaal = sym super::x448::vg_x448_umaal::vg_x448_umaal,
     )
 }
@@ -2402,7 +2403,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_gf448_r16_add = sym super::ed448::vg_gf448_r16_add::vg_gf448_r16_add,
         vg_gf448_r16_mul_umaal = sym super::ed448::vg_gf448_r16_mul_umaal::vg_gf448_r16_mul_umaal,
         vg_gf448_r16_sub = sym super::ed448::vg_gf448_r16_sub::vg_gf448_r16_sub,
@@ -2562,7 +2564,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_x448 = sym super::x448::vg_x448::vg_x448,
     )
 }
@@ -4797,7 +4800,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_gf448_r16_add = sym super::ed448::vg_gf448_r16_add::vg_gf448_r16_add,
         vg_gf448_r16_mul = sym super::ed448::vg_gf448_r16_mul::vg_gf448_r16_mul,
         vg_gf448_r16_sub = sym super::ed448::vg_gf448_r16_sub::vg_gf448_r16_sub,

@@ -1296,6 +1296,7 @@ ldr r9, [r12, #128]
 ldr r10, [r12, #132]
 ldr r11, [r12, #136]
 ldr lr, [r12, #140]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

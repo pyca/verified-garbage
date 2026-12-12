@@ -25,7 +25,8 @@ strb lr, [r2, #0]
 mov r1, r12
 bl {vg_keccak_f1600}
 ldr lr, [r1, #512]
-bx lr",
+bx lr
+.p2align 5",
         vg_keccak_f1600 = sym crate::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )
 }

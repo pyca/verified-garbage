@@ -1340,3 +1340,4 @@ vg_rsa_inverse:
 	bne 224b
 	ldr lr, [r8, #112]
 	bx lr
+	.p2align 5

@@ -2005,3 +2005,4 @@ vg_sha256_compress:
 	ldr r11, [r3, #96]
 	ldr lr, [r3, #100]
 	bx lr
+	.p2align 5

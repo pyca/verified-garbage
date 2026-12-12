@@ -860,3 +860,4 @@ vg_chacha20_block:
 	ldr r11, [r1, #108]
 	ldr lr, [r1, #112]
 	bx lr
+	.p2align 5

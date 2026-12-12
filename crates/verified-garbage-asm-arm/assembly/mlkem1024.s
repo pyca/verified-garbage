@@ -37,6 +37,7 @@ vg_mlkem1024_check_ek:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mlkem1024_encaps:
 	push {r4, r5, r6, lr}
@@ -77,6 +78,7 @@ vg_mlkem1024_encaps:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mlkem1024_encaps_h:
 	push {r4, r5, r6, lr}
@@ -119,6 +121,7 @@ vg_mlkem1024_encaps_h:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mlkem1024_keygen_matrix:
 	push {r4, r5, r6, lr}
@@ -152,6 +155,7 @@ vg_mlkem1024_keygen_matrix:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_mlkem1024_decaps_matrix:
 	push {r4, r5, r6, lr}
@@ -185,3 +189,4 @@ vg_mlkem1024_decaps_matrix:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

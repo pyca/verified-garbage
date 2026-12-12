@@ -3486,7 +3486,8 @@ ldr r8, [r12, #2960]
 ldr r9, [r12, #2964]
 ldr r11, [r12, #2972]
 ldr lr, [r12, #2976]
-bx lr",
+bx lr
+.p2align 5",
         vg_brainpoolp512r1_mul_mod_p_umaal = sym crate::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p_umaal::vg_brainpoolp512r1_mul_mod_p_umaal,
         vg_brainpoolp512r1_add_mod_p_umaal = sym crate::ec_brainpoolp512r1::vg_brainpoolp512r1_add_mod_p_umaal::vg_brainpoolp512r1_add_mod_p_umaal,
         vg_brainpoolp512r1_sub_mod_p_umaal = sym crate::ec_brainpoolp512r1::vg_brainpoolp512r1_sub_mod_p_umaal::vg_brainpoolp512r1_sub_mod_p_umaal,

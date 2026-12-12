@@ -28,3 +28,4 @@ vg_mldsa_norm_lt:
 	sub r0, r0, r4
 	ldr r4, [sp], #4
 	bx lr
+	.p2align 5

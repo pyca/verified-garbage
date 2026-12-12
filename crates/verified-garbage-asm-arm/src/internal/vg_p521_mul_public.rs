@@ -3643,7 +3643,8 @@ ldr r8, [r12, #3320]
 ldr r9, [r12, #3324]
 ldr r11, [r12, #3332]
 ldr lr, [r12, #3336]
-bx lr",
+bx lr
+.p2align 5",
         vg_p521_mul_mod_p = sym crate::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
         vg_p521_add_mod_p = sym crate::ec_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
         vg_p521_sub_mod_p = sym crate::ec_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,

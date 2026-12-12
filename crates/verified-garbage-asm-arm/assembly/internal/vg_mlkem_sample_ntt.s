@@ -266,3 +266,4 @@ vg_mlkem_sample_ntt:
 	ldr r11, [r3, #1708]
 	ldr lr, [r3, #1712]
 	bx lr
+	.p2align 5

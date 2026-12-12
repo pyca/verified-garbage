@@ -71,3 +71,4 @@ vg_p192_sub_mod_p_umaal:
 	ldr r5, [r12, #4060]
 	ldr r6, [r12, #4064]
 	bx lr
+	.p2align 5

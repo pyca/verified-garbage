@@ -149,3 +149,4 @@ vg_hmac_sha512_finalize_scratch:
 	ldr lr, [r11, #300]
 	ldr r11, [r11, #304]
 	bx lr
+	.p2align 5

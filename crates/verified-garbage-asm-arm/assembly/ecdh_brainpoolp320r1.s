@@ -1296,6 +1296,7 @@ vg_ecdh_brainpoolp320r1:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ecdh_brainpoolp320r1_umaal:
 	mov r12, r3
@@ -2589,3 +2590,4 @@ vg_ecdh_brainpoolp320r1_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

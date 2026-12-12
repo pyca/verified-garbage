@@ -4623,3 +4623,4 @@ vg_ed448_comb_select:
 	orr r3, r3, r2
 	str r3, [r0, #1324]
 	bx lr
+	.p2align 5

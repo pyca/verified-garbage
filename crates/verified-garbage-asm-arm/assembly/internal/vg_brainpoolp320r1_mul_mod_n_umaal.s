@@ -216,3 +216,4 @@ vg_brainpoolp320r1_mul_mod_n_umaal:
 	ldr r9, [r12, #4044]
 	ldr lr, [r12, #4048]
 	bx lr
+	.p2align 5

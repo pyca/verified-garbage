@@ -105,6 +105,7 @@ add r1, r1, #1
 subs r3, r3, #1
 bne 21b
 20:
-bx lr",
+bx lr
+.p2align 5",
     )
 }

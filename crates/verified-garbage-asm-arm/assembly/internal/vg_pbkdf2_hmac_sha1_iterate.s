@@ -143,3 +143,4 @@ vg_pbkdf2_hmac_sha1_iterate:
 	ldr lr, [r11, #188]
 	ldr r11, [r11, #192]
 	bx lr
+	.p2align 5

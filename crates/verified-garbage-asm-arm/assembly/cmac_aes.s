@@ -62,6 +62,7 @@ vg_cmac_aes_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_cmac_aes_absorb:
 	sub sp, sp, #2320
@@ -205,6 +206,7 @@ vg_cmac_aes_absorb:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_cmac_aes_finish:
 	sub sp, sp, #2320
@@ -272,3 +274,4 @@ vg_cmac_aes_finish:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

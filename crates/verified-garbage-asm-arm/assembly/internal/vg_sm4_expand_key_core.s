@@ -2607,3 +2607,4 @@ vg_sm4_expand_key_core:
 	ldr lr, [r12, #1440]
 	add sp, sp, #1456
 	bx lr
+	.p2align 5

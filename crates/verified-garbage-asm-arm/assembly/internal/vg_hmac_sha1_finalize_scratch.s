@@ -85,3 +85,4 @@ vg_hmac_sha1_finalize_scratch:
 	ldr lr, [r11, #188]
 	ldr r11, [r11, #192]
 	bx lr
+	.p2align 5

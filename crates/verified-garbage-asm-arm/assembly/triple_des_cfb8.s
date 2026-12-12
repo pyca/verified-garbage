@@ -103,6 +103,7 @@ vg_triple_des_cfb8_encrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_triple_des_cfb8_decrypt:
 	sub sp, sp, #64
@@ -203,3 +204,4 @@ vg_triple_des_cfb8_decrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

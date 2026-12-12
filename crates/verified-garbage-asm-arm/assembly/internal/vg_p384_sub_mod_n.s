@@ -634,3 +634,4 @@ vg_p384_sub_mod_n:
 	ldr r9, [r12, #4028]
 	ldr lr, [r12, #4032]
 	bx lr
+	.p2align 5

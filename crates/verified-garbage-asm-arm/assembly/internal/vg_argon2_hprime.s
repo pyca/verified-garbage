@@ -159,3 +159,4 @@ vg_argon2_hprime:
 	ldr lr, [r4, #872]
 	ldr r4, [r4, #840]
 	bx lr
+	.p2align 5

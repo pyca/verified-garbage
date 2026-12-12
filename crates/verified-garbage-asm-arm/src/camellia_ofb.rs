@@ -132,7 +132,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_camellia_ecb_encrypt_keys = sym super::camellia::vg_camellia_ecb_encrypt_keys::vg_camellia_ecb_encrypt_keys,
         vg_camellia_ecb_keyed = sym super::camellia::vg_camellia_ecb_keyed::vg_camellia_ecb_keyed,
     )
@@ -272,7 +273,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_camellia_ecb_encrypt_core = sym super::camellia::vg_camellia_ecb_encrypt_core::vg_camellia_ecb_encrypt_core,
     )
 }

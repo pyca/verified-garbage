@@ -7594,3 +7594,4 @@ vg_ed448_verify_equation:
 	ldr lr, [r0, #3560]
 	mov r0, r1
 	bx lr
+	.p2align 5

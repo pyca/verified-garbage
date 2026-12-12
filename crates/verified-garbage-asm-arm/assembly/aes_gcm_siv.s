@@ -523,6 +523,7 @@ vg_aes_gcm_siv_seal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_aes_gcm_siv_open:
 	sub sp, sp, #3792
@@ -1077,3 +1078,4 @@ vg_aes_gcm_siv_open:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

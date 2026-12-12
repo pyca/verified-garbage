@@ -46,7 +46,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_sm4_expand_key_core = sym super::sm4::vg_sm4_expand_key_core::vg_sm4_expand_key_core,
     )
 }
@@ -99,7 +100,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_sm4_ecb = sym super::sm4::vg_sm4_ecb::vg_sm4_ecb,
     )
 }
@@ -152,7 +154,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
-bx lr",
+bx lr
+.p2align 5",
         vg_sm4_ecb = sym super::sm4::vg_sm4_ecb::vg_sm4_ecb,
     )
 }

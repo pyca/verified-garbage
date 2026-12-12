@@ -1729,3 +1729,4 @@ vg_secp256k1_mul:
 	ldr r11, [r12, #1532]
 	ldr lr, [r12, #1536]
 	bx lr
+	.p2align 5

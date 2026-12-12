@@ -2124,3 +2124,4 @@ vg_brainpoolp320r1_mul:
 	ldr r11, [r12, #1892]
 	ldr lr, [r12, #1896]
 	bx lr
+	.p2align 5

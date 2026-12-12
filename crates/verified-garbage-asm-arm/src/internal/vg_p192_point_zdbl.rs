@@ -104,7 +104,8 @@ movw r2, #3832
 movw r3, #3808
 bl {vg_p192_sub_mod_p}
 ldr lr, [r12, #3696]
-bx lr",
+bx lr
+.p2align 5",
         vg_p192_add_mod_p = sym crate::ec_p192::vg_p192_add_mod_p::vg_p192_add_mod_p,
         vg_p192_mul_mod_p = sym crate::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
         vg_p192_sub_mod_p = sym crate::ec_p192::vg_p192_sub_mod_p::vg_p192_sub_mod_p,

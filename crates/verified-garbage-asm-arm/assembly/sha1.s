@@ -27,6 +27,7 @@ vg_sha1_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha1_update:
 	sub sp, sp, #176
@@ -185,6 +186,7 @@ vg_sha1_update:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha1_finalize:
 	sub sp, sp, #176
@@ -305,6 +307,7 @@ vg_sha1_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sha1_digest:
 	sub sp, sp, #304
@@ -389,3 +392,4 @@ vg_sha1_digest:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

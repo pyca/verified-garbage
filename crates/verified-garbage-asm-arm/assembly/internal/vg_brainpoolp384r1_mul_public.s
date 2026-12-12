@@ -3024,3 +3024,4 @@ vg_brainpoolp384r1_mul_public:
 	ldr r11, [r12, #2252]
 	ldr lr, [r12, #2256]
 	bx lr
+	.p2align 5

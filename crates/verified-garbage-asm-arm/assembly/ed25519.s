@@ -47,6 +47,7 @@ vg_ed25519_key_pair_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ed25519_sign_expanded_umaal:
 	push {lr}
@@ -500,6 +501,7 @@ vg_ed25519_sign_expanded_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ed25519_verify_umaal:
 	push {lr}
@@ -652,6 +654,7 @@ vg_ed25519_verify_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ed25519_key_pair:
 	push {lr}
@@ -696,6 +699,7 @@ vg_ed25519_key_pair:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ed25519_sign_expanded:
 	push {lr}
@@ -1149,6 +1153,7 @@ vg_ed25519_sign_expanded:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ed25519_verify:
 	push {lr}
@@ -1301,3 +1306,4 @@ vg_ed25519_verify:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

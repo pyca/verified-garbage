@@ -213,7 +213,8 @@ ldr r10, [r12, #1432]
 ldr r11, [r12, #1436]
 ldr lr, [r12, #1440]
 add sp, sp, #1472
-bx lr",
+bx lr
+.p2align 5",
         vg_sm4_crypt8 = sym crate::sm4::vg_sm4_crypt8::vg_sm4_crypt8,
     )
 }

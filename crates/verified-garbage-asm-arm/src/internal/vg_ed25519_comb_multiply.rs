@@ -5623,7 +5623,8 @@ bne 20b
 movw r12, #8176
 add r12, r0, r12
 ldr lr, [r12, #0]
-bx lr",
+bx lr
+.p2align 5",
         VG_ED25519_COMB = sym crate::consts::VG_ED25519_COMB,
     )
 }

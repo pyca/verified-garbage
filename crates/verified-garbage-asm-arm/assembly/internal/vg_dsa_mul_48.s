@@ -232,3 +232,4 @@ vg_dsa_mul_48:
 	cmp r8, r9
 	bne 27b
 	bx lr
+	.p2align 5

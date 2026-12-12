@@ -270,3 +270,4 @@ vg_dsa_reduce_4:
 	ldr r11, [r12, #36]
 	ldr lr, [r12, #40]
 	bx lr
+	.p2align 5

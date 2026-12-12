@@ -1447,3 +1447,4 @@ vg_ecdsa_brainpoolp512r1_sign_k_umaal:
 	ldr r11, [r12, #28]
 	ldr lr, [r12, #32]
 	bx lr
+	.p2align 5

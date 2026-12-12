@@ -126,6 +126,7 @@ vg_camellia_cbc_encrypt_chained:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_camellia_cbc_decrypt_chained:
 	sub sp, sp, #88
@@ -718,3 +719,4 @@ vg_camellia_cbc_decrypt_chained:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

@@ -466,3 +466,4 @@ vg_dsa_context_16:
 	ldr r10, [r12, #1504]
 	ldr lr, [r12, #1508]
 	bx lr
+	.p2align 5

@@ -104,3 +104,4 @@ vg_brainpoolp256r1_point_zdbla:
 	bl {vg_brainpoolp256r1_sub_mod_p}
 	ldr lr, [r12, #3584]
 	bx lr
+	.p2align 5

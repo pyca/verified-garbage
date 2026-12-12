@@ -1401,3 +1401,4 @@ vg_dsa_pow2_32_8:
 	ldr r11, [r12, #36]
 	ldr lr, [r12, #40]
 	bx lr
+	.p2align 5

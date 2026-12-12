@@ -593,3 +593,4 @@ vg_seed_g8:
 	str r11, [r8, #188]
 	ldr lr, [r8, #220]
 	bx lr
+	.p2align 5

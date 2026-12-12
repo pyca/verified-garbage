@@ -163,3 +163,4 @@ vg_mlkem_decode_decompress:
 	bne 26b
 21:
 	bx lr
+	.p2align 5

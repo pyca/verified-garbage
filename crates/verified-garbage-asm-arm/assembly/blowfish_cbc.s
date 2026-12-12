@@ -91,6 +91,7 @@ vg_blowfish_cbc_encrypt_chained:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_blowfish_cbc_decrypt_chained:
 	sub sp, sp, #64
@@ -183,3 +184,4 @@ vg_blowfish_cbc_decrypt_chained:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

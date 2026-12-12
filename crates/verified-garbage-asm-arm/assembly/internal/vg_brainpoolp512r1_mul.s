@@ -2348,3 +2348,4 @@ vg_brainpoolp512r1_mul:
 	ldr r11, [r12, #2972]
 	ldr lr, [r12, #2976]
 	bx lr
+	.p2align 5

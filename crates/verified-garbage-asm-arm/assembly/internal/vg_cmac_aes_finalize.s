@@ -97,3 +97,4 @@ vg_cmac_aes_finalize:
 	ldr lr, [r5, #2072]
 	ldr r5, [r5, #2068]
 	bx lr
+	.p2align 5

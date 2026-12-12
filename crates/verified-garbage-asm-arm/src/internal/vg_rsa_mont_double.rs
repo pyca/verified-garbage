@@ -187,6 +187,7 @@ ldr r10, [sp, #28]
 ldr r11, [sp, #32]
 ldr lr, [sp, #36]
 ldr r12, [sp], #40
-bx lr",
+bx lr
+.p2align 5",
     )
 }

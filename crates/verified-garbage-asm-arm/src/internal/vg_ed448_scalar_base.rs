@@ -2685,7 +2685,8 @@ ldr r8, [r0, #16]
 ldr r9, [r0, #20]
 ldr r10, [r0, #24]
 ldr r11, [r0, #28]
-bx lr",
+bx lr
+.p2align 5",
         vg_gf448_r16_add = sym crate::ed448::vg_gf448_r16_add::vg_gf448_r16_add,
         vg_gf448_r16_sub = sym crate::ed448::vg_gf448_r16_sub::vg_gf448_r16_sub,
         vg_ed448_comb_select = sym crate::ed448::vg_ed448_comb_select::vg_ed448_comb_select,

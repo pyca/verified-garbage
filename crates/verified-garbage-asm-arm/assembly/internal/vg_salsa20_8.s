@@ -870,3 +870,4 @@ vg_salsa20_8:
 	add r2, r2, r3
 	str r2, [r0, #60]
 	bx lr
+	.p2align 5

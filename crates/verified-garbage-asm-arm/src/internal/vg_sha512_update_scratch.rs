@@ -128,7 +128,8 @@ ldr r9, [r3, #244]
 ldr r10, [r3, #248]
 ldr r11, [r3, #252]
 ldr lr, [r3, #256]
-bx lr",
+bx lr
+.p2align 5",
         vg_sha512_compress = sym crate::sha512::vg_sha512_compress::vg_sha512_compress,
     )
 }

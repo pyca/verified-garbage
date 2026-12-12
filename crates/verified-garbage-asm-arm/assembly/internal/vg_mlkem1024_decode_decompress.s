@@ -207,3 +207,4 @@ vg_mlkem1024_decode_decompress:
 	bne 23b
 21:
 	bx lr
+	.p2align 5

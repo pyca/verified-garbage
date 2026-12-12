@@ -323,6 +323,7 @@ vg_sm4_ofb:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sm4_ofb_final:
 	sub sp, sp, #80
@@ -439,3 +440,4 @@ vg_sm4_ofb_final:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

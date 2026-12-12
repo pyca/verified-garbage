@@ -94,3 +94,4 @@ vg_p256_point_zmadd:
 	bl {vg_p256_sub_mod_p}
 	ldr lr, [r12, #3584]
 	bx lr
+	.p2align 5

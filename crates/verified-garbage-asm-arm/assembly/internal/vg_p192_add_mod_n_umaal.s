@@ -87,3 +87,4 @@ vg_p192_add_mod_n_umaal:
 	ldr r7, [r12, #4068]
 	ldr r8, [r12, #4072]
 	bx lr
+	.p2align 5

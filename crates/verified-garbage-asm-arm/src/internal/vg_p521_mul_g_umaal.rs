@@ -1861,7 +1861,8 @@ ldr r8, [r12, #2248]
 ldr r9, [r12, #2252]
 ldr r11, [r12, #2260]
 ldr lr, [r12, #2264]
-bx lr",
+bx lr
+.p2align 5",
         vg_p521_mul_mod_n_umaal = sym crate::ec_p521::vg_p521_mul_mod_n_umaal::vg_p521_mul_mod_n_umaal,
         vg_p521_sub_mod_p_umaal = sym crate::ec_p521::vg_p521_sub_mod_p_umaal::vg_p521_sub_mod_p_umaal,
         vg_p521_mul_mod_p_umaal = sym crate::ec_p521::vg_p521_mul_mod_p_umaal::vg_p521_mul_mod_p_umaal,

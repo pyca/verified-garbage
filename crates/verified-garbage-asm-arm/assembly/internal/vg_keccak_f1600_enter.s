@@ -769,3 +769,4 @@ vg_keccak_f1600_enter:
 	movt r12, #32768
 	str r12, [r1, #388]
 	bx lr
+	.p2align 5

@@ -222,3 +222,4 @@ vg_pbkdf2_hmac_sha1:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

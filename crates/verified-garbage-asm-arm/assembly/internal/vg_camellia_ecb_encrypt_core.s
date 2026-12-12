@@ -205,3 +205,4 @@ vg_camellia_ecb_encrypt_core:
 	ldr lr, [r12, #2504]
 	add sp, sp, #2816
 	bx lr
+	.p2align 5

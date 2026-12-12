@@ -99,3 +99,4 @@ vg_p192_point_zdbl:
 	bl {vg_p192_sub_mod_p}
 	ldr lr, [r12, #3696]
 	bx lr
+	.p2align 5

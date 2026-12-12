@@ -2754,6 +2754,7 @@ str r5, [r8, #2620]
 str r6, [r8, #2636]
 str r7, [r8, #2652]
 ldr lr, [r8, #2516]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

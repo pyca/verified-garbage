@@ -35,6 +35,7 @@ vg_poly1305_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_poly1305_update_umaal:
 	sub sp, sp, #144
@@ -336,6 +337,7 @@ vg_poly1305_update_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_poly1305_finalize_umaal:
 	sub sp, sp, #144
@@ -539,6 +541,7 @@ vg_poly1305_finalize_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_poly1305_update:
 	sub sp, sp, #144
@@ -1683,6 +1686,7 @@ vg_poly1305_update:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_poly1305_finalize:
 	sub sp, sp, #144
@@ -2411,3 +2415,4 @@ vg_poly1305_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

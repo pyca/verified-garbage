@@ -66,6 +66,7 @@ vg_blake2s_init:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_blake2s_update:
 	sub sp, sp, #256
@@ -237,6 +238,7 @@ vg_blake2s_update:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_blake2s_finalize:
 	sub sp, sp, #256
@@ -348,3 +350,4 @@ vg_blake2s_finalize:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

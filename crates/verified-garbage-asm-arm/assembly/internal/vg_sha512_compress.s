@@ -7188,3 +7188,4 @@ vg_sha512_compress:
 	ldr r10, [r3, #216]
 	ldr r11, [r3, #220]
 	bx lr
+	.p2align 5

@@ -103,6 +103,7 @@ vg_seed_ofb:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_seed_ofb_final:
 	sub sp, sp, #80
@@ -219,3 +220,4 @@ vg_seed_ofb_final:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

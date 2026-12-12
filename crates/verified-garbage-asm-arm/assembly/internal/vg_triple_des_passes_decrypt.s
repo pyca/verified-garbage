@@ -4796,3 +4796,4 @@ vg_triple_des_passes_decrypt:
 	str r0, [r3, #284]
 	ldr lr, [r3, #24]
 	bx lr
+	.p2align 5

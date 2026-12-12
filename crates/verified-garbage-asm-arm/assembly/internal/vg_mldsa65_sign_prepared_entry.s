@@ -17,3 +17,4 @@ vg_mldsa65_sign_prepared_entry:
 	mov lr, r4
 	ldr r4, [sp], #8
 	bx lr
+	.p2align 5

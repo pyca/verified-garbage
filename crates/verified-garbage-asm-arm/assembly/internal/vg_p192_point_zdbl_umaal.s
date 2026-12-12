@@ -99,3 +99,4 @@ vg_p192_point_zdbl_umaal:
 	bl {vg_p192_sub_mod_p_umaal}
 	ldr lr, [r12, #3696]
 	bx lr
+	.p2align 5

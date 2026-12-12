@@ -690,3 +690,4 @@ vg_rsa_check_key_div_umaal:
 	str r0, [r8, #72]
 	ldr lr, [r8, #112]
 	bx lr
+	.p2align 5

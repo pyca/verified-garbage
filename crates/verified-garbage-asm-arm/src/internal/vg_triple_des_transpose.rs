@@ -917,6 +917,7 @@ str r8, [r3, #272]
 str r9, [r3, #276]
 str r10, [r3, #280]
 str r11, [r3, #284]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

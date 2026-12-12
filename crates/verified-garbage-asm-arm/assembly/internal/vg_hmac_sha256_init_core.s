@@ -212,3 +212,4 @@ vg_hmac_sha256_init_core:
 	ldr r11, [r11, #864]
 	add sp, sp, #1632
 	b 21b
+	.p2align 5

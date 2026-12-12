@@ -665,6 +665,7 @@ eor r3, r3, r12
 eor r2, r2, r12, ror #16
 str r2, [r0, #192]
 str r3, [r0, #196]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

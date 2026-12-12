@@ -872,3 +872,4 @@ vg_rc2_expand_key:
 	ldr r11, [r12, #28]
 	ldr lr, [r12, #32]
 	bx lr
+	.p2align 5

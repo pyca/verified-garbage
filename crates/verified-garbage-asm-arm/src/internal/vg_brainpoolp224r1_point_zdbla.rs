@@ -109,7 +109,8 @@ movw r2, #3744
 movw r3, #3712
 bl {vg_brainpoolp224r1_sub_mod_p}
 ldr lr, [r12, #3584]
-bx lr",
+bx lr
+.p2align 5",
         vg_brainpoolp224r1_add_mod_p = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_add_mod_p::vg_brainpoolp224r1_add_mod_p,
         vg_brainpoolp224r1_mul_mod_p = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_p::vg_brainpoolp224r1_mul_mod_p,
         vg_brainpoolp224r1_sub_mod_p = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_sub_mod_p::vg_brainpoolp224r1_sub_mod_p,

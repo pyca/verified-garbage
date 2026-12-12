@@ -223,6 +223,7 @@ ldr r5, [r12, #3980]
 ldr r6, [r12, #3984]
 ldr r7, [r12, #3988]
 ldr r8, [r12, #3992]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

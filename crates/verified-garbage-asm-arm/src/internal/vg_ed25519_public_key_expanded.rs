@@ -267,7 +267,8 @@ add sp, sp, #248
 add sp, sp, #24
 ldr r12, [sp], #4
 ldr lr, [sp], #4
-bx lr",
+bx lr
+.p2align 5",
         vg_ed25519_scalar_base = sym crate::ed25519::vg_ed25519_scalar_base::vg_ed25519_scalar_base,
     )
 }

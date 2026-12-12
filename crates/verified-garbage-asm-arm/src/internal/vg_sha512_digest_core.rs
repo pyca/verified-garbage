@@ -69,7 +69,8 @@ ldr r10, [r11, #296]
 ldr lr, [r11, #300]
 ldr r11, [r11, #304]
 add sp, sp, #568
-bx lr",
+bx lr
+.p2align 5",
         vg_sha512_init_core = sym crate::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch = sym crate::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
         vg_sha512_finalize_scratch = sym crate::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,

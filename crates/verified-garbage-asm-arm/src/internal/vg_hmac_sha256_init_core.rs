@@ -217,7 +217,8 @@ ldr r10, [r11, #856]
 ldr lr, [r11, #860]
 ldr r11, [r11, #864]
 add sp, sp, #1632
-b 21b",
+b 21b
+.p2align 5",
         vg_sha256_init_core = sym crate::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_compress = sym crate::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_sha256_update_scratch = sym crate::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,

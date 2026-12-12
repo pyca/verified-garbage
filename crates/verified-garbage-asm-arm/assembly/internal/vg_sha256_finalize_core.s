@@ -105,3 +105,4 @@ vg_sha256_finalize_core:
 	ldr lr, [r3, #144]
 	add sp, sp, #624
 	bx lr
+	.p2align 5

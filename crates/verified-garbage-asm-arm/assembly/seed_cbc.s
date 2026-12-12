@@ -111,6 +111,7 @@ vg_seed_cbc_encrypt_chained:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_seed_cbc_decrypt_chained:
 	sub sp, sp, #80
@@ -696,3 +697,4 @@ vg_seed_cbc_decrypt_chained:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

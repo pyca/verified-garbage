@@ -334,3 +334,4 @@ vg_p192_sub_mod_p:
 	ldr r9, [r12, #4076]
 	ldr lr, [r12, #4080]
 	bx lr
+	.p2align 5

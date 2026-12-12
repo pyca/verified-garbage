@@ -879,3 +879,4 @@ vg_ecdsa_secp256k1_sign_k:
 	ldr r11, [r12, #28]
 	ldr lr, [r12, #32]
 	bx lr
+	.p2align 5

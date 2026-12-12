@@ -1522,3 +1522,4 @@ vg_dsa_probable_prime:
 	ldr r12, [sp], #56
 	add sp, sp, #32
 	bx lr
+	.p2align 5

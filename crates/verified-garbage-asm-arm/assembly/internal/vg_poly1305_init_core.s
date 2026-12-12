@@ -29,3 +29,4 @@ vg_poly1305_init_core:
 	str r2, [r0, #16]
 	str r2, [r0, #20]
 	bx lr
+	.p2align 5

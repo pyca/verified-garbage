@@ -30,3 +30,4 @@ vg_sha224_init_core:
 	movt r12, #48890
 	str r12, [r0, #28]
 	bx lr
+	.p2align 5

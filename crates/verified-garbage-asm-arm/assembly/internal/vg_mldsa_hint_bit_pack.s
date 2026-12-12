@@ -40,3 +40,4 @@ vg_mldsa_hint_bit_pack:
 	ldr r5, [sp, #4]
 	ldr r4, [sp], #8
 	bx lr
+	.p2align 5

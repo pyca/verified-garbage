@@ -708,3 +708,4 @@ vg_ed448_scalar_reduce:
 	ldr r10, [r0, #24]
 	ldr r11, [r0, #28]
 	bx lr
+	.p2align 5

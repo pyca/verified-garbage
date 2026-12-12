@@ -842,6 +842,7 @@ vg_ec_brainpoolp320r1_compress_public_key:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ec_brainpoolp320r1_decompress_public_key:
 	mov r12, r2
@@ -1681,6 +1682,7 @@ vg_ec_brainpoolp320r1_decompress_public_key:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ec_brainpoolp320r1_compress_public_key_umaal:
 	mov r12, r2
@@ -2520,6 +2522,7 @@ vg_ec_brainpoolp320r1_compress_public_key_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_ec_brainpoolp320r1_decompress_public_key_umaal:
 	mov r12, r2
@@ -3359,3 +3362,4 @@ vg_ec_brainpoolp320r1_decompress_public_key_umaal:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

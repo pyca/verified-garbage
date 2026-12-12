@@ -1192,6 +1192,7 @@ vg_cast5_expand_key:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_cast5_ecb_encrypt:
 	ldr r12, [sp, #0]
@@ -1642,6 +1643,7 @@ vg_cast5_ecb_encrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_cast5_ecb_decrypt:
 	ldr r12, [sp, #0]
@@ -2096,3 +2098,4 @@ vg_cast5_ecb_decrypt:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

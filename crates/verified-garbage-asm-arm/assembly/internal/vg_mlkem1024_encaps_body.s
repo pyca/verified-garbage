@@ -506,3 +506,4 @@ vg_mlkem1024_encaps_body:
 	ldr r11, [r3, #868]
 	ldr lr, [r3, #872]
 	bx lr
+	.p2align 5

@@ -104,7 +104,8 @@ movw r2, #3744
 movw r3, #3712
 bl {vg_p224_sub_mod_p}
 ldr lr, [r12, #3584]
-bx lr",
+bx lr
+.p2align 5",
         vg_p224_add_mod_p = sym crate::ec_p224::vg_p224_add_mod_p::vg_p224_add_mod_p,
         vg_p224_mul_mod_p = sym crate::ec_p224::vg_p224_mul_mod_p::vg_p224_mul_mod_p,
         vg_p224_sub_mod_p = sym crate::ec_p224::vg_p224_sub_mod_p::vg_p224_sub_mod_p,

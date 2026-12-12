@@ -100,7 +100,8 @@ movw r2, #3776
 movw r3, #3744
 bl {vg_p224_sub_mod_p_umaal}
 ldr lr, [r12, #3584]
-bx lr",
+bx lr
+.p2align 5",
         vg_p224_mul_mod_p_umaal = sym crate::ec_p224::vg_p224_mul_mod_p_umaal::vg_p224_mul_mod_p_umaal,
         vg_p224_sub_mod_p_umaal = sym crate::ec_p224::vg_p224_sub_mod_p_umaal::vg_p224_sub_mod_p_umaal,
     )

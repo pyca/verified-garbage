@@ -5259,3 +5259,4 @@ vg_blake2b_compress:
 	ldr r11, [r3, #156]
 	ldr lr, [r3, #160]
 	bx lr
+	.p2align 5

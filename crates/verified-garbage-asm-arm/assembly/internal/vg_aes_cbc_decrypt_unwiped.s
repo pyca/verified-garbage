@@ -403,3 +403,4 @@ vg_aes_cbc_decrypt_unwiped:
 	ldr lr, [r10, #2092]
 	ldr r10, [r10, #2088]
 	bx lr
+	.p2align 5

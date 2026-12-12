@@ -672,3 +672,4 @@ vg_keccak_squeeze_scratch:
 	ldr r7, [r1, #524]
 	ldr lr, [r1, #528]
 	bx lr
+	.p2align 5

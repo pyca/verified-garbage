@@ -1091,6 +1091,7 @@ str r0, [r12, #0]
 str r1, [r12, #4]
 str r2, [r12, #8]
 str r3, [r12, #12]
-bx lr",
+bx lr
+.p2align 5",
     )
 }

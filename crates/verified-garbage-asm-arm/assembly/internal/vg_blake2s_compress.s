@@ -1291,3 +1291,4 @@ vg_blake2s_compress:
 	ldr r11, [r12, #136]
 	ldr lr, [r12, #140]
 	bx lr
+	.p2align 5

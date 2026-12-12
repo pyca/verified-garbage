@@ -82,3 +82,4 @@ vg_aes_ctr_entry:
 	ldr lr, [r10, #2092]
 	ldr r10, [r10, #2088]
 	bx lr
+	.p2align 5

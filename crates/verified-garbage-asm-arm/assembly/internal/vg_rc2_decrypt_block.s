@@ -2232,3 +2232,4 @@ vg_rc2_decrypt_block:
 	ldr r11, [r2, #28]
 	ldr lr, [r2, #32]
 	bx lr
+	.p2align 5

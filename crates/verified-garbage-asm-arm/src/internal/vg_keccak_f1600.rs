@@ -32,7 +32,8 @@ ldr r9, [r1, #416]
 ldr r10, [r1, #420]
 ldr r11, [r1, #424]
 ldr lr, [r1, #428]
-bx lr",
+bx lr
+.p2align 5",
         vg_keccak_f1600_enter = sym crate::ed448::vg_keccak_f1600_enter::vg_keccak_f1600_enter,
         vg_keccak_f1600_rounds = sym crate::ed448::vg_keccak_f1600_rounds::vg_keccak_f1600_rounds,
         vg_keccak_f1600_leave = sym crate::ed448::vg_keccak_f1600_leave::vg_keccak_f1600_leave,

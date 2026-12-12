@@ -788,7 +788,8 @@ ldr r10, [r12, #728]
 ldr r11, [r12, #732]
 ldr lr, [r12, #736]
 add sp, sp, #752
-bx lr",
+bx lr
+.p2align 5",
         vg_seed_g8 = sym crate::seed::vg_seed_g8::vg_seed_g8,
     )
 }

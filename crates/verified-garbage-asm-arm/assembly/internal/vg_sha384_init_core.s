@@ -54,3 +54,4 @@ vg_sha384_init_core:
 	movt r12, #18357
 	str r12, [r0, #60]
 	bx lr
+	.p2align 5

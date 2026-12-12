@@ -24,3 +24,4 @@ vg_brainpoolp320r1_point_ztoh:
 	bl {vg_brainpoolp320r1_mul_mod_p}
 	ldr lr, [r12, #3472]
 	bx lr
+	.p2align 5

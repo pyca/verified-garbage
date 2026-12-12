@@ -869,3 +869,4 @@ vg_mlkem_inv_ntt:
 	ldr r10, [r1, #532]
 	ldr r11, [r1, #536]
 	bx lr
+	.p2align 5

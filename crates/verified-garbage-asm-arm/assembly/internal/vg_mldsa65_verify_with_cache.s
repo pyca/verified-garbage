@@ -1953,3 +1953,4 @@ vg_mldsa65_verify_with_cache:
 	ldr r11, [r3, #868]
 	ldr lr, [r3, #872]
 	bx lr
+	.p2align 5

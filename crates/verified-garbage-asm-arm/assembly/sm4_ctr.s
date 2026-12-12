@@ -184,6 +184,7 @@ vg_sm4_ctr:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5
 
 vg_sm4_ctr_final:
 	sub sp, sp, #64
@@ -274,3 +275,4 @@ vg_sm4_ctr_final:
 	mov r12, #0
 	cmp r2, r2
 	bx lr
+	.p2align 5

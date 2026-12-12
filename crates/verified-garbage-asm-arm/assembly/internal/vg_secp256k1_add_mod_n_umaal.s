@@ -109,3 +109,4 @@ vg_secp256k1_add_mod_n_umaal:
 	ldr r7, [r12, #4052]
 	ldr r8, [r12, #4056]
 	bx lr
+	.p2align 5

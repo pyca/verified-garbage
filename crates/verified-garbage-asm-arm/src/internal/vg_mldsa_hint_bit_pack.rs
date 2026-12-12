@@ -45,6 +45,7 @@ subs r4, r4, #1
 bne 21b
 ldr r5, [sp, #4]
 ldr r4, [sp], #8
-bx lr",
+bx lr
+.p2align 5",
     )
 }

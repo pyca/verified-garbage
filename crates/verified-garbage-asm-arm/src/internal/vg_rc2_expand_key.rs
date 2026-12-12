@@ -877,7 +877,8 @@ ldr r9, [r12, #20]
 ldr r10, [r12, #24]
 ldr r11, [r12, #28]
 ldr lr, [r12, #32]
-bx lr",
+bx lr
+.p2align 5",
         VG_RC2_PITABLE = sym crate::consts::VG_RC2_PITABLE,
     )
 }
