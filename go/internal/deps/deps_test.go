@@ -11,7 +11,7 @@ func TestRegister(t *testing.T) {
 	use := true
 	Register("nistec", "TEST", &use)
 	got := Implementations[len(Implementations)-1]
-	if len(Implementations) != len(saved)+1 || got.Name != "TEST" || !got.Available || got.Toggle != &use {
+	if len(Implementations) != len(saved)+1 || got.Package != "nistec" || got.Name != "TEST" || !got.Available || got.Toggle != &use {
 		t.Fatalf("Register recorded %+v", got)
 	}
 }
