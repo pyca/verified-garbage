@@ -98,10 +98,34 @@ def zeroRegion (n : Nat) : List Instr :=
   if n < 512 then stores 0 (n / 8)
   else stores 0 16 ++ zeroBlocks ((n - 128) / 128) ++ stores 0 ((n - 128 * ((n - 128) / 128)) / 8)
 
+/-- A pass of `zeroBlocksL`'s loop: the next 128-byte block zeroed (as
+`zeroBlocks` zeroes it), and the passes left, in `r11`, one fewer. -/
+def blockPass : List Instr := [.addi .r12 .r12 128, .dcbz .r12 .r0, .subi .r11 .r11 1]
+
+/-- A pass of `storesL`'s loop: the 64 bytes at `r12` zeroed with `r0`, then
+`r12` past them, and the passes left, in `r11`, one fewer. -/
+def storePass : List Instr := stores 0 8 ++ [.addi .r12 .r12 64, .subi .r11 .r11 1]
+
+/-- The fewest bytes a region has that `zeroRegionL` zeroes with loops. -/
+def loopMin : Nat := 128
+
+/-- `zeroRegion n`, but from `loopMin` bytes with loops, counted in `r11`,
+which they leave zero: below 512 bytes, 64 bytes a pass of `storePass`,
+then the doublewords left; from 512, the `dcbz`s of `zeroBlocks` as passes
+of `blockPass`. -/
+def zeroRegionL (n : Nat) : Prog isa :=
+  if n < loopMin then .block (stores 0 (n / 8))
+  else if n < 512 then
+    .seq (.block [.li .r11 (n / 64)]) (.seq (.loop (.block storePass) (.nonzero .d .r11)) (.block (stores 0 (n % 64 / 8))))
+  else
+    .seq (.block (stores 0 16 ++ [.li .r11 ((n - 128) / 128)]))
+      (.seq (.loop (.block blockPass) (.nonzero .d .r11))
+        (.block (stores 0 ((n - 128 * ((n - 128) / 128)) / 8))))
+
 /-- A frame of `b` bytes whose region, the `b - 32` bytes below the stack
 pointer, it zeroes. -/
 def wipeFrame (b : Nat) : Prog isa :=
-  .frame (.alloc b) (.block (.addSp .r12 32 :: zeroRegion (b - 32))) (.free b)
+  .frame (.alloc b) (.seq (.block [.addSp .r12 32]) (zeroRegionL (b - 32))) (.free b)
 
 /-- Zero the stack below `r1` in levels of the sizes `cs` (see the module
 docs). -/
