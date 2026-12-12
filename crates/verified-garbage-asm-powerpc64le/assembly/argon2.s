@@ -2888,6 +2888,8 @@ vg_argon2:
 	li %r0, 0
 	stdu %r1, -384(%r1)
 	addi %r12, %r1, 32
+	li %r11, 5
+225:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -2896,42 +2898,14 @@ vg_argon2:
 	std %r0, 40(%r12)
 	std %r0, 48(%r12)
 	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
-	std %r0, 160(%r12)
-	std %r0, 168(%r12)
-	std %r0, 176(%r12)
-	std %r0, 184(%r12)
-	std %r0, 192(%r12)
-	std %r0, 200(%r12)
-	std %r0, 208(%r12)
-	std %r0, 216(%r12)
-	std %r0, 224(%r12)
-	std %r0, 232(%r12)
-	std %r0, 240(%r12)
-	std %r0, 248(%r12)
-	std %r0, 256(%r12)
-	std %r0, 264(%r12)
-	std %r0, 272(%r12)
-	std %r0, 280(%r12)
-	std %r0, 288(%r12)
-	std %r0, 296(%r12)
-	std %r0, 304(%r12)
-	std %r0, 312(%r12)
-	std %r0, 320(%r12)
-	std %r0, 328(%r12)
-	std %r0, 336(%r12)
-	std %r0, 344(%r12)
+	addi %r12, %r12, 64
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 225b
+	std %r0, 0(%r12)
+	std %r0, 8(%r12)
+	std %r0, 16(%r12)
+	std %r0, 24(%r12)
 	addi %r1, %r1, 384
 	li %r3, 0
 	li %r4, 0

@@ -38,13 +38,13 @@ instance : RegIdx FReg := ⟨FReg.ctorIdx, fun {a b} h => by
 /-- `Clear.WF`, as a Boolean. -/
 def wfB (cl : Clear) (cs : List Nat) : Bool :=
   ((cs.isEmpty && !cl.ca) || cl.r0) && (cs.isEmpty || cl.gs.contains .r12) &&
-    cl.gs.all scratchRegs.contains
+    (!wipeLoops cs || cl.gs.contains .r11) && cl.gs.all scratchRegs.contains
 
 theorem wf_of_wfB {cl : Clear} {cs : List Nat} (h : wfB cl cs = true) : cl.WF cs := by
   simp only [wfB, Bool.and_eq_true, Bool.or_eq_true, List.isEmpty_iff, Bool.not_eq_true',
     List.all_eq_true, List.contains_iff_mem] at h
-  obtain ⟨⟨h0, h12⟩, hg⟩ := h
-  refine ⟨fun hc => ?_, fun hc => ?_, hg⟩
+  obtain ⟨⟨⟨h0, h12⟩, h11⟩, hg⟩ := h
+  refine ⟨fun hc => ?_, fun hc => ?_, fun hc => ?_, hg⟩
   · rcases h0 with ⟨he, hca⟩ | h0
     · rcases hc with hc | hc
       · exact absurd he hc
@@ -53,6 +53,9 @@ theorem wf_of_wfB {cl : Clear} {cs : List Nat} (h : wfB cl cs = true) : cl.WF cs
   · rcases h12 with he | h12
     · exact absurd he hc
     · exact h12
+  · rcases h11 with he | h11
+    · rw [hc] at he; cases he
+    · exact h11
 
 /-- The general-purpose registers the tail leaves as the code left them: the
 volatile ones `cl` does not zero, and `r3` unless `cl.r3`. -/

@@ -20,8 +20,10 @@ where its Rust caller cannot clear it (`PPC64LE.NoResidue`), as
   frame will be, then a frame of `c` bytes, inside which the next levels run;
   the last level is one frame of `c` bytes, whose header is the bottom 32
   bytes. Each frame's region is zeroed from its base, `r12` (`addi r12, r1,
-  32`), with `r0` zero (`zeroRegion`): a region of fewer than 512 bytes by
-  `std r0, 8k(r12)`; a larger one by `std`s of its first 128 bytes, then
+  32`), with `r0` zero (`zeroRegion`): a region of fewer than 128 bytes by
+  `std r0, 8k(r12)`; one of 128 to 511 bytes by a loop of such `std`s over 64
+  bytes a pass, which moves `r12` and counts its passes in `r11`
+  (`regionBody`), then `std`s of the rest; a larger one by `std`s of its first 128 bytes, then
   `addi r12, r12, 128; dcbz r12, r0`, each zeroing the 128-byte block that
   holds `r12` (`dcbz`, `TCB/PPC64LE/Isa.lean`), for as long as that block
   ends within the region, then `std`s from the last `r12` to the region's
@@ -98,10 +100,35 @@ def zeroRegion (n : Nat) : List Instr :=
   if n < 512 then stores 0 (n / 8)
   else stores 0 16 ++ zeroBlocks ((n - 128) / 128) ++ stores 0 ((n - 128 * ((n - 128) / 128)) / 8)
 
+/-- Whether `regionBody n` zeroes its `n` bytes by a loop: from 128 bytes up
+to the 512 from which `zeroRegion` uses `dcbz`. -/
+def loopR (n : Nat) : Bool := decide (128 ≤ n) && decide (n < 512)
+
+/-- A pass of `regionBody`'s loop: the 64 bytes at `r12` zeroed with `r0`,
+then `r12` moved past them and the passes left, in `r11`, counted down. -/
+def wipePass : List Instr :=
+  stores 0 8 ++ [.addi .r12 .r12 64, .subi .r11 .r11 1]
+
+/-- Zero the `n` bytes 32 above the stack pointer, from `r12` their base
+(`addi r12, r1, 32`): by `zeroRegion`, but where `loopR n`, 64 bytes a pass
+of a loop (`wipePass`, its passes counted in `r11`), then the rest. -/
+def regionBody (n : Nat) : Prog isa :=
+  if loopR n then
+    .seq (.block [.addSp .r12 32, .li .r11 (n / 64)])
+      (.seq (.loop (.block wipePass) (.nonzero .d .r11)) (.block (stores 0 (n % 64 / 8))))
+  else .block (.addSp .r12 32 :: zeroRegion n)
+
 /-- A frame of `b` bytes whose region, the `b - 32` bytes below the stack
 pointer, it zeroes. -/
 def wipeFrame (b : Nat) : Prog isa :=
-  .frame (.alloc b) (.block (.addSp .r12 32 :: zeroRegion (b - 32))) (.free b)
+  .frame (.alloc b) (regionBody (b - 32)) (.free b)
+
+/-- Whether the frames of `wipe cs` zero any region by a loop (`loopR`), which
+writes `r11`. -/
+def wipeLoops : List Nat → Bool
+  | [] => false
+  | [c] => loopR (c - 32)
+  | c :: c' :: cs => loopR c || wipeLoops (c' :: cs)
 
 /-- Zero the stack below `r1` in levels of the sizes `cs` (see the module
 docs). -/
@@ -127,7 +154,7 @@ def chunks (n : Nat) : List Nat := chunksAux (n / 3968 + 1) n
 the zero the wipe stores and `addc` adds; so it must be when there are
 levels or CA to clear), the bits of `r3` above the result's, the scratch
 registers `gs` (of `scratchRegs`; `r12` when there are levels, which the wipe
-writes), CA, the vector registers `vs`, and the vector-scalar registers
+writes, and `r11` when it loops, `wipeLoops`), CA, the vector registers `vs`, and the vector-scalar registers
 `fs` of `vs0`–`vs13`. -/
 structure Clear where
   r0 : Bool

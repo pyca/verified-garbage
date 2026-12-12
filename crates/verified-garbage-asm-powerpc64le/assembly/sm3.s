@@ -196,6 +196,8 @@ vg_sm3_update:
 	li %r0, 0
 	stdu %r1, -240(%r1)
 	addi %r12, %r1, 32
+	li %r11, 3
+227:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -204,24 +206,12 @@ vg_sm3_update:
 	std %r0, 40(%r12)
 	std %r0, 48(%r12)
 	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
-	std %r0, 160(%r12)
-	std %r0, 168(%r12)
-	std %r0, 176(%r12)
-	std %r0, 184(%r12)
-	std %r0, 192(%r12)
-	std %r0, 200(%r12)
+	addi %r12, %r12, 64
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 227b
+	std %r0, 0(%r12)
+	std %r0, 8(%r12)
 	addi %r1, %r1, 240
 	li %r3, 0
 	li %r4, 0
@@ -347,6 +337,8 @@ vg_sm3_finalize:
 	li %r0, 0
 	stdu %r1, -240(%r1)
 	addi %r12, %r1, 32
+	li %r11, 3
+29:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -355,24 +347,12 @@ vg_sm3_finalize:
 	std %r0, 40(%r12)
 	std %r0, 48(%r12)
 	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
-	std %r0, 160(%r12)
-	std %r0, 168(%r12)
-	std %r0, 176(%r12)
-	std %r0, 184(%r12)
-	std %r0, 192(%r12)
-	std %r0, 200(%r12)
+	addi %r12, %r12, 64
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 29b
+	std %r0, 0(%r12)
+	std %r0, 8(%r12)
 	addi %r1, %r1, 240
 	li %r3, 0
 	li %r4, 0

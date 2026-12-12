@@ -37,6 +37,8 @@ vg_cmac_aes_init:
 	li %r0, 0
 	stdu %r1, -160(%r1)
 	addi %r12, %r1, 32
+	li %r11, 2
+20:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -45,14 +47,10 @@ vg_cmac_aes_init:
 	std %r0, 40(%r12)
 	std %r0, 48(%r12)
 	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
+	addi %r12, %r12, 64
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 20b
 	addi %r1, %r1, 160
 	li %r3, 0
 	li %r4, 0
@@ -190,6 +188,8 @@ vg_cmac_aes_absorb:
 	li %r0, 0
 	stdu %r1, -160(%r1)
 	addi %r12, %r1, 32
+	li %r11, 2
+211:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -198,14 +198,10 @@ vg_cmac_aes_absorb:
 	std %r0, 40(%r12)
 	std %r0, 48(%r12)
 	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
+	addi %r12, %r12, 64
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 211b
 	addi %r1, %r1, 160
 	li %r3, 0
 	li %r4, 0
@@ -259,6 +255,8 @@ vg_cmac_aes_finish:
 	li %r0, 0
 	stdu %r1, -160(%r1)
 	addi %r12, %r1, 32
+	li %r11, 2
+21:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -267,14 +265,10 @@ vg_cmac_aes_finish:
 	std %r0, 40(%r12)
 	std %r0, 48(%r12)
 	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
+	addi %r12, %r12, 64
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 21b
 	addi %r1, %r1, 160
 	li %r5, 0
 	li %r6, 0
