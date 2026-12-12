@@ -273,16 +273,25 @@ structure Artifact (target : Target) where
   parameter (`Param.table`), tables of the interface the parameter names, and
   every table of that interface on the target, of which the Rust caller may
   pass any (`Rust.checkFnTables`). So `contract` is one for the calling convention
-  `((target.abi.withConsts consts).withFns fns).withTables api.sig tables`. -/
+  `(((target.abi.withConsts consts).withFns fns).withTables api.sig
+  tables).withDistinctFns distinctFns`. -/
   tables : List (String × List FnTable) := []
   /-- The functions whose addresses the contract makes public
   (`Abi.withFns`), each an artifact or an internal function of the target
   (`Rust.checkFns`). -/
   fns : List String := []
+  /-- The functions whose addresses the contract makes public and distinct
+  (`Abi.withDistinctFns`): those the selectors the code calls through may
+  jump to (`Code.tail` in `TCB/Code.lean`), whose addresses the code forms
+  itself, so that, unlike `fns`, no caller passes them, and a Go stub
+  (`Go.Arch.checkStub`) does not refuse them. Each is an artifact or an internal function of the target, listed
+  once (`Rust.checkFns`). -/
+  distinctFns : List String := []
   code : Prog target.isa
   contract : Contract target.isa
   /-- The proof, for a result of `api.sig.retBits` bits at the target's pointer
-  width (which `Abi.withConsts`, `Abi.withFns` and `Abi.withTables` leave as
+  width (which `Abi.withConsts`, `Abi.withFns`, `Abi.withTables` and
+  `Abi.withDistinctFns` leave as
   it is: they change only what the calling convention reads and requires). -/
   verified : VerifiedScrubbed target code contract (api.sig.retBits target.abi.ptrBits)
   /-- `Sig.contract`'s `stack` for `contract` (see `ofSig`). -/
@@ -294,7 +303,8 @@ structure Artifact (target : Target) where
   buffers are. -/
   ofSig : ∃ pre post leak,
       contract = api.sig.contract
-        (((target.abi.withConsts consts).withFns fns).withTables api.sig tables)
+        ((((target.abi.withConsts consts).withFns fns).withTables api.sig tables).withDistinctFns
+          distinctFns)
         pre post api.writeArgs stack leak := by
     exact ⟨_, _, _, rfl⟩
   /-- `contract` is `api.contracts` on the target, for `stack`: an artifact is
@@ -302,7 +312,8 @@ structure Artifact (target : Target) where
   the artifact is built. The emitter refuses one whose `Api` has none
   (`Rust.checkApi`). -/
   ofApi : api.contracts.elim True fun f =>
-      contract = f (((target.abi.withConsts consts).withFns fns).withTables api.sig tables) stack := by
+      contract = f ((((target.abi.withConsts consts).withFns fns).withTables api.sig
+          tables).withDistinctFns distinctFns) stack := by
     first | exact True.intro | exact rfl
   /-- The code changes the stack pointer only by calls and returns and by
   the pushes and pops of frames, which are nested: no other instruction of
@@ -543,6 +554,9 @@ structure Registration (api : Api) (target : Target) where
   consts : ConstsOf contract := by consts_of
   /-- `Artifact.fns`. -/
   fns : FnsOf contract := by fns_of
+  /-- `Artifact.distinctFns`, which a registration whose contract has them
+  states. -/
+  distinctFns : List String := []
   /-- The proof: that the code meets `contract` in constant time and returns
   without secret residue. Its result's bits are `api.sig.retBits` at the
   target's pointer width, as `Artifact.verified`'s. -/
@@ -551,12 +565,14 @@ structure Registration (api : Api) (target : Target) where
   a registration never states it. -/
   stack : StackOf contract := by stack_of
   ofApi : contract =
-      api.contract (((target.abi.withConsts consts).withFns fns).withTables api.sig tables) stack := by
+      api.contract ((((target.abi.withConsts consts).withFns fns).withTables api.sig
+          tables).withDistinctFns distinctFns) stack := by
     exact rfl
   /-- `Artifact.ofSig`. -/
   ofSig : ∃ pre post leak,
       contract = api.sig.contract
-        (((target.abi.withConsts consts).withFns fns).withTables api.sig tables) pre post
+        ((((target.abi.withConsts consts).withFns fns).withTables api.sig tables).withDistinctFns
+          distinctFns) pre post
         api.writeArgs stack leak := by
     of_sig
   /-- `Artifact.spSafe`. -/
@@ -582,9 +598,9 @@ structure Registration (api : Api) (target : Target) where
   notWith : List String := []
 
 /-- The artifact of the implementation `r` of `api` on `target`: its name is
-`api`'s followed by `r.suffix`, and its contract `api`'s on `target`, for `r.consts`, `r.fns`, `r.tables` and
-`r.stack` (`Api.contract`); its CPU
-features those its code requires (`Code.requiresDedup`). -/
+`api`'s followed by `r.suffix`, and its contract `api`'s on `target`, for
+`r.consts`, `r.fns`, `r.tables`, `r.distinctFns` and `r.stack`
+(`Api.contract`); its CPU features those its code requires (`Code.requiresDedup`). -/
 def Api.artifact (api : Api) (target : Target) (r : Registration api target) :
     Artifact target where
   api := api
@@ -592,6 +608,7 @@ def Api.artifact (api : Api) (target : Target) (r : Registration api target) :
   consts := r.consts
   tables := r.tables
   fns := r.fns
+  distinctFns := r.distinctFns
   code := r.code
   contract := r.contract
   verified := r.verified

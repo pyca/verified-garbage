@@ -1213,7 +1213,8 @@ what its proof, which runs the internal function's code, assumes of them,
 and every artifact with a table of a name gives the same words
 (`checkTables`). Any other name is of a function whose address the
 artifact's contract makes public (`Artifact.fns`): its address, not memory,
-is all the code takes of it. No artifact's module is `internal`, the
+is all the code takes of it, as of one whose address it makes public and
+distinct (`Artifact.distinctFns`). No artifact's module is `internal`, the
 directory of the internal functions' files. -/
 def checkInternalTables {T : EmitTarget} (l : Linked T) (p : Prepared T) : Except String Unit := do
   let a := p.art
@@ -1224,10 +1225,11 @@ def checkInternalTables {T : EmitTarget} (l : Linked T) (p : Prepared T) : Excep
   for n in p.calls do
     let some h := l.internal? n | continue
     for s in h.syms do
-      unless own.contains s || (h.tables.map (·.1)).contains s || a.fns.contains s do
+      unless own.contains s || (h.tables.map (·.1)).contains s || a.fns.contains s ||
+          a.distinctFns.contains s do
         throw s!"{t}: {a.name} calls the internal function {n}, which names the table {s}, \
           which {a.name} does not have (`Artifact.consts`) or carry, nor a function of public \
-          address (`Artifact.fns`)"
+          address (`Artifact.fns`, `Artifact.distinctFns`)"
 
 /-- Every call in the code of each artifact of the target, and in the code of the functions
 it calls, is of an artifact of the same target, or of an internal
@@ -1366,8 +1368,8 @@ def checkFnTables {T : EmitTarget} (l : Linked T) (all : List FnTable) (p : Prep
         throw s!"{t}: {a.name}'s parameter `{x}` does not list the table of functions {u.name} \
           of {u.iface}, which its caller may pass"
 
-/-- Each function of `p`'s artifact's `fns`, listed once, is an artifact or an
-internal function of its target. -/
+/-- Each function of `p`'s artifact's `fns`, and of its `distinctFns`, listed
+once, is an artifact or an internal function of its target. -/
 def checkFns {T : EmitTarget} (l : Linked T) (p : Prepared T) : Except String Unit := do
   let a := p.art
   let t := T.name
@@ -1377,6 +1379,12 @@ def checkFns {T : EmitTarget} (l : Linked T) (p : Prepared T) : Except String Un
     unless l.isFn f do
       throw s!"{t}: {a.name} makes public the address of {f} (`Artifact.fns`), which is \
         neither an artifact nor an internal function"
+  unless (dedup a.distinctFns).length == a.distinctFns.length do
+    throw s!"{t}: {a.name} lists a function of distinct address twice (`Artifact.distinctFns`)"
+  for f in a.distinctFns do
+    unless l.isFn f do
+      throw s!"{t}: {a.name} makes distinct the address of {f} (`Artifact.distinctFns`), which \
+        is neither an artifact nor an internal function"
 
 /-- The module of a table of functions, its name in lowercase. -/
 def fnTableModule (n : String) : String := n.toLower
