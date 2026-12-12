@@ -53,7 +53,7 @@ def trip (b3 : Nat) : Prog isa :=
 def step3 (b3 : Nat) : Prog isa :=
   .seq (.block [decCounter]) <|
   .seq (trip c b3) <|
-  .seq (.block (select3 c)) <|
+  .seq (select3 c) <|
   .seq (fprog c.SP (rcb (slots c b3) (rPt c) (dPt c) (tPt c))) (.block (copyPt c (rPt c) (tPt c)))
 
 /-- The three-bit windows below a scalar's top two bits, for scalars of

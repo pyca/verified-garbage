@@ -26,17 +26,18 @@ result in `R`.
      coordinates in `R` (`fromJ`), and `Y = 1` where `Z = 0` (the double of
      `O`);
    * the nibble into `r9` (`nibble`: its four bits from the table of bits,
-     at `4 j` from it, by Horner's rule), and every entry `e` scanned
-     (`scan`): `D = entry e` under the mask of `k_j = e` (`eqMask`), so that
-     `D` holds entry `k_j`;
+     at `4 j` from it, by Horner's rule), and every entry `e` scanned, by a
+     loop from 15 down to 0 over the counter `r8 = e` and the entry's address
+     `r6` (`scanLoop`): `D = entry e` under the mask of `k_j = e`
+     (`eqMaskR`), so that `D` holds entry `k_j`;
    * `T = R + D` by the complete addition, copied to `R`.
 
 The field operations are calls of the functions of `p`
 (`Impl/Weierstrass/PPC64LE/Call.lean`). The only branch is on the counter,
 and every address is `r3` plus a constant, plus `4 j` for the nibble's bits
-or less `24 n` times the table's counter:
-only the pointer may affect timing. The registers written are `r31` and those
-the calls write (`r0`, `r4`–`r12`).
+or less `24 n` times the table's or the scan's counter:
+only the pointer and the counters may affect timing. The registers written are
+`r31` and those the calls write (`r0`, `r4`–`r12`).
 -/
 
 @[expose] public section
@@ -145,15 +146,38 @@ def eqMask (e : Nat) : List Instr :=
 /-- Entry `e` to `D` under the mask of `r9 = e`. -/
 def scanEntry (e : Nat) : List Instr := eqMask e ++ selPt c.n (dPt c) (dPt c) (entry c e)
 
+/-- The mask `r10` of `r9 = r8`, through `r5`. -/
+def eqMaskR : List Instr :=
+  [.logic .xor .r10 .r9 .r8, .subi .r10 .r10 1, .lsr .d .r10 .r10 63, .li .r5 0, .sub .r10 .r5 .r10]
+
+/-- `[o] = [a]` or `[r6 + b]` by the mask `r10`, `k` 64-bit words, through
+`r4` and `r5`. -/
+def selR : Nat → Nat → Nat → Nat → List Instr
+  | 0, _, _, _ => []
+  | k + 1, o, a, b => [.load .d .r4 wb a, .load .d .r5 .r6 b, .logic .xor .r5 .r5 .r4, .logic .and .r5 .r5 .r10,
+      .logic .xor .r4 .r4 .r5, .store .d .r4 wb o] ++ selR k (o + 8) (a + 8) (b + 8)
+
+/-- One entry scanned, for `r8 = e + 1` and `r6` at entry `e + 1`: both
+moved down to entry `e`, then `D = entry e` under the mask of `r9 = e`. -/
+def scanStep : Prog isa :=
+  .block ([.subi .r8 .r8 1, .subi .r6 .r6 (eb c)] ++ eqMaskR ++ selR c.n (dPt c).x (dPt c).x 0 ++
+    selR c.n (dPt c).y (dPt c).y (8 * c.n) ++ selR c.n (dPt c).z (dPt c).z (16 * c.n))
+
+/-- Entry `r9` of the table of `E` entries to `D`, after the window's bits
+`nib`: a loop over the entries from `E - 1` down to 0, the counter `r8` and
+the entry's address `r6`. -/
+def scanLoop (nib : List Instr) (E : Nat) : Prog isa :=
+  .seq (.block (nib ++ [.li .r8 E, .addi .r6 wb (tblAt c + eb c * E)])) (.loop (scanStep c) (.nonzero .d .r8))
+
 /-- Entry `k_j` to `D`: the nibble, then the sixteen entries scanned. -/
-def select : List Instr := nibble c ++ (List.range 16).flatMap (scanEntry c)
+def select : Prog isa := scanLoop c (nibble c) 16
 
 /-- One window: `r31 -= 1`, `R = 16 R`, the entry `D` of the nibble, and
 `R = R + D` (through `T`). -/
 def step (bp : Nat) : Prog isa :=
   .seq (.block [decCounter]) <|
   .seq (quad c bp) <|
-  .seq (.block (select c)) <|
+  .seq (select c) <|
   .seq (fprog c.SP (rcb3 (slots c bp) (rPt c) (dPt c) (tPt c))) (.block (copyPt c (rPt c) (tPt c)))
 
 /-- The number of windows of `k`. -/

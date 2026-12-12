@@ -45,7 +45,7 @@ def quad (b3 : Nat) : Prog isa :=
 def step (b3 : Nat) : Prog isa :=
   .seq (.block [decCounter]) <|
   .seq (quad c b3) <|
-  .seq (.block (select c)) <|
+  .seq (select c) <|
   .seq (fprog c.SP (rcb (slots c b3) (rPt c) (dPt c) (tPt c))) (.block (copyPt c (rPt c) (tPt c)))
 
 /-- `R = [k]P`: the table, `R = O`, then the windows. -/
