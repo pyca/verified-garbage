@@ -157,20 +157,21 @@ theorem prims_okWith : PrimsOk (primsWith keccak.callee) signStack where
     exact CalleeOk.of_verified (by decide) h (by decide) (by dsimp only [primsWith]; decide +kernel) (by dsimp only [primsWith]; lit_decide)
   rej3 := CalleeOk.of_verified (S := signStack) (by decide)
     (Optimized.ResidentRej.three_verified keccak.callee.pairedSha3) (by decide)
-    (by simp [primsWith,signStack,Optimized.ResidentRej.three_depth]) (Optimized.ResidentRej.three_noDit _)
-  rej3Ret := Optimized.ResidentRej.three_ret _
+    (by have := Optimized.ResidentRej.three_depth keccak.callee.pairedSha3; dsimp only [primsWith, signStack]; omega)
+    (Optimized.ResidentRej.three_noDit _)
+  rej3Ret := Optimized.ResidentRej.three_ret _ (by decide) (by decide)
   rej3Max := fun s t s' h e h1 k hk => by
     obtain ⟨_,u,x,r⟩ := Optimized.ResidentRej.three_ok (sha3 := keccak.callee.pairedSha3)
-      (Optimized.ResidentRej.pre_three h)
+      (Optimized.ResidentRej.pre_three (by decide) (by decide) h)
     obtain ⟨_,rfl⟩ := Exec.det e x
     exact r.status_max h1 hk
   rejNTT := CalleeOk.of_verified (S := signStack) (by decide) (Proof.MlDsa.AArch64.Sample.rejNTT_verifiedWith keccak) (by decide)
-    (by simp [primsWith, signStack, Sample.rejNTT_depth keccak]) (VG.Proof.MlDsa.AArch64.Sample.rejNTT_noDit keccak)
+    (by have := Sample.rejNTT_depth keccak; dsimp only [primsWith, signStack]; omega) (VG.Proof.MlDsa.AArch64.Sample.rejNTT_noDit keccak)
   expandMask := CalleeOk.of_verified (S := signStack) (by decide) (Proof.MlDsa.AArch64.Sample.expandMask_verifiedWith keccak) (by decide)
-    (by simp [primsWith, signStack, Sample.expandMask_depth keccak]) (VG.Proof.MlDsa.AArch64.Sample.expandMask_noDit keccak)
+    (by have := Sample.expandMask_depth keccak; dsimp only [primsWith, signStack]; omega) (VG.Proof.MlDsa.AArch64.Sample.expandMask_noDit keccak)
   expandMaskPair := Optimized.ResidentMask.pair_callee (by decide)
   ball := CalleeOk.of_verified (S := signStack) (by decide) (Proof.MlDsa.AArch64.Optimized.Ball.sampleInBall_verifiedWith keccak) (by decide)
-    (by simp [primsWith, signStack, Optimized.Ball.codeWith_depth keccak]) (VG.Proof.MlDsa.AArch64.Optimized.Ball.codeWith_noDit keccak)
+    (by have := Optimized.Ball.codeWith_depth keccak; dsimp only [primsWith, signStack]; omega) (VG.Proof.MlDsa.AArch64.Optimized.Ball.codeWith_noDit keccak)
   highPack := by
     intro g hg
     exact CalleeOk.of_verified (S := signStack) (by decide)

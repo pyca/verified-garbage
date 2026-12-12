@@ -13,7 +13,7 @@ namespace VG.Proof.MlDsa.AArch64.KeyGen.Optimized
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen.Optimized
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
-theorem primitives_ok : PrimsOk (primitives keccak.callee) 16 :=
+theorem primitives_ok : PrimsOk (primitives keccak.callee) 48 :=
   prims_okWith (keccak := keccak)
 
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized

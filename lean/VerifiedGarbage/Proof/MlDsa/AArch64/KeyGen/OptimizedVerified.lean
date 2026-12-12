@@ -87,20 +87,20 @@ variable (v : Proof.Sha3.AArch64.Permutation)
 
 theorem row_dle {p : Spec.MlDsa.Params}
     (hp : p=Spec.MlDsa.mlDsa44∨p=Spec.MlDsa.mlDsa65∨p=Spec.MlDsa.mlDsa87) (i : Nat) :
-    DLe 1 (Impl.MlDsa.AArch64.KeyGen.Optimized.row p i) := by
-  have hr : DLe 1 Impl.MlDsa.AArch64.Optimized.RowPack.code := ⟨by decide +kernel, by lit_decide⟩
-  have hd : DLe 1 (Impl.MlDsa.AArch64.Optimized.DotInverse.staticCode p.ℓ) := by
+    DLe 3 (Impl.MlDsa.AArch64.KeyGen.Optimized.row p i) := by
+  have hr : DLe 3 Impl.MlDsa.AArch64.Optimized.RowPack.code := ⟨by decide +kernel, by lit_decide⟩
+  have hd : DLe 3 (Impl.MlDsa.AArch64.Optimized.DotInverse.staticCode p.ℓ) := by
     rcases hp with rfl|rfl|rfl <;> exact ⟨by decide +kernel, by lit_decide⟩
   dle_tac
 
 theorem prefix_dle {p : Spec.MlDsa.Params} (he : p.η=2∨p.η=4) :
-    DLe 1 (prefixWith v.callee (primitives v.callee) p) := by
+    DLe 3 (prefixWith v.callee (primitives v.callee) p) := by
   have C := primitives_ok (keccak := v)
   obtain ⟨ha,hp,hs⟩ := keccak_dle v
   have hn := DLe.of_fd C.rejNtt.fd C.rejNtt.nd
   have h3 := DLe.of_fd C.rej3.fd C.rej3.nd
-  have hm := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.MaskThree.callee 16 v.callee.pairedSha3).fd
-    (VG.Proof.MlDsa.AArch64.Optimized.MaskThree.callee 16 v.callee.pairedSha3).nd
+  have hm := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.MaskThree.callee 32 (by decide) v.callee.pairedSha3).fd
+    (VG.Proof.MlDsa.AArch64.Optimized.MaskThree.callee 32 (by decide) v.callee.pairedSha3).nd
   have hb := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.EtaParse.callee 16).fd
     (VG.Proof.MlDsa.AArch64.Optimized.EtaParse.callee 16).nd
   have hk := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.EtaPack.callee he 16).fd
@@ -929,7 +929,7 @@ theorem prefix_piece {P : Prims} {S : Nat} (hP : PrimsOk P S)
     Piece p S (fun σ s => s=σ) (KSamp p · (p.k*p.ℓ) (p.ℓ+p.k))
       (prefixWith keccak.callee P p) :=
   Piece.seq (enter_piece hF) (Piece.seq (pro_piece hF) (Piece.seq (seeds_piece hF hP.s48 hP.s64)
-    (Piece.seq (expAll_piece hP hF) (secrets_piece keccak.callee hF S))))
+    (Piece.seq (expAll_piece hP hF) (secrets_piece keccak.callee hF S hP.s48))))
 
 /-- The selected key-generation computation retains the original outcome and
 ABI. Immutable tables are the only additional entry resources. -/
@@ -1268,12 +1268,12 @@ open VG.Proof.MlDsa.AArch64.Sign (signRootConsts signRootConsts_eq)
 
 theorem keyGen_verified (v : Proof.Sha3.AArch64.Permutation) {p : Params}
     (hp : p=mlDsa44∨p=mlDsa65∨p=mlDsa87) :
-    Verified target (keyGenWith v.callee p) (keyGenContract p (abi.withConsts signRootConsts) 16) := by
+    Verified target (keyGenWith v.callee p) (keyGenContract p (abi.withConsts signRootConsts) 48) := by
   have hF := pfacts hp
   have hP := primitives_ok (keccak := v)
-  have hdpre : 16*(prefixWith v.callee (primitives v.callee) p).aarch64Depth≤16 := by
+  have hdpre : 16*(prefixWith v.callee (primitives v.callee) p).aarch64Depth≤48 := by
     have h := (prefix_dle v (eta24 hF)).le; omega_using [h]
-  have hdrow : ∀i<p.k,16*(row p i).aarch64Depth≤16 := by
+  have hdrow : ∀i<p.k,16*(row p i).aarch64Depth≤48 := by
     intro i _; have h := (row_dle hp i).le; omega_using [h]
   refine ⟨?_,?_,⟨keyGenSat p,keyGen_sat hp (.inl rfl)⟩⟩
   · intro s h
@@ -1282,7 +1282,7 @@ theorem keyGen_verified (v : Proof.Sha3.AArch64.Permutation) {p : Params}
   · intro s t tr ur s' t' hσ hτ pub es et
     have preσ := staticRoots_entry (by decide) hσ
     have preτ := staticRoots_entry (by decide) hτ
-    have pb : kgPub p 16 s t ∧ TableEq s t := by
+    have pb : kgPub p 48 s t ∧ TableEq s t := by
       sig_pub_keep [keyGenContract,keyGenSig,abi,argRegs,Abi.withConsts,signRootConsts_eq] at pub
       obtain ⟨hsp,hd,hf,hi,hb,h0,h1,h2,h3⟩ := pub
       refine ⟨?_,hf,hi⟩

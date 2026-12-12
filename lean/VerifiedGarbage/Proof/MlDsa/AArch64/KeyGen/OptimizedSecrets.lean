@@ -211,17 +211,17 @@ structure Streams (p : Params) (σ : State) (r b : Nat) (s : State) : Prop where
   fed : Fed p σ r s
   raw : ∀j<3,bytesAt s.mem (pa s (sc (oR4 p+680*j))) (136*b)=H (seedS (rho'Of p σ) (r+j)) (136*b)
 
-theorem streams_piece {p : Params} (hF : PFacts p) {S r b : Nat} (hr : r+3≤p.ℓ+p.k) (hb : b=2∨b=4) (sha3 : Bool) :
+theorem streams_piece {p : Params} (hF : PFacts p) {S r b : Nat} (h48 : 48 ≤ S) (hr : r+3≤p.ℓ+p.k) (hb : b=2∨b=4) (sha3 : Bool) :
     Piece p S (Fed p · r) (Streams p · r b) (callAt (Impl.MlDsa.AArch64.Optimized.MaskThree.name sha3) (Impl.MlDsa.AArch64.Optimized.MaskThree.code sha3)
       (MaskThree.callArgs 1408 2048 (oR4 p) 2736 b)) := by
   have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
   have b1 : 1≤b := by omega_using [hb]
   have b5 : b≤5 := by omega_using [hb]
   have hc : MaskThree.callChk kgR (kgW p) 1408 2048 (oR4 p) 2736=true := by layd
-  refine ⟨fun σ s hp h => ?_,rel_of (MaskThree.call_tr (Q := fun x y => Lay S kgR (kgW p) x ∧ Lay S kgR (kgW p) y ∧ x.gpr .x26=y.gpr .x26 ∧ x.sp=y.sp) hc sha3 b1 b5 fun _ _ h => h)
+  refine ⟨fun σ s hp h => ?_,rel_of (MaskThree.call_tr (Q := fun x y => Lay S kgR (kgW p) x ∧ Lay S kgR (kgW p) y ∧ x.gpr .x26=y.gpr .x26 ∧ x.sp=y.sp) hc sha3 (by omega) b1 b5 fun _ _ h => h)
     fun _ _ _ _ p₁ p₂ pub h₁ h₂ => ?_⟩
   · have L:=h.ks.k1.kc.lay hF hp
-    refine WP.mono (MaskThree.call_ok L hc sha3 b1 b5) fun u ⟨P,h2,h3,_,h24⟩ =>
+    refine WP.mono (MaskThree.call_ok L hc sha3 (by omega) b1 b5) fun u ⟨P,h2,h3,_,h24⟩ =>
       ⟨⟨h.ks.keep hF hp P (by unfold k1Chk kcChk; layd) (fun k hk=>by layd) (fun k hk=>by layd) h24,
         h.sd.keep L P (by unfold tailChk; layd) (by unfold rhoChk; layd),fun j hj => (L.keepBytes P (by layd)).trans (h.nr j hj)⟩,
         fun j hj => ?_⟩
@@ -331,13 +331,13 @@ theorem Parsed.ok {p : Params} {σ s : State} {r b : Nat} (h : Parsed p σ r b s
     have hi := List.mem_range.mp hi
     exact .inr ⟨e0,i,hi,(hs i hi).none (Bool.eq_false_iff.mpr he) _ (by rw [hb]; decide)⟩
 
-theorem try_piece {p : Params} (hF : PFacts p) {S r b : Nat} (hr : r+3≤p.ℓ+p.k) (hb : b=2∨b=4) (c : Impl.Sha3.AArch64.Callee) :
+theorem try_piece {p : Params} (hF : PFacts p) {S r b : Nat} (h48 : 48 ≤ S) (hr : r+3≤p.ℓ+p.k) (hb : b=2∨b=4) (c : Impl.Sha3.AArch64.Callee) :
     Piece p S (Fed p · r) (Parsed p · r b) (secretTry c p r b) :=
-  (streams_piece hF hr hb c.pairedSha3).seq (parsed_piece hF hr hb)
+  (streams_piece hF h48 hr hb c.pairedSha3).seq (parsed_piece hF hr hb)
 
-theorem retry_piece {p : Params} (hF : PFacts p) {S r : Nat} (hr : r+3≤p.ℓ+p.k) (c : Impl.Sha3.AArch64.Callee) :
+theorem retry_piece {p : Params} (hF : PFacts p) {S r : Nat} (h48 : 48 ≤ S) (hr : r+3≤p.ℓ+p.k) (c : Impl.Sha3.AArch64.Callee) :
     Piece p S (Parsed p · r 2) (Grouped p · r) (.ite (.zero .x .x0) (secretTry c p r 4) (.block [])) := by
-  have T := try_piece (S := S) hF hr (.inr rfl) c
+  have T := try_piece (S := S) hF h48 hr (.inr rfl) c
   have ev (s : State) : isa.eval (.zero .x .x0) s=some (s.gpr .x0==0) := rfl
   refine ⟨fun σ s hp h => WP.ite (s.gpr .x0==0) (ev s) (fun _ => WP.mono (T.ok σ s hp h.fed) fun _ h => h.ok (.inl rfl))
     fun h0 => WP.block_nil (h.ok (.inr (by simpa using h0))),RelCT.ite ?_ ?_ ?_⟩
@@ -440,14 +440,14 @@ theorem packGroup_piece {p : Params} (hF : PFacts p) {S r : Nat} (hr : r+3≤p.�
     rw [← lenS_wd hF] at g
     rw [P.pa (show Reg.x27∈keptRegs by decide),← g,pa,pa,BitVec.add_assoc,← BitVec.ofNat_add,Nat.mul_add,Nat.add_assoc]
 
-theorem group_piece {p : Params} (hF : PFacts p) {S r r' : Nat} (hr : r+3≤p.ℓ+p.k) (h' : r≤r') (c : Impl.Sha3.AArch64.Callee) :
+theorem group_piece {p : Params} (hF : PFacts p) {S r r' : Nat} (h48 : 48 ≤ S) (hr : r+3≤p.ℓ+p.k) (h' : r≤r') (c : Impl.Sha3.AArch64.Callee) :
     Piece p S (GI p r') (GI p (r+3)) (secretGroup c p r) := by
   have hn : Piece p S (GI p r') (Fed p · r) (.block (secretNumbers r)) := by
     refine ⟨fun σ s hp h => secretNumbers_ok hF hp hr (h.1.down h') h.2,?_⟩
     have hc : ∃h,(taint.check (Taint.ofRegs [.x26]) (.block (secretNumbers r)) h).isSome=true := ⟨.block [],by with_unfolding_all rfl⟩
     obtain ⟨_,hc⟩ := hc
     exact rel_of (taintRel [.x26] (fun _ _ h=>Two.x26 h) hc) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.1.k1.kc h₂.1.k1.kc
-  exact hn.seq ((try_piece hF hr (.inl rfl) c).seq ((retry_piece hF hr c).seq
+  exact hn.seq ((try_piece hF h48 hr (.inl rfl) c).seq ((retry_piece hF h48 hr c).seq
     (Piece.seq ⟨fun σ s hp h => h.and_ok hF hp hr,block_nomem_tr fun i hi _ => by
       simp only [and24,List.mem_singleton] at hi; subst i; rfl⟩ (packGroup_piece hF hr))))
 
@@ -457,14 +457,14 @@ theorem init_piece {p : Params} (hF : PFacts p) {S : Nat} : Piece p S (KSamp p �
   obtain ⟨_,hc⟩ := hc
   exact rel_of (taintRel [.x26] (fun _ _ h=>Two.x26 h) hc) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.k1.kc h₂.k1.kc
 
-theorem secrets_piece (c : Impl.Sha3.AArch64.Callee) {p : Params} (hF : PFacts p) (S : Nat) :
+theorem secrets_piece (c : Impl.Sha3.AArch64.Callee) {p : Params} (hF : PFacts p) (S : Nat) (h48 : 48 ≤ S) :
     Piece p S (KSamp p · (p.k*p.ℓ) 0) (KSamp p · (p.k*p.ℓ) (p.ℓ+p.k)) (secretsWith c p) := by
   have hN : 3≤p.ℓ+p.k := by rcases hF.mem with rfl|rfl|rfl <;> decide
   refine (init_piece hF).seq ((Piece.seqR (I := fun g => GI p (min (3*g) (p.ℓ+p.k))) ((p.ℓ+p.k+2)/3) 0 fun g _ hg => ?_).mono
     (fun _ _ _ h => by simpa using h) fun _ _ _ h => ?_)
   · have e : min (3*(g+1)) (p.ℓ+p.k)=secretFirst p g+3 := by unfold secretFirst; omega_using [hN]
     rw [e]
-    exact group_piece hF (by unfold secretFirst; omega_using [hN]) (by unfold secretFirst; omega_using [hN]) c
+    exact group_piece hF h48 (by unfold secretFirst; omega_using [hN]) (by unfold secretFirst; omega_using [hN]) c
   · rw [show min (3*(0+(p.ℓ+p.k+2)/3)) (p.ℓ+p.k)=p.ℓ+p.k by omega_using []] at h
     exact h.1
 

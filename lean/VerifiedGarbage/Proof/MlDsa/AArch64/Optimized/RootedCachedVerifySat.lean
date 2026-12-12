@@ -18,7 +18,7 @@ open VG.Proof.MlDsa.AArch64.Sign (StaticRoots signRootConsts Ok3)
 open VG.Spec.Sha3 (bytesAt)
 
 theorem cachedPre_spec {p : Params} {s : State} (h : CachedPre p s) :
-    (verifyMessageCachedContract p (abi.withConsts signRootConsts) 16).pre s := by
+    (verifyMessageCachedContract p (abi.withConsts signRootConsts) 48).pre s := by
   sig_pre [verifyMessageCachedContract,verifyMessageCachedSig,abi,argRegs,Abi.withConsts,
     Sign.signRootConsts_eq,Abi.constRegions,Abi.constsHeld,
     TableConstants.staticNttWords_length,InverseTable.expandedWords_length,stackBelow,
@@ -55,7 +55,7 @@ theorem verifySatWith_roots (p : Params) (hp : Ok3 p) (m : Mem)
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD j 0)
     (hi : ∀j<488,m.readW (1052480+BitVec.ofNat 64 (8*j)) 64=
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD j 0) :
-    StaticRoots 16 (verifySatWith p m) := by
+    StaticRoots 48 (verifySatWith p m) := by
   refine ⟨⟨hf,by dsimp [verifySatWith]; decide,?_,?_,?_,by dsimp [verifySatWith]; try decide⟩,
     ⟨hi,by dsimp [verifySatWith]; decide,?_,?_,?_,by dsimp [verifySatWith]; try decide⟩⟩
   · apply Covers.one
@@ -105,7 +105,7 @@ private theorem satMem_high (p : Params) (a : Addr) (ha : 1048576≤a.toNat) (hb
   have hh : ¬a.toNat+i<1048576 := by omega_using [ha]
   simp only [satMem,e,hh,ite_false]
 
-private theorem roots (p : Params) (hp : Ok3 p) : StaticRoots 16 (verifySat p) := by
+private theorem roots (p : Params) (hp : Ok3 p) : StaticRoots 48 (verifySat p) := by
   have src := (Sign.staticRoots_entry (by decide +kernel) (Sign.optimizedSign_sat (.inl rfl))).2
   have heldF : ∀j<488,(satMem p).readW (1048576+BitVec.ofNat 64 (8*j)) 64=
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD j 0 := by
@@ -126,7 +126,7 @@ private theorem roots (p : Params) (hp : Ok3 p) : StaticRoots 16 (verifySat p) :
     exact ⟨⟨1052480,3904⟩,by simp [verifySat],Region.contains_self _ _⟩
 
 private theorem base_pre (p : Params) (hp : Ok3 p) :
-    (verifyMessageCachedContract p abi 16).pre (CachedVerify.verifySat p) := by
+    (verifyMessageCachedContract p abi 48).pre (CachedVerify.verifySat p) := by
   rcases hp with rfl|rfl|rfl <;>
     sig_pre [verifyMessageCachedContract,verifyMessageCachedSig,abi,argRegs,List.range,List.range.loop] <;> sig_and_intros
   all_goals first
@@ -136,7 +136,7 @@ private theorem base_pre (p : Params) (hp : Ok3 p) :
     | exact Region.disjoint_of_sep (by decide)
 
 theorem verify_sat {p : Params} (hp : Ok3 p) :
-    (verifyMessageCachedContract p (abi.withConsts signRootConsts) 16).pre (verifySat p) := by
+    (verifyMessageCachedContract p (abi.withConsts signRootConsts) 48).pre (verifySat p) := by
   have h := CachedVerify.cachedPre_of (base_pre p hp)
   apply cachedPre_spec
   refine ⟨h.sp,rfl,h.wr,h.pkScr,h.msgScr,h.ctxScr,h.sigScr,h.stkPk,h.stkMsg,h.stkCtx,

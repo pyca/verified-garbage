@@ -739,10 +739,10 @@ theorem row_optimized
 
 /-- The verification core, with the static root tables of its transforms. -/
 def verifyCoreK (p : Params) : Contract isa where
-  pre s := vPre p 16 s ∧ Sign.StaticRoots 16 s ∧
-    (s.gpr .x22 ≠ 0 → PublicCache p 16 s s)
-  post := (verifyContract p abi 16).post
-  pub x y := vPub p 16 x y ∧
+  pre s := vPre p 48 s ∧ Sign.StaticRoots 48 s ∧
+    (s.gpr .x22 ≠ 0 → PublicCache p 48 s s)
+  post := (verifyContract p abi 48).post
+  pub x y := vPub p 48 x y ∧
     (x.syms "VG_MLDSA_NTT_EXPANDED" = y.syms "VG_MLDSA_NTT_EXPANDED" ∧
       x.syms "VG_MLDSA_INV_FOLDED" = y.syms "VG_MLDSA_INV_FOLDED") ∧ SameIn [.x21, .x22] x y
 

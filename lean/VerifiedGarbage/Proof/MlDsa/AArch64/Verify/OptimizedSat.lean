@@ -20,11 +20,11 @@ open VG.Impl.MlDsa.AArch64.Message
 open Message.Optimized (rootRegions)
 
 theorem verify_pre_extend {p : Params} {s : State}
-    (h : (verifyContract p abi 16).pre (s.withRegions
+    (h : (verifyContract p abi 48).pre (s.withRegions
       [⟨s.gpr .x0,p.pkLen⟩,⟨s.gpr .x1,64⟩,⟨s.gpr .x2,p.sigLen⟩] s.wr))
-    (hr : StaticRoots 16 s)
+    (hr : StaticRoots 48 s)
     (hd : s.rd=[⟨s.gpr .x0,p.pkLen⟩,⟨s.gpr .x1,64⟩,⟨s.gpr .x2,p.sigLen⟩]++rootRegions s) :
-    (verifyContract p (abi.withConsts signRootConsts) 16).pre s := by
+    (verifyContract p (abi.withConsts signRootConsts) 48).pre s := by
   sig_pre [verifyContract,verifySig,abi,argRegs,List.range,List.range.loop] at h
   sig_pre [verifyContract,verifySig,abi,argRegs,Abi.withConsts,
     VG.Proof.MlDsa.AArch64.Sign.signRootConsts_eq,Abi.constRegions,Abi.constsHeld,
@@ -68,7 +68,7 @@ theorem verifySatWith_roots (p : Params) (hp : Ok3 p) (m : Mem)
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD j 0)
     (hi : ∀j<488,m.readW (1052480+BitVec.ofNat 64 (8*j)) 64=
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD j 0) :
-    StaticRoots 16 (verifySatWith p m) := by
+    StaticRoots 48 (verifySatWith p m) := by
   -- The tables' addresses as numerals first: in a term that holds `p` and `m` the kernel adds
   -- 3904 to an address, and takes its remainder by 64, in unary.
   have ef : (verifySatWith p m).syms "VG_MLDSA_NTT_EXPANDED" = 1048576 := rfl
@@ -95,9 +95,9 @@ theorem verifySatWith_pre (p : Params) (hp : Ok3 p) (m : Mem)
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD j 0)
     (hi : ∀j<488,m.readW (1052480+BitVec.ofNat 64 (8*j)) 64=
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD j 0) :
-    (verifyContract p (abi.withConsts signRootConsts) 16).pre (verifySatWith p m) := by
+    (verifyContract p (abi.withConsts signRootConsts) 48).pre (verifySatWith p m) := by
   apply Message.OptimizedVerify.verify_pre_extend ?_ (verifySatWith_roots p hp m hf hi) rfl
-  have hb : (verifyContract p abi 16).pre (baseSat p) := by
+  have hb : (verifyContract p abi 48).pre (baseSat p) := by
     rcases hp with rfl|rfl|rfl
     all_goals sig_sat_check [verifyContract,verifySig,abi,argRegs,baseSat,List.range,List.range.loop]
   sig_pre [verifyContract,verifySig,abi,argRegs,List.range,List.range.loop] at hb ⊢
