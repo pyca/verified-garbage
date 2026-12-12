@@ -7,7 +7,6 @@ public import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Curves
 import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.Scrub
 import VerifiedGarbage.Proof.Weierstrass.AArch64.InvInterface
 import VerifiedGarbage.Impl.Ecdsa.AArch64.VerifyHash
-import VerifiedGarbage.Proof.P384.Comb7
 import VerifiedGarbage.Proof.P384.GTable9
 import VerifiedGarbage.Proof.Ecdsa.AArch64.P384.Verified
 import VerifiedGarbage.Impl.Ecdsa.Verify.P384.AArch64
@@ -70,7 +69,7 @@ def artifacts : List (Artifact AArch64.target) := [
   Spec.Ecdsa.Rfc6979.Curves.p384SignApi.artifact AArch64.target {
     tables := [("hmac", tables variants)]
     code := Impl.Ecdsa.Rfc6979.AArch64.Fn.p384 hashes
-    verified := Proof.Ecdsa.Rfc6979.AArch64.p384Sign_scrubbed hasLaw.law hasLaw.prime hasLaw.inv (Proof.P384.combOk7 hasLaw.law) }]
+    verified := Proof.Ecdsa.Rfc6979.AArch64.p384Sign_scrubbed hasLaw.law hasLaw.prime hasLaw.inv }]
 
 end VG.Artifacts.EcdsaP384.AArch64.Rfc6979
 

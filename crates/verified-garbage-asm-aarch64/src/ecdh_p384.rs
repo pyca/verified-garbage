@@ -818,7 +818,7 @@ bl {vg_p384_mul_mod_p}
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
         vg_p384_plain_mul = sym super::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
         vg_p384_plain_double = sym super::ecdh_p384::vg_p384_plain_double::vg_p384_plain_double,
-        vg_p384_plain_mul_neg = sym super::ecdh_p384::vg_p384_plain_mul_neg::vg_p384_plain_mul_neg,
+        vg_p384_plain_mul_neg = sym super::ec_p384::vg_p384_plain_mul_neg::vg_p384_plain_mul_neg,
         vg_p384_plain_sub = sym super::ec_p384::vg_p384_plain_sub::vg_p384_plain_sub,
         vg_p384_plain_sqr = sym super::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
         vg_p384_plain_add = sym super::ec_p384::vg_p384_plain_add::vg_p384_plain_add,
@@ -833,7 +833,3 @@ bl {vg_p384_mul_mod_p}
 #[rustfmt::skip]
 #[path = "internal/vg_p384_plain_double.rs"]
 pub(crate) mod vg_p384_plain_double;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_mul_neg.rs"]
-pub(crate) mod vg_p384_plain_mul_neg;

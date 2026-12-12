@@ -77,7 +77,7 @@ def satState : State where
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x8000 | _ => 0
   sp := 0x20000
   mem := satMem
-  rd := [⟨0x2000, 66⟩, ⟨0x100000, 691200⟩]
+  rd := [⟨0x2000, 66⟩, ⟨0x100000, 138240⟩]
   wr := [⟨0x1000, 133⟩, ⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
@@ -158,7 +158,6 @@ theorem post_of {s s' : State} (h : PkPost p521 s s') : pkAArch64.post s s' := b
   rcases q with _ | _ | ⟨x, y⟩ <;> exact id
 
 theorem pk_a64 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
     (s : State)
     (hs : pkAArch64.pre s) :
     ∃ t s', Exec isa publicKeyP521 s t s' ∧ abiPreserved s s' ∧ pkAArch64.post s s' := by
@@ -167,7 +166,7 @@ theorem pk_a64 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrd
   have hv : publicKeyP521.allInstrs keepsV = true := by lit_decide
   have ht : abiK (Impl.EcKey.AArch64.Cfg.middle p521) = true := by lit_decide
   obtain ⟨t, s', he, hu, hsv, hpost⟩ := publicKeyWith_keep (p521_ok hI).toBaseCfgOk hL _
-    (Ecdsa.AArch64.P521.gMulP521_correct hL hO hI hT) (pre_of hs)
+    (Ecdsa.AArch64.P521.gMulP521_correct hL hO hI) (pre_of hs)
   exact ⟨t, s', he, abiPreserved_of_kept he hv (hu (keeps_of ht)) hsv, post_of hpost⟩
 
 theorem pk_ct : ConstantTime isa pkAArch64.pre pkAArch64.pub publicKeyP521 :=
@@ -180,21 +179,19 @@ theorem pk_ct : ConstantTime isa pkAArch64.pre pkAArch64.pub publicKeyP521 :=
       · exact h2⟩, fun n hn => by
       simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩) (by taint_decide)
 
-theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) :
+theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     Verified AArch64.target publicKeyP521
       (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)) :=
-  Verified.of_correct (pk_a64 hL hO hI hT) pk_ct implies
+  Verified.of_correct (pk_a64 hL hO hI) pk_ct implies
 
 /-- `vg_ec_p521_public_key` as it is emitted, its cleanup included
 (`Impl.EcKey.AArch64.Fn.publicKeyP521`), meets its contract in constant time and
 returns without secret residue. -/
-theorem pk_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start) :
+theorem pk_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP521
       (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)) 32 :=
   AArch64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi)
-    { code := publicKeyP521, verified := pk_verified hL hO hI hT } _
+    { code := publicKeyP521, verified := pk_verified hL hO hI } _
     (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by dsimp only; lit_decide)
 
 end VG.Proof.EcKey.AArch64.P521

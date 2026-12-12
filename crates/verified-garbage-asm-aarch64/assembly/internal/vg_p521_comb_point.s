@@ -5,45 +5,22 @@
 // gives.
 
 vg_p521_comb_point:
-	add x27, x0, #1440
-	ldp x1, x2, [x27, #0]
-	ldp x3, x4, [x27, #16]
-	ldp x5, x6, [x27, #32]
-	ldp x7, x8, [x27, #48]
-	ldr x9, [x27, #64]
-	movz x17, #255, lsl #0
-	and x10, x1, x17
+	umov x17, v30.d[0]
+	lsl x10, x17, #3
+	sub x10, x0, x10
+	add x10, x10, #2808
+	ldr x10, [x10, #0]
+	and x11, x10, #0x3f
+	and x10, x10, #0xff
 	str x10, [x0, #1520]
-	extr x1, x2, x1, #7
-	extr x2, x3, x2, #7
-	extr x3, x4, x3, #7
-	extr x4, x5, x4, #7
-	extr x5, x6, x5, #7
-	extr x6, x7, x6, #7
-	extr x7, x8, x7, #7
-	extr x8, x9, x8, #7
-	lsr x9, x9, #7
-	add x27, x0, #1440
-	stp x1, x2, [x27, #0]
-	stp x3, x4, [x27, #16]
-	stp x5, x6, [x27, #32]
-	stp x7, x8, [x27, #48]
-	str x9, [x27, #64]
-	lsr x16, x10, #7
-	movz x17, #0, lsl #0
-	sub x17, x17, x16
-	eor x11, x10, x17
-	movz x17, #255, lsl #0
-	and x11, x11, x17
-	add x11, x11, #1
-	lsr x11, x11, #1
-	sub x11, x11, #1
-	umov x16, v30.d[0]
-	sub x17, x16, #2
-	lsr x17, x17, #63
-	add x16, x16, x17
-	movz x17, #76, lsl #0
-	sub x16, x17, x16
+	movz x16, #76, lsl #0
+	sub x16, x16, x17
+	movz x1, #137, lsl #0
+	mul x1, x16, x1
+	lsr x1, x1, #11
+	movz x17, #15, lsl #0
+	mul x17, x1, x17
+	sub x16, x16, x17
 	movz x17, #9216, lsl #0
 	mul x16, x16, x17
 	adrp x17, {VG_P521_COMB}

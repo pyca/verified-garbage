@@ -128,8 +128,16 @@ pub(crate) mod vg_p384_plain_add;
 pub(crate) mod vg_p384_plain_mul;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_plain_mul_3_2.rs"]
+pub(crate) mod vg_p384_plain_mul_3_2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_plain_mul_add.rs"]
 pub(crate) mod vg_p384_plain_mul_add;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_plain_mul_neg.rs"]
+pub(crate) mod vg_p384_plain_mul_neg;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_plain_mul_neg_select.rs"]

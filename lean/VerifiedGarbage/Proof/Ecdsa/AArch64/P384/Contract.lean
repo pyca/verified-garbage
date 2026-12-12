@@ -6,7 +6,6 @@ public import VerifiedGarbage.Proof.Ecdsa.Contract
 import VerifiedGarbage.Impl.Ecdsa.P384.AArch64
 public import VerifiedGarbage.Proof.Framework.ConstMem
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
-import VerifiedGarbage.Proof.P384.Comb7Shape
 public import VerifiedGarbage.Impl.Ecdsa.P384.AArch64.Cfg
 import VerifiedGarbage.Proof.Framework.Omega
 
@@ -41,22 +40,39 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
 
 theorem p384_combConsts : p384.combConsts = [(p384.tsym, p384.combWords)] := rfl
 
-theorem p384_tbl_len : p384.tbl.length = 55 :=
-  (List.length_map ..).trans Proof.P384.p384Comb7_length
+theorem hcomb5_length : Impl.P384.hcomb5.length = 11 := rfl
+
+/-- Every table has 64 points (checked by `List.all`, which walks the tables
+once, rather than by `getD` at each index). -/
+theorem hcomb5_rows : ∀ j < 11, (Impl.P384.hcomb5.getD j []).length = 64 := by
+  have h := List.all_eq_true.mp (show Impl.P384.hcomb5.all (·.length == 64) = true by decide +kernel)
+  intro j hj
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (hcomb5_length ▸ hj), Option.getD_some]
+  exact beq_iff_eq.mp (h _ (List.getElem_mem _))
+
+theorem p384_tbl_len : p384.tbl.length = 11 :=
+  (List.length_map ..).trans ((List.length_map ..).trans rfl)
 
 theorem getD_map {α β : Type} (f : α → β) (l : List α) (i : Nat) (d : α) {e : β} (h : f d = e) : (l.map f).getD i e = f (l.getD i d) := by
   rw [← h, List.getD_eq_getElem?_getD, List.getElem?_map, Option.getD_map, List.getD_eq_getElem?_getD]
 
-theorem p384_tbl_row (j : Nat) : p384.tbl.getD j [] = (Impl.P384.p384Comb7.getD j []).map fun P =>
-    (P.1 * Impl.Ecdsa.AArch64.p384RInv % Spec.P384.curve.p, P.2 * Impl.Ecdsa.AArch64.p384RInv % Spec.P384.curve.p) :=
-  getD_map _ _ _ _ List.map_nil
+/-- The table at `j` is comb `ord[j]`'s. -/
+theorem p384_tbl_row {j : Nat} (hj : j < 11) : p384.tbl.getD j [] =
+    (Impl.P384.hcomb5.getD (Impl.P384.AArch64.Comb.ord.getD j 0) []).map fun P =>
+    (P.1 * Impl.Ecdsa.AArch64.p384RInv % Spec.P384.curve.p, P.2 * Impl.Ecdsa.AArch64.p384RInv % Spec.P384.curve.p) := by
+  refine (getD_map _ _ _ _ List.map_nil).trans (congrArg _ ?_)
+  have h' : j < Impl.P384.AArch64.Comb.ord.length := hj
+  rw [List.getD_eq_getElem?_getD (l := List.map _ _), List.getElem?_map, List.getElem?_eq_getElem h', Option.map_some, Option.getD_some,
+    List.getD_eq_getElem?_getD (l := Impl.P384.AArch64.Comb.ord), List.getElem?_eq_getElem h', Option.getD_some]
 
-theorem p384_tbl_lenH (j : Nat) (hj : j < 55) : (p384.tbl.getD j []).length = 64 := by
-  rw [p384_tbl_row, List.length_map]
-  exact Proof.P384.p384Comb7_rows j hj
+theorem ord_lt : ∀ j < 11, Impl.P384.AArch64.Comb.ord.getD j 0 < 11 := by decide
 
-/-- `p384.combWords` has `55 · 64 · 12` words. -/
-theorem p384_combWords_length : p384.combWords.length = 42240 :=
+theorem p384_tbl_lenH (j : Nat) (hj : j < 11) : (p384.tbl.getD j []).length = 64 := by
+  rw [p384_tbl_row hj, List.length_map]
+  exact hcomb5_rows _ (ord_lt j hj)
+
+/-- `p384.combWords` has `11 · 64 · 12` words. -/
+theorem p384_combWords_length : p384.combWords.length = 8448 :=
   (Proof.Weierstrass.tcombWords_length (n := p384.n) (R := p384.R) (p := p384.C.p)
     (H := 64) (tbl := p384.tbl) p384_tbl_len p384_tbl_lenH).trans rfl
 
