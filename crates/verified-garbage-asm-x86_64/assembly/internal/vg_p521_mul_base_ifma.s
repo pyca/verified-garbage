@@ -296,18 +296,7 @@ vg_p521_mul_base_ifma:
 	vmovdqu64 ZMMWORD PTR [rdi+5376], zmm22
 	vpternlogq zmm10, zmm21, zmm31, 216
 	vmovdqu64 ZMMWORD PTR [rdi+4672], zmm10
-20:
-	mov QWORD PTR [r10+240], r13
-	mov QWORD PTR [r10+248], r13
-	mov QWORD PTR [r10+256], r13
-	mov QWORD PTR [r10+264], r13
-	mov QWORD PTR [r10+272], r12
-	mov QWORD PTR [r10+280], r12
-	mov QWORD PTR [r10+288], r12
-	mov QWORD PTR [r10+296], r12
 	add rbx, 1
-	cmp rbx, 44
-	je 21f
 	call {vg_p521_hcomb_point_ifma}
 	vmovdqu64 YMMWORD PTR [rdi+3328], ymm0
 	vmovdqu64 YMMWORD PTR [rdi+3392], ymm1
@@ -335,7 +324,35 @@ vg_p521_mul_base_ifma:
 	vmovdqu64 YMMWORD PTR [rdi+3936], ymm9
 	vmovdqu64 YMMWORD PTR [rdi+4000], ymm10
 	sub rbx, 44
+	sub rbx, 1
+20:
+	mov QWORD PTR [r10+240], r13
+	mov QWORD PTR [r10+248], r13
+	mov QWORD PTR [r10+256], r13
+	mov QWORD PTR [r10+264], r13
+	mov QWORD PTR [r10+272], r12
+	mov QWORD PTR [r10+280], r12
+	mov QWORD PTR [r10+288], r12
+	mov QWORD PTR [r10+296], r12
+	cmp rbx, 42
+	jb 21f
+	jmp 22f
 21:
+	add rbx, 2
+	call {vg_p521_hcomb_point_ifma}
+	vmovdqu64 YMMWORD PTR [rdi+7808], ymm0
+	vmovdqu64 YMMWORD PTR [rdi+7840], ymm1
+	vmovdqu64 YMMWORD PTR [rdi+7872], ymm2
+	vmovdqu64 YMMWORD PTR [rdi+7904], ymm3
+	vmovdqu64 YMMWORD PTR [rdi+7936], ymm4
+	vmovdqu64 YMMWORD PTR [rdi+7968], ymm5
+	vmovdqu64 YMMWORD PTR [rdi+8000], ymm6
+	vmovdqu64 YMMWORD PTR [rdi+8032], ymm7
+	vmovdqu64 YMMWORD PTR [rdi+8064], ymm8
+	vmovdqu64 YMMWORD PTR [rdi+8096], ymm9
+	vmovdqu64 YMMWORD PTR [rdi+8128], ymm10
+	sub rbx, 2
+22:
 	vbroadcasti64x4 zmm29, YMMWORD PTR [r10+160]
 	vmovdqu64 zmm0, ZMMWORD PTR [rdi+4032]
 	vmovdqu64 zmm22, ZMMWORD PTR [rdi+4736]
@@ -832,6 +849,48 @@ vg_p521_mul_base_ifma:
 	vpermq zmm22, zmm22, 21
 	vpsubq zmm22, zmm22, zmm23
 	vmovdqu64 ZMMWORD PTR [rdi+5376], zmm22
+	cmp rbx, 42
+	jb 23f
+	jmp 24f
+23:
+	vmovdqu64 ymm0, YMMWORD PTR [rdi+7808]
+	vmovdqu64 ymm1, YMMWORD PTR [rdi+7840]
+	vmovdqu64 ymm2, YMMWORD PTR [rdi+7872]
+	vmovdqu64 ymm3, YMMWORD PTR [rdi+7904]
+	vmovdqu64 ymm4, YMMWORD PTR [rdi+7936]
+	vmovdqu64 ymm5, YMMWORD PTR [rdi+7968]
+	vmovdqu64 ymm6, YMMWORD PTR [rdi+8000]
+	vmovdqu64 ymm7, YMMWORD PTR [rdi+8032]
+	vmovdqu64 ymm8, YMMWORD PTR [rdi+8064]
+	vmovdqu64 ymm9, YMMWORD PTR [rdi+8096]
+	vmovdqu64 ymm10, YMMWORD PTR [rdi+8128]
+	vmovdqu64 YMMWORD PTR [rdi+3328], ymm0
+	vmovdqu64 YMMWORD PTR [rdi+3392], ymm1
+	vmovdqu64 YMMWORD PTR [rdi+3456], ymm2
+	vmovdqu64 YMMWORD PTR [rdi+3520], ymm3
+	vmovdqu64 YMMWORD PTR [rdi+3584], ymm4
+	vmovdqu64 YMMWORD PTR [rdi+3648], ymm5
+	vmovdqu64 YMMWORD PTR [rdi+3712], ymm6
+	vmovdqu64 YMMWORD PTR [rdi+3776], ymm7
+	vmovdqu64 YMMWORD PTR [rdi+3840], ymm8
+	vmovdqu64 YMMWORD PTR [rdi+3904], ymm9
+	vmovdqu64 YMMWORD PTR [rdi+3968], ymm10
+	add rbx, 46
+	call {vg_p521_hcomb_point_ifma}
+	vmovdqu64 YMMWORD PTR [rdi+3360], ymm0
+	vmovdqu64 YMMWORD PTR [rdi+3424], ymm1
+	vmovdqu64 YMMWORD PTR [rdi+3488], ymm2
+	vmovdqu64 YMMWORD PTR [rdi+3552], ymm3
+	vmovdqu64 YMMWORD PTR [rdi+3616], ymm4
+	vmovdqu64 YMMWORD PTR [rdi+3680], ymm5
+	vmovdqu64 YMMWORD PTR [rdi+3744], ymm6
+	vmovdqu64 YMMWORD PTR [rdi+3808], ymm7
+	vmovdqu64 YMMWORD PTR [rdi+3872], ymm8
+	vmovdqu64 YMMWORD PTR [rdi+3936], ymm9
+	vmovdqu64 YMMWORD PTR [rdi+4000], ymm10
+	sub rbx, 46
+24:
+	add rbx, 1
 	cmp rbx, 44
 	jne 20b
 	vmovdqu64 zmm0, ZMMWORD PTR [rdi+4032]
